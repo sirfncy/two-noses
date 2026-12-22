@@ -17,8 +17,10 @@ export interface Block {
   vrid?: number;
   /** En rund kropp i stället för en låda. Då är b bredden tvärs över. */
   rund?: boolean;
+  /** Ovansidan sluttar bortåt och slutar på den här höjden på bortre sidan. */
+  slutt?: number;
   /** Vad en hylla är för något. Utan det är den en klippa. */
-  form?: 'stubbe' | 'sten' | 'torn' | 'bal' | 'balar' | 'rulle' | 'bjork' | 'ronn' | 'trumma' | 'lador' | 'ror' | 'pumpa';
+  form?: 'stubbe' | 'sten' | 'torn' | 'stenmur' | 'slant' | 'bal' | 'balar' | 'rulle' | 'bjork' | 'ronn' | 'trumma' | 'lador' | 'ror' | 'pumpa';
   /** Muren är ett staket av trä i stället för en häck. */
   staket?: boolean;
 }
@@ -59,7 +61,7 @@ export interface Tung {
   behov: 'liten' | 'stor' | 'bada' | 'skall';
   /** Vad som händer när den är framme. */
   blir: 'bort' | 'kvar' | 'sten' | 'bro';
-  utseende: 'sten' | 'arta' | 'kruka' | 'bat' | 'bal';
+  utseende: 'sten' | 'arta' | 'kruka' | 'bat' | 'bal' | 'snigel';
   /** Rullar åt det håll någon puttar. Den räknas som undan när den har kommit lika långt från sin plats som `till` ligger. */
   fri?: boolean;
   bro?: Block;
@@ -73,6 +75,8 @@ export interface Tung {
   plats?: [number, number];
   /** Så många meter före `till` börjar den glida av sig själv. */
   glid?: number;
+  /** Någon bor i den och håller sig fast tills någon skäller. huvud är var huvudet sticker ut, räknat från mitten, och topp hur hög den är när den har sjunkit ner på sin plats. */
+  snigel?: { huvud: [number, number]; topp: number };
 }
 /** En gungbräda över en rund sten, längs x. Den som hoppar ner på änden som är uppe kastar upp den som står på den andra. */
 export interface Vipp {

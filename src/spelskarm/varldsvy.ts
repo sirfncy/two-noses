@@ -26,6 +26,8 @@ import { pulsen, Ring, tassmarke, VEMFARG, type Tryck, type Vem } from './ringar
 import { heltStaket } from './staket';
 import { plasken, YTA } from './plask';
 import { vattenskalar } from './vattenskal';
+import { jattesnigeln } from './snigel';
+import { mur } from './stenmur';
 import { puttsak } from './stenvy';
 import type { Grepp } from './svans';
 import { grasmattan, tradgardsmark } from './tradgard';
@@ -74,6 +76,11 @@ export class Varldsvy {
   film = false;
   /** Hur djupt en hund har gått ner i kanalen, i meter. Reglerna ser marken som platt. */
   sank: (hund: number) => number = () => 0;
+  /** Hur mycket marken lutar här, i radianer uppför mot kameran. */
+  backe(x: number, y: number, z: number) {
+    const q = this.v.bana.block.find((q) => q.slutt !== undefined && Math.abs(z - q.z) < q.d / 2 - 0.1 && Math.abs(x - q.x) < q.b / 2 && y > q.slutt - 0.3 && y < q.topp + 0.3);
+    return q ? Math.atan2(q.topp - q.slutt!, q.d) : 0;
+  }
   private bollar;
   private partiklar: { x: number; y: number; z: number; vx: number; vy: number; vz: number; liv: number; s: number }[] = [];
 
@@ -167,7 +174,8 @@ export class Varldsvy {
       if (kapitel?.block?.(this, q, i, pensel)) return;
       if (q.typ === 'mark') {
         if (b.miljo === 'tradgard') tradgardsmark(this, b, q, i, pensel);
-      } else if (q.typ === 'hylla') vaxt(q.z, flytta(q.form ? { stubbe: avsagad, sten: rundsten, torn: stentorn, ...AVSATS }[q.form](q.b, q.topp, i) : klippa(q.b, q.d, q.topp, i), q.x, q.z, q.vrid));
+      } else if (q.form === 'stenmur' || q.form === 'slant') mur(this, q, pensel);
+      else if (q.typ === 'hylla') vaxt(q.z, flytta(q.form ? { stubbe: avsagad, sten: rundsten, torn: stentorn, ...AVSATS }[q.form](q.b, q.topp, i) : klippa(q.b, q.d, q.topp, i), q.x, q.z, q.vrid));
       else if (q.topp < 3) {
         if (q.typ === 'hal' && q.d < 1) vaxt(q.z, flytta(stubbe(i), q.x, q.z - BO.r));
       } else if (b.miljo === 'tradgard' && (q.typ === 'mur' || q.typ === 'hal')) {
@@ -380,6 +388,7 @@ gl_FragColor=vec4(f,1.);
     this.v.tunga.forEach((q) => {
       if (q.t.groda) this.skidan(q);
       else if (q.t.farja) this.baten(q);
+      else if (q.snigel) jattesnigeln(this, q);
       else puttsak(this, q);
     });
   }

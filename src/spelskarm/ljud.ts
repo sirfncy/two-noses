@@ -226,6 +226,8 @@ export const ljud = {
   knak: (n: number) => { for (let i = 0; i < n; i++) (brus(0.045, 1500 + Math.random() * 2600, 0.55, i * 0.035 + Math.random() * 0.05), tonen(520 + Math.random() * 500, 160, 0.06, { typ: 'square', styrka: 0.07, om: i * 0.04 })); },
   /** Ankan i diket kvackar. */
   kvack: (n = 1) => { for (let i = 0; i < n; i++) (tonen(430 - i * 25, 250, 0.13, { typ: 'sawtooth', styrka: 0.07, om: i * 0.19 }), tonen(860, 520, 0.1, { typ: 'square', styrka: 0.02, om: i * 0.19 })); },
+  /** En krispig tugga sallad. */
+  mums: () => [0, 0.05, 0.11].forEach((om, i) => brus(0.045, 3400 - i * 700, 0.16, om)),
   /** Tassar i vatten. */
   vada: () => brus(0.12, 1000, 0.2),
   klick: () => (brus(0.04, 3000, 0.4), brus(0.05, 1800, 0.4, 0.09)),
@@ -263,6 +265,13 @@ export function spelaHandelse(h: Handelse, liten: boolean) {
     kantar: () => ([0, 0.09, 0.2, 0.34, 0.5].forEach((om, i) => brus(0.07, 2300 - i * 260, 0.2, om)), tonen(96, 70, 0.5, { typ: 'triangle', styrka: 0.22 })),
     stenplask: () => (tonen(150, 38, 0.55, { typ: 'sine', styrka: 0.95 }), brus(0.5, 520, 1), brus(0.95, 1900, 0.5, 0.05), [0.5, 0.62, 0.71, 0.86, 1.05].forEach((om, i) => tonen(900 - i * 90, 520, 0.05, { typ: 'sine', styrka: 0.1, om }))),
     stenbotten: () => (tonen(74, 44, 0.3, { typ: 'sine', styrka: 0.5 }), [0.12, 0.3, 0.42, 0.66, 0.95].forEach((om, i) => tonen(190 + i * 24, 430 + i * 30, 0.09, { typ: 'sine', styrka: 0.13, om }))),
+    // Snigeln: ett litet pip av förvåning och ett sug när den far in i skalet, som sedan slår i marken. Den kommer ut igen med ett plopp.
+    snigelin: () => (tonen(620, 1180, 0.1, { typ: 'sine', styrka: 0.2 }), tonen(760, 130, 0.5, { typ: 'sine', styrka: 0.3, om: 0.13 }), brus(0.4, 700, 0.22, 0.18)),
+    skalduns: () => (ljud.duns(0.55), tonen(330, 190, 0.12, { typ: 'triangle', styrka: 0.3 }), tonen(250, 170, 0.1, { typ: 'triangle', styrka: 0.16, om: 0.16 })),
+    snigelut: () => (tonen(170, 540, 0.34, { typ: 'sine', styrka: 0.24 }), tonen(560, 900, 0.09, { typ: 'sine', styrka: 0.16, om: 0.36 })),
+    // Så länge den är ute sitter den fast, och det gnisslar mjukt när Kåda trycker på.
+    snigelhaller: () => (tonen(210, 330, 0.16, { typ: 'triangle', styrka: 0.14 }), tonen(330, 190, 0.22, { typ: 'triangle', styrka: 0.12, om: 0.16 })),
+    skalnere: () => (ljud.duns(0.8), brus(0.5, 480, 0.8, 0.02), brus(0.3, 1300, 0.3, 0.12), [392, 523, 659].forEach((q, i) => tonen(q, q, 0.26, { styrka: 0.15, om: 0.2 + i * 0.09 }))),
     undan: () => (ljud.duns(0.45), [330, 494].forEach((q, i) => tonen(q, q, 0.22, { styrka: 0.15, om: 0.1 + i * 0.1 }))),
     // Moroten lossnar med ett plopp.
     skott: () => (tonen(150, 980, 0.17, { typ: 'sine', styrka: 0.45 }), brus(0.3, 1300, 0.5), [659, 880, 1175].forEach((q, i) => tonen(q, q, 0.2, { styrka: 0.13, om: 0.16 + i * 0.08 }))),

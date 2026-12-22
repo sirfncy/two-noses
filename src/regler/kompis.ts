@@ -62,13 +62,14 @@ export class Kompis {
     return this.pagar === m.id;
   }
 
-  /** Där det är trångt, på blommor, stenar och morötter, går spelaren först och kompisen efter när det är ledigt. */
+  /** Där det är trångt, på blommor, stenar, morötter och snigelns skal, går spelaren först och kompisen efter när det är ledigt. */
   private sist(v: Varld, i: 0 | 1, mal: Mal): Mal {
     const jag = v.hundar[i], van = v.hundar[i ? 0 : 1];
     const trangt = [
       ...v.blommor.filter((q) => !q.b.tulpan && !q.b.rot).map((q) => ({ x: q.b.x + q.dx, z: q.b.z, r: q.b.r })),
       ...v.tunga.filter((q) => q.klar && q.t.blir === 'sten' && !q.t.farja).map((q) => ({ x: q.x, z: q.z, r: q.t.r })),
       ...v.morotter.map((q) => q.m),
+      ...v.tunga.filter((q) => q.snigel && q.klar).map((q) => ({ x: q.x, z: q.z, r: q.t.r })),
     ].find((q) => Math.hypot(mal.x - q.x, mal.z - q.z) < q.r * 0.8);
     return trangt && !mal.gor && van.z > trangt.z - trangt.r ? { x: jag.x, z: jag.z } : mal;
   }

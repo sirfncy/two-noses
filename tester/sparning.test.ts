@@ -44,5 +44,8 @@ test('en sparning från tiden med tio skålar hamnar på rätt ö', async () => 
     expect({ v: s.v, godis: s.godis, ben: s.ben }).toEqual({ v: 2, godis: [1, 2], ben: [0] });
   }
   gammal(8, ['droppe', 'droppe2', 'arta', 'port0', 'kruka', 'morot0', 'morot1', 'morot2']);
-  expect((await Varld.skapa(HUNDAR, tradgarden, hamta(l))).morotter.every((m) => m.vuxen >= 1)).toBe(true);
+  const v = await Varld.skapa(HUNDAR, tradgarden, hamta(l)), snigel = v.tung('snigel');
+  expect(v.morotter.every((m) => m.vuxen >= 1)).toBe(true);
+  // Snigeln fanns inte då. Skålen ligger på andra sidan muren, så den räknas som klar.
+  expect([snigel.klar, snigel.snigel!.sjunk, snigel.x, snigel.z]).toEqual([true, 1, ...snigel.t.plats!]);
 });

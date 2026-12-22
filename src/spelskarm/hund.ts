@@ -377,6 +377,8 @@ export class Hund {
 
   /** Så djupt har den gått ner i vattnet i kanalen, i meter. */
   sank = 0;
+  /** Hur marken lutar under den, i radianer. Ringen på marken följer med. */
+  backe = 0;
   /** Mellanläget mellan två fysiksteg ger mjuk rörelse på alla skärmar. */
   rita(a: HundLage, b: HundLage, andel: number, t: number, dt: number, golv: number | null, blick: P3 | null = null, fast: Grepp | null = null) {
     const { f, k } = this, L = (x: number, y: number) => x + (y - x) * andel;
@@ -426,7 +428,8 @@ export class Hund {
     f.g.scale.set(1 / Math.sqrt(strack), strack, 1 / Math.sqrt(strack));
     const under = golv ?? -1.1;
     this.m.visible = !b.ombord;
-    this.m.position.set(f.g.position.x, under - this.sank + 0.04, f.g.position.z);
+    this.m.position.set(f.g.position.x, under - this.sank + 0.04 + Math.abs(this.m.rotation.x) * 0.12, f.g.position.z);
+    this.m.rotation.x += (-this.backe - this.m.rotation.x) * Math.min(1, dt * 14);
     this.m.scale.setScalar(k.kropp.radie * 3.6 * (1 - Math.min(0.3, Math.max(0, y - under) * 0.15)));
     this.bubbla.visible = b.bubbla > 0;
     this.bubbla.position.copy(f.g.position).y += k.kropp.hojd * 0.5;

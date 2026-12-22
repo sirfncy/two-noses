@@ -178,6 +178,7 @@ export class Vy {
       const sak = v.sakHittad && !v.klar ? v.bana.sak : null;
       this.hundar[i].nosar = !!sak && Math.hypot(b.x - sak.x, b.z - sak.z) < 3.4;
       this.hundar[i].sank = this.varld?.sank(i) ?? 0;
+      this.hundar[i].backe = b.paMarken ? (this.varld?.backe(b.x, b.y, b.z) ?? 0) : 0;
       this.hundar[i].rita(fore[i], b, andel, t, dt, v.bana.id === 'yta' ? 0 : v.under(i as 0 | 1), blick, this.varld?.fastpunkt(b.fast) ?? null);
     });
     if (this.varld) this.folj(v, fore, andel, t, dt, ut);

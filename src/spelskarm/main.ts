@@ -361,7 +361,8 @@ const MOLN: Partial<Record<string, [string, number, number]>> = {
   bro: ['#d6f7ff', 18, 5], paplats: ['#c9a06a', 14, 4], vipp: ['#d8c08e', 10, 3.5], vippkast: ['#fff6dc', 10, 4],
   motor: ['#8f8a94', 14, 3.5], byt: ['#fff6dc', 8, 3], skop: ['#80522e', 16, 5], lass: ['#b8ac98', 16, 4.5], tipp: ['#b8ac98', 34, 6], rortag: ['#80522e', 12, 5], rorlagt: ['#c08a55', 18, 5], ryck: ['#6b4226', 22, 5], jordtipp: ['#7a4c2b', 26, 5], maskinklar: ['#ffd257', 26, 6],
   farinne: ['#a6d85f', 12, 4], vagoppen: ['#ffd257', 26, 6],
-  brister: ['#7a4c2b', 30, 6], flotte: ['#d6f7ff', 26, 5], kross: ['#f0c868', 26, 7], avstigning: ['#d9b57c', 20, 5], spricker: ['#ffb53e', 34, 8], small: ['#ffe27a', 24, 8], rullar: ['#d8c08e', 4, 2], kantar: ['#8a5f30', 9, 2.6], stenplask: ['#eafaff', 26, 7], undan: ['#cfe6a0', 12, 4], skott: ['#8a5f30', 24, 6], vaknar: ['#fff2b8', 18, 4], storstuds: ['#fff6dc', 16, 5],
+  brister: ['#7a4c2b', 30, 6], flotte: ['#d6f7ff', 26, 5], kross: ['#f0c868', 26, 7], avstigning: ['#d9b57c', 20, 5], spricker: ['#ffb53e', 34, 8], small: ['#ffe27a', 24, 8], rullar: ['#d8c08e', 4, 2], kantar: ['#8a5f30', 9, 2.6], stenplask: ['#eafaff', 26, 7],
+  skalduns: ['#d8c08e', 14, 3.5], snigelut: ['#fff6dc', 6, 2.5], skalnere: ['#7a4c2b', 26, 5], undan: ['#cfe6a0', 12, 4], skott: ['#8a5f30', 24, 6], vaknar: ['#fff2b8', 18, 4], storstuds: ['#fff6dc', 16, 5],
 };
 function handelser() {
   let ska = false;
@@ -379,6 +380,7 @@ function handelser() {
     if (h.typ === 'stenplask') (vy.varld?.plask(h.x, h.z, 1.5), vy.stot(1));
     if (h.typ === 'small' || h.typ === 'spricker') vy.stot(1.6);
     if (h.typ === 'brister') vy.stot(0.8);
+    if (h.typ === 'skalduns' || h.typ === 'skalnere') vy.stot(h.typ === 'skalduns' ? 0.4 : 0.7);
     if (h.typ === 'lyfter') vy.varld?.lyft();
     if (h.typ === 'studs' || h.typ === 'groda') vy.varld?.gunga(h.x, h.z);
     if (h.typ === 'godis' || h.typ === 'ben' || h.typ === 'skal' || h.typ === 'yl') ska = true;
