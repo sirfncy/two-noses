@@ -59,13 +59,15 @@ export class Simning {
   readonly vatten: ((h: HundLage, i: H2) => P3 | null)[] = [];
   /** Högsta höjden som går att simma till. Över den bärs hunden bara av något annat. */
   tak = H.tak;
-  /** Här får svansen tag. */
-  grepp: () => { id: string; x: number; z: number; r?: number }[] = () => [];
+  /** Här får svansen tag. y är höjden på det den står på. */
+  grepp: () => { id: string; x: number; z: number; r?: number; y?: number }[] = () => [];
+  /** Hur lätt det går att simma: 1 är som vanligt, och mindre när slangen drar i något tungt. */
+  trogt: () => number = () => 1;
 
   constructor(private v: Varld, private bygg: Byggare) {}
 
   private greppet(h: HundLage) {
-    const nara = this.grepp().map((q) => ({ ...q, d: Math.hypot(q.x - h.x, q.z - h.z) - (q.r ?? 0) })).filter((q) => q.d < INST.forma.radie).sort((a, b) => a.d - b.d);
+    const nara = this.grepp().map((q) => ({ ...q, d: Math.hypot(q.x - h.x, q.z - h.z) - (q.r ?? 0) })).filter((q) => q.d < H.rackvidd && Math.abs((q.y ?? h.y) - h.y) < 2).sort((a, b) => a.d - b.d);
     return nara.find((q) => q.id === h.fast) ?? nara[0];
   }
 
@@ -86,9 +88,9 @@ export class Simning {
     for (const f of this.vatten) f(h, i)?.forEach((n, j) => (w[j] += n));
     if (q.botten && typ.storlek === 'stor') (w[0] *= 0.12), (w[2] *= 0.12);
     q.vatten = w;
-    const simmar = l > 0.05, dra = mot(q.botten ? (simmar ? H.tarBotten : H.glidBotten) : simmar ? H.tar : H.glid);
-    h.vx += (w[0] + sx * H.fart - h.vx) * dra;
-    h.vz += (w[2] + sz * H.fart - h.vz) * dra;
+    const fart = H.fart * this.trogt(), simmar = l > 0.05, dra = mot(q.botten ? (simmar ? H.tarBotten : H.glidBotten) : simmar ? H.tar : H.glid);
+    h.vx += (w[0] + sx * fart - h.vx) * dra;
+    h.vz += (w[2] + sz * fart - h.vz) * dra;
 
     // Simtaget. Liten tass och datorn tar det själva när något är i vägen.
     q.tag += DT;
@@ -102,7 +104,8 @@ export class Simning {
       q.botten = false;
       bygg.hand('hav:simtag', h.x, h.y, h.z, i);
     }
-    h.vy += (w[1] - H.sjunk - h.vy) * mot(H.trog);
+    // Den som är högre upp än den kan simma sjunker fortare.
+    h.vy += (w[1] - H.sjunk - Math.max(0, h.y - this.tak[1]) * H.tungre - h.vy) * mot(H.trog);
     // På botten trycks hunden aldrig nedåt: då tappar Rapier hela steg. Se `varld.ts`.
     if (q.botten && h.vy < 0) h.vy = 0;
 

@@ -1344,13 +1344,13 @@ export class Varld {
         return;
       }
       this.avslojat[n] = Math.max(0, this.avslojat[n] - DT);
-      if (this.godis.has(n) || (g.dold && !this.avslojat[n]) || (g.under && !this.tung(g.under).klar)) return;
+      if (this.godis.has(n) || g.egen || (g.dold && !this.avslojat[n]) || (g.under && !this.tung(g.under).klar)) return;
       if (g.plog ? !skar || Math.hypot(skar[0] - g.x, skar[1] - g.z) > 1.3 : !nara(g.x, g.y, g.z, 1.15)) return;
       this.godis.add(n);
       this.hand('godis', g.x, g.y, g.z);
     });
     this.bana.ben.forEach((g, n) => {
-      if (this.ben.has(n) || (g.under && !this.tung(g.under).klar) || (g.i && !this.blomma(g.i).haller)) return;
+      if (this.ben.has(n) || g.egen || (g.under && !this.tung(g.under).klar) || (g.i && !this.blomma(g.i).haller)) return;
       if (g.med === 'plog' ? !plog?.plojerUpp(g.x, g.z) : g.med === 'skopa' ? !skopa || Math.hypot(skopa.nos()[0] - g.x, skopa.nos()[1] - g.z) > 2 : !nara(g.x, g.y, g.z, 1.25)) return;
       this.ben.add(n);
       this.hand('ben', g.x, g.y, g.z);

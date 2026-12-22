@@ -61,12 +61,23 @@ export const INST = {
     /** Ett simtag ger farten uppåt. Sedan bromsar vattnet, och hunden sjunker sakta. */
     simtag: 4.7, simtagVila: 0.24, simtagBuffert: 0.16, sjunk: 1.25, trog: 1.7,
     /** Från den första höjden över botten tar simtagen allt sämre, och vid den andra lyfter de inte mer. */
-    tak: [3.4, 5.6],
+    tak: [3.4, 5.6], tungre: 0.55,
     /** Slangen mellan hundarna: slak hit, och så här långt räcker den. */
     slapp: 3.4, langd: 5,
     /** Den som sitter fast bakom något när slangen är spänd lyfts över. */
     lyftEfter: 0.35, lyft: 2.8,
+    rackvidd: 2.6, // m som svansen når
     mellan: 0.22, // m luft mellan hundarna
+    kompis: { borjaEfter: 1.4 }, // s som datorns hund väntar vid ett pussel, så att spelaren hinner se det
+    /** Pusslen på revet. Tiderna är hur länge båda måste dra, i sekunder. */
+    pussel: {
+      spoBoj: 1.5, spoSlapp: 0.14, // hur långt ett spö böjer sig, och hur länge det är spänt innan slangen glider av
+      proppTid: 1.5, pelare: 7, pelareFram: 4.2, // korken, och hur fort bubblorna bär uppåt och framåt
+      ankarFart: 1.7, paddaBort: 1.5, // hur fort ankaret släpar, och när sköldpaddan är ur vägen
+      musslaTid: 1.6,
+      nara: 0, snackR: 1.25, vaken: 12, spott: 7, parlaTid: 2.2, // snäckorna: radien, hur länge de är vakna, och pärlans väg till porten
+      spelFart: 1.45, spelVarv: 1.15, spelTrogt: 0.62, // gångspelet: radianer per sekund, antal varv och hur tungt det går
+    },
   },
   /** Den datorstyrda medspelaren. Meter och sekunder. */
   kompis: {
