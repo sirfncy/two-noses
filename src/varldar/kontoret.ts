@@ -44,6 +44,7 @@ export const MOBLER = {
   tavla: mobel(9.2, -91.2, 5.6, 0.5, 5), vaxt7: rund(-12.3, -88.2, 2), vaxt8: rund(12.9, -86.4, 1.7), vaxt9: rund(-12.6, -107.6, 1.9), vaxt10: rund(12.9, -106.9, 1.6),
   skrivareV: mobel(-4.05, -161.2, 2.7, 1.7, 1.35), skrivareH: mobel(3.65, -161.2, 1.9, 1.7, 1.35), fikabord: rund(11.3, -159.4, 3.6, 1.2), godisautomat: mobel(-12, -159.6, 3, 2.4, 5), stall: rund(6.6, -160.7, 0.9, 1),
   snogubbe: rund(-9.6, -182.6, 2.3), topp1: rund(-12.5, -175.8, 2.5), topp2: rund(12.3, -180.6, 2.7), topp3: rund(12.6, -174, 2.1), vikt: rund(7, -199.2, 1, 1),
+  kruka1: rund(-12.2, -227.1, 2.1), kruka2: rund(12.5, -216.9, 2.1),
   automat: mobel(-7.4, -148.7, 2.5, 2.2, 5), spak: rund(SPAKAR.nara.x, SPAKAR.nara.z, 0.8, 1),
   traveV: mobel(-9, -115.8, 10, 4.6, 3.4), traveH: mobel(9, -115.8, 10, 4.6, 2.7),
 } satisfies Record<string, Block>;

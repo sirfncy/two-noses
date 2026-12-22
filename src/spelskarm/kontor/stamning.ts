@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HISS } from '../../regler/kontor/hissen';
 import { BORDET } from '../../regler/kontor/lampor';
 import { kontoret } from '../../regler/kontoret';
 import type { Varld } from '../../regler/varld';
@@ -63,6 +64,9 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
 /** Kameran: låg och nära golvet när de går in under skrivbordet, som annars skulle skymma dem. */
 const KAMERA: [z: number, hojd: number, titt: number, bort: number][] = [[-101, 0.68, 0, 0], [-109, 0.62, 0.7, 0], [-118, 0.5, 1.9, 0], [-124, 0.44, 1.6, 0], [-137, 0.44, 0.9, 0], [-145, 0.66, 0.2, 0], [-150, 0.68, 0, 0]];
 export function kameran(v: Varld) {
+  const H = kontoret(v).hiss;
+  // I hissen: lågt bakom hundarna, med blicken ut genom glaset. När våningen kommer ner går den tillbaka.
+  if (H.aker) return H.tid < 19.6 ? { x: Math.sin(H.tid * 0.24) * 0.9, y: 0, z: HISS.z, hojd: 0.27, titt: 1.2, bort: -1.5 } : { x: 0, y: 0, z: HISS.z };
   const z = (v.hundar[0].z + v.hundar[1].z) / 2, K = KAMERA;
   if (z > K[0][0] || z < K[K.length - 1][0]) return null;
   let i = 0;

@@ -100,7 +100,8 @@ export const INST = {
     /** Så långt lutar papperskorgen när bara en knuffar. 1 är över. */
     gomt: { ensam: 0.34 },
     /** Hela resan, och hur mycket av den som går åt till att stänga och öppna dörrarna. */
-    hiss: { tid: 24, stanger: 1.1, oppnar: 1 },
+    /** Hissen: när dörrarna har stängts, när den är uppe vid utsikten, när den åker sista biten upp till våningen, och när varje plats i landskapet tänds. */
+    hiss: { tid: 22, stanger: 1.1, utsikt: 15, dockar: [17.4, 20.8], plingar: [3, 5.6, 7.8, 9.8, 11.8, 13.6, 15.4] },
     /** Dominon: sekunder mellan brickorna, hur länge var och en faller, hur länge brädan faller, och hur mycket den första lutar när bara en knuffar. */
     domino: { mellan: 0.2, faller: 0.42, bradan: 0.75, ensam: 0.36 },
     /** Handtaget: så många gånger ska de hoppa ihop på det. */

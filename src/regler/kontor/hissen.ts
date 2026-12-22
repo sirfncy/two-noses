@@ -1,10 +1,13 @@
 import { INST } from '../../installningar';
 import type { Mal } from '../bana';
-import { avst, DT, HUND, klam, type Del, type I, type Rum } from './grund';
+import { avst, DT, HUND, klam, mjuk, type Del, type I, type Rum } from './grund';
 
 const H = INST.kontor.hiss;
 /** Glashissen: korgens mitt, halva bredden och djupet, och plattorna som var och en ställer sig på. */
 export const HISS = { x: 0, z: -236, b: 4.6, d: 4.2, r: 0.95, plattor: { liten: [-2.1, -236.2], stor: [2.1, -236.2] } } as const;
+
+/** Så högt den åker i meter: först till utsikten, och sedan den sista biten upp till våningen. */
+export const UPP = { utsikt: 24, vaning: 10 } as const;
 
 /** Glashissen åker när var och en står på sin platta. I reglerna står den still, och det är utsikten som sjunker. */
 export class Glashissen implements Del {
@@ -27,10 +30,10 @@ export class Glashissen implements Del {
     this.fram.form.setEnabled(this.klar);
     this.bak.form.setEnabled(!this.klar);
   }
-  /** Hur högt upp den har kommit, från 0 till 1. Den startar och stannar mjukt. */
-  get hojd() {
-    const t = klam((this.tid - H.stanger) / (H.tid - H.stanger - H.oppnar), 0, 1);
-    return t * t * t * (t * (t * 6 - 15) + 10);
+  /** Hur många meter upp den har kommit. Den startar och stannar mjukt, och stannar en stund där utsikten är som finast. */
+  get lyft() {
+    const t = klam((this.tid - H.stanger) / (H.utsikt - H.stanger), 0, 1);
+    return UPP.utsikt * t * t * t * (t * (t * 6 - 15) + 10) + UPP.vaning * mjuk((this.tid - H.dockar[0]) / (H.dockar[1] - H.dockar[0]));
   }
   platta = (i: I): readonly [number, number] => (i === this.r.liten ? HISS.plattor.liten : HISS.plattor.stor);
   steg() {
@@ -53,8 +56,8 @@ export class Glashissen implements Del {
     this.tid += DT;
     this.in = Math.min(1, this.in + DT / 0.8);
     bygg.framsteg();
-    // Ett pling för varje våning, och ett till när den är framme.
-    for (let n = 1; n < 7; n++) { const t = H.stanger + ((H.tid - H.stanger - H.oppnar) * n) / 7; if (forr < t && this.tid >= t) bygg.hand('kontor:vaning', HISS.x, 3, HISS.z, undefined, n); }
+    // Ett pling för varje plats på resan, från trädgården till månen.
+    H.plingar.forEach((t, n) => forr < t && this.tid >= t && bygg.hand('kontor:vaning', HISS.x, 3, HISS.z, undefined, n));
     if (this.tid < H.tid) return;
     this.klar = true;
     this.aker = false;
@@ -62,6 +65,8 @@ export class Glashissen implements Del {
     bygg.hand('kontor:hissframme', HISS.x, 2, HISS.z);
   }
   losta() { return this.klar ? ['hissen'] : []; }
+  /** Det som ligger uppe i korridoren finns inte förrän hissen är där. */
+  finns(vad: 'godis' | 'ben', nr: number) { return this.klar || this.r.v.bana[vad][nr].z > HISS.z - HISS.d; }
   mal(i: I): Mal | null {
     const [x, z] = this.platta(i);
     return this.klar ? null : this.aker ? { x, z: z - 1.4, nara: 0.5 } : { x, z, nara: 0.4 };
