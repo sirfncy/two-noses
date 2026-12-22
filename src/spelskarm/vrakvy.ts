@@ -4,7 +4,7 @@ import { KISTA, LUCKOR, VRAK, type Ubat } from '../regler/vraket';
 import { boll, cyl, farga, kantad, lada, pa, piller, ring, ror, sak, slump, svarv, vajande } from './former';
 import { bjalke, MASSING, MORKMASSING, TRA } from './gangspel';
 import { Flock, havsmaterial, ihav, lampljus, samman } from './havsfarg';
-import { anemon, KORALL, rorsvamp, sjogras, sjostjarna } from './korall';
+import { anemon, KORALL, rorsvamp, sjogras } from './korall';
 
 /**
  * Vraket, som ett dockhus i genomskärning: två däck med tre rum var. Allt räknas i vrakets egna mått, u åt höger och v uppåt från kölen, och hela vraket vrids runt kölen.
@@ -67,9 +67,8 @@ function fast(): G {
   // Runda gluggar mot havet utanför.
   for (const [u, v] of [[-13, 3.7], [-9, 3.7], [-3.6, 3.9], [3.4, 3.9], [7.6, 3.7], [13, 3.7], [6.8, 9.3], [14, 9.3], [-9.2, 9.6]]) lagg(kantad(pa(boll(0.6, '#8fe6ff', 14), u, v, BAK + 0.3, [0, 0, 0], [1, 1, 0.22]), 0), pa(ring(0.62, 0.12, MASSING), u, v, BAK + 0.42), pa(bjalke([-0.6, 0, 0], [0.6, 0, 0], 0.05, MORKMASSING), u, v, BAK + 0.45), pa(bjalke([0, -0.6, 0], [0, 0.6, 0], 0.05, MORKMASSING), u, v, BAK + 0.45));
 
-  // Lastrummet där ubåten sitter: tunnor, en låda och sand som har runnit in.
+  // Lastrummet där ubåten sitter: tunnor och en låda.
   lagg(pa(tunna(0.62, 1.5), -14.7, 0.5, -2.2), pa(tunna(0.62, 1.5), -13.3, 0.5, -2.5), pa(tunna(0.6, 1.45), -14, 2, -2.4), pa(tunna(0.6, 1.4), -7.6, 1.05, -2.4, [0, 0.4, P / 2]), pa(lada(1.4, 1.3, 1.2, TRA, 0.14), -9.4, 1.15, -2.6, [0, 0.25, 0.03]));
-  lagg(pa(svarv([[2.4, -0.1], [1.7, 0.25], [0.8, 0.62], [0, 0.74]], '#f0c67a', 16), -14.2, 0.4, 0.9, [0, 0, 0], [0.8, 1, 0.5]), pa(anemon(0.34, KORALL[2], 1), -14, 0.95, 1.05), pa(sjostjarna(0.3, KORALL[5]), -12.7, 0.62, 1.2));
   // Kabyssen: en spis med rör, en hylla med burkar och en tallrik som sitter fast av gammal vana.
   lagg(pa(svarv([[0, 0], [0.75, 0], [0.8, 0.9], [0.9, 1], [0.9, 1.12], [0, 1.14]], (_x, y) => (y > 0.98 ? '#8593b0' : '#4a5270'), 16), -4.4, 0.45, -2.3), ror([[-4.4, 1.5, -2.8], [-4.4, 3.4, -3], [-4.1, 4.4, -3], [-4.1, 5.6, -3]], 0.17, '#5b6786', 10, 8), pa(svarv([[0, 0], [0.36, 0], [0.42, 0.36], [0.46, 0.4], [0, 0.42]], '#e0701c', 14), -4.25, 1.58, -2.2));
   lagg(pa(piller(0.09, 2.6, '#7a5236'), 0.4, 2.35, BAK + 0.75, [0, 0, P / 2], [1, 1, 3.4]), ...[-0.7, -0.1, 0.55, 1.2].map((a, i) => pa(svarv([[0, 0], [0.2, 0], [0.23, 0.3], [0.13, 0.42], [0.15, 0.52], [0, 0.54]], [KORALL[4], '#ffb3dc', '#ffd84d', '#b48cf2'][i], 11), 0.4 + a, 2.46, BAK + 0.8)));

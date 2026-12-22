@@ -51,11 +51,11 @@ const STIM: readonly Stim[] = [
 /** Där sanden ska vara tom: runt allt som går att göra något med, och runt godiset som ligger på botten. */
 function friplats(b: Bana, p: Havsplan) {
   const lista: [number, number, number][] = [
-    ...p.spon.map((q): [number, number, number] => [q.x, q.z, 1.2]), ...p.snackor.map((q): [number, number, number] => [q.x, q.z, 3.2]), ...p.lockbeten.map(([x, , z]): [number, number, number] => [x, z, 1.8]),
+    [BORDET.x, BORDET.z, 5.6], ...p.spon.map((q): [number, number, number] => [q.x, q.z, 1.2]), ...p.snackor.map((q): [number, number, number] => [q.x, q.z, 3.2]), ...p.lockbeten.map(([x, , z]): [number, number, number] => [x, z, 1.8]),
     ...b.skalar.map((s): [number, number, number] => [skalX(s), s.z, 2.4]), ...b.godis.filter((g) => g.y < 1.6).map((g): [number, number, number] => [g.x, g.z, 1]), ...b.ben.map((q): [number, number, number] => [q.x, q.z, 2]),
     ...(p.propp ? [[p.propp.x, p.propp.z, 4]] : []), ...(p.bat ? [[p.bat.x - p.bat.ut, p.bat.z + 1.7, 2], [p.bat.x + p.bat.ut, p.bat.z + 1.7, 2], [p.bat.x, p.bat.z, 3]] : []), ...(p.ballong ? [[p.ballong.x, p.ballong.z, 3.6]] : []), ...(p.hyss?.krabbor.map((q) => [q.x, q.z, 1.6]) ?? []), ...(p.hyss?.tang.map((q) => [q.x, q.z, 1.4]) ?? []), ...(p.jatte ? [[p.jatte.x, p.jatte.z, 3.8]] : []), ...(p.spel ? [[p.spel.x, p.spel.z, 4.2]] : []), ...(p.ankare ? [[p.ankare.x, p.ankare.z, 3], [p.ankare.x, p.ankare.till, 3]] : []),
   ] as [number, number, number][];
-  return (x: number, z: number) => lista.some(([a, c, r]) => Math.hypot(a - x, c - z) < r) || (!!p.strom && z < p.strom.z0 + 1 && z > p.strom.z1 - 1 && x > 5);
+  return (x: number, z: number) => lista.some(([a, c, r]) => Math.hypot(a - x, c - z) < r) || (!!p.strom && z < p.strom.z0 + 1 && z > p.strom.z1 - 1 && x > 5) || (Math.abs(z - VRAK.z) < 4 && Math.abs(x) < 18);
 }
 
 /** Bilden av kapitel 4. */

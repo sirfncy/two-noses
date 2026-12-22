@@ -137,6 +137,7 @@ export function snackorna(vy: Varldsvy, hav: Havet, bubblor: Bubblor) {
       kula.scale.setScalar(1.12 + 0.05 * sin(t * 3 + i) + 0.35 * sin(f * P));
       sken.m.position.copy(kula.position);
       sken.styrka(q.tagen ? 0.6 + 0.4 * sin(f * P) + 0.12 * sin(t * 2 + i) : vaken ? 0.55 + 0.7 * Math.exp(-svar * 2.4) + 0.12 * sin(t * 4) : 0);
+      sken.m.visible &&= nara;
       sken.m.scale.setScalar(1.5 + (vaken ? 1.4 * Math.exp(-svar * 3) : 0) + 0.8 * sin(f * P));
       if (q.tagen && f < 1 && Math.random() < 0.35) bubblor.ny(kula.position.x, kula.position.y, kula.position.z, 0.05 + Math.random() * 0.06, 0.4);
     });
