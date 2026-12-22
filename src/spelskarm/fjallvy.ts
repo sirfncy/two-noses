@@ -8,6 +8,7 @@ import { Isvy } from './isvy';
 import { Fjallkamera } from './fjallkamera';
 import { Barmoln } from './fjallmoln';
 import { ljuset } from './fjalljus';
+import { fjallljud, Fjallslingor } from './fjallljud';
 import type { Kapitelvy } from './kapitelvy';
 import type { Marken } from './fjallmark';
 import { Norrskensvy } from './norrskensvy';
@@ -21,7 +22,7 @@ import type { Varldsvy } from './varldsvy';
 /** Norrskensfjället i bild. */
 export const reglerna = (vy: Varldsvy) => vy.v.egna as Fjallet;
 export let marken: Marken;
-let rep: Repvy, hundarna: Fjallhundar, klumpar: Klumpar, sno: Snovy, isar: Isvy, skenet: Norrskensvy, kameran: Fjallkamera, molnen: Barmoln, slade: Sladvy, molnhavet: Mesh, toppen: Toppvy, snofall: Snofall;
+let rep: Repvy, hundarna: Fjallhundar, klumpar: Klumpar, sno: Snovy, isar: Isvy, skenet: Norrskensvy, kameran: Fjallkamera, molnen: Barmoln, slade: Sladvy, molnhavet: Mesh, toppen: Toppvy, snofall: Snofall, slingor: Fjallslingor;
 export const fjallvy: Kapitelvy = {
   egenLuft: true,
   bygg(vy, b) {
@@ -39,11 +40,13 @@ export const fjallvy: Kapitelvy = {
     slade = new Sladvy(vy, (x, z) => m.yta(x, z), klumpar, hundarna);
     toppen = new Toppvy(vy, klumpar, hundarna);
     snofall = new Snofall(vy);
+    slingor = new Fjallslingor();
     kall.klar(vy);
   },
   handelse(vy, h) {
     if (h.typ === 'skall') skallsken.value.set(h.x, h.z, 0, h.y);
     if (h.typ === 'fjall:snohund' && h.hund !== undefined) hundarna.snoa(h.hund);
+    if (vy.varld) fjallljud(vy.varld, h);
     if (vy.varld) for (const q of [sno, isar, skenet, slade, toppen]) q.handelse(h);
     if (h.typ === 'fjall:propp') vy.stot(1.5);
     if (h.typ === 'fjall:kil' || h.typ === 'fjall:krock' || h.typ === 'fjall:snobro') vy.stot(0.7);
@@ -51,6 +54,8 @@ export const fjallvy: Kapitelvy = {
     if (h.typ === 'fjall:duns' || h.typ === 'fjall:dopp') vy.stot(0.8);
     if (h.typ === 'fjall:toppen') vy.stot(1.6);
   },
+  // Blank is knäpper mot klorna, annars är det snö överallt.
+  underlag: (v, i) => ((v.egna as Fjallet).hal(v.hundar[i]) ? 'sten' : 'sno'),
   // Halsduken ligger inte löst på marken: den dras upp ur snön, och `Toppvy` ritar den hela vägen.
   sak: () => ({ form: new Group(), vrid: 0 }),
   rita(vy, bild, t, dt) {
@@ -74,5 +79,6 @@ export const fjallvy: Kapitelvy = {
     toppen.rita(hundar, t, dt);
     snofall.rita(kam, (a.z + o.z) / 2, t, dt);
     klumpar.rita(dt);
+    slingor.rita(vy, dt);
   },
 };

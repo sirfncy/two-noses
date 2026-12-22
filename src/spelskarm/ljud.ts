@@ -57,6 +57,25 @@ export function brus(langd: number, hz: number, styrka = 0.3, om = 0) {
   s.connect(f).connect(g).connect(ut);
   s.start(t);
 }
+/** En ren klang som tonar in på `in` sekunder och dör ut på `langd`. Den stämmer alltid med de andra. `over` är övertonen: 2 är mjuk som en flöjt, 2,76 spröd som is. */
+export function klang(hz: number, langd: number, o: { styrka?: number; om?: number; in?: number; over?: number } = {}) {
+  if (ctx?.state !== 'running') return;
+  const t = ctx.currentTime + (o.om ?? 0), fram = t + (o.in ?? 0.008), g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(o.styrka ?? 0.1, fram);
+  g.gain.exponentialRampToValueAtTime(0.0001, fram + langd);
+  g.connect(ut);
+  for (const [gang, del] of [[1, 1], [o.over ?? 2, 0.2]]) {
+    const q = ctx.createOscillator(), d = ctx.createGain();
+    q.frequency.value = hz * gang;
+    d.gain.setValueAtTime(del, t);
+    // Övertonen dör fortare än tonen.
+    if (gang !== 1) d.gain.setTargetAtTime(0, fram, langd * 0.12);
+    q.connect(d).connect(g);
+    q.start(t);
+    q.stop(fram + langd + 0.02);
+  }
+}
 /** Ett riktigt litet "voff": en röst som far upp och ner genom ett hundgap, med ett andetag först. */
 function voff(liten: boolean, om = 0, styrka = 1) {
   if (ctx?.state !== 'running') return;
@@ -198,6 +217,7 @@ const riktigt = (namn: string, o: Sa, annars: () => unknown) => void (spela(namn
 const BAKGRUND: Record<string, { namn: string; styrka: number; djur?: string; ofta?: number; vatten?: number }> = {
   tradgard: { namn: 'miljo-tradgard', styrka: 0.13, djur: 'fagel', ofta: 9, vatten: 0.16 },
   aker: { namn: 'miljo-aker', styrka: 0.15, djur: 'fagel', ofta: 13, vatten: 0.16 },
+  fjall: { namn: 'miljo-vind', styrka: 0.13 },
 };
 let platsen: (typeof BAKGRUND)[string] | undefined, djurTid = 0;
 

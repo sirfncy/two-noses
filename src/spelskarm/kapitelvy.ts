@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { Bana, Block } from '../regler/bana';
 import type { Handelse, Varld } from '../regler/varld';
+import type { Underlag } from './underlag';
 import { fjallvy } from './fjallvy';
 import type { Hund } from './hund';
 import type { Pensel, Varldsvy } from './varldsvy';
@@ -14,6 +15,8 @@ export interface Kapitelvy {
   bygg(vy: Varldsvy, b: Bana, pensel: Pensel): void;
   /** Sant när kapitlet själv ritar blocket. Annars ritas det som vanligt. */
   block?(vy: Varldsvy, q: Block, nr: number, pensel: Pensel): boolean;
+  /** Vad hunden går på, när kapitlet vet bättre än blocken. null: som vanligt. */
+  underlag?(v: Varld, i: number): Underlag | null;
   /** Något hände i reglerna: ljud, moln och stötar. Gäller både kapitlets egna händelser och de vanliga. */
   handelse?(vy: Vy, h: Handelse, liten: boolean): void;
   /** Saken som hundarna hittar sist i kapitlet, och åt vilket håll den är vänd. Den står med mitten i origo, på marken. */

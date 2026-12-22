@@ -6,6 +6,8 @@ import { Kompis } from '../src/regler/kompis';
 import { banhojd, BOJ, ramphojd, rannan } from '../src/regler/slade';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Sparat, Varld } from '../src/regler/varld';
+import { LJUD } from '../src/spelskarm/fjallljud';
+import ljudkoden from '../src/spelskarm/fjallljud.ts?raw';
 import { FJALL, norrskensfjallet } from '../src/varldar/norrskensfjallet';
 import { medKompis, spelare, stall } from './spela';
 
@@ -135,4 +137,16 @@ test('100 godisar, 25 i varje scen och 15 gömda, och alla går att nå', async 
     if (over < 0.3 || over > 1.3 || (paBanan && Math.abs(q.x) > slade.bredd)) fel.push(`${n}: ${[q.x, q.y, q.z].map((k) => k.toFixed(1))} är ${over.toFixed(1)} över marken`);
   });
   expect(fel).toEqual([]);
+});
+
+test('varje händelse på fjället har ett ljud, och varje inspelning finns', () => {
+  const regler = Object.values(import.meta.glob('../src/regler/*.ts', { query: '?raw', eager: true, import: 'default' }) as Record<string, string>);
+  const typer = new Set(regler.flatMap((kod) => [...kod.matchAll(/'fjall:([a-z]+)'/g)].map((m) => m[1])));
+  expect(typer.size).toBeGreaterThan(45);
+  expect([...typer].filter((typ) => !LJUD[typ])).toEqual([]);
+  const finns = new Set(Object.keys(import.meta.glob('../src/ljud/effekter/*.m4a', { query: '?url' })).map((f) => f.replace(/^.*\/|(-\d+)?\.m4a$/g, '')));
+  const ur = Object.values(LJUD).flatMap((f) => (f ? [f({ nr: 1 }, true), f({ nr: 0 }, false)] : [])).flatMap((q) => q.in ?? []).map(([namn]) => namn);
+  const direkt = [...ljudkoden.matchAll(/(?:spela|runt)\('([a-z-]+)'/g)].map((m) => m[1]);
+  expect(direkt.length).toBeGreaterThan(5);
+  expect([...new Set([...ur, ...direkt])].filter((namn) => !finns.has(namn))).toEqual([]);
 });
