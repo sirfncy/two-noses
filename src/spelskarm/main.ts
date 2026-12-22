@@ -376,6 +376,7 @@ function handelser() {
       vy.varld?.strale(h.x, h.y, h.z);
       vy.varld?.puff(h.x, h.y + 0.6, h.z, '#fff6da', 10, 5);
     }
+    if (h.typ === 'klunk') vy.varld?.klunk(h.x, h.y, h.z);
     if (h.typ === 'plums') vy.varld?.plask(h.x, h.z, 0.75);
     if (h.typ === 'stenplask') (vy.varld?.plask(h.x, h.z, 1.5), vy.stot(1));
     if (h.typ === 'small' || h.typ === 'spricker') vy.stot(1.6);

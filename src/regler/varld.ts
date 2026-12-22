@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { INST } from '../installningar';
 import { yta } from '../varldar/yta';
-import { JORD, SKAL, skalX, kant, kanter, type Bana, type Block, type Blomma, type Moment, type Morot, type Port, type Tung } from './bana';
+import { JORD, SKAL, skalX, kant, kanter, lostaFore, type Bana, type Block, type Blomma, type Moment, type Morot, type Port, type Skal, type Tung } from './bana';
 import { Fallet, Rullmark, type Lada, type Rundel } from './bumling';
 import { MaskinLage, PROPP, SLAG, type MaskinHandelse } from './maskiner';
 import { SnigelLage } from './snigel';
@@ -47,8 +47,12 @@ export interface HundLage {
   ombord: string;
   /** Hur långt hunden har slagit runt i luften, i radianer. */
   snurr: number;
+  /** Så länge den har druckit ur en vattenskål, i sekunder, eller noll. */
+  dricker: number;
+  /** Numret på skålen den dricker ur eller nyss drack ur, eller -1 när den har gått därifrån. */
+  skal: number;
 }
-export type Handelse = { typ: 'skall' | 'klibb' | 'blomma' | 'plums' | 'torrt' | 'bubbla' | 'plask' | 'knuffklar' | 'port' | 'morot' | 'godis' | 'ben' | 'skal' | 'studs' | 'groda' | 'valter' | 'brister' | 'pol' | 'grav' | 'fynd' | 'rulla' | 'ombord' | 'duns' | 'landat' | 'avfard' | 'sak' | 'yl' | 'kross' | 'avstigning' | 'spricker' | 'svep' | 'small' | 'sats' | 'lyfter' | 'skakar' | 'kastas' | 'kullerbytta' | 'snigelin' | 'skalduns' | 'snigelut' | 'snigelhaller' | 'skalnere' | 'undan' | 'rullar' | 'kantar' | 'stenplask' | 'stenbotten' | 'skott' | 'vaknar' | 'storstuds' | 'bro' | 'paplats' | 'vipp' | 'vippkast' | MaskinHandelse | VallHandelse | `${'skog' | 'hav' | 'fabrik'}:${string}`; x: number; y: number; z: number; hund?: number; /** Vilken i ordningen, när det finns flera likadana. */ nr?: number };
+export type Handelse = { typ: 'klunk' | 'skall' | 'klibb' | 'blomma' | 'plums' | 'torrt' | 'bubbla' | 'plask' | 'knuffklar' | 'port' | 'morot' | 'godis' | 'ben' | 'skal' | 'studs' | 'groda' | 'valter' | 'brister' | 'pol' | 'grav' | 'fynd' | 'rulla' | 'ombord' | 'duns' | 'landat' | 'avfard' | 'sak' | 'yl' | 'kross' | 'avstigning' | 'spricker' | 'svep' | 'small' | 'sats' | 'lyfter' | 'skakar' | 'kastas' | 'kullerbytta' | 'snigelin' | 'skalduns' | 'snigelut' | 'snigelhaller' | 'skalnere' | 'undan' | 'rullar' | 'kantar' | 'stenplask' | 'stenbotten' | 'skott' | 'vaknar' | 'storstuds' | 'bro' | 'paplats' | 'vipp' | 'vippkast' | MaskinHandelse | VallHandelse | `${'skog' | 'hav' | 'fabrik'}:${string}`; x: number; y: number; z: number; hund?: number; /** Vilken i ordningen, när det finns flera likadana. */ nr?: number };
 
 /** Det som räknas som att spelarna har kommit vidare. Då dröjer det innan hjälpen kommer. */
 /** Hur djupt jättepumpan ligger i jorden, räknat i dess egen radie. Bara en tredjedel sticker upp, tills traktorn drar loss den. */
@@ -296,7 +300,7 @@ export class Varld {
     const s = bana.skalar[this.skal];
     const [sx, sy, sz] = s ? [s.x, s.y, s.z] : bana.start;
     const avst = bana === yta ? 2 : 1.6;
-    const lagen = typer.map((_, i): HundLage => ({ x: sx + (i ? avst : -avst), y: sy, z: sz, vx: 0, vy: 0, vz: 0, vinkel: bana === yta ? 0 : Math.PI, paMarken: true, antalHopp: 0, antalFormaga: 0, antalGrav: 0, antalRull: 0, hallerFormaga: false, fast: '', knuffar: false, bubbla: 0, ombord: '', snurr: 0 }));
+    const lagen = typer.map((_, i): HundLage => ({ x: sx + (i ? avst : -avst), y: sy, z: sz, vx: 0, vy: 0, vz: 0, vinkel: bana === yta ? 0 : Math.PI, paMarken: true, antalHopp: 0, antalFormaga: 0, antalGrav: 0, antalRull: 0, hallerFormaga: false, fast: '', knuffar: false, bubbla: 0, ombord: '', snurr: 0, dricker: 0, skal: s ? this.skal : -1 }));
     this.hundar = lagen as [HundLage, HundLage];
     this.inre = typer.map(({ kropp: k }, i) => {
       const mitt = k.hojd / 2 + GLIPA;
@@ -380,7 +384,10 @@ export class Varld {
     Object.assign(this.rull.forr, { x, y, z, rullat });
     this.hundar.forEach((h, i) => {
       const q = this.inre[i], s = styr[i];
-      if (this.egna.styr?.(h, i as 0 | 1, s)) this.satt(h, i, h.x, h.y, h.z);
+      if (this.egna.styr?.(h, i as 0 | 1, s)) {
+        this.satt(h, i, h.x, h.y, h.z);
+        this.dricka(h, i, true);
+      }
       else if (h.ombord) this.korMaskin(h) || this.formaga(h, i, s);
       else if (h.bubbla > 0) this.svava(h, i);
       else this.flytta(h, i, s);
@@ -595,6 +602,35 @@ export class Varld {
     return nerstigning ? null : 'stanna';
   }
 
+  /** Den som går ända fram till en vattenskål dricker av sig själv. Det går så fort att man knappt hinner stanna. Första gången någon dricker sparas spelet där: det räcker att en av dem gör det. Den som ett kapitel flyttar på eget sätt, `simmar`, behöver inte stanna eller stå på marken. */
+  private dricka(h: HundLage, i: number, simmar = false): Skal | null {
+    const { nara, tid, klunkar, igen } = INST.skal, { skalar } = this.bana, avst = (s: Skal) => Math.hypot(h.x - skalX(s), h.z - s.z) - SKAL.nere;
+    if (h.skal >= 0 && !(avst(skalar[h.skal]) < igen)) h.skal = -1;
+    if (!(h.paMarken || simmar) || h.fast || h.knuffar || h.ombord || h.bubbla) h.dricker = 0;
+    else if (h.dricker || this.inre[i].upptagen > 0) h.dricker &&= h.dricker + DT;
+    else {
+      const n = skalar.findIndex((s, n) => n !== h.skal && Math.abs(h.y - s.y) < (simmar ? 1.6 : 0.35) && avst(s) < this.typer[i].kropp.radie + nara);
+      if (n < 0) return null;
+      h.dricker = DT;
+      h.skal = n;
+    }
+    if (!h.dricker) return null;
+    // En klunk i taget, jämnt fördelade, och sist upp med huvudet.
+    const s = skalar[h.skal], nr = Math.round(h.dricker / DT), mellan = Math.floor(tid / DT / (klunkar + 1));
+    if (nr % mellan === 0 && nr <= mellan * klunkar) {
+      const dx = skalX(s) - h.x, dz = s.z - h.z, d = Math.hypot(dx, dz) || 1, ut = d - SKAL.uppe * 0.72;
+      this.hand('klunk', h.x + (dx / d) * ut, s.y + SKAL.hojd, h.z + (dz / d) * ut, i);
+      if (h.skal > this.skal) {
+        // Allt som måste göras före skålen räknas som löst, även om vännen inte har hunnit fram än.
+        this.skal = h.skal;
+        this.lostVidSkal = [...new Set([...this.losta(), ...lostaFore(this.bana, this.skal)])];
+        this.hand('skal', skalX(s), s.y, s.z);
+      }
+    }
+    if (h.dricker >= tid) h.dricker = 0;
+    return h.dricker ? s : null;
+  }
+
   private flytta(h: HundLage, i: number, s: Styrning) {
     const q = this.inre[i], annan = this.hundar[i ? 0 : 1], g = tyngd(this.typer[i].hopphojd) * q.latt;
     this.formaga(h, i, s);
@@ -604,8 +640,8 @@ export class Varld {
     // Trycket ska inte ligga kvar och fästa senare någon annanstans.
     if (this.vaxla[i] && !h.fast && this.typer[i].formaga === 'klibb') q.fastVal = false;
 
-    const still = !!h.fast || q.upptagen > 0;
-    let sx = still ? 0 : s.x, sz = still ? 0 : s.z, hopp = s.hopp;
+    const skal = this.dricka(h, i), still = !!h.fast || q.upptagen > 0 || !!skal;
+    let sx = still ? 0 : s.x, sz = still ? 0 : s.z, hopp = skal ? 0 : s.hopp;
     const langd = Math.hypot(sx, sz);
     if (this.auto[i] && h.paMarken && langd > 0.2) {
       const val = this.autohopp(h, i, sx / langd, sz / langd);
@@ -640,6 +676,12 @@ export class Varld {
         mz = rz * f + rx * ratt;
       }
     }
+    if (skal) {
+      // Fram till kanten, eller ut från den om hunden kom för nära.
+      const dx = h.x - skalX(skal), dz = h.z - skal.z, d = Math.hypot(dx, dz) || 1, v = klam((SKAL.nere + this.typer[i].kropp.radie + 0.03 - d) * 14, -5, 5);
+      mx = (dx / d) * v;
+      mz = (dz / d) * v;
+    }
     // Hundarna kan inte dra ifrån varandra för långt.
     const ax = h.x - annan.x, az = h.z - annan.z, isar = Math.hypot(ax, az);
     if (isar > INST.isarMax && !annan.ombord) {
@@ -655,8 +697,8 @@ export class Varld {
       // Svansen håller i saken, så hunden vänder rumpan till.
       const skillnad = Math.atan2(h.x - grepp.x, h.z - grepp.z) - h.vinkel;
       h.vinkel += Math.atan2(Math.sin(skillnad), Math.cos(skillnad)) * Math.min(1, R.vridfart * DT);
-    } else if (langd > 0.05 && q.upptagen <= 0) {
-      const skillnad = Math.atan2(s.x, s.z) - h.vinkel;
+    } else if (skal || (langd > 0.05 && q.upptagen <= 0)) {
+      const skillnad = (skal ? Math.atan2(skalX(skal) - h.x, skal.z - h.z) : Math.atan2(s.x, s.z)) - h.vinkel;
       h.vinkel += Math.atan2(Math.sin(skillnad), Math.cos(skillnad)) * Math.min(1, R.vridfart * DT);
     }
 
@@ -1415,16 +1457,6 @@ export class Varld {
           this.hand(hogt ? 'storstuds' : 'studs', h.x, h.y, h.z, i);
         }
       }));
-
-    // Vattenskålen: när båda är framme och står på marken.
-    for (let n = this.bana.skalar.length - 1; n > this.skal; n--) {
-      const s = this.bana.skalar[n];
-      if (!this.hundar.every((h) => h.paMarken && h.z < s.z + 0.8 && Math.abs(h.y - s.y) < 1)) continue;
-      this.skal = n;
-      this.lostVidSkal = this.losta();
-      this.hand('skal', s.x, s.y, s.z);
-      break;
-    }
 
     const sak = this.bana.sak;
     if (sak) {

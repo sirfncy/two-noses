@@ -1,5 +1,5 @@
 import { INST } from '../installningar';
-import { BO, type Mal, type Moment } from './bana';
+import { BO, drickplats, SKAL, skalX, type Mal, type Moment } from './bana';
 import type { MaskinLage } from './maskiner';
 import type { Styrning } from './styrning';
 import type { Varld } from './varld';
@@ -40,6 +40,8 @@ export class Kompis {
     if (jag.ombord && v.rull.rullar) return this.springOvanpa(v, i, s);
     const maskin = jag.ombord && van.ombord === jag.ombord && v.maskiner.find((q) => q.m.id === jag.ombord);
     if (maskin) return this.kora(v, i, maskin, s);
+    const skal = this.torstig(v, i);
+    if (skal) return this.gor(v, i, skal, s);
     if (!this.ledare && this.hjalpGrava(v, i, s)) return s;
     const m = this.valjMoment(v, i);
     const mal = m && (v.typer[i].formaga === 'skall' ? m.skall : m.klibb)(v, i);
@@ -49,6 +51,24 @@ export class Kompis {
       return this.gor(v, i, this.ledare ? mal : this.sist(v, i, mal), s);
     }
     return this.ledare ? s : this.folj(v, i, s);
+  }
+
+  /** Hur länge spelaren har varit nära en skål som ingen har druckit ur, och hur länge till kompisen är sugen på att dricka med vännen. */
+  private vidSkal = 0;
+  private torst = 0;
+  /** Till vattenskålen på samma ö, när spelaren just har druckit ur den eller har varit nära den en stund. */
+  private torstig(v: Varld, i: 0 | 1): Mal | null {
+    const jag = v.hundar[i], van = v.hundar[i ? 0 : 1], pa = (b: { x: number; z: number; b: number; d: number }, q: { x: number; z: number }) => Math.abs(q.x - b.x) < b.b / 2 && Math.abs(q.z - b.z) < b.d / 2;
+    this.torst = jag.dricker ? 0 : van.dricker && jag.skal !== van.skal ? steg(K.torstig) : this.torst - 1;
+    const n = jag.ombord || jag.bubbla ? -1 : v.bana.skalar.findIndex((s, n) => (n > v.skal || (this.torst > 0 && van.skal === n)) && jag.skal !== n && Math.abs(jag.y - s.y) < 1.2 && v.bana.block.some((b) => b.typ === 'mark' && pa(b, jag) && pa(b, { x: skalX(s), z: s.z })));
+    if (n < 0) return (this.vidSkal = 0), null;
+    const s = v.bana.skalar[n], x = skalX(s), avst = (q: { x: number; z: number }) => Math.hypot(q.x - x, q.z - s.z), r = v.typer[i].kropp.radie;
+    this.vidSkal = avst(van) < K.skalNara ? this.vidSkal + 1 : 0;
+    if (n <= v.skal ? avst(jag) > K.skalLangst : !this.ledare && this.vidSkal < steg(K.borjaEfter)) return null;
+    // Den närmaste sidan, eller den andra om vännen redan står där.
+    const upptagen = (p: number[]) => +(Math.hypot(p[0] - van.x, p[1] - van.z) < SKAL.uppe), langt = (p: number[]) => Math.hypot(p[0] - jag.x, p[1] - jag.z);
+    const [bast] = [-1, 1].map((sida) => drickplats(s, sida, r)).sort((a, b) => upptagen(a) - upptagen(b) || langt(a) - langt(b));
+    return { x: bast[0], z: bast[1], nara: 0.1 };
   }
 
   /** Spelaren ska hinna se pusslet först, men sitter den redan på maskinen kommer kompisen efter direkt. Har de väl börjat får de vara längre ifrån varandra. */

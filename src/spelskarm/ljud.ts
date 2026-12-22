@@ -252,6 +252,8 @@ export function spelaHandelse(h: Handelse, liten: boolean) {
     morot: () => (tonen(180, 720, 0.4), tonen(720, 900, 0.2, { om: 0.35 })),
     godis: () => (tonen(880, 990, 0.09, { styrka: 0.14 }), tonen(1320, 1400, 0.16, { styrka: 0.14, om: 0.07 })),
     ben: ljud.fanfar,
+    // En liten bubbla som går uppåt, ljusare för den lilla hunden.
+    klunk: () => (tonen(liten ? 640 : 420, liten ? 1080 : 760, 0.055, { styrka: 0.13 }), brus(0.05, 1900, 0.06, 0.015)),
     skal: () => [392, 523, 659].forEach((q, i) => tonen(q, q, 0.3, { styrka: 0.18, om: i * 0.1 })),
     studs: () => tonen(160, 640, 0.3, { typ: 'sine', styrka: 0.4 }),
     groda: () => (tonen(170, 120, 0.12, { typ: 'square', styrka: 0.12 }), tonen(190, 120, 0.16, { typ: 'square', styrka: 0.12, om: 0.17 })),

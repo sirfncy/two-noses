@@ -31,23 +31,75 @@ function tassen(farg: string) {
   return g;
 }
 
-/** Vattenskålarna där spelet sparas. Tassen vänder sig alltid mot kameran, så att den syns varifrån man än kommer. Den är ljus och blir guld när spelet har sparats där. */
+/** Gör tassen större eller mindre utan att den lämnar skålens sida. */
+function ytan(m: THREE.Mesh, k: number) {
+  m.scale.setScalar(k);
+  m.position.set(0, (1 - k) * (SIDA.lag + SIDA.hog) * 0.5, (1 - k) * (SIDA.nere + SIDA.uppe) * 0.5);
+}
+
+/** Ringar som sprider sig på vattnet från varje klunk. De ritas på en skiva över vattnet, så att de tar slut vid skålens kant. */
+const DROPPAR = 6, RINGTID = 0.9;
+class Vattenringar {
+  private droppar = Array.from({ length: DROPPAR }, () => new THREE.Vector3(0, 0, 9));
+  private nr = 0;
+  readonly g = new THREE.Mesh(new THREE.CircleGeometry(SIDA.uppe - 0.155, 40).rotateX(-P / 2), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { d: { value: this.droppar } },
+    vertexShader: 'varying vec2 vP;void main(){vP=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `uniform vec3 d[${DROPPAR}];varying vec2 vP;
+void main(){
+  float a=0.;
+  for(int i=0;i<${DROPPAR};i++){
+    float t=d[i].z/${RINGTID.toFixed(1)};
+    if(t>=1.)continue;
+    // Två ringar efter varandra som blir tunnare ju längre ut de kommer.
+    float r=length(vP-d[i].xy),R=.06+(1.-pow(1.-t,2.))*.85,w=.045*(1.-t)+.008,k=1.-t*t;
+    a=max(a,k*(1.-smoothstep(w*.7,w,abs(r-R))));
+    a=max(a,k*.6*(1.-smoothstep(w*.5,w*.8,abs(r-R*.55))));
+  }
+  if(a<.02)discard;
+  gl_FragColor=vec4(.97,1.,1.,a*.95);
+  #include <colorspace_fragment>
+}`,
+  }));
+  constructor() {
+    this.g.visible = false;
+  }
+  /** x och z räknas från skålens mitt. */
+  klunk(x: number, z: number) {
+    this.droppar[this.nr++ % DROPPAR].set(x, z, 0);
+  }
+  steg(dt: number) {
+    for (const q of this.droppar) q.z += dt;
+    this.g.visible = this.droppar.some((q) => q.z < RINGTID);
+  }
+}
+
+/** Vattenskålarna där spelet sparas. Tassen vänder sig alltid mot kameran, så att den syns varifrån man än kommer. Den är ljus och blir guld när spelet har sparats där. Så länge den är ljus vinkar den åt hundar som är nära. */
 export function vattenskalar(vy: Varldsvy) {
-  const skal = skalform(), former = [LJUS, GULD].map(tassen);
+  const skal = skalform(), former = [LJUS, GULD].map(tassen), ringar = new Vattenringar();
+  vy.rot.add(ringar.g);
+  vy.uppdatera.push((_, dt) => ringar.steg(dt));
+  vy.klunk = (x, y, z) => {
+    const s = vy.v.bana.skalar.reduce((a, b) => (Math.hypot(skalX(a) - x, a.z - z) < Math.hypot(skalX(b) - x, b.z - z) ? a : b)), mx = skalX(s);
+    ringar.g.position.set(mx, s.y + SKAL.hojd - 0.052, s.z);
+    ringar.klunk(x - mx, z - s.z);
+    // Några små droppar skvätter upp, inåt mot skålens mitt.
+    for (let i = 0; i < 3; i++) vy.kasta(x, y - 0.02, z, (mx - x) * 1.4 + (Math.random() - 0.5) * 1.6, 1.6 + Math.random() * 1.2, (s.z - z) * 1.4 + (Math.random() - 0.5) * 1.6, i ? '#d9f2ff' : '#ffffff', 0.3 + Math.random() * 0.15);
+  };
   vy.v.bana.skalar.forEach((s, i) => {
     const x = skalX(s), g = vy.lagg(sak(skal), x, s.y, s.z), vridd = new THREE.Group(), [ljus, guld] = former.map((f) => utanSkugga(new THREE.Mesh(f, malat)));
     vridd.add(ljus, guld);
     g.add(vridd);
     for (const m of [ljus, guld]) m.onBeforeRender = (_r, _s, kam) => void (vridd.rotation.y = Math.atan2(kam.matrixWorld.elements[12] - x, kam.matrixWorld.elements[14] - s.z));
-    let fram = i <= vy.v.skal ? 1 : 0;
-    vy.uppdatera.push((_, dt) => {
+    let fram = i <= vy.v.skal ? 1 : 0, lust = 0;
+    vy.uppdatera.push((t, dt) => {
       fram = i <= vy.v.skal ? Math.min(1, fram + dt * 2.2) : 0;
       ljus.visible = fram < 0.4;
       guld.visible = fram > 0;
+      lust += ((!fram && vy.lockar(x, s.z, 9) ? 1 : 0) - lust) * Math.min(1, dt * 5);
+      ytan(ljus, 1 + lust * Math.max(0, Math.sin(t * 5)) * 0.16);
       // Guldtassen poppar fram ur sidan med en liten översläng.
-      const k = fram < 1 ? Math.sin(fram * P * 0.5) + Math.sin(fram * P) * 0.35 : 1, mitt = (SIDA.nere + SIDA.uppe) / 2;
-      guld.scale.setScalar(k);
-      guld.position.set(0, (1 - k) * (SIDA.lag + SIDA.hog) * 0.5, (1 - k) * mitt);
+      ytan(guld, fram < 1 ? Math.sin(fram * P * 0.5) + Math.sin(fram * P) * 0.35 : 1);
     });
   });
 }

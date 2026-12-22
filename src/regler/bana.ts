@@ -121,6 +121,8 @@ export interface Skal { x: number; y: number; z: number; scen: number }
 export const SKAL = { nere: 1.1, uppe: 0.84, hojd: 0.56 };
 /** x är mitten där hundarna börjar. Står den mitt på stigen ställs själva skålen bredvid. */
 export const skalX = (s: Skal) => s.x || 3.2;
+/** En bra plats att dricka på: till vänster (-1) eller till höger (1) om skålen. Det går lika bra var som helst runt den. */
+export const drickplats = (s: Skal, sida: number, radie: number): [x: number, z: number] => [skalX(s) + sida * (SKAL.nere + radie + 0.16), s.z + 0.15];
 /** Det går att gräva inom den här bredden från mitten av en jordhög. */
 export const JORD = { r: 1.1, hojd: 0.2 };
 export interface Hyss {
