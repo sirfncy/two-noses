@@ -101,6 +101,8 @@ void main(){
   if(hav>.001&&el<.03){
     for(int k=0;k<3;k++){float f=float(k),b=.004-f*.026+.016*n3(vec3(az*(9.+f*5.)+f*7.+tid*.01,f,2.))+.006*n3(vec3(az*41.,f,6.));c=mix(c,havfarg*(1.04-f*.05+.16*smoothstep(.02,.0,b-el)),hav*smoothstep(-.002,.003,b-el));}
   }
+  // Bergens fötter försvinner i diset när det inte finns något molnhav framför dem.
+  c=mix(c,df,(1.-hav)*smoothstep(-.02,-.12,el));
   c=mix(c,df,smoothstep(0.,.8,dolj));
   gl_FragColor=vec4(c,1.);
   #include <colorspace_fragment>

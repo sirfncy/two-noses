@@ -50,7 +50,8 @@ const MARKEN: Block[] = [
   flak(-H, H, -126.2, -145.4, R2), flak(-H, H, -145.4, -166, R3), ...iskant(-145.4, 3.4, R3), skalmark(-149, -164, R3),
   // ---------- Norrskensvägen ----------
   // Den första bågen går över en grop med mjuk snö. Sedan är det bara moln under.
-  flak(-H, H, -166, -176, 12.4), backe(8, H, -166, -171, R3, 12.4), flak(-7, 7, -176, -189, R3), flak(1, 8, -201, -209, I2),
+  flak(-H, H, -166, -176, 12.4), backe(8, H, -166, -171, R3, 12.4),
+  { x: 0, z: -182.5, topp: R3, b: 14.6, d: 14.6, h: 6, typ: 'osynlig', rund: true }, { x: 4.5, z: -205, topp: I2, b: 8.8, d: 8.8, h: 3, typ: 'osynlig', rund: true },
   { x: -8.5, z: -198.5, topp: STJARN, b: 4, d: 4, h: 3, typ: 'osynlig', rund: true }, { x: 0, z: -226.5, topp: KRON, b: 6, d: 6, h: 3, typ: 'osynlig', rund: true },
   flak(-H, H, -250, -267.6, S), skalmark(-251.6, -264, S),
   // ---------- Släden: fjällets högsta topp ----------
@@ -381,7 +382,7 @@ const godis: Godis[] = [
   // Norrskensvägen
   vid(2, -5, 13.1, -171.6), vid(2, 4.6, 13.1, -169), ...paBagen(0, 0, 0.25, 0.5, 0.75), vid(2, 0.6, R3 + 0.7, -181.6), ...paBagen(1, 0, 0.18, 0.4, 0.62, 0.84), ...paBagen(1, 1, 0.45, 0.75),
   vid(2, -9.2, STJARN + 0.7, -199.4), vid(2, 4.6, I2 + 0.7, -205), ...paBagen(2, 0, 0.15, 0.38, 0.6, 0.82), vid(2, 0, KRON + 0.7, -225.8), ...paBagen(3, 0, 0.35, 0.7),
-  vid(2, -11.6, 13.1, -168, D), vid(2, -6, R3 + 0.7, -187, D), vid(2, 7.2, I2 + 0.7, -207.8, D), vid(2, 2, KRON + 0.7, -226, D),
+  vid(2, -11.6, 13.1, -168, D), vid(2, -5, R3 + 0.7, -186.2, D), vid(2, 7.2, I2 + 0.7, -207.8, D), vid(2, 2, KRON + 0.7, -226, D),
   // Släden
   vid(3, 3.4, S + 0.7, -257), vid(3, 6.4, S + 0.7, -262), paBanan(-1.5, -293), iLuften(0, -3), paBanan(3, -319), iLuften(1, 3.2), paBanan(0.6, -370.4), iLuften(2, -3.6), iLuften(2, 3.6), paBanan(0, -400),
   iLuften(3, 0, 1.4), iLuften(3, 0, -1.4), paBanan(0.4, -433), paBanan(0, -442), iLuften(4, 1.8), iLuften(4, -3.8), paBanan(0.6, -479),

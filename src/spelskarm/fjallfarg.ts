@@ -41,11 +41,11 @@ export function kallt(namn: string, extra: string, { huvud = '', uniformer = {},
 }
 /** Is: lodräta räfflor som i ett fruset vattenfall, tunna skikt på längden, vita penseldrag och ljus inifrån. */
 const isfarg = (p: string) => `
-float ra=n3(vec3(${p}.x*2.6,${p}.y*.3,${p}.z*2.6)),rb=n3(vec3(${p}.x*6.4,${p}.y*.62+3.,${p}.z*6.4)),dj=n3(vec3(${p}.x*.42+3.,${p}.y*.36,${p}.z*.42)),hb=n3(vec3(${p}.x*.7,${p}.y*3.1+n3(${p}*.6)*1.6,${p}.z*.7));
+float ra=n3(vec3(${p}.x*2.6,${p}.y*.3,${p}.z*2.6)),rb=n3(vec3(${p}.x*3.9,${p}.y*.42+3.,${p}.z*3.9)),dj=n3(vec3(${p}.x*.42+3.,${p}.y*.36,${p}.z*.42)),hb=n3(vec3(${p}.x*.7,${p}.y*3.1+n3(${p}*.6)*1.6,${p}.z*.7));
 vec3 is_=mix(${glsl(IS.mork)},${glsl(IS.mellan)},smoothstep(.22,.72,ra*.72+rb*.28));
 is_=mix(is_,${glsl(IS.djup)},smoothstep(.5,.82,dj)*.5);
 is_=mix(is_,${glsl('#6fe0e0')},smoothstep(.52,.2,dj)*.38);
-is_=mix(is_,${glsl(IS.ljus)},smoothstep(.6,.72,rb*.62+ra*.38)*.75);
+is_=mix(is_,${glsl(IS.ljus)},smoothstep(.6,.76,rb*.62+ra*.38)*.6);
 is_=mix(is_,vec3(.92,.98,1.),smoothstep(.7,.8,hb)*.2);
 float ljusinne=smoothstep(.62,.25,dj);`;
 

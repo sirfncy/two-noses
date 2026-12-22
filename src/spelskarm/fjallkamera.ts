@@ -50,6 +50,11 @@ export class Fjallkamera {
       const bort = (15.5 + Math.max(0, isar - 5) * 0.8) * smal, lugn = S.lage === 'landar' ? 3 : 2.2;
       return { lage: [x * 0.7, S.d.slut[1] + 4.5, z + bort], mal: [x * 0.85, S.d.slut[1] + 2.9, z - 4], f: lugn, vikt: 1 };
     }
+    // Vid isväggen backar kameran, så att man ser både golvet, hyllan och kanten högst upp.
+    if (z < -61 && z > -76.4 && Math.min(a.y, o.y) < 9.6) {
+      const bort = (19.5 + Math.max(0, isar - 9) * 0.6) * smal;
+      return { lage: [x * 0.6, 13, -72 + bort], mal: [x * 0.72, 7.1, -73.4], f: 2.2, vikt: 1 };
+    }
     const vikt = mjukt((-151 - z) / 9) * (1 - mjukt((-240 - z) / 9));
     if (vikt <= 0) return null;
     // Den som ramlar bärs upp av ett moln. Kameran följer inte med ända ner.

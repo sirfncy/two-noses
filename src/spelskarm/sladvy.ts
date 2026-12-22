@@ -283,8 +283,11 @@ export class Sladvy {
       // Längst ut kröker sig kanten, och under den är snön urholkad.
       const hojd = Math.max(0, banhojd(d, Math.max(slut, z)) - golv) * vaxt, under = mjukt((w - 0.92) / 0.08), h = hojd * (1 - under * 0.42);
       // Översidan är plan i mitten. Sedan sluttar den ut åt sidorna, bredare ju högre den är, med bulor som en riktig snövall.
-      const a = Math.abs(s), ut = mjukt((a - 0.46) / 0.54), bred = 2.1 * Math.min(1, a / 0.46) + ut * (0.9 + h * 0.62) * (1 + (brus(z * 0.5, 3 + Math.sign(s) * 2, 2) - 0.5) * 0.7), bula = (brus(s * 3 + 7, 2, z * 0.7) - 0.5) * 0.7 * mjukt((a - 0.36) / 0.3) * Math.min(1, h);
-      return [Math.sign(s) * bred, golv + h * (1 - ut) ** 1.15 + bula * (1 - ut) + 0.05 * (1 - ut) - 0.35 * ut * ut, z + (w < 0.92 ? (l > 0.9 ? s * s * 0.9 * ((l - 0.9) / 0.1) : 0) : s * s * 0.9)];
+      const a = Math.abs(s), t = Math.min(1, a / 0.46), ut = mjukt((a - 0.46) / 0.54), sida = 3 + Math.sign(s) * 2;
+      // Ovansidan är aldrig lika bred. Den vidgar sig som en tunga ut mot kanten, och har en låg vall på varje sida.
+      const halva = 1.95 + (brus(z * 0.42, sida, 6) - 0.5) * 1.1 + mjukt((l - 0.72) / 0.28) * 0.5, bred = halva * t + ut * (0.9 + h * 0.62) * (1 + (brus(z * 0.5, sida, 2) - 0.5) * 0.9);
+      const bula = (brus(s * 3 + 7, 2, z * 0.7) - 0.5) * 1.1 * mjukt((a - 0.36) / 0.3) * Math.min(1, h), vall = 0.24 * Math.exp(-(((a - 0.42) / 0.09) ** 2)) * Math.min(1, h) * (0.6 + brus(z * 0.8, sida, 4) * 0.8) * (1 - under), nos = t * t * 0.95 + ut * 0.8;
+      return [Math.sign(s) * bred, golv + h * (1 - ut) ** 1.15 + bula * (1 - ut) + vall + 0.05 * (1 - ut) - 0.35 * ut * ut, z + (w < 0.92 ? (l > 0.8 ? nos * mjukt((l - 0.8) / 0.2) : 0) : nos)];
     });
   }
 }

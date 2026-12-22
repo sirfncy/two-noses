@@ -21,7 +21,7 @@ interface Ljus {
 }
 const SKYMNING: Ljus = { dis: '#7f9dd8', topp: '#2f52a0', glod: '#ffc2a0', kvall: 1, luft: ['#d3e0ff', '#6c80c8', 1.3], sol: ['#ffe2cf', 1.45], norrsken: 0.42, berg: ['#4a68ae', '#dfe6fb'], hav: ['#a9bdec', 0], sjunk: 0 };
 const TUNNEL: Ljus = { ...SKYMNING, dis: '#3f6ab4', topp: '#1d3b80', kvall: 0.4, luft: ['#c4deff', '#4467b8', 1.25], sol: ['#dbe6ff', 1.25], norrsken: 0.4 };
-const NATT: Ljus = { dis: '#3a56a8', topp: '#0d1c4e', glod: '#ff9fb4', kvall: 0.16, luft: ['#b9cdff', '#4a5cb4', 1.2], sol: ['#d3e2ff', 1.35], norrsken: 1, berg: ['#2c4488', '#a9c1f2'], hav: ['#86a3e6', 1], sjunk: 0.11 };
+const NATT: Ljus = { dis: '#6b88d4', topp: '#0d1c4e', glod: '#ff9fb4', kvall: 0.16, luft: ['#b9cdff', '#4a5cb4', 1.2], sol: ['#d3e2ff', 1.35], norrsken: 1, berg: ['#2c4488', '#a9c1f2'], hav: ['#86a3e6', 1], sjunk: 0.11 };
 /** Vid kanten ner mot dalen ligger molnen tätt, så att det som är långt borta bleknar i dem. */
 const KANTEN: Ljus = { ...NATT, dis: '#7d9ae0', norrsken: 0.9 };
 const DAL: Ljus = { ...NATT, dis: '#4868b4', topp: '#122560', kvall: 0, luft: ['#c6d8ff', '#5268bc', 1.3], sol: ['#eef0ff', 1.55], norrsken: 0.8, berg: ['#34509a', '#b4c9f4'], hav: ['#7f9ce0', 0], sjunk: 0 };

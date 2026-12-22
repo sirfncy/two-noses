@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
 import type { Block } from '../regler/bana';
-import { banhojd, BOJ, djupet, rannan, type Sladbana } from '../regler/slade';
+import { banhojd, BOJ, djupet, rannan, type Sladbana, type Spricka } from '../regler/slade';
 
 /**
  * Fjällets mark: en enda mjuk yta, räknad ur samma block som reglerna, så att bilden alltid stämmer med var hundarna kan stå.
@@ -38,7 +38,7 @@ export class Marken {
   private backar: Skiva[] = [];
   private hal: [Yta4, y0: number, y1: number][] = [];
   private slade: Sladbana;
-  private rad = { z: NaN, y: 0, dj: 0, r: 0, s: 0, h: 0 };
+  private rad = { z: NaN, y: 0, sp: undefined as Spricka | undefined, r: 0, s: 0, h: 0 };
 
   constructor(block: Block[], slade: Sladbana) {
     this.slade = slade;
@@ -140,14 +140,16 @@ export class Marken {
     const b = this.slade, q = this.rad;
     if (q.z !== z) {
       const hopp = mjukt(-490, -496, z);
-      Object.assign(q, { z, y: banhojd(b, Math.max(z, -491)), dj: djupet(b, z), r: rannan(b, z), s: mjukt(-417, -423, z) * mjukt(-458, -452, z), h: mjukt(-270, -292, z) * (1 - hopp * 0.75) });
-      const mitt = b.sprickor.find((k) => Math.abs(k.z - z) < 1.1);
-      // Längst ner är sprickan smal och djup.
-      if (mitt) q.dj -= 1.6 * (1 - mjukt(0.25, 1.05, Math.abs(mitt.z - z + Math.sin(z * 3) * 0.05)));
+      Object.assign(q, { z, y: banhojd(b, Math.max(z, -491)), sp: b.sprickor.find((k) => Math.abs(k.z - z) < k.d / 2 + 1), r: rannan(b, z), s: mjukt(-417, -423, z) * mjukt(-458, -452, z), h: mjukt(-270, -292, z) * (1 - hopp * 0.75) });
     }
     const u = Math.abs(x), start = 6.7 + q.s * 5.5, ut = Math.max(0, u - start);
     const vall = mjukt(0, 7, ut) * (3.4 + brus(z * 0.11, 2, Math.sign(x) * 5) * 2.6) + ut * 0.12 + mjukt(0.5, 3, ut) * (brus(x * 0.3, 6, z * 0.3) - 0.5) * 1.4;
-    return q.y + q.dj * (1 - mjukt(8, 13, u)) + BOJ * Math.min(u, 7.4) ** 2 * q.r + vall * q.h - (1 - q.h) * mjukt(9, 26, u) * 3.2 * mjukt(-268, -272, z);
+    return q.y + (q.sp ? this.sprickan(q.sp, x, z) : 0) * (1 - mjukt(8, 13, u)) + BOJ * Math.min(u, 7.4) ** 2 * q.r + vall * q.h - (1 - q.h) * mjukt(9, 26, u) * 3.2 * mjukt(-268, -272, z);
+  }
+  /** Sprickorna ringlar sig som bäckar, men är raka mitt för ramperna. Längst ner är de smala och djupa. */
+  private sprickan(q: Spricka, x: number, z: number) {
+    const fri = Math.min(...q.granar.map((g) => Math.abs(x - g.ramp))) - q.b / 2, zz = z + (brus(x * 0.42, q.z, 3) - 0.5) * 2.4 * mjukt(0, 1.6, fri);
+    return djupet(this.slade, zz) - 1.6 * (1 - mjukt(0.25, 1.05, Math.abs(q.z - zz)));
   }
   private skivor(z: number) {
     return this.fack.get(Math.floor(z / 4)) ?? [];
@@ -218,8 +220,10 @@ export type Slag = (x: number, y: number, z: number, ny: number) => [number, num
 /**
  * Bygger ytan mellan z0 (närmast) och z1 i bitar på `langd` meter. Grannbitarna räknas med lite överlapp, så att hörnen och riktningarna blir exakt desamma på båda sidor om en skarv.
  */
-export function markbitar(m: Marken, z0: number, z1: number, y0: number, langd: number, slag: Slag, ruta = RUTA): { g: THREE.BufferGeometry; z: number; d: number }[] {
-  const X = kolumner(), nx = X.length, ut: { g: THREE.BufferGeometry; z: number; d: number }[] = [], alla = Math.round((z0 - z1) / ruta), per = Math.round(langd / ruta);
+/** En bit av marken. `kanter` är bara det som lutar: platt mark syns varken i konturen eller i skuggan. */
+export interface Markbit { g: THREE.BufferGeometry; kanter: THREE.BufferGeometry; z: number; d: number }
+export function markbitar(m: Marken, z0: number, z1: number, y0: number, langd: number, slag: Slag, ruta = RUTA): Markbit[] {
+  const X = kolumner(), nx = X.length, ut: Markbit[] = [], alla = Math.round((z0 - z1) / ruta), per = Math.round(langd / ruta);
   for (let fran = 0; fran < alla; fran += per) {
     // Raderna går bortåt. Två extra på var sida behövs för riktningarna.
     const till = Math.min(alla, fran + per), nz = till - fran + 5, zv = (k: number) => z0 - (fran + k - 2) * ruta;
@@ -298,7 +302,10 @@ export function markbitar(m: Marken, z0: number, z1: number, y0: number, langd: 
     g.setAttribute('slag', new THREE.Float32BufferAttribute(slagen, 4));
     g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length).fill(1), 3));
     g.setIndex(index);
-    ut.push({ g, z: z0 - ((fran + till) / 2) * ruta, d: (till - fran) * ruta });
+    const kanter = new THREE.BufferGeometry(), brant = (q: number) => nor[index[q] * 3 + 1] < 0.985;
+    kanter.setAttribute('position', g.attributes.position).setAttribute('normal', g.attributes.normal).setAttribute('kontur', g.attributes.normal);
+    kanter.setIndex(index.filter((_, q) => { const f = q - (q % 3); return brant(f) || brant(f + 1) || brant(f + 2); }));
+    ut.push({ g, kanter, z: z0 - ((fran + till) / 2) * ruta, d: (till - fran) * ruta });
   }
   return ut;
 }
