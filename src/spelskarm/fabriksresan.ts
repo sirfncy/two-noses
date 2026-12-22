@@ -276,23 +276,25 @@ export class Fabriksresan implements Resa {
     const p = new THREE.Vector3(), svans = vagen(0.955, p).toArray() as P3;
     sma.forEach((band, i) => {
       const { nosen: n, vinkel } = this.hundar[i], v = bild ? vinkel : HUND[i].vinkel, fx = Math.sin(v), fz = Math.cos(v), at = (langs: number, sida: number, upp: number): P3 => [n.x + fx * langs + sida, n.y + upp, n.z + fz * langs];
-      let k: THREE.CatmullRomCurve3, langt = 1, syns = 0;
+      let k: THREE.CatmullRomCurve3, langt = 1, syns = 0, krull = 0;
       if (!bild) {
         // Bakifrån, runt axeln och in under nosen. Den släpper när hunden vänder sig.
         k = kurva(svans, S, at(-1.1, 1.3, 1.35), at(0.6, 1.15, 0.45), at(0.8, 0.35, -0.2), at(0.17, 0, -0.03));
-        const bort = mjuk(t, DOFT.vander - 0.12, DOFT.vander + 0.42);
+        const bort = mjuk(t, DOFT.vander - 0.2, DOFT.vander + 0.55);
+        krull = mjuk(bort, 0, 0.4);
         langt = mjuk(t, 2.6 + i * 0.12, 3.8 + i * 0.12) * (1 - bort);
-        syns = mjuk(t, 2.6, 2.75) * (1 - mjuk(bort, 0.8, 1));
+        syns = mjuk(t, 2.6, 2.75) * (1 - mjuk(bort, 0.16, 0.62));
       } else {
         const kvar = n.z - KAJ.lucka, nara = klam(kvar / 3.2);
         k = kurva([i ? 0.4 : -0.4, 2.6, KAJ.lucka - 1.2], [i ? 0.4 : -0.4, 2.62, KAJ.lucka + 0.4 * nara], at(1.7 * nara + 0.3, i ? 0.3 : -0.2, 0.55), at(0.7 * nara + 0.2, 0, -0.14), at(0.17, 0, -0.02));
         syns = bild === 3 ? mjuk(t, HUND[i].ur[1] - 0.05, HUND[i].ur[1] + 0.3) * mjuk(kvar, 0.5, 1.5) : 0;
       }
       band.satt((f, ut) => {
-        const u = f * langt, a = 0.09 * Math.sin(u * P);
+        // När den släpper nosen rullar spetsen ihop sig, som en snigel.
+        const sist = klam((f - 0.8) / 0.2), u = langt * (f - sist * 0.2 * krull), a = 0.09 * Math.sin(u * P), v = sist * krull * 5, r = 0.3 - 0.13 * sist;
         k.getPoint(u, ut);
-        return ut.set(ut.x + Math.sin(u * 11 - t * 3) * a, ut.y + Math.cos(u * 9 - t * 2.6) * a, ut.z);
-      }, (f) => blanda(bild ? 0.17 : 0.27, 0.1, Math.min(1, f * 1.3)) * Math.min(1, (1 - f) * 10 + 0.12), kam, syns);
+        return ut.set(ut.x + Math.sin(u * 11 - t * 3) * a + r * Math.sin(v), ut.y + Math.cos(u * 9 - t * 2.6) * a + r * (1 - Math.cos(v)), ut.z);
+      }, (f) => blanda(bild ? 0.17 : 0.27, 0.1, Math.min(1, f * 1.3)) * Math.min(1, (1 - f) * 10 + 0.12), kam, syns, bild ? 0 : 36);
     });
   }
 

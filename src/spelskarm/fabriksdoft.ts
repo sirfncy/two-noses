@@ -32,12 +32,13 @@ export class Doftband {
     this.m.frustumCulled = false;
     this.m.renderOrder = 1;
   }
-  /** vag ger mitten från källan, 0, till spetsen, 1, och bred halva bredden där. syns bleknar hela stråket. */
-  satt(vag: (f: number, ut: THREE.Vector3) => THREE.Vector3, bred: (f: number) => number, kam: THREE.Vector3, syns: number) {
+  /** vag ger mitten från källan, 0, till spetsen, 1, och bred halva bredden där. syns bleknar hela stråket, och mjukt är hur många varv svängarna slipas så att ingen blir spetsig. */
+  satt(vag: (f: number, ut: THREE.Vector3) => THREE.Vector3, bred: (f: number) => number, kam: THREE.Vector3, syns: number, mjukt = 0) {
     const { n, p } = this, d = new THREE.Vector3(), s = new THREE.Vector3(), forra = new THREE.Vector3();
     this.m.visible = syns > 0.01;
     if (!this.m.visible) return;
     p.forEach((q, i) => vag(i / (n - 1), q));
+    for (let v = 0; v < mjukt; v++) for (let i = 1 + (v % 2); i < n - 1; i += 2) p[i].lerp(d.addVectors(p[i - 1], p[i + 1]).multiplyScalar(0.5), 0.9);
     let l = 0;
     for (let i = 0; i < n; i++) {
       const f = i / (n - 1), q = p[i], b = bred(f);

@@ -158,9 +158,11 @@ function pressvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   pensel.stort(bord.z, svarv([[0, 0], [1.1, 0], [1.15, 0.12], [0.6, 0.34], [0.5, 0.6], [0.72, 0.95], [0, 0.96]], (_a, b) => (b > 0.3 && b < 0.62 ? TON.rod : TON.gradde), 30).translate(bord.x, 0, bord.z));
   // Pressen hänger i en båge bakom bordet.
   const bz = bord.z - bord.r - 0.55;
-  pensel.stort(bz, polkaror([[HX, 0, bz], [HX, 2.6, bz], [HX, 4.1, bz + 0.2], [HX, 4.75, bz + 1.2], [HX, 4.6, bord.z - 0.5], [HX, 4.3, bord.z]], 0.24, { sidor: 14 }), svarv([[0, 0], [0.7, 0], [0.72, 0.14], [0.4, 0.4], [0, 0.42]], TON.gradde, 22).translate(HX, 0, bz));
+  pensel.stort(bz, polkaror([[HX, 0, bz], [HX, 2.6, bz], [HX, 4.1, bz + 0.2], [HX, 4.75, bz + 1.2], [HX, 4.6, bord.z - 0.5], [HX, 4.3, bord.z]], 0.24, { sidor: 14 }), svarv([[0, 0], [0.7, 0], [0.72, 0.14], [0.4, 0.4], [0, 0.42]], TON.gradde, 22).translate(HX, 0, bz),
+    // Hylsan som stången glider i.
+    svarv(avrunda([[0.13, -0.36], [0.36, -0.36], [0.44, 0], [0.36, 0.36], [0.13, 0.36]], 2), (_a, b) => (Math.abs(b) < 0.12 ? TON.gradde : TON.mint), 24).translate(HX, 4.34, bord.z));
   const huvud = grupp(vy, HX, 0, bord.z, 4), stamp = sak(ihop([
-    svarv([[0, 0], [0.86, 0], [0.94, 0.08], [0.94, 0.42], [0.8, 0.6], [0.4, 0.78], [0.3, 1.1], [0.14, 1.12], [0.14, 2.2], [0, 2.2]], (_a, b) => (b < 0.1 ? TON.plommonljus : b < 0.46 ? VEMFARG.skall : b < 1.12 ? TON.gradde : TON.plommonljus), 30),
+    svarv([[0, 0], [0.86, 0], [0.94, 0.08], [0.94, 0.42], [0.8, 0.6], [0.4, 0.78], [0.3, 1.1], [0.12, 1.12], [0.12, 3.2], [0, 3.2]], (_a, b) => (b < 0.1 ? TON.plommonljus : b < 0.46 ? VEMFARG.skall : b < 1.12 ? TON.gradde : TON.plommonljus), 30), pa(boll(0.25, TON.rod, 14), 0, 3.3, 0, [0, 0, 0], [1, 0.86, 1]),
     ...[-1, 1].flatMap((s) => [pa(boll(0.14, '#fffdf4', 12), s * 0.26, 0.3, 0.86, [0, 0, 0], [1, 1.15, 0.5]), pa(boll(0.07, '#2b1c29', 9), s * 0.25, 0.29, 0.93, [0, 0, 0], [1, 1.1, 0.5])]),
   ]), 0.045);
   huvud.add(stamp);
