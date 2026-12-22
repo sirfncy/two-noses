@@ -440,7 +440,7 @@ function varv(t: number) {
     // Inne i hallen hörs musiken dovt, och den slår ut i full styrka när kameran flyger genom luckan. Den sänks när resan börjar och tar fart igen när traktorn gör det.
     const inne = lage === 'oppning' && !oppning?.flyger;
     ljud.musik(!framme ? STARTMUSIK : inne ? 0.6 : paus || (resa && !resa.kor) ? 0.3 : 1, framme && inne);
-    ljud.miljo(bana.miljo, framme && !inne && !paus && !laddar);
+    ljud.miljo(bana.miljo, framme && !inne && !paus && !laddar, resa?.plats);
   }
 
   if (!framme) las(); // tryck före start ska inte ligga kvar och vänta

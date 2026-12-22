@@ -7,6 +7,7 @@ import { kexmur, kittel, silo } from './fabrikshall';
 import { INTAG, intaget, lampljus, luckport, Remsor } from './fabriksintag';
 import { fonster, gele, kragror, P, polkaror, Skara, TON, type G } from './fabriksform';
 import { spelaLater } from './handelseljud';
+import { runt } from './inspelat';
 import { akning, blanda, klam, mellan, mjuk, type Nyckel, type P3 } from './kameravag';
 import { brus, ljud, tonen } from './ljud';
 import type { Varldsvy } from './varldsvy';
@@ -190,14 +191,14 @@ export class Fabriksankomst implements Framkomst {
   }
   private ljuden(t: number) {
     const { vy } = this, stor = this.liten ? 0 : 1;
-    ljud.motor(0.1 + 0.12 * (1 - mjuk(t, 3, 4.6)), 0.26 * (1 - mjuk(t, 3.2, 4.8)));
+    if (!runt('band', 0.24 * (1 - mjuk(t, 3.2, 4.8)), 1, 0.25)) ljud.motor(0.1 + 0.12 * (1 - mjuk(t, 3, 4.6)), 0.26 * (1 - mjuk(t, 3.2, 4.8)));
     [0, 1].forEach((n) => {
       const i = n ? stor : this.liten, h = this.v.hundar[i], in_ = this.vid(n, INTAG.z + 0.7), pudras = this.vid(n, SIKT.z) - 0.2, av = this.av(n);
       this.en(`remsor${n}`, in_, () => spelaLater({ in: [['svep', 0.34, 0, { fart: 1 - n * 0.15 }], ['svep', 0.28, 0.1, { fart: 1.2 - n * 0.15 }]], annars: () => [0, 0.07, 0.15].forEach((om) => brus(0.05, 1100 + n * 200, 0.4, om)), ton: () => [0, 0.07, 0.15].forEach((om) => tonen(240 - n * 60, 130, 0.07, { styrka: 0.09, om })) }));
       this.en(`pudrar${n}`, pudras, () => spelaLater({ in: [['grus', 0.14, 0, { fart: 1.9, langd: 0.45 }], ['spak', 0.2, 0, { fart: 1.3, langd: 0.3 }]], annars: () => [0, 0.09, 0.18, 0.27].forEach((om) => brus(0.07, 4200, 0.24, om)) }));
       this.en(`vit${n}`, pudras + 0.26, () => (spelaLater({ in: [['svep', 0.36, 0, { fart: 0.7 }], ['klafs', 0.14, 0, { fart: 0.8 }]], annars: () => brus(0.3, 2400, 0.4) }), vy.puff(h.x, h.y + this.v.typer[i].kropp.hojd, h.z, '#ffffff', 7, 1.6)));
       this.en(`skakar${n}`, pudras + 1.22, () => {
-        spelaLater({ in: [0, 0.12, 0.24, 0.35].map((om, k) => ['svep', 0.28, om, { fart: 1.25 - n * 0.2 - k * 0.05 }]), annars: () => { for (let k = 0; k < 7; k++) brus(0.05, k % 2 ? 1900 : 1100, 0.3, k * 0.06); } });
+        spelaLater({ in: [['skaka', 0.5, 0, { fart: 1.15 - n * 0.2 }]], annars: () => { for (let k = 0; k < 7; k++) brus(0.05, k % 2 ? 1900 : 1100, 0.3, k * 0.06); } });
         vy.puff(h.x, h.y + 0.6, h.z, '#ffffff', 14, 3.4);
       });
       this.en(`ner${n}`, av + HOPP, () => (ljud.duns(n ? 0.36 : 0.22), vy.puff(h.x, 0.2, h.z, '#ffffff', 5, 2)));

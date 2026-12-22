@@ -2,6 +2,7 @@ import { fabrikvy } from './fabrikvy';
 import type * as THREE from 'three';
 import type { Bana, Block, Hyss } from '../regler/bana';
 import type { Handelse, Varld } from '../regler/varld';
+import type { Underlag } from './underlag';
 import type { Pensel, Varldsvy } from './varldsvy';
 import type { Vy } from './vy';
 
@@ -15,6 +16,8 @@ export interface Kapitelvy {
   hyss?(vy: Varldsvy, h: Hyss, nr: number): boolean;
   /** Kapitlet är inomhus: inga fjärilar och inget pollen i luften. */
   inne?: boolean;
+  /** Vad hunden går på, när kapitlet vet bättre än blocken. null: som vanligt. */
+  underlag?(v: Varld, i: number): Underlag | null;
   /** Något hände i reglerna: ljud, moln och stötar. Gäller både kapitlets egna händelser och de vanliga. */
   handelse?(vy: Vy, h: Handelse, liten: boolean): void;
   /** Saken som hundarna hittar sist i kapitlet, och åt vilket håll den är vänd. Den står med mitten i origo, på marken. */

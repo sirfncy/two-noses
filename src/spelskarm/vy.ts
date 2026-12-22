@@ -46,6 +46,8 @@ export interface Resa extends Scenbild {
   readonly slut: boolean;
   /** Då tar musiken fart igen. */
   readonly kor: boolean;
+  /** Platsen som hörs i bakgrunden, om det är en annan än kapitlets: en rad i `BAKGRUND` i `ljud.ts`. */
+  readonly plats?: string;
   steg(dt: number, bredd: number, hojd: number): void;
   /** Går direkt till slutet, strax före skylten, eller ända till när spelet börjar. */
   hoppa(helt?: boolean): void;

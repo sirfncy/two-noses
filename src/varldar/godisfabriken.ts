@@ -19,7 +19,7 @@ const GOLV: Block[] = [
   mark(12, -14), mark(-25, -36), o(6, -46, -51, U), o(-6, -45, -50), o(6, -61, -66, U), mark(-66, -78),
   mark(-78, -96, V), o(-1, -103, -109, V / 2), mark(-117, -157), mark(-157, -168, V),
   mark(-180, -215), mark(-225, -235), mark(-267, -277), mark(-289, -297),
-  mark(-306, -347), mark(-347, -393),
+  mark(-306, -347), mark(-347, -371), mark(-371, -386),
 ];
 /** Bron av rån över den första chokladfloden. */
 const BRO: Block = { x: 0, topp: 0, z: -220, b: 4.4, h: 0.5, d: 10.4, typ: 'osynlig' };
@@ -32,7 +32,7 @@ const racke = (z: number, glugg: number): Block[] => [-1, 1].map((sida) => ({ x:
 const pryl = (sort: Pryl['sort'], x: number, y: number, z: number, r: number, h: number, nr = 0, vrid = 0): Pryl => ({ sort, x, y, z, r, h, nr, vrid });
 const lyktor = (y: number, ...z: number[]) => z.flatMap((q) => [-1, 1].map((s) => pryl('lykta', s * 13.1, y, q, 0.32, 3.7)));
 const prylar: Pryl[] = [
-  ...lyktor(0, 1, -12.6, -35, -67.4, -118.4, -181.4, -213.4, -233.6, -268.4, -290.4, -307.4, -346, -357, -376.4, -388), ...lyktor(V, -79.4, -94.6, -158.4),
+  ...lyktor(0, 1, -12.6, -35, -67.4, -118.4, -181.4, -213.4, -233.6, -268.4, -290.4, -307.4, -346, -357, -374.6, -384.4), ...lyktor(V, -79.4, -94.6, -158.4),
   // Banden
   pryl('burk', -10.6, 0, -2.6, 1.2, 2.3, 0), pryl('klubbor', 11.2, 0, -7.6, 0.9, 2.6, 1), pryl('sack', -8.9, 0, -9.4, 1, 1.9, 2, 0.3), pryl('gele', 9.4, 0, -1.2, 1.1, 1.3, 3), pryl('karameller', -11.2, 0, -31.2, 1.1, 1.5, 1), pryl('tunna', -8.2, 0, -28.2, 0.85, 1.7, 0),
   pryl('kexstapel', -10.4, 0, -69.4, 1.1, 1.8, 2), pryl('klubbor', 11.6, 0, -69.2, 0.9, 2.6, 0), pryl('gele', -10.8, 0, -75.2, 1.1, 1.3, 1),
@@ -45,7 +45,7 @@ const prylar: Pryl[] = [
   // Degmaskinen och kajen
   pryl('sack', 11.6, 0, -308.6, 1, 1.9, 1, -0.4), pryl('tunna', -11.8, 0, -309, 0.85, 1.7, 0), pryl('burk', 10.8, 0, -341.2, 1.1, 2.1, 3), pryl('karameller', -10.8, 0, -343, 1.1, 1.5, 2),
   pryl('tunna', 9.6, 0, -364.4, 0.85, 1.7, 1), pryl('sack', -10.4, 0, -360.6, 1, 1.9, 0, 0.4), pryl('karameller', 11, 0, -353.6, 1.1, 1.5, 0),
-  pryl('lada', -9.6, 0, -377.6, 1.2, 2.2, 0, 0.3), pryl('tunna', -11.6, 0, -383.6, 0.85, 1.7, 1), pryl('sack', 10, 0, -379.2, 1, 1.9, 1, -0.3), pryl('lada', 8.6, 0, -387.4, 1.2, 1.1, 1, -0.4),
+  pryl('lada', -9.6, 0, -377.6, 1.2, 2.2, 0, 0.3), pryl('tunna', -11.6, 0, -383.6, 0.85, 1.7, 1), pryl('sack', 10, 0, -379.2, 1, 1.9, 1, -0.3), pryl('lada', 8.4, 0, -383.4, 1.2, 1.1, 1, -0.4),
 ];
 
 /** Bommarna på de två banden som går åt var sitt håll. */

@@ -49,7 +49,9 @@ diffuseColor.rgb=skum;`, { huvud: KUDDAR });
 
 // ---------- Golven ----------
 /** Var scenerna börjar, så att golvet kan byta mönster i skarven där det ändå är ett hopp. */
-const SKARV = { kontroll: -77.5, deg: -170, maskin: -301, kaj: -371 };
+const SKARV = { kontroll: -77.5, deg: -170, maskin: -301, kaj: -347 };
+/** Här slutar lastkajen, i en karamellröd kant ut mot snön. Kapitel 6 tar vid där. */
+export const KAJKANT = -386;
 const golvfarg = malatMaterial('fabriksgolv', `
 vec2 p=vQ.xz;vec3 f;
 float fint=n3(vec3(p*.5,3.));
@@ -73,21 +75,31 @@ f=mix(${glsl('#f0cb8e')},${glsl('#fbe3b4')},kant);
 f=mix(f,${glsl('#e3b673')},(1.-smoothstep(.0,.09,abs(max(q.x,q.y)-.35)))*.5);
 float mjol=n3(vec3(p*.42,8.))*.7+n3(vec3(p*1.9,2.))*.3;
 f=mix(f,${glsl('#fffaf0')},smoothstep(.6,.68,mjol)*.8);
-}else{
+}else if(vQ.z>${SKARV.kaj.toFixed(1)}){
 // Ringar runt degmaskinen.
 vec2 d=p-vec2(0.,-338.);float r=length(d)/1.9,n=floor(r),a=atan(d.y,d.x)/6.2831853*floor(6.2831*(n+.5)*.62+.5)*2.;
 vec2 q=abs(vec2(fract(r),fract(a))-.5);
 f=mix(${glsl('#fdf4e4')},${glsl('#f7bfca')},mod(n+floor(a),2.));
 f=mix(f,${glsl('#fffdf6')},max(smoothstep(.455,.485,q.x),smoothstep(.465,.49,q.y))*.75);
-// Närmast porten har kylan blåst in.
-float kyla=1.-smoothstep(-372.,-355.,vQ.z+(fint-.5)*9.);
-f=mix(f,${glsl('#dcecfb')},kyla*.8);
-float sno=n3(vec3(p*.55,4.))*.65+n3(vec3(p*2.2,6.))*.35;
-f=mix(f,${glsl('#ffffff')},smoothstep(.62-kyla*.4,.68-kyla*.4,sno)*smoothstep(-352.,-368.,vQ.z));
+}else{
+// Lastkajen: stora mintgröna plattor med runda hörn, och en karamellröd kant ut mot snön.
+vec2 r=vec2(p.x/3.2,p.y/2.1);r.x+=.5*mod(floor(r.y),2.);
+vec2 c=floor(r),q=abs(fract(r)-.5)*vec2(3.2,2.1);
+float fog=smoothstep(.33,.39,length(max(q-vec2(1.2,.65),0.)));
+f=mix(${glsl('#a9e3cf')},${glsl('#c0ecdd')},step(mod(c.x+2.*c.y,3.),.5));
+f=mix(f,${glsl('#f1fff8')},fog*.8);
+float ut=min(14.-abs(p.x),p.y+${(-KAJKANT).toFixed(1)});
+f=mix(f,${glsl('#fff3ea')},1.-smoothstep(1.12,1.18,ut));
+f=mix(f,${glsl('#e23b4e')},1.-smoothstep(.96,1.02,ut));
+// Snön har blåst in genom porten och lagt sig i fläckar, tätare ju längre ut man kommer.
+float kyla=1.-smoothstep(-374.,-354.,vQ.z+(fint-.5)*9.),lagg=mix(.8,.49,kyla)-.06*smoothstep(5.,1.5,ut)+.12*(1.-smoothstep(.6,1.3,ut));
+float sno=n3(vec3(p*.42,4.))*.68+n3(vec3(p*1.7,6.))*.32;
+f=mix(f,${glsl('#dcecfb')},kyla*.18);
+f=mix(f,mix(${glsl('#bcd6f5')},${glsl('#ffffff')},smoothstep(lagg+.005,lagg+.05,sno)),smoothstep(lagg-.012,lagg+.012,sno));
 }
 diffuseColor.rgb=f*(.95+.1*fint);`);
 /** Glasyrens färg på golven i varje scen, och kakan under. */
-const GLASYR = [['#ef6d84', '#ffb1bf'], ['#63cba6', '#b8ecd8'], ['#6b3f28', '#a8714c'], ['#ef6d84', '#ffb1bf'], ['#cfe3f7', '#ffffff']] as const;
+const GLASYR = [['#ef6d84', '#ffb1bf'], ['#63cba6', '#b8ecd8'], ['#6b3f28', '#a8714c'], ['#ef6d84', '#ffb1bf'], ['#e23b4e', '#ff7f8c']] as const;
 const scenen = (z: number) => (z > -78 ? 0 : z > -170 ? 1 : z > -298 ? 2 : z > -350 ? 3 : 4);
 
 /** Så långt ner når glasyren mellan dropparna. */
@@ -197,7 +209,7 @@ export const golvhojd = (b: Bana, x: number, z: number) => b.block.find((q) => q
 export function hallen(vy: Varldsvy, b: Bana, pensel: Pensel) {
   const f = fabrik(vy.v), ytor: G[] = [], golv = b.block.filter((q) => q.typ === 'mark');
   // Där ett band eller en bro ansluter ligger glasyren platt.
-  const ansluter = [...f.data.band.flatMap((q) => [[q.x, q.fran[0], q.b], [q.x, q.till[0], q.b]]), [0, -214.9, 4.4], [0, -225, 4.4], [0, f.data.deg.fran, f.data.deg.b], [0, f.data.deg.till, f.data.deg.b], [0, f.data.snodd.matta.till, 4], [0, f.data.snodd.matta.fran, 4], [f.data.skopor.x, f.data.skopor.z, 2.6]];
+  const ansluter = [...f.data.band.flatMap((q) => [[q.x, q.fran[0], q.b], [q.x, q.till[0], q.b]]), [0, -214.9, 4.4], [0, -225, 4.4], [0, f.data.deg.fran, f.data.deg.b], [0, f.data.deg.till, f.data.deg.b], [0, f.data.snodd.matta.till, 4], [0, f.data.snodd.matta.fran, 4], [f.data.skopor.x, f.data.skopor.z, 2.6], [0, f.data.port.z, 30]];
   const platt = (x: number, z: number) => ansluter.some(([ax, az, bred]) => Math.abs(z - az) < 0.8 && Math.abs(x - ax) < bred / 2 + 0.25);
   for (const q of golv) {
     const { stort, yta } = golvbit(q, platt);

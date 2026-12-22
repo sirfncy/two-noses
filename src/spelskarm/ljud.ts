@@ -198,6 +198,8 @@ const riktigt = (namn: string, o: Sa, annars: () => unknown) => void (spela(namn
 const BAKGRUND: Record<string, { namn: string; styrka: number; djur?: string; ofta?: number; vatten?: number }> = {
   tradgard: { namn: 'miljo-tradgard', styrka: 0.13, djur: 'fagel', ofta: 9, vatten: 0.16 },
   aker: { namn: 'miljo-aker', styrka: 0.15, djur: 'fagel', ofta: 13, vatten: 0.16 },
+  fabrik: { namn: 'miljo-fabrik', styrka: 0.13 },
+  vik: { namn: 'vagor', styrka: 0.17, djur: 'mas', ofta: 5 },
 };
 let platsen: (typeof BAKGRUND)[string] | undefined, djurTid = 0;
 
@@ -206,12 +208,12 @@ export const ljud = {
   /** Försöker utan tryck. Det går i webbläsare som redan litar på sidan, till exempel när man kommer tillbaka till startskärmen. */
   prova: vackLjudet,
   motor,
-  /** Fåglar, vind och annat som hör till platsen, svagt bakom musiken. Anropas i varje bild. hors är falskt i menyer och paus, och då tystnar allt som går runt. */
-  miljo: (miljo: string, hors: boolean) => {
+  /** Fåglar, vind och annat som hör till platsen, svagt bakom musiken. Anropas i varje bild. hors är falskt i menyer och paus, och då tystnar allt som går runt. plats är en annan plats än kapitlets, i scenen före det. */
+  miljo: (miljo: string, hors: boolean, plats = miljo) => {
     forbered(miljo);
     slingorna(hors ? 1 : 0);
     if (!hors) return;
-    const q = (platsen = BAKGRUND[miljo]), t = ctx?.currentTime ?? 0;
+    const q = (platsen = BAKGRUND[plats]), t = ctx?.currentTime ?? 0;
     if (!q) return;
     runt(q.namn, q.styrka, 1, 1.4);
     if (!q.djur || t < djurTid) return;
