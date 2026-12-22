@@ -200,8 +200,8 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
         const s = tand[i] * (1 + 0.5 * (1 - tand[i]));
         for (const j of [0, 1]) {
           lykta.setColorAt(i * 2 + j, c.set('#6a6286').lerp(c1.set('#fff2c4'), klam(tand[i])));
-          ljus.styrka.setX((i * 2 + j) * 3, 0.85 * s);
-          ljus.styrka.setX((i * 2 + j) * 3 + 1, 0.42 * s);
+          ljus.styrka.setX((i * 2 + j) * 3, 0.62 * s);
+          ljus.styrka.setX((i * 2 + j) * 3 + 1, 0.34 * s);
           ljus.styrka.setX((i * 2 + j) * 3 + 2, 0.2 * s);
         }
       });
@@ -239,7 +239,7 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
         vagor.setMatrixAt(nr, o.matrix);
         vagor.setColorAt(nr, c.set(farg).multiplyScalar(styrka * Math.min(1, p * 8) * (1 - p) ** 0.7));
       };
-      for (let i = 0; i < 6; i++) vag(i, S < 0 ? (ylen.length > (i > 2 ? 1 : 0) ? (ylen[i > 2 ? 1 : 0] - (i % 3) * 0.16) * 1.3 : 0) : (S - (i % 3) * 0.17) / 1.15, YLPLATS.z - 0.8, S < 0 ? YLPLATS.z - 9 : D.z + 1, 0.4, S < 0 ? 2.6 : 6.5, 1.5, S < 0 ? 3 : 6.5, S < 0 ? 0 : (i < 3 ? -1 : 1) * YLPLATS.x, i < 3 ? '#8fc4ff' : '#ffd98a', S < 0 ? 0.6 : 0.95);
+      for (let i = 0; i < 6; i++) vag(i, S < 0 ? (ylen.length > (i > 2 ? 1 : 0) ? (ylen[i > 2 ? 1 : 0] - (i % 3) * 0.16) * 1.3 : 0) : (S - (i % 3) * 0.17) / 1.15, YLPLATS.z - 0.8, S < 0 ? YLPLATS.z - 9 : D.z + 1, 0.4, S < 0 ? 2.6 : i < 3 ? 6.8 : 5.7, 1.5, S < 0 ? 3 : 6.5, S < 0 ? 0 : (i < 3 ? -1 : 1) * YLPLATS.x, i < 3 ? '#6fb2ff' : '#ffcb6a', S < 0 ? 0.6 : 0.8);
       for (let i = 6; i < 9; i++) vag(i, S < 0 ? 0 : (S - 1.35 - (i - 6) * 0.2) / 1.3, D.z + 1.5, YLPLATS.z + 1, 5.5, 1.4, 5.5, 1.6, 0, '#ffc266', 0.9);
       vagor.visible = S >= 0 || ylen.length > 0;
       vagor.instanceMatrix.needsUpdate = true;

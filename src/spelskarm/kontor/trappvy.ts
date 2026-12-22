@@ -87,7 +87,7 @@ export function trappan({ vy, pensel, k, liten, stor }: Scen): Del {
   vy.grepp.set('overbandet', () => ({ p: knopp[1].position.toArray(), r: 0.22, ut: 0.5 }));
   vy.grepp.set('vagnen', () => ({ p: [q.vagn.x + BP.b / 2 + 0.24, 0.95, q.vagn.z], r: 0.24, ut: 0.45 }));
   const tassV = new Tassplats(vy, 'klibb', V.band[0] + 1.3, 0, V.band[1] + 0.6, 'hall', 0.95), tassB = new Tassplats(vy, 'klibb', BP.x + BP.b / 2 + 1.1, 0, BP.z, 'hall', 0.95), tassO = new Tassplats(vy, 'klibb', BP.x - 0.7, BP.topp, BP.z - 0.2, 'hall', 0.8, 1.1), tassL = new Tassplats(vy, 'skall', BP.x - 0.4, BP.topp, BP.z, null, 0.8, 1.1);
-  const knapp = [knappover(vy, 'skall', -6.9, V.y + 3.2, V.z + 2.4), knappover(vy, 'skall', 6.4, B.y + 1.8, B.z + 2), knappover(vy, 'skall', -5.9, O.y + 2, O.z + 3)];
+  const knapp = [knappover(vy, 'skall', -5.3, V.y + 1.6, V.z + 2.4, 1.1), knappover(vy, 'skall', 5.4, B.y + 0.9, B.z + 2, 1.15), knappover(vy, 'skall', -4.6, O.y + 1.2, O.z + 3, 1.15)];
   const pil = new Visare('klibb');
   vy.rot.add(pil.g);
 
