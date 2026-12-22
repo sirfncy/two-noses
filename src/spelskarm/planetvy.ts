@@ -188,7 +188,7 @@ vec3 hf=mix(vila,tand,glod);diffuseColor.rgb=hf*.55;totalEmissiveRadiance+=hf*(.
   stenbaltet(m);
   vy.uppdatera.push((t, dt) => {
     const nara = min(...r.v.hundar.map((h) => abs(h.z - p.z)));
-    g.visible = nara < 62;
+    g.visible = nara < 62 && !p.borta;
     if (!g.visible) return void ringar.klart(), pilar.forEach((q) => q.rita(t, dt, false)), skallknapp.rita(t, dt, false);
     const [x, y, z, vinkel, ...tapp] = jamn.lage(vy.andel), n = p.pussel, h = r.v.hundar;
     g.position.set(x, y, z);
@@ -232,9 +232,10 @@ vec3 hf=mix(vila,tand,glod);diffuseColor.rgb=hf*.55;totalEmissiveRadiance+=hf*(.
     hall.rita(t, dt, { visa: fri && n === 1, nara: abs(p.hund[kada].v - hv) * R < 2.4, haller: h[kada].fast === 'tappen' });
     pilar.forEach((q, i) => {
       const e = i === echo, visa = fri && n !== 1 && !p.star(i as 0 | 1, n), v = p.tappvinkel(max(0, n), i as 0 | 1), e2 = tapp[max(0, n) * 2 + (e ? 0 : 1)];
-      q.g.position.set(...p.punkt(v, e2 + (e ? 1.2 : 1.3)));
+      q.g.position.set(...p.punkt(v, e2 + 0.9));
       q.g.position.z += 0.4;
       q.rita(t, dt, visa, e ? PI : 0);
+      q.g.scale.multiplyScalar(0.8);
     });
     const e = h[echo], fram = n === 1 && p.tapp[1][0] < 0.5 && !p.ljus;
     skallknapp.g.position.set(e.x + sin(p.hund[echo].v) * 1.9, e.y + cos(p.hund[echo].v) * 1.9, z + 0.4);

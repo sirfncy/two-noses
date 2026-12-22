@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { INST } from '../installningar';
 import { pavagen } from '../regler/stjarnan';
-import { boll, dimma, glsl, ihop, kantad, kontur, malat, pa, sak, slump, svarv, tiden } from './former';
+import { boll, BRUS, dimma, glsl, ihop, kantad, kontur, malat, pa, sak, slump, svarv, tiden } from './former';
 import { manga } from './gardsdjur';
 import { nat, type Falt } from './mjuk';
 import { Uppstig } from './pilar';
 import { tassmarke } from './ringar';
-import { Ansikte, Band, BLATT, CITRON, GULT, Jamn, klam, Kudde, kurvan, malad, manssten, manton, mjuk, mot, skenet, SKALLJUS, VITT, type Humor, type Man, type Min } from './rymdform';
+import { Ansikte, Band, BLATT, CITRON, GULT, type Humor, Jamn, klam, Kudde, kurvan, malad, type Man, MAN, manssten, manton, type Min, mjuk, mot, SKALLJUS, skenet, VITT } from './rymdform';
 import { Stjarnbarn } from './svavvy';
 
 /**
@@ -125,7 +125,7 @@ gl_FragColor=vec4(mix(c,df,smoothstep(dn+6.,dl+6.,vD)),1.);
   vy.uppdatera.push((t) => {
     const z = min(...r.v.hundar.map((h) => h.z)), nara = z < z0 + 34 && z > fram - 14;
     for (const q of [...alla.flatMap((a) => [a.m, a.k]), krans, kk, ytan]) q.visible = nara;
-    glod.forEach((s, i) => { s.visible = nara && sjoar[i].z > z - 48 && sjoar[i].z < z + 14; });
+    glod.forEach((s, i) => { const langt = z - sjoar[i].z; s.visible = nara && langt < 36 && langt > -14; (s.material as THREE.ShaderMaterial).uniforms.styrka.value = 0.34 * klam((36 - langt) / 14); });
     // Glitter stiger ur de lysande kratrarna.
     if (nara) for (const [i, q] of sjoar.entries()) if (abs(q.z - z) < 30) for (let k = 0; k < 4; k++) { const f = (t * 0.16 + k / 4 + i * 0.13) % 1, a = k * 2.2 + i; m.gnistor.lagg(q.x + cos(a + t * 0.3) * 1.3, -4 + f * 5.5, q.z + sin(a) * 1.3, 0.34, CITRON, sin(f * PI) * 0.8); }
   });
@@ -146,6 +146,15 @@ export function stjarnan(m: Man): Stjarnvyn {
   // Gropen den slog upp när den föll, med en vall av stoft och några stenar som flög ut.
   const vall = malad(svarv([[4.1, -0.1], [3.6, 0.12], [3.1, 0.3], [2.75, 0.26], [2.3, 0.06], [1.6, 0.02], [0, 0.02]], '#ffffff', 48), (x, y, z) => manton(hypot(x, z) < 2.4 ? 1.05 : 0.3 - y * 2.2, x, y, z, new THREE.Color()));
   vy.lagg(sak(ihop([kantad(vall, 0), ...Array.from({ length: 9 }, (_, i) => { const a = i * 2.4 + 0.3, l = 3.3 + slump(i, 31) * 1.6; return kantad(pa(manssten(0.14 + slump(i, 32) * 0.2, i + 80, { grovt: 0.14 }), sin(a) * l, 0.12, cos(a) * l)); })]), 0.05), d.plats[0], 0, d.plats[2]);
+  // Månljuset runt den syns på långt håll, så att den ligger på marken och inte ser ut att sväva i mörkret.
+  const flack = new THREE.Mesh(new THREE.CircleGeometry(11, 40).rotateX(-PI / 2), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { styrka: { value: 0 } }, vertexShader: 'varying vec2 vP;void main(){vP=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `${BRUS}uniform float styrka;varying vec2 vP;void main(){float r=length(vP)/11.,a=(1.-smoothstep(.05,1.,r+.5*(n3(vec3(vP*.45,2.))-.5)))*styrka;if(a<.004)discard;gl_FragColor=vec4(mix(${glsl(MAN.skugga)},${glsl(MAN.yta)},(1.-r)*.7),a);
+#include <colorspace_fragment>
+}`,
+  }));
+  flack.position.set(d.krater.x, 0.07, d.krater.z);
+  vy.rot.add(flack);
   // Tassen där Echo ska stå, en plats för varje väckning.
   const tass = new THREE.Mesh(tassmarke('skall', 1.6), malat), krets = vy.ring(1.05, 'skall', 'klick', d.echo[0][0], 0.07, d.echo[0][1]), kretsen = vy.bitar.at(-1)!;
   tass.receiveShadow = true;
@@ -161,6 +170,8 @@ export function stjarnan(m: Man): Stjarnvyn {
     const x = st?.p[0] ?? x0, y = st?.p[1] ?? y0, z = st?.p[2] ?? z0, vand = st?.vand ?? vand0 * 0.62, nara = min(...h.map((n) => abs(n.z - z))), flyger = lage === 'flyger' || lage === 'satter';
     const syns = nara < 56 && (lage !== 'klar' || !!st || q.t < 5.4);
     g.visible = syns;
+    flack.visible = syns && lage === 'ligger' && nara > 26;
+    flack.material.uniforms.styrka.value = klam((nara - 26) / 18) * klam((56 - nara) / 6) * 0.6;
     v.port.visible &&= lage !== 'klar';
     if (!syns) {
       // Långt borta är den en stjärna bland de andra, men starkast av alla.

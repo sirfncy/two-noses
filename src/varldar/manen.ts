@@ -12,7 +12,7 @@ import { BREDD, mark, over, rad, vid, type H } from './delar';
  */
 const { rymd: I } = INST;
 /** Raketen som de kom i. Den står kvar bredvid vägen. */
-export const RAKET = { x: -5.6, z: -2.4, r: 1.05, vinkel: 0.62 };
+export const RAKET = { x: -5.6, z: -2.4, r: 1.32, vinkel: 0.62 };
 /** Flaggan med tassen, på andra sidan vägen. */
 export const FLAGGAN = { x: 5.6, z: -7.2 };
 /** Kratrarna som går tvärs över vägen: fram- och bakkanten. */
@@ -170,7 +170,7 @@ const moment: Moment[] = [
     // Kåda drar undan stenen som hänger i vägen, och Echo skäller rakt på lyktan bakom den.
     id: 'lyktan', scen: 0, z: -62, klar: (v) => regler(v).vakna.has('lyktan'), skall: () => ({ x: 0, z: -58.6, nara: 0.4 }), klibb: hall('skymmer', 2.6, -62),
   },
-  svans('svansen2', 0, { extra: true, z: -56, klar: (v) => v.ben.has(0) || !regler(v).vakna.has('lyktan') }),
+  svans('svansen2', 0, { extra: true, z: -54, klar: (v) => v.ben.has(0) || !regler(v).vakna.has('lyktan') }),
   svans('svansen', 0),
   {
     // Kåda står beredd vid kanten och följer med skallet över. Så länge han håller i kan Echo springa på bandet efter dem.
@@ -192,9 +192,9 @@ const moment: Moment[] = [
     skall: (v) => { const [x, y, z] = regler(v).hangbenet(); return { x, z: z + (y < 4.4 ? 0 : 1.6), nara: 0.3 }; }, klibb: hall('gommer', HANGER[0] + 2.4, HANGER[1] + 2.1),
   },
   {
-    // Echo är motorn och Kåda håller i och styr.
+    // Echo är motorn och Kåda håller i och styr. Ingen hoppar på förrän vännen är nära, för han kanske har hittat något annat.
     id: 'tefatet', scen: 2, z: -236, direkt: true, klar: (v) => regler(v).tefat.lage === 'klar',
-    ...(() => { const mal = (_: Varld, h: H): Mal => ({ x: rymd.tefat.pa[h][0], z: rymd.tefat.pa[h][1], nara: 0.6, gor: 'skall' }); return { skall: mal, klibb: mal }; })(),
+    ...(() => { const mal = (v: Varld, h: H): Mal => ({ x: rymd.tefat.pa[h][0], z: rymd.tefat.pa[h][1], nara: 0.6, gor: regler(v).tefat.langt(h ? 0 : 1) < 4 ? 'skall' : undefined }); return { skall: mal, klibb: mal }; })(),
   },
   vackning(0), vackning(1), vackning(2),
   {

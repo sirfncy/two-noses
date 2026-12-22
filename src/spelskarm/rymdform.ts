@@ -318,6 +318,12 @@ export function malad(g: G, farg: (x: number, y: number, z: number) => THREE.Col
   for (let i = 0; i < p.count; i++) farg(p.getX(i), p.getY(i), p.getZ(i)).toArray(a, i * 3);
   return g.setAttribute('color', new THREE.BufferAttribute(a, 3)).setAttribute('kontur', g.attributes.normal);
 }
+/** Konturen tunnas ut mellan höjderna upp och ner, så att ingen linje hänger löst där foten går ihop med marken. */
+export function utanFot(g: G, ner: number, upp: number): G {
+  const k = g.attributes.kontur.clone(), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const f = mjuk((p.getY(i) - ner) / (upp - ner)); k.setXYZ(i, k.getX(i) * f, k.getY(i) * f, k.getZ(i) * f); }
+  return g.setAttribute('kontur', k);
+}
 /** Riktningar jämnt runt om en kula. */
 const runtom = (i: number, n: number, nr: number) => { const y = 1 - (2 * (i + 0.5)) / n, a = i * 2.39996 + nr; return [cos(a) * sqrt(1 - y * y), y, sin(a) * sqrt(1 - y * y)] as const; };
 /** En rund månsten med små mjuka kratrar. `platt` trycker ihop den på höjden. */

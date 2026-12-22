@@ -10,6 +10,8 @@ import type { HundLage } from './varld';
  * Vinklarna räknas från toppen och medurs i bilden.
  */
 const { rymd: I, steg: DT } = INST, P = I.planet, PI = Math.PI;
+/** Så många sekunder syns den på väg upp, när hundarna har hoppat av. */
+const STEGEN = 3;
 export interface Planetdata {
   id: string;
   /** Lyktan som lockar fram den till kanten. */
@@ -52,21 +54,26 @@ export class Planet {
   ljus: { v: number; hall: 1 | -1; t: number } | null = null;
   /** Hur länge planeten har vänt sig för att visa baksidan, eller 0. */
   vander = 0;
+  private fri = 0;
   private baksidan = false;
   private tryckt = 0;
   private vantat = 0;
 
   constructor(private r: Rymd, readonly d: Planetdata) {
     this.hund = [0, 1].map((i): Vandrare => ({ v: d.start[i], hojd: 0, upp: 0, fart: 0, hall: i === r.echo ? 1 : -1 })) as [Vandrare, Vandrare];
-    if (r.bygg.lost(d.id)) this.nr = 5;
+    if (r.bygg.lost(d.id)) (this.nr = 5), (this.fri = STEGEN);
     if (r.vakna.has(d.lykta)) this.kom = 1;
     this.baksidan = r.v.ben.has(1);
   }
   get x() {
     return this.d.x;
   }
+  /** När de har hoppat av blir den lätt och stiger som en ballong. */
   get y() {
-    return this.d.y;
+    return this.d.y + 2.3 * this.fri ** 2;
+  }
+  get borta() {
+    return this.fri >= STEGEN;
   }
   get z() {
     const { z } = this.d, n = Math.min(4, this.nr);
@@ -159,10 +166,10 @@ export class Planet {
   private hoppar(h: HundLage, i: H, q: { fran: P3; v: number; av: boolean; f: number }) {
     q.f = Math.min(1, q.f + DT / (q.av ? 1.25 : 1.15));
     const f = mjuk(q.f), mal = q.av ? this.d.av[i] : this.punkt(q.v, 0), b = Math.sin(f * PI), under = i === this.r.kada ? 1 : 0;
-    // Ut från planeten först, så att ingen går igenom den.
-    const ut = b * (under ? 1.6 : 0.4), vand = q.av ? 1 - f : f, runt = -vrid(0, q.v) * vand;
+    // Den som ska till undersidan hoppar över kanten först och dyker sedan ner, så att den kommer underifrån. På vägen tillbaka tvärtom.
+    const dyk = Math.sin(f * 2 * PI) * (q.av ? -0.9 : 0.9), vand = q.av ? 1 - f : f, runt = -vrid(0, q.v) * vand;
     Object.assign(h, {
-      x: q.fran[0] + (mal[0] - q.fran[0]) * f + b * (under ? 2.4 : 0), z: q.fran[2] + (mal[2] - q.fran[2]) * f, y: q.fran[1] + (mal[1] - q.fran[1]) * f + (under ? -ut * 0.35 : b * 2.2),
+      x: q.fran[0] + (mal[0] - q.fran[0]) * f + b * (under ? 2.4 : 0), z: q.fran[2] + (mal[2] - q.fran[2]) * f, y: q.fran[1] + (mal[1] - q.fran[1]) * f + (under ? dyk : b * 2.2),
       vx: 0, vz: 0, vy: (0.5 - q.f) * 5, paMarken: false, lutar: under && Math.abs(q.v) > 3 ? -PI * vand : runt, over: 0,
     });
     h.vinkel += vrid(h.vinkel, q.av ? PI : this.hund[i].hall * 1.05) * Math.min(1, DT * 6);
@@ -194,6 +201,7 @@ export class Planet {
   steg(styr: readonly [Styrning, Styrning]) {
     void styr;
     this.tand += DT;
+    if (this.nr > 4 || this.sprang.some((q) => q?.av)) this.fri = Math.min(STEGEN, this.fri + DT);
     if (this.r.vakna.has(this.d.lykta)) this.kom = Math.min(1, this.kom + DT / P.lockas);
     if (this.resa < 1) {
       this.resa = Math.min(1, this.resa + DT / P.resa);

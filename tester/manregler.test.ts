@@ -362,3 +362,23 @@ test('osten blir en månskära först när båda har ätit', async () => {
   kor(v, 4, undefined, () => (n++ % 50 ? STILLA : tryck()));
   expect(e.ost.klar).toBe(true);
 });
+test('datorns hund hänger med den som vill ha guldbenen, även när den redan har hoppat på tefatet', async () => {
+  for (const dator of [0, 1] as const) for (const nr of [0, 1, 2]) {
+    const v = await skapa(vidSkal(nr, lostaFore(manen, nr))), jag = new Kompis(true, true), ai = new Kompis(), spelar = (i: 0 | 1) => (w: Varld) => (i === dator ? ai : jag).las(w, i);
+    if (nr === 2) {
+      // Spelaren går fram till tefatet först, så att datorns hund hoppar på, och ångrar sig sedan.
+      const jagvid = (w: Varld) => mot(w, dator ? 0 : 1, ...R(w).tefat.d.pa[dator ? 0 : 1]), a = dator ? jagvid : spelar(0), b = dator ? spelar(1) : jagvid;
+      expect(kor(v, 12, a, b, (w) => w.hundar[dator].ombord === 'tefatet')).toBeLessThan(11);
+    }
+    expect([dator, nr, kor(v, 60, spelar(0), spelar(1), (w) => w.ben.has(nr))]).toSatisfy((q: number[]) => q[2] < 45);
+  }
+});
+test('planeten stiger iväg när de har hoppat av, och är borta om man börjar vid skålen efter', async () => {
+  const v = await borja('planeten', 1), { planet } = R(v), y = planet.y;
+  spelaTill(v, 'planeten', 90);
+  kor(v, 0.5);
+  expect(planet.y).toBeGreaterThan(y + 2);
+  kor(v, 4);
+  expect(planet.borta).toBe(true);
+  expect(R(await skapa(vidSkal(2, lostaFore(manen, 2)))).planet.borta).toBe(true);
+});

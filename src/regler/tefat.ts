@@ -54,6 +54,11 @@ export class Tefat {
     const [x, z] = this.d.pa[i];
     return this.lage === 'vantar' && !this.pa[i] && !this.sprang[i] && Math.hypot(h.x - x, h.z - z) < 1.6 ? this.d.id : null;
   }
+  /** Så långt är det från en hund till dess plats, eller 0 om den redan är med. */
+  langt(i: H) {
+    const h = this.r.v.hundar[i], [x, z] = this.d.pa[i];
+    return h.ombord === this.d.id ? 0 : Math.hypot(h.x - x, h.z - z);
+  }
   gor(h: HundLage, i: H, id: string) {
     if (id !== this.d.id) return false;
     this.sprang[i] = { fran: [h.x, h.y, h.z], till: this.sate(i), av: false, f: 0 };
@@ -154,7 +159,9 @@ export class Tefat {
   kompis(i: H, s: Styrning): Styrning | null {
     const { v, kada } = this.r, h = v.hundar[i];
     if (h.ombord !== this.d.id) return null;
-    if (this.sprang[i] || this.lage !== 'seglar') return s;
+    if (this.sprang[i]) return s;
+    // Gick vännen någon annanstans hoppar den av och följer med.
+    if (this.lage !== 'seglar') return this.lage === 'vantar' && this.langt(i ? 0 : 1) > 6 ? { ...s, hopp: 1 } : s;
     if (i !== kada) return { ...s, formaga: (this.halls ? this.rekyl > 1.05 : this.snubbel > 2.6 && this.rekyl > 2.6) ? 1 : 0 };
     const sten = this.d.stenar.find(([x, z, r]) => z < this.z && z > this.z - 6 && Math.abs(this.x - x) < r + I.r + 0.2);
     const g = v.bana.godis.find((q, n) => !v.godis.has(n) && q.scen === 2 && Math.abs(q.x - this.d.x) < I.bred + 0.5 && q.z < this.z - 0.3 && q.z > this.z - 7 && q.z > this.d.z[1]);

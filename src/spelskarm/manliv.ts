@@ -81,7 +81,7 @@ export class Pelare {
       fragmentShader: `${BRUS}uniform float tid,styrka,snurr;varying vec2 vU;varying float vM;
 void main(){float v=vU.x+vU.y*snurr*.45-tid*snurr*.5;vec3 p=vec3(cos(v*6.2832)*2.6,vU.y*1.3-tid*3.2,sin(v*6.2832)*2.6);
 float s=smoothstep(.5,.72,n3(p*vec3(1.6,.8,1.6)))+smoothstep(.62,.8,n3(p*vec3(3.4,1.1,3.4)))*.6;
-float a=s*smoothstep(0.,.1,vU.y)*pow(1.-vU.y,.8)*smoothstep(.05,.6,vM)*styrka*.75;if(a<.01)discard;
+float a=s*smoothstep(0.,.1,vU.y)*pow(max(0.,1.-vU.y),.8)*smoothstep(.05,.6,vM)*styrka*.75;if(a<.01)discard;
 gl_FragColor=vec4(mix(${glsl('#dfe3ff')},vec3(1.),s*.4),min(.9,a));
 #include <colorspace_fragment>
 }`,

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { INST } from '../installningar';
+import { kant } from '../regler/bana';
 import type { Stjarnsvans } from '../regler/stjarnsvans';
 import type { Svavsten } from '../regler/svavsten';
 import { boll, farga, glsl, ihop, kantad, kontur, konturform, malat, pa, sak, slump, svarv } from './former';
@@ -7,7 +8,7 @@ import { nat, mala, type Falt } from './mjuk';
 import { Visare } from './pilar';
 import { Ring, tassmarke, VEMFARG } from './ringar';
 import { Handlingsknapp } from './symbol';
-import { Ansikte, Band, BLATT, CITRON, GULT, Jamn, klam, Kudde, kurvan, MAN, manssten, mjuk, mot, skenet, SKALLJUS, stenband, trestegs, VITT, type Man } from './rymdform';
+import { Ansikte, Band, BLATT, CITRON, GULT, Jamn, klam, Kudde, kurvan, MAN, manssten, mellan, mjuk, mot, skenet, SKALLJUS, stenband, trestegs, VITT, type Man } from './rymdform';
 
 /** Det som svävar på månen: stenarna, ringarna av ljus som är Echos skall, stjärnbarnen och svansarna av stjärnstoff. */
 type G = THREE.BufferGeometry;
@@ -53,7 +54,14 @@ export function stenarna(m: Man) {
       });
     }
     let nu: [number, number, number] = [q.x, q.y, q.z], lx = q.x, lz = q.z, lutX = 0, lutZ = 0, vrid = nr, snurr = 0.3, stot = 0;
-    vy.grepp.set(s.id, () => ({ p: [nu[0], nu[1] + (s.hiss ? -0.02 : 0), nu[2]], r: s.r + 0.02, ut: s.r + 0.55 }));
+    // Står hunden uppe på klippan ligger svansen över kanten och ner till stenen.
+    const over = (): [number, number, number] | null => {
+      const h = vy.v.hundar[kada], b = s.hiss ? vy.v.bana.block.find((k) => k.typ === 'mark' && k.topp > 1 && h.y > k.topp - 0.4 && abs(h.z - k.z) < k.d / 2 + 1) : null;
+      if (!b) return null;
+      const z0 = b.z + b.d / 2, x = mellan(h.x, nu[0], klam((z0 - h.z) / (nu[2] - h.z || 1)));
+      return [x, b.topp + 0.13, z0 + kant(z0, x) + 0.02];
+    };
+    vy.grepp.set(s.id, () => ({ p: [nu[0], nu[1] + (s.hiss ? -0.02 : 0), nu[2]], r: s.r + 0.02, ut: s.r + 0.55, over: over() }));
     vy.uppdatera.push((t, dt) => {
       const [x, y, z] = jamn.lage(vy.andel), d = max(dt, 0.004), guppar = q.halls || s.hiss ? 0 : sin(t * 1.15 + nr * 1.9) * 0.05;
       nu = [x, y + guppar, z];
@@ -308,12 +316,12 @@ function svansen(m: Man, q: Stjarnsvans) {
     fart.addScaledVector(p.subVectors(mal, mitt), dt * 60).multiplyScalar(Math.exp(-dt * 6));
     mitt.addScaledVector(fart, dt);
     // Två lösa ändar fladdrar bakom dem.
-    slap.forEach((s, i) => { p.copy(andar[i]).add(mal.set((i ? 0.55 : -0.55) + sin(t * 1.7 + i) * 0.14, flyger ? 0.1 + sin(t * 5 + i) * 0.22 : -0.15 + sin(t * 1.3 + i) * 0.1, flyger ? 1.7 : 0.4)); if (forst) s.copy(p); s.lerp(p, min(1, dt * 5)); });
+    slap.forEach((s, i) => { p.copy(andar[i]).add(mal.set((i ? 1 : -1) * (flyger ? 1.25 : 0.55) + sin(t * 1.7 + i) * 0.14, flyger ? 0.3 + sin(t * 5 + i) * 0.3 : -0.15 + sin(t * 1.3 + i) * 0.1, flyger ? 1.1 : 0.4)); if (forst) s.copy(p); s.lerp(p, min(1, dt * 5)); });
     forst = false;
     const spand = q.tag.filter((n) => n > 0).length / 2;
     const kurva = kurvan([slap[0], a, mitt, b, slap[1]].map((n) => n.clone()), 54);
     kurva.forEach((n, i) => (n.y += sin(i * 0.42 - t * 3.4) * 0.07 * (1 - spand * 0.4)));
-    band.satt(kurva, (f) => (0.1 + 0.24 * sin(f * PI) + 0.05 * sin(f * 19 - t * 2)) * kom, (f) => { const c = mal2.copy(f < 0.5 ? BLATT : GULT).lerp(CITRON, klam(1 - abs(f - 0.5) * 2.1) * 0.9 + 0.1); return [c, kom * (0.55 + 0.45 * sin(f * PI))]; }, kam.position);
+    band.satt(kurva, (f) => (0.1 + 0.24 * sin(f * PI) + 0.05 * sin(f * 19 - t * 2)) * kom, (f) => { const c = mal2.copy(f < 0.5 ? BLATT : GULT).lerp(CITRON, klam(1 - abs(f - 0.5) * 2.1) * 0.9 + 0.1); return [c, kom * (0.55 + 0.45 * sin(f * PI)) * mjuk(min(f, 1 - f) * 6)]; }, kam.position);
     for (let i = 0; i < 16; i++) {
       const f = (i / 16 + t * 0.03) % 1, n = kurva[floor(f * 53)], s = slump(i, 2);
       gnistor.lagg(n.x + sin(t * 1.3 + i * 5) * 0.22, n.y + cos(t * 1.1 + i * 3) * 0.22, n.z, 0.16 + 0.16 * s, i % 3 ? CITRON : VITT, kom * (0.45 + 0.4 * sin(t * (1.4 + s) + i * 2)));
