@@ -72,7 +72,7 @@ export class StigLage {
 /** En port av rötter som hänger i en lian. Den som är klibbig når lianen först när svampen under den har rest sig, och sedan är det hundens egen tyngd som drar upp porten. */
 export interface Lian { id: string; stig: number; hatt: number; port: Block; /** Så högt över marken slutar den. */ topp: number }
 /** Hoppet upp till lianen, tiden den hänger och drar, och landningen, i sekunder. */
-export const LIAN = { upp: 0.34, drar: 1.9, ner: 0.42, sjunker: 1.15 } as const;
+export const LIAN = { upp: 0.34, drar: 1.9, ner: 0.42, sjunker: 0.8 } as const;
 export class LianLage {
   /** Sekunder sedan hunden tog tag, eller -1. */
   tid = -1;
@@ -568,7 +568,7 @@ export class Skogen implements Tillagg {
   /** Upp med rumpan, hänga upp och ner och gunga medan porten går upp, och sist en kullerbytta ner på tassarna. */
   private hanger(h: HundLage, i: H) {
     const q = this.lian, { x, z } = q.h, { upp, drar, ner } = LIAN, t = q.tid - upp - drar, a = mjukt(q.tid / upp), b = klam(t / ner), gung = Math.sin((q.tid - upp) * 5.2) * 0.3 * klam((q.tid - upp) * 3) * Math.exp(-Math.max(0, q.tid - upp) * 0.7);
-    // Mitten av kroppen hänger under lianens ände, och nosen hamnar strax över marken.
+    // Mitten av kroppen hänger under lianens ände, och nosen stannar strax ovanför svampen.
     const under = q.y - 1.85, land = [x - 1.9, 0, z + 0.9];
     Object.assign(h, {
       x: b > 0 ? x + (land[0] - x) * b : q.fran[0] + (x + gung - q.fran[0]) * a, y: b > 0 ? under * (1 - b * b) + Math.sin(b * Math.PI) * 0.35 : q.fran[1] + (under - q.fran[1]) * a, z: b > 0 ? z + (land[2] - z) * b : q.fran[2] + (z - q.fran[2]) * a,

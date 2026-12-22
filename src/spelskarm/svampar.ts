@@ -156,7 +156,7 @@ export function stigarna(vy: Varldsvy, ljus: Sken) {
   // Alla hattar i samma ritanrop.
   const alla = s.stigar.flatMap((q) => q.hattar), platser: Plats[] = alla.map((k, i) => ({ x: k.h.x, y: k.h.sover, z: k.h.z, s: k.h.r, vrid: i * 1.7, hojd: 1, vaken: 0 }));
   const hattar = new Klunga(vy, svampform(1, { prickar: 8, langd: 1.75 }), platser, 0.05);
-  const kallor = alla.map((k) => ljus.ny({ x: k.h.x, y: 0, z: k.h.z, golv: k.iVatten ? -1.13 : 0, r: k.h.r * (k.iVatten ? 2.1 : 1.9), gloria: k.h.r * 1.5, farg: LJUS.svamp, lampa: 2.2 }));
+  const kallor = alla.map((k) => ljus.ny({ x: k.h.x, y: 0, z: k.h.z, golv: k.iVatten ? -1.13 : 0, r: k.h.r * (k.iVatten ? 2.1 : 1.9), gloria: k.h.r * 1.75, bak: true, farg: LJUS.svamp, lampa: 2.2 }));
   const tradarna = s.stigar.map((q, nr) => {
     const { klocka } = q.s;
     if (!klocka) return null;

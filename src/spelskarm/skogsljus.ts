@@ -49,6 +49,8 @@ export interface Kalla {
   /** Skenets radie på marken och glorians i luften. */
   r: number;
   gloria: number;
+  /** Glorian ligger bakom saken och inte framför, så att den aldrig täcker den som står där. */
+  bak?: boolean;
   farg: THREE.Color;
   styrka: number;
   /** Lyser också upp hundarna och stammarna. Bara de starkaste i närheten får en egen lampa. */
@@ -72,6 +74,8 @@ export class Sken {
   private tonG = new THREE.InstancedBufferAttribute(new Float32Array(RYMS * 3), 3);
   private tonL = new THREE.InstancedBufferAttribute(new Float32Array(RYMS * 3), 3);
   private plats = new THREE.InstancedBufferAttribute(new Float32Array(RYMS * 4), 4);
+  /** Hundarnas mitt och storlek. Glorian är tunn där en hund är, så att den alltid syns. */
+  private hund = { value: [new THREE.Vector4(), new THREE.Vector4()] };
   private lampor = Array.from({ length: LAMPOR }, () => ({ l: new THREE.PointLight('#fff', 0, 11, 1.6), k: null as Kalla | null, f: 0 }));
 
   constructor(vy: Varldsvy) {
@@ -90,10 +94,11 @@ gl_FragColor=vec4(vT*a*(1.-smoothstep(dn,dl,vD)),1.);
     const ruta = new THREE.InstancedBufferGeometry();
     ruta.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)).setAttribute('plats', this.plats).setAttribute('ton', this.tonL).setIndex([0, 1, 2, 0, 2, 3]);
     this.luft = new THREE.Mesh(ruta, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: u,
-      vertexShader: 'attribute vec4 plats;attribute vec3 ton;varying vec2 vP;varying vec3 vT;varying float vD;void main(){vP=position.xy;vT=ton;vec4 mv=viewMatrix*modelMatrix*vec4(plats.xyz,1.);vD=-mv.z;mv.xyz*=1.-min(.5,plats.w*.45)/length(mv.xyz);mv.xy+=position.xy*plats.w;gl_Position=projectionMatrix*mv;}',
-      fragmentShader: `uniform float dn,dl;varying vec2 vP;varying vec3 vT;varying float vD;
-void main(){float r=length(vP);if(r>1.)discard;float a=pow(1.-r,2.2)+.35*pow(1.-r,7.);gl_FragColor=vec4(vT*a*(1.-.8*smoothstep(dn,dl,vD)),1.);
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...u, hund: this.hund },
+      vertexShader: 'attribute vec4 plats;attribute vec3 ton;varying vec2 vP;varying vec3 vT,vV;varying float vD;void main(){vP=position.xy;vT=ton;vec4 mv=viewMatrix*modelMatrix*vec4(plats.xyz,1.);vD=-mv.z;float w=abs(plats.w);mv.xyz*=1.+(plats.w<0.?.6:-min(.5,w*.45))/length(mv.xyz);mv.xy+=position.xy*w;vV=mv.xyz;gl_Position=projectionMatrix*mv;}',
+      fragmentShader: `uniform float dn,dl;uniform vec4 hund[2];varying vec2 vP;varying vec3 vT,vV;varying float vD;
+float fram(vec4 h){return 1.-.82*(1.-smoothstep(.45,1.15,length(cross(normalize(vV),(viewMatrix*vec4(h.xyz,1.)).xyz))/h.w));}
+void main(){float r=length(vP);if(r>1.)discard;float a=(pow(1.-r,2.2)+.35*pow(1.-r,7.))*fram(hund[0])*fram(hund[1]);gl_FragColor=vec4(vT*a*(1.-.8*smoothstep(dn,dl,vD)),1.);
 #include <colorspace_fragment>
 }`,
     }));
@@ -117,6 +122,7 @@ void main(){float r=length(vP);if(r>1.)discard;float a=pow(1.-r,2.2)+.35*pow(1.-
 
   private rita(vy: Varldsvy, dt: number) {
     const m = new THREE.Matrix4(), [a, b] = vy.v.hundar, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2, nara = 24, borta = 58;
+    vy.v.hundar.forEach((h, i) => { const { hojd } = vy.v.typer[i].kropp; this.hund.value[i].set(h.x, h.y + hojd * 0.52, h.z, hojd * 0.72); });
     let g = 0, l = 0;
     const basta: [number, Kalla][] = [];
     for (const k of this.alla) {
@@ -124,7 +130,7 @@ void main(){float r=length(vP);if(r>1.)discard;float a=pow(1.-r,2.2)+.35*pow(1.-
       if (s < 0.01 || k.z > z + nara || k.z < z - borta) continue;
       const { r: fr, g: fg, b: fb } = k.farg;
       if (k.golv !== undefined && k.r && g < RYMS) this.golv.setMatrixAt(g, m.makeScale(k.r, 1, k.r).setPosition(k.x, k.golv + 0.035, k.z)), this.tonG.setXYZ(g++, fr * s, fg * s, fb * s);
-      if (k.gloria && l < RYMS) this.plats.setXYZW(l, k.x, k.y, k.z, k.gloria), this.tonL.setXYZ(l++, fr * s * 0.55, fg * s * 0.55, fb * s * 0.55);
+      if (k.gloria && l < RYMS) this.plats.setXYZW(l, k.x, k.y, k.z, k.bak ? -k.gloria : k.gloria), this.tonL.setXYZ(l++, fr * s * 0.55, fg * s * 0.55, fb * s * 0.55);
       if (k.lampa) basta.push([(k.lampa * s) / (1 + ((k.x - x) ** 2 + (k.z - z) ** 2) / 50), k]);
     }
     this.golv.count = g;

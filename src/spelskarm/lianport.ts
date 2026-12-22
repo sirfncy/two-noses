@@ -12,18 +12,18 @@ const P = Math.PI, klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v
 
 /** Tofsen i ändan av allt som svansen kan hålla i: gula bär som lyser och två blad. Kåda känner igen den överallt. */
 export const tofsform = () => ihopLys([
-  ...([[0, 0.02, 0.02, 0.17], [-0.13, 0.1, 0.03, 0.13], [0.13, 0.12, 0.02, 0.14], [0.02, 0.2, 0.07, 0.12], [0.02, -0.14, 0.03, 0.11]] as const).map(([x, y, z, r]) => lys(boll(r, (_x, q) => (q > r * 0.3 ? '#ffe08a' : LJUS.kada), 12).translate(x, y, z), 1.05)),
+  ...([[0, 0.02, 0.02, 0.17], [-0.13, 0.1, 0.03, 0.13], [0.13, 0.12, 0.02, 0.14], [0.02, 0.2, 0.07, 0.12], [0.02, -0.14, 0.03, 0.11]] as const).map(([x, y, z, r]) => lys(boll(r, (_x, q) => (q > r * 0.3 ? '#ffe08a' : LJUS.kada), 12).translate(x, y, z), 1.7)),
   ...[-1, 1].map((s) => pa(tjocktlov(0.46, '#4fae7c', 0.16), s * 0.2, 0.34, 0, [0.5, s * 1.2, s * 0.7])),
 ]);
 /** Alla tofsar i skogen. `plats` säger var den hänger just nu, och `lockar` när den ska gunga till. */
 export function tofsar(vy: Varldsvy, ljus: Sken, alla: { plats: () => readonly [number, number, number]; lockar: () => boolean; tand: () => boolean }[]) {
-  const platser: Plats[] = alla.map(() => ({ x: 0, y: 0, z: 0, s: 1, vaken: 0 })), klunga = new Klunga(vy, tofsform(), platser, 0.05), kallor = alla.map(() => ljus.ny({ x: 0, y: 0, z: 0, r: 1, gloria: 1, farg: LJUS.kada }));
+  const platser: Plats[] = alla.map(() => ({ x: 0, y: 0, z: 0, s: 1, vaken: 0 })), klunga = new Klunga(vy, tofsform(), platser, 0.05), kallor = alla.map(() => ljus.ny({ x: 0, y: 0, z: 0, r: 1, gloria: 1.15, bak: true, farg: LJUS.kada }));
   vy.uppdatera.push((t, dt) => {
     alla.forEach((q, i) => {
       const [x, y, z] = q.plats(), p = platser[i], v = q.tand() ? 0.9 : 0.35, l = q.lockar();
       p.vaken += (v - p.vaken) * Math.min(1, dt * 5);
       Object.assign(p, { x, y, z, rull: Math.sin(t * (l ? 5 : 1.6) + i) * (l ? 0.22 : 0.07), s: 1 + (l ? 0.08 * Math.max(0, Math.sin(t * 5)) : 0) });
-      Object.assign(kallor[i], { x, y, z, styrka: p.vaken * 0.6 });
+      Object.assign(kallor[i], { x, y, z, styrka: p.vaken * 0.95 });
     });
     klunga.rita((vy.v.hundar[0].z + vy.v.hundar[1].z) / 2);
   });

@@ -137,7 +137,7 @@ const SKOG: Skog = {
     { id: 'stigen', klocka: KLOCKOR[1], badd: [-1.6, -28.6, 1.7], hattar: [...VAGEN.map((p, i) => tuva(p, i ? i - 1 : undefined)), tuva([10.2, -42.2], 3), tuva([12.2, -44.3], 13), tuva([-8.1, -46.8], 8), tuva([-10.6, -45.4], 15)] },
     { id: 'leden', hattar: [...led('klibb', 1.05), ...led('skall', 0.92)] },
   ],
-  lian: { id: 'lianen', stig: 0, hatt: 0, port: port(PORT.z), topp: 3.35 },
+  lian: { id: 'lianen', stig: 0, hatt: 0, port: port(PORT.z), topp: 3.72 },
   stammar: [STAM1, STAM2, BOKSTAM],
   fall: FALL,
   paraply: { x: -8.6, z: -216, r: 1.7, topp: 1.15 },
