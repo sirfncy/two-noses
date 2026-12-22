@@ -36,17 +36,16 @@ const vy = new Vy(el<HTMLCanvasElement>('duk'), HUNDAR);
 
 // ---------- Datorn som medspelare: tar den hund som saknar spelare, så snart det finns minst en ----------
 const LOKALT = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-/** I demon räknas tangenterna som en spelare. Annars behövs en telefon. */
-const DEMO = import.meta.env.DEV || LOKALT;
-const iDemo = (i: HundNr) => DEMO && tangenter.anvands[i];
-const harSpelare = (i: HundNr) => !!platser.platser[i] || iDemo(i);
+/** Den som styr med tangenterna räknas som en spelare, precis som en telefon. */
+const medTangenter = (i: HundNr) => tangenter.anvands[i];
+const harSpelare = (i: HundNr) => !!platser.platser[i] || medTangenter(i);
 let dator: HundNr | null = null;
 let kompis = new Kompis();
 function fordela() {
   for (const i of HUND) {
     const andra: HundNr = i ? 0 : 1;
     // Råkade någon nudda den andra hundens tangenter? Då tar datorn över igen efter en stund.
-    if (tangenter.anvands[i] && !platser.platser[i] && tangenter.vila(i) > INST.kompis.taTillbaka && (platser.platser[andra] || (iDemo(andra) && tangenter.vila(andra) < INST.kompis.taTillbaka))) tangenter.anvands[i] = false;
+    if (tangenter.anvands[i] && !platser.platser[i] && tangenter.vila(i) > INST.kompis.taTillbaka && (platser.platser[andra] || (medTangenter(andra) && tangenter.vila(andra) < INST.kompis.taTillbaka))) tangenter.anvands[i] = false;
   }
   const [a, b] = HUND.map(harSpelare), ny: HundNr | null = a === b ? null : a ? 1 : 0;
   if (ny !== dator) kompis = new Kompis();
@@ -70,7 +69,7 @@ addEventListener('keydown', (e) => {
 let visat = '';
 function uppdatera(status: Status[]) {
   // Den första telefonen väntar en stund på en andra. Tangenterna väntar inte.
-  const vantar = lage === 'vantar' && dator !== null && !iDemo(dator ? 0 : 1), kvar = Math.ceil(Math.max(0, INST.nat.vantaPaAndra - vantat));
+  const vantar = lage === 'vantar' && dator !== null && !medTangenter(dator ? 0 : 1), kvar = Math.ceil(Math.max(0, INST.nat.vantaPaAndra - vantat));
   const nyckel = [status, HUND.map((i) => !!platser.platser[i]), tangenter.anvands, vantar, vantar && kvar].join();
   if (nyckel === visat) return;
   visat = nyckel;
@@ -214,12 +213,12 @@ function varv(t: number) {
   vantat = dator === null || paus || !framme ? 0 : vantat + dt;
   uppdatera(status);
   vard.sattPausad(paus);
-  if (framme && lage === 'vantar' && !paus && HUND.some(harSpelare) && (dator === null || iDemo(dator ? 0 : 1) || vantat > INST.nat.vantaPaAndra)) {
+  if (framme && lage === 'vantar' && !paus && HUND.some(harSpelare) && (dator === null || medTangenter(dator ? 0 : 1) || vantat > INST.nat.vantaPaAndra)) {
     if (sparat && !sparat.klar) void startaSpelet();
     else startaOppning();
     if (laddar) return;
   }
-  const las = () => HUND.map((i): Styrning => slaIhop(platser.platser[i] ? vard.mottagare[i].las(performance.now() / 1000) : STILLA, DEMO ? tangenter.las(i) : STILLA));
+  const las = () => HUND.map((i): Styrning => slaIhop(platser.platser[i] ? vard.mottagare[i].las(performance.now() / 1000) : STILLA, tangenter.las(i)));
 
   ljud.musik(lage === 'spel' && bana !== yta ? (paus ? 0.3 : 1) : 0);
 

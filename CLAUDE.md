@@ -16,7 +16,7 @@ Samarbetsspel i 3D för två. Spelskärmen är en dator eller tv, telefonerna ä
 
 - `src/installningar.ts` – alla värden som ska gå att justera.
 - `src/regler/` – spelreglerna. Ingen grafik, inget DOM, fasta steg på 1/60 s. Samma tryck ger samma resultat.
-- `src/regler/kompis.ts` – datorstyrd medspelare. Tar den hund som saknar spelare så snart en spelare finns. Tangenterna räknas som spelare bara i demon (localhost eller `npm run dev`). Ska få lära sig varje ny pusselbit.
+- `src/regler/kompis.ts` – datorstyrd medspelare. Tar den hund som saknar spelare så snart en spelare finns. Den som styr med tangenterna räknas också som spelare, överallt. Ska få lära sig varje ny pusselbit.
 - `src/varldar/` – banorna som data. `?bana=yta` öppnar den tomma ytan från etapp 1, som flera webbläsartester använder.
 - `src/karaktarer/` – en datafil per karaktär, även utseendet (`figur`). Fråga efter förmåga eller storlek, aldrig efter namn.
 - `src/natverk/` – `lank.ts` är gränssnittet, `peerjs.ts` och `trystero.ts` tjänsterna, `vard.ts` spelskärmens ände, `klient.ts` telefonens.
