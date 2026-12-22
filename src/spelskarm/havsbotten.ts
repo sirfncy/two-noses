@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Bana } from '../regler/bana';
 import { farga } from './former';
-import { sandfarg } from './havsfarg';
+import { fonster, sandfarg } from './havsfarg';
 
 const mjuk = (v: number) => { const q = Math.max(0, Math.min(1, v)); return q * q * (3 - 2 * q); };
 /** Avgrunden: bakom det sista revet slutar botten, till höger om vraket och bortom det. Vraket ligger och väger på kanten. 1 är längst ner. */
@@ -18,5 +18,11 @@ export function havsbotten(b: Bana, fran: number, till: number) {
   g.computeVertexNormals();
   const m = new THREE.Mesh(farga(g, '#f0d9a0'), sandfarg);
   m.receiveShadow = true;
+  // Bottnen ritas alltid, så den får ta reda på hur många prov bilden har i varje bildpunkt.
+  m.onBeforeRender = (r) => {
+    const gl = r.getContext();
+    fonster.prov.value = gl.getParameter(gl.SAMPLES);
+    m.onBeforeRender = () => {};
+  };
   return m;
 }
