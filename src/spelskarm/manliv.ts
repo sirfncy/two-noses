@@ -13,7 +13,7 @@ type G = THREE.BufferGeometry;
 const { sin, cos, PI, abs, max, min, hypot, atan2, floor } = Math, I = INST.rymd;
 
 /** En upphöjd kant runt ett hål, och mörkret i det. Ytan ligger strax ovanför marken. */
-const halet = (r: number, tjock: number, morkt = '#3a3862'): G[] => [
+export const halet = (r: number, tjock: number, morkt = '#3a3862'): G[] => [
   kantad(pa(ring(r, tjock, MAN.ljus, PI * 2, [8, 30]), 0, 0.02, 0, [PI / 2, 0, 0], [1, 1, 0.8]), 1),
   kantad(pa(cyl(r, r, 0.05, morkt, 26), 0, 0.03, 0), 0), kantad(pa(cyl(r * 0.72, r * 0.72, 0.05, '#2a2850', 22), 0, 0.036, r * 0.06), 0),
 ];
@@ -21,7 +21,7 @@ const halet = (r: number, tjock: number, morkt = '#3a3862'): G[] => [
 // ---------- Månvarelserna ----------
 const LILA = '#c4a4f0', MAGE = '#f0e4ff';
 /** En rund liten varelse med två spröt som lyser i topparna. */
-function varelsen(): G {
+export function varelsen(): G {
   const k = kropp([[[0, 0.1, 0], [0, 0.42, 0.02], 0.4, 0.36, 0.2], [[0.3, 0.2, 0.2], [0.36, 0.3, 0.26], 0.09, 0.08, 0.12]], 0.05, (x, y, z) => (z > 0.2 && y < 0.42 && abs(x) < 0.26 ? MAGE : y > 0.62 ? '#d8bffa' : LILA));
   const sprot = [-1, 1].flatMap((s) => [kantad(ror([[s * 0.13, 0.7, 0], [s * 0.19, 0.9, 0.02], [s * 0.27, 1.02, 0.05]], 0.03, '#a987de', 8, 6), 0.6), kantad(pa(boll(0.075, MAN.citron, 10), s * 0.28, 1.06, 0.05), 0.8)]);
   return ihop([k, ...sprot, ...ogonen(0.15, 0.5, 0.31, 0.092).map((g) => kantad(g, 0)), kantad(ror([[-0.06, 0.35, 0.4], [0, 0.325, 0.415], [0.06, 0.35, 0.4]], 0.014, '#6b3a5c', 6, 5), 0), ...[-1, 1].map((s) => kantad(pa(boll(0.06, '#ff9fc0', 8), s * 0.26, 0.4, 0.29, [0, s * 0.7, 0], [1.1, 0.7, 0.3]), 0))]);

@@ -20,7 +20,7 @@ export const mellan = (a: number, b: number, f: number) => a + (b - a) * f;
 export const mot = (nu: number, mal: number, dt: number, fart: number) => nu + (mal - nu) * (1 - exp(-dt * fart));
 
 /** Det som alla delar av månens bild delar på. `efter` körs när hundarna och kameran står på sin plats. */
-export interface Man { vy: Varldsvy; r: Rymd; mark: Manmark; gnistor: Gnistor; stoft: Rok; efter: ((bild: Bilden, t: number, dt: number) => void)[] }
+export interface Man { vy: Varldsvy; r: Rymd; mark: Manmark; gnistor: Gnistor; stoft: Rok; lampa: Lampa; efter: ((bild: Bilden, t: number, dt: number) => void)[] }
 /** Färgerna på månen. Ljus och skugga är samma som i marken. */
 export const MAN = { ljus: '#d9dbe8', yta: '#c3c5d6', skugga: '#8f91aa', djup: '#5d5f80', natt: '#141329', citron: '#ffe45c', guld: '#ffc933', vit: '#fffaf0' } as const;
 export const CITRON = new THREE.Color(MAN.citron), VITT = new THREE.Color('#ffffff'), BLATT = new THREE.Color(VEMFARG.skall), GULT = new THREE.Color(VEMFARG.klibb), SKALLJUS = new THREE.Color('#a9d8ff');
@@ -111,6 +111,25 @@ gl_FragColor=vec4(mix(vF.rgb,vec3(1.,.99,.93),karna*.6),min(1.,a));
     this.m.visible = this.n > 0;
     for (const namn of ['position', 'farg', 'storlek']) g.attributes[namn].needsUpdate = true;
     this.n = 0;
+  }
+}
+
+/** Månens enda riktiga lampa. Den flyttar till det som lyser starkast nära hundarna, och slocknar mjukt på vägen. */
+export class Lampa {
+  readonly m = new THREE.PointLight('#ffc255', 0, 26, 0.7);
+  private mal = new THREE.Vector3();
+  private bast = 0;
+  private nu = 0;
+  /** Ropas i varje bild av allt som lyser. */
+  vid(p: P3, styrka: number) {
+    if (styrka > this.bast) (this.bast = styrka), this.mal.set(...p);
+  }
+  klart(dt: number) {
+    const flytt = this.bast > 0 && this.mal.distanceTo(this.m.position) > 4;
+    this.nu = mot(this.nu, flytt ? 0 : this.bast, dt, flytt ? 9 : 5);
+    if (!flytt || this.nu < 0.03) this.m.position.copy(this.mal);
+    this.m.intensity = this.nu * 5.6;
+    this.bast = 0;
   }
 }
 

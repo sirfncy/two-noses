@@ -156,7 +156,7 @@ yta=mix(yta,${glsl('#eceef9')},smoothstep(-.62,-.2,vMan.x)*(1.-vMan.y)*.75);
 vec3 grop=mix(${glsl('#8d8fb0')},${glsl('#4d4b7d')},smoothstep(.12,.7,vMan.y));
 grop=mix(grop,${glsl('#312f63')},smoothstep(.62,1.,vMan.y));
 grop*=.9+.22*n3(vec3(vQ.x*.9,vQ.y*2.6,vQ.z*.9));
-grop+=vec3(.95,.86,.5)*smoothstep(.86,.95,n3(vec3(vQ.x*3.6,1.+tid*.12,vQ.z*3.6)))*smoothstep(.8,1.,vMan.y)*.55;
+grop+=vec3(.95,.86,.5)*smoothstep(.9,.97,n3(vec3(vQ.x*2.9,1.+tid*.12,vQ.z*2.9)))*smoothstep(.8,1.,vMan.y)*.3;
 yta=mix(yta,grop,smoothstep(.0,.06,vMan.x)*smoothstep(.0,.08,vMan.y));
 yta=mix(yta,${glsl('#34305a')},(1.-smoothstep(.035,.07,abs(vMan.x-.05)))*.85);
 diffuseColor.rgb=yta;`, { huvud: 'varying vec2 vMan;\n', horn: ['attribute vec2 man;varying vec2 vMan;\n', 'vMan=man;'] });

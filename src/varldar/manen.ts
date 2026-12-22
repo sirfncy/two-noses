@@ -53,7 +53,7 @@ const rymd: Rymddata = {
     { id: 'hissen', x: -2.4, z: -43.3, r: 1.3, hiss: 0.45, ballong: [KLIPPAN.topp - 0.45, 0.5] },
     { id: 'skymmer', x: 0, z: -63.4, r: 1, mark: KLIPPAN.topp, fjadrar: true, sta: [5.4, -61.4], bort: { lykta: 'lyktan', x: 6.2, z: -61.8 } },
     // Spegeln som gungar ute över den stora kratern, framför stjärnbarnet som tittar bort. Kåda håller den still.
-    { id: 'vandaren', x: -1.2, z: -161.2, r: 0.95, plats: [-1.2, -161.2], mot: [4.7, 1.2, -156.4], gungar: 2.2 },
+    { id: 'vandaren', x: -1.2, z: -161.2, r: 0.95, plats: [-1.2, -161.2], mot: [4.7, 1.2, -156.4], gungar: 2.2, bort: { lykta: 'lyktan2', x: -9.6, z: -163 } },
     // Stjärnans tre väckningar: spegeln, proppen och den som vill uppåt.
     { id: 'spegeln', nar: 0, x: SPEGEL[0], z: SPEGEL[1], r: 0.95, plats: inne(7.8, -1.2), sta: inne(9.7, -2.9), mot: [1.1, 2.1, KRATERN.z - 2.2] },
     { id: 'proppen', nar: 1, x: PROPP[0], z: PROPP[1], r: 1.05, plats: runt(-1.75, 11), sta: inne(-10.3, -0.5) },
