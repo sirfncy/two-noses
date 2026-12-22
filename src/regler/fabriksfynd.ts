@@ -8,15 +8,15 @@ const DT = INST.steg;
 export interface Fynddata {
   /** Röret: benet rullar ner till den gula kranen, vidare till den blå och ut. */
   ror: { gul: P3; bla: P3; ut: [x: number, z: number]; ben: number };
-  /** Kroken: hänger högt upp tills någon håller i repet. */
-  krok: { x: number; z: number; upp: number; ner: number; rep: [x: number, z: number]; ben: number };
+  /** Kroken: hänger högt upp i sin kran tills någon håller i repet. */
+  krok: { x: number; z: number; upp: number; ner: number; rep: [x: number, z: number]; kran: [x: number, z: number]; ben: number };
   /** Grytan med lock. */
   lock: { x: number; z: number; r: number; topp: number; ben: number };
   orgel: { x: number; z: number; antal: number };
   bubbla: { x: number; z: number; spak: [x: number, z: number] };
 }
 /** Lastporten: x och halva bredden på öppningen, och kedjan man drar i. */
-export interface Portdata { x: number; z: number; b: number; kedja: [x: number, z: number] }
+export interface Portdata { x: number; z: number; b: number; kedja: [x: number, z: number]; /** Stolpen som kassen hänger i. */ krok: [x: number, z: number] }
 const klibbar = (rum: Rum, id: string) => rum.v.hundar[rum.v.med('klibb')].fast === id;
 const nara = (h: HundLage, x: number, z: number, y = 0) => Math.hypot(h.x - x, h.z - z) < INST.forma.radie && Math.abs(h.y - y) < 3;
 
@@ -65,6 +65,7 @@ export class Kroken implements Tillagg {
   constructor(private rum: Rum, readonly d: Fynddata['krok']) {
     this.y = d.upp;
     rum.bygg.rund(d.rep[0], 1.2, d.rep[1], 0.35, 1.2, true);
+    rum.bygg.rund(d.kran[0], 1.5, d.kran[1], 0.35, 1.5, true);
   }
   get nere() {
     return this.y <= this.d.ner + 0.02;
@@ -81,7 +82,7 @@ export class Kroken implements Tillagg {
     return vad !== 'ben' || nr !== this.d.ben || this.nere;
   }
   runt(): [number, number, number][] {
-    return [[this.d.rep[0], this.d.rep[1], 0.35]];
+    return [[this.d.rep[0], this.d.rep[1], 0.35], [this.d.kran[0], this.d.kran[1], 0.35]];
   }
 }
 
@@ -186,6 +187,7 @@ export class Lastporten implements Tillagg {
     this.form = rum.bygg.block({ x: d.x, topp: 5, z: d.z, b: d.b * 2, h: 5.5, d: 0.6, typ: 'mur' });
     this.form.form.setEnabled(!this.klar);
     rum.bygg.rund(d.kedja[0], 1.5, d.kedja[1], 0.35, 1.5, true);
+    rum.bygg.rund(d.krok[0], 1.5, d.krok[1], 0.3, 1.5, true);
   }
   private get drar() {
     return klibbar(this.rum, 'porten');
@@ -216,7 +218,7 @@ export class Lastporten implements Tillagg {
     return this.klar ? [] : [{ id: 'porten', x: this.d.kedja[0], z: this.d.kedja[1] }];
   }
   runt(): [number, number, number][] {
-    return [[this.d.kedja[0], this.d.kedja[1], 0.35]];
+    return [[this.d.kedja[0], this.d.kedja[1], 0.35], [this.d.krok[0], this.d.krok[1], 0.3]];
   }
   losta() {
     return this.klar ? ['porten'] : [];

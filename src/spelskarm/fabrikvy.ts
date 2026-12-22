@@ -5,7 +5,9 @@ import { degmaskinsvy, maskinkamera } from './degmaskinsvy';
 import { degrumsvy } from './degrumsvy';
 import { bandvy, framsidor, lopbandvy, reglagevy, skopvy } from './fabriksband';
 import { hallen } from './fabrikshall';
+import { kajvy, kassen } from './fabrikskaj';
 import type { Kapitelvy } from './kapitelvy';
+import { prylvy, trampolin } from './fabriksprylar';
 import { kontrollvy } from './kontrollvy';
 import { kladdvy } from './kladdvy';
 import type { Pensel, Varldsvy } from './varldsvy';
@@ -24,8 +26,12 @@ export const fabrikvy: Kapitelvy = {
     kontrollvy(vy, f, pensel);
     degrumsvy(vy, f, pensel);
     degmaskinsvy(vy, f, pensel);
+    prylvy(vy, b, f, pensel);
+    kajvy(vy, f, pensel);
     kladdvy(vy, f);
   },
   block: (_vy: Varldsvy, _q: Block) => true,
+  hyss: trampolin,
+  sak: kassen,
   kamera: (v: Varld) => maskinkamera(fabrik(v), (v.hundar[0].z + v.hundar[1].z) / 2),
 };

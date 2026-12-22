@@ -21,7 +21,7 @@ export interface ReglageLage { r: Reglage; pa: boolean; kvar: number }
 export type Kladd = 'deg' | 'choklad' | 'gradde' | 'tuggummi';
 
 /** Prylar som står på golvet: burkar, säckar och lyktor. Bilden läser samma lista, så att det som syns alltid har en kropp. */
-export interface Pryl { sort: 'lykta' | 'burk' | 'sack' | 'gele' | 'kexstapel' | 'klubbor' | 'tunna' | 'karameller'; x: number; y: number; z: number; r: number; h: number; vrid?: number; nr?: number }
+export interface Pryl { sort: 'lykta' | 'burk' | 'sack' | 'gele' | 'kexstapel' | 'klubbor' | 'tunna' | 'karameller' | 'lada'; x: number; y: number; z: number; r: number; h: number; vrid?: number; nr?: number }
 
 /** Det som fabrikens delar delar på. */
 export interface Rum {
