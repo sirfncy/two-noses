@@ -3,6 +3,7 @@ import type { Bana, Block } from '../regler/bana';
 import type { Handelse, Varld } from '../regler/varld';
 import { havsvy } from './havsvy';
 import type { Hund } from './hund';
+import type { Underlag } from './underlag';
 import type { Pensel, Varldsvy } from './varldsvy';
 import type { Vy } from './vy';
 
@@ -24,6 +25,8 @@ export interface Kapitelvy {
   rita?(vy: Varldsvy, bild: Bilden, t: number, dt: number): void;
   /** Hur ljus musiken får vara just nu, i Hz. 0 är som vanligt. Under vatten låter den dovt. */
   musikton?(vy: Vy): number;
+  /** Vad tassarna låter som när det inte är marken som avgör, och hur starkt. Styrkan 0 är tyst, till exempel när hunden simmar. */
+  tass?(v: Varld, i: number): { mot?: Underlag; styrka: number };
   /** Kapitlet har sin egen luft: inga fjärilar och inget pollen. */
   egenLuft?: boolean;
 }

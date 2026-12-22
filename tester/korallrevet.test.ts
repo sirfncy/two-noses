@@ -487,3 +487,14 @@ test('allt som händer i havet hörs', async () => {
   expect([...alla].filter((t) => !HAVSLJUD.includes(t))).toEqual([]);
   for (const t of alla) for (const nr of [0, 1, 2, 3, 5]) for (const liten of [true, false]) havsljud({ typ: `hav:${t}`, x: 0, y: 1, z: 0, nr }, liten, true);
 });
+
+test('inspelningarna i havet finns, och de hämtas när kapitlet byggs', async () => {
+  const { KAPITLETS } = await import('../src/spelskarm/inspelat'), filer = new Set(Object.keys(import.meta.glob('../src/ljud/effekter/*.m4a', { query: '?url' })).map((f) => f.replace(/^.*\/|(-\d+)?\.m4a$/g, '')));
+  const koden = Object.values(import.meta.glob(['../src/spelskarm/havsljud.ts', '../src/spelskarm/dyket.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>).join('\n');
+  const namn = [...new Set([...koden.matchAll(/(?:\[|dovt\(|spela\(|runt\()'([a-z-]+)', (?:[\d.({]|styrka|slump)/g)].map((m) => m[1]))], andras = new Set(Object.entries(KAPITLETS).filter(([m]) => m !== 'hav').flatMap(([, n]) => n));
+  expect(namn.length).toBeGreaterThan(30);
+  expect(namn.filter((n) => !filer.has(n))).toEqual([]);
+  // Det som ett annat kapitel har för sig självt måste också stå i havets rad.
+  expect(namn.filter((n) => andras.has(n) && !KAPITLETS.hav.includes(n))).toEqual([]);
+  expect(KAPITLETS.hav.filter((n) => !namn.includes(n))).toEqual([]);
+});

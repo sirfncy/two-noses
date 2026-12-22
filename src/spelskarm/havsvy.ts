@@ -7,8 +7,9 @@ import type { Havsplan } from '../regler/revet';
 import { Bubblor } from './bubblor';
 import { havsbotten } from './havsbotten';
 import { gangspelet } from './gangspel';
+import { BRYGGA } from './gryning';
 import { fiskstim, ljusivattnet, skalbubblor, type Stim } from './havsliv';
-import { Havsbrus, havsljud } from './havsljud';
+import { glaslyft, Havsbrus, havsljud } from './havsljud';
 import { hyssen } from './hyssvy';
 import { korken, spona } from './korken';
 import { maneterna } from './maneter';
@@ -123,10 +124,17 @@ export const havsvy: Kapitelvy = {
   handelse(vy, h, liten) {
     const q = vy.varld && alla.get(vy.varld);
     if (!q) return;
-    havsljud(h, liten, !q.ytan?.ovan);
+    const [a, b] = vy.varld!.v.hundar;
+    havsljud(h, liten, !q.ytan?.ovan, (h.x - (a.x + b.x) / 2) / 12);
     if (h.typ === 'hav:simtag' && h.hund !== undefined) q.slang?.puffa(h.hund, 3, 0.085);
     if (h.typ === 'skall' && h.hund !== undefined) q.slang?.puffa(h.hund, 6, 0.12);
     q.fard?.handelse(h.typ, h.hund, h.x, h.y);
+  },
+  // Bara den som går på botten hörs, och lite svagare än på land. På bryggan i scenen är det trä, och före den skogens mark.
+  tass(v, i) {
+    const h = v.hundar[i];
+    if (h.y > YTAN - 1) return { mot: h.z < 0 ? 'sand' : h.z > BRYGGA.gang[2] ? 'gras' : 'tra', styrka: 1 };
+    return { styrka: h.ombord || !havet(v)?.simning.sim[i].botten ? 0 : 0.7 };
   },
   rita(vy, bild, t, dt) {
     const { hundar, kam, sol } = bild;
@@ -136,6 +144,7 @@ export const havsvy: Kapitelvy = {
     hundar.forEach((h, i) => simstil(h, HUNDAR[i], vy.v.hundar[i], hav.simning.sim[i], t, dt));
     if (!q.slang) {
       vy.rot.add((q.slang = new Slangvy(hundar, HUNDAR, q.bubblor)).g);
+      q.slang.vidLyft = (_, upp) => glaslyft(upp);
       q.slang.luft = vy.v.bana.skalar.filter((s) => s.y < YTAN).map((s) => new THREE.Vector3(skalX(s), s.y + INST.hav.luft.y, s.z));
       // Molnen långt borta hör inte hemma under vattnet.
       vy.fjarran.children.at(-1)!.visible = false;

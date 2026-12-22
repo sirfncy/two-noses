@@ -108,7 +108,9 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 
 - Reglerna samlas i `src/regler/havet.ts`: `simning.ts` (simtagen och slangen som håller ihop hundarna), `revet.ts` (pusslen), `roddbat.ts`, `havshyss.ts`, `vraket.ts` (ubåten, vraket och färden upp) och `simhund.ts` (datorns hund). Allt som går att justera ligger i `INST.hav`.
 - Slangen drar aldrig med ett ryck. Den kan hakas fast i saker och lägger sig runt en stolpe (`krokar`) när hundarna simmar på var sin sida. Så fungerar alla pussel där båda drar.
-- Bilden börjar i `src/spelskarm/havsvy.ts` och ljuden ligger i `havsljud.ts`, med toner i C-dur som musiken. Allt under vattnet går genom `ihav()` i `havsfarg.ts`, som ger ljusnätet från ytan.
+- Bilden börjar i `src/spelskarm/havsvy.ts`. Allt under vattnet går genom `ihav()` i `havsfarg.ts`, som ger ljusnätet från ytan.
+- Ljuden ligger i `havsljud.ts`: `HAVSLATER` säger vilka inspelningar som hör till varje händelse, med toner i C-dur ovanpå, som musiken. `Havsbrus` sköter bakgrunden, som byts när ubåten bryter ytan. Tassarna är tysta när hunden simmar (`tass` i `havsvy.ts`).
+- Runt varje skål är det luft på riktigt (`INST.hav.luft`). Där faller hunden ner till skålen, glaset i hjälmen lyfter av sig självt och hänger i slangen (`glaset` i `slangvy.ts`), och det sätter sig på plats när hunden simmar ut.
 - Det som är mellan kameran och hundarna eller nära kameran bleknar i streck (`fonster` i `havsfarg.ts`). Ställ därför aldrig en egen kamera närmare än 7 m.
 - Ubåten ritas i `ubat.ts`, som andra scener kan använda. Färden i bild är `fard.ts`, och då syns vraket i genomskärning.
 - Godis och guldben med `egen` delas ut av kapitlets regler, och `vy.egenplats` säger var de syns.

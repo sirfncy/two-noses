@@ -12,7 +12,9 @@ import { fonster } from './havsfarg';
 import { havsbild, type Hav, type Havsscen } from './havsvy';
 import type { Hund } from './hund';
 import { akning, blanda, blanda3, klam, mjuk, type Nyckel, type P3 } from './kameravag';
-import { bubblor, knarr, ren } from './havsljud';
+import { type Rad, spelaLater } from './handelseljud';
+import { bubblor, knarr, ren, simtag, strandljud } from './havsljud';
+import { runt } from './inspelat';
 import type { Bilden } from './kapitelvy';
 import { brus, ljud, tonen } from './ljud';
 import { Rok } from './rok';
@@ -466,51 +468,54 @@ export class Dyket implements Resa, Framkomst, Havsscen {
     if (this.t - vid < 0.4) f();
   }
   private ljuden() {
-    const { v, rok, droppar } = this, liten = this.k.findIndex((q) => q.storlek === 'liten'), stor = 1 - liten, E = v.hundar[liten], K = v.hundar[stor];
+    const { v, t, rok, droppar } = this, liten = this.k.findIndex((q) => q.storlek === 'liten'), stor = 1 - liten, E = v.hundar[liten], K = v.hundar[stor];
     const damm = (h: HundLage, s = 0.2, farg = '#e8d2b4') => { for (let i = 0; i < 6; i++) { const a = i * 1.05; rok.puff(v3(h.x + cos(a) * 0.25, h.y + 0.08, h.z + sin(a) * 0.25), [cos(a) * 1.3, 0.5, sin(a) * 1.3], s, 0.5, farg); } };
-    const kloff = (hojd: number, styrka = 1) => (tonen(210 * hojd, 120 * hojd, 0.06, { typ: 'triangle', styrka: 0.1 * styrka }), brus(0.05, 900, 0.14 * styrka));
-    for (const [vid, langd] of [[0.1, 2.4], [3.6, 2.2], [7, 2.4], [10.4, 2.2]]) this.en(`vag${vid}`, vid, () => (brus(langd, 520, 0.16), brus(langd * 0.6, 1500, 0.06, 0.7)));
+    const hor = (in_: Rad[], annars?: () => unknown, ton?: () => unknown) => spelaLater({ in: in_, annars, ton });
+    // Vågor, måsar och skogens fåglar vaknar i gryningen. Under vattnet blir allt dovt, och det forsar om öronen så länge hundarna sjunker.
+    if (this.ovan) strandljud(() => [0.9, 4.2, 8.8].some((q, i) => t >= q && !this.gjort.has(`mas${i}`) && this.gjort.add(`mas${i}`)), 0.24);
+    else runt('miljo-hav', 0.13, 1, 1), runt('fors', 0.2 * (1 - mjuk(t, PLASK + 0.6, BOTTEN - 0.4)), 0.8, 0.3);
+    for (const q of [0.25, 1.7, 6.3]) this.en(`fagel${q}`, q, () => hor([['fagel', 0.13]]));
     this.en('skall', 1.1, () => (ljud.skall(true), this.skall(liten)));
-    // Tassarna mot plankorna.
-    for (let i = 0; i < 13; i++) this.en(`tass${i}`, 1.05 + i * 0.16, () => kloff(i % 2 ? 1.25 : 0.95, 0.4 + i * 0.05));
-    this.en('bromsar', 2.95, () => (damm(E), damm(K, 0.26), brus(0.22, 1700, 0.2)));
-    this.en('bubbla', BUBBLA + 0.12, () => (bubblor(9, 240, 0, 0.13, 0.05), this.ringa(VID[0], VID[2], 1), droppar.kasta(VID[0], YTAN, VID[2], 14, 1.6, 3, 0.07)));
+    this.en('bromsar', 2.95, () => (damm(E), damm(K, 0.26), hor([['tass-tra', 0.3], ['tass-tra', 0.26, 0.07], ['svep', 0.16, 0, { fart: 1.7 }]], () => brus(0.22, 1700, 0.2))));
+    this.en('bubbla', BUBBLA + 0.12, () => (hor([['plums-liten', 0.5], ['bubblor', 0.5, 0.04, { fart: 0.8 }], ['bubblor', 0.4, 0.26]], () => bubblor(9, 240, 0, 0.13, 0.05)), this.ringa(VID[0], VID[2], 1), droppar.kasta(VID[0], YTAN, VID[2], 14, 1.6, 3, 0.07)));
     this.en('spricker', SPRICKER, () => {
-      tonen(120, 820, 0.14, { typ: 'sine', styrka: 0.4 }), brus(0.08, 2400, 0.3);
+      hor([['plopp', 0.85, 0, { fart: 0.8 }], ['plums-liten', 0.3, 0.04]], () => brus(0.08, 2400, 0.3), () => tonen(120, 820, 0.14, { typ: 'sine', styrka: 0.25 }));
       droppar.kasta(...VID, 22, 3, 2.2, 0.075);
       ljud.vissling(0.06, 1.8);
     });
     this.en('undrar', 5.35, () => ljud.snus());
-    this.en('ner1', PUMP1, () => { ljud.duns(0.45), knarr(105, 0.02, 0.08), damm(K, 0.24); });
-    this.en('ner2', PUMP2, () => { ljud.duns(0.3), knarr(130, 0.02, 0.08), damm(E, 0.18), tonen(180, 520, 0.22, { typ: 'triangle', styrka: 0.16, om: 0.06 }); });
+    // Pedalen slår i plankorna och balken gnisslar.
+    const pedalen = (styrka: number, fart: number) => (ljud.duns(styrka, 'tra-duns'), hor([['gnissel', 0.2, 0.02, { nr: 0, fart, langd: 0.4 }]], () => knarr(110, 0.02, 0.08)));
+    this.en('ner1', PUMP1, () => (pedalen(0.55, 1.2), damm(K, 0.24)));
+    this.en('ner2', PUMP2, () => (pedalen(0.4, 1.5), damm(E, 0.18), hor([['svep', 0.4, 0.05]], undefined, () => tonen(180, 520, 0.22, { typ: 'triangle', styrka: 0.12, om: 0.06 }))));
     [[PUMP1, UPP1], [PUMP2, UPP2]].forEach(([a, b], i) => {
-      // Luften går genom slangen med ett surr som stiger, och så far hjälmen iväg.
-      this.en(`luft${i}`, a + 0.05, () => (brus(b - a, 900, 0.3), tonen(110, 420, b - a, { typ: 'sawtooth', styrka: 0.045 })));
+      // Luften går genom slangen med ett gnissel som stiger, och så far hjälmen iväg.
+      this.en(`luft${i}`, a + 0.05, () => hor([['anga', 0.3, 0, { fart: 0.8, langd: b - a + 0.1 }], ['rep-knak', 0.34, 0.04, { nr: 0, fart: 0.9, langd: b - a }]], () => brus(b - a, 900, 0.3), () => tonen(110, 420, b - a, { typ: 'sawtooth', styrka: 0.03 })));
       this.en(`upp${i}`, b, () => {
-        tonen(150, 900, 0.13, { typ: 'sine', styrka: 0.42 }), brus(0.35, 1900, 0.45);
-        tonen(523, 1175, 0.42, { typ: 'sine', styrka: 0.07, om: 0.06 }), tonen(1175, 494, 0.46, { typ: 'sine', styrka: 0.07, om: 0.5 });
+        hor([['plopp', 1, 0, { fart: 0.52 }], ['anga', 0.5, 0, { langd: 0.6 }], ['svep', 0.5, 0.04, { fart: 0.8 }]], () => brus(0.35, 1900, 0.45), () => (tonen(150, 900, 0.13, { typ: 'sine', styrka: 0.32 }), tonen(523, 1175, 0.42, { typ: 'sine', styrka: 0.07, om: 0.06 }), tonen(1175, 494, 0.46, { typ: 'sine', styrka: 0.07, om: 0.5 })));
         const s = STALL[i];
         for (let k = 0; k < 10; k++) { const q = k * 0.63; rok.puff(v3(s.x, DACK + s.h + 0.05, s.z), [cos(q) * 1.6, 1 + (k % 3), sin(q) * 1.6], 0.2, 0.7, k % 2 ? '#ffffff' : '#cfeaf5'); }
       });
     });
-    this.en('pa1', PA1, () => (tonen(700, 160, 0.09, { typ: 'sine', styrka: 0.4 }), ren(1046.5, 0.5, 0.09), damm(E, 0.2, '#ffffff')));
+    // Hjälmen sätter sig på huvudet: ett plopp, och glaset som klingar.
+    const pa = (fart: number, hz: number) => hor([['plopp', 0.62, 0, { fart }], ['skal-duns', 0.24, 0, { fart: 1.5 }]], undefined, () => (tonen(700 * fart, 160 * fart, 0.09, { typ: 'sine', styrka: 0.26 }), ren(hz, 0.55, 0.1)));
+    this.en('pa1', PA1, () => (pa(1.15, 1046.5), damm(E, 0.2, '#ffffff')));
     this.en('hej', PA1 + 0.3, () => (ljud.skall(true), ren(1568, 0.3, 0.03, 0.03), this.skall(liten)));
-    this.en('landar', 9.85, () => (ljud.duns(0.4), damm(K, 0.26)));
-    this.en('landar2', 9.86, () => (kloff(1.2), damm(E, 0.16)));
-    this.en('pa2', PA2, () => (tonen(560, 130, 0.1, { typ: 'sine', styrka: 0.42 }), ren(783.99, 0.6, 0.1), damm(K, 0.24, '#ffffff')));
-    this.en('kling', KLING, () => (ren(1567.98, 1.3, 0.15), ren(2093, 1.1, 0.1, 0.02), ren(3135.96, 0.7, 0.05, 0.02)));
-    this.en('sats', HOPP - 0.3, () => [0, 0.1, 0.2].forEach((om) => tonen(230, 130, 0.05, { typ: 'triangle', styrka: 0.08, om })));
-    this.en('hopp', HOPP, () => (tonen(260, 620, 0.3, { typ: 'triangle', styrka: 0.12 }), this.skall(stor), ljud.skall(false)));
+    this.en('landar', 9.85, () => (ljud.duns(0.5, 'tra-duns'), damm(K, 0.26)));
+    this.en('landar2', 9.86, () => (hor([['tra-duns', 0.34, 0, { fart: 1.3 }]]), damm(E, 0.16)));
+    this.en('pa2', PA2, () => (pa(0.85, 783.99), damm(K, 0.24, '#ffffff')));
+    this.en('kling', KLING, () => hor([['is-klirr', 0.2, 0, { nr: 1, langd: 0.5 }]], undefined, () => (ren(1567.98, 1.3, 0.14), ren(2093, 1.1, 0.09, 0.02), ren(3135.96, 0.7, 0.04, 0.02))));
+    this.en('hopp', HOPP, () => (hor([['tra-knak', 0.3], ['svep', 0.45, 0.04, { fart: 0.75 }]], undefined, () => tonen(260, 620, 0.3, { typ: 'triangle', styrka: 0.1 })), this.skall(stor), ljud.skall(false)));
     this.en('plask', PLASK - 0.06, () => {
-      brus(0.6, 1100, 0.9), brus(1.1, 420, 0.7, 0.1), tonen(130, 42, 0.4, { typ: 'sine', styrka: 0.6 }), tonen(95, 40, 0.4, { typ: 'sine', styrka: 0.5, om: 0.07 });
+      hor([['plums-stor', 1.05, 0, { nr: 0, fart: 0.82 }], ['plums-stor', 0.8, 0.07, { nr: 1 }], ['plask', 1, 0.05], ['plask', 0.55, 0.5, { fart: 0.8 }], ...[0.45, 0.62, 0.8, 1, 1.25, 1.55].map((om, i): Rad => ['bubblor', 0.5 - i * 0.05, om, { fart: 0.8 + (i % 3) * 0.2 }])],
+        () => (brus(0.6, 1100, 0.9), brus(1.1, 420, 0.7, 0.1), bubblor(26, 240, 0.35, 0.13, 0.07)), () => (tonen(130, 42, 0.4, { typ: 'sine', styrka: 0.5 }), tonen(95, 40, 0.4, { typ: 'sine', styrka: 0.4, om: 0.07 })));
       for (const h of [E, K]) droppar.kasta(h.x, YTAN, h.z, 40, 2.6, 6.5, 0.1), this.ringa(h.x, h.z, 1.5);
-      bubblor(26, 240, 0.35, 0.13, 0.07);
     });
     this.en('stora', PLASK + 0.2, () => {
       const q = this.bild();
       for (const h of [E, K]) q?.bubblor.moln(h.x, h.y + 0.4, h.z, 46, 0.34, 2.2, 0.2);
     });
-    for (const [i, vid] of [BOTTEN - 3.1, BOTTEN - 1.9, BOTTEN - 0.95].entries()) this.en(`tag${i}`, vid, () => (brus(0.17, 700, 0.12), bubblor(3, 460, 0.05, 0.05)));
-    this.en('botten', BOTTEN, () => (ljud.duns(0.24), brus(0.5, 340, 0.4), bubblor(5, 320, 0.05, 0.08)));
+    for (const [i, vid] of [BOTTEN - 3.1, BOTTEN - 1.9, BOTTEN - 0.95].entries()) this.en(`tag${i}`, vid, () => (spelaLater(simtag(false)), spelaLater(simtag(true))));
+    this.en('botten', BOTTEN, () => (ljud.duns(0.2), hor([['tass-sand', 0.4, 0, { fart: 0.6, dovt: 1300 }], ['jordras', 0.22, 0.02, { langd: 0.8, dovt: 800 }], ['bubblor', 0.32, 0.08]], () => (brus(0.5, 340, 0.4), bubblor(5, 320, 0.05, 0.08)))));
   }
 }
