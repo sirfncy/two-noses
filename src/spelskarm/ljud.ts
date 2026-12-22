@@ -28,10 +28,10 @@ if (typeof document !== 'undefined') {
   });
 }
 
-/** En ton som glider från en höjd till en annan. */
-export function tonen(fran: number, till: number, langd: number, o: { typ?: OscillatorType; styrka?: number; om?: number } = {}) {
+/** En ton som glider från en höjd till en annan. Den stämmer aldrig helt, om den inte är `ren`. */
+export function tonen(fran: number, till: number, langd: number, o: { typ?: OscillatorType; styrka?: number; om?: number; ren?: boolean } = {}) {
   if (ctx?.state !== 'running') return;
-  const t = ctx.currentTime + (o.om ?? 0), q = ctx.createOscillator(), g = ctx.createGain(), v = 0.97 + Math.random() * 0.06;
+  const t = ctx.currentTime + (o.om ?? 0), q = ctx.createOscillator(), g = ctx.createGain(), v = o.ren ? 1 : 0.97 + Math.random() * 0.06;
   q.type = o.typ ?? 'triangle';
   q.frequency.setValueAtTime(fran * v, t);
   q.frequency.exponentialRampToValueAtTime(till * v, t + langd);
@@ -93,9 +93,10 @@ function voff(liten: boolean, om = 0, styrka = 1) {
 }
 /** Musikens styrka mot allt annat, och skallens. */
 const MUSIK = 1.75, SKALL = 0.55;
-/** Musiken börjar på startskärmen och spelar hela vägen. dov: den hörs inifrån huset, som genom en stängd dörr. */
+/** Musiken börjar på startskärmen och spelar hela vägen. dov: den hörs inifrån huset, som genom en stängd dörr. Ett tal är hur ljus den får vara, i Hz. */
 let musiken: { ljud: HTMLAudioElement; niva: GainNode; ton: BiquadFilterNode } | null = null;
-const lat = { styrka: 0, dov: false }, OPPEN = 19000, DOV = 520;
+const OPPEN = 19000, DOV = 520, lat: { styrka: number; dov: boolean | number } = { styrka: 0, dov: false };
+const ljusast = () => (lat.dov === true ? DOV : lat.dov || OPPEN);
 function spelaMusiken() {
   if (!ctx || (!musiken && !lat.styrka)) return;
   if (!musiken) {
@@ -103,7 +104,7 @@ function spelaMusiken() {
     a.loop = true;
     niva.gain.value = 0;
     ton.type = 'lowpass';
-    ton.frequency.value = lat.dov ? DOV : OPPEN;
+    ton.frequency.value = ljusast();
     ctx.createMediaElementSource(a).connect(ton).connect(niva).connect(ctx.destination);
     musiken = { ljud: a, niva, ton };
     stallMusiken();
@@ -113,9 +114,9 @@ function spelaMusiken() {
 function stallMusiken() {
   if (!ctx || !musiken) return;
   musiken.niva.gain.setTargetAtTime(lat.styrka * MUSIK, ctx.currentTime, 0.8);
-  musiken.ton.frequency.setTargetAtTime(lat.dov ? DOV : OPPEN, ctx.currentTime, lat.dov ? 0.25 : 0.7);
+  musiken.ton.frequency.setTargetAtTime(ljusast(), ctx.currentTime, lat.dov ? 0.25 : 0.7);
 }
-function musik(styrka: number, dov = false) {
+function musik(styrka: number, dov: boolean | number = false) {
   if (lat.styrka !== styrka || lat.dov !== dov) {
     Object.assign(lat, { styrka, dov });
     stallMusiken();

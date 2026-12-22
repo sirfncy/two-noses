@@ -22,6 +22,8 @@ export interface Kapitelvy {
   kamera?(v: Varld): { x?: number; y?: number; z?: number; bort?: number; titt?: number } | null;
   /** Varje bild, när hundarna och kameran står på sin plats. Här kan kapitlet ge hundarna något på sig och ändra ljuset och diset. */
   rita?(vy: Varldsvy, bild: Bilden, t: number, dt: number): void;
+  /** Hur ljus musiken får vara just nu, i Hz. 0 är som vanligt. Under vatten låter den dovt. */
+  musikton?(vy: Vy): number;
   /** Kapitlet har sin egen luft: inga fjärilar och inget pollen. */
   egenLuft?: boolean;
 }

@@ -7,6 +7,7 @@ import { Bubblor } from './bubblor';
 import { havsbotten } from './havsbotten';
 import { gangspelet } from './gangspel';
 import { fiskstim, ljusivattnet, skalbubblor, type Stim } from './havsliv';
+import { Havsbrus, havsljud } from './havsljud';
 import { hyssen } from './hyssvy';
 import { korken, spona } from './korken';
 import { maneterna } from './maneter';
@@ -28,7 +29,7 @@ import { VRAK } from '../regler/vraket';
 import { BANK, YTAN, type Rev } from '../varldar/korallrevet';
 import { paraplyet, Ytan } from './ytan';
 
-interface Hav { bubblor: Bubblor; moln: Sandmoln; slang: Slangvy | null; fard: Fard | null; ytan: Ytan | null; havet: { visa(v: boolean): void } }
+interface Hav { brus: Havsbrus; bubblor: Bubblor; moln: Sandmoln; slang: Slangvy | null; fard: Fard | null; ytan: Ytan | null; havet: { visa(v: boolean): void } }
 const alla = new WeakMap<Varldsvy, Hav>();
 
 /** Maneter som driver förbi uppe i vattnet: x, höjd, z och storlek. */
@@ -103,7 +104,7 @@ export const havsvy: Kapitelvy = {
     bat.position.set(-6.8, YTAN, -282.6);
     bat.rotation.order = 'YXZ';
     bat.rotation.y = 0.38;
-    alla.set(vy, { bubblor, moln, slang: null, fard, ytan: hav.ubat ? new Ytan(vy, hav, bat) : null, havet: ljus });
+    alla.set(vy, { brus: new Havsbrus(), bubblor, moln, slang: null, fard, ytan: hav.ubat ? new Ytan(vy, hav, bat) : null, havet: ljus });
   },
   block: () => true,
   sak: () => ({ form: paraplyet(), vrid: 0.5 }),
@@ -117,9 +118,12 @@ export const havsvy: Kapitelvy = {
     const vid = bat && !bat.fri && z < bat.p.z + 8 ? 1 : 0;
     return { titt: 1.1 + 1.3 * vid, y: Math.max(0, Math.min(a.y, b.y)) * 0.6 - 0.9 - 1.5 * vid };
   },
-  handelse(vy, h) {
+  // Under vattnet hörs musiken dovt. När ubåten bryter ytan slår den ut i full styrka.
+  musikton: () => (fonster.under.value > 0.5 ? 1500 : 0),
+  handelse(vy, h, liten) {
     const q = vy.varld && alla.get(vy.varld);
     if (!q) return;
+    havsljud(h, liten, !q.ytan?.ovan);
     if (h.typ === 'hav:simtag' && h.hund !== undefined) q.slang?.puffa(h.hund, 3, 0.085);
     if (h.typ === 'skall' && h.hund !== undefined) q.slang?.puffa(h.hund, 6, 0.12);
     q.fard?.handelse(h.typ, h.hund, h.x, h.y);
@@ -151,6 +155,7 @@ export const havsvy: Kapitelvy = {
     const uppe = !!q.ytan?.ovan;
     if (q.fard) q.fard.ovan = uppe;
     if (uppe) fonster.nara.value.set(4.2, 2.6), (fonster.ruta.value.z = 0.001), (fonster.linje.value = 0.3);
+    q.brus.rita(hav, uppe, dt);
     q.havet.visa(!uppe);
     vy.fjarran.visible = q.bubblor.g.visible = !uppe;
   },
