@@ -9,5 +9,5 @@ const kor = (del) => new Promise((ok) => {
   p.stderr.on('data', (d) => (ut += d));
   p.on('close', (kod) => (console.log(`--- ${del}\n${ut.trimEnd()}`), ok(kod)));
 });
-const koder = [...(await Promise.all(['styrning', 'avbrott', 'reserv', 'tidig', 'dator'].map(kor))), ...(await Promise.all(['oppning', 'varld1', 'varld2'].map(kor))), await kor('matning')];
+const koder = [...(await Promise.all(['styrning', 'avbrott', 'reserv', 'tidig', 'dator'].map(kor))), ...(await Promise.all(['oppning', 'varld1', 'varld2', 'varld5'].map(kor))), await kor('matning')];
 process.exit(koder.some(Boolean) ? 1 : 0);

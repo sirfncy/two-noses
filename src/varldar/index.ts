@@ -13,4 +13,4 @@ export const KAPITEL: Bana[] = [
 export const TITLAR = ['Trädgården', 'Traktoråkern', 'Lysande bokskogen', 'Korallrevet', 'Godisfabriken', 'Norrskensfjället', 'Månen', 'Kontoret'];
 export const kapitel = (id: string) => KAPITEL.find((b) => b.id === id);
 /** Kapitlet efter, om det är byggt. */
-export const nastaKapitel = (id: string): Bana | undefined => KAPITEL[KAPITEL.findIndex((b) => b.id === id) + 1];
+export const nastaKapitel = (id: string): Bana | undefined => KAPITEL.find((b) => b.nr === kapitel(id)?.nasta?.nr);

@@ -1,5 +1,5 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
-import type { Block } from './bana';
+import type { Block, Mal } from './bana';
 import type { Styrning } from './styrning';
 import type { Handelse, Handling, HundLage, Varld } from './varld';
 
@@ -25,6 +25,8 @@ export interface Tillagg {
   finns?(vad: 'godis' | 'ben', nr: number): boolean;
   /** Det som är löst just nu. Det sparas vid nästa skål. */
   losta?(): string[];
+  /** Nästa ställe på vägen till ett mål dit det inte går att gå rakt, som över en bro eller uppför en trappa. null: gå rakt. Datorns hund och tassarna på marken läser samma svar. */
+  vag?(i: 0 | 1, mal: { x: number; z: number }): Mal | null;
   /** Vad datorns hund trycker på medan kapitlet flyttar den. null: som vanligt, mot momentets mål. */
   kompis?(i: 0 | 1, s: Styrning, ledare: boolean): Styrning | null;
 }

@@ -5,6 +5,7 @@ import { Degmaskinen, type Maskindata } from './degmaskinen';
 import { Bubblan, Kroken, Lastporten, Locket, Orgeln, Roret, type Fynddata, type Portdata } from './fabriksfynd';
 import { Klon, type Klodata, Pressen, type Pressdata, Spritsen, type Spritsdata } from './kontrollrum';
 import { Snodden, type Snoddata } from './snodden';
+import type { Mal } from './bana';
 import type { Styrning } from './styrning';
 import type { Byggare, Egna, Tillagg } from './tillagg';
 import type { HundLage, Varld } from './varld';
@@ -22,6 +23,12 @@ export type Kladd = 'deg' | 'choklad' | 'gradde' | 'tuggummi';
 
 /** Prylar som står på golvet: burkar, säckar och lyktor. Bilden läser samma lista, så att det som syns alltid har en kropp. */
 export interface Pryl { sort: 'lykta' | 'burk' | 'sack' | 'gele' | 'kexstapel' | 'klubbor' | 'tunna' | 'karameller' | 'lada'; x: number; y: number; z: number; r: number; h: number; vrid?: number; nr?: number }
+
+/**
+ * Ett ställe där det bara går att ta sig fram på ett sätt: en bro, ett band eller en trappa, från det som är närmast kameran till det som är längst bort.
+ * `efter` är pusslet som öppnar vägen, `vem` den som får plats, och `upp` det som bär en upp till våningen bortom.
+ */
+export interface Passage { fran: number; till: number; x: number; b: number; efter?: string; vem?: 'liten' | 'stor'; upp?: 'skopor' | 'spritsen'; bara?: 'fram' }
 
 /** Det som fabrikens delar delar på. */
 export interface Rum {
@@ -56,6 +63,7 @@ export interface Fabriksdata {
   port: Portdata;
   /** Det som står på golvet och har en kropp. */
   prylar: Pryl[];
+  passager: Passage[];
   /** Där det är något annat än skumgodis under golvet. */
   bad: { vad: Kladd; fran: number; till: number }[];
 }
@@ -227,6 +235,19 @@ export class Fabriken implements Tillagg {
   }
   losta() {
     return this.delar.flatMap((d) => d.losta?.() ?? []);
+  }
+  /** Vägen till ett mål, en passage i taget: först mitt för den, sedan rakt över. */
+  vag(i: 0 | 1, mal: { x: number; z: number }): Mal | null {
+    const { v } = this, h = v.hundar[i], { storlek, kropp } = v.typer[i];
+    if (h.ombord || this.flykt[i]) return null;
+    const klara = this.losta(), fram = mal.z < h.z, golv = this.data.passager.filter((p) => (!p.vem || p.vem === storlek) && (fram ? p.till < h.z - 0.05 && mal.z < p.fran : p.fran > h.z + 0.05 && mal.z > p.till && p.bara !== 'fram' && !p.upp));
+    const p = golv.sort((a, b) => (fram ? b.fran - a.fran : a.till - b.till)).find((q) => !q.upp || h.y < this[q.upp === 'skopor' ? 'skopor' : 'sprits'].d.topp - 0.5);
+    if (!p || (p.efter && !klara.includes(p.efter))) return null;
+    if (p.upp === 'skopor') return { x: this.skopor.plats[0], z: this.skopor.plats[1], nara: 0.5, gor: 'skall' };
+    if (p.upp) return this.sprits.uppfor(h);
+    const hall = fram ? 1 : -1, r = Math.max(0, p.b / 2 - kropp.radie - 0.25), x = Math.max(p.x - r, Math.min(p.x + r, h.x)), [nara, bort] = fram ? [p.fran, p.till] : [p.till, p.fran];
+    // Står den inte mitt för går den dit först. Den som redan är på väg över håller sig bara på mitten.
+    return Math.abs(h.x - x) > 0.12 && (h.z - nara) * hall > -0.4 ? { x, z: nara + 0.9 * hall, nara: 0.1 } : { x, z: bort - 1.1 * hall, nara: 0.1 };
   }
   finns(vad: 'godis' | 'ben', nr: number) {
     return this.delar.every((d) => d.finns?.(vad, nr) ?? true);

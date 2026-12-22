@@ -1,5 +1,6 @@
 import { INST } from '../installningar';
 import { slumpen } from './degrummet';
+import type { Mal } from './bana';
 import type { P3, Rum } from './fabriken';
 import type { Styrning } from './styrning';
 import type { Tillagg } from './tillagg';
@@ -255,11 +256,11 @@ export class Klon implements Tillagg {
     } else klo.y = mot(klo.y, tak, 5 * DT);
     klo.grip = mot(klo.grip, klo.har ? 1 : klo.lage === 'upp' && klo.y < tak - 2.5 ? 0.8 : 0, DT * 5);
     // När vännen är över drar den i sin spak, och då åker kulan efter till nästa hållplats.
-    const pa = kula.f > 0 || (kula.inne && kula.nr < 2 && klo.lage === 'fri' && this.over && rum.drivs(`kran${kula.nr + 1}`)), kvar = this.vag * (1 - kula.f);
+    const pa = kula.f > 0 || (kula.inne && kula.nr < 2 && klo.lage === 'fri' && this.over && rum.drivs(`kran${kula.nr + 1}`)), kvar = this.stracka * (1 - kula.f);
     kula.fart = mot(kula.fart, pa ? Math.min(F.klo.skena, 1.2 + kvar * 2.2) : 0, DT * 9);
     if (!pa || kula.nr > 1) return;
     if (kula.f === 0) rum.bygg.hand('fabrik:kranaker', ...this.plats);
-    kula.f += (kula.fart * DT) / this.vag;
+    kula.f += (kula.fart * DT) / this.stracka;
     if (kula.f >= 1) {
       kula.f = 0;
       kula.fart = 0;
@@ -270,7 +271,7 @@ export class Klon implements Tillagg {
     const [x, y, z] = this.plats;
     this.form.form.setTranslation({ x, y: y + 1.5, z });
   }
-  private get vag() {
+  private get stracka() {
     const a = this.d.stopp[this.kula.nr], b = this.d.stopp[Math.min(2, this.kula.nr + 1)];
     return Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
   }
@@ -404,6 +405,13 @@ export class Spritsen implements Tillagg {
       this.hiss = Math.min(1, this.hiss + DT / F.sprits.hiss);
       this.kulform.form.setTranslation({ x: kula.x, y: 1.5 + this.hiss * topp, z: kula.z });
     }
+  }
+  /** Uppför klickarna, en i taget allt eftersom de blir färdiga, och till sist fram på våningen. */
+  uppfor(h: { x: number; y: number; z: number }): Mal {
+    const { klickar } = this.d, pa = klickar.findIndex((q) => Math.hypot(h.x - q.x, h.z - q.z) < q.r + 0.3 && h.y > q.topp - 0.25), n = pa + 1, q = klickar[n];
+    if (!q) return { x: -0.4, z: klickar[pa].z - 4.5 };
+    if (this.fyllt[n] < 1) return pa < 0 ? { x: klickar[0].x + 1.6, z: klickar[0].z + 2.8 } : { x: h.x, z: h.z };
+    return { x: q.x, z: q.z, nara: 0.25 };
   }
   kompis(i: 0 | 1, s: Styrning) {
     if (!this.inne || this.rum.v.typer[i].storlek !== 'stor') return null;

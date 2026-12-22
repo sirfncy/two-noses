@@ -197,7 +197,7 @@ export class Kompis {
   }
 
   private gor(v: Varld, i: 0 | 1, hit: Mal, s: Styrning): Styrning {
-    const mal: Mal = this.forbi(v, i, this.genomHalet(v, i, this.runt(v, i, hit))), jag = v.hundar[i], dx = mal.x - jag.x, dz = mal.z - jag.z, d = Math.hypot(dx, dz);
+    const mal: Mal = this.forbi(v, i, this.genomHalet(v, i, this.runt(v, i, v.egna.vag?.(i, hit) ?? hit))), jag = v.hundar[i], dx = mal.x - jag.x, dz = mal.z - jag.z, d = Math.hypot(dx, dz);
     const framme = d < (mal.nara ?? 0.8);
     if (mal.gor === 'knuffa' && framme && mal.mot) {
       // Tryck framåt och håll dig mitt bakom.
@@ -291,6 +291,8 @@ export class Kompis {
     } else {
       if (d > K.foljFran) this.springer = true;
       if (d < K.stannaVid) this.springer = false;
+      const bro = this.springer && v.egna.vag?.(i, van);
+      if (bro) return this.gor(v, i, bro, s);
       const fart = this.springer ? Math.min(1, 0.35 + (d - K.stannaVid) / 2.5) : d < K.gorPlats ? -0.5 : 0;
       const dit = this.springer ? this.forbi(v, i, this.genomHalet(v, i, this.runt(v, i, van))) : van, tx = dit.x - jag.x, tz = dit.z - jag.z, l = Math.hypot(tx, tz) || 1;
       s.x = (tx / l) * fart;

@@ -239,6 +239,6 @@ export class Lopbandet implements Tillagg {
     return true;
   }
   runt(): [number, number, number][] {
-    return [[this.d.korg.x, this.d.korg.z, 0.9]];
+    return [[this.d.korg.x, this.d.korg.z, 0.9], [this.d.x, this.d.z - this.d.l / 2 - 0.1, this.d.b / 2 + 0.2]];
   }
 }

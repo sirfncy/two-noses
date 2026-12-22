@@ -218,7 +218,8 @@ export class Lastporten implements Tillagg {
     return this.klar ? [] : [{ id: 'porten', x: this.d.kedja[0], z: this.d.kedja[1] }];
   }
   runt(): [number, number, number][] {
-    return [[this.d.kedja[0], this.d.kedja[1], 0.35], [this.d.krok[0], this.d.krok[1], 0.3]];
+    // Ingen får plats bakom stolpen, så gå runt den på den här sidan av väggen.
+    return [[this.d.kedja[0], this.d.kedja[1], 0.35], [this.d.kedja[0], this.d.z, 0.7], [this.d.krok[0], this.d.krok[1], 0.3]];
   }
   losta() {
     return this.klar ? ['porten'] : [];
