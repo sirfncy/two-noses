@@ -20,8 +20,8 @@ const skalmark = (z0: number, z1: number, topp: number) => flak(-H + 0.5, H - 0.
 const backe = (x0: number, x1: number, z0: number, z1: number, topp: number, slutt: number): Block => ({ ...flak(x0, x1, z0, z1, topp, Math.max(topp, slutt) + 3), slutt });
 
 const { A, AS, T, R2, R3, I2, STJARN, KRON, S, TOPP } = HOJD;
-/** Isväggen över en avsats, med en öppning i mitten där man kommer upp. */
-const iskant = (z: number, halv: number, topp: number): Block[] => [flak(-H, -halv, z, z - 0.7, topp + 4), flak(halv, H, z, z - 0.7, topp + 4)];
+/** En vall av is på en avsats, med en öppning i mitten där man kommer upp. Den är för hög att hoppa över och så låg att hundarna syns bakom den. */
+const iskant = (z: number, halv: number, topp: number, hojd = 1): Block[] => [flak(-H, -halv, z, z - 0.7, topp + hojd), flak(halv, H, z, z - 0.7, topp + hojd)];
 // ---------- Isväggen ----------
 /** Backen på andra sidan väggen, där den lilla springer ner som motvikt. Den sluttar åt höger. */
 const NERFOR: Yta = [5.2, 14, -73, -69.2];
@@ -41,7 +41,7 @@ const MARKEN: Block[] = [
   { x: 8, z: -44.4, topp: 5.1, b: 2.4, d: 2.4, h: 4, typ: 'osynlig', rund: true }, { x: 11, z: -44.6, topp: 6.3, b: 3.4, d: 3.4, h: 5, typ: 'osynlig', rund: true },
   // ---------- Istunnlarna ----------
   // Väggen med mynningen där isproppen sitter.
-  flak(-H, H, -94.5, -105, T), ...iskant(-93, 2.1, T), flak(-H, H, -105, -121, R2), ...iskant(-105, 1.8, R2),
+  flak(-H, H, -94.5, -105, T), ...iskant(-93, 2.1, T, 2.1), flak(-H, H, -105, -121, R2), ...iskant(-105, 1.8, R2),
   // Sprickan som isblocket ska kila fast sig i.
   flak(-H, H, -126.2, -145.4, R2), flak(-H, H, -145.4, -166, R3), ...iskant(-145.4, 3.4, R3), skalmark(-149, -164, R3),
   // ---------- Norrskensvägen ----------
@@ -71,6 +71,10 @@ const SLADEN: Sladbana = {
   hopp: { fran: [0, 8.2, -508], hogst: [0, 33.5, -536], till: [0, TOPP + 0.1, -557.4], tid: 3.6, alle: [[-7.4, -484], [7.4, -487], [-7, -490.5], [7, -494], [-6.6, -497.5], [6.6, -501]] },
   slut: [6.9, TOPP, -563.6], av: [[-1.5, TOPP, -560], [1.5, TOPP, -560.6]],
 };
+/** Lyktor med varmt ljus, granar och stenar som står där man kan gå: x, höjden på marken, z och för granarna hur höga de är. Allt har en kropp. */
+export const LYKTOR: P3[] = [[5.6, A, 1.4], [-9.4, A, -20.6], [-9.2, A, -66.4], [5.6, T, -84.6], [-6.4, T, -91.2], [-5.4, R3, -155.4], [5.2, S, -254.6]];
+export const GRANAR: [...P3, number][] = [[-11.6, A, -2.6, 4.4], [12.3, A, -13.2, 3.6], [-12.2, A, -15.4, 5], [12.4, A, -49.4, 4.2], [-12.4, A, -47.6, 5.2], [-12.6, A, -68.6, 4.6], [11.8, T, -80.6, 4.4], [-12.4, T, -82.6, 5], [12.3, R3, -152.4, 3.8], [-12.2, R3, -160.6, 4.4], [-11.8, S, -259.6, 4.2], [11.9, S, -255.4, 3.6]];
+export const STENAR: [...P3, number][] = [[10.6, A, -3.4, 0.9], [-10.2, A, -13.6, 0.7], [-9.6, 0, -31, 0.9], [11.6, A, -56.2 + 4, 0.8], [9.8, 0, -66.4, 0.9], [9.4, T, -89, 0.8], [-10.6, R3, -152, 0.9], [9.8, R3, -161.6, 0.8], [8.8, S, -260.4, 0.7]];
 export const FJALL: Fjallplan = {
   repplatser: [
     { id: 'rep1', stolpe: [-6.2, A, -24.6], krok: [1.1, 10, -25], sving: { fran: [-2.6, A, -25], till: [5.6, A, -25], nog: 0.47 } },
@@ -108,7 +112,8 @@ export const FJALL: Fjallplan = {
   ],
   slade: SLADEN,
   // Granen vid snöbron, isbågens två ben och stammen som lutar ut över kanten.
-  hinder: [{ x: 0, y: A, z: -44.2, r: 0.35, h: 1.6 }, { x: -6.5, y: A, z: -36.5, r: 0.6, h: 3 }, { x: -3.3, y: A, z: -27, r: 0.55, h: 3 }, { x: 6.7, y: A, z: -27.6, r: 0.55, h: 3 }],
+  hinder: [{ x: 0, y: A, z: -44.2, r: 0.35, h: 1.6 }, { x: -6.5, y: A, z: -36.5, r: 0.6, h: 3 }, { x: -3.3, y: A, z: -27, r: 0.55, h: 3 }, { x: 6.7, y: A, z: -27.6, r: 0.55, h: 3 },
+    ...LYKTOR.map(([x, y, z]) => ({ x, y, z, r: 0.16, h: 2.2 })), ...GRANAR.map(([x, y, z]) => ({ x, y, z, r: 0.45, h: 3 })), ...STENAR.map(([x, y, z, r]) => ({ x, y, z, r: r * 0.85, h: r * 1.1 }))],
   slunga: { id: 'slungan', mitt: [0, A, -44.2], r: 5.4, rep: 4.5, till: [4.6, AS, -54.8], as: [-H, H, -57, -52], topp: AS, boll: [1.2, -54], steg: 1.2 },
   propp: { id: 'proppen', kropp: flak(-2.3, 2.3, -92.6, -94, T + 4, 4.2), mitt: [0, T + 1.3, -93], anda: [-1.3, T, -88.2], slag: 3, hogar: [[-1.8, T, -83.6], [2.4, T, -86.4]] },
   klockor: [0, 1, 2, 3, 4, 5].map((n): P3 => [-11.6 + n * 1.25, R2 + 1.9 + Math.sin(n * 1.7) * 0.12, -129.6 - Math.sin((n / 5) * Math.PI) * 0.9]),

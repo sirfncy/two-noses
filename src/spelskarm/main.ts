@@ -562,7 +562,7 @@ void (async () => {
   fortsatt.onclick = () => koppla(efter);
   // Ett kort med titel för varje kapitel. De som inte är byggda än har ett hänglås. Senare ska ett kapitel vara låst tills man har klarat det en gång.
   const kort = TITLAR.map((titel, i) => {
-    const k = KAPITEL[i] as Bana | undefined, q: HTMLElement = document.createElement(k ? 'button' : 'div');
+    const k = KAPITEL.find((b) => b.nr === `Kapitel ${i + 1}`), q: HTMLElement = document.createElement(k ? 'button' : 'div');
     q.className = k ? 'tra' : 'tra last';
     q.style.setProperty('--i', String(i));
     q.innerHTML = `${k ? `<img src="${KORT[`./kapitel/${k.id}.jpg`]}" alt="">` : lasBild}<span class="nr bricka">Kapitel ${i + 1}</span><b>${titel}</b>${k ? `<i class="spela">${spelaBild}</i>` : ''}`;
@@ -571,7 +571,7 @@ void (async () => {
     else q.role = 'group';
     return q;
   });
-  const oppna = kort.slice(0, KAPITEL.length), rutnat = el('kapitel').querySelector<HTMLElement>('.kort')!;
+  const oppna = kort.filter((q): boolean => q.matches('button')), rutnat = el('kapitel').querySelector<HTMLElement>('.kort')!;
   let senast = oppna[0];
   rutnat.append(...kort);
   // Pilarna går mellan korten, fyra i varje rad.

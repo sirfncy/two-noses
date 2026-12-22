@@ -2,11 +2,10 @@ import { expect, test } from 'vitest';
 import { INST } from '../src/installningar';
 import { kanterna, lostaFore, skalX } from '../src/regler/bana';
 import { Fjallet } from '../src/regler/fjallet';
-import { Kompis } from '../src/regler/kompis';
 import { banhojd, BOJ, ramphojd, rannan } from '../src/regler/slade';
-import { STILLA, type Styrning } from '../src/regler/styrning';
+import { STILLA } from '../src/regler/styrning';
 import type { Sparat, Varld } from '../src/regler/varld';
-import { FJALL, HOJD, norrskensfjallet } from '../src/varldar/norrskensfjallet';
+import { FJALL, norrskensfjallet } from '../src/varldar/norrskensfjallet';
 import { medKompis, spelare, stall } from './spela';
 
 const { skapa, vidSkal, spela } = spelare(norrskensfjallet), bana = norrskensfjallet;
@@ -86,5 +85,3 @@ test('100 godisar, 25 i varje scen och 15 gömda, och alla går att nå', async 
   });
   expect(fel).toEqual([]);
 });
-void [FJALL, HOJD, stall, Kompis];
-type _ = Styrning;
