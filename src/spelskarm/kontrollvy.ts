@@ -74,7 +74,7 @@ function klovy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   // Armen är en lång polkagris, och klon hänger i ett lakritsrep.
   const rod = new THREE.Color(TON.rod), vit = new THREE.Color(TON.gradde), N = 34, arm = new Slang(N, 10, (i, j) => (((i * 0.55 + j / 5) % 2) + 2) % 2 < 1 ? rod : vit, 0.05), lina = new THREE.Mesh(cyl(0.05, 0.05, 1, TON.lakrits, 7).translate(0, -0.5, 0), malat);
   const klon = new THREE.Group(), nav = sak(ihop([
-    svarv([[0, 0.52], [0.3, 0.5], [0.52, 0.3], [0.56, 0.02], [0.44, -0.18], [0, -0.22]], (_x, b) => (b > 0.2 ? TON.rod : b > 0.06 ? TON.gradde : TON.rod), 26), pa(ring(0.14, 0.05, TON.lakrits), 0, 0.62, 0),
+    svarv([[0, -0.22], [0.44, -0.18], [0.56, 0.02], [0.52, 0.3], [0.3, 0.5], [0, 0.52]], (_x, b) => (b > 0.4 ? TON.gradde : TON.rod), 26), pa(ring(0.14, 0.05, TON.lakrits), 0, 0.62, 0),
     // Den ser glad ut.
     ...[-1, 1].flatMap((s) => [pa(boll(0.13, '#fffdf4', 12), s * 0.19, 0.2, 0.45, [0, 0, 0], [1, 1.15, 0.5]), pa(boll(0.065, '#2b1c29', 9), s * 0.18, 0.19, 0.52, [0, 0, 0], [1, 1.1, 0.5])]), ror([[-0.13, -0.01, 0.53], [0, -0.07, 0.54], [0.13, -0.01, 0.53]], 0.026, '#2b1c29', 6, 6),
   ]), 0.045);

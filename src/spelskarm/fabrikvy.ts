@@ -1,5 +1,6 @@
 import type { Bana, Block } from '../regler/bana';
 import { fabrik } from '../regler/fabriken';
+import { degrumsvy } from './degrumsvy';
 import { bandvy, framsidor, lopbandvy, reglagevy, skopvy } from './fabriksband';
 import { hallen } from './fabrikshall';
 import type { Kapitelvy } from './kapitelvy';
@@ -18,6 +19,7 @@ export const fabrikvy: Kapitelvy = {
     skopvy(vy, f, pensel);
     framsidor(vy, pensel, f);
     kontrollvy(vy, f, pensel);
+    degrumsvy(vy, f, pensel);
   },
   block: (_vy: Varldsvy, _q: Block) => true,
 };

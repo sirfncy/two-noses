@@ -23,6 +23,8 @@ export interface Kexdata {
 }
 /** Så hög och bred är en skumgodisbit i högen. */
 export const SKUMBIT = { r: 0.52, h: 0.78, mellan: 1.12 };
+/** Så djupt flyter ett kex: undersidan ligger här, och ovansidan strax över chokladen. */
+export const FLYTER = -1.2;
 export interface Bit { fran: P3; till: P3; t: number; tid: number; hojd: number; /** Hamnar den i chokladen? */ i: boolean }
 
 /** En hög med skumgodis som far åt sidorna när något slår i den. y är marken den står på, och i säger om bitarna hamnar i chokladen. */
@@ -46,7 +48,7 @@ export class Kexet implements Tillagg {
   constructor(private rum: Rum, readonly d: Kexdata) {
     while (rum.bygg.lost(`kexet${this.nr}`)) this.nr++;
     const [x, z] = d.stopp[this.nr];
-    this.kex = { x, z, y: this.framme ? -0.6 : 0, vy: 0, fart: 0, snurr: 0, f: 0 };
+    this.kex = { x, z, y: this.framme ? FLYTER : 0, vy: 0, fart: 0, snurr: 0, f: 0 };
     this.form = rum.bygg.rund(x, 0.3, z, d.r, 0.3, !this.framme);
     this.sparr = d.hogar.map((q, n) => {
       const f = rum.bygg.block({ x: q.x, topp: 5, z: q.z, b: q.antal * SKUMBIT.mellan + 1.6, h: 5, d: 1.5, typ: 'mur' });
@@ -83,7 +85,7 @@ export class Kexet implements Tillagg {
   steg() {
     const { kex, d, rum } = this;
     this.skutt = Math.max(0, this.skutt - DT * 1.6);
-    const golv = kex.z > d.kant ? 0 : -0.6;
+    const golv = kex.z > d.kant ? 0 : FLYTER;
     if (kex.vy || kex.y > golv) {
       kex.vy -= 16 * DT;
       kex.y += kex.vy * DT;
@@ -169,7 +171,7 @@ export class Flotten implements Tillagg {
     return this.d.fran - this.steget * this.d.sparr.efter - this.d.r - 2.2;
   }
   /** Bottnen de står på. */
-  static readonly TOPP = -0.22;
+  static readonly TOPP = FLYTER + 0.6;
   plats(i: 0 | 1): P3 {
     const stor = this.rum.v.typer[i].storlek === 'stor';
     return [this.d.x + (stor ? -0.25 : 1.35 + this.isar), Flotten.TOPP + this.y, this.z + (stor ? -0.2 : 0.75)];

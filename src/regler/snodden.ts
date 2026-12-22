@@ -30,12 +30,16 @@ export class Snodden implements Tillagg {
   private fart = 0;
   private halls = false;
   private form;
+  /** Den hoprullade mattan står i vägen tills den rullar iväg. */
+  private rulle;
   constructor(private rum: Rum, readonly d: Snoddata) {
     this.klar = rum.bygg.lost('snodden');
     this.ute = +this.klar;
     const { matta: m } = d;
     for (const sida of [-1, 1]) rum.bygg.rund(d.x + sida * F.bredd, 1, d.z, 0.24, 1, true);
     this.form = rum.bygg.block({ x: d.x, topp: 0.03, z: 0, b: m.b, h: 0.4, d: m.till - m.fran, typ: 'hylla' });
+    this.rulle = rum.bygg.block({ x: d.x, topp: 1, z: m.fran + 0.7, b: m.b, h: 1, d: 1, typ: 'hylla' });
+    this.rulle.form.setEnabled(!this.klar);
     this.flytta();
   }
   /** Mattan ligger under golvet på andra sidan och skjuts fram i samma takt som den rullas ut. */
@@ -120,7 +124,10 @@ export class Snodden implements Tillagg {
       if (Math.abs(this.drag) < 0.002 && Math.abs(this.fart) < 0.05) this.drag = this.fart = 0;
     }
     if (this.klar || (this.ute === 0 && !rum.drivs('mattan'))) return;
-    if (this.ute === 0) rum.bygg.hand('fabrik:matta', d.x, 0.6, d.matta.fran);
+    if (this.ute === 0) {
+      this.rulle.form.setEnabled(false);
+      rum.bygg.hand('fabrik:matta', d.x, 0.6, d.matta.fran);
+    }
     this.ute = Math.min(1, this.ute + DT / F.matta);
     this.flytta();
     if (this.ute < 1) return;
