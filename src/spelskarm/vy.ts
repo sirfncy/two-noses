@@ -48,6 +48,8 @@ export interface Resa extends Scenbild {
   readonly kor: boolean;
   /** Hur starkt musiken spelar innan dess. Annars 0,3. */
   readonly musik?: number;
+  /** Platsen som hörs i bakgrunden, om det är en annan än kapitlets: en rad i `BAKGRUND` i `ljud.ts`. */
+  readonly plats?: string;
   steg(dt: number, bredd: number, hojd: number): void;
   /** Går direkt till slutet, strax före skylten, eller ända till när spelet börjar. */
   hoppa(helt?: boolean): void;
@@ -153,6 +155,7 @@ export class Vy {
       Object.assign(this.sol.shadow.camera, { left: -26, right: 26, top: 24, bottom: -24, near: 1, far: 80 });
     }
     this.sol.shadow.camera.updateProjectionMatrix();
+    if (KAPITELVYER[v.bana.miljo]?.forbered) this.r.compile(this.scen, this.kam);
   }
 
   private byggYta() {

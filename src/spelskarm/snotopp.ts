@@ -149,6 +149,8 @@ export class Snotopp {
     this.blot.visible = smalt > 0;
     const o = new THREE.Object3D(), [sx, sz] = [sin(PLATS.vinkel), cos(PLATS.vinkel)];
     this.klumpar.forEach((k, i) => {
+      // Innan den första faller sitter alla på sin plats.
+      if (t < forst[0]) (k.ute = false), (k.t = k.nere = k.studs = 0);
       if (!k.ute && (i < 2 ? t >= forst[i] : ras > 0 && slappt(ras, k.vinkel, k.y) > 0.3)) {
         k.ute = true;
         const r = i < 2 ? 0.42 : radie(k.y) + 0.24, ut = i < 2 ? 1.5 : 1 + slump(i, 6) * 1.6;

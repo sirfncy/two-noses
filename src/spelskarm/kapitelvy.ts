@@ -30,5 +30,7 @@ export interface Kapitelvy {
   rita?(vy: Varldsvy, bild: Bilden, t: number, dt: number): void;
   /** Kapitlet har sin egen luft: inga fjärilar och inget pollen. */
   egenLuft?: boolean;
+  /** Gör i ordning alla material redan när världen byggs, även till det som syns först senare. Annars stannar bilden till första gången något nytt dyker upp. */
+  forbered?: boolean;
 }
 export const KAPITELVYER: Partial<Record<Bana['miljo'], Kapitelvy>> = { rymd: manvyn };

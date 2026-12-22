@@ -44,6 +44,8 @@ const T = {
   /** Raketen vänder fenorna mot månen, och bromsar. */
   mane: { vander: [0.45, 1.4], broms: 1.35 },
 };
+/** En bild ur varje klipp, när det mesta syns. */
+const PROV = [T.topp.ras[1], BILD.lucka + 1.2, BILD.kabin + 1.7, BILD.start + 1.2, BILD.sken + 0.6, BILD.sken + 1.6, BILD.rymd + 1.8, BILD.mane + 1.6];
 
 const DIT: P3 = [sin(PLATS.vinkel), 0, cos(PLATS.vinkel)];
 /** En plats framför luckan, så här långt från raketens mitt. */
@@ -97,6 +99,7 @@ export class Raketresan implements Resa {
   private gjort = new Set<string>();
   private bild = -1;
   private rok = 0;
+  private provar = false;
   /** Slutet i kapitlets egen värld. */
   private fram: Landningen | null = null;
 
@@ -117,12 +120,22 @@ export class Raketresan implements Resa {
     this.hundar = karaktarer.map((k, i) => {
       const f = figur(k), ror = new Rorelse(f, k.ansikte.oron === 'hangande', i);
       s.add(f.g);
-      ror.tass = (styrka) => { if (this.t < BILD.kabin) spela('grus', { styrka: 0.07 * styrka, dovt: 1500, fart: k.storlek === 'liten' ? 1.3 : 1, langd: 0.12, slump: 0.2 }); else if (this.t < BILD.start) ljud.tass('tra', k.storlek === 'liten', styrka); };
+      ror.tass = (styrka) => { if (this.t < BILD.kabin) spela('tass-sno', { styrka: 0.15 * styrka, fart: k.storlek === 'liten' ? 1.2 : 0.95, slump: 0.15 }); else if (this.t < BILD.start) ljud.tass('tra', k.storlek === 'liten', styrka); };
       const h: Hunden = { f, ror, mossa: null!, p: V3(), v: 0, mitt: k.storlek === 'liten' ? 0.42 : 0.72, luft: false };
       h.mossa = snomossa(h);
       return h;
     });
     if (varld && vy) this.fram = new Landningen(varld, vy.varld!, (kraft) => vy.stot(kraft));
+    if (vy?.ritaScen) this.prova(vy);
+  }
+  /** Ritar en bild ur varje klipp medan ljuset ännu är släckt. Då är alla material färdiga, och scenen stannar aldrig till. */
+  private prova(vy: Vy) {
+    this.provar = true;
+    for (const t of PROV) (this.t = t), this.steg(0, innerWidth, innerHeight), vy.ritaScen(this);
+    this.provar = false;
+    this.t = this.rok = 0;
+    this.bild = -1;
+    this.gjort.clear();
   }
 
   get ankomst() {
@@ -140,6 +153,10 @@ export class Raketresan implements Resa {
   /** Nere på fjället spelar musiken lågt, och ute i rymden är det nästan tyst. */
   get musik() {
     return this.t < BILD.start ? 0.3 : 0.3 - 0.24 * mjuk(this.t - BILD.sken, T.sken.tyst - 0.4, T.sken.tyst + 0.2);
+  }
+  /** Inne i kabinen och ute i rymden blåser det inte. */
+  get plats() {
+    return (this.t >= BILD.kabin && this.t < BILD.start) || (this.t >= BILD.sken && this.t < BILD.ned) ? 'tyst' : undefined;
   }
   hoppa(helt = false) {
     this.t = max(this.t, BILD.ned);
@@ -177,7 +194,7 @@ export class Raketresan implements Resa {
     this.kameran(t, bredd / hojden);
     if (this.fard.g.visible) this.fard.rita(t, t - BILD.sken, 1 - 0.94 * mjuk(t - BILD.sken, T.sken.tyst - 0.1, T.sken.tyst + 0.35));
     this.stoft.steg(dt);
-    this.ljuden(t);
+    if (!this.provar) this.ljuden(t);
   }
 
   // ---------- Raketen ----------
@@ -496,7 +513,7 @@ export class Raketresan implements Resa {
     if (this.t - vid < 0.4) f();
   }
   private ljuden(t: number) {
-    const sno = (styrka: number) => (spela('grus', { styrka: styrka * 0.7, dovt: 1300, fart: 0.8 }), brus(0.25, 900, styrka * 0.6)), klocka = (h: number, s = 0.1) => (tonen(h, h, 1.1, { typ: 'sine', styrka: s }), tonen(h * 2.76, h * 2.75, 0.5, { typ: 'sine', styrka: s * 0.2 }));
+    const sno = (styrka: number) => (spela('is-knak', { styrka: styrka * 0.5, dovt: 2600, fart: 0.9 }), spela('tass-sno', { styrka: styrka * 1.2, fart: 0.55 }), brus(0.25, 900, styrka * 0.5)), klocka = (h: number, s = 0.1) => (tonen(h, h, 1.1, { typ: 'sine', styrka: s }), tonen(h * 2.76, h * 2.75, 0.5, { typ: 'sine', styrka: s * 0.2 }));
     const ackord = (toner: number[], styrka: number, takt: number, langd = 1.5) => toner.forEach((h, i) => tonen(h, h, langd, { typ: 'sine', styrka, om: i * takt }));
     const { topp: q, lucka: l, kabin: c, start: a, sken: n, rymd: r, mane: m } = T;
     const rad = (bild: number, ...ljuden: [string, number, () => void][]) => { for (const [namn, vid, f] of ljuden) this.en(namn, bild + vid, f); };
@@ -504,12 +521,13 @@ export class Raketresan implements Resa {
       ['yl', 0.05, () => (ljud.yl(620), ljud.yl(410, 0.12))],
       ['klump1', q.klumpar[0] + 0.72, () => sno(0.34)],
       ['klump2', q.klumpar[1] + 0.7, () => sno(0.5)],
-      ['ras', q.ras[0], () => (ljud.mullra(1.2, 0.75), brus(1.3, 1500, 0.55), brus(1.1, 500, 0.5, 0.2))],
-      ['vag', q.vag[0], () => (ljud.duns(0.6), brus(0.9, 1900, 0.42))],
+      // Snön rasar, och efter åtta tiondelar slår den i marken.
+      ['ras', q.ras[0], () => (spela('snoras', { styrka: 0.85, nr: 0 }), ljud.mullra(1.2, 0.6), brus(1.3, 1500, 0.34), brus(1.1, 500, 0.34, 0.2))],
+      ['vag', q.vag[0], () => (ljud.duns(0.5), spela('snoras', { styrka: 0.5, nr: 1, fran: 0.9, fart: 0.85 }), brus(0.9, 1900, 0.3))],
       ['lampa', q.lampa, () => (ljud.klick(), ackord([784, 1046.5, 1318.5], 0.09, 0.09, 0.6))],
-      ['skak', q.skakar[0], () => [1.2, 1.5, 1].forEach((fart, i) => spela('svep', { styrka: 0.3, fart, om: i * 0.18 }))]);
+      ['skak', q.skakar[0], () => (spela('skaka', { styrka: 0.44, fart: 1.2, langd: 0.7, pan: -0.25 }), spela('skaka', { styrka: 0.5, fart: 0.88, langd: 0.9, om: 0.06, pan: 0.25 }))]);
     rad(BILD.lucka,
-      ['gnissel', l.oppnas[0], () => spela('gnissel', { styrka: 0.55, fart: 0.9 }) || tonen(420, 980, 0.6, { typ: 'sawtooth', styrka: 0.05 })],
+      ['gnissel', l.oppnas[0], () => (spela('anga', { styrka: 0.26, fart: 0.9 }), spela('gnissel', { styrka: 0.55, fart: 0.9 })) || tonen(420, 980, 0.6, { typ: 'sawtooth', styrka: 0.05 })],
       ['lucka', l.oppnas[1], () => ljud.duns(0.55)],
       ['glad', 0.42, () => (ljud.skall(true, 0, 0.8), this.hundar[0].ror.skall())],
       ['in1', l.inne[0], () => ljud.duns(0.24, 'tra-duns')],
@@ -517,7 +535,7 @@ export class Raketresan implements Resa {
       ['gnall', l.fast + 0.2, () => (tonen(520, 660, 0.16, { typ: 'triangle', styrka: 0.12 }), tonen(640, 470, 0.22, { typ: 'triangle', styrka: 0.12, om: 0.17 }))],
       ['plopp', l.inne[1], () => (spela('plopp', { styrka: 0.8, fart: 0.8 }), tonen(180, 620, 0.12, { styrka: 0.22 }))],
       ['duns', l.inne[1] + 0.12, () => ljud.duns(0.36, 'tra-duns')],
-      ['stang', l.stangs[1], () => (ljud.duns(0.5), ljud.klick())],
+      ['stang', l.stangs[1], () => (ljud.duns(0.5), ljud.klick(), spela('anga', { styrka: 0.2, fart: 1.15, om: 0.06 }))],
       ['duk', l.stangs[1] + 0.05, () => (spela('svep', { styrka: 0.3, fart: 1.9 }), tonen(500, 1500, 0.13, { typ: 'sine', styrka: 0.09 }))]);
     rad(BILD.kabin,
       ['satt', 0.48, () => ljud.duns(0.32, 'tra-duns')],
@@ -527,8 +545,8 @@ export class Raketresan implements Resa {
       ...c.lampor.map((vid, i): [string, number, () => void] => [`lampa${i}`, vid, () => ljud.lampa([1.5, 1.2, 0.95][i])]),
       ['skaka', c.lampor[2] + 0.05, () => ljud.mullra(1, 0.8)]);
     rad(BILD.start,
-      ['tand', a.tand, () => (ljud.mullra(1.2, 1), spela('motor-start', { styrka: 0.4, fart: 0.7 }), brus(0.9, 1100, 0.5))],
-      ['lyft', a.lyft, () => (ljud.mullra(1.6, 1.3), brus(1.6, 1700, 0.8), tonen(70, 190, 1.2, { typ: 'sawtooth', styrka: 0.1 }))]);
+      ['tand', a.tand, () => (spela('raket-start', { styrka: 0.95 }) || (spela('motor-start', { styrka: 0.4, fart: 0.7 }), brus(0.9, 1100, 0.5)), spela('anga', { styrka: 0.34, fart: 0.8 }), spela('anga', { styrka: 0.26, fart: 0.7, om: 0.6 }), ljud.mullra(1.2, 0.8))],
+      ['lyft', a.lyft, () => (ljud.mullra(1.6, 0.9), brus(1.6, 1700, 0.34), tonen(70, 190, 1.2, { typ: 'sawtooth', styrka: 0.07 }))]);
     rad(BILD.sken,
       ['sken', 0.2, () => ackord([392, 523.3, 659.3, 784, 987.8, 1318.5], 0.055, 0.16)],
       ['nos1', n.nosar + 0.34, () => spela('klafs', { styrka: 0.18, fart: 1.5 })],
@@ -543,12 +561,18 @@ export class Raketresan implements Resa {
       ['ben2', r.benet[1], () => (spela('klafs', { styrka: 0.3, fart: 1.1, dovt: 1800 }), klocka(784, 0.1))],
       ['krock', r.krock, () => (spela('studs', { styrka: 0.34, fart: 0.75, dovt: 1100 }), tonen(240, 130, 0.2, { styrka: 0.2 }))]);
     rad(BILD.mane,
-      ['pys', m.vander[0], () => brus(0.5, 2600, 0.16)],
-      ['pys2', m.vander[1] - 0.25, () => brus(0.4, 2600, 0.14)],
-      ['broms', m.broms, () => (brus(1, 700, 0.4), ljud.mullra(0.9, 0.7))]);
+      ['pys', m.vander[0], () => spela('anga', { styrka: 0.24, fart: 0.9, dovt: 3000 }) || brus(0.5, 2600, 0.16)],
+      ['pys2', m.vander[1] - 0.25, () => spela('anga', { styrka: 0.2, fart: 1.1, dovt: 3000 }) || brus(0.4, 2600, 0.14)],
+      ['broms', m.broms, () => (spela('raket-start', { styrka: 0.6, fran: 1.1, dovt: 1200 }) || brus(1, 700, 0.4), ljud.mullra(0.9, 0.5))]);
     // Motorns dån går hela vägen upp, och slutar när allt blir tyst.
     const dan = t < BILD.start + a.tand || t >= BILD.rymd ? 0 : t < BILD.sken ? 0.2 + 0.7 * mjuk(t - BILD.start, a.tand, a.lyft) : 0.55 * (1 - mjuk(t - BILD.sken, n.tyst - 0.25, n.tyst));
-    if (dan > 0.01) runt('fors', dan * 0.6, 0.62);
+    if (t >= BILD.mane + m.broms && t < BILD.ned) runt('raket', 0.24, 0.75);
+    if (dan > 0.01) runt('raket', dan * 0.42, 0.85 + 0.25 * dan) || runt('fors', dan * 0.6, 0.62);
+    // Kabinen surrar. När en lampa slocknar sjunker surret, och till sist tar det fart.
+    if (t >= BILD.kabin && t < BILD.start) {
+      const slackta = c.lampor.filter((vid) => t > BILD.kabin + vid).length;
+      runt('surr', slackta > 2 ? 0.34 : 0.17, slackta > 2 ? 1.7 : [1, 0.9, 0.8][slackta]);
+    }
   }
 }
 let BENVAG: THREE.CatmullRomCurve3 | undefined;

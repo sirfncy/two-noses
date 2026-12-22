@@ -6,7 +6,7 @@ import { slump } from './former';
 import type { Bilden } from './kapitelvy';
 import { akning, blanda, klam, mjuk, type Nyckel, type P3 } from './kameravag';
 import { brus, ljud, tonen } from './ljud';
-import { spela } from './inspelat';
+import { runt, spela } from './inspelat';
 import { manen, raketen } from './manen';
 import type { Varldsvy } from './varldsvy';
 import type { Framkomst, Utsikt } from './vy';
@@ -99,12 +99,14 @@ export class Landningen implements Framkomst {
       stoft?.krans(RAKET.x, 0, RAKET.z, 16 - i * 4, 1, 4.4 * kraft + 0.6, 0.42 + 0.5 * kraft, 2.3 - i * 0.3);
       this.stot(kraft * 0.8);
       ljud.duns(0.75 * kraft);
-      brus(0.7, 480, 0.6 * kraft);
+      spela('snoras', { styrka: 0.5 * kraft, nr: 1, fran: 0.88, fart: 0.7, dovt: 900 });
+      brus(0.7, 480, 0.4 * kraft);
       tonen(96, 40, 0.4, { typ: 'sine', styrka: 0.34 * kraft });
     }));
     this.hundarna(t, dt);
-    this.en('broms', 0.05, () => (brus(1.4, 620, 0.42), ljud.mullra(1.3, 0.7)));
-    this.en('gnissel', LUCKA[0], () => spela('gnissel', { styrka: 0.34, fart: 0.85, dovt: 1500 }));
+    // Motorn går tills fenorna når marken.
+    if (t < MARK) runt('raket', 0.3, 0.8) || this.en('broms', 0.05, () => (brus(1.4, 620, 0.42), ljud.mullra(1.3, 0.7)));
+    this.en('gnissel', LUCKA[0], () => (spela('anga', { styrka: 0.2, fart: 0.9, dovt: 2200 }), spela('gnissel', { styrka: 0.34, fart: 0.85, dovt: 1500 })));
     this.en('lucka', LUCKA[1], () => (ljud.duns(0.32), brus(0.2, 500, 0.2)));
     UT.forEach((s, i) => (this.en(`ut${i}`, s, () => tonen(i ? 262 : 392, i ? 494 : 740, 0.7, { typ: 'sine', styrka: 0.1 })), this.en(`ner${i}`, s + SVAV[i], () => (ljud.duns(i ? 0.24 : 0.16), brus(0.3, 460, 0.16)))));
   }

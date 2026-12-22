@@ -35,8 +35,8 @@ const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> = {
   // ---------- Skallet som syns ----------
   'rymd:ring': () => ({ ton: () => (glid(523, 784, 0.34, 0.075), glid(1046, 1568, 0.3, 0.022, 0.02)) }),
   'rymd:studs': (_, nr) => ({ in: [['sten-duns', 0.24, 0, { dovt: 900 }]], ton: () => klocka([523.3, 659.3, 784, 1046.5][Math.min(3, Math.max(0, nr - 1))], 0.15, 0, 0.8) }),
-  'rymd:glider': () => ({ ton: () => (glid(520, 880, 0.4, 0.09), klocka(784, 0.08, 0.05)) }),
-  'rymd:forsvann': () => ({ ton: () => glid(620, 420, 0.3, 0.05) }),
+  'rymd:glider': () => ({ in: [['svep', 0.2, 0, { fart: 1.1, dovt: 2400 }]], ton: () => (glid(520, 880, 0.4, 0.09), klocka(784, 0.08, 0.05)) }),
+  'rymd:forsvann': () => ({ in: [['svep', 0.1, 0, { fart: 1.4 }]], ton: () => glid(620, 420, 0.3, 0.05) }),
   'rymd:lykta': () => ({ in: [['glitter', 0.24]], ton: () => klockor([523.3, 659.3, 784, 987.8], 0.15, 0, 0.09, 1.2) }),
 
   // ---------- Stenarna och svansen av stjärnstoft ----------
@@ -52,8 +52,8 @@ const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> = {
 
   // ---------- Allt smått som bor här ----------
   'rymd:dyker': (_, nr) => ({ in: [['plopp', 0.34, 0, { fart: 0.8 }]], ton: () => glid(1150 + nr * 110, 480 + nr * 50, 0.15, 0.1) }),
-  'rymd:blas': () => ({ in: [['svep', 0.5, 0, { fart: 0.45 }]], annars: () => brus(0.3, 900, 0.3), ton: () => (brus(1.1, 520, 0.34, 0.04), glid(98, 330, 0.55, 0.16)) }),
-  'rymd:lyfts': () => ({ ton: () => glid(262, 620, 0.6, 0.1) }),
+  'rymd:blas': () => ({ in: [['svep', 0.5, 0, { fart: 0.45 }], ['anga', 0.42, 0.03, { fart: 0.7, dovt: 1900 }]], annars: () => brus(0.3, 900, 0.3), ton: () => (brus(1.1, 520, 0.34, 0.04), glid(98, 330, 0.55, 0.16)) }),
+  'rymd:lyfts': () => ({ in: [['svep', 0.22, 0, { fart: 0.5 }]], ton: () => glid(262, 620, 0.6, 0.1) }),
   'rymd:nafs': () => ({ in: [['klafs', 0.16, 0.05]], ton: () => ljud.mums() }),
   'rymd:manskara': () => ({ in: [['glitter', 0.26, 0.05]], ton: () => klockor([523.3, 659.3, 784, 1046.5], 0.17, 0.05, 0.12, 1.1) }),
   'rymd:boll': () => ({ in: [['studs', 0.3, 0, { fart: 0.9, dovt: 1400 }]], ton: () => glid(294, 494, 0.4, 0.12) }),
@@ -70,8 +70,8 @@ const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> = {
   'rymd:hakar': () => ({ in: [['klafs', 0.18]], ton: () => (glid(262, 392, 0.2, 0.1), klocka(784, 0.07, 0.08, 0.5)) }),
   'rymd:over': () => ({ ton: () => klocka(659.3, 0.06, 0, 0.5) }),
   // En sträng som spänns och en som slaknar.
-  'rymd:spand': () => ({ ton: () => (tonen(196, 392, 0.24, { typ: 'triangle', styrka: 0.17 }), glid(392, 392, 0.8, 0.1, 0.2), klocka(784, 0.08, 0.2, 0.8)) }),
-  'rymd:slak': () => ({ ton: () => tonen(392, 165, 0.42, { typ: 'triangle', styrka: 0.13 }) }),
+  'rymd:spand': () => ({ in: [['rep-knak', 0.2, 0, { fart: 0.8, dovt: 3000 }]], ton: () => (tonen(196, 392, 0.24, { typ: 'triangle', styrka: 0.17 }), glid(392, 392, 0.8, 0.1, 0.2), klocka(784, 0.08, 0.2, 0.8)) }),
+  'rymd:slak': () => ({ in: [['rep-knak', 0.13, 0, { fart: 0.6, dovt: 2000 }]], ton: () => tonen(392, 165, 0.42, { typ: 'triangle', styrka: 0.13 }) }),
   'rymd:bron': () => ({ in: [['glitter', 0.24]], ton: () => klockor([392, 523.3, 659.3, 784], 0.15, 0, 0.09, 1.1) }),
   'rymd:lattar': () => ({ in: [['svep', 0.26, 0, { fart: 0.5 }]], ton: () => (glid(98, 220, 0.9, 0.18), glid(196, 440, 0.9, 0.06)) }),
   'rymd:rekyl': () => ({ in: [['svep', 0.36, 0, { fart: 0.8 }]], ton: () => glid(220, 440, 0.34, 0.13) }),
@@ -79,18 +79,18 @@ const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> = {
   'rymd:snubblar': () => ({ in: [['svep', 0.24, 0, { fart: 1.1, dovt: 1800 }]], ton: () => (glid(560, 262, 0.34, 0.12), glid(262, 311, 0.12, 0.09, 0.4), glid(311, 262, 0.14, 0.08, 0.52)) }),
 
   // ---------- Stjärnan ----------
-  'rymd:hmpf': () => ({ ton: () => (rost([[208, 156, 0.24]], 0.15), brus(0.16, 1300, 0.13, 0.16)) }),
+  'rymd:hmpf': () => ({ in: [['snus', 0.4, 0.1, { fart: 0.5, dovt: 1500 }]], ton: () => (rost([[208, 156, 0.24]], 0.15), brus(0.16, 1300, 0.13, 0.16)) }),
   'rymd:vaknar': (_, nr) => ({
     in: [['glitter', 0.2 + nr * 0.05, 0.05]],
     ton: () => (rost([[[196, 233, 0.4]], [[196, 294, 0.32], [294, 262, 0.36]], [[262, 523, 0.36], [523, 494, 0.5]]][Math.min(2, Math.max(0, nr - 1))] as [number, number, number][], 0.13, 0.12), klockor([[392, 493.9], [392, 523.3, 659.3], [523.3, 659.3, 784, 1046.5, 1318.5]][Math.min(2, Math.max(0, nr - 1))], 0.15, 0, 0.1, 1.3)),
   }),
   'rymd:stiger': () => ({ in: [['glitter', 0.3, 0.2], ['glitter', 0.26, 0.9], ['svep', 0.55, 0.1, { fart: 0.42 }]], ton: () => (ljud.mullra(1.5, 0.42), glid(131, 523, 1.9, 0.15), glid(196, 784, 1.9, 0.06), rost([[330, 494, 0.4], [494, 659, 0.6]], 0.1, 0.5)) }),
   'rymd:lyfter': () => ({ in: [['svep', 0.6, 0, { fart: 0.5 }]], ton: () => (rost([[392, 659, 0.3], [659, 587, 0.5]], 0.11), klockor([392, 523.3, 659.3, 784, 1046.5], 0.12, 0.05, 0.09, 1)) }),
-  'rymd:stenupp': () => ({ ton: () => (glid(165, 330, 0.6, 0.1), klocka(1046.5, 0.035, 0.3, 0.5)) }),
+  'rymd:stenupp': () => ({ in: [['sten-rullar', 0.22, 0, { fart: 0.7, dovt: 620, langd: 0.6 }]], ton: () => (glid(165, 330, 0.6, 0.1), klocka(1046.5, 0.035, 0.3, 0.5)) }),
 
   // ---------- Doften av hemma ----------
   // Någon är ledsen: en lång utandning genom nosen.
-  'rymd:suck': () => ({ ton: () => (brus(0.34, 1700, 0.09), brus(0.8, 760, 0.2, 0.26), glid(262, 165, 0.75, 0.085, 0.3)) }),
+  'rymd:suck': () => ({ in: [['snus', 0.2, 0, { fart: 0.6, dovt: 2000, langd: 0.3 }], ['anga', 0.26, 0.28, { fart: 0.75, dovt: 1100 }]], annars: () => (brus(0.34, 1700, 0.09), brus(0.8, 760, 0.2, 0.26)), ton: () => (glid(262, 165, 0.75, 0.085, 0.3)) }),
   'rymd:tass': () => ({ in: [['tass-jord', 0.3, 0, { dovt: 900 }]], ton: () => (glid(196, 196, 1.5, 0.075, 0.1), glid(261.6, 261.6, 1.6, 0.075, 0.35), glid(329.6, 329.6, 1.8, 0.07, 0.6)) }),
   'rymd:kassen': () => ({ in: [['glitter', 0.12]], ton: () => klockor([523.3, 784], 0.07, 0.1, 0.16, 0.9) }),
   'rymd:upp': () => ({ in: [['plopp', 0.32, 0, { fart: 0.75 }]], ton: () => glid(330, 523, 0.4, 0.06, 0.04) }),
@@ -107,7 +107,7 @@ export function rymdljud(h: Handelse, liten: boolean, sida: number) {
 }
 
 /** Tassarna trycker ner stoftet: mjuka, dova steg. */
-export const manstass = (liten: boolean, styrka: number) => void spela('tass-jord', { styrka: (liten ? 0.13 : 0.19) * styrka, fart: liten ? 1 : 0.8, dovt: liten ? 1500 : 1100, slump: 0.12 });
+export const manstass = (liten: boolean, styrka: number) => void spela('tass-sand', { styrka: (liten ? 0.13 : 0.19) * styrka, fart: liten ? 0.95 : 0.76, dovt: liten ? 1700 : 1200, slump: 0.12 });
 
 let nynnTid = 1.6, nynnNr = 0, sista = 0;
 /**
@@ -135,8 +135,9 @@ export function snark(dt: number, nara: number) {
   if (nara < 0.05) return void (snarkTid = Math.min(snarkTid, 1));
   if ((snarkTid -= dt) > 0) return;
   snarkTid = 3.9;
-  tonen(104, 131, 0.9, { typ: 'triangle', styrka: 0.1 * nara });
-  brus(0.9, 300, 0.14 * nara, 0.05);
-  tonen(880, 1175, 0.5, { typ: 'sine', styrka: 0.014 * nara, om: 1.15 });
-  tonen(131, 98, 1, { typ: 'triangle', styrka: 0.075 * nara, om: 1.3 });
+  const riktig = spela('snark', { styrka: 0.3 * nara, fart: 0.74, dovt: 900 }), s = riktig ? 0.45 : 1;
+  tonen(104, 131, 0.9, { typ: 'triangle', styrka: 0.1 * nara * s });
+  if (!riktig) brus(0.9, 300, 0.14 * nara, 0.05);
+  tonen(880, 1175, 0.5, { typ: 'sine', styrka: 0.014 * nara, om: riktig ? 1.6 : 1.15 });
+  tonen(131, 98, 1, { typ: 'triangle', styrka: 0.075 * nara * s, om: riktig ? 2 : 1.3 });
 }

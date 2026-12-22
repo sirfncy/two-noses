@@ -38,7 +38,7 @@ export const KAPITLETS: Record<string, string[]> = {
   hav: ['ekolod', 'plums-liten', 'tass-sand', 'mas', 'vagor', 'val'],
   fabrik: ['band', 'press', 'hicka', 'rap', 'kex', 'skaka', 'anga', 'ding', 'kugg'],
   fjall: ['tass-sno', 'slade', 'is-knak', 'is-klirr', 'snoras', 'rep-knak', 'bjallror'],
-  rymd: ['tass-sand', 'raket-start', 'raket', 'surr'],
+  rymd: ['tass-sand', 'raket-start', 'raket', 'surr', 'snoras', 'tass-sno', 'is-knak', 'skaka', 'anga', 'snark', 'rep-knak'],
   kontor: ['hjul', 'flakt', 'skrivare', 'haft', 'tangenter', 'hissping', 'papper', 'persienn', 'bok', 'telefon', 'skratt'],
 };
 /** Filerna till varje ljud, i ordning. */
