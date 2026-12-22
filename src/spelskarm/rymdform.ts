@@ -181,16 +181,16 @@ export class Kudde {
     for (let s = 0; s <= UT; s++) for (let k = 0; k < RUNT; k++) {
       const v = (s / UT) * PI, a = (k / RUNT) * 2 * PI, q = max(0.002, sin(v)) ** 0.8, R = udd(a) * q;
       this.bas.push(sin(a) * R, cos(a) * R, cos(v) * tjock * (1 - 0.34 * q * ((udd(a) - 0.64) / 0.36)));
-      if (s < UT) index.push(s * RUNT + k, (s + 1) * RUNT + k, s * RUNT + ((k + 1) % RUNT), s * RUNT + ((k + 1) % RUNT), (s + 1) * RUNT + k, (s + 1) * RUNT + ((k + 1) % RUNT));
+      if (s < UT) index.push(s * RUNT + k, s * RUNT + ((k + 1) % RUNT), (s + 1) * RUNT + k, s * RUNT + ((k + 1) % RUNT), (s + 1) * RUNT + ((k + 1) % RUNT), (s + 1) * RUNT + k);
     }
     this.lage = new Float32Array(n * 3);
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.lage, 3)).setAttribute('color', new THREE.BufferAttribute(farg, 3)).setIndex(index);
     this.forma({ slok: 0, strack: 0, andas: 0, vinkar: 0 }, 0);
     this.g = new THREE.Group();
-    const m = new THREE.Mesh(this.geo, malatMaterial('stjarna', `float hojd=vQ.y/${'R'};
-vec3 slackt=mix(${glsl('#7c7f9f')},${glsl('#b9bcd2')},smoothstep(-.9,.9,hojd+n3(vQ*1.4)*.5-.25)),tand=mix(${glsl('#ffbe35')},${glsl('#fff08a')},smoothstep(-.95,.55,hojd));
+    const m = new THREE.Mesh(this.geo, malatMaterial('stjarna', `float hojd=vQ.y/stor;
+vec3 slackt=mix(${glsl('#7c7f9f')},${glsl('#b9bcd2')},smoothstep(-.9,.9,hojd+n3(vQ*1.4/stor)*.5-.25)),tand=mix(${glsl('#ffbe35')},${glsl('#fff08a')},smoothstep(-.95,.55,hojd));
 diffuseColor.rgb=mix(slackt,tand,ljus);
-totalEmissiveRadiance+=tand*ljus*ljus*.42;`.replace('R', this.r.toFixed(3)), { huvud: 'uniform float ljus;\n', uniformer: { ljus: this.ljus } })), k = new THREE.Mesh(this.geo, kontur(kant));
+totalEmissiveRadiance+=tand*ljus*ljus*.42;`, { huvud: 'uniform float ljus,stor;\n', uniformer: { ljus: this.ljus, stor: { value: this.r } } })), k = new THREE.Mesh(this.geo, kontur(kant));
     m.castShadow = m.receiveShadow = true;
     m.frustumCulled = k.frustumCulled = false;
     this.g.add(m, k);
@@ -285,10 +285,22 @@ export class Ansikte {
 }
 
 // ---------- Stenarna ----------
+const TON = [MAN.ljus, MAN.yta, MAN.skugga, '#6d6f90'].map((f) => new THREE.Color(f)), KRITA = new THREE.Color('#eceef9');
+/** Månsten i mjuka penseldrag: 0 är ljust, 1 i skugga och över 1 riktigt mörkt. Under 0 är det krita, som på alla överkanter. */
+export function manton(f: number, x: number, y: number, z: number, ut = new THREE.Color()): THREE.Color {
+  const q = f + (brus(x * 1.1, y * 1.3 + 3, z * 1.1) - 0.5) * 0.7 + (brus(x * 3.1, y * 3.1, z * 3.1) - 0.5) * 0.3;
+  return q < 0 ? ut.copy(TON[0]).lerp(KRITA, klam(-q * 3)) : q < 0.5 ? ut.lerpColors(TON[0], TON[1], q * 2) : q < 1 ? ut.lerpColors(TON[1], TON[2], q * 2 - 1) : ut.lerpColors(TON[2], TON[3], klam(q - 1));
+}
+/** Målar en form som redan har sina riktningar, med en färg för varje hörn. */
+export function malad(g: G, farg: (x: number, y: number, z: number) => THREE.Color): G {
+  const p = g.attributes.position, a = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) farg(p.getX(i), p.getY(i), p.getZ(i)).toArray(a, i * 3);
+  return g.setAttribute('color', new THREE.BufferAttribute(a, 3)).setAttribute('kontur', g.attributes.normal);
+}
 /** Riktningar jämnt runt om en kula. */
 const runtom = (i: number, n: number, nr: number) => { const y = 1 - (2 * (i + 0.5)) / n, a = i * 2.39996 + nr; return [cos(a) * sqrt(1 - y * y), y, sin(a) * sqrt(1 - y * y)] as const; };
 /** En rund månsten med små mjuka kratrar. `platt` trycker ihop den på höjden. */
-export function manssten(r: number, nr: number, { platt = 1, grovt = 0.085, ton = [MAN.ljus, MAN.yta, MAN.skugga] as readonly [string, string, string] } = {}): G {
+export function manssten(r: number, nr: number, { platt = 1, grovt = 0.085, ton = null as readonly [string, string, string] | null } = {}): G {
   // Runt midjan är den slät, för där sitter bandet.
   const gropar = Array.from({ length: 11 }, (_, i) => ({ n: runtom(i, 11, nr), w: 0.2 + slump(i, nr) * 0.24 })), slatt = (y: number, l: number) => mjuk((abs(y / l) - 0.2) / 0.22), djup = (x: number, y: number, z: number, l: number) => {
     let ut = 0, inne = 0;
@@ -304,11 +316,13 @@ export function manssten(r: number, nr: number, { platt = 1, grovt = 0.085, ton 
     return [ut * s, inne * s];
   };
   const falt: Falt = (x, y0, z) => { const y = y0 / platt, l = hypot(x, y, z) || 1e-3; return (l - r * (1 + (brus((x / l) * 1.7 + nr, (y / l) * 1.7, (z / l) * 1.7) - 0.5) * 0.11 * slatt(y, l) + djup(x, y, z, l)[0])) * min(1, platt * 1.15); };
-  const g = mala(nat(falt, [[-r * 1.2, -r * 1.2 * platt, -r * 1.2], [r * 1.2, r * 1.2 * platt, r * 1.2]], grovt * max(0.7, r)), (x, y0, z) => {
+  const g = nat(falt, [[-r * 1.2, -r * 1.2 * platt, -r * 1.2], [r * 1.2, r * 1.2 * platt, r * 1.2]], grovt * max(0.7, r));
+  // Vanliga stenar är målade som marken. De som har egna färger, som osten, får dem i tre lager.
+  if (!ton) return malad(g, (x, y0, z) => { const y = y0 / platt, l = hypot(x, y, z) || 1, inne = djup(x, y, z, l)[1]; return manton(0.34 - (y / l) * 0.8 + mjuk(inne * 3) * 0.75, x + nr, y, z, new THREE.Color()); });
+  return mala(g, (x, y0, z) => {
     const y = y0 / platt, l = hypot(x, y, z) || 1, inne = djup(x, y, z, l)[1], f = y / l + (brus(x * 2.2, y * 2.2 + nr, z * 2.2) - 0.5) * 0.7;
     return inne > 0.12 ? ton[2] : f > 0.15 ? ton[0] : f > -0.55 ? ton[1] : ton[2];
   });
-  return g;
 }
 /** Bandet med prickar runt en sten, i färgen på den hund som kan ta tag i den. */
 export function stenband(radie: (y: number) => number, y0: number, y1: number, farg: string, prickar = 14): G[] {

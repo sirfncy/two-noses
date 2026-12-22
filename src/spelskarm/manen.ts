@@ -1,0 +1,110 @@
+import * as THREE from 'three';
+import type { Bana, Block } from '../regler/bana';
+import type { Rymd } from '../regler/rymd';
+import type { Varld } from '../regler/varld';
+import { KLIPPAN, KRATERN, MELLAN, RINGEN } from '../varldar/manen';
+import { ihop, kantad, pa, sak, slump } from './former';
+import type { Bilden, Kapitelvy } from './kapitelvy';
+import { blaset, bollen, flaggan, osten, varelserna } from './manliv';
+import { manfarg, Manmark, type Krater } from './manmark';
+import { nat, smalt, type Falt } from './mjuk';
+import { Rok } from './rok';
+import { Gnistor, klam, malad, manssten, manton, mjuk, type Man } from './rymdform';
+import { Jorden, stjarnor, stjarnstraket } from './rymdhimmel';
+import { skallringarna, stenarna, stjarnbarnen, svansarna } from './svavvy';
+import type { Pensel, Varldsvy } from './varldsvy';
+
+/** Kapitel 7 i bild: marken, himlen och allt som svävar. Varje pussel ritas i en egen fil, och den här håller ihop dem. */
+type G = THREE.BufferGeometry;
+const { sin, cos, abs, max, hypot, atan2 } = Math;
+
+/** Kratrarna som bara syns: den stora runt stjärnan, den låga på den mörka sidan och små som hundarna springer genom. */
+const KRATRAR: Krater[] = [
+  { x: KRATERN.x, z: KRATERN.z, r: KRATERN.r + 0.25, djup: 0, kant: 3.6, oppning: KRATERN.oppning },
+  { x: RINGEN.x, z: RINGEN.z, r: 12.6, djup: 0, kant: 1.5, oppning: 0.95 },
+  ...([
+    [7.4, -4.4, 2.6], [-11.6, 3.4, 2.4], [-5.2, -21, 1.9], [9.8, -36.4, 2.6], [-9.8, -34.6, 2],
+    [-7.6, -51, 2.4], [8.6, -65.8, 2.7], [-6.4, -67.2, 1.8],
+    [-7.4, -109.6, 2], [6.6, -115.8, 2.3], [-7.8, -146.4, 3], [8.4, -140, 2.5], [9.6, -150.2, 2],
+    [7.4, -224.4, 2.1], [-6.2, -226.6, 2.3], [-9.6, -267, 2.2], [9.4, -269.4, 2.8],
+    [-6.4, -411.6, 2.1], [7.2, -412.6, 2.5],
+  ] as [number, number, number][]).map(([x, z, r]) => ({ x, z, r, djup: 0.16 + r * 0.09, kant: 0.1 + r * 0.05 })),
+];
+
+/** En ö som svävar: platt ovanpå och rundad under, som en gammal tand. */
+function svavo(r: number, djup: number, nr: number): G {
+  const falt: Falt = (x, y, z) => {
+    const a = hypot(x, z), v = atan2(z, x), R = r * (1 + 0.035 * sin(v * 3 + nr) + 0.025 * sin(v * 5 + nr * 2)), f = klam(-y / djup), smal = R * (1 - f ** 1.7) + 0.12 * sin(v * 4 + y * 3 + nr) * f;
+    return max(a - smal, y + 0.02 * (1 - klam(a / R)), -y - djup) + 0.14 * (1 - klam(abs(y) / 0.2)) * mjuk((a / R - 0.88) / 0.12);
+  };
+  return malad(nat(falt, [[-r - 0.4, -djup - 0.3, -r - 0.4], [r + 0.4, 0.3, r + 0.4]], 0.15), (x, y, z) => manton(y > -0.14 ? (hypot(x, z) > r * 0.86 ? -0.5 : 0.12) : 0.45 - (y / djup) * 1.5, x, y, z, new THREE.Color()));
+}
+/** En brant, knölig kulle med en krater högst upp. Knölarna växer ihop med den, så att inget är rakt. */
+function kulle(r: number, h: number, nr: number): G {
+  const knolar = Array.from({ length: 9 }, (_, i) => { const a = i * 2.4 + nr, f = 0.28 + slump(i, nr) * 0.62; return [cos(a) * r * (0.98 + f * 0.24), -h * f, sin(a) * r * (0.98 + f * 0.24), r * (0.2 + slump(i, nr + 3) * 0.2)] as const; });
+  const falt: Falt = (x, y, z) => {
+    const a = hypot(x, z), v = atan2(z, x), f = klam(-y / h), R = r * (1.02 + 0.1 * sin(f * 5.5 + nr) * f + 0.5 * f ** 2.6) + 0.12 * sin(v * 3 + nr + y * 0.5) * f;
+    // Överkanten är rund, och mitten sjunker in en aning.
+    let d = max(a - R + 0.3 * mjuk(1 - klam(-y / 0.5)), y - 0.06 * mjuk((a / r - 0.5) / 0.2) + 0.05);
+    for (const [kx, ky, kz, kr] of knolar) d = smalt(d, hypot(x - kx, y - ky, z - kz) - kr, 0.7);
+    return max(d, -y - h - 0.4);
+  };
+  return malad(nat(falt, [[-r * 1.75, -h - 0.6, -r * 1.75], [r * 1.75, 0.4, r * 1.75]], 0.17), (x, y, z) => { const a = hypot(x, z) / r; return manton(y > -0.2 ? (a > 0.66 ? -0.6 : 1.1) : -0.1 - (y / h) * 1.05, x, y, z, new THREE.Color()); });
+}
+
+const vyer = new WeakMap<Varldsvy, Man>();
+export const manen = (vy: Varldsvy) => vyer.get(vy)!;
+
+function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
+  const r = vy.v.egna as Rymd, mark = new Manmark(b, KRATRAR), m: Man = { vy, r, mark, gnistor: new Gnistor(), stoft: new Rok(), efter: [] };
+  vyer.set(vy, m);
+  for (const { g, z, d } of mark.bygg()) {
+    const yta = new THREE.Mesh(g, manfarg);
+    yta.receiveShadow = true;
+    vy.rot.add(yta);
+    vy.bitar.push({ g: yta, z, d });
+  }
+  const topp = (z: number) => b.block.find((q) => q.typ === 'mark' && abs(z - q.z) < q.d / 2)?.topp ?? 0;
+  vy.sank = (i) => { const h = vy.v.hundar[i]; return h.ombord ? 0 : -mark.under(h.x, h.z) * klam(1 - (h.y - topp(h.z)) / 1.6); };
+  // Himlen: stjärnstråket längst bort, stjärnorna och jorden till vänster.
+  const jord = new Jorden(9);
+  jord.g.position.set(-46, 25, -128);
+  vy.fjarran.add(stjarnstraket(166), stjarnor(900, 164, true), jord.g);
+  stenarna(m);
+  skallringarna(m);
+  stjarnbarnen(m);
+  svansarna(m);
+  varelserna(m, pensel);
+  blaset(m, pensel);
+  osten(m);
+  bollen(m);
+  flaggan(m);
+  vy.rot.add(m.gnistor.m, m.stoft.m);
+}
+
+function block(vy: Varldsvy, q: Block, _nr: number, _pensel: Pensel) {
+  if (q.typ !== 'hylla') return true;
+  if (q.z === MELLAN.z) {
+    const smasten = Array.from({ length: 6 }, (_, i) => { const a = i * 1.05 + 0.5, r = MELLAN.r * (0.9 + slump(i, 3) * 0.6); return kantad(pa(manssten(0.16 + slump(i, 5) * 0.22, i + 20, { grovt: 0.14 }), cos(a) * r, -1.7 - slump(i, 4) * 1.5, sin(a) * r)); });
+    vy.lagg(sak(ihop([kantad(svavo(MELLAN.r + 0.08, 2.7, 2)), ...smasten]), 0.055), q.x, q.topp, q.z);
+  } else vy.lagg(sak(kulle(q.b / 2, q.topp - KLIPPAN.topp, q.x), 0.055), q.x, q.topp, q.z);
+  return true;
+}
+
+/** Bilden ligger lägre än vanligt, så att himlen syns och höjden på hoppen märks. */
+function kamera(v: Varld): ReturnType<NonNullable<Kapitelvy['kamera']>> {
+  void v;
+  return { bort: 2, hojd: 0.44, titt: 1.9 };
+}
+
+function rita(vy: Varldsvy, bild: Bilden, t: number, dt: number) {
+  const m = manen(vy);
+  // Månen har inga moln.
+  vy.fjarran.children.at(-1)!.visible = false;
+  for (const f of m.efter) f(bild, t, dt);
+  m.stoft.steg(dt);
+  m.gnistor.klart(dt);
+}
+
+export const manvyn: Kapitelvy = { egenLuft: true, bygg, block, kamera, rita };
+

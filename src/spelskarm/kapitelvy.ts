@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import type { Bana, Block } from '../regler/bana';
 import type { Handelse, Varld } from '../regler/varld';
 import type { Hund } from './hund';
+import { manvyn } from './manen';
 import type { Pensel, Varldsvy } from './varldsvy';
 import type { Vy } from './vy';
 
@@ -26,4 +27,4 @@ export interface Kapitelvy {
   /** Kapitlet har sin egen luft: inga fjärilar och inget pollen. */
   egenLuft?: boolean;
 }
-export const KAPITELVYER: Partial<Record<Bana['miljo'], Kapitelvy>> = {};
+export const KAPITELVYER: Partial<Record<Bana['miljo'], Kapitelvy>> = { rymd: manvyn };

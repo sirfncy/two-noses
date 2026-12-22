@@ -39,7 +39,7 @@ export function stjarnstraket(r: number, styrka = 1) {
     fragmentShader: `${BRUS}uniform float styrka;varying vec3 vP;
 void main(){vec3 d=normalize(vP),n=normalize(vec3(.62,.66,-.2));float a=dot(d,n)+.16+(n3(d*3.1)-.5)*.34,b=exp(-a*a*22.),lapp=n3(d*vec3(7.,9.,7.)+3.)*.62+n3(d*19.)*.38;
 vec3 f=mix(${glsl('#3a3678')},${glsl('#7a72c8')},smoothstep(.35,.75,lapp));f=mix(f,${glsl('#e2a9d6')},smoothstep(.62,.86,lapp)*b*.7);
-float al=b*smoothstep(.22,.72,lapp)*.62*styrka;if(al<.004)discard;gl_FragColor=vec4(f,al);
+float al=b*smoothstep(.22,.72,lapp)*.62*styrka*smoothstep(.02,.16,d.y);if(al<.004)discard;gl_FragColor=vec4(f,al);
 #include <colorspace_fragment>
 }`,
   }));

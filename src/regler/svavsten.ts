@@ -28,6 +28,8 @@ export interface Stendata {
   nar?: number;
   /** Dit datorns hund går med den. */
   sta?: [number, number];
+  /** När den lyktan har vaknat behövs stenen inte mer. Då glider den undan och ställer sig här. */
+  bort?: { lykta: string; x: number; z: number };
 }
 
 export class Svavsten {
@@ -50,6 +52,11 @@ export class Svavsten {
     this.x = s.x;
     this.z = s.z;
     this.y = Svavsten.hojd(s);
+  }
+  /** Behövs inte mer: den som står i vägen glider undan. */
+  undan(direkt = false) {
+    this.fardig = true;
+    if (direkt && this.s.bort) (this.x = this.s.bort.x), (this.z = this.s.bort.z);
   }
   /** Mittens höjd från början. */
   static hojd(s: Stendata) {
@@ -86,7 +93,7 @@ export class Svavsten {
         this.broms(suger ? 13 : 5);
       } else {
         if (s.gungar) (this.sitter = false), this.fjadra(s.x + Math.sin(this.t * 0.95) * s.gungar, s.z, 9);
-        else if (s.fjadrar || this.fardig) (this.sitter = false), this.fjadra(s.x, s.z, this.fardig ? 7 : 16);
+        else if (s.fjadrar || this.fardig) { const { x, z } = (this.fardig && s.bort) || s; (this.sitter = false), this.fjadra(x, z, this.fardig ? 7 : 16); }
         else if (this.sitter) this.fjadra(plats![0], plats![1], 20);
         this.broms(s.fjadrar || s.gungar || this.sitter || this.fardig ? 6 : 1.6);
       }

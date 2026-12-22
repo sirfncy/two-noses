@@ -12,7 +12,6 @@ import { Ansikte, Band, BLATT, CITRON, GULT, Jamn, klam, Kudde, kurvan, MAN, man
 /** Det som svävar på månen: stenarna, ringarna av ljus som är Echos skall, stjärnbarnen och svansarna av stjärnstoff. */
 type G = THREE.BufferGeometry;
 const { sin, cos, PI, abs, max, min, hypot, sqrt, floor } = Math, I = INST.rymd;
-const UPP = new THREE.Vector3(0, 1, 0);
 
 // ---------- Stenarna ----------
 /** En platt sten att stå på, med runda kanter och en tass på ovansidan för den som ska upp. */
@@ -170,7 +169,7 @@ function spaprickar(m: Man, echo: 0 | 1) {
 
 // ---------- Stjärnbarnen ----------
 /** En liten rund pall av månsten som ett stjärnbarn sitter på. */
-const pall = (h: number, nr: number) => sak(svarv([[0, h], [0.3, h], [0.4, h - 0.05], [0.4, h - 0.13], [0.3, h - 0.22], [0.27, h * 0.45], [0.36, 0.14], [0.5, 0.02], [0.52, -0.12], [0, -0.12]].map(([x, y]): [number, number] => [x * (1 + 0.06 * sin(y * 9 + nr)), y]), (_, y) => (y > h - 0.1 ? '#eceef9' : y > h * 0.4 ? MAN.ljus : MAN.yta), 22), 0.045);
+const pall = (h: number, nr: number) => sak(svarv([[0, -0.12], [0.52, -0.12], [0.5, 0.02], [0.36, 0.14], [0.27, h * 0.45], [0.3, h - 0.22], [0.4, h - 0.13], [0.4, h - 0.05], [0.3, h], [0, h]].map(([x, y]): [number, number] => [x * (1 + 0.06 * sin(y * 9 + nr)), y]), (_, y) => (y > h - 0.1 ? '#eceef9' : y > h * 0.4 ? MAN.ljus : MAN.yta), 22), 0.045);
 /** De små stjärnorna som sover på kanten. Ett skall som når fram väcker dem. */
 export function stjarnbarnen(m: Man) {
   const { vy, r, gnistor } = m;
@@ -277,4 +276,3 @@ function svansen(m: Man, q: Stjarnsvans) {
   });
 }
 const mal2 = new THREE.Color();
-export { UPP };

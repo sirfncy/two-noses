@@ -84,6 +84,7 @@ export class Rymd implements Tillagg {
     this.stenar = d.stenar.map((s) => { const h = s.hiss ?? s.r; return new Svavsten(s, bygg.rund(s.x, Svavsten.hojd(s) + h, s.z, s.r, h * 2, !s.ballong)); });
     this.svansar = d.svansar.map((s) => new Stjarnsvans(s));
     for (const l of d.lyktor) if (bygg.lost(l.id)) this.vakna.add(l.id);
+    for (const q of this.stenar) if (q.s.bort && this.vakna.has(q.s.bort.lykta)) q.undan(true);
     for (const q of this.svansar) if (bygg.lost(q.s.id)) (q.klar = true), (q.nu = q.s.stopp.length - 1), (q.hall = -1);
     this.bro = new Skallbro(this, d.bro);
     this.planet = new Planet(this, d.planet);
@@ -350,8 +351,11 @@ export class Rymd implements Tillagg {
     this.vakna.add(l.id);
     this.bygg.hand('rymd:lykta', l.x, l.y, l.z);
     this.bygg.framsteg();
-    // Spegeln som behövdes glider hem igen.
-    for (const q of this.stenar) if (q.s.nar === undefined && q.s.mot && q.halls) (q.fardig = true), (this.v.hundar[this.kada].fast = ''), this.bygg.slapp(this.kada);
+    // Spegeln som behövdes glider hem igen, och den som skymde glider undan.
+    for (const q of this.stenar) if ((q.s.nar === undefined && q.s.mot && q.halls) || q.s.bort?.lykta === l.id) {
+      q.undan();
+      if (q.halls) (this.v.hundar[this.kada].fast = ''), this.bygg.slapp(this.kada);
+    }
   }
   /** Mot något runt: ut igen åt andra hållet, som ljus mot en kula. */
   studsa(q: Skallring, x: number, z: number, id: string, pa: boolean) {

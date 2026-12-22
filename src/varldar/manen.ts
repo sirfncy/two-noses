@@ -13,6 +13,8 @@ import { BREDD, mark, over, rad, vid, type H } from './delar';
 const { rymd: I } = INST;
 /** Raketen som de kom i. Den står kvar bredvid vägen. */
 export const RAKET = { x: -5.6, z: -2.4, r: 1.05 };
+/** Flaggan med tassen, på andra sidan vägen. */
+export const FLAGGAN = { x: 5.6, z: -7.2 };
 /** Kratrarna som går tvärs över vägen: fram- och bakkanten. */
 export const KRATRAR: [number, number][] = [[-13, -17.4], [-25, -30.6], [-70, -106], [-123, -136.5], [-158, -222], [-237, -263], [-308, -408], [-422, -445]];
 /** Klippan tvärs över vägen, och platån ovanpå den. */
@@ -49,7 +51,7 @@ const rymd: Rymddata = {
   stenar: [
     // Hissen upp på klippan, och stenen som skymmer lyktan där uppe.
     { id: 'hissen', x: -2.4, z: -43.3, r: 1.3, hiss: 0.45, ballong: [KLIPPAN.topp - 0.45, 0.5] },
-    { id: 'skymmer', x: 0, z: -63.4, r: 1, mark: KLIPPAN.topp, fjadrar: true, sta: [5.4, -61.4] },
+    { id: 'skymmer', x: 0, z: -63.4, r: 1, mark: KLIPPAN.topp, fjadrar: true, sta: [5.4, -61.4], bort: { lykta: 'lyktan', x: 6.2, z: -61.8 } },
     // Spegeln som gungar ute över den stora kratern, framför stjärnbarnet som tittar bort. Kåda håller den still.
     { id: 'vandaren', x: -1.2, z: -161.2, r: 0.95, plats: [-1.2, -161.2], mot: [4.7, 1.2, -156.4], gungar: 2.2 },
     // Stjärnans tre väckningar: spegeln, proppen och den som vill uppåt.
@@ -78,7 +80,7 @@ const rymd: Rymddata = {
   ost: { x: 8.2, z: -21.2, r: 0.95 },
   boll: { x: -6.5, z: -115.5, yta: [-13, 13, -122, -107.4] },
   varelser: [[-7.2, -40.4], [-8.6, -8.4], [-9.4, -21.6], [10.4, -10.4], [9.5, -113], [-9.6, -118.6], [8.8, -231.6], [11, -225.6], [-10.2, -417.4], [9.8, -418.6]],
-  runda: [[RAKET.x, RAKET.z, RAKET.r], ...KULLAR.map(([x, , z, r]): [number, number, number] => [x, z, r])],
+  runda: [[RAKET.x, RAKET.z, RAKET.r], [FLAGGAN.x, FLAGGAN.z, 0.2], ...KULLAR.map(([x, , z, r]): [number, number, number] => [x, z, r])],
   oar: [[MELLAN.x, MELLAN.topp, MELLAN.z, MELLAN.r]],
   hangben: { nr: 2, sten: 'gommer', ner: 0.75 },
 };
@@ -213,6 +215,7 @@ export const manen = tomBana({
   block: [
     mark(10, -13), mark(-17.4, -25), mark(-30.6, -47), mark(KLIPPAN.z, KLIPPAN.slut, KLIPPAN.topp), mark(-106, -123), mark(-136.5, -158), mark(-222, -237), mark(-263, -308), mark(-408, -422), mark(-445, -476),
     { x: RAKET.x, topp: 5, z: RAKET.z, b: RAKET.r * 2, h: 5.5, d: RAKET.r * 2, typ: 'osynlig', rund: true },
+    { ...FLAGGAN, topp: 3, b: 0.24, h: 3.5, d: 0.24, typ: 'osynlig', rund: true },
     rund(MELLAN.x, MELLAN.topp, MELLAN.z, MELLAN.r, 1.4),
     ...KULLAR.map(([x, topp, z, r]) => rund(x, topp, z, r, topp - KLIPPAN.topp + 0.5)),
     ...vaggar(KRATERN.x, KRATERN.z, KRATERN.r + 0.25, KRATERN.oppning, 18),
