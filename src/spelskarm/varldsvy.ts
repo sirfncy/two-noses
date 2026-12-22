@@ -66,7 +66,8 @@ export interface Pensel { stort: (z: number, ...g: G[]) => void; smatt: (z: numb
 /** Ritar en värld ur samma data som reglerna använder. */
 export class Varldsvy {
   readonly rot = new THREE.Group();
-  private fjarran = new THREE.Group();
+  /** Himlen, kullarna och molnen längst bort. */
+  readonly fjarran = new THREE.Group();
   /** Gräsmattan mellan husets dörr och banans början. Syns bara när öppningens kamera åker ut. */
   readonly gard = new THREE.Group();
   readonly bitar: { g: THREE.Object3D; z: number; d?: number; klipp?: Klipp }[] = [];
@@ -100,7 +101,7 @@ export class Varldsvy {
     this.godis();
     this.jordhogar();
     if (b.miljo === 'tradgard') grasmattan(this, b);
-    this.luften();
+    if (!KAPITELVYER[b.miljo]?.egenLuft) this.luften();
     this.plask = plasken(this);
     porlet(this);
     // Damm, vattenstänk och gnistor delar på ett enda ritanrop.

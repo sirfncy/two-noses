@@ -30,10 +30,10 @@ if (typeof document !== 'undefined') {
   });
 }
 
-/** En ton som glider från en höjd till en annan. */
-export function tonen(fran: number, till: number, langd: number, o: { typ?: OscillatorType; styrka?: number; om?: number } = {}) {
+/** En ton som glider från en höjd till en annan. Den är lite olika varje gång, utom när den är `ren` och ska stämma med andra. */
+export function tonen(fran: number, till: number, langd: number, o: { typ?: OscillatorType; styrka?: number; om?: number; ren?: boolean } = {}) {
   if (ctx?.state !== 'running') return;
-  const t = ctx.currentTime + (o.om ?? 0), q = ctx.createOscillator(), g = ctx.createGain(), v = 0.97 + Math.random() * 0.06;
+  const t = ctx.currentTime + (o.om ?? 0), q = ctx.createOscillator(), g = ctx.createGain(), v = o.ren ? 1 : 0.97 + Math.random() * 0.06;
   q.type = o.typ ?? 'triangle';
   q.frequency.setValueAtTime(fran * v, t);
   q.frequency.exponentialRampToValueAtTime(till * v, t + langd);
@@ -198,6 +198,7 @@ const riktigt = (namn: string, o: Sa, annars: () => unknown) => void (spela(namn
 const BAKGRUND: Record<string, { namn: string; styrka: number; djur?: string; ofta?: number; vatten?: number }> = {
   tradgard: { namn: 'miljo-tradgard', styrka: 0.13, djur: 'fagel', ofta: 9, vatten: 0.16 },
   aker: { namn: 'miljo-aker', styrka: 0.15, djur: 'fagel', ofta: 13, vatten: 0.16 },
+  skog: { namn: 'miljo-natt', styrka: 0.16, vatten: 0.1 },
 };
 let platsen: (typeof BAKGRUND)[string] | undefined, djurTid = 0;
 

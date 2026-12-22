@@ -47,6 +47,8 @@ export interface HundLage {
   ombord: string;
   /** Hur långt hunden har slagit runt i luften, i radianer. */
   snurr: number;
+  /** Smyger med magen nära marken, från 0 till 1. */
+  smyg?: number;
   /** Så länge den har druckit ur en vattenskål, i sekunder, eller noll. */
   dricker: number;
   /** Numret på skålen den dricker ur eller nyss drack ur, eller -1 när den har gått därifrån. */

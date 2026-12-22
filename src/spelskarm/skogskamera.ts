@@ -1,0 +1,73 @@
+import * as THREE from 'three';
+import { INST } from '../installningar';
+import { iSkogen, langsVagen, mjukt, type UgglaLage } from '../regler/skogen';
+import type { Varld } from '../regler/varld';
+import { dimma } from './former';
+import type { Bilden } from './kapitelvy';
+import { LANDSKAP } from './landskap';
+import { gryning } from './skogsmark';
+import { sjunken } from './skogshimmel';
+import type { Varldsvy } from './varldsvy';
+
+/** Vart bilden tittar i bokskogen: upp längs stammarna när Kåda klättrar, upp mot ugglan, och runt henne under flygturen. */
+const klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), LANDAR = 19.6, VAKNAR = INST.skog.uggla.vaknar;
+
+/** Hur mycket dimman har lättat, från 0 till 1. Hennes första vingslag blåser undan den, och när de har landat lägger den sig igen. */
+export const dimlatt = (u: UgglaLage) => (u.lage === 'hemma' ? 1 - mjukt(klam(u.t / 3)) : u.lage === 'flyger' ? mjukt(klam((u.t + 1.4) / 3)) : u.lage === 'vaknar' ? mjukt(klam((u.t - VAKNAR + 1.4) / 3)) : 0);
+
+/** Så långt bakom hundarna det behöver ritas under flygturen. Bakåt tittar kameran bara mitt i turen, när månen står bakom henne. */
+export const bakom = (u: UgglaLage) => (u.lage === 'flyger' && u.t > 7 && u.t < 14.5 ? 90 : 34);
+
+/** Avvikelsen från spelets vanliga kamera. */
+export function skogskameran(v: Varld) {
+  const s = iSkogen(v), u = s.uggla, [a, b] = v.hundar, z = (a.z + b.z) / 2, y = Math.max(0, Math.min(a.y, b.y)), stam = s.stammar.find((q) => q.fas), kl = v.hundar[v.med('klibb')];
+  // Den som klättrar och den som lyser nerifrån ska båda synas.
+  if (stam) return { y: Math.min(1.6, kl.y * 0.24), bort: 1 + kl.y * 0.42, titt: 0.3 + kl.y * 0.2 };
+  // Vid havet ligger kameran lågt, så att gryningen syns vid horisonten.
+  if (u.lage === 'hemma' || u.lage === 'flyger') return { y: y - 4.2, bort: 1.5, titt: 5.4 };
+  const nara = mjukt(klam((-268 - z) / 15));
+  return nara > 0 ? { y: y - 3.4 * nara, bort: 3 * nara, titt: 5.5 * nara } : null;
+}
+
+/** Flygturens kamera. Platserna räknas från grenen: tid, var kameran är och vad den tittar på. Före noll vaknar hon. */
+const FILMEN: [t: number, kam: [number, number, number], mot: [number, number, number]][] = [
+  // Hon vaknar, sträcker ut vingarna och lyfter.
+  [-5, [0.4, 3.6, 14], [0, 3.6, -6.8]], [-3.7, [1.4, 2.3, 9.8], [0, 5.1, -6.8]], [-2.1, [0.9, 2, 11.5], [0, 5.3, -6]], [0, [-1, 1.8, 17], [0, 5.6, -1.5]], [2, [0.6, 2.4, 21], [0, 5.4, 0]],
+  // Ut över kanten: rakt ner i djupet, och sedan ut åt sidan med månen bakom.
+  [4, [3, 6, 21], [0, 4.4, -1]], [6, [10.5, 13, 15], [-0.5, 1.6, -6]], [7.2, [17, 10.5, 9], [-1, 3.2, -3]], [9, [22.5, 5.4, 1], [-1, 5.6, 0]], [11, [20.5, 5.4, -8], [-1, 5.2, 0]],
+  // In mot gryningen och havet.
+  [13.2, [14, 8.4, 12], [0, 4, -5]], [15.2, [4, 9, 20], [0, 2.8, -9]], [17.4, [0.2, 7, 17.5], [0, 2.4, -8]], [LANDAR, [0, 5.4, 14.5], [0, 2.4, -4]],
+];
+const VAR = FILMEN.map(([t, p]) => [t, ...p] as const), MOT = FILMEN.map(([t, , m]) => [t, ...m] as const);
+
+const egen = new THREE.Vector3(), egenQ = new THREE.Quaternion(), hjalp = new THREE.PerspectiveCamera(), NATT = new THREE.Color(LANDSKAP.skog.dis), DAG = new THREE.Color('#7f8fb0'), SOL = [new THREE.Color('#c4dcff'), new THREE.Color('#ffd2ac')], LUFT = [new THREE.Color('#8db8f0'), new THREE.Color('#ffd9cf')], MARK = [new THREE.Color('#2a5550'), new THREE.Color('#5f7a6a')];
+/** Flyttar kameran under flygturen, och låter natten bli morgon. */
+export function skogsfilmen(vy: Varldsvy, { scen, kam, sol, luft }: Bilden) {
+  const u = iSkogen(vy.v).uggla, z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, T = u.lage === 'vaknar' ? u.t - VAKNAR : u.lage === 'flyger' ? u.t : LANDAR + u.t;
+  const styr = u.lage === 'vaknar' ? mjukt(klam(u.t / 1.5)) : u.lage === 'flyger' ? 1 : u.lage === 'hemma' ? 1 - mjukt(klam(u.t / 3)) : 0;
+  // Gryningen kommer när havet syns, och är kvar när de har landat.
+  const g = u.lage === 'hemma' ? 1 : u.lage === 'flyger' ? mjukt(klam((u.t - 10.5) / 7.5)) : 0;
+  gryning.value = g;
+  sjunken.value = u.lage === 'flyger' ? mjukt(klam((u.t - 1.5) / 5)) * (1 - 0.6 * mjukt(klam((u.t - 15) / 4))) : u.lage === 'hemma' ? 0.4 : 0;
+  sol.color.lerpColors(SOL[0], SOL[1], g);
+  luft.color.lerpColors(LUFT[0], LUFT[1], g);
+  luft.groundColor.lerpColors(MARK[0], MARK[1], g);
+  const dis = scen.fog as THREE.Fog;
+  dis.color.lerpColors(NATT, DAG, g);
+  dimma.farg.value.copy(dis.color);
+  if (styr <= 0) return;
+  const t = Math.min(T, LANDAR), mitt: [number, number, number] = u.lage === 'hemma' ? [u.u.flyg.at(-1)![1], 0, u.u.flyg.at(-1)![3]] : [u.x, u.y, u.z], p = langsVagen(VAR, t), m = langsVagen(MOT, t);
+  egen.copy(kam.position);
+  egenQ.copy(kam.quaternion);
+  hjalp.position.set(mitt[0] + p[0], mitt[1] + p[1], mitt[2] + p[2]);
+  hjalp.lookAt(mitt[0] + m[0], mitt[1] + m[1], mitt[2] + m[2]);
+  kam.position.lerpVectors(egen, hjalp.position, styr);
+  kam.quaternion.slerpQuaternions(egenQ, hjalp.quaternion, styr);
+  kam.fov += 4 * styr;
+  kam.updateProjectionMatrix();
+  // Uppe i luften ser man långt. Allt som står nära ravinen ritas, även det som ligger bakom.
+  const uppe = dimlatt(u);
+  dimma.nara.value = dis.near = dis.near + (48 - dis.near) * uppe;
+  dimma.langt.value = dis.far = dis.far + (150 - dis.far) * uppe;
+  if (uppe > 0) for (const q of vy.bitar) if (q.z > -445 && q.z - z < bakom(u) && z - q.z < 132) (q.g.visible = true), q.klipp?.(z + 46, z - 134, z - 64, z - 27, z + 46);
+}

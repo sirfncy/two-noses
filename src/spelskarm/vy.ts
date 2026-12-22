@@ -131,7 +131,8 @@ export class Vy {
     this.nyss = true;
     this.skylt = false;
     this.lutar = 0;
-    const { dis, luft: [upp, ner, ljus], sol } = LANDSKAP[v.bana.miljo];
+    const { dis, luft: [upp, ner, ljus], sol, horn } = LANDSKAP[v.bana.miljo];
+    document.getElementById('stamning')!.style.background = horn ?? '';
     this.luft.color.set(upp);
     this.luft.groundColor.set(ner);
     this.luft.intensity = ljus;
@@ -187,8 +188,10 @@ export class Vy {
       this.hundar[i].backe = b.paMarken ? (this.varld?.backe(b.x, b.y, b.z) ?? 0) : 0;
       this.hundar[i].rita(fore[i], b, andel, t, dt, v.bana.id === 'yta' ? 0 : v.under(i as 0 | 1), blick, this.varld?.fastpunkt(b.fast) ?? null);
     });
-    if (this.varld) this.folj(v, fore, andel, t, dt, ut);
-    else this.passaYta();
+    if (this.varld) {
+      this.folj(v, fore, andel, t, dt, ut);
+      KAPITELVYER[v.bana.miljo]?.rita?.(this.varld, { scen: this.scen, kam: this.kam, sol: this.sol, luft: this.luft, hundar: this.hundar }, t, dt);
+    } else this.passaYta();
     if (hall?.stangd) return this.hallen(hall);
     this.r.render(this.scen, this.kam);
     if (!hall?.inne) return;
