@@ -62,13 +62,14 @@ function lyktform() {
   const kropp = fargaMed(hud(Array.from({ length: V }, (_, i) => { const a = -(i / V) * 2 * P, veck = Math.cos(a * 5); return prof.map(([r, y]): P3 => { const rr = r * (1 + 0.13 * veck); return [Math.sin(a) * rr, y, Math.cos(a) * rr]; }); })), (x, y, z) => { const a = Math.atan2(x, z), veck = Math.abs(Math.cos(a * 2.5)); return c.copy(veck > 0.93 || y > -0.06 ? rand : mitt).lerp(ljus, veck > 0.93 ? 0.1 : klam(0.9 - Math.abs(y + 0.62) * 1.5) * (1 - veck * 0.6)); });
   return ihopLys([lys(kropp, 1), ...[0, 1, 2].map((k) => pa(tjocktlov(0.5, k % 2 ? '#4fa27a' : '#3f8f72', 0.16, 0.34), Math.sin(k * 2.1 + 0.6) * 0.2, 0.03, Math.cos(k * 2.1 + 0.6) * 0.2, [0.45, k * 2.1 + 0.6, 0]))]);
 }
+const fot = (n: number): P3 => [SKOGEN.LYKTFOT[n][0], -0.1, SKOGEN.LYKTFOT[n][1]];
 /** Skaften: roten, vägen upp och var blomman hänger. `boj` är hur långt den tredje är nerdragen. */
 const SKAFT: ((topp: number, boj: number) => P3[])[] = [
-  (y) => [[-11.7, -0.1, -202.4], [-12.1, 2.2, -202.2], [-11.4, y + 1.5, -201.5], [-10.3, y + 1.75, -200.8], [-9.6, y, -200.4]],
-  (y) => [[11.9, -0.1, -203.4], [11.9, 1.9, -203.6], [11.6, y + 1.2, -202.8], [10.4, y + 1.9, -202], [9.4, y, -201.6]],
+  (y) => [fot(0), [-12.1, 2.2, -202.2], [-11.4, y + 1.5, -201.5], [-10.3, y + 1.75, -200.8], [-9.6, y, -200.4]],
+  (y) => [fot(1), [11.9, 1.9, -203.6], [11.6, y + 1.2, -202.8], [10.4, y + 1.9, -202], [9.4, y, -201.6]],
   (y) => [[SKOGEN.HIDET.x + 0.9, 2.55, SKOGEN.HIDET.z - 1.2], [SKOGEN.HIDET.x + 0.5, 2.7, SKOGEN.HIDET.z - 0.8], [SKOGEN.HIDET.x + 0.1, 2.5, SKOGEN.HIDET.z - 0.35], [SKOGEN.HIDET.x, y, SKOGEN.HIDET.z - 0.25]],
-  (y) => [[12.4, -0.1, -235.4], [12.7, 2.6, -235.3], [12, y + 1.4, -234.6], [10.6, y + 1.7, -233.8], [9.6, y, -233.4]],
-  (y, b) => [[9.5, -0.1, -258.7], [9.9, 2.4 - 0.2 * b, -258.4], [9.3 - 0.1 * b, 5.2 - 1.5 * b, -257.5 + 0.4 * b], [7.8, 5.9 - 2 * b, -256.7 + 0.2 * b], [6.8, y, -256.2]],
+  (y) => [fot(2), [12.7, 2.6, -235.3], [12, y + 1.4, -234.6], [10.6, y + 1.7, -233.8], [9.6, y, -233.4]],
+  (y, b) => [fot(3), [9.9, 2.4 - 0.2 * b, -258.4], [9.3 - 0.1 * b, 5.2 - 1.5 * b, -257.5 + 0.4 * b], [7.8, 5.9 - 2 * b, -256.7 + 0.2 * b], [6.8, y, -256.2]],
 ];
 function lyktorna(vy: Varldsvy, ljus: Sken) {
   const s = iSkogen(vy.v), alla = s.par.flatMap((q) => q.p.lyktor.map((l, n) => ({ q, l, n, vem: (q.p.vem?.[n] ?? 'alla') as 'skall' | 'klibb' | 'alla' }))), R = 24, gron = ['#5f9d80', '#78b494', '#4c8a72'].map((f) => new THREE.Color(f));

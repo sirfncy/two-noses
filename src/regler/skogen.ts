@@ -371,6 +371,8 @@ export interface Skog {
   toner: Ton[];
   /** Runda saker som datorns hund går runt: x, z och radie. */
   runt: [x: number, z: number, r: number][];
+  /** Det som står på marken och är i vägen: x, z, radie och höjd. */
+  foremal: [x: number, z: number, r: number, topp: number][];
   /** Fickan bland rötterna: mitten, halva djupet och var dörren är. */
   ficka: { x: number; z: number; d: number; dorr: number };
 }
@@ -418,6 +420,7 @@ export class Skogen implements Tillagg {
     this.puffar = d.puffar.map(() => 99);
     this.toner = d.toner.map(() => 99);
     d.toner.forEach((q) => bygg.rund(q.x, 0.45, q.z, q.r, 0.6, true));
+    d.foremal.forEach(([x, z, r, topp]) => bygg.rund(x, topp, z, r, topp + 0.2, true));
     this.fallForm = bygg.block({ x: d.fall.x, topp: 3.2, z: d.fall.z, b: d.fall.b, h: 3.4, d: 0.5, typ: 'osynlig' });
     this.paraplyForm = bygg.rund(d.paraply.x, d.paraply.topp, d.paraply.z, d.paraply.r, d.paraply.topp + 0.2, true);
     this.uggleForm = bygg.rund(d.uggla.x, 5, d.uggla.z, d.uggla.r, 5, true);
@@ -437,8 +440,10 @@ export class Skogen implements Tillagg {
     return [this.d.fall.gren, ...this.par.flatMap((q) => (q.klar ? [] : q.p.lyktor.flatMap((l) => (l.ranka ? [l.ranka] : []))))];
   }
   runt(): [number, number, number][] {
-    const { paraply: p, uggla: u, runt } = this.d;
-    return [...runt, ...(this.paraply.oppen < 0.5 ? [[p.x, p.z, p.r] as [number, number, number]] : []), ...(this.uggla.lage === 'hemma' ? [] : [[u.x, u.z, u.r] as [number, number, number]])];
+    const { paraply: p, uggla: u, runt, foremal } = this.d, [a, b] = this.v.hundar;
+    // Bara det som ligger nära, och som är för högt för att kliva över.
+    const nara = foremal.filter(([, z, , topp]) => topp > 0.3 && Math.min(Math.abs(z - a.z), Math.abs(z - b.z)) < 14).map(([x, z, r]): [number, number, number] => [x, z, r]);
+    return [...runt, ...nara, ...(this.paraply.oppen < 0.5 ? [[p.x, p.z, p.r] as [number, number, number]] : []), ...(this.uggla.lage === 'hemma' ? [] : [[u.x, u.z, u.r] as [number, number, number]])];
   }
 
   // ---------- Hundarna ----------

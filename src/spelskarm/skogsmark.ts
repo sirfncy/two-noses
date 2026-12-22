@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { kant, type Bana } from '../regler/bana';
 import { SKOGEN } from '../varldar/bokskogen';
-import { BRUS, dimma, farga, glsl, hud, ihop, malatMaterial, markkontur, pa, ror, sak, slump, stra, tiden, utanSkugga, boll, vattenmaterial } from './former';
+import { BRUS, dimma, farga, glsl, hud, ihop, kantad, malatMaterial, markkontur, pa, ror, sak, slump, stra, tiden, utanSkugga, boll, vattenmaterial } from './former';
 import { sten } from './klippor';
 import { flyttblock } from './rotter';
 import { barkoga, boklov, braken, krona, LOV, lovruska, MOSSA, nattstam, ormbunke, rotform, tjocktlov, tvasidig, type G, type P3 } from './skogsform';
-import { ihopLys, Klunga, lys, type Plats } from './skogsljus';
+import { ihopLys, Klunga, lys, tant, type Plats } from './skogsljus';
 import type { Pensel, Varldsvy } from './varldsvy';
 
 /** Marken i bokskogen: mossan med stigen av nertrampade löv, månljuset som letar sig ner, mossarna mellan öarna och allt som växer. */
@@ -26,12 +26,12 @@ const langs = (fran: number, till: number, z: (x: number) => number): P2[] => {
 /** Utanför banan går stranden i vikar. */
 const vik = (x: number, z: number) => { const u = Math.max(0, Math.abs(x) - 14); return Math.sin(x * 0.31 + z) * Math.min(1.7, u * 0.22) + Math.sin(x * 0.13 + z * 2) * Math.min(2.4, u * 0.16); };
 const fram = (z: number): P2[] => langs(-BRETT, BRETT, (x) => z + kant(z, x) + vik(x, z)), bak = (z: number): P2[] => langs(BRETT, -BRETT, (x) => z - kant(z, x) - vik(x, z));
-const rak = (z: number, x: number) => z + 0.1 * Math.sin(x * 1.3 + z) + 0.07 * Math.sin(x * 2.9) + (Math.abs(x) > 14 ? vik(x, z) : 0);
+const rak = (z: number, x: number) => z + 0.15 * Math.sin(x * 0.85 + z) + 0.08 * Math.sin(x * 2.1) + (Math.abs(x) > 14 ? vik(x, z) : 0);
 const ov = (z0: number, z1: number): O => { const a = fram(z0), b = bak(z1); return { kanten: [...a, ...b], strander: [a, b] }; };
 /** Ön med dammen, som skär in från höger. */
 function dammon(z0: number): O {
-  const { x0, z0: a, z1: b, z2 } = SKOGEN.DAMM, R = 0.8, horn = (z: number, s: number): P2[] => Array.from({ length: 5 }, (_, i) => { const v = ((i + 0.5) / 5) * (P / 2); return s > 0 ? [x0 + R - Math.sin(v) * R, z - R + Math.cos(v) * R] : [x0 + R - Math.cos(v) * R, z + R - Math.sin(v) * R]; });
-  const damm: P2[] = [...langs(BRETT, x0 + R, (x) => rak(a, x)), ...horn(a, 1), ...Array.from({ length: 21 }, (_, i): P2 => [x0 + 0.09 * Math.sin(i * 1.1), a - R - 0.2 - (i / 20) * (a - b - 2 * R - 0.4)]), ...horn(b, -1), ...langs(x0 + R, BRETT, (x) => rak(b, x))];
+  const { x0, z0: a, z1: b, z2 } = SKOGEN.DAMM, R = 2.6, horn = (z: number, s: number): P2[] => Array.from({ length: 9 }, (_, i) => { const v = ((i + 0.5) / 9) * (P / 2); return s > 0 ? [x0 + R - Math.sin(v) * R, z - R + Math.cos(v) * R] : [x0 + R - Math.cos(v) * R, z + R - Math.sin(v) * R]; });
+  const damm: P2[] = [...langs(BRETT, x0 + R, (x) => rak(a, x)), ...horn(a, 1), ...Array.from({ length: 21 }, (_, i): P2 => [x0 + 0.3 * Math.sin((i / 20) * P) * (0.6 + 0.4 * Math.sin(i * 0.75 + 1)), a - R - 0.2 - (i / 20) * (a - b - 2 * R - 0.4)]), ...horn(b, -1), ...langs(x0 + R, BRETT, (x) => rak(b, x))];
   const f = fram(z0), k = langs(BRETT, -BRETT, (x) => rak(z2, x));
   return { kanten: [...f, ...damm, ...k], strander: [f, damm, k] };
 }
@@ -168,8 +168,8 @@ const strat = (h: number, b: number, n: number) => stra(h, b, ['#3c8a70', '#4fa5
 /** Stammarna vid sidan av banan: plats, höjd och tjocklek. Där man ser dem uppifrån får de kronor. */
 export const STAMMARNA: { x: number; z: number; r: number }[] = [];
 /** Rader av stammar, ormbunkar, stenar och löv längs hela banan. */
-export function vaxtlighet(b: Bana, { stort, smatt }: Pensel, upptaget: Upptaget): Plats[] {
-  const ormbunkar: Plats[] = [], TON = ['#ffffff', '#d6f2e4', '#eafff0', '#bfe3dc'].map((f) => new THREE.Color(f));
+export function vaxtlighet(b: Bana, { stort, smatt }: Pensel, upptaget: Upptaget) {
+  const ormbunkar: Plats[] = [], liljor: Plats[] = [], TON = ['#ffffff', '#d6f2e4', '#eafff0', '#bfe3dc'].map((f) => new THREE.Color(f));
   const ledigt = (x: number, z: number, r: number) => upptaget.every(([ux, uz, ur]) => Math.hypot(ux - x, uz - z) > ur + r);
   const land: P2[] = [[14, STRAND.kant], [STRAND.over, ROTEN.kant], [ROTEN.over, -120], [-129, DAMM.z2], [-175, BACK.fran], [BACK.till, -331], [-405, -441]];
   const lagg = (vart: typeof stort, x: number, z: number, y: number, ...g: G[]) => vart(z, ...g.map((q) => q.translate(x, y, z)));
@@ -178,7 +178,7 @@ export function vaxtlighet(b: Bana, { stort, smatt }: Pensel, upptaget: Upptaget
     if (Math.abs(q.z - SKOGEN.STAM1.grepp[0][2]) < 3 || Math.abs(q.z - SKOGEN.STAM2.grepp[0][2]) < 3) return;
     // Bredvid ugglan ligger två flyttblock i stället, så att vingarna får plats när hon lyfter.
     if (Math.abs(q.z - SKOGEN.uggla.z) < 3 && Math.abs(q.x) < 10) return lagg(stort, q.x, q.z, 0, flyttblock(q.r * 2, q.r * 1.9, 3.1 + (i % 2) * 0.5, i + 4));
-    lagg(stort, q.x, q.z, 0, ...nattstam(q.r > 2 ? 15 : 12.5, q.r * 0.76, i * 3 + 5, { ljus: 0.8, fin: q.r > 2 ? 1.4 : 1 }), ...(i % 2 ? barkoga(0.1, 2.6 + slump(i) * 1.4, q.r * 0.72, 0.2) : []));
+    lagg(stort, q.x, q.z, 0, ...nattstam(q.r > 2 ? 15 : 12.5, q.r * 0.76, i * 3 + 5, { ljus: 0.8, fin: q.r > 2 ? 1.4 : 1, rot: 0.6 }), ...(i % 2 ? barkoga(0.1, 2.6 + slump(i) * 1.4, q.r * 0.72, 0.2) : []));
   });
   let nr = 0;
   STAMMARNA.length = 0;
@@ -190,26 +190,26 @@ export function vaxtlighet(b: Bana, { stort, smatt }: Pensel, upptaget: Upptaget
     STAMMARNA.push({ x, z: pz, r });
     lagg(rad ? smatt : stort, x, pz, 0, ...nattstam(13, r, n, { fin: [0.85, 0.55, 0.45][rad], ljus: rad ? 0.35 : 0.7, rotter: rad ? 0 : 5 }));
     // Kronan till vänster skuggar gläntan. Där skuggan av stammen slutar blir den till fläckar.
-    if (!rad && s < 0) stort(pz, krona(3.6, n, 12).translate(x + 0.4, 0, pz));
+    if (!rad && s < 0 && slump(n, 10) < 0.7) stort(pz, krona(3.4, n, 11).translate(x + 0.4, 0, pz));
     if (!rad && slump(n, 5) < 0.5) lagg(smatt, x, pz, 0, ...barkoga(0, 2.2 + slump(n, 6) * 2.6, r * 0.96, 0.16));
     // Lövruskor som hänger in i bilden.
     if (!rad && slump(n, 7) < 0.45) smatt(pz, lovruska(2.6 + slump(n, 8), n).rotateY(s > 0 ? P + 0.4 : -0.4).translate(x - s * r * 0.6, 4.7 + slump(n, 9) * 1.3, pz));
   }
   for (const [z0, z1] of land) {
     const L = z0 - z1;
-    // Ormbunkar i kanterna, och lägre närmare stigen.
+    // Ormbunkar i kanterna, och lägre närmare stigen. De växer i små grupper: en stor med ungar runt om. Liljekonvaljerna är fler och tätare.
     for (let i = 0; i < L * 1.15; i++) {
       const n = nr++, ut = slump(n, 1), s = slump(n, 2) < 0.5 ? -1 : 1, x = s * (ut < 0.62 ? 12.4 + slump(n, 3) * 8 : 6 + slump(n, 3) * 6.5), z = z1 + 0.9 + slump(n, 4) * (L - 1.8), h = (ut < 0.62 ? 0.95 : 0.55) + slump(n, 5) * 0.55;
       if (tillStigen(x, z) < 1.1 || !ledigt(x, z, h * 0.8)) continue;
-      if (i % 5 < 3) ormbunkar.push({ x, y: -0.04, z, s: h * 1.12, vrid: n * 2.4, luta: (slump(n, 6) - 0.5) * 0.2, farg: TON[n % 4], vaken: 0 });
+      const lilja = i % 5 > 2, antal = lilja ? 4 : 3;
+      for (let k = 0; k < antal; k++) {
+        const a = slump(n, 20 + k) * 2 + (k * 2 * P) / (antal - 1), d = k ? h * (lilja ? 0.55 : 0.95) * (0.8 + slump(n, 30 + k) * 0.5) : 0, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, stor = k ? (lilja ? 0.72 : 0.5) + slump(n, 40 + k) * 0.25 : 1;
+        if (k && (tillStigen(px, pz) < 0.9 || !ledigt(px, pz, 0.4) || pz > z0 - 0.7 || pz < z1 + 0.7)) continue;
+        (lilja ? liljor : ormbunkar).push({ x: px, y: -0.04, z: pz, s: h * (lilja ? 0.85 : 1.15) * stor, vrid: n * 2.4 + k * 1.9, luta: (slump(n, 6 + k) - 0.5) * 0.2, farg: TON[(n + k) % 4], vaken: 0 });
+      }
     }
-    // Stenar med mossa, kuddar och små strån.
-    for (let i = 0; i < L * 0.32; i++) {
-      const n = nr++, s = slump(n, 1) < 0.5 ? -1 : 1, x = s * (4.4 + slump(n, 2) * 10), z = z1 + 0.8 + slump(n, 3) * (L - 1.6), r = 0.16 + slump(n, 4) ** 2 * 0.42;
-      if (tillStigen(x, z) < 0.6 || !ledigt(x, z, r + 0.4)) continue;
-      stort(z, pa(sten(r, n, '#8d9aa6'), x, r * 0.3, z, [0, n, 0], [1.3, 0.82, 1]));
-      smatt(z, pa(mosskudde(r * 0.8, n), x - r * 0.2, r * 0.72, z));
-    }
+    // Små strån.
+    nr += Math.ceil(L * 0.32);
     for (let i = 0; i < L * 1.6; i++) {
       const n = nr++, x = (slump(n, 1) < 0.5 ? -1 : 1) * (2.4 + slump(n, 2) * 12), z = z1 + 0.5 + slump(n, 3) * (L - 1);
       if (tillStigen(x, z) < 0.35 || !ledigt(x, z, 0.5)) continue;
@@ -231,19 +231,26 @@ export function vaxtlighet(b: Bana, { stort, smatt }: Pensel, upptaget: Upptaget
       if (ledigt(x, z, 0.2)) smatt(z, boklov(0.34 + slump(n, 3) * 0.14, ['#c99a86', '#e6bf9f', '#a87d80'][n % 3], 0.22).rotateY(slump(n, 4) * 6.3).translate(x, 0.035, z));
     }
   }
+  // Stenar med mossa på. De har en kropp i reglerna, så de står i banan.
+  SKOGEN.STENAR.forEach(([x, z, r], n) => { stort(z, pa(sten(r, n, n % 3 ? '#8d9aa6' : '#7f8d9b'), x, r * 0.3, z, [0, n, 0], [1.3, 0.82, 1])); smatt(z, pa(mosskudde(r * 0.8, n), x - r * 0.2, r * 0.72, z)); });
   mossarna(stort, smatt);
-  return ormbunkar;
+  return { ormbunkar, liljor };
 }
 
 /** Tuvorna i mossarna: gungflyn med starr, och holmar med egna träd långt ut åt sidorna. */
 function mossarna(stort: Pensel['stort'], smatt: Pensel['smatt']) {
   const vatten: [number, number, number][] = [[STRAND.kant, STRAND.over, 0], [ROTEN.kant, ROTEN.over, 1]], fri = (x: number, z: number) => [...SKOGEN.stigar.flatMap((q) => q.hattar.map((h): P2 => [h.x, h.z]))].every(([hx, hz]) => Math.hypot(hx - x, hz - z) > 2.5);
+  const starr = (x: number, z: number, r: number, n: number) => {
+    stort(z, pa(boll(r, (_x, y) => (y > r * 0.62 ? '#8fd0ae' : y > r * 0.3 ? '#57a184' : '#2f6c60'), 14), x, -1.2, z, [0, n, 0], [1.25, 0.34, 1]));
+    for (let k = 0; k < 7; k++) smatt(z, strat(0.7 + slump(n, k) * 0.9, (slump(n, k + 8) - 0.5) * 0.8, k).rotateY(slump(n, k + 3) * 6).translate(x + (slump(n, k + 5) - 0.5) * r * 1.3, -1.1, z + (slump(n, k + 6) - 0.5) * r));
+  };
+  // Runt dammen växer de längs kanten, så att den ser ut som en liten vik.
+  for (const [i, [x, z, r]] of ([[-1.6, -147.5, 0.8], [-2.5, -149.6, 0.55], [-2.3, -155.2, 0.7], [-1.2, -157, 0.95], [1.6, -147, 0.55], [4.9, -147.2, 0.75], [9.4, -146.9, 0.6], [12.6, -147.6, 0.9], [3.6, -157.3, 0.6], [9.6, -157.2, 0.8], [6.9, -152.6, 0.7], [13.4, -154.4, 0.9]] as const).entries()) starr(x, z, r, i + 140);
   for (const [z0, z1, nr] of vatten) {
     for (let i = 0; i < 34; i++) {
       const n = i + nr * 60, x = (slump(n, 71) - 0.5) * 42, z = z1 + 2 + slump(n, 72) * (z0 - z1 - 4), r = 0.4 + slump(n, 73) * 0.8;
       if (!fri(x, z) || (nr && Math.abs(z - ROTEN.z) < 2)) continue;
-      stort(z, pa(boll(r, (_x, y) => (y > r * 0.62 ? '#8fd0ae' : y > r * 0.3 ? '#57a184' : '#2f6c60'), 14), x, -1.2, z, [0, n, 0], [1.25, 0.34, 1]));
-      for (let k = 0; k < 7; k++) smatt(z, strat(0.7 + slump(n, k) * 0.9, (slump(n, k + 8) - 0.5) * 0.8, k).rotateY(slump(n, k + 3) * 6).translate(x + (slump(n, k + 5) - 0.5) * r * 1.3, -1.1, z + (slump(n, k + 6) - 0.5) * r));
+      starr(x, z, r, n);
     }
     // Holmarna.
     for (let z = z0 - 5, i = 0; z > z1 + 3; z -= 6.2, i++) for (const s of [-1, 1]) {
@@ -316,14 +323,16 @@ export function skogsmarken(vy: Varldsvy, b: Bana, pensel: Pensel, upptaget: Upp
   vatten.position.set(0, -1.15, -30 - 122);
   vy.rot.add(vatten);
   vy.bitar.push({ g: vatten, z: -152, d: 250 });
-  // Ormbunkar och liljekonvaljer, varannan. Alla av samma sort är likadana och ritas ihop. Ljuset går igenom de tunna bladen.
-  const vaxter = vaxtlighet(b, pensel, upptaget), n5 = [0, 1, 2, 3, 4];
-  const ormbunken = ihop(n5.map((k) => braken(1.15 + (k % 2) * 0.2, k * 3, { par: 6, boj: 1.45, start: 0.36, bred: 0.44, farg: ['#4fae8a', '#6cc79c', '#a9e6b4'] }).rotateY(k * 1.257 + (k % 2) * 0.3)));
+  // Ormbunkar och liljekonvaljer. Alla av samma sort är likadana och ritas ihop. Ljuset går igenom de tunna bladen, och ormbunkarna har ingen kontur: på håll blev de bara streck.
+  const { ormbunkar, liljor } = vaxtlighet(b, pensel, upptaget), n5 = [0, 1, 2, 3, 4];
+  const ormbunken = ihop(n5.map((k) => braken(1.15 + (k % 2) * 0.2, k * 3, { par: 6, boj: 1.45, start: 0.36, bred: 0.5, flik: 0.085, farg: ['#37907a', '#58ba95', '#a2e2b4'] }).rotateY(k * 1.257 + (k % 2) * 0.3)));
   // Breda blad och små vita klockor som lyser svagt i mörkret.
   const klockan = ror([[0, 0, 0], [0.03, 0.42, 0.04], [0.02, 0.74, 0.16], [0, 0.84, 0.36]], 0.018, '#8fd6a0', 9, 5).toNonIndexed() as G;
-  const liljan = ihopLys([...[0.2, 2.3, 4.3].map((v, k) => lys(tjocktlov(0.92 - k * 0.12, ['#4aa886', '#5dbb93', '#3f9a7c'][k], 0.3, 0.24).rotateX(-1.12 + k * 0.1).translate(0, 0.02, 0.05).rotateY(v), 0)), lys(klockan, 0), ...n5.map((k) => { const t = 0.42 + k * 0.13; return lys(boll(0.062 - k * 0.005, '#fffaf0', 7).scale(1, 1.05, 1).toNonIndexed() as G, 0.45).translate(0.01 + (k % 2 ? 0.03 : -0.03), 0.36 + t * 0.5 - (t > 0.8 ? (t - 0.8) * 0.3 : 0), 0.06 + t ** 2.2 * 0.34); })]);
-  const klungor = [new Klunga(vy, lys(ormbunken, 0.3), vaxter.filter((_, i) => i % 2), 0.013), new Klunga(vy, liljan, vaxter.filter((_, i) => i % 2 === 0), 0.02)];
-  vy.uppdatera.push(() => klungor.forEach((k) => k.rita((vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, {}, 44, 14)));
+  const linje = (g: G, hur: number) => kantad(g, hur).toNonIndexed() as G;
+  const liljan = ihopLys([...[0.2, 2.3, 4.3].map((v, k) => lys(linje(tjocktlov(0.92 - k * 0.12, ['#5cc096', '#78d3a4', '#4bab88'][k], 0.3, 0.3).rotateX(-1.12 + k * 0.1).translate(0, 0.02, 0.05).rotateY(v), 0), 0.12)), lys(linje(klockan, 0), 0.1), ...n5.map((k) => { const t = 0.42 + k * 0.13; return lys(linje(boll(0.078 - k * 0.007, '#ffffff', 7).scale(1, 1.05, 1), 0.9), 0.85).translate(0.01 + (k % 2 ? 0.03 : -0.03), 0.36 + t * 0.5 - (t > 0.8 ? (t - 0.8) * 0.3 : 0), 0.06 + t ** 2.2 * 0.34); })]);
+  const klungor = [new Klunga(vy, lys(ormbunken, 0.3), ormbunkar, 0), new Klunga(vy, liljan, liljor, 0.012)];
+  // De är vakna så snart svamparna runt dem har tänts.
+  vy.uppdatera.push(() => klungor.forEach((k) => { for (const q of k.alla) q.vaken = tant(q.z); k.rita((vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, {}, 44, 14); }));
   luften(vy);
 }
 export { LOV, rotform };

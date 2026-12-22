@@ -44,7 +44,7 @@ function jatteroten({ stort, smatt }: Pensel) {
 function lagrotter({ stort, smatt }: Pensel) {
   SKOGEN.ROTTER.forEach(({ z, x0, x1, hal }, nr) => {
     const valv = (x: number) => hal.reduce((s, h) => Math.max(s, Math.exp(-(((x - h) / 0.78) ** 4))), 0), n = Math.round((x1 - x0 + 5) * 3.2), L = x1 - x0 + 5.4, bort = (x: number) => mjuk((x - x1 + 0.9) / 1.6);
-    const vag = Array.from({ length: n }, (_, i): P3 => { const x = x0 - 4 + (i / (n - 1)) * L; return [x, 0.5 + valv(x) * 0.56 - bort(x) * 0.95 + 0.05 * Math.sin(x * 1.9), z + 0.13 * Math.sin(x * 0.8 + nr * 2) + bort(x) * 0.5]; });
+    const vag = Array.from({ length: n }, (_, i): P3 => { const x = x0 - 4 + (i / (n - 1)) * L; return [x, 0.5 + valv(x) * 0.56 - bort(x) * (nr ? 2.3 : 0.95) + 0.05 * Math.sin(x * 1.9), z + 0.13 * Math.sin(x * 0.8 + nr * 2) + bort(x) * 0.5]; });
     stort(z, rotform(vag, (t) => { const x = x0 - 4 + t * L; return 0.52 - 0.25 * valv(x) - 0.2 * bort(x); }, { n: n * 2, sidor: 10, fro: nr * 5 + 2, mossa: 0.46, sken: (_x, y) => 0.22 * Math.exp(-Math.max(0, y) * 2) }));
     // Valvens ben är grenar av samma rot som går ner i marken.
     for (const h of hal) for (const s of [-1, 1]) stort(z, rotform([[h + s * 0.55, 0.98, z], [h + s * 0.82, 0.7, z + 0.12], [h + s * 0.95, 0.3, z + 0.34], [h + s * 1.12, -0.16, z + 0.62]], (t) => 0.23 - 0.08 * t, { n: 8, sidor: 7, fro: h + s }), rotform([[h + s * 0.6, 0.95, z - 0.1], [h + s * 0.86, 0.6, z - 0.25], [h + s * 0.98, -0.16, z - 0.5]], (t) => 0.2 - 0.07 * t, { n: 6, sidor: 6, fro: h - s }));
@@ -56,7 +56,7 @@ function lagrotter({ stort, smatt }: Pensel) {
 /** Rotbågen: en gren tjock som en stam som växer längs klyftan, med rötter som hänger ner i marken. */
 function rotbagen({ stort, smatt }: Pensel) {
   const { STAM2: { grepp }, BEN, DAMM: { z1, z2 } } = SKOGEN, bak = 0.98, [tx, tz] = [-8.9, -159.7];
-  stort(tz, ...nattstam(14, 1.28, 41, { fin: 1.3, ljus: 0.8, rotter: 7, luta: 0.3 }).map((g) => g.translate(tx, 0, tz)), ...barkoga(tx - 0.5, 4.4, tz + 1, 0.24));
+  stort(tz, ...nattstam(14, 1.28, 41, { fin: 1.3, ljus: 0.8, rotter: 7, luta: 0.3, rot: 0.6 }).map((g) => g.translate(tx, 0, tz)), ...barkoga(tx - 0.5, 4.4, tz + 1, 0.24));
   // Själva grenen: ut ur stammen, i en mjuk våg till höger, och upp bland kronorna.
   const vag: P3[] = [[tx, 1.4, tz - 0.4], [tx + 0.7, 2.5, tz + 0.15], ...grepp.slice(2).map(([x, y, z], i): P3 => [x, y + 0.05 + (i % 2 ? 0.08 : -0.02), z - bak]), [12.6, 5.5, -160.1], [16.5, 7.2, -161]];
   stort(tz, rotform(vag, (t) => 0.8 - 0.3 * t, { n: 54, sidor: 12, fro: 12, mossa: 0.4, ton: BARK }));
@@ -74,7 +74,7 @@ function rotbagen({ stort, smatt }: Pensel) {
 /** Stammen med bärnsten i barken, vid den första klyftan. */
 function klatterstam({ stort }: Pensel) {
   const x = SKOGEN.STAM1.grepp[0][0] + 0.2, z = -118.4;
-  stort(z, ...nattstam(14, 0.92, 33, { fin: 1.3, ljus: 0.8, rotter: 6, luta: 0.12 }).map((g) => g.translate(x, 0, z)), ...barkoga(x + 0.45, 3.1, z + 0.78, 0.17));
+  stort(z, ...nattstam(14, 0.92, 33, { fin: 1.3, ljus: 0.8, rotter: 6, luta: 0.12, rot: 0.65 }).map((g) => g.translate(x, 0, z)), ...barkoga(x + 0.45, 3.1, z + 0.78, 0.17));
 }
 
 /** Den ihåliga boken: en jättestam som har brutits av. Den lilla går in genom hålet i roten, och ljuset syns i hackspetthålen. */
@@ -95,7 +95,7 @@ function hansbok({ stort, smatt }: Pensel) {
     if (r < inre + 0.1) return y < 1 ? '#7d6a5c' : '#a98f74';
     return bark(px, y, pz, ny, 21, BARK, klam(0.62 - y * 0.2, 0.12), 0.35 * Math.exp(-y * 0.8));
   }));
-  for (const [k, a0] of [0.72, 1.3, 1.95, 2.7, 3.5, 4.3, 4.95, 5.6].entries()) { const l = 1.5 + slump(k, 5) * 1.2, v = (slump(k, 6) - 0.5) * 0.7; stort(zm, rotform([[2.3, 0.95], [2.9, 0.5], [2.9 + l * 0.5, 0.16], [2.9 + l, -0.22]].map(([r, y], i): P3 => { const a = a0 + v * (i / 3) ** 2; return punkt(r, a, y); }), (t) => 0.46 - 0.34 * t, { n: 10, fro: k + 50, mossa: 0.5, sken: 0.15 })); }
+  for (const [k, [a0, l, v]] of SKOGEN.BOKROT.entries()) { stort(zm, rotform([[2.3, 0.95], [2.9, 0.5], [2.9 + l * 0.5, 0.16], [2.9 + l, -0.22]].map(([r, y], i): P3 => { const a = a0 + v * (i / 3) ** 2; return punkt(r, a, y); }), (t) => 0.46 - 0.34 * t, { n: 10, fro: k + 50, mossa: 0.5, sken: 0.15 })); }
   // Blå blommor runt hålet, för in kommer bara den blå hunden.
   for (let i = 1; i < 12; i++) { const u = i / 12, a = -dorr * 1.32 + u * dorr * 2.64, y = 0.3 + 1.03 * Math.sin(u * P) ** 0.75, r = bokradie(y, a) + 0.03; blomma(smatt, zm, ...punkt(r, a, y), 0.12 + (i % 3) * 0.02, i, a); }
   // Tickor som trappsteg upp längs barken, fast för små för en tass.
@@ -153,7 +153,7 @@ const varv = <T>(n: number, f: (a: number) => T) => Array.from({ length: n }, (_
 export function flyttblock(b: number, d: number, topp: number, n: number, ton = '#8d9aa6'): G {
   const c = new THREE.Color(), rund = (a: number) => ((Math.abs(Math.cos(a)) / (b / 2 + 0.12)) ** 3 + (Math.abs(Math.sin(a)) / (d / 2 + 0.12)) ** 3) ** (-1 / 3);
   const ut = (a: number, y: number, k: number): P3 => { const r = rund(a) * k * (1 + 0.05 * Math.sin(a * 3 + n + y * 0.7) + 0.03 * Math.sin(a * 5 + n * 2 - y)), knol = 1 + (brus(Math.cos(a) * 2 + n, y * 1.1, Math.sin(a) * 2) - 0.5) * 0.16 * (y < topp - 0.1 ? 1 : 0.3); return [Math.cos(a) * r * knol, y, Math.sin(a) * r * knol]; };
-  return fargaMed(hud(varv(44, (a) => [ut(a, -0.15, 1.02), ut(a, topp * 0.14, 1.05), ut(a, topp * 0.34, 1.04), ut(a, topp * 0.55, 1.07), ut(a, topp * 0.74, 1.03), ut(a, topp * 0.88, 0.99), ut(a, topp * 0.96, 0.92), ut(a, topp, 0.8), ut(a, topp + 0.015, 0.45), [0, topp + 0.02, 0] as P3])), (x, y, z, _nx, ny) => {
+  return fargaMed(hud(varv(44, (a) => [ut(a, -0.15, 1.02), ut(a, topp * 0.14, 1.05), ut(a, topp * 0.34, 1.04), ut(a, topp * 0.55, 1.07), ut(a, topp * 0.74, 1.03), ut(a, topp * 0.88, 0.99), ut(a, topp * 0.96, 0.92), ut(a, topp, 0.8), ut(a, topp + 0.01, 0.62), ut(a, topp + 0.015, 0.45), ut(a, topp + 0.02, 0.28), ut(a, topp + 0.02, 0.12), [0, topp + 0.02, 0] as P3])), (x, y, z, _nx, ny) => {
     const f = brus(x * 1.3 + n, y * 1.9, z * 1.3), m = brus(x * 1.6 + 7, y * 0.8, z * 1.6 + n), sprick = Math.abs(brus(x * 0.7 + n, y * 0.8 + 3, z * 0.7) - 0.5) < 0.014;
     if (y > topp - 0.2 - Math.max(0, m - 0.35) * topp * 0.75 || ny > 0.75) return c.set(f > 0.55 ? '#7cc4a2' : f < 0.38 ? MOSSA[0] : MOSSA[1]);
     return c.set(ton).multiplyScalar(sprick ? 0.66 : f > 0.6 ? 1.12 : f < 0.4 ? 0.84 : 1);
@@ -162,7 +162,7 @@ export function flyttblock(b: number, d: number, topp: number, n: number, ton = 
 /** Hällen med lyktan ovanför: den stora hoppar upp, den lilla når inte. */
 function hallen({ stort, smatt }: Pensel) {
   const { x, z, topp, b } = SKOGEN.HALL;
-  stort(z, flyttblock(b - 0.1, b - 0.3, topp, 3).translate(x, 0, z), pa(sten(0.55, 5, '#8d9aa6'), x - 2.2, 0.16, z + 1.1, [0, 1, 0], [1.2, 0.8, 1]), pa(sten(0.34, 6, '#7f8d9b'), x - 1.6, 0.08, z + 1.75, [0, 2, 0], [1.2, 0.8, 1]));
+  stort(z, flyttblock(b - 0.1, b - 0.3, topp, 3).translate(x, 0, z));
   for (let i = 0; i < 7; i++) { const a = 0.4 + i * 0.42; smatt(z, tvasidig(ormbunke(0.6 + slump(i, 70) * 0.3, i + 180, 5)).translate(x + Math.cos(a) * 2, 0, z + Math.sin(a) * 1.95)); }
 }
 /** Klippan runt grottan: tre block som lutar sig mot varandra, med en håla bakom vattnet. */
@@ -172,8 +172,7 @@ function klippan({ stort, smatt }: Pensel) {
   // Taket är en platt häll som sticker ut, och där rinner bäcken fram.
   stort(z, flyttblock(5.6, 4.4, 1.05, 21, '#97a5b0').translate(x, 3.05, z - 2.3));
   // Golvet i hålan glittrar svagt.
-  for (let i = 0; i < 6; i++) stort(z, pa(sten(0.2 + slump(i, 80) * 0.22, i + 8, i % 2 ? '#8fa3b2' : '#7a8b9b'), x + (i % 2 ? 1.12 : -1.12) + (slump(i, 81) - 0.5) * 0.2, 0.08, z - 0.6 - i * 0.42, [0, i, 0], [1.2, 0.8, 1]));
-  for (const [px, pz, r] of [[-3.4, 0.7, 0.5], [-2.2, 0.75, 0.34], [2.3, 0.6, 0.42], [3.3, 0.1, 0.55]] as const) stort(z, pa(sten(r, px + 9, '#8d9aa6'), x + px, r * 0.25, z + pz, [0, px, 0], [1.3, 0.8, 1]));
+  for (let i = 0; i < 6; i++) stort(z, pa(sten(0.16 + slump(i, 80) * 0.16, i + 8, i % 2 ? '#8fa3b2' : '#7a8b9b'), x + (i % 2 ? 1.12 : -1.12) + (slump(i, 81) - 0.5) * 0.2, 0.08, z - 0.6 - i * 0.42, [0, i, 0], [1.2, 0.8, 1]));
   for (let i = 0; i < 12; i++) { const px = -2.9 + i * 0.53 + slump(i, 82) * 0.2; if (Math.abs(px) < 1.2) continue; smatt(z, tvasidig(ormbunke(0.6 + slump(i, 83) * 0.4, i + 190, 6)).translate(x + px, 3.95 + slump(i, 84) * 0.1, z - 0.4 - slump(i, 85) * 1.4)); }
 }
 /** En bok som har fallit mot en annan. Översidan följer trappstegen i reglerna, så att tassarna står på barken. */

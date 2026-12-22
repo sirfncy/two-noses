@@ -44,16 +44,16 @@ export function rotform(p: P3[], r: (t: number) => number, { n = 14, sidor = 8, 
   return fargaMed(hud([slut(rader[0]), ...rader, slut(rader[n])], true, false), (x, y, z, _nx, ny) => bark(x, y, z, ny, fro, ton, mossa, typeof sken === 'number' ? sken : sken(x, y, z)));
 }
 
-/** En hög slät bokstam med rötter som greppar om marken. `ljus` är hur mycket svamparna vid foten lyser upp den, och `fin` hur noga den är formad. */
-export function nattstam(h: number, r: number, n: number, { fin = 1, ljus = 0, rotter = 6, ton = BARK, luta = 1 } = {}): G[] {
+/** En hög slät bokstam med rötter som greppar om marken. `ljus` är hur mycket svamparna vid foten lyser upp den, och `fin` hur noga den är formad. `rot` gör rötterna kortare och lägre, där någon går. */
+export function nattstam(h: number, r: number, n: number, { fin = 1, ljus = 0, rotter = 6, ton = BARK, luta = 1, rot = 1 } = {}): G[] {
   const V = Math.round(18 * fin), L = Math.round(11 * fin), lx = (slump(n, 1) - 0.5) * 0.11 * h * luta, lz = (slump(n, 2) - 0.5) * 0.06 * h * luta, sken = (_x: number, y: number) => ljus * Math.exp(-Math.max(0, y) * 0.62) * 0.75;
   const asar = 4 + Math.floor(slump(n, 3) * 3), yta = fargaMed(hud(Array.from({ length: V }, (_, i) => { const a = (i / V) * 2 * P; return Array.from({ length: L }, (_, k): P3 => {
     const t = (k / (L - 1)) ** 1.55, y = t * h, fot = 1 + 0.85 * Math.exp(-y * 1.25) * (0.7 + 0.5 * Math.cos(a * asar + n)), rr = r * (1 - 0.36 * t) * fot * (1 + 0.045 * Math.sin(a * 3 + t * 6 + n));
     return [lx * t * t + 0.16 * r * Math.sin(t * 5 + n) + Math.sin(a) * rr, y - 0.12, lz * t * t + Math.cos(a) * rr];
   }); })), (x, y, z, _nx, ny) => bark(x, y, z, ny, n, ton, klam(0.62 - y * 0.24, 0.1), sken(x, y)));
   const ben = Array.from({ length: rotter }, (_, k) => {
-    const a = (k / rotter) * 2 * P + slump(n, k) * 0.8, l = r * (1.7 + slump(n, k + 4) * 1.9) + 0.4, v = (slump(n, k + 8) - 0.5) * 1.3;
-    return rotform([0.25, 0.8, 1.5, 2.2, 2.8].map((u, i): P3 => { const d = r * 0.4 + (u / 2.8) * l, w = a + v * (i / 4) ** 2; return [Math.sin(w) * d, [0.75, 0.42, 0.2, 0.08, -0.2][i] * Math.min(1, r) , Math.cos(w) * d]; }), (t) => r * (0.24 - 0.17 * t), { n: Math.round(8 * fin), sidor: fin < 0.8 ? 5 : 7, fro: n + k, mossa: 0.5, sken });
+    const a = (k / rotter) * 2 * P + slump(n, k) * 0.8, l = (r * (1.7 + slump(n, k + 4) * 1.9) + 0.4) * rot, v = (slump(n, k + 8) - 0.5) * 1.3;
+    return rotform([0.25, 0.8, 1.5, 2.2, 2.8].map((u, i): P3 => { const d = r * 0.4 + (u / 2.8) * l, w = a + v * (i / 4) ** 2; return [Math.sin(w) * d, [0.75, 0.42 * rot, 0.2 * rot, 0.08, -0.2][i] * Math.min(1, r), Math.cos(w) * d]; }), (t) => r * (0.24 - 0.17 * t), { n: Math.round(8 * fin), sidor: fin < 0.8 ? 5 : 7, fro: n + k, mossa: 0.5, sken });
   });
   return [yta, ...ben];
 }
@@ -97,13 +97,13 @@ export function ormbunke(h: number, n: number, blad = 7, farg = ['#2f8268', '#46
   return vajande(g, h, 0.05);
 }
 /** Ett stort ormbunksblad med tjocka flikar, så att det kan ha en kontur. Det växer uppåt från origo och bågnar mot +z. */
-export function braken(l: number, n: number, { par = 12, boj = 1.5, start = 0.15, bred = 0.4, farg = ['#2a765f', '#3f9c7c', '#79cfa5'] } = {}): G {
+export function braken(l: number, n: number, { par = 12, boj = 1.5, start = 0.15, bred = 0.4, flik = 0.062, farg = ['#2a765f', '#3f9c7c', '#79cfa5'] } = {}): G {
   const pos: number[] = [], col: number[] = [], c = new THREE.Color(), [mork, mitt, ljus] = farg.map((f) => new THREE.Color(f)), N = 24, bana: P3[] = [[0, 0, 0]], riktning: number[] = [];
   for (let i = 0; i < N; i++) { const t = (i + 0.5) / N, v = start + boj * t ** 1.7, [, y, z] = bana[i]; bana.push([Math.sin(t * 3 + n) * 0.03 * l, y + (Math.cos(v) * l) / N, z + (Math.sin(v) * l) / N]); riktning.push(v); }
   const vid = (t: number) => { const f = klam(t) * N, i = Math.min(N - 1, Math.floor(f)), k = f - i, a = bana[i], b = bana[i + 1]; return { p: [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k] as P3, v: riktning[i] }; };
   const tri = (a: P3, b: P3, d: P3, f: THREE.Color) => { for (const q of [a, b, d]) pos.push(...q), col.push(f.r, f.g, f.b); };
   for (let i = 0; i < par; i++) for (const s of [-1, 1]) {
-    const t = 0.16 + (i / par) * 0.82, { p, v } = vid(t), ut = l * bred * Math.sin(Math.min(1, (t - 0.08) * 4.2) * P * 0.5) * (1.02 - t) ** 0.72 * (0.92 + 0.16 * slump(n + i, s + 2)), br = Math.min(l * 0.062, ut * 0.34), fram = 0.32, hang = 0.24;
+    const t = 0.16 + (i / par) * 0.82, { p, v } = vid(t), ut = l * bred * Math.sin(Math.min(1, (t - 0.08) * 4.2) * P * 0.5) * (1.02 - t) ** 0.72 * (0.92 + 0.16 * slump(n + i, s + 2)), br = Math.min(l * flik, ut * 0.34), fram = 0.32, hang = 0.24;
     // Fliken ligger i bladets plan, svept framåt och lite hängande.
     const punkt = (u: number, b: number, h: number): P3 => { const f = u * fram + b, y = h - u * u * hang / ut; return [p[0] + s * u, p[1] + Math.cos(v) * f + Math.sin(v) * y, p[2] + Math.sin(v) * f - Math.cos(v) * y]; };
     const tjock = br * 0.3, [a, k, spets] = [0, ut * 0.45, ut], rygg = [punkt(a, 0, tjock), punkt(k, 0, tjock), punkt(spets, 0, 0)], under = [punkt(a, 0, -tjock), punkt(k, 0, -tjock)], fr = [punkt(a, br * 0.5, 0), punkt(k, br, 0)], bak = [punkt(a, -br * 0.5, 0), punkt(k, -br, 0)];

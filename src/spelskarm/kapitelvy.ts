@@ -16,6 +16,8 @@ export interface Kapitelvy {
   block?(vy: Varldsvy, q: Block, nr: number, pensel: Pensel): boolean;
   /** Något hände i reglerna: ljud, moln och stötar. Gäller både kapitlets egna händelser och de vanliga. */
   handelse?(vy: Vy, h: Handelse, liten: boolean): void;
+  /** Egna moln när något händer, där marken har en annan färg: färg, antal och fart. Det som saknas blir som vanligt. */
+  moln?: Partial<Record<string, [string, number, number]>>;
   /** Saken som hundarna hittar sist i kapitlet, och åt vilket håll den är vänd. Den står med mitten i origo, på marken. */
   sak?(): { form: THREE.Object3D; vrid: number };
   /** Vart bilden tittar och hur långt bort, när kapitlet vill något annat än att följa hundarna. Det som saknas blir som vanligt. */

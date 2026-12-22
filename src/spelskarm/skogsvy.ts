@@ -23,7 +23,7 @@ import { vattenfallet } from './vattenfall';
 
 /** Allt som behövs i spelet har luft omkring sig: där växer det inget. */
 function upptagna(b: Bana): Upptaget {
-  const { stigar, stammar, fall, paraply, par, uggla, lov, puffar, igelkott: { fran, till }, toner, BOKEN, HIDET, HALL, FICKAN, RAMP, ROTTER, PORT } = SKOGEN, u: Upptaget = [];
+  const { stigar, stammar, fall, paraply, par, uggla, lov, puffar, igelkott: { fran, till }, toner, BOKEN, HIDET, HALL, FICKAN, RAMP, ROTTER, PORT, DAMM } = SKOGEN, u: Upptaget = [];
   const linje = (x0: number, z0: number, x1: number, z1: number, r: number) => { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0)); for (let i = 0; i <= n; i++) u.push([x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n, r]); };
   for (const q of stigar) u.push(...(q.klocka ? [[...q.klocka, 1.9] as [number, number, number]] : []), ...(q.badd ? [q.badd] : []), ...q.hattar.map((h): [number, number, number] => [h.x, h.z, h.r + 0.2]));
   for (const q of stammar) u.push([...q.fot, 1.3], [...q.ned, 1], ...q.under.map((p): [number, number, number] => [...p, 0.8]), ...(q.bro ? [q.bro.fran, q.bro.till].map((p): [number, number, number] => [p[0], p[2], 1.7]) : []));
@@ -31,6 +31,8 @@ function upptagna(b: Bana): Upptaget {
   for (const z of [PORT.z, ...par.flatMap((q) => (q.port ? [q.port.z] : []))]) linje(-14, z, 14, z, 1.1);
   for (const q of ROTTER) linje(q.x0, q.z, q.x1, q.z, 0.9);
   linje(...RAMP.fran, ...RAMP.till, 0.9);
+  // I dammen växer bara det som hör hemma i vatten.
+  for (let z = DAMM.z0 - 1.2; z > DAMM.z1; z -= 2.4) linje(DAMM.x0 + 1.2, z, 24, z, 1.7);
   linje(...fran, ...till, 0.6);
   u.push([fall.x, fall.z - 1.4, 4], [fall.gren.x, fall.gren.z, 1.4], [paraply.x, paraply.z, 2.5], [BOKEN.x, BOKEN.z, 2.9], [HIDET.x, HIDET.z, 2.9], [HALL.x, HALL.z, 2.3], [FICKAN.x, FICKAN.z, 4.2], [uggla.x, uggla.z + 2, 7]);
   u.push(...toner.map((q): [number, number, number] => [q.x, q.z, q.r + 0.2]), ...lov, ...puffar.map(([x, z, r]): [number, number, number] => [x, z, r + 0.35]), ...uggla.spar.map(([x, z]): [number, number, number] => [x, z, 0.9]));
@@ -58,6 +60,8 @@ function smaPlatser(b: Bana, upptaget: Upptaget) {
 let paHundarna: ((bild: Bilden, t: number) => void)[] = [];
 export const skogsvyn: Kapitelvy = {
   egenLuft: true,
+  // Gräsgrönt lyser i natten. Här är det mossa som yr.
+  moln: { duns: ['#7db8ad', 8, 3] },
   bygg(vy, b, pensel) {
     const ljus = new Sken(vy), upptaget = upptagna(b);
     smasvampar(vy, ljus, smaPlatser(b, upptaget));

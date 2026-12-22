@@ -48,6 +48,8 @@ const BOKSTAM: Stam = {
   id: 'boken', fot: [6.5, -134.8], ned: [6.5, -134.8], vinkel: 1.95, grepp: [[7.05, 1, -136], [6.95, 2.7, -136.6], [7.2, 4.3, -136.1], [7.5, 5.8, -136.3], [8.85, 6.9, -136.6]],
   under: Array(5).fill(BOKEN.mitt), inne: [BOKEN.mitt[0], BOKEN.mitt[1], 1.75],
 };
+/** Bokens rotben: åt vilket håll de går, hur långt och hur mycket de svanger. */
+const BOKROT: [hall: number, langd: number, svang: number][] = [[0.78, 1.5, 0.1], [1.4, 1.9, -0.2], [2.1, 2.4, 0.3], [2.9, 2, -0.1], [3.6, 2.5, 0.2], [4.3, 1.8, -0.3], [4.95, 1.6, 0.05], [5.62, 1.3, -0.1]];
 /** Rötterna tvärs över vägen: den lilla springer under där de böjer sig upp, och den stora hoppar över. */
 const ROTTER = [{ z: -142.2, x0: -14, x1: 5.2, hal: [-6.4, -0.6, 3.4] }, { z: -150.4, x0: -14, x1: -3.2, hal: [-10.6, -6] }];
 /** Rotbågen: en jätterot som går längs klyftan. Under den finns bara en smal remsa mark, med rötter som den stora inte kommer förbi. */
@@ -99,11 +101,40 @@ const UGGLA: Uggla = {
 };
 const MOSSA = { x: -4.4, z: -426 };
 
+// ---------- Det som är i vägen ----------
+/** Stenarna på marken: x, z och storlek. De största får man hoppa upp på. */
+const STENAR: [x: number, z: number, r: number][] = [
+  [-12.9, 12, 0.53], [12.7, 0.8, 0.33], [8.3, -29.3, 0.26], [-13, -9.5, 0.16], [-10.6, -0.3, 0.34], [-11.7, 0.6, 0.22], [6.4, -18.4, 0.28], [4.7, 9.8, 0.35], [-12.6, -14.9, 0.21], [-12.6, 4.9, 0.24], [-14.3, -15.4, 0.19], [-13.4, -33, 0.22],
+  [-7.4, 0.2, 0.23], [14.1, -60.3, 0.2], [6.5, -62.3, 0.34], [4.7, -61.5, 0.23], [-12.9, -107.6, 0.23], [-11.1, -93.2, 0.16], [-6.4, -98, 0.18], [6.9, -113, 0.37], [-4.7, -132.5, 0.18], [-8, -139, 0.35], [-10.3, -134.8, 0.55], [-12.3, -130.3, 0.56],
+  [-13.4, -140.5, 0.36], [-11.9, -182.9, 0.38], [13.7, -213.5, 0.2], [6.4, -237.2, 0.35], [14, -188, 0.26], [13.9, -224.8, 0.3], [-11.4, -214.1, 0.16], [-4.8, -224.1, 0.43], [13, -191.8, 0.31], [-5.3, -235.6, 0.27], [10, -194.7, 0.4], [11.7, -248.7, 0.31],
+  [-6.3, -191.3, 0.33], [13.6, -256.4, 0.17], [-14.1, -220.5, 0.43], [-6.7, -284.6, 0.55], [-10.7, -318.8, 0.38], [-12.5, -328.4, 0.38], [9.9, -302.2, 0.17], [13, -275.2, 0.18], [8.9, -309.3, 0.17], [-11.9, -328.3, 0.16], [11, -304.5, 0.4], [-12.8, -274.5, 0.36],
+  [-5.4, -268.5, 0.17], [-8.2, -326.6, 0.22], [-10.1, -280.5, 0.49], [-13.1, -288.7, 0.36], [-14.1, -298, 0.51], [-14, -282.5, 0.18], [10.8, -310.4, 0.18], [10.5, -303.7, 0.24], [-6.3, -301.3, 0.55], [6.7, -289.6, 0.16], [5.6, -306.6, 0.42], [12.7, -421.7, 0.16],
+  [-12.4, -411.3, 0.41], [13.9, -412.7, 0.16], [-11.5, -436.4, 0.38], [8.4, -435.8, 0.25], [10.8, -423.8, 0.45], [-5.7, -411.1, 0.21], [6.8, -434.9, 0.21], [-7.7, -422.8, 0.25], [-8.2, -425.3, 0.16], [4.6, -426.5, 0.28], [-11.8, -413.7, 0.54],
+  // Vid grottan och hällen.
+  [FALL.x - 3.4, FALL.z + 0.7, 0.5], [FALL.x - 2.2, FALL.z + 0.75, 0.34], [FALL.x + 1.8, FALL.z + 0.3, 0.32], [FALL.x + 3.8, FALL.z - 0.7, 0.5], [HALL.x - 2.2, HALL.z + 1.1, 0.5], [HALL.x - 1.6, HALL.z + 1.75, 0.32],
+];
+/** Klocksvamparna i gläntan och vid mossen. */
+const KLOCKOR: [x: number, z: number][] = [[-3.4, -12], [-6.2, -26.6]];
+/** Fötterna till lyktblommorna. */
+const LYKTFOT: [x: number, z: number][] = [[-11.7, -202.4], [11.9, -203.4], [12.4, -235.4], [9.5, -258.7]];
+/** En plats vid boken: r meter från mitten, åt hållet a. */
+const vidBoken = (r: number, a: number): [number, number] => [BOKEN.mitt[0] + Math.sin(a) * r, BOKEN.mitt[1] + Math.cos(a) * r];
+/** Allt som syns och står i vägen måste ha en kropp: x, z, radie och höjd. */
+const foremal = (): [number, number, number, number][] => [
+  ...STENAR.filter(([, , r]) => r > 0.19).map(([x, z, r]): [number, number, number, number] => [x, z, r * 1.15, r * 1.1]),
+  ...KLOCKOR.map(([x, z]): [number, number, number, number] => [x - 0.15, z + 0.3, 1.2, 2.3]),
+  ...LYKTFOT.map(([x, z]): [number, number, number, number] => [x, z, 0.3, 2.4]),
+  // Boken är tjockare nertill än väggen i reglerna. Hålet är fritt.
+  ...Array.from({ length: 15 }, (_, i): [number, number, number, number] => [...vidBoken(2.4, 0.62 + (i / 14) * (2 * Math.PI - 1.24)), 0.44, 2.6]),
+  ...BOKROT.flatMap(([a, l, v]): [number, number, number, number][] => [[...vidBoken(2.9, a), 0.42, 0.75], [...vidBoken(2.9 + l * 0.4, a + v * 0.4), 0.28, 0.36]]),
+  [MOSSA.x, MOSSA.z, 1.2, 2.2],
+];
+
 const led = (vem: Klass, r: number): Hatt[] => LED[vem].flatMap((p, i) => (vem === 'klibb' && i === 4 ? [] : [tuva(p, undefined, r)]));
 const SKOG: Skog = {
   stigar: [
-    { id: 'glantan', klocka: [-3.4, -12], hattar: [hiss(4.6, -15.4, 1.4), hiss(-7.8, -15.6, 1.25), hiss(1.2, -8.4, 1.3)] },
-    { id: 'stigen', klocka: [-6.2, -26.6], badd: [-1.6, -28.6, 1.7], hattar: [...VAGEN.map((p, i) => tuva(p, i ? i - 1 : undefined)), tuva([10.2, -42.2], 3), tuva([12.2, -44.3], 13), tuva([-8.1, -46.8], 8), tuva([-10.6, -45.4], 15)] },
+    { id: 'glantan', klocka: KLOCKOR[0], hattar: [hiss(4.6, -15.4, 1.4), hiss(-7.8, -15.6, 1.25), hiss(1.2, -8.4, 1.3)] },
+    { id: 'stigen', klocka: KLOCKOR[1], badd: [-1.6, -28.6, 1.7], hattar: [...VAGEN.map((p, i) => tuva(p, i ? i - 1 : undefined)), tuva([10.2, -42.2], 3), tuva([12.2, -44.3], 13), tuva([-8.1, -46.8], 8), tuva([-10.6, -45.4], 15)] },
     { id: 'leden', hattar: [...led('klibb', 1.05), ...led('skall', 0.92)] },
   ],
   lian: { id: 'lianen', stig: 0, hatt: 0, port: port(PORT.z), topp: 3.35 },
@@ -113,6 +144,7 @@ const SKOG: Skog = {
   par: LYKTOR,
   // Fickan, klippan och strandkanten runt dammen.
   runt: [[FICKAN.x, FICKAN.z, 3.4], [FALL.x, FALL.z - 2.9, 3], ...Array.from({ length: 6 }, (_, i): [number, number, number] => [DAMM.x0 + 1.7, DAMM.z0 - 1.7 - i * 1.9, 1.15]), ...Array.from({ length: 8 }, (_, i): [number, number, number] => [DAMM.x0 + 3.6 + i * 1.9, DAMM.z0 - 1.7, 1.15])],
+  foremal: foremal(),
   ficka: { x: FICKAN.x, z: FICKAN.z, d: 2.4, dorr: FICKAN.dorr },
   uggla: UGGLA,
   lov: [[7.5, -100, 2.3], [-7.5, -183, 1.9]],
@@ -304,6 +336,8 @@ export const bokskogen = tomBana({
   block: [
     mark(11, STRAND.kant), mark(STRAND.over, ROTEN.kant), mark(ROTEN.over, -120), mark(-129, DAMM.z0),
     { x: (DAMM.x0 - 14) / 2, topp: 0, z: (DAMM.z0 + DAMM.z2) / 2, b: DAMM.x0 + 14, h: 3, d: DAMM.z0 - DAMM.z2, typ: 'mark' }, { x: (DAMM.x0 + 14) / 2, topp: 0, z: (DAMM.z1 + DAMM.z2) / 2, b: 14 - DAMM.x0, h: 3, d: DAMM.z1 - DAMM.z2, typ: 'mark' },
+    // Dammens inre hörn är runda.
+    ...[DAMM.z0, DAMM.z1].map((z, i): Block => ({ x: DAMM.x0 + 0.33, topp: 0, z: z + (i ? 0.33 : -0.33), b: 2.15, h: 3, d: 1.5, typ: 'osynlig', vrid: i ? Math.PI / 4 : -Math.PI / 4 })),
     mark(-175, BACK.fran), mark(BACK.till, -331), mark(-405, -441),
     ...snar(PORT.z), ...tvars(ROTEN.z, ROTEN.topp, ROTEN.d, -14, 14, [(ROTEN.hal[0] + ROTEN.hal[1]) / 2], ROTEN.hal[1] - ROTEN.hal[0], 2.3),
     ...KLIPPA, ...ramp(), ...bo(BOKEN.x, BOKEN.z), ...ROTTER.flatMap((q) => tvars(q.z, 1.05, 1.1, q.x0, q.x1, q.hal, 1.5, 1.05)),
@@ -313,7 +347,7 @@ export const bokskogen = tomBana({
   ],
   runda: [
     // Stammarna som står på banan. De andra står utanför kanten.
-    ...([[-11.6, -2.5, 1.1], [11.4, -12.4, 1.2], [12.6, -29.5, 1], [-12.7, -24.6, 0.9], [12.4, -105.6, 1.1], [STAM1.grepp[0][0] + 0.2, -118.4, 0.95], [-12.2, -130.4, 1], [-8.9, -159.7, 1.3], [-12.4, -180.6, 1.1], [12, -183, 1.2], [-12.6, -235.8, 0.9], [13, -219.6, 0.8], [-12, -273, 1.2], [12.6, -282, 1], [-12.4, -306, 1.2], [12.2, -309, 1.1], [-12.2, -410, 1], [12, -412.4, 1.1], [8.2, -432, 1]] as const).map(([x, z, r]) => ({ typ: 'bok' as const, x, z, r, h: 12 })),
+    ...([[-11.6, -2.5, 1.1], [11.4, -12.4, 1.2], [12.6, -29.5, 1], [-12.7, -24.6, 0.9], [12.4, -105.6, 1.1], [STAM1.grepp[0][0] + 0.2, -118.4, 1.15], [-12.2, -130.4, 1], [-8.9, -159.7, 1.6], [-12.4, -180.6, 1.1], [12, -183, 1.2], [-12.6, -235.8, 0.9], [13, -219.6, 0.8], [-12, -273, 1.2], [12.6, -282, 1], [-12.4, -306, 1.2], [12.2, -309, 1.1], [-12.2, -410, 1], [12, -412.4, 1.1], [8.2, -432, 1]] as const).map(([x, z, r]) => ({ typ: 'bok' as const, x, z, r, h: 12 })),
     { typ: 'bok', x: -7.2, z: UGGLA.z - 0.6, r: 2.5, h: 12 }, { typ: 'bok', x: 7.4, z: UGGLA.z - 1, r: 2.6, h: 12 },
   ],
   godis,
@@ -327,4 +361,4 @@ export const bokskogen = tomBana({
   moment,
 });
 /** Måtten som bilden och testerna behöver. */
-export const SKOGEN = { ...SKOG, PORT, STRAND, VAGEN, LED, ROTEN, KLIPPA, RAMP, BOKEN, ROTTER, BEN, DAMM, HIDET, HALL, FICKAN, BACK, STAM1, STAM2 };
+export const SKOGEN = { ...SKOG, STENAR, LYKTFOT, PORT, STRAND, VAGEN, LED, ROTEN, KLIPPA, RAMP, BOKEN, BOKROT, ROTTER, BEN, DAMM, HIDET, HALL, FICKAN, BACK, STAM1, STAM2 };
