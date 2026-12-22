@@ -107,6 +107,8 @@ export class Vrakvy {
   readonly g = new THREE.Group();
   /** Allt i rummen. På långt håll syns bara skrovet, som en skugga i diset. */
   readonly inne = new THREE.Group();
+  /** Konturen runt skrovet. Den syns inte långt bort i diset. */
+  readonly linjen: THREE.Object3D;
   private dorrar: Flock;
   private luckan: Flock;
   private fonstret: Flock;
@@ -123,6 +125,7 @@ export class Vrakvy {
     this.g.add(this.inne);
     // Vraket är öppet mot oss. Däcken ska inte lägga rummen i skugga, det mörka görs av `morker`.
     const skrov = del(vrak(fast()));
+    this.linjen = skrov.children[1];
     skrov.traverse((o) => (o.castShadow = false));
     const duk = vrak(tyg(), 0.03);
     (duk.children[0] as THREE.Mesh).material = vrakdubbel;

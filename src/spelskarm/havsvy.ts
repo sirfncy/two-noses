@@ -165,6 +165,7 @@ export const havsvy: Kapitelvy = {
     sol.shadow.intensity = 1 - 0.62 * snitt;
     fonster.linje.value = 1 - 0.85 * snitt;
     fonster.djup.value = djup;
+    fonster.fot.value = Math.min(hundar[0].f.g.position.y, hundar[1].f.g.position.y);
     q.slang.rita(hav.simning, t, dt);
     q.bubblor.rita(dt);
     q.ytan?.rita(bild, t, dt);

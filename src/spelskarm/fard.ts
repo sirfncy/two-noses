@@ -3,8 +3,8 @@ import { INST } from '../installningar';
 import type { Havet } from '../regler/havet';
 import { BLACKFISK, LUCKOR, MURANA, STIM, VRAK, type Ubat } from '../regler/vraket';
 import type { Bubblor } from './bubblor';
-import { boll, BRUS, farga, kantad, lada, pa, ring, ror, sak, slump, svarv } from './former';
-import { blekfarg, Flock, fonster, havskontur, ihav, lampljus, samman } from './havsfarg';
+import { boll, BRUS, dimma, farga, kantad, lada, pa, ring, ror, sak, slump, svarv } from './former';
+import { blekfarg, Flock, fonster, havskontur, ihav, lampljus, LINJESLUT, samman } from './havsfarg';
 import { fiskform } from './havsliv';
 import type { Hund } from './hund';
 import { Uppstig, Visare } from './pilar';
@@ -301,6 +301,7 @@ export class Fard {
     this.valen.rita(t);
     const aker = u.fas === 'vraket' || u.fas === 'upp', startad = u.fas !== 'vantar', start = u.fas === 'start' ? u.tid : startad ? 9 : 0;
     this.vrak.g.visible = u.glid.y > -33 && !u.framme;
+    this.vrak.linjen.visible = kam.position.z < VRAK.z + 1.7 + dimma.langt.value - LINJESLUT;
     this.skak = Math.max(0, this.skak - dt * 2.4);
     if (this.vrak.g.visible) this.vrak.rita(t, dt), this.radda.rita(t, dt), this.muranan.rita(t, dt), this.blackfisken.rita(t, dt);
 

@@ -35,9 +35,9 @@ export function gangspelet(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: San
     pa(sjostjarna(0.34, '#ff7d73'), 0.1, 3.08, 0.1), ...[[0.5, 0.7, 0.62], [-0.72, 1.55, 0.35], [0.2, 1.45, 0.76]].map(([a, y, c]) => pa(boll(0.09, '#f3ead8', 7), a, y, c)),
   ]), 0.045), 0.045), x, 0, z);
 
-  // Luckan hänger i sin överkant. Den är av gamla plankor med mässing runt om, rund upptill som öppningen i revet.
+  // Luckan hänger i sin överkant. Den är av gamla plankor med mässing runt om, rund upptill som öppningen i revet. Plankorna går in i varandra, så att inget ljus slipper igenom.
   const B = port.b / 2 + 0.25, H = 6.5, lucka = new THREE.Group(), topp = 6.75, led = port.z + 0.35;
-  const plankor: G[] = Array.from({ length: 6 }, (_, k) => { const a = -B + 0.55 + k * ((2 * B - 1.1) / 5), l = H - (Math.abs(a) / B) ** 2.4 * 1.5; return pa(farga(new THREE.CapsuleGeometry(0.5, l - 0.9, 4, 9), (u, y, w) => TRA(u + k * 3, y, w)), a, -H + l / 2, 0, [0, 0, (slump(k, 3) - 0.5) * 0.02], [1.04, 1, 0.42]); });
+  const plankor: G[] = Array.from({ length: 6 }, (_, k) => { const a = -B + 0.55 + k * ((2 * B - 1.1) / 5), l = H - (Math.abs(a) / B) ** 2.4 * 1.5; return pa(farga(new THREE.CapsuleGeometry(0.5, l - 0.9, 4, 10), (u, y, w) => TRA(u + k * 3, y, w)), a, -H + l / 2, 0, [0, 0, (slump(k, 3) - 0.5) * 0.02], [1.16, 1, 0.42]); });
   lucka.add(ihav(sak(ihop([
     ...plankor, ...[-1.5, -3.5, -5.5].map((y) => pa(farga(new THREE.CapsuleGeometry(0.17, 2 * B - 0.8, 3, 8), '#7a5236'), 0, y, 0.26, [0, 0, P / 2])),
     ...[-1.5, -3.5, -5.5].flatMap((y) => [-2.3, -1.1, 0, 1.1, 2.3].map((a) => pa(boll(0.11, MASSING, 7), a, y, 0.42))),
