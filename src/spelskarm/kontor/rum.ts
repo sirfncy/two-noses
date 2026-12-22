@@ -18,10 +18,6 @@ const BAGE = 8;
 export const FONSTER: [fran: number, till: number][] = [[-14.5, -78.5], [-86.5, -118.5], [-140.5, -188.5], [-191.5, -231.5]];
 /** Skrivbordet som de går under är så stort att det är mörkt där. */
 export const MORKT = { z0: -121.6, z1: -139.4 } as const;
-/** Lamporna under bordet: plats och hur starkt de lyser. Golvet målar en ljus rundel under var och en. */
-export const lampljus = Array.from({ length: 3 }, () => new THREE.Vector4(0, 0, 0, 0));
-/** Den sista korridoren är mörk bortom den här linjen: z och hur mörkt. */
-export const korridor = { value: new THREE.Vector4(0, 0, 0, 0) };
 
 const flisor = (skala: number, storlek: number, fro: number) => `{vec2 q=p*${skala.toFixed(2)},c=floor(q),d=fract(q)-.5;float n=h3(vec3(c,${fro}.)),a=n*6.283;d-=(vec2(h3(vec3(c,${fro + 1}.)),h3(vec3(c,${fro + 2}.)))-.5)*.5;d=mat2(cos(a),-sin(a),sin(a),cos(a))*d;d.x*=1.+.9*n;
 float r=${storlek.toFixed(2)}*(.5+h3(vec3(c,${fro + 3}.))),m=1.-smoothstep(r-.035,r,length(d)+.016*sin(atan(d.y,d.x)*3.+n*9.)+.02*sin(atan(d.y,d.x)*2.+n*5.));
@@ -70,10 +66,7 @@ float i=smoothstep(.45,.75,h)*(1.-smoothstep(6.1,6.5,h));i*=smoothstep(.085,.105
 float s=0.;${FONSTER.map(([a, b]) => `s+=step(${b.toFixed(1)},zw)*step(zw,${a.toFixed(1)});`).join('')}
 float lov=smoothstep(.5,.62,n3(vec3(p.x*.55+sin(tid*.5+z)*.12,tid*.12,p.y*.55))*.6+n3(vec3(p*1.5+tid*.08,9.))*.4);
 diffuseColor.rgb*=1.+i*min(s,1.)*sol*(1.-lov*.72)*vec3(.34,.27,.1);
-diffuseColor.rgb*=mix(vec3(1.),vec3(.9,.93,1.02),(1.-i*min(s,1.))*step(z,${DORR.z.toFixed(1)})*.6);}
-// Under det stora skrivbordet är det mörkt, utom i lampornas sken.
-{float m=smoothstep(${(MORKT.z0 + 1.2).toFixed(1)},${(MORKT.z0 - 1.6).toFixed(1)},z)*smoothstep(${(MORKT.z1 - 1.2).toFixed(1)},${(MORKT.z1 + 1.8).toFixed(1)},z);float l=0.;for(int i=0;i<3;i++){float d=length(p-lampa[i].xy)/max(lampa[i].z,.1);l=max(l,lampa[i].w*(step(d,.55)*.38+step(d,.8)*.32+step(d,1.)*.3));}
-diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.4,.38,.62),vec3(1.75,1.42,.9),l),m);}`, { huvud: 'uniform float sol;uniform vec4 lampa[3];\n', uniformer: { sol: dagen.sol, lampa: { value: lampljus } } });
+diffuseColor.rgb*=mix(vec3(1.),vec3(.9,.93,1.02),(1.-i*min(s,1.))*step(z,${DORR.z.toFixed(1)})*.6);}`, { huvud: 'uniform float sol;\n', uniformer: { sol: dagen.sol } });
 
 /** Staden utanför fönstren. Husen ligger på riktiga avstånd bakom rutan, så att de glider förbi olika fort. */
 const stad = () => new THREE.ShaderMaterial({

@@ -213,3 +213,43 @@ export function teckning(vilken: Teckning, b: number, krull = 0.12): THREE.Buffe
   g.computeVertexNormals();
   return g;
 }
+/** Den stora tavlan av kartong: en traktor från sidan, med det lilla framhjulet till vänster och det stora bakhjulet till höger. Hjulen sitter där hålen kommer. */
+export function ritaTavla(b: number, h: number, hal: readonly { x: number; y: number; r: number }[]): THREE.CanvasTexture {
+  const duk = document.createElement('canvas'), S = 1216, s = S / b;
+  duk.width = S;
+  duk.height = Math.round(h * s);
+  const c = duk.getContext('2d')!, X = (x: number) => (x + b / 2) * s, Y = (y: number) => (h - y) * s, p = (...q: P2[]) => mangh(...q.map(([x, y]): P2 => [X(x), Y(y)])), ram = (x0: number, y0: number, x1: number, y1: number): [number, number, number, number] => [X(x0), Y(y1), X(x1), Y(y0)];
+  c.fillStyle = '#d8a873';
+  c.fillRect(0, 0, S, duk.height);
+  // Kartongens veck och små prickar.
+  for (let i = 0; i < 60; i++) { c.fillStyle = i % 2 ? '#cf9c65' : '#e2b684'; c.fillRect(slump(i, 1) * S, slump(i, 2) * duk.height, 20 + slump(i, 3) * 50, 3); }
+  fyll(c, p([-3.7, 0.12], [3.7, 0.12], [3.7, 0.62], [-3.7, 0.5]), '#6fbf4b', ram(-3.7, 0.1, 3.7, 0.64), 16, 3);
+  for (let i = 0; i < 26; i++) krita(c, [[X(-3.6 + i * 0.285), Y(0.4)], [X(-3.54 + i * 0.285), Y(0.72 + slump(i, 4) * 0.22)]], '#4d9f3c', 11, i);
+  fyll(c, oval(X(-3.05), Y(3.3), 0.42 * s, 0.42 * s), '#ffc21f', ram(-3.5, 2.85, -2.6, 3.75), 12, 11);
+  for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.28; krita(c, [[X(-3.05 + Math.cos(a) * 0.52), Y(3.3 + Math.sin(a) * 0.52)], [X(-3.05 + Math.cos(a) * 0.7), Y(3.3 + Math.sin(a) * 0.7)]], '#ffc21f', 13, i); }
+  // Huven, hytten, taket och avgasröret med rökmoln.
+  const R0 = '#e63f52';
+  fyll(c, p([-2.85, 1.35], [-2.75, 2.35], [0.35, 2.5], [0.5, 1.25]), R0, ram(-2.9, 1.2, 0.6, 2.6), 13, 5);
+  fyll(c, p([0.2, 1.2], [0.3, 2.45], [3.3, 2.5], [3.35, 1.6]), R0, ram(0.1, 1.1, 3.4, 2.6), 13, 6);
+  fyll(c, p([0.55, 2.4], [0.8, 3.45], [2.9, 3.45], [3.05, 2.4]), '#a9d8ee', ram(0.5, 2.3, 3.1, 3.5), 13, 7);
+  krita(c, [[X(0.55), Y(2.4)], [X(0.8), Y(3.45)]], '#3a3540', 15, 8);
+  krita(c, [[X(3.05), Y(2.4)], [X(2.9), Y(3.45)]], '#3a3540', 15, 9);
+  krita(c, [[X(0.45), Y(3.52)], [X(3.2), Y(3.52)]], R0, 34, 10);
+  krita(c, [[X(-1.35), Y(2.4)], [X(-1.35), Y(3.1)]], '#3a3540', 24, 12);
+  for (const [x, y, r] of [[-1.2, 3.45, 0.2], [-0.8, 3.65, 0.16], [-0.45, 3.5, 0.12]] as const) krita(c, cirkel(X(x), Y(y), r * s), '#fffaf0', 11, x * 10);
+  krita(c, [[X(-2.8), Y(1.9)], [X(-2.2), Y(1.9)]], '#ffe07a', 26, 13);
+  for (const x of [-0.9, -0.55, -0.2]) krita(c, [[X(x), Y(1.65)], [X(x), Y(2.2)]], '#a82a40', 11, x * 7);
+  // Hundarna sitter i hytten, så klart.
+  hund(c, X(1.75), Y(2.72), 1.05, true);
+  // Hjulen, där hålen kommer.
+  for (const q of hal) {
+    fyll(c, oval(X(q.x), Y(q.y), q.r * s, q.r * s), '#3a3540', ram(q.x - q.r, q.y - q.r, q.x + q.r, q.y + q.r), 13, 14);
+    krita(c, cirkel(X(q.x), Y(q.y), (q.r + 0.03) * s, 30), '#2a232d', 15, 15);
+    fyll(c, oval(X(q.x), Y(q.y), q.r * 0.5 * s, q.r * 0.5 * s), '#ffc933', ram(q.x - q.r, q.y - q.r, q.x + q.r, q.y + q.r), 12, 16);
+    krita(c, cirkel(X(q.x), Y(q.y), q.r * 0.52 * s, 20), '#c98a1a', 8, 17);
+  }
+  const t = new THREE.CanvasTexture(duk);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}

@@ -1,0 +1,62 @@
+import * as THREE from 'three';
+import { BORDET } from '../../regler/kontor/lampor';
+import type { Varld } from '../../regler/varld';
+import { dimma, ladan, lyktor } from '../former';
+import type { Bilden } from '../kapitelvy';
+import type { Varldsvy } from '../varldsvy';
+import { dagen } from './rum';
+
+/** Ljuset genom kapitlet: morgon på trottoaren, mitt på dagen i landskapet, eftermiddagsguld i ljusgården och skymning i den sista korridoren. Allt glider med hundarna, så att inget byts tvärt. */
+interface Stund { z: number; dis: string; upp: string; ner: string; luft: number; solf: string; sol: number; kvall: number; /** Solfläckarna på golvet. */ flack: number }
+const STUNDER: Stund[] = [
+  { z: -78, dis: '#cfdfec', upp: '#f4f8ff', ner: '#b3b9c6', luft: 1.45, solf: '#fff0d2', sol: 2.15, kvall: 0, flack: 1 },
+  { z: -114, dis: '#cfdfec', upp: '#f4f8ff', ner: '#b3b9c6', luft: 1.45, solf: '#fff0d2', sol: 2.15, kvall: 0, flack: 1 },
+  { z: -125, dis: '#8f9dc4', upp: '#dfe4ff', ner: '#8f8fb4', luft: 1.3, solf: '#ffeccc', sol: 1.7, kvall: 0.05, flack: 1 },
+  { z: -134, dis: '#a9b8d8', upp: '#e4e8ff', ner: '#9a9abc', luft: 1.35, solf: '#ffeccc', sol: 1.8, kvall: 0.05, flack: 1 },
+  { z: -145, dis: '#d3e3ef', upp: '#f4f8ff', ner: '#b3b9c6', luft: 1.45, solf: '#fff0d2', sol: 2.15, kvall: 0.1, flack: 1 },
+  { z: -186, dis: '#dbe6ee', upp: '#f6f6fa', ner: '#b9b7c2', luft: 1.42, solf: '#ffe9c2', sol: 2.15, kvall: 0.2, flack: 1 },
+  { z: -200, dis: '#f1dcc4', upp: '#fff0dc', ner: '#c4a9a4', luft: 1.35, solf: '#ffd193', sol: 2.3, kvall: 0.45, flack: 1.35 },
+  { z: -229, dis: '#eec7a8', upp: '#ffe6cf', ner: '#b797a4', luft: 1.3, solf: '#ffc27c', sol: 2.3, kvall: 0.62, flack: 1.5 },
+  { z: -240, dis: '#c79aa8', upp: '#e6cfe0', ner: '#8a7396', luft: 1.2, solf: '#ffb380', sol: 1.5, kvall: 0.9, flack: 0.6 },
+  { z: -252, dis: '#8a7fae', upp: '#cdc6f0', ner: '#6d5f8a', luft: 1.12, solf: '#ffcf9a', sol: 1.05, kvall: 1, flack: 0 },
+  { z: -283, dis: '#6b6496', upp: '#b9b4e6', ner: '#5a4f7c', luft: 1.05, solf: '#ffcf9a', sol: 0.9, kvall: 1, flack: 0 },
+];
+const [c0, c1] = [new THREE.Color(), new THREE.Color()];
+let nu = -1e9;
+/** Var i kapitlet ljuset är. Andra delar kan läsa det, till exempel hissen som har sin egen kväll. */
+export const stund = { z: 0 };
+
+export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
+  const H = vy.v.hundar, mitt = (H[0].z + H[1].z) / 2;
+  // Efter en teleport, som när man börjar vid en vattenskål, gäller det nya ljuset direkt.
+  nu = Math.abs(nu - mitt) > 16 ? mitt : nu + (mitt - nu) * Math.min(1, dt * 3);
+  stund.z = nu;
+  let i = 0;
+  while (i < STUNDER.length - 2 && nu < STUNDER[i + 1].z) i++;
+  const [a, b] = [STUNDER[i], STUNDER[i + 1]], f = Math.max(0, Math.min(1, (a.z - nu) / (a.z - b.z))), m = (q: 'luft' | 'sol' | 'kvall' | 'flack') => a[q] + (b[q] - a[q]) * f, farg = (q: 'dis' | 'upp' | 'ner' | 'solf') => c0.set(a[q]).lerp(c1.set(b[q]), f);
+  bild.luft.color.copy(farg('upp'));
+  bild.luft.groundColor.copy(farg('ner'));
+  bild.luft.intensity = m('luft');
+  bild.sol.color.copy(farg('solf'));
+  bild.sol.intensity = m('sol');
+  const dis = farg('dis');
+  dimma.farg.value.copy(dis);
+  (bild.scen.fog as THREE.Fog).color.copy(dis);
+  (bild.scen.background as THREE.Color).copy(dis);
+  dagen.kvall.value = m('kvall');
+  dagen.sol.value = m('flack');
+  // Mörkret under skrivbordet.
+  if (nu > -190) (ladan.value.set(0, BORDET.z0 + 0.6, 99, 0.7)), (lyktor.slut.value = BORDET.z1 - 0.2);
+  else ladan.value.w = 0;
+}
+
+/** Kameran: låg och nära golvet när de går in under skrivbordet, som annars skulle skymma dem. */
+const KAMERA: [z: number, hojd: number, titt: number, bort: number][] = [[-101, 0.68, 0, 0], [-109, 0.62, 0.7, 0], [-118, 0.5, 1.9, 0], [-124, 0.44, 1.6, 0], [-137, 0.44, 0.9, 0], [-145, 0.66, 0.2, 0], [-150, 0.68, 0, 0]];
+export function kameran(v: Varld) {
+  const z = (v.hundar[0].z + v.hundar[1].z) / 2, K = KAMERA;
+  if (z > K[0][0] || z < K[K.length - 1][0]) return null;
+  let i = 0;
+  while (i < K.length - 2 && z < K[i + 1][0]) i++;
+  const [a, b] = [K[i], K[i + 1]], f = Math.max(0, Math.min(1, (a[0] - z) / (a[0] - b[0]))), m = (n: 1 | 2 | 3) => a[n] + (b[n] - a[n]) * f;
+  return { hojd: m(1), titt: m(2), bort: m(3) };
+}

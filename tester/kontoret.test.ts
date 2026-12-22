@@ -8,6 +8,7 @@ import { MUR } from '../src/regler/kontor/bubblor';
 import { DORR } from '../src/regler/kontor/dorren';
 import { FLAKT } from '../src/regler/kontor/flakten';
 import { KORG, NISCH } from '../src/regler/kontor/gomt';
+import { ARK, HALSLAG, PAPPER } from '../src/regler/kontor/halslag';
 import { HISS } from '../src/regler/kontor/hissen';
 import { DAMMSUGARE, KOPIATOR, RINGKLOCKA } from '../src/regler/kontor/hyss';
 import { KORT, SPARR } from '../src/regler/kontor/kortet';
@@ -170,6 +171,28 @@ test('ramlar en i vid blommorna kommer båda ändå över', async () => {
     expect({ i, pa, over: v.hundar.every((h) => h.z < DAMM.z1) }).toEqual({ i, pa, over: true });
   }
 });
+test('tavlan faller över dem, och båda står mitt i var sitt hål', async () => {
+  const v = await skapa(fore('halslagaren', 1)), k = datorer();
+  const traffar = new Set<number>();
+  let fallit = false;
+  for (let n = 0; n < 40 / DT && !fallit; n++) {
+    v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+    const { tavla } = laget(v).halslag;
+    // Där tavlan skär igenom en hund på vägen ner måste det vara mitt i hålet.
+    for (const i of HUND) {
+      const q = PAPPER.hal[v.typer[i].formaga === 'skall' ? 0 : 1], h = v.hundar[i], a = (tavla * Math.PI) / 2, langs = (PAPPER.z - h.z) / Math.sin(a || 1), y = langs * Math.cos(a);
+      if (!tavla || h.ombord || langs < 0 || langs > PAPPER.h || y < h.y || y > h.y + v.typer[i].kropp.hojd) continue;
+      expect(Math.hypot(h.x - q.x, langs - q.y) + v.typer[i].kropp.radie * 0.8).toBeLessThan(q.r);
+      if (tavla > 0.97) traffar.add(i);
+    }
+    fallit = tavla >= 1;
+  }
+  expect(fallit).toBe(true);
+  expect(traffar.size).toBe(2);
+  // Hålslagaren står inte kvar i vägen för den som går tillbaka.
+  expect(HALSLAG.stopp[2] + HALSLAG.rekyl - HALSLAG.d / 2 - ARK.z[0]).toBeGreaterThan(1.4);
+});
+
 test('den som ramlar i bollhavet eller ljusgården studsar upp på land igen', async () => {
   for (const i of HUND) for (const [n, id, z0, z1] of [[2, 'pappret', HAVET.z0, HAVET.z1], [2, 'ballongerna', LJUSGARD.z0, LJUSGARD.z1]] as const) {
     const v = await skapa(fore(id, n)), h = v.hundar[i];

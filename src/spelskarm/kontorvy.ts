@@ -2,8 +2,12 @@ import * as THREE from 'three';
 import { kontoret } from '../regler/kontoret';
 import type { Kapitelvy } from './kapitelvy';
 import type { Del, Scen } from './kontor/del';
+import { dammen } from './kontor/dammen';
 import { entren } from './kontor/entre';
+import { halslagaren } from './kontor/halslagsvy';
+import { lamporna } from './kontor/lampvy';
 import { rummet } from './kontor/rum';
+import { kameran, ljuset } from './kontor/stamning';
 import { titta } from './kontor/snitt';
 
 /** Kapitel 8 i bild och ljud: entrén, kontorslandskapet, glashissen och den sista dörren. Delarna ligger i `src/spelskarm/kontor/`. */
@@ -15,14 +19,16 @@ export const kontorvy: Kapitelvy = {
   bygg(vy, bana, pensel) {
     const s: Scen = { vy, pensel, k: kontoret(vy.v), liten: vy.v.med('skall') as 0 | 1, stor: vy.v.med('klibb') as 0 | 1 };
     rummet(vy, bana, pensel);
-    delar = [...entren(s)];
+    delar = [...entren(s), dammen(s), halslagaren(s), lamporna(s)];
   },
   // Allt ritas av kapitlets egna filer. Blocken är bara kroppar.
   block: () => true,
   handelse(vy, h) {
     delar.forEach((d) => d.handelse?.(vy, h));
   },
-  rita(_vy, bild, t, dt) {
+  kamera: kameran,
+  rita(vy, bild, t, dt) {
+    ljuset(vy, bild, dt);
     const [x, y] = bild.hundar.map((h) => h.f.g.position);
     titta(a.copy(x).setY(x.y + 0.45), b.copy(y).setY(y.y + 0.65));
     for (const h of bild.hundar) h.hallning = {};

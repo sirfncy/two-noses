@@ -6,12 +6,13 @@ import { avst, blanda, DT, HUND, klam, mjuk, PI, vrid, type Del, type I, type Ru
 
 const H = INST.kontor.halslag;
 /** Hålslagaren: dess kropp, var den börjar och var den stannar framför varje papper. */
-export const HALSLAG = { b: 6.4, d: 4.2, h: 1.7, fran: -109.2, stopp: [-110.8, -113, -115.2] } as const;
-/** Två stora papper hänger i vägen, och bakom dem en vägg av kartong. Där blir det två hål. Den lilla får det lilla. */
+/** Rekylen av det sista slaget rullar den en bit bakåt. Då skymmer den inte hundarna som landar, och den som vill tillbaka kommer förbi. */
+export const HALSLAG = { b: 6.4, d: 4.2, h: 1.7, fran: -109.2, stopp: [-110.8, -113, -115.2], rekyl: 5.7 } as const;
+/** Två stora papper hänger i vägen, och bakom dem står en tavla av kartong med en traktor på. Hålen hamnar mitt i hjulen: framhjulet är litet och bakhjulet är stort. */
 export const ARK = { z: [-113.5, -115.7], b: 7.6 } as const;
-export const PAPPER = { z: -117.9, hal: [{ x: -2.1, r: 0.85 }, { x: 2.1, r: 1.2 }] } as const;
+export const PAPPER = { z: -117.9, b: 7.6, h: 4, hal: [{ x: -2.1, y: 1.4, r: 0.85 }, { x: 2.1, y: 1.75, r: 1.2 }] } as const;
 
-/** Åkerns minne: en hålslagare som en maskin för två. Båda hoppar upp, den rullar fram till pappret, och när båda trycker samtidigt slår den. Tre slag, och det sista skickar dem genom hålen. */
+/** Åkerns minne: en hålslagare som en maskin för två. Båda hoppar upp, den rullar fram till pappret, och när båda trycker samtidigt slår den. Tre slag, och det sista skickar dem genom hålen. Sedan faller tavlan över dem, och de står precis där hålen är. */
 export class Halslagaren implements Del {
   z: number = HALSLAG.fran;
   /** Antalet slag hittills. */
@@ -26,19 +27,22 @@ export class Halslagaren implements Del {
   klar: boolean;
   /** Sekunder sedan det senaste slaget. */
   sedan = 99;
+  /** Hur långt tavlan har fallit, från 0 (den står) till 1 (den ligger platt på golvet). */
+  tavla = 0;
+  private fallfart = -1;
   private vantat = 0;
   private form;
   private lapparna;
-  private proppar;
+  private tavlan;
 
   constructor(private r: Rum) {
     this.klar = r.bygg.lost('halslagaren');
-    if (this.klar) (this.slagna = 3), (this.gang = 1), (this.z = HALSLAG.stopp[2]);
+    if (this.klar) (this.slagna = 3), (this.gang = this.tavla = 1), (this.z = HALSLAG.stopp[2] + HALSLAG.rekyl);
     const lucka = (x: number, z: number, b: number) => r.bygg.block({ x, topp: 5, z, b, h: 5.5, d: 0.4, typ: 'osynlig' });
     this.form = r.bygg.block({ x: 0, topp: 3, z: this.z, b: HALSLAG.b, h: 3, d: HALSLAG.d, typ: 'osynlig' });
     this.lapparna = ARK.z.map((z) => lucka(0, z, ARK.b));
-    this.proppar = PAPPER.hal.map((q) => lucka(q.x, PAPPER.z, q.r * 2));
-    for (const q of [...this.lapparna, ...this.proppar]) q.form.setEnabled(!this.klar);
+    this.tavlan = lucka(0, PAPPER.z, PAPPER.b);
+    for (const q of [...this.lapparna, this.tavlan]) q.form.setEnabled(!this.klar);
   }
   /** −1 för den lilla och 1 för den stora: vilken sida som är vems. */
   private sida = (i: I) => (i === this.r.liten ? -1 : 1);
@@ -56,6 +60,12 @@ export class Halslagaren implements Del {
     this.r.bagar.starta(i, this.sits(i), 0.34, 0.6, { vinkel: PI, klart: () => { this.pa[i] = true; this.r.v.hundar[i].ombord = 'halslagaren'; } });
   }
   styr(h: HundLage, i: I, s: Styrning): boolean {
+    if (this.klar && this.tavla < 1 && !this.pa[i]) {
+      // De hinner precis landa och vända sig om, och då kommer tavlan.
+      Object.assign(h, { vx: 0, vz: 0, knuffar: false, fast: '' });
+      h.vinkel += vrid(h.vinkel, i === this.r.liten ? 0.35 : -0.35) * Math.min(1, DT * 9);
+      return true;
+    }
     if (!this.pa[i]) return false;
     const [x, y, z] = this.sits(i);
     Object.assign(h, { x, y, z, vx: 0, vy: 0, vz: 0, paMarken: true, ombord: 'halslagaren', knuffar: false, fast: '' });
@@ -80,7 +90,7 @@ export class Halslagaren implements Del {
       if (this.gang >= 1) bygg.hand('kontor:framme', 0, 1, this.z, undefined, this.slagna);
     }
     const n = Math.min(2, this.slagna), fran = n ? HALSLAG.stopp[n - 1] : HALSLAG.fran;
-    this.z = this.klar ? HALSLAG.stopp[2] : blanda(fran, HALSLAG.stopp[n], mjuk(this.gang));
+    this.z = this.klar ? HALSLAG.stopp[2] + HALSLAG.rekyl * (1 - (1 - klam((this.sedan - 0.3) / 0.9, 0, 1)) ** 2.4) : blanda(fran, HALSLAG.stopp[n], mjuk(this.gang));
     this.form.form.setTranslation({ x: 0, y: 1.5, z: this.z });
     for (const i of HUND) this.tryck[i] = Math.max(0, this.tryck[i] - DT);
     this.slag = klam(this.slag + (this.slagna && this.sedan < 0.24 ? DT / 0.07 : -DT / 0.35), 0, 1);
@@ -91,8 +101,15 @@ export class Halslagaren implements Del {
       this.pa[i] = false;
       const hal = PAPPER.hal[i === this.r.liten ? 0 : 1];
       v.hundar[i].ombord = '';
-      this.r.bagar.starta(i, [hal.x, 0, PAPPER.z - 2.4], 0.62, 0.12, { vinkel: PI });
+      this.r.bagar.starta(i, [hal.x, 0, PAPPER.z - hal.y], 0.62, 0.2, { vinkel: PI });
       bygg.hand('kontor:kast', hal.x, 1.5, this.z, i);
+    }
+    if (this.klar && this.tavla < 1 && this.sedan > 0.42) {
+      // Den lutar sig sakta först, och sedan går det fort.
+      if (this.fallfart < 0) (this.fallfart = 0.12), bygg.hand('kontor:lutar', 0, PAPPER.h, PAPPER.z);
+      this.fallfart += DT * 14 * (0.12 + this.tavla);
+      this.tavla = Math.min(1, this.tavla + this.fallfart * DT);
+      if (this.tavla >= 1) this.tavlan.form.setEnabled(false), bygg.hand('kontor:tavla', 0, 0.2, PAPPER.z - PAPPER.h / 2);
     }
   }
   private sla() {
@@ -105,7 +122,6 @@ export class Halslagaren implements Del {
       this.vantat = 0;
     } else {
       this.klar = true;
-      this.proppar.forEach((q) => q.form.setEnabled(false));
     }
     this.r.bygg.hand('kontor:hal', 0, 1.2, n < 2 ? ARK.z[n] : PAPPER.z, undefined, n);
     this.r.bygg.framsteg();
@@ -126,7 +142,7 @@ export class Halslagaren implements Del {
   mal(i: I): Mal | null {
     if (this.pa[i]) return null;
     const [x, z] = this.uppstig(i), h = this.r.v.hundar[i];
-    if (this.klar) return h.z < PAPPER.z ? null : { x: PAPPER.hal[i === this.r.liten ? 0 : 1].x, z: PAPPER.z - 2.6, nara: 0.4 };
+    if (this.klar) return h.z < PAPPER.z - 1.1 ? null : { x: PAPPER.hal[i === this.r.liten ? 0 : 1].x, z: PAPPER.z - 2.6, nara: 0.4 };
     return { x, z, nara: 0.5, gor: avst(h, x, z) < 0.5 ? 'skall' : undefined };
   }
 }

@@ -41,6 +41,8 @@ export const MOBLER = {
   bil: mobel(-10.2, 1.4, 6.8, 3.4, 3.1), trad: rund(11.7, -6.6, 2.1, 4), tradV: rund(-11.6, -11, 2.1, 4),
   vaxt1: rund(-12.7, -16.4, 1.9), vaxt2: rund(12.7, -16.6, 1.8), vaxt3: rund(-12.3, -36.2, 1.9), vaxt4: rund(12.9, -38.8, 1.7), lampa: rund(-13, -30.2, 1.3, 4), ladaV: mobel(-9.2, -43.05, 7.6, 1.2, 1.4), ladaH: mobel(9.2, -43.05, 7.6, 1.2, 1.4),
   bankV: mobel(-13.3, -62.2, 1.5, 29.6, 1), bankH: mobel(13.3, -62.2, 1.5, 29.6, 1.35), vaxt5: rund(12.7, -78.3, 1.6), vaxt6: rund(-12.7, -79, 1.7),
+  tavla: mobel(9.2, -91.2, 5.6, 0.5, 5), vaxt7: rund(-12.3, -88.2, 2), vaxt8: rund(12.9, -86.4, 1.7), vaxt9: rund(-12.6, -107.6, 1.9), vaxt10: rund(12.9, -106.9, 1.6),
+  traveV: mobel(-9, -115.8, 10, 4.6, 3.4), traveH: mobel(9, -115.8, 10, 4.6, 2.7),
 } satisfies Record<string, Block>;
 /** Dammen i ljusgården, med krukorna mitt i. */
 export const DAMM = { z0: -93.5, z1: -105.3 } as const;
@@ -56,7 +58,7 @@ const block: Block[] = [
   ...vagg(SPARR.z, 0.5, [-SPARR.bredd / 2, SPARR.bredd / 2]),
   ...vagg(GLASDORR.z, 0.5, [-GLASDORR.bredd / 2, GLASDORR.bredd / 2]),
   // 2. Pappren, hurtsarna under bordet, arkivlådorna, skrivaren och väggen med fläkten.
-  ...ARK.z.flatMap((z) => vagg(z, 0.4, [-ARK.b / 2, ARK.b / 2])), ...vagg(PAPPER.z, 0.5, ...PAPPER.hal.map((q): [number, number] => [q.x - q.r, q.x + q.r])),
+  ...ARK.z.flatMap((z) => vagg(z, 0.4, [-ARK.b / 2, ARK.b / 2])), ...vagg(PAPPER.z, 0.5, [-PAPPER.b / 2, PAPPER.b / 2]),
   ...GLIPOR.flatMap((q) => vagg(q.z, 1.6, [q.x - q.b / 2, q.x + q.b / 2])),
   ...vagg(MUR.z, MUR.d),
   { x: SKRIVARE.x, topp: SKRIVARE.h, z: SKRIVARE.z, b: SKRIVARE.b, h: SKRIVARE.h + 0.5, d: SKRIVARE.d, typ: 'hylla' },
