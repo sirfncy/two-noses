@@ -369,7 +369,7 @@ export class Fabriksresan implements Resa {
     HUND.forEach((q, i) => {
       this.en(`hopp${i}`, q.hopp[0], () => tonen(i ? 200 : 300, i ? 420 : 640, 0.18, { typ: 'sine', styrka: 0.14 }));
       this.en(`kupol${i}`, q.hopp[1] + 0.36 + i * 0.05, () => (spela('lucka', { styrka: 0.26, fart: i ? 1.05 : 1.2, langd: 0.35 }), tonen(i ? 300 : 420, i ? 620 : 860, 0.09, { typ: 'sine', styrka: 0.24 })));
-      this.en(`fall${i}`, q.ur[0] - 0.28, () => tonen(i ? 620 : 860, i ? 300 : 420, 0.1, { typ: 'sine', styrka: 0.2 }));
+      this.en(`fall${i}`, q.ur[0] - 0.28, () => (spela('lucka', { styrka: 0.2, fart: i ? 1.2 : 1.35, langd: 0.3 }), tonen(i ? 620 : 860, i ? 300 : 420, 0.1, { typ: 'sine', styrka: 0.16 })));
       this.en(`ur${i}`, q.ur[0], () => tonen(i ? 200 : 300, i ? 420 : 640, 0.18, { typ: 'sine', styrka: 0.14 }));
     });
     this.en('tut', UT - 0.05, () => [0, 0.2].forEach((om) => tonen(392, 392, 0.14, { typ: 'square', styrka: 0.05, om })));
