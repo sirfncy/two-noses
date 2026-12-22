@@ -1,5 +1,5 @@
 import qrcode from 'qrcode-generator';
-import { ansikte, benBild, formagaBild, kopplad, saknasBild } from '../bilder';
+import { ansikte, benBild, formagaBild, kopplad, saknasBild, tappadBild } from '../bilder';
 import { INST } from '../installningar';
 import { HUNDAR } from '../karaktarer';
 import { arRumskod, kontrollAdress, slumpkod } from '../natverk/rum';
@@ -69,10 +69,11 @@ const rutor = [...el('koppla').querySelectorAll<HTMLElement>('.en')], kopplade =
 rutor.forEach((r, i) => (r.innerHTML = `<div class="tra"><h2>${HUNDAR[i].namn}</h2><div class="bricka"></div><p aria-live="polite"></p></div>`));
 function visaKopplade(status: Status[]) {
   for (const i of HUND) {
-    const ja = status[i] === 'ansluten', r = rutor[i], k = HUNDAR[i];
-    r.querySelector('.bricka')!.innerHTML = ja ? kopplad(k) : saknasBild;
-    r.querySelector('p')!.textContent = ja ? 'Telefon kopplad' : 'Ingen telefon';
+    const ja = status[i] === 'ansluten', tappad = avbrott && status[i] === 'borta', r = rutor[i], k = HUNDAR[i];
+    r.querySelector('.bricka')!.innerHTML = ja ? kopplad(k) : tappad ? tappadBild : saknasBild;
+    r.querySelector('p')!.textContent = ja ? 'Telefon kopplad' : tappad ? 'Tappade kontakten' : 'Ingen telefon';
     r.classList.toggle('ja', ja);
+    r.classList.toggle('tappad', tappad);
     // Hunden svarar när dess telefon kommer.
     if (ja && !kopplade[i] && !el('koppla').hidden) {
       logga.skall(i);
@@ -82,25 +83,44 @@ function visaKopplade(status: Status[]) {
   }
 }
 
+// ---------- En telefon tappar kontakten: samma skärm igen, tills den är tillbaka eller någon går vidare utan ----------
+let avbrott = false, tillbakaTid = 0;
+function vaktaKontakten(status: Status[], dt: number) {
+  const borta = status.includes('borta');
+  // Skärmen ligger kvar i startskärmen tills den har tonat bort.
+  if (!avbrott && borta && framme && el('avbrott').contains(el('koppla'))) {
+    avbrott = true;
+    HUND.forEach((i) => (kopplade[i] = status[i] === 'ansluten'));
+    el('avbrott').hidden = false;
+    el('kodtext').textContent = 'Skanna igen';
+    logga.flytta(el('koppla').querySelector<HTMLElement>('.tre')!, rutor);
+    const vidare = el<HTMLButtonElement>('vidare');
+    vidare.textContent = 'Fortsätt utan telefon';
+    // Datorn tar hand om hunden så länge. Telefonen kan skanna igen när som helst.
+    vidare.onclick = () => (HUND.forEach((i) => vard.status(i) === 'borta' && vard.slapp(i)), stangAvbrott());
+  }
+  // Den gröna skylten hinner synas innan spelet går vidare.
+  tillbakaTid = avbrott && !borta ? tillbakaTid + dt : 0;
+  if (tillbakaTid > 1.1) stangAvbrott();
+}
+function stangAvbrott() {
+  avbrott = false;
+  tillbakaTid = 0;
+  el('avbrott').hidden = true;
+  logga.vila();
+  tangenter.glom();
+}
+
 let visat = '', tomTid = 0;
 function uppdatera(status: Status[]) {
   // Ingen spelar: då kan någon behöva QR-koden ändå.
-  const ensamt = tomTid > INST.nat.visaKodEfter, nyckel = [status, lage, framme, ensamt].join();
+  const ensamt = tomTid > INST.nat.visaKodEfter, nyckel = [status, lage, framme, ensamt, avbrott].join();
   if (nyckel === visat) return;
   visat = nyckel;
-  if (!framme) visaKopplade(status);
-  const borta = framme ? HUND.filter((i) => status[i] === 'borta') : [];
-  el('uppmaning').textContent = borta.length ? 'Skanna igen om det behövs' : 'Skanna med din telefon';
+  if (!framme || avbrott) visaKopplade(status);
   // I spelet visas QR-koden bara när en telefon behövs.
-  const panel = borta.length > 0 || ensamt;
-  el('panel').hidden = !panel;
-  vy.panel = panel ? (el('panel').offsetWidth + Math.min(innerHeight, innerWidth * 0.5625) * 0.03) / innerWidth : 0;
-
-  const p = el('paus');
-  p.hidden = !borta.length;
-  p.style.paddingRight = `${vy.panel * 100}vw`;
-  p.innerHTML = `<div class="par tra">${borta.map((i) => `<div class="en"><div><div class="bricka">${ansikte(HUNDAR[i])}</div><div class="bricka">${saknasBild}</div></div><h2>Väntar på ${HUNDAR[i].namn}s telefon</h2><button data-slapp="${i}">Byt telefon</button></div>`).join('')}</div>`;
-  p.querySelectorAll<HTMLElement>('[data-slapp]').forEach((b) => (b.onclick = () => vard.slapp(Number(b.dataset.slapp) as HundNr)));
+  el('panel').hidden = !ensamt;
+  vy.panel = ensamt ? (el('panel').offsetWidth + Math.min(innerHeight, innerWidth * 0.5625) * 0.03) / innerWidth : 0;
 }
 addEventListener('resize', () => (visat = ''));
 
@@ -218,7 +238,7 @@ function visaSlut() {
 /** Allt som hände i reglerna blir ljud, ett litet moln och ibland en sparning. */
 const MOLN: Partial<Record<string, [string, number, number]>> = {
   blomma: ['#ffd257', 8, 3], plums: ['#d6f7ff', 16, 5], bubbla: ['#ffffff', 10, 3], knuffklar: ['#d6f7ff', 14, 4], morot: ['#8a5f30', 12, 4], godis: ['#ffd257', 5, 2.5], ben: ['#ffd257', 24, 6],
-  skal: ['#9fdcf5', 12, 4], studs: ['#ffffff', 8, 3], pol: ['#7a5230', 4, 3], landat: ['#ffffff', 16, 4], sak: ['#f08a24', 20, 5], yl: ['#ffd257', 40, 7], duns: ['#6fc045', 8, 3],
+  skal: ['#9fdcf5', 12, 4], studs: ['#ffffff', 8, 3], pol: ['#7a5230', 4, 3], grav: ['#80522e', 10, 5], fynd: ['#ffd257', 14, 5], rulla: ['#6f4728', 14, 5], landat: ['#ffffff', 16, 4], sak: ['#f08a24', 20, 5], yl: ['#ffd257', 40, 7], duns: ['#6fc045', 8, 3],
 };
 function handelser() {
   let ska = false;
@@ -266,7 +286,8 @@ function varv(t: number) {
   sist = t;
   fordela();
   const status = HUND.map((i): Status => (i === dator ? 'dator' : vard.status(i)));
-  const paus = status.includes('borta');
+  vaktaKontakten(status, dt);
+  const paus = avbrott || status.includes('borta');
   tomTid = framme && lage === 'spel' && !HUND.some(harSpelare) ? tomTid + dt : 0;
   uppdatera(status);
   vard.sattPausad(framme && paus);
@@ -350,7 +371,11 @@ void logga.framme.then(async () => {
     }
     (document.activeElement as HTMLElement | null)?.blur();
     start.classList.add('klar');
-    setTimeout(() => (logga.stang(), start.remove()), 600);
+    setTimeout(() => {
+      logga.vila();
+      el('avbrott').append(el('koppla'));
+      start.remove();
+    }, 600);
   };
   const koppla = (nyttSpel: boolean) => {
     start.querySelectorAll<HTMLElement>('.logga, .under').forEach((e) => (e.hidden = true));

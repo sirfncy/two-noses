@@ -67,11 +67,10 @@ export function loggahundar(ruta: HTMLElement, karaktarer: readonly Karaktar[]) 
     r.render(scen, kam);
   };
   id = requestAnimationFrame(rita);
-  const stang = () => {
+  /** Ritar inget förrän hundarna flyttas nästa gång. */
+  const vila = () => {
     cancelAnimationFrame(id);
-    removeEventListener('pointermove', pekar);
-    r.dispose();
-    r.forceContextLoss();
+    id = 0;
   };
   /** Flyttar hundarna till en annan ruta, med en skylt var att titta fram bakom. */
   const flytta = (till: HTMLElement, skyltar: HTMLElement[]) => {
@@ -81,6 +80,9 @@ export function loggahundar(ruta: HTMLElement, karaktarer: readonly Karaktar[]) 
     t = 0;
     start = 0.1;
     mus.tid = -9;
+    if (id) return;
+    sist = performance.now();
+    id = requestAnimationFrame(rita);
   };
-  return { framme, stang, flytta, skall: (i: number) => hundar[i].ror.skall() };
+  return { framme, vila, flytta, skall: (i: number) => hundar[i].ror.skall() };
 }

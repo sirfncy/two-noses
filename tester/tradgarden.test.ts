@@ -80,7 +80,7 @@ test('100 godisar, 25 i varje scen, och alla går att nå', async () => {
   const g = tradgarden.godis;
   expect(g.length).toBe(100);
   expect([0, 1, 2, 3].map((s) => g.filter((q) => q.scen === s).length)).toEqual([25, 25, 25, 25]);
-  expect(g.filter((q) => q.dold || q.under).length).toBe(15);
+  expect(g.filter((q) => q.dold || q.under || q.jord).length).toBe(15);
   const fel: number[] = [];
   g.forEach((q, i) => {
     const luft = q.z < -187 && q.z > -300;
@@ -188,4 +188,61 @@ test('båda hundarna kan springa upp på vattenskålen och över den', async () 
     expect(h.z - s.z).toBeGreaterThan(1.2);
     expect(hogst).toBeLessThan(0.5);
   }
+});
+
+/** En hund vid den första jordhögen, resten av världen orörd. */
+const vidHogen = async (i: 0 | 1) => {
+  const v = await skapa();
+  v.auto[0] = v.auto[1] = false;
+  const j = v.jord.find((q) => q.z > -20)!, styr = (s: Styrning) => v.steg(i ? [STILLA, s] : [s, STILLA]);
+  for (let n = 0; n < 300 && v.handling(i).typ !== 'grav'; n++) styr(mot(v, i, j.x, j.z));
+  return { v, j, styr };
+};
+test('handlingsknappen gräver vid en jordhög och använder förmågan annars', async () => {
+  for (const i of [0, 1] as const) {
+    const start = await skapa();
+    expect(start.handling(i).typ).toBe('formaga');
+    const { v, j, styr } = await vidHogen(i), h = v.hundar[i];
+    expect(v.handling(i).typ).toBe('grav');
+    const paus = Math.round(INST.handling.gravTid / INST.steg) + 2;
+    for (let tag = 1; tag <= INST.handling.tag; tag++) {
+      expect(v.godis.has(j.godis)).toBe(false);
+      styr({ ...STILLA, formaga: 1, hallerFormaga: true });
+      expect({ tag: j.tag, grav: h.antalGrav, formaga: h.antalFormaga, haller: h.hallerFormaga }).toEqual({ tag, grav: tag, formaga: 0, haller: false });
+      for (let n = 0; n < paus; n++) styr(STILLA);
+    }
+    // Benet flyger upp och landar hos hunden. Sedan är knappen som vanligt igen.
+    for (let n = 0; n < 60; n++) styr(mot(v, i, j.x, j.z));
+    expect({ klar: j.klar, taget: v.godis.has(j.godis), gor: v.handling(i).typ }).toEqual({ klar: true, taget: true, gor: 'formaga' });
+    styr({ ...STILLA, formaga: 1 });
+    expect(h.antalFormaga).toBe(1);
+    // Högen är uppgrävd även efter att man har sparat och börjat igen.
+    const igen = await skapa(v.sparning());
+    expect(igen.jord.find((q) => q.godis === j.godis)!.klar).toBe(true);
+  }
+});
+test('kompisen hjälper till att gräva men börjar aldrig själv', async () => {
+  for (const i of [0, 1] as const) {
+    const { v, j } = await vidHogen(i), k = new Kompis(), d: 0 | 1 = i ? 0 : 1;
+    const steg = (s: Styrning) => { const a = k.las(v, d); v.steg(i ? [a, s] : [s, a]); };
+    for (let n = 0; n < 400; n++) steg(STILLA);
+    expect({ tag: j.tag, grav: v.hundar[d].antalGrav }).toEqual({ tag: 0, grav: 0 });
+    steg({ ...STILLA, formaga: 1 });
+    for (let n = 0; n < 400 && !j.klar; n++) steg(STILLA);
+    expect({ klar: j.klar, grav: v.hundar[d].antalGrav }).toEqual({ klar: true, grav: INST.handling.tag - 1 });
+  }
+});
+test('i lerpölen rullar sig hunden i stället', async () => {
+  const p = tradgarden.hyss.filter((h) => h.typ === 'pol')[1], v = await skapa(vidSkal(7, ['droppe', 'droppe2', 'arta', 'port0', 'kruka']));
+  v.auto[0] = v.auto[1] = false;
+  for (let n = 0; n < 300 && v.handling(0).typ !== 'rulla'; n++) v.steg([mot(v, 0, p.x, p.z), STILLA]);
+  expect(v.handling(0).typ).toBe('rulla');
+  v.steg([{ ...STILLA, formaga: 1 }, STILLA]);
+  expect(v.hundar[0]).toMatchObject({ antalRull: 1, antalFormaga: 0 });
+});
+test('jordhögar och pölar ligger aldrig i vägen för ett pussel', () => {
+  // Där skall eller klibb behövs får knappen inte göra något annat.
+  const platser = tradgarden.godis.filter((g) => g.jord).map((g) => ({ x: g.x, z: g.z, r: 2 }));
+  const viktigt = [...tradgarden.blommor, ...tradgarden.rotter, ...tradgarden.tunga, ...tradgarden.portar.map((p) => p.knapp), tradgarden.sak!];
+  for (const p of [...platser, ...tradgarden.hyss.filter((h) => h.typ === 'pol')]) for (const q of viktigt) expect(Math.hypot(p.x - q.x, p.z - q.z) - p.r).toBeGreaterThan(1.5);
 });

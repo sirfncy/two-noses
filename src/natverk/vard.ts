@@ -25,6 +25,7 @@ export class Vard {
   private utanKontakt = 0;
   private pausad = false;
   private hjalp = [false, false];
+  private bortaNyss = '';
 
   constructor(
     private kod: string,
@@ -89,6 +90,8 @@ export class Vard {
       this.slappIn(tel);
     } else if (m.t === 'val' && arHund(m.hund) && arNiva(m.niva) && arText(m.session)) {
       tel.session = m.session;
+      // En annan telefon får ta över en hund som har tappat sin.
+      if (tel.nyckel && this.platser.hundFor(tel.nyckel) === null && this.status(m.hund) === 'borta') this.slapp(m.hund);
       if (tel.nyckel && this.platser.valj(tel.nyckel, m.hund, m.niva)) this.meddelaLediga();
       this.slappIn(tel);
     } else if (m.t === 'dold') tel.dold = m.dold === true;
@@ -97,13 +100,17 @@ export class Vard {
 
   private slappIn(tel: Telefon) {
     if (!tel.nyckel) return;
-    const svar = this.platser.anmal(tel.nyckel);
+    const svar = this.platser.anmal(tel.nyckel, this.borta());
     if (svar.typ === 'plats') {
       this.mottagare[svar.hund].borja(tel.session);
       this.sag(tel, { t: 'plats', hund: svar.hund, niva: svar.niva });
       this.sagLage(tel);
-    } else if (svar.typ === 'valj') this.sag(tel, { t: 'valj', lediga: this.platser.lediga() });
+    } else if (svar.typ === 'valj') this.sag(tel, { t: 'valj', lediga: this.platser.lediga(this.borta()) });
     else this.sag(tel, { t: 'fullt' });
+  }
+
+  private borta() {
+    return [this.status(0) === 'borta', this.status(1) === 'borta'];
   }
 
   /** De som väljer eller väntar får veta vad som är ledigt. */
@@ -165,6 +172,11 @@ export class Vard {
         t.lank.stang();
         this.bort(t);
       }
+    }
+    const borta = this.borta().join();
+    if (borta !== this.bortaNyss) {
+      this.bortaNyss = borta;
+      this.meddelaLediga();
     }
     // Reserven öppnas om någon har saknats för länge, och får sedan vara kvar.
     if (!this.harReserv) {

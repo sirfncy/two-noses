@@ -41,3 +41,15 @@ test('en släppt hund kan tas av en ny telefon', () => {
   expect(p.anmal('c').typ).toBe('valj');
   expect(p.valj('c', 0, 'stor')).toBe(true);
 });
+
+test('en ny telefon får ta över en hund som har tappat sin telefon, men ingen annan', () => {
+  const p = new Platser();
+  for (const [n, h] of [['a', 0], ['b', 1]] as const) { p.anmal(n); p.valj(n, h, 'stor'); }
+  const borta = [false, true];
+  expect(p.anmal('c', borta).typ).toBe('valj');
+  expect(p.lediga(borta)).toEqual([false, true]);
+  expect(p.anmal('d', borta).typ).toBe('fullt');
+  // Den tappade hinner tillbaka före valet: då är det fullt igen.
+  expect(p.anmal('b')).toMatchObject({ typ: 'plats', hund: 1 });
+  expect(p.anmal('c').typ).toBe('fullt');
+});

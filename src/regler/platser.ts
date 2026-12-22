@@ -17,11 +17,14 @@ export class Platser {
     return i < 0 ? null : (i as HundNr);
   }
 
-  anmal(nyckel: string): Svar {
+  /** borta: hundar vars telefon har tappat kontakten. En annan telefon får ta över dem. */
+  anmal(nyckel: string, borta: readonly boolean[] = [false, false]): Svar {
     const hund = this.hundFor(nyckel);
     if (hund !== null) return { typ: 'plats', hund, niva: this.platser[hund]!.niva };
+    const tagna = this.platser.filter((p, i) => p && !borta[i]).length;
+    if (tagna === 2) this.valjer.delete(nyckel);
     if (this.valjer.has(nyckel)) return { typ: 'valj' };
-    if (this.platser.filter(Boolean).length + this.valjer.size >= 2) return { typ: 'fullt' };
+    if (tagna + this.valjer.size >= 2) return { typ: 'fullt' };
     this.valjer.add(nyckel);
     return { typ: 'valj' };
   }
@@ -42,8 +45,8 @@ export class Platser {
     this.platser[hund] = null;
   }
 
-  lediga(): [boolean, boolean] {
-    return [!this.platser[0], !this.platser[1]];
+  lediga(borta: readonly boolean[] = [false, false]): [boolean, boolean] {
+    return [!this.platser[0] || borta[0], !this.platser[1] || borta[1]];
   }
 
   tillText() {

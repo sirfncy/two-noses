@@ -27,6 +27,13 @@ export const INST = {
   hjalp: { sparEfter: 45, bildEfter: 90 }, // s utan framsteg
   /** Var bilden börjar blekna och var allt är borta, i meter från kameran. Det som inte syns ritas inte. */
   dimma: { nara: 21, langt: 50, flygMer: 34 },
+  /** Handlingsknappen vid en jordhög och i en lerpöl. */
+  handling: {
+    tag: 3, // så många tag tar det att gräva upp en hög, tillsammans
+    gravTid: 0.4, // s som hunden står still för varje tag
+    rullTid: 0.9, // s som hunden rullar runt i leran
+    fyndTid: 0.55, // s som fyndet flyger upp innan det går att ta
+  },
   skallPaus: 0.8, // s mellan två användningar av förmågan
   /** Den datorstyrda medspelaren. Meter och sekunder. */
   kompis: {
@@ -35,6 +42,9 @@ export const INST = {
     gorPlats: 1.1,
     harmaHopp: 0.25,
     harmaFormaga: 0.5,
+    gravNara: 4, // m, så nära vännens jordhög den hjälper till
+    gravLangst: 12, // m, längre än så springer den inte för att gräva
+    gravPaus: 0.9,
     hyssEfter: 5,
     hyssTid: 2.2,
     hyssPaus: 5,

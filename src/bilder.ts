@@ -53,6 +53,8 @@ export const kopplad = (k: Karaktar) =>
   svg('0 0 100 100', `<rect x="27" y="10" width="46" height="80" rx="10" fill="#fffaf0" ${L} stroke-width="5"/><rect x="34" y="20" width="32" height="56" rx="3" fill="${k.ljusFarg}"/><svg x="36" y="33" width="28" height="28" ${form(k).slice(5)}`);
 /** Telefon med streckad kontakt: den här telefonen saknas. */
 export const saknasBild = svg('0 0 100 100', `<rect x="30" y="16" width="40" height="70" rx="9" fill="#fffaf0" ${L} stroke-width="5"/><path d="M42 44a8 8 0 1 1 11 8c-3 1-3 3-3 6m0 9v.5" fill="none" ${L} stroke-width="6"/><path d="M14 34q-8 16 0 34M86 34q8 16 0 34" fill="none" stroke="${BLACK}" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 9"/>`);
+/** Telefonen har tappat kontakten: kryss på skärmen och avbrutna vågor. */
+export const tappadBild = svg('0 0 100 100', `<g transform="rotate(-10 50 50)"><rect x="29" y="13" width="42" height="74" rx="9" fill="#fffaf0" ${L} stroke-width="5"/><path d="M40 38l20 22M60 38 40 60" fill="none" stroke="#c23b22" stroke-width="8" stroke-linecap="round"/></g><path d="M13 40l8 6-10 6 8 6M87 40l-8 6 10 6-8 6" fill="none" ${L} stroke-width="5"/>`);
 export const pausBild = svg('0 0 100 100', `<rect x="26" y="20" width="17" height="60" rx="7" fill="${BLACK}"/><rect x="57" y="20" width="17" height="60" rx="7" fill="${BLACK}"/>`);
 
 /** Ett hundben i guld: godis och guldben. */

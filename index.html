@@ -19,14 +19,14 @@
       <div id="koppla" hidden>
         <div class="tre">
           <div class="en"></div>
-          <div class="kod tra"><p>Skanna med telefonen</p><div class="qr bricka" role="img" aria-label="QR-kod till telefonkontrollen"></div></div>
+          <div class="kod tra"><p id="kodtext">Skanna med telefonen</p><div class="qr bricka" role="img" aria-label="QR-kod till telefonkontrollen"></div></div>
           <div class="en"></div>
         </div>
         <button id="vidare">Fortsätt</button>
       </div>
     </div>
     <aside id="panel" class="tra">
-      <p id="uppmaning">Skanna med två telefoner</p>
+      <p>Skanna med din telefon</p>
       <div class="qr bricka" role="img" aria-label="QR-kod till telefonkontrollen"></div>
     </aside>
     <div id="skatt" class="bricka" hidden></div>
@@ -34,7 +34,7 @@
     <div id="uppdrag" class="tra" hidden></div>
     <section id="slut" hidden></section>
     <nav id="scener" class="tra" hidden></nav>
-    <section id="paus" hidden aria-live="polite"></section>
+    <section id="avbrott" class="malad" hidden></section>
     <pre id="info" class="tra" hidden></pre>
     <script type="module" src="/src/spelskarm/main.ts"></script>
   </body>

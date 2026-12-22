@@ -123,6 +123,10 @@ export function spelaHandelse(h: Handelse, liten: boolean) {
     skal: () => [392, 523, 659].forEach((q, i) => tonen(q, q, 0.3, { styrka: 0.18, om: i * 0.1 })),
     studs: () => tonen(160, 640, 0.3, { typ: 'sine', styrka: 0.4 }),
     groda: () => (tonen(170, 120, 0.12, { typ: 'square', styrka: 0.12 }), tonen(190, 120, 0.16, { typ: 'square', styrka: 0.12, om: 0.17 })),
+    // Tassar som krafsar i jorden.
+    grav: () => [0, 0.09, 0.18, 0.27].forEach((om, i) => brus(0.07, i % 2 ? 1500 : 900, 0.4, om)),
+    fynd: () => (tonen(240, 900, 0.16, { typ: 'sine', styrka: 0.35 }), [784, 988, 1319].forEach((q, i) => tonen(q, q, 0.18, { styrka: 0.14, om: 0.12 + i * 0.08 }))),
+    rulla: () => (tonen(260, 90, 0.3, { typ: 'sine', styrka: 0.3 }), brus(0.35, 600, 0.45), tonen(140, 320, 0.2, { typ: 'sine', styrka: 0.22, om: 0.3 }), brus(0.2, 2400, 0.25, 0.62)),
     pol: () => brus(0.12, 1000, 0.2),
     ombord: () => tonen(200, 300, 0.25, { typ: 'sawtooth', styrka: 0.1 }),
     duns: () => ljud.duns(0.25),

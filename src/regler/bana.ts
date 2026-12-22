@@ -57,6 +57,8 @@ export interface Godis {
   dold?: boolean;
   /** Ligger under en tung sak. */
   under?: string;
+  /** Ligger nergrävt i en jordhög, med ena änden uppe ur jorden. */
+  jord?: boolean;
 }
 export interface Guldben { x: number; y: number; z: number; under?: string; i?: string }
 export interface Skal { x: number; y: number; z: number; scen: number }
@@ -64,6 +66,8 @@ export interface Skal { x: number; y: number; z: number; scen: number }
 export const SKAL = { nere: 1, uppe: 0.78, hojd: 0.4 };
 /** x är mitten där hundarna börjar. Står den mitt på stigen ställs själva skålen bredvid. */
 export const skalX = (s: Skal) => s.x || 3.2;
+/** Det går att gräva inom den här bredden från mitten av en jordhög. */
+export const JORD = { r: 1.1, hojd: 0.2 };
 export interface Hyss { typ: 'pol' | 'groda' | 'svamp'; x: number; z: number; r: number }
 
 /** Vart en hund ska, och vad den ska göra där. Används av kompisen, hjälpen och testerna. */

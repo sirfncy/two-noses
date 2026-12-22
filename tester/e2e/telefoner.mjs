@@ -135,6 +135,7 @@ const DELAR = {
     console.log((await s.locator('#info').textContent()).replace(/^/gm, '    '));
   },
 
+  // Telefonen som tappas, återkommer, byts ut och till sist lämnas.
   async avbrott() {
     const { s, b, adress } = await tva();
     const c = await telefon();
@@ -157,7 +158,9 @@ const DELAR = {
     const p1 = (await hund(s, 1)).z;
     await vanta(4100);
     const las = await hund(s, 1);
-    kolla('fryst telefon: hunden stannar och spelet pausar', Math.abs(las.z - p1) < 0.01 && las.status === 'borta' && (await s.locator('#paus').isVisible()), `${las.status}, ${(las.z - p1).toFixed(2)} m`);
+    kolla('fryst telefon: hunden stannar och spelet pausar', Math.abs(las.z - p1) < 0.01 && las.status === 'borta' && (await s.locator('#avbrott #koppla').isVisible()), `${las.status}, ${(las.z - p1).toFixed(2)} m`);
+    const text = (i) => s.locator('#koppla .en p').nth(i).textContent();
+    kolla('skärmen visar vilken telefon som tappade kontakten', (await text(0)) === 'Telefon kopplad' && (await text(1)) === 'Tappade kontakten');
     await s.screenshot({ path: `${bilder}8-paus.png` });
     await fb.cdp.send('Debugger.disable');
     const vaknade = Date.now();
@@ -167,6 +170,7 @@ const DELAR = {
     let ms = await tills(async () => (await hund(s, 1)).status === 'ansluten');
     if (ms !== null) ms = Date.now() - vaknade - 1500;
     kolla('väckt telefon får tillbaka sin hund', ms !== null, `${ms} ms`);
+    kolla('spelet går vidare av sig själv', (await tills(() => s.locator('#avbrott').isHidden(), 3000)) !== null);
 
     // Stängd flik, ny flik i samma telefon
     const kb = b.context();
@@ -192,12 +196,19 @@ const DELAR = {
     const b2cdp = await kb.newCDPSession(b2);
     await b2cdp.send('Debugger.enable');
     await b2cdp.send('Debugger.pause');
-    await s.click('[data-slapp="1"]', { timeout: 10000 });
-    await b2cdp.send('Debugger.disable');
-    kolla('den släppta telefonen får veta det', (await tills(() => b2.getByText('Hunden är ledig').isVisible())) !== null);
+    await s.locator('#avbrott .tappad').waitFor({ timeout: 10000 });
+    // Den tredje telefonen, som väntade, får nu välja den tappade hunden direkt.
     await c.click('[data-hund="1"]', { timeout: 20000 });
     await c.click('[data-niva="stor"]');
-    kolla('en ny telefon tar över den släppta hunden', (await tills(async () => (await hund(s, 1)).status === 'ansluten')) !== null);
+    kolla('en ny telefon tar över den tappade hunden', (await tills(async () => (await hund(s, 1)).status === 'ansluten')) !== null);
+    kolla('och spelet går vidare', (await tills(() => s.locator('#avbrott').isHidden(), 4000)) !== null);
+    await b2cdp.send('Debugger.disable');
+    kolla('den gamla telefonen får veta att den har blivit ersatt', (await tills(() => b2.getByText(/Hunden är ledig|Båda hundarna är tagna/).isVisible())) !== null);
+    // Går man vidare utan telefon tar datorn hunden.
+    await c.close();
+    await s.locator('#avbrott .tappad').waitFor({ timeout: 10000 });
+    await s.click('#vidare');
+    kolla('Fortsätt utan telefon: datorn tar hunden', (await tills(() => s.evaluate(() => window.tvaNosar.dator === 1), 3000)) !== null && (await s.locator('#avbrott').isHidden()));
   },
 
   async reserv() {

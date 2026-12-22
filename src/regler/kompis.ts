@@ -19,6 +19,7 @@ export class Kompis {
   private formagaOm = -1;
   private hall = 0;
   private lugn = 0;
+  private grav = 0;
   private vila = 0;
 
   /** ledare: går vidare på egen hand. Bara för testerna, som låter två kompisar spela igenom världen. */
@@ -29,6 +30,7 @@ export class Kompis {
     const s: Styrning = { x: 0, z: 0, hopp: 0, formaga: 0, hallerFormaga: false };
     this.vila--;
     if (jag.ombord && v.humla.flyger) return this.flyg(v, i, s);
+    if (!this.ledare && this.hjalpGrava(v, i, s)) return s;
     const m = this.valjMoment(v, i);
     const mal = m && (v.typer[i].formaga === 'skall' ? m.skall : m.klibb)(v, i);
     if (mal && (this.ledare || Math.hypot(van.x - mal.x, van.z - mal.z) < K.narvaro)) {
@@ -77,6 +79,23 @@ export class Kompis {
     if (v.typer[i].formaga === 'skall') s.x = n.rx > 50 ? 0 : Math.max(-1, Math.min(1, (n.x - q.x) * 1.2));
     else s.z = n.ry > 50 ? 0 : -Math.max(-1, Math.min(1, (n.y - q.y) * 1.2));
     return s;
+  }
+
+  /** Gräver vännen? Då hjälper den till, men den börjar aldrig själv. */
+  private hjalpGrava(v: Varld, i: 0 | 1, s: Styrning): boolean {
+    const jag = v.hundar[i], van = v.hundar[i ? 0 : 1];
+    const jord = v.jord.find((j) => !j.klar && j.tag > 0 && Math.hypot(j.x - van.x, j.z - van.z) < K.gravNara && Math.hypot(j.x - jag.x, j.z - jag.z) < K.gravLangst);
+    if (!jord) return false;
+    const gor = v.handling(i), x = jord.x - jag.x, z = jord.z - jag.z, l = Math.hypot(x, z) || 1;
+    this.lugn = 0;
+    if (gor.typ !== 'grav' || gor.jord !== jord) {
+      s.x = x / l;
+      s.z = z / l;
+    } else if (this.grav-- <= 0) {
+      s.formaga = 1;
+      this.grav = steg(K.gravPaus);
+    }
+    return true;
   }
 
   private folj(v: Varld, i: 0 | 1, s: Styrning): Styrning {

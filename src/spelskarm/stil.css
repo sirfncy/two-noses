@@ -16,7 +16,7 @@ body { font-size: var(--text); line-height: 1.15; }
 #start .under { height: calc(var(--e) * 14); display: grid; place-items: center; }
 #start .val { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--e) * 3); }
 #start .val[hidden] { display: none; }
-#start button { padding: calc(var(--e) * 1.8) calc(var(--e) * 6); font-size: calc(var(--e) * 6); line-height: 1.1; animation: fram 0.35s cubic-bezier(0.3, 0, 0.5, 1.6); }
+#start button, #koppla button { padding: calc(var(--e) * 1.8) calc(var(--e) * 6); font-size: calc(var(--e) * 6); line-height: 1.1; animation: fram 0.35s cubic-bezier(0.3, 0, 0.5, 1.6); }
 #fortsatt, #fortsatt[hidden] + #nytt, #vidare { background: linear-gradient(#ffe07a, #f7b52a 60%); }
 /* Telefonerna kopplas: QR-koden i mitten och hundarna bakom var sin skylt. */
 #koppla { display: grid; justify-items: center; gap: calc(var(--e) * 6); animation: tona 0.35s ease-out; }
@@ -33,6 +33,14 @@ body { font-size: var(--text); line-height: 1.15; }
 #koppla .ja .tra::after { content: ''; position: absolute; right: calc(var(--e) * -3.4); top: calc(var(--e) * -3.4); width: calc(var(--e) * 12); height: calc(var(--e) * 12); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='%23fffaf0' stroke='%233a220d' stroke-width='7'/%3E%3Cpath d='m28 52 16 16 29-35' fill='none' stroke='%23419a2b' stroke-width='14' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); animation: stampla 0.5s 0.12s cubic-bezier(0.3, 0, 0.5, 1.6) backwards; }
 #koppla .ja h2, #koppla .ja p { color: #fff; }
 #koppla .ja p { font-weight: 700; }
+/* Tappad: röd skylt som ruskar på sig och en varning i hörnet, så att den aldrig liknar "Ingen telefon". */
+#koppla .tappad .tra { --linje: #ffd9c2; background: linear-gradient(#d9583a, #9c2c18); animation: ruska 2.4s ease-in-out infinite; }
+#koppla .tappad .tra::after { content: '!'; box-sizing: border-box; position: absolute; right: calc(var(--e) * -3.4); top: calc(var(--e) * -3.4); width: calc(var(--e) * 12); height: calc(var(--e) * 12); display: grid; place-items: center; font-size: calc(var(--e) * 9); font-weight: 700; line-height: 1; color: var(--ink); border: calc(var(--k) * 1.1) solid var(--ink); border-radius: 50%; background: #ffd257; }
+#koppla .tappad h2, #koppla .tappad p { color: #fff; }
+#koppla .tappad p { font-weight: 700; }
+#koppla .en.tappad .bricka { opacity: 1; }
+@keyframes ruska { 0%, 60%, 100% { transform: none; } 66%, 78% { transform: rotate(-1.6deg); } 72%, 84% { transform: rotate(1.6deg); } }
+#avbrott { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; --motiv: calc(var(--e) * 34); animation: tona 0.25s ease-out; }
 @keyframes stampla { from { transform: scale(0) rotate(-60deg); } }
 #koppla .kod { display: grid; justify-items: center; gap: calc(var(--e) * 3); padding: calc(var(--e) * 4.8) calc(var(--e) * 4.8) calc(var(--e) * 5.4); }
 #koppla .kod p { font-size: calc(var(--e) * 4.4); font-weight: 700; }
@@ -63,14 +71,7 @@ body { font-size: var(--text); line-height: 1.15; }
 .qr { padding: calc(var(--e) * 0.8); border-radius: calc(var(--e) * 2.4); }
 .qr svg { background: #fff; border-radius: calc(var(--e) * 1.8); }
 
-#paus { position: fixed; inset: 0; display: grid; place-content: center; background: rgb(58 34 13 / 0.45); text-align: center; }
-#paus .par { display: flex; gap: calc(var(--e) * 5); padding: calc(var(--e) * 4) calc(var(--e) * 5); border-radius: calc(var(--e) * 5); }
-#paus .en { display: grid; justify-items: center; gap: calc(var(--e) * 2.4); }
-#paus .en > div { display: flex; gap: calc(var(--e) * 2); }
-#paus .en > div > div { width: calc(var(--e) * 24); height: calc(var(--e) * 24); padding: calc(var(--e) * 1.6); border-radius: calc(var(--e) * 4); }
-#paus h2 { font-size: calc(var(--e) * 5); }
 
-#paus button { padding: calc(var(--e) * 0.9) calc(var(--e) * 2.8); }
 
 #info { position: fixed; right: calc(var(--e) * 3); bottom: calc(var(--e) * 3); margin: 0; padding: calc(var(--e) * 1.8) calc(var(--e) * 2.4); font: 500 max(14px, calc(var(--e) * 2.2)) / 1.4 ui-monospace, monospace; border-radius: calc(var(--e) * 2.4); }
 

@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { INST } from '../installningar';
 import { yta } from '../varldar/yta';
-import { SKAL, skalX, kant, kanter, type Bana, type Block, type Blomma, type Moment, type Morot, type Port, type Tung } from './bana';
+import { JORD, SKAL, skalX, kant, kanter, type Bana, type Block, type Blomma, type Moment, type Morot, type Port, type Tung } from './bana';
 import type { Styrning } from './styrning';
 
 export interface Kropp {
@@ -29,6 +29,8 @@ export interface HundLage {
   /** Räknare som grafiken kan följa. */
   antalHopp: number;
   antalFormaga: number;
+  antalGrav: number;
+  antalRull: number;
   hallerFormaga: boolean;
   /** Det hunden håller fast, eller tomt. */
   fast: string;
@@ -37,7 +39,7 @@ export interface HundLage {
   bubbla: number;
   ombord: boolean;
 }
-export type Handelse = { typ: 'skall' | 'klibb' | 'blomma' | 'plums' | 'bubbla' | 'plask' | 'knuffklar' | 'port' | 'morot' | 'godis' | 'ben' | 'skal' | 'studs' | 'groda' | 'pol' | 'ombord' | 'duns' | 'landat' | 'sak' | 'yl'; x: number; y: number; z: number; hund?: number };
+export type Handelse = { typ: 'skall' | 'klibb' | 'blomma' | 'plums' | 'bubbla' | 'plask' | 'knuffklar' | 'port' | 'morot' | 'godis' | 'ben' | 'skal' | 'studs' | 'groda' | 'pol' | 'grav' | 'fynd' | 'rulla' | 'ombord' | 'duns' | 'landat' | 'sak' | 'yl'; x: number; y: number; z: number; hund?: number };
 
 /** Det som sparas vid en vattenskål. */
 export interface Sparat {
@@ -63,6 +65,10 @@ interface Fast { form: RAPIER.Collider }
 export interface BlommaLage { b: Blomma; kvar: number; haller: boolean; dx: number }
 export interface TungLage { t: Tung; x: number; z: number; f: number; klar: boolean; knuffas: boolean }
 export interface PortLage { p: Port; oppen: boolean; last: boolean; tryckt: boolean }
+/** En jordhög med ett ben i. tid räknar ner medan benet flyger upp. */
+export interface JordLage { godis: number; x: number; z: number; tag: number; tid: number; klar: boolean }
+/** Vad handlingsknappen gör just nu. */
+export type Handling = { typ: 'formaga' | 'rulla' } | { typ: 'grav'; jord: JordLage };
 export interface MorotLage { m: Morot; vuxen: number }
 
 /** Spelreglerna, helt utan bild. Samma styrning ger alltid samma resultat. */
@@ -79,6 +85,7 @@ export class Varld {
   readonly tunga: TungLage[];
   readonly portar: PortLage[];
   readonly morotter: MorotLage[];
+  readonly jord: JordLage[];
   readonly kanna = { pa: [false, false] as [boolean, boolean], sida: null as -1 | 0 | 1 | null };
   readonly humla = { x: 0, y: 0, z: 0, flyger: false, framme: false, fastnat: 0, vid: 0, aterigen: 0 };
   readonly godis: Set<number> = new Set();
@@ -92,13 +99,14 @@ export class Varld {
 
   private varld: RAPIER.World;
   private styrning: RAPIER.KinematicCharacterController;
-  private inre: { kropp: RAPIER.RigidBody; form: RAPIER.Collider; mitt: number; buffert: number; kant: number; vila: number; trygg: [number, number, number]; fastVal: boolean; mal: [number, number, number] | null; ylTid: number; kvarILuft: number; tak: number; hang: number }[];
+  private inre: { kropp: RAPIER.RigidBody; form: RAPIER.Collider; mitt: number; buffert: number; kant: number; vila: number; trygg: [number, number, number]; fastVal: boolean; upptagen: number; mal: [number, number, number] | null; ylTid: number; kvarILuft: number; tak: number; hang: number }[];
   private baraStor = new Set<number>();
   private blomForm: (Fast | null)[];
   private tungForm: Fast[];
   private broForm: (Fast | null)[];
   private portForm: Fast[];
   private morotForm: Fast[];
+  private jordForm: Fast[];
   private lostVidSkal: string[] = [];
   private momentNr = -1;
   private grodTid = 0;
@@ -162,6 +170,9 @@ export class Varld {
     this.avslojat = bana.godis.map(() => 0);
     sparat?.godis.forEach((g) => g < bana.godis.length && this.godis.add(g));
     sparat?.ben.forEach((g) => g < bana.ben.length && this.ben.add(g));
+    // Ett ben som redan är taget har lämnat ett hål efter sig.
+    this.jord = bana.godis.flatMap((g, n) => (g.jord ? [{ godis: n, x: g.x, z: g.z, tag: 0, tid: 0, klar: this.godis.has(n) }] : []));
+    this.jordForm = this.jord.map((j) => rund(j.x, JORD.hojd, j.z, JORD.r * 0.75, JORD.hojd, !j.klar));
     this.skal = klam(sparat?.skal ?? 0, 0, Math.max(0, bana.skalar.length - 1));
     // Efter humlans resa står den kvar där den landade.
     if (losta.has('humla') && bana.humla) Object.assign(this.humla, { framme: true, x: 4, y: 0.4, z: bana.humla.slut - 2 });
@@ -177,13 +188,13 @@ export class Varld {
     const s = bana.skalar[this.skal];
     const [sx, sy, sz] = s ? [s.x, s.y, s.z] : bana.start;
     const avst = bana === yta ? 2 : 1.6;
-    const lagen = typer.map((_, i): HundLage => ({ x: sx + (i ? avst : -avst), y: sy, z: sz, vx: 0, vy: 0, vz: 0, vinkel: bana === yta ? 0 : Math.PI, paMarken: true, antalHopp: 0, antalFormaga: 0, hallerFormaga: false, fast: '', knuffar: false, bubbla: 0, ombord: false }));
+    const lagen = typer.map((_, i): HundLage => ({ x: sx + (i ? avst : -avst), y: sy, z: sz, vx: 0, vy: 0, vz: 0, vinkel: bana === yta ? 0 : Math.PI, paMarken: true, antalHopp: 0, antalFormaga: 0, antalGrav: 0, antalRull: 0, hallerFormaga: false, fast: '', knuffar: false, bubbla: 0, ombord: false }));
     this.hundar = lagen as [HundLage, HundLage];
     this.inre = typer.map(({ kropp: k }, i) => {
       const mitt = k.hojd / 2 + GLIPA;
       const kropp = v.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(lagen[i].x, sy + mitt, sz));
       const form = v.createCollider(RAPIER.ColliderDesc.capsule(Math.max(0.01, k.hojd / 2 - k.radie), k.radie), kropp);
-      return { kropp, form, mitt, buffert: 0, kant: 0, vila: 0, trygg: [lagen[i].x, sy, sz], fastVal: false, mal: null, ylTid: -99, kvarILuft: 0, tak: Infinity, hang: 0 };
+      return { kropp, form, mitt, buffert: 0, kant: 0, vila: 0, trygg: [lagen[i].x, sy, sz], fastVal: false, upptagen: 0, mal: null, ylTid: -99, kvarILuft: 0, tak: Infinity, hang: 0 };
     });
     v.step();
   }
@@ -246,8 +257,15 @@ export class Varld {
 
   // ---------- Hundarna ----------
   private formaga(h: HundLage, i: number, s: Styrning) {
-    const q = this.inre[i];
+    const q = this.inre[i], gor = this.handling(i as 0 | 1);
     q.vila -= DT;
+    q.upptagen -= DT;
+    if (gor.typ !== 'formaga') {
+      // Samma knapp gör något annat här. Trycket ska inte ligga kvar och fästa klibbet efteråt.
+      q.fastVal = h.hallerFormaga = false;
+      if (s.formaga > 0 && q.upptagen <= 0) this.gorHandling(h, i, gor);
+      return;
+    }
     if (this.vaxla[i] && s.formaga % 2 === 1) q.fastVal = !q.fastVal;
     h.hallerFormaga = s.hallerFormaga || (this.vaxla[i] && q.fastVal);
     if (s.formaga > 0 && q.vila <= 0) {
@@ -257,6 +275,35 @@ export class Varld {
       if (this.typer[i].formaga === 'skall') this.skall(h, i);
       else this.hand('klibb', h.x, h.y, h.z, i);
     }
+  }
+
+  /** Knappen känner av var hunden står: gräver vid en jordhög, rullar sig i leran och använder annars förmågan. */
+  handling(i: 0 | 1): Handling {
+    const h = this.hundar[i];
+    if (h.ombord || h.bubbla > 0 || !h.paMarken || h.y > 0.6) return { typ: 'formaga' };
+    const avst = (q: { x: number; z: number }) => Math.hypot(q.x - h.x, q.z - h.z);
+    const jord = this.jord.find((j) => !j.klar && avst(j) < JORD.r + this.typer[i].kropp.radie + 0.35);
+    if (jord) return { typ: 'grav', jord };
+    return { typ: this.bana.hyss.some((q) => q.typ === 'pol' && avst(q) < q.r) ? 'rulla' : 'formaga' };
+  }
+  private gorHandling(h: HundLage, i: number, gor: Handling) {
+    const q = this.inre[i], H = INST.handling;
+    if (gor.typ === 'rulla') {
+      q.upptagen = H.rullTid;
+      h.antalRull++;
+      return this.hand('rulla', h.x, h.y, h.z, i);
+    }
+    if (gor.typ !== 'grav') return;
+    const j = gor.jord;
+    q.upptagen = H.gravTid;
+    h.antalGrav++;
+    if (Math.hypot(j.x - h.x, j.z - h.z) > 0.3) h.vinkel = Math.atan2(j.x - h.x, j.z - h.z);
+    this.hand('grav', j.x, h.y, j.z, i);
+    if (++j.tag < H.tag) return;
+    j.klar = true;
+    j.tid = H.fyndTid;
+    this.jordForm[this.jord.indexOf(j)].form.setEnabled(false);
+    this.hand('fynd', j.x, 0, j.z, i);
   }
 
   private skall(h: HundLage, i: number) {
@@ -332,7 +379,8 @@ export class Varld {
     // Trycket ska inte ligga kvar och fästa senare någon annanstans.
     if (this.vaxla[i] && !h.fast && this.typer[i].formaga === 'klibb') q.fastVal = false;
 
-    let sx = h.fast ? 0 : s.x, sz = h.fast ? 0 : s.z, hopp = s.hopp;
+    const still = !!h.fast || q.upptagen > 0;
+    let sx = still ? 0 : s.x, sz = still ? 0 : s.z, hopp = s.hopp;
     const langd = Math.hypot(sx, sz);
     if (this.auto[i] && h.paMarken && langd > 0.2) {
       const val = this.autohopp(h, i, sx / langd, sz / langd);
@@ -366,7 +414,7 @@ export class Varld {
     const f = d > 0 ? Math.min(1, (R.acceleration * DT) / d) : 0;
     h.vx += dx * f;
     h.vz += dz * f;
-    if (langd > 0.05) {
+    if (langd > 0.05 && q.upptagen <= 0) {
       const skillnad = Math.atan2(s.x, s.z) - h.vinkel;
       h.vinkel += Math.atan2(Math.sin(skillnad), Math.cos(skillnad)) * Math.min(1, R.vridfart * DT);
     }
@@ -613,7 +661,17 @@ export class Varld {
     const nu = this.stegNr * DT;
     const nara = (x: number, y: number, z: number, r: number) =>
       this.hundar.some((h) => !h.bubbla && (h.ombord ? Math.hypot(this.humla.x - x, this.humla.y - y, this.humla.z - z) < 1.9 : Math.hypot(h.x - x, h.z - z) < r && Math.abs(h.y + 0.6 - y) < 1.3));
+    for (const j of this.jord) j.tid = Math.max(0, j.tid - DT);
     this.bana.godis.forEach((g, n) => {
+      const j = g.jord && this.jord.find((q) => q.godis === n);
+      if (j) {
+        // Det uppgrävda benet hamnar hos hundarna så fort det har flugit upp.
+        if (j.klar && j.tid <= 0 && !this.godis.has(n)) {
+          this.godis.add(n);
+          this.hand('godis', g.x, g.y, g.z);
+        }
+        return;
+      }
       this.avslojat[n] = Math.max(0, this.avslojat[n] - DT);
       if (this.godis.has(n) || (g.dold && !this.avslojat[n]) || (g.under && !this.tung(g.under).klar) || !nara(g.x, g.y, g.z, 1.15)) return;
       this.godis.add(n);

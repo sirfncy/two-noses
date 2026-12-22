@@ -119,6 +119,7 @@ export interface Hallning {
   /** Något att titta på: åt sidan och uppåt, i radianer från nosens riktning. */
   titta?: { sida: number; upp: number } | null;
 }
+const klam01 = (v: number) => Math.max(0, Math.min(1, v));
 /** Två korta skall: hunden tar i direkt vid trycket, sjunker tillbaka och tar i lite till. */
 const skallkurva = (t: number) => {
   const topp = (q: number) => (q < 0 || q > 0.26 ? 0 : q < 0.05 ? q / 0.05 : 0.5 + 0.5 * Math.cos(((q - 0.05) / 0.21) * Math.PI));
@@ -140,6 +141,7 @@ export class Rorelse {
   private oron = [0, 1].map(() => ({ ut: new Fjader(130, 7.5), bak: new Fjader(110, 7) }));
   private press = 0;
   private skallTid = 9;
+  private gravTid = 9;
   private luft = false;
   private lugn = 0;
   private blick = { sida: 0, upp: 0, lut: 0, till: 0 };
@@ -149,6 +151,10 @@ export class Rorelse {
   }
   skall() {
     this.skallTid = 0;
+  }
+  /** Ett tag med framtassarna i jorden. */
+  grav() {
+    this.gravTid = 0;
   }
   /** Studsen i steget och hoptryckningen vid landning. */
   steg(h: Hallning, dt: number) {
@@ -165,12 +171,14 @@ export class Rorelse {
     this.press = Math.max(0, this.press - dt * 5);
     this.gang += dt * INST.rorelse.stegtakt * Math.max(fart, h.knuffar ? 0.5 : 0);
     this.skallTid += dt;
+    this.gravTid += dt;
+    const graver = klam01(this.gravTid / 0.06) * klam01((INST.handling.gravTid + 0.12 - this.gravTid) / 0.14);
     this.lugn = fart > 0.1 || h.luft || h.knuffar ? 0 : this.lugn + dt;
     const ner = h.ligger ?? 0, g = this.gang, skall = skallkurva(this.skallTid);
 
     // Benen: diagonal trav, utsträckta i hopp, lite isär vid landning.
     for (const { m, fram, sida } of f.ben) {
-      const mal = h.luft ? -fram * (vy > 0 ? 1.05 : 0.6) : Math.sin(g + (sida * fram > 0 ? 0 : Math.PI)) * 0.85 * gar - fram * this.press * 0.45 - fram * (h.haller ? 0.4 : 0) - (fram > 0 ? skall * 0.55 : -skall * 0.12);
+      const mal = h.luft ? -fram * (vy > 0 ? 1.05 : 0.6) : Math.sin(g + (sida * fram > 0 ? 0 : Math.PI)) * 0.85 * gar - fram * this.press * 0.45 - fram * (h.haller ? 0.4 : 0) - (fram > 0 ? skall * 0.55 : -skall * 0.12) + graver * (fram > 0 ? -0.75 + Math.sin(this.gravTid * 34 + (sida > 0 ? 0 : Math.PI)) * 0.75 : 0.2);
       // Liggande sträcks frambenen rakt fram och bakbenen viks in längs magen.
       m.rotation.x += (mal * (1 - ner) - (fram > 0 ? 1.5 : 1.46) * ner - m.rotation.x) * Math.min(1, dt * 25);
       const y0 = (m.userData.y ??= m.position.y) as number, x0 = (m.userData.x ??= m.position.x) as number;
@@ -179,7 +187,7 @@ export class Rorelse {
     }
 
     // Kroppen gungar fram och tillbaka i steget, lutar i svängar och stupar i luften.
-    f.kropp.rotation.x = this.stup.steg(h.luft ? klam(-vy * 0.055, 0.42) : Math.sin(g * 2 + 0.6) * 0.085 * gar + (h.knuffar ? 0.12 : 0) + (h.haller ? 0.16 : 0) + this.press * 0.12, dt) - skall * 0.24 * (1 - ner);
+    f.kropp.rotation.x = this.stup.steg(h.luft ? klam(-vy * 0.055, 0.42) : Math.sin(g * 2 + 0.6) * 0.085 * gar + (h.knuffar ? 0.12 : 0) + (h.haller ? 0.16 : 0) + this.press * 0.12, dt) - skall * 0.24 * (1 - ner) + graver * 0.34;
     f.kropp.rotation.z = this.roll.steg(-svang * 0.028 * Math.min(1, fart * 1.5) + Math.sin(g) * 0.06 * gar, dt);
     f.kropp.rotation.y = Math.sin(g) * 0.07 * gar;
     f.kropp.position.y = this.hojd() + Math.sin(t * 2.6) * 0.012 * (1 - gar) - this.press * 0.07 - (f.kropp.userData.mage as number) * ner + skall * 0.1 * (1 - ner);
@@ -194,7 +202,7 @@ export class Rorelse {
     const upp = ser ? klam(ser.upp, 0.5) : this.blick.upp * fri;
     f.huvud.rotation.y = this.sida.steg(sida, dt);
     f.huvud.rotation.z = this.lut.steg(-svang * 0.02 + this.blick.lut * fri - Math.sin(g) * 0.05 * gar, dt);
-    f.huvud.rotation.x = this.nick.steg(-f.kropp.rotation.x * 0.6 + Math.sin(g * 2 - 0.7) * 0.15 * gar - upp + (h.knuffar ? 0.3 : 0) + (h.haller ? 0.28 : 0) + ner * 0.2 + (h.luft ? klam(-vy * 0.035, 0.3) : 0) + this.press * 0.25, dt) - skall * 0.42;
+    f.huvud.rotation.x = this.nick.steg(-f.kropp.rotation.x * 0.6 + Math.sin(g * 2 - 0.7) * 0.15 * gar - upp + (h.knuffar ? 0.3 : 0) + (h.haller ? 0.28 : 0) + ner * 0.2 + (h.luft ? klam(-vy * 0.035, 0.3) : 0) + this.press * 0.25, dt) - skall * 0.42 + graver * (0.3 + Math.sin(this.gravTid * 17) * 0.12);
     f.huvud.position.z = f.huvud.userData.z ??= f.huvud.position.z;
     f.huvud.position.z += skall * 0.12;
     f.gap.visible = skall > 0.12;
@@ -256,6 +264,9 @@ export class Hund {
   private trad;
   private bubbla;
   private sett = 0;
+  private settGrav = 0;
+  private settRull = 0;
+  private rullTid = 9;
   private ror;
   private svang = 0;
   private hojd = 0;
@@ -290,6 +301,11 @@ export class Hund {
     const y = this.hojd;
     this.svang += (vrid / INST.steg - this.svang) * Math.min(1, dt * 14);
     if (b.antalFormaga !== this.sett && k.formaga === 'skall') this.ror.skall();
+    if (b.antalGrav !== this.settGrav) this.ror.grav();
+    this.settGrav = b.antalGrav;
+    if (b.antalRull !== this.settRull) this.rullTid = 0;
+    this.settRull = b.antalRull;
+    this.rullTid += dt;
     // Tittar dit något händer: mot kompisen eller det den ska göra, när den inte springer.
     let titta: Hallning['titta'] = null;
     if (blick && fart < 0.6) {
@@ -299,6 +315,14 @@ export class Hund {
     const { studs, strack } = this.ror.steg({ fart: b.ombord ? 0 : fart, vy: b.ombord ? 0 : b.vy, svang: this.svang, luft: iLuften, knuffar: b.knuffar, haller: !!b.fast, titta }, dt);
     f.g.position.set(L(a.x, b.x), y + (b.paMarken ? studs : 0), L(a.z, b.z));
     f.g.rotation.set(0, nos, b.bubbla ? Math.sin(t * 2) * 0.3 : 0);
+    if (this.rullTid < INST.handling.rullTid) {
+      // Ett varv runt på rygg i leran och sedan en ordentlig ruskning.
+      const f0 = klam01(this.rullTid / (INST.handling.rullTid * 0.66)), v = f0 * f0 * (3 - 2 * f0) * Math.PI * 2, c = k.kropp.hojd * 0.42, ut = Math.sin(v) * c;
+      f.g.position.x += Math.cos(nos) * ut;
+      f.g.position.z -= Math.sin(nos) * ut;
+      f.g.position.y += (1 - Math.cos(v)) * c;
+      f.g.rotation.z = v + (f0 >= 1 ? Math.sin(this.rullTid * 45) * 0.16 : 0);
+    }
     f.g.scale.set(1 / Math.sqrt(strack), strack, 1 / Math.sqrt(strack));
     const under = golv ?? -1.1;
     this.m.visible = !b.ombord;

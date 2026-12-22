@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { SKAL, skalX, kant, kanter, type Bana, type Block } from '../regler/bana';
+import { INST } from '../installningar';
+import { JORD, SKAL, skalX, kant, kanter, type Bana, type Block } from '../regler/bana';
 import type { Varld } from '../regler/varld';
 import { angsblomma, benform, blomform, BRUS, boll, cyl, dimma, type Farg, farga, glsl, ihop, kontur, konturform, lada, malat, malatMaterial, markfarg, markkontur, pa, piller, ring, sak, skumfarg, slump, storblad, stra, svarv, tiden, vajande, vattenfarg } from './former';
 
@@ -68,6 +69,7 @@ export class Varldsvy {
     this.kanna();
     this.humla();
     this.godis();
+    this.jordhogar();
     this.smatt();
     this.garden(b);
     this.luften();
@@ -278,11 +280,25 @@ gl_FragColor=vec4(f,1.);
   }
 
   // ---------- Blommorna ----------
+  /** Är någon hund så här nära, och kan den i så fall göra något här? Då rör sig saken lite och bjuder in. */
+  private lockar(x: number, z: number, r: number, far: (k: Varld['typer'][number]) => boolean = () => true) {
+    return this.v.hundar.some((h, i) => !h.bubbla && !h.ombord && far(this.v.typer[i]) && Math.hypot(h.x - x, h.z - z) < r);
+  }
+
   private blommor() {
+    // Alla stjälkar delar på ett ritanrop.
+    const med = this.v.blommor.filter((q) => !q.b.tulpan), stam = konturform(cyl(0.18, 0.24, 1, '#3f9a3c', 8).translate(0, -0.5, 0));
+    const stjalkar = new THREE.InstancedMesh(stam, malat, med.length), stamkant = new THREE.InstancedMesh(stam, kontur(0.04), med.length), sm = new THREE.Matrix4();
+    stamkant.instanceMatrix = stjalkar.instanceMatrix;
+    stjalkar.frustumCulled = stamkant.frustumCulled = false;
+    if (med.length) this.rot.add(stjalkar, stamkant);
+    this.uppdatera.push(() => {
+      med.forEach(({ b, dx }, i) => stjalkar.setMatrixAt(i, sm.makeScale(1, b.y + 1.2, 1).setPosition(b.x + dx, b.y - 0.22, b.z)));
+      stjalkar.instanceMatrix.needsUpdate = true;
+    });
     for (const q of this.v.blommor) {
-      const { b } = q, f = BLAD[this.v.blommor.indexOf(q) % 4], h = b.y + 1.2;
+      const { b } = q, f = BLAD[this.v.blommor.indexOf(q) % 4];
       const g = new THREE.Group(), krona = new THREE.Group();
-      if (!b.tulpan) g.add(sak(pa(cyl(0.18, 0.24, h, '#3f9a3c', 8), 0, -h / 2 - 0.1, 0), 0.04));
       const n = 8, form = konturform(pa(boll(b.r * 0.5, f, 14), 0, 0, b.r * 0.52, [0, 0, 0], [0.8, 0.16, 1.05]));
       const blad = new THREE.InstancedMesh(form, malat, n), kant = new THREE.InstancedMesh(form, kontur(0.045), n), d = new THREE.Object3D();
       kant.instanceMatrix = blad.instanceMatrix;
@@ -295,7 +311,7 @@ gl_FragColor=vec4(f,1.);
       const vag = new THREE.Mesh(ring(b.r * 0.55, 0.07, BLA).rotateX(P / 2), malat);
       g.add(krona, vag);
       this.lagg(g, b.x, b.y - 0.12, b.z);
-      let oppen = 0;
+      let oppen = 0, lust = 0;
       this.uppdatera.push((t, dt) => {
         oppen += ((q.kvar > 0 ? 1 : 0) - oppen) * Math.min(1, dt * 9);
         // Skakar en stund innan den stänger.
@@ -308,16 +324,20 @@ gl_FragColor=vec4(f,1.);
         }
         blad.instanceMatrix.needsUpdate = true;
         krona.rotation.z = skakar;
-        krona.scale.setScalar(0.62 + oppen * 0.38);
+        // Når skallet hit guppar knoppen, och vågen runt den växer.
+        const redo = oppen < 0.5 && !(b.blockas && !this.v.tung(b.blockas).klar);
+        lust += ((redo && this.lockar(b.x, b.z, INST.forma.radie + b.r, (k) => k.formaga === 'skall') ? 1 : 0) - lust) * Math.min(1, dt * 5);
+        krona.scale.setScalar(0.62 + oppen * 0.38 + lust * Math.sin(t * 7) * 0.05);
+        vag.scale.setScalar(1 + lust * (0.28 + Math.sin(t * 7) * 0.12));
         krona.position.y = b.tulpan ? 0.25 : (1 - oppen) * -0.15;
-        vag.visible = oppen < 0.5 && !(b.blockas && !this.v.tung(b.blockas).klar);
+        vag.visible = redo;
         vag.position.y = 0.5 + Math.sin(t * 3) * 0.1;
         g.position.x = b.x + q.dx;
       });
     }
     for (const r of this.v.bana.rotter) {
       const g = this.lagg(sak(ihop([pa(boll(0.75, BARN, 14), 0, 0.15, 0, [0, 0, 0], [1, 0.6, 1]), ...[0, 1, 2, 3].map((i) => pa(cyl(0.12, 0.2, 1.6, '#c07f2a', 6), Math.cos(i * 1.6) * 0.8, 0.1, Math.sin(i * 1.6) * 0.8, [0, -i * 1.6, P / 2 - 0.15])), pa(boll(0.22, '#ffe7ad', 8), -0.25, 0.5, 0.3), pa(cyl(0.12, 0.12, 9.5, '#c07f2a', 6), 1.2, 0.02, -5, [P / 2, 0, -0.24])])), r.x, 0, r.z);
-      this.uppdatera.push((t) => g.scale.setScalar(1 + (this.v.hundar.some((h) => h.fast === r.id) ? Math.sin(t * 8) * 0.04 : 0)));
+      this.uppdatera.push((t) => g.scale.setScalar(1 + (this.v.hundar.some((h) => h.fast === r.id) ? Math.sin(t * 8) * 0.04 : this.lockar(r.x, r.z, INST.forma.radie, (k) => k.formaga === 'klibb') ? Math.max(0, Math.sin(t * 5)) * 0.09 : 0)));
     }
   }
 
@@ -336,6 +356,8 @@ gl_FragColor=vec4(f,1.);
         g = sak(ihop([pa(svarv([[0, 0], [t.r * 0.72, 0], [t.r * 0.78, 0.08], [t.r * 0.96, t.h - 0.55], [t.r * 1.06, t.h - 0.5], [t.r * 1.1, t.h - 0.4], [t.r * 1.1, t.h - 0.08], [t.r * 1.04, t.h], [t.r * 0.94, t.h], [t.r * 0.9, t.h - 0.06], [0, t.h - 0.02]], (x, y, z) => (y > t.h - 0.1 && Math.hypot(x, z) < t.r * 0.92 ? '#6b4226' : y > t.h - 0.52 ? '#e58d5f' : '#d9774a'), 30), 0, -t.h / 2, 0), pa(ring(t.r * 0.9, 0.1, band), 0, 0, 0, [P / 2, 0, 0])]), 0.06);
       const r = t.blir === 'bro' ? 1 : t.h / 2;
       this.lagg(g, q.x, r, q.z);
+      const [tx, tz] = t.till, langd = Math.hypot(tx - t.x, tz - t.z) || 1, orkar = (k: { storlek: string }) => t.behov === 'bada' || k.storlek === t.behov;
+      let lust = 0;
       this.uppdatera.push((time, dt) => {
         const f = Math.min(1, dt * 6), p = g.position;
         let y = r;
@@ -345,7 +367,12 @@ gl_FragColor=vec4(f,1.);
           y = t.bro.topp - 0.45;
           p.x += (t.bro.x - p.x) * f;
           p.z += (t.bro.z - p.z) * f;
-        } else p.set(q.x, p.y, q.z);
+        } else {
+          // Vaggar åt det håll den kan knuffas när rätt hund står bredvid.
+          lust += ((!q.klar && !q.knuffas && this.lockar(q.x, q.z, t.r + 2.2, orkar) ? 1 : 0) - lust) * Math.min(1, dt * 5);
+          const ut = lust * Math.max(0, Math.sin(time * 5)) * 0.13;
+          p.set(q.x + ((tx - t.x) / langd) * ut, p.y, q.z + ((tz - t.z) / langd) * ut);
+        }
         p.y += (y - p.y) * f;
         if (t.utseende === 'droppe') g.rotation.x = p.z * 0.7;
         if (t.utseende === 'arta') g.rotation.z = q.klar ? 0 : Math.sin(p.x * 2) * 0.25;
@@ -487,6 +514,7 @@ gl_FragColor=vec4(f,1.);
     const glans = new THREE.Points(punkt, new THREE.PointsMaterial({ map: sken, size: 1.9, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     glans.frustumCulled = false;
     this.rot.add(m, glans);
+    const jord = new Map(this.v.jord.map((j) => [j.godis, j]));
     const d = new THREE.Object3D(), tagen = godis.map((_, i) => (this.v.godis.has(i) ? 9 : 0));
     this.uppdatera.push((t, dt) => {
       const zMitt = (this.v.hundar[0].z + this.v.hundar[1].z) / 2;
@@ -495,6 +523,16 @@ gl_FragColor=vec4(f,1.);
         const syns = Math.abs(g.z - zMitt) < 60 && tagen[i] < 1 && (!g.dold || this.v.avslojat[i] > 0) && !(g.under && !this.v.tung(g.under).klar);
         d.position.set(g.x, g.y + Math.sin(t * 1.8 + i) * 0.1 + tagen[i] * 2, g.z);
         d.rotation.set(0, t * 1.1 + i, 0.5);
+        const j = jord.get(i);
+        if (j && !j.klar) {
+          // Nergrävt på snedden: ena änden sticker upp, mer för varje tag.
+          d.position.set(g.x, 0.3 + j.tag * 0.13, g.z);
+          d.rotation.set(0, 0.6, 1.1 + this.ruska(j, t));
+        } else if (j && j.tid > 0) {
+          const f = 1 - j.tid / INST.handling.fyndTid;
+          d.position.y = 0.6 + (g.y - 0.6) * f + Math.sin(f * P) * 2;
+          d.rotation.set(0, 0.6, 1.1 + f * P * 4);
+        }
         d.scale.setScalar(syns ? 1.45 * (1 - tagen[i]) : 0);
         d.updateMatrix();
         m.setMatrixAt(i, d.matrix);
@@ -520,6 +558,52 @@ gl_FragColor=vec4(f,1.);
     });
   }
 
+  // ---------- Jordhögar att gräva i ----------
+  /** Högen skakar till i korta ryck när en hund är nära nog att gräva. */
+  private ruska(j: { x: number; z: number }, t: number) {
+    return this.lockar(j.x, j.z, 3) ? Math.sin(t * 17) * 0.1 * Math.max(0, Math.sin(t * 3.2)) : 0;
+  }
+  private jordhogar() {
+    const { jord } = this.v, n = jord.length;
+    if (!n) return;
+    const R = JORD.r, MORK = '#6b4226', LJUS = '#9a6a3e';
+    const klump = (x: number, y: number, z: number, r: number, i: number) => pa(boll(r, i % 2 ? LJUS : '#80522e', 9), x, y, z, [i, i * 2, 0], [1.2, 0.8, 1]);
+    const runt = (antal: number, r: number, s: number) => Array.from({ length: antal }, (_, i) => { const a = (i / antal) * 2 * P + slump(i, 3); return klump(Math.cos(a) * r * (0.92 + slump(i) * 0.16), 0.05, Math.sin(a) * r * (0.92 + slump(i) * 0.16), s * (0.7 + slump(i, 8) * 0.6), i); });
+    const hog = konturform(ihop([pa(boll(R * 0.92, (_x, y) => (y > R * 0.45 ? LJUS : '#80522e'), 18), 0, 0, 0, [0, 0, 0], [1, 0.42, 1]), pa(boll(R * 0.5, LJUS, 12), 0.22, 0.24, 0.1, [0, 0, 0.2], [1, 0.5, 1]), ...runt(10, R, 0.2)]));
+    const hal = konturform(ihop([pa(cyl(R * 0.72, R * 0.72, 0.03, '#3d2413', 20), 0, 0.03, 0), pa(ring(R * 0.8, 0.17, MORK).rotateX(P / 2), 0, 0.03, 0, [0, 0, 0], [1, 0.8, 1]), ...runt(13, R * 1.02, 0.17)]));
+    const [hogar, halen] = [hog, hal].map((f) => {
+      const m = new THREE.InstancedMesh(f, malat, n), k = new THREE.InstancedMesh(f, kontur(0.04), n);
+      k.instanceMatrix = m.instanceMatrix;
+      m.receiveShadow = true;
+      m.frustumCulled = k.frustumCulled = false;
+      const g = new THREE.Group();
+      g.add(m, k);
+      this.rot.add(g);
+      return m;
+    });
+    const d = new THREE.Object3D(), storlek = jord.map((j) => (j.klar ? 0 : 1));
+    this.uppdatera.push((t, dt) => {
+      const langt = (j: { z: number }) => Math.abs(j.z - this.v.hundar[0].z) > 60;
+      // Ingen hög i närheten: då behöver inget ritas.
+      const syns = !jord.every(langt);
+      for (const m of [hogar, halen]) m.parent!.visible = syns;
+      jord.forEach((j, i) => {
+        storlek[i] += ((j.klar ? 0 : 1 - j.tag * 0.2) - storlek[i]) * Math.min(1, dt * 12);
+        d.position.set(j.x, 0, j.z);
+        d.rotation.set(0, i * 1.7, this.ruska(j, t) * 0.7);
+        d.scale.set(1 + (1 - storlek[i]) * 0.12, Math.max(0.001, storlek[i]), 1 + (1 - storlek[i]) * 0.12);
+        if (storlek[i] < 0.03) d.scale.setScalar(0);
+        d.updateMatrix();
+        hogar.setMatrixAt(i, d.matrix);
+        d.rotation.z = 0;
+        d.scale.setScalar(1 - Math.min(1, storlek[i] * 1.6));
+        d.updateMatrix();
+        halen.setMatrixAt(i, d.matrix);
+      });
+      hogar.instanceMatrix.needsUpdate = halen.instanceMatrix.needsUpdate = true;
+    });
+  }
+
   // ---------- Vattenskålar, hyss och den hittade saken ----------
   private smatt() {
     this.v.bana.skalar.forEach((s, i) => {
@@ -534,17 +618,39 @@ gl_FragColor=vec4(f,1.);
       });
     });
     this.v.bana.hyss.forEach((h) => {
-      if (h.typ === 'pol') this.lagg(new THREE.Mesh(ihop([cyl(h.r, h.r, 0.04, '#7a5230', 26), pa(cyl(h.r * 0.7, h.r * 0.7, 0.05, '#94683f', 22), 0.2, 0.01, 0)]), malat), h.x, 0.03, h.z);
+      if (h.typ === 'pol') {
+        // Våt lera: ojämn kant, mörk mitt och blänk, så att den inte liknar en jordhög.
+        const flack = (r: number, y: number, f: string, n: number, x = 0, z = 0) => {
+          const form = new THREE.Shape(Array.from({ length: 36 }, (_, i) => { const a = (i / 36) * 2 * P, q = r * (1 + 0.09 * Math.sin(a * 3 + n) + 0.05 * Math.sin(a * 7 + n * 2)); return new THREE.Vector2(Math.cos(a) * q + x, Math.sin(a) * q + z); }));
+          return farga(new THREE.ShapeGeometry(form).rotateX(-P / 2).translate(0, y, 0), f);
+        };
+        this.lagg(new THREE.Mesh(ihop([flack(h.r * 1.08, 0, '#8d6238', 1), flack(h.r * 0.94, 0.012, '#5d3a20', 1), flack(h.r * 0.7, 0.024, '#6f4728', 4, 0.1, 0.1), ...[[-0.4, 0.45, 0.3], [0.1, 0.62, 0.13], [0.5, -0.35, 0.18]].map(([x, z, r], i) => flack(h.r * r, 0.036, i ? '#c79b6c' : '#b98a5b', i + 2, x * h.r, z * h.r)), ...[[0.45, 0.2], [-0.3, -0.4], [-0.6, 0]].map(([x, z], i) => pa(boll(0.12 + i * 0.03, '#7d5230', 9), x * h.r, 0.02, z * h.r, [0, 0, 0], [1, 0.6, 1]))]), malat), h.x, 0.03, h.z);
+      }
       else if (h.typ === 'svamp') {
         const g = this.lagg(sak(ihop([pa(cyl(0.4, 0.5, 0.5, '#fff2df', 14), 0, 0.1, 0), pa(boll(h.r, '#e8453c', 20), 0, 0.2, 0, [0, 0, 0], [1, 0.42, 1]), ...[0, 1, 2, 3, 4].map((i) => pa(boll(0.2, '#fff6df', 8), Math.cos(i * 1.26) * 0.7, 0.55, Math.sin(i * 1.26) * 0.7, [0, 0, 0], [1, 0.4, 1]))])), h.x, 0, h.z);
-        this.studs.push({ g, x: h.x, z: h.z, f: 0 });
+        this.studs.push({ g, x: h.x, z: h.z, f: 0, groda: false });
       } else {
         const g = this.lagg(sak(ihop([pa(boll(0.7, '#5cb548', 16), 0, 0.5, 0, [0, 0, 0], [1.15, 0.8, 1]), ...[-1, 1].flatMap((s) => [pa(boll(0.24, '#5cb548', 10), s * 0.35, 1.05, 0.25), pa(boll(0.13, '#17151a', 8), s * 0.35, 1.1, 0.42), pa(boll(0.3, '#4da63a', 8), s * 0.75, 0.2, 0.1)])])), h.x, 0, h.z);
-        this.studs.push({ g, x: h.x, z: h.z, f: 0 });
+        this.studs.push({ g, x: h.x, z: h.z, f: 0, groda: true });
       }
     });
-    this.uppdatera.push((_, dt) => this.studs.forEach((s) => {
+    this.uppdatera.push((t, dt) => this.studs.forEach((s) => {
       s.f = Math.max(0, s.f - dt * 1.6);
+      if (!s.f && this.lockar(s.x, s.z, 5)) {
+        // Svampen guppar mjukt. Grodan vänder sig mot hunden och blåser upp sig.
+        const q = Math.sin(t * (s.groda ? 4 : 6)) * 0.06;
+        s.g.scale.set(1 + q, 1 - q, 1 + q);
+        if (s.groda) {
+          const h = this.v.hundar.reduce((a, b) => (Math.hypot(a.x - s.x, a.z - s.z) < Math.hypot(b.x - s.x, b.z - s.z) ? a : b)), mal = Math.atan2(h.x - s.x, h.z - s.z) - s.g.rotation.y;
+          s.g.rotation.y += Math.atan2(Math.sin(mal), Math.cos(mal)) * Math.min(1, dt * 5);
+        }
+        return;
+      }
+      // Ett skall och grodan gör en volt.
+      if (s.groda) {
+        s.g.position.y = Math.sin(Math.min(1, s.f * 1.3) * P) * 1.9;
+        s.g.rotation.x = -Math.min(1, s.f * 1.3) * 2 * P;
+      }
       s.g.scale.set(1 + Math.sin(s.f * P * 3) * 0.2 * s.f, 1 - Math.sin(s.f * P * 3) * 0.35 * s.f, 1 + Math.sin(s.f * P * 3) * 0.2 * s.f);
     }));
     const k = this.v.bana.sak;
@@ -558,7 +664,7 @@ gl_FragColor=vec4(f,1.);
       });
     }
   }
-  private studs: { g: THREE.Object3D; x: number; z: number; f: number }[] = [];
+  private studs: { g: THREE.Object3D; x: number; z: number; f: number; groda: boolean }[] = [];
 
   /** Ett litet moln av bollar: varje handling ska synas. */
   puff(x: number, y: number, z: number, farg: string, n = 8, kraft = 3) {

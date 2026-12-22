@@ -29,6 +29,7 @@ const bo = (x: number, z: number): Block[] => [
 ];
 
 // ---------- Godis: 25 per scen, 13 + 9 + 3 (synliga, omväg, gömda) eller nära det ----------
+// Ordningen får inte ändras: sparningen pekar ut godiset med dess nummer.
 const rad = (scen: number, n: number, z0: number, z1: number, x: (i: number) => number = () => 0, y = 0.7): Godis[] =>
   Array.from({ length: n }, (_, i) => ({ scen, x: x(i), y, z: z0 + ((z1 - z0) * i) / Math.max(1, n - 1) }));
 const vid = (scen: number, x: number, y: number, z: number, o: Partial<Godis> = {}): Godis => ({ scen, x, y, z, ...o });
@@ -37,19 +38,19 @@ const godis: Godis[] = [
   ...rad(0, 4, -3, -12, (i) => Math.sin(i * 1.3) * 1.5), vid(0, 0, 0.9, -18.4), vid(0, 0, 0.9, -21.6), ...rad(0, 2, -26.6, -32.5, (i) => (i ? 0 : 1)),
   vid(0, 1.2, 1.5, -41.8), vid(0, -1.2, 1.5, -45.2), ...rad(0, 3, -54, -70, (i) => i - 1),
   vid(0, 10, HYLLA[0] + 0.7, -7), vid(0, 10, HYLLA[1] + 0.7, -10.2), vid(0, -11, 0.7, -9), ...[-1, 0, 1].map((i) => vid(0, 10.5 + i, 0.7, -57 - Math.abs(i) * 0.5)), vid(0, -10, HYLLA[0] + 0.7, -55), vid(0, -10, HYLLA[1] + 0.7, -58.2), vid(0, -12, 0.7, -32),
-  vid(0, 12, 0.7, -27, { dold: true }), vid(0, -11.5, 0.7, -68, { dold: true }), vid(0, -9, 0.7, -14, { dold: true }),
+  vid(0, 12, 0.7, -27, { dold: true }), vid(0, -5.5, 0.7, -67, { jord: true }), vid(0, 4.5, 0.7, -12, { jord: true }),
   // 2. Grönsakslandet
   ...rad(1, 2, -73, -75, (i) => i), vid(1, 0, 0.9, -80), vid(1, 0, 0.9, -83), vid(1, 0, 0.9, -86), ...rad(1, 3, -92, -97, (i) => 2 - i), ...rad(1, 2, -103, -106, (i) => 2 - i * 2), vid(1, 0, 1, -121), ...rad(1, 2, -128, -134, (i) => i * 2 - 1),
   ...[-1, 0, 1].map((i) => vid(1, -10.5 + i, 0.7, -93 - Math.abs(i) * 0.5)), vid(1, 10.5, HYLLA[0] + 0.7, -104), vid(1, 10.5, HYLLA[1] + 0.7, -107.2), vid(1, 12, 0.7, -75), vid(1, -12, 0.7, -111), vid(1, 11, HYLLA[0] + 0.7, -130), vid(1, 11, HYLLA[1] + 0.7, -133.2),
-  vid(1, 9, 0.7, -97, { dold: true }), vid(1, -8, 0.7, -129.5, { under: 'sten' }), vid(1, -12, 0.7, -76, { dold: true }),
+  vid(1, 9, 0.7, -97.2, { jord: true }), vid(1, -8, 0.7, -129.5, { under: 'sten' }), vid(1, 7.8, 0.7, -75.3, { jord: true }),
   // 3. Vattenkannan
   ...rad(2, 4, -138, -145, (i) => (i % 2 ? 2 : -2)), vid(2, -5, 0.7, -152), vid(2, 5, 0.7, -152), vid(2, -2.6, 1.8, -161.5), vid(2, 0, 2.85, -164.6), vid(2, 2.6, 3.9, -168.1), ...rad(2, 3, -172.5, -176, (i) => i - 1, 4.9),
   vid(2, -11, HYLLA[0] + 0.7, -141), vid(2, -11, HYLLA[1] + 0.7, -144.2), vid(2, 12, 0.7, -140), vid(2, 9, 4.9, -174), vid(2, -9, 4.9, -174), vid(2, 11, 4.9, -178), vid(2, -11, 4.9, -178), vid(2, 11, HYLLA[0] + 0.7, -160), vid(2, 11, HYLLA[1] + 0.7, -163.2),
-  vid(2, -12, 0.7, -166, { dold: true }), vid(2, 9, 0.7, -148, { dold: true }), vid(2, -10, 0.7, -154, { dold: true }), vid(2, 12, 4.9, -184, { dold: true }),
+  vid(2, -12, 0.7, -166, { dold: true }), vid(2, 9.5, 0.7, -147, { jord: true }), vid(2, -10, 0.7, -154, { dold: true }), vid(2, 12, 4.9, -184, { dold: true }),
   // 4. Humlan: i luften och där den landar
   vid(3, -4, 7, -200), vid(3, -2, 6.5, -207), vid(3, 0, 6.5, -214), vid(3, 2, 7, -221), vid(3, 4.5, 8, -228), vid(3, 0, 9.5, -235), vid(3, -3, 10, -242), vid(3, 4, 5.8, -256), vid(3, 2, 9, -263), vid(3, 0, 11, -270), ...rad(3, 2, -309, -313, (i) => i * 2 - 1),
   vid(3, 6, 10, -207), vid(3, -6, 11, -221), vid(3, 5, 6, -242), vid(3, -5, 6, -263), vid(3, 10, HYLLA[0] + 0.7, -309), vid(3, 10, HYLLA[1] + 0.7, -312.2), ...[-1, 1].map((i) => vid(3, -10.5 + i * 0.8, 0.7, -314)),
-  vid(3, 12, 0.7, -322, { dold: true }), vid(3, -12, 0.7, -321, { dold: true }), vid(3, 7, 0.7, -325, { dold: true }), vid(3, -6, 0.7, -326, { dold: true }), vid(3, 0, 0.7, -328, { dold: true }),
+  vid(3, 12, 0.7, -322, { dold: true }), vid(3, -12, 0.7, -321, { dold: true }), vid(3, 7, 0.7, -325, { dold: true }), vid(3, 5, 0.7, -311.5, { jord: true }), vid(3, 0, 0.7, -328, { jord: true }),
 ];
 
 // ---------- Momenten i ordning ----------

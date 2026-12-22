@@ -33,6 +33,9 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Knapptryck skickas som räknare, aldrig som händelser. Då försvinner inget tryck när paket tappas.
 - PeerJS `reliable: false` skickar ändå om paket. Därför finns en egen snabb kanal i `lank.ts`.
 - Rapiers karaktärskontroll tappar hela steg om hunden trycks nedåt på marken. Se `varld.ts`.
+- Knappen är en handlingsknapp: `Varld.handling()` avgör vad den gör där hunden står (gräva vid en jordhög, rulla sig i lera, annars förmågan). Nya handlingar läggs till där. Bilden på telefonen byts aldrig, spelarna tittar på tv:n. Lägg inga högar eller pölar nära ett pussel, det testas.
+- Det som går att använda ska röra sig lite när en hund som kan använda det är nära: `lockar()` i `varldsvy.ts`.
+- Ordningen på godiset i en bana får inte ändras, sparningen pekar ut det med nummer.
 - Skall och klibb når lika långt: `INST.forma.radie`. Vågen på marken visar exakt den räckvidden.
 - Hundarna går upp på allt som är högst 0,3 m per steg. Ge det som syns en kropp i `varld.ts`, annars springer de rakt igenom.
 - Dimman (`INST.dimma`) styr också vad som ritas. Håll varje bild under 200 ritanrop och 800 000 trianglar.
@@ -42,6 +45,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - `.malad` i `src/bas.css` är den gula målade bakgrunden, samma på startskärmen och telefonen.
 - Hundarna står stilla så länge kapitelskylten syns (`rubrikTid`). Skylten landar i slutet av kameraåkningen.
 - Telefonen ber först om att vridas. En telefon som redan har en hund går direkt till kontrollen.
+- Tappar en telefon kontakten flyttas `#koppla` till `#avbrott` och visas igen, med röd skylt och utropstecken. Vilken telefon som helst får ta över en tappad hund. Fortsätt utan telefon ger hunden till datorn.
 - Startskärmen: Starta nytt spelar öppningen och börjar om, Fortsätt hoppar över den. Båda går via skärmen `#koppla`, med QR-koden och hundarna, där man går vidare med eller utan telefon. Fortsätt visas bara när det finns en sparning som inte är klar.
 - Ljud kräver ett klick eller tangenttryck på spelskärmen först, det är webbläsarens regel.
 - iPhone saknar vibration och helskärm. Svara med ljud och blink.

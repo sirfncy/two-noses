@@ -89,7 +89,7 @@ function borja() {
         hund = Number(b.dataset.hund) as HundNr;
         rita();
       });
-    } else if (lage.typ === 'fullt') sida(`<div class="par">${HUNDAR.map((k) => `<div class="bild">${ansikte(k)}</div>`).join('')}</div><h1>Båda hundarna är tagna</h1><p>Tryck Byt telefon på tv:n för att släppa in den här.</p>`);
+    } else if (lage.typ === 'fullt') sida(`<div class="par">${HUNDAR.map((k) => `<div class="bild">${ansikte(k)}</div>`).join('')}</div><h1>Båda hundarna är tagna</h1><p>Tappar någon kontakten kan den här telefonen ta över.</p>`);
     else if (lage.typ === 'slappt') {
       sida(`<div class="stor-bild bricka">${saknasBild}</div><h1>Hunden är ledig</h1><button class="ja">Var med igen</button>`);
       tryck('.ja', () => klient.hej());
