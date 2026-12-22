@@ -38,7 +38,11 @@ export const INST = {
   rull: { fart: [3, 4.6, 6.6], /** m/s åt sidan när båda styr åt samma håll, och hur stor del av det en ensam klarar. */ sidled: 6, ensam: 0.28, /** Så nära ett ben måste den rulla för att få med det. */ tar: 3, hjalpEfter: 6, undan: 2.9, /** Farten som grävmaskinens slag ger, och hur många sekunder den varar. */ small: 5, smallTid: 1.8 },
   /** Fåren: farten när de springer och går, så länge ett skall skrämmer dem, hur snart de går tillbaka och hur nära grinden de följer efter varandra. */
   vall: { fart: 5, ga: 1.6, radd: 1.35, lugn: 3.2, sjalv: 3.4, vrid: 9, r: 0.6, skygg: 1.1, hopp: 0.85, hojd: 0.26, mellan: 0.46, grind: 0.35, vantar: 0.9 },
+  /** Jättesnigeln: sekunder för att krypa in i skalet, hur länge den stannar där när ingen är nära, och för att titta ut igen. Så nära skalet räknas som nära, och så lång tid tar det för skalet att sjunka ner. */
+  snigel: { in: 0.8, inne: 6, ut: 1.5, nara: 1.4, sjunker: 1.15 },
   vaxtTid: 2.5, // s vatten per morot
+  /** Vattenskålen: så nära skålens fot måste hunden gå, i meter. Då dricker den av sig själv, så här länge och med så många klunkar. Den dricker igen först när den har varit så här långt därifrån. */
+  skal: { nara: 0.5, tid: 0.5, klunkar: 3, igen: 4 },
   /** Sekunder utan framsteg. Tassarna som visar vägen syns bara en kort stund åt gången. */
   hjalp: { sparEfter: 45, sparTid: 6, sparPaus: 24, bildEfter: 90 },
   /** Var bilden börjar blekna och var allt är borta, i meter från kameran. Det som inte syns ritas inte. */
@@ -111,6 +115,9 @@ export const INST = {
     borjaNara: 10, // m, kompisen börjar med sin del när spelaren har varit så här nära …
     borjaEfter: 2, // … i så här många sekunder, så att spelaren hinner se vad som ska göras
     narvaro: 22, // m, längre bort än så slutar den
+    skalNara: 5, // m, så nära en vattenskål spelaren ska vara en stund innan datorns hund går dit och dricker
+    skalLangst: 9, // m, längre än så springer den inte för att dricka med vännen …
+    torstig: 3, // … och så många sekunder efteråt vill den fortfarande
   },
   yta: { bredd: 20, djup: 12 }, // m
   spak: { radie: 56, dodzon: 0.14 }, // radie i css-pixlar

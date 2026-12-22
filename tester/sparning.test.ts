@@ -3,7 +3,7 @@ import { HUNDAR } from '../src/karaktarer';
 import { lostaFore } from '../src/regler/bana';
 import { STILLA } from '../src/regler/styrning';
 import { Varld, type Sparat } from '../src/regler/varld';
-import { hamta, spara } from '../src/spelskarm/sparning';
+import { hamta, hamtaSkatten, spara } from '../src/spelskarm/sparning';
 import { tradgarden } from '../src/varldar/tradgarden';
 
 const lager = () => {
@@ -20,6 +20,17 @@ test('sparningen kommer tillbaka, och den förra används om den nya är skadad'
   expect(hamta(l)).toEqual(s(2, [3, 7]));
   l.m.set('tva-nosar-spar', '{"v":2,"bana":"tradg');
   expect(hamta(l)).toEqual(s(1, [3]));
+});
+
+test('det mesta godiset i varje kapitel ligger kvar till finalen', () => {
+  const l = lager();
+  expect(hamtaSkatten(l)).toEqual({});
+  spara(s(1, [3, 4, 9]), l);
+  spara({ ...s(0, [1, 2]), bana: 'storbygget' }, l);
+  spara(s(0, [5]), l);
+  expect(hamtaSkatten(l)).toEqual({ tradgarden: 3, storbygget: 2 });
+  l.m.set('tva-nosar-skatt', '{"tradgarden":"fem","storbygget":2');
+  expect(hamtaSkatten(l)).toEqual({});
 });
 
 test('det går att börja vid varje vattenskål', async () => {
@@ -44,5 +55,8 @@ test('en sparning från tiden med tio skålar hamnar på rätt ö', async () => 
     expect({ v: s.v, godis: s.godis, ben: s.ben }).toEqual({ v: 2, godis: [1, 2], ben: [0] });
   }
   gammal(8, ['droppe', 'droppe2', 'arta', 'port0', 'kruka', 'morot0', 'morot1', 'morot2']);
-  expect((await Varld.skapa(HUNDAR, tradgarden, hamta(l))).morotter.every((m) => m.vuxen >= 1)).toBe(true);
+  const v = await Varld.skapa(HUNDAR, tradgarden, hamta(l)), snigel = v.tung('snigel');
+  expect(v.morotter.every((m) => m.vuxen >= 1)).toBe(true);
+  // Snigeln fanns inte då. Skålen ligger på andra sidan muren, så den räknas som klar.
+  expect([snigel.klar, snigel.snigel!.sjunk, snigel.x, snigel.z]).toEqual([true, 1, ...snigel.t.plats!]);
 });

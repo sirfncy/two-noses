@@ -20,12 +20,15 @@ import { glomKanal } from './kanal';
 import { avsagad, flytta, klippa, rundsten, stentorn, stubbe, type Delar } from './klippor';
 import { KAPITELVYER } from './kapitelvy';
 import { LANDSKAP } from './landskap';
+import { ljud } from './ljud';
 import { halmfarg } from './halm';
 import { maskinerna } from './maskinvy';
 import { pulsen, Ring, tassmarke, VEMFARG, type Tryck, type Vem } from './ringar';
 import { heltStaket } from './staket';
-import { plasken, YTA } from './plask';
+import { plasken, porlet, YTA } from './plask';
 import { vattenskalar } from './vattenskal';
+import { jattesnigeln } from './snigel';
+import { mur } from './stenmur';
 import { puttsak } from './stenvy';
 import type { Grepp } from './svans';
 import { grasmattan, tradgardsmark } from './tradgard';
@@ -77,6 +80,11 @@ export class Varldsvy {
   sank: (hund: number) => number = () => 0;
   /** Var godis och guldben syns som kapitlets egna regler delar ut (`egen`). null är inte alls. */
   egenplats: (vad: 'godis' | 'ben', n: number) => readonly [number, number, number] | null = () => null;
+  /** Hur mycket marken lutar här, i radianer uppför mot kameran. */
+  backe(x: number, y: number, z: number) {
+    const q = this.v.bana.block.find((q) => q.slutt !== undefined && Math.abs(z - q.z) < q.d / 2 - 0.1 && Math.abs(x - q.x) < q.b / 2 && y > q.slutt - 0.3 && y < q.topp + 0.3);
+    return q ? Math.atan2(q.topp - q.slutt!, q.d) : 0;
+  }
   private bollar;
   private partiklar: { x: number; y: number; z: number; vx: number; vy: number; vz: number; liv: number; s: number }[] = [];
 
@@ -97,6 +105,7 @@ export class Varldsvy {
     if (b.miljo === 'tradgard') grasmattan(this, b);
     if (!KAPITELVYER[b.miljo]?.egenLuft) this.luften();
     this.plask = plasken(this);
+    porlet(this);
     // Damm, vattenstänk och gnistor delar på ett enda ritanrop.
     this.bollar = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff' }), 90);
     this.bollar.frustumCulled = false;
@@ -170,7 +179,8 @@ export class Varldsvy {
       if (kapitel?.block?.(this, q, i, pensel)) return;
       if (q.typ === 'mark') {
         if (b.miljo === 'tradgard') tradgardsmark(this, b, q, i, pensel);
-      } else if (q.typ === 'hylla') vaxt(q.z, flytta(q.form ? { stubbe: avsagad, sten: rundsten, torn: stentorn, ...AVSATS }[q.form](q.b, q.topp, i) : klippa(q.b, q.d, q.topp, i), q.x, q.z, q.vrid));
+      } else if (q.form === 'stenmur' || q.form === 'slant') mur(this, q, pensel);
+      else if (q.typ === 'hylla') vaxt(q.z, flytta(q.form ? { stubbe: avsagad, sten: rundsten, torn: stentorn, ...AVSATS }[q.form](q.b, q.topp, i) : klippa(q.b, q.d, q.topp, i), q.x, q.z, q.vrid));
       else if (q.topp < 3) {
         if (q.typ === 'hal' && q.d < 1) vaxt(q.z, flytta(stubbe(i), q.x, q.z - BO.r));
       } else if (b.miljo === 'tradgard' && (q.typ === 'mur' || q.typ === 'hal')) {
@@ -383,6 +393,7 @@ gl_FragColor=vec4(f,1.);
     this.v.tunga.forEach((q) => {
       if (q.t.groda) this.skidan(q);
       else if (q.t.farja) this.baten(q);
+      else if (q.snigel) jattesnigeln(this, q);
       else puttsak(this, q);
     });
   }
@@ -548,6 +559,7 @@ gl_FragColor=vec4(f,1.);
       inre.position.y = luft || sats ? Math.sin(t * 60) * (0.012 + sats * 0.02) : 0;
       inre.position.x = sats ? Math.sin(t * 47) * 0.025 * sats : 0;
       vingtakt += ((luft ? 1 : sats) - vingtakt) * Math.min(1, dt * 12);
+      ljud.humla(vingtakt * (q.kast ? 1.25 : 1), g.visible ? vingtakt * (q.framme ? Math.max(0, 1 - Math.max(0, borta - VINKA[1]) / 2.4) : 1) : 0);
       slag += dt * (1.7 + 36.3 * vingtakt);
       vingar.forEach(({ v, s: sida, fram }) => (v.rotation.z = sida * (0.34 - vingtakt * 0.04 + Math.sin(slag + (fram ? 0 : 0.7)) * (0.06 + vingtakt * 0.54))));
       // Draget: gräset viker sig bort, dammet yr i en ring och strån virvlar upp när den lyfter.
@@ -802,7 +814,7 @@ gl_FragColor=vec4(f,1.);
     this.bollar.instanceColor!.needsUpdate = true;
   }
   /** En enda boll med bestämd fart. */
-  private kasta(x: number, y: number, z: number, vx: number, vy: number, vz: number, farg: string, s: number) {
+  kasta(x: number, y: number, z: number, vx: number, vy: number, vz: number, farg: string, s: number) {
     const plats = this.partiklar.length < 90 ? this.partiklar.length : Math.floor(Math.random() * 90);
     this.partiklar[plats] = { x, y, z, vx, vy, vz, liv: 0.95, s };
     this.bollar.setColorAt(plats, new THREE.Color(farg));
@@ -810,6 +822,8 @@ gl_FragColor=vec4(f,1.);
   }
   /** Humlan lyfter: en ring av damm, gräs och pollen flyger ut åt alla håll. */
   lyft = () => {};
+  /** En klunk ur vattenskålen: ringar på vattnet och några droppar. */
+  klunk = (_x: number, _y: number, _z: number) => {};
   /** En ljusstråle skjuter upp ur vattenskålen: hit är platsen sparad. */
   strale(x: number, y: number, z: number) {
     this.sken ??= this.byggStrale();
