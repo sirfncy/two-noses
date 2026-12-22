@@ -37,7 +37,7 @@ async function tryckStart(s, knapp = '#nytt', koppla, kapitel = 0) {
   s.fortsattSyntes = await s.locator('#fortsatt').isVisible();
   await s.click(knapp);
   await s.waitForSelector('#kapitel:visible, #vidare:visible');
-  if (await s.locator('#kapitel').isVisible()) await s.locator('#kapitel .kort button').nth(kapitel).click();
+  if (await s.locator('#kapitel').isVisible()) await s.locator('#kapitel .kort > *').nth(kapitel).click();
   await s.waitForSelector('#vidare:visible');
   await koppla?.();
   await s.click('#vidare');
@@ -453,6 +453,7 @@ const DELAR = {
 
   // Hela kapitlet från kortet: scenen först, sedan allt fram till slutskärmen.
   varld2: () => helaKapitlet(2),
+  varld4: () => helaKapitlet(4),
 
   // Telefonen skannar innan spelskärmen är framme, till exempel medan datorn laddar om sidan.
   async tidig() {

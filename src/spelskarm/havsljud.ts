@@ -106,6 +106,8 @@ const LJUD: Record<string, (h: Handelse, liten: boolean) => void> = {
   peruk: () => (tonen(620, 150, 0.26, { typ: 'sine', styrka: 0.26 }), brus(0.24, 900, 0.4), bubbla(300, 0.3)),
 };
 
+/** Allt som har ett eget ljud, utan `hav:`. */
+export const HAVSLJUD = Object.keys(LJUD);
 /** Havets egna ljud, och det som är annorlunda med de vanliga under vattnet. */
 export function havsljud(h: Handelse, liten: boolean, under: boolean) {
   if (h.typ === 'skall' && liten && under) ekolod();

@@ -142,7 +142,7 @@ const moment: Moment[] = [
   })(),
   vidare('grinden', 2, PLATS.grind - 2.6, PLATS.grind, (v, i) => (revet(v).spel!.tid > 1.2 ? { x: sid(i), z: PLATS.grind - 6 } : { x: sid(i) * 1.6, z: PLATS.grind + 4 })),
   (() => {
-    const b = (v: Varld) => revet(v).ballong!, p = PLAN.ballong!, forbi = (v: Varld, i: H2): HavsMal | null => (v.hundar[i].z < PLATS.kam - 1.8 || (v.hundar[i].y > 6.6 && !b(v).haller) ? { x: sid(i) * 1.2 - 2, z: PLATS.kam - 6 } : null);
+    const b = (v: Varld) => revet(v).ballong!, p = PLAN.ballong!, forbi = (v: Varld, i: H2): HavsMal | null => (v.hundar.some((h) => h.z < PLATS.kam - 1.8) || (v.hundar[i].y > 6.6 && !b(v).haller) ? { x: sid(i) * 1.2 - 2, z: PLATS.kam - 6 } : null);
     return {
       id: 'ballongen', scen: 3, x: p.x, z: p.z, klar: (v: Varld) => over(v, PLATS.kam - 2.6),
       klibb: (v: Varld, i: H2): HavsMal => forbi(v, i) ?? (b(v).haller ? { x: v.hundar[i].x, z: v.hundar[i].z, nara: 9, gor: 'hall' } : { x: p.x + 0.5, z: p.z + 0.8, nara: 0.4, gor: b(v).hemma ? 'hall' : undefined }),

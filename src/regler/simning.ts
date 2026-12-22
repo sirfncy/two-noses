@@ -135,7 +135,8 @@ export class Simning {
     const vill = Math.hypot(vx, vz), gick = Math.hypot(r.x, r.z) / DT;
     if (gick < vill * 0.8) (h.vx = r.x / DT), (h.vz = r.z / DT);
     if (h.vy > 0.3 && r.y < h.vy * DT * 0.3) h.vy = 0;
-    q.botten = r.mark && h.vy <= 0;
+    // En pytteliten rörelse uppåt, som när slangen drar, räknas också som botten. Annars trycks hunden ner igen i nästa steg och tvärstannar.
+    q.botten = r.mark && h.vy <= 0.05;
     // Sitter den fast bakom något när slangen är spänd lyfts den över.
     q.fastnat = this.spand > 0.8 && vill > 0.04 && gick < vill * 0.35 && !grepp ? q.fastnat + DT : Math.max(0, q.fastnat - DT * 0.7);
     if (q.fastnat > H.lyftEfter) h.vy = Math.max(h.vy, H.lyft);

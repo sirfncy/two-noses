@@ -39,7 +39,7 @@ const VAG: { u: number; v: number; rull: number; lucka?: number }[] = [
 ];
 export const SISTA = VAG.length - 1;
 /** Där ubåtens mitt får vara: rummen och öppningarna emellan, med plats för skrovet runt om. lucka måste vara öppen. */
-const FRITT: { u: [number, number]; v: [number, number]; lucka?: number }[] = [
+export const FRITT: { u: [number, number]; v: [number, number]; lucka?: number }[] = [
   { u: [-13.6, -8.4], v: [1.7, 3.9] }, { u: [-8.6, -3.4], v: [2.4, 3.6], lucka: 0 }, { u: [-3.6, 2.6], v: [1.7, 3.9] }, { u: [2.4, 7.6], v: [2.3, 3.8] },
   { u: [7.4, 13.6], v: [1.7, 3.9] }, { u: [10.2, 11.4], v: [3.7, 7.6], lucka: 1 }, { u: [7.4, 13.6], v: [7.3, 9.5] }, { u: [2.4, 7.6], v: [7.9, 9.3] },
   { u: [-3.6, 2.6], v: [7.3, 9.5] }, { u: [-8.6, -3.4], v: [7.9, 9.3], lucka: 2 }, { u: [-13.6, -8.4], v: [7.3, 9.5] }, { u: [-40, -13.4], v: [7.8, 9.4], lucka: 3 },
