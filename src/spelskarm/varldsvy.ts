@@ -26,6 +26,7 @@ import { heltStaket } from './staket';
 import { puttsak } from './stenvy';
 import type { Grepp } from './svans';
 import { grasmattan, tradgardsmark } from './tradgard';
+import { vallningen } from './vallvy';
 import { platta, vattning } from './vattning';
 import { gungbrada } from './vippvy';
 import { benform, BRUS, boll, cyl, dimma, farga, glsl, ihop, type Klipp, kontur, konturform, lada, malat, pa, piller, remsa, ring, ror, sak, slump, storblad, stra, tiden, utanSkugga, vattenfarg, vinddrag } from './former';
@@ -149,6 +150,7 @@ export class Varldsvy {
       bygget(this, pensel);
       jattepumpan(this, pensel);
       bondgarden(this, pensel);
+      vallningen(this, pensel);
       if (b.sak) skogskanten(pensel, b.sak.z + 17, b.sak.z, b.bredd / 2, b.rull && [...b.rull.vila, b.rull.r]);
     }
     b.block.forEach((q: Block, i) => {
@@ -269,6 +271,8 @@ gl_FragColor=vec4(f,1.);
   }
 
   private rotvy = new Map<string, THREE.Object3D>();
+  /** Andra saker som svansen kan hålla i, som spaken vid fårens grind. */
+  readonly grepp = new Map<string, () => Grepp>();
   private blommor() {
     // Alla stjälkar delar på ett ritanrop.
     const med = this.v.blommor.filter((q) => !q.b.tulpan), stam = konturform(cyl(0.18, 0.24, 1, '#3f9a3c', 8).translate(0, -0.5, 0));
@@ -836,6 +840,8 @@ gl_FragColor=vec4(f,a);
   }
   /** Var svansen snor sig runt det som hålls fast. */
   fastpunkt(id: string): Grepp | null {
+    const g = this.grepp.get(id);
+    if (g) return g();
     const r = id && this.rotvy.get(id);
     if (r) return { p: new THREE.Vector3(-0.03, 0.62, 0).applyEuler(r.rotation).add(r.position).toArray(), r: 0.13, ut: 0.4 };
     const q = id && this.v.blommor.find((b) => b.b.id === id);

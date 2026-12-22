@@ -1,4 +1,5 @@
 import { BO, type Block, type Godis, type Mal, type Moment } from '../regler/bana';
+import type { Vall } from '../regler/vallning';
 import type { Varld } from '../regler/varld';
 
 /** Byggklossar som banorna delar på: mark, hyllor, häckar, rader av godis och sätten att ta sig över vatten. */
@@ -20,6 +21,14 @@ export function hack(z: number, ...oppningar: [fran: number, till: number][]): B
     x = b;
   }
   return ut;
+}
+/** Staketet runt fårens hage: tvärs över hela banan med en grind över vägen, och runt den del av hagen som ligger på banan. */
+export function farstaket({ grind, vag, hage: [x0, , z0] }: Vall): Block[] {
+  const H = BREDD / 2, l = vag.x - vag.b / 2, r = vag.x + vag.b / 2, o = { topp: 5, h: 5.5, d: 0.3 } as const;
+  return [
+    { ...o, x: (l - H) / 2, z: grind.z, b: l + H, typ: 'mur', staket: true }, { ...o, x: (r + H) / 2, z: grind.z, b: H - r, typ: 'mur', staket: true },
+    { ...o, x: x0, z: (grind.z + z0) / 2, b: 0.3, d: grind.z - z0, typ: 'osynlig' }, { ...o, x: (x0 + H) / 2, z: z0, b: H - x0, typ: 'osynlig' },
+  ];
 }
 /** Ett litet bo vid sidan som bara den lilla hunden kommer in i: en ring av väggar med ett hål framtill. */
 export function bo(x: number, z: number): Block[] {
@@ -80,6 +89,19 @@ export function knuffa(v: Varld, i: H, id: string, sida = 0): Mal {
     return { x: q.x - rz * s * (avst + 0.8) - rx * (avst + 0.8), z: q.z + rx * s * (avst + 0.8) - rz * (avst + 0.8), nara: 0.3 };
   }
   return { x: bx, z: bz, gor: 'knuffa', mot: [rx, rz], nara: 0.55 };
+}
+/** Fåren: den ena drar ner grinden med repet, och den andra går bakom fåret som är längst bort och skäller. Är grinden stängd springer de fram och tittar, och går sedan tillbaka. */
+export function valla(id: string, scen: number, x: number, z: number): Moment {
+  return {
+    id, scen, x, z, klar: (v) => v.vallning(id).klar,
+    skall: (v) => {
+      const q = v.vallning(id), f = q.sist, { grind: g } = q.v;
+      if (!f) return null;
+      const dx = f.x - g.x, dz = f.z - g.z, l = Math.hypot(dx, dz) || 1;
+      return { x: Math.max(-12, Math.min(12, f.x + (dx / l) * 2.4)), z: Math.max(g.z + 1, f.z + (dz / l) * 2.4), nara: 2, gor: q.oppen || q.lugna > 6 ? 'skall' : undefined };
+    },
+    klibb: (v) => { const { rep } = v.vallning(id).v; return { x: rep.x, z: rep.z + 1.6, nara: 0.5, gor: 'hall' }; },
+  };
 }
 /** En maskin för två: skallet startar motorn, klibbet kopplar på redskapet och sedan hoppar båda upp. Ombord läser datorn `MaskinLage.mal`. Den som gör jobbet själv är det bara att hoppa upp på. */
 export function maskinen(id: string, scen: number, x: number, z: number, o: Partial<Moment> = {}): Moment {

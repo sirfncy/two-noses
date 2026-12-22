@@ -143,7 +143,7 @@ export class Oppning {
       if (!f.g.visible || Math.abs(f.g.position.z - zd) > LUCKA.h + 1.6) continue;
       f.g.updateWorldMatrix(true, true);
       f.g.traverse((o) => {
-        if (!(o instanceof THREE.Mesh) || o.userData.kontur || !o.castShadow) return;
+        if (!(o instanceof THREE.Mesh) || o.userData.kontur || o.userData.litet) return;
         const a = o.geometry.attributes.position;
         for (let i = 0; i < a.count; i += 5) {
           p.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld);

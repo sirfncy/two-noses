@@ -173,7 +173,7 @@ export function aker(vy: Varldsvy, b: Bana, pensel: Pensel) {
   const vete: { x: number; z: number; s: number }[] = [], majsen: typeof vete = [];
   // Inget växer där kanalen ska gå, vid röret eller på gården.
   const ror = b.maskiner.flatMap((m) => m.delar.flatMap((d) => (d.gor === 'plog' ? [[d.vag[0][0] - 7.4, d.vag[0][0] + 1, d.vag[0][1] - 1.9, d.vag[0][1] + 1.6]] : [])));
-  const gard = b.gard, ute = [...ror, ...(gard ? [gard.plan, ...gard.hagar.map((h) => h.ruta)] : [])], ledigt = (x: number, z: number) => ute.every(([x0, x1, z0, z1]) => x < x0 - 1 || x > x1 + 1 || z < z0 - 1 || z > z1 + 1) && (!gard || Math.hypot(x - gard.ladugard[0], z - gard.ladugard[1]) > 7.6);
+  const gard = b.gard, ute = [...ror, ...(gard ? [gard.plan, ...gard.hagar.map((h) => h.ruta)] : []), ...b.vallningar.map((q) => [q.hage[0], q.hage[1] + 1, q.hage[2], q.hage[3] + 4.5])], ledigt = (x: number, z: number) => ute.every(([x0, x1, z0, z1]) => x < x0 - 1 || x > x1 + 1 || z < z0 - 1 || z > z1 + 1) && (!gard || Math.hypot(x - gard.ladugard[0], z - gard.ladugard[1]) > 7.6);
   const faror = vy.v.maskiner.flatMap((q) => q.kanal?.punkter ?? []), hinder = b.maskiner.flatMap((m) => m.hinder ?? []), fritt = (x: number, z: number) => faror.every(([fx, fz]) => Math.hypot(fx - x, fz - z) > 1.9) && hinder.every((h) => Math.hypot(h.x - x, h.z - z) > h.r + 0.2);
   for (const m of kanterna) {
     const { q, z0, z1 } = m, fri = { fram: m.fri.fram && q !== marker[0], bak: m.fri.bak && q !== sista };

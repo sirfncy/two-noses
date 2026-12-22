@@ -57,6 +57,17 @@ export function fyrbal(b: number, h: number, d: number, n: number): G {
   g.computeVertexNormals();
   return stran(g, ([x, y, z], [nx, ny, nz]) => (Math.abs(nz) > 0.7 ? [x * 5 + n, y * 0.9 + 30] : Math.abs(ny) > 0.7 ? [z + n * 3, x + 40] : [z + n, y + (nx > 0 ? 3 : 9)]));
 }
+/** En hög med löst hö. Stråna rinner ner från toppen i några buktiga lager. */
+export function hohog(R: number, h: number, n: number): G {
+  const V = 34, N = 10, rader = Array.from({ length: V }, (_, i) => {
+    const a = (i / V) * 2 * P, ut = 1 + 0.07 * Math.sin(a * 3 + n) + 0.05 * Math.sin(a * 5 + n * 2);
+    return [...Array.from({ length: N }, (_, k): P3 => {
+      const u = k / N, r = R * ut * (1 - u ** 1.7) * (1 + 0.07 * Math.sin(u * 13 + a * 2 + n));
+      return [Math.sin(a) * r, h * u ** 0.85 * (0.92 + 0.16 * brus(Math.sin(a) * 2 + n, u * 3, Math.cos(a) * 2)) - 0.03, Math.cos(a) * r];
+    }), [0, h, 0] as P3];
+  });
+  return stran(hud(rader), ([x, y, z], _, v) => [Math.hypot(x, z) + (h - y), v * R * 0.8 + 0.25 * Math.sin(y * 5 + v * 3)]);
+}
 /** De röda snörena runt en fyrkantig bal. */
 export const band = (b: number, h: number, d: number, f = '#c8503a') => [-0.27, 0.27].map((k) => pa(lada(b + 0.03, h + 0.012, 0.055, f, 0.02), 0, 0, k * d));
 

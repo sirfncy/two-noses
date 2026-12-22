@@ -278,6 +278,14 @@ export function spelaHandelse(h: Handelse, liten: boolean) {
     flotte: () => (brus(0.9, 900, 0.55), tonen(150, 70, 0.4, { typ: 'sine', styrka: 0.35 }), [0.4, 0.8, 1.3].forEach((om) => tonen(320, 210, 0.15, { typ: 'sine', styrka: 0.14, om })), [523, 659, 880].forEach((q, i) => tonen(q, q, 0.26, { styrka: 0.15, om: 0.35 + i * 0.1 }))),
     kross: () => (brus(0.28, 2200, 0.65), brus(0.2, 900, 0.6, 0.03), ljud.duns(0.35)),
     stopp: () => (ljud.duns(1), brus(0.7, 900, 0.35, 0.05), tonen(70, 40, 0.4, { typ: 'sine', styrka: 0.4 })),
+    // Fåren: de bräker i mun på varandra, luckan smäller i, och för varje får som är inne stiger tonen.
+    farskutt: () => setTimeout(() => ljud.ba(1.1 + (h.nr ?? 0) * 0.07), (h.nr ?? 0) * 90 + Math.random() * 60),
+    farvaken: () => (tonen(900, 1700, 0.08, { typ: 'sine', styrka: 0.25 }), setTimeout(() => ljud.ba(0.85), 160)),
+    farstopp: () => setTimeout(() => ljud.ba(1.2 + (h.nr ?? 0) * 0.05), 200 + (h.nr ?? 0) * 170),
+    farhopp: () => tonen(230, 620, 0.28, { typ: 'sine', styrka: 0.22 }),
+    farinne: () => (ljud.duns(0.3), [1, 1.5].forEach((k, i) => tonen(392 * k * 2 ** ([0, 2, 4, 5, 7][h.nr ?? 0] / 12), 392 * k * 2 ** ([0, 2, 4, 5, 7][h.nr ?? 0] / 12), 0.3, { styrka: 0.16, om: i * 0.07 }))),
+    fargrind: () => (h.nr ? (ljud.duns(0.35), brus(0.05, 1900, 0.5), tonen(300, 210, 0.12, { typ: 'triangle', styrka: 0.2 })) : (brus(0.05, 1500, 0.4), tonen(210, 300, 0.1, { typ: 'triangle', styrka: 0.16 }))),
+    vagoppen: () => (ljud.fanfar(), tonen(170, 260, 0.5, { typ: 'sawtooth', styrka: 0.05 }), setTimeout(() => ljud.duns(0.5), 420)),
     avstigning: () => (ljud.duns(0.8), brus(0.6, 300, 0.8, 0.05), [392, 523, 659].forEach((q, i) => tonen(q, q, 0.3, { styrka: 0.16, om: 0.4 + i * 0.12 }))),
   };
   f[h.typ]?.();

@@ -84,6 +84,7 @@ export function figur(k: Karaktar, langtbort = false) {
   const del = (geo: THREE.BufferGeometry, tjock: number, skugga = true) => {
     const m = new THREE.Mesh(geo, malat), grov: THREE.BufferGeometry | undefined = langtbort ? geo.userData.grov : undefined;
     m.castShadow = skugga && !grov;
+    m.userData.litet = !skugga; // hundluckan i öppningen puffas upp av allt annat
     if (tjock) {
       const rand = new THREE.Mesh(grov ?? konturform(geo), kontur(tjock));
       rand.castShadow = !!grov;
@@ -91,8 +92,9 @@ export function figur(k: Karaktar, langtbort = false) {
     }
     return m;
   };
-  const lemmar = (lista: Lem[], till: THREE.Group, av: P3) => lista.map(({ g: geo, plats, sida, fram }) => {
+  const lemmar = (lista: Lem[], till: THREE.Group, av: P3, skugga = true) => lista.map(({ g: geo, plats, sida, fram }) => {
     const m = del(geo, 0.045);
+    if (!skugga) m.traverse((o) => (o.castShadow = false));
     m.position.set(plats[0] - av[0], plats[1] - av[1], plats[2] - av[2]);
     till.add(m);
     return { m, sida, fram };
@@ -118,7 +120,7 @@ export function figur(k: Karaktar, langtbort = false) {
   huvud.add(gap);
   kropp.add(mitt, huvud, svans);
   inre.add(kropp);
-  return { g, kropp, huvud, svans, ogon, gap, oron: lemmar(d.oron, huvud, f.nacke), ben: lemmar(d.ben, inre, [0, 0, 0]) };
+  return { g, kropp, huvud, svans, ogon, gap, oron: lemmar(d.oron, huvud, f.nacke, false), ben: lemmar(d.ben, inre, [0, 0, 0]) };
 }
 
 /** Något som svänger efter med tröghet, som ett öra eller en svans. */

@@ -5,6 +5,7 @@ import { JORD, SKAL, skalX, kant, kanter, type Bana, type Block, type Blomma, ty
 import { Rullmark, type Lada, type Rundel } from './bumling';
 import { MaskinLage, OMBORD, type MaskinHandelse } from './maskiner';
 import type { Styrning } from './styrning';
+import { Vallning, type VallHandelse } from './vallning';
 import { VippLage } from './vippa';
 
 export interface Kropp {
@@ -45,10 +46,10 @@ export interface HundLage {
   /** Hur långt hunden har slagit runt i luften, i radianer. */
   snurr: number;
 }
-export type Handelse = { typ: 'skall' | 'klibb' | 'blomma' | 'plums' | 'torrt' | 'bubbla' | 'plask' | 'knuffklar' | 'port' | 'morot' | 'godis' | 'ben' | 'skal' | 'studs' | 'groda' | 'valter' | 'pol' | 'grav' | 'fynd' | 'rulla' | 'ombord' | 'duns' | 'landat' | 'avfard' | 'sak' | 'yl' | 'kross' | 'avstigning' | 'stopp' | 'sats' | 'lyfter' | 'skakar' | 'kastas' | 'kullerbytta' | 'undan' | 'rullar' | 'skott' | 'vaknar' | 'storstuds' | 'bro' | 'paplats' | 'vipp' | 'vippkast' | MaskinHandelse; x: number; y: number; z: number; hund?: number };
+export type Handelse = { typ: 'skall' | 'klibb' | 'blomma' | 'plums' | 'torrt' | 'bubbla' | 'plask' | 'knuffklar' | 'port' | 'morot' | 'godis' | 'ben' | 'skal' | 'studs' | 'groda' | 'valter' | 'pol' | 'grav' | 'fynd' | 'rulla' | 'ombord' | 'duns' | 'landat' | 'avfard' | 'sak' | 'yl' | 'kross' | 'avstigning' | 'stopp' | 'sats' | 'lyfter' | 'skakar' | 'kastas' | 'kullerbytta' | 'undan' | 'rullar' | 'skott' | 'vaknar' | 'storstuds' | 'bro' | 'paplats' | 'vipp' | 'vippkast' | MaskinHandelse | VallHandelse; x: number; y: number; z: number; hund?: number; /** Vilken i ordningen, när det finns flera likadana. */ nr?: number };
 
 /** Det som räknas som att spelarna har kommit vidare. Då dröjer det innan hjälpen kommer. */
-const FRAMSTEG = new Set<Handelse['typ']>(['knuffklar', 'morot', 'godis', 'ben', 'skal', 'valter', 'bro', 'grav', 'fynd', 'plask', 'avfard', 'landat', 'lyfter', 'sak', 'undan', 'skott', 'vaknar', 'paplats', 'vippkast', 'motor', 'koppla', 'skop', 'lass', 'tipp', 'rortag', 'rorlagt', 'ryck', 'lyfte', 'maskinklar', 'flotte', 'kross', 'avstigning']);
+const FRAMSTEG = new Set<Handelse['typ']>(['knuffklar', 'morot', 'godis', 'ben', 'skal', 'valter', 'bro', 'grav', 'fynd', 'plask', 'avfard', 'landat', 'lyfter', 'sak', 'undan', 'skott', 'vaknar', 'paplats', 'vippkast', 'motor', 'koppla', 'skop', 'lass', 'tipp', 'rortag', 'rorlagt', 'ryck', 'lyfte', 'maskinklar', 'flotte', 'kross', 'avstigning', 'farinne', 'vagoppen']);
 
 /** Det som sparas vid en vattenskål. */
 export interface Sparat {
@@ -124,6 +125,7 @@ export class Varld {
   /** Den enda spelaren, när datorn har den andra hunden. Då styr spelaren humlan åt alla håll. */
   ensam: 0 | 1 | null = null;
   readonly maskiner: MaskinLage[];
+  readonly vallningar: Vallning[];
   /** Jättepumpan. rullat är hur långt den har rullat i meter, och sida hur fort den går åt sidan. */
   readonly rull = { x: 0, y: 0, z: 0, fart: 0, sida: 0, rullat: 0, /** Riktningen den rullar åt: 0 är rakt fram och plus är åt höger. */ vinkel: 0, /** Hur långt den har kommit på vägen till sin plats vid sidan av, från 0 till 1. */ undan: 0, rullar: false, framme: false, fastnat: 0, springer: [false, false] as [boolean, boolean], krossat: new Set<number>(), forr: { x: 0, y: 0, z: 0, rullat: 0 } };
   readonly godis: Set<number> = new Set();
@@ -149,6 +151,7 @@ export class Varld {
   private maskinForm: Fast[][];
   private maskinBro: (Fast | null)[];
   private maskinStang: (Fast | null)[];
+  private vagForm: Fast[];
   private rullForm: Fast | null = null;
   private lostVidSkal: string[] = [];
   private rullmark: Rullmark;
@@ -196,6 +199,7 @@ export class Varld {
     }
     if (bana.kanna) rund(bana.kanna.x, 5, bana.kanna.z, bana.kanna.r, 6, true);
     for (const q of bana.runda) rund(q.x, q.h, q.z, q.r, q.h, true);
+    for (const { rep } of bana.vallningar) rund(rep.x, 0.7, rep.z, 0.3, 0.7, true); // spaken
     for (const h of bana.hyss) if (h.typ === 'svamp') rund(h.x, 0.6, h.z, h.r, 1, true);
     // Skålen är två låga trappsteg, så att hundarna springer upp på den utan att hoppa.
     for (const s of bana.skalar) {
@@ -241,6 +245,9 @@ export class Varld {
     this.maskinBro = bana.maskiner.map((m, n) => { const f = m.bro ? block(m.bro) : null; f?.form.setEnabled(this.maskiner[n].klar); return f; });
     this.maskinStang = bana.maskiner.map((m, n) => { const f = m.stang ? block(m.stang) : null; f?.form.setEnabled(!this.maskiner[n].klar); return f; });
     this.maskiner.forEach((_, n) => this.flyttaKropp(n));
+    // En sparning från tiden innan fåren fanns är förbi dem om skålen ligger bortom staketet.
+    this.vallningar = bana.vallningar.map((q) => new Vallning(q, losta.has(q.id) || (bana.skalar[this.skal]?.z ?? 99) < q.grind.z));
+    this.vagForm = bana.vallningar.map((q, n) => { const f = block(q.vag); f.form.setEnabled(!this.vallningar[n].klar); return f; });
     if (bana.rull) {
       this.rull.framme = losta.has('rullen');
       this.rull.undan = +this.rull.framme;
@@ -280,12 +287,16 @@ export class Varld {
   maskin(id: string) {
     return this.maskiner.find((q) => q.m.id === id)!;
   }
+  vallning(id: string) {
+    return this.vallningar.find((q) => q.v.id === id)!;
+  }
   /** Runda saker som står i vägen just nu: x, z och radie. */
   runt(): [number, number, number][] {
     const b = this.bana.rull;
     return [
       ...this.bana.runda.map((q): [number, number, number] => [q.x, q.z, q.r]),
       ...this.maskiner.flatMap((q) => [...q.kropp(), ...(q.m.hinder ?? []).map((h): [number, number, number] => [h.x, h.z, h.r])]),
+      ...this.vallningar.flatMap((q) => q.runt),
       ...(b && !this.rull.rullar ? [[this.rull.x, this.rull.z, b.r * 0.8] as [number, number, number]] : []),
       ...(this.bana.kanna ? [[this.bana.kanna.x, this.bana.kanna.z, this.bana.kanna.r] as [number, number, number]] : []),
       ...this.tunga.flatMap((q) => (q.t.fri && !q.borta ? [[q.x, q.z, q.t.r] as [number, number, number]] : [])),
@@ -302,10 +313,10 @@ export class Varld {
   moment(): Moment | null {
     return this.bana.moment.find((m) => !m.extra && !m.klar(this)) ?? null;
   }
-  private hand(typ: Handelse['typ'], x: number, y: number, z: number, hund?: number) {
+  private hand(typ: Handelse['typ'], x: number, y: number, z: number, hund?: number, nr?: number) {
     if (FRAMSTEG.has(typ)) this.framsteg = true;
     if (this.handelser.length > 60) this.handelser.shift();
-    this.handelser.push({ typ, x, y, z, hund });
+    this.handelser.push({ typ, x, y, z, hund, nr });
   }
 
   private losta() {
@@ -314,6 +325,7 @@ export class Varld {
     this.morotter.forEach((m, i) => m.vuxen >= 1 && losta.push(`morot${i}`));
     if (this.humla.framme) losta.push('humla');
     this.maskiner.forEach((q) => q.klar && losta.push(q.m.id));
+    this.vallningar.forEach((q) => q.klar && losta.push(q.v.id));
     if (this.rull.framme) losta.push('rullen');
     return losta;
   }
@@ -348,6 +360,7 @@ export class Varld {
     this.vattnet();
     this.flyg(styr);
     this.maskinerna(styr);
+    this.valla();
     this.rulla(styr);
     this.samla();
     this.varld.step();
@@ -432,6 +445,7 @@ export class Varld {
       const vid = this.grodplats(q);
       if (!q.klar && q.grodTid === null && vid && nara(vid[0], vid[2])) q.grodTid = 0;
     }
+    for (const q of this.vallningar) q.skall(h.x, h.z, (typ, x, y, z, nr) => this.hand(typ, x, y, z, undefined, nr));
     this.bana.godis.forEach((g, n) => {
       if (g.dold && nara(g.x, g.z)) this.avslojat[n] = F.avslojar;
     });
@@ -471,14 +485,14 @@ export class Varld {
 
   /** Det som går att hålla fast just nu: det närmaste inom räckhåll. */
   private fastbart(h: HundLage) {
-    const val = [...this.bana.rotter.map((r) => ({ id: r.id, d: Math.hypot(r.x - h.x, r.z - h.z) })), ...this.blommor.filter((q) => q.b.tulpan).map(({ b }) => ({ id: b.id, d: Math.hypot(b.x - h.x, b.z - h.z) - b.r }))];
+    const val = [...this.bana.rotter.map((r) => ({ id: r.id, d: Math.hypot(r.x - h.x, r.z - h.z) })), ...this.blommor.filter((q) => q.b.tulpan).map(({ b }) => ({ id: b.id, d: Math.hypot(b.x - h.x, b.z - h.z) - b.r })), ...this.vallningar.filter((q) => !q.klar).map(({ v: { rep } }) => ({ id: rep.id, d: Math.hypot(rep.x - h.x, rep.z - h.z) }))];
     // Den som redan håller i något släpper inte för att något annat råkar vara närmare.
     const nara = val.filter((q) => q.d < F.radie).sort((a, b) => a.d - b.d);
     return (nara.find((q) => q.id === h.fast) ?? nara[0])?.id ?? '';
   }
 
   private greppunkt(id: string) {
-    return id ? this.bana.rotter.find((r) => r.id === id) ?? this.blomma(id).b : null;
+    return id ? this.bana.rotter.find((r) => r.id === id) ?? this.bana.vallningar.find((q) => q.rep.id === id)?.rep ?? this.blomma(id).b : null;
   }
 
   private stralNer(i: number, x: number, z: number, y: number) {
@@ -1123,6 +1137,16 @@ export class Varld {
         this.spring(h, i, q.plats(i as 0 | 1), q.blick(i as 0 | 1));
       });
       if (fore !== [q.x, q.z, q.vinkel, q.plogvinkel].join() || this.maskinForm[n][0].form.isEnabled() === this.hundar.some(har)) this.flyttaKropp(n);
+    });
+  }
+
+  // ---------- Fåren ----------
+  /** Fåren viker undan för hundarna men stoppar dem aldrig. Vägen öppnas när alla får är inne i sin hage. */
+  private valla() {
+    this.vallningar.forEach((q, n) => {
+      const pa = this.hundar.flatMap((h, i) => (h.bubbla || h.ombord ? [] : [{ x: h.x, z: h.z, r: this.typer[i].kropp.radie }]));
+      q.steg(pa, this.hundar.some((h) => h.fast === q.v.rep.id), (typ, x, y, z, nr) => this.hand(typ, x, y, z, undefined, nr));
+      if (q.klar === this.vagForm[n].form.isEnabled()) this.vagForm[n].form.setEnabled(!q.klar);
     });
   }
 

@@ -78,7 +78,7 @@ export class Kompis {
     const hackar = v.bana.block.filter((b) => b.topp >= 4 && (b.typ === 'mur' || (b.typ === 'hal' && v.typer[i].storlek === 'stor')));
     const z = hackar.map((b) => b.z).filter((q) => (q - jag.z) * hall > -0.9 && (mal.z - q) * hall > 0.4).sort((a, b) => (a - b) * hall)[0];
     if (z === undefined) return mal;
-    const fyllt = [...hackar.filter((b) => b.z === z), ...v.portar.filter((p) => !p.oppen && p.p.block.z === z).map((p) => p.p.block)].map(stang).sort((a, b) => a[0] - b[0]);
+    const fyllt = [...hackar.filter((b) => b.z === z), ...v.portar.filter((p) => !p.oppen && p.p.block.z === z).map((p) => p.p.block), ...v.vallningar.filter((q) => !q.klar && q.v.vag.z === z).map((q) => q.v.vag)].map(stang).sort((a, b) => a[0] - b[0]);
     const halv = v.bana.bredd / 2, hal: [number, number][] = [];
     let x = -halv;
     for (const [a, b] of [...fyllt, [halv, halv]]) {

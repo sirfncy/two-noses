@@ -5,8 +5,57 @@ import { figur, Rorelse } from './hund';
 const P = Math.PI;
 const mjuk = (f: number) => { const q = Math.max(0, Math.min(1, f)) - 1; return 1 + q * q * (2.4 * q + 1.4); };
 
-/** Skylten kommer först, sedan hoppar hundarna upp bakom den. Tider i sekunder. */
-const SKYLT = 0.7, HOPP = 0.55, EMELLAN = 0.18;
+/** Skylten faller ner och slår i (se stil.css), sedan hoppar hundarna upp bakom den. Tider i sekunder. */
+const SKYLT = 0.8, HOPP = 0.55, EMELLAN = 0.2;
+
+/** Molnets bollar: hur långt in under skylten, storlek, hur långt den yr ut och upp, och hur sent. Mått i skärmens enhet (--e). */
+const DAMM = [[2, 9, 7, -1, 0], [3, 7, 13, -3.5, 0.01], [1, 6, 11, 1.4, 0.02], [4, 5, 18, -1.5, 0.03], [6, 6.6, 3, 1, 0.02], [10, 4.8, 2, 1.2, 0.04]] as const;
+/**
+ * Delar upp namnet i en bit per bokstav, så att de kan hoppa var för sig när skylten slår i. De mörka kanterna ligger i ett eget lager under,
+ * annars skulle en bokstav måla över sin granne. Originalet ligger kvar osynligt och håller skyltens storlek.
+ */
+function delaUpp(h1: HTMLElement) {
+  const em = parseFloat(getComputedStyle(h1).fontSize), ram = h1.getBoundingClientRect(), x0 = ram.left + h1.clientLeft, y0 = ram.top + h1.clientTop, topp = parseFloat(getComputedStyle(h1).paddingTop);
+  const bitar: { vad: Node; x: number; y: number }[] = [], matt = document.createElement('span'), mal = document.createRange(), noder = [...h1.childNodes];
+  matt.className = 'matt';
+  for (const nod of noder) {
+    if (nod instanceof Text) [...nod.data].forEach((tecken, i) => {
+      mal.setStart(nod, i);
+      mal.setEnd(nod, i + 1);
+      if (tecken.trim()) bitar.push({ vad: document.createTextNode(tecken), x: mal.getBoundingClientRect().left - x0, y: topp });
+    });
+    else {
+      const q = (nod as Element).getBoundingClientRect();
+      bitar.push({ vad: nod.cloneNode(true), x: q.left - x0, y: q.top - y0 });
+    }
+  }
+  matt.append(...noder);
+  h1.ariaLabel = matt.textContent!.replace(/^(.*N)/, '$1o');
+  const mitt = bitar.findIndex((b) => !(b.vad instanceof Text));
+  h1.append(matt, ...['kant', 'yta'].map((namn) => {
+    const lager = document.createElement('span');
+    lager.className = namn;
+    lager.ariaHidden = 'true';
+    lager.append(...bitar.map(({ vad, x, y }, i) => {
+      const b = document.createElement('i');
+      b.append(vad.cloneNode(true));
+      b.style.cssText = `left:${x / em}em;top:${y / em}em;--ut:${Math.abs(i - mitt)};--lut:${(i - mitt) * 2.2}deg`;
+      return b;
+    }));
+    return lager;
+  }));
+  // Dammet som yr ut åt sidorna: ett moln på var sida, också det med alla kanter underst.
+  h1.before(...['kant', 'yta'].map((namn) => {
+    const damm = document.createElement('div');
+    damm.className = `damm ${namn}`;
+    damm.append(...[-1, 1].flatMap((sida) => DAMM.map(([in_, s, dx, dy, sen]) => {
+      const b = document.createElement('i');
+      b.style.cssText = `left:${50 + sida * (50 - in_)}%;--s:${s};--dx:${sida * dx};--dy:${dy};--sen:${sen}s`;
+      return b;
+    })));
+    return damm;
+  }));
+}
 
 /** Hundarna i logotypen är de riktiga figurerna: de tittar fram bakom skylten, blinkar och följer muspekaren. På nästa skärm sitter de bakom var sin skylt. */
 export function loggahundar(ruta: HTMLElement, karaktarer: readonly Karaktar[]) {
@@ -32,15 +81,22 @@ export function loggahundar(ruta: HTMLElement, karaktarer: readonly Karaktar[]) 
   let t = 0, sist = performance.now(), storlek = '', id = 0, start = SKYLT, uppe = () => {};
   const framme = new Promise<void>((ja) => (uppe = ja));
   const skylt = ruta.parentElement!;
-  let typsnitt = false;
+  let typsnitt = false, borjat = false;
   void Promise.race([document.fonts.ready, new Promise((ja) => setTimeout(ja, 1500))]).then(() => (typsnitt = true));
   const rita = (nu: number) => {
     id = requestAnimationFrame(rita);
     const gick = Math.max(0, (nu - sist) / 1000), dt = Math.min(0.05, gick), b = ruta.clientWidth, h = ruta.clientHeight;
     sist = nu;
-    // Skylten väntar på sitt typsnitt, så att den inte ändrar storlek mitt i.
+    // Skylten väntar på sitt typsnitt, så att den inte ändrar storlek mitt i. Hundarna ritas en gång i förväg, så att inget hackar när de hoppar upp.
     if (!typsnitt) return;
-    skylt.classList.add('fram');
+    if (!borjat) {
+      borjat = true;
+      r.compile(scen, kam);
+      delaUpp(skylt.querySelector('h1')!);
+      skylt.classList.add('fram');
+      sist = performance.now(); // klockan går från att skylten börjar falla
+      return;
+    }
     // De första bilderna är långsamma medan världen ritas upp. Klockan följer med, så att hundarna inte dröjer.
     t += Math.min(0.25, gick);
     if (t > start + EMELLAN + HOPP) uppe();
@@ -89,5 +145,7 @@ export function loggahundar(ruta: HTMLElement, karaktarer: readonly Karaktar[]) 
     flytta(skylt, []);
     hundar.forEach((h, i) => { h.x = i ? 0.52 : -0.52; h.f.g.rotation.y = i ? -0.2 : 0.2; });
   };
-  return { framme, vila, flytta, hem, skall: (i: number) => hundar[i].ror.skall() };
+  /** Skylten faller bara första gången. Kommer man tillbaka hit är den redan på plats, och hela logotypen kommer fram som en bild. */
+  const igen = () => skylt.classList.replace('fram', 'igen');
+  return { framme, vila, flytta, hem, igen, skall: (i: number) => hundar[i].ror.skall() };
 }

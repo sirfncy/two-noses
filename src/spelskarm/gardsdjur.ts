@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
 import type { Klot } from '../karaktarer/typ';
-import { boll, cyl, farga, ihop, kantad, kontur, malat, pa, piller, ror, slump, utanSkugga } from './former';
+import { boll, cyl, farga, ihop, kantad, kontur, konturform, malat, pa, piller, ror, slump, utanSkugga } from './former';
 import { ljud } from './ljud';
 import { klotfalt, mala, nat, ruta, type Falt, type P3 } from './mjuk';
 import type { Varldsvy } from './varldsvy';
@@ -35,8 +35,10 @@ interface Art {
   lat: (storlek: number) => void;
 }
 
+/** Ett ben till ett får, med origo i höften. Fåren som vallas springer på riktigt och behöver lösa ben. */
+export const farben = () => ihop([rena(pa(piller(0.095, 0.36, '#4c3b44'), 0, -0.23, 0)), rena(pa(cyl(0.105, 0.12, 0.13, '#2d2229', 8), 0, -0.485, 0.01))]);
 /** Ett får: ull som ett moln, mörkt ansikte och korta ben. Tittar åt +z. */
-function far(): Art {
+export function far(medBen = true): Art {
   const bas: Klot[] = [[[0, 0.94, -0.42], [0, 0.98, 0.36], 0.47, 0.44, 0.2]], djup = klotfalt(bas), ull: Klot[] = [];
   for (let i = 0; i < 30; i++) {
     // Ulltofsarna ligger jämnt spridda över ena halvan och speglas till den andra.
@@ -49,7 +51,7 @@ function far(): Art {
     const d = djup(x, y, z);
     return y < 0.6 ? '#cdb99c' : d < 0.075 ? '#dfcfb4' : d > 0.15 && y > 0.9 ? '#fffaf0' : '#f5ebd8';
   });
-  const ben = [-1, 1].flatMap((s) => [-0.42, 0.34].flatMap((z) => [pa(piller(0.095, 0.36, '#4c3b44'), s * 0.24, 0.32, z), pa(cyl(0.105, 0.12, 0.13, '#2d2229', 8), s * 0.24, 0.065, z + 0.01)])).map((q) => rena(q));
+  const ben = medBen ? [-1, 1].flatMap((s) => [-0.42, 0.34].map((z) => farben().translate(s * 0.24, 0.55, z))) : [];
   // Ansiktet: långt och mörkt, med en ulltofs i pannan och öronen rakt ut.
   const nos: Klot[] = [[[0, 0.1, 0.12], [0, -0.03, 0.46], 0.2, 0.145, 0.08], [[0.07, 0.27, 0.06], [0.07, 0.27, 0.06], 0.16, 0.16, 0.05], [[0, 0.3, 0.17], [0, 0.3, 0.17], 0.13, 0.13, 0.05], [[0.12, 0.17, -0.04], [0.12, 0.17, -0.04], 0.19, 0.19, 0.05]];
   const huvud = kropp(nos, 0.09, (_x, y, z) => (y > 0.21 - Math.max(0, z - 0.1) * 0.1 && z < 0.29 ? (y > 0.36 ? '#fffaf0' : '#f1e6d2') : z < 0.02 ? '#efe3cd' : z > 0.5 ? '#6b525c' : '#4c3b44'));
@@ -102,8 +104,8 @@ function hona(): Art {
 const kyckling = () => ihop([rena(boll(0.12, '#ffd84a', 10).translate(0, 0.14, 0)), rena(boll(0.085, '#ffe06a', 9).translate(0, 0.29, 0.06)), rena(pa(farga(new THREE.ConeGeometry(0.028, 0.07, 6), '#f08a24'), 0, 0.28, 0.16, [P / 2, 0, 0]), false), ...[-1, 1].flatMap((s) => [rena(boll(0.016, '#1b161c', 5).translate(s * 0.045, 0.31, 0.13), false), rena(ror([[s * 0.04, 0.05, 0], [s * 0.04, 0, 0.02]], 0.012, '#f08a24', 1, 4), false)])]);
 
 /** Många likadana djur på två ritanrop och en skugga. */
-function manga(vy: Varldsvy, g: G, antal: number, kant: number, farger?: string[]) {
-  const m = new THREE.InstancedMesh(g, malat, antal), k = new THREE.InstancedMesh(g, kontur(kant), antal);
+export function manga(vy: Varldsvy, g: G, antal: number, kant: number, farger?: string[]) {
+  const m = new THREE.InstancedMesh(g, malat, antal), k = new THREE.InstancedMesh(konturform(g), kontur(kant), antal);
   k.instanceMatrix = m.instanceMatrix;
   m.castShadow = m.receiveShadow = true;
   if (farger) for (let i = 0; i < antal; i++) m.setColorAt(i, new THREE.Color(farger[i % farger.length]));

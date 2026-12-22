@@ -91,7 +91,7 @@ function tupp(): G {
 
 // ---------- Planen, pumpen och mjölkpallen ----------
 /** En fläck på marken med ojämn kant. */
-function flack([x0, x1, z0, z1]: Ruta, ut: number, y: number, n: number): G {
+export function flack([x0, x1, z0, z1]: Ruta, ut: number, y: number, n: number): G {
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, bx = (x1 - x0) / 2 + ut, bz = (z1 - z0) / 2 + ut;
   return new THREE.ShapeGeometry(new THREE.Shape(Array.from({ length: 72 }, (_, i) => {
     // Mellan rektangel och ellips.
@@ -168,7 +168,7 @@ export function gardsgard(punkter: [number, number][]): G[] {
   return ut;
 }
 /** Ett äppelträd: knotig stam med grenar, och en krona av klungor med ljusa toppar och mogna äpplen. */
-function appeltrad(): G[] {
+export function appeltrad(): G[] {
   const klungor: [number, number, number, number][] = [[0, 4.4, 0, 1.55], [1.35, 3.75, 0.35, 1.15], [-1.4, 3.85, 0.2, 1.2], [0.3, 3.6, 1.15, 1.05], [-0.2, 3.7, -1.2, 1.1], [0.75, 4.9, 0.3, 0.95], [-0.8, 4.95, -0.1, 0.95]];
   const lov = klungor.map(([x, y, z, r], n) => lovtuva(r, n, ['#4f8f3a', '#79b44a', '#a9d264']).translate(x, y, z));
   const applen = Array.from({ length: 16 }, (_, i) => { const [x, y, z, r] = klungor[i % 7], a = slump(i, 1) * 2 * P, h = slump(i, 2) * 1.1 - 0.65, q = Math.sqrt(1 - h * h) * r * 1.02; return pa(boll(0.16, i % 5 ? '#e23b2e' : '#ffb03b', 7), x + Math.cos(a) * q, y + h * r * 0.86, z + Math.sin(a) * q); });

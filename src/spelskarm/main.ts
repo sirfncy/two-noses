@@ -354,6 +354,7 @@ const MOLN: Partial<Record<string, [string, number, number]>> = {
   skal: ['#cfeefa', 8, 3.5], studs: ['#ffffff', 8, 3], pol: ['#7a5230', 4, 3], grav: ['#80522e', 10, 5], fynd: ['#ffd257', 14, 5], rulla: ['#6f4728', 14, 5], landat: ['#ffffff', 16, 4], avfard: ['#d6f7ff', 14, 4], valter: ['#8fd257', 14, 4], sak: ['#4d8fd6', 20, 5], kastas: ['#fff6dc', 14, 6], kullerbytta: ['#e6cf9c', 14, 4], yl: ['#ffd257', 40, 7], duns: ['#6fc045', 8, 3],
   bro: ['#d6f7ff', 18, 5], paplats: ['#c9a06a', 14, 4], vipp: ['#d8c08e', 10, 3.5], vippkast: ['#fff6dc', 10, 4],
   motor: ['#8f8a94', 14, 3.5], koppla: ['#f2a91e', 14, 4], byt: ['#fff6dc', 8, 3], skop: ['#80522e', 16, 5], lass: ['#b8ac98', 16, 4.5], tipp: ['#b8ac98', 34, 6], rortag: ['#80522e', 12, 5], rorlagt: ['#c08a55', 18, 5], ryck: ['#6b4226', 22, 5], lyfte: ['#6b4226', 18, 4], maskinklar: ['#ffd257', 26, 6],
+  farinne: ['#a6d85f', 12, 4], vagoppen: ['#ffd257', 26, 6],
   flotte: ['#d6f7ff', 26, 5], kross: ['#f0c868', 26, 7], avstigning: ['#d9b57c', 20, 5], stopp: ['#d9b57c', 18, 4], rullar: ['#d8c08e', 4, 2], undan: ['#cfe6a0', 12, 4], skott: ['#8a5f30', 24, 6], vaknar: ['#fff2b8', 18, 4], storstuds: ['#fff6dc', 16, 5],
 };
 function handelser() {
@@ -394,6 +395,11 @@ function hjalpen(t: number) {
 }
 
 // ---------- Spelets slinga: fysiken i fasta steg, bilden så ofta skärmen vill ----------
+// Skylten och hundarna får komma in i lugn och ro. Bygget låser bilden en stund, så det väntar tills tassarna går.
+await logga.framme;
+el('start').querySelector('.tassar')!.classList.add('gar');
+const gick = performance.now();
+await new Promise((ja) => setTimeout(ja, 120));
 await bytVarld(bana, sparat);
 const lugnt = matchMedia('(prefers-reduced-motion: reduce)');
 let bilder = 0, fps = 0, fpsTid = sist;
@@ -477,11 +483,10 @@ function varv(t: number) {
   }
 }
 requestAnimationFrame(varv);
-// Skylten, hundarna och sedan tassarna, som till sist byts mot knappar. Trycket släpper också igång ljudet, det är webbläsarens regel.
-void logga.framme.then(async () => {
+// Till sist byts tassarna mot knappar. Trycket släpper också igång ljudet, det är webbläsarens regel.
+void (async () => {
   const start = el('start'), tassar = start.querySelector<HTMLElement>('.tassar')!;
-  tassar.classList.add('gar');
-  await new Promise((ja) => setTimeout(ja, INST.laddtid * 1000));
+  await new Promise((ja) => setTimeout(ja, Math.max(300, INST.laddtid * 1000 - (performance.now() - gick))));
   const fortsatt = el<HTMLButtonElement>('fortsatt'), nytt = el<HTMLButtonElement>('nytt');
   tassar.hidden = true;
   start.querySelector<HTMLElement>('.val')!.hidden = false;
@@ -519,6 +524,7 @@ void logga.framme.then(async () => {
     for (const s of ['kapitel', 'koppla']) el(s).hidden = till !== s;
     el('tillbaka').hidden = till === 'start';
     if (till !== gatt.at(-1)) gatt.push(till);
+    logga.igen();
   };
   el('tillbaka').onclick = () => {
     if (gatt.pop() === 'koppla') logga.hem();
@@ -554,7 +560,7 @@ void logga.framme.then(async () => {
     if (steg) oppna[nu + steg]?.focus();
   };
   nytt.onclick = () => (provyta ? koppla() : (byt('kapitel'), oppna[0].focus()));
-});
+})();
 
 // För automatiska tester och felsökning.
 Object.defineProperty(window, 'tvaNosar', { value: { get varld() { return varld; }, get lage() { return lage; }, vy, get bana() { return bana; }, get dator() { return dator; }, get oppning() { return oppning; }, get resa() { return resa; }, info: () => ({ fps, ...vy.info() }), vard, platser, adress, Kompis, get vyScen() { return vy.allt; } } });

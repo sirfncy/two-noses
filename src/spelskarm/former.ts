@@ -185,6 +185,8 @@ export const pa = (g: G, x: number, y: number, z: number, rot: V = [0, 0, 0], s:
 /** En låda med mjuka hörn. */
 /** Tunna och små saker får färre trianglar: runda hörn syns ändå inte på dem. */
 export const lada = (b: number, h: number, d: number, f: Farg, hornradie = 0.1) => { const tunnast = Math.min(b, h, d); return farga(new RoundedBoxGeometry(b, h, d, tunnast < 0.25 ? 1 : 2, Math.min(hornradie, tunnast * 0.3)), f); };
+/** En rak bräda utan rundade kanter, för långa staket och annat som det finns många av. */
+export const brada = (b: number, h: number, d: number, f: Farg) => farga(new THREE.BoxGeometry(b, h, d), f);
 export const boll = (r: number, f: Farg, n = 18) => farga(new THREE.SphereGeometry(r, n, Math.round(n * 0.7)), f);
 /** En platt prick som ligger an mot ytan i punkten p, där n pekar rakt ut. */
 export const prick = (p: THREE.Vector3, n: THREE.Vector3, r: number, f: Farg, sidor = 8) => boll(r, f, sidor).applyMatrix4(new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n), new THREE.Vector3(1, 0.35, 1)));

@@ -1,4 +1,5 @@
 import type { Maskin, Rull } from './maskiner';
+import type { Vall } from './vallning';
 import type { Varld } from './varld';
 
 /** En värld är bara data. Reglerna, grafiken, hjälpen och kompisen läser samma beskrivning. Spelet går mot -z. */
@@ -17,6 +18,8 @@ export interface Block {
   rund?: boolean;
   /** Vad en hylla är för något. Utan det är den en klippa. */
   form?: 'stubbe' | 'sten' | 'torn' | 'bal' | 'balar' | 'rulle' | 'bjork' | 'ronn' | 'trumma' | 'lador' | 'ror' | 'pumpa';
+  /** Muren är ett staket av trä i stället för en häck. */
+  staket?: boolean;
 }
 /** Boet är en ring av väggar: radien till väggens mitt och hur tjock den är. Hålet vetter mot kameran. */
 export const BO = { r: 2.05, tjock: 0.5 } as const;
@@ -124,7 +127,7 @@ export interface Hyss {
   hopp?: [ensam: number, bada: number];
 }
 
-type Yta = [x0: number, x1: number, z0: number, z1: number];
+export type Yta = [x0: number, x1: number, z0: number, z1: number];
 /** Gården vid sidan av banan. Den är bara för ögat: allt ligger utanför kanten, ingen kan gå in där och inget hör till ett pussel. */
 export interface Gard {
   ladugard: [x: number, z: number, vinkel: number];
@@ -185,6 +188,8 @@ export interface Bana {
   kanna?: Kanna;
   humla?: Humla;
   maskiner: Maskin[];
+  /** Får som står i vägen och ska vallas in i sin hage. */
+  vallningar: Vall[];
   /** Jättepumpan som hundarna springer ovanpå. */
   rull?: Rull;
   godis: Godis[];
@@ -202,7 +207,7 @@ export interface Bana {
 }
 
 export const tomBana = (o: Partial<Bana> & Pick<Bana, 'id' | 'namn' | 'nr' | 'bredd' | 'zMin' | 'zMax'>): Bana => ({
-  miljo: 'tradgard', start: [0, 0, 0], maskiner: [], runda: [], scener: [], block: [], blommor: [], rotter: [], tunga: [], vippor: [], portar: [], godis: [], ben: [], skalar: [], hyss: [], moment: [], ...o,
+  miljo: 'tradgard', start: [0, 0, 0], maskiner: [], vallningar: [], runda: [], scener: [], block: [], blommor: [], rotter: [], tunga: [], vippor: [], portar: [], godis: [], ben: [], skalar: [], hyss: [], moment: [], ...o,
 });
 
 /** Allt som måste vara löst för att stå vid en viss vattenskål. Används av menyn som hoppar mellan scener. */
@@ -214,6 +219,7 @@ export function lostaFore(b: Bana, skal: number): string[] {
     ...(b.kanna?.morotter ?? []).flatMap((m, i) => (m.z > z ? [`morot${i}`] : [])),
     ...(b.humla && b.humla.slut > z ? ['humla'] : []),
     ...b.maskiner.filter((m) => m.z > z).map((m) => m.id),
+    ...b.vallningar.filter((q) => q.grind.z > z).map((q) => q.id),
     ...(b.rull && b.rull.slut > z ? ['rullen'] : []),
   ];
 }

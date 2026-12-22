@@ -3,6 +3,7 @@ import { brus } from '../karaktarer/pals';
 import type { MaskinLage } from '../regler/maskiner';
 import { majs } from './aker';
 import { angsblomma, benform, boll, cyl, farga, glsl, hud, ihop, lada, malat, malatMaterial, pa, piller, ring, ror, sak, slump, stra, type Farg } from './former';
+import { manga } from './gardsdjur';
 import { sten } from './klippor';
 import type { Pensel, Varldsvy } from './varldsvy';
 
@@ -146,13 +147,26 @@ const rorform = (): G => ihop([
 /** Rören ligger halvt nergrävda tills grävaren tar upp dem, hänger i skopan och läggs på plats i vallen. */
 function roren(vy: Varldsvy, q: MaskinLage) {
   const par = q.m.delar.flatMap((d, i) => (d.gor === 'ta' ? [{ ta: d, i, lagg: q.m.delar[i + 1] }] : []));
-  par.forEach(({ ta, i, lagg }) => {
+  if (!par.length) return;
+  // Alla rör är samma form och ritas ihop, likaså högarna och groparna.
+  const n = par.length, hog = ihop([[-1.1, 0.5, 1.15], [1.05, -0.2, 1.25], [-0.1, -1.7, 1], [0.35, 1.75, 0.95]].map(([x, z, r], k) => hogform(r, r * 0.52, k + 1, (_x, y) => (y > r * 0.32 ? '#a8713f' : '#7a4c2b')).translate(x, 0, z)));
+  const ror = manga(vy, rorform(), n, 0.045), hogar = manga(vy, hog, n, 0.045), gropar = new THREE.InstancedMesh(farga(new THREE.CircleGeometry(1.35, 30).rotateX(-P / 2), '#4a2c1b'), malat, n), alla = new THREE.Group(), o = new THREE.Object3D();
+  alla.add(ror.m, ror.k, hogar.m, hogar.k, gropar);
+  for (const m of alla.children) m.frustumCulled = false;
+  vy.rot.add(alla);
+  const zz = par.flatMap(({ ta, lagg }) => [ta.z, lagg.gor === 'lagg' ? lagg.z : ta.z]);
+  vy.bitar.push({ g: alla, z: (Math.min(...zz) + Math.max(...zz)) / 2, d: Math.max(...zz) - Math.min(...zz) + 8 });
+  par.forEach(({ ta, i, lagg }, nr) => {
     if (lagg.gor !== 'lagg') return;
-    const g = sak(rorform(), 0.045), skevt = 0.5 + slump(i, 3) * 0.5, jord = vy.lagg(new THREE.Group(), ta.x, 0, ta.z), hogar = sak(ihop([[-1.1, 0.5, 1.15], [1.05, -0.2, 1.25], [-0.1, -1.7, 1], [0.35, 1.75, 0.95]].map(([x, z, r], k) => hogform(r, r * 0.52, k + i, (_x, y) => (y > r * 0.32 ? '#a8713f' : '#7a4c2b')).translate(x, 0, z))), 0.045), grop = new THREE.Mesh(pa(farga(new THREE.CircleGeometry(1.35, 30).rotateX(-P / 2), '#4a2c1b'), 0, 0.03, 0, [0, skevt, 0], [0.95, 1, 1.55]), malat);
-    jord.add(hogar, grop);
-    vy.lagg(g, ta.x, 0.1, ta.z);
-    const bit = vy.bitar.at(-1)!;
-    bit.d = 8;
+    const skevt = 0.5 + slump(i, 3) * 0.5, satt = (m: THREE.InstancedMesh, x: number, y: number, z: number, r: [number, number, number], sk: [number, number, number] = [1, 1, 1]) => {
+      o.position.set(x, y, z);
+      o.rotation.set(...r);
+      o.scale.set(...sk);
+      o.updateMatrix();
+      m.setMatrixAt(nr, o.matrix);
+      m.instanceMatrix.needsUpdate = true;
+    };
+    satt(gropar, ta.x, 0.03, ta.z, [0, skevt, 0], [0.95, 1, 1.55]);
     const plats = new THREE.Vector3(ta.x, 0.12, ta.z), mal = new THREE.Vector3();
     let vinkel = skevt, f = q.del > i + 1 || q.klar ? 1 : 0, y = 0.12, fart = 0;
     vy.uppdatera.push((t, dt) => {
@@ -182,10 +196,8 @@ function roren(vy: Varldsvy, q: MaskinLage) {
         plats.z = mot(plats.z, mal.z, dt * 18);
       }
       vinkel = mot(vinkel, till, dt * 6);
-      g.position.set(plats.x, y, plats.z);
-      g.rotation.set(uppe ? Math.sin(t * 2.1) * 0.05 : lagd ? 0 : -0.16, vinkel, 0);
-      bit.z = plats.z;
-      hogar.scale.y = uppe || lagd ? 0.55 : 1;
+      satt(ror.m, plats.x, y, plats.z, [uppe ? Math.sin(t * 2.1) * 0.05 : lagd ? 0 : -0.16, vinkel, 0]);
+      satt(hogar.m, ta.x, 0, ta.z, [0, nr * 1.9, 0], [1, uppe || lagd ? 0.55 : 1, 1]);
     });
   });
 }
@@ -240,7 +252,7 @@ function vallen(vy: Varldsvy, { stort, smatt }: Pensel) {
 function hackarna(vy: Varldsvy) {
   const rader = new Map<number, G[]>();
   for (const q of vy.v.bana.block) {
-    if (q.typ !== 'mur' || q.topp < 3 || q.d > 1.5) continue;
+    if (q.typ !== 'mur' || q.topp < 3 || q.d > 1.5 || q.staket) continue;
     const g = rader.get(q.z) ?? [], n = Math.max(1, Math.round(q.b / 0.82));
     rader.set(q.z, g);
     for (let k = 0; k < n; k++) for (const r of [-0.32, 0.32]) g.push(pa(majs(3 + slump(k, r + q.x) * 1, k + (r > 0 ? 3 : 0)), q.x - q.b / 2 + ((k + 0.5 + r * 0.5) * q.b) / n, -0.05, r));
