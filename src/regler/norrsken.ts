@@ -18,6 +18,8 @@ export interface Bage {
   bredd: number;
   /** Stjärnan. När den lilla skäller nära den medan bandet hänger nere är bågen klar. */
   stjarna: P3;
+  /** Den stora bär änden med sig i svansen och går själv ut på ljuset. Bakom dem rullar det ihop sig igen. */
+  bar?: true;
   /** Den här bågen är en rutschkana ner. */
   kana?: Kana;
 }
@@ -30,11 +32,14 @@ export class BageLage {
   /** Vilken väg bandet pekar mot: 0 är den första och 1 den andra, och däremellan svänger det. */
   sikte = 0;
   haller = false;
+  /** Där knuten är just nu. Den som bär den tar den med sig. */
+  knut: P3;
   /** Bitarna av varje väg. */
   readonly bitar: Bit[][];
   /** Sekunder sedan den blev klar. */
   sedan = 0;
   constructor(readonly d: Bage, public klar: boolean) {
+    this.knut = d.knut;
     this.bitar = d.vagar.map((vag, n) => {
       const antal = Math.max(3, Math.round(vaglangd(vag) / 1.15));
       return Array.from({ length: antal }, (_, k) => ({ a: kurva(vag, k / antal), b: kurva(vag, (k + 1) / antal), fast: klar && !n ? 1 : 0 }));
@@ -68,8 +73,9 @@ export class Sken {
     return this.bagar.find((q) => q.d.id === id)!;
   }
   grepp() {
-    const h = this.v.hundar[this.v.med('klibb')];
-    return this.bagar.filter((q) => !q.klar && Math.abs(h.y - q.d.knut[1]) < 1.4).map((q) => ({ id: q.d.id, x: q.d.knut[0], z: q.d.knut[2], r: -1.6 }));
+    // En båge i taget: nästa går att ta tag i först när den före sitter fast.
+    const h = this.v.hundar[this.v.med('klibb')], nasta = this.bagar.find((q) => !q.klar);
+    return this.bagar.filter((q) => q === nasta && !q.d.bar && Math.abs(h.y - q.d.knut[1]) < 1.4).map((q) => ({ id: q.d.id, x: q.d.knut[0], z: q.d.knut[2], r: -1.6 }));
   }
   /** Bara det som lyser fast går att gå på, och rutschkanan bara att åka i. */
   private satt(n: number) {
@@ -78,7 +84,7 @@ export class Sken {
   }
   /** Kanan som går att åka i just nu, för den som står vid början. */
   kana(h: HundLage) {
-    return this.bagar.find((q) => q.klar && q.d.kana && q.sedan > 0.8 && Math.hypot(h.x - q.d.kana.vag[0][0], h.z - q.d.kana.vag[0][2]) < q.d.kana.r && Math.abs(h.y - q.d.kana.vag[0][1]) < 0.7)?.d.kana;
+    return this.bagar.find((q) => q.klar && q.d.kana && q.sedan > 2.4 && Math.hypot(h.x - q.d.kana.vag[0][0], h.z - q.d.kana.vag[0][2]) < q.d.kana.r && Math.abs(h.y - q.d.kana.vag[0][1]) < 0.7)?.d.kana;
   }
 
   skall(h: HundLage, i: 0 | 1) {
@@ -89,15 +95,42 @@ export class Sken {
       if (nya.length) this.bygg.hand('fjall:ljus', h.x, h.y, h.z, i, nya.length);
       if (nya.length) this.bygg.framsteg();
       const [x, y, z] = q.d.stjarna;
-      if (Math.hypot(x - h.x, z - h.z) < N.radie && Math.abs(y - h.y) < 4 && !q.vag) {
-        q.klar = true;
-        q.nere = 1;
-        q.bitar[0].forEach((b) => (b.fast = 1));
-        this.bygg.hand('fjall:stjarna', x, y, z, i, n);
-        this.bygg.framsteg();
+      if (Math.hypot(x - h.x, z - h.z) < N.radie && Math.abs(y - h.y) < 4 && !q.vag && !q.d.bar) {
+        this.tand(q, n, i);
       }
       this.satt(n);
     });
+  }
+
+  /** Stjärnan på andra sidan tänds, och bågen sitter fast. */
+  private tand(q: BageLage, n: number, i: number) {
+    q.klar = true;
+    q.nere = 1;
+    q.bitar[0].forEach((b) => (b.fast = 1));
+    this.bygg.hand('fjall:stjarna', ...q.d.stjarna, i, n);
+    this.bygg.framsteg();
+  }
+
+  /** Den stora tar knuten i svansen och går ut på ljuset, så länge knappen är nere. */
+  styr(h: HundLage, i: 0 | 1, s: Styrning) {
+    if (this.v.typer[i].formaga !== 'klibb') return;
+    this.bagar.forEach((q, n) => {
+      if (!q.d.bar || q.klar || this.bagar.some((p, m) => m < n && !p.klar)) return;
+      const [x, y, z] = q.knut, hade = q.haller;
+      q.haller = s.hallerFormaga && !h.ombord && (hade || (Math.hypot(h.x - x, h.z - z) < 2 && Math.abs(h.y - y) < 1.4));
+      if (q.haller && !hade) this.bygg.hand('fjall:band', h.x, h.y, h.z, i, n);
+      if (!q.haller) return void (hade && this.bygg.hand('fjall:lyfter', h.x, h.y, h.z, i, n));
+      this.bygg.slapp(i);
+      q.knut = [h.x - Math.sin(h.vinkel) * 0.7, h.y, h.z - Math.cos(h.vinkel) * 0.7];
+      this.bygg.skjuts(i, -h.vx * N.tungt, -h.vz * N.tungt);
+      const slut = q.bitar[0].at(-1)!.b;
+      if (h.paMarken && Math.hypot(h.x - slut[0], h.z - slut[2]) < 1.6 && Math.abs(h.y - slut[1]) < 0.5) this.tand(q, n, i);
+    });
+  }
+  /** Det som ligger bakom dem båda rullar ihop sig igen. */
+  private rullaIhop(q: BageLage, n: number) {
+    const slut = q.bitar[0].at(-1)!.b, var_ = this.v.hundar.map((h, i) => (this.pa[i]?.[0] === n ? this.pa[i]![2] : Math.hypot(h.x - slut[0], h.z - slut[2]) < 5 && h.y > slut[1] - 1 ? q.bitar[0].length : -1)), sist = Math.min(...var_) - 2;
+    q.bitar[0].forEach((b, k) => k < sist && (b.fast = 0));
   }
 
   steg(styr: readonly [Styrning, Styrning]) {
@@ -106,13 +139,17 @@ export class Sken {
     this.bagar.forEach((q, n) => {
       if (q.klar) return void (q.sedan += DT);
       const fore = q.haller, nere = q.nere;
-      q.haller = ankare.fast === q.d.id;
+      if (!q.d.bar) q.haller = ankare.fast === q.d.id;
+      else if (q.haller) this.rullaIhop(q, n);
       if (q.haller && !fore) this.bygg.hand('fjall:band', ...q.d.knut, stor, n);
       if (!q.haller && fore) this.bygg.hand('fjall:lyfter', ...q.d.knut, stor, n);
       q.nere = klam(q.nere + (q.haller ? DT / N.ner : -DT / N.upp), 0, 1);
       if (q.haller && q.d.vagar.length > 1) this.sikta(q, styr[stor].x, n);
       // Den som släpper: bandet bleknar i tre steg innan det lyfter, och då är det ljusa borta.
-      if (nere > 0.25 && q.nere <= 0.25) q.bitar.forEach((vag) => vag.forEach((b) => (b.fast = 0)));
+      if (nere > 0.25 && q.nere <= 0.25) {
+        q.bitar.forEach((vag) => vag.forEach((b) => (b.fast = 0)));
+        q.knut = q.d.knut;
+      }
       this.satt(n);
     });
   }
@@ -145,10 +182,21 @@ export class Sken {
 
   /** Datorns hund som håller i ett band med två mål siktar dit vännen vill: åt den sida där vännen står. */
   kompis(i: 0 | 1, s: Styrning): Styrning | null {
+    const bars = this.bagar.findIndex((q) => q.d.bar && q.haller && !q.klar);
+    if (bars >= 0 && i === this.v.med('klibb')) return this.barvidare(i, s, bars);
     const jag = this.v.hundar[i], van = this.v.hundar[i ? 0 : 1], n = this.bagar.findIndex((q) => q.d.id === jag.fast && q.d.vagar.length > 1);
     if (n < 0 || i !== this.v.med('klibb') || Math.hypot(van.x - jag.x, van.z - jag.z) > INST.kompis.narvaro) return null;
     const q = this.bagar[n], [a, b] = q.d.vagar, mitt = (a[0][0] + b[0][0]) / 2, hoger = a.at(-1)![0] > b.at(-1)![0] ? 0 : 1;
     const vill = this.pa[i ? 0 : 1]?.[1] ?? (Math.hypot(van.x - b.at(-1)![0], van.z - b.at(-1)![2]) < 4 ? 1 : van.x > mitt ? hoger : 1 - hoger);
     return { ...s, x: vill === hoger ? 1 : -1, hallerFormaga: true };
+  }
+  /** Datorns hund bär änden och går strax bakom vännen, så långt ljuset räcker. */
+  private barvidare(i: 0 | 1, s: Styrning, n: number): Styrning {
+    const q = this.bagar[n], bitar = q.bitar[0], h = this.v.hundar[i], van = this.v.hundar[i ? 0 : 1], jag = this.pa[i]?.[2] ?? -1, slut = bitar.at(-1)!.b;
+    const vannen = this.pa[i ? 0 : 1]?.[2] ?? (Math.hypot(van.x - slut[0], van.z - slut[2]) < 5 ? bitar.length + 3 : 0), morkt = bitar.findIndex((b, k) => k > jag && b.fast <= 0), nar = Math.min(vannen - 1.5, morkt < 0 ? bitar.length : morkt - 1.4);
+    const still = { ...s, x: 0, z: 0, hopp: 0, formaga: 0, hallerFormaga: true };
+    if (jag >= nar || q.nere < 0.95) return still;
+    const [x, , z] = kurva(q.d.vagar[0], Math.min(1, (jag + 2.2) / bitar.length)), dx = x - h.x, dz = z - h.z, l = Math.hypot(dx, dz) || 1;
+    return { ...still, x: dx / l, z: dz / l };
   }
 }

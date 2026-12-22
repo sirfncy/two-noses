@@ -24,6 +24,8 @@ export interface Sladbana {
   sprickor: Spricka[];
   /** En frusen sjö, från z till z. Där snurrar släden ett helt varv, och en stund åker de baklänges med lavinen mitt framför nosen. */
   sjo: [number, number];
+  /** En ränna av is med höga, runda kanter, från z till z. Där åker man upp på väggarna. */
+  ranna: [number, number];
   /** Snögubbar som står i vägen. De blir till ett moln av snö, och det gör ingenting. */
   gubbar: [x: number, z: number][];
   /** Hoppbacken: kanten där den lyfter, högsta punkten och där den landar på toppen. Granarna i allén före den rasar en efter en och bygger den. */
@@ -50,12 +52,22 @@ export function djupet(b: Sladbana, z: number) {
   const q = b.sprickor.find((k) => Math.abs(z - k.z) < k.d / 2);
   return q ? (-DJUP * (1 - Math.cos(((q.z + q.d / 2 - z) / q.d) * 2 * Math.PI))) / 2 : 0;
 }
+/** Så mycket böjer sig banan uppåt vid sidorna vid z, från 0 på den plana banan till 1 mitt i rännan. */
+export const rannan = (b: Sladbana, z: number) => mjuk(klam(Math.min(b.ranna[0] - z, z - b.ranna[1]) / 5, 0, 1));
+/** Hur mycket kanterna i rännan reser sig: höjden är så här mycket gånger avståndet till mitten i kvadrat. */
+export const BOJ = 0.085;
 /** Skuttet över en ramp: var det börjar och slutar. */
 export const rampen = (q: Spricka) => ({ fran: q.z + q.d / 2 + ANSATS, till: q.z - q.d / 2 - 1.2 - q.hopp * 1.6 });
 /** Höjden på skuttet över en ramp. Fram till sprickans kant är det också snöns form. */
 export function ramphojd(q: Spricka, z: number) {
   const { fran, till } = rampen(q), f = klam((fran - z) / (fran - till), 0, 1);
   return q.hopp * 4 * f * (1 - f);
+}
+
+/** Det stora hoppet förbi månen, där t går från 0 till 1: snabbt upp, nästan stilla högst upp, och snabbt ner. */
+export function flygvag({ hogst, till }: Sladbana['hopp'], fran: P3, t: number): P3 {
+  const f = t + 0.115 * Math.sin(2 * Math.PI * t), g = 1 - f;
+  return [0, 1, 2].map((k) => g * g * fran[k] + 2 * g * f * (2 * hogst[k] - (fran[k] + till[k]) / 2) + f * f * till[k]) as P3;
 }
 
 export class Sladen {
@@ -206,6 +218,9 @@ export class Sladen {
     const kvar = this.z - hopp.fran[2], dra = klam(1 - kvar / 26, 0, 1), paIs = klam((this.d.sjo[0] - this.z) / (this.d.sjo[0] - this.d.sjo[1]), 0, 1), hal = paIs > 0 && paIs < 1;
     // På sjön tar medarna nästan inget fäste.
     const vill = this.spak.x * N.sidled * sats * (hal ? 0.35 : 1);
+    // I rännan drar den ner mot mitten, som en gunga.
+    const u = rannan(this.d, this.z);
+    this.sida -= this.x * 3 * u * DT;
     this.sida += (vill * (1 - dra) - this.x * dra * 2.4 - this.sida) * Math.min(1, (hal ? 1.4 : 5.5) * DT);
     if (hal && !this.snurr) this.bygg.hand('fjall:sjon', this.x, this.y, this.z);
     this.snurr = hal ? mjuk(mjuk(paIs)) * 2 * Math.PI + 1e-4 : 0;
@@ -234,11 +249,11 @@ export class Sladen {
         this.nasta++;
       }
     } else this.over = djupet(this.d, this.z);
-    this.y = mark + this.over;
+    this.y = mark + this.over + u * BOJ * this.x * this.x;
     const lutning = (banhojd(this.d, this.z - 0.7) - banhojd(this.d, this.z + 0.7)) / 1.4 + (this.over - fore) / Math.max(0.05, this.fart * DT);
     this.stig += (Math.atan(klam(lutning, -1.2, 1)) - this.stig) * Math.min(1, 12 * DT);
     this.vinkel += (klam(-this.sida / 11, -0.5, 0.5) - this.vinkel) * Math.min(1, 9 * DT);
-    this.lut += (klam(this.sida / 15, -0.4, 0.4) - this.lut) * Math.min(1, 8 * DT);
+    this.lut += (klam(this.sida / 15, -0.4, 0.4) * (1 - u) - Math.atan(2 * BOJ * this.x) * u - this.lut) * Math.min(1, 10 * DT);
     this.d.gubbar.forEach(([x, z], n) => {
       if (this.poff[n] || Math.abs(z - this.z) > 1.3 || Math.abs(x - this.x) > 1.35 || this.over > 1.2) return;
       this.poff[n] = DT;
@@ -259,10 +274,9 @@ export class Sladen {
     this.bygg.framsteg();
   }
   private fran: P3 = [0, 0, 0];
-  /** Det stora hoppet förbi månen: snabbt upp, nästan stilla högst upp, och snabbt ner. */
   private flyg() {
-    const { hogst, till, tid } = this.d.hopp, t = Math.min(1, this.tid / tid), f = t + 0.115 * Math.sin(2 * Math.PI * t), g = 1 - f, fore = [this.y, this.z], c = [0, 1, 2].map((k) => 2 * hogst[k] - (this.fran[k] + till[k]) / 2);
-    [this.x, this.y, this.z] = [0, 1, 2].map((k) => g * g * this.fran[k] + 2 * g * f * c[k] + f * f * till[k]) as P3;
+    const t = Math.min(1, this.tid / this.d.hopp.tid), fore = [this.y, this.z];
+    [this.x, this.y, this.z] = flygvag(this.d.hopp, this.fran, t);
     this.stig += (Math.atan2(this.y - fore[0], fore[1] - this.z) * 0.8 - this.stig) * Math.min(1, 9 * DT);
     this.vinkel *= 1 - 3 * DT;
     this.lut = Math.sin(t * Math.PI * 2) * 0.12;

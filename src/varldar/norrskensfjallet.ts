@@ -1,7 +1,7 @@
 import { tomBana, type Block, type Godis, type Mal, type Moment, type Yta } from '../regler/bana';
 import { Fjallet, fjallet, type Fjallplan } from '../regler/fjallet';
 import { kurva, type P3 } from '../regler/fjallvagar';
-import { banhojd, ramphojd, type Sladbana } from '../regler/slade';
+import { banhojd, flygvag, ramphojd, type Sladbana } from '../regler/slade';
 import type { Varld } from '../regler/varld';
 import { BREDD, fynd, over, rad, vid } from './delar';
 
@@ -11,7 +11,7 @@ import { BREDD, fynd, over, rad, vid } from './delar';
  */
 const H = BREDD / 2;
 /** Så högt ligger varje avsats. */
-export const HOJD = { A: 4, T: 10.5, R2: 12.8, R3: 16.1, I2: 16.8, STJARN: 19.8, KRON: 21.4, S: 17.5, TOPP: 24 } as const;
+export const HOJD = { A: 4, AS: 6.4, T: 10.5, R2: 12.8, R3: 16.1, I2: 16.8, STJARN: 19.8, KRON: 21.4, S: 17.5, TOPP: 24 } as const;
 /** Ett stycke mark mellan x0 och x1 och från z0 (närmast kameran) till z1. Bilden till det ritas i `fjall.ts`. */
 const flak = (x0: number, x1: number, z0: number, z1: number, topp: number, h = topp + 3, typ: Block['typ'] = 'osynlig'): Block => ({ x: (x0 + x1) / 2, topp, z: (z0 + z1) / 2, b: x1 - x0, h, d: z0 - z1, typ });
 /** Marken runt en vattenskål. Bara den här sortens mark vet datorns hund att den kan dricka på. */
@@ -19,107 +19,114 @@ const skalmark = (z0: number, z1: number, topp: number) => flak(-H + 0.5, H - 0.
 /** En backe som sluttar bortåt, från `topp` närmast kameran till `slutt`. */
 const backe = (x0: number, x1: number, z0: number, z1: number, topp: number, slutt: number): Block => ({ ...flak(x0, x1, z0, z1, topp, Math.max(topp, slutt) + 3), slutt });
 
-const { A, T, R2, R3, I2, STJARN, KRON, S, TOPP } = HOJD;
+const { A, AS, T, R2, R3, I2, STJARN, KRON, S, TOPP } = HOJD;
 /** Isväggen över en avsats, med en öppning i mitten där man kommer upp. */
 const iskant = (z: number, halv: number, topp: number): Block[] => [flak(-H, -halv, z, z - 0.7, topp + 4), flak(halv, H, z, z - 0.7, topp + 4)];
 // ---------- Isväggen ----------
 /** Backen på andra sidan väggen, där den lilla springer ner som motvikt. Den sluttar åt höger. */
-const NERFOR: Yta = [5.2, 14, -56, -52.2];
+const NERFOR: Yta = [5.2, 14, -73, -69.2];
 const MARKEN: Block[] = [
   flak(-H, H, 14, -17, A), skalmark(9, -7, A), flak(-H, -2.2, -17, -28, A),
   // Den första klyftan, med mjuk snö i botten och en backe upp igen.
   flak(-H, H, -17, -33.5, 0), backe(8, 14, -17, -22.5, A, 0),
-  flak(4.4, H, -22.5, -33.5, A), flak(-H, H, -33.5, -47, A), flak(-H, -2.6, -47, -56, A),
+  flak(4.4, H, -22.5, -33.5, A), flak(-H, H, -33.5, -52, A),
+  // Åsen bakom den runda isen, med en lång backe ner på andra sidan.
+  flak(-H, H, -52, -57, AS), backe(-H, H, -57, -64, AS, A), flak(-H, -2.6, -64, -73, A),
   // Den andra klyftan, nedanför isväggen.
-  flak(-2.6, H, -47, -56, 0), backe(-2.6, 2.2, -47, -52, A, 0),
+  flak(-2.6, H, -64, -73, 0), backe(-2.6, 2.2, -64, -69, A, 0),
   { x: (NERFOR[0] + NERFOR[1]) / 2, topp: 5.4, slutt: 3.1, z: (NERFOR[2] + NERFOR[3]) / 2, b: NERFOR[3] - NERFOR[2], h: 6, d: NERFOR[1] - NERFOR[0], typ: 'osynlig', vrid: -Math.PI / 2 },
   // Väggen, med en nisch under snöhyllan.
-  flak(-H, H, -58.6, -77.5, T), flak(-H, 8.6, -56, -58.6, T), flak(11.8, H, -56, -58.6, T), flak(8.6, 11.8, -56, -58.6, 6.9), flak(8.6, 11.8, -56, -58.6, T, 1.2), skalmark(-60, -75, T),
+  flak(-H, H, -75.6, -94.5, T), flak(-H, 8.6, -73, -75.6, T), flak(11.8, H, -73, -75.6, T), flak(8.6, 11.8, -73, -75.6, 6.9), flak(8.6, 11.8, -73, -75.6, T, 1.2), skalmark(-77, -92, T),
   // Isbacken att åka rutschkana från, med ett trappsteg upp.
   { x: 8, z: -44.4, topp: 5.1, b: 2.4, d: 2.4, h: 4, typ: 'osynlig', rund: true }, { x: 11, z: -44.6, topp: 6.3, b: 3.4, d: 3.4, h: 5, typ: 'osynlig', rund: true },
   // ---------- Istunnlarna ----------
   // Väggen med mynningen där isproppen sitter.
-  flak(-H, H, -77.5, -88, T), ...iskant(-76, 2.1, T), flak(-H, H, -88, -104, R2), ...iskant(-88, 1.8, R2),
+  flak(-H, H, -94.5, -105, T), ...iskant(-93, 2.1, T), flak(-H, H, -105, -121, R2), ...iskant(-105, 1.8, R2),
   // Sprickan som isblocket ska kila fast sig i.
-  flak(-H, H, -109.2, -128.4, R2), flak(-H, H, -128.4, -149, R3), ...iskant(-128.4, 3.4, R3), skalmark(-132, -147, R3),
+  flak(-H, H, -126.2, -145.4, R2), flak(-H, H, -145.4, -166, R3), ...iskant(-145.4, 3.4, R3), skalmark(-149, -164, R3),
   // ---------- Norrskensvägen ----------
   // Den första bågen går över en grop med mjuk snö. Sedan är det bara moln under.
-  flak(-H, H, -149, -159, 12.4), backe(8, H, -149, -154, R3, 12.4), flak(-7, 7, -159, -172, R3), flak(1, 8, -184, -192, I2),
-  { x: -8.5, z: -181.5, topp: STJARN, b: 4, d: 4, h: 3, typ: 'osynlig', rund: true }, { x: 0, z: -209.5, topp: KRON, b: 6, d: 6, h: 3, typ: 'osynlig', rund: true },
-  flak(-H, H, -233, -250.6, S), skalmark(-234.6, -247, S),
+  flak(-H, H, -166, -176, 12.4), backe(8, H, -166, -171, R3, 12.4), flak(-7, 7, -176, -189, R3), flak(1, 8, -201, -209, I2),
+  { x: -8.5, z: -198.5, topp: STJARN, b: 4, d: 4, h: 3, typ: 'osynlig', rund: true }, { x: 0, z: -226.5, topp: KRON, b: 6, d: 6, h: 3, typ: 'osynlig', rund: true },
+  flak(-H, H, -250, -267.6, S), skalmark(-251.6, -264, S),
   // ---------- Släden: fjällets högsta topp ----------
-  { x: 0, z: -524, topp: TOPP, b: 27, d: 27, h: 6, typ: 'osynlig', rund: true }, { ...skalmark(-515, -532, TOPP), b: 17 },
+  { x: 0, z: -567, topp: TOPP, b: 27, d: 27, h: 6, typ: 'osynlig', rund: true }, { ...skalmark(-558, -575, TOPP), b: 17 },
 ];
 /** Den sista bågen är en rutschkana av ljus, från krönet och ner till släden. */
-const KANAN: P3[] = [[0, KRON, -211.9], [-1.4, KRON - 0.5, -215], [-2.6, KRON - 1.5, -219], [0.6, KRON - 2.6, -224], [1.6, S + 0.7, -228.6], [0.4, S, -233.4]];
+const KANAN: P3[] = [[0, KRON, -228.9], [-1.4, KRON - 0.5, -232], [-2.6, KRON - 1.5, -236], [0.6, KRON - 2.6, -241], [1.6, S + 0.7, -245.6], [0.4, S, -250.4]];
 /** Banan utför: över kanten, ner genom molnen, genom dalen och upp för hoppbacken till fjällets högsta topp. */
 const SLADEN: Sladbana = {
-  x: 0.6, y: S, z: -248.2, bredd: 5.5,
-  hojd: [[-249, S], [-252, 17], [-262, 10.4], [-272, 8], [-290, 7.2], [-306, 5.2], [-322, 4.8], [-338, 3], [-356, 2.6], [-372, 1.4], [-380, 1], [-410, 1], [-424, 0.6], [-437, 0.2], [-451, 0.6], [-459, 3.2], [-465, 8.2]],
+  x: 0.6, y: S, z: -265.2, bredd: 5.5,
+  hojd: [[-266, S], [-269, 17], [-279, 10.4], [-289, 8], [-307, 7.2], [-323, 5.2], [-339, 4.8], [-381, 3], [-399, 2.6], [-415, 1.4], [-423, 1], [-453, 1], [-467, 0.6], [-480, 0.2], [-494, 0.6], [-502, 3.2], [-508, 8.2]],
   sprickor: [
-    { z: -285, d: 5, b: 3.4, hopp: 1, granar: [{ gran: [-8.6, -281], ramp: -3 }] },
-    { z: -313, d: 5.6, b: 3.4, hopp: 1.4, granar: [{ gran: [8.8, -308.5], ramp: 3.2 }] },
-    { z: -341, d: 6, b: 3, hopp: 1.9, granar: [{ gran: [-8.8, -336], ramp: -3.6 }, { gran: [8.8, -337.5], ramp: 3.6 }] },
-    { z: -369, d: 6.6, b: 6.4, hopp: 2.6, granar: [{ gran: [-9.4, -363.5], ramp: 0 }] },
-    { z: -421, d: 5.4, b: 3.2, hopp: 1.5, granar: [{ gran: [8.6, -416], ramp: 1.8 }, { gran: [-8.6, -418], ramp: -3.8 }] },
+    { z: -302, d: 5, b: 3.4, hopp: 1, granar: [{ gran: [-8.6, -298], ramp: -3 }] },
+    { z: -330, d: 5.6, b: 3.4, hopp: 1.4, granar: [{ gran: [8.8, -325.5], ramp: 3.2 }] },
+    { z: -384, d: 6, b: 3, hopp: 1.9, granar: [{ gran: [-8.8, -379], ramp: -3.6 }, { gran: [8.8, -380.5], ramp: 3.6 }] },
+    { z: -412, d: 6.6, b: 6.4, hopp: 2.6, granar: [{ gran: [-9.4, -406.5], ramp: 0 }] },
+    { z: -464, d: 5.4, b: 3.2, hopp: 1.5, granar: [{ gran: [8.6, -459], ramp: 1.8 }, { gran: [-8.6, -461], ramp: -3.8 }] },
   ],
-  sjo: [-380, -409],
-  gubbar: [[1.6, -297], [-2.6, -325], [2.4, -353.5], [-1.8, -432]],
-  hopp: { fran: [0, 8.2, -465], hogst: [0, 33.5, -493], till: [0, TOPP + 0.1, -514.4], tid: 3.6, alle: [[-7.4, -441], [7.4, -444], [-7, -447.5], [7, -451], [-6.6, -454.5], [6.6, -458]] },
-  slut: [6.9, TOPP, -520.6], av: [[-1.5, TOPP, -517], [1.5, TOPP, -517.6]],
+  ranna: [-343, -371],
+  sjo: [-423, -452],
+  gubbar: [[1.6, -314], [-2.6, -368], [2.4, -396.5], [-1.8, -475]],
+  hopp: { fran: [0, 8.2, -508], hogst: [0, 33.5, -536], till: [0, TOPP + 0.1, -557.4], tid: 3.6, alle: [[-7.4, -484], [7.4, -487], [-7, -490.5], [7, -494], [-6.6, -497.5], [6.6, -501]] },
+  slut: [6.9, TOPP, -563.6], av: [[-1.5, TOPP, -560], [1.5, TOPP, -560.6]],
 };
 export const FJALL: Fjallplan = {
   repplatser: [
     { id: 'rep1', stolpe: [-6.2, A, -24.6], krok: [1.1, 10, -25], sving: { fran: [-2.6, A, -25], till: [5.6, A, -25], nog: 0.47 } },
-    { id: 'rep2', stolpe: [-6.4, A, -53.4], krok: [0.9, 13, -53.8], sving: { fran: [-3, A, -53.8], till: [6, 5.2, -53.8], nog: 0.47 }, hiss: { yta: NERFOR, x0: 6.3, x1: 12.6, vag: [[-2.9, 4.3, -53.8], [-0.4, 4.6, -53.8], [0.6, 6, -53.8], [0.9, 8.4, -53.8], [0.9, 10.9, -53.8]], till: [0.7, T, -57.4] } },
-    { id: 'rep3', stolpe: [2.6, T, -58.4], krok: [8.2, 12.4, -54.6], sving: { fran: [5, T, -57], till: [10.1, 6.9, -57.2], nog: 0.3 }, ryck: { ytor: [{ yta: [-2.6, 14, -56.2, -50.5], hogst: 6.4 }, { yta: [8.6, 11.8, -58.6, -56], hogst: 7.6 }], till: [6.6, T, -58] } },
+    { id: 'rep2', stolpe: [-6.4, A, -70.4], krok: [0.9, 13, -70.8], sving: { fran: [-3, A, -70.8], till: [6, 5.2, -70.8], nog: 0.47 }, hiss: { yta: NERFOR, x0: 6.3, x1: 12.6, vag: [[-2.9, 4.3, -70.8], [-0.4, 4.6, -70.8], [0.6, 6, -70.8], [0.9, 8.4, -70.8], [0.9, 10.9, -70.8]], till: [0.7, T, -74.4] } },
+    { id: 'rep3', stolpe: [2.6, T, -75.4], krok: [8.2, 12.4, -71.6], sving: { fran: [5, T, -74], till: [10.1, 6.9, -74.2], nog: 0.3 }, ryck: { ytor: [{ yta: [-2.6, 14, -73.2, -67.5], hogst: 6.4 }, { yta: [8.6, 11.8, -75.6, -73], hogst: 7.6 }], till: [6.6, T, -75] } },
   ],
   ras: [{ id: 'snobron', gran: [-6.5, A, -36.5], bro: flak(-8.4, -4.6, -27.6, -33.9, A, 4) }],
   snogubbe: { x: 8, y: A, z: -9, r: 1.15, tag: 3 },
-  ripor: [[[-9.5, A, -9], [-10.5, A, -40], [-10, T, -62], [9.6, R2, -92.4], [-9.4, R3, -133], [5.4, R3, -166], [7, S, -243]], [[-4.6, TOPP, -531]]],
+  ripor: [[[-9.5, A, -9], [-10.5, A, -40], [-10, T, -79], [9.6, R2, -109.4], [-9.4, R3, -150], [5.4, R3, -183], [7, S, -260]], [[-4.6, TOPP, -574]]],
   kanor: [{ id: 'iskanan', vag: [[11.4, 6.3, -43.3], [12.5, 5.9, -41.4], [12, 5.1, -38.8], [9.4, 4.5, -36.7], [6.2, A, -36.2]], bredd: 0.35, r: 1.05, fart: 7 }],
   is: [
-    { yta: [-H, H, -88, -78.4], y: T, sno: [[-8.2, -86.8, 1.3], [1.45, -86.8, 1]] }, { yta: [-H, H, -104, -93.2], y: R2, sno: [[8.6, -97.6, 1.3], [-1.6, -97.6, 1], [0, -95.9, 0.8]] },
-    { yta: [-H, H, -118, -114.6], y: R2, sno: [[8.7, -116.4, 1.2], [-3.9, -116.4, 1]] }, { yta: [-H, H, -128.4, -121.4], y: R2, sno: [[-9.1, -127.2, 1.3], [8.8, -127.2, 1.3]] },
+    { yta: [-5.4, 5.4, -49.6, -38.8], y: A, r: 5.4, sno: [[0, -44.2, 1.1]] },
+    { yta: [-H, H, -105, -95.4], y: T, sno: [[-8.2, -103.8, 1.3], [1.45, -103.8, 1]] }, { yta: [-H, H, -121, -110.2], y: R2, sno: [[8.6, -114.6, 1.3], [-1.6, -114.6, 1], [0, -112.9, 0.8]] },
+    { yta: [-H, H, -135, -131.6], y: R2, sno: [[8.7, -133.4, 1.2], [-3.9, -133.4, 1]] }, { yta: [-H, H, -145.4, -138.4], y: R2, sno: [[-9.1, -144.2, 1.3], [8.8, -144.2, 1.3]] },
   ],
   isbitar: [
     // Stoppet: den stora knuffar och den lilla står i vägen, mitt för öppningen.
-    { id: 'stoppet', x: -6.4, z: -86.8, y: T, b: 2.2, h: 1.15, vem: 'klibb', rannor: [{ axel: 'x', vid: -86.8, fran: -6.4, till: 8.2 }], mal: { x: 0, z: -86.8, nog: 0.8 }, blir: 'steg' },
+    { id: 'stoppet', x: -6.4, z: -103.8, y: T, b: 2.2, h: 1.15, vem: 'klibb', rannor: [{ axel: 'x', vid: -103.8, fran: -6.4, till: 8.2 }], mal: { x: 0, z: -103.8, nog: 0.8 }, blir: 'steg' },
     // Kröken: den lilla knuffar, den stora stoppar i hörnet, och sedan bär det rakt fram och ner i sprickan.
-    { id: 'kroken', x: 6.8, z: -97.6, y: R2, b: 2.2, h: 1.15, vem: 'skall', rannor: [{ axel: 'x', vid: -97.6, fran: 6.8, till: -8 }, { axel: 'z', vid: 0, fran: -97.6, till: -106.6 }], mal: { x: 0, z: -106.6, nog: 0.3 }, blir: 'kil' },
+    { id: 'kroken', x: 6.8, z: -114.6, y: R2, b: 2.2, h: 1.15, vem: 'skall', rannor: [{ axel: 'x', vid: -114.6, fran: 6.8, till: -8 }, { axel: 'z', vid: 0, fran: -114.6, till: -123.6 }], mal: { x: 0, z: -123.6, nog: 0.3 }, blir: 'kil' },
     // Isbiten med guldbenet i. Vem som helst knuffar, och den andra stoppar den vid elden.
-    { id: 'benbiten', x: 7.2, z: -116.4, y: R2, b: 1.8, h: 1.5, vem: 'alla', rannor: [{ axel: 'x', vid: -116.4, fran: 7.2, till: -8 }], mal: { x: -2.6, z: -116.4, nog: 0.9 }, blir: 'smalter' },
+    { id: 'benbiten', x: 7.2, z: -133.4, y: R2, b: 1.8, h: 1.5, vem: 'alla', rannor: [{ axel: 'x', vid: -133.4, fran: 7.2, till: -8 }], mal: { x: -2.6, z: -133.4, nog: 0.9 }, blir: 'smalter' },
     // Krocken: två block från varsitt håll möts och blir en trappa.
-    { id: 'stora', x: -7.4, z: -127.2, y: R2, b: 2.2, h: 2.2, vem: 'klibb', rannor: [{ axel: 'x', vid: -127.2, fran: -7.4, till: 7.4 }], mal: { x: -1.1, z: -127.2, nog: 2.2 }, blir: 'krock', med: 'lilla' },
-    { id: 'lilla', x: 7.4, z: -127.2, y: R2, b: 1.9, h: 1.1, vem: 'skall', rannor: [{ axel: 'x', vid: -127.2, fran: -7.4, till: 7.4 }], mal: { x: 0.95, z: -127.2, nog: 2.2 }, blir: 'krock', med: 'stora' },
+    { id: 'stora', x: -7.4, z: -144.2, y: R2, b: 2.2, h: 2.2, vem: 'klibb', rannor: [{ axel: 'x', vid: -144.2, fran: -7.4, till: 7.4 }], mal: { x: -1.1, z: -144.2, nog: 2.2 }, blir: 'krock', med: 'lilla' },
+    { id: 'lilla', x: 7.4, z: -144.2, y: R2, b: 1.9, h: 1.1, vem: 'skall', rannor: [{ axel: 'x', vid: -144.2, fran: -7.4, till: 7.4 }], mal: { x: 0.95, z: -144.2, nog: 2.2 }, blir: 'krock', med: 'stora' },
   ],
   bagar: [
-    { id: 'bage1', knut: [-2.7, R3, -147], bredd: 3, stjarna: [2.6, R3, -161.4], vagar: [[[0, R3, -148.8], [0, R3 + 0.7, -151.4], [0, R3 + 1, -154], [0, R3 + 0.7, -156.6], [0, R3, -159.2]]] },
-    { id: 'bage2', knut: [0.4, R3, -169.6], bredd: 3, stjarna: [6.6, I2, -187.6], vagar: [
-      [[2.4, R3, -171.8], [3, R3 + 0.9, -175], [3.8, R3 + 1.5, -178], [4.3, R3 + 1.3, -181.4], [4.5, I2, -184.2]],
-      [[-2.4, R3, -171.8], [-4, R3 + 0.9, -174], [-6, R3 + 2.2, -176.4], [-7.6, R3 + 3.3, -178.4], [-8.4, STJARN, -180]],
+    { id: 'bage1', knut: [-2.7, R3, -164], bredd: 3, stjarna: [2.6, R3, -178.4], vagar: [[[0, R3, -165.8], [0, R3 + 0.7, -168.4], [0, R3 + 1, -171], [0, R3 + 0.7, -173.6], [0, R3, -176.2]]] },
+    { id: 'bage2', knut: [0.4, R3, -186.6], bredd: 3, stjarna: [6.6, I2, -204.6], vagar: [
+      [[2.4, R3, -188.8], [3, R3 + 0.9, -192], [3.8, R3 + 1.5, -195], [4.3, R3 + 1.3, -198.4], [4.5, I2, -201.2]],
+      [[-2.4, R3, -188.8], [-4, R3 + 0.9, -191], [-6, R3 + 2.2, -193.4], [-7.6, R3 + 3.3, -195.4], [-8.4, STJARN, -197]],
     ] },
-    { id: 'bage3', knut: [2.2, I2, -190.2], bredd: 3, stjarna: [1.7, KRON, -210.4], vagar: [[[4.8, I2, -191.8], [4.6, I2 + 1.1, -195.6], [3.6, I2 + 2.6, -199.6], [1.8, I2 + 3.9, -203.4], [0.5, KRON, -207]]] },
-    { id: 'bage4', knut: [-1.8, KRON, -210.6], bredd: 3.4, stjarna: [1.7, KRON, -210.4], vagar: [KANAN], kana: { id: 'skenkanan', vag: KANAN, bredd: 1, r: 1.3, fart: 8.2 } },
+    { id: 'bage3', bar: true, knut: [3.4, I2, -206.6], bredd: 3, stjarna: [1.7, KRON, -227.4], vagar: [[[5, I2, -208.8], [8.2, I2 + 0.6, -211.6], [9.2, I2 + 1.4, -215], [6.6, I2 + 2.2, -217.8], [2, I2 + 2.9, -219], [-2.8, I2 + 3.5, -220], [-5.6, I2 + 4.1, -222.4], [-5.2, I2 + 4.5, -225.4], [-2.7, KRON, -226.6]]] },
+    { id: 'bage4', knut: [-1.8, KRON, -227.6], bredd: 3.4, stjarna: [1.7, KRON, -227.4], vagar: [KANAN], kana: { id: 'skenkanan', vag: KANAN, bredd: 1, r: 1.3, fart: 8.2 } },
   ],
   slade: SLADEN,
   // Granen vid snöbron, isbågens två ben och stammen som lutar ut över kanten.
-  hinder: [{ x: -6.5, y: A, z: -36.5, r: 0.6, h: 3 }, { x: -3.3, y: A, z: -27, r: 0.55, h: 3 }, { x: 6.7, y: A, z: -27.6, r: 0.55, h: 3 }],
-  propp: { id: 'proppen', kropp: flak(-2.3, 2.3, -75.6, -77, T + 4, 4.2), mitt: [0, T + 1.3, -76], anda: [-1.3, T, -71.2], slag: 3, hogar: [[-1.8, T, -66.6], [2.4, T, -69.4]] },
-  klockor: [0, 1, 2, 3, 4, 5].map((n): P3 => [-11.6 + n * 1.25, R2 + 1.9 + Math.sin(n * 1.7) * 0.12, -112.6 - Math.sin((n / 5) * Math.PI) * 0.9]),
+  hinder: [{ x: 0, y: A, z: -44.2, r: 0.35, h: 1.6 }, { x: -6.5, y: A, z: -36.5, r: 0.6, h: 3 }, { x: -3.3, y: A, z: -27, r: 0.55, h: 3 }, { x: 6.7, y: A, z: -27.6, r: 0.55, h: 3 }],
+  slunga: { id: 'slungan', mitt: [0, A, -44.2], r: 5.4, rep: 4.5, till: [4.6, AS, -54.8], as: [-H, H, -57, -52], topp: AS, boll: [1.2, -54], steg: 1.2 },
+  propp: { id: 'proppen', kropp: flak(-2.3, 2.3, -92.6, -94, T + 4, 4.2), mitt: [0, T + 1.3, -93], anda: [-1.3, T, -88.2], slag: 3, hogar: [[-1.8, T, -83.6], [2.4, T, -86.4]] },
+  klockor: [0, 1, 2, 3, 4, 5].map((n): P3 => [-11.6 + n * 1.25, R2 + 1.9 + Math.sin(n * 1.7) * 0.12, -129.6 - Math.sin((n / 5) * Math.PI) * 0.9]),
 };
 
 const f = (v: Varld) => v.egna as Fjallet;
+/** Den som har hamnat efter tar sig vidare på egen hand, även när vännen är långt före. */
+const LANGT = 26;
 const liten = (v: Varld) => v.hundar[v.med('skall')], stor = (v: Varld) => v.hundar[v.med('klibb')];
 /** Den som har ramlat ner i en klyfta går till backen och upp igen. */
 const upp = (h: { x: number; y: number; z: number }): Mal | null => {
-  if (h.y > A - 0.5 || h.z < -56.5) return null;
+  if (h.y > A - 0.5 || h.z < -73.5) return null;
   if (h.z > -33.6) return h.z < -22.6 || h.x < 8.4 ? (h.z < -22.6 && h.x < 7 ? (h.x < 3.2 && h.z < -22 ? { x: 3.2, z: -21, nara: 0.5 } : { x: 11, z: -21.6, nara: 0.5 }) : { x: 11, z: -21.6, nara: 0.5 }) : { x: 11, z: -15.5, nara: 0.4 };
-  return h.z < -51 || Math.abs(h.x) > 1.6 ? { x: h.x > 2.4 ? Math.min(h.x, 0) : 0, z: -52.8, nara: 0.4 } : { x: 0, z: -45.5, nara: 0.4 };
+  return h.z < -68 || Math.abs(h.x) > 1.6 ? { x: h.x > 2.4 ? Math.min(h.x, 0) : 0, z: -69.8, nara: 0.4 } : { x: 0, z: -62.5, nara: 0.4 };
 };
 const paB = (h: { x: number; y: number; z: number }) => h.y > A - 0.5 && (h.z < -33.4 || (h.z < -22.4 && h.x > 4.3));
-const uppe = (h: { y: number; z: number }) => h.y > T - 0.6 && h.z < -56;
-const nischen = (h: { x: number; y: number; z: number }) => h.y > 6.5 && h.y < 8 && h.x > 8.6 && h.x < 11.8 && h.z < -56;
+const uppe = (h: { y: number; z: number }) => h.y > T - 0.6 && h.z < -73;
+const nischen = (h: { x: number; y: number; z: number }) => h.y > 6.5 && h.y < 8 && h.x > 8.6 && h.x < 11.8 && h.z < -73;
 const isbit = (v: Varld, id: string) => f(v).isen.hitta(id);
 /** Ställ dig bakom isblocket och knuffa åt ett håll. Den som står på fel sida går runt, helst på sidan närmast kameran. `nu` säger om det är dags att trycka. */
 const knuffa = (v: Varld, i: 0 | 1, id: string, dx: number, dz: number, nu = true): Mal => {
@@ -129,7 +136,7 @@ const knuffa = (v: Varld, i: 0 | 1, id: string, dx: number, dz: number, nu = tru
   return Math.abs(h.x - q.x) > r * 0.8 ? { x: q.x + sida * (r + 0.3), z: q.z + r + 0.6, nara: 0.2 } : { x: q.x + sida * (r + 0.7), z: h.z, nara: 0.2 };
 };
 /** In genom mynningen till istunneln först, för den som står utanför väggen. */
-const genom = (h: { x: number; z: number }, mal: () => Mal | null): Mal | null => (h.z > -75.6 && Math.abs(h.x) > 1.4 ? { x: 0, z: -74.6, nara: 0.5 } : h.z > -77.6 ? { x: 0, z: -79, nara: 0.3 } : mal());
+const genom = (h: { x: number; z: number }, mal: () => Mal | null): Mal | null => (h.z > -92.6 && Math.abs(h.x) > 1.4 ? { x: 0, z: -91.6, nara: 0.5 } : h.z > -94.6 ? { x: 0, z: -96, nara: 0.3 } : mal());
 const framme = (h: { x: number; z: number }, x: number, z: number, r: number) => Math.hypot(h.x - x, h.z - z) < r;
 /** Upp för ett trappsteg av is, eller ut på ett block i en spricka, och rakt fram genom öppningen. Den som står bredvid backar ut först. */
 const uppfor = (x: number, fram: number, bort: number, golv: number) => (v: Varld, i: 0 | 1): Mal | null => {
@@ -140,68 +147,82 @@ const uppfor = (x: number, fram: number, bort: number, golv: number) => (v: Varl
 };
 
 /** Upp för isväggen: den lilla svingar över klyftan, springer ner på andra sidan som motvikt och rycks upp sist. */
-const ISVAGGEN: Moment = { id: 'isvaggen', scen: 0, z: -54, x: -3, nara: 16, klar: (v) => v.hundar.every((h) => uppe(h) || h.z < -70),
+const ISVAGGEN: Moment = { id: 'isvaggen', scen: 0, z: -71, x: -3, nara: 16, klar: (v) => v.hundar.every((h) => uppe(h) || h.z < -87),
     skall: (v, i) => {
       const h = v.hundar[i], r = f(v).rep;
-      if (uppe(h)) return uppe(stor(v)) ? null : { x: 7, z: -57, nara: 0.6 };
+      if (uppe(h)) return uppe(stor(v)) ? null : { x: 7, z: -74, nara: 0.6 };
       if (nischen(h)) return null;
-      if (uppe(stor(v))) return h.y > 2.9 && h.x > 5 ? { x: 8, z: -54.2, nara: 0.6 } : h.z > -46 ? { x: 0, z: -48, nara: 0.5 } : { x: 3.4, z: -54.4, nara: 0.6 };
-      if (h.z < -51.8 && h.x > 5 && h.y > 2.9) return { x: r.nu?.id === 'rep2' ? 13 : 6.4, z: -53.9, nara: 0.3 };
-      return upp(h) ?? (h.x > -3 && h.z > -47 ? { x: -4.6, z: -44.5, nara: 1 } : { x: -3.7, z: -53.6, gor: r.gor === 'redo' ? 'knuffa' : undefined, mot: [1, 0], nara: 0.9 });
+      if (uppe(stor(v))) return h.y > 2.9 && h.x > 5 ? { x: 8, z: -71.2, nara: 0.6 } : h.z > -63 ? { x: 0, z: -65, nara: 0.5 } : { x: 3.4, z: -71.4, nara: 0.6 };
+      if (h.z < -68.8 && h.x > 5 && h.y > 2.9) return { x: r.nu?.id === 'rep2' ? 13 : 6.4, z: -70.9, nara: 0.3 };
+      return upp(h) ?? (h.x > -3 && h.z > -64 ? { x: -4.6, z: -61.5, nara: 1 } : { x: -3.7, z: -70.6, gor: r.gor === 'redo' ? 'knuffa' : undefined, mot: [1, 0], nara: 0.9 });
     },
     klibb: (v, i) => {
       const h = v.hundar[i];
-      if (uppe(h)) return { x: 3.4, z: -59.6, gor: 'hall', nara: 0.8 };
-      return upp(h) ?? (h.x > -3.4 && h.z > -47 ? { x: -5.4, z: -44.5, nara: 1 } : { x: -5.2, z: -52.4, gor: 'hall', nara: 0.7 });
+      if (uppe(h)) return { x: 3.4, z: -76.6, gor: 'hall', nara: 0.8 };
+      return upp(h) ?? (h.x > -3.4 && h.z > -64 ? { x: -5.4, z: -61.5, nara: 1 } : { x: -5.2, z: -69.4, gor: 'hall', nara: 0.7 });
     } };
 const moment: Moment[] = [
   // ---------- Scen 1: Isväggen ----------
   { id: 'svingen', scen: 0, z: -25, x: -3, klar: (v) => f(v).ras[0].f > 0 || paB(liten(v)),
     skall: (v, i) => upp(v.hundar[i]) ?? { x: -3.2, z: -25, gor: f(v).rep.gor === 'redo' ? 'knuffa' : undefined, mot: [1, 0], nara: 0.8 },
     klibb: (v, i) => upp(v.hundar[i]) ?? { x: -5.4, z: -23.6, gor: 'hall', nara: 1 } },
-  { id: 'snobron', scen: 0, z: -34, x: -2, klar: (v) => f(v).ras[0].f >= 1, direkt: true,
+  { id: 'snobron', scen: 0, z: -34, x: -2, klar: (v) => f(v).ras[0].f >= 1, direkt: true, nara: LANGT,
     skall: (_v, i) => (_v.hundar[i].z > -34.4 && _v.hundar[i].x > 3 ? { x: 5.6, z: -35.2, nara: 0.5 } : { x: -3, z: -36.4, gor: 'skall', nara: 1 }),
     klibb: (v, i) => upp(v.hundar[i]) ?? { x: -6.4, z: -26.4, nara: 0.6 } },
-  { id: 'over1', scen: 0, z: -35, klar: (v) => over(v, -34), direkt: true,
+  { id: 'over1', scen: 0, z: -35, klar: (v) => over(v, -34), direkt: true, nara: LANGT,
     skall: (v, i) => upp(v.hundar[i]) ?? { x: -4, z: -38 },
     klibb: (v, i) => upp(v.hundar[i]) ?? (v.hundar[i].z > -26.5 || Math.abs(v.hundar[i].x + 6.5) > 1.2 ? { x: -6.5, z: -27, nara: 0.4 } : { x: -6.5, z: -37 }) },
+  // Slungan: den stora håller i pålen och den lilla far runt på isen, tills repet släpper och den flyger upp på åsen.
+  { id: 'slungan', scen: 0, z: -44, x: -2, klar: (v) => f(v).slunga.uppe(liten(v)) || f(v).slunga.boll.klar,
+    skall: (v) => ({ x: 0, z: -39.7, gor: f(v).slunga.haller ? 'knuffa' : undefined, mot: [1, 0], nara: 0.9 }), klibb: () => ({ x: -0.6, z: -43.2, gor: 'hall', nara: 0.8 }) },
+  { id: 'snobollen', scen: 0, z: -53, x: 1, direkt: true, nara: LANGT, klar: (v) => f(v).slunga.boll.klar,
+    skall: (v, i) => { const h = v.hundar[i], q = f(v).slunga.boll; return q.fall ? null : !f(v).slunga.uppe(h) ? { x: h.x, z: -49 } : h.z > q.z - 0.7 ? { x: q.x + (h.x > q.x ? 1.9 : -1.9), z: h.z > q.z - 0.3 && Math.abs(h.x - q.x) < 1.6 ? h.z : q.z - 1.7, nara: 0.2 } : { x: q.x, z: q.z - 1.25, gor: 'knuffa', mot: [0, 1], nara: 0.4 }; },
+    klibb: () => ({ x: -2.6, z: -50.4, nara: 0.6 }) },
+  { id: 'upp0', scen: 0, z: -53, direkt: true, nara: LANGT, klar: (v) => v.hundar.every((h) => f(v).slunga.uppe(h)),
+    skall: (v, i) => uppBollen(v, i), klibb: (v, i) => uppBollen(v, i) },
   ISVAGGEN,
   // Under snöhyllan ligger ett guldben. Den stora håller i repet, den lilla svingar sig in i nischen, och sedan dras den upp igen.
-  { id: 'snohyllan', scen: 0, z: -57, x: 6, extra: true, nara: 18, klar: (v) => v.ben.has(0) && v.hundar.every(uppe),
-    skall: (v, i) => { const h = v.hundar[i]; return nischen(h) ? null : !uppe(h) || !uppe(stor(v)) ? ISVAGGEN.skall(v, i) : v.ben.has(0) ? null : { x: 4.6, z: -57, gor: f(v).rep.gor === 'redo' ? 'knuffa' : undefined, mot: [1, 0], nara: 0.7 }; },
+  { id: 'snohyllan', scen: 0, z: -78.5, x: 5.6, extra: true, nara: 18, klar: (v) => v.ben.has(0) && v.hundar.every(uppe),
+    skall: (v, i) => { const h = v.hundar[i]; return nischen(h) ? null : !uppe(h) || !uppe(stor(v)) ? ISVAGGEN.skall(v, i) : v.ben.has(0) ? null : { x: 4.6, z: -74, gor: f(v).rep.gor === 'redo' ? 'knuffa' : undefined, mot: [1, 0], nara: 0.7 }; },
     klibb: (v, i) => ISVAGGEN.klibb(v, i) },
   // ---------- Scen 2: Istunnlarna ----------
-  { id: 'proppen', scen: 1, z: -75, klar: (v) => f(v).propp.ut > 0,
-    skall: (v) => ({ x: 2.4, z: -73.6, gor: f(v).propp.spant > 0.6 ? 'skall' : undefined, nara: 0.8 }), klibb: () => ({ x: -1.6, z: -69.8, gor: 'hall', nara: 0.7 }) },
-  { id: 'stoppet', scen: 1, z: -85, klar: (v) => isbit(v, 'stoppet').klar,
-    skall: (v, i) => genom(v.hundar[i], () => ({ x: 1.48, z: -86.8, nara: 0.3 })),
-    klibb: (v, i) => genom(v.hundar[i], () => knuffa(v, i, 'stoppet', 1, 0, framme(liten(v), 1.48, -86.8, 0.7))) },
-  { id: 'upp1', scen: 1, z: -87, direkt: true, klar: (v) => over(v, -88.6), skall: uppfor(0, -84.4, -89, T), klibb: uppfor(0, -84.4, -89, T) },
-  { id: 'kroken', scen: 1, z: -98, klar: (v) => isbit(v, 'kroken').f >= 1,
-    skall: (v, i) => { const q = isbit(v, 'kroken'); return q.klar || q.vz ? null : Math.abs(q.x) < 0.3 && !q.ror ? knuffa(v, i, 'kroken', 0, -1) : knuffa(v, i, 'kroken', -1, 0, framme(stor(v), -1.6, -97.6, 0.7)); },
-    klibb: (v) => (Math.abs(isbit(v, 'kroken').x) < 0.3 && !isbit(v, 'kroken').ror ? { x: -3, z: -97, nara: 0.5 } : { x: -1.6, z: -97.6, nara: 0.3 }) },
-  { id: 'over2', scen: 1, z: -106, direkt: true, klar: (v) => over(v, -109.4), skall: uppfor(0, -102.8, -110, R2), klibb: uppfor(0, -102.8, -110, R2) },
-  { id: 'benbiten', scen: 1, z: -116, x: 2, extra: true, klar: (v) => v.ben.has(1),
-    skall: (v) => { const q = isbit(v, 'benbiten'); return q.klar ? (q.f >= 1 ? { x: q.x, z: q.z, nara: 0.2 } : { x: -4.6, z: -116, nara: 0.5 }) : { x: -2.6 - 0.9 - 0.36, z: -116.4, nara: 0.3 }; },
-    klibb: (v, i) => { const q = isbit(v, 'benbiten'); return q.klar ? null : knuffa(v, i, 'benbiten', -1, 0, framme(liten(v), -3.86, -116.4, 0.7)); } },
-  { id: 'krocken', scen: 1, z: -126, nara: 17, klar: (v) => isbit(v, 'stora').klar,
-    skall: (v, i) => knuffa(v, i, 'lilla', -1, 0, framme(stor(v), -9.1, -127.2, 0.8) || isbit(v, 'stora').vx > 0),
-    klibb: (v, i) => knuffa(v, i, 'stora', 1, 0, framme(liten(v), 8.8, -127.2, 0.8) || isbit(v, 'lilla').vx < 0) },
-  { id: 'upp2', scen: 1, z: -128, direkt: true, klar: (v) => over(v, -129),
+  { id: 'proppen', scen: 1, z: -92, klar: (v) => f(v).propp.ut > 0,
+    skall: (v) => ({ x: 2.4, z: -90.6, gor: f(v).propp.spant > 0.6 ? 'skall' : undefined, nara: 0.8 }), klibb: () => ({ x: -1.6, z: -86.8, gor: 'hall', nara: 0.7 }) },
+  { id: 'stoppet', scen: 1, z: -102, klar: (v) => isbit(v, 'stoppet').klar,
+    skall: (v, i) => genom(v.hundar[i], () => ({ x: 1.48, z: -103.8, nara: 0.3 })),
+    klibb: (v, i) => genom(v.hundar[i], () => knuffa(v, i, 'stoppet', 1, 0, framme(liten(v), 1.48, -103.8, 0.7))) },
+  { id: 'upp1', scen: 1, z: -104, direkt: true, nara: LANGT, klar: (v) => over(v, -105.6), skall: uppfor(0, -101.4, -106, T), klibb: uppfor(0, -101.4, -106, T) },
+  { id: 'kroken', scen: 1, z: -115, klar: (v) => isbit(v, 'kroken').f >= 1,
+    skall: (v, i) => { const q = isbit(v, 'kroken'); return q.klar || q.vz ? null : Math.abs(q.x) < 0.3 && !q.ror ? knuffa(v, i, 'kroken', 0, -1) : knuffa(v, i, 'kroken', -1, 0, framme(stor(v), -1.6, -114.6, 0.7)); },
+    klibb: (v) => (Math.abs(isbit(v, 'kroken').x) < 0.3 && !isbit(v, 'kroken').ror ? { x: -3, z: -114, nara: 0.5 } : { x: -1.6, z: -114.6, nara: 0.3 }) },
+  { id: 'over2', scen: 1, z: -123, direkt: true, nara: LANGT, klar: (v) => over(v, -126.4), skall: uppfor(0, -119.8, -127, R2), klibb: uppfor(0, -119.8, -127, R2) },
+  { id: 'benbiten', scen: 1, z: -133, x: 2, extra: true, klar: (v) => v.ben.has(1),
+    skall: (v) => { const q = isbit(v, 'benbiten'); return q.klar ? (q.f >= 1 ? { x: q.x, z: q.z, nara: 0.2 } : { x: -4.6, z: -133, nara: 0.5 }) : { x: -2.6 - 0.9 - 0.36, z: -133.4, nara: 0.3 }; },
+    klibb: (v, i) => { const q = isbit(v, 'benbiten'); return q.klar ? null : knuffa(v, i, 'benbiten', -1, 0, framme(liten(v), -3.86, -133.4, 0.7)); } },
+  { id: 'krocken', scen: 1, z: -143, nara: 17, klar: (v) => isbit(v, 'stora').klar,
+    skall: (v, i) => knuffa(v, i, 'lilla', -1, 0, framme(stor(v), -9.1, -144.2, 0.8) || isbit(v, 'stora').vx > 0),
+    klibb: (v, i) => knuffa(v, i, 'stora', 1, 0, framme(liten(v), 8.8, -144.2, 0.8) || isbit(v, 'lilla').vx < 0) },
+  { id: 'upp2', scen: 1, z: -145, direkt: true, nara: LANGT, klar: (v) => over(v, -146),
     skall: (v, i) => trappan(v, i), klibb: (v, i) => trappan(v, i) },
   // ---------- Scen 3: Norrskensvägen ----------
-  bagen('bage1', -148), overbagen('bage1', -160.4),
-  { ...bagen('bage2', -170), nara: 16 },
-  { id: 'hogstjarnan', scen: 2, z: -171, x: -2.4, extra: true, nara: 20, klar: (v) => v.ben.has(2), skall: ljusvagen('bage2', 1, [-8.5, -181.5]), klibb: (v, i) => (bage(v, 'bage2').klar ? null : hallbandet('bage2')(v, i)) },
-  overbagen('bage2', -185.4),
-  { ...bagen('bage3', -191), nara: 20 }, overbagen('bage3', -207.8),
-  { id: 'bage4', scen: 2, z: -210, klar: (v) => bage(v, 'bage4').klar, skall: () => ({ x: 0.9, z: -209, gor: 'skall', nara: 0.6 }), klibb: () => ({ x: -1, z: -208.8, gor: 'hall', nara: 0.5 }) },
-  { id: 'rutschen', scen: 2, z: -212, direkt: true, klar: (v) => over(v, -233), skall: (v, i) => (v.hundar[i].z < -232 ? { x: -1.4, z: -236 } : { x: 0, z: -212, nara: 0.2 }), klibb: (v, i) => (v.hundar[i].z < -232 ? { x: 1.4, z: -236 } : { x: 0, z: -212, nara: 0.2 }) },
+  bagen('bage1', -165), overbagen('bage1', -177.4),
+  { ...bagen('bage2', -187), nara: 16 },
+  { id: 'hogstjarnan', scen: 2, z: -188, x: -2.4, extra: true, nara: 20, klar: (v) => v.ben.has(2), skall: ljusvagen('bage2', 1, [-8.5, -198.5]), klibb: (v, i) => (bage(v, 'bage2').klar ? null : hallbandet('bage2')(v, i)) },
+  overbagen('bage2', -202.4),
+  { ...bagen('bage3', -208), nara: 20 }, { ...overbagen('bage3', -224.8), klar: (v) => v.hundar.every((h) => h.y > KRON - 0.5 || h.z < -229) },
+  { id: 'bage4', scen: 2, z: -227, klar: (v) => bage(v, 'bage4').klar, skall: () => ({ x: 0.9, z: -226, gor: 'skall', nara: 0.6 }), klibb: () => ({ x: -1, z: -225.8, gor: 'hall', nara: 0.5 }) },
+  { id: 'rutschen', scen: 2, z: -229, direkt: true, nara: LANGT, klar: (v) => over(v, -250), skall: (v, i) => (v.hundar[i].z < -249 ? { x: -1.4, z: -253 } : { x: 0, z: -229, nara: 0.2 }), klibb: (v, i) => (v.hundar[i].z < -249 ? { x: 1.4, z: -253 } : { x: 0, z: -229, nara: 0.2 }) },
   // ---------- Scen 4: Släden ----------
-  { id: 'sladen', scen: 3, z: -248, klar: (v) => f(v).slade.lage !== 'vantar', skall: (v, i) => vidSladen(v, i), klibb: (v, i) => vidSladen(v, i) },
-  { id: 'aket', scen: 3, z: -500, direkt: true, klar: (v) => f(v).slade.lage === 'framme' && v.hundar.every((h) => h.z < -508), skall: () => null, klibb: () => null },
-  ...fynd('halsduken', 3, -533, 0),
+  { id: 'sladen', scen: 3, z: -265, klar: (v) => f(v).slade.lage !== 'vantar', skall: (v, i) => vidSladen(v, i), klibb: (v, i) => vidSladen(v, i) },
+  { id: 'aket', scen: 3, z: -543, direkt: true, nara: LANGT, klar: (v) => f(v).slade.lage === 'framme' && v.hundar.every((h) => h.z < -551), skall: () => null, klibb: () => null },
+  // Två ändar sticker upp ur snön. Var och en biter i sin, och så drar de fram halsduken.
+  { id: 'halsduken', scen: 3, z: -576, klar: (v) => f(v).halsduk.loss > 0, skall: (v, i) => vidHalsduken(v, i), klibb: (v, i) => vidHalsduken(v, i) },
+  ...fynd('fyndet', 3, -576, 0),
 ];
+function vidHalsduken(v: Varld, i: 0 | 1): Mal | null {
+  const [x, , z] = f(v).halsduk.anden(i, 0);
+  return v.hundar[i].ombord ? null : { x: x * 1.15, z: z + 0.3, gor: 'skall', nara: 0.5 };
+}
 function vidSladen(v: Varld, i: 0 | 1): Mal | null {
   const [x, z] = f(v).slade.uppstig(i);
   return v.hundar[i].ombord ? null : { x, z, gor: 'skall', nara: 0.6 };
@@ -211,8 +232,8 @@ function bage(v: Varld, id: string) {
 }
 /** Upp ur gropen under den första bågen. */
 function urGropen(h: { x: number; y: number; z: number }): Mal | null {
-  if (h.y > R3 - 0.5 || h.z > -148.5 || h.z < -159.5) return null;
-  return h.z < -154.4 || h.x < 8.4 ? (h.z > -154.6 && h.x < 8 ? { x: h.x, z: -156, nara: 0.4 } : { x: 11, z: -155, nara: 0.5 }) : { x: 11, z: -147.4, nara: 0.4 };
+  if (h.y > R3 - 0.5 || h.z > -165.5 || h.z < -176.5) return null;
+  return h.z < -171.4 || h.x < 8.4 ? (h.z > -171.6 && h.x < 8 ? { x: h.x, z: -173, nara: 0.4 } : { x: 11, z: -172, nara: 0.5 }) : { x: 11, z: -164.4, nara: 0.4 };
 }
 /** Den stora ställer sig vid knuten och håller i. */
 function hallbandet(id: string) {
@@ -228,12 +249,26 @@ function ljusvagen(id: string, vag: number, mal?: [number, number]) {
     if (h.z < slut[2] + 0.5 && Math.abs(h.y - slut[1]) < 1.2 && Math.hypot(h.x - slut[0], h.z - slut[2]) < 7) return mal ? { x: mal[0], z: mal[1], nara: 0.3 } : { x: sx - Math.sign(sx - slut[0]) * 1.4, z: sz + 0.6, gor: 'skall', nara: 1.4 };
     const grop = urGropen(h), fram = f(v).sken.pa[i]?.[2] ?? -1;
     if (grop) return grop;
-    const morkt = bitar.findIndex((b) => b.fast <= 0);
+    // Står den på den höga stjärnan går den först tillbaka samma väg.
+    if (!vag && q.bitar[1]) { const hem = tillbaka(v, i, q.d.id); if (hem) return hem; }
+    const morkt = bitar.findIndex((b, k) => k > fram && b.fast <= 0);
     if (q.vag !== vag || q.nere < 0.95) return fram < 0 ? { x: a[0], z: a[2] + 1.1, nara: 0.4 } : { x: h.x, z: h.z };
     if (morkt >= 0 && Math.hypot(bitar[morkt].a[0] - h.x, bitar[morkt].a[2] - h.z) < 3.4) return { x: h.x, z: h.z, gor: 'skall', nara: 9 };
+    // Bär vännen änden går de tillsammans, och den lilla springer aldrig långt före.
+    if (q.d.bar && fram > (f(v).sken.pa[i ? 0 : 1]?.[2] ?? -1) + 5) return { x: h.x, z: h.z };
     const till = kurva(q.d.vagar[vag], Math.min(1, (fram + 3.4) / bitar.length));
     return fram < 0 && h.z > a[2] + 0.2 && Math.abs(h.x - a[0]) > 0.8 ? { x: a[0], z: a[2] + 1, nara: 0.4 } : { x: till[0], z: till[2], nara: 0.1 };
   };
+}
+/** Tillbaka från den höga stjärnan, på samma ljus. */
+function tillbaka(v: Varld, i: 0 | 1, id: string): Mal | null {
+  const q = bage(v, id), h = v.hundar[i], pa = f(v).sken.pa[i], bitar = q.bitar[1], slut = bitar.at(-1)!.b, n = bitar.length;
+  if (pa?.[1] !== 1 && Math.hypot(h.x - slut[0], h.z - slut[2]) > 4) return null;
+  const k = pa?.[1] === 1 ? pa[2] : n;
+  if (q.vag !== 1 || q.nere < 0.95) return { x: h.x, z: h.z };
+  if (bitar.some((b, m) => m >= k - 3 && m < k && b.fast <= 0)) return { x: h.x, z: h.z, gor: 'skall', nara: 9 };
+  const till = k < 2 ? [bitar[0].a[0], 0, bitar[0].a[2] + 1.2] : kurva(q.d.vagar[1], (k - 2) / n);
+  return { x: till[0], z: till[2], nara: 0.1 };
 }
 function bagen(id: string, z: number): Moment {
   return { id, scen: 2, z, klar: (v) => bage(v, id).klar, skall: ljusvagen(id, 0), klibb: hallbandet(id) };
@@ -246,13 +281,19 @@ function overbagen(id: string, slut: number): Moment {
     if (pa) return pa[2] > q.bitar[0].length - 4 ? { x: till[0], z: slut - 1, nara: 0.4 } : { x: till[0], z: till[2], nara: 0.1 };
     return urGropen(h) ?? (h.z < q.d.vagar[0].at(-1)![2] ? { x: h.x, z: slut - 1, nara: 0.4 } : Math.abs(h.x - x) > 0.7 ? { x, z: z + 0.9, nara: 0.4 } : { x: till[0], z: till[2], nara: 0.1 });
   };
-  return { id: `over-${id}`, scen: 2, z: slut, direkt: true, klar: (v) => over(v, slut), skall: ga, klibb: ga };
+  return { id: `over-${id}`, scen: 2, z: slut, direkt: true, nara: LANGT, klar: (v) => over(v, slut), skall: ga, klibb: ga };
+}
+/** Upp på snöbollen och vidare upp på åsen. */
+function uppBollen(v: Varld, i: 0 | 1): Mal | null {
+  const h = v.hundar[i], q = f(v).slunga.boll;
+  if (f(v).slunga.uppe(h)) return h.z < -55 ? null : { x: h.x, z: -55.4, nara: 0.4 };
+  return h.y > A + 0.8 ? { x: q.x, z: -54, nara: 0.3 } : Math.hypot(h.x - q.x, h.z - q.z) > 2.6 && Math.abs(h.x - q.x) > 0.6 ? { x: q.x, z: q.z + 2.6, nara: 0.5 } : { x: q.x, z: q.z, nara: 0.3 };
 }
 /** Upp på det lilla blocket, vidare till det stora och upp genom öppningen. */
 function trappan(v: Varld, i: 0 | 1): Mal | null {
   const h = v.hundar[i], l = isbit(v, 'lilla'), s = isbit(v, 'stora');
-  if (h.y > R3 - 0.3) return h.z < -129.4 ? null : { x: s.x, z: -130.4, nara: 0.4 };
-  if (h.y > R2 + 2) return { x: s.x, z: -130.4, nara: 0.4 };
+  if (h.y > R3 - 0.3) return h.z < -146.4 ? null : { x: s.x, z: -147.4, nara: 0.4 };
+  if (h.y > R2 + 2) return { x: s.x, z: -147.4, nara: 0.4 };
   if (h.y > R2 + 0.9) return { x: s.x, z: s.z, nara: 0.3 };
   return Math.abs(h.x - l.x) > 0.5 && h.z < l.z + 2.6 ? { x: h.x, z: l.z + 2.9, nara: 0.4 } : Math.abs(h.x - l.x) > 0.5 ? { x: l.x, z: l.z + 2.9, nara: 0.4 } : { x: l.x, z: l.z, nara: 0.3 };
 }
@@ -262,39 +303,42 @@ const iLuften = (nr: number, ramp: number, dz = 0): Godis => { const q = SLADEN.
 const paBanan = (x: number, z: number): Godis => vid(3, x, banhojd(SLADEN, z) + 1, z);
 /** På en båge av norrsken. */
 const paBagen = (nr: number, vag: number, ...f: number[]): Godis[] => f.map((q) => { const [x, y, z] = kurva(FJALL.bagar[nr].vagar[vag], q); return vid(2, x, y + 0.8, z); });
+const paKanan = (...f: number[]): Godis[] => f.map((q) => { const [x, y, z] = kurva(FJALL.kanor[0].vag, q); return vid(0, x, y + 0.7, z); });
+/** I det stora hoppet, förbi månen. */
+const iHoppet = (...t: number[]): Godis[] => t.map((q) => { const [x, y, z] = flygvag(SLADEN.hopp, SLADEN.hopp.fran, q); return vid(3, x, y + 1.2, z); });
 /** Där den lilla svingar förbi, räknat från krokens vinkel. */
 const iSvingen = (nr: number, ...vinklar: number[]): Godis[] => vinklar.map((v) => { const { krok: [x, y, z], sving } = FJALL.repplatser[nr], l = Math.hypot(sving!.fran[0] - x, sving!.fran[1] - y); return vid(0, x + Math.sin(v) * l, y - Math.cos(v) * l + 0.6, z); });
 const D = { dold: true };
 const godis: Godis[] = [
   // Isväggen
   ...rad(0, 5, 0, -14, (i) => Math.sin(i * 1.2) * 2 - 0.4, A + 0.7), ...iSvingen(0, -0.3, 0.05, 0.4), vid(0, 1, 0.7, -20),
-  vid(0, 12.2, 5.8, -40), vid(0, 10.6, 5.4, -37.3), vid(0, 8, A + 0.8, -36.4), vid(0, 11, 7, -44.6), vid(0, 0, A + 0.7, -39.5),
-  ...iSvingen(1, -0.1, 0.35), vid(0, 8.4, 5.4, -54), vid(0, 11.4, 4.6, -54), ...rad(0, 3, -61, -65.6, (i) => 1.5 - i * 1.2, T + 0.7),
-  vid(0, 12, A + 0.7, 5, D), vid(0, 2.6, 0.7, -30.6, D), vid(0, 12.2, A + 0.7, -31, D), vid(0, -12, T + 0.7, -70, D),
+  ...paKanan(0.3, 0.6, 0.88), vid(0, 11, 7, -44.6), vid(0, 0, A + 0.7, -39.5),
+  ...iSvingen(1, -0.1, 0.35), vid(0, 8.4, 5.4, -71), vid(0, 11.4, 4.6, -71), ...rad(0, 3, -78, -82.6, (i) => 1.5 - i * 1.2, T + 0.7),
+  vid(0, 12, A + 0.7, 5, D), vid(0, 2.6, 0.7, -30.6, D), vid(0, 12.2, A + 0.7, -31, D), vid(0, -12, T + 0.7, -87, D),
   // Istunnlarna
-  ...rad(1, 3, -78, -81.6, () => 0, T + 0.7), vid(1, -4.6, T + 0.7, -82.6), vid(1, 5.2, T + 0.7, -83.4), vid(1, 10.4, T + 0.7, -81), vid(1, -10.6, T + 0.7, -80.6),
-  vid(1, -9, R2 + 0.7, -91), vid(1, 9, R2 + 0.7, -91), vid(1, 4.4, R2 + 0.7, -94.4), vid(1, -6, R2 + 0.7, -100), vid(1, -10.4, R2 + 0.7, -96.4), vid(1, 5, R2 + 0.7, -101.6),
-  vid(1, 0, R2 + 0.9, -106.6), vid(1, -5.4, R2 + 0.7, -111), vid(1, 3.4, R2 + 0.7, -111.6), vid(1, 10, R2 + 0.7, -112.4), vid(1, 2.4, R2 + 0.7, -122.4), vid(1, -3.2, R2 + 0.7, -124),
-  ...rad(1, 3, -132, -136.4, (i) => Math.sin(i * 1.5) * 1.4 - 0.5, R3 + 0.7),
-  vid(1, 12.2, T + 0.7, -85.6, D), vid(1, -12.2, R2 + 0.7, -90.6, D), vid(1, 12.2, R2 + 0.7, -121, D),
+  ...rad(1, 3, -95, -98.6, () => 0, T + 0.7), vid(1, -4.6, T + 0.7, -99.6), vid(1, 5.2, T + 0.7, -100.4), vid(1, 10.4, T + 0.7, -98), vid(1, -10.6, T + 0.7, -97.6),
+  vid(1, -9, R2 + 0.7, -108), vid(1, 9, R2 + 0.7, -108), vid(1, 4.4, R2 + 0.7, -111.4), vid(1, -6, R2 + 0.7, -117), vid(1, -10.4, R2 + 0.7, -113.4), vid(1, 5, R2 + 0.7, -118.6),
+  vid(1, 0, R2 + 0.9, -123.6), vid(1, -5.4, R2 + 0.7, -128), vid(1, 3.4, R2 + 0.7, -128.6), vid(1, 10, R2 + 0.7, -129.4), vid(1, 2.4, R2 + 0.7, -139.4), vid(1, -3.2, R2 + 0.7, -141),
+  ...rad(1, 3, -149, -153.4, (i) => Math.sin(i * 1.5) * 1.4 - 0.5, R3 + 0.7),
+  vid(1, 12.2, T + 0.7, -102.6, D), vid(1, -12.2, R2 + 0.7, -107.6, D), vid(1, 12.2, R2 + 0.7, -138, D),
   // Norrskensvägen
-  vid(2, -5, 13.1, -154.6), vid(2, 4.6, 13.1, -152), ...paBagen(0, 0, 0.25, 0.5, 0.75), vid(2, 0.6, R3 + 0.7, -164.6), ...paBagen(1, 0, 0.18, 0.4, 0.62, 0.84), ...paBagen(1, 1, 0.45, 0.75),
-  vid(2, -9.2, STJARN + 0.7, -182.4), vid(2, 4.6, I2 + 0.7, -188), ...paBagen(2, 0, 0.15, 0.38, 0.6, 0.82), vid(2, 0, KRON + 0.7, -208.8), ...paBagen(3, 0, 0.35, 0.7),
-  vid(2, -11.6, 13.1, -151, D), vid(2, -6, R3 + 0.7, -170, D), vid(2, 7.2, I2 + 0.7, -190.8, D), vid(2, 2, KRON + 0.7, -209, D),
+  vid(2, -5, 13.1, -171.6), vid(2, 4.6, 13.1, -169), ...paBagen(0, 0, 0.25, 0.5, 0.75), vid(2, 0.6, R3 + 0.7, -181.6), ...paBagen(1, 0, 0.18, 0.4, 0.62, 0.84), ...paBagen(1, 1, 0.45, 0.75),
+  vid(2, -9.2, STJARN + 0.7, -199.4), vid(2, 4.6, I2 + 0.7, -205), ...paBagen(2, 0, 0.15, 0.38, 0.6, 0.82), vid(2, 0, KRON + 0.7, -225.8), ...paBagen(3, 0, 0.35, 0.7),
+  vid(2, -11.6, 13.1, -168, D), vid(2, -6, R3 + 0.7, -187, D), vid(2, 7.2, I2 + 0.7, -207.8, D), vid(2, 2, KRON + 0.7, -226, D),
   // Släden
-  vid(3, 3.4, S + 0.7, -240), vid(3, 6.4, S + 0.7, -245), paBanan(-1.5, -276), iLuften(0, -3), paBanan(3, -302), iLuften(1, 3.2), paBanan(0.6, -327.4), iLuften(2, -3.6), iLuften(2, 3.6), paBanan(0, -357),
-  iLuften(3, 0, 1.4), iLuften(3, 0, -1.4), paBanan(0.4, -390), paBanan(0, -399), iLuften(4, 1.8), iLuften(4, -3.8), paBanan(0.6, -436),
-  vid(3, 0, 25.6, -478), vid(3, 0, 32.6, -492), vid(3, 0, 31.4, -502), vid(3, 3.6, TOPP + 0.7, -526),
-  vid(3, -11.6, S + 0.7, -236.6, D), vid(3, 11.4, S + 0.7, -247, D), vid(3, 9.4, TOPP + 0.7, -529, D), vid(3, -9, TOPP + 0.7, -526, D),
+  vid(3, 3.4, S + 0.7, -257), vid(3, 6.4, S + 0.7, -262), paBanan(-1.5, -293), iLuften(0, -3), paBanan(3, -319), iLuften(1, 3.2), paBanan(0.6, -370.4), iLuften(2, -3.6), iLuften(2, 3.6), paBanan(0, -400),
+  iLuften(3, 0, 1.4), iLuften(3, 0, -1.4), paBanan(0.4, -433), paBanan(0, -442), iLuften(4, 1.8), iLuften(4, -3.8), paBanan(0.6, -479),
+  ...iHoppet(0.25, 0.5, 0.75), vid(3, 3.6, TOPP + 0.7, -569),
+  vid(3, -11.6, S + 0.7, -253.6, D), vid(3, 11.4, S + 0.7, -264, D), vid(3, 9.4, TOPP + 0.7, -572, D), vid(3, -9, TOPP + 0.7, -569, D),
 ];
 
 export const norrskensfjallet = tomBana({
   id: 'norrskensfjallet', miljo: 'fjall', nr: 'Kapitel 6', namn: 'Norrskensfjället', nasta: { nr: 'Kapitel 7', namn: 'Månen' }, vissling: 3.5,
-  start: [0, A, 0], bredd: BREDD, zMin: -541, zMax: 12,
+  start: [0, A, 0], bredd: BREDD, zMin: -584, zMax: 12,
   scener: ['Isväggen', 'Istunnlarna', 'Norrskensvägen', 'Släden'],
-  block: MARKEN, godis, ben: [{ x: 10.2, y: 7.5, z: -57.3 }, { x: -2.6, y: R2 + 0.5, z: -116.4 }, { x: -8.5, y: STJARN + 0.5, z: -181.9 }],
-  skalar: [{ x: 3.2, y: A, z: 3, scen: 0 }, { x: -3.1, y: T, z: -66, scen: 1 }, { x: 3, y: R3, z: -140, scen: 2 }, { x: -3, y: S, z: -238.5, scen: 3 }, { x: -3, y: TOPP, z: -521, scen: 3 }],
-  sak: { x: 0, y: TOPP, z: -533, typ: 'halsduk' },
+  block: MARKEN, godis, ben: [{ x: 10.2, y: 7.5, z: -74.3 }, { x: -2.6, y: R2 + 0.5, z: -133.4 }, { x: -8.5, y: STJARN + 0.5, z: -198.9 }],
+  skalar: [{ x: 3.2, y: A, z: 3, scen: 0 }, { x: -3.1, y: T, z: -83, scen: 1 }, { x: 3, y: R3, z: -157, scen: 2 }, { x: -3, y: S, z: -255.5, scen: 3 }, { x: -3, y: TOPP, z: -564, scen: 3 }],
+  sak: { x: 0, y: TOPP, z: -576, typ: 'halsduk' },
   moment,
-  egna: fjallet(FJALL, [{ id: 'snobron', z: -34 }, { id: 'proppen', z: -76 }, { id: 'stoppet', z: -87 }, { id: 'kroken', z: -106 }, { id: 'stora', z: -127 }, { id: 'lilla', z: -127 }, ...FJALL.bagar.map((q) => ({ id: q.id, z: q.knut[2] - 1 })), { id: 'sladen', z: -500 }]),
+  egna: fjallet(FJALL, [{ id: 'snobron', z: -34 }, { id: 'slungan', z: -52 }, { id: 'proppen', z: -93 }, { id: 'stoppet', z: -104 }, { id: 'kroken', z: -123 }, { id: 'stora', z: -144 }, { id: 'lilla', z: -144 }, ...FJALL.bagar.map((q) => ({ id: q.id, z: q.knut[2] - 1 })), { id: 'sladen', z: -543 }]),
 });

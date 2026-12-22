@@ -23,6 +23,8 @@ export interface Tillagg {
   runt?(): [number, number, number][];
   /** Finns godiset eller guldbenet med det numret än? Falskt för det som ligger inlåst eller kommer senare. Då syns det inte och går inte att ta. */
   finns?(vad: 'godis' | 'ben', nr: number): boolean;
+  /** Ligger saken i slutet framme? Falskt så länge den är gömd, som under snö. */
+  sakFramme?(): boolean;
   /** Hur bra tassarna får fäste där hunden står: 1 är som vanligt, och nära 0 är blank is. */
   fotfaste?(h: HundLage, i: 0 | 1): number;
   /** Det som är löst just nu. Det sparas vid nästa skål. */

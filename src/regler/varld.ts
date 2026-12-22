@@ -1469,7 +1469,7 @@ export class Varld {
     const sak = this.bana.sak;
     if (sak) {
       // Vid skogskanten hinner pumpan smälla i trädet först, så att man ser det.
-      if (!this.sakHittad && (!this.bana.rull || this.rull.krasch > 0.8) && this.hundar.every((h) => Math.hypot(h.x - sak.x, h.z - sak.z) < 4)) {
+      if (!this.sakHittad && (!this.bana.rull || this.rull.krasch > 0.8) && (this.egna.sakFramme?.() ?? true) && this.hundar.every((h) => Math.hypot(h.x - sak.x, h.z - sak.z) < 4)) {
         this.sakHittad = true;
         this.hand('sak', sak.x, (sak.y ?? 0) + 0.6, sak.z);
         this.inre.forEach((q) => (q.ylTid = -99));
