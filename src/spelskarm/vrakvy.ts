@@ -106,6 +106,8 @@ function tyg(): G {
 /** Vraket med allt som rör sig i det. `g` vrids runt kölen. */
 export class Vrakvy {
   readonly g = new THREE.Group();
+  /** Allt i rummen. På långt håll syns bara skrovet, som en skugga i diset. */
+  readonly inne = new THREE.Group();
   private dorrar: Flock;
   private luckan: Flock;
   private fonstret: Flock;
@@ -119,6 +121,7 @@ export class Vrakvy {
   constructor(rot: THREE.Object3D, private u: Ubat) {
     const c = new THREE.Color(), del = (g: THREE.Object3D) => (this.g.add(g), g);
     rot.add(this.g);
+    this.g.add(this.inne);
     // Vraket är öppet mot oss. Däcken ska inte lägga rummen i skugga, det mörka görs av `morker`.
     const skrov = del(vrak(fast()));
     skrov.traverse((o) => (o.castShadow = false));
@@ -145,7 +148,7 @@ export class Vrakvy {
       ...Array.from({ length: 26 }, (_, i) => pa(cyl(0.15, 0.15, 0.05, i % 5 ? MASSING : '#ffe9a0', 9), (slump(i, 1) - 0.5) * 2.1, 1.02 + slump(i, 2) * 0.2, (slump(i, 3) - 0.4) * 1.1, [slump(i, 4) * 1.4, 0, slump(i, 5) * 1.2])), pa(ring(0.16, 0.06, MORKMASSING), 0, 0.62, 0.9),
     ]))) as THREE.Group;
     this.kista.position.set(0, KISTA.topp - 1.65, -0.3);
-    this.g.add(this.dorrar.g, this.luckan.g, this.fonstret.g, this.lyktor.g, this.hangmatta.g);
+    this.inne.add(this.dorrar.g, this.luckan.g, this.fonstret.g, this.lyktor.g, this.hangmatta.g, this.krona, this.kista);
   }
 
   rita(_t: number, dt: number) {

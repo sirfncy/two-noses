@@ -77,7 +77,8 @@ gl_FragColor=vec4(f,a*(1.-bort*.85)*smoothstep(3.,6.5,vD));
   m.castShadow = true;
   m.renderOrder = 2;
   const o = new THREE.Matrix4(), dit = new THREE.Vector3(), vrid = new THREE.Quaternion(), stor = new THREE.Vector3(), led = new THREE.Euler();
-  for (let i = 0; i < n; i++) m.setColorAt(i, new THREE.Color(FARG[i === maneter.length - 1 ? 0 : (i + 1) % 4]));
+  const farg = Array.from({ length: n }, (_, i) => new THREE.Color(FARG[i === maneter.length - 1 ? 0 : (i + 1) % 4]));
+  farg.forEach((f, i) => m.setColorAt(i, f));
   vy.rot.add(m);
   // På den stora ligger tassar: här ska båda upp.
   const stora = maneter.at(-1), tass = new THREE.Mesh(tassmarke('alla', 1.5), malat);
@@ -85,22 +86,30 @@ gl_FragColor=vec4(f,a*(1.-bort*.85)*smoothstep(3.,6.5,vD));
   let syns = 0;
   const sett = maneter.map((q) => q.tid), alla = [...maneter.map((q) => q.p.z), ...driver.map((q) => q[2])], [bort, fram] = [Math.min(...alla) - 16, Math.max(...alla) + 46];
   vy.uppdatera.push((t, dt) => {
-    // Alla ritas ihop, så fältet göms helt när hundarna är långt ifrån.
+    // Bara de som är framför kameran och inte för långt bort ritas.
     const mitt = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2;
     m.visible = mitt > bort && mitt < fram;
     if (!m.visible) return void (tass.visible = false);
+    let antal = 0;
+    const satt = (i: number, z: number, puls: number, tid: number, hart: number, drag: number) => {
+      if (z > mitt + 15 || z < mitt - 48) return;
+      m.setMatrixAt(antal, o);
+      m.setColorAt(antal, farg[i]);
+      liv.setXYZW(antal++, puls, tid, hart, drag);
+    };
     maneter.forEach((q, i) => {
       if (q.tid < sett[i]) bubblor.moln(q.p.x, q.y + 0.2, q.p.z, 10, 0.13, 2.2);
       sett[i] = q.tid;
-      m.setMatrixAt(i, o.compose(dit.set(q.p.x, q.y, q.p.z), vrid.setFromEuler(led.set(sin(t * 0.7 + i) * 0.05, i, cos(t * 0.6 + i) * 0.05)), stor.setScalar(q.p.r)));
-      liv.setXYZW(i, i * 2.1, Math.min(9, q.tid), q.hart, 0);
+      o.compose(dit.set(q.p.x, q.y, q.p.z), vrid.setFromEuler(led.set(sin(t * 0.7 + i) * 0.05, i, cos(t * 0.6 + i) * 0.05)), stor.setScalar(q.p.r));
+      satt(i, q.p.z, i * 2.1, Math.min(9, q.tid), q.hart, 0);
     });
     driver.forEach(([x, y, z, r], k) => {
       const i = maneter.length + k, f = t * 0.09 + k * 1.7, slag = sin(t * 1.9 + k * 1.3 - 0.8);
-      m.setMatrixAt(i, o.compose(dit.set(x + sin(f) * 2.2, y + sin(f * 1.7) * 1.3 + slag * 0.14, z + cos(f * 0.8) * 2), vrid.setFromEuler(led.set(cos(f) * 0.22, k, sin(f * 1.3) * 0.25)), stor.setScalar(r)));
-      liv.setXYZW(i, k * 1.3, 9, 0, sin(f) * 0.5);
+      o.compose(dit.set(x + sin(f) * 2.2, y + sin(f * 1.7) * 1.3 + slag * 0.14, z + cos(f * 0.8) * 2), vrid.setFromEuler(led.set(cos(f) * 0.22, k, sin(f * 1.3) * 0.25)), stor.setScalar(r));
+      satt(i, z, k * 1.3, 9, 0, sin(f) * 0.5);
     });
-    m.instanceMatrix.needsUpdate = liv.needsUpdate = true;
+    m.count = antal;
+    m.instanceMatrix.needsUpdate = liv.needsUpdate = m.instanceColor!.needsUpdate = true;
     if (!stora) return;
     const { hundar } = vy.v, visa = !vy.film && hundar.some((h) => Math.hypot(h.x - stora.p.x, h.z - stora.p.z) < 11) && hundar.some((h) => h.y < 6 && h.z > stora.p.z - 5) && stora.tid > 0.6;
     syns += ((visa ? 1 : 0) - syns) * Math.min(1, dt * 8);

@@ -101,7 +101,7 @@ class Blackfisken {
   /** Här håller den guldbenet, i världen. */
   readonly ben = new THREE.Vector3();
   get synlig() {
-    return this.g.visible && this.vrak.visible;
+    return this.g.visible && this.vrak.visible && !!this.vrak.parent?.visible;
   }
   private g = new THREE.Group();
   private kropp = new THREE.Group();
@@ -209,9 +209,9 @@ export class Fard {
     const u = hav.ubat!, { rot } = vy;
     this.vrak = new Vrakvy(rot, u);
     this.form = new Ubatsform(rot);
-    this.radda = new Radda(this.vrak.g, u);
-    this.muranan = new Muranan(this.vrak.g, u);
-    this.blackfisken = new Blackfisken(this.vrak.g, u);
+    this.radda = new Radda(this.vrak.inne, u);
+    this.muranan = new Muranan(this.vrak.inne, u);
+    this.blackfisken = new Blackfisken(this.vrak.inne, u);
     this.lyktor = new Lyktmaneter(vy, u);
     this.valen = new Valen(rot, u);
     const mark = new THREE.Group();
@@ -265,8 +265,10 @@ export class Fard {
   }
 
   rita(kam: THREE.PerspectiveCamera, hundar: readonly Hund[], slang: Slangvy, t: number, dt: number) {
-    const { vy, form } = this, u = this.hav.ubat!, { v } = vy, mitt = (v.hundar[0].z + v.hundar[1].z) / 2, nara = mitt < -214;
-    form.visa(nara);
+    const { vy, form } = this, u = this.hav.ubat!, { v } = vy, mitt = (v.hundar[0].z + v.hundar[1].z) / 2, nara = mitt < -222, tatt = mitt < -243;
+    // Före blåsfisken står kammen i vägen. Då räcker skrovet.
+    form.visa(tatt);
+    this.vrak.inne.visible = tatt;
     if (!nara) {
       this.vrak.g.visible = false;
       this.stiga.forEach((s) => s.rita(t, dt, null, false));
