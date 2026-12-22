@@ -8,7 +8,7 @@ import { figur, Rorelse, type Hallning } from './hund';
 import { runt, spela } from './inspelat';
 import { akning, blanda, klam, mellan, mjuk, type Nyckel, type P3 } from './kameravag';
 import { brus, ljud, tonen } from './ljud';
-import { Landningen } from './manlandning';
+import { dyker, Landningen } from './manlandning';
 import { klotfalt, mala, nat, ruta } from './mjuk';
 import { Natthimmel } from './natthimmel';
 import { FONSTER, Raket, radie } from './raket';
@@ -31,8 +31,8 @@ export const BILD = { topp: 0, lucka: 4.3, kabin: 7.9, start: 11, sken: 13, rymd
 const T = {
   /** Två små klumpar faller, och sedan allt på en gång. En våg av snö rullar över hundarna, lampan tänds i fönstret, och de skakar av sig. */
   topp: { klumpar: [0.95, 1.5], ras: [1.8, 2.8], vag: [2.4, 2.95], tackt: [2.86, 2.66], lampa: 3.2, skakar: [3.6, 4.15] },
-  /** Luckan öppnas. Den lilla hoppar in, den stora fastnar, kommer loss, och luckan stängs. */
-  lucka: { oppnas: [0.08, 0.72], springer: [0.5, 1.0], hoppar: [1.42, 2.02], inne: [1.8, 3.1], fast: 2.38, stangs: [3.18, 3.4] },
+  /** Luckan öppnas. Den lilla hoppar in, den stora fastnar, och den lilla tittar ut genom fönstret på honom. Så kommer han loss, och luckan stängs. */
+  lucka: { oppnas: [0.08, 0.72], springer: [0.5, 1.0], hoppar: [1.42, 2.02], inne: [1.8, 3.1], fast: 2.38, tittar: [2.42, 3.06], stangs: [3.18, 3.4] },
   /** Den lilla sätter sig på knappen, och lamporna slocknar en i taget. */
   kabin: { tryck: 0.82, lampor: [1.62, 2.1, 2.58] },
   /** Motorn tänds, raketen tar sats och lyfter. */
@@ -52,7 +52,7 @@ const kurva = (...p: P3[]) => new THREE.CatmullRomCurve3(p.map((q) => V3(...q)),
 const paSnon = (x: number, z: number): P3 => [x, hojd(x, z), z];
 
 /** Vad en hund gör just nu: var den är, hur den är vänd och vad den har för sig. */
-interface Pose extends Partial<Hallning> { p: V; v: number; /** Nosen uppåt. */ stig?: number; /** Runt sin egen längd. */ roll?: number; /** Vart den tittar. */ mal?: V | null; sitter?: number; /** Bakbenen sparkar i luften. */ spark?: number; /** Hur viktlös den är. */ svav?: number; /** Den följer med raketen och rör sig inte själv. */ medfoljer?: boolean; /** Öronen far upp. */ hapen?: number; dold?: boolean; skala?: number }
+interface Pose extends Partial<Hallning> { p: V; v: number; /** Nosen uppåt. */ stig?: number; /** Runt sin egen längd. */ roll?: number; /** Vart den tittar. */ mal?: V | null; sitter?: number; /** Bakbenen sparkar i luften. */ spark?: number; /** Frambenen rakt fram. */ dyk?: number; /** Hur viktlös den är. */ svav?: number; /** Den följer med raketen och rör sig inte själv. */ medfoljer?: boolean; /** Öronen far upp. */ hapen?: number; dold?: boolean; skala?: number }
 interface Hunden { f: ReturnType<typeof figur>; ror: Rorelse; mossa: THREE.Group; p: V; v: number; mitt: number; luft: boolean }
 
 /** En snömössa på huvudet och längs ryggen, formad efter hunden själv. */
@@ -269,7 +269,7 @@ export class Raketresan implements Resa {
     };
   }
   private vidLuckan(i: 0 | 1, s: number): Pose {
-    const golv = 0.985, { springer, hoppar, inne, fast } = T.lucka, inat = PLATS.vinkel + PI, avstamp = i ? 2.35 : 2.05, hopp = hoppar[i];
+    const golv = 0.985, { springer, hoppar, inne, fast, tittar } = T.lucka, inat = PLATS.vinkel + PI, avstamp = i ? 2.35 : 2.05, hopp = hoppar[i];
     const vag = i ? kurva(paSnon(-2.3, 2.9), paSnon(0.4, 3.3), framfor(3.1, 0, 0.16).toArray(), framfor(avstamp).toArray()) : kurva(paSnon(-2.2, 2.1), paSnon(0.6, 2.5), framfor(3, 0, -0.1).toArray(), framfor(avstamp).toArray());
     if (s < hopp) {
       const f = klam((s - springer[i]) / (hopp - springer[i])), p = vag.getPointAt(f), r = vag.getTangentAt(klam(f, 0.01, 0.99));
@@ -277,20 +277,24 @@ export class Raketresan implements Resa {
       return { p, v: atan2(r.x, r.z), fart: f > 0 ? 1 : 0 };
     }
     if (!i) {
-      const h = klam((s - hopp) / 0.38), p = framfor(blanda(avstamp, -0.1, h), blanda(0, golv, h) + 0.6 * 4 * h * (1 - h));
-      return { p, v: inat, luft: h < 1, dold: s > inne[0] + 0.12 };
+      const h = klam((s - hopp) / 0.38), p = framfor(blanda(avstamp, -0.1, h), blanda(0, golv, h) + 0.5 * 4 * h * (1 - h));
+      if (s < tittar[0]) return { p, v: inat, luft: h < 1, dold: s > inne[0] + 0.12 };
+      // Uppe i fönstret dyker den lilla upp, ser baken på sin vän och lägger huvudet på sned. Sedan dyker den ner och drar.
+      const uppe = mjuk(s, tittar[0], tittar[0] + 0.16) * (1 - mjuk(s, tittar[1] - 0.12, tittar[1])), ner = mjuk(s, tittar[0] + 0.2, tittar[0] + 0.32), sned = mjuk(s, tittar[0] + 0.3, tittar[0] + 0.42);
+      this.raket.g.updateMatrixWorld(true);
+      return { p: this.raket.kropp.localToWorld(V3(-0.04, FONSTER.y - 0.72 - 0.75 * (1 - uppe) + 0.04 * ner, radie(FONSTER.y) - 0.74)), v: this.raket.g.rotation.y, roll: -0.2 * sned, medfoljer: true, hapen: 0.75 * ner, dold: s > tittar[1], mal: this.raket.kropp.localToWorld(V3(0, blanda(3, 1.2, ner), blanda(5, 1.7, ner))) };
     }
-    // Den stora hoppar, fastnar med magen på tröskeln och bakbenen i luften, tar sats och ploppar in.
+    // Den stora dyker in med nosen först, fastnar med magen på tröskeln och bakbenen i luften, tar sats och ploppar in.
     const h = klam((s - hopp) / 0.36), sprattlar = mellan(s, fast - 0.04, inne[1] - 0.12, 0.08), sats = mellan(s, inne[1] - 0.26, inne[1] - 0.02, 0.1), in_ = mjuk(s, inne[1] - 0.05, inne[1] + 0.12);
-    const p = framfor(blanda(avstamp, 1.12, h) + sprattlar * (0.035 * sin(s * 21) - 0.05 * klam((s - fast) / 0.6)) + sats * 0.12 - in_ * 1.35, blanda(0, golv - 0.1, h) + 0.46 * 4 * h * (1 - h) + sprattlar * 0.03 * abs(sin(s * 21)));
-    return { p, v: inat + sprattlar * 0.09 * sin(s * 10.5), luft: h < 1, ligger: 0.6 * mjuk(h, 0.7, 1), spark: mjuk(h, 0.75, 1) * (1 - in_), stig: -0.1 * mjuk(h, 0.7, 1), dold: s > inne[1] + 0.13 };
+    const p = framfor(blanda(avstamp, 0.95, h) + sprattlar * (0.035 * sin(s * 21) - 0.05 * klam((s - fast) / 0.6)) + sats * 0.12 - in_ * 1.05, 0.3 * in_ + 0.95 * mjuk(h, 0, 0.46) - 0.18 * mjuk(h, 0.85, 1) + sprattlar * 0.03 * abs(sin(s * 21)));
+    return { p, v: inat + sprattlar * 0.09 * sin(s * 10.5), luft: h < 1, ligger: blanda(mjuk(h, 0.2, 0.5), 0.6, mjuk(h, 0.85, 1)), dyk: mjuk(h, 0.1, 0.4), spark: mjuk(h, 0.75, 1) * (1 - in_), stig: 0.22 * mellan(h, -0.2, 0.5, 0.25) - 0.05 * mjuk(h, 0.8, 1) + 0.4 * mjuk(in_, 0.6, 1), dold: s > inne[1] + 0.13 };
   }
   private iKabinen(i: 0 | 1, s: number): Pose {
     const k = KNAPPEN, { tryck, lampor } = T.kabin, ner = this.tryck(s) * k.ner, [a, b, c] = lampor, lampa = V3(s < a + 0.2 ? -0.68 : s < b + 0.2 ? 0 : 0.68, 3.2, -2.2), skak = mjuk(s, c, c + 0.4), mote = s > c + 0.22;
     if (i) {
-      const q = SATEN[1], h = klam((s - 0.08) / 0.4), p = V3(blanda(2.15, q.x, h), blanda(0, q.topp + 0.03, h) + 0.5 * 4 * h * (1 - h), blanda(2.1, q.z + 0.02, h));
+      const q = SATEN[1], h = klam((s - 0.08) / 0.4), p = V3(blanda(2.15, q.x, min(1, h * 1.2)), blanda(0, q.topp + 0.03, h) + 0.6 * 4 * h * (1 - h), blanda(2.1, q.z + 0.06, h) + 0.1 * mellan(s, 0.3, 0.6, 0.12));
       // Den tittar på den lilla, länge, och sedan på lamporna. När allt skakar tittar de på varandra.
-      return { p, v: blanda(PI + 0.4, -0.34, mjuk(h, 0.15, 0.95)), luft: h < 1, sitter: mjuk(s, 0.4, 0.72), ligger: 0.25 * skak, hapen: 0.6 * mjuk(s, c + 0.3, c + 0.42), mal: s < tryck + 0.12 ? V3(0.6, 1.4, 6) : s < a + 0.05 || mote ? V3(k.x, 1.0, k.z) : lampa };
+      return { p, v: blanda(PI + 0.4, -0.34, mjuk(h, 0.15, 0.95)), luft: h < 1, sitter: mjuk(s, 0.36, 0.62), ligger: 0.25 * skak, hapen: 0.6 * mjuk(s, c + 0.3, c + 0.42), mal: s < tryck + 0.12 ? V3(0.6, 1.4, 6) : s < a + 0.05 || mote ? V3(k.x, 1.0, k.z) : lampa };
     }
     const sats = V3(0.02, 0, 1.75), h = klam((s - 0.42) / (tryck - 0.42)), hopp = klam((s - tryck - 0.3) / 0.3);
     if (s < 0.42) { const p = V3(0.9, 0, 3.6).lerp(sats, s / 0.42); return { p, v: atan2(sats.x - 0.9, sats.z - 3.6), fart: 1 }; }
@@ -305,9 +309,9 @@ export class Raketresan implements Resa {
     const { raket: r } = this, s = t - BILD.sken, nara = s < 0 ? 0.2 : mjuk(s, T.sken.nosar + i * 0.12, T.sken.nosar + 0.4 + i * 0.12), k = i ? 1 : -1, sk = i ? 0.84 : 0.94;
     // Den lilla är längst ner till vänster och den stora över den till höger, så att båda får plats.
     r.g.updateMatrixWorld(true);
-    const p = r.kropp.localToWorld(V3(k * (i ? 0.19 : 0.2), FONSTER.y + (i ? 0.1 : -0.1) + sin(t * 2.3 + i * 2) * 0.012, radie(FONSTER.y) - (i ? 0.87 : 0.565) * sk - (i ? 0.07 : 0.01) - 0.2 * (1 - nara)));
+    const p = r.kropp.localToWorld(V3(k * (i ? 0.22 : 0.235), FONSTER.y + (i ? 0.14 : -0.14) + sin(t * 2.3 + i * 2) * 0.012, radie(FONSTER.y) - (i ? 0.87 : 0.565) * sk - (i ? 0.05 : 0.01) - 0.1 * (1 - nara)));
     p.y -= (i ? 1.13 : 0.73) * sk;
-    return { p, v: r.g.rotation.y - k * (0.24 - 0.1 * nara), roll: -k * 0.1 * nara, mal: r.kropp.localToWorld(V3(sin(t * 1.3 + i) * 0.7, FONSTER.y + 0.4 + sin(t * 0.9 + i * 2) * 0.8, 6)), skala: sk, medfoljer: true, hapen: s > T.sken.tyst + 0.1 ? 0.5 : 0 };
+    return { p, v: r.g.rotation.y - k * 0.1, roll: -k * 0.1 * nara, mal: r.kropp.localToWorld(V3(sin(t * 1.3 + i) * 0.7, FONSTER.y + 0.4 + sin(t * 0.9 + i * 2) * 0.8, 6)), skala: sk, medfoljer: true, hapen: s > T.sken.tyst + 0.1 ? 0.5 : 0 };
   }
   /** Benets väg genom kabinen, och hur det snurrar. */
   private benet(s: number): V {
@@ -352,6 +356,7 @@ export class Raketresan implements Resa {
       f.g.scale.y *= q.ligger || q.svav ? 1 : strack;
       if (q.sitter) sitter({ f }, q.sitter);
       if (q.svav) this.svavar(d, i, t);
+      if (q.dyk) dyker(f, q.dyk);
       if (q.spark) for (const { m, fram, sida } of f.ben) if (fram < 0) m.rotation.x = blanda(m.rotation.x, 0.75 + sin(t * 25 + sida * 1.5) * 0.7, q.spark);
       if (q.spark) f.svans.rotation.y = sin(t * 22) * 0.9, f.svans.rotation.x = 0.35 * q.spark;
       if (q.hapen) this.hapen(d, q.hapen);

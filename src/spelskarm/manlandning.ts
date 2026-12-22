@@ -4,7 +4,7 @@ import type { HundLage, Varld } from '../regler/varld';
 import { RAKET } from '../varldar/manen';
 import { slump } from './former';
 import type { Bilden } from './kapitelvy';
-import { akning, blanda, blanda3, klam, mjuk, type Nyckel, type P3 } from './kameravag';
+import { akning, blanda, klam, mjuk, type Nyckel, type P3 } from './kameravag';
 import { brus, ljud, tonen } from './ljud';
 import { spela } from './inspelat';
 import { manen, raketen } from './manen';
@@ -16,8 +16,15 @@ const { sin, cos, PI, abs, max } = Math;
 const MARK = 1.5, STUDS: [fran: number, tid: number, hojd: number][] = [[MARK, 0.98, 1.15], [MARK + 0.98, 0.58, 0.4]], STILL = MARK + 1.56;
 /** Luckan öppnas, och hundarna svävar ut en i taget. */
 const LUCKA = [STILL - 0.16, STILL + 0.3], UT = [STILL + 0.18, STILL + 1.02], SVAV = [1.42, 1.4];
+/** Där de är innanför luckan: så långt från raketens mitt, och så högt upp. Den stora dyker ut, med benen utsträckta. */
+const INNE = 0.25, TROSKEL = [1, 0.94];
 const SLUT = 6;
 const FOV = 36;
+
+/** Frambenen rakt fram och bakbenen rakt bak, som när man dyker. */
+export function dyker({ ben }: Pick<Bilden['hundar'][number]['f'], 'ben'>, k: number) {
+  if (k > 0) for (const { m, fram, sida } of ben) m.rotation.x = blanda(m.rotation.x, fram > 0 ? -1.75 : 1.6, k), m.rotation.z = blanda(m.rotation.z, sida * 0.08, k);
+}
 
 /**
  * Slutet på raketresan, i kapitlets egen värld. Raketen kommer ner med fenorna före, studsar två gånger i ett moln av stoft och öppnar luckan.
@@ -29,8 +36,12 @@ export class Landningen implements Framkomst {
   private start: HundLage[];
   private gjort = new Set<string>();
   private rok = 0;
-  /** Ringarna under hundarna syns först när de har landat. */
-  private ringar = (bild: Bilden) => bild.hundar.forEach((h, i) => (h.m.visible = this.t >= UT[i] + SVAV[i]));
+  /** Ringarna under hundarna syns först när de har landat, och de dyker ut genom luckan. */
+  private ringar = (bild: Bilden) => bild.hundar.forEach((h, i) => {
+    h.m.visible = this.t >= UT[i] + SVAV[i];
+    h.hallning = { ...h.hallning, ligger: this.hukar(i) };
+    dyker(h.f, this.hukar(i));
+  });
   constructor(private v: Varld, private vy: Pick<Varldsvy, 'film' | 'uppdatera'>, private stot: (kraft: number) => void = () => {}) {
     this.start = v.hundar.map((h) => ({ ...h }));
     this.fore = this.start;
@@ -97,17 +108,32 @@ export class Landningen implements Framkomst {
     this.en('lucka', LUCKA[1], () => (ljud.duns(0.32), brus(0.2, 500, 0.2)));
     UT.forEach((s, i) => (this.en(`ut${i}`, s, () => tonen(i ? 262 : 392, i ? 494 : 740, 0.7, { typ: 'sine', styrka: 0.1 })), this.en(`ner${i}`, s + SVAV[i], () => (ljud.duns(i ? 0.24 : 0.16), brus(0.3, 460, 0.16)))));
   }
+  /** Hur mycket en hund hukar och sträcker ut sig, 0–1. */
+  hukar(i: number) {
+    const f = (this.t - UT[i]) / SVAV[i];
+    return mjuk(this.t, UT[i] - 0.2, UT[i] - 0.05) * (1 - mjuk(f, 0.2, 0.36));
+  }
   private hundarna(t: number, dt: number) {
     const simmar = (this.v.egna as { simmar?: boolean[] } | null)?.simmar, [sx, sz] = [sin(RAKET.vinkel), cos(RAKET.vinkel)], y0 = this.hojd(t), kast = (this.hojd(t + 0.02) - y0) / 0.02;
     this.fore = this.v.hundar.map((h, i) => {
-      const forr = { ...h }, hem = this.start[i], f = klam((t - UT[i]) / SVAV[i]), steg = max(dt, 1e-3), ute = t >= UT[i];
-      // De tittar ut genom fönstret medan raketen studsar, och flyter upp och ner där inne. Sedan går de ner till luckan.
-      const ner_ = mjuk(t, UT[i] - 0.5, UT[i] - 0.05), sida = (i ? 0.17 : -0.2) * (1 - ner_), in_ = blanda(i ? 0.02 : 0.3, 0.25, ner_), fonster = 2.64 - (i ? 1.05 : 0.86) - klam(kast * 0.09, -0.16, 0.16);
-      const fran: P3 = [RAKET.x + sx * in_ + sz * sida, blanda(fonster, 1.02, ner_) + (ute ? 0 : y0), RAKET.z + sz * in_ - sx * sida], [x, , z] = blanda3(fran, [hem.x, hem.y, hem.z], f);
-      // En lång, låg båge som bromsar in mot marken.
-      const y = blanda(fran[1], hem.y, f) + (i ? 1.75 : 1.45) * 4 * f * (1 - f) * (1 - 0.18 * f), ner = f >= 1, ut = Math.atan2(hem.x - fran[0], hem.z - fran[2]), vinkel = ut + Math.atan2(sin(hem.vinkel - ut), cos(hem.vinkel - ut)) * mjuk(f, 0.35, 1);
-      Object.assign(h, { ombord: ute ? '' : 'film', paMarken: ner, x, y, z, vx: ute && !ner ? (x - forr.x) / steg : 0, vy: ute && !ner ? (y - forr.y) / steg : 0, vz: ute && !ner ? (z - forr.z) / steg : 0, vinkel: ute ? vinkel : RAKET.vinkel + (i ? -0.12 : 0.16) * (1 - ner_) });
-      if (simmar) simmar[i] = ute && f > 0.12 && f < 0.9;
+      const forr = { ...h }, hem = this.start[i], u = klam((t - UT[i]) / SVAV[i]), steg = max(dt, 1e-3), ute = t >= UT[i], ner = u >= 1;
+      let x: number, y: number, z: number, vinkel: number;
+      if (!ute) {
+        // De tittar ut genom fönstret medan raketen studsar, och flyter upp och ner där inne. Sedan går de ner till luckan.
+        const ner_ = mjuk(t, UT[i] - 0.5, UT[i] - 0.05), sida = (i ? 0.17 : -0.2) * (1 - ner_), in_ = blanda(i ? 0.02 : 0.3, INNE, ner_), fonster = 2.64 - (i ? 1.05 : 0.86) - klam(kast * 0.09, -0.16, 0.16);
+        [x, y, z] = [RAKET.x + sx * in_ + sz * sida, blanda(fonster, TROSKEL[i], ner_) + y0, RAKET.z + sz * in_ - sx * sida];
+        vinkel = RAKET.vinkel + (i ? -0.12 : 0.16) * (1 - ner_);
+      } else {
+        // Först rakt ut genom luckan. Där utanför tar de sats, svävar i en båge och svänger in mot sin plats.
+        const f = u * (1.3 - 0.3 * u), [ax, az] = [RAKET.x + sx * INNE, RAKET.z + sz * INNE], [cx, cz] = [RAKET.x + sx * 2.9, RAKET.z + sz * 2.9], T = SVAV[i], sats = (q: number) => q * q / (q + 0.1), q = max(0, u - 0.2) * T, hel = 0.8 * T;
+        x = (1 - f) ** 2 * ax + 2 * f * (1 - f) * cx + f * f * hem.x;
+        z = (1 - f) ** 2 * az + 2 * f * (1 - f) * cz + f * f * hem.z;
+        y = max(hem.y, TROSKEL[i] + ((4.4 * hel * hel + hem.y - TROSKEL[i]) / sats(hel)) * sats(q) - 4.4 * q * q);
+        const langs = Math.atan2((1 - f) * (cx - ax) + f * (hem.x - cx), (1 - f) * (cz - az) + f * (hem.z - cz));
+        vinkel = langs + Math.atan2(sin(hem.vinkel - langs), cos(hem.vinkel - langs)) * mjuk(f, 0.4, 1);
+      }
+      Object.assign(h, { ombord: ute ? '' : 'film', paMarken: ner, x, y, z, vx: ute && !ner ? (x - forr.x) / steg : 0, vy: ute && !ner ? (y - forr.y) / steg : 0, vz: ute && !ner ? (z - forr.z) / steg : 0, vinkel });
+      if (simmar) simmar[i] = ute && u > 0.3 && u < 0.9;
       return { ...forr, vinkel: dt ? h.vinkel - (Math.atan2(sin(h.vinkel - forr.vinkel), cos(h.vinkel - forr.vinkel)) * INST.steg) / dt : h.vinkel };
     });
   }
