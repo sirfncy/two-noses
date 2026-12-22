@@ -84,6 +84,9 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.96,.99,1.),clamp(skum,0.,1.)*.85*sku
     forsar.value += ((vat.value - fore > 0.5 * dt ? 1 : damt ? 0.55 + Math.sin(tiden.value * 5) * 0.25 : 0) - forsar.value) * Math.min(1, dt * 4);
     vada(dt);
     utlopp.jamn.value = mjuk(0.86, 1, q.dike);
+    // Det forsar där vattnet är på väg fram, och lite vid röret från tanken.
+    const [h0, h1] = v.hundar, rornara = klam(1 - Math.hypot((h0.x + h1.x) / 2 - rx, (h0.z + h1.z) / 2 - rz) / 12);
+    ljud.fors(grupp.visible ? Math.max(forsar.value, 0.45 * rornara) : 0);
     if (!grupp.visible) return;
     // Stänk där strålen landar i dammen, framför vattnet medan det rinner och där det faller ner i diket.
     if ((stank -= dt) < 0) {

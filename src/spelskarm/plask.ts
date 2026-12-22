@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { boll, BRUS, farga, glsl, hud, konturform, kontur, pa, skumfarg, slump, ihop } from './former';
+import { ljud } from './ljud';
 import type { Varldsvy } from './varldsvy';
 
 type P3 = [number, number, number];
@@ -125,6 +126,21 @@ export function skumkrans(r: number, nr = 0) {
     return farga(hud([rad(ut, 0.09), rad(in_, 0)], true, false), f);
   };
   return new THREE.Mesh(ihop([lager(r * 0.7, r + 0.62, 0.02, '#8fdaf0'), lager(r * 0.7, r + 0.24, 0.04, '#e4f9fd')]), skumfarg);
+}
+
+/** Vattnet porlar när hundarna är nära en strand, och mest när de är ute på det. Ett torrt dike är tyst. */
+export function porlet(vy: Varldsvy) {
+  const marker = vy.v.bana.block.filter((q) => q.typ === 'mark').sort((a, b) => b.z - a.z), sund: [fran: number, till: number][] = [];
+  marker.forEach((q, i) => {
+    const nasta = marker[i + 1], fran = q.z - q.d / 2, till = nasta && nasta.z + nasta.d / 2;
+    if (nasta && fran - till > 1) sund.push([fran, till]);
+  });
+  vy.uppdatera.push(() => {
+    const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2;
+    let bort = 10;
+    for (const [fran, till] of sund) if (vy.vattenyta(0, (fran + till) / 2) > YTA - 0.3) bort = Math.min(bort, z > fran ? z - fran : z < till ? till - z : 0);
+    ljud.porla((1 - bort / 10) ** 1.5);
+  });
 }
 
 /** Banans plask. Två räcker: hundarna kan ramla i samtidigt. */

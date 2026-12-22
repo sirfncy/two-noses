@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { kant, kanter, type Bana, type Block } from '../regler/bana';
 import { angsblomma, blomform, boll, cyl, farga, ihop, malat, markfarg, markkontur, pa, piller, sak, skumfarg, slump, storblad, stra, utanSkugga, vajande, type Farg } from './former';
+import { vaxplats } from './stenmur';
 import type { Pensel, Varldsvy } from './varldsvy';
 
 type G = THREE.BufferGeometry;
@@ -44,28 +45,32 @@ export function tradgardsmark(vy: Varldsvy, b: Bana, q: Block, i: number, { stor
   g.add(utanSkugga(sak(matta, 0, markfarg)), markkontur(matta, 0.09), utanSkugga(sak(jord, 0)), skum);
   vy.rot.add(g);
   vy.bitar.push({ g, z: q.z, d: q.d });
+  // På muren och i den lösa jorden växer inget, och på gräsbanken står allt lite högre upp.
+  const vax = vaxplats(b);
   // Vid stranden är hörnen rundade, så där växer inget längs sidan.
   const torrt = (z: number) => !(fri.fram && z > z0 - 3) && !(fri.bak && z < z1 + 3);
   for (let z = z0 - 0.4, n = 0; z > z1; z -= 0.55, n++)
     if (torrt(z))
-      for (const s of [-1, 1]) for (const r of [0, 1]) in_(z, gras(s * (q.b / 2 + 0.7 + r * 1.6 + slump(n, r) * 0.8), z, 3 + slump(n, 4 + r + s) * 4.5, n * 3 + r, q.topp));
+      for (const s of [-1, 1]) for (const r of [0, 1]) in_(z, gras(s * (q.b / 2 + 0.7 + r * 1.6 + slump(n, r) * 0.8), z, 3 + slump(n, 4 + r + s) * 4.5, n * 3 + r, q.topp + (vax(99, z) ?? 0)));
   // Små tuvor av tunna strån, utan kontur så att marken förblir lugn.
   for (let n = 0; n < q.d * 1.1; n++) {
-    const z = z1 + slump(n, i) * q.d, x = (slump(n, 9 + i) < 0.5 ? -1 : 1) * (3.4 + slump(n, 8) * 10);
-    smatt(z, ...[-1, 0, 1, 2].map((k) => pa(stra(0.45 + slump(n, k + 20) * 0.45, k * 0.16, STRAN[(n + k + 3) % 3], 0.06), x + k * 0.1, q.topp - 0.02, z + slump(k, n) * 0.16, [0, slump(n, 3), 0])));
+    const z = z1 + slump(n, i) * q.d, x = (slump(n, 9 + i) < 0.5 ? -1 : 1) * (3.4 + slump(n, 8) * 10), y = vax(x, z);
+    if (y === null) continue;
+    smatt(z, ...[-1, 0, 1, 2].map((k) => pa(stra(0.45 + slump(n, k + 20) * 0.45, k * 0.16, STRAN[(n + k + 3) % 3], 0.06), x + k * 0.1, q.topp + y - 0.02, z + slump(k, n) * 0.16, [0, slump(n, 3), 0])));
   }
   // Ängsblommor i klungor, småsten längs stigen och stora blad, svampar och vass i kanten.
   for (let n = 0; n < q.d * 0.45; n++) {
-    const z = z1 + 1.5 + slump(n, i + 30) * (q.d - 3), s = slump(n, i + 31) < 0.5 ? -1 : 1, x = s * (3.6 + slump(n, i + 32) * (q.b / 2 - 4)), f = ANG[Math.floor(slump(n, i + 33) * 4)];
-    for (let k = 0; k < 4; k++) smatt(z, pa(angsblomma(0.22 + slump(n, k) * 0.25, f), x + (slump(k, n) - 0.5) * 1.5, q.topp, z + (slump(k, n + 9) - 0.5) * 1.3, [0, slump(n, k) * 6, 0]));
+    const z = z1 + 1.5 + slump(n, i + 30) * (q.d - 3), s = slump(n, i + 31) < 0.5 ? -1 : 1, x = s * (3.6 + slump(n, i + 32) * (q.b / 2 - 4)), f = ANG[Math.floor(slump(n, i + 33) * 4)], y = vax(x, z);
+    if (y === null) continue;
+    for (let k = 0; k < 4; k++) smatt(z, pa(angsblomma(0.22 + slump(n, k) * 0.25, f), x + (slump(k, n) - 0.5) * 1.5, q.topp + y, z + (slump(k, n + 9) - 0.5) * 1.3, [0, slump(n, k) * 6, 0]));
   }
   for (let n = 0; n < q.d * 0.7; n++) {
-    const z = z1 + 2 + slump(n, i + 40) * (q.d - 4), s = n % 2 ? 1 : -1, st = 0.07 + slump(n, i + 41) * 0.13;
-    smatt(z, pa(boll(st, n % 3 ? '#cfc6b4' : '#b3a894', 7), Math.sin(z * 0.2) * 0.7 + s * (1.45 + slump(n, 42) * 0.8), q.topp, z, [0, n, 0], [1.3, 0.6, 1]));
+    const z = z1 + 2 + slump(n, i + 40) * (q.d - 4), s = n % 2 ? 1 : -1, st = 0.07 + slump(n, i + 41) * 0.13, y = vax(0, z);
+    if (y !== null) smatt(z, pa(boll(st, n % 3 ? '#cfc6b4' : '#b3a894', 7), Math.sin(z * 0.2) * 0.7 + s * (1.45 + slump(n, 42) * 0.8), q.topp + y, z, [0, n, 0], [1.3, 0.6, 1]));
   }
   for (let n = 0; n < q.d / 5; n++) {
     const z = z1 + (n + 0.3 + slump(n, i + 50) * 0.4) * 5, s = n % 2 ? -1 : 1, x = s * (q.b / 2 - 0.1 + slump(n, 51) * 0.5);
-    if (z > z0 || !torrt(z)) continue;
+    if (z > z0 || !torrt(z) || vax(x, z)) continue;
     if (n % 3 < 2) for (let k = 0; k < 5; k++) in_(z, pa(storblad(1.5 + slump(n, k + 52) * 1.1, 0.55, BUSK[(n + k) % 3]), x, q.topp - 0.1, z, [0, k * 1.26 + n, 0]));
     else for (let k = 0; k < 3; k++) {
       const h = 0.7 + slump(n, k + 60) * 0.9, xk = x - s * (k - 1) * 0.55, zk = z + (k - 1) * 0.6;
@@ -79,7 +84,7 @@ export function tradgardsmark(vy: Varldsvy, b: Bana, q: Block, i: number, { stor
   }
   for (let n = 0; n < q.d / 6; n++) {
     const z = z1 + (n + 0.5) * 6, s = n % 2 ? 1 : -1, h = 4 + slump(n, i + 5) * 5, x = s * (q.b / 2 + 0.4), f = BLAD[(n + i) % 4];
-    if (z < z0 && torrt(z)) in_(z, pa(blomform(h, 2 + slump(n, 3) * 1.2, f), x, q.topp, z, [0, -s * 0.3, 0]));
+    if (z < z0 && torrt(z)) in_(z, pa(blomform(h, 2 + slump(n, 3) * 1.2, f), x, q.topp + (vax(x, z) ?? 0), z, [0, -s * 0.3, 0]));
   }
 }
 

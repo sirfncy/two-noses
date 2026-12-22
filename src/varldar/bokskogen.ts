@@ -320,7 +320,7 @@ export const bokskogen = tomBana({
   ben: [{ x: FALL.x, y: 0.7, z: FALL.z - 2.7 }, { x: 9.8, y: 8, z: BOKEN.z - 0.2 }, { x: SKOG.paraply.x, y: 0.55, z: SKOG.paraply.z }],
   skalar: [
     // En per ö.
-    { x: 0, y: 0, z: 3, scen: 0 }, { x: 2.5, y: 0, z: -93, scen: 1 }, { x: 1.5, y: 0, z: -178, scen: 2 }, { x: -2.5, y: 0, z: -270, scen: 3 }, { x: 2.5, y: 0, z: -416.5, scen: 3 },
+    { x: 0, y: 0, z: 3, scen: 0 }, { x: 2.5, y: 0, z: -93, scen: 1 }, { x: -2.7, y: 0, z: -179, scen: 2 }, { x: -2.5, y: 0, z: -270, scen: 3 }, { x: 2.5, y: 0, z: -416.5, scen: 3 },
   ],
   sak: { ...MOSSA, typ: 'mossa' }, vissling: 2,
   egna: skogen(SKOG, [{ id: 'lianen', z: PORT.z }, { id: 'stigen', z: -46 }, { id: 'stam1', z: -124 }, { id: 'stam2', z: -168 }, { id: 'lyktor1', z: -206 }, { id: 'lyktor2', z: -241 }, { id: 'lyktor3', z: -264 }, { id: 'ugglan', z: -360 }]),
