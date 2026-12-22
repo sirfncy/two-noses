@@ -11,6 +11,8 @@ export interface Sladgran { gran: [x: number, z: number]; ramp: number }
 export interface Spricka { z: number; d: number; b: number; hopp: number; granar: Sladgran[] }
 /** Så djup är en spricka. Den som missar rampen åker ner i den och upp igen. */
 export const DJUP = 1.7;
+/** Så fort gungar släden på kanten, i radianer per sekund. */
+const GUNG = 4.2;
 /** Så långt före sprickan börjar rampen. */
 export const ANSATS = 2.6;
 /** Släden och banan utför. Höjden är en lista med z och y, och emellan är det en mjuk linje. */
@@ -19,6 +21,8 @@ export interface Sladbana {
   x: number;
   y: number;
   z: number;
+  /** Kanten där den vickar innan den tippar över. */
+  kant: number;
   bredd: number;
   hojd: [z: number, y: number][];
   sprickor: Spricka[];
@@ -26,6 +30,8 @@ export interface Sladbana {
   sjo: [number, number];
   /** En ränna av is med höga, runda kanter, från z till z. Där åker man upp på väggarna. */
   ranna: [number, number];
+  /** Valvet över rännan, med en ridå av istappar som hänger ner över vägen. */
+  ridan: number;
   /** Snögubbar som står i vägen. De blir till ett moln av snö, och det gör ingenting. */
   gubbar: [x: number, z: number][];
   /** Hoppbacken: kanten där den lyfter, högsta punkten och där den landar på toppen. Granarna i allén före den rasar en efter en och bygger den. */
@@ -80,7 +86,7 @@ export class Sladen {
   vinkel = 0;
   lut = 0;
   stig = 0;
-  lage: 'vantar' | 'aker' | 'hoppar' | 'landar' | 'framme' = 'vantar';
+  lage: 'vantar' | 'vickar' | 'aker' | 'hoppar' | 'landar' | 'framme' = 'vantar';
   /** Sekunder i det här läget. */
   tid = 0;
   /** Över marken just nu: plus i ett hopp och minus nere i en spricka. */
@@ -95,6 +101,9 @@ export class Sladen {
   readonly poff: number[];
   /** Sekunder sedan allén före hoppbacken började rasa, eller 0. */
   allen = 0;
+  /** Sekunder sedan istapparna i valvet föll, eller 0. Skällde ingen körde släden rakt in i dem, och då är `korde` sant. */
+  ridan = 0;
+  korde = false;
   /** Hur långt runt den har snurrat på sjön, i radianer. */
   snurr = 0;
   private kroppar: Kroppen[];
@@ -141,11 +150,10 @@ export class Sladen {
       Object.assign(h, { ombord: 'slade', paMarken: false });
       this.bygg.hand('fjall:pa', h.x, h.y, h.z, i);
       if (van.ombord !== 'slade') return;
-      this.lage = 'aker';
+      this.lage = 'vickar';
       this.tid = 0;
       this.stall();
       this.bygg.hand('fjall:avfard', this.x, this.y, this.z);
-      this.bygg.framsteg();
     });
     h.ombord = '';
   }
@@ -179,7 +187,10 @@ export class Sladen {
 
   /** Skallet når långt framåt när det susar förbi. */
   skall(h: HundLage, i: 0 | 1) {
-    if (h.ombord !== 'slade' || this.lage !== 'aker') return;
+    if (h.ombord !== 'slade') return;
+    if (this.lage === 'vickar' && this.tid > 0.9) return this.ivag(i);
+    if (this.lage !== 'aker') return;
+    if (!this.ridan && this.nar([0, this.d.ridan])) this.klirr(i);
     this.d.sprickor.forEach((q, n) => q.granar.forEach((g, k) => {
       if (this.faller[n][k] || !this.nar(g.gran)) return;
       this.faller[n][k] = true;
@@ -190,6 +201,12 @@ export class Sladen {
   /** Når skallet fram till den här granen? */
   nar([x, z]: [number, number], marginal = 0) {
     return z < this.z + 1.5 && Math.hypot(x - this.x, z - this.z) < N.skall - marginal;
+  }
+  /** Istapparna i valvet går sönder. */
+  private klirr(i?: number) {
+    this.ridan = DT;
+    this.korde = i === undefined;
+    this.bygg.hand('fjall:ridan', this.korde ? this.x : 0, banhojd(this.d, this.d.ridan) + 1.6, this.d.ridan, i, this.korde ? 1 : 0);
   }
   private rasaAllen(i?: number) {
     const [x, z] = this.d.hopp.alle[0];
@@ -211,14 +228,34 @@ export class Sladen {
     this.forr = { x, y, z, vinkel, lut, stig, snurr };
     this.tid += DT;
     if (this.allen) this.allen += DT;
+    if (this.ridan) this.ridan += DT;
     this.poff.forEach((p, n) => p && (this.poff[n] += DT));
     this.ras.forEach((q, n) => q.forEach((f, k) => this.faller[n][k] && (q[k] = Math.min(1, f + DT / 0.6))));
-    if (this.lage === 'aker') this.ak();
+    if (this.lage === 'vickar') this.vicka();
+    else if (this.lage === 'aker') this.ak();
     else if (this.lage === 'hoppar') this.flyg();
     else if (this.lage === 'landar') this.landa();
   }
+  /** Släden glider fram till kanten och blir stående där, vickande, tills den lillas skall får den att tippa över. Efter en stund gör den det ändå. */
+  private vicka() {
+    const ute = klam((this.tid - 0.9) / 0.9, 0, 1), gung = Math.sin((this.tid - 0.9) * GUNG), fore = Math.sin((this.tid - 0.9 - DT) * GUNG);
+    this.z = this.d.z + (this.d.kant - this.d.z) * mjuk(klam(this.tid / 1.2, 0, 1));
+    this.y = banhojd(this.d, this.z) - this.stig * 0.3;
+    // Den stora kan luta sig framåt, bakåt och åt sidorna. Det gör bara att det vickar mer.
+    this.stig += (klam(ute * (-0.21 - gung * 0.17 + this.spak.z * 0.07), -0.44, 0) - this.stig) * Math.min(1, 9 * DT);
+    this.lut += (this.spak.x * 0.14 - this.lut) * Math.min(1, 6 * DT);
+    if (ute > 0.6 && fore < 0 && gung >= 0) this.bygg.hand('fjall:vickar', this.x, this.y, this.z - 1);
+    if (this.tid > N.vicka) this.ivag();
+  }
+  private ivag(i?: number) {
+    this.lage = 'aker';
+    this.tid = 0;
+    this.fart = 1.2;
+    this.bygg.hand('fjall:ivag', this.x, this.y, this.z, i);
+    this.bygg.framsteg();
+  }
   private ak() {
-    const { sprickor, bredd, hopp } = this.d, sats = klam((this.tid - 0.7) / 1.5, 0, 1);
+    const { sprickor, bredd, hopp } = this.d, sats = klam((this.tid + 0.1) / 1.4, 0, 1);
     // Det sista stycket drar den in mot mitten av sig själv, så att hoppet alltid blir rakt.
     const kvar = this.z - hopp.fran[2], dra = klam(1 - kvar / 26, 0, 1), paIs = klam((this.d.sjo[0] - this.z) / (this.d.sjo[0] - this.d.sjo[1]), 0, 1), hal = paIs > 0 && paIs < 1;
     // På sjön tar medarna nästan inget fäste.
@@ -265,11 +302,12 @@ export class Sladen {
       this.bygg.hand('fjall:poff', x, mark, z, undefined, n);
     });
     // Lavinen kommer ikapp när släden är långsam och halkar efter när den är snabb, men den når aldrig fram.
-    if (this.tid > 2.6) {
+    if (this.tid > 1.8) {
       if (this.lavin > 25.9) this.bygg.hand('fjall:lavin', 0, this.y, this.z + 20);
       const vill = kvar < 22 ? 3 : (nere || hal ? 0.7 : 1) * N.lavin + (N.fart - this.fart) * -0.2;
       this.lavin += klam(vill - this.lavin, -10 * DT, 5 * DT);
     }
+    if (!this.ridan && this.z < this.d.ridan + 1.4) this.klirr();
     if (!this.allen && this.z < hopp.alle[0][1] + 5) this.rasaAllen();
     if (this.z > hopp.fran[2]) return;
     this.lage = 'hoppar';
@@ -316,6 +354,7 @@ export class Sladen {
   /** Datorns hund: den stora styr mot rampen och den lilla skäller på nästa gran. */
   kompis(i: 0 | 1, s: Styrning, vila: () => boolean): Styrning | null {
     if (this.v.hundar[i].ombord !== 'slade') return null;
+    if (this.lage === 'vickar' && this.v.typer[i].formaga === 'skall') return { ...s, formaga: this.tid > 2.6 && vila() ? 1 : 0 };
     if (this.lage !== 'aker') return s;
     const n = this.d.sprickor.findIndex((q) => q.z + q.d / 2 < this.z), q = this.d.sprickor[n];
     if (this.v.typer[i].formaga === 'klibb') {
@@ -323,7 +362,7 @@ export class Sladen {
       const mal = [...q.granar].sort((a, b) => Math.abs(a.ramp - this.x) - Math.abs(b.ramp - this.x))[0];
       return { ...s, x: klam((mal.ramp - this.x) * 0.9 - this.sida * 0.12, -1, 1) };
     }
-    const nara = q?.granar.some((g, k) => !this.faller[n][k] && this.nar(g.gran, 1.5)) || (!this.allen && this.nar(this.d.hopp.alle[0], 1.5));
+    const nara = q?.granar.some((g, k) => !this.faller[n][k] && this.nar(g.gran, 1.5)) || (!this.ridan && this.nar([0, this.d.ridan], 1.5)) || (!this.allen && this.nar(this.d.hopp.alle[0], 1.5));
     return { ...s, formaga: nara && vila() ? 1 : 0 };
   }
 }

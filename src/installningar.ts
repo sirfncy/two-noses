@@ -52,13 +52,13 @@ export const INST = {
     /** Norrskenet: sekunder för bågen att sänka sig och att lyfta igen, så långt ett skall lyser upp den, hur snabbt den svänger mellan två mål, och hur mycket långsammare den går som bär den. */
     sken: { ner: 0.9, upp: 3, radie: 6, sikta: 1.5, rutsch: 8.2, tungt: 0.42 },
     /** Släden: farten, hur fort den går i sidled, farten nere i en spricka, hur långt skallet når framåt och så nära lavinen kommer. */
-    slade: { fart: 8.6, sidled: 6.2, spricka: 5, skall: 19, lavin: 5 },
+    slade: { fart: 8.6, sidled: 6.2, spricka: 5, skall: 19, lavin: 5, vicka: 6.5 },
     /** Slungan: hur snabbt den lilla får fart runt pålen, hur mycket vännen hjälper till, farten när repet släpper (radianer per sekund), och snöbollens storlek före och efter den har rullat och hur länge den faller. */
     slunga: { driv: 0.95, hjalp: 0.35, max: 4.6, liten: 0.72, stor: 1.3, fall: 0.62 },
     /** Isproppen i tunnelns mynning: hur snabbt repet spänns. */
     propp: { spann: 2.4 },
     /** Halsduken på toppen: hur långt från mitten de biter, hur långt de backar och hur lång tid det tar. */
-    halsduk: { kort: 1.25, lang: 3.3, tid: 1.7 },
+    halsduk: { kort: 1.25, lang: 3.3, tid: 3.2 },
     /** Det lilla molnet som fångar den som ramlar ner bland molnen, i sekunder. */
     moln: 2,
   },

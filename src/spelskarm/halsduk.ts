@@ -281,7 +281,7 @@ export class Toppvy {
       q.scale.setScalar(H.loss ? klam(lang > 0.02 ? lang * 1.6 : 1 - H.loss * 3, 0.01) * 0.85 : 1);
     });
     // ---------- Högen, som buktar och till sist spricker ----------
-    const r = H.dragen, skak = drar ? Math.sin(t * 41) * 0.05 * (0.3 + r) : 0;
+    const r = H.strack, skak = drar ? Math.sin(t * 41) * 0.05 * (0.3 + r) : 0;
     this.hog.scale.set(1 + skak + r * 0.12, H.loss ? 0.35 : 1 + r * 0.55 - skak, 1 - skak + r * 0.1);
     if (drar) {
       this.sprut += dt * 22;

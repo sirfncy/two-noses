@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import type { Fjallet } from '../regler/fjallet';
 import { SNO } from './fjallfarg';
+import { istapp } from './fjallvaxt';
 import { boll, BRUS, dimma, glsl, ihop, pa, sak } from './former';
 import type { Hund } from './hund';
+import { isen } from './repvy';
 import type { Varldsvy } from './varldsvy';
 
 const V3 = THREE.Vector3, Q = new THREE.Quaternion(), P = Math.PI;
@@ -105,16 +107,21 @@ export class Fjallhundar {
   readonly rok = new Snorok();
   private spar = new Tasspar();
   private f: Fjallet;
-  private lage: { typ: Typ; w: number; gick: number; sida: number; fore: THREE.Vector3; anda: number; sno: number; mossa: THREE.Object3D | null }[];
+  private lage: { typ: Typ; w: number; gick: number; sida: number; fore: THREE.Vector3; anda: number; sno: number; mossa: THREE.Object3D | null; tapp: number; horn: THREE.Object3D | null }[];
 
   constructor(private vy: Varldsvy, private yta: (x: number, z: number) => number) {
     this.f = vy.v.egna as Fjallet;
-    this.lage = vy.v.hundar.map((_, i) => ({ typ: '', w: 0, gick: 0, sida: 1, fore: new V3(), anda: 1 + i * 1.1, sno: 0, mossa: null }));
+    this.lage = vy.v.hundar.map((_, i) => ({ typ: '', w: 0, gick: 0, sida: 1, fore: new V3(), anda: 1 + i * 1.1, sno: 0, mossa: null, tapp: 0, horn: null }));
     vy.rot.add(this.rok.m, this.spar.m);
   }
   /** Hunden får snö över sig och skakar av sig den efter en stund. */
   snoa(i: number) {
     this.lage[i].sno = 1.9;
+  }
+
+  /** Hunden får en istapp i pannan, som sitter kvar en stund. */
+  tappen(i: number) {
+    this.lage[i].tapp = 5.5;
   }
 
   /** Vrider hela hunden runt en punkt i världen. */
@@ -194,7 +201,7 @@ export class Fjallhundar {
           break;
         }
         case 'slade': {
-          const S = f.slade, luften = S.lage === 'hoppar', fart = klam(S.fart / 9), svaj = Math.sin(t * 7.3 + i) * 0.03 * fart;
+          const S = f.slade, luften = S.lage === 'hoppar', vick = S.lage === 'vickar' ? klam(-S.stig / 0.3) : 0, fart = klam(S.fart / 9), svaj = Math.sin(t * 7.3 + i) * 0.03 * fart;
           // Hela hunden följer slädens lutning, runt sina egna tassar.
           const bas = d.g.position.clone(), fram = new V3(Math.sin(nos), 0, Math.cos(nos));
           this.kring(hund, bas, hoger, -S.stig * w);
@@ -205,14 +212,15 @@ export class Fjallhundar {
             const bak = d.g.localToWorld(new V3(0, 0, -R.hojd * 0.32));
             this.kring(hund, bak, sidan, (-0.72 + svaj) * w);
             this.ben(hund, w, (fram_, sida) => (fram_ > 0 ? { x: -0.62 + Math.abs(S.sida) * 0.01 - sida * S.sida * 0.03, z: 0.1 } : { x: 0.62, z: 0.14 }));
-            d.huvud.rotation.x = mot(d.huvud.rotation.x, 0.5, w);
-            d.huvud.rotation.y = mot(d.huvud.rotation.y, klam(-S.sida * 0.09, -0.6, 0.6), w);
+            // På kanten tittar den över kompisens huvud, först åt ena hållet och sedan åt det andra.
+            d.huvud.rotation.x = mot(d.huvud.rotation.x, 0.5 - vick * 0.2, w);
+            d.huvud.rotation.y = mot(d.huvud.rotation.y, vick ? Math.sin(t * 2.3) * 0.5 : klam(-S.sida * 0.09, -0.6, 0.6), w);
           } else {
             // Längst fram, sittande med nosen i vinden.
             const bak = d.g.localToWorld(new V3(0, 0, -R.hojd * 0.3));
             this.kring(hund, bak, sidan, (-0.5 + svaj - (luften ? 0.15 : 0)) * w);
             this.ben(hund, w, (fram_, sida) => (fram_ > 0 ? { x: 0.42 + Math.sin(t * 9 + sida) * 0.03 * fart, z: 0.1 } : { x: -0.85, z: 0.35 }));
-            d.huvud.rotation.x += 0.3 * w;
+            d.huvud.rotation.x += (0.3 + vick * 0.32) * w;
           }
           this.oron(hund, w, luften ? 1.25 : 0.4 + fart * 0.5 + S.over * 0.2, -0.3 - fart * 0.75, t, 0.06 + fart * 0.12);
           this.glad(hund, w * (0.25 + fart * 0.5));
@@ -229,6 +237,7 @@ export class Fjallhundar {
         }
       }
       this.snon(hund, q, t, dt);
+      this.horn(hund, q, i, dt);
       this.sparen(i, q, t);
       // Varm luft ur nosen, i lugna andetag.
       q.anda -= dt * (1 + klam(Math.hypot(h.vx, h.vz) / 7) * 0.8);
@@ -263,6 +272,23 @@ export class Fjallhundar {
       for (let k = 0; k < 9; k++) this.rok.puff(p, [Math.sin(k * 2.4) * 2.2, 1.2 + (k % 3) * 0.6, Math.cos(k * 2.4) * 2.2], 0.16, 0.7, 0.75, 1.8, 3);
       this.vy.puff(p.x, p.y, p.z, '#ffffff', 12, 1.1);
     }
+  }
+  /** Istappen i pannan. Den smälter bort i tre steg. */
+  private horn({ f }: Hund, q: (typeof this.lage)[number], i: number, dt: number) {
+    if (!q.tapp && !q.horn) return;
+    if (!q.horn) {
+      const g = (f.huvud.children[0] as THREE.Mesh).geometry;
+      g.computeBoundingBox();
+      const { max, min } = g.boundingBox!;
+      q.horn = isen(istapp(i ? 1.05 : 0.86, 0.16, i + 7).rotateX(Math.PI), 0.03);
+      q.horn.position.set(0, max.y - 0.09, max.z * 0.42 + min.z * 0.1);
+      q.horn.rotation.set(0.42, 0, i ? 0.16 : -0.2);
+      f.huvud.add(q.horn);
+    }
+    q.tapp = Math.max(0, q.tapp - dt);
+    const sedan = 5.5 - q.tapp, kvar = q.tapp > 1.2 ? 1 : Math.ceil(q.tapp / 0.4) / 3;
+    q.horn.visible = q.tapp > 0;
+    q.horn.scale.setScalar(Math.max(0.01, (1 + Math.exp(-sedan * 7) * Math.sin(sedan * 26) * 0.5) * kvar));
   }
   private sparen(i: number, q: (typeof this.lage)[number], t: number) {
     const h = this.vy.v.hundar[i], r = this.vy.v.typer[i].kropp.radie, dx = h.x - q.fore.x, dz = h.z - q.fore.z, l = Math.hypot(dx, dz);

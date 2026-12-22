@@ -69,12 +69,12 @@ export class Lavinen {
         this.rok.puff([x, this.yta(x, zz) + 0.7 + Math.random() * 1.1, zz], [(Math.random() - 0.5) * 2, 1.2 + Math.random() * 1.4, -s.fart * 0.75], 0.7 + Math.random() * 0.7, 0.9 + Math.random() * 0.5, 0.55, 1.7);
       }
       if (Math.random() < dt * 9 && !slut) this.vy.kasta((Math.random() - 0.5) * 16, this.yta(0, front) + 1.6, front, (Math.random() - 0.5) * 3, 3 + Math.random() * 3, -s.fart * 1.1, '#ffffff', 0.5 + Math.random() * 0.5);
-      // Snögubben står på vågen som på en surfbräda och viftar med armarna.
-      const sx = -3.6 + Math.sin(t * 0.7) * 2.2, sz = front + 1.5 + Math.sin(t * 1.3) * 0.4;
+      // Snögubben står på vågen som på en surfbräda och viftar med armarna. Varken den eller granen kommer i vägen för släden.
+      const sx = Math.min(-3.6 + Math.sin(t * 0.7) * 2.2, s.x - 3.4), sz = front + 1.5 + Math.sin(t * 1.3) * 0.4;
       this.gubbe.position.set(sx, this.yta(sx, sz) + 1.05 * this.hojd + Math.abs(Math.sin(t * 5.2)) * 0.28 + (slut ? this.slog * 3.4 - this.slog * this.slog * 3 : 0), sz);
       this.gubbe.rotation.set(Math.sin(t * 5.2) * 0.16 - 0.1, Math.PI + Math.sin(t * 2.3) * 0.6, Math.sin(t * 3.9) * 0.3);
       this.gubbe.scale.setScalar(0.95 * this.hojd);
-      const gx = 4.4 + Math.sin(t * 0.9 + 2) * 1.8, gz = front + 1.8;
+      const gx = Math.max(4.4 + Math.sin(t * 0.9 + 2) * 1.8, s.x + 3.4), gz = front + 1.8;
       this.granen.position.set(gx, this.yta(gx, gz) + 0.8 * this.hojd + Math.sin(t * 6) * 0.2, gz);
       this.granen.rotation.set(-0.5 + Math.sin(t * 4.4) * 0.24, t * 1.9, Math.sin(t * 3.1) * 0.35);
       this.granen.scale.setScalar(this.hojd);

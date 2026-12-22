@@ -63,7 +63,14 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, lit
   ton: (h, liten) => ({ ton: () => skenklang((h.nr ?? 0) % 8 - (liten ? 0 : 5), liten ? 0.075 : 0.12, 0, 1.3, 0.012) }),
   // Släden.
   pa: (_, liten) => ({ in: [['tra-duns', liten ? 0.36 : 0.55, 0, { fart: liten ? 1.15 : 0.9 }], ['bjallror', 0.28, 0.03]], annars: () => brus(0.08, 1200, 0.3), ton: () => ljud.duns(liten ? 0.16 : 0.28, 'tra-duns') }),
-  avfard: () => ({ in: [['bjallror', 0.4], ['snoras', 0.24, 0.1, { fart: 1.2 }]], annars: () => [0, 0.16, 0.32].forEach((om) => isklang(3, 0.06, om, 0.3)), ton: () => [0, 2, 3, 5].forEach((k, i) => klang(skala(k - 5), 0.5, { styrka: 0.12, om: i * 0.12 })) }),
+  avfard: () => ({ in: [['bjallror', 0.36], ['slade', 0.22, 0.05, { langd: 1.1, fart: 0.7 }]], annars: () => brus(0.9, 900, 0.14) }),
+  // På kanten: träet knarrar varje gång den tippar framåt, och så ljuder starten när Echo har skällt.
+  vickar: () => ({ in: [['tra-knak', 0.3, 0, { fart: 0.8, langd: 0.5 }], ['bjallror', 0.12, 0.1, { langd: 0.6 }]], annars: () => tonen(150, 110, 0.2, { typ: 'sawtooth', styrka: 0.05 }), ton: () => sinus(330, 262, 0.22, 0.07) }),
+  ivag: () => ({ in: [['bjallror', 0.42], ['snoras', 0.34, 0, { fart: 1.2 }], ['svep', 0.4, 0.15, { fart: 0.6 }]], annars: () => brus(0.5, 900, 0.4), ton: () => [0, 2, 3, 5].forEach((k, i) => klang(skala(k - 5), 0.5, { styrka: 0.13, om: i * 0.11 })) }),
+  // Ridån av istappar: en harpa från mitten och ut. Körde de in i den blir det ett enda klirr, och ett litet pling för var sin istapp i pannan.
+  ridan: (h) => (h.nr
+    ? { in: [['is-klirr', 0.6, 0, { fart: 0.95 }], ['is-knak', 0.5, 0.02], ['is-klirr', 0.3, 0.16, { fart: 1.25 }]], annars: () => (brus(0.3, 4200, 0.5), brus(0.1, 1500, 0.4)), ton: () => (isklang(1, 0.14, 0.55), isklang(-3, 0.14, 0.72)) }
+    : { in: [0.05, 0.2, 0.36, 0.5].map((om, i): Rad => ['is-klirr', 0.42 - i * 0.07, om, { fart: 0.9 + i * 0.1 }]), annars: () => brus(0.6, 4400, 0.3), ton: () => [9, 7, 8, 6, 7, 5, 6, 4, 3, 2].forEach((k, i) => isklang(k - 4, 0.1, 0.05 + i * 0.062, 1.1)) }),
   allen: (h) => ({ in: [['snoras', 0.4, 0.04, { fart: 0.9 + (h.nr ?? 0) * 0.05 }]], annars: () => brus(0.5, 760, 0.4), ton: () => (klang(skala((h.nr ?? 0) - 3), 0.7, { styrka: 0.13 }), isklang((h.nr ?? 0) - 1, 0.06, 0.03)) }),
   ramp: () => ({ in: [['svep', 0.46, 0, { fart: 0.75 }], ['bjallror', 0.22]], annars: () => brus(0.35, 1500, 0.3), ton: () => sinus(262, 784, 0.42, 0.2) }),
   dopp: () => ({ in: [['snoras', 0.5, 0.12], ['svep', 0.24, 0, { fart: 0.6 }]], annars: () => brus(0.5, 620, 0.5), ton: () => (sinus(520, 165, 0.34, 0.18), sinus(165, 392, 0.3, 0.16, 0.42)) }),
@@ -80,7 +87,9 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, lit
   toppen: () => ({ in: [['snoras', 0.95, 0, { fart: 0.75 }], ['snoras', 0.5, 0.35], ['bjallror', 0.3, 0.05], ['tass-sno', 0.8, 0, { fart: 0.6 }]], annars: () => brus(0.9, 520, 0.8), ton: () => (pomf(2), klart(1.1, -1, 0.08)) }),
   // Halsduken.
   biter: (_, liten) => ({ in: [['klafs', 0.2, 0, { fart: 1.3 }], ['tass-lov', 0.26, 0.04, { fart: 0.7 }]], annars: () => brus(0.06, 1300, 0.24), ton: () => klang(skala(liten ? 0 : -5), 0.4, { styrka: 0.12 }) }),
-  drar: () => ({ in: [0, 0.4, 0.75, 1.05, 1.3].map((om, i): Rad => ['rep-knak', 0.3, om, { fart: 0.9 + i * 0.1 }]), annars: () => tonen(120, 240, 1.4, { typ: 'sawtooth', styrka: 0.04 }), ton: () => sinus(147, 440, 1.6, 0.14) }),
+  // Tre ryck i halsduken, vart och ett längre upp än det förra. Emellan fjädrar den tillbaka.
+  drar: () => ({ in: [0, 0.35, 1.12, 1.5, 2.27, 2.6, 2.9].map((om, i): Rad => ['rep-knak', 0.3, om, { fart: 0.86 + i * 0.06 }]), annars: () => [0, 1.12, 2.27].forEach((om) => tonen(120, 210, 0.7, { typ: 'sawtooth', styrka: 0.04, om })), ton: () => [[0, 147, 262, 0.75], [1.12, 175, 349, 0.78], [2.27, 196, 523, 0.92]].forEach(([om, a, b, l]) => sinus(a, b, l, 0.13, om)) }),
+  tillbaka: () => ({ in: [['studs', 0.36, 0, { fart: 0.8 }], ['tass-sno', 0.4, 0.05]], annars: () => brus(0.1, 900, 0.3), ton: () => sinus(392, 147, 0.26, 0.18) }),
   halsduk: () => ({ in: [['plopp', 0.7, 0, { fart: 0.6 }], ['svep', 0.5, 0.05, { fart: 0.6 }], ['snoras', 0.34, 0.02, { fart: 1.2 }]], annars: () => brus(0.4, 1000, 0.5), ton: () => [0, 2, 3, 5].forEach((k, i) => klang(skala(k - 5), 0.7, { styrka: 0.13, om: 0.08 + i * 0.1 })) }),
   // Sådant som bara är roligt.
   klocka: (h) => ({ ton: () => isklang((h.nr ?? 0) - 1, 0.15, 0, 1.5) }),

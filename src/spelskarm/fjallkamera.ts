@@ -33,11 +33,13 @@ export class Fjallkamera {
   private valj(vy: Varldsvy, slade: THREE.Vector3, smal: number): Vinkel | null {
     const { v } = vy, S = (v.egna as Fjallet).slade, [a, o] = v.hundar, x = (a.x + o.x) / 2, z = (a.z + o.z) / 2, isar = Math.hypot(a.x - o.x, (a.z - o.z) * 1.2);
     if (vy.film) return null;
+    // På kanten står kameran snett bakom, så att man ser hur släden vickar och hur långt ner det är.
+    if (S.lage === 'vickar') return { lage: [slade.x + 6.2, S.d.y + 3.9, slade.z + 10.4 * smal], mal: [slade.x - 0.5, S.d.y + 0.5, slade.z - 2.6], f: 3, vikt: mjukt(S.tid / 0.9) };
     if (S.lage === 'aker') {
       const { x: sx, z: sz } = slade, gy = banhojd(S.d, sz), bakom = banhojd(S.d, sz + 8), ivag = mjukt((S.tid - 0.2) / 2.2), hal = sz < S.d.sjo[0] && sz > S.d.sjo[1] ? Math.sin(klam((S.d.sjo[0] - sz) / (S.d.sjo[0] - S.d.sjo[1])) * Math.PI) : 0, kvar = sz - S.d.hopp.fran[2], sats = mjukt(1 - kvar / 16);
       // Först lågt bakom släden, så att kanten och molnen syns. Sedan högre, med lavinen i underkanten. På isen kommer den närmare.
       const bort = mot(14.5, 19, ivag) * smal * (1 - hal * 0.14) - sats * 2, upp = mot(6.2, 11, ivag) * (1 - hal * 0.22) - sats * 4;
-      return { lage: [sx * 0.5, bakom + upp, sz + bort], mal: [sx * 0.68, gy + mot(1.6, -0.1, ivag) + hal * 0.7 + sats * 5, sz - 7], f: 5.5, vikt: mjukt(S.tid / 0.9), fov: 36 + klam((S.fart - 8) / 6) * 6 };
+      return { lage: [sx * 0.5, bakom + upp, sz + bort], mal: [sx * 0.68, gy + mot(1.6, -0.1, ivag) + hal * 0.7 + sats * 5, sz - 7], f: 5.5, vikt: 1, fov: 36 + klam((S.fart - 8) / 6) * 6 };
     }
     if (S.lage === 'hoppar') {
       const f = S.tid / S.d.hopp.tid, sida = mjukt((f - 0.06) / 0.34) * (1 - mjukt((f - 0.72) / 0.28)), { x: sx, y: sy, z: sz } = slade;

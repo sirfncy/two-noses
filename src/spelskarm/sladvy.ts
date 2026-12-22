@@ -9,6 +9,7 @@ import { Klumpar, Narflock } from './fjallflock';
 import type { Fjallhundar } from './fjallhund';
 import { lyktglas } from './fjallvaxt';
 import { dimma, glsl, kontur, sak, slump } from './former';
+import { Isport } from './isport';
 import { Lavinen } from './lavinen';
 import type { P3 } from './mjuk';
 import { Uppstig, Visare } from './pilar';
@@ -104,6 +105,8 @@ export class Sladvy {
   private backe: { nat: Rutnat; m: THREE.Group; klar: boolean };
   private spar: Medspar;
   private lavin: Lavinen;
+  private port: Isport;
+  private ivag: Handlingsknapp;
   private sprut = 0;
   private nere = 0;
   private guppar = 0;
@@ -148,7 +151,12 @@ export class Sladvy {
     this.knappar = [
       ...traden.map(({ n, k, x, z }) => ({ p: [x * 0.86, yta(x, z) + 5.2, z] as P3, f: () => S.ras[n][k], nar: () => S.nar([x, z], 0.4) })),
       { p: [d.hopp.alle[0][0] * 0.8, yta(...d.hopp.alle[0]) + 5, d.hopp.alle[0][1]] as P3, f: () => S.allen, nar: () => S.nar(d.hopp.alle[0], 0.4) },
+      { p: [0, banhojd(d, d.ridan) + 3.4, d.ridan + 1.4] as P3, f: () => S.ridan, nar: () => S.nar([0, d.ridan], 0.4) },
     ].map((q) => { const k = new Handlingsknapp('skall', 1.15); vy.rot.add(k.g); return { ...q, k }; });
+    this.port = new Isport(vy, yta, klumpar, hundarna);
+    // På kanten får den lilla prova sitt skall i lugn och ro.
+    this.ivag = new Handlingsknapp('skall', 0.95);
+    vy.rot.add(this.ivag.g);
 
     // ---------- Snögubbarna och isen ----------
     this.gubbar = new Narflock(vy, [{ g: gubbform(), kant: 0.035 }], d.gubbar.length);
@@ -186,7 +194,11 @@ export class Sladvy {
 
   handelse(h: Handelse) {
     const { rok } = this.hundarna, stank = (n: number, kraft: number, upp: number) => { for (let i = 0; i < n; i++) { const a = slump(i, n) * 6.3, r = kraft * (0.5 + slump(i, n + 1)); rok.puff([h.x + Math.cos(a) * 0.9, h.y + 0.2 + slump(i, 7) * 0.5, h.z + Math.sin(a) * 1.3], [Math.cos(a) * r, upp * (0.4 + slump(i, 5)), Math.sin(a) * r - 2], 0.6 + slump(i, 3) * 0.6, 0.8 + slump(i, 4) * 0.7, 0.8, 1.8, 1.6); } };
-    if (h.typ === 'fjall:duns' || h.typ === 'fjall:avfard') stank(12, 3, 2), (this.guppar = 1);
+    this.port.handelse(h);
+    if (h.typ === 'fjall:duns') stank(12, 3, 2), (this.guppar = 1);
+    if (h.typ === 'fjall:avfard') this.guppar = 1;
+    // Snön yr upp bakom medarna när den tippar över kanten.
+    if (h.typ === 'fjall:ivag') for (let i = 0; i < 10; i++) { const s = i % 2 ? 1 : -1; rok.puff([h.x + s * (0.5 + slump(i, 41) * 0.5), h.y + 0.15, h.z + 0.6 + slump(i, 42)], [s * (0.8 + slump(i, 43)), 0.8 + slump(i, 44), 2 + slump(i, 45) * 2], 0.2 + slump(i, 46) * 0.2, 0.6, 0.7, 2, 1); }
     if (h.typ === 'fjall:dopp') stank(14, 2.6, 3.4), (this.guppar = 1);
     if (h.typ === 'fjall:poff') {
       const { klumpar } = this;
@@ -257,6 +269,9 @@ export class Sladvy {
       q.k.g.position.set(q.p[0], q.p[1] + Math.sin(t * 2.4) * 0.14, q.p[2]);
       q.k.rita(t, dt, !film && aker && kvar, nar);
     }
+    this.port.rita(t);
+    this.ivag.g.position.set(x + 0.15, y + 2.75 + Math.sin(t * 2.4) * 0.1, z - 0.6);
+    this.ivag.rita(t, dt, !film && S.lage === 'vickar' && S.tid > 0.9, true);
     // ---------- Snögubbarna ----------
     this.gubbar.borja();
     const e = new THREE.Euler(), Q = new THREE.Quaternion();
