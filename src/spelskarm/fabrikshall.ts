@@ -50,7 +50,7 @@ diffuseColor.rgb=skum;`, { huvud: KUDDAR });
 // ---------- Golven ----------
 /** Var scenerna börjar, så att golvet kan byta mönster i skarven där det ändå är ett hopp. */
 const SKARV = { kontroll: -77.5, deg: -170, maskin: -301, kaj: -347 };
-/** Här slutar lastkajen, i en karamellröd kant ut mot snön. Kapitel 6 tar vid där. */
+/** Här slutar lastkajen, i en karamellröd kant ut mot snön. */
 export const KAJKANT = -386;
 const golvfarg = malatMaterial('fabriksgolv', `
 vec2 p=vQ.xz;vec3 f;
