@@ -6,7 +6,7 @@ import { avst, DT, HUND, klam, PI, type Del, type I, type P2, type Rum } from '.
 
 const T = INST.kontor.trappa;
 /** Där hundarna ylar, och mörkret som ingen vågar gå in i förrän någon svarar. */
-export const YLPLATS = { z: -279.5, x: 1.7, kant: -283.5 } as const;
+export const YLPLATS = { z: -282, x: 1.7, kant: -286 } as const;
 /** Den sista dörren. Handtaget sitter så högt att det behövs en trappa. */
 export const SISTA = { x: 0, z: -327, b: 7.8, h: 14.8, handtag: { x: 1.1, y: 7.3, z: -325.2, b: 4.2, d: 1.3 } } as const;
 /** Trappstegen, nerifrån och upp: två pärmar, flyttlådan på sin vagn, en tjock bok, och till sist två till från översta hyllan. */
@@ -68,7 +68,7 @@ export class Finalen implements Del {
     if (this.bocker > 1) Object.assign(this.vagn, { x: PLATS.x, z: PLATS.z, inne: true });
     this.kroppar();
   }
-  private nere = (n: number) => (n < 2 ? this.parmar > T.faller[n] : n === 2 ? false : n === 3 ? this.bocker > T.faller[0] : this.overst > T.faller[n - 4]);
+  private nere = (n: number) => (n < 2 ? this.parmar > T.faller.parmar[n] : n === 2 ? false : n === 3 ? this.bocker > T.faller.bocker[0] : this.overst > T.faller.overst[n - 4]);
   /** Så långt ljuset har kommit efter ylet, från 0 till 1. Lamporna tänds en i taget mot dörren. */
   get ljus() { return klam(this.sedanYl / T.tands, 0, 1); }
   private kroppar() {
@@ -116,7 +116,7 @@ export class Finalen implements Del {
       if (this[vad] < 0 || this[vad] > 9) continue;
       const forr = this[vad];
       this[vad] += DT;
-      for (let n = nr0; n < nr0 + antal; n++) if (forr <= T.faller[n - nr0] && this[vad] > T.faller[n - nr0]) this.landar(n);
+      for (let n = nr0; n < nr0 + antal; n++) if (forr <= T.faller[vad][n - nr0] && this[vad] > T.faller[vad][n - nr0]) this.landar(n);
     }
     this.rulla();
     this.handtaget();
@@ -135,7 +135,7 @@ export class Finalen implements Del {
   private rulla() {
     const { v, bygg, stor } = this.r, q = this.vagn, S = v.hundar[stor], x0 = q.x;
     q.halls = S.fast === 'vagnen';
-    if (this.bocker > T.faller[0]) (q.vx = 0), (q.x = PLATS.x), (q.inne = true);
+    if (this.bocker > T.faller.bocker[0]) (q.vx = 0), (q.x = PLATS.x), (q.inne = true);
     else if (this.ylat) {
       let trycker = false;
       const halv = PLATS.b / 2, r = v.typer[stor].kropp.radie;
@@ -222,7 +222,7 @@ export class Finalen implements Del {
     if (h.paMarken && (w.paMarken ? this.stod[i] > (ledare ? 26 : 150) : w.vy > 0 && this.stod[i] > 6)) (s.hopp = 1), (this.stod[i] = 0);
     return s;
   }
-  losta() { return [...(this.ylat ? ['ylet'] : []), ...(this.parmar > 1 ? ['parmarna'] : []), ...(this.bocker > 1 ? ['bockerna'] : []), ...(this.overst > 1.2 ? ['overst'] : [])]; }
+  losta() { return [...(this.ylat ? ['ylet'] : []), ...(this.parmar > 1.1 ? ['parmarna'] : []), ...(this.bocker > 1 ? ['bockerna'] : []), ...(this.overst > 1.4 ? ['overst'] : [])]; }
 
   // ---------- Datorns hund ----------
   mal(vad: 'ylet' | 'parmarna' | 'bockerna' | 'overst' | 'handtaget', i: I): Mal | null {

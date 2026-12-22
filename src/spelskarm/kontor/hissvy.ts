@@ -8,6 +8,7 @@ import { VEMFARG } from '../ringar';
 import { darr, klam, mjuk, mot, Tassplats, type Del, type Scen } from './del';
 import { glas, K, P, type G, type V3 } from './form';
 import { sitt } from './pose';
+import { snitt, snittsak } from './snitt';
 import { utsikten, type Utsikt } from './utsikt';
 
 /** Glashissen, den lugna stunden. I reglerna står den still. I bild är det allt utanför som sjunker: först ljusgården, sedan landskapet, och till sist kommer våningen ner och ställer sig framför. */
@@ -41,7 +42,9 @@ export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
   }
   golv.push(...[FRAM - 0.1, BAK + 0.1].map((z) => pa(lada(X * 2, 0.24, 0.24, '#fffaf0', 0.08), 0, HOJD, z)), ...[-1, 1].map((s) => pa(lada(0.24, 0.24, HISS.d * 2, '#fffaf0', 0.08), s * (X - 0.08), HOJD, HISS.z)));
   golv.push(...[HISS.plattor.liten, HISS.plattor.stor].map(([x, z]) => pa(ring(HISS.r + 0.1, 0.07, '#fff3dc', P * 2, [6, 40]), x, 0.09, z, [P / 2, 0, 0])));
-  fast.add(sak(ihop(golv), 0.04));
+  // Korgen och väggen rivs upp när de har gått ut genom dem, för då står kameran på fel sida.
+  const VAGGSNITT = snitt();
+  fast.add(snittsak(ihop(golv), 0.04, VAGGSNITT));
   // Glaset: allt som sitter fast är en form, och de fyra dörrarna är likadana.
   const ruta = glas(0.34, '#ffe9d6'), rutor: THREE.BufferGeometry[] = [];
   for (const s of [-1, 1]) {
@@ -75,15 +78,15 @@ export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
       pa(cyl(0.2, 0.5, 0.36, GULD, 16), s * 5.4, 4.12, zv + 0.62), pa(piller(0.07, 0.6, GULD), s * 5.4, 4, zv + 0.4, [P / 2, 0, 0]));
   }
   W.push(pa(lada(DORR * 2 + 1.2, V - 6.3, 0.56, VAGG, 0.1), 0, 6.3 + (V - 6.3) / 2, zv), pa(lada(DORR * 2 + 1.5, 0.5, 0.8, '#fffaf0', 0.14), 0, 6.5, zv));
-  vaning.add(sak(ihop(W), 0.05));
+  vaning.add(snittsak(ihop(W), 0.05, VAGGSNITT));
   // Ovanför dörrarna: en solfjäder av glas med sju rutor, en för varje plats.
   const sol: G[] = Array.from({ length: 7 }, (_, i) => { const a = P - (i + 0.5) * (P / 7), f = new THREE.Shape(); f.absarc(0, 0, 1.95, a - 0.19, a + 0.19, false); f.absarc(0, 0, 0.7, a + 0.16, a - 0.16, true); f.closePath(); return pa(farga(new THREE.ExtrudeGeometry(f, { depth: 0.08, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 1, curveSegments: 8 }), PARLOR[i]), 0, 6.9, zv + 0.3); });
-  vaning.add(utanSkugga(sak(ihop([...sol, pa(boll(0.42, GULD, 16), 0, 6.95, zv + 0.32, [0, 0, 0], [1, 1, 0.5])]), 0.035)));
+  vaning.add(utanSkugga(snittsak(ihop([...sol, pa(boll(0.42, GULD, 16), 0, 6.95, zv + 0.32, [0, 0, 0], [1, 1, 0.5])]), 0.035, VAGGSNITT)));
   // Det som lyser: lampetterna, och ljuset i dörrarnas runda fönster.
-  const lyser = (g: G) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); return m; };
+  const lampor: THREE.Mesh[] = [], lyser = (g: G) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); lampor.push(m); return m; };
   vaning.add(lyser(ihop([-1, 1].flatMap((s) => [pa(boll(0.42, '#ffeeb4', 18), s * 5.4, 4.6, zv + 0.62), pa(cyl(1.5, 1.5, 0.02, '#f6dfb2', 30), s * 5.4, 4.6, zv + 0.27, [P / 2, 0, 0])]))));
   const blad = [-1, 1].map((s) => {
-    const g = sak(ihop([pa(lada(DORR, 6.1, 0.22, '#3f6fa8', 0.1), 0, 3.05, 0), pa(ring(0.82, 0.12, GULD, P * 2, [7, 30]), 0, 3.9, 0.12), pa(lada(DORR - 0.7, 1.5, 0.08, '#5b8cc4', 0.05), 0, 1.35, 0.1), pa(piller(0.08, 1.2, GULD), -s * (DORR / 2 - 0.34), 2.6, 0.22)]), 0.04);
+    const g = snittsak(ihop([pa(lada(DORR, 6.1, 0.22, '#3f6fa8', 0.1), 0, 3.05, 0), pa(ring(0.82, 0.12, GULD, P * 2, [7, 30]), 0, 3.9, 0.12), pa(lada(DORR - 0.7, 1.5, 0.08, '#5b8cc4', 0.05), 0, 1.35, 0.1), pa(piller(0.08, 1.2, GULD), -s * (DORR / 2 - 0.34), 2.6, 0.22)]), 0.04, VAGGSNITT);
     g.add(lyser(pa(cyl(0.76, 0.76, 0.05, '#ffe2a0', 28), 0, 3.9, 0.11, [P / 2, 0, 0])));
     vaning.add(g);
     return g;
@@ -110,11 +113,14 @@ export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
     vaning.visible = nara && (uppe || HELA - lyft < 11);
     if (syns && !utsikt) (utsikt = utsikten()).g.position.z = BAK - 0.5, vy.rot.add(utsikt.g);
     if (utsikt) utsikt.g.visible = syns;
-    vy.fjarran.visible = !syns;
+    vy.fjarran.visible = !syns && mitt > BAK;
     if (far !== syns) (far = syns), (b.kam.far = syns ? 5000 : 400), b.kam.updateProjectionMatrix();
     // Allt utanför sjunker. Korgen står kvar.
     vy.rot.position.y = -lyft;
     if (!nara) return;
+    const forbi = mjuk(-mitt, -zv + 0.4, -zv + 5.4);
+    VAGGSNITT.iris.value.set((H[0].x + H[1].x) / 2, 1.5, mitt - 1.5, forbi * 15);
+    for (const m of [...lampor, glaset, dorrglas, list.m, list.k, parlor, parlkant]) m.visible = forbi < 0.25;
     korg.position.y = lyft;
     vaning.position.y = uppe ? 0 : HELA;
     for (const a of vy.bitar) if (!egna.has(a.g) && (uppe ? a.z > BAK && a.z < -190 : a.z < BAK - 0.2)) a.g.visible = false;

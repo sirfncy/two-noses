@@ -107,7 +107,7 @@ export const INST = {
     /** Handtaget: så många gånger ska de hoppa ihop på det. */
     handtag: { ganger: 3 },
     /** När pärmarna och böckerna landar efter skallet, hur fort vagnen rullar, och hur länge den står kvar innan den rullar ut igen. */
-    trappa: { faller: [0.55, 0.9], vagnFart: 3.6, vantar: 2.6, /** Så länge lamporna tänds efter ylet. */ tands: 3.6 },
+    trappa: { /** När varje steg landar, i sekunder efter skallet. */ faller: { parmar: [0.7, 1.05], bocker: [0.8], overst: [0.95, 1.35] }, vagnFart: 3.6, vantar: 2.6, /** Så länge lamporna tänds efter ylet. */ tands: 3.6 },
     /** Hur fort man vrider sig på kopiatorn, och hur fort robotdammsugaren kör. */
     hyss: { vrid: 3, damm: 1.7 },
   },

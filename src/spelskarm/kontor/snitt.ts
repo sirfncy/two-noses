@@ -9,7 +9,8 @@ import type { G } from './form';
  */
 const s0 = { value: new THREE.Vector3(0, -99, 0) }, s1 = { value: new THREE.Vector3(0, -99, 0) };
 const HUVUD = 'uniform vec3 s0,s1;uniform vec4 iris;varying vec3 vV;\n';
-const HAL = `float hal(vec3 D,float R,float b){vec3 a=D-cameraPosition,q=vV-cameraPosition;float t=dot(q,a)/dot(a,a);return t>.965?9.:length(q-a*t)/(R*(.5+.5*t))+b;}
+// Bara det som är högre än hundens tassar kan skymma den. Lådan den står på ska inte få något hål.
+const HAL = `float hal(vec3 D,float R,float b){if(vV.y<D.y-R*.34)return 9.;vec3 a=D-cameraPosition,q=vV-cameraPosition;float t=dot(q,a)/dot(a,a);return t>.965?9.:length(q-a*t)/(R*(.5+.5*t))+b;}
 `;
 const OPPET = `float rivet=(n3(vV*1.6)-.5)*.26+(n3(vV*5.)-.5)*.1,oppet=min(hal(s0,1.45,rivet),hal(s1,1.75,rivet));if(iris.w>.01)oppet=min(oppet,hal(iris.xyz,iris.w,rivet*.35));
 if(oppet<1.)discard;

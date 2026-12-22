@@ -29,8 +29,8 @@ return vaj*k*(5.+2.5*sin(tid*31.+p.x*2.+p.z*3.))*vec3(ifran.x/d,-.25,ifran.y/d)+
 export const kvall = { morkt: { value: 0 }, dorr: { value: 0 } };
 /** Mörkret inne i traktorns lada: mitten i sidled, dörrens z, halva bredden och hur mörkt det är. Styrkan är 0 överallt annars. */
 export const ladan = { value: new THREE.Vector4() };
-/** Mörkret kan ta slut igen längre bort, vid `slut` (z), och lyktor lyser upp det: x, z, radie och styrka. */
-export const lyktor = { slut: { value: -1e5 }, ljus: { value: [0, 1, 2].map(() => new THREE.Vector4()) } };
+/** Mörkret kan ta slut igen längre bort, vid `slut` (z), och lyktor lyser upp det: x, z, radie och styrka. `mjuk` är hur långsamt det mörknar, där 1 är en skarp kant. */
+export const lyktor = { slut: { value: -1e5 }, mjuk: { value: 1 }, ljus: { value: [0, 1, 2].map(() => new THREE.Vector4()) } };
 /** Eget skuggspråk till ett material: deklarationer för bildpunkterna, värden utifrån, och deklarationer och kod för hörnen. */
 interface Tillagg { huvud?: string; uniformer?: Record<string, { value: unknown }>; horn?: [deklarationer: string, kod: string] }
 /** Färgen ligger i hörnen, så att mycket kan slås ihop till ett ritanrop. Akvarellen och de streckade skuggorna läggs på här. */
@@ -43,10 +43,11 @@ export function malatMaterial(namn = 'malat', extra = '', { huvud = '', uniforme
     s.uniforms.dorr = kvall.dorr;
     s.uniforms.ladan = ladan;
     s.uniforms.morkslut = lyktor.slut;
+    s.uniforms.morkmjuk = lyktor.mjuk;
     s.uniforms.lyktor = lyktor.ljus;
     Object.assign(s.uniforms, uniformer);
     s.vertexShader = VIND + 'varying vec3 vQ;varying vec2 vRum;\n' + horn[0] + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + horn[1] + 'transformed+=vind(position);vQ=position;vRum=(modelMatrix*vec4(position,1.)).xz;');
-    s.fragmentShader = BRUS + 'uniform float tid,morkt,dorr,morkslut;uniform vec4 ladan,lyktor[3];varying vec3 vQ;varying vec2 vRum;\n' + huvud + s.fragmentShader
+    s.fragmentShader = BRUS + 'uniform float tid,morkt,dorr,morkslut,morkmjuk;uniform vec4 ladan,lyktor[3];varying vec3 vQ;varying vec2 vRum;\n' + huvud + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
 ${extra}
 float akv=n3(vQ*2.3)*.6+n3(vQ*7.)*.4;
@@ -57,7 +58,7 @@ float streck=sin((gl_FragCoord.x+gl_FragCoord.y+n3(vQ*4.)*9.)*${STRECK});
 outgoingLight=mix(outgoingLight,outgoingLight*vec3(.62,.6,.8),(1.-smoothstep(.3,.42,lit))*smoothstep(.1,.6,streck));
 ${namn === 'malat' ? 'float rand=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.)*smoothstep(-.1,.7,normal.y);outgoingLight+=(outgoingLight*.55+vec3(.05,.045,.02))*rand;' : ''}
 outgoingLight*=mix(vec3(1.),vec3(.5,.47,.7),morkt*smoothstep(-4.9,-4.1,vRum.y)*(1.-.85*dorr*(1.-smoothstep(.8,5.5,length(vRum-vec2(0.,-3.9))))));
-if(ladan.w>.001){float sv=ladan.w*(1.-smoothstep(ladan.y-.7,ladan.y+.9,vRum.y))*(1.-step(ladan.z,abs(vRum.x-ladan.x)))*smoothstep(morkslut-.9,morkslut+.7,vRum.y),ly=0.;
+if(ladan.w>.001){float sv=ladan.w*(1.-smoothstep(ladan.y-.7*morkmjuk,ladan.y+.9*morkmjuk,vRum.y))*(1.-step(ladan.z,abs(vRum.x-ladan.x)))*smoothstep(morkslut-.9,morkslut+.7,vRum.y),ly=0.;
 for(int i=0;i<3;i++)ly=max(ly,lyktor[i].w*(1.-smoothstep(.3,1.,length(vRum-lyktor[i].xy)/max(lyktor[i].z,.01))));
 outgoingLight*=mix(mix(vec3(1.),vec3(.06,.045,.11),sv),vec3(1.2,1.04,.78),ly*smoothstep(0.,.2,sv));}
 #include <opaque_fragment>`);

@@ -123,7 +123,7 @@ export function garden({ vy, pensel, k, stor }: Scen): Del {
   vy.rot.add(robot);
   vy.bitar.push({ g: robot, z: DAMMSUGARE.z, d: 12 });
 
-  let pk = 0, visade = 0, tryck = 9, puffar = 0, dunk = 9;
+  let pk = 0, visade = -1, tryck = 9, puffar = 0, dunk = 9;
   const a = new THREE.Vector3(), b = new THREE.Vector3();
   return { rita(bild, t, dt) {
     if (!nara(vy, -211, -232, 30)) return;
@@ -161,8 +161,8 @@ export function garden({ vy, pensel, k, stor }: Scen): Del {
     knapp.position.y = 0.86 - (tryck < 0.16 ? 0.07 : 0);
     ringK.rita(t, dt, { visa: h.pagglas >= 0, nara: H.some((q) => Math.hypot(q.x - bx, q.z - bz) < 1.1) });
     ringG.rita(t, dt, { visa: h.pagglas < 0 && vy.lockar(...KOPIATOR.upp, 5), nara: H.some((q) => Math.hypot(q.x - KOPIATOR.upp[0], q.z - KOPIATOR.upp[1]) < 1.2) });
-    if (h.kopior.length && (h.kopierar < visade || visade === 0)) { const p = blad[puffar++ % 6]; p.sedan = 0; p.m.geometry = former[h.kopior[h.kopior.length - 1] === stor ? 1 : 0]; }
-    visade = h.kopior.length ? h.kopierar + 1e-4 : 0;
+    if (h.kopior.length && (visade < 0 || h.kopierar < visade - 1e-3)) { const p = blad[puffar++ % 6]; p.sedan = 0; p.m.geometry = former[h.kopior[h.kopior.length - 1] === stor ? 1 : 0]; }
+    visade = h.kopior.length ? h.kopierar : -1;
     blad.forEach((p, i) => {
       p.sedan += dt;
       p.g.visible = p.sedan > 1 && p.sedan < 90;

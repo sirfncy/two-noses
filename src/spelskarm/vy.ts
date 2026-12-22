@@ -107,9 +107,9 @@ export class Vy {
     this.hundar[hund].skaller();
   }
 
-  /** Hundarna ylar ihop. */
-  yla() {
-    this.hundar.forEach((h) => h.yla());
+  /** Hundarna ylar ihop, eller bara en av dem. */
+  yla(hund?: number) {
+    this.hundar.forEach((h, i) => (hund ?? i) === i && h.yla());
   }
 
   /** Något tungt slår i: bilden gungar till en kort stund. */
@@ -120,6 +120,7 @@ export class Vy {
   private titt = 0;
   /** Hur högt kameran står, räknat i avståndet till hundarna. */
   private hojd = 0.68;
+  private langre = 0;
   private fart = 0;
 
   /** Skylten för ett klart kapitel ligger mitt i bilden. Då lutar kameran uppåt, så att hundarna syns under den. */
@@ -264,6 +265,7 @@ export class Vy {
     if (egen) (mal.x = egen.x ?? mal.x), (mal.y = egen.y ?? mal.y), (mal.z = egen.z ?? mal.z), (bort = egen.bort ?? bort);
     this.titt += ((krocken ? 2.6 : egen?.titt ?? 0) - this.titt) * Math.min(1, dt * 2.4);
     this.hojd += ((egen?.hojd ?? 0.68) - this.hojd) * (this.nyss ? 1 : Math.min(1, dt * 2.4));
+    this.langre += ((egen?.mer ?? 0) - this.langre) * (this.nyss ? 1 : Math.min(1, dt * 1.6));
     const avst = (12.5 + bort + Math.max(0, isar - 6) * 0.75) * smal, f = this.nyss ? 1 : Math.min(1, dt * (maskin ? 2.6 : 4));
     this.nyss = false;
     this.mitt.lerp(mal, f);
@@ -293,7 +295,7 @@ export class Vy {
     const bakom = utsikt ? 0 : Math.max(0, this.kam.position.z - hemma);
     // Dimman ligger nära på marken. Under flygturen syns det lite längre, så att man hinner väja.
     this.sikt += ((krocken || rullar ? 0.35 : luft) - this.sikt) * f * 0.4;
-    const d = INST.dimma, mer = (a - 12.5) * 0.9 * hem + this.sikt * d.flygMer + bakom + (utsikt?.mer ?? 0), dis = this.scen.fog as THREE.Fog;
+    const d = INST.dimma, mer = (a - 12.5) * 0.9 * hem + this.sikt * d.flygMer + this.langre + bakom + (utsikt?.mer ?? 0), dis = this.scen.fog as THREE.Fog;
     dimma.nara.value = dis.near = d.nara + mer;
     dimma.langt.value = dis.far = d.langt + mer;
     const kz = this.kam.position.z;

@@ -3,7 +3,7 @@ import { DORR } from '../../regler/kontor/dorren';
 import { FLAKT } from '../../regler/kontor/flakten';
 import { HISS } from '../../regler/kontor/hissen';
 import { GLASDORR } from '../../regler/kontor/stolar';
-import { SISTA } from '../../regler/kontor/trappan';
+import { SISTA, YLPLATS } from '../../regler/kontor/trappan';
 import type { Bana } from '../../regler/bana';
 import { BRUS, brada, farga, glsl, ihop, lada, malatMaterial, markkontur, pa, tiden } from '../former';
 import type { Pensel, Varldsvy } from '../varldsvy';
@@ -68,6 +68,15 @@ float lov=smoothstep(.5,.62,n3(vec3(p.x*.55+sin(tid*.5+z)*.12,tid*.12,p.y*.55))*
 diffuseColor.rgb*=1.+i*min(s,1.)*sol*(1.-lov*.72)*vec3(.34,.27,.1);
 diffuseColor.rgb*=mix(vec3(1.),vec3(.9,.93,1.02),(1.-i*min(s,1.))*step(z,${DORR.z.toFixed(1)})*.6);}`, { huvud: 'uniform float sol;\n', uniformer: { sol: dagen.sol } });
 
+/** Tapeten i den sista korridoren. `vQ` är platsen på väggen, så samma mönster går runt hörnet. */
+export const tapet = malatMaterial('kontorstapet', `
+{vec2 t=vec2(abs(vQ.x)>abs(vQ.z)?vQ.x:vQ.z,vQ.y);float b=t.x/1.7,n=floor(b),u=fract(b)-.5,jamn=mod(n,2.);
+vec3 f=mix(${glsl('#ecd9bd')},${glsl('#dfc6a6')},jamn);f=mix(f,${glsl('#c9a97f')},1.-smoothstep(.012,.03,.5-abs(u)));
+vec2 q=vec2(u*1.7,fract(t.y/1.9+n*.25)*1.9-.95);
+if(jamn>.5){float d=length(q*vec2(.92,1.05)+vec2(0.,.12))-.17;d=min(d,length(q-vec2(-.25,.03))-.072);d=min(d,length(q-vec2(-.095,.17))-.08);d=min(d,length(q-vec2(.095,.17))-.08);d=min(d,length(q-vec2(.25,.03))-.072);f=mix(f,${glsl('#cba982')},1.-smoothstep(-.01,.015,d));}
+else{vec2 r=mat2(.82,.57,-.57,.82)*q;float d=max(abs(r.x)-.2,abs(r.y)-.05);for(int i=0;i<4;i++){vec2 k=vec2(i<2?-.21:.21,mod(float(i),2.)<.5?-.065:.065);d=min(d,length(r-k)-.082);}f=mix(f,${glsl('#d8bf98')},1.-smoothstep(-.01,.015,d));}
+diffuseColor.rgb=f;}`);
+
 /** Staden utanför fönstren. Husen ligger på riktiga avstånd bakom rutan, så att de glider förbi olika fort. */
 const stad = () => new THREE.ShaderMaterial({
   uniforms: { tid: tiden, kvall: dagen.kvall }, side: THREE.DoubleSide,
@@ -89,11 +98,11 @@ gl_FragColor=vec4(f,1.);
 });
 
 /** Väggen på en sida av rummet, i bågar om åtta meter. Den vänstra har fönster från golvet nästan till taket. */
-function sidovagg(pensel: Pensel, sida: 1 | -1, z0: number, z1: number, h: number, farg: { vagg: string; panel: string; list: string }, fonster: boolean) {
+function sidovagg(pensel: Pensel, sida: 1 | -1, z0: number, z1: number, h: number, farg: { vagg?: string; panel: string; list: string }, fonster: boolean) {
   const x = sida * (HALV + 0.36);
   for (let z = z0; z > z1 + 0.05; z -= BAGE / 2) {
     const l = Math.min(BAGE / 2, z - z1), m = z - l / 2;
-    if (!fonster) pensel.smatt(m, pa(brada(0.7, h, l + 0.02, farg.vagg), x, h / 2, m), pa(brada(0.76, 1.9, l + 0.02, farg.panel), x, 0.95, m));
+    if (!fonster) pensel.smatt(m, ...(farg.vagg ? [pa(brada(0.7, h, l + 0.02, farg.vagg), x, h / 2, m)] : []), pa(brada(0.76, 1.9, l + 0.02, farg.panel), x, 0.95, m));
     pensel.stort(m, pa(lada(0.92, 0.5, l + 0.04, farg.list, 0.06), x, 0.25, m));
     if (!fonster) pensel.stort(m, pa(lada(0.86, 0.16, l + 0.04, farg.list, 0.05), x, 1.95, m));
   }
@@ -114,14 +123,16 @@ function fonstren(pensel: Pensel, sida: 1 | -1, fran: number, till: number) {
 export function rummet(vy: Varldsvy, b: Bana, pensel: Pensel) {
   // Golven, ett per stycke mark. Kanterna mot dammen, bollhavet och ljusgården är runda och tjocka.
   for (const q of b.block) if (q.typ === 'mark') {
-    const ute = q.z + q.d / 2 > 5, z0 = q.z + q.d / 2 + (ute ? 12 : 0), z1 = q.z - q.d / 2, bredd = ute ? 64 : HALV * 2 + 1.5, g = lada(bredd, 1.4, z0 - z1, '#e8e4dc', 0.12), grupp = new THREE.Group(), m = new THREE.Mesh(g, golvfarg);
+    // Den sista korridoren är två stycken i reglerna, för skålarnas skull, men ett enda golv i bild.
+    if (Math.abs(q.z + q.d / 2 - YLPLATS.kant) < 0.01) continue;
+    const ute = q.z + q.d / 2 > 5, z0 = q.z + q.d / 2 + (ute ? 12 : 0), z1 = Math.abs(q.z - q.d / 2 - YLPLATS.kant) < 0.01 ? SISTA.z - 6 : q.z - q.d / 2, bredd = ute ? 64 : HALV * 2 + 1.5, g = lada(bredd, 1.4, z0 - z1, '#e8e4dc', 0.12), grupp = new THREE.Group(), m = new THREE.Mesh(g, golvfarg);
     m.receiveShadow = true;
     grupp.add(m, markkontur(g, 0.05));
     grupp.position.set(0, -0.7, (z0 + z1) / 2);
     vy.rot.add(grupp);
     vy.bitar.push({ g: grupp, z: (z0 + z1) / 2, d: z0 - z1 });
   }
-  const dag = { vagg: '#d6e2ec', panel: '#a9c3da', list: '#fffaf0' }, varm = { vagg: '#e7d3b8', panel: '#8fa9c4', list: '#fffaf0' };
+  const dag = { vagg: '#d6e2ec', panel: '#a9c3da', list: '#fffaf0' }, varm = { panel: '#8fa9c4', list: '#fffaf0' };
   // Vänster: fönster nästan hela vägen. Höger: väggar att hänga saker på.
   FONSTER.forEach(([a, t]) => fonstren(pensel, -1, a, t));
   sidovagg(pensel, -1, DORR.z - 0.3, FONSTER[0][0] + 0.65, 9.4, dag, false);
@@ -129,7 +140,15 @@ export function rummet(vy: Varldsvy, b: Bana, pensel: Pensel) {
   sidovagg(pensel, -1, FONSTER[1][1] - 0.6, FONSTER[2][0] + 0.6, 9.4, dag, false);
   sidovagg(pensel, 1, DORR.z - 0.3, FLAKT.z - 0.5, 9.4, dag, false);
   fonstren(pensel, 1, -191.5, -231.5);
-  for (const s of [-1, 1] as const) sidovagg(pensel, s, HISS.z - HISS.d, SISTA.z - 0.5, 15, varm, false);
+  for (const s of [-1, 1] as const) sidovagg(pensel, s, HISS.z - HISS.d, SISTA.z - 0.5, 19, varm, false);
+  // Den sista korridoren har tapet: breda ränder, och små tassar och ben i varannan.
+  for (const s of [-1, 1]) {
+    const z0 = HISS.z - HISS.d, z1 = SISTA.z, g = new THREE.Mesh(farga(new THREE.PlaneGeometry(z0 - z1, 19).rotateY((-s * P) / 2), '#e7d3b8'), tapet);
+    g.receiveShadow = true;
+    g.position.set(s * (HALV - 0.01), 9.5, (z0 + z1) / 2);
+    vy.rot.add(g);
+    vy.bitar.push({ g, z: (z0 + z1) / 2, d: z0 - z1 });
+  }
   const utsikt = stad();
   for (const [s, z0, z1] of [[-1, -13, -233], [1, -190, -233]] as const) {
     const g = new THREE.Mesh(new THREE.PlaneGeometry(z0 - z1, 26).rotateY(P / 2), utsikt);

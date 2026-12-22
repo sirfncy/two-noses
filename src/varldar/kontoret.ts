@@ -45,6 +45,7 @@ export const MOBLER = {
   skrivareV: mobel(-4.05, -161.2, 2.7, 1.7, 1.35), skrivareH: mobel(3.65, -161.2, 1.9, 1.7, 1.35), fikabord: rund(11.3, -159.4, 3.6, 1.2), godisautomat: mobel(-12, -159.6, 3, 2.4, 5), stall: rund(6.6, -160.7, 0.9, 1),
   snogubbe: rund(-9.6, -182.6, 2.3), topp1: rund(-12.5, -175.8, 2.5), topp2: rund(12.3, -180.6, 2.7), topp3: rund(12.6, -174, 2.1), vikt: rund(7, -199.2, 1, 1),
   kruka1: rund(-12.2, -227.1, 2.1), kruka2: rund(12.5, -216.9, 2.1),
+  bokstapel: rund(10.6, -245.1, 2.6, 2.1), glob: rund(-11.6, -291.5, 2.3, 3), lador: mobel(12.2, -303.7, 2.8, 2.2, 2.6), palm: rund(-11.4, -313.4, 2, 1.4),
   automat: mobel(-7.4, -148.7, 2.5, 2.2, 5), spak: rund(SPAKAR.nara.x, SPAKAR.nara.z, 0.8, 1),
   traveV: mobel(-9, -115.8, 10, 4.6, 3.4), traveH: mobel(9, -115.8, 10, 4.6, 2.7),
 } satisfies Record<string, Block>;
@@ -96,7 +97,7 @@ const godis: Godis[] = [
   ...cirkel(2, 8, HISS.x, HISS.z, 3.3, Math.PI / 8),
   // 4. Den sista dörren
   ...rad(3, 4, -249, -256.5, (i) => Math.sin(i * 1.3) * 1.8), vid(3, 10.6, 0.7, -247.6, { dold: true }), vid(3, 11.4, 0.7, -258), vid(3, 11.4, 0.7, -268), vid(3, TRAVE.x - 0.6, TRAVE.steg[0] + 0.7, TRAVE.z + 1.1), vid(3, -12.4, 0.7, -268.4, { dold: true }), vid(3, LADMUR.x, LADMUR.topp + 0.7, LADMUR.z), ...rad(3, 2, -275.4, -277.6, (i) => 2.6 - i * 1.6),
-  ...rad(3, 3, -286.2, -298.5, (i) => (i - 1) * 1.4), vid(3, -11.6, 0.7, -294, { dold: true }), vid(3, 12, 0.7, -300), vid(3, 12.2, 0.7, -306.4, { dold: true }),
+  ...rad(3, 3, -293.4, -300.2, (i) => (i - 1) * 1.4), vid(3, -11.6, 0.7, -294, { dold: true }), vid(3, 12, 0.7, -300), vid(3, 12.2, 0.7, -306.4, { dold: true }),
   vid(3, -2.6, 1.8, -304.6), vid(3, -1.7, 2.9, -307.9), vid(3, 0.4, 5.1, -314.4), vid(3, 1.2, 6.1, -317.5), vid(3, 2.8, 7, -321), vid(3, -11, 0.7, -316, { dold: true }), vid(3, -8.4, 0.7, -322.6),
 ];
 
@@ -132,9 +133,9 @@ const moment: Moment[] = [
   m('parmtraven', 3, TRAVE.z, (v) => v.ben.has(2), (v, i) => laget(v).gomt.mal(2, i), { extra: true, x: TRAVE.x + 2 }),
   m('dominon', 3, -258, (v) => laget(v).domino.klar && over(v, LADMUR.z - 1.4), (v, i) => laget(v).domino.mal(i)),
   m('ylet', 3, YLPLATS.z + 4, (v) => laget(v).final.ylat, (v, i) => laget(v).final.mal('ylet', i)),
-  m('parmarna', 3, -305, (v) => laget(v).final.parmar > 1.1, (v, i) => laget(v).final.mal('parmarna', i), { nara: 14 }),
+  m('parmarna', 3, -305, (v) => laget(v).final.parmar > 1.2, (v, i) => laget(v).final.mal('parmarna', i), { nara: 14 }),
   m('bockerna', 3, -312, (v) => laget(v).final.bocker > 1.1, (v, i) => laget(v).final.mal('bockerna', i), { nara: 14 }),
-  m('overst', 3, -314, (v) => laget(v).final.overst > 1.3, (v, i) => laget(v).final.mal('overst', i), { nara: 14 }),
+  m('overst', 3, -314, (v) => laget(v).final.overst > 1.5, (v, i) => laget(v).final.mal('overst', i), { nara: 14 }),
   m('handtaget', 3, -322, (v) => v.klar, (v, i) => laget(v).final.mal('handtaget', i)),
 ];
 
