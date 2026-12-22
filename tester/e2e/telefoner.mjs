@@ -1,0 +1,255 @@
+// Riktig Chrome, riktiga tjänster: en spelskärm och telefoner som ansluter på samma sätt som i vardagsrummet.
+// Oberoende delar. npm run test:e2e kör dem, se kor.mjs. En del för sig: node tester/e2e/telefoner.mjs styrning [adress]
+import { chromium } from 'playwright-core';
+import { preview } from 'vite';
+import { mkdirSync } from 'node:fs';
+
+const bilder = new URL('./bilder/', import.meta.url).pathname;
+mkdirSync(bilder, { recursive: true });
+const DEL = process.argv[2];
+let bas = process.argv[3], server;
+if (!bas) {
+  server = await preview({ preview: { port: { styrning: 4191, avbrott: 4192, reserv: 4193, matning: 4194, tidig: 4195 }[DEL], strictPort: true, host: '127.0.0.1' } });
+  bas = server.resolvedUrls.local[0];
+}
+const chrome = await chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=user-gesture-required'] });
+let fel = 0;
+const kolla = (namn, ok, extra = '') => {
+  console.log(`${ok ? 'OK ' : 'FEL'} ${namn} ${extra}`);
+  if (!ok) fel++;
+};
+const vanta = (ms) => new Promise((r) => setTimeout(r, ms));
+async function tills(f, ms = 20000) {
+  const t = Date.now();
+  while (Date.now() - t < ms) {
+    if (await f()) return Date.now() - t;
+    await vanta(50);
+  }
+  return null;
+}
+const konsol = [];
+const lyssna = (sida, namn) => sida.on('pageerror', (e) => konsol.push(`${namn}: ${e.message}`));
+
+async function skarm(forbered) {
+  const c = await chrome.newContext({ viewport: { width: 1920, height: 1080 } });
+  const s = await c.newPage();
+  lyssna(s, 'skärm');
+  await forbered?.(s);
+  await s.goto(bas);
+  await s.waitForFunction(() => window.tvaNosar);
+  return s;
+}
+async function telefon(forbered, liggande = false) {
+  const c = await chrome.newContext({ viewport: liggande ? { width: 750, height: 342 } : { width: 390, height: 664 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  const s = await c.newPage();
+  lyssna(s, 'telefon');
+  await forbered?.(s);
+  return s;
+}
+const hund = (s, i) => s.evaluate((i) => ({ ...window.tvaNosar.varld.hundar[i], status: window.tvaNosar.vard.status(i), info: window.tvaNosar.vard.info(i) }), i);
+async function anslut(t, adress, i, niva) {
+  await t.goto(adress);
+  await t.click('.ja');
+  await t.click(`[data-hund="${i}"]`, { timeout: 40000 });
+  await t.click(`[data-niva="${niva}"]`);
+  await t.waitForSelector('.kontroll');
+}
+/** Riktiga fingertryck via DevTools, flera samtidigt. */
+async function fingrar(t) {
+  const cdp = await t.context().newCDPSession(t);
+  const punkter = new Map();
+  const skicka = (type, bara) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...punkter].filter(([id]) => !bara || id === bara).map(([id, [x, y]]) => ({ id, x, y })) });
+  return {
+    cdp,
+    ner: (id, x, y) => (punkter.set(id, [x, y]), skicka('touchStart')),
+    dra: (id, x, y) => (punkter.set(id, [x, y]), skicka('touchMove')),
+    // touchEnd ska innehålla de fingrar som lyfts, inte de som ligger kvar.
+    upp: async (id) => { await skicka('touchEnd', id); punkter.delete(id); },
+  };
+}
+
+/** Skärm med två anslutna telefoner: A har Echo och Liten tass, B har Kåda och Stor tass. */
+async function tva({ forA, forB, tatt = false } = {}) {
+  const s = await skarm();
+  const adress = await s.evaluate(() => window.tvaNosar.adress);
+  if (!tatt) await vanta(1000);
+  const a = await telefon(forA), b = await telefon(forB, true);
+  const t0 = Date.now();
+  await Promise.all([anslut(a, adress, 0, 'liten'), anslut(b, adress, 1, 'stor')]);
+  const ok = await tills(async () => (await hund(s, 0)).status === 'ansluten' && (await hund(s, 1)).status === 'ansluten');
+  return { s, a, b, adress, ok, tid: (Date.now() - t0) / 1000 };
+}
+const DELAR = {
+  async styrning() {
+    // Vart tionde paket från telefon A tappas.
+    const tappa = (p) => p.addInitScript(() => {
+      let n = 0;
+      const send = RTCDataChannel.prototype.send;
+      RTCDataChannel.prototype.send = function (d) { if (this.label === 'snabb' && ++n % 10 === 0) return; return send.call(this, d); };
+    });
+    const { s, a, b, ok, tid } = await tva({ forA: tappa });
+    const tj = [(await hund(s, 0)).info.tjanst, (await hund(s, 1)).info.tjanst];
+    kolla('två telefoner ansluter på under 15 s', ok !== null && tid < 15, `${tid.toFixed(1)} s, ${tj.join(' och ')}`);
+    kolla('PeerJS är första vägen', tj.every((t) => t === 'PeerJS'));
+    await vanta(1200);
+    await Promise.all([s.screenshot({ path: `${bilder}3-spel.png` }), a.screenshot({ path: `${bilder}4-liten.png` }), b.screenshot({ path: `${bilder}5-stor.png` })]);
+    const fa = await fingrar(a), fb = await fingrar(b);
+    const x0 = (await hund(s, 0)).x, z0 = (await hund(s, 1)).z;
+    await fa.ner(1, 90, 400);
+    await fa.dra(1, 30, 400);
+    await fb.ner(1, 150, 180);
+    await fb.dra(1, 150, 330); // långt utanför spaken
+    await vanta(500);
+    const [h0, h1] = [await hund(s, 0), await hund(s, 1)];
+    kolla('var sin telefon styr var sin hund', h0.x < x0 - 1 && h1.z > z0 + 1, `Echo ${(h0.x - x0).toFixed(1)} m, Kåda ${(h1.z - z0).toFixed(1)} m`);
+    await b.screenshot({ path: `${bilder}6-spak.png` });
+    await fa.upp(1);
+    await fb.upp(1);
+    await vanta(250);
+    kolla('hunden stannar när fingret lyfts', Math.hypot((await hund(s, 0)).vx, (await hund(s, 1)).vz) < 0.1);
+    // Två fingrar samtidigt på B. Samtidigt förmågan på A.
+    await fb.ner(1, 150, 180);
+    await fb.dra(1, 150, 120);
+    const hopp0 = (await hund(s, 1)).antalHopp, f0 = (await hund(s, 0)).antalFormaga;
+    await Promise.all([
+      (async () => { for (let i = 0; i < 5; i++) { await fb.ner(2, 560, 260); await vanta(60); await fb.upp(2); await vanta(640); } })(),
+      (async () => { for (let i = 0; i < 5; i++) { await fa.ner(2, 300, 330); await vanta(50); await fa.upp(2); await vanta(900); } })(),
+    ]);
+    const hopp = (await hund(s, 1)).antalHopp - hopp0, f = (await hund(s, 0)).antalFormaga - f0;
+    kolla('fem hopptryck med spaken nere ger fem hopp', hopp === 5, `${hopp}`);
+    kolla('fem förmågetryck med tappade paket ger fem skall', f === 5, `${f}, ${(await hund(s, 0)).info.tappade} paket tappade`);
+    await s.click('#hjalp');
+    await vanta(300);
+    await s.screenshot({ path: `${bilder}10-hjalp.png` });
+    await s.click('dialog button');
+    await s.keyboard.press('Digit0');
+    await vanta(800);
+    await s.screenshot({ path: `${bilder}9-info.png` });
+    console.log((await s.locator('#info').textContent()).replace(/^/gm, '    '));
+  },
+
+  async avbrott() {
+    const { s, b, adress } = await tva();
+    const c = await telefon();
+    await c.goto(adress);
+    await c.screenshot({ path: `${bilder}2-grepp.png` });
+    await c.click('.ja');
+    kolla('en tredje telefon får beskedet att det är fullt', (await tills(() => c.getByText('Båda hundarna är tagna').isVisible())) !== null);
+    await c.screenshot({ path: `${bilder}7-fullt.png` });
+
+    // Telefonen fryser i 5 sekunder med spaken intryckt, som när den låses.
+    const fb = await fingrar(b);
+    await fb.ner(1, 150, 180);
+    await fb.dra(1, 150, 120);
+    await vanta(150);
+    await fb.cdp.send('Debugger.enable');
+    await fb.cdp.send('Debugger.pause');
+    await vanta(900);
+    const p1 = (await hund(s, 1)).z;
+    await vanta(4100);
+    const las = await hund(s, 1);
+    kolla('fryst telefon: hunden stannar och spelet pausar', Math.abs(las.z - p1) < 0.01 && las.status === 'borta' && (await s.locator('#paus').isVisible()), `${las.status}, ${(las.z - p1).toFixed(2)} m`);
+    await s.screenshot({ path: `${bilder}8-paus.png` });
+    await fb.cdp.send('Debugger.disable');
+    const vaknade = Date.now();
+    await tills(async () => (await hund(s, 1)).status === 'ansluten');
+    // Statusen ska hålla i sig, inte bara blinka till av gamla paket i kön.
+    await vanta(1500);
+    let ms = await tills(async () => (await hund(s, 1)).status === 'ansluten');
+    if (ms !== null) ms = Date.now() - vaknade - 1500;
+    kolla('väckt telefon får tillbaka sin hund', ms !== null, `${ms} ms`);
+
+    // Stängd flik, ny flik i samma telefon
+    const kb = b.context();
+    await b.close();
+    const borta = await tills(async () => (await hund(s, 1)).status === 'borta', 5000);
+    const b2 = await kb.newPage();
+    lyssna(b2, 'telefon b2');
+    let t0 = Date.now();
+    await b2.goto(adress);
+    ms = await tills(async () => (await hund(s, 1)).status === 'ansluten');
+    await b2.waitForSelector('.kontroll');
+    kolla('stängd telefon som skannar igen får samma hund', borta !== null && ms !== null && (await b2.locator('.falt.hopp').count()) === 1, `${Date.now() - t0} ms`);
+
+    t0 = Date.now();
+    await s.reload();
+    await s.waitForFunction(() => window.tvaNosar);
+    ms = await tills(async () => (await hund(s, 0)).status === 'ansluten' && (await hund(s, 1)).status === 'ansluten', 40000);
+    kolla('omladdad spelskärm får tillbaka båda telefonerna', ms !== null, `${Date.now() - t0} ms`);
+
+    await s.click('#hundar .hund:nth-child(2) button');
+    kolla('den släppta telefonen får veta det', (await tills(() => b2.getByText('Hunden är ledig').isVisible())) !== null);
+    await c.click('[data-hund="1"]', { timeout: 20000 });
+    await c.click('[data-niva="stor"]');
+    kolla('en ny telefon tar över den släppta hunden', (await tills(async () => (await hund(s, 1)).status === 'ansluten')) !== null);
+  },
+
+  async reserv() {
+    const nere = async (p) => {
+      await p.routeWebSocket(/peerjs\.com/, (ws) => ws.close());
+      await p.route(/peerjs\.com/, (r) => r.abort());
+    };
+    const s = await skarm(nere);
+    await s.screenshot({ path: `${bilder}1-start.png` });
+    const r = [await telefon(nere), await telefon(nere)];
+    const adress = await s.evaluate(() => window.tvaNosar.adress);
+    const t0 = Date.now();
+    await Promise.all(r.map((p, i) => anslut(p, adress, i, 'stor')));
+    const ms = await tills(async () => (await hund(s, 0)).status === 'ansluten' && (await hund(s, 1)).status === 'ansluten');
+    const tid = (Date.now() - t0) / 1000;
+    kolla('Trystero ansluter båda på under 15 s när PeerJS är nere', ms !== null && tid < 15 && (await hund(s, 0)).info.tjanst === 'Trystero', `${tid.toFixed(1)} s`);
+    const f = await fingrar(r[0]);
+    const x = (await hund(s, 0)).x;
+    await f.ner(1, 90, 400);
+    await f.dra(1, 20, 400);
+    await vanta(400);
+    kolla('styrningen fungerar genom reserven', (await hund(s, 0)).x < x - 1);
+  },
+
+  // Telefonen skannar innan spelskärmen är framme, till exempel medan datorn laddar om sidan.
+  async tidig() {
+    const s = await skarm();
+    const adress = await s.evaluate(() => window.tvaNosar.adress);
+    await s.goto('about:blank');
+    const a = await telefon();
+    await a.goto(adress);
+    await vanta(3000);
+    const t0 = Date.now();
+    await s.goto(bas);
+    await s.waitForFunction(() => window.tvaNosar);
+    await a.click('.ja');
+    await a.click('[data-hund="0"]', { timeout: 20000 });
+    const tid = (Date.now() - t0) / 1000;
+    kolla('en telefon som var först ansluter snabbt när skärmen kommer', tid < 5, `${tid.toFixed(1)} s`);
+  },
+
+  // Från fingertryck till att reglerna har flyttat hunden, allt på samma dator. Körs ensam.
+  async matning() {
+    const { s, b } = await tva();
+    const fb = await fingrar(b), tider = [];
+    for (let i = 0; i < 12; i++) {
+      const start = (await hund(s, 1)).x, hall = i % 2 ? 1 : -1;
+      await fb.ner(1, 150, 180);
+      const klar = s.evaluate((start) => new Promise((ok) => { const f = () => (Math.abs(window.tvaNosar.varld.hundar[1].x - start) > 0.002 ? ok(performance.timeOrigin + performance.now()) : setTimeout(f, 1)); f(); }), start);
+      await vanta(60);
+      const t = Date.now();
+      await fb.dra(1, 150 + hall * 60, 180);
+      tider.push((await klar) - t);
+      await vanta(150);
+      await fb.upp(1);
+      await vanta(250);
+    }
+    tider.sort((x, y) => x - y);
+    kolla('rörelsen börjar inom 50 ms', tider[10] <= 50, `${tider.map((t) => Math.round(t)).join(' ')} ms`);
+  },
+};
+
+try {
+  await DELAR[DEL]();
+} catch (e) {
+  kolla('testet kunde köras klart', false, e.message);
+}
+kolla('inga fel i webbläsaren', !konsol.length, konsol.join(' | '));
+await chrome.close();
+await server?.close();
+process.exit(fel ? 1 : 0);

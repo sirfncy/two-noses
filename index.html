@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <title>Två Nosar</title>
+    <meta name="description" content="Ett samarbetsspel för två. Telefonerna är kontroller." />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><g fill='%23231a26'><circle cx='32' cy='52' r='24'/></g><circle cx='70' cy='52' r='22' fill='%238c4b45'/></svg>" />
+    <link rel="stylesheet" href="/src/spelskarm/stil.css" />
+  </head>
+  <body>
+    <canvas id="duk" aria-label="Echo och Kåda på en platt yta"></canvas>
+    <aside id="panel">
+      <h1>Två Nosar</h1>
+      <p id="uppmaning">Skanna med två telefoner</p>
+      <div id="qr" role="img" aria-label="QR-kod till telefonkontrollen"></div>
+      <p id="lokalt" class="rad" hidden>Telefoner når inte localhost. Öppna sidan via datorns nätverksadress.</p>
+      <p id="tillat" class="rad" hidden></p>
+    </aside>
+    <div id="hundar"></div>
+    <section id="paus" hidden aria-live="polite"></section>
+    <nav id="knappar"><button id="hjalp">Hjälp</button><button id="visaqr">Telefoner</button><button id="helskarm">Helskärm</button></nav>
+    <dialog id="hjalpruta">
+      <h2>Kommer telefonen inte fram?</h2>
+      <ol>
+        <li>Dator och telefoner ska vara på samma wifi, inte gästnätet.</li>
+        <li>Stäng av VPN på alla enheter.</li>
+        <li class="mac">Frågar Macen om lokalt nätverk: tryck <b>Tillåt</b>. Annars: Systeminställningar, Integritet och säkerhet, Lokalt nätverk. Slå på webbläsaren.</li>
+        <li>Prova en annan webbläsare.</li>
+      </ol>
+      <h2>Utan telefon</h2>
+      <p>Echo: WASD, mellanslag hoppar, E skäller.<br />Kåda: piltangenter, Enter hoppar, högra Skift klibbar.</p>
+      <form method="dialog"><button>Stäng</button></form>
+    </dialog>
+    <pre id="info" hidden></pre>
+    <script type="module" src="/src/spelskarm/main.ts"></script>
+  </body>
+</html>

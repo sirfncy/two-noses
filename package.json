@@ -1,0 +1,29 @@
+{
+  "name": "two-noses",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "typer": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "node tester/e2e/kor.mjs",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "@fontsource/fredoka": "5.3.1",
+    "@trystero-p2p/nostr": "0.27.0",
+    "peerjs": "1.5.5",
+    "qrcode-generator": "2.0.4",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.188.0",
+    "playwright-core": "1.66.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
+    "vitest": "5.1.2"
+  }
+}

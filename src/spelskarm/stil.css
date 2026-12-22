@@ -1,0 +1,34 @@
+@import '../bas.css';
+/* 40 px vid 1080p. All text på tv:n är minst så stor. */
+:root { --text: max(18px, 3.71vh); }
+body { font-size: var(--text); line-height: 1.15; }
+#duk { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#panel { position: fixed; z-index: 2; right: 3vh; top: 3vh; width: min(46vh, 40vw); padding: 2.4vh; text-align: center; background: var(--papper); border: 0.6vh solid var(--ink); border-radius: 4vh; display: grid; gap: 1.4vh; }
+#panel h1 { font-size: 7vh; line-height: 1; font-weight: 700; }
+#qr svg { background: #fff; border-radius: 1.5vh; }
+.rad { border-top: 0.4vh dashed var(--ink); padding-top: 1.2vh; }
+.tillat-bild { display: flex; justify-content: flex-end; gap: 1vh; margin-top: 1vh; padding: 1.2vh; border-radius: 1.5vh; background: #e6e0d6; }
+.tillat-bild span { padding: 0.4vh 1.6vh; border-radius: 1vh; background: #fff; opacity: 0.55; }
+.tillat-bild b { padding: 0.4vh 1.6vh; border-radius: 1vh; background: #2f8fe0; color: #fff; box-shadow: 0 0 0 0.5vh var(--ink); }
+#hundar { position: fixed; left: 3vh; top: 3vh; display: flex; gap: 2vh; }
+.hund { display: grid; grid-template-columns: 11vh auto; align-items: center; column-gap: 1.6vh; padding: 1.2vh 2.2vh 1.2vh 1.2vh; background: var(--papper); border: 0.6vh solid var(--ink); border-radius: 3.4vh; }
+.hund .bild { width: 11vh; height: 11vh; border-radius: 2.4vh; }
+.hund .namn { display: flex; align-items: center; gap: 1vh; font-weight: 700; }
+.hund .namn svg { width: 4.4vh; height: 4.4vh; }
+.hund button { border-width: 0.4vh; padding: 0.3vh 1.4vh; background: none; }
+.hund[data-status='ledig'] { border-style: dashed; }
+.hund[data-status='ledig'] .bild { filter: grayscale(1); opacity: 0.45; }
+.hund[data-status='borta'] { background: #ffd9cf; }
+#paus { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 2.5vh; background: rgb(255 224 143 / 0.86); text-align: center; }
+#paus .par { display: flex; gap: 6vh; }
+#paus .en { display: grid; justify-items: center; gap: 1.5vh; }
+#paus .en > div { display: flex; align-items: center; }
+#paus svg { width: 26vh; height: 26vh; }
+#paus p { font-size: 5vh; font-weight: 700; }
+#knappar { position: fixed; left: 3vh; bottom: 3vh; display: flex; gap: 1.5vh; }
+#knappar button, dialog button, #paus button { padding: 0.7vh 2.4vh; border-width: 0.5vh; }
+dialog { font-size: var(--text); color: inherit; max-width: min(130vh, 92vw); max-height: 94vh; overflow: auto; background: var(--papper); border: 0.6vh solid var(--ink); border-radius: 4vh; padding: 4vh 5vh; }
+dialog::backdrop { background: rgb(35 26 38 / 0.45); }
+dialog ol { margin: 1.5vh 0 3vh; padding-left: 1.4em; display: grid; gap: 1.2vh; }
+dialog form { margin-top: 3vh; }
+#info { position: fixed; right: 3vh; bottom: 3vh; margin: 0; padding: 1.5vh 2vh; font: 500 max(14px, 2.2vh) / 1.4 ui-monospace, monospace; background: var(--papper); border: 0.4vh solid var(--ink); border-radius: 2vh; }

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.DS_Store
+*.local
+.env*
+.claude/
+tester/e2e/bilder/
+
+# Manuset och skisserna är privata. Repot är publikt.
+MANUS.md
+skisser/

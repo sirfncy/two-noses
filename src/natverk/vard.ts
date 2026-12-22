@@ -1,0 +1,172 @@
+import { INST } from '../installningar';
+import { HUNDAR } from '../karaktarer';
+import type { HundNr, Platser } from '../regler/platser';
+import { arStyrPaket, StyrMottagare } from '../regler/styrning';
+import type { Lank, Tjanst } from './lank';
+import { peerjsVard } from './peerjs';
+import { arHund, arNiva, arObjekt, arText, type FranSkarm } from './protokoll';
+import { trystero } from './trystero';
+
+interface Telefon {
+  lank: Lank;
+  nyckel: string;
+  session: string;
+  hord: number;
+  dold: boolean;
+}
+export type Status = 'ledig' | 'ansluten' | 'borta';
+const nu = () => performance.now() / 1000;
+
+/** Spelskärmens ände av nätet: släpper in två telefoner och tar emot deras styrning. */
+export class Vard {
+  readonly mottagare: [StyrMottagare, StyrMottagare] = [new StyrMottagare(), new StyrMottagare()];
+  private telefoner = new Set<Telefon>();
+  private tjanster: Tjanst[] = [];
+  private utanKontakt = 0;
+  private pausad = false;
+
+  constructor(
+    private kod: string,
+    private platser: Platser,
+    private onAndring: () => void,
+  ) {
+    this.starta(peerjsVard);
+    setInterval(() => this.puls(), INST.nat.pulsMs);
+  }
+
+  private get harReserv() {
+    return this.tjanster.length > 1;
+  }
+
+  private starta(tjanst: typeof peerjsVard) {
+    this.tjanster.push(tjanst(this.kod, { onLank: (l) => this.nyLank(l), onFel: () => {} }));
+  }
+
+  private nyLank(lank: Lank) {
+    const tel: Telefon = { lank, nyckel: '', session: '', hord: nu(), dold: false };
+    this.telefoner.add(tel);
+    lank.onMeddelande = (m) => this.ta(tel, m);
+    lank.onStangd = () => this.bort(tel);
+    this.sag(tel, { t: 'vard' });
+  }
+
+  private sag(tel: Telefon, m: FranSkarm) {
+    tel.lank.sakert(m);
+  }
+
+  private bort(tel: Telefon) {
+    if (!this.telefoner.delete(tel)) return;
+    if (tel.nyckel && !this.telefonFor(tel.nyckel) && this.platser.lamna(tel.nyckel)) this.meddelaLediga();
+    this.onAndring();
+  }
+
+  private telefonFor(nyckel: string) {
+    for (const t of this.telefoner) if (t.nyckel === nyckel) return t;
+  }
+
+  private ta(tel: Telefon, m: unknown) {
+    if (!this.telefoner.has(tel)) return;
+    tel.hord = nu();
+    if (Array.isArray(m)) {
+      if (m[0] === 'ping') tel.lank.snabbt(['pong', m[1]]);
+      else if (arStyrPaket(m)) {
+        const hund = this.platser.hundFor(tel.nyckel);
+        if (hund !== null) this.mottagare[hund].ta(m, nu());
+      }
+      return;
+    }
+    if (!arObjekt(m)) return;
+    if (m.t === 'hej' && arText(m.nyckel) && arText(m.session)) {
+      // Samma telefon igen: den nya förbindelsen tar över.
+      const gammal = this.telefonFor(m.nyckel);
+      if (gammal && gammal !== tel) {
+        this.telefoner.delete(gammal);
+        gammal.lank.stang();
+      }
+      tel.nyckel = m.nyckel;
+      tel.session = m.session;
+      this.slappIn(tel);
+    } else if (m.t === 'val' && arHund(m.hund) && arNiva(m.niva) && arText(m.session)) {
+      tel.session = m.session;
+      if (tel.nyckel && this.platser.valj(tel.nyckel, m.hund, m.niva)) this.meddelaLediga();
+      this.slappIn(tel);
+    } else if (m.t === 'niva' && arNiva(m.niva)) {
+      const hund = this.platser.hundFor(tel.nyckel);
+      if (hund !== null) this.platser.platser[hund]!.niva = m.niva;
+      this.slappIn(tel);
+    } else if (m.t === 'dold') tel.dold = m.dold === true;
+    this.onAndring();
+  }
+
+  private slappIn(tel: Telefon) {
+    if (!tel.nyckel) return;
+    const svar = this.platser.anmal(tel.nyckel);
+    if (svar.typ === 'plats') {
+      this.mottagare[svar.hund].borja(tel.session);
+      this.sag(tel, { t: 'plats', hund: svar.hund, niva: svar.niva });
+      this.sagLage(tel);
+    } else if (svar.typ === 'valj') this.sag(tel, { t: 'valj', lediga: this.platser.lediga() });
+    else this.sag(tel, { t: 'fullt' });
+  }
+
+  /** De som väljer eller väntar får veta vad som är ledigt. */
+  private meddelaLediga() {
+    for (const t of this.telefoner) if (t.nyckel && this.platser.hundFor(t.nyckel) === null) this.slappIn(t);
+  }
+
+  private sagLage(tel: Telefon) {
+    const hund = this.platser.hundFor(tel.nyckel);
+    if (hund !== null) this.sag(tel, { t: 'lage', ikon: this.pausad ? 'paus' : 'spel', farg: HUNDAR[hund].farg, monster: HUNDAR[hund].form });
+  }
+
+  sattPausad(pausad: boolean) {
+    if (pausad === this.pausad) return;
+    this.pausad = pausad;
+    for (const t of this.telefoner) this.sagLage(t);
+  }
+
+  /** Släpper en hund så att en annan telefon kan ta över den. */
+  slapp(hund: HundNr) {
+    const nyckel = this.platser.platser[hund]?.nyckel;
+    if (!nyckel) return;
+    this.platser.slapp(hund);
+    const tel = this.telefonFor(nyckel);
+    // Den gamla telefonen får trycka själv för att komma in igen, annars skulle den ta platsen direkt.
+    if (tel) {
+      tel.nyckel = '';
+      this.sag(tel, { t: 'slappt' });
+    }
+    this.meddelaLediga();
+    this.onAndring();
+  }
+
+  status(hund: HundNr): Status {
+    const plats = this.platser.platser[hund];
+    if (!plats) return 'ledig';
+    const tel = this.telefonFor(plats.nyckel);
+    return tel && !tel.dold && nu() - tel.hord < INST.nat.pausaEfter ? 'ansluten' : 'borta';
+  }
+
+  info(hund: HundNr) {
+    const plats = this.platser.platser[hund];
+    const m = this.mottagare[hund];
+    return { tjanst: (plats && this.telefonFor(plats.nyckel)?.lank.tjanst) ?? '–', svarstid: Math.round(m.svarstid), tappade: m.tappade };
+  }
+
+  private puls() {
+    for (const t of this.telefoner) {
+      t.lank.snabbt(['puls']);
+      const tyst = nu() - t.hord;
+      if (tyst > INST.nat.slappValjare && this.platser.hundFor(t.nyckel) === null) {
+        t.lank.stang();
+        this.bort(t);
+      }
+    }
+    // Reserven öppnas om någon har saknats för länge, och får sedan vara kvar.
+    if (!this.harReserv) {
+      const alla = this.status(0) === 'ansluten' && this.status(1) === 'ansluten';
+      this.utanKontakt = alla ? 0 : this.utanKontakt + INST.nat.pulsMs;
+      if (this.utanKontakt >= INST.nat.reservEfterMs) this.starta(trystero);
+    }
+  }
+}
