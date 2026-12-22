@@ -101,6 +101,8 @@ export class Sladen {
   private nasta = 0;
   private faller: boolean[][];
   private spak: Styrning = STILLA;
+  /** Hur den stod i förra steget. Bilden ritar rörelsen däremellan. */
+  forr = { x: 0, y: 0, z: 0, vinkel: 0, lut: 0, stig: 0, snurr: 0 };
   /** Hur många ramper de har träffat. */
   traffar = 0;
 
@@ -116,6 +118,7 @@ export class Sladen {
       this.lage = 'framme';
     }
     this.stall();
+    this.forr = { x: this.x, y: this.y, z: this.z, vinkel: this.vinkel, lut: 0, stig: 0, snurr: 0 };
   }
   /** Släden går inte att springa igenom när den står stilla. */
   private stall() {
@@ -204,6 +207,8 @@ export class Sladen {
   }
 
   steg() {
+    const { x, y, z, vinkel, lut, stig, snurr } = this;
+    this.forr = { x, y, z, vinkel, lut, stig, snurr };
     this.tid += DT;
     if (this.allen) this.allen += DT;
     this.poff.forEach((p, n) => p && (this.poff[n] += DT));

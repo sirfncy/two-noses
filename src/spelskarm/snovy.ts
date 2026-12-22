@@ -107,7 +107,7 @@ function ripa() {
   const ben = sak(ihop([-1, 1].flatMap((s) => [pa(piller(0.045, 0.1, vit), s * 0.1, 0.09, 0), pa(boll(0.075, vit, 9), s * 0.1, 0.03, 0.05, [0, 0, 0], [0.9, 0.5, 1.4])])), 0.02);
   kropp.add(huvud);
   g.add(kropp, ben);
-  g.scale.setScalar(1.25);
+  g.scale.setScalar(1.05);
   return { g, kropp, huvud, vingar, ben };
 }
 

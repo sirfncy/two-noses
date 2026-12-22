@@ -68,7 +68,7 @@ const SLADEN: Sladbana = {
   ranna: [-343, -371],
   sjo: [-423, -452],
   gubbar: [[1.6, -314], [-2.6, -368], [2.4, -396.5], [-1.8, -475]],
-  hopp: { fran: [0, 8.2, -508], hogst: [0, 33.5, -536], till: [0, TOPP + 0.1, -557.4], tid: 3.6, alle: [[-7.4, -484], [7.4, -487], [-7, -490.5], [7, -494], [-6.6, -497.5], [6.6, -501]] },
+  hopp: { fran: [0, 8.2, -508], hogst: [0, 33.5, -536], till: [0, TOPP + 0.1, -557.4], tid: 4.6, alle: [[-7.4, -484], [7.4, -487], [-7, -490.5], [7, -494], [-6.6, -497.5], [6.6, -501]] },
   slut: [6.9, TOPP, -563.6], av: [[-1.5, TOPP, -560], [1.5, TOPP, -560.6]],
 };
 /** Lyktor med varmt ljus, granar och stenar som står där man kan gå: x, höjden på marken, z och för granarna hur höga de är. Allt har en kropp. */

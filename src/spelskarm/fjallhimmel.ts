@@ -1,45 +1,115 @@
 import * as THREE from 'three';
-import { brus } from '../karaktarer/pals';
-import { kallt, NORR } from './fjallfarg';
-import { BRUS, glsl, tiden } from './former';
+import { havfarg, kallt, NORR, styrka } from './fjallfarg';
+import { BRUS, dimma, glsl, tiden } from './former';
 import type { Varldsvy } from './varldsvy';
 
-/** Hur starkt norrskenet lyser på himlen och i isen: 0 är nästan ingenting och 1 är hela himlen. */
-export const styrka = { value: 0.55 };
+/** Himlens färger just nu. `ljuset` i fjalljus.ts ställer in dem för varje scen. */
+export const himmel = {
+  topp: { value: new THREE.Color('#1f3f73') },
+  /** Strimman av kvällsljus vid horisonten, och hur stark den är. */
+  glod: { value: new THREE.Color('#ffc9a0') },
+  kvall: { value: 0 },
+  berg: { value: new THREE.Color('#3c61a4') },
+  snon: { value: new THREE.Color('#bcd9f3') },
+  /** Så långt ner har topparna sjunkit, i radianer. Ju högre hundarna kommer, desto mer. */
+  sjunk: { value: 0 },
+  /** Hur mycket molnhav som syns vid horisonten, och färgen långt bort. */
+  hav: { value: 0 },
+  havfarg,
+  /** Månen: riktningen och storleken i radianer. */
+  mane: { value: new THREE.Vector4(0, 0.2, -1, 0) },
+  /** Inne i molnen syns ingen himmel. */
+  dolj: { value: 0 },
+};
 /**
- * Norrskenet som målade band över himlen. `d` är riktningen man tittar åt. Varje band har en skarp nederkant som böljar, strålar som drar uppåt och tonar från grönt till blått eller violett.
+ * Norrskenet som målade band över himlen. `d` är riktningen man tittar åt. Varje band har en ljus nederkant som böljar, strålar som drar uppåt och tonar från grönt till blått eller violett.
  */
 export const NORRSKEN = `
 vec3 sken_(vec3 d){
   float az=atan(d.x,-d.z),el=asin(clamp(d.y,-1.,1.));vec3 s=vec3(0.);
   for(int i=0;i<3;i++){
-    float f=float(i),v=az*(1.1+f*.35)+f*2.1,kant=.2+f*.17+.1*sin(v*1.7+tid*.11+f)+.06*sin(v*4.3-tid*.17+f*3.)+.05*(n3(vec3(v*2.4,tid*.09,f*5.))-.5);
-    float u=el-kant,stral=.45+.55*n3(vec3(az*34.+f*9.,tid*.35,u*3.)),lang=smoothstep(.22,.6,n3(vec3(v*1.3+tid*.05,f*7.,tid*.06)));
-    float band=smoothstep(0.,.035,u)*exp(-u*(5.2-f*.9))*stral*lang;
+    float f=float(i),v=az*(1.2+f*.3)+f*2.3+tid*.014*(f-1.);
+    float kant=.105+f*.12+.07*sin(v*1.9+tid*.13+f*1.7)+.032*sin(v*5.3-tid*.2+f*3.)+.03*(n3(vec3(v*3.,tid*.1,f*5.))-.5),u=el-kant;
+    float r1=n3(vec3((az+el*.1*(f-1.))*21.+f*9.+sin(v*3.)*1.6,tid*.22+f,1.5)),r2=n3(vec3(az*64.+f*3.,tid*.42,f*3.));
+    float stral=.2+.95*r1*r1+.3*r2*r1,lang=.3+.7*smoothstep(.25,.6,n3(vec3(v*1.1+tid*.04,f*7.,tid*.05))),hojd=.1+.26*n3(vec3(az*9.+f*4.,tid*.16,2.));
+    float band=smoothstep(-.004,.016,u)*(exp(-max(0.,u)/hojd)*stral+exp(-max(0.,u)*42.)*.3)*lang;
     vec3 nere=i==0?${glsl(NORR[0][0])}:i==1?${glsl(NORR[1][0])}:${glsl(NORR[3][0])},uppe=i==0?${glsl(NORR[0][1])}:i==1?${glsl(NORR[1][1])}:${glsl(NORR[2][1])};
-    s+=mix(nere,uppe,smoothstep(.02,.3,u))*band*(1.-f*.16);
+    s+=mix(nere,uppe,smoothstep(.0,1.1,u/hojd))*band*(1.1-f*.16);
   }
   return s*skenstyrka;
 }\n`;
+/** Ett lager toppar: varje fjäll har en ljus och en mörk sida och snö som rinner ner i flikar. Alfa är hur mycket av fjället som täcker punkten. */
+const TOPPAR = `
+vec4 berg_(float az,float el,float bredd,float hojd,float fro,float dis_){
+  float x=az/bredd+fro*3.7,c0=floor(x),ojamn=(n3(vec3(x*3.1,fro,1.))-.5)*.16+(n3(vec3(x*9.,fro,4.))-.5)*.06;
+  vec4 ut=vec4(0.);
+  // Vartannat berg står framför de andra, så att sluttningarna löper ner bakom varandra.
+  for(int p=0;p<2;p++)for(int i=-2;i<=2;i++){
+    float c=c0+float(i);if(mod(c,2.)!=float(p))continue;
+    float h=.5+.5*h3(vec3(c,fro,1.)),m=c+.5+(h3(vec3(c,fro,2.))-.5)*.5,b=.82+.34*h3(vec3(c,fro,3.)),t=(x-m)/b;
+    float y=hojd*h*(1.-pow(abs(t),.86)*1.05+ojamn*smoothstep(0.,.3,abs(t))),a=smoothstep(-.0012,.0012,y-el);
+    if(a<=0.)continue;
+    float ner=(y-el)/hojd,sida=t+(n3(vec3(ner*5.,c,fro))-.5)*.34*smoothstep(0.,.3,ner);
+    float ljus=1.-smoothstep(-.05,.05,sida),flik=.34+.3*n3(vec3(x*7.5,fro,2.))+.12*n3(vec3(x*19.,fro,5.)),sno=1.-smoothstep(-.03,.05,ner-flik*(.7+.5*ljus));
+    vec3 klippa=mix(berg*.8,berg*1.16,ljus)*(.92+.16*n3(vec3(x*12.,el*70.,fro)));
+    vec3 vit=mix(mix(berg,snon,.42),snon,ljus);
+    vec3 f=mix(klippa,vit,sno);
+    f=mix(f,df,clamp(dis_+smoothstep(.25,1.1,ner)*.75,0.,1.));
+    ut=vec4(mix(ut.rgb,f,ut.a>0.?a:1.),max(ut.a,a));
+  }
+  return ut;
+}\n`;
+/** Månen: stor och krämvit, med mjuka kratrar och ett dis av ljus runt sig. */
+const MANE = `
+vec3 mane_(vec3 c,vec3 d){
+  if(mane.w<.001)return c;
+  vec3 m=normalize(mane.xyz),h=normalize(cross(vec3(0.,1.,0.),m)),u=cross(m,h);
+  vec2 p=vec2(dot(d,h),dot(d,u))/sin(mane.w);if(dot(d,m)<0.)return c;
+  float r=length(p);
+  c+=vec3(.62,.6,.42)*exp(-max(0.,r-1.)*2.6)*.5*smoothstep(0.,.12,mane.w);
+  vec3 yta=mix(${glsl('#fff6d8')},${glsl('#f1dfae')},smoothstep(-.6,.9,p.x*.5-p.y*.6+(n3(vec3(p*2.2,3.))-.5)*.9));
+  for(int i=0;i<9;i++){
+    float f=float(i);vec2 k=vec2(h3(vec3(f,1.,4.)),h3(vec3(f,2.,9.)))*1.5-.75;float kr=.07+.17*h3(vec3(f,5.,2.)),q=length(p-k)/kr;
+    yta=mix(yta,${glsl('#e2c98d')},(1.-smoothstep(.86,1.,q))*.55);yta=mix(yta,${glsl('#fffbe8')},smoothstep(.12,.0,abs(q-1.04+dot(p-k,vec2(.3,.4))/kr*.16))*.5);
+  }
+  return mix(c,yta,smoothstep(1.006,.994,r));
+}\n`;
 
-/** Himlen bakom allt: stjärnor och norrsken. Ligger inne i den vanliga himlen och följer med kameran. */
+/** Himlen bakom allt, i en enda målning: kvällsljuset, stjärnorna, månen, norrskenet, topparna och molnhavet långt bort. */
 export function himlen(vy: Varldsvy) {
   const m = new THREE.ShaderMaterial({
-    side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { tid: tiden, skenstyrka: styrka },
-    vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `${BRUS}uniform float tid,skenstyrka;varying vec3 vD;${NORRSKEN}
+    side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { tid: tiden, skenstyrka: styrka, df: dimma.farg, ...himmel },
+    vertexShader: 'varying vec3 vD;void main(){vD=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `${BRUS}uniform float tid,skenstyrka,kvall,sjunk,hav,dolj;uniform vec3 df,topp,glod,berg,snon,havfarg;uniform vec4 mane;varying vec3 vD;${NORRSKEN}${TOPPAR}${MANE}
 void main(){
-  vec3 d=normalize(vD),q=d*62.,i=floor(q);float h=h3(i),r=length(fract(q)-vec3(.3+.4*h3(i+3.),.3+.4*h3(i+5.),.3+.4*h3(i+9.)));
-  float stjarna=step(.93,h)*(1.-smoothstep(.04,.17*h3(i+2.)+.05,r))*(.72+.28*sin(tid*(.5+h3(i+1.))+h*60.));
-  vec3 c=vec3(.86,.94,1.)*stjarna*smoothstep(.04,.3,d.y)*.9+sken_(d);
+  vec3 d=normalize(vD);float az=atan(d.x,-d.z),el=asin(clamp(d.y,-1.,1.)),pensel=n3(d*vec3(5.,17.,5.))-.5;
+  vec3 c=mix(df,topp,smoothstep(-.02,.5,el+pensel*.08));
+  c=mix(c,glod,kvall*smoothstep(.34,.02,abs(el-.03)+pensel*.05)*smoothstep(1.5,.1,abs(az+.5)));
+  vec3 q=d*62.,i=floor(q);float h=h3(i),r=length(fract(q)-vec3(.3+.4*h3(i+3.),.3+.4*h3(i+5.),.3+.4*h3(i+9.)));
+  float natt=1.-kvall;
+  c+=vec3(.86,.94,1.)*step(.92-.05*natt,h)*(1.-smoothstep(.04,.17*h3(i+2.)+.05,r))*(.75+.25*sin(tid*(.5+h3(i+1.))+h*60.))*smoothstep(.02,.24,el)*(.5+.5*natt);
+  vec3 sk=sken_(d);
+  c=c*(1.-min(.55,max(sk.g,sk.b)*.4))+sk;
+  c=mane_(c,d);
+  float e=el+sjunk;
+  if(el>-.2&&el<.5){
+    vec4 b=berg_(az,e,.36,.27,1.,.42);c=mix(c,b.rgb,b.a);
+    b=berg_(az,e+.012,.27,.19,2.,.2);c=mix(c,b.rgb,b.a);
+    b=berg_(az,e+.03,.2,.12,3.,.0);c=mix(c,b.rgb,b.a);
+  }
+  // Molnen långt borta ligger som rygg bakom rygg upp mot horisonten.
+  if(hav>.001&&el<.03){
+    for(int k=0;k<3;k++){float f=float(k),b=.004-f*.026+.016*n3(vec3(az*(9.+f*5.)+f*7.+tid*.01,f,2.))+.006*n3(vec3(az*41.,f,6.));c=mix(c,havfarg*(1.04-f*.05+.16*smoothstep(.02,.0,b-el)),hav*smoothstep(-.002,.003,b-el));}
+  }
+  c=mix(c,df,smoothstep(0.,.8,dolj));
   gl_FragColor=vec4(c,1.);
   #include <colorspace_fragment>
 }`,
   });
-  const g = new THREE.Mesh(new THREE.SphereGeometry(160, 40, 24, 0, Math.PI * 2, 0, Math.PI * 0.56), m);
+  const g = new THREE.Mesh(new THREE.SphereGeometry(160, 40, 24), m);
   g.frustumCulled = false;
-  // Efter kullarna, som har skrivit sitt djup, och före allt annat som är genomskinligt.
-  g.renderOrder = -2;
+  // Målas först av allt. Allt annat hamnar framför.
+  g.renderOrder = -10;
   vy.fjarran.add(g);
 }
 
@@ -48,19 +118,19 @@ const BULLAR = `
 float bulle_(vec2 p){
   float h=0.;
   for(int k=0;k<2;k++){
-    float s=k==0?.17:.44,a=k==0?1.55:.42;vec2 q=p*s+vec2(tid*.018,-tid*.011)*(k==0?1.:2.),i=floor(q),f=fract(q);float d=1.;
+    float s=k==0?.13:.36,a=k==0?2.7:.8;vec2 q=p*s+vec2(tid*.018,-tid*.011)*(k==0?1.:2.),i=floor(q),f=fract(q);float d=1.;
     for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y));vec2 r=o+.2+.6*vec2(h3(vec3(i+o,1.)),h3(vec3(i+o,7.)))-f;d=min(d,dot(r,r));}
     h+=a*sqrt(max(0.,1.-d*.95));
   }
   return h;
 }\n`;
 const molnfarg = kallt('fjallmoln', `
-float h_=clamp((vP_.y-vB)/2.,0.,1.);
-diffuseColor.rgb=mix(${glsl('#7d9fdc')},${glsl('#eef5ff')},smoothstep(.1,.85,h_+(n3(vP_*.7)-.5)*.25));
+float h_=clamp((vP_.y-vB)/3.2,0.,1.);
+diffuseColor.rgb=mix(${glsl('#6f8fdc')},${glsl('#d9e5ff')},smoothstep(.12,.95,h_+(n3(vP_*.7)-.5)*.22));
 float dr=n3(vec3(vP_.x*.05+tid*.06,tid*.04,vP_.z*.04));
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,1.08,.95),smoothstep(.4,.7,dr)*.7);
-glod=vec3(.03,.13,.1)*smoothstep(.4,.7,dr)+vec3(.05,.07,.14)*h_;`, {
-  huvud: 'varying vec3 vP_;varying float vB;\n',
+glod=vec3(.03,.15,.11)*smoothstep(.4,.7,dr)*(.4+h_)+vec3(.05,.07,.14)*h_;`, {
+  huvud: 'varying vec3 vP_;varying float vB;uniform vec3 havfarg;\n',
   horn: [`varying vec3 vP_;varying float vB;${BRUS}${BULLAR}`, `
 vec2 w=(modelMatrix*vec4(position,1.)).xz;float b0=bulle_(w)*color.r;transformed.y+=b0;vB=(modelMatrix*vec4(position,1.)).y;vP_=(modelMatrix*vec4(transformed,1.)).xyz;`],
 });
@@ -69,6 +139,8 @@ vec2 w=(modelMatrix*vec4(position,1.)).xz;float b0=bulle_(w)*color.r;transformed
   const fore = molnfarg.onBeforeCompile;
   molnfarg.onBeforeCompile = (s, r) => {
     fore.call(molnfarg, s, r);
+    s.uniforms.havfarg = himmel.havfarg;
+    s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', '').replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb=mix(gl_FragColor.rgb,havfarg,smoothstep(34.,125.,length(vP_-cameraPosition))*.9);');
     s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', `vec2 w0=(modelMatrix*vec4(position,1.)).xz;float e0=.35;vec3 objectNormal=normalize(vec3(bulle_(w0-vec2(e0,0.))-bulle_(w0+vec2(e0,0.)),e0*2.,bulle_(w0-vec2(0.,e0))-bulle_(w0+vec2(0.,e0)))*vec3(color.r,1.,color.r));`);
   };
 }
@@ -92,29 +164,4 @@ export function molnhav(vy: Varldsvy, z0: number, z1: number, y: number, hal: (z
   vy.rot.add(f);
   vy.bitar.push({ g: f, z: (z0 + z1) / 2, d: z0 - z1 });
   return f;
-}
-/** Fjälltoppar långt borta, i lager efter lager av blått dis. De ersätter de runda kullarna. */
-export function toppar(vy: Varldsvy) {
-  for (const [n, [avstand, hojd, farg, snofarg]] of ([[150, 44, '#2f5796', '#6f9bd2'], [128, 30, '#4474b4', '#93bce6'], [108, 19, '#5f92cc', '#bcd9f3']] as [number, number, string, string][]).entries()) {
-    const P: number[] = [], C: number[] = [], I: number[] = [], A = 150, mork = new THREE.Color(farg), ljus = new THREE.Color(snofarg), dis = new THREE.Color('#5f86c4');
-    const profil = (a: number) => { let h = 0; for (const [f, s] of [[2.2, 0.62], [5.1, 0.3], [11, 0.1]]) h += (1 - Math.abs(brus(a * f + n * 7.3, n * 3.1, 0.5) * 2 - 1)) * s; return hojd * (0.25 + h * h * 0.95); };
-    for (let i = 0; i <= A; i++) {
-      const a = (i / A - 0.5) * Math.PI * 1.25, h = profil(a * 1.6 + 10), rad = 6;
-      for (let j = 0; j < rad; j++) {
-        const t = j / (rad - 1), ta = t + (brus(a * 40, j, n) - 0.5) * 0.12 * (j > 0 && j < rad - 1 ? 1 : 0);
-        P.push(Math.sin(a) * avstand, -26 + (h + 26) * ta, -Math.cos(a) * avstand);
-        // Snön ligger på topparna, ojämnt ner längs sidorna.
-        const sno = Math.max(0, Math.min(1, (((h + 26) * ta - 26) / hojd - 0.42 + (brus(a * 26, 4, n) - 0.5) * 0.5) * 3.2));
-        const c = mork.clone().lerp(ljus, sno).lerp(dis, Math.max(0, 1 - ta * 1.5) * 0.9);
-        C.push(c.r, c.g, c.b);
-        if (i && j) { const q = i * rad + j; I.push(q - rad - 1, q - 1, q - rad, q - rad, q - 1, q); }
-      }
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)).setAttribute('color', new THREE.Float32BufferAttribute(C, 3)).setIndex(I);
-    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }));
-    m.frustumCulled = false;
-    m.renderOrder = -4 + n * 0.2;
-    vy.fjarran.add(m);
-  }
 }

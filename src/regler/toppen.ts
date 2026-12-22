@@ -52,7 +52,7 @@ export class Halsduken {
     // Den far tillbaka som ett gummiband, och båda med den.
     this.v.hundar.forEach((h, i) => {
       h.ombord = '';
-      this.skutt.ivag(h, i as 0 | 1, [this.plats[0] + this.sida(i as 0 | 1) * 0.85, this.plats[1], this.plats[2] + 0.4], 0.55, 0.9);
+      this.skutt.ivag(h, i as 0 | 1, [this.plats[0] + this.sida(i as 0 | 1) * 1.15, this.plats[1], this.plats[2] + 0.9], 0.55, 0.9);
     });
   }
 }

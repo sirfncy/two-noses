@@ -66,7 +66,8 @@ export class Fjallet implements Tillagg {
   private broar: Kroppen[];
   private gubbKropp: Kroppen;
   private vila = [0, 0];
-  private skallvila = [0, 0];
+  /** Steget då datorns hund skällde senast. Svaret är detsamma hur många gånger man än frågar i samma steg. */
+  private skallde = [-99, -99];
   private spak: readonly [Styrning, Styrning] = [STILLA, STILLA];
 
   constructor(readonly v: Varld, private bygg: Byggare, readonly plan: Fjallplan) {
@@ -235,7 +236,7 @@ export class Fjallet implements Tillagg {
   }
   kompis(i: 0 | 1, s: Styrning): Styrning | null {
     if (this.moln[i] || this.skutt.nu[i] || this.kanor.nu[i]) return s;
-    if (this.v.hundar[i].ombord === 'slade') return (this.skallvila[i] -= DT), this.slade.kompis(i, s, () => this.skallvila[i] <= 0 && ((this.skallvila[i] = 0.9), true));
+    if (this.v.hundar[i].ombord === 'slade') return this.slade.kompis(i, s, () => { const n = this.v.stegNr, nu = n === this.skallde[i] || n - this.skallde[i] > 54; if (nu) this.skallde[i] = n; return nu; });
     return this.rep.kompis(i, s) ?? this.sken.kompis(i, s) ?? this.propp.kompis(i, s) ?? this.slunga.kompis(i, s);
   }
   losta() {

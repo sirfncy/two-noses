@@ -9,6 +9,7 @@ import { banhojd, BOJ, djupet, rannan, type Sladbana } from '../regler/slade';
  */
 const klam = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const mjukt = (a: number, b: number, x: number) => { const t = klam((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const smaltupp = (a: number, b: number, k: number) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * 0.25; };
 const smalt = (a: number, b: number, k: number) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 
 type Yta4 = [x0: number, x1: number, z0: number, z1: number];
@@ -22,6 +23,8 @@ interface Skiva {
   tjock: number;
   rund: number;
   backe?: boolean;
+  /** Hur mycket bredare den blir för varje meter neråt, som en fjälltopp ur molnen. */
+  kon?: number;
 }
 /** Så långt ut åt sidorna marken fortsätter, utanför det som går att nå. */
 const VIDD = 40, KANT = 13.9;
@@ -52,7 +55,7 @@ export class Marken {
         continue;
       }
       if (q.rund) {
-        this.lagg({ rutor: [r], d: (x, z) => Math.hypot(x - q.x, z - q.z) - q.b / 2, topp: () => q.topp, ut: q.b < 5 ? 0.22 : 0.5, tjock: Math.min(1, q.h * 0.3), rund: q.b < 3 ? 0.4 : 0.55 });
+        this.lagg({ rutor: [r], d: (x, z) => Math.hypot(x - q.x, z - q.z) - q.b / 2, topp: () => q.topp, ut: q.b < 5 ? 0.22 : 0.5, tjock: Math.min(1, q.h * 0.3), rund: q.b < 3 ? 0.4 : 0.55, kon: q.z < -178 && q.z > -240 ? 0.3 : 0 });
         continue;
       }
       // Det som når ut till kanten fortsätter utanför bilden.
@@ -64,6 +67,12 @@ export class Marken {
       if (q.h < 2) {
         const golv = block.find((k) => k !== q && k.typ === 'osynlig' && k.topp < q.topp - 1 && Math.abs(k.x - q.x) < 0.01 && Math.abs(k.z - q.z) < 0.01);
         if (golv) this.hal.push([[r[0], r[1], r[2], r[3] + 3], golv.topp, q.topp - q.h]);
+      }
+      // Där släden väntar breder fjället ut sig åt sidorna, med en ojämn kant mot molnen.
+      if (q.z < -245 && q.z > -270 && q.b > 20) {
+        const kant = (x: number) => mjukt(12.8, 24, Math.abs(x)) * (4.5 + brus(x * 0.23, 2, 1) * 6);
+        this.lagg({ rutor: [[-VIDD, VIDD, r[2], r[3]]], d: (x, z) => smaltupp(smaltupp(z - r[3] + kant(x), r[2] - z, 1), Math.abs(x) - 22.5 - brus(z * 0.24, 4, Math.sign(x)) * 5, 3), topp: (x, z) => { const u = Math.abs(x) - 13.1; return q.topp + (u > 0 ? mjukt(0, 10, u) * (2.4 + brus(z * 0.16, 9, Math.sign(x) * 3) * 3.4) + mjukt(0.6, 3, u) * (brus(x * 0.35, 5, z * 0.35) - 0.5) * 1.2 : 0); }, ut: 0.5, tjock: 1.2, rund: 0.6, kon: 0.22 });
+        continue;
       }
       const nyckel = Math.round(q.topp * 100);
       plana.set(nyckel, [...(plana.get(nyckel) ?? []), r]);
@@ -88,7 +97,7 @@ export class Marken {
         for (const q of runda) d = smalt(d, Math.hypot(x - q.x, z - q.z) - q.b / 2, 0.9);
         return d;
       };
-      if (alla.length) this.lagg({ rutor: [...alla, ...runda.map(ruta)], d, topp: (x, z) => topp + this.kanten(x, z, topp), ut: 0.42, tjock: 1.05, rund: 0.5 });
+      if (alla.length) this.lagg({ rutor: [...alla, ...runda.map(ruta)], d, topp: (x, z) => topp + this.kanten(x, z, topp), ut: 0.42, tjock: 1.05, rund: 0.5, kon: Math.max(...alla.map((r) => r[3])) < -170 && Math.min(...alla.map((r) => r[2])) > -240 ? 0.26 : 0 });
     }
     for (const { q, r } of lutar) {
       const s = Math.sin(q.vrid ?? 0), k = Math.cos(q.vrid ?? 0), lag = Math.min(q.topp, q.slutt!), hog = Math.max(q.topp, q.slutt!), alla: Yta4[] = [r];
@@ -105,10 +114,10 @@ export class Marken {
       this.lagg({ rutor: [r], d: (x, z) => rutavstand(r, x, z) + inat(z), topp: (x, z) => (z > -105 ? 10.5 : 12.8) + 5.6 + brus(x * 0.18, 7, z * 0.23) * 2.2 + Math.max(0, Math.abs(x) - 15) * 0.24, ut: 1.5, tjock: 1.9, rund: 0.9 });
     }
     // Dalen som släden åker genom.
-    this.lagg({ rutor: [[-VIDD, VIDD, slade.hopp.fran[2] - 0.6, slade.hojd[0][0] + 2.5]], d: (_x, z) => Math.max(z - slade.hojd[0][0] - 2.5, slade.hopp.fran[2] - 0.6 - z), topp: (x, z) => this.dalen(x, z), ut: 0.4, tjock: 1.2, rund: 0.6 });
+    this.lagg({ rutor: [[-VIDD, VIDD, slade.hopp.fran[2] - 0.6, slade.hojd[0][0] + 2.5]], d: (x, z) => Math.max(z - slade.hojd[0][0] - 2.5, slade.hopp.fran[2] - 0.6 - z, z > -300 ? Math.abs(x) - 20 - mjukt(-266, -296, z) * 22 : -9), topp: (x, z) => this.dalen(x, z), ut: 0.4, tjock: 1.2, rund: 0.6 });
     // Den högsta toppen är en rund kulle som sluttar mjukt åt alla håll.
     const topp = block.find((q) => q.rund && q.b > 20);
-    if (topp) this.lagg({ rutor: [[topp.x - 24, topp.x + 24, topp.z - 24, topp.z + 24]], d: (x, z) => Math.hypot(x - topp.x, z - topp.z) - 19.5 - brus(x * 0.2, 1, z * 0.2) * 3, topp: (x, z) => { const d = Math.max(0, Math.hypot(x - topp.x, z - topp.z) - topp.b / 2 + 0.4); return topp.topp - 0.02 - d * d * 0.075; }, ut: 0.6, tjock: 2, rund: 0.9 });
+    if (topp) this.lagg({ rutor: [[topp.x - 24, topp.x + 24, topp.z - 24, topp.z + 24]], d: (x, z) => Math.hypot(x - topp.x, z - topp.z) - 17.4 - brus(x * 0.2, 1, z * 0.2), topp: (x, z) => { const d = Math.max(0, Math.hypot(x - topp.x, z - topp.z) - topp.b / 2 + 0.4); return topp.topp - 0.02 - d * d * 0.075; }, ut: 0.6, tjock: 2, rund: 0.9 });
   }
   /** En vall av is tvärs över vägen, med höga axlar vid öppningen i mitten. */
   private vall(r: Yta4, topp: number) {
@@ -179,7 +188,8 @@ export class Marken {
         // Isen under snön är räfflad som ett fruset vattenfall, men bara högt upp, så att ingen hund hamnar i den.
         const over = golv > -90 ? y - golv : 9, fri = mjukt(0.9, 2.4, over);
         const is = dy < -0.3 ? 0.04 + (brus(x * 1.15, y * 0.28, z * 1.15) * 0.42 + brus(x * 0.4 + 9, y * 0.5, z * 0.4) * 0.35) * fri * Math.min(1, s.ut * 2.4) : 0;
-        d = d0 - utat * (is + (s.ut * (0.2 + brus(x * 0.62, 1, z * 0.62) * 1.1 + brus(x * 1.7, 5, z * 1.7) * 0.35) - is) * snon);
+        const nedat = s.kon && dy < -0.9 ? s.kon * (-dy - 0.9) * (0.35 + brus(x * 0.34, y * 0.42, z * 0.34) * 1.3) * mjukt(-177, -180, z) : 0;
+        d = d0 - nedat - utat * (is + (s.ut * (0.2 + brus(x * 0.62, 1, z * 0.62) * 1.1 + brus(x * 1.7, 5, z * 1.7) * 0.35) - is) * snon);
       }
       const q1 = d + r, q2 = dy + r, b = Math.min(Math.max(q1, q2), 0) + Math.hypot(Math.max(q1, 0), Math.max(q2, 0)) - r;
       const k = d0 > 0 && t > golv + 0.3 ? 0.75 * mjukt(0.3, 1.5, t - golv) : 0;

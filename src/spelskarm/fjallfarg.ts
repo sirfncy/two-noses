@@ -7,6 +7,10 @@ export const IS = { ljus: '#dff5ff', mellan: '#8fd3f2', mork: '#4b9bd8', djup: '
 /** Norrskenets färger, två och två: nederkanten och toppen av varje band. */
 export const NORR: [string, string][] = [['#5dffa8', '#4fd6ff'], ['#8dffcf', '#b48cff'], ['#5dffa8', '#7f8bff'], ['#6effc0', '#ff9be0']];
 export const KONTUR = '#3f5f9c';
+/** Hur starkt norrskenet lyser på himlen, snön och isen: 0 är nästan ingenting och 1 är hela himlen. */
+export const styrka = { value: 0.55 };
+/** Molnhavets färg långt bort. */
+export const havfarg = { value: new THREE.Color('#8fb0ea') };
 /** Isen lyser upp i en våg där någon skäller: x, z, sekunder sedan skallet och höjden. */
 export const skallsken = { value: new THREE.Vector4(0, 0, 9, 0) };
 
@@ -72,14 +76,34 @@ vec3 gc=vQ*4.6,gi=floor(gc);float gh=h3(gi),gd=length(fract(gc).xz-vec2(.3+.4*h3
 float glitt=step(.955,gh)*(1.-smoothstep(.05,.13,gd))*smoothstep(.75,.95,Nv.y)*smoothstep(.1,1.,sin(tid*(.6+gh)+gh*900.)*.5+.5);
 sno+=glitt*.55;
 ${isfarg('vQ')}
-vec3 sten=mix(${glsl('#5d7bb0')},${glsl('#8aa6cf')},smoothstep(.3,.7,n3(vQ*vec3(.9,2.2,.9))));
+// Berget: lodräta drag, mörka skrevor och snö som har fastnat på hyllorna.
+float hy=n3(vec3(vQ.x*.55,vQ.y*2.1+n3(vQ*.7)*2.4,vQ.z*.55)),dr1=n3(vec3(vQ.x*1.5,vQ.y*.34,vQ.z*1.5));
+vec3 sten=mix(${glsl('#4c66a8')},${glsl('#8ea9dd')},smoothstep(.25,.75,dr1*.75+ra*.25));
+sten=mix(sten,${glsl('#34498a')},smoothstep(.6,.74,dj)*.55);
+sten=mix(sten,${glsl('#e4effd')},smoothstep(.6,.68,hy)*smoothstep(-.35,.2,Nv.y+fi*.4)*.9);
 diffuseColor.rgb=mix(mix(sno,is_,is),sten,berg);
+// Ner mot molnen försvinner allt i ett ljust dis.
+float mo=smoothstep(3.6,.4,vQ.y-10.9)*max(smoothstep(-176.5,-178.,vQ.z)*smoothstep(-272.,-269.,vQ.z),smoothstep(-512.,-514.,vQ.z));
+diffuseColor.rgb=mix(diffuseColor.rgb,havfarg*1.12,mo*.85);
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,.86,.6)+vec3(.12,.05,0.),clamp(vS.z,0.,1.)*.8);
 float v_=vag_(vQ);
-glod=is*(is_*.26+vec3(.04,.22,.28)*ljusinne*.6+vec3(.3,.75,.8)*v_)+vec3(.02,.09,.06)*dr*(1.-is)+vec3(.35,.17,.05)*clamp(vS.z,0.,1.)*.5+vec3(.05,.14,.16)*v_*(1.-is);`, {
-  huvud: `varying vec4 vS;varying vec3 vNv;\n`,
+glod=is*(is_*.26+vec3(.04,.22,.28)*ljusinne*.6+vec3(.3,.75,.8)*v_)+(vec3(.02,.09,.06)*dr*(1.-is)+vec3(.03,.13,.1)*dr*berg)*(.6+skenstyrka*.7)+havfarg*mo*.12+vec3(.35,.17,.05)*clamp(vS.z,0.,1.)*.5+vec3(.05,.14,.16)*v_*(1.-is);`, {
+  huvud: `varying vec4 vS;varying vec3 vNv;uniform vec3 havfarg;uniform float skenstyrka;\n`,
+  uniformer: { havfarg, skenstyrka: styrka },
   horn: ['attribute vec4 slag;varying vec4 vS;varying vec3 vNv;\n', 'vS=slag;vNv=normal;'],
 });
+// Dimman på norrskensvägen: öarna är mörkblå upptill och bleknar ner mot molnen.
+{
+  const fore = marksno.onBeforeCompile;
+  marksno.onBeforeCompile = (s, r) => {
+    fore.call(marksno, s, r);
+    s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', `
+#ifdef USE_FOG
+float hogt_=smoothstep(-512.,-514.,vQ.z),disig=smoothstep(8.5+hogt_*5.,.2,vQ.y-10.9)*max(smoothstep(-176.5,-178.,vQ.z)*smoothstep(-272.,-269.,vQ.z),hogt_);
+gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(fogColor,pow(havfarg,vec3(.4545)),disig*.85),smoothstep(fogNear,fogFar*(1.+hogt_*.9),vFogDepth)*(1.-.1*disig));
+#endif`);
+  };
+}
 /** Is i block, istappar och valv. Färgen i hörnen är grunden, och ljuset inifrån syns mest där den är tunn. */
 const iskod: [string, Extra] = [`
 vec3 Nv=normalize(vNv);

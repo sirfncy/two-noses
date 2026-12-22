@@ -3,8 +3,9 @@ import { brus } from '../karaktarer/pals';
 import type { Bana } from '../regler/bana';
 import { banhojd } from '../regler/slade';
 import { ELDEN, FJALL, GRANAR, HOJD, LYKTOR, STENAR } from '../varldar/norrskensfjallet';
-import { kallt, KONTUR, marksno, snofarg } from './fjallfarg';
-import { himlen, molnhav, NORRSKEN, styrka, toppar } from './fjallhimmel';
+import { kallt, KONTUR, marksno, snofarg, styrka } from './fjallfarg';
+import { himlen, molnhav, NORRSKEN } from './fjallhimmel';
+import { molntussar } from './fjallmoln';
 import { Marken, markbitar, type Slag } from './fjallmark';
 import { driva, gran, klump, LYKTA, lyktglas, lyktstolpe } from './fjallvaxt';
 import { glsl, kontur, pa, remsa, slump, tiden } from './former';
@@ -34,7 +35,7 @@ const tillStig = (x: number, z: number) => {
   return d;
 };
 const slag: Slag = (x, y, z, ny) => {
-  const is = z > -147 ? 1 : z > -262 ? -1 + brus(x * 0.3, y * 0.3, z * 0.3) * 1.5 : z > -520 ? -1 : -0.8;
+  const is = z > -147 ? 1 : -1;
   const niva = z > -73.2 ? 4 : z < -165.5 && z > -176.5 ? 16.1 : z < -268 && z > -510 ? banhojd(FJALL.slade, z) + 0.05 : 99;
   const ner = niva > 90 ? 0 : klam((niva - y - 0.1) / (z < -268 ? 1.6 : 3.8), 0, 2);
   let varm = 0;
@@ -43,7 +44,7 @@ const slag: Slag = (x, y, z, ny) => {
 };
 
 /** Blank is: djupt blågrön med vita sprickor, frusna bubblor och ett och annat höstlöv, och norrskenet speglar sig i den. */
-const blankis = kallt('fjallblank', `
+export const blankis = kallt('fjallblank', `
 float kn=vK+(n3(vP_*1.6)-.5)*.7;
 vec3 V=normalize(vP_-cameraPosition);
 vec2 rip=(vec2(n3(vec3(vP_.x*1.4,2.,vP_.z*.45)),n3(vec3(vP_.x*1.4,8.,vP_.z*.45)))-.5)*.2;
@@ -114,15 +115,37 @@ export function varmtsken(antal: number) {
   return g;
 }
 
+/** Fjällets sidor under den högsta toppen: ryggar och raviner som breder ut sig ner i molnen. */
+function flanker(vy: Varldsvy, x0: number, z0: number) {
+  const n = 96, rader = 15, P: number[] = [], S: number[] = [], I: number[] = [];
+  for (let j = 0; j < rader; j++) for (let i = 0; i <= n; i++) {
+    const a = ((i % n) / n) * Math.PI * 2, k = j / (rader - 1), c = Math.cos(a), s = Math.sin(a);
+    // Ryggarna ligger på samma plats hela vägen ner och blir större, så att det ser ut som ett berg.
+    const rygg = 1 - Math.abs(brus(c * 2.3 + 4, 1.5, s * 2.3 + 4) * 2 - 1), smatt = brus(c * 6 + 9, k * 3, s * 6 + 9) - 0.5, r = 15.6 + k ** 0.9 * (22 + rygg * 15) + smatt * k * 6;
+    P.push(x0 + c * r, 22.6 - k * 5.2 - k * k * 14 + (rygg - 0.5) * k * 5 + smatt * 1.6 * Math.min(1, k * 3), z0 + s * r);
+    if (i && j) { const q = j * (n + 1) + i; I.push(q - n - 2, q - n - 1, q - 1, q - n - 1, q, q - 1); }
+  }
+  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(P, 3)).setIndex(I);
+  g.computeVertexNormals();
+  const N = g.attributes.normal;
+  for (let i = 0; i < N.count; i++) S.push(...slag(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], N.getY(i)));
+  g.setAttribute('slag', new THREE.Float32BufferAttribute(S, 4)).setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(P.length).fill(1), 3)).setAttribute('kontur', N);
+  const m = new THREE.Mesh(g, marksno);
+  m.receiveShadow = true;
+  vy.rot.add(m);
+  vy.bitar.push({ g: m, z: z0, d: 70 });
+}
+
 /** Bygger marken och allt som står på den, och svarar på hur högt den ligger. `kall` är penseln för det som står still. Den stängs när hela kapitlet är byggt. */
 export function bygg(vy: Varldsvy, b: Bana) {
   const m = new Marken(b.block, FJALL.slade), linje = kontur(0.05, KONTUR), kall = new Kallpensel();
-  for (const [z0, z1, y0, langd, ruta] of [[24, -92.4, -2, 38, 0.36], [-91.8, -150.4, 6, 29, 0.36], [-149.8, -268.4, 7, 40, 0.36], [-267.8, -510, -6, 40, 0.46], [-544, -590, 8, 46, 0.42]]) for (const { g, z, d } of markbitar(m, z0, z1, y0, langd, slag, ruta)) {
+  for (const [z0, z1, y0, langd, ruta] of [[24, -92.4, -2, 38, 0.36], [-91.8, -150.4, 6, 29, 0.36], [-149.8, -268.4, 7, 40, 0.36], [-267.8, -510, -6, 40, 0.46], [-546, -588, 19.4, 42, 0.42]]) for (const { g, z, d } of markbitar(m, z0, z1, y0, langd, slag, ruta)) {
     const f = new THREE.Mesh(g, marksno), k = new THREE.Mesh(g, linje), grupp = new THREE.Group();
     f.receiveShadow = f.castShadow = true;
     grupp.add(f, k);
     vy.rot.add(grupp);
-    vy.bitar.push({ g: grupp, z, d: d + 0.6 });
+    // Öarna på norrskensvägen syns långt bortifrån, som blå skuggor mot molnen.
+    vy.bitar.push({ g: grupp, z, d: d + (z < -150 && z > -268 ? 90 : 0.6) });
   }
   for (const q of FJALL.is) isyta(vy, q);
 
@@ -155,16 +178,31 @@ export function bygg(vy: Varldsvy, b: Bana) {
   vy.rot.add(glas, sken);
 
   // ---------- Himlen ----------
-  toppar(vy);
   himlen(vy);
   molnhav(vy, -140, -300, HOJD.R3 - 5.4, (z) => (z > -146.5 ? 20 : z < -262 ? 13 : 0));
-  molnhav(vy, -505, -640, HOJD.R3 - 5.4);
+  const toppmoln = molnhav(vy, -505, -640, HOJD.R3 - 5.4);
+  // Tussarna ligger tätt runt öarnas fötter och glesare längre ut.
+  const tussar: [number, number, number, number][] = [];
+  const runt = (x: number, z: number, rx: number, rz: number, antal: number, nr: number) => { for (let i = 0; i < antal; i++) { const a = (i / antal) * Math.PI * 2 + slump(nr, i) * 0.8, s = 1.9 + slump(nr, i + 40) * 1.9; tussar.push([x + Math.cos(a) * (rx + s * 0.5), 10.6 + slump(nr, i + 20) * 0.8, z + Math.sin(a) * (rz + s * 0.4), s]); } };
+  runt(0, -183, 8.4, 5, 9, 1);
+  runt(4.5, -205, 5.2, 5.4, 9, 2);
+  runt(-8.5, -198.5, 3.4, 3.4, 7, 3);
+  runt(0, -226.5, 4.6, 4.6, 8, 4);
+  for (let i = 0; i < 46; i++) { const s = i % 2 ? 1 : -1, z = -152 - (i / 46) * 104; tussar.push([s * (13 + slump(i, 51) * 26), 10.4 + slump(i, 52) * 0.9, z, 2.4 + slump(i, 53) * 3.2]); }
+  for (let i = 0; i < 9; i++) tussar.push([(i - 4) * 5.4 + slump(i, 61) * 2, 10.6 + slump(i, 62), -247 - Math.abs(i - 4) * 0.4 + slump(i, 63) * 2, 2.6 + slump(i, 64) * 1.6]);
+  molntussar(vy, tussar);
+  molntussar(vy, Array.from({ length: 48 }, (_, i) => { const a = (i / 48) * Math.PI * 2 + slump(i, 71), r = 21 + slump(i, 72) * 32; return [Math.cos(a) * r, 10.4 + slump(i, 73) * 1.4, -567 + Math.sin(a) * r, 2.8 + slump(i, 74) * 3.6]; }));
+  flanker(vy, 0, -567);
+  // Drivor på båda sidor om luckan där släden åker ner, så att kanten inte är rak.
+  for (const [x, b, h] of [[-3.9, 1.5, 0.62], [-6.4, 2.1, 1.05], [-9.3, 1.9, 0.8], [-12, 2.4, 1.2], [4.6, 1.6, 0.7], [7.3, 2.3, 1.15], [10.4, 1.9, 0.75], [12.9, 2.3, 1.1]]) kall.lagg(-268.3, pa(driva(b, h, 1.15, Math.round(x * 7) + 200), x, m.yta(x, -268.3) - 0.1, -268.3));
+  // En vägg av moln bakom hoppbacken, som släden flyger rakt igenom.
+  molntussar(vy, Array.from({ length: 39 }, (_, i) => { const rad = Math.floor(i / 13); return [((i % 13) - 6 + (rad % 2) * 0.5) * 4.7 + slump(i, 81) * 2.4, 0.6 + rad * 4 + slump(i, 82) * 1.5, -515.5 - slump(i, 83) * 4 - rad * 1.6, 4.6 + slump(i, 84) * 2.2]; }));
   let egna = false;
   vy.uppdatera.push(() => {
     if (egna) return;
     egna = true;
-    // De runda kullarna och skyarna hör till de andra kapitlen. Här är det fjäll i stället.
-    vy.fjarran.children.slice(-2).forEach((g) => (g.visible = false));
+    // Himlen, de runda kullarna och skyarna hör till de andra kapitlen. Här finns allt det i en egen målning.
+    vy.fjarran.children.slice(-3).forEach((g) => (g.visible = false));
   });
-  return { m, kall };
+  return { m, kall, toppmoln };
 }
