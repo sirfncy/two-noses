@@ -52,7 +52,7 @@ export interface HundLage {
   /** Numret på skålen den dricker ur eller nyss drack ur, eller -1 när den har gått därifrån. */
   skal: number;
 }
-export type Handelse = { typ: 'klunk' | 'skall' | 'klibb' | 'blomma' | 'plums' | 'torrt' | 'bubbla' | 'plask' | 'knuffklar' | 'port' | 'morot' | 'godis' | 'ben' | 'skal' | 'studs' | 'groda' | 'valter' | 'brister' | 'pol' | 'grav' | 'fynd' | 'rulla' | 'ombord' | 'duns' | 'landat' | 'avfard' | 'sak' | 'yl' | 'kross' | 'avstigning' | 'spricker' | 'svep' | 'small' | 'sats' | 'lyfter' | 'skakar' | 'kastas' | 'kullerbytta' | 'snigelin' | 'skalduns' | 'snigelut' | 'snigelhaller' | 'skalnere' | 'undan' | 'rullar' | 'kantar' | 'stenplask' | 'stenbotten' | 'skott' | 'vaknar' | 'storstuds' | 'bro' | 'paplats' | 'vipp' | 'vippkast' | MaskinHandelse | VallHandelse | `${'skog' | 'hav' | 'fabrik'}:${string}`; x: number; y: number; z: number; hund?: number; /** Vilken i ordningen, när det finns flera likadana. */ nr?: number };
+export type Handelse = { typ: 'klunk' | 'skall' | 'klibb' | 'blomma' | 'plums' | 'torrt' | 'bubbla' | 'plask' | 'knuffklar' | 'port' | 'morot' | 'godis' | 'ben' | 'skal' | 'studs' | 'groda' | 'valter' | 'brister' | 'pol' | 'grav' | 'fynd' | 'rulla' | 'ombord' | 'duns' | 'landat' | 'avfard' | 'sak' | 'yl' | 'kross' | 'avstigning' | 'spricker' | 'svep' | 'small' | 'sats' | 'lyfter' | 'skakar' | 'kastas' | 'kullerbytta' | 'snigelin' | 'skalduns' | 'snigelut' | 'snigelhaller' | 'skalnere' | 'undan' | 'rullar' | 'kantar' | 'stenplask' | 'stenbotten' | 'skott' | 'vaknar' | 'storstuds' | 'bro' | 'paplats' | 'vipp' | 'vippkast' | MaskinHandelse | VallHandelse | `${'skog' | 'hav' | 'fabrik' | 'fjall'}:${string}`; x: number; y: number; z: number; hund?: number; /** Vilken i ordningen, när det finns flera likadana. */ nr?: number };
 
 /** Det som räknas som att spelarna har kommit vidare. Då dröjer det innan hjälpen kommer. */
 /** Hur djupt jättepumpan ligger i jorden, räknat i dess egen radie. Bara en tredjedel sticker upp, tills traktorn drar loss den. */
@@ -186,7 +186,7 @@ export class Varld {
     v.timestep = DT;
     const lada = (x: number, y: number, z: number, a: number, b: number, c: number) => ({ form: v.createCollider(RAPIER.ColliderDesc.cuboid(a, b, c).setTranslation(x, y, z)) });
     const block = (b: Block) => {
-      if (b.slutt !== undefined) return { form: v.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array([-1, 1].flatMap((s) => [[b.topp, 1], [b.slutt!, -1], [b.topp - b.h, 1], [b.topp - b.h, -1]].flatMap(([y, d]) => [b.x + (s * b.b) / 2, y, b.z + (d * b.d) / 2]))))!) };
+      if (b.slutt !== undefined) return { form: v.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array([-1, 1].flatMap((s) => [[b.topp, 1], [b.slutt!, -1], [b.topp - b.h, 1], [b.topp - b.h, -1]].flatMap(([y, d]) => { const [c, n] = [Math.cos(b.vrid ?? 0), Math.sin(b.vrid ?? 0)], x = (s * b.b) / 2, z = (d * b.d) / 2; return [b.x + x * c + z * n, y, b.z - x * n + z * c]; }))))!) };
       const q = lada(b.x, b.topp - b.h / 2, b.z, b.b / 2, b.h / 2, b.d / 2);
       if (b.vrid) q.form.setRotation({ x: 0, y: Math.sin(b.vrid / 2), z: 0, w: Math.cos(b.vrid / 2) });
       return q;
@@ -281,11 +281,15 @@ export class Varld {
       lost: (id) => losta.has(id),
       hand: (...h) => this.hand(...h),
       framsteg: () => (this.framsteg = true),
+      skjuts: (i, vx, vz) => ((this.inre[i].skjuts[0] += vx), (this.inre[i].skjuts[1] += vz)),
       glid: (i, x, y, z) => {
         const { form } = this.inre[i], van = this.inre[i ? 0 : 1].form.handle, liten = typer[i].storlek === 'liten';
         this.styrning.computeColliderMovement(form, { x, y, z }, undefined, undefined, (c) => c.handle !== van && !(liten && this.baraStor.has(c.handle)));
         return { ...this.styrning.computedMovement(), mark: this.styrning.computedGrounded() };
       },
+      knapp: (i, s) => this.formaga(this.hundar[i], i, s),
+      slapp: (i) => (this.inre[i].fastVal = false),
+      golv: (x, y, z) => this.stralNer(0, x, z, y),
     };
     this.egna = bana.egna?.skapa(this, bygg) ?? {};
 
@@ -369,6 +373,10 @@ export class Varld {
   sparning(): Sparat {
     const tal = (s: Set<number>) => [...s].sort((a, b) => a - b);
     return { v: 2, bana: this.bana.id, skal: this.skal, losta: this.lostVidSkal, godis: tal(this.godis), ben: tal(this.ben), klar: this.klar };
+  }
+  /** Ligger godiset eller guldbenet framme, eller håller kapitlets egna regler inne det än så länge? */
+  finns(vad: 'godis' | 'ben', nr: number) {
+    return this.egna.finns?.(vad, nr) ?? true;
   }
   /** Höjden på det som finns rakt under hunden, eller null över vatten. */
   under(i: 0 | 1) {
@@ -689,7 +697,7 @@ export class Varld {
       if (ut > 0) (mx -= (ax / isar) * ut), (mz -= (az / isar) * ut);
     }
     const dx = mx - h.vx, dz = mz - h.vz, d = Math.hypot(dx, dz);
-    const f = d > 0 ? Math.min(1, (R.acceleration * DT) / d) : 0;
+    const f = d > 0 ? Math.min(1, (R.acceleration * (this.egna.fotfaste?.(h, i as 0 | 1) ?? 1) * DT) / d) : 0;
     h.vx += dx * f;
     h.vz += dz * f;
     const grepp = this.greppunkt(h.fast);
@@ -1426,13 +1434,13 @@ export class Varld {
         return;
       }
       this.avslojat[n] = Math.max(0, this.avslojat[n] - DT);
-      if (this.godis.has(n) || (g.dold && !this.avslojat[n]) || (g.under && !this.tung(g.under).klar)) return;
+      if (this.godis.has(n) || (g.dold && !this.avslojat[n]) || (g.under && !this.tung(g.under).klar) || !this.finns('godis', n)) return;
       if (g.plog ? !skar || Math.hypot(skar[0] - g.x, skar[1] - g.z) > 1.3 : !nara(g.x, g.y, g.z, 1.15)) return;
       this.godis.add(n);
       this.hand('godis', g.x, g.y, g.z);
     });
     this.bana.ben.forEach((g, n) => {
-      if (this.ben.has(n) || (g.under && !this.tung(g.under).klar) || (g.i && !this.blomma(g.i).haller)) return;
+      if (this.ben.has(n) || (g.under && !this.tung(g.under).klar) || (g.i && !this.blomma(g.i).haller) || !this.finns('ben', n)) return;
       if (g.med === 'plog' ? !plog?.plojerUpp(g.x, g.z) : g.med === 'skopa' ? !skopa || Math.hypot(skopa.nos()[0] - g.x, skopa.nos()[1] - g.z) > 2 : !nara(g.x, g.y, g.z, 1.25)) return;
       this.ben.add(n);
       this.hand('ben', g.x, g.y, g.z);
@@ -1463,12 +1471,12 @@ export class Varld {
       // Vid skogskanten hinner pumpan smälla i trädet först, så att man ser det.
       if (!this.sakHittad && (!this.bana.rull || this.rull.krasch > 0.8) && this.hundar.every((h) => Math.hypot(h.x - sak.x, h.z - sak.z) < 4)) {
         this.sakHittad = true;
-        this.hand('sak', sak.x, 0.6, sak.z);
+        this.hand('sak', sak.x, (sak.y ?? 0) + 0.6, sak.z);
         this.inre.forEach((q) => (q.ylTid = -99));
       }
       if (this.sakHittad && !this.klar && this.inre.every((q) => nu - q.ylTid < INST.samtidigt)) {
         this.klar = true;
-        this.hand('yl', sak.x, 1, sak.z);
+        this.hand('yl', sak.x, (sak.y ?? 0) + 1, sak.z);
       }
     }
     const m = this.moment(), nr = m ? this.bana.moment.indexOf(m) : -2;

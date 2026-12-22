@@ -339,7 +339,8 @@ void main(){
 
 /** Hunden på spelskärmen: figur, markskugga, skallring och bubbla. */
 export class Hund {
-  private f;
+  /** Figuren och dess delar. */
+  readonly f;
   private m;
   private ring;
   private svans: Langsvans | null = null;
