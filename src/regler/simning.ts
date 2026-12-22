@@ -38,8 +38,10 @@ export interface Simmare {
   vill: [number, number];
   /** Så här rör sig vattnet där hunden är. */
   vatten: P3;
+  /** Så hårt trycks hunden mot en vägg, i meter per sekund åt x och z. Bilden reser den utmed väggen. */
+  mot: [number, number];
 }
-const ny = (): Simmare => ({ botten: true, tag: 9, antal: 0, buffert: 0, fastnat: 0, vill: [0, 0], vatten: [0, 0, 0] });
+const ny = (): Simmare => ({ botten: true, tag: 9, antal: 0, buffert: 0, fastnat: 0, vill: [0, 0], vatten: [0, 0, 0], mot: [0, 0] });
 
 /**
  * Hundarna under vattnet. Spaken simmar och går, hoppknappen är ett simtag uppåt, och sedan sjunker man sakta.
@@ -133,6 +135,7 @@ export class Simning {
     h.z += r.z;
     // Det som tar emot stannar hunden också på riktigt.
     const vill = Math.hypot(vx, vz), gick = Math.hypot(r.x, r.z) / DT;
+    q.mot = [q.mot[0] + (vx - r.x / DT - q.mot[0]) * 0.2, q.mot[1] + (vz - r.z / DT - q.mot[1]) * 0.2];
     if (gick < vill * 0.8) (h.vx = r.x / DT), (h.vz = r.z / DT);
     if (h.vy > 0.3 && r.y < h.vy * DT * 0.3) h.vy = 0;
     // En pytteliten rörelse uppåt, som när slangen drar, räknas också som botten. Annars trycks hunden ner igen i nästa steg och tvärstannar.

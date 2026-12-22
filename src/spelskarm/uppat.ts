@@ -19,9 +19,9 @@ export class Lyktmaneter {
     const { luftgodis } = u.plan, n = luftgodis.length, c = new THREE.Color();
     const klocka = svarv([[0, 0.4], [0.36, 0.35], [0.55, 0.12], [0.6, -0.1], [0.68, -0.17], [0.73, -0.05], [0.66, 0.28], [0.44, 0.55], [0.16, 0.68], [0, 0.69]], (x, y, z) => {
       const a = Math.atan2(z, x), r = Math.hypot(x, z);
-      return c.set(y > 0.16 && r < 0.56 && y < 0.42 ? '#c9b8ff' : r > 0.6 && y < 0.02 ? '#ffffff' : Math.abs(sin(a * 4)) > 0.86 ? '#ffffff' : '#cfc2ff');
+      return c.set(y > 0.16 && r < 0.56 && y < 0.42 ? '#ffe9d2' : r > 0.6 && y < 0.02 ? '#ffffff' : Math.abs(sin(a * 4)) > 0.86 ? '#ffffff' : '#fbeaf0');
     }, 24);
-    const armar = Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * 2 * P, x = cos(a) * 0.62, z = sin(a) * 0.62, l = 0.5 + (i % 2) * 0.35; return kantad(ror([[x, -0.12, z], [x * 1.12, -0.12 - l * 0.4, z * 1.12], [x * 0.9, -0.12 - l * 0.8, z * 0.9], [x * 1.15, -0.12 - l, z * 1.15]], 0.045, '#efe8ff', 7, 5), 0.7); });
+    const armar = Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * 2 * P, x = cos(a) * 0.62, z = sin(a) * 0.62, l = 0.5 + (i % 2) * 0.35; return kantad(ror([[x, -0.12, z], [x * 1.12, -0.12 - l * 0.4, z * 1.12], [x * 0.9, -0.12 - l * 0.8, z * 0.9], [x * 1.15, -0.12 - l, z * 1.15]], 0.045, '#fff3ea', 12, 5), 0.7); });
     this.klocka = new Flock(samman([klocka, ...armar]), n, 0.035, ['#ffffff']);
     this.sken = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -43,7 +43,7 @@ export class Lyktmaneter {
     const { u } = this, syns = !ovan && (u.fas === 'upp' || (u.fas === 'vraket' && u.punkt > 12) || u.fas === 'ytan');
     this.klocka.g.visible = this.sken.visible = syns;
     if (!syns) return;
-    const o = new THREE.Object3D(), dov = new THREE.Color('#5f74bd'), ljus = new THREE.Color('#ffd98c'), c = new THREE.Color();
+    const o = new THREE.Object3D(), dov = new THREE.Color('#5a68b4'), ljus = new THREE.Color('#ffd27a').multiplyScalar(2.1), c = new THREE.Color();
     let n = 0;
     u.plan.luftgodis.forEach((g, k) => {
       if (!g.lykta) return;
@@ -54,17 +54,18 @@ export class Lyktmaneter {
       o.position.set(g.x + sin(t * 0.7 + k) * 0.12 + sin(f * 2) * 0.3 * mjuk(f), Math.min(YTAN - 1.5 + sin(t * 1.3 + k) * 0.15, g.y + 0.2 + sin(t * 1.1 + k * 2) * 0.12 + lyft), g.z);
       o.rotation.set(0.12 + sin(t * 0.9 + k) * 0.08, t * 0.3 + f * 1.5, sin(t * 0.8 + k * 3) * 0.12);
       // Mörk: ihopfälld runt godiset. Tänd: öppen som ett paraply.
-      o.scale.set(0.84 + q * 0.34 - puls * 0.05, 1.12 - q * 0.14 + puls * 0.07, 0.84 + q * 0.34 - puls * 0.05).multiplyScalar(1.12 * (1 - mjuk((f - 7) / 1.5)));
+      o.scale.set(0.84 + q * 0.34 - puls * 0.05, 1.12 - q * 0.14 + puls * 0.07, 0.84 + q * 0.34 - puls * 0.05).multiplyScalar(1.12);
       o.updateMatrix();
       this.klocka.m.setMatrixAt(n, o.matrix);
       this.klocka.m.setColorAt(n, c.copy(dov).lerp(ljus, q));
+      // Skenet ligger bakom klockan, så att det aldrig skär i den.
       o.position.y += 0.1;
-      o.position.z += 0.9;
+      o.position.z -= 1.1;
       o.rotation.set(0, 0, 0);
-      o.scale.setScalar(f > 7.5 ? 0 : 2 + q * 1.6 + puls * 0.15);
+      o.scale.setScalar(2 + q * 1.8 + puls * 0.15);
       o.updateMatrix();
       this.sken.setMatrixAt(n, o.matrix);
-      this.sken.setColorAt(n++, c.set('#ff9c2e').multiplyScalar((0.05 + q * 0.5) * (1 - 0.85 * mjuk((o.position.y - 12) / 9))));
+      this.sken.setColorAt(n++, c.set('#ff9c2e').multiplyScalar((0.05 + q * 0.4) * (1 - 0.85 * mjuk((o.position.y - 12) / 9))));
     });
     this.klocka.klar(n);
     this.sken.count = n;

@@ -23,10 +23,11 @@ import { fonster, Havspensel, ihav } from './havsfarg';
 import type { Bilden, Kapitelvy } from './kapitelvy';
 import { revblock, vaxtlighet } from './korall';
 import { Slangvy } from './slangvy';
+import { klippan } from './klippan';
 import { simstil } from './simstil';
 import type { Varldsvy } from './varldsvy';
 import { VRAK } from '../regler/vraket';
-import { BANK, YTAN, type Rev } from '../varldar/korallrevet';
+import { BANK, BORDET, YTAN, type Rev } from '../varldar/korallrevet';
 import { paraplyet, Ytan } from './ytan';
 
 /** En scen som spelas i kapitlets egen värld. Den får sista ordet om bilden. */
@@ -47,11 +48,6 @@ const STIM: readonly Stim[] = [
   [0.4, 13.6, 4.4, 4.4, 16, 0.5, '#ffd23f'], [-0.6, 7.6, 1.6, 5.4, 14, 0.44, '#ff8a3c'],
   [-20, 15, -271, 3, 14, 0.5, '#ff8a3c'], [5, 16.5, -277, 4, 14, 0.46, '#ffd23f'],
 ];
-/** Klippan under sandbanken: x, höjden överst, z, radien och hur hög stenen är. */
-const KLIPPAN = [
-  [-13, 22.6, -290.4, 2.8, 8], [-9.6, 21, -288, 2.5, 7], [-5.4, 18.4, -287, 2.4, 6], [-1.2, 16, -286.8, 2.7, 6], [3.2, 18, -286.6, 2.4, 6], [7, 20.4, -287.4, 2.5, 7], [10.8, 22, -289, 2.4, 7], [14, 22.8, -292, 2.8, 8],
-  [-11.4, 14.6, -288.2, 3.2, 7], [-5.8, 11.6, -287.4, 3.4, 7], [0.8, 9.4, -287.2, 3.4, 7], [6.4, 12.6, -287.4, 3.3, 7], [12.2, 15.4, -288.8, 3.2, 7],
-] as const;
 /** Där sanden ska vara tom: runt allt som går att göra något med, och runt godiset som ligger på botten. */
 function friplats(b: Bana, p: Havsplan) {
   const lista: [number, number, number][] = [
@@ -70,14 +66,10 @@ export const havsvy: Kapitelvy = {
     bubblor.tak = YTAN - 0.1;
     vy.rot.add(bubblor.g, havsbotten(b, b.zMax + 20, b.zMin - 50));
     const pensel = new Havspensel();
-    b.block.forEach((q, n) => 'slag' in q && revblock(q as Rev, n, pensel));
+    b.block.forEach((q, n) => 'slag' in q && !(q.x === BORDET.x && q.z === BORDET.z) && revblock(q as Rev, n, pensel));
     const hav = havet(vy.v)!;
     vaxtlighet(pensel, b.zMax + 8, b.zMin, b.bredd / 2, b.block, friplats(b, hav.plan));
-    // Klippan under sandbanken: klot av rev med koraller, som syns när ubåten stiger.
-    KLIPPAN.forEach(([x, y, z, r, h], n) => {
-      const upp = (g: THREE.BufferGeometry) => g.translate(0, y - h, 0);
-      revblock({ x, z, b: 2 * r, h, d: 2 * r, topp: h, typ: 'mark', slag: 'sten' } as Rev, n + 300, { stort: (p: number, ...g: THREE.BufferGeometry[]) => pensel.stort(p, ...g.map(upp)), smatt: (p: number, ...g: THREE.BufferGeometry[]) => pensel.smatt(p, ...g.map(upp)) } as Havspensel);
-    });
+    klippan(pensel);
     pensel.klar(vy);
     const moln = new Sandmoln(), ispona = spona(vy, hav, bubblor);
     vy.rot.add(moln.m);
@@ -158,7 +150,7 @@ export const havsvy: Kapitelvy = {
     const rev = (q.fard?.revet ?? 0) * (1 - snitt);
     fonster.nara.value.set(6.2 + (djup - 10) * snitt + 3.6 * rev, 3.6 + (djup - 8.4) * snitt + 4.8 * rev);
     sol.shadow.intensity = 1 - 0.62 * snitt;
-    fonster.linje.value = 1.7 - 1.5 * snitt;
+    fonster.linje.value = 1.1 - 0.9 * snitt;
     fonster.djup.value = djup;
     q.slang.rita(hav.simning, t, dt);
     q.bubblor.rita(dt);

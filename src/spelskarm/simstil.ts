@@ -4,12 +4,12 @@ import type { HundLage } from '../regler/varld';
 import type { Hund } from './hund';
 
 const klam = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), mjuk = (v: number) => { const q = klam(v, 0, 1); return q * q * (3 - 2 * q); };
-interface Stil { sim: number; pitch: number; roll: number; paddla: number; settTag: number; tagTid: number; sista: number }
+interface Stil { sim: number; vagg: number; pitch: number; roll: number; paddla: number; settTag: number; tagTid: number; sista: number }
 const stilar = new WeakMap<Hund, Stil>();
 
 /** Hunden simmar: kroppen lägger sig framåt i farten och reser sig vid simtagen, och tassarna hundsimmar. På botten går den som vanligt, men i ultrarapid. */
 export function simstil(hund: Hund, k: Karaktar, h: HundLage, s: Simmare, t: number, dt: number) {
-  const q = stilar.get(hund) ?? { sim: 0, pitch: 0, roll: 0, paddla: 0, settTag: s.antal, tagTid: 9, sista: h.vinkel }, { f } = hund;
+  const q = stilar.get(hund) ?? { sim: 0, vagg: 0, pitch: 0, roll: 0, paddla: 0, settTag: s.antal, tagTid: 9, sista: h.vinkel }, { f } = hund;
   stilar.set(hund, q);
   q.sim += ((s.botten || h.ombord ? 0 : 1) - q.sim) * Math.min(1, dt * 7);
   if (s.antal !== q.settTag) (q.settTag = s.antal), (q.tagTid = 0);
@@ -17,14 +17,17 @@ export function simstil(hund: Hund, k: Karaktar, h: HundLage, s: Simmare, t: num
   const fart = Math.hypot(h.vx, h.vz), tag = q.tagTid < 0.5 ? Math.sin(Math.min(1, q.tagTid / 0.12) * Math.PI * 0.5) * (1 - mjuk((q.tagTid - 0.1) / 0.4)) : 0;
   const svang = Math.atan2(Math.sin(h.vinkel - q.sista), Math.cos(h.vinkel - q.sista)) / Math.max(dt, 0.004);
   q.sista = h.vinkel;
+  // Mot en vägg reser den sig utmed den, så att huvudet inte hamnar i revet.
+  const mot = klam((Math.sin(h.vinkel) * s.mot[0] + Math.cos(h.vinkel) * s.mot[1]) / 1.4, 0, 1);
+  q.vagg += (mot - q.vagg) * Math.min(1, dt * (mot > q.vagg ? 18 : 3.5));
   // Nosen uppåt när den stiger och lite nedåt när den sjunker framåt.
-  q.pitch += (klam(-h.vy * 0.15 + fart * 0.045, -0.75, 0.45) - q.pitch) * Math.min(1, dt * 6);
+  q.pitch += (klam(-h.vy * 0.15 + fart * 0.045, -0.75, 0.45) * (1 - q.vagg) - 1.15 * q.vagg - q.pitch) * Math.min(1, dt * (7 + 9 * q.vagg));
   q.roll += (klam(-svang * 0.09, -0.5, 0.5) + Math.sin(t * 1.7 + (h.x > 0 ? 1 : 0)) * 0.05 - q.roll) * Math.min(1, dt * 5);
   q.paddla += dt * (4.5 + fart * 1.5);
   if (q.sim < 0.01) return;
   const a = q.sim, mitt = k.kropp.hojd * 0.5, p = q.pitch * a, nos = f.g.rotation.y;
   // Vrids runt kroppens mitt, inte runt tassarna. En volt läggs ovanpå.
-  const v = h.snurr, skjut = (Math.sin(v + p) - Math.sin(v)) * mitt;
+  const v = h.snurr, skjut = (Math.sin(v + p) - Math.sin(v)) * mitt + q.vagg * a * k.kropp.hojd * 0.24;
   f.g.rotation.x = v + p;
   f.g.rotation.z = q.roll * a;
   f.g.position.x -= Math.sin(nos) * skjut;

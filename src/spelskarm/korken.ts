@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
 import type { Havet } from '../regler/havet';
 import type { Bubblor } from './bubblor';
-import { boll, BRUS, cyl, farga, ihop, pa, sak, slump, svarv } from './former';
+import { boll, BRUS, cyl, farga, ihop, pa, ror, sak, slump, svarv } from './former';
 import { ihav } from './havsfarg';
 import { sten } from './klippor';
 import { hjarnkorall } from './korall';
@@ -109,16 +109,23 @@ gl_FragColor=vec4(mix(vec3(.6,.9,.98),vec3(1.),smoothstep(.55,.85,s)),a);
   }
 }
 
+/** En champagnekork: smal midja, rak hatt med platt ovansida, och en vriden mässingstråd runt midjan där slangen får tag. */
+function champagnekork() {
+  const form = svarv([[0, -0.5], [0.66, -0.5], [0.66, -0.1], [0.58, 0.3], [0.5, 0.62], [0.52, 0.84], [0.74, 0.96], [0.93, 1.08], [1, 1.24], [1.02, 1.42], [1.02, 1.58], [1.01, 1.74], [0.98, 1.9], [0.86, 2.02], [0.62, 2.05], [0.34, 2.05], [0, 2.05]], (a, b, c) => {
+    // Pressade korn i tre toner, med mörka porer.
+    const korn = brus(a * 3.4 + 3, b * 3.8, c * 3.4), por = brus(a * 7.5, b * 9 + 5, c * 7.5);
+    return por > 0.7 ? '#6f3a14' : korn > 0.62 ? '#ffc27c' : korn < 0.4 ? '#c9742f' : '#ef9c4e';
+  }, 34);
+  const tvinnad = Array.from({ length: 25 }, (_, i): [number, number, number] => { const v = (i / 24) * 2 * P; return [Math.cos(v) * 0.6, 0.72 + Math.sin(v * 6) * 0.05, Math.sin(v) * 0.6]; });
+  return ihop([form, ror(tvinnad, 0.07, '#ffc933', 60, 6), pa(farga(new THREE.TorusGeometry(0.2, 0.06, 6, 16), '#ffc933'), 0.05, 0.6, 0.74, [0.5, 0, 0.3])]);
+}
+
 /** Korken i botten. Den darrar och läcker bubblor, och när den lossnar far den till väders. */
 export function korken(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sandmoln) {
   const q = hav.revet.propp;
   if (!q) return;
   const { x, z, pelare } = q.p;
-  const form = svarv([[0, -0.5], [0.48, -0.5], [0.5, 0], [0.52, 0.72], [0.55, 0.95], [0.86, 1.18], [1.05, 1.42], [1.09, 1.72], [1.0, 2], [0.72, 2.2], [0.32, 2.28], [0, 2.29]], (a, b, c) => {
-    const v = brus(a * 5, b * 5, c * 5), w = brus(a * 11 + 4, b * 11, c * 11);
-    return w > 0.7 ? '#a8622a' : v > 0.6 ? '#ffd79a' : v < 0.36 ? '#dd964e' : '#f5b768';
-  }, 24);
-  const kork = vy.lagg(ihav(sak(ihop([form, pa(farga(new THREE.TorusGeometry(0.56, 0.05, 6, 24), '#8d5a2e'), 0, 0.98, 0, [P / 2, 0, 0])]), 0.05)), x, 0, z);
+  const kork = vy.lagg(ihav(sak(champagnekork(), 0.05)), x, 0, z);
   // Källan: en ring av stenar runt ett mörkt hål.
   vy.lagg(ihav(sak(ihop([...Array.from({ length: 10 }, (_, k) => { const a = (k / 10) * 2 * P + slump(k, 1) * 0.3, r = 0.24 + slump(k, 2) * 0.17; return pa(sten(r, k, ['#8b7bb0', '#6d74ac', '#a79ccc'][k % 3]), Math.cos(a) * 1.16, r * 0.3, Math.sin(a) * 1.16, [0, k, 0], [1.25, 0.85, 1]); }), pa(cyl(0.98, 1.02, 0.03, '#23324f', 24), 0, 0.02, 0)]), 0.045), 0.045), x, 0, z);
   const pelaren = new Bubbelpelare(bubblor, pelare.r, pelare.topp, pelare.fram), marken = new Krokmarken(vy, q.krok, 'upp');

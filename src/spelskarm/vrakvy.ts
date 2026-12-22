@@ -163,8 +163,9 @@ export class Vrakvy {
     const dorr = [u.luckor[0], u.luckor[2]].map((q) => mjuk(q.oppen));
     dorr.forEach((v, i) => { const l = LUCKOR[i * 2], sv = v * 1.62 + Math.sin(v * P) * 0.12; o.position.set(l.u, l.v, BAK + 1); o.rotation.set(0, i ? -sv : sv, 0); o.scale.setScalar(1); o.updateMatrix(); this.dorrar.m.setMatrixAt(i, o.matrix); });
     this.dorrar.klar();
-    const lv = u.luckor[1].oppen * 1.75 + Math.sin(Math.min(1, u.luckor[1].oppen) * P) * 0.08;
-    [0, 1].forEach((i) => { o.position.set(i ? 13.8 : 7.8, 5.85, 0); o.rotation.set(0, i ? P : 0, (i ? -1 : 1) * lv * (i ? -1 : 1)); o.updateMatrix(); this.luckan.m.setMatrixAt(i, o.matrix); });
+    // Takluckan slår upp. Vänstra halvan lägger sig platt på däcket, för ubåten ska över den. Den högra lutar sig mot skrovet.
+    const lo = mjuk(u.luckor[1].oppen), studs = Math.sin(Math.min(1, Math.max(0, u.luckor[1].oppen - 0.72) / 0.28) * P) * 0.1;
+    [0, 1].forEach((i) => { o.position.set(i ? 13.8 : 7.8, 5.85, 0); o.rotation.set(0, i ? P : 0, lo * (i ? 1.95 : 2.92) - studs); o.updateMatrix(); this.luckan.m.setMatrixAt(i, o.matrix); });
     this.luckan.klar();
     const fv = mjuk(u.luckor[3].oppen) * 2.1;
     [0, 1].forEach((i) => { o.position.set(-VRAK.halv - 0.35, 8.6 + (i ? -2 : 2), -0.5); o.rotation.set(i ? P : 0, 0, (i ? 1 : -1) * fv); o.updateMatrix(); this.fonstret.m.setMatrixAt(i, o.matrix); });

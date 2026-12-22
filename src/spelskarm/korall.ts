@@ -11,7 +11,8 @@ type G = THREE.BufferGeometry;
 type P3 = [number, number, number];
 const P = Math.PI, { sin, cos } = Math;
 export const KORALL = ['#ff7d73', '#ffb03b', '#ff8fc0', '#b48cf2', '#7fe0c4', '#ffd84d'];
-const BERG = ['#7f7cb8', '#6d74ac', '#8b7bb0', '#6b80ad'], TANG = ['#3fae7a', '#66c98a', '#2f9a78'];
+export const BERG = ['#7f7cb8', '#6d74ac', '#8b7bb0', '#6b80ad'];
+const TANG = ['#3fae7a', '#66c98a', '#2f9a78'];
 const varv = <T>(n: number, f: (a: number) => T) => Array.from({ length: n }, (_, i) => f(-(i / n) * 2 * P));
 const mjuk = (a: number, b: number, v: number) => { const q = Math.max(0, Math.min(1, (v - a) / (b - a))); return q * q * (3 - 2 * q); };
 
@@ -58,7 +59,7 @@ export function solfjader(h: number, f: string, n: number): G {
   ]), h, 0.03);
 }
 /** Bordskorall: en tjock stam som breder ut sig till en stor flikig skiva, där hundarna kan stå. Små hyllor växer på stammen. */
-function bordkorall(r: number, topp: number, n: number, f: string): G {
+export function bordkorall(r: number, topp: number, n: number, f: string): G {
   const bas = new THREE.Color(f), ljus = bas.clone().lerp(new THREE.Color('#fff4e0'), 0.6), mork = bas.clone().multiplyScalar(0.5), knopp = bas.clone().lerp(new THREE.Color('#ffe08a'), 0.55), c = new THREE.Color();
   const flik = (a: number, m: number) => 1 + m * (0.07 * sin(a * 5 + n) + 0.04 * sin(a * 8 + n * 2) + 0.014 * sin(a * 13 + 1)), T = Math.min(0.5, topp * 0.3);
   const g = hud(varv(Math.round(40 + r * 14), (a): P3[] => {

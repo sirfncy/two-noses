@@ -34,7 +34,8 @@ export class Krokmarken {
       tass.scale.setScalar(this.syns[i] * (framme ? 1.12 : 1 + Math.max(0, Math.sin(t * 3.6)) * 0.08));
       const pekar = visa && !vy.film && sitter;
       this.drar[i] += ((pekar && this.hall !== 'upp' ? 1 : 0) - this.drar[i]) * Math.min(1, dt * 7);
-      this.upp[n].g.position.set(h.x, h.y + (typer[i].storlek === 'liten' ? 2.5 : 3), h.z);
+      // En på var sin sida, så att de aldrig hamnar framför varandra.
+      this.upp[n].g.position.set(h.x + van[i] * 0.8, h.y + (typer[i].storlek === 'liten' ? 2.5 : 3), h.z);
       this.upp[n].rita(t, dt, pekar && this.hall === 'upp', 0);
       pil.visible = this.drar[i] > 0.03;
       if (!pil.visible) return;

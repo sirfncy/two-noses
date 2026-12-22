@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BLACK, glsl, ihop, kontur, konturform, malatMaterial, remsa } from './former';
 import type { Varldsvy } from './varldsvy';
+import { PLATS } from '../varldar/korallrevet';
 
 type G = THREE.BufferGeometry;
 
@@ -10,33 +11,40 @@ float r=1.-abs(a*2.-1.),s=1.-abs(b*2.-1.),k=max(pow(r,7.),pow(s,7.))*.55+pow(r*s
 `;
 /**
  * Fönstret: det som står mellan kameran och hundarna tonas bort i streck, så att de alltid syns bakom höga rev.
- * xy är mitten i bilden, zw hur stort det är, alla i bildpunkter. djup är hur långt bort hundarna är. under är 1 under vattnet och 0 ovanför. nara är hur nära kameran saker börjar blekna, och var de är helt borta. linje är hur mycket tidigare linjerna runt sakerna bleknar.
+ * xy är mitten i bilden, zw hur stort det är, alla i bildpunkter. djup är hur långt bort hundarna är. under är 1 under vattnet och 0 ovanför. nara är hur nära kameran saker börjar blekna, och var de är helt borta. linje är hur mycket tidigare linjerna runt sakerna bleknar. kammen är hur mycket av det sista revet som är borta: det bleknar i ett stycke, så att man aldrig ser in i det.
  */
-export const fonster = { ruta: { value: new THREE.Vector4(0, 0, 1, 1) }, djup: { value: 0 }, under: { value: 1 }, nara: { value: new THREE.Vector2(6.2, 3.6) }, linje: { value: 1.7 } };
+export const fonster = { ruta: { value: new THREE.Vector4(0, 0, 1, 1) }, djup: { value: 0 }, under: { value: 1 }, nara: { value: new THREE.Vector2(6.2, 3.6) }, linje: { value: 1.1 }, kammen: { value: 0 } };
 /** Ubåtens lampa: var ljuset kommer ifrån, riktningen och styrkan. sken är det mjuka ljuset runt båten, och morker hur mörkt det är i vraket. */
 export const lampljus = { lampan: { value: new THREE.Vector4() }, sken: { value: new THREE.Vector3() }, morker: { value: 0 } };
-const BORT = `float bort(float d){vec2 q=(gl_FragCoord.xy-ruta.xy)/ruta.zw;
+const BORT = `float bort(float d,vec3 w){vec2 q=(gl_FragCoord.xy-ruta.xy)/ruta.zw;
 float k=(1.-smoothstep(.8,1.,length(q)))*smoothstep(djup-2.,djup-3.2,d);
+k=max(k,kammen*step(abs(w.z-(${PLATS.kam.toFixed(1)})),3.4));
+#ifdef HEL
+k=max(k,hel);
+#endif
 return max(k,1.-smoothstep(nara.y,nara.x,d));}
-bool borta(float d){float k=bort(d);return k>.02&&k>.5+.46*sin((gl_FragCoord.x-gl_FragCoord.y)*.55);}
+bool borta(float d,vec3 w){float k=bort(d,w);return k>.02&&k>.5+.46*sin((gl_FragCoord.x-gl_FragCoord.y)*.55);}
 `;
-const uniformer = { ruta: fonster.ruta, djup: fonster.djup, under: fonster.under, nara: fonster.nara };
+const uniformer = { ruta: fonster.ruta, djup: fonster.djup, under: fonster.under, nara: fonster.nara, kammen: fonster.kammen };
 /** Allt målat under vattnet: som vanligt, men med ljusnätet ovanpå, och det bleknar bort i stället för att skymma hundarna. */
-export const havsmaterial = (namn: string, extra: string, huvud = '', egna: Record<string, { value: unknown }> = {}) => malatMaterial(namn, `if(borta(-vHav.z))discard;${extra}`, {
-  huvud: `uniform vec4 ruta;uniform vec2 nara;uniform float djup,under;varying vec3 vHav,vVarld;\n${BORT}${LJUSNAT}${huvud}\n`, uniformer: { ...uniformer, ...egna },
+export const havsmaterial = (namn: string, extra: string, huvud = '', egna: Record<string, { value: unknown }> = {}) => malatMaterial(namn, `if(borta(-vHav.z,vVarld))discard;${extra}`, {
+  huvud: `uniform vec4 ruta;uniform vec2 nara;uniform float djup,under,kammen;varying vec3 vHav,vVarld;\n${huvud.includes('HEL') ? huvud : ''}${BORT}${LJUSNAT}${huvud.includes('HEL') ? '' : huvud}\n`, uniformer: { ...uniformer, ...egna },
   horn: ['varying vec3 vHav,vVarld;\n', 'vec4 hv=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nhv=instanceMatrix*hv;\n#endif\nvHav=(modelViewMatrix*hv).xyz;vVarld=(modelMatrix*hv).xyz;'],
 });
-export const havsfarg = havsmaterial('hav', 'diffuseColor.rgb*=mix(1.,.94+.42*nat(vQ),under);');
+const LJUS = 'diffuseColor.rgb*=mix(1.,.94+.42*nat(vQ),under);';
+export const havsfarg = havsmaterial('hav', LJUS);
+/** En sak som kan blekna i ett stycke. hel är hur mycket av den som är borta. */
+export const blekfarg = (namn: string, hel: { value: number }) => havsmaterial(namn, LJUS, '#define HEL\nuniform float hel;\n', { hel });
 const linjer = new Map<string, THREE.ShaderMaterial>();
 /** Konturen till det som målas med `havsfarg`: den bleknar bort likadant. */
-export function havskontur(bredd: number, farg = BLACK) {
-  const nyckel = bredd + farg;
+export function havskontur(bredd: number, farg = BLACK, hel?: { value: number }) {
+  const nyckel = bredd + farg + (hel ? 'hel' : '');
   let m = linjer.get(nyckel);
   if (!m) {
     const k = kontur(bredd, farg);
     m = new THREE.ShaderMaterial({
-      side: k.side, shadowSide: k.shadowSide, uniforms: { ...k.uniforms, ...uniformer, linje: fonster.linje }, vertexShader: k.vertexShader,
-      fragmentShader: k.fragmentShader.replace('void main(){', `uniform vec4 ruta;uniform vec2 nara;uniform float djup,linje;\n${BORT}void main(){if(borta(vD-linje*step(5.5,vD)))discard;`),
+      side: k.side, shadowSide: k.shadowSide, uniforms: { ...k.uniforms, ...uniformer, linje: fonster.linje, ...(hel ? { hel } : {}) }, vertexShader: k.vertexShader.replace('void main(){', 'varying vec3 vW;\nvoid main(){').replace('vD=-mv.z;', 'vD=-mv.z;vW=(modelMatrix*p).xyz;'),
+      fragmentShader: k.fragmentShader.replace('void main(){', `uniform vec4 ruta;uniform vec2 nara;uniform float djup,linje,kammen;varying vec3 vW;\n${hel ? '#define HEL\nuniform float hel;\n' : ''}${BORT}void main(){if(borta(vD-linje*step(5.5,vD),vW))discard;`),
     });
     linjer.set(nyckel, m);
   }

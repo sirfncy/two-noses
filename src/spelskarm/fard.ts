@@ -4,7 +4,7 @@ import type { Havet } from '../regler/havet';
 import { BLACKFISK, LUCKOR, MURANA, STIM, VRAK, type Ubat } from '../regler/vraket';
 import type { Bubblor } from './bubblor';
 import { boll, BRUS, farga, kantad, lada, pa, ring, ror, sak, slump, svarv } from './former';
-import { Flock, havskontur, ihav, lampljus, samman } from './havsfarg';
+import { blekfarg, Flock, fonster, havskontur, ihav, lampljus, samman } from './havsfarg';
 import { fiskform } from './havsliv';
 import type { Hund } from './hund';
 import { Uppstig, Visare } from './pilar';
@@ -16,6 +16,8 @@ import { KUPOL, Ubatsform } from './ubat';
 import type { Varldsvy } from './varldsvy';
 import { Lyktmaneter, Valen } from './uppat';
 import { vrakfarg, Vrakvy } from './vrakvy';
+import { BORDET, PLATS } from '../varldar/korallrevet';
+import { bordkorall } from './korall';
 
 type P3 = readonly [number, number, number];
 const P = Math.PI, { sin, cos } = Math, U = INST.hav.ubat;
@@ -192,6 +194,13 @@ export class Fard {
   /** Sant när bilden är ovanför ytan. Då följer spelets vanliga kamera hundarna igen. */
   ovan = false;
   private vagg = 0;
+  private styrka = 0.8;
+  private ras = 0;
+  private over = 0;
+  private loss = 0;
+  /** Bordskorallen som ubåten har fastnat på, och hur mycket av den som har bleknat. */
+  private bordet = { value: 0 };
+  private bord: THREE.Group;
   /** 1 när hundarna är framme vid ubåten. Då bleknar revet som kameran ska igenom. */
   get revet() {
     return mjuk(this.vagg);
@@ -237,7 +246,11 @@ export class Fard {
     lg.add(lr.g, lk.g);
     rot.add(lg);
     this.lockring = { ring: lr, knapp: lk, g: lg };
-    if (u.framme) (this.kupol = [0, 0]), (this.vrak.g.visible = false);
+    this.bord = sak(bordkorall(BORDET.r, BORDET.topp, 1, '#ff7d73'), 0.05) as THREE.Group;
+    this.bord.traverse((o) => { if (o instanceof THREE.Mesh) o.material = o.userData.kontur ? havskontur(0.05, undefined, this.bordet) : blekfarg('bordet', this.bordet); });
+    this.bord.position.set(BORDET.x, 0, BORDET.z);
+    rot.add(this.bord);
+    if (u.framme) (this.kupol = [0, 0]), (this.vrak.g.visible = false), (this.loss = 1);
   }
   /** Var läckan sitter på kupolen, i världen: på den sida som vetter mot kameran. */
   private vid(n: number, ut: THREE.Vector3) {
@@ -269,6 +282,12 @@ export class Fard {
     // Före blåsfisken står kammen i vägen. Då räcker skrovet.
     form.visa(tatt);
     this.vrak.inne.visible = tatt;
+    // När båda har simmat över kammen bleknar den helt, och korallen som ubåten satt fast på när färden börjar.
+    this.over = klam(this.over + (Math.max(v.hundar[0].z, v.hundar[1].z) < PLATS.kam + 0.5 ? dt : -dt) * 2.2, 0, 1);
+    this.loss = klam(this.loss + (u.fas === 'vantar' || (u.fas === 'start' && u.tid < 0.5) ? -dt : dt) * 1.3, 0, 1);
+    fonster.kammen.value = mjuk(this.over) * 1.05;
+    this.bordet.value = mjuk(this.loss) * 1.05;
+    this.bord.visible = mitt < -205 && this.loss < 1;
     if (!nara) {
       this.vrak.g.visible = false;
       this.stiga.forEach((s) => s.rita(t, dt, null, false));
@@ -285,6 +304,15 @@ export class Fard {
     this.skak = Math.max(0, this.skak - dt * 2.4);
     if (this.vrak.g.visible) this.vrak.rita(t, dt), this.radda.rita(t, dt), this.muranan.rita(t, dt), this.blackfisken.rita(t, dt);
 
+    // Ute i det ljusa vattnet räcker en svagare lampa.
+    this.styrka += ((aker ? 0.8 - 0.52 * mjuk((-12 - (u.fas === 'upp' ? -99 : u.u)) / 5) - 0.12 * mjuk((u.pos.y - 13) / 8) : 0.8) - this.styrka) * Math.min(1, dt * 4);
+    // Medan vraket rasar strömmar luften ur det, och det river upp sand där det skrapar mot kanten.
+    if (u.glid.t > 0.6 && this.vrak.g.visible) for (this.ras += dt * 26; this.ras > 1; this.ras--) {
+      const [x, y] = u.ut(-15 + Math.random() * 28, Math.random() * 11);
+      this.bubblor.ny(x, y, VRAK.z + 0.5 + Math.random() * 1.6, 0.06 + Math.random() ** 2 * 0.3, 0.9, 1.5);
+      if (Math.random() < 0.16) this.moln.puff(new THREE.Vector3(2.4 + Math.random() * 3, 0.2, VRAK.z + 0.6 + Math.random() * 2), [1.2, 0.9, 0.8], 0.9 + Math.random() * 0.7, 1.8);
+    }
+
     // Kupolerna: öppna tills båda sitter, och öppna igen vid stranden.
     const oppna = !startad || u.fas === 'strand' || start < 0.7 ? 1 : 0;
     this.kupol = this.kupol.map((k, i) => k + ((u.framme ? 0 : oppna) - k) * Math.min(1, dt * (oppna ? 9 : 7 - i * 1.4))) as [number, number];
@@ -292,7 +320,7 @@ export class Fard {
     form.g.position.set(u.pos.x + darr, u.pos.y + sin(t * 1.7) * 0.05 * gung + (yta ? sin(t * 1.25) * 0.1 : 0) + darr * 0.6, u.pos.z);
     form.g.rotation.y = u.kurs;
     form.g.rotation.z = u.fas === 'vantar' ? 0 : yta ? sin(t * 1.05) * 0.06 : sin(t * 1.3) * 0.03;
-    form.rita(t, dt, { fart: start < 1.2 ? 0 : u.fas === 'klar' || u.fas === 'strand' ? 0 : 0.6 + Math.hypot(u.fart.u, u.fart.v, u.fart.z), lutning: u.lutning + (u.fas === 'vantar' ? -u.rull * 0.6 : 0) + (yta ? sin(t * 0.9) * 0.05 : 0), lampa: start > 1.5 && aker ? u.lampa : null, styrka: u.fas === 'upp' ? 1 - 0.68 * mjuk(u.tid / 1.5) : 0.8, oppen: this.kupol });
+    form.rita(t, dt, { fart: start < 1.2 ? 0 : u.fas === 'klar' || u.fas === 'strand' ? 0 : 0.6 + Math.hypot(u.fart.u, u.fart.v, u.fart.z), lutning: u.lutning + (u.fas === 'vantar' ? -u.rull * 0.6 : 0) + (yta ? sin(t * 0.9) * 0.05 : 0), lampa: start > 1.5 && aker ? u.lampa : null, styrka: this.styrka, oppen: this.kupol });
     // Hundarna sitter där ubåten är i bilden, och lutar med den.
     hundar.forEach((h, i) => {
       if (!u.ombord(i as 0 | 1) || (u.fas !== 'vantar' && u.fas !== 'strand' ? false : v.hundar[i].snurr > 0)) return;
@@ -374,6 +402,10 @@ export class Fard {
     if (this.kamera <= 0) return;
     const upp = u.fas === 'upp' || u.fas === 'ytan' ? mjuk(u.fas === 'ytan' ? 1 : u.tid / 3.2) : 0, k = mjuk(this.kamera), skak = this.skak * 0.16;
     const fran = new THREE.Vector3(pos.x + this.fore * 0.7, pos.y + 1.1, VRAK.z + 15.8).lerp(new THREE.Vector3(pos.x * 0.86 + 1.2, pos.y - 0.6, pos.z + 14.5), upp), till = new THREE.Vector3(pos.x + this.fore, pos.y + 0.35, VRAK.z).lerp(new THREE.Vector3(pos.x, pos.y + 2.1, pos.z - 3), upp);
+    // När vraket rasar backar kameran, så att både ubåten och det syns.
+    const se = u.glid.t > 0 && u.glid.t < 50 ? mjuk((u.glid.t - 1.1) / 1.3) * (1 - mjuk((u.glid.t - 4.6) / 2.2)) : 0;
+    fran.add(new THREE.Vector3(4.2 * se, -0.6 * se, 7.5 * se));
+    till.add(new THREE.Vector3(4.6 * se, -2.4 * se, 0));
     const titt = new THREE.Vector3(0, 0, -1).applyQuaternion(kam.quaternion).multiplyScalar(14).add(kam.position);
     kam.position.lerp(fran, k).add(new THREE.Vector3(sin(t * 41) * skak, cos(t * 37) * skak, 0));
     kam.lookAt(titt.lerp(till, k));

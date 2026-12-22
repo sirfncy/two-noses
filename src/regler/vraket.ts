@@ -248,8 +248,8 @@ export class Ubat {
     glid.t += DT * (this.fas === 'vraket' && this.punkt < SISTA ? klam(1 - glid.t / 1.3, 0.1, 1) : 1);
     // Fören tippar över kanten, och sedan glider hela vraket ner i djupet.
     const f = Math.max(0, glid.t - 0.5);
-    glid.x = Math.min(30, f * f * 2.2);
-    glid.y = -Math.min(34, f * f * 2.6);
+    glid.x = Math.min(30, f * f * 0.62);
+    glid.y = -Math.min(36, f * f * 0.85);
     if (this.fas !== 'vraket') this.rulla(-17 - Math.min(24, f * 9));
   }
 
@@ -415,7 +415,7 @@ export class Ubat {
     const tid = Math.max(1.2, kvar / U.uppFart), in_ = klam(((strand.x - pos.x) / tid) * 1.25, -3.4, 3.4);
     fart.u += (in_ * (Math.abs(styr.x) > 0.1 ? 0.35 : 1) + styr.x * U.uppSida - fart.u) * mot(1.8);
     // Den kommer ut olika djupt och söker sig till samma väg, så att den alltid passerar godiset.
-    fart.v += (klam(upp / tid + (upp - kvar * 0.95) * 0.45, 0.6, 4.4) - styr.z * 1.1 - fart.v) * mot(1.8);
+    fart.v += (klam(upp / tid + (upp - kvar * 0.7) * 0.45, 0.6, 4.4) - styr.z * 1.1 - fart.v) * mot(1.8);
     fart.z += (-U.uppFart * mjuk(this.tid / 1.4) - fart.z) * mot(1.6);
     pos.x += fart.u * DT;
     pos.y = Math.min(yta, pos.y + fart.v * DT);
