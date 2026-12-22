@@ -89,10 +89,15 @@ export function skogshandelse(vy: Vy, h: Handelse) {
 /** Natten runt omkring: en uggla långt borta som kommer närmare, vattenfallet, snarkningarna, vingslagen och till sist havet. Syrsorna går runt i `BAKGRUND`. */
 export function nattljud(vy: Varldsvy, ugglan: Ugglan) {
   const s = iSkogen(vy.v), nasta: Record<string, number> = {}, { fall, uggla: plats } = SKOGEN;
-  let fas = 0, andetag = 0, sag = 0;
+  let fas = 0, andetag = 0, sag = 0, steg = -1, sist = 0, stod = 0, tid = 0;
   return (t: number) => {
+    // Så länge hon andas i bild räknas andetagen, men i paus och i menyerna står reglerna stilla, och då är natten tyst.
+    const dt = Math.min(0.1, t - sist), a = Math.floor((t * 1.5 + Math.PI / 2) / Math.PI), nyttAndetag = a !== andetag;
+    (andetag = a), (sist = t), (stod = vy.v.stegNr === steg ? stod + dt : 0), (steg = vy.v.stegNr);
+    if (stod > 0.1) return;
+    tid += dt;
     const { hundar } = vy.v, x = (hundar[0].x + hundar[1].x) / 2, z = (hundar[0].z + hundar[1].z) / 2, u = s.uggla;
-    const dags = (namn: string, vila: number) => { const nu = t >= (nasta[namn] ??= t + vila * 0.5); if (nu) nasta[namn] = t + vila; return nu; };
+    const dags = (namn: string, vila: number) => { const nu = tid >= (nasta[namn] ??= tid + vila * 0.5); if (nu) nasta[namn] = tid + vila; return nu; };
     const flyger = u.lage === 'flyger' || (u.lage === 'vaknar' && u.t > 3.6) || (u.lage === 'hemma' && u.t < 5);
     if (z > -330 && !finns('miljo-natt') && dags('syrsa', 3 + Math.random() * 3)) [0, 0.07, 0.14].forEach((om) => tonen(3900, 3860, 0.045, { typ: 'sine', styrka: 0.014, om }));
     if (z < -40 && z > -255 && dags('ho', 15 + Math.random() * 8)) { const nara = Math.min(1, -z / 250); hoar(0, 0, 0.6, 0.12 + 0.2 * nara, 600 + 1600 * nara); }
@@ -101,18 +106,17 @@ export function nattljud(vy: Varldsvy, ugglan: Ugglan) {
     const forsar = Math.max(0, 1 - df / 17) * (s.fall.syns > 0 ? 1.5 : 1);
     if (!runt('fors', forsar * 0.13) && forsar > 0 && dags('fall', 0.4)) brus(1.3, 1100, 0.16 * forsar);
     // Hon andas in och blåser ut. Håller hon andan har hon hört något.
-    const n = 1 - Math.abs(z - plats.z) / 44, a = Math.floor((t * 1.5 + Math.PI / 2) / Math.PI);
-    if (u.lage === 'sover' && n > 0 && a !== andetag && u.oro < 0.35) {
+    const n = 1 - Math.abs(z - plats.z) / 44;
+    if (u.lage === 'sover' && n > 0 && nyttAndetag && u.oro < 0.35) {
       // Skrovligt in och en vissling ut. Halvorna spelas var för sig, så att hon kan tystna mitt i.
       const ut = a % 2;
       if (!ut) sag = 1 - sag;
       if (!spela('snark', { nr: sag, styrka: (ut ? 0.42 : 0.55) * n, fart: 0.62, slump: 0.02, fran: ut ? [1.36, 1.58][sag] : 0, langd: ut ? 1.7 : 2 }))
         ut ? (tonen(215, 158, 1.4, { typ: 'sine', styrka: 0.1 * n }), brus(1.5, 760, 0.2 * n)) : (tonen(60, 72, 1.5, { styrka: 0.16 * n }), brus(1.5, 260, 0.6 * n));
     }
-    andetag = a;
     if (flyger) {
       const slag = Math.floor((ugglan.nu.fas - Math.PI / 2) / (2 * Math.PI));
-      if (slag !== fas && ugglan.nu.slag > 0.12) (brus(0.42, 480, 0.6 * ugglan.nu.slag), spela('vingar', { styrka: 0.75 * ugglan.nu.slag, fart: 0.5 }) || brus(0.3, 1500, 0.2 * ugglan.nu.slag, 0.05));
+      if (slag !== fas && ugglan.nu.slag > 0.12) (brus(0.42, 480, 0.34 * ugglan.nu.slag), spela('vingar', { styrka: 0.44 * ugglan.nu.slag, fart: 0.5 }) || brus(0.3, 1500, 0.16 * ugglan.nu.slag, 0.05));
       fas = slag;
       if (u.lage === 'flyger' && !runt('miljo-vind', 0.16) && dags('vind', 0.5)) brus(1.4, 640, 0.14);
     }
