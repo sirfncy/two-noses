@@ -11,6 +11,7 @@ import { slaIhop, STILLA, type Styrning } from '../regler/styrning';
 import { Varld, type HundLage, type Sparat } from '../regler/varld';
 import { KAPITEL, kapitel, nastaKapitel, TITLAR } from '../varldar';
 import { yta } from '../varldar/yta';
+import { KAPITELVYER } from './kapitelvy';
 import { ljud, spelaHandelse } from './ljud';
 import { loggahundar } from './logga';
 import { Oppning } from './oppning';
@@ -132,7 +133,9 @@ const STARTMUSIK = 0.8;
 if (!provyta) ljud.musik(STARTMUSIK), ljud.prova();
 type Namn = Pick<Bana, 'nr' | 'namn'>;
 /** Scenen före varje kapitel. Det första har öppningen i stället. */
-const RESOR: Record<string, new (k: typeof HUNDAR, varld: Varld, vy: Vy) => Resa> = { 'Kapitel 2': Resan };
+const RESOR: Record<string, new (k: typeof HUNDAR, varld: Varld, vy: Vy) => Resa> = {
+  'Kapitel 2': Resan,
+};
 type Lage = 'start' | 'oppning' | 'spel' | 'resa';
 let lage: Lage = provyta ? 'spel' : 'start';
 /** Fortsätt leder mitt in i ett kapitel, eller till nästa när det förra är klart. */
@@ -363,7 +366,9 @@ const MOLN: Partial<Record<string, [string, number, number]>> = {
 function handelser() {
   let ska = false;
   for (const h of varld.handelser.splice(0)) {
-    spelaHandelse(h, h.hund !== undefined && HUNDAR[h.hund].storlek === 'liten');
+    const liten = h.hund !== undefined && HUNDAR[h.hund].storlek === 'liten';
+    spelaHandelse(h, liten);
+    KAPITELVYER[varld.bana.miljo]?.handelse?.(vy, h, liten);
     const m = MOLN[h.typ];
     if (m) vy.varld?.puff(h.x, h.y + 0.4, h.z, ...m);
     if (h.typ === 'skal') {

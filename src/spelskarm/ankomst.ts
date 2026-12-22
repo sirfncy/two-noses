@@ -6,7 +6,7 @@ import { boll, ihop, pa, piller, sak, utanSkugga } from './former';
 import { akning, blanda, blanda3, klam, mjuk, type Nyckel, type P3 } from './kameravag';
 import { ljud } from './ljud';
 import type { Varldsvy } from './varldsvy';
-import type { Flygtur, Utsikt } from './vy';
+import type { Framkomst, Utsikt } from './vy';
 
 /** Traktorn kör så här fort och bromsar så här länge, i m/s och sekunder. */
 const FART = 8.2, BROMS = 2.1;
@@ -26,7 +26,7 @@ export const notform = () => sak(ihop([pa(boll(0.2, '#fff3d0', 12), 0, 0, 0, [0,
  * Hundarna springer till sin plats medan kameran visar vart vattnet ska: det torra diket, där flotten ligger på botten.
  * Sedan åker den tillbaka längs kritstrecken och landar bakom hundarna. Då är allt precis som när kapitlet börjar.
  */
-export class Ankomst implements Flygtur {
+export class Ankomst implements Framkomst {
   t = 0;
   /** Hundarna i förra bilden, så att de lutar sig in i svängarna. */
   fore: HundLage[];

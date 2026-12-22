@@ -37,4 +37,28 @@ export const LANDSKAP: Record<Bana['miljo'], Landskap> = {
       { farg: '#c9b25e', z: -118, hojd: (x) => 2.6 + sin(x * 0.08 + 4) * 1.4 },
     ],
   },
+  skog: {
+    dis: '#1f4760', topp: '#0f2338', glod: '#3f7f96', luft: ['#8fc2ff', '#1e3a34', 1.25], sol: ['#a9d4ff', 0.9], moln: ['#2a5670', '#1c3f56'],
+    kullar: [
+      { farg: '#1f4760', z: -124, hojd: (x) => 15 + sin(x * 0.05) * 5 + sin(x * 0.13 + 1) * 2 },
+      { farg: '#1a3c50', z: -121, hojd: (x) => 9 + sin(x * 0.07 + 2) * 4 + sin(x * 0.19) * 1.2 },
+      { farg: '#17343f', z: -118, hojd: (x) => 4 + sin(x * 0.09 + 4) * 2.4 },
+    ],
+  },
+  hav: {
+    dis: '#2f8fbe', topp: '#1b6f9e', glod: '#bfeef8', luft: ['#bfeaff', '#1d5a72', 1.3], sol: ['#eafaff', 1.6], moln: ['#4fa9cf', '#2f86b0'],
+    kullar: [
+      { farg: '#2a83b0', z: -124, hojd: (x) => 11 + sin(x * 0.045) * 4 },
+      { farg: '#24759f', z: -121, hojd: (x) => 6.4 + sin(x * 0.06 + 2) * 2.8 },
+      { farg: '#1f688f', z: -118, hojd: (x) => 2.6 + sin(x * 0.08 + 4) * 1.4 },
+    ],
+  },
+  fabrik: {
+    dis: '#cdf5e3', topp: '#8fdcc0', glod: '#fffaf0', luft: ['#fff6f0', '#c98f86', 1.45], sol: ['#fff0dc', 2.2], moln: ['#ffffff', '#ffd9de'],
+    kullar: [
+      { farg: '#b4ead2', z: -124, hojd: (x) => 11 + sin(x * 0.045) * 4 },
+      { farg: '#f7b9bf', z: -121, hojd: (x) => 6.4 + sin(x * 0.06 + 2) * 2.8 },
+      { farg: '#f29aa4', z: -118, hojd: (x) => 2.6 + sin(x * 0.08 + 4) * 1.4 },
+    ],
+  },
 };

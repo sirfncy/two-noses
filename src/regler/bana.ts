@@ -1,4 +1,5 @@
 import type { Maskin, Rull } from './maskiner';
+import type { Egna } from './tillagg';
 import type { Vall } from './vallning';
 import type { Varld } from './varld';
 
@@ -167,7 +168,7 @@ export interface Moment {
 export interface Bana {
   id: string;
   /** Vad världen är målad som. */
-  miljo: 'tradgard' | 'aker';
+  miljo: 'tradgard' | 'aker' | 'skog' | 'hav' | 'fabrik';
   namn: string;
   nr: string;
   /** Kapitlet efter det här. Skylten landar i slutet av resan dit. */
@@ -197,13 +198,15 @@ export interface Bana {
   skalar: Skal[];
   hyss: Hyss[];
   /** Den hittade saken i slutet, där hundarna ylar ihop. */
-  sak?: { x: number; z: number; typ?: 'stovel' | 'mossa' };
+  sak?: { x: number; z: number; typ?: 'stovel' | 'mossa' | 'paraply' | 'kasse' };
   /** Planket där världen tar slut. */
   staket?: number;
   gard?: Gard;
   /** Husse svarar med en vissling när hundarna ylar vid det de har hittat. 1 är långt borta, och för varje kapitel kommer den närmare. */
   vissling?: number;
   moment: Moment[];
+  /** Reglerna som bara det här kapitlet har, se `tillagg.ts`. */
+  egna?: Egna;
 }
 
 export const tomBana = (o: Partial<Bana> & Pick<Bana, 'id' | 'namn' | 'nr' | 'bredd' | 'zMin' | 'zMax'>): Bana => ({
@@ -221,6 +224,7 @@ export function lostaFore(b: Bana, skal: number): string[] {
     ...b.maskiner.filter((m) => m.z > z).map((m) => m.id),
     ...b.vallningar.filter((q) => q.grind.z > z).map((q) => q.id),
     ...(b.rull && b.rull.slut > z ? ['rullen'] : []),
+    ...(b.egna?.pussel ?? []).filter((q) => q.z > z).map((q) => q.id),
   ];
 }
 

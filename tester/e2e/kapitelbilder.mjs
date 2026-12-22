@@ -20,13 +20,14 @@ const BILDER = {
 };
 const ut = new URL('../../src/spelskarm/kapitel/', import.meta.url).pathname, valda = process.argv.slice(2).filter((a) => a in BILDER);
 mkdirSync(ut, { recursive: true });
-const server = await createServer({ server: { port: 4190, strictPort: true, host: '127.0.0.1' }, logLevel: 'error' });
+const PORT = +(process.env.PORTAR ?? 4190);
+const server = await createServer({ server: { port: PORT, strictPort: true, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
 const chrome = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--ignore-gpu-blocklist', '--enable-gpu'] });
 const tagna = await Promise.all((valda.length ? valda : Object.keys(BILDER)).map(async (bana) => {
   const b = BILDER[bana], s = await (await chrome.newContext({ viewport: { width: 880, height: 400 }, deviceScaleFactor: 2 })).newPage();
   await s.addInitScript(([bana, { skal, losta }]) => localStorage.setItem('tva-nosar-spar', JSON.stringify({ v: 2, bana, skal, losta, godis: Array.from({ length: 100 }, (_, i) => i), ben: [], klar: false })), [bana, b]);
-  await s.goto('http://127.0.0.1:4190/');
+  await s.goto(`http://127.0.0.1:${PORT}/`);
   await s.waitForSelector('#fortsatt:visible', { timeout: 30000 });
   await s.click('#fortsatt');
   await s.click('#vidare');

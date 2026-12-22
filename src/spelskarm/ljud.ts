@@ -28,7 +28,8 @@ if (typeof document !== 'undefined') {
   });
 }
 
-function tonen(fran: number, till: number, langd: number, o: { typ?: OscillatorType; styrka?: number; om?: number } = {}) {
+/** En ton som glider från en höjd till en annan. */
+export function tonen(fran: number, till: number, langd: number, o: { typ?: OscillatorType; styrka?: number; om?: number } = {}) {
   if (ctx?.state !== 'running') return;
   const t = ctx.currentTime + (o.om ?? 0), q = ctx.createOscillator(), g = ctx.createGain(), v = 0.97 + Math.random() * 0.06;
   q.type = o.typ ?? 'triangle';
@@ -41,7 +42,8 @@ function tonen(fran: number, till: number, langd: number, o: { typ?: OscillatorT
   q.start(t);
   q.stop(t + langd + 0.02);
 }
-function brus(langd: number, hz: number, styrka = 0.3, om = 0) {
+/** Ett sus som dör ut. hz är hur ljust det är. */
+export function brus(langd: number, hz: number, styrka = 0.3, om = 0) {
   if (ctx?.state !== 'running') return;
   const t = ctx.currentTime + om, b = ctx.createBuffer(1, ctx.sampleRate * langd, ctx.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;

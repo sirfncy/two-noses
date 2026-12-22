@@ -1,0 +1,51 @@
+import type RAPIER from '@dimforge/rapier3d-compat';
+import type { Block } from './bana';
+import type { Styrning } from './styrning';
+import type { Handelse, Handling, HundLage, Varld } from './varld';
+
+/**
+ * Reglerna som bara ett kapitel har. De ligger i en egen fil, och banan kopplar in dem med `egna`, så att `varld.ts` inte behöver känna till dem.
+ * Allt är frivilligt. Bilden och ljudet till dem kopplas in i `src/spelskarm/kapitelvy.ts`.
+ */
+export interface Tillagg {
+  /** Varje steg, när hundarna har gått och innan godiset samlas in. */
+  steg?(styr: readonly [Styrning, Styrning]): void;
+  /** Varje steg för varje hund. Sant när kapitlet har flyttat hunden själv, som när den simmar eller åker på något. Ändra x, y, z och resten i `h`. */
+  styr?(h: HundLage, i: 0 | 1, s: Styrning): boolean;
+  /** En hund har skällt eller klibbat. */
+  formaga?(h: HundLage, i: 0 | 1, vad: 'skall' | 'klibb'): void;
+  /** Gör handlingsknappen något eget där hunden står? Då anropas `gor` när någon trycker. */
+  handling?(h: HundLage, i: 0 | 1): Extract<Handling, { typ: 'egen' }> | null;
+  gor?(h: HundLage, i: 0 | 1, id: string): void;
+  /** Mer som går att hålla fast i med svansen, utöver rötterna. Var svansen snor sig läggs i `vy.grepp`. */
+  grepp?(): { id: string; x: number; z: number; r?: number }[];
+  /** Runda saker som datorns hund ska gå runt: x, z och radie. */
+  runt?(): [number, number, number][];
+  /** Det som är löst just nu. Det sparas vid nästa skål. */
+  losta?(): string[];
+  /** Vad datorns hund trycker på medan kapitlet flyttar den. null: som vanligt, mot momentets mål. */
+  kompis?(i: 0 | 1, s: Styrning, ledare: boolean): Styrning | null;
+}
+/** Banans egna regler, och vilka pussel de har. z säger vilka som är lösta när man börjar vid en skål. */
+export interface Egna {
+  skapa: (v: Varld, bygg: Byggare) => Tillagg;
+  pussel: { id: string; z: number }[];
+}
+
+/** En kropp i fysiken. Slås av och på med `form.setEnabled` och flyttas med `form.setTranslation`, som räknar från mitten. */
+export interface Kroppen { form: RAPIER.Collider }
+/** Det kapitlets regler får låna av världen. */
+export interface Byggare {
+  /** En kropp ur samma sorts data som banans block. */
+  block(b: Block): Kroppen;
+  /** En cylinder. topp är ovansidans höjd, och pa säger om den finns från början. */
+  rund(x: number, topp: number, z: number, r: number, h: number, pa: boolean): Kroppen;
+  /** Var pusslet löst när spelet sparades? */
+  lost(id: string): boolean;
+  /** Berättar att något hände, så att det blir ljud och bild. */
+  hand(typ: Handelse['typ'], x: number, y: number, z: number, hund?: number, nr?: number): void;
+  /** Spelarna kom en bit på väg. Då väntar hjälpen. */
+  framsteg(): void;
+  /** Så långt kommer hunden utan att gå in i något, och om den då står på mark. För den som flyttar hunden själv i `styr`. */
+  glid(i: 0 | 1, dx: number, dy: number, dz: number): { x: number; y: number; z: number; mark: boolean };
+}

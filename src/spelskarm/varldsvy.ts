@@ -18,6 +18,7 @@ import { hindren } from './hinder';
 import { byggSvamp, hoppsvamp } from './hoppsvamp';
 import { glomKanal } from './kanal';
 import { avsagad, flytta, klippa, rundsten, stentorn, stubbe, type Delar } from './klippor';
+import { KAPITELVYER } from './kapitelvy';
 import { LANDSKAP } from './landskap';
 import { halmfarg } from './halm';
 import { maskinerna } from './maskinvy';
@@ -160,7 +161,10 @@ export class Varldsvy {
       vallningen(this, pensel);
       if (b.sak) skogskanten(pensel, b.sak.z + 17, b.sak.z, b.bredd / 2, b.rull && { halv: b.rull.r, stopp: b.rull.vila[1] - b.rull.r - 1.3, sol: [b.sak.x, b.sak.z] });
     }
+    const kapitel = KAPITELVYER[b.miljo];
+    kapitel?.bygg(this, b, pensel);
     b.block.forEach((q: Block, i) => {
+      if (kapitel?.block?.(this, q, i, pensel)) return;
       if (q.typ === 'mark') {
         if (b.miljo === 'tradgard') tradgardsmark(this, b, q, i, pensel);
       } else if (q.typ === 'hylla') vaxt(q.z, flytta(q.form ? { stubbe: avsagad, sten: rundsten, torn: stentorn, ...AVSATS }[q.form](q.b, q.topp, i) : klippa(q.b, q.d, q.topp, i), q.x, q.z, q.vrid));
@@ -735,9 +739,9 @@ gl_FragColor=vec4(f,1.);
     const k = this.v.bana.sak;
     if (k) {
       // Husses handske eller stövel, blå och vit, tappad på väg ut. Den ligger kvar medan de nosar på den.
-      const g = new THREE.Group(), stovel = k.typ === 'stovel', h = stovel ? byggStovel() : byggHandske();
-      h.position.z = stovel ? -0.45 : -0.2;
-      h.rotation.set(stovel ? 0 : -0.12, 0, 0.06);
+      const g = new THREE.Group(), stovel = k.typ === 'stovel', egen = KAPITELVYER[this.v.bana.miljo]?.sak?.(), h = egen?.form ?? (stovel ? byggStovel() : byggHandske()), vrid = egen?.vrid ?? (stovel ? 1.12 : P * 0.86);
+      if (!egen) h.position.z = stovel ? -0.45 : -0.2;
+      if (!egen) h.rotation.set(stovel ? 0 : -0.12, 0, 0.06);
       g.add(h);
       g.scale.setScalar(1.35);
       this.lagg(g, k.x, 0, k.z);
@@ -749,7 +753,7 @@ gl_FragColor=vec4(f,1.);
         gladje = this.v.sakHittad ? gladje + dt : 0;
         const hopp = Math.max(0, Math.sin(Math.min(1, gladje / 0.55) * P));
         g.position.y = hopp * 0.9 + (this.v.sakHittad ? 0 : Math.max(0, Math.sin(t * 2.4)) * 0.16);
-        g.rotation.set(this.v.sakHittad ? 0 : Math.max(0, Math.sin(t * 2.4)) * 0.07, (stovel ? 1.12 : P * 0.86) + Math.sin(t * 1.1) * 0.03 + hopp * 0.4, 0);
+        g.rotation.set(this.v.sakHittad ? 0 : Math.max(0, Math.sin(t * 2.4)) * 0.07, vrid + Math.sin(t * 1.1) * 0.03 + hopp * 0.4, 0);
         // Den trycks ihop i takt med ringarna.
         const visa = gladje > 0.7 && !this.v.klar, s = visa ? pulsen(t) * 0.09 : 0;
         g.scale.set(1.35 * (1 + s), 1.35 * (1 - s * 2.4), 1.35 * (1 + s));

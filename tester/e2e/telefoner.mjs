@@ -1,5 +1,6 @@
 // Riktig Chrome, riktiga tjänster: en spelskärm och telefoner som ansluter på samma sätt som i vardagsrummet.
 // Oberoende delar. npm run test:e2e kör dem, se kor.mjs. En del för sig: node tester/e2e/telefoner.mjs styrning [adress]
+// Miljövariabeln PORTAR flyttar alla portar, så att flera arbetskopior kan testas samtidigt.
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { mkdirSync } from 'node:fs';
@@ -9,7 +10,7 @@ mkdirSync(bilder, { recursive: true });
 const DEL = process.argv[2];
 let bas = process.argv[3], server;
 if (!bas) {
-  server = await preview({ preview: { port: { styrning: 4191, avbrott: 4192, reserv: 4193, matning: 4194, tidig: 4195, dator: 4196, oppning: 4197, varld1: 4198, varld2: 4199 }[DEL], strictPort: true, host: '127.0.0.1' } });
+  server = await preview({ preview: { port: +(process.env.PORTAR ?? 4190) + 1 + ['styrning', 'avbrott', 'reserv', 'matning', 'tidig', 'dator', 'oppning', 'varld1', 'varld2', 'varld3', 'varld4', 'varld5'].indexOf(DEL), strictPort: true, host: '127.0.0.1' } });
   bas = server.resolvedUrls.local[0];
 }
 const chrome = await chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=user-gesture-required'] });
@@ -117,6 +118,26 @@ async function spelaKapitel(s, nr, hogst = 200) {
     return q.klar;
   }, hogst * 1000);
   return Object.assign(r, { klar: klar !== null, rakna, text: () => `${((Date.now() - t0) / 1000).toFixed(0)} s, sist ${r.sist}, lägst ${r.lagst} bilder/s, flest ${r.flest} ritanrop, tyngst ${r.tungast} trianglar` });
+}
+/** Kapitlet från kortet till slutskärmen, med en spelare och datorn. Bilderna börjar på 40 i kapitel 2, 50 i kapitel 3 och så vidare. */
+async function helaKapitlet(nr) {
+  const s = await skarm(undefined, '', undefined, nr - 1), bild = 20 + nr * 10, spelar = (n) => s.evaluate((n) => window.tvaNosar.lage === 'spel' && !window.tvaNosar.resa && window.tvaNosar.varld.bana.nr === `Kapitel ${n}`, n);
+  // De första sekunderna går scenen inte att hoppa över, för då kan man ha tryckt av misstag.
+  kolla(`kortet för kapitel ${nr} börjar med scenen`, (await tills(() => s.evaluate(() => window.tvaNosar.resa?.t > 3.3), 15000)) !== null);
+  await s.keyboard.press('Space');
+  kolla('scenen leder in i kapitlet', (await tills(() => spelar(nr), 25000)) !== null);
+  await s.locator('#rubrik').waitFor({ state: 'hidden' });
+  await s.keyboard.press('ArrowLeft');
+  const r = await spelaKapitel(s, bild, 300);
+  kolla(`datorn och en spelare klarar hela kapitel ${nr}`, r.klar, r.text());
+  kolla('slutskärmen visas', (await tills(() => s.locator('#slut').isVisible(), 6000)) !== null);
+  await vanta(5200);
+  await s.screenshot({ path: `${bilder}${bild + 1}-slut.png` });
+  // Är nästa kapitel byggt börjar scenen dit av sig själv. Annars är det slut, och då finns inget att fortsätta på.
+  const vidare = (await s.locator('#slut .matare').getAttribute('aria-label')).startsWith('Nästa');
+  if (vidare) kolla('scenen till nästa kapitel börjar', (await tills(() => s.evaluate(() => window.tvaNosar.resa?.t > 1), 15000)) !== null);
+  else kolla('spelet kommer tillbaka till startskärmen', (await tills(() => s.locator('#nytt').isVisible().catch(() => false), 25000)) !== null && !(await s.locator('#fortsatt').isVisible()));
+  kolla('bilden är lätt nog att rita', r.flest <= 200 && r.tungast <= 800000, r.text());
 }
 const DELAR = {
   async styrning() {
@@ -430,23 +451,8 @@ const DELAR = {
     kolla('bilden är lätt nog att rita', r.flest <= 200 && r.tungast <= 800000, r.text());
   },
 
-  // Hela kapitel 2 från kortet: scenen först, sedan maskinerna och pumpan.
-  async varld2() {
-    const s = await skarm(undefined, '', undefined, 1);
-    // De första sekunderna går scenen inte att hoppa över, för då kan man ha tryckt av misstag.
-    kolla('kortet för kapitel 2 börjar med scenen', (await tills(() => s.evaluate(() => window.tvaNosar.resa?.t > 3.3), 15000)) !== null);
-    await s.keyboard.press('Space');
-    kolla('scenen leder in i kapitlet', (await tills(() => s.evaluate(() => window.tvaNosar.lage === 'spel' && !window.tvaNosar.resa && window.tvaNosar.varld.bana.nr === 'Kapitel 2'), 25000)) !== null);
-    await s.locator('#rubrik').waitFor({ state: 'hidden' });
-    await s.keyboard.press('ArrowLeft');
-    const r = await spelaKapitel(s, 40, 300);
-    kolla('datorn och en spelare klarar hela kapitel 2', r.klar, r.text());
-    kolla('slutskärmen visas', (await tills(() => s.locator('#slut').isVisible(), 6000)) !== null);
-    await vanta(5200);
-    await s.screenshot({ path: `${bilder}41-slut.png` });
-    kolla('spelet kommer tillbaka till startskärmen', (await tills(() => s.locator('#nytt').isVisible().catch(() => false), 25000)) !== null && !(await s.locator('#fortsatt').isVisible()));
-    kolla('bilden är lätt nog att rita', r.flest <= 200 && r.tungast <= 800000, r.text());
-  },
+  // Hela kapitlet från kortet: scenen först, sedan allt fram till slutskärmen.
+  varld2: () => helaKapitlet(2),
 
   // Telefonen skannar innan spelskärmen är framme, till exempel medan datorn laddar om sidan.
   async tidig() {

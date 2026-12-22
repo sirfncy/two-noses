@@ -4,8 +4,8 @@ import type { Karaktar } from '../karaktarer';
 import type { HundLage, Varld } from '../regler/varld';
 import { BLACK, dimma, kvall, ladan, ton } from './former';
 import { Hund } from './hund';
+import { KAPITELVYER } from './kapitelvy';
 import { LANDSKAP } from './landskap';
-import type { Ankomst } from './ankomst';
 import type { Oppning } from './oppning';
 import { Doftspar } from './spar';
 import { Varldsvy } from './varldsvy';
@@ -28,11 +28,16 @@ export interface Flygtur {
   /** Flyttar spelets kamera från dess vanliga plats. */
   flyg(kam: THREE.PerspectiveCamera): Utsikt | void;
 }
+/** Slutet på en scen, i kapitlets egen värld. Den flyttar kapitlets riktiga hundar och saker tills allt står precis där spelet börjar. */
+export interface Framkomst extends Flygtur {
+  /** Hundarna i förra bilden. */
+  readonly fore: HundLage[];
+}
 
 /** En berättad scen på vägen till ett kapitel. Den börjar i en egen värld och slutar i kapitlets. */
 export interface Resa extends Scenbild {
   /** Den sista biten, i kapitlets egen värld. Tomt så länge scenen är i sin egen. */
-  readonly ankomst: Ankomst | null;
+  readonly ankomst: Framkomst | null;
   t: number;
   /** Kapitlets skylt ska landa nu. */
   readonly skylt: boolean;
@@ -159,7 +164,7 @@ export class Vy {
   }
 
   /** Med `ut` är kameran på väg ut ur öppningens hall. Då ritas trädgården först och hallen ovanpå, så att den syns genom luckan. */
-  rita(v: Varld, fore: HundLage[], andel: number, t: number, dt: number, ut: Oppning | Ankomst | null = null) {
+  rita(v: Varld, fore: HundLage[], andel: number, t: number, dt: number, ut: Oppning | Framkomst | null = null) {
     const nu = v.hundar, hall = ut && 'stangd' in ut ? ut : null;
     nu.forEach((b, i) => {
       const van = nu[i ? 0 : 1];
@@ -244,7 +249,9 @@ export class Vy {
     // Rullar pumpan vidare själv följer bilden med en bit och lyfter blicken, så att krocken med trädet syns.
     const krocken = v.rull.framme && v.rull.krasch < 1.8;
     if (krocken) (mal.z -= 3), (bort = 6);
-    this.titt += ((krocken ? 2.6 : 0) - this.titt) * Math.min(1, dt * 2.4);
+    const egen = KAPITELVYER[v.bana.miljo]?.kamera?.(v);
+    if (egen) (mal.x = egen.x ?? mal.x), (mal.y = egen.y ?? mal.y), (mal.z = egen.z ?? mal.z), (bort = egen.bort ?? bort);
+    this.titt += ((krocken ? 2.6 : egen?.titt ?? 0) - this.titt) * Math.min(1, dt * 2.4);
     const avst = (12.5 + bort + Math.max(0, isar - 6) * 0.75) * smal, f = this.nyss ? 1 : Math.min(1, dt * (maskin ? 2.6 : 4));
     this.nyss = false;
     this.mitt.lerp(mal, f);
