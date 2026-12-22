@@ -84,22 +84,29 @@ export const INST = {
     /** Svängdörren: radianer per sekund när båda går, och hur mycket den ger efter för en ensam. */
     dorr: { fart: 1.55, ger: 0.14 },
     /** Kontorsstolarna: sitsens höjd, hur mycket fortare än hunden de far iväg, hur de studsar och bromsar, farten med någon på, och hur mycket den som sitter kan snurra och styra. */
-    stol: { sits: 0.95, stot: 1.25, studs: 0.82, broms: 1.5, last: 4.8, snurr: 9, styr: 0.9 },
-    halslag: { rulla: 2 },
+    stol: { sits: 0.95, stot: 1.25, studs: 0.82, broms: 1.5, last: 4.8, snurr: 9, styr: 0.9, /** Så mycket de rullar inåt från väggarna, i m/s². */ kant: 3 },
+    /** Så lång tid tar det för hålslagaren att rulla fram till nästa papper. */
+    halslag: { rulla: 0.85 },
+    /** Så länge en lampa är vaken efter ett skall, och hur lång tid den tar på sig att sträcka på sig när vägen öppnas. */
+    lampa: { vaken: 2.6, stracker: 1.1 },
     /** Så lång tid tar det att fylla bubblan och att sväva över. */
     bubbla: { fyll: 0.9, fard: 2.3 },
     /** Så lång tid tar det för pappret att matas ut och dras in, och så länge väntar det först. */
     papper: { ut: 1.7, in: 1.7, vantar: 0.45 },
     /** Hur hårt fläkten blåser, hur fort den stora drar sig fram längs sladden, och hur länge den snurrar efteråt. */
-    flakt: { vind: 9, drar: 3.2, stannar: 1.8 },
+    flakt: { vind: 9, drar: 2.6, stannar: 1.8 },
     /** Så länge båda drar innan knuten går upp, och hur fort ballongerna flyger framåt och åt sidan. */
-    ballong: { knyter: 0.6, fart: 3, sida: 3.4 },
+    ballong: { knyter: 0.7, fart: 2.7, sida: 3.4 },
     /** Så långt lutar papperskorgen när bara en knuffar. 1 är över. */
     gomt: { ensam: 0.34 },
     /** Hela resan, och hur mycket av den som går åt till att stänga och öppna dörrarna. */
-    hiss: { tid: 19, stanger: 1.1, oppnar: 1 },
+    hiss: { tid: 24, stanger: 1.1, oppnar: 1 },
+    /** Dominon: sekunder mellan brickorna, hur länge var och en faller, hur länge brädan faller, och hur mycket den första lutar när bara en knuffar. */
+    domino: { mellan: 0.2, faller: 0.42, bradan: 0.75, ensam: 0.36 },
+    /** Handtaget: så många gånger ska de hoppa ihop på det. */
+    handtag: { ganger: 3 },
     /** När pärmarna och böckerna landar efter skallet, hur fort vagnen rullar, och hur länge den står kvar innan den rullar ut igen. */
-    trappa: { faller: [0.5, 0.78, 1.06], vagnFart: 3.6, vantar: 2.6 },
+    trappa: { faller: [0.55, 0.9], vagnFart: 3.6, vantar: 2.6, /** Så länge lamporna tänds efter ylet. */ tands: 3.6 },
     /** Hur fort man vrider sig på kopiatorn, och hur fort robotdammsugaren kör. */
     hyss: { vrid: 3, damm: 1.7 },
   },

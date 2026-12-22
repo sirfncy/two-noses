@@ -69,11 +69,14 @@ export class Gomstallena implements Del {
       if (!this.trycker[i]) continue;
       antal++;
       h.knuffar = true;
+      // Den som knuffar glider inte av den runda formen. Knuffar båda står de bredvid varandra.
+      const van = v.hundar[i ? 0 : 1], rx = h.vx / f, rz = h.vz / f, sida = -(dx * -rz + dz * rx), vans = (van.x - KORG.x) * -rz + (van.z - KORG.z) * rx, plats = avst(van, KORG.x, KORG.z) < 2 ? (sida >= vans ? 0.5 : -0.5) : 0, ratt = klam((plats - sida) * 26, -8, 8);
+      bygg.skjuts(i, -rz * ratt, rx * ratt);
       (vill[0] += h.vx / f), (vill[1] += h.vz / f);
     }
     const l = Math.hypot(...vill) || 1, mal = antal === 2 && l > 1.2 ? 1.05 : antal ? G.ensam : 0;
     this.studs -= DT;
-    for (const k of [0, 1]) this.lut[k] += ((this.studs > 0 ? 0 : (vill[k] / l) * mal) - this.lut[k]) * Math.min(1, DT * (this.studs > 0 ? 9 : 3.2));
+    for (const k of [0, 1]) this.lut[k] += ((this.studs > 0 ? 0 : (vill[k] / l) * mal) - this.lut[k]) * Math.min(1, DT * (this.studs > 0 ? 9 : 4.2));
     if (Math.hypot(...this.lut) < 0.8 || this.studs > 0) return;
     const ll = Math.hypot(...this.lut);
     if ((this.lut[0] * KORG.fri[0] + this.lut[1] * KORG.fri[1]) / ll > 0.72) {
@@ -94,7 +97,7 @@ export class Gomstallena implements Del {
       // Båda ställer sig mot väggen först, och knuffar sedan samtidigt.
       const redo = HUND.every((k) => v.hundar[k].x > KORG.x + 0.6 && avst(v.hundar[k], KORG.x, KORG.z) < KORG.r + v.typer[k].kropp.radie + 0.6);
       if (h.x < KORG.x + 0.4 && avst(h, vid.x, vid.z) > 0.8) return { x: KORG.x + 1.9, z: KORG.z + (stark ? 1.2 : -1.2), nara: 0.5 };
-      return redo ? { ...vid, nara: 0.6, gor: 'knuffa', mot: [-1, -Math.sin(a) * 0.9] } : { ...vid, nara: 0.12 };
+      return redo ? { ...vid, nara: 0.75, gor: 'knuffa', mot: [-1, 0] } : { ...vid, nara: 0.12 };
     }
     if (n === 1) {
       if (stark) return { x: SNORE.x + 1.1, z: SNORE.z + 0.4, nara: 0.4, gor: 'hall' };

@@ -1,5 +1,6 @@
 import { Ballongerna } from './kontor/ballonger';
 import { Bubblorna } from './kontor/bubblor';
+import { Dominon } from './kontor/dominon';
 import { Svangdorr } from './kontor/dorren';
 import { Flakten } from './kontor/flakten';
 import { Gomstallena } from './kontor/gomt';
@@ -20,9 +21,9 @@ export function kontoretsRegler(v: Varld, bygg: Byggare) {
   const bagar = new Bagar(v), r: Rum = { v, bygg, bagar, liten: v.med('skall'), stor: v.med('klibb') };
   const delar = {
     bagar, dorr: new Svangdorr(r), kort: new Passerkortet(r), stolar: new Stolar(r), gomt: new Gomstallena(r), halslag: new Halslagaren(r), lampor: new Lamporna(r), bubblor: new Bubblorna(r),
-    papper: new Pappret(r), flakt: new Flakten(r), ballonger: new Ballongerna(r), hiss: new Glashissen(r), hyss: new Hyssen(r), final: new Finalen(r),
+    papper: new Pappret(r), flakt: new Flakten(r), ballonger: new Ballongerna(r), hiss: new Glashissen(r), hyss: new Hyssen(r), domino: new Dominon(r), final: new Finalen(r),
   };
-  return { ...samman([bagar, delar.dorr, delar.kort, delar.stolar, delar.gomt, delar.halslag, delar.lampor, delar.bubblor, delar.papper, delar.flakt, delar.ballonger, delar.hiss, delar.final, delar.hyss]), ...delar };
+  return { ...samman([bagar, delar.dorr, delar.kort, delar.stolar, delar.halslag, delar.lampor, delar.bubblor, delar.papper, delar.flakt, delar.ballonger, delar.hiss, delar.domino, delar.final, delar.hyss, delar.gomt]), ...delar };
 }
 export type Kontorsregler = Tillagg & Omit<ReturnType<typeof kontoretsRegler>, keyof Tillagg>;
 /** Kontorets lägen i en värld, för banan, bilden och testerna. */

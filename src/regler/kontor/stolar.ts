@@ -134,6 +134,9 @@ export class Stolar implements Del {
     if (q.z < SAL.z1 + q.r && q.vz < 0) (slag(q.vz), (q.vz *= -S.studs));
     q.x = klam(q.x, SAL.x0 + q.r, SAL.x1 - q.r);
     q.z = klam(q.z, SAL.z1 + q.r, SAL.z0 - q.r);
+    // Golvet är lite högre längs väggarna, så ingen stol blir stående i ett hörn.
+    const luta = (v: number, a: number, b: number) => (v < a + q.r + 0.7 ? 1 : v > b - q.r - 0.7 ? -1 : 0) * S.kant * DT;
+    if (!(q.nr === 0 && this.dockad)) (q.vx += luta(q.x, SAL.x0, SAL.x1)), (q.vz += luta(q.z, SAL.z1, SAL.z0));
     // Stolpen med knappen står fast.
     const dx = q.x - STOLPE.x, dz = q.z - STOLPE.z, d = Math.hypot(dx, dz) || 1, minst = q.r + 0.55;
     if (d < minst) {
@@ -221,6 +224,6 @@ export function bakom(h: HundLage, q: { x: number; z: number }, ut: number, till
   if (efter > ut * 0.72 && Math.abs(sida) < ut * 0.8) return { x: q.x - rx * (ut + 0.05), z: q.z - rz * (ut + 0.05), gor: 'knuffa', mot: [rx, rz], nara: 1.1 };
   // På fel sida: gå runt först, och ställ dig sedan rakt bakom.
   if (efter > ut * 0.72) return { x: q.x - rx * (ut + 0.5), z: q.z - rz * (ut + 0.5), nara: 0.2 };
-  const s = sida >= 0 ? 1 : -1;
-  return { x: q.x - rz * s * (ut + 0.7) - rx * ut, z: q.z + rx * s * (ut + 0.7) - rz * ut, nara: 0.3 };
+  const runt = [sida >= 0 ? 1 : -1, sida >= 0 ? -1 : 1].map((s) => ({ x: q.x - rz * s * (ut + 0.7) - rx * ut, z: q.z + rx * s * (ut + 0.7) - rz * ut, nara: 0.3 }));
+  return runt.find((p) => Math.abs(p.x) < 13.4 && p.z > SAL.z1 - 0.5) ?? runt[0];
 }

@@ -5,14 +5,18 @@ import type { HundLage } from '../varld';
 import { avst, blanda, DT, HUND, klam, mjuk, PI, vrid, type Del, type I, type Rum } from './grund';
 
 const H = INST.kontor.halslag;
-/** Hålslagaren: var den börjar och slutar, dess kropp, och papperet med de två hålen. Den lilla får det lilla hålet. */
-export const HALSLAG = { fran: -109.6, till: -114.3, b: 6.4, d: 4.2, h: 1.7 } as const;
-export const PAPPER = { z: -117, hal: [{ x: -2.1, r: 0.85 }, { x: 2.1, r: 1.2 }] } as const;
+/** Hålslagaren: dess kropp, var den börjar och var den stannar framför varje papper. */
+export const HALSLAG = { b: 6.4, d: 4.2, h: 1.7, fran: -109.2, stopp: [-110.8, -113, -115.2] } as const;
+/** Två stora papper hänger i vägen, och bakom dem en vägg av kartong. Där blir det två hål. Den lilla får det lilla. */
+export const ARK = { z: [-113.5, -115.7], b: 7.6 } as const;
+export const PAPPER = { z: -117.9, hal: [{ x: -2.1, r: 0.85 }, { x: 2.1, r: 1.2 }] } as const;
 
-/** Åkerns minne: en hålslagare som en maskin för två. Båda hoppar upp, den rullar fram till pappret, och när båda trycker samtidigt blir det två hål. */
+/** Åkerns minne: en hålslagare som en maskin för två. Båda hoppar upp, den rullar fram till pappret, och när båda trycker samtidigt slår den. Tre slag, och det sista skickar dem genom hålen. */
 export class Halslagaren implements Del {
   z: number = HALSLAG.fran;
-  /** Hur långt den har rullat, från 0 till 1. */
+  /** Antalet slag hittills. */
+  slagna = 0;
+  /** Hur långt den har rullat mot nästa stopp, från 0 till 1. */
   gang = 0;
   readonly pa: [boolean, boolean] = [false, false];
   /** Så länge var och ens tryck räknas, i sekunder. Skänkeln lutar åt det hållet så länge. */
@@ -20,25 +24,30 @@ export class Halslagaren implements Del {
   /** Hur långt ner hela skänkeln är tryckt, från 0 till 1. */
   slag = 0;
   klar: boolean;
-  /** Sekunder sedan hålen slogs. */
+  /** Sekunder sedan det senaste slaget. */
   sedan = 99;
   private vantat = 0;
   private form;
+  private lapparna;
   private proppar;
 
   constructor(private r: Rum) {
     this.klar = r.bygg.lost('halslagaren');
-    if (this.klar) (this.gang = 1), (this.z = HALSLAG.till);
+    if (this.klar) (this.slagna = 3), (this.gang = 1), (this.z = HALSLAG.stopp[2]);
+    const lucka = (x: number, z: number, b: number) => r.bygg.block({ x, topp: 5, z, b, h: 5.5, d: 0.4, typ: 'osynlig' });
     this.form = r.bygg.block({ x: 0, topp: 3, z: this.z, b: HALSLAG.b, h: 3, d: HALSLAG.d, typ: 'osynlig' });
-    this.proppar = PAPPER.hal.map((q) => r.bygg.block({ x: q.x, topp: 5, z: PAPPER.z, b: q.r * 2, h: 5.5, d: 0.5, typ: 'osynlig' }));
-    this.proppar.forEach((q) => q.form.setEnabled(!this.klar));
+    this.lapparna = ARK.z.map((z) => lucka(0, z, ARK.b));
+    this.proppar = PAPPER.hal.map((q) => lucka(q.x, PAPPER.z, q.r * 2));
+    for (const q of [...this.lapparna, ...this.proppar]) q.form.setEnabled(!this.klar);
   }
   /** −1 för den lilla och 1 för den stora: vilken sida som är vems. */
   private sida = (i: I) => (i === this.r.liten ? -1 : 1);
   sits = (i: I): [number, number, number] => [this.sida(i) * 1.75, HALSLAG.h - 0.12 * mjuk(this.tryck[i] / 0.3) - this.slag * 0.5, this.z + 0.75];
   uppstig = (i: I): [number, number] => [this.sida(i) * 1.9, this.z + HALSLAG.d / 2 + 0.85];
+  /** Går det att hoppa upp? */
+  get vantarPa() { return !this.klar && this.slagna === 0 && this.gang === 0; }
   handling(h: HundLage) {
-    if (this.klar || this.gang > 0 || h.y > 0.6) return null;
+    if (!this.vantarPa || h.y > 0.6) return null;
     return Math.abs(h.x) < HALSLAG.b / 2 + 1 && Math.abs(h.z - this.z) < HALSLAG.d / 2 + 1.3 ? { typ: 'egen' as const, id: 'halslagaren' } : null;
   }
   gor(_: HundLage, i: I, id: string) {
@@ -51,10 +60,10 @@ export class Halslagaren implements Del {
     const [x, y, z] = this.sits(i);
     Object.assign(h, { x, y, z, vx: 0, vy: 0, vz: 0, paMarken: true, ombord: 'halslagaren', knuffar: false, fast: '' });
     h.vinkel += vrid(h.vinkel, PI) * Math.min(1, DT * 9);
-    if (this.gang >= 1 && s.formaga > 0) {
+    if (this.gang >= 1 && this.sedan > 0.35 && s.formaga > 0) {
       this.tryck[i] = INST.samtidigt;
       this.r.bygg.hand('kontor:halvslag', x, y, z, i);
-    } else if (this.gang <= 0 && !(this.pa[0] && this.pa[1]) && (s.hopp > 0 || s.formaga > 0)) {
+    } else if (this.vantarPa && !(this.pa[0] && this.pa[1]) && (s.hopp > 0 || s.formaga > 0)) {
       // Den som ångrar sig hoppar av igen.
       this.pa[i] = false;
       const [ux, uz] = this.uppstig(i);
@@ -63,35 +72,43 @@ export class Halslagaren implements Del {
     return true;
   }
   steg() {
-    const { v, bygg } = this.r;
+    const { v, bygg } = this.r, bada = this.pa[0] && this.pa[1];
     this.sedan += DT;
-    if (this.pa[0] && this.pa[1] && this.gang < 1) {
-      if ((this.vantat += DT) > 0.45) {
-        if (!this.gang) bygg.hand('kontor:rullar', 0, 1, this.z);
-        this.gang = Math.min(1, this.gang + DT / H.rulla);
-        if (this.gang >= 1) bygg.hand('kontor:framme', 0, 1, HALSLAG.till);
-      }
+    if (bada && this.gang < 1 && !this.klar && (this.vantat += DT) > 0.45) {
+      if (!this.gang) bygg.hand('kontor:rullar', 0, 1, this.z, undefined, this.slagna);
+      this.gang = Math.min(1, this.gang + DT / H.rulla);
+      if (this.gang >= 1) bygg.hand('kontor:framme', 0, 1, this.z, undefined, this.slagna);
     }
-    this.z = blanda(HALSLAG.fran, HALSLAG.till, mjuk(this.gang));
+    const n = Math.min(2, this.slagna), fran = n ? HALSLAG.stopp[n - 1] : HALSLAG.fran;
+    this.z = this.klar ? HALSLAG.stopp[2] : blanda(fran, HALSLAG.stopp[n], mjuk(this.gang));
     this.form.form.setTranslation({ x: 0, y: 1.5, z: this.z });
     for (const i of HUND) this.tryck[i] = Math.max(0, this.tryck[i] - DT);
-    this.slag = klam(this.slag + (this.klar && this.sedan < 0.28 ? DT / 0.07 : -DT / 0.5), 0, 1);
-    if (!this.klar && this.pa[0] && this.pa[1] && this.tryck[0] > 0 && this.tryck[1] > 0) {
-      this.klar = true;
-      this.sedan = 0;
-      this.proppar.forEach((q) => q.form.setEnabled(false));
-      bygg.hand('kontor:hal', 0, 1.2, PAPPER.z);
-      bygg.framsteg();
-    }
-    // Skänkeln slår upp igen och skickar var och en genom sitt eget hål.
+    this.slag = klam(this.slag + (this.slagna && this.sedan < 0.24 ? DT / 0.07 : -DT / 0.35), 0, 1);
+    if (!this.klar && bada && this.tryck[0] > 0 && this.tryck[1] > 0) this.sla();
+    // Efter det sista slaget slår skänkeln upp igen och skickar var och en genom sitt eget hål.
     if (this.klar && this.sedan > 0.3) for (const i of HUND) {
       if (!this.pa[i]) continue;
       this.pa[i] = false;
       const hal = PAPPER.hal[i === this.r.liten ? 0 : 1];
       v.hundar[i].ombord = '';
-      this.r.bagar.starta(i, [hal.x, 0, PAPPER.z - 2.7], 0.62, 0.12, { snurr: 0, vinkel: PI });
+      this.r.bagar.starta(i, [hal.x, 0, PAPPER.z - 2.4], 0.62, 0.12, { vinkel: PI });
       bygg.hand('kontor:kast', hal.x, 1.5, this.z, i);
     }
+  }
+  private sla() {
+    const n = this.slagna++;
+    this.sedan = 0;
+    this.tryck[0] = this.tryck[1] = 0;
+    if (n < 2) {
+      this.lapparna[n].form.setEnabled(false);
+      this.gang = 0;
+      this.vantat = 0;
+    } else {
+      this.klar = true;
+      this.proppar.forEach((q) => q.form.setEnabled(false));
+    }
+    this.r.bygg.hand('kontor:hal', 0, 1.2, n < 2 ? ARK.z[n] : PAPPER.z, undefined, n);
+    this.r.bygg.framsteg();
   }
   losta() { return this.klar ? ['halslagaren'] : []; }
   runt(): [number, number, number][] { return [[-1.7, this.z, 2.1], [1.7, this.z, 2.1]]; }
@@ -99,14 +116,17 @@ export class Halslagaren implements Del {
   kompis(i: I, s: Styrning, ledare: boolean): Styrning | null {
     if (!this.pa[i]) return (this.vantar[i] = 0), null;
     const van = i ? 0 : 1;
-    // Den trycker när den andra trycker. Två datorer väntar bara tills de är framme.
-    if (this.gang >= 1 && (this.tryck[van] > 0 ? this.tryck[van] < INST.samtidigt - 0.18 : ledare && this.vantar[i]++ > 22) && !this.tryck[i]) s.formaga = 1;
+    if (this.gang < 1) this.vantar[i] = 0;
+    // Är vännen kvar på andra sidan dammen hoppar den av och hjälper till.
+    if (!this.pa[van] && this.r.v.moment()?.id !== 'halslagaren') return { ...s, hopp: 1 };
+    // Den trycker strax efter att den andra har tryckt. Två datorer väntar bara tills de är framme.
+    if (this.gang >= 1 && (this.tryck[van] > 0 ? this.tryck[van] < INST.samtidigt - 0.18 : ledare && this.vantar[i]++ > 24) && !this.tryck[i]) s.formaga = 1;
     return s;
   }
   mal(i: I): Mal | null {
     if (this.pa[i]) return null;
     const [x, z] = this.uppstig(i), h = this.r.v.hundar[i];
-    if (this.klar) return h.z < PAPPER.z ? null : { x: PAPPER.hal[i === this.r.liten ? 0 : 1].x, z: PAPPER.z - 3, nara: 0.4 };
+    if (this.klar) return h.z < PAPPER.z ? null : { x: PAPPER.hal[i === this.r.liten ? 0 : 1].x, z: PAPPER.z - 2.6, nara: 0.4 };
     return { x, z, nara: 0.5, gor: avst(h, x, z) < 0.5 ? 'skall' : undefined };
   }
 }
