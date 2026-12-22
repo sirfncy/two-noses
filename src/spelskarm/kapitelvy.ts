@@ -1,9 +1,13 @@
 import type * as THREE from 'three';
 import type { Bana, Block } from '../regler/bana';
 import type { Handelse, Varld } from '../regler/varld';
+import type { Hund } from './hund';
+import { skogsvyn } from './skogsvy';
 import type { Pensel, Varldsvy } from './varldsvy';
 import type { Vy } from './vy';
 
+/** Det som bilden ritas med: scenen, kameran, solen, ljuset från luften och hundarna. */
+export interface Bilden { scen: THREE.Scene; kam: THREE.PerspectiveCamera; sol: THREE.DirectionalLight; luft: THREE.HemisphereLight; hundar: readonly Hund[] }
 /** Bilden och ljudet som bara ett kapitel har. Varje kapitel har en egen fil och skrivs in i `KAPITELVYER`. Trädgården och åkern är äldre och ritas direkt i `varldsvy.ts`. */
 export interface Kapitelvy {
   /** Marken, det som växer och allt som rör sig. Körs en gång, när världen byggs. */
@@ -16,5 +20,11 @@ export interface Kapitelvy {
   sak?(): { form: THREE.Object3D; vrid: number };
   /** Vart bilden tittar och hur långt bort, när kapitlet vill något annat än att följa hundarna. Det som saknas blir som vanligt. */
   kamera?(v: Varld): { x?: number; y?: number; z?: number; bort?: number; titt?: number } | null;
+  /** Varje bild, när hundarna och kameran står på sin plats. Här kan kapitlet ge hundarna något på sig och ändra ljuset och diset. */
+  rita?(vy: Varldsvy, bild: Bilden, t: number, dt: number): void;
+  /** Kapitlet har sin egen luft: inga fjärilar och inget pollen. */
+  egenLuft?: boolean;
 }
-export const KAPITELVYER: Partial<Record<Bana['miljo'], Kapitelvy>> = {};
+export const KAPITELVYER: Partial<Record<Bana['miljo'], Kapitelvy>> = {
+  skog: skogsvyn,
+};

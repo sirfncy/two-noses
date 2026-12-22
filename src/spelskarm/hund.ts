@@ -334,7 +334,8 @@ void main(){
 
 /** Hunden på spelskärmen: figur, markskugga, skallring och bubbla. */
 export class Hund {
-  private f;
+  /** Figuren och dess delar. */
+  readonly f;
   private m;
   private ring;
   private svans: Langsvans | null = null;
@@ -351,6 +352,7 @@ export class Hund {
   /** Nosar på något framför sig, när den står still. */
   nosar = false;
   private nos = 0;
+  private smyger = 0;
 
   constructor(scen: THREE.Scene, private k: Karaktar, nr: number) {
     this.f = figur(k, true);
@@ -404,7 +406,9 @@ export class Hund {
     this.ylTid += dt;
     const ylar = Math.min(1, this.ylTid * 5) * klam01((2.3 - this.ylTid) * 3);
     this.nos += ((this.nosar && fart < 0.1 && !ylar && b.paMarken ? 1 : 0) - this.nos) * Math.min(1, dt * 6);
-    const { studs, strack } = this.ror.steg({ fart: b.ombord && b.ombord !== 'rullen' ? 0 : fart, vy: b.ombord ? 0 : b.vy, svang: this.svang, luft: iLuften, knuffar: b.knuffar, haller: !!b.fast, titta: ylar || this.nos > 0.2 ? null : titta, rygg: rull.rygg, skakar: rull.skakar, ylar, nosar: this.nos * (0.75 + Math.sin(t * 1.3 + this.sett) * 0.25) }, dt);
+    // Den som smyger går hopkrupen, med magen nära marken.
+    this.smyger += ((b.smyg ?? 0) * 0.42 - this.smyger) * Math.min(1, dt * 7);
+    const { studs, strack } = this.ror.steg({ ligger: this.smyger, fart: b.ombord && b.ombord !== 'rullen' ? 0 : fart, vy: b.ombord ? 0 : b.vy, svang: this.svang, luft: iLuften, knuffar: b.knuffar, haller: !!b.fast, titta: ylar || this.nos > 0.2 ? null : titta, rygg: rull.rygg, skakar: rull.skakar, ylar, nosar: this.nos * (0.75 + Math.sin(t * 1.3 + this.sett) * 0.25) }, dt);
     f.g.position.set(L(a.x, b.x), y - this.sank + (b.paMarken ? studs : 0), L(a.z, b.z));
     f.g.rotation.set(0, nos, b.bubbla ? Math.sin(t * 2) * 0.3 : 0);
     if (this.rullTid < INST.handling.rullTid) {

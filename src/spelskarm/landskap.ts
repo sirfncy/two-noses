@@ -38,7 +38,7 @@ export const LANDSKAP: Record<Bana['miljo'], Landskap> = {
     ],
   },
   skog: {
-    dis: '#1f4760', topp: '#0f2338', glod: '#3f7f96', luft: ['#8fc2ff', '#1e3a34', 1.25], sol: ['#a9d4ff', 0.9], moln: ['#2a5670', '#1c3f56'],
+    dis: '#1f4a63', topp: '#0f2338', glod: '#3f7f96', luft: ['#8db8f0', '#2a5550', 1.05], sol: ['#c4dcff', 1.75], moln: ['#2a5670', '#1c3f56'],
     kullar: [
       { farg: '#1f4760', z: -124, hojd: (x) => 15 + sin(x * 0.05) * 5 + sin(x * 0.13 + 1) * 2 },
       { farg: '#1a3c50', z: -121, hojd: (x) => 9 + sin(x * 0.07 + 2) * 4 + sin(x * 0.19) * 1.2 },
