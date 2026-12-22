@@ -38,6 +38,10 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Det som går att använda ska röra sig lite när en hund som kan använda det är nära: `lockar()` i `varldsvy.ts`.
 - Ordningen på godiset i en bana får inte ändras, sparningen pekar ut det med nummer.
 - Blommorna öppnas av den hund som har samma färg och form: `vackare` i banan, `VACKT` och `markring()` i bilden. Variera vem som öppnar.
+- En blomma som snart stänger fälls ihop i tre ryck, bleknar och visar ringen för den som kan väcka den igen. Inget blinkar.
+- `direkt` på ett moment låter datorns hund hjälpa till på en gång, utan att vänta in spelaren.
+- `farja` på en tung sak gör den till en båt (`Varld.farjan`): den ligger still tills båda hundarna är på och åker sedan över av sig själv på `INST.batTid`. Under färden är `HundLage.ombord` båtens id, på humlan `'humla'`.
+- Den som knuffar rakt nog hålls mitt bakom saken (`knuff` i `varld.ts`), annars glider man av den runda formen.
 - Skall och klibb når lika långt: `INST.forma.radie`. Vågen på marken visar exakt den räckvidden.
 - Hundarna går upp på allt som är högst 0,3 m per steg. Ge det som syns en kropp i `varld.ts`, annars springer de rakt igenom.
 - Dimman (`INST.dimma`) styr också vad som ritas. Håll varje bild under 200 ritanrop och 800 000 trianglar.
@@ -47,7 +51,9 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - `.malad` i `src/bas.css` är den gula målade bakgrunden, samma på startskärmen och telefonen.
 - Hundarna står stilla så länge kapitelskylten syns (`rubrikTid`). Skylten landar i slutet av kameraåkningen.
 - `tester/resan.test.ts` mäter att hundarna inte skär i staketet eller traktorn. Kör den när scenen ändras.
-- Efter ylet vid husses handske börjar resan (`startaResa` i `main.ts`): scenen, nästa kapitels skylt (`nasta` i banan) och sedan slutbilden. När kapitel 2 finns ska den gå vidare dit i stället.
+- Efter ylet vid husses handske visas slutskärmen (`visaSlut`, `slutetsGang` i `main.ts`) medan hundarna är kvar i trädgården: godiset av 100, ett ben vid 30, 60 och 90 (`INST.benEfter`) och en mätare. När den är full (`INST.slutTid`) börjar resan av sig själv. Ingen knapp, och ingen väg att göra om ett klart kapitel. När kapitel 2 finns ska resan gå vidare dit, tills dess går den till startskärmen.
+- Handsken visar vad man ska göra med två knappar i 3D (`knappar` i `varldsvy.ts`), aldrig med text.
+- Planket i `staket.ts` är samma i spelet (`heltStaket`, `staket` i banan) och i resan (`Staket`), där hundarna slår sönder det.
 - `INST.adminknapp` visar knappar på startskärmen som hoppar till slutet av ett kapitel (`Varld.tillSlutet`). Då sparas inget. Bara under bygget: sätt den till false när spelet är klart.
 - Telefonen används bara liggande. Den ber först om att vridas. En telefon som redan har en hund går direkt till kontrollen.
 - Tappar en telefon kontakten flyttas `#koppla` till `#avbrott` och visas igen, med röd skylt och utropstecken. Vilken telefon som helst får ta över en tappad hund. Fortsätt utan telefon ger hunden till datorn.

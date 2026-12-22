@@ -48,7 +48,7 @@ test('en hund ensam klarar ingen av scenerna', async () => {
   for (const [n, sparat] of START.entries())
     for (const bara of [0, 1] as const) {
       const r = await spela({ bara, sparat, sekunder: 60 });
-      expect({ n, bara, kom: r.v.hundar[bara].z > [-70, -138, -171, -300][n] || !r.v.humla.framme && n === 3 }).toEqual({ n, bara, kom: true });
+      expect({ n, bara, kom: r.v.hundar[bara].z > [-70, -150, -183, -312][n] || !r.v.humla.framme && n === 3 }).toEqual({ n, bara, kom: true });
       expect(r.v.klar).toBe(false);
     }
 });
@@ -83,7 +83,7 @@ test('100 godisar, 25 i varje scen, och alla går att nå', async () => {
   expect(g.filter((q) => q.dold || q.under || q.jord).length).toBe(15);
   const fel: number[] = [];
   g.forEach((q, i) => {
-    const luft = q.z < -187 && q.z > -300;
+    const luft = q.z < -199 && q.z > -312;
     const h = tradgarden.humla!;
     if (luft) {
       if (Math.abs(q.x) > h.bredd || q.y < h.yMin || q.y > h.yMax) fel.push(i);
@@ -93,6 +93,7 @@ test('100 godisar, 25 i varje scen, och alla går att nå', async () => {
     const inuti = tradgarden.block.some((b) => b.typ !== 'mark' && b.typ !== 'hylla' && Math.abs(q.x - b.x) < b.b / 2 + 0.3 && Math.abs(q.z - b.z) < b.d / 2 + 0.3 && q.y < b.topp);
     const toppar = [
       ...tradgarden.block.filter((b) => (b.typ === 'mark' || b.typ === 'hylla') && Math.abs(q.x - b.x) <= b.b / 2 && Math.abs(q.z - b.z) <= b.d / 2).map((b) => b.topp),
+      ...tradgarden.tunga.filter((b) => b.farja && Math.abs(q.x - b.farja[0]) < 0.8 && q.z < b.till[1] && q.z > b.farja[1]).map(() => 0.25),
       ...tradgarden.blommor.filter((b) => !b.tulpan && Math.hypot(q.x - b.x, q.z - b.z) < b.r).map((b) => b.y),
       ...tradgarden.kanna!.morotter.filter((m) => Math.hypot(q.x - m.x, q.z - m.z) < m.r).map((m) => m.topp),
     ];
@@ -290,17 +291,20 @@ test('bara hålet i boets vägg går att springa igenom, och bara för den lilla
   };
   expect([await forbi(0, -10.5), await forbi(0, -11.7), await forbi(0, -9.3), await forbi(1, -10.5)]).toEqual([true, false, false, false]);
 });
-test('grodan hjälper den lilla hunden: tre skall och ärtskidan blir en bro', async () => {
+test('grodan hjälper den lilla hunden: ett skall och ärtskidan blir en bro', async () => {
   const v = await skapa(vidSkal(4, ['droppe', 'droppe2'])), q = v.tung('arta'), platser = [JSON.stringify(v.grodplats(q))];
   v.auto[0] = v.auto[1] = false;
   for (let n = 0; n < 200; n++) v.steg([mot(v, 0, 5.6, -92.4), STILLA]);
-  for (let skall = 1; skall <= 3; skall++) {
-    expect(q.klar).toBe(false);
-    v.steg([{ ...STILLA, formaga: 1 }, STILLA]);
+  expect(q.klar).toBe(false);
+  v.steg([{ ...STILLA, formaga: 1 }, STILLA]);
+  // Resten sköter grodan själv, hopp för hopp.
+  let n = 0;
+  for (; n < 60 * 4 && !q.klar; n++) {
+    v.steg([STILLA, STILLA]);
     platser.push(JSON.stringify(v.grodplats(q)));
-    for (let n = 0; n < 60; n++) v.steg([STILLA, STILLA]);
   }
   expect(q.klar).toBe(true);
+  expect(n * INST.steg).toBeLessThan(2.5);
   expect(new Set(platser).size).toBe(3);
   expect(v.handelser.some((h) => h.typ === 'valter')).toBe(true);
 });
@@ -312,7 +316,7 @@ test('ju tyngre på plattan, desto längre når vattnet', async () => {
   const v = await skapa(vidSkal(7, ['droppe', 'droppe2', 'arta', 'port0', 'kruka']));
   v.auto[0] = v.auto[1] = false;
   const vuxna = () => v.morotter.map((m) => m.vuxen >= 1);
-  const hall = (a: boolean, b: boolean) => { for (let n = 0; n < 60 * 8; n++) v.steg([mot(v, 0, a ? k.platta.x - 0.6 : -2, a ? k.platta.z : -154), mot(v, 1, b ? k.platta.x + 0.6 : 2, b ? k.platta.z : -154)]); };
+  const hall = (a: boolean, b: boolean) => { for (let n = 0; n < 60 * 8; n++) v.steg([mot(v, 0, a ? k.platta.x - 0.6 : -2, a ? k.platta.z : -166), mot(v, 1, b ? k.platta.x + 0.6 : 2, b ? k.platta.z : -166)]); };
   hall(false, false);
   expect(vuxna()).toEqual([false, false, false]);
   hall(true, false);
@@ -338,4 +342,59 @@ test('kompisen väntar tills spelaren är framme, och hittar tillbaka genom häc
   expect(u.hundar[1].z).toBeLessThan(-31);
   for (let n = 0; n < 60 * 12; n++) u.steg([mot(u, 0, -7.4, -26), sen.las(u, 1)]);
   expect(u.hundar[1].fast).toBe('tulpan');
+});
+/** Från vattenskålen till båten och sedan rakt mot vattnet, tills båten ligger i. */
+async function vidBaten() {
+  const v = await skapa(vidSkal(5, ['droppe', 'droppe2', 'arta', 'port0'])), bat = v.tung('kruka');
+  v.auto[0] = v.auto[1] = true;
+  return { v, bat, putta: (echo: () => Styrning) => {
+    for (let n = 0; n < 60 * 4 && Math.hypot(v.hundar[1].x, v.hundar[1].z + 106) > 0.3; n++) v.steg([echo(), mot(v, 1, 0, -106)]);
+    for (let n = 0; n < 60 * 8 && !bat.klar; n++) v.steg([echo(), mot(v, 1, 0, -118)]);
+    expect(bat.klar).toBe(true);
+  } };
+}
+test('Kåda puttar i båten, datorns hund hoppar i direkt, och när båda är på åker den över', async () => {
+  // Var spelaren än väntar en stund: kvar på land, en bit bort eller redan i båten.
+  for (const [x, z] of [[0, -112.5], [3, -110], [0.5, -116]]) {
+    const { v, bat, putta } = await vidBaten(), ai = new Kompis();
+    putta(() => ai.las(v, 0));
+    let n = 0;
+    for (; n < 60 * 3; n++) v.steg([ai.las(v, 0), mot(v, 1, x, z)]);
+    expect({ x, ombord: Math.hypot(v.hundar[0].x - bat.x, v.hundar[0].z - bat.z) < 1.5, vantar: bat.over === 0 }).toEqual({ x, ombord: true, vantar: z !== -116 });
+    for (n = 0; n < 60 * 14 && bat.over < 1; n++) {
+      v.steg([ai.las(v, 0), mot(v, 1, 0.5, v.hundar[1].x > 1 && v.hundar[1].z > -113 ? -112.5 : -116)]);
+      expect(v.hundar[0].bubbla + v.hundar[1].bubbla).toBe(0);
+    }
+    expect([bat.over, bat.z]).toEqual([1, -134]);
+    // På andra sidan går de i land själva.
+    for (n = 0; n < 60 * 3; n++) v.steg([ai.las(v, 0), mot(v, 1, 1, -139)]);
+    expect(v.hundar.every((h) => h.z < -136 && h.paMarken)).toBe(true);
+  }
+});
+test('båten väntar på båda, och benet mitt på vattnet tas på vägen', async () => {
+  const { v, bat, putta } = await vidBaten();
+  putta(() => STILLA);
+  for (let n = 0; n < 60 * 8; n++) v.steg([STILLA, mot(v, 1, 0.5, -116)]);
+  expect([bat.over, v.hundar[1].y > 0.2]).toEqual([0, true]);
+  const ben = tradgarden.godis.findIndex((g) => g.z === -126);
+  let sen = 0;
+  for (let n = 0; n < 60 * 20 && bat.over < 1; n++) {
+    // Nu är den första hunden på väg: runt till kanten och ombord.
+    sen ||= Math.hypot(v.hundar[0].x + 0.5, v.hundar[0].z + 112.5) < 0.4 ? 1 : 0;
+    v.steg([mot(v, 0, -0.5, sen ? -116 : -112.5), mot(v, 1, 0.5, -116)]);
+  }
+  expect([bat.over, v.godis.has(ben)]).toEqual([1, true]);
+  // En sparning efter båten börjar med den på andra sidan.
+  expect((await skapa(vidSkal(6, ['droppe', 'droppe2', 'arta', 'port0', 'kruka']))).tung('kruka').z).toBe(-134);
+});
+test('den som puttar lite snett glider inte av, men kan gå därifrån', async () => {
+  for (const x of [-0.6, 0.6]) {
+    const v = await skapa(vidSkal(5, ['droppe', 'droppe2', 'arta', 'port0'])), bat = v.tung('kruka');
+    // Den andra hunden står åt sidan, så att den inte är i vägen.
+    for (let n = 0; n < 60 * 4; n++) v.steg([mot(v, 0, -6, -104), mot(v, 1, x, -106)]);
+    for (let n = 0; n < 60 * 1.5; n++) v.steg([STILLA, { ...STILLA, x: x * 0.4, z: -1 }]);
+    expect([v.hundar[1].knuffar, Math.abs(v.hundar[1].x) < 0.3]).toEqual([true, true]);
+    for (let n = 0; n < 60; n++) v.steg([STILLA, { ...STILLA, x: 1, z: -0.2 }]);
+    expect([bat.klar, v.hundar[1].x > 2]).toEqual([false, true]);
+  }
 });

@@ -40,9 +40,11 @@ export interface Tung {
   behov: 'liten' | 'stor' | 'bada' | 'skall';
   /** Vad som händer när den är framme. */
   blir: 'bort' | 'kvar' | 'sten' | 'bro';
-  utseende: 'droppe' | 'arta' | 'kruka';
+  utseende: 'droppe' | 'arta' | 'kruka' | 'bat';
   bro?: Block;
-  /** Grodans platser, en per skall. Efter den sista hoppar den upp på saken, som välter. */
+  /** En båt: när båda hundarna är på åker den hit av sig själv. */
+  farja?: [number, number];
+  /** Grodans platser. Ett skall och den hoppar från plats till plats, och till sist upp på saken, som välter. */
   groda?: [number, number, number][];
   /** Hör till ett sidospår och behövs inte för att komma vidare. */
   valfri?: boolean;
@@ -101,6 +103,8 @@ export interface Moment {
   klibb: (v: Varld, hund: 0 | 1) => Mal | null;
   /** Behövs inte för att komma vidare. */
   extra?: boolean;
+  /** Datorns hund börjar genast, utan att vänta in spelaren. För det som bara följer på något spelaren nyss gjorde. */
+  direkt?: boolean;
 }
 export interface Bana {
   id: string;
@@ -126,6 +130,8 @@ export interface Bana {
   hyss: Hyss[];
   /** Den hittade saken i slutet, där hundarna ylar ihop. */
   sak?: { x: number; z: number };
+  /** Planket där världen tar slut. */
+  staket?: number;
   moment: Moment[];
 }
 

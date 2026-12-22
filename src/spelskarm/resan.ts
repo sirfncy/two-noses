@@ -5,6 +5,7 @@ import { byggGravare, byggTraktor } from './fordon';
 import { byggHandske } from './handske';
 import { figur, Rorelse } from './hund';
 import { ljud } from './ljud';
+import { STAKET, Staket } from './staket';
 
 type G = THREE.BufferGeometry;
 type P3 = readonly [number, number, number];
@@ -17,11 +18,12 @@ const mellan = (t: number, a: number, b: number, mjukt = 0.3) => mjuk(t, a, a + 
 const blanda = (a: number, b: number, f: number) => a + (b - a) * f;
 
 /** När varje bild börjar, i sekunder: ylet, staketet, ut på åkern, ögonen i mörkret, hoppa upp, skallet och iväg. */
-const BILD = { yl: 0, staket: 4.7, aker: 7.6, ogon: 10.3, upp: 14.3, skall: 19.5, ivag: 22 };
+const BILD = { yl: 0, staket: 4.7, aker: 8.5, ogon: 11.9, upp: 15.9, skall: 21.1, ivag: 23.6 };
+/** Hundarna springer på staketet tillsammans två gånger. Första gången spricker det, andra gången går det sönder. */
+const SMALL = 7.62, BRAK = 8.95;
 /** När kapitelskylten landar och när scenen är slut. */
-const SKYLT = 26.2, SLUT = 29.6;
+const SKYLT = 27.8, SLUT = 31.2;
 /** Staketet står längs z = 0. Trädgården ligger åt +z och åkern åt -z. */
-const GLIPA = { b: 1.7, h: 1.5 }, STAKET = 6.4;
 /** Ladans dörr, och var traktorn sover, stannar och kör. */
 const LADA = { z: -20, b: 6.6, h: 5.8 }, SOVER = -24.2, STANNAR = -14.5;
 const HANDSKE: P3 = [0, 0, 9.6];
@@ -31,29 +33,39 @@ const kurva = (...p: P3[]) => new THREE.CatmullRomCurve3(p.map((q) => new THREE.
 const VAGEN = kurva([0, 0, STANNAR], [0.3, 0, -11.4], [3.2, 0, -7.6], [8.6, 0, -6.8], [13.6, 0, -10.4], [15.6, 0, -17], [15.8, 0, -28], [14.6, 0, -46], [12, 0, -74], [10, 0, -104]);
 
 /** En bit av hundens väg. Med `traktor` räknas platserna från traktorn, som då bär hunden. */
-interface Bit { fran: number; till: number; k: THREE.CatmullRomCurve3; hopp?: number; traktor?: boolean; kryper?: boolean; /** Vart nosen pekar under hoppet, räknat från traktorns nos. */ mot?: number[] }
+interface Bit { fran: number; till: number; k: THREE.CatmullRomCurve3; hopp?: number; traktor?: boolean; /** Fart hela vägen fram, utan att bromsa. */ anfall?: boolean; /** Vart nosen pekar under hoppet, räknat från traktorns nos. */ mot?: number[] }
 const bit = (fran: number, till: number, p: P3[], o: Partial<Bit> = {}): Bit => ({ fran, till, k: kurva(...p), ...o });
-/** Hundarnas vägar: den lilla först ut genom glipan, den stora först upp på traktorn. */
+/** Så nära staketet kommer mitten av den lilla och den stora hunden när nosen slår i. */
+const NARA = [0.66, 1];
+/** Fram till staketet, två rusningar sida vid sida och ut genom hålet. s är sidan de håller sig på. */
+const genomStaketet = (i: 0 | 1, s: number): Bit[] => {
+  const z = NARA[i], ut: P3 = [s * 0.95, 0, -2.3];
+  return [
+    bit(5.5 + i * 0.2, 6.7 + i * 0.1, [[s * 1.9, 0, 8.7 + i * 0.2], [s * 1.7, 0, 6.2], [s * 1.15, 0, 4.4]]),
+    bit(SMALL - 0.34, SMALL, [[s * 1.15, 0, 4.4], [s, 0, z]], { anfall: true }),
+    bit(SMALL, SMALL + 0.4, [[s, 0, z], [s * 1.15, 0, 4.6]], { hopp: 0.34, mot: [P, P] }),
+    bit(BRAK - 0.36, BRAK, [[s * 1.15, 0, 4.6], [s, 0, z]], { anfall: true }),
+    bit(BRAK, BRAK + 0.55, [[s, 0, z], ut], { hopp: 0.3, mot: [P, P] }),
+    bit(BRAK + 0.55, BRAK + 1.5, [ut, [s * 1.1, 0, -3.8], [s * 1.5, 0, i ? -5.8 : -6.2]]),
+  ];
+};
+/** Hundarnas vägar: tillsammans genom staketet, och sedan den stora först upp på traktorn. */
 const VAGAR: [Bit[], Bit[]] = [
   [
-    bit(5.7, 7.15, [[-1.9, 0, 8.7], [-1.3, 0, 5.2], [-0.1, 0, 2.2], [0, 0, 1.5]]),
-    bit(7.15, 8.2, [[0, 0, 1.5], [0, 0, 0], [-0.1, 0, -1.3]], { kryper: true }),
-    bit(8.2, 9, [[-0.1, 0, -1.3], [-0.9, 0, -3.4], [-1.5, 0, -6.2]]),
-    bit(17.2, 18.15, [[-1.5, 0, -6.6], [0.6, 0, -7.4], [2.9, 0, -10], [3.7, 0, -12.8], [3.2, 0, -13.78]]),
-    bit(18.35, 18.7, [[3.2, 0, -13.78], [1.3, 1.42, -13.78]], { hopp: 0.75, mot: [-1.5, -0.9, -0.1] }),
-    bit(18.72, 19.2, [[1.3, 1.42, 0.72], [1.4, 2.7, 1.1], [0.95, 3.7, 1.55], [0.2, 3.75, 1.6], [-0.24, 3.03, 1.42]], { hopp: 0.05, traktor: true, mot: [0, -0.5, -1.3, -0.9, 0] }),
+    ...genomStaketet(0, -1),
+    bit(18.8, 19.75, [[-1.5, 0, -6.6], [0.6, 0, -7.4], [2.9, 0, -10], [3.7, 0, -12.8], [3.2, 0, -13.78]]),
+    bit(19.95, 20.3, [[3.2, 0, -13.78], [1.3, 1.42, -13.78]], { hopp: 0.75, mot: [-1.5, -0.9, -0.1] }),
+    bit(20.32, 20.8, [[1.3, 1.42, 0.72], [1.4, 2.7, 1.1], [0.95, 3.7, 1.55], [0.2, 3.75, 1.6], [-0.24, 3.03, 1.42]], { hopp: 0.05, traktor: true, mot: [0, -0.5, -1.3, -0.9, 0] }),
   ],
   [
-    bit(6.05, 7.9, [[1.9, 0, 8.9], [1.5, 0, 5.4], [0.15, 0, 2.6], [0, 0, 1.7]]),
-    bit(7.95, 9.2, [[0, 0, 1.7], [0, 0, 0], [0.1, 0, -1.8]], { kryper: true }),
-    bit(9.2, 9.85, [[0.1, 0, -1.8], [0.9, 0, -3.8], [1.5, 0, -5.8]]),
-    bit(16.5, 17.35, [[1.5, 0, -6.2], [2.8, 0, -8.6], [3.8, 0, -12.4], [3.35, 0, -13.78]]),
-    bit(17.5, 17.86, [[3.35, 0, -13.78], [1.34, 1.42, -13.5]], { hopp: 0.7, mot: [-1.5, -0.8, 0] }),
-    bit(17.9, 18.4, [[1.34, 1.42, 1], [1.55, 2.9, 0.6], [1.2, 3.75, -0.5], [0.5, 3.7, -1.2], [0, 2.86, -1.42]], { hopp: 0.05, traktor: true, mot: [0, 0, 0] }),
+    ...genomStaketet(1, 1),
+    bit(18.1, 18.95, [[1.5, 0, -6.2], [2.8, 0, -8.6], [3.8, 0, -12.4], [3.35, 0, -13.78]]),
+    bit(19.1, 19.46, [[3.35, 0, -13.78], [1.34, 1.42, -13.5]], { hopp: 0.7, mot: [-1.5, -0.8, 0] }),
+    bit(19.5, 20, [[1.34, 1.42, 1], [1.55, 2.9, 0.6], [1.2, 3.75, -0.5], [0.5, 3.7, -1.2], [0, 2.86, -1.42]], { hopp: 0.05, traktor: true, mot: [0, 0, 0] }),
   ],
 ];
 
-/** Dofterna från handsken: tre tunna slingor i husses färger som virvlar iväg genom glipan. */
+/** Dofterna från handsken: tre tunna slingor i husses färger som virvlar iväg genom staketet. */
 class Doft {
   readonly g = new THREE.Group();
   private u = { t: { value: 0 }, fram: { value: 0 }, bak: { value: 0 } };
@@ -120,7 +132,7 @@ class Rok {
 
 /**
  * Resan från Jätteträdgården till Storbygget, en halv minut. Hundarna ylar vid husses handske och hör honom vissla bakom staketet.
- * De nosar upp doften, kryper ut genom en glipa och hamnar på en åker, där något stort sover i en mörk lada. Det är traktorn.
+ * De nosar upp doften, slår tillsammans sönder staketet och hamnar på en åker, där något stort sover i en mörk lada. Det är traktorn.
  * Den vaknar, hundarna hoppar upp, skallet startar motorn och de kör iväg efter doften medan nästa kapitels skylt landar.
  */
 export class Resan {
@@ -131,11 +143,10 @@ export class Resan {
   t = 0;
   readonly hundar;
   readonly traktor = byggTraktor();
-  readonly staket: THREE.Group;
-  private glipan = new THREE.Group();
+  readonly staket = new Staket(19);
   private sol = new THREE.DirectionalLight('#ffe3b0', 2.5);
-  /** Från handsken ut genom glipan, och sedan bort dit husse har gått. */
-  private doft = new Doft(kurva([0, 0.6, HANDSKE[2] - 2.6], [0.5, 1.4, 5.2], [-0.35, 1.1, 2.6], [0, 0.85, 0], [-0.5, 1, -2.6], [-1.6, 1.7, -5.4], [-4.6, 3, -8]), 30, 9);
+  /** Från handsken ut mellan två plankor, och sedan bort dit husse har gått. */
+  private doft = new Doft(kurva([0, 0.6, HANDSKE[2] - 2.6], [0.5, 1.4, 5.2], [0.8, 1.1, 2.6], [0.93, 0.9, 0], [0.2, 1, -2.6], [-1.6, 1.7, -5.4], [-4.6, 3, -8]), 30, 9);
   private spar = new Doft(kurva([12.6, 1.9, -9], [15, 2.2, -15], [15.8, 2.4, -28], [14.6, 2.8, -46], [12, 3.4, -74]), 34, 11);
   private rok = new Rok();
   private noter: THREE.Group[] = [];
@@ -152,7 +163,7 @@ export class Resan {
   constructor(karaktarer: readonly [Karaktar, Karaktar]) {
     const s = this.scen;
     s.fog = new THREE.Fog('#ffe2a4', 38, 150);
-    s.add(new THREE.HemisphereLight('#fff4de', '#c79a62', 1.5), this.sol, this.sol.target, this.tradgard, this.aker, this.doft.g, this.spar.g, this.rok.m, this.traktor.g);
+    s.add(new THREE.HemisphereLight('#fff4de', '#c79a62', 1.5), this.sol, this.sol.target, this.tradgard, this.aker, this.staket.g, this.doft.g, this.spar.g, this.rok.m, this.traktor.g);
     this.sol.castShadow = true;
     this.sol.shadow.mapSize.set(2048, 2048);
     this.sol.shadow.bias = -0.0008;
@@ -160,7 +171,6 @@ export class Resan {
     Object.assign(this.sol.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 70 });
     this.himlen();
     this.byggTradgard();
-    this.staket = this.byggStaket();
     this.byggAker();
     this.byggLada();
     // Småsten som skuttar när marken brummar.
@@ -205,8 +215,8 @@ export class Resan {
     for (let n = 0; n < 46; n++) {
       const sida = n % 2 ? 1 : -1, z = 0.9 + slump(n, 1) * 19;
       gras(sida * (5 + slump(n, 2) * 7), z, 1.6 + slump(n, 4) * 3, n);
-      // Längs staketets fot växer det lågt, så att glipan syns.
-      gras(sida * (2 + n * 0.36), 0.75 + slump(n, 6) * 0.3, 0.7 + slump(n, 8) * 0.9, n + 50);
+      // Längs staketets fot växer det lågt, och mitt på är det fritt där hundarna springer.
+      gras(sida * (3.1 + n * 0.36), 0.75 + slump(n, 6) * 0.3, 0.7 + slump(n, 8) * 0.9, n + 50);
     }
     // Häcken bakom hundarna, som syns i första bilden.
     for (let n = 0; n < 30; n++) gras((n - 15) * 1.5, 20 + slump(n, 5) * 3, 5 + slump(n, 7) * 3, n + 100);
@@ -222,25 +232,6 @@ export class Resan {
     handske.rotation.y = P;
     handske.scale.setScalar(1.25);
     this.tradgard.add(mark, sak(ihop(g), 0.045), new THREE.Mesh(ihop(sma), malat), handske);
-  }
-
-  /** Ett högt plank mellan trädgården och åkern. En planka är trasig längst ner, och där är glipan. */
-  private byggStaket() {
-    const g: G[] = [], b = 1.86;
-    for (let i = -19; i <= 19; i++) {
-      if (!i) continue;
-      const h = STAKET + slump(i, 1) * 0.5, f = ['#d9c49a', '#cfb888', '#e2cfa6'][((i % 3) + 3) % 3];
-      g.push(pa(lada(b - 0.07, h, 0.26, (x, y) => (Math.sin(x * 9 + Math.sin(y * 1.1 + i) * 1.6) > 0.86 ? '#b69a68' : f), 0.08), i * b, h / 2 - 0.05, 0, [0, 0, (slump(i, 2) - 0.5) * 0.018]));
-    }
-    for (const y of [GLIPA.h + 0.62, STAKET - 1]) g.push(pa(lada(39 * b, 0.42, 0.22, '#a98452', 0.06), 0, y, 0.24));
-    const s = sak(ihop(g), 0.045);
-    // Den trasiga plankan hänger i sin övre spik och gungar till när någon tränger sig under den.
-    const h = STAKET - GLIPA.h + 0.1, planka = new THREE.Shape(([[-0.88, 0], [-0.88, -h], [-0.62, -h + 0.22], [-0.38, -h - 0.02], [-0.12, -h + 0.3], [0.16, -h + 0.06], [0.42, -h + 0.34], [0.64, -h + 0.08], [0.88, -h + 0.26], [0.88, 0]] as const).map(([x, y]) => new THREE.Vector2(x, y)));
-    this.glipan.position.set(0, STAKET, 0);
-    this.glipan.add(sak(ihop([pa(farga(new THREE.ExtrudeGeometry(planka, { depth: 0.24, bevelEnabled: false }), (_x, y) => (y < -h + 0.36 ? '#f3dfae' : '#cfb888')), 0, 0, -0.12), pa(boll(0.09, '#6b5a50', 8), 0, -1, 0.4), pa(boll(0.09, '#6b5a50', 8), 0, -1, -0.16)]), 0.045));
-    const bitar = sak(ihop([pa(lada(0.7, 0.16, 1.1, '#cfb888', 0.05), 1.9, 0.08, -1.3, [0, 0.7, 0]), pa(lada(0.5, 0.14, 0.7, '#e2cfa6', 0.05), -1.7, 0.07, -1.7, [0, -0.5, 0])]), 0.035);
-    this.scen.add(s, this.glipan, bitar);
-    return s;
   }
 
   private byggAker() {
@@ -346,7 +337,7 @@ export class Resan {
   }
 
   private traktorn(t: number, dt: number) {
-    const { traktor: tr } = this, fram = mjuk(t, 14.5, 16.3);
+    const { traktor: tr } = this, fram = mjuk(t, 16.1, 17.9);
     // Iväg: mjukt ut från gården och sedan full fart bort över åkern.
     const k = Math.max(0, t - BILD.ivag - 0.35), langd = Math.min(VAGEN.getLength() - 1, k < 2.6 ? 1.45 * k * k : 9.8 + (k - 2.6) * 7.54);
     const forr = this.kort;
@@ -363,27 +354,27 @@ export class Resan {
       tr.rulla(this.kort, 0);
     }
     // Motorn hostar igång av skallet och skakar sedan hela kroppen lite.
-    const host = Math.max(mellan(t, 20.45, 20.75, 0.1), mellan(t, 20.85, 21.1, 0.1)), gar = mjuk(t, 21.2, 21.5), snarkar = mellan(t, 9.1, 11, 0.4);
+    const host = Math.max(mellan(t, 22.05, 22.35, 0.1), mellan(t, 22.45, 22.7, 0.1)), gar = mjuk(t, 22.8, 23.1), snarkar = mellan(t, 10.7, 12.6, 0.4);
     const d = this.fjader, h = Math.min(dt, 1 / 30);
     d.fart += (-160 * d.v - 9 * d.fart) * h;
     d.v += d.fart * h;
-    const nig = mellan(t, 16.15, 17, 0.35) * 0.09;
-    tr.kropp.position.y = d.v + Math.sin(t * 58) * (0.012 * gar + 0.03 * host) + Math.sin(t * 40) * 0.02 * snarkar + Math.sin(this.kort * 1.7) * 0.03 * mjuk(t, 22, 23.5);
-    tr.kropp.rotation.set(nig + d.v * 0.25 - mellan(t, 22.3, 23.6, 0.5) * 0.035 + (fram > 0 && fram < 1 ? 0.02 * Math.sin(t * 9) : 0), 0, Math.sin(t * 47) * (0.004 * gar + 0.014 * host) + Math.sin(this.kort * 0.9) * 0.012 * mjuk(t, 22, 23.5));
+    const nig = mellan(t, 17.75, 18.6, 0.35) * 0.09;
+    tr.kropp.position.y = d.v + Math.sin(t * 58) * (0.012 * gar + 0.03 * host) + Math.sin(t * 40) * 0.02 * snarkar + Math.sin(this.kort * 1.7) * 0.03 * mjuk(t, 23.6, 25.1);
+    tr.kropp.rotation.set(nig + d.v * 0.25 - mellan(t, 23.9, 25.2, 0.5) * 0.035 + (fram > 0 && fram < 1 ? 0.02 * Math.sin(t * 9) : 0), 0, Math.sin(t * 47) * (0.004 * gar + 0.014 * host) + Math.sin(this.kort * 0.9) * 0.012 * mjuk(t, 23.6, 25.1));
     tr.kropp.updateWorldMatrix(true, false);
     tr.pys(gar * (0.35 + 0.35 * Math.abs(Math.sin(t * 19))) + host * 0.9);
     // Ögonen: ett i taget, en sömnig blinkning, och sedan en titt på var och en av hundarna.
-    const blink = Math.max(mellan(t, 12.15, 12.5, 0.14), mellan(t, 15.2, 15.44, 0.1), mellan(t, 18.9, 19.14, 0.1), mellan(t, 24.2, 24.44, 0.1));
-    const oppna = (a: number) => (0.42 * mjuk(t, a, a + 0.7) + 0.58 * mjuk(t, 12.4, 12.75) + 0.08 * host) * (1 - blink * 0.92);
-    const sida = -0.75 * mellan(t, 12.8, 13.5, 0.22) + 0.75 * mellan(t, 13.4, 14.3, 0.22) + 0.8 * mellan(t, 16.9, 18.9, 0.4), ner = -0.7 * mellan(t, 12.7, 16.4, 0.3) + 0.8 * mellan(t, 18.7, 21, 0.4);
-    tr.ogon(Math.min(1, oppna(11.35)), Math.min(1, oppna(10.95)), sida, ner);
-    tr.dagsljus(mjuk(t, 14.6, 15.6));
-    tr.mun.scale.set(0.62 + 0.38 * mjuk(t, 13.2, 13.9), 0.35 + 0.65 * mjuk(t, 13.2, 13.9), 1);
+    const blink = Math.max(mellan(t, 13.75, 14.1, 0.14), mellan(t, 16.8, 17.04, 0.1), mellan(t, 20.5, 20.74, 0.1), mellan(t, 25.8, 26.04, 0.1));
+    const oppna = (a: number) => (0.42 * mjuk(t, a, a + 0.7) + 0.58 * mjuk(t, 14, 14.35) + 0.08 * host) * (1 - blink * 0.92);
+    const sida = -0.75 * mellan(t, 14.4, 15.1, 0.22) + 0.75 * mellan(t, 15, 15.9, 0.22) + 0.8 * mellan(t, 18.5, 20.5, 0.4), ner = -0.7 * mellan(t, 14.3, 18, 0.3) + 0.8 * mellan(t, 20.3, 22.6, 0.4);
+    tr.ogon(Math.min(1, oppna(12.95)), Math.min(1, oppna(12.55)), sida, ner);
+    tr.dagsljus(mjuk(t, 16.2, 17.2));
+    tr.mun.scale.set(0.62 + 0.38 * mjuk(t, 14.8, 15.5), 0.35 + 0.65 * mjuk(t, 14.8, 15.5), 1);
     // Röken puffar i takt med motorn, och hjulen river upp damm.
     this.rokt -= dt;
     const ut = tr.kropp.localToWorld(tr.avgas.clone());
     if (host > 0.5 && this.rokt <= 0) (this.rok.puff(ut, [0.3, 3.2, -0.6], 0.62, 1.5, '#8d8490'), (this.rokt = 0.12));
-    if (gar && this.rokt <= 0) (this.rok.puff(ut, [Math.sin(t * 3) * 0.4, 2.1, -0.3], 0.34 + 0.1 * mjuk(t, 23, 24), 1.15, t < 21.9 ? '#b9b0b6' : '#fbf4e8'), (this.rokt = blanda(0.17, 0.075, mjuk(t, 22.6, 24))));
+    if (gar && this.rokt <= 0) (this.rok.puff(ut, [Math.sin(t * 3) * 0.4, 2.1, -0.3], 0.34 + 0.1 * mjuk(t, 24.6, 25.6), 1.15, t < 23.5 ? '#b9b0b6' : '#fbf4e8'), (this.rokt = blanda(0.17, 0.075, mjuk(t, 24.2, 25.6))));
     const rullar = (this.kort - forr) / Math.max(dt, 1e-3);
     if (rullar > 1.2 && Math.floor(this.kort * 1.4) !== Math.floor(forr * 1.4)) for (const s of [-1, 1]) this.rok.puff(tr.g.localToWorld(new THREE.Vector3(s * 1.5, 0.25, -2.6)), [Math.sin(t * 7 + s) * 0.8, 0.9, 0.3], 0.5 + slump(t, s) * 0.3, 1.1, '#d9b27a');
   }
@@ -393,8 +384,8 @@ export class Resan {
     this.hundar.forEach((d, i) => {
       const { f, ror } = d, vagar = VAGAR[i], nu = vagar.findLast((b) => t >= b.fran) ?? null, q = nu ? klam((t - nu.fran) / (nu.till - nu.fran)) : 0, aktiv = !!nu && t < nu.till;
       // De korta stegen bakåt när ögonen öppnas i mörkret.
-      const rygga = t > 10 && t < 16.6 ? mjuk(t, 11.1, 11.5) * 0.4 : 0;
-      const plats = (nu ?? vagar[0]).k.getPointAt(nu ? (nu.hopp || nu.kryper ? q : q * q * (3 - 2 * q)) : 0);
+      const rygga = t > 11.6 && t < 18.2 ? mjuk(t, 12.7, 13.1) * 0.4 : 0;
+      const plats = (nu ?? vagar[0]).k.getPointAt(nu ? (nu.hopp ? q : nu.anfall ? q ** 1.6 : q * q * (3 - 2 * q)) : 0);
       if (nu?.hopp) plats.y += nu.hopp * 4 * q * (1 - q);
       if (nu?.traktor) tr.kropp.localToWorld(plats);
       plats.z += rygga;
@@ -407,43 +398,51 @@ export class Resan {
       d.luft = hoppar;
       // Vart nosen pekar: dit den går, och annars mot det som händer.
       const ut = t < BILD.staket + 0.7 ? 0 : 1, rakt = P + (i ? 0.42 : -0.42) * (1 - ut);
-      let mal = pa ? tr.g.rotation.y : t < 10 ? rakt : P;
-      if (!pa && !aktiv && t > 16.6) mal = -P / 2;
+      let mal = pa ? tr.g.rotation.y : t < 11.6 ? rakt : P;
+      if (!pa && !aktiv && t > 18.2) mal = -P / 2;
       const m = nu?.mot, mq = m && q * (m.length - 1), mn = m && Math.min(m.length - 2, Math.floor(mq!));
       if (hoppar && m) mal = tr.g.rotation.y + blanda(m[mn!], m[mn! + 1], mq! - mn!);
       else if (gar) mal = langd > 1e-3 ? Math.atan2(plats.x - fore.x, plats.z - fore.z) : f.g.rotation.y;
       const vrid = Math.atan2(Math.sin(mal - f.g.rotation.y), Math.cos(mal - f.g.rotation.y)), svang = vrid * Math.min(1, dt * (hoppar ? 26 : pa ? 14 : 12));
       f.g.rotation.y += svang;
       f.g.position.copy(plats);
-      if (gar && !nu!.kryper && langd / steg > 2) f.g.position.y += Math.abs(Math.sin(t * 11 + i)) * 0.07;
-      // Vad de gör: ylar, lyssnar, nosar, kryper, hukar sig för ögonen, skäller igång motorn.
-      const ylar = Math.max(mellan(t, -0.4, 2.15, 0.35), 0), nosar = mellan(t, 3.3, 4.9 + i * 0.3, 0.3), rad = mellan(t, 10.9, 13.1 + i * 0.3, 0.35);
-      const [tx, ty, tz]: P3 = t < 3.2 ? [0, 7, 0] : t < 10 ? [0, 1, -20] : t < 14.3 ? [0, 2.6, LADA.z] : pa ? [tr.g.position.x + Math.sin(tr.g.rotation.y) * 12, 2.6, tr.g.position.z + Math.cos(tr.g.rotation.y) * 12] : [tr.g.position.x, 2.8, tr.g.position.z + 2.4];
+      if (gar && langd / steg > 2) f.g.position.y += Math.abs(Math.sin(t * 11 + i)) * 0.07;
+      // Vad de gör: ylar, lyssnar, nosar, tar sats, hukar sig för ögonen, skäller igång motorn.
+      const ylar = Math.max(mellan(t, -0.4, 2.15, 0.35), 0), nosar = mellan(t, 3.3, 4.9 + i * 0.3, 0.3), rad = mellan(t, 12.5, 14.7 + i * 0.3, 0.35);
+      const sats = Math.max(mellan(t, SMALL - 0.62, SMALL - 0.3, 0.14), mellan(t, BRAK - 0.8, BRAK - 0.33, 0.2));
+      const [tx, ty, tz]: P3 = t < 3.2 ? [0, 7, 0] : t < 11.6 ? [0, 1, -20] : t < 15.9 ? [0, 2.6, LADA.z] : pa ? [tr.g.position.x + Math.sin(tr.g.rotation.y) * 12, 2.6, tr.g.position.z + Math.cos(tr.g.rotation.y) * 12] : [tr.g.position.x, 2.8, tr.g.position.z + 2.4];
       const dx = tx - plats.x, dz = tz - plats.z, si = Math.atan2(dx, dz) - f.g.rotation.y;
-      const kompisen = this.hundar[i ? 0 : 1].p, mot = (t > 9.9 && t < 10.7) || (pa && Math.sin(t * 0.9 + i * 3) > 0.72);
+      const kompisen = this.hundar[i ? 0 : 1].p, mot = (t > 6.8 && t < 7.05) || (t > SMALL + 0.35 && t < SMALL + 0.62) || (t > 11.4 && t < 12.3) || (pa && Math.sin(t * 0.9 + i * 3) > 0.72);
       const sk = mot ? Math.atan2(kompisen.x - plats.x, kompisen.z - plats.z) - f.g.rotation.y : si;
-      const kryper = nu?.kryper ? mellan(q, 0, 1, 0.22) : 0;
       ror.steg({
         fart: gar ? Math.min(1, langd / steg / 5.2 + 0.25) : 0, vy, luft: hoppar, svang: (svang / steg) * 0.6,
-        ylar, nosar: Math.max(nosar, kryper * 0.35), ligger: Math.max(kryper * (i ? 0.72 : 0.4), rad * 0.42),
+        ylar, nosar, ligger: Math.max(sats * 0.5, rad * 0.42),
         titta: gar || ylar > 0.1 ? null : { sida: Math.atan2(Math.sin(sk), Math.cos(sk)), upp: Math.atan2(ty - plats.y - 1, Math.hypot(dx, dz)) },
       }, dt);
     });
   }
 
   private smatt(t: number, dt: number) {
-    this.doft.rita(t, mjuk(t, 3.4, 8.6) * 1.06, mjuk(t, 5.8, 10) * 1.1);
-    this.spar.rita(t, mjuk(t, 23, 26) * 1.06, 0);
+    this.doft.rita(t, mjuk(t, 3.4, 8) * 1.06, mjuk(t, 6, 11) * 1.1);
+    this.spar.rita(t, mjuk(t, 24.6, 27.6) * 1.06, 0);
     // Noterna svävar in över staketet och sjunker mot hundarna.
     this.noter.forEach((n, i) => {
       const f = klam((t - (i === 0 ? 4.75 : 4.95 + i * 0.24)) / 1.9);
       n.visible = f > 0 && f < 1;
-      n.position.set(0.9 + (i - 1) * 1.15 + Math.sin(t * 2.4 + i) * 0.16, STAKET + 1.5 - f * f * 3.4 + Math.sin(t * 5 + i * 2) * 0.14, blanda(-1.5, 3.6, f));
+      n.position.set(0.9 + (i - 1) * 1.15 + Math.sin(t * 2.4 + i) * 0.16, STAKET.h + 1.5 - f * f * 3.4 + Math.sin(t * 5 + i * 2) * 0.14, blanda(-1.5, 3.6, f));
       n.rotation.set(0, 0, Math.sin(t * 4 + i) * 0.22);
       n.scale.setScalar(1.25 * mjuk(f, 0, 0.14) * (1 - mjuk(f, 0.8, 1)) + 0.001);
     });
-    const kada = this.hundar[1].p.z, echo = this.hundar[0].p.z, knuff = Math.max(0, 1 - Math.abs(kada) / 0.9) * 0.05 + Math.max(0, 1 - Math.abs(echo) / 0.7) * 0.015;
-    this.glipan.rotation.set(t < 9.4 ? knuff : 0, 0, Math.sin(t * 13) * knuff * 0.5);
+    // Staketet: först spricker det, sedan flyger plankorna ut över åkern i ett moln av damm.
+    if (t >= SMALL && this.staket.lage === 'helt') {
+      this.staket.small();
+      for (let i = 0; i < 9; i++) this.rok.puff(new THREE.Vector3((i - 4) * 0.5, 0.25 + slump(i, 1) * 1.4, 0.35), [(i - 4) * 0.35, 0.8 + slump(i, 2), 1.4], 0.16 + slump(i, 3) * 0.14, 0.6, '#ead2a0');
+    }
+    if (t >= BRAK && this.staket.lage !== 'oppet') {
+      this.staket.brak();
+      for (let i = 0; i < 26; i++) this.rok.puff(new THREE.Vector3((slump(i, 1) - 0.5) * 5, 0.2 + slump(i, 2) * 2.4, -0.3), [(slump(i, 3) - 0.5) * 6, 0.8 + slump(i, 4) * 2.4, -2 - slump(i, 5) * 3.6], 0.2 + slump(i, 6) * 0.3, 0.45 + slump(i, 7) * 0.4, i % 3 ? '#ead2a0' : '#fff3da');
+    }
+    this.staket.steg(dt);
     // Marken skakar: småstenen skuttar, först av snarkningen och sedan av traktorn som rullar ut.
     const skak = this.skakar(t), o = new THREE.Matrix4();
     for (let i = 0; i < this.smasten.count; i++) {
@@ -454,7 +453,7 @@ export class Resan {
     this.rok.steg(dt);
   }
   private skakar(t: number) {
-    return Math.max(mellan(t, 9.2, 10.2, 0.25), mellan(t, 10.45, 11.5, 0.3) * 0.8, mellan(t, 14.5, 16.2, 0.4) * 0.45);
+    return Math.max(mellan(t, SMALL, SMALL + 0.3, 0.1) * 0.8, mellan(t, BRAK, BRAK + 0.5, 0.12) * 1.4, mellan(t, 10.8, 11.8, 0.25), mellan(t, 12.05, 13.1, 0.3) * 0.8, mellan(t, 16.1, 17.8, 0.4) * 0.45);
   }
 
   private kameran(t: number, form: number) {
@@ -469,14 +468,14 @@ export class Resan {
     };
     const f = (a: number, b: number) => mjuk(t, a, b), mix3 = (a: P3, b: P3, q: number): P3 => [blanda(a[0], b[0], q), blanda(a[1], b[1], q), blanda(a[2], b[2], q)];
     if (t < BILD.staket) satt(mix3([-1.1, 1.15, 2.9], [-0.7, 1.35, 3.9], f(0, 4.7)), mix3([0, 1.35, 9.2], [0, 0.85, 9.2], f(2.2, 4.2)), [-9, 17, -9], [0, 0, 9]);
-    else if (t < BILD.aker) satt(mix3([1, 3.5, 17.4], [0.4, 2.1, 12.4], f(4.7, 7.6)), mix3([0, 3.5, 0], [0, 1.5, 0], f(5.2, 7.4)), [-9, 18, 12], [0, 0, 6]);
-    else if (t < BILD.ogon) satt(mix3([2.7, 0.95, -7.4], [3.4, 1.5, -11.4], f(7.6, 10.2)), mix3([0, 0.75, -0.4], [0, 0.9, -5.2], f(8.1, 9.7)), [-9, 15, -13], [0, 0, -5]);
-    else if (t < BILD.upp) satt(mix3([0.4, 1.7, -0.5], [0.15, 1.8, -2.4], f(10.3, 13.6)), mix3([0, 2.5, LADA.z], [0, 2.35, LADA.z], f(10.3, 13.6)), [-10, 17, 9], [0, 0, -12], blanda(29, 23, f(10.3, 13.4)));
-    else if (t < BILD.skall) satt(mix3([10.8, 3.3, -4.2], [8.2, 3.7, -8.6], f(15.4, 18.6)), mix3([0.5, 1.55, -13], [0.2, 2.35, -14.1], f(16.2, 19)), [12, 17, 10], [0, 0, -11]);
-    else if (t < BILD.ivag) satt(mix3([-3.7, 3.9, -7.6], [-3.1, 4, -8.5], f(19.5, 21.8)), mix3([-0.05, 3.35, -13.4], [0, 3.4, -13.6], f(19.5, 21.8)), [-10, 16, 12], [0, 0, -13]);
+    else if (t < BILD.aker) satt(mix3([1, 3.5, 17.4], [0.4, 2.1, 12.4], f(4.7, 7.4)), mix3([0, 3.5, 0], [0, 1.5, 0], f(5.2, 7.2)), [-9, 18, 12], [0, 0, 6]);
+    else if (t < BILD.ogon) satt(mix3([1.9, 1, -8.8], [3.4, 1.5, -12.2], f(9.2, 11.8)), mix3([0, 1.7, -0.4], [0, 0.9, -5.4], f(9.2, 11)), [-9, 15, -13], [0, 0, -5]);
+    else if (t < BILD.upp) satt(mix3([0.4, 1.7, -0.5], [0.15, 1.8, -2.4], f(11.9, 15.2)), mix3([0, 2.5, LADA.z], [0, 2.35, LADA.z], f(11.9, 15.2)), [-10, 17, 9], [0, 0, -12], blanda(29, 23, f(11.9, 15)));
+    else if (t < BILD.skall) satt(mix3([10.8, 3.3, -4.2], [8.2, 3.7, -8.6], f(17, 20.2)), mix3([0.5, 1.55, -13], [0.2, 2.35, -14.1], f(17.8, 20.6)), [12, 17, 10], [0, 0, -11]);
+    else if (t < BILD.ivag) satt(mix3([-3.7, 3.9, -7.6], [-3.1, 4, -8.5], f(21.1, 23.4)), mix3([-0.05, 3.35, -13.4], [0, 3.4, -13.6], f(21.1, 23.4)), [-10, 16, 12], [0, 0, -13]);
     else {
       // Traktorn kör förbi nära och bort. Kameran vrider sig efter den och stiger, så att hela åkern syns.
-      const upp = f(24.6, 28.6), p: P3 = [blanda(17.4, 19, upp), blanda(1.9, 8.6, upp), blanda(-2.6, -3.4, upp)];
+      const upp = f(26.2, 30.2), p: P3 = [blanda(17.4, 19, upp), blanda(1.9, 8.6, upp), blanda(-2.6, -3.4, upp)];
       satt(p, [blanda(tr.x, 11, upp), blanda(2.3, 3.4, upp), blanda(tr.z, -46, upp)], [-12, 17, 12], [tr.x, 0, tr.z], 40);
     }
     const skak = this.skakar(t) * 0.035;
@@ -491,25 +490,29 @@ export class Resan {
     this.en('vissling', 2.5, () => ljud.vissling());
     this.en('nos', 3.5, () => [0, 0.22, 0.44, 0.75, 0.97].forEach((om) => ljud.snus(om)));
     this.en('vissling2', 4.85, () => ljud.vissling());
-    [5.8, 6.1, 6.35, 6.6, 6.85, 8.35, 8.6, 8.85, 9.2, 9.5].forEach((s) => this.en(`tass${s}`, s, ljud.steg));
-    this.en('knak', 7.5, ljud.klick);
-    this.en('knak2', 8.3, () => (ljud.klick(), ljud.duns(0.2)));
-    this.en('snark', 9.15, () => ljud.mullra(1.1));
-    this.en('snark2', 10.45, () => ljud.mullra(1.2));
-    this.en('oga1', 10.95, () => ljud.lampa());
-    this.en('oga2', 11.35, () => ljud.lampa(1.25));
-    this.en('pigg', 13.2, () => ljud.pigg());
-    this.en('rullar', 14.5, () => ljud.mullra(1.7, 0.6));
-    this.en('stannar', 16.25, () => ljud.duns(0.5));
-    this.en('skall1', 20, () => (ljud.skall(true), this.hundar[0].ror.skall()));
-    this.en('host1', 20.45, () => ljud.host());
-    this.en('host2', 20.85, () => ljud.host(1.2));
-    this.en('skall2', 21.45, () => (ljud.skall(true), this.hundar[0].ror.skall()));
-    this.en('tut', 22.1, () => ljud.tuta());
-    this.en('skall3', 23.3, () => (ljud.skall(false), this.hundar[1].ror.skall()));
+    [5.6, 5.85, 6.1, 6.35, 6.6, 7.35, 7.5, 8.65, 8.8, 9.6, 9.85, 10.1, 10.35].forEach((s) => this.en(`tass${s}`, s, ljud.steg));
+    this.en('small', SMALL, () => (ljud.duns(0.9), ljud.knak(3)));
+    // De räknar in varandra: ett litet voff, ett stort, och så fart.
+    this.en('ett', 8.1, () => (ljud.skall(true), this.hundar[0].ror.skall()));
+    this.en('tva', 8.32, () => (ljud.skall(false), this.hundar[1].ror.skall()));
+    this.en('brak', BRAK, () => (ljud.duns(1), ljud.knak(9)));
+    [0.62, 0.78, 0.95].forEach((s) => this.en(`plank${s}`, BRAK + s, () => ljud.duns(0.22)));
+    this.en('snark', 10.75, () => ljud.mullra(1.1));
+    this.en('snark2', 12.05, () => ljud.mullra(1.2));
+    this.en('oga1', 12.55, () => ljud.lampa());
+    this.en('oga2', 12.95, () => ljud.lampa(1.25));
+    this.en('pigg', 14.8, () => ljud.pigg());
+    this.en('rullar', 16.1, () => ljud.mullra(1.7, 0.6));
+    this.en('stannar', 17.85, () => ljud.duns(0.5));
+    this.en('skall1', 21.6, () => (ljud.skall(true), this.hundar[0].ror.skall()));
+    this.en('host1', 22.05, () => ljud.host());
+    this.en('host2', 22.45, () => ljud.host(1.2));
+    this.en('skall2', 23.05, () => (ljud.skall(true), this.hundar[0].ror.skall()));
+    this.en('tut', 23.7, () => ljud.tuta());
+    this.en('skall3', 24.9, () => (ljud.skall(false), this.hundar[1].ror.skall()));
     // Motorn går på tomgång, tar i och försvinner bort över åkern.
     const t = this.t;
-    ljud.motor(t < 21.2 ? 0 : t < 22.2 ? 0.25 : blanda(0.6, 1, mjuk(t, 22.2, 24)), t < 21.2 ? 0 : 1 - mjuk(t, 24.5, 30.5));
+    ljud.motor(t < 22.8 ? 0 : t < 23.8 ? 0.25 : blanda(0.6, 1, mjuk(t, 23.8, 25.6)), t < 22.8 ? 0 : 1 - mjuk(t, 26.1, 32.1));
   }
   stang() {
     ljud.motor(0, 0);

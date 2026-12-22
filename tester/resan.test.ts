@@ -5,12 +5,13 @@ import { HUNDAR } from '../src/karaktarer';
 // Ljudet lyssnar på fönstret, som inte finns här.
 globalThis.addEventListener ??= (() => {}) as typeof addEventListener;
 const { Resan } = await import('../src/spelskarm/resan');
+const { STAKET } = await import('../src/spelskarm/staket');
 
-test('hundarna tar sig genom glipan och upp på traktorn utan att skära i något', () => {
-  const r = new Resan(HUNDAR), fel = new Map<string, number>(), p = new THREE.Vector3(), genom = [false, false];
+test('hundarna slår sönder staketet tillsammans och tar sig upp på traktorn utan att skära i något', () => {
+  const r = new Resan(HUNDAR), fel = new Map<string, number>(), p = new THREE.Vector3(), genom = [false, false], slog = [9, 9];
   /** Hur långt in i något ett hörn får komma. Pälsen är mjuk. */
   const MAN = 0.09;
-  for (let t = 0; t < 24; t += 1 / 30) {
+  for (let t = 0; t < 26; t += 1 / 30) {
     r.steg(1 / 30, 1920, 1080);
     r.scen.updateMatrixWorld(true);
     r.hundar.forEach(({ f, p: plats }, i) => {
@@ -20,11 +21,15 @@ test('hundarna tar sig genom glipan och upp på traktorn utan att skära i någo
         const a = o.geometry.attributes.position;
         for (let n = 0; n < a.count; n += 4) {
           p.fromBufferAttribute(a, n).applyMatrix4(o.matrixWorld);
-          if (Math.abs(p.z) < 0.12) {
+          if (r.staket.lage !== 'oppet') {
+            // Planket är helt: ingen får komma igenom, men nosen ska slå i.
+            slog[i] = Math.min(slog[i], p.z);
+            notera('staketet', 0.13 - p.z);
+          } else if (Math.abs(p.z) < 0.13) {
             genom[i] = true;
-            notera('staketet', Math.max(Math.abs(p.x) - 0.9, p.y - 1.8));
+            notera('hålets kant', Math.max(Math.abs(p.x) - STAKET.hal.b, p.y - STAKET.hal.h + 0.3));
           }
-          if (r.t < 14.3) continue;
+          if (r.t < 15.9) continue;
           r.traktor.kropp.worldToLocal(p);
           const inne = (...d: number[]) => Math.min(...d);
           for (const s of [-1, 1]) {
@@ -42,6 +47,7 @@ test('hundarna tar sig genom glipan och upp på traktorn utan att skära i någo
   }
   expect(Object.fromEntries([...fel].map(([k, v]) => [k, +v.toFixed(2)]))).toEqual({});
   expect(genom).toEqual([true, true]);
+  for (const z of slog) expect(z).toBeLessThan(0.35);
 }, 60000);
 
 test('scenen går hela vägen till slutet, även när någon hoppar över den', () => {

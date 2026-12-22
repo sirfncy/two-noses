@@ -1,0 +1,59 @@
+import * as THREE from 'three';
+import { boll, cyl, farga, ihop, lada, pa, ror, sak, slump, svarv } from './former';
+import { droppform } from './djur';
+
+const ROD = '#e4513f', VIT = '#fff6e2', TRA = '#d9a566', MORK = '#a8713f';
+
+/**
+ * Leksaksbåten som ska puttas i vattnet. Däcket ligger på y = 1 och kölen på y = -0.55, och fören pekar åt -z.
+ * I aktern sitter formen för den hund som orkar putta.
+ */
+export function byggBat(farg: string) {
+  // Skrovets kant sedd uppifrån, från aktern på babord sida runt fören och tillbaka.
+  const kant = new THREE.CatmullRomCurve3(([[-1.12, 1.62], [-1.34, 0.7], [-1.26, -0.5], [-0.78, -1.5], [0, -2.15], [0.78, -1.5], [1.26, -0.5], [1.34, 0.7], [1.12, 1.62]] as const).map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal').getPoints(48);
+  /** Kanten stiger mot fören, och skrovet smalnar av mot kölen. */
+  const lyft = (z: number) => Math.max(0, -z - 0.2) ** 2 * 0.075;
+  const smal = (y: number) => 0.52 + 0.48 * Math.sqrt(Math.max(0, Math.min(1, (y + 0.55) / 1.5)));
+  const niva = [-0.55, -0.35, 0, 0.42, 0.78, 0.98, 1.12], p: number[] = [];
+  const v = (q: THREE.Vector3, y: number) => [q.x * smal(y), y + lyft(q.z) * ((y + 0.55) / 1.67), q.z * (0.4 + 0.6 * smal(y))];
+  for (let n = 0; n < niva.length - 1; n++) for (let i = 0; i < kant.length; i++) {
+    const a = kant[i], b = kant[(i + 1) % kant.length], [y0, y1] = [niva[n], niva[n + 1]];
+    p.push(...v(a, y0), ...v(b, y1), ...v(b, y0), ...v(a, y0), ...v(a, y1), ...v(b, y1));
+  }
+  for (let i = 1; i < kant.length - 1; i++) p.push(...v(kant[0], -0.55), ...v(kant[i], -0.55), ...v(kant[i + 1], -0.55));
+  const skrov = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  skrov.computeVertexNormals();
+  const dack = new THREE.Shape(kant.map((q) => new THREE.Vector2(q.x * 0.95, -q.z * 0.95)));
+  return sak(ihop([
+    farga(skrov, (_x, y, z) => { const h = y - lyft(z) * ((y + 0.55) / 1.67); return h > 0.75 && h < 1.0 ? VIT : ROD; }),
+    // Plankorna på däcket är samma form i flera ränder.
+    farga(new THREE.ShapeGeometry(dack, 12).rotateX(-Math.PI / 2).translate(0, 0.97, 0), TRA), ...[-0.75, -0.25, 0.25, 0.75].map((x) => pa(lada(0.05, 0.03, x * x > 0.3 ? 2 : 2.9, MORK, 0.01), x, 0.985, 0.1)),
+    ror(kant.map((q): [number, number, number] => [q.x, 1.12 + lyft(q.z), q.z]).filter((_, i) => i % 3 === 0), 0.1, VIT, 70), pa(lada(2.3, 0.2, 0.18, VIT, 0.06), 0, 1.12, 1.62),
+    // En vimpel i aktern, åt sidan så att den inte skymmer blomman.
+    pa(cyl(0.045, 0.055, 1.6, MORK, 8), -1.18, 1.85, 1.55), pa(farga(new THREE.ExtrudeGeometry(new THREE.Shape([[0, 0], [0, 0.54], [-0.95, 0.27]].map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.05, bevelEnabled: false }), '#ffd257'), -1.2, 2.08, 1.53),
+    pa(droppform(0.36, farg), 0, 0.36, 1.5, [-0.16, 0, 0], [1, 1, 0.4]),
+  ]), 0.06);
+}
+/** Slipen: två bräder ner till vattnet med rullar emellan, från z = 0 och `langd` meter mot -z. */
+export function byggSlip(langd: number) {
+  return sak(ihop([...[-0.85, 0.85].map((x) => pa(lada(0.36, 0.14, langd, '#c08a52', 0.04), x, 0.05, -langd / 2)), ...Array.from({ length: Math.ceil(langd / 1.35) }, (_, i) => pa(cyl(0.13, 0.13, 2.5, i % 2 ? '#a8713f' : '#96623a', 12), 0, 0.09, -0.4 - i * 1.35, [0, 0, Math.PI / 2]))]), 0.035);
+}
+/** Näckrosor på båda sidor om båtens väg. */
+export function byggNackrosor(fran: number, till: number) {
+  const g: THREE.BufferGeometry[] = [];
+  for (let n = 0, z = fran - 1.5; z > till + 1.5; n++, z -= 1.7) {
+    const s = n % 2 ? 1 : -1, x = s * (2.9 + slump(n, 3) * 3.4), r = 0.7 + slump(n, 4) * 0.5, a = slump(n, 5) * 6;
+    // Bladet är en låg skål med ett jack.
+    g.push(pa(farga(new THREE.CylinderGeometry(r, r * 0.94, 0.09, 22, 1, false, 0.25, Math.PI * 2 - 0.5), n % 3 ? '#5cb548' : '#79c95a'), x, -1.08, z, [0, a, 0]));
+    if (n % 2) g.push(pa(farga(new THREE.CylinderGeometry(r * 0.6, r * 0.56, 0.08, 18, 1, false, 0.25, Math.PI * 2 - 0.5), '#4da63a'), x + s * r * 1.35, -1.09, z + 0.5, [0, a + 2, 0]));
+    if (n % 3 === 1) for (const [antal, l, lut] of [[8, 0.42, 1.05], [6, 0.34, 0.6]] as const) for (let i = 0; i < antal; i++) g.push(pa(boll(l * 0.5, i % 2 ? '#ffc2d8' : '#ff9fc2', 9), x + Math.cos((i / antal) * 6.283) * l * 0.55 * Math.sin(lut), -0.9 + l * 0.35 * Math.cos(lut), z + Math.sin((i / antal) * 6.283) * l * 0.55 * Math.sin(lut), [0, -(i / antal) * 6.283, Math.PI / 2 - lut], [1.15, 0.28, 0.6]));
+    if (n % 3 === 1) g.push(pa(boll(0.13, '#ffd257', 9), x, -0.78, z, [0, 0, 0], [1, 0.7, 1]));
+  }
+  return sak(ihop(g), 0.03);
+}
+/** En liten fisk som hoppar. Nosen pekar åt +z. */
+export const byggFisk = (farg: string) => sak(ihop([
+  pa(svarv([[0, -0.62], [0.09, -0.5], [0.2, -0.15], [0.23, 0.15], [0.17, 0.42], [0, 0.58]], (_x, _y, z) => (z > 0.1 ? '#fff1d8' : farg), 16), 0, 0, 0, [Math.PI / 2, 0, 0], [0.75, 1, 1]),
+  pa(farga(new THREE.ConeGeometry(0.26, 0.4, 4), farg), 0, 0, -0.72, [Math.PI / 2, 0, 0], [0.25, 1, 1]), pa(farga(new THREE.ConeGeometry(0.13, 0.3, 4), farg), 0, 0.25, -0.05, [-0.5, 0, 0], [0.3, 1, 1.4]),
+  ...[-1, 1].map((s) => pa(boll(0.05, '#2b1c29', 8), s * 0.13, 0.06, 0.38)),
+]), 0.035);

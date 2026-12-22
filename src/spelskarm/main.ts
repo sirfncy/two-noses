@@ -1,5 +1,5 @@
 import qrcode from 'qrcode-generator';
-import { ansikte, benBild, handlingBild, kopplad, saknasBild, tappadBild } from '../bilder';
+import { benBild, kopplad, saknasBild, tappadBild } from '../bilder';
 import { INST } from '../installningar';
 import { HUNDAR } from '../karaktarer';
 import { arRumskod, kontrollAdress, slumpkod } from '../natverk/rum';
@@ -135,7 +135,8 @@ let lage: Lage = bana === yta ? 'spel' : 'start';
 let sparat: Sparat | null = bana === yta ? null : hamta(bana.id);
 /** Den som hoppar till slutet under bygget ska inte skriva över den riktiga sparningen. */
 let prov = false;
-let varld: Varld, fore: HundLage[] = [], rest = 0, oppning: Oppning | null = null, resa: Resan | null = null, resaOm = 0, rubrikTid = 0, laddar = false, framme = false;
+let varld: Varld, fore: HundLage[] = [], rest = 0, oppning: Oppning | null = null, resa: Resan | null = null, resaOm = 0, rubrikTid = 0, slutTid = 0, laddar = false, framme = false;
+let sist = performance.now();
 const kopia = () => varld.hundar.map((h): HundLage => ({ ...h }));
 
 async function bytVarld(s: Sparat | null) {
@@ -187,14 +188,15 @@ async function hoppaOver() {
   laddar = false;
   void tonaLjus(0, 1.1);
 }
-// ---------- Resan till nästa kapitel, när hundarna har ylat vid handsken ----------
-let skyltVisad = false, slutVisad = false;
+// ---------- Resan till nästa kapitel, när hundarna har ylat vid handsken och slutskärmen har visats ----------
+let skyltVisad = false;
 async function startaResa() {
   laddar = true;
   await tonaLjus(1, 0.5);
   resa = new Resan(HUNDAR);
   lage = 'resa';
-  skyltVisad = slutVisad = false;
+  el('slut').hidden = true;
+  skyltVisad = false;
   tangenter.glom();
   resa.steg(0, innerWidth, innerHeight);
   vy.ritaScen(resa);
@@ -219,24 +221,15 @@ function resansGang(r: Resan, dt: number, paus: boolean, tryck: boolean) {
     if (bana.nasta) visaRubrik(Resan.langd - r.t - 0.4, bana.nasta);
   }
   if (!paus) rubrikensGang(dt);
-  if (r.slut && !slutVisad) {
-    slutVisad = true;
-    visaSlut();
+  // Nästa kapitel är inte byggt än. Tills dess leder resan tillbaka till startskärmen, och telefonerna är kvar.
+  if (r.slut) {
+    laddar = true;
+    void tonaLjus(1, 0.8).then(() => location.reload());
   }
 }
 function slappResa() {
   resa?.stang();
   resa = null;
-}
-async function spelaIgen() {
-  laddar = true;
-  await tonaLjus(1, 0.3);
-  slappResa();
-  lage = 'spel';
-  await bytVarld(borjan(sparat));
-  rubriken();
-  vy.glidIn();
-  void tonaLjus(0, 1.1);
 }
 /** Skylten lyfter precis innan tiden är slut. */
 function rubrikensGang(dt: number) {
@@ -249,8 +242,18 @@ const rubriken = () => visaRubrik(sparat && sparat.skal > 0 ? 2.6 : 3.2);
 /** Trädgården ska vara ny redan nu: den syns genom luckan i slutet av öppningen. */
 async function startaOppning() {
   lage = 'oppning';
+  laddar = true;
+  // Startskärmen tonar först till ljus. Under tiden byggs hallen, så att inget hackar när bilden kommer fram.
+  el('ljus').style.opacity = '1';
+  await new Promise((ja) => setTimeout(ja, 650));
   if (sparat) await bytVarld((sparat = null));
   oppning = new Oppning(HUNDAR);
+  oppning.steg(0, innerWidth, innerHeight);
+  vy.ritaScen(oppning);
+  await new Promise((ja) => requestAnimationFrame(ja));
+  laddar = false;
+  sist = performance.now();
+  void tonaLjus(0, 2.4);
 }
 bana.scener.forEach((namn, n) => {
   const b = document.createElement('button');
@@ -262,6 +265,7 @@ bana.scener.forEach((namn, n) => {
     lage = 'spel';
     slappOppning();
     slappResa();
+    slutTid = resaOm = 0;
     await bytVarld(s);
   };
   el('scener').append(b);
@@ -275,19 +279,32 @@ function visaSkatt() {
   skattVisad = nyckel;
   el('skatt').innerHTML = `${varld.godis.size}<div class="nytt">${benBild}</div>`;
 }
+/** Kapitlet är klart: godiset räknas upp, benen tänds ett i taget och mätaren rullar tills nästa kapitel börjar. */
 function visaSlut() {
-  const iScen = (n: number) => bana.godis.filter((g) => g.scen === n).length, hittat = (n: number) => [...varld.godis].filter((g) => bana.godis[g].scen === n).length;
-  el('slut').innerHTML = `<div class="tra"><h2>${bana.nr} är klart!</h2><div class="tal">${varld.godis.size} <small>av ${bana.godis.length}</small></div>
-    <div class="guld">${bana.ben.map((_, i) => `<div class="${varld.ben.has(i) ? '' : 'tom'}">${benBild}</div>`).join('')}</div>
-    <div class="rutor">${bana.scener.map((s, n) => `<div class="bricka"><b>${hittat(n)} av ${iScen(n)}</b>${s}</div>`).join('')}</div><button>${varld.godis.size < bana.godis.length ? 'Leta vidare' : 'Spela igen'}</button></div>`;
-  el('slut').querySelector('button')!.onclick = () => void spelaIgen();
+  el('slut').innerHTML = `<div class="tra"><h2>${bana.nr} är klart!</h2>
+    <div class="tal"><span>0</span> <small>av ${bana.godis.length}</small></div>
+    <div class="guld">${INST.benEfter.map(() => `<div class="tom">${benBild}</div>`).join('')}</div><div class="matare" role="progressbar" aria-label="Nästa kapitel börjar snart"><i></i></div></div>`;
   el('slut').hidden = false;
+  slutTid = INST.slutTid;
+}
+function slutetsGang(dt: number) {
+  if (slutTid <= 0) return;
+  slutTid -= dt;
+  const gatt = INST.slutTid - slutTid, f = Math.min(1, Math.max(0, (gatt - 0.6) / 2.2)), antal = Math.round(varld.godis.size * (1 - (1 - f) ** 2));
+  el('slut').querySelector('.tal span')!.textContent = String(antal);
+  el('slut').querySelectorAll('.guld > div').forEach((ben, n) => {
+    if (antal < INST.benEfter[n] || !ben.classList.contains('tom')) return;
+    ben.classList.replace('tom', 'fick');
+    ljud.ben(n);
+  });
+  el('slut').querySelector<HTMLElement>('.matare i')!.style.width = `${Math.min(100, (gatt / INST.slutTid) * 100)}%`;
+  if (slutTid <= 0) void startaResa();
 }
 
 /** Allt som hände i reglerna blir ljud, ett litet moln och ibland en sparning. */
 const MOLN: Partial<Record<string, [string, number, number]>> = {
   blomma: ['#ffd257', 8, 3], plums: ['#d6f7ff', 16, 5], bubbla: ['#ffffff', 10, 3], knuffklar: ['#d6f7ff', 14, 4], morot: ['#8a5f30', 12, 4], godis: ['#ffd257', 5, 2.5], ben: ['#ffd257', 24, 6],
-  skal: ['#cfeefa', 8, 3.5], studs: ['#ffffff', 8, 3], pol: ['#7a5230', 4, 3], grav: ['#80522e', 10, 5], fynd: ['#ffd257', 14, 5], rulla: ['#6f4728', 14, 5], landat: ['#ffffff', 16, 4], valter: ['#8fd257', 14, 4], sak: ['#4d8fd6', 20, 5], yl: ['#ffd257', 40, 7], duns: ['#6fc045', 8, 3],
+  skal: ['#cfeefa', 8, 3.5], studs: ['#ffffff', 8, 3], pol: ['#7a5230', 4, 3], grav: ['#80522e', 10, 5], fynd: ['#ffd257', 14, 5], rulla: ['#6f4728', 14, 5], landat: ['#ffffff', 16, 4], avfard: ['#d6f7ff', 14, 4], valter: ['#8fd257', 14, 4], sak: ['#4d8fd6', 20, 5], yl: ['#ffd257', 40, 7], duns: ['#6fc045', 8, 3],
 };
 function handelser() {
   let ska = false;
@@ -324,17 +341,12 @@ function hjalpen(t: number) {
     return mal && Math.hypot(mal.x - h.x, mal.z - h.z) > 1.2 ? { fran: [h.x, Math.max(0, h.y), h.z] as [number, number, number], till: [mal.x, mal.z] as [number, number] } : null;
   });
   vy.spar.rita(linjer, t);
-  const yla = lage === 'spel' && varld.sakHittad && !varld.klar;
-  if (yla === el('uppdrag').hidden) {
-    el('uppdrag').hidden = !yla;
-    if (yla) el('uppdrag').innerHTML = `${HUNDAR.map((k) => `<div class="bricka">${ansikte(k)}</div><div class="bricka" style="background:${k.ljusFarg}">${handlingBild}</div>`).join('')}Yla ihop!`;
-  }
 }
 
 // ---------- Spelets slinga: fysiken i fasta steg, bilden så ofta skärmen vill ----------
 await bytVarld(borjan(sparat));
 const lugnt = matchMedia('(prefers-reduced-motion: reduce)');
-let sist = performance.now(), bilder = 0, fps = 0, fpsTid = sist;
+let bilder = 0, fps = 0, fpsTid = sist;
 
 function varv(t: number) {
   requestAnimationFrame(varv);
@@ -374,7 +386,9 @@ function varv(t: number) {
     visaSkatt();
     return;
   }
-  if (resaOm > 0 && !paus && (resaOm -= dt) <= 0) void startaResa();
+  if (resaOm > 0 && !paus && (resaOm -= dt) <= 0) visaSlut();
+  if (!paus) slutetsGang(dt);
+  if (laddar) return;
 
   if (!paus) rubrikensGang(dt);
   if (framme && !paus) {
@@ -437,11 +451,12 @@ void logga.framme.then(async () => {
     }
     (document.activeElement as HTMLElement | null)?.blur();
     start.classList.add('klar');
+    // Lite längre än toningen i stil.css.
     setTimeout(() => {
       logga.vila();
       el('avbrott').append(el('koppla'));
       start.remove();
-    }, 600);
+    }, 750);
   };
   const koppla = (val: Val) => {
     el('admin').hidden = true;

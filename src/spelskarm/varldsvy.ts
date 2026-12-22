@@ -3,8 +3,10 @@ import { INST } from '../installningar';
 import { brus } from '../karaktarer/pals';
 import { JORD, SKAL, skalX, kant, kanter, type Bana, type Block } from '../regler/bana';
 import type { JordLage, TungLage, Varld } from '../regler/varld';
+import { byggBat, byggFisk, byggNackrosor, byggSlip } from './bat';
 import { byggGroda, byggHumla, droppform, markring } from './djur';
 import { byggHandske } from './handske';
+import { heltStaket } from './staket';
 import { angsblomma, benform, blomform, BRUS, boll, cyl, dimma, type Farg, farga, glsl, ihop, kontur, konturform, lada, malat, malatMaterial, markfarg, markkontur, pa, piller, ring, ror, sak, skumfarg, slump, storblad, stra, svarv, tiden, vajande, vattenfarg } from './former';
 
 type G = THREE.BufferGeometry;
@@ -13,6 +15,8 @@ const BLA = '#2f8fe0', BARN = '#f2a91e', GULD = '#ffd257', LJUSBLA = '#9fdcf5';
 const STRAN = ['#4da63a', '#6fc045', '#3f9a3c'], BLAD = ['#ff8fb5', '#b48cf2', '#7cc0ff', '#ff9a6b'];
 /** Blommorna har samma färg som den hund som väcker dem. */
 const VACKT = { skall: ['#86b6ff', '#b7a0f7'], klibb: ['#ffb545', '#ff9360'] };
+/** Så blek är en blomma som är på väg att stänga sig. */
+const VISSEN = new THREE.Color('#8f7f70');
 const ANG = ['#fffdf4', '#ffd94a', '#ffb3cf', '#c9b3ff'], BUSK = ['#4a9d4a', '#62b04a', '#3d8f55'];
 const sken = (() => {
   const c = document.createElement('canvas');
@@ -276,6 +280,12 @@ gl_FragColor=vec4(f,1.);
     this.uppdatera.push((t) => (skyar.position.x = Math.sin(t * 0.012) * 14));
     this.fjarran.add(himmel, new THREE.Mesh(ihop(kullar), platt()), skyar);
     this.rot.add(this.fjarran);
+    if (b.staket !== undefined) {
+      // Samma plank som i resan till nästa kapitel. Bakom skymtar åkern, om någon ser över kanten.
+      const z = b.staket, aker = new THREE.Mesh(farga(new THREE.PlaneGeometry(110, 60, 110, 1).rotateX(-P / 2).translate(0, 0.03, -30.4), (x) => (Math.floor(x / 1) % 2 ? '#c99a5b' : '#b8874c')), malat);
+      this.lagg(heltStaket(16), 0, 0, z);
+      this.lagg(aker, 0, 0, z);
+    }
     // Portarna av blad glider upp.
     this.v.portar.forEach((q) => {
       const { block: k, knapp } = q.p;
@@ -322,11 +332,20 @@ gl_FragColor=vec4(f,1.);
       const vag = new THREE.Mesh(markring(b.r, b.tulpan ? 'bada' : vem), malat);
       g.add(krona, vag);
       this.lagg(g, b.x, b.y - 0.12, b.z);
-      let oppen = 0, lust = 0;
+      let oppen = 0, lust = 0, blek = 0, varBlek = true;
+      const ton = new THREE.Color();
       this.uppdatera.push((t, dt) => {
-        oppen += ((q.kvar > 0 ? 1 : 0) - oppen) * Math.min(1, dt * 9);
-        // Skakar en stund innan den stänger.
-        const skakar = q.kvar > 0 && q.kvar < 1.6 && !q.haller ? Math.sin(t * 22) * 0.05 : 0;
+        // Snart stänger den: bladen fälls ihop i tre ryck, färgen bleknar och den gungar mer och mer.
+        const varsel = Math.min(2.8, b.tid * 0.5), snart = q.kvar > 0 && !q.haller ? Math.max(0, 1 - q.kvar / varsel) : 0;
+        const ryck = snart * 3, trapp = Math.min(1, (Math.floor(ryck) + Math.min(1, (ryck % 1) * 3.5)) / 3);
+        oppen += ((q.kvar > 0 ? 1 - (snart && trapp * 0.55) : 0) - oppen) * Math.min(1, dt * 9);
+        blek += ((snart ? 0.25 + trapp * 0.6 : 0) - blek) * Math.min(1, dt * 7);
+        const skakar = snart ? Math.sin(t * 9) * (0.04 + trapp * 0.13) : 0;
+        if (blek > 0.004 || varBlek) {
+          varBlek = blek > 0.004;
+          for (let i = 0; i < n; i++) blad.setColorAt(i, ton.setRGB(1, 1, 1).lerp(VISSEN, blek));
+          blad.instanceColor!.needsUpdate = true;
+        }
         const mal = b.tulpan ? 0.55 : 0;
         for (let i = 0; i < n; i++) {
           d.rotation.set(-(1.35 - oppen * (1.35 - mal)), (i * 2 * P) / n, 0);
@@ -336,13 +355,14 @@ gl_FragColor=vec4(f,1.);
         blad.instanceMatrix.needsUpdate = true;
         krona.rotation.z = skakar;
         // Når skallet hit guppar knoppen, och vågen runt den växer.
-        const redo = oppen < 0.5 && !(b.blockas && !this.v.tung(b.blockas).klar);
+        const redo = q.kvar <= 0 && oppen < 0.5 && !(b.blockas && !this.v.tung(b.blockas).klar);
         lust += ((redo && this.lockar(b.x, b.z, INST.forma.radie + b.r, (k) => k.formaga === vem) ? 1 : 0) - lust) * Math.min(1, dt * 5);
         krona.scale.setScalar(0.62 + oppen * 0.38 + lust * Math.sin(t * 7) * 0.05);
-        vag.scale.setScalar(1 + lust * Math.sin(t * 7) * 0.07);
+        // Ringen växer fram igen medan den stänger, för nu går den att väcka på nytt.
+        vag.scale.setScalar((redo ? 1 : 0.55 + trapp * 0.45) * (1 + lust * Math.sin(t * 7) * 0.07));
         vag.rotation.y = t * 0.25;
         krona.position.y = b.tulpan ? 0.25 : (1 - oppen) * -0.15;
-        vag.visible = redo;
+        vag.visible = redo || snart > 0;
         vag.position.y = b.tulpan ? 0.2 : 0.1;
         g.position.x = b.x + q.dx;
       });
@@ -384,14 +404,22 @@ gl_FragColor=vec4(f,1.);
         const m = new THREE.Mesh(new THREE.SphereGeometry(t.r, 24, 18), new THREE.MeshToonMaterial({ color: '#c6f0fd', transparent: true, opacity: 0.82 }));
         m.add(new THREE.Mesh(konturform(new THREE.SphereGeometry(t.r, 24, 18).toNonIndexed()), kontur(0.07)), new THREE.Mesh(pa(boll(0.24, '#fff', 8), -0.5, 0.6, 0.95), malat), new THREE.Mesh(ring(t.r * 1.01, 0.09, band).rotateX(P / 2), malat));
         g = m;
+      } else if (t.utseende === 'bat') {
+        g = byggBat(band);
+        this.lagg(byggSlip(t.z - t.till[1] - 0.9), t.x, 0, t.z + 1.9);
+        this.vattenliv(q);
       } else
         g = sak(ihop([pa(svarv([[0, 0], [t.r * 0.72, 0], [t.r * 0.78, 0.08], [t.r * 0.96, t.h - 0.55], [t.r * 1.06, t.h - 0.5], [t.r * 1.1, t.h - 0.4], [t.r * 1.1, t.h - 0.08], [t.r * 1.04, t.h], [t.r * 0.94, t.h], [t.r * 0.9, t.h - 0.06], [0, t.h - 0.02]], (x, y, z) => (y > t.h - 0.1 && Math.hypot(x, z) < t.r * 0.92 ? '#6b4226' : y > t.h - 0.52 ? '#e58d5f' : '#d9774a'), 30), 0, -t.h / 2, 0), pa(ring(t.r * 0.9, 0.1, band), 0, 0, 0, [P / 2, 0, 0])]), 0.06);
-      const r = t.blir === 'bro' ? 1 : t.h / 2;
+      const r = t.blir === 'bro' ? 1 : t.utseende === 'bat' ? 0.76 : t.h / 2;
       this.lagg(g, q.x, r, q.z);
+      const bit = this.bitar.at(-1)!;
       const [tx, tz] = t.till, langd = Math.hypot(tx - t.x, tz - t.z) || 1, orkar = (k: { storlek: string }) => t.behov === 'bada' || k.storlek === t.behov;
+      // Var hunden ska sitta i båten visas med dess egen form på däcket.
+      const platser = t.farja ? (['skall', 'klibb'] as const).map((form) => { const m = new THREE.Mesh(markring(0.5, form), malat); m.position.set(form === this.v.typer[0].formaga ? -0.55 : 0.55, 1.04, 0.1); g.add(m); return m; }) : [];
       let lust = 0;
       this.uppdatera.push((time, dt) => {
         const f = Math.min(1, dt * 6), p = g.position;
+        bit.z = p.z; // båten åker långt från sin startplats
         let y = r;
         if (q.klar && t.blir === 'sten') y = 0.25 - t.h / 2;
         if (q.klar && t.blir === 'bort') y = -4;
@@ -407,8 +435,44 @@ gl_FragColor=vec4(f,1.);
         }
         p.y += (y - p.y) * f;
         if (t.utseende === 'droppe') g.rotation.x = p.z * 0.7;
+        if (t.farja && q.klar) this.gupp(q, g, platser, time, dt);
         g.scale.setScalar(1 + (q.knuffas ? Math.sin(time * 14) * 0.015 : 0));
       });
+    });
+  }
+
+  /** Båten guppar i vattnet. Medan den väntar pulserar platserna på däcket, och när den åker skummar det bakom den. */
+  private gupp(q: TungLage, g: THREE.Object3D, platser: THREE.Mesh[], t: number, dt: number) {
+    const aker = q.over > 0 && q.over < 1, k = aker ? 2 : 1;
+    g.rotation.set(Math.sin(t * 1.3) * 0.02 * k, 0, Math.sin(t * 1.7) * 0.03 * k);
+    platser.forEach((m, i) => {
+      const h = this.v.hundar[i];
+      m.visible = !q.over && !(h.y > 0.1 && Math.hypot(h.x - q.x, h.z - q.z) < q.t.r + 0.1);
+      m.scale.setScalar(1 + Math.sin(t * 5 + i) * 0.1);
+    });
+    this.skumTid -= dt;
+    if (!aker || this.skumTid > 0) return;
+    this.skumTid = 0.12;
+    for (const s of [-1, 1]) this.puff(q.x + s * 0.8, -0.95, q.z + 1.7, '#e4f9fd', 1, 1.6);
+  }
+  private skumTid = 0;
+  /** Näckrosor längs båtens väg, och tre fiskar som skuttar bredvid medan den åker. */
+  private vattenliv(q: TungLage) {
+    const [x, z] = q.t.till, till = q.t.farja![1];
+    this.lagg(byggNackrosor(z, till), x, 0, 0);
+    Object.assign(this.bitar.at(-1)!, { z: (z + till) / 2, d: z - till });
+    const fiskar = ['#ff8f4d', '#ffc23d', '#ff7a6b'].map((f, i) => ({ g: this.lagg(byggFisk(f), x, -9, z), fran: 0.12 + i * 0.24, s: i % 2 ? 1 : -1, uppe: false }));
+    fiskar.forEach((_, i) => Object.assign(this.bitar.at(-1 - i)!, { z: (z + till) / 2, d: z - till }));
+    this.uppdatera.push(() => {
+      for (const f of fiskar) {
+        const k = q.over > 0 && q.over < 1 ? (q.over - f.fran) / 0.17 : -1, uppe = k > 0 && k < 1, fx = q.t.till[0] + f.s * (2.1 + k * 0.9), fz = z + (till - z) * (f.fran + 0.1) - 1.5 - k * 2.6;
+        if (uppe !== f.uppe) this.puff(fx, -0.95, fz, '#e4f9fd', 7, 3);
+        f.uppe = uppe;
+        f.g.visible = uppe;
+        f.g.scale.setScalar(1.25);
+        f.g.position.set(fx, -1.1 + Math.sin(k * P) * 2.2, fz);
+        f.g.rotation.set(-Math.cos(k * P) * 1.1, P - f.s * 0.33, 0, 'YXZ');
+      }
     });
   }
 
@@ -832,14 +896,51 @@ gl_FragColor=vec4(f,1.);
       g.scale.setScalar(1.35);
       this.lagg(g, k.x, 0, k.z);
       let gladje = 0;
+      /** 0 = uppe och 1 = nertryckt. Ett lugnt tryck varannan sekund. */
+      const tryck = (t: number) => { const f = (t * 0.55) % 1; return f < 0.16 ? f / 0.16 : f < 0.3 ? 1 : f < 0.5 ? 1 - (f - 0.3) / 0.2 : 0; };
       this.uppdatera.push((t, dt) => {
         // Den vinkar lite med fingrarna i vinden tills hundarna är där, och hoppar till när de hittar den.
         gladje = this.v.sakHittad ? gladje + dt : 0;
         const hopp = Math.max(0, Math.sin(Math.min(1, gladje / 0.55) * P));
         g.position.y = hopp * 0.9 + (this.v.sakHittad ? 0 : Math.max(0, Math.sin(t * 2.4)) * 0.16);
         g.rotation.set(this.v.sakHittad ? 0 : Math.max(0, Math.sin(t * 2.4)) * 0.07, P * 0.86 + Math.sin(t * 1.1) * 0.03 + hopp * 0.4, 0);
+        // Den trycks ihop i takt med knapparna ovanför.
+        const s = gladje > 0.9 && !this.v.klar ? tryck(t) * 0.09 : 0;
+        g.scale.set(1.35 * (1 + s), 1.35 * (1 - s * 2.4), 1.35 * (1 + s));
       });
+      this.knappar(k.x, k.z, () => gladje, tryck);
     }
+  }
+  /** Två handlingsknappar över saken, en för varje hund, som trycks ner samtidigt: gör det här, tillsammans. Den som nyss har tryckt lyser upp. */
+  private knappar(x: number, z: number, hittad: () => number, tryck: (t: number) => number) {
+    const alla = (['skall', 'klibb'] as const).map((f, i) => {
+      const farg = f === 'skall' ? BLA : BARN, g = new THREE.Group(), kropp = new THREE.Group();
+      // Tassen är densamma som på telefonens knapp. Ringen är hundens form.
+      const tass = (y: number, s: number, c: string) => ihop([[0, 0.2, 0.3], [-0.38, -0.1, 0.125], [-0.14, -0.32, 0.14], [0.14, -0.32, 0.14], [0.38, -0.1, 0.125]].map(([tx, tz, r]) => pa(cyl(r + s, r + s, 0.05, c, 16), tx, y, tz, [0, 0, 0], tz > 0 ? [1.15, 1, 0.9] : [1, 1, 1.2])));
+      kropp.add(sak(ihop([pa(cyl(0.86, 0.9, 0.24, '#f7b52a', 34), 0, 0, 0), pa(cyl(0.74, 0.78, 0.08, '#ffd766', 34), 0, 0.13, 0), tass(0.18, 0.055, '#3a220d'), tass(0.21, 0, '#fffaf0')]), 0.05));
+      const ringen = new THREE.Mesh(markring(1.12, f), malat);
+      g.add(kropp, ringen);
+      // Lutad mot kameran.
+      g.rotation.x = 0.72;
+      return { g: this.lagg(g, x + (i ? 1.25 : -1.25), 0, z), kropp, ringen, farg, sett: -1, lyser: 0, fram: 0, hund: this.v.typer.findIndex((q) => q.formaga === f) };
+    });
+    this.uppdatera.push((t, dt) => {
+      const visa = hittad() > 0.7 && !this.v.klar;
+      for (const q of alla) {
+        const antal = this.v.hundar[q.hund].antalFormaga;
+        if (antal !== q.sett && q.sett >= 0 && visa) (q.lyser = 1), this.puff(q.g.position.x, 2.9, z, q.farg, 8, 3);
+        q.sett = antal;
+        q.lyser = Math.max(0, q.lyser - dt / INST.samtidigt);
+        q.fram += ((visa ? 1 : 0) - q.fram) * Math.min(1, dt * 9);
+        q.g.visible = q.fram > 0.02;
+        const ner = Math.max(tryck(t), q.lyser);
+        q.g.position.y = 2.75 + Math.sin(t * 1.6) * 0.05;
+        q.g.scale.setScalar(q.fram * (1 + q.lyser * 0.22));
+        q.kropp.position.y = 0.2 - ner * 0.32;
+        q.ringen.scale.setScalar(1 + ner * 0.14);
+        q.ringen.rotation.y = t * 0.25;
+      }
+    });
   }
   private studs: { g: THREE.Object3D; x: number; z: number; f: number }[] = [];
   private grodor: { d: ReturnType<typeof byggGroda>; fint: THREE.Object3D[]; x: number; z: number; f: number; styrs: boolean }[] = [];

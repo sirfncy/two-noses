@@ -25,6 +25,10 @@ export const INST = {
   bubbla: { spricker: 4, nudda: 1.7 }, // s och m
   isarMax: 22, // m mellan hundarna
   humla: { fart: 5, sidled: 5.5, hojdled: 4.5, hjalpEfter: 8 },
+  slutTid: 8, // s som slutskärmen visas innan nästa kapitel börjar av sig själv
+  benEfter: [30, 60, 90], // godis som ger ett, två och tre ben på slutskärmen
+  batTid: 6.5, // s som båten tar på sig över vattnet
+  grodhopp: 0.6, // s mellan grodans hopp när någon har skällt på den
   vaxtTid: 2.5, // s vatten per morot
   hjalp: { sparEfter: 45, bildEfter: 90 }, // s utan framsteg
   /** Var bilden börjar blekna och var allt är borta, i meter från kameran. Det som inte syns ritas inte. */

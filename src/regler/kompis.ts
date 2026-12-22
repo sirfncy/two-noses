@@ -49,7 +49,7 @@ export class Kompis {
     if (this.pagar === m.id) {
       if (avst > K.narvaro) this.pagar = '';
     } else {
-      this.vantat = avst < K.borjaNara ? this.vantat + 1 : 0;
+      this.vantat = avst < K.borjaNara ? this.vantat + (m.direkt ? steg(K.borjaEfter) + 1 : 1) : 0;
       if (this.vantat > steg(K.borjaEfter)) (this.pagar = m.id), (this.vantat = 0);
     }
     return this.pagar === m.id;
@@ -60,7 +60,7 @@ export class Kompis {
     const jag = v.hundar[i], van = v.hundar[i ? 0 : 1];
     const trangt = [
       ...v.blommor.filter((q) => !q.b.tulpan && !q.b.rot).map((q) => ({ x: q.b.x + q.dx, z: q.b.z, r: q.b.r })),
-      ...v.tunga.filter((q) => q.klar && q.t.blir === 'sten').map((q) => ({ x: q.x, z: q.z, r: q.t.r })),
+      ...v.tunga.filter((q) => q.klar && q.t.blir === 'sten' && !q.t.farja).map((q) => ({ x: q.x, z: q.z, r: q.t.r })),
       ...v.morotter.map((q) => q.m),
     ].find((q) => Math.hypot(mal.x - q.x, mal.z - q.z) < q.r * 0.8);
     return trangt && !mal.gor && van.z > trangt.z - trangt.r ? { x: jag.x, z: jag.z } : mal;

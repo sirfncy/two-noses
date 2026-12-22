@@ -119,9 +119,10 @@ const DELAR = {
     // Två fingrar samtidigt på B. Samtidigt förmågan på A.
     await fb.ner(1, 150, 180);
     await fb.dra(1, 150, 120);
+    const hoppet = await b.locator('.falt.hopp').boundingBox();
     const hopp0 = (await hund(s, 1)).antalHopp, f0 = (await hund(s, 0)).antalFormaga;
     await Promise.all([
-      (async () => { for (let i = 0; i < 5; i++) { await fb.ner(2, 560, 260); await vanta(60); await fb.upp(2); await vanta(640); } })(),
+      (async () => { for (let i = 0; i < 5; i++) { await fb.ner(2, hoppet.x + hoppet.width / 2, hoppet.y + hoppet.height / 2); await vanta(60); await fb.upp(2); await vanta(640); } })(),
       (async () => { for (let i = 0; i < 5; i++) { await fa.ner(2, 560, 180); await vanta(50); await fa.upp(2); await vanta(900); } })(),
     ]);
     const hopp = (await hund(s, 1)).antalHopp - hopp0, f = (await hund(s, 0)).antalFormaga - f0;
@@ -349,7 +350,12 @@ const DELAR = {
       return q.klar;
     }, 170000);
     kolla('datorn och en spelare klarar hela trädgården', klar !== null, `${((Date.now() - t0) / 1000).toFixed(0)} s, sist ${sist}, lägst ${lagst} bilder/s, flest ${flest} ritanrop`);
-    // Resan till nästa kapitel spelas av sig själv och går att hoppa över med en knapp.
+    // Först räknas benen, sedan går spelet vidare av sig självt. Resan går att hoppa över med en knapp.
+    kolla('slutskärmen visas i trädgården', (await tills(() => s.locator('#slut').isVisible(), 6000)) !== null && !(await s.evaluate(() => window.tvaNosar.resa)));
+    await vanta(4000);
+    await s.screenshot({ path: `${bilder}30b-slut.png` });
+    const ben = await s.evaluate(() => ({ antal: +document.querySelector('#slut .tal span').textContent, av: window.tvaNosar.varld.godis.size, lyser: document.querySelectorAll('#slut .fick').length, knappar: document.querySelectorAll('#slut button').length }));
+    kolla('slutskärmen räknar rätt och har ingen knapp', ben.antal === ben.av && ben.lyser === [30, 60, 90].filter((q) => ben.av >= q).length && !ben.knappar, JSON.stringify(ben));
     kolla('resan till nästa kapitel börjar efter ylet', (await tills(() => s.evaluate(() => window.tvaNosar.resa?.t > 1), 12000)) !== null);
     await s.screenshot({ path: `${bilder}31-resan.png` });
     await tills(async () => (rakna(await s.evaluate(() => window.tvaNosar.info())), s.evaluate(() => window.tvaNosar.resa.t > 13)), 20000);
@@ -359,9 +365,8 @@ const DELAR = {
     await vanta(900);
     await s.screenshot({ path: `${bilder}33-skylten.png` });
     rakna(await s.evaluate(() => window.tvaNosar.info()));
-    kolla('slutbilden visas', (await tills(() => s.locator('#slut').isVisible(), 12000)) !== null);
+    kolla('spelet kommer tillbaka till startskärmen', (await tills(() => s.locator('#nytt').isVisible().catch(() => false), 25000)) !== null && !(await s.locator('#fortsatt').isVisible()));
     kolla('bilden är lätt nog att rita', flest <= 200 && tungast <= 800000, `${flest} ritanrop, ${tungast} trianglar`);
-    await s.screenshot({ path: `${bilder}34-slut.png` });
   },
 
   // Telefonen skannar innan spelskärmen är framme, till exempel medan datorn laddar om sidan.

@@ -33,6 +33,8 @@ const ROLL: Record<keyof typeof UT, Roll> = {
   barn: { pat: 3.4, vrid: 1.25, talar: [5.6, 6.9], lyssnar: [0, 0], vinkarm: 0, barn: true },
   matte: { pat: 3.6, vrid: 0.55, talar: [4.2, 6.3], lyssnar: [1.5, 3.3], vinkarm: 1 },
 };
+/** Så långt före den första rörelsen bilden börjar tona fram, i sekunder. */
+const FORE = 1.4;
 /** Allt efter att den sista har gått ut räknas från den här tiden, i sekunder. */
 const EFTER = 0.8;
 
@@ -43,7 +45,7 @@ const AKER = [20.4, 25];
 /** Var hallens golv ligger i trädgården. Dörren hamnar 20 meter bakom hundarna, mitt på gången. */
 const PLATS = new THREE.Vector3(-0.69, 0.1, 27.95);
 /**
- * Öppningen, 26 sekunder: husse, matte och barnet går ut och stänger dörren. Hundarna lägger sig en stund, reser sig och springer ut genom luckan.
+ * Öppningen, 27 sekunder: husse, matte och barnet går ut och stänger dörren. Hundarna lägger sig en stund, reser sig och springer ut genom luckan.
  * Hallen ligger tom en stund medan luckan gungar klart. Sedan åker kameran ut samma väg och vidare till sin plats i spelet, utan klipp:
  * genom luckan syns den riktiga trädgården, se `flyg` och `Vy.rita`.
  */
@@ -52,7 +54,7 @@ export class Oppning {
   static readonly efter = EFTER;
   readonly scen = new THREE.Scene();
   readonly kam = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
-  t = 0;
+  t = -FORE;
   readonly dorr = new THREE.Group();
   readonly lucka: THREE.Group;
   private sving = { v: 0, fart: 0 };
@@ -237,7 +239,7 @@ export class Oppning {
         // Armbågen: lätt böjd när de går, gester när de pratar, och hela underarmen i vinkningen.
         p.underarmar[n].rotation.set(-(0.14 + i * 0.28 + Math.max(0, -fram) * 0.45 + k2 * (0.3 + Math.sin(t * 7 + 0.8) * 0.24) + ror * (1.05 + Math.sin(t * 5.3) * 0.4)) * (1 - v2), 0, s * v2 * (1.1 + Math.sin(t * 9) * 0.42));
       });
-      p.ogon.scale.y = (t * 0.36 + (si > 0 ? 0.1 : 0.55)) % 1 < 0.045 ? 0.12 : 1;
+      p.ogon.scale.y = ((t + 9) * 0.36 + (si > 0 ? 0.1 : 0.55)) % 1 < 0.045 ? 0.12 : 1;
       p.mun.visible = !!liten || prat > 0.5;
       p.mun.scale.y = prat > 0.5 ? 0.25 + Math.abs(Math.sin(t * 9.5)) * 0.85 : 0.75 + iver * 0.3;
     };
@@ -271,12 +273,14 @@ export class Oppning {
       ror.steg({ fart: springer ? 1 : vander ? 0.35 : 0, ligger, titta: springer || ligger > 0.2 ? null : { sida: Math.atan2(Math.sin(v), Math.cos(v)), upp: Math.atan2(upp - 1.4, Math.hypot(dx, dz)) } }, dt);
       f.g.visible = l < 1;
     });
-    // Kameran: hallen, lite närmare när hundarna vilar, och efter dem mot luckan. Den stannar en stund innan den åker ut, se flyg.
+    // Kameran börjar nära hundarna och glider lugnt bakåt tills alla syns.
+    const start = 1 - mjuk(t, -FORE, 4.4);
+    // Sedan: hallen, lite närmare när hundarna vilar, och efter dem mot luckan. Den stannar en stund innan den åker ut, se flyg.
     const vila = mjuk(d, 12.2, 14.2) * (1 - mjuk(d, 15.6, 16.6)), nara = mjuk(d, 16.45, 18.25), bort = Math.max(1, 1.5 / (bredd / hojd));
     this.kam.aspect = bredd / hojd;
     if (!this.flyger) {
-      this.kam.position.set(0, 3.6 - nara * 1.6 - vila * 0.5, (10 - vila * 1.6 - nara * 4.2) * bort);
-      this.kam.lookAt(0, 1.9 - nara * 0.9 - vila * 0.7, -2.5 + vila * 1.5);
+      this.kam.position.set(0, 3.6 - nara * 1.6 - vila * 0.5 - start * 1.1, (10 - vila * 1.6 - nara * 4.2 - start * 2.6) * bort);
+      this.kam.lookAt(0, 1.9 - nara * 0.9 - vila * 0.7 - start * 0.35, -2.5 + vila * 1.5);
       this.stod.p.copy(this.kam.position);
       this.stod.q.copy(this.kam.quaternion);
     }

@@ -69,13 +69,15 @@ function voff(liten: boolean, om = 0, styrka = 1) {
     ror.connect(f).connect(g).connect(kurva);
   }
   slut.gain.setValueAtTime(0.0001, t);
-  slut.gain.exponentialRampToValueAtTime(0.75 * styrka, t + 0.018);
-  slut.gain.setValueAtTime(0.75 * styrka, t + l * 0.45);
+  slut.gain.exponentialRampToValueAtTime(SKALL * styrka, t + 0.018);
+  slut.gain.setValueAtTime(SKALL * styrka, t + l * 0.45);
   slut.gain.exponentialRampToValueAtTime(0.0001, t + l + 0.04);
   kurva.connect(slut).connect(ut);
   brus(0.07, liten ? 3200 : 1500, 0.35 * styrka, om);
   brus(0.12, liten ? 2200 : 900, 0.16 * styrka, om + l * 0.75);
 }
+/** Musikens styrka mot allt annat, och skallens. */
+const MUSIK = 1.4, SKALL = 0.55;
 /** Trädgårdens musik. Startar först när någon har tryckt på något, som webbläsaren kräver. */
 let musiken: { ljud: HTMLAudioElement; niva: GainNode; mal: number } | null = null;
 function musik(mal: number) {
@@ -89,7 +91,7 @@ function musik(mal: number) {
   }
   if (musiken.mal !== mal) {
     musiken.mal = mal;
-    musiken.niva.gain.setTargetAtTime(mal * 0.9, ctx.currentTime, 0.8);
+    musiken.niva.gain.setTargetAtTime(mal * MUSIK, ctx.currentTime, 0.8);
   }
   if (mal && musiken.ljud.paused) void musiken.ljud.play().catch(() => {});
   if (!mal && musiken.niva.gain.value < 0.005) musiken.ljud.pause();
@@ -137,10 +139,14 @@ export const ljud = {
   /** Husse visslar långt borta. */
   vissling: (om = 0) => (tonen(1150, 1500, 0.3, { typ: 'sine', styrka: 0.07, om }), tonen(1500, 1150, 0.5, { typ: 'sine', styrka: 0.07, om: om + 0.35 })),
   duns: (styrka = 0.7) => (tonen(120, 45, 0.25, { typ: 'sine', styrka }), brus(0.2, 500, styrka)),
+  /** Trä som spricker. n är hur många smällar. */
+  knak: (n: number) => { for (let i = 0; i < n; i++) (brus(0.045, 1500 + Math.random() * 2600, 0.55, i * 0.035 + Math.random() * 0.05), tonen(520 + Math.random() * 500, 160, 0.06, { typ: 'square', styrka: 0.07, om: i * 0.04 })); },
   klick: () => (brus(0.04, 3000, 0.4), brus(0.05, 1800, 0.4, 0.09)),
   steg: () => brus(0.06, 700, 0.12),
   bil: () => (tonen(55, 95, 1.1, { typ: 'sawtooth', styrka: 0.1 }), tonen(95, 60, 1.8, { typ: 'sawtooth', styrka: 0.07, om: 1.1 })),
   prat: (hz: number, n: number) => { for (let i = 0; i < n; i++) tonen(hz * (0.9 + Math.random() * 0.3), hz, 0.1, { typ: 'square', styrka: 0.035, om: i * 0.13 }); },
+  /** Ett ben tänds på slutskärmen, i en stigande treklang. */
+  ben: (n: number) => (tonen([523, 659, 784][n], [523, 659, 784][n], 0.5, { styrka: 0.22 }), tonen([1047, 1319, 1568][n], [1047, 1319, 1568][n], 0.35, { styrka: 0.1, om: 0.05 })),
   fanfar: () => [523, 659, 784, 1047].forEach((h, i) => tonen(h, h, 0.45, { styrka: 0.22, om: i * 0.14 })),
 };
 export function spelaHandelse(h: Handelse, liten: boolean) {
@@ -167,6 +173,8 @@ export function spelaHandelse(h: Handelse, liten: boolean) {
     ombord: () => tonen(200, 300, 0.25, { typ: 'sawtooth', styrka: 0.1 }),
     duns: () => ljud.duns(0.25),
     landat: () => ljud.duns(0.4),
+    // Båten glider ut: ett mjukt plask och kluckande vågor.
+    avfard: () => (brus(0.6, 700, 0.35), [0.5, 1.3, 2.1, 2.9].forEach((om) => tonen(300, 190, 0.16, { typ: 'sine', styrka: 0.13, om }))),
     sak: ljud.fanfar,
     yl: () => (ljud.yl(620), ljud.yl(410, 0.12)),
     // Den stora ärtskidan knakar till, faller och landar med en duns.
