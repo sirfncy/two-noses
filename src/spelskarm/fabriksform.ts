@@ -74,13 +74,11 @@ export function virvel(r: number, tjock: number, { farger = ROD_VIT, rander = 4,
     return [new THREE.Vector3(Math.cos(a) * ro * r, Math.sin(a) * ro * r, Math.cos(f) * t), new THREE.Vector3((Math.cos(a) * ro) / r, (Math.sin(a) * ro) / r, Math.cos(f) / t).normalize()];
   }, (j) => farger[Math.floor(j * bit + 1e-6) % farger.length]);
 }
-/** En inslagen karamell: ett randigt klot med två strutar av papper. Ligger längs x. */
-export function karamell(r: number, farger: readonly string[] = [TON.rosamork, '#ffd3df']): G {
-  const strut = (s: number) => {
-    const N = 14, rad = (ro: number, x: number, vag: number): P3[] => Array.from({ length: N }, (_, i) => { const a = (i / N) * 2 * P; return [s * (x + (i % 2 ? vag : -vag)), Math.cos(a) * ro, Math.sin(a) * ro]; });
-    return farga(hud([rad(r * 0.16, r * 0.92, 0), rad(r * 0.34, r * 1.25, r * 0.03), rad(r * 0.7, r * 1.62, r * 0.13), rad(r * 0.62, r * 1.58, r * 0.13), rad(r * 0.1, r * 1.2, 0)], true, false), (x) => (Math.abs(x) > r * 1.5 ? farger[1] : farger[0]));
-  };
-  return ihop([virvel(r, r * 2, { farger, rander: 3, vrid: 0.8, n: 8, sidor: 18 }).rotateY(P / 2), strut(1), strut(-1)]);
+/** En inslagen karamell: ett randigt klot med två strutar av papper. Ligger längs x. En `stor` har fler ränder och mjuka veck i pappret. */
+export function karamell(r: number, farger: readonly string[] = [TON.rosamork, '#ffd3df'], stor = false): G {
+  const N = stor ? 36 : 14, veck = stor ? 9 : 7, kant = stor ? [[0.16, 0.9, 0], [0.44, 1.32, 0.03], [0.74, 1.62, 0.08], [0.77, 1.69, 0.08], [0.66, 1.65, 0.08], [0.1, 1.2, 0]] : [[0.16, 0.92, 0], [0.34, 1.25, 0.03], [0.7, 1.62, 0.13], [0.62, 1.58, 0.13], [0.1, 1.2, 0]];
+  const strut = (s: number) => farga(hud(kant.map(([ro, x, vag]) => Array.from({ length: N }, (_, i): P3 => { const a = (i / N) * 2 * P, v = Math.cos(a * veck) * vag, q = r * ro * (stor ? 1 + v : 1); return [s * r * (x - v), Math.cos(a) * q, -s * Math.sin(a) * q]; })), true, false), (x) => (Math.abs(x) > r * 1.5 ? farger[1] : farger[0]));
+  return ihop([virvel(r, r * 2, stor ? { farger, rander: 5, vrid: 1.5, n: 12, sidor: 50 } : { farger, rander: 3, vrid: 0.8, n: 8, sidor: 18 }).rotateY(P / 2), strut(1), strut(-1)]);
 }
 /** En klubba på pinne, h hög. Skivan tittar åt +z. */
 export const klubba = (r: number, h: number, farger: readonly string[] = ROD_VIT, rander = 4) => ihop([pa(cyl(r * 0.1, r * 0.1, h, TON.gradde, 8), 0, h / 2, 0), pa(virvel(r, r * 0.46, { farger, rander, vrid: 2.4, n: 9 }), 0, h + r * 0.75, 0)]);

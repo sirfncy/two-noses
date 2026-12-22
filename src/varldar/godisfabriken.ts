@@ -91,7 +91,8 @@ const data: Fabriksdata = {
   snodd: { x: 0, z: -274, till: [0, 0, -290.8], matta: { b: 4, fran: -290.4, till: -276.6 } },
   deg: { x: 0, b: 13, fran: -297, till: -306, flik: [-3.6, -296.6] },
   maskin: {
-    ...M, mage: [6.4, 2.9], knapp: [0, M.z + 6.6], vaknar: -304, golv: [11, -309.5, -330.5],
+    ...M, mage: [6.4, 2.9], fastnat: [[-2.2, M.z - 4.6, 1.5], [2.2, M.z - 4.6, 1.5], [-1.3, M.z - 6.9, 1.3], [1.35, M.z - 6.9, 1.25], [0, M.z - 4.1, 1.05]], stod: [[-4.2, M.z - 0.38, 0.3], [4.2, M.z - 0.38, 0.3]],
+    knapp: [0, M.z + 6.6], vaknar: -304, golv: [11, -309.5, -330.5],
     armar: [{ sort: 'slar', x: -6.4, z: -316, axel: [-4.6, 5.4, M.z + 2.6] }, { sort: 'snor', x: 6.6, z: -317.6, axel: [4.6, 5.4, M.z + 2.6] }, { sort: 'lockas', x: -8.4, z: -326, axel: [-5.8, 2.7, M.z + 1.8] }, { sort: 'lyfter', x: 8.4, z: -327, axel: [5.8, 2.9, M.z + 1.8] }],
     // Fylls i när godiset är uppräknat.
     regn: [],

@@ -29,6 +29,10 @@ export interface Maskindata {
   z: number;
   /** Magens radie: uppblåst av deg, och efter rapen. */
   mage: [stor: number, liten: number];
+  /** Det som satt fast i den: jättegodis som blir kvar bakom maskinen när magen krymper. Där skymmer mössan golvet, så dit ska ingen kunna gå. */
+  fastnat: [x: number, z: number, r: number][];
+  /** Stöden under de två rören. De står inne i magen tills den krymper. */
+  stod: [x: number, z: number, r: number][];
   armar: Armdata[];
   knapp: [x: number, z: number];
   /** Så nära vaknar den. */
@@ -83,6 +87,7 @@ export class Degmaskinen implements Tillagg {
     const klar = rum.bygg.lost('rapen');
     this.stor = rum.bygg.rund(d.x, 7, d.z, d.mage[0], 7, !klar);
     this.liten = rum.bygg.rund(d.x, 4, d.z, d.mage[1], 4, klar);
+    for (const [x, z, r] of [...d.fastnat, ...d.stod]) rum.bygg.rund(x, 1, z, r, 1, true);
     this.armar = d.armar.map((a, n) => {
       rum.bygg.rund(a.x, STOLPE + 0.4, a.z, 0.36, STOLPE + 0.4, true);
       const fast = klar || rum.bygg.lost(`arm${n}`);
@@ -280,7 +285,7 @@ export class Degmaskinen implements Tillagg {
     return j < 0 || this.rapT > this.fall(j)[1];
   }
   runt(): [number, number, number][] {
-    return [[this.d.x, this.d.z, this.d.mage[+(this.krympt >= 1)]], ...this.armar.map((q): [number, number, number] => [q.a.x, q.a.z, 0.4])];
+    return [[this.d.x, this.d.z, this.d.mage[+(this.krympt >= 1)]], ...this.d.fastnat, ...this.d.stod, ...this.armar.map((q): [number, number, number] => [q.a.x, q.a.z, 0.4])];
   }
   losta() {
     return [...this.armar.filter((q) => q.lage === 'fast').map((q) => q.id), ...(this.lugn ? ['rapen'] : [])];

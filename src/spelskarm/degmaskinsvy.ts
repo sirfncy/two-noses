@@ -4,7 +4,7 @@ import { FLACK, STOLPE } from '../regler/degmaskinen';
 import type { Fabriken } from '../regler/fabriken';
 import { benform, boll, cyl, farga, hud, ihop, kontur, malat, pa, ring, ror, sak, slump, svarv, utanSkugga } from './former';
 import { kexmur } from './fabrikshall';
-import { fjader, gele, glasklot, grupp, klam, kragror, mjuk, P, polkapinne, Skara, synsVid, TON, virvel, vitt, type G, type P3 } from './fabriksform';
+import { fjader, gele, glasklot, grupp, karamell, klam, kragror, mjuk, P, polkapinne, Skara, skumform, synsVid, TON, virvel, vitt, type G, type P3 } from './fabriksform';
 import { klotfalt, mala, nat } from './mjuk';
 import { tassmarke, VEMFARG } from './ringar';
 import { Rok } from './rok';
@@ -183,6 +183,14 @@ export function degmaskinsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   const nitar = new Skara(vy, boll(0.19, TON.gradde, 9), 20, { kant: 0.035, skugga: false }), lampor = new Skara(vy, pa(boll(0.34, '#ffffff', 14), 0, 0, 0, [0, 0, 0], [1, 1, 0.62]), 4, { kant: 0.045, skugga: false, farger: true });
   // Två visselpipor på axlarna, som pyser när den hickar.
   const pipor = new Skara(vy, ihop([svarv([[0, -0.3], [0.3, -0.3], [0.27, 0.1], [0.24, 0.75], [0.3, 0.9], [0.44, 1.12], [0.4, 1.18], [0.22, 1], [0, 0.95]], '#ffb52e', 18), pa(ring(0.28, 0.08, '#e08a10'), 0, 0.12, 0, [P / 2, 0, 0]), pa(ring(0.26, 0.07, TON.gradde), 0, 0.68, 0, [P / 2, 0, 0])]), 2, { kant: 0.045 });
+  // Det som satt fast i magen: fem jättebitar godis, som blir synliga bakom maskinen när den krymper.
+  const JATTAR: ((r: number) => G)[] = [
+    (r) => karamell(r * 0.8, [TON.rod, TON.gradde], true).rotateZ(0.2).rotateY(0.62).translate(0, r * 0.78, 0), (r) => karamell(r * 0.8, [TON.mintmork, TON.gradde], true).rotateZ(-0.16).rotateY(-0.7).translate(0, r * 0.78, 0),
+    (r) => gele(r, r * 1.05, '#b48cf2', 26), (r) => skumform(r * 0.96, r * 1.05, TON.rosa, 26).rotateZ(-0.05), (r) => virvel(r, r * 2, { farger: ['#ffc93f', TON.gradde], rander: 6, vrid: 1.5, n: 10, sidor: 36 }).rotateX(-1.2).translate(0, r * 0.95, 0),
+  ];
+  const fastnat = sak(ihop(D.d.fastnat.map(([x, z, r], i) => JATTAR[i](r).translate(x - MX, 0, z - MZ))), 0.05);
+  fastnat.position.set(MX, 0, MZ);
+  allt.add(fastnat);
   // Startknappen sitter som en navel på magen, under en tårtkupa.
   const navel = new THREE.Group(), knopp = sak(svarv([[0, 0], [0.62, 0], [0.64, 0.12], [0.56, 0.3], [0.34, 0.42], [0, 0.45]], TON.rod, 28), 0.045), sarg = sak(ihop([svarv([[0, 0], [0.92, 0], [0.98, 0.08], [0.94, 0.2], [0.72, 0.24], [0.66, 0.14], [0, 0.12]], TON.gradde, 32)]), 0.045), huv = new THREE.Group(), kupa = glasklot(0.98, '#eafcff', 26), grepp = utanSkugga(sak(ihop([pa(ring(0.98, 0.07, VEMFARG.klibb), 0, 0, 0, [P / 2, 0, 0]), pa(cyl(0.09, 0.13, 0.24, VEMFARG.klibb, 10), 0, 0.92, 0), pa(boll(0.19, VEMFARG.klibb, 12), 0, 1.12, 0)]), 0.035));
   kupa.scale.y = 0.86;
@@ -221,6 +229,8 @@ export function degmaskinsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   // Slangarna från muren in i sidorna.
   const slangar = [[-1, '#ffb52e', '#e08a10'], [1, '#7fd257', '#5aa83c']].map(([s, bas, krage]) => ({ s: s as number, slang: new Slang(22, 10, (i) => new THREE.Color(i % 5 < 1 ? (krage as string) : (bas as string)), 0.045), p: Array.from({ length: 22 }, () => new THREE.Vector3()) }));
   slangar.forEach((q) => allt.add(q.slang.g));
+  // Rören vilar på var sin polkagris med en ring om.
+  for (const [x, z] of D.d.stod) pensel.stort(MZ, svarv([[0, 0], [0.46, 0], [0.48, 0.1], [0.3, 0.24], [0, 0.26]], TON.gradde, 18).translate(x, 0, z), polkapinne(1.6, 0.17, { sidor: 10 }).translate(x, 0.05, z), ring(0.42, 0.11, '#f2a91e').rotateY(P / 2).rotateZ(Math.sign(x) * 0.27).translate(x, 1.95, z));
   pensel.stort(MZ, ...[-1, 1].map((s) => kragror([[s * 10.2, -1.4, MZ - 1.2], [s * 10.2, 1.8, MZ - 1.2], [s * 9.9, 2.7, MZ - 0.8], [s * 9.1, 2.95, MZ - 0.2]], 0.42, s < 0 ? '#ffb52e' : '#7fd257', s < 0 ? '#e08a10' : '#5aa83c', { var_: 1.5 })));
 
   const kurva = new THREE.CubicBezierCurve3(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), NED = new THREE.Vector3(0, -1, 0), V = new THREE.Vector3(), O = new THREE.Vector3(), munplats = new THREE.Vector3(), degfarg = new THREE.Color(), blot = new THREE.Color('#fff0cf'), bakad = new THREE.Color('#e2a853');
@@ -232,6 +242,10 @@ export function degmaskinsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
       const { fas, hick, krympt, huv: upp } = D, rapT = D.rapT, film = vy.film, mullrar = fas === 'mullrar', rapar = fas === 'rapar', lugn = D.lugn, e = vy.v.hundar[skall];
       // Magen: hickan är ett hopp i hela maskinen, mullret en våg som går runt och rapen trycker ihop den nerifrån.
       mage.krympt += (krympt - mage.krympt) * Math.min(1, dt * 14);
+      // Godiset trycks ut bakåt när magen drar ihop sig, och lägger sig till rätta.
+      fastnat.visible = mage.krympt > 0.03;
+      const uttryckt = fjader(klam(mage.krympt * 1.02));
+      fastnat.scale.set(blanda(0.6, 1, uttryckt), 1 + (rapar ? Math.abs(Math.sin(t * 17)) * 0.05 : 0), blanda(0.55, 1, uttryckt));
       hoppV += ((hick > 0.72 ? 1 : 0) * 95 - hopp * 130 - hoppV * 7.5) * dt;
       hopp += hoppV * dt;
       const m = mullrar ? klam(D.t * 1.6) : rapar ? 1 - krympt * 0.7 : 0, andas = Math.sin(t * (lugn ? 1.7 : 2.6)) * (lugn ? 0.018 : 0.012);
