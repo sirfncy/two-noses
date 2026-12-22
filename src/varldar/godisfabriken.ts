@@ -114,12 +114,12 @@ const godis: Godis[] = [
   // 1. Banden
   ...rad(0, 4, -2, -8.6, (i) => Math.sin(i * 1.5) * 1.6), ...rad(0, 2, -17.5, -21.5), vid(0, -9.6, 0.7, -29.5), vid(0, 5.6, 0.7, -31),
   ...rad(0, 2, -39, -42.4, () => -6), vid(0, 6, 1.5, -39), vid(0, 6, 2.45, -42.6), vid(0, -4.4, 0.7, -46.6), vid(0, 4.4, U + 0.7, -47.4),
-  ...rad(0, 2, -54, -58, () => 6, U + 0.7), ...rad(0, 3, -53.5, -62.5, () => -6), vid(0, 6, 3.3, -70), vid(0, 10.5, 0.7, -74),
+  ...rad(0, 2, -54, -58, () => 6, U + 0.7), ...rad(0, 3, -53.5, -62.5, (i) => (i ? -4.4 : -7.4)), vid(0, 6, 3.3, -70), vid(0, 10.5, 0.7, -74),
   vid(0, -12, 0.7, -4.6, gomd), vid(0, 12.4, 0.7, -9.6, gomd), vid(0, -12.2, 0.7, -33.4, gomd), vid(0, -11.6, 0.7, -71.6, gomd),
   // 2. Kontrollrummet. Fem hänger i luften över gapet, dit bara den som sitter i klon når.
   ...rad(1, 3, -86.5, -92, (i) => i * 1.8 - 3.4, V + 0.7), ...[[2.2, -97.5, V], [-0.6, -100.4, V], [-3, -111.4, V / 2], [0.4, -114, V / 2], [2, -116.2, V / 2]].map(([x, z, y]) => vid(1, x, y + 4.05, z)),
   vid(1, 4.4, 0.7, -125.4), vid(1, -7.4, 0.7, -131), vid(1, 5.6, 0.7, -138.6), vid(1, 1, 0.7, -142),
-  ...data.sprits.klickar.map((q) => vid(1, q.x, q.topp + 0.75, q.z)), vid(1, 0.8, V + 0.7, -163.4), ...rad(1, 3, -170.6, -177.6, (i) => Math.sin(i * 1.8) * 1.7, 0).map((g) => ({ ...g, y: (V * (g.z + 173)) / 12 + 0.8 })),
+  ...data.sprits.klickar.map((q) => vid(1, q.x, q.topp + 0.75, q.z)), vid(1, 0.8, V + 0.7, -163.4), ...rad(1, 3, -170.6, -177.6, (i) => Math.sin(i * 1.8) * 1.7, 0).map((g) => ({ ...g, y: (V * (g.z + 180)) / 12 + 0.7 })),
   vid(1, -12, V + 0.7, -88, gomd), vid(1, 12.2, 0.7, -152.4, gomd), vid(1, -12, 0.7, -120.6, gomd), vid(1, 11.6, V + 0.7, -164.6, gomd),
   // 3. Degrummet. På floden följer godiset flottens skutt.
   ...rad(2, 2, -185, -188, (i) => i * 1.4 - 3), ...rad(2, 2, -218.4, -221.8, (i) => i - 0.5), vid(2, 4.6, 0.7, -203.4), vid(2, -7.6, 0.7, -230),
@@ -239,8 +239,8 @@ const moment: Moment[] = [
   {
     // Den ena skjuter iväg den andra över floden, och den som flög rullar ut en matta tillbaka.
     id: 'snodden', scen: 2, z: data.snodd.z, nara: 22, klar: (v) => F(v).snodden.klar && over(v, data.snodd.matta.fran + 0.4),
-    skall: (v, i) => { const { x, z } = data.snodd, h = v.hundar[i]; return h.ombord || F(v).snodden.klar ? har(v, i) : h.z < z - 6 ? vidR('t-mattan', -1.6, 0.4)() : { x: x + 1.2, z: z + 1.1, nara: 0.5, gor: 'skall' }; },
-    klibb: (v) => (F(v).snodden.klar ? { x: 0, z: data.snodd.matta.fran - 1.6 } : { x: data.snodd.x, z: data.snodd.z + 1.75, nara: 0.45, gor: F(v).snodden.vem !== null ? 'hall' : undefined }),
+    skall: (v, i) => { const { x, z } = data.snodd, h = v.hundar[i]; return F(v).snodden.klar ? { x: -1.2, z: data.snodd.matta.fran - 1.8 } : h.ombord ? har(v, i) : h.z < z - 6 ? vidR('t-mattan', -1.6, 0.4)() : { x: x + 1.2, z: z + 1.1, nara: 0.5, gor: 'skall' }; },
+    klibb: (v) => (F(v).snodden.klar ? { x: 1.2, z: data.snodd.matta.fran - 1.8 } : { x: data.snodd.x, z: data.snodd.z + 1.75, nara: 0.45, gor: F(v).snodden.vem !== null ? 'hall' : undefined }),
   },
   {
     id: 'degen', scen: 2, z: data.deg.fran, klar: (v) => F(v).deg.klar,

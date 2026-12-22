@@ -241,7 +241,7 @@ export class Fabriken implements Tillagg {
     const { v } = this, h = v.hundar[i], { storlek, kropp } = v.typer[i];
     if (h.ombord || this.flykt[i]) return null;
     const klara = this.losta(), fram = mal.z < h.z, golv = this.data.passager.filter((p) => (!p.vem || p.vem === storlek) && (fram ? p.till < h.z - 0.05 && mal.z < p.fran : p.fran > h.z + 0.05 && mal.z > p.till && p.bara !== 'fram' && !p.upp));
-    const p = golv.sort((a, b) => (fram ? b.fran - a.fran : a.till - b.till)).find((q) => !q.upp || h.y < this[q.upp === 'skopor' ? 'skopor' : 'sprits'].d.topp - 0.5);
+    const p = golv.sort((a, b) => (fram ? b.fran - a.fran : a.till - b.till))[0];
     if (!p || (p.efter && !klara.includes(p.efter))) return null;
     if (p.upp === 'skopor') return { x: this.skopor.plats[0], z: this.skopor.plats[1], nara: 0.5, gor: 'skall' };
     if (p.upp) return this.sprits.uppfor(h);

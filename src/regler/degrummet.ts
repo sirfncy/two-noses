@@ -194,7 +194,7 @@ export class Flotten implements Tillagg {
     if (s.hopp > 0 && !this.sprang && this.antal === 0) {
       this.pa[i] = false;
       this.rum.kasta(i, [h.x, 0, this.d.strand + 1.4], { hojd: 1, tid: 0.45 });
-      return false;
+      return true;
     }
     // Den lilla sitter bak och skäller bakåt, som en motor. Den stora står över skarven och håller ihop kexen.
     const mal = this.rum.v.typer[i].storlek === 'stor' ? Math.PI * 0.72 : 0.25, d = mal - h.vinkel;
