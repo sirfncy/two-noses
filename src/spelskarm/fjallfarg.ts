@@ -81,7 +81,7 @@ glod=is*(is_*.26+vec3(.04,.22,.28)*ljusinne*.6+vec3(.3,.75,.8)*v_)+vec3(.02,.09,
   horn: ['attribute vec4 slag;varying vec4 vS;varying vec3 vNv;\n', 'vS=slag;vNv=normal;'],
 });
 /** Is i block, istappar och valv. Färgen i hörnen är grunden, och ljuset inifrån syns mest där den är tunn. */
-export const isfargen = kallt('fjallis', `
+const iskod: [string, Extra] = [`
 vec3 Nv=normalize(vNv);
 float fl=n3(vP_*vec3(1.7,.6,1.7)),fi=n3(vP_*4.3),dj=n3(vP_*.8+7.);
 vec3 b_=diffuseColor.rgb;
@@ -97,7 +97,10 @@ vP_=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;vNv=normalize(mat3(instan
 vP_=(modelMatrix*vec4(position,1.)).xyz;vNv=normalize(mat3(modelMatrix)*normal);
 #endif
 `],
-});
+}];
+export const isfargen = kallt('fjallis', ...iskod);
+/** Klar is som det syns in i. */
+export const isgenom = Object.assign(kallt('fjallis', ...iskod), { transparent: true, opacity: 0.55, depthWrite: false });
 /** Snö på granar, stenar och allt annat som inte är mark. Färgen i hörnen är grunden. */
 export const snofarg = kallt('fjallsno', `
 float sv=n3(vQ*1.7);

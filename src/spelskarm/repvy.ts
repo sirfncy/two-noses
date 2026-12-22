@@ -8,7 +8,7 @@ import type { Kallpensel } from './fjall';
 import { driva, klump, svarva } from './fjallvaxt';
 import { boll, cyl, farga, hud, ihop, kantad, kontur, konturform, pa, ring, sak } from './former';
 import type { Hund } from './hund';
-import { klotfalt, nat, type P3 } from './mjuk';
+import { klotfalt, nat, type Falt, type P3 } from './mjuk';
 import { Visare } from './pilar';
 import { tassmarke } from './ringar';
 import { Slang } from './slang';
@@ -22,7 +22,7 @@ import type { Klot } from '../karaktarer/typ';
 const ROD = '#e63f52', MORK = '#a8263c', LJUS = '#ff8a8c';
 const P = Math.PI, V3 = THREE.Vector3;
 const mjukt = (x: number) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
-const repfarg = (() => { const f = [ROD, ROD, MORK, LJUS].map((q) => new THREE.Color(q)); return (i: number, j: number) => f[(i * 2 + j) % 7 === 0 ? 3 : (i + j) % 4 === 0 ? 2 : 0]; })();
+export const repfarg = (() => { const f = [ROD, ROD, MORK, LJUS].map((q) => new THREE.Color(q)); return (i: number, j: number) => f[(i * 2 + j) % 7 === 0 ? 3 : (i + j) % 4 === 0 ? 2 : 0]; })();
 export const R_REP = 0.072;
 
 /** Ett bälte av rep runt magen, format efter hundens egen kropp. Svarar också på var ryggen är, i figurens mått. */
@@ -58,8 +58,9 @@ function trissa() {
   return { g, hjul };
 }
 /** En form av is med snö ovanpå. */
-export function isform(klot: Klot[], box: [P3, P3], s = 0.15): G {
-  const g = nat(klotfalt(klot), box, s), n = g.attributes.normal, p = g.attributes.position, ljus = new THREE.Color(IS.ljus), blek = new THREE.Color(IS.mellan), mork = new THREE.Color(IS.mork), sno = new THREE.Color('#ffffff'), snob = new THREE.Color(SNO.mellan);
+export const isform = (klot: Klot[], box: [P3, P3], s = 0.15): G => isnat(klotfalt(klot), box, s);
+export function isnat(falt: Falt, box: [P3, P3], s = 0.15): G {
+  const g = nat(falt, box, s), n = g.attributes.normal, p = g.attributes.position, ljus = new THREE.Color(IS.ljus), blek = new THREE.Color(IS.mellan), mork = new THREE.Color(IS.mork), sno = new THREE.Color('#ffffff'), snob = new THREE.Color(SNO.mellan);
   const farg = new Float32Array(n.count * 3), c = new THREE.Color();
   for (let i = 0; i < n.count; i++) {
     const upp = n.getY(i), oj = (brus(p.getX(i) * 1.3, p.getY(i) * 1.3, p.getZ(i) * 1.3) - 0.5) * 0.5, sida = Math.max(0, Math.min(1, 0.5 + upp * 0.55 - n.getX(i) * 0.25 + oj));
@@ -75,7 +76,7 @@ export function isen(g: G, kant = 0.05) {
   grupp.add(m, new THREE.Mesh(g.attributes.kontur ? g : konturform(g), kontur(kant, KONTUR)));
   return grupp;
 }
-const kedja = (p: [number, number, number, number][], mjuk = 0.3): Klot[] => p.slice(1).map((b, i) => [p[i].slice(0, 3) as P3, b.slice(0, 3) as P3, p[i][3], b[3], mjuk]);
+export const kedja = (p: [number, number, number, number][], mjuk = 0.3): Klot[] => p.slice(1).map((b, i) => [p[i].slice(0, 3) as P3, b.slice(0, 3) as P3, p[i][3], b[3], mjuk]);
 
 /** Stolpen som den stora håller i med svansen: tjock och stadig, med snö på toppen och en ögla av rep. */
 function stolpe(): G[] {

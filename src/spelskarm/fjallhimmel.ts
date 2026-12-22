@@ -61,7 +61,7 @@ float dr=n3(vec3(vP_.x*.05+tid*.06,tid*.04,vP_.z*.04));
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,1.08,.95),smoothstep(.4,.7,dr)*.7);
 glod=vec3(.03,.13,.1)*smoothstep(.4,.7,dr)+vec3(.05,.07,.14)*h_;`, {
   huvud: 'varying vec3 vP_;varying float vB;\n',
-  horn: [`uniform float tid;varying vec3 vP_;varying float vB;${BRUS}${BULLAR}`, `
+  horn: [`varying vec3 vP_;varying float vB;${BRUS}${BULLAR}`, `
 vec2 w=(modelMatrix*vec4(position,1.)).xz;float b0=bulle_(w)*color.r;transformed.y+=b0;vB=(modelMatrix*vec4(position,1.)).y;vP_=(modelMatrix*vec4(transformed,1.)).xyz;`],
 });
 // Riktningen räknas om efter att bullarna har höjt ytan.

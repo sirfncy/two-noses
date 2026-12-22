@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { KONTUR, snofarg } from './fjallfarg';
 import { boll, kontur, konturform } from './former';
+import { nat } from './mjuk';
 import type { Varldsvy } from './varldsvy';
 
 type G = THREE.BufferGeometry;
@@ -31,6 +32,12 @@ export class Narflock {
   borja() {
     this.n = 0;
   }
+  /** Ger varje sak en egen färg som läggs ovanpå formens. Tre tal för varje sak, i den ordning de läggs. */
+  farga() {
+    const f = new THREE.InstancedBufferAttribute(new Float32Array(this.antal * 3).fill(1), 3);
+    for (const { m } of this.delar) m.instanceColor = f;
+    return f;
+  }
   /** En sak till, med en egen plats för varje del. Den som är för långt bort hoppas över. */
   lagg(z: number, ...m: THREE.Matrix4[]) {
     if (this.n >= this.antal || z > Narflock.fram || z < Narflock.bak) return;
@@ -55,7 +62,10 @@ export class Klumpar {
   private alla: Klump[] = [];
   constructor(vy: Varldsvy, isfarg: THREE.Material) {
     this.flock = new Narflock(vy, [{ g: boll(1, '#fbfdff', 9), kant: 0.035 }], 110);
-    this.isflock = new Narflock(vy, [{ g: boll(1, '#a8dcf6', 7), kant: 0.035, material: isfarg }], 50);
+    // Isbitarna är kantiga men mjuka i hörnen.
+    const bit = nat((x, y, z) => Math.max(Math.abs(x * 0.9 + y * 0.35) - 0.78, Math.abs(y - x * 0.3 + z * 0.2) - 0.66, Math.abs(z * 0.95 + x * 0.25) - 0.72, (Math.abs(x) + Math.abs(y) + Math.abs(z)) * 0.6 - 0.95), [[-1.5, -1.5, -1.5], [1.5, 1.5, 1.5]], 0.3), n = bit.attributes.normal, f = new Float32Array(n.count * 3), mork = new THREE.Color('#5fb1e4'), ljus = new THREE.Color('#dff5ff');
+    for (let i = 0; i < n.count; i++) mork.clone().lerp(ljus, Math.max(0, Math.min(1, 0.45 + n.getY(i) * 0.6 - n.getX(i) * 0.25))).toArray(f, i * 3);
+    this.isflock = new Narflock(vy, [{ g: bit.setAttribute('color', new THREE.BufferAttribute(f, 3)), kant: 0.035, material: isfarg }], 60);
   }
   /** `vanta` är hur länge den ligger kvar innan den far iväg. */
   kasta(fran: readonly [number, number, number], till: readonly [number, number, number], hojd: number, tid: number, r: number, vanta = 0, is = false, landar?: () => void) {

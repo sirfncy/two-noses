@@ -49,11 +49,14 @@ export class IsbitLage {
   bukt: [number, number] = [0, 0];
   /** Hur länge någon har knuffat, och åt vilket håll. */
   tryck: { hall: number; tid: number; hund: number } = { hall: -1, tid: 0, hund: -1 };
+  /** Var det var i förra steget. Bilden ritar det mellan stegen. */
+  forr = { x: 0, z: 0, f: 0 };
   constructor(readonly d: Isbit, klar: boolean) {
     this.x = klar ? d.mal.x : d.x;
     this.z = klar ? d.mal.z : d.z;
     this.klar = klar;
     this.f = klar ? 1 : 0;
+    this.forr = { x: this.x, z: this.z, f: this.f };
   }
   get ror() {
     return Math.hypot(this.vx, this.vz) > 0.01;
@@ -90,6 +93,7 @@ export class Isen {
 
   steg(styr: readonly [Styrning, Styrning]) {
     this.block.forEach((q, n) => {
+      q.forr = { x: q.x, z: q.z, f: q.f };
       q.skak = Math.max(0, q.skak - 2.4 * DT);
       q.bukt = [q.bukt[0] * (1 - 9 * DT), q.bukt[1] * (1 - 9 * DT)];
       if (q.klar) this.fardig(q);

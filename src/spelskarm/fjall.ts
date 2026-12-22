@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
 import type { Bana } from '../regler/bana';
 import { banhojd } from '../regler/slade';
-import { FJALL, GRANAR, HOJD, LYKTOR, STENAR } from '../varldar/norrskensfjallet';
+import { ELDEN, FJALL, GRANAR, HOJD, LYKTOR, STENAR } from '../varldar/norrskensfjallet';
 import { kallt, KONTUR, marksno, snofarg } from './fjallfarg';
 import { himlen, molnhav, NORRSKEN, styrka, toppar } from './fjallhimmel';
 import { Marken, markbitar, type Slag } from './fjallmark';
@@ -22,7 +22,7 @@ const STIGAR: P2[][] = [
   [[0, -250.6], [0.4, -257], [0.6, -262]], [[0, -556], [0, -566], [0, -575]],
 ];
 /** Varma ljus i kylan: var de är och hur långt skenet når på snön. */
-export const LJUS: [x: number, y: number, z: number, r: number][] = LYKTOR.map(([x, y, z]) => [x + LYKTA[0], y + 0.9, z, 4.2]);
+export const LJUS: [x: number, y: number, z: number, r: number][] = [...LYKTOR.map(([x, y, z]): [number, number, number, number] => [x + LYKTA[0], y + 0.9, z, 4.2]), [ELDEN[0], ELDEN[1] + 0.4, ELDEN[2], 5.4]];
 
 const klam = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const tillStig = (x: number, z: number) => {
@@ -67,13 +67,15 @@ blankis.transparent = true;
 blankis.depthWrite = false;
 
 /** Isen på en av banorna, lite vågig i kanten. */
-function isyta(vy: Varldsvy, [x0, x1, z0, z1]: [number, number, number, number], y: number, r?: number) {
+function isyta(vy: Varldsvy, { yta: [x0, x1, z0, z1], y, r, sno }: (typeof FJALL.is)[number]) {
   const ut = r ? 0.25 : 0.55, a0 = r ? x0 - 0.8 : -15.4, a1 = r ? x1 + 0.8 : 15.4, b0 = z0 - (r ? 0.8 : 0.9), b1 = z1 + (r ? 0.8 : 0.9), s = 0.55, nx = Math.ceil((a1 - a0) / s) + 1, nz = Math.ceil((b1 - b0) / s) + 1;
   const P: number[] = [], K: number[] = [], I: number[] = [], mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = a0 + ((a1 - a0) * i) / (nx - 1), z = b0 + ((b1 - b0) * j) / (nz - 1), n = (brus(x * 0.45, y, z * 0.45) - 0.5) * 0.9;
     P.push(x, y + 0.02, z);
-    K.push(r ? r + ut - Math.hypot(x - mx, z - mz) + n * 0.5 : Math.min(z - z0, z1 - z) + ut + n);
+    // Där snön ligger kvar är det ett hål i isen.
+    const flack = Math.min(9, ...sno.map(([sx, sz, sr]) => Math.hypot(x - sx, z - sz) - sr * 1.12 + n * 0.3));
+    K.push(Math.min(flack, r ? r + ut - Math.hypot(x - mx, z - mz) + n * 0.5 : Math.min(z - z0, z1 - z) + ut + n));
     if (i && j) { const q = j * nx + i; I.push(q - nx - 1, q - 1, q - nx, q - nx, q - 1, q); }
   }
   const g = new THREE.BufferGeometry();
@@ -115,14 +117,14 @@ export function varmtsken(antal: number) {
 /** Bygger marken och allt som står på den, och svarar på hur högt den ligger. `kall` är penseln för det som står still. Den stängs när hela kapitlet är byggt. */
 export function bygg(vy: Varldsvy, b: Bana) {
   const m = new Marken(b.block, FJALL.slade), linje = kontur(0.05, KONTUR), kall = new Kallpensel();
-  for (const [z0, z1, y0, langd, ruta] of [[24, -92, -2, 38, 0.36], [-92, -150, 6, 29, 0.36], [-150, -268, 7, 40, 0.36], [-268, -510, -6, 40, 0.46], [-544, -590, 8, 46, 0.42]]) for (const { g, z, d } of markbitar(m, z0, z1, y0, langd, slag, ruta)) {
+  for (const [z0, z1, y0, langd, ruta] of [[24, -92.4, -2, 38, 0.36], [-91.8, -150.4, 6, 29, 0.36], [-149.8, -268.4, 7, 40, 0.36], [-267.8, -510, -6, 40, 0.46], [-544, -590, 8, 46, 0.42]]) for (const { g, z, d } of markbitar(m, z0, z1, y0, langd, slag, ruta)) {
     const f = new THREE.Mesh(g, marksno), k = new THREE.Mesh(g, linje), grupp = new THREE.Group();
     f.receiveShadow = f.castShadow = true;
     grupp.add(f, k);
     vy.rot.add(grupp);
     vy.bitar.push({ g: grupp, z, d: d + 0.6 });
   }
-  for (const q of FJALL.is) isyta(vy, q.yta, q.y, q.r);
+  for (const q of FJALL.is) isyta(vy, q);
 
   // ---------- Granar på vallarna ----------
   const tathet = (z: number) => (z > -92 ? 0.62 : z < -270 && z > -505 ? 0.8 : 0);
