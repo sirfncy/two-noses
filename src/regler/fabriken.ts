@@ -20,6 +20,9 @@ export interface ReglageLage { r: Reglage; pa: boolean; kvar: number }
 /** Det som kan fastna på en hund. */
 export type Kladd = 'deg' | 'choklad' | 'gradde' | 'tuggummi';
 
+/** Prylar som står på golvet: burkar, säckar och lyktor. Bilden läser samma lista, så att det som syns alltid har en kropp. */
+export interface Pryl { sort: 'lykta' | 'burk' | 'sack' | 'gele' | 'kexstapel' | 'klubbor' | 'tunna' | 'karameller'; x: number; y: number; z: number; r: number; h: number; vrid?: number; nr?: number }
+
 /** Det som fabrikens delar delar på. */
 export interface Rum {
   readonly v: Varld;
@@ -51,6 +54,8 @@ export interface Fabriksdata {
   maskin: Maskindata;
   fynd: Fynddata;
   port: Portdata;
+  /** Det som står på golvet och har en kropp. */
+  prylar: Pryl[];
   /** Där det är något annat än skumgodis under golvet. */
   bad: { vad: Kladd; fran: number; till: number }[];
 }
@@ -90,6 +95,7 @@ export class Fabriken implements Tillagg {
     this.trygg = [[s.x - 1.6, s.y, s.z], [s.x + 1.6, s.y, s.z]];
     this.reglage = data.reglage.map((r) => ({ r, pa: false, kvar: 0 }));
     for (const { r } of this.reglage) bygg.rund(r.x, r.y + 1, r.z, 0.34, 1, true);
+    for (const q of data.prylar) bygg.rund(q.x, q.y + q.h / 2, q.z, q.sort === 'lykta' ? 0.32 : q.r, q.h / 2, true);
     const rum: Rum = {
       v, bygg,
       drivs: (id) => this.reglage.some((q) => q.r.till === id && q.pa),
@@ -217,7 +223,7 @@ export class Fabriken implements Tillagg {
     return [...this.reglage.filter((q) => q.r.typ === 'spak').map(({ r }) => ({ id: r.id, x: r.x, z: r.z })), ...this.delar.flatMap((d) => d.grepp?.() ?? [])];
   }
   runt() {
-    return [...this.reglage.map(({ r }): [number, number, number] => [r.x, r.z, 0.34]), ...this.delar.flatMap((d) => d.runt?.() ?? [])];
+    return [...this.reglage.map(({ r }): [number, number, number] => [r.x, r.z, 0.34]), ...this.data.prylar.map((q): [number, number, number] => [q.x, q.z, q.sort === 'lykta' ? 0.32 : q.r]), ...this.delar.flatMap((d) => d.runt?.() ?? [])];
   }
   losta() {
     return this.delar.flatMap((d) => d.losta?.() ?? []);

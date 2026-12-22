@@ -93,8 +93,8 @@ export class Skopverk implements Tillagg {
   constructor(private rum: Rum, readonly d: Skopdata) {
     this.klar = rum.bygg.lost(d.id);
     if (this.klar) this.fart = F.skopor.upp;
-    // Ingen går in under muggarna. De som ska upp hoppar i framifrån.
-    rum.bygg.block({ x: d.x, topp: d.topp + 2, z: d.z + 0.95, b: 2.5, h: d.topp + 4, d: 1.9, typ: 'mur' });
+    // Ingen går in under muggarna. De som ska upp hoppar i framifrån. Tornet sticker upp en bit in på våningen ovanför.
+    rum.bygg.block({ x: d.x, topp: d.topp + 2, z: d.z + 0.2, b: 2.8, h: d.topp + 4, d: 3.4, typ: 'mur' });
   }
   get langd() {
     return this.d.antal * F.skopor.avst;

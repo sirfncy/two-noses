@@ -92,7 +92,7 @@ export class Varldsvy {
     this.godis();
     this.jordhogar();
     if (b.miljo === 'tradgard') grasmattan(this, b);
-    this.luften();
+    if (!KAPITELVYER[b.miljo]?.inne) this.luften();
     this.plask = plasken(this);
     // Damm, vattenstänk och gnistor delar på ett enda ritanrop.
     this.bollar = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff' }), 90);
@@ -593,7 +593,7 @@ gl_FragColor=vec4(f,1.);
         if (this.v.godis.has(i)) tagen[i] += dt * 3;
         const q = pablomma[i];
         if (q) fram[i] += ((q.kvar > 0 ? 1 : 0) - fram[i]) * Math.min(1, dt * 7);
-        const syns = fram[i] > 0.03 && g.z - zMitt < 18 && zMitt - g.z < 60 && tagen[i] < 1 && (!g.dold || this.v.avslojat[i] > 0) && !(g.under && !this.v.tung(g.under).klar);
+        const syns = fram[i] > 0.03 && g.z - zMitt < 18 && zMitt - g.z < 60 && tagen[i] < 1 && (!g.dold || this.v.avslojat[i] > 0) && !(g.under && !this.v.tung(g.under).klar) && (tagen[i] > 0 || this.v.finns('godis', i));
         d.position.set(g.x, g.y + Math.sin(t * 1.8 + i) * 0.1 + tagen[i] * 2, g.z);
         d.rotation.set(0, t * 1.1 + i, 0.5);
         const j = jord.get(i);
@@ -628,7 +628,7 @@ gl_FragColor=vec4(f,1.);
       this.uppdatera.push((t, dt) => {
         if (this.v.ben.has(i)) borta = Math.min(1, borta + dt * 1.5);
         // Gömda ben skymtar men går inte att ta än.
-        const last = !!(b.under && !this.v.tung(b.under).klar);
+        const last = !!(b.under && !this.v.tung(b.under).klar) || (!this.v.ben.has(i) && !this.v.finns('ben', i));
         g.scale.setScalar(last ? 0 : 2.6 * (1 - borta));
         g.position.y = b.y + 0.3 + Math.sin(t * 1.6) * 0.15 + borta * 3;
         g.rotation.y = t * 1.6;
@@ -695,6 +695,7 @@ gl_FragColor=vec4(f,1.);
   private smatt() {
     vattenskalar(this);
     this.v.bana.hyss.forEach((h, nr) => {
+      if (KAPITELVYER[this.v.bana.miljo]?.hyss?.(this, h, nr)) return;
       if (h.typ === 'pol') {
         // Våt lera: ojämn kant, mörk mitt och blänk, så att den inte liknar en jordhög.
         const flack = (r: number, y: number, f: string, n: number, x = 0, z = 0) => {

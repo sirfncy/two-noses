@@ -1,6 +1,6 @@
 import { tomBana, type Block, type Godis, type Mal, type Moment } from '../regler/bana';
 import { STOLPE } from '../regler/degmaskinen';
-import { fabrik, fabriken, type Fabriksdata } from '../regler/fabriken';
+import { fabrik, fabriken, type Fabriksdata, type Pryl } from '../regler/fabriken';
 import { INST } from '../installningar';
 import type { Varld } from '../regler/varld';
 import { BREDD, fynd, mark, over, rad, vid, type H } from './delar';
@@ -28,7 +28,27 @@ const M = { x: 0, z: -338 } as const, PORT = -371, KASSE = { x: 0, z: -380 };
 /** Räcken tvärs över banan, med en glugg i mitten. */
 const racke = (z: number, glugg: number): Block[] => [-1, 1].map((sida) => ({ x: (sida * (BREDD / 2 + glugg)) / 2, topp: 5, z, b: BREDD / 2 - glugg, h: 5.5, d: 1, typ: 'mur' }));
 
+/** Lyktor längs kanterna och prylar i hörnen. De gömda godisbitarna ligger bakom prylarna. */
+const pryl = (sort: Pryl['sort'], x: number, y: number, z: number, r: number, h: number, nr = 0, vrid = 0): Pryl => ({ sort, x, y, z, r, h, nr, vrid });
+const lyktor = (y: number, ...z: number[]) => z.flatMap((q) => [-1, 1].map((s) => pryl('lykta', s * 13.1, y, q, 0.32, 3.7)));
+const prylar: Pryl[] = [
+  ...lyktor(0, 1, -12.6, -26.4, -67.4, -118.4, -181.4, -213.4, -233.6, -268.4, -290.4, -307.4, -346, -357), ...lyktor(V, -79.4, -94.6, -158.4),
+  // Banden
+  pryl('burk', -10.6, 0, -2.6, 1.2, 2.3, 0), pryl('klubbor', 11.2, 0, -7.6, 0.9, 2.6, 1), pryl('sack', -8.9, 0, -9.4, 1, 1.9, 2, 0.3), pryl('gele', 9.4, 0, -1.2, 1.1, 1.3, 3), pryl('karameller', -11.2, 0, -31.2, 1.1, 1.5, 1), pryl('tunna', -8.2, 0, -28.2, 0.85, 1.7, 0),
+  pryl('kexstapel', -10.4, 0, -69.4, 1.1, 1.8, 2), pryl('klubbor', 11.6, 0, -69.2, 0.9, 2.6, 0), pryl('gele', -10.8, 0, -75.2, 1.1, 1.3, 1),
+  // Kontrollrummen
+  pryl('sack', -11, V, -85.4, 1, 1.9, 1, 0.4), pryl('burk', -7.6, V, -81, 1.1, 2.1, 2), pryl('tunna', 11.6, V, -86, 0.85, 1.7, 1), pryl('klubbor', -11.2, 0, -123.2, 0.9, 2.6, 2), pryl('kexstapel', -11.6, 0, -130.4, 1.1, 1.5, 4),
+  pryl('gele', 11, 0, -131, 1.1, 1.3, 2), pryl('karameller', 11.4, 0, -150.2, 1.1, 1.5, 3), pryl('burk', 10.8, V, -162.4, 1.1, 2.1, 4), pryl('sack', -11.4, V, -165.4, 1, 1.9, 0, 0.3),
+  // Degrummet
+  pryl('sack', -10.8, 0, -184.8, 1.1, 2, 3, 0.5), pryl('tunna', 11.4, 0, -183, 0.85, 1.7, 0), pryl('kexstapel', 11, 0, -202.6, 1.1, 2.1, 1), pryl('sack', -9.6, 0, -206.4, 1.1, 2, 0, 0.3), pryl('tunna', 11.4, 0, -230.4, 0.85, 1.7, 0), pryl('klubbor', 7.4, 0, -227.4, 0.9, 2.6, 3),
+  pryl('gele', -10.8, 0, -271.8, 1.1, 1.3, 4), pryl('burk', 9.4, 0, -270.6, 1.1, 2.1, 1), pryl('sack', 8.6, 0, -293.6, 1.1, 2, 2, -0.4), pryl('tunna', -9.6, 0, -291.6, 0.85, 1.7, 0),
+  // Degmaskinen och kajen
+  pryl('sack', 11.6, 0, -308.6, 1, 1.9, 1, -0.4), pryl('tunna', -11.8, 0, -309, 0.85, 1.7, 0), pryl('burk', 10.8, 0, -341.2, 1.1, 2.1, 3), pryl('karameller', -10.8, 0, -343, 1.1, 1.5, 2),
+  pryl('tunna', 9.6, 0, -364.4, 0.85, 1.7, 1), pryl('sack', -10.4, 0, -360.6, 1, 1.9, 0, 0.4), pryl('karameller', 11, 0, -353.6, 1.1, 1.5, 0),
+];
+
 const data: Fabriksdata = {
+  prylar,
   reglage: [
     { id: 's-band1', typ: 'spak', x: 4.2, y: 0, z: -11.4, till: 'band1' }, { id: 't-band1', typ: 'tratt', x: -4.2, y: 0, z: -28, till: 'band1' },
     { id: 's-upp1', typ: 'spak', x: -1, y: 0, z: -33.4, till: 'upp1' }, { id: 't-ner1', typ: 'tratt', x: 8.1, y: U, z: -49.4, till: 'ner1' },
@@ -51,7 +71,7 @@ const data: Fabriksdata = {
     stopp: [[8.6, V, -92.4], [8.6, V / 2, -106], [8.6, 0, -119.6]], r: 1.9, nar: [-7.5, 6, 14.5], mal: [[-1, -106], [-1, -119.8]], ut: [4.6, 0, -123.4],
     golv: [{ x: 0, b: BREDD / 2, fran: -78, till: -96, y: V }, { x: -1, b: 3, fran: -103, till: -109, y: V / 2 }, { x: 0, b: BREDD / 2, fran: -117, till: -134, y: 0 }],
   },
-  press: { bord: { x: -1.6, z: -126.6, r: 2.3 }, former: ['stjarna', 'blomma', 'ben', 'hjarta'], port: { x: 0, z: -134.6, b: 2.4, hal: ['ben', 'stjarna', 'hjarta'] } },
+  press: { bord: { x: -4.6, z: -126.6, r: 2.3 }, former: ['stjarna', 'blomma', 'ben', 'hjarta'], port: { x: 0, z: -134.6, b: 2.4, hal: ['ben', 'stjarna', 'hjarta'] } },
   sprits: {
     kula: { x: -7.6, z: -149.4, r: 1.9 }, topp: V, ut: [-4, V, -160.4],
     klickar: ([[-2.2, -146.8, 0.75], [0.7, -148.2, 1.35], [3.3, -150.2, 1.95], [2.2, -153.1, 2.5], [-0.7, -154.5, 2.95]] as const).map(([x, z, topp]) => ({ x, z, topp, r: 1.2 })),
@@ -186,7 +206,7 @@ const moment: Moment[] = [
   {
     // Rätt form under pressen, och så ett tryck. Tre gånger, tills porten är full.
     id: 'pressen', scen: 1, z: -126, nara: 17, direkt: true, klar: (v) => F(v).press.klar && F(v).klo.klar, skall: har,
-    klibb: (v, i) => (F(v).press.klar ? har(v, i) : { x: -5.4, z: -125.4, nara: 0.6, gor: F(v).press.passar || F(v).press.flyger || F(v).press.y > 0 ? undefined : 'hall' }),
+    klibb: (v, i) => (F(v).press.klar ? har(v, i) : { x: -8.3, z: -125.4, nara: 0.6, gor: F(v).press.passar || F(v).press.flyger || F(v).press.y > 0 ? undefined : 'hall' }),
   },
   {
     id: 'kroken', scen: 1, x: -8.6, z: -140.6, extra: true, klar: (v) => v.ben.has(1),

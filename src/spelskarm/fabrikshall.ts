@@ -1,0 +1,259 @@
+import * as THREE from 'three';
+import type { Bana, Block } from '../regler/bana';
+import { fabrik, type Pryl } from '../regler/fabriken';
+import { boll, cyl, farga, glsl, hud, ihop, malatMaterial, pa, ring, ror, slump, svarv } from './former';
+import { fonster, gele, glaset, karamell, kexform, klam, klubba, kragror, P, polkapinne, polkaror, Skara, skumform, TON, virvel, type G, type P3 } from './fabriksform';
+import type { Pensel, Varldsvy } from './varldsvy';
+
+/** Fabrikens hall: golven som ser ut som tårtbitar med glasyr, havet av skumgodis under dem och maskinerna som står runt om. */
+
+// ---------- Havet av skumgodis, choklad och deg ----------
+/** Puffar tätt intill varandra som smälter ihop i skarvarna. xy är lutningen och z höjden, 0 till ungefär 1. */
+const KUDDAR = `vec2 h22(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);}
+vec3 kuddar(vec2 p,float fart){vec2 i=floor(p),f=fract(p),g=vec2(0.);float v=0.;
+for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 n=vec2(x,y),h=h22(i+n),o=.5+.3*sin(tid*fart+6.2831*h),r=n+o-f;float q=exp(-6.5*dot(r,r)*(.8+.5*h.x));v+=q;g+=q*r;}
+return vec3(g/v,log(v)/6.5+.62);}
+`;
+export const YTA = -1.08;
+export function skumhav(zoner: { vad: string; fran: number; till: number }[]) {
+  const [ch, dg] = ['choklad', 'deg'].map((vad) => zoner.find((q) => q.vad === vad) ?? { fran: 1e4, till: 1e4 });
+  // Gränsen mellan två sorter är vågig och marmorerad.
+  const inne = (q: { fran: number; till: number }) => `smoothstep(${(q.till - 1.2).toFixed(1)},${(q.till + 1.2).toFixed(1)},zv)*(1.-smoothstep(${(q.fran - 1.2).toFixed(1)},${(q.fran + 1.2).toFixed(1)},zv))`;
+  return malatMaterial('skumhav', `
+vec2 p=vQ.xz;
+float zv=vQ.z+3.4*(n3(vec3(p.x*.22,2.,p.y*.16))-.5)+1.6*sin(p.x*.55+sin(p.y*.7));
+float chok=${inne(ch)},degen=${inne(dg)};
+vec3 k=kuddar(p*.4,.3),s=kuddar(p*1.05+7.,.5);
+// Ljuset kommer uppifrån vänster, och i skarvarna mellan puffarna är det rosa skugga.
+float v=dot(normalize(vec3(-k.x*2.3-s.x*.9,1.,-k.y*2.3-s.y*.9)),normalize(vec3(-.52,.72,.3)))*.75+k.z*.42+s.z*.12;
+float djup=k.z+s.z*.35;
+vec3 skum=mix(${glsl('#f7a9bd')},${glsl('#ffcfda')},smoothstep(.62,.8,v));
+skum=mix(skum,${glsl('#ffecee')},smoothstep(.78,.92,v));
+skum=mix(skum,${glsl('#fffdfa')},smoothstep(.95,1.03,v));
+skum=mix(${glsl('#ef92ab')},skum,smoothstep(.3,.62,djup));
+if(chok+degen>.001){
+vec2 q=vec2(p.x*.32+tid*.1+1.3*n3(vec3(p*.24,tid*.05)),p.y*.62+.9*n3(vec3(p*.33+4.,1.)));
+float a=n3(vec3(q,3.)),b=n3(vec3(q.x*1.2,q.y*3.2,tid*.08));
+vec3 choklad=mix(${glsl('#5f3520')},${glsl('#7d4a2c')},smoothstep(.35,.6,a));
+choklad=mix(choklad,${glsl('#a56a40')},smoothstep(.62,.7,b)*.7);
+choklad=mix(choklad,${glsl('#f1d3b0')},smoothstep(.78,.82,b+a*.12)*.75);
+vec3 deg=mix(${glsl('#e9c78c')},${glsl('#fbe6bd')},smoothstep(.25,.6,v));
+deg=mix(deg,${glsl('#fff6dd')},smoothstep(.6,.75,v));
+skum=mix(mix(skum,deg,step(.5,degen)),choklad,step(.5,chok));
+}
+diffuseColor.rgb=skum;`, { huvud: KUDDAR });
+}
+
+// ---------- Golven ----------
+/** Var scenerna börjar, så att golvet kan byta mönster i skarven där det ändå är ett hopp. */
+const SKARV = { kontroll: -77.5, deg: -170, maskin: -301, kaj: -371 };
+const golvfarg = malatMaterial('fabriksgolv', `
+vec2 p=vQ.xz;vec3 f;
+float fint=n3(vec3(p*.5,3.));
+if(vQ.z>${SKARV.kontroll.toFixed(1)}){
+// Rutigt med runda hörn och ljus fog.
+vec2 r=p/1.75,c=floor(r),q=abs(fract(r)-.5);
+float fog=smoothstep(.43,.465,length(max(q-.33,0.))+.33);
+f=mix(${glsl('#fdf4e4')},${glsl('#f9cbd4')},mod(c.x+c.y,2.));
+f=mix(f,${glsl('#fffdf6')},fog*.75);
+}else if(vQ.z>${SKARV.deg.toFixed(1)}){
+// Fjäll, som glasyr spritsad i rader.
+vec2 r=vec2(p.x/1.9,p.y/.95);float rad=floor(r.y),b=9.;float ton=0.;
+for(int k=0;k<2;k++){float n=rad+float(k),x=r.x+.5*mod(n,2.);vec2 m=vec2((fract(x)-.5)*1.9,(r.y-n)*.95);float d=length(m);if(d<.95&&b>8.){b=d;ton=mod(floor(x)+n,3.);}}
+f=ton<.5?${glsl('#d3f2e4')}:ton<1.5?${glsl('#fdf6ea')}:${glsl('#bfe9d8')};
+f=mix(f,${glsl('#ffffff')},smoothstep(.8,.86,b)*.8);
+}else if(vQ.z>${SKARV.maskin.toFixed(1)}){
+// Våffla, med mjöl utspillt här och där.
+vec2 r=mat2(.7071,-.7071,.7071,.7071)*p/1.15,q=abs(fract(r)-.5);
+float kant=smoothstep(.36,.42,max(q.x,q.y));
+f=mix(${glsl('#f0cb8e')},${glsl('#fbe3b4')},kant);
+f=mix(f,${glsl('#e3b673')},(1.-smoothstep(.0,.09,abs(max(q.x,q.y)-.35)))*.5);
+float mjol=n3(vec3(p*.42,8.))*.7+n3(vec3(p*1.9,2.))*.3;
+f=mix(f,${glsl('#fffaf0')},smoothstep(.6,.68,mjol)*.8);
+}else{
+// Ringar runt degmaskinen.
+vec2 d=p-vec2(0.,-338.);float r=length(d)/1.9,n=floor(r),a=atan(d.y,d.x)/6.2831853*floor(6.2831*(n+.5)*.62+.5)*2.;
+vec2 q=abs(vec2(fract(r),fract(a))-.5);
+f=mix(${glsl('#fdf4e4')},${glsl('#f7bfca')},mod(n+floor(a),2.));
+f=mix(f,${glsl('#fffdf6')},max(smoothstep(.455,.485,q.x),smoothstep(.465,.49,q.y))*.75);
+// Närmast porten har kylan blåst in.
+float kyla=1.-smoothstep(-372.,-355.,vQ.z+(fint-.5)*9.);
+f=mix(f,${glsl('#dcecfb')},kyla*.8);
+float sno=n3(vec3(p*.55,4.))*.65+n3(vec3(p*2.2,6.))*.35;
+f=mix(f,${glsl('#ffffff')},smoothstep(.62-kyla*.4,.68-kyla*.4,sno)*smoothstep(-352.,-368.,vQ.z));
+}
+diffuseColor.rgb=f*(.95+.1*fint);`);
+/** Glasyrens färg på golven i varje scen, och kakan under. */
+const GLASYR = [['#ef6d84', '#ffb1bf'], ['#63cba6', '#b8ecd8'], ['#6b3f28', '#a8714c'], ['#ef6d84', '#ffb1bf'], ['#cfe3f7', '#ffffff']] as const;
+const scenen = (z: number) => (z > -78 ? 0 : z > -170 ? 1 : z > -298 ? 2 : z > -350 ? 3 : 4);
+
+/** Punkterna runt ett golv med runda hörn, medsols sett uppifrån. s är hur långt man har gått och (nx, nz) pekar ut. */
+function kanten({ x, z, b, d }: Block, tat: number, hornet = 0.7) {
+  const r = Math.min(hornet, b / 4, d / 4), hx = b / 2, hz = d / 2, ut: { x: number; z: number; nx: number; nz: number; s: number; fram: boolean }[] = [];
+  let s = 0;
+  const rak = (x0: number, z0: number, x1: number, z1: number, nx: number, nz: number, steg: number) => { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(l / steg)); for (let i = 0; i < n; i++) { const f = i / n; ut.push({ x: x + x0 + (x1 - x0) * f, z: z + z0 + (z1 - z0) * f, nx, nz, s: s + l * f, fram: nz > 0 }); } s += l; };
+  const horn = (cx: number, cz: number, a0: number) => { for (let i = 0; i < 5; i++) { const a = a0 - (i / 5) * (P / 2); ut.push({ x: x + cx + Math.sin(a) * r, z: z + cz + Math.cos(a) * r, nx: Math.sin(a), nz: Math.cos(a), s: s + (i / 5) * r * 1.57, fram: Math.cos(a) > 0.5 }); } s += r * 1.57; };
+  rak(hx - r, hz, -hx + r, hz, 0, 1, tat);
+  horn(-hx + r, hz - r, 0);
+  rak(-hx, hz - r, -hx, -hz + r, -1, 0, tat * 1.6);
+  horn(-hx + r, -hz + r, -P / 2);
+  rak(-hx + r, -hz, hx - r, -hz, 0, -1, 1.2);
+  horn(hx - r, -hz + r, -P);
+  rak(hx, -hz + r, hx, hz - r, 1, 0, tat * 1.6);
+  horn(hx - r, hz - r, -P * 1.5);
+  return ut;
+}
+const TARTA = ['#f7d296', '#fff3dc', '#f3c787', '#ffc9d3'];
+/** Ett golv: ovansidan, glasyren som rinner över kanten och tårtbottnarna under. `platt` är där något ansluter till kanten, så att glasyren inte sticker upp. */
+function golvbit(q: Block, platt: (x: number, z: number) => boolean) {
+  const { topp } = q, runt = kanten(q, 0.19), [glas, blank] = GLASYR[scenen(q.z)];
+  const droppe = (s: number, nr: number) => { const n = Math.floor(s / 0.86), f = s / 0.86 - n, l = slump(n, nr); return 0.24 + Math.sin(f * P) ** 0.75 * (0.1 + l * l * (topp > 1 ? 1.05 : 0.62)); };
+  const glasyr = hud(runt.map((k): P3[] => {
+    const l = droppe(k.s, q.z), inat = 0.34 + 0.13 * Math.sin(k.s * 1.7 + q.z) + 0.07 * Math.sin(k.s * 4.1), slat = platt(k.x, k.z), u = slat ? -0.02 : 1, p = (ut: number, y: number): P3 => [k.x + k.nx * ut, topp + y, k.z + k.nz * ut];
+    return [p(-inat, 0.012 * u), p(-inat + 0.07, 0.05 * u), p(-0.02, 0.055 * u), p(0.09, -0.02), p(0.14, -0.14), p(0.14, -l + 0.1), p(0.09, -l), p(-0.05, -l + 0.02)];
+  }));
+  const c = new THREE.Color(), ljus = new THREE.Color(blank), bas = new THREE.Color(glas), glasyren = farga(glasyr, (_x, y) => c.copy(bas).lerp(ljus, klam((y - topp + 0.06) * 9) * 0.75));
+  const grovt = kanten(q, 1.1), botten = topp > 1 ? topp + 1.75 : 1.75, rader: number[] = [-0.05];
+  for (let y = 0.05; y < botten; y += 0.82) rader.push(-(y + 0.58), -(y + 0.6), -(y + 0.8), -(y + 0.82));
+  const kaka = farga(hud(grovt.map((k): P3[] => rader.map((y, i): P3 => { const ut = 0.02 + (i % 4 === 2 || i % 4 === 3 ? 0.05 : 0); return [k.x + k.nx * ut, topp + Math.max(-botten, y), k.z + k.nz * ut]; }))), (x, y, z) => {
+    const f = (((topp - y - 0.05) % 0.82) + 0.82) % 0.82, n = Math.floor((topp - y - 0.05) / 0.82);
+    return f > 0.59 && f < 0.815 ? (n % 2 ? TARTA[3] : TARTA[1]) : slump(Math.round(x * 3), Math.round(z * 3 + y * 5)) > 0.8 ? '#e2ae69' : n % 2 ? TARTA[2] : TARTA[0];
+  });
+  const yta = new THREE.ShapeGeometry(new THREE.Shape(kanten(q, 2, 0.7).map((k) => new THREE.Vector2(k.x, -k.z)).reverse())).rotateX(-P / 2).translate(0, topp, 0);
+  return { stort: [glasyren, kaka], yta: farga(yta, '#fff') };
+}
+
+// ---------- Det som står på golvet och runt om ----------
+/** Prylarna på golvet: burkar, säckar, geléberg och staplar. Kroppen till dem står i banan. */
+const GELE = ['#ff8fab', '#7fd257', '#ffd257', '#b48cf2', '#6fc7dd'];
+const burkform = (r: number, h: number, nr: number): { stort: G[]; smatt: G[] } => ({
+  stort: [svarv([[0, 0], [r * 0.86, 0], [r, 0.12], [r, h * 0.16], [r * 0.98, h * 0.2]], TON.gradde, 22), pa(cyl(r * 0.74, r * 0.78, h * 0.16, TON.rod, 22), 0, h * 0.94, 0), pa(boll(r * 0.2, TON.gradde, 12), 0, h * 1.07, 0),
+    ...Array.from({ length: 22 }, (_, i) => { const a = i * 2.4, rad = Math.floor(i / 8), ro = r * (0.62 - rad * 0.02); return pa(boll(r * 0.3, GELE[(i + nr) % 5], 9), Math.cos(a) * ro, h * (0.27 + rad * 0.21) + slump(i, nr) * 0.05, Math.sin(a) * ro); })],
+  smatt: [],
+});
+const sackform = (r: number, h: number): G[] => [
+  farga(new THREE.LatheGeometry([[0, 0], [r * 0.92, 0], [r * 1.05, h * 0.16], [r, h * 0.45], [r * 0.7, h * 0.72], [r * 0.34, h * 0.8], [r * 0.5, h * 0.92], [r * 0.62, h], [r * 0.3, h * 0.95]].map(([x, y]) => new THREE.Vector2(x, y)), 18), (_x, y) => (y > h * 0.78 ? '#fff6e6' : '#f6ead6')),
+  pa(ring(r * 0.36, 0.06, TON.rod), 0, h * 0.8, 0, [P / 2, 0, 0]), pa(virvel(r * 0.42, 0.08, { rander: 3 }), 0, h * 0.42, r * 0.92, [-0.22, 0, 0]),
+];
+function pryl(sort: Pryl['sort'], r: number, h: number, nr: number): { stort: G[]; smatt: G[] } {
+  if (sort === 'burk') return burkform(r, h, nr);
+  if (sort === 'sack') return { stort: sackform(r, h), smatt: [] };
+  if (sort === 'gele') return { stort: [gele(r, h, GELE[nr % 5], 22), pa(gele(r * 0.5, h * 0.45, GELE[(nr + 2) % 5]), r * 1.05, 0, r * 0.35)], smatt: Array.from({ length: 12 }, (_, i) => { const a = i * 2.4, y = 0.2 + slump(i, nr) * 0.6; return pa(boll(0.035, '#ffffff', 4), Math.cos(a) * r * (1.01 - y * 0.32), h * y, Math.sin(a) * r * (1.01 - y * 0.32)); }) };
+  if (sort === 'kexstapel') return { stort: Array.from({ length: Math.max(2, Math.round(h / 0.3)) }, (_, i) => pa(kexform(r * (1 - (i % 2) * 0.05), 0.28, nr + i, i * 0.3 > h - 0.4 ? 9 : 0, 22), (slump(i, nr) - 0.5) * 0.16, i * 0.29, (slump(i, nr + 3) - 0.5) * 0.16, [0, i, 0])), smatt: [] };
+  if (sort === 'klubbor') return { stort: [pa(gele(r * 0.8, 0.4, TON.mint), 0, 0, 0), ...[-0.42, 0.06, 0.5].map((v, i) => pa(klubba(0.44 + slump(i, nr) * 0.14, h * (0.62 + i * 0.1), [[TON.rod, TON.gradde], ['#b48cf2', '#fff3c4'], ['#5fc7a2', TON.gradde]][(i + nr) % 3]), v * 0.4, 0.1, i % 2 ? 0.1 : -0.08, [0.06, v * 0.5, -v * 0.5]))], smatt: [] };
+  if (sort === 'tunna') return { stort: [svarv([[0, 0], [r * 0.82, 0], [r, h * 0.3], [r * 1.03, h * 0.5], [r, h * 0.7], [r * 0.82, h], [r * 0.7, h], [r * 0.68, h * 0.93], [0, h * 0.92]], (_x, y) => (y > h * 0.915 && y < h * 0.95 ? '#7d4a2c' : '#e58ba0'), 20), ...[0.2, 0.8].map((f) => pa(ring(r * 0.96, 0.05, TON.gradde), 0, h * f, 0, [P / 2, 0, 0]))], smatt: [pa(boll(r * 0.4, '#8a5636', 10), r * 0.1, h * 0.92, 0, [0, 0, 0], [1, 0.3, 0.8])] };
+  return { stort: Array.from({ length: 5 }, (_, i) => { const a = i * 2.5 + nr; return i === 4 ? pa(karamell(r * 0.44, ['#7fd257', '#e4f7c8']), 0, r * 0.98, 0, [0, nr, 0.15]) : pa(karamell(r * 0.46, [[TON.rosamork, '#ffd3df'], [TON.rod, TON.gradde], ['#b48cf2', '#efe3ff'], ['#ffb02e', '#fff0b8']][(i + nr) % 4]), Math.cos(a) * r * 0.62, r * 0.42, Math.sin(a) * r * 0.62, [0, a, 0]); }), smatt: [] };
+}
+
+/** En lykta vid golvets kant: en polkagriskäpp med en rund lampa. Käppen böjer sig in mot vägen. */
+const lykta = (sida: number, H = 3.7): G[] => [svarv([[0, 0], [0.42, 0], [0.44, 0.1], [0.28, 0.24], [0, 0.26]], TON.gradde, 16), polkaror([[0, 0.1, 0], [0, H * 0.5, 0], [0, H - 0.5, 0], [-sida * 0.18, H - 0.06, 0], [-sida * 0.62, H + 0.12, 0], [-sida * 1.02, H - 0.1, 0], [-sida * 1.14, H - 0.46, 0]], 0.13, { sidor: 10, steg: 0.26 }), pa(cyl(0.12, 0.2, 0.14, TON.rod, 12), -sida * 1.14, H - 0.62, 0), pa(boll(0.3, '#fff3c0', 14), -sida * 1.14, H - 0.92, 0)];
+
+/** Stora maskiner som står i skumgodiset utanför golvet. Bara för ögat. */
+const silo = (r: number, h: number, f: string, ljus: string, nr: number): G[] => [
+  svarv([[0, -1.6], [r * 1.12, -1.6], [r * 1.12, 0.3], [r, 0.5], ...Array.from({ length: 9 }, (_, i): [number, number][] => [[r, 0.5 + (h - 1.4) * ((i + 0.02) / 9)], [r, 0.5 + (h - 1.4) * ((i + 0.98) / 9)]]).flat(), [r * 0.96, h - 0.5], [r * 0.72, h + 0.25], [r * 0.3, h + 0.66], [0, h + 0.72]], (_x, y) => (y < 0.42 ? TON.rosamork : y > h - 0.75 ? TON.rod : Math.floor(((y - 0.5) / (h - 1.4)) * 9 + 0.001) % 2 ? ljus : f), 28),
+  pa(fonster(r * 0.36), 0, h * 0.46, r * 0.98), pa(boll(r * 0.17, TON.gradde, 10), 0, h + 0.8, 0), ...[0.3, 0.72].map((y) => pa(ring(r * 1.02, 0.09, TON.gradde), 0, h * y, 0, [P / 2, 0, 0])),
+  kragror([[r * 0.8, h * 0.8, 0.2], [r * 1.5, h * 0.84, 0.3], [r * 1.75, h * 0.5, 0.4], [r * 1.7, -1.5, 0.4]], r * 0.17, nr % 2 ? '#ffd257' : TON.gron, nr % 2 ? '#e8a91c' : TON.gronmork, { sidor: 9, var_: 2 }),
+];
+/** En kopparkittel där det kokar karamell. */
+const kittel = (r: number, f: string, nr: number): G[] => [
+  svarv([[0, -1.6], [r * 0.5, -1.6], [r * 0.56, -0.2], [r * 0.92, 0.5], [r * 1.04, 1.5], [r, 2.5], [r * 1.12, 2.62], [r * 1.12, 2.86], [r * 0.98, 2.9], [r * 0.93, 2.6], [0, 2.58]], (x, y, z) => (y > 2.5 && Math.hypot(x, z) < r * 0.95 ? f : y > 2.58 ? TON.gradde : y < 0 ? TON.plommonljus : '#e8956b'), 30),
+  ...Array.from({ length: 7 }, (_, i) => { const a = i * 2.3 + nr, q = r * (0.25 + slump(i, nr) * 0.5); return pa(boll(r * (0.1 + slump(i, nr + 2) * 0.09), f, 10), Math.cos(a) * q, 2.6, Math.sin(a) * q, [0, 0, 0], [1, 0.55, 1]); }),
+  ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => pa(boll(0.09, TON.gradde, 6), Math.sin(i * 0.785) * r * 1.03, 1.95, Math.cos(i * 0.785) * r * 1.03)),
+  pa(polkapinne(4.2, 0.13, { sidor: 9, steg: 0.4 }), r * 0.1, 2.2, -r * 0.1, [0.25, 0, nr % 2 ? 0.42 : -0.42]),
+];
+/** Ett berg av jättelika klubbor. */
+const klubbskog = (nr: number): G[] => [[0, 0, 1.5, 3.4], [-1.9, 0.7, 1.05, 2], [1.8, 0.9, 1.15, 2.5]].flatMap(([x, z, r, h], i) => [pa(klubba(r, h + 1.6, [[TON.rod, TON.gradde], ['#5fc7a2', TON.gradde], ['#b48cf2', '#fff3c4'], ['#ff8fab', '#ffe27a']][(i + nr) % 4], 5), x, -1.6, z, [0.03, (i - 1) * -0.3, (i - 1) * 0.07])]);
+/** Rör som dyker ner i skummet och kommer upp igen. */
+const rorknippe = (nr: number): G[] => {
+  const f = nr % 2 ? [TON.gron, TON.gronmork, '#ff9bb0', '#e2647f'] : ['#ffcf4d', '#eda92a', TON.mint, TON.mintmork];
+  return [kragror([[-2.2, -1.5, 0], [-2.2, 1.6, 0], [-1.6, 2.9, 0], [0, 3.3, 0], [1.6, 2.9, 0], [2.2, 1.6, 0], [2.2, -1.5, 0]], 0.42, f[0], f[1], { var_: 1.9 }), kragror([[-0.9, -1.5, 1.1], [-0.9, 0.9, 1.1], [-0.4, 1.9, 1.1], [0.9, 2.1, 1], [2.6, 1.9, 0.9], [3.4, 1, 0.8], [3.5, -1.5, 0.8]], 0.3, f[2], f[3], { var_: 1.7, sidor: 10 }), pa(fonster(0.52), -2.2, 0.9, 0.36)];
+};
+/** Tuggummiglobens fot och kulor. Glaset ritas för sig. */
+const globfot = (r: number): G[] => [svarv([[0, -1.6], [r * 0.95, -1.6], [r * 0.95, 0.2], [r * 0.7, 0.6], [r * 0.6, 1.3], [r * 0.86, 1.62], [r * 0.7, 1.7], [0, 1.72]], TON.rod, 26), pa(fonster(r * 0.2), 0, 0.55, r * 0.74), pa(cyl(r * 0.4, r * 0.55, 0.3, TON.rod, 20), 0, 1.6 + r * 1.92, 0), pa(boll(0.22, TON.gradde, 10), 0, 1.85 + r * 1.92, 0),
+  ...Array.from({ length: 30 }, (_, i) => { const y = -0.78 + Math.floor(i / 9) * 0.32, a = i * 2.4, q = Math.sqrt(Math.max(0.05, 1 - y * y)) * 0.76; return pa(boll(r * 0.2, GELE[i % 5], 9), Math.cos(a) * q * r, 1.6 + r + y * r, Math.sin(a) * q * r); })];
+
+/** Var golvet ligger vid en plats, eller null utanför. */
+export const golvhojd = (b: Bana, x: number, z: number) => b.block.find((q) => q.typ === 'mark' && Math.abs(x - q.x) <= q.b / 2 && Math.abs(z - q.z) <= q.d / 2)?.topp ?? null;
+
+/** Bygger hallen: allt som står still och skummet runt om. */
+export function hallen(vy: Varldsvy, b: Bana, pensel: Pensel) {
+  const f = fabrik(vy.v), ytor: G[] = [], golv = b.block.filter((q) => q.typ === 'mark');
+  // Där ett band eller en bro ansluter ligger glasyren platt.
+  const ansluter = [...f.data.band.flatMap((q) => [[q.x, q.fran[0], q.b], [q.x, q.till[0], q.b]]), [0, -214.9, 4.4], [0, -225, 4.4], [0, f.data.deg.fran, f.data.deg.b], [0, f.data.deg.till, f.data.deg.b], [0, f.data.snodd.matta.till, 4], [0, f.data.snodd.matta.fran, 4], [f.data.skopor.x, f.data.skopor.z, 2.6]];
+  const platt = (x: number, z: number) => ansluter.some(([ax, az, bred]) => Math.abs(z - az) < 0.8 && Math.abs(x - ax) < bred / 2 + 0.25);
+  for (const q of golv) {
+    const { stort, yta } = golvbit(q, platt);
+    pensel.stort(q.z, ...stort);
+    ytor.push(yta);
+  }
+  const golvet = new THREE.Mesh(ihop(ytor), golvfarg);
+  golvet.receiveShadow = true;
+  golvet.frustumCulled = false;
+  // Havet runt om är en enda stor yta.
+  const L = b.zMax - b.zMin + 170, hav = new THREE.Mesh(farga(new THREE.PlaneGeometry(260, L).rotateX(-P / 2).translate(0, YTA, (b.zMax + b.zMin) / 2 - 20), '#fff'), skumhav(f.data.bad));
+  hav.receiveShadow = true;
+  hav.frustumCulled = false;
+  vy.rot.add(golvet, hav);
+  guppar(vy, f.data.bad);
+  sidorna(vy, pensel);
+  // Lyktorna längs kanterna, och prylarna som har egna kroppar i reglerna.
+  for (const q of f.data.prylar) {
+    const { stort, smatt } = q.sort === 'lykta' ? { stort: lykta(Math.sign(q.x)), smatt: [] } : pryl(q.sort, q.r, q.h, q.nr ?? 0), flytta = (g: G) => g.rotateY(q.vrid ?? 0).translate(q.x, q.y, q.z);
+    pensel.stort(q.z, ...stort.map(flytta));
+    if (smatt.length) pensel.smatt(q.z, ...smatt.map(flytta));
+  }
+}
+
+/** Lösa bitar som guppar i skummet, och kex i chokladen. */
+function guppar(vy: Varldsvy, bad: { vad: string; fran: number; till: number }[]) {
+  const N = 46, bitar = new Skara(vy, skumform(0.62, 0.8, TON.rosa, 14), N, { skugga: false, farger: true }), LANGT = 62, d = { t: 0 };
+  vy.uppdatera.push((t) => {
+    bitar.borja();
+    const mitt = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2 + 9;
+    d.t = t;
+    for (let i = 0; i < N; i++) {
+      // Var och en har sin plats i hallen och dyker upp längre fram när hundarna har passerat.
+      const z = mitt - ((((mitt - i * (LANGT / N) * 1.0 - slump(i, 5) * 3) % LANGT) + LANGT) % LANGT), varv = Math.round((mitt - z) / LANGT), s = i % 2 ? 1 : -1, x = s * (15.2 + slump(i, 1 + varv) * 13), i_bad = bad.find((q) => z < q.fran && z > q.till), stor = 0.55 + slump(i, 7) * 0.75;
+      bitar.satt(x, YTA - 0.3 * stor + Math.sin(t * 1.1 + i * 2) * 0.07, z, [Math.sin(t * 0.8 + i) * 0.12 + (slump(i, 3) - 0.5) * 0.9, i * 1.7, Math.cos(t * 0.7 + i) * 0.12 + (slump(i, 4) - 0.5) * 0.9], stor, i_bad ? (i_bad.vad === 'choklad' ? '#ffe9dc' : '#fff4d6') : i % 3 ? '#ffffff' : '#ffd5df');
+    }
+    bitar.klar();
+  });
+}
+
+/** Efter lastporten är det ute och snö. Där tar maskinerna slut. */
+const SLUT = -366;
+/** Maskinerna på båda sidor om golvet, en ny sort varje gång. */
+function sidorna(vy: Varldsvy, pensel: Pensel) {
+  const glas: G[] = [];
+  for (let i = 0, z = 4; z > SLUT; i++, z -= 7.6) {
+    const s = i % 2 ? 1 : -1, x = s * (22.6 + slump(i, 2) * 2.6), sort = [0, 1, 2, 3, 4, 1, 0, 2, 4, 3][i % 10];
+    const delar = sort === 0 ? silo(1.9 + slump(i, 4) * 0.7, 5.2 + slump(i, 5) * 2.4, i % 3 ? TON.mintljus : '#ffd9e2', i % 3 ? TON.gradde : '#fff3ea', i) : sort === 1 ? kittel(2.3 + slump(i, 4) * 0.6, ['#ff8fab', '#ffcf4d', '#b06a3e'][i % 3], i) : sort === 2 ? klubbskog(i) : sort === 3 ? rorknippe(i) : globfot(2.1);
+    if (sort === 4) glas.push(boll(2.1, '#dff6ff', 26).translate(x, 3.7, z));
+    pensel.stort(z, ...delar.map((g) => g.rotateY(-s * 0.35).translate(x, 0, z)));
+  }
+  // Alla globers glas i ett ritanrop.
+  const m = new THREE.Mesh(ihop(glas), glaset);
+  m.renderOrder = 2;
+  m.frustumCulled = false;
+  vy.rot.add(m);
+}
+
+/** En mur av kexbitar, från x0 till x1. Ovansidan är vågig av glasyr. */
+export function kexmur(x0: number, x1: number, z: number, h: number, nr: number, glasyr: readonly [string, string] = GLASYR[0]): G[] {
+  const n = Math.max(1, Math.round((x1 - x0) / 1.7)), br = (x1 - x0) / n;
+  return Array.from({ length: n }, (_, i): G[] => {
+    const x = x0 + (i + 0.5) * br, hojd = h * (0.94 + slump(i, nr) * 0.1), ut = (slump(i, nr + 4) - 0.5) * 0.1;
+    return [
+      pa(svarv([[0, 0], [0.96, 0], [1, 0.03], [1, 0.97], [0.96, 1], [0, 1]], (_x, y) => (y > 0.5 ? '#f0c98c' : '#e8ba78'), 18), x, 0, z + ut, [0, 0, 0], [br * 0.52, hojd, 0.46]),
+      pa(svarv([[0, 0], [1, 0], [1.08, 0.4], [0.9, 0.86], [0, 1]], (_x, y) => (y > 0.7 ? glasyr[1] : glasyr[0]), 18), x, hojd - 0.16, z + ut, [0, 0, 0], [br * 0.54, 0.34, 0.5]),
+    ];
+  }).flat();
+}
+/** Ett staket av polkagrisar med lakritsrep emellan. */
+export function polkastaket(x0: number, x1: number, z: number, h: number, y0 = 0): G[] {
+  const n = Math.max(1, Math.round((x1 - x0) / 2.1)), br = (x1 - x0) / n;
+  return [
+    ...Array.from({ length: n + 1 }, (_, i) => [polkapinne(h, 0.15, { sidor: 10, steg: 0.3 }).translate(x0 + i * br, y0, z), pa(boll(0.24, i % 2 ? '#ffd257' : '#ff8fab', 12), x0 + i * br, y0 + h + 0.12, z), pa(gele(0.34, 0.24, TON.mint), x0 + i * br, y0, z)]).flat(),
+    ...Array.from({ length: n }, (_, i) => [0.36, 0.62, 0.88].map((f) => ror([[x0 + i * br, y0 + h * f, z], [x0 + (i + 0.5) * br, y0 + h * f - 0.1, z + 0.03], [x0 + (i + 1) * br, y0 + h * f, z]], 0.055, TON.lakrits, 8, 6))).flat(),
+  ];
+}
