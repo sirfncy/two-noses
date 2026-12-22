@@ -104,6 +104,16 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Nya ljud måste vara CC0 eller public domain och skrivs in med källa i `LICENSER.md`, det testas. Ljuden ligger under musiken: puttrande och porlande minst 3 dB lägre, och bara det som är viktigt i spelet lika starkt som musikens toppar.
 - iPhone saknar vibration och helskärm. Svara med ljud och blink.
 
+## Kapitel 3, Lysande bokskogen
+
+- Reglerna ligger i `src/regler/skogen.ts` (läs dem med `iSkogen(v)`), tiderna och måtten i `INST.skog` och platserna i `SKOGEN` i banfilen. Stenar, lyktblommor och rötter ligger i listor där (`STENAR`, `LYKTFOT`, `BOKROT`), som både bilden och `foremal()` läser. `foremal()` ger dem en kropp, och datorns hund går runt dem.
+- Allt som lyser går genom `skogsljus.ts`. `lys()` säger hur mycket en form lyser och `vaken()` hur vaken den är, och det som sover är grått. `Sken` är glansen runt om och ljuset på marken. Hundarna ska alltid synas tydligt: glansen tunnas ut framför dem, och `bak` lägger den bakom saken.
+- `Klunga` ritar allt som är likadant i ett ritanrop. Det som är längst bort är litet och växer när man kommer närmare, så att inget dyker upp. Stora runda saker får `jamnkontur()`, som är lika tjock på alla avstånd.
+- Ugglan (`uggla.ts`) hör om båda rör sig. Märkena i marken visar vems tur det är att smyga. Snarkningen hör till spelet: tystnar den är hon på väg att titta upp.
+- `skogskamera.ts` filmar när hon vaknar och flyger. Dimman lättar med hennes vingslag (`dimlatt`), så att ravinen växer fram mjukt. Då är bilden som tyngst, runt 790 000 trianglar: mät där om något läggs till.
+- Scenen dit börjar vid den delade pumpan i `skogsresan.ts` och byter till kapitlets egen värld i mörkret bakom en stam. Resten är `skogsankomst.ts`, där svamparna tänds en efter en (`ljusfront`).
+- Kör `tester/bokskogen*.test.ts` när banan eller reglerna ändras och `tester/skogsresan.test.ts` när scenen eller starten ändras.
+
 ## Ett nytt kapitel
 
 Banan i `src/varldar/`, reglerna i `src/regler/` och bilden i `src/spelskarm/` får egna filer. I de gemensamma filerna läggs bara en rad till på varje ställe: `KAPITEL` i `src/varldar/index.ts`, `miljo` i `bana.ts`, `LANDSKAP` i `landskap.ts`, `KAPITELVYER` i `kapitelvy.ts`, `RESOR` i `main.ts`, `BILDER` i `tester/e2e/kapitelbilder.mjs`, `varld3` och så vidare i `tester/e2e/telefoner.mjs` och `kor.mjs`. Kapitlet före får rätt `nasta`. Ljuden: `KAPITLETS` i `inspelat.ts` (inspelningar som bara hörs i kapitlet, de hämtas när det byggs), `BAKGRUND` i `ljud.ts` och `MARKEN` i `underlag.ts`. En slinga behöver sin exakta längd i `VARV`.
