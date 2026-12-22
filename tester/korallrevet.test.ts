@@ -33,7 +33,7 @@ test('två hundar klarar hela kapitlet på två och en halv till tre minuter', a
   const r = await spela({ varje: (v) => { const m = v.moment()?.id ?? 'slut'; tider[m] ??= Math.round(v.stegNr * INST.steg); } });
   console.log(tider, Math.round(r.tid));
   expect({ klar: r.v.klar, moment: r.moment, lage: r.lage }).toMatchObject({ klar: true, moment: undefined });
-  expect(r.tid).toBeGreaterThan(140);
+  expect(r.tid).toBeGreaterThan(148);
   expect(r.tid).toBeLessThan(195);
 });
 test('två hundar hittar alla tre guldbenen', async () => {
@@ -94,15 +94,16 @@ test('100 godisar, 25 i varje scen, och alla går att nå', async () => {
     if (b.skalar.some((s) => Math.hypot(skalX(s) - q.x, s.z - q.z) < 1)) fel.push([i, 'i skålen']);
   });
   expect(fel).toEqual([]);
+  const luftgodis = UBATEN.luftgodis.filter((q) => q.n >= 0);
   // Godiset i klockorna, i vraket och på vägen upp delas ut av reglerna. Ubåten når allt i vraket.
   const egna = g.flatMap((q, i) => (q.egen ? [i] : []));
-  expect(new Set(egna)).toEqual(new Set([...plan.spon.map((s) => s.godis!), ...UBATEN.godis.map((q) => q.n), ...UBATEN.luftgodis.map((q) => q.n)]));
+  expect(new Set(egna)).toEqual(new Set([...plan.spon.map((s) => s.godis!), ...UBATEN.godis.map((q) => q.n), ...luftgodis.map((q) => q.n)]));
   for (const q of UBATEN.godis) {
     const narmast = Math.min(...FRITT.map((f) => Math.hypot(Math.max(f.u[0] - q.u, 0, q.u - f.u[1]), Math.max(f.v[0] - q.v, 0, q.v - f.v[1]))));
     expect({ n: q.n, nas: narmast < H.ubat.tar_ }).toEqual({ n: q.n, nas: true });
   }
   const r = await spela({ sparat: skal(3) });
-  for (const q of UBATEN.luftgodis) expect({ n: q.n, tagen: r.v.godis.has(q.n) }).toEqual({ n: q.n, tagen: true });
+  for (const q of luftgodis) expect({ n: q.n, tagen: r.v.godis.has(q.n) }).toEqual({ n: q.n, tagen: true });
 });
 
 // ---------- Simningen och slangen ----------
@@ -360,7 +361,7 @@ test('båda har något att göra hela tiden i vraket, och de kommer ut i sista s
   } });
   expect(r.v.klar).toBe(true);
   const langst = Math.max(...gjort.liten.slice(1).map((t, n) => t - gjort.liten[n]));
-  expect(langst).toBeLessThan(10);
+  expect(langst).toBeLessThan(9);
   // Vraket har redan börjat glida ner i djupet när ubåten är ute.
   expect(ute).toBeGreaterThan(1.2);
   expect(ute).toBeLessThan(5);

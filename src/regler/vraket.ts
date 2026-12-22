@@ -45,7 +45,7 @@ export const FRITT: { u: [number, number]; v: [number, number]; lucka?: number }
   { u: [-3.6, 2.6], v: [7.3, 9.5] }, { u: [-8.6, -3.4], v: [7.9, 9.3], lucka: 2 }, { u: [-13.6, -8.4], v: [7.3, 9.5] }, { u: [-40, -13.4], v: [7.8, 9.4], lucka: 3 },
 ];
 /** Här dyker läckorna upp: vid vilken punkt på vägen och hos vem. 0 är nosen, där den lilla sitter. */
-const LACKOR: [punkt: number, vem: 'skall' | 'klibb'][] = [[5, 'klibb'], [9, 'skall'], [13, 'klibb'], [13, 'skall']];
+const LACKOR: [punkt: number, vem: 'skall' | 'klibb'][] = [[5, 'klibb'], [8, 'skall'], [13, 'klibb'], [13, 'skall']];
 
 /** Platsen vid sandbanken där ubåten lägger till, och där hundarna landar. */
 export interface Ubatsplan {
@@ -56,7 +56,7 @@ export interface Ubatsplan {
   strand: { x: number; z: number; topp: number; /** Dit hoppar hundarna i land. */ land: number };
   /** Godiset i vraket, i vrakets mått, och på vägen upp, i världens. */
   godis: { n: number; u: number; v: number }[];
-  /** lykta: det ligger i en manet som öppnar sig när den lilla har lyst på den. */
+  /** lykta: det ligger i en manet som öppnar sig när den lilla har lyst på den. Maneter med n -1 har inget godis. */
   luftgodis: { n: number; x: number; y: number; z: number; lykta?: boolean }[];
   ben: number;
 }
@@ -244,7 +244,8 @@ export class Ubat {
   }
   private glider() {
     const { glid } = this;
-    glid.t += DT;
+    // Det väntar in ubåten: innan den är vid fönstret knakar det och tippar bara lite.
+    glid.t += DT * (this.fas === 'vraket' && this.punkt < SISTA ? klam(1 - glid.t / 1.3, 0.1, 1) : 1);
     // Fören tippar över kanten, och sedan glider hela vraket ner i djupet.
     const f = Math.max(0, glid.t - 0.5);
     glid.x = Math.min(30, f * f * 2.2);
@@ -413,7 +414,8 @@ export class Ubat {
     const { pos, fart, plan } = this, { strand, yta } = plan, kvar = pos.z - (strand.z + 3.4), upp = yta - 0.2 - pos.y;
     const tid = Math.max(1.2, kvar / U.uppFart), in_ = klam(((strand.x - pos.x) / tid) * 1.25, -3.4, 3.4);
     fart.u += (in_ * (Math.abs(styr.x) > 0.1 ? 0.35 : 1) + styr.x * U.uppSida - fart.u) * mot(1.8);
-    fart.v += (klam(upp / tid, 0.6, 4.4) - styr.z * 1.1 - fart.v) * mot(1.8);
+    // Den kommer ut olika djupt och söker sig till samma väg, så att den alltid passerar godiset.
+    fart.v += (klam(upp / tid + (upp - kvar * 0.95) * 0.45, 0.6, 4.4) - styr.z * 1.1 - fart.v) * mot(1.8);
     fart.z += (-U.uppFart * mjuk(this.tid / 1.4) - fart.z) * mot(1.6);
     pos.x += fart.u * DT;
     pos.y = Math.min(yta, pos.y + fart.v * DT);
@@ -430,11 +432,11 @@ export class Ubat {
         return;
       }
       if (this.lyktor[k] >= 1) return;
-      this.lyktor[k] = klam(this.lyktor[k] + (Math.abs(g.z - pos.z) < 9 && this.traffar(g.x, g.y, 0.4, 10) ? DT / U.lyktTid : -DT * 0.3), 0, 1);
+      this.lyktor[k] = klam(this.lyktor[k] + (Math.abs(g.z - pos.z) < U.lyktRad && this.traffar(g.x, g.y, 0.4, 10) ? DT / U.lyktTid : -DT * 0.3), 0, 1);
       if (this.lyktor[k] < 1) return;
-      this.bygg.hand('hav:lykta', g.x, g.y, g.z, undefined, k);
+      this.bygg.hand('hav:lykta', g.x, g.y, g.z, undefined, this.lyktor.filter((q) => q >= 1).length);
       this.bygg.framsteg();
-      this.ge(g.n, g.x, g.y, g.z);
+      if (g.n >= 0) this.ge(g.n, g.x, g.y, g.z);
     });
     if (pos.y < yta - 0.35 && kvar > 0) return;
     this.byt('ytan');
@@ -471,7 +473,7 @@ export class Ubat {
     const [x, y] = this.ut(u, v), dx = x - this.pos.x, dy = y - this.pos.y, l = Math.hypot(dx, dy) || 1;
     if (this.fas === 'vraket') (s.x = dx / l), (s.z = -dy / l);
     if (this.fas === 'upp') {
-      const g = this.plan.luftgodis.find((p, k) => p.lykta && this.lyktor[k] < 1 && Math.abs(p.z - this.pos.z) < 8.5);
+      const [g] = this.plan.luftgodis.filter((p, k) => p.lykta && this.lyktor[k] < 1 && Math.abs(p.z - this.pos.z) < U.lyktRad && Math.hypot(p.x - this.pos.x, p.y - this.pos.y) < 10).sort((a, b) => b.z - a.z);
       if (g) (s.x = Math.cos(Math.atan2(g.y - this.pos.y, g.x - this.pos.x))), (s.z = -Math.sin(Math.atan2(g.y - this.pos.y, g.x - this.pos.x)));
     }
     // Bläckfisken får vara klar innan det sista fönstret öppnas.

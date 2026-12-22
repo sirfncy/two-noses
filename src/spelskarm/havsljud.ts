@@ -97,7 +97,8 @@ const LJUD: Record<string, (h: Handelse, liten: boolean) => void> = {
   rullar: () => (tonen(44, 36, 1.3, { typ: 'triangle', styrka: 0.26 }), knarr(slump(56, 78), 0.1, 0.09), knarr(slump(64, 90), 0.8, 0.06)),
   // Ut i det öppna vattnet: allt blir ljusare på en gång.
   ute: () => [130.81, 196, 261.63, 329.63, 392, 523.25].forEach((q, i) => ren(q, 2.8 - i * 0.2, 0.13, i * 0.16)),
-  lykta: (h) => [[440, 523.25], [523.25, 659.26], [587.33, 783.99]][Math.min(2, (h.nr ?? 1) >> 1)].forEach((q, i) => (ren(q, 1.6, 0.17, i * 0.16), ren(q * 2, 0.9, 0.05, i * 0.16 + 0.04))),
+  // Tonerna stiger för varje lykta som är tänd.
+  lykta: (h) => [[392, 523.25], [440, 523.25], [523.25, 659.26], [587.33, 783.99], [659.26, 880], [783.99, 1046.5], [880, 1046.5], [1046.5, 1318.51]][Math.min(8, h.nr || 1) - 1].forEach((q, i) => (ren(q, 1.6, 0.17, i * 0.16), ren(q * 2, 0.9, 0.05, i * 0.16 + 0.04))),
   // Ubåten bryter ytan.
   yta: () => (brus(1.3, 1900, 0.95), brus(0.6, 520, 1), tonen(150, 46, 0.6, { typ: 'sine', styrka: 0.8 }), [0.5, 0.75, 1.1, 1.5].forEach((om) => brus(0.35, 2600, 0.2, om)), [523.25, 659.26, 783.99, 1046.5, 1318.5].forEach((q, i) => ren(q, 1.2, 0.13, 0.25 + i * 0.11, 'triangle'))),
   strand: () => (tonen(240, 700, 0.3, { typ: 'sine', styrka: 0.26 }), brus(0.35, 1500, 0.35)),

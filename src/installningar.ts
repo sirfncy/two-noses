@@ -72,18 +72,18 @@ export const INST = {
     /** Pusslen på revet. Tiderna är hur länge båda måste dra, i sekunder. */
     pussel: {
       spoBoj: 1.5, spoSlapp: 0.14, // hur långt ett spö böjer sig, och hur länge det är spänt innan slangen glider av
-      proppTid: 1.5, pelare: 7, pelareFram: 4.2, // korken, och hur fort bubblorna bär uppåt och framåt
-      ankarFart: 1.7, paddaBort: 1.5, // hur fort ankaret släpar, och när sköldpaddan är ur vägen
+      proppTid: 1.7, pelare: 7, pelareFram: 4.2, // korken, och hur fort bubblorna bär uppåt och framåt
+      ankarFart: 1.5, paddaBort: 1.5, // hur fort ankaret släpar, och när sköldpaddan är ur vägen
       musslaTid: 1.6,
       nara: 0, snackR: 1.25, vaken: 12, spott: 7, parlaTid: 2.2, // snäckorna: radien, hur länge de är vakna, och pärlans väg till porten
-      spelFart: 1.45, spelVarv: 1.15, spelTrogt: 0.62, // gångspelet: radianer per sekund, antal varv och hur tungt det går
+      spelFart: 1.45, spelVarv: 1.4, spelTrogt: 0.62, // gångspelet: radianer per sekund, antal varv och hur tungt det går
       ballongKrymp: 3.4, ballongUpp: 2.3, ballongFram: 2.5, ballongUnder: 1.7, ballongHem: 2.6, // blåsfisken: hur fort den krymper, stiger och för framåt, och hur långt under den hunden hänger
       batPustar: 4, batVila: 0.3, batSkillnad: 0.5, batRinner: 0.6, batFri: 3.4, // roddbåten: antal pustar per ände, hur snett den får fyllas och hur högt den ska upp innan öppningen är fri
     },
     hyss: { blasPaus: 6, krabbTid: 11, krabbHem: 4, perukTid: 9 },
     /** Ubåten: meter per sekund och sekunder. sjalv är farten när ingen styr, och flykt när vraket glider ner i djupet. */
     ubat: {
-      fart: 2.5, sjalv: 0.8, tar: 2.4, flykt: 7.5, uppFart: 1.3, lyktTid: 0.7, uppSida: 3.4, lacker: 0.6,
+      fart: 2.2, sjalv: 0.8, tar: 2.4, flykt: 7.5, uppFart: 1.2, lyktTid: 0.7, lyktRad: 6.5, uppSida: 3.4, lacker: 0.6,
       nara: 3.4, inTid: 0.75, avTid: 0.85, startTid: 2.6, landTid: 2.8,
       ekolod: 7.5, luckTid: 0.8, stimTid: 1.3, blackTid: 1.5, lackTid: 8,
       kistDrag: 9, kistBroms: 0.7, kistR: 1.25, // kistan som glider när vraket rullar: hur fort, hur trögt och hur bred den är

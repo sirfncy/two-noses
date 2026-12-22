@@ -76,10 +76,12 @@ export const YTAN = 24, BANK = { z0: -286, z1: -306, topp: 24.4 };
 const FORSTA = 75;
 const I_VRAKET: [u: number, v: number][] = [[-10, 4.1], [-6, 3], [3.4, 2.3], [5, 3.6], [8.4, 2.2], [12.6, 4], [10.8, 6.6], [12.6, 8], [5, 8.6], [1.6, 7.6], [-0.6, 9.6], [-2.8, 7.7], [-9.2, 9.5], [-11.4, 8]];
 /** På vägen upp: varannat får den stora styra till, och varannat ligger i en manet som den lilla ska lysa på. */
-const PA_VAGEN: [x: number, y: number, z: number][] = [[-12.4, 12, -265.8], [-16.5, 16.6, -269], [-11.4, 16.4, -271.4], [-1.2, 19.4, -273.5], [0.2, 20.4, -276.4], [-6.4, 21.6, -278.4]];
+const PA_VAGEN: [x: number, y: number, z: number][] = [[-12.4, 12, -265.8], [-16.5, 16.6, -269], [-11.4, 16.4, -271.4], [-3.2, 18.6, -273.5], [0.2, 20.4, -276.4], [-6.4, 21.6, -278.4]];
+/** Lyktmaneter utan godis, så att den lilla har något att tända hela vägen upp. */
+const LYKTOR: [x: number, y: number, z: number][] = [[-6.2, 12.8, -266.5], [-4.6, 16.2, -271], [-9.8, 21.6, -275.2], [4.4, 21, -277], [-2.4, 22.3, -280]];
 export const UBATEN: Ubatsplan & { z: number } = {
   z: VRAK.z + 3, start: { u: -10.6, v: 1.8 }, ombord: [[-8.7, -257.9], [-12.1, -257.9]], yta: YTAN - 0.25, strand: { x: 0, z: BANK.z0 + 4.8, topp: BANK.topp, land: BANK.z0 - 1.6 }, ben: 2,
-  godis: I_VRAKET.map(([u, v], i) => ({ n: FORSTA + i, u, v })), luftgodis: PA_VAGEN.map(([x, y, z], i) => ({ n: FORSTA + I_VRAKET.length + i, x, y, z, lykta: i % 2 === 1 })),
+  godis: I_VRAKET.map(([u, v], i) => ({ n: FORSTA + i, u, v })), luftgodis: [...PA_VAGEN.map(([x, y, z], i) => ({ n: FORSTA + I_VRAKET.length + i, x, y, z, lykta: i % 2 === 1 })), ...LYKTOR.map(([x, y, z]) => ({ n: -1, x, y, z, lykta: true }))],
 };
 
 // ---------- Momenten ----------
