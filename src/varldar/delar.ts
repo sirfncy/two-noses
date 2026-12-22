@@ -1,0 +1,107 @@
+import { BO, type Block, type Godis, type Mal, type Moment } from '../regler/bana';
+import type { Varld } from '../regler/varld';
+
+/** Byggklossar som banorna delar på: mark, hyllor, häckar, rader av godis och sätten att ta sig över vatten. */
+export const BREDD = 28;
+export const mark = (z0: number, z1: number, topp = 0): Block => ({ x: 0, topp, z: (z0 + z1) / 2, b: BREDD, h: topp + 3, d: z0 - z1, typ: 'mark' });
+export const hylla = (x: number, z: number, topp: number, b = 3, d = 3): Block => ({ x, topp, z, b, h: topp + 0.5, d, typ: 'hylla' });
+/** Hyllornas två steg. Kåda hoppar upp själv. Echo är mindre och når bara upp från Kådas rygg. */
+export const HYLLA = [1.52, 2.98] as const;
+/** Tätt gräs tvärs över hela banan, med öppningar. */
+export function hack(z: number, ...oppningar: [fran: number, till: number][]): Block[] {
+  const ut: Block[] = [];
+  let x = -BREDD / 2;
+  for (const [a, b] of [...oppningar, [BREDD / 2, BREDD / 2] as [number, number]]) {
+    ut.push({ x: (x + a) / 2, topp: 5, z, b: a - x, h: 5.5, d: 1, typ: 'mur' });
+    x = b;
+  }
+  return ut;
+}
+/** Ett litet bo vid sidan som bara den lilla hunden kommer in i: en ring av väggar med ett hål framtill. */
+export function bo(x: number, z: number): Block[] {
+  // Väggarnas inre hörn sticker in en bit mot hålet, så öppningen mellan dem är lite bredare än själva hålet.
+  const { r, tjock } = BO, hal = z + 1.8, mitt = hal - r, dorr = Math.asin(0.72 / r), n = 9, bit = ((Math.PI - dorr) * 2) / n;
+  return [
+    ...Array.from({ length: n }, (_, i): Block => { const a = dorr + (i + 0.5) * bit; return { x: x + Math.sin(a) * r, topp: 2.6, z: mitt + Math.cos(a) * r, b: 2 * r * Math.tan(bit / 2), h: 3, d: tjock, typ: 'mur', vrid: a }; }),
+    { x, topp: 2.6, z: hal, b: 1.2, h: 1.4, d: 0.4, typ: 'mur' },
+    { x, topp: 1.2, z: hal, b: 1.2, h: 1.6, d: 0.4, typ: 'hal' },
+  ];
+}
+
+// ---------- Godis: 25 per scen, 13 + 9 + 3 (synliga, omväg, gömda) eller nära det ----------
+// Ordningen får inte ändras: sparningen pekar ut godiset med dess nummer.
+export const rad = (scen: number, n: number, z0: number, z1: number, x: (i: number) => number = () => 0, y = 0.7): Godis[] =>
+  Array.from({ length: n }, (_, i) => ({ scen, x: x(i), y, z: z0 + ((z1 - z0) * i) / Math.max(1, n - 1) }));
+export const vid = (scen: number, x: number, y: number, z: number, o: Partial<Godis> = {}): Godis => ({ scen, x, y, z, ...o });
+// ---------- Momenten ----------
+export type H = 0 | 1;
+export const over = (v: Varld, z: number) => v.hundar.every((h) => h.z < z);
+/**
+ * Över vatten på blommor. Varje blomma väcks av bara den ena hunden, så båda behövs hela vägen.
+ * De går en bit i taget och väntar in varandra.
+ */
+export function blomvag(id: string, scen: number, fran: number, till: number, blommor: string[], tid: number): Pick<Moment, 'id' | 'scen' | 'z' | 'klar' | 'skall' | 'klibb'> {
+  // En bit in på land, så att båda säkert räknas som framme.
+  const land = till - 0.6;
+  const gor = (min: 'skall' | 'klibb', sida: number) => (v: Varld, i: H): Mal | null => {
+    const h = v.hundar[i], van = v.hundar[i ? 0 : 1], alla = blommor.map((b) => v.blomma(b));
+    /** Numret på nästa blomma. Den hunden står på är den före. */
+    const nasta = (z: number) => { const n = alla.findIndex((q) => z > q.b.z + 0.5); return n < 0 ? alla.length : n; };
+    if (h.z < land && van.z < land) return null;
+    if (h.z > fran + 1.6) return { x: sida * 1.4, z: fran + 0.8, nara: 0.45 };
+    const n = nasta(h.z), m = nasta(van.z), jag = { x: h.x, z: h.z };
+    const sover = [n, m, n - 1, m - 1].map((k) => alla[k]).filter((q) => q && (q.b.vackare ?? 'skall') === min && q.kvar < tid * 0.6 && !(q.b.blockas && !v.tung(q.b.blockas).klar));
+    if (sover.some((q) => Math.hypot(q.b.x - h.x, q.b.z - h.z) < 6 + q.b.r)) return { ...jag, gor: 'skall' };
+    // Den andra väntar på en blomma som är för långt bort: gå ända fram till kanten, så att skallet når.
+    if (m > n && h.z > land && sover.includes(alla[m])) return n ? { x: alla[n - 1].b.x + alla[n - 1].dx, z: alla[n - 1].b.z - 0.45, nara: 0.15 } : { x: alla[m].b.x, z: fran + 0.4, nara: 0.15 };
+    if (h.z < land || n - m > 1) return jag;
+    const q = alla[n];
+    if (!q) return { x: sida, z: till - 1.8 };
+    return q.kvar > tid * 0.3 ? { x: q.b.x + (m === n + 1 ? sida * 0.35 : 0), z: q.b.z, nara: 0.4 } : jag;
+  };
+  return { id, scen, z: fran, klar: (v) => over(v, till - 0.4), skall: gor('skall', -1), klibb: gor('klibb', 1) };
+}
+/** Ställ dig bakom en tung sak och knuffa. */
+export function knuffa(v: Varld, i: H, id: string, sida = 0): Mal {
+  // En sten som har rullat åt sidan puttas från där den ligger nu.
+  const q = v.tung(id), h = v.hundar[i], fran = q.t.fri && Math.hypot(q.t.till[0] - q.x, q.t.till[1] - q.z) > 0.3 ? q : q.t, l = Math.hypot(q.t.till[0] - fran.x, q.t.till[1] - fran.z);
+  const rx = (q.t.till[0] - fran.x) / l, rz = (q.t.till[1] - fran.z) / l, avst = q.t.r + v.typer[i].kropp.radie;
+  const bx = q.x - rx * (avst + 0.1) - rz * sida, bz = q.z - rz * (avst + 0.1) + rx * sida;
+  // På fel sida: gå runt först.
+  const bakom = (q.x - h.x) * rx + (q.z - h.z) * rz;
+  const at = Math.abs((h.x - q.x) * -rz + (h.z - q.z) * rx);
+  if (bakom < avst * 0.7) {
+    const s = (h.x - q.x) * -rz + (h.z - q.z) * rx >= 0 ? 1 : -1;
+    if (at < avst + 0.2) return { x: q.x - rz * s * (avst + 0.8) + rx * -bakom, z: q.z + rx * s * (avst + 0.8) + rz * -bakom, nara: 0.2 };
+    return { x: q.x - rz * s * (avst + 0.8) - rx * (avst + 0.8), z: q.z + rx * s * (avst + 0.8) - rz * (avst + 0.8), nara: 0.3 };
+  }
+  return { x: bx, z: bz, gor: 'knuffa', mot: [rx, rz], nara: 0.55 };
+}
+/** En maskin för två: skallet startar motorn, klibbet kopplar på redskapet och sedan hoppar båda upp. Ombord läser datorn `MaskinLage.mal`. */
+export function maskinen(id: string, scen: number, x: number, z: number, o: Partial<Moment> = {}): Moment {
+  const gor = (del: 'igang' | 'kopplad', sida: number) => (v: Varld, i: H): Mal | null => {
+    const q = v.maskin(id), h = v.hundar[i];
+    if (h.ombord || q.klar) return null;
+    // En bit ifrån räcker, så att båda ser vad som händer.
+    if (!q[del]) return { x: q.x + sida * 3.6, z: q.z + 3.4, gor: 'skall', nara: 3 };
+    return q.igang && q.kopplad ? { x: q.x, z: q.z, nara: 0.1 } : { x: q.x + sida * 3.6, z: q.z + 3.4, nara: 3 };
+  };
+  return { id, scen, x, z, klar: (v) => v.maskin(id).klar, skall: gor('igang', -1), klibb: gor('kopplad', 1), ...o };
+}
+/** Den lilla springer genom hålet och ställer sig på plattan, så att grinden öppnas för den stora. */
+export function grind(id: string, scen: number, port: number, hal: number, z: number, djup: number): Moment {
+  return {
+    id, scen, z, klar: (v) => v.portar[port].last,
+    skall: (v, i) => {
+      const h = v.hundar[i], { knapp } = v.bana.portar[port], fore = z + djup / 2, efter = z - djup / 2;
+      if (h.z > fore + 0.3 && Math.abs(h.x - hal) > 0.3) return { x: hal, z: fore + 1.4, nara: 0.25 };
+      return h.z > efter - 0.6 ? { x: hal, z: efter - 1.4, nara: 0.4 } : { x: knapp.x, z: knapp.z, nara: 0.5 };
+    },
+    klibb: (v, i) => { const { block } = v.bana.portar[port]; return v.portar[port].oppen || v.hundar[i].z < z - djup / 2 ? { x: block.x, z: z - djup / 2 - 3 } : { x: block.x, z: z + djup / 2 + 1.6 }; },
+  };
+}
+/** Den hittade saken i slutet: gå dit, och yla ihop. */
+export const fynd = (id: string, scen: number, z: number): Moment[] => [
+  { id, scen, z, klar: (v) => v.sakHittad, skall: () => ({ x: -1.6, z: z + 1.5 }), klibb: () => ({ x: 1.6, z: z + 1.5 }) },
+  { id: 'ylet', scen, z, klar: (v) => v.klar, skall: () => ({ x: -1.6, z: z + 1.5, gor: 'skall', nara: 2.5 }), klibb: () => ({ x: 1.6, z: z + 1.5, gor: 'skall', nara: 2.5 }) },
+];

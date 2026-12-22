@@ -169,10 +169,24 @@ export function spelaHandelse(h: Handelse, liten: boolean) {
     grav: () => [0, 0.09, 0.18, 0.27].forEach((om, i) => brus(0.07, i % 2 ? 1500 : 900, 0.4, om)),
     fynd: () => (tonen(240, 900, 0.16, { typ: 'sine', styrka: 0.35 }), [784, 988, 1319].forEach((q, i) => tonen(q, q, 0.18, { styrka: 0.14, om: 0.12 + i * 0.08 }))),
     rulla: () => (tonen(260, 90, 0.3, { typ: 'sine', styrka: 0.3 }), brus(0.35, 600, 0.45), tonen(140, 320, 0.2, { typ: 'sine', styrka: 0.22, om: 0.3 }), brus(0.2, 2400, 0.25, 0.62)),
+    // Stenen mullrar fram och är till sist ur vägen.
+    rullar: () => (brus(0.3, 240, 0.7), tonen(62, 48, 0.26, { typ: 'sine', styrka: 0.3 })),
+    undan: () => (ljud.duns(0.45), [330, 494].forEach((q, i) => tonen(q, q, 0.22, { styrka: 0.15, om: 0.1 + i * 0.1 }))),
+    // Moroten lossnar med ett plopp.
+    skott: () => (tonen(150, 980, 0.17, { typ: 'sine', styrka: 0.45 }), brus(0.3, 1300, 0.5), [659, 880, 1175].forEach((q, i) => tonen(q, q, 0.2, { styrka: 0.13, om: 0.16 + i * 0.08 }))),
+    // Svampen vaknar med ett glittrande ackord och studsar sedan mycket högre.
+    vaknar: () => [523, 659, 784, 1047, 1319].forEach((q, i) => tonen(q, q * 1.01, 0.5, { typ: 'sine', styrka: 0.15, om: i * 0.06 })),
+    storstuds: () => (tonen(95, 900, 0.46, { typ: 'sine', styrka: 0.5 }), brus(0.22, 1500, 0.35)),
     pol: () => brus(0.12, 1000, 0.2),
     ombord: () => tonen(200, 300, 0.25, { typ: 'sawtooth', styrka: 0.1 }),
     duns: () => ljud.duns(0.25),
     landat: () => ljud.duns(0.4),
+    // Humlan drar igång vingarna, lyfter, skakar loss hundarna och slänger av dem.
+    sats: () => (tonen(70, 205, 0.95, { typ: 'sawtooth', styrka: 0.16 }), tonen(141, 412, 0.95, { typ: 'triangle', styrka: 0.12 })),
+    lyfter: () => (brus(0.6, 1500, 0.5), tonen(205, 330, 0.5, { typ: 'sawtooth', styrka: 0.12 })),
+    skakar: () => [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6].forEach((om, i) => tonen(i % 2 ? 260 : 190, i % 2 ? 190 : 260, 0.1, { typ: 'sawtooth', styrka: 0.11, om })),
+    kastas: () => (tonen(240, 860, 0.34, { typ: 'sine', styrka: 0.3 }), tonen(860, 300, 0.4, { typ: 'sine', styrka: 0.16, om: 0.36 }), brus(0.3, 1800, 0.3)),
+    kullerbytta: () => (ljud.duns(0.35), brus(0.3, 900, 0.3, 0.05)),
     // Båten glider ut: ett mjukt plask och kluckande vågor.
     avfard: () => (brus(0.6, 700, 0.35), [0.5, 1.3, 2.1, 2.9].forEach((om) => tonen(300, 190, 0.16, { typ: 'sine', styrka: 0.13, om }))),
     sak: ljud.fanfar,

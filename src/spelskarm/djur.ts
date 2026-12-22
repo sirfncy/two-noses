@@ -58,7 +58,7 @@ export function byggHumla() {
   inre.add(new THREE.Mesh(ansikte, malat));
   // Ben, gadd och sadeln.
   const smatt = ihop([
-    ...[-1, 1].flatMap((s) => [-0.55, -0.1, 0.35].map((z, i) => ror([[s * 0.5, -0.72, z], [s * 0.78, -1, z + 0.05], [s * 0.7, -1.22, z + 0.2 + i * 0.04]], 0.075, '#33262c', 6))),
+    ...[-1, 1].flatMap((s) => [-0.1, 0.35].map((z, i) => ror([[s * 0.5, -0.72, z], [s * 0.78, -1, z + 0.05], [s * 0.7, -1.22, z + 0.2 + i * 0.04]], 0.075, '#33262c', 6))),
     pa(farga(new THREE.ConeGeometry(0.1, 0.34, 10), '#33262c'), 0, -0.12, 1.62, [Math.PI / 2, 0, 0]),
   ]);
   inre.add(mesh(smatt, 0.03));
@@ -73,9 +73,16 @@ export function byggHumla() {
     inre.add(fast);
     return { v: fast, s, fram: z < 0 };
   }));
+  // Frambenen är egna delar, så att den kan vinka.
+  const armar = [-1, 1].map((s) => {
+    const a = mesh(ihop([ror([[0, 0, 0], [s * 0.3, -0.26, 0.02], [s * 0.24, -0.52, -0.08]], 0.08, '#33262c', 8), pa(boll(0.13, '#fff0cf', 10), s * 0.23, -0.56, -0.09)]), 0.03);
+    a.position.set(s * 0.52, -0.62, -0.62);
+    inre.add(a);
+    return { a, s };
+  });
   g.add(inre);
   inre.scale.setScalar(1.22);
-  return { g, inre, vingar };
+  return { g, inre, vingar, armar };
 }
 
 /** Grodan sitter vänd åt +z. Halsen blåses upp, ögonen blinkar och bakbenen sträcks ut i hoppet. */
@@ -117,24 +124,6 @@ export function byggGroda() {
   return { g, inre, hals, ogon, bak };
 }
 
-/** Kottar, pärlor och annat som står runt en sak för att visa vem den är till för: våg för skallaren, droppar för klibbaren. */
-export function markring(r: number, vem: 'skall' | 'klibb' | 'bada') {
-  const BLA = '#2f8fe0', BARN = '#f2a91e', del: THREE.BufferGeometry[] = [];
-  if (vem !== 'klibb') {
-    const R = vem === 'bada' ? r * 0.86 : r, n = Math.max(8, Math.round(R * 9));
-    const p = Array.from({ length: n * 6 + 1 }, (_, i) => { const a = (i / (n * 6)) * Math.PI * 2, q = R + Math.sin(a * n) * 0.075; return [Math.cos(a) * q, 0, Math.sin(a) * q] as P3; });
-    del.push(ror(p, 0.04, BLA, n * 8));
-  }
-  if (vem !== 'skall') {
-    const n = Math.max(7, Math.round(r * 7));
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      // En liggande droppe med spetsen utåt.
-      del.push(pa(droppform(0.15, BARN), Math.cos(a) * r, 0, Math.sin(a) * r, [0, -a, -Math.PI / 2], [0.55, 1, 1]));
-    }
-  }
-  return ihop(del);
-}
 /** En droppe med spetsen uppåt. */
 export const droppform = (r: number, f: string) => {
   const p: THREE.Vector2[] = Array.from({ length: 15 }, (_, i) => { const a = (i / 14) * Math.PI; return new THREE.Vector2(Math.sin(a) * r * (1 - 0.42 * (1 - Math.cos(a)) * 0.5 * (1 - Math.cos(a)) * 0.5), -Math.cos(a) * r + (a > Math.PI / 2 ? (-Math.cos(a)) ** 3 * r * 0.75 : 0)); });

@@ -19,6 +19,21 @@ export interface Scenbild {
   lada?: THREE.Vector4;
 }
 
+/** En berättad scen på vägen till ett kapitel. */
+export interface Resa extends Scenbild {
+  t: number;
+  readonly langd: number;
+  /** Kapitlets skylt ska landa nu. */
+  readonly skylt: boolean;
+  readonly slut: boolean;
+  /** Då tar musiken fart igen. */
+  readonly kor: boolean;
+  steg(dt: number, bredd: number, hojd: number): void;
+  /** Går direkt till slutet, strax före skylten. */
+  hoppa(): void;
+  stang(): void;
+}
+
 /** Spelskärmens bild: en kamera, en sol och den värld som spelas just nu. */
 export class Vy {
   private r: THREE.WebGLRenderer;
@@ -69,11 +84,17 @@ export class Vy {
     this.hundar.forEach((h) => h.yla());
   }
 
+  /** Skylten för ett klart kapitel ligger mitt i bilden. Då lutar kameran uppåt, så att hundarna syns under den. */
+  skylt = false;
+  private lutar = 0;
+
   /** Byter till en annan värld. */
   visa(v: Varld) {
     this.varld?.stang();
     this.varld = null;
     this.nyss = true;
+    this.skylt = false;
+    this.lutar = 0;
     if (v.bana.id === 'yta') {
       this.scen.background = new THREE.Color('#ffe08f');
       this.byggYta();
@@ -188,7 +209,8 @@ export class Vy {
     const hemma = this.kam.position.z;
     ut?.flyg(this.kam);
     this.varld!.gard.visible = !!ut;
-    this.kam.setViewOffset(innerWidth, innerHeight, (innerWidth - fri) / 2, 0, innerWidth, innerHeight);
+    this.lutar += (+this.skylt - this.lutar) * Math.min(1, dt * 2.6);
+    this.kam.setViewOffset(innerWidth, innerHeight, (innerWidth - fri) / 2, -innerHeight * 0.15 * this.lutar, innerWidth, innerHeight);
     this.sol.position.set(x - 14, y + 34, z + 12);
     this.sol.target.position.set(x, y, z - 8);
     // Bakom sin vanliga plats ser kameran lika långt in i banan som annars, varken mer eller mindre.

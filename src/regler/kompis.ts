@@ -1,5 +1,6 @@
 import { INST } from '../installningar';
-import type { Mal, Moment } from './bana';
+import { BO, type Mal, type Moment } from './bana';
+import type { MaskinLage } from './maskiner';
 import type { Styrning } from './styrning';
 import type { Varld } from './varld';
 
@@ -33,6 +34,9 @@ export class Kompis {
     const s: Styrning = { x: 0, z: 0, hopp: 0, formaga: 0, hallerFormaga: false };
     this.vila--;
     if (jag.ombord && v.humla.flyger) return this.flyg(v, i, s);
+    if (jag.ombord && v.rull.rullar) return this.springOvanpa(v, i, s);
+    const maskin = jag.ombord && van.ombord === jag.ombord && v.maskiner.find((q) => q.m.id === jag.ombord);
+    if (maskin) return this.kora(v, i, maskin, s);
     if (!this.ledare && this.hjalpGrava(v, i, s)) return s;
     const m = this.valjMoment(v, i);
     const mal = m && (v.typer[i].formaga === 'skall' ? m.skall : m.klibb)(v, i);
@@ -82,10 +86,73 @@ export class Kompis {
     if (!hal.length) return mal;
     const rakt = jag.x + (mal.x - jag.x) * Math.max(0, Math.min(1, (z - jag.z) / (mal.z - jag.z)));
     const plats = hal.map(([a, b]) => Math.max(a, Math.min(b, rakt))).sort((a, b) => Math.abs(a - rakt) - Math.abs(b - rakt))[0];
-    const fore = 0.5 + r + 0.15;
+    const fore = Math.max(...hackar.filter((b) => b.z === z).map((b) => b.d)) / 2 + r + 0.15;
     if (plats === rakt && Math.abs(jag.z - z) > fore + 0.3) return mal;
     // Ställ dig mitt för öppningen, och gå sedan rakt igenom.
     return Math.abs(jag.x - plats) < 0.2 || (z - jag.z) * hall < 0.5 ? { x: plats, z: z + hall * (fore + 0.6), nara: 0.1 } : { x: plats, z: z - hall * fore, nara: 0.1 };
+  }
+
+  /** Bona som bara den lilla kommer in i. Hålet är en smal öppning på framsidan. */
+  private bon(v: Varld) {
+    return v.bana.block.filter((b) => b.typ === 'hal' && b.topp < 4 && b.d < 1);
+  }
+  private iBoet = (p: { x: number; z: number }, h: { x: number; z: number }) => Math.hypot(p.x - h.x, p.z - h.z + BO.r) < BO.r + 0.05;
+  /** In i och ut ur ett bo genom hålet. Den stora väntar utanför. */
+  private genomHalet<T extends { x: number; z: number }>(v: Varld, i: 0 | 1, mal: T): T | { x: number; z: number; nara: number } {
+    const jag = v.hundar[i], h = this.bon(v).find((b) => this.iBoet(jag, b) !== this.iBoet(mal, b));
+    if (!h) return mal;
+    const rakt = Math.abs(jag.x - h.x) < 0.16, fore = { x: h.x, z: h.z + 1.3, nara: 0.1 }, inne = { x: h.x, z: h.z - 1.1, nara: 0.1 };
+    if (this.iBoet(jag, h)) return rakt ? fore : inne;
+    if (v.typer[i].storlek === 'stor') return { ...fore, z: h.z + 1.8, nara: 0.5 };
+    // Bakom boet: gå runt på den sida som är närmast banans mitt.
+    const sida = h.x + (h.x > 0 ? -3.2 : 3.2), iDorren = Math.abs(jag.x - h.x) < 0.7 && jag.z > h.z - 0.5;
+    if (jag.z < h.z + 0.4 && !iDorren) return Math.abs(jag.x - h.x) < 2.8 ? { x: sida, z: jag.z, nara: 0.1 } : { x: sida, z: h.z + 1.3, nara: 0.1 };
+    return rakt ? inne : fore;
+  }
+
+  private vag: { mal: { x: number; z: number }; punkter: [number, number][]; om: number } | null = null;
+  /** Runt maskiner, silon, träd och annat runt som står mellan hunden och dit den ska. */
+  private forbi<T extends { x: number; z: number }>(v: Varld, i: 0 | 1, mal: T): T | { x: number; z: number; nara: number } {
+    // På marken är morötterna i vägen. Uppe på dem är de en trappa.
+    const jag = v.hundar[i], hoga: [number, number, number][] = jag.y < 0.4 ? v.morotter.filter((q) => q.vuxen > 0 || q.m.hur === 'grav').map((q) => [q.m.x, q.m.z, q.m.r]) : [];
+    const bon = this.bon(v).filter((b) => !this.iBoet(jag, b) && !this.iBoet(mal, b)).map((b): [number, number, number] => [b.x, b.z - BO.r, BO.r + BO.tjock / 2]);
+    const hinder = [...v.runt(), ...hoga, ...bon].flatMap(([x, z, r]): [number, number, number][] => {
+      const R = r + v.typer[i].kropp.radie + 0.2;
+      // Det den ska fram till är inte i vägen, och står den redan tätt intill får den gå därifrån.
+      return Math.hypot(mal.x - x, mal.z - z) < R ? [] : [[x, z, Math.min(R, Math.hypot(jag.x - x, jag.z - z) - 0.05)]];
+    });
+    const fri = (x0: number, z0: number, x1: number, z1: number) => {
+      const dx = x1 - x0, dz = z1 - z0, l2 = dx * dx + dz * dz || 1;
+      return hinder.every(([x, z, r]) => { const t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / l2)); return Math.hypot(x0 + dx * t - x, z0 + dz * t - z) >= r; });
+    };
+    if (fri(jag.x, jag.z, mal.x, mal.z)) return (this.vag = null), mal;
+    let q = this.vag;
+    if (!q || q.om-- <= 0 || Math.hypot(q.mal.x - mal.x, q.mal.z - mal.z) > 0.8) q = this.vag = { mal: { x: mal.x, z: mal.z }, punkter: this.sokVag(v, jag, mal, hinder), om: 30 };
+    const nasta = [...q.punkter].reverse().find(([x, z]) => fri(jag.x, jag.z, x, z)) ?? q.punkter[0];
+    return nasta ? { x: nasta[0], z: nasta[1], nara: 0.05 } : mal;
+  }
+  /** Vågor på ett rutnät, från målet och utåt tills de når hunden. */
+  private sokVag(v: Varld, jag: { x: number; z: number }, mal: { x: number; z: number }, hinder: [number, number, number][]): [number, number][] {
+    const R = 0.6, kant = v.bana.bredd / 2 - 0.7, x0 = Math.max(-kant, Math.min(jag.x, mal.x) - 8), z0 = Math.min(jag.z, mal.z) - 8;
+    const nx = Math.ceil((Math.min(kant, Math.max(jag.x, mal.x) + 8) - x0) / R) + 1, nz = Math.ceil((Math.max(jag.z, mal.z) + 8 - z0) / R) + 1;
+    const ruta = (x: number, z: number) => Math.max(0, Math.min(nx - 1, Math.round((x - x0) / R))) + nx * Math.max(0, Math.min(nz - 1, Math.round((z - z0) / R)));
+    const plats = (n: number): [number, number] => [x0 + (n % nx) * R, z0 + Math.floor(n / nx) * R], slut = ruta(jag.x, jag.z), start = ruta(mal.x, mal.z);
+    const fran = new Int32Array(nx * nz).fill(-1), ko = [start];
+    fran[start] = start;
+    for (let k = 0; k < ko.length && fran[slut] < 0; k++) {
+      const n = ko[k], c = n % nx, r = Math.floor(n / nx);
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+        const m = n + a + b * nx;
+        if (c + a < 0 || c + a >= nx || r + b < 0 || r + b >= nz || fran[m] >= 0) continue;
+        const [x, z] = plats(m);
+        if (m !== slut && hinder.some(([hx, hz, h]) => Math.hypot(x - hx, z - hz) < h)) continue;
+        fran[m] = n;
+        ko.push(m);
+      }
+    }
+    const ut: [number, number][] = [];
+    for (let n = slut; fran[n] >= 0 && n !== start && ut.length < 400; n = fran[n]) ut.push(plats(fran[n]));
+    return ut;
   }
 
   private valjMoment(v: Varld, i: 0 | 1): Moment | null {
@@ -95,13 +162,13 @@ export class Kompis {
       if (!m.extra || m.klar(v)) continue;
       const nara = Math.hypot(van.x - (m.x ?? 0), van.z - m.z) < 5.5;
       // Ett sidospår görs bara när spelaren har gått dit, eller i testet när banan har kommit så långt.
-      if (this.ledare ? this.tarExtra && nu !== null && Math.abs(nu.z - m.z) < 8 : nara) return m;
+      if (this.ledare ? this.tarExtra && nu !== null && Math.abs(nu.z - m.z) < 14 && nu.z < m.z + 5 : nara) return m;
     }
     return nu;
   }
 
   private gor(v: Varld, i: 0 | 1, hit: Mal, s: Styrning): Styrning {
-    const mal: Mal = this.runt(v, i, hit), jag = v.hundar[i], dx = mal.x - jag.x, dz = mal.z - jag.z, d = Math.hypot(dx, dz);
+    const mal: Mal = this.forbi(v, i, this.genomHalet(v, i, this.runt(v, i, hit))), jag = v.hundar[i], dx = mal.x - jag.x, dz = mal.z - jag.z, d = Math.hypot(dx, dz);
     const framme = d < (mal.nara ?? 0.8);
     if (mal.gor === 'knuffa' && framme && mal.mot) {
       // Tryck framåt och håll dig mitt bakom.
@@ -128,14 +195,43 @@ export class Kompis {
     return s;
   }
 
+  /** Ombord på en maskin: håll kursen, eller sköt redskapet. */
+  private kora(v: Varld, i: 0 | 1, q: MaskinLage, s: Styrning): Styrning {
+    if (q.byter > 0 || q.klar) return s;
+    const mal = q.mal(), nos = q.nos();
+    // Guldbenet som bara redskapet når. Den som sköter redskapet hjälper till när de är nära, men bara testet kör dit själv.
+    const ben = v.bana.ben.find((b, n) => b.med && !v.ben.has(n) && (b.med === 'plog') === (q.m.typ === 'traktor') && Math.abs(b.z - q.z) < 14);
+    const nara = ben && (ben.med === 'plog' ? Math.hypot(ben.x - q.x, ben.z - q.z) : Math.hypot(ben.x - nos[0], ben.z - nos[1])) < 4.5;
+    const dit = ben && this.tarExtra ? ([ben.x, ben.z] as const) : mal.dit;
+    if (q.kor === i) {
+      const x = dit[0] - q.x, z = dit[1] - q.z, l = Math.hypot(x, z) || 1;
+      s.x = x / l;
+      s.z = z / l;
+    } else {
+      const nere = nara ? ben.med === 'plog' : mal.nere;
+      if (nere !== q.nere) s.z = nere ? 1 : -1;
+    }
+    return s;
+  }
+  /** Ovanpå pumpan: spring framåt och sikta på nästa öppning. */
+  private springOvanpa(v: Varld, i: 0 | 1, s: Styrning): Styrning {
+    const q = v.rull, van = v.hundar[i ? 0 : 1], n = v.bana.rull!.hinder.find((h) => h.z < q.z - 1);
+    s.z = -1;
+    if (n) s.x = Math.max(-1, Math.min(1, (n.x - q.x) * 0.9));
+    // Datorn springer inte fortare än den man spelar med.
+    if (!this.ledare && van.ombord && !v.rull.springer[i ? 0 : 1] && q.fart > INST.rull.fart[1]) s.z = 0;
+    return s;
+  }
+
   /** Gräver vännen? Då hjälper den till, men den börjar aldrig själv. */
   private hjalpGrava(v: Varld, i: 0 | 1, s: Styrning): boolean {
     const jag = v.hundar[i], van = v.hundar[i ? 0 : 1];
-    const jord = v.jord.find((j) => !j.klar && j.tag > 0 && Math.hypot(j.x - van.x, j.z - van.z) < K.gravNara && Math.hypot(j.x - jag.x, j.z - jag.z) < K.gravLangst);
+    const hogar = [...v.jord.filter((j) => !j.klar && j.tag > 0), ...v.morotter.filter((q) => q.tag > 0 && q.vuxen < 1).map((q) => q.m)];
+    const jord = hogar.find((j) => Math.hypot(j.x - van.x, j.z - van.z) < K.gravNara && Math.hypot(j.x - jag.x, j.z - jag.z) < K.gravLangst);
     if (!jord) return false;
-    const gor = v.handling(i), x = jord.x - jag.x, z = jord.z - jag.z, l = Math.hypot(x, z) || 1;
+    const gor = v.handling(i), dit = this.forbi(v, i, { x: jord.x, z: jord.z }), x = dit.x - jag.x, z = dit.z - jag.z, l = Math.hypot(x, z) || 1;
     this.lugn = 0;
-    if (gor.typ !== 'grav' || gor.jord !== jord) {
+    if (gor.typ !== 'grav' || gor.x !== jord.x || gor.z !== jord.z) {
       s.x = x / l;
       s.z = z / l;
     } else if (this.grav-- <= 0) {
@@ -171,7 +267,7 @@ export class Kompis {
       if (d > K.foljFran) this.springer = true;
       if (d < K.stannaVid) this.springer = false;
       const fart = this.springer ? Math.min(1, 0.35 + (d - K.stannaVid) / 2.5) : d < K.gorPlats ? -0.5 : 0;
-      const dit = this.springer ? this.runt(v, i, van) : van, tx = dit.x - jag.x, tz = dit.z - jag.z, l = Math.hypot(tx, tz) || 1;
+      const dit = this.springer ? this.forbi(v, i, this.genomHalet(v, i, this.runt(v, i, van))) : van, tx = dit.x - jag.x, tz = dit.z - jag.z, l = Math.hypot(tx, tz) || 1;
       s.x = (tx / l) * fart;
       s.z = (tz / l) * fart;
     }

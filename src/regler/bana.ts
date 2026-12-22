@@ -1,3 +1,4 @@
+import type { Maskin, Rull } from './maskiner';
 import type { Varld } from './varld';
 
 /** En värld är bara data. Reglerna, grafiken, hjälpen och kompisen läser samma beskrivning. Spelet går mot -z. */
@@ -10,6 +11,15 @@ export interface Block {
   h: number;
   d: number;
   typ: 'mark' | 'hylla' | 'mur' | 'hal' | 'port' | 'bro' | 'osynlig';
+  /** Vriden runt sin egen mitt. */
+  vrid?: number;
+}
+/** Boet är en ring av väggar: radien till väggens mitt och hur tjock den är. Hålet vetter mot kameran. */
+export const BO = { r: 2.05, tjock: 0.5 } as const;
+/** Blockets ytterkanter uppifrån, även när det är vridet: vänster, höger, längst bort och närmast. */
+export function kanterna({ x, z, b, d, vrid = 0 }: Block): [number, number, number, number] {
+  const c = Math.abs(Math.cos(vrid)), s = Math.abs(Math.sin(vrid)), bx = (c * b + s * d) / 2, bz = (s * b + c * d) / 2;
+  return [x - bx, x + bx, z - bz, z + bz];
 }
 export interface Blomma {
   id: string;
@@ -28,6 +38,7 @@ export interface Blomma {
   /** En tulpan är ingen plattform, men kan ha ett guldben i sig. */
   tulpan?: boolean;
 }
+export interface Rund { typ: 'silo' | 'sten' | 'bok'; x: number; z: number; r: number; h: number }
 export interface Rot { id: string; x: number; z: number }
 export interface Tung {
   id: string;
@@ -40,7 +51,9 @@ export interface Tung {
   behov: 'liten' | 'stor' | 'bada' | 'skall';
   /** Vad som händer när den är framme. */
   blir: 'bort' | 'kvar' | 'sten' | 'bro';
-  utseende: 'droppe' | 'arta' | 'kruka' | 'bat';
+  utseende: 'sten' | 'arta' | 'kruka' | 'bat' | 'bal';
+  /** Rullar åt det håll någon puttar. Den räknas som undan när den har kommit lika långt från sin plats som `till` ligger. */
+  fri?: boolean;
   bro?: Block;
   /** En båt: när båda hundarna är på åker den hit av sig själv. */
   farja?: [number, number];
@@ -50,13 +63,12 @@ export interface Tung {
   valfri?: boolean;
 }
 export interface Port { knapp: { x: number; z: number; r: number }; block: Block }
-/** Vem som ska stå på plattan för att vattnet ska nå fram: tyngre betyder att det når längre. */
-export type Tyngd = 'liten' | 'stor' | 'bada';
-export interface Morot { x: number; z: number; r: number; topp: number; tyngd: Tyngd }
-/** Plattan drar ner kannans pip med ett rep. */
-export interface Kanna { x: number; z: number; r: number; platta: { x: number; z: number; r: number }; morotter: Morot[] }
+/** hur: vems platta som vattnar den, eller att den grävs fram. */
+export interface Morot { x: number; z: number; r: number; topp: number; hur: 'liten' | 'stor' | 'grav' }
+/** Varje hund har sin egen platta. Den drar ner kannans pip med ett rep och vattnar hundens egen morot. */
+export interface Kanna { x: number; z: number; r: number; plattor: { x: number; z: number; r: number; vem: 'liten' | 'stor' }[]; morotter: Morot[] }
 /** Öppningen humlan måste igenom. rx för den som styr i sidled, ry för den som styr i höjdled. */
-export interface Hinder { z: number; x: number; y: number; rx: number; ry: number; typ: 'solros' | 'spridare' | 'tunnel' }
+export interface Hinder { z: number; x: number; y: number; rx: number; ry: number; typ: 'solros' | 'ranka' | 'tunnel' }
 export interface Humla { x: number; y: number; z: number; slut: number; hinder: Hinder[]; bredd: number; yMin: number; yMax: number }
 export interface Godis {
   x: number;
@@ -69,8 +81,11 @@ export interface Godis {
   under?: string;
   /** Ligger nergrävt i en jordhög, med ena änden uppe ur jorden. */
   jord?: boolean;
+  /** Ligger under åkern och kommer upp när plogen går över. */
+  plog?: boolean;
 }
-export interface Guldben { x: number; y: number; z: number; under?: string; i?: string }
+/** med: plogen gräver fram det, eller skopan når det när den är högst upp. */
+export interface Guldben { x: number; y: number; z: number; under?: string; i?: string; med?: 'plog' | 'skopa' }
 export interface Skal { x: number; y: number; z: number; scen: number }
 /** Skålens form: bred nertill och smalare upptill, så att även den lilla hunden kan springa upp på den. */
 export const SKAL = { nere: 1, uppe: 0.78, hojd: 0.4 };
@@ -78,7 +93,14 @@ export const SKAL = { nere: 1, uppe: 0.78, hojd: 0.4 };
 export const skalX = (s: Skal) => s.x || 3.2;
 /** Det går att gräva inom den här bredden från mitten av en jordhög. */
 export const JORD = { r: 1.1, hojd: 0.2 };
-export interface Hyss { typ: 'pol' | 'groda' | 'svamp'; x: number; z: number; r: number }
+export interface Hyss {
+  typ: 'pol' | 'groda' | 'svamp';
+  x: number;
+  z: number;
+  r: number;
+  /** En hoppsvamp: så högt kastar den en ensam hund, och så högt när båda har studsat på den tillsammans. */
+  hopp?: [ensam: number, bada: number];
+}
 
 /** Vart en hund ska, och vad den ska göra där. Används av kompisen, hjälpen och testerna. */
 export interface Mal {
@@ -108,6 +130,8 @@ export interface Moment {
 }
 export interface Bana {
   id: string;
+  /** Vad världen är målad som. */
+  miljo: 'tradgard' | 'aker';
   namn: string;
   nr: string;
   /** Kapitlet efter det här. Skylten landar i slutet av resan dit. */
@@ -120,10 +144,15 @@ export interface Bana {
   block: Block[];
   blommor: Blomma[];
   rotter: Rot[];
+  /** Runda saker att springa runt: silon, stenar och trädstammar. */
+  runda: Rund[];
   tunga: Tung[];
   portar: Port[];
   kanna?: Kanna;
   humla?: Humla;
+  maskiner: Maskin[];
+  /** Jättepumpan som hundarna springer ovanpå. */
+  rull?: Rull;
   godis: Godis[];
   ben: Guldben[];
   skalar: Skal[];
@@ -136,7 +165,7 @@ export interface Bana {
 }
 
 export const tomBana = (o: Partial<Bana> & Pick<Bana, 'id' | 'namn' | 'nr' | 'bredd' | 'zMin' | 'zMax'>): Bana => ({
-  start: [0, 0, 0], scener: [], block: [], blommor: [], rotter: [], tunga: [], portar: [], godis: [], ben: [], skalar: [], hyss: [], moment: [], ...o,
+  miljo: 'tradgard', start: [0, 0, 0], maskiner: [], runda: [], scener: [], block: [], blommor: [], rotter: [], tunga: [], portar: [], godis: [], ben: [], skalar: [], hyss: [], moment: [], ...o,
 });
 
 /** Allt som måste vara löst för att stå vid en viss vattenskål. Används av menyn som hoppar mellan scener. */
@@ -147,6 +176,8 @@ export function lostaFore(b: Bana, skal: number): string[] {
     ...b.portar.flatMap((p, i) => (p.block.z > z ? [`port${i}`] : [])),
     ...(b.kanna?.morotter ?? []).flatMap((m, i) => (m.z > z ? [`morot${i}`] : [])),
     ...(b.humla && b.humla.slut > z ? ['humla'] : []),
+    ...b.maskiner.filter((m) => m.z > z).map((m) => m.id),
+    ...(b.rull && b.rull.slut > z ? ['rullen'] : []),
   ];
 }
 

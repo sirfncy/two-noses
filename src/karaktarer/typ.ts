@@ -19,7 +19,8 @@ export interface Figur {
   /** Pälsens färg i en punkt. */
   farg(x: number, y: number, z: number): string;
   svans: { plats: P3; skala: number; farg: string; tipp: string };
-  halsband: { r: number; y: number; z: number; lutning: number; bricka: P3 };
+  /** Mitt i halsen, och hur mycket bandet lutar ner mot bringan. Resten följer kroppens yta. */
+  halsband: { y: number; z: number; lutning: number };
   nos: P3;
   ogon: { plats: P3; skala: number };
   tunga?: P3;

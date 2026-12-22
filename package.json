@@ -8,6 +8,7 @@
     "typer": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "node tester/e2e/kor.mjs",
+    "kapitelbilder": "node tester/e2e/kapitelbilder.mjs",
     "build": "vite build",
     "preview": "vite preview"
   },

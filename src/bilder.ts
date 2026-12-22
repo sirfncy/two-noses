@@ -56,5 +56,9 @@ export const saknasBild = svg('0 0 100 100', `<rect x="30" y="16" width="40" hei
 export const tappadBild = svg('0 0 100 100', `<g transform="rotate(-10 50 50)"><rect x="29" y="13" width="42" height="74" rx="9" fill="#fffaf0" ${L} stroke-width="5"/><path d="M40 38l20 22M60 38 40 60" fill="none" stroke="#c23b22" stroke-width="8" stroke-linecap="round"/></g><path d="M13 40l8 6-10 6 8 6M87 40l-8 6 10 6-8 6" fill="none" ${L} stroke-width="5"/>`);
 export const pausBild = svg('0 0 100 100', `<rect x="26" y="20" width="17" height="60" rx="7" fill="${BLACK}"/><rect x="57" y="20" width="17" height="60" rx="7" fill="${BLACK}"/>`);
 
+/** Play-knappen på ett kapitel, och hänglåset på ett som inte går att spela än. */
+export const spelaBild = svg('0 0 100 100', `<path d="M36 24v52l42-26z" fill="${BLACK}" stroke="${BLACK}" stroke-width="10" stroke-linejoin="round"/>`);
+export const lasBild = svg('0 0 100 100', `<path d="M32 48V34a18 18 0 0 1 36 0v14" fill="none" stroke="${BLACK}" stroke-width="17"/><path d="M32 48V34a18 18 0 0 1 36 0v14" fill="none" stroke="#e6c796" stroke-width="7"/><rect x="20" y="46" width="60" height="44" rx="10" fill="#cfa673" ${L} stroke-width="5"/><path d="M50 62v12" fill="none" ${L} stroke-width="10"/>`);
+
 /** Ett hundben i guld: godis och guldben. */
 export const benBild = svg('0 0 100 100', `<g transform="rotate(-28 50 50)"><path d="M28 42a11 11 0 1 0-12 8 11 11 0 1 0 12 8h44a11 11 0 1 0 12-8 11 11 0 1 0-12-8z" fill="#ffc933" ${L} stroke-width="5"/><path d="M34 47h30" stroke="#fff2c4" stroke-width="4" stroke-linecap="round"/></g>`);

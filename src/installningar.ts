@@ -2,8 +2,6 @@
 export const INST = {
   /** Fysikens fasta steg i sekunder. */
   steg: 1 / 60,
-  /** Under bygget: knappar på startskärmen som hoppar till slutet av varje kapitel. Sätt till false när spelet är klart. */
-  adminknapp: true,
   /** Så länge tassarna går på startskärmen innan knapparna kommer, i sekunder. */
   laddtid: 2.8,
   rorelse: {
@@ -19,16 +17,22 @@ export const INST = {
     radie: 6, // m, lika långt för skall och klibb
     avslojar: 4, // s som dolda saker syns efter ett skall
     knuffFart: 2.4, // m/s
+    rullFart: 3, // m/s, stenar som rullar åt alla håll
     blommaRubbas: 1.5, // m som den som håller kan flytta blommorna i sidled
   },
   samtidigt: 1, // s, värld 1–5
   bubbla: { spricker: 4, nudda: 1.7 }, // s och m
   isarMax: 22, // m mellan hundarna
-  humla: { fart: 5, sidled: 5.5, hojdled: 4.5, hjalpEfter: 8 },
+  /** satsTid är hur länge den tar sats, kastTid hur länge den skakar innan hundarna flyger av. */
+  humla: { fart: 5, sidled: 5.5, hojdled: 4.5, hjalpEfter: 8, satsTid: 0.95, kastTid: 0.7 },
   slutTid: 8, // s som slutskärmen visas innan nästa kapitel börjar av sig själv
   benEfter: [30, 60, 90], // godis som ger ett, två och tre ben på slutskärmen
   batTid: 6.5, // s som båten tar på sig över vattnet
   grodhopp: 0.6, // s mellan grodans hopp när någon har skällt på den
+  /** Maskinerna för två: meter per sekund, radianer per sekund och sekunder. */
+  maskin: { fart: 5.2, medPlog: 3.9, medLast: 2.2, vrid: 2.3, sving: 1.25, plog: 0.45, skopa: 0.75, arm: 0.6, dra: 1.7, byt: 0.85, vatten: 7, dike: 3.2, parkera: 3.4 },
+  /** Jättepumpan: farten när ingen, en eller båda springer, och hur fort den går i sidled när båda styr åt samma håll. */
+  rull: { fart: [3, 4.6, 6.6], sidled: 6, hjalpEfter: 6 },
   vaxtTid: 2.5, // s vatten per morot
   hjalp: { sparEfter: 45, bildEfter: 90 }, // s utan framsteg
   /** Var bilden börjar blekna och var allt är borta, i meter från kameran. Det som inte syns ritas inte. */
@@ -36,6 +40,7 @@ export const INST = {
   /** Handlingsknappen vid en jordhög och i en lerpöl. */
   handling: {
     tag: 3, // så många tag tar det att gräva upp en hög, tillsammans
+    morotTag: 6, // och så många för den stora moroten
     gravTid: 0.4, // s som hunden står still för varje tag
     rullTid: 1.7, // s som hunden rullar runt i leran
     fyndTid: 0.55, // s som fyndet flyger upp innan det går att ta

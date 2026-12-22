@@ -47,7 +47,7 @@ export const echo: Karaktar = {
     bakben: [[[0.26, 0.46, -0.36], [0.27, 0.16, -0.36], 0.18, 0.15, 0.1], [[0.27, 0.14, -0.28], [0.27, 0.14, -0.28], 0.17, 0.17, 0.08]],
     farg,
     svans: { plats: [0, 0.78, -0.6], skala: 0.6, farg: CHOKLAD, tipp: VIT },
-    halsband: { r: 0.385, y: 0.95, z: 0.42, lutning: -0.42, bricka: [0, 0.8, 0.83] },
+    halsband: { y: 0.97, z: 0.42, lutning: 0.5 },
     nos: [0, 1.265, 1.215],
     ogon: { plats: [0.2, 1.43, 0.945], skala: 1.12 },
   },

@@ -30,11 +30,13 @@ async function tills(f, ms = 20000) {
 const konsol = [];
 const lyssna = (sida, namn) => sida.on('pageerror', (e) => konsol.push(`${namn}: ${e.message}`));
 
-/** Spelet börjar först när någon trycker på Starta nytt, eller Fortsätt om det finns en sparning. */
+/** Starta nytt leder till kapitlen, Fortsätt och den tomma ytan direkt till telefonerna. Spelet börjar först efter #vidare. */
 async function tryckStart(s, knapp = '#nytt', koppla) {
   await s.waitForSelector('#nytt:visible');
   s.fortsattSyntes = await s.locator('#fortsatt').isVisible();
   await s.click(knapp);
+  await s.waitForSelector('#kapitel:visible, #vidare:visible');
+  if (await s.locator('#kapitel').isVisible()) await s.locator('#kapitel .kort button').first().click();
   await s.waitForSelector('#vidare:visible');
   await koppla?.();
   await s.click('#vidare');
@@ -235,19 +237,26 @@ const DELAR = {
 
   async dator() {
     const s = await skarm();
+    kolla('utan telefon har tangenterna Kåda och datorn Echo från början', (await s.evaluate(() => window.tvaNosar.dator)) === 0);
+    const x0 = (await hund(s, 0)).x;
     await s.keyboard.down('KeyA');
-    await vanta(1300);
+    await vanta(500);
     await s.keyboard.up('KeyA');
+    kolla('de gamla tangenterna flyttar inte Echo', Math.abs((await hund(s, 0)).x - x0) < 0.3);
+    const k0 = (await hund(s, 1)).x;
+    await s.keyboard.down('ArrowLeft');
+    await tills(async () => (await hund(s, 1)).x < k0 - 6, 5000);
+    await s.keyboard.up('ArrowLeft');
     await vanta(900);
     let [e, k] = [await hund(s, 0), await hund(s, 1)];
-    kolla('datorns hund följer den som styrs med tangenterna', e.x < -6 && Math.hypot(e.x - k.x, e.z - k.z) < 3.4, `${Math.hypot(e.x - k.x, e.z - k.z).toFixed(1)} m isär`);
+    kolla('datorns hund följer den som styrs med tangenterna', k.x < k0 - 6 && Math.hypot(e.x - k.x, e.z - k.z) < 3.4, `${(k0 - k.x).toFixed(1)} m bort och ${Math.hypot(e.x - k.x, e.z - k.z).toFixed(1)} m isär`);
     kolla('QR-koden är borta när man spelar själv', !(await s.locator('#panel').isVisible()));
     await s.screenshot({ path: `${bilder}11-dator.png` });
     kolla('inga bilder eller namn på hundarna', (await s.locator('.robot, .hund').count()) === 0);
-    // En telefon tar datorns hund: datorn släpper den, eftersom tangenterna har Echo.
+    // En telefon tar datorns hund: datorn släpper den, eftersom tangenterna har Kåda.
     const t = await telefon();
-    await anslut(t, await s.evaluate(() => window.tvaNosar.adress), 1, 'stor');
-    kolla('en telefon går före datorn', (await tills(async () => (await s.evaluate(() => window.tvaNosar.dator)) === null && (await hund(s, 1)).status === 'ansluten')) !== null);
+    await anslut(t, await s.evaluate(() => window.tvaNosar.adress), 0, 'stor');
+    kolla('en telefon går före datorn', (await tills(async () => (await s.evaluate(() => window.tvaNosar.dator)) === null && (await hund(s, 0)).status === 'ansluten')) !== null);
     // En ensam telefon kopplas på skärmen före spelet. Datorn tar den andra hunden, och spelet börjar utan att vänta på fler.
     const s2 = await skarm(undefined, '', async (s) => {
       const text = (i) => s.locator('#koppla .en p').nth(i).textContent();
@@ -282,7 +291,7 @@ const DELAR = {
     await s.screenshot({ path: `${bilder}22-rubrik.png` });
     kolla('rubriken försvinner', (await tills(() => s.locator('#rubrik').isHidden(), 8000)) !== null);
     kolla('QR-koden kommer fram om ingen spelar', (await tills(() => s.locator('#panel').isVisible(), 12000)) !== null);
-    await s.keyboard.press('KeyA');
+    await s.keyboard.press('ArrowLeft');
     kolla('och försvinner när någon gör det', (await tills(() => s.locator('#panel').isHidden(), 2000)) !== null);
     // Hoppa till en senare scen, spara, ladda om: då börjar man där, utan öppning.
     await s.keyboard.press('Digit0');
@@ -296,7 +305,7 @@ const DELAR = {
     await vanta(500);
     await s.screenshot({ path: `${bilder}23-fortsatt.png` });
     await tryckStart(s, '#fortsatt');
-    await s.keyboard.press('KeyA');
+    await s.keyboard.press('ArrowLeft');
     kolla('Fortsätt tar vid utan öppning', (await tills(async () => (await lage()) === 'spel')) !== null && skal > 0 && (await tills(() => s.evaluate((n) => window.tvaNosar.varld.skal === n, skal), 5000)) !== null, `skål ${skal}`);
     await s.reload();
     await tryckStart(s);
@@ -314,26 +323,60 @@ const DELAR = {
     const p1 = await plats(), skylt = await s.locator('#rubrik').isVisible();
     await s.keyboard.up('ArrowUp');
     kolla('hundarna väntar tills skylten är borta', skylt && p0.every(([x, z], i) => Math.hypot(x - p1[i][0], z - p1[i][1]) < 0.05));
+    // Esc pausar och frågar. Samma tangent igen spelar vidare, och Avsluta leder till startskärmen.
+    const steg = () => s.evaluate(() => window.tvaNosar.varld.stegNr), ruta = s.locator('#avsluta');
+    await s.keyboard.press('Escape');
+    await ruta.waitFor({ timeout: 3000 });
+    const n0 = await steg();
+    await vanta(500);
+    await s.screenshot({ path: `${bilder}24-avsluta.png` });
+    const stod = (await steg()) === n0;
+    await s.keyboard.press('Escape');
+    kolla('Esc pausar spelet, och Esc igen spelar vidare', stod && (await tills(async () => (await ruta.isHidden()) && (await steg()) > n0, 3000)) !== null);
+    await s.keyboard.press('Escape');
+    await s.keyboard.press('ArrowRight');
+    await s.keyboard.press('Enter');
+    kolla('Avsluta leder till startskärmen', (await tills(() => s.locator('#nytt').isVisible().catch(() => false), 15000)) !== null);
+    // Varje kapitel har ett kort, även de som inte är byggda än. Bakåtknappen och Esc går ett steg åt gången.
+    await s.click('#nytt');
+    await s.waitForSelector('#kapitel:visible');
+    await vanta(900);
+    await s.screenshot({ path: `${bilder}25-kapitel.png` });
+    const kort = await s.evaluate(() => ({
+      alla: document.querySelectorAll('#kapitel .kort > *').length,
+      las: document.querySelectorAll('#kapitel .last').length,
+      bilder: [...document.querySelectorAll('#kapitel .kort button')].map((b) => b.querySelector('img').naturalWidth),
+      minst: Math.min(...[...document.querySelectorAll('#kapitel h2, #kapitel b, #kapitel .nr')].map((e) => parseFloat(getComputedStyle(e).fontSize))),
+    }));
+    kolla('ett kort för varje kapitel, med hänglås på dem som inte är klara', kort.alla === 11 && kort.bilder.length + kort.las === 11 && kort.bilder.every((b) => b > 0) && kort.minst >= 40, JSON.stringify(kort));
+    await s.locator('#kapitel .kort button').first().click();
+    await s.waitForSelector('#vidare:visible');
+    await s.click('#tillbaka');
+    const kapitlen = await s.locator('#kapitel').isVisible();
+    await s.keyboard.press('Escape');
+    kolla('bakåtknappen och Esc går ett steg tillbaka', kapitlen && (await s.locator('#nytt').isVisible()) && !(await s.locator('#tillbaka').isVisible()));
+    await tryckStart(s);
+    kolla('kortet startar kapitlet med sin scen', (await tills(() => s.evaluate(() => window.tvaNosar.oppning?.t > 0.5), 8000)) !== null);
     const s2 = await skarm(undefined, '');
     kolla('utan sparning finns bara Starta nytt', s2.fortsattSyntes === false);
   },
 
-  // Hela trädgården i det riktiga spelet: datorn har Kåda, testet spelar Echo.
+  // Hela trädgården i det riktiga spelet: datorn har Echo, testet spelar Kåda.
   async varld1() {
     const s = await skarm(undefined, '');
     await tills(() => s.evaluate(() => window.tvaNosar.oppning?.t > 1));
     await s.keyboard.press('Space');
     await tills(() => s.evaluate(() => window.tvaNosar.lage === 'spel' && !window.tvaNosar.oppning));
-    await s.keyboard.press('KeyA');
+    await s.keyboard.press('ArrowLeft');
     await s.locator('#rubrik').waitFor({ state: 'hidden' });
     await s.evaluate(() => {
       const { varld: v, Kompis } = window.tvaNosar, jag = new Kompis(true), steg = v.steg.bind(v);
-      v.steg = ([, dator]) => {
-        v.auto[0] = true;
-        let q = jag.las(v, 0);
+      v.steg = ([dator]) => {
+        v.auto[1] = true;
+        let q = jag.las(v, 1);
         const m = v.moment();
-        if (m && !q.x && !q.z && !q.formaga && !q.hallerFormaga && !v.humla.flyger && v.hundar[0].z > m.z + 6) q = { ...q, z: -1, x: Math.max(-1, Math.min(1, -v.hundar[0].x * 0.4)) };
-        steg([q, dator]);
+        if (m && !q.x && !q.z && !q.formaga && !q.hallerFormaga && !v.humla.flyger && v.hundar[1].z > m.z + 6) q = { ...q, z: -1, x: Math.max(-1, Math.min(1, -v.hundar[1].x * 0.4)) };
+        steg([dator, q]);
       };
     });
     let sist = '', lagst = 999, flest = 0, tungast = 0, n = 0;

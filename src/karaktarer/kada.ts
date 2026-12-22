@@ -48,7 +48,7 @@ export const kada: Karaktar = {
     bakben: [[[0.3, 0.68, -0.66], [0.3, 0.16, -0.7], 0.19, 0.13, 0.1], [[0.3, 0.13, -0.62], [0.3, 0.13, -0.62], 0.16, 0.16, 0.08]],
     farg,
     svans: { plats: [0, 1.12, -0.88], skala: 1, farg: SVART, tipp: VIT },
-    halsband: { r: 0.37, y: 1.36, z: 0.6, lutning: -0.42, bricka: [0, 1.2, 1.03] },
+    halsband: { y: 1.34, z: 0.6, lutning: 0.5 },
     nos: [0, 1.74, 1.53],
     ogon: { plats: [0.185, 1.86, 1.185], skala: 1 },
     tunga: [0, 1.47, 1.36],

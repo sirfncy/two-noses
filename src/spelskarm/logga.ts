@@ -21,7 +21,7 @@ export function loggahundar(ruta: HTMLElement, karaktarer: readonly Karaktar[]) 
     f.g.rotation.y = i ? -0.2 : 0.2;
     f.svans.visible = false; // den sticker annars upp bakom huvudet
     scen.add(f.g);
-    return { f, ror: new Rorelse(f, k.ansikte.oron === 'hangande', i), x: i ? 0.52 : -0.52, y: liten ? 0.2 : -0.12 };
+    return { f, ror: new Rorelse(f, k.ansikte.oron === 'hangande', i), x: i ? 0.52 : -0.52, y: liten ? 0.23 : -0.07 };
   });
   kam.position.set(0, 1.2, 9);
   kam.lookAt(0, 1.03, 0);
@@ -84,5 +84,10 @@ export function loggahundar(ruta: HTMLElement, karaktarer: readonly Karaktar[]) 
     sist = performance.now();
     id = requestAnimationFrame(rita);
   };
-  return { framme, vila, flytta, skall: (i: number) => hundar[i].ror.skall() };
+  /** Tillbaka till sin plats bakom namnet. */
+  const hem = () => {
+    flytta(skylt, []);
+    hundar.forEach((h, i) => { h.x = i ? 0.52 : -0.52; h.f.g.rotation.y = i ? -0.2 : 0.2; });
+  };
+  return { framme, vila, flytta, hem, skall: (i: number) => hundar[i].ror.skall() };
 }

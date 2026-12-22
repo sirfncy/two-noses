@@ -10,16 +10,16 @@ const lager = () => {
   const m = new Map<string, string>();
   return { m, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
 };
-const s = (skal: number, godis: number[] = []): Sparat => ({ v: 1, bana: 'tradgarden', skal, losta: lostaFore(tradgarden, skal), godis, ben: [], klar: false });
+const s = (skal: number, godis: number[] = []): Sparat => ({ v: 2, bana: 'tradgarden', skal, losta: lostaFore(tradgarden, skal), godis, ben: [], klar: false });
 
 test('sparningen kommer tillbaka, och den förra används om den nya är skadad', () => {
   const l = lager();
-  expect(hamta('tradgarden', l)).toBeNull();
+  expect(hamta(l)).toBeNull();
   spara(s(1, [3]), l);
   spara(s(2, [3, 7]), l);
-  expect(hamta('tradgarden', l)).toEqual(s(2, [3, 7]));
-  l.m.set('tva-nosar-spar', '{"v":1,"bana":"tradg');
-  expect(hamta('tradgarden', l)).toEqual(s(1, [3]));
+  expect(hamta(l)).toEqual(s(2, [3, 7]));
+  l.m.set('tva-nosar-spar', '{"v":2,"bana":"tradg');
+  expect(hamta(l)).toEqual(s(1, [3]));
 });
 
 test('det går att börja vid varje vattenskål', async () => {
@@ -28,6 +28,21 @@ test('det går att börja vid varje vattenskål', async () => {
     for (let n = 0; n < 60; n++) v.steg([STILLA, STILLA]);
     v.hundar.forEach((h) => expect(Math.abs(h.y - tradgarden.skalar[i].y)).toBeLessThan(0.1));
     expect(v.skal).toBe(i);
-    expect(Math.abs(v.moment()!.z - tradgarden.skalar[i].z)).toBeLessThan(32); // längst är det från åkern till vattenkannan
+    expect(Math.abs(v.moment()!.z - tradgarden.skalar[i].z)).toBeLessThan(32);
   }
+});
+
+test('en sparning från tiden med tio skålar hamnar på rätt ö', async () => {
+  const l = lager(), gammal = (skal: number, losta: string[]) => l.m.set('tva-nosar-spar', JSON.stringify({ v: 1, bana: 'tradgarden', skal, losta, godis: [1, 2], ben: [0], klar: false }));
+  const forut = [3, -26, -53, -71, -91, -107, -139, -150, -186, -319];
+  const oar = tradgarden.block.filter((b) => b.typ === 'mark').map((b) => [b.z - b.d / 2, b.z + b.d / 2]);
+  for (const [n, z] of forut.entries()) {
+    gammal(n, []);
+    const s = hamta(l)!, nu = tradgarden.skalar[s.skal].z;
+    // Platån med humlan sitter ihop med ön framför, så där är skålen ett steg ner.
+    if (n !== 8) expect(oar.some(([a, b]) => z > a && z < b && nu > a && nu < b)).toBe(true);
+    expect({ v: s.v, godis: s.godis, ben: s.ben }).toEqual({ v: 2, godis: [1, 2], ben: [0] });
+  }
+  gammal(8, ['droppe', 'droppe2', 'arta', 'port0', 'kruka', 'morot0', 'morot1', 'morot2']);
+  expect((await Varld.skapa(HUNDAR, tradgarden, hamta(l))).morotter.every((m) => m.vuxen >= 1)).toBe(true);
 });

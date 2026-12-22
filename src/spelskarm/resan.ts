@@ -6,6 +6,7 @@ import { byggHandske } from './handske';
 import { figur, Rorelse } from './hund';
 import { ljud } from './ljud';
 import { STAKET, Staket } from './staket';
+import type { Resa } from './vy';
 
 type G = THREE.BufferGeometry;
 type P3 = readonly [number, number, number];
@@ -65,38 +66,6 @@ const VAGAR: [Bit[], Bit[]] = [
   ],
 ];
 
-/** Dofterna från handsken: tre tunna slingor i husses färger som virvlar iväg genom staketet. */
-class Doft {
-  readonly g = new THREE.Group();
-  private u = { t: { value: 0 }, fram: { value: 0 }, bak: { value: 0 } };
-  constructor(vag: THREE.CatmullRomCurve3, varv: number, band: number) {
-    for (const [n, farg] of ['#ffffff', '#7fb6ea', '#e6f2ff'].entries()) {
-      const p = Array.from({ length: 261 }, (_, i) => {
-        const f = i / 260, q = vag.getPointAt(f), r = vag.getTangentAt(f), a = f * varv + (n * 2 * P) / 3, v = 0.1 + 0.16 * klam(f * 14);
-        return new THREE.Vector3(q.x + Math.cos(a) * v * -r.z, q.y + Math.sin(a) * v, q.z + Math.cos(a) * v * r.x);
-      });
-      const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 520, 0.055, 6), new THREE.ShaderMaterial({
-        transparent: true, depthWrite: false, uniforms: { ...this.u, farg: { value: new THREE.Color(farg) }, fas: { value: n * 0.37 }, band: { value: band } },
-        vertexShader: 'varying float vF;void main(){vF=uv.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader: `uniform float t,fram,bak,fas,band;uniform vec3 farg;varying float vF;
-void main(){float bit=smoothstep(.12,.4,abs(fract(vF*band-t*.9+fas)-.5)*2.);
-float a=bit*(1.-smoothstep(fram-.06,fram,vF))*smoothstep(bak-.06,bak,vF);gl_FragColor=vec4(farg,a*.9);
-#include <colorspace_fragment>
-}`,
-      }));
-      m.frustumCulled = false;
-      m.renderOrder = 2;
-      this.g.add(m);
-    }
-  }
-  rita(t: number, fram: number, bak: number) {
-    this.u.t.value = t;
-    this.u.fram.value = fram;
-    this.u.bak.value = bak;
-    this.g.visible = fram > 0;
-  }
-}
-
 /** Rök och damm: mjuka bollar som växer och krymper bort. Ett enda ritanrop. */
 class Rok {
   readonly m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshToonMaterial(), 60);
@@ -132,11 +101,11 @@ class Rok {
 
 /**
  * Resan från Jätteträdgården till Storbygget, en halv minut. Hundarna ylar vid husses handske och hör honom vissla bakom staketet.
- * De nosar upp doften, slår tillsammans sönder staketet och hamnar på en åker, där något stort sover i en mörk lada. Det är traktorn.
- * Den vaknar, hundarna hoppar upp, skallet startar motorn och de kör iväg efter doften medan nästa kapitels skylt landar.
+ * De nosar på handsken, slår tillsammans sönder staketet och hamnar på en åker, där något stort sover i en mörk lada. Det är traktorn.
+ * Den vaknar, hundarna hoppar upp, skallet startar motorn och de kör iväg dit han visslade medan nästa kapitels skylt landar.
  */
-export class Resan {
-  static readonly langd = SLUT;
+export class Resan implements Resa {
+  readonly langd = SLUT;
   readonly scen = new THREE.Scene();
   readonly kam = new THREE.PerspectiveCamera(36, 1, 0.1, 400);
   readonly lada = new THREE.Vector4(0, LADA.z, LADA.b / 2 + 0.5, 1);
@@ -145,9 +114,6 @@ export class Resan {
   readonly traktor = byggTraktor();
   readonly staket = new Staket(19);
   private sol = new THREE.DirectionalLight('#ffe3b0', 2.5);
-  /** Från handsken ut mellan två plankor, och sedan bort dit husse har gått. */
-  private doft = new Doft(kurva([0, 0.6, HANDSKE[2] - 2.6], [0.5, 1.4, 5.2], [0.8, 1.1, 2.6], [0.93, 0.9, 0], [0.2, 1, -2.6], [-1.6, 1.7, -5.4], [-4.6, 3, -8]), 30, 9);
-  private spar = new Doft(kurva([12.6, 1.9, -9], [15, 2.2, -15], [15.8, 2.4, -28], [14.6, 2.8, -46], [12, 3.4, -74]), 34, 11);
   private rok = new Rok();
   private noter: THREE.Group[] = [];
   private smasten;
@@ -163,7 +129,7 @@ export class Resan {
   constructor(karaktarer: readonly [Karaktar, Karaktar]) {
     const s = this.scen;
     s.fog = new THREE.Fog('#ffe2a4', 38, 150);
-    s.add(new THREE.HemisphereLight('#fff4de', '#c79a62', 1.5), this.sol, this.sol.target, this.tradgard, this.aker, this.staket.g, this.doft.g, this.spar.g, this.rok.m, this.traktor.g);
+    s.add(new THREE.HemisphereLight('#fff4de', '#c79a62', 1.5), this.sol, this.sol.target, this.tradgard, this.aker, this.staket.g, this.rok.m, this.traktor.g);
     this.sol.castShadow = true;
     this.sol.shadow.mapSize.set(2048, 2048);
     this.sol.shadow.bias = -0.0008;
@@ -423,8 +389,6 @@ export class Resan {
   }
 
   private smatt(t: number, dt: number) {
-    this.doft.rita(t, mjuk(t, 3.4, 8) * 1.06, mjuk(t, 6, 11) * 1.1);
-    this.spar.rita(t, mjuk(t, 24.6, 27.6) * 1.06, 0);
     // Noterna svävar in över staketet och sjunker mot hundarna.
     this.noter.forEach((n, i) => {
       const f = klam((t - (i === 0 ? 4.75 : 4.95 + i * 0.24)) / 1.9);
