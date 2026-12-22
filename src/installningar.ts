@@ -53,6 +53,21 @@ export const INST = {
     fyndTid: 0.55, // s som fyndet flyger upp innan det går att ta
   },
   skallPaus: 0.8, // s mellan två användningar av förmågan
+  /** Under vattnet i kapitel 4: hopp blir simtag, och hundarna sitter ihop i en slang. Meter och sekunder. */
+  hav: {
+    fart: 5.2,
+    /** Hur fort hunden kommer upp i fart och glider ut igen, i vattnet och med tassarna i botten. Högre är tvärare. */
+    tar: 5, glid: 2.4, tarBotten: 8, glidBotten: 9, vrid: 9,
+    /** Ett simtag ger farten uppåt. Sedan bromsar vattnet, och hunden sjunker sakta. */
+    simtag: 4.7, simtagVila: 0.24, simtagBuffert: 0.16, sjunk: 1.25, trog: 1.7,
+    /** Från den första höjden över botten tar simtagen allt sämre, och vid den andra lyfter de inte mer. */
+    tak: [3.4, 5.6],
+    /** Slangen mellan hundarna: slak hit, och så här långt räcker den. */
+    slapp: 3.4, langd: 5,
+    /** Den som sitter fast bakom något när slangen är spänd lyfts över. */
+    lyftEfter: 0.35, lyft: 2.8,
+    mellan: 0.22, // m luft mellan hundarna
+  },
   /** Den datorstyrda medspelaren. Meter och sekunder. */
   kompis: {
     foljFran: 3.2,

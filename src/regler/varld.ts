@@ -276,6 +276,9 @@ export class Varld {
         this.styrning.computeColliderMovement(form, { x, y, z }, undefined, undefined, (c) => c.handle !== van && !(liten && this.baraStor.has(c.handle)));
         return { ...this.styrning.computedMovement(), mark: this.styrning.computedGrounded() };
       },
+      knapp: (i, s) => this.formaga(this.hundar[i], i, s),
+      slapp: (i) => (this.inre[i].fastVal = false),
+      golv: (x, y, z) => this.stralNer(0, x, z, y),
     };
     this.egna = bana.egna?.skapa(this, bygg) ?? {};
 
@@ -1388,12 +1391,12 @@ export class Varld {
       // Vid skogskanten hinner pumpan smälla i trädet först, så att man ser det.
       if (!this.sakHittad && (!this.bana.rull || this.rull.krasch > 0.8) && this.hundar.every((h) => Math.hypot(h.x - sak.x, h.z - sak.z) < 4)) {
         this.sakHittad = true;
-        this.hand('sak', sak.x, 0.6, sak.z);
+        this.hand('sak', sak.x, (sak.y ?? 0) + 0.6, sak.z);
         this.inre.forEach((q) => (q.ylTid = -99));
       }
       if (this.sakHittad && !this.klar && this.inre.every((q) => nu - q.ylTid < INST.samtidigt)) {
         this.klar = true;
-        this.hand('yl', sak.x, 1, sak.z);
+        this.hand('yl', sak.x, (sak.y ?? 0) + 1, sak.z);
       }
     }
     const m = this.moment(), nr = m ? this.bana.moment.indexOf(m) : -2;

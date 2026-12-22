@@ -198,7 +198,7 @@ export interface Bana {
   skalar: Skal[];
   hyss: Hyss[];
   /** Den hittade saken i slutet, där hundarna ylar ihop. */
-  sak?: { x: number; z: number; typ?: 'stovel' | 'mossa' | 'paraply' | 'kasse' };
+  sak?: { x: number; z: number; /** Så högt ligger marken där. */ y?: number; typ?: 'stovel' | 'mossa' | 'paraply' | 'kasse' };
   /** Planket där världen tar slut. */
   staket?: number;
   gard?: Gard;

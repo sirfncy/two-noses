@@ -1,0 +1,203 @@
+import { INST } from '../installningar';
+import type { Styrning } from './styrning';
+import type { Byggare } from './tillagg';
+import type { HundLage, Varld } from './varld';
+
+const H = INST.hav, DT = INST.steg, PI2 = 2 * Math.PI;
+const klam = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+/** Så stor del av vägen till målet tas i ett steg. */
+const mot = (k: number) => 1 - Math.exp(-k * DT);
+export const kortast = (v: number) => Math.atan2(Math.sin(v), Math.cos(v));
+export type H2 = 0 | 1;
+export type P3 = [number, number, number];
+
+/** Något som slangen kan lägga sig runt, när hundarna simmar förbi på var sin sida. */
+export interface Krok {
+  id: string;
+  x: number;
+  z: number;
+  /** Här nere och här uppe tar slangen i. Över den översta höjden glider den av, om det inte finns en kant som håller kvar den. */
+  y: [number, number];
+  kant?: boolean;
+  r: number;
+  /** Går den att haka i just nu? */
+  kan(): boolean;
+}
+/** En hund i vattnet. Bilden läser samma sak. */
+export interface Simmare {
+  /** Tassarna är i botten. */
+  botten: boolean;
+  /** Sekunder sedan senaste simtaget, och hur många det har blivit. */
+  tag: number;
+  antal: number;
+  buffert: number;
+  fastnat: number;
+  /** Det spelaren vill just nu: spaken, -1 till 1. */
+  vill: [number, number];
+  /** Så här rör sig vattnet där hunden är. */
+  vatten: P3;
+}
+const ny = (): Simmare => ({ botten: true, tag: 9, antal: 0, buffert: 0, fastnat: 0, vill: [0, 0], vatten: [0, 0, 0] });
+
+/**
+ * Hundarna under vattnet. Spaken simmar och går, hoppknappen är ett simtag uppåt, och sedan sjunker man sakta.
+ * De sitter ihop i en slang som delar sig strax ovanför dem. Den sträcks mjukt när de simmar isär och drar ihop dem igen.
+ * Simmar de förbi en krok på var sin sida lägger sig slangen runt den, och då kan de dra i den tillsammans.
+ */
+export class Simning {
+  readonly sim: [Simmare, Simmare] = [ny(), ny()];
+  /** 0 = slangen är slak, 1 = så lång den är. */
+  spand = 0;
+  /** Det slangen ligger runt just nu, och hur mycket av varvet den ligger an mot, i radianer. */
+  krok: Krok | null = null;
+  runt = 0;
+  /** Vinkeln runt kroken från den första hunden till den andra, längs slangen. */
+  varv = 0;
+  readonly krokar: Krok[] = [];
+  private vinkel = new Map<string, number>();
+  /** Strömmar och bubblor: så här rör sig vattnet hos en hund. Alla läggs ihop. */
+  readonly vatten: ((h: HundLage, i: H2) => P3 | null)[] = [];
+  /** Högsta höjden som går att simma till. Över den bärs hunden bara av något annat. */
+  tak = H.tak;
+  /** Här får svansen tag. */
+  grepp: () => { id: string; x: number; z: number; r?: number }[] = () => [];
+
+  constructor(private v: Varld, private bygg: Byggare) {}
+
+  private greppet(h: HundLage) {
+    const nara = this.grepp().map((q) => ({ ...q, d: Math.hypot(q.x - h.x, q.z - h.z) - (q.r ?? 0) })).filter((q) => q.d < INST.forma.radie).sort((a, b) => a.d - b.d);
+    return nara.find((q) => q.id === h.fast) ?? nara[0];
+  }
+
+  /** Ett steg i vattnet. */
+  styr(h: HundLage, i: H2, s: Styrning) {
+    const { v, bygg } = this, q = this.sim[i], van = v.hundar[i ? 0 : 1], typ = v.typer[i];
+    bygg.knapp(i, s);
+    const grepp = typ.formaga === 'klibb' && h.hallerFormaga ? this.greppet(h) : undefined;
+    h.fast = grepp?.id ?? '';
+    if (!grepp && typ.formaga === 'klibb') bygg.slapp(i);
+    let [sx, sz] = grepp ? [0, 0] : [s.x, s.z];
+    const l = Math.hypot(sx, sz), k = l > 1 ? 1 / l : 1;
+    (sx *= k), (sz *= k);
+    q.vill = [sx, sz];
+
+    // Vattnet själv rör sig i strömmar och bubblor. Den stora står stadigt när tassarna är i botten.
+    const w: P3 = [0, 0, 0];
+    for (const f of this.vatten) f(h, i)?.forEach((n, j) => (w[j] += n));
+    if (q.botten && typ.storlek === 'stor') (w[0] *= 0.12), (w[2] *= 0.12);
+    q.vatten = w;
+    const simmar = l > 0.05, dra = mot(q.botten ? (simmar ? H.tarBotten : H.glidBotten) : simmar ? H.tar : H.glid);
+    h.vx += (w[0] + sx * H.fart - h.vx) * dra;
+    h.vz += (w[2] + sz * H.fart - h.vz) * dra;
+
+    // Simtaget. Liten tass och datorn tar det själva när något är i vägen.
+    q.tag += DT;
+    q.buffert = s.hopp > 0 || (v.auto[i] && simmar && this.maste(h, i, sx, sz)) ? H.simtagBuffert : q.buffert - DT;
+    if (q.buffert > 0 && q.tag > H.simtagVila && !grepp) {
+      const kraft = klam((this.tak[1] - h.y) / (this.tak[1] - this.tak[0]), 0, 1);
+      h.vy = Math.max(h.vy, Math.max(0, h.vy) * 0.3 + H.simtag * kraft, Math.min(0, h.vy) * 0.2);
+      h.antalHopp++;
+      q.antal++;
+      q.tag = q.buffert = 0;
+      q.botten = false;
+      bygg.hand('hav:simtag', h.x, h.y, h.z, i);
+    }
+    h.vy += (w[1] - H.sjunk - h.vy) * mot(H.trog);
+    // På botten trycks hunden aldrig nedåt: då tappar Rapier hela steg. Se `varld.ts`.
+    if (q.botten && h.vy < 0) h.vy = 0;
+
+    // Hundarna puttar mjukt undan varandra.
+    const ax = h.x - van.x, ay = h.y - van.y, az = h.z - van.z, isar = Math.hypot(ax, ay, az) || 1, minst = typ.kropp.radie + v.typer[i ? 0 : 1].kropp.radie + H.mellan;
+    if (isar < minst && !van.ombord) {
+      const ut = (minst - isar) * 5, p = Math.hypot(ax, az);
+      h.vx += (p > 0.05 ? ax / p : i ? 1 : -1) * ut * 0.5;
+      h.vz += (p > 0.05 ? az / p : 0) * ut * 0.5;
+    }
+    if (!van.ombord) this.dra(h, van, grepp !== undefined);
+    if (grepp) h.vx = h.vz = 0;
+
+    const vx = h.vx, vz = h.vz, r = bygg.glid(i, vx * DT, h.vy * DT, vz * DT);
+    h.x += r.x;
+    h.y += r.y;
+    h.z += r.z;
+    // Det som tar emot stannar hunden också på riktigt.
+    const vill = Math.hypot(vx, vz), gick = Math.hypot(r.x, r.z) / DT;
+    if (gick < vill * 0.8) (h.vx = r.x / DT), (h.vz = r.z / DT);
+    if (h.vy > 0.3 && r.y < h.vy * DT * 0.3) h.vy = 0;
+    q.botten = r.mark && h.vy <= 0;
+    // Sitter den fast bakom något när slangen är spänd lyfts den över.
+    q.fastnat = this.spand > 0.8 && vill > 0.04 && gick < vill * 0.35 && !grepp ? q.fastnat + DT : Math.max(0, q.fastnat - DT * 0.7);
+    if (q.fastnat > H.lyftEfter) h.vy = Math.max(h.vy, H.lyft);
+    h.paMarken = true;
+
+    if (grepp) h.vinkel += kortast(Math.atan2(h.x - grepp.x, h.z - grepp.z) - h.vinkel) * mot(INST.rorelse.vridfart);
+    else if (simmar) h.vinkel += kortast(Math.atan2(s.x, s.z) - h.vinkel) * mot(H.vrid);
+    return true;
+  }
+
+  /** Är det något framför som hunden inte kommer förbi utan att simma upp? */
+  private maste(h: HundLage, i: H2, sx: number, sz: number) {
+    const r = this.v.typer[i].kropp.radie, l = Math.hypot(sx, sz) || 1;
+    return [r + 0.35, r + 1.1].some((d) => {
+      const g = this.bygg.golv(h.x + (sx / l) * d, this.tak[1] + 0.8, h.z + (sz / l) * d);
+      return g !== null && g > h.y + 0.24 && g < this.tak[1] - 0.2;
+    });
+  }
+
+  /** Slangen drar. Ju längre den sträcks desto mindre kan hundarna simma isär, och till sist drar den ihop dem. Den ena halvan av ändringen är hundens egen. */
+  private dra(h: HundLage, van: HundLage, haller: boolean) {
+    const K = this.krok, [px, py, pz] = K ? [K.x, klam(h.y, ...K.y), K.z] : [van.x, van.y, van.z];
+    const nx = h.x - px, ny = h.y - py, nz = h.z - pz, n = Math.hypot(nx, ny, nz) || 1;
+    let langd = n, ut = (h.vx * nx + h.vy * ny + h.vz * nz) / n;
+    if (K) {
+      const wx = van.x - px, wy = van.y - klam(van.y, ...K.y), wz = van.z - pz, w = Math.hypot(wx, wy, wz) || 1;
+      langd += w + this.runt * K.r;
+      ut += (van.vx * wx + van.vy * wy + van.vz * wz) / w;
+    } else ut -= (van.vx * nx + van.vy * ny + van.vz * nz) / n;
+    const spand = (langd - H.slapp) / (H.langd - H.slapp);
+    this.spand = klam(spand, 0, 1.4);
+    if (spand <= 0 || haller) return;
+    const far = spand < 1 ? 2 * H.fart * (1 - spand) : (1 - spand) * 7, mycket = ut - far;
+    if (mycket <= 0) return;
+    // Håller vännen fast i något är det bara den här som ger efter.
+    const del = (mycket * (van.fast ? 1 : 0.5)) / n;
+    h.vx -= nx * del;
+    h.vy -= ny * del * (this.sim[this.v.hundar.indexOf(h)].botten && ny > 0 ? 0 : 1);
+    h.vz -= nz * del;
+  }
+
+  /** När båda har rört sig: har slangen lagt sig runt något, eller släppt? */
+  steg() {
+    const [a, b] = this.v.hundar;
+    if (a.ombord || b.ombord) return void ((this.krok = null), (this.spand = 0));
+    for (const k of this.krokar) {
+      const da = Math.hypot(a.x - k.x, a.z - k.z), db = Math.hypot(b.x - k.x, b.z - k.z), fore = this.vinkel.get(k.id), nu = Math.atan2(b.z - k.z, b.x - k.x) - Math.atan2(a.z - k.z, a.x - k.x);
+      if (da + db > H.langd + 2 || !k.kan()) {
+        this.vinkel.delete(k.id);
+        if (this.krok === k) this.slapp();
+        continue;
+      }
+      let v = fore === undefined ? kortast(nu) : fore + kortast(nu - fore);
+      const hojd = (a.y * db + b.y * da) / (da + db || 1) + 0.7, haller = this.krok === k;
+      // Slangen kan bara lägga sig runt den när den är på rätt höjd. Annars går den över eller under.
+      if (Math.abs(v) > Math.PI && ((!haller && (this.krok || hojd < k.y[0] || hojd > k.y[1])) || (haller && !k.kant && hojd > k.y[1] + 0.9))) v = kortast(nu);
+      this.vinkel.set(k.id, v);
+      const om = Math.abs(v) > Math.PI;
+      if (om && !haller) {
+        this.krok = k;
+        this.bygg.hand('hav:hakar', k.x, k.y[0], k.z);
+      } else if (!om && haller) this.slapp();
+      if (om) (this.runt = Math.min(PI2, Math.abs(v) - Math.PI)), (this.varv = v);
+    }
+  }
+  private slapp() {
+    if (this.krok) this.bygg.hand('hav:slapper', this.krok.x, this.krok.y[0], this.krok.z);
+    this.krok = null;
+    this.runt = 0;
+  }
+  /** Drar hunden åt det hållet? Uppåt räknas simtagen. */
+  drar(i: H2, hall: 'upp' | [number, number]) {
+    const q = this.sim[i];
+    return hall === 'upp' ? q.tag < 0.7 : q.vill[0] * hall[0] + q.vill[1] * hall[1] > 0.4;
+  }
+}
