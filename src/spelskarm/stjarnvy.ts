@@ -134,7 +134,7 @@ gl_FragColor=vec4(mix(c,df,smoothstep(dn+6.,dl+6.,vD)),1.);
 // ---------- Stjärnan ----------
 export function stjarnan(m: Man): Stjarnvyn {
   const { vy, r, gnistor, stoft } = m, q = r.stjarnan, { d } = q, { echo } = r, ut: Stjarnvyn = { styr: null, g: new THREE.Group() }, { g } = ut;
-  const inre = new THREE.Group(), kudde = new Kudde(S.r, 0.075, 0.46), ansikte = new Ansikte(kudde, true), glod = skenet('#ffd257', 21, 0), glodu = (glod.material as THREE.ShaderMaterial).uniforms.styrka;
+  const inre = new THREE.Group(), kudde = new Kudde(S.r, 0.075, 0.46, true), ansikte = new Ansikte(kudde, true), glod = skenet('#ffd257', 21, 0), glodu = (glod.material as THREE.ShaderMaterial).uniforms.styrka;
   inre.add(kudde.g, ansikte.g);
   // Skenet ligger bakom stjärnan, så att ansiktet alltid syns tydligt.
   glod.position.z = -1.3;
@@ -164,12 +164,14 @@ export function stjarnan(m: Man): Stjarnvyn {
     v.port.visible &&= lage !== 'klar';
     if (!syns) {
       // Långt borta är den en stjärna bland de andra, men starkast av alla.
-      if (lage === 'klar' && !st) gnistor.lagg(x, y, z, 8 + sin(t * 1.7), CITRON, 0.95), gnistor.lagg(x, y, z, 3.4, VITT, 0.9);
+      if (lage === 'klar') gnistor.lagg(x, y, z, 8 + sin(t * 1.7), CITRON, 0.95), gnistor.lagg(x, y, z, 3.4, VITT, 0.9);
       slap.m.visible = false;
       for (const n of [...slingor.map((s) => s.m), ...oglor, ...barn.map((n) => n.b.g)]) n.visible = false;
       upp.forEach((n) => n.rita(t, dt, null, false));
       krets.rita(t, dt, { visa: false });
       tass.visible = false;
+      ljus = vaken / 3;
+      slok = 1 - ljus;
       return;
     }
     if (vaken !== sett) {
@@ -265,7 +267,7 @@ export function stjarnan(m: Man): Stjarnvyn {
 
     // ---- De små stjärnorna kommer och hälsar när den stora lyser ----
     barn.forEach(({ b: n, p }, i) => {
-      const med = klar && (lage !== 'lyser' || q.t > 0.9) || !!st;
+      const med = klar && !st && (lage !== 'lyser' || q.t > 0.9);
       n.g.visible = med;
       if (!med) return void (barn[i].klar = false);
       const w = t * 0.9 + i * PI, R = 3.5 + i * 0.4;

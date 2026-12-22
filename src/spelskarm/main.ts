@@ -390,7 +390,7 @@ function handelser() {
     if (h.typ === 'yl') {
       vy.yla();
       if (varld.bana.vissling) ljud.vissling(1.6, varld.bana.vissling);
-      resaOm = varld.bana.vissling ? 3.4 : 2.4;
+      resaOm = KAPITELVYER[varld.bana.miljo]?.slutEfter ?? (varld.bana.vissling ? 3.4 : 2.4);
     }
   }
   if (ska && lage === 'spel' && !provyta) spara((sparat = varld.sparning()));

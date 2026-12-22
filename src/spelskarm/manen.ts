@@ -2,18 +2,21 @@ import * as THREE from 'three';
 import type { Bana, Block } from '../regler/bana';
 import type { Rymd } from '../regler/rymd';
 import type { Varld } from '../regler/varld';
+import { INST } from '../installningar';
 import { KLIPPAN, KRATERN, MELLAN, RINGEN } from '../varldar/manen';
 import { ihop, kantad, pa, sak, slump } from './former';
+import { doften, type Doftvyn } from './doftvy';
 import type { Bilden, Kapitelvy } from './kapitelvy';
+import { LANDSKAP } from './landskap';
 import { blaset, bollen, flaggan, osten, varelserna } from './manliv';
 import { manfarg, Manmark, type Krater } from './manmark';
 import { nat, smalt, type Falt } from './mjuk';
 import { bron, ljusstenarna, tefatet } from './overfart';
 import { planeten } from './planetvy';
 import { Rok } from './rok';
-import { Gnistor, klam, Lampa, malad, manssten, manton, mjuk, type Man } from './rymdform';
+import { Gnistor, klam, Lampa, malad, manssten, manton, mellan, mjuk, type Man } from './rymdform';
 import { Jorden, stjarnor, stjarnstraket } from './rymdhimmel';
-import { stjarnan, type Stjarnvyn } from './stjarnvy';
+import { stjarnan } from './stjarnvy';
 import { skallringarna, stenarna, stjarnbarnen, svansarna } from './svavvy';
 import type { Pensel, Varldsvy } from './varldsvy';
 
@@ -55,7 +58,9 @@ function kulle(r: number, h: number, nr: number): G {
   return malad(nat(falt, [[-r * 1.75, -h - 0.6, -r * 1.75], [r * 1.75, 0.4, r * 1.75]], 0.17), (x, y, z) => { const a = hypot(x, z) / r; return manton(y > -0.2 ? (a > 0.66 ? -0.6 : 1.1) : -0.1 - (y / h) * 1.05, x, y, z, new THREE.Color()); });
 }
 
-const vyer = new WeakMap<Varldsvy, Man>(), stjarnor_ = new WeakMap<Varldsvy, Stjarnvyn>();
+const vyer = new WeakMap<Varldsvy, Man>(), dofter = new WeakMap<Varldsvy, Doftvyn>();
+/** Muggen i den värld som byggdes senast. Den hämtas av `sak`, strax efter att marken är klar. */
+let muggen: THREE.Object3D;
 export const manen = (vy: Varldsvy) => vyer.get(vy)!;
 
 function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
@@ -85,8 +90,9 @@ function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
   bron(m);
   tefatet(m);
   ljusstenarna(m);
-  const planet = planeten(m);
-  stjarnor_.set(vy, stjarnan(m));
+  const planet = planeten(m), doft = doften(m, stjarnan(m), jord);
+  dofter.set(vy, doft);
+  muggen = doft.mugg;
   vy.egenplats = (vad, n) => {
     if (vad === 'ben') return n === r.d.hangben.nr ? r.hangbenet() : planet.ben();
     const q = b.godis[n];
@@ -114,11 +120,33 @@ function kamera(v: Varld): ReturnType<NonNullable<Kapitelvy['kamera']>> {
   if (q.lage !== 'klar' && q.lage !== 'flyger' && q.lage !== 'satter' && min(hypot(a.x - k.x, a.z - k.z), hypot(b.x - k.x, b.z - k.z)) < k.r + 0.5) return { x: mx * 0.5, y: 0, z: max(k.z + 3, min(k.z + 6.5, mz)), bort: 4.6, hojd: 0.5, titt: 2.2 };
   // Under resan genom rymden syns stjärnan, hundarna under den och bergen långt där nere.
   if (q.lage === 'flyger' || q.lage === 'satter') return { x: q.x * 0.9, y: max(0, q.y - 3.9), z: q.z + 0.6, bort: 5, hojd: 0.3, titt: 1.5 };
+  // Den lugna stunden ses på nära håll. Sedan syns hela ringen, och till sist himlen med jorden.
+  const { doften: { lage } } = r, stor = v.hundar[r.kada], liten = v.hundar[r.echo];
+  if (v.klar) return { x: -1.4, y: 0, z: RINGEN.z + 0.6, bort: 3, hojd: 0.3, titt: 3 };
+  if (lage === 'tyst' || lage === 'ledsen' || lage === 'trost') return { x: mellan(stor.x, liten.x, 0.42), y: 0, z: mellan(stor.z, max(stor.z - 4, liten.z), 0.3) - 0.4, bort: -4.6, hojd: 0.3, titt: 0.1 };
+  if (lage === 'saker' || lage === 'mugg') return { x: 0.6, y: 0, z: RINGEN.z + 1.3, bort: -0.5, hojd: 0.5, titt: 0.6 };
+  if (lage === 'doft') return { x: 0, y: 0, z: RINGEN.z + 1.2, bort: -1.6, hojd: 0.33, titt: 1.7 };
   return { bort: 2, hojd: 0.44, titt: 1.9 };
 }
+/** Musiken hörs knappt när ingen har svarat. Den växer med varje sak och slår ut när visslingen kommer. */
+function musik(v: Varld): number {
+  const { doften: q } = v.egna as Rymd;
+  if (v.klar || q.lage === 'fore') return 1;
+  return { tyst: mellan(1, INST.rymd.doft.tystMusik, mjuk(q.t / 1.3)), ledsen: INST.rymd.doft.tystMusik, trost: 0.14, saker: 0.2 + q.nr * 0.05, mugg: 0.5, doft: 0.6 }[q.lage];
+}
 
+const VARMSOL = new THREE.Color('#ffc98a'), VARMLUFT = new THREE.Color('#ffdcb8');
+/** På månens mörka sida är himlen svagare, och när det doftar hemma blir ljuset varmt. Solen får aldrig bli mycket svagare, för då läggs skuggans penselstreck överallt. */
+function ljuset(vy: Varldsvy, { sol, luft }: Bilden) {
+  const { luft: [upp, , styrka], sol: [farg, sken] } = LANDSKAP.rymd, { varme } = dofter.get(vy)!, z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, morkt = mjuk((-404 - z) / 36);
+  sol.intensity = sken * (1 - 0.08 * morkt) * (1 + 0.36 * varme);
+  sol.color.set(farg).lerp(VARMSOL, varme * 0.6);
+  luft.intensity = styrka * (1 - 0.42 * morkt) * (1 + 0.4 * varme);
+  luft.color.set(upp).lerp(VARMLUFT, varme * 0.5);
+}
 function rita(vy: Varldsvy, bild: Bilden, t: number, dt: number) {
   const m = manen(vy);
+  ljuset(vy, bild);
   // Månen har inga moln.
   vy.fjarran.children.at(-1)!.visible = false;
   // Den som flyger med svansen i bandet av ljus sträcker ut benen, med rumpan före.
@@ -136,5 +164,9 @@ function rita(vy: Varldsvy, bild: Bilden, t: number, dt: number) {
   m.gnistor.klart(dt);
 }
 
-export const manvyn: Kapitelvy = { egenLuft: true, bygg, block, kamera, rita };
+export const manvyn: Kapitelvy = {
+  egenLuft: true, slutEfter: 8.4, bygg, block, kamera, rita, musik,
+  sak: () => ({ form: muggen, vrid: 0.5 }),
+  ylring: (v) => ['fore', 'doft'].includes((v.egna as Rymd).doften.lage),
+};
 

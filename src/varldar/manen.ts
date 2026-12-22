@@ -75,7 +75,7 @@ const rymd: Rymddata = {
     tar: [[-1.6, KRATERN.z + 3.2], [1.6, KRATERN.z + 3.2]], vag: VAG, ner: [[-1.4, 0, -412], [1.4, 0, -412]], himmel: [8, 14, -490],
   },
   ljusstenar: { id: 'stenarna', stenar: LJUSSTENAR, r: 1.05, z: [-422, -445] },
-  doft: { ...RINGEN, ligger: [[0.46, RINGEN.z + 4.4], [-0.4, RINGEN.z + 4.5]], kasse: [4.3, RINGEN.z + 2.8] },
+  doft: { ...RINGEN, ligger: [[0.5, RINGEN.z + 4.1], [-0.42, RINGEN.z + 4.45]], kasse: [4.3, RINGEN.z + 2.8] },
   blas: { varelse: 0, x: 4.2, z: -43, r: 1.3, topp: KLIPPAN.topp },
   ost: { x: 8.2, z: -21.2, r: 0.95 },
   boll: { x: -6.5, z: -115.5, yta: [-13, 13, -122, -107.4] },
@@ -109,7 +109,7 @@ const godis: Godis[] = [
   ...[[-308, 0], [-316, -1], [-319, -1], [-329, 1], [-332, 1], [-342, -1], [-345, -1], [-355, 1], [-358, 1], [-371, -1], [-386, 0]].map(([z, sida]) => pendel(z, sida)),
   vid(2, -12, 0.7, -225.8, { dold: true }), vid(2, 12, 0.7, -234, { dold: true }), vid(2, 0, 0.7, -304.4, { dold: true }), vid(2, 8.6, 0.7, -298.8, { dold: true }),
   // 4. Doften av hemma
-  ...rad(3, 3, -417.4, -420.6, (k) => 1 - k), ...LJUSSTENAR.slice(1, 6).map(([x, z]) => vid(3, x, 1, z)), vid(3, 9.6, 0.7, -412.4), vid(3, -9.6, 0.7, -411.6), ...rad(3, 3, -451.4, -455.4, (k) => (k - 1) * 1.4),
+  ...rad(3, 3, -417.4, -420.6, (k) => 1 - k), ...LJUSSTENAR.slice(1, 6).map(([x, z]) => vid(3, x, 1, z)), vid(3, 9.6, 0.7, -412.4), vid(3, -9.6, 0.7, -411.6), ...rad(3, 3, -447.4, -452.4, (k) => (k - 1) * 1.4),
   vid(3, -8.6, 0.7, -448.4), vid(3, 9.8, 0.7, -450.6), vid(3, -7.4, 0.7, -456.6), vid(3, 7.6, 0.7, -456.2), vid(3, -7.8, 0.7, -465.4), vid(3, 7.8, 0.7, -466), vid(3, -3.4, 0.7, -469.8), vid(3, 3.4, 0.7, -469.8),
   vid(3, 12, 0.7, -419, { dold: true }), vid(3, -12, 0.7, -453, { dold: true }), vid(3, 12, 0.7, -461, { dold: true }), vid(3, 0, 0.7, -473, { dold: true }),
 ];
@@ -143,7 +143,8 @@ const tillRingen = (v: Varld, h: H): Mal | null => {
   const [x, z] = d.plats(min), ut = 1 + 0.75 / RINGEN.r, p = { x: RINGEN.x + (x - RINGEN.x) * ut, z: RINGEN.z + (z - RINGEN.z) * ut, nara: 0.7 };
   return min === d.nr && d.ur > I.doft.ur ? { ...p, gor: 'skall' } : p;
 };
-const vidMuggen = (gor?: 'skall') => (_: Varld, h: H): Mal => ({ x: RINGEN.x + (h ? 1.4 : -1.4), z: RINGEN.z + 1.6, nara: gor ? 1 : 0.6, gor });
+/** På var sin sida om muggen, i luckan mellan två platser, så att ingen står på sakerna. */
+const vidMuggen = (gor?: 'skall') => (_: Varld, h: H): Mal => ({ x: RINGEN.x + (h ? 1.6 : -1.6), z: RINGEN.z + 0.95, nara: gor ? 0.8 : 0.5, gor });
 const uppe = (v: Varld, h: H) => v.hundar[h].y > KLIPPAN.topp - 0.4 && v.hundar[h].z < KLIPPAN.z - 0.3;
 const HISS = rymd.stenar[0];
 /** Först fram till bandet av ljus, sedan rakt över det. */

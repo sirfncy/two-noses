@@ -195,7 +195,8 @@ export class Kudde {
   private bas: number[] = [];
   private geo = new THREE.BufferGeometry();
   private lage: Float32Array;
-  constructor(readonly r: number, kant: number, readonly tjock = 0.4) {
+  /** Med `klar` syns den lika tydligt hur långt bort den än är. */
+  constructor(readonly r: number, kant: number, readonly tjock = 0.4, klar = false) {
     const index: number[] = [], n = RUNT * (UT + 1), farg = new Float32Array(n * 3).fill(1);
     for (let s = 0; s <= UT; s++) for (let k = 0; k < RUNT; k++) {
       const v = (s / UT) * PI, a = (k / RUNT) * 2 * PI, q = max(0.002, sin(v)) ** 0.8, R = udd(a) * q;
@@ -210,6 +211,7 @@ export class Kudde {
 vec3 slackt=mix(${glsl('#7c7f9f')},${glsl('#b9bcd2')},smoothstep(-.9,.9,hojd+n3(vQ*1.4/stor)*.5-.25)),tand=mix(${glsl('#ffbe35')},${glsl('#fff08a')},smoothstep(-.95,.55,hojd));
 diffuseColor.rgb=mix(slackt,tand,ljus);
 totalEmissiveRadiance+=tand*ljus*ljus*.42;`, { huvud: 'uniform float ljus,stor;\n', uniformer: { ljus: this.ljus, stor: { value: this.r } } })), k = new THREE.Mesh(this.geo, kontur(kant));
+    m.material.fog = !klar;
     m.castShadow = m.receiveShadow = true;
     m.frustumCulled = k.frustumCulled = false;
     this.g.add(m, k);

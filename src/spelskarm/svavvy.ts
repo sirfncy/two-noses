@@ -90,7 +90,7 @@ export class Ljusringar {
   private styrka: THREE.InstancedBufferAttribute;
   private o = new THREE.Object3D();
   private n = 0;
-  constructor(private antal: number) {
+  constructor(private antal: number, [kant, mitt, glans]: readonly [string, string, string] = ['#1c6fd0', '#5fb4ff', '#f7fcff']) {
     const form = new THREE.TorusGeometry(1, 0.17, 14, 40);
     this.styrka = new THREE.InstancedBufferAttribute(new Float32Array(antal), 1);
     form.setAttribute('styrka', this.styrka);
@@ -98,7 +98,7 @@ export class Ljusringar {
       transparent: true, depthWrite: false,
       vertexShader: 'attribute float styrka;varying float vS;varying vec3 vN,vV;void main(){vec4 mv=modelViewMatrix*instanceMatrix*vec4(position,1.);vS=styrka*smoothstep(3.,8.,-mv.z);vN=normalize(mat3(modelViewMatrix)*mat3(instanceMatrix)*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
       fragmentShader: `varying float vS;varying vec3 vN,vV;void main(){float k=abs(dot(normalize(vN),normalize(vV)));
-vec3 f=mix(${glsl('#1c6fd0')},${glsl('#5fb4ff')},smoothstep(.22,.5,k));f=mix(f,${glsl('#f7fcff')},smoothstep(.56,.8,k));
+vec3 f=mix(${glsl(kant)},${glsl(mitt)},smoothstep(.22,.5,k));f=mix(f,${glsl(glans)},smoothstep(.56,.8,k));
 gl_FragColor=vec4(f,vS*smoothstep(.02,.2,k));
 #include <colorspace_fragment>
 }`,
