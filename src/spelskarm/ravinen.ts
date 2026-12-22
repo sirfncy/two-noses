@@ -4,7 +4,7 @@ import { iSkogen } from '../regler/skogen';
 import { BRUS, dimma, farga, glsl, hud, malatMaterial, markkontur, slump, tiden, utanSkugga, sak, vattenmaterial } from './former';
 import { lovtuva } from './skog';
 import type { P3 } from './skogsform';
-import { Klunga, type Plats, type Sken } from './skogsljus';
+import { jamnkontur, Klunga, type Kalla, type Plats, type Sken } from './skogsljus';
 import { gryning, HAVSON, onsMark, STAMMARNA, UGGLEON } from './skogsmark';
 import { HAVSYTA } from './skogshimmel';
 import { svampform } from './svampar';
@@ -90,10 +90,10 @@ export function ravinen(vy: Varldsvy, ljus: Sken) {
     const k = n++, x = (slump(k, 1) - 0.5) * 2 * 100, z = -338 - slump(k, 2) * 60, d = Math.abs(z - floden(x));
     if (d > 9.5) nere.push({ x, y: -10.5 + Math.min(7, (d - 9) * 0.36) + slump(k, 3) * 2.4, z, s: 3.8 + slump(k, 4) * 2.8, vrid: k, hojd: 0.72 + slump(k, 6) * 0.2, farg: FARG[k % 4], vaken: 0 });
   }
-  const vit = ['#ffffff', '#ffffff', '#ffffff'], [kron, sidor] = [kronor, langtUt].map((q, i) => new Klunga(vy, lovtuva(1, 3, vit, 1, 3 - i), q, 0.075, { material: lovverket })), dal = new Klunga(vy, lovtuva(1, 7, vit, 1, 2), nere, 0.075, { material: lovverket });
+  const vit = ['#ffffff', '#ffffff', '#ffffff'], hur = { material: lovverket, linje: jamnkontur(0.0032) }, [kron, sidor] = [kronor, langtUt].map((q, i) => new Klunga(vy, lovtuva(1, 3, vit, 1, 3 - i), q, 0, hur)), dal = new Klunga(vy, lovtuva(1, 7, vit, 1, 2), nere, 0, hur);
 
   // Svampar på hyllorna, två och två, som lyktor längs klipporna.
-  const lysande: Plats[] = [], hyllan = (x: number, z: number, y: number, s: number, k: number) => { lysande.push({ x, y, z, s, vrid: k, luta: 0.12, vaken: 1 }); if (k % 2 < 1) ljus.ny({ x, y: y + s * 0.7, z, r: 0, gloria: 2.6 * s, farg: '#4ff0dc', styrka: 0.75 }); };
+  const skenen: Kalla[] = [], lysande: Plats[] = [], hyllan = (x: number, z: number, y: number, s: number, k: number) => { lysande.push({ x, y, z, s, vrid: k, luta: 0.12, vaken: 1 }); if (k % 2 < 1) skenen.push(ljus.ny({ x, y: y + s * 0.7, z, r: 0, gloria: 2.6 * s, farg: '#4ff0dc' })); };
   for (let i = 0; i < 46; i++) {
     const fram = i % 2, x = (slump(i, 31) - 0.5) * 84, y = -1.4 - slump(i, 32) * 10, z = fram ? -405 - kant(-405, x) + 1.1 + (y / BOTTEN) ** 1.4 * 6 : -331 - kant(-331, x) - 1.1 - (y / BOTTEN) ** 1.4 * 5.5;
     hyllan(x, z, y, 0.9 + slump(i, 33) * 1.1, i);
@@ -106,6 +106,8 @@ export function ravinen(vy: Varldsvy, ljus: Sken) {
     grupp.visible = uppe || z < -400;
     for (const k of [kron, sidor, dal, hylla]) k.g.visible = false;
     if (uppe || z < -245) kron.rita(z, {}, uppe ? 130 : 46, uppe ? 90 : 16);
+    // Skenen tänds med svamparna. Annars sticker de upp som halvmånar över kanten när man går i skogen.
+    for (const k of skenen) k.styrka = uppe ? 0.75 * Math.min(1, (u.t - 2) / 1.5) : 0;
     if (uppe) sidor.rita(z, {}, 130, 90), dal.rita(z, {}, 130, 110), hylla.rita(z, {}, 130, 90);
   });
 }

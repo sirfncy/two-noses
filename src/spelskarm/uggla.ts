@@ -16,18 +16,20 @@ const P = Math.PI, klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v
 const mot = (nu: number, mal: number, takt: number, dt: number) => nu + (mal - nu) * (1 - Math.exp(-takt * dt));
 
 // ---------- Fjäderdräkten ----------
-/** Fjädrarna på kroppen: rundade och lagda som takpannor, med ett litet mörkt streck mitt på dem på magen. */
-const drakt = malatMaterial('ugglefjadrar', `
+/** Fjädrarna på kroppen: rundade och lagda som takpannor, med ett litet mörkt streck mitt på dem på magen. `dun` är var de slutar i mjukt dun: på stjärten, som man ser i flykten. */
+const fjaderdrakt = (namn: string, dun: string) => malatMaterial(namn, `float dun=${dun},rak=1.-dun;
 float rd=vQ.y*1.3+40.,ri=floor(rd),kl=atan(vQ.x,vQ.z)*6.6+mod(ri,2.)*.5,kx=fract(kl)-.5,ky=fract(rd)-.86*(.5-sqrt(max(0.,.25-kx*kx)))-.05;
 float ljusare=smoothstep(.3,.02,ky)*step(0.,ky),skugga=(1.-smoothstep(0.,.2,-ky))*step(ky,0.),mage=smoothstep(.36,.46,dot(diffuseColor.rgb,vec3(.333)));
-diffuseColor.rgb*=1.+mix(.42,.2,mage)*ljusare-mix(.5,.34,mage)*skugga;diffuseColor.rgb*=1.-(1.-mage)*.16*step(.5,h3(vec3(floor(kl),ri,2.)));
-diffuseColor.rgb=mix(diffuseColor.rgb,${glsl('#9a6f4a')},mage*.7*(1.-smoothstep(.035,.07,abs(kx)+max(0.,.28-ky)*.12))*smoothstep(.12,.2,ky)*(1.-smoothstep(.42,.52,ky)));`);
+diffuseColor.rgb*=1.+rak*(mix(.42,.2,mage)*ljusare-mix(.5,.34,mage)*skugga);diffuseColor.rgb*=1.-rak*(1.-mage)*.16*step(.5,h3(vec3(floor(kl),ri,2.)));
+float tuss=n3(vec3(vQ.x*2.6,vQ.y*1.1,vQ.z*2.6))*.6+n3(vQ*5.2)*.4;diffuseColor.rgb*=1.+dun*(.3+.16*smoothstep(.52,.6,tuss)-.2*smoothstep(.45,.38,tuss));
+diffuseColor.rgb=mix(diffuseColor.rgb,${glsl('#9a6f4a')},mage*rak*.7*(1.-smoothstep(.035,.07,abs(kx)+max(0.,.28-ky)*.12))*smoothstep(.12,.2,ky)*(1.-smoothstep(.42,.52,ky)));`);
+const drakt = fjaderdrakt('ugglefjadrar', '0.'), kroppsdrakt = fjaderdrakt('ugglekropp', 'smoothstep(1.5,.7,vQ.y+(n3(vQ*2.2)-.5)*.9)');
 const BRUN = '#a5713f', MORK = '#6d4a30', MAGE = '#ffdfa6', LJUS = '#d3a567', ANSIKTE = '#ffeccb';
 
 /** En färg mellan två, i några få steg. */
 const blandad = (a: string, b: string, f: number) => `#${new THREE.Color(a).lerp(new THREE.Color(b), Math.round(f * 8) / 8).getHexString()}`;
 
-const KROPP: Klot[] = [[[0, 2.75, 0], [0, 4.2, -0.05], 3.2, 2.95, 1.2], [[0, 5.2, 0], [0, 6.3, 0], 2.6, 2.1, 1.4], ...[-1, 1].map((s): Klot => [[s * 1.3, 1.5, 1.5], [s * 1.25, 1, 1.95], 1.25, 0.95, 0.9])];
+const KROPP: Klot[] = [[[0, 2.75, 0], [0, 4.2, -0.05], 3.2, 2.95, 1.2], [[0, 5.2, 0], [0, 6.3, 0], 2.6, 2.1, 1.4], ...[-1, 1].map((s): Klot => [[s * 1.3, 1.5, 1.5], [s * 1.25, 1, 1.95], 1.25, 0.95, 0.9]), ...[-1, 1].map((s): Klot => [[s * 1.4, 0.55, -0.1], [s * 1.3, 0.3, 0.6], 1.55, 1.5, 0.9])];
 const HUVUD: Klot[] = [[[-1, 0.75, 0], [1, 0.75, 0], 2.2, 2.2, 1], ...[-1, 1].map((s): Klot => [[s * 1.2, 0.3, 0.7], [s * 1.2, 0.5, 0.75], 1.6, 1.55, 0.9])];
 /** Ramen runt en mjuk form, med plats för att den buktar ut där delarna smälter ihop. */
 const ram = (k: Klot[], m = 0.5): [P3, P3] => { const [a, b] = ruta(k, false); return [a.map((v) => v - m) as P3, b.map((v) => v + m) as P3]; };
@@ -112,9 +114,9 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
 
   // Kroppen och huvudet.
   const hel = new THREE.Group(), kroppen = new THREE.Group(), huvudet = new THREE.Group();
-  const kroppsyta = mala(nat(kroppsfalt, ram(KROPP), 0.27), (x, y, z) => { const v = Math.abs(Math.atan2(x, z)); return blandad(BRUN, MAGE, klam((1.06 - Math.max(0, y - 4.4) * 0.16 - v) * 6) * klam((6.4 - y) * 3)); });
+  const kroppsyta = mala(nat(kroppsfalt, ram(KROPP), 0.27), (x, y, z) => { const v = Math.abs(Math.atan2(x, z)); return blandad(BRUN, MAGE, Math.max(klam((1.06 - Math.max(0, y - 4.4) * 0.16 - v) * 6) * klam((6.4 - y) * 3), klam((1.45 - y) * 1.5))); });
   const huvudyta = mala(nat(huvudfalt, ram(HUVUD), 0.24), (x, y, z) => blandad(blandad(BRUN, '#8a5c38', klam((y - 1.9) * 2)), '#e8c793', klam((z - 0.7) * 3) * klam((2.35 - y) * 3) * klam((2.75 - Math.abs(x)) * 3)));
-  kroppen.add(sak(kroppsyta, 0.085, drakt));
+  kroppen.add(sak(kroppsyta, 0.085, kroppsdrakt));
   huvudet.add(sak(huvudyta, 0.085, drakt));
   huvudet.position.set(0, 6.1, 0.1);
   // Näbben, i två delar.
@@ -146,8 +148,9 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
   hel.add(kroppen);
   vy.rot.add(hel);
 
-  // Fjädrarna i vingarna och stjärten ritas ihop.
-  const alla = pennor(), STJART = 7, fjadrar: Plats[] = Array.from({ length: alla.length + STJART }, (_, i) => ({ x: 0, y: 0, z: UZ, s: 1, vaken: 0, q: new THREE.Quaternion(), farg: new THREE.Color(i < alla.length ? ['#f0d9b4', '#ead0aa', '#ffffff', '#f2e2cc'][alla[i].rad] : '#ffffff') })), klunga = new Klunga(vy, lys(fjader(), 0), fjadrar, 0.05, { skugga: true }), arm = new Strangar(vy, 2, 14, 9, () => new THREE.Color(BRUN), { kant: 0.06 });
+  // Fjädrarna i vingarna ritas ihop.
+  // Stjärten är för sig, för skuggan av den gör dunet under den taggigt.
+  const alla = pennor(), STJART = 9, penna = (f: string): Plats => ({ x: 0, y: 0, z: UZ, s: 1, vaken: 0, q: new THREE.Quaternion(), farg: new THREE.Color(f) }), fjadrar = alla.map((q) => penna(['#f0d9b4', '#ead0aa', '#ffffff', '#f2e2cc'][q.rad])), stjart = Array.from({ length: STJART }, () => penna('#ffffff')), klunga = new Klunga(vy, lys(fjader(), 0), fjadrar, 0.05, { skugga: true }), stjarten = new Klunga(vy, lys(fjader(), 0), stjart, 0.05), arm = new Strangar(vy, 2, 14, 9, () => new THREE.Color(BRUN), { kant: 0.06 });
   const fotter = [-1, 1].map(() => { const g = sak(klofot(), 0.05); vy.rot.add(g); return g; });
 
   // Grenen som hundarna åker på, med lianerna som hon tar i.
@@ -178,7 +181,7 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
     for (const k of ['skall', 'klibb'] as const) { ringar[k].g.parent!.position.set(nasta[0], u.tur >= spar.length - 2 ? GREN.topp + 0.03 : 0.05, nasta[1]); ringar[k].rita(t, dt, { visa: ledig && k === vem, nara: true }); }
     Object.assign(skenet, { x: nasta[0], z: nasta[1], styrka: ledig ? 0.75 + 0.1 * Math.sin(t * 4) : 0 });
     skenet.farg.set(TASS[vem]);
-    if (!syns) return void (klunga.g.visible = false);
+    if (!syns) return void (klunga.g.visible = stjarten.g.visible = false);
 
     // ---- Vad hon gör just nu ----
     let lock = 0, tofs = 0, yaw = 0, nick = 0.16 + 0.035 * Math.sin(t * 1.5), sned = 0.05 * Math.sin(t * 0.4), gapar = 0, glad = 0, vinge = 0, slag = 0, takt = 0, pitch = 0, vrid = 0, rulla = 0;
@@ -299,16 +302,16 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
       plats.q!.copy(R).multiply(qb);
     });
     for (let i = 0; i < STJART; i++) {
-      const n = i - 3, plats = fjadrar[alla.length + i], v = n * (0.09 + 0.12 * f), ut = v1.set(Math.sin(v), -Math.cos(v), -0.34 + 0.24 * f);
-      vridning(ut, v2.set(0, 0, -1), qa);
-      v3.set(n * 0.2, 1.7, -2.72 - 0.05 * (3 - Math.abs(n))).sub(C0).applyQuaternion(R).add(C);
-      Object.assign(plats, { x: v3.x, y: v3.y, z: v3.z, s: 2.5, hojd: blanda(0.72, 1.3, f) - Math.abs(n) * 0.04 });
+      // I luften breder stjärten ut sig som en solfjäder och hänger ner över dunet. Den följer med i vingslagen och bromsar när hon landar.
+      const n = i - (STJART - 1) / 2, plats = stjart[i], v = n * (0.07 + 0.105 * f), ut = v1.set(Math.sin(v), -Math.cos(v), -0.34 + f * (0.72 + 0.14 * Math.sin(w - 0.8) * A * 2 - 0.03 * n * n * 0.4));
+      vridning(ut, v2.set(-Math.sin(v) * 0.5 * f, 0, -1), qa);
+      v3.set(n * (0.16 + 0.05 * f), blanda(1.7, 1.55, f), -2.72 - 0.05 * (4 - Math.abs(n)) - 0.2 * f).sub(C0).applyQuaternion(R).add(C);
+      Object.assign(plats, { x: v3.x, y: v3.y, z: v3.z, s: 2.5, hojd: blanda(0.72, 1.18, f) - Math.abs(n) * 0.035 });
       plats.q!.copy(R).multiply(qa);
     }
     [-1, 1].forEach((sida, n) => arm.satt(n, Array.from({ length: 14 }, (_, i): P3 => { const m = armar[n][Math.round((i / 13) * S * 0.92)], k = mjukt(f); v1.set(blanda(sida * (1.9 + 0.25 * Math.sin((i / 13) * P)), m.x, k), blanda(5.8 - (i / 13) * 3.4, m.y - 0.08, k), blanda(-0.2, m.z, k)).sub(C0).applyQuaternion(R).add(C); return [v1.x, v1.y, v1.z]; }), (i) => (0.62 - 0.46 * (i / 13)) * (i > 12 ? 0.3 : 1)));
     arm.klart();
-    klunga.g.visible = true;
-    klunga.rita(C.z, {}, 40, 40);
+    for (const k of [klunga, stjarten]) k.rita(C.z, {}, 40, 40);
 
     // ---- Fötterna, lianerna och grenen ----
     const L = lage === 'sover' || lage === 'tittar', tagit = lage === 'vaknar' ? mjukt(klam((u.t - 4) / 0.9)) : L ? 0 : 1, slappt = lage === 'hemma' ? mjukt(klam(u.t / 0.5)) : 0;

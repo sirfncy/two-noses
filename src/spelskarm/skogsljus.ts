@@ -145,6 +145,21 @@ void main(){float r=length(vP);if(r>1.)discard;float a=pow(1.-r,2.2)+.35*pow(1.-
   }
 }
 
+/** En kontur som är lika tjock i bilden hur nära saken än är, till det som är stort och ses både på nära och långt håll. */
+export function jamnkontur(tjock: number) {
+  const k = kontur(0.05);
+  return new THREE.ShaderMaterial({
+    side: THREE.BackSide, uniforms: k.uniforms, fragmentShader: k.fragmentShader,
+    vertexShader: `${BRUS}attribute vec3 kontur;varying float vD;
+void main(){vec4 p=vec4(position,1.);vec3 n=kontur;
+#ifdef USE_INSTANCING
+p=instanceMatrix*p;n=normalize(mat3(instanceMatrix)*n);
+#endif
+p.xyz+=n*length((modelViewMatrix*p).xyz)*${tjock.toFixed(5)}*(.6+.8*n3(position*4.));
+vec4 mv=modelViewMatrix*p;vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
+  });
+}
+
 /** Var en av många likadana saker står, hur stor den är och hur mycket den lyser. */
 export interface Plats { x: number; y: number; z: number; s: number; vrid?: number; hojd?: number; /** Lutningen framåt och åt sidan. */ luta?: number; rull?: number; /** Den egna tonen, om de inte är likadana. */ farg?: THREE.Color; /** Vridningen, när den är friare än så. */ q?: THREE.Quaternion; vaken: number }
 /** Många likadana saker som lyser var för sig. Bara de som är i närheten ritas, i ett ritanrop och ett till för konturen. */
