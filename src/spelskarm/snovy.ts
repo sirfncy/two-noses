@@ -4,7 +4,7 @@ import { brus } from '../karaktarer/pals';
 import type { Fjallet } from '../regler/fjallet';
 import { kurva } from '../regler/fjallvagar';
 import type { Handelse } from '../regler/varld';
-import { FJALL } from '../varldar/norrskensfjallet';
+import { FJALL, GRANAR } from '../varldar/norrskensfjallet';
 import { KONTUR, SNO, snofarg } from './fjallfarg';
 import type { Kallpensel } from './fjall';
 import { Narflock, type Klumpar } from './fjallflock';
@@ -174,6 +174,8 @@ export class Snovy {
 
   handelse(h: Handelse) {
     const { rok, vy } = this;
+    // Skallet får granarna runt omkring att tappa lite snö, när vågen har hunnit fram.
+    if (h.typ === 'skall') GRANAR.forEach(([x, y, z, hojd], n) => { const d = Math.hypot(x - h.x, z - h.z); if (d < 7.5 && Math.abs(y - h.y) < 4) this.drossar.push({ t: d / 16, x, y, z, hojd, n }); });
     if (h.typ === 'fjall:snobro') {
       const b = FJALL.ras[0].bro;
       for (let k = 0; k < 12; k++) rok.puff([b.x + (slump(k, 1) - 0.5) * 4.4, b.topp - 0.2, b.z + (slump(k, 2) - 0.5) * 6], [(slump(k, 3) - 0.5) * 3, 0.9 + slump(k, 4), 1.2], 0.6 + slump(k, 5) * 0.5, 1 + slump(k, 6) * 0.5, 0.75, 2.2);
@@ -226,7 +228,17 @@ export class Snovy {
 
     this.snohunden(t, dt);
     this.riporna(t, dt);
+    this.drossar = this.drossar.filter((d) => {
+      if ((d.t -= dt) > 0) return true;
+      for (let k = 0; k < 9; k++) {
+        const a = slump(d.n, k) * 2 * P, f = slump(k, d.n + 3), r = d.hojd * (0.31 - f * 0.2);
+        this.rok.puff([d.x + Math.sin(a) * r, d.y + d.hojd * (0.26 + f * 0.55), d.z + Math.cos(a) * r], [Math.sin(a) * 0.5, -0.3, Math.cos(a) * 0.5], 0.3 + slump(k, 7) * 0.2, 1 + slump(k, 8) * 0.5, 0.6, 1.4, 1.5);
+        if (k < 6) vy.kasta(d.x + Math.sin(a) * r, d.y + d.hojd * (0.3 + f * 0.4), d.z + Math.cos(a) * r, Math.sin(a) * 0.8, 0.4, Math.cos(a) * 0.8, '#ffffff', 0.7 + slump(k, 9) * 0.6);
+      }
+      return false;
+    });
   }
+  private drossar: { t: number; x: number; y: number; z: number; hojd: number; n: number }[] = [];
   private snohunden(t: number, dt: number) {
     const { g, kropp, huvud, bar, svans, hog } = this.gubbe, { tag, klar } = this.f.gubbe, plan = FJALL.snogubbe, n = tag[0] + tag[1], d = n / (plan.tag * 2), v = this.vy.v, nara = v.hundar.map((h) => Math.hypot(h.x - plan.x, h.z - plan.z) < plan.r + 1.6 && Math.abs(h.y - plan.y) < 0.8);
     this.ringar.gubbe.rita(t, dt, { visa: !this.vy.film && !klar && v.hundar.some((h) => Math.hypot(h.x - plan.x, h.z - plan.z) < 8.5 && Math.abs(h.y - plan.y) < 1), nara: nara.some(Boolean), fyllt: [tag[v.med('skall')], tag[v.med('klibb')]] });
