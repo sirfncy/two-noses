@@ -51,8 +51,10 @@ export const INST = {
     is: { fotfaste: [0.12, 0.2, 0.42], fart: 6.6, knuff: 0.16, smalt: 2.6 },
     /** Norrskenet: sekunder för bågen att sänka sig och att lyfta igen, så långt ett skall lyser upp den, och hur snabbt den svänger mellan två mål. */
     sken: { ner: 0.9, upp: 3, radie: 6, sikta: 1.5, rutsch: 8.2 },
-    /** Släden: farten, hur fort den går i sidled, farten nere i en spricka, så långt före sig Echos skall når och så nära lavinen kommer. */
-    slade: { fart: 8.6, sidled: 6.2, spricka: 5, skall: 11, lavin: 6 },
+    /** Släden: farten, hur fort den går i sidled, farten nere i en spricka, hur långt skallet når framåt och så nära lavinen kommer. */
+    slade: { fart: 8.6, sidled: 6.2, spricka: 5, skall: 14, lavin: 6 },
+    /** Isproppen i tunnelns mynning: hur snabbt repet spänns. */
+    propp: { spann: 2.4 },
     /** Det lilla molnet som fångar den som ramlar ner bland molnen, i sekunder. */
     moln: 2,
   },
