@@ -12,7 +12,8 @@ import { Varld, type HundLage, type Sparat } from '../regler/varld';
 import { KAPITEL, kapitel, nastaKapitel, TITLAR } from '../varldar';
 import { yta } from '../varldar/yta';
 import { KAPITELVYER } from './kapitelvy';
-import { ljud, spelaHandelse } from './ljud';
+import { spelaHandelse } from './handelseljud';
+import { ljud } from './ljud';
 import { loggahundar } from './logga';
 import { Oppning } from './oppning';
 import { Resan } from './resan';
@@ -169,7 +170,7 @@ function visaRubrik(sekunder: number, { nr, namn } = bana) {
   r.hidden = false;
   r.classList.remove('bort');
   rubrikTid = sekunder;
-  setTimeout(() => ljud.duns(), 250);
+  setTimeout(() => ljud.duns(0.7, 'tra-duns'), 250);
 }
 /** Bilden tonas till solljus och tillbaka, när spelet börjar utan kameraåkningen. */
 async function tonaLjus(till: 0 | 1, sekunder: number) {
@@ -368,7 +369,7 @@ function handelser() {
   let ska = false;
   for (const h of varld.handelser.splice(0)) {
     const liten = h.hund !== undefined && HUNDAR[h.hund].storlek === 'liten';
-    if (!KAPITELVYER[varld.bana.miljo]?.handelse?.(vy, h, liten)) spelaHandelse(h, liten);
+    if (!KAPITELVYER[varld.bana.miljo]?.handelse?.(vy, h, liten)) spelaHandelse(h, liten, (h.x - (varld.hundar[0].x + varld.hundar[1].x) / 2) / 12);
     const m = MOLN[h.typ];
     if (m) vy.varld?.puff(h.x, h.y + 0.4, h.z, ...m);
     if (h.typ === 'skal') {
@@ -436,6 +437,7 @@ function varv(t: number) {
     // Inne i hallen hörs musiken dovt, och den slår ut i full styrka när kameran flyger genom luckan. Den sänks när resan börjar och tar fart igen när traktorn gör det.
     const inne = lage === 'oppning' && !oppning?.flyger;
     ljud.musik(!framme ? STARTMUSIK : inne ? 0.6 : paus || (resa && !resa.kor) ? 0.3 : KAPITELVYER[varld.bana.miljo]?.musik?.(varld) ?? 1, framme && inne);
+    ljud.miljo(bana.miljo, framme && !inne && !paus && !laddar);
   }
 
   if (!framme) las(); // tryck före start ska inte ligga kvar och vänta

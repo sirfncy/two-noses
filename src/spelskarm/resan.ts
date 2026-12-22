@@ -120,7 +120,9 @@ export class Resan implements Resa {
       s.add(f.g);
       f.g.position.copy(p);
       f.g.rotation.y = P;
-      return { f, ror: new Rorelse(f, k.ansikte.oron === 'hangande', i), p: p.clone(), luft: false, vy: 0, tassar: 0 };
+      const ror = new Rorelse(f, k.ansikte.oron === 'hangande', i);
+      ror.tass = (styrka) => ljud.tass(this.t < BRAK ? 'gras' : 'jord', k.storlek === 'liten', styrka);
+      return { f, ror, p: p.clone(), luft: false, vy: 0, tassar: 0 };
     });
     // Plogen hänger redan bakom traktorn, för den ska med till åkern.
     const plog = sak(plogform(), 0.04), drag = sak(dragform(), 0.035), ner = LYFT + 0.84 - DRAG;
@@ -418,13 +420,12 @@ export class Resan implements Resa {
     this.en('vissling', 2.5, () => ljud.vissling());
     this.en('nos', 3.5, () => [0, 0.22, 0.44, 0.75, 0.97].forEach((om) => ljud.snus(om)));
     this.en('vissling2', 4.85, () => ljud.vissling());
-    [5.6, 5.85, 6.1, 6.35, 6.6, 7.35, 7.5, 8.65, 8.8, 9.6, 9.85, 10.1, 10.35].forEach((s) => this.en(`tass${s}`, s, ljud.steg));
-    this.en('small', SMALL, () => (ljud.duns(0.9), ljud.knak(3)));
+    this.en('small', SMALL, () => (ljud.duns(0.9, 'tra-duns'), ljud.knak(3)));
     // De räknar in varandra: ett litet voff, ett stort, och så fart.
     this.en('ett', 8.1, () => (ljud.skall(true), this.hundar[0].ror.skall()));
     this.en('tva', 8.32, () => (ljud.skall(false), this.hundar[1].ror.skall()));
-    this.en('brak', BRAK, () => (ljud.duns(1), ljud.knak(9)));
-    [0.62, 0.78, 0.95].forEach((s) => this.en(`plank${s}`, BRAK + s, () => ljud.duns(0.22)));
+    this.en('brak', BRAK, () => (ljud.duns(1, 'tra-duns'), ljud.knak(9)));
+    [0.62, 0.78, 0.95].forEach((s) => this.en(`plank${s}`, BRAK + s, () => ljud.duns(0.28, 'tra-duns')));
     this.en('snark', 10.75, () => ljud.mullra(1.1));
     this.en('snark2', 12.05, () => ljud.mullra(1.2));
     this.en('oga1', 12.55, () => ljud.lampa());

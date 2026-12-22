@@ -203,7 +203,6 @@ export class Ankomst implements Framkomst {
       ljud.duns(n ? 0.36 : 0.22);
       vy.puff(h.x, 0.2, h.z, '#e6cf9c', 5, 2);
     }));
-    [8.5, 8.68, 8.86, 9.04, 9.22].forEach((s) => this.en(`tass${s}`, s, ljud.steg));
     this.en('anka', DIKET - 0.5, () => ljud.kvack(2));
     this.en('vissling', DIKET + 0.05, () => ljud.vissling(0, 1.3));
   }
