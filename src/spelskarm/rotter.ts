@@ -150,7 +150,7 @@ function rotvaltan({ stort, smatt }: Pensel) {
 // ---------- Stenarna ----------
 const varv = <T>(n: number, f: (a: number) => T) => Array.from({ length: n }, (_, i) => f(-(i / n) * 2 * P));
 /** Ett flyttblock med mossa på ryggen och plan ovansida. b och d är måtten i marken. */
-function flyttblock(b: number, d: number, topp: number, n: number, ton = '#8d9aa6'): G {
+export function flyttblock(b: number, d: number, topp: number, n: number, ton = '#8d9aa6'): G {
   const c = new THREE.Color(), rund = (a: number) => ((Math.abs(Math.cos(a)) / (b / 2 + 0.12)) ** 3 + (Math.abs(Math.sin(a)) / (d / 2 + 0.12)) ** 3) ** (-1 / 3);
   const ut = (a: number, y: number, k: number): P3 => { const r = rund(a) * k * (1 + 0.05 * Math.sin(a * 3 + n + y * 0.7) + 0.03 * Math.sin(a * 5 + n * 2 - y)), knol = 1 + (brus(Math.cos(a) * 2 + n, y * 1.1, Math.sin(a) * 2) - 0.5) * 0.16 * (y < topp - 0.1 ? 1 : 0.3); return [Math.cos(a) * r * knol, y, Math.sin(a) * r * knol]; };
   return fargaMed(hud(varv(44, (a) => [ut(a, -0.15, 1.02), ut(a, topp * 0.14, 1.05), ut(a, topp * 0.34, 1.04), ut(a, topp * 0.55, 1.07), ut(a, topp * 0.74, 1.03), ut(a, topp * 0.88, 0.99), ut(a, topp * 0.96, 0.92), ut(a, topp, 0.8), ut(a, topp + 0.015, 0.45), [0, topp + 0.02, 0] as P3])), (x, y, z, _nx, ny) => {

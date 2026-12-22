@@ -54,7 +54,7 @@ export interface Kalla {
   /** Lyser också upp hundarna och stammarna. Bara de starkaste i närheten får en egen lampa. */
   lampa?: number;
 }
-const RYMS = 220, LAMPOR = 2;
+const RYMS = 380, LAMPOR = 2;
 
 /** Alla sken och glorior i skogen, i två ritanrop, och de få riktiga lamporna. */
 export class Sken {
@@ -133,7 +133,7 @@ void main(){float r=length(vP);if(r>1.)discard;float a=pow(1.-r,2.2)+.35*pow(1.-
 }
 
 /** Var en av många likadana saker står, hur stor den är och hur mycket den lyser. */
-export interface Plats { x: number; y: number; z: number; s: number; vrid?: number; hojd?: number; /** Lutningen framåt och åt sidan. */ luta?: number; rull?: number; /** Den egna tonen, om de inte är likadana. */ farg?: THREE.Color; vaken: number }
+export interface Plats { x: number; y: number; z: number; s: number; vrid?: number; hojd?: number; /** Lutningen framåt och åt sidan. */ luta?: number; rull?: number; /** Den egna tonen, om de inte är likadana. */ farg?: THREE.Color; /** Vridningen, när den är friare än så. */ q?: THREE.Quaternion; vaken: number }
 /** Många likadana saker som lyser var för sig. Bara de som är i närheten ritas, i ett ritanrop och ett till för konturen. */
 export class Klunga {
   readonly g = new THREE.Group();
@@ -163,7 +163,8 @@ export class Klunga {
     this.alla.forEach((q, i) => {
       if (q.z > z + bak || q.z < z - fram || q.s < 0.01) return;
       d.position.set(q.x, q.y, q.z);
-      d.rotation.set(q.luta ?? 0, q.vrid ?? 0, q.rull ?? 0);
+      if (q.q) d.quaternion.copy(q.q);
+      else d.rotation.set(q.luta ?? 0, q.vrid ?? 0, q.rull ?? 0);
       d.scale.set(q.s, q.s * (q.hojd ?? 1), q.s);
       d.updateMatrix();
       this.m.setMatrixAt(n, d.matrix);

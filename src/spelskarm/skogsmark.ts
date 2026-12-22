@@ -3,6 +3,7 @@ import { kant, type Bana } from '../regler/bana';
 import { SKOGEN } from '../varldar/bokskogen';
 import { BRUS, dimma, farga, glsl, hud, ihop, malatMaterial, markkontur, pa, sak, slump, stra, tiden, utanSkugga, boll, vattenmaterial } from './former';
 import { sten } from './klippor';
+import { flyttblock } from './rotter';
 import { barkoga, boklov, LOV, lovruska, MOSSA, nattstam, ormbunke, rotform, tvasidig, type G, type P3 } from './skogsform';
 import type { Pensel, Varldsvy } from './varldsvy';
 
@@ -163,6 +164,8 @@ export type Upptaget = [x: number, z: number, r: number][];
 const mosskudde = (r: number, n: number) => pa(boll(r, (_x, y) => (y > r * 0.35 ? MOSSA[1] : y > 0 ? MOSSA[0] : MOSSA[2]), 10), 0, 0, 0, [0, n, 0], [1.3, 0.55, 1]);
 const strat = (h: number, b: number, n: number) => stra(h, b, ['#3c8a70', '#4fa586', '#2f7560'][n % 3], 0.05 + h * 0.03, new THREE.Color('#a8ecca'), [4, 3]);
 
+/** Stammarna vid sidan av banan: plats, höjd och tjocklek. Där man ser dem uppifrån får de kronor. */
+export const STAMMARNA: { x: number; z: number; r: number }[] = [];
 /** Rader av stammar, ormbunkar, stenar och löv längs hela banan. */
 export function vaxtlighet(b: Bana, { stort, smatt }: Pensel, upptaget: Upptaget) {
   const ledigt = (x: number, z: number, r: number) => upptaget.every(([ux, uz, ur]) => Math.hypot(ux - x, uz - z) > ur + r);
@@ -171,14 +174,18 @@ export function vaxtlighet(b: Bana, { stort, smatt }: Pensel, upptaget: Upptaget
   // Stammarna på banan har en kropp i reglerna. Den synliga stammen är lite smalare, för rötterna breder ut sig.
   b.runda.filter((q) => q.typ === 'bok').forEach((q, i) => {
     if (Math.abs(q.z - SKOGEN.STAM1.grepp[0][2]) < 3 || Math.abs(q.z - SKOGEN.STAM2.grepp[0][2]) < 3) return;
+    // Bredvid ugglan ligger två flyttblock i stället, så att vingarna får plats när hon lyfter.
+    if (Math.abs(q.z - SKOGEN.uggla.z) < 3 && Math.abs(q.x) < 10) return lagg(stort, q.x, q.z, 0, flyttblock(q.r * 2, q.r * 1.9, 3.1 + (i % 2) * 0.5, i + 4));
     lagg(stort, q.x, q.z, 0, ...nattstam(q.r > 2 ? 15 : 12.5, q.r * 0.76, i * 3 + 5, { ljus: 0.8, fin: q.r > 2 ? 1.4 : 1 }), ...(i % 2 ? barkoga(0.1, 2.6 + slump(i) * 1.4, q.r * 0.72, 0.2) : []));
   });
   let nr = 0;
+  STAMMARNA.length = 0;
   for (const [z0, z1] of land) for (let z = z0 - 0.9; z > z1 + 0.6; z -= 3.3) for (const s of [-1, 1]) for (const rad of [0, 1, 2]) {
     const n = nr++, r = 0.55 + slump(n, 1) * 0.6 + (rad ? 0.15 : 0), x = s * ([15.6, 19.4, 24.6][rad] + slump(n, 2) * [1.5, 3, 5][rad]), pz = Math.min(z0 - 0.7, z - slump(n, 3) * 2.2 - rad * 1.1);
     if (pz < z1 + 0.7 || (z1 === DAMM.z2 && s > 0 && pz < DAMM.z0 + 0.8 && pz > DAMM.z1 - 0.8) || slump(n, 4) < 0.12) continue;
     // Framför ugglan och havet är det öppet, så att de syns.
     if (pz < -436) continue;
+    STAMMARNA.push({ x, z: pz, r });
     lagg(rad ? smatt : stort, x, pz, 0, ...nattstam(13, r, n, { fin: [0.85, 0.55, 0.45][rad], ljus: rad ? 0.35 : 0.7, rotter: rad ? 0 : 5 }));
     if (!rad && slump(n, 5) < 0.5) lagg(smatt, x, pz, 0, ...barkoga(0, 2.2 + slump(n, 6) * 2.6, r * 0.96, 0.16));
     // Lövruskor som hänger in i bilden.
@@ -262,7 +269,7 @@ gl_FragColor=vec4(mix(mix(${glsl('#8fdbe4')},df,.35),${glsl('#ffd9c4')},gry),a);
     vertexShader: 'varying vec2 vU;varying float vI,vD;void main(){vU=uv;vI=instanceMatrix[3][0]+instanceMatrix[3][2]*.37;vec4 mv=modelViewMatrix*instanceMatrix*vec4(position,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}',
     fragmentShader: `${BRUS}uniform float tid,dn,dl,gry;varying vec2 vU;varying float vI,vD;
 void main(){float strimma=n3(vec3(vU.x*5.+vI,tid*.12,vI)),a=smoothstep(0.,.5,vU.x)*smoothstep(1.,.5,vU.x)*smoothstep(0.,.4,vU.y)*(.35+.9*strimma);
-a*=.085*(.7+.3*sin(tid*.35+vI))*(1.-smoothstep(dn,dl,vD))*smoothstep(6.,10.,vD);
+a*=smoothstep(1.,.55,vU.y)*(1.-.7*gry)*.095*(.7+.3*sin(tid*.35+vI))*(1.-smoothstep(dn,dl,vD))*smoothstep(6.,10.,vD);
 gl_FragColor=vec4(mix(${glsl('#a9dcff')},${glsl('#ffc79a')},gry)*a,1.);
 #include <colorspace_fragment>
 }`,
@@ -282,11 +289,12 @@ gl_FragColor=vec4(mix(${glsl('#a9dcff')},${glsl('#ffc79a')},gry)*a,1.);
       d.updateMatrix();
       slojor.setMatrixAt(i, d.matrix);
     }
+    stralar.visible = Math.min(vy.v.hundar[0].y, vy.v.hundar[1].y) < 3 || z > -300;
     for (let i = 0; i < 9; i++) {
       const pz = plats(i * 7.1, z + 4, 64);
       d.position.set((slump(i, 5) - 0.5) * 22, -0.2, pz);
       d.rotation.set(0, 0, 0.42);
-      d.scale.set(1.6 + slump(i, 6) * 2, 13, 1);
+      d.scale.set(1.6 + slump(i, 6) * 2, 17, 1);
       d.updateMatrix();
       stralar.setMatrixAt(i, d.matrix);
     }

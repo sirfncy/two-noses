@@ -16,18 +16,18 @@ const klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 type Ton = [mitt: string, hatt: string, kant: string];
 export const TURKOS: Ton = ['#a6fff0', '#4ff0dc', '#1fb8b4'], GUL: Ton = ['#fff0b0', '#ffc24a', '#e88a28'];
 
-interface Svamp { kupol?: number; platt?: number; langd?: number; stam?: [topp: number, fot: number]; ton?: Ton; prickar?: number; varv?: number; fro?: number; fot?: string; boj?: number }
+interface Svamp { kupol?: number; platt?: number; langd?: number; stam?: [topp: number, fot: number]; ton?: Ton; prickar?: number; varv?: number; fro?: number; fot?: string; boj?: number; /** Färre hörn, för de allra minsta. */ enkel?: boolean }
 /**
  * En svamp i ett stycke: foten, skivorna under och hatten. Ovansidan ligger i höjden 0, och måtten är andelar av radien.
  * `platt` är hur platt den är uppe: 2 är en halvboll, och 4 går att stå på.
  */
-export function svampform(r: number, { kupol = 0.32, platt = 3.4, langd = 1.7, stam = [0.2, 0.27], ton = TURKOS, prickar = 7, varv = 24, fro = 1, fot = '#7fc7c2', boj = 0 }: Svamp = {}): G {
+export function svampform(r: number, { kupol = 0.32, platt = 3.4, langd = 1.7, stam = [0.2, 0.27], ton = TURKOS, prickar = 7, varv = 24, fro = 1, fot = '#7fc7c2', boj = 0, enkel = false }: Svamp = {}): G {
   const [mitt, hatt, kant] = ton.map((f) => new THREE.Color(f)), c = new THREE.Color(), skiva = [new THREE.Color('#fff2df'), new THREE.Color('#bfe9dc')], ben = new THREE.Color(LJUS.fot), nere = new THREE.Color(fot);
   const topp = (x: number) => -kupol + kupol * (1 - Math.min(1, x) ** platt) ** (1 / platt);
   const profil: [number, number][] = [
     [stam[1], -langd], [stam[1] * 0.86, -langd * 0.82], [stam[0] * 1.02, -langd * 0.5], [stam[0], -kupol * 0.86], [0.46, -kupol * 0.84], [0.8, -kupol * 1.02], [0.95, -kupol * 1.1], [1, -kupol * 0.96],
     ...[0.2, 0.4, 0.58, 0.76, 0.9].map((u): [number, number] => { const x = Math.cos(u * P * 0.5); return [x, topp(x)]; }), [0.001, 0],
-  ];
+  ].filter((_, i) => !enkel || ![1, 5, 6, 9, 11].includes(i)) as [number, number][];
   const ojamn = (a: number) => 1 + 0.05 * Math.sin(a * 2 + fro) + 0.03 * Math.sin(a * 3 + fro * 2.3) + 0.018 * Math.sin(a * 5 + fro);
   const g = fargaMed(hud(Array.from({ length: varv }, (_, i) => {
     const a = (i / varv) * 2 * P;
@@ -42,7 +42,7 @@ export function svampform(r: number, { kupol = 0.32, platt = 3.4, langd = 1.7, s
   const del = [g];
   for (let i = 0; i < prickar; i++) {
     const a = (i / prickar) * 2 * P + slump(fro, i) * 0.7, x = i % 3 ? 0.56 + slump(fro, i + 4) * 0.28 : 0.2 + slump(fro, i + 9) * 0.18, e = 0.01, lut = (topp(x + e) - topp(x - e)) / (2 * e);
-    del.push(lys(prick(new THREE.Vector3(Math.sin(a) * x * r, topp(x) * r, Math.cos(a) * x * r), new THREE.Vector3(-Math.sin(a) * lut, 1, -Math.cos(a) * lut).normalize(), r * (0.07 + slump(fro, i + 2) * 0.055), LJUS.prick, 9), 1.15));
+    del.push(lys(prick(new THREE.Vector3(Math.sin(a) * x * r, topp(x) * r, Math.cos(a) * x * r), new THREE.Vector3(-Math.sin(a) * lut, 1, -Math.cos(a) * lut).normalize(), r * (0.07 + slump(fro, i + 2) * 0.055), LJUS.prick, enkel ? 5 : 9), 1.15));
   }
   return ihopLys(del);
 }
@@ -221,7 +221,8 @@ export function palsen(vy: Varldsvy, ljus: Sken) {
     vaxt = s.ljus ? vaxt + dt : 0;
     const h = vy.v.hundar[i];
     Object.assign(kalla, { x: h.x, y: h.y + 1.9, z: h.z, golv: (vy.v.under(i) ?? -1.13) + 0.01 });
-    kalla.styrka += ((s.ljus && !h.bubbla ? 0.3 : 0) - kalla.styrka) * Math.min(1, dt * 4);
+    // I luften skulle det lysa upp ugglans mage mer än något annat.
+    kalla.styrka += ((s.ljus && !h.bubbla ? (h.ombord === 'ugglan' ? 0.1 : 0.3) : 0) - kalla.styrka) * Math.min(1, dt * 4);
   });
   return (bild: Bilden, t: number) => {
     const { kropp } = bild.hundar[i].f;
@@ -271,7 +272,7 @@ export function hisstecknet(vy: Varldsvy) {
 // ---------- De små ----------
 /** Klungor av små svampar längs stigen och vid stammarna. Några lyser alltid svagt, och alla vaknar av ett skall och av ljuset i pälsen. */
 export function smasvampar(vy: Varldsvy, ljus: Sken, platser: [x: number, z: number, s: number][]) {
-  const s = iSkogen(vy.v), form = ihopLys(([[0, 0, 0.19, 2.1, 0.85], [0.27, 0.1, 0.13, 1.7, 0.7], [-0.22, 0.13, 0.145, 2.3, 0.95], [0.06, 0.3, 0.09, 1.5, 0.8]] as const).map(([x, z, r, langd, kupol], i) => svampform(r, { kupol, platt: 2.1, langd, stam: [0.2, 0.28], prickar: i ? 3 : 5, varv: 10, fro: i * 2 + 1, boj: x * 0.4 }).translate(x, r * langd - 0.02, z)));
+  const s = iSkogen(vy.v), form = ihopLys(([[0, 0, 0.19, 2.1, 0.85], [0.27, 0.1, 0.13, 1.7, 0.7], [-0.22, 0.13, 0.145, 2.3, 0.95], [0.06, 0.3, 0.09, 1.5, 0.8]] as const).map(([x, z, r, langd, kupol], i) => svampform(r, { kupol, platt: 2.1, langd, stam: [0.2, 0.28], prickar: i ? 2 : 4, varv: 10, fro: i * 2 + 1, boj: x * 0.4, enkel: true }).translate(x, r * langd - 0.02, z)));
   const alla: Plats[] = platser.map(([x, z, st], i) => ({ x, y: 0, z, s: st, vrid: (i * 2.3) % 1.6 - 0.8, vaken: 0 })), klunga = new Klunga(vy, form, alla, 0.03);
   const kallor = alla.map((q) => ljus.ny({ x: q.x, y: 0.42 * q.s, z: q.z + 0.1, golv: 0, r: 1.1 * q.s, gloria: 0.62 * q.s, farg: LJUS.svamp })), bas = alla.map((_, i) => (slump(i, 3) < 0.55 ? 0.34 + slump(i, 4) * 0.2 : 0.07)), v = alla.map((_, i) => bas[i]);
   const skall = vy.v.med('skall'), klibb = vy.v.med('klibb');

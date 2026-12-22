@@ -1,13 +1,20 @@
 import type { Bana } from '../regler/bana';
 import { SKOGEN } from '../varldar/bokskogen';
 import { barnstenen } from './barnsten';
+import { eldflugorna } from './eldflugor';
 import { slump } from './former';
 import type { Bilden, Kapitelvy } from './kapitelvy';
 import { lianporten, tofsar } from './lianport';
+import { mossan } from './mossan';
+import { ravinen } from './ravinen';
 import { rotterna } from './rotter';
 import { Sken } from './skogsljus';
+import { himlen } from './skogshimmel';
+import { igelkotten, lovhogarna } from './skogshyss';
+import { skogsfilmen, skogskameran } from './skogskamera';
 import { skogsmarken, tillStigen, type Upptaget } from './skogsmark';
 import { hisstecknet, palsen, paraplyet, roksvampar, smasvampar, stigarna, tonsvampar } from './svampar';
+import { jatteugglan } from './uggla';
 import { vattenfallet } from './vattenfall';
 
 /** Bilden av Lysande bokskogen. Varje del har sin egen fil, och den här kopplar ihop dem. */
@@ -60,9 +67,19 @@ export const skogsvyn: Kapitelvy = {
     tonsvampar(vy, ljus);
     paraplyet(vy, ljus);
     barnstenen(vy, ljus, pensel);
-    tofsar(vy, ljus, [lianporten(vy, pensel), vattenfallet(vy, ljus, pensel)]);
+    tofsar(vy, ljus, [lianporten(vy, pensel), vattenfallet(vy, ljus, pensel), eldflugorna(vy, ljus, pensel)]);
+    lovhogarna(vy, pensel);
+    igelkotten(vy);
+    jatteugglan(vy, ljus, pensel);
+    ravinen(vy, ljus);
+    himlen(vy);
     paHundarna = [palsen(vy, ljus)];
   },
   block: () => true,
-  rita: (_, bild, t) => paHundarna.forEach((f) => f(bild, t)),
+  sak: () => ({ form: mossan(), vrid: -0.5 }),
+  kamera: skogskameran,
+  rita(vy, bild, t) {
+    paHundarna.forEach((f) => f(bild, t));
+    skogsfilmen(vy, bild);
+  },
 };
