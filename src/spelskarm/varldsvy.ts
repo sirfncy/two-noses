@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { SKAL, skalX, kant, kanter, type Bana, type Block } from '../regler/bana';
 import type { Varld } from '../regler/varld';
-import { benform, blomform, boll, cyl, dimma, farga, ihop, kontur, konturform, lada, malat, malatMaterial, markfarg, markkontur, pa, piller, ring, sak, slump, stra, svarv, tiden, vattenfarg } from './former';
+import { angsblomma, benform, blomform, BRUS, boll, cyl, dimma, type Farg, farga, glsl, ihop, kontur, konturform, lada, malat, malatMaterial, markfarg, markkontur, pa, piller, ring, sak, skumfarg, slump, storblad, stra, svarv, tiden, vajande, vattenfarg } from './former';
 
 type G = THREE.BufferGeometry;
 const P = Math.PI, BIT = 40;
 const BLA = '#2f8fe0', BARN = '#f2a91e', GULD = '#ffd257', LJUSBLA = '#9fdcf5';
 const STRAN = ['#4da63a', '#6fc045', '#3f9a3c'], BLAD = ['#ff8fb5', '#b48cf2', '#7cc0ff', '#ff9a6b'];
+const ANG = ['#fffdf4', '#ffd94a', '#ffb3cf', '#c9b3ff'], BUSK = ['#4a9d4a', '#62b04a', '#3d8f55'];
 const sken = (() => {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
@@ -69,6 +70,7 @@ export class Varldsvy {
     this.godis();
     this.smatt();
     this.garden(b);
+    this.luften();
     // Damm, vattenstänk och gnistor delar på ett enda ritanrop.
     this.bollar = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff' }), 90);
     this.bollar.frustumCulled = false;
@@ -100,6 +102,36 @@ export class Varldsvy {
     this.rot.add(this.gard);
   }
 
+  /** Fjärilar och pollen som följer med längs banan. Två ritanrop. */
+  private luften() {
+    const F = 9, N = 60, LANGT = 44;
+    const vinge = ihop([pa(farga(new THREE.CircleGeometry(0.2, 12), '#fff'), 0.2, 0.1, 0, [0, 0, 0.5], [1.15, 0.85, 1]), pa(farga(new THREE.CircleGeometry(0.13, 10), '#ffe9b8'), 0.15, -0.12, 0.001)]).rotateX(-P / 2);
+    const fjaril = new THREE.InstancedMesh(vinge, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), F * 2), kropp = new THREE.Object3D(), v = new THREE.Object3D();
+    kropp.add(v);
+    for (let i = 0; i < F * 2; i++) fjaril.setColorAt(i, new THREE.Color(['#ff9ec4', '#ffd257', '#a9d4ff', '#ffb27a'][(i >> 1) % 4]));
+    const pos = new Float32Array(N * 3), punkt = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const pollen = new THREE.Points(punkt, new THREE.PointsMaterial({ map: sken, size: 0.32, transparent: true, opacity: 0.75, depthWrite: false, fog: false }));
+    fjaril.frustumCulled = pollen.frustumCulled = false;
+    this.rot.add(fjaril, pollen);
+    // Var och en har sin plats i världen och dyker upp längre fram när hundarna har passerat.
+    const plats = (z0: number) => { const fram = this.fjarran.position.z + 7; return fram - ((((fram - z0) % LANGT) + LANGT) % LANGT); };
+    this.uppdatera.push((t) => {
+      for (let i = 0; i < F; i++) {
+        const a = t * (0.35 + slump(i, 2) * 0.25) + i * 2, s = i % 2 ? 1 : -1;
+        kropp.position.set(s * (5.5 + slump(i, 3) * 4) + Math.sin(a) * 2.2, 1.7 + slump(i, 4) * 1.6 + Math.sin(a * 2.3) * 0.5, plats(i * 5.1) + Math.cos(a * 0.8) * 1.6);
+        kropp.rotation.y = Math.atan2(Math.cos(a) * 2.2, -Math.sin(a * 0.8) * 1.3) + P;
+        for (const sida of [0, 1]) {
+          v.rotation.set(0, 0, sida ? P - 0.5 - Math.sin(t * 13 + i) * 0.7 : 0.5 + Math.sin(t * 13 + i) * 0.7);
+          kropp.updateMatrixWorld();
+          fjaril.setMatrixAt(i * 2 + sida, v.matrixWorld);
+        }
+      }
+      fjaril.instanceMatrix.needsUpdate = true;
+      for (let i = 0; i < N; i++) pos.set([(slump(i, 1) - 0.5) * 26 + Math.sin(t * 0.3 + i) * 1.5, 0.6 + slump(i, 2) * 5 + Math.sin(t * 0.5 + i * 3) * 0.5, plats(slump(i, 3) * LANGT + Math.sin(t * 0.2 + i))], i * 3);
+      punkt.attributes.position.needsUpdate = true;
+    });
+  }
+
   private lagg(g: THREE.Object3D, x: number, y: number, z: number) {
     g.position.set(x, y, z);
     this.rot.add(g);
@@ -118,10 +150,10 @@ export class Varldsvy {
     b.block.forEach((q: Block, i) => {
       if (q.typ === 'mark') {
         const z0 = q.z + q.d / 2, z1 = q.z - q.d / 2, fri = kanter(b, q);
-        const lager = (ut: number, y: number, h: number, farg: string) =>
+        const lager = (ut: number, y: number, h: number, farg: Farg) =>
           pa(farga(new THREE.ExtrudeGeometry(new THREE.Shape(strand(q, fri, ut).map(([x, z]) => new THREE.Vector2(x, -z))), { depth: h, bevelEnabled: false }), farg), 0, y, 0, [-P / 2, 0, 0]);
         // Gräset ligger som en matta ovanpå jorden, och längst ner skummar vattnet mot stranden.
-        const jord = lager(-0.15, q.topp - q.h, q.h - 0.4, '#a06d3f'), skum = new THREE.Mesh(ihop([lager(1.3, -1.2, 0.07, '#8fdaf0'), lager(0.55, -1.2, 0.1, '#e4f9fd')]), new THREE.MeshBasicMaterial({ vertexColors: true }));
+        const jord = lager(-0.15, q.topp - q.h, q.h - 0.4, (_x, _y, z) => (z > 0.5 ? '#b98149' : '#7a4c33')), skum = new THREE.Mesh(ihop([lager(1.3, -1.2, 0.07, '#8fdaf0'), lager(0.55, -1.2, 0.1, '#e4f9fd')]), skumfarg);
         const g = new THREE.Group();
         const matta = lager(0, q.topp - 0.4, 0.4, '#8fcf55');
         g.add(sak(matta, 0, markfarg), markkontur(matta, 0.09), sak(jord, 0), skum);
@@ -136,6 +168,30 @@ export class Varldsvy {
         for (let n = 0; n < q.d * 1.1; n++) {
           const z = z1 + slump(n, i) * q.d, x = (slump(n, 9 + i) < 0.5 ? -1 : 1) * (3.4 + slump(n, 8) * 10), c = Math.floor(z / BIT);
           tuvor.set(c, [...(tuvor.get(c) ?? []), ...[-1, 0, 1, 2].map((k) => pa(stra(0.45 + slump(n, k + 20) * 0.45, k * 0.16, STRAN[(n + k + 3) % 3], 0.06), x + k * 0.1, q.topp - 0.02, z + slump(k, n) * 0.16, [0, slump(n, 3), 0]))]);
+        }
+        // Ängsblommor i klungor, småsten längs stigen och stora blad, svampar och vass i kanten.
+        const smatt = (z: number, ...g: G[]) => tuvor.set(Math.floor(z / BIT), [...(tuvor.get(Math.floor(z / BIT)) ?? []), ...g]);
+        for (let n = 0; n < q.d * 0.45; n++) {
+          const z = z1 + 1.5 + slump(n, i + 30) * (q.d - 3), s = slump(n, i + 31) < 0.5 ? -1 : 1, x = s * (3.6 + slump(n, i + 32) * (q.b / 2 - 4)), f = ANG[Math.floor(slump(n, i + 33) * 4)];
+          for (let k = 0; k < 4; k++) smatt(z, pa(angsblomma(0.22 + slump(n, k) * 0.25, f), x + (slump(k, n) - 0.5) * 1.5, q.topp, z + (slump(k, n + 9) - 0.5) * 1.3, [0, slump(n, k) * 6, 0]));
+        }
+        for (let n = 0; n < q.d * 0.7; n++) {
+          const z = z1 + 2 + slump(n, i + 40) * (q.d - 4), s = n % 2 ? 1 : -1, st = 0.07 + slump(n, i + 41) * 0.13;
+          smatt(z, pa(boll(st, n % 3 ? '#cfc6b4' : '#b3a894', 7), Math.sin(z * 0.2) * 0.7 + s * (1.45 + slump(n, 42) * 0.8), q.topp, z, [0, n, 0], [1.3, 0.6, 1]));
+        }
+        for (let n = 0; n < q.d / 5; n++) {
+          const z = z1 + (n + 0.3 + slump(n, i + 50) * 0.4) * 5, s = n % 2 ? -1 : 1, x = s * (q.b / 2 - 0.1 + slump(n, 51) * 0.5);
+          if (z > z0 || !torrt(z)) continue;
+          if (n % 3 < 2) for (let k = 0; k < 5; k++) in_(z, pa(storblad(1.5 + slump(n, k + 52) * 1.1, 0.55, BUSK[(n + k) % 3]), x, q.topp - 0.1, z, [0, k * 1.26 + n, 0]));
+          else for (let k = 0; k < 3; k++) {
+            const h = 0.7 + slump(n, k + 60) * 0.9, xk = x - s * (k - 1) * 0.55, zk = z + (k - 1) * 0.6;
+            in_(z, pa(cyl(h * 0.13, h * 0.2, h, '#fbeed6', 10), xk, q.topp + h / 2 - 0.05, zk), pa(boll(h * 0.55, (_x, y) => (y > 0 ? '#f0b46a' : '#fff1d8'), 14), xk, q.topp + h * 0.92, zk, [0, 0, 0], [1, 0.6, 1]));
+          }
+        }
+        for (const [ja, z, rikt] of [[fri.fram, z0, 1], [fri.bak, z1, -1]] as const) if (ja) for (const s of [-1, 1]) for (let k = 0; k < 7; k++) {
+          const x = s * (q.b / 2 + 0.6 + slump(k, z) * 3.4), zk = z - rikt * (slump(k, z + 3) * 1.6 - 1.4), h = 2.6 + slump(k, z + 6) * 1.8;
+          in_(z - rikt, pa(stra(h * 0.9, 0.5 * s, STRAN[k % 3], 0.13), x + 0.2, -1.3, zk + 0.1), vajande(ihop([pa(cyl(0.035, 0.05, h, '#5f9a3f', 5), 0, h / 2, 0), pa(piller(0.12, 0.42, '#8a5a34'), 0, h, 0)]), h, 0.03).translate(x, -1.3, zk));
+          if (k < 3) in_(z - rikt, pa(boll(0.4 + slump(k, z + 8) * 0.35, k % 2 ? '#aba596' : '#c0b9a8', 10), x + s, -1.15, z + rikt * (0.9 + slump(k, z + 9)), [0, k, 0], [1.3, 0.7, 1]));
         }
         for (let n = 0; n < q.d / 6; n++) {
           const z = z1 + (n + 0.5) * 6, s = n % 2 ? 1 : -1, h = 4 + slump(n, i + 5) * 5, x = s * (q.b / 2 + 0.4), f = BLAD[(n + i) % 4];
@@ -162,7 +218,7 @@ export class Varldsvy {
         m.add(smatt);
       }
       this.rot.add(m);
-      this.bitar.push({ g: m, z: (n + 0.5) * BIT });
+      this.bitar.push({ g: m, z: (n + 0.5) * BIT, d: BIT });
     });
     // Häckarna lägger sig ner när båda har gått förbi, så att de inte skymmer kameran.
     hackar.forEach((g, z) => {
@@ -176,21 +232,38 @@ export class Varldsvy {
     vatten.position.set(0, -1.15, (b.zMin + b.zMax) / 2);
     this.rot.add(vatten);
     // Långt bort: kullar och moln som målade papperslager. De följer med, så att de alltid är lika långt borta.
+    const kullar: G[] = [], moln: G[] = [], platt = () => new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
     const lager = (farg: string, z: number, hojd: (x: number) => number) => {
       const s = new THREE.Shape([new THREE.Vector2(-150, -4), ...Array.from({ length: 151 }, (_, i) => new THREE.Vector2(i * 2 - 150, hojd(i * 2 - 150))), new THREE.Vector2(150, -4)]);
       const topp = new THREE.Color(farg), c = new THREE.Color();
-      const m = new THREE.Mesh(farga(new THREE.ShapeGeometry(s), (_, y) => c.copy(dimma.farg.value).lerp(topp, Math.max(0, Math.min(1, y / 9)))), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
-      m.position.z = z;
-      this.fjarran.add(m);
+      kullar.push(pa(farga(new THREE.ShapeGeometry(s), (_, y) => c.copy(dimma.farg.value).lerp(topp, Math.max(0, Math.min(1, y / 9)))), 0, 0, z));
     };
-    lager('#8fd6e6', -124, (x) => 15 + Math.sin(x * 0.05) * 5 + Math.sin(x * 0.13 + 1) * 2);
-    lager('#98dcd2', -121, (x) => 9 + Math.sin(x * 0.07 + 2) * 4 + Math.sin(x * 0.19) * 1.2);
-    lager('#a6e0b8', -118, (x) => 4 + Math.sin(x * 0.09 + 4) * 2.4 + Math.abs(Math.sin(x * 0.42)) * 1.4);
-    for (let i = 0; i < 7; i++) {
-      const moln = new THREE.Mesh(ihop([0, 1, 2, 3].map((k) => pa(farga(new THREE.CircleGeometry(3 + slump(i, k) * 2, 22), '#d6f3f9'), k * 3.4 - 5, slump(i, k + 4) * 1.6, 0, [0, 0, 0], [1, 0.62, 1]))), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
-      moln.position.set((i - 3) * 27, 26 + slump(i, 9) * 9, -126);
-      this.fjarran.add(moln);
-    }
+    lager('#86cbe4', -124, (x) => 15 + Math.sin(x * 0.05) * 5 + Math.sin(x * 0.13 + 1) * 2);
+    lager('#8fd8cd', -121, (x) => 9 + Math.sin(x * 0.07 + 2) * 4 + Math.sin(x * 0.19) * 1.2);
+    lager('#a2deae', -118, (x) => 4 + Math.sin(x * 0.09 + 4) * 2.4 + Math.abs(Math.sin(x * 0.42)) * 1.4);
+    for (let i = 0; i < 9; i++)
+      for (let k = 0; k < 5; k++) {
+        const r = 2.6 + slump(i, k) * 2.6 - Math.abs(k - 2) * 0.5;
+        // Vita upptill och svagt blå i skuggan under.
+        moln.push(pa(farga(new THREE.CircleGeometry(r, 24), (_, y) => (y > -r * 0.2 ? '#ffffff' : '#cfeaf6')), (i - 4) * 25 + k * 3.3 - 6, 24 + slump(i, 9) * 13 + slump(i, k + 4) * 1.6, -127 + k * 0.05 + i * 0.3, [0, 0, 0], [1, 0.62, 1]));
+      }
+    const himmel = new THREE.Mesh(new THREE.SphereGeometry(170, 32, 20), new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: { df: dimma.farg },
+      vertexShader: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: `${BRUS}uniform vec3 df;varying vec3 vP;
+void main(){vec3 d=normalize(vP);float pensel=n3(d*vec3(5.,16.,5.))-.5;
+vec3 f=mix(df,${glsl('#58b4ea')},smoothstep(.04,.62,d.y+pensel*.09));
+f=mix(f,${glsl('#fff0c4')},smoothstep(.55,1.,dot(d,normalize(vec3(-.5,.34,-.8)))+pensel*.06)*smoothstep(.02,.2,d.y)*.75);
+gl_FragColor=vec4(f,1.);
+#include <colorspace_fragment>
+}`,
+    }));
+    himmel.renderOrder = -1;
+    const skyar = new THREE.Mesh(ihop(moln), platt());
+    this.uppdatera.push((t) => (skyar.position.x = Math.sin(t * 0.012) * 14));
+    this.fjarran.add(himmel, new THREE.Mesh(ihop(kullar), platt()), skyar);
     this.rot.add(this.fjarran);
     // Portarna av blad glider upp.
     this.v.portar.forEach((q) => {
@@ -497,6 +570,43 @@ export class Varldsvy {
     }
     this.bollar.instanceColor!.needsUpdate = true;
   }
+  /** En ljusstråle skjuter upp ur vattenskålen: hit är platsen sparad. */
+  strale(x: number, y: number, z: number) {
+    this.sken ??= this.byggStrale();
+    this.sken.g.position.set(x, y + 0.1, z);
+    this.sken.t.value = 0;
+  }
+  private sken: { g: THREE.Group; t: { value: number } } | null = null;
+  private byggStrale() {
+    const t = { value: 9 }, g = new THREE.Group();
+    // Fyra tunna lager i varandra blir en mjuk stråle med ljus kärna. Lagret står i uv.x och höjden i uv.y.
+    const lager = [0.3, 0.6, 0.9, 1.15].map((r, i) => {
+      const c = new THREE.CylinderGeometry(r * 1.25, r, 16, 24, 1, true).translate(0, 8, 0), uv = c.attributes.uv;
+      for (let k = 0; k < uv.count; k++) uv.setX(k, i / 3);
+      return c;
+    });
+    const golv = new THREE.RingGeometry(0.8, 1.15, 40).rotateX(-P / 2), uv = golv.attributes.uv;
+    for (let k = 0; k < uv.count; k++) uv.setXY(k, 2, 0);
+    const m = new THREE.Mesh(ihop([...lager, golv]), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t },
+      vertexShader: `uniform float t;varying vec2 vU;varying vec3 vP;varying float vM;
+void main(){vU=uv;vec3 p=position;float upp=1.-pow(1.-min(t/.45,1.),3.),smal=1.-smoothstep(1.7,2.6,t);
+if(uv.x>1.5)p.xz*=1.+min(t,1.4)*3.2;else{p.y*=upp;p.xz*=smal*(1.+.35*exp(-t*5.));}
+vP=p;vec4 mv=modelViewMatrix*vec4(p,1.);vM=abs(dot(normalize(normalMatrix*normal),normalize(mv.xyz)));gl_Position=projectionMatrix*mv;}`,
+      fragmentShader: `${BRUS}uniform float t;varying vec2 vU;varying vec3 vP;varying float vM;
+void main(){float a;vec3 f=mix(vec3(1.,1.,.94),${glsl('#ffd84f')},min(vU.x,1.));
+if(vU.x>1.5){float r=length(vP.xz)/(1.+min(t,1.4)*3.2);a=.8*smoothstep(.8,1.1,r)*(1.-smoothstep(.4,1.2,t));}
+else{float drag=n3(vec3(vP.x*2.5,vP.y*.35-t*4.,vP.z*2.5));a=mix(.95,.5,vU.x)*smoothstep(.05,.85,vM)*(1.-smoothstep(.45,1.,vU.y))*(.7+.5*drag)*(1.-smoothstep(1.9,2.6,t));}
+gl_FragColor=vec4(f,a);
+#include <colorspace_fragment>
+}`,
+    }));
+    m.frustumCulled = false;
+    g.add(m);
+    this.rot.add(g);
+    this.uppdatera.push((_, dt) => (g.visible = (t.value += dt) < 2.6));
+    return { g, t };
+  }
   /** Var klibbet fäster på det som hålls fast. */
   fastpunkt(id: string): [number, number, number] | null {
     const r = id && this.v.bana.rotter.find((q) => q.id === id);
@@ -531,10 +641,10 @@ export class Varldsvy {
     this.spar.instanceColor!.needsUpdate = true;
   }
 
-  rita(t: number, dt: number, kz: number, kx: number, sikt: number) {
+  rita(t: number, dt: number, kz: number, kx: number, sikt: number, bak: number) {
     tiden.value = t;
     this.fjarran.position.set(kx * 0.8, 0, kz);
-    for (const b of this.bitar) b.g.visible = b.z - (b.d ?? 0) / 2 < kz + 42 && b.z + (b.d ?? 0) / 2 > kz - sikt;
+    for (const b of this.bitar) b.g.visible = b.z - (b.d ?? 0) / 2 < bak && b.z + (b.d ?? 0) / 2 > kz - sikt;
     this.uppdatera.forEach((f) => f(t, dt));
     const m = new THREE.Matrix4();
     for (let i = 0; i < 90; i++) {

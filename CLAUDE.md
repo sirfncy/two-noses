@@ -38,6 +38,10 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Dimman (`INST.dimma`) styr också vad som ritas. Håll varje bild under 200 ritanrop och 800 000 trianglar.
 - `tester/oppning.test.ts` mäter att husse, matte och barnet inte skär i dörren, hundarna eller varandra. Kör den när scenen ändras.
 - Öppningen slutar i en kameraåkning utan klipp: `Vy.rita` ritar trädgården först och hallen ovanpå, så att den syns genom luckan. `Varldsvy.gard` är gräsmattan bakom starten och syns bara då. Ändras startplatsen måste `PLATS` i `oppning.ts` ses över.
+- Vinden: `vajande()` i `former.ts` ger en form hörnvärdet `vaj`. `ihop()` fyller i noll för det som står still.
+- `.malad` i `src/bas.css` är den gula målade bakgrunden, samma på startskärmen och telefonen.
+- Hundarna står stilla så länge kapitelskylten syns (`rubrikTid`). Skylten landar i slutet av kameraåkningen.
+- Telefonen ber först om att vridas. En telefon som redan har en hund går direkt till kontrollen.
 - Startskärmen: Starta nytt spelar öppningen och börjar om, Fortsätt hoppar över den. Båda går via skärmen `#koppla`, med QR-koden och hundarna, där man går vidare med eller utan telefon. Fortsätt visas bara när det finns en sparning som inte är klar.
 - Ljud kräver ett klick eller tangenttryck på spelskärmen först, det är webbläsarens regel.
 - iPhone saknar vibration och helskärm. Svara med ljud och blink.

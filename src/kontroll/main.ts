@@ -1,4 +1,4 @@
-import { ansikte, form, greppBild, saknasBild, tass } from '../bilder';
+import { ansikte, saknasBild, tass, vridBild } from '../bilder';
 import { HUNDAR } from '../karaktarer';
 import { Klient, type KlientLage } from '../natverk/klient';
 import type { Ikon } from '../natverk/protokoll';
@@ -29,6 +29,8 @@ for (const h of ['gesturestart', 'contextmenu', 'dblclick', 'selectstart']) docu
 addEventListener('hashchange', () => location.reload());
 
 const sida = (html: string) => (vy.innerHTML = `<section class="sida">${html}</section>`);
+/** Alla val ser likadana ut: bilden till vänster och texten vänsterställd bredvid. */
+const kort = (attribut: string, bild: string, namn: string, text: string) => `<button class="kort" ${attribut}><span class="bild">${bild}</span><span class="text">${namn}<small>${text}</small></span></button>`;
 const tryck = (q: string, f: (b: HTMLElement) => void) =>
   vy.querySelectorAll<HTMLElement>(q).forEach(
     (b) =>
@@ -44,7 +46,8 @@ else borja();
 
 function borja() {
   let lage: KlientLage = { typ: 'soker', rad: false };
-  let sett = false; // första skärmen: så håller du telefonen
+  const staende = matchMedia('(orientation: portrait)');
+  let vriden = !staende.matches; // kontrollen är gjord för en liggande telefon
   let hund: HundNr | null = null; // vald hund, väntar på nivå
   let platta: ReturnType<typeof byggPlatta> | null = null;
   let plattaFor = '';
@@ -61,7 +64,7 @@ function borja() {
   function rita() {
     if (lage.typ === 'spel') {
       const n = `${lage.hund}${lage.niva}`;
-      sett = true;
+      vriden = true;
       hund = null;
       if (platta && plattaFor === n) return;
       plattaFor = n;
@@ -71,26 +74,22 @@ function borja() {
       return;
     }
     platta = null;
-    if (!sett) {
-      if (!vy.querySelector('.grepp')) {
-        sida(`<h1>Tummarna på varsin sida</h1><div class="stor-bild bricka grepp">${greppBild}</div><p>Titta på tv:n. Ett skal med bra grepp hjälper små händer.</p><button class="ja">Nu kör vi!</button>`);
-        tryck('.ja', () => {
-          sett = true;
-          rita();
-        });
-      }
+    if (!vriden) {
+      if (vy.querySelector('.vrid')) return;
+      sida(`<h1>Vrid telefonen</h1><div class="vrid">${vridBild}</div><p>Händer inget? Slå av rotationslåset.</p><button class="anda">Spela stående</button>`);
+      tryck('.anda', () => ((vriden = true), rita()));
       return;
     }
     if (lage.typ === 'valj') {
-      if (hund !== null && lage.lediga[hund]) return nivaval(hund, (n) => klient.valj(hund!, n));
+      if (hund !== null && lage.lediga[hund]) return nivaval((n) => klient.valj(hund!, n));
       hund = null;
       const lediga = lage.lediga;
-      sida(`<h1>Vem är du?</h1><div class="val">${HUNDAR.map((k, i) => `<button data-hund="${i}" style="background:${k.ljusFarg}" ${lediga[i] ? '' : 'disabled'}><div class="bild">${ansikte(k)}</div><span class="namn">${form(k)}${k.namn}</span></button>`).join('')}</div>`);
+      sida(`<h1>Vem är du?</h1><div class="val">${HUNDAR.map((k, i) => kort(`data-hund="${i}" ${lediga[i] ? '' : 'disabled'}`, ansikte(k), k.namn, !lediga[i] ? 'Upptagen' : k.formaga === 'skall' ? 'Skäller högt' : 'Klibbiga tassar')).join('')}</div>`);
       tryck('[data-hund]', (b) => {
         hund = Number(b.dataset.hund) as HundNr;
         rita();
       });
-    } else if (lage.typ === 'fullt') sida(`<div class="val par">${HUNDAR.map((k) => `<div class="bild">${ansikte(k)}</div>`).join('')}</div><h1>Båda hundarna är tagna</h1><p>Tryck Byt telefon på tv:n för att släppa in den här.</p>`);
+    } else if (lage.typ === 'fullt') sida(`<div class="par">${HUNDAR.map((k) => `<div class="bild">${ansikte(k)}</div>`).join('')}</div><h1>Båda hundarna är tagna</h1><p>Tryck Byt telefon på tv:n för att släppa in den här.</p>`);
     else if (lage.typ === 'slappt') {
       sida(`<div class="stor-bild bricka">${saknasBild}</div><h1>Hunden är ledig</h1><button class="ja">Var med igen</button>`);
       tryck('.ja', () => klient.hej());
@@ -98,12 +97,16 @@ function borja() {
       sida(`<div class="letar bricka">${ansikte(HUNDAR[0])}</div><h1>Letar efter spelet</h1>${lage.rad ? '<p class="rad tra">Är telefonen på samma wifi som tv:n? Byt från gästnät och stäng av VPN.</p>' : ''}`);
   }
 
-  function nivaval(h: HundNr, valt: (n: Niva) => void) {
+  function nivaval(valt: (n: Niva) => void) {
     platta = null;
     Object.assign(klient.styr, { x: 0, z: 0, haller: false });
-    const k = HUNDAR[h], kort = (n: Niva, namn: string, text: string) => `<button data-niva="${n}" style="background:${k.ljusFarg}"><div class="bild">${tass}</div><span class="text">${namn}<small>${text}</small></span></button>`;
-    sida(`<h1>Liten eller stor tass?</h1><div class="val">${kort('liten', 'Liten tass', 'En knapp, från 3 år')}${kort('stor', 'Stor tass', 'Två knappar')}</div>`);
+    sida(`<h1>Liten eller stor tass?</h1><div class="val">${kort('data-niva="liten"', tass, 'Liten tass', 'En knapp, från 3 år')}${kort('data-niva="stor"', tass, 'Stor tass', 'Två knappar')}</div>`);
     tryck('[data-niva]', (b) => valt(b.dataset.niva as Niva));
   }
+  staende.addEventListener('change', () => {
+    if (vriden || staende.matches) return;
+    vriden = true;
+    rita();
+  });
   rita();
 }

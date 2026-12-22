@@ -10,15 +10,16 @@
   </head>
   <body>
     <canvas id="duk" aria-label="Echo och Kåda i trädgården"></canvas>
+    <div id="stamning" aria-hidden="true"></div>
     <div id="ljus"></div>
     <div id="papper"></div>
-    <div id="start">
+    <div id="start" class="malad">
       <div class="logga"><div class="tva"></div><h1>Två N<svg viewBox="0 0 100 82" aria-hidden="true"><path class="nos" d="M50 0c29 0 50 13 50 32 0 23-29 50-50 50S0 55 0 32C0 13 21 0 50 0z"/><path d="M29 43q-4-15 10-10 7 5 2 15zm42 0q4-15-10-10-7 5-2 15z" fill="#3a220d"/><path d="M26 16q22-9 48-1" fill="none" stroke="#e8b0a6" stroke-width="7" stroke-linecap="round"/></svg>sar</h1></div>
       <div class="under"><div class="tassar" role="status" aria-label="Laddar"><i></i><i></i><i></i><i></i></div><div class="val" hidden><button id="fortsatt">Fortsätt</button><button id="nytt">Starta nytt</button></div></div>
       <div id="koppla" hidden>
         <div class="tre">
           <div class="en"></div>
-          <div class="kod tra"><p>Skanna med telefonen</p><div class="qr bricka" role="img" aria-label="QR-kod till telefonkontrollen"></div><p class="rad lokalt" hidden>Öppna via datorns IP-adress</p></div>
+          <div class="kod tra"><p>Skanna med telefonen</p><div class="qr bricka" role="img" aria-label="QR-kod till telefonkontrollen"></div></div>
           <div class="en"></div>
         </div>
         <button id="vidare">Fortsätt</button>
@@ -27,7 +28,6 @@
     <aside id="panel" class="tra">
       <p id="uppmaning">Skanna med två telefoner</p>
       <div class="qr bricka" role="img" aria-label="QR-kod till telefonkontrollen"></div>
-      <p class="rad lokalt" hidden>Öppna via datorns IP-adress</p>
     </aside>
     <div id="skatt" class="bricka" hidden></div>
     <div id="rubrik" hidden aria-live="polite"><div class="skylt tra"><p class="bricka"></p><h1></h1></div></div>

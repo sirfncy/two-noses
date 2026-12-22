@@ -59,7 +59,8 @@ async function telefon(forbered, liggande = false) {
 const hund = (s, i) => s.evaluate((i) => ({ ...window.tvaNosar.varld.hundar[i], status: window.tvaNosar.vard.status(i), info: window.tvaNosar.vard.info(i) }), i);
 async function anslut(t, adress, i, niva) {
   await t.goto(adress);
-  await t.click('.ja');
+  // En stående telefon ombeds att vrida sig först. Testets fingrar är utmätta för stående.
+  if (t.viewportSize().height > t.viewportSize().width) await t.click('.anda');
   await t.click(`[data-hund="${i}"]`, { timeout: 40000 });
   await t.click(`[data-niva="${niva}"]`);
   await t.waitForSelector('.kontroll');
@@ -138,8 +139,10 @@ const DELAR = {
     const { s, b, adress } = await tva();
     const c = await telefon();
     await c.goto(adress);
-    await c.screenshot({ path: `${bilder}2-grepp.png` });
-    await c.click('.ja');
+    await c.waitForSelector('.vrid');
+    await c.screenshot({ path: `${bilder}2-vrid.png` });
+    await c.setViewportSize({ width: 750, height: 342 });
+    kolla('telefonen går vidare av sig själv när den vrids', (await tills(async () => !(await c.locator('.vrid').count()), 3000)) !== null);
     kolla('en tredje telefon får beskedet att det är fullt', (await tills(() => c.getByText('Båda hundarna är tagna').isVisible())) !== null);
     await c.screenshot({ path: `${bilder}7-fullt.png` });
 
@@ -264,7 +267,7 @@ const DELAR = {
       await s.screenshot({ path: `${bilder}21-oppning-${String(t).padStart(4, '0')}.png` });
     }
     kolla('spelet börjar direkt efter öppningen, även utan telefon', (await tills(async () => (await lage()) === 'spel')) !== null && !(await s.locator('#panel').isVisible()));
-    await vanta(1200);
+    await vanta(700);
     await s.screenshot({ path: `${bilder}22-rubrik.png` });
     kolla('rubriken försvinner', (await tills(() => s.locator('#rubrik').isHidden(), 8000)) !== null);
     kolla('QR-koden kommer fram om ingen spelar', (await tills(() => s.locator('#panel').isVisible(), 12000)) !== null);
@@ -291,6 +294,15 @@ const DELAR = {
     await s.keyboard.press('Space');
     kolla('öppningen går att hoppa över med en knapp', (await tills(async () => (await lage()) === 'spel', 3000)) !== null);
     kolla('och spelet börjar om från början', (await tills(() => s.evaluate(() => !window.tvaNosar.oppning && window.tvaNosar.varld.skal === 0), 3000)) !== null);
+    // Ett tryck räknas som en spelare. Därför kommer det här efter kollen av QR-koden.
+    await s.locator('#rubrik').waitFor();
+    const plats = () => s.evaluate(() => window.tvaNosar.varld.hundar.map((h) => [h.x, h.z]));
+    const p0 = await plats();
+    await s.keyboard.down('ArrowUp');
+    await vanta(900);
+    const p1 = await plats(), skylt = await s.locator('#rubrik').isVisible();
+    await s.keyboard.up('ArrowUp');
+    kolla('hundarna väntar tills skylten är borta', skylt && p0.every(([x, z], i) => Math.hypot(x - p1[i][0], z - p1[i][1]) < 0.05));
     const s2 = await skarm(undefined, '');
     kolla('utan sparning finns bara Starta nytt', s2.fortsattSyntes === false);
   },
@@ -341,7 +353,7 @@ const DELAR = {
     const t0 = Date.now();
     await s.goto(`${bas}?bana=yta`);
     await s.waitForFunction(() => window.tvaNosar);
-    await a.click('.ja');
+    await a.click('.anda');
     await a.click('[data-hund="0"]', { timeout: 20000 });
     const tid = (Date.now() - t0) / 1000;
     kolla('en telefon som var först ansluter snabbt när skärmen kommer', tid < 5, `${tid.toFixed(1)} s`);

@@ -163,6 +163,10 @@ export class Oppning {
     }
     this.lucka.rotation.x = s.v;
   }
+  /** Sekunder tills spelet tar över. */
+  get kvar() {
+    return Oppning.langd - this.t;
+  }
   get slut() {
     return this.t >= Oppning.langd;
   }

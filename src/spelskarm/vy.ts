@@ -14,7 +14,7 @@ export class Vy {
   private r: THREE.WebGLRenderer;
   private scen = new THREE.Scene();
   private kam = new THREE.PerspectiveCamera(36, 1, 0.5, 400);
-  private sol = new THREE.DirectionalLight('#fff0d6', 2.1);
+  private sol = new THREE.DirectionalLight('#ffe8bf', 2.45);
   private hundar: Hund[];
   private storlek = '';
   private mitt = new THREE.Vector3();
@@ -35,7 +35,7 @@ export class Vy {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true });
     this.r.shadowMap.enabled = true;
     this.r.shadowMap.type = THREE.PCFShadowMap;
-    this.scen.add(new THREE.HemisphereLight('#ffffff', '#c9c08c', 1.5));
+    this.scen.add(new THREE.HemisphereLight('#eef6ff', '#b9bd8c', 1.35));
     this.sol.castShadow = true;
     this.sol.shadow.mapSize.set(2048, 2048);
     this.sol.shadow.bias = -0.0008;
@@ -165,7 +165,7 @@ export class Vy {
     const d = INST.dimma, mer = (a - 12.5) * 0.9 + this.sikt * d.flygMer + bakom, dis = this.scen.fog as THREE.Fog;
     dimma.nara.value = dis.near = d.nara + mer;
     dimma.langt.value = dis.far = d.langt + mer;
-    this.varld!.rita(t, dt, z, x, dis.far - bakom - a);
+    this.varld!.rita(t, dt, z, x, dis.far - bakom - a, this.kam.position.z + 10);
   }
 
   private passaYta() {

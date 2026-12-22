@@ -17,16 +17,22 @@ float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
 export const glsl = (f: string) => `vec3(${new THREE.Color(f).toArray().map((v) => v.toFixed(4)).join(',')})`;
 const STRECK = (1.05 / Math.min(2, globalThis.devicePixelRatio || 1)).toFixed(3);
 
+export const tiden = { value: 0 };
+/** Vinden: `vaj` säger hur många meter varje hörn får gunga. Det som saknar värdet står stilla. */
+const VIND = `uniform float tid;attribute float vaj;
+vec3 vind(vec3 p){return vaj*vec3(sin(tid*1.3+p.x*.35+p.z*.22)+.4*sin(tid*2.7+p.x*1.3+p.z),0.,.5*cos(tid*1.1+p.z*.4+p.x*.2));}
+`;
 /** Öppningens hall: `morkt` är hur mycket lamporna har dimmats, `dorr` hur mycket dagsljus som faller in genom dörren. Båda är 0 överallt annars. */
 export const kvall = { morkt: { value: 0 }, dorr: { value: 0 } };
 /** Färgen ligger i hörnen, så att mycket kan slås ihop till ett ritanrop. Akvarellen och de streckade skuggorna läggs på här. */
 export function malatMaterial(namn = 'malat', extra = '') {
   const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp });
   m.onBeforeCompile = (s) => {
+    s.uniforms.tid = tiden;
     s.uniforms.morkt = kvall.morkt;
     s.uniforms.dorr = kvall.dorr;
-    s.vertexShader = 'varying vec3 vQ;varying vec2 vRum;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=position;vRum=(modelMatrix*vec4(position,1.)).xz;');
-    s.fragmentShader = BRUS + 'uniform float morkt,dorr;varying vec3 vQ;varying vec2 vRum;\n' + s.fragmentShader
+    s.vertexShader = VIND + 'varying vec3 vQ;varying vec2 vRum;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed+=vind(position);vQ=position;vRum=(modelMatrix*vec4(position,1.)).xz;');
+    s.fragmentShader = BRUS + 'uniform float tid,morkt,dorr;varying vec3 vQ;varying vec2 vRum;\n' + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
 ${extra}
 float akv=n3(vQ*2.3)*.6+n3(vQ*7.)*.4;
@@ -35,6 +41,7 @@ diffuseColor.rgb*=.84+.3*akv;`)
       .replace('#include <opaque_fragment>', `float lit=dot(reflectedLight.directDiffuse,vec3(.333))/max(dot(diffuseColor.rgb,vec3(.333)),.02);
 float streck=sin((gl_FragCoord.x+gl_FragCoord.y+n3(vQ*4.)*9.)*${STRECK});
 outgoingLight=mix(outgoingLight,outgoingLight*vec3(.62,.6,.8),(1.-smoothstep(.3,.42,lit))*smoothstep(.1,.6,streck));
+${namn === 'malat' ? 'float rand=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.)*smoothstep(-.1,.7,normal.y);outgoingLight+=(outgoingLight*.55+vec3(.05,.045,.02))*rand;' : ''}
 outgoingLight*=mix(vec3(1.),vec3(.5,.47,.7),morkt*smoothstep(-4.9,-4.1,vRum.y)*(1.-.85*dorr*(1.-smoothstep(.8,5.5,length(vRum-vec2(0.,-3.9))))));
 #include <opaque_fragment>`);
   };
@@ -45,15 +52,20 @@ export const malat = malatMaterial();
 /** Marken: gräs i breda penseldrag, en upptrampad stig i mitten och jordrader i grönsakslandet. */
 export const markfarg = malatMaterial('mark', `
 float drag=n3(vec3(vQ.x*.35+vQ.z*.12,3.,vQ.z*1.5))*.6+n3(vec3(vQ.x*1.1,7.,vQ.z*3.6))*.4;
-vec3 gras=mix(${glsl('#79bf48')},${glsl('#a3dc66')},smoothstep(.2,.8,n3(vec3(vQ.xz*.17,5.).xzy)*.6+drag*.4));
+vec3 gras=mix(${glsl('#76bd48')},${glsl('#a9de68')},smoothstep(.2,.8,n3(vec3(vQ.xz*.17,5.).xzy)*.6+drag*.4));
+float dutt=n3(vec3(vQ.x*3.4+vQ.z*.5,2.,vQ.z*1.3));
+gras=mix(gras,${glsl('#57a03c')},smoothstep(.66,.74,dutt)*.28);
+gras=mix(gras,${glsl('#cdee86')},(1.-smoothstep(.22,.3,dutt))*.45);
 float d=abs(vQ.x-sin(vQ.z*.2)*.7);
 float land=(1.-smoothstep(-54.,-51.5,vQ.z))*smoothstep(-112.,-109.,vQ.z);
 float rad=smoothstep(-.25,.35,sin(vQ.x*2.1+n3(vQ*.8)*1.2))*smoothstep(4.4,5.4,d)*(1.-smoothstep(12.2,13.4,abs(vQ.x)));
 gras=mix(gras,${glsl('#a8794a')},land*rad*.75);
 float stig=1.-smoothstep(-.3,.45,d-1.35-(n3(vec3(vQ.xz*.9,1.).xzy)-.5)*1.5);
-diffuseColor.rgb=mix(gras,mix(${glsl('#e6cf9c')},${glsl('#f3e2ba')},drag),stig);`);
+diffuseColor.rgb=mix(gras,mix(${glsl('#e6cf9c')},${glsl('#f3e2ba')},drag),stig);
+diffuseColor.rgb*=1.-.55*stig*(1.-stig);
+float moln=smoothstep(.46,.66,n3(vec3(vQ.x*.06+tid*.03,8.,vQ.z*.06+tid*.018))*.8+n3(vec3(vQ.x*.21+tid*.03,3.,vQ.z*.21))*.2);
+diffuseColor.rgb*=mix(vec3(1.12,1.08,.96),vec3(.86,.93,.97),moln);`);
 
-export const tiden = { value: 0 };
 /** Vattnet: långa ljusa och mörka penseldrag som sakta glider. */
 export const vattenfarg = new THREE.MeshBasicMaterial({ color: '#66c9ec' });
 vattenfarg.onBeforeCompile = (s) => {
@@ -63,7 +75,18 @@ vattenfarg.onBeforeCompile = (s) => {
 float a=n3(vec3(vQ.x*.16,tid*.05,vQ.z*.4)),b=n3(vec3(vQ.x*.42+a*2.,tid*.16+4.,vQ.z*1.9)),c=n3(vec3(vQ.x*3.,2.,vQ.z*7.));
 diffuseColor.rgb=mix(diffuseColor.rgb,${glsl('#4bafd9')},smoothstep(.45,.8,a)*.7);
 diffuseColor.rgb=mix(diffuseColor.rgb,${glsl('#b9ecf8')},smoothstep(.6,.72,b+c*.12)*.6);
-diffuseColor.rgb*=.95+.1*c;`);
+diffuseColor.rgb*=.95+.1*c;
+float glitter=n3(vec3(vQ.x*2.6,tid*.9,vQ.z*6.))*n3(vec3(vQ.x*.3+tid*.1,5.,vQ.z*.5));
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.98,.86),smoothstep(.5,.56,glitter)*.9);`);
+};
+
+/** Skummet vid stranden: bubblor som sakta öppnar och stänger sig. */
+export const skumfarg = new THREE.MeshBasicMaterial({ vertexColors: true });
+skumfarg.onBeforeCompile = (s) => {
+  s.uniforms.tid = tiden;
+  s.vertexShader = 'varying vec3 vQ;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=position;');
+  s.fragmentShader = BRUS + 'uniform float tid;varying vec3 vQ;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+diffuseColor.rgb=mix(diffuseColor.rgb,${glsl('#7fd2ee')},smoothstep(.56,.62,n3(vec3(vQ.x*1.7,tid*.35,vQ.z*1.7+tid*.12)))*.75);`);
 };
 
 /** Konturerna bleknar med avståndet, som blek akvarell. Scenen sätter var det börjar. */
@@ -75,9 +98,9 @@ export function kontur(bredd: number) {
   if (!m) {
     m = new THREE.ShaderMaterial({
       side: THREE.BackSide,
-      uniforms: { df: dimma.farg, dn: dimma.nara, dl: dimma.langt },
-      vertexShader: `${BRUS}attribute vec3 kontur;varying float vD;
-void main(){vec4 p=vec4(position+kontur*${bredd.toFixed(4)}*(.45+1.1*n3(position*4.)),1.);
+      uniforms: { tid: tiden, df: dimma.farg, dn: dimma.nara, dl: dimma.langt },
+      vertexShader: `${BRUS}${VIND}attribute vec3 kontur;varying float vD;
+void main(){vec4 p=vec4(position+kontur*${bredd.toFixed(4)}*(.45+1.1*n3(position*4.))+vind(position),1.);
 #ifdef USE_INSTANCING
 p=instanceMatrix*p;
 #endif
@@ -138,7 +161,16 @@ export const ring = (R: number, r: number, f: Farg, b = Math.PI * 2) => farga(ne
 /** En svarvad form: krukor och morötter. */
 export const svarv = (p: [number, number][], f: Farg, n = 26) => farga(new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), n), f);
 export const ror = (p: V[], r: number, f: Farg, n = 12) => farga(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map((q) => new THREE.Vector3(...q))), n, r, 8), f);
-export const ihop = (g: G[]) => mergeGeometries(g);
+export function ihop(g: G[]) {
+  // Rör sig en del i vinden måste alla ha värdet, annars går de inte att slå ihop.
+  if (g.some((q) => q.attributes.vaj)) for (const q of g) if (!q.attributes.vaj) q.setAttribute('vaj', new THREE.BufferAttribute(new Float32Array(q.attributes.position.count), 1));
+  return mergeGeometries(g);
+}
+/** Låter formen gunga i vinden: stilla vid marken och mest vid höjden h. */
+export function vajande(g: G, h: number, styrka = 0.035) {
+  const p = g.attributes.position;
+  return g.setAttribute('vaj', new THREE.BufferAttribute(Float32Array.from({ length: p.count }, (_, i) => Math.max(0, Math.min(1.2, p.getY(i) / h)) ** 2 * h * styrka), 1));
+}
 const SOLTOPP = new THREE.Color('#c9ec7a');
 /** Ett böjt grässtrå som ljusnar mot toppen. */
 export function stra(h: number, boj: number, f: string, r = 0.3) {
@@ -149,12 +181,13 @@ export function stra(h: number, boj: number, f: string, r = 0.3) {
     p.setY(i, p.getY(i) - Math.abs(boj) * q * q * 0.25);
   }
   g.computeVertexNormals();
-  return farga(g, (_, y) => c.copy(bas).lerp(SOLTOPP, Math.max(0, Math.min(1, y / h)) * 0.45));
+  // Mörkt nere vid roten och ljust där solen når.
+  return vajande(farga(g, (_, y) => c.copy(bas).multiplyScalar(0.66 + 0.34 * Math.min(1, Math.max(0, y / h) * 2.6)).lerp(SOLTOPP, Math.max(0, Math.min(1, y / h)) ** 1.5 * 0.6)), h);
 }
 /** En blomma på stjälk, h hög och s stor. Många smala blad blir en solros. */
 export function blomform(h: number, s: number, f: string, mitt = '#ffc933', n = 9) {
   const k = n > 9 ? 1.35 : 1;
-  return ihop([
+  return vajande(ihop([
     ror([[0, 0, 0], [0.12 * s, h * 0.5, 0], [0, h, 0]], 0.07 * s, '#3f9a3c', 8),
     ...[0.3, 0.5].map((q, i) => pa(boll(0.4 * s, '#5cb548', 10), (i ? -1 : 1) * 0.38 * s, h * q, 0, [0, 0, i ? -0.5 : 0.5], [1.3, 0.2, 0.6])),
     ...Array.from({ length: n }, (_, i) => {
@@ -162,8 +195,26 @@ export function blomform(h: number, s: number, f: string, mitt = '#ffc933', n = 
       return pa(boll(0.25 * s, f, 10), Math.cos(a) * 0.38 * s * k, h + Math.sin(a) * 0.38 * s * k, 0.05 * s, [0, 0, a], [1.15, n > 9 ? 0.36 : 0.55, 0.3]);
     }),
     pa(boll(0.27 * s * k, mitt, 14), 0, h, 0.12 * s, [0, 0, 0], [1, 1, 0.5]),
-  ]);
+  ]), h, 0.02);
 }
+/** Ett brett blad som böjer sig utåt, med ljus mittnerv. */
+export function storblad(h: number, boj: number, f: string) {
+  const g = new THREE.SphereGeometry(0.5, 10, 8).scale(0.62 * h, h, 0.1 * h).translate(0, h / 2, 0), bas = new THREE.Color(f), c = new THREE.Color(), nerv = new THREE.Color('#d3ee8e');
+  const u = farga(g, (x, y) => c.copy(bas).multiplyScalar(0.7 + 0.3 * Math.min(1, (y / h) * 2)).lerp(nerv, Math.abs(x) < 0.03 * h ? 0.5 : (y / h) * 0.18)), q = u.attributes.position;
+  for (let i = 0; i < q.count; i++) {
+    const t = q.getY(i) / h;
+    q.setZ(i, q.getZ(i) + boj * h * t * t);
+    q.setY(i, q.getY(i) * (1 - Math.abs(boj) * 0.4 * t));
+  }
+  u.computeVertexNormals();
+  return vajande(u, h, 0.03);
+}
+/** En liten ängsblomma på marken. Få trianglar, för de är många. */
+export const angsblomma = (h: number, f: string) => {
+  const blad = new THREE.CircleGeometry(0.17, 10).rotateX(0.5 - Math.PI / 2), a = blad.attributes.position;
+  for (let i = 2; i < a.count; i += 2) a.setXYZ(i, a.getX(i) * 0.5, a.getY(i) * 0.5, a.getZ(i) * 0.5);
+  return vajande(ihop([pa(cyl(0.015, 0.02, h, '#4da63a', 3), 0, h / 2, 0), pa(farga(blad, f), 0, h, 0), pa(boll(0.055, f === '#ffd94a' ? '#f0a020' : '#ffc933', 5), 0, h + 0.02, 0.01)]), h, 0.12);
+};
 
 /** Ett målat föremål med tecknad kontur. Med kant 0 blir det bara målat. */
 export function sak(g: G, kant = 0.05, material: THREE.Material = malat) {

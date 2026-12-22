@@ -5,6 +5,9 @@ import { figur, Rorelse } from './hund';
 const P = Math.PI;
 const mjuk = (f: number) => { const q = Math.max(0, Math.min(1, f)) - 1; return 1 + q * q * (2.4 * q + 1.4); };
 
+/** Skylten kommer först, sedan hoppar hundarna upp bakom den. Tider i sekunder. */
+const SKYLT = 0.7, HOPP = 0.55, EMELLAN = 0.18;
+
 /** Hundarna i logotypen är de riktiga figurerna: de tittar fram bakom skylten, blinkar och följer muspekaren. På nästa skärm sitter de bakom var sin skylt. */
 export function loggahundar(ruta: HTMLElement, karaktarer: readonly Karaktar[]) {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }), scen = new THREE.Scene(), kam = new THREE.PerspectiveCamera(9.6, 1, 1, 30);
@@ -26,12 +29,21 @@ export function loggahundar(ruta: HTMLElement, karaktarer: readonly Karaktar[]) 
   const pekar = (e: PointerEvent) => Object.assign(mus, { x: e.clientX / innerWidth - 0.5, y: 0.35 - e.clientY / innerHeight, tid: t });
   addEventListener('pointermove', pekar);
   let bakom: HTMLElement[] = [];
-  let t = 0, sist = performance.now(), storlek = '', id = 0;
+  let t = 0, sist = performance.now(), storlek = '', id = 0, start = SKYLT, uppe = () => {};
+  const framme = new Promise<void>((ja) => (uppe = ja));
+  const skylt = ruta.parentElement!;
+  let typsnitt = false;
+  void Promise.race([document.fonts.ready, new Promise((ja) => setTimeout(ja, 1500))]).then(() => (typsnitt = true));
   const rita = (nu: number) => {
     id = requestAnimationFrame(rita);
-    const dt = Math.min(0.05, Math.max(0, (nu - sist) / 1000)), b = ruta.clientWidth, h = ruta.clientHeight;
+    const gick = Math.max(0, (nu - sist) / 1000), dt = Math.min(0.05, gick), b = ruta.clientWidth, h = ruta.clientHeight;
     sist = nu;
-    t += dt;
+    // Skylten väntar på sitt typsnitt, så att den inte ändrar storlek mitt i.
+    if (!typsnitt) return;
+    skylt.classList.add('fram');
+    // De första bilderna är långsamma medan världen ritas upp. Klockan följer med, så att hundarna inte dröjer.
+    t += Math.min(0.25, gick);
+    if (t > start + EMELLAN + HOPP) uppe();
     if (`${b} ${h}` !== storlek && b && h) {
       storlek = `${b} ${h}`;
       r.setPixelRatio(Math.min(2, devicePixelRatio));
@@ -47,7 +59,9 @@ export function loggahundar(ruta: HTMLElement, karaktarer: readonly Karaktar[]) 
       });
     }
     hundar.forEach(({ f, ror, x, y }, i) => {
-      f.g.position.set(x, y - 1.3 * (1 - mjuk((t - 0.1 - i * 0.18) / 0.55)), 0);
+      const f0 = (t - start - i * EMELLAN) / HOPP;
+      f.g.visible = f0 > 0;
+      f.g.position.set(x, y - 1.3 * (1 - mjuk(f0)), 0);
       ror.steg({ fart: 0, titta: t - mus.tid < 3 ? { sida: mus.x * 1.3 - f.g.rotation.y - x * 0.3, upp: mus.y * 0.7 } : { sida: Math.sin(t * 0.7 + i * 2) * 0.28 - f.g.rotation.y * 0.8, upp: Math.sin(t * 0.9 + i) * 0.08 } }, dt);
     });
     r.render(scen, kam);
@@ -65,7 +79,8 @@ export function loggahundar(ruta: HTMLElement, karaktarer: readonly Karaktar[]) 
     bakom = skyltar;
     storlek = '';
     t = 0;
+    start = 0.1;
     mus.tid = -9;
   };
-  return { stang, flytta, skall: (i: number) => hundar[i].ror.skall() };
+  return { framme, stang, flytta, skall: (i: number) => hundar[i].ror.skall() };
 }

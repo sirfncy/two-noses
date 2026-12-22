@@ -3,7 +3,7 @@ export const INST = {
   /** Fysikens fasta steg i sekunder. */
   steg: 1 / 60,
   /** Så länge tassarna går på startskärmen innan knapparna kommer, i sekunder. */
-  laddtid: 3.4,
+  laddtid: 2.8,
   rorelse: {
     fart: 7, // m/s
     hopplangd: 3, // m i full fart. Höjden står i varje karaktärs egen fil.

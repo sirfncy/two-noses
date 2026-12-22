@@ -33,7 +33,8 @@ export function byggPlatta(vy: HTMLElement, k: Karaktar, niva: Niva, klient: Kli
       x /= l;
       y /= l;
     }
-    knopp.style.transform = `translate(${x * 34}px,${y * 34}px)`;
+    const ut = spak.offsetWidth * 0.17;
+    knopp.style.transform = `translate(${x * ut}px,${y * ut}px)`;
     const m = Math.min(1, l);
     const styrka = m < dodzon ? 0 : (m - dodzon) / (1 - dodzon) / m;
     s.x = x * styrka;

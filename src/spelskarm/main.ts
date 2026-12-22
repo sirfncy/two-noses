@@ -35,7 +35,6 @@ const tangenter = new Tangentbord();
 const vy = new Vy(el<HTMLCanvasElement>('duk'), HUNDAR);
 
 // ---------- Datorn som medspelare: tar den hund som saknar spelare, så snart det finns minst en ----------
-const LOKALT = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 /** Den som styr med tangenterna räknas som en spelare, precis som en telefon. */
 const medTangenter = (i: HundNr) => tangenter.anvands[i];
 const harSpelare = (i: HundNr) => !!platser.platser[i] || medTangenter(i);
@@ -58,7 +57,6 @@ const qr = qrcode(0, 'M');
 qr.addData(adress);
 qr.make();
 document.querySelectorAll('.qr').forEach((q) => (q.innerHTML = qr.createSvgTag({ scalable: true, margin: 2 })));
-document.querySelectorAll<HTMLElement>('.lokalt').forEach((q) => (q.hidden = !LOKALT));
 
 addEventListener('keydown', (e) => {
   if (e.code !== 'Digit0') return;
@@ -135,8 +133,9 @@ function visaRubrik(sekunder: number) {
   r.querySelector('p')!.textContent = bana.nr;
   r.querySelector('h1')!.textContent = bana.namn;
   r.hidden = false;
+  r.classList.remove('bort');
   rubrikTid = sekunder;
-  setTimeout(() => ljud.duns(), 380);
+  setTimeout(() => ljud.duns(), 250);
 }
 /** Bilden tonas till solljus och tillbaka, när spelet börjar utan kameraåkningen. */
 async function tonaLjus(till: 0 | 1, sekunder: number) {
@@ -152,7 +151,7 @@ function slappOppning() {
 function oppningenKlar() {
   slappOppning();
   lage = 'spel';
-  rubriken();
+  if (rubrikTid <= 0) rubriken();
 }
 async function hoppaOver() {
   laddar = true;
@@ -170,6 +169,13 @@ async function spelaIgen() {
   rubriken();
   vy.glidIn();
   void tonaLjus(0, 1.1);
+}
+/** Skylten lyfter precis innan tiden är slut. */
+function rubrikensGang(dt: number) {
+  if (rubrikTid <= 0) return;
+  rubrikTid -= dt;
+  el('rubrik').classList.toggle('bort', rubrikTid < 0.28);
+  if (rubrikTid <= 0) el('rubrik').hidden = true;
 }
 const rubriken = () => visaRubrik(sparat && sparat.skal > 0 ? 3.5 : 5);
 /** Trädgården ska vara ny redan nu: den syns genom luckan i slutet av öppningen. */
@@ -220,6 +226,10 @@ function handelser() {
     spelaHandelse(h, h.hund !== undefined && HUNDAR[h.hund].storlek === 'liten');
     const m = MOLN[h.typ];
     if (m) vy.varld?.puff(h.x, h.y + 0.4, h.z, ...m);
+    if (h.typ === 'skal') {
+      vy.varld?.strale(h.x, h.y, h.z);
+      vy.varld?.puff(h.x, h.y + 0.6, h.z, '#ffd257', 24, 7);
+    }
     if (h.typ === 'studs' || h.typ === 'groda') vy.varld?.gunga(h.x, h.z);
     if (h.typ === 'godis' || h.typ === 'ben' || h.typ === 'skal' || h.typ === 'yl') ska = true;
     if (h.typ === 'yl') setTimeout(visaSlut, 4500);
@@ -273,11 +283,14 @@ function varv(t: number) {
     if ((tryck && oppning.t > 0.8) || (oppning.flyger && lugnt.matches)) return void hoppaOver();
     if (oppning.flyger) vy.rita(varld, fore, 1, t / 1000, dt, oppning);
     else vy.ritaOppning(oppning);
+    // Skylten landar medan kameran glider fram till sin plats.
+    if (oppning.kvar < 0.9 && rubrikTid <= 0) rubriken();
+    else if (!paus) rubrikensGang(dt);
     if (oppning.slut) oppningenKlar();
     return;
   }
 
-  if (rubrikTid > 0 && (rubrikTid -= dt) <= 0) el('rubrik').hidden = true;
+  if (!paus) rubrikensGang(dt);
   if (framme && !paus) {
     HUND.forEach((i) => {
       const liten = platser.platser[i]?.niva === 'liten';
@@ -288,8 +301,10 @@ function varv(t: number) {
     while (rest >= INST.steg) {
       rest -= INST.steg;
       fore = kopia();
-      const s = las();
+      let s = las();
       if (dator !== null) s[dator] = slaIhop(kompis.las(varld, dator), s[dator]);
+      // Hundarna väntar tills kapitlets skylt är borta.
+      if (rubrikTid > 0) s = [STILLA, STILLA];
       varld.steg([s[0], s[1]]);
     }
   }
@@ -310,10 +325,13 @@ function varv(t: number) {
   }
 }
 requestAnimationFrame(varv);
-// När världen är ritad byts tassarna mot knappar. Trycket släpper också igång ljudet, det är webbläsarens regel.
-setTimeout(() => {
-  const start = el('start'), fortsatt = el<HTMLButtonElement>('fortsatt'), nytt = el<HTMLButtonElement>('nytt');
-  start.querySelector<HTMLElement>('.tassar')!.hidden = true;
+// Skylten, hundarna och sedan tassarna, som till sist byts mot knappar. Trycket släpper också igång ljudet, det är webbläsarens regel.
+void logga.framme.then(async () => {
+  const start = el('start'), tassar = start.querySelector<HTMLElement>('.tassar')!;
+  tassar.classList.add('gar');
+  await new Promise((ja) => setTimeout(ja, INST.laddtid * 1000));
+  const fortsatt = el<HTMLButtonElement>('fortsatt'), nytt = el<HTMLButtonElement>('nytt');
+  tassar.hidden = true;
   start.querySelector<HTMLElement>('.val')!.hidden = false;
   // En klar trädgård har inget kvar att fortsätta med.
   fortsatt.hidden = !sparat || sparat.klar;
@@ -344,7 +362,7 @@ setTimeout(() => {
   };
   fortsatt.onclick = () => koppla(false);
   nytt.onclick = () => koppla(true);
-}, Math.max(300, INST.laddtid * 1000 - performance.now()));
+});
 
 // För automatiska tester och felsökning.
 Object.defineProperty(window, 'tvaNosar', { value: { get varld() { return varld; }, get lage() { return lage; }, get dator() { return dator; }, get oppning() { return oppning; }, info: () => ({ fps, ...vy.info() }), vard, platser, adress, Kompis } });
