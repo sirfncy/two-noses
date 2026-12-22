@@ -45,7 +45,8 @@ const prylar: Pryl[] = [
   // Degmaskinen och kajen
   pryl('sack', 11.6, 0, -308.6, 1, 1.9, 1, -0.4), pryl('tunna', -11.8, 0, -309, 0.85, 1.7, 0), pryl('burk', 10.8, 0, -341.2, 1.1, 2.1, 3), pryl('karameller', -10.8, 0, -343, 1.1, 1.5, 2),
   pryl('tunna', 9.6, 0, -364.4, 0.85, 1.7, 1), pryl('sack', -10.4, 0, -360.6, 1, 1.9, 0, 0.4), pryl('karameller', 11, 0, -353.6, 1.1, 1.5, 0),
-  pryl('lada', -9.6, 0, -377.6, 1.2, 2.2, 0, 0.3), pryl('tunna', -11.6, 0, -383.6, 0.85, 1.7, 1), pryl('sack', 10, 0, -379.2, 1, 1.9, 1, -0.3), pryl('lada', 8.4, 0, -383.4, 1.2, 1.1, 1, -0.4),
+  // Ute på kajen står allt till vänster. Golvet till höger om porten är fritt.
+  pryl('lada', -9.6, 0, -377.6, 1.2, 2.2, 0, 0.3), pryl('tunna', -11.6, 0, -383.6, 0.85, 1.7, 1), pryl('sack', -9, 0, -381.2, 1, 1.9, 1, 0.3), pryl('lada', -8.2, 0, -384.4, 1.2, 1.1, 1, 0.4),
 ];
 
 /** Bommarna på de två banden som går åt var sitt håll. */

@@ -367,12 +367,12 @@ export class Fabriksresan implements Resa {
     this.en('faller', DOFT.faller, () => (spela('svep', { styrka: 0.2, fart: 1.2 }), tonen(1100, 260, 0.36, { typ: 'sine', styrka: 0.14 })));
     this.en('skall', 8.18, () => (ljud.skall(true), liten.ror.skall()));
     HUND.forEach((q, i) => {
-      this.en(`hopp${i}`, q.hopp[0], () => tonen(i ? 200 : 300, i ? 420 : 640, 0.18, { typ: 'sine', styrka: 0.14 }));
+      this.en(`hopp${i}`, q.hopp[0], () => spelaLater({ in: [['tass-sand', i ? 0.36 : 0.26], ['svep', i ? 0.16 : 0.12, 0.02, { fart: i ? 1.15 : 1.4 }]], ton: () => tonen(i ? 200 : 300, i ? 420 : 640, 0.18, { typ: 'sine', styrka: 0.12 }) }));
       this.en(`kupol${i}`, q.hopp[1] + 0.36 + i * 0.05, () => (spela('lucka', { styrka: 0.26, fart: i ? 1.05 : 1.2, langd: 0.35 }), tonen(i ? 300 : 420, i ? 620 : 860, 0.09, { typ: 'sine', styrka: 0.24 })));
       this.en(`fall${i}`, q.ur[0] - 0.28, () => (spela('lucka', { styrka: 0.2, fart: i ? 1.2 : 1.35, langd: 0.3 }), tonen(i ? 620 : 860, i ? 300 : 420, 0.1, { typ: 'sine', styrka: 0.16 })));
-      this.en(`ur${i}`, q.ur[0], () => tonen(i ? 200 : 300, i ? 420 : 640, 0.18, { typ: 'sine', styrka: 0.14 }));
+      this.en(`ur${i}`, q.ur[0], () => spelaLater({ in: [['svep', i ? 0.18 : 0.14, 0, { fart: i ? 1.05 : 1.3 }], ['plask', i ? 0.13 : 0.09, 0.06, { fart: 1.35 }]], ton: () => tonen(i ? 200 : 300, i ? 420 : 640, 0.18, { typ: 'sine', styrka: 0.12 }) }));
     });
-    this.en('tut', UT - 0.05, () => [0, 0.2].forEach((om) => tonen(392, 392, 0.14, { typ: 'square', styrka: 0.05, om })));
+    this.en('tut', UT - 0.05, () => spelaLater({ in: [['tuta', 0.32, 0, { fart: 1.5, langd: 0.15 }], ['tuta', 0.32, 0.2, { fart: 1.5, langd: 0.2 }]], annars: () => [0, 0.2].forEach((om) => tonen(392, 392, 0.14, { typ: 'square', styrka: 0.05, om })) }));
     this.en('skall2', 13.4, () => (ljud.skall(false), stor.ror.skall()));
     this.en('bandet', BANDET.igang, () => spelaLater({ in: [['spak', 0.4, 0, { langd: 0.5 }], ['hydraulik', 0.2, 0.1, { langd: 0.7 }]], annars: ljud.klick, ton: () => tonen(70, 190, 0.5, { typ: 'sawtooth', styrka: 0.08 }) }));
     this.en('remsor', BILD.ivag - 0.12, () => spelaLater({ in: [['svep', 0.34, 0, { fart: 0.9 }], ['svep', 0.26, 0.09, { fart: 1.15 }]], annars: () => [0, 0.08].forEach((om) => brus(0.06, 1200, 0.35, om)) }));
