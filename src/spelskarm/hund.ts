@@ -201,6 +201,9 @@ export class Rorelse {
   private lugn = 0;
   private blick = { sida: 0, upp: 0, lut: 0, till: 0 };
 
+  /** Anropas när ett par tassar slår i marken. Styrkan är högre i full fart och när hunden landar. */
+  tass: ((styrka: number) => void) | null = null;
+
   constructor(private f: ReturnType<typeof figur>, private hangande: boolean, private fro: number) {
     this.t = fro * 3.7;
   }
@@ -220,11 +223,14 @@ export class Rorelse {
     if (this.luft && !h.luft) {
       this.press = 1;
       stot = 9;
+      this.tass?.(1.6);
     }
     if (!this.luft && h.luft) stot = -5;
     this.luft = !!h.luft;
     this.press = Math.max(0, this.press - dt * 5);
+    const steg = Math.floor(this.gang / Math.PI);
     this.gang += dt * INST.rorelse.stegtakt * Math.max(fart, h.knuffar ? 0.5 : 0);
+    if (!h.luft && gar > 0.2 && Math.floor(this.gang / Math.PI) !== steg) this.tass?.(0.45 + 0.55 * gar);
     this.skallTid += dt;
     this.gravTid += dt;
     const graver = klam01(this.gravTid / 0.06) * klam01((INST.handling.gravTid + 0.12 - this.gravTid) / 0.14);
@@ -373,6 +379,11 @@ export class Hund {
     this.bubbla.renderOrder = 3;
     this.bubbla.visible = false;
     scen.add(this.f.g, this.m, this.ring.g, this.bubbla);
+  }
+
+  /** Vad som ska låta när tassarna slår i marken. */
+  set tass(f: (styrka: number) => void) {
+    this.ror.tass = f;
   }
 
   /** Munnen öppnas i ett skall, utan vågen på marken. */
