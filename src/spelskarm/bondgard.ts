@@ -4,7 +4,7 @@ import { brus } from '../karaktarer/pals';
 import { angsblomma, blomform, boll, cyl, farga, ihop, lada, malat, markfarg, pa, ring, ror, sak, slump, stra, svarv, vattenfarg, type Farg } from './former';
 import { djuren, honsen, type Ruta } from './gardsdjur';
 import { ljud } from './ljud';
-import { bokstam } from './skog';
+import { bokstam, lovtuva } from './skog';
 import type { Pensel, Varldsvy } from './varldsvy';
 
 /** Gården vid sidan av åkern: ladugården, planen med hönsen och pumpen, och hagen med gärdsgård runt. */
@@ -169,14 +169,8 @@ export function gardsgard(punkter: [number, number][]): G[] {
 }
 /** Ett äppelträd: knotig stam med grenar, och en krona av klungor med ljusa toppar och mogna äpplen. */
 function appeltrad(): G[] {
-  const c = new THREE.Color(), klungor: [number, number, number, number][] = [[0, 4.4, 0, 1.55], [1.35, 3.75, 0.35, 1.15], [-1.4, 3.85, 0.2, 1.2], [0.3, 3.6, 1.15, 1.05], [-0.2, 3.7, -1.2, 1.1], [0.75, 4.9, 0.3, 0.95], [-0.8, 4.95, -0.1, 0.95]];
-  const lov = klungor.map(([x, y, z, r], n) => {
-    // Kanten är tuvig, som penseldrag av löv.
-    const g = new THREE.IcosahedronGeometry(r, 3), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) { const v = [p.getX(i), p.getY(i), p.getZ(i)] as const, k = 1 + 0.2 * (brus(v[0] * 2.6 + n * 5, v[1] * 2.6, v[2] * 2.6) - 0.5) + 0.12 * (brus(v[0] * 6, v[1] * 6 + n, v[2] * 6) - 0.5); p.setXYZ(i, v[0] * k, v[1] * k * 0.86, v[2] * k); }
-    g.computeVertexNormals();
-    return farga(g, (px, py, pz) => { const q = py / r + (brus(px * 3 + n, py * 3, pz * 3) - 0.5) * 0.9; return c.set(q > 0.42 ? '#a9d264' : q > -0.15 ? '#79b44a' : '#4f8f3a'); }).translate(x, y, z);
-  });
+  const klungor: [number, number, number, number][] = [[0, 4.4, 0, 1.55], [1.35, 3.75, 0.35, 1.15], [-1.4, 3.85, 0.2, 1.2], [0.3, 3.6, 1.15, 1.05], [-0.2, 3.7, -1.2, 1.1], [0.75, 4.9, 0.3, 0.95], [-0.8, 4.95, -0.1, 0.95]];
+  const lov = klungor.map(([x, y, z, r], n) => lovtuva(r, n, ['#4f8f3a', '#79b44a', '#a9d264']).translate(x, y, z));
   const applen = Array.from({ length: 16 }, (_, i) => { const [x, y, z, r] = klungor[i % 7], a = slump(i, 1) * 2 * P, h = slump(i, 2) * 1.1 - 0.65, q = Math.sqrt(1 - h * h) * r * 1.02; return pa(boll(0.16, i % 5 ? '#e23b2e' : '#ffb03b', 7), x + Math.cos(a) * q, y + h * r * 0.86, z + Math.sin(a) * q); });
   return [...bokstam(3.3, 0.4, 3, '#9a7d63', 0.6), ...[[1.2, 3.5, 0.3], [-1.2, 3.6, 0.1], [0.2, 3.5, -1]].map(([x, y, z]) => ror([[0, 2.2, 0], [x * 0.45, 2.8, z * 0.45], [x, y, z]], 0.13, '#8c7058', 5, 6)), ...lov, ...applen, ...[[1.6, 1.1], [-1.1, 1.7], [0.7, -1.5]].map(([x, z]) => pa(boll(0.15, '#e23b2e', 7), x, 0.12, z))];
 }

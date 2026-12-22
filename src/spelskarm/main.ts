@@ -129,13 +129,13 @@ addEventListener('resize', () => (visat = ''));
 const provyta = new URLSearchParams(location.search).get('bana') === 'yta';
 type Namn = Pick<Bana, 'nr' | 'namn'>;
 /** Scenen före varje kapitel. Det första har öppningen i stället. */
-const RESOR: Record<string, new (k: typeof HUNDAR) => Resa> = { 'Kapitel 2': Resan };
+const RESOR: Record<string, new (k: typeof HUNDAR, varld: Varld, vy: Vy) => Resa> = { 'Kapitel 2': Resan };
 type Lage = 'start' | 'oppning' | 'spel' | 'resa';
 let lage: Lage = provyta ? 'spel' : 'start';
 /** Fortsätt leder mitt in i ett kapitel, eller till nästa när det förra är klart. */
 const forra = provyta ? null : hamta(), mittI = forra && !forra.klar ? kapitel(forra.bana) : undefined, efter = forra?.klar ? nastaKapitel(forra.bana) : undefined;
 let bana: Bana = provyta ? yta : mittI ?? KAPITEL[0], sparat: Sparat | null = mittI ? forra : null;
-let varld: Varld, fore: HundLage[] = [], rest = 0, oppning: Oppning | null = null, resa: Resa | null = null, resmal: Namn = bana, resaOm = 0, rubrikTid = 0, slutTid = 0, laddar = false, framme = false;
+let varld: Varld, fore: HundLage[] = [], rest = 0, oppning: Oppning | null = null, resa: Resa | null = null, resaOm = 0, rubrikTid = 0, slutTid = 0, laddar = false, framme = false;
 let sist = performance.now();
 const kopia = () => varld.hundar.map((h): HundLage => ({ ...h }));
 
@@ -156,7 +156,7 @@ async function bytVarld(b: Bana, s: Sparat | null) {
   laddar = forut;
 }
 
-function visaRubrik(sekunder: number, { nr, namn }: Namn = bana) {
+function visaRubrik(sekunder: number, { nr, namn } = bana) {
   const r = el('rubrik');
   r.querySelector('p')!.textContent = nr;
   r.querySelector('h1')!.textContent = namn;
@@ -168,6 +168,7 @@ function visaRubrik(sekunder: number, { nr, namn }: Namn = bana) {
 /** Bilden tonas till solljus och tillbaka, när spelet börjar utan kameraåkningen. */
 async function tonaLjus(till: 0 | 1, sekunder: number) {
   const l = el('ljus'), fran = Number(l.style.opacity || 0);
+  if (!till) l.classList.remove('bygger');
   l.style.opacity = String(till);
   if (fran !== till) await l.animate([{ opacity: fran }, { opacity: till }], { duration: sekunder * 1000, easing: 'ease-in-out' }).finished;
 }
@@ -176,6 +177,7 @@ async function tackMedLjus(nasta: Lage) {
   const fran = lage;
   lage = nasta;
   laddar = true;
+  el('ljus').classList.add('bygger');
   if (fran !== 'start') return tonaLjus(1, 0.5);
   el('ljus').style.opacity = '1';
   await new Promise((ja) => setTimeout(ja, 650));
@@ -209,51 +211,48 @@ async function hoppaOver() {
 let skyltVisad = false;
 async function startaResa(till: Namn) {
   await tackMedLjus('resa');
-  resa = new RESOR[till.nr](HUNDAR);
-  resmal = till;
-  el('slut').hidden = true;
+  // Scenen slutar i kapitlet. Därför byggs det redan nu och ritas en gång, så att inget hackar när kameran åker in i det.
+  await bytVarld(KAPITEL.find((b) => b.nr === till.nr)!, null);
+  resa = new RESOR[till.nr](HUNDAR, varld, vy);
+  vy.rita(varld, fore, 1, sist / 1000, 0);
   skyltVisad = false;
   tangenter.glom();
   resa.steg(0, innerWidth, innerHeight);
   vy.ritaScen(resa);
+  await new Promise((ja) => requestAnimationFrame(ja));
   laddar = false;
+  sist = performance.now();
   void tonaLjus(0, 0.7);
 }
 /** Vem som helst kan hoppa över, men inte av misstag direkt efter ylet. Då syns bara slutet. */
 async function hoppaOverResan() {
   laddar = true;
   await tonaLjus(1, 0.25);
-  resa?.hoppa();
+  resa?.hoppa(lugnt.matches);
   laddar = false;
   void tonaLjus(0, 0.5);
 }
-function resansGang(r: Resa, dt: number, paus: boolean, tryck: boolean) {
-  if (tryck && r.t > 3 && !r.skylt) void hoppaOverResan();
+function resansGang(r: Resa, dt: number, t: number, paus: boolean, tryck: boolean) {
+  // Kameraåkningen in i kapitlet hoppas över för den som har bett datorn om mindre rörelse.
+  if ((tryck && r.t > 3 && !r.skylt) || (r.ankomst && lugnt.matches && !r.skylt)) return void hoppaOverResan();
   if (paus) ljud.motor(0, 0);
   else r.steg(dt, innerWidth, innerHeight);
-  vy.ritaScen(r);
+  if (r.ankomst) vy.rita(varld, r.ankomst.fore, 1, t / 1000, paus ? 0 : dt, r.ankomst);
+  else vy.ritaScen(r);
   if (r.skylt && !skyltVisad) {
     skyltVisad = true;
-    visaRubrik(r.langd - r.t - 0.4, resmal);
+    rubriken();
   }
   if (!paus) rubrikensGang(dt);
-  if (r.slut) void resanKlar();
+  if (r.slut) resanKlar();
 }
-/** Resan slutar i solljus. När det har lagt sig står hundarna i det nya kapitlet. */
-async function resanKlar() {
-  const nytt = KAPITEL.find((b) => b.nr === resmal.nr);
-  // Kapitlet är inte byggt än.
-  if (!nytt) return tillStart();
-  laddar = true;
-  await tonaLjus(1, 0.8);
+/** Scenen slutar i kapitlet, med kameran bakom hundarna. Då är det bara att spela vidare. */
+function resanKlar() {
   slappResa();
-  await bytVarld(nytt, null);
+  fore = kopia();
+  rest = 0;
   lage = 'spel';
   tangenter.glom();
-  vy.glidIn();
-  sist = performance.now();
-  laddar = false;
-  void tonaLjus(0, 1.1);
 }
 function slappResa() {
   resa?.stang();
@@ -351,7 +350,7 @@ function slutetsGang(dt: number) {
 
 /** Allt som hände i reglerna blir ljud, ett litet moln och ibland en sparning. */
 const MOLN: Partial<Record<string, [string, number, number]>> = {
-  blomma: ['#ffd257', 8, 3], plums: ['#d6f7ff', 16, 5], bubbla: ['#ffffff', 10, 3], knuffklar: ['#d6f7ff', 14, 4], morot: ['#8a5f30', 12, 4], godis: ['#ffd257', 5, 2.5], ben: ['#ffd257', 24, 6],
+  blomma: ['#ffd257', 8, 3], plums: ['#d6f7ff', 16, 5], torrt: ['#d8b27a', 18, 4], bubbla: ['#ffffff', 10, 3], knuffklar: ['#d6f7ff', 14, 4], morot: ['#8a5f30', 12, 4], godis: ['#ffd257', 5, 2.5], ben: ['#ffd257', 24, 6],
   skal: ['#cfeefa', 8, 3.5], studs: ['#ffffff', 8, 3], pol: ['#7a5230', 4, 3], grav: ['#80522e', 10, 5], fynd: ['#ffd257', 14, 5], rulla: ['#6f4728', 14, 5], landat: ['#ffffff', 16, 4], avfard: ['#d6f7ff', 14, 4], valter: ['#8fd257', 14, 4], sak: ['#4d8fd6', 20, 5], kastas: ['#fff6dc', 14, 6], kullerbytta: ['#e6cf9c', 14, 4], yl: ['#ffd257', 40, 7], duns: ['#6fc045', 8, 3],
   bro: ['#d6f7ff', 18, 5], paplats: ['#c9a06a', 14, 4], vipp: ['#d8c08e', 10, 3.5], vippkast: ['#fff6dc', 10, 4],
   motor: ['#8f8a94', 14, 3.5], koppla: ['#f2a91e', 14, 4], byt: ['#fff6dc', 8, 3], skop: ['#80522e', 16, 5], lass: ['#b8ac98', 16, 4.5], tipp: ['#b8ac98', 34, 6], rortag: ['#80522e', 12, 5], rorlagt: ['#c08a55', 18, 5], ryck: ['#6b4226', 22, 5], lyfte: ['#6b4226', 18, 4], maskinklar: ['#ffd257', 26, 6],
@@ -434,7 +433,7 @@ function varv(t: number) {
   }
 
   if (resa) {
-    resansGang(resa, dt, paus, las().some((s) => s.hopp + s.formaga > 0) && !paus);
+    resansGang(resa, dt, t, paus, las().some((s) => s.hopp + s.formaga > 0) && !paus);
     visaSkatt();
     return;
   }

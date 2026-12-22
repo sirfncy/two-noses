@@ -16,7 +16,7 @@ export interface Block {
   /** En rund kropp i stället för en låda. Då är b bredden tvärs över. */
   rund?: boolean;
   /** Vad en hylla är för något. Utan det är den en klippa. */
-  form?: 'stubbe' | 'sten' | 'torn' | 'bal' | 'balar' | 'trumma' | 'lador' | 'ror' | 'pumpa';
+  form?: 'stubbe' | 'sten' | 'torn' | 'bal' | 'balar' | 'rulle' | 'bjork' | 'ronn' | 'trumma' | 'lador' | 'ror' | 'pumpa';
 }
 /** Boet är en ring av väggar: radien till väggens mitt och hur tjock den är. Hålet vetter mot kameran. */
 export const BO = { r: 2.05, tjock: 0.5 } as const;
@@ -33,7 +33,7 @@ export interface Blomma {
   r: number;
   /** Sekunder den är öppen när någon har väckt den. */
   tid: number;
-  /** Vems knapp som väcker den. Skallarens blommor är blå med våg, klibbarens är bärnsten med droppe. */
+  /** Vems knapp som väcker den. Skallarens blommor är blå, klibbarens är gula. */
   vackare?: 'skall' | 'klibb';
   /** Blommor med samma rot hålls öppna tillsammans. */
   rot?: string;
@@ -83,7 +83,8 @@ export interface Vipp {
   sida: -1 | 1;
   till: [number, number, number];
 }
-export interface Port { knapp: { x: number; z: number; r: number }; block: Block }
+/** `vem` är hunden som plattan har samma färg som. För den andra händer ingenting. */
+export interface Port { knapp: { x: number; z: number; r: number; vem: 'skall' | 'klibb' }; block: Block }
 /** hur: vems platta som vattnar den, eller att den grävs fram. */
 export interface Morot { x: number; z: number; r: number; topp: number; hur: 'liten' | 'stor' | 'grav' }
 /** Varje hund har sin egen platta. Den drar ner kannans pip med ett rep och vattnar hundens egen morot. */

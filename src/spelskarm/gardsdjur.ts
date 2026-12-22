@@ -12,10 +12,10 @@ export type Ruta = [x0: number, x1: number, z0: number, z1: number];
 const P = Math.PI, klam = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), narmare = (v: number) => Math.atan2(Math.sin(v), Math.cos(v));
 
 /** Alla delar av ett djur i samma form. Det lilla, som ögonen, får ingen kontur. */
-const rena = (g: G, kant = true) => kantad(g, kant ? 1 : 0);
+export const rena = (g: G, kant = true) => kantad(g, kant ? 1 : 0);
 const speglad = (lista: Klot[]): Falt => { const q = klotfalt(lista); return (x, y, z) => q(Math.abs(x), y, z); };
-const kropp = (lista: Klot[], steg: number, farg: (x: number, y: number, z: number) => string) => mala(nat(speglad(lista), ruta(lista, true), steg), farg);
-const ogonen = (x: number, y: number, z: number, r: number) => [-1, 1].flatMap((s) => [pa(boll(r, '#fffdf4', 7), s * x, y, z, [0, s * 0.5, 0], [0.8, 1.1, 0.7]), pa(boll(r * 0.62, '#1b161c', 6), s * (x + r * 0.12), y, z + r * 0.5, [0, s * 0.5, 0], [0.8, 1.1, 0.6]), pa(boll(r * 0.22, '#ffffff', 4), s * x + r * 0.3, y + r * 0.4, z + r * 0.95)]).map((g) => rena(g, false));
+export const kropp = (lista: Klot[], steg: number, farg: (x: number, y: number, z: number) => string) => mala(nat(speglad(lista), ruta(lista, true), steg), farg);
+export const ogonen = (x: number, y: number, z: number, r: number) => [-1, 1].flatMap((s) => [pa(boll(r, '#fffdf4', 7), s * x, y, z, [0, s * 0.5, 0], [0.8, 1.1, 0.7]), pa(boll(r * 0.62, '#1b161c', 6), s * (x + r * 0.12), y, z + r * 0.5, [0, s * 0.5, 0], [0.8, 1.1, 0.6]), pa(boll(r * 0.22, '#ffffff', 4), s * x + r * 0.3, y + r * 0.4, z + r * 0.95)]).map((g) => rena(g, false));
 
 interface Art {
   kropp: G;

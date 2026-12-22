@@ -26,7 +26,6 @@ export const kada: Karaktar = {
   hopphojd: 1.6,
   farg: '#f2a91e',
   ljusFarg: '#ffdf9a',
-  form: 'droppe',
   pals: { bas: '#4a3f3b', mork: '#1d191b', brun: '#b9602c', ljus: '#fffaf2', nos: '#2b2123', oga: '#9c6a2e' },
   ansikte: { oron: 'vikta', blas: 'bred', ogonflack: false, nosprick: true },
   figur: {

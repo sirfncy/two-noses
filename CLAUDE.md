@@ -7,7 +7,7 @@ Samarbetsspel i 3D för två. Spelskärmen är en dator eller tv, telefonerna ä
 ## Regler som alltid gäller (MANUS: "Regler som alltid gäller")
 
 - Varje hinder kräver båda hundarna. Ingen väntar mer än 10 sekunder. Ingen kan förlora.
-- Allt viktigt går att förstå utan att läsa. Färg har alltid också en form: våg för Echo, droppe för Kåda.
+- Allt viktigt går att förstå utan att läsa. Färgen visar vem: blått är Echo och gult är Kåda, och båda färgerna i var sin halva betyder att vem som helst kan. Inga ikoner för hundarna (beslutat 22 december 2026, ersätter vågen och droppen i manuset). Byt inte de två färgerna, de går att skilja åt även för den som är färgblind.
 - Text på spelskärmen är minst 40 px vid 1080p. Inget blinkar snabbare än 3 gånger per sekund.
 - Gratis hela vägen: inga konton, köp eller betaltjänster. Inget hämtas från andra sajter under spel. Nya bibliotek skrivs in i `LICENSER.md`.
 - Bygg nya världar med grå klossar först. En etapp i taget.
@@ -17,17 +17,18 @@ Samarbetsspel i 3D för två. Spelskärmen är en dator eller tv, telefonerna ä
 - `src/installningar.ts` – alla värden som ska gå att justera.
 - `src/regler/` – spelreglerna. Ingen grafik, inget DOM, fasta steg på 1/60 s. Samma tryck ger samma resultat.
 - `src/regler/kompis.ts` – datorstyrd medspelare. Tar den hund som saknar spelare så snart en spelare finns. Den som styr med tangenterna räknas också som spelare, överallt. Tangenterna styr bara Kåda (pilarna, mellanslag, E), aldrig Echo. Den börjar inte med ett pussel förrän spelaren har varit nära en stund (`borjaNara`, `borjaEfter`). Ska få lära sig varje ny pusselbit.
-- `src/regler/maskiner.ts` – maskinerna för två och jättepumpans bana (`Rull`), utan fysik och bild. `MaskinLage.mal()` säger vart den som kör ska och hur redskapet ska vara. Pilarna i bilden och datorns hund läser samma svar.
-- `src/varldar/` – banorna som data. `index.ts` har kapitlen i ordning (`KAPITEL`, bara de färdiga) och `delar.ts` det som flera banor använder. Kapitel 2 heter Gården, men filen och id:t är `storbygget`, för sparningens skull. `?bana=yta` öppnar den tomma ytan från etapp 1, som flera webbläsartester använder.
+- `src/regler/maskiner.ts` – maskinerna för två och jättepumpans bana (`Rull`), utan fysik och bild. `MaskinLage.mal()` säger vart den som kör ska och hur redskapet ska vara. Pilarna i bilden och datorns hund läser samma svar. Plogen är ledad och släpar efter traktorn.
+- `src/varldar/` – banorna som data. `index.ts` har kapitlen i ordning (`KAPITEL`, bara de färdiga) och `delar.ts` det som flera banor använder. Kapitel 2 heter Traktoråkern, men filen och id:t är `storbygget`, för sparningens skull. `?bana=yta` öppnar den tomma ytan från etapp 1, som flera webbläsartester använder.
 - `src/karaktarer/` – en datafil per karaktär, även utseendet (`figur`). Fråga efter förmåga eller storlek, aldrig efter namn.
 - `src/natverk/` – `lank.ts` är gränssnittet, `peerjs.ts` och `trystero.ts` tjänsterna, `vard.ts` spelskärmens ände, `klient.ts` telefonens.
 - `src/spelskarm/`, `src/kontroll/` – de två sidorna. Bara här finns grafik och DOM.
 - `src/spelskarm/former.ts` – den målade bilderboksstilen: material, konturer och former. Allt i 3D ska gå genom `sak()`, `malat` och `kontur()`.
 - `src/spelskarm/hund.ts` och `mjuk.ts` – hundarnas former och rörelser (`Rorelse`). `manniskor.ts` och `oppning.ts` är husse, matte, barnet och öppningsscenen, `vagring.ts` förmågornas våg, `logga.ts` hundarna på startskärmen, `djur.ts` humlan och grodan, `spar.ts` tassarna som visar vägen, `handske.ts` och `fordon.ts` saker som både banorna och scenerna använder. `klippor.ts` har klippor, stenar och boet, en ihålig stubbe (måtten står i `BO` i `bana.ts`).
 - `src/spelskarm/varldsvy.ts` – banan i bild. Större saker har egna filer som tar emot vyn: `ringar.ts` (så här trycker man), `stenvy.ts` (stenar och krukor att putta), `hoppsvamp.ts`, `vattning.ts` och `hinder.ts` (växterna i flygturen). `slang.ts` är en slang som ändrar form i varje bild: svansen i `svans.ts`, rep och slangar.
-- `src/spelskarm/landskap.ts` – himlen, kullarna och färgerna för varje `miljo` (`LANDSKAP`). Det som växer och ligger bredvid vägen: `tradgard.ts` i kapitel 1, `aker.ts`, `bygget.ts`, `bondgard.ts` (ladugården, pumpen och hagarna) och `gardsdjur.ts` i kapitel 2, `skog.ts` vid skogskanten.
-- `src/spelskarm/maskinvy.ts` – maskinerna i bild, med formerna i `maskinform.ts`. `Flock` ritar allt som är likadant, som hjulen och ögonen på alla maskiner, i ett ritanrop. `pilar.ts` är pilarna, `pumpvy.ts` jättepumpan, `halm.ts` höbalarna, `avsatser.ts` det man klättrar på, `bevattning.ts` fårorna och vattnet, `rok.ts` rök och damm.
-- `src/spelskarm/resan.ts` – scenen mellan kapitel 1 och 2. Varje nytt kapitel börjar med en egen scen. En scen är en `Resa` (se `vy.ts`) med egen kamera och skrivs in i `RESOR` i `main.ts`. När den är slut går spelet vidare in i kapitlet, eller till startskärmen om kapitlet inte är byggt. Alla tider ligger överst i filen och hundarnas vägar i `VAGAR`.
+- `src/spelskarm/landskap.ts` – himlen, kullarna och färgerna för varje `miljo` (`LANDSKAP`). Det som växer och ligger bredvid vägen: `tradgard.ts` i kapitel 1, `aker.ts`, `bygget.ts`, `bondgard.ts` (ladugården, pumpen och hagarna), `gardsdjur.ts` och `ankor.ts` i kapitel 2, `skog.ts` vid skogskanten (`lovtuva` är lövverket på alla träd).
+- `src/spelskarm/maskinvy.ts` – maskinerna i bild, med formerna i `maskinform.ts`. `Flock` ritar allt som är likadant, som hjulen och ögonen på alla maskiner, i ett ritanrop. `pilar.ts` är pilarna, `pumpvy.ts` jättepumpan, `halm.ts` höbalarna, `avsatser.ts` det man klättrar på, `bevattning.ts` röret, kanalen och vattnet, `kanal.ts` hålet i marken som plogen gräver (en bild av hela åkern som markens färg och form läser), `rok.ts` rök och damm.
+- `src/spelskarm/resan.ts` – scenen mellan kapitel 1 och 2. Varje nytt kapitel börjar med en egen scen. En scen är en `Resa` (se `vy.ts`) med egen kamera och skrivs in i `RESOR` i `main.ts`. Alla tider ligger överst i filen och hundarnas vägar i `VAGAR`.
+- En scen slutar i kapitlets egen värld, utan klipp. Kapitlet byggs innan scenen börjar, och `ankomst.ts` flyttar kapitlets riktiga maskin, hundar och kamera (`Flygtur`) tills allt står precis där spelet börjar (`stang()`). `vy.film` gömmer ringar och pilar så länge. Kameran åker mellan nyckelbilder i `kameravag.ts`.
 
 ## Gränssnittets stil
 
@@ -41,10 +42,11 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Knappen är en handlingsknapp: `Varld.handling()` avgör vad den gör där hunden står (gräva vid en jordhög, rulla sig i lera, annars förmågan). Nya handlingar läggs till där. Bilden på telefonen byts aldrig, spelarna tittar på tv:n. Lägg inga högar eller pölar nära ett pussel, det testas.
 - Det som går att använda ska röra sig lite när en hund som kan använda det är nära: `lockar()` i `varldsvy.ts`.
 - Ordningen på godiset i en bana får inte ändras, sparningen pekar ut det med nummer. Det ligger en vattenskål per ö, aldrig fler. Ändras skålarna behövs en ny version av sparningen, se `GAMLA_SKALAR` i `sparning.ts`.
-- Ringen runt en sak visar hur man trycker (`Ring` i `ringar.ts`): hel och tjock = håll inne, tunn som pulserar = ett tryck, delad i bitar = ett tryck per bit. Färgen och formen visar vems tur det är: våg för Echo, droppar för Kåda, guld utan form för båda. En tass på marken (`tassmarke`) betyder stå här. Droppen får inte betyda något annat än Kåda. Ringen under varje hund är helt rund.
+- Ringen runt en sak visar hur man trycker (`Ring` i `ringar.ts`): hel och tjock = håll inne, tunn som pulserar = ett tryck, delad i bitar = ett tryck per bit. Färgen visar vems tur det är (`VEMFARG`, `halvor`). En tass på marken (`tassmarke`) betyder stå här. Ringen under varje hund är helt rund.
+- Det som går att putta har ett band med prickar i färgen på den hund som kan putta det. Behövs båda är det två band.
 - Kåda håller fast med svansen, så länge knappen är nere. Reglerna vänder hunden bakåt mot saken (`greppunkt` i `varld.ts`) och `svans.ts` ritar svansen dit (`fastpunkt` i `varldsvy.ts`).
 - Pilar: en pil i en ring betyder tryck, med spaken eller knappen, så flyttas redskapet dit pilen pekar. En pil utan ring betyder hit eller ditåt (`Visare` i `pilar.ts`). De ritas framför allt annat, för marken bakom en maskin syns inte.
-- Blommorna öppnas av den hund som har samma färg och form: `vackare` i banan, `VACKT` i bilden. Variera vem som öppnar.
+- Blommorna öppnas av den hund som har samma färg: `vackare` i banan, `VACKT` i bilden. Variera vem som öppnar.
 - En blomma som snart stänger fälls ihop i tre ryck, bleknar och visar ringen för den som kan väcka den igen. Inget blinkar.
 - `direkt` på ett moment låter datorns hund hjälpa till på en gång, utan att vänta in spelaren.
 - Lägg aldrig samma sten två gånger. `rundel()` i `delar.ts` ger en stubbe, en rund sten eller ett stentorn (`form` på blocket, ritas i `klippor.ts`), och sättet att ta sig upp ska också variera: hoppa, studsa på en svamp, ställa en kruka emellan eller bli uppkastad av gungbrädan.
@@ -54,7 +56,8 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - `farja` på en tung sak gör den till en båt (`Varld.farjan`): den glider ner i vattnet av sig själv den sista biten (`glid`), ligger still tills båda hundarna är på och åker sedan över av sig själv på `INST.batTid`. Under färden är `HundLage.ombord` båtens id, på humlan `'humla'`.
 - Stenar med `fri` rullar åt det håll man puttar (`bumling.ts`). Hamnar en i vattnet är vägen ändå öppen, och den kan aldrig rulla tillbaka och stänga den.
 - `hopp` på en svamp gör den till en hoppsvamp: när båda har studsat ihop kastar den högt för alla. I trädgården måste man använda den för att komma över det höga gräset, och tre ben hänger i en båge ovanför den.
-- En maskin (`maskiner` i banan) är en lista av `delar` att göra i ordning. Skallet startar den, klibbet kopplar på redskapet och sedan hoppar båda upp av sig själva. `byt` låter hundarna byta plats. Är redskapet i fel läge stannar maskinen och väntar, så att ingen kan misslyckas. När jobbet är klart parkerar den på `slut`: lägg den platsen vid sidan av, så att den inte skymmer nästa pussel.
+- En maskin (`maskiner` i banan) är en lista av `delar` att göra i ordning. Skallet startar den, klibbet kopplar på redskapet och sedan hoppar båda upp av sig själva. `byt` låter hundarna byta plats, men bara på grävmaskinen: Kåda kör alltid traktorn och Echo alltid hjullastaren. `sjalv` är maskiner som gör hela jobbet själva när båda har hoppat upp. Är redskapet i fel läge stannar maskinen och väntar, så att ingen kan misslyckas. När jobbet är klart parkerar den på `slut`: lägg den platsen vid sidan av, så att den inte skymmer nästa pussel.
+- Plogen lyfts av sig själv när traktorn kör ifrån spåret och går att sänka igen på det. `aven` är platser bredvid spåret där den ändå får gräva. Traktorn kan aldrig köra ner i den färdiga kanalen. Hindren på åkern (`PA_AKERN`) är både block och `hinder` för traktorn, så att de alltid är på samma plats.
 - `rull` är jättepumpan. Den rullar så fort båda är uppe, fortare ju fler som springer, och hjälper till om den står still vid en höbal (`INST.rull`).
 - Det som hör till gården (`gard`) ligger alltid utanför banan, det testas. Där går ingen in.
 - Den som knuffar hoppar aldrig av sig själv, och en kompis som redan står vid sitt mål går inte runt en häck.
@@ -62,14 +65,14 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Den som knuffar rakt nog hålls mitt bakom saken (`knuff` i `varld.ts`), annars glider man av den runda formen.
 - Skall och klibb når lika långt: `INST.forma.radie`. Vågen på marken visar exakt den räckvidden.
 - Hundarna går upp på allt som är högst 0,3 m per steg. Ge det som syns en kropp i `varld.ts`, annars springer de rakt igenom.
-- Dimman (`INST.dimma`) styr också vad som ritas. Håll varje bild under 200 ritanrop och 800 000 trianglar. Långa saker som står still läggs med `remsa()` i `former.ts`, som bara ritar biten som syns. Lågt och smått får `utanSkugga()`. Flera delar kan dela på en kontur: ge varje del sin tjocklek med `kantad()` och slå ihop dem med `ihop()`. Många likadana saker blir en `InstancedMesh`.
+- Dimman (`INST.dimma`) styr också vad som ritas. Håll varje bild under 200 ritanrop och 800 000 trianglar. Långa saker som står still läggs med `remsa()` i `former.ts`, som bara ritar biten som syns. Bilden slutar en bit framför kameran (`nederkant` i `varldsvy.ts`), men skuggor ritas även därifrån. Lågt och smått får `utanSkugga()`. Flera delar kan dela på en kontur: ge varje del sin tjocklek med `kantad()` och slå ihop dem med `ihop()`. Många likadana saker blir en `InstancedMesh`.
 - Block kan vridas (`vrid` i `Block`). Fråga `kanterna(block)` efter ytterkanterna, räkna dem aldrig själv.
 - `tester/oppning.test.ts` mäter att husse, matte och barnet inte skär i dörren, hundarna eller varandra. Kör den när scenen ändras.
 - Öppningen slutar i en kameraåkning utan klipp: `Vy.rita` ritar trädgården först och hallen ovanpå, så att den syns genom luckan. `Varldsvy.gard` är gräsmattan bakom starten och syns bara då. Ändras startplatsen måste `PLATS` i `oppning.ts` ses över.
 - Vinden: `vajande()` i `former.ts` ger en form hörnvärdet `vaj`. `ihop()` fyller i noll för det som står still.
 - `.malad` i `src/bas.css` är den gula målade bakgrunden, samma på startskärmen och telefonen.
 - Hundarna står stilla så länge kapitelskylten syns (`rubrikTid`). Skylten landar i slutet av kameraåkningen.
-- `tester/resan.test.ts` mäter att hundarna inte skär i staketet eller traktorn. Kör den när scenen ändras.
+- `tester/resan.test.ts` mäter att hundarna inte skär i staketet eller traktorn, och att allt står på sin plats när kapitlet börjar. Kör den när scenen eller åkern ändras.
 - Efter ylet visas slutskärmen (`visaSlut`, `slutetsGang` i `main.ts`) mitt i bilden medan hundarna är kvar i kapitlet: godiset av 100 räknas upp med ett ben vid 30, 60 och 90 (`INST.benEfter`). Först när det är räknat växer rutan nedåt och en mätare med texten Nästa kapitel kommer fram. Kameran lutar uppåt så länge (`Vy.skylt`), så att hundarna syns under skylten. När den är full börjar resan av sig själv (tiderna i `INST.slut`). Ingen knapp, och ingen väg att göra om ett klart kapitel.
 - Handsken har två ringar, en för varje hund, och aldrig någon text.
 - Tassar på marken som visar vägen (`spar.ts`) syns först efter 45 sekunder utan framsteg, och då bara 6 sekunder åt gången (`INST.hjalp`).

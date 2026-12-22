@@ -6,7 +6,7 @@ import { angsblomma, benform, boll, cyl, farga, glsl, hud, ihop, lada, malat, ma
 import { sten } from './klippor';
 import type { Pensel, Varldsvy } from './varldsvy';
 
-/** Det som maskinerna bygger i Gården: grushögen, bron av grus, silon, vallen med rören och majsen som spärrar vägen. */
+/** Det som maskinerna bygger i Traktoråkern: grushögen, bron av grus, silon, vallen med rören och majsen som spärrar vägen. */
 type G = THREE.BufferGeometry;
 type P3 = [number, number, number];
 const P = Math.PI, klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mjuk = (v: number) => v * v * (3 - 2 * v);

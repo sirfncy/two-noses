@@ -1,37 +1,33 @@
 import * as THREE from 'three';
 import type { Karaktar } from '../karaktarer';
-import { angsblomma, blomform, boll, cyl, farga, ihop, lada, malat, pa, piller, ring, sak, slump, storblad, stra, tiden, vajande } from './former';
+import { LED, LYFT } from '../regler/maskiner';
+import type { Varld } from '../regler/varld';
+import { Ankomst, notform } from './ankomst';
+import { angsblomma, blomform, boll, cyl, farga, ihop, lada, malat, pa, ring, sak, slump, storblad, stra, tiden, vajande } from './former';
 import { byggGravare, byggTraktor } from './fordon';
 import { byggHandske } from './handske';
 import { figur, Rorelse } from './hund';
+import { blanda, blanda3 as mix3, klam, mellan, mjuk, type P3 } from './kameravag';
 import { ljud } from './ljud';
+import { DRAG, dragform, plogform } from './maskinform';
 import { Rok } from './rok';
 import { STAKET, Staket } from './staket';
-import type { Resa } from './vy';
+import type { Resa, Vy } from './vy';
 
 type G = THREE.BufferGeometry;
-type P3 = readonly [number, number, number];
 const P = Math.PI;
-const klam = (v: number) => Math.max(0, Math.min(1, v));
-/** 0 före a, 1 efter b, mjukt däremellan. */
-const mjuk = (t: number, a: number, b: number) => { const f = klam((t - a) / (b - a)); return f * f * (3 - 2 * f); };
-/** Upp vid a, ner igen vid b. */
-const mellan = (t: number, a: number, b: number, mjukt = 0.3) => mjuk(t, a, a + mjukt) * (1 - mjuk(t, b - mjukt, b));
-const blanda = (a: number, b: number, f: number) => a + (b - a) * f;
 
-/** När varje bild börjar, i sekunder: ylet, staketet, ut på åkern, ögonen i mörkret, hoppa upp, skallet och iväg. */
+/** När varje bild börjar, i sekunder: ylet, staketet, ut på åkern, ögonen i mörkret, hoppa upp, skallet och iväg. Från iväg spelas den i kapitlets egen värld, se `ankomst.ts`. */
 const BILD = { yl: 0, staket: 4.7, aker: 8.5, ogon: 11.9, upp: 15.9, skall: 21.1, ivag: 23.6 };
 /** Hundarna springer på staketet tillsammans två gånger. Första gången spricker det, andra gången går det sönder. */
 const SMALL = 7.62, BRAK = 8.95;
-/** När kapitelskylten landar och när scenen är slut. */
-const SKYLT = 27.8, SLUT = 31.2;
 /** Staketet står längs z = 0. Trädgården ligger åt +z och åkern åt -z. */
 /** Ladans dörr, och var traktorn sover, stannar och kör. */
 const LADA = { z: -20, b: 6.6, h: 5.8 }, SOVER = -24.2, STANNAR = -14.5;
 const HANDSKE: P3 = [0, 0, 9.6];
 
 const kurva = (...p: P3[]) => new THREE.CatmullRomCurve3(p.map((q) => new THREE.Vector3(...q)), false, 'centripetal');
-/** Ut från gården, runt framför staketet och bort över åkern. */
+/** Spåret som traktorn har kört upp: ut från gården, runt framför staketet och bort över åkern. */
 const VAGEN = kurva([0, 0, STANNAR], [0.3, 0, -11.4], [3.2, 0, -7.6], [8.6, 0, -6.8], [13.6, 0, -10.4], [15.6, 0, -17], [15.8, 0, -28], [14.6, 0, -46], [12, 0, -74], [10, 0, -104]);
 
 /** En bit av hundens väg. Med `traktor` räknas platserna från traktorn, som då bär hunden. */
@@ -68,12 +64,11 @@ const VAGAR: [Bit[], Bit[]] = [
 ];
 
 /**
- * Resan från Trädgården till Gården, en halv minut. Hundarna ylar vid husses handske och hör honom vissla bakom staketet.
+ * Resan från Trädgården till Traktoråkern, dryga halvminuten. Hundarna ylar vid husses handske och hör honom vissla bakom staketet.
  * De nosar på handsken, slår tillsammans sönder staketet och hamnar på en åker, där något stort sover i en mörk lada. Det är traktorn.
- * Den vaknar, hundarna hoppar upp, skallet startar motorn och de kör iväg dit han visslade medan nästa kapitels skylt landar.
+ * Den vaknar, hundarna hoppar upp och skallet startar motorn. Sedan kör de in i kapitlet, dit han visslade, och landar där det börjar.
  */
 export class Resan implements Resa {
-  readonly langd = SLUT;
   readonly scen = new THREE.Scene();
   readonly kam = new THREE.PerspectiveCamera(36, 1, 0.1, 400);
   readonly lada = new THREE.Vector4(0, LADA.z, LADA.b / 2 + 0.5, 1);
@@ -93,8 +88,10 @@ export class Resan implements Resa {
   private tradgard = new THREE.Group();
   private aker = new THREE.Group();
   private vete!: THREE.Object3D;
+  /** Slutet i kapitlets egen värld. */
+  private fram: Ankomst | null = null;
 
-  constructor(karaktarer: readonly [Karaktar, Karaktar]) {
+  constructor(karaktarer: readonly [Karaktar, Karaktar], varld?: Varld, vy?: Vy) {
     const s = this.scen;
     s.fog = new THREE.Fog('#ffe2a4', 38, 150);
     s.add(new THREE.HemisphereLight('#fff4de', '#c79a62', 1.5), this.sol, this.sol.target, this.tradgard, this.aker, this.staket.g, this.rok.m, this.traktor.g);
@@ -114,7 +111,7 @@ export class Resan implements Resa {
     this.aker.add((this.smasten = sten));
     // Visslingen syns också: tre noter som svävar in över staketet.
     for (let i = 0; i < 3; i++) {
-      const n = sak(ihop([pa(boll(0.2, '#3b8ee6', 12), 0, 0, 0, [0, 0, 0.35], [1.25, 0.85, 0.6]), pa(piller(0.045, 0.72, '#3b8ee6'), 0.2, 0.42, 0), pa(piller(0.055, 0.24, '#3b8ee6'), 0.32, 0.72, 0, [0, 0, -0.9])]), 0.04);
+      const n = notform();
       this.noter.push(n);
       s.add(n);
     }
@@ -125,6 +122,14 @@ export class Resan implements Resa {
       f.g.rotation.y = P;
       return { f, ror: new Rorelse(f, k.ansikte.oron === 'hangande', i), p: p.clone(), luft: false, vy: 0, tassar: 0 };
     });
+    // Plogen hänger redan bakom traktorn, för den ska med till åkern.
+    const plog = sak(plogform(), 0.04), drag = sak(dragform(), 0.035), ner = LYFT + 0.84 - DRAG;
+    plog.position.set(0, LYFT, -LED);
+    drag.position.set(0, DRAG, -LED);
+    drag.rotation.x = Math.atan2(ner, 0.92);
+    drag.scale.z = Math.hypot(ner, 0.92);
+    this.traktor.g.add(plog, drag);
+    if (varld && vy) this.fram = new Ankomst(varld, vy.varld!, (i) => vy.skallar(i));
   }
 
   // ---------- Kulisserna ----------
@@ -241,23 +246,30 @@ export class Resan implements Resa {
     // Det som hoppades över ska inte låta i efterhand.
     if (this.t - vid < 0.4) f();
   }
-  get slut() {
-    return this.t >= SLUT;
+  /** Traktorn är inne i kapitlet. Resten av scenen spelas där. */
+  get ankomst() {
+    return this.kor ? this.fram : null;
   }
-  /** Nästa kapitels skylt landar nu. */
+  get slut() {
+    return this.kor && (!this.fram || this.fram.slut);
+  }
+  /** Kapitlets skylt landar nu. */
   get skylt() {
-    return this.t >= SKYLT;
+    return !!this.ankomst?.skylt;
   }
   get kor() {
     return this.t >= BILD.ivag;
   }
-  /** Går direkt till slutet, där hundarna redan kör. */
-  hoppa() {
-    this.t = Math.max(this.t, SKYLT - 0.4);
+  /** Går direkt till slutet, där kameran visar vart de ska. */
+  hoppa(helt = false) {
+    this.t = Math.max(this.t, BILD.ivag);
+    this.fram?.hoppa(helt);
   }
 
   steg(dt: number, bredd: number, hojd: number) {
     const t = (this.t += dt);
+    // Klippet är precis när motorn har gått igång. Därefter är det samma bild hela vägen in i spelet.
+    if (this.kor) return void this.fram?.steg(dt);
     tiden.value = t;
     this.traktorn(t, dt);
     this.hundarna(t, dt);
@@ -272,33 +284,22 @@ export class Resan implements Resa {
 
   private traktorn(t: number, dt: number) {
     const { traktor: tr } = this, fram = mjuk(t, 16.1, 17.9);
-    // Iväg: mjukt ut från gården och sedan full fart bort över åkern.
-    const k = Math.max(0, t - BILD.ivag - 0.35), langd = Math.min(VAGEN.getLength() - 1, k < 2.6 ? 1.45 * k * k : 9.8 + (k - 2.6) * 7.54);
     const forr = this.kort;
-    this.kort = fram * (STANNAR - SOVER) + langd;
-    if (langd > 0) {
-      const f = langd / VAGEN.getLength(), p = VAGEN.getPointAt(f), r = VAGEN.getTangentAt(f), r2 = VAGEN.getTangentAt(Math.min(1, f + 0.03));
-      const v = Math.atan2(r.x, r.z), v2 = Math.atan2(r2.x, r2.z);
-      tr.g.position.copy(p);
-      tr.g.rotation.y = v;
-      tr.rulla(this.kort, Math.max(-0.5, Math.min(0.5, Math.atan2(Math.sin(v2 - v), Math.cos(v2 - v)) * 1.6)));
-    } else {
-      tr.g.position.set(0, 0, blanda(SOVER, STANNAR, fram));
-      tr.g.rotation.y = 0;
-      tr.rulla(this.kort, 0);
-    }
+    this.kort = fram * (STANNAR - SOVER);
+    tr.g.position.set(0, 0, blanda(SOVER, STANNAR, fram));
+    tr.rulla(this.kort, 0);
     // Motorn hostar igång av skallet och skakar sedan hela kroppen lite.
     const host = Math.max(mellan(t, 22.05, 22.35, 0.1), mellan(t, 22.45, 22.7, 0.1)), gar = mjuk(t, 22.8, 23.1), snarkar = mellan(t, 10.7, 12.6, 0.4);
     const d = this.fjader, h = Math.min(dt, 1 / 30);
     d.fart += (-160 * d.v - 9 * d.fart) * h;
     d.v += d.fart * h;
     const nig = mellan(t, 17.75, 18.6, 0.35) * 0.09;
-    tr.kropp.position.y = d.v + Math.sin(t * 58) * (0.012 * gar + 0.03 * host) + Math.sin(t * 40) * 0.02 * snarkar + Math.sin(this.kort * 1.7) * 0.03 * mjuk(t, 23.6, 25.1);
-    tr.kropp.rotation.set(nig + d.v * 0.25 - mellan(t, 23.9, 25.2, 0.5) * 0.035 + (fram > 0 && fram < 1 ? 0.02 * Math.sin(t * 9) : 0), 0, Math.sin(t * 47) * (0.004 * gar + 0.014 * host) + Math.sin(this.kort * 0.9) * 0.012 * mjuk(t, 23.6, 25.1));
+    tr.kropp.position.y = d.v + Math.sin(t * 58) * (0.012 * gar + 0.03 * host) + Math.sin(t * 40) * 0.02 * snarkar;
+    tr.kropp.rotation.set(nig + d.v * 0.25 + (fram > 0 && fram < 1 ? 0.02 * Math.sin(t * 9) : 0), 0, Math.sin(t * 47) * (0.004 * gar + 0.014 * host));
     tr.kropp.updateWorldMatrix(true, false);
     tr.pys(gar * (0.35 + 0.35 * Math.abs(Math.sin(t * 19))) + host * 0.9);
     // Ögonen: ett i taget, en sömnig blinkning, och sedan en titt på var och en av hundarna.
-    const blink = Math.max(mellan(t, 13.75, 14.1, 0.14), mellan(t, 16.8, 17.04, 0.1), mellan(t, 20.5, 20.74, 0.1), mellan(t, 25.8, 26.04, 0.1));
+    const blink = Math.max(mellan(t, 13.75, 14.1, 0.14), mellan(t, 16.8, 17.04, 0.1), mellan(t, 20.5, 20.74, 0.1));
     const oppna = (a: number) => (0.42 * mjuk(t, a, a + 0.7) + 0.58 * mjuk(t, 14, 14.35) + 0.08 * host) * (1 - blink * 0.92);
     const sida = -0.75 * mellan(t, 14.4, 15.1, 0.22) + 0.75 * mellan(t, 15, 15.9, 0.22) + 0.8 * mellan(t, 18.5, 20.5, 0.4), ner = -0.7 * mellan(t, 14.3, 18, 0.3) + 0.8 * mellan(t, 20.3, 22.6, 0.4);
     tr.ogon(Math.min(1, oppna(12.95)), Math.min(1, oppna(12.55)), sida, ner);
@@ -308,7 +309,7 @@ export class Resan implements Resa {
     this.rokt -= dt;
     const ut = tr.kropp.localToWorld(tr.avgas.clone());
     if (host > 0.5 && this.rokt <= 0) (this.rok.puff(ut, [0.3, 3.2, -0.6], 0.62, 1.5, '#8d8490'), (this.rokt = 0.12));
-    if (gar && this.rokt <= 0) (this.rok.puff(ut, [Math.sin(t * 3) * 0.4, 2.1, -0.3], 0.34 + 0.1 * mjuk(t, 24.6, 25.6), 1.15, t < 23.5 ? '#b9b0b6' : '#fbf4e8'), (this.rokt = blanda(0.17, 0.075, mjuk(t, 24.2, 25.6))));
+    if (gar && this.rokt <= 0) (this.rok.puff(ut, [Math.sin(t * 3) * 0.4, 2.1, -0.3], 0.34, 1.15, '#b9b0b6'), (this.rokt = 0.17));
     const rullar = (this.kort - forr) / Math.max(dt, 1e-3);
     if (rullar > 1.2 && Math.floor(this.kort * 1.4) !== Math.floor(forr * 1.4)) for (const s of [-1, 1]) this.rok.puff(tr.g.localToWorld(new THREE.Vector3(s * 1.5, 0.25, -2.6)), [Math.sin(t * 7 + s) * 0.8, 0.9, 0.3], 0.5 + slump(t, s) * 0.3, 1.1, '#d9b27a');
   }
@@ -389,7 +390,7 @@ export class Resan implements Resa {
   }
 
   private kameran(t: number, form: number) {
-    const k = this.kam, bort = Math.max(1, 1.5 / form), tr = this.traktor.g.position;
+    const k = this.kam, bort = Math.max(1, 1.5 / form);
     const satt = (p: P3, m: P3, sol: P3, mitt: P3, vid = 36) => {
       k.fov = vid;
       // På en smal skärm backar kameran från det den tittar på.
@@ -398,18 +399,13 @@ export class Resan implements Resa {
       this.sol.target.position.set(...mitt);
       this.sol.position.set(mitt[0] + sol[0], mitt[1] + sol[1], mitt[2] + sol[2]);
     };
-    const f = (a: number, b: number) => mjuk(t, a, b), mix3 = (a: P3, b: P3, q: number): P3 => [blanda(a[0], b[0], q), blanda(a[1], b[1], q), blanda(a[2], b[2], q)];
+    const f = (a: number, b: number) => mjuk(t, a, b);
     if (t < BILD.staket) satt(mix3([-1.1, 1.15, 2.9], [-0.7, 1.35, 3.9], f(0, 4.7)), mix3([0, 1.35, 9.2], [0, 0.85, 9.2], f(2.2, 4.2)), [-9, 17, -9], [0, 0, 9]);
     else if (t < BILD.aker) satt(mix3([1, 3.5, 17.4], [0.4, 2.1, 12.4], f(4.7, 7.4)), mix3([0, 3.5, 0], [0, 1.5, 0], f(5.2, 7.2)), [-9, 18, 12], [0, 0, 6]);
     else if (t < BILD.ogon) satt(mix3([1.9, 1, -8.8], [3.4, 1.5, -12.2], f(9.2, 11.8)), mix3([0, 1.7, -0.4], [0, 0.9, -5.4], f(9.2, 11)), [-9, 15, -13], [0, 0, -5]);
     else if (t < BILD.upp) satt(mix3([0.4, 1.7, -0.5], [0.15, 1.8, -2.4], f(11.9, 15.2)), mix3([0, 2.5, LADA.z], [0, 2.35, LADA.z], f(11.9, 15.2)), [-10, 17, 9], [0, 0, -12], blanda(29, 23, f(11.9, 15)));
     else if (t < BILD.skall) satt(mix3([10.8, 3.3, -4.2], [8.2, 3.7, -8.6], f(17, 20.2)), mix3([0.5, 1.55, -13], [0.2, 2.35, -14.1], f(17.8, 20.6)), [12, 17, 10], [0, 0, -11]);
-    else if (t < BILD.ivag) satt(mix3([-3.7, 3.9, -7.6], [-3.1, 4, -8.5], f(21.1, 23.4)), mix3([-0.05, 3.35, -13.4], [0, 3.4, -13.6], f(21.1, 23.4)), [-10, 16, 12], [0, 0, -13]);
-    else {
-      // Traktorn kör förbi nära och bort. Kameran vrider sig efter den och stiger, så att hela åkern syns.
-      const upp = f(26.2, 30.2), p: P3 = [blanda(17.4, 19, upp), blanda(1.9, 8.6, upp), blanda(-2.6, -3.4, upp)];
-      satt(p, [blanda(tr.x, 11, upp), blanda(2.3, 3.4, upp), blanda(tr.z, -46, upp)], [-12, 17, 12], [tr.x, 0, tr.z], 40);
-    }
+    else satt(mix3([-3.7, 3.9, -7.6], [-3.1, 4, -8.5], f(21.1, 23.4)), mix3([-0.05, 3.35, -13.4], [0, 3.4, -13.6], f(21.1, 23.4)), [-10, 16, 12], [0, 0, -13]);
     const skak = this.skakar(t) * 0.035;
     k.position.x += Math.sin(t * 61) * skak;
     k.position.y += Math.sin(t * 73 + 1) * skak;
@@ -440,14 +436,12 @@ export class Resan implements Resa {
     this.en('host1', 22.05, () => ljud.host());
     this.en('host2', 22.45, () => ljud.host(1.2));
     this.en('skall2', 23.05, () => (ljud.skall(true), this.hundar[0].ror.skall()));
-    this.en('tut', 23.7, () => ljud.tuta());
-    this.en('skall3', 24.9, () => (ljud.skall(false), this.hundar[1].ror.skall()));
-    // Motorn går på tomgång, tar i och försvinner bort över åkern.
-    const t = this.t;
-    ljud.motor(t < 22.8 ? 0 : t < 23.8 ? 0.25 : blanda(0.6, 1, mjuk(t, 23.8, 25.6)), t < 22.8 ? 0 : 1 - mjuk(t, 26.1, 32.1));
+    // Motorn går på tomgång. Kapitlets egen traktor tar över när de kör.
+    ljud.motor(this.t < 22.8 ? 0 : 0.25, this.t < 22.8 ? 0 : 0.8);
   }
   stang() {
     ljud.motor(0, 0);
+    this.fram?.stang();
     this.scen.traverse((o) => o instanceof THREE.Mesh && o.geometry.dispose());
     this.rok.m.dispose();
   }

@@ -32,7 +32,7 @@ export class Klient {
     private kod: string,
     private nyckel: string,
     private onLage: (l: KlientLage) => void,
-    private onIkon: (ikon: Ikon, farg: string, monster: string) => void,
+    private onIkon: (ikon: Ikon, farg: string) => void,
   ) {
     this.forsok();
     setInterval(() => this.vakta(), 250);
@@ -132,7 +132,7 @@ export class Klient {
     if (m.t === 'plats' && arHund(m.hund) && arNiva(m.niva)) this.onLage({ typ: 'spel', hund: m.hund, niva: m.niva });
     else if (m.t === 'valj' && Array.isArray(m.lediga)) this.onLage({ typ: 'valj', lediga: [m.lediga[0] === true, m.lediga[1] === true] });
     else if (m.t === 'fullt' || m.t === 'slappt') this.onLage({ typ: m.t });
-    else if (m.t === 'lage' && (m.ikon === 'spel' || m.ikon === 'paus' || m.ikon === 'hjalp')) this.onIkon(m.ikon, String(m.farg), String(m.monster));
+    else if (m.t === 'lage' && (m.ikon === 'spel' || m.ikon === 'paus' || m.ikon === 'hjalp')) this.onIkon(m.ikon, String(m.farg));
   }
 
   private vakta() {

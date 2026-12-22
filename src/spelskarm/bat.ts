@@ -1,12 +1,11 @@
 import * as THREE from 'three';
-import { boll, cyl, farga, ihop, lada, pa, ror, sak, slump, svarv } from './former';
-import { droppform } from './djur';
+import { boll, cyl, farga, ihop, kantad, lada, pa, prick, ror, sak, slump, svarv } from './former';
 
 const ROD = '#e4513f', VIT = '#fff6e2', TRA = '#d9a566', MORK = '#a8713f';
 
 /**
  * Leksaksbåten som ska puttas i vattnet. Däcket ligger på y = 1 och kölen på y = -0.55, och fören pekar åt -z.
- * I aktern sitter formen för den hund som orkar putta.
+ * Runt skrovet går ett band i färgen för den hund som orkar putta.
  */
 export function byggBat(farg: string) {
   // Skrovets kant sedd uppifrån, från aktern på babord sida runt fören och tillbaka.
@@ -14,25 +13,32 @@ export function byggBat(farg: string) {
   /** Kanten stiger mot fören, och skrovet smalnar av mot kölen. */
   const lyft = (z: number) => Math.max(0, -z - 0.2) ** 2 * 0.075;
   const smal = (y: number) => 0.52 + 0.48 * Math.sqrt(Math.max(0, Math.min(1, (y + 0.55) / 1.5)));
-  const niva = [-0.55, -0.35, 0, 0.42, 0.78, 0.98, 1.12], p: number[] = [];
-  const v = (q: THREE.Vector3, y: number) => [q.x * smal(y), y + lyft(q.z) * ((y + 0.55) / 1.67), q.z * (0.4 + 0.6 * smal(y))];
-  for (let n = 0; n < niva.length - 1; n++) for (let i = 0; i < kant.length; i++) {
-    const a = kant[i], b = kant[(i + 1) % kant.length], [y0, y1] = [niva[n], niva[n + 1]];
-    p.push(...v(a, y0), ...v(b, y1), ...v(b, y0), ...v(a, y0), ...v(a, y1), ...v(b, y1));
-  }
-  for (let i = 1; i < kant.length - 1; i++) p.push(...v(kant[0], -0.55), ...v(kant[i], -0.55), ...v(kant[i + 1], -0.55));
-  const skrov = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-  skrov.computeVertexNormals();
+  const niva = [-0.55, -0.35, 0, 0.36, 0.42, 0.84, 0.9, 1.12], lager = [ROD, ROD, ROD, VIT, farg, VIT, ROD], MITT = 0.63;
+  const v = (q: THREE.Vector3, y: number): [number, number, number] => [q.x * smal(y), y + lyft(q.z) * ((y + 0.55) / 1.67), q.z * (0.4 + 0.6 * smal(y))];
+  const plat = (p: number[], f: string) => { const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return farga(g, f); };
+  const skrov = lager.map((f, n) => plat(kant.flatMap((a, i) => {
+    const b = kant[(i + 1) % kant.length], [y0, y1] = [niva[n], niva[n + 1]];
+    return [a, b, b, a, a, b].flatMap((q, k) => v(q, [y0, y1, y0, y0, y1, y1][k]));
+  }), f));
+  skrov.push(plat(kant.slice(1, -1).flatMap((q, i) => [...v(kant[0], -0.55), ...v(q, -0.55), ...v(kant[i + 2], -0.55)]), ROD));
+  // Ljusa prickar längs bandet, tätast i aktern där hunden puttar.
+  const prickar = [
+    ...[-0.84, -0.42, 0, 0.42, 0.84].map((x) => prick(new THREE.Vector3(x, MITT, 1.62 * (0.4 + 0.6 * smal(MITT)) + 0.01), new THREE.Vector3(0, -0.1, 1).normalize(), 0.085, VIT)),
+    ...kant.flatMap((q, i) => {
+      if (i % 5 !== 3 || i > 45) return [];
+      const [fore, efter, har] = [kant[i - 1], kant[i + 1], q].map((k) => new THREE.Vector3(...v(k, MITT))), n = efter.sub(fore).cross(new THREE.Vector3(0, 1, 0)).normalize();
+      return [prick(har.addScaledVector(n, n.dot(har) > 0 ? 0.01 : -0.01), n, 0.085, VIT)];
+    }),
+  ];
   const dack = new THREE.Shape(kant.map((q) => new THREE.Vector2(q.x * 0.95, -q.z * 0.95)));
   return sak(ihop([
-    farga(skrov, (_x, y, z) => { const h = y - lyft(z) * ((y + 0.55) / 1.67); return h > 0.75 && h < 1.0 ? VIT : ROD; }),
+    kantad(ihop(skrov)), ...prickar.map((g) => kantad(g, 0)),
     // Plankorna på däcket är samma form i flera ränder.
     farga(new THREE.ShapeGeometry(dack, 12).rotateX(-Math.PI / 2).translate(0, 0.97, 0), TRA), ...[-0.75, -0.25, 0.25, 0.75].map((x) => pa(lada(0.05, 0.03, x * x > 0.3 ? 2 : 2.9, MORK, 0.01), x, 0.985, 0.1)),
     ror(kant.map((q): [number, number, number] => [q.x, 1.12 + lyft(q.z), q.z]).filter((_, i) => i % 3 === 0), 0.1, VIT, 70), pa(lada(2.3, 0.2, 0.18, VIT, 0.06), 0, 1.12, 1.62),
     // En vimpel i aktern, åt sidan så att den inte skymmer blomman.
     pa(cyl(0.045, 0.055, 1.6, MORK, 8), -1.18, 1.85, 1.55), pa(farga(new THREE.ExtrudeGeometry(new THREE.Shape([[0, 0], [0, 0.54], [-0.95, 0.27]].map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.05, bevelEnabled: false }), '#ffd257'), -1.2, 2.08, 1.53),
-    pa(droppform(0.36, farg), 0, 0.36, 1.5, [-0.16, 0, 0], [1, 1, 0.4]),
-  ]), 0.06);
+  ].map((g) => kantad(g))), 0.06);
 }
 /** Slipens ovansida, och hur djupt kölen ligger när båten flyter. */
 const SLIP = 0.21, FLYTER = -1.3;

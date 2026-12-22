@@ -9,7 +9,7 @@ const TID = 0.75;
 
 /**
  * Förmågan som en mjuk våg av färg över marken. Den stannar precis där förmågan tar slut, lika långt för båda.
- * Kanten är vågig för den som skäller och droppformad för den som håller fast. Färg bär aldrig ensam betydelsen.
+ * Kanten är rund och lite ojämn som vattenfärg, och färgen visar vem.
  */
 export class Vagring {
   readonly g = new THREE.Group();
@@ -28,7 +28,7 @@ export class Vagring {
 vec4 lagg(vec4 u,vec3 f,float a){return vec4(mix(u.rgb,f,a),u.a+a*(1.-u.a));}
 void main(){
   float r=length(vP),v=atan(vP.y,vP.x),n=n3(vec3(vP*1.3,1.));
-  float form=${k.form === 'vag' ? 'sin(v*12.)*.12' : '(abs(sin(v*7.))-.6)*.26'};
+  float form=(n3(vec3(cos(v)*2.6,sin(v)*2.6,3.))-.5)*.22;
   float ut=1.-pow(1.-gick,3.),R=mix(.3,${(RAD - 0.1).toFixed(2)},ut),slut=1.-smoothstep(.45,1.,gick),q=r-R-form*ut;
   vec3 farg=${glsl(k.farg)},ljus=mix(farg,vec3(1.),.72);
   vec4 c=vec4(ljus,0.);

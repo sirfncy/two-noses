@@ -35,10 +35,9 @@ export interface Karaktar {
   kropp: Kropp;
   /** Meter. Den lilla hunden hoppar lika långt men inte lika högt, och når högre från kompisens rygg. */
   hopphojd: number;
-  /** Spelarens färg och form. Används överallt där något gäller just den här hunden. */
+  /** Spelarens färg. Används överallt där något gäller just den här hunden, aldrig med någon ikon. */
   farg: string;
   ljusFarg: string;
-  form: 'vag' | 'droppe';
   pals: { bas: string; mork: string; brun: string; ljus: string; nos: string; oga: string };
   ansikte: { oron: 'hangande' | 'vikta'; blas: 'smal' | 'bred'; ogonflack: boolean; nosprick: boolean };
   figur: Figur;

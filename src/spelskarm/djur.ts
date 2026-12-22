@@ -122,12 +122,6 @@ export function byggGroda() {
   return { g, inre, hals, ogon, bak };
 }
 
-/** En droppe med spetsen uppåt. */
-export const droppform = (r: number, f: string) => {
-  const p: THREE.Vector2[] = Array.from({ length: 15 }, (_, i) => { const a = (i / 14) * Math.PI; return new THREE.Vector2(Math.sin(a) * r * (1 - 0.42 * (1 - Math.cos(a)) * 0.5 * (1 - Math.cos(a)) * 0.5), -Math.cos(a) * r + (a > Math.PI / 2 ? (-Math.cos(a)) ** 3 * r * 0.75 : 0)); });
-  return farga(new THREE.LatheGeometry(p, 14), f);
-};
-
 /** Fjärilar: vingar med mörk kant och ljusa prickar, och en mörk kropp med spröt. Alla delar på två ritanrop. */
 export function fjarilar(antal: number) {
   const vinge = (hall: [number, number][], prickar: [number, number, number][]) => {

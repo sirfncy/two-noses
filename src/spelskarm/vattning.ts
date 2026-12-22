@@ -3,15 +3,15 @@ import { INST } from '../installningar';
 import { brus } from '../karaktarer/pals';
 import { MOROTHOG, type MorotLage } from '../regler/varld';
 import { boll, cyl, farga, ihop, lada, malat, malatMaterial, pa, ring, ror, sak, slump, stra, svarv, utanSkugga, vajande } from './former';
-import { tassmarke, VEMFARG, type Vem } from './ringar';
+import { tassmarke, VEMFARG } from './ringar';
 import { Rep } from './slang';
 import type { Varldsvy } from './varldsvy';
 
 type G = THREE.BufferGeometry;
 const P = Math.PI, BLATT = '#3d9fd6', MORK = '#2f7fb0', BLAST = ['#4da63a', '#6fc045', '#93d65e', '#3f9a3c'];
 
-/** Plattan som bara en av hundarna drar ner: kanten har hundens färg och i mitten ligger dess tass. */
-function platta(r: number, vem: Vem) {
+/** Plattan som bara en av hundarna drar ner: kanten och tassen i mitten har hundens färg. */
+export function platta(r: number, vem: keyof typeof VEMFARG) {
   const prickar = Math.round(r * 8);
   const g = sak(ihop([
     cyl(r, r + 0.1, 0.22, VEMFARG[vem], 32), pa(cyl(r * 0.84, r * 0.84, 0.1, '#fff2c4', 32), 0, 0.1, 0),

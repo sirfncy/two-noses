@@ -145,7 +145,7 @@ const moment: Moment[] = [
 ];
 
 export const tradgarden = tomBana({
-  id: 'tradgarden', namn: 'Trädgården', nr: 'Kapitel 1', nasta: { nr: 'Kapitel 2', namn: 'Gården' }, bredd: BREDD, zMin: -340.4, zMax: 10,
+  id: 'tradgarden', namn: 'Trädgården', nr: 'Kapitel 1', nasta: { nr: 'Kapitel 2', namn: 'Traktoråkern' }, bredd: BREDD, zMin: -340.4, zMax: 10,
   scener: ['Gräsdjungeln', 'Grönsakslandet', 'Vattenkannan', 'Humlan'],
   block: [
     mark(11, -15), mark(-24, -36), mark(-50, -78), mark(-88, -114), mark(-136, -183), mark(-183, -198, 4.2), mark(-312, -347),
@@ -174,7 +174,7 @@ export const tradgarden = tomBana({
     { id: 'kruka2', x: 10.5, z: -167, r: 1.5, h: 2.6, till: [7.6, -167.8], behov: 'bada', blir: 'kvar', utseende: 'kruka', valfri: true, fri: true },
   ],
   vippor: [GUNGA],
-  portar: [{ knapp: { x: -1, z: -105, r: 1.6 }, block: { x: 4, topp: 5, z: -100, b: 3, h: 5.5, d: 0.8, typ: 'port' } }],
+  portar: [{ knapp: { x: -1, z: -105, r: 1.6, vem: 'skall' }, block: { x: 4, topp: 5, z: -100, b: 3, h: 5.5, d: 0.8, typ: 'port' } }],
   kanna: {
     x: -9.7, z: -175.4, r: 2.1, plattor: [...PLATTOR],
     morotter: [{ x: -2.6, z: -173.5, r: 1.4, topp: 1.04, hur: 'liten' }, { x: 0, z: -176.6, r: 1.4, topp: 2.08, hur: 'stor' }, { x: 2.6, z: -180.1, r: 1.4, topp: 3.13, hur: 'grav' }],

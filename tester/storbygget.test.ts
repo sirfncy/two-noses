@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { INST } from '../src/installningar';
 import { kanterna, lostaFore, skalX } from '../src/regler/bana';
 import { Kompis } from '../src/regler/kompis';
+import type { MaskinLage } from '../src/regler/maskiner';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Sparat, Varld } from '../src/regler/varld';
 import { HYLLA } from '../src/varldar/delar';
@@ -18,7 +19,7 @@ async function paPumpan(z: number, x = 0) {
   return v;
 }
 
-test('två hundar klarar hela Storbygget, och byter roll i varje scen', async () => {
+test('två hundar klarar hela kapitlet, och båda får köra', async () => {
   const roller = new Map<string, Set<number>>(), tider: Record<string, number> = {};
   let sist = '';
   const r = await spela({ varje: (v) => {
@@ -28,9 +29,9 @@ test('två hundar klarar hela Storbygget, och byter roll i varje scen', async ()
   } });
   console.log(tider);
   expect({ klar: r.v.klar, moment: r.moment, lage: r.lage }).toMatchObject({ klar: true });
-  expect(['traktorn', 'lastaren', 'gravaren'].map((id) => roller.get(id)?.size)).toEqual([2, 2, 2]);
-  // Vid pumpan byter de mellan maskinerna.
-  expect(new Set(['gravaren2', 'lastaren2', 'traktorn2'].flatMap((id) => [...roller.get(id)!])).size).toBe(2);
+  // Den stora kör traktorn och den lilla lastaren hela vägen, och på grävmaskinen byter de plats.
+  const [liten, stor] = [r.v.med('skall'), r.v.med('klibb')];
+  expect(['traktorn', 'lastaren', 'gravaren'].map((id) => [...roller.get(id)!].sort())).toEqual([[stor], [liten], [0, 1]]);
 });
 test('två hundar hittar alla tre guldbenen', async () => {
   const r = await spela({ extra: true });
@@ -153,11 +154,11 @@ test('motorn behöver skallet och redskapet klibbet, och utan båda går det int
   for (const forst of [0, 1] as const) {
     const v = await skapa(), q = v.maskiner[0], andra = forst ? 0 : 1;
     const steg = (i: number, s: Styrning) => { const a = [STILLA, STILLA]; a[i] = s; v.steg([a[0], a[1]]); };
-    for (let n = 0; n < 200; n++) steg(forst, mot(v, forst, 0, -8.5));
+    for (let n = 0; n < 200; n++) steg(forst, mot(v, forst, -5, -8.5));
     expect(v.hundar[forst].ombord).toBe('');
     steg(forst, { ...STILLA, formaga: 1 });
     expect([q.igang, q.kopplad]).toEqual([forst === v.med('skall'), forst === v.med('klibb')]);
-    for (let n = 0; n < 200; n++) steg(andra, mot(v, andra, 3, -6));
+    for (let n = 0; n < 200; n++) steg(andra, mot(v, andra, -4, -9));
     steg(andra, { ...STILLA, formaga: 1 });
     expect([q.igang, q.kopplad]).toEqual([true, true]);
     for (let n = 0; n < 90; n++) steg(forst, mot(v, forst, q.x, q.z));
@@ -171,21 +172,95 @@ test('motorn behöver skallet och redskapet klibbet, och utan båda går det int
     expect(v.hundar[forst]).toMatchObject({ ombord: '', paMarken: true });
   }
 });
-test('traktorn väntar när plogen är i fel läge, och fortsätter så fort den är rätt', async () => {
+/** Spaken rakt mot målet, som pilarna visar. */
+const motMalet = (q: MaskinLage) => { const [x, z] = q.mal().dit, l = Math.hypot(x - q.x, z - q.z) || 1; return { x: (x - q.x) / l, z: (z - q.z) / l }; };
+test('traktorn väntar tills plogen är nere, och plöjer sedan hela vägen', async () => {
   const { v, q } = await ombord();
-  const till = () => { const [x, z] = q.mal().dit, l = Math.hypot(x - q.x, z - q.z) || 1; return { x: (x - q.x) / l, z: (z - q.z) / l }; };
-  for (let n = 0; n < 60 * 8; n++) styr(v, q.kor, till(), {}, 1 / 60);
-  expect({ f: q.f, stannar: Math.hypot(q.x + 9, q.z + 19) < 2.6 }).toMatchObject({ f: 0, stannar: true });
+  const f0 = q.f;
+  for (let n = 0; n < 60 * 4; n++) styr(v, q.kor, motMalet(q), {}, 1 / 60);
+  expect(q.f - f0).toBeLessThan(0.1);
   expect(v.handelser.filter((h) => h.typ === 'nekad').length).toBe(1);
-  for (let n = 0; n < 60 * 3; n++) styr(v, q.kor, till(), { z: n < 5 ? 1 : 0 }, 1 / 60);
-  expect(q.f).toBeGreaterThan(5);
+  let sekunder = 0;
+  for (; sekunder < 40 && !q.klar; sekunder += 1 / 60) styr(v, q.kor, motMalet(q), { z: sekunder < 0.1 ? 1 : 0 }, 1 / 60);
+  // Ett enda svep: den lilla sänker plogen en gång, och sedan är det bara att köra.
+  expect(q.klar).toBe(true);
+  expect(sekunder).toBeLessThan(24);
+});
+test('utanför spåret lyfts plogen av sig själv, och tillbaka i spåret går det att sänka den igen', async () => {
+  const { v, q } = await ombord();
+  for (let n = 0; n < 60 * 3; n++) styr(v, q.kor, motMalet(q), { z: n < 5 ? 1 : 0 }, 1 / 60);
+  expect(q.arm).toBe(0);
+  const { f, gravt } = q;
+  // Rakt mot kameran, bort från pilarna. Den som sköter plogen håller kvar den nere, men den lyfts ändå.
+  styr(v, q.kor, { z: 1 }, {}, 1.6);
+  expect([q.nere, q.mal().nere]).toEqual([false, false]);
+  styr(v, q.kor, { x: 1 }, { z: 1 }, 1);
+  expect([q.nere, q.arm]).toEqual([false, 1]);
+  expect([q.f, q.gravt]).toEqual([f, gravt].map((s) => expect.closeTo(s, -0.3)));
+  // Pilarna visar vägen tillbaka till där de slutade.
+  for (let n = 0; n < 60 * 6 && !q.mal().nere; n++) styr(v, q.kor, motMalet(q), {}, 1 / 60);
+  expect(q.mal().nere).toBe(true);
+  for (let n = 0; n < 60 * 3; n++) styr(v, q.kor, motMalet(q), { z: n < 5 ? 1 : 0 }, 1 / 60);
+  expect(q.gravt).toBeGreaterThan(gravt + 3);
+});
+test('den som kör vilse på åkern hittar tillbaka genom att följa pilarna', async () => {
+  const { v, q } = await ombord(), vag = q.vag!;
+  let slump = 7;
+  const r = () => (slump = (slump * 16807) % 2147483647) / 2147483647;
+  for (let n = 0; n < 40; n++) {
+    const f = 7 + r() * 54, [x, z] = vag.vid(f), vinkel = vag.rikt(f);
+    Object.assign(q, { x: x + Math.sin(vinkel) * 1.25, z: z + Math.cos(vinkel) * 1.25, vinkel, plogvinkel: vinkel, f, gravt: f - 3.3, arm: 0, nere: true });
+    for (let k = 0; k < 4; k++) { const a = r() * 6.28; styr(v, q.kor, { x: Math.sin(a), z: Math.cos(a) }, {}, 1.5); }
+    // Traktorn står aldrig i kanalen som är grävd.
+    for (let s = 0; s < q.gravt - 2; s++) expect(Math.hypot(vag.vid(s)[0] - q.x, vag.vid(s)[1] - q.z)).toBeGreaterThan(2.6);
+    let sekunder = 0;
+    for (; sekunder < 12 && !q.mal().nere; sekunder += 1 / 60) styr(v, q.kor, motMalet(q), {}, 1 / 60);
+    expect({ f: q.f.toFixed(1), sekunder: sekunder < 12 }).toEqual({ f: q.f.toFixed(1), sekunder: true });
+  }
+});
+test('det som ligger på åkern gör att spåret är den enda vägen för traktorn', async () => {
+  const v = await skapa(), k = [new Kompis(true), new Kompis(true)], q = v.maskiner[0], hinder = q.m.hinder!, [x0, x1, z0, z1] = q.m.omr;
+  let trangst = 9, langst = 0;
+  for (let n = 0; n < 60 * 60 && !q.klar; n++) {
+    v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+    if (!q.igang || !q.f) continue;
+    // Traktorn är 3,6 meter bred. Hörnen fram och bak och plogens ändar ska gå fria hela vägen.
+    const s = Math.sin(q.vinkel), c = Math.cos(q.vinkel), horn = [[1.8, -2.6], [-1.8, -2.6], [1.65, 2.9], [-1.65, 2.9], [1.85, -0.2], [-1.85, -0.2]].map(([a, b]) => [q.x + a * c + b * s, q.z - a * s + b * c]);
+    for (const h of hinder.slice(2)) for (const [x, z] of [...horn, q.bakom(2.4)]) trangst = Math.min(trangst, Math.hypot(h.x - x, h.z - z) - h.r);
+    // Leden böjer sig aldrig mer än att plogen går fri från bakhjulen.
+    langst = Math.max(langst, Math.abs(Math.sin(q.plogvinkel - q.vinkel)));
+  }
+  expect(q.klar).toBe(true);
+  expect(trangst).toBeGreaterThan(0.5);
+  expect(langst).toBeLessThan(0.8);
+  // Den kortaste vägen för något så brett som traktorn är nästan lika lång som spåret, men hundarna kan springa rakt igenom.
+  const kortast = (bred: number, [ax, bx, az, bz]: readonly number[]) => {
+    const R = 0.5, nx = Math.round((bx - ax) / R) + 1, nz = Math.round((bz - az) / R) + 1, ruta = ([x, z]: readonly number[]) => Math.round((x - ax) / R) + nx * Math.round((z - az) / R);
+    const fri = (n: number) => { const x = ax + (n % nx) * R, z = az + Math.floor(n / nx) * R; return hinder.every((h) => Math.hypot(h.x - x, h.z - z) > h.r + bred); };
+    const start = ruta([-3, -14.5]), slut = ruta([8.5, -48]), langd = new Map([[start, 0]]), ko = [start];
+    while (ko.length) {
+      ko.sort((a, b) => langd.get(a)! - langd.get(b)!);
+      const n = ko.shift()!;
+      if (n === slut) return langd.get(n)!;
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]]) {
+        const m = n + a + b * nx, l = langd.get(n)! + Math.hypot(a, b) * R;
+        if ((n % nx) + a < 0 || (n % nx) + a >= nx || m < 0 || m >= nx * nz || !fri(m) || l >= (langd.get(m) ?? 1e9)) continue;
+        langd.set(m, l);
+        ko.push(m);
+      }
+    }
+    return 1e9;
+  };
+  const spar = q.vag!.langd - 9;
+  expect(kortast(1.85, [x0, x1, z0, z1])).toBeGreaterThan(spar * 0.72);
+  expect(kortast(0.6, [-13.4, 13.4, z0, z1])).toBeLessThan(42);
 });
 test('vattnet rinner efter plogen och lyfter flotten', async () => {
   const v = await skapa(), k = [new Kompis(true), new Kompis(true)], q = v.maskiner[0];
   let langst = 0, plums = 0;
   for (let n = 0; n < 60 * 60 && q.dike < 1; n++) {
     v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
-    if (q.nu) langst = Math.max(langst, q.vatten - (q.vagar.slice(0, q.del).reduce((s, p) => s + (p?.langd ?? 0), 0) + q.f));
+    if (!q.klar) langst = Math.max(langst, q.vatten - q.gravt);
     plums += v.handelser.filter((h) => h.typ === 'plums').length;
   }
   // Vattnet springer aldrig om plogen, och ingen ramlar i medan diket fylls.
@@ -194,7 +269,7 @@ test('vattnet rinner efter plogen och lyfter flotten', async () => {
 test('hjullastaren hämtar tre lass och diket blir en bro', async () => {
   const lass: string[] = [];
   const r = await spela({ sparat: skal(1), till: (v) => v.maskin('lastaren').klar, varje: (v) => { for (const h of v.handelser.splice(0)) if (h.typ === 'lass' || h.typ === 'tipp' || h.typ === 'byt') lass.push(h.typ); } });
-  expect(lass).toEqual(['lass', 'tipp', 'byt', 'lass', 'tipp', 'byt', 'lass', 'tipp']);
+  expect(lass).toEqual(['lass', 'tipp', 'lass', 'tipp', 'lass', 'tipp']);
   expect(r.tid).toBeLessThan(60);
 });
 test('pumpan rullar snabbast när båda springer, och går rakast när de styr åt samma håll', async () => {

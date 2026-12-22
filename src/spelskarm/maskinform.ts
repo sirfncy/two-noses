@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { bage, lyktform, munform, traktorplat } from './fordon';
-import { boll, cyl, farga, ihop, lada, pa, piller, ring, ror } from './former';
+import { PLOGBREDD } from '../regler/maskiner';
+import { boll, cyl, farga, hud, ihop, lada, pa, piller, ring, ror } from './former';
 
 /** Formerna till de tre maskinerna. Nosen pekar åt +z och marken är y = 0, precis som i reglerna. */
 type G = THREE.BufferGeometry;
@@ -18,6 +19,8 @@ export interface Bygge {
 }
 const ogonhus = (o: Bygge['ogon'], farg: string) => [-1, 1].map((s) => pa(lyktform(farg), s * o.x, o.y, o.z, [0, s * 0.12, 0], [o.s, o.s, o.s]));
 
+/** Så högt sitter kulan som plogen hänger i. */
+export const DRAG = 1.16;
 const TRAKTOR = { x: 0.62, y: 2.95, z: 2.62, s: 1 }, LASTARE = { x: 0.6, y: 2.05, z: 2.24, s: 0.96 }, GRAVARE = { x: 1.12, y: 2.2, z: 1.5, s: 1.08 };
 /** Var armarna sitter fast. */
 export const LASTARM: P3 = [0, 2.25, 0.4], BOM: P3 = [0, 2.55, 1.25];
@@ -32,8 +35,8 @@ export const BYGGE: Record<'traktor' | 'lastare' | 'gravare', Bygge> = {
   traktor: {
     plat: () => ihop([
       traktorplat(), ...ogonhus(TRAKTOR, ROD), pa(munform(), 0, 1.55, 3), pa(cyl(0.16, 0.16, 0.05, '#58505f', 12), 0.52, 4.1, 0.9, [-0.5, 0, 0]),
-      // Fästet där bak som redskapet hakar i.
-      ...[-1, 1].map((s) => pa(lada(0.12, 0.16, 0.9, MORK, 0.04), s * 0.36, 1.35, -2.75, [0.25, 0, 0])), pa(cyl(0.09, 0.09, 0.95, STAL, 10), 0, 1.24, -3.05, [0, 0, P / 2]),
+      // Draget där bak: en kula som redskapet hänger i och kan svänga kring.
+      ...[-1, 1].map((s) => pa(lada(0.14, 0.18, 0.75, MORK, 0.05), s * 0.2, 1.22, -2.7, [0, s * 0.42, 0])), pa(cyl(0.07, 0.07, 0.2, MORK, 10), 0, 1.04, -3.05), pa(boll(0.13, STAL, 14), 0, DRAG, -3.05),
     ]),
     hjul: [{ x: 1.42, z: -1.25, r: 1.42, b: 0.86 }, { x: 1.3, z: 2.2, r: 0.92, b: 0.58, styr: true }],
     ogon: TRAKTOR, lock: '#e8493c', avgas: [0.52, 4.2, 0.95],
@@ -122,19 +125,40 @@ export const kolvform = () => ihop([pa(cyl(0.075, 0.075, 1, '#dfe6f0', 10), 0, 0
 /** Plattan där den som sköter redskapet står. */
 export const plattform = () => ihop([pa(lada(1.5, 0.12, 1.3, GUL, 0.05), 0, -0.06, 0), pa(lada(1.3, 0.05, 1.1, MORK, 0.02), 0, 0.005, 0), ...[-2, -1, 0, 1, 2].map((i) => pa(lada(1.12, 0.03, 0.07, '#6a6272', 0.01), 0, 0.035, i * 0.2)), pa(lada(1, 0.5, 0.8, '#2f2b33', 0.1), 0, -0.36, 0)]);
 
-/** Plogen: en ram med tre blanka skär och en brygga av plank. Den ligger bakom traktorn och hakar i fästet vid z = -3. */
+/**
+ * Plogen som gräver kanalen: två blanka vingar som möts i en spets och välter upp jorden åt båda håll, precis så breda som kanalen.
+ * Origo är på marken rakt under kulan i draget, och plogen ligger bakåt längs -z.
+ */
 export function plogform(): G {
-  const skar = [-0.78, 0, 0.78].flatMap((x, i) => {
-    const z = -3.75 - i * 0.42;
-    // Skäret är en skålad plåt som vänder upp jorden åt sidan.
-    return [pa(farga(bage(0.62, 0.7, 0.5, P * 1.05, P * 1.62), (_x, y) => (y < -0.52 ? '#eef2f8' : STAL)), x - 0.2, 0.72, z, [0, 0.5, 0]), pa(lada(0.12, 0.75, 0.2, ROD, 0.04), x, 0.62, z - 0.12, [0.2, 0, 0]), pa(farga(new THREE.ConeGeometry(0.1, 0.4, 6), '#eef2f8'), x, 0.06, z + 0.12, [P / 2 + 0.5, 0, 0])];
-  });
+  const H = PLOGBREDD / 2, FRAM = -0.62, BAK = -2.2;
+  // Varje vinge är en skålad plåt: smal nere i kanalen, bredast vid marken och böjd utåt upptill.
+  const profil: [ut: number, y: number][] = [[-0.27, -0.33], [-0.13, -0.17], [-0.02, 0.02], [0.02, 0.2], [0.01, 0.38], [-0.05, 0.53]];
+  const vinge = (s: number) => {
+    const rad = (u: number, tjock: number): P3[] => {
+      const z = FRAM + (BAK - FRAM) * u, w = H * Math.sin((u * P) / 2) ** 0.85, inre = Math.min(1, u * 2.4), punkt = ([ut, y]: [number, number], t: number): P3 => [s * Math.max(0.012, w + ut * inre - t), y - (1 - u) * (y > 0.1 ? 0.22 : 0), z - (y + 0.33) * 0.16 * (1 - u)];
+      return [...profil.map((p) => punkt(p, 0)), ...[...profil].reverse().map((p) => punkt(p, tjock))];
+    };
+    const n = 11, rader = [rad(0, 0.012), ...Array.from({ length: n }, (_, i) => rad(i / (n - 1), 0.075)), rad(1, 0)];
+    // I vänstra vingen går raderna bakifrån, så att utsidan alltid är ut.
+    return farga(hud(s > 0 ? rader : rader.reverse(), true, false), (_x, y) => (y > 0.36 ? ROD : y > 0.02 ? '#c6cedb' : '#f3f6fa'));
+  };
   return ihop([
-    ...skar, pa(lada(0.2, 0.2, 2.3, ROD, 0.06), 0, 0.86, -3.95), pa(lada(2.2, 0.18, 0.2, ROD, 0.05), 0, 0.86, -3.15, [0, 0, 0]), pa(lada(2.2, 0.18, 0.2, ROD, 0.05), 0, 0.86, -4.45), ...[-1, 1].map((s) => pa(lada(0.16, 0.16, 1.35, ROD, 0.05), s * 0.92, 0.86, -3.8)),
-    // Bryggan med en båge att hålla i, och ett litet stödhjul.
-    ...[-0.58, -0.19, 0.19, 0.58].map((x, i) => pa(lada(0.37, 0.1, 1.35, i % 2 ? '#c98d52' : '#d99f63', 0.03), x, 1, -3.55)), ror([[-0.72, 0.95, -2.95], [-0.72, 1.6, -2.9], [-0.5, 1.82, -2.88], [0.5, 1.82, -2.88], [0.72, 1.6, -2.9], [0.72, 0.95, -2.95]], 0.055, GUL, 26),
-    pa(lada(0.1, 0.5, 0.12, MORK, 0.03), 1.12, 0.66, -4.35), ...[-1, 1].map((s) => pa(lada(0.09, 0.09, 0.95, MORK, 0.03), s * 0.2, 1.02, -2.95, [0.5, s * 0.25, 0])),
+    vinge(1), vinge(-1), pa(farga(new THREE.ConeGeometry(0.15, 0.62, 8), '#f3f6fa'), 0, -0.14, FRAM + 0.02, [P / 2 + 0.42, 0, 0], [1, 1, 0.8]),
+    // Ramen: en balk på längden, en tvärbalk fram och en bak, och stag ner till vingarna.
+    pa(lada(0.2, 0.2, 1.6, ROD, 0.06), 0, 0.82, -1.45), pa(lada(1.24, 0.18, 0.2, ROD, 0.06), 0, 0.84, -0.92), pa(lada(1.5, 0.18, 0.2, ROD, 0.06), 0, 0.84, -2.06),
+    ...[-1, 1].flatMap((s) => [pa(lada(0.12, 0.62, 0.14, MORK, 0.04), s * 0.66, 0.56, -2.02, [0, 0, s * 0.18]), pa(lada(0.12, 0.5, 0.14, MORK, 0.04), s * 0.36, 0.6, -1.12, [0, 0, s * 0.1])]),
+    // Bryggan av plank med en båge att hålla sig i.
+    ...[-0.45, -0.15, 0.15, 0.45].map((x, i) => pa(lada(0.29, 0.1, 1.22, i % 2 ? '#c98d52' : '#dba468', 0.03), x, 0.98, -1.5)),
+    ror([[-0.56, 0.9, -0.92], [-0.56, 1.52, -0.9], [-0.38, 1.76, -0.88], [0.38, 1.76, -0.88], [0.56, 1.52, -0.9], [0.56, 0.9, -0.92]], 0.06, GUL, 26), pa(cyl(0.05, 0.05, 1.1, GUL, 10), 0, 1.36, -0.91, [0, 0, P / 2]),
+    // Gaffeln till stödhjulet framför spetsen.
+    ...[-1, 1].map((s) => pa(lada(0.05, 0.5, 0.09, MORK, 0.02), s * 0.17, 0.52, -0.42, [-0.25, 0, 0])), pa(lada(0.4, 0.09, 0.12, MORK, 0.03), 0, 0.76, -0.48),
   ]);
 }
+/** Dragstången mellan kulan och ramen: två armar som går isär. En meter lång längs -z, och den sträcks när plogen höjs. */
+export const dragform = () => ihop([
+  ...[-1, 1].map((s) => pa(lada(0.11, 0.13, 1.06, ROD, 0.04), s * 0.23, 0, -0.5, [0, s * 0.42, 0])), pa(ring(0.17, 0.065, MORK, P * 2, [8, 20]), 0, 0, 0, [P / 2, 0, 0]),
+]);
+/** En krok i draget, för traktorn som bara ska dra. */
+export const krokform = () => ihop([pa(cyl(0.07, 0.07, 0.3, STAL, 10), 0, 0, -0.12, [P / 2, 0, 0]), pa(ring(0.2, 0.065, STAL, P * 1.5, [8, 24]), 0, 0, -0.42, [0, P / 2, 0.6])]);
 /** Kådan som håller fast redskapet: en seg klump med ett par droppar. */
 export const klibbform = () => ihop([pa(boll(0.3, '#f2a91e', 14), 0, 0, 0, [0, 0, 0], [1.2, 0.85, 1]), pa(boll(0.13, '#ffcf62', 10), -0.1, 0.14, 0.12), pa(piller(0.07, 0.2, '#f2a91e'), 0.2, -0.22, 0.02), pa(boll(0.1, '#f2a91e', 8), 0.2, -0.4, 0.02), pa(piller(0.055, 0.1, '#e8981a'), -0.18, -0.2, 0.06)]);

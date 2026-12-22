@@ -186,6 +186,8 @@ export const pa = (g: G, x: number, y: number, z: number, rot: V = [0, 0, 0], s:
 /** Tunna och små saker får färre trianglar: runda hörn syns ändå inte på dem. */
 export const lada = (b: number, h: number, d: number, f: Farg, hornradie = 0.1) => { const tunnast = Math.min(b, h, d); return farga(new RoundedBoxGeometry(b, h, d, tunnast < 0.25 ? 1 : 2, Math.min(hornradie, tunnast * 0.3)), f); };
 export const boll = (r: number, f: Farg, n = 18) => farga(new THREE.SphereGeometry(r, n, Math.round(n * 0.7)), f);
+/** En platt prick som ligger an mot ytan i punkten p, där n pekar rakt ut. */
+export const prick = (p: THREE.Vector3, n: THREE.Vector3, r: number, f: Farg, sidor = 8) => boll(r, f, sidor).applyMatrix4(new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n), new THREE.Vector3(1, 0.35, 1)));
 export const cyl = (r1: number, r2: number, h: number, f: Farg, n = 22) => farga(new THREE.CylinderGeometry(r1, r2, h, n), f);
 export const piller = (r: number, l: number, f: Farg) => farga(new THREE.CapsuleGeometry(r, l, r < 0.12 ? 3 : 6, r < 0.12 ? 10 : 14), f);
 export const ring = (R: number, r: number, f: Farg, b = Math.PI * 2, [tjock, runt] = r < 0.07 ? [6, 32] : [10, 36]) => farga(new THREE.TorusGeometry(R, r, tjock, runt, b), f);
@@ -278,11 +280,13 @@ export const utanSkugga = <T extends THREE.Object3D>(g: T): T => {
   return g;
 };
 /** Hur mycket av en remsa som syns: från det närmaste z till det bortersta. Konturerna bleknar bort tidigare, och skuggorna når inte lika långt. */
-export type Klipp = (fran: number, till: number, kontur: number, skugga: number) => void;
+export type Klipp = (fran: number, till: number, kontur: number, skugga: number, syns?: number) => void;
 /** Mycket som står i rad längs banan, som ett enda ritanrop. Bara den del som syns ritas, för delarna ligger i ordning bortåt från z0. */
 export function remsa(delar: { z: number; g: G }[], z0: number, kant: number, material: THREE.Material = malat): { g: THREE.Object3D; klipp: Klipp } {
   const ordning = [...delar].sort((a, b) => b.z - a.z), start: number[] = [];
   let horn = 0;
+  // Har någon del sin egen linjetjocklek, från `kantad`, måste alla ha värdet.
+  if (ordning.some((d) => d.g.attributes.kontur)) for (const d of ordning) konturform(d.g).setIndex(null);
   // start[m] är det första hörnet som ligger minst m meter in.
   for (const d of ordning) {
     while (start.length <= Math.floor(z0 - d.z)) start.push(horn);
@@ -293,19 +297,19 @@ export function remsa(delar: { z: number; g: G }[], z0: number, kant: number, ma
   if (!kant) {
     const m = new THREE.Mesh(hel, material);
     m.receiveShadow = true;
-    return { g: m, klipp: (fran, till) => spann(hel, fran, till) };
+    return { g: m, klipp: (fran, till, _kontur, _skugga, syns = fran) => spann(hel, syns, till) };
   }
   const g = sak(hel, kant, material), rand = new THREE.BufferGeometry();
   // Konturen delar hörn med formen, men får sitt eget spann.
   for (const [namn, a] of Object.entries(hel.attributes)) rand.setAttribute(namn, a);
   (g.children[1] as THREE.Mesh).geometry = rand;
-  const m = g.children[0] as THREE.Mesh, nu = { fran: 0, till: 0, skugga: 0 };
+  const m = g.children[0] as THREE.Mesh, nu = { fran: 0, syns: 0, till: 0, skugga: 0 };
   m.onBeforeShadow = () => spann(hel, nu.fran, nu.skugga);
-  m.onAfterShadow = () => spann(hel, nu.fran, nu.till);
-  return { g, klipp: (fran, till, kontur, skugga) => {
-    Object.assign(nu, { fran, till, skugga: Math.max(till, skugga) });
-    spann(hel, fran, till);
-    spann(rand, fran, Math.max(till, kontur));
+  m.onAfterShadow = () => spann(hel, nu.syns, nu.till);
+  return { g, klipp: (fran, till, kontur, skugga, syns = fran) => {
+    Object.assign(nu, { fran, syns, till, skugga: Math.max(till, skugga) });
+    spann(hel, syns, till);
+    spann(rand, syns, Math.max(till, kontur));
   } };
 }
 /** Konturen för platt mark: alla sidor utom ovansidan, vars smala trianglar annars syns som svarta streck i gräset. */

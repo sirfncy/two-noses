@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { cyl, farga, ihop, pa, ror } from './former';
-import { droppform } from './djur';
-import { Ring, VEMFARG, type Vem } from './ringar';
+import { cyl, farga, ihop } from './former';
+import { Ring, VEMFARG } from './ringar';
 
 type P2 = [number, number];
+type Vem = keyof typeof VEMFARG;
 /** Flyttar varje kant i en månghörning e meter utåt. */
 function vidga(p: P2[], e: number): P2[] {
   const n = p.length, kant = p.map((a, i) => { const b = p[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { a, d: [(b[0] - a[0]) / l, (b[1] - a[1]) / l] as P2 }; });
@@ -27,12 +27,10 @@ function rundad(p: P2[], r: number) {
 }
 const PIL: P2[] = [[-0.2, -0.62], [0.2, -0.62], [0.2, 0.02], [0.56, 0.02], [0, 0.66], [-0.56, 0.02], [-0.2, 0.02]];
 
-/** En platt pil i hundens färg, med dess form i skaftet. Ligger ner och pekar bort från kameran. */
+/** En platt pil i hundens färg. Ligger ner och pekar bort från kameran. */
 export function pilform(vem: Vem, s = 1) {
-  const ljus = '#fffaf0', platt = (e: number, y: number, f: string) => farga(new THREE.ShapeGeometry(rundad(vidga(PIL, e), 0.13), 8).rotateX(-Math.PI / 2).translate(0, y, 0), f), del = [platt(0.085, 0, ljus), platt(0, 0.012, VEMFARG[vem])];
-  if (vem === 'skall') for (const z of [0.12, 0.34]) del.push(ror(Array.from({ length: 13 }, (_, i): [number, number, number] => [-0.13 + i * 0.0217, 0.024, z + Math.sin((i / 12) * Math.PI * 4) * 0.035]), 0.02, ljus, 20));
-  if (vem === 'klibb') del.push(pa(droppform(0.105, ljus), 0, 0.02, 0.26, [-Math.PI / 2, 0, 0], [1, 1, 0.2]));
-  return ihop(del).scale(s, 1, s);
+  const platt = (e: number, y: number, f: string) => farga(new THREE.ShapeGeometry(rundad(vidga(PIL, e), 0.13), 8).rotateX(-Math.PI / 2).translate(0, y, 0), f);
+  return ihop([platt(0.085, 0, '#fffaf0'), platt(0, 0.012, VEMFARG[vem])]).scale(s, 1, s);
 }
 
 /** Pilen som visar hur redskapet ska flyttas, med en tunn ring runt: ett tryck. Den står upp mot kameran och gungar åt det håll den pekar. */

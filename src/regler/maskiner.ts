@@ -1,12 +1,12 @@
 import { INST } from '../installningar';
 import type { Block } from './bana';
-import type { Styrning } from './styrning';
+import { STILLA, type Styrning } from './styrning';
 
 export type Punkt = [x: number, z: number];
 /** En del av jobbet. Med `byt` hoppar hundarna över till varandras platser när den är klar. */
 export type Del = { byt?: boolean } & (
-  /** Plöj längs vägen. I gliporna, i meter från början, ska plogen vara uppe. */
-  | { gor: 'plog'; vag: Punkt[]; upp?: [fran: number, till: number][] }
+  /** Plöj längs vägen. De första metrarna, `borjat`, är redan grävda. Utanför vägen lyfts plogen av sig själv, utom i cirklarna `aven`, där något annat ska upp ur jorden. */
+  | { gor: 'plog'; vag: Punkt[]; borjat: number; aven?: [x: number, z: number, r: number][] }
   /** Dra åt ett håll medan den andra håller repet spänt. */
   | { gor: 'dra'; mot: Punkt; langd: number }
   /** Kör in med skopan nere, tippa ut lasten, eller stick in skopan och lyft. */
@@ -22,8 +22,10 @@ export interface Maskin {
   z: number;
   /** Vart nosen pekar, som hos hundarna: 0 mot kameran och pi in i bilden. */
   vinkel: number;
-  /** Vem som kör först. */
+  /** Vem som kör, eller vem som börjar om de byter plats på vägen. */
   kor: 'skall' | 'klibb';
+  /** Startar och gör hela jobbet själv så fort båda har hoppat upp. */
+  sjalv?: boolean;
   delar: Del[];
   /** Så långt den får köra: minsta och största x, minsta och största z. */
   omr: [number, number, number, number];
@@ -31,13 +33,14 @@ export interface Maskin {
   hinder?: { x: number; z: number; r: number }[];
   /** Där hundarna hoppar av när jobbet är klart. */
   av: Punkt;
-  /** Var den parkerar sig själv när jobbet är klart. */
+  /** Var den parkerar sig själv när jobbet är klart. Den kör dit i en kurva, framåt eller bakåt. */
   slut: [x: number, z: number, vinkel: number];
   /** Sover tills den här maskinen är klar. */
   efter?: string;
   /** Det som går att gå på när jobbet är klart. En flotte lyfts först av vattnet. */
   bro?: Block;
-  vatten?: boolean;
+  /** Där vattnet rinner ut i diket. Den sista biten dit gräver det själv. */
+  vatten?: Punkt;
   /** Det som stänger vägen tills jobbet är klart. */
   stang?: Block;
 }
@@ -52,7 +55,20 @@ export const vrid = (till: number, fran: number) => Math.atan2(Math.sin(till - f
 export const NOS = 3.9;
 const NARA = { lasta: 1.7, tippa: 2.3, lyft: 1.9 };
 
-/** En mjuk väg genom punkterna, med en punkt per halvmeter. */
+/** Traktorn svänger runt bakaxeln. Plogen hänger i en led längre bak, och skären sitter en bit bakom leden. */
+export const BAKAXEL = 1.25, LED = 3.05, SKAR = 1.5;
+/** Så brett plogen gräver. Både plogen och kanalen ritas efter det här måttet. */
+export const PLOGBREDD = 1.7;
+/** Så långt bakom bakaxeln plogen gräver, och hur mycket leden kan böja sig. */
+const SLAP = LED - BAKAXEL + SKAR, BOJ = 1;
+/** Är bakaxeln längre bort än så här från sin plats på vägen har traktorn kört ur spåret, och längre bort än `LANGST` kommer den aldrig. */
+const UR_SPAR = 2.4, LANGST = 8;
+/** Så långt bakom plogen slutar vattnet, för där sluttar botten upp. */
+const FRONT = 0.5;
+/** Från bakaxeln till framaxeln, och hur högt plogen lyfts. */
+export const AXLAR = 3.45, LYFT = 0.62;
+
+/** En mjuk väg genom punkterna. */
 export function mjukVag(p: Punkt[]) {
   const tat: Punkt[] = [];
   for (let i = 0; i < p.length - 1; i++) {
@@ -63,31 +79,49 @@ export function mjukVag(p: Punkt[]) {
     }
   }
   tat.push(p[p.length - 1]);
-  const ut: Punkt[] = [tat[0]];
-  let rest = 0.5;
-  for (let i = 1; i < tat.length; i++) {
-    let [x, z] = tat[i - 1], l = Math.hypot(tat[i][0] - x, tat[i][1] - z);
-    while (l >= rest) {
-      x += ((tat[i][0] - x) * rest) / l;
-      z += ((tat[i][1] - z) * rest) / l;
-      ut.push([x, z]);
-      l -= rest;
-      rest = 0.5;
-    }
-    rest -= l;
-  }
-  const langd = (ut.length - 1) / 2;
+  return jamnVag(tat);
+}
+/** Samma väg med jämna steg, ungefär en punkt per halvmeter. */
+function jamnVag(tat: Punkt[]) {
+  const till = [0];
+  for (let i = 1; i < tat.length; i++) till.push(till[i - 1] + Math.hypot(tat[i][0] - tat[i - 1][0], tat[i][1] - tat[i - 1][1]));
+  const langd = till[till.length - 1], antal = Math.max(1, Math.round(langd * 2)), bit = langd / antal || 1;
+  let i = 1;
+  const ut = Array.from({ length: antal + 1 }, (_, n): Punkt => {
+    const s = Math.min(langd, n * bit);
+    while (i < tat.length - 1 && till[i] < s) i++;
+    const f = klam((s - till[i - 1]) / (till[i] - till[i - 1] || 1), 0, 1);
+    return [tat[i - 1][0] + (tat[i][0] - tat[i - 1][0]) * f, tat[i - 1][1] + (tat[i][1] - tat[i - 1][1]) * f];
+  });
   /** Platsen s meter in på vägen. Efter slutet fortsätter den rakt fram. */
   const vid = (s: number): Punkt => {
-    const n = klam(Math.floor(s * 2), 0, ut.length - 2), f = s * 2 - n;
+    const n = klam(Math.floor(s / bit), 0, ut.length - 2), f = s / bit - n;
     return [ut[n][0] + (ut[n + 1][0] - ut[n][0]) * f, ut[n][1] + (ut[n + 1][1] - ut[n][1]) * f];
   };
-  return { punkter: ut, langd, vid };
+  /** Åt vilket håll vägen går där. */
+  const rikt = (s: number) => { const [a, b] = [vid(Math.max(0, s - 0.3)), vid(s + 0.3)]; return Math.atan2(b[0] - a[0], b[1] - a[1]); };
+  /** Hur långt in den närmaste punkten ligger, mellan två avstånd. */
+  const nara = (x: number, z: number, fran = 0, till = langd) => {
+    let bast = fran, minst = Infinity;
+    for (let s = fran; s <= till + 1e-6; s += 0.05) { const [a, b] = vid(s), d = Math.hypot(a - x, b - z); if (d < minst) (minst = d), (bast = s); }
+    return bast;
+  };
+  return { punkter: ut, bit, langd, vid, rikt, nara };
+}
+export type Vag = ReturnType<typeof jamnVag>;
+/** En båge mellan två platser som börjar och slutar åt bestämda håll. */
+function bagen([x0, z0]: Punkt, v0: number, [x1, z1]: Punkt, v1: number, k = 1.1): Punkt[] {
+  const l = Math.hypot(x1 - x0, z1 - z0) * k;
+  return Array.from({ length: 41 }, (_, i): Punkt => {
+    const t = i / 40, a = 2 * t ** 3 - 3 * t * t + 1, b = (t ** 3 - 2 * t * t + t) * l, c = 3 * t * t - 2 * t ** 3, d = (t ** 3 - t * t) * l;
+    return [a * x0 + b * Math.sin(v0) + c * x1 + d * Math.sin(v1), a * z0 + b * Math.cos(v0) + c * z1 + d * Math.cos(v1)];
+  });
 }
 
-/** Så långt från mitten en hund får stå och ändå hoppa upp. Kroppen är två runda bitar: framåt och radie. */
+/** Så långt från mitten en hund får stå och ändå hoppa upp. */
 export const OMBORD = 3.1;
-export const KROPP: Record<Maskin['typ'], [fram: number, r: number][]> = { traktor: [[0, 1.9], [-2.9, 1.2]], lastare: [[-0.8, 1.8], [1.5, 1.6]], gravare: [[0, 2.1], [0.4, 2]] };
+/** Kroppen är två runda bitar: framåt och radie. Bakom traktorn hänger plogen i sin led. */
+const KROPP: Record<Maskin['typ'], [fram: number, r: number][]> = { traktor: [[0, 1.9], [-1.4, 1.6]], lastare: [[-0.8, 1.8], [1.5, 1.6]], gravare: [[0, 2.1], [0.4, 2]] }, PLOG = { bak: 1.35, r: 1.15 };
 
 export type MaskinHandelse = 'motor' | 'koppla' | 'byt' | 'nekad' | 'skop' | 'lass' | 'tipp' | 'rortag' | 'rorlagt' | 'fara' | 'ryck' | 'lyfte' | 'tuta' | 'maskinklar' | 'flotte';
 
@@ -114,40 +148,55 @@ export class MaskinLage {
   last = false;
   /** Grävskopans avstånd från maskinen. */
   rack = 7;
-  /** Hur många meter vattnet har runnit genom fårorna, och hur fullt diket är. */
+  /** Plogens eget håll. Den hänger efter i leden och svänger med i kurvorna. */
+  plogvinkel: number;
+  /** Hur många meter kanal som är grävd, hur långt vattnet har runnit i den och hur fullt diket är. */
+  gravt = 0;
   vatten = 0;
   dike = 0;
   /** Sekunder kvar av platsbytet. */
   byter = 0;
   /** Sekunder sedan jobbet blev klart. */
   efterat = 0;
-  readonly vagar;
-  /** Alla fårors längd ihop. */
-  readonly faror: number;
+  /** Traktorns väg över åkern, och kanalen hela vägen till diket. */
+  readonly vag: Vag | null = null;
+  readonly kanal: Vag | null = null;
+  /** Vägen till parkeringen, och om den backar dit. */
+  private hem: { v: Vag; bak: boolean; s: number } | null = null;
+  /** Sekunder kvar innan en maskin som gör jobbet själv sätter igång. */
+  private paus = 0;
   /** Skopan har fått tag eller stått rätt, så att nästa rörelse räknas. */
   redo = false;
   /** Sekunder som de har väntat på att redskapet ska ändras. */
   private vantar = 0;
   /** Förra steget, så att bilden kan ligga mitt emellan två. */
-  readonly forr = { x: 0, z: 0, vinkel: 0, rullat: 0, arm: 1, rack: 7 };
+  readonly forr = { x: 0, z: 0, vinkel: 0, plogvinkel: 0, rullat: 0, arm: 1, rack: 7 };
 
   constructor(readonly m: Maskin, forst: 0 | 1, klar: boolean) {
-    this.vagar = m.delar.map((d) => (d.gor === 'plog' ? mjukVag(d.vag) : null));
-    this.faror = this.vagar.reduce((s, v) => s + (v?.langd ?? 0), 0);
     this.kor = forst;
     [this.x, this.z, this.vinkel] = klar ? m.slut : [m.x, m.z, m.vinkel];
+    this.plogvinkel = this.vinkel;
+    this.kopplad = !!m.sjalv;
     this.minns();
+    const plog = m.delar.find((d) => d.gor === 'plog');
+    if (plog) {
+      const v = (this.vag = mjukVag(plog.vag)), slut = v.langd - SLAP;
+      this.kanal = m.vatten ? jamnVag([...v.punkter.slice(0, Math.floor(slut / v.bit) + 1), ...bagen(v.vid(slut), v.rikt(slut), m.vatten, Math.PI)]) : v;
+      this.f = v.nara(...this.nos(-BAKAXEL));
+      this.gravt = plog.borjat;
+      this.vatten = Math.max(0, plog.borjat - FRONT);
+    }
     if (!klar) return;
     this.igang = this.kopplad = this.klar = true;
     this.del = m.delar.length;
-    this.vatten = this.faror;
+    this.gravt = this.vatten = this.kanal?.langd ?? 0;
     this.dike = 1;
     this.efterat = 99;
   }
 
   minns() {
-    const { x, z, vinkel, rullat, arm, rack } = this;
-    Object.assign(this.forr, { x, z, vinkel, rullat, arm, rack });
+    const { x, z, vinkel, plogvinkel, rullat, arm, rack } = this;
+    Object.assign(this.forr, { x, z, vinkel, plogvinkel, rullat, arm, rack });
   }
   get nu(): Del | undefined {
     return this.m.delar[this.del];
@@ -160,20 +209,44 @@ export class MaskinLage {
     const [x, z] = this.nos();
     return Math.hypot(d.x - x, d.z - z);
   }
-  /** Ska plogen vara uppe här? */
-  private glipa(s: number) {
+  /** Har den en plog i leden där bak? */
+  get plog() {
+    return !!this.vag;
+  }
+  /** Om det som ligger på x, z kommer upp ur jorden: plogen eller bakhjulen går över det. */
+  plojerUpp(x: number, z: number) {
+    return [this.bakom(), this.nos(-BAKAXEL)].some(([a, b]) => Math.hypot(a - x, b - z) < 1.9);
+  }
+  /** En punkt rakt bakom leden, i plogens riktning. */
+  bakom(d = SKAR): Punkt {
+    const [x, z] = this.nos(-LED);
+    return [x - Math.sin(this.plogvinkel) * d, z - Math.cos(this.plogvinkel) * d];
+  }
+  /** Allt som är för hårt att gå igenom, uppifrån: x, z och radie. */
+  kropp(): [x: number, z: number, r: number][] {
+    const [fram, bak] = KROPP[this.m.typ];
+    return [[...this.nos(fram[0]), fram[1]], this.plog ? [...this.bakom(PLOG.bak), PLOG.r] : [...this.nos(bak[0]), bak[1]]];
+  }
+  /** Har traktorn kört ur spåret? */
+  private urSpar() {
+    const [ax, az] = this.nos(-BAKAXEL), [px, pz] = this.vag!.vid(this.f);
+    return Math.hypot(ax - px, az - pz) > UR_SPAR;
+  }
+  /** Finns det något att plöja här? Utanför spåret gör det bara det där något annat sticker upp ur jorden. */
+  /** Traktorn är vid något som ligger en bit utanför spåret. */
+  private bredvid() {
     const d = this.nu;
-    return d?.gor === 'plog' && !!d.upp?.some(([a, b]) => s >= a - 0.01 && s < b - 0.01);
+    return d?.gor === 'plog' && !!d.aven?.some(([x, z, r]) => Math.hypot(this.x - x, this.z - z) < r);
+  }
+  private gravbart() {
+    return this.nu?.gor !== 'plog' || !this.urSpar() || this.bredvid();
   }
 
   /** Vart den som kör ska, och hur redskapet ska vara just nu. Visas med pilar, och datorn läser samma sak. */
   mal(): { dit: Punkt; nere: boolean } {
     const d = this.nu, har: Punkt = [this.x, this.z];
     if (!d) return { dit: har, nere: false };
-    if (d.gor === 'plog') {
-      const v = this.vagar[this.del]!, p = v.vid(this.f), borta = Math.hypot(p[0] - this.x, p[1] - this.z) > 2.4;
-      return { dit: borta ? p : v.vid(this.f + 3), nere: !borta && !this.glipa(this.f) };
-    }
+    if (d.gor === 'plog') return { dit: this.vag!.vid(this.urSpar() ? this.f : this.f + 4), nere: this.gravbart() };
     if (d.gor === 'dra') return { dit: [this.x + d.mot[0] * 4, this.z + d.mot[1] * 4], nere: true };
     if (d.gor === 'lasta') return { dit: [d.x, d.z], nere: this.avst(d) < 6 };
     if (d.gor === 'tippa') return { dit: [d.x, d.z], nere: this.redo && this.avst(d) < NARA.tippa };
@@ -188,9 +261,16 @@ export class MaskinLage {
   framme() {
     const d = this.nu;
     if (!d) return false;
-    if (d.gor === 'plog') return Math.hypot(this.mal().dit[0] - this.x, this.mal().dit[1] - this.z) < 3.6;
+    if (d.gor === 'plog') return Math.hypot(this.mal().dit[0] - this.x, this.mal().dit[1] - this.z) < 3.4;
     if (d.gor === 'dra') return true;
     return d.gor === 'lasta' || d.gor === 'tippa' || d.gor === 'lyft' ? this.avst(d) < NARA[d.gor] : this.mittFor(d);
+  }
+
+  /** Så styr den som inte är en spelare: datorns hund, eller maskinen själv. */
+  styr(kor: boolean, { dit, nere } = this.mal()): Styrning {
+    if (!kor) return { ...STILLA, z: nere === this.nere ? 0 : nere ? 1 : -1 };
+    const x = dit[0] - this.x, z = dit[1] - this.z, l = Math.hypot(x, z) || 1;
+    return { ...STILLA, x: x / l, z: z / l };
   }
 
   /** Ett steg när båda är ombord. k är den som kör, r den som sköter redskapet. */
@@ -203,13 +283,29 @@ export class MaskinLage {
     const d = this.nu;
     if (!d) return;
     if (k.formaga + k.hopp > 0) hand('tuta', this.x, this.z);
+    if (this.m.sjalv) {
+      // Den vaknar, skakar igång och gör sedan jobbet själv medan hundarna åker med.
+      if (!this.igang) {
+        this.igang = true;
+        this.paus = 0.9;
+        const [x, z] = this.nos(1.4);
+        hand('motor', x, z);
+      }
+      if ((this.paus -= DT) > 0) return;
+      [k, r] = [this.styr(true), this.styr(false)];
+    }
     // Spaken mot sig sänker och från sig höjer. Knappen byter läge.
     if (r.z > 0.45) this.nere = true;
     else if (r.z < -0.45) this.nere = false;
     if (r.formaga + r.hopp > 0) this.nere = !this.nere;
+    // Kör de ur spåret lyfts plogen av sig själv.
+    if (this.nere && !this.gravbart()) {
+      this.nere = false;
+      hand('nekad', this.x, this.z);
+    }
     this.arm = klam(this.arm + ((this.nere ? -1 : 1) * DT) / (this.m.typ === 'traktor' ? M.plog : this.m.typ === 'lastare' ? M.skopa : M.arm), 0, 1);
     const fore = this.del;
-    if (d.gor === 'plog') this.plojer(d, k, hand);
+    if (d.gor === 'plog') this.plojer(k, hand);
     else if (d.gor === 'dra') this.drar(d, k, hand);
     else if (d.gor === 'lasta' || d.gor === 'tippa' || d.gor === 'lyft') this.skopan(d, k, hand);
     else if (d.gor === 'grav' || d.gor === 'ta' || d.gor === 'lagg') this.graver(d, k, hand);
@@ -229,57 +325,78 @@ export class MaskinLage {
 
   /** Kör åt det håll spaken pekar. Pekar den ungefär mot målet hjälper maskinen till att hålla kursen. */
   private rulla(s: Styrning, fart: number, mot: Punkt | null) {
-    const l = Math.min(1, Math.hypot(s.x, s.z)), gas = l > 0.15;
-    let v = gas ? Math.atan2(s.x, s.z) : this.vinkel;
+    const l = Math.min(1, Math.hypot(s.x, s.z)), gas = l > 0.15, bak = this.m.typ === 'traktor' ? BAKAXEL : 0, [lx, lz] = this.nos(-LED);
+    let [ax, az] = this.nos(-bak), v = gas ? Math.atan2(s.x, s.z) : this.vinkel, sikte = 0;
     if (mot && gas) {
-      const ratt = Math.atan2(mot[0] - this.x, mot[1] - this.z);
-      if (Math.abs(vrid(ratt, v)) < 1.15) v = ratt;
+      const ratt = Math.atan2(mot[0] - ax, mot[1] - az);
+      // Där det finns något att plöja upp vid sidan om räcker det att styra ditåt för att lämna spåret.
+      if (Math.abs(vrid(ratt, v)) < (this.bredvid() ? 0.6 : 1.15)) (v = ratt), (sikte = Math.hypot(mot[0] - ax, mot[1] - az));
     }
     const d = vrid(v, this.vinkel);
-    this.vinkel += klam(d, -M.vrid * DT, M.vrid * DT);
+    // Traktorn styr in på vägen i en mjuk kurva, precis så snävt som behövs. Annars vänder maskinen dit spaken pekar.
+    this.vinkel += bak && sikte && Math.abs(d) < 0.9 ? ((2 * Math.sin(d)) / Math.max(1.5, sikte)) * this.fart * DT : klam(d, -M.vrid * DT, M.vrid * DT);
     const vill = gas ? fart * l * Math.max(0.12, Math.cos(d)) : 0;
     this.fart += klam(vill - this.fart, -14 * DT, 7 * DT);
     const [x0, x1, z0, z1] = this.m.omr, fx = this.x, fz = this.z;
-    this.x += Math.sin(this.vinkel) * this.fart * DT;
-    this.z += Math.cos(this.vinkel) * this.fart * DT;
-    for (const h of this.m.hinder ?? []) this.undvik(h.x, h.z, h.r + 1.9);
+    ax += Math.sin(this.vinkel) * this.fart * DT;
+    az += Math.cos(this.vinkel) * this.fart * DT;
+    this.x = ax + Math.sin(this.vinkel) * bak;
+    this.z = az + Math.cos(this.vinkel) * bak;
+    for (const h of this.m.hinder ?? []) {
+      this.undvik(h.x, h.z, h.r + 1.9);
+      // Plogen fastnar inte heller, den knuffar undan hela ekipaget.
+      if (this.plog) this.undvik(h.x, h.z, h.r + PLOG.r, this.bakom(PLOG.bak));
+    }
+    if (this.nu?.gor === 'plog') this.vidSparet();
     this.x = klam(this.x, x0, x1);
     this.z = klam(this.z, z0, z1);
-    this.rullat += Math.hypot(this.x - fx, this.z - fz);
+    this.rullat += bak ? this.fart * DT : Math.hypot(this.x - fx, this.z - fz);
+    if (this.plog) this.slapa(lx, lz);
   }
-  private undvik(x: number, z: number, r: number) {
-    const dx = this.x - x, dz = this.z - z, a = Math.hypot(dx, dz);
+  /** Plogen hänger efter i leden, som en kärra. Från början var leden i x, z. Nere i jorden dras den in i kanalen. */
+  private slapa(x: number, z: number) {
+    const sx = x - Math.sin(this.plogvinkel) * SKAR, sz = z - Math.cos(this.plogvinkel) * SKAR, [lx, lz] = this.nos(-LED);
+    let v = Math.atan2(lx - sx, lz - sz);
+    const [px, pz] = this.vag!.vid(Math.max(0, this.f - SLAP));
+    if (this.arm < 0.5 && Math.hypot(px - sx, pz - sz) < 2) v += vrid(Math.atan2(lx - px, lz - pz), v) * Math.min(1, this.fart * DT * 1.4);
+    this.plogvinkel = this.vinkel + klam(vrid(v, this.vinkel), -BOJ, BOJ);
+  }
+  /** Traktorn kör inte ner i kanalen som redan är grävd, och kommer aldrig långt från där de ska fortsätta. */
+  private vidSparet() {
+    for (let s = 0; s < this.gravt - 2; s++) this.undvik(...this.vag!.vid(s), 2.75);
+    const [px, pz] = this.vag!.vid(this.f), [ax, az] = this.nos(-BAKAXEL), d = Math.hypot(ax - px, az - pz), for0 = Math.max(0, d - LANGST) / (d || 1);
+    this.x -= (ax - px) * for0;
+    this.z -= (az - pz) * for0;
+  }
+  /** Knuffar undan maskinen så att punkten på den, mitten om inget annat sägs, är minst r från x, z. */
+  private undvik(x: number, z: number, r: number, [px, pz]: Punkt = [this.x, this.z]) {
+    const dx = px - x, dz = pz - z, a = Math.hypot(dx, dz);
     if (a >= r || a < 0.01) return;
-    this.x = x + (dx / a) * r;
-    this.z = z + (dz / a) * r;
+    this.x += (dx / a) * (r - a);
+    this.z += (dz / a) * (r - a);
   }
 
-  private plojer(d: Del & { gor: 'plog' }, k: Styrning, hand: (typ: MaskinHandelse, x: number, z: number) => void) {
-    const v = this.vagar[this.del]!, upp = this.glipa(this.f), ratt = upp ? this.arm > 0.75 : this.arm < 0.25;
-    const [px, pz] = v.vid(this.f), pa = Math.hypot(this.x - px, this.z - pz) < 2.4;
-    this.rulla(k, this.arm < 0.5 ? M.medPlog : M.fart, pa ? v.vid(this.f + 3) : null);
+  private plojer(k: Styrning, hand: (typ: MaskinHandelse, x: number, z: number) => void) {
+    // Med plogen uppe i spåret kommer de ingenstans. Annars skulle det bli ett hål i kanalen.
+    const v = this.vag!, pa = !this.urSpar(), grans = this.arm > 0.75 ? this.f : v.langd, fart = this.arm < 0.5 ? M.medPlog : M.fart;
+    this.rulla(k, pa ? Math.min(fart, 0.35 + Math.sqrt(2 * 9 * Math.max(0, grans - this.f))) : fart, pa ? v.vid(this.f + 3.4) : null);
     if (!pa) return;
-    if (!ratt) {
-      // Fel läge på plogen: traktorn väntar här, så att ingen behöver köra tillbaka.
-      const [qx, qz] = v.vid(this.f + 0.5), tx = (qx - px) * 2, tz = (qz - pz) * 2, fram = (this.x - px) * tx + (this.z - pz) * tz;
-      if (fram < 0.4) return;
-      this.x -= tx * (fram - 0.4);
-      this.z -= tz * (fram - 0.4);
-      this.fart = 0;
-      // Hinner de nästan i tid är det ingen fara, först sedan hörs det.
-      if (this.vantar < 0.8 && this.vantar + DT >= 0.8) hand('nekad', this.x, this.z);
-      this.vantar += DT;
-      return;
-    }
-    this.vantar = 0;
     // Den närmaste punkten en bit framåt på vägen är hur långt de har kommit.
-    const grans = Math.min(v.langd, ...(d.upp ?? []).flat().filter((g) => g > this.f + 0.02));
-    let bast = this.f, minst = Math.hypot(this.x - px, this.z - pz);
-    for (let s = this.f + 0.1; s <= this.f + 1.5; s += 0.1) {
-      const [x, z] = v.vid(s), a = Math.hypot(this.x - x, this.z - z);
-      if (a < minst) (minst = a), (bast = s);
-    }
-    this.f = Math.min(grans, bast);
+    const [nx, nz] = this.nos(-BAKAXEL), fram = v.nara(nx, nz, this.f, this.f + 1.5);
+    this.f = Math.min(grans, fram, v.langd);
+    if (fram >= grans - 0.05 && grans < v.langd) {
+      // Traktorn väntar här tills plogen är nere, så att ingen behöver köra tillbaka.
+      const r = v.rikt(grans), for0 = Math.max(0, fram - grans);
+      this.x -= Math.sin(r) * for0;
+      this.z -= Math.cos(r) * for0;
+      if (Math.hypot(k.x, k.z) > 0.15) {
+        // Hinner de nästan i tid är det ingen fara, först sedan hörs det.
+        if (this.vantar < 0.8 && this.vantar + DT >= 0.8) hand('nekad', this.x, this.z);
+        this.vantar += DT;
+      }
+    } else this.vantar = 0;
+    // Kanalen är grävd dit plogen har nått.
+    if (this.arm < 0.25) this.gravt = Math.max(this.gravt, this.f - SLAP);
     if (this.f < v.langd - 0.01) return;
     this.del++;
     hand('fara', this.x, this.z);
@@ -348,10 +465,11 @@ export class MaskinLage {
   /** Vattnet rinner efter plogen, och när jobbet är klart kör maskinen undan av sig själv. Sant när diket precis blev fullt. */
   vila(fritt: (x: number, z: number) => boolean): boolean {
     let full = false;
-    if (this.faror) {
-      const plojt = this.vagar.slice(0, this.del).reduce((s, v) => s + (v?.langd ?? 0), 0) + (this.nu?.gor === 'plog' ? Math.max(0, this.f - 3.5) : 0);
-      this.vatten = Math.min(plojt, this.vatten + M.vatten * DT);
-      if (this.klar && this.vatten >= this.faror && this.dike < 1) {
+    if (this.kanal) {
+      // Den sista biten bryter sig vattnet igenom själv.
+      if (this.klar) this.gravt = this.kanal.langd;
+      this.vatten = Math.min(this.klar ? this.gravt : Math.max(0, this.gravt - FRONT), this.vatten + M.vatten * DT);
+      if (this.klar && this.vatten >= this.kanal.langd && this.dike < 1) {
         this.dike = Math.min(1, this.dike + DT / M.dike);
         full = this.dike >= 1;
       }
@@ -359,39 +477,74 @@ export class MaskinLage {
     if (!this.klar) return full;
     this.efterat += DT;
     this.arm = Math.min(1, this.arm + DT);
-    const [sx, sz, sv] = this.m.slut, dx = sx - this.x, dz = sz - this.z, l = Math.hypot(dx, dz);
-    this.fart = 0;
-    if (this.efterat < 1.1) return full;
-    if (l > 0.05) {
-      const s = Math.min(l, M.parkera * DT), nx = this.x + (dx / l) * s, nz = this.z + (dz / l) * s;
-      if (!fritt(nx, nz)) return full;
-      this.x = nx;
-      this.z = nz;
-      this.rullat += s;
-      this.fart = M.parkera;
-    }
-    this.vinkel += klam(vrid(sv, this.vinkel), -1.4 * DT, 1.4 * DT);
+    if (this.efterat < 1.1) this.fart = 0;
+    else if (this.m.typ === 'gravare') this.larva(fritt);
+    else this.parkera(fritt);
     return full;
   }
+  /** Grävmaskinen kör rakt dit på sina larvband och vrider sig för sig själv. */
+  private larva(fritt: (x: number, z: number) => boolean) {
+    const [sx, sz, sv] = this.m.slut, dx = sx - this.x, dz = sz - this.z, l = Math.hypot(dx, dz), s = Math.min(l, M.parkera * 0.6 * DT);
+    this.fart = 0;
+    if (l > 0.02) {
+      const nx = this.x + (dx / l) * s, nz = this.z + (dz / l) * s;
+      if (!fritt(nx, nz)) return;
+      [this.x, this.z, this.fart] = [nx, nz, M.parkera * 0.6];
+      this.rullat += s;
+    }
+    this.vinkel += klam(vrid(sv, this.vinkel), -1.4 * DT, 1.4 * DT);
+  }
+  /** De andra kör en mjuk kurva till sin plats, så att hjulen aldrig glider åt sidan. */
+  private parkera(fritt: (x: number, z: number) => boolean) {
+    const [sx, sz, sv] = this.m.slut, B = this.m.typ === 'traktor' ? BAKAXEL : 0;
+    if (!this.hem) {
+      const fran = this.nos(-B), till: Punkt = [sx - Math.sin(sv) * B, sz - Math.cos(sv) * B], bak = (till[0] - fran[0]) * Math.sin(this.vinkel) + (till[1] - fran[1]) * Math.cos(this.vinkel) < 0, k = bak ? Math.PI : 0;
+      this.hem = { v: jamnVag(bagen(fran, this.vinkel + k, till, sv + k)), bak, s: 0 };
+    }
+    const h = this.hem, kvar = h.v.langd - h.s, [lx, lz] = this.nos(-LED);
+    this.fart = kvar < 0.02 ? 0 : Math.min(M.parkera, this.fart + 5 * DT, 0.25 + Math.sqrt(2 * 3.4 * kvar));
+    if (!this.fart) return;
+    const s = Math.min(h.v.langd, h.s + this.fart * DT), [ax, az] = h.v.vid(s), v = h.v.rikt(s) + (h.bak ? Math.PI : 0), nx = ax + Math.sin(v) * B, nz = az + Math.cos(v) * B;
+    if (!fritt(nx, nz)) return void (this.fart = 0);
+    this.rullat += (s - h.s) * (h.bak ? -1 : 1);
+    h.s = s;
+    // De sista decimetrarna rätar den upp sig, och plogen med den.
+    this.vinkel += klam(vrid(v, this.vinkel), -2.4 * DT, 2.4 * DT);
+    [this.x, this.z] = [nx, nz];
+    if (this.plog) this.slapa(lx, lz);
+    if (kvar < 2.5) this.plogvinkel += vrid(this.vinkel, this.plogvinkel) * Math.min(1, DT * 3);
+  }
 
-  /** Var hundarna sitter, i maskinens egna mått: höger, upp och framåt. */
+  /** Var hundarna sitter, i maskinens egna mått: höger, upp och framåt. På plogen står man i dess egen riktning. */
   sate(roll: 'kor' | 'redskap'): [number, number, number] {
     const upp = this.arm;
-    if (this.m.typ === 'traktor') return roll === 'kor' ? [0, 2.86, -1.42] : [0, 1.05 + upp * 0.55, -3.5];
+    if (this.m.typ === 'traktor') {
+      if (roll === 'kor') return [0, 2.86, -1.42];
+      if (!this.plog) return [-0.1, 3.03, 1.5];
+      const led = vrid(this.plogvinkel, this.vinkel);
+      return [-Math.sin(led) * SKAR, 1.02 + upp * LYFT, -LED - Math.cos(led) * SKAR];
+    }
     if (this.m.typ === 'lastare') return roll === 'kor' ? [0, 3.02, -1.5] : [0, 2.5 + upp * 0.35, 1.1];
     return roll === 'kor' ? [-0.95, 3.5, 0.2] : [0.95, 2.85, -0.6];
   }
+  private roll(h: 0 | 1) {
+    return h === this.kor ? ('kor' as const) : ('redskap' as const);
+  }
   /** Samma plats i världen. Under bytet flyger hundarna i en båge över varandra. */
   plats(i: 0 | 1): [number, number, number] {
-    const roll = (h: 0 | 1) => (h === this.kor ? 'kor' : 'redskap') as 'kor' | 'redskap', nu = this.sate(roll(i));
+    const nu = this.sate(this.roll(i));
     let [x, y, z] = nu;
     if (this.byter > 0) {
-      const f = klam(1 - this.byter / M.byt, 0, 1), fran = this.sate(roll(i ? 0 : 1)), g = f * f * (3 - 2 * f);
+      const f = klam(1 - this.byter / M.byt, 0, 1), fran = this.sate(this.roll(i ? 0 : 1)), g = f * f * (3 - 2 * f);
       [x, y, z] = [0, 1, 2].map((n) => fran[n] + (nu[n] - fran[n]) * g);
       y += Math.sin(f * Math.PI) * (i ? 2 : 1.1);
       x += Math.sin(f * Math.PI) * (i ? 0.9 : -0.9);
     }
     const s = Math.sin(this.vinkel), c = Math.cos(this.vinkel);
     return [this.x + x * c + z * s, y, this.z - x * s + z * c];
+  }
+  /** Åt vilket håll hunden är vänd. */
+  blick(i: 0 | 1) {
+    return this.plog && this.roll(i) === 'redskap' ? this.plogvinkel : this.vinkel;
   }
 }

@@ -194,6 +194,10 @@ export const ljud = {
   duns: (styrka = 0.7) => (tonen(120, 45, 0.25, { typ: 'sine', styrka }), brus(0.2, 500, styrka)),
   /** Trä som spricker. n är hur många smällar. */
   knak: (n: number) => { for (let i = 0; i < n; i++) (brus(0.045, 1500 + Math.random() * 2600, 0.55, i * 0.035 + Math.random() * 0.05), tonen(520 + Math.random() * 500, 160, 0.06, { typ: 'square', styrka: 0.07, om: i * 0.04 })); },
+  /** Ankan i diket kvackar. */
+  kvack: (n = 1) => { for (let i = 0; i < n; i++) (tonen(430 - i * 25, 250, 0.13, { typ: 'sawtooth', styrka: 0.07, om: i * 0.19 }), tonen(860, 520, 0.1, { typ: 'square', styrka: 0.02, om: i * 0.19 })); },
+  /** Tassar i vatten. */
+  vada: () => brus(0.12, 1000, 0.2),
   klick: () => (brus(0.04, 3000, 0.4), brus(0.05, 1800, 0.4, 0.09)),
   steg: () => brus(0.06, 700, 0.12),
   bil: () => (tonen(55, 95, 1.1, { typ: 'sawtooth', styrka: 0.1 }), tonen(95, 60, 1.8, { typ: 'sawtooth', styrka: 0.07, om: 1.1 })),
@@ -209,6 +213,7 @@ export function spelaHandelse(h: Handelse, liten: boolean) {
     klibb: () => (voff(liten, 0, 0.7), tonen(190, 520, 0.2, { typ: 'sine', styrka: 0.3, om: 0.14 }), tonen(420, 160, 0.14, { typ: 'sine', styrka: 0.2, om: 0.32 })),
     blomma: () => tonen(330, 880, 0.3, { styrka: 0.12 }),
     plums: () => (tonen(500, 120, 0.3, { typ: 'sine' }), brus(0.35, 1200, 0.4)),
+    torrt: () => ljud.duns(0.5),
     bubbla: () => tonen(700, 1500, 0.09, { typ: 'sine' }),
     knuffklar: () => ljud.duns(0.5),
     port: () => brus(0.4, 900, 0.3),

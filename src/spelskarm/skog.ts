@@ -27,7 +27,17 @@ export function bokstam(h: number, r: number, n: number, ton = '#9fadaa', fin = 
 export function lovverk(R: number, n: number, farg: readonly string[], fin = 14): G[] {
   return Array.from({ length: 5 }, (_, k) => { const a = (k / 5) * 2 * P + n, s = R * (0.62 + slump(n, k) * 0.36), g = boll(s, (_x, y) => farg[y > s * 0.35 ? 2 : y > -s * 0.3 ? 1 : 0], fin); return g.scale(1.15, 0.72, 1).translate(Math.sin(a) * R * 0.72, (slump(n, k + 7) - 0.4) * R * 0.5, Math.cos(a) * R * 0.5); });
 }
-/** Skogskanten i slutet av Gården. Träden blir tätare bortåt, och mitt i gapar en öppning. Runt `fri` flyttas de utåt, så att pumpan får plats. */
+/** En lövklunga med tuvig kant, som penseldrag av löv: mörk undertill och ljus i toppen. */
+export function lovtuva(r: number, n: number, [mork, mitt, ljus]: readonly string[], hojd = 0.86, fin = 3): G {
+  const g = new THREE.IcosahedronGeometry(r, fin), p = g.attributes.position, nr = g.attributes.normal, v = new THREE.Vector3(), c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)], k = 1 + 0.26 * (brus((x / r) * 2.7 + n * 5, (y / r) * 2.7, (z / r) * 2.7) - 0.5) + 0.2 * (brus((x / r) * 6.5, (y / r) * 6.5 + n, (z / r) * 6.5) - 0.5);
+    p.setXYZ(i, x * k, y * k * hojd, z * k);
+    nr.setXYZ(i, ...v.set(x, y / hojd, z).normalize().toArray());
+  }
+  return farga(g, (x, y, z) => { const q = y / (r * hojd) + (brus((x / r) * 3.4 + n, (y / r) * 3.4, (z / r) * 3.4) - 0.5) * 1.1; return c.set(q > 0.42 ? ljus : q > -0.2 ? mitt : mork); });
+}
+/** Skogskanten i slutet av Traktoråkern. Träden blir tätare bortåt, och mitt i gapar en öppning. Runt `fri` flyttas de utåt, så att pumpan får plats. */
 export function skogskanten({ stort }: Pensel, z0: number, z1: number, H: number, fri?: [x: number, z: number, r: number]) {
   const LOV = ['#3f7d45', '#5c9c4e', '#8abb58'], lagg = (z: number, x: number, g: G[]) => stort(z, ...g.map((q) => q.translate(x, 0, z)));
   for (let z = z0, n = 0; z > z1 - 22; z -= 3.7, n++) for (const s of [-1, 1]) for (const rad of [0, 1]) {

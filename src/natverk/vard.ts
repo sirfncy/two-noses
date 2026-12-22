@@ -120,7 +120,7 @@ export class Vard {
 
   private sagLage(tel: Telefon) {
     const hund = this.platser.hundFor(tel.nyckel);
-    if (hund !== null) this.sag(tel, { t: 'lage', ikon: this.pausad ? 'paus' : this.hjalp[hund] ? 'hjalp' : 'spel', farg: HUNDAR[hund].farg, monster: HUNDAR[hund].form });
+    if (hund !== null) this.sag(tel, { t: 'lage', ikon: this.pausad ? 'paus' : this.hjalp[hund] ? 'hjalp' : 'spel', farg: HUNDAR[hund].farg });
   }
 
   sattPausad(pausad: boolean) {

@@ -9,13 +9,14 @@ import { bevattning } from './bevattning';
 import { bondgarden } from './bondgard';
 import { bygget } from './bygget';
 import { byggBat, byggFisk, byggNackrosor, byggSlip, Sjosattning } from './bat';
-import { byggGroda, byggHumla, droppform, fjarilar } from './djur';
+import { byggGroda, byggHumla, fjarilar } from './djur';
 import { byggHandske } from './handske';
 import { jattepumpan } from './pumpvy';
 import { skogskanten } from './skog';
 import { byggStovel } from './stovel';
 import { hindren } from './hinder';
 import { byggSvamp, hoppsvamp } from './hoppsvamp';
+import { glomKanal } from './kanal';
 import { avsagad, flytta, klippa, rundsten, stentorn, stubbe, type Delar } from './klippor';
 import { LANDSKAP } from './landskap';
 import { halmfarg } from './halm';
@@ -25,7 +26,7 @@ import { heltStaket } from './staket';
 import { puttsak } from './stenvy';
 import type { Grepp } from './svans';
 import { grasmattan, tradgardsmark } from './tradgard';
-import { vattning } from './vattning';
+import { platta, vattning } from './vattning';
 import { gungbrada } from './vippvy';
 import { benform, BRUS, boll, cyl, dimma, farga, glsl, ihop, type Klipp, kontur, konturform, lada, malat, pa, piller, remsa, ring, ror, sak, slump, storblad, stra, tiden, utanSkugga, vattenfarg, vinddrag } from './former';
 
@@ -64,6 +65,10 @@ export class Varldsvy {
   readonly uppdatera: ((t: number, dt: number) => void)[] = [];
   /** Hur långt bilden har kommit mellan två steg i reglerna, 0–1. */
   andel = 1;
+  /** En scen spelas i världen. Då visas inga ringar eller pilar. */
+  film = false;
+  /** Hur djupt en hund har gått ner i kanalen, i meter. Reglerna ser marken som platt. */
+  sank: (hund: number) => number = () => 0;
   private bollar;
   private partiklar: { x: number; y: number; z: number; vx: number; vy: number; vz: number; liv: number; s: number }[] = [];
 
@@ -90,10 +95,6 @@ export class Varldsvy {
     this.rot.add(this.bollar);
   }
 
-  /** En platta att stå på: guld med en tass i mitten. */
-  private platta(r: number) {
-    return sak(ihop([cyl(r, r + 0.1, 0.22, GULD, 28), pa(cyl(r * 0.8, r * 0.8, 0.1, '#fff2c4', 28), 0, 0.1, 0), this.tassform('#c98a2b').scale(r * 1.7, 1, r * 1.7).translate(0, 0.15, r * 0.05)]));
-  }
   private tassform(farg = '#fff') {
     return ihop([[0, 0.13, 0.17], [-0.25, -0.05, 0.075], [-0.1, -0.2, 0.085], [0.1, -0.2, 0.085], [0.25, -0.05, 0.075]].map(([x, z, r]) => pa(cyl(r, r, 0.03, farg, 14), x, 0, z)));
   }
@@ -153,7 +154,7 @@ export class Varldsvy {
     b.block.forEach((q: Block, i) => {
       if (q.typ === 'mark') {
         if (b.miljo === 'tradgard') tradgardsmark(this, b, q, i, pensel);
-      } else if (q.typ === 'hylla') vaxt(q.z, flytta(q.form ? { stubbe: avsagad, sten: rundsten, torn: stentorn, ...AVSATS }[q.form](q.b, q.topp, i) : klippa(q.b, q.d, q.topp, i), q.x, q.z));
+      } else if (q.typ === 'hylla') vaxt(q.z, flytta(q.form ? { stubbe: avsagad, sten: rundsten, torn: stentorn, ...AVSATS }[q.form](q.b, q.topp, i) : klippa(q.b, q.d, q.topp, i), q.x, q.z, q.vrid));
       else if (q.topp < 3) {
         if (q.typ === 'hal' && q.d < 1) vaxt(q.z, flytta(stubbe(i), q.x, q.z - BO.r));
       } else if (b.miljo === 'tradgard' && (q.typ === 'mur' || q.typ === 'hal')) {
@@ -249,7 +250,7 @@ gl_FragColor=vec4(f,1.);
       ]);
       g.add(sak(ihop(vid), 0.05));
     }
-    const platta = this.lagg(this.platta(knapp.r), knapp.x, 0.1, knapp.z);
+    const skiva = this.lagg(platta(knapp.r, knapp.vem), knapp.x, 0.1, knapp.z);
     let oppen = q.oppen ? 1 : 0, fart = 0;
     this.uppdatera.push((_, dt) => {
       // Den slår upp med lite fjädring.
@@ -257,7 +258,7 @@ gl_FragColor=vec4(f,1.);
       fart *= Math.exp(-dt * 11);
       oppen += fart * dt;
       for (const { blad, s } of halvor) blad.rotation.y = -s * oppen * 1.75;
-      platta.position.y += ((q.tryckt ? 0 : 0.1) - platta.position.y) * Math.min(1, dt * 15);
+      skiva.position.y += ((q.tryckt ? 0 : 0.1) - skiva.position.y) * Math.min(1, dt * 15);
     });
   }
 
@@ -330,11 +331,11 @@ gl_FragColor=vec4(f,1.);
         g.position.x = b.x + q.dx;
       });
     }
-    // Rankan som håller ihop några blommor. Ormbunken med droppen på land är änden som svansen håller i.
+    // Rankan som håller ihop några blommor. Ormbunken med det gula bäret på land är änden som svansen håller i.
     for (const r of this.v.bana.rotter) {
       const med = this.v.blommor.filter((q) => q.b.rot === r.id), R = 0.45;
       const snurra: [number, number, number][] = [[0, 0, 0], [-0.06, 0.5, 0], [-0.03, 0.95, 0], ...Array.from({ length: 16 }, (_, i): [number, number, number] => { const a = (i / 15) * 7.4, q = R * (1 - i / 21); return [R - Math.cos(a) * q, 1.25 + Math.sin(a) * q, 0]; })];
-      const g = this.lagg(sak(ihop([ror(snurra, 0.11, '#4f9f3c', 60), pa(droppform(0.27, BARN), R + 0.02, 1.2, 0.12), ...[0, 1, 2].map((i) => pa(storblad(0.9, 0.5, BUSK[i]), 0, -0.02, 0, [0, i * 2.1 + 0.6, 0]))]), 0.045), r.x, 0, r.z);
+      const g = this.lagg(sak(ihop([ror(snurra, 0.11, '#4f9f3c', 60), pa(boll(0.29, BARN, 16), R + 0.02, 1.24, 0.12), pa(boll(0.07, '#fff0b8', 8), R - 0.08, 1.36, 0.35), ...[0, 1, 2].map((i) => pa(storblad(0.9, 0.5, BUSK[i]), 0, -0.02, 0, [0, i * 2.1 + 0.6, 0]))]), 0.045), r.x, 0, r.z);
       const krets = this.ring(1.05, 'klibb', 'hall', r.x, 0.06, r.z);
       this.rotvy.set(r.id, g);
       const vag: [number, number, number][] = [[r.x, 0.06, r.z], [r.x + 0.7, 0.08, r.z - 0.9]];
@@ -643,29 +644,30 @@ gl_FragColor=vec4(f,1.);
       const g = new THREE.Group();
       g.add(m, k);
       this.rot.add(g);
-      return m;
+      return { m, k, g, antal: 0 };
     });
     const d = new THREE.Object3D(), storlek = jord.map((j) => (j.klar ? 0 : 1)), ringar = jord.map((j) => this.ring(R + 0.42, 'alla', 'flera', j.x, 0.06, j.z, INST.handling.tag));
     this.uppdatera.push((t, dt) => {
-      const langt = (j: { z: number }) => Math.abs(j.z - this.v.hundar[0].z) > 60;
-      // Ingen hög i närheten: då behöver inget ritas.
-      const syns = !jord.every(langt);
-      for (const m of [hogar, halen]) m.parent!.visible = syns;
+      // Bara de högar och hål som är i närheten ritas.
+      const zMitt = (this.v.hundar[0].z + this.v.hundar[1].z) / 2, lagg = (q: typeof hogar) => (d.updateMatrix(), q.m.setMatrixAt(q.antal++, d.matrix));
+      hogar.antal = halen.antal = 0;
       jord.forEach((j, i) => {
         ringar[i].rita(t, dt, { visa: !j.klar && this.lockar(j.x, j.z, 8), nara: this.lockar(j.x, j.z, R + 1.1), fyllt: j.tag });
         storlek[i] += ((j.klar ? 0 : 1 - j.tag * 0.2) - storlek[i]) * Math.min(1, dt * 12);
         d.position.set(j.x, 0, j.z);
         d.rotation.set(0, i * 1.7, this.ruska(j, t) * 0.7);
         d.scale.set(1 + (1 - storlek[i]) * 0.12, Math.max(0.001, storlek[i]), 1 + (1 - storlek[i]) * 0.12);
-        if (storlek[i] < 0.03) d.scale.setScalar(0);
-        d.updateMatrix();
-        hogar.setMatrixAt(i, d.matrix);
+        if (j.z - zMitt > 20 || zMitt - j.z > 62) return;
+        if (storlek[i] > 0.03) lagg(hogar);
         d.rotation.z = 0;
         d.scale.setScalar(1 - Math.min(1, storlek[i] * 1.6));
-        d.updateMatrix();
-        halen.setMatrixAt(i, d.matrix);
+        if (d.scale.x > 0) lagg(halen);
       });
-      hogar.instanceMatrix.needsUpdate = halen.instanceMatrix.needsUpdate = true;
+      for (const q of [hogar, halen]) {
+        q.m.count = q.k.count = q.antal;
+        q.g.visible = q.antal > 0;
+        q.m.instanceMatrix.needsUpdate = true;
+      }
     });
   }
 
@@ -716,7 +718,7 @@ gl_FragColor=vec4(f,1.);
       }
       for (const s of this.grodor) {
         // Från humlan syns grodan långt i förväg. Konturerna är då tunnare än en bildpunkt.
-        const nara = this.v.hundar.some((h) => Math.abs(h.z - s.z) < 36);
+        const nara = this.v.hundar.some((h) => Math.abs(h.z - s.z) < 24);
         for (const o of s.fint) o.visible = nara;
         if (s.styrs) continue;
         // Ett skall och grodan gör en volt.
@@ -843,14 +845,15 @@ gl_FragColor=vec4(f,a);
     for (const s of [...this.studs, ...this.grodor]) if (Math.hypot(s.x - x, s.z - z) < 2.5) s.f = 1;
   }
 
-  rita(t: number, dt: number, andel: number, kz: number, kx: number, sikt: number, bak: number) {
+  /** kz och kx är platsen bilden handlar om, sikt hur långt framåt och bak hur långt bakåt det ritas, kam var kameran är och nederkant var bilden börjar längst ner. */
+  rita(t: number, dt: number, andel: number, kz: number, kx: number, sikt: number, bak: number, kam: number, nederkant = bak - 5) {
     tiden.value = t;
     this.andel = andel;
     this.fjarran.position.set(kx * 0.8, 0, kz);
     for (const b of this.bitar) {
       b.g.visible = b.z - (b.d ?? 0) / 2 < bak && b.z + (b.d ?? 0) / 2 > kz - sikt;
-      // Det som ligger bakom kameran kastar ändå skugga några meter in i bilden.
-      if (b.g.visible) b.klipp?.(bak - 5, kz - sikt - 4, bak - 10 - dimma.langt.value + 6, kz - 27);
+      // Det som ligger nedanför bilden kastar ändå skugga några meter in i den.
+      if (b.g.visible) b.klipp?.(bak - 5, kz - sikt - 4, kam - dimma.langt.value + 6, kz - 27, Math.min(bak - 5, nederkant));
     }
     this.uppdatera.forEach((f) => f(t, dt));
     const m = new THREE.Matrix4();
@@ -872,6 +875,7 @@ gl_FragColor=vec4(f,a);
   /** Lämnar tillbaka minnet när världen byts. */
   stang() {
     vinddrag.value.set(0, 0, 0);
+    glomKanal();
     this.scen.remove(this.rot);
     this.rot.traverse((o) => o instanceof THREE.Mesh && o.geometry.dispose());
   }

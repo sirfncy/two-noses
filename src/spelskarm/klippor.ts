@@ -26,7 +26,10 @@ export function sten(r: number, n: number, f = '#b9b3a6'): G {
 
 /** Det som får kontur och skugga, det små som bara målas, och det som är av halm (se `halm.ts`). */
 export interface Delar { stort: G[]; smatt: G[]; halm?: G[] }
-export const flytta = ({ stort, smatt, halm }: Delar, x: number, z: number): Delar => ({ stort: stort.map((g) => g.translate(x, 0, z)), smatt: smatt.map((g) => g.translate(x, 0, z)), halm: halm?.map((g) => g.translate(x, 0, z)) });
+export function flytta({ stort, smatt, halm }: Delar, x: number, z: number, vrid = 0): Delar {
+  const dit = (g: G) => (vrid ? g.rotateY(vrid) : g).translate(x, 0, z);
+  return { stort: stort.map(dit), smatt: smatt.map(dit), halm: halm?.map(dit) };
+}
 
 /** En klippa i skikt med gräs som hänger över kanten. Ovansidan är plan på höjden `topp`, precis där hundarna landar. */
 export function klippa(b: number, d: number, topp: number, n: number): Delar {
@@ -179,16 +182,15 @@ export function stubbe(n: number): Delar {
     });
     return farga(hud(rader, true, false), k % 2 ? '#8a5932' : '#7a4c2a');
   });
-  // Blå blommor runt hålet och en våg ovanför: in kommer bara den som har samma märke.
+  // Blå blommor runt hålet: in kommer bara den blå hunden.
   const krans = Array.from({ length: 13 }, (_, i): P3 => { const u = i / 12, a = -dorr * 1.24 + u * dorr * 2.48, y = i === 0 || i === 12 ? 0.02 : 0.42 + 0.78 * Math.sin(u * P) ** 0.7; return punkt(yttre + 0.03, a, y); });
   const blommor = krans.slice(1, -1).flatMap(([x, y, z], i) => {
     const a = Math.atan2(x, z), r = 0.085 + (i % 3) * 0.016, blad = Array.from({ length: 5 }, (_, k) => { const v = (k / 5) * 2 * P + i; return pa(boll(r * 0.62, BLOM[i % 3], 6), Math.cos(v) * r * 0.75, Math.sin(v) * r * 0.75, 0, [0, 0, v], [1.1, 0.8, 0.45]); });
     return [pa(ihop([...blad, pa(boll(r * 0.42, '#ffd94a', 6), 0, 0, r * 0.3)]), x + Math.sin(a) * 0.06, y, z + Math.cos(a) * 0.06, [0, a, i * 0.4]), pa(boll(0.12, GRON[i % 3], 6), x + Math.sin(a) * 0.01 + (i % 2 ? 0.1 : -0.1), y + (i % 2 ? 0.05 : -0.06), z, [0, a, i], [1.3, 0.5, 0.35])];
   });
-  const vag = (r: number, f: string, ut: number) => ror(Array.from({ length: 17 }, (_, i): P3 => { const x = -0.44 + i * 0.055; return [x, 1.5 + Math.sin((i / 16) * P * 4) * 0.075, Math.sqrt(yttre ** 2 - x * x) + ut]; }), r, f, 30);
   return {
     stort: [
-      stam, ...rotter, ror(krans, 0.04, '#4f9f3c', 40), vag(0.085, '#fff3d6', 0.0), vag(0.05, '#2f8fe0', 0.06),
+      stam, ...rotter, ror(krans, 0.04, '#4f9f3c', 40),
       // Mossa på kanten och tickor på barken.
       ...[1.1, 2.3, 3.3, 4.3, 5.4].map((a, k) => pa(boll(0.24 + slump(n, k) * 0.1, k % 2 ? '#8cc152' : '#6fae43', 9), Math.sin(a) * BO.r, topp(vinkel(a)) - 0.03, Math.cos(a) * BO.r, [0, a, 0], [1.5, 0.42, 1])),
       ...([[0.86, 0.95, 0.25], [1.02, 1.28, 0.19], [-0.95, 1.1, 0.23], [-1.12, 0.75, 0.17]] as const).map(([a, y, r]) => pa(boll(r, (_x, q) => (q > 0 ? '#f0b46a' : '#fff1d8'), 12), Math.sin(a) * bark(a), y, Math.cos(a) * bark(a), [0, a, 0], [1.25, 0.42, 1])),

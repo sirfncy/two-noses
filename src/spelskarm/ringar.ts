@@ -1,16 +1,17 @@
 import * as THREE from 'three';
-import { BRUS, cyl, dimma, ihop, pa, ror } from './former';
-import { droppform } from './djur';
+import { BRUS, cyl, dimma, farga, ihop, pa } from './former';
 
 /**
  * Ringarna runt det som går att göra något med. De skiljer sig åt på hur man ska trycka:
  * hall = en hel, tjock ring. klick = en tunn ring som krymper till, som ett tryck. flera = en bit för varje tryck, som fylls i.
- * Färgen och formen visar vem: våg för den som skäller, droppar för den som håller fast. Guld utan form är för båda.
+ * Färgen visar vem: hundens egen, eller bådas i var sin halva när det inte spelar någon roll vem.
  */
 export type Vem = 'skall' | 'klibb' | 'alla';
 export type Tryck = 'hall' | 'klick' | 'flera';
-export const VEMFARG: Record<Vem, string> = { skall: '#2f8fe0', klibb: '#f2a91e', alla: '#ffc22e' };
-const HUR: Record<Tryck, number> = { hall: 0, klick: 1, flera: 2 }, FORM: Record<Vem, number> = { skall: 0, klibb: 1, alla: 2 };
+export const VEMFARG = { skall: '#2f8fe0', klibb: '#f2a91e' } as const;
+/** Färgen till vänster och till höger. */
+export const halvor = (vem: Vem): [string, string] => (vem === 'alla' ? [VEMFARG.skall, VEMFARG.klibb] : [VEMFARG[vem], VEMFARG[vem]]);
+const HUR: Record<Tryck, number> = { hall: 0, klick: 1, flera: 2 };
 /** Så lång tid tar ett tryck i den tunna ringen, i sekunder. */
 const TAKT = 1.3;
 
@@ -38,32 +39,28 @@ export class Ring {
   private haller = 0;
 
   constructor(r: number, vem: Vem, hur: Tryck, delar = 1) {
+    const [vanster, hoger] = halvor(vem);
     this.u = {
-      farg: { value: new THREE.Color(VEMFARG[vem]) }, R: { value: r }, hur: { value: HUR[hur] }, form: { value: FORM[vem] }, delar: { value: delar }, fyllt: { value: 0 },
-      nara: { value: 0 }, haller: { value: 0 }, puls: { value: 0 }, vagen: { value: 1 }, syns: { value: 0 }, vrid: { value: 0 }, df: dimma.farg, dn: dimma.nara, dl: dimma.langt,
+      fv: { value: new THREE.Color(vanster) }, fh: { value: new THREE.Color(hoger) }, R: { value: r }, hur: { value: HUR[hur] }, delar: { value: delar }, fyllt: { value: 0 },
+      nara: { value: 0 }, haller: { value: 0 }, puls: { value: 0 }, vagen: { value: 1 }, syns: { value: 0 }, dn: dimma.nara, dl: dimma.langt,
     };
     const s = 2 * (r * 1.4 + 0.35);
     this.g = new THREE.Mesh(new THREE.PlaneGeometry(s, s).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: this.u,
       vertexShader: 'varying vec2 vP;varying float vD;void main(){vP=position.xz;vec4 mv=modelViewMatrix*vec4(position,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}',
-      fragmentShader: `${BRUS}uniform vec3 farg,df;uniform float R,hur,form,delar,fyllt,nara,haller,puls,vagen,syns,vrid,dn,dl;varying vec2 vP;varying float vD;
+      fragmentShader: `${BRUS}uniform vec3 fv,fh;uniform float R,hur,delar,fyllt,nara,haller,puls,vagen,syns,dn,dl;varying vec2 vP;varying float vD;
 const float VARV=6.2831853;
-float droppe(vec2 p,float r,float h){p.x=abs(p.x);float b=(r-.012)/h,a=sqrt(1.-b*b),k=dot(p,vec2(-b,a));
-if(k<0.)return length(p)-r;if(k>a*h)return length(p-vec2(0.,h))-.012;return dot(p,vec2(a,b))-r;}
 void main(){
-  float r=length(vP),v0=atan(vP.y,vP.x),v=v0+vrid,n=floor(R*(form>.5?4.2:6.)+2.5),d,fyll=1.,R1=R*(1.-.14*puls-.05*haller);
-  if(hur<.5)d=abs(r-R1-(form<.5?.05*sin(v*n):0.))-.1-.035*haller;
-  else if(hur<1.5)d=abs(r-R1-(form<.5?.075*sin(v*n):0.))-.036-.05*haller;
+  vec3 farg=mix(fv,fh,smoothstep(-.04,.04,vP.x));
+  float r=length(vP),d,fyll=1.,R1=R*(1.-.14*puls-.05*haller);
+  if(hur<.5)d=abs(r-R1)-.12-.035*haller;
+  else if(hur<1.5)d=abs(r-R1)-.045-.05*haller;
   else{
     // En bit för varje tryck, med luft emellan. De ifyllda är tjocka och fulla av färg.
-    float a=mod(v0+VARV*.25,VARV),bit=VARV/delar,k=floor(a/bit),e=min(a-k*bit,(k+1.)*bit-a)*r;
+    float a=mod(atan(vP.y,vP.x)+VARV*.25,VARV),bit=VARV/delar,k=floor(a/bit),e=min(a-k*bit,(k+1.)*bit-a)*r;
     fyll=clamp(fyllt-k,0.,1.);
     float nasta=1.-step(.5,abs(floor(fyllt+.01)-k));
     d=max(abs(r-R)-mix(.06,.115,fyll)-.035*nasta*puls*nara,.15-e);
-  }
-  if(form>.5&&form<1.5&&hur<1.5){
-    float bit=VARV/n,a=mod(v,bit)-bit*.5;
-    d=min(d,droppe(vec2(a*r,r-R1-(hur<.5?.07:0.)),hur<.5?.15:.115,hur<.5?.24:.21));
   }
   float aa=fwidth(d)*.8+.002,inne=1.-smoothstep(-aa,aa,d),kant=1.-smoothstep(-aa,aa,d-.042),b=n3(vec3(vP*5.,1.));
   vec3 ljus=vec3(1.,.985,.93),f=mix(farg,farg*.78,smoothstep(.45,.75,b)*.5);
@@ -73,7 +70,8 @@ void main(){
   // Den som ska hållas inne fylls med färg så länge knappen är nere.
   if(hur<.5)c.a=(1.-smoothstep(R1-.05,R1,r))*(.1*nara+.42*haller)*(.7+.6*b);
   c=mix(c,vec4(ljus,.92),kant);
-  c=mix(c,vec4(mix(ljus,f,hur>1.5?fyll:1.),mix(.96,.62,hur>1.5?1.-fyll:0.)),inne);
+  // De tomma bitarna har en ljus ton av färgen, så att det syns vems tur det är redan före första trycket.
+  c=mix(c,vec4(mix(ljus,f,hur>1.5?mix(.6,1.,fyll):1.),mix(.96,.8,hur>1.5?1.-fyll:0.)),inne);
   // Ett tryck skickar iväg en tunn ring utåt.
   if(hur>.5&&hur<1.5){float q=1.-smoothstep(.0,.035,abs(r-R*(.9+.42*vagen)));c=mix(c,vec4(mix(farg,ljus,.55),.85),q*(1.-vagen)*nara*(1.-c.a));}
   c.a*=syns*(1.-smoothstep(dn,dl,vD));
@@ -100,18 +98,18 @@ void main(){
     // En hel ring som ska hållas inne pulserar aldrig.
     u.puls.value = u.hur.value < 0.5 ? 0 : pulsen(t) * (0.45 + 0.55 * this.lust);
     u.vagen.value = Math.max(0, Math.min(1, (q - 0.13) / 0.6));
-    u.vrid.value = t * 0.2;
     this.g.scale.setScalar(0.7 + 0.3 * this.syns);
   }
 }
 
-/** En tass i hundens färg med dess form i trampdynan: ställ dig här. Tårna pekar bort från kameran. */
+/** En tass i hundens färg: ställ dig här. Tårna pekar bort från kameran. Spelar det ingen roll vem är ena halvan blå och den andra gul. */
 export function tassmarke(vem: Vem, s = 1) {
-  const farg = vem === 'alla' ? '#c98a2b' : VEMFARG[vem], ljus = '#fffaf0', del: THREE.BufferGeometry[] = [];
-  const dynor: [number, number, number][] = [[0, 0.13, 0.19], [-0.26, -0.05, 0.08], [-0.1, -0.21, 0.09], [0.1, -0.21, 0.09], [0.26, -0.05, 0.08]];
-  for (const [ut, y, f] of [[0.04, 0, ljus], [0, 0.008, farg]] as const)
-    for (const [x, z, r] of dynor) del.push(pa(cyl(r + ut, r + ut, 0.02, f, 18), x, y, z, [0, 0, 0], z > 0 ? [1.12, 1, 0.92] : [0.95, 1, 1.15]));
-  if (vem === 'skall') del.push(ror(Array.from({ length: 17 }, (_, i): [number, number, number] => [-0.12 + i * 0.015, 0.02, 0.14 + Math.sin((i / 16) * Math.PI * 4) * 0.028]), 0.014, ljus, 24));
-  if (vem === 'klibb') del.push(pa(droppform(0.062, ljus), 0, 0.018, 0.15, [-Math.PI / 2, 0, 0], [1, 1, 0.25]));
+  const [vanster, hoger] = halvor(vem), del: THREE.BufferGeometry[] = [];
+  for (const [x, z, r] of [[0, 0.13, 0.19], [-0.26, -0.05, 0.08], [-0.1, -0.21, 0.09], [0.1, -0.21, 0.09], [0.26, -0.05, 0.08]]) {
+    const lagg = (g: THREE.BufferGeometry, y: number) => del.push(pa(g, x, y, z, [0, 0, 0], z > 0 ? [1.12, 1, 0.92] : [0.95, 1, 1.15]));
+    lagg(cyl(r + 0.04, r + 0.04, 0.02, '#fffaf0', 18), 0);
+    if (x || vanster === hoger) lagg(cyl(r, r, 0.02, x < 0 ? vanster : hoger, 18), 0.008);
+    else [hoger, vanster].forEach((f, i) => lagg(farga(new THREE.CylinderGeometry(r, r, 0.02, 10, 1, false, i * Math.PI, Math.PI), f), 0.008));
+  }
   return ihop(del).scale(s, 1, s);
 }

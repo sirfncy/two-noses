@@ -3,8 +3,7 @@ import { INST } from '../installningar';
 import type { Karaktar } from '../karaktarer';
 import type { Klot } from '../karaktarer/typ';
 import type { HundLage } from '../regler/varld';
-import { droppform } from './djur';
-import { boll, BRUS, cyl, farga, hud, ihop, kantad, kontur, konturform, malat, pa, ring, ror } from './former';
+import { boll, BRUS, cyl, farga, hud, ihop, kantad, kontur, konturform, malat, pa, ring } from './former';
 import { klotfalt, mala, nat, ruta, yttersta, type Falt, type P3 } from './mjuk';
 import { Langsvans, type Grepp } from './svans';
 import { Vagring } from './vagring';
@@ -12,7 +11,7 @@ import { Vagring } from './vagring';
 interface Lem { g: THREE.BufferGeometry; plats: P3; sida: number; fram: number }
 interface Delar { kropp: THREE.BufferGeometry; huvud: THREE.BufferGeometry; svans: THREE.BufferGeometry; gap: THREE.BufferGeometry; ogon: THREE.BufferGeometry; ben: Lem[]; oron: Lem[] }
 const byggda = new Map<string, Delar>();
-/** Halsbandet följer kroppens yta runt halsen, så att det syns hela vägen fram till brickan. På brickan sitter hundens form. */
+/** Halsbandet följer kroppens yta runt halsen, så att det syns hela vägen fram till brickan. */
 function halsband(k: Karaktar, yta: Falt) {
   const { y, z, lutning } = k.figur.halsband, N = 44, M = 8, P = Math.PI, axel = new THREE.Vector3(0, Math.cos(lutning), Math.sin(lutning)), fram = new THREE.Vector3(0, -axel.z, axel.y);
   const hall = Array.from({ length: N }, (_, i) => { const a = (i / N) * 2 * P; return new THREE.Vector3(Math.sin(a), 0, 0).addScaledVector(fram, Math.cos(a)); });
@@ -23,12 +22,10 @@ function halsband(k: Karaktar, yta: Falt) {
     return [d.x * q, y + d.y * q + axel.y * b, z + d.z * q + axel.z * b];
   })), true);
   // Brickan hänger i en liten ögla och ligger mot bringan.
-  const topp = y + fram.y * mjukt[0], { p, n } = yttersta(yta, 0, topp - 0.17), vrid = Math.atan2(n.z, n.y), R = 0.105, brun = '#6b3f14';
-  const marke = k.form === 'vag'
-    ? ror(Array.from({ length: 17 }, (_, i): P3 => [-0.068 + i * 0.0085, 0.02, Math.sin((i / 16) * P * 4) * 0.026]), 0.0125, brun, 26)
-    : pa(droppform(0.038, brun), 0, 0.017, 0.01, [-P / 2, 0, 0], [1, 1, 0.3]);
+  const topp = y + fram.y * mjukt[0], { p, n } = yttersta(yta, 0, topp - 0.17), vrid = Math.atan2(n.z, n.y), R = 0.105;
+  const marke = pa(ring(0.066, 0.009, '#c98a1f'), 0, 0.017, 0, [P / 2, 0, 0], [1, 1, 0.5]);
   const g = konturform(ihop([farga(band, k.farg), pa(ring(0.036, 0.014, '#e8a91f'), 0, topp - 0.068, z + fram.z * (mjukt[0] + 0.02), [0, P / 2, 0]), pa(ihop([cyl(R, R, 0.034, '#ffd75e', 26), marke]), 0, p.y, p.z + 0.03, [vrid, 0, 0])])), rand = g.attributes.kontur;
-  // Formen ligger sist och är målad på, utan egen kontur.
+  // Den inre ringen ligger sist och är målad på, utan egen kontur.
   for (let i = rand.count - marke.attributes.position.count; i < rand.count; i++) rand.setXYZ(i, 0, 0, 0);
   return g;
 }
@@ -366,11 +363,18 @@ export class Hund {
     scen.add(this.f.g, this.m, this.ring.g, this.bubbla);
   }
 
+  /** Munnen öppnas i ett skall, utan vågen på marken. */
+  skaller() {
+    this.ror.skall();
+  }
+
   /** Nosen mot himlen, i två sekunder. */
   yla() {
     this.ylTid = 0;
   }
 
+  /** Så djupt har den gått ner i vattnet i kanalen, i meter. */
+  sank = 0;
   /** Mellanläget mellan två fysiksteg ger mjuk rörelse på alla skärmar. */
   rita(a: HundLage, b: HundLage, andel: number, t: number, dt: number, golv: number | null, blick: P3 | null = null, fast: Grepp | null = null) {
     const { f, k } = this, L = (x: number, y: number) => x + (y - x) * andel;
@@ -399,7 +403,7 @@ export class Hund {
     const ylar = Math.min(1, this.ylTid * 5) * klam01((2.3 - this.ylTid) * 3);
     this.nos += ((this.nosar && fart < 0.1 && !ylar && b.paMarken ? 1 : 0) - this.nos) * Math.min(1, dt * 6);
     const { studs, strack } = this.ror.steg({ fart: b.ombord && b.ombord !== 'rullen' ? 0 : fart, vy: b.ombord ? 0 : b.vy, svang: this.svang, luft: iLuften, knuffar: b.knuffar, haller: !!b.fast, titta: ylar || this.nos > 0.2 ? null : titta, rygg: rull.rygg, skakar: rull.skakar, ylar, nosar: this.nos * (0.75 + Math.sin(t * 1.3 + this.sett) * 0.25) }, dt);
-    f.g.position.set(L(a.x, b.x), y + (b.paMarken ? studs : 0), L(a.z, b.z));
+    f.g.position.set(L(a.x, b.x), y - this.sank + (b.paMarken ? studs : 0), L(a.z, b.z));
     f.g.rotation.set(0, nos, b.bubbla ? Math.sin(t * 2) * 0.3 : 0);
     if (this.rullTid < INST.handling.rullTid) {
       // Ner på sidan, över på rygg, åma sig en stund, runt igen och till sist en ordentlig ruskning.
@@ -420,7 +424,7 @@ export class Hund {
     f.g.scale.set(1 / Math.sqrt(strack), strack, 1 / Math.sqrt(strack));
     const under = golv ?? -1.1;
     this.m.visible = !b.ombord;
-    this.m.position.set(f.g.position.x, under + 0.04, f.g.position.z);
+    this.m.position.set(f.g.position.x, under - this.sank + 0.04, f.g.position.z);
     this.m.scale.setScalar(k.kropp.radie * 3.6 * (1 - Math.min(0.3, Math.max(0, y - under) * 0.15)));
     this.bubbla.visible = b.bubbla > 0;
     this.bubbla.position.copy(f.g.position).y += k.kropp.hojd * 0.5;

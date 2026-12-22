@@ -3,14 +3,14 @@ import type { HundNr, Niva } from '../regler/platser';
 /** hjalp: en stor bild på hundens förmåga när det tar stopp. */
 export type Ikon = 'spel' | 'paus' | 'hjalp';
 
-/** Säkra meddelanden från spelskärmen. Telefonen får bara enkla lägen: ikon, färg och mönster. */
+/** Säkra meddelanden från spelskärmen. Telefonen får bara enkla lägen: ikon och färg. */
 export type FranSkarm =
   | { t: 'vard' }
   | { t: 'valj'; lediga: [boolean, boolean] }
   | { t: 'fullt' }
   | { t: 'slappt' }
   | { t: 'plats'; hund: HundNr; niva: Niva }
-  | { t: 'lage'; ikon: Ikon; farg: string; monster: string };
+  | { t: 'lage'; ikon: Ikon; farg: string };
 
 /** Säkra meddelanden från telefonen. */
 export type FranTelefon =

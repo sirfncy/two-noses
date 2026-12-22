@@ -4,8 +4,8 @@ import { BRUS } from './former';
 
 const PER = 20, STEG = 0.72, TAKT = 0.15, LIV = 2.3, VILA = 0.8, LANGST = 11;
 
-/** Ett tassavtryck, målat för hand: rött = avtrycket, grönt = den ljusa kanten i pälsfärgens ton, blått = spelarens form i trampdynan. */
-function avtryck(form: Karaktar['form']) {
+/** Ett tassavtryck, målat för hand: rött = avtrycket, grönt = färgen innanför den ljusa kanten. */
+function avtryck() {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
   const x = c.getContext('2d')!;
@@ -32,21 +32,6 @@ function avtryck(form: Karaktar['form']) {
   rita(1.2, '#f00');
   x.filter = 'blur(3px)';
   rita(0, '#0f0');
-  x.filter = 'blur(1px)';
-  x.strokeStyle = x.fillStyle = '#00f';
-  x.lineWidth = 9;
-  x.lineCap = 'round';
-  x.beginPath();
-  if (form === 'vag') {
-    for (let i = 0; i <= 40; i++) x.lineTo(102 + i * 1.3, 168 + Math.sin((i / 40) * Math.PI * 4) * 8);
-    x.stroke();
-  } else {
-    x.moveTo(128, 142);
-    x.bezierCurveTo(136, 160, 146, 168, 146, 178);
-    x.arc(128, 178, 18, 0, Math.PI);
-    x.bezierCurveTo(110, 168, 120, 160, 128, 142);
-    x.fill();
-  }
   const t = new THREE.CanvasTexture(c);
   t.anisotropy = 8;
   return t;
@@ -66,11 +51,11 @@ class Rad {
   private gang: Gang | null = null;
   private plats = 0;
 
-  constructor(k: Karaktar) {
+  constructor(k: Karaktar, tass: THREE.Texture) {
     const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     g.setAttribute('data', this.data);
     this.mesh = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, uniforms: { tass: { value: avtryck(k.form) }, farg: { value: new THREE.Color(k.farg) } },
+      transparent: true, depthWrite: false, uniforms: { tass: { value: tass }, farg: { value: new THREE.Color(k.farg) } },
       vertexShader: 'attribute vec2 data;varying vec2 vU;varying vec2 vD;varying vec3 vP;void main(){vU=uv;vD=data;vec4 p=instanceMatrix*vec4(position,1.);vP=p.xyz;gl_Position=projectionMatrix*modelViewMatrix*p;}',
       fragmentShader: `${BRUS}uniform sampler2D tass;uniform vec3 farg;varying vec2 vU;varying vec2 vD;varying vec3 vP;
 void main(){
@@ -78,7 +63,6 @@ void main(){
   float n=n3(vP*9.),ut=smoothstep(.25,.6,t.r),inne=smoothstep(.3,.7,t.g);
   // Ljus kant runt om och en tätare färg i mitten, ojämn som vattenfärg. Avtrycket lyser till när tassen sätts ner.
   vec3 f=mix(vec3(1.,.985,.93),mix(farg,farg*.72,smoothstep(.35,.75,n)*.55),inne);
-  f=mix(f,vec3(1.,.985,.93),smoothstep(.3,.7,t.b)*inne*.85);
   f=mix(f,vec3(1.),vD.y*.6);
   // Färgen torkar bort fläckvis när spåret bleknar.
   float a=ut*mix(.82,.95,inne)*smoothstep(0.,.45,vD.x*1.45-n*.45);
@@ -127,7 +111,8 @@ export class Doftspar {
   readonly g = new THREE.Group();
   private rader: Rad[];
   constructor(karaktarer: readonly Karaktar[]) {
-    this.rader = karaktarer.map((k) => new Rad(k));
+    const tass = avtryck();
+    this.rader = karaktarer.map((k) => new Rad(k, tass));
     this.g.add(...this.rader.map((r) => r.mesh));
   }
   rita(linjer: (Linje | null)[], t: number) {

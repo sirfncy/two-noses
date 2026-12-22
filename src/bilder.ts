@@ -26,12 +26,6 @@ ${a.nosprick ? '<circle cx="46.5" cy="60" r="1.6" fill="#e59a94"/>' : ''}
 <path d="M27 80q23 14 46 0" fill="none" class="halsband" stroke="${BLACK}" stroke-width="12.4" stroke-linecap="round"/><path d="M27 80q23 14 46 0" class="halsband" fill="none" stroke="${k.farg}" stroke-width="6" stroke-linecap="round"/></svg>`;
 }
 
-/** Spelarens form: våg eller droppe. Färg bär aldrig ensam betydelsen. */
-export const form = (k: Karaktar) =>
-  k.form === 'vag'
-    ? `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 16c5-8 11-8 16 0s11 8 16 0M4 29c5-8 11-8 16 0s11 8 16 0" fill="none" stroke="${BLACK}" stroke-width="9" stroke-linecap="round"/><path d="M4 16c5-8 11-8 16 0s11 8 16 0M4 29c5-8 11-8 16 0s11 8 16 0" fill="none" stroke="${k.farg}" stroke-width="4.5" stroke-linecap="round"/></svg>`
-    : `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4c7 10 12 15 12 21a12 12 0 0 1-24 0c0-6 5-11 12-21z" fill="${k.farg}" ${L()}/><path d="M14 26c0 4 3 6 6 6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`;
-
 const svg = (vb: string, inre: string) => `<svg viewBox="${vb}" aria-hidden="true">${inre}</svg>`;
 
 /** Hopp: en pil upp från marken. */
@@ -48,9 +42,9 @@ export const spakBild = svg('0 0 200 200', [0, 90, 180, 270].map((v) => `<path t
 /** En stående telefon. Sidan vrider den, så att det syns vad man ska göra. */
 export const vridBild = svg('0 0 200 200', `<g class="vrids"><rect x="62" y="28" width="76" height="144" rx="16" fill="#5f3a16" ${L(6)}/><rect x="71" y="42" width="58" height="116" rx="6" fill="#ffe08f"/><circle cx="100" cy="66" r="13" fill="#cfa673" ${L(6)}/><circle cx="100" cy="134" r="13" fill="#f7b52a" ${L(6)}/></g><path d="M150 22c18 10 30 27 33 47m0 0-14-9m14 9 9-14" fill="none" ${L(6)}/><path d="M50 178c-18-10-30-27-33-47m0 0 14 9m-14-9-9 14" fill="none" ${L(6)}/>`);
 
-/** Telefon med hundens form på skärmen: den är kopplad. */
+/** Telefon med hundens färg och en bock på skärmen: den är kopplad. */
 export const kopplad = (k: Karaktar) =>
-  svg('0 0 100 100', `<rect x="27" y="10" width="46" height="80" rx="10" fill="#fffaf0" ${L(5)}/><rect x="34" y="20" width="32" height="56" rx="3" fill="${k.ljusFarg}"/><svg x="36" y="33" width="28" height="28" ${form(k).slice(5)}`);
+  svg('0 0 100 100', `<rect x="27" y="10" width="46" height="80" rx="10" fill="#fffaf0" ${L(5)}/><rect x="34" y="20" width="32" height="56" rx="3" fill="${k.ljusFarg}"/><path d="M41 49l6.5 7L59 41" fill="none" ${L(5)}/>`);
 /** Telefon med streckad kontakt: den här telefonen saknas. */
 export const saknasBild = svg('0 0 100 100', `<rect x="30" y="16" width="40" height="70" rx="9" fill="#fffaf0" ${L(5)}/><path d="M42 44a8 8 0 1 1 11 8c-3 1-3 3-3 6m0 9v.5" fill="none" ${L(5)}/><path d="M14 34q-8 16 0 34M86 34q8 16 0 34" fill="none" stroke="${BLACK}" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 9"/>`);
 /** Telefonen har tappat kontakten: kryss på skärmen och avbrutna vågor. */

@@ -199,21 +199,13 @@ export class Kompis {
 
   /** Ombord på en maskin: håll kursen, eller sköt redskapet. */
   private kora(v: Varld, i: 0 | 1, q: MaskinLage, s: Styrning): Styrning {
-    if (q.byter > 0 || q.klar) return s;
+    if (q.byter > 0 || q.klar || q.m.sjalv) return s;
     const mal = q.mal(), nos = q.nos();
     // Guldbenet som bara redskapet når. Den som sköter redskapet hjälper till när de är nära, men bara testet kör dit själv.
     const ben = v.bana.ben.find((b, n) => b.med && !v.ben.has(n) && (b.med === 'plog') === (q.m.typ === 'traktor') && Math.abs(b.z - q.z) < 14);
-    const nara = ben && (ben.med === 'plog' ? Math.hypot(ben.x - q.x, ben.z - q.z) : Math.hypot(ben.x - nos[0], ben.z - nos[1])) < 4.5;
-    const dit = ben && this.tarExtra ? ([ben.x, ben.z] as const) : mal.dit;
-    if (q.kor === i) {
-      const x = dit[0] - q.x, z = dit[1] - q.z, l = Math.hypot(x, z) || 1;
-      s.x = x / l;
-      s.z = z / l;
-    } else {
-      const nere = nara ? ben.med === 'plog' : mal.nere;
-      if (nere !== q.nere) s.z = nere ? 1 : -1;
-    }
-    return s;
+    const nara = ben && (ben.med === 'plog' ? Math.hypot(ben.x - q.x, ben.z - q.z) < 6.5 : Math.hypot(ben.x - nos[0], ben.z - nos[1]) < 4.5);
+    const dit = ben && this.tarExtra && (nara || ben.med !== 'plog') ? [ben.x, ben.z] : mal.dit;
+    return q.styr(q.kor === i, { dit: [dit[0], dit[1]], nere: nara ? ben.med === 'plog' : mal.nere });
   }
   /** Ovanpå pumpan: spring framåt och sikta på nästa öppning. */
   private springOvanpa(v: Varld, i: 0 | 1, s: Styrning): Styrning {

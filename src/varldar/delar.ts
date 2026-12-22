@@ -81,11 +81,12 @@ export function knuffa(v: Varld, i: H, id: string, sida = 0): Mal {
   }
   return { x: bx, z: bz, gor: 'knuffa', mot: [rx, rz], nara: 0.55 };
 }
-/** En maskin för två: skallet startar motorn, klibbet kopplar på redskapet och sedan hoppar båda upp. Ombord läser datorn `MaskinLage.mal`. */
+/** En maskin för två: skallet startar motorn, klibbet kopplar på redskapet och sedan hoppar båda upp. Ombord läser datorn `MaskinLage.mal`. Den som gör jobbet själv är det bara att hoppa upp på. */
 export function maskinen(id: string, scen: number, x: number, z: number, o: Partial<Moment> = {}): Moment {
   const gor = (del: 'igang' | 'kopplad', sida: number) => (v: Varld, i: H): Mal | null => {
     const q = v.maskin(id), h = v.hundar[i];
     if (h.ombord || q.klar) return null;
+    if (q.m.sjalv) return { x: q.x, z: q.z, nara: 0.1 };
     // En bit ifrån räcker, så att båda ser vad som händer.
     if (!q[del]) return { x: q.x + sida * 3.6, z: q.z + 3.4, gor: 'skall', nara: 3 };
     return q.igang && q.kopplad ? { x: q.x, z: q.z, nara: 0.1 } : { x: q.x + sida * 3.6, z: q.z + 3.4, nara: 3 };
