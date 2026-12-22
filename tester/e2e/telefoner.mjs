@@ -453,6 +453,7 @@ const DELAR = {
 
   // Hela kapitlet från kortet: scenen först, sedan allt fram till slutskärmen.
   varld2: () => helaKapitlet(2),
+  varld3: () => helaKapitlet(3),
 
   // Telefonen skannar innan spelskärmen är framme, till exempel medan datorn laddar om sidan.
   async tidig() {
