@@ -158,8 +158,8 @@ export interface Hallning {
   ylar?: number;
   /** Nosar på något på marken, 0–1. */
   nosar?: number;
-  /** Dricker: hur mycket framkroppen böjs ner, hur mycket huvudet böjs ner och hur långt framtassarna sträcks fram, i radianer, och hur långt ner i vattnet tungan är, 0–1. */
-  dricker?: { kropp: number; huvud: number; ben: number; tunga: number };
+  /** Dricker: hur mycket framkroppen och huvudet böjs ner, i radianer, och hur långt ner i vattnet tungan är, 0–1. */
+  dricker?: { kropp: number; huvud: number; tunga: number };
   /** Bär något i munnen. */
   bar?: boolean;
   /** Något att titta på: åt sidan och uppåt, i radianer från nosens riktning. */
@@ -172,7 +172,9 @@ function rullning(f: number) {
   return { v: Math.PI * (mjuk(0, 0.24) + mjuk(0.56, 0.78)), rygg: mjuk(0.1, 0.24) - mjuk(0.56, 0.7), skakar: mjuk(0.76, 0.82) - mjuk(0.88, 1) };
 }
 const klam01 = (v: number) => Math.max(0, Math.min(1, v));
-const TORR = { kropp: 0, huvud: 0, ben: 0, tunga: 0 };
+const TORR = { kropp: 0, huvud: 0, tunga: 0 };
+/** Så står den lilla hunden när den dricker, för den når inte annars: ett skutt intill skålen, baktassarna på marken, framtassarna på kanten och hakan över den. Vinklarna är uträknade så att nosen når vattnet utan att magen går in i skålen. */
+const MOT_KANTEN = { vrid: -0.63, fram: 0.45, upp: 0.224, skutt: 0.13, kropp: 0.31, huvud: 0.74, hals: [-0.1, 0.15], framben: -1.3, isar: 0.42, strack: 1.38, bakben: 0.65 };
 /** Två korta skall: hunden tar i direkt vid trycket, sjunker tillbaka och tar i lite till. */
 const skallkurva = (t: number) => {
   const topp = (q: number) => (q < 0 || q > 0.26 ? 0 : q < 0.05 ? q / 0.05 : 0.5 + 0.5 * Math.cos(((q - 0.05) / 0.21) * Math.PI));
@@ -231,7 +233,7 @@ export class Rorelse {
 
     // Benen: diagonal trav, utsträckta i hopp, lite isär vid landning.
     for (const { m, fram, sida } of f.ben) {
-      const mal = h.luft ? -fram * (vy > 0 ? 1.05 : 0.6) : Math.sin(g + (sida * fram > 0 ? 0 : Math.PI)) * 0.85 * gar - fram * this.press * 0.45 - fram * (h.haller ? 0.4 : 0) - (fram > 0 ? skall * 0.55 : -skall * 0.12) + graver * (fram > 0 ? -0.75 + Math.sin(this.gravTid * 34 + (sida > 0 ? 0 : Math.PI)) * 0.75 : 0.2) - (fram > 0 ? dricker.ben : 0);
+      const mal = h.luft ? -fram * (vy > 0 ? 1.05 : 0.6) : Math.sin(g + (sida * fram > 0 ? 0 : Math.PI)) * 0.85 * gar - fram * this.press * 0.45 - fram * (h.haller ? 0.4 : 0) - (fram > 0 ? skall * 0.55 : -skall * 0.12) + graver * (fram > 0 ? -0.75 + Math.sin(this.gravTid * 34 + (sida > 0 ? 0 : Math.PI)) * 0.75 : 0.2);
       // Liggande sträcks frambenen rakt fram och bakbenen viks in längs magen.
       // På rygg viks benen in och sprattlar, vart och ett i sin egen takt.
       const sprattel = fram > 0 ? -0.75 + Math.sin(t * 11 + sida * 1.3) * 0.5 : 0.7 + Math.sin(t * 9 + sida * 1.7 + 1) * 0.55;
@@ -412,9 +414,9 @@ export class Hund {
     const rull = rullning(this.rullTid / INST.handling.rullTid);
     this.ylTid += dt;
     const ylar = Math.min(1, this.ylTid * 5) * klam01((2.3 - this.ylTid) * 3);
-    // Nosen ner i skålen, några blixtsnabba klunkar och upp igen. Det går så fort att inget hinner fjädra. Den lilla når inte, utan hoppar upp och hänger över kanten.
-    const { tid, klunkar } = INST.skal, d = b.dricker ? L(a.dricker || b.dricker, b.dricker) / tid : 0, ner = Math.sin(klam01(Math.min(d, 1 - d) * 5) * Math.PI * 0.5), klunk = ner * (0.5 + 0.5 * Math.cos(d * (klunkar + 1) * 2 * Math.PI)), liten = k.storlek === 'liten';
-    const dricker = d ? { kropp: liten ? 0 : 0.35 * ner, huvud: (liten ? 0.36 : 0.22) * ner + klunk * 0.12, ben: liten ? 0.9 * ner : 0, tunga: klunk } : undefined;
+    // Nosen ner i skålen, några blixtsnabba klunkar och upp igen. Det går så fort att inget hinner fjädra. Den lilla når inte från marken, utan ställer sig med framtassarna på kanten.
+    const { tid, klunkar } = INST.skal, d = b.dricker ? L(a.dricker || b.dricker, b.dricker) / tid : 0, ner = Math.sin(klam01(Math.min(d, 1 - d) * 5) * Math.PI * 0.5), klunk = ner * (0.5 + 0.5 * Math.cos(d * (klunkar + 1) * 2 * Math.PI)), K = MOT_KANTEN, uppe = k.storlek === 'liten' && b.paMarken;
+    const dricker = d ? { kropp: (uppe ? K.kropp : 0.35) * ner, huvud: (uppe ? K.huvud : 0.22) * ner + klunk * 0.12, tunga: klunk } : undefined;
     this.nos += ((this.nosar && fart < 0.1 && !ylar && b.paMarken ? 1 : 0) - this.nos) * Math.min(1, dt * 6);
     const { studs, strack } = this.ror.steg({ fart: b.ombord && b.ombord !== 'rullen' ? 0 : fart, vy: b.ombord ? 0 : b.vy, svang: this.svang, luft: iLuften, knuffar: b.knuffar, haller: !!b.fast, titta: ylar || d || this.nos > 0.2 ? null : titta, dricker, rygg: rull.rygg, skakar: rull.skakar, ylar, nosar: this.nos * (0.75 + Math.sin(t * 1.3 + this.sett) * 0.25) }, dt);
     f.g.position.set(L(a.x, b.x), y - this.sank + (b.paMarken ? studs : 0), L(a.z, b.z));
@@ -452,11 +454,20 @@ export class Hund {
       this.ring.borja();
     }
     this.ring.rita(f.g.position.x, under, f.g.position.z, dt);
-    if (liten && ner) {
-      f.g.rotation.x = 0.5 * ner;
-      f.g.position.x += Math.sin(nos) * 0.36 * ner;
-      f.g.position.z += Math.cos(nos) * 0.36 * ner;
-      f.g.position.y += 0.41 * ner;
+    f.huvud.position.y = f.huvud.userData.y ??= f.huvud.position.y;
+    if (uppe && ner) {
+      f.g.rotation.x = K.vrid * ner;
+      f.g.position.x += Math.sin(nos) * K.fram * ner;
+      f.g.position.z += Math.cos(nos) * K.fram * ner;
+      f.g.position.y += K.upp * ner + Math.sin(ner * Math.PI) * K.skutt;
+      f.huvud.position.y += K.hals[0] * ner;
+      f.huvud.position.z += K.hals[1] * ner;
+    }
+    if (uppe) {
+      for (const { m, sida, fram } of f.ben) {
+        m.rotation.x += ((fram > 0 ? K.framben : K.bakben) - m.rotation.x) * ner;
+        if (fram > 0) (m.rotation.z += sida * K.isar * ner), (m.scale.y = 1 + (K.strack - 1) * ner);
+      }
     }
     if (d && !this.tunga) {
       const [, ny, nz] = k.figur.nos, [, ay, az] = k.figur.nacke, form = pa(boll(0.1, '#f2788a', 14), 0, -0.1, 0, [0, 0, 0], [0.72, 1.35, 0.34]);
