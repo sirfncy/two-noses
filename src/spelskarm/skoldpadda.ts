@@ -4,6 +4,7 @@ import type { Klot } from '../karaktarer/typ';
 import type { Havet } from '../regler/havet';
 import type { Bubblor } from './bubblor';
 import { boll, cyl, farga, ihop, kantad, pa, ring, ror, sak } from './former';
+import { faran } from './havsbotten';
 import { Flock, ihav } from './havsfarg';
 import { klotfalt, mala, nat, ruta } from './mjuk';
 import type { Sandmoln } from './sandmoln';
@@ -98,8 +99,9 @@ export function ankaret(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sandmo
   const L = 18, lank = new Flock(pa(ring(0.11, 0.042, '#8593b0', 2 * P, [5, 12]), 0, 0, 0, [0, 0, 0], [1, 1.55, 1]), L, 0.03);
   vy.lagg(lank.g, 0, 0, 0);
   vy.bitar[vy.bitar.length - 1].z = p.z - 5;
-  // Fåran efter ankaret: en mörk ränna med en vall av sand på var sida.
-  const l = p.z - p.till, fara = vy.lagg(ihav(sak(ihop([pa(boll(1, '#a06c34', 16), 0, 0, -0.5, [0, 0, 0], [0.62, 0.03, 0.52]), ...[-1, 1].map((s) => pa(boll(1, '#ffdf9a', 14), s * 0.68, 0.01, -0.5, [0, 0, 0], [0.2, 0.13, 0.52]))]), 0), 0), p.x, 0.01, p.z + 0.4);
+  const l = p.z - p.till, fara = faran(p.x, p.z, l);
+  vy.lagg(fara.m, 0, 0, 0);
+  vy.bitar[vy.bitar.length - 1].z = p.z - 2;
   const plats = new THREE.Vector3(p.padda.x, 3.2, p.padda.z), forr = plats.clone(), hanger = new THREE.Vector3(), hfart = new THREE.Vector3(), o = new THREE.Object3D(), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
   const vag = new THREE.CatmullRomCurve3([[0, 3.2, 0], [0.2, 4.6, 0.6], [1.4, 6.2, 3], [4.4, 7.8, 7.4], [9, 9.6, 13], [15, 12, 20]].map(([x, y, z]) => new THREE.Vector3(p.padda.x + x, y, p.padda.z + z)));
   let borta = q.los, kurs = 0, lut = -0.62, puff = 0, seger = q.los ? 9 : 0;
@@ -108,8 +110,7 @@ export function ankaret(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sandmo
     // `bitar` har redan sagt om de är nära nog för att synas.
     const syns = !borta && (ank.visible || padda.g.visible), fart = q.los ? 0 : q.fart;
     ank.visible = padda.g.visible = lank.g.visible = syns;
-    fara.visible = q.dragen > 0.02;
-    fara.scale.set(1, 1, l * q.dragen + 0.5);
+    fara.rita(l * q.dragen);
     if (!syns) return;
     if (!q.los) {
       const spann = q.drar === 2 ? 1 : q.drar * 0.4;
