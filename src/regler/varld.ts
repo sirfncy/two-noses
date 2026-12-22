@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { INST } from '../installningar';
 import { yta } from '../varldar/yta';
-import { JORD, SKAL, skalX, kant, kanter, type Bana, type Block, type Blomma, type Moment, type Morot, type Port, type Tung } from './bana';
+import { JORD, SKAL, skalX, kant, kanter, type Bana, type Block, type Blomma, type Moment, type Morot, type Port, type Tung, type Tyngd } from './bana';
 import type { Styrning } from './styrning';
 
 export interface Kropp {
@@ -39,7 +39,7 @@ export interface HundLage {
   bubbla: number;
   ombord: boolean;
 }
-export type Handelse = { typ: 'skall' | 'klibb' | 'blomma' | 'plums' | 'bubbla' | 'plask' | 'knuffklar' | 'port' | 'morot' | 'godis' | 'ben' | 'skal' | 'studs' | 'groda' | 'pol' | 'grav' | 'fynd' | 'rulla' | 'ombord' | 'duns' | 'landat' | 'sak' | 'yl'; x: number; y: number; z: number; hund?: number };
+export type Handelse = { typ: 'skall' | 'klibb' | 'blomma' | 'plums' | 'bubbla' | 'plask' | 'knuffklar' | 'port' | 'morot' | 'godis' | 'ben' | 'skal' | 'studs' | 'groda' | 'valter' | 'pol' | 'grav' | 'fynd' | 'rulla' | 'ombord' | 'duns' | 'landat' | 'sak' | 'yl'; x: number; y: number; z: number; hund?: number };
 
 /** Det som sparas vid en vattenskål. */
 export interface Sparat {
@@ -86,7 +86,7 @@ export class Varld {
   readonly portar: PortLage[];
   readonly morotter: MorotLage[];
   readonly jord: JordLage[];
-  readonly kanna = { pa: [false, false] as [boolean, boolean], sida: null as -1 | 0 | 1 | null };
+  readonly kanna = { tyngd: null as Tyngd | null };
   readonly humla = { x: 0, y: 0, z: 0, flyger: false, framme: false, fastnat: 0, vid: 0, aterigen: 0 };
   readonly godis: Set<number> = new Set();
   readonly ben: Set<number> = new Set();
@@ -272,9 +272,18 @@ export class Varld {
       h.antalFormaga++;
       q.vila = INST.skallPaus;
       q.ylTid = this.stegNr * DT;
-      if (this.typer[i].formaga === 'skall') this.skall(h, i);
-      else this.hand('klibb', h.x, h.y, h.z, i);
+      this.hand(this.typer[i].formaga, h.x, h.y, h.z, i);
+      this.vack(h, this.typer[i].formaga);
+      if (this.typer[i].formaga === 'skall') this.skall(h);
     }
+  }
+
+  /** Bygget: hoppar till kapitlets sista moment. Här är det slutet av flygturen, strax före sista tunneln. */
+  tillSlutet() {
+    const q = this.humla, sist = this.bana.humla?.hinder.at(-1);
+    if (!sist) return;
+    this.hundar.forEach((h) => (h.ombord = true));
+    Object.assign(q, { x: 0, y: sist.y, z: sist.z + 26, flyger: true });
   }
 
   /** Knappen känner av var hunden står: gräver vid en jordhög, rullar sig i leran och använder annars förmågan. */
@@ -306,16 +315,29 @@ export class Varld {
     this.hand('fynd', j.x, 0, j.z, i);
   }
 
-  private skall(h: HundLage, i: number) {
-    this.hand('skall', h.x, h.y, h.z, i);
-    const nara = (x: number, z: number, r = 0) => Math.hypot(x - h.x, z - h.z) < F.radie + r;
-    // Blommor på samma rot vaknar tillsammans.
-    const rotter = new Set(this.blommor.filter((q) => q.b.rot && nara(q.b.x, q.b.z, q.b.r)).map((q) => q.b.rot));
-    for (const q of this.blommor) {
-      if (!(nara(q.b.x, q.b.z, q.b.r) || rotter.has(q.b.rot ?? '')) || (q.b.blockas && !this.tung(q.b.blockas).klar)) continue;
+  /** Båda hundarna väcker blommor, var och en sina. Blommor på samma ranka vaknar tillsammans. */
+  private vack(h: HundLage, formaga: 'skall' | 'klibb') {
+    const mina = this.blommor.filter((q) => (q.b.vackare ?? 'skall') === formaga), nara = (q: BlommaLage) => Math.hypot(q.b.x - h.x, q.b.z - h.z) < F.radie + q.b.r;
+    const rotter = new Set(mina.filter((q) => q.b.rot && nara(q)).map((q) => q.b.rot));
+    for (const q of mina) {
+      if (!(nara(q) || rotter.has(q.b.rot ?? '')) || (q.b.blockas && !this.tung(q.b.blockas).klar)) continue;
       if (q.kvar <= 0) this.hand('blomma', q.b.x, q.b.y, q.b.z);
       q.kvar = Math.max(q.kvar, q.b.tid);
     }
+  }
+  private skall(h: HundLage) {
+    const nara = (x: number, z: number, r = 0) => Math.hypot(x - h.x, z - h.z) < F.radie + r;
+    // Grodan skuttar ett steg närmare för varje skall. Sist hoppar den upp, och då välter saken.
+    this.tunga.forEach((q, n) => {
+      const vid = this.grodplats(q);
+      if (q.klar || !vid || !nara(vid[0], vid[2])) return;
+      q.f = Math.min(1, q.f + 1 / q.t.groda!.length + 1e-6);
+      this.hand('groda', vid[0], vid[1], vid[2]);
+      if (q.f < 1) return;
+      q.klar = true;
+      this.tungFramme(n);
+      this.hand('valter', q.x, 0, q.z);
+    });
     this.bana.godis.forEach((g, n) => {
       if (g.dold && nara(g.x, g.z)) this.avslojat[n] = F.avslojar;
     });
@@ -324,6 +346,12 @@ export class Varld {
         this.grodTid = this.stegNr + 60;
         this.hand('groda', g.x, 0, g.z);
       }
+  }
+
+  /** Var grodan sitter och väntar på nästa skall. */
+  grodplats(q: TungLage) {
+    const g = q.t.groda;
+    return g ? g[Math.min(g.length - 1, Math.floor(q.f * g.length + 1e-3))] : null;
   }
 
   /** Det som går att hålla fast just nu: det närmaste inom räckhåll. */
@@ -523,6 +551,8 @@ export class Varld {
       const oppen = q.kvar > 0;
       q.haller = oppen && vem !== undefined;
       if (!q.haller) q.kvar = Math.max(0, q.kvar - DT);
+      // En blomma stänger sig aldrig under tassarna på någon. Den på en ranka måste hållas.
+      if (oppen && !q.b.rot && !q.b.tulpan && this.hundar.some((h) => h.paMarken && Math.abs(h.y - q.b.y) < 0.25 && Math.hypot(h.x - q.b.x - q.dx, h.z - q.b.z) < q.b.r + 0.3)) q.kvar = Math.max(q.kvar, 1.7);
       // Den som håller kan vagga blommorna i sidled med spaken.
       const mal = q.haller && !q.b.tulpan ? styr[vem!].x * F.blommaRubbas : q.kvar > 0 ? q.dx : 0;
       const steg = klam(mal - q.dx, -1.6 * DT, 1.6 * DT);
@@ -540,7 +570,7 @@ export class Varld {
     this.hundar.forEach((h) => (h.knuffar = false));
     this.tunga.forEach((q, n) => {
       q.knuffas = false;
-      if (q.klar) return;
+      if (q.klar || q.t.behov === 'skall') return;
       const { t } = q, tx = t.till[0] - t.x, tz = t.till[1] - t.z, l = Math.hypot(tx, tz), rx = tx / l, rz = tz / l;
       const vilka = this.hundar.map((h, i) => {
         if (h.bubbla || h.ombord || h.y > t.h) return false;
@@ -588,11 +618,10 @@ export class Varld {
   private vattnet() {
     const k = this.bana.kanna;
     if (!k) return;
-    k.plattor.forEach(([x, z], n) => (this.kanna.pa[n] = this.hundar.some((h) => h.paMarken && Math.hypot(h.x - x, h.z - z) < 1.7)));
-    const [v, h] = this.kanna.pa;
-    this.kanna.sida = v && h ? 0 : v ? -1 : h ? 1 : null;
+    const pa = this.typer.filter((_, i) => { const h = this.hundar[i]; return h.paMarken && Math.hypot(h.x - k.platta.x, h.z - k.platta.z) < k.platta.r; });
+    this.kanna.tyngd = pa.length > 1 ? 'bada' : (pa[0]?.storlek ?? null);
     this.morotter.forEach((q, n) => {
-      if (q.vuxen >= 1 || q.m.sida !== this.kanna.sida) return;
+      if (q.vuxen >= 1 || q.m.tyngd !== this.kanna.tyngd) return;
       if (this.hundar.some((d) => Math.hypot(d.x - q.m.x, d.z - q.m.z) < q.m.r + 0.6)) return;
       q.vuxen = Math.min(1, q.vuxen + DT / INST.vaxtTid);
       if (q.vuxen < 1) return;
@@ -644,7 +673,7 @@ export class Varld {
         q.framme = true;
         this.hundar.forEach((h, i) => {
           h.ombord = false;
-          this.satt(h, i, i ? 1.3 : -1.3, 0.3, b.slut - 1);
+          this.satt(h, i, i ? 2.7 : -2.7, 0.3, b.slut);
           this.inre[i].trygg = [h.x, 0, h.z];
         });
         this.hand('landat', q.x, 0, q.z);
@@ -652,7 +681,7 @@ export class Varld {
     }
     this.hundar.forEach((h, i) => {
       if (!h.ombord) return;
-      this.satt(h, i, q.x, q.y + 0.9, q.z + (this.typer[i].storlek === 'liten' ? -0.55 : 0.6));
+      this.satt(h, i, q.x + (i ? 0.52 : -0.52), q.y + 1.15, q.z + 0.1);
       h.vinkel = Math.PI;
     });
   }

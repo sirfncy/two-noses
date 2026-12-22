@@ -2,17 +2,28 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import type { Karaktar } from '../karaktarer';
 import type { HundLage, Varld } from '../regler/varld';
-import { BLACK, dimma, kvall, ton } from './former';
+import { BLACK, dimma, kvall, ladan, ton } from './former';
 import { Hund } from './hund';
 import type { Oppning } from './oppning';
+import { Doftspar } from './spar';
 import { Varldsvy } from './varldsvy';
 
 const mix = (a: number, b: number, f: number) => a + (b - a) * f;
+
+/** En berättad scen med egen kamera och eget ljus: öppningen, eller resan mellan två kapitel. */
+export interface Scenbild {
+  scen: THREE.Scene;
+  kam: THREE.PerspectiveCamera;
+  ljus?: { morkt: number; dorr: number };
+  /** Det mörka inne i ladan, se `ladan` i former.ts. */
+  lada?: THREE.Vector4;
+}
 
 /** Spelskärmens bild: en kamera, en sol och den värld som spelas just nu. */
 export class Vy {
   private r: THREE.WebGLRenderer;
   private scen = new THREE.Scene();
+  get allt() { return this.scen; } // för felsökning
   private kam = new THREE.PerspectiveCamera(36, 1, 0.5, 400);
   private sol = new THREE.DirectionalLight('#ffe8bf', 2.45);
   private hundar: Hund[];
@@ -28,6 +39,8 @@ export class Vy {
   private sett = [0, 0];
   private titta = [0, 0];
   varld: Varldsvy | null = null;
+  /** Tassarna som visar vägen när någon har kört fast. */
+  readonly spar: Doftspar;
   /** Andel av bredden som panelen täcker, så att hundarna hamnar bredvid den. */
   panel = 0;
 
@@ -42,11 +55,18 @@ export class Vy {
     this.sol.shadow.normalBias = 0.06;
     this.scen.add(this.sol, this.sol.target);
     this.hundar = karaktarer.map((k, i) => new Hund(this.scen, k, i));
+    this.spar = new Doftspar(karaktarer);
+    this.scen.add(this.spar.g);
   }
 
   /** Kameran börjar lågt bakom hundarna, som om den kom ut genom luckan, och stiger till sin plats. */
   glidIn() {
     this.glid = 0;
+  }
+
+  /** Hundarna ylar ihop. */
+  yla() {
+    this.hundar.forEach((h) => h.yla());
   }
 
   /** Byter till en annan värld. */
@@ -95,6 +115,9 @@ export class Vy {
       }
       // Hundarna tittar på varandra ibland, och alltid när den andra gör något.
       const blick = t < this.titta[i] || Math.sin(t * 0.55 + i * 2.4) > 0.25 ? ([van.x, van.y + this.karaktarer[i ? 0 : 1].kropp.hojd, van.z] as [number, number, number]) : null;
+      // Den hittade saken luktar så gott att de måste nosa på den.
+      const sak = v.sakHittad && !v.klar ? v.bana.sak : null;
+      this.hundar[i].nosar = !!sak && Math.hypot(b.x - sak.x, b.z - sak.z) < 3.4;
       this.hundar[i].rita(fore[i], b, andel, t, dt, v.bana.id === 'yta' ? 0 : v.under(i as 0 | 1), blick, this.varld?.fastpunkt(b.fast) ?? null);
     });
     if (this.varld) this.folj(v, fore, andel, t, dt, ut);
@@ -108,16 +131,26 @@ export class Vy {
     this.r.autoClear = true;
   }
 
-  /** Öppningens hall. Materialen delas med trädgården, så dess ljus gäller bara medan den ritas. */
-  private hallen(o: Oppning) {
-    kvall.morkt.value = o.ljus.morkt;
-    kvall.dorr.value = o.ljus.dorr;
+  /** En berättad scen. Materialen delas med trädgården, så dess ljus och dimma gäller bara medan den ritas. */
+  private hallen(o: Scenbild) {
+    kvall.morkt.value = o.ljus?.morkt ?? 0;
+    kvall.dorr.value = o.ljus?.dorr ?? 0;
+    if (o.lada) ladan.value.copy(o.lada);
+    const { fog } = o.scen, forr = { farg: dimma.farg.value.clone(), nara: dimma.nara.value, langt: dimma.langt.value };
+    if (fog instanceof THREE.Fog) {
+      dimma.farg.value.copy(fog.color);
+      dimma.nara.value = fog.near;
+      dimma.langt.value = fog.far;
+    }
     this.r.render(o.scen, o.kam);
-    kvall.morkt.value = kvall.dorr.value = 0;
+    kvall.morkt.value = kvall.dorr.value = ladan.value.w = 0;
+    dimma.farg.value.copy(forr.farg);
+    dimma.nara.value = forr.nara;
+    dimma.langt.value = forr.langt;
   }
 
-  /** Visar öppningen innan kameran åker ut, med samma ritare. */
-  ritaOppning(o: Oppning) {
+  /** Visar en berättad scen med samma ritare som spelet. */
+  ritaScen(o: Scenbild) {
     this.storleken();
     this.storlek = '';
     this.hallen(o);

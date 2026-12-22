@@ -94,8 +94,44 @@ function musik(mal: number) {
   if (mal && musiken.ljud.paused) void musiken.ljud.play().catch(() => {});
   if (!mal && musiken.niva.gain.value < 0.005) musiken.ljud.pause();
 }
+/** Traktorns motor: ett mjukt dunkande som stiger i ton med varvet. Styrkan 0 stänger av den. */
+let motorn: { q: OscillatorNode[]; niva: GainNode; takt: OscillatorNode } | null = null;
+function motor(varv: number, styrka: number) {
+  if (ctx?.state !== 'running' || (!motorn && !styrka)) return;
+  if (!motorn) {
+    const f = ctx.createBiquadFilter(), dunk = ctx.createGain(), niva = ctx.createGain(), takt = ctx.createOscillator(), djup = ctx.createGain();
+    f.type = 'lowpass';
+    f.frequency.value = 340;
+    dunk.gain.value = 0.55;
+    djup.gain.value = 0.45;
+    niva.gain.value = 0;
+    takt.connect(djup).connect(dunk.gain);
+    const q = (['sawtooth', 'triangle'] as const).map((typ) => { const o = ctx!.createOscillator(); o.type = typ; o.connect(f); o.start(); return o; });
+    f.connect(dunk).connect(niva).connect(ut);
+    takt.start();
+    motorn = { q, niva, takt };
+  }
+  const t = ctx.currentTime;
+  motorn.q.forEach((o, i) => o.frequency.setTargetAtTime((44 + varv * 34) * (i ? 2 : 1), t, 0.18));
+  motorn.takt.frequency.setTargetAtTime(9 + varv * 8, t, 0.18);
+  motorn.niva.gain.setTargetAtTime(styrka * 0.3, t, 0.12);
+  if (styrka) return;
+  for (const o of [...motorn.q, motorn.takt]) o.stop(t + 0.8);
+  motorn = null;
+}
 export const ljud = {
   musik,
+  motor,
+  /** Nosen drar in luft. */
+  snus: (om = 0) => brus(0.13, 2600, 0.16, om),
+  /** Något stort snarkar så att marken skakar. */
+  mullra: (langd: number, styrka = 1) => (tonen(46, 34, langd, { typ: 'sawtooth', styrka: 0.16 * styrka }), tonen(69, 52, langd, { typ: 'triangle', styrka: 0.3 * styrka }), brus(langd, 170, 0.9 * styrka)),
+  /** En strålkastare tänds. */
+  lampa: (hojd = 1) => (brus(0.03, 3400, 0.35), tonen(330 * hojd, 495 * hojd, 0.32, { typ: 'sine', styrka: 0.16 })),
+  pigg: () => [392, 494, 659].forEach((h, i) => tonen(h, h * 1.02, 0.2, { styrka: 0.14, om: i * 0.11 })),
+  /** Motorn hostar till innan den startar. */
+  host: (hojd = 1) => (tonen(58 * hojd, 96 * hojd, 0.24, { typ: 'sawtooth', styrka: 0.22 }), brus(0.22, 520, 0.7)),
+  tuta: () => [0, 0.26].forEach((om) => [233, 294].forEach((h) => tonen(h, h, om ? 0.5 : 0.18, { typ: 'square', styrka: 0.055, om }))),
   skall: voff,
   yl: (hz: number, om = 0) => (tonen(hz * 0.7, hz, 0.5, { styrka: 0.2, om }), tonen(hz, hz * 0.96, 1.1, { styrka: 0.22, om: om + 0.4 })),
   /** Husse visslar långt borta. */
@@ -132,7 +168,9 @@ export function spelaHandelse(h: Handelse, liten: boolean) {
     duns: () => ljud.duns(0.25),
     landat: () => ljud.duns(0.4),
     sak: ljud.fanfar,
-    yl: () => (ljud.yl(620), ljud.yl(410, 0.12), ljud.vissling(2.2)),
+    yl: () => (ljud.yl(620), ljud.yl(410, 0.12)),
+    // Den stora ärtskidan knakar till, faller och landar med en duns.
+    valter: () => (brus(0.05, 2400, 0.4), brus(0.06, 1500, 0.4, 0.1), tonen(420, 110, 0.5, { typ: 'sine', styrka: 0.18, om: 0.12 }), tonen(110, 42, 0.3, { typ: 'sine', styrka: 0.7, om: 0.62 }), brus(0.25, 500, 0.6, 0.62)),
   };
   f[h.typ]?.();
 }

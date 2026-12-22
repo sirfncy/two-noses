@@ -1,6 +1,8 @@
 import type { Karaktar } from './karaktarer';
 
 const BLACK = '#3a220d'; // samma mörkbruna kontur som i gränssnittet
+/** Lika tjock linje som ramarna runt knapparna, hur stor bilden än ritas. */
+const K = `stroke="${BLACK}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke-width:var(--k)"`;
 const L = `stroke="${BLACK}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"`;
 
 /** Hundens ansikte ritat ur karaktärens data. */
@@ -20,7 +22,7 @@ ${a.ogonflack ? `<ellipse cx="31" cy="46" rx="13" ry="14" fill="${p.mork}"/>` : 
 <path d="M50 19c20 0 32 13 32 31 0 21-14 35-32 35S18 71 18 50c0-18 12-31 32-31z" fill="none" ${L}/>
 ${oga(33)}${oga(67)}<path d="M50 66v5c-3 5-9 5-12 2m12-2c3 5 9 5 12 2" fill="none" ${L}/><path d="M43 59c0-4 14-4 14 0 0 4-5 8-7 8s-7-4-7-8z" fill="${p.nos}" ${L}/>
 ${a.nosprick ? '<circle cx="46.5" cy="60" r="1.6" fill="#e59a94"/>' : ''}
-<path d="M27 80q23 14 46 0" fill="none" stroke="${BLACK}" stroke-width="10.5" stroke-linecap="round"/><path d="M27 80q23 14 46 0" fill="none" stroke="${k.farg}" stroke-width="6" stroke-linecap="round"/></svg>`;
+<path d="M27 80q23 14 46 0" fill="none" class="halsband" stroke="${BLACK}" stroke-width="12.4" stroke-linecap="round"/><path d="M27 80q23 14 46 0" class="halsband" fill="none" stroke="${k.farg}" stroke-width="6" stroke-linecap="round"/></svg>`;
 }
 
 /** Spelarens form: våg eller droppe. Färg bär aldrig ensam betydelsen. */
@@ -31,19 +33,16 @@ export const form = (k: Karaktar) =>
 
 const svg = (vb: string, inre: string) => `<svg viewBox="${vb}" aria-hidden="true">${inre}</svg>`;
 
-/** En hund i ett högt hopp. */
-export const hoppBild = svg('0 0 100 100', `<path d="M14 84q36-6 72 0" fill="none" ${L} stroke-width="6"/><path d="M22 72C26 34 74 34 78 72" fill="none" stroke="${BLACK}" stroke-width="5" stroke-dasharray="1 11" stroke-linecap="round"/><path d="M50 8 30 32h12v18h16V32h12z" fill="#fffaf0" ${L} stroke-width="5"/>`);
-/** Hundmun med ljudringar, eller en klibbig tass. */
-export const formagaBild = (k: Karaktar) =>
-  k.formaga === 'skall'
-    ? svg('0 0 100 100', `<path d="M10 38c0-10 10-18 22-18l20 8c4 2 4 8-2 9l-14 3 14 12c5 4 1 11-5 9L24 58C14 56 10 48 10 38z" fill="#fffaf0" ${L} stroke-width="5"/><circle cx="26" cy="33" r="3.5" fill="${BLACK}"/><path d="M62 30q8 14 0 30M73 22q13 23 0 46M84 14q18 31 0 62" fill="none" stroke="${BLACK}" stroke-width="6" stroke-linecap="round"/>`)
-    : svg('0 0 100 100', `<path d="M22 60c0-14 12-22 28-22s28 8 28 22c0 9-6 12-12 12v12c0 6-8 6-8 0V74c0-5-5-5-5 0v17c0 6-8 6-8 0V74c0-5-5-4-5 0v6c0 6-8 6-8 0v-8c-6 0-10-4-10-12z" fill="#fffaf0" ${L} stroke-width="5"/>${[[24, 28], [41, 18], [59, 18], [76, 28]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="7.5" ry="10" fill="#fffaf0" ${L} stroke-width="5"/>`).join('')}`);
+/** Hopp: en pil upp från marken. */
+export const hoppBild = svg('0 0 100 100', `<path d="M50 12 24 40h14v26h24V40h14z" fill="#fffaf0" ${K}/><path d="M22 84q28-7 56 0" fill="none" ${K}/>`);
+/** Handlingsknappen: en tass som gör något. Samma för båda hundarna, för den skäller, klibbar, gräver och rullar. */
+export const handlingBild = svg('0 0 100 100', `<path d="M27 72c0-13 11-22 23-22s23 9 23 22c0 11-9 14-23 14S27 83 27 72z" fill="#fffaf0" ${K}/>${[[23, 47, -20], [40, 32, -6], [60, 32, 6], [77, 47, 20]].map(([x, y, v]) => `<ellipse cx="${x}" cy="${y}" rx="8" ry="10.5" transform="rotate(${v} ${x} ${y})" fill="#fffaf0" ${K}/>`).join('')}<path d="M50 14V5M27 19l-5-8M73 19l5-8" fill="none" ${K}/>`);
 
 export const tass = svg('0 0 100 100', `<path d="M24 68c0-14 12-24 26-24s26 10 26 24c0 12-10 16-26 16S24 80 24 68z" fill="${BLACK}"/>${[[20, 40], [39, 24], [61, 24], [80, 40]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="9" ry="12" fill="${BLACK}"/>`).join('')}`);
 
 
-/** Styrspakens träplatta med en pil åt varje håll. */
-export const spakBild = svg('0 0 200 200', `<circle cx="100" cy="104" r="82" fill="${BLACK}" opacity=".3"/><circle cx="100" cy="100" r="80" fill="#5f3a16" stroke="${BLACK}" stroke-width="6"/><circle cx="100" cy="100" r="74" fill="none" stroke="#f5d79c" stroke-width="3"/>${[0, 90, 180, 270].map((v) => `<path transform="rotate(${v} 100 100)" d="M100 5 78 31q22-8 44 0z" fill="#cfa673" stroke="${BLACK}" stroke-width="6" stroke-linejoin="round"/>`).join('')}`);
+/** Styrspakens fyra pilar. Träplattan under är ritad i CSS, som allt annat trä. */
+export const spakBild = svg('0 0 200 200', [0, 90, 180, 270].map((v) => `<path transform="rotate(${v} 100 100)" d="M100 13 84 31q16-5 32 0z" fill="#cfa673" ${K}/>`).join(''));
 
 /** En stående telefon. Sidan vrider den, så att det syns vad man ska göra. */
 export const vridBild = svg('0 0 200 200', `<g class="vrids"><rect x="62" y="28" width="76" height="144" rx="16" fill="#5f3a16" ${L} stroke-width="6"/><rect x="71" y="42" width="58" height="116" rx="6" fill="#ffe08f"/><circle cx="100" cy="66" r="13" fill="#cfa673" ${L} stroke-width="4"/><circle cx="100" cy="134" r="13" fill="#f7b52a" ${L} stroke-width="4"/></g><path d="M150 22c18 10 30 27 33 47m0 0-14-9m14 9 9-14" fill="none" ${L} stroke-width="8"/><path d="M50 178c-18-10-30-27-33-47m0 0 14 9m-14-9-9 14" fill="none" ${L} stroke-width="8"/>`);

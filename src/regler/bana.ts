@@ -17,8 +17,10 @@ export interface Blomma {
   y: number;
   z: number;
   r: number;
-  /** Sekunder den är öppen efter ett skall. */
+  /** Sekunder den är öppen när någon har väckt den. */
   tid: number;
+  /** Vems knapp som väcker den. Skallarens blommor är blå med våg, klibbarens är bärnsten med droppe. */
+  vackare?: 'skall' | 'klibb';
   /** Blommor med samma rot hålls öppna tillsammans. */
   rot?: string;
   /** Kan inte öppnas förrän den här tunga saken är borta. */
@@ -34,17 +36,23 @@ export interface Tung {
   r: number;
   h: number;
   till: [number, number];
-  behov: 'liten' | 'stor' | 'bada';
+  /** skall: den rör sig inte av knuffar, utan av en groda som hjälper till när någon skäller på den. */
+  behov: 'liten' | 'stor' | 'bada' | 'skall';
   /** Vad som händer när den är framme. */
   blir: 'bort' | 'kvar' | 'sten' | 'bro';
   utseende: 'droppe' | 'arta' | 'kruka';
   bro?: Block;
+  /** Grodans platser, en per skall. Efter den sista hoppar den upp på saken, som välter. */
+  groda?: [number, number, number][];
   /** Hör till ett sidospår och behövs inte för att komma vidare. */
   valfri?: boolean;
 }
 export interface Port { knapp: { x: number; z: number; r: number }; block: Block }
-export interface Morot { x: number; z: number; r: number; topp: number; sida: -1 | 0 | 1 }
-export interface Kanna { x: number; z: number; r: number; plattor: [[number, number], [number, number]]; morotter: Morot[] }
+/** Vem som ska stå på plattan för att vattnet ska nå fram: tyngre betyder att det når längre. */
+export type Tyngd = 'liten' | 'stor' | 'bada';
+export interface Morot { x: number; z: number; r: number; topp: number; tyngd: Tyngd }
+/** Plattan drar ner kannans pip med ett rep. */
+export interface Kanna { x: number; z: number; r: number; platta: { x: number; z: number; r: number }; morotter: Morot[] }
 /** Öppningen humlan måste igenom. rx för den som styr i sidled, ry för den som styr i höjdled. */
 export interface Hinder { z: number; x: number; y: number; rx: number; ry: number; typ: 'solros' | 'spridare' | 'tunnel' }
 export interface Humla { x: number; y: number; z: number; slut: number; hinder: Hinder[]; bredd: number; yMin: number; yMax: number }
@@ -98,6 +106,8 @@ export interface Bana {
   id: string;
   namn: string;
   nr: string;
+  /** Kapitlet efter det här. Skylten landar i slutet av resan dit. */
+  nasta?: { nr: string; namn: string };
   start: [number, number, number];
   bredd: number;
   zMin: number;

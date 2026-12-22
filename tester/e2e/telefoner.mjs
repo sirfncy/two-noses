@@ -49,7 +49,7 @@ async function skarm(forbered, sok = '?bana=yta', koppla) {
   await tryckStart(s, '#nytt', koppla && (() => koppla(s)));
   return s;
 }
-async function telefon(forbered, liggande = false) {
+async function telefon(forbered, liggande = true) {
   const c = await chrome.newContext({ viewport: liggande ? { width: 750, height: 342 } : { width: 390, height: 664 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   const s = await c.newPage();
   lyssna(s, 'telefon');
@@ -59,8 +59,6 @@ async function telefon(forbered, liggande = false) {
 const hund = (s, i) => s.evaluate((i) => ({ ...window.tvaNosar.varld.hundar[i], status: window.tvaNosar.vard.status(i), info: window.tvaNosar.vard.info(i) }), i);
 async function anslut(t, adress, i, niva) {
   await t.goto(adress);
-  // En stående telefon ombeds att vrida sig först. Testets fingrar är utmätta för stående.
-  if (t.viewportSize().height > t.viewportSize().width) await t.click('.anda');
   await t.click(`[data-hund="${i}"]`, { timeout: 40000 });
   await t.click(`[data-niva="${niva}"]`);
   await t.waitForSelector('.kontroll');
@@ -84,7 +82,7 @@ async function tva({ forA, forB, tatt = false } = {}) {
   const s = await skarm();
   const adress = await s.evaluate(() => window.tvaNosar.adress);
   if (!tatt) await vanta(1000);
-  const a = await telefon(forA), b = await telefon(forB, true);
+  const a = await telefon(forA), b = await telefon(forB);
   const t0 = Date.now();
   await Promise.all([anslut(a, adress, 0, 'liten'), anslut(b, adress, 1, 'stor')]);
   const ok = await tills(async () => (await hund(s, 0)).status === 'ansluten' && (await hund(s, 1)).status === 'ansluten');
@@ -106,8 +104,8 @@ const DELAR = {
     await Promise.all([s.screenshot({ path: `${bilder}3-spel.png` }), a.screenshot({ path: `${bilder}4-liten.png` }), b.screenshot({ path: `${bilder}5-stor.png` })]);
     const fa = await fingrar(a), fb = await fingrar(b);
     const x0 = (await hund(s, 0)).x, z0 = (await hund(s, 1)).z;
-    await fa.ner(1, 90, 400);
-    await fa.dra(1, 30, 400);
+    await fa.ner(1, 150, 180);
+    await fa.dra(1, 90, 180);
     await fb.ner(1, 150, 180);
     await fb.dra(1, 150, 330); // långt utanför spaken
     await vanta(500);
@@ -124,7 +122,7 @@ const DELAR = {
     const hopp0 = (await hund(s, 1)).antalHopp, f0 = (await hund(s, 0)).antalFormaga;
     await Promise.all([
       (async () => { for (let i = 0; i < 5; i++) { await fb.ner(2, 560, 260); await vanta(60); await fb.upp(2); await vanta(640); } })(),
-      (async () => { for (let i = 0; i < 5; i++) { await fa.ner(2, 300, 330); await vanta(50); await fa.upp(2); await vanta(900); } })(),
+      (async () => { for (let i = 0; i < 5; i++) { await fa.ner(2, 560, 180); await vanta(50); await fa.upp(2); await vanta(900); } })(),
     ]);
     const hopp = (await hund(s, 1)).antalHopp - hopp0, f = (await hund(s, 0)).antalFormaga - f0;
     kolla('fem hopptryck med spaken nere ger fem hopp', hopp === 5, `${hopp}`);
@@ -138,9 +136,10 @@ const DELAR = {
   // Telefonen som tappas, återkommer, byts ut och till sist lämnas.
   async avbrott() {
     const { s, b, adress } = await tva();
-    const c = await telefon();
+    const c = await telefon(undefined, false);
     await c.goto(adress);
     await c.waitForSelector('.vrid');
+    kolla('stående går det bara att vrida telefonen', !(await c.locator('button').count()));
     await c.screenshot({ path: `${bilder}2-vrid.png` });
     await c.setViewportSize({ width: 750, height: 342 });
     kolla('telefonen går vidare av sig själv när den vrids', (await tills(async () => !(await c.locator('.vrid').count()), 3000)) !== null);
@@ -227,8 +226,8 @@ const DELAR = {
     kolla('Trystero ansluter båda på under 15 s när PeerJS är nere', ms !== null && tid < 15 && (await hund(s, 0)).info.tjanst === 'Trystero', `${tid.toFixed(1)} s`);
     const f = await fingrar(r[0]);
     const x = (await hund(s, 0)).x;
-    await f.ner(1, 90, 400);
-    await f.dra(1, 20, 400);
+    await f.ner(1, 150, 180);
+    await f.dra(1, 80, 180);
     await vanta(400);
     kolla('styrningen fungerar genom reserven', (await hund(s, 0)).x < x - 1);
   },
@@ -336,11 +335,12 @@ const DELAR = {
         steg([q, dator]);
       };
     });
-    let sist = '', lagst = 999, flest = 0, n = 0;
+    let sist = '', lagst = 999, flest = 0, tungast = 0, n = 0;
+    const rakna = (q) => ((flest = Math.max(flest, q.calls)), (tungast = Math.max(tungast, q.triangles)));
     const t0 = Date.now(), klar = await tills(async () => {
       const q = await s.evaluate(() => ({ m: window.tvaNosar.varld.moment()?.id, klar: window.tvaNosar.varld.klar, ...window.tvaNosar.info() }));
       if (q.fps) lagst = Math.min(lagst, q.fps);
-      flest = Math.max(flest, q.calls);
+      rakna(q);
       if (q.m && q.m !== sist) {
         sist = q.m;
         await vanta(900);
@@ -349,8 +349,19 @@ const DELAR = {
       return q.klar;
     }, 170000);
     kolla('datorn och en spelare klarar hela trädgården', klar !== null, `${((Date.now() - t0) / 1000).toFixed(0)} s, sist ${sist}, lägst ${lagst} bilder/s, flest ${flest} ritanrop`);
+    // Resan till nästa kapitel spelas av sig själv och går att hoppa över med en knapp.
+    kolla('resan till nästa kapitel börjar efter ylet', (await tills(() => s.evaluate(() => window.tvaNosar.resa?.t > 1), 12000)) !== null);
+    await s.screenshot({ path: `${bilder}31-resan.png` });
+    await tills(async () => (rakna(await s.evaluate(() => window.tvaNosar.info())), s.evaluate(() => window.tvaNosar.resa.t > 13)), 20000);
+    await s.screenshot({ path: `${bilder}32-traktorn.png` });
+    await s.keyboard.press('Space');
+    kolla('nästa kapitels skylt landar', (await tills(() => s.locator('#rubrik').isVisible(), 5000)) !== null, await s.locator('#rubrik').innerText());
+    await vanta(900);
+    await s.screenshot({ path: `${bilder}33-skylten.png` });
+    rakna(await s.evaluate(() => window.tvaNosar.info()));
     kolla('slutbilden visas', (await tills(() => s.locator('#slut').isVisible(), 12000)) !== null);
-    await s.screenshot({ path: `${bilder}31-slut.png` });
+    kolla('bilden är lätt nog att rita', flest <= 200 && tungast <= 800000, `${flest} ritanrop, ${tungast} trianglar`);
+    await s.screenshot({ path: `${bilder}34-slut.png` });
   },
 
   // Telefonen skannar innan spelskärmen är framme, till exempel medan datorn laddar om sidan.
@@ -364,7 +375,6 @@ const DELAR = {
     const t0 = Date.now();
     await s.goto(`${bas}?bana=yta`);
     await s.waitForFunction(() => window.tvaNosar);
-    await a.click('.anda');
     await a.click('[data-hund="0"]', { timeout: 20000 });
     const tid = (Date.now() - t0) / 1000;
     kolla('en telefon som var först ansluter snabbt när skärmen kommer', tid < 5, `${tid.toFixed(1)} s`);

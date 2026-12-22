@@ -2,6 +2,8 @@
 export const INST = {
   /** Fysikens fasta steg i sekunder. */
   steg: 1 / 60,
+  /** Under bygget: knappar på startskärmen som hoppar till slutet av varje kapitel. Sätt till false när spelet är klart. */
+  adminknapp: true,
   /** Så länge tassarna går på startskärmen innan knapparna kommer, i sekunder. */
   laddtid: 2.8,
   rorelse: {
@@ -31,7 +33,7 @@ export const INST = {
   handling: {
     tag: 3, // så många tag tar det att gräva upp en hög, tillsammans
     gravTid: 0.4, // s som hunden står still för varje tag
-    rullTid: 0.9, // s som hunden rullar runt i leran
+    rullTid: 1.7, // s som hunden rullar runt i leran
     fyndTid: 0.55, // s som fyndet flyger upp innan det går att ta
   },
   skallPaus: 0.8, // s mellan två användningar av förmågan
@@ -50,7 +52,9 @@ export const INST = {
     hyssPaus: 5,
     hyssRadie: 2.2,
     taTillbaka: 20, // s utan tangenttryck innan datorn tar hunden igen
-    narvaro: 22, // m, kompisen gör sin del först när spelaren är så här nära
+    borjaNara: 10, // m, kompisen börjar med sin del när spelaren har varit så här nära …
+    borjaEfter: 2, // … i så här många sekunder, så att spelaren hinner se vad som ska göras
+    narvaro: 22, // m, längre bort än så slutar den
   },
   yta: { bredd: 20, djup: 12 }, // m
   spak: { radie: 56, dodzon: 0.14 }, // radie i css-pixlar

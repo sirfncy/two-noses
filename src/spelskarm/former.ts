@@ -24,6 +24,8 @@ vec3 vind(vec3 p){return vaj*vec3(sin(tid*1.3+p.x*.35+p.z*.22)+.4*sin(tid*2.7+p.
 `;
 /** Öppningens hall: `morkt` är hur mycket lamporna har dimmats, `dorr` hur mycket dagsljus som faller in genom dörren. Båda är 0 överallt annars. */
 export const kvall = { morkt: { value: 0 }, dorr: { value: 0 } };
+/** Mörkret inne i traktorns lada: mitten i sidled, dörrens z, halva bredden och hur mörkt det är. Styrkan är 0 överallt annars. */
+export const ladan = { value: new THREE.Vector4() };
 /** Färgen ligger i hörnen, så att mycket kan slås ihop till ett ritanrop. Akvarellen och de streckade skuggorna läggs på här. */
 export function malatMaterial(namn = 'malat', extra = '') {
   const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp });
@@ -31,8 +33,9 @@ export function malatMaterial(namn = 'malat', extra = '') {
     s.uniforms.tid = tiden;
     s.uniforms.morkt = kvall.morkt;
     s.uniforms.dorr = kvall.dorr;
+    s.uniforms.ladan = ladan;
     s.vertexShader = VIND + 'varying vec3 vQ;varying vec2 vRum;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed+=vind(position);vQ=position;vRum=(modelMatrix*vec4(position,1.)).xz;');
-    s.fragmentShader = BRUS + 'uniform float tid,morkt,dorr;varying vec3 vQ;varying vec2 vRum;\n' + s.fragmentShader
+    s.fragmentShader = BRUS + 'uniform float tid,morkt,dorr;uniform vec4 ladan;varying vec3 vQ;varying vec2 vRum;\n' + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
 ${extra}
 float akv=n3(vQ*2.3)*.6+n3(vQ*7.)*.4;
@@ -43,6 +46,7 @@ float streck=sin((gl_FragCoord.x+gl_FragCoord.y+n3(vQ*4.)*9.)*${STRECK});
 outgoingLight=mix(outgoingLight,outgoingLight*vec3(.62,.6,.8),(1.-smoothstep(.3,.42,lit))*smoothstep(.1,.6,streck));
 ${namn === 'malat' ? 'float rand=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.)*smoothstep(-.1,.7,normal.y);outgoingLight+=(outgoingLight*.55+vec3(.05,.045,.02))*rand;' : ''}
 outgoingLight*=mix(vec3(1.),vec3(.5,.47,.7),morkt*smoothstep(-4.9,-4.1,vRum.y)*(1.-.85*dorr*(1.-smoothstep(.8,5.5,length(vRum-vec2(0.,-3.9))))));
+outgoingLight*=mix(vec3(1.),vec3(.06,.045,.11),ladan.w*(1.-smoothstep(ladan.y-.7,ladan.y+.9,vRum.y))*(1.-step(ladan.z,abs(vRum.x-ladan.x))));
 #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => namn;

@@ -18,6 +18,10 @@ body { font-size: var(--text); line-height: 1.15; }
 #start .val[hidden] { display: none; }
 #start button, #koppla button { padding: calc(var(--e) * 1.8) calc(var(--e) * 6); font-size: calc(var(--e) * 6); line-height: 1.1; animation: fram 0.35s cubic-bezier(0.3, 0, 0.5, 1.6); }
 #fortsatt, #fortsatt[hidden] + #nytt, #vidare { background: linear-gradient(#ffe07a, #f7b52a 60%); }
+/* Bara under bygget: hoppa till slutet av ett kapitel. */
+#admin { position: fixed; left: calc(var(--e) * 3); bottom: calc(var(--e) * 3); z-index: 11; display: flex; gap: calc(var(--e) * 1.2); }
+#admin[hidden] { display: none; }
+#admin button { padding: calc(var(--e) * 0.9) calc(var(--e) * 2.4); font-size: var(--text); opacity: 0.8; }
 /* Telefonerna kopplas: QR-koden i mitten och hundarna bakom var sin skylt. */
 #koppla { display: grid; justify-items: center; gap: calc(var(--e) * 6); animation: tona 0.35s ease-out; }
 #koppla .tre { position: relative; display: grid; grid-template-columns: calc(var(--e) * 42) auto calc(var(--e) * 42); align-items: end; gap: calc(var(--e) * 5); }

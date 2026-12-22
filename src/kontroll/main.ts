@@ -30,7 +30,7 @@ addEventListener('hashchange', () => location.reload());
 
 const sida = (html: string) => (vy.innerHTML = `<section class="sida">${html}</section>`);
 /** Alla val ser likadana ut: bilden till vänster och texten vänsterställd bredvid. */
-const kort = (attribut: string, bild: string, namn: string, text: string) => `<button class="kort" ${attribut}><span class="bild">${bild}</span><span class="text">${namn}<small>${text}</small></span></button>`;
+const kort = (attribut: string, bild: string, namn: string, text = '') => `<button class="kort" ${attribut}><span class="bild">${bild}</span><span class="text">${namn}${text && `<small>${text}</small>`}</span></button>`;
 const tryck = (q: string, f: (b: HTMLElement) => void) =>
   vy.querySelectorAll<HTMLElement>(q).forEach(
     (b) =>
@@ -47,24 +47,30 @@ else borja();
 function borja() {
   let lage: KlientLage = { typ: 'soker', rad: false };
   const staende = matchMedia('(orientation: portrait)');
-  let vriden = !staende.matches; // kontrollen är gjord för en liggande telefon
   let hund: HundNr | null = null; // vald hund, väntar på nivå
   let platta: ReturnType<typeof byggPlatta> | null = null;
   let plattaFor = '';
-  let ikon: Ikon = 'spel';
+  let ikon: Ikon = 'spel', klar = false;
 
+  // Klienten hör av sig redan medan den skapas. Då är det för tidigt att rita, för sidan behöver klienten.
   const klient = new Klient(kod, hamtaNyckel(), (l) => {
     lage = l;
-    rita();
+    if (klar) rita();
   }, (i) => {
     ikon = i;
     platta?.ikon(i);
   });
 
   function rita() {
+    // Kontrollen är gjord för en liggande telefon. Står den upp visas bara hur man vrider den.
+    if (staende.matches) {
+      if (vy.querySelector('.vrid')) return;
+      slapp();
+      sida(`<h1>Vrid telefonen</h1><div class="vrid">${vridBild}</div><p>Händer inget? Slå av rotationslåset.</p>`);
+      return;
+    }
     if (lage.typ === 'spel') {
       const n = `${lage.hund}${lage.niva}`;
-      vriden = true;
       hund = null;
       if (platta && plattaFor === n) return;
       plattaFor = n;
@@ -74,17 +80,11 @@ function borja() {
       return;
     }
     platta = null;
-    if (!vriden) {
-      if (vy.querySelector('.vrid')) return;
-      sida(`<h1>Vrid telefonen</h1><div class="vrid">${vridBild}</div><p>Händer inget? Slå av rotationslåset.</p><button class="anda">Spela stående</button>`);
-      tryck('.anda', () => ((vriden = true), rita()));
-      return;
-    }
     if (lage.typ === 'valj') {
       if (hund !== null && lage.lediga[hund]) return nivaval((n) => klient.valj(hund!, n));
       hund = null;
       const lediga = lage.lediga;
-      sida(`<h1>Vem är du?</h1><div class="val">${HUNDAR.map((k, i) => kort(`data-hund="${i}" ${lediga[i] ? '' : 'disabled'}`, ansikte(k), k.namn, !lediga[i] ? 'Upptagen' : k.formaga === 'skall' ? 'Skäller högt' : 'Klibbiga tassar')).join('')}</div>`);
+      sida(`<h1>Vem är du?</h1><div class="val">${HUNDAR.map((k, i) => kort(`data-hund="${i}" ${lediga[i] ? '' : 'disabled'}`, ansikte(k), k.namn, lediga[i] ? '' : 'Upptagen')).join('')}</div>`);
       tryck('[data-hund]', (b) => {
         hund = Number(b.dataset.hund) as HundNr;
         rita();
@@ -97,16 +97,18 @@ function borja() {
       sida(`<div class="letar bricka">${ansikte(HUNDAR[0])}</div><h1>Letar efter spelet</h1>${lage.rad ? '<p class="rad tra">Är telefonen på samma wifi som tv:n? Byt från gästnät och stäng av VPN.</p>' : ''}`);
   }
 
-  function nivaval(valt: (n: Niva) => void) {
+  /** Släpper spak och knappar, så att hunden inte springer vidare när kontrollen försvinner. */
+  function slapp() {
     platta = null;
     Object.assign(klient.styr, { x: 0, z: 0, haller: false });
-    sida(`<h1>Liten eller stor tass?</h1><div class="val">${kort('data-niva="liten"', tass, 'Liten tass', 'En knapp, från 3 år')}${kort('data-niva="stor"', tass, 'Stor tass', 'Två knappar')}</div>`);
+    klient.skicka();
+  }
+  function nivaval(valt: (n: Niva) => void) {
+    slapp();
+    sida(`<h1>Liten eller stor tass?</h1><div class="val">${kort('data-niva="liten"', tass, 'Liten tass', 'En knapp')}${kort('data-niva="stor"', tass, 'Stor tass', 'Två knappar')}</div>`);
     tryck('[data-niva]', (b) => valt(b.dataset.niva as Niva));
   }
-  staende.addEventListener('change', () => {
-    if (vriden || staende.matches) return;
-    vriden = true;
-    rita();
-  });
+  staende.addEventListener('change', rita);
+  klar = true;
   rita();
 }

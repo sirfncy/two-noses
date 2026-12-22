@@ -1,4 +1,4 @@
-import { ansikte, formagaBild, hoppBild, pausBild, spakBild } from '../bilder';
+import { ansikte, handlingBild, hoppBild, pausBild, spakBild } from '../bilder';
 import { INST } from '../installningar';
 import type { Karaktar } from '../karaktarer';
 import type { Klient } from '../natverk/klient';
@@ -12,8 +12,8 @@ export function byggPlatta(vy: HTMLElement, k: Karaktar, niva: Niva, klient: Kli
   Object.assign(s, { x: 0, z: 0, haller: false });
   const falt = (typ: 'hopp' | 'formaga', bild: string, namn: string) => `<div class="falt bricka ${typ}" data-typ="${typ}" role="button" aria-label="${namn}">${bild}</div>`;
   vy.innerHTML = `<div class="kontroll" style="--farg:${k.farg};--ljus:${k.ljusFarg}">
-    <div class="halva vanster"><div class="spak"><div class="platta">${spakBild}</div><div class="kula">${ansikte(k)}</div></div></div>
-    <div class="halva hoger"><div class="knappar ${niva}">${falt('formaga', formagaBild(k), k.formaga === 'skall' ? 'Skall' : 'Klibb')}${niva === 'stor' ? falt('hopp', hoppBild, 'Hopp') : ''}</div></div>
+    <div class="halva vanster"><div class="spak"><div class="platta tra">${spakBild}</div><div class="kula bricka">${ansikte(k)}</div></div></div>
+    <div class="halva hoger"><div class="knappar ${niva}"><div class="platta tra"></div>${falt('formaga', handlingBild, 'Handling')}${niva === 'stor' ? falt('hopp', hoppBild, 'Hopp') : ''}</div></div>
     <div class="paus bricka" hidden>${pausBild}</div></div>`;
   const hitta = <T extends HTMLElement>(q: string) => vy.querySelector<T>(q)!;
   const spak = hitta('.spak'), knopp = hitta('.kula');
@@ -97,7 +97,7 @@ export function byggPlatta(vy: HTMLElement, k: Karaktar, niva: Niva, klient: Kli
       const p = hitta('.paus');
       p.hidden = i === 'spel';
       p.classList.toggle('hjalp', i === 'hjalp');
-      p.innerHTML = i === 'hjalp' ? formagaBild(k) : pausBild;
+      p.innerHTML = i === 'hjalp' ? handlingBild : pausBild;
     },
   };
 }

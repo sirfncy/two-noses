@@ -1,0 +1,59 @@
+import { expect, test } from 'vitest';
+import * as THREE from 'three';
+import { HUNDAR } from '../src/karaktarer';
+
+// Ljudet lyssnar på fönstret, som inte finns här.
+globalThis.addEventListener ??= (() => {}) as typeof addEventListener;
+const { Resan } = await import('../src/spelskarm/resan');
+
+test('hundarna tar sig genom glipan och upp på traktorn utan att skära i något', () => {
+  const r = new Resan(HUNDAR), fel = new Map<string, number>(), p = new THREE.Vector3(), genom = [false, false];
+  /** Hur långt in i något ett hörn får komma. Pälsen är mjuk. */
+  const MAN = 0.09;
+  for (let t = 0; t < 24; t += 1 / 30) {
+    r.steg(1 / 30, 1920, 1080);
+    r.scen.updateMatrixWorld(true);
+    r.hundar.forEach(({ f, p: plats }, i) => {
+      const notera = (vad: string, djup: number) => { if (djup > MAN) fel.set(`${HUNDAR[i].namn} i ${vad}`, Math.max(fel.get(`${HUNDAR[i].namn} i ${vad}`) ?? 0, djup)); };
+      f.g.traverse((o) => {
+        if (!(o instanceof THREE.Mesh) || o.userData.kontur || !o.visible) return;
+        const a = o.geometry.attributes.position;
+        for (let n = 0; n < a.count; n += 4) {
+          p.fromBufferAttribute(a, n).applyMatrix4(o.matrixWorld);
+          if (Math.abs(p.z) < 0.12) {
+            genom[i] = true;
+            notera('staketet', Math.max(Math.abs(p.x) - 0.9, p.y - 1.8));
+          }
+          if (r.t < 14.3) continue;
+          r.traktor.kropp.worldToLocal(p);
+          const inne = (...d: number[]) => Math.min(...d);
+          for (const s of [-1, 1]) {
+            notera('bakhjulet', inne(0.43 - Math.abs(p.x - s * 1.42), 1.42 - Math.hypot(p.y - 1.42, p.z + 1.25)));
+            notera('framhjulet', inne(0.29 - Math.abs(p.x - s * 1.3), 0.92 - Math.hypot(p.y - 0.92, p.z - 2.2)));
+            notera('ögat', inne(0.5 - Math.hypot(p.x - s * 0.62, p.y - 2.95), 0.3 - Math.abs(p.z - 2.5)));
+          }
+          notera('huven', inne(0.85 - Math.abs(p.x), p.z + 0.25, 2.85 - p.z, 3.03 - p.y, p.y - 1.8));
+          notera('ryggstödet', inne(0.65 - Math.abs(p.x), 0.11 - Math.abs(p.z + 2.46), 3.5 - p.y));
+          notera('avgasröret', inne(0.16 - Math.hypot(p.x - 0.52, p.z - 0.95), 4.05 - p.y, p.y - 2.9));
+        }
+      });
+      expect(plats.y).toBeGreaterThan(-0.01);
+    });
+  }
+  expect(Object.fromEntries([...fel].map(([k, v]) => [k, +v.toFixed(2)]))).toEqual({});
+  expect(genom).toEqual([true, true]);
+}, 60000);
+
+test('scenen går hela vägen till slutet, även när någon hoppar över den', () => {
+  for (const hoppa of [false, true]) {
+    const r = new Resan(HUNDAR);
+    for (let n = 0; n < 60 * 40 && !r.slut; n++) {
+      r.steg(1 / 60, 1920, 1080);
+      if (hoppa && r.t > 4) r.hoppa();
+    }
+    expect(r.slut).toBe(true);
+    // Hundarna sitter på traktorn, som är långt borta på åkern.
+    expect(r.traktor.g.position.z).toBeLessThan(-35);
+    for (const h of r.hundar) expect(h.p.distanceTo(r.traktor.g.position)).toBeLessThan(4);
+  }
+});

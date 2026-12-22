@@ -28,6 +28,6 @@ test('det går att börja vid varje vattenskål', async () => {
     for (let n = 0; n < 60; n++) v.steg([STILLA, STILLA]);
     v.hundar.forEach((h) => expect(Math.abs(h.y - tradgarden.skalar[i].y)).toBeLessThan(0.1));
     expect(v.skal).toBe(i);
-    expect(Math.abs(v.moment()!.z - tradgarden.skalar[i].z)).toBeLessThan(24);
+    expect(Math.abs(v.moment()!.z - tradgarden.skalar[i].z)).toBeLessThan(32); // längst är det från åkern till vattenkannan
   }
 });

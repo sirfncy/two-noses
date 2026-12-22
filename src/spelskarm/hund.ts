@@ -3,7 +3,7 @@ import { INST } from '../installningar';
 import type { Karaktar } from '../karaktarer';
 import type { Klot } from '../karaktarer/typ';
 import type { HundLage } from '../regler/varld';
-import { boll, farga, ihop, kontur, konturform, malat, pa, ring } from './former';
+import { boll, BRUS, farga, ihop, kontur, konturform, malat, pa, ring } from './former';
 import { klotfalt, mala, nat, ruta, type Falt, type P3 } from './mjuk';
 import { Vagring } from './vagring';
 
@@ -52,9 +52,10 @@ function delar(k: Karaktar): Delar {
 /** Hunden, byggd av karaktärens egen datafil. Kropp, huvud, öron, ben och svans är egna delar som rör sig. */
 export function figur(k: Karaktar) {
   const d = delar(k), f = k.figur, g = new THREE.Group(), inre = new THREE.Group(), kropp = new THREE.Group(), huvud = new THREE.Group();
-  const del = (geo: THREE.BufferGeometry, tjock: number) => {
+  /** Det lilla på huvudet och halsen ligger ändå i skuggan av resten. Utan egen skugga går bilden fortare att rita. */
+  const del = (geo: THREE.BufferGeometry, tjock: number, skugga = true) => {
     const m = new THREE.Mesh(geo, malat);
-    m.castShadow = true;
+    m.castShadow = skugga;
     if (tjock) m.add(new THREE.Mesh(konturform(geo), kontur(tjock)));
     return m;
   };
@@ -68,7 +69,7 @@ export function figur(k: Karaktar) {
   inre.position.z = -0.2 * f.skala;
   g.add(inre);
   // Kroppen gungar kring höften, medan tassarna står kvar på marken.
-  const hoft = f.framben[0][0][1], mitt = del(d.kropp, 0.05), sma = del(d.sma, 0.024), svans = del(d.svans, 0.05 / f.svans.skala);
+  const hoft = f.framben[0][0][1], mitt = del(d.kropp, 0.05), sma = del(d.sma, 0.024, false), svans = del(d.svans, 0.05 / f.svans.skala);
   kropp.position.y = hoft;
   d.kropp.computeBoundingBox();
   kropp.userData.mage = d.kropp.boundingBox!.min.y; // så långt ner går det att lägga sig
@@ -76,14 +77,14 @@ export function figur(k: Karaktar) {
   huvud.position.set(f.nacke[0], f.nacke[1] - hoft, f.nacke[2]);
   svans.position.set(f.svans.plats[0], f.svans.plats[1] - hoft, f.svans.plats[2]);
   svans.scale.setScalar(f.svans.skala);
-  const ogon = del(d.ogon, 0);
+  const ogon = del(d.ogon, 0, false);
   ogon.position.set(-f.nacke[0], f.ogon.plats[1] - f.nacke[1], -f.nacke[2]);
-  huvud.add(del(d.huvud, 0.05), del(d.nos, 0), ogon);
-  const gap = del(d.gap, 0.025);
+  huvud.add(del(d.huvud, 0.05), del(d.nos, 0, false), ogon);
+  const gap = del(d.gap, 0.025, false);
   gap.position.set(0, f.nos[1] - f.nacke[1] - 0.2, f.nos[2] - f.nacke[2] - 0.14);
   gap.visible = false;
   huvud.add(gap);
-  if (d.tunga) huvud.add(del(d.tunga, 0.02));
+  if (d.tunga) huvud.add(del(d.tunga, 0.02, false));
   kropp.add(mitt, sma, huvud, svans);
   inre.add(kropp);
   return { g, kropp, huvud, svans, ogon, gap, oron: lemmar(d.oron, huvud, f.nacke), ben: lemmar(d.ben, inre, [0, 0, 0]) };
@@ -116,8 +117,24 @@ export interface Hallning {
   haller?: boolean;
   /** 0 = står, 1 = ligger ner med magen mot golvet. */
   ligger?: number;
+  /** Rullar i leran: 0 = på fötterna, 1 = på rygg med benen i vädret. */
+  rygg?: number;
+  /** Skakar av sig, 0–1. */
+  skakar?: number;
+  /** Ylar med nosen mot himlen, 0–1. */
+  ylar?: number;
+  /** Nosar på något på marken, 0–1. */
+  nosar?: number;
+  /** Bär något i munnen. */
+  bar?: boolean;
   /** Något att titta på: åt sidan och uppåt, i radianer från nosens riktning. */
   titta?: { sida: number; upp: number } | null;
+}
+/** Rullningen i leran, från 0 till 1: vinkeln runt, hur mycket den ligger på rygg och hur mycket den skakar. */
+function rullning(f: number) {
+  if (f >= 1) return { v: 0, rygg: 0, skakar: 0 };
+  const mjuk = (a: number, b: number) => { const q = klam01((f - a) / (b - a)); return q * q * (3 - 2 * q); };
+  return { v: Math.PI * (mjuk(0, 0.24) + mjuk(0.56, 0.78)), rygg: mjuk(0.1, 0.24) - mjuk(0.56, 0.7), skakar: mjuk(0.76, 0.82) - mjuk(0.88, 1) };
 }
 const klam01 = (v: number) => Math.max(0, Math.min(1, v));
 /** Två korta skall: hunden tar i direkt vid trycket, sjunker tillbaka och tar i lite till. */
@@ -174,22 +191,26 @@ export class Rorelse {
     this.gravTid += dt;
     const graver = klam01(this.gravTid / 0.06) * klam01((INST.handling.gravTid + 0.12 - this.gravTid) / 0.14);
     this.lugn = fart > 0.1 || h.luft || h.knuffar ? 0 : this.lugn + dt;
-    const ner = h.ligger ?? 0, g = this.gang, skall = skallkurva(this.skallTid);
+    const ner = h.ligger ?? 0, rygg = h.rygg ?? 0, skakar = h.skakar ?? 0, ylar = h.ylar ?? 0, nosar = h.nosar ?? 0, g = this.gang, skall = skallkurva(this.skallTid);
 
     // Benen: diagonal trav, utsträckta i hopp, lite isär vid landning.
     for (const { m, fram, sida } of f.ben) {
       const mal = h.luft ? -fram * (vy > 0 ? 1.05 : 0.6) : Math.sin(g + (sida * fram > 0 ? 0 : Math.PI)) * 0.85 * gar - fram * this.press * 0.45 - fram * (h.haller ? 0.4 : 0) - (fram > 0 ? skall * 0.55 : -skall * 0.12) + graver * (fram > 0 ? -0.75 + Math.sin(this.gravTid * 34 + (sida > 0 ? 0 : Math.PI)) * 0.75 : 0.2);
       // Liggande sträcks frambenen rakt fram och bakbenen viks in längs magen.
-      m.rotation.x += (mal * (1 - ner) - (fram > 0 ? 1.5 : 1.46) * ner - m.rotation.x) * Math.min(1, dt * 25);
+      // På rygg viks benen in och sprattlar, vart och ett i sin egen takt.
+      const sprattel = fram > 0 ? -0.75 + Math.sin(t * 11 + sida * 1.3) * 0.5 : 0.7 + Math.sin(t * 9 + sida * 1.7 + 1) * 0.55;
+      m.rotation.x += ((mal * (1 - ner) - (fram > 0 ? 1.5 : 1.46) * ner) * (1 - rygg) + sprattel * rygg - m.rotation.x) * Math.min(1, dt * 25);
+      m.rotation.z = sida * rygg * (0.3 + Math.sin(t * 7 + fram) * 0.12);
       const y0 = (m.userData.y ??= m.position.y) as number, x0 = (m.userData.x ??= m.position.x) as number;
       m.position.y = y0 + (0.19 - y0) * ner;
       m.position.x = x0 * (1 + 0.25 * ner);
     }
 
     // Kroppen gungar fram och tillbaka i steget, lutar i svängar och stupar i luften.
-    f.kropp.rotation.x = this.stup.steg(h.luft ? klam(-vy * 0.055, 0.42) : Math.sin(g * 2 + 0.6) * 0.085 * gar + (h.knuffar ? 0.12 : 0) + (h.haller ? 0.16 : 0) + this.press * 0.12, dt) - skall * 0.24 * (1 - ner) + graver * 0.34;
+    f.kropp.rotation.x = this.stup.steg(h.luft ? klam(-vy * 0.055, 0.42) : Math.sin(g * 2 + 0.6) * 0.085 * gar + (h.knuffar ? 0.12 : 0) + (h.haller ? 0.16 : 0) + this.press * 0.12, dt) - skall * 0.24 * (1 - ner) + graver * 0.34 + nosar * 0.2 - ylar * 0.16;
     f.kropp.rotation.z = this.roll.steg(-svang * 0.028 * Math.min(1, fart * 1.5) + Math.sin(g) * 0.06 * gar, dt);
-    f.kropp.rotation.y = Math.sin(g) * 0.07 * gar;
+    // På rygg åmar sig hela kroppen från sida till sida.
+    f.kropp.rotation.y = Math.sin(g) * 0.07 * gar + Math.sin(t * 9) * 0.2 * rygg;
     f.kropp.position.y = this.hojd() + Math.sin(t * 2.6) * 0.012 * (1 - gar) - this.press * 0.07 - (f.kropp.userData.mage as number) * ner + skall * 0.1 * (1 - ner);
 
     // Blicken: tittar på det som är viktigt, annars nyfiket omkring sig.
@@ -202,17 +223,19 @@ export class Rorelse {
     const upp = ser ? klam(ser.upp, 0.5) : this.blick.upp * fri;
     f.huvud.rotation.y = this.sida.steg(sida, dt);
     f.huvud.rotation.z = this.lut.steg(-svang * 0.02 + this.blick.lut * fri - Math.sin(g) * 0.05 * gar, dt);
-    f.huvud.rotation.x = this.nick.steg(-f.kropp.rotation.x * 0.6 + Math.sin(g * 2 - 0.7) * 0.15 * gar - upp + (h.knuffar ? 0.3 : 0) + (h.haller ? 0.28 : 0) + ner * 0.2 + (h.luft ? klam(-vy * 0.035, 0.3) : 0) + this.press * 0.25, dt) - skall * 0.42 + graver * (0.3 + Math.sin(this.gravTid * 17) * 0.12);
+    f.huvud.rotation.x = this.nick.steg(-f.kropp.rotation.x * 0.6 + Math.sin(g * 2 - 0.7) * 0.15 * gar - upp + (h.knuffar ? 0.3 : 0) + (h.haller ? 0.28 : 0) + ner * 0.2 + (h.luft ? klam(-vy * 0.035, 0.3) : 0) + this.press * 0.25, dt) - skall * 0.42 + graver * (0.3 + Math.sin(this.gravTid * 17) * 0.12) - rygg * (0.42 + Math.sin(t * 9 + 1) * 0.12) + nosar * (0.62 + Math.max(0, Math.sin(t * 15)) * 0.09) - ylar * (0.85 + Math.sin(t * 5) * 0.05);
+    f.huvud.rotation.z += Math.sin(t * 9 + 0.8) * 0.28 * rygg + Math.sin(t * 46 + 0.9) * 0.3 * skakar;
     f.huvud.position.z = f.huvud.userData.z ??= f.huvud.position.z;
     f.huvud.position.z += skall * 0.12;
-    f.gap.visible = skall > 0.12;
-    f.gap.scale.set(0.8 + skall * 0.2, 0.25 + skall * 0.95, 0.9);
+    const gapar = Math.max(skall, rygg * 0.55, ylar * (0.62 + Math.sin(t * 7) * 0.08), h.bar ? 0.3 : 0);
+    f.gap.visible = gapar > 0.12;
+    f.gap.scale.set(0.8 + gapar * 0.2, 0.25 + gapar * 0.95, 0.9);
 
     // Öronen släpar efter: bakåt i fart, uppåt när hunden faller, och de studsar till vid varje steg och landning.
     const styrka = this.hangande ? 1 : 0.62;
     f.oron.forEach(({ m, sida: s }, i) => {
       const o = this.oron[i], ryck = s * Math.max(0, Math.sin(t * 0.9 + i * 2 + this.fro) - 0.985) * 14;
-      const ut = klam(-vy * 0.12, 1) + Math.abs(Math.sin(g + i * 0.5)) * 0.55 * gar + skall * 1.1 - s * f.huvud.rotation.z * 0.8 + s * svang * 0.05;
+      const ut = klam(-vy * 0.12, 1) + Math.abs(Math.sin(g + i * 0.5)) * 0.55 * gar + skall * 1.1 - ylar * 0.3 + rygg * 1.2 + Math.sin(t * 46 + i * 2) * 0.9 * skakar - s * f.huvud.rotation.z * 0.8 + s * svang * 0.05;
       m.rotation.z = s * o.ut.steg(ut * styrka + Math.abs(ryck), dt, -stot * 0.5 * styrka);
       m.rotation.x = o.bak.steg((-fart * 0.42 - Math.cos(g * 2) * 0.24 * gar - f.huvud.rotation.x * 0.5 + klam(vy * 0.05, 0.4)) * styrka, dt, stot * 0.25 * styrka);
       m.rotation.y = s * -fart * 0.25 * styrka;
@@ -223,7 +246,8 @@ export class Rorelse {
     f.svans.rotation.x = this.svansUpp.steg((h.luft ? klam(vy * 0.09, 0.6) : -fart * 0.35 + Math.sin(g * 2) * 0.12 * gar) + (h.knuffar ? -0.3 : 0), dt);
 
     const blink = (t * 0.31 + this.fro * 0.37) % 1;
-    f.ogon.scale.y = blink < 0.035 || skall > 0.6 ? 0.12 : 1;
+    // Den blundar av välbehag när den kliar sig på ryggen.
+    f.ogon.scale.y = blink < 0.035 || skall > 0.6 || rygg > 0.6 || skakar > 0.3 || ylar > 0.5 ? 0.12 : 1;
     return { studs: Math.abs(Math.cos(g)) * 0.09 * Math.min(1, fart), strack: 1 + (h.luft ? klam(Math.abs(vy) * 0.02, 0.14) : 0) - this.press * this.press * 0.24 };
   }
   private hojd() {
@@ -256,6 +280,28 @@ export function marke(k: Karaktar) {
   return m;
 }
 
+/** Såpbubblan: nästan osynlig i mitten, med skimrande kant, två glansfläckar och en yta som darrar. */
+const bubbelyta = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, uniforms: { t: { value: 0 } },
+  vertexShader: `uniform float t;varying vec3 vN,vV,vP;
+void main(){vP=position;vec3 p=position*(1.+.022*sin(position.y*4.+t*3.1)+.018*sin(position.x*5.-t*2.3+position.z*3.));
+vec4 mv=modelViewMatrix*vec4(p,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
+  fragmentShader: `${BRUS}uniform float t;varying vec3 vN,vV,vP;
+void main(){
+  vec3 n=normalize(vN);float k=1.-abs(dot(n,normalize(vV))),virvel=n3(vP*1.7+vec3(0.,-t*.35,t*.2));
+  // Regnbågens färger glider runt i den tunna hinnan, ljusa som i en målning.
+  vec3 skimmer=.72+.28*cos(6.2832*(vec3(0.,.33,.67)+k*1.1+virvel*.9+t*.05));
+  vec3 f=mix(vec3(.86,.96,1.),skimmer,smoothstep(.15,.8,k));
+  float a=.15+.3*smoothstep(.2,.7,k)+.5*smoothstep(.6,.9,k);
+  // Ett ljust fönster uppe till vänster och ett litet svar nere till höger.
+  vec2 q=(n.xy-vec2(-.44,.52))*mat2(.8,.6,-.6,.8);
+  float glans=1.-smoothstep(.75,1.,length(q/vec2(.13,.25))),svar=1.-smoothstep(.6,1.,length((n.xy-vec2(.5,-.55))/vec2(.1,.07)));
+  f=mix(f,vec3(1.),max(glans,svar*.8));a=max(a,max(glans*.9,svar*.6));
+  gl_FragColor=vec4(f,a);
+  #include <colorspace_fragment>
+}`,
+});
+
 /** Hunden på spelskärmen: figur, markskugga, skallring och bubbla. */
 export class Hund {
   private f;
@@ -263,6 +309,7 @@ export class Hund {
   private ring;
   private trad;
   private bubbla;
+  private bubbelTid = 0;
   private sett = 0;
   private settGrav = 0;
   private settRull = 0;
@@ -270,6 +317,10 @@ export class Hund {
   private ror;
   private svang = 0;
   private hojd = 0;
+  private ylTid = 9;
+  /** Nosar på något framför sig, när den står still. */
+  nosar = false;
+  private nos = 0;
 
   constructor(scen: THREE.Scene, private k: Karaktar, nr: number) {
     this.f = figur(k);
@@ -286,9 +337,15 @@ export class Hund {
     this.trad = new THREE.Mesh(trad, malat);
     this.trad.add(new THREE.Mesh(trad, kontur(0.03)));
     this.trad.visible = false;
-    this.bubbla = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: '#dff6ff', transparent: true, opacity: 0.45, depthWrite: false }));
+    this.bubbla = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), bubbelyta);
+    this.bubbla.renderOrder = 3;
     this.bubbla.visible = false;
     scen.add(this.f.g, this.m, this.ring.g, this.trad, this.bubbla);
+  }
+
+  /** Nosen mot himlen, i två sekunder. */
+  yla() {
+    this.ylTid = 0;
   }
 
   /** Mellanläget mellan två fysiksteg ger mjuk rörelse på alla skärmar. */
@@ -312,16 +369,20 @@ export class Hund {
       const dx = blick[0] - b.x, dz = blick[2] - b.z, sida = Math.atan2(Math.sin(Math.atan2(dx, dz) - nos), Math.cos(Math.atan2(dx, dz) - nos));
       if (Math.abs(sida) < 2) titta = { sida, upp: Math.atan2(blick[1] - y - k.kropp.hojd, Math.hypot(dx, dz)) };
     }
-    const { studs, strack } = this.ror.steg({ fart: b.ombord ? 0 : fart, vy: b.ombord ? 0 : b.vy, svang: this.svang, luft: iLuften, knuffar: b.knuffar, haller: !!b.fast, titta }, dt);
+    const rull = rullning(this.rullTid / INST.handling.rullTid);
+    this.ylTid += dt;
+    const ylar = Math.min(1, this.ylTid * 5) * klam01((2.3 - this.ylTid) * 3);
+    this.nos += ((this.nosar && fart < 0.1 && !ylar && b.paMarken ? 1 : 0) - this.nos) * Math.min(1, dt * 6);
+    const { studs, strack } = this.ror.steg({ fart: b.ombord ? 0 : fart, vy: b.ombord ? 0 : b.vy, svang: this.svang, luft: iLuften, knuffar: b.knuffar, haller: !!b.fast, titta: ylar || this.nos > 0.2 ? null : titta, rygg: rull.rygg, skakar: rull.skakar, ylar, nosar: this.nos * (0.75 + Math.sin(t * 1.3 + this.sett) * 0.25) }, dt);
     f.g.position.set(L(a.x, b.x), y + (b.paMarken ? studs : 0), L(a.z, b.z));
     f.g.rotation.set(0, nos, b.bubbla ? Math.sin(t * 2) * 0.3 : 0);
     if (this.rullTid < INST.handling.rullTid) {
-      // Ett varv runt på rygg i leran och sedan en ordentlig ruskning.
-      const f0 = klam01(this.rullTid / (INST.handling.rullTid * 0.66)), v = f0 * f0 * (3 - 2 * f0) * Math.PI * 2, c = k.kropp.hojd * 0.42, ut = Math.sin(v) * c;
+      // Ner på sidan, över på rygg, åma sig en stund, runt igen och till sist en ordentlig ruskning.
+      const c = k.kropp.hojd * 0.42, ut = (Math.sin(rull.v) * 0.9 + Math.sin(t * 9) * 0.12 * rull.rygg) * c;
       f.g.position.x += Math.cos(nos) * ut;
       f.g.position.z -= Math.sin(nos) * ut;
-      f.g.position.y += (1 - Math.cos(v)) * c;
-      f.g.rotation.z = v + (f0 >= 1 ? Math.sin(this.rullTid * 45) * 0.16 : 0);
+      f.g.position.y += (1 - Math.cos(rull.v)) * c - Math.sin(rull.v / 2) ** 2 * c * 0.12;
+      f.g.rotation.z = rull.v + Math.sin(t * 9 + 0.6) * 0.16 * rull.rygg + Math.sin(t * 46) * 0.13 * rull.skakar;
     }
     f.g.scale.set(1 / Math.sqrt(strack), strack, 1 / Math.sqrt(strack));
     const under = golv ?? -1.1;
@@ -330,7 +391,10 @@ export class Hund {
     this.m.scale.setScalar(k.kropp.radie * 3.6 * (1 - Math.min(0.3, Math.max(0, y - under) * 0.15)));
     this.bubbla.visible = b.bubbla > 0;
     this.bubbla.position.copy(f.g.position).y += k.kropp.hojd * 0.5;
-    this.bubbla.scale.setScalar(k.kropp.hojd * (0.95 + Math.sin(t * 3) * 0.03));
+    // Den blåses upp med en liten studs runt hunden.
+    this.bubbelTid = b.bubbla > 0 ? this.bubbelTid + dt : 0;
+    this.bubbla.scale.setScalar(k.kropp.hojd * 1.02 * (1 - Math.exp(-this.bubbelTid * 7) * Math.cos(this.bubbelTid * 13)));
+    bubbelyta.uniforms.t.value = t;
     if (b.antalFormaga !== this.sett) {
       this.sett = b.antalFormaga;
       this.ring.borja();

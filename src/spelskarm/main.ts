@@ -1,5 +1,5 @@
 import qrcode from 'qrcode-generator';
-import { ansikte, benBild, formagaBild, kopplad, saknasBild, tappadBild } from '../bilder';
+import { ansikte, benBild, handlingBild, kopplad, saknasBild, tappadBild } from '../bilder';
 import { INST } from '../installningar';
 import { HUNDAR } from '../karaktarer';
 import { arRumskod, kontrollAdress, slumpkod } from '../natverk/rum';
@@ -14,6 +14,7 @@ import { yta } from '../varldar/yta';
 import { ljud, spelaHandelse } from './ljud';
 import { loggahundar } from './logga';
 import { Oppning } from './oppning';
+import { Resan } from './resan';
 import { hamta, spara } from './sparning';
 import { Tangentbord } from './tangentbord';
 import { Vy } from './vy';
@@ -127,10 +128,14 @@ addEventListener('resize', () => (visat = ''));
 // ---------- Världen och berättelsens gång ----------
 const bana = new URLSearchParams(location.search).get('bana') === 'yta' ? yta : tradgarden;
 /** Först kopplas telefonerna, den som vill. Starta nytt spelar sedan öppningen, Fortsätt går direkt till spelet. */
-type Lage = 'start' | 'oppning' | 'spel';
+/** Vad spelarna valde på startskärmen. Slutet finns bara under bygget. */
+type Val = 'fortsatt' | 'nytt' | 'slutet';
+type Lage = 'start' | 'oppning' | 'spel' | 'resa';
 let lage: Lage = bana === yta ? 'spel' : 'start';
 let sparat: Sparat | null = bana === yta ? null : hamta(bana.id);
-let varld: Varld, fore: HundLage[] = [], rest = 0, oppning: Oppning | null = null, rubrikTid = 0, laddar = false, framme = false;
+/** Den som hoppar till slutet under bygget ska inte skriva över den riktiga sparningen. */
+let prov = false;
+let varld: Varld, fore: HundLage[] = [], rest = 0, oppning: Oppning | null = null, resa: Resan | null = null, resaOm = 0, rubrikTid = 0, laddar = false, framme = false;
 const kopia = () => varld.hundar.map((h): HundLage => ({ ...h }));
 
 async function bytVarld(s: Sparat | null) {
@@ -148,10 +153,10 @@ async function bytVarld(s: Sparat | null) {
 /** En klarad värld börjar om från början, men bara godiset som saknas ligger kvar. */
 const borjan = (s: Sparat | null): Sparat | null => (s?.klar ? { ...s, skal: 0, losta: [], klar: false } : s);
 
-function visaRubrik(sekunder: number) {
+function visaRubrik(sekunder: number, { nr, namn } = bana as { nr: string; namn: string }) {
   const r = el('rubrik');
-  r.querySelector('p')!.textContent = bana.nr;
-  r.querySelector('h1')!.textContent = bana.namn;
+  r.querySelector('p')!.textContent = nr;
+  r.querySelector('h1')!.textContent = namn;
   r.hidden = false;
   r.classList.remove('bort');
   rubrikTid = sekunder;
@@ -182,9 +187,52 @@ async function hoppaOver() {
   laddar = false;
   void tonaLjus(0, 1.1);
 }
+// ---------- Resan till nästa kapitel, när hundarna har ylat vid handsken ----------
+let skyltVisad = false, slutVisad = false;
+async function startaResa() {
+  laddar = true;
+  await tonaLjus(1, 0.5);
+  resa = new Resan(HUNDAR);
+  lage = 'resa';
+  skyltVisad = slutVisad = false;
+  tangenter.glom();
+  resa.steg(0, innerWidth, innerHeight);
+  vy.ritaScen(resa);
+  laddar = false;
+  void tonaLjus(0, 0.7);
+}
+/** Vem som helst kan hoppa över, men inte av misstag direkt efter ylet. Då syns bara slutet, där de kör iväg. */
+async function hoppaOverResan() {
+  laddar = true;
+  await tonaLjus(1, 0.25);
+  resa?.hoppa();
+  laddar = false;
+  void tonaLjus(0, 0.5);
+}
+function resansGang(r: Resan, dt: number, paus: boolean, tryck: boolean) {
+  if (tryck && r.t > 3 && !r.skylt) void hoppaOverResan();
+  if (paus) ljud.motor(0, 0);
+  else r.steg(dt, innerWidth, innerHeight);
+  vy.ritaScen(r);
+  if (r.skylt && !skyltVisad) {
+    skyltVisad = true;
+    if (bana.nasta) visaRubrik(Resan.langd - r.t - 0.4, bana.nasta);
+  }
+  if (!paus) rubrikensGang(dt);
+  if (r.slut && !slutVisad) {
+    slutVisad = true;
+    visaSlut();
+  }
+}
+function slappResa() {
+  resa?.stang();
+  resa = null;
+}
 async function spelaIgen() {
   laddar = true;
   await tonaLjus(1, 0.3);
+  slappResa();
+  lage = 'spel';
   await bytVarld(borjan(sparat));
   rubriken();
   vy.glidIn();
@@ -197,7 +245,7 @@ function rubrikensGang(dt: number) {
   el('rubrik').classList.toggle('bort', rubrikTid < 0.28);
   if (rubrikTid <= 0) el('rubrik').hidden = true;
 }
-const rubriken = () => visaRubrik(sparat && sparat.skal > 0 ? 3.5 : 5);
+const rubriken = () => visaRubrik(sparat && sparat.skal > 0 ? 2.6 : 3.2);
 /** Trädgården ska vara ny redan nu: den syns genom luckan i slutet av öppningen. */
 async function startaOppning() {
   lage = 'oppning';
@@ -213,6 +261,7 @@ bana.scener.forEach((namn, n) => {
     const s: Sparat = { ...varld.sparning(), skal, losta: lostaFore(bana, skal), klar: false };
     lage = 'spel';
     slappOppning();
+    slappResa();
     await bytVarld(s);
   };
   el('scener').append(b);
@@ -228,7 +277,7 @@ function visaSkatt() {
 }
 function visaSlut() {
   const iScen = (n: number) => bana.godis.filter((g) => g.scen === n).length, hittat = (n: number) => [...varld.godis].filter((g) => bana.godis[g].scen === n).length;
-  el('slut').innerHTML = `<div class="tra"><h2>Handsken är hittad!</h2><div class="tal">${varld.godis.size} <small>av ${bana.godis.length}</small></div>
+  el('slut').innerHTML = `<div class="tra"><h2>${bana.nr} är klart!</h2><div class="tal">${varld.godis.size} <small>av ${bana.godis.length}</small></div>
     <div class="guld">${bana.ben.map((_, i) => `<div class="${varld.ben.has(i) ? '' : 'tom'}">${benBild}</div>`).join('')}</div>
     <div class="rutor">${bana.scener.map((s, n) => `<div class="bricka"><b>${hittat(n)} av ${iScen(n)}</b>${s}</div>`).join('')}</div><button>${varld.godis.size < bana.godis.length ? 'Leta vidare' : 'Spela igen'}</button></div>`;
   el('slut').querySelector('button')!.onclick = () => void spelaIgen();
@@ -238,7 +287,7 @@ function visaSlut() {
 /** Allt som hände i reglerna blir ljud, ett litet moln och ibland en sparning. */
 const MOLN: Partial<Record<string, [string, number, number]>> = {
   blomma: ['#ffd257', 8, 3], plums: ['#d6f7ff', 16, 5], bubbla: ['#ffffff', 10, 3], knuffklar: ['#d6f7ff', 14, 4], morot: ['#8a5f30', 12, 4], godis: ['#ffd257', 5, 2.5], ben: ['#ffd257', 24, 6],
-  skal: ['#9fdcf5', 12, 4], studs: ['#ffffff', 8, 3], pol: ['#7a5230', 4, 3], grav: ['#80522e', 10, 5], fynd: ['#ffd257', 14, 5], rulla: ['#6f4728', 14, 5], landat: ['#ffffff', 16, 4], sak: ['#f08a24', 20, 5], yl: ['#ffd257', 40, 7], duns: ['#6fc045', 8, 3],
+  skal: ['#cfeefa', 8, 3.5], studs: ['#ffffff', 8, 3], pol: ['#7a5230', 4, 3], grav: ['#80522e', 10, 5], fynd: ['#ffd257', 14, 5], rulla: ['#6f4728', 14, 5], landat: ['#ffffff', 16, 4], valter: ['#8fd257', 14, 4], sak: ['#4d8fd6', 20, 5], yl: ['#ffd257', 40, 7], duns: ['#6fc045', 8, 3],
 };
 function handelser() {
   let ska = false;
@@ -248,13 +297,21 @@ function handelser() {
     if (m) vy.varld?.puff(h.x, h.y + 0.4, h.z, ...m);
     if (h.typ === 'skal') {
       vy.varld?.strale(h.x, h.y, h.z);
-      vy.varld?.puff(h.x, h.y + 0.6, h.z, '#ffd257', 24, 7);
+      vy.varld?.puff(h.x, h.y + 0.6, h.z, '#fff6da', 10, 5);
     }
     if (h.typ === 'studs' || h.typ === 'groda') vy.varld?.gunga(h.x, h.z);
     if (h.typ === 'godis' || h.typ === 'ben' || h.typ === 'skal' || h.typ === 'yl') ska = true;
-    if (h.typ === 'yl') setTimeout(visaSlut, 4500);
+    // När hunden har rullat klart skakar den av sig leran.
+    if (h.typ === 'rulla') setTimeout(() => vy.varld?.puff(h.x, h.y + 0.6, h.z, '#7d5230', 16, 6), INST.handling.rullTid * 860);
+    if (h.typ === 'yl') {
+      vy.yla();
+      resaOm = 2.4;
+    }
   }
-  if (ska && lage === 'spel' && bana !== yta) spara((sparat = varld.sparning()));
+  if (ska && lage === 'spel' && bana !== yta) {
+    sparat = varld.sparning();
+    if (!prov) spara(sparat);
+  }
 }
 
 /** Doftspår efter 45 sekunder utan framsteg, och efter 90 en stor bild på rätt telefon. */
@@ -264,13 +321,13 @@ function hjalpen(t: number) {
     const mal = m && varld.utanFramsteg > H.sparEfter ? (HUNDAR[i].formaga === 'skall' ? m.skall : m.klibb)(varld, i) : null;
     vard.sattHjalp(i, !!mal?.gor && varld.utanFramsteg > H.bildEfter);
     const h = varld.hundar[i];
-    return mal && Math.hypot(mal.x - h.x, mal.z - h.z) > 1.2 ? { fran: [h.x, Math.max(0, h.y), h.z] as [number, number, number], till: [mal.x, mal.z] as [number, number], farg: HUNDAR[i].farg } : null;
+    return mal && Math.hypot(mal.x - h.x, mal.z - h.z) > 1.2 ? { fran: [h.x, Math.max(0, h.y), h.z] as [number, number, number], till: [mal.x, mal.z] as [number, number] } : null;
   });
-  vy.varld?.visaSpar(linjer, t);
+  vy.spar.rita(linjer, t);
   const yla = lage === 'spel' && varld.sakHittad && !varld.klar;
   if (yla === el('uppdrag').hidden) {
     el('uppdrag').hidden = !yla;
-    if (yla) el('uppdrag').innerHTML = `${HUNDAR.map((k) => `<div class="bricka">${ansikte(k)}</div><div class="bricka" style="background:${k.ljusFarg}">${formagaBild(k)}</div>`).join('')}Yla ihop!`;
+    if (yla) el('uppdrag').innerHTML = `${HUNDAR.map((k) => `<div class="bricka">${ansikte(k)}</div><div class="bricka" style="background:${k.ljusFarg}">${handlingBild}</div>`).join('')}Yla ihop!`;
   }
 }
 
@@ -293,7 +350,8 @@ function varv(t: number) {
   vard.sattPausad(framme && paus);
   const las = () => HUND.map((i): Styrning => slaIhop(platser.platser[i] ? vard.mottagare[i].las(performance.now() / 1000) : STILLA, tangenter.las(i)));
 
-  ljud.musik(framme && (lage !== 'oppning' || oppning?.flyger) && bana !== yta ? (paus ? 0.3 : 1) : 0);
+  // Musiken sänks när resan börjar och tar fart igen när traktorn gör det.
+  ljud.musik(framme && (lage !== 'oppning' || oppning?.flyger) && bana !== yta ? (paus || (resa && !resa.kor) ? 0.3 : 1) : 0);
 
   if (!framme) las(); // tryck före start ska inte ligga kvar och vänta
   if (oppning) {
@@ -303,13 +361,20 @@ function varv(t: number) {
     // Kameraåkningen hoppas över för den som har bett datorn om mindre rörelse.
     if ((tryck && oppning.t > 0.8) || (oppning.flyger && lugnt.matches)) return void hoppaOver();
     if (oppning.flyger) vy.rita(varld, fore, 1, t / 1000, dt, oppning);
-    else vy.ritaOppning(oppning);
+    else vy.ritaScen(oppning);
     // Skylten landar medan kameran glider fram till sin plats.
     if (oppning.kvar < 0.9 && rubrikTid <= 0) rubriken();
     else if (!paus) rubrikensGang(dt);
     if (oppning.slut) oppningenKlar();
     return;
   }
+
+  if (resa) {
+    resansGang(resa, dt, paus, las().some((s) => s.hopp + s.formaga > 0));
+    visaSkatt();
+    return;
+  }
+  if (resaOm > 0 && !paus && (resaOm -= dt) <= 0) void startaResa();
 
   if (!paus) rubrikensGang(dt);
   if (framme && !paus) {
@@ -357,16 +422,17 @@ void logga.framme.then(async () => {
   // En klar trädgård har inget kvar att fortsätta med.
   fortsatt.hidden = !sparat || sparat.klar;
   (fortsatt.hidden ? nytt : fortsatt).focus();
-  const borja = (nyttSpel: boolean) => {
+  const borja = (val: Val) => {
     framme = true;
     tangenter.glom();
     // Med eller utan telefon: den som inte har hittat tillbaka efter en omladdning ska inte hålla kvar sin hund.
     if (performance.now() > INST.nat.hinnaTillbaka * 1000) HUND.forEach((i) => vard.status(i) === 'borta' && vard.slapp(i));
     // Den gamla sparningen skrivs över först när det finns något nytt att spara.
-    if (bana !== yta && nyttSpel) void startaOppning();
+    if (bana !== yta && val === 'nytt') void startaOppning();
     else if (bana !== yta) {
       lage = 'spel';
-      rubriken();
+      if (val === 'slutet') varld.tillSlutet();
+      else rubriken();
       vy.glidIn();
     }
     (document.activeElement as HTMLElement | null)?.blur();
@@ -377,17 +443,31 @@ void logga.framme.then(async () => {
       start.remove();
     }, 600);
   };
-  const koppla = (nyttSpel: boolean) => {
+  const koppla = (val: Val) => {
+    el('admin').hidden = true;
     start.querySelectorAll<HTMLElement>('.logga, .under').forEach((e) => (e.hidden = true));
     el('koppla').hidden = false;
     logga.flytta(el('koppla').querySelector<HTMLElement>('.tre')!, rutor);
     const vidare = el<HTMLButtonElement>('vidare');
-    vidare.onclick = () => ((vidare.onclick = null), borja(nyttSpel));
+    vidare.onclick = () => ((vidare.onclick = null), borja(val));
     vidare.focus();
   };
-  fortsatt.onclick = () => koppla(false);
-  nytt.onclick = () => koppla(true);
+  fortsatt.onclick = () => koppla('fortsatt');
+  nytt.onclick = () => koppla('nytt');
+  // Bara under bygget, se INST.adminknapp: rakt till kapitlets sista moment.
+  if (INST.adminknapp && bana !== yta) {
+    const b = document.createElement('button');
+    b.textContent = `Slutet av ${bana.nr.toLowerCase()}`;
+    b.onclick = async () => {
+      prov = true;
+      const skal = bana.skalar.length - 2;
+      await bytVarld((sparat = { ...varld.sparning(), skal, losta: lostaFore(bana, skal), klar: false }));
+      koppla('slutet');
+    };
+    el('admin').append(b);
+    el('admin').hidden = false;
+  }
 });
 
 // För automatiska tester och felsökning.
-Object.defineProperty(window, 'tvaNosar', { value: { get varld() { return varld; }, get lage() { return lage; }, get dator() { return dator; }, get oppning() { return oppning; }, info: () => ({ fps, ...vy.info() }), vard, platser, adress, Kompis } });
+Object.defineProperty(window, 'tvaNosar', { value: { get varld() { return varld; }, get lage() { return lage; }, get dator() { return dator; }, get oppning() { return oppning; }, get resa() { return resa; }, info: () => ({ fps, ...vy.info() }), vard, platser, adress, Kompis, get vyScen() { return vy.allt; } } });
