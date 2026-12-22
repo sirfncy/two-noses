@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import type { Vallning } from '../regler/vallning';
 import { appeltrad, flack } from './bondgard';
-import { angsblomma, boll, brada, cyl, farga, ihop, kontur, konturform, lada, malat, markfarg, pa, ring, sak, slump, stra, utanSkugga } from './former';
+import { angsblomma, boll, brada, cyl, farga, ihop, kantad, kontur, konturform, lada, malat, markfarg, pa, ring, sak, slump, stra, utanSkugga } from './former';
 import { far, farben, manga, rena } from './gardsdjur';
 import { hohog, losa } from './halm';
-import { flytta, sten } from './klippor';
+import { flytta } from './klippor';
 import { Visare } from './pilar';
 import { Slang } from './slang';
 import type { Pensel, Varldsvy } from './varldsvy';
@@ -17,8 +17,8 @@ const P = Math.PI, TRA = ['#c6aa84', '#b4966f', '#d4bc96'], ROD = '#d8453a', VIT
 const klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mellan = (a: number, b: number, f: number) => a + (b - a) * f, narmare = (v: number) => Math.atan2(Math.sin(v), Math.cos(v));
 /** Staketets höjd, och på vilken höjd brädorna sitter. Mellan dem ser man hagen. */
 const H = 2.15, RAD = [0.36, 0.84, 1.32, 1.8];
-/** Här sitter fårens lucka fast, och så hög är den. */
-const GANG = 1.2, LUCKA = 0.98;
+/** Fårens grind: så hög är den, så högt lyfts den, och där sitter bjälken som den hänger i. */
+const HOG = 1.66, LYFT = 1.72, BALK = 4.05;
 
 const stolpe = (h: number, r: number, f: string, topp: string, n = 10): G[] => [cyl(r, r * 1.18, h, f, n).translate(0, h / 2 - 0.08, 0), pa(boll(r * 1.12, topp, n), 0, h - 0.07, 0, [0, 0, 0], [1, 0.55, 1])];
 /** Ett brädstaket mellan två punkter. Brädorna sitter lite snett, som när någon har spikat för hand. */
@@ -128,48 +128,90 @@ function vaggrinden(vy: Varldsvy, { stort }: Pensel, q: Vallning) {
 }
 
 // ---------- Fårens grind och spaken ----------
-/** Nedre halvan är fast. Övre halvan är en gul lucka som fälls ner mot kameran när någon drar i spaken, och då kan fåren hoppa. */
+/** En hel grind i en port med tak. Repet går från grinden över två trissor till spaken: dras den ner lyfts grinden rakt upp, och fåren springer in under den. */
 function fargrinden(vy: Varldsvy, { stort }: Pensel, q: Vallning) {
-  const { grind: g, rep } = q.v, B = g.b / 2, vz = g.z + 0.1, trissa = new THREE.Vector3(g.x + B + 0.42, 0.46, g.z + 0.62), AXEL = 0.2, ARM = 1.42;
-  stort(g.z, ...[-1, 1].flatMap((s) => stolpe(2.72, 0.19, VIT, GUL).map((d) => pa(d, g.x + s * (B + 0.1), 0, g.z))), ...blad(g.b, GANG - 0.14, VIT, TRA[0], 3).map((d) => pa(d, g.x - B, 0.08, g.z - 0.04)));
-  // Trissan vid stolpens fot, och bocken som spaken sitter i.
-  stort(g.z, pa(ring(0.17, 0.05, JARN), ...trissa.toArray(), [0, 0.5, 0]), pa(cyl(0.12, 0.12, 0.07, LJUSGUL, 14), ...trissa.toArray(), [P / 2, 0, -0.5]), pa(lada(0.16, 0.66, 0.16, TRA[1], 0.03), trissa.x + 0.03, 0.2, trissa.z - 0.16));
-  stort(rep.z, ...[-1, 1].map((s) => pa(lada(0.13, 0.62, 0.5, TRA[s > 0 ? 0 : 1], 0.05), rep.x + s * 0.2, 0.24, rep.z)), pa(cyl(0.07, 0.07, 0.62, JARN, 10), rep.x, AXEL + 0.12, rep.z, [0, 0, P / 2]), pa(sten(0.26, 3, '#b9ae9c'), rep.x - 0.42, 0.08, rep.z + 0.16), pa(sten(0.2, 5, '#cbbfa9'), rep.x + 0.44, 0.06, rep.z - 0.12));
-  // Ett får i trä på stolpen: hit ska de.
-  stort(g.z, pa(farfigur(), g.x - B - 0.1, 2.72, g.z, [0, 0, 0], [1.15, 1.15, 1.15]));
-  const lucka = vy.lagg(utanSkugga(sak(ihop([...blad(g.b - 0.14, LUCKA, LJUSGUL, GUL, 2).map((d) => d.translate(-B + 0.07, 0, 0)), ...[-1, 1].map((s) => pa(ring(0.1, 0.03, JARN), s * (B - 0.2), LUCKA - 0.1, 0.16))]), 0.038)), g.x, GANG, vz);
-  const spak = vy.lagg(sak(ihop([cyl(0.06, 0.075, ARM, '#8a5a34', 10).translate(0, ARM / 2, 0), pa(boll(0.2, GUL, 16), 0, ARM + 0.08, 0), pa(ring(0.085, 0.045, VIT), 0, ARM - 0.12, 0, [P / 2, 0, 0]), pa(ring(0.085, 0.04, JARN), 0, 0.62, 0, [P / 2, 0, 0])]), 0.035), rep.x, AXEL + 0.12, rep.z);
-  const ljus = new THREE.Color('#f3e2b4'), mork = new THREE.Color('#cfae6e'), N = 24, lina = new Slang(N, 7, (i, j) => ((i + j) % 3 ? ljus : mork), 0.026), punkter = Array.from({ length: N }, () => new THREE.Vector3());
+  const { grind: g, rep } = q.v, B = g.b / 2, S = B + 0.21, HJUL = 0.21, FRAM = g.z + 0.4, AXEL = 0.3, ARM = 1.42;
+  // Porten: två grova stolpar på varsin sten, en bjälke med snedsträvor och ett litet tak av spån.
+  stort(g.z, ...[-1, 1].flatMap((s) => [
+    pa(lada(0.42, BALK, 0.44, VIT, 0.05), g.x + s * S, BALK / 2 - 0.04, g.z), pa(lada(0.6, 0.3, 0.62, '#b3aaa0', 0.09), g.x + s * S, 0.08, g.z), pa(lada(0.16, 0.95, 0.16, GUL, 0.04), g.x + s * (S - 0.42), BALK - 0.5, g.z, [0, 0, s * 0.78]),
+  ]), pa(lada(2 * S + 0.9, 0.3, 0.34, GUL, 0.05), g.x, BALK, g.z), ...taket(2 * S + 1.5).map((d) => pa(d, g.x, BALK + 0.2, g.z)));
+  // Spaken sitter i en stock med en skåra, mellan två järn.
+  stort(rep.z, pa(cyl(0.3, 0.34, 0.42, (_x, y) => (y > 0.19 ? '#dcb384' : '#8a5a34'), 16), rep.x, 0.17, rep.z), ...[-1, 1].map((s) => pa(lada(0.07, 0.3, 0.3, JARN, 0.03), rep.x + s * 0.13, 0.46, rep.z)));
+  // Grinden i ett stycke: fyra brädor, en ram, en sned bräda och en skylt med ett får.
+  const skylt = [pa(cyl(0.5, 0.5, 0.07, GUL, 28), g.b / 2 - 0.05, HOG / 2, 0.14, [P / 2, 0, 0]), kantad(pa(cyl(0.41, 0.41, 0.04, '#6fb04c', 28), g.b / 2 - 0.05, HOG / 2, 0.18, [P / 2, 0, 0]), 0.3), kantad(pa(farfigur(), g.b / 2 - 0.09, HOG / 2 - 0.27, 0.23, [0, 0, 0], [0.8, 0.8, 0.5]), 0.45)];
+  const bladet = vy.lagg(sak(ihop([...blad(g.b - 0.1, HOG, VIT, GUL, 4), ...skylt].map((d) => kantad(d).translate(-g.b / 2 + 0.05, 0, 0))), 0.038), g.x, 0.1, g.z);
+  const spak = vy.lagg(sak(ihop([cyl(0.06, 0.075, ARM, '#8a5a34', 10).translate(0, ARM / 2, 0), pa(boll(0.2, GUL, 16), 0, ARM + 0.08, 0), pa(ring(0.085, 0.045, VIT), 0, ARM - 0.12, 0, [P / 2, 0, 0]), pa(ring(0.085, 0.04, JARN), 0, 0.72, 0, [P / 2, 0, 0])]), 0.035), rep.x, AXEL + 0.16, rep.z);
+  // Trissorna snurrar när repet går, så att man ser åt vilket håll det drar.
+  const trissor = manga(vy, ihop([pa(ring(HJUL, 0.055, JARN), 0, 0, 0), pa(cyl(HJUL - 0.02, HJUL - 0.02, 0.05, LJUSGUL, 20), 0, 0, 0, [P / 2, 0, 0]), ...[0, 1].map((k) => pa(lada(0.34, 0.06, 0.09, '#a5713f', 0.02), 0, 0, 0, [0, 0, k * (P / 2)])), pa(cyl(0.05, 0.05, 0.14, JARN, 10), 0, 0, 0, [P / 2, 0, 0])]), 2, 0.03);
+  const hjul = new THREE.Group(), o = new THREE.Object3D(), T: [number, number][] = [[g.x + HJUL, BALK - 0.3], [g.x + S + 0.46, BALK - 0.3]];
+  trissor.m.frustumCulled = trissor.k.frustumCulled = false;
+  hjul.add(trissor.m, trissor.k);
+  vy.lagg(hjul, 0, 0, FRAM);
+  stort(g.z, pa(lada(0.1, 0.1, 0.44, JARN, 0.02), T[0][0], T[0][1], g.z + 0.2), pa(lada(0.5, 0.12, 0.12, JARN, 0.02), T[1][0] - 0.2, T[1][1] + 0.02, g.z + 0.16), pa(lada(0.1, 0.1, 0.3, JARN, 0.02), T[1][0], T[1][1], g.z + 0.28));
+  const ljus = new THREE.Color('#f3e2b4'), mork = new THREE.Color('#cfae6e'), N = 44, lina = new Slang(N, 7, (i, j) => ((i + j) % 3 ? ljus : mork), 0.026), punkter = Array.from({ length: N }, () => new THREE.Vector3());
   vy.lagg(utanSkugga(lina.g), 0, 0, 0);
   vy.bitar.at(-1)!.z = g.z;
   const krets = vy.ring(1.05, 'klibb', 'hall', rep.x, 0.06, rep.z), pil = new Visare('klibb'), hall = () => vy.v.hundar.some((h) => h.fast === rep.id);
   vy.lagg(pil.g, rep.x, 3, rep.z);
   vy.grepp.set(rep.id, () => ({ p: [rep.x, spak.position.y + Math.cos(spak.rotation.x) * 1.02, rep.z + Math.sin(spak.rotation.x) * 1.02], r: 0.1, ut: 0.36 }));
-  let f = 0, fart = 0, lust = 0;
-  const a = new THREE.Vector3(), b = new THREE.Vector3();
+  const vagen = Array.from({ length: 16 }, () => new THREE.Vector3()), langd = new Float32Array(16);
+  let f = 0, fart = 0, lust = 0, uppe = false;
   vy.uppdatera.push((t, dt) => {
-    if (!lucka.visible) return;
-    const ner = mellan(q.nerForr, q.ner, vy.andel), nara = !q.klar && vy.lockar(rep.x, rep.z, INST.forma.radie, (k) => k.formaga === 'klibb');
-    // Luckan slår i och studsar till när den faller ner, och darrar när den slår igen.
-    fart = (fart + (ner - f) * 260 * dt) * Math.exp(-dt * 13);
+    if (!bladet.visible) return;
+    const drag = mellan(q.nerForr, q.ner, vy.andel), nara = !q.klar && vy.lockar(rep.x, rep.z, INST.forma.radie, (k) => k.formaga === 'klibb');
+    // Den faller aldrig ner på ett får som är på väg in.
+    const under = f > 0.4 && q.far.some((s) => Math.abs(s.z - g.z) < 1.15 && Math.abs(s.x - g.x) < B + 0.4), mal = under ? 1 : drag;
+    // Upp går den i ett ryck, och ner faller den och studsar till.
+    fart = (fart + (mal - f) * (mal > f ? 230 : 150) * dt) * Math.exp(-dt * (mal > f ? 14 : 9));
     f += fart * dt;
+    if (f < 0) {
+      if (fart < -1.2) for (const s of [-1, 0, 1]) vy.puff(g.x + s * B * 0.7, 0.1, g.z + 0.2, '#e0c48e', 3, 2);
+      (f = 0), (fart = Math.abs(fart) * 0.32);
+    }
+    if (f > 0.9 !== uppe && (uppe = !uppe)) vy.puff(g.x, 0.3, g.z, '#fff6d8', 5, 2.2);
     lust += ((nara && !hall() ? 1 : 0) - lust) * Math.min(1, dt * 5);
-    lucka.rotation.x = f * 2.86;
-    spak.rotation.x = mellan(-0.3, 0.62, klam(f, -0.05, 1.08)) + Math.sin(t * 4.2) * 0.07 * lust;
-    a.set(g.x + B - 0.2, GANG + Math.cos(lucka.rotation.x) * (LUCKA - 0.1) - Math.sin(lucka.rotation.x) * 0.2, vz + Math.sin(lucka.rotation.x) * (LUCKA - 0.1) + Math.cos(lucka.rotation.x) * 0.2);
-    b.set(rep.x, spak.position.y + Math.cos(spak.rotation.x) * 0.62, rep.z + Math.sin(spak.rotation.x) * 0.62);
-    // Linan går från luckans hörn ner till trissan och vidare till spaken. Den är spänd när någon drar.
-    const forsta = 9, slak = 0.16 * (1 - klam(f)) + 0.02;
-    punkter.forEach((p, i) => {
-      const [fr, ti, k] = i <= forsta ? [a, trissa, i / forsta] : [trissa, b, (i - forsta) / (N - 1 - forsta)];
-      p.lerpVectors(fr, ti, k).y -= 4 * slak * (i <= forsta ? 0.5 : 1) * k * (1 - k);
-      p.y = Math.max(0.07, p.y);
+    const vagg = Math.sin(t * 4.2) * lust, y = 0.1 + f * LYFT + Math.max(0, vagg) * 0.05;
+    bladet.position.y = y;
+    bladet.rotation.z = Math.sin(t * 9) * 0.012 * klam(f * 3) * klam(Math.abs(fart) * 0.4 + 0.15);
+    spak.rotation.x = mellan(-0.42, 0.74, klam(drag * 0.3 + f * 0.7, -0.05, 1.06)) + vagg * 0.07;
+    T.forEach(([x, hy], i) => {
+      o.position.set(x, hy, 0);
+      o.rotation.set(0, 0, -(y * 1.1) / HJUL);
+      o.updateMatrix();
+      trissor.m.setMatrixAt(i, o.matrix);
     });
-    lina.satt(punkter, () => 0.05);
+    trissor.m.instanceMatrix.needsUpdate = true;
+    // Repet: rakt upp från grinden, över båda trissorna och ner till spaken. Punkterna ligger jämnt längs vägen.
+    const [[x1, y1], [x2, y2]] = T, r = HJUL + 0.045;
+    vagen[0].set(g.x - 0.045, y + HOG - 0.05, g.z + 0.12);
+    vagen[1].set(g.x - 0.045, Math.max(y + HOG + 0.06, y1 - 0.5), FRAM - 0.02);
+    for (let i = 0; i < 6; i++) vagen[2 + i].set(x1 - Math.cos((i / 5) * (P / 2)) * r, y1 + Math.sin((i / 5) * (P / 2)) * r, FRAM);
+    for (let i = 0; i < 7; i++) vagen[8 + i].set(x2 + Math.sin((i / 6) * 1.9) * r, y2 + Math.cos((i / 6) * 1.9) * r, FRAM);
+    vagen[15].set(rep.x, spak.position.y + Math.cos(spak.rotation.x) * 0.72, rep.z + Math.sin(spak.rotation.x) * 0.72);
+    for (let i = 1; i < 16; i++) langd[i] = langd[i - 1] + vagen[i].distanceTo(vagen[i - 1]);
+    const slak = 0.22 * (1 - klam(drag * 1.4)) + 0.02;
+    let n = 1;
+    punkter.forEach((p, i) => {
+      const s = (i / (N - 1)) * langd[15];
+      while (n < 15 && langd[n] < s) n++;
+      const k = klam((s - langd[n - 1]) / (langd[n] - langd[n - 1] || 1));
+      p.lerpVectors(vagen[n - 1], vagen[n], k);
+      if (n === 15) p.y = Math.max(0.07, p.y - 4 * slak * k * (1 - k));
+    });
+    lina.satt(punkter, () => 0.045);
     krets.rita(t, dt, { visa: !q.klar && !vy.film, nara, haller: hall() });
     // Har någon skrämt fåren fram till en stängd grind behövs det en som drar i spaken.
     pil.rita(t, dt, !vy.film && !q.klar && !hall() && q.lugna < 9);
   });
+}
+/** Portens tak: tre rader spån på varje sida och en nock. */
+function taket(b: number): G[] {
+  const D = 0.86, h = 0.62, lut = Math.atan2(h, D), l = Math.hypot(D, h), ut: G[] = [];
+  for (const s of [-1, 1]) for (let rad = 0; rad < 3; rad++) for (let i = 0; i < 9; i++) {
+    const w = b / 9, u = ((rad + 0.5) / 3) * l;
+    ut.push(pa(brada(w + 0.02, 0.09, l / 3 + 0.12, ['#c8503a', '#b9452f', '#d8604a'][(i * 2 + rad * 3 + (s > 0 ? 1 : 0)) % 3]), (i - 4) * w + (rad % 2 ? w * 0.18 : -w * 0.18), h - Math.sin(lut) * u + (3 - rad) * -0.012 + slump(i, rad + 3) * 0.02, s * Math.cos(lut) * u, [s * lut, (slump(i, rad) - 0.5) * 0.05, 0]));
+  }
+  return [...ut, pa(lada(b + 0.16, 0.14, 0.2, VIT, 0.05), 0, h + 0.05, 0), ...[-1, 1].flatMap((k) => [-1, 1].map((s) => pa(lada(0.12, 0.17, l + 0.1, VIT, 0.03), k * (b / 2 + 0.04), h / 2 + 0.03, (s * D) / 2, [s * lut, 0, 0])))];
 }
 
 // ---------- Fåren ----------

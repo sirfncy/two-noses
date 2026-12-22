@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { bage, lyktform, munform, traktorplat } from './fordon';
 import { PLOGBREDD } from '../regler/maskiner';
-import { boll, cyl, farga, hud, ihop, lada, pa, piller, ring, ror } from './former';
+import { boll, cyl, farga, hud, ihop, lada, pa, ring, ror } from './former';
 
 /** Formerna till de tre maskinerna. Nosen pekar åt +z och marken är y = 0, precis som i reglerna. */
 type G = THREE.BufferGeometry;
@@ -103,8 +103,8 @@ export const lastarmform = () => ihop([
 ]);
 /** Där skopan sitter i armarna. */
 export const SKOPLED: P3 = [0, -1.62, 3.16];
-/** Gruset i skopan. */
-export const lassform = () => ihop([pa(boll(1, '#a59a8a', 16), 0, 0, 0, [0, 0, 0], [1.3, 0.46, 0.56]), ...Array.from({ length: 12 }, (_, i) => pa(farga(new THREE.DodecahedronGeometry(0.14 + (i % 3) * 0.04, 0), ['#b8ac98', '#8f8a96', '#c9bda8'][i % 3]), -1.05 + (i * 0.61) % 2.1, 0.26 + 0.16 * Math.sin(i * 2.1), 0.2 * Math.cos(i * 1.7), [i, i * 2, 0]))]);
+/** Gruset i skopan, eller jorden vid pumpan. */
+export const lassform = (jord = false) => ihop([pa(boll(1, jord ? '#80522e' : '#a59a8a', 16), 0, 0, 0, [0, 0, 0], [1.3, 0.46, 0.56]), ...Array.from({ length: 12 }, (_, i) => pa(farga(new THREE.DodecahedronGeometry(0.14 + (i % 3) * 0.04, 0), (jord ? ['#9a6a3e', '#6f4527', '#8a5a34'] : ['#b8ac98', '#8f8a96', '#c9bda8'])[i % 3]), -1.05 + (i * 0.61) % 2.1, 0.26 + 0.16 * Math.sin(i * 2.1), 0.2 * Math.cos(i * 1.7), [i, i * 2, 0]))]);
 
 const plan = (p: [number, number][], djup: number, f: string) => {
   const s = new THREE.Shape();
@@ -160,5 +160,3 @@ export const dragform = () => ihop([
 ]);
 /** En krok i draget, för traktorn som bara ska dra. */
 export const krokform = () => ihop([pa(cyl(0.07, 0.07, 0.3, STAL, 10), 0, 0, -0.12, [P / 2, 0, 0]), pa(ring(0.2, 0.065, STAL, P * 1.5, [8, 24]), 0, 0, -0.42, [0, P / 2, 0.6])]);
-/** Kådan som håller fast redskapet: en seg klump med ett par droppar. */
-export const klibbform = () => ihop([pa(boll(0.3, '#f2a91e', 14), 0, 0, 0, [0, 0, 0], [1.2, 0.85, 1]), pa(boll(0.13, '#ffcf62', 10), -0.1, 0.14, 0.12), pa(piller(0.07, 0.2, '#f2a91e'), 0.2, -0.22, 0.02), pa(boll(0.1, '#f2a91e', 8), 0.2, -0.4, 0.02), pa(piller(0.055, 0.1, '#e8981a'), -0.18, -0.2, 0.06)]);

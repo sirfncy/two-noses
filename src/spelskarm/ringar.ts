@@ -27,8 +27,8 @@ export interface Ringlage {
   nara?: boolean;
   /** Någon håller inne knappen just nu. */
   haller?: boolean;
-  /** Hur många bitar som är ifyllda. */
-  fyllt?: number;
+  /** Hur många bitar som är ifyllda. Två tal när hundarna har var sin halva av ringen, den till vänster först. */
+  fyllt?: number | [number, number];
 }
 
 export class Ring {
@@ -41,14 +41,14 @@ export class Ring {
   constructor(r: number, vem: Vem, hur: Tryck, delar = 1) {
     const [vanster, hoger] = halvor(vem);
     this.u = {
-      fv: { value: new THREE.Color(vanster) }, fh: { value: new THREE.Color(hoger) }, R: { value: r }, hur: { value: HUR[hur] }, delar: { value: delar }, fyllt: { value: 0 },
+      fv: { value: new THREE.Color(vanster) }, fh: { value: new THREE.Color(hoger) }, R: { value: r }, hur: { value: HUR[hur] }, delar: { value: delar }, fyllt: { value: 0 }, fylltv: { value: 0 }, var_sin: { value: 0 },
       nara: { value: 0 }, haller: { value: 0 }, puls: { value: 0 }, vagen: { value: 1 }, syns: { value: 0 }, dn: dimma.nara, dl: dimma.langt,
     };
     const s = 2 * (r * 1.4 + 0.35);
     this.g = new THREE.Mesh(new THREE.PlaneGeometry(s, s).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: this.u,
       vertexShader: 'varying vec2 vP;varying float vD;void main(){vP=position.xz;vec4 mv=modelViewMatrix*vec4(position,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}',
-      fragmentShader: `${BRUS}uniform vec3 fv,fh;uniform float R,hur,delar,fyllt,nara,haller,puls,vagen,syns,dn,dl;varying vec2 vP;varying float vD;
+      fragmentShader: `${BRUS}uniform vec3 fv,fh;uniform float R,hur,delar,fyllt,fylltv,var_sin,nara,haller,puls,vagen,syns,dn,dl;varying vec2 vP;varying float vD;
 const float VARV=6.2831853;
 void main(){
   vec3 farg=mix(fv,fh,smoothstep(-.04,.04,vP.x));
@@ -58,8 +58,11 @@ void main(){
   else{
     // En bit för varje tryck, med luft emellan. De ifyllda är tjocka och fulla av färg.
     float a=mod(atan(vP.y,vP.x)+VARV*.25,VARV),bit=VARV/delar,k=floor(a/bit),e=min(a-k*bit,(k+1.)*bit-a)*r;
-    fyll=clamp(fyllt-k,0.,1.);
-    float nasta=1.-step(.5,abs(floor(fyllt+.01)-k));
+    // Har de var sin halva fylls båda uppifrån och ner.
+    float antal=fyllt;
+    if(var_sin>.5&&k>=delar*.5)(k=delar-1.-k),(antal=fylltv);
+    fyll=clamp(antal-k,0.,1.);
+    float nasta=1.-step(.5,abs(floor(antal+.01)-k));
     d=max(abs(r-R)-mix(.06,.115,fyll)-.035*nasta*puls*nara,.15-e);
   }
   float aa=fwidth(d)*.8+.002,inne=1.-smoothstep(-aa,aa,d),kant=1.-smoothstep(-aa,aa,d-.042),b=n3(vec3(vP*5.,1.));
@@ -94,7 +97,10 @@ void main(){
     u.syns.value = this.syns;
     u.nara.value = this.lust;
     u.haller.value = this.haller;
-    u.fyllt.value = mjukt(u.fyllt.value, fyllt, 14);
+    const [v, h] = typeof fyllt === 'number' ? [0, fyllt] : fyllt;
+    u.var_sin.value = +(typeof fyllt !== 'number');
+    u.fyllt.value = mjukt(u.fyllt.value, h, 14);
+    u.fylltv.value = mjukt(u.fylltv.value, v, 14);
     // En hel ring som ska hållas inne pulserar aldrig.
     u.puls.value = u.hur.value < 0.5 ? 0 : pulsen(t) * (0.45 + 0.55 * this.lust);
     u.vagen.value = Math.max(0, Math.min(1, (q - 0.13) / 0.6));

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { cyl, farga, ihop } from './former';
-import { Ring, VEMFARG } from './ringar';
+import { farga, ihop, malat } from './former';
+import { Ring, tassmarke, VEMFARG } from './ringar';
+import { Handlingsknapp } from './symbol';
 
 type P2 = [number, number];
 type Vem = keyof typeof VEMFARG;
@@ -33,35 +34,6 @@ export function pilform(vem: Vem, s = 1) {
   return ihop([platt(0.085, 0, '#fffaf0'), platt(0, 0.012, VEMFARG[vem])]).scale(s, 1, s);
 }
 
-/** Pilen som visar hur redskapet ska flyttas, med en tunn ring runt: ett tryck. Den står upp mot kameran och gungar åt det håll den pekar. */
-export class Redskapspil {
-  readonly g = new THREE.Group();
-  private ring;
-  private pil;
-  private syns = 0;
-  constructor(vem: Vem) {
-    const inre = new THREE.Group(), botten = new THREE.Mesh(cyl(0.86, 0.86, 0.02, '#4a2f22', 40), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.32, depthWrite: false }));
-    this.ring = new Ring(0.95, vem, 'klick');
-    this.pil = new THREE.Mesh(pilform(vem, 1.05), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
-    this.pil.position.y = 0.04;
-    this.ring.g.position.y = 0.03;
-    inre.add(botten, this.ring.g, this.pil);
-    inre.rotation.x = Math.PI / 2 - 0.62; // vänd mot kameran
-    this.g.add(inre);
-    this.g.visible = false;
-    // Alltid framför maskinen, så att den aldrig göms.
-    inre.traverse((o) => { if (o instanceof THREE.Mesh) (o.material as THREE.Material).depthTest = false, (o.renderOrder = o === this.pil ? 7 : o === botten ? 5 : 6); });
-  }
-  rita(t: number, dt: number, visa: boolean, ner: boolean) {
-    this.syns += ((visa ? 1 : 0) - this.syns) * Math.min(1, dt * 10);
-    this.g.visible = this.syns > 0.03;
-    if (!this.g.visible) return;
-    this.g.scale.setScalar(this.syns);
-    this.pil.rotation.y = ner ? Math.PI : 0;
-    this.pil.position.z = (ner ? 1 : -1) * (0.05 + 0.1 * Math.sin(t * 5));
-    this.ring.rita(t, dt, { visa: true, nara: true });
-  }
-}
 /** En studsande pil i hundens färg, alltid framför allt annat. Nedåt betyder hit ska du, och åt de andra hållen spring ditåt. */
 export class Visare {
   readonly g = new THREE.Group();
@@ -83,5 +55,35 @@ export class Visare {
     const k = Math.abs(Math.sin(t * 3.2)) * (hall === Math.PI ? -0.45 : 0.45);
     this.pil.position.set(-Math.sin(hall) * k, Math.cos(hall) * k, 0);
     this.g.scale.setScalar(this.syns);
+  }
+}
+/** Här hoppar man upp: en tunn ring med en tass i hundens färg att ställa sig på, och actionknappen ovanför. Likadan vid alla maskiner. */
+export class Uppstig {
+  private ring;
+  private tass;
+  private knapp;
+  private syns = 0;
+  private hojd = 2.1;
+  constructor(rot: THREE.Object3D, vem: Vem) {
+    this.ring = new Ring(0.92, vem, 'klick');
+    this.tass = new THREE.Mesh(tassmarke(vem, 1.25), malat);
+    this.tass.receiveShadow = true;
+    this.knapp = new Handlingsknapp(vem);
+    rot.add(this.ring.g, this.tass, this.knapp.g);
+  }
+  /** plats är null när hunden redan sitter där uppe eller inget ska göras. */
+  rita(t: number, dt: number, plats: readonly [number, number] | null, framme: boolean) {
+    this.hojd += ((framme ? 2.75 : 2.1) - this.hojd) * Math.min(1, dt * 9);
+    if (plats) {
+      const [x, z] = plats;
+      this.ring.g.position.set(x, 0.06, z);
+      this.tass.position.set(x, 0.05, z);
+      this.knapp.g.position.set(x, this.hojd, z);
+    }
+    this.ring.rita(t, dt, { visa: !!plats, nara: framme });
+    this.syns += ((plats ? 1 : 0) - this.syns) * Math.min(1, dt * 9);
+    this.tass.visible = this.syns > 0.03;
+    this.tass.scale.setScalar(this.syns * (framme ? 1 + Math.sin(t * 6) * 0.07 : 1));
+    this.knapp.rita(t, dt, !!plats, framme);
   }
 }

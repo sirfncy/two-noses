@@ -99,20 +99,28 @@ ${extra}`);
 export const vattenfarg = vattenmaterial();
 
 /** Skummet vid stranden: bubblor som sakta öppnar och stänger sig. */
-export const skumfarg = new THREE.MeshBasicMaterial({ vertexColors: true });
-skumfarg.onBeforeCompile = (s) => {
-  s.uniforms.tid = tiden;
-  s.vertexShader = 'varying vec3 vQ;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=position;');
-  s.fragmentShader = BRUS + 'uniform float tid;varying vec3 vQ;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+export function skummaterial(namn = 'skum', extra = '', { huvud = '', uniformer = {} }: Tillagg = {}) {
+  const m = new THREE.MeshBasicMaterial({ vertexColors: true });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.tid = tiden;
+    Object.assign(s.uniforms, uniformer);
+    s.vertexShader = 'varying vec3 vQ;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=position;');
+    s.fragmentShader = BRUS + 'uniform float tid;varying vec3 vQ;\n' + huvud + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+${extra}
 diffuseColor.rgb=mix(diffuseColor.rgb,${glsl('#7fd2ee')},smoothstep(.56,.62,n3(vec3(vQ.x*1.7,tid*.35,vQ.z*1.7+tid*.12)))*.75);`);
-};
+  };
+  m.customProgramCacheKey = () => namn;
+  return m;
+}
+export const skumfarg = skummaterial();
 
 /** Konturerna bleknar med avståndet, som blek akvarell. Scenen sätter var det börjar. */
 export const dimma = { farg: { value: new THREE.Color('#a6e3f2') }, nara: { value: 1e5 }, langt: { value: 2e5 } };
-const linjer = new Map<number, THREE.ShaderMaterial>();
-/** En mörk, lite ojämn kontur. Bredden är i formens egna mått. */
-export function kontur(bredd: number) {
-  let m = linjer.get(bredd);
+const linjer = new Map<string, THREE.ShaderMaterial>();
+/** En mörk, lite ojämn kontur. Bredden är i formens egna mått. Vatten får en blå linje. */
+export function kontur(bredd: number, farg: string = BLACK) {
+  const nyckel = bredd + farg;
+  let m = linjer.get(nyckel);
   if (!m) {
     m = new THREE.ShaderMaterial({
       side: THREE.BackSide,
@@ -125,11 +133,11 @@ p=instanceMatrix*p;
 #endif
 vec4 mv=modelViewMatrix*p;vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
       fragmentShader: `uniform vec3 df;uniform float dn,dl;varying float vD;
-void main(){gl_FragColor=vec4(mix(${glsl(BLACK)},df,smoothstep(dn,dl,vD)),1.);
+void main(){gl_FragColor=vec4(mix(${glsl(farg)},df,smoothstep(dn,dl,vD)),1.);
 #include <colorspace_fragment>
 }`,
     });
-    linjer.set(bredd, m);
+    linjer.set(nyckel, m);
   }
   return m;
 }
@@ -315,7 +323,7 @@ export function remsa(delar: { z: number; g: G }[], z0: number, kant: number, ma
   } };
 }
 /** Konturen för platt mark: alla sidor utom ovansidan, vars smala trianglar annars syns som svarta streck i gräset. */
-export function markkontur(g: G, bredd: number) {
+export function markkontur(g: G, bredd: number, material: THREE.Material = kontur(bredd)) {
   const n = konturform(g), normal = n.attributes.normal, behall: number[] = [];
   for (let i = 0; i < normal.count; i += 3) if (normal.getY(i) < 0.9) behall.push(i, i + 1, i + 2);
   const ut = new THREE.BufferGeometry();
@@ -323,7 +331,7 @@ export function markkontur(g: G, bredd: number) {
     const a = n.attributes[namn];
     ut.setAttribute(namn, new THREE.BufferAttribute(new Float32Array(behall.flatMap((i) => [a.getX(i), a.getY(i), a.getZ(i)])), 3));
   }
-  const m = new THREE.Mesh(ut, kontur(bredd));
+  const m = new THREE.Mesh(ut, material);
   m.userData.kontur = true;
   return m;
 }

@@ -53,7 +53,7 @@ test('hundarna slår sönder staketet tillsammans och tar sig upp på traktorn u
   for (const z of slog) expect(z).toBeLessThan(0.35);
 }, 60000);
 
-const allt = (v: Varld) => JSON.stringify({ hundar: v.hundar, traktorn: (({ x, z, vinkel, plogvinkel, igang, kopplad, fart, f, gravt }) => ({ x, z, vinkel, plogvinkel, igang, kopplad, fart, f, gravt }))(v.maskiner[0]) });
+const allt = (v: Varld) => JSON.stringify({ hundar: v.hundar, traktorn: (({ x, z, vinkel, plogvinkel, igang, fart, f, gravt }) => ({ x, z, vinkel, plogvinkel, igang, fart, f, gravt }))(v.maskiner[0]) });
 /** Kapitlet som resan slutar i, och det lilla av bilden som ankomsten använder. */
 async function ankomst() {
   const v = await Varld.skapa(HUNDAR, storbygget), vy = { film: false, puff: () => {}, rot: new THREE.Group(), uppdatera: [] }, fore = allt(v);

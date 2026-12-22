@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Klot } from '../karaktarer/typ';
 import type { MaskinLage } from '../regler/maskiner';
-import { DIKE } from './bevattning';
+import { DIKE } from './kanal';
 import { boll, farga, ihop, kontur, konturform, malat, pa, ror, sak, slump } from './former';
 import { kropp, ogonen, rena } from './gardsdjur';
 import { ljud } from './ljud';

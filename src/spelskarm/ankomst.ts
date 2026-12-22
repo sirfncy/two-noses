@@ -87,7 +87,7 @@ export class Ankomst implements Flygtur {
   /** Allt läggs tillbaka precis som det var. */
   stang() {
     const { q } = this;
-    Object.assign(q, this.hem, { plogvinkel: this.hem.vinkel, igang: false, kopplad: false, fart: 0 });
+    Object.assign(q, this.hem, { plogvinkel: this.hem.vinkel, igang: false, fart: 0 });
     q.minns();
     this.v.hundar.forEach((h, i) => Object.assign(h, this.start[i]));
     this.noter.forEach((n) => n.removeFromParent());
@@ -118,7 +118,7 @@ export class Ankomst implements Flygtur {
     q.fart = (FART * klam(STANNAR - t, 0, BROMS)) / BROMS;
     q.rullat += s - this.kort;
     this.kort = s;
-    // Plogen hänger efter i leden, och när den har lossnat står den still.
+    // Plogen hänger efter i leden, och när traktorn har somnat sänks den ner på marken och rätar upp sig.
     const [lx, lz] = q.nos(-LED);
     if (t < LOSS) {
       const [sx, sz] = this.slap;
@@ -127,7 +127,6 @@ export class Ankomst implements Flygtur {
       this.slang = vrid(q.plogvinkel, q.vinkel);
     } else q.plogvinkel = q.vinkel + this.slang * (1 - mjuk(t, LOSS, LOSS + 0.35));
     q.igang = t < SOMNAR;
-    q.kopplad = t < LOSS;
     q.minns();
   }
 

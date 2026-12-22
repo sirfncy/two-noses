@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
+import { stenradie } from '../regler/bumling';
 import type { TungLage } from '../regler/varld';
 import { boll, farga, hud, ihop, kantad, malat, pa, prick, sak, slump, svarv } from './former';
 import { halmfarg, intehalm, liggande } from './halm';
 import { mala, nat, type Falt } from './mjuk';
+import { skumkrans, YTA } from './plask';
 import { VEMFARG } from './ringar';
 import type { Varldsvy } from './varldsvy';
 
@@ -84,26 +86,35 @@ function byggKruka(r: number, h: number, vem: Vem) {
 
 /** Det som en hund kan putta åt alla håll. Stenen rullar, krukan glider och lutar sig framåt. */
 export function puttsak(b: Varldsvy, q: TungLage) {
-  const { t } = q, bal = t.utseende === 'bal', sten = t.utseende === 'sten' || bal, vem = t.behov === 'skall' ? 'bada' : t.behov, r = bal ? t.r : Math.min(t.r, t.h / 2) * 1.02;
+  const { t } = q, bal = t.utseende === 'bal', sten = t.utseende === 'sten' || bal, vem = t.behov === 'skall' ? 'bada' : t.behov, r = bal ? t.r : stenradie(t);
   const g = b.lagg(new THREE.Group(), q.x, 0, q.z), bit = b.bitar.at(-1)!, inre = new THREE.Group();
   inre.add(bal ? byggBal(t.r, t.h, vem) : sten ? byggSten(r, Math.abs(Math.round(t.x * 3 + t.z)), vem) : byggKruka(t.r, t.h, vem));
   inre.position.y = sten ? r : 0;
   g.add(inre);
   const orkar = (k: { storlek: string }) => t.behov === 'bada' || k.storlek === t.behov, rulle = new THREE.Quaternion(), vrid = new THREE.Quaternion(), axel = new THREE.Vector3();
-  let lx = q.x, lz = q.z, lust = 0, lutX = 0, lutZ = 0;
+  let lx = q.x, lz = q.z, ly = 0, skummar = 0, lust = 0, lutX = 0, lutZ = 0;
+  // I vattnet ligger den kvar med toppen över ytan och skum runt om.
+  const skum = t.fri ? skumkrans(1.1, t.z) : null;
+  if (skum) (skum.visible = false), g.add(skum);
   if (t.plats) krukplats(b, q, t.plats);
   b.uppdatera.push((time, dt) => {
     bit.z = q.z;
-    g.visible &&= !q.borta;
-    const dx = q.x - lx, dz = q.z - lz, d = Math.hypot(dx, dz), f = Math.min(1, dt * 8);
+    const y = q.fallet?.y ?? 0, dx = q.x - lx, dz = q.z - lz, plan = Math.hypot(dx, dz), d = Math.hypot(plan, y - ly), f = Math.min(1, dt * 8);
     lx = q.x;
     lz = q.z;
-    g.position.set(q.x, 0, q.z);
+    ly = y;
+    g.position.set(q.x, y, q.z);
+    if (skum && y < YTA) {
+      skummar = Math.min(1, skummar + dt * 1.4);
+      skum.visible = true;
+      skum.position.y = YTA - y;
+      skum.scale.set(0.4 + skummar * 0.6 + Math.sin(time * 1.7) * 0.025, 1, 0.4 + skummar * 0.6 + Math.sin(time * 1.7) * 0.025);
+    }
     // Den vaggar lite bort från hunden som orkar, när den står alldeles intill.
     lust += ((!q.knuffas && d < 0.001 && b.lockar(q.x, q.z, t.r + 2, orkar) ? 1 : 0) - lust) * Math.min(1, dt * 5);
     const nara = b.v.hundar.reduce((a, h) => (Math.hypot(a.x - q.x, a.z - q.z) < Math.hypot(h.x - q.x, h.z - q.z) ? a : h)), l = Math.hypot(q.x - nara.x, q.z - nara.z) || 1, vagg = lust * Math.max(0, Math.sin(time * 5)) * 0.05;
     if (sten) {
-      if (d > 1e-5) rulle.premultiply(vrid.setFromAxisAngle(axel.set(dz / d, 0, -dx / d), d / r));
+      if (plan > 1e-5) rulle.premultiply(vrid.setFromAxisAngle(axel.set(dz / plan, 0, -dx / plan), d / r));
       inre.quaternion.copy(rulle);
       if (vagg) inre.quaternion.premultiply(vrid.setFromAxisAngle(axel.set((q.z - nara.z) / l, 0, -(q.x - nara.x) / l), vagg * 1.6));
       return;

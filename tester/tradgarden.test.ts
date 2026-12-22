@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import { INST } from '../src/installningar';
 import { HUNDAR } from '../src/karaktarer';
-import { BO, kant, kanterna } from '../src/regler/bana';
+import { BO, kant, kanterna, SKAL } from '../src/regler/bana';
+import { stenradie } from '../src/regler/bumling';
 import { Kompis } from '../src/regler/kompis';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import { Varld, type Sparat } from '../src/regler/varld';
@@ -187,12 +188,12 @@ test('båda hundarna kan springa upp på vattenskålen och över den', async () 
     const at = Math.sign(s.x - h.x);
     for (let n = 0; n < 240 && Math.abs(h.x - s.x) > 0.15; n++) styr(at * 0.7);
     for (let n = 0; n < 30; n++) styr(0);
-    expect(h.y).toBeGreaterThan(0.33);
+    expect(h.y).toBeGreaterThan(SKAL.hojd - 0.07);
     expect(h.paMarken).toBe(true);
     for (let n = 0; n < 22; n++) styr(0, 1);
     expect(h.y).toBeLessThan(0.05);
     expect(h.z - s.z).toBeGreaterThan(1.2);
-    expect(hogst).toBeLessThan(0.5);
+    expect(hogst).toBeLessThan(SKAL.hojd + 0.1);
   }
 });
 
@@ -276,6 +277,26 @@ test('blommorna turas om: varje väg på tid behöver båda hundarnas knapp', as
     v.steg([s[0], s[1]]);
     expect(['a1', 'a2'].map((id) => v.blomma(id).kvar > 0)).toEqual(i === v.med('skall') ? [true, false] : [false, true]);
   }
+});
+test('blommorna på rankan öppnas av den som håller i den, utan skall', async () => {
+  const v = await skapa(vidSkal(2, ['droppe', 'droppe2'])), rot = tradgarden.rotter[0], pa = tradgarden.blommor.filter((b) => b.rot === rot.id).map((b) => v.blomma(b.id));
+  v.auto[0] = v.auto[1] = false;
+  stall(v, 0, 0.3, -77);
+  stall(v, 1, rot.x, rot.z + 1);
+  const steg = (e: Partial<Styrning>, k: Partial<Styrning>, s: number) => { for (let n = 0; n < s * 60; n++) v.steg([{ ...STILLA, ...(n ? {} : e) }, { ...STILLA, ...k }]); };
+  const oppna = () => pa.map((q) => q.kvar > 0);
+  // Varken ett skall eller ett kort tryck räcker.
+  steg({ formaga: 1 }, {}, 1);
+  expect(oppna()).toEqual([false, false, false]);
+  steg({}, { hallerFormaga: true }, 0.25);
+  expect(oppna(), 'en i taget från land').toEqual([true, false, false]);
+  steg({}, { hallerFormaga: true }, 3);
+  expect(oppna()).toEqual([true, true, true]);
+  expect(pa.every((q) => q.haller)).toBe(true);
+  steg({}, {}, 1.2);
+  expect(oppna(), 'släppt').toEqual([false, false, false]);
+  // De har färgen på den som öppnar dem.
+  expect(pa.map((q) => q.b.vackare)).toEqual(['klibb', 'klibb', 'klibb']);
 });
 test('en blomma stänger sig inte under tassarna', async () => {
   const v = await skapa();
@@ -475,6 +496,33 @@ test('stenen rullar åt det håll man puttar, och kan aldrig fastna', async () =
   for (let n = 0; n < 120; n++) w.steg([{ ...STILLA, z: -1 }, STILLA]);
   expect([sten.z, w.hundar[0].knuffar]).toEqual([-30, true]);
 });
+test('stenen tippar över kanten, plaskar i och ligger sedan kvar på botten där den syns', async () => {
+  // Längs hela stranden, och bredvid blommorna: den hamnar aldrig under en blomma eller en bro.
+  for (const [id, skal, losta, platser] of [['droppe', 1, [], [-11, -2.5, -0.9, 0.4, 1.3, 4, 11]], ['droppe2', 2, ['droppe'], [-11, -5, 0.4, 1.3, 4, 11]]] as const) for (const x of platser) {
+    const v = await skapa(vidSkal(skal, [...losta])), q = v.tung(id), bak = tradgarden.block.find((b) => b.typ === 'mark' && q.z < b.z + b.d / 2 && q.z > b.z - b.d / 2)!, strand = bak.z - bak.d / 2, hande: string[] = [];
+    v.auto[0] = v.auto[1] = false;
+    Object.assign(q, { klar: true, x, z: strand - kant(strand, x) + 2.5 });
+    stall(v, 0, x > 0 ? -8 : 8, strand + 6);
+    stall(v, 1, x, q.z + q.t.r + 0.55);
+    let djupast = 0;
+    for (let n = 0; n < 60 * 6; n++) {
+      v.steg([STILLA, { ...STILLA, z: -1 }]);
+      for (const h of v.handelser.splice(0)) if (['kantar', 'stenplask', 'stenbotten', 'plums'].includes(h.typ)) hande.push(h.typ);
+      if (q.fallet) djupast = Math.min(djupast, q.fallet.y);
+    }
+    // Hunden springer på men hålls kvar vid kanten medan stenen tippar. Sedan står den på stenen eller ramlar i, precis som vanligt.
+    expect({ id, x, hande: hande.filter((h) => h !== 'plums'), nere: q.fallet?.nere }).toEqual({ id, x, hande: ['kantar', 'stenplask', 'stenbotten'], nere: true });
+    expect({ id, x, efter: hande.indexOf('plums') < 0 || hande.indexOf('plums') > hande.indexOf('stenplask') }).toEqual({ id, x, efter: true });
+    const topp = q.fallet!.y + 2 * stenradie(q.t);
+    expect({ id, x, syns: topp > -1.05 && topp < 0 && strand - q.z > q.t.r + 0.6, djupast: djupast < -1.5 }).toEqual({ id, x, syns: true, djupast: true });
+    for (const b of tradgarden.blommor) expect({ id, x, blomma: b.id, fri: Math.hypot(b.x - q.x, b.z - q.z) > b.r + 0.6 }).toEqual({ id, x, blomma: b.id, fri: true });
+    for (const t of tradgarden.tunga) if (t.bro) expect(Math.abs(t.bro.z - q.z) > t.bro.d / 2 || Math.abs(t.bro.x - q.x) > t.bro.b / 2 + q.t.r * 0.6).toBe(true);
+    // Den går att hoppa ner på och stå på.
+    stall(v, 1, q.x, q.z, 0.4);
+    for (let n = 0; n < 60; n++) v.steg([STILLA, STILLA]);
+    expect({ id, x, star: v.hundar[1].paMarken && v.hundar[1].bubbla === 0 && v.hundar[1].y > -1.2 }).toEqual({ id, x, star: true });
+  }
+}, 30_000);
 test('hur stenarna än puttas går det alltid att komma åt dem', async () => {
   for (const [id, skal] of [['droppe2', 2], ['sten', 4]] as const) {
     const v = await skapa(vidSkal(skal, skal === 4 ? ['droppe', 'droppe2', 'arta', 'port0', 'kruka'] : ['droppe'])), q = v.tung(id), halv = tradgarden.bredd / 2;

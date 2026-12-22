@@ -127,6 +127,9 @@ addEventListener('resize', () => (visat = ''));
 // ---------- Kapitlen och berättelsens gång ----------
 /** Den tomma ytan från etapp 1, som flera webbläsartester använder. */
 const provyta = new URLSearchParams(location.search).get('bana') === 'yta';
+/** Musiken spelar redan på startskärmen, lite svagare än i spelet. */
+const STARTMUSIK = 0.8;
+if (!provyta) ljud.musik(STARTMUSIK), ljud.prova();
 type Namn = Pick<Bana, 'nr' | 'namn'>;
 /** Scenen före varje kapitel. Det första har öppningen i stället. */
 const RESOR: Record<string, new (k: typeof HUNDAR, varld: Varld, vy: Vy) => Resa> = { 'Kapitel 2': Resan };
@@ -353,9 +356,9 @@ const MOLN: Partial<Record<string, [string, number, number]>> = {
   blomma: ['#ffd257', 8, 3], plums: ['#d6f7ff', 16, 5], torrt: ['#d8b27a', 18, 4], bubbla: ['#ffffff', 10, 3], knuffklar: ['#d6f7ff', 14, 4], morot: ['#8a5f30', 12, 4], godis: ['#ffd257', 5, 2.5], ben: ['#ffd257', 24, 6],
   skal: ['#cfeefa', 8, 3.5], studs: ['#ffffff', 8, 3], pol: ['#7a5230', 4, 3], grav: ['#80522e', 10, 5], fynd: ['#ffd257', 14, 5], rulla: ['#6f4728', 14, 5], landat: ['#ffffff', 16, 4], avfard: ['#d6f7ff', 14, 4], valter: ['#8fd257', 14, 4], sak: ['#4d8fd6', 20, 5], kastas: ['#fff6dc', 14, 6], kullerbytta: ['#e6cf9c', 14, 4], yl: ['#ffd257', 40, 7], duns: ['#6fc045', 8, 3],
   bro: ['#d6f7ff', 18, 5], paplats: ['#c9a06a', 14, 4], vipp: ['#d8c08e', 10, 3.5], vippkast: ['#fff6dc', 10, 4],
-  motor: ['#8f8a94', 14, 3.5], koppla: ['#f2a91e', 14, 4], byt: ['#fff6dc', 8, 3], skop: ['#80522e', 16, 5], lass: ['#b8ac98', 16, 4.5], tipp: ['#b8ac98', 34, 6], rortag: ['#80522e', 12, 5], rorlagt: ['#c08a55', 18, 5], ryck: ['#6b4226', 22, 5], lyfte: ['#6b4226', 18, 4], maskinklar: ['#ffd257', 26, 6],
+  motor: ['#8f8a94', 14, 3.5], byt: ['#fff6dc', 8, 3], skop: ['#80522e', 16, 5], lass: ['#b8ac98', 16, 4.5], tipp: ['#b8ac98', 34, 6], rortag: ['#80522e', 12, 5], rorlagt: ['#c08a55', 18, 5], ryck: ['#6b4226', 22, 5], jordtipp: ['#7a4c2b', 26, 5], maskinklar: ['#ffd257', 26, 6],
   farinne: ['#a6d85f', 12, 4], vagoppen: ['#ffd257', 26, 6],
-  flotte: ['#d6f7ff', 26, 5], kross: ['#f0c868', 26, 7], avstigning: ['#d9b57c', 20, 5], stopp: ['#d9b57c', 18, 4], rullar: ['#d8c08e', 4, 2], undan: ['#cfe6a0', 12, 4], skott: ['#8a5f30', 24, 6], vaknar: ['#fff2b8', 18, 4], storstuds: ['#fff6dc', 16, 5],
+  brister: ['#7a4c2b', 30, 6], flotte: ['#d6f7ff', 26, 5], kross: ['#f0c868', 26, 7], avstigning: ['#d9b57c', 20, 5], spricker: ['#ffb53e', 34, 8], small: ['#ffe27a', 24, 8], rullar: ['#d8c08e', 4, 2], kantar: ['#8a5f30', 9, 2.6], stenplask: ['#eafaff', 26, 7], undan: ['#cfe6a0', 12, 4], skott: ['#8a5f30', 24, 6], vaknar: ['#fff2b8', 18, 4], storstuds: ['#fff6dc', 16, 5],
 };
 function handelser() {
   let ska = false;
@@ -367,6 +370,10 @@ function handelser() {
       vy.varld?.strale(h.x, h.y, h.z);
       vy.varld?.puff(h.x, h.y + 0.6, h.z, '#fff6da', 10, 5);
     }
+    if (h.typ === 'plums') vy.varld?.plask(h.x, h.z, 0.75);
+    if (h.typ === 'stenplask') (vy.varld?.plask(h.x, h.z, 1.5), vy.stot(1));
+    if (h.typ === 'small' || h.typ === 'spricker') vy.stot(1.6);
+    if (h.typ === 'brister') vy.stot(0.8);
     if (h.typ === 'lyfter') vy.varld?.lyft();
     if (h.typ === 'studs' || h.typ === 'groda') vy.varld?.gunga(h.x, h.z);
     if (h.typ === 'godis' || h.typ === 'ben' || h.typ === 'skal' || h.typ === 'yl') ska = true;
@@ -418,8 +425,11 @@ function varv(t: number) {
   vard.sattPausad(framme && paus);
   const las = () => HUND.map((i): Styrning => slaIhop(platser.platser[i] ? vard.mottagare[i].las(performance.now() / 1000) : STILLA, tangenter.las(i)));
 
-  // Musiken sänks när resan börjar och tar fart igen när traktorn gör det.
-  ljud.musik(framme && (lage !== 'oppning' || oppning?.flyger) && !provyta ? (paus || (resa && !resa.kor) ? 0.3 : 1) : 0);
+  if (!provyta) {
+    // Inne i hallen hörs musiken dovt, och den slår ut i full styrka när kameran flyger genom luckan. Den sänks när resan börjar och tar fart igen när traktorn gör det.
+    const inne = lage === 'oppning' && !oppning?.flyger;
+    ljud.musik(!framme ? STARTMUSIK : inne ? 0.6 : paus || (resa && !resa.kor) ? 0.3 : 1, framme && inne);
+  }
 
   if (!framme) las(); // tryck före start ska inte ligga kvar och vänta
   if (oppning || resa) (bilder = 0), (fpsTid = t); // mätvärdena gäller bara spelet
@@ -520,7 +530,7 @@ void (async () => {
   type Skarm = 'start' | 'kapitel' | 'koppla';
   const gatt: Skarm[] = ['start'];
   const byt = (till: Skarm) => {
-    start.querySelectorAll<HTMLElement>('.logga, .under').forEach((e) => (e.hidden = till !== 'start'));
+    start.querySelectorAll<HTMLElement>('.logga, .under, .av').forEach((e) => (e.hidden = till !== 'start'));
     for (const s of ['kapitel', 'koppla']) el(s).hidden = till !== s;
     el('tillbaka').hidden = till === 'start';
     if (till !== gatt.at(-1)) gatt.push(till);

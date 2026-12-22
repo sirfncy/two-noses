@@ -12,7 +12,7 @@ const BILDER = {
     skal: 0, losta: [], hundar: [[0, 0, 0, 0], [0, 0, 0, 0]], kam: [-6.6, 4.4, -8.2], mot: [-4.9, 2.9, -18], fov: 37, vanta: 4300,
     gor: (v) => {
       const q = v.maskin('traktorn'), vinkel = 0.8, s = Math.sin(vinkel), c = Math.cos(vinkel);
-      Object.assign(q, { x: -5, z: -18, vinkel, plogvinkel: vinkel, igang: true, kopplad: true });
+      Object.assign(q, { x: -5, z: -18, vinkel, plogvinkel: vinkel, igang: true });
       q.minns();
       [[-0.24, 3.03, 1.42], [0, 2.86, -1.42]].forEach(([x, y, z], i) => Object.assign(v.hundar[i], { x: q.x + x * c + z * s, y, z: q.z - x * s + z * c, vinkel: 0.35, ombord: 'traktorn' }));
     },

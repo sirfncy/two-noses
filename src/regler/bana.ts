@@ -38,7 +38,7 @@ export interface Blomma {
   tid: number;
   /** Vems knapp som väcker den. Skallarens blommor är blå, klibbarens är gula. */
   vackare?: 'skall' | 'klibb';
-  /** Blommor med samma rot hålls öppna tillsammans. */
+  /** Blommor med samma rot sitter på en ranka. De är öppna så länge någon håller i den, och ingen behöver väcka dem. */
   rot?: string;
   /** Kan inte öppnas förrän den här tunga saken är borta. */
   blockas?: string;
@@ -113,7 +113,7 @@ export interface Godis {
 export interface Guldben { x: number; y: number; z: number; under?: string; i?: string; med?: 'plog' | 'skopa' }
 export interface Skal { x: number; y: number; z: number; scen: number }
 /** Skålens form: bred nertill och smalare upptill, så att även den lilla hunden kan springa upp på den. */
-export const SKAL = { nere: 1, uppe: 0.78, hojd: 0.4 };
+export const SKAL = { nere: 1.1, uppe: 0.84, hojd: 0.56 };
 /** x är mitten där hundarna börjar. Står den mitt på stigen ställs själva skålen bredvid. */
 export const skalX = (s: Skal) => s.x || 3.2;
 /** Det går att gräva inom den här bredden från mitten av en jordhög. */

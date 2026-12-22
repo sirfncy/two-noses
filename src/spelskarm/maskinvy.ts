@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { INST } from '../installningar';
-import { AXLAR, BAKAXEL, LED, LYFT, SKAR, vrid, type MaskinLage } from '../regler/maskiner';
+import { AXLAR, BAKAXEL, LED, LYFT, SLAG, vrid, type MaskinLage } from '../regler/maskiner';
 import { hjulform, linsform, lockform, pupillform } from './fordon';
 import { kontur, konturform, malat, sak } from './former';
 import { ljud } from './ljud';
-import { BOM, BOMMEN, bomform, BYGGE, DRAG, dragform, klibbform, kolvform, krokform, larvform, lassform, LASTARM, lastarmform, plattform, plogform, skopform, SKOPLED, STICKAN, stickform } from './maskinform';
-import { pilform, Redskapspil, Visare } from './pilar';
-import { tassmarke } from './ringar';
+import { BOM, BOMMEN, bomform, BYGGE, DRAG, dragform, kolvform, krokform, larvform, lassform, LASTARM, lastarmform, plattform, plogform, skopform, SKOPLED, STICKAN, stickform } from './maskinform';
+import { pilform, Uppstig, Visare } from './pilar';
 import { Rok } from './rok';
+import { Handlingsknapp } from './symbol';
 import type { Varldsvy } from './varldsvy';
 
 type G = THREE.BufferGeometry;
@@ -78,17 +78,18 @@ type Nu = ReturnType<typeof lage>;
 const MALHOJD = { lasta: 3.3, tippa: 1.5, lyft: 2.4, grav: 2.6, ta: 2.2, lagg: 2.6 };
 const LINS_SOVER = new THREE.Color('#8a7f78'), LINS_VAKEN = new THREE.Color('#fff3b8');
 
-/** Alla maskiner i banan: snälla jättar som sover tills någon skäller. */
+/** Alla maskiner i banan: snälla jättar som sover tills båda hundarna har hoppat upp. */
 export function maskinerna(vy: Varldsvy) {
   const { v } = vy, alla = v.maskiner;
   if (!alla.length) return;
   const basfarg = () => new THREE.MeshBasicMaterial({ vertexColors: true }), hjul = new Flock(hjulform(1, 1, 12), 0.045), lins = new Flock(linsform(), 0, new THREE.MeshBasicMaterial(), false), pupill = new Flock(pupillform(), 0, basfarg(), false), lock = new Flock(lockform('#ffffff'), 0.03);
-  const kolvar = new Flock(kolvform(), 0.03), plattor = new Flock(plattform(), 0.04), klibb = new Flock(klibbform(), 0.03);
-  const typer = v.typer.map((k) => k.formaga), tassar = typer.map((f) => new Flock(tassmarke(f, 1.7), 0, malat, false)), pilar = typer.map((f) => new Flock(pilform(f, 1.5), 0, basfarg(), false));
-  const redskapspil = typer.map((f) => { const p = new Redskapspil(f); vy.rot.add(p.g); return p; }), rok = new Rok();
+  const kolvar = new Flock(kolvform(), 0.03), plattor = new Flock(plattform(), 0.04);
+  const typer = v.typer.map((k) => k.formaga), pilar = typer.map((f) => new Flock(pilform(f, 1.5), 0, basfarg(), false));
+  // Ska redskapet upp eller ner sitter actionknappen ovanför den som sköter det.
+  const knappar = typer.map((f) => { const p = new Handlingsknapp(f); vy.rot.add(p.g); return p; }), rok = new Rok();
   vy.rot.add(rok.m);
   // Tre pilar på marken i varje färg räcker, för bara en maskin i taget körs.
-  const markpilar = pilar.map((f) => [0, 1, 2].map(() => f.fri(vy.rot))), visare = typer.map((f) => { const p = new Visare(f); vy.rot.add(p.g); return p; });
+  const markpilar = pilar.map((f) => [0, 1, 2].map(() => f.fri(vy.rot))), visare = typer.map((f) => { const p = new Visare(f); vy.rot.add(p.g); return p; }), uppstig = typer.map((f) => new Uppstig(vy.rot, f));
 
   const vyer = alla.map((q, nr) => {
     const { m } = q, b = BYGGE[m.typ], g = new THREE.Group(), kropp = new THREE.Group();
@@ -109,26 +110,23 @@ export function maskinerna(vy: Varldsvy) {
       return { lins: lins.i(o, 0, 0, 0.06, [1, 1, 1], linsfarg), pupill: pupill.i(o, 0, 0, 0.235), lock: lock.i(o, 0, 0, 0, [1, 1, 1], lockfarg) };
     });
     const redskap = { traktor: q.plog ? plogen : kroken, lastare: skopan, gravare: gravarmen }[m.typ](q, g, kropp);
-    // Hundarnas tassar visar var de ska sitta.
-    const platser = typer.map((_, i) => tassar[i].i(g)), motorring = vy.ring(m.typ === 'gravare' ? 2.9 : 2.5, 'skall', 'klick', ...ringplats(q, m.typ === 'gravare' ? 0 : 1)), redskapsring = vy.ring(m.typ === 'gravare' ? 1.5 : 1.85, 'klibb', 'klick', ...ringplats(q, redskap.ring));
-    let vaken = q.igang ? 1 : 0, blink = 2, varIgang = q.igang, varKopplad = q.kopplad, skak = 0, svang = 0, gas = 0, fjader = 0, fjaderfart = 0, forraVinkel = q.vinkel, forraX = q.x, forraZ = q.z, rokt = 0, damm = 0, sida = 0, ombord = 0, vantat = 0;
+    let vaken = q.igang ? 1 : 0, blink = 2, varIgang = q.igang, skak = 0, svang = 0, gas = 0, fjader = 0, fjaderfart = 0, forraVinkel = q.vinkel, forraX = q.x, forraZ = q.z, rokt = 0, damm = 0, sida = 0, ombord = 0, vantat = 0;
 
     return (t: number, dt: number) => {
       const nu = lage(q, vy.andel);
       bit.z = nu.z;
-      if (!g.visible) return void (motorring.g.visible = redskapsring.g.visible = false);
+      if (!g.visible) return;
       g.position.set(nu.x, 0, nu.z);
       g.rotation.y = nu.vinkel;
       const fart = dt ? Math.hypot(nu.x - forraX, nu.z - forraZ) / dt : 0, vridfart = dt ? vrid(nu.vinkel, forraVinkel) / dt : 0, rikt = (nu.x - forraX) * Math.sin(nu.vinkel) + (nu.z - forraZ) * Math.cos(nu.vinkel) < 0 ? -1 : 1;
       [forraX, forraZ, forraVinkel] = [nu.x, nu.z, nu.vinkel];
       if (q.igang && !varIgang) (skak = 1), (fjaderfart = 1.6), (blink = 1.5);
-      if (q.kopplad && !varKopplad) fjaderfart += 0.9;
-      [varIgang, varKopplad] = [q.igang, q.kopplad];
+      varIgang = q.igang;
       skak = Math.max(0, skak - dt * 1.1);
       const pa = v.hundar.filter((h) => h.ombord === m.id).length;
       if (pa !== ombord) fjaderfart -= pa > ombord ? 0.9 : -0.6;
       ombord = pa;
-      const kor = pa === 2 && !q.klar, tur = v.vaken(q), visar = tur && !vy.film, nara = v.hundar.some((h) => Math.hypot(h.x - nu.x, h.z - nu.z) < INST.forma.radie + 2.5);
+      const kor = pa === 2 && !q.klar, tur = v.vaken(q), nara = v.hundar.some((h) => Math.hypot(h.x - nu.x, h.z - nu.z) < INST.forma.radie + 2.5);
       gas = mot(gas, klam(fart / INST.maskin.fart), dt * 5);
       // Traktorns framhjul står precis så snett som svängen kräver, och står kvar så när den stannar.
       if (m.typ !== 'traktor') svang = mot(svang, klam(vridfart * 0.45, -0.55, 0.55), dt * 7);
@@ -180,25 +178,7 @@ export function maskinerna(vy: Varldsvy) {
         rok.puff(bak, [(Math.random() - 0.5) * 0.8, 0.5, (Math.random() - 0.5) * 0.8], 0.24, 0.8, '#ecd6ac');
       }
 
-      // Vad som ska göras: ringarna för motorn och redskapet, tassarna för platserna och pilarna när de kör.
-      motorring.g.position.set(0, 0, 0);
-      motorring.g.parent!.position.set(...ringplats(q, m.typ === 'gravare' ? 0 : 1));
-      motorring.rita(t, dt, { visa: visar && !m.sjalv && !q.igang && !q.klar, nara: vy.lockar(q.x, q.z, INST.forma.radie + 2.5, (k) => k.formaga === 'skall') });
-      redskapsring.g.parent!.position.set(...ringplats(q, redskap.ring));
-      redskapsring.rita(t, dt, { visa: visar && !q.kopplad && !q.klar, nara: vy.lockar(q.x, q.z, INST.forma.radie + 2.5, (k) => k.formaga === 'klibb') });
-      // Göms redskapet bakom maskinen visar en pil var det är.
-      if (visar && !q.kopplad && !q.klar) {
-        const [x, , z] = ringplats(q, redskap.ring);
-        if (z < q.z - 1.5) visa(typer.indexOf('klibb'), x, 2.3, z);
-      }
-      platser.forEach((o, i) => {
-        const [x, y, z] = q.sate(q.kor === i ? 'kor' : 'redskap'), hit = !!m.sjalv && visar && !q.klar && !v.hundar[i].ombord;
-        // Maskinen som gör jobbet själv behöver bara två passagerare. Pilarna står på den sida som syns: hoppa upp här.
-        if (hit) visa(i, q.x + (i ? 0.95 : -0.95), 2.9, q.z + 2.7);
-        o.visible = hit || (!m.sjalv && !vy.film && q.igang && q.kopplad && !q.klar && !q.byter && v.hundar[i].ombord !== m.id);
-        o.position.set(x, y + 0.05, z);
-        o.scale.setScalar(1 + Math.sin(t * 5 + i) * 0.1);
-      });
+      // Vad som ska göras: pilarna visar vägen och redskapet när de kör.
       if (!kor || m.sjalv) return void (vantat = 0);
       const redo = q.byter <= 0;
       markpilar[q.kor].forEach((o, i) => {
@@ -214,13 +194,13 @@ export function maskinerna(vy: Varldsvy) {
       const d = q.nu;
       if (redo && d && 'x' in d && !q.framme()) visa(q.kor, d.x, MALHOJD[d.gor], d.z);
       vantat = redo && mal.nere !== q.nere ? vantat + dt : 0;
-      const den = redskapspil[q.kor ? 0 : 1], [rx, ry, rz] = q.plats(q.kor ? 0 : 1);
-      den.g.position.set(rx, ry + 2.35, rz);
-      den.rita(t, dt, vantat > 0.12, mal.nere);
-      redskapspil[q.kor].rita(t, dt, false, false);
+      const den = knappar[q.kor ? 0 : 1], [rx, ry, rz] = q.plats(q.kor ? 0 : 1);
+      den.g.position.set(rx, ry + 2.45, rz);
+      den.rita(t, dt, vantat > 0.12);
+      knappar[q.kor].rita(t, dt, false);
     };
   });
-  const flockar = [hjul, lins, pupill, lock, kolvar, plattor, klibb, ...tassar, ...pilar];
+  const flockar = [hjul, lins, pupill, lock, kolvar, plattor, ...pilar];
   flockar.forEach((f) => f.bygg(vy.rot));
   const visas = typer.map(() => false);
   function visa(i: number, x: number, y: number, z: number) {
@@ -230,9 +210,12 @@ export function maskinerna(vy: Varldsvy) {
   vy.uppdatera.push((t, dt) => {
     visas.fill(false);
     markpilar.flat().forEach((o) => (o.visible = false));
-    if (!alla.some((q) => !q.m.sjalv && v.hundar.every((h) => h.ombord === q.m.id) && !q.klar)) redskapspil.forEach((p) => p.rita(t, dt, false, false));
+    if (!alla.some((q) => !q.m.sjalv && v.hundar.every((h) => h.ombord === q.m.id) && !q.klar)) knappar.forEach((p) => p.rita(t, dt, false));
     vyer.forEach((f) => f(t, dt));
     visare.forEach((p, i) => p.rita(t, dt, visas[i]));
+    // Var de ställer sig för att hoppa upp på nästa maskin, och till sist på pumpan.
+    const upp = vy.film ? null : v.uppstigning();
+    uppstig.forEach((p, i) => p.rita(t, dt, upp && !v.hundar[i].ombord ? upp.platser[i] : null, v.handling(i as 0 | 1).typ === 'stigpa'));
     vy.rot.updateMatrixWorld();
     for (const f of flockar) f.steg();
     rok.steg(dt);
@@ -246,7 +229,7 @@ export function maskinerna(vy: Varldsvy) {
   }
 
   // ---------- Redskapen ----------
-  /** Plogen ligger lös bakom traktorn tills kådan har dragit den på plats. Sedan hänger den i kulan och svänger efter i kurvorna. */
+  /** Plogen hänger i kulan och svänger efter i kurvorna. Så länge traktorn sover vilar den på marken. */
   function plogen(q: MaskinLage, g: THREE.Group, kropp: THREE.Group) {
     const led = new THREE.Group(), plog = new THREE.Group(), stang = new THREE.Group(), hjulet = new THREE.Group();
     plog.add(sak(plogform(), 0.04), hjulet);
@@ -255,26 +238,21 @@ export function maskinerna(vy: Varldsvy) {
     hjulet.position.set(0, 0.29, -0.36);
     led.add(plog, stang);
     g.add(led);
-    const stod = hjul.i(hjulet, 0, 0, 0, [0.2, 0.29, 0.29]), kada = klibb.i(g, 0, DRAG + 0.02, -LED - 0.02), kolv = kolvar.fri(g);
-    let fast = q.kopplad ? 1 : 0, jord = 0;
+    const stod = hjul.i(hjulet, 0, 0, 0, [0.2, 0.29, 0.29]), kolv = kolvar.fri(g);
+    let vaken = q.igang ? 1 : 0, jord = 0;
+    led.position.z = -LED;
     return {
-      ring: -LED - SKAR,
       steg(nu: Nu, t: number, dt: number) {
-        fast = mot(fast, q.kopplad ? 1 : 0, dt * 9);
-        // Lös vilar den på marken en bit bort.
-        const los = 1 - fast, upp = mellan(0.33, nu.arm * LYFT, fast), grav = nu.arm < 0.3 && q.fart > 0.4 && !q.klar;
-        led.position.set(0.3 * los, 0, -LED - 0.8 * los);
-        led.rotation.y = vrid(nu.plogvinkel, nu.vinkel) + 0.32 * los;
+        vaken = mot(vaken, q.igang ? 1 : 0, dt * 5);
+        const upp = mellan(0.33, nu.arm * LYFT, vaken), grav = nu.arm < 0.3 && q.fart > 0.4 && !q.klar;
+        led.rotation.y = vrid(nu.plogvinkel, nu.vinkel);
         plog.position.y = upp + (grav ? Math.sin(t * 31) * 0.012 : 0);
-        plog.rotation.z = 0.07 * los;
         const ner = plog.position.y + 0.84 - DRAG;
         stang.rotation.x = Math.atan2(ner, 0.92);
         stang.scale.z = Math.hypot(ner, 0.92);
-        kada.scale.setScalar(Math.max(0.001, klam(fast * 1.3 - 0.3)));
         stod.rotation.x = nu.rullat / 0.29;
         g.updateMatrixWorld(true);
         // Kolven som lyfter den går från traktorns rygg till bågen.
-        kolv.visible = fast > 0.5;
         strack(kolv, kropp.localToWorld(v3(0, 2.05, -2.5)), plog.localToWorld(v3(0, 1.36, -0.91)));
         // Jorden välter upp åt båda håll.
         jord -= dt;
@@ -285,18 +263,17 @@ export function maskinerna(vy: Varldsvy) {
       },
     };
   }
-  /** Traktorn som bara ska dra har en krok, och repet sitter fast i den med en klump kåda. */
+  /** Traktorn som bara ska dra har en krok, och i den sitter repet. */
   function kroken(_q: MaskinLage, g: THREE.Group) {
     const krok = sak(krokform(), 0.03);
     krok.position.set(0, DRAG, -LED);
     g.add(krok);
-    klibb.i(g, 0, DRAG, -LED - 0.4, [0.8, 0.8, 0.8]);
-    return { ring: -LED, steg() {} };
+    return { steg() {} };
   }
 
   /** Skopan sitter i två böjda armar och hålls vågrät medan den lyfts. */
   function skopan(q: MaskinLage, g: THREE.Group, kropp: THREE.Group) {
-    const armar = new THREE.Group(), skopa = new THREE.Group(), last = new THREE.Mesh(lassform(), malat);
+    const armar = new THREE.Group(), skopa = new THREE.Group(), last = new THREE.Mesh(lassform(q.m.sjalv), malat);
     armar.position.set(...LASTARM);
     armar.add(sak(lastarmform(), 0.04));
     skopa.position.set(...SKOPLED);
@@ -307,23 +284,22 @@ export function maskinerna(vy: Varldsvy) {
     skopa.add(kar, last);
     armar.add(skopa);
     kropp.add(armar);
-    const kolv = [-1, 1].map(() => kolvar.fri(g)), platta = plattor.i(kropp, 0, 2.5, 1.1), kada = klibb.i(armar, 0, -0.62, 2.7, [1.1, 1.1, 1.1]);
-    let tippar = 0, full = q.last ? 1 : 0, fast = q.kopplad ? 1 : 0;
+    const kolv = [-1, 1].map(() => kolvar.fri(g)), platta = plattor.i(kropp, 0, 2.5, 1.1);
+    let tippar = 0, full = q.last ? 1 : 0, vaken = q.igang ? 1 : 0;
     return {
-      ring: 4.2,
       steg(nu: Nu, _t: number, dt: number) {
-        fast = mot(fast, q.kopplad ? 1 : 0, dt * 9);
-        const d = q.nu, haller = q.last || full > 0.5, vill = d?.gor === 'tippa' && q.redo && q.last ? klam((0.92 - nu.arm) / 0.4) * 1.5 : haller ? -0.5 : d?.gor === 'lyft' && q.redo ? -0.25 : 0;
+        // Skopan vilar mot marken tills den vaknar.
+        vaken = mot(vaken, q.igang ? 1 : 0, dt * 4);
+        const d = q.nu, haller = q.last || full > 0.5, vill = d?.gor === 'tippa' && q.redo && q.last ? klam((0.92 - nu.arm) / 0.4) * 1.5 : haller ? -0.5 : 0;
         tippar = mot(tippar, vill, dt * 8);
         // När skopan tippar stannar armarna kvar uppe.
-        const arm = d?.gor === 'tippa' && q.redo ? Math.max(nu.arm, 0.82) : nu.arm, v = 0.16 - arm * 1.08;
+        const arm = d?.gor === 'tippa' && q.redo ? Math.max(nu.arm, 0.82) : nu.arm * vaken, v = 0.16 - arm * 1.08;
         armar.rotation.x = v;
-        skopa.rotation.x = -v + tippar + 0.12 * (1 - fast);
+        skopa.rotation.x = -v + tippar + 0.12 * (1 - vaken);
         full = mot(full, q.last ? 1 : 0, dt * (q.last ? 7 : 9));
         last.scale.setScalar(Math.max(0.001, full));
         last.visible = full > 0.02;
         platta.position.y = 2.5 + nu.arm * 0.35;
-        kada.scale.setScalar(Math.max(0.001, klam(fast * 1.3 - 0.3)) * 1.1);
         g.updateMatrixWorld(true);
         kolv.forEach((o, i) => strack(o, kropp.localToWorld(v3((i ? 1 : -1) * 0.98, 1.35, 1.75)), armar.localToWorld(v3((i ? 1 : -1) * 1.3, -0.1, 1.95))));
       },
@@ -349,13 +325,12 @@ export function maskinerna(vy: Varldsvy) {
     stick.add(skopa);
     bom.add(stick);
     kropp.add(bom);
-    const kolv = [0, 1, 2].map(() => kolvar.fri(g)), kada = klibb.i(skopa, 0, 0.1, 0);
+    const kolv = [0, 1, 2].map(() => kolvar.fri(g));
     plattor.i(kropp, 0.95, 2.85, -0.6);
-    let bandvinkel = q.vinkel, fast = q.kopplad ? 1 : 0, krok = 0, sx = q.x, sz = q.z;
+    let bandvinkel = q.vinkel, vaken = q.igang ? 1 : 0, krok = 0, sx = q.x, sz = q.z;
     return {
-      ring: 5.6,
       steg(nu: Nu, _t: number, dt: number) {
-        fast = mot(fast, q.kopplad ? 1 : 0, dt * 9);
+        vaken = mot(vaken, q.igang ? 1 : 0, dt * 5);
         // Larvbanden vrids bara när den kör, inte när den svänger armen.
         const dx = nu.x - sx, dz = nu.z - sz;
         if (Math.hypot(dx, dz) > 0.004) bandvinkel += klam(vrid(Math.atan2(dx, dz), bandvinkel), -dt * 2, dt * 2);
@@ -363,14 +338,15 @@ export function maskinerna(vy: Varldsvy) {
         under.position.set(nu.x, 0, nu.z);
         under.rotation.y = bandvinkel;
         bit.z = nu.z;
-        // Den vilar med skopan mot marken tills någon har kopplat på den.
-        const upp = nu.arm * fast, hojd = mellan(0.55, 3.6, upp * upp * (3 - 2 * upp)), y = hojd - BOM[1], z = Math.max(2, nu.rack - BOM[2] - (1 - fast) * 0.4), a = Math.min(BOMMEN + STICKAN - 0.05, Math.hypot(y, z));
+        // Den vilar med skopan mot marken tills den vaknar.
+        // När den slår till pumpan sveper skopan högre upp, så att den träffar mitt på.
+        const slar = q.slag < 0 ? 0 : THREE.MathUtils.smoothstep(q.slag, 0, SLAG.sats) * (1 - THREE.MathUtils.smoothstep(q.slag, SLAG.traff + 0.35, SLAG.klar));
+        const upp = nu.arm * vaken, hojd = mellan(0.55, 3.6, upp * upp * (3 - 2 * upp)) + slar * 1.75, y = hojd - BOM[1], z = Math.max(2, nu.rack - BOM[2] - (1 - vaken) * 0.4), a = Math.min(BOMMEN + STICKAN - 0.05, Math.hypot(y, z));
         const lut = Math.atan2(y, z), hor = Math.acos(klam((BOMMEN ** 2 + a * a - STICKAN ** 2) / (2 * BOMMEN * a), -1, 1)), arm = lut + hor, ey = Math.sin(arm) * BOMMEN, ez = Math.cos(arm) * BOMMEN, st = Math.atan2(y - ey, z - ez);
         bom.rotation.x = -arm;
         stick.rotation.x = -(st - arm);
         krok = mot(krok, q.last ? 1.25 : upp > 0.6 ? 0.9 : 0.1, dt * 6);
         skopa.rotation.x = st + krok;
-        kada.scale.setScalar(Math.max(0.001, klam(fast * 1.3 - 0.3)) * 0.9);
         g.updateMatrixWorld(true);
         for (const s of [0, 1]) strack(kolv[s], kropp.localToWorld(v3(s ? 0.52 : -0.52, 1.85, 1.35)), bom.localToWorld(v3(s ? 0.34 : -0.34, 0.62, 2.35)));
         strack(kolv[2], bom.localToWorld(v3(0, 1.28, 2.6)), stick.localToWorld(v3(0, 0.24, -0.78)));
@@ -386,8 +362,6 @@ export function maskinerna(vy: Varldsvy) {
   }
 }
 
-/** Mitten av ringen, s meter framför maskinen. */
-const ringplats = (q: MaskinLage, s: number): [number, number, number] => { const [x, z] = q.nos(s); return [x, 0.06, z]; };
 /** En punkt s meter fram på vägen till målet. När de plöjer följer den kanalens väg. */
 function framat(q: MaskinLage, nu: Nu, dit: [number, number], s: number): [x: number, z: number] {
   if (q.vag && q.nu?.gor === 'plog') {

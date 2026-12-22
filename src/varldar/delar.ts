@@ -103,17 +103,14 @@ export function valla(id: string, scen: number, x: number, z: number): Moment {
     klibb: (v) => { const { rep } = v.vallning(id).v; return { x: rep.x, z: rep.z + 1.6, nara: 0.5, gor: 'hall' }; },
   };
 }
-/** En maskin för två: skallet startar motorn, klibbet kopplar på redskapet och sedan hoppar båda upp. Ombord läser datorn `MaskinLage.mal`. Den som gör jobbet själv är det bara att hoppa upp på. */
+/** Ställ dig vid maskinen eller pumpan och tryck, så hoppar hunden upp. */
+export const uppPa = (v: Varld, i: H): Mal | null => {
+  const q = v.uppstigning();
+  return v.hundar[i].ombord || !q ? null : { x: q.platser[i][0], z: q.platser[i][1], nara: 0.5, gor: 'skall' };
+};
+/** En maskin för två. Ombord läser datorn `MaskinLage.mal`. Den som gör jobbet själv är det bara att hoppa upp på. */
 export function maskinen(id: string, scen: number, x: number, z: number, o: Partial<Moment> = {}): Moment {
-  const gor = (del: 'igang' | 'kopplad', sida: number) => (v: Varld, i: H): Mal | null => {
-    const q = v.maskin(id), h = v.hundar[i];
-    if (h.ombord || q.klar) return null;
-    if (q.m.sjalv) return { x: q.x, z: q.z, nara: 0.1 };
-    // En bit ifrån räcker, så att båda ser vad som händer.
-    if (!q[del]) return { x: q.x + sida * 3.6, z: q.z + 3.4, gor: 'skall', nara: 3 };
-    return q.igang && q.kopplad ? { x: q.x, z: q.z, nara: 0.1 } : { x: q.x + sida * 3.6, z: q.z + 3.4, nara: 3 };
-  };
-  return { id, scen, x, z, klar: (v) => v.maskin(id).klar, skall: gor('igang', -1), klibb: gor('kopplad', 1), ...o };
+  return { id, scen, x, z, klar: (v) => v.maskin(id).klar, skall: uppPa, klibb: uppPa, ...o };
 }
 /** Den lilla springer genom hålet och ställer sig på plattan, så att grinden öppnas för den stora. */
 export function grind(id: string, scen: number, port: number, hal: number, z: number, djup: number): Moment {
@@ -128,7 +125,7 @@ export function grind(id: string, scen: number, port: number, hal: number, z: nu
   };
 }
 /** Den hittade saken i slutet: gå dit, och yla ihop. */
-export const fynd = (id: string, scen: number, z: number): Moment[] => [
-  { id, scen, z, klar: (v) => v.sakHittad, skall: () => ({ x: -1.6, z: z + 1.5 }), klibb: () => ({ x: 1.6, z: z + 1.5 }) },
-  { id: 'ylet', scen, z, klar: (v) => v.klar, skall: () => ({ x: -1.6, z: z + 1.5, gor: 'skall', nara: 2.5 }), klibb: () => ({ x: 1.6, z: z + 1.5, gor: 'skall', nara: 2.5 }) },
+export const fynd = (id: string, scen: number, z: number, x = 0): Moment[] => [
+  { id, scen, z, klar: (v) => v.sakHittad, skall: () => ({ x: x - 1.6, z: z + 1.5 }), klibb: () => ({ x: x + 1.6, z: z + 1.5 }) },
+  { id: 'ylet', scen, z, klar: (v) => v.klar, skall: () => ({ x: x - 1.6, z: z + 1.5, gor: 'skall', nara: 2.5 }), klibb: () => ({ x: x + 1.6, z: z + 1.5, gor: 'skall', nara: 2.5 }) },
 ];

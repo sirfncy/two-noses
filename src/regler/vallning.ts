@@ -1,7 +1,7 @@
 import { INST } from '../installningar';
 import type { Block, Rot, Yta } from './bana';
 
-/** Fåren står i vägen. Skallet får dem att springa, och den som kan hålla fast drar ner grinden så att de kan hoppa in i sin hage. */
+/** Fåren står i vägen. Skallet får dem att springa, och den som kan hålla fast lyfter grinden så att de kan skutta in i sin hage. */
 export interface Vall {
   id: string;
   /** Där fåren står och äter: x, z, åt vilket håll de tittar och hur stora de är. Den sista ligger och sover och behöver ett skall till. */
@@ -10,7 +10,7 @@ export interface Vall {
   yta: Yta;
   /** Fårens grind i staketet, och hur bred den är. */
   grind: { x: number; z: number; b: number };
-  /** Repet som drar ner grinden. */
+  /** Spaken med repet som lyfter grinden. */
   rep: Rot;
   /** Hagen på andra sidan. Dit kommer bara fåren. */
   hage: Yta;
@@ -32,21 +32,21 @@ export interface Far {
   fart: number;
   /** Sekunder kvar som det springer undan. */
   radd: number;
-  /** Från 0 till 1 medan det hoppar över grinden, annars −1. */
+  /** Från 0 till 1 medan det skuttar in genom grinden, annars −1. */
   hopp: number;
   inne: boolean;
   sover: boolean;
 }
 
 const V = INST.vall, DT = INST.steg;
-/** Så långt framför grinden samlas de, så att luckan går fri när den fälls ner. */
+/** Så långt framför grinden samlas de. */
 const FRAMFOR = 1.95;
 const klam = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), narmast = (v: number) => Math.atan2(Math.sin(v), Math.cos(v));
 
 /** En flock får som ska vallas. Inget här beror på slumpen, så samma tryck ger samma flock. */
 export class Vallning {
   readonly far: Far[];
-  /** Hur långt ner grinden är dragen, 0–1. */
+  /** Hur långt ner spaken är dragen, 0–1. Då är grinden lika långt upp. */
   ner = 0;
   nerForr = 0;
   klar: boolean;

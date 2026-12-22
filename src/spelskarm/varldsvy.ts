@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { INST } from '../installningar';
 import { brus } from '../karaktarer/pals';
-import { BO, JORD, SKAL, skalX, type Bana, type Block } from '../regler/bana';
+import { BO, JORD, type Bana, type Block } from '../regler/bana';
 import { FALL, type JordLage, type PortLage, type TungLage, type Varld } from '../regler/varld';
 import { aker } from './aker';
 import { AVSATS } from './avsatser';
@@ -23,20 +23,23 @@ import { halmfarg } from './halm';
 import { maskinerna } from './maskinvy';
 import { pulsen, Ring, tassmarke, VEMFARG, type Tryck, type Vem } from './ringar';
 import { heltStaket } from './staket';
+import { plasken, YTA } from './plask';
+import { vattenskalar } from './vattenskal';
 import { puttsak } from './stenvy';
 import type { Grepp } from './svans';
 import { grasmattan, tradgardsmark } from './tradgard';
 import { vallningen } from './vallvy';
 import { platta, vattning } from './vattning';
 import { gungbrada } from './vippvy';
-import { benform, BRUS, boll, cyl, dimma, farga, glsl, ihop, type Klipp, kontur, konturform, lada, malat, pa, piller, remsa, ring, ror, sak, slump, storblad, stra, tiden, utanSkugga, vattenfarg, vinddrag } from './former';
+import { benform, BRUS, boll, cyl, dimma, farga, glsl, ihop, type Klipp, kontur, konturform, lada, malat, pa, piller, remsa, ring, ror, sak, slump, storblad, stra, tiden, vattenfarg, vinddrag } from './former';
 
 type G = THREE.BufferGeometry;
 const P = Math.PI, BIT = 40;
-const BLA = '#2f8fe0', BARN = '#f2a91e', GULD = '#ffd257', LJUSBLA = '#9fdcf5';
+const BLA = '#2f8fe0', BARN = '#f2a91e', GULD = '#ffd257';
 const STRAN = ['#4da63a', '#6fc045', '#3f9a3c'], BLAD = ['#ff8fb5', '#b48cf2', '#7cc0ff', '#ff9a6b'];
 /** Blommorna har samma färg som den hund som väcker dem. */
-const VACKT = { skall: ['#86b6ff', '#b7a0f7'], klibb: ['#ffb545', '#ff9360'] };
+const VACKT = { skall: ['#6c9dff', '#86b6ff'], klibb: ['#ffad2b', '#ffc241'] };
+const VIT = new THREE.Color('#fffdf4');
 /** Så blek är en blomma som är på väg att stänga sig. */
 const VISSEN = new THREE.Color('#8f7f70');
 const BUSK = ['#4a9d4a', '#62b04a', '#3d8f55'];
@@ -89,6 +92,7 @@ export class Varldsvy {
     this.jordhogar();
     if (b.miljo === 'tradgard') grasmattan(this, b);
     this.luften();
+    this.plask = plasken(this);
     // Damm, vattenstänk och gnistor delar på ett enda ritanrop.
     this.bollar = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff' }), 90);
     this.bollar.frustumCulled = false;
@@ -96,9 +100,10 @@ export class Varldsvy {
     this.rot.add(this.bollar);
   }
 
-  private tassform(farg = '#fff') {
-    return ihop([[0, 0.13, 0.17], [-0.25, -0.05, 0.075], [-0.1, -0.2, 0.085], [0.1, -0.2, 0.085], [0.25, -0.05, 0.075]].map(([x, z, r]) => pa(cyl(r, r, 0.03, farg, 14), x, 0, z)));
-  }
+  /** Något faller i vattnet: en krona av vatten, droppar och ringar. */
+  readonly plask: ReturnType<typeof plasken>;
+  /** Hur högt vattnet står på en plats. */
+  vattenyta: (x: number, z: number) => number = () => YTA;
 
   /** Fjärilar och pollen som följer med längs banan. Två ritanrop. */
   private luften() {
@@ -110,7 +115,9 @@ export class Varldsvy {
     // Var och en har sin plats i världen och dyker upp längre fram när hundarna har passerat.
     const plats = (z0: number) => { const fram = this.fjarran.position.z + 7; return fram - ((((fram - z0) % LANGT) + LANGT) % LANGT); };
     this.uppdatera.push((t) => {
-      for (let i = 0; i < F; i++) {
+      // Uppe på pumpan siktar man på ben. Då flyger inga fjärilar som går att ta fel på.
+      fjaril.g.visible = !this.v.rull.rullar;
+      if (fjaril.g.visible) for (let i = 0; i < F; i++) {
         const a = t * (0.35 + slump(i, 2) * 0.25) + i * 2, s = i % 2 ? 1 : -1;
         fjaril.satt(i, s * (5.5 + slump(i, 3) * 4) + Math.sin(a) * 2.2, 2.3 + slump(i, 4) * 1.6 + Math.sin(a * 2.3) * 0.5, plats(i * 6.3) + Math.cos(a * 0.8) * 1.6, Math.atan2(Math.cos(a) * 2.2, -Math.sin(a * 0.8) * 1.3) + P, t);
       }
@@ -151,7 +158,7 @@ export class Varldsvy {
       jattepumpan(this, pensel);
       bondgarden(this, pensel);
       vallningen(this, pensel);
-      if (b.sak) skogskanten(pensel, b.sak.z + 17, b.sak.z, b.bredd / 2, b.rull && [...b.rull.vila, b.rull.r]);
+      if (b.sak) skogskanten(pensel, b.sak.z + 17, b.sak.z, b.bredd / 2, b.rull && { halv: b.rull.r, stopp: b.rull.vila[1] - b.rull.r - 1.3, sol: [b.sak.x, b.sak.z] });
     }
     b.block.forEach((q: Block, i) => {
       if (q.typ === 'mark') {
@@ -287,7 +294,9 @@ gl_FragColor=vec4(f,1.);
     for (const q of this.v.blommor) {
       const { b } = q, vem = b.vackare ?? 'skall', f = b.tulpan ? BLAD[0] : VACKT[vem][this.v.blommor.indexOf(q) % 2];
       const g = new THREE.Group(), krona = new THREE.Group();
-      const n = 8, form = konturform(pa(boll(b.r * 0.5, f, 14), 0, 0, b.r * 0.52, [0, 0, 0], [0.8, 0.16, 1.05]));
+      // Bladen är mörkast vid mitten, med en ljus ådra och ljusa spetsar.
+      const bas = new THREE.Color(f), c = new THREE.Color(), R = b.r * 0.5, bladton = (x: number, _y: number, z: number) => c.copy(bas).multiplyScalar(0.86 + 0.14 * Math.min(1, (z / R + 1) * 0.9)).lerp(VIT, Math.max(z > R * 0.62 ? 0.34 : 0, Math.abs(x) < R * 0.12 && z < R * 0.5 ? 0.24 : 0));
+      const n = 8, form = konturform(pa(boll(R, bladton, 18), 0, 0, b.r * 0.52, [0, 0, 0], [0.8, 0.16, 1.05]));
       const blad = new THREE.InstancedMesh(form, malat, n), kant = new THREE.InstancedMesh(form, kontur(0.045), n), d = new THREE.Object3D();
       kant.instanceMatrix = blad.instanceMatrix;
       blad.castShadow = blad.receiveShadow = true;
@@ -299,7 +308,8 @@ gl_FragColor=vec4(f,1.);
       krona.add(mitten);
       g.add(krona);
       this.lagg(g, b.x, b.y - 0.12, b.z);
-      // Runt en stängd knopp ligger ringen för den som kan väcka den, så stor som blomman blir. Tulpanen behöver båda.
+      // Runt en stängd knopp ligger ringen för den som kan väcka den, så stor som blomman blir. Tulpanen behöver båda, och de på en ranka har sin ring vid ormbunken på land.
+      const ranka = this.v.bana.rotter.find((r) => r.id === b.rot);
       const vag = new Ring(b.tulpan ? b.r + 0.95 : b.r, vem, 'klick'), hall = b.tulpan ? new Ring(b.r + 0.3, 'klibb', 'hall') : null;
       for (const r of [vag, hall]) if (r) (r.g.position.y = b.tulpan ? 0.18 : 0.1), g.add(r.g);
       let oppen = 0, lust = 0, blek = 0, varBlek = true;
@@ -325,12 +335,12 @@ gl_FragColor=vec4(f,1.);
         blad.instanceMatrix.needsUpdate = true;
         krona.rotation.z = skakar;
         // När skallet når hit guppar knoppen.
-        const redo = q.kvar <= 0 && oppen < 0.5 && !(b.blockas && !this.v.tung(b.blockas).klar), nara = this.lockar(b.x, b.z, INST.forma.radie + b.r, (k) => k.formaga === vem);
+        const redo = q.kvar <= 0 && oppen < 0.5 && !(b.blockas && !this.v.tung(b.blockas).klar), nara = ranka ? this.lockar(ranka.x, ranka.z, INST.forma.radie, (k) => k.formaga === vem) : this.lockar(b.x, b.z, INST.forma.radie + b.r, (k) => k.formaga === vem);
         lust += ((redo && nara ? 1 : 0) - lust) * Math.min(1, dt * 5);
         krona.scale.setScalar(0.62 + oppen * 0.38 + lust * Math.sin(t * 7) * 0.05);
         krona.position.y = b.tulpan ? 0.25 : (1 - oppen) * -0.15;
         // Ringen växer fram igen medan den stänger, för nu går den att väcka på nytt.
-        vag.rita(t, dt, { visa: redo || snart > 0, nara });
+        vag.rita(t, dt, { visa: !ranka && (redo || snart > 0), nara });
         hall?.rita(t, dt, { visa: !this.v.ben.has(this.v.bana.ben.findIndex((g) => g.i === b.id)), nara: this.lockar(b.x, b.z, INST.forma.radie, (k) => k.formaga === 'klibb'), haller: this.v.hundar.some((h) => h.fast === b.id) });
         g.position.x = b.x + q.dx;
       });
@@ -569,6 +579,8 @@ gl_FragColor=vec4(f,1.);
     const jord = new Map(this.v.jord.map((j) => [j.godis, j]));
     // Benen på en blomma kommer fram först när den öppnar sig, så att knoppen syns.
     const pablomma = godis.map((g) => this.v.blommor.find((q) => !q.b.tulpan && Math.hypot(g.x - q.b.x, g.z - q.b.z) < 0.5)), fram = godis.map((_, i) => (pablomma[i] ? 0 : 1));
+    // Benen man styr mot uppe på pumpan är stora och syns på långt håll.
+    const rull = this.v.bana.rull, stor = godis.map((g) => (rull && g.z < rull.hinder[0].z - 4 && g.z > rull.slut ? 2.5 : 1));
     const d = new THREE.Object3D(), tagen = godis.map((_, i) => (this.v.godis.has(i) ? 9 : 0));
     this.uppdatera.push((t, dt) => {
       const zMitt = (this.v.hundar[0].z + this.v.hundar[1].z) / 2;
@@ -591,7 +603,7 @@ gl_FragColor=vec4(f,1.);
           d.rotation.set(0, 0.6, 1.1 + f * P * 4);
         }
         if (!syns) return;
-        d.scale.setScalar(1.45 * (1 - tagen[i]) * fram[i]);
+        d.scale.setScalar(1.45 * stor[i] * (1 - tagen[i]) * fram[i]);
         d.updateMatrix();
         m.setMatrixAt(antal, d.matrix);
         pos.set(d.position.toArray(), antal++ * 3);
@@ -677,21 +689,7 @@ gl_FragColor=vec4(f,1.);
 
   // ---------- Vattenskålar, hyss och den hittade saken ----------
   private smatt() {
-    this.v.bana.skalar.forEach((s, i) => {
-      const g = this.lagg(sak(ihop([pa(cyl(SKAL.uppe, SKAL.nere, SKAL.hojd, '#e8453c', 22), 0, SKAL.hojd / 2, 0), pa(cyl(0.65, 0.65, 0.05, LJUSBLA, 20), 0, SKAL.hojd, 0)])), skalX(s), s.y, s.z);
-      // Tassen är målad på skålens framsida, som på en riktig hundskål. Den blir guld när spelet har sparats där.
-      const tass = utanSkugga(sak(ihop([pa(this.tassform('#fff6e2').scale(1.32, 0.6, 1.32), 0, -0.012, 0), this.tassform(GULD)]), 0)), lut = Math.atan2(SKAL.nere - SKAL.uppe, SKAL.hojd);
-      tass.position.set(0, SKAL.hojd * 0.47, (SKAL.nere + SKAL.uppe) / 2 + 0.02);
-      tass.rotation.x = P / 2 - lut;
-      g.add(tass);
-      let fram = i > 0 && i <= this.v.skal ? 1 : 0;
-      this.uppdatera.push((_, dt) => {
-        fram = i > 0 && i <= this.v.skal ? Math.min(1, fram + dt * 2.2) : 0;
-        tass.visible = fram > 0;
-        // Den poppar fram med en liten översläng.
-        tass.scale.setScalar(0.78 * (fram < 1 ? Math.sin(fram * P * 0.5) + Math.sin(fram * P) * 0.35 : 1));
-      });
-    });
+    vattenskalar(this);
     this.v.bana.hyss.forEach((h, nr) => {
       if (h.typ === 'pol') {
         // Våt lera: ojämn kant, mörk mitt och blänk, så att den inte liknar en jordhög.
@@ -751,7 +749,7 @@ gl_FragColor=vec4(f,1.);
         gladje = this.v.sakHittad ? gladje + dt : 0;
         const hopp = Math.max(0, Math.sin(Math.min(1, gladje / 0.55) * P));
         g.position.y = hopp * 0.9 + (this.v.sakHittad ? 0 : Math.max(0, Math.sin(t * 2.4)) * 0.16);
-        g.rotation.set(this.v.sakHittad ? 0 : Math.max(0, Math.sin(t * 2.4)) * 0.07, P * 0.86 + Math.sin(t * 1.1) * 0.03 + hopp * 0.4, 0);
+        g.rotation.set(this.v.sakHittad ? 0 : Math.max(0, Math.sin(t * 2.4)) * 0.07, (stovel ? 1.12 : P * 0.86) + Math.sin(t * 1.1) * 0.03 + hopp * 0.4, 0);
         // Den trycks ihop i takt med ringarna.
         const visa = gladje > 0.7 && !this.v.klar, s = visa ? pulsen(t) * 0.09 : 0;
         g.scale.set(1.35 * (1 + s), 1.35 * (1 - s * 2.4), 1.35 * (1 + s));

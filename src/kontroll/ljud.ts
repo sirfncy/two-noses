@@ -5,6 +5,8 @@ export function vackLjud() {
   ctx ??= new AudioContext();
   if (ctx.state !== 'running') void ctx.resume().catch(() => {});
 }
+// På en telefon räknas trycket först när fingret lyfts, inte när det landar.
+for (const h of ['pointerup', 'touchend', 'click']) addEventListener(h, vackLjud, { capture: true, passive: true });
 
 /** Ett kort, mjukt blipp som svar på tryck. */
 export function blipp(hz: number, uppat: boolean) {

@@ -1,11 +1,15 @@
 import { INST } from '../installningar';
-import { JORD, kant, kanter, kanterna, SKAL, skalX, type Bana } from './bana';
+import { JORD, kant, kanter, kanterna, SKAL, skalX, type Bana, type Tung } from './bana';
 
 const DT = INST.steg;
 /** Så mycket luft behöver en hund för att komma in bakom en sten och knuffa den därifrån. */
 const LUFT = 1.15;
 /** Så nära vattnet lutar stranden så att stenen rullar i av sig själv. */
 const STRAND = 1.2;
+/** Vattenytan. Stenen på botten sticker upp så här högt över den, och så långt ut från kanten hamnar den. Närmare skyms den av stranden. */
+const YTA = -1.15, UPPE = 0.7, UT = 3;
+/** Hur stor en sten är i bild, och hur hög saken är från marken till toppen. */
+export const stenradie = (t: Tung) => Math.min(t.r, t.h / 2) * 1.02;
 export type Lada = readonly [x0: number, x1: number, z0: number, z1: number];
 export type Rundel = [x: number, z: number, r: number];
 export interface Rullande { x: number; z: number; vx: number; vz: number }
@@ -41,6 +45,21 @@ export class Rullmark {
   hacken(x: number, z: number): Lada[] {
     const rad = this.bana.block.filter((b) => b.typ === 'mur' && b.topp >= 4 && Math.abs(b.z - z) < 1);
     return rad.length > 1 && !rad.some((b) => Math.abs(b.x - x) < b.b / 2) ? [[-this.bana.bredd / 2, this.bana.bredd / 2, rad[0].z - rad[0].d / 2, rad[0].z + rad[0].d / 2]] : [];
+  }
+
+  /** Stenen har kommit till kanten. Den ska hamna bredvid blommorna och broarna, aldrig under dem. */
+  over(q: Rullande, t: Tung): Fallet {
+    const r = stenradie(t), halv = this.bana.bredd / 2 - r;
+    const [mot, z0] = this.mark.flatMap((m): [number, number][] => [[1, m.fram], [-1, m.bak]]).reduce((a, b) => (Math.abs(b[1] - q.z) < Math.abs(a[1] - q.z) ? b : a));
+    const strand = (x: number) => z0 + mot * kant(z0, x);
+    const broar = [...this.bana.tunga, ...this.bana.maskiner].flatMap((b) => (b.bro ? [b.bro] : []));
+    const ledig = (x: number) => {
+      const z = strand(x) + mot * UT;
+      return Math.abs(x) < halv && this.bana.blommor.every((b) => Math.hypot(b.x - x, b.z - z) > b.r + 1.1) && broar.every((b) => Math.abs(z - b.z) > b.d / 2 + 1 || Math.abs(x - b.x) > b.b / 2 + 1);
+    };
+    let dit = q.x;
+    for (let n = 0; n < 90 && !ledig(dit); n++) dit = q.x + (n % 2 ? -1 : 1) * Math.ceil(n / 2) * 0.1;
+    return new Fallet(q.x, dit, mot, strand, r, t.utseende === 'kruka' ? t.h : r * 2);
   }
 
   /** Hur långt det är till närmaste strand, och åt vilket håll. Under noll ligger platsen i vattnet. */
@@ -95,4 +114,65 @@ export class Rullmark {
     if (behovs) stopp(0, -mot, r + 0.3 - langd);
     return behovs || langd >= 0;
   }
+}
+
+/** Vaggandet på kanten slutar här, i sekunder. Sedan tippar stenen. */
+const VAGG = [0.17, 0.38] as const;
+/** Stenen på väg i vattnet: den vaggar till på kanten, tippar runt den, faller i och rullar ut på botten. */
+export class Fallet {
+  /** Så långt under sin vanliga plats på marken är den. */
+  y = 0;
+  /** Den ligger still på botten. */
+  nere = false;
+  private tid = 0;
+  private lut = 0;
+  private fart = 0.5;
+  private ut = 0;
+  private vut = 0;
+  private vy = 0;
+  private var: 'kanten' | 'luften' | 'vattnet' | 'botten' = 'kanten';
+
+  constructor(private fran: number, private till: number, private mot: number, private strand: (x: number) => number, private r: number, private hojd: number) {}
+
+  /** Ett steg. Säger till när den slår i vattnet och när den når botten. */
+  steg(q: Rullande): 'stenplask' | 'stenbotten' | null {
+    const { r } = this, t = (this.tid += DT), mjukt = (a: number) => { const f = Math.max(0, Math.min(1, a)); return f * f * (3 - 2 * f); };
+    let hande: 'stenplask' | 'stenbotten' | null = null;
+    if (this.var === 'kanten') {
+      if (t < VAGG[1]) this.lut = t < VAGG[0] ? 0.15 * mjukt(t / VAGG[0]) : 0.03 + 0.12 * (1 - mjukt((t - VAGG[0]) / (VAGG[1] - VAGG[0])));
+      else {
+        this.fart += 14 * Math.sin(this.lut) * DT;
+        this.lut += this.fart * DT;
+      }
+      this.ut = r * Math.sin(this.lut);
+      this.y = r * Math.cos(this.lut) - r;
+      if (this.lut > 0.9) {
+        this.var = 'luften';
+        this.vut = this.fart * r * Math.cos(this.lut);
+        this.vy = -this.fart * r * Math.sin(this.lut);
+      }
+    } else if (this.var === 'luften') {
+      this.vy -= 14 * DT;
+      this.y += this.vy * DT;
+      this.ut += this.vut * DT;
+      if (this.y < YTA) (this.var = 'vattnet'), (hande = 'stenplask');
+    } else {
+      // Vattnet bromsar. På botten studsar den till en aning och rullar klart.
+      const botten = YTA + UPPE - this.hojd;
+      this.vy += (-2.2 - this.vy) * 5 * DT;
+      this.y += this.vy * DT;
+      if (this.y < botten) {
+        this.y = botten;
+        this.vy *= -0.35;
+        if (this.var === 'vattnet') (this.var = 'botten'), (hande = 'stenbotten');
+      }
+      this.ut += (UT - this.ut) * 2.6 * DT;
+      this.nere = this.var === 'botten' && UT - this.ut < 0.01;
+    }
+    q.x = this.fran + (this.till - this.fran) * mjukt((t - VAGG[0]) / 1.9);
+    q.z = this.strand(q.x) + this.mot * this.ut;
+    return hande;
+  }
+  /** Så högt över vattnet når den, för tassarna. */
+  static topp = YTA + UPPE;
 }

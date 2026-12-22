@@ -32,13 +32,13 @@ test('är grinden stängd springer fåren fram till den, ångrar sig och går ti
   expect(q.klar || q.far.some((f) => f.inne)).toBe(false);
 });
 
-test('Kåda drar ner grinden, Echo skäller, och fåren hoppar in ett i taget', async () => {
+test('Kåda drar i spaken så att grinden lyfts, Echo skäller, och fåren springer in ett i taget', async () => {
   const { v, q } = await vidFaren(), inne: number[] = [];
   let hoppar = 0, hogst = 0, n = 0;
   for (; n < 1200 && !q.klar; n++) {
     v.steg([valla(v), HALL]);
     for (const h of v.handelser.splice(0)) if (h.typ === 'farinne') inne.push(h.nr!);
-    for (const f of q.far) if (f.hopp >= 0 && Math.abs(f.z - G.z) < 0.15) expect(f.y, 'benen går fria över grinden').toBeGreaterThan(1.3);
+    for (const f of q.far) if (f.hopp >= 0 && Math.abs(f.z - G.z) < 0.15) expect(q.ner, 'grinden är uppe när fåret springer under den').toBeGreaterThan(0.9);
     hogst = Math.max(hogst, ...q.far.map((f) => f.y));
     hoppar = Math.max(hoppar, q.far.filter((f) => f.hopp >= 0).length);
   }

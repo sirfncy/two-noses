@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { kant } from '../regler/bana';
-import type { MaskinLage } from '../regler/maskiner';
+import { PROPP, type MaskinLage } from '../regler/maskiner';
 import { ankorna } from './ankor';
-import { cyl, farga, hud, ihop, lada, malat, malatMaterial, pa, ring, ror, sak, slump, vattenmaterial } from './former';
+import { cyl, farga, hud, ihop, lada, malat, malatMaterial, pa, ring, ror, sak, slump, tiden, vattenmaterial } from './former';
 import { band as halmband, fyrbal, halmfarg, intehalm, losa } from './halm';
-import { BOTTEN, HALV, kanal, kanalbredd, kanaldjup, OPPEN, ritaKanal, YTA } from './kanal';
+import { jordhogen } from './jordhog';
+import { DIKE, HALV, kanal, kanalbotten, kanalbredd, kanaldjup, kanalyta, OPPEN, ritaKanal, UTLOPP, utlopp, YTA } from './kanal';
 import { sten } from './klippor';
 import { ljud } from './ljud';
 import type { Varldsvy } from './varldsvy';
@@ -13,11 +14,10 @@ type G = THREE.BufferGeometry;
 type P2 = [number, number];
 type P3 = [number, number, number];
 type Vid = (s: number) => P2;
+type Strand = (x: number) => number;
 const P = Math.PI, klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mjuk = (a: number, b: number, v: number) => { const t = klam((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 /** Så fort kanalen hinner ikapp när traktorn har kört vidare, i meter per sekund. */
 const IKAPP = 9;
-/** Var vattenytan i diket ligger när det är torrt och när det är fullt, och var botten är. */
-export const DIKE = { torrt: -2.5, fullt: -0.45, botten: -2.35 };
 
 /**
  * Bevattningen: vattnet rinner från tanken genom ett rör till en liten damm. Därifrån plöjer hundarna en kanal över åkern,
@@ -26,27 +26,31 @@ export const DIKE = { torrt: -2.5, fullt: -0.45, botten: -2.35 };
  */
 export function bevattning(vy: Varldsvy, q: MaskinLage) {
   const { v } = vy, vid = q.kanal!.vid, bro = q.m.bro!, vat = { value: 0 }, kritan = { value: 0 }, forsar = { value: 0 }, ned = { value: new THREE.Vector2(...vid(0)) };
-  // Den sista biten gräver vattnet själv, fram till dikets kant.
-  const strand = bro.z + bro.d / 2 - 0.2, L = q.kanal!.langd, [ex, ez] = vid(L), rand = strand - kant(strand, ex), SLUT = L + Math.max(0, ez - rand);
-  ritaKanal(vid, SLUT + 0.6);
+  // Den sista biten gräver vattnet själv, fram till dikets kant. Där vidgas kanalen som en liten vik.
+  const strand = bro.z + bro.d / 2 - 0.2, L = q.kanal!.langd, [ex, ez] = vid(L), strandz: Strand = (x) => strand - kant(strand, x), rand = strandz(ex), SLUT = L + Math.max(0, ez - rand);
+  ritaKanal(vid, SLUT, strandz);
+  utlopp.kalla.value.set(...vid(SLUT - 4));
+  utlopp.jamn.value = q.dike;
   kanal.fram.value = q.klar ? SLUT + 2 : 0;
 
   // ---------- Jorden ----------
   const horn = (kod: string): [string, string] => [`attribute float bit;varying float vBit;${OPPEN}`, `vBit=bit;${kod}\n`];
   // Vallarna reser sig bakom plogen, och rännan sjunker ner. Det som inte är grävt ligger gömt under marken.
-  const jord = new THREE.Mesh(rannan(vid, SLUT), malatMaterial('fara', 'float penna=n3(vec3(vBit*.9,vQ.y*9.,3.))*.6+n3(vec3(vBit*4.,vQ.y*22.,1.))*.4;diffuseColor.rgb*=.76+.46*penna;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.36,.17),smoothstep(.62,.7,penna)*smoothstep(.12,.2,vQ.y)*.55);', {
-    huvud: 'varying float vBit;\n', uniformer: { fram: kanal.fram },
+  const jord = new THREE.Mesh(rannan(vid, SLUT, strandz), malatMaterial('fara', 'float penna=n3(vec3(vBit*.9,vQ.y*9.,3.))*.6+n3(vec3(vBit*4.,vQ.y*22.,1.))*.4;diffuseColor.rgb*=.76+.46*penna;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.36,.17),smoothstep(.62,.7,penna)*smoothstep(.12,.2,vQ.y)*.55);', {
+    huvud: 'varying float vBit;\n', uniformer: { fram: kanal.fram, kslut: kanal.slut },
     horn: horn('float grav=smoothstep(0.,1.2,fram-bit),halt=oppen(bit);grav=grav*(2.-grav);transformed.y=position.y>.03?mix(-.4,position.y,grav):position.y>0.?mix(-.06,position.y,step(.03,halt)):position.y*halt-.012;'),
   }));
   jord.receiveShadow = true;
 
   // ---------- Vattnet ----------
-  const [rx, rz] = vid(0), [dx, dz] = riktning(vid, 0), backen = new THREE.Mesh(ihop([rannil(vid, SLUT), fall(ex, rand, SLUT), stralen(rx, rz, dx, dz)]), vattenmaterial('rannil', `
+  const [rx, rz] = vid(0), [dx, dz] = riktning(vid, 0), backen = new THREE.Mesh(ihop([rannil(vid, SLUT, strandz), fall(ex, strandz, SLUT), stralen(rx, rz, dx, dz)]), vattenmaterial('rannil', `
 if(vBit+vTvar*vTvar*.55>fram)discard;
+// Vid mynningen glider mönstret över i dikets eget.
+float ute=jamn*smoothstep(kslut-2.6,kslut-1.6,vBit),skumkvar=1.-jamn*smoothstep(kslut-2.1,kslut-1.5,vBit);
 float flod=vBit-tid*2.2,s1=n3(vec3(flod*1.1,3.,vTvar*2.4)),s2=n3(vec3(flod*3.2,7.,vTvar*5.));
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.96,1.),smoothstep(.56,.7,s1*.7+s2*.3)*.75);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.96,1.),mix(smoothstep(.56,.7,s1*.7+s2*.3)*.75,utlopp(vQ.xz),ute));
 float skum=smoothstep(.62,1.05,abs(vTvar)+s2*.35)*step(0.,vBit)+smoothstep(1.5,.2,fram-vBit+s2*.9)*forsar+(1.-smoothstep(.22,.62,length(vQ.xz-ned)+s1*.3))*step(-.9,vBit)+smoothstep(.5,.62,s2)*step(vBit,-1.)*.6;
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.96,.99,1.),clamp(skum,0.,1.)*.85);`, { huvud: 'varying float vBit,vTvar;uniform float fram,forsar;uniform vec2 ned;\n', uniformer: { fram: vat, forsar, ned }, horn: ['attribute float bit,tvar;varying float vBit,vTvar;\n', 'vBit=bit;vTvar=tvar;\n'] }));
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.96,.99,1.),clamp(skum,0.,1.)*.85*skumkvar);`, { huvud: 'varying float vBit,vTvar;uniform float fram,forsar,kslut;uniform vec2 ned;\n' + UTLOPP, uniformer: { fram: vat, forsar, ned, kslut: kanal.slut, ...utlopp }, horn: ['attribute float bit,tvar;varying float vBit,vTvar;\n', 'vBit=bit;vTvar=tvar;\n'] }));
 
   // ---------- Vägen dit vattnet ska ----------
   // Ljusa vinklar av krita pekar från dammen till diket, och då och då rinner en ljusblå våg längs dem.
@@ -60,33 +64,37 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.96,.99,1.),clamp(skum,0.,1.)*.85);`,
   vy.bitar.push({ g: grupp, z: (omr[2] + omr[3]) / 2, d: omr[3] - omr[2] + 14 });
   flotten();
   ankorna(vy, q);
+  jordhogen(vy, q);
 
   let skvatt = 0, stank = 0, vadar = 0;
   const sank = [0, 0];
   vy.sank = (i) => sank[i];
   vy.uppdatera.push((_, dt) => {
-    // Kanalen hinner ikapp plogen av sig själv, och när vattnet når fram bryter det igenom den sista biten.
-    const mal = q.klar ? SLUT + 2 : q.gravt;
+    // Kanalen hinner ikapp plogen av sig själv, fram till jordhögen. När den är borta bryter vattnet igenom den sista biten.
+    const mal = q.proppad && q.klar ? q.stopp + PROPP.r * 0.6 : q.klar ? SLUT + 2 : q.gravt;
     kanal.fram.value = Math.min(mal, kanal.fram.value + IKAPP * dt);
     // Kritan försvinner under traktorn.
-    kritan.value = q.klar ? 1e4 : q.igang && q.kopplad && q.f > 0 ? Math.max(q.gravt, q.f - 1.2) : 0.6;
+    kritan.value = q.klar ? (q.proppad ? q.stopp : 1e4) : q.igang && q.f > 0 ? Math.max(q.gravt, q.f - 1.2) : 0.6;
     const vm = q.klar && q.vatten >= q.kanal!.langd - 0.01 ? SLUT + 4 : Math.max(1, Math.min(q.vatten, kanal.fram.value - 0.6));
     if (!vat.value) vat.value = vm;
     const fore = vat.value;
     vat.value += klam(vm - vat.value, -40 * dt, 8 * dt);
-    forsar.value += ((vat.value - fore > 0.5 * dt ? 1 : 0) - forsar.value) * Math.min(1, dt * 4);
+    // Vid jordhögen skvalpar det, för vattnet vill vidare.
+    const damt = q.klar && q.proppad && vat.value > q.stopp - 0.1;
+    forsar.value += ((vat.value - fore > 0.5 * dt ? 1 : damt ? 0.55 + Math.sin(tiden.value * 5) * 0.25 : 0) - forsar.value) * Math.min(1, dt * 4);
     vada(dt);
+    utlopp.jamn.value = mjuk(0.86, 1, q.dike);
     if (!grupp.visible) return;
     // Stänk där strålen landar i dammen, framför vattnet medan det rinner och där det faller ner i diket.
     if ((stank -= dt) < 0) {
       stank = 0.16;
       vy.puff(rx, YTA + 0.1, rz, Math.random() < 0.5 ? '#e4f9fd' : '#c3ebfa', 1, 1.5);
-      if (q.klar && vat.value > SLUT + 1 && q.dike < 1) vy.puff(ex + (Math.random() - 0.5) * 1.2, ytan() + 0.15, rand - 1.1, '#e4f9fd', 2, 2.4);
+      if (q.klar && vat.value > SLUT + 1 && q.dike < 1) vy.puff(ex + (Math.random() - 0.5) * 2.6, ytan() + 0.15, rand - 1.1, '#e4f9fd', 2, 2.4);
     }
-    if ((skvatt -= dt) > 0 || vat.value > SLUT || forsar.value < 0.4) return;
-    skvatt = 0.09;
-    const [x, z] = vid(vat.value);
-    vy.puff(x, 0, z, Math.random() < 0.5 ? '#e4f9fd' : '#9fdcf5', 1, 1.8);
+    if ((skvatt -= dt) > 0 || vat.value > SLUT || (forsar.value < 0.4 && !damt)) return;
+    skvatt = damt ? 0.2 : 0.09;
+    const [x, z] = vid(vat.value - (damt ? 0.7 : 0));
+    vy.puff(x + (damt ? (Math.random() - 0.5) * 1.1 : 0), 0, z, Math.random() < 0.5 ? '#e4f9fd' : '#9fdcf5', 1, damt ? 2.4 : 1.8);
   });
 
   /** Hundarna går ner i kanalen och vadar över den, så att tassarna är i vattnet och inte ovanpå. */
@@ -104,17 +112,19 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.96,.99,1.),clamp(skum,0.,1.)*.85);`,
   function ytan() {
     return DIKE.torrt + (DIKE.fullt - DIKE.torrt) * q.dike;
   }
+  const annars = vy.vattenyta;
+  vy.vattenyta = (x, z) => (Math.abs(z - bro.z) < bro.d / 2 + 2 ? ytan() : annars(x, z));
 
   /** Flotten av halm ligger på sniskan på dikets botten och lyfts av vattnet. */
   function flotten() {
-    const g = new THREE.Group(), balar: G[] = [], lost: G[] = [], { b, d } = bro, nx = 2, nz = 4;
+    const g = new THREE.Group(), balar: G[] = [], lost: G[] = [], { b, d } = bro, nx = Math.round(b / 2.6), nz = 4;
     for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
       const n = i * 4 + k, bb = b / nx - 0.08, bd = d / nz - 0.1, h = 0.8, lagg = (g: G) => pa(g, (i - (nx - 1) / 2) * (b / nx), -h / 2 - slump(n, 3) * 0.03, (k - (nz - 1) / 2) * (d / nz), [0, (slump(n, 5) - 0.5) * 0.05, 0]);
       balar.push(lagg(fyrbal(bb, h, bd, n)), ...halmband(bb, h, bd).map((g) => intehalm(lagg(g))));
       lost.push(...losa(bb * 0.5, 0.1, n, 9).map((g) => lagg(g.translate(0, h / 2 - 0.05, 0))));
     }
-    for (const s of [-1, 0, 1]) balar.push(intehalm(pa(cyl(0.26, 0.28, d + 0.9, (_x, y) => (Math.abs(y) > d / 2 + 0.4 ? '#e8c79a' : '#8a5a34'), 14), s * (b / 2 - 0.5), -1.02, 0, [P / 2, 0, 0])));
-    for (const s of [-1, 1]) for (const t of [-1, 1]) balar.push(intehalm(pa(ring(0.33, 0.06, '#c8503a'), t * (b / 2 - 0.5), -1.02, s * (d / 2 + 0.1))));
+    for (const s of nx > 1 ? [-1, 0, 1] : [-1, 1]) balar.push(intehalm(pa(cyl(0.26, 0.28, d + 0.9, (_x, y) => (Math.abs(y) > d / 2 + 0.4 ? '#e8c79a' : '#8a5a34'), 14), s * (b / 2 - 0.45), -1.02, 0, [P / 2, 0, 0])));
+    for (const s of [-1, 1]) for (const t of [-1, 1]) balar.push(intehalm(pa(ring(0.33, 0.06, '#c8503a'), t * (b / 2 - 0.45), -1.02, s * (d / 2 + 0.1))));
     g.add(sak(ihop(balar), 0.045, halmfarg), new THREE.Mesh(ihop(lost), malat));
     vy.lagg(g, bro.x, bro.topp, bro.z);
     vy.bitar.at(-1)!.d = d + 2;
@@ -138,9 +148,10 @@ function riktning(vid: Vid, s: number): P2 {
   const [ax, az] = vid(s - 0.25), [bx, bz] = vid(s + 0.25), l = Math.hypot(bx - ax, bz - az) || 1;
   return [(bx - ax) / l, (bz - az) / l];
 }
-/** En yta längs vägen, där varje hörn vet hur långt in det ligger. Färgen är mjuk mellan hörnen. */
-function langs(vid: Vid, bitar: number[], tvar: (s: number) => P2[], farg: (kol: number) => string) {
-  const k = tvar(bitar[0]).length, rader = bitar.map((s): P3[] => { const [x, z] = vid(s), [dx, dz] = riktning(vid, s); return tvar(s).map(([u, y]) => [x - dz * u, y, z + dx * u]); });
+/** En yta längs vägen, där varje hörn vet hur långt in det ligger. Färgen är mjuk mellan hörnen. De sista metrarna viker sig efter strandlinjen. */
+function langs(vid: Vid, bitar: number[], tvar: (s: number) => P2[], farg: (kol: number) => string, strandz: Strand) {
+  const slut = kanal.slut.value, [ex, ez] = vid(slut), [ax, az] = riktning(vid, slut);
+  const k = tvar(bitar[0]).length, rader = bitar.map((s): P3[] => { const [x, z] = vid(s), [dx, dz] = riktning(vid, s), t = mjuk(slut - 1.7, slut, s); return tvar(s).map(([u, y]) => [x - dz * u, y, z + dx * u + (strandz(ex - az * u) - ez - ax * u) * t]); });
   const g = hud(rader, false, false), c = new Float32Array(bitar.length * k * 3), b = new Float32Array(bitar.length * k), f = new THREE.Color();
   bitar.forEach((s, i) => { for (let j = 0; j < k; j++) (b[i * k + j] = s), f.set(farg(j)).toArray(c, (i * k + j) * 3); });
   return g.setAttribute('color', new THREE.BufferAttribute(c, 3)).setAttribute('bit', new THREE.BufferAttribute(b, 1)).toNonIndexed();
@@ -151,19 +162,20 @@ const rundning = (s: number) => { const r = kanalbredd(0); return s >= 0 ? 1 : M
 const BAKOM = -kanalbredd(0) + 0.02;
 
 /** Kanalen: en ränna med sluttande väggar mellan två vallar av uppvänd jord, och en tecknad kant ytterst och vid vattnet. */
-function rannan(vid: Vid, slut: number) {
+function rannan(vid: Vid, slut: number, strandz: Strand) {
   const FARG = ['#2f1a12', '#94623a', '#bd8754', '#8a5a34', '#3a2115', '#3a2115', '#5d3a22', '#7a4c2b'];
   const v = (s: number, r: number) => 0.82 + 0.3 * Math.sin(s * 3.1 + r * 2.4) * Math.sin(s * 1.27 + r) + 0.22 * slump(Math.round(s * 5), r + 2);
-  // Runt dammen ligger det ingen vall.
-  const vall = (s: number) => mjuk(1, 2.2, s) * (1 - mjuk(slut - 0.9, slut - 0.1, s));
+  // Runt dammen ligger det ingen vall, och mot stranden smalnar den av tills den är borta.
+  const kvar = (s: number) => 1 - mjuk(slut - 2.7, slut - 0.7, s), vall = (s: number) => mjuk(1, 2.2, s) * kvar(s);
   const bitar = [...trappa(BAKOM, 0, 0.12).slice(0, -1), ...trappa(0, slut + 0.02, 0.2)];
   const g = langs(vid, bitar, (s) => {
-    const w = kanalbredd(s) * rundning(s), h = Math.max(0.16, vall(s)), sida = (r: number): P2[] => [[r * (w + 0.6 + 0.08 * v(s, r)), -0.02], [r * (w + 0.46 + 0.08 * v(s, r)), 0.032 + 0.06 * v(s, r) * h], [r * (w + 0.29), 0.034 + 0.25 * v(s, r + 0.4) * h], [r * (w + 0.13), 0.034 + 0.19 * v(s, r + 0.8) * h], [r * (w + 0.075), 0.016], [r * (w - 0.02), 0.014], [r * Math.max(0, w - 0.08), YTA - 0.03], [r * Math.max(0, w - 0.27), BOTTEN + 0.03]];
-    return [...sida(1), [0, BOTTEN], ...sida(-1).reverse()] as P2[];
-  }, (k) => FARG[Math.min(k, 16 - k)] ?? '#6b4226');
+    const w = kanalbredd(s) * rundning(s), h = Math.max(0.16 * kvar(s), vall(s)), b = 0.12 + 0.88 * kvar(s), yta = kanalyta(s), botten = kanalbotten(s);
+    const sida = (r: number): P2[] => [[r * (w + 0.075 + (0.525 + 0.08 * v(s, r)) * b), -0.02], [r * (w + 0.075 + (0.385 + 0.08 * v(s, r)) * b), 0.018 + (0.014 + 0.06 * v(s, r) * h) * b], [r * (w + 0.075 + 0.215 * b), 0.018 + (0.016 + 0.25 * v(s, r + 0.4) * h) * b], [r * (w + 0.075 + 0.055 * b), 0.018 + (0.016 + 0.19 * v(s, r + 0.8) * h) * b], [r * (w + 0.075), 0.016], [r * (w - 0.02), 0.014], [r * Math.max(0, w - 0.08), yta - 0.03], [r * Math.max(0, w - 0.27), botten + 0.03]];
+    return [...sida(1), [0, botten], ...sida(-1).reverse()] as P2[];
+  }, (k) => FARG[Math.min(k, 16 - k)] ?? '#6b4226', strandz);
   // Jordklumpar som har rullat åt sidan, som små runda kokor.
   const klump: G[] = [];
-  for (let s = 1.6; s < slut - 0.6; s += 0.34) for (const r of [-1, 1]) {
+  for (let s = 1.6; s < slut - 2; s += 0.34) for (const r of [-1, 1]) {
     if (slump(s, r) < 0.35 || vall(s) < 0.6) continue;
     const [x, z] = vid(s), [dx, dz] = riktning(vid, s), ut = slump(s, r + 3) ** 1.6, u = r * (HALV + 0.22 + ut * 0.9), R = 0.05 + slump(r, s) * 0.08 * (1.3 - ut);
     const q = pa(farga(new THREE.IcosahedronGeometry(R, 0), (_x, y) => (y > R * 0.3 ? '#b98350' : y > -R * 0.4 ? '#8a5a34' : '#4f3020')), x - dz * u, Math.abs(u) < HALV + 0.4 ? 0.24 - (Math.abs(u) - HALV - 0.22) * 0.5 : R * 0.6, z + dx * u, [s, s * 2, 0], [1.25, 0.8, 1]);
@@ -172,13 +184,13 @@ function rannan(vid: Vid, slut: number) {
   return ihop([g, ...klump]);
 }
 /** Vattenytan i kanalen, precis lika bred som plogen. */
-function rannil(vid: Vid, slut: number) {
-  const g = langs(vid, [...trappa(BAKOM, 0, 0.12).slice(0, -1), ...trappa(0, slut + 0.05, 0.3)], (s) => { const b = Math.max(0.01, kanalbredd(s) * rundning(s) - 0.055); return [[b, YTA], [b * 0.4, YTA + 0.01], [-b * 0.4, YTA + 0.01], [-b, YTA]]; }, () => '#fff');
+function rannil(vid: Vid, slut: number, strandz: Strand) {
+  const g = langs(vid, [...trappa(BAKOM, 0, 0.12).slice(0, -1), ...trappa(0, slut - 3.6, 0.3).slice(0, -1), ...trappa(slut - 3.6, slut + 0.02, 0.15)], (s) => { const b = Math.max(0.01, kanalbredd(s) * rundning(s) - 0.055), y = kanalyta(s); return [[b, y], [b * 0.4, y + 0.01], [-b * 0.4, y + 0.01], [-b, y]]; }, () => '#fff', strandz);
   return tvars(g, 4);
 }
-/** Från åkerns kant och ner på dikets botten. */
-function fall(x: number, z: number, start: number) {
-  const ner = Array.from({ length: 12 }, (_, i): P3[] => { const t = i / 11; return [0.8, 0.3, -0.3, -0.8].map((u) => [x + u * (1 - t * 0.12), YTA + 0.01 - t * t * 2.35, z + 0.05 - t * 1.05]); });
+/** Från åkerns kant och ner på dikets botten, lika brett som mynningen. */
+function fall(x: number, strandz: Strand, start: number) {
+  const b = kanalbredd(start) - 0.055, ner = Array.from({ length: 12 }, (_, i): P3[] => { const t = i / 11; return [b, b * 0.4, -b * 0.4, -b].map((u) => [x + u * (1 - t * 0.1), kanalyta(start) + 0.005 - t * t * 2.05, strandz(x + u) + 0.02 - t * 1.05]); });
   const g = hud(ner, false, false), n = g.attributes.position.count;
   g.setAttribute('bit', new THREE.BufferAttribute(Float32Array.from({ length: n }, (_, i) => start + Math.floor(i / 4) * 0.22), 1));
   return tvars(farga(g, '#fff'), 4);

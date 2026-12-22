@@ -3,17 +3,30 @@ import type { Handelse } from '../regler/varld';
 /** Alla ljud utom musiken skapas här. */
 let ctx: AudioContext | null = null;
 let ut: GainNode;
-for (const h of ['pointerdown', 'keydown'])
-  addEventListener(h, () => {
-    if (!ctx) {
-      ctx = new AudioContext();
-      ut = ctx.createGain();
-      ut.gain.value = 0.6;
-      // Håller ihop ljudet när mycket låter samtidigt.
-      ut.connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
-    }
-    if (ctx.state !== 'running') void ctx.resume().catch(() => {});
+/** Webbläsaren släpper bara fram ljud när någon har tryckt. Då måste både ljudet och musiken sättas igång i samma tryck. */
+function vackLjudet() {
+  if (!ctx) {
+    ctx = new AudioContext();
+    ut = ctx.createGain();
+    ut.gain.value = 0.6;
+    // Håller ihop ljudet när mycket låter samtidigt.
+    ut.connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
+  }
+  if (document.hidden) return;
+  if (ctx.state !== 'running') void ctx.resume().catch(() => {});
+  spelaMusiken();
+}
+// Testerna av scenerna läser filen utan webbläsare.
+if (typeof document !== 'undefined') {
+  // På en pekskärm räknas trycket först när fingret lyfts, inte när det landar.
+  for (const h of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(h, vackLjudet, { capture: true, passive: true });
+  // Syns inte spelet ska det inte höras heller.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return ctx ? vackLjudet() : undefined;
+    musiken?.ljud.pause();
+    void ctx?.suspend().catch(() => {});
   });
+}
 
 function tonen(fran: number, till: number, langd: number, o: { typ?: OscillatorType; styrka?: number; om?: number } = {}) {
   if (ctx?.state !== 'running') return;
@@ -78,23 +91,36 @@ function voff(liten: boolean, om = 0, styrka = 1) {
 }
 /** Musikens styrka mot allt annat, och skallens. */
 const MUSIK = 1.75, SKALL = 0.55;
-/** Trädgårdens musik. Startar först när någon har tryckt på något, som webbläsaren kräver. */
-let musiken: { ljud: HTMLAudioElement; niva: GainNode; mal: number } | null = null;
-function musik(mal: number) {
-  if (ctx?.state !== 'running' || (!musiken && !mal)) return;
+/** Musiken börjar på startskärmen och spelar hela vägen. dov: den hörs inifrån huset, som genom en stängd dörr. */
+let musiken: { ljud: HTMLAudioElement; niva: GainNode; ton: BiquadFilterNode } | null = null;
+const lat = { styrka: 0, dov: false }, OPPEN = 19000, DOV = 520;
+function spelaMusiken() {
+  if (!ctx || (!musiken && !lat.styrka)) return;
   if (!musiken) {
-    const a = new Audio(new URL('../ljud/hive-and-seek.m4a', import.meta.url).href), niva = ctx.createGain();
+    const a = new Audio(new URL('../ljud/hive-and-seek.m4a', import.meta.url).href), niva = ctx.createGain(), ton = ctx.createBiquadFilter();
     a.loop = true;
     niva.gain.value = 0;
-    ctx.createMediaElementSource(a).connect(niva).connect(ctx.destination);
-    musiken = { ljud: a, niva, mal: 0 };
+    ton.type = 'lowpass';
+    ton.frequency.value = lat.dov ? DOV : OPPEN;
+    ctx.createMediaElementSource(a).connect(ton).connect(niva).connect(ctx.destination);
+    musiken = { ljud: a, niva, ton };
+    stallMusiken();
   }
-  if (musiken.mal !== mal) {
-    musiken.mal = mal;
-    musiken.niva.gain.setTargetAtTime(mal * MUSIK, ctx.currentTime, 0.8);
+  if (lat.styrka && musiken.ljud.paused) void musiken.ljud.play().catch(() => {});
+}
+function stallMusiken() {
+  if (!ctx || !musiken) return;
+  musiken.niva.gain.setTargetAtTime(lat.styrka * MUSIK, ctx.currentTime, 0.8);
+  musiken.ton.frequency.setTargetAtTime(lat.dov ? DOV : OPPEN, ctx.currentTime, lat.dov ? 0.25 : 0.7);
+}
+function musik(styrka: number, dov = false) {
+  if (lat.styrka !== styrka || lat.dov !== dov) {
+    Object.assign(lat, { styrka, dov });
+    stallMusiken();
   }
-  if (mal && musiken.ljud.paused) void musiken.ljud.play().catch(() => {});
-  if (!mal && musiken.niva.gain.value < 0.005) musiken.ljud.pause();
+  if (ctx?.state !== 'running') return;
+  if (styrka) spelaMusiken();
+  else if (musiken && musiken.niva.gain.value < 0.005) musiken.ljud.pause();
 }
 /** Traktorns motor: ett mjukt dunkande som stiger i ton med varvet. Styrkan 0 stänger av den. */
 let motorn: { q: OscillatorNode[]; niva: GainNode; takt: OscillatorNode } | null = null;
@@ -123,6 +149,8 @@ function motor(varv: number, styrka: number) {
 }
 export const ljud = {
   musik,
+  /** Försöker utan tryck. Det går i webbläsare som redan litar på sidan, till exempel när man kommer tillbaka till startskärmen. */
+  prova: vackLjudet,
   motor,
   /** Nosen drar in luft. */
   snus: (om = 0) => brus(0.13, 2600, 0.16, om),
@@ -229,6 +257,10 @@ export function spelaHandelse(h: Handelse, liten: boolean) {
     rulla: () => (tonen(260, 90, 0.3, { typ: 'sine', styrka: 0.3 }), brus(0.35, 600, 0.45), tonen(140, 320, 0.2, { typ: 'sine', styrka: 0.22, om: 0.3 }), brus(0.2, 2400, 0.25, 0.62)),
     // Stenen mullrar fram och är till sist ur vägen.
     rullar: () => (brus(0.3, 240, 0.7), tonen(62, 48, 0.26, { typ: 'sine', styrka: 0.3 })),
+    // Stenen vickar på kanten så att jorden rasar, slår i vattnet med ett djupt plums och lägger sig på botten medan det bubblar.
+    kantar: () => ([0, 0.09, 0.2, 0.34, 0.5].forEach((om, i) => brus(0.07, 2300 - i * 260, 0.2, om)), tonen(96, 70, 0.5, { typ: 'triangle', styrka: 0.22 })),
+    stenplask: () => (tonen(150, 38, 0.55, { typ: 'sine', styrka: 0.95 }), brus(0.5, 520, 1), brus(0.95, 1900, 0.5, 0.05), [0.5, 0.62, 0.71, 0.86, 1.05].forEach((om, i) => tonen(900 - i * 90, 520, 0.05, { typ: 'sine', styrka: 0.1, om }))),
+    stenbotten: () => (tonen(74, 44, 0.3, { typ: 'sine', styrka: 0.5 }), [0.12, 0.3, 0.42, 0.66, 0.95].forEach((om, i) => tonen(190 + i * 24, 430 + i * 30, 0.09, { typ: 'sine', styrka: 0.13, om }))),
     undan: () => (ljud.duns(0.45), [330, 494].forEach((q, i) => tonen(q, q, 0.22, { styrka: 0.15, om: 0.1 + i * 0.1 }))),
     // Moroten lossnar med ett plopp.
     skott: () => (tonen(150, 980, 0.17, { typ: 'sine', styrka: 0.45 }), brus(0.3, 1300, 0.5), [659, 880, 1175].forEach((q, i) => tonen(q, q, 0.2, { styrka: 0.13, om: 0.16 + i * 0.08 }))),
@@ -259,9 +291,8 @@ export function spelaHandelse(h: Handelse, liten: boolean) {
     // Gungbrädan slår i marken, och den som kastas i väg visslar genom luften.
     vipp: () => (tonen(210, 95, 0.12, { typ: 'triangle', styrka: 0.4 }), brus(0.09, 700, 0.5), brus(0.05, 2200, 0.25, 0.12)),
     vippkast: () => tonen(260, 1150, 0.5, { typ: 'sine', styrka: 0.34 }),
-    // Maskinerna: motorn hostar igång, redskapet klickar fast i kådan, och varje jobb har sitt eget ljud.
+    // Maskinerna: motorn hostar igång, och varje jobb har sitt eget ljud.
     motor: () => (ljud.host(0.8), setTimeout(() => ljud.host(1), 230), setTimeout(() => ljud.host(1.25), 420), setTimeout(ljud.pigg, 700)),
-    koppla: () => (tonen(180, 420, 0.16, { typ: 'sine', styrka: 0.3 }), brus(0.05, 2600, 0.5, 0.16), tonen(620, 580, 0.14, { typ: 'triangle', styrka: 0.25, om: 0.16 }), brus(0.08, 900, 0.5, 0.18)),
     tuta: ljud.tuta,
     byt: () => [440, 587, 740].forEach((q, i) => tonen(q, q * 1.03, 0.14, { styrka: 0.16, om: i * 0.09 })),
     nekad: () => (tonen(196, 174, 0.16, { typ: 'triangle', styrka: 0.16 }), tonen(174, 156, 0.2, { typ: 'triangle', styrka: 0.16, om: 0.18 })),
@@ -272,12 +303,17 @@ export function spelaHandelse(h: Handelse, liten: boolean) {
     rorlagt: () => (ljud.duns(0.6), tonen(280, 262, 0.5, { typ: 'triangle', styrka: 0.3 }), [392, 587].forEach((q, i) => tonen(q, q, 0.22, { styrka: 0.14, om: 0.22 + i * 0.1 }))),
     fara: () => [392, 494, 587].forEach((q, i) => tonen(q, q, 0.2, { styrka: 0.14, om: i * 0.08 })),
     ryck: () => (brus(0.3, 320, 0.9), tonen(75, 45, 0.4, { typ: 'sawtooth', styrka: 0.2 }), tonen(240, 420, 0.25, { typ: 'triangle', styrka: 0.18, om: 0.18 })),
-    lyfte: () => (tonen(70, 140, 0.7, { typ: 'sawtooth', styrka: 0.16 }), brus(0.4, 420, 0.6)),
+    jordtipp: () => (brus(0.6, 620, 0.8), brus(0.4, 300, 0.7, 0.1), ljud.duns(0.4)),
     maskinklar: () => (ljud.tuta(), [523, 659, 784, 1047].forEach((q, i) => tonen(q, q, 0.34, { styrka: 0.18, om: 0.3 + i * 0.12 }))),
+    // Den sista jordväggen ger vika: ett dovt ras, och sedan forsar vattnet igenom.
+    brister: () => (ljud.duns(0.9), brus(0.35, 420, 1), brus(1.3, 1500, 0.55, 0.08), brus(0.9, 3000, 0.22, 0.2), [0.3, 0.42, 0.56, 0.74].forEach((om, i) => tonen(260 + i * 60, 520 + i * 80, 0.1, { typ: 'sine', styrka: 0.14, om })), [523, 784].forEach((q, i) => tonen(q, q, 0.26, { styrka: 0.14, om: 0.16 + i * 0.1 }))),
     // Vattnet är framme och flotten gungar loss.
     flotte: () => (brus(0.9, 900, 0.55), tonen(150, 70, 0.4, { typ: 'sine', styrka: 0.35 }), [0.4, 0.8, 1.3].forEach((om) => tonen(320, 210, 0.15, { typ: 'sine', styrka: 0.14, om })), [523, 659, 880].forEach((q, i) => tonen(q, q, 0.26, { styrka: 0.15, om: 0.35 + i * 0.1 }))),
     kross: () => (brus(0.28, 2200, 0.65), brus(0.2, 900, 0.6, 0.03), ljud.duns(0.35)),
-    stopp: () => (ljud.duns(1), brus(0.7, 900, 0.35, 0.05), tonen(70, 40, 0.4, { typ: 'sine', styrka: 0.4 })),
+    svep: () => (tonen(70, 130, 0.75, { typ: 'sawtooth', styrka: 0.07 }), brus(0.32, 700, 0.5, 0.72), brus(0.2, 1500, 0.35, 0.84)),
+    small: () => (ljud.duns(1.4), brus(0.26, 420, 1), tonen(92, 44, 0.5, { typ: 'sine', styrka: 0.6 }), tonen(210, 96, 0.42, { typ: 'triangle', styrka: 0.24, om: 0.04 }), setTimeout(ljud.pigg, 380)),
+    // Pumpan smäller in i trädet: en tung duns, skalet som knäcks och ett blött klafs.
+    spricker: () => (ljud.duns(1.2), brus(0.09, 2600, 1, 0.02), brus(0.07, 1700, 0.9, 0.12), tonen(120, 42, 0.5, { typ: 'sine', styrka: 0.5 }), brus(0.45, 520, 0.9, 0.16), tonen(300, 90, 0.22, { typ: 'sine', styrka: 0.3, om: 0.2 }), brus(1.1, 3200, 0.16, 0.3)),
     // Fåren: de bräker i mun på varandra, luckan smäller i, och för varje får som är inne stiger tonen.
     farskutt: () => setTimeout(() => ljud.ba(1.1 + (h.nr ?? 0) * 0.07), (h.nr ?? 0) * 90 + Math.random() * 60),
     farvaken: () => (tonen(900, 1700, 0.08, { typ: 'sine', styrka: 0.25 }), setTimeout(() => ljud.ba(0.85), 160)),

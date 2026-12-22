@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
 import { boll, farga, hud, ror, slump } from './former';
+import { vagen } from './aker';
 import type { Pensel } from './varldsvy';
 
 /** Bokar: släta grå stammar med rötter som greppar om marken, och ett tak av löv. */
@@ -37,12 +38,24 @@ export function lovtuva(r: number, n: number, [mork, mitt, ljus]: readonly strin
   }
   return farga(g, (x, y, z) => { const q = y / (r * hojd) + (brus((x / r) * 3.4 + n, (y / r) * 3.4, (z / r) * 3.4) - 0.5) * 1.1; return c.set(q > 0.42 ? ljus : q > -0.2 ? mitt : mork); });
 }
-/** Skogskanten i slutet av Traktoråkern. Träden blir tätare bortåt, och mitt i gapar en öppning. Runt `fri` flyttas de utåt, så att pumpan får plats. */
-export function skogskanten({ stort }: Pensel, z0: number, z1: number, H: number, fri?: [x: number, z: number, r: number]) {
-  const LOV = ['#3f7d45', '#5c9c4e', '#8abb58'], lagg = (z: number, x: number, g: G[]) => stort(z, ...g.map((q) => q.translate(x, 0, z)));
-  for (let z = z0, n = 0; z > z1 - 22; z -= 3.7, n++) for (const s of [-1, 1]) for (const rad of [0, 1]) {
-    const bakom = z < z1 - 3, x0 = s * (bakom ? 3.4 + slump(n, s + rad) * 3.2 + rad * 5.4 : H + 1.4 + slump(n, s) * 1.8 + rad * 5.2), r = 0.62 + slump(n, s + 2 + rad) * 0.42, h = 11 + slump(n, 5 + rad) * 4, pz = z - rad * 1.7, tatt = !!fri && Math.abs(pz - fri[1]) < fri[2] + 0.8 && x0 > 0, x = tatt ? Math.max(x0, fri[0] + fri[2] + 0.7 + rad * 4) : x0;
+/** Skogskanten i slutet av Traktoråkern. Träden blir tätare bortåt, och mitt i gapar en öppning där vägen går in. `gang` är hur bred den är, var den grova boken står som pumpan smäller in i, och det som ska stå i solen. Vägen svänger förbi den. */
+export function skogskanten({ stort }: Pensel, z0: number, z1: number, H: number, gang?: { halv: number; stopp: number; sol: [x: number, z: number] }) {
+  const LOV = ['#3f7d45', '#5c9c4e', '#8abb58'], lagg = (z: number, x: number, g: G[]) => stort(z, ...g.map((q) => q.translate(x, 0, z))), slut = gang ? gang.stopp - 15 : z1 - 22;
+  for (let z = z0, n = 0; z > slut; z -= 3.7, n++) for (const s of [-1, 1]) for (const rad of [0, 1]) {
+    const bakom = z < z1 - 3, r = 0.62 + slump(n, s + 2 + rad) * 0.42, h = 11 + slump(n, 5 + rad) * 4, pz = z - rad * 1.7;
+    // Framför den stora boken är det en glänta, där pumpans halvor får plats. Bortom den smalnar gången av längs vägen, så att det blir mörkt mellan träden.
+    const fri = !gang ? 3.4 : pz < gang.stopp - 2.5 ? 2.9 : pz < gang.stopp + 12 ? gang.halv + 5.4 : gang.halv + r * 1.9, x = (gang && bakom ? vagen(pz)[0] : 0) + s * (bakom ? fri + slump(n, s + rad) * 2.6 + rad * 5.4 : H + 1.4 + slump(n, s) * 1.8 + rad * 5.2);
+    // Solen kommer snett framifrån från vänster. Lövverket som skulle skugga fyndet får inte växa där.
+    if (gang && (Math.hypot(x + s - (gang.sol[0] - 5), pz - (gang.sol[1] + 4.4)) < 8 || Math.hypot(x, pz - gang.stopp) < 3.2)) continue;
     lagg(pz, x, bokstam(h, r, n * 4 + s + rad * 2, undefined, rad ? 0.65 : 0.9));
     lagg(pz, x + s, lovverk(3.1 + slump(n, rad + 3), n + rad + s, LOV, rad ? 9 : 11).map((g) => g.translate(0, h - 1.2, 0)));
   }
+  if (gang) lagg(gang.stopp, 0, storboken(LOV));
 }
+/** Den tjocka gamla boken som pumpan smäller in i, med ett märke i barken där den träffade. */
+export const storboken = (lov: readonly string[], ton?: string): G[] => [
+  ...bokstam(15, 1.5, 61, ton, 1.25),
+  ...[[-2.6, 11.6, 0.4, 3.4], [2.7, 12.2, -0.2, 3.7], [0.2, 14.2, 0.6, 4]].flatMap(([x, y, z, R], i) => lovverk(R, 7 + i, lov, 11).map((g) => g.translate(x, y, z))),
+  // Två grova grenar upp i kronan.
+  ...[-1, 1].map((s) => ror([[s * 0.4, 7.4, 0.1], [s * 1.5, 9, 0.3], [s * 2.6, 10.8, 0.4], [s * 3.2, 12.4, 0.4]], 0.42, ton ?? '#9fadaa', 9, 8)),
+];

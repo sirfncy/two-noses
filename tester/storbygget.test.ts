@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { INST } from '../src/installningar';
 import { kanterna, lostaFore, skalX } from '../src/regler/bana';
 import { Kompis } from '../src/regler/kompis';
-import type { MaskinLage } from '../src/regler/maskiner';
+import { LADA, type MaskinLage } from '../src/regler/maskiner';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Sparat, Varld } from '../src/regler/varld';
 import { HYLLA } from '../src/varldar/delar';
@@ -73,6 +73,44 @@ test('kompisen spelar sin del med en spelare som bara gör sin egen', async () =
     expect(Math.max(...Object.values(langst))).toBeLessThan(60);
   }
 }, 60000);
+test('pumpan sitter djupt i jorden tills traktorn drar, och rullar först när grävmaskinen slår till', async () => {
+  const b = storbygget.rull!, spar = { grop: 0, dragen: 1, small: 0, sidled: 0, innan: 0 };
+  await spela({ sparat: skal(3), sekunder: 120, till: (v) => v.rull.rullar && v.rull.z < b.hinder[0].z - b.r + 0.3, varje: (v) => {
+    const q = v.rull, traktor = v.maskin(b.efter);
+    // Grävmaskinen och hjullastaren tar bara bort jord. Pumpan ligger kvar där den ligger.
+    if (!traktor.igang) spar.grop = Math.max(spar.grop, q.y / b.r + 1.36);
+    if (traktor.klar && !q.rullar) (spar.dragen = Math.min(spar.dragen, 1 + q.y)), (spar.innan = Math.max(spar.innan, Math.abs(q.z - b.z)));
+    for (const h of v.handelser.splice(0)) if (h.typ === 'small') spar.small++, expect(q.rullar).toBe(true);
+    // Rakt fram ut ur pumplandet.
+    if (q.rullar) spar.sidled = Math.max(spar.sidled, Math.abs(q.x - b.x));
+  } });
+  expect(spar).toEqual({ grop: expect.closeTo(0), dragen: 1, small: 1, innan: 0, sidled: expect.closeTo(0, 0) });
+});
+test('pumpan kör in i trädet och går itu, och först sedan hittar de stöveln', async () => {
+  const hande: string[] = [], v = await paPumpan(-366), k = [new Kompis(true), new Kompis(true)];
+  for (let n = 0; n < 60 * 60 && !v.klar; n++) {
+    v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+    for (const h of v.handelser.splice(0)) if (['spricker', 'sak', 'yl'].includes(h.typ)) hande.push(h.typ);
+  }
+  expect([v.klar, hande]).toEqual([true, ['spricker', 'sak', 'yl']]);
+  expect(Math.hypot(v.rull.x - storbygget.rull!.vila[0], v.rull.z - storbygget.rull!.vila[1])).toBeLessThan(0.1);
+  // Stöveln står fritt, bredvid pumpans väg.
+  const { x, z } = storbygget.sak!;
+  expect(Math.abs(x)).toBeGreaterThan(5);
+  expect(z).toBeLessThan(storbygget.rull!.slut);
+});
+test('inga ben ligger under maskinerna, och inga grodor bor på åkern', async () => {
+  const v = await skapa();
+  expect(storbygget.hyss.filter((h) => h.typ === 'groda')).toEqual([]);
+  for (const q of v.maskiner) for (const [mx, mz, vinkel] of [[q.m.x, q.m.z, q.m.vinkel], q.m.slut ?? [q.m.x, q.m.z, q.m.vinkel]]) {
+    const [fram, bak, halv] = LADA[q.m.typ], s = Math.sin(vinkel), c = Math.cos(vinkel);
+    for (const [n, g] of storbygget.godis.entries()) {
+      const dx = g.x - mx, dz = g.z - mz, langs = dx * s + dz * c, tvars = dx * c - dz * s;
+      // Det som maskinen själv plockar på vägen och det i jordhögar räknas inte.
+      expect({ id: q.m.id, n, under: !g.jord && langs > -bak && langs < fram && Math.abs(tvars) < halv && Math.abs(g.y) < 2 }).toEqual({ id: q.m.id, n, under: false });
+    }
+  }
+});
 test('pumpan rullar ända fram till skogskanten', async () => {
   const v = await paPumpan(storbygget.rull!.hinder.at(-1)!.z + 26), k = [new Kompis(true), new Kompis(true)];
   for (let n = 0; n < 60 * 40 && !v.klar; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
@@ -150,26 +188,42 @@ async function ombord(n = 0) {
 const styr = (v: Varld, kor: 0 | 1, a: Partial<Styrning>, b: Partial<Styrning>, sek: number) => {
   for (let n = 0; n < sek * 60; n++) { const s = [{ ...STILLA, ...(kor ? b : a) }, { ...STILLA, ...(kor ? a : b) }]; v.steg([s[0], s[1]]); }
 };
-test('motorn behöver skallet och redskapet klibbet, och utan båda går det inte att hoppa upp', async () => {
+test('hundarna hoppar upp med knappen, och maskinen startar först när båda sitter där', async () => {
   for (const forst of [0, 1] as const) {
     const v = await skapa(), q = v.maskiner[0], andra = forst ? 0 : 1;
     const steg = (i: number, s: Styrning) => { const a = [STILLA, STILLA]; a[i] = s; v.steg([a[0], a[1]]); };
-    for (let n = 0; n < 200; n++) steg(forst, mot(v, forst, -5, -8.5));
-    expect(v.hundar[forst].ombord).toBe('');
+    const fram = (i: 0 | 1) => { for (let n = 0; n < 200; n++) steg(i, mot(v, i, ...q.uppstig(i))); };
+    fram(forst);
+    // Att stå vid den räcker inte, det är knappen som gör det. Då skäller ingen.
+    expect([v.hundar[forst].ombord, v.handling(forst)]).toEqual(['', { typ: 'stigpa', id: 'traktorn' }]);
     steg(forst, { ...STILLA, formaga: 1 });
-    expect([q.igang, q.kopplad]).toEqual([forst === v.med('skall'), forst === v.med('klibb')]);
-    for (let n = 0; n < 200; n++) steg(andra, mot(v, andra, -4, -9));
-    steg(andra, { ...STILLA, formaga: 1 });
-    expect([q.igang, q.kopplad]).toEqual([true, true]);
-    for (let n = 0; n < 90; n++) steg(forst, mot(v, forst, q.x, q.z));
-    expect(v.hundar[forst].ombord).toBe('traktorn');
+    expect([v.hundar[forst].ombord, v.hundar[forst].antalFormaga]).toEqual(['traktorn', 0]);
     // Ensam kan den inte köra, men den kommer av med hoppknappen.
     const { x, z } = q;
     for (let n = 0; n < 60; n++) steg(forst, { ...STILLA, z: -1 });
-    expect([q.x, q.z]).toEqual([x, z]);
+    expect([q.x, q.z, q.igang]).toEqual([x, z, false]);
     steg(forst, { ...STILLA, hopp: 1 });
     for (let n = 0; n < 45; n++) steg(forst, STILLA);
     expect(v.hundar[forst]).toMatchObject({ ombord: '', paMarken: true });
+    for (const i of [forst, andra] as const) {
+      fram(i);
+      steg(i, { ...STILLA, formaga: 1 });
+    }
+    for (let n = 0; n < 60; n++) steg(forst, STILLA);
+    expect(q.igang).toBe(true);
+  }
+});
+test('platserna att hoppa upp från ligger på fri mark, och knappen fungerar där vid varje maskin', async () => {
+  const v = await skapa(), b = storbygget, halv = b.bredd / 2;
+  for (const q of v.maskiner) for (const i of [0, 1] as const) {
+    const [x, z] = q.uppstig(i), r = v.typer[i].kropp.radie, fel: string[] = [];
+    if (!b.block.some((k) => k.typ === 'mark' && z < k.z + k.d / 2 - 0.8 && z > k.z - k.d / 2 + 0.8) || Math.abs(x) > halv - 0.8) fel.push('inte på marken');
+    for (const k of b.block) if (k.typ !== 'mark') { const [x0, x1, z0, z1] = kanterna(k); if (x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r) fel.push(k.typ); }
+    for (const k of b.runda) if (Math.hypot(k.x - x, k.z - z) < k.r + r) fel.push('runt');
+    for (const m of v.maskiner) if (m.kropp().some(([kx, kz, kr]) => Math.hypot(kx - x, kz - z) < kr + r)) fel.push(m.m.id);
+    // Hundarna får aldrig samma plats.
+    if (Math.hypot(x - q.uppstig(i ? 0 : 1)[0], z - q.uppstig(i ? 0 : 1)[1]) < 1.8) fel.push('för tätt');
+    expect({ id: q.m.id, i, fel }).toEqual({ id: q.m.id, i, fel: [] });
   }
 });
 /** Spaken rakt mot målet, som pilarna visar. */
@@ -266,6 +320,40 @@ test('vattnet rinner efter plogen och lyfter flotten', async () => {
   // Vattnet springer aldrig om plogen, och ingen ramlar i medan diket fylls.
   expect({ dike: q.dike, langst: langst <= 0, plums }).toEqual({ dike: 1, langst: true, plums: 0 });
 });
+test('jordhögen sist i kanalen stoppar vattnet tills båda har grävt bort sin halva', async () => {
+  const r = await spela({ till: (v) => v.maskin('traktorn').klar, sekunder: 60 }), v = r.v, q = v.maskin('traktorn'), [x, z] = q.m.propp!, T = INST.handling.proppTag;
+  for (let n = 0; n < 240; n++) v.steg([STILLA, STILLA]);
+  expect([q.vatten, q.dike, q.propp]).toEqual([q.stopp, 0, [T, T]]);
+  v.handelser.splice(0);
+  // Var och en gräver bara sin egen halva, hur många gånger den än trycker. Sedan gör knappen det den brukar.
+  const grav = (i: 0 | 1, ganger: number) => { for (let n = 0; n < ganger * 40; n++) { const s = { ...STILLA, formaga: n % 40 === 5 ? 1 : 0 }; v.steg(i ? [STILLA, s] : [s, STILLA]); } };
+  stall(v, 0, x - 2.2, z);
+  stall(v, 1, x + 2.3, z);
+  grav(0, T + 3);
+  expect([q.propp, v.handling(0).typ, v.handling(1).typ, q.dike]).toEqual([[0, T], 'formaga', 'grav', 0]);
+  grav(1, T - 1);
+  expect([q.proppad, q.vatten]).toEqual([true, q.stopp]);
+  grav(1, 1);
+  const typer = v.handelser.splice(0).map((h) => h.typ);
+  expect([q.proppad, typer.filter((t) => t === 'grav').length, typer.filter((t) => t === 'brister').length]).toEqual([false, 2 * T, 1]);
+  for (let n = 0; n < 60 * 8 && q.dike < 1; n++) v.steg([STILLA, STILLA]);
+  expect(q.dike).toBe(1);
+});
+test('jordhögen går att kliva upp på och gräva från alla håll', async () => {
+  for (let k = 0; k < 6; k++) for (const i of [0, 1] as const) {
+    const v = (await spela({ till: (v) => v.maskin('traktorn').klar, sekunder: 60 })).v, q = v.maskin('traktorn'), [x, z] = q.m.propp!, a = (k / 6) * 2 * Math.PI + 0.3, T = INST.handling.proppTag;
+    for (let n = 0; n < 200; n++) v.steg([STILLA, STILLA]);
+    stall(v, i ? 0 : 1, -4, -46);
+    stall(v, i, x + Math.sin(a) * 2.3, z + Math.max(-1.6, Math.cos(a) * 2.3));
+    let hogst = 0;
+    for (let n = 0; n < 60 * 9 && q.propp[i]; n++) {
+      const s = { ...mot(v, i, x, z), formaga: n > 60 && n % 40 === 0 ? 1 : 0 };
+      v.steg(i ? [STILLA, s] : [s, STILLA]);
+      hogst = Math.max(hogst, v.hundar[i].y);
+    }
+    expect({ k, i, kvar: q.propp[i], uppe: hogst > 0.8, T }).toEqual({ k, i, kvar: 0, uppe: true, T });
+  }
+});
 test('hjullastaren hämtar tre lass och diket blir en bro', async () => {
   const lass: string[] = [];
   const r = await spela({ sparat: skal(1), till: (v) => v.maskin('lastaren').klar, varje: (v) => { for (const h of v.handelser.splice(0)) if (h.typ === 'lass' || h.typ === 'tipp' || h.typ === 'byt') lass.push(h.typ); } });
@@ -283,6 +371,31 @@ test('pumpan rullar snabbast när båda springer, och går rakast när de styr �
   const [ihop, emot] = [await fart({ x: 1 }, { x: 1 }), await fart({ x: 1 }, { x: -1 })];
   expect(ihop.x).toBeGreaterThan(3);
   expect(Math.abs(emot.x)).toBeLessThan(0.01);
+});
+test('på pumpan får man med benen när båda styr åt samma håll, men kommer alltid fram ändå', async () => {
+  const b = storbygget.rull!, ben = storbygget.godis.map((g, n) => ({ ...g, n })).filter((g) => g.z < -272 && g.z > -370);
+  const punkter = [...ben, ...b.hinder.slice(1).map((h) => ({ x: h.x, z: h.z - 2.5 }))].sort((p, q) => q.z - p.z);
+  // Spelaren siktar på nästa ben och nästa öppning. `van` är vad den andra gör av det.
+  const aka = async (van: ((vill: number, forut: number) => number) | Kompis, egen = 1) => {
+    const v = await paPumpan(b.z), q = v.rull, minne: number[] = [];
+    Object.assign(q, { small: 1, fart: INST.rull.small });
+    for (let n = 0; n < 60 * 90 && q.rullar; n++) {
+      const m = q.fastnat > 0.15 ? b.hinder.find((h) => h.z < q.z) : punkter.find((p) => p.z < q.z), vill = m ? Math.max(-1, Math.min(1, (m.x - q.x) * 1.4)) : 0;
+      minne.push(vill);
+      v.steg([{ ...STILLA, x: vill * egen, z: -1 }, van instanceof Kompis ? van.las(v, 1) : { ...STILLA, x: van(vill, minne[Math.max(0, n - 21)]), z: -1 }]);
+    }
+    expect(q.framme).toBe(true);
+    return ben.filter((g) => v.godis.has(g.n)).length;
+  };
+  expect(ben.length).toBe(13);
+  const iTakt = await aka((v) => v), efter = await aka((_, forut) => forut);
+  expect(iTakt, 'i takt').toBeGreaterThanOrEqual(12);
+  expect(efter, 'en tredjedels sekund efter').toBeGreaterThanOrEqual(8);
+  expect(efter, 'en tredjedels sekund efter').toBeLessThan(iTakt);
+  expect(await aka(new Kompis()), 'med datorns hund').toBeGreaterThanOrEqual(12);
+  expect(await aka(() => 0), 'bara en styr').toBeLessThanOrEqual(9);
+  expect(await aka((v) => -v), 'åt var sitt håll').toBeLessThanOrEqual(5);
+  expect(await aka(() => 0, 0), 'ingen styr').toBeLessThanOrEqual(5);
 });
 test('pumpan stannar vid höbalarna, men ingen kan fastna', async () => {
   const forst = storbygget.rull!.hinder[1], v = await paPumpan(forst.z + 12, 6);

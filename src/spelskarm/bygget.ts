@@ -14,19 +14,35 @@ const P = Math.PI, klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v
 const mot = (fran: number, till: number, k: number) => fran + (till - fran) * Math.min(1, k);
 
 /** Grus: korn i grått och beige, med mörka springor. */
-const grusfarg = malatMaterial('grus', `
+const GRUS = `
 float ga=n3(vQ*2.1),gb=n3(vQ*vec3(6.5,7.5,6.5)+5.),gc=n3(vQ*vec3(12.,13.,12.)+9.),gd=n3(vQ*.7);
-vec3 gm=mix(${glsl('#a1978a')},${glsl('#cdbfa6')},smoothstep(.3,.7,ga));
-gm=mix(gm,${glsl('#efe3ca')},smoothstep(.6,.66,gb)*.9);
-gm=mix(gm,${glsl('#6f675f')},(1.-smoothstep(.3,.36,gb))*.75);
-gm=mix(gm,${glsl('#8d8a92')},smoothstep(.62,.68,gc)*.6);
-diffuseColor.rgb=gm*(.88+.24*gd);`);
+vec3 gm=mix(${glsl('#ab9f8e')},${glsl('#cdbfa6')},smoothstep(.3,.7,ga));
+gm=mix(gm,${glsl('#ebdfc6')},smoothstep(.6,.68,gb)*.7);
+gm=mix(gm,${glsl('#857a6d')},(1.-smoothstep(.28,.36,gb))*.6);
+gm=mix(gm,${glsl('#8d8a92')},smoothstep(.62,.68,gc)*.45);
+gm*=.88+.24*gd;
+`;
+const grusfarg = malatMaterial('grus', `${GRUS}diffuseColor.rgb=gm;`);
+/** Så långt från mitten slutar bron ungefär. Resten är löst grus. */
+const BROSLUT = 4.68;
+/** Bron: uppe är gruset hopkört till väg med två hjulspår, ändarna är ojämna, och vid vattnet är det blött med en rand av skum. */
+const platt = { value: 0 }, brofarg = malatMaterial('grusbro', `
+if(abs(vQ.z)>${BROSLUT}+(n3(vec3(vQ.x*1.5,vQ.z>0.?2.:6.,3.))-.5)*1.1)discard;${GRUS}
+float drag=n3(vec3(vQ.x*.35+vQ.z*.12,3.,vQ.z*1.5))*.6+n3(vec3(vQ.x*1.1,7.,vQ.z*3.6))*.4,ut=abs(vQ.x);
+vec3 kord=mix(${glsl('#e2cfa8')},${glsl('#f6e9ca')},drag);
+kord=mix(kord,${glsl('#b98f5a')},(1.-smoothstep(.16,.44,abs(ut-.98)+(drag-.5)*.3))*.6);
+kord=mix(kord,${glsl('#b8a78d')},smoothstep(.66,.74,gb)*.5);
+gm=mix(gm,kord,(1.-smoothstep(1.5,2.5,ut+(n3(vec3(vQ.xz*.9,1.).xzy)-.5)*1.7))*smoothstep(-.3,.0,vQ.y)*platt*.92);
+float vat=vQ.y+1.15+(n3(vec3(vQ.xz*1.6,tid*.3).xzy)-.5)*.16;
+gm*=mix(1.,.62,1.-smoothstep(.12,.42,vat));
+gm=mix(gm,vec3(.93,.98,.99),1.-smoothstep(.06,.12,vat));
+diffuseColor.rgb=gm;`, { huvud: 'uniform float platt;\n', uniformer: { platt } });
 
 export function bygget(vy: Varldsvy, pensel: Pensel) {
   const { v } = vy, b = v.bana;
   for (const q of v.maskiner) {
-    if (q.m.delar.some((d) => d.gor === 'lasta')) grushogen(vy, q);
-    if (q.m.delar.some((d) => d.gor === 'tippa')) grusbron(vy, q);
+    if (!q.m.sjalv && q.m.delar.some((d) => d.gor === 'lasta')) grushogen(vy, q);
+    if (!q.m.sjalv && q.m.delar.some((d) => d.gor === 'tippa')) grusbron(vy, q);
     if (q.m.delar.some((d) => d.gor === 'ta')) roren(vy, q);
   }
   for (const s of b.runda) if (s.typ === 'silo') silon(vy, s.x, s.z, s.r, s.h);
@@ -61,30 +77,30 @@ function grushogen(vy: Varldsvy, q: MaskinLage) {
 /** Bron av grus växer med varje lass: tre högar i vattnet som till sist plattas ut till en väg. */
 function grusbron(vy: Varldsvy, q: MaskinLage) {
   const bro = q.m.bro!, tippar = q.m.delar.flatMap((d, i) => (d.gor === 'tippa' ? [{ x: d.x - bro.x, i }] : [])), NX = 34, NZ = 26, B = bro.b + 3.4, D = bro.d + 1.8;
-  const form = new THREE.PlaneGeometry(B, D, NX, NZ).rotateX(-P / 2), p = form.attributes.position, m = new THREE.Mesh(farga(form.clone(), '#fff'), grusfarg), ut = m.geometry.attributes.position, index = form.index!;
+  const form = new THREE.PlaneGeometry(B, D, NX, NZ).rotateX(-P / 2), p = form.attributes.position, m = new THREE.Mesh(farga(form.clone(), '#fff'), brofarg), ut = m.geometry.attributes.position, index = form.index!;
   m.receiveShadow = true;
-  const stenar = Array.from({ length: 46 }, (_, i) => ({ x: (slump(i, 1) - 0.5) * (bro.b + 1.6), z: (slump(i, 2) - 0.5) * bro.d, s: 0.1 + slump(i, 3) ** 2 * 0.2 })), inst = new THREE.InstancedMesh(sten(1, 3, '#c2b7a2'), malat, stenar.length), o = new THREE.Object3D();
+  const stenar = Array.from({ length: 60 }, (_, i) => { const kant = i > 39, s = i % 2 ? 1 : -1; return { x: kant ? (slump(i, 1) - 0.5) * (bro.b + 0.6) : s * (2.2 + slump(i, 1) * (bro.b / 2 - 1.4)), z: kant ? s * (BROSLUT - 0.3 + slump(i, 2) * 0.9) : (slump(i, 2) - 0.5) * bro.d, s: (0.1 + slump(i, 3) ** 2 * 0.2) * (kant ? 0.7 : 1) }; }), inst = new THREE.InstancedMesh(sten(1, 3, '#c2b7a2'), malat, stenar.length), o = new THREE.Object3D();
   inst.castShadow = inst.receiveShadow = true;
   inst.frustumCulled = false;
   const g = vy.lagg(new THREE.Group(), bro.x, 0, bro.z), mangd = tippar.map(() => 0), y = new Float32Array(p.count);
   vy.bitar.at(-1)!.d = D;
   g.add(m, inst);
-  const hojd = (x: number, z: number, platt: number) => {
+  const hojd = (x: number, z: number, jamnt: number) => {
     const n = brus(x * 0.9 + 3, 1, z * 0.9) - 0.5;
     let h = -2.3;
     tippar.forEach((t, k) => (h += 2.75 * mangd[k] * Math.exp(-(((x - t.x) ** 2) / 4.2 + z * z / 15))));
     // Kanterna är ojämna och sluttar ner i vattnet.
     const sida = klam((bro.b / 2 + 0.5 + n * 0.9 + 0.35 * Math.sin(z * 1.1) - Math.abs(x)) / 1.35);
-    return Math.min(h + (0.06 - 0.02 * n - h) * platt * mjuk(sida), 0.06) + n * 0.12 * (1 - platt);
+    return Math.min(h + (0.1 - 0.02 * n - h) * jamnt * mjuk(sida), 0.1 - 0.075 * mjuk(klam((Math.abs(z) - 4.15) / 0.55))) + n * 0.12 * (1 - jamnt);
   };
   let sist = -1;
   vy.uppdatera.push((_, dt) => {
     tippar.forEach((t, k) => (mangd[k] = mot(mangd[k], q.klar || q.del > t.i ? 1 : 0, sist < 0 ? 1 : dt * 3.4)));
-    const summa = mangd.reduce((a, n) => a + n, 0), platt = klam(summa - tippar.length + 1) ** 2;
+    const summa = mangd.reduce((a, n) => a + n, 0), jamnt = (platt.value = klam(summa - tippar.length + 1) ** 2);
     if (Math.abs(summa - sist) < 1e-3) return;
     sist = summa;
     g.visible &&= summa > 0.01;
-    for (let i = 0; i < p.count; i++) y[i] = hojd(p.getX(i), p.getZ(i), platt);
+    for (let i = 0; i < p.count; i++) y[i] = hojd(p.getX(i), p.getZ(i), jamnt);
     for (let i = 0; i < index.count; i++) ut.setY(i, y[index.getX(i)]);
     ut.needsUpdate = true;
     m.geometry.computeVertexNormals();
@@ -93,7 +109,7 @@ function grusbron(vy: Varldsvy, q: MaskinLage) {
     for (let i = 0; i < index.count; i++) s[index.getX(i)].add(t.fromBufferAttribute(nr, i));
     for (let i = 0; i < index.count; i++) nr.setXYZ(i, ...t.copy(s[index.getX(i)]).normalize().toArray());
     stenar.forEach((k, i) => {
-      o.position.set(k.x, hojd(k.x, k.z, platt) + k.s * 0.2, k.z);
+      o.position.set(k.x, hojd(k.x, k.z, jamnt) + k.s * 0.2, k.z);
       o.rotation.set(i, i * 2, 0);
       o.scale.set(k.s, k.s * 0.7, k.s);
       o.updateMatrix();

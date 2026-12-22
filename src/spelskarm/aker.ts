@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import { kant, kanter, type Bana } from '../regler/bana';
-import { angsblomma, blomform, boll, cyl, farga, glsl, ihop, malat, malatMaterial, markkontur, pa, sak, skumfarg, slump, stra, utanSkugga, vajande, vattenfarg, type Farg } from './former';
-import { DIKE } from './bevattning';
-import { kanal, OPPEN } from './kanal';
+import { angsblomma, blomform, boll, cyl, farga, glsl, ihop, kontur, malat, malatMaterial, markkontur, pa, sak, skumfarg, skummaterial, slump, stra, utanSkugga, vajande, vattenfarg, vattenmaterial, type Farg } from './former';
+import { DIKE, kanalkarta, KARTAN, UTLOPP, utlopp } from './kanal';
 import { sten } from './klippor';
 import type { Pensel, Varldsvy } from './varldsvy';
 
@@ -18,7 +17,7 @@ const FRAN = 42, LANGD = 512, PUNKTER = 1024;
 /** Grusvägens mitt längs banan. Den går fram till vattentanken och börjar igen på andra sidan diket. Däremellan är det bara åker. */
 const VAG: [z: number, x: number][] = [
   [45, 0], [8, 0], [3, -0.7], [-1, -2.4], [-5, -5.2], [-9, -8.2], [-12, -9.4], [-54, -3], [-66, -3],
-  [-78, -1], [-90, 1.5], [-104, 0], [-120, 0], [-131, 1.8], [-144, 0], [-157, 2.6], [-166, 4.5], [-179, 4.5], [-190, 0.6], [-205, 0], [-216, -1.4], [-228, 0], [-246, 0], [-274, 0], [-368, 0], [-392, 0], [-470, 0],
+  [-78, -1], [-90, 1.5], [-104, 0], [-120, 0], [-131, 1.8], [-144, 0], [-157, 2.6], [-166, 4.5], [-179, 4.5], [-190, 0.6], [-205, 0], [-216, -1.4], [-228, 0], [-246, 0], [-274, 0], [-368, 0], [-390, 0], [-399, -0.8], [-407, -4.2], [-416, -7.2], [-440, -10], [-470, -12],
 ];
 /** Vägens mitt och hur mycket den lutar åt sidan, x per meter z. */
 export function vagen(z: number): [mitt: number, lut: number] {
@@ -84,15 +83,27 @@ m=mix(m,${glsl('#8f6533')},kantlinje*(.5+.35*drag)*(1.-land*.5));
 float brant=1.-smoothstep(.45,.8,abs(normalize(cross(dFdx(vQ),dFdy(vQ))).y));
 m=mix(m,mix(mix(${glsl('#86a441')},${glsl('#a9bb58')},stor),${glsl('#d9c194')},1.-smoothstep(-.5,.3,abs(d)-vg.z)),brant*.9);
 // Kanalen: marken öppnar sig där det är grävt, och jorden runt den är mörk och uppvänd.
-vec2 kn=(vQ.xz-kanalruta.xy)/kanalruta.zw;
-if(kn.x>0.&&kn.x<1.&&kn.y>0.&&kn.y<1.){
-vec2 ka=texture2D(kanalkarta,kn).rg;float halt=oppen(ka.g),kb=kanalbredd(ka.g);
-if(ka.r<kb&&halt>.02)discard;
-m=mix(m,mix(${glsl('#7a4c2b')},${glsl('#9a6a40')},drag),(1.-smoothstep(kb+.35,kb+.95,ka.r+(drag-.5)*.5))*smoothstep(0.,1.2,fram-ka.g)*.85);
-}
+vec3 ka=kanalen(vQ.xz);float kb=kanalbredd(ka.g);
+if(ka.r<kb&&oppen(ka.g)>.02)discard;
+m=mix(m,mix(${glsl('#7a4c2b')},${glsl('#9a6a40')},drag),(1.-smoothstep(kb+.35,kb+.95,ka.r+(drag-.5)*.5+smoothstep(-3.,-.6,ka.g-kslut)*.9))*smoothstep(0.,1.2,fram-ka.g)*.85);
 diffuseColor.rgb=m;
 float moln=smoothstep(.46,.66,n3(vec3(vQ.x*.06+tid*.03,8.,vQ.z*.06+tid*.018))*.8+n3(vec3(vQ.x*.21+tid*.03,3.,vQ.z*.21))*.2);
-diffuseColor.rgb*=mix(vec3(1.06,1.04,.98),vec3(.88,.87,.92),moln);`, { huvud: `uniform sampler2D vagbild,kanalkarta;uniform vec4 kanalruta;${OPPEN}`, uniformer: { vagbild: vagbilden, kanalkarta: kanal.karta, kanalruta: kanal.ruta, fram: kanal.fram } });
+diffuseColor.rgb*=mix(vec3(1.06,1.04,.98),vec3(.88,.87,.92),moln);`, { huvud: `uniform sampler2D vagbild;${KARTAN}`, uniformer: { vagbild: vagbilden, ...kanalkarta } });
+/** Jorden under gräset, som också öppnar sig där kanalen är som djupast. */
+const underfarg = malatMaterial('under', 'vec3 ka=kanalen(vQ.xz);if(ka.r<kanalbredd(ka.g)&&ka.g>kslut-3.6&&oppen(ka.g)>.02)discard;', { huvud: KARTAN, uniformer: kanalkarta });
+
+/** Markens svarta kant, med ett uppehåll där kanalen mynnar i diket. */
+const strandlinje = kontur(0.09).clone();
+strandlinje.uniforms = { ...kontur(0.09).uniforms, ...kanalkarta };
+strandlinje.vertexShader = strandlinje.vertexShader.replace('varying float vD;', 'varying float vD;varying vec2 vXZ;').replace('vec4 mv=', 'vXZ=(modelMatrix*p).xz;vec4 mv=');
+strandlinje.fragmentShader = `varying vec2 vXZ;${KARTAN}${strandlinje.fragmentShader.replace('void main(){', `void main(){
+vec3 ka=kanalen(vXZ);if(ka.r<kanalbredd(ka.g)+.02&&oppen(ka.g)>.3)discard;
+`)}`;
+/** Vattnet i diket som kanalen rinner ut i: strömmen breder ut sig från mynningen. */
+const strommen = vattenmaterial('strommen', `diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.96,1.),utlopp(vQ.xz));`, { huvud: UTLOPP, uniformer: utlopp });
+/** Skummet längs stranden viker av runt hörnen, in i kanalen, i stället för att gå rakt över. */
+const strandskum = skummaterial('strandskum', `vec3 ka=kanalen(vQ.xz);float inne=kanalbredd(ka.g)-ka.r;
+if(inne>0.&&oppen(ka.g)>.3&&(ka.b>0.?length(vec2(ka.b,inne)):inne)>(vQ.y>-1.12?.2:.5)*smoothstep(-2.2,-.2,ka.g-kslut)+.1*sin((vQ.x+vQ.z)*1.9)*smoothstep(-1.4,0.,ka.g-kslut))discard;`, { huvud: KARTAN, uniformer: kanalkarta });
 
 /** Botten i ett torrt dike: ljus lera som har spruckit i rutor. Den mörknar när vattnet kommer. */
 const blott = { value: 0 };
@@ -183,7 +194,7 @@ export function aker(vy: Varldsvy, b: Bana, pensel: Pensel) {
     };
     const lager = (ut: number, y: number, h: number, farg: Farg) => pa(farga(new THREE.ExtrudeGeometry(new THREE.Shape(kontur(ut).map(([x, z]) => new THREE.Vector2(x, -z))), { depth: h, bevelEnabled: false }), farg), 0, y, 0, [-P / 2, 0, 0]);
     const g = new THREE.Group(), matta = lager(0, q.topp - 0.4, 0.4, '#d9ab5c');
-    g.add(utanSkugga(sak(matta, 0, akerfarg)), markkontur(matta, 0.09), utanSkugga(sak(lager(-0.15, q.topp - q.h, q.h - 0.4, (_x, _y, z) => (z > 0.5 ? '#a8713f' : '#6b4226')), 0)));
+    g.add(utanSkugga(sak(matta, 0, akerfarg)), markkontur(matta, 0.09, strandlinje), utanSkugga(sak(lager(-0.15, q.topp - q.h, q.h - 0.4, (_x, _y, z) => (z > 0.5 ? '#a8713f' : '#6b4226')), 0, underfarg)));
     vy.rot.add(g);
     vy.bitar.push({ g, z: (z0 + z1) / 2, d: z0 - z1 });
     const start = Math.min(z0, 14), nr = marker.indexOf(q);
@@ -247,14 +258,14 @@ export function aker(vy: Varldsvy, b: Bana, pensel: Pensel) {
   /** Ett dike tvärs över åkern, med vatten i botten. Det första är torrt tills kanalen fyller det. */
   function diket(fran: number, till: number) {
     const mitt = (fran + till) / 2, g = new THREE.Group(), bredd = fran - till + 4, fyller = vy.v.maskiner.find((q) => q.m.vatten && Math.abs((q.m.bro?.z ?? 0) - mitt) < 3);
-    const vatten = new THREE.Mesh(new THREE.PlaneGeometry(BRETT * 2, bredd).rotateX(-P / 2), vattenfarg);
+    const vatten = new THREE.Mesh(new THREE.PlaneGeometry(BRETT * 2, bredd).rotateX(-P / 2), fyller ? strommen : vattenfarg);
     vatten.position.y = -1.15;
     // Skummet följer dikets båda kanter.
     const rand = (z: number, rikt: number, ut: number, y: number, f: string) => {
       const x = Array.from({ length: 65 }, (_, i) => -32 + i), s = new THREE.Shape([...x.map((q) => new THREE.Vector2(q, -(z - rikt * (kant(z, q) + ut + 0.1 * Math.sin(q * 1.9))))), ...x.reverse().map((q) => new THREE.Vector2(q, -(z + rikt * 1.5)))]);
       return farga(new THREE.ShapeGeometry(s).rotateX(-P / 2).translate(0, y, 0), f);
     };
-    const skum = new THREE.Mesh(ihop([rand(fran, 1, 0.5, -1.13, '#8fdaf0'), rand(till, -1, 0.5, -1.13, '#8fdaf0'), rand(fran, 1, 0.2, -1.11, '#e4f9fd'), rand(till, -1, 0.2, -1.11, '#e4f9fd')]), skumfarg);
+    const skum = new THREE.Mesh(ihop([rand(fran, 1, 0.5, -1.13, '#8fdaf0'), rand(till, -1, 0.5, -1.13, '#8fdaf0'), rand(fran, 1, 0.2, -1.11, '#e4f9fd'), rand(till, -1, 0.2, -1.11, '#e4f9fd')]), fyller ? strandskum : skumfarg);
     const djup = fyller ? DIKE.botten : -1.75, botten = new THREE.Mesh(farga(new THREE.PlaneGeometry(BRETT * 2, bredd).rotateX(-P / 2).translate(0, djup, mitt), '#6b4226'), fyller ? torrfarg : lerfarg);
     botten.receiveShadow = true;
     vatten.position.z = mitt;

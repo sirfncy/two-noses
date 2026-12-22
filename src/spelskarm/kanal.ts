@@ -13,25 +13,48 @@ const mjuk = (a: number, b: number, v: number) => { const t = klam((v - a) / (b 
 export const HALV = PLOGBREDD / 2, DAMM = 0.2;
 /** Botten och vattenytan, räknat från marken. */
 export const BOTTEN = -0.36, YTA = -0.13;
+/** Var vattenytan i diket ligger när det är torrt och när det är fullt, och var botten är. */
+export const DIKE = { torrt: -2.5, fullt: -0.45, botten: -2.35 };
+/** Mynningen: så mycket bredare blir kanalen de sista metrarna, som en liten vik. */
+const VIDGAS = 0.95, VIKEN = 2.4;
 
 export const kanal = {
   karta: { value: null as THREE.Texture | null },
   /** Hörnet och storleken i världen. Utan kanal ligger den utom räckhåll. */
   ruta: { value: new THREE.Vector4(1e6, 1e6, 1, 1) },
-  /** Så långt är det grävt. */
+  /** Så långt är det grävt, och så långt in på vägen ligger strandkanten. */
   fram: { value: 0 },
+  slut: { value: 1e6 },
 };
-export const kanalbredd = (s: number) => HALV + DAMM * (1 - mjuk(0.4, 1.8, s));
+export const kanalbredd = (s: number) => HALV + DAMM * (1 - mjuk(0.4, 1.8, s)) + VIDGAS * klam((s - kanal.slut.value) / VIKEN + 1) ** 2;
+/** Sista biten lutar kanalen ner mot diket, så att vattenytorna möts i samma höjd när det är fullt. */
+const lut = (s: number) => mjuk(kanal.slut.value - 3.4, kanal.slut.value - 1, s);
+export const kanalyta = (s: number) => YTA + (DIKE.fullt - 0.02 - YTA) * lut(s);
+export const kanalbotten = (s: number) => BOTTEN - 0.5 * lut(s);
 /** Hur öppen kanalen är på ett ställe, från 0 till 1. Dammen vid röret finns från början. */
 const oppen = (s: number) => Math.max(mjuk(0, 1.2, kanal.fram.value - s), 1 - mjuk(0.5, 1.2, s));
-export const OPPEN = `uniform float fram;
+export const OPPEN = `uniform float fram,kslut;
 float oppen(float s){return max(smoothstep(0.,1.2,fram-s),1.-smoothstep(.5,1.2,s));}
-float kanalbredd(float s){return ${HALV.toFixed(3)}+${DAMM.toFixed(3)}*(1.-smoothstep(.4,1.8,s));}
+float kanalbredd(float s){float v=clamp((s-kslut)/${VIKEN.toFixed(2)}+1.,0.,1.);return ${HALV.toFixed(3)}+${DAMM.toFixed(3)}*(1.-smoothstep(.4,1.8,s))+${VIDGAS.toFixed(3)}*v*v;}
+`;
+/** Kartan i skuggspråket: avståndet till kanalens mitt, hur långt in på vägen det är och hur långt ut i diket. */
+export const KARTAN = `uniform sampler2D kanalkarta;uniform vec4 kanalruta;${OPPEN}
+vec3 kanalen(vec2 p){vec2 n=(p-kanalruta.xy)/kanalruta.zw;return n.x>0.&&n.x<1.&&n.y>0.&&n.y<1.?texture2D(kanalkarta,n).rgb:vec3(9.,0.,-9.);}
+`;
+/** Det som `KARTAN` behöver. */
+export const kanalkarta = { kanalkarta: kanal.karta, kanalruta: kanal.ruta, fram: kanal.fram, kslut: kanal.slut };
+/** Strömmen där kanalen har runnit ut i diket: ljusa strimmor som breder ut sig. Samma i båda vattnen, så att det inte blir någon skarv. */
+export const utlopp = { kalla: { value: new THREE.Vector2() }, jamn: { value: 0 } };
+export const UTLOPP = `uniform vec2 kalla;uniform float jamn;
+float utlopp(vec2 p){vec2 r=p-kalla;float l=length(r),v=atan(r.x,-r.y),f=l-tid*2.2;
+return smoothstep(.56,.7,n3(vec3(f*1.1,3.,v*6.))*.7+n3(vec3(f*3.2,7.,v*12.5))*.3)*.75*jamn*(1.-smoothstep(.34,.85,abs(v)))*(1.-smoothstep(4.4,9.,l));}
 `;
 
 let avst = new Float32Array(0), langs = avst, bred = 0, hog = 0;
-/** Ritar kartan längs vägen, från början till `slut` meter in. */
-export function ritaKanal(vid: (s: number) => P2, slut: number) {
+/** Ritar kartan längs vägen, från början till strandkanten `strand` meter in och en liten bit till. */
+export function ritaKanal(vid: (s: number) => P2, strand: number, strandz: (x: number) => number) {
+  const slut = strand + 0.8;
+  kanal.slut.value = strand;
   let [x0, x1, z0, z1] = [1e9, -1e9, 1e9, -1e9];
   for (let s = 0; s <= slut; s += 0.5) { const [x, z] = vid(s); [x0, x1, z0, z1] = [Math.min(x0, x), Math.max(x1, x), Math.min(z0, z), Math.max(z1, z)]; }
   [x0, x1, z0, z1] = [x0 - RUNT, x1 + RUNT, z0 - RUNT, z1 + RUNT];
@@ -46,9 +69,9 @@ export function ritaKanal(vid: (s: number) => P2, slut: number) {
       if (d < avst[p]) (avst[p] = d), (langs[p] = s);
     }
   }
-  const d = new Uint16Array(bred * hog * 2), h = THREE.DataUtils.toHalfFloat;
-  for (let p = 0; p < avst.length; p++) d.set([h(avst[p]), h(langs[p])], p * 2);
-  const t = new THREE.DataTexture(d, bred, hog, THREE.RGFormat, THREE.HalfFloatType);
+  const d = new Uint16Array(bred * hog * 4), h = THREE.DataUtils.toHalfFloat;
+  for (let p = 0; p < avst.length; p++) d.set([h(avst[p]), h(langs[p]), h(klam(strandz(x0 + ((p % bred) + 0.5) / TAT) - (z0 + (Math.floor(p / bred) + 0.5) / TAT), -9, 9)), 0], p * 4);
+  const t = new THREE.DataTexture(d, bred, hog, THREE.RGBAFormat, THREE.HalfFloatType);
   t.minFilter = t.magFilter = THREE.LinearFilter;
   t.needsUpdate = true;
   kanal.karta.value?.dispose();
@@ -60,7 +83,7 @@ export function kanaldjup(x: number, z: number): { djup: number; s: number } {
   const { x: x0, y: z0 } = kanal.ruta.value, i = Math.floor((x - x0) * TAT), k = Math.floor((z - z0) * TAT);
   if (i < 0 || k < 0 || i >= bred || k >= hog) return { djup: 0, s: 0 };
   const p = k * bred + i, s = langs[p], b = kanalbredd(s);
-  return { djup: -BOTTEN * oppen(s) * (1 - mjuk(b - 0.35, b + 0.12, avst[p])), s };
+  return { djup: -kanalbotten(s) * oppen(s) * (1 - mjuk(b - 0.35, b + 0.12, avst[p])), s };
 }
 /** Marken släpps när banan byts, så att nästa värld inte får ett hål i sig. */
 export const glomKanal = () => (kanal.ruta.value.set(1e6, 1e6, 1, 1), (bred = hog = 0));

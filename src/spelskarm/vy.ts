@@ -102,6 +102,14 @@ export class Vy {
     this.hundar.forEach((h) => h.yla());
   }
 
+  /** Något tungt slår i: bilden gungar till en kort stund. */
+  stot(kraft: number) {
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) this.gungar = kraft;
+  }
+  private gungar = 0;
+  private titt = 0;
+  private fart = 0;
+
   /** Skylten för ett klart kapitel ligger mitt i bilden. Då lutar kameran uppåt, så att hundarna syns under den. */
   skylt = false;
   private lutar = 0;
@@ -230,7 +238,13 @@ export class Vy {
     if (rullar) {
       mal.y = 3.4;
       bort = 9.5;
+      // Medan grävmaskinen tar sats syns hela svepet.
+      if (!v.rull.rullar && !v.rull.framme) (mal.x -= 2.4), (mal.z += 2.6), (bort = 11.5);
     }
+    // Rullar pumpan vidare själv följer bilden med en bit och lyfter blicken, så att krocken med trädet syns.
+    const krocken = v.rull.framme && v.rull.krasch < 1.8;
+    if (krocken) (mal.z -= 3), (bort = 6);
+    this.titt += ((krocken ? 2.6 : 0) - this.titt) * Math.min(1, dt * 2.4);
     const avst = (12.5 + bort + Math.max(0, isar - 6) * 0.75) * smal, f = this.nyss ? 1 : Math.min(1, dt * (maskin ? 2.6 : 4));
     this.nyss = false;
     this.mitt.lerp(mal, f);
@@ -243,8 +257,11 @@ export class Vy {
       const g = 1 - this.glid, nara = g * g * (3 - 2 * g);
       this.kam.position.lerp(new THREE.Vector3(x * 0.85, y + 1.5, z + 5), nara);
     }
-    this.kam.lookAt(x, y + 0.9, z - 3.2);
-    this.kam.fov = 36;
+    this.kam.lookAt(x, y + 0.9 + this.titt, z - 3.2);
+    if (this.gungar > 0.01) (this.kam.position.y += Math.sin(t * 26) * this.gungar * 0.11), (this.gungar *= Math.exp(-dt * 7));
+    // Bilden vidgas när pumpan får fart.
+    this.fart += ((rullar ? v.rull.small : 0) - this.fart) * Math.min(1, dt * 7);
+    this.kam.fov = 36 + this.fart * 5;
     const hemma = this.kam.position.z, utsikt = ut?.flyg(this.kam) ?? null, hem = utsikt ? utsikt.hem : 1;
     this.varld!.gard.visible = !!ut && !utsikt;
     this.lutar += (+this.skylt - this.lutar) * Math.min(1, dt * 2.6);
@@ -256,7 +273,7 @@ export class Vy {
     // Bakom sin vanliga plats ser kameran lika långt in i banan som annars, varken mer eller mindre.
     const bakom = utsikt ? 0 : Math.max(0, this.kam.position.z - hemma);
     // Dimman ligger nära på marken. Under flygturen syns det lite längre, så att man hinner väja.
-    this.sikt += (luft - this.sikt) * f * 0.4;
+    this.sikt += ((krocken || rullar ? 0.35 : luft) - this.sikt) * f * 0.4;
     const d = INST.dimma, mer = (a - 12.5) * 0.9 * hem + this.sikt * d.flygMer + bakom + (utsikt?.mer ?? 0), dis = this.scen.fog as THREE.Fog;
     dimma.nara.value = dis.near = d.nara + mer;
     dimma.langt.value = dis.far = d.langt + mer;

@@ -17,6 +17,9 @@ body { font-size: var(--text); line-height: 1.15; }
 #start { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: calc(var(--e) * 7); --motiv: calc(var(--e) * 34); transition: opacity 0.65s ease-in-out; }
 #start.klar { opacity: 0; pointer-events: none; }
 #start .under { height: calc(var(--e) * 14); display: grid; place-items: center; }
+/* En liten rad nere till vänster, bara på första skärmen. Den tonas in när skylten har landat. */
+#start .av { position: absolute; left: calc(var(--e) * 4.4 + env(safe-area-inset-left)); bottom: calc(var(--e) * 3.8 + env(safe-area-inset-bottom)); font-size: calc(var(--e) * 2.9); line-height: 1; color: var(--ink); opacity: 0.6; animation: tona 1.2s 2.4s ease-out backwards; }
+#start .av[hidden] { display: none; }
 #start .val { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--e) * 3); }
 #start .val[hidden] { display: none; }
 #start button, #koppla button { padding: calc(var(--e) * 1.8) calc(var(--e) * 6); font-size: calc(var(--e) * 6); line-height: 1.1; animation: fram 0.35s cubic-bezier(0.3, 0, 0.5, 1.6); }

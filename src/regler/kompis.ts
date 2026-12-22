@@ -19,6 +19,7 @@ export class Kompis {
   private hoppOm = -1;
   private formagaOm = -1;
   private hall = 0;
+  private hangerMed = 0;
   private lugn = 0;
   private grav = 0;
   private vila = 0;
@@ -40,7 +41,7 @@ export class Kompis {
     if (!this.ledare && this.hjalpGrava(v, i, s)) return s;
     const m = this.valjMoment(v, i);
     const mal = m && (v.typer[i].formaga === 'skall' ? m.skall : m.klibb)(v, i);
-    if (mal && (this.ledare || this.redo(m, Math.min(Math.hypot(van.x - mal.x, van.z - mal.z), Math.hypot(van.x - (m.x ?? 0), van.z - m.z))))) {
+    if (mal && (this.ledare || this.redo(m, !!van.ombord, Math.min(Math.hypot(van.x - mal.x, van.z - mal.z), Math.hypot(van.x - (m.x ?? 0), van.z - m.z))))) {
       this.settHopp = null;
       this.lugn = 0;
       return this.gor(v, i, this.ledare ? mal : this.sist(v, i, mal), s);
@@ -48,12 +49,12 @@ export class Kompis {
     return this.ledare ? s : this.folj(v, i, s);
   }
 
-  /** Spelaren ska hinna se pusslet först. Har de väl börjat får de vara längre ifrån varandra. */
-  private redo(m: Moment, avst: number) {
+  /** Spelaren ska hinna se pusslet först, men sitter den redan på maskinen kommer kompisen efter direkt. Har de väl börjat får de vara längre ifrån varandra. */
+  private redo(m: Moment, uppe: boolean, avst: number) {
     if (this.pagar === m.id) {
       if (avst > K.narvaro) this.pagar = '';
     } else {
-      this.vantat = avst < K.borjaNara ? this.vantat + (m.direkt ? steg(K.borjaEfter) + 1 : 1) : 0;
+      this.vantat = avst < K.borjaNara ? this.vantat + (m.direkt || uppe ? steg(K.borjaEfter) + 1 : 1) : 0;
       if (this.vantat > steg(K.borjaEfter)) (this.pagar = m.id), (this.vantat = 0);
     }
     return this.pagar === m.id;
@@ -183,7 +184,7 @@ export class Kompis {
     }
     if (framme && mal.gor === 'skall' && this.vila <= 0) {
       s.formaga = 1;
-      this.vila = steg(INST.skallPaus + 0.3);
+      this.vila = steg(v.handling(i).typ === 'grav' ? K.gravPaus : INST.skallPaus + 0.3);
     }
     if (framme && mal.gor === 'hall') s.hallerFormaga = true;
     return s;
@@ -207,11 +208,15 @@ export class Kompis {
     const dit = ben && this.tarExtra && (nara || ben.med !== 'plog') ? [ben.x, ben.z] : mal.dit;
     return q.styr(q.kor === i, { dit: [dit[0], dit[1]], nere: nara ? ben.med === 'plog' : mal.nere });
   }
-  /** Ovanpå pumpan: spring framåt och sikta på nästa öppning. */
+  /** Ovanpå pumpan: spring framåt och sikta på nästa öppning. Styr spelaren hänger kompisen med åt samma håll, en kort stund efter. */
   private springOvanpa(v: Varld, i: 0 | 1, s: Styrning): Styrning {
-    const q = v.rull, van = v.hundar[i ? 0 : 1], n = v.bana.rull!.hinder.find((h) => h.z < q.z - 1);
+    const q = v.rull, van = v.hundar[i ? 0 : 1], n = v.bana.rull!.hinder.find((h) => h.z < q.z - 1), vill = q.vill[i ? 0 : 1];
     s.z = -1;
     if (n) s.x = Math.max(-1, Math.min(1, (n.x - q.x) * 0.9));
+    if (!this.ledare && van.ombord) {
+      this.hangerMed += (vill - this.hangerMed) * 0.14;
+      s.x = Math.abs(this.hangerMed) > 0.12 || q.fastnat === 0 ? Math.max(-1, Math.min(1, this.hangerMed * 1.15)) : s.x;
+    }
     // Datorn springer inte fortare än den man spelar med.
     if (!this.ledare && van.ombord && !v.rull.springer[i ? 0 : 1] && q.fart > INST.rull.fart[1]) s.z = 0;
     return s;

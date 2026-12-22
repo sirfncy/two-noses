@@ -19,6 +19,7 @@ export const INST = {
     knuffFart: 2.4, // m/s
     rullFart: 3, // m/s, stenar som rullar åt alla håll
     blommaRubbas: 1.5, // m som den som håller kan flytta blommorna i sidled
+    rankan: [0.15, 0.2], // s innan den första blomman på en ranka öppnas, och sedan mellan varje
   },
   samtidigt: 1, // s, värld 1–5
   bubbla: { spricker: 4, nudda: 1.7 }, // s och m
@@ -34,9 +35,9 @@ export const INST = {
   /** Maskinerna för två: meter per sekund, radianer per sekund och sekunder. */
   maskin: { fart: 5.2, medPlog: 3.9, medLast: 2.2, vrid: 2.3, sving: 1.25, plog: 0.45, skopa: 0.75, arm: 0.6, dra: 1.7, byt: 0.85, vatten: 7, dike: 3.2, parkera: 5.4 },
   /** Jättepumpan: farten när ingen, en eller båda springer, och hur fort den går i sidled när båda styr åt samma håll. */
-  rull: { fart: [3, 4.6, 6.6], sidled: 6, hjalpEfter: 6, undan: 2.4 },
+  rull: { fart: [3, 4.6, 6.6], /** m/s åt sidan när båda styr åt samma håll, och hur stor del av det en ensam klarar. */ sidled: 6, ensam: 0.28, /** Så nära ett ben måste den rulla för att få med det. */ tar: 3, hjalpEfter: 6, undan: 2.9, /** Farten som grävmaskinens slag ger, och hur många sekunder den varar. */ small: 5, smallTid: 1.8 },
   /** Fåren: farten när de springer och går, så länge ett skall skrämmer dem, hur snart de går tillbaka och hur nära grinden de följer efter varandra. */
-  vall: { fart: 5, ga: 1.6, radd: 1.35, lugn: 3.2, sjalv: 3.4, vrid: 9, r: 0.6, skygg: 1.1, hopp: 0.85, hojd: 1.8, mellan: 0.46, grind: 0.35, vantar: 0.9 },
+  vall: { fart: 5, ga: 1.6, radd: 1.35, lugn: 3.2, sjalv: 3.4, vrid: 9, r: 0.6, skygg: 1.1, hopp: 0.85, hojd: 0.26, mellan: 0.46, grind: 0.35, vantar: 0.9 },
   vaxtTid: 2.5, // s vatten per morot
   /** Sekunder utan framsteg. Tassarna som visar vägen syns bara en kort stund åt gången. */
   hjalp: { sparEfter: 45, sparTid: 6, sparPaus: 24, bildEfter: 90 },
@@ -46,6 +47,7 @@ export const INST = {
   handling: {
     tag: 3, // så många tag tar det att gräva upp en hög, tillsammans
     morotTag: 6, // och så många för den stora moroten
+    proppTag: 4, // så många tag har var och en på jordhögen som stänger kanalen
     gravTid: 0.4, // s som hunden står still för varje tag
     rullTid: 1.7, // s som hunden rullar runt i leran
     fyndTid: 0.55, // s som fyndet flyger upp innan det går att ta

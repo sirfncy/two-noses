@@ -58,8 +58,7 @@ const moment: Moment[] = [
       // Framme hos grodan: skäll på den, så välter den ärtskidan.
       if (h.z < -87.6) return v.tung('arta').grodTid === null ? { x: 5.6, z: -92.4, gor: 'skall', nara: 1.5 } : { x: 1.4, z: -90.8 };
       if (h.z < -78) { const n = ['c1', 'c2', 'c3'].map((q) => v.blomma(q)).find((q) => h.z > q.b.z + 0.5); return n ? { x: n.b.x + n.dx, z: n.b.z, nara: 0.4 } : { x: 0, z: -90 }; }
-      if (b.haller) return { x: b.b.x + b.dx, z: -80, nara: 0.4 };
-      return v.hundar[v.med('klibb')].fast ? { x: 0.3, z: -77, gor: 'skall', nara: 0.7 } : { x: 0.3, z: -77 };
+      return b.haller ? { x: b.b.x + b.dx, z: -80, nara: 0.4 } : { x: 0.3, z: -77 };
     },
     klibb: () => ({ x: -2.4, z: -75.6, gor: 'hall', nara: 1.2 }),
   },
@@ -161,7 +160,7 @@ export const tradgarden = tomBana({
   blommor: [
     { id: 'a1', x: -0.5, y: 0.1, z: -17.5, r: 1.05, tid: 6 }, { id: 'a2', x: 0.5, y: 0.1, z: -20.9, r: 1.05, tid: 6, vackare: 'klibb' },
     { id: 'b1', x: -0.9, y: 0.2, z: -38.3, r: 1.05, tid: 7 }, { id: 'b2', x: 1.3, y: 0.7, z: -41.4, r: 1.05, tid: 7, vackare: 'klibb' }, { id: 'b3', x: -1.3, y: 0.7, z: -44.6, r: 1.05, tid: 7 }, { id: 'b4', x: 0.6, y: 0.2, z: -47.7, r: 1.05, tid: 7, vackare: 'klibb' },
-    { id: 'c1', x: 0.9, y: 0.1, z: -80, r: 1, tid: 1, rot: 'rot' }, { id: 'c2', x: -0.9, y: 0.1, z: -83, r: 1, tid: 1, rot: 'rot' }, { id: 'c3', x: 0.9, y: 0.1, z: -86, r: 1, tid: 1, rot: 'rot' },
+    { id: 'c1', x: 0.9, y: 0.1, z: -80, r: 1, tid: 1, rot: 'rot', vackare: 'klibb' }, { id: 'c2', x: -0.9, y: 0.1, z: -83, r: 1, tid: 1, rot: 'rot', vackare: 'klibb' }, { id: 'c3', x: 0.9, y: 0.1, z: -86, r: 1, tid: 1, rot: 'rot', vackare: 'klibb' },
     { id: 'tulpan', x: -9, y: 0, z: -27.8, r: 0.9, tid: 1, tulpan: true },
   ],
   rotter: [{ id: 'rot', x: -2.4, z: -76.4 }],

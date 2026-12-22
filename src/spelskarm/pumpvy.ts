@@ -7,11 +7,12 @@ import { cyl, farga, hud, ihop, kontur, konturform, malat, pa, ror, sak, slump, 
 import { halmfarg, liggande } from './halm';
 import { sten } from './klippor';
 import { Visare } from './pilar';
+import { Halvor } from './pumphalvor';
 import { Rok } from './rok';
 import { Rep } from './slang';
 import type { Pensel, Varldsvy } from './varldsvy';
 
-/** Jättepumpan: nergrävd, framgrävd, lyft och dragen loss, och sedan rullande över lerfältet mellan höbalarna. */
+/** Jättepumpan: nergrävd, framgrävd, dragen loss och ivägskjuten, rullande över lerfältet mellan höbalarna och till sist krossad mot ett träd. */
 type G = THREE.BufferGeometry;
 type P3 = [number, number, number];
 const P = Math.PI, klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a: number, b: number, f: number) => a + (b - a) * f;
@@ -32,7 +33,7 @@ export function jatteform(R: number, B: number): G {
   });
 }
 /** Skaftet med en lång ranka som slingrar sig, och ett par blad. Sitter på pumpans högra sida. */
-const skaft = (B: number): G => ihop([
+export const skaft = (B: number): G => ihop([
   ror([[-0.3, 0, 0], [0.35, 0.02, 0], [0.85, 0.2, 0.04], [1.2, 0.62, 0.1], [1.25, 1.05, 0.2]], 0.34, '#5f9440', 18), pa(cyl(0.42, 0.95, 0.5, '#4d8a35', 11), 0.1, 0, 0, [0, 0, -P / 2]),
   ror(Array.from({ length: 26 }, (_, i): P3 => { const t = i / 25; return [0.5 + Math.sin(t * 9) * 0.35 * t, -0.1 - t * 1.3, 0.5 + t * 1.6 + Math.cos(t * 9) * 0.4 * t]; }), 0.07, '#6fa83f', 50),
   ...[0.4, 2.2, 4].map((v, i) => { const g = storblad(1.7 - i * 0.2, 0.9, ['#5f9a34', '#79b044', '#4f8a2f'][i]); g.deleteAttribute('vaj'); return pa(g, 0.2, 0, 0, [v, 0, -0.5]); }),
@@ -48,21 +49,31 @@ export function jattepumpan(vy: Varldsvy, pensel: Pensel) {
   stjalk.add(sak(skaft(B), 0.05));
   klot.add(stjalk);
   vy.lagg(g, q.x, R, q.z);
-  const bit = vy.bitar.at(-1)!, rok = new Rok();
+  const bit = vy.bitar.at(-1)!, rok = new Rok(), halvor = new Halvor(R, B, skaft(B));
   bit.d = 14;
-  vy.rot.add(rok.m);
+  vy.lagg(halvor.g, b.vila[0], 0, b.vila[1]);
+  vy.bitar.at(-1)!.d = 12;
+  const rander = fartrander(R, B);
+  vy.rot.add(rok.m, rander.m);
   balarna(vy, b);
   gropen(vy, drag);
   landet(vy, pensel);
 
-  hjalpen(vy, drag);
+  hjalpen(vy);
 
   // Repet mellan traktorn och pumpan.
   const rep = new Rep(), fast = new THREE.Vector3(), krok = new THREE.Vector3();
   vy.lagg(rep.g, 0, 0, 0);
   const repbit = vy.bitar.at(-1)!;
   Object.assign(repbit, { z: b.z, d: 16 });
-  let lz = q.z, lut = 0, sida = 0, stank = 0, spant = 0, hopp = 0, sist = q.undan;
+  // Jorden som pumpan trycker upp runt sig följer med den hela vägen upp ur gropen. En torva med gräs ligger kvar på toppen tills traktorn rycker loss den.
+  const KRAGE = 3.5, krage = new THREE.Group(), torva = new THREE.Group(), jordton = (_x: number, y: number) => (y > 0.36 ? '#a8713f' : y > 0.16 ? '#8f5c33' : '#6b4226');
+  krage.add(sak(ihop(Array.from({ length: 24 }, (_, i) => { const a = ((i + slump(i, 41) * 0.5) / 24) * 2 * P, s = 0.72 + slump(i, 42) * 0.5, r = KRAGE + 0.1 + slump(i, 43) * 0.3; return hogform(s, 0.45 + slump(i, 44) * 0.42, i + 3, jordton).translate(Math.sin(a) * r, -0.06, Math.cos(a) * r); })), 0.045));
+  torva.add(sak(ihop([hogform(1.95, 0.86, 4, (_x, y) => (y > 0.66 ? '#a8713f' : '#8a5a34')).translate(0, R - 0.56, 0), hogform(0.75, 0.42, 9, (_x, y) => (y > 0.16 ? '#8fb85a' : '#6f9a48')).translate(-0.35, R + 0.08, 0.3), ...Array.from({ length: 9 }, (_, i) => { const g = stra(0.5 + slump(i, 51) * 0.3, (slump(i, 52) - 0.5) * 0.5, i % 2 ? '#7fb04a' : '#95c45c', 0.075); g.deleteAttribute('vaj'); return pa(g, -0.35 + (slump(i, 53) - 0.5) * 0.8, R + 0.34, 0.3 + (slump(i, 54) - 0.5) * 0.7, [0, i, 0]); })]), 0.04));
+  klot.add(torva);
+  vy.lagg(krage, q.x, 0, q.z);
+  const kragbit = vy.bitar.at(-1)!;
+  let lz = q.z, lut = 0, sida = 0, stank = 0, spant = 0, hopp = 0, sist = q.undan, ligger = drag.klar ? 0 : 1, smula = 0, slagen = q.small, vingel = 0;
   vy.uppdatera.push((t, dt) => {
     const f = vy.andel, x = mix(q.forr.x, q.x, f), y = mix(q.forr.y, q.y, f), z = mix(q.forr.z, q.z, f), dz = z - lz;
     lz = z;
@@ -72,16 +83,26 @@ export function jattepumpan(vy: Varldsvy, pensel: Pensel) {
     const fart = dt ? Math.min(12, Math.abs(dz) / dt) : 0;
     lut = mot(lut, klam(q.sida * 0.02, -0.12, 0.12), dt * 5);
     sida = mot(sida, klam(q.sida * 0.03, -0.18, 0.18), dt * 5);
-    // Den stöter i trädet och fjädrar till.
+    // Den smäller in i trädet och går itu. Löven yr ner från kronan.
     if (q.undan === 1 && sist < 1) {
-      hopp = 1;
-      for (let i = 0; i < 16; i++) vy.puff(b.vila[0] + (slump(i, 1) - 0.5) * 7, 7 + slump(i, 2) * 3, b.vila[1] + (slump(i, 3) - 0.5) * 5, i % 2 ? '#8abb58' : '#5c9c4e', 1, 1.5);
+      halvor.krock(vinkel);
+      for (let i = 0; i < 30; i++) vy.puff(b.vila[0] + (slump(i, 1) - 0.5) * 10, 6.5 + slump(i, 2) * 4, b.vila[1] - R + (slump(i, 3) - 0.5) * 6, i % 2 ? '#8abb58' : '#5c9c4e', 1, 1.4);
     }
     sist = q.undan;
+    g.visible &&= q.undan < 1;
+    halvor.g.visible &&= q.undan === 1;
+    if (halvor.g.visible && dt) halvor.satt(q.krasch);
+    // Smällen från grävmaskinen: den plattas till där skopan träffar.
+    if (q.small > slagen + 0.5) hopp = 1;
+    slagen = q.small;
     hopp = Math.max(0, hopp - dt * 1.6);
     const gupp = q.rullar ? Math.abs(Math.sin(vinkel * 6.5)) * 0.1 : 0, ryck = drag.nu && drag.f > 0.02 && !drag.klar ? Math.sin(t * 30) * 0.02 : 0;
     g.position.set(x, R + y + gupp + ryck, z);
-    g.rotation.set(0, -sida - q.vinkel, -lut + (q.rullar || q.undan > 0 ? 0 : 0.06));
+    jorden(x, y, z, dt);
+    // Drar de åt var sitt håll vinglar den.
+    vingel = mot(vingel, q.rullar && q.vill[0] * q.vill[1] < 0 ? 1 : 0, dt * 6);
+    const v0 = Math.sin(t * 11) * 0.055 * vingel;
+    g.rotation.set(0, -sida - q.vinkel, v0 - lut + (q.rullar || q.undan > 0 ? 0 : 0.06));
     klot.rotation.x = vinkel;
     klot.scale.set(1 + hopp * 0.05, 1 - Math.sin(hopp * P) * 0.05, 1 + hopp * 0.05);
     // Leran sprutar bakom den.
@@ -93,33 +114,54 @@ export function jattepumpan(vy: Varldsvy, pensel: Pensel) {
       if (slump(t, 3) > 0.6) rok.puff(new THREE.Vector3(sx, 0.3, pz + 0.6), [0, 0.5, 1.4], 0.4, 0.9, '#b98a5a');
     }
     rok.steg(dt);
+    // Fartränderna kommer med smällen och tonar bort när den rullar i vanlig takt.
+    rander.u.kraft.value = mot(rander.u.kraft.value, q.rullar ? Math.min(1, q.small * 1.7) : 0, dt * 9);
+    rander.m.visible = rander.u.kraft.value > 0.03;
+    rander.u.tid.value = t;
+    rander.u.mitt.value.copy(g.position);
     // Repet syns när traktorn är igång och sitter fast tills pumpan är loss.
-    const drar = !drag.klar && drag.kopplad && drag.igang;
+    const drar = !drag.klar && drag.igang;
     spant = mot(spant, drar && v.hundar.every((h) => h.ombord === drag.m.id) ? 1 : 0, dt * 5);
     rep.g.visible &&= !drag.klar && v.vaken(drag);
     if (rep.g.visible) {
-      const [kx, kz] = drag.nos(-3.15);
+      const [kx, kz] = drag.nos(-3.15), c = R + y, h = Math.max(c < 0 ? 0.75 : 1.1, c * 0.42);
       krok.set(kx, 1.2, kz);
-      fast.set(x, 1.7 + y * 0.4, z + R * 0.9);
+      // Repet sitter på pumpans framsida, en bit ovanför jorden.
+      fast.set(x, h, z + Math.sqrt(Math.max(0, R * R - (h - c) ** 2)) * 0.97);
       rep.satt(krok, fast, 0.9 * (1 - spant) + 0.06);
     }
   });
+
+  /** Jordkragen ligger precis där pumpan går ner i marken, så att den alltid ser ut att sitta i jorden. */
+  function jorden(x: number, y: number, z: number, dt: number) {
+    const snitt = drag.klar ? 0 : Math.sqrt(Math.max(0, 1 - ((R + y) / R) ** 2)), ror = !drag.klar && drag.igang && (drag.f > 0.02 || drag.del > 0);
+    krage.visible &&= snitt > 0.05;
+    kragbit.z = z;
+    krage.position.set(x, 0, z);
+    krage.scale.set((B * snitt) / KRAGE + 0.02, 0.55 + 0.5 * snitt + (ror ? 0.25 : 0), (R * snitt) / KRAGE + 0.02);
+    // Torvan glider av när traktorn börjar rycka.
+    ligger = mot(ligger, ror || drag.klar ? 0 : 1, dt * 2.2);
+    torva.visible = ligger > 0.02;
+    torva.scale.set(1, 1, 1).multiplyScalar(0.55 + 0.45 * ligger);
+    if (!ror || !krage.visible || (smula -= dt) > 0) return;
+    smula = 0.07;
+    const a = Math.random() * 2 * P, ut = 0.96;
+    vy.puff(x + Math.sin(a) * B * snitt * ut, 0.35, z + Math.cos(a) * R * snitt * ut, Math.random() < 0.6 ? '#7a4c2b' : '#a8713f', 2, 3.4);
+    if (ligger > 0.1) vy.puff(x - 0.35 + (Math.random() - 0.5) * 2, 2 * R + y, z + 1.2, Math.random() < 0.4 ? '#7fb04a' : '#8a5a34', 2, 2.6);
+  }
 }
 
-/** Pilarna som visar vad hundarna ska göra: upp på pumpan, spring framåt och styr mot öppningen. */
-function hjalpen(vy: Varldsvy, drag: MaskinLage) {
-  const { v } = vy, b = v.bana.rull!, q = v.rull, visare = v.typer.map((k) => { const p = new Visare(k.formaga); vy.rot.add(p.g); return p; }), stilla = [0, 0];
+/** Pilarna uppe på pumpan: spring framåt, och styr åt samma håll som vännen eller mot öppningen. */
+function hjalpen(vy: Varldsvy) {
+  const { v } = vy, b = v.bana.rull!, q = v.rull, visare = v.typer.map((k) => { const p = new Visare(k.formaga); vy.rot.add(p.g); return p; }), stilla = [0, 0], osams = [0, 0];
   vy.uppdatera.push((t, dt) => visare.forEach((p, i) => {
-    const h = v.hundar[i], uppe = h.ombord === 'rullen', sida = i ? 1 : -1;
-    stilla[i] = uppe && q.rullar && !q.springer[i] ? stilla[i] + dt : 0;
-    if (!uppe) {
-      // Pilen ligger på pumpans framsida, för dess topp syns inte nerifrån.
-      p.g.position.set(q.x + sida * 1.5, 3.4, q.z + b.r + 0.3);
-      return p.rita(t, dt, drag.klar && !q.framme && Math.hypot(h.x - q.x, h.z - q.z) < 22, 0);
-    }
+    const h = v.hundar[i], sida = i ? 1 : -1, van = q.vill[i ? 0 : 1], jag = q.vill[i];
+    stilla[i] = h.ombord === 'rullen' && q.rullar && !q.springer[i] ? stilla[i] + dt : 0;
+    // Vill vännen åt ett håll och den här inte är med på det svänger pumpan knappt.
+    osams[i] = q.rullar && Math.abs(van) > 0.5 && van * jag < 0.2 ? osams[i] + dt : 0;
     p.g.position.set(h.x + sida * 0.5, h.y + 2.4, h.z);
-    const glugg = b.hinder.find((o) => o.z < q.z), fast = q.fastnat > 0.25 && glugg;
-    p.rita(t, dt, !!fast || stilla[i] > 1.2, fast ? (glugg!.x < q.x ? P / 2 : -P / 2) : 0);
+    const glugg = b.hinder.find((o) => o.z < q.z), fast = q.fastnat > 0.25 && glugg, ensam = osams[i] > 0.3 && Math.abs(jag) < 0.5;
+    p.rita(t, dt, !!fast || ensam || stilla[i] > 1.2, fast ? (glugg!.x < q.x ? P / 2 : -P / 2) : ensam ? (van < 0 ? P / 2 : -P / 2) : 0);
   }));
 }
 
@@ -181,27 +223,55 @@ function gropen(vy: Varldsvy, drag: MaskinLage) {
   for (let i = 0; i < 9; i++) { const a = slump(i, 5) * 2 * P; fasta.push(pa(sten(0.2 + slump(i, 6) * 0.25, i, '#a99a86'), Math.sin(a) * (b.r + 1.7), 0.1, Math.cos(a) * (b.r + 1.4))); }
   g.add(sak(ihop(fasta), 0.055), new THREE.Mesh(pa(farga(new THREE.CircleGeometry(b.r + 1.1, 44).rotateX(-P / 2), '#4a2c1b'), 0, 0.03, 0), malat));
   vy.bitar.at(-1)!.d = 16;
-  // En hög för varje ställe som ska grävas.
-  gravare.m.delar.forEach((d, i) => {
-    if (d.gor !== 'grav') return;
-    const h = vy.lagg(sak(hogform(2.3, 1.75, i + 3, (px, y) => jord(px, y, 1.8)), 0.055), d.x, -0.04, d.z), hal = vy.lagg(new THREE.Mesh(farga(new THREE.CircleGeometry(1.7, 34).rotateX(-P / 2), '#4a2c1b'), malat), d.x, 0.035, d.z);
-    let s = gravare.klar || gravare.del > i ? 0 : 1;
+  // Jorden som täcker pumpan: en hög för varje tag med grävmaskinen och hjullastaren. För varje hög som försvinner syns mer av den.
+  for (const q of [gravare, lyft]) q.m.delar.forEach((d, i) => {
+    if (d.gor !== 'grav' && d.gor !== 'lasta') return;
+    const h = vy.lagg(sak(hogform(2.7, 2.5, i + 3 + (q === lyft ? 6 : 0), (px, y) => jord(px, y, 2.4)), 0.055), d.x, -0.04, d.z), hal = vy.lagg(new THREE.Mesh(farga(new THREE.CircleGeometry(1.8, 34).rotateX(-P / 2), '#4a2c1b'), malat), d.x, 0.035, d.z), kvar = () => (q.klar || q.del > i ? 0 : 1);
+    let s = kvar();
     vy.uppdatera.push((_, dt) => {
-      s = mot(s, gravare.klar || gravare.del > i ? 0 : 1, dt * 5);
+      s = mot(s, kvar(), dt * 5);
       h.visible &&= s > 0.02;
       hal.visible &&= s < 0.9;
       h.scale.set(0.6 + 0.4 * s, Math.max(0.01, s), 0.6 + 0.4 * s);
     });
   });
-  // Högen som blir över hamnar vid sidan om grävaren.
-  const over = vy.lagg(sak(hogform(2.1, 1.5, 8, (px, y) => jord(px, y, 1.6)), 0.055), gravare.x - 3.4, -0.05, gravare.z + 3.8);
-  let s = 0;
-  vy.uppdatera.push((_, dt) => {
-    const mal = gravare.klar ? 1 : gravare.del / gravare.m.delar.length;
-    s = mot(s, mal, dt * 3);
-    over.visible &&= s > 0.02;
-    over.scale.setScalar(Math.max(0.01, s));
+  // Jorden hamnar i två högar vid sidan om: grävmaskinens växer medan den gräver, och hjullastarens när den tippar.
+  const tipp = lyft.m.delar.find((d) => d.gor === 'tippa') as { x: number; z: number }, hogar = [{ q: gravare, x: gravare.x - 3.4, z: gravare.z + 3.8 }, { q: lyft, x: tipp.x, z: tipp.z }];
+  hogar.forEach(({ q, x: hx, z: hz }, n) => {
+    const over = vy.lagg(sak(hogform(2.1, 1.5, 8 + n, (px, y) => jord(px, y, 1.6)), 0.055), hx, -0.05, hz), mal = () => (q.klar ? 1 : n ? 0 : q.del / q.m.delar.length);
+    let s = mal();
+    vy.uppdatera.push((_, dt) => {
+      s = mot(s, mal(), dt * 3);
+      over.visible &&= s > 0.02;
+      over.scale.setScalar(Math.max(0.01, s));
+    });
   });
+}
+
+/** Fartränder efter smällen: breda ljusa penseldrag med mörk kant som släpar efter pumpan, ut mot kameran. Allt i ett ritanrop, och bredsidan är alltid vänd mot bilden. */
+function fartrander(R: number, B: number) {
+  const N = 20, g = new THREE.InstancedBufferGeometry(), bas = new THREE.PlaneGeometry(1, 2, 14, 1).translate(0.5, 0, 0), rand = new Float32Array(N * 4), u = { tid: { value: 0 }, kraft: { value: 0 }, mitt: { value: new THREE.Vector3() } };
+  g.setIndex(bas.index);
+  g.setAttribute('position', bas.attributes.position);
+  // Runt sidorna och över ryggen, men inte där hundarna står.
+  for (let i = 0; i < N; i++) { const s = i % 2 ? 1 : -1, v = -0.62 + ((i >> 1) / (N / 2 - 1)) * 1.72; rand.set([Math.cos(v) * s, Math.sin(v), (i * 0.618) % 1, 4.5 + slump(i, 61) * 4], i * 4); }
+  g.setAttribute('rand', new THREE.InstancedBufferAttribute(rand, 4));
+  g.instanceCount = N;
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: u,
+    vertexShader: `attribute vec4 rand;uniform float tid,kraft;uniform vec3 mitt;varying vec2 vU;varying float vK;
+void main(){float f=fract(tid*1.7+rand.z),ut=1.1+.3*fract(rand.z*7.3);vU=position.xy;vK=kraft*min(1.,sin(3.1416*f)*1.7);
+vec4 mv=modelViewMatrix*vec4(mitt+vec3(rand.x*${B.toFixed(2)}*ut,rand.y*${R.toFixed(2)}*ut,-.6+f*3.2+position.x*rand.w*(.55+.45*kraft)),1.);
+vec3 langs=normalize((modelViewMatrix*vec4(0.,0.,1.,0.)).xyz);mv.xyz+=normalize(cross(langs,normalize(mv.xyz)))*position.y*(.15+.09*fract(rand.z*3.7));gl_Position=projectionMatrix*mv;}`,
+    fragmentShader: `varying vec2 vU;varying float vK;
+void main(){float form=smoothstep(0.,.1,vU.x)*pow(1.-vU.x,.75),d=abs(vU.y)/max(.04,form);if(d>1.||vK<.02)discard;
+gl_FragColor=vec4(mix(vec3(1.,.99,.95),vec3(.42,.25,.12),smoothstep(.56,.74,d)),vK*mix(.96,.62,smoothstep(.56,.74,d))*(1.-smoothstep(.86,1.,d)));
+#include <colorspace_fragment>
+}`,
+  }));
+  m.frustumCulled = false;
+  m.renderOrder = 4;
+  return { m, u };
 }
 
 /** Pumplandet på sidorna: vanliga pumpor, rankor och stora blad. */
