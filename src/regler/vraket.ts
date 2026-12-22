@@ -421,8 +421,8 @@ export class Ubat {
     pos.y = Math.min(yta, pos.y + fart.v * DT);
     pos.z += fart.z * DT;
     const [dx, dz] = [fart.u, fart.z];
-    // Från sidan, lite snett bort från oss, så att ansiktena syns.
-    const sida = Math.abs(dx) > 0.5 ? Math.sign(dx) : Math.sign(Math.sin(this.kurs)) || -1;
+    // Från sidan, lite snett bort från oss, så att ansiktena syns. Strax under ytan vänder den inte mer.
+    const sida = Math.abs(dx) > 0.5 && upp > 3 ? Math.sign(dx) : Math.sign(Math.sin(this.kurs)) || -1;
     this.kurs += kortast(sida * (PI / 2 + 0.42) - this.kurs) * mot(2.2);
     this.lutning += (klam(Math.atan2(fart.v, Math.hypot(dx, dz) + 0.5), -0.3, 0.8) - this.lutning) * mot(3);
     this.sikta(lys, PI / 2);

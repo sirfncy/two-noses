@@ -16,7 +16,7 @@ import { KUPOL, Ubatsform } from './ubat';
 import type { Varldsvy } from './varldsvy';
 import { Lyktmaneter, Valen } from './uppat';
 import { vrakfarg, Vrakvy } from './vrakvy';
-import { BORDET, PLATS } from '../varldar/korallrevet';
+import { BORDET, PLATS, YTAN } from '../varldar/korallrevet';
 import { bordkorall } from './korall';
 
 type P3 = readonly [number, number, number];
@@ -320,7 +320,7 @@ export class Fard {
     form.g.position.set(u.pos.x + darr, u.pos.y + sin(t * 1.7) * 0.05 * gung + (yta ? sin(t * 1.25) * 0.1 : 0) + darr * 0.6, u.pos.z);
     form.g.rotation.y = u.kurs;
     form.g.rotation.z = u.fas === 'vantar' ? 0 : yta ? sin(t * 1.05) * 0.06 : sin(t * 1.3) * 0.03;
-    form.rita(t, dt, { fart: start < 1.2 ? 0 : u.fas === 'klar' || u.fas === 'strand' ? 0 : 0.6 + Math.hypot(u.fart.u, u.fart.v, u.fart.z), lutning: u.lutning + (u.fas === 'vantar' ? -u.rull * 0.6 : 0) + (yta ? sin(t * 0.9) * 0.05 : 0), lampa: start > 1.5 && aker ? u.lampa : null, styrka: this.styrka, oppen: this.kupol });
+    form.rita(t, dt, { fart: start < 1.2 ? 0 : u.fas === 'klar' || u.fas === 'strand' ? 0 : 0.6 + Math.hypot(u.fart.u, u.fart.v, u.fart.z), lutning: u.lutning + (u.fas === 'vantar' ? -u.rull * 0.6 : 0) + (yta ? sin(t * 0.9) * 0.05 : 0), lampa: start > 1.5 && aker ? u.lampa : null, styrka: this.styrka * (1 - mjuk((u.pos.y - YTAN + 3.2) / 1.5)), oppen: this.kupol });
     // Hundarna sitter där ubåten är i bilden, och lutar med den.
     hundar.forEach((h, i) => {
       if (!u.ombord(i as 0 | 1) || (u.fas !== 'vantar' && u.fas !== 'strand' ? false : v.hundar[i].snurr > 0)) return;

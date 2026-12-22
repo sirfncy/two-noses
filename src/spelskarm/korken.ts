@@ -76,7 +76,7 @@ class Bubbelpelare {
       transparent: true, depthWrite: false, uniforms: this.ljus,
       vertexShader: 'varying vec2 vU;varying vec3 vN,vV,vP;void main(){vU=uv;vP=position;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
       fragmentShader: `${BRUS}uniform float tid,vaxt;varying vec2 vU;varying vec3 vN,vV,vP;
-void main(){float m=abs(dot(normalize(vN),normalize(vV))),s=n3(vec3(vU.y*22.,vU.x*7.-tid*1.6,1.)),r=n3(vec3(vU.y*50.,vU.x*16.-tid*2.6,4.));
+void main(){vec2 k=vec2(cos(vU.y*6.28319),sin(vU.y*6.28319));float m=abs(dot(normalize(vN),normalize(vV))),s=n3(vec3(k*3.5,vU.x*7.-tid*1.6)),r=n3(vec3(k*8.,vU.x*16.-tid*2.6));
 float a=(.1+.3*smoothstep(.45,.8,s)+.24*smoothstep(.6,.8,r))*smoothstep(0.,.75,m)*smoothstep(vaxt,vaxt-.14,vU.x)*(1.-smoothstep(.72,1.,vU.x));
 gl_FragColor=vec4(mix(vec3(.6,.9,.98),vec3(1.),smoothstep(.55,.85,s)),a);
 #include <colorspace_fragment>

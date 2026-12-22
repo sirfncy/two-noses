@@ -150,7 +150,7 @@ export const havsvy: Kapitelvy = {
     const rev = (q.fard?.revet ?? 0) * (1 - snitt);
     fonster.nara.value.set(6.2 + (djup - 10) * snitt + 3.6 * rev, 3.6 + (djup - 8.4) * snitt + 4.8 * rev);
     sol.shadow.intensity = 1 - 0.62 * snitt;
-    fonster.linje.value = 1.1 - 0.9 * snitt;
+    fonster.linje.value = 1 - 0.85 * snitt;
     fonster.djup.value = djup;
     q.slang.rita(hav.simning, t, dt);
     q.bubblor.rita(dt);
