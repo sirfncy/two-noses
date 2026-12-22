@@ -9,6 +9,8 @@ type V = [number, number, number];
 const VARV = Math.PI * 2;
 const bland = (a: string, b: string, t: number) => new THREE.Color(a).lerp(new THREE.Color(b), Math.max(0, Math.min(1, t)));
 
+/** En svarvad form, oavsett om punkterna går uppifrån och ner eller tvärtom. */
+export const svarva = (p: [number, number][], f: Parameters<typeof svarv>[1], n = 18): G => svarv(p[0][1] > p.at(-1)![1] ? [...p].reverse() : p, f, n);
 /** Ett varv grenar som hänger ner: från toppen y1 och ut till kanten R vid y0. `flik` är hur djupa flikarna i kanten är. */
 function kjol(y0: number, y1: number, R: number, nr: number, { flik = 0.2, till = 1, ut = 0, n = 20, under = 0.5 } = {}): G {
   const antal = 6 + (nr % 3), fas = slump(nr, 1) * 6, H = y1 - y0, rader: V[][] = [];
@@ -40,8 +42,29 @@ export function granbarr(h: number, nr: number, lager = 4): G {
   }
   return ihop(del.map((g) => (g.index ? g.toNonIndexed() : g).deleteAttribute('uv')));
 }
-/** En hel gran med snö. */
-export const gran = (h: number, nr: number, lager = 4): G[] => [granbarr(h, nr, lager), gransno(h, nr, lager)];
+/** En hel gran med snö: varje varv grenar är vitt upptill och grönt längst ut. `grov` är för dem som står långt bort. */
+export function gran(h: number, nr: number, lager = 4, grov = false): G[] {
+  const n = grov ? 9 : 14, del: G[] = [farga(cyl(h * 0.035, h * 0.055, h * 0.36, '#6b4a3c', grov ? 5 : 7).translate(0, h * 0.14, 0), (_x, y) => bland('#4d3738', '#8a6250', y / (h * 0.3)))];
+  for (let i = 0; i < lager; i++) {
+    const f = i / lager, y0 = h * (0.17 + f * 0.72), y1 = Math.min(h * 0.99, y0 + h * (0.4 - f * 0.1)), R = h * (0.33 - f * 0.22), H = y1 - y0, antal = 5 + ((nr + i) % 3), fas = slump(nr * 7 + i, 1) * 6, snon = 0.76 + slump(nr, i) * 0.12, tjock = 0.04 + h * 0.011, rader: V[][] = [], farger: THREE.Color[] = [];
+    const rad = (t: number, ut: number, krymp: number, ner: number, farg: THREE.Color) => {
+      rader.push(Array.from({ length: n }, (_, k): V => {
+        const a = (k / n) * VARV, lob = 0.5 + 0.5 * Math.cos(a * antal + fas), r = (R * t ** 0.82 * (1 + 0.2 * (lob - 0.6) * t * t) * (1 + (slump(nr + i, k * 3) - 0.5) * 0.08) + ut) * krymp;
+        return [Math.sin(a) * r, y1 - H * t ** 1.2 - 0.11 * R * lob * t ** 3 + ut * (1.2 - t * 0.6) + ner, Math.cos(a) * r];
+      }));
+      farger.push(farg);
+    };
+    for (const t of grov ? [0.02, 0.45, snon] : [0.02, 0.3, 0.58, snon]) rad(t, tjock * (0.5 + 0.5 * t), 1, 0, bland('#ffffff', SNO.mellan, (t - 0.35) * 1.1));
+    rad(snon * 0.99, 0, 1, 0, bland('#1d5058', '#3f9683', 0.55));
+    rad(1, 0, 1, 0, bland('#1d5058', '#3f9683', 0.9));
+    rad(0.8, 0, 0.7, 0.03, new THREE.Color('#1a464f'));
+    // Varje rad har sin egen färg, och gränsen mellan snön och barren är skarp.
+    const g = hud(rader, true, false), I = g.index!.array, u = g.toNonIndexed(), a = new Float32Array(u.attributes.position.count * 3);
+    for (let k = 0; k < I.length; k += 3) { const r = Math.min(...[0, 1, 2].map((q) => Math.floor(I[k + q] / n))); for (let q = 0; q < 3; q++) (r === rader.length - 4 ? farger[r] : farger[Math.floor(I[k + q] / n)]).toArray(a, (k + q) * 3); }
+    del.push(u.setAttribute('color', new THREE.BufferAttribute(a, 3)));
+  }
+  return [ihop(del.map((g) => (g.index ? g.toNonIndexed() : g).deleteAttribute('uv')))];
+}
 
 /** En sten eller ett isblock som sticker upp ur snön, med en mössa av snö. */
 export function klump(b: number, h: number, d: number, nr: number, is = false): G {
@@ -78,11 +101,11 @@ export function lyktstolpe(nr: number): G[] {
   s.push(pa(boll(0.13, '#ffffff', 12), 0.16, 2.08, 0.01, [0, 0, -0.55], [1.5, 0.62, 1]), pa(boll(0.09, '#f4f9ff', 10), 0.5, 2.15, 0.06, [0, 0, 0], [1.1, 0.6, 1]));
   // Lyktan: tak och botten av mörk plåt, en ögla och snö på taket.
   const [x, y, z] = LYKTA;
-  s.push(pa(ring(0.05, 0.016, '#3a3f55'), x, y + 0.29, z), pa(svarv([[0.001, 0.24], [0.07, 0.22], [0.2, 0.1], [0.21, 0.07], [0.001, 0.06]], '#4a4f6d', 14), x, y, z), pa(svarv([[0.001, 0.27], [0.08, 0.25], [0.18, 0.15], [0.15, 0.13], [0.001, 0.2]], '#ffffff', 14), x, y, z));
-  s.push(pa(svarv([[0.001, -0.19], [0.17, -0.19], [0.18, -0.15], [0.14, -0.12], [0.001, -0.12]], '#4a4f6d', 14), x, y, z));
+  s.push(pa(ring(0.05, 0.016, '#3a3f55'), x, y + 0.29, z), pa(svarva([[0.001, 0.24], [0.07, 0.22], [0.2, 0.1], [0.21, 0.07], [0.001, 0.06]], '#4a4f6d', 14), x, y, z), pa(svarva([[0.001, 0.27], [0.08, 0.25], [0.18, 0.15], [0.15, 0.13], [0.001, 0.2]], '#ffffff', 14), x, y, z));
+  s.push(pa(svarva([[0.001, -0.19], [0.17, -0.19], [0.18, -0.15], [0.14, -0.12], [0.001, -0.12]], '#4a4f6d', 14), x, y, z));
   for (let k = 0; k < 4; k++) { const a = (k / 4) * VARV + 0.785; s.push(pa(piller(0.013, 0.2, '#4a4f6d'), x + Math.sin(a) * 0.135, y - 0.02, z + Math.cos(a) * 0.135)); }
   return s;
 }
-export const lyktglas = (): G => svarv([[0.001, -0.13], [0.11, -0.12], [0.135, -0.02], [0.115, 0.08], [0.001, 0.09]], '#ffd98a', 14);
+export const lyktglas = (): G => svarva([[0.001, -0.13], [0.11, -0.12], [0.135, -0.02], [0.115, 0.08], [0.001, 0.09]], '#ffd98a', 14);
 /** En istapp som hänger ner från y = 0. */
-export const istapp = (l: number, r: number, nr = 0): G => farga(svarv(([[0.001, 0.02], [r, 0], [r * 0.86, -l * 0.18], [r * 0.6, -l * 0.42], [r * 0.4, -l * 0.66], [r * 0.16, -l * 0.9], [0.001, -l]] as [number, number][]).map(([x, y], i) => [x * (1 + (slump(nr, i) - 0.5) * 0.24), y]), IS.ljus, 9), (_x, y) => bland(IS.ljus, IS.mellan, -y / l));
+export const istapp = (l: number, r: number, nr = 0): G => farga(svarva(([[0.001, 0.02], [r, 0], [r * 0.86, -l * 0.18], [r * 0.6, -l * 0.42], [r * 0.4, -l * 0.66], [r * 0.16, -l * 0.9], [0.001, -l]] as [number, number][]).map(([x, y], i) => [x * (1 + (slump(nr, i) - 0.5) * 0.24), y]), IS.ljus, 9), (_x, y) => bland(IS.ljus, IS.mellan, -y / l));

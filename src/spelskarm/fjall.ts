@@ -112,7 +112,7 @@ export function varmtsken(antal: number) {
   return g;
 }
 
-/** Bygger marken och allt som står på den, och svarar på hur högt den ligger. */
+/** Bygger marken och allt som står på den, och svarar på hur högt den ligger. `kall` är penseln för det som står still. Den stängs när hela kapitlet är byggt. */
 export function bygg(vy: Varldsvy, b: Bana) {
   const m = new Marken(b.block, FJALL.slade), linje = kontur(0.05, KONTUR), kall = new Kallpensel();
   for (const [z0, z1, y0, langd, ruta] of [[24, -92, -2, 38, 0.36], [-92, -150, 6, 29, 0.36], [-150, -268, 7, 40, 0.36], [-268, -510, -6, 40, 0.46], [-544, -590, 8, 46, 0.42]]) for (const { g, z, d } of markbitar(m, z0, z1, y0, langd, slag, ruta)) {
@@ -131,7 +131,7 @@ export function bygg(vy: Varldsvy, b: Bana) {
     if (slump(n, 1) > tathet(z) * (rad ? 0.75 : 1)) continue;
     const ut = z < -270 ? (Math.abs(z + 437) < 19 ? 14.6 : 10.8) : 15.2, x = s * (ut + rad * 3.6 + slump(n, 2) * 2.6), zz = z + slump(n, 3) * 1.8, h = (3.4 + slump(n, 4) * 2.6) * (rad ? 1.1 : 0.95);
     if (z < -270 && FJALL.slade.sprickor.some((q) => q.granar.some(({ gran: [gx, gz] }) => Math.hypot(gx - x, gz - zz) < 3))) continue;
-    kall.lagg(zz, ...gran(h, Math.abs(n), h > 5 ? 5 : 4).map((g) => pa(g, x, m.yta(x, zz) - 0.12, zz, [(slump(n, 5) - 0.5) * 0.08, slump(n, 6) * 6, (slump(n, 7) - 0.5) * 0.1])));
+    kall.lagg(zz, ...gran(h, Math.abs(n), rad ? 3 : h > 5 ? 5 : 4, rad > 0).map((g) => pa(g, x, m.yta(x, zz) - 0.12, zz, [(slump(n, 5) - 0.5) * 0.08, slump(n, 6) * 6, (slump(n, 7) - 0.5) * 0.1])));
   }
   GRANAR.forEach(([x, y, z, h], i) => { kall.lagg(z, ...gran(h, i + 40).map((g) => pa(g, x, y - 0.08, z, [0, i, 0])), pa(driva(1.05, 0.26, 0.95, i), x, y, z)); });
   STENAR.forEach(([x, y, z, r], i) => { kall.lagg(z, pa(klump(r * 1.15, r * 1.2, r, i + 3, z > -140), x, y + r * 0.1, z, [0, i * 1.7, 0]), pa(driva(r * 1.7, r * 0.34, r * 1.3, i + 9), x + 0.1, y, z + 0.25)); });
@@ -151,7 +151,6 @@ export function bygg(vy: Varldsvy, b: Bana) {
   });
   glas.frustumCulled = false;
   vy.rot.add(glas, sken);
-  kall.klar(vy);
 
   // ---------- Himlen ----------
   toppar(vy);
@@ -165,5 +164,5 @@ export function bygg(vy: Varldsvy, b: Bana) {
     // De runda kullarna och skyarna hör till de andra kapitlen. Här är det fjäll i stället.
     vy.fjarran.children.slice(-2).forEach((g) => (g.visible = false));
   });
-  return m;
+  return { m, kall };
 }
