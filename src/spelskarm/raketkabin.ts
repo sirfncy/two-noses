@@ -66,9 +66,11 @@ function rummet(): THREE.Object3D {
   // Spant med nitar, som i en båt.
   for (const u of [0.24, 0.335, 0.405, 0.595, 0.665, 0.76]) {
     const [x, z, ix, iz] = vaggen(u);
-    pynt.push(kantad(ror(PROFIL.filter((_, i) => i % 3 === 0 && i < 31).map((p): P3 => [x + ix * (p.x + 0.03), p.y, z + iz * (p.x + 0.03)]), 0.07, '#eec188', 26, 8), 0.8));
+    pynt.push(kantad(ror(PROFIL.filter((_, i) => i % 3 === 0 || i === 32).map((p): P3 => [x + ix * (p.x + 0.03), p.y, z + iz * (p.x + 0.03)]), 0.07, '#eec188', 26, 8), 0.8));
     for (let i = 3; i < 26; i += 4) pynt.push(kantad(boll(0.036, MORKGULD, 7).translate(x + ix * (PROFIL[i].x + 0.1), PROFIL[i].y, z + iz * (PROFIL[i].x + 0.1)), 0));
   }
+  // Spanten möts mitt i taket, under en rund knopp.
+  pynt.push(kantad(boll(0.34, GULD, 22).scale(1, 0.5, 1).translate(0, 4.2, 0), 0.8), kantad(boll(0.15, MORKGULD, 14).scale(1, 0.6, 1).translate(0, 4.03, 0), 0.5));
   // ---------- Fönstret ----------
   const f = FONSTRET;
   pynt.push(kantad(pa(ring(f.r + 0.09, 0.14, GULD, PI * 2, [14, 60]), 0, f.y, f.z + 0.06)), ...Array.from({ length: 12 }, (_, i) => { const v = (i / 12) * 2 * PI + 0.26; return kantad(boll(0.044, MORKGULD, 8).translate(sin(v) * (f.r + 0.11), f.y + cos(v) * (f.r + 0.11), f.z + 0.2), 0); }));

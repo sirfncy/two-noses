@@ -6,6 +6,7 @@ import type { Hund } from './hund';
 import { Ring, tassmarke } from './ringar';
 import { Band, BLATT, CITRON, GULT, Jamn, klam, kurvan, mellan, mjuk, mot, skenet, VITT, type Man, type P3 } from './rymdform';
 import { Jorden } from './rymdhimmel';
+import { brostjarna } from './rymdljud';
 import { byggMugg, FORMER, HUSSE } from './sakerna';
 import type { Stjarnvyn } from './stjarnvy';
 import { Ljusringar, Stjarnbarn } from './svavvy';
@@ -234,7 +235,7 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
   bro.g.visible = false;
   const jamn = new Jamn(r, () => [...q.svavar]), a = V(), b = V(), c = V(), w = Q(), fran = tingen.map(() => ({ q: Q(), s: 1 })), nosar = [V(), V()], stad = V();
   const farger = [BLATT, GULT] as const, tur = (n: number) => (n % 2 ? kada : echo), smuts = '#c9ccde';
-  let forr = q.lage, sitt = 0, tass = 0, lockar = 0, klarTid = 0, lagt = q.lagd.map((n) => n >= 0), puls = 0, landat = false, lyft = 0;
+  let forr = q.lage, sitt = 0, tass = 0, lockar = 0, klarTid = 0, lagt = q.lagd.map((n) => n >= 0), puls = 0, landat = false, lyft = 0, brolang = 0;
   /** Där saken sitter i kassen just nu. */
   const iKassen = (n: number) => {
     const k = I_KASSEN[SAKERNA[n] as keyof typeof I_KASSEN];
@@ -440,6 +441,10 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
     if (ritar > 0) kurva.getPointAt(min(1, fram), a), (a.y += 1.7 * (1 - fram));
     if (klarTid > 0.7) stjarna.styr = { p: [a.x, a.y, a.z], vand: ritar > 0 ? -0.5 * mjuk(ritar * 6) : 0.12 * sin(t * 1.4), min: klarTid < 3 && klarTid > 1.9 ? 'gapar' : 'glad', humor: { vinkar: klarTid < 3.2 ? 1 : 0.5, strack: 0.35 + 0.35 * sin(t * 7) * (1 - dit) }, blick: [0, -0.06], svans: 1 };
     bro.rita(kurva, fram, t, kam.position);
+    // Var tredje stjärna klingar till när den tänds.
+    const ny = Math.floor((fram * bro.n) / 3);
+    if (ny > brolang && ny <= brolang + 2) brostjarna(brolang);
+    brolang = ny;
     if (ritar > 0 && ritar < 1) for (let i = 0; i < 2; i++) gnistor.skicka([a.x + (Math.random() - 0.5), a.y - 1.4, a.z], [(Math.random() - 0.5) * 1.5, -0.6, 1], 0.4, i ? CITRON : VITT, 1.8);
   });
   const blandad = new THREE.Color(), a2 = (f: number, i: number) => blandad.copy(VARMT).lerp(i === 1 ? PERSIKA : ROSA, 0.5 + 0.5 * sin(f * 6 + i)).lerp(PERSIKA, f * 0.6);

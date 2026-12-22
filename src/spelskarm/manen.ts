@@ -16,7 +16,7 @@ import { planeten } from './planetvy';
 import { Raket } from './raket';
 import { Gnistor, klam, Lampa, malad, manssten, manton, mellan, mjuk, type Man } from './rymdform';
 import { Jorden, stjarnor, stjarnstraket } from './rymdhimmel';
-import { rymdljud, snark } from './rymdljud';
+import { flykten, manstass, rymdljud, snark } from './rymdljud';
 import { stjarnan } from './stjarnvy';
 import { Avtryck, Stoft } from './stoft';
 import { skallringarna, stenarna, stjarnbarnen, svansarna } from './svavvy';
@@ -60,7 +60,7 @@ function kulle(r: number, h: number, nr: number): G {
   return malad(nat(falt, [[-r * 1.75, -h - 0.6, -r * 1.75], [r * 1.75, 0.4, r * 1.75]], 0.17), (x, y, z) => { const a = hypot(x, z) / r; return manton(y > -0.2 ? (a > 0.66 ? -0.6 : 1.1) : -0.1 - (y / h) * 1.05, x, y, z, new THREE.Color()); });
 }
 
-const vyer = new WeakMap<Varldsvy, Man>(), dofter = new WeakMap<Varldsvy, Doftvyn>(), avtryck = new WeakMap<Varldsvy, Avtryck>(), raketer = new WeakMap<Varldsvy, Raket>();
+const vyer = new WeakMap<Varldsvy, Man>(), dofter = new WeakMap<Varldsvy, Doftvyn>(), avtryck = new WeakMap<Varldsvy, Avtryck>(), raketer = new WeakMap<Varldsvy, Raket>(), steg = new WeakMap<Varldsvy, number>();
 /** Muggen i den värld som byggdes senast. Den hämtas av `sak`, strax efter att marken är klar. */
 let muggen: THREE.Object3D;
 export const manen = (vy: Varldsvy) => vyer.get(vy)!;
@@ -176,8 +176,12 @@ function rita(vy: Varldsvy, bild: Bilden, t: number, dt: number) {
   });
   // Skallet syns som en ring i luften, så den vanliga vågen på marken behövs inte. Över en krater finns ingen mark för någon av dem.
   bild.hundar.forEach((h, i) => { if (i === m.r.echo || m.r.planet.pa[i] || vy.v.hundar[i].ombord) h.ring.g.visible = false; });
-  const { v, stjarnan: q } = m.r;
-  snark(dt, q.lage === 'ligger' && !q.vaken ? klam(1.4 - hypot(q.x - v.hundar[0].x, q.z - v.hundar[0].z) / 24) : 0);
+  // Tiden i reglerna. Den står stilla i paus, och då ska inget nytt låta.
+  const { v, stjarnan: q, antal } = m.r, tid = klam((antal - (steg.get(vy) ?? antal)) * INST.steg, 0, 0.1);
+  if (!steg.has(vy)) bild.hundar.forEach((h, i) => (h.tass = (styrka) => manstass(v.typer[i].storlek === 'liten', styrka)));
+  steg.set(vy, antal);
+  if (q.lage === 'flyger' && tid) flykten(tid, q.phi, q.om);
+  snark(tid, q.lage === 'ligger' && !q.vaken ? klam(1.4 - hypot(q.x - v.hundar[0].x, q.z - v.hundar[0].z) / 24) : 0);
   avtryck.get(vy)!.rita(bild, dt, (i) => { const h = v.hundar[i]; return h.paMarken && !h.ombord && !m.r.planet.pa[i] && h.y < (h.z < KLIPPAN.z && h.z > KLIPPAN.slut ? KLIPPAN.topp : 0) + 0.07; }, (i) => v.typer[i].storlek === 'stor', (i) => hypot(v.hundar[i].vx, v.hundar[i].vz));
   for (const f of m.efter) f(bild, t, dt);
   m.stoft.steg(dt);

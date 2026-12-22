@@ -25,12 +25,13 @@ class Rida {
     g.setAttribute('position', new THREE.BufferAttribute(this.lage, 3)).setAttribute('uv', new THREE.BufferAttribute(uv, 2)).setIndex(index);
     this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { tid: tiden, styrka: { value: 1 } },
-      vertexShader: 'varying vec2 vU;varying float vZ;void main(){vU=uv;vZ=position.z;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `${BRUS}uniform float tid,styrka;varying vec2 vU;varying float vZ;void main(){float s=vU.x,k=vU.y;
+      // Där ridån vänder ser man den från kanten. Där tonar den bort, så att inget blir en rak linje.
+      vertexShader: 'varying vec2 vU;varying float vZ,vK;void main(){vU=uv;vZ=position.z;vec3 mot=normalize(cameraPosition-position);vK=abs(dot(normalize(vec3(position.x,0.,position.z)),mot));gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: `${BRUS}uniform float tid,styrka;varying vec2 vU;varying float vZ,vK;void main(){float s=vU.x,k=vU.y;
 float r=n3(vec3(s*34.+${fro.toFixed(1)},tid*1.1,k*.7)),r2=n3(vec3(s*90.,tid*1.7,${fro.toFixed(1)})),lang=.45+.75*n3(vec3(s*11.,tid*.8,${(fro + 3).toFixed(1)}));
 float a=smoothstep(0.,.06,k)*(exp(-k/lang*2.6)*(.12+.95*r*r+.3*r2*r)+exp(-k*18.)*.24)*(1.-smoothstep(.6,1.,k));
 // Framför raketen är den tunnare, så att nosarna i fönstret syns.
-a*=smoothstep(0.,.3,s)*(1.-smoothstep(.62,1.,s))*styrka*mix(2.3,.85,smoothstep(-.4,1.4,vZ));
+a*=smoothstep(0.,.3,s)*(1.-smoothstep(.62,1.,s))*styrka*mix(2.3,.85,smoothstep(-.4,1.4,vZ))*smoothstep(.04,.6,vK);
 gl_FragColor=vec4(mix(${glsl(nere)},${glsl(uppe)},smoothstep(.05,.7,k))*(1.+a*.25),min(.82,a));
 #include <colorspace_fragment>
 }`,

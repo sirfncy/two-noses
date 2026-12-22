@@ -429,7 +429,7 @@ export class Raketresan implements Resa {
       this.ben.rotation.set(q * 1.1 + max(0, q - slag) * 2.4, q * 0.7, q * 1.6);
     }
     // Nosarna gör imma på rutan.
-    this.raket.imma.value.forEach((q, i) => q.set(i ? 0.2 : -0.2, FONSTER.y + (i ? 0 : -0.19), 0.17 + 0.03 * sin(t * 3 + i * 2), t >= BILD.sken ? mjuk(t - BILD.sken, T.sken.nosar + 0.35 + i * 0.12, T.sken.nosar + 0.65 + i * 0.12) * (0.6 + 0.3 * sin(t * 3 + i * 2)) : 0));
+    this.raket.imma.value.forEach((q, i) => q.set(i ? 0.2 : -0.2, FONSTER.y + (i ? 0 : -0.19), 0.17 + 0.03 * sin(t * 3 + i * 2), t >= BILD.sken ? mjuk(t - BILD.sken, T.sken.nosar + 0.35 + i * 0.12, T.sken.nosar + 0.65 + i * 0.12) * (0.42 + 0.24 * sin(t * 3 + i * 2)) : 0));
   }
 
   // ---------- Ljuset och kameran ----------
@@ -516,8 +516,8 @@ export class Raketresan implements Resa {
       ['fast', l.fast, () => (ljud.duns(0.5, 'tra-duns'), spela('studs', { styrka: 0.4, fart: 0.7 }))],
       ['gnall', l.fast + 0.2, () => (tonen(520, 660, 0.16, { typ: 'triangle', styrka: 0.12 }), tonen(640, 470, 0.22, { typ: 'triangle', styrka: 0.12, om: 0.17 }))],
       ['plopp', l.inne[1], () => (spela('plopp', { styrka: 0.8, fart: 0.8 }), tonen(180, 620, 0.12, { styrka: 0.22 }))],
-      ['duns', l.inne[1] + 0.12, () => ljud.duns(0.5, 'tra-duns')],
-      ['stang', l.stangs[1], () => (ljud.duns(0.75), ljud.klick())],
+      ['duns', l.inne[1] + 0.12, () => ljud.duns(0.36, 'tra-duns')],
+      ['stang', l.stangs[1], () => (ljud.duns(0.5), ljud.klick())],
       ['duk', l.stangs[1] + 0.05, () => (spela('svep', { styrka: 0.3, fart: 1.9 }), tonen(500, 1500, 0.13, { typ: 'sine', styrka: 0.09 }))]);
     rad(BILD.kabin,
       ['satt', 0.48, () => ljud.duns(0.32, 'tra-duns')],

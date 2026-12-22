@@ -106,6 +106,29 @@ export function rymdljud(h: Handelse, liten: boolean, sida: number) {
   return !!f;
 }
 
+/** Tassarna trycker ner stoftet: mjuka, dova steg. */
+export const manstass = (liten: boolean, styrka: number) => void spela('tass-jord', { styrka: (liten ? 0.13 : 0.19) * styrka, fart: liten ? 1 : 0.8, dovt: liten ? 1500 : 1100, slump: 0.12 });
+
+let nynnTid = 1.6, nynnNr = 0, sista = 0;
+/**
+ * Medan stjärnan flyger nynnar den på melodin hem, samma som stenarna och sakerna spelar sedan. Svansen susar varje gång den gungar förbi längst ner.
+ * `phi` är hur långt ut svansen har gungat och `om` hur fort.
+ */
+export function flykten(dt: number, phi: number, om: number) {
+  if (Math.sign(phi) !== sista) {
+    if (sista && Math.abs(om) > 0.35) spela('svep', { styrka: Math.min(0.24, 0.08 + Math.abs(om) * 0.08), fart: 0.5, dovt: 1700, slump: 0.1, pan: Math.sign(om) * 0.3 });
+    sista = Math.sign(phi);
+  }
+  if ((nynnTid -= dt) > 0) return;
+  const hz = MELODI[nynnNr] / 2;
+  tonen(hz * 0.97, hz, 0.62, { typ: 'triangle', styrka: 0.075 });
+  tonen(hz * 1.94, hz * 2, 0.55, { typ: 'sine', styrka: 0.026, om: 0.02 });
+  nynnTid = nynnNr === 6 ? 3.4 : 0.66;
+  nynnNr = (nynnNr + 1) % 7;
+}
+/** Bron av stjärnor tänds, en stjärna i taget, ljusare och ljusare. */
+export const brostjarna = (nr: number) => klocka([523.3, 587.3, 659.3, 784, 880][nr % 5] * 2 ** Math.min(2, Math.floor(nr / 5)) * 0.5, 0.1, 0, 1.1);
+
 let snarkTid = 0;
 /** Den stora stjärnan snarkar mjukt medan den sover: in, en liten vissling, och ut. `nara` är 0 till 1. */
 export function snark(dt: number, nara: number) {
