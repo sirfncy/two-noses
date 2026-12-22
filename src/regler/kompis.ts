@@ -72,6 +72,8 @@ export class Kompis {
 
   /** Vägen genom öppningen i en häck, om det står en mellan hunden och dit den ska. */
   private runt<T extends { x: number; z: number }>(v: Varld, i: 0 | 1, mal: T): T | { x: number; z: number; nara: number } {
+    // Den som redan står vid målet, som mitt i öppningen för att knuffa, ska inte backa ut och gå runt.
+    if (Math.hypot(mal.x - v.hundar[i].x, mal.z - v.hundar[i].z) < 0.9) return mal;
     const jag = v.hundar[i], hall = Math.sign(mal.z - jag.z), r = v.typer[i].kropp.radie + 0.1, stang = (q: { x: number; b: number }) => [q.x - q.b / 2, q.x + q.b / 2];
     const hackar = v.bana.block.filter((b) => b.topp >= 4 && (b.typ === 'mur' || (b.typ === 'hal' && v.typer[i].storlek === 'stor')));
     const z = hackar.map((b) => b.z).filter((q) => (q - jag.z) * hall > -0.9 && (mal.z - q) * hall > 0.4).sort((a, b) => (a - b) * hall)[0];

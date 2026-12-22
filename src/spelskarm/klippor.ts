@@ -24,9 +24,9 @@ export function sten(r: number, n: number, f = '#b9b3a6'): G {
   return farga(g, (_x, y) => c.copy(mork).lerp(ljus, Math.max(0, Math.min(1, y / r + 0.6))));
 }
 
-/** Det som får kontur och skugga, och det små som bara målas. */
-export interface Delar { stort: G[]; smatt: G[] }
-export const flytta = ({ stort, smatt }: Delar, x: number, z: number): Delar => ({ stort: stort.map((g) => g.translate(x, 0, z)), smatt: smatt.map((g) => g.translate(x, 0, z)) });
+/** Det som får kontur och skugga, det små som bara målas, och det som är av halm (se `halm.ts`). */
+export interface Delar { stort: G[]; smatt: G[]; halm?: G[] }
+export const flytta = ({ stort, smatt, halm }: Delar, x: number, z: number): Delar => ({ stort: stort.map((g) => g.translate(x, 0, z)), smatt: smatt.map((g) => g.translate(x, 0, z)), halm: halm?.map((g) => g.translate(x, 0, z)) });
 
 /** En klippa i skikt med gräs som hänger över kanten. Ovansidan är plan på höjden `topp`, precis där hundarna landar. */
 export function klippa(b: number, d: number, topp: number, n: number): Delar {

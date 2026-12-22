@@ -354,7 +354,8 @@ const MOLN: Partial<Record<string, [string, number, number]>> = {
   blomma: ['#ffd257', 8, 3], plums: ['#d6f7ff', 16, 5], bubbla: ['#ffffff', 10, 3], knuffklar: ['#d6f7ff', 14, 4], morot: ['#8a5f30', 12, 4], godis: ['#ffd257', 5, 2.5], ben: ['#ffd257', 24, 6],
   skal: ['#cfeefa', 8, 3.5], studs: ['#ffffff', 8, 3], pol: ['#7a5230', 4, 3], grav: ['#80522e', 10, 5], fynd: ['#ffd257', 14, 5], rulla: ['#6f4728', 14, 5], landat: ['#ffffff', 16, 4], avfard: ['#d6f7ff', 14, 4], valter: ['#8fd257', 14, 4], sak: ['#4d8fd6', 20, 5], kastas: ['#fff6dc', 14, 6], kullerbytta: ['#e6cf9c', 14, 4], yl: ['#ffd257', 40, 7], duns: ['#6fc045', 8, 3],
   bro: ['#d6f7ff', 18, 5], paplats: ['#c9a06a', 14, 4], vipp: ['#d8c08e', 10, 3.5], vippkast: ['#fff6dc', 10, 4],
-  rullar: ['#d8c08e', 4, 2], undan: ['#cfe6a0', 12, 4], skott: ['#8a5f30', 24, 6], vaknar: ['#fff2b8', 18, 4], storstuds: ['#fff6dc', 16, 5],
+  motor: ['#8f8a94', 14, 3.5], koppla: ['#f2a91e', 14, 4], byt: ['#fff6dc', 8, 3], skop: ['#80522e', 16, 5], lass: ['#b8ac98', 16, 4.5], tipp: ['#b8ac98', 34, 6], rortag: ['#80522e', 12, 5], rorlagt: ['#c08a55', 18, 5], ryck: ['#6b4226', 22, 5], lyfte: ['#6b4226', 18, 4], maskinklar: ['#ffd257', 26, 6],
+  flotte: ['#d6f7ff', 26, 5], kross: ['#f0c868', 26, 7], avstigning: ['#d9b57c', 20, 5], stopp: ['#d9b57c', 18, 4], rullar: ['#d8c08e', 4, 2], undan: ['#cfe6a0', 12, 4], skott: ['#8a5f30', 24, 6], vaknar: ['#fff2b8', 18, 4], storstuds: ['#fff6dc', 16, 5],
 };
 function handelser() {
   let ska = false;
@@ -373,7 +374,8 @@ function handelser() {
     if (h.typ === 'rulla') setTimeout(() => vy.varld?.puff(h.x, h.y + 0.6, h.z, '#7d5230', 16, 6), INST.handling.rullTid * 860);
     if (h.typ === 'yl') {
       vy.yla();
-      resaOm = 2.4;
+      if (varld.bana.vissling) ljud.vissling(1.6, varld.bana.vissling);
+      resaOm = varld.bana.vissling ? 3.4 : 2.4;
     }
   }
   if (ska && lage === 'spel' && !provyta) spara((sparat = varld.sparning()));
@@ -415,6 +417,7 @@ function varv(t: number) {
   ljud.musik(framme && (lage !== 'oppning' || oppning?.flyger) && !provyta ? (paus || (resa && !resa.kor) ? 0.3 : 1) : 0);
 
   if (!framme) las(); // tryck före start ska inte ligga kvar och vänta
+  if (oppning || resa) (bilder = 0), (fpsTid = t); // mätvärdena gäller bara spelet
   if (oppning) {
     // Vem som helst kan hoppa över med vilken knapp som helst.
     const tryck = las().some((s) => s.hopp + s.formaga > 0) && !paus;

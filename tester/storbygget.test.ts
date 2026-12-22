@@ -6,7 +6,7 @@ import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Sparat, Varld } from '../src/regler/varld';
 import { HYLLA } from '../src/varldar/delar';
 import { storbygget } from '../src/varldar/storbygget';
-import { medKompis, mot, spelare } from './spela';
+import { medKompis, mot, spelare, stall } from './spela';
 
 const { skapa, vidSkal, spela } = spelare(storbygget);
 const skal = (n: number) => vidSkal(n, lostaFore(storbygget, n));
@@ -104,6 +104,33 @@ test('100 godisar, 25 i varje scen, och alla går att nå', () => {
   expect(fel).toEqual([]);
   expect(HYLLA.length).toBe(2);
 });
+test('ramlar en i vid blommorna kommer båda ändå över', async () => {
+  for (const i of [0, 1] as const) for (const pa of ['p1', 'p2', 'p3']) {
+    const v = await skapa(vidSkal(2, lostaFore(storbygget, 3).filter((id) => id !== 'pumpblommorna'))), k = [new Kompis(true), new Kompis(true)], q = v.blomma(pa);
+    v.blommor.forEach((b) => (b.kvar = 7));
+    stall(v, i, 0.5, -231.6);
+    stall(v, i ? 0 : 1, q.b.x, q.b.z, q.b.y);
+    for (let n = 0; n < 60 * 40 && v.hundar.some((h) => h.z > -244.5); n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+    expect({ i, pa, over: v.hundar.every((h) => h.z < -244) }).toEqual({ i, pa, over: true });
+  }
+});
+test('höbalen rullar igenom häcken i ett svep, var hundarna än börjar', async () => {
+  for (const [a, b] of [[-3, 3], [-1, 5], [4, -6], [0, 0.9]]) {
+    const v = await skapa(vidSkal(2, lostaFore(storbygget, 3).filter((id) => id !== 'balen'))), k = [new Kompis(true), new Kompis(true)];
+    stall(v, 0, a, -188);
+    stall(v, 1, b, -186.5);
+    let n = 0;
+    for (; n < 60 * 20 && !v.tung('balen').klar; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+    expect({ a, b, klar: v.tung('balen').klar, snabbt: n < 60 * 8 }).toEqual({ a, b, klar: true, snabbt: true });
+  }
+});
+test('gården ligger bredvid banan och aldrig där hundarna springer', () => {
+  const g = storbygget.gard!, halv = storbygget.bredd / 2, rutor = [...g.hagar.map((h) => h.ruta), g.plan];
+  for (const [x0, x1, z0, z1] of rutor) expect({ x0, x1, z0, z1, utanfor: x0 >= halv || x1 <= -halv }).toMatchObject({ utanfor: true });
+  expect(Math.abs(g.pump[0])).toBeGreaterThan(halv + 0.5);
+  expect(Math.abs(g.ladugard[0])).toBeGreaterThan(halv + 6);
+  for (const [i, a] of g.hagar.entries()) for (const c of g.hagar.slice(i + 1)) expect(a.ruta[2] > c.ruta[3] || c.ruta[2] > a.ruta[3] || a.ruta[0] > c.ruta[1] || c.ruta[0] > a.ruta[1]).toBe(true);
+});
 test('jordhögar och pölar ligger aldrig i vägen för ett pussel', () => {
   const b = storbygget, platser = [...b.godis.filter((g) => g.jord).map((g) => ({ x: g.x, z: g.z, r: 2 })), ...b.hyss.filter((h) => h.typ === 'pol')];
   // Vid en maskin betyder knappen att starta den eller koppla på redskapet.
@@ -133,7 +160,7 @@ test('motorn behöver skallet och redskapet klibbet, och utan båda går det int
     for (let n = 0; n < 200; n++) steg(andra, mot(v, andra, 3, -6));
     steg(andra, { ...STILLA, formaga: 1 });
     expect([q.igang, q.kopplad]).toEqual([true, true]);
-    for (let n = 0; n < 90; n++) steg(forst, mot(v, forst, 0, -9));
+    for (let n = 0; n < 90; n++) steg(forst, mot(v, forst, q.x, q.z));
     expect(v.hundar[forst].ombord).toBe('traktorn');
     // Ensam kan den inte köra, men den kommer av med hoppknappen.
     const { x, z } = q;

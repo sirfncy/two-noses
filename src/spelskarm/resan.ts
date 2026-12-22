@@ -5,6 +5,7 @@ import { byggGravare, byggTraktor } from './fordon';
 import { byggHandske } from './handske';
 import { figur, Rorelse } from './hund';
 import { ljud } from './ljud';
+import { Rok } from './rok';
 import { STAKET, Staket } from './staket';
 import type { Resa } from './vy';
 
@@ -66,41 +67,8 @@ const VAGAR: [Bit[], Bit[]] = [
   ],
 ];
 
-/** Rök och damm: mjuka bollar som växer och krymper bort. Ett enda ritanrop. */
-class Rok {
-  readonly m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshToonMaterial(), 60);
-  private alla: { p: THREE.Vector3; v: THREE.Vector3; t: number; liv: number; s: number }[] = [];
-  private n = 0;
-  constructor() {
-    this.m.frustumCulled = false;
-    for (let i = 0; i < 60; i++) {
-      this.alla.push({ p: new THREE.Vector3(), v: new THREE.Vector3(), t: 9, liv: 1, s: 0 });
-      this.m.setColorAt(i, new THREE.Color('#fff'));
-    }
-  }
-  puff(p: THREE.Vector3, v: P3, s: number, liv: number, farg: string) {
-    const i = this.n++ % 60;
-    Object.assign(this.alla[i], { t: 0, liv, s });
-    this.alla[i].p.copy(p);
-    this.alla[i].v.set(...v);
-    this.m.setColorAt(i, new THREE.Color(farg));
-    this.m.instanceColor!.needsUpdate = true;
-  }
-  steg(dt: number) {
-    const o = new THREE.Matrix4();
-    this.alla.forEach((q, i) => {
-      q.t += dt;
-      q.p.addScaledVector(q.v, dt);
-      q.v.multiplyScalar(1 - Math.min(1, dt * 1.6));
-      const f = klam(q.t / q.liv), s = q.s * Math.sin(Math.sqrt(f) * P) + 1e-4;
-      this.m.setMatrixAt(i, o.makeScale(s, s * 0.92, s).setPosition(q.p));
-    });
-    this.m.instanceMatrix.needsUpdate = true;
-  }
-}
-
 /**
- * Resan från Trädgården till Storbygget, en halv minut. Hundarna ylar vid husses handske och hör honom vissla bakom staketet.
+ * Resan från Trädgården till Gården, en halv minut. Hundarna ylar vid husses handske och hör honom vissla bakom staketet.
  * De nosar på handsken, slår tillsammans sönder staketet och hamnar på en åker, där något stort sover i en mörk lada. Det är traktorn.
  * Den vaknar, hundarna hoppar upp, skallet startar motorn och de kör iväg dit han visslade medan nästa kapitels skylt landar.
  */

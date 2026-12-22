@@ -32,9 +32,9 @@ export const INST = {
   /** Gungbrädan: sekunder för att slå över, och hur högt den kastar. */
   vipp: { tid: 0.2, kast: 4.6 },
   /** Maskinerna för två: meter per sekund, radianer per sekund och sekunder. */
-  maskin: { fart: 5.2, medPlog: 3.9, medLast: 2.2, vrid: 2.3, sving: 1.25, plog: 0.45, skopa: 0.75, arm: 0.6, dra: 1.7, byt: 0.85, vatten: 7, dike: 3.2, parkera: 3.4 },
+  maskin: { fart: 5.2, medPlog: 3.9, medLast: 2.2, vrid: 2.3, sving: 1.25, plog: 0.45, skopa: 0.75, arm: 0.6, dra: 1.7, byt: 0.85, vatten: 7, dike: 3.2, parkera: 5.4 },
   /** Jättepumpan: farten när ingen, en eller båda springer, och hur fort den går i sidled när båda styr åt samma håll. */
-  rull: { fart: [3, 4.6, 6.6], sidled: 6, hjalpEfter: 6 },
+  rull: { fart: [3, 4.6, 6.6], sidled: 6, hjalpEfter: 6, undan: 2.4 },
   vaxtTid: 2.5, // s vatten per morot
   /** Sekunder utan framsteg. Tassarna som visar vägen syns bara en kort stund åt gången. */
   hjalp: { sparEfter: 45, sparTid: 6, sparPaus: 24, bildEfter: 90 },

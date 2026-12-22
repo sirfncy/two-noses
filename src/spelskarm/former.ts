@@ -29,8 +29,10 @@ return vaj*k*(5.+2.5*sin(tid*31.+p.x*2.+p.z*3.))*vec3(ifran.x/d,-.25,ifran.y/d)+
 export const kvall = { morkt: { value: 0 }, dorr: { value: 0 } };
 /** Mörkret inne i traktorns lada: mitten i sidled, dörrens z, halva bredden och hur mörkt det är. Styrkan är 0 överallt annars. */
 export const ladan = { value: new THREE.Vector4() };
+/** Eget skuggspråk till ett material: deklarationer för bildpunkterna, värden utifrån, och deklarationer och kod för hörnen. */
+interface Tillagg { huvud?: string; uniformer?: Record<string, { value: unknown }>; horn?: [deklarationer: string, kod: string] }
 /** Färgen ligger i hörnen, så att mycket kan slås ihop till ett ritanrop. Akvarellen och de streckade skuggorna läggs på här. */
-export function malatMaterial(namn = 'malat', extra = '') {
+export function malatMaterial(namn = 'malat', extra = '', { huvud = '', uniformer = {}, horn = ['', ''] }: Tillagg = {}) {
   const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp });
   m.onBeforeCompile = (s) => {
     s.uniforms.tid = tiden;
@@ -38,8 +40,9 @@ export function malatMaterial(namn = 'malat', extra = '') {
     s.uniforms.morkt = kvall.morkt;
     s.uniforms.dorr = kvall.dorr;
     s.uniforms.ladan = ladan;
-    s.vertexShader = VIND + 'varying vec3 vQ;varying vec2 vRum;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed+=vind(position);vQ=position;vRum=(modelMatrix*vec4(position,1.)).xz;');
-    s.fragmentShader = BRUS + 'uniform float tid,morkt,dorr;uniform vec4 ladan;varying vec3 vQ;varying vec2 vRum;\n' + s.fragmentShader
+    Object.assign(s.uniforms, uniformer);
+    s.vertexShader = VIND + 'varying vec3 vQ;varying vec2 vRum;\n' + horn[0] + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + horn[1] + 'transformed+=vind(position);vQ=position;vRum=(modelMatrix*vec4(position,1.)).xz;');
+    s.fragmentShader = BRUS + 'uniform float tid,morkt,dorr;uniform vec4 ladan;varying vec3 vQ;varying vec2 vRum;\n' + huvud + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
 ${extra}
 float akv=n3(vQ*2.3)*.6+n3(vQ*7.)*.4;
@@ -74,19 +77,26 @@ diffuseColor.rgb*=1.-.55*stig*(1.-stig);
 float moln=smoothstep(.46,.66,n3(vec3(vQ.x*.06+tid*.03,8.,vQ.z*.06+tid*.018))*.8+n3(vec3(vQ.x*.21+tid*.03,3.,vQ.z*.21))*.2);
 diffuseColor.rgb*=mix(vec3(1.12,1.08,.96),vec3(.86,.93,.97),moln);`);
 
-/** Vattnet: långa ljusa och mörka penseldrag som sakta glider. */
-export const vattenfarg = new THREE.MeshBasicMaterial({ color: '#66c9ec' });
-vattenfarg.onBeforeCompile = (s) => {
-  s.uniforms.tid = tiden;
-  s.vertexShader = 'varying vec3 vQ;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=(modelMatrix*vec4(position,1.)).xyz;');
-  s.fragmentShader = BRUS + 'uniform float tid;varying vec3 vQ;\n' + s.fragmentShader.replace('#include <color_fragment>', `
+/** Vattnet: långa ljusa och mörka penseldrag som sakta glider. `extra` kan rita mer ovanpå. */
+export function vattenmaterial(namn = 'vatten', extra = '', { huvud = '', uniformer = {}, horn = ['', ''] }: Tillagg = {}) {
+  const m = new THREE.MeshBasicMaterial({ color: '#66c9ec' });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.tid = tiden;
+    Object.assign(s.uniforms, uniformer);
+    s.vertexShader = 'varying vec3 vQ;\n' + horn[0] + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${horn[1]}vQ=(modelMatrix*vec4(transformed,1.)).xyz;`);
+    s.fragmentShader = BRUS + 'uniform float tid;varying vec3 vQ;\n' + huvud + s.fragmentShader.replace('#include <color_fragment>', `
 float a=n3(vec3(vQ.x*.16,tid*.05,vQ.z*.4)),b=n3(vec3(vQ.x*.42+a*2.,tid*.16+4.,vQ.z*1.9)),c=n3(vec3(vQ.x*3.,2.,vQ.z*7.));
 diffuseColor.rgb=mix(diffuseColor.rgb,${glsl('#4bafd9')},smoothstep(.45,.8,a)*.7);
 diffuseColor.rgb=mix(diffuseColor.rgb,${glsl('#b9ecf8')},smoothstep(.6,.72,b+c*.12)*.6);
 diffuseColor.rgb*=.95+.1*c;
 float glitter=n3(vec3(vQ.x*2.6,tid*.9,vQ.z*6.))*n3(vec3(vQ.x*.3+tid*.1,5.,vQ.z*.5));
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.98,.86),smoothstep(.5,.56,glitter)*.9);`);
-};
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.98,.86),smoothstep(.5,.56,glitter)*.9);
+${extra}`);
+  };
+  m.customProgramCacheKey = () => namn;
+  return m;
+}
+export const vattenfarg = vattenmaterial();
 
 /** Skummet vid stranden: bubblor som sakta öppnar och stänger sig. */
 export const skumfarg = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -106,6 +116,7 @@ export function kontur(bredd: number) {
   if (!m) {
     m = new THREE.ShaderMaterial({
       side: THREE.BackSide,
+      shadowSide: THREE.BackSide,
       uniforms: { tid: tiden, drag: vinddrag, df: dimma.farg, dn: dimma.nara, dl: dimma.langt },
       vertexShader: `${BRUS}${VIND}attribute vec3 kontur;varying float vD;
 void main(){vec4 p=vec4(position+kontur*${bredd.toFixed(4)}*(.45+1.1*n3(position*4.))+vind(position),1.);
@@ -143,6 +154,17 @@ export function konturform(g: G) {
   return g.setAttribute('kontur', new THREE.BufferAttribute(a, 3));
 }
 
+/** Gör en del redo att slås ihop med andra under en gemensam kontur. `hur` är hur tjock just den här delens linje ska vara: 1 som de andra, 0 ingen alls. */
+export function kantad(g: G, hur = 1): G {
+  konturform(g);
+  if (hur !== 1) {
+    const a = g.attributes.kontur.clone();
+    (a.array as Float32Array).forEach((v, i, alla) => (alla[i] = v * hur));
+    g.setAttribute('kontur', a);
+  }
+  return g.index ? g : g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
+}
+
 // ---------- Former ----------
 type G = THREE.BufferGeometry;
 export type Farg = string | ((x: number, y: number, z: number) => string | THREE.Color);
@@ -161,14 +183,15 @@ type V = [number, number, number];
 export const pa = (g: G, x: number, y: number, z: number, rot: V = [0, 0, 0], s: V = [1, 1, 1]) =>
   g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(...s)));
 /** En låda med mjuka hörn. */
-export const lada = (b: number, h: number, d: number, f: Farg, hornradie = 0.1) => farga(new RoundedBoxGeometry(b, h, d, 2, Math.min(hornradie, Math.min(b, h, d) * 0.3)), f);
+/** Tunna och små saker får färre trianglar: runda hörn syns ändå inte på dem. */
+export const lada = (b: number, h: number, d: number, f: Farg, hornradie = 0.1) => { const tunnast = Math.min(b, h, d); return farga(new RoundedBoxGeometry(b, h, d, tunnast < 0.25 ? 1 : 2, Math.min(hornradie, tunnast * 0.3)), f); };
 export const boll = (r: number, f: Farg, n = 18) => farga(new THREE.SphereGeometry(r, n, Math.round(n * 0.7)), f);
 export const cyl = (r1: number, r2: number, h: number, f: Farg, n = 22) => farga(new THREE.CylinderGeometry(r1, r2, h, n), f);
-export const piller = (r: number, l: number, f: Farg) => farga(new THREE.CapsuleGeometry(r, l, 6, 14), f);
-export const ring = (R: number, r: number, f: Farg, b = Math.PI * 2) => farga(new THREE.TorusGeometry(R, r, 10, 36, b), f);
+export const piller = (r: number, l: number, f: Farg) => farga(new THREE.CapsuleGeometry(r, l, r < 0.12 ? 3 : 6, r < 0.12 ? 10 : 14), f);
+export const ring = (R: number, r: number, f: Farg, b = Math.PI * 2, [tjock, runt] = r < 0.07 ? [6, 32] : [10, 36]) => farga(new THREE.TorusGeometry(R, r, tjock, runt, b), f);
 /** En svarvad form: krukor och morötter. */
 export const svarv = (p: [number, number][], f: Farg, n = 26) => farga(new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), n), f);
-export const ror = (p: V[], r: number, f: Farg, n = 12) => farga(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map((q) => new THREE.Vector3(...q))), n, r, 8), f);
+export const ror = (p: V[], r: number, f: Farg, n = 12, sidor = 8) => farga(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map((q) => new THREE.Vector3(...q))), n, r, sidor), f);
 /** En mjuk yta genom rader av punkter. Sista raden möter den första. Med `sluten` möter också sista punkten i raden den första. */
 export function hud(rader: V[][], sluten = false, varv = true): G {
   const n = rader[0].length, R = rader.length, index: number[] = [], g = new THREE.BufferGeometry();
@@ -192,9 +215,9 @@ export function vajande(g: G, h: number, styrka = 0.035) {
   return g.setAttribute('vaj', new THREE.BufferAttribute(Float32Array.from({ length: p.count }, (_, i) => Math.max(0, Math.min(1.2, p.getY(i) / h)) ** 2 * h * styrka), 1));
 }
 const SOLTOPP = new THREE.Color('#c9ec7a');
-/** Ett böjt grässtrå som ljusnar mot toppen. */
-export function stra(h: number, boj: number, f: string, r = 0.3) {
-  const g = new THREE.ConeGeometry(r, h, 5, 4, true).translate(0, h / 2, 0), p = g.attributes.position, bas = new THREE.Color(f), c = new THREE.Color();
+/** Ett böjt grässtrå som ljusnar mot toppen. `sidor` och `leder` säger hur fint det är format. */
+export function stra(h: number, boj: number, f: string, r = 0.3, topp: THREE.Color = SOLTOPP, [sidor, leder] = [5, 4]) {
+  const g = new THREE.ConeGeometry(r, h, sidor, leder, true).translate(0, h / 2, 0), p = g.attributes.position, bas = new THREE.Color(f), c = new THREE.Color();
   for (let i = 0; i < p.count; i++) {
     const q = p.getY(i) / h;
     p.setX(i, p.getX(i) * 1.4 + boj * q * q);
@@ -202,25 +225,25 @@ export function stra(h: number, boj: number, f: string, r = 0.3) {
   }
   g.computeVertexNormals();
   // Mörkt nere vid roten och ljust där solen når.
-  return vajande(farga(g, (_, y) => c.copy(bas).multiplyScalar(0.66 + 0.34 * Math.min(1, Math.max(0, y / h) * 2.6)).lerp(SOLTOPP, Math.max(0, Math.min(1, y / h)) ** 1.5 * 0.6)), h);
+  return vajande(farga(g, (_, y) => c.copy(bas).multiplyScalar(0.66 + 0.34 * Math.min(1, Math.max(0, y / h) * 2.6)).lerp(topp, Math.max(0, Math.min(1, y / h)) ** 1.5 * 0.6)), h);
 }
 /** En blomma på stjälk, h hög och s stor. Många smala blad blir en solros. */
 export function blomform(h: number, s: number, f: string, mitt = '#ffc933', n = 9) {
   // En solros har så många blad att varje blad får vara enkelt.
-  const k = n > 9 ? 1.35 : 1, sidor = n > 9 ? 7 : 10;
+  const k = n > 9 ? 1.35 : 1, sidor = n === 9 ? 10 : 7;
   return vajande(ihop([
     ror([[0, 0, 0], [0.12 * s, h * 0.5, 0], [0, h, 0]], 0.07 * s, '#3f9a3c', 8),
-    ...[0.3, 0.5].map((q, i) => pa(boll(0.4 * s, '#5cb548', 10), (i ? -1 : 1) * 0.38 * s, h * q, 0, [0, 0, i ? -0.5 : 0.5], [1.3, 0.2, 0.6])),
+    ...[0.3, 0.5].map((q, i) => pa(boll(0.4 * s, '#5cb548', n < 9 ? 7 : 10), (i ? -1 : 1) * 0.38 * s, h * q, 0, [0, 0, i ? -0.5 : 0.5], [1.3, 0.2, 0.6])),
     ...Array.from({ length: n }, (_, i) => {
       const a = (i / n) * Math.PI * 2;
       return pa(boll(0.25 * s, f, sidor), Math.cos(a) * 0.38 * s * k, h + Math.sin(a) * 0.38 * s * k, 0.05 * s, [0, 0, a], [1.15, n > 9 ? 0.36 : 0.55, 0.3]);
     }),
-    pa(boll(0.27 * s * k, mitt, 14), 0, h, 0.12 * s, [0, 0, 0], [1, 1, 0.5]),
+    pa(boll(0.27 * s * k, mitt, n < 9 ? 10 : 14), 0, h, 0.12 * s, [0, 0, 0], [1, 1, 0.5]),
   ]), h, 0.02);
 }
 /** Ett brett blad som böjer sig utåt, med ljus mittnerv. */
-export function storblad(h: number, boj: number, f: string) {
-  const g = new THREE.SphereGeometry(0.5, 10, 8).scale(0.62 * h, h, 0.1 * h).translate(0, h / 2, 0), bas = new THREE.Color(f), c = new THREE.Color(), nerv = new THREE.Color('#d3ee8e');
+export function storblad(h: number, boj: number, f: string, [runt, upp] = [10, 8]) {
+  const g = new THREE.SphereGeometry(0.5, runt, upp).scale(0.62 * h, h, 0.1 * h).translate(0, h / 2, 0), bas = new THREE.Color(f), c = new THREE.Color(), nerv = new THREE.Color('#d3ee8e');
   const u = farga(g, (x, y) => c.copy(bas).multiplyScalar(0.7 + 0.3 * Math.min(1, (y / h) * 2)).lerp(nerv, Math.abs(x) < 0.03 * h ? 0.5 : (y / h) * 0.18)), q = u.attributes.position;
   for (let i = 0; i < q.count; i++) {
     const t = q.getY(i) / h;
@@ -254,10 +277,10 @@ export const utanSkugga = <T extends THREE.Object3D>(g: T): T => {
   g.traverse((o) => (o.castShadow = false));
   return g;
 };
-/** Hur mycket av en remsa som syns: från det närmaste z till det bortersta. Konturerna bleknar bort tidigare. */
-export type Klipp = (fran: number, till: number, kontur: number) => void;
+/** Hur mycket av en remsa som syns: från det närmaste z till det bortersta. Konturerna bleknar bort tidigare, och skuggorna når inte lika långt. */
+export type Klipp = (fran: number, till: number, kontur: number, skugga: number) => void;
 /** Mycket som står i rad längs banan, som ett enda ritanrop. Bara den del som syns ritas, för delarna ligger i ordning bortåt från z0. */
-export function remsa(delar: { z: number; g: G }[], z0: number, kant: number): { g: THREE.Object3D; klipp: Klipp } {
+export function remsa(delar: { z: number; g: G }[], z0: number, kant: number, material: THREE.Material = malat): { g: THREE.Object3D; klipp: Klipp } {
   const ordning = [...delar].sort((a, b) => b.z - a.z), start: number[] = [];
   let horn = 0;
   // start[m] är det första hörnet som ligger minst m meter in.
@@ -268,15 +291,22 @@ export function remsa(delar: { z: number; g: G }[], z0: number, kant: number): {
   const vid = (m: number) => start[Math.max(0, m)] ?? horn, hel = ihop(ordning.map((d) => d.g));
   const spann = (g: G, fran: number, till: number) => { const a = vid(Math.floor(z0 - fran)); g.setDrawRange(a, Math.max(0, vid(Math.ceil(z0 - till)) - a)); };
   if (!kant) {
-    const m = new THREE.Mesh(hel, malat);
+    const m = new THREE.Mesh(hel, material);
     m.receiveShadow = true;
     return { g: m, klipp: (fran, till) => spann(hel, fran, till) };
   }
-  const g = sak(hel, kant), rand = new THREE.BufferGeometry();
+  const g = sak(hel, kant, material), rand = new THREE.BufferGeometry();
   // Konturen delar hörn med formen, men får sitt eget spann.
   for (const [namn, a] of Object.entries(hel.attributes)) rand.setAttribute(namn, a);
   (g.children[1] as THREE.Mesh).geometry = rand;
-  return { g, klipp: (fran, till, kontur) => (spann(hel, fran, till), spann(rand, fran, Math.max(till, kontur))) };
+  const m = g.children[0] as THREE.Mesh, nu = { fran: 0, till: 0, skugga: 0 };
+  m.onBeforeShadow = () => spann(hel, nu.fran, nu.skugga);
+  m.onAfterShadow = () => spann(hel, nu.fran, nu.till);
+  return { g, klipp: (fran, till, kontur, skugga) => {
+    Object.assign(nu, { fran, till, skugga: Math.max(till, skugga) });
+    spann(hel, fran, till);
+    spann(rand, fran, Math.max(till, kontur));
+  } };
 }
 /** Konturen för platt mark: alla sidor utom ovansidan, vars smala trianglar annars syns som svarta streck i gräset. */
 export function markkontur(g: G, bredd: number) {

@@ -136,8 +136,61 @@ export const ljud = {
   tuta: () => [0, 0.26].forEach((om) => [233, 294].forEach((h) => tonen(h, h, om ? 0.5 : 0.18, { typ: 'square', styrka: 0.055, om }))),
   skall: voff,
   yl: (hz: number, om = 0) => (tonen(hz * 0.7, hz, 0.5, { styrka: 0.2, om }), tonen(hz, hz * 0.96, 1.1, { styrka: 0.22, om: om + 0.4 })),
-  /** Husse visslar långt borta. */
-  vissling: (om = 0) => (tonen(1150, 1500, 0.3, { typ: 'sine', styrka: 0.07, om }), tonen(1500, 1150, 0.5, { typ: 'sine', styrka: 0.07, om: om + 0.35 })),
+  /** Ett får bräker: en ljus röst som darrar. Högre ton ger ett mindre får. */
+  ba: (hojd = 1) => {
+    if (ctx?.state !== 'running') return;
+    const t = ctx.currentTime, l = 0.45 + Math.random() * 0.3, hz = 300 * hojd * (0.92 + Math.random() * 0.16), rost = ctx.createOscillator(), dar = ctx.createOscillator(), djup = ctx.createGain(), skalv = ctx.createGain(), gap = ctx.createBiquadFilter(), niva = ctx.createGain(), slut = ctx.createGain();
+    rost.type = 'sawtooth';
+    rost.frequency.setValueAtTime(hz * 0.92, t);
+    rost.frequency.linearRampToValueAtTime(hz, t + 0.07);
+    rost.frequency.linearRampToValueAtTime(hz * 0.88, t + l);
+    dar.frequency.value = 8.5;
+    djup.gain.value = hz * 0.05;
+    skalv.gain.value = 0.35;
+    niva.gain.value = 0.65;
+    gap.type = 'bandpass';
+    gap.Q.value = 1.3;
+    gap.frequency.setValueAtTime(600 * hojd, t);
+    gap.frequency.linearRampToValueAtTime(1250 * hojd, t + 0.1);
+    gap.frequency.linearRampToValueAtTime(900 * hojd, t + l);
+    slut.gain.setValueAtTime(0.0001, t);
+    slut.gain.exponentialRampToValueAtTime(0.2, t + 0.05);
+    slut.gain.setValueAtTime(0.2, t + l * 0.7);
+    slut.gain.exponentialRampToValueAtTime(0.0001, t + l);
+    dar.connect(djup).connect(rost.frequency);
+    dar.connect(skalv).connect(niva.gain);
+    rost.connect(gap).connect(niva).connect(slut).connect(ut);
+    for (const q of [rost, dar]) (q.start(t), q.stop(t + l + 0.05));
+  },
+  /** En gris grymtar: korta stötar genom näsan. */
+  noff: (hojd = 1) => [0, 0.13].forEach((om) => (tonen(150 * hojd, 105 * hojd, 0.1, { typ: 'sawtooth', styrka: 0.13, om }), brus(0.1, 620 * hojd, 0.4, om))),
+  /** En ko råmar: en lång låg ton som öppnar sig. */
+  mu: (hojd = 1) => {
+    if (ctx?.state !== 'running') return;
+    const t = ctx.currentTime, l = 1 + Math.random() * 0.4, hz = 118 * hojd * (0.94 + Math.random() * 0.12), rost = ctx.createOscillator(), gap = ctx.createBiquadFilter(), slut = ctx.createGain();
+    rost.type = 'sawtooth';
+    rost.frequency.setValueAtTime(hz * 0.86, t);
+    rost.frequency.linearRampToValueAtTime(hz * 1.12, t + l * 0.35);
+    rost.frequency.linearRampToValueAtTime(hz * 0.8, t + l);
+    gap.type = 'lowpass';
+    gap.Q.value = 2.5;
+    gap.frequency.setValueAtTime(240 * hojd, t);
+    gap.frequency.linearRampToValueAtTime(760 * hojd, t + l * 0.4);
+    gap.frequency.linearRampToValueAtTime(320 * hojd, t + l);
+    slut.gain.setValueAtTime(0.0001, t);
+    slut.gain.exponentialRampToValueAtTime(0.16, t + 0.12);
+    slut.gain.setValueAtTime(0.16, t + l * 0.75);
+    slut.gain.exponentialRampToValueAtTime(0.0001, t + l);
+    rost.connect(gap).connect(slut).connect(ut);
+    rost.start(t);
+    rost.stop(t + l + 0.05);
+  },
+  /** En höna som blir störd: kack-kack-kaa. */
+  kackel: () => [0, 0.11, 0.2].forEach((om, i) => (tonen(i === 2 ? 560 : 640, i === 2 ? 980 : 520, i === 2 ? 0.2 : 0.06, { typ: 'square', styrka: 0.045, om }), brus(0.05, 2600, 0.08, om))),
+  /** Handpumpen gnisslar två gånger och vattnet plaskar. */
+  pump: () => [0, 0.5, 1].forEach((om) => (tonen(420, 640, 0.16, { styrka: 0.05, om }), tonen(560, 380, 0.14, { styrka: 0.04, om: om + 0.22 }), brus(0.4, 1500, 0.22, om + 0.25))),
+  /** Husse visslar långt borta, och starkare ju närmare. */
+  vissling: (om = 0, nara = 1) => (tonen(1150, 1500, 0.3, { typ: 'sine', styrka: 0.07 * nara, om }), tonen(1500, 1150, 0.5, { typ: 'sine', styrka: 0.07 * nara, om: om + 0.35 })),
   duns: (styrka = 0.7) => (tonen(120, 45, 0.25, { typ: 'sine', styrka }), brus(0.2, 500, styrka)),
   /** Trä som spricker. n är hur många smällar. */
   knak: (n: number) => { for (let i = 0; i < n; i++) (brus(0.045, 1500 + Math.random() * 2600, 0.55, i * 0.035 + Math.random() * 0.05), tonen(520 + Math.random() * 500, 160, 0.06, { typ: 'square', styrka: 0.07, om: i * 0.04 })); },
@@ -201,6 +254,26 @@ export function spelaHandelse(h: Handelse, liten: boolean) {
     // Gungbrädan slår i marken, och den som kastas i väg visslar genom luften.
     vipp: () => (tonen(210, 95, 0.12, { typ: 'triangle', styrka: 0.4 }), brus(0.09, 700, 0.5), brus(0.05, 2200, 0.25, 0.12)),
     vippkast: () => tonen(260, 1150, 0.5, { typ: 'sine', styrka: 0.34 }),
+    // Maskinerna: motorn hostar igång, redskapet klickar fast i kådan, och varje jobb har sitt eget ljud.
+    motor: () => (ljud.host(0.8), setTimeout(() => ljud.host(1), 230), setTimeout(() => ljud.host(1.25), 420), setTimeout(ljud.pigg, 700)),
+    koppla: () => (tonen(180, 420, 0.16, { typ: 'sine', styrka: 0.3 }), brus(0.05, 2600, 0.5, 0.16), tonen(620, 580, 0.14, { typ: 'triangle', styrka: 0.25, om: 0.16 }), brus(0.08, 900, 0.5, 0.18)),
+    tuta: ljud.tuta,
+    byt: () => [440, 587, 740].forEach((q, i) => tonen(q, q * 1.03, 0.14, { styrka: 0.16, om: i * 0.09 })),
+    nekad: () => (tonen(196, 174, 0.16, { typ: 'triangle', styrka: 0.16 }), tonen(174, 156, 0.2, { typ: 'triangle', styrka: 0.16, om: 0.18 })),
+    skop: () => (brus(0.32, 480, 0.8), tonen(90, 60, 0.3, { typ: 'sine', styrka: 0.35 }), brus(0.2, 1300, 0.3, 0.2)),
+    lass: () => (brus(0.42, 1500, 0.6), brus(0.3, 700, 0.5, 0.1), tonen(85, 60, 0.3, { typ: 'sine', styrka: 0.3 })),
+    tipp: () => (brus(0.8, 1100, 0.75), brus(0.5, 420, 0.8, 0.12), tonen(110, 48, 0.5, { typ: 'sine', styrka: 0.4, om: 0.1 }), ljud.duns(0.35)),
+    rortag: () => (tonen(310, 620, 0.2, { typ: 'triangle', styrka: 0.3 }), brus(0.3, 600, 0.5), tonen(930, 900, 0.35, { typ: 'sine', styrka: 0.1, om: 0.16 })),
+    rorlagt: () => (ljud.duns(0.6), tonen(280, 262, 0.5, { typ: 'triangle', styrka: 0.3 }), [392, 587].forEach((q, i) => tonen(q, q, 0.22, { styrka: 0.14, om: 0.22 + i * 0.1 }))),
+    fara: () => [392, 494, 587].forEach((q, i) => tonen(q, q, 0.2, { styrka: 0.14, om: i * 0.08 })),
+    ryck: () => (brus(0.3, 320, 0.9), tonen(75, 45, 0.4, { typ: 'sawtooth', styrka: 0.2 }), tonen(240, 420, 0.25, { typ: 'triangle', styrka: 0.18, om: 0.18 })),
+    lyfte: () => (tonen(70, 140, 0.7, { typ: 'sawtooth', styrka: 0.16 }), brus(0.4, 420, 0.6)),
+    maskinklar: () => (ljud.tuta(), [523, 659, 784, 1047].forEach((q, i) => tonen(q, q, 0.34, { styrka: 0.18, om: 0.3 + i * 0.12 }))),
+    // Vattnet är framme och flotten gungar loss.
+    flotte: () => (brus(0.9, 900, 0.55), tonen(150, 70, 0.4, { typ: 'sine', styrka: 0.35 }), [0.4, 0.8, 1.3].forEach((om) => tonen(320, 210, 0.15, { typ: 'sine', styrka: 0.14, om })), [523, 659, 880].forEach((q, i) => tonen(q, q, 0.26, { styrka: 0.15, om: 0.35 + i * 0.1 }))),
+    kross: () => (brus(0.28, 2200, 0.65), brus(0.2, 900, 0.6, 0.03), ljud.duns(0.35)),
+    stopp: () => (ljud.duns(1), brus(0.7, 900, 0.35, 0.05), tonen(70, 40, 0.4, { typ: 'sine', styrka: 0.4 })),
+    avstigning: () => (ljud.duns(0.8), brus(0.6, 300, 0.8, 0.05), [392, 523, 659].forEach((q, i) => tonen(q, q, 0.3, { styrka: 0.16, om: 0.4 + i * 0.12 }))),
   };
   f[h.typ]?.();
 }

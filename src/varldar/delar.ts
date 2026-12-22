@@ -7,6 +7,8 @@ export const mark = (z0: number, z1: number, topp = 0): Block => ({ x: 0, topp, 
 export const hylla = (x: number, z: number, topp: number, b = 3, d = 3): Block => ({ x, topp, z, b, h: topp + 0.5, d, typ: 'hylla' });
 /** En rund stubbe, sten eller stapel att hoppa upp på. */
 export const rundel = (x: number, z: number, topp: number, b: number, form: Block['form']): Block => ({ ...hylla(x, z, topp, b, b), rund: true, form });
+/** En fyrkantig stapel att hoppa upp på. */
+export const stapel = (x: number, z: number, topp: number, b: number, form: Block['form']): Block => ({ ...hylla(x, z, topp, b, b), form });
 /** Hyllornas två steg. Kåda hoppar upp själv. Echo är mindre och når bara upp från Kådas rygg. */
 export const HYLLA = [1.42, 2.8] as const;
 /** Tätt gräs tvärs över hela banan, med öppningar. */
@@ -54,8 +56,8 @@ export function blomvag(id: string, scen: number, fran: number, till: number, bl
     const n = nasta(h.z), m = nasta(van.z), jag = { x: h.x, z: h.z };
     const sover = [n, m, n - 1, m - 1].map((k) => alla[k]).filter((q) => q && (q.b.vackare ?? 'skall') === min && q.kvar < tid * 0.6 && !(q.b.blockas && !v.tung(q.b.blockas).klar));
     if (sover.some((q) => Math.hypot(q.b.x - h.x, q.b.z - h.z) < 6 + q.b.r)) return { ...jag, gor: 'skall' };
-    // Den andra väntar på en blomma som är för långt bort: gå ända fram till kanten, så att skallet når.
-    if (m > n && h.z > land && sover.includes(alla[m])) return n ? { x: alla[n - 1].b.x + alla[n - 1].dx, z: alla[n - 1].b.z - 0.45, nara: 0.15 } : { x: alla[m].b.x, z: fran + 0.4, nara: 0.15 };
+    // Den andra väntar på nästa blomma, och den är för långt bort: gå ända fram till kanten, så att skallet når.
+    if (m === n + 1 && h.z > land && sover.includes(alla[m])) return n ? { x: alla[n - 1].b.x + alla[n - 1].dx, z: alla[n - 1].b.z - 0.45, nara: 0.15 } : { x: alla[m].b.x, z: fran + 0.4, nara: 0.15 };
     if (h.z < land || n - m > 1) return jag;
     const q = alla[n];
     if (!q) return { x: sida, z: till - 1.8 };

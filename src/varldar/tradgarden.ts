@@ -145,7 +145,7 @@ const moment: Moment[] = [
 ];
 
 export const tradgarden = tomBana({
-  id: 'tradgarden', namn: 'Trädgården', nr: 'Kapitel 1', nasta: { nr: 'Kapitel 2', namn: 'Storbygget' }, bredd: BREDD, zMin: -340.4, zMax: 10,
+  id: 'tradgarden', namn: 'Trädgården', nr: 'Kapitel 1', nasta: { nr: 'Kapitel 2', namn: 'Gården' }, bredd: BREDD, zMin: -340.4, zMax: 10,
   scener: ['Gräsdjungeln', 'Grönsakslandet', 'Vattenkannan', 'Humlan'],
   block: [
     mark(11, -15), mark(-24, -36), mark(-50, -78), mark(-88, -114), mark(-136, -183), mark(-183, -198, 4.2), mark(-312, -347),

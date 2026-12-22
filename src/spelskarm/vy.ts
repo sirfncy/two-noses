@@ -4,6 +4,7 @@ import type { Karaktar } from '../karaktarer';
 import type { HundLage, Varld } from '../regler/varld';
 import { BLACK, dimma, kvall, ladan, ton } from './former';
 import { Hund } from './hund';
+import { LANDSKAP } from './landskap';
 import type { Oppning } from './oppning';
 import { Doftspar } from './spar';
 import { Varldsvy } from './varldsvy';
@@ -40,7 +41,8 @@ export class Vy {
   private scen = new THREE.Scene();
   get allt() { return this.scen; } // för felsökning
   private kam = new THREE.PerspectiveCamera(36, 1, 0.5, 400);
-  private sol = new THREE.DirectionalLight('#ffe8bf', 2.45);
+  private sol = new THREE.DirectionalLight();
+  private luft = new THREE.HemisphereLight();
   private hundar: Hund[];
   private storlek = '';
   private mitt = new THREE.Vector3();
@@ -63,7 +65,7 @@ export class Vy {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true });
     this.r.shadowMap.enabled = true;
     this.r.shadowMap.type = THREE.PCFShadowMap;
-    this.scen.add(new THREE.HemisphereLight('#eef6ff', '#b9bd8c', 1.35));
+    this.scen.add(this.luft);
     this.sol.castShadow = true;
     this.sol.shadow.mapSize.set(2048, 2048);
     this.sol.shadow.bias = -0.0008;
@@ -95,13 +97,20 @@ export class Vy {
     this.nyss = true;
     this.skylt = false;
     this.lutar = 0;
+    const { dis, luft: [upp, ner, ljus], sol } = LANDSKAP[v.bana.miljo];
+    this.luft.color.set(upp);
+    this.luft.groundColor.set(ner);
+    this.luft.intensity = ljus;
+    this.sol.color.set(sol[0]);
+    this.sol.intensity = sol[1];
     if (v.bana.id === 'yta') {
       this.scen.background = new THREE.Color('#ffe08f');
       this.byggYta();
       Object.assign(this.sol.shadow.camera, { left: -15, right: 15, top: 13, bottom: -13, near: 1, far: 45 });
     } else {
-      this.scen.background = new THREE.Color('#a6e3f2');
-      this.scen.fog = new THREE.Fog('#a6e3f2', INST.dimma.nara, INST.dimma.langt);
+      this.scen.background = new THREE.Color(dis);
+      this.scen.fog = new THREE.Fog(dis, INST.dimma.nara, INST.dimma.langt);
+      dimma.farg.value.set(dis);
       this.varld = new Varldsvy(this.scen, v);
       Object.assign(this.sol.shadow.camera, { left: -26, right: 26, top: 24, bottom: -24, near: 1, far: 80 });
     }
@@ -193,7 +202,19 @@ export class Vy {
     const isar = Math.hypot(p[0].x - p[1].x, (p[0].z - p[1].z) * 1.5), fri = innerWidth * (1 - this.flyttad), smal = Math.max(1, 1.35 / (fri / innerHeight));
     const luft = v.humla.flyger ? 1 : 0;
     const mal = new THREE.Vector3(((p[0].x + p[1].x) / 2) * 0.8, Math.max(0, Math.min(p[0].y, p[1].y)), (p[0].z + p[1].z) / 2);
-    const avst = (12.5 + luft * 4 + Math.max(0, isar - 6) * 0.75) * smal, f = this.nyss ? 1 : Math.min(1, dt * 4);
+    // På en maskin ligger kameran längre bort och lite åt det håll de ska.
+    const maskin = v.maskiner.find((q) => !q.klar && v.hundar.every((h) => h.ombord === q.m.id)), rullar = v.hundar.every((h) => h.ombord === 'rullen');
+    let bort = luft * 4;
+    if (maskin) {
+      const [mx, mz] = maskin.mal().dit, mot = (d: number, max: number) => Math.max(-max, Math.min(max, d * 0.4));
+      mal.set((mix(maskin.forr.x, maskin.x, andel) + mot(mx - maskin.x, 3)) * 0.85, 0.6, mix(maskin.forr.z, maskin.z, andel) + mot(mz - maskin.z, 2.5));
+      bort = maskin.m.typ === 'traktor' ? 4.5 : 5.5;
+    }
+    if (rullar) {
+      mal.y = 3.4;
+      bort = 9.5;
+    }
+    const avst = (12.5 + bort + Math.max(0, isar - 6) * 0.75) * smal, f = this.nyss ? 1 : Math.min(1, dt * (maskin ? 2.6 : 4));
     this.nyss = false;
     this.mitt.lerp(mal, f);
     this.avst += (avst - this.avst) * f * 0.7 + (f === 1 ? (avst - this.avst) * 0.3 : 0);
@@ -220,7 +241,7 @@ export class Vy {
     const d = INST.dimma, mer = (a - 12.5) * 0.9 + this.sikt * d.flygMer + bakom, dis = this.scen.fog as THREE.Fog;
     dimma.nara.value = dis.near = d.nara + mer;
     dimma.langt.value = dis.far = d.langt + mer;
-    this.varld!.rita(t, dt, z, x, dis.far - bakom - a, this.kam.position.z + 10);
+    this.varld!.rita(t, dt, andel, z, x, dis.far - bakom - a, this.kam.position.z + 10);
   }
 
   private passaYta() {

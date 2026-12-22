@@ -1,21 +1,33 @@
 import * as THREE from 'three';
 import { INST } from '../installningar';
 import { brus } from '../karaktarer/pals';
-import { BO, JORD, SKAL, skalX, kant, kanter, type Bana, type Block } from '../regler/bana';
+import { BO, JORD, SKAL, skalX, type Bana, type Block } from '../regler/bana';
 import { FALL, type JordLage, type PortLage, type TungLage, type Varld } from '../regler/varld';
+import { aker } from './aker';
+import { AVSATS } from './avsatser';
+import { bevattning } from './bevattning';
+import { bondgarden } from './bondgard';
+import { bygget } from './bygget';
 import { byggBat, byggFisk, byggNackrosor, byggSlip, Sjosattning } from './bat';
 import { byggGroda, byggHumla, droppform, fjarilar } from './djur';
 import { byggHandske } from './handske';
+import { jattepumpan } from './pumpvy';
+import { skogskanten } from './skog';
+import { byggStovel } from './stovel';
 import { hindren } from './hinder';
 import { byggSvamp, hoppsvamp } from './hoppsvamp';
 import { avsagad, flytta, klippa, rundsten, stentorn, stubbe, type Delar } from './klippor';
+import { LANDSKAP } from './landskap';
+import { halmfarg } from './halm';
+import { maskinerna } from './maskinvy';
 import { pulsen, Ring, tassmarke, VEMFARG, type Tryck, type Vem } from './ringar';
 import { heltStaket } from './staket';
 import { puttsak } from './stenvy';
 import type { Grepp } from './svans';
+import { grasmattan, tradgardsmark } from './tradgard';
 import { vattning } from './vattning';
 import { gungbrada } from './vippvy';
-import { angsblomma, benform, blomform, BRUS, boll, cyl, dimma, type Farg, farga, glsl, ihop, type Klipp, kontur, konturform, lada, malat, markfarg, markkontur, pa, piller, remsa, ring, ror, sak, skumfarg, slump, storblad, stra, tiden, utanSkugga, vajande, vattenfarg, vinddrag } from './former';
+import { benform, BRUS, boll, cyl, dimma, farga, glsl, ihop, type Klipp, kontur, konturform, lada, malat, pa, piller, remsa, ring, ror, sak, slump, storblad, stra, tiden, utanSkugga, vattenfarg, vinddrag } from './former';
 
 type G = THREE.BufferGeometry;
 const P = Math.PI, BIT = 40;
@@ -25,7 +37,7 @@ const STRAN = ['#4da63a', '#6fc045', '#3f9a3c'], BLAD = ['#ff8fb5', '#b48cf2', '
 const VACKT = { skall: ['#86b6ff', '#b7a0f7'], klibb: ['#ffb545', '#ff9360'] };
 /** Så blek är en blomma som är på väg att stänga sig. */
 const VISSEN = new THREE.Color('#8f7f70');
-const ANG = ['#fffdf4', '#ffd94a', '#ffb3cf', '#c9b3ff'], BUSK = ['#4a9d4a', '#62b04a', '#3d8f55'];
+const BUSK = ['#4a9d4a', '#62b04a', '#3d8f55'];
 const sken = (() => {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
@@ -38,34 +50,11 @@ const sken = (() => {
   return new THREE.CanvasTexture(c);
 })();
 const klam = (v: number, m: number) => Math.max(-m, Math.min(m, v));
-const gras = (x: number, z: number, h: number, i: number, y = 0) => pa(stra(h, (slump(i, 1) - 0.5) * h * 0.6, STRAN[i % 3], 0.16 + h * 0.03), x, y - 0.1, z, [0, slump(i) * 6, 0]);
 
-/** Markens kontur uppifrån, medurs från vänster fram. Där hundarna kan gå följer den exakt samma kurva som reglerna. */
-function strand(q: Block, fri: { fram: boolean; bak: boolean }, ut: number) {
-  const halv = q.b / 2, z0 = q.z + q.d / 2, z1 = q.z - q.d / 2, p: [number, number][] = [];
-  const sida = (z: number, s: number) => s * (halv + 4.6 + 1.3 * Math.sin(z * 0.34 + s) + 0.7 * Math.sin(z * 0.83 + s * 2) + ut);
-  for (const [rikt, z, ja] of [[1, z0, fri.fram], [-1, z1, fri.bak]] as const) {
-    const rad: [number, number][] = [], k = (x: number) => z + rikt * ((ja ? kant(z, x) : 0) + (ja ? ut : 0));
-    const horn = (s: number) => {
-      if (!ja) return [[sida(z, s), z]] as [number, number][];
-      const zs = z - rikt * 5, a = [s * halv, k(s * halv)], c = [sida(zs, s), a[1]], b = [sida(zs, s), zs];
-      return Array.from({ length: 9 }, (_, i) => { const t = 1 - i / 8, u = 1 - t; return [0, 1].map((n) => u * u * a[n] + 2 * u * t * c[n] + t * t * b[n]) as [number, number]; });
-    };
-    rad.push(...horn(-1));
-    for (let x = -halv + 0.5; x < halv; x += 0.5) rad.push([x, k(x)]);
-    rad.push(...horn(1).reverse());
-    if (rikt > 0) {
-      p.push(...rad);
-      for (let y = z0 - 6; y > z1 + 5.5; y -= 1) p.push([sida(y, 1), y]);
-    } else {
-      p.push(...rad.reverse());
-      for (let y = Math.ceil(z1 + 6); y < z0 - 5.5; y += 1) p.push([sida(y, -1), y]);
-    }
-  }
-  return p;
-}
+/** Dit banorna lägger det som står still. Det slås ihop i bitar om 40 meter: `stort` med kontur, `smatt` utan. */
+export interface Pensel { stort: (z: number, ...g: G[]) => void; smatt: (z: number, ...g: G[]) => void; vaxt: (z: number, d: Delar) => void }
 
-/** Ritar en värld ur samma data som reglerna använder. Enkla former tills banan är provspelad. */
+/** Ritar en värld ur samma data som reglerna använder. */
 export class Varldsvy {
   readonly rot = new THREE.Group();
   private fjarran = new THREE.Group();
@@ -73,6 +62,8 @@ export class Varldsvy {
   readonly gard = new THREE.Group();
   readonly bitar: { g: THREE.Object3D; z: number; d?: number; klipp?: Klipp }[] = [];
   readonly uppdatera: ((t: number, dt: number) => void)[] = [];
+  /** Hur långt bilden har kommit mellan två steg i reglerna, 0–1. */
+  andel = 1;
   private bollar;
   private partiklar: { x: number; y: number; z: number; vx: number; vy: number; vz: number; liv: number; s: number }[] = [];
 
@@ -85,10 +76,12 @@ export class Varldsvy {
     this.tungt();
     v.vippor.forEach((q) => gungbrada(this, q));
     vattning(this);
+    maskinerna(this);
+    v.maskiner.forEach((q) => q.m.vatten && bevattning(this, q));
     this.humla();
     this.godis();
     this.jordhogar();
-    this.garden(b);
+    if (b.miljo === 'tradgard') grasmattan(this, b);
     this.luften();
     // Damm, vattenstänk och gnistor delar på ett enda ritanrop.
     this.bollar = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff' }), 90);
@@ -103,23 +96,6 @@ export class Varldsvy {
   }
   private tassform(farg = '#fff') {
     return ihop([[0, 0.13, 0.17], [-0.25, -0.05, 0.075], [-0.1, -0.2, 0.085], [0.1, -0.2, 0.085], [0.25, -0.05, 0.075]].map(([x, z, r]) => pa(cyl(r, r, 0.03, farg, 14), x, 0, z)));
-  }
-
-  private garden({ zMax: z, bredd }: Bana) {
-    // Mattan går in under banans egen mark, så att skarven och stranden inte syns.
-    const matta = farga(new THREE.PlaneGeometry(70, 34, 1, 34).rotateX(-P / 2).translate(0, 0, z + 14), '#8fcf55'), a = matta.attributes.position;
-    for (let i = 0; i < a.count; i++) a.setY(i, Math.max(-0.05, Math.min(0.1, (a.getZ(i) - z + 2.5) * 0.08)));
-    const mark = new THREE.Mesh(matta, markfarg), vaxer: G[] = [], sma: G[] = [], h = bredd / 2;
-    mark.receiveShadow = true;
-    for (let n = 0; n < 30; n++) for (const s of [-1, 1]) {
-      const zn = z - 2 + n * 0.55;
-      for (const r of [0, 1, 2]) vaxer.push(gras(s * (h - 2.4 + r * 1.5 + slump(n, r + s) * 0.9), zn, 2.2 + slump(n, 4 + r + s) * 3.6 + r, n * 3 + r, 0.1));
-      if (n % 5 === 2) vaxer.push(pa(blomform(2.6 + slump(n, s) * 2.6, 1.7 + slump(n, 3) * 0.9, BLAD[(n + (s > 0 ? 2 : 0)) % 4]), s * (h - 3.2), 0.1, zn, [0, -s * 0.3, 0]));
-      if (n % 2) sma.push(...[-1, 0, 1].map((k) => pa(stra(0.4 + slump(n, k + 20) * 0.4, k * 0.16, STRAN[(n + k + 3) % 3], 0.06), s * (3 + slump(n, s + 7) * 6) + k * 0.1, 0.08, zn)));
-    }
-    this.gard.add(mark, sak(ihop(vaxer), 0.05), new THREE.Mesh(ihop(sma), malat));
-    this.gard.visible = false;
-    this.rot.add(this.gard);
   }
 
   /** Fjärilar och pollen som följer med längs banan. Två ritanrop. */
@@ -158,68 +134,29 @@ export class Varldsvy {
 
   // ---------- Det som aldrig rör sig, hopslaget i bitar om 40 meter ----------
   private fast(b: Bana) {
-    const F = new Map<number, { z: number; g: G }[]>(), tuvor: typeof F = new Map();
+    const F = new Map<number, { z: number; g: G }[]>(), tuvor: typeof F = new Map(), balar: typeof F = new Map();
     const till = (vart: typeof F) => (z: number, ...g: G[]) => {
       const n = Math.floor(z / BIT), rad = vart.get(n) ?? [];
       vart.set(n, rad);
       for (const q of g) rad.push({ z, g: q });
     };
-    const in_ = till(F), smatt = till(tuvor);
-    const vaxt = (z: number, d: Delar) => (in_(z, ...d.stort), smatt(z, ...d.smatt));
-    const hackar = new Map<number, G[]>();
+    const in_ = till(F), smatt = till(tuvor), halm = till(balar);
+    const vaxt = (z: number, d: Delar) => (in_(z, ...d.stort), smatt(z, ...d.smatt), halm(z, ...(d.halm ?? [])));
+    const hackar = new Map<number, G[]>(), pensel: Pensel = { stort: in_, smatt, vaxt }, luft = LANDSKAP[b.miljo];
+    if (b.miljo === 'aker') {
+      aker(this, b, pensel);
+      bygget(this, pensel);
+      jattepumpan(this, pensel);
+      bondgarden(this, pensel);
+      if (b.sak) skogskanten(pensel, b.sak.z + 17, b.sak.z, b.bredd / 2, b.rull && [...b.rull.vila, b.rull.r]);
+    }
     b.block.forEach((q: Block, i) => {
       if (q.typ === 'mark') {
-        const z0 = q.z + q.d / 2, z1 = q.z - q.d / 2, fri = kanter(b, q);
-        const lager = (ut: number, y: number, h: number, farg: Farg) =>
-          pa(farga(new THREE.ExtrudeGeometry(new THREE.Shape(strand(q, fri, ut).map(([x, z]) => new THREE.Vector2(x, -z))), { depth: h, bevelEnabled: false }), farg), 0, y, 0, [-P / 2, 0, 0]);
-        // Gräset ligger som en matta ovanpå jorden, och längst ner skummar vattnet mot stranden.
-        const jord = lager(-0.15, q.topp - q.h, q.h - 0.4, (_x, _y, z) => (z > 0.5 ? '#b98149' : '#7a4c33')), skum = new THREE.Mesh(ihop([lager(1.3, -1.2, 0.07, '#8fdaf0'), lager(0.55, -1.2, 0.1, '#e4f9fd')]), skumfarg);
-        const g = new THREE.Group();
-        const matta = lager(0, q.topp - 0.4, 0.4, '#8fcf55');
-        g.add(utanSkugga(sak(matta, 0, markfarg)), markkontur(matta, 0.09), utanSkugga(sak(jord, 0)), skum);
-        this.rot.add(g);
-        this.bitar.push({ g, z: q.z, d: q.d });
-        // Vid stranden är hörnen rundade, så där växer inget längs sidan.
-        const torrt = (z: number) => !(fri.fram && z > z0 - 3) && !(fri.bak && z < z1 + 3);
-        for (let z = z0 - 0.4, n = 0; z > z1; z -= 0.55, n++)
-          if (torrt(z))
-            for (const s of [-1, 1]) for (const r of [0, 1]) in_(z, gras(s * (q.b / 2 + 0.7 + r * 1.6 + slump(n, r) * 0.8), z, 3 + slump(n, 4 + r + s) * 4.5, n * 3 + r, q.topp));
-        // Små tuvor av tunna strån, utan kontur så att marken förblir lugn.
-        for (let n = 0; n < q.d * 1.1; n++) {
-          const z = z1 + slump(n, i) * q.d, x = (slump(n, 9 + i) < 0.5 ? -1 : 1) * (3.4 + slump(n, 8) * 10);
-          smatt(z, ...[-1, 0, 1, 2].map((k) => pa(stra(0.45 + slump(n, k + 20) * 0.45, k * 0.16, STRAN[(n + k + 3) % 3], 0.06), x + k * 0.1, q.topp - 0.02, z + slump(k, n) * 0.16, [0, slump(n, 3), 0])));
-        }
-        // Ängsblommor i klungor, småsten längs stigen och stora blad, svampar och vass i kanten.
-        for (let n = 0; n < q.d * 0.45; n++) {
-          const z = z1 + 1.5 + slump(n, i + 30) * (q.d - 3), s = slump(n, i + 31) < 0.5 ? -1 : 1, x = s * (3.6 + slump(n, i + 32) * (q.b / 2 - 4)), f = ANG[Math.floor(slump(n, i + 33) * 4)];
-          for (let k = 0; k < 4; k++) smatt(z, pa(angsblomma(0.22 + slump(n, k) * 0.25, f), x + (slump(k, n) - 0.5) * 1.5, q.topp, z + (slump(k, n + 9) - 0.5) * 1.3, [0, slump(n, k) * 6, 0]));
-        }
-        for (let n = 0; n < q.d * 0.7; n++) {
-          const z = z1 + 2 + slump(n, i + 40) * (q.d - 4), s = n % 2 ? 1 : -1, st = 0.07 + slump(n, i + 41) * 0.13;
-          smatt(z, pa(boll(st, n % 3 ? '#cfc6b4' : '#b3a894', 7), Math.sin(z * 0.2) * 0.7 + s * (1.45 + slump(n, 42) * 0.8), q.topp, z, [0, n, 0], [1.3, 0.6, 1]));
-        }
-        for (let n = 0; n < q.d / 5; n++) {
-          const z = z1 + (n + 0.3 + slump(n, i + 50) * 0.4) * 5, s = n % 2 ? -1 : 1, x = s * (q.b / 2 - 0.1 + slump(n, 51) * 0.5);
-          if (z > z0 || !torrt(z)) continue;
-          if (n % 3 < 2) for (let k = 0; k < 5; k++) in_(z, pa(storblad(1.5 + slump(n, k + 52) * 1.1, 0.55, BUSK[(n + k) % 3]), x, q.topp - 0.1, z, [0, k * 1.26 + n, 0]));
-          else for (let k = 0; k < 3; k++) {
-            const h = 0.7 + slump(n, k + 60) * 0.9, xk = x - s * (k - 1) * 0.55, zk = z + (k - 1) * 0.6;
-            in_(z, pa(cyl(h * 0.13, h * 0.2, h, '#fbeed6', 10), xk, q.topp + h / 2 - 0.05, zk), pa(boll(h * 0.55, (_x, y) => (y > 0 ? '#f0b46a' : '#fff1d8'), 14), xk, q.topp + h * 0.92, zk, [0, 0, 0], [1, 0.6, 1]));
-          }
-        }
-        for (const [ja, z, rikt] of [[fri.fram, z0, 1], [fri.bak, z1, -1]] as const) if (ja) for (const s of [-1, 1]) for (let k = 0; k < 7; k++) {
-          const x = s * (q.b / 2 + 0.6 + slump(k, z) * 3.4), zk = z - rikt * (slump(k, z + 3) * 1.6 - 1.4), h = 2.6 + slump(k, z + 6) * 1.8;
-          in_(z - rikt, pa(stra(h * 0.9, 0.5 * s, STRAN[k % 3], 0.13), x + 0.2, -1.3, zk + 0.1), vajande(ihop([pa(cyl(0.035, 0.05, h, '#5f9a3f', 5), 0, h / 2, 0), pa(piller(0.12, 0.42, '#8a5a34'), 0, h, 0)]), h, 0.03).translate(x, -1.3, zk));
-          if (k < 3) in_(z - rikt, pa(boll(0.4 + slump(k, z + 8) * 0.35, k % 2 ? '#aba596' : '#c0b9a8', 10), x + s, -1.15, z + rikt * (0.9 + slump(k, z + 9)), [0, k, 0], [1.3, 0.7, 1]));
-        }
-        for (let n = 0; n < q.d / 6; n++) {
-          const z = z1 + (n + 0.5) * 6, s = n % 2 ? 1 : -1, h = 4 + slump(n, i + 5) * 5, x = s * (q.b / 2 + 0.4), f = BLAD[(n + i) % 4];
-          if (z < z0 && torrt(z)) in_(z, pa(blomform(h, 2 + slump(n, 3) * 1.2, f), x, q.topp, z, [0, -s * 0.3, 0]));
-        }
-      } else if (q.typ === 'hylla') vaxt(q.z, flytta(q.form ? { stubbe: avsagad, sten: rundsten, torn: stentorn }[q.form](q.b, q.topp, i) : klippa(q.b, q.d, q.topp, i), q.x, q.z));
+        if (b.miljo === 'tradgard') tradgardsmark(this, b, q, i, pensel);
+      } else if (q.typ === 'hylla') vaxt(q.z, flytta(q.form ? { stubbe: avsagad, sten: rundsten, torn: stentorn, ...AVSATS }[q.form](q.b, q.topp, i) : klippa(q.b, q.d, q.topp, i), q.x, q.z));
       else if (q.topp < 3) {
         if (q.typ === 'hal' && q.d < 1) vaxt(q.z, flytta(stubbe(i), q.x, q.z - BO.r));
-      } else if (q.typ === 'mur' || q.typ === 'hal') {
+      } else if (b.miljo === 'tradgard' && (q.typ === 'mur' || q.typ === 'hal')) {
         const g = hackar.get(q.z) ?? [];
         hackar.set(q.z, g);
         const fran = q.x - q.b / 2, n = Math.max(1, Math.round(q.b / 0.42));
@@ -227,8 +164,9 @@ export class Varldsvy {
         else for (let k = 0; k < n; k++) for (const r of [-0.25, 0.25]) g.push(pa(stra(4.6 + slump(k, r + q.x) * 1.8, (slump(k, r + 3) - 0.5) * 1.6, STRAN[(k + (r > 0 ? 1 : 0)) % 3], 0.32), fran + ((k + 0.5) * q.b) / n, -0.1, r));
       }
     });
-    for (const [vart, kant] of [[F, 0.05], [tuvor, 0]] as const) vart.forEach((delar, n) => {
-      const r = remsa(delar, (n + 1) * BIT, kant);
+    for (const [vart, kant, material] of [[F, 0.05, malat], [tuvor, 0, malat], [balar, 0.05, halmfarg]] as const) vart.forEach((delar, n) => {
+      if (!delar.length) return;
+      const r = remsa(delar, (n + 1) * BIT, kant, material);
       this.rot.add(r.g);
       this.bitar.push({ ...r, z: (n + 0.5) * BIT, d: BIT });
     });
@@ -242,24 +180,23 @@ export class Varldsvy {
         m.scale.y += (mal - m.scale.y) * Math.min(1, dt * 5);
       });
     });
-    const vatten = new THREE.Mesh(new THREE.PlaneGeometry(400, b.zMax - b.zMin + 160).rotateX(-P / 2), vattenfarg);
-    vatten.position.set(0, -1.15, (b.zMin + b.zMax) / 2);
-    this.rot.add(vatten);
+    if (b.miljo === 'tradgard') {
+      const vatten = new THREE.Mesh(new THREE.PlaneGeometry(400, b.zMax - b.zMin + 160).rotateX(-P / 2), vattenfarg);
+      vatten.position.set(0, -1.15, (b.zMin + b.zMax) / 2);
+      this.rot.add(vatten);
+    }
     // Långt bort: kullar och moln som målade papperslager. De följer med, så att de alltid är lika långt borta.
     const kullar: G[] = [], moln: G[] = [], platt = () => new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
-    const lager = (farg: string, z: number, hojd: (x: number) => number) => {
+    for (const { farg, z, hojd } of luft.kullar) {
       const s = new THREE.Shape([new THREE.Vector2(-150, -4), ...Array.from({ length: 151 }, (_, i) => new THREE.Vector2(i * 2 - 150, hojd(i * 2 - 150))), new THREE.Vector2(150, -4)]);
       const topp = new THREE.Color(farg), c = new THREE.Color();
-      kullar.push(pa(farga(new THREE.ShapeGeometry(s), (_, y) => c.copy(dimma.farg.value).lerp(topp, Math.max(0, Math.min(1, y / 9)))), 0, 0, z));
-    };
-    lager('#86cbe4', -124, (x) => 15 + Math.sin(x * 0.05) * 5 + Math.sin(x * 0.13 + 1) * 2);
-    lager('#8fd8cd', -121, (x) => 9 + Math.sin(x * 0.07 + 2) * 4 + Math.sin(x * 0.19) * 1.2);
-    lager('#a2deae', -118, (x) => 4 + Math.sin(x * 0.09 + 4) * 2.4 + Math.abs(Math.sin(x * 0.42)) * 1.4);
+      kullar.push(pa(farga(new THREE.ShapeGeometry(s), (_, y) => c.set(luft.dis).lerp(topp, Math.max(0, Math.min(1, y / 9)))), 0, 0, z));
+    }
     for (let i = 0; i < 9; i++)
       for (let k = 0; k < 5; k++) {
         const r = 2.6 + slump(i, k) * 2.6 - Math.abs(k - 2) * 0.5;
-        // Vita upptill och svagt blå i skuggan under.
-        moln.push(pa(farga(new THREE.CircleGeometry(r, 24), (_, y) => (y > -r * 0.2 ? '#ffffff' : '#cfeaf6')), (i - 4) * 25 + k * 3.3 - 6, 24 + slump(i, 9) * 13 + slump(i, k + 4) * 1.6, -127 + k * 0.05 + i * 0.3, [0, 0, 0], [1, 0.62, 1]));
+        // Ljusa upptill och svagt färgade i skuggan under.
+        moln.push(pa(farga(new THREE.CircleGeometry(r, 24), (_, y) => luft.moln[y > -r * 0.2 ? 0 : 1]), (i - 4) * 25 + k * 3.3 - 6, 24 + slump(i, 9) * 13 + slump(i, k + 4) * 1.6, -127 + k * 0.05 + i * 0.3, [0, 0, 0], [1, 0.62, 1]));
       }
     const himmel = new THREE.Mesh(new THREE.SphereGeometry(170, 32, 20), new THREE.ShaderMaterial({
       side: THREE.BackSide,
@@ -268,8 +205,8 @@ export class Varldsvy {
       vertexShader: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `${BRUS}uniform vec3 df;varying vec3 vP;
 void main(){vec3 d=normalize(vP);float pensel=n3(d*vec3(5.,16.,5.))-.5;
-vec3 f=mix(df,${glsl('#58b4ea')},smoothstep(.04,.62,d.y+pensel*.09));
-f=mix(f,${glsl('#fff0c4')},smoothstep(.55,1.,dot(d,normalize(vec3(-.5,.34,-.8)))+pensel*.06)*smoothstep(.02,.2,d.y)*.75);
+vec3 f=mix(df,${glsl(luft.topp)},smoothstep(.04,.62,d.y+pensel*.09));
+f=mix(f,${glsl(luft.glod)},smoothstep(.55,1.,dot(d,normalize(vec3(-.5,.34,-.8)))+pensel*.06)*smoothstep(.02,.2,d.y)*.75);
 gl_FragColor=vec4(f,1.);
 #include <colorspace_fragment>
 }`,
@@ -793,10 +730,10 @@ gl_FragColor=vec4(f,1.);
     });
     const k = this.v.bana.sak;
     if (k) {
-      // Husses handske, blå och vit, tappad på väg ut. Den ligger kvar medan de nosar på den.
-      const g = new THREE.Group(), h = byggHandske();
-      h.position.z = -0.2;
-      h.rotation.set(-0.12, 0, 0.06);
+      // Husses handske eller stövel, blå och vit, tappad på väg ut. Den ligger kvar medan de nosar på den.
+      const g = new THREE.Group(), stovel = k.typ === 'stovel', h = stovel ? byggStovel() : byggHandske();
+      h.position.z = stovel ? -0.45 : -0.2;
+      h.rotation.set(stovel ? 0 : -0.12, 0, 0.06);
       g.add(h);
       g.scale.setScalar(1.35);
       this.lagg(g, k.x, 0, k.z);
@@ -906,13 +843,14 @@ gl_FragColor=vec4(f,a);
     for (const s of [...this.studs, ...this.grodor]) if (Math.hypot(s.x - x, s.z - z) < 2.5) s.f = 1;
   }
 
-  rita(t: number, dt: number, kz: number, kx: number, sikt: number, bak: number) {
+  rita(t: number, dt: number, andel: number, kz: number, kx: number, sikt: number, bak: number) {
     tiden.value = t;
+    this.andel = andel;
     this.fjarran.position.set(kx * 0.8, 0, kz);
     for (const b of this.bitar) {
       b.g.visible = b.z - (b.d ?? 0) / 2 < bak && b.z + (b.d ?? 0) / 2 > kz - sikt;
       // Det som ligger bakom kameran kastar ändå skugga några meter in i bilden.
-      if (b.g.visible) b.klipp?.(bak - 5, kz - sikt - 4, bak - 10 - dimma.langt.value + 6);
+      if (b.g.visible) b.klipp?.(bak - 5, kz - sikt - 4, bak - 10 - dimma.langt.value + 6, kz - 27);
     }
     this.uppdatera.forEach((f) => f(t, dt));
     const m = new THREE.Matrix4();

@@ -6,6 +6,7 @@ import { Kompis } from '../src/regler/kompis';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import { Varld, type Sparat } from '../src/regler/varld';
 import { tradgarden } from '../src/varldar/tradgarden';
+import { stall } from './spela';
 
 // En hel genomspelning tar några sekunder, och längre när datorn har annat för sig.
 const skapa = async (sparat?: Sparat) => {
@@ -149,14 +150,6 @@ test('kompisen spelar sin del med en spelare som bara gör sin egen', async () =
 const mot = (v: Varld, i: 0 | 1, x: number, z: number, hopp = false): Styrning => {
   const h = v.hundar[i], dx = x - h.x, dz = z - h.z, d = Math.hypot(dx, dz);
   return d < 0.12 ? STILLA : { ...STILLA, x: (dx / d) * Math.min(1, d), z: (dz / d) * Math.min(1, d), hopp: hopp && h.paMarken ? 1 : 0 };
-};
-/** Ställer en hund på en plats, utan att den går dit. */
-const stall = (v: Varld, i: 0 | 1, x: number, z: number, y = 0) => {
-  const w = v as unknown as { satt: (h: unknown, i: number, x: number, y: number, z: number) => void; inre: { mitt: number; trygg: number[]; kropp: { setTranslation: (p: object, a: boolean) => void } }[] }, h = v.hundar[i];
-  Object.assign(h, { vx: 0, vy: 0, vz: 0, bubbla: 0, ombord: '', paMarken: true });
-  w.satt(h, i, x, y, z);
-  w.inre[i].kropp.setTranslation({ x, y: y + w.inre[i].mitt, z }, true);
-  w.inre[i].trygg = [x, y, z];
 };
 test('hyllan är för hög för Echo, men inte för Kåda eller från Kådas rygg', async () => {
   for (const auto of [false, true]) {

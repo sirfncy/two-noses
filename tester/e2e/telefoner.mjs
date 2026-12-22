@@ -9,7 +9,7 @@ mkdirSync(bilder, { recursive: true });
 const DEL = process.argv[2];
 let bas = process.argv[3], server;
 if (!bas) {
-  server = await preview({ preview: { port: { styrning: 4191, avbrott: 4192, reserv: 4193, matning: 4194, tidig: 4195, dator: 4196, oppning: 4197, varld1: 4198 }[DEL], strictPort: true, host: '127.0.0.1' } });
+  server = await preview({ preview: { port: { styrning: 4191, avbrott: 4192, reserv: 4193, matning: 4194, tidig: 4195, dator: 4196, oppning: 4197, varld1: 4198, varld2: 4199 }[DEL], strictPort: true, host: '127.0.0.1' } });
   bas = server.resolvedUrls.local[0];
 }
 const chrome = await chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=user-gesture-required'] });
@@ -31,24 +31,24 @@ const konsol = [];
 const lyssna = (sida, namn) => sida.on('pageerror', (e) => konsol.push(`${namn}: ${e.message}`));
 
 /** Starta nytt leder till kapitlen, Fortsätt och den tomma ytan direkt till telefonerna. Spelet börjar först efter #vidare. */
-async function tryckStart(s, knapp = '#nytt', koppla) {
+async function tryckStart(s, knapp = '#nytt', koppla, kapitel = 0) {
   await s.waitForSelector('#nytt:visible');
   s.fortsattSyntes = await s.locator('#fortsatt').isVisible();
   await s.click(knapp);
   await s.waitForSelector('#kapitel:visible, #vidare:visible');
-  if (await s.locator('#kapitel').isVisible()) await s.locator('#kapitel .kort button').first().click();
+  if (await s.locator('#kapitel').isVisible()) await s.locator('#kapitel .kort button').nth(kapitel).click();
   await s.waitForSelector('#vidare:visible');
   await koppla?.();
   await s.click('#vidare');
   await s.waitForFunction(() => !document.querySelector('#start'));
 }
-async function skarm(forbered, sok = '?bana=yta', koppla) {
+async function skarm(forbered, sok = '?bana=yta', koppla, kapitel) {
   const c = await chrome.newContext({ viewport: { width: 1920, height: 1080 } });
   const s = await c.newPage();
   lyssna(s, 'skärm');
   await forbered?.(s);
   await s.goto(`${bas}${sok}`);
-  await tryckStart(s, '#nytt', koppla && (() => koppla(s)));
+  await tryckStart(s, '#nytt', koppla && (() => koppla(s)), kapitel);
   return s;
 }
 async function telefon(forbered, liggande = true) {
@@ -89,6 +89,34 @@ async function tva({ forA, forB, tatt = false } = {}) {
   await Promise.all([anslut(a, adress, 0, 'liten'), anslut(b, adress, 1, 'stor')]);
   const ok = await tills(async () => (await hund(s, 0)).status === 'ansluten' && (await hund(s, 1)).status === 'ansluten');
   return { s, a, b, adress, ok, tid: (Date.now() - t0) / 1000 };
+}
+/** Spelar ett helt kapitel i det riktiga spelet: datorn har Echo och testet Kåda. Varje moment fotograferas. */
+async function spelaKapitel(s, nr, hogst = 200) {
+  await s.evaluate(() => {
+    const { varld: v, Kompis } = window.tvaNosar, jag = new Kompis(true), steg = v.steg.bind(v);
+    v.steg = ([dator]) => {
+      v.auto[1] = true;
+      let q = jag.las(v, 1);
+      const m = v.moment(), h = v.hundar[1];
+      if (m && !q.x && !q.z && !q.formaga && !q.hallerFormaga && !h.ombord && h.z > m.z + 6) q = { ...q, z: -1, x: Math.max(-1, Math.min(1, -h.x * 0.4)) };
+      steg([dator, q]);
+    };
+  });
+  const r = { sist: '', lagst: 999, flest: 0, tungast: 0 }, t0 = Date.now();
+  let n = 0;
+  const rakna = (q) => ((r.flest = Math.max(r.flest, q.calls)), (r.tungast = Math.max(r.tungast, q.triangles)));
+  const klar = await tills(async () => {
+    const q = await s.evaluate(() => ({ m: window.tvaNosar.varld.moment()?.id, klar: window.tvaNosar.varld.klar, ...window.tvaNosar.info() }));
+    if (q.fps) r.lagst = Math.min(r.lagst, q.fps);
+    rakna(q);
+    if (q.m && q.m !== r.sist) {
+      r.sist = q.m;
+      await vanta(900);
+      await s.screenshot({ path: `${bilder}${nr}-${String(n++).padStart(2, '0')}-${q.m}.png` });
+    }
+    return q.klar;
+  }, hogst * 1000);
+  return Object.assign(r, { klar: klar !== null, rakna, text: () => `${((Date.now() - t0) / 1000).toFixed(0)} s, sist ${r.sist}, lägst ${r.lagst} bilder/s, flest ${r.flest} ritanrop, tyngst ${r.tungast} trianglar` });
 }
 const DELAR = {
   async styrning() {
@@ -370,30 +398,8 @@ const DELAR = {
     await tills(() => s.evaluate(() => window.tvaNosar.lage === 'spel' && !window.tvaNosar.oppning));
     await s.keyboard.press('ArrowLeft');
     await s.locator('#rubrik').waitFor({ state: 'hidden' });
-    await s.evaluate(() => {
-      const { varld: v, Kompis } = window.tvaNosar, jag = new Kompis(true), steg = v.steg.bind(v);
-      v.steg = ([dator]) => {
-        v.auto[1] = true;
-        let q = jag.las(v, 1);
-        const m = v.moment();
-        if (m && !q.x && !q.z && !q.formaga && !q.hallerFormaga && !v.humla.flyger && v.hundar[1].z > m.z + 6) q = { ...q, z: -1, x: Math.max(-1, Math.min(1, -v.hundar[1].x * 0.4)) };
-        steg([dator, q]);
-      };
-    });
-    let sist = '', lagst = 999, flest = 0, tungast = 0, n = 0;
-    const rakna = (q) => ((flest = Math.max(flest, q.calls)), (tungast = Math.max(tungast, q.triangles)));
-    const t0 = Date.now(), klar = await tills(async () => {
-      const q = await s.evaluate(() => ({ m: window.tvaNosar.varld.moment()?.id, klar: window.tvaNosar.varld.klar, ...window.tvaNosar.info() }));
-      if (q.fps) lagst = Math.min(lagst, q.fps);
-      rakna(q);
-      if (q.m && q.m !== sist) {
-        sist = q.m;
-        await vanta(900);
-        await s.screenshot({ path: `${bilder}30-${String(n++).padStart(2, '0')}-${q.m}.png` });
-      }
-      return q.klar;
-    }, 170000);
-    kolla('datorn och en spelare klarar hela trädgården', klar !== null, `${((Date.now() - t0) / 1000).toFixed(0)} s, sist ${sist}, lägst ${lagst} bilder/s, flest ${flest} ritanrop`);
+    const r = await spelaKapitel(s, 30), { rakna } = r;
+    kolla('datorn och en spelare klarar hela trädgården', r.klar, r.text());
     // Först räknas benen, sedan går spelet vidare av sig självt. Resan går att hoppa över med en knapp.
     kolla('slutskärmen visas i trädgården', (await tills(() => s.locator('#slut').isVisible(), 6000)) !== null && !(await s.evaluate(() => window.tvaNosar.resa)));
     const rutan = () => s.evaluate(() => {
@@ -420,8 +426,26 @@ const DELAR = {
     await vanta(900);
     await s.screenshot({ path: `${bilder}33-skylten.png` });
     rakna(await s.evaluate(() => window.tvaNosar.info()));
+    kolla('kapitel 2 börjar av sig självt', (await tills(() => s.evaluate(() => window.tvaNosar?.lage === 'spel' && !window.tvaNosar.resa && window.tvaNosar.varld.bana.nr === 'Kapitel 2'), 25000)) !== null);
+    kolla('bilden är lätt nog att rita', r.flest <= 200 && r.tungast <= 800000, r.text());
+  },
+
+  // Hela kapitel 2 från kortet: scenen först, sedan maskinerna och pumpan.
+  async varld2() {
+    const s = await skarm(undefined, '', undefined, 1);
+    // De första sekunderna går scenen inte att hoppa över, för då kan man ha tryckt av misstag.
+    kolla('kortet för kapitel 2 börjar med scenen', (await tills(() => s.evaluate(() => window.tvaNosar.resa?.t > 3.3), 15000)) !== null);
+    await s.keyboard.press('Space');
+    kolla('scenen leder in i kapitlet', (await tills(() => s.evaluate(() => window.tvaNosar.lage === 'spel' && !window.tvaNosar.resa && window.tvaNosar.varld.bana.nr === 'Kapitel 2'), 25000)) !== null);
+    await s.locator('#rubrik').waitFor({ state: 'hidden' });
+    await s.keyboard.press('ArrowLeft');
+    const r = await spelaKapitel(s, 40, 300);
+    kolla('datorn och en spelare klarar hela kapitel 2', r.klar, r.text());
+    kolla('slutskärmen visas', (await tills(() => s.locator('#slut').isVisible(), 6000)) !== null);
+    await vanta(5200);
+    await s.screenshot({ path: `${bilder}41-slut.png` });
     kolla('spelet kommer tillbaka till startskärmen', (await tills(() => s.locator('#nytt').isVisible().catch(() => false), 25000)) !== null && !(await s.locator('#fortsatt').isVisible()));
-    kolla('bilden är lätt nog att rita', flest <= 200 && tungast <= 800000, `${flest} ritanrop, ${tungast} trianglar`);
+    kolla('bilden är lätt nog att rita', r.flest <= 200 && r.tungast <= 800000, r.text());
   },
 
   // Telefonen skannar innan spelskärmen är framme, till exempel medan datorn laddar om sidan.

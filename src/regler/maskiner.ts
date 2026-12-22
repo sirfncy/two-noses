@@ -42,7 +42,7 @@ export interface Maskin {
   stang?: Block;
 }
 /** Jättepumpan ligger först nergrävd i gropen. Traktorn drar den till x, z, och sedan rullar den mot -z. Öppningarna måste den styras igenom, resten krossar den. */
-export interface Rull { grop: Punkt; x: number; z: number; slut: number; r: number; bredd: number; efter: string; hinder: { x: number; z: number; rx: number }[]; kross: Punkt[] }
+export interface Rull { grop: Punkt; x: number; z: number; slut: number; /** Dit den rullar av sig själv när hundarna har hoppat av, så att den inte är i vägen. */ vila: Punkt; r: number; bredd: number; efter: string; hinder: { x: number; z: number; rx: number }[]; kross: Punkt[] }
 
 const { steg: DT, maskin: M } = INST;
 const klam = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -128,12 +128,15 @@ export class MaskinLage {
   redo = false;
   /** Sekunder som de har väntat på att redskapet ska ändras. */
   private vantar = 0;
+  /** Förra steget, så att bilden kan ligga mitt emellan två. */
+  readonly forr = { x: 0, z: 0, vinkel: 0, rullat: 0, arm: 1, rack: 7 };
 
   constructor(readonly m: Maskin, forst: 0 | 1, klar: boolean) {
     this.vagar = m.delar.map((d) => (d.gor === 'plog' ? mjukVag(d.vag) : null));
     this.faror = this.vagar.reduce((s, v) => s + (v?.langd ?? 0), 0);
     this.kor = forst;
     [this.x, this.z, this.vinkel] = klar ? m.slut : [m.x, m.z, m.vinkel];
+    this.minns();
     if (!klar) return;
     this.igang = this.kopplad = this.klar = true;
     this.del = m.delar.length;
@@ -142,6 +145,10 @@ export class MaskinLage {
     this.efterat = 99;
   }
 
+  minns() {
+    const { x, z, vinkel, rullat, arm, rack } = this;
+    Object.assign(this.forr, { x, z, vinkel, rullat, arm, rack });
+  }
   get nu(): Del | undefined {
     return this.m.delar[this.del];
   }

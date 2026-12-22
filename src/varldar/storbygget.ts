@@ -1,9 +1,9 @@
 import { tomBana, type Block, type Godis, type Mal, type Moment } from '../regler/bana';
 import type { Varld } from '../regler/varld';
-import { blomvag, bo, BREDD, fynd, grind, hack, HYLLA, hylla, knuffa, mark, maskinen, over, rad, vid, type H } from './delar';
+import { blomvag, bo, BREDD, fynd, grind, hack, HYLLA, knuffa, mark, maskinen, over, rad, rundel, stapel, vid, type H } from './delar';
 
 /**
- * Värld 2: Storbygget. Den ena kör, den andra sköter redskapet, och de byter plats.
+ * Kapitel 2: Gården, i manuset Storbygget. Den ena kör, den andra sköter redskapet, och de byter plats.
  * Åkern, diket som fylls med grus, vallen med röret och till sist jättepumpan.
  */
 /** Vallen i scen 3: hålet för röret och grinden. */
@@ -69,15 +69,16 @@ const moment: Moment[] = [
 ];
 
 export const storbygget = tomBana({
-  id: 'storbygget', miljo: 'aker', namn: 'Storbygget', nr: 'Kapitel 2', nasta: { nr: 'Kapitel 3', namn: 'Lysande bokskogen' }, bredd: BREDD, zMin: -399, zMax: 10,
+  id: 'storbygget', miljo: 'aker', namn: 'Gården', nr: 'Kapitel 2', nasta: { nr: 'Kapitel 3', namn: 'Lysande bokskogen' }, bredd: BREDD, zMin: -399, zMax: 10,
   scener: ['Traktorn', 'Hjullastaren', 'Grävmaskinen', 'Jättepumpan'],
   block: [
     mark(11, -54), mark(-64, -108), mark(-116, -232), mark(-243.8, LERA[0]), mark(LERA[1], -406),
     vall(-14, VALL.hal - 0.7), vall(VALL.hal + 0.7, VALL.grind - 1.5), vall(VALL.grind + 1.5, 14),
     { x: VALL.hal, topp: 5, z: VALL.z, b: 1.4, h: 3.6, d: VALL.djup, typ: 'mur' }, { x: VALL.hal, topp: 1.4, z: VALL.z, b: 1.4, h: 1.9, d: VALL.djup, typ: 'hal' },
     ...hack(-196, [-1.7, 1.7]), ...hack(-268, [-5.2, 5.2]),
-    hylla(11, -4, HYLLA[0]), hylla(11, -7.2, HYLLA[1]), hylla(-11, -71, HYLLA[0]), hylla(-11, -74.2, HYLLA[1]), hylla(11, -126, HYLLA[0]), hylla(11, -129.2, HYLLA[1]),
-    hylla(-11, -145, HYLLA[0]), hylla(-11, -148.2, HYLLA[1]), hylla(11, -205, HYLLA[0]), hylla(11, -208.2, HYLLA[1]),
+    // Två steg upp på varje plats, och aldrig samma saker två gånger.
+    rundel(11, -4, HYLLA[0], 3, 'bal'), stapel(11, -7.2, HYLLA[1], 3, 'balar'), rundel(-11, -71, HYLLA[0], 3, 'trumma'), stapel(-11, -74.2, HYLLA[1], 3, 'lador'), rundel(11, -126, HYLLA[0], 2.9, 'sten'), rundel(11, -129.2, HYLLA[1], 2.9, 'torn'),
+    stapel(-11, -145, HYLLA[0], 3, 'ror'), stapel(-11, -148.2, HYLLA[1], 3, 'lador'), rundel(11, -205, HYLLA[0], 3, 'pumpa'), rundel(11, -208.2, HYLLA[1], 3.1, 'pumpa'),
     ...bo(-10.5, -127), ...bo(11, -186),
   ],
   runda: [{ typ: 'silo', x: 11, z: -96, r: 2.3, h: 14 }],
@@ -91,7 +92,7 @@ export const storbygget = tomBana({
   ],
   maskiner: [
     {
-      id: 'traktorn', typ: 'traktor', x: 0, z: -12, vinkel: Math.PI, kor: 'skall', omr: [-12, 12, -50.4, -10.5], av: [-3, -50.2], slut: [10, -46, Math.PI], vatten: true,
+      id: 'traktorn', typ: 'traktor', x: 0, z: -12, vinkel: -1.05, kor: 'skall', omr: [-12, 12, -50.4, -10.5], av: [-3, -50.2], slut: [10, -46, Math.PI], vatten: true,
       bro: { x: -3, topp: 0.1, z: -59, b: 5, h: 0.6, d: 10.4, typ: 'bro' },
       // Fårorna hänger ihop till en enda bäck. I gliporna går grusvägen över, där ska plogen vara uppe.
       delar: [
@@ -101,24 +102,24 @@ export const storbygget = tomBana({
       ],
     },
     {
-      id: 'lastaren', typ: 'lastare', x: -4, z: -80, vinkel: Math.PI, kor: 'klibb', omr: [-11.5, 11.5, -104.6, -70], hinder: [{ x: 11, z: -96, r: 2.3 }, { x: -11, z: -73, r: 2.4 }], av: [-2, -105.6], slut: [-9.5, -100, 0.6],
+      id: 'lastaren', typ: 'lastare', x: -4, z: -80, vinkel: 0.9, kor: 'klibb', omr: [-11.5, 11.5, -104.6, -70], hinder: [{ x: 11, z: -96, r: 2.3 }, { x: -11, z: -73, r: 2.4 }], av: [-2, -105.6], slut: [-9.5, -100, 0.6],
       delar: ([-1.6, 1.6, 0] as const).flatMap((x) => [{ gor: 'lasta' as const, x: 8, z: -81 }, { gor: 'tippa' as const, x, z: -109, byt: x !== 0 }]),
       bro: { x: 0, topp: 0.1, z: -112, b: 9, h: 1.5, d: 8.4, typ: 'bro' },
     },
     {
-      id: 'gravaren', typ: 'gravare', x: -2, z: -164, vinkel: 0.6, kor: 'skall', omr: [-14, 14, -172, -150], av: [-3, -160.4], slut: [-2, -164, 1.2],
+      id: 'gravaren', typ: 'gravare', x: -2, z: -164, vinkel: 0.6, kor: 'skall', omr: [-14, 14, -172, -150], av: [-3, -160.4], slut: [-11, -165.6, -0.6],
       stang: { x: VALL.hal, topp: 1.4, z: VALL.z, b: 1.4, h: 1.9, d: VALL.djup, typ: 'osynlig' },
       delar: [{ gor: 'ta', x: -8.5, z: -161 }, { gor: 'lagg', x: VALL.hal, z: -170.4, byt: true }, { gor: 'ta', x: 5, z: -161 }, { gor: 'lagg', x: VALL.hal, z: -173.4 }],
     },
-    { id: 'gravaren2', typ: 'gravare', x: -9.5, z: -257, vinkel: Math.PI / 2, kor: 'klibb', omr: [-14, 14, -270, -244], av: [-3, -255], slut: [-9.5, -257, 1.9], delar: [{ gor: 'grav', x: -5.4, z: -264.6, byt: true }, { gor: 'grav', x: -2, z: -262 }] },
-    { id: 'lastaren2', typ: 'lastare', x: 8.5, z: -252, vinkel: Math.PI, kor: 'klibb', efter: 'gravaren2', omr: [-11, 11, -262.4, -247], av: [4.5, -253], slut: [11, -256, 2.4], delar: [{ gor: 'lyft', x: 3.4, z: -263.4 }] },
+    { id: 'gravaren2', typ: 'gravare', x: -9.5, z: -257, vinkel: 1.1, kor: 'klibb', omr: [-14, 14, -270, -244], av: [-3, -255], slut: [-9.5, -257, 0.2], delar: [{ gor: 'grav', x: -5.4, z: -264.6, byt: true }, { gor: 'grav', x: -2, z: -262 }] },
+    { id: 'lastaren2', typ: 'lastare', x: 8.5, z: -252, vinkel: -0.8, kor: 'klibb', efter: 'gravaren2', omr: [-11, 11, -262.4, -247], av: [4.5, -253], slut: [11, -256, 2.4], delar: [{ gor: 'lyft', x: 3.4, z: -263.4 }] },
     {
       id: 'traktorn2', typ: 'traktor', x: 0, z: -253.5, vinkel: 0, kor: 'skall', efter: 'lastaren2', omr: [-12, 12, -262, -246], av: [-4, -253], slut: [9.5, -248, 0.5], stang: { x: 0, topp: 5, z: -268, b: 10.4, h: 5.5, d: 1, typ: 'osynlig' },
       delar: [{ gor: 'dra', mot: [0, 1], langd: 2.75, byt: true }, { gor: 'dra', mot: [0, 1], langd: 2.75 }],
     },
   ],
   rull: {
-    grop: [0, -267.5], x: 0, z: -262, slut: SLUT, r: 4.2, bredd: 9.5, efter: 'traktorn2',
+    grop: [0, -267.5], x: 0, z: -262, slut: SLUT, vila: [14.6, SLUT - 3.6], r: 4.2, bredd: 9.5, efter: 'traktorn2',
     hinder: [{ z: -268, x: 0, rx: 1 }, ...GLUGG.map(([z, x]) => ({ z, x, rx: 1.8 }))],
     kross: [[4, -280], [-9, -281], [6, -296], [-7, -300], [-3, -314], [8, -316], [-8, -332], [1, -333], [7, -350], [-6, -350], [5, -364], [-5, -366]],
   },
@@ -129,6 +130,7 @@ export const storbygget = tomBana({
     { x: 0, y: 0, z: 3, scen: 0 }, { x: 2.5, y: 0, z: -67.5, scen: 1 }, { x: 2.5, y: 0, z: -119.5, scen: 2 }, { x: 2.5, y: 0, z: -246.5, scen: 3 }, { x: 2.5, y: 0, z: -385.5, scen: 3 },
   ],
   hyss: [{ typ: 'pol', x: -7, z: -4, r: 2.2 }, { typ: 'groda', x: 8, z: -68, r: 1 }, { typ: 'pol', x: 5.5, z: -127, r: 2.4 }, { typ: 'svamp', x: 7, z: -145, r: 1.2 }, { typ: 'pol', x: -6.5, z: -189, r: 2.2 }, { typ: 'svamp', x: -8, z: -213, r: 1.2 }, { typ: 'groda', x: 9, z: -230, r: 1 }],
-  sak: { x: 0, z: -391 },
+  sak: { x: 0, z: -391, typ: 'stovel' }, vissling: 1.5,
+  gard: { ladugard: [-21.5, -31.5, 0.72], plan: [-19.4, -14, -28.6, -20.6], pump: [-14.9, -24.4], hagar: [{ ruta: [14.6, 26.5, -33, -11.5], djur: 'far', antal: 7 }, { ruta: [14.6, 25, -151, -135], djur: 'gris', antal: 5 }, { ruta: [-27.5, -14.6, -169, -150.5], djur: 'ko', antal: 3 }] },
   moment,
 });

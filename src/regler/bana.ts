@@ -16,7 +16,7 @@ export interface Block {
   /** En rund kropp i stället för en låda. Då är b bredden tvärs över. */
   rund?: boolean;
   /** Vad en hylla är för något. Utan det är den en klippa. */
-  form?: 'stubbe' | 'sten' | 'torn';
+  form?: 'stubbe' | 'sten' | 'torn' | 'bal' | 'balar' | 'trumma' | 'lador' | 'ror' | 'pumpa';
 }
 /** Boet är en ring av väggar: radien till väggens mitt och hur tjock den är. Hålet vetter mot kameran. */
 export const BO = { r: 2.05, tjock: 0.5 } as const;
@@ -123,6 +123,17 @@ export interface Hyss {
   hopp?: [ensam: number, bada: number];
 }
 
+type Yta = [x0: number, x1: number, z0: number, z1: number];
+/** Gården vid sidan av banan. Den är bara för ögat: allt ligger utanför kanten, ingen kan gå in där och inget hör till ett pussel. */
+export interface Gard {
+  ladugard: [x: number, z: number, vinkel: number];
+  /** Planen framför ladugården, där hönsen går. */
+  plan: Yta;
+  pump: [x: number, z: number];
+  /** Hagarna har gärdsgård runt om. */
+  hagar: { ruta: Yta; djur: 'far' | 'gris' | 'ko'; antal: number }[];
+}
+
 /** Vart en hund ska, och vad den ska göra där. Används av kompisen, hjälpen och testerna. */
 export interface Mal {
   x: number;
@@ -180,9 +191,12 @@ export interface Bana {
   skalar: Skal[];
   hyss: Hyss[];
   /** Den hittade saken i slutet, där hundarna ylar ihop. */
-  sak?: { x: number; z: number };
+  sak?: { x: number; z: number; typ?: 'stovel' | 'mossa' };
   /** Planket där världen tar slut. */
   staket?: number;
+  gard?: Gard;
+  /** Husse svarar med en vissling när hundarna ylar vid det de har hittat. 1 är långt borta, och för varje kapitel kommer den närmare. */
+  vissling?: number;
   moment: Moment[];
 }
 

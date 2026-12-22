@@ -45,7 +45,7 @@ export interface HundLage {
   /** Hur långt hunden har slagit runt i luften, i radianer. */
   snurr: number;
 }
-export type Handelse = { typ: 'skall' | 'klibb' | 'blomma' | 'plums' | 'bubbla' | 'plask' | 'knuffklar' | 'port' | 'morot' | 'godis' | 'ben' | 'skal' | 'studs' | 'groda' | 'valter' | 'pol' | 'grav' | 'fynd' | 'rulla' | 'ombord' | 'duns' | 'landat' | 'avfard' | 'sak' | 'yl' | 'kross' | 'avstigning' | 'sats' | 'lyfter' | 'skakar' | 'kastas' | 'kullerbytta' | 'undan' | 'rullar' | 'skott' | 'vaknar' | 'storstuds' | 'bro' | 'paplats' | 'vipp' | 'vippkast' | MaskinHandelse; x: number; y: number; z: number; hund?: number };
+export type Handelse = { typ: 'skall' | 'klibb' | 'blomma' | 'plums' | 'bubbla' | 'plask' | 'knuffklar' | 'port' | 'morot' | 'godis' | 'ben' | 'skal' | 'studs' | 'groda' | 'valter' | 'pol' | 'grav' | 'fynd' | 'rulla' | 'ombord' | 'duns' | 'landat' | 'avfard' | 'sak' | 'yl' | 'kross' | 'avstigning' | 'stopp' | 'sats' | 'lyfter' | 'skakar' | 'kastas' | 'kullerbytta' | 'undan' | 'rullar' | 'skott' | 'vaknar' | 'storstuds' | 'bro' | 'paplats' | 'vipp' | 'vippkast' | MaskinHandelse; x: number; y: number; z: number; hund?: number };
 
 /** Det som räknas som att spelarna har kommit vidare. Då dröjer det innan hjälpen kommer. */
 const FRAMSTEG = new Set<Handelse['typ']>(['knuffklar', 'morot', 'godis', 'ben', 'skal', 'valter', 'bro', 'grav', 'fynd', 'plask', 'avfard', 'landat', 'lyfter', 'sak', 'undan', 'skott', 'vaknar', 'paplats', 'vippkast', 'motor', 'koppla', 'skop', 'lass', 'tipp', 'rortag', 'rorlagt', 'ryck', 'lyfte', 'maskinklar', 'flotte', 'kross', 'avstigning']);
@@ -124,8 +124,8 @@ export class Varld {
   /** Den enda spelaren, när datorn har den andra hunden. Då styr spelaren humlan åt alla håll. */
   ensam: 0 | 1 | null = null;
   readonly maskiner: MaskinLage[];
-  /** Jättepumpan. rullat är hur långt den har rullat, och sida hur fort den går åt sidan. */
-  readonly rull = { x: 0, y: 0, z: 0, fart: 0, sida: 0, rullat: 0, rullar: false, framme: false, fastnat: 0, springer: [false, false] as [boolean, boolean], krossat: new Set<number>() };
+  /** Jättepumpan. rullat är hur långt den har rullat i meter, och sida hur fort den går åt sidan. */
+  readonly rull = { x: 0, y: 0, z: 0, fart: 0, sida: 0, rullat: 0, /** Riktningen den rullar åt: 0 är rakt fram och plus är åt höger. */ vinkel: 0, /** Hur långt den har kommit på vägen till sin plats vid sidan av, från 0 till 1. */ undan: 0, rullar: false, framme: false, fastnat: 0, springer: [false, false] as [boolean, boolean], krossat: new Set<number>(), forr: { x: 0, y: 0, z: 0, rullat: 0 } };
   readonly godis: Set<number> = new Set();
   readonly ben: Set<number> = new Set();
   readonly avslojat: number[];
@@ -243,6 +243,7 @@ export class Varld {
     this.maskiner.forEach((_, n) => this.flyttaKropp(n));
     if (bana.rull) {
       this.rull.framme = losta.has('rullen');
+      this.rull.undan = +this.rull.framme;
       this.rullForm = rund(bana.rull.x, bana.rull.r * 2, bana.rull.z, bana.rull.r * 0.8, bana.rull.r * 2, true);
       this.pumpan();
     }
@@ -330,6 +331,9 @@ export class Varld {
   /** Ett fast steg på 1/60 sekund. */
   steg(styr: readonly [Styrning, Styrning]) {
     this.stegNr++;
+    for (const q of this.maskiner) q.minns();
+    const { x, y, z, rullat } = this.rull;
+    Object.assign(this.rull.forr, { x, y, z, rullat });
     this.hundar.forEach((h, i) => {
       const q = this.inre[i], s = styr[i];
       if (h.ombord) this.korMaskin(h) || this.formaga(h, i, s);
@@ -527,7 +531,8 @@ export class Varld {
     const langd = Math.hypot(sx, sz);
     if (this.auto[i] && h.paMarken && langd > 0.2) {
       const val = this.autohopp(h, i, sx / langd, sz / langd);
-      if (val === 'hoppa') hopp = 1;
+      // Den som knuffar hoppar inte: strålarna kan snudda vid saken och tro att den är låg.
+      if (val === 'hoppa' && !h.knuffar) hopp = 1;
       else {
         q.mal = null;
         if (val === 'stanna') h.vx = h.vz = sx = sz = 0;
@@ -1123,14 +1128,20 @@ export class Varld {
   private pumpan() {
     const b = this.bana.rull!, q = this.rull;
     if (q.rullar) return;
-    if (q.framme) Object.assign(q, { x: 0, y: 0, z: b.slut });
-    else {
+    if (q.framme) {
+      // En mjuk sväng åt sidan, snabbt först och långsammare på slutet.
+      const s = 1 - (1 - q.undan) ** 2, o = 1 - s, [vx, vz] = b.vila, mx = vx * 0.16, mz = b.slut - b.r, x = 2 * o * s * mx + s * s * vx, z = o * o * b.slut + 2 * o * s * mz + s * s * vz;
+      q.vinkel = Math.atan2(o * mx + s * (vx - mx), o * (b.slut - mz) + s * (mz - vz));
+      if (q.undan > 0 && q.undan < 1) q.rullat += Math.hypot(x - q.x, z - q.z);
+      Object.assign(q, { x, y: 0, z });
+    } else {
       const drag = this.maskin(b.efter), lyft = drag.m.efter ? this.maskin(drag.m.efter) : null;
       const upp = !lyft || lyft.klar ? 1 : (lyft.del + (lyft.redo ? lyft.arm : 0)) / lyft.m.delar.length;
       const dragen = drag.klar ? 1 : (drag.del + (drag.nu ? drag.f : 0)) / drag.m.delar.length;
       q.x = b.grop[0] + (b.x - b.grop[0]) * dragen;
       q.z = b.grop[1] + (b.z - b.grop[1]) * dragen;
       q.y = -b.r * (0.5 - 0.3 * upp) * (1 - dragen);
+      q.rullat = b.grop[1] - q.z;
     }
     this.rullForm!.form.setTranslation({ x: q.x, y: b.r, z: q.z });
   }
@@ -1139,6 +1150,17 @@ export class Varld {
     const b = this.bana.rull, q = this.rull, P = INST.rull;
     if (!b) return;
     const pa = (h: HundLage) => h.ombord === 'rullen';
+    if (q.framme && q.undan < 1) {
+      q.undan = Math.min(1, q.undan + DT / P.undan);
+      if (q.undan === 1) {
+        this.rullForm!.form.setEnabled(true);
+        this.hand('stopp', b.vila[0], 2, b.vila[1]);
+      } else this.hundar.forEach((h, i) => {
+        // Den som står i vägen puttas åt sidan.
+        const dx = h.x - q.x, dz = h.z - q.z, d = Math.hypot(dx, dz) || 1;
+        if (!h.ombord && d < b.r * 0.85 + 0.6) this.inre[i].skjuts = [(dx / d) * 9, (dz / d) * 9];
+      });
+    }
     if (!q.rullar) this.pumpan();
     if (!q.framme && this.maskin(b.efter).klar) {
       this.hundar.forEach((h, i) => {
@@ -1179,9 +1201,8 @@ export class Varld {
       });
       if (q.z <= b.slut) {
         Object.assign(q, { z: b.slut, rullar: false, framme: true, fart: 0, sida: 0 });
-        this.rullForm!.form.setEnabled(true);
-        this.pumpan();
-        this.hundar.forEach((h, i) => this.hoppaAv(h, i, [i ? 1.6 : -1.6, 0, b.slut - b.r - 2.6]));
+        // De hoppar av åt vänster, och pumpan fortsätter ensam åt höger.
+        this.hundar.forEach((h, i) => this.hoppaAv(h, i, [i ? -4.4 : -6.6, 0, b.slut - b.r * 0.9]));
         this.hand('avstigning', q.x, 0, q.z);
       }
     }

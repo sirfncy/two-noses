@@ -3,6 +3,7 @@ import { brus } from '../karaktarer/pals';
 import type { TungLage } from '../regler/varld';
 import { droppform } from './djur';
 import { boll, farga, ihop, malat, pa, ror, sak, slump, svarv } from './former';
+import { halmfarg, liggande } from './halm';
 import { mala, nat, type Falt } from './mjuk';
 import { VEMFARG } from './ringar';
 import type { Varldsvy } from './varldsvy';
@@ -62,6 +63,14 @@ function byggSten(r: number, nr: number, vem: 'stor' | 'liten' | 'bada') {
   return g;
 }
 
+/** En rund höbal som rullar längs banan, med märkena runt om. */
+function byggBal(r: number, b: number, vem: 'stor' | 'liten' | 'bada') {
+  const g = sak(liggande(r, b, 5), 0.055, halmfarg), n = 6, sida = vem === 'bada' ? ([['liten', -0.24], ['stor', 0.24]] as const) : ([[vem, 0]] as const);
+  // Behövs båda sitter båda märkena bredvid varandra.
+  g.add(new THREE.Mesh(ihop(Array.from({ length: n }, (_, i) => (i / n) * Math.PI * 2 + 0.5).flatMap((v) => sida.map(([f, x]) => pa(marke(f, 1.15), x * b, Math.sin(v) * (r + 0.05), Math.cos(v) * (r + 0.05), [-v, 0, 0])))), malat));
+  return g;
+}
+
 /** En stor lerkruka med jord i, och märken runt om för den som orkar. Botten i origo. */
 function byggKruka(r: number, h: number, vem: 'stor' | 'liten' | 'bada') {
   const n = 8, y = h * 0.45, R = r * 0.875;
@@ -74,9 +83,9 @@ function byggKruka(r: number, h: number, vem: 'stor' | 'liten' | 'bada') {
 
 /** Det som en hund kan putta åt alla håll. Stenen rullar, krukan glider och lutar sig framåt. */
 export function puttsak(b: Varldsvy, q: TungLage) {
-  const { t } = q, sten = t.utseende === 'sten', vem = t.behov === 'skall' ? 'bada' : t.behov, r = Math.min(t.r, t.h / 2) * 1.02;
+  const { t } = q, bal = t.utseende === 'bal', sten = t.utseende === 'sten' || bal, vem = t.behov === 'skall' ? 'bada' : t.behov, r = bal ? t.r : Math.min(t.r, t.h / 2) * 1.02;
   const g = b.lagg(new THREE.Group(), q.x, 0, q.z), bit = b.bitar.at(-1)!, inre = new THREE.Group();
-  inre.add(sten ? byggSten(r, Math.abs(Math.round(t.x * 3 + t.z)), vem) : byggKruka(t.r, t.h, vem));
+  inre.add(bal ? byggBal(t.r, t.h, vem) : sten ? byggSten(r, Math.abs(Math.round(t.x * 3 + t.z)), vem) : byggKruka(t.r, t.h, vem));
   inre.position.y = sten ? r : 0;
   g.add(inre);
   const orkar = (k: { storlek: string }) => t.behov === 'bada' || k.storlek === t.behov, rulle = new THREE.Quaternion(), vrid = new THREE.Quaternion(), axel = new THREE.Vector3();

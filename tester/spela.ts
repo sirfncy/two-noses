@@ -30,6 +30,14 @@ export const mot = (v: Varld, i: 0 | 1, x: number, z: number, hopp = false): Sty
   const h = v.hundar[i], dx = x - h.x, dz = z - h.z, d = Math.hypot(dx, dz);
   return d < 0.12 ? STILLA : { ...STILLA, x: (dx / d) * Math.min(1, d), z: (dz / d) * Math.min(1, d), hopp: hopp && h.paMarken ? 1 : 0 };
 };
+/** Ställer en hund på en plats, utan att den går dit. */
+export const stall = (v: Varld, i: 0 | 1, x: number, z: number, y = 0) => {
+  const w = v as unknown as { satt: (h: unknown, i: number, x: number, y: number, z: number) => void; inre: { mitt: number; trygg: number[]; kropp: { setTranslation: (p: object, a: boolean) => void } }[] }, h = v.hundar[i];
+  Object.assign(h, { vx: 0, vy: 0, vz: 0, bubbla: 0, ombord: '', paMarken: true });
+  w.satt(h, i, x, y, z);
+  w.inre[i].kropp.setTranslation({ x, y: y + w.inre[i].mitt, z }, true);
+  w.inre[i].trygg = [x, y, z];
+};
 /** Spelaren går framåt själv när momentet inte kräver något, som en människa skulle göra. Datorn är en vanlig kompis. */
 export async function medKompis(bana: Bana, dator: 0 | 1, sekunder = 400) {
   const v = await spelare(bana).skapa(), jag = new Kompis(true), ai = new Kompis(), langst: Record<string, number> = {};
