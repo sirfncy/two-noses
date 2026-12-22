@@ -39,12 +39,16 @@ async function ritad() {
 }
 
 test('hundarna, hjälmarna och pumpen skär inte in i varandra på bryggan', async () => {
-  const { v, r, hundar, steg } = await ritad(), fel = new Map<string, [number, number]>(), p = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
+  const { v, r, hundar, slang, steg } = await ritad(), fel = new Map<string, [number, number]>(), p = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
   /** Hur långt in i något ett hörn får komma. Pälsen är mjuk. */
   const MAN = 0.09;
   const inne = (...d: number[]) => Math.min(...d), hjalmar = r['hjalmar'];
   /** Hjälmens mitt och radie i världen, var den än är. */
-  const kula = (i: number, till: THREE.Vector3) => { const m = (hjalmar[i].bar.visible ? hjalmar[i].g : r['hav'] && hundar[i].f.huvud.children.at(-1)!).children.find((o) => o instanceof THREE.Mesh && o.geometry instanceof THREE.SphereGeometry) as THREE.Mesh<THREE.SphereGeometry>; m.getWorldPosition(till); return m.geometry.parameters.radius * HUNDAR[i].figur.skala; };
+  const kula = (i: number, till: THREE.Vector3) => {
+    const h = hjalmar[i].bar.visible ? hjalmar[i] : slang.hjalmar[i];
+    h.kula.getWorldPosition(till);
+    return (h.kula.geometry as THREE.SphereGeometry).parameters.radius * HUNDAR[i].figur.skala;
+  };
   while (r.ovan && r.t < 13.05) {
     steg(1 / 30);
     const notera = (vem: number, vad: string, djup: number) => {
