@@ -2,8 +2,9 @@ import { expect, test } from 'vitest';
 import { INST } from '../src/installningar';
 import { kanterna, lostaFore, skalX } from '../src/regler/bana';
 import { Fjallet } from '../src/regler/fjallet';
+import { Kompis } from '../src/regler/kompis';
 import { banhojd, BOJ, ramphojd, rannan } from '../src/regler/slade';
-import { STILLA } from '../src/regler/styrning';
+import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Sparat, Varld } from '../src/regler/varld';
 import { FJALL, norrskensfjallet } from '../src/varldar/norrskensfjallet';
 import { medKompis, spelare, stall } from './spela';
@@ -56,6 +57,56 @@ test.each([0, 1] as const)('kompisen spelar sin del med en spelare som bara gör
   const { v, langst } = await medKompis(bana, dator);
   expect({ dator, klar: v.klar, moment: v.moment()?.id, lage: v.klar ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map(Math.round).join()) }).toEqual({ dator, klar: true, moment: undefined, lage: 0 });
   expect(Math.max(...Object.values(langst))).toBeLessThan(60);
+}, 60000);
+/** Två nya datorhundar tar över och ska klara så här många moment till. */
+async function vidare(v: Varld, antal: number, sekunder: number) {
+  const k = [new Kompis(true), new Kompis(true)], klara = () => bana.moment.filter((m) => !m.extra && m.klar(v)).length, fore = klara();
+  for (let n = 0; n < sekunder / INST.steg && !v.klar && klara() < fore + antal; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+  return v.klar || klara() >= fore + antal;
+}
+test('den som ramlar ner i ett hål kommer alltid upp och vidare', async () => {
+  const is = ['proppen', 'stoppet', 'kroken'], fel: string[] = [];
+  // Skålen, det som redan är löst, var båda står, och var den ena ramlar ner.
+  const hal: [number, string[], [number, number, number], ...[number, number, number][]][] = [
+    [0, [], [-4, 4, -20], [1, 0.2, -31], [3.4, 0.2, -32.5], [7, 0.2, -18]],
+    [0, ['snobron', 'slungan'], [-4, 4, -62], [-1.9, 0.2, -71], [9, 0.2, -66], [3.4, 0.2, -65]],
+    [1, is, [0, 12.8, -117], [-10, 8, -123.5], [2, 8, -123.5]],
+    [2, [], [0, 16.1, -160], [-9, 12.5, -171], [12, 12.5, -175.3]],
+    [2, ['bage1'], [0, 16.1, -182], [2, 12.5, -174], [-11, 12, -183], [2, 12, -195]],
+    [2, ['bage1', 'bage2'], [4, 16.8, -205], [-8, 12, -203], [4, 12, -213]],
+    [2, ['bage1', 'bage2', 'bage3'], [0, 21.4, -226.5], [6, 12, -227], [0, 12, -240]],
+  ];
+  for (const [n, losta, [x, y, z], ...ner] of hal) for (const [hx, hy, hz] of ner) for (const i of [0, 1] as const) {
+    const v = await skapa(vidSkal(n, [...lostaFore(bana, n), ...losta]));
+    stall(v, 0, x - 0.7, z, y + 0.05), stall(v, 1, x + 0.7, z, y + 0.05);
+    for (let k = 0; k < 60; k++) v.steg([STILLA, STILLA]);
+    stall(v, i, hx, hz, hy);
+    if (!(await vidare(v, 1, 45))) fel.push(`hund ${i} från ${[hx, hy, hz]} står kvar vid ${v.moment()?.id} ${[v.hundar[i].x, v.hundar[i].y, v.hundar[i].z].map(Math.round)}`);
+  }
+  expect(fel).toEqual([]);
+}, 60000);
+test.each([0, 1, 2, 3])('slumpade tryck kan aldrig låsa något (från vattenskål %i)', async (n) => {
+  const fel: string[] = [];
+  for (let fro = 1; fro <= 6; fro++) {
+    let tal = fro * 7919 + n * 104729 + 1;
+    const slump = () => (tal = (tal * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, v = await skapa(skal(n));
+    // Var och en trycker på måfå en stund, spelar som vanligt en stund och så om igen.
+    const gor = [0, 1].map(() => ({ till: 0, styr: (): Styrning => STILLA }));
+    for (let k = 0; k < (n === 3 ? 12 : 25) / INST.steg && !v.klar; k++) {
+      const s = gor.map((g, i) => {
+        if (k >= g.till) {
+          const dator = slump() < 0.5, kompis = new Kompis(true), a = slump() * 6.3, hall = slump() < 0.5;
+          let tryck = 1;
+          g.till = k + (dator ? 60 + slump() * 240 : 12 + slump() * 50);
+          g.styr = dator ? () => kompis.las(v, i as 0 | 1) : () => ({ x: Math.cos(a), z: Math.sin(a) - 0.35, hopp: hall ? 0 : tryck, formaga: (tryck ? tryck-- : 0), hallerFormaga: hall });
+        }
+        return g.styr();
+      });
+      v.steg([s[0], s[1]]);
+    }
+    if (!(await vidare(v, 2, 75))) fel.push(`frö ${fro}: ${v.moment()?.id} ${v.hundar.map((h) => [h.x, h.y, h.z].map(Math.round).join())}`);
+  }
+  expect(fel).toEqual([]);
 }, 60000);
 /** Högsta marken under en punkt, av allt som går att stå på när allt är löst. */
 function markhojd(x: number, z: number, under: number) {

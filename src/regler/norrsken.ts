@@ -107,6 +107,7 @@ export class Sken {
     q.klar = true;
     q.nere = 1;
     q.bitar[0].forEach((b) => (b.fast = 1));
+    this.satt(n);
     this.bygg.hand('fjall:stjarna', ...q.d.stjarna, i, n);
     this.bygg.framsteg();
   }
@@ -143,6 +144,9 @@ export class Sken {
       else if (q.haller) this.rullaIhop(q, n);
       if (q.haller && !fore) this.bygg.hand('fjall:band', ...q.d.knut, stor, n);
       if (!q.haller && fore) this.bygg.hand('fjall:lyfter', ...q.d.knut, stor, n);
+      // Har den stora hunnit över innan bandet lyfte finns det ingen kvar som kan hålla i det. Då sitter det fast ändå.
+      const slut = q.bitar[0].at(-1)!.b;
+      if (!q.d.kana && this.bagar.every((p, m) => m >= n || p.klar) && ankare.paMarken && !this.pa[stor] && Math.hypot(ankare.x - slut[0], ankare.z - slut[2]) < 5 && Math.abs(ankare.y - slut[1]) < 0.6) return this.tand(q, n, stor);
       q.nere = klam(q.nere + (q.haller ? DT / N.ner : -DT / N.upp), 0, 1);
       if (q.haller && q.d.vagar.length > 1) this.sikta(q, styr[stor].x, n);
       // Den som släpper: bandet bleknar i tre steg innan det lyfter, och då är det ljusa borta.
@@ -166,12 +170,15 @@ export class Sken {
   /** Varje steg på ljuset ger en ton. */
   private under(h: HundLage, i: number) {
     const fore = this.pa[i];
-    let nu: [number, number, number] | null = null;
+    let nu: [number, number, number] | null = null, narmast = 0.2;
     if (!h.ombord)
       this.bagar.forEach((q, n) => q.d.kana || q.bitar.forEach((vag, m) => vag.forEach((b, k) => {
-        if (b.fast <= 0 || nu) return;
-        const dx = b.b[0] - b.a[0], dz = b.b[2] - b.a[2], l = Math.hypot(dx, dz), f = ((h.x - b.a[0]) * dx + (h.z - b.a[2]) * dz) / (l * l), sida = Math.abs((h.x - b.a[0]) * dz - (h.z - b.a[2]) * dx) / l, y = b.a[1] + (b.b[1] - b.a[1]) * f;
-        if (f >= 0 && f < 1 && sida < q.d.bredd / 2 + 0.2 && h.y - y < 1.8 && h.y - y > -0.5) nu = [n, m, k];
+        if (b.fast <= 0) return;
+        // Den närmaste biten räknas, så att man står på bågen även längst ut i en kurva.
+        const dx = b.b[0] - b.a[0], dz = b.b[2] - b.a[2], f = klam(((h.x - b.a[0]) * dx + (h.z - b.a[2]) * dz) / (dx * dx + dz * dz), 0, 1), y = b.a[1] + (b.b[1] - b.a[1]) * f;
+        const ut = Math.hypot(h.x - b.a[0] - dx * f, h.z - b.a[2] - dz * f) - q.d.bredd / 2;
+        const andan = (k === 0 && f === 0) || (k === vag.length - 1 && f === 1);
+        if (!andan && ut < narmast && h.y - y < 1.8 && h.y - y > -0.5) (nu = [n, m, k]), (narmast = ut);
       })));
     this.pa[i] = nu;
     if (nu && h.paMarken && (!fore || fore[2] !== nu[2] || fore[0] !== nu[0])) this.bygg.hand('fjall:ton', h.x, h.y, h.z, i, nu[2]);

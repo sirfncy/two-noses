@@ -109,6 +109,8 @@ export class Fjallet implements Tillagg {
   }
   /** Mark som alltid finns kvar, en bit från kanten. */
   private fastMark(h: HundLage) {
+    // På ön med den höga stjärnan sitter ingen fast: den som hoppar ner därifrån kommer tillbaka dit bågen börjar.
+    if (this.plan.bagar.some((q) => q.vagar.slice(1).some((vag) => { const [x, y, z] = vag.at(-1)!; return Math.hypot(h.x - x, h.z - z) < 4 && Math.abs(h.y - y) < 1; }))) return false;
     return this.v.bana.block.some((b) => (b.typ === 'mark' || b.typ === 'osynlig') && Math.abs(b.topp - h.y) < 0.12 && (b.rund ? Math.hypot(h.x - b.x, h.z - b.z) < b.b / 2 - 0.7 : Math.abs(h.x - b.x) < b.b / 2 - 0.7 && Math.abs(h.z - b.z) < b.d / 2 - 0.7));
   }
   /** Ett litet moln fångar den som ramlar ner bland molnen, och bär upp den igen. */

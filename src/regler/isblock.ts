@@ -41,6 +41,8 @@ export class IsbitLage {
   klar = false;
   /** På väg hem efter en studs. */
   hem = false;
+  /** Så länge det har stått still på fel plats. */
+  vilat = 0;
   /** Hur långt det har sjunkit ner i sprickan eller smält, från 0 till 1. */
   f = 0;
   /** Skakar till när det stannar mot något: räknar ner från 1. */
@@ -98,7 +100,10 @@ export class Isen {
       q.bukt = [q.bukt[0] * (1 - 9 * DT), q.bukt[1] * (1 - 9 * DT)];
       if (q.klar) this.fardig(q);
       else if (q.ror) this.glid(q);
-      else this.knuffas(q, styr);
+      else {
+        this.knuffas(q, styr);
+        this.hemat(q);
+      }
       this.flytta(n);
     });
   }
@@ -167,6 +172,20 @@ export class Isen {
     this.bygg.hand('fjall:glider', q.x, q.d.y, q.z, vem);
   }
 
+  /** Ett block som blev stående mitt i rännan glider hem av sig själv efter en stund, så att det alltid går att börja om. I kröken får det stå kvar. */
+  private hemat(q: IsbitLage) {
+    const dx = q.d.x - q.x, dz = q.d.z - q.z, r = this.ranna(q, dx > 0 ? 0 : 1);
+    if (q.ror || q.tryck.hall >= 0 || Math.abs(dx) < 0.25 || Math.abs(dz) > 0.5 || !r || q.d.rannor.some((w) => w.axel === 'z' && Math.abs(q.x - w.vid) < 0.3)) return void (q.vilat = 0);
+    const x = Math.sign(dx), halv = q.d.b / 2;
+    q.vilat += DT;
+    if (q.vilat < (q.hem ? N.hem : N.hem * 3)) return;
+    if (this.v.hundar.some((h, i) => (h.x - q.x) * x > 0 && (h.x - q.x) * x < halv + this.v.typer[i].kropp.radie + 0.3 && Math.abs(h.z - q.z) < halv + this.v.typer[i].kropp.radie && Math.abs(h.y - q.d.y) < 1)) return;
+    q.vilat = 0;
+    q.hem = true;
+    q.skak = 0.5;
+    q.vx = x * N.fart * 0.55;
+    this.bygg.hand('fjall:glider', q.x, q.d.y, q.z);
+  }
   private glid(q: IsbitLage) {
     const hall = RIKT.findIndex(([x, z]) => x * q.vx + z * q.vz > 0), [x, z] = RIKT[hall], r = this.ranna(q, hall), halv = q.d.b / 2;
     let kvar = Math.hypot(q.vx, q.vz) * DT, mot = '' as '' | 'hund' | 'vall' | 'block', vem = -1, van: IsbitLage | null = null;
