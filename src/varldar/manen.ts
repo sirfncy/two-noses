@@ -45,7 +45,7 @@ const HANGER: [number, number] = [-8.8, -234.5];
 const [SPEGEL, PROPP, BALLONG] = [inne(4.2, 6.2), inne(-4.6, -8), inne(5.4, 4.8)];
 const HOGT: P3 = [0.6, 7.3, KRATERN.z - 1.4];
 const rymd: Rymddata = {
-  lyktor: [{ id: 'lyktan', x: 0, y: KLIPPAN.topp + 1.2, z: -69.1, r: 0.55 }, { id: 'lyktan2', x: 4.7, y: 1.2, z: -156.4, r: 0.55, vand: -2.5 }],
+  lyktor: [{ id: 'lyktan', x: 0, y: KLIPPAN.topp + 1.2, z: -69.1, r: 0.55 }, { id: 'lyktan2', x: 4.7, y: 1.2, z: -156.4, r: 0.55, vand: -2.4 }],
   stenar: [
     // Hissen upp på klippan, och stenen som skymmer lyktan där uppe.
     { id: 'hissen', x: -2.4, z: -43.3, r: 1.3, hiss: 0.45, ballong: [KLIPPAN.topp - 0.45, 0.5] },
@@ -90,7 +90,7 @@ const bage = (scen: number, n: number, z0: number, z1: number, topp: number, x =
 /** Runt planeten: vinkeln från toppen, medurs. */
 const klot = (stopp: number, v: number, ut = 0.95): Godis => vid(1, PLANET.x + Math.sin(v) * (I.planet.r + ut), PLANET.y + Math.cos(v) * (I.planet.r + ut), PLANET.z[stopp], { egen: true });
 /** Under stjärnan: ute åt sidan, där bara två som gungar åt samma håll når. */
-const pendel = (z: number, sida: number): Godis => { const [x, y] = pavagen(VAG, z); return vid(2, x + sida * 3.5, y - 2.9 + (sida ? 0 : -1.1), z); };
+const pendel = (z: number, sida: number): Godis => { const [x, y] = pavagen(VAG, z); return vid(2, x + sida * 4, y - (sida ? 2.5 : 4), z); };
 const P = KLIPPAN.topp, under = Math.PI;
 const godis: Godis[] = [
   // 1. Landningen

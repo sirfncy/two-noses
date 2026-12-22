@@ -322,7 +322,7 @@ export class Rymd implements Tillagg {
     for (const l of this.d.lyktor)
       if (Math.abs(q.y - l.y) < 1.6 && Math.hypot(q.x - l.x, q.z - l.z) < l.r + R.r && q.sist !== l.id) {
         // Ett stjärnbarn som tittar bort märker inget bakifrån.
-        if (this.vakna.has(l.id) || (l.vand !== undefined && Math.abs(vrid(l.vand, Math.atan2(-q.d[0], -q.d[2]))) > 0.95)) {
+        if (this.vakna.has(l.id) || (l.vand !== undefined && Math.abs(vrid(l.vand, Math.atan2(-q.d[0], -q.d[2]))) > 0.6)) {
           this.studsa(q, l.x, l.z, l.id, pa);
           return;
         }

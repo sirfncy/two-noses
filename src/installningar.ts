@@ -67,7 +67,7 @@ export const INST = {
     /** Stenarna som lyser: hur länge nästa väntar på vännen, hur fort de stiger och sjunker och hur länge datorns hund är i luften. */
     ljussten: { kvar: 1.5, stiger: 0.5, sjunker: 1.2, luft: 0.97 },
     /** Stjärnan: storleken, hur fort den vänder sig bort, resan under den och pendeln. */
-    stjarna: { r: 2.2, vander: 2.6, vaknar: 2.2, stiger: 2.2, fart: 5.4, rep: 4.6, sving: 1.55, driv: 2.3, ensam: 0.36, trog: 0.3, max: 1.05, tar: 1.75, satter: 1.5 },
+    stjarna: { r: 2.2, vander: 2.6, vaknar: 2.2, stiger: 2.2, fart: 5.4, rep: 4.6, sving: 1.55, driv: 2.3, ensam: 0.075, trog: 0.3, max: 1.05, tar: 1.75, satter: 1.5 },
     /** Doften av hemma: tystnaden efter ylet, hur länge Echo tröstar, sakernas väg ur kassen och hur starkt musiken hörs då. */
     doft: { tyst: 3.2, trost: 3.2, ur: 1.3, lagg: 0.55, tystMusik: 0.05 },
     hyss: { ost: 2, dyker: 2, boll: 3.4 },
