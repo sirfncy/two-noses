@@ -1,0 +1,194 @@
+import { INST } from '../installningar';
+import type { Block, Yta } from './bana';
+import { inom, Kanor, klam, kurva, Skuttare, type Kana, type P3 } from './fjallvagar';
+import { Isen, type Isbit } from './isblock';
+import { Sken, type Bage } from './norrsken';
+import { Repet, type Repplats } from './repet';
+import { STILLA, type Styrning } from './styrning';
+import type { Byggare, Egna, Kroppen, Tillagg } from './tillagg';
+import type { Handling, HundLage, Varld } from './varld';
+
+const DT = INST.steg, N = INST.fjall;
+
+/** En snötyngd gran. När den lilla skäller rasar snön ner i klyftan bredvid och blir en bro. */
+export interface Ras { id: string; gran: P3; bro: Block }
+/** Snögubben byggs av båda: den ena rullar upp snö från vänster och den andra från höger, så här många tag var. */
+export interface Snogubbe { x: number; y: number; z: number; r: number; tag: number }
+/** Fjällripan sitter still tills någon skäller, och flyger då till nästa plats. */
+export type Ripa = P3[];
+/** Allt som bara finns på fjället. Reglerna, bilden och testerna läser samma beskrivning. */
+export interface Fjallplan {
+  repplatser: Repplats[];
+  ras: Ras[];
+  snogubbe: Snogubbe;
+  ripor: Ripa[];
+  kanor: Kana[];
+  /** Blank is: ytan och hur högt den ligger. */
+  is: { yta: Yta; y: number; /** Fläckar med snö där tassarna får fäste: x, z och radie. Där står man när man knuffar eller är stopp. */ sno: [number, number, number][] }[];
+  isbitar: Isbit[];
+  bagar: Bage[];
+}
+
+/** Kapitel 6, Norrskensfjället: allt som bara finns där. Varje del har sin egen fil. */
+export class Fjallet implements Tillagg {
+  readonly skutt = new Skuttare();
+  readonly rep: Repet;
+  readonly kanor: Kanor;
+  readonly isen: Isen;
+  readonly sken: Sken;
+  /** Hur mycket av snön som har rasat, från 0 till 1. */
+  readonly ras: { r: Ras; f: number; faller: boolean }[];
+  /** Tagen på snögubben, ett tal för varje hund, och hur länge den har stått klar. */
+  readonly gubbe = { tag: [0, 0] as [number, number], klar: 0 };
+  /** Vilken plats varje ripa sitter på, och hur långt den har flugit från den förra. */
+  readonly ripor: { p: Ripa; plats: number; flyger: number }[];
+  /** Molnet som bär den som ramlade, och platsen hunden senast stod säkert på. */
+  readonly moln: ({ fran: P3; till: P3; f: number } | null)[] = [null, null];
+  private trygg: P3[] = [];
+  private broar: Kroppen[];
+  private gubbKropp: Kroppen;
+  private vila = [0, 0];
+  private spak: readonly [Styrning, Styrning] = [STILLA, STILLA];
+
+  constructor(readonly v: Varld, private bygg: Byggare, readonly plan: Fjallplan) {
+    this.rep = new Repet(v, bygg, plan.repplatser, this.skutt);
+    this.kanor = new Kanor(this.skutt, (typ, h, i) => bygg.hand(typ, h.x, h.y, h.z, i));
+    this.isen = new Isen(v, bygg, plan.isbitar);
+    this.sken = new Sken(v, bygg, plan.bagar);
+    this.ras = plan.ras.map((r) => ({ r, f: bygg.lost(r.id) ? 1 : 0, faller: false }));
+    this.broar = this.ras.map(({ r, f }) => { const k = bygg.block(r.bro); k.form.setEnabled(f >= 1); return k; });
+    const g = plan.snogubbe;
+    bygg.rund(g.x, g.y + 0.62, g.z, g.r * 0.8, 1.2, true);
+    this.gubbKropp = bygg.rund(g.x, g.y + 2.3, g.z, g.r * 0.72, 2.3, false);
+    this.ripor = plan.ripor.map((p) => ({ p, plats: 0, flyger: 1 }));
+  }
+
+  // ---------- Så flyttar kapitlet hundarna ----------
+  styr(h: HundLage, i: 0 | 1, s: Styrning): boolean {
+    this.vila[i] -= DT;
+    const egen = this.buren(h, i, s) || this.skutt.steg(h, i) || this.kanor.steg(h, i, s) || this.rep.styr(h, i, s);
+    if (egen) return true;
+    if (h.paMarken) {
+      this.isen.trycker(h, i, s);
+      const kana = this.plan.kanor.find((k) => Math.hypot(h.x - k.vag[0][0], h.z - k.vag[0][2]) < k.r && Math.abs(h.y - k.vag[0][1]) < 0.6) ?? this.sken.kana(h);
+      if (kana) return this.kanor.ivag(h, i, kana), true;
+      if (this.fastMark(h)) this.trygg[i] = [h.x, h.y, h.z];
+    } else if (h.vy < -4 && this.trygg[i] && h.y < this.trygg[i][1] - 1.4 && this.bygg.golv(h.x, h.y + 0.3, h.z) === null) {
+      this.moln[i] = { fran: [h.x, h.y, h.z], till: this.trygg[i], f: 0 };
+      this.bygg.hand('fjall:moln', h.x, h.y, h.z, i);
+    }
+    return false;
+  }
+  /** Mark som alltid finns kvar, en bit från kanten. */
+  private fastMark(h: HundLage) {
+    return this.v.bana.block.some((b) => (b.typ === 'mark' || b.typ === 'osynlig') && Math.abs(b.topp - h.y) < 0.12 && Math.abs(h.x - b.x) < b.b / 2 - 0.7 && Math.abs(h.z - b.z) < b.d / 2 - 0.7);
+  }
+  /** Ett litet moln fångar den som ramlar ner bland molnen, och bär upp den igen. */
+  private buren(h: HundLage, i: 0 | 1, s: Styrning): boolean {
+    const q = this.moln[i];
+    if (!q) return false;
+    q.f = Math.min(1, q.f + DT / N.moln);
+    h.ombord = 'moln';
+    this.bygg.knapp(i, s);
+    const upp: P3 = [q.till[0], q.till[1] + 0.9, q.till[2]], hog = Math.max(q.fran[1], q.till[1]) + 1.6;
+    const [x, y, z] = kurva([q.fran, [q.fran[0], q.fran[1] - 1.1, q.fran[2]], [(q.fran[0] + upp[0]) / 2, hog, (q.fran[2] + upp[2]) / 2], upp], q.f * q.f * (3 - 2 * q.f));
+    Object.assign(h, { vx: (x - h.x) / DT, vy: 0, vz: (z - h.z) / DT, x, y, z, paMarken: false, fast: '' });
+    if (q.f < 1) return true;
+    this.moln[i] = null;
+    h.ombord = '';
+    this.skutt.ivag(h, i, q.till, 0.3, 0.3, 0, () => this.bygg.hand('fjall:landar', h.x, h.y, h.z, i));
+    return true;
+  }
+
+  // ---------- Knappen ----------
+  formaga(h: HundLage, i: 0 | 1, vad: 'skall' | 'klibb') {
+    if (vad !== 'skall') return;
+    this.sken.skall(h, i);
+    const nara = (p: P3, r = N.sken.radie) => Math.hypot(p[0] - h.x, p[2] - h.z) < r && Math.abs(p[1] - h.y) < 5;
+    for (const q of this.ras)
+      if (!q.faller && q.f < 1 && nara(q.r.gran)) {
+        q.faller = true;
+        this.bygg.hand('fjall:ras', ...q.r.gran, i);
+        this.bygg.framsteg();
+      }
+    this.ripor.forEach((q, n) => {
+      if (q.flyger < 1 || q.plats >= q.p.length - 1 || !nara(q.p[q.plats])) return;
+      q.plats++;
+      q.flyger = 0;
+      this.bygg.hand('fjall:ripa', ...q.p[q.plats - 1], i, n);
+    });
+  }
+  handling(h: HundLage, i: 0 | 1): Extract<Handling, { typ: 'egen' }> | null {
+    const g = this.plan.snogubbe;
+    if (this.gubbe.tag[i] < g.tag && Math.abs(h.y - g.y) < 0.6 && Math.hypot(h.x - g.x, h.z - g.z) < g.r + 1.5) return { typ: 'egen', id: 'snogubbe' };
+    return null;
+  }
+  gor(h: HundLage, i: 0 | 1, id: string) {
+    if (this.vila[i] > 0) return;
+    if (id !== 'snogubbe') return;
+    const g = this.plan.snogubbe, dx = g.x - h.x, dz = g.z - h.z, l = Math.hypot(dx, dz) || 1;
+    this.vila[i] = INST.handling.gravTid;
+    h.antalGrav++;
+    h.vinkel = Math.atan2(dx, dz);
+    this.gubbe.tag[i]++;
+    this.bygg.hand('fjall:snoboll', h.x + (dx / l) * 0.8, h.y + 0.3, h.z + (dz / l) * 0.8, i);
+    if (this.gubbe.tag.some((n) => n < g.tag)) return;
+    this.gubbe.klar = DT;
+    this.gubbKropp.form.setEnabled(true);
+    this.bygg.hand('fjall:snogubbe', g.x, g.y + 1, g.z, i);
+  }
+  grepp() {
+    return [...this.rep.grepp(), ...this.sken.grepp()];
+  }
+  /** På blank is tar det tid att få fart, och den som släpper spaken glider långt. Den som bromsar eller svänger får bättre fäste, annars går det inte att styra. */
+  fotfaste(h: HundLage, i: 0 | 1) {
+    if (!this.hal(h)) return 1;
+    const { x, z } = this.spak[i], l = Math.hypot(x, z), v = Math.hypot(h.vx, h.vz), [glid, start, broms] = N.is.fotfaste;
+    return l < 0.1 ? glid : ((x * h.vx + z * h.vz) / (v || 1)) * INST.rorelse.fart < v - 0.4 ? broms : start;
+  }
+  /** Står hunden på blank is? */
+  hal(h: HundLage) {
+    return h.paMarken && this.plan.is.some((q) => Math.abs(h.y - q.y) < 0.2 && inom(q.yta, h) && !q.sno.some(([x, z, r]) => Math.hypot(h.x - x, h.z - z) < r));
+  }
+
+  // ---------- Efter att hundarna har rört sig ----------
+  steg(styr: readonly [Styrning, Styrning]) {
+    this.spak = styr;
+    this.rep.steg(styr);
+    this.isen.steg(styr);
+    this.sken.steg(styr);
+    if (this.gubbe.klar) this.gubbe.klar += DT;
+    for (const q of this.ripor) q.flyger = Math.min(1, q.flyger + DT / 1.6);
+    this.ras.forEach((q, n) => {
+      if (!q.faller) return;
+      const fore = q.f, b = q.r.bro;
+      q.f = Math.min(1, q.f + DT / N.ras);
+      if (fore < 0.7 && q.f >= 0.7) {
+        this.broar[n].form.setEnabled(true);
+        // Den som står där snön landar poppar upp ur den.
+        this.v.hundar.forEach((h, i) => inom([b.x - b.b / 2 - 0.3, b.x + b.b / 2 + 0.3, b.z - b.d / 2, b.z + b.d / 2], h) && h.y < b.topp - 0.2 && this.skutt.ivag(h, i as 0 | 1, [klam(h.x, b.x - b.b / 2 + 0.6, b.x + b.b / 2 - 0.6), b.topp, h.z], 0.6, 1.1));
+      }
+      if (q.f < 1) return;
+      q.faller = false;
+      this.bygg.hand('fjall:snobro', b.x, b.topp, b.z);
+    });
+  }
+  /** Guldbenet i isbiten går inte att ta förrän isen har smält. */
+  finns(vad: 'godis' | 'ben', nr: number) {
+    if (vad === 'ben' && nr === 1) return this.isen.hitta('benbiten').f >= 1;
+    return true;
+  }
+  kompis(i: 0 | 1, s: Styrning): Styrning | null {
+    if (this.moln[i] || this.skutt.nu[i] || this.kanor.nu[i]) return s;
+    return this.rep.kompis(i, s) ?? this.sken.kompis(i, s);
+  }
+  losta() {
+    return [...this.ras.filter((q) => q.f >= 1).map((q) => q.r.id), ...this.isen.losta(), ...this.sken.losta()];
+  }
+  runt(): [number, number, number][] {
+    const g = this.plan.snogubbe;
+    return [[g.x, g.z, g.r]];
+  }
+}
+
+export const fjallet = (plan: Fjallplan, pussel: Egna['pussel']): Egna => ({ skapa: (v, bygg) => new Fjallet(v, bygg, plan), pussel });

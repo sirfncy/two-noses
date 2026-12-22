@@ -41,6 +41,21 @@ export const INST = {
   /** Jättesnigeln: sekunder för att krypa in i skalet, hur länge den stannar där när ingen är nära, och för att titta ut igen. Så nära skalet räknas som nära, och så lång tid tar det för skalet att sjunka ner. */
   snigel: { in: 0.8, inne: 6, ut: 1.5, nara: 1.4, sjunker: 1.15 },
   vaxtTid: 2.5, // s vatten per morot
+  /** Kapitel 6, Norrskensfjället. */
+  fjall: {
+    /** Repet. tyngd är hur snabbt den som hänger svingar, driv hur mycket spaken ger och hjalp hur mycket ankarets spak ger. ut är farten ut över kanten. hiss är hur snabbt motvikten drar upp vännen, och efter dra sekunder rycks den som står nedanför upp. */
+    rep: { tyngd: 34, driv: 0.62, hjalp: 0.3, trog: 0.16, ut: 0.35, spann: 6, landa: 0.42, hiss: 0.44, tungt: 3.6, dra: 0.6, ryck: 1.15 },
+    /** Så lång tid tar det för snön att rasa från en gran, och så djupt sjunker man i den mjuka snön. */
+    ras: 1.15,
+    /** Isen: hur bra tassarna får fäste när spaken är släppt, när hunden tar fart och när den bromsar. Sedan hur snabbt blocken glider, hur länge man knuffar innan de släpper och hur länge isbiten smälter. */
+    is: { fotfaste: [0.12, 0.2, 0.42], fart: 6.6, knuff: 0.16, smalt: 2.6 },
+    /** Norrskenet: sekunder för bågen att sänka sig och att lyfta igen, så långt ett skall lyser upp den, och hur snabbt den svänger mellan två mål. */
+    sken: { ner: 0.9, upp: 3, radie: 6, sikta: 1.5, rutsch: 8.2 },
+    /** Släden: farten, hur fort den går i sidled, farten nere i en spricka, så långt före sig Echos skall når och så nära lavinen kommer. */
+    slade: { fart: 8.6, sidled: 6.2, spricka: 5, skall: 11, lavin: 6 },
+    /** Det lilla molnet som fångar den som ramlar ner bland molnen, i sekunder. */
+    moln: 2,
+  },
   /** Vattenskålen: så nära skålens fot måste hunden gå, i meter. Då dricker den av sig själv, så här länge och med så många klunkar. Den dricker igen först när den har varit så här långt därifrån. */
   skal: { nara: 0.5, tid: 0.5, klunkar: 3, igen: 4 },
   /** Sekunder utan framsteg. Tassarna som visar vägen syns bara en kort stund åt gången. */
