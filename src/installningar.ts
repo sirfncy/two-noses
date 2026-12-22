@@ -62,7 +62,11 @@ export const INST = {
     /** Degmaskinen: hur länge degen sitter kvar på stolpen, hur länge man håller för att den ska stelna, och hur ofta den hickar. */
     maskin: { kladd: 5.5, haller: 1.2, hicka: 4.4, flyger: 1.45, traff: 1.15, vit: 2.6, mullrar: 2, rapar: 3, regn: 2.9 },
   },
+  /** Jättesnigeln: sekunder för att krypa in i skalet, hur länge den stannar där när ingen är nära, och för att titta ut igen. Så nära skalet räknas som nära, och så lång tid tar det för skalet att sjunka ner. */
+  snigel: { in: 0.8, inne: 6, ut: 1.5, nara: 1.4, sjunker: 1.15 },
   vaxtTid: 2.5, // s vatten per morot
+  /** Vattenskålen: så nära skålens fot måste hunden gå, i meter. Då dricker den av sig själv, så här länge och med så många klunkar. Den dricker igen först när den har varit så här långt därifrån. */
+  skal: { nara: 0.5, tid: 0.5, klunkar: 3, igen: 4 },
   /** Sekunder utan framsteg. Tassarna som visar vägen syns bara en kort stund åt gången. */
   hjalp: { sparEfter: 45, sparTid: 6, sparPaus: 24, bildEfter: 90 },
   /** Var bilden börjar blekna och var allt är borta, i meter från kameran. Det som inte syns ritas inte. */
@@ -95,6 +99,9 @@ export const INST = {
     borjaNara: 10, // m, kompisen börjar med sin del när spelaren har varit så här nära …
     borjaEfter: 2, // … i så här många sekunder, så att spelaren hinner se vad som ska göras
     narvaro: 22, // m, längre bort än så slutar den
+    skalNara: 5, // m, så nära en vattenskål spelaren ska vara en stund innan datorns hund går dit och dricker
+    skalLangst: 9, // m, längre än så springer den inte för att dricka med vännen …
+    torstig: 3, // … och så många sekunder efteråt vill den fortfarande
   },
   yta: { bredd: 20, djup: 12 }, // m
   spak: { radie: 56, dodzon: 0.14 }, // radie i css-pixlar

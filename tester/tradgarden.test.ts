@@ -30,8 +30,8 @@ async function spela(o: { bara?: 0 | 1; sparat?: Sparat; sekunder?: number; extr
 }
 const vidSkal = (skal: number, losta: string[] = []): Sparat => ({ v: 2, bana: 'tradgarden', skal, losta, godis: [], ben: [], klar: false });
 const START: Sparat[] = [
-  vidSkal(0), vidSkal(2, ['droppe', 'droppe2']), vidSkal(4, ['droppe', 'droppe2', 'arta', 'port0', 'kruka']),
-  vidSkal(4, ['droppe', 'droppe2', 'arta', 'port0', 'kruka', 'morot0', 'morot1', 'morot2']),
+  vidSkal(0), vidSkal(2, ['droppe', 'snigel']), vidSkal(4, ['droppe', 'snigel', 'arta', 'port0', 'kruka']),
+  vidSkal(4, ['droppe', 'snigel', 'arta', 'port0', 'kruka', 'morot0', 'morot1', 'morot2']),
 ];
 
 test('två hundar klarar hela Trädgården', async () => {
@@ -98,7 +98,7 @@ test('100 godisar, 25 i varje scen, och alla går att nå', async () => {
     // Något att stå på under godiset, och inget block som sitter i vägen.
     const inuti = tradgarden.block.some((b) => { const [x0, x1, z0, z1] = kanterna(b); return b.typ !== 'mark' && b.typ !== 'hylla' && q.x > x0 - 0.3 && q.x < x1 + 0.3 && q.z > z0 - 0.3 && q.z < z1 + 0.3 && q.y < b.topp; });
     const toppar = [
-      ...tradgarden.block.filter((b) => (b.typ === 'mark' || b.typ === 'hylla') && Math.abs(q.x - b.x) <= b.b / 2 && Math.abs(q.z - b.z) <= b.d / 2).map((b) => b.topp),
+      ...tradgarden.block.filter((b) => (b.typ === 'mark' || b.typ === 'hylla') && Math.abs(q.x - b.x) <= b.b / 2 && Math.abs(q.z - b.z) <= b.d / 2).map((b) => b.topp + ((b.slutt ?? b.topp) - b.topp) * (0.5 - (q.z - b.z) / b.d)),
       ...tradgarden.tunga.filter((b) => b.farja && Math.abs(q.x - b.farja[0]) < 0.8 && q.z < b.till[1] && q.z > b.farja[1]).map(() => 0.25),
       ...tradgarden.blommor.filter((b) => !b.tulpan && Math.hypot(q.x - b.x, q.z - b.z) < b.r).map((b) => b.y),
       ...tradgarden.kanna!.morotter.filter((m) => Math.hypot(q.x - m.x, q.z - m.z) < m.r).map((m) => m.topp),
@@ -240,7 +240,7 @@ test('kompisen hjälper till att gräva men börjar aldrig själv', async () => 
   }
 });
 test('i lerpölen rullar sig hunden i stället', async () => {
-  const p = tradgarden.hyss.filter((h) => h.typ === 'pol')[1], v = await skapa(vidSkal(4, ['droppe', 'droppe2', 'arta', 'port0', 'kruka']));
+  const p = tradgarden.hyss.filter((h) => h.typ === 'pol')[1], v = await skapa(vidSkal(4, ['droppe', 'snigel', 'arta', 'port0', 'kruka']));
   v.auto[0] = v.auto[1] = false;
   for (let n = 0; n < 300 && v.handling(0).typ !== 'rulla'; n++) v.steg([mot(v, 0, p.x, p.z), STILLA]);
   expect(v.handling(0).typ).toBe('rulla');
@@ -279,7 +279,7 @@ test('blommorna turas om: varje väg på tid behöver båda hundarnas knapp', as
   }
 });
 test('blommorna på rankan öppnas av den som håller i den, utan skall', async () => {
-  const v = await skapa(vidSkal(2, ['droppe', 'droppe2'])), rot = tradgarden.rotter[0], pa = tradgarden.blommor.filter((b) => b.rot === rot.id).map((b) => v.blomma(b.id));
+  const v = await skapa(vidSkal(2, ['droppe', 'snigel'])), rot = tradgarden.rotter[0], pa = tradgarden.blommor.filter((b) => b.rot === rot.id).map((b) => v.blomma(b.id));
   v.auto[0] = v.auto[1] = false;
   stall(v, 0, 0.3, -77);
   stall(v, 1, rot.x, rot.z + 1);
@@ -309,7 +309,7 @@ test('en blomma stänger sig inte under tassarna', async () => {
 });
 test('bara hålet i boets vägg går att springa igenom, och bara för den lilla hunden', async () => {
   const forbi = async (i: 0 | 1, x: number) => {
-    const v = await skapa(vidSkal(3, ['droppe', 'droppe2', 'arta']));
+    const v = await skapa(vidSkal(3, ['droppe', 'snigel', 'arta']));
     v.auto[0] = v.auto[1] = false;
     const styr = (tx: number, tz: number) => { const s = [STILLA, STILLA]; s[i] = mot(v, i, tx, tz); v.steg([s[0], s[1]]); };
     for (let n = 0; n < 900; n++) styr(x, n < 700 ? -89 : -93);
@@ -318,7 +318,7 @@ test('bara hålet i boets vägg går att springa igenom, och bara för den lilla
   expect([await forbi(0, -10.5), await forbi(0, -11.7), await forbi(0, -9.3), await forbi(1, -10.5)]).toEqual([true, false, false, false]);
 });
 test('grodan hjälper den lilla hunden: ett skall och ärtskidan blir en bro', async () => {
-  const v = await skapa(vidSkal(3, ['droppe', 'droppe2'])), q = v.tung('arta'), platser = [JSON.stringify(v.grodplats(q))];
+  const v = await skapa(vidSkal(3, ['droppe', 'snigel'])), q = v.tung('arta'), platser = [JSON.stringify(v.grodplats(q))];
   v.auto[0] = v.auto[1] = false;
   for (let n = 0; n < 200; n++) v.steg([mot(v, 0, 5.6, -92.4), STILLA]);
   expect(q.klar).toBe(false);
@@ -339,7 +339,7 @@ test('grodan hjälper den lilla hunden: ett skall och ärtskidan blir en bro', a
 });
 test('ingen kommer över vattnet innan ärtskidan ligger ner', async () => {
   for (const i of [0, 1] as const) {
-    const v = await skapa(vidSkal(3, ['droppe', 'droppe2'])), q = v.tung('arta');
+    const v = await skapa(vidSkal(3, ['droppe', 'snigel'])), q = v.tung('arta');
     v.auto[0] = v.auto[1] = false;
     stall(v, 0, 5.6, -92.4);
     if (i) stall(v, 1, 4, -90.4 + 13.4);
@@ -357,7 +357,7 @@ test('ingen kommer över vattnet innan ärtskidan ligger ner', async () => {
   }
 });
 test('datorns Echo väntar vid kanten tills bron ligger nere, och springer sedan inte tillbaka', async () => {
-  const v = await skapa(vidSkal(3, ['droppe', 'droppe2'])), q = v.tung('arta'), ai = new Kompis();
+  const v = await skapa(vidSkal(3, ['droppe', 'snigel'])), q = v.tung('arta'), ai = new Kompis();
   stall(v, 0, 7, -92);
   stall(v, 1, 4, -76);
   let bubblor = 0, klarSedan = 0, tillbaka = false;
@@ -370,7 +370,7 @@ test('datorns Echo väntar vid kanten tills bron ligger nere, och springer sedan
   expect({ klar: q.klar, bubblor, tillbaka, van: v.hundar[1].z < -88 }).toEqual({ klar: true, bubblor: 0, tillbaka: false, van: true });
 });
 test('båten glider ner i vattnet av sig själv när den har kommit ut över kanten', async () => {
-  const v = await skapa(vidSkal(3, ['droppe', 'droppe2', 'arta', 'port0'])), q = v.tung('kruka'), [, till] = q.t.till, start = q.t.z;
+  const v = await skapa(vidSkal(3, ['droppe', 'snigel', 'arta', 'port0'])), q = v.tung('kruka'), [, till] = q.t.till, start = q.t.z;
   v.auto[0] = v.auto[1] = false;
   stall(v, 0, 5, -106);
   stall(v, 1, 0, start + 2.2);
@@ -387,7 +387,7 @@ test('båten glider ner i vattnet av sig själv när den har kommit ut över kan
   expect(v.hundar[1].bubbla).toBe(0);
 });
 test('varje hund vattnar sin egen morot från sin egen platta, och den sista gräver de fram', async () => {
-  const k = tradgarden.kanna!, v = await skapa(vidSkal(4, ['droppe', 'droppe2', 'arta', 'port0', 'kruka'])), H = INST.handling;
+  const k = tradgarden.kanna!, v = await skapa(vidSkal(4, ['droppe', 'snigel', 'arta', 'port0', 'kruka'])), H = INST.handling;
   const vuxna = () => v.morotter.map((m) => m.vuxen >= 1), platta = (vem: string) => k.plattor.find((p) => p.vem === vem)!;
   for (const [n, p] of k.plattor.entries()) for (const q of [...k.plattor.slice(n + 1), ...k.morotter]) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThan(p.r + q.r);
   // Vid kannan, på andra sidan gräset.
@@ -424,7 +424,7 @@ test('varje hund vattnar sin egen morot från sin egen platta, och den sista gr�
   expect(v.hundar.every((h) => Math.hypot(h.x - m.x, h.z - m.z) >= m.r)).toBe(true);
 });
 test('den som står på högen när moroten skjuter upp åker med upp', async () => {
-  const v = await skapa(vidSkal(4, ['droppe', 'droppe2', 'arta', 'port0', 'kruka', 'morot0', 'morot1'])), m = tradgarden.kanna!.morotter[2];
+  const v = await skapa(vidSkal(4, ['droppe', 'snigel', 'arta', 'port0', 'kruka', 'morot0', 'morot1'])), m = tradgarden.kanna!.morotter[2];
   v.auto[0] = v.auto[1] = false;
   stall(v, 0, m.x, m.z, 0.55);
   stall(v, 1, m.x, m.z + 1.8);
@@ -434,7 +434,7 @@ test('den som står på högen när moroten skjuter upp åker med upp', async ()
 });
 test('hoppsvampen kastar bara högt nog när båda studsar på den, och sedan för alla', async () => {
   const s = tradgarden.hyss.find((h) => h.hopp)!, gras = tradgarden.block.find((b) => b.typ === 'mur' && b.b === tradgarden.bredd)!;
-  const nytt = async () => { const v = await skapa(vidSkal(4, ['droppe', 'droppe2', 'arta', 'port0', 'kruka'])); stall(v, 0, -3, s.z + 3); stall(v, 1, 3, s.z + 3); return v; };
+  const nytt = async () => { const v = await skapa(vidSkal(4, ['droppe', 'snigel', 'arta', 'port0', 'kruka'])); stall(v, 0, -3, s.z + 3); stall(v, 1, 3, s.z + 3); return v; };
   const bage = tradgarden.godis.flatMap((g, n) => (g.y > 2 && Math.hypot(g.x - s.x, g.z - s.z) < 4 ? [n] : [])), tagna = (v: Varld) => bage.map((n) => v.godis.has(n));
   expect(bage.length).toBe(3);
   for (const i of [0, 1] as const) {
@@ -498,7 +498,7 @@ test('stenen rullar åt det håll man puttar, och kan aldrig fastna', async () =
 });
 test('stenen tippar över kanten, plaskar i och ligger sedan kvar på botten där den syns', async () => {
   // Längs hela stranden, och bredvid blommorna: den hamnar aldrig under en blomma eller en bro.
-  for (const [id, skal, losta, platser] of [['droppe', 1, [], [-11, -2.5, -0.9, 0.4, 1.3, 4, 11]], ['droppe2', 2, ['droppe'], [-11, -5, 0.4, 1.3, 4, 11]]] as const) for (const x of platser) {
+  for (const [id, skal, losta, platser] of [['droppe', 1, [], [-11, -2.5, -0.9, 0.4, 1.3, 4, 11]]] as const) for (const x of platser) {
     const v = await skapa(vidSkal(skal, [...losta])), q = v.tung(id), bak = tradgarden.block.find((b) => b.typ === 'mark' && q.z < b.z + b.d / 2 && q.z > b.z - b.d / 2)!, strand = bak.z - bak.d / 2, hande: string[] = [];
     v.auto[0] = v.auto[1] = false;
     Object.assign(q, { klar: true, x, z: strand - kant(strand, x) + 2.5 });
@@ -524,19 +524,21 @@ test('stenen tippar över kanten, plaskar i och ligger sedan kvar på botten dä
   }
 }, 30_000);
 test('hur stenarna än puttas går det alltid att komma åt dem', async () => {
-  for (const [id, skal] of [['droppe2', 2], ['sten', 4]] as const) {
-    const v = await skapa(vidSkal(skal, skal === 4 ? ['droppe', 'droppe2', 'arta', 'port0', 'kruka'] : ['droppe'])), q = v.tung(id), halv = tradgarden.bredd / 2;
+  for (const [id, skal] of [['snigel', 2], ['sten', 4]] as const) {
+    const v = await skapa(vidSkal(skal, skal === 4 ? ['droppe', 'snigel', 'arta', 'port0', 'kruka'] : ['droppe'])), q = v.tung(id), halv = tradgarden.bredd / 2;
     v.auto[0] = v.auto[1] = false;
-    if (id === 'droppe2') { stall(v, 1, 0, -60); for (let n = 0; n < 100; n++) v.steg([STILLA, { ...STILLA, z: -1 }]); }
-    expect({ id, klar: q.klar }).toEqual({ id, klar: id === 'droppe2' });
-    for (let gang = 0; gang < 26 && !q.borta; gang++) {
+    // Snigeln stannar kvar i skalet hela tiden, så att det går att rulla överallt på ön.
+    const steg = (s: Styrning) => { if (q.snigel) Object.assign(q.snigel, { inne: 1, radd: true, lugn: 0 }); v.steg([STILLA, s]); };
+    if (q.snigel) { stall(v, 1, 0, -60); for (let n = 0; n < 45; n++) steg({ ...STILLA, z: -1 }); expect(q.z).toBeLessThan(-62.8); }
+    expect({ id, klar: q.klar }).toEqual({ id, klar: false });
+    for (let gang = 0; gang < 26 && !q.borta && !q.last; gang++) {
       const a = gang * 2.399, dx = Math.cos(a), dz = Math.sin(a) * 0.6;
       // En fri plats bakom stenen, sett åt det håll den ska.
       stall(v, 1, Math.max(-halv + 0.6, Math.min(halv - 0.6, q.x - dx * (q.t.r + 0.55))), q.z - dz * (q.t.r + 0.55));
-      for (let n = 0; n < 110; n++) v.steg([STILLA, { ...STILLA, x: dx, z: dz }]);
+      for (let n = 0; n < 110; n++) steg({ ...STILLA, x: dx, z: dz });
       stall(v, 1, q.x > 0 ? q.x - 6 : q.x + 6, q.z);
-      for (let n = 0; n < 260; n++) v.steg([STILLA, STILLA]);
-      if (q.borta) break;
+      for (let n = 0; n < 260; n++) steg(STILLA);
+      if (q.borta || q.last) break;
       expect({ gang, vila: Math.hypot(q.vx, q.vz) < 0.15, kant: halv - Math.abs(q.x) - q.t.r > 0.9 }).toEqual({ gang, vila: true, kant: true });
       for (const b of tradgarden.block) {
         if (b.typ === 'mark' || b.typ === 'bro' || (b.typ === 'mur' && b.topp < 4)) continue;
@@ -547,7 +549,7 @@ test('hur stenarna än puttas går det alltid att komma åt dem', async () => {
   }
 });
 test('den som spelar ensam styr humlan åt alla håll, två delar på det', async () => {
-  const alla = ['droppe', 'droppe2', 'arta', 'port0', 'kruka', 'morot0', 'morot1', 'morot2'];
+  const alla = ['droppe', 'snigel', 'arta', 'port0', 'kruka', 'morot0', 'morot1', 'morot2'];
   const flyg = async (ensam: 0 | 1 | null, i: 0 | 1, s: Partial<Styrning>) => {
     const v = await skapa(vidSkal(4, alla)), h = tradgarden.humla!;
     v.ensam = ensam;
@@ -569,7 +571,7 @@ test('den som spelar ensam styr humlan åt alla håll, två delar på det', asyn
   expect(Math.abs((await flyg(null, 0, { z: -1 })).y)).toBeLessThan(0.2);
 });
 test('humlan skakar av sig hundarna i en båge och de landar på marken', async () => {
-  const v = await skapa(vidSkal(4, ['droppe', 'droppe2', 'arta', 'port0', 'kruka', 'morot0', 'morot1', 'morot2'])), typer: string[] = [];
+  const v = await skapa(vidSkal(4, ['droppe', 'snigel', 'arta', 'port0', 'kruka', 'morot0', 'morot1', 'morot2'])), typer: string[] = [];
   v.hundar.forEach((h) => (h.ombord = 'humla'));
   Object.assign(v.humla, { x: 0, y: 4, z: tradgarden.humla!.slut + 12, flyger: true, fart: INST.humla.fart, tid: 9 });
   let hogst = 0;
@@ -601,7 +603,7 @@ test('kompisen väntar tills spelaren är framme, och hittar tillbaka genom häc
 });
 /** På andra sidan häcken, med båten framför sig. */
 const vidStranden = async () => {
-  const v = await skapa(vidSkal(3, ['droppe', 'droppe2', 'arta', 'port0']));
+  const v = await skapa(vidSkal(3, ['droppe', 'snigel', 'arta', 'port0']));
   v.auto[0] = v.auto[1] = true;
   for (let n = 0; n < 60 * 5; n++) v.steg([mot(v, 0, v.hundar[0].z < -101 ? 1 : 3.4, v.hundar[0].x < 2.8 && v.hundar[0].z > -98 ? -96 : -105), mot(v, 1, v.hundar[1].z < -101 ? 4 : 4.6, v.hundar[1].x < 3.6 && v.hundar[1].z > -98 ? -96 : -105)]);
   expect(v.hundar.every((h) => h.z < -102)).toBe(true);
@@ -649,7 +651,7 @@ test('båten väntar på båda, och benet mitt på vattnet tas på vägen', asyn
   }
   expect([bat.over, v.godis.has(ben)]).toEqual([1, true]);
   // En sparning efter båten börjar med den på andra sidan.
-  expect((await skapa(vidSkal(4, ['droppe', 'droppe2', 'arta', 'port0', 'kruka']))).tung('kruka').z).toBe(-134);
+  expect((await skapa(vidSkal(4, ['droppe', 'snigel', 'arta', 'port0', 'kruka']))).tung('kruka').z).toBe(-134);
 });
 test('den som puttar lite snett glider inte av, men kan gå därifrån', async () => {
   for (const x of [-0.6, 0.6]) {
@@ -666,7 +668,7 @@ test('den som puttar lite snett glider inte av, men kan gå därifrån', async (
 // ---------- Vägarna upp på stenarna ----------
 /** Försöker ta sig upp från många håll, med hopp på olika avstånd. Ger den högsta plats hunden har stått på. */
 async function klattra(i: 0 | 1, x: number, z: number, o: { fran?: number; losta?: string[]; skal?: number; fore?: (v: Varld) => void } = {}) {
-  const v = await skapa(vidSkal(o.skal ?? 4, o.losta ?? ['droppe', 'droppe2', 'arta', 'port0', 'kruka']));
+  const v = await skapa(vidSkal(o.skal ?? 4, o.losta ?? ['droppe', 'snigel', 'arta', 'port0', 'kruka']));
   let topp = 0;
   for (const vag of [0, 1, 2, 3, 4, 5, 6, 7]) for (const auto of [true, false]) {
     v.auto[0] = v.auto[1] = false;
@@ -685,7 +687,7 @@ async function klattra(i: 0 | 1, x: number, z: number, o: { fran?: number; losta
   return topp;
 }
 test('upp på platan vid häcken kommer man bara från svampen', async () => {
-  const svamp = tradgarden.hyss[3], losta = ['droppe', 'droppe2', 'arta', 'port0'], plata = tradgarden.block.find((b) => b.typ === 'hylla' && Math.abs(b.x - svamp.x) < 0.1 && b.z < svamp.z && b.z > svamp.z - 6)!;
+  const svamp = tradgarden.hyss[3], losta = ['droppe', 'snigel', 'arta', 'port0'], plata = tradgarden.block.find((b) => b.typ === 'hylla' && Math.abs(b.x - svamp.x) < 0.1 && b.z < svamp.z && b.z > svamp.z - 6)!;
   for (const i of [0, 1] as const) {
     // Från sidorna och bakifrån går det inte.
     const v = await skapa(vidSkal(3, losta));
@@ -713,11 +715,11 @@ test('upp på platan vid häcken kommer man bara från svampen', async () => {
   }
 });
 test('den höga stenen når man bara när krukan står på sin plats', async () => {
-  const kruka = tradgarden.tunga.find((t) => t.plats)!, [px, pz] = kruka.plats!, hog = tradgarden.block.find((b) => b.typ === 'hylla' && b.topp === 3)!, lag = tradgarden.block.find((b) => b.typ === 'hylla' && b.topp === 1 && b.z === hog.z)!;
+  const kruka = tradgarden.tunga.find((t) => t.id === 'sten')!, [px, pz] = kruka.plats!, hog = tradgarden.block.find((b) => b.typ === 'hylla' && b.topp === 3)!, lag = tradgarden.block.find((b) => b.typ === 'hylla' && b.topp === 1 && b.z === hog.z)!;
   expect([hog.topp - lag.topp > 1.7, kruka.h - lag.topp <= 1, hog.topp - kruka.h <= 1]).toEqual([true, true, true]);
   for (const i of [0, 1] as const) expect(await klattra(i, hog.x, hog.z)).toBeLessThan(hog.topp - 0.5);
   // Den stora hunden puttar krukan rakt fram. Den glider in på sin plats och står sedan stilla.
-  const v = await skapa(vidSkal(4, ['droppe', 'droppe2', 'arta', 'port0', 'kruka'])), q = v.tung(kruka.id);
+  const v = await skapa(vidSkal(4, ['droppe', 'snigel', 'arta', 'port0', 'kruka'])), q = v.tung(kruka.id);
   v.auto[0] = v.auto[1] = false;
   stall(v, 0, 0, -146);
   stall(v, 1, kruka.x + 0.3, kruka.z + 2);
@@ -741,7 +743,7 @@ test('den höga stenen når man bara när krukan står på sin plats', async () 
   }
 });
 test('krukan går aldrig att putta i vattnet', async () => {
-  const v = await skapa(vidSkal(4, ['droppe', 'droppe2', 'arta', 'port0', 'kruka'])), q = v.tung('sten');
+  const v = await skapa(vidSkal(4, ['droppe', 'snigel', 'arta', 'port0', 'kruka'])), q = v.tung('sten');
   v.auto[0] = v.auto[1] = false;
   for (const x of [-8, -3, 2, 9]) {
     stall(v, 1, q.x, q.z - 2);
@@ -757,7 +759,7 @@ test('krukan går aldrig att putta i vattnet', async () => {
 
 // ---------- Gungbrädan och tornet ----------
 const VIPP = tradgarden.vippor[0], GODIS = tradgarden.godis.flatMap((g, n) => (g.z === VIPP.z ? [n] : []));
-const PAON = ['droppe', 'droppe2', 'arta', 'port0', 'kruka', 'morot0', 'morot1', 'morot2', 'humla'];
+const PAON = ['droppe', 'snigel', 'arta', 'port0', 'kruka', 'morot0', 'morot1', 'morot2', 'humla'];
 test('upp på stentornet kommer man bara med hjälp av gungbrädan och en vän', async () => {
   expect(GODIS.length).toBe(2);
   for (const i of [0, 1] as const) {

@@ -6,8 +6,10 @@ import { BLACK, dimma, kvall, ladan, ton } from './former';
 import { Hund } from './hund';
 import { KAPITELVYER } from './kapitelvy';
 import { LANDSKAP } from './landskap';
+import { ljud } from './ljud';
 import type { Oppning } from './oppning';
 import { Doftspar } from './spar';
+import { underlag } from './underlag';
 import { Varldsvy } from './varldsvy';
 
 const mix = (a: number, b: number, f: number) => a + (b - a) * f;
@@ -59,6 +61,8 @@ export class Vy {
   private sol = new THREE.DirectionalLight();
   private luft = new THREE.HemisphereLight();
   private hundar: Hund[];
+  /** Reglerna som ritas just nu. */
+  private regler: Varld | null = null;
   private storlek = '';
   private mitt = new THREE.Vector3();
   private avst = 13;
@@ -88,6 +92,7 @@ export class Vy {
     this.sol.shadow.normalBias = 0.06;
     this.scen.add(this.sol, this.sol.target);
     this.hundar = karaktarer.map((k, i) => new Hund(this.scen, k, i));
+    this.hundar.forEach((h, i) => (h.tass = (styrka) => this.regler && ljud.tass(underlag(this.regler, i, h.sank), karaktarer[i].storlek === 'liten', styrka)));
     this.spar = new Doftspar(karaktarer);
     this.scen.add(this.spar.g);
   }
@@ -166,6 +171,7 @@ export class Vy {
   /** Med `ut` är kameran på väg ut ur öppningens hall. Då ritas trädgården först och hallen ovanpå, så att den syns genom luckan. */
   rita(v: Varld, fore: HundLage[], andel: number, t: number, dt: number, ut: Oppning | Framkomst | null = null) {
     const nu = v.hundar, hall = ut && 'stangd' in ut ? ut : null;
+    this.regler = v;
     nu.forEach((b, i) => {
       const van = nu[i ? 0 : 1];
       if (van.antalFormaga !== this.sett[i]) {
@@ -178,6 +184,7 @@ export class Vy {
       const sak = v.sakHittad && !v.klar ? v.bana.sak : null;
       this.hundar[i].nosar = !!sak && Math.hypot(b.x - sak.x, b.z - sak.z) < 3.4;
       this.hundar[i].sank = this.varld?.sank(i) ?? 0;
+      this.hundar[i].backe = b.paMarken ? (this.varld?.backe(b.x, b.y, b.z) ?? 0) : 0;
       this.hundar[i].rita(fore[i], b, andel, t, dt, v.bana.id === 'yta' ? 0 : v.under(i as 0 | 1), blick, this.varld?.fastpunkt(b.fast) ?? null);
     });
     if (this.varld) this.folj(v, fore, andel, t, dt, ut);
