@@ -16,15 +16,28 @@ Samarbetsspel i 3D för två. Spelskärmen är en dator eller tv, telefonerna ä
 
 - `src/installningar.ts` – alla värden som ska gå att justera.
 - `src/regler/` – spelreglerna. Ingen grafik, inget DOM, fasta steg på 1/60 s. Samma tryck ger samma resultat.
-- `src/karaktarer/` – en datafil per karaktär. Fråga efter förmåga eller storlek, aldrig efter namn.
+- `src/regler/kompis.ts` – datorstyrd medspelare. Tar den hund som saknar spelare så snart en spelare finns. Tangenterna räknas som spelare bara i demon (localhost eller `npm run dev`). Ska få lära sig varje ny pusselbit.
+- `src/varldar/` – banorna som data. `?bana=yta` öppnar den tomma ytan från etapp 1, som flera webbläsartester använder.
+- `src/karaktarer/` – en datafil per karaktär, även utseendet (`figur`). Fråga efter förmåga eller storlek, aldrig efter namn.
 - `src/natverk/` – `lank.ts` är gränssnittet, `peerjs.ts` och `trystero.ts` tjänsterna, `vard.ts` spelskärmens ände, `klient.ts` telefonens.
 - `src/spelskarm/`, `src/kontroll/` – de två sidorna. Bara här finns grafik och DOM.
+- `src/spelskarm/former.ts` – den målade bilderboksstilen: material, konturer och former. Allt i 3D ska gå genom `sak()`, `malat` och `kontur()`.
+- `src/spelskarm/hund.ts` och `mjuk.ts` – hundarnas former och rörelser (`Rorelse`). `manniskor.ts` och `oppning.ts` är husse, matte och öppningsscenen, `vagring.ts` förmågornas våg, `logga.ts` hundarna på startskärmen.
+
+## Gränssnittets stil
+
+Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinje, se `src/bas.css`. Spelskärmen hålls ren: inga namn, hundikoner, menyer eller knappar under spelet. QR-koden visas bara när en telefon behövs. Allt ritas i CSS och SVG. Förebilden är ett köpt UI-paket vars licens förbjuder spridning av filerna: lägg aldrig in dem i repot.
 
 ## Bra att veta
 
 - Knapptryck skickas som räknare, aldrig som händelser. Då försvinner inget tryck när paket tappas.
 - PeerJS `reliable: false` skickar ändå om paket. Därför finns en egen snabb kanal i `lank.ts`.
 - Rapiers karaktärskontroll tappar hela steg om hunden trycks nedåt på marken. Se `varld.ts`.
+- Skall och klibb når lika långt: `INST.forma.radie`. Vågen på marken visar exakt den räckvidden.
+- Hundarna går upp på allt som är högst 0,3 m per steg. Ge det som syns en kropp i `varld.ts`, annars springer de rakt igenom.
+- Dimman (`INST.dimma`) styr också vad som ritas. Håll varje bild under 200 ritanrop och 800 000 trianglar.
+- `tester/oppning.test.ts` mäter att husse och matte inte skär i dörren eller varandra. Kör den när scenen ändras.
+- Ljud kräver ett klick eller tangenttryck på spelskärmen först, det är webbläsarens regel.
 - iPhone saknar vibration och helskärm. Svara med ljud och blink.
 
 ## Kommandon

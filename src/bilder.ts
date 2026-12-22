@@ -1,6 +1,6 @@
 import type { Karaktar } from './karaktarer';
 
-const BLACK = '#231a26';
+const BLACK = '#3a220d'; // samma mörkbruna kontur som i gränssnittet
 const L = `stroke="${BLACK}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"`;
 
 /** Hundens ansikte ritat ur karaktärens data. */
@@ -29,12 +29,6 @@ export const form = (k: Karaktar) =>
     ? `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 16c5-8 11-8 16 0s11 8 16 0M4 29c5-8 11-8 16 0s11 8 16 0" fill="none" stroke="${BLACK}" stroke-width="9" stroke-linecap="round"/><path d="M4 16c5-8 11-8 16 0s11 8 16 0M4 29c5-8 11-8 16 0s11 8 16 0" fill="none" stroke="${k.farg}" stroke-width="4.5" stroke-linecap="round"/></svg>`
     : `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4c7 10 12 15 12 21a12 12 0 0 1-24 0c0-6 5-11 12-21z" fill="${k.farg}" ${L}/><path d="M14 26c0 4 3 6 6 6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`;
 
-/** Mönstret i bakgrunden på telefonen. */
-export function monster(k: Karaktar): string {
-  const bild = k.form === 'vag' ? '<path d="M0 30c10-14 20-14 30 0s20 14 30 0" fill="none" stroke="#fff" stroke-width="6"/>' : '<path d="M30 12c7 10 12 15 12 21a12 12 0 0 1-24 0c0-6 5-11 12-21z" fill="#fff"/>';
-  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" opacity=".22">${bild}</svg>`)}")`;
-}
-
 const svg = (vb: string, inre: string) => `<svg viewBox="${vb}" aria-hidden="true">${inre}</svg>`;
 
 /** En hund i ett högt hopp. */
@@ -47,6 +41,10 @@ export const formagaBild = (k: Karaktar) =>
 
 export const tass = svg('0 0 100 100', `<path d="M24 68c0-14 12-24 26-24s26 10 26 24c0 12-10 16-26 16S24 80 24 68z" fill="${BLACK}"/>${[[20, 40], [39, 24], [61, 24], [80, 40]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="9" ry="12" fill="${BLACK}"/>`).join('')}`);
 
+
+/** Styrspakens träplatta med en pil åt varje håll. */
+export const spakBild = svg('0 0 200 200', `<circle cx="100" cy="104" r="82" fill="${BLACK}" opacity=".3"/><circle cx="100" cy="100" r="80" fill="#5f3a16" stroke="${BLACK}" stroke-width="6"/><circle cx="100" cy="100" r="74" fill="none" stroke="#f5d79c" stroke-width="3"/>${[0, 90, 180, 270].map((v) => `<path transform="rotate(${v} 100 100)" d="M100 5 78 31q22-8 44 0z" fill="#cfa673" stroke="${BLACK}" stroke-width="6" stroke-linejoin="round"/>`).join('')}`);
+
 /** Två händer som håller telefonen, med tummarna på varsin halva. */
 export const greppBild = svg('0 0 300 190', `<rect x="52" y="22" width="196" height="120" rx="20" fill="#fffaf0" ${L} stroke-width="6"/><path d="M150 32v100" stroke="${BLACK}" stroke-width="3" stroke-dasharray="6 7"/>
 <circle cx="100" cy="84" r="27" fill="#a9d6fb" ${L} stroke-width="5"/><rect x="170" y="46" width="60" height="72" rx="18" fill="#ffc933" ${L} stroke-width="5"/>
@@ -55,3 +53,6 @@ export const greppBild = svg('0 0 300 190', `<rect x="52" y="22" width="196" hei
 /** Telefon med streckad kontakt: den här telefonen saknas. */
 export const saknasBild = svg('0 0 100 100', `<rect x="30" y="16" width="40" height="70" rx="9" fill="#fffaf0" ${L} stroke-width="5"/><path d="M42 44a8 8 0 1 1 11 8c-3 1-3 3-3 6m0 9v.5" fill="none" ${L} stroke-width="6"/><path d="M14 34q-8 16 0 34M86 34q8 16 0 34" fill="none" stroke="${BLACK}" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 9"/>`);
 export const pausBild = svg('0 0 100 100', `<rect x="26" y="20" width="17" height="60" rx="7" fill="${BLACK}"/><rect x="57" y="20" width="17" height="60" rx="7" fill="${BLACK}"/>`);
+
+/** Ett hundben i guld: godis och guldben. */
+export const benBild = svg('0 0 100 100', `<g transform="rotate(-28 50 50)"><path d="M28 42a11 11 0 1 0-12 8 11 11 0 1 0 12 8h44a11 11 0 1 0 12-8 11 11 0 1 0-12-8z" fill="#ffc933" ${L} stroke-width="5"/><path d="M34 47h30" stroke="#fff2c4" stroke-width="4" stroke-linecap="round"/></g>`);

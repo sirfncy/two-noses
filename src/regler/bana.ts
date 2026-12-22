@@ -1,0 +1,145 @@
+import type { Varld } from './varld';
+
+/** En värld är bara data. Reglerna, grafiken, hjälpen och kompisen läser samma beskrivning. Spelet går mot -z. */
+export interface Block {
+  x: number;
+  /** Ovansidans höjd. */
+  topp: number;
+  z: number;
+  b: number;
+  h: number;
+  d: number;
+  typ: 'mark' | 'hylla' | 'mur' | 'hal' | 'port' | 'bro' | 'osynlig';
+}
+export interface Blomma {
+  id: string;
+  x: number;
+  y: number;
+  z: number;
+  r: number;
+  /** Sekunder den är öppen efter ett skall. */
+  tid: number;
+  /** Blommor med samma rot hålls öppna tillsammans. */
+  rot?: string;
+  /** Kan inte öppnas förrän den här tunga saken är borta. */
+  blockas?: string;
+  /** En tulpan är ingen plattform, men kan ha ett guldben i sig. */
+  tulpan?: boolean;
+}
+export interface Rot { id: string; x: number; z: number }
+export interface Tung {
+  id: string;
+  x: number;
+  z: number;
+  r: number;
+  h: number;
+  till: [number, number];
+  behov: 'liten' | 'stor' | 'bada';
+  /** Vad som händer när den är framme. */
+  blir: 'bort' | 'kvar' | 'sten' | 'bro';
+  utseende: 'droppe' | 'arta' | 'kruka';
+  bro?: Block;
+  /** Hör till ett sidospår och behövs inte för att komma vidare. */
+  valfri?: boolean;
+}
+export interface Port { knapp: { x: number; z: number; r: number }; block: Block }
+export interface Morot { x: number; z: number; r: number; topp: number; sida: -1 | 0 | 1 }
+export interface Kanna { x: number; z: number; r: number; plattor: [[number, number], [number, number]]; morotter: Morot[] }
+/** Öppningen humlan måste igenom. rx för den som styr i sidled, ry för den som styr i höjdled. */
+export interface Hinder { z: number; x: number; y: number; rx: number; ry: number; typ: 'solros' | 'spridare' | 'tunnel' }
+export interface Humla { x: number; y: number; z: number; slut: number; hinder: Hinder[]; bredd: number; yMin: number; yMax: number }
+export interface Godis {
+  x: number;
+  y: number;
+  z: number;
+  scen: number;
+  /** Syns bara en stund efter ett skall. */
+  dold?: boolean;
+  /** Ligger under en tung sak. */
+  under?: string;
+}
+export interface Guldben { x: number; y: number; z: number; under?: string; i?: string }
+export interface Skal { x: number; y: number; z: number; scen: number }
+/** Skålens form: bred nertill och smalare upptill, så att även den lilla hunden kan springa upp på den. */
+export const SKAL = { nere: 1, uppe: 0.78, hojd: 0.4 };
+/** x är mitten där hundarna börjar. Står den mitt på stigen ställs själva skålen bredvid. */
+export const skalX = (s: Skal) => s.x || 3.2;
+export interface Hyss { typ: 'pol' | 'groda' | 'svamp'; x: number; z: number; r: number }
+
+/** Vart en hund ska, och vad den ska göra där. Används av kompisen, hjälpen och testerna. */
+export interface Mal {
+  x: number;
+  z: number;
+  /** skall: tryck när du är framme. hall: håll fast. tryck: fortsätt gå åt det här hållet. */
+  gor?: 'skall' | 'hall' | 'knuffa';
+  /** Riktning att knuffa åt. */
+  mot?: [number, number];
+  /** Så nära räknas som framme. */
+  nara?: number;
+}
+export interface Moment {
+  id: string;
+  scen: number;
+  /** Ungefär var momentet är, för att veta om spelarna är i närheten. */
+  z: number;
+  x?: number;
+  klar: (v: Varld) => boolean;
+  /** null = inget att göra just nu, var nära kompisen. */
+  skall: (v: Varld, hund: 0 | 1) => Mal | null;
+  klibb: (v: Varld, hund: 0 | 1) => Mal | null;
+  /** Behövs inte för att komma vidare. */
+  extra?: boolean;
+}
+export interface Bana {
+  id: string;
+  namn: string;
+  nr: string;
+  start: [number, number, number];
+  bredd: number;
+  zMin: number;
+  zMax: number;
+  scener: string[];
+  block: Block[];
+  blommor: Blomma[];
+  rotter: Rot[];
+  tunga: Tung[];
+  portar: Port[];
+  kanna?: Kanna;
+  humla?: Humla;
+  godis: Godis[];
+  ben: Guldben[];
+  skalar: Skal[];
+  hyss: Hyss[];
+  /** Den hittade saken i slutet, där hundarna ylar ihop. */
+  sak?: { x: number; z: number };
+  moment: Moment[];
+}
+
+export const tomBana = (o: Partial<Bana> & Pick<Bana, 'id' | 'namn' | 'nr' | 'bredd' | 'zMin' | 'zMax'>): Bana => ({
+  start: [0, 0, 0], scener: [], block: [], blommor: [], rotter: [], tunga: [], portar: [], godis: [], ben: [], skalar: [], hyss: [], moment: [], ...o,
+});
+
+/** Allt som måste vara löst för att stå vid en viss vattenskål. Används av menyn som hoppar mellan scener. */
+export function lostaFore(b: Bana, skal: number): string[] {
+  const z = b.skalar[skal].z;
+  return [
+    ...b.tunga.filter((t) => !t.valfri && t.z > z).map((t) => t.id),
+    ...b.portar.flatMap((p, i) => (p.block.z > z ? [`port${i}`] : [])),
+    ...(b.kanna?.morotter ?? []).flatMap((m, i) => (m.z > z ? [`morot${i}`] : [])),
+    ...(b.humla && b.humla.slut > z ? ['humla'] : []),
+  ];
+}
+
+/** Så långt strandkanten kan bukta ut. Mitt i banan, där pusslen räknar med exakta mått, är den alltid 0. */
+const BUKT = 1.6;
+/** Hur mycket marken buktar ut vid kanten z, x meter från mitten. Samma kurva för bilden och för fysiken. */
+export function kant(z: number, x: number) {
+  const f = Math.max(0, Math.min(1, (Math.abs(x) - 3) / 3.5));
+  return BUKT * f * f * (3 - 2 * f) * (0.5 + 0.32 * Math.sin(x * 0.62 + z * 1.7) + 0.18 * Math.sin(x * 1.25 + z * 0.9));
+}
+/** Vilka av markens två kanter som buktar: inte den som döljs av ett annat stycke mark. */
+export function kanter(b: Bana, m: Block) {
+  const mark = b.block.filter((q) => q.typ === 'mark' && q !== m);
+  const fri = (z: number) => !mark.some((q) => q.topp >= m.topp && Math.abs(q.z - z) <= q.d / 2 + 0.01);
+  return { fram: fri(m.z + m.d / 2), bak: fri(m.z - m.d / 2) };
+}

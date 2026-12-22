@@ -1,7 +1,9 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 
 // Relativ bas: samma bygge fungerar lokalt och under /two-noses/ på GitHub Pages.
 export default defineConfig({
   base: './',
+  // Reglernas tester spelar igenom hela banor. Det får ta tid när datorn har mycket att göra.
+  test: { testTimeout: 30000 },
   build: { target: 'es2022', chunkSizeWarningLimit: 4000, rollupOptions: { input: { spel: 'index.html', kontroll: 'kontroll.html' } } },
 });

@@ -2,19 +2,50 @@
 export const INST = {
   /** Fysikens fasta steg i sekunder. */
   steg: 1 / 60,
+  /** Så länge tassarna går på startskärmen innan Start-knappen kommer, i sekunder. */
+  laddtid: 3.4,
   rorelse: {
     fart: 7, // m/s
-    hopphojd: 1.6, // m
-    hopplangd: 3, // m i full fart
+    hopplangd: 3, // m i full fart. Höjden står i varje karaktärs egen fil.
     acceleration: 90, // m/s², högt värde = direkt känsla
     hoppBuffert: 0.15, // s, ett tryck strax före landning sparas
     kantTid: 0.12, // s, extra tid att hoppa efter en kant
     vridfart: 16, // hur snabbt hunden vänder sig
+    stegtakt: 17, // hur snabbt benen går i full fart, bara utseende
   },
+  forma: {
+    radie: 6, // m, lika långt för skall och klibb
+    avslojar: 4, // s som dolda saker syns efter ett skall
+    knuffFart: 2.4, // m/s
+    blommaRubbas: 1.5, // m som den som håller kan flytta blommorna i sidled
+  },
+  samtidigt: 1, // s, värld 1–5
+  bubbla: { spricker: 4, nudda: 1.7 }, // s och m
+  isarMax: 22, // m mellan hundarna
+  humla: { fart: 5, sidled: 5.5, hojdled: 4.5, hjalpEfter: 8 },
+  vaxtTid: 2.5, // s vatten per morot
+  hjalp: { sparEfter: 45, bildEfter: 90 }, // s utan framsteg
+  /** Var bilden börjar blekna och var allt är borta, i meter från kameran. Det som inte syns ritas inte. */
+  dimma: { nara: 21, langt: 50, flygMer: 34 },
   skallPaus: 0.8, // s mellan två användningar av förmågan
+  /** Den datorstyrda medspelaren. Meter och sekunder. */
+  kompis: {
+    foljFran: 3.2,
+    stannaVid: 2,
+    gorPlats: 1.1,
+    harmaHopp: 0.25,
+    harmaFormaga: 0.5,
+    hyssEfter: 5,
+    hyssTid: 2.2,
+    hyssPaus: 5,
+    hyssRadie: 2.2,
+    taTillbaka: 20, // s utan tangenttryck innan datorn tar hunden igen
+    narvaro: 22, // m, kompisen gör sin del först när spelaren är så här nära
+  },
   yta: { bredd: 20, djup: 12 }, // m
   spak: { radie: 56, dodzon: 0.14 }, // radie i css-pixlar
   nat: {
+    vantaPaAndra: 10, // s som den första telefonen väntar på en andra
     sandHz: 30,
     stannaEfter: 0.5, // s utan paket: hunden stannar
     pausaEfter: 1.5, // s utan paket: spelet pausar

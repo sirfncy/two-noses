@@ -1,0 +1,53 @@
+import * as THREE from 'three';
+import type { Karaktar } from '../karaktarer';
+import { figur, Rorelse } from './hund';
+
+const mjuk = (f: number) => { const q = Math.max(0, Math.min(1, f)) - 1; return 1 + q * q * (2.4 * q + 1.4); };
+
+/** Hundarna i logotypen är de riktiga figurerna: de tittar fram bakom skylten, blinkar och följer muspekaren. */
+export function loggahundar(ruta: HTMLElement, karaktarer: readonly Karaktar[]) {
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }), scen = new THREE.Scene(), kam = new THREE.PerspectiveCamera(9.6, 1, 1, 30);
+  ruta.append(r.domElement);
+  const sol = new THREE.DirectionalLight('#fff0d6', 2.1);
+  sol.position.set(2.5, 5, 6);
+  scen.add(new THREE.HemisphereLight('#ffffff', '#d9b58c', 1.8), sol);
+  const hundar = karaktarer.map((k, i) => {
+    const f = figur(k), liten = k.storlek === 'liten', skala = liten ? 1.14 : 1.12;
+    f.g.scale.setScalar(skala);
+    f.g.rotation.y = i ? -0.2 : 0.2;
+    f.svans.visible = false; // den sticker annars upp bakom huvudet
+    scen.add(f.g);
+    return { f, ror: new Rorelse(f, k.ansikte.oron === 'hangande', i), x: i ? 0.52 : -0.52, y: liten ? 0.2 : -0.12 };
+  });
+  kam.position.set(0, 1.2, 9);
+  kam.lookAt(0, 1.03, 0);
+  const mus = { x: 0, y: 0, tid: -9 };
+  const pekar = (e: PointerEvent) => Object.assign(mus, { x: e.clientX / innerWidth - 0.5, y: 0.35 - e.clientY / innerHeight, tid: t });
+  addEventListener('pointermove', pekar);
+  let t = 0, sist = performance.now(), storlek = '', id = 0;
+  const rita = (nu: number) => {
+    id = requestAnimationFrame(rita);
+    const dt = Math.min(0.05, Math.max(0, (nu - sist) / 1000)), b = ruta.clientWidth, h = ruta.clientHeight;
+    sist = nu;
+    t += dt;
+    if (`${b} ${h}` !== storlek && b && h) {
+      storlek = `${b} ${h}`;
+      r.setPixelRatio(Math.min(2, devicePixelRatio));
+      r.setSize(b, h, false);
+      kam.aspect = b / h;
+      kam.updateProjectionMatrix();
+    }
+    hundar.forEach(({ f, ror, x, y }, i) => {
+      f.g.position.set(x, y - 1.3 * (1 - mjuk((t - 0.1 - i * 0.18) / 0.55)), 0);
+      ror.steg({ fart: 0, titta: t - mus.tid < 3 ? { sida: mus.x * 1.3 - f.g.rotation.y - x * 0.3, upp: mus.y * 0.7 } : { sida: Math.sin(t * 0.7 + i * 2) * 0.28 - f.g.rotation.y * 0.8, upp: Math.sin(t * 0.9 + i) * 0.08 } }, dt);
+    });
+    r.render(scen, kam);
+  };
+  id = requestAnimationFrame(rita);
+  return () => {
+    cancelAnimationFrame(id);
+    removeEventListener('pointermove', pekar);
+    r.dispose();
+    r.forceContextLoss();
+  };
+}

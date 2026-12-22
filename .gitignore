@@ -5,6 +5,8 @@ dist/
 .env*
 .claude/
 tester/e2e/bilder/
+# Musikens original är för stort. Spelet använder den komprimerade filen i src/ljud/.
+*.wav
 
 # Manuset och skisserna är privata. Repot är publikt.
 MANUS.md

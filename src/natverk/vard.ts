@@ -24,6 +24,7 @@ export class Vard {
   private tjanster: Tjanst[] = [];
   private utanKontakt = 0;
   private pausad = false;
+  private hjalp = [false, false];
 
   constructor(
     private kod: string,
@@ -90,10 +91,6 @@ export class Vard {
       tel.session = m.session;
       if (tel.nyckel && this.platser.valj(tel.nyckel, m.hund, m.niva)) this.meddelaLediga();
       this.slappIn(tel);
-    } else if (m.t === 'niva' && arNiva(m.niva)) {
-      const hund = this.platser.hundFor(tel.nyckel);
-      if (hund !== null) this.platser.platser[hund]!.niva = m.niva;
-      this.slappIn(tel);
     } else if (m.t === 'dold') tel.dold = m.dold === true;
     this.onAndring();
   }
@@ -116,12 +113,19 @@ export class Vard {
 
   private sagLage(tel: Telefon) {
     const hund = this.platser.hundFor(tel.nyckel);
-    if (hund !== null) this.sag(tel, { t: 'lage', ikon: this.pausad ? 'paus' : 'spel', farg: HUNDAR[hund].farg, monster: HUNDAR[hund].form });
+    if (hund !== null) this.sag(tel, { t: 'lage', ikon: this.pausad ? 'paus' : this.hjalp[hund] ? 'hjalp' : 'spel', farg: HUNDAR[hund].farg, monster: HUNDAR[hund].form });
   }
 
   sattPausad(pausad: boolean) {
     if (pausad === this.pausad) return;
     this.pausad = pausad;
+    for (const t of this.telefoner) this.sagLage(t);
+  }
+
+  /** Visar en stor bild på telefonen för den hund som har något att göra. */
+  sattHjalp(hund: HundNr, pa: boolean) {
+    if (this.hjalp[hund] === pa) return;
+    this.hjalp[hund] = pa;
     for (const t of this.telefoner) this.sagLage(t);
   }
 

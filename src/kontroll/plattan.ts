@@ -1,21 +1,22 @@
-import { ansikte, formagaBild, hoppBild, monster, pausBild, tass } from '../bilder';
+import { ansikte, formagaBild, hoppBild, pausBild, spakBild } from '../bilder';
 import { INST } from '../installningar';
 import type { Karaktar } from '../karaktarer';
 import type { Klient } from '../natverk/klient';
+import type { Ikon } from '../natverk/protokoll';
 import type { Niva } from '../regler/platser';
 import { blipp, hallVaken, vackLjud } from './ljud';
 
-/** Själva kontrollen: spak till vänster, en eller två knappar till höger. Ska gå att använda utan att titta. */
-export function byggPlatta(vy: HTMLElement, k: Karaktar, niva: Niva, klient: Klient, onMeny: () => void) {
+/** Själva kontrollen: spak till vänster, två lika stora knappar till höger (en på Liten tass). Inget annat, så att den går att använda utan att titta. */
+export function byggPlatta(vy: HTMLElement, k: Karaktar, niva: Niva, klient: Klient) {
   const s = klient.styr;
   Object.assign(s, { x: 0, z: 0, haller: false });
-  const falt = (typ: 'hopp' | 'formaga', bild: string, namn: string) => `<div class="falt ${typ}" data-typ="${typ}" role="button" aria-label="${namn}"><div class="yta">${bild}</div></div>`;
-  vy.innerHTML = `<div class="kontroll" style="--farg:${k.farg};--ljus:${k.ljusFarg};background-image:${monster(k).replaceAll('"', '&quot;')}">
-    <div class="halva vanster"><div class="ansikte">${ansikte(k)}</div><div class="spak" hidden><i></i></div></div>
-    <div class="halva hoger">${falt('formaga', formagaBild(k), k.formaga === 'skall' ? 'Skall' : 'Klibb')}${niva === 'stor' ? falt('hopp', hoppBild, 'Hopp') : ''}</div>
-    <button class="meny" aria-label="Byt nivå. Håll in.">${tass}</button><div class="paus" hidden>${pausBild}</div></div>`;
+  const falt = (typ: 'hopp' | 'formaga', bild: string, namn: string) => `<div class="falt bricka ${typ}" data-typ="${typ}" role="button" aria-label="${namn}">${bild}</div>`;
+  vy.innerHTML = `<div class="kontroll" style="--farg:${k.farg};--ljus:${k.ljusFarg}">
+    <div class="halva vanster"><div class="spak"><div class="platta">${spakBild}</div><div class="kula">${ansikte(k)}</div></div></div>
+    <div class="halva hoger"><div class="knappar ${niva}">${falt('formaga', formagaBild(k), k.formaga === 'skall' ? 'Skall' : 'Klibb')}${niva === 'stor' ? falt('hopp', hoppBild, 'Hopp') : ''}</div></div>
+    <div class="paus bricka" hidden>${pausBild}</div></div>`;
   const hitta = <T extends HTMLElement>(q: string) => vy.querySelector<T>(q)!;
-  const spak = hitta('.spak'), knopp = hitta('.spak i'), bild = hitta('.ansikte');
+  const spak = hitta('.spak'), knopp = hitta('.kula');
 
   const ner = () => {
     vackLjud();
@@ -47,8 +48,6 @@ export function byggPlatta(vy: HTMLElement, k: Karaktar, niva: Niva, klient: Kli
     [x0, y0] = [e.clientX, e.clientY];
     spak.style.left = `${x0}px`;
     spak.style.top = `${y0}px`;
-    spak.hidden = false;
-    bild.style.opacity = '.35';
     ner();
     styr(e);
   };
@@ -57,41 +56,47 @@ export function byggPlatta(vy: HTMLElement, k: Karaktar, niva: Niva, klient: Kli
     if (e.pointerId !== finger) return;
     finger = null;
     s.x = s.z = 0;
-    spak.hidden = true;
-    bild.style.opacity = '';
+    spak.style.left = spak.style.top = knopp.style.transform = '';
     klient.skicka();
   };
 
-  vy.querySelectorAll<HTMLElement>('.falt').forEach((f) => {
-    const hopp = f.dataset.typ === 'hopp';
-    const nere = new Set<number>();
-    f.onpointerdown = (e) => {
-      f.setPointerCapture(e.pointerId);
-      nere.add(e.pointerId);
-      if (hopp) s.hopp++;
-      else {
-        s.formaga++;
-        s.haller = true;
-      }
-      klient.skicka();
-      f.classList.add('nere');
-      ner();
-      blipp(hopp ? k.ton * 1.5 : k.ton, hopp);
+  // Hela högra halvan tar emot tryck. Den knapp som ligger närmast tummen gäller, så det går att träffa utan att titta.
+  const hoger = hitta('.hoger'), knappar = [...vy.querySelectorAll<HTMLElement>('.falt')];
+  const nere = new Map<number, HTMLElement>();
+  hoger.onpointerdown = (e) => {
+    const langt = (f: HTMLElement) => {
+      const q = f.getBoundingClientRect();
+      return Math.hypot(e.clientX - q.x - q.width / 2, e.clientY - q.y - q.height / 2);
     };
-    f.onpointerup = f.onpointercancel = (e) => {
-      nere.delete(e.pointerId);
-      if (nere.size) return;
-      if (!hopp) s.haller = false;
-      f.classList.remove('nere');
-      klient.skicka();
-    };
-  });
+    const f = knappar.reduce((a, b) => (langt(b) < langt(a) ? b : a)), hopp = f.dataset.typ === 'hopp';
+    hoger.setPointerCapture(e.pointerId);
+    nere.set(e.pointerId, f);
+    if (hopp) s.hopp++;
+    else {
+      s.formaga++;
+      s.haller = true;
+    }
+    klient.skicka();
+    f.classList.add('nere');
+    ner();
+    blipp(hopp ? k.ton * 1.5 : k.ton, hopp);
+  };
+  hoger.onpointerup = hoger.onpointercancel = (e) => {
+    const f = nere.get(e.pointerId);
+    if (!f) return;
+    nere.delete(e.pointerId);
+    if ([...nere.values()].includes(f)) return;
+    if (f.dataset.typ !== 'hopp') s.haller = false;
+    f.classList.remove('nere');
+    klient.skicka();
+  };
 
-  // Håll in en sekund, så att ingen byter nivå av misstag.
-  const meny = hitta('.meny');
-  let timer = 0;
-  meny.onpointerdown = () => (timer = window.setTimeout(onMeny, 1000));
-  meny.onpointerup = meny.onpointercancel = meny.onpointerleave = () => clearTimeout(timer);
-
-  return { ikon: (i: 'spel' | 'paus') => (hitta('.paus').hidden = i !== 'paus') };
+  return {
+    ikon(i: Ikon) {
+      const p = hitta('.paus');
+      p.hidden = i === 'spel';
+      p.classList.toggle('hjalp', i === 'hjalp');
+      p.innerHTML = i === 'hjalp' ? formagaBild(k) : pausBild;
+    },
+  };
 }

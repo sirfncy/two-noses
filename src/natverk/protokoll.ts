@@ -1,5 +1,8 @@
 import type { HundNr, Niva } from '../regler/platser';
 
+/** hjalp: en stor bild på hundens förmåga när det tar stopp. */
+export type Ikon = 'spel' | 'paus' | 'hjalp';
+
 /** Säkra meddelanden från spelskärmen. Telefonen får bara enkla lägen: ikon, färg och mönster. */
 export type FranSkarm =
   | { t: 'vard' }
@@ -7,13 +10,12 @@ export type FranSkarm =
   | { t: 'fullt' }
   | { t: 'slappt' }
   | { t: 'plats'; hund: HundNr; niva: Niva }
-  | { t: 'lage'; ikon: 'spel' | 'paus'; farg: string; monster: string };
+  | { t: 'lage'; ikon: Ikon; farg: string; monster: string };
 
 /** Säkra meddelanden från telefonen. */
 export type FranTelefon =
   | { t: 'hej'; nyckel: string; session: string }
   | { t: 'val'; hund: HundNr; niva: Niva; session: string }
-  | { t: 'niva'; niva: Niva }
   | { t: 'dold'; dold: boolean };
 
 /** På den snabba kanalen, vid sidan av styrpaketen: ['puls'], ['ping', tid], ['pong', tid]. */

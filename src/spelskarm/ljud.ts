@@ -1,0 +1,134 @@
+import type { Handelse } from '../regler/varld';
+
+/** Alla ljud utom musiken skapas här. */
+let ctx: AudioContext | null = null;
+let ut: GainNode;
+for (const h of ['pointerdown', 'keydown'])
+  addEventListener(h, () => {
+    if (!ctx) {
+      ctx = new AudioContext();
+      ut = ctx.createGain();
+      ut.gain.value = 0.6;
+      // Håller ihop ljudet när mycket låter samtidigt.
+      ut.connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
+    }
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {});
+  });
+
+function tonen(fran: number, till: number, langd: number, o: { typ?: OscillatorType; styrka?: number; om?: number } = {}) {
+  if (ctx?.state !== 'running') return;
+  const t = ctx.currentTime + (o.om ?? 0), q = ctx.createOscillator(), g = ctx.createGain(), v = 0.97 + Math.random() * 0.06;
+  q.type = o.typ ?? 'triangle';
+  q.frequency.setValueAtTime(fran * v, t);
+  q.frequency.exponentialRampToValueAtTime(till * v, t + langd);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(o.styrka ?? 0.25, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + langd);
+  q.connect(g).connect(ut);
+  q.start(t);
+  q.stop(t + langd + 0.02);
+}
+function brus(langd: number, hz: number, styrka = 0.3, om = 0) {
+  if (ctx?.state !== 'running') return;
+  const t = ctx.currentTime + om, b = ctx.createBuffer(1, ctx.sampleRate * langd, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = b;
+  f.type = 'lowpass';
+  f.frequency.value = hz;
+  g.gain.value = styrka;
+  s.connect(f).connect(g).connect(ut);
+  s.start(t);
+}
+/** Ett riktigt litet "voff": en röst som far upp och ner genom ett hundgap, med ett andetag först. */
+function voff(liten: boolean, om = 0, styrka = 1) {
+  if (ctx?.state !== 'running') return;
+  const t = ctx.currentTime + om, v = 0.93 + Math.random() * 0.14, l = liten ? 0.17 : 0.25, hz = (liten ? 430 : 165) * v;
+  const ror = ctx.createGain(), kurva = ctx.createWaveShaper(), slut = ctx.createGain();
+  kurva.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 2.6));
+  for (const [typ, gang, s] of [['sawtooth', 1, 0.6], ['square', 1.01, 0.25], ['sine', 0.5, 0.5]] as const) {
+    const q = ctx.createOscillator(), g = ctx.createGain();
+    q.type = typ;
+    g.gain.value = s;
+    q.frequency.setValueAtTime(hz * gang, t);
+    q.frequency.exponentialRampToValueAtTime(hz * gang * 1.75, t + l * 0.28);
+    q.frequency.exponentialRampToValueAtTime(hz * gang * 0.72, t + l);
+    q.connect(g).connect(ror);
+    q.start(t);
+    q.stop(t + l + 0.05);
+  }
+  // Gapet öppnas och stängs: "v-O-ff".
+  for (const [f0, f1, q, s] of liten ? ([[700, 1700, 2.2, 1.3], [2100, 3100, 4, 0.6]] as const) : ([[320, 820, 2, 1.5], [1000, 1700, 4, 0.6]] as const)) {
+    const f = ctx.createBiquadFilter(), g = ctx.createGain();
+    f.type = 'bandpass';
+    f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t);
+    f.frequency.exponentialRampToValueAtTime(f1, t + l * 0.35);
+    f.frequency.exponentialRampToValueAtTime(f0 * 0.9, t + l);
+    g.gain.value = s;
+    ror.connect(f).connect(g).connect(kurva);
+  }
+  slut.gain.setValueAtTime(0.0001, t);
+  slut.gain.exponentialRampToValueAtTime(0.75 * styrka, t + 0.018);
+  slut.gain.setValueAtTime(0.75 * styrka, t + l * 0.45);
+  slut.gain.exponentialRampToValueAtTime(0.0001, t + l + 0.04);
+  kurva.connect(slut).connect(ut);
+  brus(0.07, liten ? 3200 : 1500, 0.35 * styrka, om);
+  brus(0.12, liten ? 2200 : 900, 0.16 * styrka, om + l * 0.75);
+}
+/** Trädgårdens musik. Startar först när någon har tryckt på något, som webbläsaren kräver. */
+let musiken: { ljud: HTMLAudioElement; niva: GainNode; mal: number } | null = null;
+function musik(mal: number) {
+  if (ctx?.state !== 'running' || (!musiken && !mal)) return;
+  if (!musiken) {
+    const a = new Audio(new URL('../ljud/hive-and-seek.m4a', import.meta.url).href), niva = ctx.createGain();
+    a.loop = true;
+    niva.gain.value = 0;
+    ctx.createMediaElementSource(a).connect(niva).connect(ctx.destination);
+    musiken = { ljud: a, niva, mal: 0 };
+  }
+  if (musiken.mal !== mal) {
+    musiken.mal = mal;
+    musiken.niva.gain.setTargetAtTime(mal * 0.9, ctx.currentTime, 0.8);
+  }
+  if (mal && musiken.ljud.paused) void musiken.ljud.play().catch(() => {});
+  if (!mal && musiken.niva.gain.value < 0.005) musiken.ljud.pause();
+}
+export const ljud = {
+  musik,
+  skall: voff,
+  yl: (hz: number, om = 0) => (tonen(hz * 0.7, hz, 0.5, { styrka: 0.2, om }), tonen(hz, hz * 0.96, 1.1, { styrka: 0.22, om: om + 0.4 })),
+  /** Husse visslar långt borta. */
+  vissling: (om = 0) => (tonen(1150, 1500, 0.3, { typ: 'sine', styrka: 0.07, om }), tonen(1500, 1150, 0.5, { typ: 'sine', styrka: 0.07, om: om + 0.35 })),
+  duns: (styrka = 0.7) => (tonen(120, 45, 0.25, { typ: 'sine', styrka }), brus(0.2, 500, styrka)),
+  klick: () => (brus(0.04, 3000, 0.4), brus(0.05, 1800, 0.4, 0.09)),
+  steg: () => brus(0.06, 700, 0.12),
+  bil: () => (tonen(55, 95, 1.1, { typ: 'sawtooth', styrka: 0.1 }), tonen(95, 60, 1.8, { typ: 'sawtooth', styrka: 0.07, om: 1.1 })),
+  prat: (hz: number, n: number) => { for (let i = 0; i < n; i++) tonen(hz * (0.9 + Math.random() * 0.3), hz, 0.1, { typ: 'square', styrka: 0.035, om: i * 0.13 }); },
+  fanfar: () => [523, 659, 784, 1047].forEach((h, i) => tonen(h, h, 0.45, { styrka: 0.22, om: i * 0.14 })),
+};
+export function spelaHandelse(h: Handelse, liten: boolean) {
+  const f: Partial<Record<Handelse['typ'], () => void>> = {
+    skall: () => ljud.skall(liten),
+    // Ett mörkt voff och ett klibbigt sug.
+    klibb: () => (voff(liten, 0, 0.7), tonen(190, 520, 0.2, { typ: 'sine', styrka: 0.3, om: 0.14 }), tonen(420, 160, 0.14, { typ: 'sine', styrka: 0.2, om: 0.32 })),
+    blomma: () => tonen(330, 880, 0.3, { styrka: 0.12 }),
+    plums: () => (tonen(500, 120, 0.3, { typ: 'sine' }), brus(0.35, 1200, 0.4)),
+    bubbla: () => tonen(700, 1500, 0.09, { typ: 'sine' }),
+    knuffklar: () => ljud.duns(0.5),
+    port: () => brus(0.4, 900, 0.3),
+    morot: () => (tonen(180, 720, 0.4), tonen(720, 900, 0.2, { om: 0.35 })),
+    godis: () => (tonen(880, 990, 0.09, { styrka: 0.14 }), tonen(1320, 1400, 0.16, { styrka: 0.14, om: 0.07 })),
+    ben: ljud.fanfar,
+    skal: () => [392, 523, 659].forEach((q, i) => tonen(q, q, 0.3, { styrka: 0.18, om: i * 0.1 })),
+    studs: () => tonen(160, 640, 0.3, { typ: 'sine', styrka: 0.4 }),
+    groda: () => (tonen(170, 120, 0.12, { typ: 'square', styrka: 0.12 }), tonen(190, 120, 0.16, { typ: 'square', styrka: 0.12, om: 0.17 })),
+    pol: () => brus(0.12, 1000, 0.2),
+    ombord: () => tonen(200, 300, 0.25, { typ: 'sawtooth', styrka: 0.1 }),
+    duns: () => ljud.duns(0.25),
+    landat: () => ljud.duns(0.4),
+    sak: ljud.fanfar,
+    yl: () => (ljud.yl(620), ljud.yl(410, 0.12), ljud.vissling(2.2)),
+  };
+  f[h.typ]?.();
+}

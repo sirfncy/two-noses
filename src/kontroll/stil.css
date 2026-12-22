@@ -1,36 +1,63 @@
 @import '../bas.css';
-body { position: fixed; inset: 0; font-size: 20px; line-height: 1.2; touch-action: none; }
+body { position: fixed; inset: 0; font-size: 20px; line-height: 1.2; touch-action: none; background: linear-gradient(#7b4e22, var(--tra-mork)); color: var(--text-ljus); }
 #vy { position: absolute; inset: 0; }
-.sida { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: calc(env(safe-area-inset-top) + 20px) calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 28px) calc(env(safe-area-inset-left) + 24px); }
-.sida h1 { font-size: 30px; font-weight: 700; line-height: 1.05; }
-.stor-bild { width: min(300px, 70vw, 90vh); flex: 0 1 auto; min-height: 0; }
-.stor-bild svg { max-height: 44vh; }
-.ja { font-size: 26px; font-weight: 700; background: #ffc933; padding: 14px 34px; border-radius: 26px; }
+.sida { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; padding: calc(env(safe-area-inset-top) + 20px) calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 28px) calc(env(safe-area-inset-left) + 24px); }
+.sida h1 { font-size: 31px; line-height: 1.1; }
+/* Bilderna fyller sin ruta men bestämmer aldrig dess storlek. Annars svämmar de över eller trycks ihop på en låg skärm. */
+.stor-bild, .bild { position: relative; }
+.stor-bild svg, .bild svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stor-bild { width: min(320px, 78vw); height: 300px; flex: 0 1 300px; min-height: 0; border-radius: 30px; }
+.stor-bild svg { inset: 14px; width: calc(100% - 28px); height: calc(100% - 28px); }
+.stor-bild.grepp { flex-basis: 210px; }
+.ja { font-size: 27px; background: linear-gradient(#ffe07a, #f7b52a 60%); padding: 14px 38px; border-radius: 26px; }
 .val { display: flex; gap: 16px; width: 100%; max-width: 620px; flex: 0 1 300px; min-height: 0; }
-.val button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px 8px; border-radius: 30px; font-size: 24px; font-weight: 700; min-height: 0; }
+.val button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 14px 8px; border-radius: 30px; font-size: 24px; min-height: 0; }
 .val .bild { flex: 0 1 150px; min-height: 0; width: 100%; }
+.val.par { flex-basis: 160px; max-width: 340px; }
+.val.par .bild { flex: 1; }
+.val .text { display: grid; gap: 4px; }
+.val [data-niva='liten'] svg { scale: 0.5; }
 .val .namn { display: flex; align-items: center; gap: 8px; }
 .val .namn svg { width: 30px; height: 30px; }
-.val button:disabled { opacity: 0.3; filter: grayscale(1); }
+.val button:disabled .bild { filter: brightness(0); opacity: 0.3; }
+.val button:disabled { background: var(--bricka) !important; opacity: 0.6; }
 .val small { font-size: 17px; font-weight: 500; }
-.letar { width: 130px; height: 130px; animation: nosa 1.6s ease-in-out infinite; }
-@keyframes nosa { 0%, 100% { transform: translateX(-16px) rotate(-7deg); } 50% { transform: translateX(16px) rotate(7deg); } }
-.rad { max-width: 420px; padding: 14px 18px; background: var(--papper); border: 4px solid var(--ink); border-radius: 22px; }
+.letar { width: 170px; height: 170px; padding: 18px; border-radius: 34px; }
+.letar svg { animation: nosa 1.6s ease-in-out infinite; }
+@keyframes nosa { 0%, 100% { transform: translateX(-9px) rotate(-7deg); } 50% { transform: translateX(9px) rotate(7deg); } }
+.rad { max-width: 420px; padding: 14px 18px; border-radius: 22px; }
+
+/* Liggande telefon med webbläsarens fält kvar: bara runt 280 px på höjden. Bild och text sida vid sida. */
+@media (orientation: landscape) and (max-height: 430px) {
+  .sida { gap: 12px; padding-top: calc(env(safe-area-inset-top) + 12px); padding-bottom: calc(env(safe-area-inset-bottom) + 14px); }
+  .sida h1 { font-size: 26px; }
+  .sida p:not(.rad) { display: none; }
+  .ja { font-size: 23px; padding: 9px 32px; }
+  .val:not(.par) button { flex-direction: row; gap: 14px; padding: 12px 18px; }
+  .val:not(.par) button .bild { flex: 0 0 38%; align-self: stretch; }
+  .letar { width: 110px; height: 110px; padding: 12px; }
+}
 
 /* Kontrollen. Hela halvorna tar emot tryck, det som ritas ligger en bit in från kanten. */
-.kontroll { position: absolute; inset: 0; background-color: var(--farg); touch-action: none; }
+.kontroll { position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, var(--ljus), var(--farg) 85%); color: var(--ink); touch-action: none; }
 .halva { position: absolute; top: 0; bottom: 0; width: 50%; touch-action: none; }
 .vanster { left: 0; }
-.hoger { right: 0; display: flex; flex-direction: column; }
-.falt { flex: 1; position: relative; touch-action: none; }
-.falt .yta { position: absolute; inset: 9px; display: grid; place-content: center; border: 5px solid var(--ink); border-radius: 34px; background: #ffc933; }
-.hoger { padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 18px) 0; }
-.falt.hopp .yta { background: #fffaf0; }
-.falt svg { width: min(30vw, 32vh, 170px); height: auto; aspect-ratio: 1; }
-.falt.nere .yta { background: #fff; transform: scale(0.95); box-shadow: inset 0 0 0 9px var(--farg); }
-.ansikte { position: absolute; left: 50%; top: 50%; width: min(38vw, 46vh, 190px); aspect-ratio: 1; transform: translate(-50%, -50%); padding: 8px; background: var(--ljus); border: 5px solid var(--ink); border-radius: 50%; pointer-events: none; }
-.spak { position: absolute; width: 132px; height: 132px; margin: -66px; border: 5px solid var(--ink); border-radius: 50%; background: rgb(255 250 240 / 0.6); pointer-events: none; }
-.spak i { position: absolute; inset: 33px; border: 5px solid var(--ink); border-radius: 50%; background: var(--papper); }
-.meny { position: absolute; left: calc(env(safe-area-inset-left) + 18px); top: calc(env(safe-area-inset-top) + 18px); width: 54px; height: 54px; padding: 8px; border-radius: 50%; opacity: 0.75; }
-.paus { position: absolute; left: 50%; top: 50%; width: 130px; height: 130px; margin: -65px; padding: 22px; background: var(--papper); border: 5px solid var(--ink); border-radius: 50%; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .letar { animation: none; } }
+.hoger { right: 0; display: grid; place-items: center; padding: env(safe-area-inset-top) calc(env(safe-area-inset-right) + 8px) env(safe-area-inset-bottom) 0; }
+/* Två lika stora knappar som överlappar lite: hoppet snett under förmågan. Stående ligger de mer ovanför varandra. */
+.knappar { --d: min(26vw, 54dvh, 230px); --dx: 0.62; --dy: 0.62; position: relative; width: calc(var(--d) * (1 + var(--dx))); height: calc(var(--d) * (1 + var(--dy))); }
+@media (orientation: portrait) { .knappar { --d: min(36vw, 30dvh, 230px); --dx: 0.2; --dy: 0.86; } }
+.knappar.liten { --d: min(42vw, 72dvh, 300px); --dx: 0; --dy: 0; }
+.falt { position: absolute; width: var(--d); height: var(--d); display: grid; place-items: center; border-radius: 50%; pointer-events: none; }
+.falt.formaga { right: 0; top: 0; background: linear-gradient(#ffe07a, #f7b52a 60%); }
+.falt.hopp { left: 0; bottom: 0; }
+.falt svg { width: 58%; height: 58%; }
+.falt.nere { background: #fff3d6; transform: translateY(4px) scale(0.96); box-shadow: inset 0 0 0 8px var(--farg); }
+/* Styrspaken: mörk träplatta med fyra pilar och en kula. Den vilar i mitten och flyttar sig dit tummen landar. */
+.spak { position: absolute; left: 50%; top: 50%; width: min(44vw, 56dvh, 210px); aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; }
+.spak .platta { position: absolute; inset: 0; }
+.spak .kula { position: absolute; inset: 25%; padding: 5px; border-radius: 50%; background: var(--ljus); border: 4px solid var(--linje); box-shadow: 0 0 0 4px var(--ink); }
+.paus { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 12px); width: 68px; height: 68px; margin-left: -34px; padding: 13px; border-radius: 20px; pointer-events: none; }
+/* Hjälpen när det tar stopp: förmågan, stor och tydlig. */
+.paus.hjalp { --b: min(60vw, 60dvh); top: 50%; width: var(--b); height: var(--b); margin: calc(var(--b) / -2); padding: 26px; border-radius: 34px; animation: puls 1.6s ease-in-out infinite; }
+@keyframes puls { 50% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .letar svg { animation: none; } }

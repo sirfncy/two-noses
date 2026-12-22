@@ -4,7 +4,7 @@ import { HUNDAR } from '../src/karaktarer';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import { Varld } from '../src/regler/varld';
 
-const skapa = () => Varld.skapa([HUNDAR[0].kropp, HUNDAR[1].kropp]);
+const skapa = () => Varld.skapa(HUNDAR);
 const s = (d: Partial<Styrning>): Styrning => ({ ...STILLA, ...d });
 
 test('båda hundarna springer 7 m/s och svarar inom 50 ms', async () => {
@@ -18,7 +18,7 @@ test('båda hundarna springer 7 m/s och svarar inom 50 ms', async () => {
   v.hundar.forEach((h, i) => expect(h.z - z[i]).toBeCloseTo(INST.rorelse.fart / 2, 1));
 });
 
-test('hoppet är 1,6 m högt och 3 m långt för båda', async () => {
+test('båda hoppar 3 m långt, men den lilla hunden inte lika högt', async () => {
   const v = await skapa();
   for (let i = 0; i < 10; i++) v.steg([s({ z: -1 }), s({ z: -1 })]);
   const start = v.hundar.map((h) => h.z);
@@ -31,7 +31,8 @@ test('hoppet är 1,6 m högt och 3 m långt för båda', async () => {
     });
     v.steg([s({ z: -1 }), s({ z: -1 })]);
   }
-  topp.forEach((t) => expect(Math.abs(t - INST.rorelse.hopphojd)).toBeLessThan(0.08));
+  topp.forEach((t, i) => expect(Math.abs(t - HUNDAR[i].hopphojd)).toBeLessThan(0.08));
+  expect(HUNDAR[0].hopphojd).toBeLessThan(HUNDAR[1].hopphojd);
   langd.forEach((l) => expect(Math.abs(l - INST.rorelse.hopplangd)).toBeLessThan(0.25));
 });
 

@@ -9,7 +9,7 @@ mkdirSync(bilder, { recursive: true });
 const DEL = process.argv[2];
 let bas = process.argv[3], server;
 if (!bas) {
-  server = await preview({ preview: { port: { styrning: 4191, avbrott: 4192, reserv: 4193, matning: 4194, tidig: 4195 }[DEL], strictPort: true, host: '127.0.0.1' } });
+  server = await preview({ preview: { port: { styrning: 4191, avbrott: 4192, reserv: 4193, matning: 4194, tidig: 4195, dator: 4196, oppning: 4197, varld1: 4198 }[DEL], strictPort: true, host: '127.0.0.1' } });
   bas = server.resolvedUrls.local[0];
 }
 const chrome = await chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=user-gesture-required'] });
@@ -30,13 +30,18 @@ async function tills(f, ms = 20000) {
 const konsol = [];
 const lyssna = (sida, namn) => sida.on('pageerror', (e) => konsol.push(`${namn}: ${e.message}`));
 
-async function skarm(forbered) {
+/** Spelet börjar först när någon trycker på Start. */
+async function tryckStart(s) {
+  await s.click('#start button');
+  await s.waitForFunction(() => !document.querySelector('#start'));
+}
+async function skarm(forbered, sok = '?bana=yta') {
   const c = await chrome.newContext({ viewport: { width: 1920, height: 1080 } });
   const s = await c.newPage();
   lyssna(s, 'skärm');
   await forbered?.(s);
-  await s.goto(bas);
-  await s.waitForFunction(() => window.tvaNosar);
+  await s.goto(`${bas}${sok}`);
+  await tryckStart(s);
   return s;
 }
 async function telefon(forbered, liggande = false) {
@@ -118,10 +123,6 @@ const DELAR = {
     const hopp = (await hund(s, 1)).antalHopp - hopp0, f = (await hund(s, 0)).antalFormaga - f0;
     kolla('fem hopptryck med spaken nere ger fem hopp', hopp === 5, `${hopp}`);
     kolla('fem förmågetryck med tappade paket ger fem skall', f === 5, `${f}, ${(await hund(s, 0)).info.tappade} paket tappade`);
-    await s.click('#hjalp');
-    await vanta(300);
-    await s.screenshot({ path: `${bilder}10-hjalp.png` });
-    await s.click('dialog button');
     await s.keyboard.press('Digit0');
     await vanta(800);
     await s.screenshot({ path: `${bilder}9-info.png` });
@@ -176,8 +177,15 @@ const DELAR = {
     await s.waitForFunction(() => window.tvaNosar);
     ms = await tills(async () => (await hund(s, 0)).status === 'ansluten' && (await hund(s, 1)).status === 'ansluten', 40000);
     kolla('omladdad spelskärm får tillbaka båda telefonerna', ms !== null, `${Date.now() - t0} ms`);
+    await tryckStart(s);
 
-    await s.click('#hundar .hund:nth-child(2) button');
+    // Telefon b försvinner igen. Då går det att släppa hunden på spelskärmen, och b får veta det när den vaknar.
+    kolla('ingen telefonknapp under spelet', (await s.getByText('Telefoner', { exact: true }).count()) === 0);
+    const b2cdp = await kb.newCDPSession(b2);
+    await b2cdp.send('Debugger.enable');
+    await b2cdp.send('Debugger.pause');
+    await s.click('[data-slapp="1"]', { timeout: 10000 });
+    await b2cdp.send('Debugger.disable');
     kolla('den släppta telefonen får veta det', (await tills(() => b2.getByText('Hunden är ledig').isVisible())) !== null);
     await c.click('[data-hund="1"]', { timeout: 20000 });
     await c.click('[data-niva="stor"]');
@@ -206,6 +214,101 @@ const DELAR = {
     kolla('styrningen fungerar genom reserven', (await hund(s, 0)).x < x - 1);
   },
 
+  async dator() {
+    const s = await skarm();
+    await s.keyboard.down('KeyA');
+    await vanta(1300);
+    await s.keyboard.up('KeyA');
+    await vanta(900);
+    let [e, k] = [await hund(s, 0), await hund(s, 1)];
+    kolla('datorns hund följer den som styrs med tangenterna', e.x < -6 && Math.hypot(e.x - k.x, e.z - k.z) < 3.4, `${Math.hypot(e.x - k.x, e.z - k.z).toFixed(1)} m isär`);
+    kolla('QR-koden är borta när man spelar själv', !(await s.locator('#panel').isVisible()));
+    await s.screenshot({ path: `${bilder}11-dator.png` });
+    kolla('inga bilder eller namn på hundarna', (await s.locator('.robot, .hund').count()) === 0);
+    // En telefon tar datorns hund: datorn släpper den, eftersom tangenterna har Echo.
+    const t = await telefon();
+    await anslut(t, await s.evaluate(() => window.tvaNosar.adress), 1, 'stor');
+    kolla('en telefon går före datorn', (await tills(async () => (await s.evaluate(() => window.tvaNosar.dator)) === null && (await hund(s, 1)).status === 'ansluten')) !== null);
+    // En ensam telefon i trädgården: datorn tar den andra hunden, och spelet börjar efter en kort väntan.
+    const s2 = await skarm(undefined, '');
+    const t2 = await telefon();
+    await anslut(t2, await s2.evaluate(() => window.tvaNosar.adress), 1, 'stor');
+    kolla('datorn tar den lediga hunden', (await tills(() => s2.evaluate(() => window.tvaNosar.dator === 0))) !== null);
+    await s2.screenshot({ path: `${bilder}12-en-telefon.png` });
+    kolla('en telefon räcker för att börja', (await tills(() => s2.evaluate(() => window.tvaNosar.lage !== 'vantar'), 14000)) !== null);
+  },
+
+  // Öppningsscenen, rubriken, sparningen och att det går att hoppa över.
+  async oppning() {
+    const s = await skarm(undefined, '');
+    const lage = () => s.evaluate(() => window.tvaNosar.lage);
+    await vanta(700);
+    kolla('spelet väntar på minst en spelare', (await lage()) === 'vantar');
+    await s.screenshot({ path: `${bilder}20-vantar.png` });
+    await s.keyboard.press('KeyA');
+    kolla('öppningen börjar', (await tills(async () => (await lage()) === 'oppning')) !== null);
+    kolla('inga knappar eller texter i öppningen', !(await s.locator('button:visible').count()));
+    for (const t of [2.5, 5, 7.6, 9.6, 10.6, 12.4, 14.5, 15.8, 17.2]) {
+      await s.waitForFunction((t) => !window.tvaNosar.oppning || window.tvaNosar.oppning.t >= t, t, { timeout: 40000 });
+      await s.screenshot({ path: `${bilder}21-oppning-${String(t).padStart(4, '0')}.png` });
+    }
+    kolla('spelet börjar efter öppningen', (await tills(async () => (await lage()) === 'spel')) !== null);
+    await vanta(1200);
+    await s.screenshot({ path: `${bilder}22-rubrik.png` });
+    kolla('rubriken försvinner', (await tills(() => s.locator('#rubrik').isHidden(), 8000)) !== null);
+    // Hoppa till en senare scen, spara, ladda om: då börjar man där, utan öppning.
+    await s.keyboard.press('Digit0');
+    await s.locator('#scener button').nth(2).click();
+    await vanta(800);
+    await s.evaluate(() => { const v = window.tvaNosar.varld; v.handelser.push({ typ: 'skal', x: 0, y: 0, z: v.hundar[0].z }); });
+    await vanta(500);
+    const skal = await s.evaluate(() => window.tvaNosar.varld.skal);
+    await s.reload();
+    await tryckStart(s);
+    await s.keyboard.press('KeyA');
+    kolla('sparningen tar vid utan öppning', (await tills(async () => (await lage()) === 'spel')) !== null && skal > 0 && (await tills(() => s.evaluate((n) => window.tvaNosar.varld.skal === n, skal), 5000)) !== null, `skål ${skal}`);
+    const s2 = await skarm(undefined, '');
+    await s2.keyboard.press('KeyA');
+    await tills(() => s2.evaluate(() => window.tvaNosar.oppning?.t > 1));
+    await s2.keyboard.press('Space');
+    kolla('öppningen går att hoppa över med en knapp', (await tills(() => s2.evaluate(() => window.tvaNosar.lage === 'spel'), 3000)) !== null);
+  },
+
+  // Hela trädgården i det riktiga spelet: datorn har Kåda, testet spelar Echo.
+  async varld1() {
+    const s = await skarm(undefined, '');
+    await s.keyboard.press('KeyA');
+    await tills(() => s.evaluate(() => window.tvaNosar.oppning?.t > 1));
+    await s.keyboard.press('Space');
+    await tills(() => s.evaluate(() => window.tvaNosar.lage === 'spel'));
+    await s.locator('#rubrik').waitFor({ state: 'hidden' });
+    await s.evaluate(() => {
+      const { varld: v, Kompis } = window.tvaNosar, jag = new Kompis(true), steg = v.steg.bind(v);
+      v.steg = ([, dator]) => {
+        v.auto[0] = true;
+        let q = jag.las(v, 0);
+        const m = v.moment();
+        if (m && !q.x && !q.z && !q.formaga && !q.hallerFormaga && !v.humla.flyger && v.hundar[0].z > m.z + 6) q = { ...q, z: -1, x: Math.max(-1, Math.min(1, -v.hundar[0].x * 0.4)) };
+        steg([q, dator]);
+      };
+    });
+    let sist = '', lagst = 999, flest = 0, n = 0;
+    const t0 = Date.now(), klar = await tills(async () => {
+      const q = await s.evaluate(() => ({ m: window.tvaNosar.varld.moment()?.id, klar: window.tvaNosar.varld.klar, ...window.tvaNosar.info() }));
+      if (q.fps) lagst = Math.min(lagst, q.fps);
+      flest = Math.max(flest, q.calls);
+      if (q.m && q.m !== sist) {
+        sist = q.m;
+        await vanta(900);
+        await s.screenshot({ path: `${bilder}30-${String(n++).padStart(2, '0')}-${q.m}.png` });
+      }
+      return q.klar;
+    }, 170000);
+    kolla('datorn och en spelare klarar hela trädgården', klar !== null, `${((Date.now() - t0) / 1000).toFixed(0)} s, sist ${sist}, lägst ${lagst} bilder/s, flest ${flest} ritanrop`);
+    kolla('slutbilden visas', (await tills(() => s.locator('#slut').isVisible(), 12000)) !== null);
+    await s.screenshot({ path: `${bilder}31-slut.png` });
+  },
+
   // Telefonen skannar innan spelskärmen är framme, till exempel medan datorn laddar om sidan.
   async tidig() {
     const s = await skarm();
@@ -215,7 +318,7 @@ const DELAR = {
     await a.goto(adress);
     await vanta(3000);
     const t0 = Date.now();
-    await s.goto(bas);
+    await s.goto(`${bas}?bana=yta`);
     await s.waitForFunction(() => window.tvaNosar);
     await a.click('.ja');
     await a.click('[data-hund="0"]', { timeout: 20000 });

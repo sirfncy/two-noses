@@ -1,6 +1,7 @@
-import { ansikte, form, greppBild, hoppBild, formagaBild, saknasBild, tass } from '../bilder';
+import { ansikte, form, greppBild, saknasBild, tass } from '../bilder';
 import { HUNDAR } from '../karaktarer';
 import { Klient, type KlientLage } from '../natverk/klient';
+import type { Ikon } from '../natverk/protokoll';
 import { arRumskod, slumpkod } from '../natverk/rum';
 import type { HundNr, Niva } from '../regler/platser';
 import { hallVaken, vackLjud } from './ljud';
@@ -38,7 +39,7 @@ const tryck = (q: string, f: (b: HTMLElement) => void) =>
       }),
   );
 
-if (!arRumskod(kod)) sida(`<div class="stor-bild">${saknasBild}</div><h1>Skanna koden på tv:n</h1>`);
+if (!arRumskod(kod)) sida(`<div class="stor-bild bricka">${saknasBild}</div><h1>Skanna koden på tv:n</h1>`);
 else borja();
 
 function borja() {
@@ -47,7 +48,7 @@ function borja() {
   let hund: HundNr | null = null; // vald hund, väntar på nivå
   let platta: ReturnType<typeof byggPlatta> | null = null;
   let plattaFor = '';
-  let ikon: 'spel' | 'paus' = 'spel';
+  let ikon: Ikon = 'spel';
 
   const klient = new Klient(kod, hamtaNyckel(), (l) => {
     lage = l;
@@ -65,17 +66,14 @@ function borja() {
       if (platta && plattaFor === n) return;
       plattaFor = n;
       const l = lage;
-      platta = byggPlatta(vy, HUNDAR[l.hund], l.niva, klient, () => nivaval(l.hund, (v) => {
-        plattaFor = '';
-        klient.bytNiva(v);
-      }));
+      platta = byggPlatta(vy, HUNDAR[l.hund], l.niva, klient);
       platta.ikon(ikon);
       return;
     }
     platta = null;
     if (!sett) {
       if (!vy.querySelector('.grepp')) {
-        sida(`<h1>Tummarna på varsin sida</h1><div class="stor-bild grepp">${greppBild}</div><p>Titta på tv:n. Ett skal med bra grepp hjälper små händer.</p><button class="ja">Nu kör vi!</button>`);
+        sida(`<h1>Tummarna på varsin sida</h1><div class="stor-bild bricka grepp">${greppBild}</div><p>Titta på tv:n. Ett skal med bra grepp hjälper små händer.</p><button class="ja">Nu kör vi!</button>`);
         tryck('.ja', () => {
           sett = true;
           rita();
@@ -92,21 +90,19 @@ function borja() {
         hund = Number(b.dataset.hund) as HundNr;
         rita();
       });
-    } else if (lage.typ === 'fullt') sida(`<div class="val" style="flex:0 1 160px">${HUNDAR.map((k) => ansikte(k)).join('')}</div><h1>Båda hundarna är tagna</h1><p>Tryck Byt telefon på tv:n för att släppa in den här.</p>`);
+    } else if (lage.typ === 'fullt') sida(`<div class="val par">${HUNDAR.map((k) => `<div class="bild">${ansikte(k)}</div>`).join('')}</div><h1>Båda hundarna är tagna</h1><p>Tryck Byt telefon på tv:n för att släppa in den här.</p>`);
     else if (lage.typ === 'slappt') {
-      sida(`<div class="stor-bild">${saknasBild}</div><h1>Hunden är ledig</h1><button class="ja">Var med igen</button>`);
+      sida(`<div class="stor-bild bricka">${saknasBild}</div><h1>Hunden är ledig</h1><button class="ja">Var med igen</button>`);
       tryck('.ja', () => klient.hej());
     } else
-      sida(`<div class="letar">${ansikte(HUNDAR[0])}</div><h1>Letar efter spelet</h1>${lage.rad ? '<p class="rad">Är telefonen på samma wifi som tv:n? Byt från gästnät och stäng av VPN. Se också Hjälp på tv:n.</p>' : ''}`);
+      sida(`<div class="letar bricka">${ansikte(HUNDAR[0])}</div><h1>Letar efter spelet</h1>${lage.rad ? '<p class="rad tra">Är telefonen på samma wifi som tv:n? Byt från gästnät och stäng av VPN.</p>' : ''}`);
   }
 
   function nivaval(h: HundNr, valt: (n: Niva) => void) {
     platta = null;
     Object.assign(klient.styr, { x: 0, z: 0, haller: false });
-    const k = HUNDAR[h], bild = formagaBild(k);
-    const tassar = (st: number) => `<div class="bild" style="display:grid;place-items:center"><div style="width:${st}%">${tass}</div></div>`;
-    sida(`<h1>Liten eller stor tass?</h1><div class="val"><button data-niva="liten" style="background:${k.ljusFarg}">${tassar(38)}Liten tass<small>En knapp, från 3 år</small></button><button data-niva="stor" style="background:${k.ljusFarg}">${tassar(80)}Stor tass<small>Två knappar</small></button></div>
-      <div style="display:flex;gap:60px;height:44px"><div style="width:44px">${bild}</div><div style="width:44px">${hoppBild}</div></div>`);
+    const k = HUNDAR[h], kort = (n: Niva, namn: string, text: string) => `<button data-niva="${n}" style="background:${k.ljusFarg}"><div class="bild">${tass}</div><span class="text">${namn}<small>${text}</small></span></button>`;
+    sida(`<h1>Liten eller stor tass?</h1><div class="val">${kort('liten', 'Liten tass', 'En knapp, från 3 år')}${kort('stor', 'Stor tass', 'Två knappar')}</div>`);
     tryck('[data-niva]', (b) => valt(b.dataset.niva as Niva));
   }
   rita();
