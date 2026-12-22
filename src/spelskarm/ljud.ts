@@ -1,4 +1,4 @@
-import { koppla, runt, type Sa, slingorna, spela } from './inspelat';
+import { forbered, koppla, runt, type Sa, slingorna, spela } from './inspelat';
 import type { Underlag } from './underlag';
 
 /** Alla ljud utom musiken. De som finns inspelade ligger i `inspelat.ts`, resten skapas här. Vad som låter när något händer i reglerna står i `handelseljud.ts`. */
@@ -208,6 +208,7 @@ export const ljud = {
   motor,
   /** Fåglar, vind och annat som hör till platsen, svagt bakom musiken. Anropas i varje bild. hors är falskt i menyer och paus, och då tystnar allt som går runt. */
   miljo: (miljo: string, hors: boolean) => {
+    forbered(miljo);
     slingorna(hors ? 1 : 0);
     if (!hors) return;
     const q = (platsen = BAKGRUND[miljo]), t = ctx?.currentTime ?? 0;

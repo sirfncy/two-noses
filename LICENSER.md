@@ -26,12 +26,14 @@ Enskilda klipp ur datasetet [FSD50K](https://zenodo.org/records/4060432), som an
 
 | Ljud i spelet | Inspelning | Av |
 | --- | --- | --- |
-| skall-liten | [a small dog is barking.wav](https://freesound.org/people/blukotek/sounds/424958/) | blukotek |
+| skall-liten, eko | [a small dog is barking.wav](https://freesound.org/people/blukotek/sounds/424958/) | blukotek |
 | skall-stor | [DogBarks01.wav](https://freesound.org/people/nickyg11p/sounds/390805/) | nickyg11p |
 | yl-liten | [Dog Pitiful Howl and Bark](https://freesound.org/people/Jace/sounds/155317/) | Jace |
 | yl-liten | [Dog Extended Howl.wav](https://freesound.org/people/Jace/sounds/155315/) | Jace |
 | yl-stor | [basset\_hound-howl.mp3](https://freesound.org/people/mpfeiffer/sounds/115423/) | mpfeiffer |
 | snus | [Dog Sniffing.wav](https://freesound.org/people/esperri/sounds/118965/) | esperri |
+| skaka | [Birds flap.mp3](https://freesound.org/people/Kamyarbb/sounds/146328/) | Kamyarbb |
+| skaka, vingar | [Fabric Flap.wav](https://freesound.org/people/akennedybrewer/sounds/389170/) | akennedybrewer |
 | tass-gras | [Pasos Tierra.wav](https://freesound.org/people/Camilo_Vargas13/sounds/429802/) | Camilo\_Vargas13 |
 | tass-jord | [Running in place Dirt Tennis Shoes.wav](https://freesound.org/people/worthahep88/sounds/319224/) | worthahep88 |
 | tass-tra | [wood\_02c\_socks\_run.wav](https://freesound.org/people/sturmankin/sounds/273394/) | sturmankin |
@@ -40,7 +42,10 @@ Enskilda klipp ur datasetet [FSD50K](https://zenodo.org/records/4060432), som an
 | tass-vatten | [Head dunk into bathtub\_big water splash.wav](https://freesound.org/people/tlcolbe/sounds/406665/) | tlcolbe |
 | tass-vatten | [Head dunk into bathtub\_water splashes up at end.wav](https://freesound.org/people/tlcolbe/sounds/406667/) | tlcolbe |
 | tass-vatten | [Head dunk into bathtub\_medium water splash.wav](https://freesound.org/people/tlcolbe/sounds/406668/) | tlcolbe |
+| tass-sand | [Gravel/Sand Walking 2](https://freesound.org/people/Cornwallis89/sounds/244591/) | Cornwallis89 |
 | tass-lov | [Arch Leaf.wav](https://freesound.org/people/bsumusictech/sounds/62591/) | bsumusictech |
+| plums-liten | [Water Splash](https://freesound.org/people/alegemaate/sounds/364700/) | alegemaate |
+| plums-liten | [Splash\_001.wav](https://freesound.org/people/jamesabels/sounds/166969/) | jamesabels |
 | plums-stor | [120115\_03 stones drop bath.WAV](https://freesound.org/people/toiletrolltube/sounds/174795/) | toiletrolltube |
 | plums-stor | [Water splash](https://freesound.org/people/nilbul/sounds/404829/) | nilbul |
 | plask | [water splashing](https://freesound.org/people/ssierra1202/sounds/391943/) | ssierra1202 |
@@ -73,6 +78,7 @@ Enskilda klipp ur datasetet [FSD50K](https://zenodo.org/records/4060432), som an
 | gris | [Pig - Grunt 3 - 96kHz.wav](https://freesound.org/people/JarredGibb/sounds/233171/) | JarredGibb |
 | gris | [Pig - Snort 5 - 96kHz.wav](https://freesound.org/people/JarredGibb/sounds/233162/) | JarredGibb |
 | ko | [Cow moos](https://freesound.org/people/josephsardin/sounds/177253/) | josephsardin |
+| uggla | [owl.wav](https://freesound.org/people/Anthousai/sounds/398734/) | Anthousai |
 | fagel | [great\_tit.wav](https://freesound.org/people/isbeorn/sounds/429156/) | isbeorn |
 | fagel | [''' 3.wav](https://freesound.org/people/ReadeOnly/sounds/47605/) | ReadeOnly |
 | fagel | [''' 4.wav](https://freesound.org/people/ReadeOnly/sounds/47606/) | ReadeOnly |
@@ -88,6 +94,11 @@ Enskilda klipp ur datasetet [FSD50K](https://zenodo.org/records/4060432), som an
 | miljo-tradgard | [bird\_2.wav](https://freesound.org/people/0b111/sounds/431748/) | 0b111 |
 | miljo-aker | [Evening Chorus.m4a](https://freesound.org/people/zoefitzgerald/sounds/431895/) | zoefitzgerald |
 | miljo-aker | [january birds yorkshire.wav](https://freesound.org/people/cybergrrl/sounds/334520/) | cybergrrl |
+| miljo-natt | [CricketFallEveningNov2011.wav](https://freesound.org/people/kvgarlic/sounds/134772/) | kvgarlic |
+| miljo-natt | [Night Ambiance - 44.1k, 16-Bit Depth.aif](https://freesound.org/people/DidntGoToFilmSchool/sounds/248103/) | DidntGoToFilmSchool |
+| miljo-hav | [sink\_washbasin\_faucet\_hydrophone05.wav](https://freesound.org/people/SwampCommand/sounds/190918/) | SwampCommand |
+| miljo-fabrik | [Power hammer - Billeter Klunz 50kg - Exhaust vent run](https://freesound.org/people/ldezem/sounds/386354/) | ldezem |
+| miljo-vind | [Calm Wind](https://freesound.org/people/Equality_X12/sounds/350578/) | Equality\_X12 |
 | studs | [guitar-twang-muted-a.wav](https://freesound.org/people/JoostDev/sounds/340293/) | JoostDev |
 | svep | [Clean Whoosh Sound](https://freesound.org/people/qubodup/sounds/60013/) | qubodup |
 | svep | [swosh windy 36.flac](https://freesound.org/people/qubodup/sounds/60023/) | qubodup |
@@ -99,7 +110,7 @@ Enskilda klipp ur datasetet [FSD50K](https://zenodo.org/records/4060432), som an
 | klafs, pumpa | [splatter.wav](https://freesound.org/people/MattLeschuck/sounds/402402/) | MattLeschuck |
 | klafs, pumpa | [splat.ogg](https://freesound.org/people/gprosser/sounds/360942/) | gprosser |
 | skal-duns | [Horse Gallop - Loopable.mp3](https://freesound.org/people/HebronTheatre/sounds/197212/) | HebronTheatre |
-| skal-duns | [Hollow\_Thuds\_Many.wav](https://freesound.org/people/mickyman5000/sounds/340567/) | mickyman5000 |
+| skal-duns, snoras | [Hollow\_Thuds\_Many.wav](https://freesound.org/people/mickyman5000/sounds/340567/) | mickyman5000 |
 | mums | [MASCAR\_MANZANA.wav](https://freesound.org/people/SAUL92/sounds/365009/) | SAUL92 |
 | mums | [Carrot Crunching.wav](https://freesound.org/people/Leafs67/sounds/379343/) | Leafs67 |
 | mums | [Eating.aif](https://freesound.org/people/SilverIllusionist/sounds/411170/) | SilverIllusionist |
@@ -111,6 +122,47 @@ Enskilda klipp ur datasetet [FSD50K](https://zenodo.org/records/4060432), som an
 | lucka | [Trash Can Lid](https://freesound.org/people/dauser/sounds/254982/) | dauser |
 | klick | [Click](https://freesound.org/people/michorvath/sounds/414763/) | michorvath |
 | klick | [Surround\_Sound\_Speaker\_Turn\_On.wav](https://freesound.org/people/mickyman5000/sounds/340084/) | mickyman5000 |
+| band | [Power hammer - Billeter Klunz 50kg - Flat belt drive cycle loop](https://freesound.org/people/ldezem/sounds/386376/) | ldezem |
+| hicka | [hiccups.wav](https://freesound.org/people/UncleSigmund/sounds/38615/) | UncleSigmund |
+| tass-sno | [Foley Snow Footsteps .wav](https://freesound.org/people/jamesrodavidson/sounds/187381/) | jamesrodavidson |
+| tass-sno, slade, snoras | [Walk Snow](https://freesound.org/people/alegemaate/sounds/231852/) | alegemaate |
+| is-knak | [Ice 1](https://freesound.org/people/JarredGibb/sounds/263905/) | JarredGibb |
+| is-knak | [Ice Crack 8.wav](https://freesound.org/people/ecfike/sounds/177214/) | ecfike |
+| is-klirr | [breaking glass.wav](https://freesound.org/people/Spankous/sounds/245410/) | Spankous |
+| is-klirr | [glass-shattering\_04.ogg](https://freesound.org/people/C_Rogers/sounds/203372/) | C\_Rogers |
+| is-klirr | [Shattering Glass.wav](https://freesound.org/people/krnash/sounds/389804/) | krnash |
+| bjallror | [Sleigh\_Bells\_fast.wav](https://freesound.org/people/jcdecha/sounds/235465/) | jcdecha |
+| bjallror | [Sleigh Bells](https://freesound.org/people/Zott820/sounds/261006/) | Zott820 |
+| raket-start | [Fire -massive no cracking.wav](https://freesound.org/people/Aegersum/sounds/387924/) | Aegersum |
+| surr, miljo-kontor | [Computer Hum.mp3](https://freesound.org/people/bmusic92/sounds/232935/) | bmusic92 |
+| snark | [Ronquido.wav](https://freesound.org/people/amorralteixe/sounds/238358/) | amorralteixe |
+| vagor | [sea 02.wav](https://freesound.org/people/hmilleo/sounds/425073/) | hmilleo |
+| anga | [Ironer Steam](https://freesound.org/people/BEDEEN/sounds/425046/) | BEDEEN |
+| anga | [Steam iron.wav](https://freesound.org/people/dersinnsspace/sounds/424971/) | dersinnsspace |
+| ding | [ding.wav](https://freesound.org/people/Dr.%20Macak/sounds/434627/) | Dr. Macak |
+| ding | [Restaurant Bell.mp3](https://freesound.org/people/Diego25/sounds/394625/) | Diego25 |
+| hjul | [Skateboard Drive And Wooden Ramp.wav](https://freesound.org/people/tjandrasounds/sounds/196702/) | tjandrasounds |
+| hjul | [Skateboard\_Fahren\_Kurz.wav](https://freesound.org/people/mbezzola/sounds/105053/) | mbezzola |
+| flakt, miljo-kontor | [Fan.wav](https://freesound.org/people/kretopi/sounds/406448/) | kretopi |
+| haft | [staple gun shooting.wav](https://freesound.org/people/aerror/sounds/328768/) | aerror |
+| tangenter, miljo-kontor | [Mechanical Keyboard](https://freesound.org/people/greenvwbeetle/sounds/423648/) | greenvwbeetle |
+| hissping | [Elevator Arrives](https://freesound.org/people/LanDub/sounds/182878/) | LanDub |
+| persienn | [Slider door.wav](https://freesound.org/people/thegoose09/sounds/125394/) | thegoose09 |
+| telefon | [Ringtone: 1960s office phone](https://freesound.org/people/knufds/sounds/345805/) | knufds |
+| skratt | [Young Female Child Laughing](https://freesound.org/people/kim.headlee/sounds/184616/) | kim.headlee |
+| skratt | [LKF10.wav](https://freesound.org/people/kim.headlee/sounds/184618/) | kim.headlee |
+| slade | [Pincel en lienzo](https://freesound.org/people/Pipe98x/sounds/409608/) | Pipe98x |
+| snoras | [fotsteg i djupsnö 1.wav](https://freesound.org/people/Ryding/sounds/94322/) | Ryding |
+| rep-knak | [Rubber squeeze 8.wav](https://freesound.org/people/Adam_N/sounds/330247/) | Adam\_N |
+| miljo-kontor | [Laptop Keyboard](https://freesound.org/people/rylandbrooks/sounds/387930/) | rylandbrooks |
+
+### CC0 1.0 via Wikimedia Commons
+
+Licensen står på filens sida. Licens: https://creativecommons.org/publicdomain/zero/1.0/.
+
+| Ljud i spelet | Inspelning | Av |
+| --- | --- | --- |
+| mas | [XC707075 - European Herring Gull - Larus argentatus.mp3](https://commons.wikimedia.org/wiki/File:XC707075_-_European_Herring_Gull_-_Larus_argentatus.mp3) | Sonothèque ADVL |
 
 ### Public domain, PDSounds.org via Wikimedia Commons
 
@@ -122,10 +174,22 @@ Släppta fria av upphovsmännen. Det står på varje fils sida.
 | sten-rullar | [Grinding and tapping ro.ogg](https://commons.wikimedia.org/wiki/File:Grinding_and_tapping_ro.ogg) | stilgar |
 | humla | [Hummel bee.ogg](https://commons.wikimedia.org/wiki/File:Hummel_bee.ogg) | soerena |
 | miljo-tradgard | [Dove cooing.ogg](https://commons.wikimedia.org/wiki/File:Dove_cooing.ogg) | mary905 |
+| miljo-fabrik | [Dishwasher end droning hissing humming.ogg](https://commons.wikimedia.org/wiki/File:Dishwasher_end_droning_hissing_humming.ogg) | stephan |
 | studs | [Deep twang of loose bow string.ogg](https://commons.wikimedia.org/wiki/File:Deep_twang_of_loose_bow_string.ogg) | stephan |
 | plopp | [Mouth pop.ogg](https://commons.wikimedia.org/wiki/File:Mouth_pop.ogg) | cori |
-| godis | [Chiming pottery.ogg](https://commons.wikimedia.org/wiki/File:Chiming_pottery.ogg) | stephan |
+| godis, ekolod | [Chiming pottery.ogg](https://commons.wikimedia.org/wiki/File:Chiming_pottery.ogg) | stephan |
 | las | [Springlocked cellar door.ogg](https://commons.wikimedia.org/wiki/File:Springlocked_cellar_door.ogg) | stephan |
+| press | [Hydraulic lift down.ogg](https://commons.wikimedia.org/wiki/File:Hydraulic_lift_down.ogg) | stephan |
+| rap | [Burp.ogg](https://commons.wikimedia.org/wiki/File:Burp.ogg) | ezwa |
+| kex | [Eating potato snacks.ogg](https://commons.wikimedia.org/wiki/File:Eating_potato_snacks.ogg) | russiandoll |
+| mas | [Gull 2.ogg](https://commons.wikimedia.org/wiki/File:Gull_2.ogg) | avphillips |
+| kugg | [Wound up toy pedalling.ogg](https://commons.wikimedia.org/wiki/File:Wound_up_toy_pedalling.ogg) | stephan |
+| kugg | [Clock ticking.ogg](https://commons.wikimedia.org/wiki/File:Clock_ticking.ogg) | natalie |
+| skrivare | [Inkjet printer on and off.ogg](https://commons.wikimedia.org/wiki/File:Inkjet_printer_on_and_off.ogg) | stephan |
+| papper, miljo-kontor | [Book paper pages assorted.ogg](https://commons.wikimedia.org/wiki/File:Book_paper_pages_assorted.ogg) | stephan |
+| bok | [Softcover books dropped.ogg](https://commons.wikimedia.org/wiki/File:Softcover_books_dropped.ogg) | stilgar |
+| slade, snoras | [Pouring particles like grain.ogg](https://commons.wikimedia.org/wiki/File:Pouring_particles_like_grain.ogg) | stephan |
+| miljo-stad | [Bird sings in the morning with cars in the background.ogg](https://commons.wikimedia.org/wiki/File:Bird_sings_in_the_morning_with_cars_in_the_background.ogg) | ezwa |
 
 ### Public domain, US National Park Service
 
@@ -135,4 +199,13 @@ Fria enligt [Yellowstones ljudbibliotek](https://www.nps.gov/yell/learn/photosmu
 | --- | --- | --- |
 | yl-stor | [nri-WolfDENA.mp3](https://www.nps.gov/subjects/sound/sounds-wolf.htm) | National Park Service |
 | miljo-tradgard | [yell-YELLDawnChorus.mp3](https://www.nps.gov/yell/learn/photosmultimedia/sounds-dawnchorus.htm) | National Park Service (Jennifer Jerrett) |
-| miljo-aker | [yell-040201LowerGeyserBasinWindInTreesBinaural01011.mp3](https://www.nps.gov/yell/learn/photosmultimedia/sounds-soundscapes.htm) | National Park Service (Peter Comley) |
+| miljo-aker, miljo-vind | [yell-040201LowerGeyserBasinWindInTreesBinaural01011.mp3](https://www.nps.gov/yell/learn/photosmultimedia/sounds-soundscapes.htm) | National Park Service (Peter Comley) |
+| val | [Humpback\_whale\_song\_-\_outboard\_23Oct00-0909.mp3](https://www.nps.gov/glba/learn/nature/upload/Humpback_whale_song_-_outboard_23Oct00-0909.mp3) | National Park Service (Glacier Bay) |
+
+### Public domain, NASA
+
+NASA:s eget material är i allmänhet fritt enligt [deras riktlinjer](https://www.nasa.gov/nasa-brand-center/images-and-media/), som vill att NASA nämns som källa. NASA står inte bakom spelet.
+
+| Ljud i spelet | Inspelning | Av |
+| --- | --- | --- |
+| raket-start, raket | [KSC-20260401-AU-LMM01-0001-Artemis\_II\_Live\_Launch\_Coverage\_Pad\_CS2~128k.m4a](https://images.nasa.gov/details/KSC-20260401-AU-LMM01-0001-Artemis_II_Live_Launch_Coverage_Pad_CS2) | NASA/Lorne Mathre |
