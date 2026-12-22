@@ -4,11 +4,12 @@ import { vrid } from '../regler/maskiner';
 import type { HundLage, Varld } from '../regler/varld';
 import { farga, ihop, kantad, malat, ror, sak, slump, svarv, utanSkugga } from './former';
 import { akning, blanda, klam, mjuk, type Nyckel, type P3 } from './kameravag';
-import { brus, ljud, tonen } from './ljud';
+import { spela } from './inspelat';
+import { ljud, tonen } from './ljud';
 import { braken, nattstam, type G } from './skogsform';
 import { Rok } from './rok';
 import { ihopLys, Klunga, LJUS, ljusfront, skenet, type Kalla, type Plats } from './skogsljus';
-import { glas } from './skogsljud';
+import { glas, hoar } from './skogsljud';
 import { skogsfarg } from './skogsmark';
 import { svampform } from './svampar';
 import type { Varldsvy } from './varldsvy';
@@ -234,14 +235,14 @@ export class Skogsankomst implements Framkomst {
   }
   private ljuden() {
     const liten = this.vem(0), stor = this.vem(1), gny = (hz: number, om = 0) => tonen(hz, hz * 0.72, 0.26, { typ: 'sine', styrka: 0.09, om });
-    [0.3, 0.72, 1.12].forEach((s, i) => this.en(`smyg${i}`, s, () => brus(0.09, 1500, 0.13)));
-    this.en('knak', KNAK, () => (ljud.knak(1), brus(0.05, 2600, 0.5), this.stank(0.8, 0.1, 31.72, '#b08a72', 5, 0.035)));
+    this.en('knak', KNAK, () => (spela('tra-knak', { styrka: 0.46, fart: 1.35 }) || ljud.knak(1), this.stank(0.8, 0.1, 31.72, '#b08a72', 5, 0.035)));
+    // Någon stor svarar långt inne i skogen.
+    this.en('hoar', GOMMER, () => hoar(0, 0, 0.6, 0.2, 1000));
     this.en('gny', GOMMER + 0.3, () => (gny(720), gny(660, 0.3)));
     this.en('skall', SKALL, () => (ljud.skall(true, 0, 0.55), this.skall(liten)));
     STORA.forEach(([x, z, s, tid, ton], i) => this.en(`tand${i}`, tid, () => (glas(ton, 0, i < 3 ? 0.17 : 0.12, 1), i < 3 && tonen(130 * (1 + i * 0.12), 196, 0.4, { typ: 'sine', styrka: 0.08 }), this.stank(x, 0.86 * s, z, '#b8fff4', i < 3 ? 12 : 7, 0.045))));
     this.en('glad', FRAM + 0.95, () => (ljud.skall(false, 0, 0.5), this.skall(stor)));
     this.en('glad2', SPRINGER - 0.05, () => (ljud.skall(true, 0, 0.6), this.skall(liten)));
-    for (let i = 0; i < 17; i++) this.en(`tass${i}`, SPRINGER + 0.15 + i * 0.29, ljud.steg);
     [8, 10, 12].forEach((ton, i) => this.en(`vag${i}`, 6.15 + i * 0.2, () => glas(ton, 0, 0.07, 1.2)));
   }
 }

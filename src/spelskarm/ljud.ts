@@ -198,6 +198,7 @@ const riktigt = (namn: string, o: Sa, annars: () => unknown) => void (spela(namn
 const BAKGRUND: Record<string, { namn: string; styrka: number; djur?: string; ofta?: number; vatten?: number }> = {
   tradgard: { namn: 'miljo-tradgard', styrka: 0.13, djur: 'fagel', ofta: 9, vatten: 0.16 },
   aker: { namn: 'miljo-aker', styrka: 0.15, djur: 'fagel', ofta: 13, vatten: 0.16 },
+  skog: { namn: 'miljo-natt', styrka: 0.16, vatten: 0.1 },
 };
 let platsen: (typeof BAKGRUND)[string] | undefined, djurTid = 0;
 

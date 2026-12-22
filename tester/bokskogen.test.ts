@@ -6,6 +6,9 @@ import { GREN, iSkogen, langsVagen, type StamLage } from '../src/regler/skogen';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
 import { bokskogen, SKOGEN } from '../src/varldar/bokskogen';
+import ankomstkod from '../src/spelskarm/skogsankomst.ts?raw';
+import ljudkod from '../src/spelskarm/skogsljud.ts?raw';
+import resekod from '../src/spelskarm/skogsresan.ts?raw';
 import { mot, spelare, stall } from './spela';
 
 const { skapa, vidSkal } = spelare(bokskogen);
@@ -304,4 +307,11 @@ test('inget block sticker upp ur marken där hundarna ska gå, och öarna räcke
   const mark = bokskogen.block.filter((b) => b.typ === 'mark');
   expect(mark.map((b) => b.topp)).toEqual(mark.map(() => 0));
   expect(Math.min(...mark.map((b) => b.z - b.d / 2))).toBeLessThan(bokskogen.zMin);
+});
+
+test('varje inspelning som skogen och scenen dit ber om finns', () => {
+  const namnen = new Set(Object.keys(import.meta.glob('../src/ljud/effekter/*.m4a', { query: '?url' })).map((f) => f.replace(/^.*\/|(-\d+)?\.m4a$/g, '')));
+  const bett = [...[ljudkod, resekod, ankomstkod].join('\n').matchAll(/(?:spela|runt|finns)\('([a-z-]+)'|\['([a-z-]+)', [\d.]/g)].map((m) => m[1] ?? m[2]);
+  expect(bett.length).toBeGreaterThan(40);
+  expect([...new Set(bett)].filter((n) => !namnen.has(n))).toEqual([]);
 });

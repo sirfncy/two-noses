@@ -4,6 +4,7 @@ import type { Varld } from '../regler/varld';
 import { notform } from './ankomst';
 import { angsblomma, boll, BRUS, farga, glsl, ihop, malat, malatMaterial, pa, sak, slump, stra, tiden, utanSkugga } from './former';
 import { figur, Rorelse } from './hund';
+import { spela } from './inspelat';
 import { akning, blanda, blanda3, klam, mellan, mjuk, type Nyckel, type P3 } from './kameravag';
 import { brus, ljud, tonen } from './ljud';
 import { Halvor } from './pumphalvor';
@@ -180,7 +181,9 @@ export class Skogsresan implements Resa {
       let mest = -1e9;
       f.huvud.traverse((o) => { if (!(o instanceof THREE.Mesh) || o.userData.kontur || o.parent !== f.huvud || mest > -1e9) return; const a = o.geometry.attributes.position; for (let n = 0; n < a.count; n++) { v.fromBufferAttribute(a, n); if (Math.abs(v.x) < 0.09 && v.y > oy - ny + 0.07 && v.z < oz - nz + 0.03 && v.dot(ut) > mest) (mest = v.dot(ut)), pann.copy(v); } });
       const nos: Faste = { p: new THREE.Vector3(0, k.figur.nos[1] - ny + 0.01, k.figur.nos[2] - nz + 0.13), n: new THREE.Vector3(0, 0.12, 1).normalize() };
-      return { k, f, ror: new Rorelse(f, k.ansikte.oron === 'hangande', i), p: q.clone(), luft: false, nos, panna: { p: pann.addScaledVector(ut, 0.07), n: ut } as Faste };
+      const ror = new Rorelse(f, k.ansikte.oron === 'hangande', i);
+      ror.tass = (styrka) => ljud.tass(this.t < GAR[0] + 0.6 ? 'gras' : 'lov', k.storlek === 'liten', styrka);
+      return { k, f, ror, p: q.clone(), luft: false, nos, panna: { p: pann.addScaledVector(ut, 0.07), n: ut } as Faste };
     });
     for (let i = 0; i < 2; i++) {
       const g = sak(karnan(), 0.03);
@@ -304,7 +307,7 @@ export class Skogsresan implements Resa {
       if (nu.hopp) plats.y += nu.hopp * 4 * q * (1 - q);
       const langd = Math.hypot(plats.x - fore.x, plats.z - fore.z), hoppar = aktiv && !!nu.hopp, gar = aktiv && !nu.hopp && langd > 1e-4 && langd < 0.5;
       d.p.copy(plats);
-      if (d.luft && !hoppar) ljud.duns(i ? 0.24 : 0.12);
+      if (d.luft && !hoppar) ljud.duns(i ? 0.24 : 0.12, 'tass-gras');
       d.luft = hoppar;
       const mal = nu.vrid && hoppar ? blanda(...nu.vrid, mjuk(q, 0.05, 0.95)) : gar ? Math.atan2(plats.x - fore.x, plats.z - fore.z) : t < BILD.solen ? ATER[i] : t < VANDER[i] ? SOLEN : P + (i ? 0.15 : -0.2);
       if (t >= BILD.solen && t - dt < BILD.solen) f.g.rotation.y = SOLEN;
@@ -407,19 +410,19 @@ export class Skogsresan implements Resa {
   }
 
   private ljuden() {
-    const [liten, stor] = this.hundar, plopp = (hz: number, om = 0) => (tonen(hz, hz * 2.3, 0.09, { typ: 'sine', styrka: 0.24, om }), brus(0.03, 2600, 0.2, om));
-    for (let i = 0; i < 9; i++) this.en(`mums${i}`, 0.12 + i * 0.2, () => (brus(0.05, i % 2 ? 1500 : 850, 0.3), tonen(i % 2 ? 250 : 150, i % 2 ? 170 : 100, 0.06, { typ: 'sine', styrka: 0.1 })));
+    const [liten, stor] = this.hundar, plopp = (hz: number) => spela('plopp', { styrka: 0.34, fart: hz / 220 }) || (tonen(hz, hz * 2.3, 0.09, { typ: 'sine', styrka: 0.24 }), brus(0.03, 2600, 0.2));
+    // De tuggar i otakt, den lilla ljusare och till vänster.
+    for (let i = 0; i < 9; i++) this.en(`mums${i}`, 0.12 + i * 0.21, () => spela('mums', { styrka: 0.32, fart: i % 2 ? 1.2 : 0.86, pan: i % 2 ? -0.3 : 0.3 }) || (brus(0.05, i % 2 ? 1500 : 850, 0.3), tonen(i % 2 ? 250 : 150, i % 2 ? 170 : 100, 0.06, { typ: 'sine', styrka: 0.1 })));
     this.en('upp', UPP, () => plopp(330));
     this.en('upp2', UPP + 0.12, () => plopp(210));
-    this.en('andas', NYSER - 0.6, () => [0, 0.2, 0.36].forEach((om) => brus(0.12, 3000, 0.12, om)));
+    this.en('andas', NYSER - 0.6, () => [0, 0.2, 0.36].forEach((om) => ljud.snus(om)));
     this.en('nyser', NYSER, () => (liten.ror.skall(), brus(0.2, 5200, 0.5), tonen(980, 420, 0.16, { typ: 'sawtooth', styrka: 0.09 }), tonen(700, 1500, 0.4, { typ: 'sine', styrka: 0.05, om: 0.06 })));
     this.en('landar', LANDAR, () => (plopp(420), tonen(180, 90, 0.12, { typ: 'sine', styrka: 0.26 })));
     this.en('voff', 4.3, () => (ljud.skall(true, 0, 0.5), liten.ror.skall()));
     this.en('nere', NERE - 1.4, () => [196, 247, 294].forEach((h, i) => tonen(h, h, 2.2, { typ: 'sine', styrka: 0.05, om: i * 0.25, ren: true })));
     this.en('vissling', VISSLAR, () => ljud.vissling(0, 1.1));
-    TAPPAR.forEach((s, i) => this.en(`tapp${i}`, s + 0.5, () => ljud.duns(0.1)));
+    TAPPAR.forEach((s, i) => this.en(`tapp${i}`, s + 0.5, () => ljud.steg('gras', 0.16)));
     this.en('voff2', 8.55, () => (ljud.skall(false, 0, 0.35), stor.ror.skall()));
-    for (let i = 0; i < 8; i++) this.en(`tass${i}`, 9.1 + i * 0.24, ljud.steg);
   }
   stang() {
     this.fram?.stang();
