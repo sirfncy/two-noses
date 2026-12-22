@@ -80,17 +80,17 @@ export function ravinen(vy: Varldsvy, ljus: Sken) {
   vy.rot.add(grupp);
 
   // Kronorna: på stammarna runt gläntan, nere i ravinen och på andra sidan.
-  const FARG = ['#ffffff', '#e2f4ea', '#c9e6e4', '#b4d9d6'].map((f) => new THREE.Color(f)), kronor: Plats[] = [], krona = (x: number, y: number, z: number, r: number, n: number) => kronor.push({ x, y, z, s: r, vrid: slump(n, 5) * 6, hojd: 0.72 + slump(n, 6) * 0.2, farg: FARG[n % 4], vaken: 0 });
+  const FARG = ['#ffffff', '#e2f4ea', '#c9e6e4', '#b4d9d6'].map((f) => new THREE.Color(f)), kronor: Plats[] = [], langtUt: Plats[] = [], krona = (till: Plats[], x: number, y: number, z: number, r: number, n: number) => till.push({ x, y, z, s: r, vrid: slump(n, 5) * 6, hojd: 0.72 + slump(n, 6) * 0.2, farg: FARG[n % 4], vaken: 0 });
   let n = 0;
   // En krona på varje stam, och skogen fortsätter långt ut åt sidorna.
-  for (const q of STAMMARNA) if (q.z < -272) krona(q.x + Math.sign(q.x) * 0.6, 12.6 + slump(n, 2) * 1.6 - (q.z < -424 ? 1.2 : 0), q.z, 2.5 + q.r * 0.9 + slump(n, 4) * 1.1, n++);
-  for (const [z0, z1] of [[-284, -329], [-408, -434]]) for (let z = z0; z > z1; z -= 7.5) for (const s of [-1, 1]) for (let rad = 0; rad < 8; rad++) { const k = n++; krona(s * (33 + rad * 9.5 + slump(k, 1) * 5), 11 + slump(k, 2) * 3, z - slump(k, 3) * 6, 5.4 + slump(k, 4) * 2.2, k); }
+  for (const q of STAMMARNA) if (q.z < -272) krona(kronor, q.x + Math.sign(q.x) * 0.6, 12.6 + slump(n, 2) * 1.6 - (q.z < -424 ? 1.2 : 0), q.z, 2.5 + q.r * 0.9 + slump(n, 4) * 1.1, n++);
+  for (const [z0, z1] of [[-284, -329], [-408, -434]]) for (let z = z0; z > z1; z -= 7.5) for (const s of [-1, 1]) for (let rad = 0; rad < 8; rad++) { const k = n++; krona(langtUt, s * (33 + rad * 9.5 + slump(k, 1) * 5), 11 + slump(k, 2) * 3, z - slump(k, 3) * 6, 5.4 + slump(k, 4) * 2.2, k); }
   const nere: Plats[] = [];
   for (let i = 0; i < 190; i++) {
     const k = n++, x = (slump(k, 1) - 0.5) * 2 * 100, z = -338 - slump(k, 2) * 60, d = Math.abs(z - floden(x));
     if (d > 9.5) nere.push({ x, y: -10.5 + Math.min(7, (d - 9) * 0.36) + slump(k, 3) * 2.4, z, s: 3.8 + slump(k, 4) * 2.8, vrid: k, hojd: 0.72 + slump(k, 6) * 0.2, farg: FARG[k % 4], vaken: 0 });
   }
-  const vit = ['#ffffff', '#ffffff', '#ffffff'], kron = new Klunga(vy, lovtuva(1, 3, vit, 1, 3), kronor, 0.075, { material: lovverket }), dal = new Klunga(vy, lovtuva(1, 7, vit, 1, 2), nere, 0.075, { material: lovverket });
+  const vit = ['#ffffff', '#ffffff', '#ffffff'], [kron, sidor] = [kronor, langtUt].map((q, i) => new Klunga(vy, lovtuva(1, 3, vit, 1, 3 - i), q, 0.075, { material: lovverket })), dal = new Klunga(vy, lovtuva(1, 7, vit, 1, 2), nere, 0.075, { material: lovverket });
 
   // Svampar på hyllorna, två och två, som lyktor längs klipporna.
   const lysande: Plats[] = [], hyllan = (x: number, z: number, y: number, s: number, k: number) => { lysande.push({ x, y, z, s, vrid: k, luta: 0.12, vaken: 1 }); if (k % 2 < 1) ljus.ny({ x, y: y + s * 0.7, z, r: 0, gloria: 2.6 * s, farg: '#4ff0dc', styrka: 0.75 }); };
@@ -101,11 +101,11 @@ export function ravinen(vy: Varldsvy, ljus: Sken) {
   const hylla = new Klunga(vy, svampform(0.62, { langd: 0.5, enkel: true }), lysande, 0.03);
 
   vy.uppdatera.push(() => {
-    const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, u = iSkogen(vy.v).uggla, luft = u.lage === 'vaknar' || u.lage === 'flyger', syns = z < -262;
-    grupp.visible = z < -285;
-    kron.g.visible = hylla.g.visible = dal.g.visible = false;
-    if (syns) kron.rita(z, {}, luft || z < -400 ? 130 : 62, luft ? 90 : 34);
-    if (luft) dal.rita(z, {}, 130, 110);
-    if (grupp.visible) hylla.rita(z, {}, luft ? 130 : 62, luft ? 90 : 34);
+    const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, u = iSkogen(vy.v).uggla, uppe = u.lage === 'flyger' && u.t > 2;
+    // Djupet syns först när kameran lyfter över kanten.
+    grupp.visible = uppe || z < -400;
+    for (const k of [kron, sidor, dal, hylla]) k.g.visible = false;
+    if (uppe || z < -245) kron.rita(z, {}, uppe ? 130 : 46, uppe ? 90 : 16);
+    if (uppe) sidor.rita(z, {}, 130, 90), dal.rita(z, {}, 130, 110), hylla.rita(z, {}, 130, 90);
   });
 }

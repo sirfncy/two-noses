@@ -214,9 +214,9 @@ function badden(vy: Varldsvy, ljus: Sken) {
 
 /** Svamparna i Kådas päls. De sitter på ryggen, följer med i varje steg och lyser upp hela vägen runt omkring. */
 export function palsen(vy: Varldsvy, ljus: Sken) {
-  const s = iSkogen(vy.v), i = vy.v.med('klibb'), form = vaken(svampform(1, { kupol: 0.85, platt: 2.2, langd: 1.5, stam: [0.24, 0.3], ton: GUL, prickar: 5, varv: 12, fot: '#e8c98a' }), 1), g = new THREE.Group();
+  const s = iSkogen(vy.v), i = vy.v.med('klibb'), platser: Plats[] = [], storlek: number[] = [];
   const kalla: Kalla = ljus.ny({ x: 0, y: 0, z: 0, golv: 0, r: S.ljus, gloria: 1.5, farg: LJUS.kada, lampa: 5 });
-  let vaxt = s.ljus ? 9 : 0, satt = false;
+  let vaxt = s.ljus ? 9 : 0, klunga: Klunga | null = null;
   vy.uppdatera.push((_, dt) => {
     vaxt = s.ljus ? vaxt + dt : 0;
     const h = vy.v.hundar[i];
@@ -226,31 +226,27 @@ export function palsen(vy: Varldsvy, ljus: Sken) {
   });
   return (bild: Bilden, t: number) => {
     const { kropp } = bild.hundar[i].f;
-    if (!satt) {
-      satt = true;
-      const box = new THREE.Box3().setFromBufferAttribute((kropp.children[0] as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute), matt = new THREE.Vector3(), mitt = box.getCenter(new THREE.Vector3());
-      box.getSize(matt);
-      const y0 = (kropp.children[0] as THREE.Mesh).position.y, strale = new THREE.Raycaster(), mesh = new THREE.Mesh((kropp.children[0] as THREE.Mesh).geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    if (!klunga) {
+      const ryggen = kropp.children[0] as THREE.Mesh, box = new THREE.Box3().setFromBufferAttribute(ryggen.geometry.attributes.position as THREE.BufferAttribute), matt = box.getSize(new THREE.Vector3()), mitt = box.getCenter(new THREE.Vector3());
+      const strale = new THREE.Raycaster(), mesh = new THREE.Mesh(ryggen.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
       // Fäst där ryggen är: rakt ner från ovan, tills strålen träffar pälsen.
-      ([[0.02, -0.34, 1], [-0.16, -0.2, 0.8], [0.17, -0.12, 0.9], [0.02, -0.03, 1.15], [-0.2, 0.06, 0.75], [0.2, 0.12, 0.7], [-0.05, 0.18, 0.85], [0.1, -0.42, 0.7], [-0.12, -0.44, 0.65]] as const).forEach(([dx, dz, st], n) => {
+      ([[0.02, -0.34, 1], [-0.16, -0.2, 0.8], [0.17, -0.12, 0.9], [0.02, -0.03, 1.15], [-0.2, 0.06, 0.75], [0.2, 0.12, 0.7], [-0.05, 0.18, 0.85], [0.1, -0.42, 0.7], [-0.12, -0.44, 0.65]] as const).forEach(([dx, dz, st]) => {
         const o = new THREE.Vector3(mitt.x + dx * matt.x * 1.1, box.max.y + 1, mitt.z + dz * matt.z * 0.78);
         strale.set(o, new THREE.Vector3(0, -1, 0));
         const [t0] = strale.intersectObject(mesh);
         if (!t0) return;
-        const m = new THREE.Group(), q = sak(form, 0.14, lysmalat), st_ = 0.1 * st;
-        q.scale.setScalar(st_);
-        q.position.y = st_ * 1.1;
-        m.add(q);
-        m.position.set(o.x, t0.point.y + y0, o.z);
-        m.rotation.set(dz * 0.5, 0, -dx * 1.6);
-        m.userData.nr = n;
-        g.add(m);
+        platser.push({ x: o.x, y: t0.point.y + ryggen.position.y, z: o.z, s: 0, luta: dz * 0.5, rull: -dx * 1.6, vaken: 1 });
+        storlek.push(0.1 * st);
       });
-      kropp.add(g);
       mesh.material.dispose();
+      klunga = new Klunga(vy, svampform(1, { kupol: 0.85, platt: 2.2, langd: 1.5, stam: [0.24, 0.3], ton: GUL, prickar: 5, varv: 12, fot: '#e8c98a' }).translate(0, 1.1, 0) as G, platser, 0.14);
+      klunga.g.matrixAutoUpdate = false;
     }
-    g.visible = vaxt > 0;
-    for (const m of g.children) { const q = klam((vaxt - (m.userData.nr as number) * 0.07) / 0.3), w = q < 1 ? q * (1 + Math.sin(q * P) * 0.6) : 1; m.scale.setScalar(Math.max(0.001, w * (1 + 0.05 * Math.sin(t * 4 + (m.userData.nr as number))))); }
+    platser.forEach((q, n) => { const k = klam((vaxt - n * 0.07) / 0.3); q.s = storlek[n] * (k < 1 ? k * (1 + Math.sin(k * P) * 0.6) : 1) * (1 + 0.05 * Math.sin(t * 4 + n)); });
+    // De följer kroppen men hör till världen, så att de inte följer med till nästa kapitel.
+    kropp.updateWorldMatrix(true, false);
+    klunga.g.matrix.copy(kropp.matrixWorld);
+    klunga.rita(0);
   };
 }
 

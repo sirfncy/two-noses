@@ -63,5 +63,7 @@ export function skogsfilmen(vy: Varldsvy, { scen, kam, sol, luft }: Bilden) {
   const uppe = u.lage === 'vaknar' ? 0 : styr;
   dimma.nara.value = dis.near = dis.near + (48 - dis.near) * uppe;
   dimma.langt.value = dis.far = dis.far + (150 - dis.far) * uppe;
-  if (uppe > 0) for (const q of vy.bitar) if (q.z > -445 && Math.abs(q.z - z) < 90) (q.g.visible = true), q.klipp?.(z + 46, z - 92, z - 64, z - 27, z + 46);
+  // Bakåt tittar kameran bara mitt i turen, när månen står bakom henne.
+  const bak = u.lage === 'flyger' && t > 7 && t < 14.5 ? 90 : 34;
+  if (uppe > 0) for (const q of vy.bitar) if (q.z > -445 && q.z - z < bak && z - q.z < 90) (q.g.visible = true), q.klipp?.(z + 46, z - 92, z - 64, z - 27, z + 46);
 }

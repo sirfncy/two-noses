@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Klot } from '../karaktarer/typ';
 import { GREN, iSkogen, mjukt } from '../regler/skogen';
 import { SKOGEN } from '../varldar/bokskogen';
-import { boll, glsl, ihop, malatMaterial, pa, ring, sak, slump, utanSkugga } from './former';
+import { boll, glsl, ihop, kantad, malatMaterial, pa, ring, sak, slump, utanSkugga } from './former';
 import { klotfalt, mala, nat, ruta } from './mjuk';
 import { tassmarke } from './ringar';
 import { ihopLys, Klunga, lys, lysmalat, vaken, type Plats, type Sken } from './skogsljus';
@@ -152,7 +152,7 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
 
   // Grenen som hundarna åker på, med lianerna som hon tar i.
   const grenen = new THREE.Group();
-  grenen.add(sak(rotform([[-2.5, 0.05, 0.1], [-1.4, -0.02, -0.04], [0, -0.03, 0.05], [1.4, -0.02, -0.05], [2.45, 0.08, 0.06]], (t) => 0.25 - 0.05 * Math.abs(t - 0.5), { n: 18, sidor: 9, fro: 9, mossa: 0.5, ton: '#a08e7c' }), 0.05), ...[[-2.35, 0.35], [2.3, -0.5], [0.05, 0.2]].map(([x, v], i) => sak(ihop([-1, 0, 1].map((k) => tvasidig(boklov(0.6, LOV[(k + i + 3) % 3], 0.18)).rotateX(-0.3).rotateY(v + k * 0.9).translate(x + k * 0.18, 0.24, 0.12))), 0)));
+  grenen.add(sak(ihop([kantad(rotform([[-2.5, 0.05, 0.1], [-1.4, -0.02, -0.04], [0, -0.03, 0.05], [1.4, -0.02, -0.05], [2.45, 0.08, 0.06]], (t) => 0.25 - 0.05 * Math.abs(t - 0.5), { n: 18, sidor: 9, fro: 9, mossa: 0.5, ton: '#a08e7c' })), ...[[-2.35, 0.35], [2.3, -0.5], [0.05, 0.2]].flatMap(([x, v], i) => [-1, 0, 1].map((k) => kantad(tvasidig(boklov(0.6, LOV[(k + i + 3) % 3], 0.18)).rotateX(-0.3).rotateY(v + k * 0.9).translate(x + k * 0.18, 0.24, 0.12), 0)))]), 0.05));
   vy.rot.add(grenen);
   const lianer = new Strangar(vy, 2, 26, 6, (_k, i, j) => new THREE.Color(['#5d8f7c', '#79ad8f'][(i + j) % 5 ? 0 : 1]), { kant: 0.035 });
 
@@ -217,12 +217,12 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
       rulla = -u.gung.a * 0.5 * klam(k / 3);
       C.set(u.x, u.y + 0.3 + GREN.lina + 3.3, u.z);
       if (lage === 'hemma') {
-        // Hon släpper grenen och seglar hem i en vid båge över havet.
+        // Hon släpper grenen, tar i och flyger rakt ut över havet, tills hon bara är en liten skugga i gryningen.
         const p = mjukVagen(klam((u.t - 0.25) / 9.5)), q = mjukVagen(klam((u.t + 0.05) / 9.5));
         C.set(p[0], p[1], p[2]);
         vrid = blanda(P, Math.atan2(q[0] - p[0], q[2] - p[2]), mjukt(klam(u.t / 1.4)));
         if (vrid < 0) vrid += 2 * P;
-        rulla = 0.42 * mjukt(klam((u.t - 1.4) / 1.5));
+        rulla = -0.3 * mjukt(klam((u.t - 2) / 2));
       }
       nick = -pitch * 0.86;
       yaw = lage === 'flyger' ? 0.4 * Math.sin(k * 0.5) * klam(k - 2.4) : 0;
@@ -339,4 +339,4 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
   return { grenen, ansiktet, nu };
 }
 const [, HX, , HZ] = SKOGEN.uggla.flyg.at(-1)!;
-const hemvag = new THREE.CatmullRomCurve3([[HX, GREN.lina + 3.6, HZ], [HX - 0.4, 8.8, HZ - 10], [HX - 3.5, 8.2, HZ - 24], [HX - 12, 7.4, HZ - 37], [HX - 27, 8.4, HZ - 44], [HX - 46, 11, HZ - 36], [HX - 62, 15, HZ - 12]].map((p) => new THREE.Vector3(...(p as P3))), false, 'centripetal');
+const hemvag = new THREE.CatmullRomCurve3([[0, 0, 0], [1.4, 0.7, 10], [5.5, 0.6, 32], [11, 1.4, 58], [20, 3, 86], [33, 4.8, 112], [53, 6.4, 134], [80, 7.4, 148], [110, 8, 154]].map(([x, y, z]) => [HX + x, GREN.lina + 3.6 + y, HZ - z]).map((p) => new THREE.Vector3(...(p as P3))), false, 'centripetal');

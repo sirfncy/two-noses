@@ -12,6 +12,8 @@ export class Strangar {
   private a = new THREE.Vector3();
   private b = new THREE.Vector3();
   private f = new THREE.Vector3();
+  /** Var varje rör ligger, från det bortersta till det närmaste. */
+  private z: [bortre: number, hitre: number][] = [];
 
   /** `antal` rör med `ringar` ringar längs och `sidor` hörn runt om. farg ger färgen i rör k, ring i. */
   constructor(vy: Varldsvy, readonly antal: number, readonly ringar: number, private sidor: number, farg: (k: number, i: number, j: number) => THREE.Color, { kant = 0.03, skugga = true, material = malat as THREE.Material, egna = {} as Record<string, (k: number, i: number) => number> } = {}) {
@@ -32,12 +34,15 @@ export class Strangar {
     kropp.frustumCulled = linje.frustumCulled = false;
     this.g.add(kropp, linje);
     vy.rot.add(this.g);
+    // De som ligger bakom kameran eller långt bort ritas inte.
+    vy.uppdatera.push(() => { const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2; kropp.visible = linje.visible = this.z.some(([bortre, hitre]) => bortre < z + 22 && hitre > z - 62); });
   }
 
   /** Lägger rör k längs punkterna. r är tjockleken i varje ring. */
   satt(k: number, p: readonly (readonly [number, number, number])[], r: (i: number) => number) {
     const { ringar: n, sidor: m, a, b, f } = this;
     a.set(0.03, 0.02, 1);
+    this.z[k] = [Math.min(...p.map((q) => q[2])), Math.max(...p.map((q) => q[2]))];
     for (let i = 0; i < n; i++) {
       const u = p[Math.min(n - 1, i + 1)], w = p[Math.max(0, i - 1)], c = p[i], rr = r(i);
       f.set(u[0] - w[0], u[1] - w[1], u[2] - w[2]).normalize();
