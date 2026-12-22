@@ -28,7 +28,19 @@ interface Klipp { b: AudioBuffer; niva: number }
 let ctx: AudioContext | null = null, ut: AudioNode;
 const bank = new Map<string, Klipp[]>(), senast = new Map<string, number>(), bestallda = new Set<string>();
 /** Ljud som går runt och börjar om, som en bäck eller en motor, och hur många sekunder ett varv är. Filen börjar KANT före varvet och slutar strax efter det, så att skarven inte hörs. */
-const VARV: Record<string, number> = { porla: 12, fors: 8, 'motor-gang': 2.49971, humla: 2.0032, 'miljo-tradgard': 19.45, 'miljo-aker': 20 }, KANT = 0.12;
+export const VARV: Record<string, number> = {
+  porla: 12, fors: 8, 'motor-gang': 2.49971, humla: 2.0032, vagor: 12.3, band: 6.88236, kugg: 4, slade: 6, raket: 6, surr: 6, hjul: 4, flakt: 4,
+  'miljo-tradgard': 19.45, 'miljo-aker': 20, 'miljo-natt': 20, 'miljo-hav': 22, 'miljo-fabrik': 19.65, 'miljo-vind': 22, 'miljo-kontor': 20, 'miljo-stad': 20.5,
+}, KANT = 0.12;
+/** Ljud som bara hörs i ett kapitel, eller i scenen före det. De hämtas först när det kapitlet byggs, så att spelet startar lika fort hur många kapitel det än har. */
+export const KAPITLETS: Record<string, string[]> = {
+  skog: ['uggla', 'vingar', 'snark', 'eko'],
+  hav: ['ekolod', 'plums-liten', 'tass-sand', 'mas', 'vagor', 'val'],
+  fabrik: ['band', 'press', 'hicka', 'rap', 'kex', 'skaka', 'anga', 'ding', 'kugg'],
+  fjall: ['tass-sno', 'slade', 'is-knak', 'is-klirr', 'snoras', 'rep-knak', 'bjallror'],
+  rymd: ['tass-sand', 'raket-start', 'raket', 'surr'],
+  kontor: ['hjul', 'flakt', 'skrivare', 'haft', 'tangenter', 'hissping', 'papper', 'persienn', 'bok', 'telefon', 'skratt'],
+};
 /** Filerna till varje ljud, i ordning. */
 const namnen = new Map<string, string[]>();
 for (const [vag, url] of Object.entries(FILER).sort(([a], [b]) => (a < b ? -1 : 1))) {
@@ -36,14 +48,21 @@ for (const [vag, url] of Object.entries(FILER).sort(([a], [b]) => (a < b ? -1 : 
   namnen.set(namn, [...(namnen.get(namn) ?? []), url]);
 }
 
-/** Kopplas till ljudet vid första trycket, och hämtar då allt i bakgrunden. Det som hörs oftast kommer först. Bakgrundsljuden hämtas först när de behövs. */
+/** Kopplas till ljudet vid första trycket, och hämtar då allt i bakgrunden. Det som hörs oftast kommer först. Bakgrundsljuden och kapitlens egna ljud hämtas först när de behövs. */
 export function koppla(c: AudioContext, till: AudioNode) {
   if (ctx) return;
   (ctx = c), (ut = till);
   const forst = ['klick', 'skall', 'yl', 'tass', 'godis', 'sten', 'plums', 'grav'], tur = (n: string) => { const i = forst.findIndex((f) => n.startsWith(f)); return i < 0 ? 99 : i; };
-  const ko = [...namnen.keys()].filter((n) => !n.startsWith('miljo-')).sort((a, b) => tur(a) - tur(b));
+  const egna = new Set(Object.values(KAPITLETS).flat()), ko = [...namnen.keys()].filter((n) => !n.startsWith('miljo-') && !egna.has(n)).sort((a, b) => tur(a) - tur(b));
   const nasta = async () => { for (let n; (n = ko.shift()); ) await hamta(n); };
   for (let i = 0; i < 5; i++) void nasta();
+}
+let miljon = '';
+/** Hämtar ljuden som hör till kapitlet. Anropas i varje bild, även medan scenen före kapitlet pågår. */
+export function forbered(miljo: string) {
+  if (!ctx || miljo === miljon) return;
+  miljon = miljo;
+  for (const n of KAPITLETS[miljo] ?? []) void hamta(n);
 }
 async function hamta(namn: string) {
   if (!ctx || bestallda.has(namn)) return;
@@ -86,6 +105,7 @@ export function fran(sida: number, f: () => unknown) {
 /** Spelar en av varianterna. Svarar nej om ljudet inte finns. */
 export function spela(namn: string, { styrka = 1, om = 0, fart = 1, pan = hall, slump = 0.05, nr, fran = 0, langd, dovt }: Sa = {}): boolean {
   const v = bank.get(namn);
+  if (!v) void hamta(namn); // Ett ljud från ett annat kapitel: då finns det till nästa gång.
   if (!v || ctx?.state !== 'running') return false;
   let i = nr ?? Math.floor(Math.random() * v.length);
   if (nr === undefined && i === senast.get(namn)) i++;

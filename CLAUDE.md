@@ -106,7 +106,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 
 ## Ett nytt kapitel
 
-Banan i `src/varldar/`, reglerna i `src/regler/` och bilden i `src/spelskarm/` får egna filer. I de gemensamma filerna läggs bara en rad till på varje ställe: `KAPITEL` i `src/varldar/index.ts`, `miljo` i `bana.ts`, `LANDSKAP` i `landskap.ts`, `KAPITELVYER` i `kapitelvy.ts`, `RESOR` i `main.ts`, `BILDER` i `tester/e2e/kapitelbilder.mjs`, `varld3` och så vidare i `tester/e2e/telefoner.mjs` och `kor.mjs`. Kapitlet före får rätt `nasta`.
+Banan i `src/varldar/`, reglerna i `src/regler/` och bilden i `src/spelskarm/` får egna filer. I de gemensamma filerna läggs bara en rad till på varje ställe: `KAPITEL` i `src/varldar/index.ts`, `miljo` i `bana.ts`, `LANDSKAP` i `landskap.ts`, `KAPITELVYER` i `kapitelvy.ts`, `RESOR` i `main.ts`, `BILDER` i `tester/e2e/kapitelbilder.mjs`, `varld3` och så vidare i `tester/e2e/telefoner.mjs` och `kor.mjs`. Kapitlet före får rätt `nasta`. Ljuden: `KAPITLETS` i `inspelat.ts` (inspelningar som bara hörs i kapitlet, de hämtas när det byggs), `BAKGRUND` i `ljud.ts` och `MARKEN` i `underlag.ts`. En slinga behöver sin exakta längd i `VARV`.
 
 ## Kommandon
 
