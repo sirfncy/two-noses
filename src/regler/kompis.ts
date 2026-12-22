@@ -56,10 +56,13 @@ export class Kompis {
   /** Hur länge spelaren har varit nära en skål som ingen har druckit ur, och hur länge till kompisen är sugen på att dricka med vännen. */
   private vidSkal = 0;
   private torst = 0;
+  /** Skålen den själv drack ur senast. Den vänder inte tillbaka dit för att vännen dricker en gång till, annars lockar två kompisar tillbaka varandra om och om igen. */
+  private druckit = -1;
   /** Till vattenskålen på samma ö, när spelaren just har druckit ur den eller har varit nära den en stund. */
   private torstig(v: Varld, i: 0 | 1): Mal | null {
     const jag = v.hundar[i], van = v.hundar[i ? 0 : 1], pa = (b: { x: number; z: number; b: number; d: number }, q: { x: number; z: number }) => Math.abs(q.x - b.x) < b.b / 2 && Math.abs(q.z - b.z) < b.d / 2;
-    this.torst = jag.dricker ? 0 : van.dricker && jag.skal !== van.skal ? steg(K.torstig) : this.torst - 1;
+    if (jag.dricker) this.druckit = jag.skal;
+    this.torst = jag.dricker || van.skal === this.druckit ? 0 : van.dricker && jag.skal !== van.skal ? steg(K.torstig) : this.torst - 1;
     const n = jag.ombord || jag.bubbla ? -1 : v.bana.skalar.findIndex((s, n) => (n > v.skal || (this.torst > 0 && van.skal === n)) && jag.skal !== n && Math.abs(jag.y - s.y) < 1.2 && v.bana.block.some((b) => b.typ === 'mark' && pa(b, jag) && pa(b, { x: skalX(s), z: s.z })));
     if (n < 0) return (this.vidSkal = 0), null;
     const s = v.bana.skalar[n], x = skalX(s), avst = (q: { x: number; z: number }) => Math.hypot(q.x - x, q.z - s.z), r = v.typer[i].kropp.radie;
