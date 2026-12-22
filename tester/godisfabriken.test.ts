@@ -5,6 +5,7 @@ import { fabrik } from '../src/regler/fabriken';
 import { Kompis } from '../src/regler/kompis';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Sparat, Varld } from '../src/regler/varld';
+import { LJUD } from '../src/spelskarm/fabriksljud';
 import { godisfabriken as bana } from '../src/varldar/godisfabriken';
 import { medKompis, mot, spelare, stall } from './spela';
 
@@ -453,3 +454,16 @@ test('inget låser sig: hur hundarna än har irrat runt går det att klara reste
     expect({ n, klar: v.klar, moment: v.moment()?.id, lage: v.klar ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map(Math.round).join()) }).toEqual({ n, klar: true, moment: undefined, lage: 0 });
   }
 }, 60000);
+
+test('varje händelse i fabriken låter, och alla inspelningar som behövs finns', () => {
+  const regler = Object.values(import.meta.glob('../src/regler/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>).join('\n');
+  const typer = new Set([...regler.matchAll(/'fabrik:([a-z]+)'/g)].map((m) => m[1])), namn = new Set(Object.keys(import.meta.glob('../src/ljud/effekter/*.m4a', { query: '?url' })).map((f) => f.replace(/^.*\/|(-\d+)?\.m4a$/g, '')));
+  // När tratten har kallat klart händer inget som ska höras.
+  typer.delete('tyst');
+  expect([...typer].filter((t) => !LJUD[t])).toEqual([]);
+  expect(Object.keys(LJUD).filter((t) => !typer.has(t))).toEqual([]);
+  const laten = Object.values(LJUD).flatMap((f) => [0, 1].map((nr) => f!({ nr }, 2)));
+  expect(laten.flatMap((q) => (q.in ?? []).map(([n]) => n)).filter((n) => !namn.has(n))).toEqual([]);
+  // Saknas en inspelning ska något annat låta i stället.
+  expect(laten.filter((q) => !q.ton && !q.annars).length).toBe(0);
+});

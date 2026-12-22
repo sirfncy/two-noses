@@ -39,6 +39,6 @@ export const fabrikvy: Kapitelvy = {
   block: (_vy: Varldsvy, _q: Block) => true,
   hyss: trampolin,
   sak: kassen,
-  handelse: (vy, h, liten) => fabrikshandelse(vy, h, liten, ring),
+  handelse: (vy, h) => fabrikshandelse(vy, h, ring),
   kamera: (v: Varld) => maskinkamera(fabrik(v), (v.hundar[0].z + v.hundar[1].z) / 2),
 };

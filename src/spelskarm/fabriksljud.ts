@@ -1,7 +1,8 @@
 import { fabrik } from '../regler/fabriken';
 import type { Handelse } from '../regler/varld';
-import { brus, ljud, tonen } from './ljud';
 import type { Superring } from './degrumsvy';
+import { type Later, type Rad, spelaLater } from './handelseljud';
+import { brus, ljud, tonen } from './ljud';
 import type { Vy } from './vy';
 
 /** Ljuden i Godisfabriken, och det som pudrar, stänker och skakar i bilden när något händer. */
@@ -11,110 +12,116 @@ const sinus = (fran: number, till: number, langd: number, styrka = 0.2, om = 0) 
 const kling = (hz: number, om = 0, styrka = 0.14) => (sinus(hz, hz, 0.42, styrka, om), sinus(hz * 2.76, hz * 2.7, 0.14, styrka * 0.35, om));
 const ackord = (toner: number[], om = 0, steg = 0.08, styrka = 0.14) => toner.forEach((q, i) => kling(q, om + i * steg, styrka));
 /** Något blött och mjukt som landar, till exempel deg. */
-const klafs = (styrka = 1, om = 0) => (brus(0.16, 760, 0.6 * styrka, om), brus(0.1, 1900, 0.28 * styrka, om + 0.03), sinus(210, 74, 0.2, 0.34 * styrka, om), sinus(330, 520, 0.07, 0.12 * styrka, om + 0.13));
+const klafs = (styrka = 1, om = 0) => (brus(0.16, 760, 0.6 * styrka, om), brus(0.1, 1900, 0.28 * styrka, om + 0.03));
 /** Ett mjukt plopp, som en marshmallow. */
 const plopp = (hojd = 1, om = 0, styrka = 0.2) => sinus(260 * hojd, 520 * hojd, 0.08, styrka, om);
 /** Ett kex som krasar. */
 const kras = (n: number, om = 0) => { for (let i = 0; i < n; i++) brus(0.035, slumpa(2300, 5200), 0.5, om + i * 0.028 + Math.random() * 0.02); };
+/** Flera likadana efter varandra: hur lång tid efter händelsen var och en kommer. */
+const rad = (namn: string, styrka: number, tider: number[], fart = (_i: number) => 1): Rad[] => tider.map((om, i): Rad => [namn, styrka, om, { fart: fart(i) }]);
 /** Ett steg i en skala där allt låter bra ihop. */
 const skala = (n: number, bas = 392) => bas * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19][Math.max(0, n) % 9] / 12);
 /** Rapen: en djup röst som fladdrar, stiger, tar i och sjunker undan. */
 function rap() {
   for (let i = 0, om = 0; om < 2.3; i++) {
-    const u = om / 2.3, hz = 58 + 34 * Math.sin(Math.min(1, u * 1.5) * Math.PI) + Math.sin(i * 0.9) * 5, s = 0.34 * Math.min(1, u * 9) * (1 - u ** 3);
+    const u = om / 2.3, hz = 58 + 34 * Math.sin(Math.min(1, u * 1.5) * Math.PI) + Math.sin(i * 0.9) * 5, s = 0.62 * Math.min(1, u * 9) * (1 - u ** 3);
     tonen(hz * 1.35, hz * 0.8, 0.075, { typ: 'sawtooth', styrka: Math.max(0.002, s), om });
     tonen(hz * 4.4, hz * 3, 0.05, { typ: 'square', styrka: Math.max(0.002, s * 0.16), om });
-    if (i % 2) brus(0.07, 420 + 420 * Math.sin(u * Math.PI), 0.5 * (1 - u), om);
+    if (i % 2) brus(0.07, 420 + 420 * Math.sin(u * Math.PI), 0.9 * (1 - u), om);
     om += 0.043 + 0.012 * Math.sin(i * 0.7);
   }
-  brus(2.4, 620, 0.5, 0.05);
+  brus(2.4, 620, 0.85, 0.05);
 }
+const TASSAR = Array.from({ length: 9 }, (_, i) => i * 0.13 - (i * (i - 1) * 0.009) / 2), RULLAR = [0, 0.2, 0.38, 0.54, 0.68, 0.8, 0.91, 1];
 
-const LJUD: Partial<Record<string, (h: Handelse, liten: boolean, fasta: number) => void>> = {
+/** Inspelningarna ger ytan: klafset, kraset och dunsen. Tonerna är det lustiga ovanpå, och de hörs alltid. `fasta` är hur många av maskinens armar som sitter. */
+export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr'>, fasta: number) => Later>> = {
   // Skumgodiset ger efter, håller emot och skjuter upp en igen.
-  skum: () => (brus(0.3, 760, 0.55), sinus(230, 88, 0.24, 0.42), sinus(92, 640, 0.34, 0.4, 0.2), brus(0.16, 1700, 0.2, 0.22)),
-  plums: () => (klafs(1.2), sinus(380, 90, 0.34, 0.3), [0.18, 0.27, 0.4].forEach((om, i) => sinus(420 + i * 90, 700, 0.06, 0.1, om)), sinus(100, 560, 0.34, 0.32, 0.24)),
-  landar: (h) => (ljud.duns(h.nr ? 0.32 : 0.25), h.nr && brus(0.18, 1500, 0.22)),
-  skakar: () => { for (let i = 0; i < 7; i++) brus(0.05, i % 2 ? 1900 : 1100, 0.34, i * 0.065); },
-  // Banden: ett klick i spaken, och så saktar bandet in och drar iväg åt andra hållet.
-  spak: (h) => (brus(0.04, 2800, 0.5), tonen(h.nr ? 230 : 330, h.nr ? 340 : 230, 0.09, { typ: 'square', styrka: 0.07 }), brus(0.05, 1300, 0.4, 0.08)),
-  tratt: () => ([0, 0.11].forEach((om) => tonen(392, om ? 523 : 392, 0.12, { typ: 'square', styrka: 0.06, om })), sinus(784, 1046, 0.2, 0.09, 0.1)),
-  vand: (h) => (tonen(150, 62, 0.22, { typ: 'sawtooth', styrka: 0.09 }), tonen(62, h.nr ? 175 : 118, 0.42, { typ: 'sawtooth', styrka: 0.09, om: 0.22 }), [0.28, 0.36, 0.43, 0.49, 0.54, 0.58].forEach((om) => brus(0.02, 2400, 0.22, om)), h.nr && kling(988, 0.5, 0.07)),
-  over: () => ackord([523, 659, 784], 0, 0.09, 0.12),
-  skopa: () => (ljud.duns(0.35), tonen(170, 250, 0.16, { styrka: 0.18, om: 0.04 })),
-  avskopa: () => (sinus(250, 680, 0.22, 0.24), brus(0.1, 1500, 0.2)),
+  skum: () => ({ in: [['klafs', 0.26, 0, { fart: 0.8 }], ['studs', 0.5, 0.16, { fart: 0.85 }]], annars: () => (brus(0.3, 760, 0.55), brus(0.16, 1700, 0.2, 0.22)), ton: () => (sinus(230, 88, 0.24, 0.3), sinus(92, 640, 0.34, 0.3, 0.2)) }),
+  plums: () => ({ in: [['klafs', 0.6], ['bubblor', 0.26, 0.2], ['studs', 0.34, 0.24, { fart: 0.8 }]], annars: () => klafs(1.2), ton: () => (sinus(380, 90, 0.34, 0.26), sinus(100, 560, 0.34, 0.28, 0.24)) }),
+  landar: (h) => ({ in: h.nr ? [['svep', 0.16]] : [], annars: () => brus(0.18, 1500, 0.22), ton: () => ljud.duns(h.nr ? 0.32 : 0.25) }),
+  skakar: () => ({ in: [...rad('svep', 0.28, [0, 0.13, 0.26, 0.38], (i) => 1.2 - i * 0.06), ['klafs', 0.22, 0.2]], annars: () => { for (let i = 0; i < 7; i++) brus(0.05, i % 2 ? 1900 : 1100, 0.34, i * 0.065); } }),
+  // Banden: spaken slår om, och så saktar bandet in och drar iväg åt andra hållet.
+  spak: (h) => ({ in: [['spak', 0.5, 0, { langd: 0.5, fart: h.nr ? 1.05 : 0.95 }]], annars: () => (brus(0.04, 2800, 0.5), brus(0.05, 1300, 0.4, 0.08)), ton: () => tonen(h.nr ? 230 : 330, h.nr ? 340 : 230, 0.09, { typ: 'square', styrka: 0.05 }) }),
+  tratt: () => ({ ton: () => ([0, 0.11].forEach((om) => tonen(392, om ? 523 : 392, 0.12, { typ: 'square', styrka: 0.09, om })), sinus(784, 1046, 0.2, 0.13, 0.1)) }),
+  vand: (h) => ({ in: [['hydraulik', 0.22, 0.12, { langd: 0.65, fart: h.nr ? 1.15 : 1 }]], annars: () => [0.28, 0.36, 0.43, 0.49, 0.54, 0.58].forEach((om) => brus(0.02, 2400, 0.22, om)), ton: () => (tonen(150, 62, 0.22, { typ: 'sawtooth', styrka: 0.07 }), tonen(62, h.nr ? 175 : 118, 0.42, { typ: 'sawtooth', styrka: 0.07, om: 0.22 }), h.nr && kling(988, 0.5, 0.07)) }),
+  over: () => ({ ton: () => ackord([523, 659, 784], 0, 0.09, 0.16) }),
+  skopa: () => ({ in: [['skal-duns', 0.4, 0, { fart: 1.15 }]], annars: () => ljud.duns(0.35), ton: () => tonen(170, 250, 0.16, { styrka: 0.16, om: 0.04 }) }),
+  avskopa: () => ({ in: [['svep', 0.3]], annars: () => brus(0.1, 1500, 0.2), ton: () => sinus(250, 680, 0.22, 0.22) }),
   // Löpbandet: tassarna trummar allt fortare tills hjulet är igång.
-  lopband: () => { for (let i = 0, om = 0; i < 9; i++) (brus(0.03, 1200 + i * 130, 0.3, om), (om += 0.13 - i * 0.009)); tonen(90, 230, 0.9, { typ: 'sawtooth', styrka: 0.05 }); },
-  korg: () => (brus(0.12, 1500, 0.35), tonen(300, 220, 0.12, { styrka: 0.16 }), tonen(240, 330, 0.12, { styrka: 0.1, om: 0.1 })),
-  korgupp: () => (ljud.duns(0.3), ackord([659, 880, 1047], 0.05, 0.08, 0.13)),
-  korgner: () => (ljud.duns(0.25), brus(0.1, 900, 0.25)),
-  // Kontrollrummen.
-  pod: () => (brus(0.35, 3200, 0.22), sinus(520, 260, 0.12, 0.2), ljud.duns(0.3)),
-  podframme: () => (brus(0.4, 2600, 0.24), kling(784, 0.1), kling(1175, 0.2)),
-  spratt: () => (sinus(300, 520, 0.1, 0.16), sinus(520, 360, 0.09, 0.12, 0.1)),
-  tick: () => (brus(0.025, 3400, 0.35), tonen(620, 560, 0.05, { typ: 'square', styrka: 0.04 })),
-  pressner: () => (brus(0.32, 2900, 0.3), tonen(300, 120, 0.2, { typ: 'sawtooth', styrka: 0.08 })),
-  press: () => (ljud.duns(1), brus(0.09, 2100, 0.6), sinus(130, 420, 0.24, 0.3, 0.1), brus(0.5, 3300, 0.18, 0.14)),
-  iporten: () => (tonen(480, 460, 0.1, { styrka: 0.26 }), ackord([659, 988], 0.06, 0.1, 0.16)),
-  boing: () => (sinus(420, 150, 0.12, 0.3), sinus(150, 360, 0.16, 0.24, 0.12), sinus(360, 220, 0.16, 0.12, 0.28)),
-  portner: () => (brus(1, 340, 0.6), tonen(120, 60, 0.9, { typ: 'sawtooth', styrka: 0.08 }), ljud.duns(0.5), ackord([523, 659, 784, 1047], 0.25, 0.1)),
-  kloner: () => (tonen(540, 300, 0.5, { typ: 'triangle', styrka: 0.1 }), brus(0.4, 1500, 0.1)),
-  klotag: () => (brus(0.04, 3000, 0.55), brus(0.04, 2100, 0.45, 0.07), sinus(300, 760, 0.5, 0.16, 0.1)),
-  kloslapp: () => (brus(0.04, 2600, 0.4), sinus(640, 210, 0.3, 0.2)),
-  kloklick: () => (brus(0.035, 2900, 0.4), brus(0.035, 2300, 0.35, 0.09)),
-  kranaker: () => (tonen(95, 150, 0.7, { typ: 'sawtooth', styrka: 0.06 }), tonen(150, 100, 0.8, { typ: 'sawtooth', styrka: 0.05, om: 0.7 }), [0, 0.16, 0.32, 0.48, 0.66, 0.86].forEach((om) => brus(0.03, 1500, 0.2, om))),
-  kranframme: () => (ljud.duns(0.35), ackord([784, 1047], 0.06, 0.1, 0.12)),
+  lopband: () => ({ in: rad('tass-tra', 0.3, TASSAR, (i) => 0.95 + i * 0.03), annars: () => TASSAR.forEach((om, i) => brus(0.03, 1200 + i * 130, 0.3, om)), ton: () => tonen(90, 230, 0.9, { typ: 'sawtooth', styrka: 0.05 }) }),
+  korg: () => ({ in: [['tra-knak', 0.3]], annars: () => brus(0.12, 1500, 0.35), ton: () => (tonen(300, 220, 0.12, { styrka: 0.14 }), tonen(240, 330, 0.12, { styrka: 0.1, om: 0.1 })) }),
+  korgupp: () => ({ in: [['tra-duns', 0.45]], annars: () => ljud.duns(0.3), ton: () => ackord([659, 880, 1047], 0.05, 0.08, 0.13) }),
+  korgner: () => ({ in: [['tra-duns', 0.35]], annars: () => (ljud.duns(0.25), brus(0.1, 900, 0.25)) }),
+  // Kontrollrummen: glaskulan stängs, och visslar till när den öppnas igen.
+  pod: () => ({ in: [['lucka', 0.4, 0, { langd: 0.5 }]], annars: () => brus(0.35, 3200, 0.22), ton: () => sinus(520, 260, 0.12, 0.2) }),
+  podframme: () => ({ in: [['hydraulik', 0.2, 0, { langd: 0.5, fart: 1.4 }], ['lucka', 0.26, 0.3, { langd: 0.4 }]], annars: () => brus(0.4, 2600, 0.24), ton: () => (kling(784, 0.1), kling(1175, 0.2)) }),
+  spratt: () => ({ ton: () => (sinus(300, 520, 0.1, 0.16), sinus(520, 360, 0.09, 0.12, 0.1)) }),
+  tick: () => ({ in: [['klick', 0.3]], annars: () => brus(0.025, 3400, 0.35), ton: () => tonen(620, 560, 0.05, { typ: 'square', styrka: 0.03 }) }),
+  pressner: () => ({ in: [['hydraulik', 0.34, 0, { langd: 0.45, fart: 1.3 }]], annars: () => brus(0.32, 2900, 0.3), ton: () => tonen(300, 120, 0.2, { typ: 'sawtooth', styrka: 0.07 }) }),
+  press: () => ({ in: [['sten-duns', 0.8], ['klafs', 0.5, 0.03], ['svep', 0.3, 0.16, { fart: 0.7 }]], annars: () => (brus(0.2, 500, 1), brus(0.09, 2100, 0.6), brus(0.5, 3300, 0.18, 0.14)), ton: () => (sinus(120, 45, 0.25, 0.7), sinus(130, 420, 0.24, 0.28, 0.1)) }),
+  iporten: () => ({ in: [['lucka', 0.4, 0, { langd: 0.4, fart: 1.1 }]], annars: () => brus(0.04, 1800, 0.4), ton: () => (tonen(480, 460, 0.1, { styrka: 0.24 }), ackord([659, 988], 0.06, 0.1, 0.16)) }),
+  boing: () => ({ in: [['studs', 0.34, 0, { fart: 1.1 }]], ton: () => (sinus(420, 150, 0.12, 0.26), sinus(150, 360, 0.16, 0.2, 0.12), sinus(360, 220, 0.16, 0.1, 0.28)) }),
+  portner: () => ({ in: [['sten-rullar', 0.4, 0, { fart: 0.85 }], ['sten-duns', 0.6, 0.8]], annars: () => (brus(1, 340, 0.6), ljud.duns(0.5)), ton: () => (tonen(120, 60, 0.9, { typ: 'sawtooth', styrka: 0.07 }), ackord([523, 659, 784, 1047], 0.25, 0.1)) }),
+  kloner: () => ({ in: [['hydraulik', 0.24, 0, { langd: 0.55, fart: 1.2 }]], annars: () => brus(0.4, 1500, 0.1), ton: () => tonen(540, 300, 0.5, { styrka: 0.1 }) }),
+  klotag: () => ({ in: [['spak', 0.36, 0, { langd: 0.35, fart: 1.2 }]], annars: () => (brus(0.04, 3000, 0.55), brus(0.04, 2100, 0.45, 0.07)), ton: () => sinus(300, 760, 0.5, 0.16, 0.1) }),
+  kloslapp: () => ({ in: [['klick', 0.34], ['plopp', 0.4, 0.03]], annars: () => brus(0.04, 2600, 0.4), ton: () => sinus(640, 210, 0.3, 0.2) }),
+  kloklick: () => ({ in: rad('klick', 0.34, [0, 0.09]), annars: () => (brus(0.035, 2900, 0.4), brus(0.035, 2300, 0.35, 0.09)) }),
+  kranaker: () => ({ in: [['hydraulik', 0.24, 0, { langd: 1.4 }]], annars: () => [0, 0.16, 0.32, 0.48, 0.66, 0.86].forEach((om) => brus(0.03, 1500, 0.2, om)), ton: () => (tonen(95, 150, 0.7, { typ: 'sawtooth', styrka: 0.05 }), tonen(150, 100, 0.8, { typ: 'sawtooth', styrka: 0.04, om: 0.7 })) }),
+  kranframme: () => ({ ton: () => (ljud.duns(0.35), ackord([784, 1047], 0.06, 0.1, 0.12)) }),
   // Sprutan: grädden pruttar fram, och varje klick är en ton högre än den förra.
-  spruta: (h) => (h.nr ? ([0, 0.07, 0.13, 0.2, 0.28, 0.35].forEach((om, i) => tonen(132 + i * 9, 84 + i * 8, 0.07, { typ: 'sawtooth', styrka: 0.1, om })), brus(0.5, 1500, 0.3)) : plopp(1.3, 0, 0.16)),
-  gradde: (h) => (klafs(0.7), kling(skala(h.nr ?? 0, 523), 0.08, 0.16)),
-  hiss: () => (tonen(130, 320, 1.7, { typ: 'triangle', styrka: 0.1 }), [0, 0.3, 0.6, 0.9, 1.2, 1.5].forEach((om, i) => kling(skala(i, 523), om, 0.07))),
+  spruta: (h) => (h.nr
+    ? { in: [['klafs', 0.26, 0.04, { fart: 0.75 }], ['klafs', 0.26, 0.24, { fart: 0.85 }]], annars: () => brus(0.5, 1500, 0.3), ton: () => [0, 0.07, 0.13, 0.2, 0.28, 0.35].forEach((om, i) => tonen(132 + i * 9, 84 + i * 8, 0.07, { typ: 'sawtooth', styrka: 0.1, om })) }
+    : { in: [['plopp', 0.34, 0, { fart: 1.25 }]], annars: () => plopp(1.3, 0, 0.16) }),
+  gradde: (h) => ({ in: [['klafs', 0.42]], annars: () => klafs(0.7), ton: () => (sinus(210, 74, 0.2, 0.2), kling(skala(h.nr ?? 0, 523), 0.08, 0.16)) }),
+  hiss: () => ({ in: [['hydraulik', 0.2, 0, { fart: 0.85 }]], annars: () => brus(1.2, 700, 0.14), ton: () => (tonen(130, 320, 1.7, { styrka: 0.1 }), [0, 0.3, 0.6, 0.9, 1.2, 1.5].forEach((om, i) => kling(skala(i, 523), om, 0.07))) }),
   // Degrummet.
-  kexskutt: () => (kras(2), tonen(260, 330, 0.08, { styrka: 0.18 }), ljud.duns(0.2)),
-  kexstannar: () => (kras(4), ljud.duns(0.35)),
-  kexframme: () => (kras(6), ljud.duns(0.6), ackord([523, 659, 784], 0.12)),
-  kexisar: () => (kras(7), tonen(420, 200, 0.14, { styrka: 0.2 })),
-  strike: () => (ljud.duns(0.4), [0, 0.05, 0.09, 0.15, 0.2, 0.27, 0.36].forEach((om, i) => plopp(slumpa(0.8, 1.7), om, 0.22 - i * 0.015)), brus(0.3, 1200, 0.3)),
-  plopp: () => plopp(slumpa(0.8, 1.5), 0, 0.14),
-  mjukduns: () => (brus(0.14, 500, 0.4), sinus(150, 80, 0.14, 0.3)),
-  flottplask: () => (klafs(1), sinus(140, 50, 0.4, 0.4), brus(0.7, 900, 0.35, 0.06)),
-  krasch: () => (ljud.duns(1), kras(9), ackord([523, 659, 784, 1047], 0.3, 0.09)),
-  sked: () => (tonen(180, 130, 0.16, { styrka: 0.3 }), tonen(130, 190, 0.2, { styrka: 0.16, om: 0.16 })),
-  spand: () => ([0, 0.08, 0.15, 0.21].forEach((om, i) => tonen(190 + i * 40, 215 + i * 45, 0.07, { typ: 'square', styrka: 0.04, om }))),
-  snodd: (h) => (tonen(82, 60, 0.6, { typ: 'sawtooth', styrka: 0.16 }), tonen(164, 118, 0.45, { styrka: 0.22 }), sinus(240, h.nr ? 1250 : 640, 0.55, 0.3, 0.02), brus(0.3, 1900, 0.3)),
-  matta: () => (brus(1.3, 520, 0.6), [0, 0.2, 0.38, 0.54, 0.68, 0.8, 0.91, 1].forEach((om, i) => tonen(120 + i * 16, 95 + i * 14, 0.12, { styrka: 0.18, om }))),
-  mattan: () => (ljud.duns(0.55), ackord([523, 659, 784], 0.08)),
-  degpuff: () => (klafs(0.6), sinus(170, 96, 0.4, 0.26, 0.05), brus(0.4, 420, 0.4, 0.1)),
-  jast: () => (tonen(92, 240, 1.6, { typ: 'triangle', styrka: 0.18 }), [0.1, 0.35, 0.55, 0.8, 1, 1.25, 1.45].forEach((om, i) => plopp(0.7 + i * 0.12, om, 0.16))),
+  kexskutt: () => ({ in: [['tra-knak', 0.3, 0, { fart: 1.25 }], ['tra-duns', 0.3, 0.05]], annars: () => (kras(2), ljud.duns(0.2)), ton: () => tonen(260, 330, 0.08, { styrka: 0.16 }) }),
+  kexstannar: () => ({ in: [['tra-duns', 0.5], ['grus', 0.3, 0, { fart: 1.35, langd: 0.4 }]], annars: () => (kras(4), ljud.duns(0.35)) }),
+  kexframme: () => ({ in: [['plums-stor', 0.4, 0, { fart: 1.2, langd: 0.8 }], ['tra-duns', 0.6], ['grus', 0.34, 0.02, { fart: 1.35, langd: 0.5 }]], annars: () => (kras(6), ljud.duns(0.6)), ton: () => ackord([523, 659, 784], 0.12) }),
+  kexisar: () => ({ in: [['tra-knak', 0.5], ['grus', 0.28, 0.03, { fart: 1.4, langd: 0.4 }]], annars: () => kras(7), ton: () => tonen(420, 200, 0.14, { styrka: 0.2 }) }),
+  strike: () => ({ in: [...rad('plopp', 0.46, [0, 0.05, 0.12, 0.2, 0.3], (i) => [0.8, 1.15, 0.95, 1.3, 1.05][i]), ['studs', 0.3, 0.03]], annars: () => ([0, 0.05, 0.09, 0.15, 0.2, 0.27, 0.36].forEach((om, i) => plopp(slumpa(0.8, 1.7), om, 0.22 - i * 0.015)), brus(0.3, 1200, 0.3)), ton: () => ljud.duns(0.4) }),
+  plopp: () => ({ in: [['plopp', 0.28, 0, { slump: 0.25 }]], annars: () => plopp(slumpa(0.8, 1.5), 0, 0.14) }),
+  mjukduns: () => ({ in: [['klafs', 0.18, 0, { fart: 0.7, slump: 0.15 }]], annars: () => brus(0.14, 500, 0.4), ton: () => sinus(150, 80, 0.14, 0.26) }),
+  flottplask: () => ({ in: [['plums-stor', 0.55, 0, { fart: 1.1 }], ['plask', 0.34, 0.04, { fart: 0.9 }]], annars: () => (klafs(1), brus(0.7, 900, 0.35, 0.06)), ton: () => sinus(140, 50, 0.4, 0.36) }),
+  krasch: () => ({ in: [['tra-brak', 0.75], ['tra-duns', 0.8], ['grus', 0.5, 0.05, { fart: 1.25, langd: 0.8 }]], annars: () => (brus(0.2, 500, 1), kras(9)), ton: () => (sinus(120, 45, 0.25, 0.7), ackord([523, 659, 784, 1047], 0.3, 0.09)) }),
+  sked: () => ({ in: [['tra-knak', 0.36, 0, { fart: 0.8 }], ['tra-duns', 0.36, 0.16]], annars: () => tonen(180, 130, 0.16, { styrka: 0.3 }), ton: () => tonen(130, 190, 0.2, { styrka: 0.16, om: 0.16 }) }),
+  spand: () => ({ in: [['gnissel', 0.14, 0, { fart: 0.8, langd: 0.5 }]], ton: () => [0, 0.08, 0.15, 0.21].forEach((om, i) => tonen(190 + i * 40, 215 + i * 45, 0.07, { typ: 'square', styrka: 0.04, om })) }),
+  snodd: (h) => ({ in: [['studs', 0.8, 0, { fart: 0.65 }], ['svep', 0.5, 0.05, { fart: 0.8 }]], annars: () => brus(0.3, 1900, 0.3), ton: () => (tonen(82, 60, 0.6, { typ: 'sawtooth', styrka: 0.14 }), tonen(164, 118, 0.45, { styrka: 0.2 }), sinus(240, h.nr ? 1250 : 640, 0.55, 0.28, 0.02)) }),
+  matta: () => ({ in: [['svep', 0.34, 0, { fart: 0.55 }], ...rad('tra-duns', 0.28, RULLAR, (i) => 0.85 + i * 0.05)], annars: () => brus(1.3, 520, 0.6), ton: () => RULLAR.forEach((om, i) => tonen(120 + i * 16, 95 + i * 14, 0.12, { styrka: 0.14, om })) }),
+  mattan: () => ({ ton: () => (ljud.duns(0.55, 'tra-duns'), ackord([523, 659, 784], 0.08)) }),
+  degpuff: () => ({ in: [['klafs', 0.4, 0, { fart: 0.75 }], ['bubblor', 0.2, 0.15]], annars: () => (klafs(0.6), brus(0.4, 420, 0.4, 0.1)), ton: () => sinus(170, 96, 0.4, 0.26, 0.05) }),
+  jast: () => ({ in: [['bubblor', 0.36, 0.1, { fart: 0.8 }], ['bubblor', 0.36, 0.55], ['bubblor', 0.36, 1, { fart: 1.2 }]], annars: () => [0.1, 0.35, 0.55, 0.8, 1, 1.25, 1.45].forEach((om, i) => plopp(0.7 + i * 0.12, om, 0.16)), ton: () => tonen(92, 240, 1.6, { styrka: 0.18 }) }),
   // Supertricket: ett dovt tryck, ett sus och en treklang som far uppåt.
-  super: () => (sinus(74, 38, 0.6, 0.75), brus(0.5, 1300, 0.55), brus(0.7, 4200, 0.2, 0.06), [392, 523, 659, 1047].forEach((q, i) => tonen(q, q * 1.02, 0.42, { styrka: 0.17, om: 0.03 + i * 0.045 }))),
+  super: () => ({ in: [['svep', 0.6, 0, { fart: 0.7 }], ['glitter', 0.16, 0.12]], annars: () => (brus(0.5, 1300, 0.55), brus(0.7, 4200, 0.2, 0.06)), ton: () => (sinus(74, 38, 0.6, 0.56), [392, 523, 659, 1047].forEach((q, i) => tonen(q, q * 1.02, 0.42, { styrka: 0.17, om: 0.03 + i * 0.045 }))) }),
   // Degmaskinen. Hickan är ett klunk och ett litet gnyende uppåt genom hela magen.
-  hick: () => (sinus(120, 54, 0.3, 0.6), tonen(170, 640, 0.09, { typ: 'square', styrka: 0.13 }), tonen(560, 250, 0.09, { typ: 'square', styrka: 0.08, om: 0.1 }), brus(0.12, 1100, 0.4, 0.02), [0.34, 0.46].forEach((om) => plopp(0.6, om, 0.14))),
-  degplask: () => klafs(slumpa(0.7, 1)),
-  traff: () => (klafs(1.1), tonen(500, 260, 0.22, { styrka: 0.14, om: 0.1 })),
-  lockar: (h) => sinus(skala(h.nr ?? 0, 330), skala(h.nr ?? 0, 330) * 1.9, 0.24, 0.24),
-  miss: () => (ljud.duns(0.8), klafs(1, 0.02), sinus(300, 560, 0.24, 0.16, 0.2)),
-  splat: () => (klafs(1.3), ljud.duns(0.5), sinus(180, 420, 0.12, 0.18, 0.16)),
-  snord: () => (klafs(1), [0, 0.09, 0.17, 0.24].forEach((om, i) => sinus(300 + i * 70, 460 + i * 90, 0.12, 0.2, om))),
-  lossnar: () => (sinus(200, 700, 0.1, 0.26), brus(0.06, 1500, 0.3)),
-  lyfter: () => (sinus(220, 900, 0.62, 0.22), tonen(110, 190, 0.6, { styrka: 0.16 })),
-  rycker: () => (tonen(150, 210, 0.16, { typ: 'sawtooth', styrka: 0.1 }), sinus(420, 300, 0.16, 0.14, 0.1)),
+  hick: () => ({ in: [['klunk', 0.55, 0, { fart: 0.62, langd: 0.6 }], ['bubblor', 0.2, 0.34, { fart: 0.8 }]], annars: () => (brus(0.12, 1100, 0.4, 0.02), [0.34, 0.46].forEach((om) => plopp(0.6, om, 0.14))), ton: () => (sinus(120, 54, 0.3, 0.5), tonen(170, 640, 0.09, { typ: 'square', styrka: 0.11 }), tonen(560, 250, 0.09, { typ: 'square', styrka: 0.07, om: 0.1 })) }),
+  degplask: () => ({ in: [['klafs', 0.4, 0, { fart: 0.85, slump: 0.15 }]], annars: () => klafs(slumpa(0.7, 1)), ton: () => sinus(210, 74, 0.2, 0.22) }),
+  traff: () => ({ in: [['klafs', 0.65]], annars: () => klafs(1.1), ton: () => tonen(500, 260, 0.22, { styrka: 0.14, om: 0.1 }) }),
+  lockar: (h) => ({ ton: () => sinus(skala(h.nr ?? 0, 330), skala(h.nr ?? 0, 330) * 1.9, 0.24, 0.24) }),
+  miss: () => ({ in: [['sten-duns', 0.75], ['klafs', 0.6, 0.02]], annars: () => (brus(0.2, 500, 0.8), klafs(1, 0.02)), ton: () => (sinus(120, 45, 0.25, 0.6), sinus(300, 560, 0.24, 0.16, 0.2)) }),
+  splat: () => ({ in: [['klafs', 0.75, 0, { fart: 0.8 }], ['studs', 0.26, 0.12]], annars: () => klafs(1.3), ton: () => (ljud.duns(0.4, 'klafs'), sinus(180, 420, 0.12, 0.18, 0.16)) }),
+  snord: () => ({ in: [['klafs', 0.55], ['klafs', 0.34, 0.14, { fart: 1.2 }]], annars: () => klafs(1), ton: () => [0, 0.09, 0.17, 0.24].forEach((om, i) => sinus(300 + i * 70, 460 + i * 90, 0.12, 0.2, om)) }),
+  lossnar: () => ({ in: [['plopp', 0.7, 0, { fart: 0.8 }]], annars: () => brus(0.06, 1500, 0.3), ton: () => sinus(200, 700, 0.1, 0.24) }),
+  lyfter: () => ({ in: [['svep', 0.4, 0.05, { fart: 0.65 }]], ton: () => (sinus(220, 900, 0.62, 0.22), tonen(110, 190, 0.6, { styrka: 0.16 })) }),
+  rycker: () => ({ in: [['gnissel', 0.13, 0, { fart: 1.2, langd: 0.3 }]], ton: () => (tonen(150, 210, 0.16, { typ: 'sawtooth', styrka: 0.09 }), sinus(420, 300, 0.16, 0.14, 0.1)) }),
   // För varje arm som sitter blir ackordet en ton längre.
-  fast: (_h, _l, fasta) => (tonen(210, 200, 0.1, { styrka: 0.32 }), brus(0.05, 1900, 0.5), ackord([523, 659, 784, 1047, 1319].slice(0, fasta + 1), 0.1, 0.09, 0.17)),
-  redo: () => ackord([523, 659, 784, 1047, 1319, 1568], 0.35, 0.1, 0.15),
-  skramlar: () => [0, 0.06, 0.13, 0.19, 0.27].forEach((om) => (brus(0.03, slumpa(2200, 4200), 0.34, om), tonen(slumpa(500, 800), 420, 0.05, { typ: 'square', styrka: 0.04, om }))),
-  mullrar: () => (ljud.duns(0.5), ljud.mullra(2.1, 1.1), tonen(70, 190, 2, { typ: 'sawtooth', styrka: 0.1 }), [0.2, 0.5, 0.75, 0.98, 1.18, 1.36, 1.52, 1.66, 1.78, 1.88].forEach((om, i) => plopp(0.55 + i * 0.09, om, 0.18))),
-  rap,
-  regn: () => { for (let i = 0; i < 26; i++) kling(skala(Math.floor(Math.random() * 9), 784), i * 0.09 + Math.random() * 0.07, 0.05 + Math.random() * 0.05); },
-  lugn: () => (tonen(290, 200, 0.9, { styrka: 0.16 }), brus(0.9, 900, 0.18), ackord([392, 523, 659, 784], 0.5, 0.16, 0.12)),
+  fast: (_h, fasta) => ({ in: [['klafs', 0.4], ['lucka', 0.5, 0.02, { langd: 0.4 }]], annars: () => brus(0.05, 1900, 0.5), ton: () => (tonen(210, 200, 0.1, { styrka: 0.3 }), ackord([523, 659, 784, 1047, 1319].slice(0, fasta + 1), 0.1, 0.09, 0.17)) }),
+  redo: () => ({ in: [['glitter', 0.24, 0.35]], ton: () => ackord([523, 659, 784, 1047, 1319, 1568], 0.35, 0.1, 0.15) }),
+  skramlar: () => ({ in: [...rad('skal-duns', 0.2, [0, 0.13, 0.27], (i) => 1.5 + i * 0.12), ['klick', 0.26, 0.07], ['klick', 0.22, 0.2]], annars: () => [0, 0.06, 0.13, 0.19, 0.27].forEach((om) => (brus(0.03, slumpa(2200, 4200), 0.34, om), tonen(slumpa(500, 800), 420, 0.05, { typ: 'square', styrka: 0.04, om }))) }),
+  mullrar: () => ({ in: [...rad('sten-rullar', 0.36, [0, 0.65, 1.3], (i) => 0.75 + i * 0.12), ...rad('bubblor', 0.36, [0.3, 0.75, 1.15, 1.5], (i) => 0.7 + i * 0.15)], annars: () => [0.2, 0.5, 0.75, 0.98, 1.18, 1.36, 1.52, 1.66, 1.78, 1.88].forEach((om, i) => plopp(0.55 + i * 0.09, om, 0.18)), ton: () => (ljud.duns(0.5), ljud.mullra(2.1, 1.1), tonen(70, 190, 2, { typ: 'sawtooth', styrka: 0.1 })) }),
+  rap: () => ({ in: [['bubblor', 0.34, 1.9, { fart: 0.75 }], ['klafs', 0.3, 2.2]], ton: rap }),
+  regn: () => ({ in: [['glitter', 0.3], ['glitter', 0.26, 1.2], ['grus', 0.26, 0.15, { fart: 1.6 }], ['grus', 0.22, 0.9, { fart: 1.7 }]], ton: () => { for (let i = 0; i < 26; i++) kling(skala(Math.floor(Math.random() * 9), 784), i * 0.09 + Math.random() * 0.07, 0.08 + Math.random() * 0.07); } }),
+  lugn: () => ({ in: [['svep', 0.2, 0, { fart: 0.5 }]], annars: () => brus(0.9, 900, 0.18), ton: () => (tonen(290, 200, 0.9, { styrka: 0.16 }), ackord([392, 523, 659, 784], 0.5, 0.16, 0.12)) }),
   // Benens gömställen, hyssen och lastporten.
-  klonk: () => (tonen(270, 250, 0.16, { styrka: 0.3 }), brus(0.04, 1700, 0.4), tonen(540, 520, 0.1, { styrka: 0.1, om: 0.02 })),
-  kran: () => (tonen(620, 840, 0.14, { styrka: 0.08 }), tonen(720, 940, 0.12, { styrka: 0.07, om: 0.16 }), brus(0.5, 2600, 0.2, 0.1)),
-  benut: () => (sinus(180, 900, 0.14, 0.4), brus(0.2, 1500, 0.4), ackord([784, 988, 1319], 0.12)),
-  krok: () => (brus(0.05, 1900, 0.35), tonen(230, 160, 0.5, { styrka: 0.14 }), tonen(180, 235, 0.3, { styrka: 0.08, om: 0.4 })),
-  lock: () => (brus(0.05, 3100, 0.5), kling(410, 0, 0.2), kling(610, 0.04, 0.12)),
-  ton: (h) => { const q = [262, 294, 330, 392, 440, 523, 587][(h.nr ?? 0) % 7]; for (const [k, s] of [[1, 0.12], [2, 0.07], [3, 0.035]]) tonen(q * k, q * k, 0.75, { typ: k === 1 ? 'triangle' : 'sine', styrka: s * 1.6 }); brus(0.08, 2600, 0.12); },
-  bubbla: () => (brus(0.05, 3600, 0.9), sinus(520, 90, 0.18, 0.5), klafs(0.8, 0.05)),
-  snoluft: () => (brus(2.6, 620, 0.5), brus(1.8, 1500, 0.22, 0.5), tonen(420, 640, 1.2, { typ: 'sine', styrka: 0.03, om: 0.2 }), ackord([1047, 1319, 1568, 2093], 0.6, 0.2, 0.08)),
+  klonk: () => ({ in: [['skopa', 0.3, 0, { fart: 1.35, langd: 0.4 }]], annars: () => brus(0.04, 1700, 0.4), ton: () => (tonen(270, 250, 0.16, { styrka: 0.24 }), tonen(540, 520, 0.1, { styrka: 0.1, om: 0.02 })) }),
+  kran: () => ({ in: [['gnissel', 0.16, 0, { fart: 1.3, langd: 0.35 }], ['svep', 0.26, 0.2, { fart: 0.7 }]], annars: () => brus(0.5, 2600, 0.2, 0.1), ton: () => (tonen(620, 840, 0.14, { styrka: 0.06 }), tonen(720, 940, 0.12, { styrka: 0.05, om: 0.16 })) }),
+  benut: () => ({ in: [['plopp', 0.9, 0, { fart: 0.7 }], ['glitter', 0.22, 0.14]], annars: () => brus(0.2, 1500, 0.4), ton: () => (sinus(180, 900, 0.14, 0.34), ackord([784, 988, 1319], 0.12)) }),
+  krok: () => ({ in: [['spak', 0.3, 0, { langd: 0.5 }]], annars: () => brus(0.05, 1900, 0.35), ton: () => (tonen(230, 160, 0.5, { styrka: 0.14 }), tonen(180, 235, 0.3, { styrka: 0.08, om: 0.4 })) }),
+  lock: () => ({ in: [['skal-duns', 0.34, 0, { fart: 1.3 }]], annars: () => brus(0.05, 3100, 0.5), ton: () => (kling(410, 0, 0.18), kling(610, 0.04, 0.1)) }),
+  ton: (h) => ({ in: [['klick', 0.2]], ton: () => { const q = [262, 294, 330, 392, 440, 523, 587][(h.nr ?? 0) % 7]; for (const [k, s] of [[1, 0.12], [2, 0.07], [3, 0.035]]) tonen(q * k, q * k, 0.75, { typ: k === 1 ? 'triangle' : 'sine', styrka: s * 1.6 }); } }),
+  bubbla: () => ({ in: [['plopp', 1, 0, { fart: 0.75 }], ['klafs', 0.5, 0.05]], annars: () => (brus(0.05, 3600, 0.9), klafs(0.8, 0.05)), ton: () => sinus(520, 90, 0.18, 0.42) }),
+  snoluft: () => ({ in: [['svep', 0.26, 0, { fart: 0.45 }], ['svep', 0.22, 0.6, { fart: 0.4 }], ['glitter', 0.2, 0.7]], ton: () => (brus(2.6, 620, 0.5), brus(1.8, 1500, 0.22, 0.5), sinus(420, 640, 1.2, 0.03, 0.2), ackord([1047, 1319, 1568, 2093], 0.6, 0.2, 0.08)) }),
 };
 
 /** Moln av smått som far ut: färg, antal och kraft. */
@@ -129,10 +136,12 @@ const MOLN: Partial<Record<string, readonly [farg: string, antal: number, kraft:
 const STOT: Partial<Record<string, number>> = { press: 0.8, krasch: 1.2, super: 0.45, miss: 0.7, splat: 0.4, hick: 0.3, rap: 1.6, redo: 0.4, kexframme: 0.5, strike: 0.35 };
 
 /** Körs för varje händelse i fabriken. ring är supertrickets ring, den som byggs med banan. */
-export function fabrikshandelse(vy: Vy, h: Handelse, liten: boolean, ring: Superring | null) {
+export function fabrikshandelse(vy: Vy, h: Handelse, ring: Superring | null) {
   if (!h.typ.startsWith('fabrik:') || !vy.varld) return;
   const typ = h.typ.slice(7), m = MOLN[typ], s = STOT[typ];
-  LJUD[typ]?.(h, liten, fabrik(vy.varld.v).maskin.armar.filter((q) => q.lage === 'fast').length);
+  const later = LJUD[typ]?.(h, fabrik(vy.varld.v).maskin.armar.filter((q) => q.lage === 'fast').length), [a, b] = vy.varld.v.hundar;
+  // Ljudet kommer från det håll där det händer.
+  if (later) spelaLater(later, (h.x - (a.x + b.x) / 2) / 12);
   if (m) {
     const kladd = typ === 'skakar' && h.hund !== undefined ? KLADD[fabrik(vy.varld.v).kladd[h.hund].vad] : m[0];
     vy.varld.puff(h.x, h.y + (typ === 'skakar' ? 0.4 : 0.25), h.z, kladd, m[1], m[2]);
