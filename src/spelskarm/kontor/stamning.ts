@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BORDET } from '../../regler/kontor/lampor';
+import { kontoret } from '../../regler/kontoret';
 import type { Varld } from '../../regler/varld';
 import { dimma, ladan, lyktor } from '../former';
 import type { Bilden } from '../kapitelvy';
@@ -26,6 +27,7 @@ let nu = -1e9;
 /** Var i kapitlet ljuset är. Andra delar kan läsa det, till exempel hissen som har sin egen kväll. */
 export const stund = { z: 0 };
 
+let snoar = 0;
 export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
   const H = vy.v.hundar, mitt = (H[0].z + H[1].z) / 2;
   // Efter en teleport, som när man börjar vid en vattenskål, gäller det nya ljuset direkt.
@@ -39,9 +41,17 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
   bild.luft.intensity = m('luft');
   bild.sol.color.copy(farg('solf'));
   bild.sol.intensity = m('sol');
-  const dis = farg('dis');
+  const dis = farg('dis'), fog = bild.scen.fog as THREE.Fog;
+  // Snöstormen: diset blir vitt och kommer nära. När fläkten stängs av lättar det, och ljusgården syns.
+  const F = kontoret(vy.v).flakt, snar = F.fart * Math.max(0, Math.min(1, (-166 - nu) / 7)) * Math.max(0, Math.min(1, (nu + 197) / 4));
+  snoar += (snar - snoar) * Math.min(1, dt * 1.6);
+  if (snoar > 0.01) {
+    dis.lerp(c1.set('#f1f5fb'), snoar * 0.85);
+    fog.near = dimma.nara.value -= snoar * 7;
+    fog.far = dimma.langt.value -= snoar * 15;
+  }
   dimma.farg.value.copy(dis);
-  (bild.scen.fog as THREE.Fog).color.copy(dis);
+  fog.color.copy(dis);
   (bild.scen.background as THREE.Color).copy(dis);
   dagen.kvall.value = m('kvall');
   dagen.sol.value = m('flack');

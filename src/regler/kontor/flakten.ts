@@ -2,13 +2,13 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, DT, Hall, HUND, klam, vrid, type Del, type I, type P2, type Rum } from './grund';
+import { avst, blanda, DT, Hall, HUND, klam, mjuk, vrid, type Del, type I, type P2, type Rum } from './grund';
 
 const F = INST.kontor.flakt;
 /** Väggen med öppningen som fläkten blåser ut ur, var stormen börjar, och knappen i lä bakom hörnet. */
 export const FLAKT = { x: 0, z: -190, halv: 2.6, storm: -177 } as const, AVKNAPP = { x: 8.3, z: -188.6 } as const;
-/** Fläktens fot, mitt i vägen en bit bakom öppningen. */
-export const FOT = { x: 0, z: -193.4, r: 0.95 } as const;
+/** Fläktens fot, mitt i vägen en bit bakom öppningen. Den står på hjul: när den stängs av rullar den åt sidan och somnar i lä bakom väggen. */
+export const FOT = { x: 0, z: -193.4, r: 0.95, till: { x: -5.4, z: -192.9 } } as const;
 /** Laddsladden som ligger genom stormen, från urtaget till knappen. */
 export const SLADD: P2[] = [[2.6, -174.6], [2.9, -177.4], [4.3, -180.2], [4.7, -183], [5.9, -185.6], [7.2, -187.6]];
 const LANGD = SLADD.slice(1).map((p, n) => Math.hypot(p[0] - SLADD[n][0], p[1] - SLADD[n][1])), HELA = LANGD.reduce((a, b) => a + b);
@@ -40,13 +40,18 @@ export class Flakten implements Del {
   /** I lä bakom vännen just nu. */
   la = false;
   readonly blaser: [number, number] = [0, 0];
+  /** Var foten är just nu, och sekunder sedan den stängdes av. */
+  readonly fot: { x: number; z: number } = { x: FOT.x, z: FOT.z };
+  av = 0;
   private hall;
+  private kropp;
   private gnallt = 0;
   constructor(private r: Rum) {
     this.hall = new Hall(r.v);
     this.klar = r.bygg.lost('flakten');
     this.fart = +!this.klar;
-    r.bygg.rund(FOT.x, 3, FOT.z, FOT.r, 3, true);
+    if (this.klar) (this.av = 99), Object.assign(this.fot, FOT.till);
+    this.kropp = r.bygg.rund(this.fot.x, 3, this.fot.z, FOT.r, 3, true);
   }
   /** Hur hårt det blåser på en plats. Vinden kommer ut genom öppningen och breder ut sig, så intill väggen är det lugnt. */
   vind(x: number, z: number) {
@@ -80,6 +85,14 @@ export class Flakten implements Del {
   steg() {
     const { v, bygg, liten, stor } = this.r, S = v.hundar[stor], L = v.hundar[liten];
     if (this.klar) this.fart = Math.max(0, this.fart - DT / F.stannar);
+    if (this.klar && this.av < F.rullar[1] + 1) {
+      // Den sista pusten knuffar den bakåt, och sedan rullar den i en båge in bakom väggen.
+      this.av += DT;
+      const f = mjuk((this.av - F.rullar[0]) / (F.rullar[1] - F.rullar[0]));
+      this.fot.x = blanda(FOT.x, FOT.till.x, f);
+      this.fot.z = blanda(FOT.z, FOT.till.z, f) - Math.sin(Math.PI * f) * 1.1;
+      this.kropp.form.setTranslation({ x: this.fot.x, y: 1.5, z: this.fot.z });
+    }
     this.gnallt -= DT;
     // Lä finns bakom och intill den stora när hon står fast.
     const dx = L.x - S.x, dz = L.z - S.z;
@@ -96,7 +109,7 @@ export class Flakten implements Del {
     }
   }
   losta() { return this.klar ? ['flakten'] : []; }
-  runt(): [number, number, number][] { return [[FOT.x, FOT.z, FOT.r]]; }
+  runt(): [number, number, number][] { return [[this.fot.x, this.fot.z, FOT.r]]; }
 
   mal(i: I): Mal | null {
     const { stor, v } = this.r, h = v.hundar[i];

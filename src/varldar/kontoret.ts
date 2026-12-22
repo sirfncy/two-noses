@@ -1,7 +1,7 @@
 import { tomBana, type Block, type Godis, type Mal, type Moment } from '../regler/bana';
 import { kontoret as laget, kontoretsRegler } from '../regler/kontoret';
 import { LJUSGARD } from '../regler/kontor/ballonger';
-import { MUR } from '../regler/kontor/bubblor';
+import { MUR, SPAKAR } from '../regler/kontor/bubblor';
 import { BRADA, LADMUR } from '../regler/kontor/dominon';
 import { DORR } from '../regler/kontor/dorren';
 import { FLAKT } from '../regler/kontor/flakten';
@@ -42,6 +42,9 @@ export const MOBLER = {
   vaxt1: rund(-12.7, -16.4, 1.9), vaxt2: rund(12.7, -16.6, 1.8), vaxt3: rund(-12.3, -36.2, 1.9), vaxt4: rund(12.9, -38.8, 1.7), lampa: rund(-13, -30.2, 1.3, 4), ladaV: mobel(-9.2, -43.05, 7.6, 1.2, 1.4), ladaH: mobel(9.2, -43.05, 7.6, 1.2, 1.4),
   bankV: mobel(-13.3, -62.2, 1.5, 29.6, 1), bankH: mobel(13.3, -62.2, 1.5, 29.6, 1.35), vaxt5: rund(12.7, -78.3, 1.6), vaxt6: rund(-12.7, -79, 1.7),
   tavla: mobel(9.2, -91.2, 5.6, 0.5, 5), vaxt7: rund(-12.3, -88.2, 2), vaxt8: rund(12.9, -86.4, 1.7), vaxt9: rund(-12.6, -107.6, 1.9), vaxt10: rund(12.9, -106.9, 1.6),
+  skrivareV: mobel(-4.05, -161.2, 2.7, 1.7, 1.35), skrivareH: mobel(3.65, -161.2, 1.9, 1.7, 1.35), fikabord: rund(11.3, -159.4, 3.6, 1.2), godisautomat: mobel(-12, -159.6, 3, 2.4, 5), stall: rund(6.6, -160.7, 0.9, 1),
+  snogubbe: rund(-9.6, -182.6, 2.3), topp1: rund(-12.5, -175.8, 2.5), topp2: rund(12.3, -180.6, 2.7), topp3: rund(12.6, -174, 2.1), vikt: rund(7, -199.2, 1, 1),
+  automat: mobel(-7.4, -148.7, 2.5, 2.2, 5), spak: rund(SPAKAR.nara.x, SPAKAR.nara.z, 0.8, 1),
   traveV: mobel(-9, -115.8, 10, 4.6, 3.4), traveH: mobel(9, -115.8, 10, 4.6, 2.7),
 } satisfies Record<string, Block>;
 /** Dammen i ljusgården, med krukorna mitt i. */

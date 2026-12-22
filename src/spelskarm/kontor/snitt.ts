@@ -14,6 +14,15 @@ const HAL = `float hal(vec3 D,float R,float b){vec3 a=D-cameraPosition,q=vV-came
 const OPPET = `float rivet=(n3(vV*1.6)-.5)*.26+(n3(vV*5.)-.5)*.1,oppet=min(hal(s0,1.45,rivet),hal(s1,1.75,rivet));if(iris.w>.01)oppet=min(oppet,hal(iris.xyz,iris.w,rivet*.35));
 if(oppet<1.)discard;
 `;
+/** Samma titthål i ett eget genomskinligt material, som vattnet i ett akvarium. `vV` är platsen i världen. */
+export const titthal = { huvud: `${BRUS}${HUVUD}${HAL}`, oppet: OPPET, uniformer: () => ({ s0, s1, iris: { value: new THREE.Vector4() } }) };
+/** Hur nära en punkt är att skymma någon av hundarna, sett från kameran: 0 mitt framför, 1 och uppåt helt fri. */
+const [sa, sq] = [new THREE.Vector3(), new THREE.Vector3()];
+export function skymmer(p: THREE.Vector3, kam: THREE.Vector3): number {
+  let m = 9;
+  for (const [s, r] of [[s0, 1.45], [s1, 1.75]] as const) { sa.copy(s.value).sub(kam); sq.copy(p).sub(kam); const t = sq.dot(sa) / sa.lengthSq(); if (t < 0.965) m = Math.min(m, sq.addScaledVector(sa, -t).length() / (r * (0.5 + 0.5 * t))); }
+  return m;
+}
 export interface Snitt { material: THREE.Material; kontur: (bredd: number) => THREE.Material; iris: { value: THREE.Vector4 } }
 /** Ett eget par av material, med en egen stor öppning. De flesta väggar delar på `VAGG`. */
 export function snitt(extra = '', namn = 'snitt'): Snitt {

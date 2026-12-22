@@ -94,7 +94,7 @@ export const INST = {
     /** Så lång tid tar det för pappret att matas ut och dras in, och så länge väntar det först. */
     papper: { ut: 1.7, in: 1.7, vantar: 0.45 },
     /** Hur hårt fläkten blåser, hur fort den stora drar sig fram längs sladden, och hur länge den snurrar efteråt. */
-    flakt: { vind: 9, drar: 2.6, stannar: 1.8 },
+    flakt: { vind: 9, drar: 2.6, stannar: 1.8, /** När foten börjar rulla åt sidan och när den står still, i sekunder efter att den stängdes av. */ rullar: [0.5, 2.3] },
     /** Så länge båda drar innan knuten går upp, och hur fort ballongerna flyger framåt och åt sidan. */
     ballong: { knyter: 0.7, fart: 2.7, sida: 3.4 },
     /** Så långt lutar papperskorgen när bara en knuffar. 1 är över. */
