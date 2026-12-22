@@ -84,7 +84,7 @@ export class Degmaskinen implements Tillagg {
     this.stor = rum.bygg.rund(d.x, 7, d.z, d.mage[0], 7, !klar);
     this.liten = rum.bygg.rund(d.x, 4, d.z, d.mage[1], 4, klar);
     this.armar = d.armar.map((a, n) => {
-      if (!klar) rum.bygg.rund(a.x, STOLPE + 0.4, a.z, 0.36, STOLPE + 0.4, true);
+      rum.bygg.rund(a.x, STOLPE + 0.4, a.z, 0.36, STOLPE + 0.4, true);
       const fast = klar || rum.bygg.lost(`arm${n}`);
       return { a, id: `arm${n}`, lage: fast ? 'fast' : 'vajar', t: 0, tip: { x: a.x, y: fast ? STOLPE : 3.6, z: a.z }, stelnar: +fast, varv: fast && a.sort === 'snor' ? VARVEN : 0, steg: 0, ryck: 0 };
     });
@@ -280,7 +280,7 @@ export class Degmaskinen implements Tillagg {
     return j < 0 || this.rapT > this.fall(j)[1];
   }
   runt(): [number, number, number][] {
-    return [[this.d.x, this.d.z, this.d.mage[+(this.krympt >= 1)]], ...(this.fas === 'lugn' && this.t > 90 ? [] : this.armar.map((q): [number, number, number] => [q.a.x, q.a.z, 0.4]))];
+    return [[this.d.x, this.d.z, this.d.mage[+(this.krympt >= 1)]], ...this.armar.map((q): [number, number, number] => [q.a.x, q.a.z, 0.4])];
   }
   losta() {
     return [...this.armar.filter((q) => q.lage === 'fast').map((q) => q.id), ...(this.lugn ? ['rapen'] : [])];

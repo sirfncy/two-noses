@@ -192,6 +192,8 @@ export function degmaskinsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   navel.add(sarg, knopp, huv);
   kropp.add(navel);
   const greppet = new THREE.Vector3();
+  // Svansen snor sig runt degen på stolpen, eller runt handen som lyfter.
+  D.armar.forEach((L) => vy.grepp.set(L.id, () => (L.a.sort === 'lyfter' ? { p: [L.tip.x, L.tip.y - 0.1, L.tip.z], r: 0.4, ut: 0.75 } : { p: [L.a.x, STOLPE + 0.02, L.a.z], r: 0.55, ut: 0.95 })));
   vy.grepp.set('huven', () => { grepp.localToWorld(greppet.set(0, 1.12, 0)); return { p: greppet.toArray() as P3, r: 0.17, ut: 0.4 }; });
 
   // Armarna, händerna och degen runt stolparna.
