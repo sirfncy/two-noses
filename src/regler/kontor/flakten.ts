@@ -1,0 +1,123 @@
+import { INST } from '../../installningar';
+import type { Mal } from '../bana';
+import type { Styrning } from '../styrning';
+import type { HundLage } from '../varld';
+import { avst, DT, Hall, HUND, klam, vrid, type Del, type I, type P2, type Rum } from './grund';
+
+const F = INST.kontor.flakt;
+/** Väggen med öppningen som fläkten blåser ut ur, var stormen börjar, och knappen i lä bakom hörnet. */
+export const FLAKT = { x: 0, z: -190, halv: 2.6, storm: -177 } as const, AVKNAPP = { x: 8.3, z: -188.6 } as const;
+/** Fläktens fot, mitt i vägen en bit bakom öppningen. */
+export const FOT = { x: 0, z: -193.4, r: 0.95 } as const;
+/** Laddsladden som ligger genom stormen, från urtaget till knappen. */
+export const SLADD: P2[] = [[2.6, -174.6], [2.9, -177.4], [4.3, -180.2], [4.7, -183], [5.9, -185.6], [7.2, -187.6]];
+const LANGD = SLADD.slice(1).map((p, n) => Math.hypot(p[0] - SLADD[n][0], p[1] - SLADD[n][1])), HELA = LANGD.reduce((a, b) => a + b);
+/** En punkt på sladden, och åt vilket håll den går där. */
+export function langsSladden(s: number): { x: number; z: number; rx: number; rz: number } {
+  let kvar = klam(s, 0, HELA - 0.001), n = 0;
+  while (kvar > LANGD[n]) kvar -= LANGD[n++];
+  const [ax, az] = SLADD[n], [bx, bz] = SLADD[n + 1], t = kvar / LANGD[n];
+  return { x: ax + (bx - ax) * t, z: az + (bz - az) * t, rx: (bx - ax) / LANGD[n], rz: (bz - az) / LANGD[n] };
+}
+/** Närmaste platsen på sladden, i meter från början, och hur långt dit. */
+function narmast(h: { x: number; z: number }): [number, number] {
+  let bast: [number, number] = [0, 99], fore = 0;
+  SLADD.slice(1).forEach(([bx, bz], n) => {
+    const [ax, az] = SLADD[n], l = LANGD[n], t = klam(((h.x - ax) * (bx - ax) + (h.z - az) * (bz - az)) / (l * l), 0, 1), d = Math.hypot(ax + (bx - ax) * t - h.x, az + (bz - az) * t - h.z);
+    if (d < bast[1]) bast = [fore + t * l, d];
+    fore += l;
+  });
+  return bast;
+}
+
+/** Fjällets minne: fläkten blåser snöstorm av pappersbitar. Den stora tar sig fram längs laddsladden, den lilla går i lä bakom, och i hörnet når han knappen som stänger av. */
+export class Flakten implements Del {
+  /** Hur fort den går, från 1 till 0. */
+  fart: number;
+  klar: boolean;
+  /** Så långt längs sladden den stora har kommit, eller −1 när den inte håller i den. */
+  langs = -1;
+  /** I lä bakom vännen just nu. */
+  la = false;
+  readonly blaser: [number, number] = [0, 0];
+  private hall;
+  private gnallt = 0;
+  constructor(private r: Rum) {
+    this.hall = new Hall(r.v);
+    this.klar = r.bygg.lost('flakten');
+    this.fart = +!this.klar;
+    r.bygg.rund(FOT.x, 3, FOT.z, FOT.r, 3, true);
+  }
+  /** Hur hårt det blåser på en plats. Vinden kommer ut genom öppningen och breder ut sig, så intill väggen är det lugnt. */
+  vind(x: number, z: number) {
+    const ut = z - FLAKT.z;
+    if (z > FLAKT.storm || ut < -2.5) return 0;
+    return this.fart * klam((FLAKT.halv + Math.max(0, ut) * 1.2 - Math.abs(x)) / 1.1 + 0.4, 0, 1) * klam((FLAKT.storm - z) / 0.7, 0, 1);
+  }
+  private vidKnappen = (h: HundLage, i: I) => !this.klar && i === this.r.liten && avst(h, AVKNAPP.x, AVKNAPP.z) < 1.5;
+  handling(h: HundLage, i: I) { return this.vidKnappen(h, i) ? { typ: 'egen' as const, id: 'avknappen' } : null; }
+  gor(_: HundLage, __: I, id: string) {
+    if (id !== 'avknappen' || this.klar) return;
+    this.klar = true;
+    this.r.bygg.hand('kontor:flaktav', AVKNAPP.x, 1, AVKNAPP.z, this.r.liten);
+    this.r.bygg.framsteg();
+  }
+  styr(h: HundLage, i: I, s: Styrning): boolean {
+    if (i !== this.r.stor) return false;
+    const [plats, d] = narmast(h), vid = !this.klar && h.paMarken && h.y < 0.4 && d < 1.3 && h.z < FLAKT.storm + 1.6 && h.z > SLADD[SLADD.length - 1][1] - 0.6;
+    if (!this.hall.las(i, vid ? 'laddsladden' : '', s) || !vid) return (this.langs = -1), false;
+    if (this.langs < 0) (this.langs = plats), this.r.bygg.hand('kontor:tar', h.x, 0.4, h.z, i);
+    // Med svansen runt sladden drar hon sig fram, en bit i taget, åt det håll spaken pekar.
+    const { rx, rz } = langsSladden(this.langs), vill = klam(s.x * rx + s.z * rz, -1, 1), gx = h.x, gz = h.z;
+    this.langs = klam(this.langs + vill * F.drar * DT, 0, HELA - 0.02);
+    const q = langsSladden(this.langs), k = Math.min(1, DT * 9), mx = q.x - q.rz * -0.35, mz = q.z + q.rx * -0.35, m = this.r.bygg.glid(i, (mx - h.x) * k, 0, (mz - h.z) * k);
+    h.x += m.x;
+    h.z += m.z;
+    Object.assign(h, { y: 0, vx: (h.x - gx) / DT, vz: (h.z - gz) / DT, vy: 0, paMarken: true, knuffar: Math.abs(vill) > 0.2, fast: 'laddsladden', ombord: '' });
+    h.vinkel += vrid(h.vinkel, Math.atan2(q.rx, q.rz)) * k;
+    return true;
+  }
+  steg() {
+    const { v, bygg, liten, stor } = this.r, S = v.hundar[stor], L = v.hundar[liten];
+    if (this.klar) this.fart = Math.max(0, this.fart - DT / F.stannar);
+    this.gnallt -= DT;
+    // Lä finns bakom och intill den stora när hon står fast.
+    const dx = L.x - S.x, dz = L.z - S.z;
+    this.la = this.langs >= 0 && Math.abs(dx) < 1.35 && dz > -0.8 && dz < 3.6;
+    for (const i of HUND) {
+      const h = v.hundar[i];
+      let k = h.ombord || h.bubbla ? 0 : this.vind(h.x, h.z);
+      if (i === stor && this.langs >= 0) k = 0;
+      if (i === liten && this.la) k *= 0.05;
+      this.blaser[i] += (k - this.blaser[i]) * Math.min(1, DT * 12);
+      if (this.blaser[i] < 0.02) continue;
+      bygg.skjuts(i, 0, this.blaser[i] * F.vind);
+      if (this.blaser[i] > 0.7 && h.vz < -3 && this.gnallt < 0) (this.gnallt = 1.6), bygg.hand('kontor:blasibort', h.x, 0.6, h.z, i);
+    }
+  }
+  losta() { return this.klar ? ['flakten'] : []; }
+  runt(): [number, number, number][] { return [[FOT.x, FOT.z, FOT.r]]; }
+
+  mal(i: I): Mal | null {
+    const { stor, v } = this.r, h = v.hundar[i];
+    if (this.klar) return null;
+    if (i === stor) return this.langs < 0 && h.z < SLADD[SLADD.length - 1][1] + 0.9 ? { x: h.x, z: h.z } : { x: SLADD[1][0] - 0.2, z: FLAKT.storm + 0.9, nara: 0.4 };
+    const S = v.hundar[stor];
+    if (h.z < -186.4 && h.x > 6 && !this.vind(h.x, h.z)) return { x: AVKNAPP.x - 0.2, z: AVKNAPP.z + 0.9, nara: 0.5, gor: 'skall' };
+    // I lä: tätt bakom, och de sista stegen förbi henne in i hörnet.
+    if (this.langs > HELA - 0.6) return { x: AVKNAPP.x - 0.4, z: AVKNAPP.z + 1.1, nara: 0.3 };
+    return { x: S.x, z: S.z + (this.langs >= 0 ? 1.15 : 1.7), nara: 0.3 };
+  }
+  /** Den stora håller i sladden och drar sig fram när den lilla är med. */
+  kompis(i: I, s: Styrning): Styrning | null {
+    if (i !== this.r.stor || this.klar) return null;
+    const { v, liten } = this.r, h = v.hundar[i], L = v.hundar[liten], [plats, d] = narmast(h);
+    if (this.langs < 0 && !(d < 1 && h.z < FLAKT.storm + 1.4 && h.z > SLADD[SLADD.length - 1][1] && avst(L, h.x, h.z) < 3.2 && L.z > h.z)) return null;
+    s.hallerFormaga = true;
+    if (this.langs >= 0 && avst(L, h.x, h.z) < 2.6) {
+      const { rx, rz } = langsSladden(plats + 0.3);
+      (s.x = rx), (s.z = rz);
+    }
+    return s;
+  }
+}

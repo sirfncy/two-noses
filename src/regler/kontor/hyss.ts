@@ -1,0 +1,88 @@
+import { INST } from '../../installningar';
+import type { Styrning } from '../styrning';
+import type { HundLage } from '../varld';
+import { avst, DT, HUND, vrid, type Del, type I, type P2, type Rum } from './grund';
+
+const Y = INST.kontor.hyss;
+/** Ringklockan på receptionsdisken nås från golvet framför. Kopiatorn har en glasskiva att ligga på och en knapp bredvid. Robotdammsugaren går att åka på. */
+export const RINGKLOCKA = { x: 6.4, z: -21.4 } as const, KOPIATOR = { x: 9.8, z: -222.4, glas: [9.8, 1.15, -222.4] as [number, number, number], upp: [8.1, -219.6] as P2, knapp: [6.9, -223.4] as P2 } as const;
+export const DAMMSUGARE = { x: 5, z: -260, r: 1.05, topp: 0.42, x0: -3, x1: 9, z0: -255.5, z1: -276 } as const;
+
+/** Sådant som bara är för skojs skull. Kopiatorn går bara att använda ihop. */
+export class Hyssen implements Del {
+  /** Sekunder sedan klockan ringde. */
+  pling = 99;
+  /** Vem som ligger på glaset, eller −1, sekunder sedan den kopierade, och bilderna som har kommit ut. */
+  pagglas: -1 | I = -1;
+  kopierar = 99;
+  readonly kopior: I[] = [];
+  readonly damm: { x: number; z: number; vinkel: number; snurr: number; pa: [boolean, boolean]; vander: number } = { x: DAMMSUGARE.x, z: DAMMSUGARE.z, vinkel: 0.7, snurr: 0, pa: [false, false], vander: 0 };
+  private form;
+  constructor(private r: Rum) {
+    this.form = r.bygg.rund(DAMMSUGARE.x, DAMMSUGARE.topp, DAMMSUGARE.z, DAMMSUGARE.r, 0.5, true);
+  }
+  handling(h: HundLage, i: I) {
+    if (h.y > 0.7) return null;
+    if (avst(h, RINGKLOCKA.x, RINGKLOCKA.z + 1.2) < 1.2) return { typ: 'egen' as const, id: 'klockan' };
+    if (this.pagglas !== i && avst(h, ...KOPIATOR.knapp) < 1.1) return { typ: 'egen' as const, id: 'kopiera' };
+    return this.pagglas < 0 && avst(h, ...KOPIATOR.upp) < 1.2 ? { typ: 'egen' as const, id: 'glaset' } : null;
+  }
+  gor(h: HundLage, i: I, id: string) {
+    const { bygg, bagar } = this.r;
+    if (id === 'klockan') (this.pling = 0), bygg.hand('kontor:pling', RINGKLOCKA.x, 2.4, RINGKLOCKA.z, i);
+    if (id === 'glaset') {
+      bygg.hand('kontor:upp', h.x, 1, h.z, i);
+      bagar.starta(i, KOPIATOR.glas, 0.36, 0.7, { vinkel: 0.6, klart: () => { this.pagglas = i; this.r.v.hundar[i].ombord = 'kopiatorn'; } });
+    }
+    if (id === 'kopiera') {
+      const vem = this.pagglas;
+      if (vem < 0 || this.kopierar < 1.8) return bygg.hand('kontor:nix', h.x, 1, h.z, i);
+      this.kopierar = 0;
+      if (this.kopior.length > 5) this.kopior.shift();
+      this.kopior.push(vem as I);
+      bygg.hand('kontor:kopierar', KOPIATOR.x, 1.4, KOPIATOR.z, vem);
+    }
+  }
+  styr(h: HundLage, i: I, s: Styrning): boolean {
+    if (this.pagglas !== i) return false;
+    const [x, y, z] = KOPIATOR.glas;
+    Object.assign(h, { x, y, z, vx: 0, vy: 0, vz: 0, paMarken: true, ombord: 'kopiatorn', knuffar: false, fast: '' });
+    h.vinkel += s.x * Y.vrid * DT;
+    if (s.hopp > 0 || s.formaga > 0 || s.z > 0.7) (this.pagglas = -1), (h.ombord = ''), this.r.bagar.starta(i, [KOPIATOR.upp[0], 0, KOPIATOR.upp[1] + 0.4], 0.3, 0.4);
+    return true;
+  }
+  steg() {
+    this.pling += DT;
+    this.kopierar += DT;
+    this.dammsug();
+  }
+  /** Den kör rakt fram tills den stöter i något, vänder på stället och kör vidare. Hundarna kan stå på den och åka med. */
+  private dammsug() {
+    const { v, bygg } = this.r, d = this.damm;
+    if (!v.hundar.some((h) => h.z < -240 && h.z > -290)) return;
+    if (d.vander > 0) {
+      d.vander -= DT;
+      d.vinkel += d.snurr * DT;
+    } else {
+      const fart = Y.damm * (d.pa[0] || d.pa[1] ? 1.5 : 1), dx = Math.sin(d.vinkel) * fart * DT, dz = Math.cos(d.vinkel) * fart * DT, x = d.x + dx, z = d.z + dz;
+      const krock = x < DAMMSUGARE.x0 || x > DAMMSUGARE.x1 || z > DAMMSUGARE.z0 || z < DAMMSUGARE.z1 || HUND.some((i) => !d.pa[i] && v.hundar[i].y < 0.3 && avst(v.hundar[i], x, z) < DAMMSUGARE.r + v.typer[i].kropp.radie && (v.hundar[i].x - d.x) * dx + (v.hundar[i].z - d.z) * dz > 0);
+      if (krock) {
+        d.vander = 0.9;
+        // Den vänder inåt, så att den aldrig fastnar i ett hörn.
+        const mal = Math.atan2(-d.x * 0.6 + Math.sin(v.stegNr) * 3, (DAMMSUGARE.z0 + DAMMSUGARE.z1) / 2 - d.z + Math.cos(v.stegNr * 1.7) * 4);
+        d.snurr = vrid(d.vinkel, mal) / 0.9;
+        bygg.hand('kontor:dammduns', d.x, 0.3, d.z);
+      } else {
+        for (const i of HUND) if (d.pa[i]) bygg.skjuts(i, dx / DT, dz / DT);
+        (d.x = x), (d.z = z);
+      }
+    }
+    for (const i of HUND) {
+      const h = v.hundar[i], forr = d.pa[i];
+      d.pa[i] = h.paMarken && Math.abs(h.y - DAMMSUGARE.topp) < 0.12 && avst(h, d.x, d.z) < DAMMSUGARE.r + 0.2;
+      if (d.pa[i] && !forr) bygg.hand('kontor:dammpa', d.x, 0.5, d.z, i);
+      if (d.pa[i] && d.vander > 0) h.vinkel += d.snurr * DT;
+    }
+    this.form.form.setTranslation({ x: d.x, y: DAMMSUGARE.topp - 0.25, z: d.z });
+  }
+}

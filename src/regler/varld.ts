@@ -52,7 +52,7 @@ export interface HundLage {
   /** Numret på skålen den dricker ur eller nyss drack ur, eller -1 när den har gått därifrån. */
   skal: number;
 }
-export type Handelse = { typ: 'klunk' | 'skall' | 'klibb' | 'blomma' | 'plums' | 'torrt' | 'bubbla' | 'plask' | 'knuffklar' | 'port' | 'morot' | 'godis' | 'ben' | 'skal' | 'studs' | 'groda' | 'valter' | 'brister' | 'pol' | 'grav' | 'fynd' | 'rulla' | 'ombord' | 'duns' | 'landat' | 'avfard' | 'sak' | 'yl' | 'kross' | 'avstigning' | 'spricker' | 'svep' | 'small' | 'sats' | 'lyfter' | 'skakar' | 'kastas' | 'kullerbytta' | 'snigelin' | 'skalduns' | 'snigelut' | 'snigelhaller' | 'skalnere' | 'undan' | 'rullar' | 'kantar' | 'stenplask' | 'stenbotten' | 'skott' | 'vaknar' | 'storstuds' | 'bro' | 'paplats' | 'vipp' | 'vippkast' | MaskinHandelse | VallHandelse | `${'skog' | 'hav' | 'fabrik'}:${string}`; x: number; y: number; z: number; hund?: number; /** Vilken i ordningen, när det finns flera likadana. */ nr?: number };
+export type Handelse = { typ: 'klunk' | 'skall' | 'klibb' | 'blomma' | 'plums' | 'torrt' | 'bubbla' | 'plask' | 'knuffklar' | 'port' | 'morot' | 'godis' | 'ben' | 'skal' | 'studs' | 'groda' | 'valter' | 'brister' | 'pol' | 'grav' | 'fynd' | 'rulla' | 'ombord' | 'duns' | 'landat' | 'avfard' | 'sak' | 'yl' | 'kross' | 'avstigning' | 'spricker' | 'svep' | 'small' | 'sats' | 'lyfter' | 'skakar' | 'kastas' | 'kullerbytta' | 'snigelin' | 'skalduns' | 'snigelut' | 'snigelhaller' | 'skalnere' | 'undan' | 'rullar' | 'kantar' | 'stenplask' | 'stenbotten' | 'skott' | 'vaknar' | 'storstuds' | 'bro' | 'paplats' | 'vipp' | 'vippkast' | MaskinHandelse | VallHandelse | `${'skog' | 'hav' | 'fabrik' | 'kontor'}:${string}`; x: number; y: number; z: number; hund?: number; /** Vilken i ordningen, när det finns flera likadana. */ nr?: number };
 
 /** Det som räknas som att spelarna har kommit vidare. Då dröjer det innan hjälpen kommer. */
 /** Hur djupt jättepumpan ligger i jorden, räknat i dess egen radie. Bara en tredjedel sticker upp, tills traktorn drar loss den. */
@@ -286,6 +286,10 @@ export class Varld {
         this.styrning.computeColliderMovement(form, { x, y, z }, undefined, undefined, (c) => c.handle !== van && !(liten && this.baraStor.has(c.handle)));
         return { ...this.styrning.computedMovement(), mark: this.styrning.computedGrounded() };
       },
+      skjuts: (i, vx, vz) => ((this.inre[i].skjuts[0] += vx), (this.inre[i].skjuts[1] += vz)),
+      knapp: (i, s) => this.formaga(this.hundar[i], i, s),
+      slapp: (i) => (this.inre[i].fastVal = false),
+      golv: (x, y, z) => this.stralNer(0, x, z, y),
     };
     this.egna = bana.egna?.skapa(this, bygg) ?? {};
 
@@ -364,6 +368,10 @@ export class Varld {
     if (this.rull.framme) losta.push('rullen');
     losta.push(...(this.egna.losta?.() ?? []));
     return losta;
+  }
+  /** Ligger godiset eller guldbenet framme, eller håller kapitlets egna regler inne det än så länge? */
+  finns(vad: 'godis' | 'ben', nr: number) {
+    return this.egna.finns?.(vad, nr) ?? true;
   }
   /** Godis och guldben sparas direkt. Pusslen sparas som de var vid den senaste vattenskålen. */
   sparning(): Sparat {
@@ -1426,13 +1434,13 @@ export class Varld {
         return;
       }
       this.avslojat[n] = Math.max(0, this.avslojat[n] - DT);
-      if (this.godis.has(n) || (g.dold && !this.avslojat[n]) || (g.under && !this.tung(g.under).klar)) return;
+      if (this.godis.has(n) || (g.dold && !this.avslojat[n]) || (g.under && !this.tung(g.under).klar) || !this.finns('godis', n)) return;
       if (g.plog ? !skar || Math.hypot(skar[0] - g.x, skar[1] - g.z) > 1.3 : !nara(g.x, g.y, g.z, 1.15)) return;
       this.godis.add(n);
       this.hand('godis', g.x, g.y, g.z);
     });
     this.bana.ben.forEach((g, n) => {
-      if (this.ben.has(n) || (g.under && !this.tung(g.under).klar) || (g.i && !this.blomma(g.i).haller)) return;
+      if (this.ben.has(n) || (g.under && !this.tung(g.under).klar) || (g.i && !this.blomma(g.i).haller) || !this.finns('ben', n)) return;
       if (g.med === 'plog' ? !plog?.plojerUpp(g.x, g.z) : g.med === 'skopa' ? !skopa || Math.hypot(skopa.nos()[0] - g.x, skopa.nos()[1] - g.z) > 2 : !nara(g.x, g.y, g.z, 1.25)) return;
       this.ben.add(n);
       this.hand('ben', g.x, g.y, g.z);

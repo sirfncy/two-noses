@@ -61,4 +61,13 @@ export const LANDSKAP: Record<Bana['miljo'], Landskap> = {
       { farg: '#f29aa4', z: -118, hojd: (x) => 2.6 + sin(x * 0.08 + 4) * 1.4 },
     ],
   },
+  // Mjukt dagsljus. Kvällen kommer i glashissen, se `kontorvy.ts`.
+  kontor: {
+    dis: '#cfdfec', topp: '#8fc4ea', glod: '#fff3d6', luft: ['#f4f8ff', '#b3b9c6', 1.45], sol: ['#fff0d2', 2.15], moln: ['#ffffff', '#dfe8f1'],
+    kullar: [
+      { farg: '#b7cfe2', z: -124, hojd: (x) => 15 + sin(x * 0.05) * 5 + sin(x * 0.13 + 1) * 2 },
+      { farg: '#c0d6e4', z: -121, hojd: (x) => 9 + sin(x * 0.07 + 2) * 4 },
+      { farg: '#c9dde6', z: -118, hojd: (x) => 4 + sin(x * 0.09 + 4) * 2.4 },
+    ],
+  },
 };

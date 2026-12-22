@@ -1,0 +1,80 @@
+import { INST } from '../../installningar';
+import type { Mal } from '../bana';
+import type { Styrning } from '../styrning';
+import type { HundLage } from '../varld';
+import { avst, DT, Hall, HUND, klam, type Del, type I, type Rum } from './grund';
+
+const K = INST.kontor.papper;
+/** Bollhavet som pappret går över, från hitre till bortre kanten. Skrivaren är låg och går att kliva över. */
+export const HAVET = { z0: -162, z1: -170.6 } as const;
+export const SKRIVARE = { x: 0, z: -161.1, b: 5.2, d: 1.5, h: 0.3 } as const, REMSA = { b: 3.6, y: 0.14 } as const;
+export const MATKNAPP = { x: -4.4, z: -160.4 } as const, PAPPERSKANT = { x: 0, z: -171.7 } as const;
+
+/** Fabrikens minne: skrivaren matar ut papper som ett band över bollhavet så länge den lilla håller i knappen. Den stora går först och håller kvar det på andra sidan. */
+export class Pappret implements Del {
+  /** Hur långt ut pappret har kommit, från 0 till 1. */
+  ut = 0;
+  matar = false;
+  halls = false;
+  klar: boolean;
+  /** Så hårt det drar tillbaka, i sekunder. */
+  private slakt = 0;
+  private hall;
+  private form;
+  constructor(private r: Rum) {
+    this.hall = new Hall(r.v);
+    this.klar = r.bygg.lost('pappret');
+    this.form = r.bygg.block({ x: 0, topp: REMSA.y, z: HAVET.z0, b: REMSA.b, h: 0.3, d: 1, typ: 'osynlig' });
+    if (this.klar) this.ut = 1;
+    this.lagg();
+  }
+  private lagg() {
+    const l = Math.max(0.05, (HAVET.z0 - HAVET.z1 + 1.3) * this.ut);
+    this.form.form.setHalfExtents({ x: REMSA.b / 2, y: 0.15, z: l / 2 });
+    this.form.form.setTranslation({ x: 0, y: REMSA.y - 0.15, z: HAVET.z0 + 0.3 - l / 2 });
+    this.form.form.setEnabled(this.ut > 0.02);
+  }
+  private vidKnappen = (h: HundLage, i: I) => !this.klar && i === this.r.liten && avst(h, MATKNAPP.x, MATKNAPP.z) < 1.35;
+  handling(h: HundLage, i: I) { return this.vidKnappen(h, i) ? { typ: 'egen' as const, id: 'matknappen' } : null; }
+  grepp() { return !this.klar && this.ut > 0.98 ? [{ id: 'pappret', x: PAPPERSKANT.x, z: PAPPERSKANT.z, r: 0.6 }] : []; }
+  /** Den som ramlar i sjunker ner bland bollarna och studsar upp på land igen. */
+  styr(h: HundLage, i: I): boolean {
+    if (h.y > -1.1 || h.z > HAVET.z0 + 0.4 || h.z < HAVET.z1 - 0.4) return false;
+    const bortom = h.z < (HAVET.z0 + HAVET.z1) / 2 && this.ut > 0.5;
+    this.r.bygg.hand('kontor:bollhav', h.x, -0.8, h.z, i);
+    this.r.bagar.starta(i, [klam(h.x, -5, 5), 0, bortom ? HAVET.z1 - 1.6 : HAVET.z0 + 3.6], 0.8, 2, { snurr: 1 });
+    return true;
+  }
+  steg(styr: readonly [Styrning, Styrning]) {
+    const { v, bygg, liten, stor } = this.r, forr = this.matar, holl = this.halls;
+    this.matar = this.hall.las(liten, this.vidKnappen(v.hundar[liten], liten) ? 'matknappen' : '', styr[liten]);
+    this.halls = v.hundar[stor].fast === 'pappret';
+    if (this.klar) return;
+    if (this.matar && !forr) bygg.hand('kontor:matar', SKRIVARE.x, 0.6, SKRIVARE.z);
+    if (this.halls && !holl) bygg.hand('kontor:halls', PAPPERSKANT.x, 0.4, PAPPERSKANT.z, stor);
+    this.slakt = this.matar || this.halls ? 0 : this.slakt + DT;
+    if (this.matar) this.ut = Math.min(1, this.ut + DT / K.ut);
+    else if (this.slakt > K.vantar) this.ut = Math.max(0, this.ut - DT / K.in);
+    this.lagg();
+    if (HUND.every((i) => v.hundar[i].z < HAVET.z1 - 0.3 && v.hundar[i].paMarken)) {
+      this.klar = true;
+      this.ut = 1;
+      this.lagg();
+      bygg.hand('kontor:gem', PAPPERSKANT.x, 0.5, PAPPERSKANT.z);
+      bygg.framsteg();
+    }
+  }
+  losta() { return this.klar ? ['pappret'] : []; }
+
+  mal(i: I): Mal | null {
+    const h = this.r.v.hundar[i], van = this.r.v.hundar[i ? 0 : 1], over = (q: { z: number }) => q.z < HAVET.z1 - 0.2;
+    if (i === this.r.liten) {
+      if (over(h)) return { x: -1.8, z: PAPPERSKANT.z - 2 };
+      // När den stora håller i andra änden är det bara att springa över.
+      if (this.halls) return h.z > HAVET.z0 + 0.6 && Math.abs(h.x) > 1.2 ? { x: 0, z: HAVET.z0 + 2.4, nara: 0.5 } : { x: -0.6, z: HAVET.z1 - 1.6, nara: 0.4 };
+      return { x: MATKNAPP.x, z: MATKNAPP.z + 0.9, nara: 0.35, gor: 'hall' };
+    }
+    if (over(h)) return { x: PAPPERSKANT.x + 0.3, z: PAPPERSKANT.z - 0.7, nara: 0.4, gor: over(van) ? undefined : 'hall' };
+    return this.ut > 0.97 ? { x: 0.2, z: HAVET.z1 - 1.8, nara: 0.4 } : { x: 0.3, z: HAVET.z0 + 2.6, nara: 0.4 };
+  }
+}

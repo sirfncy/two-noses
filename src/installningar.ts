@@ -79,6 +79,30 @@ export const INST = {
     skalLangst: 9, // m, längre än så springer den inte för att dricka med vännen …
     torstig: 3, // … och så många sekunder efteråt vill den fortfarande
   },
+  /** Kontoret, kapitel 8. Meter, sekunder och meter per sekund om inget annat står. */
+  kontor: {
+    /** Svängdörren: radianer per sekund när båda går, och hur mycket den ger efter för en ensam. */
+    dorr: { fart: 1.55, ger: 0.14 },
+    /** Kontorsstolarna: sitsens höjd, hur mycket fortare än hunden de far iväg, hur de studsar och bromsar, farten med någon på, och hur mycket den som sitter kan snurra och styra. */
+    stol: { sits: 0.95, stot: 1.25, studs: 0.82, broms: 1.5, last: 4.8, snurr: 9, styr: 0.9 },
+    halslag: { rulla: 2 },
+    /** Så lång tid tar det att fylla bubblan och att sväva över. */
+    bubbla: { fyll: 0.9, fard: 2.3 },
+    /** Så lång tid tar det för pappret att matas ut och dras in, och så länge väntar det först. */
+    papper: { ut: 1.7, in: 1.7, vantar: 0.45 },
+    /** Hur hårt fläkten blåser, hur fort den stora drar sig fram längs sladden, och hur länge den snurrar efteråt. */
+    flakt: { vind: 9, drar: 3.2, stannar: 1.8 },
+    /** Så länge båda drar innan knuten går upp, och hur fort ballongerna flyger framåt och åt sidan. */
+    ballong: { knyter: 0.6, fart: 3, sida: 3.4 },
+    /** Så långt lutar papperskorgen när bara en knuffar. 1 är över. */
+    gomt: { ensam: 0.34 },
+    /** Hela resan, och hur mycket av den som går åt till att stänga och öppna dörrarna. */
+    hiss: { tid: 19, stanger: 1.1, oppnar: 1 },
+    /** När pärmarna och böckerna landar efter skallet, hur fort vagnen rullar, och hur länge den står kvar innan den rullar ut igen. */
+    trappa: { faller: [0.5, 0.78, 1.06], vagnFart: 3.6, vantar: 2.6 },
+    /** Hur fort man vrider sig på kopiatorn, och hur fort robotdammsugaren kör. */
+    hyss: { vrid: 3, damm: 1.7 },
+  },
   yta: { bredd: 20, djup: 12 }, // m
   spak: { radie: 56, dodzon: 0.14 }, // radie i css-pixlar
   nat: {

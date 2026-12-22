@@ -34,7 +34,7 @@ export class Kompis {
     const jag = v.hundar[i], van = v.hundar[i ? 0 : 1];
     const s: Styrning = { x: 0, z: 0, hopp: 0, formaga: 0, hallerFormaga: false };
     this.vila--;
-    const egen = v.egna.kompis?.(i, s, this.ledare);
+    const egen = v.egna.kompis?.(i, s, this.ledare, this.tarExtra);
     if (egen) return egen;
     if (jag.ombord && v.humla.flyger) return this.flyg(v, i, s);
     if (jag.ombord && v.rull.rullar) return this.springOvanpa(v, i, s);
@@ -74,9 +74,9 @@ export class Kompis {
   /** Spelaren ska hinna se pusslet först, men sitter den redan på maskinen kommer kompisen efter direkt. Har de väl börjat får de vara längre ifrån varandra. */
   private redo(m: Moment, uppe: boolean, avst: number) {
     if (this.pagar === m.id) {
-      if (avst > K.narvaro) this.pagar = '';
+      if (avst > Math.max(K.narvaro, m.nara ?? 0)) this.pagar = '';
     } else {
-      this.vantat = avst < K.borjaNara ? this.vantat + (m.direkt || uppe ? steg(K.borjaEfter) + 1 : 1) : 0;
+      this.vantat = avst < (m.nara ?? K.borjaNara) ? this.vantat + (m.direkt || uppe ? steg(K.borjaEfter) + 1 : 1) : 0;
       if (this.vantat > steg(K.borjaEfter)) (this.pagar = m.id), (this.vantat = 0);
     }
     return this.pagar === m.id;
