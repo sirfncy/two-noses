@@ -116,8 +116,11 @@ export class Slangvy {
   private grenar = [0, 1].map(() => Array.from({ length: GR }, () => new THREE.Vector3()));
   private forsta = true;
   private andas = [0.4, 1.5];
-  /** 0 = på hundarna, 1 = slangen har åkt upp ur bild. */
-  borta = 0;
+  /** Sekunder sedan hjälmarna ploppade av och for upp med slangen. -1 är på hundarna. */
+  av = -1;
+  /** 0 = slangen går rakt upp, 1 = den går ut framför vraket först. */
+  fram = 0;
+  private lossat: { p: THREE.Vector3; q: THREE.Quaternion }[] = [];
 
   constructor(private hundar: readonly Hund[], karaktarer: readonly Karaktar[], private bubblor: Bubblor) {
     this.hjalmar = [hjalm(karaktarer[0]), hjalm(karaktarer[1])];
@@ -130,7 +133,27 @@ export class Slangvy {
     return this.hjalmar[i].topp.getWorldPosition(new THREE.Vector3());
   }
 
+  /** Hjälmarna glider av och följer med slangen upp till ytan. direkt är när de redan är borta. */
+  lossa(direkt = false) {
+    if (this.av >= 0) return;
+    this.av = direkt ? 99 : 0;
+    this.hjalmar.forEach(({ g }) => {
+      g.updateWorldMatrix(true, false);
+      const p = new THREE.Vector3(), q = new THREE.Quaternion(), sk = new THREE.Vector3();
+      g.matrixWorld.decompose(p, q, sk);
+      this.lossat.push({ p, q });
+      this.g.add(g);
+      g.scale.copy(sk);
+    });
+  }
+
   rita(s: Simning | null, t: number, dt: number) {
+    if (this.av >= 0) {
+      this.av += dt;
+      this.g.visible = this.av < 3.2;
+      if (!this.g.visible) return;
+      this.hjalmar.forEach(({ g }, i) => { const { p, q } = this.lossat[i], f = Math.max(0, this.av - i * 0.22), y = 0.5 * Math.min(1, f * 4) + 2.6 * f * f; g.position.set(p.x + Math.sin(f * 5 + i) * 0.12, p.y + y, p.z + 3.4 * Math.min(1, f / 0.8) ** 2); g.quaternion.copy(q); g.rotateX(Math.sin(f * 6) * 0.2); });
+    }
     this.hundar.forEach((h) => h.f.g.updateMatrixWorld(true));
     const f = [this.faste(0), this.faste(1)], isar = f[0].distanceTo(f[1]), krok = s?.krok ?? null, mal = new THREE.Vector3();
     let vinklar: [number, number, number] | null = null;
@@ -143,6 +166,7 @@ export class Slangvy {
       mal.lerpVectors(f[0], f[1], 0.5).y += Math.max(0.35, Math.sqrt(Math.max(0, GREN ** 2 - (isar / 2) ** 2)) * 0.8);
       mal.x += Math.sin(t * 0.9) * 0.08;
       mal.y += Math.sin(t * 1.3) * 0.06;
+      mal.z += this.fram * 3.4;
     }
     if (this.forsta) (this.delning.copy(mal), this.fart.set(0, 0, 0));
     for (let kvar = Math.min(dt, 0.1); kvar > 0; kvar -= 1 / 120) {

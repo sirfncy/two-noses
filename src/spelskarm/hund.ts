@@ -337,7 +337,7 @@ export class Hund {
   /** Figuren och dess delar. */
   readonly f;
   private m;
-  private ring;
+  readonly ring;
   private svans: Langsvans | null = null;
   private bubbla;
   private bubbelTid = 0;

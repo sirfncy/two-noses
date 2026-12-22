@@ -1,7 +1,8 @@
 import { INST } from '../installningar';
 import type { Block } from './bana';
 import { Havshyss, type Hyssplan } from './havshyss';
-import type { H2, Krok, P3, Simning } from './simning';
+import { Roddbat, type Batplan } from './roddbat';
+import type { H2, Handtag, Krok, P3, Simning } from './simning';
 import type { Byggare, Kroppen } from './tillagg';
 import type { HundLage, Varld } from './varld';
 
@@ -22,6 +23,8 @@ export interface Havsplan {
   ankare?: { x: number; z: number; till: number; padda: { x: number; z: number; r: number } };
   /** Jättemusslan med ett guldben: slangen lyfter locket. */
   jatte?: { x: number; z: number; r: number; ben: number };
+  /** Roddbåten som håller fast nätet i öppningen. */
+  bat?: Batplan;
   snackor: Snackplats[];
   /** Snäckor som ser likadana ut men bara rapar. */
   lockbeten: P3[];
@@ -30,6 +33,8 @@ export interface Havsplan {
   maneter: Manetplats[];
   strom?: { z0: number; z1: number; fart: number; ring: { x: number; z: number }; ben: number };
   spel?: { x: number; z: number; r: number; port: Block };
+  /** Blåsfisken som bär hundarna över kammen. topp är hur högt den stiger och till var den pyser ihop. */
+  ballong?: { x: number; y: number; z: number; topp: number; till: number };
   hyss?: Hyssplan;
 }
 /** vrid är hållet gapet vetter åt, som en hunds vinkel. hall är där svansen tar tag i skalet. */
@@ -324,12 +329,78 @@ export class Spel {
   }
 }
 
+/**
+ * Blåsfisken som ballong: den stora håller i den med svansen, och den lilla skrämmer den stor med ett skall.
+ * Då stiger den med dem båda, men den krymper hela tiden, så den lilla måste skälla igen på vägen upp. Över kammen pyser den ihop.
+ */
+export class Ballong {
+  x: number;
+  y: number;
+  z: number;
+  readonly fart: P3 = [0, 0, 0];
+  /** 0 = liten, 1 = alldeles nyss uppblåst. */
+  stor = 0;
+  haller = false;
+  /** Sekunder sedan den pös iväg. Då är den på väg hem. */
+  pys = 99;
+  constructor(readonly p: NonNullable<Havsplan['ballong']>, private r: Revet) {
+    ({ x: this.x, y: this.y, z: this.z } = p);
+    r.simning.vatten.push((h, i) => this.lyfter(h, i));
+  }
+  get hemma() {
+    return this.pys > P.ballongHem;
+  }
+  skall(h: HundLage) {
+    if (!this.hemma || Math.hypot(h.x - this.x, h.z - this.z) > INST.forma.radie || Math.abs(h.y - this.y) > 5) return;
+    this.stor = 1;
+    this.r.bygg.hand('hav:ballong', this.x, this.y, this.z);
+    this.r.bygg.framsteg();
+  }
+  /** Fisken lyfter hela slangen, så den lilla dras upp bredvid den som håller. */
+  lyfter(h: HundLage, i: H2): P3 | null {
+    const { v } = this.r, van = v.hundar[i ? 0 : 1];
+    if (!this.haller || v.typer[i].formaga !== 'skall' || van.y < this.p.y - P.ballongUnder + 0.5) return null;
+    const d = (a: number, b: number, m: number) => Math.max(-m, Math.min(m, a - b));
+    return [d(van.x - 1.5, h.x, 1) * 1.6, d(van.y - 0.2, h.y, 1.2) * 2.6 + INST.hav.sjunk, d(van.z + 0.2, h.z, 1) * 2.4];
+  }
+  steg() {
+    const { v } = this.r, { p, fart } = this;
+    this.pys += DT;
+    if (this.pys <= P.ballongHem) return;
+    const stor = v.hundar[v.med('klibb')];
+    this.haller = stor.fast === 'ballongen';
+    this.stor = Math.max(0, this.stor - DT / P.ballongKrymp);
+    // Den för dem framåt först när båda är högre än kammen.
+    const over = this.z < p.z - 2, uppe = this.y > p.topp - 0.7 && v.hundar.every((h) => h.y > p.topp - P.ballongUnder - 1.2), vill: P3 = this.haller
+      ? [(p.x - this.x) * 0.6, over || this.y > p.topp ? (p.topp + 0.5 - this.y) * 0.8 : this.stor > 0.3 ? P.ballongUpp : this.stor > 0 ? 0.35 : -1.1, uppe || over ? -P.ballongFram : 0]
+      // Släpper den stora far fisken hem igen, över kammen och inte igenom den.
+      : this.z < p.z - 1.2
+      ? [0, (p.topp + 0.4 - this.y) * 2, this.y > p.topp - 0.6 ? 3 : 0]
+      : [(p.x - this.x) * 1.5, (p.y + this.stor * 1.1 - this.y) * 1.5, (p.z - this.z) * 1.5];
+    if (this.haller && this.y <= p.y + 0.02 && vill[1] < 0) vill[1] = 0;
+    for (const n of [0, 1, 2]) fart[n] += (vill[n] - fart[n]) * (1 - Math.exp(-3 * DT));
+    this.x += fart[0] * DT;
+    this.y += fart[1] * DT;
+    this.z += fart[2] * DT;
+    if (!this.haller || this.z > p.till) return;
+    // Framme: luften går ur, och hundarna sjunker mjukt ner på andra sidan.
+    this.pys = 0;
+    this.stor = 0;
+    this.r.bygg.hand('hav:pys', this.x, this.y, this.z);
+    this.r.bygg.framsteg();
+    ({ x: this.x, y: this.y, z: this.z } = p);
+    fart.fill(0);
+    this.haller = false;
+  }
+}
+
 /** Pusslen i de tre första scenerna. */
 export class Revet {
   readonly spon: Spo[];
   readonly propp?: Propp;
   readonly ankare?: Ankare;
   readonly jatte?: Jattemussla;
+  readonly bat?: Roddbat;
   readonly snackor: Snacka[];
   /** Sekunder sedan varje lockbete rapade. */
   readonly rap: number[];
@@ -338,6 +409,7 @@ export class Revet {
   readonly maneter: Manet[];
   readonly strom?: Strom;
   readonly spel?: Spel;
+  readonly ballong?: Ballong;
   readonly hyss?: Havshyss;
   private portkropp?: Kroppen;
 
@@ -346,6 +418,7 @@ export class Revet {
     if (plan.propp) this.propp = new Propp(plan.propp, this);
     if (plan.ankare) this.ankare = new Ankare(plan.ankare, this);
     if (plan.jatte) this.jatte = new Jattemussla(plan.jatte, this);
+    if (plan.bat) this.bat = new Roddbat(plan.bat, v, bygg);
     this.snackor = plan.snackor.map((p, i) => new Snacka(p, i, this));
     this.rap = plan.lockbeten.map(([x, y, z]) => (bygg.rund(x, y + 1.5, z, P.snackR * 0.92, 1.8, true), 99));
     this.maneter = plan.maneter.map((p, i) => new Manet(p, i, this));
@@ -357,6 +430,7 @@ export class Revet {
       this.portkropp.form.setEnabled(this.oppen < 1);
     }
     simning.krokar.push(...[...this.spon, this.propp, this.ankare, this.jatte, this.spel].flatMap((q) => (q ? [q.krok] : [])));
+    if (plan.ballong) this.ballong = new Ballong(plan.ballong, this);
     if (plan.hyss) this.hyss = new Havshyss(plan.hyss, v, bygg, simning);
     simning.grepp = () => this.grepp();
     // Runt gångspelet går det tungt.
@@ -379,7 +453,7 @@ export class Revet {
   }
 
   steg() {
-    for (const q of [...this.spon, this.propp, this.ankare, this.jatte, ...this.snackor, ...this.maneter, this.strom, this.spel, this.hyss]) q?.steg();
+    for (const q of [...this.spon, this.propp, this.ankare, this.jatte, this.bat, ...this.snackor, ...this.maneter, this.strom, this.spel, this.ballong, this.hyss]) q?.steg();
     for (let i = 0; i < this.rap.length; i++) this.rap[i] += DT;
     if (!this.portkropp || this.oppen >= 1) return;
     const n = this.parlor() / this.snackor.length, fore = this.oppen;
@@ -391,6 +465,7 @@ export class Revet {
   }
   skall(h: HundLage) {
     for (const q of this.snackor) q.skall(h);
+    this.ballong?.skall(h);
     this.hyss?.skall(h);
     this.plan.lockbeten.forEach(([x, y, z], i) => {
       if (Math.hypot(h.x - x, h.z - z) > INST.forma.radie || this.rap[i] < 1.4) return;
@@ -398,11 +473,13 @@ export class Revet {
       this.bygg.hand('hav:rap', x, y + 1, z, undefined, i);
     });
   }
-  grepp() {
-    const { strom } = this;
+  grepp(): Handtag[] {
+    const { strom, ballong: b } = this;
     return [
       ...this.snackor.filter((q) => !q.tagen && q.vaken > 0).map((q) => ({ id: q.p.id, x: q.p.hall.x, z: q.p.hall.z, r: P.nara, y: q.p.y })),
       ...(strom ? [{ id: 'ringen', x: strom.p.ring.x, z: strom.p.ring.z, r: P.nara, y: 0 }] : []),
+      // Svansen når upp till fisken: hunden hänger en bit under den.
+      ...(b?.hemma ? [{ id: 'ballongen', x: b.x, z: b.z, r: P.nara, y: b.y - P.ballongUnder, fart: b.fart }] : []),
     ];
   }
   /** Runda saker att simma runt, för datorns hund: x, z, radie och hur höga de är. */
@@ -419,7 +496,7 @@ export class Revet {
   }
   losta() {
     return [
-      ...(this.propp?.borta ? ['proppen'] : []), ...(this.ankare?.los ? ['ankaret'] : []), ...this.snackor.filter((q) => q.tagen).map((q) => q.p.id), ...(this.spel?.klar ? ['spelet'] : []),
+      ...(this.propp?.borta ? ['proppen'] : []), ...(this.ankare?.los ? ['ankaret'] : []), ...(this.bat?.loss ? ['baten'] : []), ...this.snackor.filter((q) => q.tagen).map((q) => q.p.id), ...(this.spel?.klar ? ['spelet'] : []),
     ];
   }
 }

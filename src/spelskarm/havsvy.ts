@@ -14,15 +14,21 @@ import { Sandmoln } from './sandmoln';
 import { ankaret } from './skoldpadda';
 import { jattemusslan, korallporten, snackorna } from './snackor';
 import { strommen } from './strom';
-import { fonster, Havspensel } from './havsfarg';
+import { ballongfisken } from './ballongvy';
+import { batform, roddbaten } from './batvy';
+import { Fard } from './fard';
+import { sak } from './former';
+import { fonster, Havspensel, ihav } from './havsfarg';
 import type { Kapitelvy } from './kapitelvy';
 import { revblock, vaxtlighet } from './korall';
 import { Slangvy } from './slangvy';
 import { simstil } from './simstil';
 import type { Varldsvy } from './varldsvy';
-import { YTAN, type Rev } from '../varldar/korallrevet';
+import { VRAK } from '../regler/vraket';
+import { BANK, YTAN, type Rev } from '../varldar/korallrevet';
+import { paraplyet, Ytan } from './ytan';
 
-interface Hav { bubblor: Bubblor; moln: Sandmoln; slang: Slangvy | null }
+interface Hav { bubblor: Bubblor; moln: Sandmoln; slang: Slangvy | null; fard: Fard | null; ytan: Ytan | null; havet: { visa(v: boolean): void } }
 const alla = new WeakMap<Varldsvy, Hav>();
 
 /** Maneter som driver förbi uppe i vattnet: x, höjd, z och storlek. */
@@ -32,13 +38,19 @@ const STIM: readonly Stim[] = [
   [0, 3.2, -10.5, 3.4, 14, 0.42, '#ffd23f'], [8.4, 3.6, -29, 2.2, 10, 0.5, '#ff8a3c'], [-7, 5.4, -40, 3, 14, 0.4, '#6fd6ff'], [6.5, 4.4, -61, 3, 12, 0.46, '#ff7fa8'],
   [-5, 4.6, -90, 3.2, 14, 0.42, '#ffd23f'], [3, 5.2, -108, 4.4, 14, 0.46, '#ff8a3c'], [-10, 4, -127, 2.4, 12, 0.4, '#6fd6ff'], [5, 5.6, -139, 4, 14, 0.42, '#ffd23f'],
   [9, 4, -166, 2.4, 10, 0.44, '#b48cf2'], [-4, 9.6, -190, 4.6, 14, 0.42, '#ff8a3c'], [-9.5, 3.4, -204, 1.4, 9, 0.42, '#6fd6ff'], [7.5, 5, -222, 3, 12, 0.44, '#ff7fa8'], [2, 4.4, -245, 4, 14, 0.42, '#ffd23f'],
+  [-20, 15, -271, 3, 14, 0.5, '#ff8a3c'], [5, 16.5, -277, 4, 14, 0.46, '#ffd23f'],
 ];
+/** Klippan under sandbanken: x, höjden överst, z, radien och hur hög stenen är. */
+const KLIPPAN = [
+  [-13, 22.6, -290.4, 2.8, 8], [-9.6, 21, -288, 2.5, 7], [-5.4, 18.4, -287, 2.4, 6], [-1.2, 16, -286.8, 2.7, 6], [3.2, 18, -286.6, 2.4, 6], [7, 20.4, -287.4, 2.5, 7], [10.8, 22, -289, 2.4, 7], [14, 22.8, -292, 2.8, 8],
+  [-11.4, 14.6, -288.2, 3.2, 7], [-5.8, 11.6, -287.4, 3.4, 7], [0.8, 9.4, -287.2, 3.4, 7], [6.4, 12.6, -287.4, 3.3, 7], [12.2, 15.4, -288.8, 3.2, 7],
+] as const;
 /** Där sanden ska vara tom: runt allt som går att göra något med, och runt godiset som ligger på botten. */
 function friplats(b: Bana, p: Havsplan) {
   const lista: [number, number, number][] = [
     ...p.spon.map((q): [number, number, number] => [q.x, q.z, 1.2]), ...p.snackor.map((q): [number, number, number] => [q.x, q.z, 3.2]), ...p.lockbeten.map(([x, , z]): [number, number, number] => [x, z, 1.8]),
     ...b.skalar.map((s): [number, number, number] => [skalX(s), s.z, 2.4]), ...b.godis.filter((g) => g.y < 1.6).map((g): [number, number, number] => [g.x, g.z, 1]), ...b.ben.map((q): [number, number, number] => [q.x, q.z, 2]),
-    ...(p.propp ? [[p.propp.x, p.propp.z, 4]] : []), ...(p.jatte ? [[p.jatte.x, p.jatte.z, 3.8]] : []), ...(p.spel ? [[p.spel.x, p.spel.z, 4.2]] : []), ...(p.ankare ? [[p.ankare.x, p.ankare.z, 3], [p.ankare.x, p.ankare.till, 3]] : []),
+    ...(p.propp ? [[p.propp.x, p.propp.z, 4]] : []), ...(p.bat ? [[p.bat.x - p.bat.ut, p.bat.z + 1.7, 2], [p.bat.x + p.bat.ut, p.bat.z + 1.7, 2], [p.bat.x, p.bat.z, 3]] : []), ...(p.ballong ? [[p.ballong.x, p.ballong.z, 3.6]] : []), ...(p.hyss?.krabbor.map((q) => [q.x, q.z, 1.6]) ?? []), ...(p.hyss?.tang.map((q) => [q.x, q.z, 1.4]) ?? []), ...(p.jatte ? [[p.jatte.x, p.jatte.z, 3.8]] : []), ...(p.spel ? [[p.spel.x, p.spel.z, 4.2]] : []), ...(p.ankare ? [[p.ankare.x, p.ankare.z, 3], [p.ankare.x, p.ankare.till, 3]] : []),
   ] as [number, number, number][];
   return (x: number, z: number) => lista.some(([a, c, r]) => Math.hypot(a - x, c - z) < r) || (!!p.strom && z < p.strom.z0 + 1 && z > p.strom.z1 - 1 && x > 5);
 }
@@ -53,6 +65,11 @@ export const havsvy: Kapitelvy = {
     b.block.forEach((q, n) => 'slag' in q && revblock(q as Rev, n, pensel));
     const hav = havet(vy.v)!;
     vaxtlighet(pensel, b.zMax + 8, b.zMin, b.bredd / 2, b.block, friplats(b, hav.plan));
+    // Klippan under sandbanken: klot av rev med koraller, som syns när ubåten stiger.
+    KLIPPAN.forEach(([x, y, z, r, h], n) => {
+      const upp = (g: THREE.BufferGeometry) => g.translate(0, y - h, 0);
+      revblock({ x, z, b: 2 * r, h, d: 2 * r, topp: h, typ: 'mark', slag: 'sten' } as Rev, n + 300, { stort: (p: number, ...g: THREE.BufferGeometry[]) => pensel.stort(p, ...g.map(upp)), smatt: (p: number, ...g: THREE.BufferGeometry[]) => pensel.smatt(p, ...g.map(upp)) } as Havspensel);
+    });
     pensel.klar(vy);
     const moln = new Sandmoln(), ispona = spona(vy, hav, bubblor);
     vy.rot.add(moln.m);
@@ -67,35 +84,74 @@ export const havsvy: Kapitelvy = {
     gangspelet(vy, hav, bubblor, moln);
     hyssen(vy, hav, bubblor, moln, () => alla.get(vy)?.slang ?? null);
     fiskstim(vy, STIM);
-    ljusivattnet(vy, YTAN - 1);
+    const ljus = ljusivattnet(vy, YTAN - 1);
+    roddbaten(vy, hav, bubblor, moln);
+    ballongfisken(vy, hav, bubblor);
     skalbubblor(vy, YTAN - 2);
-    vy.egenplats = (vad, n) => (vad === 'godis' ? ispona(n) : n === hav.plan.jatte?.ben ? jatte.ben() : null);
-    alla.set(vy, { bubblor, moln, slang: null });
+    const fard = hav.ubat ? new Fard(vy, hav, bubblor, moln) : null, plan = hav.ubat?.plan;
+    // Godiset och benen som kapitlet självt delar ut: i klockorna, i musslan, i vraket och på vägen upp.
+    vy.egenplats = (vad, n) => {
+      if (vad === 'ben') return n === hav.plan.jatte?.ben ? jatte.ben() : fard && n === plan?.ben && fard.blackfisken.synlig ? [fard.blackfisken.ben.x, fard.blackfisken.ben.y, fard.blackfisken.ben.z] : null;
+      const i = plan?.godis.find((q) => q.n === n), l = plan?.luftgodis.find((q) => q.n === n);
+      if (i) return hav.ubat!.fas === 'upp' || hav.ubat!.framme ? null : [...hav.ubat!.ut(i.u, i.v), VRAK.z];
+      return l ? [l.x, l.y, l.z] : ispona(n);
+    };
+    // Roddbåten från öppningen har flutit upp och guppar vid sandbanken.
+    const bat = new THREE.Group(), form = ihav(sak(batform(), 0.045), 0.045);
+    form.position.y = -0.42;
+    bat.add(form);
+    bat.position.set(-6.8, YTAN, -282.6);
+    bat.rotation.order = 'YXZ';
+    bat.rotation.y = 0.38;
+    alla.set(vy, { bubblor, moln, slang: null, fard, ytan: hav.ubat ? new Ytan(vy, hav, bat) : null, havet: ljus });
   },
   block: () => true,
+  sak: () => ({ form: paraplyet(), vrid: 0.5 }),
   kamera(v) {
-    const [a, b] = v.hundar;
-    return { titt: 1.1, y: Math.max(0, Math.min(a.y, b.y)) * 0.6 - 0.9 };
+    const [a, b] = v.hundar, hav = havet(v), bat = hav?.revet.bat, z = (a.z + b.z) / 2;
+    // På sandbanken är allt som på land.
+    const fas = hav?.ubat?.fas;
+    // Uppe i viken ligger kameran lågt, så att fabriken på andra sidan syns ovanför hundarna.
+    if (fas === 'upp' || fas === 'ytan' || fas === 'strand' || fas === 'klar') return { titt: 5.2, y: (fas === 'upp' ? Math.min(a.y, b.y) : BANK.topp) - 4 };
+    // Vid roddbåten sänks kameran, så att man ser in under den.
+    const vid = bat && !bat.fri && z < bat.p.z + 8 ? 1 : 0;
+    return { titt: 1.1 + 1.3 * vid, y: Math.max(0, Math.min(a.y, b.y)) * 0.6 - 0.9 - 1.5 * vid };
   },
   handelse(vy, h) {
     const q = vy.varld && alla.get(vy.varld);
     if (!q) return;
     if (h.typ === 'hav:simtag' && h.hund !== undefined) q.slang?.puffa(h.hund, 3, 0.085);
     if (h.typ === 'skall' && h.hund !== undefined) q.slang?.puffa(h.hund, 6, 0.12);
+    q.fard?.handelse(h.typ, h.hund, h.x, h.y);
   },
-  rita(vy, { hundar, kam }, t, dt) {
+  rita(vy, bild, t, dt) {
+    const { hundar, kam, sol } = bild;
     const q = alla.get(vy), hav = havet(vy.v);
     if (!q || !hav) return;
+    // Hundarna först: ubåten flyttar dem till sina platser.
+    hundar.forEach((h, i) => simstil(h, HUNDAR[i], vy.v.hundar[i], hav.simning.sim[i], t, dt));
+    if (!q.slang) vy.rot.add((q.slang = new Slangvy(hundar, HUNDAR, q.bubblor)).g);
+    q.fard?.rita(kam, hundar, q.slang, t, dt);
     // Var i bilden hundarna är. Det som står i vägen bleknar.
     const p = new THREE.Vector3((hundar[0].f.g.position.x + hundar[1].f.g.position.x) / 2, (hundar[0].f.g.position.y + hundar[1].f.g.position.y) / 2 + 0.6, (hundar[0].f.g.position.z + hundar[1].f.g.position.z) / 2), s = Math.min(2, devicePixelRatio);
     kam.updateMatrixWorld();
     const djup = -p.clone().applyMatrix4(kam.matrixWorldInverse).z;
     p.project(kam);
     fonster.ruta.value.set((p.x * 0.5 + 0.5) * innerWidth * s, (p.y * 0.5 + 0.5) * innerHeight * s, innerHeight * s * 0.42, innerHeight * s * 0.36);
+    const snitt = q.fard?.snitt ?? 0;
+    fonster.ruta.value.z *= 1 - (q.fard?.kamera ?? 0) * 0.999;
+    const rev = (q.fard?.revet ?? 0) * (1 - snitt);
+    fonster.nara.value.set(6.2 + (djup - 10) * snitt + 3.6 * rev, 3.6 + (djup - 8.4) * snitt + 4.8 * rev);
+    sol.shadow.intensity = 1 - 0.62 * snitt;
+    fonster.linje.value = 1.7 - 1.5 * snitt;
     fonster.djup.value = djup;
-    if (!q.slang) vy.rot.add((q.slang = new Slangvy(hundar, HUNDAR, q.bubblor)).g);
-    hundar.forEach((h, i) => simstil(h, HUNDAR[i], vy.v.hundar[i], hav.simning.sim[i], t, dt));
     q.slang.rita(hav.simning, t, dt);
     q.bubblor.rita(dt);
+    q.ytan?.rita(bild, t, dt);
+    const uppe = !!q.ytan?.ovan;
+    if (q.fard) q.fard.ovan = uppe;
+    if (uppe) fonster.nara.value.set(4.2, 2.6), (fonster.ruta.value.z = 0.001), (fonster.linje.value = 0.3);
+    q.havet.visa(!uppe);
+    vy.fjarran.visible = q.bubblor.g.visible = !uppe;
   },
 };

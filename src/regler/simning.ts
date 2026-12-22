@@ -23,6 +23,8 @@ export interface Krok {
   /** Går den att haka i just nu? */
   kan(): boolean;
 }
+/** Något som svansen kan hålla i. y är höjden på det den står på, och fart är hur det rör sig: då följer den som håller med. */
+export interface Handtag { id: string; x: number; z: number; r?: number; y?: number; fart?: P3 }
 /** En hund i vattnet. Bilden läser samma sak. */
 export interface Simmare {
   /** Tassarna är i botten. */
@@ -59,8 +61,8 @@ export class Simning {
   readonly vatten: ((h: HundLage, i: H2) => P3 | null)[] = [];
   /** Högsta höjden som går att simma till. Över den bärs hunden bara av något annat. */
   tak = H.tak;
-  /** Här får svansen tag. y är höjden på det den står på. */
-  grepp: () => { id: string; x: number; z: number; r?: number; y?: number }[] = () => [];
+  /** Här får svansen tag. */
+  grepp: () => Handtag[] = () => [];
   /** Hur lätt det går att simma: 1 är som vanligt, och mindre när slangen drar i något tungt. */
   trogt: () => number = () => 1;
 
@@ -117,7 +119,13 @@ export class Simning {
       h.vz += (p > 0.05 ? az / p : 0) * ut * 0.5;
     }
     if (!van.ombord) this.dra(h, van, grepp !== undefined);
-    if (grepp) h.vx = h.vz = 0;
+    if (grepp) {
+      const { fart, y = h.y } = grepp, dx = grepp.x - h.x, dz = grepp.z - h.z, l = Math.hypot(dx, dz), dra_ = fart && l > 1.3 ? ((l - 1.3) * 4) / l : 0;
+      h.vx = (fart?.[0] ?? 0) + dx * dra_;
+      h.vz = (fart?.[2] ?? 0) + dz * dra_;
+      // Det som lyfter tar med sig den som håller, hela vägen upp.
+      if (fart && (fart[1] > 0.05 || !q.botten)) h.vy = fart[1] + klam((y - h.y) * 3, -2, 2.4);
+    }
 
     const vx = h.vx, vz = h.vz, r = bygg.glid(i, vx * DT, h.vy * DT, vz * DT);
     h.x += r.x;

@@ -10,20 +10,23 @@ float r=1.-abs(a*2.-1.),s=1.-abs(b*2.-1.),k=max(pow(r,7.),pow(s,7.))*.55+pow(r*s
 `;
 /**
  * Fönstret: det som står mellan kameran och hundarna tonas bort i streck, så att de alltid syns bakom höga rev.
- * xy är mitten i bilden, zw hur stort det är, alla i bildpunkter. djup är hur långt bort hundarna är.
+ * xy är mitten i bilden, zw hur stort det är, alla i bildpunkter. djup är hur långt bort hundarna är. under är 1 under vattnet och 0 ovanför. nara är hur nära kameran saker börjar blekna, och var de är helt borta. linje är hur mycket tidigare linjerna runt sakerna bleknar.
  */
-export const fonster = { ruta: { value: new THREE.Vector4(0, 0, 1, 1) }, djup: { value: 0 } };
+export const fonster = { ruta: { value: new THREE.Vector4(0, 0, 1, 1) }, djup: { value: 0 }, under: { value: 1 }, nara: { value: new THREE.Vector2(6.2, 3.6) }, linje: { value: 1.7 } };
+/** Ubåtens lampa: var ljuset kommer ifrån, riktningen och styrkan. sken är det mjuka ljuset runt båten, och morker hur mörkt det är i vraket. */
+export const lampljus = { lampan: { value: new THREE.Vector4() }, sken: { value: new THREE.Vector3() }, morker: { value: 0 } };
 const BORT = `float bort(float d){vec2 q=(gl_FragCoord.xy-ruta.xy)/ruta.zw;
-float k=(1.-smoothstep(.62,1.,length(q)))*smoothstep(djup-2.,djup-3.2,d);
-return max(k,1.-smoothstep(3.6,6.2,d));}
+float k=(1.-smoothstep(.8,1.,length(q)))*smoothstep(djup-2.,djup-3.2,d);
+return max(k,1.-smoothstep(nara.y,nara.x,d));}
 bool borta(float d){float k=bort(d);return k>.02&&k>.5+.46*sin((gl_FragCoord.x-gl_FragCoord.y)*.55);}
 `;
-const uniformer = { ruta: fonster.ruta, djup: fonster.djup };
+const uniformer = { ruta: fonster.ruta, djup: fonster.djup, under: fonster.under, nara: fonster.nara };
 /** Allt målat under vattnet: som vanligt, men med ljusnätet ovanpå, och det bleknar bort i stället för att skymma hundarna. */
-export const havsfarg = malatMaterial('hav', `if(borta(-vHav.z))discard;diffuseColor.rgb*=.94+.42*nat(vQ);`, {
-  huvud: `uniform vec4 ruta;uniform float djup;varying vec3 vHav;\n${BORT}${LJUSNAT}`, uniformer,
-  horn: ['varying vec3 vHav;\n', 'vec4 hv=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nhv=instanceMatrix*hv;\n#endif\nvHav=(modelViewMatrix*hv).xyz;'],
+export const havsmaterial = (namn: string, extra: string, huvud = '', egna: Record<string, { value: unknown }> = {}) => malatMaterial(namn, `if(borta(-vHav.z))discard;${extra}`, {
+  huvud: `uniform vec4 ruta;uniform vec2 nara;uniform float djup,under;varying vec3 vHav,vVarld;\n${BORT}${LJUSNAT}${huvud}\n`, uniformer: { ...uniformer, ...egna },
+  horn: ['varying vec3 vHav,vVarld;\n', 'vec4 hv=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nhv=instanceMatrix*hv;\n#endif\nvHav=(modelViewMatrix*hv).xyz;vVarld=(modelMatrix*hv).xyz;'],
 });
+export const havsfarg = havsmaterial('hav', 'diffuseColor.rgb*=mix(1.,.94+.42*nat(vQ),under);');
 const linjer = new Map<string, THREE.ShaderMaterial>();
 /** Konturen till det som målas med `havsfarg`: den bleknar bort likadant. */
 export function havskontur(bredd: number, farg = BLACK) {
@@ -32,18 +35,18 @@ export function havskontur(bredd: number, farg = BLACK) {
   if (!m) {
     const k = kontur(bredd, farg);
     m = new THREE.ShaderMaterial({
-      side: k.side, shadowSide: k.shadowSide, uniforms: { ...k.uniforms, ...uniformer }, vertexShader: k.vertexShader,
-      fragmentShader: k.fragmentShader.replace('void main(){', `uniform vec4 ruta;uniform float djup;\n${BORT}void main(){if(borta(vD-1.7*step(5.5,vD)))discard;`),
+      side: k.side, shadowSide: k.shadowSide, uniforms: { ...k.uniforms, ...uniformer, linje: fonster.linje }, vertexShader: k.vertexShader,
+      fragmentShader: k.fragmentShader.replace('void main(){', `uniform vec4 ruta;uniform vec2 nara;uniform float djup,linje;\n${BORT}void main(){if(borta(vD-linje*step(5.5,vD)))discard;`),
     });
     linjer.set(nyckel, m);
   }
   return m;
 }
 /** Ett föremål under vattnet: målat med ljusnätet och med en kontur som kan blekna. Ger tillbaka samma grupp. */
-export function ihav<T extends THREE.Object3D>(g: T, bredd = 0.05): T {
+export function ihav<T extends THREE.Object3D>(g: T, bredd = 0.05, farg: THREE.Material = havsfarg): T {
   g.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
-    o.material = o.userData.kontur ? havskontur(bredd) : havsfarg;
+    o.material = o.userData.kontur ? havskontur(bredd) : farg;
   });
   return g;
 }
@@ -62,8 +65,8 @@ export function samman(g: G[]) {
 export class Flock {
   readonly g = new THREE.Group();
   readonly m: THREE.InstancedMesh;
-  constructor(form: G, readonly antal: number, kant = 0.04, farger?: readonly string[]) {
-    this.m = new THREE.InstancedMesh(form, havsfarg, antal);
+  constructor(form: G, readonly antal: number, kant = 0.04, farger?: readonly string[], farg: THREE.Material = havsfarg) {
+    this.m = new THREE.InstancedMesh(form, farg, antal);
     this.m.castShadow = true;
     this.m.frustumCulled = false;
     this.g.add(this.m);
@@ -116,4 +119,8 @@ sand=mix(sand,${glsl('#b98243')},smoothstep(.0,-.7,vag)*.55*var_);
 sand=mix(sand,${glsl('#ffeebb')},smoothstep(.5,.9,vag)*.6*var_);
 // Längre ut åt sidorna övergår sanden i blågrön skugga.
 sand=mix(sand,${glsl('#5fa39a')},smoothstep(12.,26.,abs(vQ.x)+n3(vQ*.3)*5.)*.75);
-diffuseColor.rgb=sand*(.86+.5*nat(vQ));`, { huvud: LJUSNAT });
+// Ner i avgrunden: klippan blir mörkblå och försvinner i djupet.
+float ner=smoothstep(-.3,-9.,vQ.y+n3(vQ*.6)*2.4);
+sand=mix(sand,${glsl('#2f7f9c')},smoothstep(-.1,-2.6,vQ.y+n3(vQ*.8)*1.6-.8)*.8);
+sand=mix(sand,${glsl('#0f3f66')},ner);
+diffuseColor.rgb=sand*mix(1.,.86+.5*nat(vQ)*(1.-ner),under)*mix(vec3(1.),vec3(.5,.66,.8),morker);`, { huvud: 'uniform float under,morker;' + LJUSNAT, uniformer: { under: fonster.under, morker: lampljus.morker } });

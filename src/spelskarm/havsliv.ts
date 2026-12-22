@@ -9,7 +9,7 @@ type G = THREE.BufferGeometry;
 const P = Math.PI, { sin, cos } = Math;
 
 /** En liten rund fisk, 1 lång. Nosen pekar åt +z. Vit får stimmets färg, ränderna och ögonen är mörka. */
-function fiskform(rander: number): G {
+export function fiskform(rander: number): G {
   const c = new THREE.Color(), kropp = new THREE.SphereGeometry(0.5, 12, 8), p = kropp.attributes.position;
   for (let i = 0; i < p.count; i++) { const z = p.getZ(i), smal = 1 - 0.55 * Math.max(0, -z * 2) ** 1.4; p.setXYZ(i, p.getX(i) * 0.38 * smal, p.getY(i) * 0.74 * smal, z * 0.86 + 0.06); }
   kropp.computeVertexNormals();
@@ -58,7 +58,7 @@ export function fiskstim(vy: Varldsvy, stim: readonly Stim[]) {
         }
       });
       flock.klar(n);
-      flock.m.instanceColor!.needsUpdate = true;
+      if (flock.m.instanceColor) flock.m.instanceColor.needsUpdate = true;
     });
   }
 }

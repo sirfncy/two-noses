@@ -1,36 +1,22 @@
 import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
 import type { Havet } from '../regler/havet';
+import { blasform, oga } from './blasfisk';
 import type { Bubblor } from './bubblor';
-import { boll, farga, kantad, pa, ror, sak, slump, stra, svarv, vajande } from './former';
+import { boll, kantad, pa, ror, sak, slump, stra, svarv, vajande } from './former';
 import { ihav, samman } from './havsfarg';
 import type { Sandmoln } from './sandmoln';
 import type { Slangvy } from './slangvy';
 import type { Varldsvy } from './varldsvy';
 
 /** Hyssen i havet: blåsfisken, krabban som liftar på slangen och tångperuken. */
-type G = THREE.BufferGeometry;
 type P3 = [number, number, number];
 const P = Math.PI, { sin, cos } = Math, mjuk = (v: number) => { const q = Math.max(0, Math.min(1, v)); return q * q * (3 - 2 * q); };
-const oga = (x: number, y: number, z: number, r: number, ut: number) => [pa(boll(r, '#fffdf4', 11), x, y, z), pa(boll(r * 0.62, '#17151a', 9), x + ut * r * 0.3, y, z + r * 0.52), pa(boll(r * 0.2, '#fff', 5), x + ut * r * 0.3 + r * 0.22, y + r * 0.26, z + r * 1.02)].map((g) => kantad(g, 0));
 
 /** Blåsfisken: vanligtvis liten och platt med taggarna nere. Skrämd blir den en boll med taggarna ut, och till slut far den iväg som en ballong. */
 function blasfisken(vy: Varldsvy, hav: Havet, bubblor: Bubblor, nr: number) {
-  const q = hav.revet.hyss!, [x, y, z] = q.plan.blasfiskar[nr], c = new THREE.Color(), g = vy.lagg(new THREE.Group(), x, y, z), inre = new THREE.Group();
-  g.add(inre);
-  const farg = (_x: number, h: number, d: number) => c.set(h < -0.18 ? '#fff6dc' : brus(_x * 4.2 + nr, h * 4.2, d * 4.2) > 0.6 ? '#c4722a' : '#ffbf3a');
-  const boll_ = ihav(sak(farga(new THREE.SphereGeometry(1, 26, 18), farg), 0.04), 0.04);
-  const taggar = ihav(sak(samman(Array.from({ length: 44 }, (_, i) => {
-    const h = 1 - (2 * (i + 0.5)) / 44, a = i * 2.39996, r = Math.sqrt(1 - h * h), n = new THREE.Vector3(cos(a) * r, h, sin(a) * r);
-    return n.z > 0.72 ? null : farga(new THREE.ConeGeometry(0.075, 0.36, 5).translate(0, 0.14, 0), '#fff3cf').applyMatrix4(new THREE.Matrix4().compose(n.clone().multiplyScalar(0.98), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n), new THREE.Vector3(1, 1, 1)));
-  }).filter((q_): q_ is G => !!q_)), 0.03), 0.03);
-  const ansikte = ihav(sak(samman([...oga(-0.4, 0.28, 0.82, 0.21, -1), ...oga(0.4, 0.28, 0.82, 0.21, 1), kantad(pa(farga(new THREE.TorusGeometry(0.13, 0.065, 7, 14), '#ff8a6b'), 0, -0.1, 1.0), 0.02), ...[-1, 1].map((s) => kantad(pa(boll(0.13, '#ff9d8a', 8), s * 0.58, 0.0, 0.8, [0, s * 0.6, 0], [1, 0.65, 0.3]), 0))]), 0.03), 0.03);
-  const fena = (l: number, b: number) => { const f = new THREE.SphereGeometry(0.5, 10, 7).scale(l, 0.09, b).translate(l * 0.45, 0, 0); return farga(f, (u) => (Math.floor(u * 9) % 2 ? '#ffd76a' : '#f0982f')); };
-  const fenor = [-1, 1].map((s) => { const m = ihav(sak(fena(0.62, 0.5), 0.025), 0.025), h = new THREE.Group(); h.position.set(s * 0.86, -0.02, 0.05); if (s < 0) m.rotation.y = P; h.add(m); inre.add(h); return h; }), stjart = ihav(sak(fena(0.7, 0.62), 0.025), 0.025), stj = new THREE.Group();
-  stjart.rotation.set(P / 2, P / 2, 0, 'YXZ');
-  stj.position.z = -0.92;
-  stj.add(stjart);
-  inre.add(boll_, taggar, ansikte, stj);
+  const q = hav.revet.hyss!, [x, y, z] = q.plan.blasfiskar[nr], g = vy.lagg(new THREE.Group(), x, y, z), form = blasform(nr);
+  g.add(form.inre);
   const plats = new THREE.Vector3(x, y, z), forr = plats.clone();
   let kurs = 0;
   vy.uppdatera.push((t, dt) => {
@@ -49,13 +35,7 @@ function blasfisken(vy: Varldsvy, hav: Havet, bubblor: Bubblor, nr: number) {
     forr.copy(plats);
     g.position.copy(plats);
     g.rotation.set(rymmer ? sin(f * 14) * 0.5 : 0, kurs, rymmer ? sin(f * 11) * 0.9 : sin(t * 1.4) * 0.05);
-    const s = 0.42 + 0.62 * upp;
-    inre.scale.set(s * (0.88 + 0.14 * upp), s * (0.78 + 0.24 * upp), s);
-    taggar.scale.setScalar(0.72 + 0.28 * upp);
-    ansikte.scale.set(1, 1, 1);
-    ansikte.position.z = 0.02;
-    fenor.forEach((h, i) => (h.rotation.z = (i ? 1 : -1) * (0.2 + sin(t * (f < 2.7 ? 30 : 9)) * 0.5)));
-    stj.rotation.y = sin(t * (f < 2.7 ? 26 : 7)) * 0.5;
+    form.rita(t, 0.42 + 0.62 * upp, upp, f < 2.7 ? 30 : 9);
   });
 }
 

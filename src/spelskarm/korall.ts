@@ -60,8 +60,8 @@ export function solfjader(h: number, f: string, n: number): G {
 /** Bordskorall: en tjock stam som breder ut sig till en stor flikig skiva, där hundarna kan stå. Små hyllor växer på stammen. */
 function bordkorall(r: number, topp: number, n: number, f: string): G {
   const bas = new THREE.Color(f), ljus = bas.clone().lerp(new THREE.Color('#fff4e0'), 0.6), mork = bas.clone().multiplyScalar(0.5), knopp = bas.clone().lerp(new THREE.Color('#ffe08a'), 0.55), c = new THREE.Color();
-  const flik = (a: number, m: number) => 1 + m * (0.07 * sin(a * 5 + n) + 0.045 * sin(a * 9 + n * 2) + 0.03 * sin(a * 16 + 1)), T = Math.min(0.5, topp * 0.3);
-  const g = hud(varv(44, (a): P3[] => {
+  const flik = (a: number, m: number) => 1 + m * (0.07 * sin(a * 5 + n) + 0.04 * sin(a * 8 + n * 2) + 0.014 * sin(a * 13 + 1)), T = Math.min(0.5, topp * 0.3);
+  const g = hud(varv(Math.round(40 + r * 14), (a): P3[] => {
     const q = (k: number, y: number, m: number): P3 => { const R = r * k * flik(a, m) * (1 + (1 - m) * 0.06 * sin(a * 11 + n)); return [cos(a) * R, y, sin(a) * R]; };
     return [q(0.86, -0.2, 0), q(0.72, topp * 0.16, 0), q(0.62, topp * 0.45, 0), q(0.7, topp * 0.68, 0.2), q(0.9, topp - T * 0.8, 0.7), q(1.02, topp - T * 0.42, 1), q(1.045, topp - T * 0.2, 1), q(1.01, topp - 0.03, 1), q(0.9, topp, 0.9), q(0.5, topp, 0.4), q(0.001, topp, 0)];
   }));
@@ -172,7 +172,7 @@ export function vaxtlighet(pensel: Havspensel, fran: number, till: number, halv:
     // Nära vägen: bara sådant som är lågt eller mjukt, så att ingen fastnar.
     for (let k = 0; k < 2; k++) {
       const x = s * (k ? 1.5 + slump(n, s + 60) * 6 : 5.6 + slump(n, s + 2) * 7.4), zz = z + slump(n, s + 5 + k * 40) * 1.4, typ = slump(n, s + 9 + k * 40), m = n * 3 + s + k;
-      if (istenen(x, zz, 0.35) || fri(x, zz) || (k && typ > 0.75)) continue;
+      if (istenen(x, zz, 0.35) || fri(x, zz) || (k && typ > 0.75) || bottenhojd(x, zz, halv) < -0.1) continue;
       if (typ < 0.4) pensel.smatt(zz, ...sjogras(0.5 + slump(m, s) * 0.55, m, 7).map((g) => g.translate(x, 0, zz)));
       else if (typ < 0.52) for (const [dx, dz] of [[0, 0], [0.7, 0.35], [-0.55, 0.5]]) pensel.smatt(zz, ...sjogras(0.6 + slump(m, dx) * 0.7, m + dx * 9, 5).map((g) => g.translate(x + dx, 0, zz + dz)));
       else if (typ < 0.68) pensel.smatt(zz, pa(sjostjarna(0.32 + slump(m, s) * 0.16, KORALL[Math.floor(slump(m, 1) * 4)]), x, 0, zz, [0, m, 0]));
@@ -182,6 +182,7 @@ export function vaxtlighet(pensel: Havspensel, fran: number, till: number, halv:
     // Utanför vägen reser sig botten. Där är allt stort.
     if (n % 3 === 0) {
       const X = s * (halv + 2.6 + slump(n, s + 20) * 7), Y = bottenhojd(X, z, halv) - 0.15, t = slump(n, s + 24);
+      if (Y < -0.6) continue;
       if (t < 0.42) pensel.stort(z, kelp(4.4 + slump(n, s + 26) * 3.6, n * 5 + s).translate(X, Y, z));
       else {
         const h = 1.5 + slump(n, s + 28) * 1.3, f = KORALL[Math.floor(slump(n, s + 30) * 6)];

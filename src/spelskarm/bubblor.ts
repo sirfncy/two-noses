@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { BRUS, dimma } from './former';
 
 const N = 260;
-interface Bubbla { x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number; liv: number; tid: number; vag: number }
+interface Bubbla { x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number; liv: number; tid: number; vag: number; /** Bubblan far dit i stället för rakt upp. */ mal?: { fran: readonly [number, number, number]; till: THREE.Vector3 } }
 
 /** Alla luftbubblor under vattnet: ur hjälmarna, vid simtagen, ur snäckorna och ur bubbelpelarna. De vinglar uppåt och växer lite. Ett enda ritanrop. */
 export class Bubblor {
@@ -36,6 +36,11 @@ gl_FragColor=vec4(f,a*(1.-smoothstep(dn*1.2,dl,vD))*smoothstep(3.,6.5,vD));
     this.alla[this.nasta] = { x, y, z, vx: Math.cos(a) * kraft * Math.random(), vy: upp * (0.7 + Math.random() * 0.8), vz: Math.sin(a) * kraft * Math.random(), r, liv: 1.6 + Math.random() * 1.8 + r * 6, tid: 0, vag: Math.random() * 7 };
     this.nasta = (this.nasta + 1) % N;
   }
+  /** En bubbla som far i en båge från en punkt till en annan och tar slut där. Målet får röra sig under tiden. */
+  till(x: number, y: number, z: number, mal: THREE.Vector3, r: number, liv: number) {
+    this.alla[this.nasta] = { x, y, z, vx: 0, vy: 0, vz: 0, r, liv, tid: 0, vag: Math.random() * 7, mal: { fran: [x, y, z], till: mal } };
+    this.nasta = (this.nasta + 1) % N;
+  }
   /** En klunga på en gång. */
   moln(x: number, y: number, z: number, n: number, storst: number, kraft = 1, upp = 1) {
     for (let i = 0; i < n; i++) this.ny(x + (Math.random() - 0.5) * 0.4, y + (Math.random() - 0.5) * 0.3, z + (Math.random() - 0.5) * 0.4, storst * (0.25 + Math.random() ** 2 * 0.75), kraft, upp);
@@ -45,6 +50,14 @@ gl_FragColor=vec4(f,a*(1.-smoothstep(dn*1.2,dl,vD))*smoothstep(3.,6.5,vD));
     let n = 0;
     for (const b of this.alla) {
       if ((b.tid += dt) > b.liv || b.y > this.tak) continue;
+      if (b.mal) {
+        const f = b.tid / b.liv, k = f * f * (3 - 2 * f), { fran, till } = b.mal;
+        b.x = fran[0] + (till.x - fran[0]) * k + Math.sin(b.tid * 14 + b.vag) * 0.09;
+        b.y = fran[1] + (till.y - fran[1]) * k;
+        b.z = fran[2] + (till.z - fran[2]) * k + Math.sin(f * Math.PI) * 0.5;
+        this.g.setMatrixAt(n++, m.makeScale(b.r, b.r, b.r).setPosition(b.x, b.y, b.z));
+        continue;
+      }
       b.vx *= broms;
       b.vz *= broms;
       // Stora bubblor stiger fortare.

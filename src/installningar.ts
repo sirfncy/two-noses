@@ -55,7 +55,7 @@ export const INST = {
   skallPaus: 0.8, // s mellan två användningar av förmågan
   /** Under vattnet i kapitel 4: hopp blir simtag, och hundarna sitter ihop i en slang. Meter och sekunder. */
   hav: {
-    fart: 5.2,
+    fart: 4.6,
     /** Hur fort hunden kommer upp i fart och glider ut igen, i vattnet och med tassarna i botten. Högre är tvärare. */
     tar: 5, glid: 2.4, tarBotten: 8, glidBotten: 9, vrid: 9,
     /** Ett simtag ger farten uppåt. Sedan bromsar vattnet, och hunden sjunker sakta. */
@@ -77,15 +77,20 @@ export const INST = {
       musslaTid: 1.6,
       nara: 0, snackR: 1.25, vaken: 12, spott: 7, parlaTid: 2.2, // snäckorna: radien, hur länge de är vakna, och pärlans väg till porten
       spelFart: 1.45, spelVarv: 1.15, spelTrogt: 0.62, // gångspelet: radianer per sekund, antal varv och hur tungt det går
+      ballongKrymp: 3.4, ballongUpp: 2.3, ballongFram: 2.5, ballongUnder: 1.7, ballongHem: 2.6, // blåsfisken: hur fort den krymper, stiger och för framåt, och hur långt under den hunden hänger
+      batPustar: 4, batVila: 0.3, batSkillnad: 0.5, batRinner: 0.6, batFri: 3.4, // roddbåten: antal pustar per ände, hur snett den får fyllas och hur högt den ska upp innan öppningen är fri
     },
     hyss: { blasPaus: 6, krabbTid: 11, krabbHem: 4, perukTid: 9 },
     /** Ubåten: meter per sekund och sekunder. sjalv är farten när ingen styr, och flykt när vraket glider ner i djupet. */
     ubat: {
-      fart: 4, sjalv: 1.1, tar: 2.4, flykt: 7.5, uppFart: 2.9, uppSida: 3.4, lacker: 0.6,
-      nara: 3.4, inTid: 0.7, avTid: 0.85, startTid: 1.5, landTid: 2.1,
-      ekolod: 7.5, luckTid: 0.7, stimTid: 1.1, blackTid: 1.2, lackTid: 8,
+      fart: 2.5, sjalv: 0.8, tar: 2.4, flykt: 7.5, uppFart: 1.3, lyktTid: 0.7, uppSida: 3.4, lacker: 0.6,
+      nara: 3.4, inTid: 0.75, avTid: 0.85, startTid: 2.6, landTid: 2.8,
+      ekolod: 7.5, luckTid: 0.8, stimTid: 1.3, blackTid: 1.5, lackTid: 8,
+      kistDrag: 9, kistBroms: 0.7, kistR: 1.25, // kistan som glider när vraket rullar: hur fort, hur trögt och hur bred den är
+      muranaIn: 0.45, muranaUt: 0.9, muranaVantar: 1.1, // muränan: hur fort den drar in huvudet i ljuset, kommer ut igen, och hur länge den väntar med det
+      gung: 5, // grader som vraket vaggar när ubåten har kommit upp på det övre däcket
       tar_: 2, // m från ubåtens mitt som den når godiset
-      sits: [1.05, -0.62], // m framför och bakom mitten sitter den lilla och den stora
+      sits: [[1.12, 0.34], [-0.52, 0.1]], // m framför och bakom mitten sitter den lilla och den stora
     },
   },
   /** Den datorstyrda medspelaren. Meter och sekunder. */
