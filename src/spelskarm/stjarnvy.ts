@@ -271,7 +271,7 @@ export function stjarnan(m: Man): Stjarnvyn {
       n.g.visible = med;
       if (!med) return void (barn[i].klar = false);
       const w = t * 0.9 + i * PI, R = 3.5 + i * 0.4;
-      a.set(x + sin(w) * R, y + 0.9 + 1.1 * sin(t * 1.3 + i * 2) + i * 0.5, z + cos(w) * 1.5 - 0.6);
+      a.set(x + sin(w) * R, y + 0.9 + 1.1 * sin(t * 1.3 + i * 2) + i * 0.5, z - 1.2 + cos(w) * 0.8);
       if (!barn[i].klar) (barn[i].klar = true), p.copy(a).add(b.set(i ? 9 : -9, 9, -5));
       p.lerp(a, min(1, dt * (flyger ? 5 : 2.6)));
       n.g.position.copy(p);

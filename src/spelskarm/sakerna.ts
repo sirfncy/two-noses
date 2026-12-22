@@ -28,8 +28,8 @@ function mossa(): THREE.Object3D {
 function paraply(): THREE.Object3D {
   const R = 0.92, H = 0.46, ribb = (a: number) => abs(sin(a * 4)), yta = (s: number, a: number, in_ = 0): P3 => { const r = R * s * (1 - 0.055 * ribb(a) * s * s); return [cos(a) * r, H * (1 - s ** 2.1) + 0.05 * ribb(a) * s * s - in_, sin(a) * r]; };
   const tak = (in_: number, farg: (a: number) => string, vand: boolean): G => {
-    const g = hud(Array.from({ length: 13 }, (_, i) => Array.from({ length: 49 }, (_, j): P3 => yta(max(0.001, i / 12), ((vand ? 48 - j : j) / 48) * 2 * PI, in_))), false, false), n = g.attributes.position.count, f = new Float32Array(n * 3), c = new THREE.Color();
-    for (let i = 0; i < 13; i++) for (let j = 0; j < 49; j++) c.set(farg(((vand ? 48 - j : j) / 48) * 8)).toArray(f, (i * 49 + j) * 3);
+    const g = hud(Array.from({ length: 13 }, (_, i) => Array.from({ length: 49 }, (_, j): P3 => yta(max(0.001, i / 12), ((vand ? j : 48 - j) / 48) * 2 * PI, in_))), false, false), n = g.attributes.position.count, f = new Float32Array(n * 3), c = new THREE.Color();
+    for (let i = 0; i < 13; i++) for (let j = 0; j < 49; j++) c.set(farg(((vand ? j : 48 - j) / 48) * 8)).toArray(f, (i * 49 + j) * 3);
     g.setAttribute('color', new THREE.BufferAttribute(f, 3)).deleteAttribute('uv');
     return kantad(g, in_ ? 0 : 1);
   };
@@ -57,7 +57,7 @@ function halsduk(): THREE.Object3D {
   const upp = new THREE.Vector3(0, 1, 0), farger: string[] = [], rader = Array.from({ length: N + 1 }, (_, i) => {
     const s = i / N, p = vag.getPointAt(s), t = vag.getTangentAt(s), w = new THREE.Vector3().crossVectors(upp, t).normalize(), n = new THREE.Vector3().crossVectors(t, w);
     farger.push(rand(s, 2 / 13) ? HUSSE.bla : HUSSE.vit);
-    return Array.from({ length: M + 1 }, (_, j): P3 => { const a = (j / M) * 2 * PI, x = cos(a) * halv, y = sin(a) * 0.05 * (1 + 0.2 * (j % 2)); return [p.x + w.x * x + n.x * y, p.y + w.y * x + n.y * y, p.z + w.z * x + n.z * y]; });
+    return Array.from({ length: M + 1 }, (_, j): P3 => { const a = -(j / M) * 2 * PI, x = cos(a) * halv, y = sin(a) * 0.05 * (1 + 0.2 * (j % 2)); return [p.x + w.x * x + n.x * y, p.y + w.y * x + n.y * y, p.z + w.z * x + n.z * y]; });
   });
   const g = hud(rader, false, false), f = new Float32Array(g.attributes.position.count * 3), c = new THREE.Color();
   rader.forEach((r, i) => r.forEach((_, j) => c.set(farger[i]).toArray(f, (i * (M + 1) + j) * 3)));

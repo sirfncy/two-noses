@@ -13,10 +13,11 @@ import { manfarg, Manmark, type Krater } from './manmark';
 import { nat, smalt, type Falt } from './mjuk';
 import { bron, ljusstenarna, tefatet } from './overfart';
 import { planeten } from './planetvy';
-import { Rok } from './rok';
 import { Gnistor, klam, Lampa, malad, manssten, manton, mellan, mjuk, type Man } from './rymdform';
 import { Jorden, stjarnor, stjarnstraket } from './rymdhimmel';
+import { rymdljud, snark } from './rymdljud';
 import { stjarnan } from './stjarnvy';
+import { Avtryck, Stoft } from './stoft';
 import { skallringarna, stenarna, stjarnbarnen, svansarna } from './svavvy';
 import type { Pensel, Varldsvy } from './varldsvy';
 
@@ -58,13 +59,13 @@ function kulle(r: number, h: number, nr: number): G {
   return malad(nat(falt, [[-r * 1.75, -h - 0.6, -r * 1.75], [r * 1.75, 0.4, r * 1.75]], 0.17), (x, y, z) => { const a = hypot(x, z) / r; return manton(y > -0.2 ? (a > 0.66 ? -0.6 : 1.1) : -0.1 - (y / h) * 1.05, x, y, z, new THREE.Color()); });
 }
 
-const vyer = new WeakMap<Varldsvy, Man>(), dofter = new WeakMap<Varldsvy, Doftvyn>();
+const vyer = new WeakMap<Varldsvy, Man>(), dofter = new WeakMap<Varldsvy, Doftvyn>(), avtryck = new WeakMap<Varldsvy, Avtryck>();
 /** Muggen i den värld som byggdes senast. Den hämtas av `sak`, strax efter att marken är klar. */
 let muggen: THREE.Object3D;
 export const manen = (vy: Varldsvy) => vyer.get(vy)!;
 
 function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
-  const r = vy.v.egna as Rymd, mark = new Manmark(b, KRATRAR), m: Man = { vy, r, mark, gnistor: new Gnistor(), stoft: new Rok(), lampa: new Lampa(), efter: [] };
+  const r = vy.v.egna as Rymd, mark = new Manmark(b, KRATRAR), m: Man = { vy, r, mark, gnistor: new Gnistor(), stoft: new Stoft(), lampa: new Lampa(), efter: [] };
   vyer.set(vy, m);
   for (const { g, z, d } of mark.bygg()) {
     const yta = new THREE.Mesh(g, manfarg);
@@ -98,7 +99,15 @@ function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
     const q = b.godis[n];
     return [q.x, q.y, q.z];
   };
-  vy.rot.add(m.gnistor.m, m.stoft.m, m.lampa.m);
+  const spar = new Avtryck(mark, m.stoft);
+  avtryck.set(vy, spar);
+  // Det som i andra kapitel är små bollar som faller är här stoft och glitter som svävar iväg.
+  vy.puff = (x, y, z, farg, n = 8, kraft = 3) => {
+    const f = new THREE.Color(farg);
+    if (min(f.r, f.g, f.b) > 0.6) for (let i = 0; i < min(n, 9); i++) m.stoft.puff(new THREE.Vector3(x, y, z), [sin(i * 2.4) * kraft * 0.4, kraft * (0.1 + slump(i, n) * 0.25), cos(i * 2.4) * kraft * 0.4], 0.2 + slump(i, 4) * 0.14, 0.9, '#e6e9f6');
+    else m.gnistor.skur([x, y, z], n * 2, kraft * 0.8, 0.34, f, 1.3);
+  };
+  vy.rot.add(spar.m, m.gnistor.m, m.stoft.m, m.lampa.m);
 }
 
 function block(vy: Varldsvy, q: Block, _nr: number, _pensel: Pensel) {
@@ -158,14 +167,25 @@ function rita(vy: Varldsvy, bild: Bilden, t: number, dt: number) {
   });
   // Skallet syns som en ring i luften, så den vanliga vågen på marken behövs inte. Över en krater finns ingen mark för någon av dem.
   bild.hundar.forEach((h, i) => { if (i === m.r.echo || m.r.planet.pa[i] || vy.v.hundar[i].ombord) h.ring.g.visible = false; });
+  const { v, stjarnan: q } = m.r;
+  snark(dt, q.lage === 'ligger' && !q.vaken ? klam(1.4 - hypot(q.x - v.hundar[0].x, q.z - v.hundar[0].z) / 24) : 0);
+  avtryck.get(vy)!.rita(bild, dt, (i) => { const h = v.hundar[i]; return h.paMarken && !h.ombord && !m.r.planet.pa[i] && h.y < (h.z < KLIPPAN.z && h.z > KLIPPAN.slut ? KLIPPAN.topp : 0) + 0.07; }, (i) => v.typer[i].storlek === 'stor', (i) => hypot(v.hundar[i].vx, v.hundar[i].vz));
   for (const f of m.efter) f(bild, t, dt);
   m.stoft.steg(dt);
   m.lampa.klart(dt);
   m.gnistor.klart(dt);
 }
 
+/** Allt som händer hörs på månens sätt, och det tunga känns i bilden. */
+const handelse: NonNullable<Kapitelvy['handelse']> = (vy, h, liten) => {
+  const { hundar: [a, b] } = vy.varld!.v;
+  if (h.typ === 'rymd:stiger') vy.stot(0.9);
+  if (h.typ === 'rymd:landar') vy.stot(0.25);
+  return rymdljud(h, liten, (h.x - (a.x + b.x) / 2) / 12);
+};
+
 export const manvyn: Kapitelvy = {
-  egenLuft: true, slutEfter: 8.4, bygg, block, kamera, rita, musik,
+  egenLuft: true, slutEfter: 8.4, bygg, block, kamera, rita, musik, handelse,
   sak: () => ({ form: muggen, vrid: 0.5 }),
   ylring: (v) => ['fore', 'doft'].includes((v.egna as Rymd).doften.lage),
 };

@@ -53,6 +53,11 @@ export class Manmark {
     const o = this.oar.find((q) => z <= q.fram && z >= q.bak);
     return o ? this.relief(x, z) * this.fran(o, x, z) : 0;
   }
+  /** Så högt marken ritas, eller null över en krater. */
+  yta(x: number, z: number) {
+    const o = this.oar.filter((q) => z <= q.fram && z >= q.bak).at(-1);
+    return o ? o.topp + this.relief(x, z) * this.fran(o, x, z) : null;
+  }
   private fran(o: { fram: number; bak: number }, x: number, z: number) {
     const i = this.oar.indexOf(o as never), f = i ? this.kanten(i, 1, x) - z : 9, k = z - this.kanten(i, -1, x);
     return mjuk((min(f, i === this.oar.length - 1 ? 9 : k) - 0.1) / 1.3);
