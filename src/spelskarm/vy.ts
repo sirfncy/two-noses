@@ -118,6 +118,8 @@ export class Vy {
   }
   private gungar = 0;
   private titt = 0;
+  /** Hur högt kameran står, räknat i avståndet till hundarna. */
+  private hojd = 0.68;
   private fart = 0;
 
   /** Skylten för ett klart kapitel ligger mitt i bilden. Då lutar kameran uppåt, så att hundarna syns under den. */
@@ -187,8 +189,10 @@ export class Vy {
       this.hundar[i].backe = b.paMarken ? (this.varld?.backe(b.x, b.y, b.z) ?? 0) : 0;
       this.hundar[i].rita(fore[i], b, andel, t, dt, v.bana.id === 'yta' ? 0 : v.under(i as 0 | 1), blick, this.varld?.fastpunkt(b.fast) ?? null);
     });
-    if (this.varld) this.folj(v, fore, andel, t, dt, ut);
-    else this.passaYta();
+    if (this.varld) {
+      this.folj(v, fore, andel, t, dt, ut);
+      KAPITELVYER[v.bana.miljo]?.rita?.(this.varld, { scen: this.scen, kam: this.kam, sol: this.sol, luft: this.luft, hundar: this.hundar }, t, dt);
+    } else this.passaYta();
     if (hall?.stangd) return this.hallen(hall);
     this.r.render(this.scen, this.kam);
     if (!hall?.inne) return;
@@ -259,13 +263,14 @@ export class Vy {
     const egen = KAPITELVYER[v.bana.miljo]?.kamera?.(v);
     if (egen) (mal.x = egen.x ?? mal.x), (mal.y = egen.y ?? mal.y), (mal.z = egen.z ?? mal.z), (bort = egen.bort ?? bort);
     this.titt += ((krocken ? 2.6 : egen?.titt ?? 0) - this.titt) * Math.min(1, dt * 2.4);
+    this.hojd += ((egen?.hojd ?? 0.68) - this.hojd) * (this.nyss ? 1 : Math.min(1, dt * 2.4));
     const avst = (12.5 + bort + Math.max(0, isar - 6) * 0.75) * smal, f = this.nyss ? 1 : Math.min(1, dt * (maskin ? 2.6 : 4));
     this.nyss = false;
     this.mitt.lerp(mal, f);
     this.avst += (avst - this.avst) * f * 0.7 + (f === 1 ? (avst - this.avst) * 0.3 : 0);
     const { x, y, z } = this.mitt, a = this.avst;
     this.kam.aspect = innerWidth / innerHeight;
-    this.kam.position.set(x * 0.85, y + a * (0.68 - luft * 0.42), z + a);
+    this.kam.position.set(x * 0.85, y + a * (this.hojd - luft * 0.42), z + a);
     if (this.glid < 1) {
       this.glid = Math.min(1, this.glid + dt / 2.4);
       const g = 1 - this.glid, nara = g * g * (3 - 2 * g);

@@ -369,8 +369,7 @@ function handelser() {
   let ska = false;
   for (const h of varld.handelser.splice(0)) {
     const liten = h.hund !== undefined && HUNDAR[h.hund].storlek === 'liten';
-    spelaHandelse(h, liten, (h.x - (varld.hundar[0].x + varld.hundar[1].x) / 2) / 12);
-    KAPITELVYER[varld.bana.miljo]?.handelse?.(vy, h, liten);
+    if (!KAPITELVYER[varld.bana.miljo]?.handelse?.(vy, h, liten)) spelaHandelse(h, liten, (h.x - (varld.hundar[0].x + varld.hundar[1].x) / 2) / 12);
     const m = MOLN[h.typ];
     if (m) vy.varld?.puff(h.x, h.y + 0.4, h.z, ...m);
     if (h.typ === 'skal') {
@@ -437,7 +436,7 @@ function varv(t: number) {
   if (!provyta) {
     // Inne i hallen hörs musiken dovt, och den slår ut i full styrka när kameran flyger genom luckan. Den sänks när resan börjar och tar fart igen när traktorn gör det.
     const inne = lage === 'oppning' && !oppning?.flyger;
-    ljud.musik(!framme ? STARTMUSIK : inne ? 0.6 : paus || (resa && !resa.kor) ? 0.3 : 1, framme && inne);
+    ljud.musik(!framme ? STARTMUSIK : inne ? 0.6 : paus || (resa && !resa.kor) ? 0.3 : KAPITELVYER[varld.bana.miljo]?.musik?.(varld) ?? 1, framme && inne);
     ljud.miljo(bana.miljo, framme && !inne && !paus && !laddar);
   }
 
@@ -562,7 +561,7 @@ void (async () => {
   fortsatt.onclick = () => koppla(efter);
   // Ett kort med titel för varje kapitel. De som inte är byggda än har ett hänglås. Senare ska ett kapitel vara låst tills man har klarat det en gång.
   const kort = TITLAR.map((titel, i) => {
-    const k = KAPITEL[i] as Bana | undefined, q: HTMLElement = document.createElement(k ? 'button' : 'div');
+    const k = KAPITEL.find((b) => b.nr === `Kapitel ${i + 1}`), q: HTMLElement = document.createElement(k ? 'button' : 'div');
     q.className = k ? 'tra' : 'tra last';
     q.style.setProperty('--i', String(i));
     q.innerHTML = `${k ? `<img src="${KORT[`./kapitel/${k.id}.jpg`]}" alt="">` : lasBild}<span class="nr bricka">Kapitel ${i + 1}</span><b>${titel}</b>${k ? `<i class="spela">${spelaBild}</i>` : ''}`;
@@ -571,7 +570,7 @@ void (async () => {
     else q.role = 'group';
     return q;
   });
-  const oppna = kort.slice(0, KAPITEL.length), rutnat = el('kapitel').querySelector<HTMLElement>('.kort')!;
+  const oppna = kort.filter((q) => q.tagName === 'BUTTON'), rutnat = el('kapitel').querySelector<HTMLElement>('.kort')!;
   let senast = oppna[0];
   rutnat.append(...kort);
   // Pilarna går mellan korten, fyra i varje rad.

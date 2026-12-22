@@ -35,12 +35,20 @@ const osynlig = (x: number, z: number, b: number, d: number, topp = 5): Block =>
 /** Mattes kort ligger under soffan. Bara den lilla får plats under den. */
 export const SOFFA = { x: -9, z: -28, b: 6.4, d: 2.8, under: 1, topp: 2.5 } as const;
 export const DISK = { x: 9, z: -22.6, b: 7, d: 3, topp: 2.3 } as const;
+/** Det som står i rummen och går att springa in i. Bilden ritar sakerna på samma platser. De runda har bredden tvärs över. */
+const mobel = (x: number, z: number, b: number, d: number, topp: number): Block => osynlig(x, z, b, d, topp), rund = (x: number, z: number, b: number, topp = 3): Block => ({ ...osynlig(x, z, b, b, topp), rund: true });
+export const MOBLER = {
+  bil: mobel(-10.2, 1.4, 6.8, 3.4, 3.1), trad: rund(11.7, -6.6, 2.1, 4), tradV: rund(-11.6, -11, 2.1, 4),
+  vaxt1: rund(-12.7, -16.4, 1.9), vaxt2: rund(12.7, -16.6, 1.8), vaxt3: rund(-12.3, -36.2, 1.9), vaxt4: rund(12.9, -38.8, 1.7), lampa: rund(-13, -30.2, 1.3, 4), ladaV: mobel(-9.2, -43.05, 7.6, 1.2, 1.4), ladaH: mobel(9.2, -43.05, 7.6, 1.2, 1.4),
+  bankV: mobel(-13.3, -62.2, 1.5, 29.6, 1), bankH: mobel(13.3, -62.2, 1.5, 29.6, 1.35), vaxt5: rund(12.7, -78.3, 1.6), vaxt6: rund(-12.7, -79, 1.7),
+} satisfies Record<string, Block>;
 /** Dammen i ljusgården, med krukorna mitt i. */
 export const DAMM = { z0: -93.5, z1: -105.3 } as const;
 
 const block: Block[] = [
   // En vattenskål per stycke mark, och inget pussel mellan skålen och början av stycket.
   mark(10, GLASDORR.z), mark(GLASDORR.z, DAMM.z0), mark(DAMM.z1, -139.6), mark(-139.6, HAVET.z0), mark(HAVET.z1, LJUSGARD.z0), mark(LJUSGARD.z1, HISS.z - HISS.d), mark(HISS.z - HISS.d, YLPLATS.kant), mark(YLPLATS.kant, SISTA.z - 6),
+  ...Object.values(MOBLER),
   // 1. Fasaden, disken, soffan, spärrarna och glasväggen.
   ...vagg(DORR.z, 0.6, [-2.95, 2.95]),
   osynlig(DISK.x, DISK.z, DISK.b, DISK.d, DISK.topp),
