@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import kod from '../src/spelskarm/ljud.ts?raw';
 import { LATER } from '../src/spelskarm/handelseljud';
+import { KAPITLETS, VARV } from '../src/spelskarm/inspelat';
 import licenser from '../LICENSER.md?raw';
 
 const namnen = new Set(Object.keys(import.meta.glob('../src/ljud/effekter/*.m4a', { query: '?url' })).map((f) => f.replace(/^.*\/|(-\d+)?\.m4a$/g, '')));
@@ -17,4 +18,10 @@ test('varje inspelning har en källa i LICENSER.md', () => {
   const med = new Set([...licenser.split('## Ljudeffekter')[1].matchAll(/^\| ([a-z, -]+) \| \[/gm)].flatMap((m) => m[1].split(', ')));
   expect([...namnen].filter((n) => !med.has(n))).toEqual([]);
   expect([...med].filter((n) => !namnen.has(n))).toEqual([]);
+});
+
+test('slingorna och kapitlens egna ljud finns', () => {
+  expect([...Object.keys(VARV), ...Object.values(KAPITLETS).flat()].filter((n) => !namnen.has(n))).toEqual([]);
+  // Alla bakgrundsljud är slingor. Utan längd skulle de tystna efter ett varv.
+  expect([...namnen].filter((n) => n.startsWith('miljo-') && !VARV[n])).toEqual([]);
 });
