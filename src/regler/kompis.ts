@@ -54,9 +54,9 @@ export class Kompis {
   /** Spelaren ska hinna se pusslet först, men sitter den redan på maskinen kommer kompisen efter direkt. Har de väl börjat får de vara längre ifrån varandra. */
   private redo(m: Moment, uppe: boolean, avst: number) {
     if (this.pagar === m.id) {
-      if (avst > K.narvaro) this.pagar = '';
+      if (avst > Math.max(K.narvaro, m.nara ?? 0)) this.pagar = '';
     } else {
-      this.vantat = avst < K.borjaNara ? this.vantat + (m.direkt || uppe ? steg(K.borjaEfter) + 1 : 1) : 0;
+      this.vantat = avst < (m.nara ?? K.borjaNara) ? this.vantat + (m.direkt || uppe ? steg(K.borjaEfter) + 1 : 1) : 0;
       if (this.vantat > steg(K.borjaEfter)) (this.pagar = m.id), (this.vantat = 0);
     }
     return this.pagar === m.id;

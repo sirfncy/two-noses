@@ -164,6 +164,8 @@ export interface Moment {
   extra?: boolean;
   /** Datorns hund börjar genast, utan att vänta in spelaren. För det som bara följer på något spelaren nyss gjorde. */
   direkt?: boolean;
+  /** Så nära spelaren måste vara för att datorns hund ska börja, i meter. Större där hundarna är på olika platser och hjälper varandra på avstånd. */
+  nara?: number;
 }
 export interface Bana {
   id: string;

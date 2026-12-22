@@ -1,0 +1,147 @@
+import { INST } from '../installningar';
+import type { P3, Rum } from './fabriken';
+import type { Styrning } from './styrning';
+import type { Tillagg } from './tillagg';
+import type { HundLage } from './varld';
+
+/**
+ * Lakritssnodden, en slangbella. Den lilla sätter sig i skeden, den stora tar snodden i svansen och backar, och när den släpper far vännen iväg över floden.
+ * På andra sidan ligger en matta av lakrits hoprullad. Ett skall i tratten där rullar ut den till den som blev kvar.
+ */
+const F = INST.fabrik.snodd, DT = INST.steg;
+export interface Snoddata {
+  /** Mitt emellan de två stolparna. */
+  x: number;
+  z: number;
+  /** Där den som flyger landar. */
+  till: P3;
+  /** Mattan, från den hoprullade änden till den som når tillbaka. */
+  matta: { b: number; fran: number; till: number };
+}
+export class Snodden implements Tillagg {
+  /** Hur långt snodden är spänd, 0–1. Den svänger fram förbi noll när den släpps. */
+  drag = 0;
+  vem: 0 | 1 | null = null;
+  /** Hur långt mattan är utrullad, 0–1. */
+  ute = 0;
+  klar = false;
+  /** Ett språng genom luften, för bilden: sekunder sedan någon for iväg. */
+  sedan = 99;
+  private fart = 0;
+  private halls = false;
+  private form;
+  constructor(private rum: Rum, readonly d: Snoddata) {
+    this.klar = rum.bygg.lost('snodden');
+    this.ute = +this.klar;
+    const { matta: m } = d;
+    for (const sida of [-1, 1]) rum.bygg.rund(d.x + sida * F.bredd, 1, d.z, 0.24, 1, true);
+    this.form = rum.bygg.block({ x: d.x, topp: 0.03, z: 0, b: m.b, h: 0.4, d: m.till - m.fran, typ: 'hylla' });
+    this.flytta();
+  }
+  /** Mattan ligger under golvet på andra sidan och skjuts fram i samma takt som den rullas ut. */
+  private flytta() {
+    const { matta: m, x } = this.d, l = m.till - m.fran;
+    this.form.form.setTranslation({ x, y: 0.03 - 0.2, z: m.fran + l * this.ute - l / 2 });
+  }
+  /** Där skeden är just nu, och så långt bak den som drar står. */
+  get sked(): P3 {
+    return [this.d.x, 0.42 + Math.max(0, -this.drag) * 0.5, this.d.z + 0.35 + this.drag * F.drag];
+  }
+  get dragarens(): [number, number] {
+    return [this.d.x, this.d.z + 1.75 + Math.max(0, this.drag) * F.drag];
+  }
+  handling(h: HundLage, i: 0 | 1) {
+    return this.vem === null && !this.halls && this.rum.v.typer[i].storlek === 'liten' && Math.abs(h.y) < 0.6 && Math.hypot(h.x - this.d.x, h.z - this.d.z - 0.3) < 1.9 ? ({ typ: 'egen', id: 'skeden' } as const) : null;
+  }
+  gor(_h: HundLage, i: 0 | 1, id: string) {
+    if (id !== 'skeden') return;
+    this.vem = i;
+    this.rum.kasta(i, this.sked, { hojd: 0.8, tid: 0.38 });
+    this.rum.bygg.hand('fabrik:sked', ...this.sked, i);
+    this.rum.bygg.framsteg();
+  }
+  styr(h: HundLage, i: 0 | 1, s: Styrning) {
+    const { rum } = this;
+    if (this.vem === i) {
+      const [x, y, z] = this.sked;
+      if (s.hopp > 0 && this.drag < 0.2) {
+        this.vem = null;
+        rum.kasta(i, [x + 1.9, 0, z], { hojd: 0.7, tid: 0.4 });
+        return true;
+      }
+      Object.assign(h, { x, y, z, vx: 0, vz: 0, vy: 0, ombord: 'skeden', paMarken: false });
+      h.vinkel += Math.atan2(Math.sin(Math.PI - h.vinkel), Math.cos(Math.PI - h.vinkel)) * Math.min(1, DT * 9);
+      return true;
+    }
+    if (!this.halls) {
+      if (h.fast !== 'snodden') return false;
+      this.halls = true;
+      rum.grep(i);
+    }
+    if (i !== rum.v.med('klibb')) return false;
+    if (!rum.haller(i, s)) {
+      this.slapp(i);
+      h.fast = '';
+      return false;
+    }
+    // Den som håller i backar av sig själv, fortare med spaken bakåt och trögare ju mer det spänner.
+    const forr = this.drag;
+    this.drag = Math.min(1, this.drag + ((0.75 + Math.max(0, s.z) * 0.6) * (1.25 - this.drag * 0.6) * DT) / F.tid);
+    if (forr < 1 && this.drag >= 1) rum.bygg.hand('fabrik:spand', h.x, h.y + 0.5, h.z, i);
+    const [x, z] = this.dragarens;
+    h.x += (x - h.x) * Math.min(1, DT * 9);
+    h.z += (z - h.z) * Math.min(1, DT * 9);
+    h.vinkel += Math.atan2(Math.sin(-h.vinkel), Math.cos(-h.vinkel)) * Math.min(1, DT * 10);
+    Object.assign(h, { vx: 0, vz: this.drag < 1 ? 2.6 : 0, vy: 0, paMarken: true, fast: 'snodden', hallerFormaga: true });
+    return true;
+  }
+  /** Snodden släpps. Var den ordentligt spänd far vännen ända över, annars blir det bara ett litet skutt. */
+  private slapp(i: 0 | 1) {
+    const { rum, d } = this, n = this.vem;
+    this.halls = false;
+    this.fart = -9 - this.drag * 16;
+    rum.bygg.hand('fabrik:snodd', d.x, 0.8, d.z, i, +(this.drag > F.racker));
+    if (n === null) return;
+    this.vem = null;
+    if (this.drag <= F.racker) return rum.kasta(n, [d.x + 1.7, 0, d.z - 1.5], { hojd: 0.9, tid: 0.5 });
+    this.sedan = 0;
+    rum.kasta(n, d.till, { hojd: 3.6, tid: 1.35, varv: 1 });
+    rum.bygg.hand('fabrik:super', d.x, 0.5, d.z, n);
+    rum.bygg.framsteg();
+  }
+  steg() {
+    const { rum, d } = this, k = rum.v.hundar[rum.v.med('klibb')];
+    this.sedan += DT;
+    // Tas den som drar någon annanstans släpper den också.
+    if (this.halls && k.fast !== 'snodden') this.halls = false;
+    if (!this.halls) {
+      this.fart += (-this.drag * 420 - this.fart * 7) * DT;
+      this.drag = Math.max(-0.55, Math.min(1, this.drag + this.fart * DT));
+      if (Math.abs(this.drag) < 0.002 && Math.abs(this.fart) < 0.05) this.drag = this.fart = 0;
+    }
+    if (this.klar || (this.ute === 0 && !rum.drivs('mattan'))) return;
+    if (this.ute === 0) rum.bygg.hand('fabrik:matta', d.x, 0.6, d.matta.fran);
+    this.ute = Math.min(1, this.ute + DT / F.matta);
+    this.flytta();
+    if (this.ute < 1) return;
+    this.klar = true;
+    rum.bygg.hand('fabrik:mattan', d.x, 0.1, d.matta.till);
+    rum.bygg.framsteg();
+  }
+  grepp() {
+    return [{ id: 'snodden', x: this.d.x, z: this.d.z + 1.15 }];
+  }
+  /** Datorns hund drar tills det är spänt och släpper sedan. */
+  kompis(i: 0 | 1, s: Styrning) {
+    if (!this.halls || i !== this.rum.v.med('klibb')) return null;
+    s.hallerFormaga = this.drag < 1;
+    s.z = 0.6;
+    return s;
+  }
+  runt(): [number, number, number][] {
+    return [-1, 1].map((sida) => [this.d.x + sida * F.bredd, this.d.z, 0.24]);
+  }
+  losta() {
+    return this.klar ? ['snodden'] : [];
+  }
+}

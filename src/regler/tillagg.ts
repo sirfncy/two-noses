@@ -21,6 +21,8 @@ export interface Tillagg {
   grepp?(): { id: string; x: number; z: number; r?: number }[];
   /** Runda saker som datorns hund ska gå runt: x, z och radie. */
   runt?(): [number, number, number][];
+  /** Finns godiset eller guldbenet med det numret än? Falskt för det som ligger inlåst eller kommer senare. Då syns det inte och går inte att ta. */
+  finns?(vad: 'godis' | 'ben', nr: number): boolean;
   /** Det som är löst just nu. Det sparas vid nästa skål. */
   losta?(): string[];
   /** Vad datorns hund trycker på medan kapitlet flyttar den. null: som vanligt, mot momentets mål. */
@@ -46,6 +48,8 @@ export interface Byggare {
   hand(typ: Handelse['typ'], x: number, y: number, z: number, hund?: number, nr?: number): void;
   /** Spelarna kom en bit på väg. Då väntar hjälpen. */
   framsteg(): void;
+  /** Bär hunden med sig ett steg, som ett löpande band. Fart i m/s, utöver hundens egen. */
+  skjuts(i: 0 | 1, vx: number, vz: number): void;
   /** Så långt kommer hunden utan att gå in i något, och om den då står på mark. För den som flyttar hunden själv i `styr`. */
   glid(i: 0 | 1, dx: number, dy: number, dz: number): { x: number; y: number; z: number; mark: boolean };
 }
