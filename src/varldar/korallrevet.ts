@@ -1,6 +1,7 @@
 import { tomBana, type Bana, type Block, type Godis, type Moment } from '../regler/bana';
 import { havet, havsregler } from '../regler/havet';
 import type { Havsplan, Snackplats } from '../regler/revet';
+import { VRAK, type Ubatsplan } from '../regler/vraket';
 import { forbiKroken, type HavsMal } from '../regler/simhund';
 import type { H2, Krok } from '../regler/simning';
 import type { Varld } from '../regler/varld';
@@ -66,6 +67,17 @@ const PLAN: Havsplan = {
   spel: { x: 0, z: -219.5, r: 0.85, port: { x: 0, topp: 9, z: PLATS.grind, b: 6, h: 9.5, d: 1, typ: 'port' } },
 };
 
+/** Ytan, och sandbanken i viken där ubåten lägger till. */
+export const YTAN = 24, BANK = { z0: -286, z1: -306, topp: 24.4 };
+/** Numret på det första godiset i vraket. De ligger sist i listan. */
+const FORSTA = 75;
+const I_VRAKET: [u: number, v: number][] = [[-10, 4.1], [-6, 3], [3.4, 2.3], [5, 3.6], [8.4, 2.2], [12.6, 4], [10.8, 6.6], [12.6, 8], [5, 8.6], [1.6, 7.6], [-0.6, 9.6], [-2.8, 7.7], [-9.2, 9.5], [-11.4, 8]];
+const PA_VAGEN: [x: number, y: number, z: number][] = [[-15.5, 15.4, -265.5], [-11.5, 16.8, -268.5], [-7, 18.2, -271.5], [-3.4, 19.6, -274], [-1, 21, -276.4], [0, 22.4, -278.6]];
+export const UBATEN: Ubatsplan & { z: number } = {
+  z: VRAK.z + 3, start: { u: -10.6, v: 2.7 }, ombord: [[-8.7, -257.9], [-12.1, -257.9]], yta: YTAN - 0.25, strand: { x: 0, z: BANK.z0 + 1.9, topp: BANK.topp }, ben: 2,
+  godis: I_VRAKET.map(([u, v], i) => ({ n: FORSTA + i, u, v })), luftgodis: PA_VAGEN.map(([x, y, z], i) => ({ n: FORSTA + I_VRAKET.length + i, x, y, z })),
+};
+
 // ---------- Momenten ----------
 const dra = (krok: (v: Varld) => Krok, hall: 'upp' | 'fram') => (v: Varld, i: H2): HavsMal => {
   const k = krok(v), { simning } = havet(v)!, h = v.hundar[i];
@@ -120,7 +132,11 @@ const moment: Moment[] = [
     return { id: 'spelet', scen: 2, x: 0, z: PLAN.spel!.z, klar: (v: Varld) => k(v).klar, skall: mal, klibb: mal };
   })(),
   vidare('grinden', 2, PLATS.grind - 2.6, PLATS.grind, (v, i) => (revet(v).spel!.tid > 1.2 ? { x: sid(i), z: PLATS.grind - 6 } : { x: sid(i) * 1.6, z: PLATS.grind + 4 })),
-  ...fynd('paraply', 3, -246),
+  (() => {
+    const mal = (v: Varld, i: H2): HavsMal | null => { const [x, z] = UBATEN.ombord[i]; return v.hundar[i].ombord ? null : { x, z, nara: 0.6, gor: 'skall' }; };
+    return { id: 'ubaten', scen: 3, x: -10.4, z: UBATEN.z + 1, klar: (v: Varld) => havet(v)!.ubat!.framme, skall: mal, klibb: mal };
+  })(),
+  ...fynd('paraply', 3, BANK.z1 + 6.5),
 ];
 
 // ---------- Godis: 25 per scen ----------
@@ -134,10 +150,10 @@ const godis: Godis[] = [
 ];
 
 export const korallrevet: Bana = tomBana({
-  id: 'korallrevet', nr: 'Kapitel 4', namn: 'Korallrevet', bredd: BREDD, zMin: -250, zMax: 6, start: [0, 0, 0], miljo: 'hav',
-  scener: ['Dyket', 'Korallporten', 'Manetfältet', 'Ubåten'], nasta: { nr: 'Kapitel 5', namn: 'Godisfabriken' }, vissling: 2.5, sak: { x: 0, z: -246, typ: 'paraply' },
+  id: 'korallrevet', nr: 'Kapitel 4', namn: 'Korallrevet', bredd: BREDD, zMin: BANK.z1, zMax: 6, start: [0, 0, 0], miljo: 'hav',
+  scener: ['Dyket', 'Korallporten', 'Manetfältet', 'Ubåten'], nasta: { nr: 'Kapitel 5', namn: 'Godisfabriken' }, vissling: 2.5, sak: { x: 0, y: BANK.topp, z: BANK.z1 + 6.5, typ: 'paraply' },
   block: [
-    mark(6, -82), mark(-82, -158), mark(-158, -238), mark(-238, -250),
+    mark(6, -82), mark(-82, -158), mark(-158, -238), mark(-238, -285.4), mark(BANK.z0, BANK.z1, BANK.topp),
     // 1. Ett lågt rev tvärs över, muren med bubbelpelaren och öppningen där sköldpaddan sitter.
     ...sidor(4, -41), ...([[-10.6, -17.4, 2.8, 2.9], [-6.2, -15.8, 2.1, 2.6], [-2, -17, 1.7, 2.5], [2.4, -16.2, 2.3, 2.7], [6.9, -17.6, 1.6, 2.6], [11, -16.4, 2.7, 2.8]] as const).map(([x, z, t, r]) => sten(x, z, t, r)),
     ...mur(PLATS.mur1, 7), ...sidor(-49, -71), ...mur(PLATS.padda, 7, [-3, 3]),
@@ -146,10 +162,13 @@ export const korallrevet: Bana = tomBana({
     sten(PLATS.avsats.x, PLATS.avsats.z, PLATS.avsats.topp, PLATS.avsats.r, 'bord'), ...mur(PLATS.port, 7.4, [-3, 3]),
     // 3. Muren vid den stora maneten, hålet där strömmen kommer ut och grinden vid gångspelet.
     ...sidor(-152, -183), ...mur(PLATS.mur2, 7.3), ...sidor(-191, -226, [[1, -204, 3.4]]), sten(12.4, -201.2, 4.2, 1.8), sten(12.4, -206.8, 4.6, 1.8), ...mur(PLATS.grind, 7.4, [-3, 3]),
+    // 4. Hyllan framför ubåten. Vraket går det inte att simma in i, och från sandbanken går det inte att gå ut i vattnet.
+    ...sidor(-234, -252), sten(-10.4, -258.4, 1.1, 3.4, 'bord'),
+    { x: 0, topp: 15, z: -261.4, b: BREDD, h: 16, d: 1, typ: 'osynlig' }, { x: 0, topp: 30, z: BANK.z0 + 0.4, b: BREDD, h: 6, d: 0.8, typ: 'osynlig' },
   ],
   godis,
-  ben: [{ x: PLAN.jatte!.x, y: 1, z: PLAN.jatte!.z, egen: true }, { x: 12.6, y: 1, z: PLAN.strom!.ring.z }, { x: 0, y: 40, z: -200, egen: true }],
-  skalar: [{ x: 0, y: 0, z: 0, scen: 0 }, { x: 0, y: 0, z: -84, scen: 1 }, { x: 0, y: 0, z: -160, scen: 2 }, { x: 0, y: 0, z: -240, scen: 3 }],
+  ben: [{ x: PLAN.jatte!.x, y: 1, z: PLAN.jatte!.z, egen: true }, { x: 12.6, y: 1, z: PLAN.strom!.ring.z }, { x: -12, y: 8, z: VRAK.z, egen: true }],
+  skalar: [{ x: 0, y: 0, z: 0, scen: 0 }, { x: 0, y: 0, z: -84, scen: 1 }, { x: 0, y: 0, z: -160, scen: 2 }, { x: 0, y: 0, z: -240, scen: 3 }, { x: 0, y: BANK.topp, z: -291.5, scen: 3 }],
   moment,
-  egna: havsregler(PLAN),
+  egna: havsregler(PLAN, UBATEN),
 });
