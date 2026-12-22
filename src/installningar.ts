@@ -43,6 +43,35 @@ export const INST = {
   vaxtTid: 2.5, // s vatten per morot
   /** Vattenskålen: så nära skålens fot måste hunden gå, i meter. Då dricker den av sig själv, så här länge och med så många klunkar. Den dricker igen först när den har varit så här långt därifrån. */
   skal: { nara: 0.5, tid: 0.5, klunkar: 3, igen: 4 },
+  /** Månen, kapitel 7. Sekunder, meter och meter per sekund. */
+  rymd: {
+    tyngd: { hojd: 2, tid: 2.3 }, // hoppen räknat i vanliga hopp
+    /** Håller man hopp inne simmar hunden: så länge, så lätt blir den och från vilken fart uppåt det börjar. */
+    sim: { tid: 0.7, latt: 0.3, fran: 2 },
+    /** Blåset ur månvarelsernas hål: hur länge det fångar den som står där, och hur fort det bär uppåt. Så kort att den som skäller inte själv hinner dit. */
+    blas: { tid: 0.5, fart: 7.5 },
+    /** Bron av skall: hur länge Kåda flyger och hur högt. */
+    bro: { tid: 1.9, hojd: 1.9 },
+    /** Den som missar singlar ner, landar mjukt och bärs upp igen av en virvel av stoft. */
+    fall: { fran: -0.7, ner: 0.95, vila: 0.15, upp: 1, djup: 3.6 },
+    /** Skallet som syns: ringens fart, hur länge den lever, hur stor den är och hur mycket snett man får sikta. */
+    ring: { fart: 12, tid: 2.6, bort: 0.45, r: 0.45, sikta: 0.62, hojd: 0.85 },
+    /** Stenarna som svävar: hur långt efter Kåda de hänger, hur fort hon drar dem och hur nära sin plats de glider dit själva. */
+    sten: { band: 2, fart: 4.6, suger: 2.4, slapper: 5.2 },
+    /** Svansen av stjärnstoff: avståndet mellan hundarna, det lilla hoppet när bara en hoppar och hur fort de flyger ihop. */
+    svans: { isar: 1.2, ensam: 0.8, ensamHojd: 0.9, fart: 7.6, minst: 1.5 },
+    /** Planeten: radien, farten på den, hoppen och resan mellan pusslen. */
+    planet: { r: 3.2, fart: 4.9, hopp: 1.35, hoppTid: 0.8, resa: 2.8, tapp: 0.8, lyft: 1.65, stig: 0.55, vrid: 1.5, visar: 2.1, langt: 15, lockas: 3 },
+    /** Tefatet: storleken, hur högt det svävar, knuffen av varje skall och hur fort det glider hem när ingen håller i. */
+    tefat: { r: 1.7, topp: 0.35, hojd: 0.45, knuff: 4.2, max: 7.5, broms: 0.9, hem: 3, hemfart: 3.4, sida: 3.4, bred: 3.6 },
+    /** Stenarna som lyser: hur länge nästa väntar på vännen, hur fort de stiger och sjunker och hur länge datorns hund är i luften. */
+    ljussten: { kvar: 1.5, stiger: 0.5, sjunker: 1.2, luft: 0.97 },
+    /** Stjärnan: storleken, hur fort den vänder sig bort, resan under den och pendeln. */
+    stjarna: { r: 2.2, vander: 2.6, vaknar: 2.2, stiger: 2.2, fart: 5.4, rep: 4.6, sving: 1.55, driv: 2.3, ensam: 0.36, trog: 0.3, max: 1.05, tar: 1.75, satter: 1.5 },
+    /** Doften av hemma: tystnaden efter ylet, hur länge Echo tröstar, sakernas väg ur kassen och hur starkt musiken hörs då. */
+    doft: { tyst: 3.2, trost: 3.2, ur: 1.3, lagg: 0.55, tystMusik: 0.05 },
+    hyss: { ost: 2, dyker: 2, boll: 3.4 },
+  },
   /** Sekunder utan framsteg. Tassarna som visar vägen syns bara en kort stund åt gången. */
   hjalp: { sparEfter: 45, sparTid: 6, sparPaus: 24, bildEfter: 90 },
   /** Var bilden börjar blekna och var allt är borta, i meter från kameran. Det som inte syns ritas inte. */

@@ -486,7 +486,7 @@ export class Hund {
       this.tunga.scale.set(1, 0.2 + klunk, 1);
       this.tunga.rotation.x = -0.5 - klunk * 0.5;
     }
-    if (b.lutar) {
+    if (b.lutar !== undefined) {
       // Den går på något runt, eller hänger och gungar: allt vrids runt tassarna, även ringen under den.
       const v = (a.lutar ?? b.lutar) + Math.atan2(Math.sin(b.lutar - (a.lutar ?? b.lutar)), Math.cos(b.lutar - (a.lutar ?? b.lutar))) * andel, tass = new THREE.Vector3(L(a.x, b.x), y, L(a.z, b.z)), runt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), v);
       f.g.position.sub(tass).applyQuaternion(runt).add(tass);
