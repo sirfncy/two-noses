@@ -15,6 +15,8 @@ export interface Landskap {
   kullar: Lager[];
   /** Molnen i solen och i skuggan under. */
   moln: [ljus: string, skugga: string];
+  /** Ljuset i bildens hörn, om det inte ska vara sol (`#stamning` i `stil.css`). */
+  horn?: string;
 }
 
 const { sin, abs } = Math;
@@ -39,6 +41,7 @@ export const LANDSKAP: Record<Bana['miljo'], Landskap> = {
   },
   skog: {
     dis: '#1f4a63', topp: '#0f2338', glod: '#3f7f96', luft: ['#8db8f0', '#2a5550', 1.05], sol: ['#c4dcff', 1.75], moln: ['#2a5670', '#1c3f56'],
+    horn: 'radial-gradient(85% 75% at 8% -14%, rgb(150 205 255 / 0.13), transparent 70%), radial-gradient(75% 85% at 50% 48%, transparent 62%, rgb(12 22 58 / 0.24))',
     kullar: [
       { farg: '#1f4760', z: -124, hojd: (x) => 15 + sin(x * 0.05) * 5 + sin(x * 0.13 + 1) * 2 },
       { farg: '#1a3c50', z: -121, hojd: (x) => 9 + sin(x * 0.07 + 2) * 4 + sin(x * 0.19) * 1.2 },

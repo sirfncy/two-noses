@@ -423,7 +423,8 @@ export class Skogen implements Tillagg {
     this.uggleForm = bygg.rund(d.uggla.x, 5, d.uggla.z, d.uggla.r, 5, true);
     const slut = d.uggla.flyg.at(-1)!;
     this.grenForm = [d.uggla.gren, [slut[1], slut[3]] as const].map(([x, z], n) => { const q = bygg.block({ x, topp: GREN.topp, z, b: 4.6, h: 0.4, d: 0.7, typ: 'osynlig' }); q.form.setEnabled(!n); return q; }) as [Kroppen, Kroppen];
-    if (bygg.lost('ugglan')) this.landar();
+    // I en sparning efter ravinen har hon redan flugit hem.
+    if (bygg.lost('ugglan')) this.landar(99);
   }
 
   stam(id: string) {
@@ -654,9 +655,9 @@ export class Skogen implements Tillagg {
     Object.assign(h, { x: h.x + (x - h.x) * f, y: h.y + (y - h.y) * f, z: h.z + (z - h.z) * f, vx: 0, vy: 0, vz: 0, paMarken: true, fast: '', knuffar: false, bubbla: 0, snurr: 0, ombord: 'ugglan' });
     return true;
   }
-  private landar() {
+  private landar(t = 0) {
     const u = this.uggla, [, x, , z] = u.u.flyg.at(-1)!;
-    Object.assign(u, { lage: 'hemma', t: 0, x, y: 0, z, gung: { a: 0, b: 0, va: 0, vb: 0 } });
+    Object.assign(u, { lage: 'hemma', t, x, y: 0, z, gung: { a: 0, b: 0, va: 0, vb: 0 } });
     this.uggleForm.form.setEnabled(false);
     this.grenForm[0].form.setEnabled(false);
     this.grenForm[1].form.setEnabled(true);

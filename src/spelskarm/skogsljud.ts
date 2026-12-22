@@ -8,14 +8,14 @@ import type { Varldsvy } from './varldsvy';
 import type { Vy } from './vy';
 
 /** Bokskogens ljud. Alla toner är rena och hämtas ur samma fem, så att det låter fint hur de än blandas. */
-const TON = [261.6, 523.3, 1046.5].flatMap((h) => [1, 1.1225, 1.26, 1.4983, 1.6818].map((k) => h * k));
+export const TON = [261.6, 523.3, 1046.5].flatMap((h) => [1, 1.1225, 1.26, 1.4983, 1.6818].map((k) => h * k));
 /** Som när man knackar på ett glas: en ren ton och en ljus överton som dör först. */
-const glas = (n: number, om = 0, styrka = 0.12, langd = 0.8) => (tonen(TON[n], TON[n], langd, { typ: 'sine', styrka, om, ren: true }), tonen(TON[n] * 2.76, TON[n] * 2.76, langd * 0.3, { typ: 'sine', styrka: styrka * 0.28, om, ren: true }));
+export const glas = (n: number, om = 0, styrka = 0.12, langd = 0.8) => (tonen(TON[n], TON[n], langd, { typ: 'sine', styrka, om, ren: true }), tonen(TON[n] * 2.76, TON[n] * 2.76, langd * 0.3, { typ: 'sine', styrka: styrka * 0.28, om, ren: true }));
 /** Samma ton på en träskiva. */
 const tra = (n: number, om = 0, styrka = 0.2) => (tonen(TON[n], TON[n], 0.5, { styrka, om, ren: true }), tonen(TON[n] * 4, TON[n] * 4, 0.09, { typ: 'sine', styrka: styrka * 0.35, om, ren: true }), brus(0.02, 2400, styrka * 0.8, om));
 const rad = (toner: number[], steg: number, om = 0, styrka = 0.12) => toner.forEach((n, i) => glas(n, om + i * steg, styrka));
 /** Ugglan hoar: rösten går upp i tonen och sjunker mjukt, med ett andetag runt om. */
-const ho = (hz: number, om = 0, langd = 0.5, styrka = 0.3) => (tonen(hz * 0.8, hz, 0.14, { typ: 'sine', styrka, om }), tonen(hz, hz * 0.9, langd, { typ: 'sine', styrka, om: om + 0.1 }), tonen(hz * 2, hz * 1.8, langd * 0.8, { styrka: styrka * 0.2, om: om + 0.1 }), brus(langd, 520, styrka * 0.45, om + 0.08));
+export const ho = (hz: number, om = 0, langd = 0.5, styrka = 0.3) => (tonen(hz * 0.8, hz, 0.14, { typ: 'sine', styrka, om }), tonen(hz, hz * 0.9, langd, { typ: 'sine', styrka, om: om + 0.1 }), tonen(hz * 2, hz * 1.8, langd * 0.8, { styrka: styrka * 0.2, om: om + 0.1 }), brus(langd, 520, styrka * 0.45, om + 0.08));
 
 let varv = 0;
 const LJUD: Partial<Record<Handelse['typ'], (h: Handelse) => void>> = {

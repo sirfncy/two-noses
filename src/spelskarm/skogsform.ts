@@ -58,6 +58,19 @@ export function nattstam(h: number, r: number, n: number, { fin = 1, ljus = 0, r
   return [yta, ...ben];
 }
 
+/** En gles krona högt ovanför bilden. Bladen är vända nedåt. De syns bara på långt håll, men månljuset faller i fläckar genom dem. */
+export function krona(R: number, n: number, y: number, antal = 30): G {
+  const pos: number[] = [], nor: number[] = [], col: number[] = [], c = new THREE.Color();
+  for (let i = 0; i < antal; i++) {
+    const a = i * 2.4 + n, d = R * Math.sqrt((i + 0.4) / antal), s = 0.5 + slump(n, i) * 0.62, h = y + (slump(n, i + 40) - 0.5) * 2.4, v = slump(n, i + 80) * 2 * P, mx = Math.sin(a) * d, mz = Math.cos(a) * d;
+    const kant = Array.from({ length: 6 }, (_, k): P3 => { const w = v + (k / 6) * 2 * P, r = s * (0.7 + 0.5 * slump(n + i, k)); return [mx + Math.sin(w) * r * 1.25, h + Math.sin(w * 2) * 0.1, mz + Math.cos(w) * r * 0.8]; });
+    c.set(LOV[i % 3]);
+    for (let k = 1; k < 5; k++) for (const q of [kant[0], kant[k + 1], kant[k]]) pos.push(...q), nor.push(0, -1, 0), col.push(c.r, c.g, c.b);
+  }
+  const g = new THREE.BufferGeometry();
+  return g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)).setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+}
+
 /** Ögonen i barken, där grenar har suttit. De sitter mot kameran. */
 export const barkoga = (x: number, y: number, z: number, s: number) => [pa(boll(s, '#75848a', 10), x, y, z, [0, 0, 0], [1.25, 0.8, 0.22]), pa(boll(s * 0.55, '#4d5a66', 8), x, y, z + s * 0.12, [0, 0, 0], [1.2, 0.8, 0.22])];
 

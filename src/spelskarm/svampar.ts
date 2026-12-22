@@ -6,7 +6,7 @@ import type { Bilden } from './kapitelvy';
 import { boll, dimma, glsl, hud, pa, prick, sak, slump, tiden } from './former';
 import { Handlingsknapp } from './symbol';
 import { tassmarke } from './ringar';
-import { ihopLys, Klunga, LJUS, lys, lysmalat, type Kalla, type Plats, type Sken, vaken } from './skogsljus';
+import { ihopLys, Klunga, LJUS, lys, lysmalat, type Kalla, type Plats, type Sken, tant, vaken } from './skogsljus';
 import { fargaMed, type G, type P3 } from './skogsform';
 import type { Varldsvy } from './varldsvy';
 
@@ -286,9 +286,9 @@ export function smasvampar(vy: Varldsvy, ljus: Sken, platser: [x: number, z: num
       // Skallet går som en ring genom mossan. Efter ett par sekunder somnar de i tre steg.
       const d = Math.hypot(q.x - vag.x, q.z - vag.z), sen = vag.t - d / 15, av = d < INST.forma.radie + 1.5 && sen > 0 ? (sen < 2.2 ? 1 : sen < 2.8 ? 0.7 : sen < 3.4 ? 0.4 : 0) : 0, pals = s.ljus && !k.bubbla ? klam((S.ljus + 1 - Math.hypot(q.x - k.x, q.z - k.z)) / 1.6) : 0, mal = Math.max(bas[i] * (1 + 0.18 * Math.sin(t * 0.9 + i * 1.7)), av, pals * 0.85);
       v[i] += (mal - v[i]) * Math.min(1, dt * (mal > v[i] ? 14 : 4));
-      q.vaken = v[i];
+      q.vaken = v[i] * tant(q.z);
       // De sträcker på sig när de vaknar.
-      q.hojd = 0.86 + 0.16 * v[i] + (v[i] > bas[i] + 0.1 ? 0.03 * Math.sin(t * 7 + i) : 0);
+      q.hojd = 0.86 + 0.16 * q.vaken + (v[i] > bas[i] + 0.1 ? 0.03 * Math.sin(t * 7 + i) : 0);
       kallor[i].styrka = v[i] * (0.62 - 0.34 * pals);
     });
     klunga.rita(z);

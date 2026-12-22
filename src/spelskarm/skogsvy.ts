@@ -4,11 +4,12 @@ import { barnstenen } from './barnsten';
 import { eldflugorna } from './eldflugor';
 import { slump } from './former';
 import type { Bilden, Kapitelvy } from './kapitelvy';
+import { LANDSKAP } from './landskap';
 import { lianporten, tofsar } from './lianport';
 import { mossan } from './mossan';
 import { ravinen } from './ravinen';
 import { rotterna } from './rotter';
-import { Sken } from './skogsljus';
+import { ljusfront, Sken } from './skogsljus';
 import { himlen } from './skogshimmel';
 import { igelkotten, lovhogarna } from './skogshyss';
 import { skogsfilmen, skogskameran } from './skogskamera';
@@ -83,6 +84,9 @@ export const skogsvyn: Kapitelvy = {
   kamera: skogskameran,
   rita(vy, bild, t) {
     paHundarna.forEach((f) => f(bild, t));
+    // I scenen före kapitlet är natten mörkare tills svamparna tänds.
+    bild.sol.intensity = LANDSKAP.skog.sol[1] * (1 - 0.34 * ljusfront.skumt);
+    bild.luft.intensity = LANDSKAP.skog.luft[2] * (1 - 0.26 * ljusfront.skumt);
     skogsfilmen(vy, bild);
   },
 };

@@ -53,8 +53,16 @@ export interface Kalla {
   styrka: number;
   /** Lyser också upp hundarna och stammarna. Bara de starkaste i närheten får en egen lampa. */
   lampa?: number;
+  /** Tänds på egen hand och väntar inte på `ljusfront`. */
+  fri?: boolean;
 }
 const RYMS = 380, LAMPOR = 2;
+
+/** I scenen före kapitlet tänds skogen efter hand: allt som ligger bortom `z` är släckt, och `skumt` är hur mörk natten är. I spelet lyser allt. */
+export const ljusfront = { z: -1e9, skumt: 0 };
+export const tant = (z: number) => Math.max(0, Math.min(1, (z - ljusfront.z) / 1.6));
+/** Skenet i varje värld, för den som vill lägga till ett ljus efteråt. */
+export const skenet = new WeakMap<object, Sken>();
 
 /** Alla sken och glorior i skogen, i två ritanrop, och de få riktiga lamporna. */
 export class Sken {
@@ -93,6 +101,7 @@ void main(){float r=length(vP);if(r>1.)discard;float a=pow(1.-r,2.2)+.35*pow(1.-
     this.golv.renderOrder = 1;
     this.luft.renderOrder = 4;
     vy.rot.add(this.golv, this.luft, ...this.lampor.map((q) => q.l));
+    skenet.set(vy, this);
     // Sist i varje bild, när alla har sagt hur starkt de lyser.
     queueMicrotask(() => vy.uppdatera.push((_, dt) => this.rita(vy, dt)));
   }
@@ -102,14 +111,18 @@ void main(){float r=length(vP);if(r>1.)discard;float a=pow(1.-r,2.2)+.35*pow(1.-
     this.alla.push(q);
     return q;
   }
+  bort(kallor: Kalla[]) {
+    this.alla = this.alla.filter((k) => !kallor.includes(k));
+  }
 
   private rita(vy: Varldsvy, dt: number) {
     const m = new THREE.Matrix4(), [a, b] = vy.v.hundar, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2, nara = 24, borta = 58;
     let g = 0, l = 0;
     const basta: [number, Kalla][] = [];
     for (const k of this.alla) {
-      if (k.styrka < 0.01 || k.z > z + nara || k.z < z - borta) continue;
-      const { r: fr, g: fg, b: fb } = k.farg, s = k.styrka;
+      const s = k.styrka * (k.fri ? 1 : tant(k.z));
+      if (s < 0.01 || k.z > z + nara || k.z < z - borta) continue;
+      const { r: fr, g: fg, b: fb } = k.farg;
       if (k.golv !== undefined && k.r && g < RYMS) this.golv.setMatrixAt(g, m.makeScale(k.r, 1, k.r).setPosition(k.x, k.golv + 0.035, k.z)), this.tonG.setXYZ(g++, fr * s, fg * s, fb * s);
       if (k.gloria && l < RYMS) this.plats.setXYZW(l, k.x, k.y, k.z, k.gloria), this.tonL.setXYZ(l++, fr * s * 0.55, fg * s * 0.55, fb * s * 0.55);
       if (k.lampa) basta.push([(k.lampa * s) / (1 + ((k.x - x) ** 2 + (k.z - z) ** 2) / 50), k]);

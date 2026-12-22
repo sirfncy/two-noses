@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { kant, type Bana } from '../regler/bana';
 import { SKOGEN } from '../varldar/bokskogen';
-import { BRUS, dimma, farga, glsl, hud, ihop, malatMaterial, markkontur, pa, sak, slump, stra, tiden, utanSkugga, boll, vattenmaterial } from './former';
+import { BRUS, dimma, farga, glsl, hud, ihop, malatMaterial, markkontur, pa, ror, sak, slump, stra, tiden, utanSkugga, boll, vattenmaterial } from './former';
 import { sten } from './klippor';
 import { flyttblock } from './rotter';
-import { barkoga, boklov, braken, LOV, lovruska, MOSSA, nattstam, ormbunke, rotform, tvasidig, type G, type P3 } from './skogsform';
-import { Klunga, lys, type Plats } from './skogsljus';
+import { barkoga, boklov, braken, krona, LOV, lovruska, MOSSA, nattstam, ormbunke, rotform, tjocktlov, tvasidig, type G, type P3 } from './skogsform';
+import { ihopLys, Klunga, lys, type Plats } from './skogsljus';
 import type { Pensel, Varldsvy } from './varldsvy';
 
 /** Marken i bokskogen: mossan med stigen av nertrampade löv, månljuset som letar sig ner, mossarna mellan öarna och allt som växer. */
@@ -189,6 +189,8 @@ export function vaxtlighet(b: Bana, { stort, smatt }: Pensel, upptaget: Upptaget
     if (pz < -436) continue;
     STAMMARNA.push({ x, z: pz, r });
     lagg(rad ? smatt : stort, x, pz, 0, ...nattstam(13, r, n, { fin: [0.85, 0.55, 0.45][rad], ljus: rad ? 0.35 : 0.7, rotter: rad ? 0 : 5 }));
+    // Kronan till vänster skuggar gläntan. Där skuggan av stammen slutar blir den till fläckar.
+    if (!rad && s < 0) stort(pz, krona(3.6, n, 12).translate(x + 0.4, 0, pz));
     if (!rad && slump(n, 5) < 0.5) lagg(smatt, x, pz, 0, ...barkoga(0, 2.2 + slump(n, 6) * 2.6, r * 0.96, 0.16));
     // Lövruskor som hänger in i bilden.
     if (!rad && slump(n, 7) < 0.45) smatt(pz, lovruska(2.6 + slump(n, 8), n).rotateY(s > 0 ? P + 0.4 : -0.4).translate(x - s * r * 0.6, 4.7 + slump(n, 9) * 1.3, pz));
@@ -314,9 +316,14 @@ export function skogsmarken(vy: Varldsvy, b: Bana, pensel: Pensel, upptaget: Upp
   vatten.position.set(0, -1.15, -30 - 122);
   vy.rot.add(vatten);
   vy.bitar.push({ g: vatten, z: -152, d: 250 });
-  // Ormbunkarna är likadana och ritas ihop: fem blad som bågnar ut från mitten.
-  const vaxter = vaxtlighet(b, pensel, upptaget), klunga = new Klunga(vy, lys(ihop(Array.from({ length: 5 }, (_, k) => braken(0.95 + (k % 2) * 0.22, k * 3, { par: 5, boj: 1.5, start: 0.34, bred: 0.46 }).rotateY(k * 1.257 + (k % 2) * 0.3))), 0), vaxter, 0.022);
-  vy.uppdatera.push(() => klunga.rita((vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, {}, 44, 14));
+  // Ormbunkar och liljekonvaljer, varannan. Alla av samma sort är likadana och ritas ihop. Ljuset går igenom de tunna bladen.
+  const vaxter = vaxtlighet(b, pensel, upptaget), n5 = [0, 1, 2, 3, 4];
+  const ormbunken = ihop(n5.map((k) => braken(1.15 + (k % 2) * 0.2, k * 3, { par: 6, boj: 1.45, start: 0.36, bred: 0.44, farg: ['#4fae8a', '#6cc79c', '#a9e6b4'] }).rotateY(k * 1.257 + (k % 2) * 0.3)));
+  // Breda blad och små vita klockor som lyser svagt i mörkret.
+  const klockan = ror([[0, 0, 0], [0.03, 0.42, 0.04], [0.02, 0.74, 0.16], [0, 0.84, 0.36]], 0.018, '#8fd6a0', 9, 5).toNonIndexed() as G;
+  const liljan = ihopLys([...[0.2, 2.3, 4.3].map((v, k) => lys(tjocktlov(0.92 - k * 0.12, ['#4aa886', '#5dbb93', '#3f9a7c'][k], 0.3, 0.24).rotateX(-1.12 + k * 0.1).translate(0, 0.02, 0.05).rotateY(v), 0)), lys(klockan, 0), ...n5.map((k) => { const t = 0.42 + k * 0.13; return lys(boll(0.062 - k * 0.005, '#fffaf0', 7).scale(1, 1.05, 1).toNonIndexed() as G, 0.45).translate(0.01 + (k % 2 ? 0.03 : -0.03), 0.36 + t * 0.5 - (t > 0.8 ? (t - 0.8) * 0.3 : 0), 0.06 + t ** 2.2 * 0.34); })]);
+  const klungor = [new Klunga(vy, lys(ormbunken, 0.3), vaxter.filter((_, i) => i % 2), 0.013), new Klunga(vy, liljan, vaxter.filter((_, i) => i % 2 === 0), 0.02)];
+  vy.uppdatera.push(() => klungor.forEach((k) => k.rita((vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, {}, 44, 14)));
   luften(vy);
 }
 export { LOV, rotform };

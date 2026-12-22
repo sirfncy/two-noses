@@ -16,6 +16,7 @@ import { ljud, spelaHandelse } from './ljud';
 import { loggahundar } from './logga';
 import { Oppning } from './oppning';
 import { Resan } from './resan';
+import { Skogsresan } from './skogsresan';
 import { hamta, spara } from './sparning';
 import { Tangentbord, TANGENTHUND } from './tangentbord';
 import { Vy, type Resa } from './vy';
@@ -135,6 +136,7 @@ type Namn = Pick<Bana, 'nr' | 'namn'>;
 /** Scenen före varje kapitel. Det första har öppningen i stället. */
 const RESOR: Record<string, new (k: typeof HUNDAR, varld: Varld, vy: Vy) => Resa> = {
   'Kapitel 2': Resan,
+  'Kapitel 3': Skogsresan,
 };
 type Lage = 'start' | 'oppning' | 'spel' | 'resa';
 let lage: Lage = provyta ? 'spel' : 'start';
