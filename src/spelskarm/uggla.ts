@@ -102,7 +102,8 @@ function pennor(): Penna[] {
   return ut;
 }
 
-export interface Ugglan { grenen: THREE.Object3D; ansiktet: THREE.Vector3 }
+/** nu.fas och nu.slag är vingarnas takt och kraft, så att ljudet kan följa dem. */
+export interface Ugglan { grenen: THREE.Object3D; ansiktet: THREE.Vector3; nu: { readonly fas: number; readonly slag: number } }
 export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel): Ugglan {
   const s = iSkogen(vy.v), u = s.uggla, { x: UX, z: UZ, spar } = u.u, C0 = new THREE.Vector3(0, 3.6, 0), MITT = new THREE.Vector3(UX, 3.6, UZ);
   // Boet: en krans av kvistar och löv som hon sitter i.
@@ -335,7 +336,7 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
     const p = hemvag.getPoint(k);
     return [p.x, p.y, p.z];
   }
-  return { grenen, ansiktet };
+  return { grenen, ansiktet, nu };
 }
 const [, HX, , HZ] = SKOGEN.uggla.flyg.at(-1)!;
 const hemvag = new THREE.CatmullRomCurve3([[HX, GREN.lina + 3.6, HZ], [HX - 0.4, 8.8, HZ - 10], [HX - 3.5, 8.2, HZ - 24], [HX - 12, 7.4, HZ - 37], [HX - 27, 8.4, HZ - 44], [HX - 46, 11, HZ - 36], [HX - 62, 15, HZ - 12]].map((p) => new THREE.Vector3(...(p as P3))), false, 'centripetal');

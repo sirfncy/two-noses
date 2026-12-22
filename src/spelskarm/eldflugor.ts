@@ -270,7 +270,7 @@ function ormbunksbron(vy: Varldsvy, ljus: Sken, { stort }: Pensel) {
   }
   // Mittnerven lyser svagt, så att bron syns i mörkret.
   const RN = 46;
-  for (let i = 0; i < RN; i++) for (let j = 0; j < 6; j++) { const p = (n: number, m: number): P3 => { const s = (n / RN) * L, r = 0.17 * (1 - 0.7 * (n / RN)), v = (m / 6) * 2 * P; return [s, Math.cos(v) * r, 0.03 + Math.sin(v) * r * 0.75]; }; const a = p(i, j), b = p(i + 1, j), d = p(i, j + 1), e = p(i + 1, j + 1); tri([a, b, d], '#c9f7b8', 0.9), tri([b, e, d], '#c9f7b8', 0.9); }
+  for (let i = 0; i < RN; i++) for (let j = 0; j < 6; j++) { const p = (n: number, m: number): P3 => { const s = (n / RN) * L, r = 0.17 * (1 - 0.7 * (n / RN)), v = (m / 6) * 2 * P; return [s, Math.cos(v) * r, 0.03 + Math.sin(v) * r * 0.75]; }; const a = p(i, j), b = p(i + 1, j), d = p(i, j + 1), e = p(i + 1, j + 1); tri([a, b, d], '#a9e3a0', 0.42), tri([b, e, d], '#a9e3a0', 0.42); }
   const n = lag.length / 3, pos = new THREE.BufferAttribute(new Float32Array(n * 3), 3), geo = new THREE.BufferGeometry().setAttribute('position', pos).setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3)).setAttribute('color', new THREE.Float32BufferAttribute(col, 3)).setAttribute('glod', new THREE.Float32BufferAttribute(glod, 1));
   geo.setAttribute('kontur', geo.attributes.normal);
   vaken(geo, 1);
@@ -280,16 +280,16 @@ function ormbunksbron(vy: Varldsvy, ljus: Sken, { stort }: Pensel) {
   g.add(m, linje);
   vy.rot.add(g);
   vy.bitar.push({ g, z: fran - 3, d: 7 });
-  stort(fran, rotform([[X + 0.1, -0.3, Z0 + 0.9], [X + 0.05, 0.02, Z0 + 0.5], [X, 0.09, Z0 + 0.1], [X, 0.08, Z0 - 0.3]], (t) => 0.24 - 0.1 * t, { n: 7, sidor: 8, ton: '#8f9c84', fro: 5 }), ...[[-1.25, 0.9], [-0.7, 0.3], [0.8, 0.35], [1.35, 0.95]].map(([dx, dz], k) => braken(1.5 + slump(k, 5) * 0.5, 20 + k, { par: 10, boj: 1.7, bred: 0.32 }).rotateY(dx < 0 ? -1.1 - k * 0.2 : 1.1 + k * 0.1).translate(X + dx, 0, Z0 + dz)));
+  stort(fran, rotform([[X + 0.1, -0.3, Z0 + 0.9], [X + 0.05, 0.02, Z0 + 0.5], [X, 0.09, Z0 + 0.1], [X, 0.08, Z0 - 0.3]], (t) => 0.24 - 0.1 * t, { n: 7, sidor: 8, ton: '#8f9c84', fro: 5 }));
   // Späda skott bredvid, med spiralen mot kameran. De rullar upp sig samtidigt.
   const SKOTT: [number, number, number, number][] = [[X - 1.75, Z0 + 0.35, 1.7, 1], [X - 2.45, Z0 + 0.75, 1.2, 1], [X + 1.8, Z0 + 0.3, 1.45, -1], [X + 2.5, Z0 + 0.8, 1.9, -1], [X - 1.7, Z0 - 7.7, 1.5, 1], [X + 1.75, Z0 - 7.6, 1.8, -1]], SR = 34, sg = [new THREE.Color('#5fbd90'), new THREE.Color('#a6e3a8')], skott = new Strangar(vy, SKOTT.length, SR, 7, (_k, i, j) => sg[j === 0 || j === 6 ? 1 : i % 5 ? 0 : 1], { kant: 0.03 });
   vy.bitar.push({ g: skott.g, z: fran - 3, d: 7 });
-  const RM = 0.16, STEG = 0.3, kalla = ljus.ny({ x: X, y: 1, z: Z0, golv: 0.01, r: 2, gloria: 1.6, farg: '#9ff5c8', lampa: 3 });
+  const RM = 0.16, STEG = 0.3, kalla = ljus.ny({ x: X, y: 1, z: Z0, golv: 0.01, r: 1.8, gloria: 1.4, farg: '#7fe0b0', lampa: 2 });
   let ritad = -9;
   vy.uppdatera.push((t, dt) => {
     void dt;
     const z = mitten(vy), front = Math.min(L, par.oppen * (L + 0.5)), nara = !par.klar && par.svarmar.some((q) => q.lykta >= 0), darr = par.klar ? 0 : nara ? Math.sin(t * 13) * 0.035 : Math.sin(t * 1.1) * 0.012, hall = front >= L ? 99 : front + darr;
-    kalla.styrka = 0.34 * (par.klar ? 1 : nara ? 0.7 : 0.25);
+    kalla.styrka = 0.24 * (par.klar ? 1 : nara ? 0.7 : 0.25);
     kalla.z = Z0 - Math.min(front, 6) * 0.6;
     if (Math.abs(z - fran) > 60) return;
     SKOTT.forEach(([x, zz, h, sida], k) => {

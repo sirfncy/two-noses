@@ -4,7 +4,8 @@ import { SKOGEN } from '../varldar/bokskogen';
 import { BRUS, dimma, farga, glsl, hud, ihop, malatMaterial, markkontur, pa, sak, slump, stra, tiden, utanSkugga, boll, vattenmaterial } from './former';
 import { sten } from './klippor';
 import { flyttblock } from './rotter';
-import { barkoga, boklov, LOV, lovruska, MOSSA, nattstam, ormbunke, rotform, tvasidig, type G, type P3 } from './skogsform';
+import { barkoga, boklov, braken, LOV, lovruska, MOSSA, nattstam, ormbunke, rotform, tvasidig, type G, type P3 } from './skogsform';
+import { Klunga, lys, type Plats } from './skogsljus';
 import type { Pensel, Varldsvy } from './varldsvy';
 
 /** Marken i bokskogen: mossan med stigen av nertrampade löv, månljuset som letar sig ner, mossarna mellan öarna och allt som växer. */
@@ -167,7 +168,8 @@ const strat = (h: number, b: number, n: number) => stra(h, b, ['#3c8a70', '#4fa5
 /** Stammarna vid sidan av banan: plats, höjd och tjocklek. Där man ser dem uppifrån får de kronor. */
 export const STAMMARNA: { x: number; z: number; r: number }[] = [];
 /** Rader av stammar, ormbunkar, stenar och löv längs hela banan. */
-export function vaxtlighet(b: Bana, { stort, smatt }: Pensel, upptaget: Upptaget) {
+export function vaxtlighet(b: Bana, { stort, smatt }: Pensel, upptaget: Upptaget): Plats[] {
+  const ormbunkar: Plats[] = [], TON = ['#ffffff', '#d6f2e4', '#eafff0', '#bfe3dc'].map((f) => new THREE.Color(f));
   const ledigt = (x: number, z: number, r: number) => upptaget.every(([ux, uz, ur]) => Math.hypot(ux - x, uz - z) > ur + r);
   const land: P2[] = [[14, STRAND.kant], [STRAND.over, ROTEN.kant], [ROTEN.over, -120], [-129, DAMM.z2], [-175, BACK.fran], [BACK.till, -331], [-405, -441]];
   const lagg = (vart: typeof stort, x: number, z: number, y: number, ...g: G[]) => vart(z, ...g.map((q) => q.translate(x, y, z)));
@@ -197,7 +199,7 @@ export function vaxtlighet(b: Bana, { stort, smatt }: Pensel, upptaget: Upptaget
     for (let i = 0; i < L * 1.15; i++) {
       const n = nr++, ut = slump(n, 1), s = slump(n, 2) < 0.5 ? -1 : 1, x = s * (ut < 0.62 ? 12.4 + slump(n, 3) * 8 : 6 + slump(n, 3) * 6.5), z = z1 + 0.9 + slump(n, 4) * (L - 1.8), h = (ut < 0.62 ? 0.95 : 0.55) + slump(n, 5) * 0.55;
       if (tillStigen(x, z) < 1.1 || !ledigt(x, z, h * 0.8)) continue;
-      smatt(z, Math.abs(x) < 15 ? tvasidig(ormbunke(h, n, 6 + (n % 3))).translate(x, -0.03, z) : ormbunke(h * 1.25, n, 6).translate(x, -0.03, z));
+      if (i % 5 < 3) ormbunkar.push({ x, y: -0.04, z, s: h * 1.12, vrid: n * 2.4, luta: (slump(n, 6) - 0.5) * 0.2, farg: TON[n % 4], vaken: 0 });
     }
     // Stenar med mossa, kuddar och små strån.
     for (let i = 0; i < L * 0.32; i++) {
@@ -228,6 +230,7 @@ export function vaxtlighet(b: Bana, { stort, smatt }: Pensel, upptaget: Upptaget
     }
   }
   mossarna(stort, smatt);
+  return ormbunkar;
 }
 
 /** Tuvorna i mossarna: gungflyn med starr, och holmar med egna träd långt ut åt sidorna. */
@@ -311,7 +314,9 @@ export function skogsmarken(vy: Varldsvy, b: Bana, pensel: Pensel, upptaget: Upp
   vatten.position.set(0, -1.15, -30 - 122);
   vy.rot.add(vatten);
   vy.bitar.push({ g: vatten, z: -152, d: 250 });
-  vaxtlighet(b, pensel, upptaget);
+  // Ormbunkarna är likadana och ritas ihop: fem blad som bågnar ut från mitten.
+  const vaxter = vaxtlighet(b, pensel, upptaget), klunga = new Klunga(vy, lys(ihop(Array.from({ length: 5 }, (_, k) => braken(0.95 + (k % 2) * 0.22, k * 3, { par: 5, boj: 1.5, start: 0.34, bred: 0.46 }).rotateY(k * 1.257 + (k % 2) * 0.3))), 0), vaxter, 0.022);
+  vy.uppdatera.push(() => klunga.rita((vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, {}, 44, 14));
   luften(vy);
 }
 export { LOV, rotform };

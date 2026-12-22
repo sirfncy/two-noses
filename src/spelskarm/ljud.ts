@@ -28,10 +28,10 @@ if (typeof document !== 'undefined') {
   });
 }
 
-/** En ton som glider från en höjd till en annan. */
-export function tonen(fran: number, till: number, langd: number, o: { typ?: OscillatorType; styrka?: number; om?: number } = {}) {
+/** En ton som glider från en höjd till en annan. Den är lite olika varje gång, utom när den är `ren` och ska stämma med andra. */
+export function tonen(fran: number, till: number, langd: number, o: { typ?: OscillatorType; styrka?: number; om?: number; ren?: boolean } = {}) {
   if (ctx?.state !== 'running') return;
-  const t = ctx.currentTime + (o.om ?? 0), q = ctx.createOscillator(), g = ctx.createGain(), v = 0.97 + Math.random() * 0.06;
+  const t = ctx.currentTime + (o.om ?? 0), q = ctx.createOscillator(), g = ctx.createGain(), v = o.ren ? 1 : 0.97 + Math.random() * 0.06;
   q.type = o.typ ?? 'triangle';
   q.frequency.setValueAtTime(fran * v, t);
   q.frequency.exponentialRampToValueAtTime(till * v, t + langd);

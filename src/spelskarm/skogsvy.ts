@@ -12,6 +12,7 @@ import { Sken } from './skogsljus';
 import { himlen } from './skogshimmel';
 import { igelkotten, lovhogarna } from './skogshyss';
 import { skogsfilmen, skogskameran } from './skogskamera';
+import { nattljud, skogshandelse } from './skogsljud';
 import { skogsmarken, tillStigen, type Upptaget } from './skogsmark';
 import { hisstecknet, palsen, paraplyet, roksvampar, smasvampar, stigarna, tonsvampar } from './svampar';
 import { jatteugglan } from './uggla';
@@ -70,12 +71,14 @@ export const skogsvyn: Kapitelvy = {
     tofsar(vy, ljus, [lianporten(vy, pensel), vattenfallet(vy, ljus, pensel), eldflugorna(vy, ljus, pensel)]);
     lovhogarna(vy, pensel);
     igelkotten(vy);
-    jatteugglan(vy, ljus, pensel);
+    const ugglan = jatteugglan(vy, ljus, pensel);
     ravinen(vy, ljus);
     himlen(vy);
-    paHundarna = [palsen(vy, ljus)];
+    const natten = nattljud(vy, ugglan);
+    paHundarna = [palsen(vy, ljus), (_bild, t) => natten(t)];
   },
   block: () => true,
+  handelse: skogshandelse,
   sak: () => ({ form: mossan(), vrid: -0.5 }),
   kamera: skogskameran,
   rita(vy, bild, t) {
