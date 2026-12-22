@@ -55,8 +55,8 @@ export class Rullmark {
     return { langd, mot };
   }
 
-  /** Ett steg. driv är farten den puttas med, eller null när ingen rör den. Ger false när den har rullat i vattnet. */
-  rulla(q: Rullande, r: number, driv: readonly [number, number] | null, sparr: Lada[], hoga: Rundel[]) {
+  /** Ett steg. driv är farten den puttas med, eller null när ingen rör den. Ger false när den har rullat i vattnet. Det som behövs senare stannar vid stranden. */
+  rulla(q: Rullande, r: number, driv: readonly [number, number] | null, sparr: Lada[], hoga: Rundel[], behovs = false) {
     const lador = [...this.lador, ...sparr].filter((l) => q.x > l[0] - r - 3 && q.x < l[1] + r + 3 && q.z > l[2] - r - 3 && q.z < l[3] + r + 3);
     /** Riktningen ut från en låda och avståndet till den. */
     const ut = ([x0, x1, z0, z1]: Lada): [number, number, number] => {
@@ -70,7 +70,8 @@ export class Rullmark {
       for (const l of lador) { const [x, z, d] = ut(l); bort(x, z, d - r); }
       for (const [x, z, R] of hoga) { const d = Math.hypot(q.x - x, q.z - z) || 1; bort((q.x - x) / d, (q.z - z) / d, d - R - r); }
       const { langd, mot } = this.land(q.x, q.z);
-      if (langd < STRAND) mz += mot * 1.6;
+      if (behovs) mz -= mot * Math.max(0, 1 - (langd - r) / LUFT) * 1.8;
+      else if (langd < STRAND) mz += mot * 1.6;
       if (Math.hypot(mx, mz) < 0.05) mx = mz = 0;
     }
     const f = Math.min(1, (driv ? 9 : 3) * DT);
@@ -90,6 +91,8 @@ export class Rullmark {
       for (const l of lador) { const [x, z, d] = ut(l); stopp(x, z, r - d); }
       for (const [x, z, R] of [...hoga, ...this.laga]) { const d = Math.hypot(q.x - x, q.z - z) || 1; stopp((q.x - x) / d, (q.z - z) / d, R + r - d); }
     }
-    return this.land(q.x, q.z).langd >= 0;
+    const { langd, mot } = this.land(q.x, q.z);
+    if (behovs) stopp(0, -mot, r + 0.3 - langd);
+    return behovs || langd >= 0;
   }
 }

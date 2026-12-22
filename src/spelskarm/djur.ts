@@ -129,3 +129,42 @@ export const droppform = (r: number, f: string) => {
   const p: THREE.Vector2[] = Array.from({ length: 15 }, (_, i) => { const a = (i / 14) * Math.PI; return new THREE.Vector2(Math.sin(a) * r * (1 - 0.42 * (1 - Math.cos(a)) * 0.5 * (1 - Math.cos(a)) * 0.5), -Math.cos(a) * r + (a > Math.PI / 2 ? (-Math.cos(a)) ** 3 * r * 0.75 : 0)); });
   return farga(new THREE.LatheGeometry(p, 14), f);
 };
+
+/** Fjärilar: vingar med mörk kant och ljusa prickar, och en mörk kropp med spröt. Alla delar på två ritanrop. */
+export function fjarilar(antal: number) {
+  const vinge = (hall: [number, number][], prickar: [number, number, number][]) => {
+    const kant = new THREE.CatmullRomCurve3(hall.map(([x, y]) => new THREE.Vector3(x, y, 0)), true).getPoints(30), mitt = kant.reduce((a, q) => a.add(q), new THREE.Vector3()).divideScalar(kant.length);
+    const blad = (k: number, z: number, f: string) => farga(new THREE.ShapeGeometry(new THREE.Shape(kant.slice(0, -1).map((q) => new THREE.Vector2(mitt.x * 0.94 + (q.x - mitt.x) * k, mitt.y + (q.y - mitt.y) * k)))).translate(0, 0, z), f);
+    // Båda sidorna är målade, för de syns både uppifrån och från sidan.
+    return [blad(1, 0, '#4b3346'), ...[-1, 1].flatMap((s) => [blad(0.78, s * 0.006, '#ffffff'), blad(0.4, s * 0.009, '#fff3cf'), ...prickar.map(([x, y, r]) => pa(farga(new THREE.CircleGeometry(r, 8), '#fffaf0'), x, y, s * 0.008))])];
+  };
+  const vingar = new THREE.InstancedMesh(ihop([
+    ...vinge([[0.02, 0.05], [0.2, 0.3], [0.46, 0.44], [0.6, 0.34], [0.5, 0.1], [0.24, 0]], [[0.52, 0.35, 0.028], [0.54, 0.25, 0.024], [0.49, 0.15, 0.022]]),
+    ...vinge([[0.02, 0], [0.26, -0.01], [0.43, -0.12], [0.4, -0.31], [0.24, -0.36], [0.08, -0.2]], [[0.37, -0.25, 0.024], [0.28, -0.31, 0.022]]),
+  ]).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), antal * 2);
+  const kroppar = new THREE.InstancedMesh(ihop([
+    pa(piller(0.04, 0.3, '#3b2a38'), 0, 0, 0.03, [Math.PI / 2, 0, 0]), pa(boll(0.055, '#3b2a38', 10), 0, 0.01, -0.19), ...[-1, 1].flatMap((s) => [ror([[s * 0.02, 0.03, -0.22], [s * 0.07, 0.1, -0.33], [s * 0.13, 0.13, -0.4]], 0.009, '#3b2a38', 5), pa(boll(0.02, '#3b2a38', 6), s * 0.13, 0.13, -0.4)]),
+  ]), new THREE.MeshBasicMaterial({ vertexColors: true }), antal);
+  for (let i = 0; i < antal; i++) for (const k of [0, 1]) vingar.setColorAt(i * 2 + k, new THREE.Color(['#ff8fbd', '#ffc93d', '#7fb8ff', '#ff9a5c', '#c59bff'][i % 5]));
+  vingar.frustumCulled = kroppar.frustumCulled = false;
+  const g = new THREE.Group(), hel = new THREE.Object3D(), fast = new THREE.Object3D();
+  g.add(vingar, kroppar);
+  hel.add(fast);
+  return {
+    g,
+    satt(i: number, x: number, y: number, z: number, riktning: number, t: number) {
+      const slag = Math.sin(t * 13 + i * 2), v = 0.22 + (0.5 + 0.5 * slag) ** 1.4 * 1.05;
+      // Kroppen gungar mot vingslagen: upp när vingarna slår ner.
+      hel.position.set(x, y - slag * 0.05, z);
+      hel.rotation.set(0.18, riktning, 0, 'YXZ');
+      hel.scale.setScalar(1.15);
+      for (const k of [0, 1]) {
+        fast.rotation.z = k ? Math.PI - v : v;
+        hel.updateMatrixWorld();
+        vingar.setMatrixAt(i * 2 + k, fast.matrixWorld);
+      }
+      kroppar.setMatrixAt(i, hel.matrixWorld);
+    },
+    klart: () => (vingar.instanceMatrix.needsUpdate = kroppar.instanceMatrix.needsUpdate = true),
+  };
+}

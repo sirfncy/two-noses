@@ -77,7 +77,7 @@ function voff(liten: boolean, om = 0, styrka = 1) {
   brus(0.12, liten ? 2200 : 900, 0.16 * styrka, om + l * 0.75);
 }
 /** Musikens styrka mot allt annat, och skallens. */
-const MUSIK = 1.4, SKALL = 0.55;
+const MUSIK = 1.75, SKALL = 0.55;
 /** Trädgårdens musik. Startar först när någon har tryckt på något, som webbläsaren kräver. */
 let musiken: { ljud: HTMLAudioElement; niva: GainNode; mal: number } | null = null;
 function musik(mal: number) {
@@ -191,8 +191,16 @@ export function spelaHandelse(h: Handelse, liten: boolean) {
     avfard: () => (brus(0.6, 700, 0.35), [0.5, 1.3, 2.1, 2.9].forEach((om) => tonen(300, 190, 0.16, { typ: 'sine', styrka: 0.13, om }))),
     sak: ljud.fanfar,
     yl: () => (ljud.yl(620), ljud.yl(410, 0.12)),
-    // Den stora ärtskidan knakar till, faller och landar med en duns.
-    valter: () => (brus(0.05, 2400, 0.4), brus(0.06, 1500, 0.4, 0.1), tonen(420, 110, 0.5, { typ: 'sine', styrka: 0.18, om: 0.12 }), tonen(110, 42, 0.3, { typ: 'sine', styrka: 0.7, om: 0.62 }), brus(0.25, 500, 0.6, 0.62)),
+    // Den stora ärtskidan knakar till och börjar luta. En stund senare landar den i vattnet och över stranden.
+    valter: () => (brus(0.05, 2400, 0.4), brus(0.06, 1500, 0.4, 0.1), [0.45, 0.75, 1.02].forEach((om) => brus(0.05, 1900, 0.3, om)), tonen(420, 110, 1.3, { typ: 'sine', styrka: 0.17, om: 0.5 })),
+    bro: () => (ljud.duns(0.55), brus(0.5, 800, 0.55, 0.04), tonen(110, 42, 0.3, { typ: 'sine', styrka: 0.6 }), [392, 587].forEach((q, i) => tonen(q, q, 0.24, { styrka: 0.14, om: 0.25 + i * 0.1 }))),
+    // Båten slår i med bogen, och sedan kluckar vattnet mot sidorna.
+    plask: () => (brus(0.55, 900, 0.7), brus(0.4, 2600, 0.3, 0.05), tonen(150, 60, 0.3, { typ: 'sine', styrka: 0.5 }), [0.55, 0.95, 1.4].forEach((om) => tonen(320, 200, 0.14, { typ: 'sine', styrka: 0.14, om }))),
+    // Krukan hamnar rätt i sin krans av stenar.
+    paplats: () => (ljud.duns(0.5), brus(0.18, 1400, 0.35), [523, 659, 784].forEach((q, i) => tonen(q, q, 0.24, { styrka: 0.15, om: 0.12 + i * 0.09 }))),
+    // Gungbrädan slår i marken, och den som kastas i väg visslar genom luften.
+    vipp: () => (tonen(210, 95, 0.12, { typ: 'triangle', styrka: 0.4 }), brus(0.09, 700, 0.5), brus(0.05, 2200, 0.25, 0.12)),
+    vippkast: () => tonen(260, 1150, 0.5, { typ: 'sine', styrka: 0.34 }),
   };
   f[h.typ]?.();
 }

@@ -34,9 +34,59 @@ export function byggBat(farg: string) {
     pa(droppform(0.36, farg), 0, 0.36, 1.5, [-0.16, 0, 0], [1, 1, 0.4]),
   ]), 0.06);
 }
-/** Slipen: två bräder ner till vattnet med rullar emellan, från z = 0 och `langd` meter mot -z. */
+/** Slipens ovansida, och hur djupt kölen ligger när båten flyter. */
+const SLIP = 0.21, FLYTER = -1.3;
+/**
+ * Hur båten ligger medan den glider ner i vattnet. Den vilar plant på slipen tills mitten har kommit förbi kanten.
+ * Då dyker bogen, aktern följer efter, och sedan gungar den tills den ligger still.
+ */
+export class Sjosattning {
+  /** Kölens höjd mitt under båten, hur mycket bogen pekar neråt och hur långt den har drivit ut. */
+  kol: number;
+  lut = 0;
+  ut = 0;
+  private fart = [0, 0, 0];
+  private flot: boolean;
+  private bogen: boolean;
+  private aktern: boolean;
+
+  constructor(private klar: boolean) {
+    this.kol = klar ? FLYTER : SLIP;
+    this.flot = this.bogen = this.aktern = klar;
+  }
+  /** `forbi` är hur långt mitten har kommit förbi kanten. Ger vad som slår i vattnet just nu. */
+  steg(forbi: number, klar: boolean, dt: number): '' | 'bogen' | 'aktern' {
+    let ut: '' | 'bogen' | 'aktern' = '';
+    if (klar && !this.klar) (this.klar = true), (this.fart[2] = 3.4);
+    const f = this.fart, n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, fjader = (i: number, fel: number, w: number, z: number) => (f[i] -= (w * w * fel + 2 * z * w * f[i]) * h) * h;
+    for (let k = 0; k < n; k++) {
+      if (!this.flot && forbi > 0) {
+        // Bogen når vattnet medan kölen vilar på kanten. Mitten sjunker precis så mycket som lutningen kräver.
+        this.lut += fjader(1, this.lut - Math.atan(1.36 / (forbi + 1.25)), 13, 0.85);
+        const fore = this.kol;
+        this.kol = SLIP - forbi * Math.tan(this.lut);
+        f[0] = Math.max(-3, Math.min(0, (this.kol - fore) / h));
+        if (forbi > 1.15) this.flot = true;
+      } else if (this.flot) {
+        this.kol += fjader(0, this.kol - FLYTER, 7.5, 0.3);
+        this.lut += fjader(1, this.lut, 7, 0.24);
+        this.ut += fjader(2, this.ut, 3.6, 0.6);
+      }
+      if (!this.bogen && this.kol - 1.53 * Math.sin(this.lut) < -0.95) (this.bogen = true), (ut = 'bogen');
+      else if (this.flot && !this.aktern && this.kol < -1.05) (this.aktern = true), (ut = 'aktern');
+    }
+    return ut;
+  }
+  /** Var båtens mitt hamnar i höjd och framåt, när den lutar runt kölen. */
+  get hojd() { return this.kol + 0.55 * Math.cos(this.lut); }
+  get fram() { return -0.55 * Math.sin(this.lut) - this.ut; }
+}
+
+/** Slipen: två bräder ner till vattnet med rullar emellan, från z = 0 och `langd` meter mot -z. Vid kanten viker de av brant ner i vattnet. */
 export function byggSlip(langd: number) {
-  return sak(ihop([...[-0.85, 0.85].map((x) => pa(lada(0.36, 0.14, langd, '#c08a52', 0.04), x, 0.05, -langd / 2)), ...Array.from({ length: Math.ceil(langd / 1.35) }, (_, i) => pa(cyl(0.13, 0.13, 2.5, i % 2 ? '#a8713f' : '#96623a', 12), 0, 0.09, -0.4 - i * 1.35, [0, 0, Math.PI / 2]))]), 0.035);
+  return sak(ihop([
+    ...[-0.85, 0.85].map((x) => pa(lada(0.36, 0.14, 1.3, '#b07a48', 0.04), x, -0.5, -langd - 0.3, [-1.12, 0, 0])), pa(cyl(0.15, 0.15, 2.5, '#96623a', 12), 0, 0.04, -langd, [0, 0, Math.PI / 2]),
+    ...[-0.85, 0.85].map((x) => pa(lada(0.36, 0.14, langd, '#c08a52', 0.04), x, 0.05, -langd / 2)), ...Array.from({ length: Math.ceil(langd / 1.35) }, (_, i) => pa(cyl(0.13, 0.13, 2.5, i % 2 ? '#a8713f' : '#96623a', 12), 0, 0.09, -0.4 - i * 1.35, [0, 0, Math.PI / 2]))]), 0.035);
 }
 /** Näckrosor på båda sidor om båtens väg. */
 export function byggNackrosor(fran: number, till: number) {

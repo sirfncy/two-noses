@@ -5,8 +5,10 @@ import type { Varld } from '../regler/varld';
 export const BREDD = 28;
 export const mark = (z0: number, z1: number, topp = 0): Block => ({ x: 0, topp, z: (z0 + z1) / 2, b: BREDD, h: topp + 3, d: z0 - z1, typ: 'mark' });
 export const hylla = (x: number, z: number, topp: number, b = 3, d = 3): Block => ({ x, topp, z, b, h: topp + 0.5, d, typ: 'hylla' });
+/** En rund stubbe, sten eller stapel att hoppa upp på. */
+export const rundel = (x: number, z: number, topp: number, b: number, form: Block['form']): Block => ({ ...hylla(x, z, topp, b, b), rund: true, form });
 /** Hyllornas två steg. Kåda hoppar upp själv. Echo är mindre och når bara upp från Kådas rygg. */
-export const HYLLA = [1.52, 2.98] as const;
+export const HYLLA = [1.42, 2.8] as const;
 /** Tätt gräs tvärs över hela banan, med öppningar. */
 export function hack(z: number, ...oppningar: [fran: number, till: number][]): Block[] {
   const ut: Block[] = [];
@@ -64,8 +66,8 @@ export function blomvag(id: string, scen: number, fran: number, till: number, bl
 /** Ställ dig bakom en tung sak och knuffa. */
 export function knuffa(v: Varld, i: H, id: string, sida = 0): Mal {
   // En sten som har rullat åt sidan puttas från där den ligger nu.
-  const q = v.tung(id), h = v.hundar[i], fran = q.t.fri && Math.hypot(q.t.till[0] - q.x, q.t.till[1] - q.z) > 0.3 ? q : q.t, l = Math.hypot(q.t.till[0] - fran.x, q.t.till[1] - fran.z);
-  const rx = (q.t.till[0] - fran.x) / l, rz = (q.t.till[1] - fran.z) / l, avst = q.t.r + v.typer[i].kropp.radie;
+  const q = v.tung(id), h = v.hundar[i], till = q.t.plats ?? q.t.till, fran = q.t.fri && Math.hypot(till[0] - q.x, till[1] - q.z) > 0.3 ? q : q.t, l = Math.hypot(till[0] - fran.x, till[1] - fran.z);
+  const rx = (till[0] - fran.x) / l, rz = (till[1] - fran.z) / l, avst = q.t.r + v.typer[i].kropp.radie;
   const bx = q.x - rx * (avst + 0.1) - rz * sida, bz = q.z - rz * (avst + 0.1) + rx * sida;
   // På fel sida: gå runt först.
   const bakom = (q.x - h.x) * rx + (q.z - h.z) * rz;

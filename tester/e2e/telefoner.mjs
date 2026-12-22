@@ -345,10 +345,11 @@ const DELAR = {
     const kort = await s.evaluate(() => ({
       alla: document.querySelectorAll('#kapitel .kort > *').length,
       las: document.querySelectorAll('#kapitel .last').length,
+      titlar: [...document.querySelectorAll('#kapitel .kort b')].filter((b) => b.textContent && b.scrollWidth <= b.clientWidth).length,
       bilder: [...document.querySelectorAll('#kapitel .kort button')].map((b) => b.querySelector('img').naturalWidth),
       minst: Math.min(...[...document.querySelectorAll('#kapitel h2, #kapitel b, #kapitel .nr')].map((e) => parseFloat(getComputedStyle(e).fontSize))),
     }));
-    kolla('ett kort för varje kapitel, med hänglås på dem som inte är klara', kort.alla === 11 && kort.bilder.length + kort.las === 11 && kort.bilder.every((b) => b > 0) && kort.minst >= 40, JSON.stringify(kort));
+    kolla('ett kort med titel för varje kapitel, med hänglås på dem som inte är klara', kort.alla === 8 && kort.titlar === 8 && kort.bilder.length + kort.las === 8 && kort.bilder.every((b) => b > 0) && kort.minst >= 40, JSON.stringify(kort));
     await s.locator('#kapitel .kort button').first().click();
     await s.waitForSelector('#vidare:visible');
     await s.click('#tillbaka');
@@ -395,7 +396,18 @@ const DELAR = {
     kolla('datorn och en spelare klarar hela trädgården', klar !== null, `${((Date.now() - t0) / 1000).toFixed(0)} s, sist ${sist}, lägst ${lagst} bilder/s, flest ${flest} ritanrop`);
     // Först räknas benen, sedan går spelet vidare av sig självt. Resan går att hoppa över med en knapp.
     kolla('slutskärmen visas i trädgården', (await tills(() => s.locator('#slut').isVisible(), 6000)) !== null && !(await s.evaluate(() => window.tvaNosar.resa)));
-    await vanta(4000);
+    const rutan = () => s.evaluate(() => {
+      const [r, h, m] = ['#slut > div', '#slut h2', '#slut .vidare'].map((q) => document.querySelector(q).getBoundingClientRect());
+      return { hojd: r.height, mitt: r.top + r.height / 2 - innerHeight / 2, rubrik: h.top, matare: m.height, syns: +getComputedStyle(document.querySelector('#slut .vidare')).opacity, antal: +document.querySelector('#slut .tal span').textContent };
+    });
+    await vanta(1300);
+    const raknar = await rutan();
+    await s.screenshot({ path: `${bilder}30a-raknar.png` });
+    await tills(async () => (await rutan()).syns === 1, 6000);
+    await vanta(700);
+    const framme = await rutan();
+    kolla('mätaren kommer fram först när godiset är räknat', raknar.syns === 0 && raknar.matare < 1 && framme.matare > 20 && framme.hojd > raknar.hojd + 40, JSON.stringify([raknar, framme]));
+    kolla('rutan växer nedåt och hamnar mitt i bilden', Math.abs(raknar.rubrik - framme.rubrik) < 2 && Math.abs(framme.mitt) < 2);
     await s.screenshot({ path: `${bilder}30b-slut.png` });
     const ben = await s.evaluate(() => ({ antal: +document.querySelector('#slut .tal span').textContent, av: window.tvaNosar.varld.godis.size, lyser: document.querySelectorAll('#slut .fick').length, knappar: document.querySelectorAll('#slut button').length }));
     kolla('slutskärmen räknar rätt och har ingen knapp', ben.antal === ben.av && ben.lyser === [30, 60, 90].filter((q) => ben.av >= q).length && !ben.knappar, JSON.stringify(ben));

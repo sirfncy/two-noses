@@ -43,7 +43,11 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Blommorna öppnas av den hund som har samma färg och form: `vackare` i banan, `VACKT` i bilden. Variera vem som öppnar.
 - En blomma som snart stänger fälls ihop i tre ryck, bleknar och visar ringen för den som kan väcka den igen. Inget blinkar.
 - `direkt` på ett moment låter datorns hund hjälpa till på en gång, utan att vänta in spelaren.
-- `farja` på en tung sak gör den till en båt (`Varld.farjan`): den ligger still tills båda hundarna är på och åker sedan över av sig själv på `INST.batTid`. Under färden är `HundLage.ombord` båtens id, på humlan `'humla'`.
+- Lägg aldrig samma sten två gånger. `rundel()` i `delar.ts` ger en stubbe, en rund sten eller ett stentorn (`form` på blocket, ritas i `klippor.ts`), och sättet att ta sig upp ska också variera: hoppa, studsa på en svamp, ställa en kruka emellan eller bli uppkastad av gungbrädan.
+- `plats` på en tung sak är ett märke i marken där den passar, som krukan mellan två stenar. Den dras dit av sig själv den sista metern och kan aldrig hamna i vattnet.
+- Gungbrädan är `vippor` i banan: `src/regler/vippa.ts` och `src/spelskarm/vippvy.ts`. Den som landar på den höga änden kastar upp vännen på den låga. `till` är var den kastade ska landa.
+- En bro bär först när den ligger ner. `FALL` i `varld.ts` är hur ärtskidan faller, steg för steg, och bilden läser samma tabell. Händelsen `bro` kommer när den ligger på plats.
+- `farja` på en tung sak gör den till en båt (`Varld.farjan`): den glider ner i vattnet av sig själv den sista biten (`glid`), ligger still tills båda hundarna är på och åker sedan över av sig själv på `INST.batTid`. Under färden är `HundLage.ombord` båtens id, på humlan `'humla'`.
 - Stenar med `fri` rullar åt det håll man puttar (`bumling.ts`). Hamnar en i vattnet är vägen ändå öppen, och den kan aldrig rulla tillbaka och stänga den.
 - `hopp` på en svamp gör den till en hoppsvamp: när båda har studsat ihop kastar den högt för alla. I trädgården måste man använda den för att komma över det höga gräset, och tre ben hänger i en båge ovanför den.
 - Spelar någon ensam (`Varld.ensam`) styr den humlan åt alla håll. Är de två styr de var sitt håll.
@@ -58,10 +62,12 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - `.malad` i `src/bas.css` är den gula målade bakgrunden, samma på startskärmen och telefonen.
 - Hundarna står stilla så länge kapitelskylten syns (`rubrikTid`). Skylten landar i slutet av kameraåkningen.
 - `tester/resan.test.ts` mäter att hundarna inte skär i staketet eller traktorn. Kör den när scenen ändras.
-- Efter ylet visas slutskärmen (`visaSlut`, `slutetsGang` i `main.ts`) mitt i bilden medan hundarna är kvar i kapitlet: godiset av 100, ett ben vid 30, 60 och 90 (`INST.benEfter`) och en mätare med texten Nästa kapitel. Kameran lutar uppåt så länge (`Vy.skylt`), så att hundarna syns under skylten. När den är full (`INST.slutTid`) börjar resan av sig själv. Ingen knapp, och ingen väg att göra om ett klart kapitel.
+- Efter ylet visas slutskärmen (`visaSlut`, `slutetsGang` i `main.ts`) mitt i bilden medan hundarna är kvar i kapitlet: godiset av 100 räknas upp med ett ben vid 30, 60 och 90 (`INST.benEfter`). Först när det är räknat växer rutan nedåt och en mätare med texten Nästa kapitel kommer fram. Kameran lutar uppåt så länge (`Vy.skylt`), så att hundarna syns under skylten. När den är full börjar resan av sig själv (tiderna i `INST.slut`). Ingen knapp, och ingen väg att göra om ett klart kapitel.
 - Handsken har två ringar, en för varje hund, och aldrig någon text.
+- Tassar på marken som visar vägen (`spar.ts`) syns först efter 45 sekunder utan framsteg, och då bara 6 sekunder åt gången (`INST.hjalp`).
+- En platta i en hunds färg fungerar bara för den hunden. Står fel hund på den händer ingenting.
 - Planket i `staket.ts` är samma i spelet (`heltStaket`, `staket` i banan) och i resan (`Staket`), där hundarna slår sönder det.
-- Kapitelskärmen (`#kapitel`) har ett kort för varje kapitel (`ANTAL`), med bild ur spelet, namn och playknapp. Kapitel som inte är byggda har ett hänglås och inget namn. Varje kapitel börjar med sin scen. Under bygget är alla byggda kapitel öppna. När spelet är klart ska ett kapitel öppnas först när man har klarat det en gång.
+- Kapitelskärmen (`#kapitel`) har ett kort för varje kapitel (`TITLAR` i `src/varldar/index.ts`, åtta), med bild ur spelet, titel och playknapp. Kapitel som inte är byggda har titel och hänglås. Varje kapitel börjar med sin scen. Under bygget är alla byggda kapitel öppna. När spelet är klart ska ett kapitel öppnas först när man har klarat det en gång.
 - Bilden på kortet är `src/spelskarm/kapitel/<id>.jpg`. `npm run kapitelbilder` tar den i spelet. Nya kapitel skrivs in i `BILDER` i `tester/e2e/kapitelbilder.mjs`.
 - Varje steg i menyn har en bakåtknapp (`#tillbaka`) uppe till vänster. Den och Esc går ett steg åt gången (`gatt` i `main.ts`).
 - Esc under spelet pausar och frågar om ni vill avsluta (`#avsluta`, en `<dialog>`). Esc igen spelar vidare.

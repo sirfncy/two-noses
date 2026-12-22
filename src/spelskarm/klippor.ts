@@ -3,7 +3,7 @@ import { brus } from '../karaktarer/pals';
 import { BO } from '../regler/bana';
 import { angsblomma, boll, farga, hud, ihop, pa, ror, slump, storblad, stra } from './former';
 
-/** Klipporna att hoppa upp på och stubben som är ett bo. Framvuxna former: inga raka kanter, och ingen är den andra lik. */
+/** Klipporna, stenarna och stubbarna att hoppa upp på, och stubben som är ett bo. Framvuxna former: inga raka kanter, och ingen är den andra lik. */
 type G = THREE.BufferGeometry;
 type P3 = [number, number, number];
 const P = Math.PI, GRON = ['#4da63a', '#6fc045', '#3f9a3c'], BLOM = ['#5aa9f0', '#2f8fe0', '#8cc4ff'];
@@ -63,6 +63,86 @@ export function klippa(b: number, d: number, topp: number, n: number): Delar {
       ...[7, 8, 9].flatMap((k) => { const [x, z, a] = runt(k, 1.04); return [-1.3, -0.65, 0, 0.65, 1.3].map((v, i) => pa(stra(0.55 + slump(n, k * 3 + i) * 0.35, 0.42, GRON[(k + i) % 3], 0.1), x, -0.04, z, [0, a - P / 2 + v, 0])); }),
     ],
   };
+}
+
+const varv = <T>(n: number, f: (a: number) => T) => Array.from({ length: n }, (_, i) => f(-(i / n) * 2 * P));
+/** Grässtrån, ormbunkar och småsten runt foten på något runt med radien r. */
+function runtFoten(r: number, n: number, antal = 6): Delar {
+  const plats = (k: number, ut: number): [number, number, number] => { const a = 0.2 + ((k + slump(n, k) * 0.7) / antal) * (P + 0.5); return [Math.cos(a) * r * ut, Math.sin(a) * r * ut, a]; };
+  return {
+    stort: [0, 2, 4].map((k) => { const [x, z] = plats(k, 1.12), s = 0.17 + slump(n, k + 30) * 0.2; return pa(sten(s, n + k, k % 4 ? '#c3bbac' : '#aca496'), x, s * 0.3, z, [0, k, 0], [1.25, 0.8, 1]); }),
+    smatt: Array.from({ length: antal }, (_, k) => k).flatMap((k) => { const [x, z, a] = plats(k, 1.05); return [-1, 0, 1, 2].map((i) => pa(stra(0.34 + slump(k, i + n) * 0.4, i * 0.16, GRON[(k + i + 3) % 3], 0.07), x + i * 0.09, -0.03, z, [0, P / 2 - a, 0])); }),
+  };
+}
+
+/** En avsågad stubbe med årsringar. Ovansidan är plan på höjden `topp`. */
+export function avsagad(b: number, topp: number, n: number): Delar {
+  const R = b / 2 + 0.06, c = new THREE.Color(), ljus = new THREE.Color(), mossa = new THREE.Color('#7fa64a');
+  const as = (a: number) => Math.min(1, Math.abs(Math.sin(a * 9 + n + 0.6 * Math.sin(a * 4 + n))) * 1.6), bark = (a: number, y: number) => R * (1 + 0.02 * Math.sin(a * 3 + n)) - 0.09 * (1 - as(a)) + 0.34 * Math.max(0, 1 - y / 0.6) ** 2 * (0.6 + 0.4 * Math.sin(a * 5 + n));
+  const punkt = (a: number, r: number, y: number): P3 => [Math.cos(a) * r, y, Math.sin(a) * r], RINGAR = 14;
+  // Barken, en smal ljus kant och sedan ring efter ring in till mitten.
+  const stam = farga(hud(varv(72, (a): P3[] => [
+    ...[-0.06, 0.12, 0.3, 0.55].map((y) => punkt(a, bark(a, y), y)), punkt(a, bark(a, 1), topp * 0.75), punkt(a, bark(a, 1) + 0.03, topp - 0.12), punkt(a, bark(a, 1) - 0.02, topp),
+    ...Array.from({ length: RINGAR }, (_, i) => punkt(a, (R - 0.17) * (1 - i / RINGAR) * (1 + 0.03 * Math.sin(a * 3 + n)), topp + 0.012)), [0, topp + 0.012, 0],
+  ])), (x, y, z) => {
+    const r = Math.hypot(x, z), a = Math.atan2(z, x);
+    if (y > topp - 0.01) {
+      if (r > R - 0.13) return c.set('#8a5932');
+      const i = Math.round((1 - r / ((R - 0.17) * (1 + 0.03 * Math.sin(a * 3 + n)))) * RINGAR);
+      return c.set(i % 2 ? '#d9a868' : '#f3d6a2').lerp(ljus.set('#c98f52'), i > 9 ? 0.3 : 0);
+    }
+    return c.set('#5f3d24').lerp(ljus.set('#9c6a3e'), as(a) ** 1.5).lerp(mossa, y < 0.75 && brus(a * 3 + n, 1, y * 2) > 0.5 ? 0.6 : 0);
+  });
+  const fot = runtFoten(R + 0.2, n), sida = (a: number) => [Math.cos(a) * bark(a, 1), Math.sin(a) * bark(a, 1)] as const;
+  return {
+    stort: [
+      stam, ...fot.stort,
+      // Tickor på barken och mossa som hänger över kanten.
+      ...[0.9, 1.25, 2.1].map((a, k) => { const [x, z] = sida(a); return pa(boll(0.24 - k * 0.03, (_x, q) => (q > 0 ? '#f0b46a' : '#fff1d8'), 12), x, topp * (0.42 + k * 0.17), z, [0, P / 2 - a, 0], [1.3, 0.42, 1]); }),
+      ...[1.6, 2.7, 3.9, 5.4].map((a, k) => { const [x, z] = sida(a + slump(n, k) * 0.4); return pa(boll(0.26 + slump(n, k) * 0.12, k % 2 ? '#8cc152' : '#6fae43', 10), x * 0.98, topp - 0.03, z * 0.98, [0, P / 2 - a, 0], [1.6, 0.5, 0.9]); }),
+    ],
+    // Ett par nya skott, som på en riktig stubbe.
+    smatt: [...fot.smatt, ...[4.4, 4.9].flatMap((a, k) => [-0.5, 0.4].map((v) => pa(storblad(0.5 + k * 0.12, 0.5, GRON[k + 1]), Math.cos(a) * R * 0.92, topp - 0.05, Math.sin(a) * R * 0.92, [0, P / 2 - a + v, 0])))],
+  };
+}
+
+/** En rund, mossig sten med plan ovansida på höjden `topp`. */
+export function rundsten(b: number, topp: number, n: number): Delar {
+  const R = b / 2 + 0.05, c = new THREE.Color(), ton = ['#b9b1a3', '#a9a9a6', '#bfae9d'][n % 3];
+  const ut = (a: number, y: number, k: number): P3 => {
+    // Buktar ut olika mycket åt varje håll och är som bredast en bit upp, så att den ser framrullad ut och inte svarvad.
+    const x = Math.cos(a), z = Math.sin(a), h = Math.max(0, Math.min(1, y / topp)), mage = Math.sin(h * P) * (0.07 + 0.07 * Math.sin(a * 2 + n * 1.7) + 0.05 * Math.sin(a * 3 + n * 2.9 + h * 2));
+    const r = R * k * (1 + mage + (brus(x * 1.3 + n * 4, y * 1.1, z * 1.3) - 0.5) * 0.24 * (1 - h * h * 0.7));
+    return [x * r, y, z * r];
+  };
+  const V = 48, hojder = Array.from({ length: 13 }, (_, i) => i / 12);
+  const yta = farga(hud(varv(V, (a): P3[] => [ut(a, -0.08, 0.86), ...hojder.map((u) => ut(a, topp * 0.93 * u, 0.9 + 0.13 * Math.sin(Math.min(1, u * 1.5) * P * 0.5) - 0.1 * Math.max(0, u - 0.62) ** 1.5 * 4)), ut(a, topp - 0.02, 0.84), ut(a, topp + 0.01, 0.72), ut(a, topp + 0.015, 0.4), [0, topp + 0.02, 0]])), (x, y, z) => {
+    const f = brus(x * 1.7 + n, y * 2.2, z * 1.7), m = brus(x * 1.9 + 7, 1, z * 1.9 + n), spricka = Math.abs(brus(x * 0.9 + n, y * 0.9 + 3, z * 0.9) - 0.5) < 0.018;
+    // Mossan ligger som en mössa med flikar som hänger ner på sidorna.
+    if (y > topp - 0.13 - Math.max(0, m - 0.36) * 1.5) return c.set(f > 0.56 ? '#a4da66' : f < 0.4 ? '#7dbb48' : '#8fcf55');
+    return c.set(ton).multiplyScalar(spricka ? 0.72 : f > 0.6 ? 1.1 : f < 0.4 ? 0.88 : 1);
+  }), fot = runtFoten(R + 0.05, n);
+  return {
+    stort: [yta, ...fot.stort],
+    smatt: [...fot.smatt, ...[0, 1, 2, 3].map((k) => { const a = slump(n, k + 60) * 2 * P; return pa(angsblomma(0.2 + slump(n, k) * 0.14, ['#fffdf4', '#ffd94a', '#c9b3ff'][(k + n) % 3]), Math.cos(a) * R * 0.55, topp, Math.sin(a) * R * 0.55); })],
+  };
+}
+
+/** Ett torn av platta, runda stenar som någon har staplat. Den översta är plan på höjden `topp`. */
+export function stentorn(b: number, topp: number, n: number): Delar {
+  const R = b / 2, lager = [[1.12, 0.25], [0.84, 0.17], [0.98, 0.2], [0.74, 0.16], [1.02, 0.22]] as const, FARG = ['#a9a39a', '#c9b9a6', '#9aa7ad', '#d6cdbf', '#b3aaa0'], c = new THREE.Color();
+  let y = -0.06;
+  const stenar = lager.map(([k, del], i) => {
+    const sist = i === lager.length - 1, h = sist ? topp - y : del * topp, y0 = y, r0 = R * k + (sist ? 0.06 : 0), snett = sist ? 0 : (slump(n, i) - 0.5) * 0.22, dx = sist ? 0 : (slump(n, i + 9) - 0.5) * 0.2, dz = sist ? 0 : (slump(n, i + 5) - 0.5) * 0.16;
+    y += h - 0.05;
+    // Rund kant, nästan platt på båda sidor, och aldrig helt jämn.
+    const profil: [number, number][] = [[0.3, 0], [0.72, 0.03], [0.92, 0.16], [1, 0.42], [0.985, 0.66], [0.9, 0.88], [0.74, 0.985], [0.3, 1]];
+    return farga(hud(varv(34, (a): P3[] => profil.map(([u, v]): P3 => { const r = r0 * u * (1 + 0.05 * Math.sin(a * 2 + i * 2 + n) + 0.025 * Math.sin(a * 3 + i)), x = Math.cos(a) * r; return [x + dx, y0 + h * v + (v > 0.95 && sist ? 0.01 : x * snett * 0.4), Math.sin(a) * r + dz]; }).concat([[dx, y0 + h, dz]]))), (x, yy, z) => {
+      const f = brus(x * 1.6 + i * 7, yy * 5, z * 1.6), band = Math.abs(brus(x * 0.8 + i, yy * 2.6 + i * 3, z * 0.8) - 0.5) < 0.035;
+      return c.set(FARG[(i + n) % 5]).multiplyScalar(band ? 1.22 : f > 0.6 ? 1.07 : f < 0.4 ? 0.9 : 1);
+    });
+  }), fot = runtFoten(R * 1.16, n);
+  return { stort: [...stenar, ...fot.stort], smatt: fot.smatt };
 }
 
 /** En ihålig stubbe med ett hål i roten, precis lagom för den lilla hunden. Mitten ligger i origo och hålet vetter mot kameran. */

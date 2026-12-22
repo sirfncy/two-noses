@@ -9,7 +9,7 @@ import { Kompis } from '../regler/kompis';
 import { Platser, type HundNr } from '../regler/platser';
 import { slaIhop, STILLA, type Styrning } from '../regler/styrning';
 import { Varld, type HundLage, type Sparat } from '../regler/varld';
-import { ANTAL, KAPITEL, kapitel, nastaKapitel } from '../varldar';
+import { KAPITEL, kapitel, nastaKapitel, TITLAR } from '../varldar';
 import { yta } from '../varldar/yta';
 import { ljud, spelaHandelse } from './ljud';
 import { loggahundar } from './logga';
@@ -324,27 +324,28 @@ function visaSkatt() {
   skattVisad = nyckel;
   el('skatt').innerHTML = `${varld.godis.size}<div class="nytt">${benBild}</div>`;
 }
-/** Kapitlet är klart: godiset räknas upp, benen tänds ett i taget och mätaren rullar tills nästa kapitel börjar. */
+/** Kapitlet är klart: godiset räknas upp och benen tänds ett i taget. Sedan växer rutan nedåt och mätaren rullar tills nästa kapitel börjar. */
 function visaSlut() {
   const vidare = bana.nasta && bana.nasta.nr in RESOR ? 'Nästa kapitel...' : 'Till startsidan...';
   el('slut').innerHTML = `<div class="tra"><h2>${bana.nr} är klart!</h2>
     <div class="tal"><span style="min-width:${String(varld.godis.size).length}ch">0</span> <small>av ${bana.godis.length}</small></div>
-    <div class="guld">${INST.benEfter.map(() => `<div class="tom">${benBild}</div>`).join('')}</div><div class="matare" role="progressbar" aria-label="${vidare}"><span>${vidare}</span><i>${vidare}</i></div></div>`;
+    <div class="guld">${INST.benEfter.map(() => `<div class="tom">${benBild}</div>`).join('')}</div><div class="vidare"><div class="matare" role="progressbar" aria-label="${vidare}"><span>${vidare}</span><i>${vidare}</i></div></div></div>`;
   el('slut').hidden = false;
   vy.skylt = true;
-  slutTid = INST.slutTid;
+  slutTid = INST.slut.klar;
 }
 function slutetsGang(dt: number) {
   if (slutTid <= 0) return;
   slutTid -= dt;
-  const gatt = INST.slutTid - slutTid, f = Math.min(1, Math.max(0, (gatt - 0.6) / 2.2)), antal = Math.round(varld.godis.size * (1 - (1 - f) ** 2));
+  const { rakna: [a, b], matare, klar } = INST.slut, gatt = klar - slutTid, f = Math.min(1, Math.max(0, (gatt - a) / (b - a))), antal = Math.round(varld.godis.size * (1 - (1 - f) ** 2));
   el('slut').querySelector('.tal span')!.textContent = String(antal);
   el('slut').querySelectorAll('.guld > div').forEach((ben, n) => {
     if (antal < INST.benEfter[n] || !ben.classList.contains('tom')) return;
     ben.classList.replace('tom', 'fick');
     ljud.ben(n);
   });
-  el('slut').querySelector<HTMLElement>('.matare')!.style.setProperty('--f', `${Math.min(100, (gatt / INST.slutTid) * 100)}%`);
+  el('slut').firstElementChild!.classList.toggle('hela', gatt >= matare);
+  el('slut').querySelector<HTMLElement>('.matare')!.style.setProperty('--f', `${Math.min(100, Math.max(0, ((gatt - matare) / (klar - matare)) * 100))}%`);
   if (slutTid <= 0) void (bana.nasta && bana.nasta.nr in RESOR ? startaResa(bana.nasta) : tillStart());
 }
 
@@ -352,6 +353,7 @@ function slutetsGang(dt: number) {
 const MOLN: Partial<Record<string, [string, number, number]>> = {
   blomma: ['#ffd257', 8, 3], plums: ['#d6f7ff', 16, 5], bubbla: ['#ffffff', 10, 3], knuffklar: ['#d6f7ff', 14, 4], morot: ['#8a5f30', 12, 4], godis: ['#ffd257', 5, 2.5], ben: ['#ffd257', 24, 6],
   skal: ['#cfeefa', 8, 3.5], studs: ['#ffffff', 8, 3], pol: ['#7a5230', 4, 3], grav: ['#80522e', 10, 5], fynd: ['#ffd257', 14, 5], rulla: ['#6f4728', 14, 5], landat: ['#ffffff', 16, 4], avfard: ['#d6f7ff', 14, 4], valter: ['#8fd257', 14, 4], sak: ['#4d8fd6', 20, 5], kastas: ['#fff6dc', 14, 6], kullerbytta: ['#e6cf9c', 14, 4], yl: ['#ffd257', 40, 7], duns: ['#6fc045', 8, 3],
+  bro: ['#d6f7ff', 18, 5], paplats: ['#c9a06a', 14, 4], vipp: ['#d8c08e', 10, 3.5], vippkast: ['#fff6dc', 10, 4],
   rullar: ['#d8c08e', 4, 2], undan: ['#cfe6a0', 12, 4], skott: ['#8a5f30', 24, 6], vaknar: ['#fff2b8', 18, 4], storstuds: ['#fff6dc', 16, 5],
 };
 function handelser() {
@@ -377,14 +379,15 @@ function handelser() {
   if (ska && lage === 'spel' && !provyta) spara((sparat = varld.sparning()));
 }
 
-/** Doftspår efter 45 sekunder utan framsteg, och efter 90 en stor bild på rätt telefon. */
+/** Efter 45 sekunder utan framsteg syns ett doftspår en kort stund då och då, och efter 90 en stor bild på rätt telefon. */
 function hjalpen(t: number) {
-  const m = lage === 'spel' && !varld.klar ? varld.moment() : null, H = INST.hjalp;
+  const m = lage === 'spel' && !varld.klar ? varld.moment() : null, H = INST.hjalp, utan = varld.utanFramsteg - H.sparEfter;
+  const spar = utan > 0 && utan % (H.sparTid + H.sparPaus) < H.sparTid;
   const linjer = HUND.map((i) => {
-    const mal = m && varld.utanFramsteg > H.sparEfter ? (HUNDAR[i].formaga === 'skall' ? m.skall : m.klibb)(varld, i) : null;
+    const mal = m && utan > 0 ? (HUNDAR[i].formaga === 'skall' ? m.skall : m.klibb)(varld, i) : null;
     vard.sattHjalp(i, !!mal?.gor && varld.utanFramsteg > H.bildEfter);
     const h = varld.hundar[i];
-    return mal && Math.hypot(mal.x - h.x, mal.z - h.z) > 1.2 ? { fran: [h.x, Math.max(0, h.y), h.z] as [number, number, number], till: [mal.x, mal.z] as [number, number] } : null;
+    return spar && mal && Math.hypot(mal.x - h.x, mal.z - h.z) > 1.2 ? { fran: [h.x, Math.max(0, h.y), h.z] as [number, number, number], till: [mal.x, mal.z] as [number, number] } : null;
   });
   vy.spar.rita(linjer, t);
 }
@@ -529,13 +532,15 @@ void logga.framme.then(async () => {
     vidare.focus();
   };
   fortsatt.onclick = () => koppla(efter);
-  // Ett kort för varje kapitel. De som inte är byggda än har ett hänglås. Senare ska ett kapitel vara låst tills man har klarat det en gång.
-  const kort = Array.from({ length: ANTAL }, (_, i) => {
+  // Ett kort med titel för varje kapitel. De som inte är byggda än har ett hänglås. Senare ska ett kapitel vara låst tills man har klarat det en gång.
+  const kort = TITLAR.map((titel, i) => {
     const k = KAPITEL[i] as Bana | undefined, q: HTMLElement = document.createElement(k ? 'button' : 'div');
     q.className = k ? 'tra' : 'tra last';
     q.style.setProperty('--i', String(i));
-    q.innerHTML = `${k ? `<img src="${KORT[`./kapitel/${k.id}.jpg`]}" alt="">` : lasBild}<span class="nr bricka">Kapitel ${i + 1}</span>${k ? `<b>${k.namn}</b><i class="spela">${spelaBild}</i>` : ''}`;
-    if (k) (q.ariaLabel = `Spela ${k.nr}: ${k.namn}`), (q.onclick = () => ((senast = q), koppla(k)));
+    q.innerHTML = `${k ? `<img src="${KORT[`./kapitel/${k.id}.jpg`]}" alt="">` : lasBild}<span class="nr bricka">Kapitel ${i + 1}</span><b>${titel}</b>${k ? `<i class="spela">${spelaBild}</i>` : ''}`;
+    q.ariaLabel = `${k ? 'Spela ' : ''}Kapitel ${i + 1}: ${titel}${k ? '' : ', låst'}`;
+    if (k) q.onclick = () => ((senast = q), koppla(k));
+    else q.role = 'group';
     return q;
   });
   const oppna = kort.slice(0, KAPITEL.length), rutnat = el('kapitel').querySelector<HTMLElement>('.kort')!;

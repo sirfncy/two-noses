@@ -25,16 +25,19 @@ export const INST = {
   isarMax: 22, // m mellan hundarna
   /** satsTid är hur länge den tar sats, kastTid hur länge den skakar innan hundarna flyger av. */
   humla: { fart: 5, sidled: 5.5, hojdled: 4.5, hjalpEfter: 8, satsTid: 0.95, kastTid: 0.7 },
-  slutTid: 8, // s som slutskärmen visas innan nästa kapitel börjar av sig själv
+  slut: { rakna: [0.6, 2.8], matare: 3.3, klar: 8.6 }, // s på slutskärmen: godiset räknas, sedan kommer mätaren fram, och när den är full börjar nästa kapitel
   benEfter: [30, 60, 90], // godis som ger ett, två och tre ben på slutskärmen
   batTid: 6.5, // s som båten tar på sig över vattnet
   grodhopp: 0.6, // s mellan grodans hopp när någon har skällt på den
+  /** Gungbrädan: sekunder för att slå över, och hur högt den kastar. */
+  vipp: { tid: 0.2, kast: 4.6 },
   /** Maskinerna för två: meter per sekund, radianer per sekund och sekunder. */
   maskin: { fart: 5.2, medPlog: 3.9, medLast: 2.2, vrid: 2.3, sving: 1.25, plog: 0.45, skopa: 0.75, arm: 0.6, dra: 1.7, byt: 0.85, vatten: 7, dike: 3.2, parkera: 3.4 },
   /** Jättepumpan: farten när ingen, en eller båda springer, och hur fort den går i sidled när båda styr åt samma håll. */
   rull: { fart: [3, 4.6, 6.6], sidled: 6, hjalpEfter: 6 },
   vaxtTid: 2.5, // s vatten per morot
-  hjalp: { sparEfter: 45, bildEfter: 90 }, // s utan framsteg
+  /** Sekunder utan framsteg. Tassarna som visar vägen syns bara en kort stund åt gången. */
+  hjalp: { sparEfter: 45, sparTid: 6, sparPaus: 24, bildEfter: 90 },
   /** Var bilden börjar blekna och var allt är borta, i meter från kameran. Det som inte syns ritas inte. */
   dimma: { nara: 21, langt: 50, flygMer: 34 },
   /** Handlingsknappen vid en jordhög och i en lerpöl. */

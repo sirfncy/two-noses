@@ -13,6 +13,10 @@ export interface Block {
   typ: 'mark' | 'hylla' | 'mur' | 'hal' | 'port' | 'bro' | 'osynlig';
   /** Vriden runt sin egen mitt. */
   vrid?: number;
+  /** En rund kropp i stället för en låda. Då är b bredden tvärs över. */
+  rund?: boolean;
+  /** Vad en hylla är för något. Utan det är den en klippa. */
+  form?: 'stubbe' | 'sten' | 'torn';
 }
 /** Boet är en ring av väggar: radien till väggens mitt och hur tjock den är. Hålet vetter mot kameran. */
 export const BO = { r: 2.05, tjock: 0.5 } as const;
@@ -61,6 +65,23 @@ export interface Tung {
   groda?: [number, number, number][];
   /** Hör till ett sidospår och behövs inte för att komma vidare. */
   valfri?: boolean;
+  /** Platsen där den passar. Kommer den nära glider den dit och står sedan stilla. En sådan sak kan inte rulla i vattnet. */
+  plats?: [number, number];
+  /** Så många meter före `till` börjar den glida av sig själv. */
+  glid?: number;
+}
+/** En gungbräda över en rund sten, längs x. Den som hoppar ner på änden som är uppe kastar upp den som står på den andra. */
+export interface Vipp {
+  id: string;
+  x: number;
+  z: number;
+  /** Från mitten ut till änden, brädans bredd och hur högt mitten ligger. */
+  l: number;
+  b: number;
+  hojd: number;
+  /** Änden bredvid tornet: -1 är vänster och 1 är höger. Den som kastas därifrån landar på `till`. */
+  sida: -1 | 1;
+  till: [number, number, number];
 }
 export interface Port { knapp: { x: number; z: number; r: number }; block: Block }
 /** hur: vems platta som vattnar den, eller att den grävs fram. */
@@ -147,6 +168,7 @@ export interface Bana {
   /** Runda saker att springa runt: silon, stenar och trädstammar. */
   runda: Rund[];
   tunga: Tung[];
+  vippor: Vipp[];
   portar: Port[];
   kanna?: Kanna;
   humla?: Humla;
@@ -165,7 +187,7 @@ export interface Bana {
 }
 
 export const tomBana = (o: Partial<Bana> & Pick<Bana, 'id' | 'namn' | 'nr' | 'bredd' | 'zMin' | 'zMax'>): Bana => ({
-  miljo: 'tradgard', start: [0, 0, 0], maskiner: [], runda: [], scener: [], block: [], blommor: [], rotter: [], tunga: [], portar: [], godis: [], ben: [], skalar: [], hyss: [], moment: [], ...o,
+  miljo: 'tradgard', start: [0, 0, 0], maskiner: [], runda: [], scener: [], block: [], blommor: [], rotter: [], tunga: [], vippor: [], portar: [], godis: [], ben: [], skalar: [], hyss: [], moment: [], ...o,
 });
 
 /** Allt som måste vara löst för att stå vid en viss vattenskål. Används av menyn som hoppar mellan scener. */

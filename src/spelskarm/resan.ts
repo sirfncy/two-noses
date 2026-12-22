@@ -100,7 +100,7 @@ class Rok {
 }
 
 /**
- * Resan från Jätteträdgården till Storbygget, en halv minut. Hundarna ylar vid husses handske och hör honom vissla bakom staketet.
+ * Resan från Trädgården till Storbygget, en halv minut. Hundarna ylar vid husses handske och hör honom vissla bakom staketet.
  * De nosar på handsken, slår tillsammans sönder staketet och hamnar på en åker, där något stort sover i en mörk lada. Det är traktorn.
  * Den vaknar, hundarna hoppar upp, skallet startar motorn och de kör iväg dit han visslade medan nästa kapitels skylt landar.
  */

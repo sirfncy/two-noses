@@ -2,18 +2,19 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import { brus } from '../karaktarer/pals';
 import { BO, JORD, SKAL, skalX, kant, kanter, type Bana, type Block } from '../regler/bana';
-import type { JordLage, PortLage, TungLage, Varld } from '../regler/varld';
-import { byggBat, byggFisk, byggNackrosor, byggSlip } from './bat';
-import { byggGroda, byggHumla, droppform } from './djur';
+import { FALL, type JordLage, type PortLage, type TungLage, type Varld } from '../regler/varld';
+import { byggBat, byggFisk, byggNackrosor, byggSlip, Sjosattning } from './bat';
+import { byggGroda, byggHumla, droppform, fjarilar } from './djur';
 import { byggHandske } from './handske';
 import { hindren } from './hinder';
 import { byggSvamp, hoppsvamp } from './hoppsvamp';
-import { flytta, klippa, stubbe, type Delar } from './klippor';
+import { avsagad, flytta, klippa, rundsten, stentorn, stubbe, type Delar } from './klippor';
 import { pulsen, Ring, tassmarke, VEMFARG, type Tryck, type Vem } from './ringar';
 import { heltStaket } from './staket';
 import { puttsak } from './stenvy';
 import type { Grepp } from './svans';
 import { vattning } from './vattning';
+import { gungbrada } from './vippvy';
 import { angsblomma, benform, blomform, BRUS, boll, cyl, dimma, type Farg, farga, glsl, ihop, type Klipp, kontur, konturform, lada, malat, markfarg, markkontur, pa, piller, remsa, ring, ror, sak, skumfarg, slump, storblad, stra, tiden, utanSkugga, vajande, vattenfarg, vinddrag } from './former';
 
 type G = THREE.BufferGeometry;
@@ -82,6 +83,7 @@ export class Varldsvy {
     this.blommor();
     this.smatt();
     this.tungt();
+    v.vippor.forEach((q) => gungbrada(this, q));
     vattning(this);
     this.humla();
     this.godis();
@@ -122,29 +124,19 @@ export class Varldsvy {
 
   /** Fjärilar och pollen som följer med längs banan. Två ritanrop. */
   private luften() {
-    const F = 9, N = 60, LANGT = 44;
-    const vinge = ihop([pa(farga(new THREE.CircleGeometry(0.2, 12), '#fff'), 0.2, 0.1, 0, [0, 0, 0.5], [1.15, 0.85, 1]), pa(farga(new THREE.CircleGeometry(0.13, 10), '#ffe9b8'), 0.15, -0.12, 0.001)]).rotateX(-P / 2);
-    const fjaril = new THREE.InstancedMesh(vinge, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), F * 2), kropp = new THREE.Object3D(), v = new THREE.Object3D();
-    kropp.add(v);
-    for (let i = 0; i < F * 2; i++) fjaril.setColorAt(i, new THREE.Color(['#ff9ec4', '#ffd257', '#a9d4ff', '#ffb27a'][(i >> 1) % 4]));
+    const F = 7, N = 60, LANGT = 44, fjaril = fjarilar(F);
     const pos = new Float32Array(N * 3), punkt = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const pollen = new THREE.Points(punkt, new THREE.PointsMaterial({ map: sken, size: 0.32, transparent: true, opacity: 0.75, depthWrite: false, fog: false }));
-    fjaril.frustumCulled = pollen.frustumCulled = false;
-    this.rot.add(fjaril, pollen);
+    pollen.frustumCulled = false;
+    this.rot.add(fjaril.g, pollen);
     // Var och en har sin plats i världen och dyker upp längre fram när hundarna har passerat.
     const plats = (z0: number) => { const fram = this.fjarran.position.z + 7; return fram - ((((fram - z0) % LANGT) + LANGT) % LANGT); };
     this.uppdatera.push((t) => {
       for (let i = 0; i < F; i++) {
         const a = t * (0.35 + slump(i, 2) * 0.25) + i * 2, s = i % 2 ? 1 : -1;
-        kropp.position.set(s * (5.5 + slump(i, 3) * 4) + Math.sin(a) * 2.2, 1.7 + slump(i, 4) * 1.6 + Math.sin(a * 2.3) * 0.5, plats(i * 5.1) + Math.cos(a * 0.8) * 1.6);
-        kropp.rotation.y = Math.atan2(Math.cos(a) * 2.2, -Math.sin(a * 0.8) * 1.3) + P;
-        for (const sida of [0, 1]) {
-          v.rotation.set(0, 0, sida ? P - 0.5 - Math.sin(t * 13 + i) * 0.7 : 0.5 + Math.sin(t * 13 + i) * 0.7);
-          kropp.updateMatrixWorld();
-          fjaril.setMatrixAt(i * 2 + sida, v.matrixWorld);
-        }
+        fjaril.satt(i, s * (5.5 + slump(i, 3) * 4) + Math.sin(a) * 2.2, 2.3 + slump(i, 4) * 1.6 + Math.sin(a * 2.3) * 0.5, plats(i * 6.3) + Math.cos(a * 0.8) * 1.6, Math.atan2(Math.cos(a) * 2.2, -Math.sin(a * 0.8) * 1.3) + P, t);
       }
-      fjaril.instanceMatrix.needsUpdate = true;
+      fjaril.klart();
       for (let i = 0; i < N; i++) pos.set([(slump(i, 1) - 0.5) * 26 + Math.sin(t * 0.3 + i) * 1.5, 0.6 + slump(i, 2) * 5 + Math.sin(t * 0.5 + i * 3) * 0.5, plats(slump(i, 3) * LANGT + Math.sin(t * 0.2 + i))], i * 3);
       punkt.attributes.position.needsUpdate = true;
     });
@@ -224,7 +216,7 @@ export class Varldsvy {
           const z = z1 + (n + 0.5) * 6, s = n % 2 ? 1 : -1, h = 4 + slump(n, i + 5) * 5, x = s * (q.b / 2 + 0.4), f = BLAD[(n + i) % 4];
           if (z < z0 && torrt(z)) in_(z, pa(blomform(h, 2 + slump(n, 3) * 1.2, f), x, q.topp, z, [0, -s * 0.3, 0]));
         }
-      } else if (q.typ === 'hylla') vaxt(q.z, flytta(klippa(q.b, q.d, q.topp, i), q.x, q.z));
+      } else if (q.typ === 'hylla') vaxt(q.z, flytta(q.form ? { stubbe: avsagad, sten: rundsten, torn: stentorn }[q.form](q.b, q.topp, i) : klippa(q.b, q.d, q.topp, i), q.x, q.z));
       else if (q.topp < 3) {
         if (q.typ === 'hal' && q.d < 1) vaxt(q.z, flytta(stubbe(i), q.x, q.z - BO.r));
       } else if (q.typ === 'mur' || q.typ === 'hal') {
@@ -437,23 +429,27 @@ gl_FragColor=vec4(f,1.);
   }
 
   private baten(q: TungLage) {
-    const { t } = q, g = byggBat(t.behov === 'stor' ? BARN : t.behov === 'liten' ? BLA : GULD), DACK = 0.76, orkar = (k: { storlek: string }) => t.behov === 'bada' || k.storlek === t.behov;
-    this.lagg(byggSlip(t.z - t.till[1] - 0.9), t.x, 0, t.z + 1.9);
+    const { t } = q, g = byggBat(t.behov === 'stor' ? BARN : t.behov === 'liten' ? BLA : GULD), orkar = (k: { storlek: string }) => t.behov === 'bada' || k.storlek === t.behov;
+    // Slipen går fram till strandkanten. Där tippar båten ner i vattnet.
+    const KANT = t.till[1] + 2.1, glid = new Sjosattning(q.klar);
+    this.lagg(byggSlip(t.z + 1.9 - KANT), t.x, 0, t.z + 1.9);
     this.vattenliv(q);
-    this.lagg(g, q.x, DACK, q.z);
+    this.lagg(g, q.x, 0, q.z);
     const bit = this.bitar.at(-1)!, [tx, tz] = t.till, langd = Math.hypot(tx - t.x, tz - t.z) || 1;
     // Var hunden ska sitta visas med dess egen tass på däcket.
     const platser = this.v.typer.map((k, i) => { const m = new THREE.Mesh(tassmarke(k.formaga, 1.5), malat); m.position.set(i ? 0.55 : -0.55, 1.02, 0.1); g.add(m); return m; });
     let lust = 0;
     this.uppdatera.push((time, dt) => {
-      const f = Math.min(1, dt * 6), p = g.position;
+      const p = g.position, slag = glid.steg(KANT - q.z, q.klar, dt);
       bit.z = p.z; // båten åker långt från sin startplats
+      if (slag) for (const s of [-1, 0, 1]) this.puff(q.x + s * 0.9, -0.9, q.z + (slag === 'bogen' ? -2.1 : 1.3), s ? '#e4f9fd' : '#bfeaf6', slag === 'bogen' ? 9 : 5, slag === 'bogen' ? 5.5 : 3.5);
       // Vaggar åt det håll den kan knuffas när rätt hund står bredvid.
       lust += ((!q.klar && !q.knuffas && this.lockar(q.x, q.z, t.r + 2.2, orkar) ? 1 : 0) - lust) * Math.min(1, dt * 5);
       const ut = lust * Math.max(0, Math.sin(time * 5)) * 0.13;
-      p.set(q.x + ((tx - t.x) / langd) * ut, p.y + ((q.klar ? 0.25 - t.h / 2 : DACK) - p.y) * f, q.z + ((tz - t.z) / langd) * ut);
+      p.set(q.x + ((tx - t.x) / langd) * ut, glid.hojd, q.z + ((tz - t.z) / langd) * ut + glid.fram);
       if (q.klar) this.gupp(q, g, platser, time, dt);
       else platser.forEach((m) => (m.visible = false));
+      g.rotation.x = -glid.lut + (q.klar ? g.rotation.x : 0);
       g.scale.setScalar(1 + (q.knuffas ? Math.sin(time * 14) * 0.015 : 0));
     });
   }
@@ -507,41 +503,43 @@ gl_FragColor=vec4(f,1.);
     const krets = this.ring(1, 'skall', 'klick', platser[0][0], 0.06, platser[0][2]);
     const gr = this.grodor.reduce((a, b) => (Math.hypot(a.x - platser[0][0], a.z - platser[0][2]) < Math.hypot(b.x - platser[0][0], b.z - platser[0][2]) ? a : b));
     gr.styrs = !q.klar;
-    let v = q.klar ? LIGG : -0.1, fart = 0, darr = 0, nyss = 0, landat = q.klar, efter = 0;
+    let v = q.klar ? LIGG : -0.1, fart = 0, darr = 0, nyss = 0, nere = q.klar, landat = q.klar, efter = 0;
     const hopp = { fran: new THREE.Vector3(...platser[0]), till: new THREE.Vector3(...platser[0]), f: 1, h: 1, tid: 0.5 }, rida = new THREE.Vector3();
     const hoppa = (till: THREE.Vector3, h: number, tid: number) => { hopp.fran.copy(gr.d.g.position); hopp.till.copy(till); hopp.f = 0; hopp.h = h; hopp.tid = tid; };
     const pa_ = () => rida.set(bro.x, Math.cos(v) * 6 + Math.sin(v) * 0.55, z0 + Math.sin(v) * 6 - Math.cos(v) * 0.55);
     this.uppdatera.push((tid, dt) => {
-      const nr = q.klar ? platser.length : Math.floor(q.f * platser.length + 1e-3);
+      const faller = q.fall > 0, nr = faller ? platser.length : Math.floor(q.f * platser.length + 1e-3);
       if (gr.styrs && nr !== nyss) {
         nyss = nr;
         darr = 1;
-        if (q.klar) hoppa(pa_(), 1.2, 0.5);
+        if (faller) hoppa(pa_(), 1.2, 0.45);
         else hoppa(new THREE.Vector3(...platser[nr]), 1.3, 0.42);
       }
       darr = Math.max(0, darr - dt * 1.4);
-      if (q.klar && !landat && hopp.f >= 0.95) {
-        // Välter långsamt först och snabbare mot slutet, och guppar till i vattnet.
-        fart += (0.7 + Math.sin(Math.max(0.1, v)) * 6) * dt;
-        v += fart * dt;
-        if (v >= LIGG) {
-          v = LIGG;
-          if (fart > 2) for (let i = 0; i < 5; i++) this.puff(bro.x + (i % 2 ? 1.3 : -1.3), -0.6, z0 + 1.5 + i * 2, '#d6f7ff', 5, 5);
-          fart *= -0.2;
-          landat = Math.abs(fart) < 0.35;
+      if (faller && !landat) {
+        // Reglerna bestämmer hur den faller, för ingen kan gå på den innan den ligger ner. Sedan guppar den till i vattnet.
+        if (!q.klar) v = FALL[q.fall - 1];
+        else {
+          if (!nere) {
+            for (let i = 0; i < 5; i++) this.puff(bro.x + (i % 2 ? 1.3 : -1.3), -0.6, z0 + 1.5 + i * 2, '#d6f7ff', 5, 5);
+            fart = -0.75;
+            nere = true;
+          }
+          v = Math.min(LIGG, v + (fart += 6.7 * dt) * dt);
+          landat = v >= LIGG && fart > 0;
         }
       }
-      skida.rotation.set(v + (q.klar ? 0 : Math.sin(tid * 1.1) * 0.012), 0, Math.sin(tid * 22) * 0.035 * darr);
+      skida.rotation.set(v + (faller ? 0 : Math.sin(tid * 1.1) * 0.012), 0, Math.sin(tid * 22) * 0.035 * darr);
       skida.position.y = -0.3 * Math.max(0, Math.sin(v));
-      krets.rita(tid, dt, { visa: !q.klar && q.grodTid === null, nara: this.lockar(platser[0][0], platser[0][2], INST.forma.radie, (k) => k.formaga === 'skall') });
+      krets.rita(tid, dt, { visa: !faller && q.grodTid === null, nara: this.lockar(platser[0][0], platser[0][2], INST.forma.radie, (k) => k.formaga === 'skall') });
       if (!gr.styrs) return;
-      const nu = platser[Math.min(platser.length - 1, nr)], redo = !q.klar && this.lockar(nu[0], nu[2], INST.forma.radie, (k) => k.formaga === 'skall');
+      const nu = platser[Math.min(platser.length - 1, nr)], redo = !faller && this.lockar(nu[0], nu[2], INST.forma.radie, (k) => k.formaga === 'skall');
       if (hopp.f < 1) {
         hopp.f = Math.min(1, hopp.f + dt / hopp.tid);
-        if (q.klar && !landat) hopp.till.copy(pa_());
+        if (faller && !landat) hopp.till.copy(pa_());
         gr.d.g.position.lerpVectors(hopp.fran, hopp.till, hopp.f).y += Math.sin(hopp.f * P) * hopp.h;
         if (landat && hopp.f >= 1) gr.styrs = false;
-      } else if (q.klar && !landat) gr.d.g.position.copy(pa_());
+      } else if (faller && !landat) gr.d.g.position.copy(pa_());
       else if (landat && (efter += dt) > 0.7) hoppa(new THREE.Vector3(...platser[0]), 2.4, 0.8);
       this.sitt(gr, tid, dt, hopp.f < 1 ? Math.sin(hopp.f * P) : 0, redo);
     });
@@ -738,13 +736,17 @@ gl_FragColor=vec4(f,1.);
   private smatt() {
     this.v.bana.skalar.forEach((s, i) => {
       const g = this.lagg(sak(ihop([pa(cyl(SKAL.uppe, SKAL.nere, SKAL.hojd, '#e8453c', 22), 0, SKAL.hojd / 2, 0), pa(cyl(0.65, 0.65, 0.05, LJUSBLA, 20), 0, SKAL.hojd, 0)])), skalX(s), s.y, s.z);
-      const tass = utanSkugga(sak(this.tassform(GULD), 0));
-      tass.scale.setScalar(1.3);
-      tass.rotation.x = P / 2;
+      // Tassen är målad på skålens framsida, som på en riktig hundskål. Den blir guld när spelet har sparats där.
+      const tass = utanSkugga(sak(ihop([pa(this.tassform('#fff6e2').scale(1.32, 0.6, 1.32), 0, -0.012, 0), this.tassform(GULD)]), 0)), lut = Math.atan2(SKAL.nere - SKAL.uppe, SKAL.hojd);
+      tass.position.set(0, SKAL.hojd * 0.47, (SKAL.nere + SKAL.uppe) / 2 + 0.02);
+      tass.rotation.x = P / 2 - lut;
       g.add(tass);
-      this.uppdatera.push((t) => {
-        tass.visible = i <= this.v.skal && i > 0;
-        tass.position.y = 2.5 + Math.sin(t * 2) * 0.08; // ovanför en hund som står i skålen
+      let fram = i > 0 && i <= this.v.skal ? 1 : 0;
+      this.uppdatera.push((_, dt) => {
+        fram = i > 0 && i <= this.v.skal ? Math.min(1, fram + dt * 2.2) : 0;
+        tass.visible = fram > 0;
+        // Den poppar fram med en liten översläng.
+        tass.scale.setScalar(0.78 * (fram < 1 ? Math.sin(fram * P * 0.5) + Math.sin(fram * P) * 0.35 : 1));
       });
     });
     this.v.bana.hyss.forEach((h, nr) => {

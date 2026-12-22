@@ -81,6 +81,7 @@ export function puttsak(b: Varldsvy, q: TungLage) {
   g.add(inre);
   const orkar = (k: { storlek: string }) => t.behov === 'bada' || k.storlek === t.behov, rulle = new THREE.Quaternion(), vrid = new THREE.Quaternion(), axel = new THREE.Vector3();
   let lx = q.x, lz = q.z, lust = 0, lutX = 0, lutZ = 0;
+  if (t.plats) krukplats(b, q, t.plats);
   b.uppdatera.push((time, dt) => {
     bit.z = q.z;
     g.visible &&= !q.borta;
@@ -101,5 +102,22 @@ export function puttsak(b: Varldsvy, q: TungLage) {
     lutX += (Math.max(-0.09, Math.min(0.09, (dz / s) * 0.035)) - lutX) * f;
     lutZ += (Math.max(-0.09, Math.min(0.09, (-dx / s) * 0.035)) - lutZ) * f;
     inre.rotation.set(lutX + ((q.z - nara.z) / l) * vagg, q.knuffas ? Math.sin(time * 13) * 0.02 : 0, lutZ - ((q.x - nara.x) / l) * vagg);
+  });
+}
+
+/** Det runda märket i jorden där krukan passar: ett avtryck av dess botten med en krans av småsten. */
+function krukplats(b: Varldsvy, q: TungLage, [x, z]: [number, number]) {
+  const r = q.t.r, fordjupning = (R: number, y: number, f: string) => pa(farga(new THREE.CircleGeometry(R, 32).rotateX(-Math.PI / 2), f), 0, y, 0), g = b.lagg(new THREE.Group(), x, 0, z);
+  g.add(new THREE.Mesh(ihop([fordjupning(r * 1.18, 0.02, '#9a6a3e'), fordjupning(r * 0.98, 0.032, '#6b4326'), fordjupning(r * 0.86, 0.044, '#7f5230')]), malat));
+  const lugn = sak(ihop(Array.from({ length: 13 }, (_, i) => { const a = (i / 13) * Math.PI * 2; return pa(boll(0.13 + slump(i, 3) * 0.06, i % 3 ? '#cfc6b4' : '#b3a894', 8), Math.cos(a) * r * 1.2, 0.04, Math.sin(a) * r * 1.2, [0, i, 0], [1.2, 0.75, 1]); })), 0.03);
+  const markt = new THREE.Mesh(pa(marke(q.t.behov === 'liten' ? 'liten' : 'stor', 1.5), 0, 0.06, 0.08, [-Math.PI / 2, 0, 0]), malat);
+  g.add(lugn, markt);
+  let vill = 0;
+  b.uppdatera.push((t, dt) => {
+    // Märket lyfter sig och pulserar medan krukan är på väg dit.
+    const nara = !q.last && (q.knuffas || Math.hypot(q.vx, q.vz) > 0.3) && Math.hypot(q.x - x, q.z - z) < 9;
+    vill += ((nara ? 1 : 0) - vill) * Math.min(1, dt * 5);
+    markt.visible = !q.last;
+    markt.scale.setScalar(1 + vill * (0.08 + Math.sin(t * 6) * 0.12));
   });
 }

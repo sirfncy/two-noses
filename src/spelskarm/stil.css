@@ -18,13 +18,12 @@ body { font-size: var(--text); line-height: 1.15; }
 #start .val[hidden] { display: none; }
 #start button, #koppla button { padding: calc(var(--e) * 1.8) calc(var(--e) * 6); font-size: calc(var(--e) * 6); line-height: 1.1; animation: fram 0.35s cubic-bezier(0.3, 0, 0.5, 1.6); }
 #fortsatt, #fortsatt[hidden] + #nytt, #vidare, #stanna { background: linear-gradient(#ffe07a, #f7b52a 60%); }
-/* Välj kapitel: ett kort för varje, med en bild ur spelet. Hela skärmen har plats för alla elva, och finalen är dubbelt så bred. */
-#kapitel { position: absolute; inset: 0; margin: auto; width: min(100%, calc(var(--e) * 177.8)); height: calc(var(--e) * 100); padding: calc(var(--e) * 3.2) calc(var(--e) * 4) calc(var(--e) * 4.2); display: grid; grid-template-rows: auto 1fr; gap: calc(var(--e) * 2.6); }
+/* Välj kapitel: ett kort för varje, med en bild ur spelet. Alla åtta får plats, fyra i varje rad. */
+#kapitel { position: absolute; inset: 0; margin: auto; width: min(100%, calc(var(--e) * 177.8)); height: calc(var(--e) * 100); padding: calc(var(--e) * 3.2) calc(var(--e) * 4) calc(var(--e) * 4.2); display: grid; grid-template-rows: auto 1fr; gap: calc(var(--e) * 4.4); }
 #kapitel h2 { height: calc(var(--e) * 9); display: grid; place-items: center; font-size: calc(var(--e) * 7.4); line-height: 1; }
 /* Uppe till vänster på varje skärm i menyn utom den första. */
 #start #tillbaka { position: absolute; left: calc(var(--e) * 4); top: calc(var(--e) * 3.2); width: calc(var(--e) * 9); height: calc(var(--e) * 9); padding: calc(var(--e) * 1.2); border-radius: 50%; }
-.kort { display: grid; grid-template: repeat(3, 1fr) / repeat(4, 1fr); gap: calc(var(--e) * 2.6); }
-.kort > :last-child { grid-column: span 2; }
+.kort { display: grid; grid-template: repeat(2, 1fr) / repeat(4, 1fr); gap: calc(var(--e) * 3.2); }
 #start .kort > * { position: relative; display: block; padding: 0; overflow: hidden; border-radius: calc(var(--e) * 3.4); font-size: var(--text); line-height: 1.1; animation: fram 0.35s calc(var(--i) * 0.035s) cubic-bezier(0.3, 0, 0.5, 1.4) backwards; transition: transform 0.16s; }
 /* Den ljusa kantlinjen ligger ovanpå bilden. */
 .kort > ::after, .kort > *::after { content: ''; position: absolute; inset: 0; border-radius: calc(var(--e) * 2.8); box-shadow: inset 0 0 0 calc(var(--k) * 0.6) var(--linje); pointer-events: none; }
@@ -32,11 +31,15 @@ body { font-size: var(--text); line-height: 1.15; }
 .kort .nr { position: absolute; left: calc(var(--e) * 1.5); top: calc(var(--e) * 1.5); padding: calc(var(--e) * 0.3) calc(var(--e) * 1.6) calc(var(--e) * 0.4); border-radius: calc(var(--e) * 2); font-weight: 700; --k: calc(var(--e) * 0.42); }
 .kort b { position: absolute; inset: auto 0 0; height: calc(var(--e) * 7.2); display: grid; align-items: center; justify-content: start; padding: 0 calc(var(--e) * 2) calc(var(--e) * 0.5); color: #ffe3a6; background: linear-gradient(var(--tra), var(--tra-mork)); border-top: var(--k) solid var(--ink); white-space: nowrap; }
 .kort .spela { position: absolute; right: calc(var(--e) * 1.7); bottom: calc(var(--e) * 5.2); width: calc(var(--e) * 9.6); height: calc(var(--e) * 9.6); padding: calc(var(--e) * 1.2); border: var(--k) solid var(--ink); border-radius: 50%; background: linear-gradient(#ffe07a, #f7b52a 60%); box-shadow: inset 0 0 0 calc(var(--k) * 0.55) #fff2c4, 0 calc(var(--k) * 0.9) 0 rgb(58 34 13 / 0.45); transition: transform 0.16s; }
-.kort button:is(:hover, :focus-visible) { transform: translateY(calc(var(--e) * -0.7)) scale(1.025); }
+.kort button:is(:hover, :focus-visible) { transform: translateY(calc(var(--e) * -0.5)) scale(1.02); }
 .kort button:is(:hover, :focus-visible) .spela { transform: scale(1.14); }
 .kort button:focus-visible { outline: calc(var(--e) * 0.7) solid #fff; outline-offset: calc(var(--e) * 0.35); }
-.kort .last { opacity: 0.42; }
-.kort .last > svg { position: absolute; inset: calc(var(--e) * 5) 0 0; width: calc(var(--e) * 12); height: calc(var(--e) * 12); margin: auto; }
+/* Ett låst kapitel är urblekt, men titeln går att läsa. */
+#start .kort > .last { background: linear-gradient(#c39c62, #ab8149); border-color: #7d5a32; box-shadow: 0 calc(var(--k) * 0.9) 0 rgb(58 34 13 / 0.22); }
+.kort .last::after { opacity: 0.55; }
+.kort .last .nr { background: #dcbd88; color: #6b4a27; border-color: #7d5a32; box-shadow: none; }
+.kort .last b { background: linear-gradient(#86613a, #75522d); border-color: #7d5a32; color: #ffe9bd; }
+.kort .last > svg { position: absolute; inset: calc(var(--e) * 3) 0 calc(var(--e) * 5); width: calc(var(--e) * 12); height: calc(var(--e) * 12); margin: auto; }
 /* Esc: spelet pausar och frågar. Rutan ligger överst av allt. */
 #avsluta { margin: auto; padding: calc(var(--e) * 6) calc(var(--e) * 7) calc(var(--e) * 6.5); border-radius: calc(var(--e) * 5); text-align: center; }
 #avsluta[open] { display: grid; justify-items: center; gap: calc(var(--e) * 3); animation: fram 0.3s cubic-bezier(0.3, 0, 0.5, 1.4); }
@@ -119,9 +122,9 @@ body { font-size: var(--text); line-height: 1.15; }
 /* Mitt i bilden, som kapitlets skylt. */
 #slut { position: fixed; inset: 0; display: grid; place-content: center; pointer-events: none; }
 body:has(#slut:not([hidden])) #skatt { visibility: hidden; }
-#slut > div { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: space-between; gap: calc(var(--e) * 3.6) calc(var(--e) * 7); padding: calc(var(--e) * 7) calc(var(--e) * 10); border-radius: calc(var(--e) * 6); text-align: center; animation: fram 0.5s cubic-bezier(0.3, 0, 0.5, 1.4); }
-#slut h2, #slut .matare { grid-column: 1 / -1; }
-#slut h2 { font-size: calc(var(--e) * 9); line-height: 1; }
+#slut > div { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: space-between; gap: 0 calc(var(--e) * 7); padding: calc(var(--e) * 7) calc(var(--e) * 10); border-radius: calc(var(--e) * 6); text-align: center; animation: fram 0.5s cubic-bezier(0.3, 0, 0.5, 1.4); --vaxer: 0.5s cubic-bezier(0.3, 0, 0.4, 1.3); margin-bottom: calc(var(--e) * 12.6); transition: margin-bottom var(--vaxer); }
+#slut h2, #slut .vidare { grid-column: 1 / -1; }
+#slut h2 { margin-bottom: calc(var(--e) * 3.6); font-size: calc(var(--e) * 9); line-height: 1; }
 #slut .tal { font-size: calc(var(--e) * 13); line-height: 1; font-weight: 700; color: #ffd257; font-variant-numeric: tabular-nums; }
 /* Lika bred från början, så att skylten inte växer medan benen räknas. */
 #slut .tal span { display: inline-block; text-align: right; }
@@ -131,12 +134,16 @@ body:has(#slut:not([hidden])) #skatt { visibility: hidden; }
 #slut .tom { filter: grayscale(1); opacity: 0.35; }
 #slut .fick { animation: fick 0.6s cubic-bezier(0.3, 0, 0.4, 1.8); }
 @keyframes fick { 0% { scale: 0.5; rotate: -30deg; } 55% { scale: 1.3; rotate: 8deg; } 100% { scale: 1; rotate: none; } }
-/* Mätaren fylls och sedan går spelet vidare av sig självt. Samma text ligger två gånger: ljus på det tomma och mörk på det fyllda. */
-#slut .matare { justify-self: stretch; display: grid; height: calc(var(--e) * 8.4); margin-top: calc(var(--e) * 0.6); padding: calc(var(--e) * 0.8); border-radius: 99px; background: #3a220d; box-shadow: inset 0 0 0 calc(var(--k) * 0.55) var(--linje); font-size: calc(var(--e) * 4.4); font-weight: 700; line-height: 1; }
+/* Mätaren kommer fram när godiset är räknat. Rutan växer nedåt och hamnar mitt i bilden: luften under den krymper lika mycket som den växer, så rubriken ligger still. */
+#slut .vidare { justify-self: stretch; height: 0; opacity: 0; scale: 0.86; transition: height var(--vaxer), scale var(--vaxer), opacity 0.25s 0.12s; }
+#slut .hela { margin-bottom: 0; }
+#slut .hela .vidare { height: calc(var(--e) * 12.6); opacity: 1; scale: 1; }
+/* Den fylls och sedan går spelet vidare av sig självt. Samma text ligger två gånger: ljus på det tomma och mörk på det fyllda. */
+#slut .matare { display: grid; height: calc(var(--e) * 8.4); margin-top: calc(var(--e) * 4.2); padding: calc(var(--e) * 0.8); border-radius: 99px; background: #3a220d; box-shadow: inset 0 0 0 calc(var(--k) * 0.55) var(--linje); font-size: calc(var(--e) * 4.4); font-weight: 700; line-height: 1; }
 #slut .matare > * { grid-area: 1 / 1; display: grid; place-items: center; border-radius: 99px; font-style: normal; }
 #slut .matare i { background: linear-gradient(#ffe07a, #f7b52a 60%); color: var(--ink); clip-path: inset(0 calc(100% - max(calc(var(--e) * 6.8), var(--f, 0%))) 0 0 round 99px); }
 #scener { position: fixed; left: calc(var(--e) * 3); bottom: calc(var(--e) * 3); z-index: 3; display: flex; flex-wrap: wrap; gap: calc(var(--e) * 1.2); max-width: 60vw; padding: calc(var(--e) * 1.6); border-radius: calc(var(--e) * 3); }
-@media (prefers-reduced-motion: reduce) { #start .kort > *, #avsluta[open], .skylt, #skatt .nytt, #panel, #koppla, #koppla .tra, #koppla .tra::after, #rubrik.bort .skylt, .logga.fram h1 { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #start .kort > *, #avsluta[open], .skylt, #skatt .nytt, #panel, #koppla, #koppla .tra, #koppla .tra::after, #rubrik.bort .skylt, .logga.fram h1 { animation: none; } #slut > div, #slut .vidare { transition: none; } }
 
 /* Solljus uppe till vänster och lite mörkare hörn, som ett målat uppslag. */
 #stamning { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(90% 80% at 8% -12%, rgb(255 240 186 / 0.4), transparent 70%), radial-gradient(75% 85% at 50% 48%, transparent 62%, rgb(66 40 92 / 0.18)); }
