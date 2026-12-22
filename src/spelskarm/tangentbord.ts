@@ -39,6 +39,12 @@ export class Tangentbord {
     return (performance.now() - this.senast[hund]) / 1000;
   }
 
+  /** Knappar som bara hoppade över öppningen gör ingen till spelare. */
+  glom() {
+    this.anvands.fill(false);
+    this.tryck = [{ hopp: 0, formaga: 0 }, { hopp: 0, formaga: 0 }];
+  }
+
   las(hund: HundNr): Styrning {
     const [upp, ner, v, h, , f] = TANGENTER[hund].map((k) => (this.nere.has(k) ? 1 : 0));
     const s = { x: h - v, z: ner - upp, ...this.tryck[hund], hallerFormaga: f === 1 };

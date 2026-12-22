@@ -18,18 +18,18 @@ function horn(g: THREE.Object3D, var_ = 3): THREE.Vector3[] {
   return ut;
 }
 
-test('husse och matte går ut genom dörren utan att skära i något', () => {
+test('husse, matte och barnet går ut genom dörren utan att skära i något', () => {
   const o = new Oppning(HUNDAR), fel: string[] = [];
   let minst = 9;
-  const genom = { husse: false, matte: false };
-  for (let t = 0; t < 13; t += 1 / 15) {
+  const genom = { husse: false, matte: false, barn: false };
+  for (let t = 0; t < 13 + Oppning.efter; t += 1 / 15) {
     o.steg(1 / 15, 1920, 1080);
-    const h = horn(o.husse.g), m = horn(o.matte.g);
+    const h = horn(o.husse.g), m = horn(o.matte.g), b = horn(o.barn.g);
     if (!o.husse.g.visible) {
       expect(o.dorr.rotation.y).toBeCloseTo(0, 1);
       continue;
     }
-    for (const [namn, lista] of [['husse', h], ['matte', m]] as const) {
+    for (const [namn, lista] of [['husse', h], ['matte', m], ['barn', b]] as const) {
       for (const p of lista) {
         // Väggen och karmen: allt utanför öppningen, som är 2,4 bred och 4,57 hög.
         if (p.z > -4.2 && p.z < -3.7) {
@@ -40,13 +40,14 @@ test('husse och matte går ut genom dörren utan att skära i något', () => {
         if (d.x > -0.05 && d.x < 2.45 && d.y < 4.6 && Math.abs(d.z) < 0.2) fel.push(`${namn} i dörren ${t.toFixed(2)}`);
       }
     }
-    // Varandra: inga hörn i samma lilla ruta.
-    const ruta = (p: THREE.Vector3) => `${Math.round(p.x * 10)} ${Math.round(p.y * 10)} ${Math.round(p.z * 10)}`, upptaget = new Set(h.map(ruta));
-    if (m.some((p) => upptaget.has(ruta(p)))) fel.push(`husse och matte i varandra ${t.toFixed(2)}`);
+    // Varandra och hundarna: inga hörn i samma lilla ruta.
+    const ruta = (p: THREE.Vector3) => `${Math.round(p.x * 10)} ${Math.round(p.y * 10)} ${Math.round(p.z * 10)}`;
+    const alla = { husse: h, matte: m, barnet: b, echo: horn(o.hundar[0].f.g), kada: horn(o.hundar[1].f.g) }, namn = Object.keys(alla) as (keyof typeof alla)[], rutor = namn.map((n) => new Set(alla[n].map(ruta)));
+    for (let i = 0; i < 3; i++) for (let j = i + 1; j < 5; j++) if (alla[namn[j]].some((p) => rutor[i].has(ruta(p)))) fel.push(`${namn[i]} och ${namn[j]} i varandra ${t.toFixed(2)}`);
   }
   console.log('minsta avstånd till karmen', minst.toFixed(2));
   expect([...new Set(fel)]).toEqual([]);
-  expect(genom).toEqual({ husse: true, matte: true });
+  expect(genom).toEqual({ husse: true, matte: true, barn: true });
   expect(minst).toBeGreaterThan(0.05);
 }, 60000);
 
@@ -55,7 +56,7 @@ test('hundarna springer ut genom luckan utan att skära i dörren', () => {
   let vid = 0;
   for (let t = 0; t < Oppning.langd; t += 1 / 60) {
     o.steg(1 / 60, 1920, 1080);
-    if (o.t < 16.3) continue;
+    if (o.t < 16.3 + Oppning.efter) continue;
     o.lucka.updateWorldMatrix(true, true);
     vid = Math.max(vid, o.lucka.rotation.x);
     const [a, b] = o.hundar.map(({ f }) => (f.g.visible ? horn(f.g, 7) : []));
@@ -78,7 +79,7 @@ test('hundarna springer ut genom luckan utan att skära i dörren', () => {
 
 test('hundarna ligger på golvet, inte i det eller ovanför', () => {
   const o = new Oppning(HUNDAR);
-  while (o.t < 14.6) o.steg(1 / 60, 1920, 1080);
+  while (o.t < 14.6 + Oppning.efter) o.steg(1 / 60, 1920, 1080);
   for (const { f } of o.hundar) {
     const y = horn(f.g).map((p) => p.y), std = Math.min(...y);
     console.log('lägsta punkt', std.toFixed(2), 'högsta', Math.max(...y).toFixed(2));

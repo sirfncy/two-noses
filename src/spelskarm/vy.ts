@@ -4,6 +4,7 @@ import type { Karaktar } from '../karaktarer';
 import type { HundLage, Varld } from '../regler/varld';
 import { BLACK, dimma, ton } from './former';
 import { Hund } from './hund';
+import type { Oppning } from './oppning';
 import { Varldsvy } from './varldsvy';
 
 const mix = (a: number, b: number, f: number) => a + (b - a) * f;
@@ -20,6 +21,10 @@ export class Vy {
   private avst = 13;
   private sikt = 0;
   private nyss = true;
+  /** 0 = nära bakom hundarna, 1 = på sin vanliga plats. */
+  private glid = 1;
+  /** Hur mycket bilden är flyttad åt sidan just nu. Följer panelen mjukt. */
+  private flyttad = 0;
   private sett = [0, 0];
   private titta = [0, 0];
   varld: Varldsvy | null = null;
@@ -37,6 +42,11 @@ export class Vy {
     this.sol.shadow.normalBias = 0.06;
     this.scen.add(this.sol, this.sol.target);
     this.hundar = karaktarer.map((k, i) => new Hund(this.scen, k, i));
+  }
+
+  /** Kameran börjar lågt bakom hundarna, som om den kom ut genom luckan, och stiger till sin plats. */
+  glidIn() {
+    this.glid = 0;
   }
 
   /** Byter till en annan värld. */
@@ -74,7 +84,8 @@ export class Vy {
     platta(b + 0.6, d + 0.6, 0.06, -0.06, '#a9d977');
   }
 
-  rita(v: Varld, fore: HundLage[], andel: number, t: number, dt: number) {
+  /** Med `ut` är kameran på väg ut ur öppningens hall. Då ritas trädgården först och hallen ovanpå, så att den syns genom luckan. */
+  rita(v: Varld, fore: HundLage[], andel: number, t: number, dt: number, ut: Oppning | null = null) {
     const nu = v.hundar;
     nu.forEach((b, i) => {
       const van = nu[i ? 0 : 1];
@@ -86,9 +97,15 @@ export class Vy {
       const blick = t < this.titta[i] || Math.sin(t * 0.55 + i * 2.4) > 0.25 ? ([van.x, van.y + this.karaktarer[i ? 0 : 1].kropp.hojd, van.z] as [number, number, number]) : null;
       this.hundar[i].rita(fore[i], b, andel, t, dt, v.bana.id === 'yta' ? 0 : v.under(i as 0 | 1), blick, this.varld?.fastpunkt(b.fast) ?? null);
     });
-    if (this.varld) this.folj(v, fore, andel, t, dt);
+    if (this.varld) this.folj(v, fore, andel, t, dt, ut);
     else this.passaYta();
+    if (ut?.stangd) return this.r.render(ut.scen, ut.kam);
     this.r.render(this.scen, this.kam);
+    if (!ut?.inne) return;
+    this.r.autoClear = false;
+    this.r.clearDepth();
+    this.r.render(ut.scen, ut.kam);
+    this.r.autoClear = true;
   }
 
   /** Visar en annan scen, till exempel öppningen, med samma ritare. */
@@ -107,10 +124,11 @@ export class Vy {
     return true;
   }
 
-  private folj(v: Varld, fore: HundLage[], andel: number, t: number, dt: number) {
+  private folj(v: Varld, fore: HundLage[], andel: number, t: number, dt: number, ut: Oppning | null) {
     this.storleken();
+    this.flyttad += (this.panel - this.flyttad) * (this.nyss ? 1 : Math.min(1, dt * 3));
     const p = v.hundar.map((b, i) => ({ x: mix(fore[i].x, b.x, andel), y: mix(fore[i].y, b.y, andel), z: mix(fore[i].z, b.z, andel) }));
-    const isar = Math.hypot(p[0].x - p[1].x, (p[0].z - p[1].z) * 1.5), fri = innerWidth * (1 - this.panel), smal = Math.max(1, 1.35 / (fri / innerHeight));
+    const isar = Math.hypot(p[0].x - p[1].x, (p[0].z - p[1].z) * 1.5), fri = innerWidth * (1 - this.flyttad), smal = Math.max(1, 1.35 / (fri / innerHeight));
     const luft = v.humla.flyger ? 1 : 0;
     const mal = new THREE.Vector3(((p[0].x + p[1].x) / 2) * 0.8, Math.max(0, Math.min(p[0].y, p[1].y)), (p[0].z + p[1].z) / 2);
     const avst = (12.5 + luft * 4 + Math.max(0, isar - 6) * 0.75) * smal, f = this.nyss ? 1 : Math.min(1, dt * 4);
@@ -120,16 +138,26 @@ export class Vy {
     const { x, y, z } = this.mitt, a = this.avst;
     this.kam.aspect = innerWidth / innerHeight;
     this.kam.position.set(x * 0.85, y + a * (0.68 - luft * 0.42), z + a);
+    if (this.glid < 1) {
+      this.glid = Math.min(1, this.glid + dt / 2.4);
+      const g = 1 - this.glid, nara = g * g * (3 - 2 * g);
+      this.kam.position.lerp(new THREE.Vector3(x * 0.85, y + 1.5, z + 5), nara);
+    }
     this.kam.lookAt(x, y + 0.9, z - 3.2);
+    const hemma = this.kam.position.z;
+    ut?.flyg(this.kam);
+    this.varld!.gard.visible = !!ut;
     this.kam.setViewOffset(innerWidth, innerHeight, (innerWidth - fri) / 2, 0, innerWidth, innerHeight);
     this.sol.position.set(x - 14, y + 34, z + 12);
     this.sol.target.position.set(x, y, z - 8);
+    // Bakom sin vanliga plats ser kameran lika långt in i banan som annars, varken mer eller mindre.
+    const bakom = Math.max(0, this.kam.position.z - hemma);
     // Dimman ligger nära på marken. Under flygturen syns det lite längre, så att man hinner väja.
     this.sikt += (luft - this.sikt) * f * 0.4;
-    const d = INST.dimma, mer = (a - 12.5) * 0.9 + this.sikt * d.flygMer, dis = this.scen.fog as THREE.Fog;
+    const d = INST.dimma, mer = (a - 12.5) * 0.9 + this.sikt * d.flygMer + bakom, dis = this.scen.fog as THREE.Fog;
     dimma.nara.value = dis.near = d.nara + mer;
     dimma.langt.value = dis.far = d.langt + mer;
-    this.varld!.rita(t, dt, z, x, dis.far - a);
+    this.varld!.rita(t, dt, z, x, dis.far - bakom - a);
   }
 
   private passaYta() {

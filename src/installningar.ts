@@ -2,7 +2,7 @@
 export const INST = {
   /** Fysikens fasta steg i sekunder. */
   steg: 1 / 60,
-  /** Så länge tassarna går på startskärmen innan Start-knappen kommer, i sekunder. */
+  /** Så länge tassarna går på startskärmen innan knapparna kommer, i sekunder. */
   laddtid: 3.4,
   rorelse: {
     fart: 7, // m/s
@@ -45,7 +45,8 @@ export const INST = {
   yta: { bredd: 20, djup: 12 }, // m
   spak: { radie: 56, dodzon: 0.14 }, // radie i css-pixlar
   nat: {
-    vantaPaAndra: 10, // s som den första telefonen väntar på en andra
+    visaKodEfter: 8, // s utan någon som spelar innan QR-koden visas i spelet
+    hinnaTillbaka: 12, // s efter en omladdning som en telefon har på sig att hitta tillbaka själv
     sandHz: 30,
     stannaEfter: 0.5, // s utan paket: hunden stannar
     pausaEfter: 1.5, // s utan paket: spelet pausar

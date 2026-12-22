@@ -50,6 +50,8 @@ function strand(q: Block, fri: { fram: boolean; bak: boolean }, ut: number) {
 export class Varldsvy {
   private rot = new THREE.Group();
   private fjarran = new THREE.Group();
+  /** Gräsmattan mellan husets dörr och banans början. Syns bara när öppningens kamera åker ut. */
+  readonly gard = new THREE.Group();
   private bitar: { g: THREE.Object3D; z: number; d?: number }[] = [];
   private uppdatera: ((t: number, dt: number) => void)[] = [];
   private bollar;
@@ -66,6 +68,7 @@ export class Varldsvy {
     this.humla();
     this.godis();
     this.smatt();
+    this.garden(b);
     // Damm, vattenstänk och gnistor delar på ett enda ritanrop.
     this.bollar = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff' }), 90);
     this.bollar.frustumCulled = false;
@@ -78,6 +81,23 @@ export class Varldsvy {
 
   private tassform(farg = '#fff') {
     return ihop([[0, 0.13, 0.17], [-0.25, -0.05, 0.075], [-0.1, -0.2, 0.085], [0.1, -0.2, 0.085], [0.25, -0.05, 0.075]].map(([x, z, r]) => pa(cyl(r, r, 0.03, farg, 14), x, 0, z)));
+  }
+
+  private garden({ zMax: z, bredd }: Bana) {
+    // Mattan går in under banans egen mark, så att skarven och stranden inte syns.
+    const matta = farga(new THREE.PlaneGeometry(70, 34, 1, 34).rotateX(-P / 2).translate(0, 0, z + 14), '#8fcf55'), a = matta.attributes.position;
+    for (let i = 0; i < a.count; i++) a.setY(i, Math.max(-0.05, Math.min(0.1, (a.getZ(i) - z + 2.5) * 0.08)));
+    const mark = new THREE.Mesh(matta, markfarg), vaxer: G[] = [], sma: G[] = [], h = bredd / 2;
+    mark.receiveShadow = true;
+    for (let n = 0; n < 30; n++) for (const s of [-1, 1]) {
+      const zn = z - 2 + n * 0.55;
+      for (const r of [0, 1, 2]) vaxer.push(gras(s * (h - 2.4 + r * 1.5 + slump(n, r + s) * 0.9), zn, 2.2 + slump(n, 4 + r + s) * 3.6 + r, n * 3 + r, 0.1));
+      if (n % 5 === 2) vaxer.push(pa(blomform(2.6 + slump(n, s) * 2.6, 1.7 + slump(n, 3) * 0.9, BLAD[(n + (s > 0 ? 2 : 0)) % 4]), s * (h - 3.2), 0.1, zn, [0, -s * 0.3, 0]));
+      if (n % 2) sma.push(...[-1, 0, 1].map((k) => pa(stra(0.4 + slump(n, k + 20) * 0.4, k * 0.16, STRAN[(n + k + 3) % 3], 0.06), s * (3 + slump(n, s + 7) * 6) + k * 0.1, 0.08, zn)));
+    }
+    this.gard.add(mark, sak(ihop(vaxer), 0.05), new THREE.Mesh(ihop(sma), malat));
+    this.gard.visible = false;
+    this.rot.add(this.gard);
   }
 
   private lagg(g: THREE.Object3D, x: number, y: number, z: number) {

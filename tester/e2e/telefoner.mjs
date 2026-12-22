@@ -30,18 +30,23 @@ async function tills(f, ms = 20000) {
 const konsol = [];
 const lyssna = (sida, namn) => sida.on('pageerror', (e) => konsol.push(`${namn}: ${e.message}`));
 
-/** Spelet börjar först när någon trycker på Start. */
-async function tryckStart(s) {
-  await s.click('#start button');
+/** Spelet börjar först när någon trycker på Starta nytt, eller Fortsätt om det finns en sparning. */
+async function tryckStart(s, knapp = '#nytt', koppla) {
+  await s.waitForSelector('#nytt:visible');
+  s.fortsattSyntes = await s.locator('#fortsatt').isVisible();
+  await s.click(knapp);
+  await s.waitForSelector('#vidare:visible');
+  await koppla?.();
+  await s.click('#vidare');
   await s.waitForFunction(() => !document.querySelector('#start'));
 }
-async function skarm(forbered, sok = '?bana=yta') {
+async function skarm(forbered, sok = '?bana=yta', koppla) {
   const c = await chrome.newContext({ viewport: { width: 1920, height: 1080 } });
   const s = await c.newPage();
   lyssna(s, 'skärm');
   await forbered?.(s);
   await s.goto(`${bas}${sok}`);
-  await tryckStart(s);
+  await tryckStart(s, '#nytt', koppla && (() => koppla(s)));
   return s;
 }
 async function telefon(forbered, liggande = false) {
@@ -229,33 +234,42 @@ const DELAR = {
     const t = await telefon();
     await anslut(t, await s.evaluate(() => window.tvaNosar.adress), 1, 'stor');
     kolla('en telefon går före datorn', (await tills(async () => (await s.evaluate(() => window.tvaNosar.dator)) === null && (await hund(s, 1)).status === 'ansluten')) !== null);
-    // En ensam telefon i trädgården: datorn tar den andra hunden, och spelet börjar efter en kort väntan.
-    const s2 = await skarm(undefined, '');
-    const t2 = await telefon();
-    await anslut(t2, await s2.evaluate(() => window.tvaNosar.adress), 1, 'stor');
+    // En ensam telefon kopplas på skärmen före spelet. Datorn tar den andra hunden, och spelet börjar utan att vänta på fler.
+    const s2 = await skarm(undefined, '', async (s) => {
+      const text = (i) => s.locator('#koppla .en p').nth(i).textContent();
+      await s.waitForTimeout(900);
+      await s.screenshot({ path: `${bilder}13-koppla-utan.png` });
+      kolla('båda hundarna saknar telefon från början', (await text(0)) === 'Ingen telefon' && (await text(1)) === 'Ingen telefon');
+      const t2 = await telefon();
+      await anslut(t2, await s.evaluate(() => window.tvaNosar.adress), 1, 'stor');
+      kolla('skärmen visar vem som har en telefon', (await tills(async () => (await text(1)) === 'Telefon kopplad')) !== null && (await text(0)) === 'Ingen telefon');
+      await s.waitForTimeout(1200);
+      await s.screenshot({ path: `${bilder}14-koppla-en.png` });
+      kolla('inget börjar förrän någon trycker på Fortsätt', (await s.evaluate(() => window.tvaNosar.lage)) === 'start');
+    });
     kolla('datorn tar den lediga hunden', (await tills(() => s2.evaluate(() => window.tvaNosar.dator === 0))) !== null);
-    await s2.screenshot({ path: `${bilder}12-en-telefon.png` });
-    kolla('en telefon räcker för att börja', (await tills(() => s2.evaluate(() => window.tvaNosar.lage !== 'vantar'), 14000)) !== null);
+    kolla('öppningen börjar efter Fortsätt', (await tills(() => s2.evaluate(() => window.tvaNosar.oppning?.t > 1))) !== null);
+    await s2.keyboard.press('Space');
+    kolla('en telefon räcker för att spela', (await tills(() => s2.evaluate(() => window.tvaNosar.lage === 'spel' && window.tvaNosar.dator === 0))) !== null);
   },
 
   // Öppningsscenen, rubriken, sparningen och att det går att hoppa över.
   async oppning() {
     const s = await skarm(undefined, '');
     const lage = () => s.evaluate(() => window.tvaNosar.lage);
-    await vanta(700);
-    kolla('spelet väntar på minst en spelare', (await lage()) === 'vantar');
-    await s.screenshot({ path: `${bilder}20-vantar.png` });
-    await s.keyboard.press('KeyA');
-    kolla('öppningen börjar', (await tills(async () => (await lage()) === 'oppning')) !== null);
+    kolla('öppningen börjar direkt', (await lage()) === 'oppning');
     kolla('inga knappar eller texter i öppningen', !(await s.locator('button:visible').count()));
-    for (const t of [2.5, 5, 7.6, 9.6, 10.6, 12.4, 14.5, 15.8, 17.2]) {
+    for (const t of [2.5, 5, 7.6, 9.6, 10.6, 12.4, 14.5, 15.8, 17.2, 20.5, 23, 23.5, 24.3, 25.2]) {
       await s.waitForFunction((t) => !window.tvaNosar.oppning || window.tvaNosar.oppning.t >= t, t, { timeout: 40000 });
       await s.screenshot({ path: `${bilder}21-oppning-${String(t).padStart(4, '0')}.png` });
     }
-    kolla('spelet börjar efter öppningen', (await tills(async () => (await lage()) === 'spel')) !== null);
+    kolla('spelet börjar direkt efter öppningen, även utan telefon', (await tills(async () => (await lage()) === 'spel')) !== null && !(await s.locator('#panel').isVisible()));
     await vanta(1200);
     await s.screenshot({ path: `${bilder}22-rubrik.png` });
     kolla('rubriken försvinner', (await tills(() => s.locator('#rubrik').isHidden(), 8000)) !== null);
+    kolla('QR-koden kommer fram om ingen spelar', (await tills(() => s.locator('#panel').isVisible(), 12000)) !== null);
+    await s.keyboard.press('KeyA');
+    kolla('och försvinner när någon gör det', (await tills(() => s.locator('#panel').isHidden(), 2000)) !== null);
     // Hoppa till en senare scen, spara, ladda om: då börjar man där, utan öppning.
     await s.keyboard.press('Digit0');
     await s.locator('#scener button').nth(2).click();
@@ -264,23 +278,30 @@ const DELAR = {
     await vanta(500);
     const skal = await s.evaluate(() => window.tvaNosar.varld.skal);
     await s.reload();
-    await tryckStart(s);
+    await s.waitForSelector('#fortsatt:visible');
+    await vanta(500);
+    await s.screenshot({ path: `${bilder}23-fortsatt.png` });
+    await tryckStart(s, '#fortsatt');
     await s.keyboard.press('KeyA');
-    kolla('sparningen tar vid utan öppning', (await tills(async () => (await lage()) === 'spel')) !== null && skal > 0 && (await tills(() => s.evaluate((n) => window.tvaNosar.varld.skal === n, skal), 5000)) !== null, `skål ${skal}`);
+    kolla('Fortsätt tar vid utan öppning', (await tills(async () => (await lage()) === 'spel')) !== null && skal > 0 && (await tills(() => s.evaluate((n) => window.tvaNosar.varld.skal === n, skal), 5000)) !== null, `skål ${skal}`);
+    await s.reload();
+    await tryckStart(s);
+    kolla('Starta nytt spelar öppningen även med en sparning', (await lage()) === 'oppning');
+    await tills(() => s.evaluate(() => window.tvaNosar.oppning?.t > 1));
+    await s.keyboard.press('Space');
+    kolla('öppningen går att hoppa över med en knapp', (await tills(async () => (await lage()) === 'spel', 3000)) !== null);
+    kolla('och spelet börjar om från början', (await tills(() => s.evaluate(() => !window.tvaNosar.oppning && window.tvaNosar.varld.skal === 0), 3000)) !== null);
     const s2 = await skarm(undefined, '');
-    await s2.keyboard.press('KeyA');
-    await tills(() => s2.evaluate(() => window.tvaNosar.oppning?.t > 1));
-    await s2.keyboard.press('Space');
-    kolla('öppningen går att hoppa över med en knapp', (await tills(() => s2.evaluate(() => window.tvaNosar.lage === 'spel'), 3000)) !== null);
+    kolla('utan sparning finns bara Starta nytt', s2.fortsattSyntes === false);
   },
 
   // Hela trädgården i det riktiga spelet: datorn har Kåda, testet spelar Echo.
   async varld1() {
     const s = await skarm(undefined, '');
-    await s.keyboard.press('KeyA');
     await tills(() => s.evaluate(() => window.tvaNosar.oppning?.t > 1));
     await s.keyboard.press('Space');
-    await tills(() => s.evaluate(() => window.tvaNosar.lage === 'spel'));
+    await tills(() => s.evaluate(() => window.tvaNosar.lage === 'spel' && !window.tvaNosar.oppning));
+    await s.keyboard.press('KeyA');
     await s.locator('#rubrik').waitFor({ state: 'hidden' });
     await s.evaluate(() => {
       const { varld: v, Kompis } = window.tvaNosar, jag = new Kompis(true), steg = v.steg.bind(v);

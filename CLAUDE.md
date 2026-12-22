@@ -22,7 +22,7 @@ Samarbetsspel i 3D för två. Spelskärmen är en dator eller tv, telefonerna ä
 - `src/natverk/` – `lank.ts` är gränssnittet, `peerjs.ts` och `trystero.ts` tjänsterna, `vard.ts` spelskärmens ände, `klient.ts` telefonens.
 - `src/spelskarm/`, `src/kontroll/` – de två sidorna. Bara här finns grafik och DOM.
 - `src/spelskarm/former.ts` – den målade bilderboksstilen: material, konturer och former. Allt i 3D ska gå genom `sak()`, `malat` och `kontur()`.
-- `src/spelskarm/hund.ts` och `mjuk.ts` – hundarnas former och rörelser (`Rorelse`). `manniskor.ts` och `oppning.ts` är husse, matte och öppningsscenen, `vagring.ts` förmågornas våg, `logga.ts` hundarna på startskärmen.
+- `src/spelskarm/hund.ts` och `mjuk.ts` – hundarnas former och rörelser (`Rorelse`). `manniskor.ts` och `oppning.ts` är husse, matte, barnet och öppningsscenen, `vagring.ts` förmågornas våg, `logga.ts` hundarna på startskärmen.
 
 ## Gränssnittets stil
 
@@ -36,7 +36,9 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Skall och klibb når lika långt: `INST.forma.radie`. Vågen på marken visar exakt den räckvidden.
 - Hundarna går upp på allt som är högst 0,3 m per steg. Ge det som syns en kropp i `varld.ts`, annars springer de rakt igenom.
 - Dimman (`INST.dimma`) styr också vad som ritas. Håll varje bild under 200 ritanrop och 800 000 trianglar.
-- `tester/oppning.test.ts` mäter att husse och matte inte skär i dörren eller varandra. Kör den när scenen ändras.
+- `tester/oppning.test.ts` mäter att husse, matte och barnet inte skär i dörren, hundarna eller varandra. Kör den när scenen ändras.
+- Öppningen slutar i en kameraåkning utan klipp: `Vy.rita` ritar trädgården först och hallen ovanpå, så att den syns genom luckan. `Varldsvy.gard` är gräsmattan bakom starten och syns bara då. Ändras startplatsen måste `PLATS` i `oppning.ts` ses över.
+- Startskärmen: Starta nytt spelar öppningen och börjar om, Fortsätt hoppar över den. Båda går via skärmen `#koppla`, med QR-koden och hundarna, där man går vidare med eller utan telefon. Fortsätt visas bara när det finns en sparning som inte är klar.
 - Ljud kräver ett klick eller tangenttryck på spelskärmen först, det är webbläsarens regel.
 - iPhone saknar vibration och helskärm. Svara med ljud och blink.
 

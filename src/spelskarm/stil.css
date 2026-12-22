@@ -5,6 +5,8 @@
 body { font-size: var(--text); line-height: 1.15; }
 #duk { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 /* Papperets struktur, svagt över hela bilden. */
+/* Solljuset i hundluckan: öppningen åker ut i det och spelet tonas fram ur det. */
+#ljus { position: fixed; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(circle at 50% 52%, #fffdf2, #fff0c2 55%, #ffe08f); }
 #papper { position: fixed; inset: 0; pointer-events: none; opacity: 0.16; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .1 1.6 0 0 0 -.55'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23p)'/%3E%3C/svg%3E"); }
 
 /* Logotypen medan världen laddas: hundarna tittar fram bakom namnet och tassavtryck går förbi under.
@@ -12,7 +14,25 @@ body { font-size: var(--text); line-height: 1.15; }
 #start { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: calc(var(--e) * 7); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='p' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.33 0 0 0 0 0.1 0.9 0 0 0 -0.42'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23p)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' fill='%23b8691c' opacity='.2'%3E%3Cg transform='translate(40 30) rotate(-18 50 50) scale(.8)'%3E%3Cpath d='M24 70c0-14 12-24 26-24s26 10 26 24c0 12-10 16-26 16S24 82 24 70z'/%3E%3Cellipse cx='19' cy='43' rx='9' ry='12'/%3E%3Cellipse cx='39' cy='25' rx='9' ry='13'/%3E%3Cellipse cx='61' cy='25' rx='9' ry='13'/%3E%3Cellipse cx='81' cy='43' rx='9' ry='12'/%3E%3C/g%3E%3Cg transform='translate(225 60) rotate(24 50 50) scale(.75)'%3E%3Cpath d='M28 42a11 11 0 1 0-12 8 11 11 0 1 0 12 8h44a11 11 0 1 0 12-8 11 11 0 1 0-12-8z'/%3E%3C/g%3E%3Cg transform='translate(215 215) rotate(16 50 50) scale(.8)'%3E%3Cpath d='M24 70c0-14 12-24 26-24s26 10 26 24c0 12-10 16-26 16S24 82 24 70z'/%3E%3Cellipse cx='19' cy='43' rx='9' ry='12'/%3E%3Cellipse cx='39' cy='25' rx='9' ry='13'/%3E%3Cellipse cx='61' cy='25' rx='9' ry='13'/%3E%3Cellipse cx='81' cy='43' rx='9' ry='12'/%3E%3C/g%3E%3Cg transform='translate(45 230) rotate(-30 50 50) scale(.75)'%3E%3Cpath d='M28 42a11 11 0 1 0-12 8 11 11 0 1 0 12 8h44a11 11 0 1 0 12-8 11 11 0 1 0-12-8z'/%3E%3C/g%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1400' height='1000'%3E%3Cfilter id='p' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.003 .007' numOctaves='4' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.93 0 0 0 0 0.6 0 0 0 0 0.2 1.7 0 0 0 -0.72'/%3E%3C/filter%3E%3Crect width='1400' height='1000' filter='url(%23p)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1400' height='1000'%3E%3Cfilter id='p' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0035 .008' numOctaves='3' seed='21' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.95 0 0 0 0 0.74 1.7 0 0 0 -0.72'/%3E%3C/filter%3E%3Crect width='1400' height='1000' filter='url(%23p)'/%3E%3C/svg%3E"), radial-gradient(circle at 50% 42%, #fff3cf, var(--smor) 45%, #f2b95c); background-size: 320px, calc(var(--e) * 34), 1400px 1000px, 1400px 1000px, auto; transition: opacity 0.5s; }
 #start.klar { opacity: 0; pointer-events: none; }
 #start .under { height: calc(var(--e) * 14); display: grid; place-items: center; }
-#start button { padding: calc(var(--e) * 1.8) calc(var(--e) * 9); font-size: calc(var(--e) * 7); line-height: 1.1; background: linear-gradient(#ffe07a, #f7b52a 60%); animation: fram 0.35s cubic-bezier(0.3, 0, 0.5, 1.6); }
+#start .val { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--e) * 3); }
+#start .val[hidden] { display: none; }
+#start button { padding: calc(var(--e) * 1.8) calc(var(--e) * 6); font-size: calc(var(--e) * 6); line-height: 1.1; animation: fram 0.35s cubic-bezier(0.3, 0, 0.5, 1.6); }
+#fortsatt, #fortsatt[hidden] + #nytt, #vidare { background: linear-gradient(#ffe07a, #f7b52a 60%); }
+/* Telefonerna kopplas: QR-koden i mitten och hundarna bakom var sin skylt. */
+#koppla { display: grid; justify-items: center; gap: calc(var(--e) * 6); animation: tona 0.35s ease-out; }
+#koppla .tre { position: relative; display: grid; grid-template-columns: calc(var(--e) * 42) auto calc(var(--e) * 42); align-items: end; gap: calc(var(--e) * 5); }
+#koppla .tva { position: absolute; left: 0; bottom: calc(var(--e) * 26); width: 100%; height: calc(var(--e) * 38); }
+#koppla .tva canvas { display: block; width: 100%; height: 100%; }
+#koppla .tra { position: relative; border-radius: calc(var(--e) * 5); text-align: center; }
+#koppla .en .tra { height: calc(var(--e) * 31); display: grid; justify-items: center; align-content: center; gap: calc(var(--e) * 1.2); }
+#koppla h2 { font-size: calc(var(--e) * 6); line-height: 1; }
+#koppla .en .bricka { width: calc(var(--e) * 13); height: calc(var(--e) * 13); padding: calc(var(--e) * 1); border-radius: calc(var(--e) * 3); }
+#koppla .en:not(.ja) .bricka { opacity: 0.6; }
+#koppla .ja .bricka { animation: hopp 0.4s; }
+#koppla .kod { display: grid; justify-items: center; gap: calc(var(--e) * 1.8); padding: calc(var(--e) * 2.6) calc(var(--e) * 3) calc(var(--e) * 3); }
+#koppla .kod p { font-size: calc(var(--e) * 4.4); font-weight: 700; }
+#koppla .kod .rad { font-size: var(--text); font-weight: 500; }
+#koppla .qr { width: calc(var(--e) * 42); height: calc(var(--e) * 42); }
 @keyframes fram { from { transform: scale(0.4); opacity: 0; } }
 .logga { display: grid; justify-items: center; }
 .logga .tva { width: calc(var(--e) * 76); height: calc(var(--e) * 38); margin-bottom: calc(var(--e) * -5); }
@@ -29,9 +49,11 @@ body { font-size: var(--text); line-height: 1.15; }
 .tassar i:nth-child(4) { animation-delay: 0.6s; }
 @keyframes sniffa { 0%, 60%, 100% { transform: none; } 70%, 90% { transform: scale(1.1, 0.94); } 80% { transform: scale(0.96, 1.05); } }
 @keyframes tassa { 0%, 70%, 100% { opacity: 0.15; } 15%, 45% { opacity: 0.9; } }
+@keyframes tona { from { opacity: 0; } }
+#panel { animation: tona 0.7s ease-out; }
 #panel { position: fixed; z-index: 2; right: calc(var(--e) * 3); top: calc(var(--e) * 3); width: calc(var(--e) * 27); padding: calc(var(--e) * 1.4); text-align: center; border-radius: calc(var(--e) * 3.6); display: grid; gap: calc(var(--e) * 1); }
-#qr { padding: calc(var(--e) * 0.8); border-radius: calc(var(--e) * 2.4); }
-#qr svg { background: #fff; border-radius: calc(var(--e) * 1.8); }
+.qr { padding: calc(var(--e) * 0.8); border-radius: calc(var(--e) * 2.4); }
+.qr svg { background: #fff; border-radius: calc(var(--e) * 1.8); }
 .rad { border-top: calc(var(--e) * 0.35) solid var(--tra-ljus); padding-top: calc(var(--e) * 1.2); }
 
 #paus { position: fixed; inset: 0; display: grid; place-content: center; background: rgb(58 34 13 / 0.45); text-align: center; }
@@ -70,4 +92,4 @@ body { font-size: var(--text); line-height: 1.15; }
 #slut .guld svg { width: calc(var(--e) * 9); height: calc(var(--e) * 9); }
 #slut .tom { filter: grayscale(1); opacity: 0.35; }
 #scener { position: fixed; left: calc(var(--e) * 3); bottom: calc(var(--e) * 3); z-index: 3; display: flex; flex-wrap: wrap; gap: calc(var(--e) * 1.2); max-width: 60vw; padding: calc(var(--e) * 1.6); border-radius: calc(var(--e) * 3); }
-@media (prefers-reduced-motion: reduce) { .skylt, #skatt .nytt { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .skylt, #skatt .nytt, #panel, #koppla, #koppla .bricka { animation: none; } }

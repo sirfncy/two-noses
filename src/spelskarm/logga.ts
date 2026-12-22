@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import type { Karaktar } from '../karaktarer';
 import { figur, Rorelse } from './hund';
 
+const P = Math.PI;
 const mjuk = (f: number) => { const q = Math.max(0, Math.min(1, f)) - 1; return 1 + q * q * (2.4 * q + 1.4); };
 
-/** Hundarna i logotypen är de riktiga figurerna: de tittar fram bakom skylten, blinkar och följer muspekaren. */
+/** Hundarna i logotypen är de riktiga figurerna: de tittar fram bakom skylten, blinkar och följer muspekaren. På nästa skärm sitter de bakom var sin skylt. */
 export function loggahundar(ruta: HTMLElement, karaktarer: readonly Karaktar[]) {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }), scen = new THREE.Scene(), kam = new THREE.PerspectiveCamera(9.6, 1, 1, 30);
   ruta.append(r.domElement);
@@ -24,6 +25,7 @@ export function loggahundar(ruta: HTMLElement, karaktarer: readonly Karaktar[]) 
   const mus = { x: 0, y: 0, tid: -9 };
   const pekar = (e: PointerEvent) => Object.assign(mus, { x: e.clientX / innerWidth - 0.5, y: 0.35 - e.clientY / innerHeight, tid: t });
   addEventListener('pointermove', pekar);
+  let bakom: HTMLElement[] = [];
   let t = 0, sist = performance.now(), storlek = '', id = 0;
   const rita = (nu: number) => {
     id = requestAnimationFrame(rita);
@@ -36,6 +38,13 @@ export function loggahundar(ruta: HTMLElement, karaktarer: readonly Karaktar[]) 
       r.setSize(b, h, false);
       kam.aspect = b / h;
       kam.updateProjectionMatrix();
+      // Var sin skylt: räkna om skyltens mitt i bilden till scenens mått.
+      const mitt = r.domElement.getBoundingClientRect(), enhet = h / (2 * 9 * Math.tan((kam.fov * P) / 360));
+      bakom.forEach((e, i) => {
+        const q = e.getBoundingClientRect(), x = (q.left + q.width / 2 - mitt.left - mitt.width / 2) / enhet;
+        hundar[i].x = x;
+        hundar[i].f.g.rotation.y = Math.atan2(x, 9) + (i ? -0.2 : 0.2);
+      });
     }
     hundar.forEach(({ f, ror, x, y }, i) => {
       f.g.position.set(x, y - 1.3 * (1 - mjuk((t - 0.1 - i * 0.18) / 0.55)), 0);
@@ -44,10 +53,19 @@ export function loggahundar(ruta: HTMLElement, karaktarer: readonly Karaktar[]) 
     r.render(scen, kam);
   };
   id = requestAnimationFrame(rita);
-  return () => {
+  const stang = () => {
     cancelAnimationFrame(id);
     removeEventListener('pointermove', pekar);
     r.dispose();
     r.forceContextLoss();
   };
+  /** Flyttar hundarna till en annan ruta, med en skylt var att titta fram bakom. */
+  const flytta = (till: HTMLElement, skyltar: HTMLElement[]) => {
+    till.prepend(ruta);
+    bakom = skyltar;
+    storlek = '';
+    t = 0;
+    mus.tid = -9;
+  };
+  return { stang, flytta, skall: (i: number) => hundar[i].ror.skall() };
 }

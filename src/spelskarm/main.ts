@@ -1,5 +1,5 @@
 import qrcode from 'qrcode-generator';
-import { ansikte, benBild, formagaBild, saknasBild } from '../bilder';
+import { ansikte, benBild, formagaBild, kopplad, saknasBild } from '../bilder';
 import { INST } from '../installningar';
 import { HUNDAR } from '../karaktarer';
 import { arRumskod, kontrollAdress, slumpkod } from '../natverk/rum';
@@ -20,7 +20,7 @@ import { Vy } from './vy';
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const HUND: HundNr[] = [0, 1];
-const stangLogga = loggahundar(el('start').querySelector<HTMLElement>('.tva')!, HUNDAR);
+const logga = loggahundar(el('start').querySelector<HTMLElement>('.tva')!, HUNDAR);
 type Status = TelefonStatus | 'dator';
 
 // Rummet och platserna överlever en omladdning, så att telefonerna hittar tillbaka till sina hundar.
@@ -57,8 +57,8 @@ const adress = kontrollAdress(kod);
 const qr = qrcode(0, 'M');
 qr.addData(adress);
 qr.make();
-el('qr').innerHTML = qr.createSvgTag({ scalable: true, margin: 2 });
-el('lokalt').hidden = !LOKALT;
+document.querySelectorAll('.qr').forEach((q) => (q.innerHTML = qr.createSvgTag({ scalable: true, margin: 2 })));
+document.querySelectorAll<HTMLElement>('.lokalt').forEach((q) => (q.hidden = !LOKALT));
 
 addEventListener('keydown', (e) => {
   if (e.code !== 'Digit0') return;
@@ -66,18 +66,35 @@ addEventListener('keydown', (e) => {
   el('scener').hidden = el('info').hidden || bana === yta;
 });
 
-let visat = '';
+// ---------- Skärmen före spelet: QR-koden i mitten, och vid varje hund om den har en telefon ----------
+const rutor = [...el('koppla').querySelectorAll<HTMLElement>('.en')], kopplade = [false, false];
+rutor.forEach((r, i) => (r.innerHTML = `<div class="tra"><h2>${HUNDAR[i].namn}</h2><div class="bricka"></div><p aria-live="polite"></p></div>`));
+function visaKopplade(status: Status[]) {
+  for (const i of HUND) {
+    const ja = status[i] === 'ansluten', r = rutor[i], k = HUNDAR[i];
+    r.querySelector('.bricka')!.innerHTML = ja ? kopplad(k) : saknasBild;
+    r.querySelector('p')!.textContent = ja ? 'Telefon kopplad' : 'Ingen telefon';
+    r.classList.toggle('ja', ja);
+    // Hunden svarar när dess telefon kommer.
+    if (ja && !kopplade[i] && !el('koppla').hidden) {
+      logga.skall(i);
+      ljud.skall(k.storlek === 'liten');
+    }
+    kopplade[i] = ja;
+  }
+}
+
+let visat = '', tomTid = 0;
 function uppdatera(status: Status[]) {
-  // Den första telefonen väntar en stund på en andra. Tangenterna väntar inte.
-  const vantar = lage === 'vantar' && dator !== null && !medTangenter(dator ? 0 : 1), kvar = Math.ceil(Math.max(0, INST.nat.vantaPaAndra - vantat));
-  const nyckel = [status, HUND.map((i) => !!platser.platser[i]), tangenter.anvands, vantar, vantar && kvar].join();
+  // Ingen spelar: då kan någon behöva QR-koden ändå.
+  const ensamt = tomTid > INST.nat.visaKodEfter, nyckel = [status, lage, framme, ensamt].join();
   if (nyckel === visat) return;
   visat = nyckel;
-  const borta = HUND.filter((i) => status[i] === 'borta');
-  const tomt = !HUND.some(harSpelare);
-  el('uppmaning').textContent = borta.length ? 'Skanna igen om det behövs' : vantar ? `En telefon till? Börjar om ${kvar}` : 'Skanna med din telefon';
-  // QR-koden visas bara när en telefon behövs: i början och när någon har försvunnit.
-  const panel = tomt || vantar || borta.length > 0;
+  if (!framme) visaKopplade(status);
+  const borta = framme ? HUND.filter((i) => status[i] === 'borta') : [];
+  el('uppmaning').textContent = borta.length ? 'Skanna igen om det behövs' : 'Skanna med din telefon';
+  // I spelet visas QR-koden bara när en telefon behövs.
+  const panel = borta.length > 0 || ensamt;
   el('panel').hidden = !panel;
   vy.panel = panel ? (el('panel').offsetWidth + Math.min(innerHeight, innerWidth * 0.5625) * 0.03) / innerWidth : 0;
 
@@ -91,11 +108,11 @@ addEventListener('resize', () => (visat = ''));
 
 // ---------- Världen och berättelsens gång ----------
 const bana = new URLSearchParams(location.search).get('bana') === 'yta' ? yta : tradgarden;
-/** vantar: hundarna leker medan spelarna ansluter. Sedan öppningen, rubriken och spelet. */
-type Lage = 'vantar' | 'oppning' | 'spel';
-let lage: Lage = bana === yta ? 'spel' : 'vantar';
+/** Först kopplas telefonerna, den som vill. Starta nytt spelar sedan öppningen, Fortsätt går direkt till spelet. */
+type Lage = 'start' | 'oppning' | 'spel';
+let lage: Lage = bana === yta ? 'spel' : 'start';
 let sparat: Sparat | null = bana === yta ? null : hamta(bana.id);
-let varld: Varld, fore: HundLage[] = [], rest = 0, oppning: Oppning | null = null, rubrikTid = 0, laddar = false, vantat = 0, framme = false;
+let varld: Varld, fore: HundLage[] = [], rest = 0, oppning: Oppning | null = null, rubrikTid = 0, laddar = false, framme = false;
 const kopia = () => varld.hundar.map((h): HundLage => ({ ...h }));
 
 async function bytVarld(s: Sparat | null) {
@@ -121,15 +138,44 @@ function visaRubrik(sekunder: number) {
   rubrikTid = sekunder;
   setTimeout(() => ljud.duns(), 380);
 }
-async function startaSpelet() {
-  lage = 'spel';
+/** Bilden tonas till solljus och tillbaka, när spelet börjar utan kameraåkningen. */
+async function tonaLjus(till: 0 | 1, sekunder: number) {
+  const l = el('ljus'), fran = Number(l.style.opacity || 0);
+  l.style.opacity = String(till);
+  if (fran !== till) await l.animate([{ opacity: fran }, { opacity: till }], { duration: sekunder * 1000, easing: 'ease-in-out' }).finished;
+}
+function slappOppning() {
   oppning?.stang();
   oppning = null;
-  await bytVarld(borjan(sparat));
-  visaRubrik(sparat && sparat.skal > 0 ? 3.5 : 5);
 }
-function startaOppning() {
+/** Efter kameraåkningen är spelet redan på plats. Den som hoppar över öppningen får en kort toning i stället. */
+function oppningenKlar() {
+  slappOppning();
+  lage = 'spel';
+  rubriken();
+}
+async function hoppaOver() {
+  laddar = true;
+  await tonaLjus(1, 0.3);
+  tangenter.glom();
+  oppningenKlar();
+  vy.glidIn();
+  laddar = false;
+  void tonaLjus(0, 1.1);
+}
+async function spelaIgen() {
+  laddar = true;
+  await tonaLjus(1, 0.3);
+  await bytVarld(borjan(sparat));
+  rubriken();
+  vy.glidIn();
+  void tonaLjus(0, 1.1);
+}
+const rubriken = () => visaRubrik(sparat && sparat.skal > 0 ? 3.5 : 5);
+/** Trädgården ska vara ny redan nu: den syns genom luckan i slutet av öppningen. */
+async function startaOppning() {
   lage = 'oppning';
+  if (sparat) await bytVarld((sparat = null));
   oppning = new Oppning(HUNDAR);
 }
 bana.scener.forEach((namn, n) => {
@@ -140,7 +186,7 @@ bana.scener.forEach((namn, n) => {
     const skal = bana.skalar.findIndex((s) => s.scen === n);
     const s: Sparat = { ...varld.sparning(), skal, losta: lostaFore(bana, skal), klar: false };
     lage = 'spel';
-    oppning = null;
+    slappOppning();
     await bytVarld(s);
   };
   el('scener').append(b);
@@ -159,7 +205,7 @@ function visaSlut() {
   el('slut').innerHTML = `<div class="tra"><h2>Handsken är hittad!</h2><div class="tal">${varld.godis.size} <small>av ${bana.godis.length}</small></div>
     <div class="guld">${bana.ben.map((_, i) => `<div class="${varld.ben.has(i) ? '' : 'tom'}">${benBild}</div>`).join('')}</div>
     <div class="rutor">${bana.scener.map((s, n) => `<div class="bricka"><b>${hittat(n)} av ${iScen(n)}</b>${s}</div>`).join('')}</div><button>${varld.godis.size < bana.godis.length ? 'Leta vidare' : 'Spela igen'}</button></div>`;
-  el('slut').querySelector('button')!.onclick = () => void startaSpelet();
+  el('slut').querySelector('button')!.onclick = () => void spelaIgen();
   el('slut').hidden = false;
 }
 
@@ -200,6 +246,7 @@ function hjalpen(t: number) {
 
 // ---------- Spelets slinga: fysiken i fasta steg, bilden så ofta skärmen vill ----------
 await bytVarld(borjan(sparat));
+const lugnt = matchMedia('(prefers-reduced-motion: reduce)');
 let sist = performance.now(), bilder = 0, fps = 0, fpsTid = sist;
 
 function varv(t: number) {
@@ -210,29 +257,28 @@ function varv(t: number) {
   fordela();
   const status = HUND.map((i): Status => (i === dator ? 'dator' : vard.status(i)));
   const paus = status.includes('borta');
-  vantat = dator === null || paus || !framme ? 0 : vantat + dt;
+  tomTid = framme && lage === 'spel' && !HUND.some(harSpelare) ? tomTid + dt : 0;
   uppdatera(status);
-  vard.sattPausad(paus);
-  if (framme && lage === 'vantar' && !paus && HUND.some(harSpelare) && (dator === null || medTangenter(dator ? 0 : 1) || vantat > INST.nat.vantaPaAndra)) {
-    if (sparat && !sparat.klar) void startaSpelet();
-    else startaOppning();
-    if (laddar) return;
-  }
+  vard.sattPausad(framme && paus);
   const las = () => HUND.map((i): Styrning => slaIhop(platser.platser[i] ? vard.mottagare[i].las(performance.now() / 1000) : STILLA, tangenter.las(i)));
 
-  ljud.musik(lage === 'spel' && bana !== yta ? (paus ? 0.3 : 1) : 0);
+  ljud.musik(framme && (lage !== 'oppning' || oppning?.flyger) && bana !== yta ? (paus ? 0.3 : 1) : 0);
 
+  if (!framme) las(); // tryck före start ska inte ligga kvar och vänta
   if (oppning) {
     // Vem som helst kan hoppa över med vilken knapp som helst.
     const tryck = las().some((s) => s.hopp + s.formaga > 0);
     if (!paus) oppning.steg(dt, innerWidth, innerHeight);
-    vy.ritaScen(oppning.scen, oppning.kam);
-    if (oppning.slut || (tryck && oppning.t > 0.8)) void startaSpelet();
+    // Kameraåkningen hoppas över för den som har bett datorn om mindre rörelse.
+    if ((tryck && oppning.t > 0.8) || (oppning.flyger && lugnt.matches)) return void hoppaOver();
+    if (oppning.flyger) vy.rita(varld, fore, 1, t / 1000, dt, oppning);
+    else vy.ritaScen(oppning.scen, oppning.kam);
+    if (oppning.slut) oppningenKlar();
     return;
   }
 
   if (rubrikTid > 0 && (rubrikTid -= dt) <= 0) el('rubrik').hidden = true;
-  if (!paus) {
+  if (framme && !paus) {
     HUND.forEach((i) => {
       const liten = platser.platser[i]?.niva === 'liten';
       varld.vaxla[i] = liten;
@@ -264,19 +310,40 @@ function varv(t: number) {
   }
 }
 requestAnimationFrame(varv);
-// När världen är ritad byts tassarna mot en knapp. Trycket släpper också igång ljudet, det är webbläsarens regel.
+// När världen är ritad byts tassarna mot knappar. Trycket släpper också igång ljudet, det är webbläsarens regel.
 setTimeout(() => {
-  const start = el('start'), knapp = start.querySelector('button')!;
+  const start = el('start'), fortsatt = el<HTMLButtonElement>('fortsatt'), nytt = el<HTMLButtonElement>('nytt');
   start.querySelector<HTMLElement>('.tassar')!.hidden = true;
-  knapp.hidden = false;
-  knapp.focus();
-  knapp.onclick = () => {
+  start.querySelector<HTMLElement>('.val')!.hidden = false;
+  // En klar trädgård har inget kvar att fortsätta med.
+  fortsatt.hidden = !sparat || sparat.klar;
+  (fortsatt.hidden ? nytt : fortsatt).focus();
+  const borja = (nyttSpel: boolean) => {
     framme = true;
-    knapp.blur();
-    knapp.onclick = null;
+    tangenter.glom();
+    // Med eller utan telefon: den som inte har hittat tillbaka efter en omladdning ska inte hålla kvar sin hund.
+    if (performance.now() > INST.nat.hinnaTillbaka * 1000) HUND.forEach((i) => vard.status(i) === 'borta' && vard.slapp(i));
+    // Den gamla sparningen skrivs över först när det finns något nytt att spara.
+    if (bana !== yta && nyttSpel) void startaOppning();
+    else if (bana !== yta) {
+      lage = 'spel';
+      rubriken();
+      vy.glidIn();
+    }
+    (document.activeElement as HTMLElement | null)?.blur();
     start.classList.add('klar');
-    setTimeout(() => (stangLogga(), start.remove()), 600);
+    setTimeout(() => (logga.stang(), start.remove()), 600);
   };
+  const koppla = (nyttSpel: boolean) => {
+    start.querySelectorAll<HTMLElement>('.logga, .under').forEach((e) => (e.hidden = true));
+    el('koppla').hidden = false;
+    logga.flytta(el('koppla').querySelector<HTMLElement>('.tre')!, rutor);
+    const vidare = el<HTMLButtonElement>('vidare');
+    vidare.onclick = () => ((vidare.onclick = null), borja(nyttSpel));
+    vidare.focus();
+  };
+  fortsatt.onclick = () => koppla(false);
+  nytt.onclick = () => koppla(true);
 }, Math.max(300, INST.laddtid * 1000 - performance.now()));
 
 // För automatiska tester och felsökning.

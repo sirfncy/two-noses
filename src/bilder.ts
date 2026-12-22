@@ -50,6 +50,9 @@ export const greppBild = svg('0 0 300 190', `<rect x="52" y="22" width="196" hei
 <circle cx="100" cy="84" r="27" fill="#a9d6fb" ${L} stroke-width="5"/><rect x="170" y="46" width="60" height="72" rx="18" fill="#ffc933" ${L} stroke-width="5"/>
 <path d="M8 178C-2 128 14 92 46 84c20-6 44-14 54-6 8 7 2 16-8 18-20 5-30 14-32 34l-2 48z" fill="#f3c9a4" ${L} stroke-width="5"/><path d="M292 178c10-50-6-86-38-94-20-6-44-14-54-6-8 7-2 16 8 18 20 5 30 14 32 34l2 48z" fill="#f3c9a4" ${L} stroke-width="5"/>`);
 
+/** Telefon med hundens form på skärmen och en bock: den är kopplad. */
+export const kopplad = (k: Karaktar) =>
+  svg('0 0 100 100', `<rect x="24" y="8" width="46" height="80" rx="10" fill="#fffaf0" ${L} stroke-width="5"/><rect x="31" y="18" width="32" height="56" rx="3" fill="${k.ljusFarg}"/><svg x="33" y="31" width="28" height="28" ${form(k).slice(5)}<circle cx="72" cy="74" r="19" fill="#5fae3b" ${L} stroke-width="5"/><path d="m63 75 7 7 12-15" fill="none" stroke="#fffaf0" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>`);
 /** Telefon med streckad kontakt: den här telefonen saknas. */
 export const saknasBild = svg('0 0 100 100', `<rect x="30" y="16" width="40" height="70" rx="9" fill="#fffaf0" ${L} stroke-width="5"/><path d="M42 44a8 8 0 1 1 11 8c-3 1-3 3-3 6m0 9v.5" fill="none" ${L} stroke-width="6"/><path d="M14 34q-8 16 0 34M86 34q8 16 0 34" fill="none" stroke="${BLACK}" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 9"/>`);
 export const pausBild = svg('0 0 100 100', `<rect x="26" y="20" width="17" height="60" rx="7" fill="${BLACK}"/><rect x="57" y="20" width="17" height="60" rx="7" fill="${BLACK}"/>`);
