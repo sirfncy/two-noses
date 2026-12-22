@@ -69,7 +69,7 @@ test('blåset lyfter Kåda men aldrig den som själv skäller', async () => {
   let forst = true, hogst = 0;
   kor(v, 4, (w) => (forst ? ((forst = false), tryck()) : mot(w, 0, blas.x, blas.z)), undefined, (w) => void (hogst = Math.max(hogst, w.hundar[0].y)));
   expect(hogst).toBeLessThan(1);
-  // Står Kåda redan där flyger hon upp på klippan.
+  // Står Kåda redan där flyger han upp på klippan.
   stall(v, 1, blas.x, blas.z);
   stall(v, 0, vx + 1.5, vz + 1.5);
   kor(v, 2.5, undefined, undefined);
@@ -93,7 +93,7 @@ test('hissen bär Echo upp först när Kåda har dragit ner den och släppt', as
   expect(q.under(v.hundar[0])).toBe(true);
   kor(v, 2);
   expect(v.hundar[0].y).toBeCloseTo(KLIPPAN.topp, 1);
-  // Släpper hon innan Echo är på far den bara upp igen, och går att dra ner på nytt.
+  // Släpper han innan Echo är på far den bara upp igen, och går att dra ner på nytt.
   stall(v, 0, 0, -33);
   kor(v, 1.6, undefined, () => haller);
   expect(q.topp).toBeLessThan(1.1);
@@ -159,7 +159,7 @@ test('bron av skall: släpper Kåda för tidigt singlar Echo bara ner, och de ka
   const v = await borja('bron', 1), b = R(v).bro, k = [new Kompis(true), new Kompis(true)];
   kor(v, 20, (w) => k[0].las(w, 0), (w) => k[1].las(w, 1), () => b.lage === 'slak' && b.spand > 0.95 && v.hundar[0].z < -128);
   expect(v.hundar[0].z).toBeLessThan(-127);
-  // Mitt på bron släpper hon.
+  // Mitt på bron släpper han.
   let ner = 0;
   kor(v, 4, (w) => ({ ...STILLA, z: w.hundar[0].y > -0.3 && !ner ? -0.2 : 0 }), () => STILLA, (w) => { ner = Math.min(ner, w.hundar[0].y); return ner < -2 && w.hundar[0].paMarken; });
   expect(ner).toBeLessThan(-2);
@@ -241,7 +241,7 @@ test('tefatet står still utan den ena, och glider hem om Kåda släpper', async
   n = 0;
   kor(v, 8, () => (n++ % 50 ? STILLA : tryck()), undefined, () => void (langst = Math.min(langst, t.z)));
   expect(langst).toBeGreaterThan(z0 - 0.5);
-  // Med Kåda i svansen går det framåt. Släpper hon halvvägs glider de hem igen.
+  // Med Kåda i svansen går det framåt. Släpper han halvvägs glider de hem igen.
   n = 0;
   kor(v, 3, () => (n++ % 60 ? STILLA : tryck()), () => haller);
   expect(t.z).toBeLessThan(z0 - 6);

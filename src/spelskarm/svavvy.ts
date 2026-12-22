@@ -1,0 +1,280 @@
+import * as THREE from 'three';
+import { INST } from '../installningar';
+import type { Stjarnsvans } from '../regler/stjarnsvans';
+import type { Svavsten } from '../regler/svavsten';
+import { boll, farga, glsl, ihop, kantad, kontur, konturform, malat, pa, sak, slump, svarv } from './former';
+import { nat, mala, type Falt } from './mjuk';
+import { Visare } from './pilar';
+import { Ring, tassmarke, VEMFARG } from './ringar';
+import { Handlingsknapp } from './symbol';
+import { Ansikte, Band, BLATT, CITRON, GULT, Jamn, klam, Kudde, kurvan, MAN, manssten, mjuk, mot, skenet, SKALLJUS, stenband, trestegs, VITT, type Man } from './rymdform';
+
+/** Det som svävar på månen: stenarna, ringarna av ljus som är Echos skall, stjärnbarnen och svansarna av stjärnstoff. */
+type G = THREE.BufferGeometry;
+const { sin, cos, PI, abs, max, min, hypot, sqrt, floor } = Math, I = INST.rymd;
+const UPP = new THREE.Vector3(0, 1, 0);
+
+// ---------- Stenarna ----------
+/** En platt sten att stå på, med runda kanter och en tass på ovansidan för den som ska upp. */
+function skivsten(r: number, h: number, nr: number): G {
+  const e = 0.3, falt: Falt = (x, y, z) => { const a = hypot(x, z), q = max(a - (r - e), 0), p = max(abs(y) - (h - e), 0), v = Math.atan2(z, x); return hypot(q, p) - e + 0.035 * sin(v * 3 + nr) * klam(a / r) * (abs(y) < h * 0.5 ? 0 : 0.4); };
+  return mala(nat(falt, [[-r - 0.2, -h - 0.15, -r - 0.2], [r + 0.2, h + 0.15, r + 0.2]], 0.1), (x, y, z) => (y > h - 0.12 ? (hypot(x, z) > r * 0.82 ? '#eceef9' : MAN.ljus) : y > -h * 0.4 ? MAN.yta : MAN.skugga));
+}
+/** Märket i stoftet där en sten passar: ett avtryck med stenens band runt. */
+function markt(r: number) {
+  const platt = (a: number, b: number, y: number, f: string) => farga(new THREE.RingGeometry(a, b, 40).rotateX(-PI / 2).translate(0, y, 0), f);
+  return new THREE.Mesh(ihop([platt(0, r * 1.02, 0, '#8487a6'), platt(r * 0.56, r * 0.98, 0.01, MAN.vit), platt(r * 0.62, r * 0.92, 0.02, VEMFARG.klibb), ...Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * 2 * PI; return pa(farga(new THREE.CircleGeometry(0.075 * r, 12).rotateX(-PI / 2), MAN.vit), sin(a) * r * 0.77, 0.03, cos(a) * r * 0.77); })]), malat);
+}
+export function stenarna(m: Man) {
+  const { vy, r } = m, { kada, echo } = r;
+  r.stenar.forEach((q: Svavsten, nr) => {
+    const { s } = q, g = vy.lagg(new THREE.Group(), q.x, q.y, q.z), bit = vy.bitar.at(-1)!, inre = new THREE.Group(), jamn = new Jamn(r, () => [q.x, q.y, q.z]);
+    const form = s.hiss ? skivsten(s.r, s.hiss, nr) : manssten(s.r, nr * 3 + 1), vid = s.hiss ? () => s.r + 0.01 : (y: number) => sqrt(max(0.01, s.r * s.r - y * y));
+    inre.add(sak(ihop([form, ...stenband(vid, s.hiss ? -0.16 : -s.r * 0.17, s.hiss ? 0.16 : s.r * 0.17, VEMFARG.klibb)]), 0.055));
+    if (s.hiss) {
+      const tass = new THREE.Mesh(tassmarke('skall', 1.5), malat);
+      tass.position.y = s.hiss + 0.012;
+      tass.receiveShadow = true;
+      inre.add(tass);
+    }
+    g.add(inre);
+    // Över marken ligger ringen under stenen. Hänger den över en krater ligger ringen runt den, som runt Saturnus.
+    const mark = s.mark ?? (s.hiss ? null : vy.v.bana.block.some((b) => b.typ === 'mark' && abs(s.z - b.z) < b.d / 2) ? 0 : null), ring = new Ring(s.r + 0.5, 'klibb', 'hall');
+    ring.g.position.y = 0;
+    const ringen = new THREE.Group();
+    ringen.add(ring.g);
+    vy.rot.add(ringen);
+    if (s.plats && s.sta) {
+      const p = vy.lagg(markt(s.r), s.plats[0], (s.mark ?? 0) + 0.035 + m.mark.under(...s.plats), s.plats[1]);
+      let lust = 0;
+      vy.uppdatera.push((t, dt) => {
+        lust = mot(lust, q.halls && !q.sitter ? 1 : 0, dt, 6);
+        p.visible = p.visible && r.gar(q);
+        p.scale.setScalar(1 + lust * 0.09 * sin(t * 6));
+      });
+    }
+    let nu: [number, number, number] = [q.x, q.y, q.z], lx = q.x, lz = q.z, lutX = 0, lutZ = 0, vrid = nr, snurr = 0.3, stot = 0;
+    vy.grepp.set(s.id, () => ({ p: [nu[0], nu[1] + (s.hiss ? -0.02 : 0), nu[2]], r: s.r + 0.02, ut: s.r + 0.55 }));
+    vy.uppdatera.push((t, dt) => {
+      const [x, y, z] = jamn.lage(vy.andel), d = max(dt, 0.004), guppar = q.halls || s.hiss ? 0 : sin(t * 1.15 + nr * 1.9) * 0.05;
+      nu = [x, y + guppar, z];
+      bit.z = z;
+      g.position.set(...nu);
+      // Den lutar efter när den dras, och snurrar sakta när ingen rör den.
+      lutX = mot(lutX, klam(((z - lz) / d) * 0.06, -0.35, 0.35), dt, 6);
+      lutZ = mot(lutZ, klam((-(x - lx) / d) * 0.06, -0.35, 0.35), dt, 6);
+      (lx = x), (lz = z);
+      snurr = mot(snurr, q.halls || s.hiss ? 0 : 0.22, dt, 3);
+      vrid += snurr * dt;
+      stot = max(q.stot * 2, 0);
+      inre.rotation.set(lutX + (q.halls ? 0 : sin(t * 0.7 + nr) * 0.05), vrid, lutZ + sin(t * 38) * 0.07 * stot);
+      inre.scale.setScalar(1 + sin(stot * PI) * 0.06);
+      // Den som orkar får se var den kan ta tag.
+      const h = vy.v.hundar[kada], nara = hypot(h.x - x, h.z - z) < (s.ballong ? 6 : INST.forma.radie + 0.4), behovs = r.gar(q) && !behovdes(m, q);
+      const under = mark !== null ? mark + 0.06 + m.mark.under(x, z) : null, hiss = !!s.hiss && h.y > 2;
+      ringen.position.set(x, under === null ? y + (s.hiss ?? 0) * (s.hiss ? 1 : 0) + 0.04 : under, z);
+      ring.rita(t, dt, { visa: g.visible && behovs && (!s.hiss || hiss) && hypot(h.x - x, h.z - z) < 13 && (abs(h.y - (under ?? h.y)) < 2 || !!s.hiss) && !(q.sitter && q.halls && under !== null && q.stilla), nara, haller: q.halls });
+    });
+  });
+  spaprickar(m, echo);
+}
+/** Behövs den inte längre? */
+function behovdes(m: Man, q: Svavsten) {
+  const { r } = m, { s } = q;
+  return (s.fjadrar && r.vakna.size > 0) || (s.gungar !== undefined && r.vakna.size > 1) || (s.id === r.d.hangben.sten && r.v.ben.has(r.d.hangben.nr));
+}
+
+// ---------- Skallet ----------
+/** Echos skall: en ring av ljus som svävar iväg, med två mindre som släpar efter. Den tonar bort i tre lugna steg. */
+export function skallringarna(m: Man) {
+  const { r, vy, gnistor } = m, N = 24, form = new THREE.TorusGeometry(1, 0.17, 14, 40), styrka = new THREE.InstancedBufferAttribute(new Float32Array(N), 1);
+  form.setAttribute('styrka', styrka);
+  const ringar = new THREE.InstancedMesh(form, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    vertexShader: 'attribute float styrka;varying float vS;varying vec3 vN,vV;void main(){vS=styrka;vec4 mv=modelViewMatrix*instanceMatrix*vec4(position,1.);vN=normalize(mat3(modelViewMatrix)*mat3(instanceMatrix)*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
+    fragmentShader: `varying float vS;varying vec3 vN,vV;void main(){float k=abs(dot(normalize(vN),normalize(vV)));
+vec3 f=mix(${glsl('#1c6fd0')},${glsl('#5fb4ff')},smoothstep(.22,.5,k));f=mix(f,${glsl('#f7fcff')},smoothstep(.56,.8,k));
+gl_FragColor=vec4(f,vS*smoothstep(.02,.2,k));
+#include <colorspace_fragment>
+}`,
+  }), N);
+  ringar.frustumCulled = false;
+  ringar.renderOrder = 5;
+  vy.rot.add(ringar);
+  const o = new THREE.Object3D(), fram = new THREE.Vector3(), spar = new Map<number, { p: THREE.Vector3; d: THREE.Vector3; forr: THREE.Vector3; nu: THREE.Vector3; n: number; drag: number }>(), Z = new THREE.Vector3(0, 0, 1);
+  let steg = r.antal;
+  vy.uppdatera.push((_, dt) => {
+    let n = 0;
+    const nya = r.antal !== steg;
+    steg = r.antal;
+    const lever = new Set(r.ringar.map((q) => q.nr));
+    for (const nr of spar.keys()) if (!lever.has(nr)) spar.delete(nr);
+    for (const q of r.ringar) {
+      const s = spar.get(q.nr) ?? { p: new THREE.Vector3(), d: new THREE.Vector3(...q.d), forr: new THREE.Vector3(q.x, q.y, q.z), nu: new THREE.Vector3(q.x, q.y, q.z), n: 0, drag: 0 };
+      spar.set(q.nr, s);
+      if (nya) s.forr.copy(s.nu), s.nu.set(q.x, q.y, q.z);
+      s.p.lerpVectors(s.forr, s.nu, vy.andel);
+      s.d.lerp(fram.set(...q.d), min(1, dt * 26)).normalize();
+      const ut = mjuk(q.t / 0.16), bort = klam((q.t - I.ring.tid) / I.ring.bort), tat = trestegs(bort), R = I.ring.r * (0.55 + 0.75 * ut) * (1 + bort * 0.35);
+      for (let k = 0; k < 3 && n < N; k++) {
+        const langt = k * 0.42 * ut;
+        o.position.copy(s.p).addScaledVector(s.d, -langt);
+        o.quaternion.setFromUnitVectors(Z, s.d);
+        o.scale.setScalar(R * (1 - k * 0.2));
+        o.updateMatrix();
+        ringar.setMatrixAt(n, o.matrix);
+        styrka.setX(n++, tat * (1 - k * 0.32));
+      }
+      // Ett spår av glitter som hänger kvar i luften.
+      if ((s.drag -= dt) < 0 && !bort) {
+        s.drag = 0.035;
+        const a = s.n++ * 2.4;
+        gnistor.skicka([s.p.x + cos(a) * R * 0.8 * abs(s.d.z), s.p.y + sin(a) * R * 0.8, s.p.z + cos(a) * R * 0.8 * abs(s.d.x)], [s.d.x * 0.8, 0.12, s.d.z * 0.8], 0.17, SKALLJUS, 0.75);
+      }
+    }
+    ringar.count = n;
+    ringar.visible = n > 0;
+    ringar.instanceMatrix.needsUpdate = styrka.needsUpdate = true;
+  });
+}
+
+/** Prickar av ljus som visar vägen ett skall skulle ta, när Kåda håller något stilla och Echo kan skälla på det. */
+function spaprickar(m: Man, echo: 0 | 1) {
+  const { r, vy } = m, N = 66, form = konturform(boll(0.085, '#ffffff', 8)), prickar = new THREE.InstancedMesh(form, new THREE.MeshBasicMaterial({ color: '#eaf6ff' }), N), kant = new THREE.InstancedMesh(form, kontur(0.045, VEMFARG.skall), N);
+  kant.instanceMatrix = prickar.instanceMatrix;
+  prickar.frustumCulled = kant.frustumCulled = false;
+  vy.rot.add(prickar, kant);
+  const o = new THREE.Object3D();
+  let syns = 0;
+  vy.uppdatera.push((t, dt) => {
+    const h = vy.v.hundar[echo], kadas = vy.v.hundar[r.kada];
+    const redo = h.paMarken && !h.ombord && !vy.film && (r.stenar.some((q) => q.stilla && (q.s.mot || q.s.nar !== undefined) && hypot(q.x - h.x, q.z - h.z) < 15 && r.gar(q)) || (r.bro.beredd && hypot(kadas.x - h.x, kadas.z - h.z) < 13));
+    syns = mot(syns, redo && !r.ringar.some((q) => !q.slut && q.t < I.ring.tid) ? 1 : 0, dt, 9);
+    prickar.visible = kant.visible = syns > 0.03;
+    if (!prickar.visible) return;
+    const vag = r.spa(h);
+    let n = 0;
+    for (const [i, [x, y, z]] of vag.entries()) {
+      if (n >= N) break;
+      // Ljuset springer längs vägen, så att det syns åt vilket håll det går.
+      const v = 0.62 + 0.5 * max(0, sin(i * 0.5 - t * 7)) ** 3;
+      o.position.set(x, y, z);
+      o.scale.setScalar(syns * v * min(1, 0.35 + i * 0.2) * (1 - 0.5 * (i / vag.length)));
+      o.updateMatrix();
+      prickar.setMatrixAt(n++, o.matrix);
+    }
+    prickar.count = kant.count = n;
+    prickar.instanceMatrix.needsUpdate = true;
+  });
+}
+
+// ---------- Stjärnbarnen ----------
+/** En liten rund pall av månsten som ett stjärnbarn sitter på. */
+const pall = (h: number, nr: number) => sak(svarv([[0, h], [0.3, h], [0.4, h - 0.05], [0.4, h - 0.13], [0.3, h - 0.22], [0.27, h * 0.45], [0.36, 0.14], [0.5, 0.02], [0.52, -0.12], [0, -0.12]].map(([x, y]): [number, number] => [x * (1 + 0.06 * sin(y * 9 + nr)), y]), (_, y) => (y > h - 0.1 ? '#eceef9' : y > h * 0.4 ? MAN.ljus : MAN.yta), 22), 0.045);
+/** De små stjärnorna som sover på kanten. Ett skall som når fram väcker dem. */
+export function stjarnbarnen(m: Man) {
+  const { vy, r, gnistor } = m;
+  r.d.lyktor.forEach((l, nr) => {
+    const golv = r.bygg.golv(l.x, l.y, l.z) ?? 0, h = l.y - l.r * 0.86 - golv, g = vy.lagg(new THREE.Group(), l.x, golv, l.z), k = new Kudde(l.r, 0.04, 0.46), a = new Ansikte(k), inre = new THREE.Group(), sken = skenet(MAN.citron, 3.6, 0);
+    g.add(pall(h, nr));
+    inre.add(sken, k.g, a.g);
+    inre.position.y = l.y - golv;
+    g.add(inre);
+    let ljus = r.vakna.has(l.id) ? 1 : 0, vaket = ljus ? 9 : 0, sett = r.v.hundar[r.echo].antalFormaga, ryck = 0;
+    const u = (sken.material as THREE.ShaderMaterial).uniforms.styrka;
+    vy.uppdatera.push((t, dt) => {
+      if (!g.visible) return;
+      const vaken = r.vakna.has(l.id), e = r.v.hundar[r.echo];
+      vaket = vaken ? vaket + dt : 0;
+      ljus = mot(ljus, vaken ? 1 : 0, dt, 5);
+      // Den sover, men rycker till när någon skäller i närheten.
+      if (e.antalFormaga !== sett) (sett = e.antalFormaga), hypot(e.x - l.x, e.z - l.z) < 12 && (ryck = 1);
+      ryck = max(0, ryck - dt * 1.3);
+      const glad = vaken ? max(0, 1 - vaket / 1.6) : 0, hopp = abs(sin(vaket * 6)) * glad * 0.75, bort = l.vand !== undefined ? l.vand : 0;
+      k.ljus.value = ljus * (0.9 + 0.1 * sin(t * 2.1)) + ryck * 0.14;
+      k.forma({ slok: (1 - ljus) * 0.55, strack: glad * (0.6 + 0.4 * sin(vaket * 12)), andas: sin(t * (vaken ? 2.4 : 1.1) + nr), vinkar: vaken ? 0.35 * mjuk(vaket / 1.5) : 0 }, t);
+      a.rita(t, dt, vaken ? [1, 1] : [ryck > 0.5 ? 0.35 : 0, 0], vaken ? (glad > 0.3 ? 'gapar' : 'glad') : 'lugn', { ljus });
+      // Vaken svävar den en bit över pallen och vänder sig mot hundarna.
+      const mitt = Math.atan2((r.v.hundar[0].x + r.v.hundar[1].x) / 2 - l.x, (r.v.hundar[0].z + r.v.hundar[1].z) / 2 - l.z), mal = vaken ? klam(mitt, -0.9, 0.9) : bort;
+      inre.rotation.y += Math.atan2(sin(mal - inre.rotation.y), cos(mal - inre.rotation.y)) * min(1, dt * (vaken ? 6 : 9));
+      inre.rotation.z = sin(t * 1.3 + nr) * 0.05 + sin(t * 30) * 0.1 * ryck * (vaken ? 0 : 1);
+      inre.position.y = l.y - golv + hopp + ljus * (0.16 + 0.07 * sin(t * 1.8));
+      u.value = ljus * (0.55 + 0.08 * sin(t * 2.1)) + ryck * 0.12;
+      if (vaken && slump(floor(t * 60), nr) > 0.93) gnistor.skicka([l.x + (slump(floor(t * 60), 3) - 0.5) * 1.3, l.y + hopp, l.z + 0.3], [(slump(floor(t * 60), 4) - 0.5) * 0.6, 0.35, 0.2], 0.24, CITRON, 1.8);
+    });
+  });
+}
+
+// ---------- Svansarna av stjärnstoff ----------
+/** Tofsen i var ände: en rund boll av stoft i hundens färg. */
+const tofs = (vem: 'skall' | 'klibb') => sak(ihop([kantad(boll(0.17, VEMFARG[vem], 14)), ...Array.from({ length: 7 }, (_, i) => { const y = 0.7 - i * 0.23, a = i * 2.4, q = sqrt(1 - y * y); return kantad(boll(0.1, i % 2 ? VEMFARG[vem] : MAN.vit, 9).translate(cos(a) * q * 0.14, y * 0.14, sin(a) * q * 0.14)); })]), 0.032);
+/** Svansen de håller i. Den svajar mellan sina två ändar, och under flykten släpar den efter i en lång båge. */
+export function svansarna(m: Man) {
+  for (const q of m.r.svansar) svansen(m, q);
+}
+function svansen(m: Man, q: Stjarnsvans) {
+  const { vy, r, gnistor } = m, band = new Band(54, 0.95), VEM = ['skall', 'klibb'] as const, V = () => new THREE.Vector3();
+  const tofsar = VEM.map(tofs), tassar = VEM.map((v) => { const t = new THREE.Mesh(tassmarke(v, 1.3), malat); t.receiveShadow = true; return t; }), knappar = VEM.map((v) => new Handlingsknapp(v, 0.78)), pilar = VEM.map((v) => new Visare(v)), ringar = VEM.map((v) => new Ring(0.86, v, 'klick'));
+  const allt = new THREE.Group();
+  allt.add(band.m, ...tofsar, ...tassar, ...ringar.map((p) => p.g), ...knappar.map((p) => p.g), ...pilar.map((p) => p.g));
+  vy.rot.add(allt);
+  const andar = [V(), V()], slap = [V(), V()], mitt = V(), fart = V(), mal = V(), p = V(), kvar = [0, 0];
+  let kom = 0, forst = true;
+  m.efter.push(({ hundar, kam }, t, dt) => {
+    const framme = r.framme(q), plats = [q.plats(0), q.plats(1)], z = plats[0][2], v = r.v, h = v.hundar, langt = min(...h.map((a) => abs(a.z - z)));
+    kom = mot(kom, framme && !vy.film ? 1 : 0, dt, 1.6);
+    allt.visible = kom > 0.02 && langt < 46;
+    if (!allt.visible) return void (forst = true);
+    const flyger = q.f >= 0;
+    VEM.forEach((_, i) => {
+      const haller = q.tag[i] > 0, [x, y, zz] = plats[i], vill = framme && !flyger && !haller && langt < 14 && !!q.mal, pafot = hypot(h[i].x - x, h[i].z - zz) < 1.5 && abs(h[i].y - y) < 0.9 && !h[i].ombord;
+      // Änden ligger i munnen på den som håller i. Annars guppar den strax ovanför tassen i marken.
+      if (haller) hundar[i].f.gap.getWorldPosition(p);
+      else p.set(x, y + 1.15 + sin(t * 1.4 + i * 2) * 0.12, zz);
+      if (forst) andar[i].copy(p);
+      andar[i].lerp(p, min(1, dt * (haller ? 22 : 5)));
+      tofsar[i].position.copy(andar[i]);
+      tofsar[i].rotation.set(t * 0.5, t * 0.8 + i, 0);
+      tofsar[i].scale.setScalar(kom * (haller ? 0.72 : 1 + 0.08 * sin(t * 3 + i)));
+      const mark = y + 0.05;
+      tassar[i].position.set(x, mark, zz);
+      tassar[i].visible = vill;
+      ringar[i].g.position.set(x, mark + 0.01, zz);
+      ringar[i].rita(t, dt, { visa: vill, nara: pafot });
+      knappar[i].g.position.set(x, y + 2.5, zz);
+      knappar[i].rita(t, dt, vill && !pafot ? false : vill, pafot);
+      // Håller båda i: hoppa, på samma gång. Den som nyss har hoppat lyser tills vännen också hinner.
+      const bada = q.tag.every((n) => n > 0.35) && !flyger;
+      kvar[i] = q.hoppade[i] < INST.samtidigt ? 1 : 0;
+      pilar[i].g.position.set(x, y + 2.7, zz);
+      pilar[i].rita(kvar[i] ? 0 : t, dt, bada, 0);
+      pilar[i].g.scale.multiplyScalar(kvar[i] ? 1.35 : 1);
+    });
+    // Mitten släpar efter och hänger lite, och under flykten sträcks den ut bakåt.
+    const [a, b] = andar;
+    mal.addVectors(a, b).multiplyScalar(0.5);
+    mal.y += flyger ? 0.1 : -0.35 + sin(t * 1.1) * 0.12;
+    const nasta = q.mal;
+    if (flyger && nasta) {
+      const s = q.s.stopp[q.nu], l = hypot(nasta[0] - s[0], nasta[2] - s[2]) || 1;
+      (mal.x -= ((nasta[0] - s[0]) / l) * 1.5), (mal.z -= ((nasta[2] - s[2]) / l) * 1.5);
+    }
+    if (forst) mitt.copy(mal), fart.set(0, 0, 0);
+    fart.addScaledVector(p.subVectors(mal, mitt), dt * 60).multiplyScalar(Math.exp(-dt * 6));
+    mitt.addScaledVector(fart, dt);
+    // Två lösa ändar fladdrar bakom dem.
+    slap.forEach((s, i) => { p.copy(andar[i]).add(mal.set((i ? 0.55 : -0.55) + sin(t * 1.7 + i) * 0.14, flyger ? 0.1 + sin(t * 5 + i) * 0.22 : -0.15 + sin(t * 1.3 + i) * 0.1, flyger ? 1.7 : 0.4)); if (forst) s.copy(p); s.lerp(p, min(1, dt * 5)); });
+    forst = false;
+    const spand = q.tag.filter((n) => n > 0).length / 2;
+    const kurva = kurvan([slap[0], a, mitt, b, slap[1]].map((n) => n.clone()), 54);
+    kurva.forEach((n, i) => (n.y += sin(i * 0.42 - t * 3.4) * 0.07 * (1 - spand * 0.4)));
+    band.satt(kurva, (f) => (0.1 + 0.24 * sin(f * PI) + 0.05 * sin(f * 19 - t * 2)) * kom, (f) => { const c = mal2.copy(f < 0.5 ? BLATT : GULT).lerp(CITRON, klam(1 - abs(f - 0.5) * 2.1) * 0.9 + 0.1); return [c, kom * (0.55 + 0.45 * sin(f * PI))]; }, kam.position);
+    for (let i = 0; i < 16; i++) {
+      const f = (i / 16 + t * 0.03) % 1, n = kurva[floor(f * 53)], s = slump(i, 2);
+      gnistor.lagg(n.x + sin(t * 1.3 + i * 5) * 0.22, n.y + cos(t * 1.1 + i * 3) * 0.22, n.z, 0.16 + 0.16 * s, i % 3 ? CITRON : VITT, kom * (0.45 + 0.4 * sin(t * (1.4 + s) + i * 2)));
+    }
+    if (flyger) for (const [i, n] of andar.entries()) if (slump(floor(t * 60), i) > 0.45) gnistor.skicka([n.x, n.y, n.z], [(slump(floor(t * 60), i + 3) - 0.5) * 0.9, (slump(floor(t * 60), i + 5) - 0.6) * 0.8, 0.6], 0.3, slump(floor(t * 60), 8) > 0.5 ? CITRON : i ? GULT : BLATT, 1.7);
+  });
+}
+const mal2 = new THREE.Color();
+export { UPP };

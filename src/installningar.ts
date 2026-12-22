@@ -56,7 +56,7 @@ export const INST = {
     fall: { fran: -0.7, ner: 0.95, vila: 0.15, upp: 1, djup: 3.6 },
     /** Skallet som syns: ringens fart, hur länge den lever, hur stor den är och hur mycket snett man får sikta. */
     ring: { fart: 12, tid: 2.6, bort: 0.45, r: 0.45, sikta: 0.62, hojd: 0.85 },
-    /** Stenarna som svävar: hur långt efter Kåda de hänger, hur fort hon drar dem och hur nära sin plats de glider dit själva. */
+    /** Stenarna som svävar: hur långt efter Kåda de hänger, hur fort han drar dem och hur nära sin plats de glider dit själva. */
     sten: { band: 2, fart: 4.6, suger: 2.4, slapper: 5.2 },
     /** Svansen av stjärnstoff: avståndet mellan hundarna, det lilla hoppet när bara en hoppar och hur fort de flyger ihop. */
     svans: { isar: 1.2, ensam: 0.8, ensamHojd: 0.9, fart: 7.6, minst: 1.5 },

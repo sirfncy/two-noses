@@ -5,8 +5,8 @@ import type { Kroppen } from './tillagg';
 import type { HundLage } from './varld';
 
 /**
- * Skallet blir en bro. Kåda ställer sig vid kanten med svansen beredd, och när Echos ring kommer hakar hon i den och följer med över kratern.
- * Efter dem dras ett band av ljus. Så länge hon håller i på andra sidan är det spänt, och då kan Echo springa över. Sedan sitter det kvar.
+ * Skallet blir en bro. Kåda ställer sig vid kanten med svansen beredd, och när Echos ring kommer hakar han i den och följer med över kratern.
+ * Efter dem dras ett band av ljus. Så länge han håller i på andra sidan är det spänt, och då kan Echo springa över. Sedan sitter det kvar.
  */
 const { rymd: { bro: B }, steg: DT } = INST;
 export interface Brodata { id: string; x: number; /** Kanterna: den nära och den bortre. */ z: [number, number]; b: number }
@@ -26,11 +26,11 @@ export class Skallbro {
     this.kropp = r.bygg.block({ x: d.x, topp: 0, z: (d.z[0] + d.z[1]) / 2, b: d.b, h: 0.3, d: d.z[0] - d.z[1] + 0.6, typ: 'bro' });
     this.kropp.form.setEnabled(this.lage === 'klar');
   }
-  /** Var Kåda står: vid den nära kanten, och vid den bortre när hon är över. */
+  /** Var Kåda står: vid den nära kanten, och vid den bortre när han är över. */
   plats(bort = this.lage !== 'tom'): [number, number] {
     return [this.d.x, bort ? this.d.z[1] - 1.5 : this.d.z[0] + 1.1];
   }
-  /** Är hon beredd vid kanten, med svansen ut? */
+  /** Är han beredd vid kanten, med svansen ut? */
   get beredd() {
     const h = this.r.v.hundar[this.r.kada], [x, z] = this.plats(false);
     return this.lage === 'tom' && h.hallerFormaga && h.paMarken && !h.ombord && Math.hypot(h.x - x, h.z - z) < 1.5;
@@ -41,7 +41,7 @@ export class Skallbro {
   grepp() {
     return this.lage === 'slak' ? [{ id: this.d.id, x: this.d.x, z: this.d.z[1] + 0.1, r: 0.3 }] : [];
   }
-  /** Kommer ringen förbi henne medan hon är beredd hakar hon i. */
+  /** Kommer ringen förbi honom medan han är beredd hakar han i. */
   fanga(q: Skallring, pa: boolean) {
     if (!this.beredd) return false;
     const h = this.r.v.hundar[this.r.kada];
@@ -69,7 +69,7 @@ export class Skallbro {
     if (f < 1) return true;
     this.lage = 'slak';
     Object.assign(h, { ombord: '', x, y: 0, z, vy: 0, paMarken: true });
-    // Den som håller knappen inne på Liten tass släpper den när hon landar, så grips bandet på en gång.
+    // Den som håller knappen inne på Liten tass släpper den när han landar, så grips bandet på en gång.
     if (this.r.v.vaxla[this.r.kada]) this.r.bygg.knapp(this.r.kada, { x: 0, z: 0, hopp: 0, formaga: 1, hallerFormaga: false });
     this.r.bygg.hand('rymd:over', x, 0, z, this.r.kada);
     return true;

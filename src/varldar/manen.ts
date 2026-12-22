@@ -150,7 +150,7 @@ const overBron = (v: Varld, h: H): Mal => { const { x, z } = v.hundar[h], [nara,
 const moment: Moment[] = [
   vidare('landningen', 0, -13, -17.4), vidare('kratern', 0, -25, -30.6),
   {
-    // Echo skrämmer varelsen så att det blåser upp Kåda på klippan. Hon drar ner hissen till Echo och släpper den när han står på den.
+    // Echo skrämmer varelsen så att det blåser upp Kåda på klippan. Han drar ner hissen till Echo och släpper den när han står på den.
     id: 'klippan', scen: 0, z: -41, klar: (v) => v.hundar.every((h, i) => uppe(v, i as H) || h.z < KLIPPAN.slut + 0.5),
     skall: (v) => {
       const k = v.hundar[KADA], q = regler(v).sten('hissen'), pa = q.under(v.hundar[ECHO]);
@@ -170,7 +170,7 @@ const moment: Moment[] = [
   svans('svansen2', 0, { extra: true, z: -56, klar: (v) => v.ben.has(0) || !regler(v).vakna.has('lyktan') }),
   svans('svansen', 0),
   {
-    // Kåda står beredd vid kanten och följer med skallet över. Så länge hon håller i kan Echo springa på bandet efter dem.
+    // Kåda står beredd vid kanten och följer med skallet över. Så länge han håller i kan Echo springa på bandet efter dem.
     id: 'bron', scen: 1, z: -122, klar: (v) => over(v, -136.7),
     skall: (v) => { const b = regler(v).bro; return b.lage === 'tom' ? { x: 0, z: -117.6, nara: 0.4 } : b.spand > 0.7 ? overBron(v, ECHO) : { x: 0, z: -121.2, nara: 0.3 }; },
     klibb: (v) => { const b = regler(v).bro, [x, z] = b.plats(); return b.lage === 'klar' ? overBron(v, KADA) : { x, z, gor: 'hall', nara: b.lage === 'tom' ? 0.35 : 1.3 }; },

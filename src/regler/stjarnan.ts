@@ -7,7 +7,7 @@ import type { HundLage } from './varld';
 
 /**
  * Den fallna stjärnan i den djupa kratern. Den är trumpen och vänder sig bort från Echo, så skallet når bara fram om det kommer från andra hållet.
- * Tre väckningar: ett studs mot stenen som Kåda håller, ett varv längs kraterns vägg när hon täpper till gluggen, och uppifrån via stenen som hon drar ner.
+ * Tre väckningar: ett studs mot stenen som Kåda håller, ett varv längs kraterns vägg när han täpper till gluggen, och uppifrån via stenen som han drar ner.
  * Sedan stiger den och tar med sig hundarna i svansen av stjärnstoff. De hänger under den som en pendel.
  */
 const { rymd: I, steg: DT } = INST, S = I.stjarna, R = I.ring;

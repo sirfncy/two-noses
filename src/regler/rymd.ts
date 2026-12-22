@@ -72,6 +72,8 @@ export class Rymd implements Tillagg {
   readonly bars: [boolean, boolean] = [false, false];
   readonly echo: H;
   readonly kada: H;
+  /** Antal steg sedan start, så att bilden kan räkna ut mellanlägena. */
+  antal = 0;
   private simkvar: [number, number] = [0, 0];
   private trygg: [P3, P3] = [[0, 0, 0], [0, 0, 0]];
   private ringNr = 0;
@@ -176,7 +178,7 @@ export class Rymd implements Tillagg {
     (h.x += m.x), (h.z += m.z), (h.y += m.y);
     h.paMarken = true;
   }
-  /** Kåda går med stenen på släp. Står hon stilla vänder hon rumpan mot den. */
+  /** Kåda går med stenen på släp. Står han stilla vänder han rumpan mot den. */
   private dra(h: HundLage, i: H, s: Styrning) {
     const q = this.sten(h.fast);
     this.bygg.knapp(i, s);
@@ -190,7 +192,7 @@ export class Rymd implements Tillagg {
     const langst = q.s.ballong ? 4.5 : INST.forma.radie - 0.3, ut = (mx * dx + mz * dz) / d;
     if (d > langst && ut > 0) (mx -= (dx / d) * ut), (mz -= (dz / d) * ut);
     this.ga(h, i, mx, mz);
-    // Stenen som glider på plats knuffar henne mjukt åt sidan i stället för att gå igenom henne.
+    // Stenen som glider på plats knuffar honom mjukt åt sidan i stället för att gå igenom honom.
     const trangt = q.s.ballong ? 0 : q.s.r + this.v.typer[i].kropp.radie + 0.12 - Math.hypot(h.x - q.x, h.z - q.z);
     if (trangt > 0) {
       const p = this.bygg.glid(i, (dx / d) * Math.min(trangt, 6 * DT), 0, (dz / d) * Math.min(trangt, 6 * DT));
@@ -364,6 +366,7 @@ export class Rymd implements Tillagg {
 
   steg(styr: readonly [Styrning, Styrning]) {
     const { hand, framsteg } = this.bygg;
+    this.antal++;
     this.blaset();
     for (const q of this.stenar) q.steg(this.v, this.kada, q.s.nar === undefined ? null : this.stjarnan.inne);
     for (const q of this.svansar) q.steg(this.v, hand, framsteg);
@@ -468,7 +471,7 @@ export class Rymd implements Tillagg {
   private slapa(h: HundLage, q: Svavsten, s: Styrning): Styrning {
     const ut = { ...s, hallerFormaga: true }, echo = this.v.hundar[this.echo];
     if (!this.gar(q) || (q.s.fjadrar && this.vakna.size > 0) || (q.s.id === this.d.hangben.sten && this.v.ben.has(this.d.hangben.nr))) return { ...STILLA };
-    // Hissen släpper hon när vännen står på den, eller redan är uppe.
+    // Hissen släpper han när vännen står på den, eller redan är uppe.
     if (q.s.hiss && (q.under(echo) || (echo.paMarken && echo.y > 2))) return { ...STILLA };
     const mal = q.s.ballong || q.sitter ? null : q.s.sta;
     if (!mal) return ut;

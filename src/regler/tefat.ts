@@ -6,7 +6,7 @@ import type { HundLage } from './varld';
 
 /**
  * Tefatet: en rund månsten som svävar. Echo sitter baklänges och är motorn, för varje skall knuffar det framåt.
- * Kåda håller fast det med svansen, så att det inte far hem igen, och styr med spaken. Släpper hon glider det tillbaka.
+ * Kåda håller fast det med svansen, så att det inte far hem igen, och styr med spaken. Släpper han glider det tillbaka.
  */
 const { rymd: { tefat: I }, steg: DT } = INST;
 export interface Tefatdata {
