@@ -11,6 +11,7 @@ import { slaIhop, STILLA, type Styrning } from '../regler/styrning';
 import { Varld, type HundLage, type Sparat } from '../regler/varld';
 import { KAPITEL, kapitel, nastaKapitel, TITLAR } from '../varldar';
 import { yta } from '../varldar/yta';
+import { Fabriksresan } from './fabriksresan';
 import { KAPITELVYER } from './kapitelvy';
 import { ljud, spelaHandelse } from './ljud';
 import { loggahundar } from './logga';
@@ -135,6 +136,7 @@ type Namn = Pick<Bana, 'nr' | 'namn'>;
 /** Scenen före varje kapitel. Det första har öppningen i stället. */
 const RESOR: Record<string, new (k: typeof HUNDAR, varld: Varld, vy: Vy) => Resa> = {
   'Kapitel 2': Resan,
+  'Kapitel 5': Fabriksresan,
 };
 type Lage = 'start' | 'oppning' | 'spel' | 'resa';
 let lage: Lage = provyta ? 'spel' : 'start';
@@ -557,7 +559,7 @@ void (async () => {
   fortsatt.onclick = () => koppla(efter);
   // Ett kort med titel för varje kapitel. De som inte är byggda än har ett hänglås. Senare ska ett kapitel vara låst tills man har klarat det en gång.
   const kort = TITLAR.map((titel, i) => {
-    const k = KAPITEL[i] as Bana | undefined, q: HTMLElement = document.createElement(k ? 'button' : 'div');
+    const k = KAPITEL.find((b) => b.nr === `Kapitel ${i + 1}`), q: HTMLElement = document.createElement(k ? 'button' : 'div');
     q.className = k ? 'tra' : 'tra last';
     q.style.setProperty('--i', String(i));
     q.innerHTML = `${k ? `<img src="${KORT[`./kapitel/${k.id}.jpg`]}" alt="">` : lasBild}<span class="nr bricka">Kapitel ${i + 1}</span><b>${titel}</b>${k ? `<i class="spela">${spelaBild}</i>` : ''}`;
@@ -566,7 +568,7 @@ void (async () => {
     else q.role = 'group';
     return q;
   });
-  const oppna = kort.slice(0, KAPITEL.length), rutnat = el('kapitel').querySelector<HTMLElement>('.kort')!;
+  const oppna = kort.filter((q) => q.tagName === 'BUTTON'), rutnat = el('kapitel').querySelector<HTMLElement>('.kort')!;
   let senast = oppna[0];
   rutnat.append(...kort);
   // Pilarna går mellan korten, fyra i varje rad.

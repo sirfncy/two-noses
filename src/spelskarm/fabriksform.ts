@@ -164,6 +164,8 @@ export class Skara {
     }
     this.m.frustumCulled = false;
     if (this.k) this.k.frustumCulled = false;
+    // Syns först när någon har lagt ut dem. Annars ligger alla i en hög mitt i banan.
+    this.g.visible = false;
     vy.rot.add(this.g);
   }
   borja() {

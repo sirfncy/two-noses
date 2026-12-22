@@ -93,6 +93,25 @@ function stallning({ x, b, fran: [z0, y0], till: [z1, y1], slag }: Matta, nr: nu
   return ut;
 }
 
+/** Hjulen på sidan av banden snurrar när bandet går. */
+const hjulform = () => virvel(0.52, 0.2, { rander: 3, vrid: 1.4 }).rotateY(P / 2);
+/** Ett ensamt band som någon annan rullar: det som tar hundarna in i fabriken. */
+export function ettBand(m: Omit<Matta, 'slag'>) {
+  const u = { gatt: { value: new Array<number>(MAX).fill(0) }, hall: { value: new Array<number>(MAX).fill(1) } }, hel: Matta = { ...m, slag: 'band' }, yta = new THREE.Mesh(mattform(hel, 0), rullfarg(u)), g = new THREE.Group();
+  yta.receiveShadow = true;
+  g.add(yta, sak(ihop(stallning(hel, 0)), 0.05));
+  const hjul = new Skara({ rot: g }, hjulform(), 4, { kant: 0.035 });
+  return {
+    g,
+    rulla: (gatt: number) => {
+      u.gatt.value[0] = gatt % (PILAR * 60);
+      hjul.borja();
+      for (const s of [-1, 1]) for (const [z, y] of [m.fran, m.till]) hjul.satt(m.x + s * (m.b / 2 + 0.2), y - 0.28, z + (z === m.fran[0] ? -0.5 : 0.5), [-gatt / 0.5, 0, 0]);
+      hjul.klar();
+    },
+  };
+}
+
 /** Glasyrmaskinen: en rund, glad maskin som står grensle över bandet. Godiset ryms under den, men ingen hund. */
 function bommaskin(x: number, z: number, b: number, nr: number): G[] {
   const h = 1.75, r = b / 2 + 0.24, f = nr % 2 ? ['#8fdcc0', '#6fcaa9'] : ['#c5a4f5', '#a986e6'];
@@ -124,8 +143,7 @@ export function bandvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     pensel.stort((b.fran[0] + b.till[0]) / 2, ...stallning(alla[i], i));
     if (b.bom !== undefined) pensel.stort(b.bom, ...bommaskin(b.x, b.bom, b.b, i));
   });
-  // Hjulen på sidan snurrar med bandet.
-  const hjul = new Skara(vy, virvel(0.52, 0.2, { rander: 3, vrid: 1.4 }).rotateY(P / 2), 14, { kant: 0.035 });
+  const hjul = new Skara(vy, hjulform(), 14, { kant: 0.035 });
   const gods: Gods[] = [], sorter = [karamell(0.27, [TON.rosamork, '#ffd3df']), pa(geleform('stjarna', 0.42, 0.42), 0, 0.2, 0, [-P / 2 + 0.25, 0, 0]), pa(benform('#d08a4c'), 0, 0.17, 0, [-P / 2, 0, 0], [0.8, 0.8, 0.8]), pa(gele(0.34, 0.4, '#b48cf2', 14), 0, 0, 0)];
   const varor = sorter.map((g) => new Skara(vy, g, 9, { kant: 0.03 }));
   f.data.band.forEach((b, i) => {

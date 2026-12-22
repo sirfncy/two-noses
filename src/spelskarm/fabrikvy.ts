@@ -6,6 +6,7 @@ import { degrumsvy, Superring } from './degrumsvy';
 import { bandvy, framsidor, lopbandvy, reglagevy, skopvy } from './fabriksband';
 import { hallen } from './fabrikshall';
 import { kajvy, kassen } from './fabrikskaj';
+import { intagsvy } from './fabriksintag';
 import { fabrikshandelse } from './fabriksljud';
 import type { Kapitelvy } from './kapitelvy';
 import { prylvy, trampolin } from './fabriksprylar';
@@ -32,6 +33,7 @@ export const fabrikvy: Kapitelvy = {
     prylvy(vy, b, f, pensel);
     kajvy(vy, f, pensel);
     kladdvy(vy, f);
+    intagsvy(vy);
     ring = new Superring(vy);
   },
   block: (_vy: Varldsvy, _q: Block) => true,

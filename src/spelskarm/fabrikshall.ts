@@ -153,13 +153,13 @@ function pryl(sort: Pryl['sort'], r: number, h: number, nr: number): { stort: G[
 const lykta = (sida: number, H = 3.7): G[] => [svarv([[0, 0], [0.42, 0], [0.44, 0.1], [0.28, 0.24], [0, 0.26]], TON.gradde, 16), polkaror([[0, 0.1, 0], [0, H * 0.5, 0], [0, H - 0.5, 0], [-sida * 0.18, H - 0.06, 0], [-sida * 0.62, H + 0.12, 0], [-sida * 1.02, H - 0.1, 0], [-sida * 1.14, H - 0.46, 0]], 0.13, { sidor: 10, steg: 0.26 }), pa(cyl(0.12, 0.2, 0.14, TON.rod, 12), -sida * 1.14, H - 0.62, 0), pa(boll(0.3, '#fff3c0', 14), -sida * 1.14, H - 0.92, 0)];
 
 /** Stora maskiner som står i skumgodiset utanför golvet. Bara för ögat. */
-const silo = (r: number, h: number, f: string, ljus: string, nr: number): G[] => [
+export const silo = (r: number, h: number, f: string, ljus: string, nr: number): G[] => [
   svarv([[0, -1.6], [r * 1.12, -1.6], [r * 1.12, 0.3], [r, 0.5], ...Array.from({ length: 9 }, (_, i): [number, number][] => [[r, 0.5 + (h - 1.4) * ((i + 0.02) / 9)], [r, 0.5 + (h - 1.4) * ((i + 0.98) / 9)]]).flat(), [r * 0.96, h - 0.5], [r * 0.72, h + 0.25], [r * 0.3, h + 0.66], [0, h + 0.72]], (_x, y) => (y < 0.42 ? TON.rosamork : y > h - 0.75 ? TON.rod : Math.floor(((y - 0.5) / (h - 1.4)) * 9 + 0.001) % 2 ? ljus : f), 28),
   pa(fonster(r * 0.36), 0, h * 0.46, r * 0.98), pa(boll(r * 0.17, TON.gradde, 10), 0, h + 0.8, 0), ...[0.3, 0.72].map((y) => pa(ring(r * 1.02, 0.09, TON.gradde), 0, h * y, 0, [P / 2, 0, 0])),
   kragror([[r * 0.8, h * 0.8, 0.2], [r * 1.5, h * 0.84, 0.3], [r * 1.75, h * 0.5, 0.4], [r * 1.7, -1.5, 0.4]], r * 0.17, nr % 2 ? '#ffd257' : TON.gron, nr % 2 ? '#e8a91c' : TON.gronmork, { sidor: 9, var_: 2 }),
 ];
 /** En kopparkittel där det kokar karamell. */
-const kittel = (r: number, f: string, nr: number): G[] => [
+export const kittel = (r: number, f: string, nr: number): G[] => [
   svarv([[0, -1.6], [r * 0.5, -1.6], [r * 0.56, -0.2], [r * 0.92, 0.5], [r * 1.04, 1.5], [r, 2.5], [r * 1.12, 2.62], [r * 1.12, 2.86], [r * 0.98, 2.9], [r * 0.93, 2.6], [0, 2.58]], (x, y, z) => (y > 2.5 && Math.hypot(x, z) < r * 0.95 ? f : y > 2.58 ? TON.gradde : y < 0 ? TON.plommonljus : '#e8956b'), 30),
   ...Array.from({ length: 7 }, (_, i) => { const a = i * 2.3 + nr, q = r * (0.25 + slump(i, nr) * 0.5); return pa(boll(r * (0.1 + slump(i, nr + 2) * 0.09), f, 10), Math.cos(a) * q, 2.6, Math.sin(a) * q, [0, 0, 0], [1, 0.55, 1]); }),
   ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => pa(boll(0.09, TON.gradde, 6), Math.sin(i * 0.785) * r * 1.03, 1.95, Math.cos(i * 0.785) * r * 1.03)),
