@@ -3,7 +3,7 @@ import type { Bana, Block } from '../regler/bana';
 import type { Rymd } from '../regler/rymd';
 import type { Varld } from '../regler/varld';
 import { INST } from '../installningar';
-import { KLIPPAN, KRATERN, MELLAN, RINGEN } from '../varldar/manen';
+import { KLIPPAN, KRATERN, MELLAN, RAKET, RINGEN } from '../varldar/manen';
 import { ihop, kantad, pa, sak, slump } from './former';
 import { doften, type Doftvyn } from './doftvy';
 import type { Bilden, Kapitelvy } from './kapitelvy';
@@ -13,6 +13,7 @@ import { manfarg, Manmark, type Krater } from './manmark';
 import { nat, smalt, type Falt } from './mjuk';
 import { bron, ljusstenarna, tefatet } from './overfart';
 import { planeten } from './planetvy';
+import { Raket } from './raket';
 import { Gnistor, klam, Lampa, malad, manssten, manton, mellan, mjuk, type Man } from './rymdform';
 import { Jorden, stjarnor, stjarnstraket } from './rymdhimmel';
 import { rymdljud, snark } from './rymdljud';
@@ -59,10 +60,12 @@ function kulle(r: number, h: number, nr: number): G {
   return malad(nat(falt, [[-r * 1.75, -h - 0.6, -r * 1.75], [r * 1.75, 0.4, r * 1.75]], 0.17), (x, y, z) => { const a = hypot(x, z) / r; return manton(y > -0.2 ? (a > 0.66 ? -0.6 : 1.1) : -0.1 - (y / h) * 1.05, x, y, z, new THREE.Color()); });
 }
 
-const vyer = new WeakMap<Varldsvy, Man>(), dofter = new WeakMap<Varldsvy, Doftvyn>(), avtryck = new WeakMap<Varldsvy, Avtryck>();
+const vyer = new WeakMap<Varldsvy, Man>(), dofter = new WeakMap<Varldsvy, Doftvyn>(), avtryck = new WeakMap<Varldsvy, Avtryck>(), raketer = new WeakMap<Varldsvy, Raket>();
 /** Muggen i den värld som byggdes senast. Den hämtas av `sak`, strax efter att marken är klar. */
 let muggen: THREE.Object3D;
 export const manen = (vy: Varldsvy) => vyer.get(vy)!;
+/** Raketen i kapitlet, som scenen före landar med. */
+export const raketen = (vy: Varldsvy) => raketer.get(vy)!;
 
 function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
   const r = vy.v.egna as Rymd, mark = new Manmark(b, KRATRAR), m: Man = { vy, r, mark, gnistor: new Gnistor(), stoft: new Stoft(), lampa: new Lampa(), efter: [] };
@@ -99,6 +102,12 @@ function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
     const q = b.godis[n];
     return [q.x, q.y, q.z];
   };
+  // Raketen som de kom med står kvar, med luckan öppen och ljuset tänt.
+  const raket = new Raket();
+  raketer.set(vy, raket);
+  raket.g.rotation.y = RAKET.vinkel;
+  raket.rita(0, { oppen: 1 });
+  vy.lagg(raket.g, RAKET.x, 0, RAKET.z);
   const spar = new Avtryck(mark, m.stoft);
   avtryck.set(vy, spar);
   // Det som i andra kapitel är små bollar som faller är här stoft och glitter som svävar iväg.

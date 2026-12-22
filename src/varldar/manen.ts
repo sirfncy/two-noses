@@ -12,7 +12,7 @@ import { BREDD, mark, over, rad, vid, type H } from './delar';
  */
 const { rymd: I } = INST;
 /** Raketen som de kom i. Den står kvar bredvid vägen. */
-export const RAKET = { x: -5.6, z: -2.4, r: 1.05 };
+export const RAKET = { x: -5.6, z: -2.4, r: 1.05, vinkel: 0.62 };
 /** Flaggan med tassen, på andra sidan vägen. */
 export const FLAGGAN = { x: 5.6, z: -7.2 };
 /** Kratrarna som går tvärs över vägen: fram- och bakkanten. */

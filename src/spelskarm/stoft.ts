@@ -5,17 +5,21 @@ import type { Manmark } from './manmark';
 
 /** Månens stoft: puffarna som blir hängande i luften, och avtrycken som tassarna lämnar efter sig. */
 const { sin, cos, exp, hypot, atan2, min, PI } = Math;
-const N = 130;
 interface Puff { p: THREE.Vector3; v: THREE.Vector3; t: number; liv: number; s: number }
 
 /** Stoftet väger nästan ingenting. Det far iväg, saktar in och hänger kvar medan det löses upp. Allt ritas i ett enda anrop. */
 export class Stoft {
   readonly m: THREE.InstancedMesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
-  private alla: Puff[] = Array.from({ length: N }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), t: 9, liv: 1, s: 0 }));
-  private fas = new THREE.InstancedBufferAttribute(new Float32Array(N * 2), 2);
-  private farg = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3);
+  private alla: Puff[];
+  private fas: THREE.InstancedBufferAttribute;
+  private farg: THREE.InstancedBufferAttribute;
   private n = 0;
-  constructor() {
+  /** Hur fort det faller. Snö väger lite, och stoftet på månen ingenting alls. */
+  fall = 0;
+  constructor(antal = 130) {
+    this.alla = Array.from({ length: antal }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), t: 9, liv: 1, s: 0 }));
+    this.fas = new THREE.InstancedBufferAttribute(new Float32Array(antal * 2), 2);
+    this.farg = new THREE.InstancedBufferAttribute(new Float32Array(antal * 3), 3);
     const g = new THREE.PlaneGeometry(2, 2);
     g.setAttribute('fas', this.fas).setAttribute('ton', this.farg);
     this.m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({
@@ -35,12 +39,12 @@ float ljus=smoothstep(-.6,.65,vP.y-vP.x*.4+(hal-.5)*.6);
 gl_FragColor=vec4(mix(mix(vT*vec3(.7,.69,.82),vT,ljus),df,smoothstep(dn,dl,vD)),a*.8);
 #include <colorspace_fragment>
 }`,
-    }), N);
+    }), antal);
     this.m.frustumCulled = false;
     this.m.renderOrder = 3;
   }
   puff(p: THREE.Vector3, v: readonly [number, number, number], s: number, liv: number, farg: string) {
-    const i = this.n++ % N, q = this.alla[i];
+    const i = this.n++ % this.alla.length, q = this.alla[i];
     Object.assign(q, { t: 0, liv: liv * 1.7, s: s * 1.4 });
     q.p.copy(p);
     q.v.set(...v);
@@ -55,12 +59,17 @@ gl_FragColor=vec4(mix(mix(vT*vec3(.7,.69,.82),vT,ljus),df,smoothstep(dn,dl,vD)),
       this.puff(PUNKT.set(x + sin(v) * r, y + s * 0.35, z + cos(v) * r), [sin(v) * fart * k, 0.25 * fart * (1.2 - k * 0.6), cos(v) * fart * k], s * k, liv * k, farg);
     }
   }
+  /** Allt försvinner på en gång, när bilden byts. */
+  tom() {
+    for (const q of this.alla) q.t = q.liv;
+  }
   steg(dt: number) {
     this.m.visible = this.alla.some((q) => q.t < q.liv);
     if (!this.m.visible) return;
     const broms = exp(-dt * 2.1);
     this.alla.forEach((q, i) => {
       q.t += dt;
+      q.v.y -= this.fall * dt;
       q.p.addScaledVector(q.v, dt);
       q.v.multiplyScalar(broms);
       const f = min(1, q.t / q.liv), s = f < 1 ? q.s * (0.4 + 0.75 * (1 - exp(-7 * f)) + 0.15 * f) : 0;

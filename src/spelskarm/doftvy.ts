@@ -22,7 +22,7 @@ const MUGG = 0.78, SKALA = 1.35 * MUGG;
 
 // ---------- Hundarnas ställningar ----------
 /** Bakdelen på marken och framtassarna kvar. Läggs på när hunden redan har fått sin vanliga hållning. */
-export function sitter({ f }: Hund, s: number) {
+export function sitter({ f }: Pick<Hund, 'f'>, s: number) {
   if (s <= 0) return;
   f.kropp.rotation.x -= 0.5 * s;
   f.kropp.position.y += 0.03 * s;

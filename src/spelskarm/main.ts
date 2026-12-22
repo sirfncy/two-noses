@@ -15,6 +15,7 @@ import { KAPITELVYER } from './kapitelvy';
 import { spelaHandelse } from './handelseljud';
 import { ljud } from './ljud';
 import { loggahundar } from './logga';
+import { Raketresan } from './manresa';
 import { Oppning } from './oppning';
 import { Resan } from './resan';
 import { hamta, spara } from './sparning';
@@ -136,6 +137,7 @@ type Namn = Pick<Bana, 'nr' | 'namn'>;
 /** Scenen före varje kapitel. Det första har öppningen i stället. */
 const RESOR: Record<string, new (k: typeof HUNDAR, varld: Varld, vy: Vy) => Resa> = {
   'Kapitel 2': Resan,
+  'Kapitel 7': Raketresan,
 };
 type Lage = 'start' | 'oppning' | 'spel' | 'resa';
 let lage: Lage = provyta ? 'spel' : 'start';
@@ -436,7 +438,7 @@ function varv(t: number) {
   if (!provyta) {
     // Inne i hallen hörs musiken dovt, och den slår ut i full styrka när kameran flyger genom luckan. Den sänks när resan börjar och tar fart igen när traktorn gör det.
     const inne = lage === 'oppning' && !oppning?.flyger;
-    ljud.musik(!framme ? STARTMUSIK : inne ? 0.6 : paus || (resa && !resa.kor) ? 0.3 : KAPITELVYER[varld.bana.miljo]?.musik?.(varld) ?? 1, framme && inne);
+    ljud.musik(!framme ? STARTMUSIK : inne ? 0.6 : paus ? 0.3 : resa && !resa.kor ? resa.musik ?? 0.3 : KAPITELVYER[varld.bana.miljo]?.musik?.(varld) ?? 1, framme && inne);
     ljud.miljo(bana.miljo, framme && !inne && !paus && !laddar);
   }
 
