@@ -33,6 +33,8 @@ export class Lyktmaneter {
     this.sken.frustumCulled = false;
     this.sken.renderOrder = 3;
     for (let i = 0; i < n; i++) this.sken.setColorAt(i, c.setScalar(0));
+    // Gömda tills ubåten är på väg upp.
+    this.klocka.g.visible = this.sken.visible = false;
     vy.rot.add(this.klocka.g, this.sken);
     this.tand = u.lyktor.map((q) => +(q >= 1));
     this.upp = u.lyktor.map((q) => (q >= 1 ? 99 : 0));
@@ -102,6 +104,7 @@ export class Valen {
     this.stjart = new THREE.Group();
     this.stjart.add(del(samman([pa(flik(), 0, 0, 0, [0, -P / 2, 0]), pa(flik().applyMatrix4(new THREE.Matrix4()), 0, 0, 0, [P, P / 2, 0])])));
     this.g.add(this.kropp.g, this.oga, ...this.fenor, this.stjart);
+    this.g.visible = false;
     rot.add(this.g);
   }
   rita(t: number) {

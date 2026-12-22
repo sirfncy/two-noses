@@ -140,24 +140,45 @@ float nara=1.-smoothstep(16.,44.,d);f=mix(df*1.12,f,nara);gl_FragColor=vec4(f,.9
 }`,
 });
 
-/** Skummet som sköljer över bilden när ubåten bryter igenom ytan. Bakom det byts havet mot viken. */
+/** Skummet som sköljer över bilden när den går genom ytan. Bakom det byts vattnet mot det som finns på andra sidan. */
 const skoljet = () => new THREE.ShaderMaterial({
-  transparent: true, depthTest: false, depthWrite: false, uniforms: { tid: tiden, f: { value: 0 }, form: { value: 1.78 } },
+  transparent: true, depthTest: false, depthWrite: false, uniforms: { tid: tiden, f: { value: 0 }, form: { value: 1.78 }, ner: { value: 0 } },
   vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader: `${BRUS}uniform float tid,f,form;varying vec2 vU;
-// f går från 0 till 1 medan skummet stiger, och från 1 till 2 medan det rinner av.
-void main(){vec2 p=vec2(vU.x*form,vU.y);float n=n3(vec3(p*3.2,tid*.7))*.6+n3(vec3(p*8.,tid*1.1+3.))*.4,topp=f<1.?-.35+f*1.75+(n-.5)*.45:9.;
-float under=smoothstep(topp,topp-.03,vU.y),rinn=f>1.?(f-1.)*1.9-.35+(n3(vec3(p.x*5.,2.,tid*.2))-.5)*.7+(n-.5)*.25:-9.;
-float kvar=under*smoothstep(1.-rinn-.02,1.-rinn-.06,vU.y);
+  fragmentShader: `${BRUS}uniform float tid,f,form,ner;varying vec2 vU;
+// f går från 0 till 1 medan skummet stiger, och från 1 till 2 medan det rinner av, eller bubblar bort uppåt om bilden är på väg ner.
+void main(){vec2 p=vec2(vU.x*form,vU.y);float n=n3(vec3(p*3.2,tid*.7))*.6+n3(vec3(p*8.,tid*1.1+3.))*.4,topp=f<1.?-.35+f*1.75+(n-.5)*.45:9.,yy=mix(vU.y,1.-vU.y,ner);
+float under=smoothstep(topp,topp-.03,vU.y),rinn=f>1.?(f-1.)*2.1-.25-.17*sqrt(abs(sin(p.x*4.6+sin(p.x*1.9+1.)*1.2)))-.06*sqrt(abs(sin(p.x*13.+sin(p.x*4.)*1.5-tid*.5))):-9.;
+float kvar=under*smoothstep(1.-rinn-.02,1.-rinn-.06,yy);
 if(kvar<.01)discard;
-float bubb=0.;for(int i=0;i<2;i++){vec2 q=p*(i==0?9.:17.)+vec2(0.,tid*(i==0?1.2:.8)*(f<1.?-1.:1.));vec2 c=floor(q),u=fract(q)-.5;float s=h3(vec3(c,float(i)*7.));u+=(vec2(h3(vec3(c,3.)),h3(vec3(c,5.)))-.5)*.4;bubb=max(bubb,smoothstep(.045,.0,abs(length(u)-.1-.2*s))*step(.4,s));}
+float bubb=0.;for(int i=0;i<2;i++){vec2 q=p*(i==0?9.:17.)+vec2(0.,tid*(i==0?1.2:.8)*(f<1.||ner>.5?-1.:1.));vec2 c=floor(q),u=fract(q)-.5;float s=h3(vec3(c,float(i)*7.));u+=(vec2(h3(vec3(c,3.)),h3(vec3(c,5.)))-.5)*.4;bubb=max(bubb,smoothstep(.045,.0,abs(length(u)-.1-.2*s))*step(.4,s));}
 vec3 farg=mix(${glsl('#bff3f0')},vec3(1.),smoothstep(.3,.65,n));farg=mix(farg,${glsl('#7fdfe6')},bubb*.55);
 // En mörkare rand ytterst, som linjen runt allt annat.
-float kant=f<1.?smoothstep(topp-.05,topp-.012,vU.y):smoothstep(1.-rinn-.085,1.-rinn-.06,vU.y);farg=mix(farg,${glsl('#3fbfd0')},kant*.8);
+float kant=f<1.?smoothstep(topp-.05,topp-.012,vU.y):smoothstep(1.-rinn-.085,1.-rinn-.06,yy);farg=mix(farg,${glsl('#3fbfd0')},kant*.8);
 gl_FragColor=vec4(farg,kvar);
 #include <colorspace_fragment>
 }`,
 });
+/** Skölj över bilden: börja, låt det stiga, byt det som finns bakom när det täcker och låt det försvinna igen. */
+export class Skolj {
+  readonly m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), skoljet());
+  /** 0 till 1 medan skummet stiger och 1 till 2,2 medan det försvinner. */
+  f = 9;
+  /** ner är sant när bilden är på väg ner under ytan. */
+  constructor(ner = false) {
+    this.m.frustumCulled = false;
+    this.m.renderOrder = 50;
+    this.m.visible = false;
+    this.m.material.uniforms.ner.value = +ner;
+  }
+  /** form är hur bred bilden är mot sin höjd. Svarar sant när skummet har täckt hela bilden. */
+  rita(dt: number, form: number) {
+    if (this.f <= 2.2) this.f += dt / (this.f < 1 ? 0.3 : 0.85);
+    this.m.visible = this.f < 2.2;
+    this.m.material.uniforms.f.value = this.f;
+    this.m.material.uniforms.form.value = form;
+    return this.f >= 1;
+  }
+}
 
 /** Viken ovanför ytan. Den syns först när ubåten har brutit igenom, eller när man börjar vid den sista skålen. */
 export class Ytan {
@@ -165,19 +186,19 @@ export class Ytan {
   ovan = 0;
   private g = new THREE.Group();
   private under: THREE.Mesh;
+  private bank = banken();
   private fjarran = fjarran();
   private fabrik = fabriken();
   private puffar: THREE.InstancedMesh;
-  private skolj: THREE.Mesh;
+  private skolj = new Skolj();
   private bat: THREE.Object3D;
-  private f = 9;
   private dis = new THREE.Color();
   private solfarg: { sol: THREE.Color; styrka: number; himmel: THREE.Color; mark: THREE.Color; luft: number } | null = null;
 
   constructor(vy: Varldsvy, private hav: Havet, bat: THREE.Object3D) {
     const stenar: [number, number, number][] = [[-9.4, -288.4, 1.25], [-11.6, -290.6, 0.8], [11.2, -300.2, 1.5], [13.4, -297.6, 0.9], [-8.6, -305.8, 1.15], [8.6, -287, 0.7]];
     // Banken syns både underifrån och ovanifrån.
-    vy.rot.add(banken());
+    vy.rot.add(this.bank);
     const vatten = new THREE.Mesh(new THREE.PlaneGeometry(420, 320, 1, 1).rotateX(-P / 2), vik(stenar.map(([x, z, r]) => [x, z, r * 0.96])));
     vatten.position.set(0, YTAN, MITT - 60);
     this.under = new THREE.Mesh(new THREE.PlaneGeometry(130, 130).rotateX(-P / 2), undersidan());
@@ -200,33 +221,19 @@ export class Ytan {
     this.bat = bat;
     this.g.add(bat);
     vy.rot.add(this.g);
-    this.skolj = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), skoljet());
-    this.skolj.frustumCulled = false;
-    this.skolj.renderOrder = 50;
-    this.skolj.visible = false;
-    vy.rot.add(this.skolj);
+    vy.rot.add(this.skolj.m);
     if (hav.ubat!.framme) this.ovan = 1;
     this.g.visible = this.ovan > 0;
   }
-  /** Skummet täcker hela bilden. Då kan kameran byta plats. */
-  get tackt() {
-    return this.f > 0.9 && this.f < 1.1;
-  }
-
   rita(bild: { scen: THREE.Scene; kam: THREE.PerspectiveCamera; sol: THREE.DirectionalLight; luft: THREE.HemisphereLight }, t: number, dt: number) {
     const u = this.hav.ubat!, { kam, scen, sol, luft } = bild, uppe = u.fas === 'ytan' || u.fas === 'strand' || u.fas === 'klar';
-    if (uppe && !this.ovan && this.f > 2) this.f = 0;
-    if (this.f <= 2.2) {
-      this.f += dt / (this.f < 1 ? 0.3 : 0.85);
-      if (this.f >= 1) this.ovan = 1;
-    }
-    const m = this.skolj.material as THREE.ShaderMaterial;
-    this.skolj.visible = this.f < 2.2;
-    m.uniforms.f.value = this.f;
-    m.uniforms.form.value = kam.aspect;
+    if (uppe && !this.ovan && this.skolj.f > 2) this.skolj.f = 0;
+    if (this.skolj.rita(dt, kam.aspect) && uppe) this.ovan = 1;
     this.g.visible = this.ovan > 0;
     fonster.under.value = 1 - this.ovan;
     this.under.visible = !this.ovan && kam.position.y > 7;
+    // På långt håll är banken bara en låda i dimman.
+    this.bank.visible = this.ovan > 0 || kam.position.z < BANK.z0 + 75;
     this.under.position.set(kam.position.x, YTAN, kam.position.z - 20);
     this.solfarg ??= { sol: sol.color.clone(), styrka: sol.intensity, himmel: luft.color.clone(), mark: luft.groundColor.clone(), luft: luft.intensity };
     const f = this.solfarg;

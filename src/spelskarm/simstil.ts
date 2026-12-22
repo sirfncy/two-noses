@@ -23,12 +23,13 @@ export function simstil(hund: Hund, k: Karaktar, h: HundLage, s: Simmare, t: num
   q.paddla += dt * (4.5 + fart * 1.5);
   if (q.sim < 0.01) return;
   const a = q.sim, mitt = k.kropp.hojd * 0.5, p = q.pitch * a, nos = f.g.rotation.y;
-  // Vrids runt kroppens mitt, inte runt tassarna.
-  f.g.rotation.x = p;
+  // Vrids runt kroppens mitt, inte runt tassarna. En volt läggs ovanpå.
+  const v = h.snurr, skjut = (Math.sin(v + p) - Math.sin(v)) * mitt;
+  f.g.rotation.x = v + p;
   f.g.rotation.z = q.roll * a;
-  f.g.position.x -= Math.sin(nos) * Math.sin(p) * mitt;
-  f.g.position.z -= Math.cos(nos) * Math.sin(p) * mitt;
-  f.g.position.y += (1 - Math.cos(p)) * mitt + Math.sin(t * 2.1 + h.x) * 0.03 * a;
+  f.g.position.x -= Math.sin(nos) * skjut;
+  f.g.position.z -= Math.cos(nos) * skjut;
+  f.g.position.y += (Math.cos(v) - Math.cos(v + p)) * mitt + Math.sin(t * 2.1 + h.x) * 0.03 * a;
   for (const { m, fram, sida } of f.ben) {
     const fas = q.paddla + (sida * fram > 0 ? 0 : Math.PI), hund = (fram > 0 ? -0.55 : 0.5) + Math.sin(fas) * (fram > 0 ? 0.75 : 0.6), svep = fram > 0 ? 0.95 : 1.15;
     const mal = hund * (1 - tag) + svep * tag;

@@ -28,6 +28,8 @@ export function fiskstim(vy: Varldsvy, stim: readonly Stim[]) {
     const mina = stim.filter((_, i) => (i % 2 ? 3 : 0) === rander), antal = Math.max(...mina.map((_, k) => mina.slice(k, k + 3).reduce((a, q) => a + q[4], 0)));
     const flock = new Flock(fiskform(rander), antal, 0.028), o = new THREE.Object3D(), f = new THREE.Color(), undan = mina.map((q) => Array.from({ length: q[4] }, () => new THREE.Vector3())), nu = new THREE.Vector3(), sen = new THREE.Vector3();
     o.rotation.order = 'YXZ';
+    // Skuggorna ser bara ut som fläckar i sanden.
+    flock.m.castShadow = false;
     vy.rot.add(flock.g);
     const vid = (q: Stim, i: number, t: number, ut: THREE.Vector3) => {
       const [x, y, z, r] = q, a = t * (1.5 / (r + 1.4)) + z, k = i * 2.4, s = q[5] * 1.5 * Math.sqrt(i + 0.6);

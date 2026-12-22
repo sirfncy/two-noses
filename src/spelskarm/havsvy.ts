@@ -20,7 +20,7 @@ import { batform, roddbaten } from './batvy';
 import { Fard } from './fard';
 import { sak } from './former';
 import { fonster, Havspensel, ihav } from './havsfarg';
-import type { Kapitelvy } from './kapitelvy';
+import type { Bilden, Kapitelvy } from './kapitelvy';
 import { revblock, vaxtlighet } from './korall';
 import { Slangvy } from './slangvy';
 import { simstil } from './simstil';
@@ -29,8 +29,12 @@ import { VRAK } from '../regler/vraket';
 import { BANK, YTAN, type Rev } from '../varldar/korallrevet';
 import { paraplyet, Ytan } from './ytan';
 
-interface Hav { brus: Havsbrus; bubblor: Bubblor; moln: Sandmoln; slang: Slangvy | null; fard: Fard | null; ytan: Ytan | null; havet: { visa(v: boolean): void } }
+/** En scen som spelas i kapitlets egen värld. Den får sista ordet om bilden. */
+export interface Havsscen { rita(bild: Bilden, hav: Hav, dt: number): void }
+export interface Hav { brus: Havsbrus; bubblor: Bubblor; moln: Sandmoln; slang: Slangvy | null; fard: Fard | null; ytan: Ytan | null; havet: { visa(v: boolean): void }; scen: Havsscen | null }
 const alla = new WeakMap<Varldsvy, Hav>();
+/** Allt som rör sig i kapitlets bild, för scenen som leder dit. */
+export const havsbild = (vy: Varldsvy) => alla.get(vy);
 
 /** Maneter som driver förbi uppe i vattnet: x, höjd, z och storlek. */
 const DRIVER = [[-11, 7.4, -158, 0.8], [10.5, 6.2, -163, 0.6], [-9.4, 8.8, -171, 1.1], [11.5, 8.2, -179, 0.9], [-12, 6, -184, 0.55], [-10.5, 7.6, -198, 0.9], [10.8, 9.2, -213, 1], [-11, 6.4, -220, 0.6]] as const;
@@ -39,6 +43,8 @@ const STIM: readonly Stim[] = [
   [0, 3.2, -10.5, 3.4, 14, 0.42, '#ffd23f'], [8.4, 3.6, -29, 2.2, 10, 0.5, '#ff8a3c'], [-7, 5.4, -40, 3, 14, 0.4, '#6fd6ff'], [6.5, 4.4, -61, 3, 12, 0.46, '#ff7fa8'],
   [-5, 4.6, -90, 3.2, 14, 0.42, '#ffd23f'], [3, 5.2, -108, 4.4, 14, 0.46, '#ff8a3c'], [-10, 4, -127, 2.4, 12, 0.4, '#6fd6ff'], [5, 5.6, -139, 4, 14, 0.42, '#ffd23f'],
   [9, 4, -166, 2.4, 10, 0.44, '#b48cf2'], [-4, 9.6, -190, 4.6, 14, 0.42, '#ff8a3c'], [-9.5, 3.4, -204, 1.4, 9, 0.42, '#6fd6ff'], [7.5, 5, -222, 3, 12, 0.44, '#ff7fa8'], [2, 4.4, -245, 4, 14, 0.42, '#ffd23f'],
+  // Två ringar av fiskar som hundarna sjunker igenom på vägen ner.
+  [0.4, 13.6, 4.4, 4.4, 16, 0.5, '#ffd23f'], [-0.6, 7.6, 1.6, 5.4, 14, 0.44, '#ff8a3c'],
   [-20, 15, -271, 3, 14, 0.5, '#ff8a3c'], [5, 16.5, -277, 4, 14, 0.46, '#ffd23f'],
 ];
 /** Klippan under sandbanken: x, höjden överst, z, radien och hur hög stenen är. */
@@ -61,6 +67,7 @@ export const havsvy: Kapitelvy = {
   egenLuft: true,
   bygg(vy, b) {
     const bubblor = new Bubblor();
+    bubblor.tak = YTAN - 0.1;
     vy.rot.add(bubblor.g, havsbotten(b, b.zMax + 20, b.zMin - 50));
     const pensel = new Havspensel();
     b.block.forEach((q, n) => 'slag' in q && revblock(q as Rev, n, pensel));
@@ -104,7 +111,7 @@ export const havsvy: Kapitelvy = {
     bat.position.set(-6.8, YTAN, -282.6);
     bat.rotation.order = 'YXZ';
     bat.rotation.y = 0.38;
-    alla.set(vy, { brus: new Havsbrus(), bubblor, moln, slang: null, fard, ytan: hav.ubat ? new Ytan(vy, hav, bat) : null, havet: ljus });
+    alla.set(vy, { brus: new Havsbrus(), bubblor, moln, slang: null, fard, ytan: hav.ubat ? new Ytan(vy, hav, bat) : null, havet: ljus, scen: null });
   },
   block: () => true,
   sak: () => ({ form: paraplyet(), vrid: 0.5 }),
@@ -134,7 +141,11 @@ export const havsvy: Kapitelvy = {
     if (!q || !hav) return;
     // Hundarna först: ubåten flyttar dem till sina platser.
     hundar.forEach((h, i) => simstil(h, HUNDAR[i], vy.v.hundar[i], hav.simning.sim[i], t, dt));
-    if (!q.slang) vy.rot.add((q.slang = new Slangvy(hundar, HUNDAR, q.bubblor)).g);
+    if (!q.slang) {
+      vy.rot.add((q.slang = new Slangvy(hundar, HUNDAR, q.bubblor)).g);
+      // Molnen långt borta hör inte hemma under vattnet.
+      vy.fjarran.children.at(-1)!.visible = false;
+    }
     q.fard?.rita(kam, hundar, q.slang, t, dt);
     // Var i bilden hundarna är. Det som står i vägen bleknar.
     const p = new THREE.Vector3((hundar[0].f.g.position.x + hundar[1].f.g.position.x) / 2, (hundar[0].f.g.position.y + hundar[1].f.g.position.y) / 2 + 0.6, (hundar[0].f.g.position.z + hundar[1].f.g.position.z) / 2), s = Math.min(2, devicePixelRatio);
@@ -158,5 +169,6 @@ export const havsvy: Kapitelvy = {
     q.brus.rita(hav, uppe, dt);
     q.havet.visa(!uppe);
     vy.fjarran.visible = q.bubblor.g.visible = !uppe;
+    q.scen?.rita(bild, q, dt);
   },
 };

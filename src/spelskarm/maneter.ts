@@ -83,8 +83,12 @@ gl_FragColor=vec4(f,a*(1.-bort*.85)*smoothstep(3.,6.5,vD));
   const stora = maneter.at(-1), tass = new THREE.Mesh(tassmarke('alla', 1.5), malat);
   vy.rot.add(tass);
   let syns = 0;
-  const sett = maneter.map((q) => q.tid);
+  const sett = maneter.map((q) => q.tid), alla = [...maneter.map((q) => q.p.z), ...driver.map((q) => q[2])], [bort, fram] = [Math.min(...alla) - 16, Math.max(...alla) + 46];
   vy.uppdatera.push((t, dt) => {
+    // Alla ritas ihop, så fältet göms helt när hundarna är långt ifrån.
+    const mitt = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2;
+    m.visible = mitt > bort && mitt < fram;
+    if (!m.visible) return void (tass.visible = false);
     maneter.forEach((q, i) => {
       if (q.tid < sett[i]) bubblor.moln(q.p.x, q.y + 0.2, q.p.z, 10, 0.13, 2.2);
       sett[i] = q.tid;

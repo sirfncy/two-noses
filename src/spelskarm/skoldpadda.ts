@@ -105,7 +105,8 @@ export function ankaret(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sandmo
   let borta = q.los, kurs = 0, lut = -0.62, puff = 0, seger = q.los ? 9 : 0;
   vy.uppdatera.push((t, dt) => {
     marken.rita(t, dt, !q.los);
-    const syns = !borta, fart = q.los ? 0 : q.fart;
+    // `bitar` har redan sagt om de är nära nog för att synas.
+    const syns = !borta && (ank.visible || padda.g.visible), fart = q.los ? 0 : q.fart;
     ank.visible = padda.g.visible = lank.g.visible = syns;
     fara.visible = q.dragen > 0.02;
     fara.scale.set(1, 1, l * q.dragen + 0.5);

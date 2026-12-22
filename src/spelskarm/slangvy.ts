@@ -3,6 +3,7 @@ import type { Karaktar } from '../karaktarer';
 import type { Simning } from '../regler/simning';
 import type { Bubblor } from './bubblor';
 import { boll, BRUS, cyl, ihop, kontur, konturform, malat, pa, ring } from './former';
+import { YTAN } from '../varldar/korallrevet';
 import type { Hund } from './hund';
 
 const P = Math.PI;
@@ -15,7 +16,8 @@ const HJALM: Record<string, { c: [number, number, number]; r: number; hals: [num
   stor: { c: [0, 1.95, 0.96], r: 0.86, hals: [0, 1.36, 0.68], lut: 0.42, R: 0.52 },
 };
 
-const glas = new THREE.ShaderMaterial({
+/** Glas: hjälmarna, och den stora bubblan i scenen dit. */
+export const glas = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false,
   vertexShader: 'varying vec3 vN,vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
   fragmentShader: `${BRUS}varying vec3 vN,vV;
@@ -53,7 +55,9 @@ export function hjalm(k: Karaktar) {
   mun.position.set(c[0], c[1] + r * 0.8, c[2] - r * 0.1);
   g.add(m, linje, kula, topp, mun);
   g.position.set(-n[0], -n[1], -n[2]);
-  return { g, topp, mun, skala: k.figur.skala };
+  // Glasets mitt och halsringen, räknat från huvudets led.
+  const fran = (q: readonly [number, number, number]) => new THREE.Vector3(q[0] - n[0], q[1] - n[1], q[2] - n[2]);
+  return { g, topp, mun, skala: k.figur.skala, mitt: fran(c), hals: fran(hals), lut };
 }
 export type Hjalm = ReturnType<typeof hjalm>;
 
@@ -98,7 +102,7 @@ export class Knippe {
 
 const STAM = 96, GR = 30, HOGT = 26;
 /** Runt räfflad slang: varannan ring är ljusare, och närmast fästena är den av mässing. */
-const rand = (i: number, n: number, bada: boolean) => (i < 3 || (bada && i > n - 4) ? (i % 2 ? MASSING : MORK) : i % 2 ? LJUS : ROD);
+export const rand = (i: number, n: number, bada: boolean) => (i < 3 || (bada && i > n - 4) ? (i % 2 ? MASSING : MORK) : i % 2 ? LJUS : ROD);
 
 /**
  * Luftslangen: från ytan ner till delningen av mässing strax ovanför hundarna, och därifrån en gren till varje hjälm.
@@ -189,8 +193,9 @@ export class Slangvy {
     }
     this.forsta = false;
     const kurva = new THREE.CatmullRomCurve3(this.stam);
-    // Tätare med ringar längst ner, där man ser den.
-    this.ut.forEach((p, i) => kurva.getPoint((i / (STAM - 1)) ** 1.75, p));
+    // Tätare med ringar längst ner, där man ser den. Den tar slut strax ovanför ytan.
+    const langd = Math.max(0.02, Math.min(1, (YTAN + 1.5 - D.y) / HOGT));
+    this.ut.forEach((p, i) => kurva.getPoint(Math.min(langd, (i / (STAM - 1)) ** 1.75), p));
     this.knippe.satt(0, this.ut, (i) => (i < 6 ? [0.03, 0.15, 0.19, 0.19, 0.15, 0.11][i] : i < 9 ? 0.125 : 0.078 + (i % 2 ? 0.014 : 0)));
     f.forEach((till, i) => {
       const rad = this.grenar[i], nacke = till.clone().sub(this.hjalmar[i].g.localToWorld(new THREE.Vector3(...HJALM[i ? 'stor' : 'liten'].c))).normalize(), p: THREE.Vector3[] = [D.clone()];
@@ -213,6 +218,10 @@ export class Slangvy {
       const p = this.hjalmar[i].mun.getWorldPosition(new THREE.Vector3());
       this.bubblor.moln(p.x, p.y, p.z, 5, 0.1, 0.4);
     });
+  }
+  /** Hundarna har flyttats. Då följer slangen med på en gång. */
+  nollstall() {
+    this.forsta = true;
   }
   /** Släpper bubblor ur hjälmen: vid simtag och skall. */
   puffa(i: number, n: number, r = 0.1) {

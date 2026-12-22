@@ -91,7 +91,8 @@ gl_FragColor=vec4(mix(vec3(.6,.9,.98),vec3(1.),smoothstep(.55,.85,s)),a);
     return [x * (0.35 + 0.65 * Math.min(1, f * 2.2)), y, z * (0.35 + 0.65 * Math.min(1, f * 2.2)) - this.fram * v * v * (1.6 - 0.6 * v)];
   }
   rita(t: number, tid: number) {
-    this.g.visible = tid > 0;
+    // `bitar` har redan gömt den på långt håll.
+    this.g.visible &&= tid > 0;
     if (!this.g.visible) return;
     this.ljus.tid.value = t;
     this.ljus.vaxt.value = Math.min(1.2, tid * 0.7);
