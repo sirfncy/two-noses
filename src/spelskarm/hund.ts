@@ -341,9 +341,14 @@ void main(){
 
 /** Hunden på spelskärmen: figur, markskugga, skallring och bubbla. */
 export class Hund {
-  private f;
-  private m;
-  private ring;
+  /** Figuren och dess delar. */
+  readonly f;
+  /** Skuggan med ringen under hunden. */
+  readonly m;
+  /** Vågen när den använder sin förmåga. */
+  readonly ring;
+  /** Kapitlet kan ge hunden en egen hållning, som att den ligger ner. Det som finns här går före det vanliga. */
+  hallning: Partial<Hallning> = {};
   private svans: Langsvans | null = null;
   private bubbla;
   private bubbelTid = 0;
@@ -418,7 +423,7 @@ export class Hund {
     const { tid, klunkar } = INST.skal, d = b.dricker ? L(a.dricker || b.dricker, b.dricker) / tid : 0, ner = Math.sin(klam01(Math.min(d, 1 - d) * 5) * Math.PI * 0.5), klunk = ner * (0.5 + 0.5 * Math.cos(d * (klunkar + 1) * 2 * Math.PI)), K = MOT_KANTEN, uppe = k.storlek === 'liten' && b.paMarken;
     const dricker = d ? { kropp: (uppe ? K.kropp : 0.35) * ner, huvud: (uppe ? K.huvud : 0.22) * ner + klunk * 0.12, tunga: klunk } : undefined;
     this.nos += ((this.nosar && fart < 0.1 && !ylar && b.paMarken ? 1 : 0) - this.nos) * Math.min(1, dt * 6);
-    const { studs, strack } = this.ror.steg({ fart: b.ombord && b.ombord !== 'rullen' ? 0 : fart, vy: b.ombord ? 0 : b.vy, svang: this.svang, luft: iLuften, knuffar: b.knuffar, haller: !!b.fast, titta: ylar || d || this.nos > 0.2 ? null : titta, dricker, rygg: rull.rygg, skakar: rull.skakar, ylar, nosar: this.nos * (0.75 + Math.sin(t * 1.3 + this.sett) * 0.25) }, dt);
+    const { studs, strack } = this.ror.steg({ fart: b.ombord && b.ombord !== 'rullen' ? 0 : fart, vy: b.ombord ? 0 : b.vy, svang: this.svang, luft: iLuften, knuffar: b.knuffar, haller: !!b.fast, titta: ylar || d || this.nos > 0.2 ? null : titta, dricker, rygg: rull.rygg, skakar: rull.skakar, ylar, nosar: this.nos * (0.75 + Math.sin(t * 1.3 + this.sett) * 0.25), ...this.hallning }, dt);
     f.g.position.set(L(a.x, b.x), y - this.sank + (b.paMarken ? studs : 0), L(a.z, b.z));
     f.g.rotation.set(0, nos, b.bubbla ? Math.sin(t * 2) * 0.3 : 0);
     if (this.rullTid < INST.handling.rullTid) {
@@ -481,6 +486,15 @@ export class Hund {
       this.tunga.scale.set(1, 0.2 + klunk, 1);
       this.tunga.rotation.x = -0.5 - klunk * 0.5;
     }
+    if (b.lutar) {
+      // Den går på något runt, eller hänger och gungar: allt vrids runt tassarna, även ringen under den.
+      const v = (a.lutar ?? b.lutar) + Math.atan2(Math.sin(b.lutar - (a.lutar ?? b.lutar)), Math.cos(b.lutar - (a.lutar ?? b.lutar))) * andel, tass = new THREE.Vector3(L(a.x, b.x), y, L(a.z, b.z)), runt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), v);
+      f.g.position.sub(tass).applyQuaternion(runt).add(tass);
+      f.g.quaternion.premultiply(runt);
+      this.m.position.set(0, 0.04 - (b.over ?? 0), 0).applyQuaternion(runt).add(tass);
+      this.m.scale.setScalar(k.kropp.radie * 3.6 * (1 - Math.min(0.3, (b.over ?? 0) * 0.15)));
+      this.m.rotation.set(0, 0, v);
+    } else this.m.rotation.z = 0;
     // Svansen är lång så länge knappen hålls inne, och den vanliga göms under tiden.
     if (this.svans) f.svans.visible = !this.svans.rita(f.svans.getWorldPosition(new THREE.Vector3()), new THREE.Vector3(-Math.sin(nos), 0.3, -Math.cos(nos)), fast, t, dt);
   }
