@@ -12,6 +12,7 @@ import { flakten } from './kontor/flaktvy';
 import { garden } from './kontor/gardvy';
 import { halslagaren } from './kontor/halslagsvy';
 import { hissen } from './kontor/hissvy';
+import { musiken, slingorna, spelaKontoret } from './kontor/kontorsljud';
 import { lamporna } from './kontor/lampvy';
 import { pappret } from './kontor/pappersvy';
 import { rummet } from './kontor/rum';
@@ -32,12 +33,15 @@ export const kontorvy: Kapitelvy = {
   },
   // Allt ritas av kapitlets egna filer. Blocken är bara kroppar.
   block: () => true,
-  handelse(vy, h) {
+  handelse(vy, h, liten) {
     delar.forEach((d) => d.handelse?.(vy, h));
+    return !!vy.varld && spelaKontoret(vy.varld.v, h, liten);
   },
+  musik: musiken,
   kamera: kameran,
   rita(vy, bild, t, dt) {
     ljuset(vy, bild, dt);
+    slingorna(vy, dt);
     const [x, y] = bild.hundar.map((h) => h.f.g.position);
     titta(a.copy(x).setY(x.y + 0.45), b.copy(y).setY(y.y + 0.65));
     for (const h of bild.hundar) h.hallning = {};

@@ -17,6 +17,8 @@ import { DOCKA, GLASDORR, SAL, STOLPE } from '../src/regler/kontor/stolar';
 import { SISTA, TRAPPAN, VAGN, YLPLATS } from '../src/regler/kontor/trappan';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Sparat, Varld } from '../src/regler/varld';
+import { LJUD } from '../src/spelskarm/kontor/kontorsljud';
+import ljudkod from '../src/spelskarm/kontor/kontorsljud.ts?raw';
 import { DAMM, DISK, kontoret, SOFFA } from '../src/varldar/kontoret';
 import { medKompis, mot, spelare, stall } from './spela';
 
@@ -312,3 +314,13 @@ test('vad som än händer går kapitlet att klara efteråt', async () => {
   }
   expect(fast).toEqual([]);
 }, 60000);
+test('allt som händer på kontoret låter, och varje inspelning finns', () => {
+  const regler = Object.values(import.meta.glob('../src/regler/kontor/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>).join('\n');
+  const hander = [...new Set([...regler.matchAll(/'kontor:([a-z]+)'/g)].map((m) => m[1]))], finns = new Set(Object.keys(import.meta.glob('../src/ljud/effekter/*.m4a', { query: '?url' })).map((q) => q.replace(/^.*\/|(-\d+)?\.m4a$/g, '')));
+  expect(hander.length).toBeGreaterThan(50);
+  expect(hander.filter((q) => !LJUD[q])).toEqual([]);
+  const ur = Object.values(LJUD).flatMap((q) => [-1, 0, 1, 2, 3, 6, 8].flatMap((nr) => [q({ nr, z: -40 }, true), q({ nr, z: -210 }, false)])).flatMap((q) => q.in ?? []).map(([namn]) => namn);
+  const direkt = [...ljudkod.matchAll(/(?:spela|runt)\('([a-z-]+)'/g)].map((m) => m[1]);
+  expect(direkt.length).toBeGreaterThan(8);
+  expect([...new Set([...ur, ...direkt])].filter((q) => !finns.has(q))).toEqual([]);
+});
