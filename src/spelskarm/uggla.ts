@@ -161,7 +161,7 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
 
   // Ljuset: månen på henne, glöden i ögonen, och märkena i hundarnas färger.
   const manljus = ljus.ny({ x: UX, y: 7.5, z: UZ + 6.5, r: 0, gloria: 0, farg: '#ffe3b4', lampa: 12 }), blickar = [-1, 1].map(() => ljus.ny({ x: 0, y: 0, z: 0, r: 0, gloria: 1.7, farg: '#ffc53a' }));
-  const TASS = { skall: '#2f8fe0', klibb: '#f2a91e' } as const, marken = spar.map(([x, z, vem], i) => ({ m: vy.lagg(new THREE.Mesh(vaken(lys(tassmarke(vem, 1.75), 0.9), 0), lysmalat), x, i < spar.length - 2 ? 0.045 : GREN.topp + 0.03, z), f: 0 })), ringar = { skall: vy.ring(1.05, 'skall', 'hall', 0, 0.05, 0), klibb: vy.ring(1.2, 'klibb', 'hall', 0, 0.05, 0) }, skenet = ljus.ny({ x: 0, y: 1, z: 0, golv: 0.01, r: 2.1, gloria: 0, farg: TASS.skall });
+  const TASS = { skall: '#2f8fe0', klibb: '#f2a91e' } as const, marken = spar.map(([x, z, vem], i) => ({ m: vy.lagg(new THREE.Mesh(vaken(lys(tassmarke(vem, 1.75), 0.9), 0), lysmalat), x, i < spar.length - 2 ? 0.045 : GREN.topp + 0.03, z), f: 0, syns: 0 })), ringar = { skall: vy.ring(1.05, 'skall', 'hall', 0, 0.05, 0), klibb: vy.ring(1.2, 'klibb', 'hall', 0, 0.05, 0) }, skenen = { skall: ljus.ny({ x: 0, y: 1, z: 0, golv: 0.01, r: 2.1, gloria: 0, farg: TASS.skall }), klibb: ljus.ny({ x: 0, y: 1, z: 0, golv: 0.01, r: 2.1, gloria: 0, farg: TASS.klibb }) };
 
   const nu = { oppen: 0, tofs: 0, yaw: 0, nick: 0, sned: 0, gap: 0, glad: 0, vinge: 0, fas: 0, slag: 0, oy: 0, op: 0, vid: 1 }, h = new THREE.Vector3(), C = new THREE.Vector3(), R = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), ansiktet = new THREE.Vector3(UX, 6.6, UZ + 2.6);
   const vag = (t: number, tider: number[], varden: number[]) => { let k = 0; while (k < tider.length - 2 && t > tider[k + 1]) k++; return blanda(varden[k], varden[k + 1], mjukt(klam((t - tider[k]) / (tider[k + 1] - tider[k])))); };
@@ -173,14 +173,21 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
       // Den som står på tur ser sitt märke lysa. De andra märkena anas bara.
       const aktiv = (lage === 'sover' || lage === 'tittar') && i === u.tur, ihop = i >= spar.length - 2 && u.tur >= spar.length - 1 && lage === 'sover';
       m.f = mot(m.f, aktiv || ihop ? 1 : 0, 8, dt);
-      m.m.visible = !vy.film && (lage === 'sover' || lage === 'tittar') && i >= u.tur - (i >= spar.length - 2 ? 9 : 0) && i <= u.tur + 3 && mz < u.u.zon + 26;
+      // Märket växer fram på håll och krymper undan när någon har stått på det.
+      const fram = !vy.film && (lage === 'sover' || lage === 'tittar') && i >= u.tur - (i >= spar.length - 2 ? 9 : 0) && i <= u.tur + 3 && mz < u.u.zon + 26;
+      m.syns = mot(m.syns, +fram, fram ? 3 : 9, dt);
+      m.m.visible = m.syns > 0.02;
       vaken(m.m.geometry, Math.round((m.f * (0.85 + 0.15 * Math.sin(t * 4))) * 20) / 20);
-      m.m.scale.setScalar(1 + 0.1 * m.f * Math.sin(t * 4));
+      m.m.scale.setScalar(m.syns * (1 + 0.1 * m.f * Math.sin(t * 4)));
     });
     const nasta = spar[Math.min(u.tur, spar.length - 1)], vem = nasta[2], ledig = (lage === 'sover' || lage === 'tittar') && mz < u.u.zon + 22 && u.tur < spar.length;
-    for (const k of ['skall', 'klibb'] as const) { ringar[k].g.parent!.position.set(nasta[0], u.tur >= spar.length - 2 ? GREN.topp + 0.03 : 0.05, nasta[1]); ringar[k].rita(t, dt, { visa: ledig && k === vem, nara: true }); }
-    Object.assign(skenet, { x: nasta[0], z: nasta[1], styrka: ledig ? 0.75 + 0.1 * Math.sin(t * 4) : 0 });
-    skenet.farg.set(TASS[vem]);
+    // Turen går över mjukt: det gamla skenet tonar ut där det är medan det nya tänds.
+    for (const k of ['skall', 'klibb'] as const) {
+      const min = ledig && k === vem;
+      if (min) ringar[k].g.parent!.position.set(nasta[0], u.tur >= spar.length - 2 ? GREN.topp + 0.03 : 0.05, nasta[1]), Object.assign(skenen[k], { x: nasta[0], z: nasta[1] });
+      ringar[k].rita(t, dt, { visa: min, nara: true });
+      skenen[k].styrka = mot(skenen[k].styrka, min ? 0.75 + 0.1 * Math.sin(t * 4) : 0, 7, dt);
+    }
     if (!syns) return void (klunga.g.visible = stjarten.g.visible = false);
 
     // ---- Vad hon gör just nu ----

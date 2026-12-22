@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { kant, type Bana } from '../regler/bana';
+import { mjukt } from '../regler/skogen';
 import { SKOGEN } from '../varldar/bokskogen';
 import { BRUS, dimma, farga, glsl, hud, ihop, kantad, malatMaterial, markkontur, pa, ror, sak, slump, stra, tiden, utanSkugga, boll, vattenmaterial } from './former';
 import { sten } from './klippor';
@@ -264,7 +265,7 @@ function mossarna(stort: Pensel['stort'], smatt: Pensel['smatt']) {
 // ---------- Luften ----------
 /** Slöjor av dimma som driver mellan stammarna och över mossarna, och strålar av månljus ner genom kronorna. */
 function luften(vy: Varldsvy) {
-  const u = { tid: tiden, df: dimma.farg, dn: dimma.nara, dl: dimma.langt, gry: gryning }, LANGT = 60, N = 22, d = new THREE.Object3D();
+  const u = { tid: tiden, df: dimma.farg, dn: dimma.nara, dl: dimma.langt, gry: gryning, styrka: { value: 1 } }, LANGT = 60, N = 22, d = new THREE.Object3D();
   const slojor = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: u,
     vertexShader: 'varying vec2 vP;varying vec3 vW;varying float vD;void main(){vP=position.xy;vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vW=w.xyz;vec4 mv=viewMatrix*w;vD=-mv.z;gl_Position=projectionMatrix*mv;}',
@@ -279,9 +280,9 @@ gl_FragColor=vec4(mix(mix(${glsl('#8fdbe4')},df,.35),${glsl('#ffd9c4')},gry),a);
   const stralar = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1, 1, 1).translate(0, 0.5, 0), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: u,
     vertexShader: 'varying vec2 vU;varying float vI,vD;void main(){vU=uv;vI=instanceMatrix[3][0]+instanceMatrix[3][2]*.37;vec4 mv=modelViewMatrix*instanceMatrix*vec4(position,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}',
-    fragmentShader: `${BRUS}uniform float tid,dn,dl,gry;varying vec2 vU;varying float vI,vD;
+    fragmentShader: `${BRUS}uniform float tid,dn,dl,gry,styrka;varying vec2 vU;varying float vI,vD;
 void main(){float strimma=n3(vec3(vU.x*5.+vI,tid*.12,vI)),a=smoothstep(0.,.5,vU.x)*smoothstep(1.,.5,vU.x)*smoothstep(0.,.4,vU.y)*(.35+.9*strimma);
-a*=smoothstep(1.,.55,vU.y)*(1.-.7*gry)*.095*(.7+.3*sin(tid*.35+vI))*(1.-smoothstep(dn,dl,vD))*smoothstep(6.,10.,vD);
+a*=styrka*smoothstep(1.,.55,vU.y)*(1.-.7*gry)*.095*(.7+.3*sin(tid*.35+vI))*(1.-smoothstep(dn,dl,vD))*smoothstep(6.,10.,vD);
 gl_FragColor=vec4(mix(${glsl('#a9dcff')},${glsl('#ffc79a')},gry)*a,1.);
 #include <colorspace_fragment>
 }`,
@@ -295,18 +296,21 @@ gl_FragColor=vec4(mix(${glsl('#a9dcff')},${glsl('#ffc79a')},gry)*a,1.);
     for (let i = 0; i < N; i++) {
       const s = i % 2 ? 1 : -1, pz = plats(i * (LANGT / N) + slump(i, 1) * 2, z + 6, LANGT);
       // På land håller den sig i kanterna, och över mossarna ligger den lågt på vattnet.
-      const vatt = (pz < STRAND.kant && pz > STRAND.over) || (pz < ROTEN.kant && pz > ROTEN.over) || (pz < -120 && pz > -129) || (pz < DAMM.z2 && pz > -175);
+      // Längst fram växer de fram, och över ravinen ligger dess egen dimma.
+      const hel = pz < -331 && pz > -405 ? 0 : Math.max(0, Math.min(1, (pz - z - 6 + LANGT) / 12)), vatt = (pz < STRAND.kant && pz > STRAND.over) || (pz < ROTEN.kant && pz > ROTEN.over) || (pz < -120 && pz > -129) || (pz < DAMM.z2 && pz > -175);
       d.position.set(s * (vatt ? 7 + slump(i, 2) * 9 : 13.5 + slump(i, 2) * 5) + Math.sin(t * 0.06 + i) * 1.6, vatt ? -0.35 : 0.85, pz);
-      d.scale.set(6.5 + slump(i, 3) * 3, vatt ? 0.95 : 1.15 + slump(i, 4) * 0.7, 1);
+      d.scale.set(6.5 + slump(i, 3) * 3, hel * (vatt ? 0.95 : 1.15 + slump(i, 4) * 0.7), 1);
       d.updateMatrix();
       slojor.setMatrixAt(i, d.matrix);
     }
-    stralar.visible = Math.min(vy.v.hundar[0].y, vy.v.hundar[1].y) < 3 || z > -300;
+    // Uppe i luften finns inga stammar som strålarna kan falla mellan.
+    u.styrka.value = z > -300 ? 1 : 1 - mjukt(Math.max(0, Math.min(1, (Math.min(vy.v.hundar[0].y, vy.v.hundar[1].y) - 0.6) / 4)));
+    stralar.visible = u.styrka.value > 0.01;
     for (let i = 0; i < 9; i++) {
-      const pz = plats(i * 7.1, z + 4, 64);
+      const pz = plats(i * 7.1, z + 4, 64), hel = Math.max(0, Math.min(1, (z + 4 - pz) / 5, (pz - z + 60) / 12));
       d.position.set((slump(i, 5) - 0.5) * 22, -0.2, pz);
       d.rotation.set(0, 0, 0.42);
-      d.scale.set(1.6 + slump(i, 6) * 2, 17, 1);
+      d.scale.set(hel * (1.6 + slump(i, 6) * 2), 17, 1);
       d.updateMatrix();
       stralar.setMatrixAt(i, d.matrix);
     }

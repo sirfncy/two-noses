@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { INST } from '../installningar';
-import { iSkogen, langsVagen, mjukt } from '../regler/skogen';
+import { iSkogen, langsVagen, mjukt, type UgglaLage } from '../regler/skogen';
 import type { Varld } from '../regler/varld';
 import { dimma } from './former';
 import type { Bilden } from './kapitelvy';
@@ -11,6 +11,12 @@ import type { Varldsvy } from './varldsvy';
 
 /** Vart bilden tittar i bokskogen: upp längs stammarna när Kåda klättrar, upp mot ugglan, och runt henne under flygturen. */
 const klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), LANDAR = 19.6, VAKNAR = INST.skog.uggla.vaknar;
+
+/** Hur mycket dimman har lättat, från 0 till 1. Hennes första vingslag blåser undan den, och när de har landat lägger den sig igen. */
+export const dimlatt = (u: UgglaLage) => (u.lage === 'hemma' ? 1 - mjukt(klam(u.t / 3)) : u.lage === 'flyger' ? mjukt(klam((u.t + 1.4) / 3)) : u.lage === 'vaknar' ? mjukt(klam((u.t - VAKNAR + 1.4) / 3)) : 0);
+
+/** Så långt bakom hundarna det behöver ritas under flygturen. Bakåt tittar kameran bara mitt i turen, när månen står bakom henne. */
+export const bakom = (u: UgglaLage) => (u.lage === 'flyger' && u.t > 7 && u.t < 14.5 ? 90 : 34);
 
 /** Avvikelsen från spelets vanliga kamera. */
 export function skogskameran(v: Varld) {
@@ -60,10 +66,8 @@ export function skogsfilmen(vy: Varldsvy, { scen, kam, sol, luft }: Bilden) {
   kam.fov += 4 * styr;
   kam.updateProjectionMatrix();
   // Uppe i luften ser man långt. Allt som står nära ravinen ritas, även det som ligger bakom.
-  const uppe = u.lage === 'vaknar' ? 0 : styr;
+  const uppe = dimlatt(u);
   dimma.nara.value = dis.near = dis.near + (48 - dis.near) * uppe;
   dimma.langt.value = dis.far = dis.far + (150 - dis.far) * uppe;
-  // Bakåt tittar kameran bara mitt i turen, när månen står bakom henne.
-  const bak = u.lage === 'flyger' && t > 7 && t < 14.5 ? 90 : 34;
-  if (uppe > 0) for (const q of vy.bitar) if (q.z > -445 && q.z - z < bak && z - q.z < 90) (q.g.visible = true), q.klipp?.(z + 46, z - 92, z - 64, z - 27, z + 46);
+  if (uppe > 0) for (const q of vy.bitar) if (q.z > -445 && q.z - z < bakom(u) && z - q.z < 132) (q.g.visible = true), q.klipp?.(z + 46, z - 134, z - 64, z - 27, z + 46);
 }

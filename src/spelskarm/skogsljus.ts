@@ -191,15 +191,17 @@ export class Klunga {
     vy.rot.add(this.g);
   }
   /** `egna` är fler värden för varje sak, till det egna skuggspråket. */
-  rita(z: number, egna: Record<string, (i: number) => number> = {}, fram = 58, bak = 20) {
+  /** Det som är längst fram är litet och växer när man kommer närmare, så att inget dyker upp när man ser långt. */
+  rita(z: number, egna: Record<string, (i: number) => number> = {}, fram = 62, bak = 20) {
     const d = new THREE.Object3D(), a = this.m.geometry.attributes;
     let n = 0;
     this.alla.forEach((q, i) => {
-      if (q.z > z + bak || q.z < z - fram || q.s < 0.01) return;
+      const s = q.s * Math.min(1, (q.z - z + fram) / 12);
+      if (q.z > z + bak || s < 0.01) return;
       d.position.set(q.x, q.y, q.z);
       if (q.q) d.quaternion.copy(q.q);
       else d.rotation.set(q.luta ?? 0, q.vrid ?? 0, q.rull ?? 0);
-      d.scale.set(q.s, q.s * (q.hojd ?? 1), q.s);
+      d.scale.set(s, s * (q.hojd ?? 1), s);
       d.updateMatrix();
       this.m.setMatrixAt(n, d.matrix);
       if (q.farg) this.m.setColorAt(n, q.farg);

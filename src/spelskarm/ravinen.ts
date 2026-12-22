@@ -7,6 +7,7 @@ import type { P3 } from './skogsform';
 import { jamnkontur, Klunga, type Kalla, type Plats, type Sken } from './skogsljus';
 import { gryning, HAVSON, onsMark, STAMMARNA, UGGLEON } from './skogsmark';
 import { HAVSYTA } from './skogshimmel';
+import { bakom, dimlatt } from './skogskamera';
 import { svampform } from './svampar';
 import type { Varldsvy } from './varldsvy';
 
@@ -98,16 +99,17 @@ export function ravinen(vy: Varldsvy, ljus: Sken) {
     const fram = i % 2, x = (slump(i, 31) - 0.5) * 84, y = -1.4 - slump(i, 32) * 10, z = fram ? -405 - kant(-405, x) + 1.1 + (y / BOTTEN) ** 1.4 * 6 : -331 - kant(-331, x) - 1.1 - (y / BOTTEN) ** 1.4 * 5.5;
     hyllan(x, z, y, 0.9 + slump(i, 33) * 1.1, i);
   }
-  const hylla = new Klunga(vy, svampform(0.62, { langd: 0.5, enkel: true }), lysande, 0.03);
+  const hylla = new Klunga(vy, svampform(0.62, { langd: 0.5, varv: 14, prickar: 3, enkel: true }), lysande, 0.03);
 
   vy.uppdatera.push(() => {
-    const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, u = iSkogen(vy.v).uggla, uppe = u.lage === 'flyger' && u.t > 2;
-    // Djupet syns först när kameran lyfter över kanten.
+    const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, u = iSkogen(vy.v).uggla, uppe = dimlatt(u) > 0, bak = bakom(u);
+    // Djupet syns först när dimman lättar.
     grupp.visible = uppe || z < -400;
     for (const k of [kron, sidor, dal, hylla]) k.g.visible = false;
-    if (uppe || z < -245) kron.rita(z, {}, uppe ? 130 : 46, uppe ? 90 : 16);
+    if (uppe || z < -245) kron.rita(z, {}, uppe ? 130 : 46, uppe ? bak : 16);
     // Skenen tänds med svamparna. Annars sticker de upp som halvmånar över kanten när man går i skogen.
-    for (const k of skenen) k.styrka = uppe ? 0.75 * Math.min(1, (u.t - 2) / 1.5) : 0;
-    if (uppe) sidor.rita(z, {}, 130, 90), dal.rita(z, {}, 130, 110), hylla.rita(z, {}, 130, 90);
+    for (const k of skenen) k.styrka = u.lage === 'flyger' ? 0.75 * Math.max(0, Math.min(1, (u.t - 2) / 1.5)) : 0;
+    if (uppe || z < -395) sidor.rita(z, {}, uppe ? 130 : 46, uppe ? bak : 30);
+    if (uppe) dal.rita(z, {}, 130, 110), hylla.rita(z, {}, 130, 90);
   });
 }
