@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { ARK, HALSLAG, PAPPER } from '../../regler/kontor/halslag';
 import { MOBLER } from '../../varldar/kontoret';
-import { brada, cyl, farga, ihop, lada, pa, piller, ring, sak, slump, svarv } from '../former';
-import { manga } from '../gardsdjur';
+import { brada, cyl, farga, ihop, lada, pa, piller, ring, slump, svarv } from '../former';
 import { Uppstig } from '../pilar';
 import { darr, fjader, klam, knappover, mjuk, nara, type Del, type Scen } from './del';
-import { bok, K, mugg, P, penna, stall, tejprulle, type G } from './form';
-import { skarm, snittsak } from './snitt';
+import { kloss, bok, K, mugg, P, penna, stall, tejprulle, type G } from './form';
+import { Samling } from './samling';
+import { skarm } from './snitt';
 import { ritaTavla } from './teckningar';
 
 /** Åkerns minne: hålslagaren som en maskin för två. Den rullar på pennor, slår hål i två pappersbanor och till sist i en tavla av kartong. */
@@ -65,9 +65,9 @@ if(kant<.05)diffuseColor.rgb*=.35;`);
 }
 
 export function halslagaren({ vy, pensel, k, liten, stor }: Scen): Del {
-  const { b, d } = HALSLAG, g = new THREE.Group(), skanken = new THREE.Group();
+  const { b, d } = HALSLAG, g = new THREE.Group(), skanken = new THREE.Group(), S = new Samling(0.045);
   // Kroppen: en tung platta, ett runt hus framtill och två hylsor där kolvarna kommer ut.
-  g.add(sak(ihop([
+  g.add(S.sak(ihop([
     pa(lada(b, 0.42, d, K.mork, 0.18), 0, 0.72, 0), pa(lada(b - 0.4, 0.16, d - 0.3, '#5a5266', 0.07), 0, 0.98, 0), pa(lada(b - 0.7, 1.2, 1.25, ROD, 0.45), 0, 1.4, -1.32), pa(lada(b - 1.6, 0.14, 0.6, '#ff8d86', 0.06), 0, 1.94, -1.2),
     ...PAPPER.hal.map((q) => pa(svarv([[0.62, 0], [0.98, 0], [1.02, 0.08], [1.02, 0.42], [0.92, 0.5], [0.8, 0.5], [0.76, 0.3], [0.62, 0.3]], K.metall, 32), q.x, 1.4, -1.86, [-P / 2, 0, 0])),
     ...[-1, 1].map((s) => pa(cyl(0.3, 0.3, 0.2, K.gul, 20), s * (b / 2 - 0.32), 1.62, -1.32, [0, 0, P / 2])),
@@ -75,17 +75,16 @@ export function halslagaren({ vy, pensel, k, liten, stor }: Scen): Del {
     pa(lada(2.4, 0.12, 0.34, K.lapp, 0.05), -b / 2 - 0.4, 1.0, 1.1), ...Array.from({ length: 8 }, (_, i) => pa(brada(0.035, 0.02, i % 2 ? 0.14 : 0.24, K.mork), -b / 2 - 1.42 + i * 0.26, 1.075, 1.15)),
   ]), 0.05));
   // Kolvarna skjuter ut genom hylsorna.
-  const kolv = sak(ihop(PAPPER.hal.map((q) => ihop([pa(cyl(0.76, 0.76, 1.5, '#dfe5ec', 32), q.x, 1.4, 0, [P / 2, 0, 0]), pa(ring(0.68, 0.06, '#8b95a8'), q.x, 1.4, -0.75)]))), 0.04);
+  const kolv = S.sak(ihop(PAPPER.hal.map((q) => ihop([pa(cyl(0.76, 0.76, 1.5, '#dfe5ec', 32), q.x, 1.4, 0, [P / 2, 0, 0]), pa(ring(0.68, 0.06, '#8b95a8'), q.x, 1.4, -0.75)]))), 0.04);
   g.add(kolv);
   // Skänkeln som de sitter på, med gångjärnet framme vid huset och var sin rund dyna.
   skanken.position.set(0, HALSLAG.h - 0.16, -0.75);
   const dyna = (x: number, f: string, f2: string): G[] => [pa(svarv([[0, 0], [0.86, 0], [0.98, 0.08], [0.98, 0.2], [0.86, 0.28], [0, 0.24]], f, 34), x, 0.06, 1.5), pa(svarv([[0.84, 0.29], [0.96, 0.21], [0.98, 0.21], [0.88, 0.31]], f2, 34), x, 0.06, 1.5), pa(cyl(0.14, 0.14, 0.05, f2, 14), x, 0.33, 1.5)];
-  skanken.add(sak(ihop([pa(lada(b - 0.9, 0.3, 2.9, ROD, 0.14), 0, -0.04, 1.35), pa(lada(b - 1.5, 0.34, 0.5, '#c22f45', 0.14), 0, -0.05, 2.65), ...dyna(-1.75, '#4f97dd', '#bfe0fb'), ...dyna(1.75, '#ffc42e', '#fff0b8')]), 0.045));
+  skanken.add(S.sak(ihop([pa(lada(b - 0.9, 0.3, 2.9, ROD, 0.14), 0, -0.04, 1.35), pa(lada(b - 1.5, 0.34, 0.5, '#c22f45', 0.14), 0, -0.05, 2.65), ...dyna(-1.75, '#4f97dd', '#bfe0fb'), ...dyna(1.75, '#ffc42e', '#fff0b8')]), 0.045));
   g.add(skanken);
   // Den rullar på tre pennor.
-  const pennor = manga(vy, penna(b + 1.5, 0.27, '#ffffff'), 3, 0.04, [K.gul, '#7fd0a8', '#8cbce8']), pl = new THREE.Object3D();
-  pennor.m.frustumCulled = pennor.k.frustumCulled = false;
-  g.add(pennor.m, pennor.k);
+  const pennor = [K.gul, '#7fd0a8', '#8cbce8'].map((f) => S.sak(penna(b + 1.5, 0.27, f), 0.04));
+  g.add(...pennor);
   vy.rot.add(g);
   vy.bitar.push({ g, z: -112, d: 12 });
   // Pappersbanorna hänger i en ställning mellan traven till vänster och traven till höger.
@@ -94,10 +93,9 @@ export function halslagaren({ vy, pensel, k, liten, stor }: Scen): Del {
   for (const s of [-1, 1]) klam_.push(pa(lada(0.34, H + 0.8, 4.4, K.vit, 0.12), s * (ARK.b / 2 + 0.2), H + 0.1, -114.7, [0, 0, 0], [1, 0.12, 1]), ...ARK.z.map((z) => pa(cyl(0.17, 0.2, H + 0.4, K.vit, 14), s * (ARK.b / 2 + 0.2), (H + 0.4) / 2, z)));
   skarm(vy, -114.6, 6, klam_);
   // Stängerna med klämmorna fälls upp som bommar när tavlan har fallit. Då är vägen fri, och inget skymmer.
-  const bom = snittsak(ihop(bommar).translate(-P0, -H - 0.24, 114.6), 0.05);
+  const bom = S.sak(ihop(bommar).translate(-P0, -H - 0.24, 114.6), 0.05);
   bom.position.set(P0, H + 0.24, -114.6);
   vy.rot.add(bom);
-  vy.bitar.push({ g: bom, z: -114.6, d: 6 });
   let uppfalld = +k.halslag.klar;
   // Travarna: paket med papper i glada omslag, med lite av varje ovanpå.
   for (const [n, s] of [['traveV', -1], ['traveH', 1]] as const) {
@@ -105,7 +103,7 @@ export function halslagaren({ vy, pensel, k, liten, stor }: Scen): Del {
     for (let i = 0; i < lager; i++) {
       let x = q.x - q.b / 2;
       const antal = 2 + (i % 2), fel = slump(i, s) * 0.3;
-      for (let j = 0; j < antal; j++) { const l = q.b / antal; delar.push(stall(ihop([pa(lada(l - 0.08, h - 0.05, q.d - fel, ['#4f97dd', '#fff3dc', '#ff9f7a', '#8fd0b0', '#ffd257'][(i * 2 + j + (s > 0 ? 1 : 0)) % 5], 0.09), 0, h / 2, 0), pa(lada((l - 0.08) * 0.46, h * 0.52, 0.06, '#fffaf0', 0.05), 0, h / 2, (q.d - fel) / 2 + 0.01), pa(lada((l - 0.08) * 0.3, h * 0.12, 0.03, i % 2 ? K.rod : K.bla, 0.03), 0, h * 0.5, (q.d - fel) / 2 + 0.05)]), x + l / 2, i * h, q.z)); x += l; }
+      for (let j = 0; j < antal; j++) { const l = q.b / antal; delar.push(stall(ihop([pa(kloss(l - 0.08, h - 0.05, q.d - fel, ['#4f97dd', '#fff3dc', '#ff9f7a', '#8fd0b0', '#ffd257'][(i * 2 + j + (s > 0 ? 1 : 0)) % 5], 0.09), 0, h / 2, 0), pa(lada((l - 0.08) * 0.46, h * 0.52, 0.06, '#fffaf0', 0.05), 0, h / 2, (q.d - fel) / 2 + 0.01), pa(lada((l - 0.08) * 0.3, h * 0.12, 0.03, i % 2 ? K.rod : K.bla, 0.03), 0, h * 0.5, (q.d - fel) / 2 + 0.05)]), x + l / 2, i * h, q.z)); x += l; }
     }
     pensel.stort(q.z, ...delar);
     if (s < 0) pensel.stort(q.z, stall(tejprulle(0.95, 0.7), q.x + 1.2, q.topp, q.z + 0.5, 0.5), stall(bok(2.4, 0.42, 1.7, K.gron), q.x - 2.4, q.topp, q.z + 0.2, 0.2), stall(bok(2.2, 0.36, 1.6, K.rosa), q.x - 2.3, q.topp + 0.42, q.z + 0.2, -0.1));
@@ -114,19 +112,20 @@ export function halslagaren({ vy, pensel, k, liten, stor }: Scen): Del {
   // Tavlan: barnets traktor, målad direkt på kartongen. Hålen kommer mitt i hjulen.
   const tavla = new THREE.Group(), form = new THREE.Shape([[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([x, y]) => new THREE.Vector2((x * PAPPER.b) / 2, y * PAPPER.h)));
   const skiva = (hal: boolean) => { const s = form.clone(); if (hal) s.holes.push(...PAPPER.hal.map((q) => new THREE.Path().absarc(q.x, q.y, q.r, 0, P * 2, true) as THREE.Path)); const e = new THREE.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: false, curveSegments: 30 }); return farga(e.translate(0, 0, -0.08), '#d8a873'); };
-  const [hel, slagen] = [skiva(false), skiva(true)].map((q) => { const s = sak(q, 0.06); tavla.add(s); return s; });
+  const [hel, slagen] = [skiva(false), skiva(true)].map((q) => { const s = S.sak(q, 0.06); tavla.add(s); return s; });
   const bilden = new THREE.MeshToonMaterial({ map: ritaTavla(PAPPER.b, PAPPER.h, PAPPER.hal), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide });
   const yta = (hal: boolean) => { const s = form.clone(); if (hal) s.holes.push(...PAPPER.hal.map((q) => new THREE.Path().absarc(q.x, q.y, q.r + 0.01, 0, P * 2, true) as THREE.Path)); const e = new THREE.ShapeGeometry(s, 30), p = e.attributes.position, uv = e.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / PAPPER.b + 0.5, p.getY(i) / PAPPER.h); const m = new THREE.Mesh(e.translate(0, 0, 0.09), bilden); m.receiveShadow = true; return m; };
   hel.add(yta(false));
   slagen.add(yta(true));
   // Foten på baksidan, som ett ställ.
-  tavla.add(sak(ihop([-2.8, 2.8].map((x) => pa(lada(0.24, 2.6, 0.12, '#b98a58', 0.05), x, 1.3, -0.5, [0.32, 0, 0]))), 0.045));
+  tavla.add(S.sak(ihop([-2.8, 2.8].map((x) => pa(lada(0.24, 2.6, 0.12, '#b98a58', 0.05), x, 1.3, -0.5, [0.32, 0, 0]))), 0.045));
   tavla.position.set(0, 0, PAPPER.z);
   vy.rot.add(tavla);
   vy.bitar.push({ g: tavla, z: PAPPER.z, d: 6 });
   // Hjulen som slås ut rullar iväg och lägger sig ner.
-  const hjul = PAPPER.hal.map((q) => { const w = new THREE.Group(), v = new THREE.Group(), s = sak(farga(new THREE.CylinderGeometry(q.r - 0.03, q.r - 0.03, 0.16, 30).rotateX(P / 2), '#d8a873'), 0.045), e = new THREE.CircleGeometry(q.r - 0.04, 30), p = e.attributes.position, uv = e.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + q.x) / PAPPER.b + 0.5, (p.getY(i) + q.y) / PAPPER.h); v.add(s, new THREE.Mesh(e.translate(0, 0, 0.09), bilden)); w.add(v); vy.rot.add(w); vy.bitar.push({ g: w, z: PAPPER.z, d: 6 }); return { w, v, q }; });
+  const hjul = PAPPER.hal.map((q) => { const w = new THREE.Group(), v = new THREE.Group(), s = S.sak(farga(new THREE.CylinderGeometry(q.r - 0.03, q.r - 0.03, 0.16, 30).rotateX(P / 2), '#d8a873'), 0.045), e = new THREE.CircleGeometry(q.r - 0.04, 30), p = e.attributes.position, uv = e.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + q.x) / PAPPER.b + 0.5, (p.getY(i) + q.y) / PAPPER.h); v.add(s, new THREE.Mesh(e.translate(0, 0, 0.09), bilden)); w.add(v); vy.rot.add(w); vy.bitar.push({ g: w, z: PAPPER.z, d: 6 }); return { w, v, q }; });
 
+  S.bygg(vy, -112, 18);
   const upp = [new Uppstig(vy.rot, 'skall'), new Uppstig(vy.rot, 'klibb')], over = [knappover(vy, 'skall', 0, 0, 0), knappover(vy, 'klibb', 0, 0, 0)];
   let rull = 0, forrZ = k.halslag.z, tid = [9, 9];
   if (!k.halslag.klar) tid = [-1, -1];
@@ -137,8 +136,7 @@ export function halslagaren({ vy, pensel, k, liten, stor }: Scen): Del {
     g.position.z = q.z;
     rull += (forrZ - q.z) / 0.27;
     forrZ = q.z;
-    for (const i of [0, 1, 2]) { pl.position.set(0, 0.29, (i - 1) * 1.5); pl.rotation.x = -rull * 0.5 + i; pl.updateMatrix(); pennor.m.setMatrixAt(i, pl.matrix); }
-    pennor.m.instanceMatrix.needsUpdate = true;
+    pennor.forEach((p, i) => { p.position.set(0, 0.29, (i - 1) * 1.5); p.rotation.x = -rull * 0.5 + i; });
     // Skänkeln lutar åt den som trycker, och går ner helt när båda gör det.
     const [a, c] = [mjuk(q.tryck[liten] / 0.3), mjuk(q.tryck[stor] / 0.3)], sats = q.klar && q.sedan > 0.3 ? darr(q.sedan - 0.3, 14, 4) * 0.4 : 0;
     skanken.rotation.x = 0.33 * q.slag + 0.05 * (a + c) - sats;

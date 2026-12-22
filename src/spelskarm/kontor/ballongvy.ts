@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { ANDAR, KNUT, LJUSGARD } from '../../regler/kontor/ballonger';
 import { MOBLER } from '../../varldar/kontoret';
-import { boll, farga, ihop, lada, pa, piller, ring, ror, sak, slump, storblad, svarv } from '../former';
+import { boll, farga, ihop, pa, piller, ring, ror, sak, slump, storblad, svarv } from '../former';
 import { manga } from '../gardsdjur';
 import { VEMFARG } from '../ringar';
 import { Slang } from '../slang';
 import { paddla } from './bubbelvy';
 import { hangd } from './dammen';
 import { blanda, klam, knappover, lagg, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
-import { K, P, skiva, stall, type G, type V3 } from './form';
+import { kloss, K, P, skiva, stall, type G, type V3 } from './form';
 
 /** Månens minne: ett knippe ballonger med en rosett i två färger. Drar båda i var sin ände svävar de över ljusgården i långa månhopp. */
 const { sin, cos } = Math;
@@ -17,7 +17,7 @@ const FARGER = ['#ffe45c', '#ff9fc0', '#8accff', '#c9a2f5', '#ff9a5c', '#8fe0b0'
 const KNIPPE: [number, number, number, number][] = [[0, 5.3, 0.1, 1], [-1.15, 4.75, 0.25, 0.9], [1.2, 4.8, 0.15, 0.92], [-0.55, 6.25, -0.2, 0.92], [0.75, 6.2, -0.1, 0.88], [-1.7, 5.9, -0.3, 0.8], [1.75, 5.95, -0.35, 0.82], [0.05, 7.05, -0.4, 0.85], [0.35, 4.25, 0.75, 0.74]];
 const TRE: [number, number, number, number][] = [[-0.85, 4.35, 0, 0.62], [0, 4.75, -0.1, 0.68], [0.85, 4.3, 0.05, 0.6]];
 
-const ballong = (): G => ihop([farga(new THREE.SphereGeometry(1, 26, 18).applyMatrix4(new THREE.Matrix4().makeScale(0.94, 1.08, 0.94)), (_x, y) => new THREE.Color('#ffffff').multiplyScalar(0.84 + 0.16 * klam(y + 0.7))), pa(farga(new THREE.ConeGeometry(0.14, 0.2, 10), '#e0dbe6'), 0, -1.13, 0), pa(boll(0.2, '#ffffff', 10), -0.42, 0.55, 0.62, [0.5, -0.5, 0.5], [0.55, 1, 0.3])]);
+const ballong = (): G => ihop([farga(new THREE.SphereGeometry(1, 22, 14).applyMatrix4(new THREE.Matrix4().makeScale(0.94, 1.08, 0.94)), (_x, y) => new THREE.Color('#ffffff').multiplyScalar(0.84 + 0.16 * klam(y + 0.7))), pa(farga(new THREE.ConeGeometry(0.14, 0.2, 10), '#e0dbe6'), 0, -1.13, 0), pa(boll(0.2, '#ffffff', 10), -0.42, 0.55, 0.62, [0.5, -0.5, 0.5], [0.55, 1, 0.3])]);
 
 export function ballongerna({ vy, pensel, k, liten, stor }: Scen): Del {
   const zm = (LJUSGARD.z0 + LJUSGARD.z1) / 2, d = LJUSGARD.z0 - LJUSGARD.z1;
@@ -26,7 +26,7 @@ export function ballongerna({ vy, pensel, k, liten, stor }: Scen): Del {
   botten.position.set(0, -2.5, zm);
   vy.rot.add(botten);
   vy.bitar.push({ g: botten, z: zm, d });
-  const krona = ihop([[0, 0, 0, 1], [0.7, -0.12, 0.3, 0.68], [-0.72, -0.05, 0.2, 0.7], [0.1, 0.05, -0.75, 0.66], [-0.25, -0.16, 0.78, 0.6], [0.42, 0.42, 0.1, 0.6], [-0.38, 0.4, -0.25, 0.58]].map(([x, y, z, r]) => pa(farga(new THREE.IcosahedronGeometry(r, 2), (_x, h) => new THREE.Color('#ffffff').multiplyScalar(0.72 + 0.28 * klam((h + r) / (1.7 * r)))), x, y, z)));
+  const krona = ihop([[0, 0, 0, 1], [0.7, -0.12, 0.3, 0.68], [-0.72, -0.05, 0.2, 0.7], [0.1, 0.05, -0.75, 0.66], [-0.25, -0.16, 0.78, 0.6], [0.42, 0.42, 0.1, 0.6], [-0.38, 0.4, -0.25, 0.58]].map(([x, y, z, r]) => pa(farga(new THREE.IcosahedronGeometry(r, r > 0.9 ? 2 : 1), (_x, h) => new THREE.Color('#ffffff').multiplyScalar(0.72 + 0.28 * klam((h + r) / (1.7 * r)))), x, y, z)));
   const KR = 44, kronor = manga(vy, krona, KR, 0.06, ['#7cc070', '#93cf7e', '#69b072', '#a9d88a', '#f7b9cf', '#7cc070', '#ffd3de']), kg = new THREE.Group(), o = new THREE.Object3D();
   kronor.m.frustumCulled = kronor.k.frustumCulled = false;
   kronor.m.castShadow = false;
@@ -37,8 +37,8 @@ export function ballongerna({ vy, pensel, k, liten, stor }: Scen): Del {
   // Kanten: vitmålad plåt med rundade hörn, och murgröna som hänger ner.
   for (const [z, s] of [[LJUSGARD.z0 + 0.3, 1], [LJUSGARD.z1 - 0.3, -1]] as const) {
     const kant: G[] = [];
-    for (let i = 0; i < 9; i++) kant.push(pa(lada(3.24, 0.5, 0.62, i % 2 ? '#fffaf0' : '#eef0ee', 0.14), -12.96 + i * 3.24, -0.19, z));
-    for (let i = 0; i < 17; i++) { const x = -13.6 + i * 1.6 + slump(i, 7 + s) * 1.1, l = 0.4 + slump(i, 8 + s) ** 2 * 1.9, n = 2 + Math.round(l * 3); kant.push(ror([[x, 0.05, z - s * 0.1], [x + 0.06, 0.02, z - s * 0.42], [x + sin(i) * 0.12, -l * 0.6, z - s * 0.5], [x + sin(i * 2) * 0.16, -l, z - s * 0.48]] as V3[], 0.04, '#4f9a5c', 8, 5), ...Array.from({ length: n }, (_, j) => { const q = (j + 0.4) / n; return pa(storblad(0.26 + slump(j, i) * 0.2, 0.3, (i + j) % 3 ? '#6cb877' : '#8ccf86', [6, 4]), x + sin(i + q * 5) * 0.12, -l * q + 0.08, z - s * 0.5, [s > 0 ? 2.2 : 1.1, (slump(j, i + 3) - 0.5) * 2.4, (j % 2 ? 1 : -1) * 0.9]); })); }
+    for (let i = 0; i < 9; i++) kant.push(pa(kloss(3.24, 0.5, 0.62, i % 2 ? '#fffaf0' : '#eef0ee', 0.14), -12.96 + i * 3.24, -0.19, z));
+    for (let i = 0; i < 17; i++) { const x = -13.6 + i * 1.6 + slump(i, 7 + s) * 1.1, l = 0.4 + slump(i, 8 + s) ** 2 * 1.9, n = 2 + Math.round(l * 3); kant.push(ror([[x, 0.05, z - s * 0.1], [x + 0.06, 0.02, z - s * 0.42], [x + sin(i) * 0.12, -l * 0.6, z - s * 0.5], [x + sin(i * 2) * 0.16, -l, z - s * 0.48]] as V3[], 0.04, '#4f9a5c', 8, 5), ...Array.from({ length: n }, (_, j) => { const q = (j + 0.4) / n; return pa(storblad(0.26 + slump(j, i) * 0.2, 0.3, (i + j) % 3 ? '#6cb877' : '#8ccf86', [4, 3]), x + sin(i + q * 5) * 0.12, -l * q + 0.08, z - s * 0.5, [s > 0 ? 2.2 : 1.1, (slump(j, i + 3) - 0.5) * 2.4, (j % 2 ? 1 : -1) * 0.9]); })); }
     pensel.stort(z, ...kant);
   }
 

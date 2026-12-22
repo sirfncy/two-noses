@@ -46,7 +46,7 @@ export function malatMaterial(namn = 'malat', extra = '', { huvud = '', uniforme
     s.uniforms.morkmjuk = lyktor.mjuk;
     s.uniforms.lyktor = lyktor.ljus;
     Object.assign(s.uniforms, uniformer);
-    s.vertexShader = VIND + 'varying vec3 vQ;varying vec2 vRum;\n' + horn[0] + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + horn[1] + 'transformed+=vind(position);vQ=position;vRum=(modelMatrix*vec4(position,1.)).xz;');
+    s.vertexShader = VIND + 'varying vec3 vQ;varying vec2 vRum;\n' + horn[0] + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + horn[1] + 'transformed+=vind(position);vQ=position;\n#ifdef USE_SKINNING\nvRum=(boneMatX*vec4(position,1.)).xz;\n#else\nvRum=(modelMatrix*vec4(position,1.)).xz;\n#endif\n');
     s.fragmentShader = BRUS + 'uniform float tid,morkt,dorr,morkslut,morkmjuk;uniform vec4 ladan,lyktor[3];varying vec3 vQ;varying vec2 vRum;\n' + huvud + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
 ${extra}
@@ -133,12 +133,19 @@ export function kontur(bredd: number, farg: string = BLACK) {
       side: THREE.BackSide,
       shadowSide: THREE.BackSide,
       uniforms: { tid: tiden, drag: vinddrag, df: dimma.farg, dn: dimma.nara, dl: dimma.langt },
-      vertexShader: `${BRUS}${VIND}attribute vec3 kontur;varying float vD;
+      vertexShader: `${BRUS}${VIND}
+#include <skinning_pars_vertex>
+attribute vec3 kontur;varying float vD;
 void main(){vec4 p=vec4(position+kontur*${bredd.toFixed(4)}*(.45+1.1*n3(position*4.))+vind(position),1.);
 #ifdef USE_INSTANCING
 p=instanceMatrix*p;
 #endif
-vec4 mv=modelViewMatrix*p;vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
+#ifdef USE_SKINNING
+vec4 mv=viewMatrix*(getBoneMatrix(skinIndex.x)*p);
+#else
+vec4 mv=modelViewMatrix*p;
+#endif
+vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
       fragmentShader: `uniform vec3 df;uniform float dn,dl;varying float vD;
 void main(){gl_FragColor=vec4(mix(${glsl(farg)},df,smoothstep(dn,dl,vD)),1.);
 #include <colorspace_fragment>

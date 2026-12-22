@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { boll, brada, BRUS, cyl, farga, glsl, ihop, lada, pa, piller, prick, ring, ror, slump, storblad, svarv, tiden, type Farg } from '../former';
 
 /** Kontorets färger och saker: allt som står i raderna längs väggarna, stort som hus sett med hundögon. Allt byggs med mitten i origo, på golvet, och framsidan mot kameran. */
@@ -8,6 +9,8 @@ export const P = Math.PI;
 export const K = {
   bla: '#2f6fb0', himmel: '#a9d8ee', lapp: '#ffe45c', rosa: '#ff9fc0', mint: '#8fe0b0', rod: '#e63f52', gul: '#ffc933', gron: '#3f9a7a', tra: '#e0ab72', tramork: '#b9783f', vit: '#fffaf0', gra: '#b9c4d0', mork: '#3a3540', metall: '#9aa3b3', orange: '#ff8a3c', kartong: '#d8a873', blad: '#4da06a',
 } as const;
+/** Som `lada()`, men med en tredjedel av trianglarna, för allt som det finns många av. */
+export const kloss = (b: number, h: number, d: number, f: Farg, hornradie = 0.1): G => farga(new RoundedBoxGeometry(b, h, d, 1, Math.min(hornradie, Math.min(b, h, d) * 0.3)), f);
 export const PARMFARG = [K.rod, K.gul, K.gron, K.bla, '#8a62b8', K.orange] as const;
 const { sin, cos } = Math;
 

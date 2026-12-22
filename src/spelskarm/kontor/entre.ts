@@ -11,7 +11,7 @@ import { pilform } from '../pilar';
 import { VEMFARG } from '../ringar';
 import { bilen } from './bil';
 import { blanda, darr, fjader, klam, knappover, lagg, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
-import { bok, GLAS, glasram, K, knappform, P, pappersboll, prickband, rakband, skiva, stall, tejprulle, vaxt, type G, type V3 } from './form';
+import { kloss, bok, GLAS, glasram, K, knappform, P, pappersboll, prickband, rakband, skiva, stall, tejprulle, vaxt, type G, type V3 } from './form';
 import { HALV } from './rum';
 import { snittsak } from './snitt';
 
@@ -76,7 +76,7 @@ function gatan({ vy, pensel }: Scen): Del {
     pensel.smatt(q.z, ...Array.from({ length: 14 }, (_, n) => { const a = n * 2.4 + i; return pa(boll(0.1, ['#ffd0dc', '#fff3c4', '#ff9fb8'][n % 3], 7), q.x + sin(a) * (1.2 + slump(n, 1) * 0.6), 3.9 + slump(n, 2) * 2, q.z + cos(a) * (1.2 + slump(n, 3) * 0.6)); }));
   }
   // Kantstenen och gatan längst bak, som syns i scenen.
-  pensel.stort(9.9, ...Array.from({ length: 15 }, (_, i) => pa(lada(4.1, 0.34, 0.6, i % 2 ? '#c9c4d0' : '#d8d3d8', 0.1), (i - 7) * 4.2, 0.08, 10.6)));
+  pensel.stort(9.9, ...Array.from({ length: 15 }, (_, i) => pa(kloss(4.1, 0.34, 0.6, i % 2 ? '#c9c4d0' : '#d8d3d8', 0.1), (i - 7) * 4.2, 0.08, 10.6)));
   // Sparvarna.
   const kropp = ihop([pa(boll(0.2, '#a9764b', 12), 0, 0.24, 0, [0, 0, 0], [0.9, 0.9, 1.25]), pa(boll(0.14, '#a9764b', 11), 0, 0.42, 0.17), pa(boll(0.13, '#f6e6cd', 10), 0, 0.2, 0.09, [0, 0, 0], [1, 1, 1]), pa(farga(new THREE.ConeGeometry(0.045, 0.12, 6), '#ffb03a'), 0, 0.41, 0.33, [P / 2, 0, 0]), pa(lada(0.12, 0.04, 0.26, '#7d5434', 0.02), 0, 0.3, -0.3, [0.4, 0, 0]), ...[-1, 1].flatMap((s) => [pa(boll(0.025, '#17151a', 6), s * 0.08, 0.46, 0.27), pa(boll(0.13, '#8a5a36', 9), s * 0.17, 0.27, -0.03, [0, 0, 0], [0.35, 0.8, 1.25])])]);
   const N = 6, sp = manga(vy, kropp, N, 0.022), g = new THREE.Group(), o = new THREE.Object3D();

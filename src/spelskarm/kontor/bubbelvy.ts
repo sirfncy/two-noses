@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { MUNSTYCKE, MUR, SPAKAR } from '../../regler/kontor/bubblor';
 import { MOBLER } from '../../varldar/kontoret';
-import { boll, brada, BRUS, cyl, farga, glsl, ihop, lada, pa, piller, prick, ring, ror, sak, slump, storblad, svarv, tiden } from '../former';
+import { boll, brada, BRUS, cyl, farga, glsl, ihop, lada, pa, piller, prick, ring, ror, slump, storblad, svarv, tiden } from '../former';
 import { manga } from '../gardsdjur';
 import type { Hund } from '../hund';
 import { VEMFARG } from '../ringar';
 import { hangd } from './dammen';
-import { blanda, fjader, klam, knappover, lagg, mot, nara, Tassplats, type Del, type Scen } from './del';
-import { bok, K, knappform, P, skiva, stall, vaxt, type G, type V3 } from './form';
+import { blanda, fjader, klam, knappover, mot, nara, Tassplats, type Del, type Scen } from './del';
+import { bok, K, kloss, knappform, P, skiva, stall, vaxt, type G, type V3 } from './form';
+import { Samling } from './samling';
 import { skarm, skymmer, snittsak, titthal } from './snitt';
 
 /** Revets minne: en vattenautomat som blåser såpbubblor stora nog för en hund, en mur av arkivlådor och ett akvarium ovanpå. */
@@ -46,12 +47,12 @@ export function bubblorna({ vy, pensel, k, liten, stor }: Scen): Del {
   const mur: G[] = [];
   for (let x = -14, i = 0; x < 13.9; i++) {
     const b = Math.min(2.5 + slump(i, 21) * 0.9, 14 - x), h = H - (i % 3 === 1 ? 0.24 : 0), f = HAV[(i * 2 + 1) % 5], m = x + b / 2, ut = i === 3 ? 2 : i === 8 ? 1 : -1;
-    if (14 - x - b < 1.2) { mur.push(pa(lada(14 - x - 0.05, h, MUR.d, f, 0.12), (x + 14) / 2, h / 2, Z)); }
-    else mur.push(pa(lada(b - 0.05, h, MUR.d, f, 0.12), m, h / 2, Z));
+    if (14 - x - b < 1.2) { mur.push(pa(kloss(14 - x - 0.05, h, MUR.d, f, 0.12), (x + 14) / 2, h / 2, Z)); }
+    else mur.push(pa(kloss(b - 0.05, h, MUR.d, f, 0.12), m, h / 2, Z));
     const bb = 14 - x - b < 1.2 ? 14 - x : b, mm = x + bb / 2, lh = (h - 0.3) / 4;
     for (let j = 0; j < 4; j++) {
       const y = 0.18 + (j + 0.5) * lh, fr = j === ut ? 0.55 : 0;
-      mur.push(pa(lada(bb - 0.32, lh - 0.1, 0.14 + fr, '#f4f8f7', 0.07), mm, y, FRAM + 0.02 + fr / 2), pa(piller(0.055, bb * 0.2, '#3a5260'), mm, y - 0.08, FRAM + 0.16 + fr, [0, 0, P / 2]), pa(brada(bb * 0.24, lh * 0.24, 0.05, '#ffe45c'), mm, y + lh * 0.2, FRAM + 0.1 + fr));
+      mur.push(pa(lada(bb - 0.32, lh - 0.1, 0.14 + fr, '#f4f8f7', 0.07), mm, y, FRAM + 0.02 + fr / 2), pa(cyl(0.055, 0.055, bb * 0.24, '#3a5260', 7), mm, y - 0.08, FRAM + 0.16 + fr, [0, 0, P / 2]), pa(brada(bb * 0.24, lh * 0.24, 0.05, '#ffe45c'), mm, y + lh * 0.2, FRAM + 0.1 + fr));
       // Den öppna lådan är full av mappar i alla färger.
       if (fr) for (let q = 0; q < 5; q++) mur.push(pa(lada(bb - 0.55, 0.62 + slump(q, i) * 0.16, 0.07, [K.gul, K.rosa, K.himmel, K.mint, K.orange][q], 0.04), mm + (slump(q, i + 2) - 0.5) * 0.1, y + lh * 0.42, FRAM - 0.1 + q * 0.13, [-0.12, 0, 0]));
     }
@@ -105,12 +106,12 @@ vec3 f=mix(${glsl('#2f8fbf')},${glsl('#a6ecf0')},smoothstep(-1.1,1.05,vP.y+(s-.5
   vy.bitar.push({ g: akv, z: Z, d: 4 });
 
   // ---------- Vattenautomaten ----------
-  const A = MOBLER.automat, ax = A.x, az = A.z;
-  lagg(vy, [
+  const A = MOBLER.automat, ax = A.x, az = A.z, S = new Samling(0.045);
+  pensel.stort(az, pa(ihop([
     pa(lada(2.4, 2.5, 2, '#f6fafb', 0.22), 0, 1.33, 0), pa(lada(2.46, 0.4, 2.06, '#4d9fb4', 0.14), 0, 0.26, 0), pa(lada(1.8, 1.02, 0.14, '#cfe3ea', 0.14), 0, 1.72, 0.98), pa(lada(1.5, 0.14, 0.62, '#4d9fb4', 0.06), 0, 1.16, 1.2),
     ...[[-0.42, K.bla], [0.42, K.rod]].flatMap(([x, f]) => [pa(cyl(0.12, 0.12, 0.34, '#dfe5ec', 14), x as number, 1.98, 1.16, [P / 2, 0, 0]), pa(cyl(0.09, 0.075, 0.26, '#dfe5ec', 12), x as number, 1.86, 1.3), pa(lada(0.3, 0.12, 0.3, f as string, 0.05), x as number, 2.13, 1.26)]),
     pa(svarv([[0.98, 0], [0.98, 0.2], [0.8, 0.34], [0.42, 0.36], [0.42, 0.3], [0, 0.3]], '#4d9fb4', 30), 0, 2.56, 0),
-  ], ax, 0, az, { kant: 0.05 });
+  ]), ax, 0, az));
   // Flaskan: blått vatten med luftbubblor som stiger när någon pumpar.
   const flaska = new THREE.Mesh(svarv([[0.36, 0], [0.42, 0.14], [0.94, 0.44], [1, 0.62], [1, 1.02], [0.94, 1.09], [1, 1.16], [1, 1.62], [0.94, 1.69], [1, 1.76], [1, 2.1], [0.86, 2.26], [0, 2.3]], '#ffffff', 34), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { tid: tiden, ut: { value: 0 } },
@@ -142,15 +143,15 @@ gl_FragColor=vec4(f,mix(.2,.62,i)+.35*smoothstep(.55,.95,k));
   pensel.stort(bz, ror(vagar[1], 0.13, '#8fc4f0', 16, 8));
   // Bubblor av luft trycks fram genom slangen, som i en tecknad film.
   const kurvor = vagar.map((p) => new THREE.CatmullRomCurve3(p.map((q) => new THREE.Vector3(...q)))), BUL = 12, bular = manga(vy, boll(0.235, '#ffffff', 12), BUL, 0.035, [slangfarg]), bg = new THREE.Group(), o = new THREE.Object3D(), langder = kurvor.map((q) => q.getLength());
-  bular.m.frustumCulled = bular.k.frustumCulled = false;
+  bular.m.frustumCulled = bular.k.frustumCulled = bular.m.castShadow = false;
   bg.add(bular.m, bular.k);
   vy.rot.add(bg);
   vy.bitar.push({ g: bg, z: mz - 2, d: 14 });
   const farger = [new THREE.Color(slangfarg), new THREE.Color('#8fc4f0'), new THREE.Color('#8fd3e0')];
 
   // Spaken på en fot med prickar. Kåda håller i den med svansen och pumpar.
-  const spak = new THREE.Group(), stang = sak(ihop([pa(piller(0.13, 1.35, '#e8ecf2'), 0, 0.72, 0), pa(boll(0.33, VEMFARG.klibb, 20), 0, 1.62, 0), ...Array.from({ length: 7 }, (_, i) => { const a = i * 2.4, y = 1 - (i + 0.5) * (2 / 7), r = Math.sqrt(1 - y * y), n = new THREE.Vector3(sin(a) * r, y, cos(a) * r); return prick(n.clone().multiplyScalar(0.335).setY(1.62 + y * 0.335), n, 0.075, '#fff6e2'); })]), 0.045);
-  spak.add(sak(ihop([skiva(0.62, 0.2, '#fff6e2', 30), pa(skiva(0.5, 0.26, VEMFARG.klibb, 28), 0, 0.14, 0), pa(lada(0.5, 0.34, 0.5, K.metall, 0.1), 0, 0.42, 0)]), 0.045), stang);
+  const spak = new THREE.Group(), stang = S.sak(ihop([pa(piller(0.13, 1.35, '#e8ecf2'), 0, 0.72, 0), pa(boll(0.33, VEMFARG.klibb, 20), 0, 1.62, 0), ...Array.from({ length: 7 }, (_, i) => { const a = i * 2.4, y = 1 - (i + 0.5) * (2 / 7), r = Math.sqrt(1 - y * y), n = new THREE.Vector3(sin(a) * r, y, cos(a) * r); return prick(n.clone().multiplyScalar(0.335).setY(1.62 + y * 0.335), n, 0.075, '#fff6e2'); })]), 0.045);
+  spak.add(S.sak(ihop([skiva(0.62, 0.2, '#fff6e2', 30), pa(skiva(0.5, 0.26, VEMFARG.klibb, 28), 0, 0.14, 0), pa(lada(0.5, 0.34, 0.5, K.metall, 0.1), 0, 0.42, 0)]), 0.045), stang);
   stang.position.y = 0.34;
   spak.position.set(nx, 0, nz);
   vy.rot.add(spak);
@@ -158,15 +159,16 @@ gl_FragColor=vec4(f,mix(.2,.62,i)+.35*smoothstep(.55,.95,k));
   const gp = new THREE.Vector3();
   vy.grepp.set('spaken', () => { gp.set(0, 0.44, 0).applyEuler(stang.rotation).add(stang.position).add(spak.position); return { p: gp.toArray(), r: 0.15, ut: 0.45 }; });
   // Fotpumpen på andra sidan: en bälg under en stor blå platta.
-  const pump = new THREE.Group(), balg = sak(ihop(Array.from({ length: 5 }, (_, i) => pa(ring(0.52, 0.12, i % 2 ? '#dfe9f2' : '#9fb9d4', P * 2, [8, 26]), 0, 0.12 + i * 0.13, 0, [P / 2, 0, 0]))), 0.035), platta = sak(ihop([knappform(0.72, VEMFARG.skall), ...Array.from({ length: 9 }, (_, i) => pa(cyl(0.075, 0.075, 0.02, '#fff6e2', 10), sin(i * 0.698) * 0.5, 0.235, cos(i * 0.698) * 0.5))]), 0.045);
-  pump.add(balg, platta, sak(skiva(0.86, 0.1, '#fff6e2', 30), 0.04));
+  const pump = new THREE.Group(), balg = S.sak(ihop(Array.from({ length: 5 }, (_, i) => pa(ring(0.52, 0.12, i % 2 ? '#dfe9f2' : '#9fb9d4', P * 2, [8, 26]), 0, 0.12 + i * 0.13, 0, [P / 2, 0, 0]))), 0.035), platta = S.sak(ihop([knappform(0.72, VEMFARG.skall), ...Array.from({ length: 9 }, (_, i) => pa(cyl(0.075, 0.075, 0.02, '#fff6e2', 10), sin(i * 0.698) * 0.5, 0.235, cos(i * 0.698) * 0.5))]), 0.045);
+  pump.add(balg, platta, S.sak(skiva(0.86, 0.1, '#fff6e2', 30), 0.04));
   pump.position.set(bx, 0, bz);
   vy.rot.add(pump);
   vy.bitar.push({ g: pump, z: bz });
+  S.bygg(vy, (nz + bz) / 2, Math.abs(nz - bz) + 3);
   // Där man landar ligger en mjuk rund matta med vågor.
   pensel.stort(-155.6, stall(skiva(1.95, 0.09, '#4d9fb4', 40), mx, 0, -155.6), stall(skiva(1.5, 0.12, '#dff0ee', 36), mx, 0, -155.6), stall(skiva(1.05, 0.15, '#7cc3c9', 32), mx, 0, -155.6), stall(skiva(0.55, 0.17, '#dff0ee', 26), mx, 0, -155.6));
 
-  const BU = 30, bubblor = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 30, 20), bubbelyta, BU);
+  const BU = 30, bubblor = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 24, 16), bubbelyta, BU);
   bubblor.frustumCulled = false;
   bubblor.renderOrder = 4;
   vy.rot.add(bubblor);

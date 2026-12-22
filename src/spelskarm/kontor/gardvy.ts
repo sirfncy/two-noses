@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { NISCH, SNORE } from '../../regler/kontor/gomt';
 import { DAMMSUGARE, KOPIATOR } from '../../regler/kontor/hyss';
 import { MOBLER } from '../../varldar/kontoret';
-import { benform, boll, cyl, farga, ihop, kantad, lada, malat, malatMaterial, pa, piller, prick, ring, sak, slump, svarv, utanSkugga } from '../former';
+import { benform, boll, cyl, farga, ihop, kantad, lada, malat, malatMaterial, pa, piller, prick, ring, slump, svarv } from '../former';
 import { VEMFARG } from '../ringar';
 import { Rep } from '../slang';
 import { darr, klam, lagg, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { K, P, stall, vaxt, type G } from './form';
+import { Samling } from './samling';
 import { skarm } from './snitt';
 
 /** Ljusgården mellan ballongerna och hissen: fönsternischen med persiennen, kopiatorn, robotdammsugaren och träden i sina krukor. */
@@ -113,15 +114,16 @@ export function garden({ vy, pensel, k, stor }: Scen): Del {
   const former = [0, 1].map((n) => { const g = new THREE.PlaneGeometry(1.35, 1.35, 6, 1), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, (u.getX(i) + n) / 2); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(u.count * 3).fill(1), 3)); return g.rotateX(-P / 2); }), blad = Array.from({ length: 6 }, () => { const g = new THREE.Group(), m = new THREE.Mesh(former[0], mat); m.castShadow = m.receiveShadow = true; g.add(m); g.visible = false; vy.rot.add(g); vy.bitar.push({ g, z: kz + 2 }); return { g, m, sedan: 99 }; });
 
   // ---------- Robotdammsugaren ----------
-  const R = DAMMSUGARE.r, robot = new THREE.Group(), kropp = sak(ihop([svarv([[R, 0.08], [R, 0.28], [R * 0.94, 0.38], [R * 0.86, 0.42], [0, 0.42]], '#fffaf0', 44), pa(ring(R, 0.085, '#3f7fc4', P * 2, [8, 44]), 0, 0.2, 0, [P / 2, 0, 0]), pa(cyl(R * 0.66, R * 0.66, 0.012, '#dfeaf5', 34), 0, 0.424, 0), pa(ring(R * 0.66, 0.03, K.gul, P * 2, [5, 40]), 0, 0.426, 0, [P / 2, 0, 0]),
+  const R = DAMMSUGARE.r, robot = new THREE.Group(), D = new Samling(0.045), kropp = D.sak(ihop([svarv([[R, 0.08], [R, 0.28], [R * 0.94, 0.38], [R * 0.86, 0.42], [0, 0.42]], '#fffaf0', 44), pa(ring(R, 0.085, '#3f7fc4', P * 2, [8, 44]), 0, 0.2, 0, [P / 2, 0, 0]), pa(cyl(R * 0.66, R * 0.66, 0.012, '#dfeaf5', 34), 0, 0.424, 0), pa(ring(R * 0.66, 0.03, K.gul, P * 2, [5, 40]), 0, 0.426, 0, [P / 2, 0, 0]),
     // Ansiktet är en liten skärm i framkanten.
     pa(lada(1.05, 0.34, 0.3, '#2b2638', 0.14), 0, 0.3, R * 0.9, [-0.25, 0, 0]), pa(piller(0.03, 0.4, '#8d94a8'), -0.5, 0.6, -R * 0.62, [0, 0, 0.18]), pa(boll(0.09, K.rod, 12), -0.54, 0.82, -R * 0.62)]), 0.045);
   const ogon = [-1, 1].map((s) => { const m = new THREE.Mesh(farga(new THREE.CircleGeometry(0.095, 18), '#9df0ff'), new THREE.MeshBasicMaterial({ vertexColors: true })); m.position.set(s * 0.24, 0.335, R * 0.9 + 0.165); m.rotation.x = -0.25; return m; });
-  const borste = utanSkugga(sak(ihop([0, 1, 2].map((i) => pa(piller(0.03, 0.5, K.gul), sin(i * 2.094) * 0.22, 0, cos(i * 2.094) * 0.22, [P / 2, i * 2.094, 0]))), 0.02));
+  const borste = D.sak(ihop([0, 1, 2].map((i) => pa(piller(0.03, 0.5, K.gul), sin(i * 2.094) * 0.22, 0, cos(i * 2.094) * 0.22, [P / 2, i * 2.094, 0]))), 0.02);
   borste.position.set(R * 0.78, 0.07, R * 0.62);
   robot.add(kropp, ...ogon, borste);
   vy.rot.add(robot);
   vy.bitar.push({ g: robot, z: DAMMSUGARE.z, d: 12 });
+  D.bygg(vy, DAMMSUGARE.z, 12);
 
   let pk = 0, visade = -1, tryck = 9, puffar = 0, dunk = 9;
   const a = new THREE.Vector3(), b = new THREE.Vector3();

@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { AVKNAPP, FLAKT, FOT, langsSladden, SLADD } from '../../regler/kontor/flakten';
 import { MOBLER } from '../../varldar/kontoret';
-import { boll, cyl, farga, ihop, lada, malatMaterial, pa, piller, prick, ring, ror, sak, slump, svarv } from '../former';
+import { boll, cyl, farga, ihop, lada, malatMaterial, pa, piller, prick, ring, ror, slump, svarv } from '../former';
 import { VEMFARG } from '../ringar';
 import { hangd } from './dammen';
 import { darr, klam, knappover, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { K, knappform, P, pappersboll, penna, stall, type G, type V3 } from './form';
+import { Samling } from './samling';
 import { skarm, skymmer } from './snitt';
 
 /** Norrskensfjällets minne: en trilsk fläkt som gör snöstorm av pappersbitar, berg av hopknycklat papper och en laddsladd att dra sig fram längs. */
@@ -51,22 +52,21 @@ export function flakten({ vy, pensel, k, liten, stor }: Scen): Del {
   vy.bitar.push({ g: lappar, z: FRAM });
 
   // ---------- Fläkten: en sur nos mitt i, som somnar när den stängs av ----------
-  const flakt = new THREE.Group(), huvud = new THREE.Group(), blad = new THREE.Group(), R = 2.05, bla = '#4f8fd0', mork = '#33548a';
-  flakt.add(sak(ihop([svarv([[1, 0], [1, 0.16], [0.86, 0.3], [0.34, 0.42], [0.22, 0.7], [0, 0.7]], bla, 34), pa(cyl(0.16, 0.18, 2.2, '#e8eef5', 16), 0, 1.6, 0), pa(boll(0.3, mork, 16), 0, 2.72, -0.1), ...[0, 1, 2].map((i) => pa(cyl(0.1, 0.1, 0.08, [K.gul, K.rosa, K.mint][i], 12), -0.3 + i * 0.3, 0.36, 0.55, [0.5, 0, 0]))]), 0.05));
+  const D = new Samling(0.04), flakt = new THREE.Group(), huvud = new THREE.Group(), blad = new THREE.Group(), R = 2.05, bla = '#4f8fd0', mork = '#33548a';
+  flakt.add(D.sak(ihop([svarv([[1, 0], [1, 0.16], [0.86, 0.3], [0.34, 0.42], [0.22, 0.7], [0, 0.7]], bla, 34), pa(cyl(0.16, 0.18, 2.2, '#e8eef5', 16), 0, 1.6, 0), pa(boll(0.3, mork, 16), 0, 2.72, -0.1), ...[0, 1, 2].map((i) => pa(cyl(0.1, 0.1, 0.08, [K.gul, K.rosa, K.mint][i], 12), -0.3 + i * 0.3, 0.36, 0.55, [0.5, 0, 0]))]), 0.05));
   const bur: G[] = [pa(ring(R, 0.075, '#fffaf0', P * 2, [7, 48]), 0, 0, 0.42), pa(ring(R, 0.06, '#fffaf0', P * 2, [7, 48]), 0, 0, -0.32), pa(ring(R * 0.66, 0.035, '#fffaf0', P * 2, [5, 40]), 0, 0, 0.52), pa(piller(0.42, 0.7, mork), 0, 0, -0.55, [P / 2, 0, 0])];
   for (let i = 0; i < 16; i++) { const a = (i / 16) * P * 2; bur.push(ror([[sin(a) * 0.5, cos(a) * 0.5, 0.56], [sin(a) * R * 0.7, cos(a) * R * 0.7, 0.54], [sin(a) * R, cos(a) * R, 0.42], [sin(a) * R, cos(a) * R, -0.32]] as V3[], 0.032, '#fffaf0', 10, 5)); }
-  huvud.add(sak(ihop(bur), 0.03));
-  blad.add(sak(ihop([0, 1, 2, 3].map((i) => pa(farga(new THREE.SphereGeometry(1, 18, 10), ['#8fd3f0', '#ffd34d', '#8fd3f0', '#ff9fc0'][i]), sin(i * P / 2) * 1.05, cos(i * P / 2) * 1.05, 0.1, [0, 0.42, -i * P / 2], [0.5, 0.82, 0.055]))), 0.03));
+  huvud.add(D.sak(ihop(bur), 0.03));
+  blad.add(D.sak(ihop([0, 1, 2, 3].map((i) => pa(farga(new THREE.SphereGeometry(1, 18, 10), ['#8fd3f0', '#ffd34d', '#8fd3f0', '#ff9fc0'][i]), sin(i * P / 2) * 1.05, cos(i * P / 2) * 1.05, 0.1, [0, 0.42, -i * P / 2], [0.5, 0.82, 0.055]))), 0.03));
   huvud.add(blad);
-  const ansikte = new THREE.Group(), ogon = sak(ihop([-1, 1].flatMap((s) => [pa(boll(0.13, '#ffffff', 12), s * 0.2, 0.08, 0.28), pa(boll(0.075, '#1f1a26', 10), s * 0.18, 0.05, 0.38)])), 0.015), bryn = [-1, 1].map((s) => { const q = sak(pa(piller(0.045, 0.24, '#1f2f4c'), 0, 0, 0, [0, 0, P / 2]), 0.012); q.position.set(s * 0.2, 0.25, 0.36); return q; }), mun = sak(ihop([pa(ring(0.11, 0.045, '#ffb3c4', P * 2, [7, 18]), 0, -0.2, 0.4), pa(cyl(0.1, 0.1, 0.04, '#5a2436', 16), 0, -0.2, 0.38, [P / 2, 0, 0])]), 0.015);
-  ansikte.add(sak(pa(boll(0.5, bla, 24), 0, 0, 0, [0, 0, 0], [1, 1, 0.72]), 0.035), ogon, ...bryn, mun);
+  const ansikte = new THREE.Group(), ogon = D.sak(ihop([-1, 1].flatMap((s) => [pa(boll(0.13, '#ffffff', 12), s * 0.2, 0.08, 0.28), pa(boll(0.075, '#1f1a26', 10), s * 0.18, 0.05, 0.38)])), 0.015), bryn = [-1, 1].map((s) => { const q = D.sak(pa(piller(0.045, 0.24, '#1f2f4c'), 0, 0, 0, [0, 0, P / 2]), 0.012); q.position.set(s * 0.2, 0.25, 0.36); return q; }), mun = D.sak(ihop([pa(ring(0.11, 0.045, '#ffb3c4', P * 2, [7, 18]), 0, -0.2, 0.4), pa(cyl(0.1, 0.1, 0.04, '#5a2436', 16), 0, -0.2, 0.38, [P / 2, 0, 0])]), 0.015);
+  ansikte.add(D.sak(pa(boll(0.5, bla, 24), 0, 0, 0, [0, 0, 0], [1, 1, 0.72]), 0.035), ogon, ...bryn, mun);
   ansikte.position.z = 0.6;
   huvud.add(ansikte);
   huvud.position.y = 3;
   flakt.add(huvud);
   flakt.position.set(FOT.x, 0, FOT.z);
   vy.rot.add(flakt);
-  vy.bitar.push({ g: flakt, z: FOT.z, d: 4 });
 
   // ---------- Stormen ----------
   const S = 260, bitform = farga(new THREE.CircleGeometry(0.185, 5), '#ffffff'), storm = new THREE.InstancedMesh(bitform, malatMaterial('pappersbitar'), S);
@@ -84,8 +84,8 @@ export function flakten({ vy, pensel, k, liten, stor }: Scen): Del {
   vy.bitar.push({ g: strek, z: -182, d: 20 });
   // Drivor längs kanterna, berg och en snögubbe av papper.
   const drivor: G[] = [];
-  for (let i = 0; i < 34; i++) { const s = i % 2 ? 1 : -1, z = -171.5 - slump(i, 31) * 17.6, x = s * (11.6 + slump(i, 32) * 2.4 - (i % 5 === 0 ? 2.6 : 0)), r = 0.9 + slump(i, 33) * 1.1; drivor.push(pa(boll(r, i % 3 ? '#fbfcff' : '#e3ebf8', 14), x, -0.06, z, [0, i, 0], [1.25, 0.2, 0.95])); }
-  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) drivor.push(pa(boll(0.9 + slump(i, 35) * 0.5, '#fbfcff', 14), s * (3.6 + i * 1.75), -0.05, FRAM + 0.45, [0, i, 0], [1.3, 0.24, 0.7]));
+  for (let i = 0; i < 34; i++) { const s = i % 2 ? 1 : -1, z = -171.5 - slump(i, 31) * 17.6, x = s * (11.6 + slump(i, 32) * 2.4 - (i % 5 === 0 ? 2.6 : 0)), r = 0.9 + slump(i, 33) * 1.1; drivor.push(pa(boll(r, i % 3 ? '#fbfcff' : '#e3ebf8', 11), x, -0.06, z, [0, i, 0], [1.25, 0.2, 0.95])); }
+  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) drivor.push(pa(boll(0.9 + slump(i, 35) * 0.5, '#fbfcff', 11), s * (3.6 + i * 1.75), -0.05, FRAM + 0.45, [0, i, 0], [1.3, 0.24, 0.7]));
   pensel.stort(-180, ...drivor);
   for (const [q, h, fro] of [[MOBLER.topp1, 4.3, 3], [MOBLER.topp2, 4.9, 8], [MOBLER.topp3, 3.1, 14]] as const) pensel.stort(q.z, stall(berg(q.b * 0.66, h, fro), q.x, -0.05, q.z), stall(berg(q.b * 0.36, h * 0.5, fro + 4), q.x + (q.x < 0 ? 1.1 : -1.1), -0.05, q.z + 0.75));
   const M = MOBLER.snogubbe, blarand = (a: number) => (a % 2 ? '#2a62a8' : '#fffaf0');
@@ -106,10 +106,10 @@ export function flakten({ vy, pensel, k, liten, stor }: Scen): Del {
   const ax = AVKNAPP.x, az = FRAM + 0.35;
   pensel.stort(FRAM + 0.4, pa(lada(1.7, 1.5, 0.66, '#fffaf0', 0.2), ax + 0.35, 0.78, FRAM + 0.3), pa(cyl(0.66, 0.7, 0.14, '#fff6e2', 30), ax + 0.35, 0.98, az + 0.27, [P / 2 - 0.14, 0, 0]),
     ror([[ax - 0.4, 0.4, FRAM + 0.35], [ax - 0.75, 0.13, FRAM + 0.4], [5, 0.13, FRAM + 0.3], [FLAKT.halv + 0.5, 0.13, FRAM + 0.3], [FLAKT.halv - 0.3, 0.13, FLAKT.z - 0.6], [1.6, 0.13, FOT.z + 1], [0.4, 0.13, FOT.z + 0.4], [-0.6, 0.12, FOT.z - 0.3], [-2.4, 0.12, FOT.z - 0.7], [-4.2, 0.12, FOT.z - 0.2], [-5, 0.14, FOT.z + 0.3]], 0.1, VEMFARG.skall, 70, 7));
-  const knapp = sak(ihop([knappform(0.56, VEMFARG.skall), ...Array.from({ length: 7 }, (_, i) => pa(cyl(0.065, 0.065, 0.02, '#fff6e2', 10), sin(i * 0.9) * 0.36, 0.235, cos(i * 0.9) * 0.36))]), 0.045);
+  const knapp = D.sak(ihop([knappform(0.56, VEMFARG.skall), ...Array.from({ length: 7 }, (_, i) => pa(cyl(0.065, 0.065, 0.02, '#fff6e2', 10), sin(i * 0.9) * 0.36, 0.235, cos(i * 0.9) * 0.36))]), 0.045);
   knapp.rotation.x = P / 2 - 0.14;
   vy.rot.add(knapp);
-  vy.bitar.push({ g: knapp, z: FRAM });
+  D.bygg(vy, (FOT.z + FRAM) / 2, Math.abs(FOT.z - FRAM) + 5);
   vy.grepp.set('laddsladden', () => { const q = langsSladden(Math.max(0.1, k.flakt.langs - 0.75)); return { p: [q.x, 0.2, q.z], r: 0.2, ut: 0.5 }; });
   const tassK = new Tassplats(vy, 'klibb', SLADD[1][0] - 0.2, 0, FLAKT.storm + 0.9, 'hall', 1), overK = knappover(vy, 'klibb', SLADD[1][0], 2.6, FLAKT.storm + 0.2), tassE = new Tassplats(vy, 'skall', ax, 0, AVKNAPP.z + 0.95, 'klick', 0.86), overE = knappover(vy, 'skall', ax + 0.35, 2.6, FRAM + 0.6);
 

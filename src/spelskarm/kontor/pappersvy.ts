@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { HAVET, MATKNAPP, PAPPERSKANT, REMSA, SKRIVARE } from '../../regler/kontor/papper';
 import { MOBLER } from '../../varldar/kontoret';
-import { boll, cyl, farga, ihop, lada, malatMaterial, pa, piller, prick, ring, sak, slump, svarv, utanSkugga } from '../former';
+import { boll, cyl, farga, ihop, lada, malatMaterial, pa, piller, prick, ring, slump, svarv } from '../former';
 import { manga } from '../gardsdjur';
 import { VEMFARG } from '../ringar';
 import { hangd } from './dammen';
-import { klam, knappover, lagg, mot, nara, Tassplats, type Del, type Scen } from './del';
-import { bulle, K, knappform, mugg, P, skiva, stall, type G, type V3 } from './form';
+import { klam, knappover, mot, nara, Tassplats, type Del, type Scen } from './del';
+import { kloss, bulle, K, knappform, mugg, P, skiva, stall, type G, type V3 } from './form';
+import { Samling } from './samling';
 import { TECKNING, teckningsbild } from './teckningar';
 
 /** Godisfabrikens minne: skrivaren matar ut barnets teckning i jätteformat, som ett band över ett hav av bollar i karamellfärger. Bredvid står fikabordet. */
@@ -35,15 +36,15 @@ transformed.z=-(min(s,s0)+R*sin(a));transformed.y=R*(1.-cos(a))+(.035*sin(s*2.1-
 }
 
 export function pappret({ vy, pensel, k, liten, stor }: Scen): Del {
-  const zm = (HAVET.z0 + HAVET.z1) / 2, d = HAVET.z0 - HAVET.z1;
-  // ---------- Bollhavet: rader som sexkanter, med en mörk botten under ----------
+  const zm = (HAVET.z0 + HAVET.z1) / 2, d = HAVET.z0 - HAVET.z1, S = new Samling(0.04);
+  // ---------- Bollhavet: stora och små om vartannat, med en mörk botten under ----------
   const botten = new THREE.Mesh(new THREE.PlaneGeometry(31, d + 1.4).rotateX(-P / 2), new THREE.MeshBasicMaterial({ color: '#8a6f9c', fog: true }));
   botten.position.set(0, -1.02, zm);
   vy.rot.add(botten);
   vy.bitar.push({ g: botten, z: zm, d });
   const platser: [number, number, number][] = [];
-  for (let r = 0, z = HAVET.z0 - 0.12; z > HAVET.z1 - 0.1; z -= 0.68, r++) for (let x = -14.4 + (r % 2) * 0.4; x < 14.6; x += 0.8) platser.push([x + (slump(platser.length, 1) - 0.5) * 0.12, z + (slump(platser.length, 2) - 0.5) * 0.12, slump(platser.length, 3)]);
-  const N = platser.length, klot = new THREE.SphereGeometry(0.43, 11, 7), bollar = new THREE.InstancedMesh(farga(klot, (_x, y) => new THREE.Color(y > 0.2 ? '#ffffff' : '#e8e0ea')), malatMaterial('karameller', '', { huvud: '' }), N), o = new THREE.Object3D(), c = new THREE.Color();
+  for (let r = 0, z = HAVET.z0 - 0.12; z > HAVET.z1 - 0.1; z -= 0.68, r++) for (let x = -14.4 + (r % 2) * 0.4; x < 14.6; x += 0.8) platser.push([x + (slump(platser.length, 1) - 0.5) * 0.34, z + (slump(platser.length, 2) - 0.5) * 0.3, slump(platser.length, 3)]);
+  const N = platser.length, klot = new THREE.SphereGeometry(0.46, 10, 4, 0, P * 2, 0, P * 0.64), bollar = new THREE.InstancedMesh(farga(klot, (_x, y) => new THREE.Color(y > 0.2 ? '#ffffff' : '#e8e0ea')), malatMaterial('karameller', '', { huvud: '' }), N), o = new THREE.Object3D(), c = new THREE.Color();
   for (let i = 0; i < N; i++) bollar.setColorAt(i, c.set(KARAMELL[Math.floor(slump(i, 5) * 7)]));
   bollar.receiveShadow = true;
   bollar.frustumCulled = false;
@@ -57,18 +58,17 @@ export function pappret({ vy, pensel, k, liten, stor }: Scen): Del {
   // Kanterna är mjuka kuddar i ljusa färger.
   for (const [z, fro] of [[HAVET.z0 + 0.36, 1], [HAVET.z1 - 0.36, 4]] as const) {
     const kudd: G[] = [];
-    for (let x = -14.2, i = 0; x < 14.2; i++) { const b = 1.7 + slump(i, fro) * 0.8; kudd.push(pa(lada(b - 0.04, 0.5, 0.84, ['#ffc2d8', '#fff1c4', '#c8f0d8', '#cfe6ff'][(i + fro) % 4], 0.22), x + b / 2, -0.19, z)); x += b; }
+    for (let x = -14.2, i = 0; x < 14.2; i++) { const b = 1.7 + slump(i, fro) * 0.8; kudd.push(pa(kloss(b - 0.04, 0.5, 0.84, ['#ffc2d8', '#fff1c4', '#c8f0d8', '#cfe6ff'][(i + fro) % 4], 0.22), x + b / 2, -0.19, z)); x += b; }
     pensel.stort(z, ...kudd);
   }
 
   // ---------- Skrivaren: låg i mitten, så att det går att kliva över valsarna ----------
-  const V = MOBLER.skrivareV, H = MOBLER.skrivareH, valsar: THREE.Group[] = [], Z = SKRIVARE.z;
+  const V = MOBLER.skrivareV, H = MOBLER.skrivareH, valsar: THREE.Object3D[] = [], Z = SKRIVARE.z;
   pensel.stort(Z, pa(lada(5.6, 0.2, 1.5, '#8d97a8', 0.08), 0, 0.09, Z));
   for (const z of [-0.5, 0, 0.5]) {
-    const v = sak(ihop([pa(piller(0.15, 5.1, '#4a4f60'), 0, 0, 0, [0, 0, P / 2]), ...Array.from({ length: 12 }, (_, i) => { const a = (i % 3) * 2.1, x = (Math.floor(i / 3) - 1.5) * 1.3; return prick(new THREE.Vector3(x, cos(a) * 0.155, sin(a) * 0.155), new THREE.Vector3(0, cos(a), sin(a)), 0.075, '#ffe45c'); })]), 0.03);
+    const v = S.sak(ihop([pa(piller(0.15, 5.1, '#4a4f60'), 0, 0, 0, [0, 0, P / 2]), ...Array.from({ length: 12 }, (_, i) => { const a = (i % 3) * 2.1, x = (Math.floor(i / 3) - 1.5) * 1.3; return prick(new THREE.Vector3(x, cos(a) * 0.155, sin(a) * 0.155), new THREE.Vector3(0, cos(a), sin(a)), 0.075, '#ffe45c'); })]), 0.03);
     v.position.set(0, 0.2, Z + z);
     vy.rot.add(v);
-    vy.bitar.push({ g: v, z: Z });
     valsar.push(v);
   }
   pensel.stort(Z, stall(lada(V.b, V.topp, V.d, '#f4f7fa', 0.26), V.x, V.topp / 2, Z), stall(lada(H.b, H.topp, H.d, '#f4f7fa', 0.26), H.x, H.topp / 2, Z), stall(lada(V.b + 0.06, 0.3, V.d + 0.06, '#5f7fb8', 0.12), V.x, 0.18, Z), stall(lada(H.b + 0.06, 0.3, H.d + 0.06, '#5f7fb8', 0.12), H.x, 0.18, Z),
@@ -77,23 +77,20 @@ export function pappret({ vy, pensel, k, liten, stor }: Scen): Del {
     // Skenan för skrivhuvudet, högt nog att gå under.
     ...[-2.75, 2.75].map((x) => pa(piller(0.11, 1.4, '#5f7fb8'), x, 1.6, Z - 0.45)), pa(piller(0.08, 5.7, K.metall), 0, 2.24, Z - 0.45, [0, 0, P / 2]));
   // Skrivhuvudet åker fram och tillbaka medan det skriver.
-  const huvud = lagg(vy, [pa(lada(0.86, 0.5, 0.5, '#5f7fb8', 0.14), 0, 0, 0), pa(lada(0.3, 0.72, 0.16, K.metall, 0.05), 0, -0.45, 0), ...['#35b8e8', '#ff6fa8', '#ffd21f'].map((f, i) => pa(boll(0.09, f, 10), -0.24 + i * 0.24, 0.02, 0.26))], 2.2, 2.24, Z - 0.45, { kant: 0.04 });
+  const huvud = S.lagg(vy, [pa(lada(0.86, 0.5, 0.5, '#5f7fb8', 0.14), 0, 0, 0), pa(lada(0.3, 0.72, 0.16, K.metall, 0.05), 0, -0.45, 0), ...['#35b8e8', '#ff6fa8', '#ffd21f'].map((f, i) => pa(boll(0.09, f, 10), -0.24 + i * 0.24, 0.02, 0.26))], 2.2, 2.24, Z - 0.45);
   // Skrivarens ansikte: en liten skärm som sover, och ler med hela ansiktet när den får skriva.
-  const skarmen = new THREE.Group(), ogon = sak(ihop([-1, 1].map((s) => pa(boll(0.13, '#ffe45c', 14), s * 0.3, 0, 0, [0, 0, 0], [1, 1.1, 0.35]))), 0), mun = sak(pa(ring(0.24, 0.05, '#ffe45c', P, [6, 18]), 0, 0, 0, [0, 0, P]), 0);
-  skarmen.add(sak(lada(1.34, 0.86, 0.16, '#2b2f45', 0.16), 0.04), ogon, mun);
+  const skarmen = new THREE.Group(), ogon = S.sak(ihop([-1, 1].map((s) => pa(boll(0.13, '#ffe45c', 14), s * 0.3, 0, 0, [0, 0, 0], [1, 1.1, 0.35]))), 0), mun = S.sak(pa(ring(0.24, 0.05, '#ffe45c', P, [6, 18]), 0, 0, 0, [0, 0, P]), 0);
+  skarmen.add(S.sak(lada(1.34, 0.86, 0.16, '#2b2f45', 0.16), 0.04), ogon, mun);
   ogon.position.set(0, 0.13, 0.1);
   mun.position.set(0, -0.06, 0.1);
   skarmen.position.set(V.x + 0.42, V.topp + 0.3, Z + 0.1);
   skarmen.rotation.x = -0.42;
-  utanSkugga(skarmen);
   vy.rot.add(skarmen);
-  vy.bitar.push({ g: skarmen, z: Z });
   // Knappen som ska hållas inne, stor och blå på framsidan.
-  const knapp = sak(ihop([knappform(0.52, VEMFARG.skall), ...Array.from({ length: 7 }, (_, i) => pa(cyl(0.06, 0.06, 0.02, '#fff6e2', 10), sin(i * 0.9) * 0.34, 0.235, cos(i * 0.9) * 0.34))]), 0.045), KY = 0.72, KZ = Z + V.d / 2;
+  const knapp = S.sak(ihop([knappform(0.52, VEMFARG.skall), ...Array.from({ length: 7 }, (_, i) => pa(cyl(0.06, 0.06, 0.02, '#fff6e2', 10), sin(i * 0.9) * 0.34, 0.235, cos(i * 0.9) * 0.34))]), 0.045), KY = 0.72, KZ = Z + V.d / 2;
   knapp.rotation.x = P / 2 - 0.12;
   knapp.position.set(MATKNAPP.x, KY, KZ);
   vy.rot.add(knapp);
-  vy.bitar.push({ g: knapp, z: Z });
   pensel.stort(Z, pa(cyl(0.64, 0.68, 0.12, '#fff6e2', 28), MATKNAPP.x, KY, KZ + 0.02, [P / 2 - 0.12, 0, 0]));
 
   const band = pappersband();
@@ -102,12 +99,12 @@ export function pappret({ vy, pensel, k, liten, stor }: Scen): Del {
   vy.bitar.push({ g: band.m, z: zm, d: d + 4 });
   // Klämman i pappersänden har ett handtag i Kådas färg, och där tar svansen tag.
   const klamma = new THREE.Group();
-  klamma.add(sak(ihop([pa(lada(1.5, 0.3, 0.34, VEMFARG.klibb, 0.09), 0, 0.06, 0), ...[-0.55, -0.2, 0.2, 0.55].map((x) => prick(new THREE.Vector3(x, 0.215, 0), new THREE.Vector3(0, 1, 0), 0.075, '#fff6e2')), ...[-0.4, 0, 0.4].map((x) => prick(new THREE.Vector3(x, 0.06, 0.175), new THREE.Vector3(0, 0, 1), 0.07, '#fff6e2')), pa(ring(0.34, 0.07, K.metall, P * 1.3, [8, 24]), 0, 0.52, -0.02, [0, 0, -P * 0.15])]), 0.04));
+  klamma.add(S.sak(ihop([pa(lada(1.5, 0.3, 0.34, VEMFARG.klibb, 0.09), 0, 0.06, 0), ...[-0.55, -0.2, 0.2, 0.55].map((x) => prick(new THREE.Vector3(x, 0.215, 0), new THREE.Vector3(0, 1, 0), 0.075, '#fff6e2')), ...[-0.4, 0, 0.4].map((x) => prick(new THREE.Vector3(x, 0.06, 0.175), new THREE.Vector3(0, 0, 1), 0.07, '#fff6e2')), pa(ring(0.34, 0.07, K.metall, P * 1.3, [8, 24]), 0, 0.52, -0.02, [0, 0, -P * 0.15])]), 0.04));
   vy.rot.add(klamma);
-  vy.bitar.push({ g: klamma, z: HAVET.z1, d: d * 2 });
   vy.grepp.set('pappret', () => ({ p: [klamma.position.x, klamma.position.y + 0.55, klamma.position.z], r: 0.3, ut: 0.55 }));
   // Två häftstift, ett i varje färg, faller ner och spikar fast pappret när båda är över.
-  const stift = [VEMFARG.skall, VEMFARG.klibb].map((f, i) => { const g = lagg(vy, [svarv([[0.26, 0.55], [0.3, 0.62], [0.2, 0.7], [0.15, 0.95], [0.24, 1.12], [0.24, 1.2], [0, 1.24]], f, 22), svarv([[0, 0.5], [0.3, 0.52], [0.26, 0.56]], f, 22), pa(cyl(0.035, 0.015, 0.6, K.metall, 8), 0, 0.26, 0)], i ? 1.45 : -1.45, 0, HAVET.z1 - 1, { kant: 0.04 }); return g; });
+  const stift = [VEMFARG.skall, VEMFARG.klibb].map((f, i) => { const g = S.lagg(vy, [svarv([[0.26, 0.55], [0.3, 0.62], [0.2, 0.7], [0.15, 0.95], [0.24, 1.12], [0.24, 1.2], [0, 1.24]], f, 22), svarv([[0, 0.5], [0.3, 0.52], [0.26, 0.56]], f, 22), pa(cyl(0.035, 0.015, 0.6, K.metall, 8), 0, 0.26, 0)], i ? 1.45 : -1.45, 0, HAVET.z1 - 1); return g; });
+  S.bygg(vy, (Z + HAVET.z1) / 2, Z - HAVET.z1 + 5);
 
   // ---------- Fikabordet, godisautomaten och originalet på sitt ställ ----------
   const B = MOBLER.fikabord, by = 1.2, steam: V3 = [B.x + 0.75, by + 1.25, B.z - 0.5];
@@ -117,12 +114,12 @@ export function pappret({ vy, pensel, k, liten, stor }: Scen): Del {
   pensel.stort(G0.z, stall(ihop(gods), G0.x, 0, G0.z, 0.16));
   // Några karameller har rullat ut på golvet.
   pensel.stort(-158, ...[[-9.7, -158.2, 0], [-10.4, -157.3, 1], [-8.9, -159.6, 3]].map(([x, z, i]) => pa(ihop([boll(0.24, KARAMELL[i], 14), ...[-1, 1].map((s) => pa(farga(new THREE.ConeGeometry(0.16, 0.24, 8), KARAMELL[i]), s * 0.3, 0, 0, [0, 0, s * P / 2]))]), x, 0.23, z, [0, i * 1.3 + 0.4, 0.2])));
-  const S = MOBLER.stall, bild = hangd('fabrik', 2.1, 0.03);
-  bild.position.set(S.x, 3.1, S.z + 0.12);
+  const St = MOBLER.stall, bild = hangd('fabrik', 2.1, 0.03);
+  bild.position.set(St.x, 3.1, St.z + 0.12);
   bild.rotation.set(-0.12, -0.12, 0);
   vy.rot.add(bild);
-  vy.bitar.push({ g: bild, z: S.z });
-  pensel.stort(S.z, stall(skiva(0.62, 0.14, K.mork, 26), S.x, 0, S.z), pa(piller(0.09, 1.6, K.metall), S.x, 0.75, S.z - 0.1), pa(lada(2.3, 2.26, 0.1, '#5f7fb8', 0.08), S.x, 2.03, S.z + 0.12, [-0.12, -0.12, 0]), pa(lada(0.8, 0.26, 0.26, K.metall, 0.08), S.x, 3.18, S.z - 0.02, [-0.12, -0.12, 0]));
+  vy.bitar.push({ g: bild, z: St.z });
+  pensel.stort(St.z, stall(skiva(0.62, 0.14, K.mork, 26), St.x, 0, St.z), pa(piller(0.09, 1.6, K.metall), St.x, 0.75, St.z - 0.1), pa(lada(2.3, 2.26, 0.1, '#5f7fb8', 0.08), St.x, 2.03, St.z + 0.12, [-0.12, -0.12, 0]), pa(lada(0.8, 0.26, 0.26, K.metall, 0.08), St.x, 3.18, St.z - 0.02, [-0.12, -0.12, 0]));
 
   const tassE = new Tassplats(vy, 'skall', MATKNAPP.x, 0, KZ + 1.05, 'hall', 0.86), tassK = new Tassplats(vy, 'klibb', PAPPERSKANT.x + 0.3, 0, PAPPERSKANT.z - 1.15, 'hall', 1), overE = knappover(vy, 'skall', MATKNAPP.x, 2.75, KZ + 0.2), overK = knappover(vy, 'klibb', PAPPERSKANT.x, 2.1, PAPPERSKANT.z);
   let rull = 0, tryckt = 0, gladje = 0, krull = +!k.papper.klar, fast = k.papper.klar ? 9 : -1, anga = 0, skrivs = 0;
@@ -171,12 +168,13 @@ export function pappret({ vy, pensel, k, liten, stor }: Scen): Del {
     const zt = FRAN - L;
     for (let i = 0; i < N; i++) {
       const [x, z, f] = platser[i];
-      let y = -0.42 + sin(t * 1.2 + x * 0.6 + z * 0.8) * 0.045 + (f - 0.5) * 0.12, ax = x, az = z;
+      let y = -0.42 + sin(t * 1.2 + x * 0.6 + z * 0.8) * 0.045 + (f - 0.5) * 0.36, ax = x, az = z;
       const under = klam((REMSA.b / 2 + 0.35 - Math.abs(x)) / 0.4) * klam((z - zt + 0.6) / 0.8);
-      if (under > 0 && q.ut > 0.02) y -= under * (0.16 + (f - 0.5) * 0.1);
+      if (under > 0 && q.ut > 0.02) y -= under * (0.17 + (f - 0.5) * 0.3);
       for (const h of v.hundar) { const dx = x - h.x, dz = z - h.z, a2 = dx * dx + dz * dz; if (a2 < 4 && h.y < 0.4 && h.y > -2) { const n = 1 - Math.sqrt(a2) / 2; if (h.y < -0.2) (y += n * 0.2), (ax += (dx * n) * 0.7), (az += (dz * n) * 0.7); else if (under > 0) y -= n * 0.14; } }
       for (const r of ringar) { const a1 = Math.hypot(x - r.x, z - r.z), b = a1 - r.t * 6; y += Math.exp(-b * b * 1.1) * 0.62 * Math.exp(-r.t * 1.3) * r.s; }
       o.position.set(ax, y, az);
+      o.scale.setScalar(0.86 + ((f * 7.3) % 1) * 0.3);
       o.updateMatrix();
       bollar.setMatrixAt(i, o.matrix);
     }

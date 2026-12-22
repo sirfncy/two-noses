@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ihop, kontur, konturform, malat } from '../former';
 import type { Varldsvy } from '../varldsvy';
 import type { G, V3 } from './form';
+import { klippt } from './klipp';
 import type { Snitt } from './snitt';
 
 /** Många stela saker i ett enda ritanrop, till exempel en rad brickor som faller. Var och en har sin egen plats och vridning, och hörnen räknas bara om för den som har rört sig. */
@@ -32,7 +33,7 @@ export class Stel {
     k.userData.kontur = true;
     this.g.add(m, k);
     vy?.rot.add(this.g);
-    vy?.bitar.push({ g: this.g, z, d });
+    vy?.bitar.push({ g: this.g, z, d, klipp: klippt(m, z, d) });
   }
   satt(i: number, m: THREE.Matrix4) {
     if (this.forr[i].equals(m)) return;

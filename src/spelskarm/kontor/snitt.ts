@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { BRUS, dimma, glsl, ihop, konturform, malatMaterial, sak, tiden, BLACK } from '../former';
 import type { Varldsvy } from '../varldsvy';
 import type { G } from './form';
+import { klippt } from './klipp';
 
 /**
  * Titthål. Väggar och bordsskivor får inte gömma hundarna, så det som står mellan kameran och en hund rivs upp i en rund öppning med pappersvit kant, som ett hål i ett papper.
@@ -29,7 +30,7 @@ export interface Snitt { material: THREE.Material; kontur: (bredd: number) => TH
 export function snitt(extra = '', namn = 'snitt'): Snitt {
   const iris = { value: new THREE.Vector4() }, linjer = new Map<number, THREE.Material>();
   const material = malatMaterial(namn, `${extra}
-${OPPET}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.985,.94),1.-smoothstep(1.03,1.09,oppet));`, { huvud: HUVUD + HAL, uniformer: { s0, s1, iris }, horn: ['varying vec3 vV;\n', 'vV=(modelMatrix*vec4(position,1.)).xyz;'] });
+${OPPET}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.985,.94),1.-smoothstep(1.03,1.09,oppet));`, { huvud: HUVUD + HAL, uniformer: { s0, s1, iris }, horn: ['varying vec3 vV;\n', '\n#ifdef USE_SKINNING\nvV=(boneMatX*vec4(position,1.)).xyz;\n#else\nvV=(modelMatrix*vec4(position,1.)).xyz;\n#endif\n'] });
   // Insidan syns i hålet.
   material.side = THREE.DoubleSide;
   return { material, iris, kontur: (bredd) => {
@@ -37,8 +38,16 @@ ${OPPET}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.985,.94),1.-smoothstep(1.
     if (!m) linjer.set(bredd, (m = new THREE.ShaderMaterial({
       side: THREE.BackSide, shadowSide: THREE.BackSide,
       uniforms: { tid: tiden, df: dimma.farg, dn: dimma.nara, dl: dimma.langt, s0, s1, iris },
-      vertexShader: `${BRUS}attribute vec3 kontur;varying float vD;varying vec3 vV;
-void main(){vec4 p=vec4(position+kontur*${bredd.toFixed(4)}*(.45+1.1*n3(position*4.)),1.);vV=(modelMatrix*p).xyz;vec4 mv=modelViewMatrix*p;vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
+      vertexShader: `${BRUS}
+#include <skinning_pars_vertex>
+attribute vec3 kontur;varying float vD;varying vec3 vV;
+void main(){vec4 p=vec4(position+kontur*${bredd.toFixed(4)}*(.45+1.1*n3(position*4.)),1.);
+#ifdef USE_SKINNING
+vV=(getBoneMatrix(skinIndex.x)*p).xyz;
+#else
+vV=(modelMatrix*p).xyz;
+#endif
+vec4 mv=viewMatrix*vec4(vV,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
       fragmentShader: `${BRUS}uniform vec3 df;uniform float dn,dl;varying float vD;${HUVUD}${HAL}
 void main(){${OPPET}gl_FragColor=vec4(mix(${glsl(BLACK)},df,smoothstep(dn,dl,vD)),1.);
 #include <colorspace_fragment>
@@ -52,7 +61,7 @@ export const VAGG = snitt();
 export function skarm(vy: Varldsvy, z: number, d: number, delar: G[], kant = 0.05, q: Snitt = VAGG): THREE.Group {
   const g = snittsak(ihop(delar), kant, q);
   vy.rot.add(g);
-  vy.bitar.push({ g, z, d });
+  vy.bitar.push({ g, z, d, klipp: klippt(g.children[0] as THREE.Mesh, z, d) });
   return g;
 }
 export function snittsak(form: G, kant = 0.05, q: Snitt = VAGG): THREE.Group {

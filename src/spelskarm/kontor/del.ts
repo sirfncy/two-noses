@@ -8,6 +8,7 @@ import { Handlingsknapp } from '../symbol';
 import type { Pensel, Varldsvy } from '../varldsvy';
 import type { Vy } from '../vy';
 import type { G } from './form';
+import { klippt } from './klipp';
 
 /** Det som varje del av kontorets bild får: vyn, penseln, reglernas läge och hundarna. */
 export interface Scen { vy: Varldsvy; pensel: Pensel; k: Kontorsregler; liten: 0 | 1; stor: 0 | 1 }
@@ -32,7 +33,7 @@ export function lagg(vy: Varldsvy, del: G | G[], x: number, y: number, z: number
   if (o.skugga === false) utanSkugga(g);
   g.position.set(x, y, z);
   vy.rot.add(g);
-  vy.bitar.push({ g, z, d: o.d });
+  vy.bitar.push({ g, z, d: o.d, klipp: klippt(g.children[0] as THREE.Mesh, z, o.d ?? 3) });
   return g;
 }
 /** Bara när det här stycket av kontoret är i närheten. Allt som rör sig räknas annars ut hela tiden, även när det är långt borta. */

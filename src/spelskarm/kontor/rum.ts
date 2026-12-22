@@ -7,7 +7,7 @@ import { SISTA, YLPLATS } from '../../regler/kontor/trappan';
 import type { Bana } from '../../regler/bana';
 import { BRUS, brada, farga, glsl, ihop, lada, malatMaterial, markkontur, pa, tiden } from '../former';
 import type { Pensel, Varldsvy } from '../varldsvy';
-import { K, P } from './form';
+import { kloss, K, P } from './form';
 
 /** Rummet: golven, sidoväggarna med de stora fönstren, staden utanför och dagsljuset som faller in. */
 export const HALV = 14;
@@ -103,8 +103,8 @@ function sidovagg(pensel: Pensel, sida: 1 | -1, z0: number, z1: number, h: numbe
   for (let z = z0; z > z1 + 0.05; z -= BAGE / 2) {
     const l = Math.min(BAGE / 2, z - z1), m = z - l / 2;
     if (!fonster) pensel.smatt(m, ...(farg.vagg ? [pa(brada(0.7, h, l + 0.02, farg.vagg), x, h / 2, m)] : []), pa(brada(0.76, 1.9, l + 0.02, farg.panel), x, 0.95, m));
-    pensel.stort(m, pa(lada(0.92, 0.5, l + 0.04, farg.list, 0.06), x, 0.25, m));
-    if (!fonster) pensel.stort(m, pa(lada(0.86, 0.16, l + 0.04, farg.list, 0.05), x, 1.95, m));
+    pensel.stort(m, pa(kloss(0.92, 0.5, l + 0.04, farg.list, 0.06), x, 0.25, m));
+    if (!fonster) pensel.stort(m, pa(kloss(0.86, 0.16, l + 0.04, farg.list, 0.05), x, 1.95, m));
   }
 }
 /** Fönstren i en båge: vita karmar med en stolpe i mitten och en tvärslå. */
@@ -113,10 +113,10 @@ function fonstren(pensel: Pensel, sida: 1 | -1, fran: number, till: number) {
   for (let i = 0; i < n; i++) {
     const m = fran - (i + 0.5) * BAGE;
     pensel.stort(m,
-      pa(lada(0.62, H, 1.3, '#dfe8ef', 0.12), x, H / 2, m + BAGE / 2), pa(lada(0.7, 0.62, BAGE - 1.2, '#eef3f6', 0.1), x, 0.31, m), pa(lada(0.62, H - 9 + 2.6, BAGE - 1.2, '#dfe8ef', 0.1), x, H - 0.9, m),
-      ...[-1, 1].map((s) => pa(lada(0.3, 7, 0.24, K.vit, 0.08), x, 4.1, m + s * (BAGE / 2 - 0.76))), pa(lada(0.26, 7, 0.22, K.vit, 0.08), x, 4.1, m), pa(lada(0.24, 0.2, BAGE - 1.5, K.vit, 0.06), x, 5, m), pa(lada(0.3, 0.24, BAGE - 1.5, K.vit, 0.06), x, 7.35, m),
+      pa(kloss(0.62, H, 1.3, '#dfe8ef', 0.12), x, H / 2, m + BAGE / 2), pa(kloss(0.7, 0.62, BAGE - 1.2, '#eef3f6', 0.1), x, 0.31, m), pa(kloss(0.62, H - 9 + 2.6, BAGE - 1.2, '#dfe8ef', 0.1), x, H - 0.9, m),
+      ...[-1, 1].map((s) => pa(kloss(0.3, 7, 0.24, K.vit, 0.08), x, 4.1, m + s * (BAGE / 2 - 0.76))), pa(kloss(0.26, 7, 0.22, K.vit, 0.08), x, 4.1, m), pa(kloss(0.24, 0.2, BAGE - 1.5, K.vit, 0.06), x, 5, m), pa(kloss(0.3, 0.24, BAGE - 1.5, K.vit, 0.06), x, 7.35, m),
     );
-    if (i === n - 1) pensel.stort(m, pa(lada(0.62, H, 1.3, '#dfe8ef', 0.12), x, H / 2, m - BAGE / 2));
+    if (i === n - 1) pensel.stort(m, pa(kloss(0.62, H, 1.3, '#dfe8ef', 0.12), x, H / 2, m - BAGE / 2));
   }
 }
 

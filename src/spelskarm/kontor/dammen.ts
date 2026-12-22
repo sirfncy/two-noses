@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { DAMM, MOBLER } from '../../varldar/kontoret';
-import { boll, brada, cyl, farga, ihop, lada, pa, piller, ror, sak, skummaterial, slump, storblad, svarv, vattenmaterial } from '../former';
+import { boll, brada, cyl, farga, ihop, lada, pa, piller, ror, sak, skummaterial, slump, storblad, svarv, vattenmaterial, utanSkugga } from '../former';
 import { manga } from '../gardsdjur';
 import { nara, type Del, type Scen } from './del';
-import { K, P, stall, vaxt, type G } from './form';
+import { kloss, K, P, stall, vaxt, type G } from './form';
 import { teckning, teckningsmaterial } from './teckningar';
 
 /** Trädgårdens minne: en damm inne på kontoret, med blommor i krukor som öppnas i hundarnas färger. På vattnet guppar båtar som barnet har vikt. */
@@ -19,9 +19,8 @@ export const bat = (f: string): G => ihop([
 /** Teckningen i större format, med tejp i hörnen. Den hänger på plats i sin grupp. */
 export function hangd(vilken: Parameters<typeof teckning>[0], b: number, krull = 0.1): THREE.Group {
   const g = new THREE.Group(), m = new THREE.Mesh(teckning(vilken, b, krull), teckningsmaterial());
-  m.castShadow = true;
   g.add(m, sak(ihop([[-1, 0.5], [1, -0.4]].map(([s, v]) => pa(brada(b * 0.2, b * 0.075, 0.02, '#ffe9a0'), s * b * 0.45, -b * 0.04, 0.03, [0, 0, v]))), 0));
-  return g;
+  return utanSkugga(g);
 }
 
 export function dammen({ vy, pensel }: Scen): Del {
@@ -39,7 +38,7 @@ export function dammen({ vy, pensel }: Scen): Del {
   // Kanten: runda stenar i olika bredd, i två färger.
   for (const [z, fro] of [[DAMM.z0 + 0.42, 1], [DAMM.z1 - 0.42, 2]] as const) {
     const delar: G[] = [];
-    for (let x = -14.6, i = 0; x < 14.6; i++) { const b = 1.1 + slump(i, fro) * 1.1; delar.push(pa(lada(b - 0.06, 0.34 + slump(i, fro + 2) * 0.05, 1 + slump(i, fro + 4) * 0.2, i % 3 ? '#e9e2d4' : '#c9d6e0', 0.15), x + b / 2, 0.0, z)); x += b; }
+    for (let x = -14.6, i = 0; x < 14.6; i++) { const b = 1.1 + slump(i, fro) * 1.1; delar.push(pa(kloss(b - 0.06, 0.34 + slump(i, fro + 2) * 0.05, 1 + slump(i, fro + 4) * 0.2, i % 3 ? '#e9e2d4' : '#c9d6e0', 0.15), x + b / 2, 0.0, z)); x += b; }
     pensel.stort(z, ...delar);
   }
   // Krukorna står i vattnet. Blomman ovanpå ritas som i Trädgården.

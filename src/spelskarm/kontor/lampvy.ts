@@ -5,8 +5,9 @@ import { manga } from '../gardsdjur';
 import { VEMFARG } from '../ringar';
 import { Rep } from '../slang';
 import { hangd } from './dammen';
-import { blanda, klam, knappover, lagg, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
+import { blanda, klam, knappover, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { bok, K, P, stall, type G } from './form';
+import { Samling } from './samling';
 import { skarm, snitt } from './snitt';
 
 /** Skogens minne: mörkret under ett skrivbord som är stort som ett hus. Där sover lampor som väcks av skall, och dammråttor som springer undan i ljuset. */
@@ -16,7 +17,6 @@ const { sin, cos } = Math, TAK = 8.1, L1 = 2.2, L2 = 2.1;
 const STALLNING = [[0.86, 2.22, 2.5], [0.3, 1.5, 1.9], [-0.4, 0.62, 1.75]] as const;
 const ledat = (w: number): [number, number, number] => { const [a, b, t] = w < 0.4 ? [STALLNING[0], STALLNING[1], mjuk(w / 0.4)] : [STALLNING[1], STALLNING[2], mjuk((w - 0.4) / 0.6)]; return [0, 1, 2].map((i) => blanda(a[i], b[i], t)) as [number, number, number]; };
 
-const O = new THREE.Object3D();
 /** En skrivbordslampa med två armar, skärm och två sömniga ögon. */
 class Lampan {
   readonly g = new THREE.Group();
@@ -26,17 +26,19 @@ class Lampan {
   private stral;
   private ljus = 0;
   private blink = 0;
-  constructor(private nr: number, farg: string, mork: string, private sida: number, private armar: { satt: (nr: number, m: THREE.Matrix4) => void }) {
-    this.g.add(sak(ihop([pa(svarv([[1.02, 0], [1.02, 0.16], [0.86, 0.3], [0.3, 0.36], [0.24, 0.55], [0, 0.55]], farg, 34), 0, 0, 0), pa(cyl(0.12, 0.12, 0.1, '#fff6e2', 14), -sida * 0.55, 0.33, 0.3)]), 0.045));
+  private armar: THREE.Object3D[];
+  constructor(S: Samling, private nr: number, farg: string, mork: string, private sida: number, arm: () => G) {
+    this.armar = [0, 1].map(() => S.sak(arm(), 0.035));
+    this.g.add(...this.armar, S.sak(ihop([pa(svarv([[1.02, 0], [1.02, 0.16], [0.86, 0.3], [0.3, 0.36], [0.24, 0.55], [0, 0.55]], farg, 34), 0, 0, 0), pa(cyl(0.12, 0.12, 0.1, '#fff6e2', 14), -sida * 0.55, 0.33, 0.3)]), 0.045));
     // Skärmen är öppen neråt i sitt eget rum (−y), med glödlampan inuti.
-    this.huvud.add(sak(ihop([svarv([[0.98, -0.92], [1.04, -0.9], [0.86, -0.4], [0.52, 0.02], [0.4, 0.3], [0.24, 0.42], [0, 0.44]], farg, 34), svarv([[0, 0.2], [0.44, -0.05], [0.78, -0.42], [0.96, -0.92]], '#fff2cf', 34), pa(ring(1.01, 0.05, mork, P * 2, [7, 34]), 0, -0.92, 0, [P / 2, 0, 0]),
+    this.huvud.add(S.sak(ihop([svarv([[0.98, -0.92], [1.04, -0.9], [0.86, -0.4], [0.52, 0.02], [0.4, 0.3], [0.24, 0.42], [0, 0.44]], farg, 34), svarv([[0, 0.2], [0.44, -0.05], [0.78, -0.42], [0.96, -0.92]], '#fff2cf', 34), pa(ring(1.01, 0.05, mork, P * 2, [7, 34]), 0, -0.92, 0, [P / 2, 0, 0]),
       // Ögonen sitter på framsidan av skärmen.
       ...[-1, 1].flatMap((s) => [pa(boll(0.23, '#fffdf6', 16), s * 0.29, -0.3, 0.72), pa(boll(0.13, '#231a26', 12), s * 0.31, -0.27, 0.86), pa(boll(0.045, '#ffffff', 8), s * 0.29 + 0.07, -0.16, 0.95)])]), 0.04));
     this.glod = new THREE.Mesh(farga(new THREE.SphereGeometry(0.4, 18, 12), '#ffffff'), new THREE.MeshBasicMaterial({ color: '#6d6578' }));
     this.glod.position.y = -0.5;
     this.huvud.add(this.glod);
     // Locken ligger på samma axel, så att båda ögonen blinkar med en enda form.
-    this.lock.add(sak(ihop([-1, 1].map((s) => pa(ihop([farga(new THREE.SphereGeometry(0.262, 18, 9, 0, P * 2, 0, P / 2), farg), pa(ring(0.258, 0.026, mork, P * 2, [5, 20]), 0, 0, 0, [P / 2, 0, 0])]), s * 0.29, 0, 0))), 0.02));
+    this.lock.add(S.sak(ihop([-1, 1].map((s) => pa(ihop([farga(new THREE.SphereGeometry(0.262, 18, 9, 0, P * 2, 0, P / 2), farg), pa(ring(0.258, 0.026, mork, P * 2, [5, 20]), 0, 0, 0, [P / 2, 0, 0])]), s * 0.29, 0, 0))), 0.02));
     this.lock.position.set(0, -0.3, 0.72);
     this.huvud.add(this.lock);
     // Ljuskäglan.
@@ -55,16 +57,12 @@ class Lampan {
   rita(w: number, lyser: boolean, t: number, dt: number, titta: THREE.Vector3 | null, kar: number) {
     const [a, b, h0] = ledat(w), s = this.sida, sover = 1 - klam(w / 0.3), andas = sin(t * 1.5 + this.nr) * 0.03 * sover, vagg = sin(t * 2.2 + this.nr * 2) * 0.05 * kar;
     const A = (a + andas + vagg) * s, B = (b + andas * 1.5 + vagg - 0.32 * kar) * s;
-    O.scale.setScalar(1);
-    O.position.set(this.g.position.x, 0.5, this.g.position.z);
-    O.rotation.set(0, 0, -A);
-    O.updateMatrix();
-    this.armar.satt(this.nr * 2, O.matrix);
-    O.position.set(this.g.position.x + sin(A) * L1, 0.5 + cos(A) * L1, this.g.position.z);
-    O.rotation.z = -B;
-    O.scale.y = L2 / L1;
-    O.updateMatrix();
-    this.armar.satt(this.nr * 2 + 1, O.matrix);
+    const [undre, ovre] = this.armar;
+    undre.position.set(0, 0.5, 0);
+    undre.rotation.z = -A;
+    ovre.position.set(sin(A) * L1, 0.5 + cos(A) * L1, 0);
+    ovre.rotation.z = -B;
+    ovre.scale.y = L2 / L1;
     this.huvud.position.set(sin(A) * L1 + sin(B) * L2, 0.5 + cos(A) * L1 + cos(B) * L2, 0);
     this.plats.copy(this.huvud.position).applyMatrix4(this.g.matrixWorld);
     // Huvudet nickar neråt när den sover, och ser efter hundarna när den är vaken.
@@ -81,6 +79,7 @@ class Lampan {
     this.lock.rotation.x += (blanda(1.1, -0.9, oppet) - this.lock.rotation.x) * Math.min(1, dt * 16);
     (this.glod.material as THREE.MeshBasicMaterial).color.set('#6d6578').lerp(new THREE.Color('#fff3c0'), this.ljus);
     (this.stral.material as THREE.ShaderMaterial).uniforms.l.value = this.ljus * klam((w - 0.15) / 0.4) * (0.95 + 0.05 * sin(t * 7 + this.nr));
+    this.stral.visible = this.ljus > 0.01;
     return this.ljus;
   }
 }
@@ -104,7 +103,7 @@ function hurtsrad(vy: Scen['vy'], q: (typeof GLIPOR)[number], fro: number) {
   skarm(vy, q.z, 3, delar, 0.05);
 }
 
-export function lamporna({ vy, k, liten, stor }: Scen): Del {
+export function lamporna({ vy, pensel, k, liten, stor }: Scen): Del {
   const { z0, z1 } = BORDET, mz = (z0 + z1) / 2, dj = z0 - z1 + 1.6, bord = snitt('', 'bordsskiva');
   // Skrivbordet: skivan högt uppe, benen i hörnen, och allt som ligger ovanpå syns som skuggor mot ljuset.
   const skivan = new THREE.Group();
@@ -126,15 +125,11 @@ export function lamporna({ vy, k, liten, stor }: Scen): Del {
   vy.bitar.push({ g: bild, z: GLIPOR[0].z });
 
   const farger = [['#5fc8c0', '#2f8f8a'], ['#4f97dd', '#2a5f9c'], ['#ffc42e', '#c98a1a']] as const;
-  const armar = manga(vy, ihop([pa(piller(0.085, L1, '#dfe5ec'), 0, L1 / 2, 0.12), pa(piller(0.085, L1, '#dfe5ec'), 0, L1 / 2, -0.12), pa(boll(0.21, '#5d6480', 14), 0, 0, 0), pa(boll(0.19, '#5d6480', 14), 0, L1, 0), ...[0.35, 0.42, 0.49].map((f) => pa(ring(0.13, 0.03, '#8b95a8', P * 2, [5, 12]), 0, L1 * f, 0.12, [P / 2, 0, 0]))]), LAMPOR.length * 2, 0.035), ag = new THREE.Group();
-  armar.m.frustumCulled = armar.k.frustumCulled = false;
-  ag.add(armar.m, armar.k);
-  vy.rot.add(ag);
-  vy.bitar.push({ g: ag, z: mz, d: dj });
-  const lampor = LAMPOR.map((q, n) => { const l = new Lampan(n, farger[n][0], farger[n][1], q.sida, { satt: (i, m) => { armar.m.setMatrixAt(i, m); armar.m.instanceMatrix.needsUpdate = true; } }); l.g.position.set(q.x, 0, q.z + 0.1); vy.rot.add(l.g); vy.bitar.push({ g: l.g, z: q.z, d: 6 }); return l; });
+  const S = new Samling(0.04), arm = () => ihop([pa(piller(0.085, L1, '#dfe5ec'), 0, L1 / 2, 0.12), pa(piller(0.085, L1, '#dfe5ec'), 0, L1 / 2, -0.12), pa(boll(0.21, '#5d6480', 14), 0, 0, 0), pa(boll(0.19, '#5d6480', 14), 0, L1, 0), ...[0.35, 0.42, 0.49].map((f) => pa(ring(0.13, 0.03, '#8b95a8', P * 2, [5, 12]), 0, L1 * f, 0.12, [P / 2, 0, 0]))]);
+  const lampor = LAMPOR.map((q, n) => { const l = new Lampan(S, n, farger[n][0], farger[n][1], q.sida, arm); l.g.position.set(q.x, 0, q.z + 0.1); vy.rot.add(l.g); vy.bitar.push({ g: l.g, z: q.z, d: 6 }); return l; });
   // Snöret till den gula lampan: från skivan, med en stor prickig kula i änden.
   const kula = new THREE.Group();
-  kula.add(sak(ihop([boll(0.34, VEMFARG.klibb, 20), ...Array.from({ length: 9 }, (_, i) => { const a = i * 2.4, y = 1 - (i + 0.5) * (2 / 9), r = Math.sqrt(1 - y * y), n = new THREE.Vector3(sin(a) * r, y, cos(a) * r); return prick(n.clone().multiplyScalar(0.345), n, 0.075, '#fff6e2'); }), pa(cyl(0.11, 0.16, 0.24, '#c98a1a', 12), 0, 0.38, 0)]), 0.04));
+  kula.add(S.sak(ihop([boll(0.34, VEMFARG.klibb, 20), ...Array.from({ length: 9 }, (_, i) => { const a = i * 2.4, y = 1 - (i + 0.5) * (2 / 9), r = Math.sqrt(1 - y * y), n = new THREE.Vector3(sin(a) * r, y, cos(a) * r); return prick(n.clone().multiplyScalar(0.345), n, 0.075, '#fff6e2'); }), pa(cyl(0.11, 0.16, 0.24, '#c98a1a', 12), 0, 0.38, 0)]), 0.04));
   vy.rot.add(kula);
   const snore = new Rep(0.05, 14);
   vy.rot.add(snore.g);
@@ -154,15 +149,13 @@ export function lamporna({ vy, k, liten, stor }: Scen): Del {
   vy.bitar.push({ g: hjarta, z: LAMPOR[1].z });
   // Dammråttorna: luddiga små bollar med ögon. De tittar fram och kilar undan.
   const R = 9, ludd = ihop([boll(0.26, '#6d6a80', 11), ...Array.from({ length: 16 }, (_, i) => { const a = i * 2.4, y = 1 - (i + 0.5) / 8, r = Math.sqrt(1 - y * y); return pa(farga(new THREE.ConeGeometry(0.075, 0.24, 5), '#85829a'), sin(a) * r * 0.27, y * 0.27, cos(a) * r * 0.27, [Math.acos(y) * cos(a), 0, -Math.acos(y) * sin(a)]); }), ...[-1, 1].flatMap((s) => [pa(boll(0.09, '#fffdf6', 10), s * 0.1, 0.09, 0.22), pa(boll(0.05, '#1b161c', 8), s * 0.1, 0.09, 0.285)])]);
-  const rattor = manga(vy, ludd, R, 0.02), rg = new THREE.Group(), o = new THREE.Object3D();
-  rattor.m.frustumCulled = rattor.k.frustumCulled = false;
-  rg.add(rattor.m, rattor.k);
-  vy.rot.add(rg);
-  vy.bitar.push({ g: rg, z: mz, d: dj });
+  const rattor = Array.from({ length: R }, () => S.sak(ludd.clone(), 0.02)), o = new THREE.Object3D();
+  vy.rot.add(...rattor);
+  S.bygg(vy, mz, dj + 3);
   const ratt = Array.from({ length: R }, (_, i) => ({ x: (slump(i, 1) - 0.5) * 22, z: z0 - 2 - slump(i, 2) * 13.5, vx: 0, vz: 0, v: slump(i, 3) * 6, mx: 0, mz: 0, tid: 0 }));
   ratt.forEach((q) => ((q.mx = q.x), (q.mz = q.z)));
   // Kabeln från taket och grenuttaget med sin lilla röda lampa.
-  lagg(vy, [pa(lada(3.2, 0.34, 0.8, '#fffaf0', 0.14), -9.4, 0.17, -124.2, [0, 0.3, 0]), ...[-1, 0, 1].map((i) => pa(cyl(0.27, 0.27, 0.05, '#d9dbe2', 18), -9.4 + i * 0.92, 0.36, -124.2 - i * 0.28)), pa(ror([[-7.9, 0.16, -124.7], [-6.8, 0.1, -125.2], [-6.6, 0.12, -124], [-9.4, 0.1, -122.8], [-13.8, 0.12, -123.4]], 0.09, '#fffaf0', 34, 7), 0, 0, 0)], 0, 0, 0, { kant: 0.04 }).userData = {};
+  pensel.stort(-124, pa(lada(3.2, 0.34, 0.8, '#fffaf0', 0.14), -9.4, 0.17, -124.2, [0, 0.3, 0]), ...[-1, 0, 1].map((i) => pa(cyl(0.27, 0.27, 0.05, '#d9dbe2', 18), -9.4 + i * 0.92, 0.36, -124.2 - i * 0.28)), pa(ror([[-7.9, 0.16, -124.7], [-6.8, 0.1, -125.2], [-6.6, 0.12, -124], [-9.4, 0.1, -122.8], [-13.8, 0.12, -123.4]], 0.09, '#fffaf0', 34, 7), 0, 0, 0));
 
   const mitt = new THREE.Vector3(), dp = new THREE.Vector3();
   let karlek = +k.lampor.oppna[1];
@@ -211,13 +204,10 @@ export function lamporna({ vy, k, liten, stor }: Scen): Del {
       for (const g of GLIPOR) if (Math.abs(r.z - g.z) < 1.2) r.z = g.z + Math.sign(r.z - g.z || 1) * 1.2;
       const vill = fart > 2.4 ? Math.atan2(gx, gz) : Math.atan2(nar.x - r.x, nar.z - r.z);
       r.v += Math.atan2(sin(vill - r.v), cos(vill - r.v)) * Math.min(1, dt * 9);
-      o.position.set(r.x, 0.26 + Math.abs(sin(t * (fart > 0.4 ? 15 : 2) + i)) * (fart > 0.4 ? 0.2 : 0.03), r.z);
-      o.rotation.set(0, r.v, 0);
-      o.scale.set(1, 1 + sin(t * 9 + i) * 0.06, 1);
-      o.updateMatrix();
-      rattor.m.setMatrixAt(i, o.matrix);
+      rattor[i].position.set(r.x, 0.26 + Math.abs(sin(t * (fart > 0.4 ? 15 : 2) + i)) * (fart > 0.4 ? 0.2 : 0.03), r.z);
+      rattor[i].rotation.y = r.v;
+      rattor[i].scale.y = 1 + sin(t * 9 + i) * 0.06;
     });
-    rattor.m.instanceMatrix.needsUpdate = true;
   }, handelse(sc, h) {
     if (h.typ === 'kontor:lampvaken' || h.typ === 'kontor:lampkar') sc.varld?.puff(h.x, 3, h.z, '#ffe9a0', 14, 3.4);
     if (h.typ === 'kontor:somnar') sc.varld?.puff(h.x, 1.4, h.z, '#b9b4cc', 4, 1.4);
