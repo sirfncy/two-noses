@@ -151,6 +151,7 @@ export class Vy {
       Object.assign(this.sol.shadow.camera, { left: -26, right: 26, top: 24, bottom: -24, near: 1, far: 80 });
     }
     this.sol.shadow.camera.updateProjectionMatrix();
+    if (KAPITELVYER[v.bana.miljo]?.forbered) this.r.compile(this.scen, this.kam);
   }
 
   private byggYta() {

@@ -16,6 +16,8 @@ export interface Kapitelvy {
   hyss?(vy: Varldsvy, h: Hyss, nr: number): boolean;
   /** Kapitlet är inomhus: inga fjärilar och inget pollen i luften. */
   inne?: boolean;
+  /** Gör i ordning alla material redan när världen byggs, även till det som syns först senare. Annars stannar bilden till första gången något nytt dyker upp. */
+  forbered?: boolean;
   /** Vad hunden går på, när kapitlet vet bättre än blocken. null: som vanligt. */
   underlag?(v: Varld, i: number): Underlag | null;
   /** Något hände i reglerna: ljud, moln och stötar. Gäller både kapitlets egna händelser och de vanliga. */

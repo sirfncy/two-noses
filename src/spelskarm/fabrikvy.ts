@@ -19,6 +19,7 @@ let ring: Superring | null = null;
 /** Godisfabriken i bild: hallen, banden, kontrollrummen, degrummet och degmaskinen. */
 export const fabrikvy: Kapitelvy = {
   inne: true,
+  forbered: true,
   bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
     const f = fabrik(vy.v);
     hallen(vy, b, pensel);
