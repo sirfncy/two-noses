@@ -17,12 +17,12 @@ const klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mjuk = (v
 /** Färgen på varje pärla, och på snäckan den ligger i. */
 export const PARLOR = ['#ff8fc0', '#ffb03b', '#b48cf2'];
 
-/** Ett sken som alltid är vänt mot kameran. */
+/** Ett sken som alltid är vänt mot kameran. Det tonar bort nära kameran, annars blir hela bilden vit när man åker igenom det. */
 export function skenet(farg: string, s: number) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { styrka: { value: 1 } },
-    vertexShader: 'varying vec2 vU;void main(){vU=position.xy;vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);float s=length(modelMatrix[0].xyz);mv.xy+=position.xy*s;gl_Position=projectionMatrix*mv;}',
-    fragmentShader: `uniform float styrka;varying vec2 vU;void main(){float d=length(vU),a=pow(max(0.,1.-d),2.2)*styrka;gl_FragColor=vec4(${glsl(farg)}*1.3,a);
+    vertexShader: 'varying vec2 vU;varying float vN;void main(){vU=position.xy;vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);float s=length(modelMatrix[0].xyz);vN=smoothstep(4.,9.,-mv.z);mv.xy+=position.xy*s;gl_Position=projectionMatrix*mv;}',
+    fragmentShader: `uniform float styrka;varying vec2 vU;varying float vN;void main(){float d=length(vU),a=pow(max(0.,1.-d),2.2)*styrka*vN;gl_FragColor=vec4(${glsl(farg)}*1.3,a);
 #include <colorspace_fragment>
 }`,
   }));

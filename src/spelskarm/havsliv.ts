@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { INST } from '../installningar';
 import { skalX } from '../regler/bana';
 import { boll, BRUS, dimma, farga, pa, slump, tiden } from './former';
 import { Flock, samman } from './havsfarg';
@@ -130,9 +131,9 @@ gl_FragColor=vec4(f,a*(1.-smoothstep(dn*1.1,dl,vD))*smoothstep(2.6,6.,vD));
     if (vy.v.skal !== sett) (sett = vy.v.skal), (tid = 0);
     tid += dt;
     skalar.forEach(({ s, i }, k) => {
-      const g = i === sett ? Math.exp(-tid * 1.6) : 0, r = 1.95 * (1 + 0.08 * g * sin(tid * 13)), platt = 1 + 0.02 * sin(t * 1.6 + k);
+      const g = i === sett ? Math.exp(-tid * 1.6) : 0, r = INST.hav.luft.r * (1 + 0.08 * g * sin(tid * 13)), platt = 1 + 0.02 * sin(t * 1.6 + k);
       guld.setX(k, g);
-      m.setMatrixAt(k, o.makeScale(r * platt, r / platt, r * platt).setPosition(skalX(s), s.y + 0.82, s.z));
+      m.setMatrixAt(k, o.makeScale(r * platt, r / platt, r * platt).setPosition(skalX(s), s.y + INST.hav.luft.y, s.z));
     });
     guld.needsUpdate = m.instanceMatrix.needsUpdate = true;
   });

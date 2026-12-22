@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { INST } from '../installningar';
 import type { Karaktar } from '../karaktarer';
 import type { Simning } from '../regler/simning';
 import type { Bubblor } from './bubblor';
@@ -50,14 +51,35 @@ export function hjalm(k: Karaktar) {
   ]));
   const m = new THREE.Mesh(metall, malat);
   m.castShadow = true;
-  const linje = new THREE.Mesh(metall, kontur(0.035)), topp = new THREE.Object3D(), mun = new THREE.Object3D();
+  const linje = new THREE.Mesh(metall, kontur(0.035)), topp = new THREE.Object3D(), mun = new THREE.Object3D(), lock = new THREE.Group();
   topp.position.copy(fot).addScaledVector(ut, 0.2);
   mun.position.set(c[0], c[1] + r * 0.8, c[2] - r * 0.1);
-  g.add(m, linje, kula, topp, mun);
+  lock.matrixAutoUpdate = false;
+  lock.add(kula, topp, mun);
+  g.add(m, linje, lock);
+  // Fästet följer med glaset, men ligger i samma form som ringen så att hela hjälmen ritas på en gång.
+  const delar = ['position', 'normal', 'kontur'].map((n) => ({ a: metall.attributes[n], bas: Float32Array.from(metall.attributes[n].array) })), v = new THREE.Vector3();
+  const uppe = Array.from({ length: metall.attributes.position.count }, (_, i) => i).filter((i) => delar[0].bas[i * 3 + 1] > c[1] + r * 0.4);
+  /** Ringen lutar bakåt mot axlarna, så att den inte tar i skålen när hunden böjer sig ner. */
+  const luta = (hur: number) => {
+    const mitt = new THREE.Vector3(...hals);
+    g.rotation.x = -0.34 * hur;
+    g.position.copy(mitt).applyEuler(g.rotation).negate().add(mitt).add(new THREE.Vector3(-n[0], -n[1] + 0.05 * hur, -n[2] - 0.07 * hur));
+    g.updateMatrixWorld(true);
+  };
+  /** Flyttar glaset med sitt fäste, i hjälmens egna mått. */
+  const lyft = (till: THREE.Matrix4) => {
+    lock.matrix.copy(till);
+    lock.updateMatrixWorld(true);
+    delar.forEach(({ a, bas }, k) => {
+      for (const i of uppe) (v.fromArray(bas, i * 3), k ? v.transformDirection(till) : v.applyMatrix4(till), a.setXYZ(i, v.x, v.y, v.z));
+      a.needsUpdate = true;
+    });
+  };
   g.position.set(-n[0], -n[1], -n[2]);
   // Glasets mitt och halsringen, räknat från huvudets led.
   const fran = (q: readonly [number, number, number]) => new THREE.Vector3(q[0] - n[0], q[1] - n[1], q[2] - n[2]);
-  return { g, topp, mun, skala: k.figur.skala, mitt: fran(c), hals: fran(hals), lut };
+  return { g, topp, mun, kula, lyft, luta, skala: k.figur.skala, mitt: fran(c), hals: fran(hals), lut };
 }
 export type Hjalm = ReturnType<typeof hjalm>;
 
@@ -124,6 +146,12 @@ export class Slangvy {
   av = -1;
   /** 0 = slangen går rakt upp, 1 = den går ut framför vraket först. */
   fram = 0;
+  /** Mitten på luftbubblorna runt vattenskålarna. Där inne lyfter glaset av sig självt och hänger i slangen, så att hunden kan dricka. */
+  luft: THREE.Vector3[] = [];
+  /** Glaset lyfter, eller sätter sig på plats igen. */
+  vidLyft = (_i: number, _upp: boolean) => {};
+  private uppe = [0, 0];
+  private inne = [false, false];
   private lossat: { p: THREE.Vector3; q: THREE.Quaternion }[] = [];
 
   constructor(private hundar: readonly Hund[], karaktarer: readonly Karaktar[], private bubblor: Bubblor) {
@@ -137,10 +165,34 @@ export class Slangvy {
     return this.hjalmar[i].topp.getWorldPosition(new THREE.Vector3());
   }
 
+  private glaset(t: number, dt: number) {
+    this.hundar.forEach(({ f }, i) => {
+      const h = this.hjalmar[i], { c, r } = HJALM[i ? 'stor' : 'liten'], G = h.g.matrixWorld, mitt = f.huvud.localToWorld(h.mitt.clone()), inne = this.av < 0 && this.luft.some((p) => p.distanceTo(mitt) < INST.hav.luft.r - 0.45);
+      if (inne !== this.inne[i]) this.vidLyft(i, (this.inne[i] = inne));
+      if (!inne && !this.uppe[i]) return;
+      const o = this.uppe[i] + (+inne - this.uppe[i]) * (1 - Math.exp(-dt * (inne ? 20 : 13)));
+      this.uppe[i] = !inne && o < 0.004 ? 0 : o;
+      h.luta(this.uppe[i]);
+      const till = new THREE.Matrix4();
+      if (this.uppe[i]) {
+        // Rakt upp över huvudet, vänt som hunden, och där gungar det i slangen.
+        const p = new THREE.Vector3(), q = new THREE.Quaternion(), sk = new THREE.Vector3(), nos = f.g.rotation.y;
+        G.decompose(p, q, sk);
+        q.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(t * 2.3 + i) * 0.1, nos, Math.sin(t * 1.9 + i * 2) * 0.12, 'YXZ')), o);
+        mitt.lerp(new THREE.Vector3(mitt.x - Math.sin(nos) * r * sk.y * 0.5, mitt.y + r * sk.y * 1.85 + Math.sin(t * 3 + i) * 0.03, mitt.z - Math.cos(nos) * r * sk.y * 0.5), o);
+        till.compose(p.set(0, 0, 0), q, sk);
+        till.setPosition(mitt.sub(new THREE.Vector3(...c).applyMatrix4(till)));
+        till.premultiply(G.clone().invert());
+      }
+      h.lyft(till);
+    });
+  }
+
   /** Hjälmarna glider av och följer med slangen upp till ytan. direkt är när de redan är borta. */
   lossa(direkt = false) {
     if (this.av >= 0) return;
     this.av = direkt ? 99 : 0;
+    this.glaset(0, 9);
     this.hjalmar.forEach(({ g }) => {
       g.updateWorldMatrix(true, false);
       const p = new THREE.Vector3(), q = new THREE.Quaternion(), sk = new THREE.Vector3();
@@ -159,6 +211,7 @@ export class Slangvy {
       this.hjalmar.forEach(({ g }, i) => { const { p, q } = this.lossat[i], f = Math.max(0, this.av - i * 0.22), y = 0.5 * Math.min(1, f * 4) + 2.6 * f * f; g.position.set(p.x + Math.sin(f * 5 + i) * 0.12, p.y + y, p.z + 3.4 * Math.min(1, f / 0.8) ** 2); g.quaternion.copy(q); g.rotateX(Math.sin(f * 6) * 0.2); });
     }
     this.hundar.forEach((h) => h.f.g.updateMatrixWorld(true));
+    this.glaset(t, dt);
     const f = [this.faste(0), this.faste(1)], isar = f[0].distanceTo(f[1]), krok = s?.krok ?? null, mal = new THREE.Vector3();
     let vinklar: [number, number, number] | null = null;
     if (krok) {
@@ -198,7 +251,7 @@ export class Slangvy {
     this.ut.forEach((p, i) => kurva.getPoint(Math.min(langd, (i / (STAM - 1)) ** 1.75), p));
     this.knippe.satt(0, this.ut, (i) => (i < 6 ? [0.03, 0.15, 0.19, 0.19, 0.15, 0.11][i] : i < 9 ? 0.125 : 0.078 + (i % 2 ? 0.014 : 0)));
     f.forEach((till, i) => {
-      const rad = this.grenar[i], nacke = till.clone().sub(this.hjalmar[i].g.localToWorld(new THREE.Vector3(...HJALM[i ? 'stor' : 'liten'].c))).normalize(), p: THREE.Vector3[] = [D.clone()];
+      const rad = this.grenar[i], nacke = till.clone().sub(this.hjalmar[i].kula.getWorldPosition(new THREE.Vector3())).normalize(), p: THREE.Vector3[] = [D.clone()];
       if (krok && vinklar) {
         const [a, mitt, b] = vinklar, sida = Math.sign(b - a), egen = i ? b : a, d = Math.hypot(this.hundar[i].f.g.position.x - krok.x, this.hundar[i].f.g.position.z - krok.z), rakt = egen + (i ? -1 : 1) * sida * Math.acos(Math.min(1, krok.r / Math.max(krok.r, d)));
         // Runt kroken tills slangen går rakt mot hunden.
@@ -213,7 +266,7 @@ export class Slangvy {
     });
     // De andas: då och då en klunga bubblor ur hjälmen.
     this.andas.forEach((q, i) => {
-      if ((this.andas[i] = q - dt) > 0 || !dt) return;
+      if ((this.andas[i] = q - dt) > 0 || !dt || this.inne[i]) return;
       this.andas[i] = 1.7 + Math.random() * 1.6;
       const p = this.hjalmar[i].mun.getWorldPosition(new THREE.Vector3());
       this.bubblor.moln(p.x, p.y, p.z, 5, 0.1, 0.4);
@@ -225,6 +278,7 @@ export class Slangvy {
   }
   /** Släpper bubblor ur hjälmen: vid simtag och skall. */
   puffa(i: number, n: number, r = 0.1) {
+    if (this.inne[i]) return;
     const p = this.hjalmar[i].mun.getWorldPosition(new THREE.Vector3());
     this.bubblor.moln(p.x, p.y, p.z, n, r, 0.7);
   }

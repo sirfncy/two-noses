@@ -11,7 +11,7 @@ const stilar = new WeakMap<Hund, Stil>();
 export function simstil(hund: Hund, k: Karaktar, h: HundLage, s: Simmare, t: number, dt: number) {
   const q = stilar.get(hund) ?? { sim: 0, vagg: 0, pitch: 0, roll: 0, paddla: 0, settTag: s.antal, tagTid: 9, sista: h.vinkel }, { f } = hund;
   stilar.set(hund, q);
-  q.sim += ((s.botten || h.ombord ? 0 : 1) - q.sim) * Math.min(1, dt * 7);
+  q.sim += ((s.botten || h.ombord ? 0 : 1) - q.sim) * Math.min(1, dt * (h.dricker ? 20 : 7));
   if (s.antal !== q.settTag) (q.settTag = s.antal), (q.tagTid = 0);
   q.tagTid += dt;
   const fart = Math.hypot(h.vx, h.vz), tag = q.tagTid < 0.5 ? Math.sin(Math.min(1, q.tagTid / 0.12) * Math.PI * 0.5) * (1 - mjuk((q.tagTid - 0.1) / 0.4)) : 0;
@@ -26,8 +26,8 @@ export function simstil(hund: Hund, k: Karaktar, h: HundLage, s: Simmare, t: num
   q.paddla += dt * (4.5 + fart * 1.5);
   if (q.sim < 0.01) return;
   const a = q.sim, mitt = k.kropp.hojd * 0.5, p = q.pitch * a, nos = f.g.rotation.y;
-  // Vrids runt kroppens mitt, inte runt tassarna. En volt läggs ovanpå.
-  const v = h.snurr, skjut = (Math.sin(v + p) - Math.sin(v)) * mitt + q.vagg * a * k.kropp.hojd * 0.24;
+  // Vrids runt kroppens mitt, inte runt tassarna. Det läggs ovanpå en volt, eller sättet att stå när den dricker.
+  const v = f.g.rotation.x, skjut = (Math.sin(v + p) - Math.sin(v)) * mitt + q.vagg * a * k.kropp.hojd * 0.24;
   f.g.rotation.x = v + p;
   f.g.rotation.z = q.roll * a;
   f.g.position.x -= Math.sin(nos) * skjut;

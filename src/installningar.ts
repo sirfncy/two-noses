@@ -72,6 +72,8 @@ export const INST = {
     lyftEfter: 0.35, lyft: 2.8,
     rackvidd: 2.6, // m som svansen når
     mellan: 0.22, // m luft mellan hundarna
+    /** Luftbubblan runt varje vattenskål: radien, mittens höjd, hur fort hunden faller i luften där, och hur snabbt den kommer i väg när den har druckit. */
+    luft: { r: 1.95, y: 0.82, fall: 5, pigg: 22 },
     kompis: { borjaEfter: 1.4 }, // s som datorns hund väntar vid ett pussel, så att spelaren hinner se det
     /** Pusslen på revet. Tiderna är hur länge båda måste dra, i sekunder. */
     pussel: {

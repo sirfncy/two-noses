@@ -1,4 +1,5 @@
 import { INST } from '../installningar';
+import { SKAL, skalX } from './bana';
 import type { Styrning } from './styrning';
 import type { Byggare } from './tillagg';
 import type { HundLage, Varld } from './varld';
@@ -68,6 +69,9 @@ export class Simning {
   /** Hur lätt det går att simma: 1 är som vanligt, och mindre när slangen drar i något tungt. */
   trogt: () => number = () => 1;
 
+  /** Så länge till kommer hunden i väg fortare än vanligt, i sekunder. */
+  private nyssDruckit = [0, 0];
+
   constructor(private v: Varld, private bygg: Byggare) {}
 
   private greppet(h: HundLage) {
@@ -79,6 +83,8 @@ export class Simning {
   styr(h: HundLage, i: H2, s: Styrning) {
     const { v, bygg } = this, q = this.sim[i], van = v.hundar[i ? 0 : 1], typ = v.typer[i];
     bygg.knapp(i, s);
+    if (h.dricker) return this.drick(h, i);
+    this.nyssDruckit[i] -= DT;
     const grepp = typ.formaga === 'klibb' && h.hallerFormaga ? this.greppet(h) : undefined;
     h.fast = grepp?.id ?? '';
     if (!grepp && typ.formaga === 'klibb') bygg.slapp(i);
@@ -92,7 +98,7 @@ export class Simning {
     for (const f of this.vatten) f(h, i)?.forEach((n, j) => (w[j] += n));
     if (q.botten && typ.storlek === 'stor') (w[0] *= 0.12), (w[2] *= 0.12);
     q.vatten = w;
-    const fart = H.fart * this.trogt(), simmar = l > 0.05, dra = mot(q.botten ? (simmar ? H.tarBotten : H.glidBotten) : simmar ? H.tar : H.glid);
+    const fart = H.fart * this.trogt(), simmar = l > 0.05, dra = mot(simmar && this.nyssDruckit[i] > 0 ? H.luft.pigg : q.botten ? (simmar ? H.tarBotten : H.glidBotten) : simmar ? H.tar : H.glid);
     h.vx += (w[0] + sx * fart - h.vx) * dra;
     h.vz += (w[2] + sz * fart - h.vz) * dra;
 
@@ -108,8 +114,8 @@ export class Simning {
       q.botten = false;
       bygg.hand('hav:simtag', h.x, h.y, h.z, i);
     }
-    // Den som är högre upp än den kan simma sjunker fortare.
-    h.vy += (w[1] - H.sjunk - Math.max(0, h.y - this.tak[1]) * H.tungre - h.vy) * mot(H.trog);
+    // Den som är högre upp än den kan simma sjunker fortare, och i luften runt en vattenskål faller man.
+    h.vy += (w[1] - (this.iLuft(h, typ.kropp.hojd) ? H.luft.fall : H.sjunk) - Math.max(0, h.y - this.tak[1]) * H.tungre - h.vy) * mot(H.trog);
     // På botten trycks hunden aldrig nedåt: då tappar Rapier hela steg. Se `varld.ts`.
     if (q.botten && h.vy < 0) h.vy = 0;
 
@@ -150,12 +156,37 @@ export class Simning {
     return true;
   }
 
-  /** Är det något framför som hunden inte kommer förbi utan att simma upp? */
+  /** Är hunden inne i luftbubblan runt en vattenskål? */
+  private iLuft(h: HundLage, hojd: number) {
+    return this.v.bana.skalar.some((s) => Math.hypot(h.x - skalX(s), h.y + hojd / 2 - s.y - H.luft.y, h.z - s.z) < H.luft.r);
+  }
+  /** Vid vattenskålen: ner till marken och fram till kanten. Klunkarna väntar tills hunden har landat. */
+  private drick(h: HundLage, i: H2) {
+    const { v, bygg } = this, q = this.sim[i], s = v.bana.skalar[h.skal], dx = skalX(s) - h.x, dz = s.z - h.z, d = Math.hypot(dx, dz) || 1, fram = klam((d - SKAL.nere - v.typer[i].kropp.radie - 0.03) * 14, -5, 5);
+    if (h.y - s.y > 0.2) h.dricker = DT * 0.01;
+    this.nyssDruckit[i] = 0.5;
+    q.vill = [0, 0];
+    q.tag += DT;
+    q.buffert = 0;
+    h.vx += ((dx / d) * fram - h.vx) * 0.4;
+    h.vz += ((dz / d) * fram - h.vz) * 0.4;
+    h.vy = q.botten ? 0 : Math.max(-H.luft.fall, h.vy - 40 * DT);
+    const r = bygg.glid(i, h.vx * DT, h.vy * DT, h.vz * DT);
+    h.x += r.x;
+    h.y += r.y;
+    h.z += r.z;
+    q.botten = r.mark && h.vy <= 0.05;
+    h.paMarken = true;
+    h.vinkel += kortast(Math.atan2(dx, dz) - h.vinkel) * mot(INST.rorelse.vridfart);
+    return true;
+  }
+
+  /** Är det något framför som hunden inte kommer förbi utan att simma upp? En vattenskål räknas inte, den går man fram till. */
   private maste(h: HundLage, i: H2, sx: number, sz: number) {
     const r = this.v.typer[i].kropp.radie, l = Math.hypot(sx, sz) || 1;
     return [r + 0.35, r + 1.1].some((d) => {
-      const g = this.bygg.golv(h.x + (sx / l) * d, this.tak[1] + 0.8, h.z + (sz / l) * d);
-      return g !== null && g > h.y + 0.24 && g < this.tak[1] - 0.2;
+      const x = h.x + (sx / l) * d, z = h.z + (sz / l) * d, g = this.bygg.golv(x, this.tak[1] + 0.8, z);
+      return g !== null && !this.v.bana.skalar.some((s) => Math.hypot(x - skalX(s), z - s.z) < SKAL.nere + 0.1) && g > h.y + 0.24 && g < this.tak[1] - 0.2;
     });
   }
 

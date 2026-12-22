@@ -200,7 +200,7 @@ export const korallrevet: Bana = tomBana({
   ],
   godis,
   ben: [{ x: PLAN.jatte!.x, y: 1, z: PLAN.jatte!.z, egen: true }, { x: 12.6, y: 1, z: PLAN.strom!.ring.z }, { x: -12, y: 8, z: VRAK.z, egen: true }],
-  skalar: [{ x: 0, y: 0, z: 0, scen: 0 }, { x: 0, y: 0, z: -84, scen: 1 }, { x: 0, y: 0, z: -160, scen: 2 }, { x: 0, y: 0, z: -240, scen: 3 }, { x: 0, y: BANK.topp, z: -291.5, scen: 3 }],
+  skalar: [{ x: 0, y: 0, z: 0, scen: 0 }, { x: 2.9, y: 0, z: -84, scen: 1 }, { x: -2.9, y: 0, z: -160, scen: 2 }, { x: 2.9, y: 0, z: -240, scen: 3 }, { x: -2.9, y: BANK.topp, z: -291.5, scen: 3 }],
   moment,
   egna: havsregler(PLAN, UBATEN),
 });

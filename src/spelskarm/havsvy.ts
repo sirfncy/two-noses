@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HUNDAR } from '../karaktarer';
+import { INST } from '../installningar';
 import { skalX, type Bana } from '../regler/bana';
 import { havet } from '../regler/havet';
 import type { Havsplan } from '../regler/revet';
@@ -135,6 +136,7 @@ export const havsvy: Kapitelvy = {
     hundar.forEach((h, i) => simstil(h, HUNDAR[i], vy.v.hundar[i], hav.simning.sim[i], t, dt));
     if (!q.slang) {
       vy.rot.add((q.slang = new Slangvy(hundar, HUNDAR, q.bubblor)).g);
+      q.slang.luft = vy.v.bana.skalar.filter((s) => s.y < YTAN).map((s) => new THREE.Vector3(skalX(s), s.y + INST.hav.luft.y, s.z));
       // Molnen långt borta hör inte hemma under vattnet.
       vy.fjarran.children.at(-1)!.visible = false;
     }

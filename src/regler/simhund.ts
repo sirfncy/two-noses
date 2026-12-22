@@ -1,5 +1,5 @@
 import { INST } from '../installningar';
-import type { Mal, Moment } from './bana';
+import { drickplats, SKAL, skalX, type Mal, type Moment } from './bana';
 import type { Havet } from './havet';
 import type { H2, Krok } from './simning';
 import type { Styrning } from './styrning';
@@ -42,12 +42,20 @@ export class Simhund {
   /** På väg tillbaka för att simma förbi en krok en gång till. */
   private om = false;
   private hall = 1;
+  /** Hur länge vännen har varit nära en vattenskål som ingen har druckit ur, och hur länge till den här är sugen på att dricka med vännen. */
+  private vidSkal = 0;
+  private torst = 0;
 
   constructor(private hav: Havet, private i: H2) {}
 
   las(s: Styrning, ledare: boolean, tarExtra: boolean): Styrning {
     const { hav: { v }, i } = this;
     this.vila--;
+    const skal = this.torstig(ledare);
+    if (skal) {
+      this.lugn = 0;
+      return this.gor(skal, s);
+    }
     const m = this.valj(ledare, tarExtra), mal = m && ((v.typer[i].formaga === 'skall' ? m.skall : m.klibb)(v, i) as HavsMal | null);
     if (mal && (ledare || this.redo(m))) {
       this.lugn = 0;
@@ -55,6 +63,21 @@ export class Simhund {
       return mal.runt ? this.varvet(mal.runt, s, ledare) : this.gor(mal, s);
     }
     return ledare ? s : this.folj(s);
+  }
+
+  /** Till vattenskålen. Den som leder tar nästa på vägen när allt före den är gjort. Kompisen kommer när vännen dricker, eller har varit nära den en stund. */
+  private torstig(ledare: boolean): HavsMal | null {
+    const { hav: { v }, i } = this, h = v.hundar[i], van = v.hundar[i ? 0 : 1], nu = v.moment()?.z ?? -Infinity, r = v.typer[i].kropp.radie;
+    this.torst = h.dricker ? 0 : van.dricker && h.skal !== van.skal ? K.torstig : this.torst - DT;
+    const n = v.bana.skalar.findIndex((s, n) => (n > v.skal || (this.torst > 0 && van.skal === n)) && h.skal !== n && nu < s.z && Math.hypot(h.x - skalX(s), h.z - s.z) < K.skalLangst);
+    if (n < 0) return (this.vidSkal = 0), null;
+    const s = v.bana.skalar[n], x = skalX(s);
+    this.vidSkal = Math.hypot(van.x - x, van.z - s.z) < K.skalNara ? this.vidSkal + DT : 0;
+    if (n > v.skal && !ledare && this.vidSkal < K.borjaEfter) return null;
+    // Den närmaste sidan, eller den andra om vännen redan står där.
+    const upptagen = (p: number[]) => +(Math.hypot(p[0] - van.x, p[1] - van.z) < SKAL.uppe), langt = (p: number[]) => Math.hypot(p[0] - h.x, p[1] - h.z);
+    const [bast] = [-1, 1].map((sida) => drickplats(s, sida, r)).sort((a, b) => upptagen(a) - upptagen(b) || langt(a) - langt(b));
+    return { x: bast[0], z: bast[1], y: s.y, nara: 0.1 };
   }
 
   private valj(ledare: boolean, tarExtra: boolean): Moment | null {
