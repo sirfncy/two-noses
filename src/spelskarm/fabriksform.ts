@@ -49,6 +49,21 @@ export function polkaror(vag: P3[], r: number | ((f: number) => number), { farge
   if (!andar) return g;
   return ihop([g, ...[0, 1].map((f) => pa(boll(tjock(f) * 1.02, farger[1 % farger.length], 10), ...(mitt[f ? n : 0].toArray() as P3)))]);
 }
+/** Rundar av hörnen i en profil, så att det svarvade blir mjukt. Ändarna ligger kvar. */
+export const avrunda = (p: readonly (readonly [number, number])[], varv = 1): [number, number][] => {
+  if (varv < 1) return p.map(([x, y]) => [x, y]);
+  const mellan = (a: readonly [number, number], b: readonly [number, number], f: number): [number, number] => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  return avrunda([p[0], ...p.slice(1).flatMap((b, i) => [mellan(p[i], b, 0.25), mellan(p[i], b, 0.75)]), p[p.length - 1]], varv - 1);
+};
+/** En svarvad form med skarpa ränder, som en karamellskål. Profilen går nerifrån och upp på utsidan. */
+export function randsvarv(profil: readonly (readonly [number, number])[], { farger = ROD_VIT, rander = 7, vrid = 0, sidor = rander * farger.length * 4 }: { farger?: readonly string[]; rander?: number; vrid?: number; sidor?: number } = {}): G {
+  const n = profil.length - 1, bit = (rander * farger.length) / sidor;
+  const ut = profil.map((_, i) => { const a = profil[Math.max(0, i - 1)], b = profil[Math.min(n, i + 1)]; return new THREE.Vector2(b[1] - a[1], a[0] - b[0]).normalize(); });
+  return randig(n, sidor, (i, j) => {
+    const a = (j / sidor) * 2 * P + vrid * profil[i][1], c = Math.cos(a), s = -Math.sin(a), [r, y] = profil[i];
+    return [new THREE.Vector3(c * r, y, s * r), new THREE.Vector3(c * ut[i].x, ut[i].y, s * ut[i].x)];
+  }, (j) => farger[Math.floor(j * bit + 1e-6) % farger.length]);
+}
 /** En rak polkagris som står upp från origo. */
 export const polkapinne = (h: number, r: number, o: Parameters<typeof polkaror>[2] = {}) => polkaror([[0, 0, 0], [0, h, 0]], r, o);
 /** En rund karamell med ränder som snurrar ut från mitten. Tittar åt +z. Med lika tjocklek som bredd blir den ett klot. */

@@ -5,7 +5,7 @@ import type { Form } from '../regler/kontrollrum';
 import { boll, cyl, farga, hud, ihop, malat, pa, ring, ror, sak, slump, svarv, utanSkugga } from './former';
 import { hoppain } from './fabriksband';
 import { kexmur } from './fabrikshall';
-import { figurform, fjader, geleform, glaset, grupp, klam, mjuk, P, polkaror, vitt, Skara, synsVid, TON, virvel, type G, type P3 } from './fabriksform';
+import { avrunda, figurform, fjader, type G, geleform, glaset, grupp, klam, mjuk, P, type P3, polkaror, randsvarv, Skara, synsVid, TON, virvel, vitt } from './fabriksform';
 import { Ring, tassmarke, VEMFARG } from './ringar';
 import { Slang } from './slang';
 import { Handlingsknapp } from './symbol';
@@ -26,7 +26,8 @@ class Kapsel {
     this.g = grupp(vy, x, y, z, 6);
     // Skålen under är randig som en karamell, med en kudde att sitta på.
     this.g.add(sak(ihop([
-      svarv([[0, 0.02], [r * 0.5, 0.02], [r * 0.56, 0.16], [r * 0.86, H * 0.55], [r, H], [r * 1.05, H + 0.05], [r * 1.05, H + 0.2], [r * 0.95, H + 0.22], [r * 0.9, H + 0.06], [r * 0.6, 0.5], [0, 0.44]], (a, b, c) => (b > H - 0.02 ? TON.gradde : Math.hypot(a, c) > r * 0.5 && b < H ? (Math.floor((Math.atan2(c, a) / P + 1) * 7) % 2 ? TON.rod : TON.gradde) : '#ffd9e2'), 42),
+      randsvarv(avrunda([[0, 0.02], [r * 0.5, 0.02], [r * 0.62, 0.12], [r * 0.9, H * 0.5], [r, H], [r, H + 0.04]], 2), { rander: 7 }),
+      svarv(avrunda([[r * 0.98, H - 0.02], [r * 1.06, H + 0.02], [r * 1.07, H + 0.2], [r * 0.95, H + 0.24], [r * 0.9, H + 0.02], [r * 0.6, 0.5], [0, 0.44]], 1), (a, b, c) => (b > H - 0.03 && Math.hypot(a, c) > r * 0.88 ? TON.gradde : '#ffd9e2'), 42),
       pa(boll(r * 0.55, farg, 18), 0, 0.46, 0, [0, 0, 0], [1, 0.26, 1]), pa(boll(r * 0.4, ljus, 16), 0, 0.55, 0, [0, 0, 0], [1, 0.24, 1]), ...inuti,
     ]), 0.045));
     const glas = new THREE.Mesh(farga(new THREE.SphereGeometry(r, 30, 16, 0, 2 * P, 0, P * 0.6).translate(0, H + r * 0.3, 0), '#dff5ff'), glaset);
@@ -74,7 +75,7 @@ function klovy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   // Armen är en lång polkagris, och klon hänger i ett lakritsrep.
   const rod = new THREE.Color(TON.rod), vit = new THREE.Color(TON.gradde), N = 34, arm = new Slang(N, 10, (i, j) => (((i * 0.55 + j / 5) % 2) + 2) % 2 < 1 ? rod : vit, 0.05), lina = new THREE.Mesh(cyl(0.05, 0.05, 1, TON.lakrits, 7).translate(0, -0.5, 0), malat);
   const klon = new THREE.Group(), nav = sak(ihop([
-    svarv([[0, -0.22], [0.44, -0.18], [0.56, 0.02], [0.52, 0.3], [0.3, 0.5], [0, 0.52]], (_x, b) => (b > 0.4 ? TON.gradde : TON.rod), 26), pa(ring(0.14, 0.05, TON.lakrits), 0, 0.62, 0),
+    svarv(avrunda([[0, -0.24], [0.44, -0.24], [0.6, 0], [0.56, 0.36], [0.3, 0.56], [0, 0.54]], 2), (_x, b) => (b > 0.4 ? TON.gradde : TON.rod), 30), pa(ring(0.14, 0.05, TON.lakrits), 0, 0.62, 0),
     // Den ser glad ut.
     ...[-1, 1].flatMap((s) => [pa(boll(0.13, '#fffdf4', 12), s * 0.19, 0.2, 0.45, [0, 0, 0], [1, 1.15, 0.5]), pa(boll(0.065, '#2b1c29', 9), s * 0.18, 0.19, 0.52, [0, 0, 0], [1, 1.1, 0.5])]), ror([[-0.13, -0.01, 0.53], [0, -0.07, 0.54], [0.13, -0.01, 0.53]], 0.026, '#2b1c29', 6, 6),
   ]), 0.045);

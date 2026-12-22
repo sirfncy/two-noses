@@ -86,8 +86,8 @@ const data: Fabriksdata = {
     kula: { x: -7.6, z: -149.4, r: 1.9 }, topp: V, ut: [-4, V, -160.4],
     klickar: ([[-2.2, -146.8, 0.75], [0.7, -148.2, 1.35], [3.3, -150.2, 1.95], [2.2, -153.1, 2.5], [-0.7, -154.5, 2.95]] as const).map(([x, z, topp]) => ({ x, z, topp, r: 1.2 })),
   },
-  kex: { r: 1.3, stopp: [[0, -192], [0.5, -206.4], [1.35, -236.5]], kant: -235, hogar: [{ x: 0, z: -198.5, antal: 3 }, { x: 0, z: -215.6, antal: 4 }] },
-  flotte: { x: 0, fran: -236.5, till: -265.4, r: 1.3, strand: -235, sparr: { efter: 2, antal: 4 } },
+  kex: { r: 1.3, stopp: [[0, -192], [0.5, -206.4], [1.35, -237.4]], kant: -235, hogar: [{ x: 0, z: -198.5, antal: 3 }, { x: 0, z: -215.6, antal: 4 }] },
+  flotte: { x: 0, fran: -237.4, till: -265.4, r: 1.3, strand: -235, sparr: { efter: 2, antal: 4 } },
   snodd: { x: 0, z: -274, till: [0, 0, -290.8], matta: { b: 4, fran: -290.4, till: -276.6 } },
   deg: { x: 0, b: 13, fran: -297, till: -306, flik: [-3.6, -296.6] },
   maskin: {

@@ -24,13 +24,13 @@ vec2 p=vQ.xz;
 float zv=vQ.z+3.4*(n3(vec3(p.x*.22,2.,p.y*.16))-.5)+1.6*sin(p.x*.55+sin(p.y*.7));
 float chok=${inne(ch)},degen=${inne(dg)};
 vec3 k=kuddar(p*.4,.3),s=kuddar(p*1.05+7.,.5);
-// Ljuset kommer uppifrån vänster, och i skarvarna mellan puffarna är det rosa skugga.
-float v=dot(normalize(vec3(-k.x*2.3-s.x*.9,1.,-k.y*2.3-s.y*.9)),normalize(vec3(-.52,.72,.3)))*.75+k.z*.42+s.z*.12;
-float djup=k.z+s.z*.35;
-vec3 skum=mix(${glsl('#f7a9bd')},${glsl('#ffcfda')},smoothstep(.62,.8,v));
-skum=mix(skum,${glsl('#ffecee')},smoothstep(.78,.92,v));
-skum=mix(skum,${glsl('#fffdfa')},smoothstep(.95,1.03,v));
-skum=mix(${glsl('#ef92ab')},skum,smoothstep(.3,.62,djup));
+// Varje puff är rund: ljus upptill till vänster, rosa på andra sidan och mörkast i skarven mot nästa.
+float v=dot(normalize(vec3(-k.x*2.3-s.x*.55,1.,-k.y*2.3-s.y*.55)),normalize(vec3(-.52,.72,.3)))*.75+k.z*.42+s.z*.08;
+float djup=k.z+s.z*.2;
+vec3 skum=mix(${glsl('#fbc0cd')},${glsl('#ffdbe2')},smoothstep(.6,.76,v));
+skum=mix(skum,${glsl('#ffeeee')},smoothstep(.76,.9,v)*.85);
+skum=mix(skum,${glsl('#fffaf6')},smoothstep(.93,1.06,v)*.8);
+skum=mix(${glsl('#f7b0c1')},skum,smoothstep(.49,.61,djup));
 // Utanför lastporten är det snö i stället.
 float kyla=1.-smoothstep(${(kall - 9).toFixed(1)},${(kall + 5).toFixed(1)},zv);
 if(kyla>.001)skum=mix(skum,mix(${glsl('#a9c9e8')},mix(${glsl('#d3e6f7')},${glsl('#ffffff')},smoothstep(.74,.95,v)),smoothstep(.35,.7,djup)),kyla);
@@ -90,12 +90,27 @@ diffuseColor.rgb=f*(.95+.1*fint);`);
 const GLASYR = [['#ef6d84', '#ffb1bf'], ['#63cba6', '#b8ecd8'], ['#6b3f28', '#a8714c'], ['#ef6d84', '#ffb1bf'], ['#cfe3f7', '#ffffff']] as const;
 const scenen = (z: number) => (z > -78 ? 0 : z > -170 ? 1 : z > -298 ? 2 : z > -350 ? 3 : 4);
 
+/** Så långt ner når glasyren mellan dropparna. */
+const RAND = 0.22;
+/** Dropparna längs en kant: raka sidor, runda nertill och mjukt upp i kanten igen. Ger platsen längs kanten och hur långt ner den når. */
+function dropparna(langd: number, nr: number, lang: number): [number, number][] {
+  const n = Math.max(1, Math.round(langd / 0.86)), bit = langd / n;
+  return Array.from({ length: n }, (_, k): [number, number][] => {
+    const a = slump(k, nr), r = 0.13 + slump(k + 31, nr) * 0.12, ner = 0.1 + a * a * lang, mitt = (k + 0.5 + (slump(k + 9, nr) - 0.5) * 0.2) * bit, rak = Math.max(0, ner - r), rund = Math.min(r, ner);
+    return [[k * bit, RAND - 0.05], ...[-1.42, -1.13, -0.99, -0.86, -0.5, 0, 0.5, 0.86, 0.99, 1.13, 1.42].map((u): [number, number] => [mitt + u * r, RAND + (Math.abs(u) > 1.2 ? 0 : Math.abs(u) > 1 ? ner * 0.18 : rak + rund * Math.sqrt(1 - u * u))])];
+  }).flat();
+}
 /** Punkterna runt ett golv med runda hörn, medsols sett uppifrån. s är hur långt man har gått och (nx, nz) pekar ut. */
-function kanten({ x, z, b, d }: Block, tat: number, hornet = 0.7) {
-  const r = Math.min(hornet, b / 4, d / 4), hx = b / 2, hz = d / 2, ut: { x: number; z: number; nx: number; nz: number; s: number; fram: boolean }[] = [];
+function kanten({ x, z, b, d }: Block, tat: number, hornet = 0.7, dropp = 0) {
+  const r = Math.min(hornet, b / 4, d / 4), hx = b / 2, hz = d / 2, ut: { x: number; z: number; nx: number; nz: number; s: number; /** Så långt ner glasyren når. */ l: number }[] = [];
   let s = 0;
-  const rak = (x0: number, z0: number, x1: number, z1: number, nx: number, nz: number, steg: number) => { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(l / steg)); for (let i = 0; i < n; i++) { const f = i / n; ut.push({ x: x + x0 + (x1 - x0) * f, z: z + z0 + (z1 - z0) * f, nx, nz, s: s + l * f, fram: nz > 0 }); } s += l; };
-  const horn = (cx: number, cz: number, a0: number) => { for (let i = 0; i < 5; i++) { const a = a0 - (i / 5) * (P / 2); ut.push({ x: x + cx + Math.sin(a) * r, z: z + cz + Math.cos(a) * r, nx: Math.sin(a), nz: Math.cos(a), s: s + (i / 5) * r * 1.57, fram: Math.cos(a) > 0.5 }); } s += r * 1.57; };
+  const rak = (x0: number, z0: number, x1: number, z1: number, nx: number, nz: number, steg: number) => {
+    const l = Math.hypot(x1 - x0, z1 - z0), punkt = (f: number, ner = RAND) => ut.push({ x: x + x0 + (x1 - x0) * f, z: z + z0 + (z1 - z0) * f, nx, nz, s: s + l * f, l: ner });
+    if (dropp && nz >= 0) for (const [vid, ner] of dropparna(l, z + nx * 7, dropp)) punkt(vid / l, ner);
+    else for (let i = 0, n = Math.max(1, Math.round(l / steg)); i < n; i++) punkt(i / n);
+    s += l;
+  };
+  const horn = (cx: number, cz: number, a0: number) => { for (let i = 0; i < 5; i++) { const a = a0 - (i / 5) * (P / 2); ut.push({ x: x + cx + Math.sin(a) * r, z: z + cz + Math.cos(a) * r, nx: Math.sin(a), nz: Math.cos(a), s: s + (i / 5) * r * 1.57, l: RAND }); } s += r * 1.57; };
   rak(hx - r, hz, -hx + r, hz, 0, 1, tat);
   horn(-hx + r, hz - r, 0);
   rak(-hx, hz - r, -hx, -hz + r, -1, 0, tat * 1.6);
@@ -109,10 +124,9 @@ function kanten({ x, z, b, d }: Block, tat: number, hornet = 0.7) {
 const TARTA = ['#f7d296', '#fff3dc', '#f3c787', '#ffc9d3'];
 /** Ett golv: ovansidan, glasyren som rinner över kanten och tårtbottnarna under. `platt` är där något ansluter till kanten, så att glasyren inte sticker upp. */
 function golvbit(q: Block, platt: (x: number, z: number) => boolean) {
-  const { topp } = q, runt = kanten(q, 0.19), [glas, blank] = GLASYR[scenen(q.z)];
-  const droppe = (s: number, nr: number) => { const n = Math.floor(s / 0.86), f = s / 0.86 - n, l = slump(n, nr); return 0.24 + Math.sin(f * P) ** 0.75 * (0.1 + l * l * (topp > 1 ? 1.05 : 0.62)); };
+  const { topp } = q, runt = kanten(q, 0.19, 0.7, topp > 1 ? 1.05 : 0.62), [glas, blank] = GLASYR[scenen(q.z)];
   const glasyr = hud(runt.map((k): P3[] => {
-    const l = droppe(k.s, q.z), inat = 0.34 + 0.13 * Math.sin(k.s * 1.7 + q.z) + 0.07 * Math.sin(k.s * 4.1), slat = platt(k.x, k.z), u = slat ? -0.02 : 1, p = (ut: number, y: number): P3 => [k.x + k.nx * ut, topp + y, k.z + k.nz * ut];
+    const { l } = k, inat = 0.34 + 0.13 * Math.sin(k.s * 1.7 + q.z) + 0.07 * Math.sin(k.s * 4.1), slat = platt(k.x, k.z), u = slat ? -0.02 : 1, p = (ut: number, y: number): P3 => [k.x + k.nx * ut, topp + y, k.z + k.nz * ut];
     return [p(-inat, 0.012 * u), p(-inat + 0.07, 0.05 * u), p(-0.02, 0.055 * u), p(0.09, -0.02), p(0.14, -0.14), p(0.14, -l + 0.1), p(0.09, -l), p(-0.05, -l + 0.02)];
   }));
   const c = new THREE.Color(), ljus = new THREE.Color(blank), bas = new THREE.Color(glas), glasyren = farga(glasyr, (_x, y) => c.copy(bas).lerp(ljus, klam((y - topp + 0.06) * 9) * 0.75));
