@@ -272,7 +272,7 @@ function varv(t: number) {
     // Kameraåkningen hoppas över för den som har bett datorn om mindre rörelse.
     if ((tryck && oppning.t > 0.8) || (oppning.flyger && lugnt.matches)) return void hoppaOver();
     if (oppning.flyger) vy.rita(varld, fore, 1, t / 1000, dt, oppning);
-    else vy.ritaScen(oppning.scen, oppning.kam);
+    else vy.ritaOppning(oppning);
     if (oppning.slut) oppningenKlar();
     return;
   }

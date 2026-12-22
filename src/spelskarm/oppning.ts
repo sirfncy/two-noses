@@ -62,6 +62,8 @@ export class Oppning {
   readonly matte: Person;
   readonly barn: Person;
   private gjort = new Set<string>();
+  /** Hallens ljus, se `kvall` i former.ts. */
+  readonly ljus = { morkt: 0, dorr: 1 };
   /** Där kameran stod när den började åka. */
   private stod = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
   /** Hallens egen trädgård, som byts mot den riktiga när luckan har stängts. */
@@ -239,6 +241,9 @@ export class Oppning {
     satt(matte, UT.matte, ROLL.matte);
     satt(barn, UT.barn, ROLL.barn);
     this.dorr.rotation.y = -1.9 * (1 - ut) + Math.sin(Math.max(0, d - 11.3) * 30) * 0.012 * Math.max(0, 1 - (d - 11.3) * 3) * (d > 11.3 ? 1 : 0);
+    // Lamporna dimmas sakta medan de går ut. Dagsljuset faller in genom dörren tills den stängs, och sedan genom luckan när den gungar.
+    this.ljus.morkt = mjuk(t, 7.2, 13.2);
+    this.ljus.dorr = Math.max(1 - ut, Math.min(1, Math.abs(this.sving.v) * 1.1));
     const ivag = Math.max(0, d - 12);
     this.bil.position.set(6.5 + ivag * ivag * 3, 0, -13);
     husse.g.visible = matte.g.visible = barn.g.visible = d < 11.7;

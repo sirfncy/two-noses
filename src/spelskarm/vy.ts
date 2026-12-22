@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import type { Karaktar } from '../karaktarer';
 import type { HundLage, Varld } from '../regler/varld';
-import { BLACK, dimma, ton } from './former';
+import { BLACK, dimma, kvall, ton } from './former';
 import { Hund } from './hund';
 import type { Oppning } from './oppning';
 import { Varldsvy } from './varldsvy';
@@ -99,20 +99,28 @@ export class Vy {
     });
     if (this.varld) this.folj(v, fore, andel, t, dt, ut);
     else this.passaYta();
-    if (ut?.stangd) return this.r.render(ut.scen, ut.kam);
+    if (ut?.stangd) return this.hallen(ut);
     this.r.render(this.scen, this.kam);
     if (!ut?.inne) return;
     this.r.autoClear = false;
     this.r.clearDepth();
-    this.r.render(ut.scen, ut.kam);
+    this.hallen(ut);
     this.r.autoClear = true;
   }
 
-  /** Visar en annan scen, till exempel öppningen, med samma ritare. */
-  ritaScen(scen: THREE.Scene, kam: THREE.PerspectiveCamera) {
+  /** Öppningens hall. Materialen delas med trädgården, så dess ljus gäller bara medan den ritas. */
+  private hallen(o: Oppning) {
+    kvall.morkt.value = o.ljus.morkt;
+    kvall.dorr.value = o.ljus.dorr;
+    this.r.render(o.scen, o.kam);
+    kvall.morkt.value = kvall.dorr.value = 0;
+  }
+
+  /** Visar öppningen innan kameran åker ut, med samma ritare. */
+  ritaOppning(o: Oppning) {
     this.storleken();
     this.storlek = '';
-    this.r.render(scen, kam);
+    this.hallen(o);
   }
 
   private storleken() {

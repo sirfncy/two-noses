@@ -17,12 +17,16 @@ float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
 export const glsl = (f: string) => `vec3(${new THREE.Color(f).toArray().map((v) => v.toFixed(4)).join(',')})`;
 const STRECK = (1.05 / Math.min(2, globalThis.devicePixelRatio || 1)).toFixed(3);
 
+/** Öppningens hall: `morkt` är hur mycket lamporna har dimmats, `dorr` hur mycket dagsljus som faller in genom dörren. Båda är 0 överallt annars. */
+export const kvall = { morkt: { value: 0 }, dorr: { value: 0 } };
 /** Färgen ligger i hörnen, så att mycket kan slås ihop till ett ritanrop. Akvarellen och de streckade skuggorna läggs på här. */
 export function malatMaterial(namn = 'malat', extra = '') {
   const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp });
   m.onBeforeCompile = (s) => {
-    s.vertexShader = 'varying vec3 vQ;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=position;');
-    s.fragmentShader = BRUS + 'varying vec3 vQ;\n' + s.fragmentShader
+    s.uniforms.morkt = kvall.morkt;
+    s.uniforms.dorr = kvall.dorr;
+    s.vertexShader = 'varying vec3 vQ;varying vec2 vRum;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=position;vRum=(modelMatrix*vec4(position,1.)).xz;');
+    s.fragmentShader = BRUS + 'uniform float morkt,dorr;varying vec3 vQ;varying vec2 vRum;\n' + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
 ${extra}
 float akv=n3(vQ*2.3)*.6+n3(vQ*7.)*.4;
@@ -31,6 +35,7 @@ diffuseColor.rgb*=.84+.3*akv;`)
       .replace('#include <opaque_fragment>', `float lit=dot(reflectedLight.directDiffuse,vec3(.333))/max(dot(diffuseColor.rgb,vec3(.333)),.02);
 float streck=sin((gl_FragCoord.x+gl_FragCoord.y+n3(vQ*4.)*9.)*${STRECK});
 outgoingLight=mix(outgoingLight,outgoingLight*vec3(.62,.6,.8),(1.-smoothstep(.3,.42,lit))*smoothstep(.1,.6,streck));
+outgoingLight*=mix(vec3(1.),vec3(.5,.47,.7),morkt*smoothstep(-4.9,-4.1,vRum.y)*(1.-.85*dorr*(1.-smoothstep(.8,5.5,length(vRum-vec2(0.,-3.9))))));
 #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => namn;
