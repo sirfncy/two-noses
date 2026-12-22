@@ -1,13 +1,33 @@
 import * as THREE from 'three';
 import type { Ubat } from '../regler/vraket';
 import { YTAN } from '../varldar/korallrevet';
-import { boll, farga, kantad, pa, ror, sak, slump, svarv } from './former';
+import { boll, farga, kantad, pa, sak, slump, svarv } from './former';
 import { Flock, havsfarg, havskontur, ihav, samman } from './havsfarg';
 import { Knippe } from './slangvy';
 import type { Varldsvy } from './varldsvy';
 
 const P = Math.PI, { sin, cos } = Math;
 const mjuk = (v: number) => { const q = Math.max(0, Math.min(1, v)); return q * q * (3 - 2 * q); };
+
+/** En svarvad kant utan hörn: punkterna ligger på en mjuk kurva. */
+const mjukt = (p: [number, number][], n: number) => new THREE.CatmullRomCurve3(p.map(([x, y]) => new THREE.Vector3(x, y, 0)), false, 'catmullrom', 0.5).getPoints(n).map((q): [number, number] => [Math.max(0, q.x), q.y]);
+/** En arm som smalnar av till en rund spets. Normalerna följer med runt spetsen, så att konturen sluter tätt. */
+function arm(p: [number, number, number][], r = 0.06, n = 16, m = 7): THREE.BufferGeometry {
+  const k = new THREE.CatmullRomCurve3(p.map((v) => new THREE.Vector3(...v))), g = new THREE.TubeGeometry(k, n, r, m), q = g.attributes.position, nr = g.attributes.normal, a = new THREE.Vector3(), b = new THREE.Vector3(), l = k.getLength();
+  for (let i = 0; i <= n; i++) {
+    // De sista ringarna ligger tätt, som halva en boll.
+    const v = Math.max(0, i - n + 4) / 4 * (P / 2), f = i <= n - 4 ? (i / (n - 4)) * (1 - (r * 0.6) / l) : 1 - ((1 - sin(v)) * r * 0.6) / l, c = k.getPointAt(Math.min(1, f)), fram = k.getTangentAt(Math.min(1, f)), s = (1 - 0.4 * f) * cos(v);
+    for (let j = 0; j <= m; j++) {
+      const o = i * (m + 1) + j;
+      a.fromBufferAttribute(nr, o).addScaledVector(fram, -a.dot(fram)).normalize();
+      b.copy(c).addScaledVector(a, r * s);
+      q.setXYZ(o, b.x, b.y, b.z);
+      a.multiplyScalar(cos(v)).addScaledVector(fram, sin(v));
+      nr.setXYZ(o, a.x, a.y, a.z);
+    }
+  }
+  return farga(g, '#fff3ea');
+}
 
 /** Lyktmaneterna på vägen upp. De är mörka och håller om sitt godis. När lampan har lyst på dem en stund tänds de, släpper det och stiger. */
 export class Lyktmaneter {
@@ -17,11 +37,11 @@ export class Lyktmaneter {
   private upp: number[];
   constructor(vy: Varldsvy, private u: Ubat) {
     const { luftgodis } = u.plan, n = luftgodis.length, c = new THREE.Color();
-    const klocka = svarv([[0, 0.4], [0.36, 0.35], [0.55, 0.12], [0.6, -0.1], [0.68, -0.17], [0.73, -0.05], [0.66, 0.28], [0.44, 0.55], [0.16, 0.68], [0, 0.69]], (x, y, z) => {
+    const klocka = svarv(mjukt([[0, 0.4], [0.36, 0.35], [0.55, 0.12], [0.6, -0.1], [0.68, -0.17], [0.73, -0.05], [0.66, 0.28], [0.44, 0.55], [0.18, 0.67], [0, 0.69]], 20), (x, y, z) => {
       const a = Math.atan2(z, x), r = Math.hypot(x, z);
       return c.set(y > 0.16 && r < 0.56 && y < 0.42 ? '#ffe9d2' : r > 0.6 && y < 0.02 ? '#ffffff' : Math.abs(sin(a * 4)) > 0.86 ? '#ffffff' : '#fbeaf0');
-    }, 24);
-    const armar = Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * 2 * P, x = cos(a) * 0.62, z = sin(a) * 0.62, l = 0.5 + (i % 2) * 0.35; return kantad(ror([[x, -0.12, z], [x * 1.12, -0.12 - l * 0.4, z * 1.12], [x * 0.9, -0.12 - l * 0.8, z * 0.9], [x * 1.15, -0.12 - l, z * 1.15]], 0.045, '#fff3ea', 12, 5), 0.7); });
+    }, 32);
+    const armar = Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * 2 * P, x = cos(a) * 0.62, z = sin(a) * 0.62, l = 0.5 + (i % 2) * 0.35; return kantad(arm([[x, -0.1, z], [x * 1.12, -0.12 - l * 0.4, z * 1.12], [x * 0.9, -0.12 - l * 0.8, z * 0.9], [x * 1.15, -0.12 - l * 1.15, z * 1.15]]), 0.7); });
     this.klocka = new Flock(samman([klocka, ...armar]), n, 0.035, ['#ffffff']);
     this.sken = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -75,19 +95,23 @@ export class Lyktmaneter {
   }
 }
 
+/** Så många ringar är valens kropp byggd av. */
+const VAL = 40;
 /** Valen. Den glider förbi bakom ubåten på väg upp, tittar på hundarna och blinkar långsamt. */
 export class Valen {
+  /** Hur långt bak på kroppen ring nummer i sitter, från nosen till stjärten. */
+  private static langs = (i: number) => (i / (VAL - 1)) ** 1.55;
   readonly g = new THREE.Group();
   private kropp: Knippe;
   private oga: THREE.Object3D;
   private lock: THREE.Object3D;
   private fenor: THREE.Object3D[];
   private stjart: THREE.Object3D;
-  private led = Array.from({ length: 34 }, () => new THREE.Vector3());
+  private led = Array.from({ length: VAL }, () => new THREE.Vector3());
   constructor(rot: THREE.Object3D, private u: Ubat) {
     const N = this.led.length, M = 30, blatt = ['#4c86b8', '#437aac', '#5791c2'].map((f) => new THREE.Color(f)), ljus = new THREE.Color('#eef6f2'), fara = new THREE.Color('#a9cbd8'), prick = new THREE.Color('#9cc6de'), mun = new THREE.Color('#22384f');
     this.kropp = new Knippe([N], M, (_, i, j) => {
-      const v = (j / M) * 2 * P, upp = sin(v), f = i / (N - 1);
+      const v = (j / M) * 2 * P, upp = sin(v), f = Valen.langs(i);
       // Munnen går i en lång båge upp mot ögat. Under den är hakan vit och räfflad.
       const kant = -0.12 + 0.34 * mjuk((0.27 - f) / 0.2) - 0.5 * mjuk((f - 0.3) / 0.4);
       if (f < 0.25 && Math.abs(upp - kant) < 0.075) return mun;
@@ -113,10 +137,10 @@ export class Valen {
     g.visible = f > 0 && f < 1;
     if (!g.visible) return;
     const N = led.length, L = 16, x0 = 27 - f * 66, y0 = 8 + f * 13 + sin(f * P) * 1.6, z0 = -279.4 - sin(f * P) * 1.1, vag = (s: number) => sin(t * 1.25 - s * 3.4) * (0.12 + 1.15 * s * s);
-    led.forEach((p, i) => { const s = i / (N - 1); p.set(x0 + s * L, y0 - s * L * 0.2 + vag(s), z0 + sin(f * P * 2 + s) * 0.5); });
+    led.forEach((p, i) => { const s = Valen.langs(i); p.set(x0 + s * L, y0 - s * L * 0.2 + vag(s), z0 + sin(f * P * 2 + s) * 0.5); });
     const r = (s: number) => 2.35 * Math.sqrt(Math.max(0, 1 - ((0.3 - Math.min(0.3, s)) / 0.3) ** 2.4)) * (1 - 0.86 * mjuk((s - 0.28) / 0.72));
-    this.kropp.satt(0, led, (i) => Math.max(0.002, r(i / (N - 1)) * (i === N - 1 ? 0 : 1)));
-    const vid = (s: number) => led[Math.round(s * (N - 1))];
+    this.kropp.satt(0, led, (i) => Math.max(0.002, r(Valen.langs(i)) * (i === N - 1 ? 0 : 1)));
+    const vid = (s: number) => led[Math.round(s ** (1 / 1.55) * (N - 1))];
     this.oga.position.copy(vid(0.24)).add(new THREE.Vector3(0, 0.12, r(0.24) * 0.985));
     this.oga.rotation.set(0, 0.12, 0.2);
     // Den blinkar långsamt, precis när den är mitt i bilden.

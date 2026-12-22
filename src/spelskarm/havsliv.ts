@@ -78,7 +78,7 @@ void main(){float z=mitt-${(SLINGA * 0.72).toFixed(1)}+mod(s.y*${SLINGA.toFixed(
 vec3 p=vec3((s.x-.5)*34.+position.x*b-h*(3.4+s.w*2.),h*${topp.toFixed(1)},z+h*1.5);
 vec4 mv=viewMatrix*vec4(p,1.);vU=vec2(position.x+.5,h);vD=-mv.z;vA=.55+.45*sin(tid*(.35+s.w*.4)+s.x*40.);gl_Position=projectionMatrix*mv;}`,
     fragmentShader: `${BRUS}uniform float tid,styrka,dl;varying vec2 vU;varying float vA,vD;
-void main(){float k=sin(vU.x*3.1416),r=.6+.4*n3(vec3(vU.x*7.,tid*.2+vA*3.,1.)),a=k*k*r*vA*smoothstep(.0,.5,vU.y)*.17*styrka*smoothstep(4.,11.,vD)*(1.-smoothstep(dl*.75,dl*1.15,vD));
+void main(){float k=sin(vU.x*3.1416),r=.6+.4*n3(vec3(vU.x*7.,tid*.2+vA*3.,1.)),a=k*k*r*vA*smoothstep(.0,.5,vU.y)*(1.-smoothstep(.62,.95,vU.y))*.17*styrka*smoothstep(4.,11.,vD)*(1.-smoothstep(dl*.75,dl*1.15,vD));
 gl_FragColor=vec4(vec3(.87,1.,1.)*a,1.);}`,
   }), N);
   stralar.frustumCulled = false;

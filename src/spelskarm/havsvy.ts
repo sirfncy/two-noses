@@ -158,6 +158,8 @@ export const havsvy: Kapitelvy = {
     fonster.ruta.value.set((p.x * 0.5 + 0.5) * innerWidth * s, (p.y * 0.5 + 0.5) * innerHeight * s, innerHeight * s * 0.42, innerHeight * s * 0.36);
     const snitt = q.fard?.snitt ?? 0;
     fonster.ruta.value.z *= 1 - (q.fard?.kamera ?? 0) * 0.999;
+    // Ett stängt fönster ligger utanför bilden. Annars blir det kvar som en prickad linje.
+    if (fonster.ruta.value.z < 4) fonster.ruta.value.x = -1e5;
     const rev = (q.fard?.revet ?? 0) * (1 - snitt);
     fonster.nara.value.set(6.2 + (djup - 10) * snitt + 3.6 * rev, 3.6 + (djup - 8.4) * snitt + 4.8 * rev);
     sol.shadow.intensity = 1 - 0.62 * snitt;
@@ -168,7 +170,7 @@ export const havsvy: Kapitelvy = {
     q.ytan?.rita(bild, t, dt);
     const uppe = !!q.ytan?.ovan;
     if (q.fard) q.fard.ovan = uppe;
-    if (uppe) fonster.nara.value.set(4.2, 2.6), (fonster.ruta.value.z = 0.001), (fonster.linje.value = 0.3);
+    if (uppe) fonster.nara.value.set(4.2, 2.6), (fonster.ruta.value.x = -1e5), (fonster.linje.value = 0.3);
     q.brus.rita(hav, uppe, dt);
     q.havet.visa(!uppe);
     vy.fjarran.visible = q.bubblor.g.visible = !uppe;

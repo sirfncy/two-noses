@@ -159,7 +159,8 @@ export function korken(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sandmol
     if (!kork.visible) return;
     // Lite snett inåt, så att den far bakom hundarna och inte genom dem.
     kork.position.set(x + Math.sin(f * 6) * 0.4 * f, 0.6 + 17 * f * (1 - 0.16 * f), z - 2.2 * (1 - Math.exp(-f * 9)));
-    kork.rotation.set(f * 3.1, f * 2, f * 4.3);
+    // Hatten tippar bakåt, bort från den som simmar bredvid.
+    kork.rotation.set(-f * 4.3, f * 2, f * 0.6);
     kork.scale.set(1 - 0.18 * Math.exp(-f * 7), 1 + 0.45 * Math.exp(-f * 7), 1 - 0.18 * Math.exp(-f * 7));
     if (Math.random() < 0.8) bubblor.ny(kork.position.x, kork.position.y - 1, kork.position.z, 0.08 + Math.random() * 0.14, 0.7);
   });

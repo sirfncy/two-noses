@@ -130,7 +130,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,${glsl('#c9f0e6')},smoothstep(70.,150.,len
 
 /** Ytan underifrån: ett skimrande tak som blir ljusare ju närmare man kommer. */
 const undersidan = () => new THREE.ShaderMaterial({
-  transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { tid: tiden, df: dimma.farg },
+  // Den skriver djup, så att glas och bubblor som har kommit upp ovanför inte syns genom den.
+  transparent: true, side: THREE.DoubleSide, uniforms: { tid: tiden, df: dimma.farg },
   vertexShader: 'varying vec3 vQ;void main(){vec4 w=modelMatrix*vec4(position,1.);vQ=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
   fragmentShader: `${BRUS}uniform float tid;uniform vec3 df;varying vec3 vQ;${LJUSNAT}
 void main(){float d=length(vQ-cameraPosition),k=nat(vec3(vQ.x*.55,0.,vQ.z*.8)),m=n3(vec3(vQ.xz*.5+k,tid*.3));

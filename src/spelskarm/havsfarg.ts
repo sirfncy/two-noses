@@ -67,6 +67,9 @@ export function samman(g: G[]) {
   return ihop(g.map((q) => {
     const r = egen ? konturform(q) : q, ut = r.index ? r.toNonIndexed() : r;
     for (const n of Object.keys(ut.attributes)) if (!['position', 'normal', 'color', 'kontur', 'vaj'].includes(n)) ut.deleteAttribute(n);
+    // Där en rund form möter sig själv ska punkterna vara exakt lika, annars lyser det igenom en prickad linje.
+    const p = ut.attributes.position.array;
+    for (let i = 0; i < p.length; i++) p[i] = Math.round(p[i] * 1e5) / 1e5;
     return ut;
   }));
 }
