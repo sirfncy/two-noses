@@ -26,7 +26,7 @@ export const fabrikvy: Kapitelvy = {
     reglagevy(vy, f, pensel);
     lopbandvy(vy, f, pensel);
     skopvy(vy, f, pensel);
-    framsidor(vy, pensel, f);
+    framsidor(pensel, f);
     kontrollvy(vy, f, pensel);
     degrumsvy(vy, f, pensel);
     degmaskinsvy(vy, f, pensel);

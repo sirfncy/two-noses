@@ -68,7 +68,7 @@ diffuseColor.rgb=band;`, {
 interface Gods { band: number; s: number; u: number; undan: number; fart: number; hopp: number; sort: number; vrid: number }
 
 /** Ställningen under ett band: röda kanter, rullar i ändarna och vita ben ner i skummet. */
-function stallning({ x, b, fran: [z0, y0], till: [z1, y1], slag }: Matta, nr: number): G[] {
+function stallning({ x, b, fran: [z0, y0], till: [z1, y1], slag }: Matta): G[] {
   const L = Math.hypot(z0 - z1, y1 - y0), ut: G[] = [], y = (z: number) => y0 + ((y1 - y0) * (z0 - z)) / (z0 - z1), lut = Math.atan2(y1 - y0, z0 - z1);
   for (const s of [-1, 1]) {
     const kx = x + s * (b / 2 - 0.02);
@@ -89,7 +89,6 @@ function stallning({ x, b, fran: [z0, y0], till: [z1, y1], slag }: Matta, nr: nu
     ut.push(pa(cyl(0.09, 0.09, b - 0.7, '#ffd3dc', 8), x, topp - 0.2, z, [0, 0, P / 2]));
     if (topp > 1) ut.push(ror([[x - b / 2 + 0.4, 0, z], [x, topp * 0.55, z], [x + b / 2 - 0.4, 0, z]], 0.07, '#ffd3dc', 8, 7));
   }
-  void nr;
   return ut;
 }
 
@@ -99,7 +98,7 @@ const hjulform = () => virvel(0.52, 0.2, { rander: 3, vrid: 1.4 }).rotateY(P / 2
 export function ettBand(m: Omit<Matta, 'slag'>) {
   const u = { gatt: { value: new Array<number>(MAX).fill(0) }, hall: { value: new Array<number>(MAX).fill(1) } }, hel: Matta = { ...m, slag: 'band' }, yta = new THREE.Mesh(mattform(hel, 0), rullfarg(u)), g = new THREE.Group();
   yta.receiveShadow = true;
-  g.add(yta, sak(ihop(stallning(hel, 0)), 0.05));
+  g.add(yta, sak(ihop(stallning(hel)), 0.05));
   const hjul = new Skara({ rot: g }, hjulform(), 4, { kant: 0.035 });
   return {
     g,
@@ -140,7 +139,7 @@ export function bandvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   yta.frustumCulled = false;
   vy.rot.add(yta);
   f.data.band.forEach((b, i) => {
-    pensel.stort((b.fran[0] + b.till[0]) / 2, ...stallning(alla[i], i));
+    pensel.stort((b.fran[0] + b.till[0]) / 2, ...stallning(alla[i]));
     if (b.bom !== undefined) pensel.stort(b.bom, ...bommaskin(b.x, b.bom, b.b, i));
   });
   const hjul = new Skara(vy, hjulform(), 14, { kant: 0.035 });
@@ -152,7 +151,7 @@ export function bandvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     for (let k = 0; k < n; k++) gods.push({ band: i, s: ((k + slump(k, i) * 0.4) * L) / n, u: (slump(k, i + 5) - 0.5) * (b.b - 1.5), undan: 0, fart: 0, hopp: 0, sort: (k + i) % 4, vrid: slump(k, 9) * 6 });
   });
   const langd = (b: Band) => Math.hypot(b.fran[0] - b.till[0], b.till[1] - b.fran[1]);
-  vy.uppdatera.push((t, dt) => {
+  vy.uppdatera.push((_t, dt) => {
     const { lage } = f.band;
     lage.forEach((q, i) => {
       u.gatt.value[i] = q.gatt % (PILAR * 60);
@@ -188,7 +187,6 @@ export function bandvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
       const kant = Math.min(s, langd(b) - s), ner = kant < 0.12 ? klam((0.12 - kant) / 0.47) : 0;
       varor[g.sort].satt(b.x + g.u + g.undan, y + (g.sort === 0 ? 0.27 : 0.02) - ner * 0.35 + Math.sin(g.hopp * P) * 0.4, z, [Math.atan2(b.till[1] - b.fran[1], b.fran[0] - b.till[0]) + g.hopp * 6, g.vrid + g.undan, g.sort === 0 ? g.undan * 3 : 0], 1 - ner * 0.85);
     }
-    void t;
     hjul.klar();
     for (const q of varor) q.klar();
   });
@@ -323,7 +321,7 @@ export function lopbandvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   // Två gula tassar visar var den stora ska springa, och bandet självt rör sig lite.
   const tass = grupp(vy, x, 0.19, z + 0.2, 3), mark = new THREE.Mesh(tassmarke('klibb', 1.7), malat);
   tass.add(mark);
-  const krets = vy.ring(1.15, 'skall', 'klick', korg.x, 0.05, korg.z), klibb = vy.v.med('klibb');
+  const klibb = vy.v.med('klibb');
   hoppain(vy, 'skall', 0, korg.z, 'korgen', () => (f.lopband.klar || f.skopor.klar || f.lopband.vem !== null || f.lopband.y > 0.5 || vy.v.hundar[vy.v.med('skall')].y > 1.5 ? null : [korg.x - 0.5, korg.z + 1.75]));
   let y = 0, fart = 0, sving = 0, svingfart = 0, syns = 0;
   vy.uppdatera.push((t, dt) => {
@@ -345,7 +343,6 @@ export function lopbandvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     syns += ((klart || pa || vy.film ? 0 : 1) - syns) * Math.min(1, dt * 7);
     tass.visible = syns > 0.03;
     mark.scale.setScalar(syns * (1 + Math.sin(t * 5) * 0.09));
-    krets.rita(t, dt, { visa: false });
   });
 }
 
@@ -403,8 +400,7 @@ export function skopvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
 }
 
 /** Fronten på en övervåning: runda fönster med varmt ljus, ränder och rör, så att den höga kanten inte är tom. */
-export function framsidor(vy: Varldsvy, pensel: Pensel, f: Fabriken) {
-  void vy;
+export function framsidor(pensel: Pensel, f: Fabriken) {
   const z = f.data.skopor.z + 0.1, V = f.data.skopor.topp;
   for (const x of [-11.2, -9, -2.9, 2.9, 5.1, 10.4, 12.4]) pensel.stort(z, fonster(0.62, TON.gradde).translate(x, V * 0.46, z + 0.05));
   pensel.stort(z, kragror([[-13.4, -1, z + 0.35], [-13.4, 1.6, z + 0.35], [-12.6, 2.2, z + 0.35], [-7.6, 2.25, z + 0.35], [-6.9, 1.6, z + 0.35], [-6.9, -1, z + 0.35]], 0.26, '#ffcf4d', '#eda92a', { var_: 2 }));
