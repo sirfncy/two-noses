@@ -113,9 +113,11 @@ export interface Godis {
   jord?: boolean;
   /** Ligger under åkern och kommer upp när plogen går över. */
   plog?: boolean;
+  /** Kapitlets egna regler delar ut det, och `vy.egenplats` säger var det syns. */
+  egen?: boolean;
 }
 /** med: plogen gräver fram det, eller skopan når det när den är högst upp. */
-export interface Guldben { x: number; y: number; z: number; under?: string; i?: string; med?: 'plog' | 'skopa' }
+export interface Guldben { x: number; y: number; z: number; under?: string; i?: string; med?: 'plog' | 'skopa'; /** Som för godiset: kapitlets egna regler delar ut det. */ egen?: boolean }
 export interface Skal { x: number; y: number; z: number; scen: number }
 /** Skålens form: bred nertill och smalare upptill, så att även den lilla hunden kan springa upp på den. */
 export const SKAL = { nere: 1.1, uppe: 0.84, hojd: 0.56 };
@@ -204,7 +206,7 @@ export interface Bana {
   skalar: Skal[];
   hyss: Hyss[];
   /** Den hittade saken i slutet, där hundarna ylar ihop. */
-  sak?: { x: number; z: number; typ?: 'stovel' | 'mossa' | 'paraply' | 'kasse' };
+  sak?: { x: number; z: number; /** Så högt ligger marken där. */ y?: number; typ?: 'stovel' | 'mossa' | 'paraply' | 'kasse' };
   /** Planket där världen tar slut. */
   staket?: number;
   gard?: Gard;

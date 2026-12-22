@@ -114,6 +114,18 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Scenen dit börjar vid den delade pumpan i `skogsresan.ts` och byter till kapitlets egen värld i mörkret bakom en stam. Resten är `skogsankomst.ts`, där svamparna tänds en efter en (`ljusfront`).
 - Kör `tester/bokskogen*.test.ts` när banan eller reglerna ändras och `tester/skogsresan.test.ts` när scenen eller starten ändras.
 
+## Korallrevet (kapitel 4)
+
+- Reglerna samlas i `src/regler/havet.ts`: `simning.ts` (simtagen och slangen som håller ihop hundarna), `revet.ts` (pusslen), `roddbat.ts`, `havshyss.ts`, `vraket.ts` (ubåten, vraket och färden upp) och `simhund.ts` (datorns hund). Allt som går att justera ligger i `INST.hav`.
+- Slangen drar aldrig med ett ryck. Den kan hakas fast i saker och lägger sig runt en stolpe (`krokar`) när hundarna simmar på var sin sida. Så fungerar alla pussel där båda drar.
+- Bilden börjar i `src/spelskarm/havsvy.ts`. Allt under vattnet går genom `ihav()` i `havsfarg.ts`, som ger ljusnätet från ytan.
+- Ljuden ligger i `havsljud.ts`: `HAVSLATER` säger vilka inspelningar som hör till varje händelse, med toner i C-dur ovanpå, som musiken. `Havsbrus` sköter bakgrunden, som byts när ubåten bryter ytan. Tassarna är tysta när hunden simmar (`tass` i `havsvy.ts`).
+- Runt varje skål är det luft på riktigt (`INST.hav.luft`). Där faller hunden ner till skålen, glaset i hjälmen lyfter av sig självt och hänger i slangen (`glaset` i `slangvy.ts`), och det sätter sig på plats när hunden simmar ut.
+- Det som är mellan kameran och hundarna eller nära kameran blir genomskinligt (`fonster` i `havsfarg.ts`): kortet släcker en del av bildens fyra prov per bildpunkt. Konturen är alltid helt borta innan ytan börjar blekna. Ställ därför aldrig en egen kamera närmare än 7 m.
+- Ubåten ritas i `ubat.ts`, som andra scener kan använda. Färden i bild är `fard.ts`, och då syns vraket i genomskärning.
+- Godis och guldben med `egen` delas ut av kapitlets regler, och `vy.egenplats` säger var de syns.
+- Scenen dit är `dyket.ts`, med bryggan och skogskanten i `gryning.ts`. Den spelas i kapitlets egen värld, ovanför ytan (`YTAN`). `tester/dyket.test.ts` mäter att inget skär i något annat.
+
 ## Ett nytt kapitel
 
 Banan i `src/varldar/`, reglerna i `src/regler/` och bilden i `src/spelskarm/` får egna filer. I de gemensamma filerna läggs bara en rad till på varje ställe: `KAPITEL` i `src/varldar/index.ts`, `miljo` i `bana.ts`, `LANDSKAP` i `landskap.ts`, `KAPITELVYER` i `kapitelvy.ts`, `RESOR` i `main.ts`, `BILDER` i `tester/e2e/kapitelbilder.mjs`, `varld3` och så vidare i `tester/e2e/telefoner.mjs` och `kor.mjs`. Kapitlet före får rätt `nasta`. Ljuden: `KAPITLETS` i `inspelat.ts` (inspelningar som bara hörs i kapitlet, de hämtas när det byggs), `BAKGRUND` i `ljud.ts` och `MARKEN` i `underlag.ts`. En slinga behöver sin exakta längd i `VARV`.

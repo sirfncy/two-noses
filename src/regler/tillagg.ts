@@ -24,7 +24,7 @@ export interface Tillagg {
   /** Det som är löst just nu. Det sparas vid nästa skål. */
   losta?(): string[];
   /** Vad datorns hund trycker på medan kapitlet flyttar den. null: som vanligt, mot momentets mål. */
-  kompis?(i: 0 | 1, s: Styrning, ledare: boolean): Styrning | null;
+  kompis?(i: 0 | 1, s: Styrning, ledare: boolean, tarExtra: boolean): Styrning | null;
 }
 /** Banans egna regler, och vilka pussel de har. z säger vilka som är lösta när man börjar vid en skål. */
 export interface Egna {
@@ -48,4 +48,10 @@ export interface Byggare {
   framsteg(): void;
   /** Så långt kommer hunden utan att gå in i något, och om den då står på mark. För den som flyttar hunden själv i `styr`. */
   glid(i: 0 | 1, dx: number, dy: number, dz: number): { x: number; y: number; z: number; mark: boolean };
+  /** Läser av handlingsknappen som vanligt: skall, klibb, `handling` och `gor`. Anropas i `styr`, för den som flyttar hunden själv. */
+  knapp(i: 0 | 1, s: Styrning): void;
+  /** Glömmer ett tryck på Liten tass, så att det inte ligger kvar och fäster klibbet senare. */
+  slapp(i: 0 | 1): void;
+  /** Höjden på det översta som finns under en punkt, om det finns något. Hundarna räknas inte. */
+  golv(x: number, y: number, z: number): number | null;
 }

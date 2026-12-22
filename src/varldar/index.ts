@@ -1,5 +1,6 @@
 import type { Bana } from '../regler/bana';
 import { bokskogen } from './bokskogen';
+import { korallrevet } from './korallrevet';
 import { storbygget } from './storbygget';
 import { tradgarden } from './tradgarden';
 
@@ -8,6 +9,7 @@ export const KAPITEL: Bana[] = [
   tradgarden,
   storbygget,
   bokskogen,
+  korallrevet,
 ];
 /** Alla kapitel i ordning, även de som inte är byggda än. Skärmen där man väljer har plats för åtta. */
 export const TITLAR = ['Trädgården', 'Traktoråkern', 'Lysande bokskogen', 'Korallrevet', 'Godisfabriken', 'Norrskensfjället', 'Månen', 'Kontoret'];

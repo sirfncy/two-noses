@@ -26,6 +26,11 @@ const BILDER = {
       v.under = () => -9;
     },
   },
+  // Framför sköldpaddan som sitter fast i ankaret. Kameran står långt bort, för det som är nära bleknar under vattnet.
+  korallrevet: {
+    skal: 0, losta: ['proppen'], hundar: [[-3.1, 1.85, -61.6, 0.5], [-0.5, 2.3, -61.9, 0.1]], kam: [0.2, 4.2, -50.6], mot: [-1.2, 3.8, -64], fov: 24.5, vanta: 3000,
+    gor: (v) => v.egna.simning.sim.forEach((q) => (q.botten = false)),
+  },
 };
 const ut = new URL('../../src/spelskarm/kapitel/', import.meta.url).pathname, valda = process.argv.slice(2).filter((a) => a in BILDER);
 mkdirSync(ut, { recursive: true });
