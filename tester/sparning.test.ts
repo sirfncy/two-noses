@@ -3,7 +3,7 @@ import { HUNDAR } from '../src/karaktarer';
 import { lostaFore } from '../src/regler/bana';
 import { STILLA } from '../src/regler/styrning';
 import { Varld, type Sparat } from '../src/regler/varld';
-import { hamta, spara } from '../src/spelskarm/sparning';
+import { hamta, hamtaSkatten, spara } from '../src/spelskarm/sparning';
 import { tradgarden } from '../src/varldar/tradgarden';
 
 const lager = () => {
@@ -20,6 +20,17 @@ test('sparningen kommer tillbaka, och den förra används om den nya är skadad'
   expect(hamta(l)).toEqual(s(2, [3, 7]));
   l.m.set('tva-nosar-spar', '{"v":2,"bana":"tradg');
   expect(hamta(l)).toEqual(s(1, [3]));
+});
+
+test('det mesta godiset i varje kapitel ligger kvar till finalen', () => {
+  const l = lager();
+  expect(hamtaSkatten(l)).toEqual({});
+  spara(s(1, [3, 4, 9]), l);
+  spara({ ...s(0, [1, 2]), bana: 'storbygget' }, l);
+  spara(s(0, [5]), l);
+  expect(hamtaSkatten(l)).toEqual({ tradgarden: 3, storbygget: 2 });
+  l.m.set('tva-nosar-skatt', '{"tradgarden":"fem","storbygget":2');
+  expect(hamtaSkatten(l)).toEqual({});
 });
 
 test('det går att börja vid varje vattenskål', async () => {

@@ -1,6 +1,6 @@
 import type { Sparat } from '../regler/varld';
 
-const NYCKEL = 'tva-nosar-spar', FORRA = 'tva-nosar-spar-forra';
+const NYCKEL = 'tva-nosar-spar', FORRA = 'tva-nosar-spar-forra', SKATT = 'tva-nosar-skatt';
 type Lager = Pick<Storage, 'getItem' | 'setItem'>;
 
 /** I den första versionen hade trädgården tio vattenskålar. Här är den skål som ligger på samma ö nu. */
@@ -30,7 +30,18 @@ export function spara(s: Sparat, l: Lager = localStorage) {
     const nu = l.getItem(NYCKEL);
     if (lasSparat(nu)) l.setItem(FORRA, nu!);
     l.setItem(NYCKEL, JSON.stringify(s));
+    const skatt = hamtaSkatten(l);
+    if (s.godis.length > (skatt[s.bana] ?? 0)) l.setItem(SKATT, JSON.stringify({ ...skatt, [s.bana]: s.godis.length }));
   } catch {
     /* Privat läge eller fullt: spelet går att spela ändå. */
+  }
+}
+/** Det mesta godiset ni har samlat i varje kapitel, till finalen. Det ligger kvar även när man börjar om. */
+export function hamtaSkatten(l: Lager = localStorage): Record<string, number> {
+  try {
+    const s = JSON.parse(l.getItem(SKATT) ?? '{}');
+    return Object.fromEntries(Object.entries(s ?? {}).filter((q): q is [string, number] => Number.isInteger(q[1]) && (q[1] as number) >= 0));
+  } catch {
+    return {};
   }
 }

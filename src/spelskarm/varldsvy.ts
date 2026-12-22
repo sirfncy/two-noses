@@ -20,11 +20,12 @@ import { glomKanal } from './kanal';
 import { avsagad, flytta, klippa, rundsten, stentorn, stubbe, type Delar } from './klippor';
 import { KAPITELVYER } from './kapitelvy';
 import { LANDSKAP } from './landskap';
+import { ljud } from './ljud';
 import { halmfarg } from './halm';
 import { maskinerna } from './maskinvy';
 import { pulsen, Ring, tassmarke, VEMFARG, type Tryck, type Vem } from './ringar';
 import { heltStaket } from './staket';
-import { plasken, YTA } from './plask';
+import { plasken, porlet, YTA } from './plask';
 import { vattenskalar } from './vattenskal';
 import { jattesnigeln } from './snigel';
 import { mur } from './stenmur';
@@ -101,6 +102,7 @@ export class Varldsvy {
     if (b.miljo === 'tradgard') grasmattan(this, b);
     this.luften();
     this.plask = plasken(this);
+    porlet(this);
     // Damm, vattenstänk och gnistor delar på ett enda ritanrop.
     this.bollar = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff' }), 90);
     this.bollar.frustumCulled = false;
@@ -554,6 +556,7 @@ gl_FragColor=vec4(f,1.);
       inre.position.y = luft || sats ? Math.sin(t * 60) * (0.012 + sats * 0.02) : 0;
       inre.position.x = sats ? Math.sin(t * 47) * 0.025 * sats : 0;
       vingtakt += ((luft ? 1 : sats) - vingtakt) * Math.min(1, dt * 12);
+      ljud.humla(vingtakt * (q.kast ? 1.25 : 1), g.visible ? vingtakt * (q.framme ? Math.max(0, 1 - Math.max(0, borta - VINKA[1]) / 2.4) : 1) : 0);
       slag += dt * (1.7 + 36.3 * vingtakt);
       vingar.forEach(({ v, s: sida, fram }) => (v.rotation.z = sida * (0.34 - vingtakt * 0.04 + Math.sin(slag + (fram ? 0 : 0.7)) * (0.06 + vingtakt * 0.54))));
       // Draget: gräset viker sig bort, dammet yr i en ring och strån virvlar upp när den lyfter.

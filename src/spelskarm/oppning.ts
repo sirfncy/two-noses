@@ -126,7 +126,9 @@ export class Oppning {
       const f = figur(k);
       f.g.scale.setScalar(1.15);
       s.add(f.g);
-      return { f, ror: new Rorelse(f, k.ansikte.oron === 'hangande', i) };
+      const ror = new Rorelse(f, k.ansikte.oron === 'hangande', i);
+      ror.tass = (styrka) => ljud.tass('tra', k.storlek === 'liten', styrka);
+      return { f, ror };
     });
   }
 
@@ -292,12 +294,12 @@ export class Oppning {
     this.en('matte', 4.2, () => ljud.prat(240, 11));
     this.en('barn', 5.6, () => ljud.prat(390, 6));
     [6.4, 6.9, 7.4, 7.9, 8.4, 8.8, 9.2, 9.7].forEach((s) => this.en(`steg${s}`, s, ljud.steg));
-    this.en('dorr', 11.2 + EFTER, () => ljud.duns(0.9));
-    this.en('las', 11.45 + EFTER, ljud.klick);
+    this.en('dorr', 11.2 + EFTER, ljud.dorr);
+    this.en('las', 11.45 + EFTER, ljud.las);
     this.en('bil', 12 + EFTER, ljud.bil);
     this.en('skall', 16 + EFTER, () => (ljud.skall(false), this.hundar[1].ror.skall()));
-    if (this.sving.v > 0.15) this.en('lucka', 16.4 + EFTER, ljud.klick);
-    if (this.sving.v > 0.3) this.en('ut', AKER[0] + 0.3 + EFTER, ljud.klick);
+    if (this.sving.v > 0.15) this.en('lucka', 16.4 + EFTER, ljud.lucka);
+    if (this.sving.v > 0.3) this.en('ut', AKER[0] + 0.3 + EFTER, ljud.lucka);
   }
   stang() {
     this.scen.traverse((o) => o instanceof THREE.Mesh && o.geometry.dispose());
