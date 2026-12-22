@@ -58,12 +58,12 @@ export function hjalm(k: Karaktar) {
 export type Hjalm = ReturnType<typeof hjalm>;
 
 /** Flera rör i samma form, så att hela slangen är ett enda föremål. */
-class Knippe {
+export class Knippe {
   readonly g = new THREE.Group();
   private geo = new THREE.BufferGeometry();
   private lage: Float32Array;
   private normal: Float32Array;
-  constructor(private ringar: number[], private m: number, farg: (ror: number, i: number, j: number) => THREE.Color) {
+  constructor(private ringar: number[], private m: number, farg: (ror: number, i: number, j: number) => THREE.Color, material: THREE.Material = malat, linjen: THREE.Material = kontur(0.03)) {
     const n = ringar.reduce((a, b) => a + b, 0), f = new Float32Array(n * m * 3), index: number[] = [];
     let o = 0;
     ringar.forEach((antal, ror) => {
@@ -76,7 +76,7 @@ class Knippe {
     this.normal = new Float32Array(n * m * 3);
     const nr = new THREE.BufferAttribute(this.normal, 3);
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.lage, 3)).setAttribute('normal', nr).setAttribute('kontur', nr).setAttribute('color', new THREE.BufferAttribute(f, 3)).setIndex(index);
-    const kropp = new THREE.Mesh(this.geo, malat), linje = new THREE.Mesh(this.geo, kontur(0.03));
+    const kropp = new THREE.Mesh(this.geo, material), linje = new THREE.Mesh(this.geo, linjen);
     kropp.frustumCulled = linje.frustumCulled = false;
     this.g.add(kropp, linje);
   }

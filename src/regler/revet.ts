@@ -1,10 +1,11 @@
 import { INST } from '../installningar';
 import type { Block } from './bana';
+import { Havshyss, type Hyssplan } from './havshyss';
 import type { H2, Krok, P3, Simning } from './simning';
 import type { Byggare, Kroppen } from './tillagg';
 import type { HundLage, Varld } from './varld';
 
-const DT = INST.steg, H = INST.hav, P = INST.hav.pussel;
+const DT = INST.steg, P = INST.hav.pussel;
 const klam = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 /** Går mot målet med en viss fart i varje steg. */
 const narma = (v: number, mal: number, upp: number, ner = upp) => v + klam(mal - v, -ner * DT, upp * DT);
@@ -29,6 +30,7 @@ export interface Havsplan {
   maneter: Manetplats[];
   strom?: { z0: number; z1: number; fart: number; ring: { x: number; z: number }; ben: number };
   spel?: { x: number; z: number; r: number; port: Block };
+  hyss?: Hyssplan;
 }
 /** vrid är hållet gapet vetter åt, som en hunds vinkel. hall är där svansen tar tag i skalet. */
 export interface Snackplats { id: string; x: number; y: number; z: number; vrid: number; hall: { x: number; z: number } }
@@ -336,6 +338,7 @@ export class Revet {
   readonly maneter: Manet[];
   readonly strom?: Strom;
   readonly spel?: Spel;
+  readonly hyss?: Havshyss;
   private portkropp?: Kroppen;
 
   constructor(readonly plan: Havsplan, readonly v: Varld, readonly bygg: Byggare, readonly simning: Simning) {
@@ -354,6 +357,7 @@ export class Revet {
       this.portkropp.form.setEnabled(this.oppen < 1);
     }
     simning.krokar.push(...[...this.spon, this.propp, this.ankare, this.jatte, this.spel].flatMap((q) => (q ? [q.krok] : [])));
+    if (plan.hyss) this.hyss = new Havshyss(plan.hyss, v, bygg, simning);
     simning.grepp = () => this.grepp();
     // Runt gångspelet går det tungt.
     simning.trogt = () => (this.spel && simning.krok === this.spel.krok ? P.spelTrogt : this.ankare && simning.krok === this.ankare.krok ? 0.8 : 1);
@@ -375,7 +379,7 @@ export class Revet {
   }
 
   steg() {
-    for (const q of [...this.spon, this.propp, this.ankare, this.jatte, ...this.snackor, ...this.maneter, this.strom, this.spel]) q?.steg();
+    for (const q of [...this.spon, this.propp, this.ankare, this.jatte, ...this.snackor, ...this.maneter, this.strom, this.spel, this.hyss]) q?.steg();
     for (let i = 0; i < this.rap.length; i++) this.rap[i] += DT;
     if (!this.portkropp || this.oppen >= 1) return;
     const n = this.parlor() / this.snackor.length, fore = this.oppen;
@@ -387,6 +391,7 @@ export class Revet {
   }
   skall(h: HundLage) {
     for (const q of this.snackor) q.skall(h);
+    this.hyss?.skall(h);
     this.plan.lockbeten.forEach(([x, y, z], i) => {
       if (Math.hypot(h.x - x, h.z - z) > INST.forma.radie || this.rap[i] < 1.4) return;
       this.rap[i] = 0;
@@ -418,4 +423,3 @@ export class Revet {
     ];
   }
 }
-export { H as HAV };

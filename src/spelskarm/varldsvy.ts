@@ -75,6 +75,8 @@ export class Varldsvy {
   film = false;
   /** Hur djupt en hund har gått ner i kanalen, i meter. Reglerna ser marken som platt. */
   sank: (hund: number) => number = () => 0;
+  /** Var godis och guldben syns som kapitlets egna regler delar ut (`egen`). null är inte alls. */
+  egenplats: (vad: 'godis' | 'ben', n: number) => readonly [number, number, number] | null = () => null;
   private bollar;
   private partiklar: { x: number; y: number; z: number; vx: number; vy: number; vz: number; liv: number; s: number }[] = [];
 
@@ -594,8 +596,9 @@ gl_FragColor=vec4(f,1.);
         if (this.v.godis.has(i)) tagen[i] += dt * 3;
         const q = pablomma[i];
         if (q) fram[i] += ((q.kvar > 0 ? 1 : 0) - fram[i]) * Math.min(1, dt * 7);
-        const syns = fram[i] > 0.03 && g.z - zMitt < 18 && zMitt - g.z < 60 && tagen[i] < 1 && (!g.dold || this.v.avslojat[i] > 0) && !(g.under && !this.v.tung(g.under).klar);
-        d.position.set(g.x, g.y + Math.sin(t * 1.8 + i) * 0.1 + tagen[i] * 2, g.z);
+        const egen = g.egen ? this.egenplats('godis', i) : null, [x, y, z] = egen ?? [g.x, g.y, g.z];
+        const syns = fram[i] > 0.03 && z - zMitt < 18 && zMitt - z < 60 && tagen[i] < 1 && (!g.dold || this.v.avslojat[i] > 0) && !(g.under && !this.v.tung(g.under).klar) && (!g.egen || !!egen);
+        d.position.set(x, y + Math.sin(t * 1.8 + i) * 0.1 + tagen[i] * 2, z);
         d.rotation.set(0, t * 1.1 + i, 0.5);
         const j = jord.get(i);
         if (j && !j.klar) {
@@ -630,8 +633,10 @@ gl_FragColor=vec4(f,1.);
         if (this.v.ben.has(i)) borta = Math.min(1, borta + dt * 1.5);
         // Gömda ben skymtar men går inte att ta än.
         const last = !!(b.under && !this.v.tung(b.under).klar);
-        g.scale.setScalar(last ? 0 : 2.6 * (1 - borta));
-        g.position.y = b.y + 0.3 + Math.sin(t * 1.6) * 0.15 + borta * 3;
+        const egen = b.egen ? this.egenplats('ben', i) : null;
+        g.scale.setScalar(last || (b.egen && !egen) ? 0 : 2.6 * (1 - borta));
+        if (egen) (g.position.x = egen[0]), (g.position.z = egen[2]);
+        g.position.y = (egen ? egen[1] : b.y) + 0.3 + Math.sin(t * 1.6) * 0.15 + borta * 3;
         g.rotation.y = t * 1.6;
       });
     });

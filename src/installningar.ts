@@ -78,6 +78,7 @@ export const INST = {
       nara: 0, snackR: 1.25, vaken: 12, spott: 7, parlaTid: 2.2, // snäckorna: radien, hur länge de är vakna, och pärlans väg till porten
       spelFart: 1.45, spelVarv: 1.15, spelTrogt: 0.62, // gångspelet: radianer per sekund, antal varv och hur tungt det går
     },
+    hyss: { blasPaus: 6, krabbTid: 11, krabbHem: 4, perukTid: 9 },
     /** Ubåten: meter per sekund och sekunder. sjalv är farten när ingen styr, och flykt när vraket glider ner i djupet. */
     ubat: {
       fart: 4, sjalv: 1.1, tar: 2.4, flykt: 7.5, uppFart: 2.9, uppSida: 3.4, lacker: 0.6,

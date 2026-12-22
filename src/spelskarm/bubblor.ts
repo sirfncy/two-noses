@@ -23,7 +23,7 @@ void main(){vec3 n=normalize(vN);float k=1.-abs(dot(n,normalize(vV)));
 float glans=1.-smoothstep(.16,.3,length(n.xy-vec2(-.38,.45)));
 vec3 f=mix(vec3(.62,.88,.98),vec3(.95,1.,1.),smoothstep(.45,.9,k));
 float a=.12+.78*smoothstep(.45,.85,k);f=mix(f,vec3(1.),glans);a=max(a,glans*.95);
-gl_FragColor=vec4(f,a*(1.-smoothstep(dn*1.2,dl,vD)));
+gl_FragColor=vec4(f,a*(1.-smoothstep(dn*1.2,dl,vD))*smoothstep(3.,6.5,vD));
 #include <colorspace_fragment>
 }`,
     }), N);
