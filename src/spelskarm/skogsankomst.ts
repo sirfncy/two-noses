@@ -118,9 +118,9 @@ export class Skogsankomst implements Framkomst {
 
   /** De stora svamparna vid stigen, och de små runt om som vaknar strax efter. */
   private svamparna() {
-    const liten = (r: number, x: number, z: number, langd: number, fro: number) => svampform(r, { kupol: 0.82, platt: 2.1, langd, stam: [0.2, 0.29], prickar: 4, varv: 14, fro, fot: '#a7ddd4' }).translate(x, langd * r, z), vy = this.vy as Varldsvy;
+    const liten = (r: number, x: number, z: number, langd: number, fro: number, enkel = false) => svampform(r, { kupol: 0.82, platt: 2.1, langd, stam: [0.2, 0.29], prickar: enkel ? 3 : 4, varv: enkel ? 11 : 14, enkel, fro, fot: '#a7ddd4' }).translate(x, langd * r, z), vy = this.vy as Varldsvy;
     const stor = ihopLys([svampform(0.4, { kupol: 0.78, platt: 2.1, langd: 2.15, stam: [0.19, 0.29], prickar: 8, varv: 22, fro: 3, fot: '#a7ddd4' }).translate(0, 0.86, 0), liten(0.17, 0.4, 0.16, 1.9, 5), liten(0.12, -0.36, 0.24, 1.7, 6)]);
-    const klase = ihopLys([liten(0.19, 0, 0, 2.1, 1), liten(0.13, 0.27, 0.1, 1.7, 2), liten(0.14, -0.22, 0.13, 2.2, 4)]);
+    const klase = ihopLys([liten(0.19, 0, 0, 2.1, 1, true), liten(0.13, 0.27, 0.1, 1.7, 2, true), liten(0.14, -0.22, 0.13, 2.2, 4, true)]);
     const stora = STORA.map(([x, z, s], i): Plats => ({ x, y: 0, z, s, vrid: i * 1.7, vaken: 0 })), sma: Plats[] = [];
     for (let i = 0; i < 70; i++) {
       const sida = i % 2 ? 1 : -1, x = sida * (2 + slump(i, 5) * 6.5), z = 12.5 + slump(i, 6) * 25;

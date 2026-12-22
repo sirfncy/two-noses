@@ -262,6 +262,8 @@ export class ParLage {
   readonly boj: number[];
   private form: Kroppen | null;
   private bitar: Kroppen[];
+  /** Ormbunken är i vägen så länge den är hoprullad. */
+  private rulle: Kroppen | null;
   constructor(readonly p: Lyktor, bygg: Byggare) {
     this.klar = bygg.lost(p.id);
     this.oppen = +this.klar;
@@ -274,6 +276,7 @@ export class ParLage {
     this.form = p.port ? bygg.block(p.port) : null;
     this.form?.form.setEnabled(!this.klar);
     this.bitar = (p.bro ?? []).map((b) => { const q = bygg.block(b); q.form.setEnabled(this.klar); return q; });
+    this.rulle = p.bro ? bygg.rund(p.bro[0].x, 1.5, p.bro[0].z + 0.7, 0.65, 1.7, !this.klar) : null;
   }
   /** Hur högt lykta n hänger just nu. */
   hojd(n: number) {
@@ -286,6 +289,7 @@ export class ParLage {
     if (aktiv || this.klar) this.svarmar.forEach((q, n) => q.steg(v, this, bygg.hand, n));
     if (!this.klar && this.p.lyktor.every((_, n) => this.svarmar.some((q) => q.lykta === n))) {
       this.klar = true;
+      this.rulle?.form.setEnabled(false);
       bygg.framsteg();
       const b = this.p.port ?? this.p.bro![0];
       bygg.hand(this.p.port ? 'skog:port' : 'skog:ormbunke', b.x, 1.5, b.z, undefined, n0(this.p.id));

@@ -96,8 +96,8 @@ export function ormbunke(h: number, n: number, blad = 7, farg = ['#2f8268', '#46
   g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => [0.12, 0.98, 0.15][i % 3]), 3));
   return vajande(g, h, 0.05);
 }
-/** Ett stort ormbunksblad med tjocka flikar, så att det kan ha en kontur. Det växer uppåt från origo och bågnar mot +z. */
-export function braken(l: number, n: number, { par = 12, boj = 1.5, start = 0.15, bred = 0.4, flik = 0.062, farg = ['#2a765f', '#3f9c7c', '#79cfa5'] } = {}): G {
+/** Ett stort ormbunksblad med tjocka flikar, så att det kan ha en kontur. Det växer uppåt från origo och bågnar mot +z. `enkel` har spetsiga flikar och färre trianglar, för dem som är många. */
+export function braken(l: number, n: number, { par = 12, boj = 1.5, start = 0.15, bred = 0.4, flik = 0.062, enkel = false, farg = ['#2a765f', '#3f9c7c', '#79cfa5'] } = {}): G {
   const pos: number[] = [], col: number[] = [], c = new THREE.Color(), [mork, mitt, ljus] = farg.map((f) => new THREE.Color(f)), N = 24, bana: P3[] = [[0, 0, 0]], riktning: number[] = [];
   for (let i = 0; i < N; i++) { const t = (i + 0.5) / N, v = start + boj * t ** 1.7, [, y, z] = bana[i]; bana.push([Math.sin(t * 3 + n) * 0.03 * l, y + (Math.cos(v) * l) / N, z + (Math.sin(v) * l) / N]); riktning.push(v); }
   const vid = (t: number) => { const f = klam(t) * N, i = Math.min(N - 1, Math.floor(f)), k = f - i, a = bana[i], b = bana[i + 1]; return { p: [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k] as P3, v: riktning[i] }; };
@@ -108,12 +108,12 @@ export function braken(l: number, n: number, { par = 12, boj = 1.5, start = 0.15
     const punkt = (u: number, b: number, h: number): P3 => { const f = u * fram + b, y = h - u * u * hang / ut; return [p[0] + s * u, p[1] + Math.cos(v) * f + Math.sin(v) * y, p[2] + Math.sin(v) * f - Math.cos(v) * y]; };
     const tjock = br * 0.3, [a, k, spets] = [0, ut * 0.45, ut], rygg = [punkt(a, 0, tjock), punkt(k, 0, tjock), punkt(spets, 0, 0)], under = [punkt(a, 0, -tjock), punkt(k, 0, -tjock)], fr = [punkt(a, br * 0.5, 0), punkt(k, br, 0)], bak = [punkt(a, -br * 0.5, 0), punkt(k, -br, 0)];
     c.copy(mork).lerp(mitt, klam(t * 2)).lerp(ljus, klam(t * 1.5 - 0.5));
-    const morkare = c.clone().multiplyScalar(0.76), yta = (q: P3[], kant: P3[], vand: boolean, f: THREE.Color) => { const tt = (x: P3, y: P3, z: P3) => (vand ? tri(x, z, y, f) : tri(x, y, z, f)); tt(q[0], q[1], kant[0]), tt(kant[0], q[1], kant[1]), tt(q[1], rygg[2], kant[1]); };
+    const morkare = c.clone().multiplyScalar(0.76), yta = (q: P3[], kant: P3[], vand: boolean, f: THREE.Color) => { const tt = (x: P3, y: P3, z: P3) => (vand ? tri(x, z, y, f) : tri(x, y, z, f)); if (enkel) tt(q[0], q[1], kant[1]); else tt(q[0], q[1], kant[0]), tt(kant[0], q[1], kant[1]); tt(q[1], rygg[2], kant[1]); };
     yta(rygg, fr, s > 0, c), yta(rygg, bak, s < 0, morkare), yta(under, fr, s < 0, morkare), yta(under, bak, s > 0, morkare);
   }
   const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.computeVertexNormals();
-  const skaft = rotform([0, 0.25, 0.5, 0.75, 1].map((t) => vid(t).p), (t) => l * (0.022 - 0.016 * t), { n: 8, sidor: 5, ton: farg[1], mossa: 0, fro: n });
+  const skaft = rotform([0, 0.25, 0.5, 0.75, 1].map((t) => vid(t).p), (t) => l * (0.022 - 0.016 * t), { n: enkel ? 4 : 8, sidor: enkel ? 3 : 5, ton: farg[1], mossa: 0, fro: n });
   const ut = new THREE.BufferGeometry();
   for (const namn of ['position', 'normal', 'color']) { const a = g.attributes[namn].array, b = skaft.attributes[namn].array, m = new Float32Array(a.length + b.length); m.set(a), m.set(b, a.length); ut.setAttribute(namn, new THREE.BufferAttribute(m, 3)); }
   return ut;
@@ -138,8 +138,8 @@ export function boklov(l: number, f: string, kupa = 0.12): G {
   return farga(g, f);
 }
 /** Ett löv med tjocklek, så att det kan ha en kontur och synas från alla håll. */
-export function tjocktlov(l: number, f: string, kupa = 0.16, bred = 0.32): G {
-  const n = 6, pos: number[] = [], c = new THREE.Color(f), ljus = c.clone().multiplyScalar(1.22), col: number[] = [], topp = (t: number, s: number, y: number): P3 => [s * Math.sin(t * P) ** 0.75 * l * bred, Math.abs(s) * kupa * l * Math.sin(t * P) + 0.06 * l * Math.sin(t * 5) + y * l * 0.05 * (1 - Math.abs(s)) * Math.sin(t * P), (t - 0.5) * l];
+export function tjocktlov(l: number, f: string, kupa = 0.16, bred = 0.32, n = 6): G {
+  const pos: number[] = [], c = new THREE.Color(f), ljus = c.clone().multiplyScalar(1.22), col: number[] = [], topp = (t: number, s: number, y: number): P3 => [s * Math.sin(t * P) ** 0.75 * l * bred, Math.abs(s) * kupa * l * Math.sin(t * P) + 0.06 * l * Math.sin(t * 5) + y * l * 0.05 * (1 - Math.abs(s)) * Math.sin(t * P), (t - 0.5) * l];
   for (let i = 0; i < n; i++) for (const s of [-1, 1]) for (const y of [-1, 1]) {
     const a = topp(i / n, 0, y), b = topp((i + 1) / n, 0, y), d = topp(i / n, s, y), e = topp((i + 1) / n, s, y);
     pos.push(...(s * y > 0 ? [a, b, d, d, b, e] : [a, d, b, b, d, e]).flat());

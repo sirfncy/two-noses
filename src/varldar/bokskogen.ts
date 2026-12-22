@@ -83,10 +83,10 @@ const LYKTOR: Lyktor[] = [
 ];
 const ficka = (): Block[] => {
   const { x, z, dorr } = FICKAN, vagg = (x0: number, x1: number, z0: number, z1: number, typ: Block['typ'] = 'mur'): Block => ({ x: (x0 + x1) / 2, topp: 2.4, z: (z0 + z1) / 2, b: x1 - x0, h: 2.8, d: z0 - z1, typ });
-  return [vagg(-14, dorr + 0.5, z + 3.2, z + 2.2), vagg(-14, dorr + 0.5, z - 2.2, z - 3.2), vagg(dorr - 0.5, dorr + 0.5, z + 2.2, z + 0.8), vagg(dorr - 0.5, dorr + 0.5, z - 0.8, z - 2.2), { ...vagg(dorr - 0.5, dorr + 0.5, z + 0.8, z - 0.8, 'hal') }].map((b) => ({ ...b, x: b.x + (x - FICKAN.x) }));
+  return [vagg(-14, dorr + 0.5, z + 3.2, z + 2.2), vagg(-14, dorr + 0.5, z - 2.2, z - 4), vagg(dorr - 0.5, dorr + 0.5, z + 2.2, z + 0.8), vagg(dorr - 0.5, dorr + 0.5, z - 0.8, z - 2.2), { ...vagg(dorr - 0.5, dorr + 0.5, z + 0.8, z - 0.8, 'hal') }].map((b) => ({ ...b, x: b.x + (x - FICKAN.x) }));
 };
 /** Snåret på var sida om en port. */
-const snar = (z: number): Block[] => [-1, 1].map((s) => ({ x: s * 8.2, topp: 5, z, b: 11.6, h: 5.5, d: 1.2, typ: 'mur' }));
+const snar = (z: number, fram = 0.6, bak = 0.6): Block[] => [-1, 1].map((s) => ({ x: s * 8.2, topp: 5, z: z + (fram - bak) / 2, b: 11.6, h: 5.5, d: fram + bak, typ: 'mur' }));
 /** Högre än den lilla kan hoppa. */
 const HALL: Block = rundel(8.9, -232.6, 1.5, 3.6, 'sten');
 
@@ -342,7 +342,7 @@ export const bokskogen = tomBana({
     ...snar(PORT.z), ...tvars(ROTEN.z, ROTEN.topp, ROTEN.d, -14, 14, [(ROTEN.hal[0] + ROTEN.hal[1]) / 2], ROTEN.hal[1] - ROTEN.hal[0], 2.3),
     ...KLIPPA, ...ramp(), ...bo(BOKEN.x, BOKEN.z), ...ROTTER.flatMap((q) => tvars(q.z, 1.05, 1.1, q.x0, q.x1, q.hal, 1.5, 1.05)),
     ...BEN.map((x): Block => ({ x, topp: 2.4, z: (DAMM.z1 + DAMM.z2) / 2, b: 0.9, h: 2.6, d: DAMM.z1 - DAMM.z2, typ: 'hal' })),
-    ...LYKTOR.flatMap((q) => (q.port ? snar(q.port.z) : [])), ...bo(HIDET.x, HIDET.z), HALL, ...ficka(),
+    ...LYKTOR.flatMap((q) => (q.port ? snar(q.port.z, 1, 1.3) : [])), ...bo(HIDET.x, HIDET.z), HALL, ...ficka(),
     { x: 0, topp: 6, z: UGGLA.z - 2, b: 28, h: 6.5, d: 1, typ: 'osynlig' },
   ],
   runda: [
