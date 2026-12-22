@@ -354,7 +354,7 @@ export function degmaskinsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
         const hs = blanda(1.05, 0.68, mage.krympt * (slapper || 0)) * (L.lage === 'dyker' ? 1.18 : 1);
         if (!sitter || slapper > 0.12) hander.matris(M4.compose(sist, Q, O.set(hs, hs, hs)));
         // Degen runt stolpen: blek och kladdig först, gyllene när den har stelnat.
-        if (sitter) {
+        if (sitter && synsVid(vy, a.z)) {
           const s = L.lage === 'kladdar' ? fjader(klam(L.t * 2.6)) : 1, darr = L.lage === 'kladdar' ? 1 + Math.sin(t * 15) * 0.03 : 1;
           klumpar.satt(a.x, STOLPE + 0.02, a.z, [0, n * 1.3 + (L.lage === 'kladdar' ? Math.sin(t * 9) * 0.08 : 0), 0], [s * darr, s * (2 - darr), s * darr], degfarg.copy(blot).lerp(bakad, L.stelnar));
         }
@@ -422,7 +422,7 @@ export function degmaskinsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
           q.p.x = klam(q.p.x, -13.2, 13.2);
           q.p.z = klam(q.p.z, MZ + 0.9, -307);
         }
-        kulform.satt(q.p.x, q.p.y, q.p.z, [q.p.z * 4, 0, -q.p.x * 4], 1, FARG[i % 6]);
+        if (synsVid(vy, q.p.z)) kulform.satt(q.p.x, q.p.y, q.p.z, [q.p.z * 4, 0, -q.p.x * 4], 1, FARG[i % 6]);
       });
       // Slangarna hänger mellan muren och sidorna, och dras med när magen krymper.
       for (const q of slangar) {
