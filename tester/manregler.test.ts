@@ -727,3 +727,17 @@ test('har Kåda tagit stenen från fel håll går han runt stjärnan med den, el
     expect({ sten, x, z, dator, snabbt: spelaTill(v, `vackning${vaken + 1}`, 30, dator) < 14 }).toEqual({ sten, x, z, dator, snabbt: true });
   }
 });
+test('varelsen blåser upp Kåda i vilken takt Echo än skäller, fast ringen hinner skrämma den först', async () => {
+  // Från marken bredvid varelsen, och uppifrån kanten på klippan.
+  for (const [x, y, z, vinkel] of [[-4.8, 0, -38.9, -2.13], [-7.2, KLIPPAN.topp, -46.05, 0]]) for (const takt of [0.9, 1.1, 1.3]) for (const gomd of [0, 0.4, 0.8, 1.2, 1.6, 2]) {
+    const v = await borja('klippan', 0), r = R(v);
+    r.radda[0] = gomd;
+    let n = 0;
+    kor(v, 0.3);
+    stall(v, 0, x, z, y);
+    stall(v, 1, r.d.blas.x, r.d.blas.z);
+    v.hundar[0].vinkel = vinkel;
+    const tid = kor(v, 8, () => ({ ...STILLA, formaga: n++ % Math.round(takt / INST.steg) === 0 ? 1 : 0 }), undefined, () => r.bars[1]);
+    expect({ y, takt, gomd, snabbt: tid < 2.2 + takt }).toEqual({ y, takt, gomd, snabbt: true });
+  }
+});
