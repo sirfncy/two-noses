@@ -222,7 +222,7 @@ export function palsen(vy: Varldsvy, ljus: Sken) {
     const h = vy.v.hundar[i];
     Object.assign(kalla, { x: h.x, y: h.y + 1.9, z: h.z, golv: (vy.v.under(i) ?? -1.13) + 0.01 });
     // I luften skulle det lysa upp ugglans mage mer än något annat.
-    kalla.styrka += ((s.ljus && !h.bubbla ? (h.ombord === 'ugglan' ? 0.1 : 0.3) : 0) - kalla.styrka) * Math.min(1, dt * 4);
+    kalla.styrka += ((s.lyser ? (h.ombord === 'ugglan' ? 0.1 : 0.3) : 0) - kalla.styrka) * Math.min(1, dt * 4);
   });
   return (bild: Bilden, t: number) => {
     const { kropp } = bild.hundar[i].f;
@@ -280,7 +280,7 @@ export function smasvampar(vy: Varldsvy, ljus: Sken, platser: [x: number, z: num
     alla.forEach((q, i) => {
       if (Math.abs(q.z - z) > 60) return;
       // Skallet går som en ring genom mossan. Efter ett par sekunder somnar de i tre steg.
-      const d = Math.hypot(q.x - vag.x, q.z - vag.z), sen = vag.t - d / 15, av = d < INST.forma.radie + 1.5 && sen > 0 ? (sen < 2.2 ? 1 : sen < 2.8 ? 0.7 : sen < 3.4 ? 0.4 : 0) : 0, pals = s.ljus && !k.bubbla ? klam((S.ljus + 1 - Math.hypot(q.x - k.x, q.z - k.z)) / 1.6) : 0, mal = Math.max(bas[i] * (1 + 0.18 * Math.sin(t * 0.9 + i * 1.7)), av, pals * 0.85);
+      const d = Math.hypot(q.x - vag.x, q.z - vag.z), sen = vag.t - d / 15, av = d < INST.forma.radie + 1.5 && sen > 0 ? (sen < 2.2 ? 1 : sen < 2.8 ? 0.7 : sen < 3.4 ? 0.4 : 0) : 0, pals = s.lyser ? klam((S.ljus + 1 - Math.hypot(q.x - k.x, q.z - k.z)) / 1.6) : 0, mal = Math.max(bas[i] * (1 + 0.18 * Math.sin(t * 0.9 + i * 1.7)), av, pals * 0.85);
       v[i] += (mal - v[i]) * Math.min(1, dt * (mal > v[i] ? 14 : 4));
       q.vaken = v[i] * tant(q.z);
       // De sträcker på sig när de vaknar.

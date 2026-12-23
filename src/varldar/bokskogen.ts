@@ -185,15 +185,28 @@ function lianen(): Moment {
     klibb: (v) => { const s = iSkogen(v); return { x, z, nara: 0.4, gor: s.narLianen(v.hundar[v.med('klibb')]) ? 'skall' : undefined }; },
   };
 }
-/** Vilken svamp i ledet hunden är på: -1 på stranden före och lika många som ledet på stranden efter. */
-const plats = (h: HundLage, led: [number, number][], kant: number, land: number) => (h.z > kant - 0.1 ? -1 : h.z < land - 0.6 ? led.length : led.map(([x, z], k) => [nara(h, x, z), k]).sort((a, b) => a[0] - b[0])[0][1]);
+/** Vilken svamp i ledet hunden är på: -1 på stranden före och lika många som ledet på stranden efter. Ytterst på kanten hänger tassarna över vattnet, men där är det fortfarande strand. */
+const plats = (h: HundLage, led: [number, number][], kant: number, land: number) => {
+  const [d, k] = led.map(([x, z], n) => [nara(h, x, z), n]).sort((a, b) => a[0] - b[0])[0], ut = d < 1.4 ? 0.1 : 1;
+  return h.z > kant - ut ? -1 : h.z < land - 0.7 + ut ? led.length : k;
+};
+/** Från plats jag till plats k i ledet. Från stranden går man ut där svamparna börjar, för längre bort är det bara vatten framför. */
+const iLedet = (h: HundLage, jag: number, n: number, plats: (k: number) => Mal) => (k: number): Mal => {
+  const strand = plats(jag < 0 ? -1 : n), mal = plats(k);
+  return (jag < 0 || jag >= n) && k !== jag && Math.abs(h.x - strand.x) > 1.3 && nara(h, mal.x, mal.z) > 1.3 ? strand : mal;
+};
+/** Den som är först väntar in den andra vid en plats, så att linan mellan dem räcker när någon måste ta en omväg. */
+const vantaIn = (m: Moment, z: number, [x, dar]: [number, number]): Moment => {
+  const gor = (sida: number, mal: Moment['skall']) => (v: Varld, i: H): Mal | null => (v.hundar[i ? 0 : 1].z > z ? { x: x + sida, z: dar, nara: 0.5 } : mal(v, i));
+  return { ...m, skall: gor(-1.2, m.skall), klibb: gor(1.2, m.klibb) };
+};
 /** Klocksvampen, bädden och stigen: den ena väcker ljuset, den andra bär det, och så går de tätt ihop. */
 function stigen(nr: number): Moment {
   const { fran, till, kant, over: land } = STRAND, n = VAGEN.length, { klocka, badd } = SKOG.stigar[nr], [kx, kz] = klocka!, [bx, bz] = badd!;
   const gor = (min: Klass) => (v: Varld, i: H): Mal | null => {
     const s = iSkogen(v), q = s.stigar[nr], van = v.hundar[i ? 0 : 1];
     if (!s.ljus) return min === 'skall' ? { x: kx + 1.7, z: kz + 1.2, nara: 0.6, gor: q.kvar < 0.3 ? 'skall' : undefined } : { x: bx, z: bz, nara: 0.5, gor: q.kvar > 0.2 ? 'skall' : undefined };
-    const jag = plats(v.hundar[i], VAGEN, kant, land), hans = plats(van, VAGEN, kant, land), hatt = (k: number): Mal => (k < 0 ? { x: fran[0], z: fran[1], nara: 0.4 } : k >= n ? { x: till[0], z: till[1], nara: 0.5 } : { x: VAGEN[k][0], z: VAGEN[k][1], nara: 0.35 });
+    const jag = plats(v.hundar[i], VAGEN, kant, land), hans = plats(van, VAGEN, kant, land), hatt = iLedet(v.hundar[i], jag, n, (k) => (k < 0 ? { x: fran[0], z: fran[1], nara: 0.4 } : k >= n ? { x: till[0], z: till[1], nara: 0.5 } : { x: VAGEN[k][0], z: VAGEN[k][1], nara: 0.35 }));
     if (min === 'klibb') {
       // Den som lyser går först, men aldrig längre än ett steg före. Har den andra ramlat i vänder den om.
       if (jag === n) return hans < n - 3 ? hatt(n - 1) : { x: till[0] - 0.4, z: land - 0.9, nara: 0.4 };
@@ -208,14 +221,30 @@ function stigen(nr: number): Moment {
 /** Sida vid sida över den andra mossen: ingen går mer än ett steg före den andra. */
 function leden(nr: number): Moment {
   const { kant, over: land } = ROTEN, n = LED.skall.length;
+  /** Raden där hunden är. fel: den har hamnat på den andras led. */
+  const iLed = (h: HundLage, eget: [number, number][], annat: [number, number][]) => {
+    const k = plats(h, eget, kant, land), fel = !!eget[k] && nara(h, ...eget[k]) > 1.2;
+    return { k: fel ? plats(h, annat, kant, land) : k, fel };
+  };
+  /** Här är det så nära mellan leden att man kommer rakt över. */
+  const smalt = (k: number) => !!LED.skall[k] && Math.hypot(LED.skall[k][0] - LED.klibb[k][0], LED.skall[k][1] - LED.klibb[k][1]) < 3.5;
+  /** Nästa rad för den som är fel: rakt över till det egna ledet, eller dit där det går, helst åt vännens håll. */
+  const hem = (rad: number, van: number) => { const mot = van > rad ? 1 : -1; return smalt(rad) ? rad : smalt(rad + mot) || !smalt(rad - mot) ? rad + mot : rad - mot; };
   const gor = (min: Klass) => (v: Varld, i: H): Mal => {
-    const mitt = LED[min], jag = plats(v.hundar[i], mitt, kant, land), hans = plats(v.hundar[i ? 0 : 1], LED[min === 'skall' ? 'klibb' : 'skall'], kant, land);
-    const till = (k: number): Mal => (k < 0 ? { x: mitt[0][0], z: kant + 0.9, nara: 0.4 } : k >= n ? { x: mitt[n - 1][0], z: land - 1.1, nara: 0.4 } : { x: mitt[k][0], z: mitt[k][1], nara: 0.35 });
-    // Står den på fel led går den tillbaka till sitt eget först.
-    if (mitt[jag] && nara(v.hundar[i], ...mitt[jag]) > 1.2) return till(jag);
-    if (min === 'klibb') return hans < jag - 1 ? till(jag - 1) : hans < jag ? till(jag) : till(jag + 1);
-    const nasta = iSkogen(v).stigar[nr].hattar[LED.klibb.length - 1 + jag + 1];
-    return jag <= hans && (!nasta || nasta.niva > 0.8) ? till(jag + 1) : till(jag);
+    const h = v.hundar[i], mitt = LED[min], annat = LED[min === 'skall' ? 'klibb' : 'skall'], { k: jag, fel } = iLed(h, mitt, annat), van = iLed(v.hundar[i ? 0 : 1], annat, mitt);
+    const till = iLedet(h, jag, n, (k) => (k < 0 ? { x: mitt[0][0], z: kant + 0.9, nara: 0.4 } : k >= n ? { x: mitt[n - 1][0], z: land - 1.1, nara: 0.4 } : { x: mitt[k][0], z: mitt[k][1], nara: 0.35 }));
+    const vaken = (led: [number, number][], k: number) => !led[k] || (iSkogen(v).stigar[nr].hattar.find((q) => Math.hypot(q.h.x - led[k][0], q.h.z - led[k][1]) < 0.3)?.niva ?? 1) > 0.8;
+    const steg = (k: number) => till(vaken(mitt, k) ? k : jag);
+    if (fel) {
+      const k = hem(jag, van.k), led = k === jag ? mitt : annat;
+      return led[k] && vaken(led, k) ? { x: led[k][0], z: led[k][1], nara: 0.35 } : { x: h.x, z: h.z };
+    }
+    if (van.fel) {
+      // Håll dig en rad bortom svampen den ska till, och lite närmare den, så att ljuset räcker och ingen är i vägen.
+      const k = hem(van.k, jag), fram = jag < van.k ? -1 : 1, rad = (Math.sign(k - van.k) === fram ? k : van.k) + fram, dit = steg(jag + Math.sign(rad - jag)), [x, z] = (k === van.k ? annat : mitt)[k] ?? [dit.x, dit.z], l = Math.hypot(x - dit.x, z - dit.z) || 1;
+      return { x: dit.x + ((x - dit.x) / l) * 0.5, z: dit.z + ((z - dit.z) / l) * 0.5, nara: 0.2 };
+    }
+    return steg(min === 'klibb' ? (van.k < jag - 1 ? jag - 1 : van.k < jag ? jag : jag + 1) : jag <= van.k ? jag + 1 : jag);
   };
   return { id: 'leden', scen: 0, x: 0, z: -68, klar: (v) => over(v, land), skall: gor('skall'), klibb: gor('klibb') };
 }
@@ -236,14 +265,14 @@ function klattra(id: string, scen: number, land: number, z?: number): Moment[] {
     ...(bro ? [{ id: `${id}bro`, scen, x: bro.fran[0], z: bro.fran[2], direkt: true, klar: (v: Varld) => over(v, land), skall: overBron(bro, -0.4), klibb: overBron(bro, 0.4) }] : []),
   ];
 }
-const overBron = ({ fran, till }: NonNullable<Stam['bro']>, sida: number) => (v: Varld, i: H): Mal => {
+const overBron = ({ fran, till, b }: NonNullable<Stam['bro']>, sida: number) => (v: Varld, i: H): Mal => {
   const h = v.hundar[i], dx = till[0] - fran[0], dz = till[2] - fran[2], l = Math.hypot(dx, dz), rx = dx / l, rz = dz / l, fram = (h.x - fran[0]) * rx + (h.z - fran[2]) * rz, ut = (h.x - fran[0]) * -rz + (h.z - fran[2]) * rx;
-  // Ställ dig rakt framför bron först, och följ den sedan.
-  if (fram < 0.4 && Math.abs(ut - sida) > 0.35) return { x: fran[0] - rx * 0.5 - rz * sida, z: fran[2] - rz * 0.5 + rx * sida, nara: 0.2 };
+  // Ställ dig rakt framför bron först, och följ den sedan. Bredvid den, på samma strand, är det bara vatten framför.
+  if ((fram < 0.4 && Math.abs(ut - sida) > 0.35) || (h.z > fran[2] - 1.2 && Math.abs(ut) > b / 2 - 0.1)) return { x: fran[0] - rx * 0.5 - rz * sida, z: fran[2] - rz * 0.5 + rx * sida, nara: 0.2 };
   return { x: till[0] + rx * 1.8 - rz * sida, z: till[2] + rz * 1.8 + rx * sida, nara: 0.4 };
 };
-/** Två svärmar till två lyktor. Den som är framme först håller sin svärm i rörelse utanför lyktan tills den andra är nära sin. */
-function lysa(nr: number, scen: number): Moment {
+/** Två svärmar till två lyktor. Den som är framme först håller sin svärm i rörelse utanför lyktan tills den andra är nära sin. mitt är mellan svärmarna och porten: datorns hund hämtar sin svärm även när spelaren redan väntar vid en lykta. */
+function lysa(nr: number, scen: number, mitt: number): Moment {
   const p = SKOG.par[nr], z = p.svarmar[0][1] - 4;
   const lyktan = (v: Varld, i: H, min: Klass, q: ParLage): number => {
     if (p.vem) return p.vem.indexOf(min);
@@ -267,13 +296,13 @@ function lysa(nr: number, scen: number): Moment {
     const mot = Math.atan2(q.svarmar[0].hem[0] / 2 - l.x, z - l.z), vantar = [l.x + Math.sin(mot) * 5.6, l.z + Math.cos(mot) * 5.6], a = v.stegNr / 17;
     return { x: vantar[0] + Math.sin(a) * 1.2, z: vantar[1] + Math.cos(a) * 1.2, nara: 0.1 };
   };
-  return { id: p.id, scen, x: 0, z, klar: (v) => iSkogen(v).par[nr].oppen >= 0.6, skall: gor('skall'), klibb: gor('klibb') };
+  return { id: p.id, scen, x: 0, z: mitt, nara: 13, klar: (v) => iSkogen(v).par[nr].oppen >= 0.6, skall: gor('skall'), klibb: gor('klibb') };
 }
 /** Lyktblomman vid bäcken: den lilla hämtar svärmen i fickan bland rötterna, och den stora håller ner blomman så att de kan flyga in. */
 function blomman(nr: number, scen: number): Moment {
   const p = SKOG.par[nr], l = p.lyktor[0], { x, z, dorr } = FICKAN;
   return {
-    id: p.id, scen, x: 0, z: -250, klar: (v) => iSkogen(v).par[nr].oppen >= 1,
+    id: p.id, scen, x: 0, z: -250, nara: 13, klar: (v) => iSkogen(v).par[nr].oppen >= 1,
     skall: (v, i) => {
       const q = iSkogen(v).par[nr], h = v.hundar[i], inne = h.x < dorr - 0.3 && Math.abs(h.z - z) < 2.4, utanfor = { x: dorr + 1.7, z, nara: 0.3 }, iDorren = Math.abs(h.z - z) < 0.5 && h.x < dorr + 2.2;
       if (q.klar) return { x: BACK.x - 0.4, z: BACK.fran + 1.4, nara: 0.4 };
@@ -289,14 +318,17 @@ function smyga(): Moment {
     const s = iSkogen(v), u = s.uggla, h = v.hundar[i], van = v.hundar[i ? 0 : 1], jag = { x: h.x, z: h.z }, start = { x: sida * 2.4, z: UGGLA.zon + 1.2, nara: 0.5 }, inne = s.smyger(h);
     if (u.lage !== 'sover') return u.lage === 'tittar' ? jag : null;
     const [x, z, vem] = UGGLA.spar[u.tur] ?? [];
+    // Rör sig vännen hela tiden tar datorns hund några steg i taget. Så kort stund bryr hon sig inte om, och snart är det vännens tur igen.
+    const tassar = v.auto[i] && v.stegNr % 72 < 18;
     if (s.redoAttVacka()) return min === 'skall' ? { ...jag, gor: 'skall' } : jag;
     // Någon har lämnat sin plats på grenen: gå tillbaka dit, en i taget.
     const eget = UGGLA.spar.at(min === 'skall' ? -2 : -1)!;
-    if (x === undefined) return nara(h, eget[0], eget[1]) > 1 && stilla(van) ? { x: eget[0], z: eget[1], nara: 0.35 } : jag;
+    if (x === undefined) return nara(h, eget[0], eget[1]) > 1 && (stilla(van) || tassar) ? { x: eget[0], z: eget[1], nara: 0.35 } : jag;
     if (vem !== min) return inne ? jag : start;
-    return !stilla(van) && (s.smyger(van) || van.z > UGGLA.zon + 3) ? (inne ? jag : start) : { x, z: z!, nara: 0.3 };
+    return !stilla(van) && !tassar && (s.smyger(van) || van.z > UGGLA.zon + 3) ? (inne ? jag : start) : { x, z: z!, nara: 0.3 };
   };
-  return { id: 'smyga', scen: 3, z: -289, klar: (v) => ['vaknar', 'flyger', 'hemma'].includes(iSkogen(v).uggla.lage), skall: gor('skall', -1), klibb: gor('klibb', 1) };
+  // Från första steget in i gläntan smyger datorns hund bara när det är dess tur. Följde den efter spelaren skulle båda röra sig samtidigt.
+  return { id: 'smyga', scen: 3, z: -297, nara: 20, direkt: true, klar: (v) => ['vaknar', 'flyger', 'hemma'].includes(iSkogen(v).uggla.lage), skall: gor('skall', -1), klibb: gor('klibb', 1) };
 }
 const UTRULLAD: NonNullable<Stam['bro']> = { fran: [BACK.x, 0.1, BACK.fran + 0.4], till: [BACK.x, 0.1, BACK.till - 0.4], b: 2.2 };
 /** Guldbenen: sidospår som båda behövs för. */
@@ -312,6 +344,7 @@ const benen: Moment[] = [
     return { id: 'paraplyn', scen: 2, x, z, extra: true, klar: (v: Varld) => v.ben.has(2), skall: pa(-1), klibb: pa(1) };
   })(),
 ];
+const ylar = (mal: Moment['skall']) => (v: Varld, i: H): Mal | null => (v.utanFramsteg > 4 ? { x: v.hundar[i].x, z: v.hundar[i].z, gor: 'skall' } : mal(v, i));
 const moment: Moment[] = [
   lianen(),
   stigen(1),
@@ -319,15 +352,17 @@ const moment: Moment[] = [
   benen[0],
   ...klattra('stam1', 1, -130.2, -112),
   benen[1],
-  ...klattra('stam2', 1, -176, -148),
-  lysa(0, 2),
+  ...klattra('stam2', 1, -176, -148).map((m, n) => (n ? m : vantaIn(m, -141, [-4, -145]))),
+  lysa(0, 2, -195),
   benen[2],
-  lysa(1, 2),
-  blomman(2, 2),
+  // Högst 14 m från guldbenet före, annars hoppar testernas hundar över det.
+  lysa(1, 2, -229),
+  vantaIn(blomman(2, 2), -242.5, [0, -245]),
   { id: 'backen', scen: 2, x: BACK.x, z: BACK.fran, direkt: true, klar: (v) => over(v, BACK.till - 1), skall: overBron(UTRULLAD, -0.4), klibb: overBron(UTRULLAD, 0.5) },
   smyga(),
   { id: 'flyget', scen: 3, z: -360, klar: (v) => iSkogen(v).uggla.lage === 'hemma', skall: () => null, klibb: () => null },
-  ...fynd('mossan', 3, MOSSA.z, MOSSA.x),
+  // Står de i vägen för varandra bredvid mössan ylar de där de är.
+  ...fynd('mossan', 3, MOSSA.z, MOSSA.x).map((m) => (m.id === 'ylet' ? { ...m, skall: ylar(m.skall), klibb: ylar(m.klibb) } : m)),
 ];
 
 export const bokskogen = tomBana({
