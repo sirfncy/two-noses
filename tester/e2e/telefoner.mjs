@@ -10,7 +10,7 @@ mkdirSync(bilder, { recursive: true });
 const DEL = process.argv[2];
 let bas = process.argv[3], server;
 if (!bas) {
-  server = await preview({ preview: { port: +(process.env.PORTAR ?? 4190) + 1 + ['styrning', 'avbrott', 'reserv', 'matning', 'tidig', 'dator', 'oppning', 'varld1', 'varld2', 'varld3', 'varld4', 'varld5'].indexOf(DEL), strictPort: true, host: '127.0.0.1' } });
+  server = await preview({ preview: { port: +(process.env.PORTAR ?? 4190) + 1 + ['styrning', 'avbrott', 'reserv', 'matning', 'tidig', 'dator', 'oppning', 'varld1', 'varld2', 'varld3', 'varld4', 'varld5', 'varld7'].indexOf(DEL), strictPort: true, host: '127.0.0.1' } });
   bas = server.resolvedUrls.local[0];
 }
 const chrome = await chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=user-gesture-required'] });
@@ -130,7 +130,8 @@ async function helaKapitlet(nr) {
   await s.keyboard.press('ArrowLeft');
   const r = await spelaKapitel(s, bild, 300);
   kolla(`datorn och en spelare klarar hela kapitel ${nr}`, r.klar, r.text());
-  kolla('slutskärmen visas', (await tills(() => s.locator('#slut').isVisible(), 6000)) !== null);
+  // På månen drar stjärnan ut bron först.
+  kolla('slutskärmen visas', (await tills(() => s.locator('#slut').isVisible(), nr === 7 ? 12000 : 6000)) !== null);
   await vanta(5200);
   await s.screenshot({ path: `${bilder}${bild + 1}-slut.png` });
   // Är nästa kapitel byggt börjar scenen dit av sig själv. Annars är det slut, och då finns inget att fortsätta på.
@@ -456,6 +457,7 @@ const DELAR = {
   varld3: () => helaKapitlet(3),
   varld4: () => helaKapitlet(4),
   varld5: () => helaKapitlet(5),
+  varld7: () => helaKapitlet(7),
 
   // Telefonen skannar innan spelskärmen är framme, till exempel medan datorn laddar om sidan.
   async tidig() {

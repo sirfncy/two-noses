@@ -35,6 +35,14 @@ const BILDER = {
     skal: 3, losta: ['band1', 'upp1', 'ner1', 'upp2', 'ner2', 'skopor', 'klon', 'pressen', 'spritsen', 'kexet0', 'kexet1', 'flotten', 'snodden', 'degen'],
     hundar: [[-2.6, 0, -322.6, 0.42], [-0.5, 0, -323.3, 0.12]], kam: [1.7, 1.5, -315.6], mot: [0.4, 3.35, -336], fov: 37, vanta: 1500,
   },
+  // Båda svävar i ett långsamt hopp, med raketen till höger och jorden till vänster. Vattenskålen ligger utanför bilden.
+  manen: {
+    skal: 0, losta: [], hundar: [[-8.1, 0.6, 5.8, 0.45], [-6.8, 1, 4.6, 0.05]], kam: [-6.1, 1.1, 13.4], mot: [-7.39, 1.66, 3.48], fov: 23,
+    gor: (v) => {
+      v.hundar.forEach((h) => Object.assign(h, { paMarken: false, vy: 2.6 }));
+      v.egna.simmar[0] = v.egna.simmar[1] = true;
+    },
+  },
 };
 const ut = new URL('../../src/spelskarm/kapitel/', import.meta.url).pathname, valda = process.argv.slice(2).filter((a) => a in BILDER);
 mkdirSync(ut, { recursive: true });

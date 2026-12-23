@@ -1,7 +1,7 @@
 // Kör delarna sida vid sida, några åt gången så att datorn hinner med, och mätningen av svarstid ensam efteråt.
 import { spawn } from 'node:child_process';
 
-const DELAR = ['styrning', 'avbrott', 'reserv', 'tidig', 'dator', 'oppning', 'varld1', 'varld2', 'varld3', 'varld4', 'varld5'], SAMTIDIGT = 4;
+const DELAR = ['styrning', 'avbrott', 'reserv', 'tidig', 'dator', 'oppning', 'varld1', 'varld2', 'varld3', 'varld4', 'varld5', 'varld7'], SAMTIDIGT = 4;
 const adress = process.argv.slice(2);
 const kor = (del) => new Promise((ok) => {
   const p = spawn(process.execPath, [new URL('telefoner.mjs', import.meta.url).pathname, del, ...adress]);
