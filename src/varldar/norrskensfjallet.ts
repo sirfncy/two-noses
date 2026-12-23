@@ -401,7 +401,7 @@ export const norrskensfjallet = tomBana({
   start: [0, A, 0], bredd: BREDD, zMin: -584, zMax: 12,
   scener: ['Isväggen', 'Istunnlarna', 'Norrskensvägen', 'Släden'],
   block: MARKEN, godis, ben: [{ x: 10.2, y: 7.5, z: -74.3 }, { x: -2.6, y: R2 + 0.5, z: -133.4 }, { x: -8.5, y: STJARN + 0.5, z: -198.9 }],
-  skalar: [{ x: 3.2, y: A, z: 3, scen: 0 }, { x: -3.1, y: T, z: -83, scen: 1 }, { x: 3.2, y: R3, z: -160, scen: 2 }, { x: -3, y: S, z: -255.5, scen: 3 }, { x: -3, y: TOPP, z: -564, scen: 3 }],
+  skalar: [{ x: 3.2, y: A, z: 3, scen: 0 }, { x: -3.1, y: T, z: -83, scen: 1 }, { x: 3, y: R3, z: -160, scen: 2 }, { x: -3, y: S, z: -255.5, scen: 3 }, { x: -3, y: TOPP, z: -564, scen: 3 }],
   sak: { x: 0, y: TOPP, z: -576, typ: 'halsduk' },
   moment,
   egna: fjallet(FJALL, [{ id: 'snobron', z: -34 }, { id: 'slungan', z: -52 }, { id: 'proppen', z: -93 }, { id: 'stoppet', z: -104 }, { id: 'kroken', z: -123 }, { id: 'stora', z: -144 }, { id: 'lilla', z: -144 }, { id: 'blasten', z: -158 }, ...FJALL.bagar.map((q) => ({ id: q.id, z: q.knut[2] - 1 })), { id: 'sladen', z: -543 }]),
