@@ -527,6 +527,29 @@ test('kopiatorn: ligger spelaren på glaset trycker datorns hund på knappen, oc
   for (let t = 0; t < 4; t += DT) ensam(v, 0, ai.las(v, 0));
   expect({ ombord: v.hundar[0].ombord, nere: v.hundar[0].y < 0.2 }).toEqual({ ombord: '', nere: true });
 });
+test('ringklockan ringer på riktigt först när båda har tryckt, och datorns hund kommer och trycker med spelaren', async () => {
+  const vid = [RINGKLOCKA.x, RINGKLOCKA.z + 1.4] as const, antal = (v: Varld, typ: string) => v.handelser.filter((h) => h.typ === typ).length;
+  const nytt = async () => { const v = await skapa(skal(0)); stall(v, 0, vid[0] - 0.7, vid[1]), stall(v, 1, vid[0] + 0.6, vid[1]); return v; };
+  for (const i of HUND) {
+    const v = await nytt(), d = (1 - i) as 0 | 1;
+    let plinga = 0, pling = 0;
+    const tryck = (q: 0 | 1, sekunder: number) => { for (let n = 0; n < sekunder / DT; n++) ensam(v, q, n ? STILLA : { ...STILLA, formaga: 1 }), (plinga += antal(v, 'kontor:plinga')), (pling += antal(v, 'kontor:pling')), v.handelser.length = 0; };
+    for (let n = 0; n < 8; n++) tryck(i, 1);
+    expect({ i, plinga, pling }).toEqual({ i, plinga: 8, pling: 0 });
+    // Väntar vännen för länge får de börja om, men inom några sekunder räcker det.
+    tryck(i, INST.kontor.hyss.klocka + 1), tryck(d, 1);
+    expect({ i, pling }).toEqual({ i, pling: 0 });
+    tryck(i, 0.5);
+    expect({ i, pling, ringer: laget(v).hyss.pling < 1 }).toEqual({ i, pling: 1, ringer: true });
+    // Datorns hund rör den aldrig själv, men svarar när spelaren har tryckt.
+    const w = await nytt(), ai = new Kompis();
+    const kor = (sekunder: number, forst: Styrning) => { for (let n = 0; n < sekunder / DT; n++) { const a = ai.las(w, d), s = n ? STILLA : forst; w.steg(i ? [a, s] : [s, a]); } };
+    kor(6, STILLA);
+    expect({ i, sjalv: laget(w).hyss.tryckt[d] > 6 }).toEqual({ i, sjalv: true });
+    kor(4, { ...STILLA, formaga: 1 });
+    expect({ i, ihop: laget(w).hyss.pling < 4 }).toEqual({ i, ihop: true });
+  }
+});
 test('vad som än händer går kapitlet att klara efteråt', async () => {
   // Två hundar som springer omkring, hoppar och trycker på måfå en stund vid varje skål, och sedan två som vet vad de gör.
   const fast: object[] = [];

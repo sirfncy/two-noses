@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import { brus } from '../karaktarer/pals';
 import { MOROTHOG, type MorotLage } from '../regler/varld';
+import { halvhog } from './benhogar';
 import { boll, cyl, farga, ihop, lada, malat, malatMaterial, pa, ring, ror, sak, slump, stra, svarv, utanSkugga, vajande } from './former';
+import { manga } from './gardsdjur';
 import { tassmarke, VEMFARG } from './ringar';
 import { Rep } from './slang';
 import type { Varldsvy } from './varldsvy';
@@ -184,29 +186,40 @@ function morot(b: Varldsvy, q: MorotLage, nr: number) {
   });
 }
 
-/** Jordhögen över den stora moroten. Den skakar för varje tag, och till sist ligger jorden kvar i en krans. Ger hur mycket moroten ska ruska. */
+/** Jordhögen runt den stora moroten, i två halvor. Var och en gräver bort sin egen, och moroten lutar sig ut dit det är tomt. Till sist ligger jorden kvar i en krans. Ger hur mycket moroten ska ruska och luta. */
 function hogen(b: Varldsvy, q: MorotLage) {
-  const { m: d } = q, R = d.r * 1.32, H = INST.handling;
+  const { m: d } = q, R = d.r * 1.32, { morotTag } = INST.handling, sidor = [0, 1] as const;
   const klump = (a: number, r: number, y: number, s: number, i: number) => pa(farga(new THREE.DodecahedronGeometry(s, 0), ['#9a6a3e', '#80522e', '#6f4527'][i % 3]), Math.cos(a) * r, y, Math.sin(a) * r, [i, i * 2, i * 0.7], [1.25, 0.8, 1]);
-  const kulle = new THREE.LatheGeometry([[0.001, 0.5], [0.5, 0.5], [0.74, 0.44], [0.88, 0.28], [1, -0.03]].map(([x, y]) => new THREE.Vector2(x * R, y)).reverse(), 30), kp = kulle.attributes.position;
-  for (let i = 0; i < kp.count; i++) { const x = kp.getX(i), z = kp.getZ(i), a = Math.atan2(z, x), u = 1 + 0.06 * Math.sin(a * 3 + 1) + 0.04 * Math.sin(a * 7); kp.setXYZ(i, x * u, kp.getY(i) * (0.86 + 0.2 * brus(x * 3, 1, z * 3)), z * u); }
-  kulle.computeVertexNormals();
-  const hog = b.lagg(sak(ihop([farga(kulle, (x, y, z) => (y > 0.38 ? '#9a6a3e' : brus(x * 5, y * 5, z * 5) > 0.6 ? '#6f4527' : '#855630')), ...Array.from({ length: 15 }, (_, i) => klump((i / 15) * 6.283 + slump(i, 3), R * (0.93 + slump(i) * 0.12), 0.06, 0.13 + slump(i, 5) * 0.11, i)), ...[0.6, 2.5, 4.4].flatMap((a, i) => [-1, 0, 1].map((k) => pa(stra(0.4 + slump(i, k) * 0.2, k * 0.12, '#6fc045', 0.05), Math.cos(a) * R * 1.03 + k * 0.08, 0, Math.sin(a) * R * 1.03)))]), 0.045), d.x, 0, d.z);
+  const halva = ihop([...halvhog([[0, 0.5], [0.5, 0.5], [0.74, 0.44], [0.88, 0.28], [1, -0.03]], R, 2, 0.32), ...Array.from({ length: 8 }, (_, i) => klump(P / 2 + ((i + 0.3 + slump(i, 3) * 0.5) / 8) * P, R * (0.93 + slump(i) * 0.12), 0.06, 0.13 + slump(i, 5) * 0.11, i)), ...[2.5, 3.9].flatMap((a, i) => [-1, 0, 1].map((k) => pa(stra(0.4 + slump(i, k) * 0.2, k * 0.12, '#6fc045', 0.05), Math.cos(a) * R * 1.03 + k * 0.08, 0, Math.sin(a) * R * 1.03)))]);
+  const g = b.lagg(new THREE.Group(), 0, 0, 0), hog = manga(b, halva, 2, 0.045), o = new THREE.Object3D();
+  g.add(hog.m, hog.k);
+  hog.m.frustumCulled = hog.k.frustumCulled = false;
+  b.bitar.at(-1)!.z = d.z;
   const krans = b.lagg(utanSkugga(sak(ihop([pa(farga(new THREE.TorusGeometry(d.r * 1.14, 0.24, 9, 34), '#80522e').rotateX(P / 2), 0, 0.03, 0, [0, 0, 0], [1, 0.95, 1]), ...Array.from({ length: 26 }, (_, i) => klump((i / 26) * 6.283 + slump(i, 9) * 0.4, d.r * (1.18 + slump(i, 11) * 0.5), 0.1 * slump(i, 12), 0.1 + slump(i, 13) * 0.15, i))]), 0.045)), d.x, 0, d.z);
-  // En ring delad i lika många bitar som det behövs tag.
-  const ringen = b.ring(R + 0.5, 'alla', 'flera', d.x, 0.07, d.z, H.morotTag);
-  let sett = q.tag, skak = 0, kvar = q.vuxen >= 1 ? 0 : 1;
+  // En ring delad i en bit för varje tag, med var sin halva.
+  const ringen = b.ring(R + 0.5, 'alla', 'flera', d.x, 0.07, d.z, 2 * morotTag);
+  const sett = [...q.tag], skak = [0, 0], kvar = sidor.map(() => (q.vuxen >= 1 ? 0 : 1));
+  let lut = 0;
   return (t: number, dt: number) => {
-    if (q.tag !== sett) (sett = q.tag), (skak = 1);
-    skak = Math.max(0, skak - dt * 2.4);
-    const klar = q.vuxen >= 1, nara = b.lockar(d.x, d.z, d.r + 1.4), f = Math.min(1, dt * 12), rusk = Math.sin(t * 34) * 0.05 * skak + (nara && !klar ? Math.sin(t * 17) * 0.02 * Math.max(0, Math.sin(t * 3.2)) : 0);
-    kvar += ((klar ? 0 : 1 - q.tag * 0.07) - kvar) * f;
-    hog.visible &&= kvar > 0.04;
-    hog.scale.set(1 + (1 - kvar) * 0.14, Math.max(0.01, kvar), 1 + (1 - kvar) * 0.14);
-    hog.rotation.z = rusk * 0.6;
+    const klar = q.vuxen >= 1, nara = b.lockar(d.x, d.z, d.r + 1.4), f = Math.min(1, dt * 12);
+    g.visible &&= kvar.some((k) => k > 0.03);
+    const rusk = sidor.map((i) => {
+      if (q.tag[i] !== sett[i]) (sett[i] = q.tag[i]), (skak[i] = 1);
+      skak[i] = Math.max(0, skak[i] - dt * 2.4);
+      const gor = b.v.handling(i), ska = gor.typ === 'grav' && gor.morot === q, r = Math.sin(t * 34) * 0.05 * skak[i] + (ska ? Math.sin(t * 17) * 0.02 * Math.max(0, Math.sin(t * 3.2)) : 0);
+      const k = (kvar[i] += ((klar || q.tag[i] >= morotTag ? 0 : 1 - 0.24 * q.tag[i]) - kvar[i]) * f);
+      o.position.set(d.x, k > 0.03 ? 0 : -5, d.z);
+      o.rotation.set(0, i * P, r * 0.6);
+      o.scale.set(1 + (1 - k) * 0.1, Math.max(0.01, k), 1 + (1 - k) * 0.1);
+      o.updateMatrix();
+      hog.m.setMatrixAt(i, o.matrix);
+      return r;
+    });
+    hog.m.instanceMatrix.needsUpdate = true;
+    lut += ((klar ? 0 : (0.13 * (q.tag[0] - q.tag[1])) / morotTag) - lut) * Math.min(1, dt * 7);
     krans.scale.setScalar(klar ? 1 : 0.001);
     krans.visible &&= klar;
     ringen.rita(t, dt, { visa: !klar, nara, fyllt: q.tag });
-    return rusk;
+    return rusk[0] + rusk[1] + lut;
   };
 }

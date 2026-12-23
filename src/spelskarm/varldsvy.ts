@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { INST } from '../installningar';
-import { brus } from '../karaktarer/pals';
-import { BO, JORD, type Bana, type Block } from '../regler/bana';
-import { FALL, type JordLage, type PortLage, type TungLage, type Varld } from '../regler/varld';
+import { BO, type Bana, type Block } from '../regler/bana';
+import { FALL, type PortLage, type TungLage, type Varld } from '../regler/varld';
 import { aker } from './aker';
 import { AVSATS } from './avsatser';
+import { benet, benhogarna } from './benhogar';
 import { bevattning } from './bevattning';
 import { bondgarden } from './bondgard';
 import { bygget } from './bygget';
@@ -103,7 +103,7 @@ export class Varldsvy {
     v.maskiner.forEach((q) => q.m.vatten && bevattning(this, q));
     this.humla();
     this.godis();
-    this.jordhogar();
+    benhogarna(this);
     if (b.miljo === 'tradgard') grasmattan(this, b), myrorna(this), nyckelpigan(this);
     if (!KAPITELVYER[b.miljo]?.egenLuft) this.luften();
     this.plask = plasken(this);
@@ -600,7 +600,7 @@ gl_FragColor=vec4(f,1.);
     const glans = new THREE.Points(punkt, new THREE.PointsMaterial({ map: sken, size: 1.9, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     glans.frustumCulled = false;
     this.rot.add(m, glans);
-    const jord = new Map(this.v.jord.map((j) => [j.godis, j]));
+    const jord = new Map(this.v.jord.map((j) => [j.godis, { j, ...benet(this, j, 0) }]));
     // Benen på en blomma kommer fram först när den öppnar sig, så att knoppen syns.
     const pablomma = godis.map((g) => this.v.blommor.find((q) => !q.b.tulpan && Math.hypot(g.x - q.b.x, g.z - q.b.z) < 0.5)), fram = godis.map((_, i) => (pablomma[i] ? 0 : 1));
     // Benen man styr mot uppe på pumpan är stora och syns på långt håll.
@@ -617,15 +617,16 @@ gl_FragColor=vec4(f,1.);
         const syns = fram[i] > 0.03 && z - zMitt < 18 && zMitt - z < 60 && tagen[i] < 1 && (!g.dold || this.v.avslojat[i] > 0) && !(g.under && !this.v.tung(g.under).klar) && (!g.egen || !!egen) && (tagen[i] > 0 || this.v.finns('godis', i));
         d.position.set(x, y + Math.sin(t * 1.8 + i) * 0.1 + tagen[i] * 2, z);
         d.rotation.set(0, t * 1.1 + i, 0.5);
-        const j = jord.get(i);
+        const k = jord.get(i), j = k?.j;
         if (j && !j.klar) {
-          // Nergrävt på snedden: ena änden sticker upp, mer för varje tag.
-          d.position.set(g.x, 0.3 + j.tag * 0.13, g.z);
-          d.rotation.set(0, 0.6, 1.1 + this.ruska(j, t));
+          const sitter = benet(this, j, t);
+          for (const s of ['y', 'lutar', 'vrid'] as const) k[s] += (sitter[s] - k[s]) * Math.min(1, dt * 9);
+          d.position.set(g.x, k.y, g.z);
+          d.rotation.set(0, k.vrid, k.lutar + sitter.ruskar);
         } else if (j && j.tid > 0) {
           const f = 1 - j.tid / INST.handling.fyndTid;
-          d.position.y = 0.6 + (g.y - 0.6) * f + Math.sin(f * P) * 2;
-          d.rotation.set(0, 0.6, 1.1 + f * P * 4);
+          d.position.y = k.y + (g.y - k.y) * f + Math.sin(f * P) * 2;
+          d.rotation.set(0, k.vrid, k.lutar + f * P * 4);
         }
         if (!syns) return;
         d.scale.setScalar(1.45 * stor[i] * (1 - tagen[i]) * fram[i]);
@@ -656,61 +657,6 @@ gl_FragColor=vec4(f,1.);
         g.position.y = (egen ? egen[1] : b.y) + 0.3 + Math.sin(t * 1.6) * 0.15 + borta * 3;
         g.rotation.y = t * 1.6;
       });
-    });
-  }
-
-  // ---------- Jordhögar att gräva i ----------
-  /** Högen skakar till i korta ryck precis när knappen gräver i den. */
-  private ruska(j: JordLage, t: number) {
-    return ([0, 1] as const).some((i) => { const h = this.v.handling(i); return h.typ === 'grav' && h.jord === j; }) ? Math.sin(t * 17) * 0.1 * Math.max(0, Math.sin(t * 3.2)) : 0;
-  }
-  private jordhogar() {
-    const { jord } = this.v, n = jord.length;
-    if (!n) return;
-    const R = JORD.r, MORK = '#6b4226', LJUS = '#9a6a3e';
-    // Kantiga klumpar på en ojämn hög. Runda klumpar i ring såg ut som fötter.
-    const klump = (x: number, y: number, z: number, r: number, i: number) => pa(farga(new THREE.DodecahedronGeometry(r, 0), i % 2 ? LJUS : '#80522e'), x, y, z, [i, i * 2, i * 0.7], [1.25, 0.75, 1]);
-    const runt = (antal: number, r: number, s: number) => Array.from({ length: antal }, (_, i) => { const a = (i / antal) * 2 * P + slump(i, 3) * 1.4; return klump(Math.cos(a) * r * (0.86 + slump(i) * 0.34), 0.04, Math.sin(a) * r * (0.86 + slump(i) * 0.34), s * (0.5 + slump(i, 8) * 0.8), i); });
-    const kulle = new THREE.LatheGeometry([[0.001, 0.52], [0.18, 0.5], [0.4, 0.4], [0.62, 0.25], [0.82, 0.1], [1, -0.03]].map(([x, y]) => new THREE.Vector2(x * R, y)).reverse(), 26), kp = kulle.attributes.position;
-    for (let i = 0; i < kp.count; i++) {
-      const x = kp.getX(i), z = kp.getZ(i), a = Math.atan2(z, x), u = 1 + 0.12 * Math.sin(a * 2 + 1) + 0.07 * Math.sin(a * 5);
-      kp.setXYZ(i, x * u, kp.getY(i) * (0.82 + 0.36 * brus(x * 3 + 5, 1, z * 3)), z * u);
-    }
-    kulle.computeVertexNormals();
-    const hog = konturform(ihop([farga(kulle, (x, y, z) => (y > 0.36 ? LJUS : brus(x * 5, y * 5, z * 5) > 0.6 ? '#6f4527' : '#855630')), ...runt(5, R * 0.95, 0.13), klump(0.35, 0.36, 0.25, 0.11, 3), klump(-0.4, 0.3, 0.3, 0.09, 2), ...[0.4, 2.2, 4.4].flatMap((a, i) => [-1, 0, 1].map((k) => pa(stra(0.34 + slump(i, k) * 0.2, k * 0.12, STRAN[i], 0.045), Math.cos(a) * R * 1.02 + k * 0.07, 0, Math.sin(a) * R * 1.02)))]));
-    const hal = konturform(ihop([pa(cyl(R * 0.72, R * 0.72, 0.03, '#3d2413', 20), 0, 0.03, 0), pa(ring(R * 0.8, 0.17, MORK).rotateX(P / 2), 0, 0.03, 0, [0, 0, 0], [1, 0.8, 1]), ...runt(13, R * 1.02, 0.17)]));
-    const [hogar, halen] = [hog, hal].map((f) => {
-      const m = new THREE.InstancedMesh(f, malat, n), k = new THREE.InstancedMesh(f, kontur(0.04), n);
-      k.instanceMatrix = m.instanceMatrix;
-      m.receiveShadow = true;
-      m.frustumCulled = k.frustumCulled = false;
-      const g = new THREE.Group();
-      g.add(m, k);
-      this.rot.add(g);
-      return { m, k, g, antal: 0 };
-    });
-    const d = new THREE.Object3D(), storlek = jord.map((j) => (j.klar ? 0 : 1)), ringar = jord.map((j) => this.ring(R + 0.42, 'alla', 'flera', j.x, 0.06, j.z, INST.handling.tag));
-    this.uppdatera.push((t, dt) => {
-      // Bara de högar och hål som är i närheten ritas.
-      const zMitt = (this.v.hundar[0].z + this.v.hundar[1].z) / 2, lagg = (q: typeof hogar) => (d.updateMatrix(), q.m.setMatrixAt(q.antal++, d.matrix));
-      hogar.antal = halen.antal = 0;
-      jord.forEach((j, i) => {
-        ringar[i].rita(t, dt, { visa: !j.klar && this.lockar(j.x, j.z, 8), nara: this.lockar(j.x, j.z, R + 1.1), fyllt: j.tag });
-        storlek[i] += ((j.klar ? 0 : 1 - j.tag * 0.2) - storlek[i]) * Math.min(1, dt * 12);
-        d.position.set(j.x, 0, j.z);
-        d.rotation.set(0, i * 1.7, this.ruska(j, t) * 0.7);
-        d.scale.set(1 + (1 - storlek[i]) * 0.12, Math.max(0.001, storlek[i]), 1 + (1 - storlek[i]) * 0.12);
-        if (j.z - zMitt > 20 || zMitt - j.z > 62) return;
-        if (storlek[i] > 0.03) lagg(hogar);
-        d.rotation.z = 0;
-        d.scale.setScalar(1 - Math.min(1, storlek[i] * 1.6));
-        if (d.scale.x > 0) lagg(halen);
-      });
-      for (const q of [hogar, halen]) {
-        q.m.count = q.k.count = q.antal;
-        q.g.visible = q.antal > 0;
-        q.m.instanceMatrix.needsUpdate = true;
-      }
     });
   }
 

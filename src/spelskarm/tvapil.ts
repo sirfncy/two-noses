@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { pilform, Visare } from './pilar';
 import { VEMFARG } from './ringar';
 
-/** En pil för vem som helst av hundarna: blå till vänster och gul till höger, som ringarna. */
+/** En pil för något som kräver båda hundarna: blå till vänster och gul till höger, som ringarna. */
 export function tvapil() {
   const q = new Visare('skall'), pil = q.g.children[0] as THREE.Mesh, hel = pilform('skall', 1.15), g = hel.index ? hel.toNonIndexed() : hel, p = g.attributes.position, c = g.attributes.color, bla = new THREE.Color(VEMFARG.skall), gul = new THREE.Color(VEMFARG.klibb), P: number[] = [...p.array], C: number[] = [...c.array];
   for (let i = 0; i < p.count; i += 3) {

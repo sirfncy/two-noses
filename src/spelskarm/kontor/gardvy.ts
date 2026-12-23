@@ -107,7 +107,8 @@ export function garden({ vy, pensel, k, stor }: Scen): Del {
   const [bx, bz] = KOPIATOR.knapp;
   lagg(vy, [cyl(0.42, 0.5, 0.86, '#f4f1ea', 24)], bx + 0.98, 0.43, bz, { kant: 0.045 });
   const halv = (f: string, s: number) => pa(farga(new THREE.CylinderGeometry(0.33, 0.35, 0.14, 24, 1, false, s, P), f), 0, 0.07, 0), knapp = lagg(vy, [halv(VEMFARG.skall, P), halv(VEMFARG.klibb, 0), pa(cyl(0.1, 0.1, 0.02, '#fff6e2', 14), 0, 0.15, 0), ...[0, 1, 2, 3].map((i) => pa(cyl(0.05, 0.05, 0.02, '#fff6e2', 10), sin(i * 0.62 - 0.93) * 0.2, 0.15, -cos(i * 0.62 - 0.93) * 0.2))], bx + 0.98, 0.86, bz, { kant: 0.035 });
-  const ringK = vy.ring(0.9, 'alla', 'klick', bx, 0.05, bz), ringG = vy.ring(0.95, 'alla', 'klick', KOPIATOR.upp[0], 0.05, KOPIATOR.upp[1]);
+  // Den ena lägger sig på glaset och den andra trycker, så ringen runt knappen har färgen på den som inte ligger där.
+  const ringK = (['skall', 'klibb'] as const).map((vem) => vy.ring(0.9, vem, 'klick', bx, 0.05, bz)), ringG = vy.ring(0.95, 'alla', 'klick', KOPIATOR.upp[0], 0.05, KOPIATOR.upp[1]);
   // Bilderna: de glider ut på brickan, seglar ner och lägger sig i en solfjäder på golvet.
   const mat = malatMaterial('kopior', 'diffuseColor.rgb=texture2D(kopior,vKo).rgb;', { huvud: 'uniform sampler2D kopior;varying vec2 vKo;\n', uniformer: { kopior: { value: kopiebild() } }, horn: ['varying vec2 vKo;\n', 'vKo=uv;'] });
   mat.side = THREE.DoubleSide;
@@ -161,7 +162,7 @@ export function garden({ vy, pensel, k, stor }: Scen): Del {
     (svep.material as THREE.MeshBasicMaterial).opacity = pa_ * 0.95;
     (sken.material as THREE.ShaderMaterial).uniforms.s.value = pa_;
     knapp.position.y = 0.86 - (tryck < 0.16 ? 0.07 : 0);
-    ringK.rita(t, dt, { visa: h.pagglas >= 0, nara: H.some((q) => Math.hypot(q.x - bx, q.z - bz) < 1.1) });
+    ringK.forEach((r, i) => r.rita(t, dt, { visa: h.pagglas === 1 - i, nara: Math.hypot(H[i].x - bx, H[i].z - bz) < 1.1 }));
     ringG.rita(t, dt, { visa: h.pagglas < 0 && vy.lockar(...KOPIATOR.upp, 5), nara: H.some((q) => Math.hypot(q.x - KOPIATOR.upp[0], q.z - KOPIATOR.upp[1]) < 1.2) });
     if (h.kopior.length && (visade < 0 || h.kopierar < visade - 1e-3)) { const p = blad[puffar++ % 6]; p.sedan = 0; p.m.geometry = former[h.kopior[h.kopior.length - 1] === stor ? 1 : 0]; }
     visade = h.kopior.length ? h.kopierar : -1;

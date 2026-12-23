@@ -25,6 +25,8 @@ export interface Tillagg {
   runt?(): [number, number, number][];
   /** Står det en vägg här för hunden? Datorns hund letar sig annars rakt igenom den när den går runt något. */
   vagg?(i: 0 | 1, x: number, z: number): boolean;
+  /** En plats som hunden inte kan ta sig ifrån på egen hand, även om vännen kan det. Säger var en bubbla ska lämna den i stället. */
+  utanfor?(i: 0 | 1, p: { x: number; y: number; z: number }): [x: number, y: number, z: number] | null;
   /** Finns godiset eller guldbenet med det numret än? Falskt för det som ligger inlåst eller kommer senare. Då syns det inte och går inte att ta. */
   finns?(vad: 'godis' | 'ben', nr: number): boolean;
   /** Ligger saken i slutet framme? Falskt så länge den är gömd, som under snö. */

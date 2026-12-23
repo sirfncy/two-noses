@@ -7,7 +7,7 @@ Samarbetsspel i 3D för två. Spelskärmen är en dator eller tv, telefonerna ä
 ## Regler som alltid gäller (MANUS: "Regler som alltid gäller")
 
 - Varje hinder kräver båda hundarna. Ingen väntar mer än 10 sekunder. Ingen kan förlora.
-- Allt viktigt går att förstå utan att läsa. Färgen visar vem: blått är Echo och gult är Kåda, och båda färgerna i var sin halva betyder att vem som helst kan. Inga ikoner för hundarna (beslutat 22 december 2026, ersätter vågen och droppen i manuset). Byt inte de två färgerna, de går att skilja åt även för den som är färgblind.
+- Allt viktigt går att förstå utan att läsa. Färgen visar vem: blått är Echo och gult är Kåda, och båda färgerna i var sin halva betyder att båda behövs. Det som en hund klarar ensam får därför aldrig visa båda färgerna. Inga ikoner för hundarna (beslutat 22 december 2026, ersätter vågen och droppen i manuset). Byt inte de två färgerna, de går att skilja åt även för den som är färgblind.
 - Text på spelskärmen är minst 40 px vid 1080p. Inget blinkar snabbare än 3 gånger per sekund.
 - Gratis hela vägen: inga konton, köp eller betaltjänster. Inget hämtas från andra sajter under spel. Nya bibliotek skrivs in i `LICENSER.md`.
 - Bygg nya världar med grå klossar först. En etapp i taget.
@@ -47,6 +47,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - PeerJS `reliable: false` skickar ändå om paket. Därför finns en egen snabb kanal i `lank.ts`.
 - Rapiers karaktärskontroll tappar hela steg om hunden trycks nedåt på marken. Se `varld.ts`.
 - Knappen är en handlingsknapp: `Varld.handling()` avgör vad den gör där hunden står (gräva vid en jordhög, rulla sig i lera, annars förmågan). Nya handlingar läggs till där. Bilden på telefonen byts aldrig, spelarna tittar på tv:n. Lägg inga högar eller pölar nära ett pussel, det testas.
+- Jordhögarna med ben i och den stora moroten är två halvor (`tag` har ett tal för varje hund): Echo gräver bort den vänstra och Kåda den högra, och först när båda är borta lossnar benet. Den som är klar med sin får tillbaka sin vanliga knapp, så att den kan ropa på vännen. Datorns hund kommer när vännen har börjat gräva, men börjar aldrig själv (`hjalpGrava` i `kompis.ts`). Bilden är `benhogar.ts`, och `halvhog()` ger en halva. `tester/jordhogar.test.ts` provar varje hög i spelet.
 - Det som går att använda ska röra sig lite när en hund som kan använda det är nära: `lockar()` i `varldsvy.ts`.
 - Ordningen på godiset i en bana får inte ändras, sparningen pekar ut det med nummer. Det ligger en vattenskål per ö, aldrig fler. Ändras skålarna behövs en ny version av sparningen, se `GAMLA_SKALAR` i `sparning.ts`.
 - En vattenskål börjar gälla först när en hund har gått ända fram till den (`dricka` i `varld.ts`, `INST.skal`). Då dricker den av sig själv på en halv sekund, och det räcker att en av dem gör det. Allt som ska göras före skålen räknas då som löst (`lostaFore`). Ställ den bredvid stigen med fritt runt om, 2,5–3 m från mitten. Datorns hund dricker med spelaren (`torstig` i `kompis.ts`). Den lilla hunden når inte från marken, utan ställer sig med baktassarna på marken och framtassarna på kanten (`MOT_KANTEN` i `hund.ts`). Ändras skålens mått måste vinklarna räknas om.
@@ -75,6 +76,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Det som hör till gården (`gard`) ligger alltid utanför banan, det testas. Där går ingen in.
 - Den som knuffar hoppar aldrig av sig själv, och en kompis som redan står vid sitt mål går inte runt en häck.
 - Ingen kan fastna, det testas i `tester/fastnar.test.ts`. Går det att ta sig förbi ett hinder på egen hand behöver momentet `fel`, som svarar om en hund står på fel sida och inte kan ta sig tillbaka. Efter tre sekunder hämtar en bubbla den till vännen (`pavagen` i `varld.ts`, tiderna i `INST.bubbla`). Datorns hund ber själv om bubblan när den har kört fast (`hamtas` i `styrning.ts`).
+- En bubbla får aldrig lämna någon där den inte kommer därifrån. In i ett bo (`bo()` i `delar.ts`) kommer bara den lilla, så är vännen därinne landar den storas bubbla utanför hålet. Har ett kapitel fler sådana platser säger `utanfor` i `tillagg.ts` var bubblan ska lämna den i stället.
 - Spelar någon ensam (`Varld.ensam`) styr den humlan åt alla håll. Är de två styr de var sitt håll.
 - Den som knuffar rakt nog hålls mitt bakom saken (`knuff` i `varld.ts`), annars glider man av den runda formen.
 - Skall och klibb når lika långt: `INST.forma.radie`. Vågen på marken visar exakt den räckvidden.

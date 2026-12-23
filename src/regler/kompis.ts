@@ -1,5 +1,5 @@
 import { INST } from '../installningar';
-import { BO, drickplats, SKAL, skalX, type Mal, type Moment } from './bana';
+import { BO, bon, drickplats, iBoet, SKAL, skalX, type Mal, type Moment } from './bana';
 import type { MaskinLage } from './maskiner';
 import type { Styrning } from './styrning';
 import type { Varld } from './varld';
@@ -143,17 +143,12 @@ export class Kompis {
     return Math.abs(jag.x - plats) < 0.2 || (z - jag.z) * hall < 0.5 ? { x: plats, z: z + hall * (fore + 0.6), nara: 0.1 } : { x: plats, z: z - hall * fore, nara: 0.1 };
   }
 
-  /** Bona som bara den lilla kommer in i. Hålet är en smal öppning på framsidan. */
-  private bon(v: Varld) {
-    return v.bana.block.filter((b) => b.typ === 'hal' && b.topp < 4 && b.d < 1);
-  }
-  private iBoet = (p: { x: number; z: number }, h: { x: number; z: number }) => Math.hypot(p.x - h.x, p.z - h.z + BO.r) < BO.r + 0.05;
   /** In i och ut ur ett bo genom hålet. Den stora väntar utanför. */
   private genomHalet<T extends { x: number; z: number }>(v: Varld, i: 0 | 1, mal: T): T | { x: number; z: number; nara: number } {
-    const jag = v.hundar[i], h = this.bon(v).find((b) => this.iBoet(jag, b) !== this.iBoet(mal, b));
+    const jag = v.hundar[i], h = bon(v.bana).find((b) => iBoet(jag, b) !== iBoet(mal, b));
     if (!h) return mal;
     const rakt = Math.abs(jag.x - h.x) < 0.16, fore = { x: h.x, z: h.z + 1.3, nara: 0.1 }, inne = { x: h.x, z: h.z - 1.1, nara: 0.1 };
-    if (this.iBoet(jag, h)) return rakt ? fore : inne;
+    if (iBoet(jag, h)) return rakt ? fore : inne;
     if (v.typer[i].storlek === 'stor') return { ...fore, z: h.z + 1.8, nara: 0.5 };
     // Bakom boet: gå runt på den sida som är närmast banans mitt.
     const sida = h.x + (h.x > 0 ? -3.2 : 3.2), iDorren = Math.abs(jag.x - h.x) < 0.7 && jag.z > h.z - 0.5;
@@ -166,8 +161,8 @@ export class Kompis {
   private forbi<T extends { x: number; z: number }>(v: Varld, i: 0 | 1, mal: T): T | { x: number; z: number; nara: number } {
     // På marken är morötterna i vägen. Uppe på dem är de en trappa.
     const jag = v.hundar[i], hoga: [number, number, number][] = jag.y < 0.4 ? v.morotter.filter((q) => q.vuxen > 0 || q.m.hur === 'grav').map((q) => [q.m.x, q.m.z, q.m.r]) : [];
-    const bon = this.bon(v).filter((b) => !this.iBoet(jag, b) && !this.iBoet(mal, b)).map((b): [number, number, number] => [b.x, b.z - BO.r, BO.r + BO.tjock / 2]);
-    const hinder = [...v.runt(), ...hoga, ...bon].flatMap(([x, z, r]): [number, number, number][] => {
+    const runda = bon(v.bana).filter((b) => !iBoet(jag, b) && !iBoet(mal, b)).map((b): [number, number, number] => [b.x, b.z - BO.r, BO.r + BO.tjock / 2]);
+    const hinder = [...v.runt(), ...hoga, ...runda].flatMap(([x, z, r]): [number, number, number][] => {
       const R = r + v.typer[i].kropp.radie + 0.2;
       // Det den ska fram till är inte i vägen, och står den redan tätt intill får den gå därifrån.
       return Math.hypot(mal.x - x, mal.z - z) < R ? [] : [[x, z, Math.min(R, Math.hypot(jag.x - x, jag.z - z) - 0.05)]];
@@ -270,17 +265,21 @@ export class Kompis {
     return s;
   }
 
-  /** Gräver vännen? Då hjälper den till, men den börjar aldrig själv. */
+  /** Hur många tag vännen hade tagit när den började gå, och hur länge den har varit på väg till en hög. */
+  private settGrav = 0;
+  private gravVag = 0;
+  /** Har vännen börjat gräva? Då kommer den och gräver sin halva på en gång, men den börjar aldrig själv. */
   private hjalpGrava(v: Varld, i: 0 | 1, s: Styrning): boolean {
-    const jag = v.hundar[i], van = v.hundar[i ? 0 : 1];
-    const hogar = [...v.jord.filter((j) => !j.klar && j.tag > 0), ...v.morotter.filter((q) => q.tag > 0 && q.vuxen < 1).map((q) => q.m)];
-    const jord = hogar.find((j) => Math.hypot(j.x - van.x, j.z - van.z) < K.gravNara && Math.hypot(j.x - jag.x, j.z - jag.z) < K.gravLangst);
-    if (!jord) return false;
-    const gor = v.handling(i), dit = this.forbi(v, i, { x: jord.x, z: jord.z }), x = dit.x - jag.x, z = dit.z - jag.z, l = Math.hypot(x, z) || 1;
+    const d = i ? 0 : 1, van = v.hundar[d], H = INST.handling;
+    if (van.antalGrav !== this.settGrav) (this.settGrav = van.antalGrav), (this.gravVag = 0);
+    const hogar = [...v.jord.filter((j) => !j.klar).map((j) => ({ x: j.x, z: j.z, tag: j.tag, antal: H.tag })), ...v.morotter.filter((q) => q.vuxen < 1).map((q) => ({ x: q.m.x, z: q.m.z, tag: q.tag, antal: H.morotTag }))];
+    const hog = hogar.find((q) => q.tag[d] > 0 && q.tag[i] < q.antal && Math.hypot(q.x - van.x, q.z - van.z) < (q.tag[d] < q.antal ? K.gravNara : K.gravKvar));
+    if (!hog || this.gravVag > steg(K.gravGerSig)) return false;
+    const gor = v.handling(i);
     this.lugn = 0;
-    if (gor.typ !== 'grav' || gor.x !== jord.x || gor.z !== jord.z) {
-      s.x = x / l;
-      s.z = z / l;
+    if (gor.typ !== 'grav' || gor.x !== hog.x || gor.z !== hog.z) {
+      this.gravVag++;
+      this.gor(v, i, { x: hog.x + (i ? 0.6 : -0.6), z: hog.z, nara: 0.1 }, s);
     } else if (this.grav-- <= 0) {
       s.formaga = 1;
       this.grav = steg(K.gravPaus);

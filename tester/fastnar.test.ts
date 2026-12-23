@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest';
 import { INST } from '../src/installningar';
-import { lostaFore, type Bana } from '../src/regler/bana';
+import { BO, bon, iBoet, lostaFore, type Bana } from '../src/regler/bana';
 import { Kompis } from '../src/regler/kompis';
 import { STILLA } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
-import { kapitel } from '../src/varldar';
+import { KAPITEL, kapitel } from '../src/varldar';
 import { spelare, stall } from './spela';
 
 /** Ingen får bli fast, hur tokigt de än har sprungit. Här ställs hundarna där det har gått snett, och sedan ska det gå att spela vidare. */
@@ -99,4 +99,36 @@ test('är vännen ute på blommorna bärs den som står fast tillbaka till land'
   expect(Math.hypot(v.hundar[1].x - 2, v.hundar[1].z + 35)).toBeLessThan(1);
   // Echo står kvar och väntar.
   expect(v.hundar[0].z).toBeCloseTo(b3.b.z, 0);
+});
+
+test('ett bo släpper bara in den lilla: är vännen därinne landar den storas bubbla utanför, och hamnar den ändå inne hämtas den ut', async () => {
+  for (const bana of KAPITEL) for (const hal of bon(bana)) {
+    const { skapa, vidSkal } = spelare(bana), skal = bana.skalar.reduce((b, s, n) => (s.z > hal.z ? n : b), 0), har = { bana: bana.id, hal: [hal.x, hal.z] };
+    const v = await skapa(vidSkal(skal, lostaFore(bana, skal))), kvar = (sek: number, hamtas = false) => { for (let t = 0; t < sek; t += INST.steg) v.steg([STILLA, { ...STILLA, hamtas: hamtas && t < 0.5 }]); };
+    const ute = () => ({ ...har, inne: iBoet(v.hundar[1], hal), bubbla: v.hundar[1].bubbla, paMarken: v.hundar[1].paMarken, nara: Math.hypot(v.hundar[1].x - hal.x, v.hundar[1].z - hal.z) < 2.2 }), ska = { ...har, inne: false, bubbla: 0, paMarken: true, nara: true };
+    // Den lilla letar godis därinne, och den stora blir hämtad.
+    stall(v, 0, hal.x, hal.z - BO.r - 0.4);
+    stall(v, 1, hal.x + (hal.x > 0 ? -5 : 5), hal.z + 3);
+    kvar(6, true);
+    expect({ ...ute(), liten: iBoet(v.hundar[0], hal) }).toEqual({ ...ska, liten: true });
+    // Den stora har på något vis hamnat inne, med vännen intill eller ute på banan.
+    for (const x of [hal.x + 0.7, 0]) {
+      stall(v, 0, x, x ? hal.z - BO.r - 0.5 : hal.z + 6);
+      stall(v, 1, hal.x - (x ? 0.7 : 0), hal.z - BO.r);
+      kvar(INST.bubbla.hamtar + 6);
+      expect({ ...ute(), vannen: x }).toEqual({ ...ska, vannen: x });
+    }
+  }
+});
+
+test('den stora hämtas aldrig dit där bara den lilla kommer därifrån', async () => {
+  // Fickan bland rötterna i Bokskogen, och den höga stjärnan på Norrskensfjället.
+  for (const [id, x, y, z, skal] of [['bokskogen', -11.6, 0, -252.6, 2], ['norrskensfjallet', -8.5, 19.8, -198.9, 2]] as const) {
+    const bana = kapitel(id)!, { skapa, vidSkal } = spelare(bana), v = await skapa(vidSkal(skal, lostaFore(bana, skal)));
+    stall(v, 0, x, z, y);
+    for (let t = 0; t < 7; t += INST.steg) v.steg([STILLA, { ...STILLA, hamtas: t < 0.5 }]);
+    const [a, b] = v.hundar;
+    expect({ id, kvar: Math.hypot(a.x - x, a.z - z) < 1, inne: Math.hypot(b.x - x, b.z - z) < 4.4 && b.y > y - 1 && (id !== 'bokskogen' || b.x < -7.4), framme: b.z < bana.skalar[skal].z - 12, bubbla: b.bubbla, paMarken: b.paMarken })
+      .toEqual({ id, kvar: true, inne: false, framme: true, bubbla: 0, paMarken: true });
+  }
 });

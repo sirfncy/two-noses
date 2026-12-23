@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { INST } from '../../installningar';
 import { DORR } from '../../regler/kontor/dorren';
 import { KORG } from '../../regler/kontor/gomt';
 import { RINGKLOCKA } from '../../regler/kontor/hyss';
@@ -197,15 +198,18 @@ function receptionen({ vy, pensel, k }: Scen): Del {
   const visare = [[0.7, 0.06, 1], [0.48, 0.09, 1 / 12]].map(([l, t, fart]) => { const m = new THREE.Mesh(ihop([pa(brada(0.05, l, t, K.rod), 0, l / 2, 0), boll(0.09, K.rod, 8)]), malat); m.position.x = -0.2; urtavla.add(m); return { m, fart }; });
   // Ringklockan på disken.
   const kl = lagg(vy, ihop([pa(skiva(0.5, 0.12, K.mork), 0, 0, 0), pa(farga(new THREE.SphereGeometry(0.42, 24, 10, 0, P * 2, 0, P / 2), K.gul), 0, 0.12, 0), pa(cyl(0.05, 0.05, 0.16, K.metall, 8), 0, 0.6, 0), pa(boll(0.11, K.rod, 12), 0, 0.68, 0, [0, 0, 0], [1, 0.6, 1])]), RINGKLOCKA.x, topp + 0.03, RINGKLOCKA.z - 0.1, { kant: 0.035 });
-  const ringa = vy.ring(0.95, 'alla', 'klick', RINGKLOCKA.x, 0.05, RINGKLOCKA.z + 1.25);
+  const ringa = vy.ring(0.95, 'alla', 'flera', RINGKLOCKA.x, 0.05, RINGKLOCKA.z + 1.25, 2);
+  let gatt = 0;
   return { rita(_b, t, dt) {
     if (!nara(vy, -13, -44)) return;
-    for (const { m, fart } of visare) m.rotation.x = -t * fart * 0.35;
-    const s = k.hyss.pling, d = darr(s, 30, 4);
+    // Ringer klockan på disken rusar visarna runt av förskräckelse.
+    const s = k.hyss.pling, tr = k.hyss.tryckt, fyllt = ([0, 1] as const).map((i) => +(tr[i] < INST.kontor.hyss.klocka || s < 1.2)) as [number, number], d = darr(s, 30, 4) + 0.35 * (darr(tr[0], 30, 7) + darr(tr[1], 30, 7));
+    gatt += dt * (0.35 + 34 * mjuk(s, 0, 0.25) * (1 - mjuk(s, 0.7, 2.6)));
+    for (const { m, fart } of visare) m.rotation.x = -gatt * fart;
     kl.scale.set(1 + d * 0.12, 1 - d * 0.26, 1 + d * 0.12);
     kl.rotation.z = darr(s, 41, 3) * 0.12;
     const naraKl = vy.lockar(RINGKLOCKA.x, RINGKLOCKA.z + 1.2, 1.5);
-    ringa.rita(t, dt, { visa: vy.lockar(RINGKLOCKA.x, RINGKLOCKA.z + 1.2, 5), nara: naraKl });
+    ringa.rita(t, dt, { visa: vy.lockar(RINGKLOCKA.x, RINGKLOCKA.z + 1.2, 5), nara: naraKl, fyllt });
   }, handelse(vy_, h) {
     if (h.typ !== 'kontor:pling') return;
     const v = vy_.varld;

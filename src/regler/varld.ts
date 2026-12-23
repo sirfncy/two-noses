@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { INST } from '../installningar';
 import { yta } from '../varldar/yta';
-import { JORD, SKAL, skalX, kant, kanter, lostaFore, type Bana, type Block, type Blomma, type Moment, type Morot, type Port, type Skal, type Tung } from './bana';
+import { bon, iBoet, JORD, SKAL, skalX, kant, kanter, lostaFore, type Bana, type Block, type Blomma, type Moment, type Morot, type Port, type Skal, type Tung } from './bana';
 import { Fallet, Rullmark, type Lada, type Rundel } from './bumling';
 import { MaskinLage, PROPP, SLAG, type MaskinHandelse } from './maskiner';
 import { SnigelLage } from './snigel';
@@ -101,12 +101,12 @@ export interface BlommaLage { b: Blomma; kvar: number; haller: boolean; dx: numb
 /** grodTid räknar ner till grodans nästa hopp, när någon har skällt på den. */
 export interface TungLage { t: Tung; x: number; z: number; f: number; klar: boolean; knuffas: boolean; grodTid: number | null; /** Hur långt båten har åkt, från 0 till 1. */ over: number; vx: number; vz: number; /** Hur långt stenen har rullat sedan den senast dunsade. */ rullat: number; /** Rullade i vattnet. */ borta: boolean; /** På väg över kanten och ner på botten. */ fallet: Fallet | null; sparr: Lada[]; /** Så många steg har den fallit, se `FALL`. */ fall: number; /** Farten när den glider av sig själv. */ fart: number; /** Den har hittat platsen där den passar. */ last: boolean; /** Den som bor i skalet. */ snigel: SnigelLage | null }
 export interface PortLage { p: Port; oppen: boolean; last: boolean; tryckt: boolean }
-/** En jordhög med ett ben i. tid räknar ner medan benet flyger upp. */
-export interface JordLage { godis: number; x: number; z: number; tag: number; tid: number; klar: boolean }
+/** En jordhög med ett ben i. Hundarna gräver var sin halva, den lilla till vänster och den stora till höger, och tag räknar vars och ens tag. tid räknar ner medan benet flyger upp. */
+export interface JordLage { godis: number; x: number; z: number; tag: [number, number]; tid: number; klar: boolean }
 /** Vad handlingsknappen gör just nu. */
 export type Handling = { typ: 'formaga' | 'rulla' } | { typ: 'stigpa'; id: string } | { typ: 'egen'; id: string } | { typ: 'grav'; x: number; z: number; jord?: JordLage; morot?: MorotLage; propp?: MaskinLage };
-/** tag räknar tagen när den grävs fram. */
-export interface MorotLage { m: Morot; vuxen: number; tag: number }
+/** tag räknar vars och ens tag när den grävs fram. */
+export interface MorotLage { m: Morot; vuxen: number; tag: [number, number] }
 /** Så hög är jordhögen över moroten som ska grävas fram. */
 export const MOROTHOG = 0.5;
 /** En hoppsvamp kastar mjukare än ett vanligt hopp, så att man hinner styra. */
@@ -167,7 +167,7 @@ export class Varld {
   private broForm: (Fast | null)[];
   private portForm: Fast[];
   private morotForm: Fast[];
-  private jordForm: Fast[];
+  private jordForm: Fast[][];
   private vippForm: Fast[];
   private maskinForm: Fast[][];
   private maskinBro: (Fast | null)[];
@@ -256,15 +256,15 @@ export class Varld {
     this.portar = bana.portar.map((p, i) => ({ p, oppen: losta.has(`port${i}`), last: losta.has(`port${i}`), tryckt: false }));
     this.portForm = bana.portar.map((p) => block(p.block));
     this.portar.forEach((p, i) => this.portForm[i].form.setEnabled(!p.oppen));
-    this.morotter = (bana.kanna?.morotter ?? []).map((m, i) => ({ m, vuxen: losta.has(`morot${i}`) ? 1 : 0, tag: 0 }));
+    this.morotter = (bana.kanna?.morotter ?? []).map((m, i) => ({ m, vuxen: losta.has(`morot${i}`) ? 1 : 0, tag: [0, 0] }));
     this.morotForm = this.morotter.map((q) => rund(q.m.x, this.morottopp(q), q.m.z, q.m.r, q.m.topp, q.vuxen >= 1 || q.m.hur === 'grav'));
     if (bana.humla) Object.assign(this.humla, { x: bana.humla.x, y: bana.humla.y, z: bana.humla.z });
     this.avslojat = bana.godis.map(() => 0);
     sparat?.godis.forEach((g) => g < bana.godis.length && this.godis.add(g));
     sparat?.ben.forEach((g) => g < bana.ben.length && this.ben.add(g));
     // Ett ben som redan är taget har lämnat ett hål efter sig.
-    this.jord = bana.godis.flatMap((g, n) => (g.jord ? [{ godis: n, x: g.x, z: g.z, tag: 0, tid: 0, klar: this.godis.has(n) }] : []));
-    this.jordForm = this.jord.map((j) => rund(j.x, JORD.hojd, j.z, JORD.r * 0.75, JORD.hojd, !j.klar));
+    this.jord = bana.godis.flatMap((g, n) => (g.jord ? [{ godis: n, x: g.x, z: g.z, tag: [0, 0], tid: 0, klar: this.godis.has(n) }] : []));
+    this.jordForm = this.jord.map((j) => [-1, 1].map((sida) => rund(j.x + sida * JORD.r * 0.4, JORD.hojd, j.z, JORD.r * 0.5, JORD.hojd, !j.klar)));
     this.skal = klam(sparat?.skal ?? 0, 0, Math.max(0, bana.skalar.length - 1));
     // Efter humlans resa står den kvar där den landade.
     if (losta.has('humla') && bana.humla) Object.assign(this.humla, { framme: true, x: 4, y: 0.4, z: bana.humla.slut - 2 });
@@ -454,21 +454,22 @@ export class Varld {
     }
   }
 
-  /** Knappen känner av var hunden står: gräver vid en jordhög, hoppar upp på en maskin, rullar sig i leran och använder annars förmågan. */
+  /** Knappen känner av var hunden står: gräver vid en jordhög, hoppar upp på en maskin, rullar sig i leran och använder annars förmågan. Den som har grävt klart sin halva använder förmågan igen, så att den lilla kan skälla på sin vän. */
   handling(i: 0 | 1): Handling {
     const h = this.hundar[i];
     if (h.ombord || h.bubbla > 0 || !h.paMarken) return { typ: 'formaga' };
     const egen = this.egna.handling?.(h, i);
     if (egen) return egen;
-    const avst = (q: { x: number; z: number }) => Math.hypot(q.x - h.x, q.z - h.z), inom = this.typer[i].kropp.radie + 0.35;
-    // På den stora högen sist i kanalen har var och en sina egna tag. Den går att gräva i även uppifrån.
+    const avst = (q: { x: number; z: number }) => Math.hypot(q.x - h.x, q.z - h.z), inom = this.typer[i].kropp.radie + 0.35, H = INST.handling;
+    // I allt som går att gräva i har var och en sina egna tag. Högen sist i kanalen går att gräva i även uppifrån.
     const propp = this.maskiner.find(({ klar, propp, m }) => klar && propp[i] > 0 && avst({ x: m.propp![0], z: m.propp![1] }) < PROPP.r + inom);
     if (propp) return { typ: 'grav', x: propp.m.propp![0], z: propp.m.propp![1], propp };
-    if (h.y > 0.6) return { typ: 'formaga' };
-    const jord = this.jord.find((j) => !j.klar && avst(j) < JORD.r + inom);
-    if (jord) return { typ: 'grav', x: jord.x, z: jord.z, jord };
-    const morot = this.morotter.find((q) => q.m.hur === 'grav' && q.vuxen < 1 && avst(q.m) < q.m.r + inom);
+    // Moroten lyfter den som står på den lite för varje tag, och den ska kunna gräva vidare där uppe.
+    const morot = this.morotter.find((q) => q.m.hur === 'grav' && q.vuxen < 1 && q.tag[i] < H.morotTag && avst(q.m) < q.m.r + inom && h.y < this.morottopp(q) + 0.2);
     if (morot) return { typ: 'grav', x: morot.m.x, z: morot.m.z, morot };
+    if (h.y > 0.6) return { typ: 'formaga' };
+    const jord = this.jord.find((j) => !j.klar && j.tag[i] < H.tag && avst(j) < JORD.r + inom);
+    if (jord) return { typ: 'grav', x: jord.x, z: jord.z, jord };
     const id = this.uppPa(h, i);
     if (id) return { typ: 'stigpa', id };
     return { typ: this.bana.hyss.some((q) => q.typ === 'pol' && avst(q) < q.r) ? 'rulla' : 'formaga' };
@@ -505,7 +506,7 @@ export class Varld {
     const sprut = (r: number) => { const f = Math.max(0, avst - r) / (avst || 1); this.hand('grav', h.x + dx * f, h.y + 0.2, h.z + dz * f, i); };
     if (gor.morot) {
       sprut(gor.morot.m.r * 0.85);
-      return this.lossa(gor.morot);
+      return this.lossa(gor.morot, i as 0 | 1);
     }
     if (gor.propp) {
       sprut(PROPP.r * 0.75);
@@ -515,11 +516,13 @@ export class Varld {
       return;
     }
     if (!j) return;
-    this.hand('grav', j.x, h.y, j.z, i);
-    if (++j.tag < H.tag) return;
+    this.hand('grav', j.x + (i ? 0.4 : -0.4), h.y, j.z, i);
+    if (++j.tag[i as 0 | 1] < H.tag) return;
+    // Hundens egen halva är borta. Benet sitter fast under vännens halva tills den också är det.
+    this.jordForm[this.jord.indexOf(j)][i].form.setEnabled(false);
+    if (j.tag.some((n) => n < H.tag)) return;
     j.klar = true;
     j.tid = H.fyndTid;
-    this.jordForm[this.jord.indexOf(j)].form.setEnabled(false);
     this.hand('fynd', j.x, 0, j.z, i);
   }
 
@@ -833,21 +836,31 @@ export class Varld {
   /** Hur länge var och en har varit på fel sida om något, och om en bubbla är på väg med den till vännen. */
   private vilse = [0, 0];
   private hamtas = [false, false];
-  /** Har någon hamnat där den inte kan ta sig tillbaka själv? Vad som är fel säger momentet. */
+  /** Har någon hamnat där den inte kan ta sig tillbaka själv? Vad som är fel säger momentet, och den stora får aldrig bli kvar inne i ett bo. */
   private pavagen() {
     const VAR = 12;
     if (this.stegNr % VAR) return;
     const fel = this.moment()?.fel, ar = this.hundar.map((h, i) => !!fel && !h.ombord && !h.bubbla && fel(this, i as 0 | 1));
     this.hundar.forEach((h, i) => {
-      this.vilse[i] = ar[i] && !ar[i ? 0 : 1] ? this.vilse[i] + DT * VAR : 0;
+      this.vilse[i] = (ar[i] && !ar[i ? 0 : 1]) || (!h.ombord && !h.bubbla && this.utanfor(h, i)) ? this.vilse[i] + DT * VAR : 0;
       if (this.vilse[i] >= INST.bubbla.hamtar && this.hamtaTill(h, i)) this.vilse[i] = 0;
     });
   }
+  /** Är platsen inne i ett bo, där den stora inte kommer ut genom hålet, eller på något annat ställe som bara vännen tar sig ifrån? Då är det här utanför. */
+  private utanfor(p: { x: number; y: number; z: number }, i: number): [number, number, number] | null {
+    const egen = this.egna.utanfor?.(i as 0 | 1, p);
+    if (egen) return egen;
+    const hal = this.typer[i].storlek === 'stor' && bon(this.bana).find((q) => iBoet(p, q));
+    return hal ? [hal.x, 0, hal.z + 1.4] : null;
+  }
   /** En bubbla hämtar hunden till vännen, en bit bort. Är vännen inte på fast mark bärs den tillbaka till land i stället. */
   private hamtaTill(h: HundLage, i: number): boolean {
-    const van = this.hundar[i ? 0 : 1], [x, y, z] = this.inre[i ? 0 : 1].trygg, [ex, , ez] = this.inre[i].trygg;
-    if (h.ombord || van.ombord || h.bubbla || van.bubbla) return false;
-    if (Math.hypot(x - van.x, z - van.z) > 3) {
+    const van = this.hundar[i ? 0 : 1], [x, y, z] = this.inre[i ? 0 : 1].trygg, [ex, , ez] = this.inre[i].trygg, instangd = this.utanfor(h, i), ute = instangd ?? this.utanfor(van, i);
+    if (h.ombord || h.bubbla || (!instangd && (van.ombord || van.bubbla))) return false;
+    if (ute) {
+      if (!instangd && Math.hypot(ute[0] - h.x, ute[2] - h.z) < 3) return false;
+      this.inre[i].trygg = ute;
+    } else if (Math.hypot(x - van.x, z - van.z) > 3) {
       if (Math.hypot(ex - h.x, ez - h.z) < 2) return false;
     } else {
       if (Math.hypot(x - h.x, z - h.z) < 3) return false;
@@ -1173,10 +1186,11 @@ export class Varld {
     });
     if (till >= 1) this.hand(q.m.hur === 'grav' ? 'skott' : 'morot', q.m.x, q.m.topp, q.m.z);
   }
-  /** Ett tag till: moroten lossnar lite mer för varje, och till sist skjuter den upp ur jorden. */
-  private lossa(q: MorotLage) {
-    q.tag++;
-    this.vaxer(q, q.tag < INST.handling.morotTag ? (q.tag / INST.handling.morotTag) * 0.42 : 1);
+  /** Ett tag till: moroten lossnar lite mer för varje, och när båda har grävt sin halva skjuter den upp ur jorden. */
+  private lossa(q: MorotLage, i: 0 | 1) {
+    const { morotTag } = INST.handling;
+    q.tag[i]++;
+    this.vaxer(q, q.tag.some((n) => n < morotTag) ? ((q.tag[0] + q.tag[1]) / (2 * morotTag)) * 0.42 : 1);
   }
   private vattnet() {
     const k = this.bana.kanna, l = this.kanna;

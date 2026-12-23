@@ -1,3 +1,4 @@
+import { INST } from '../installningar';
 import { tomBana, type Godis, type Mal, type Moment } from '../regler/bana';
 import type { Varld } from '../regler/varld';
 import { blomvag, bo, BREDD, hack, HYLLA, hylla, knuffa, mark, over, rad, rundel, vid, type H } from './delar';
@@ -124,12 +125,13 @@ const moment: Moment[] = [
     return { id: 'svampen', scen: 2, z: SVAMP.z, klar: (v: Varld) => over(v, GRASMUR - 0.8), skall: over_(-1), klibb: over_(1) };
   })(),
   (() => {
-    // Var och en vattnar sin egen morot från sin egen platta, och den sista gräver de fram tillsammans.
-    const min = (vem: 'liten' | 'stor', sida: number) => (v: Varld): Mal => {
+    // Var och en vattnar sin egen morot från sin egen platta, och den sista gräver de fram tillsammans, var sin halva.
+    const min = (vem: 'liten' | 'stor', sida: number) => (v: Varld, i: H): Mal => {
       const p = PLATTOR.find((q) => q.vem === vem)!, van = v.hundar[v.typer[0].storlek === vem ? 1 : 0], egen = v.morotter.find((q) => q.m.hur === vem)!, sist = v.morotter.find((q) => q.m.hur === 'grav')!;
       // Står vännen på plattan händer ingenting, så då är det bara att vänta bredvid.
       if (egen.vuxen < 1) return Math.hypot(van.x - p.x, van.z - p.z) < p.r + 0.3 ? { x: p.x + sida * 2.4, z: p.z + 1.2 } : { x: p.x, z: p.z, nara: 0.4 };
-      return sist.vuxen < 1 ? { x: sist.m.x + sida * 1.1, z: sist.m.z + 1.45, gor: 'skall', nara: 0.4 } : { x: -2.6, z: -167.6 };
+      if (sist.vuxen >= 1) return { x: -2.6, z: -167.6 };
+      return { x: sist.m.x + sida * 1.05, z: sist.m.z + 1.42, gor: sist.tag[i] < INST.handling.morotTag ? 'skall' : undefined, nara: 0.28 };
     };
     return { id: 'morotterna', scen: 2, z: -169, klar: (v: Varld) => v.morotter.every((m) => m.vuxen >= 1), skall: min('liten', -1), klibb: min('stor', 1) };
   })(),

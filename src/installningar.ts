@@ -154,9 +154,10 @@ export const INST = {
   skarpa: { steg: [1, 0.8, 0.64], trog: 21, mat: 1500, paus: 120, hjalper: 0.93, minst: 760 },
   /** Handlingsknappen vid en jordhög och i en lerpöl. */
   handling: {
-    tag: 3, // så många tag tar det att gräva upp en hög, tillsammans
-    morotTag: 6, // och så många för den stora moroten
-    proppTag: 4, // så många tag har var och en på jordhögen som stänger kanalen
+    /** Så många tag har var och en på en jordhög med ett ben, på den stora moroten och på högen som stänger kanalen. Ingen kan ta vännens. */
+    tag: 2,
+    morotTag: 3,
+    proppTag: 4,
     gravTid: 0.4, // s som hunden står still för varje tag
     rullTid: 1.7, // s som hunden rullar runt i leran
     fyndTid: 0.55, // s som fyndet flyger upp innan det går att ta
@@ -217,8 +218,9 @@ export const INST = {
     gorPlats: 1.1,
     harmaHopp: 0.25,
     harmaFormaga: 0.5,
-    gravNara: 4, // m, så nära vännens jordhög den hjälper till
-    gravLangst: 12, // m, längre än så springer den inte för att gräva
+    gravNara: 4, // m, så nära jordhögen ska vännen vara för att den ska komma och gräva sin halva …
+    gravKvar: 14, // … och så långt bort får vännen gå när dess egen halva är klar
+    gravGerSig: 12, // s som den försöker komma fram till en hög innan den ger sig, tills vännen gräver igen
     gravPaus: 0.9,
     hyssEfter: 5,
     hyssTid: 2.2,
@@ -266,7 +268,8 @@ export const INST = {
     /** När pärmarna och böckerna landar efter skallet, hur fort vagnen rullar, och hur länge den står kvar innan den rullar ut igen. */
     trappa: { /** När varje steg landar, i sekunder efter skallet. */ faller: { parmar: [0.7, 1.05], bocker: [0.8], overst: [0.95, 1.35] }, vagnFart: 3.2, vantar: 2.6, /** Så länge lamporna tänds efter ylet. */ tands: 3.6 },
     /** Hur fort man vrider sig på kopiatorn, och hur fort robotdammsugaren kör. */
-    hyss: { vrid: 3, damm: 1.7 },
+    /** Hur fort den på glaset vrider sig, dammsugarens fart, och så länge väntar ringklockan på den andra hundens tryck, i sekunder. */
+    hyss: { vrid: 3, damm: 1.7, klocka: 5 },
   },
   yta: { bredd: 20, djup: 12 }, // m
   spak: { radie: 56, dodzon: 0.14 }, // radie i css-pixlar

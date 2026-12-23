@@ -4,7 +4,7 @@ import { BRUS, cyl, dimma, farga, ihop, pa } from './former';
 /**
  * Ringarna runt det som går att göra något med. De skiljer sig åt på hur man ska trycka:
  * hall = en hel, tjock ring. klick = en tunn ring som krymper till, som ett tryck. flera = en bit för varje tryck, som fylls i.
- * Färgen visar vem: hundens egen, eller bådas i var sin halva när det inte spelar någon roll vem.
+ * Färgen visar vem: hundens egen, eller bådas i var sin halva när båda behövs.
  */
 export type Vem = 'skall' | 'klibb' | 'alla';
 export type Tryck = 'hall' | 'klick' | 'flera';
@@ -108,7 +108,7 @@ void main(){
   }
 }
 
-/** En tass i hundens färg: ställ dig här. Tårna pekar bort från kameran. Spelar det ingen roll vem är ena halvan blå och den andra gul. */
+/** En tass i hundens färg: ställ dig här. Tårna pekar bort från kameran. Behövs båda är ena halvan blå och den andra gul. */
 export function tassmarke(vem: Vem, s = 1) {
   const [vanster, hoger] = halvor(vem), del: THREE.BufferGeometry[] = [];
   for (const [x, z, r] of [[0, 0.13, 0.19], [-0.26, -0.05, 0.08], [-0.1, -0.21, 0.09], [0.1, -0.21, 0.09], [0.26, -0.05, 0.08]]) {

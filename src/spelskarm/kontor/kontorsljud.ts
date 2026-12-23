@@ -88,6 +88,8 @@ export const LJUD: Record<string, (h: Pick<Handelse, 'nr' | 'z'>, liten: boolean
   persienn: (h) => ({ in: [['persienn', 0.5, 0, { fart: h.nr ? 1.08 : 0.92 }]], annars: () => [0, 0.05, 0.1, 0.15, 0.2, 0.25].forEach((om) => brus(0.03, 2800, 0.25, om)), ton: () => (h.nr ? sinus(330, 494, 0.3, 0.12) : sinus(440, 294, 0.3, 0.1)) }),
   parmut: (h) => ({ in: [['svep', 0.3, 0, { fart: 0.6 }], ['bok', 0.55, 0.12, { fart: h.nr ? 0.8 : 0.9 }]], annars: () => ljud.duns(0.35), ton: () => (h.nr ? sinus(262, 392, 0.24, 0.13) : sinus(330, 247, 0.24, 0.1)) }),
   // ---------- Hyssen ----------
+  // Ringklockan: ett litet pling var, i var sin ton, och när båda har tryckt klingar den ut.
+  plinga: (_, liten) => ({ in: [['ding', 0.34, 0, { nr: 1, fart: liten ? 1.56 : 1.17, slump: 0.01, langd: 0.5 }]], annars: () => sinus(liten ? 1640 : 1230, liten ? 1636 : 1226, 0.3, 0.1), ton: () => knack(liten ? 1047 : 784, 0, 0.1) }),
   pling: () => ({ in: [['ding', 0.85, 0, { nr: 1, fart: 0.78, slump: 0.01 }]], annars: () => sinus(820, 818, 1.2, 0.2), ton: () => (sinus(1640, 1636, 0.9, 0.05), sinus(410, 409, 1.1, 0.08)) }),
   nix: () => ({ in: [['klick', 0.3]], ton: nekad }),
   // Ljuset sveper fram och tillbaka under glaset, och så kommer kopian ut.

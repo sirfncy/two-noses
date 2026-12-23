@@ -8,10 +8,11 @@ const Y = INST.kontor.hyss;
 export const RINGKLOCKA = { x: 6.4, z: -21.4 } as const, KOPIATOR = { x: 9.8, z: -222.4, glas: [9.8, 1.15, -222.4] as [number, number, number], upp: [8.1, -219.6] as P2, knapp: [6.9, -223.4] as P2 } as const;
 export const DAMMSUGARE = { x: -4, z: -226.5, r: 1.05, topp: 0.42, x0: -6, x1: 4.4, z0: -219.5, z1: -229.6 } as const;
 
-/** Sådant som bara är för skojs skull. Kopiatorn går bara att använda ihop. */
+/** Sådant som bara är för skojs skull. Kopiatorn och ringklockan går bara att använda ihop. */
 export class Hyssen implements Del {
-  /** Sekunder sedan klockan ringde. */
+  /** Sekunder sedan klockan ringde, och sedan var och en tryckte på den. Den ringer på riktigt först när båda har tryckt. */
   pling = 99;
+  readonly tryckt: [number, number] = [99, 99];
   /** Vem som ligger på glaset, eller −1, sekunder sedan den kopierade, och bilderna som har kommit ut. */
   pagglas: -1 | I = -1;
   /** Så länge den har legat där, i sekunder. */
@@ -31,7 +32,13 @@ export class Hyssen implements Del {
   }
   gor(h: HundLage, i: I, id: string) {
     const { bygg, bagar } = this.r;
-    if (id === 'klockan') (this.pling = 0), bygg.hand('kontor:pling', RINGKLOCKA.x, 2.4, RINGKLOCKA.z, i);
+    if (id === 'klockan') {
+      this.tryckt[i] = 0;
+      if (this.tryckt[i ? 0 : 1] > Y.klocka) return bygg.hand('kontor:plinga', RINGKLOCKA.x, 2.4, RINGKLOCKA.z, i);
+      this.tryckt.fill(99);
+      this.pling = 0;
+      bygg.hand('kontor:pling', RINGKLOCKA.x, 2.4, RINGKLOCKA.z, i);
+    }
     if (id === 'glaset') {
       bygg.hand('kontor:upp', h.x, 1, h.z, i);
       bagar.starta(i, KOPIATOR.glas, 0.36, 0.7, { vinkel: 0.6, klart: () => { this.pagglas = i; this.r.v.hundar[i].ombord = 'kopiatorn'; } });
@@ -53,17 +60,29 @@ export class Hyssen implements Del {
     if (s.hopp > 0 || s.formaga > 0 || s.z > 0.7) (this.pagglas = -1), (h.ombord = ''), this.r.bagar.starta(i, [KOPIATOR.upp[0], 0, KOPIATOR.upp[1] + 0.4], 0.3, 0.4);
     return true;
   }
-  /** Ligger spelaren på glaset trycker datorns hund på knappen. Ligger den själv där kliver den ner när vännen har gått eller när den har tröttnat. */
+  /** Går dit, och runt det som står i vägen. */
+  private mot(i: I, x: number, z: number, s: Styrning): Styrning {
+    const { v } = this.r, h = v.hundar[i], till = v.egna.vag?.(i, { x, z }) ?? { x, z }, d = avst(h, till.x, till.z) || 1;
+    return { ...s, x: (till.x - h.x) / d, z: (till.z - h.z) / d };
+  }
+  /** Har spelaren tryckt på klockan gör datorns hund det också. Ligger spelaren på glaset trycker den på knappen. Ligger den själv där kliver den ner när vännen har gått eller när den har tröttnat. */
   kompis(i: I, s: Styrning, ledare: boolean): Styrning | null {
+    if (!ledare && this.tryckt[i ? 0 : 1] < Y.klocka && this.tryckt[i] > Y.klocka) {
+      const h = this.r.v.hundar[i], x = RINGKLOCKA.x - 0.5, z = RINGKLOCKA.z + 1.5, d = avst(h, x, z);
+      if (d < 9 && h.y < 0.7) return d > 0.6 ? this.mot(i, x, z, s) : { ...s, formaga: 1 };
+    }
     if (this.pagglas < 0) return null;
     const h = this.r.v.hundar[i], van = this.r.v.hundar[i ? 0 : 1], [x, z] = KOPIATOR.knapp, d = avst(h, x, z);
     if (this.pagglas === i) return ledare || this.legat > (avst(van, x, z) < 4 ? 8 : 1.5) ? { ...s, hopp: 1 } : s;
-    if (ledare || d > 14 || h.y > 0.7) return null;
-    if (d > 0.8) return { ...s, x: (x - h.x) / d, z: (z - h.z) / d };
+    // Även uppifrån kopiatorns kant, för där hamnar den lätt när den följer efter vännen upp.
+    if (ledare || d > 14 || h.y > 1.6) return null;
+    if (d > 0.8) return this.mot(i, x, z, s);
     return this.kopierar > 2.4 ? { ...s, formaga: 1 } : s;
   }
   steg() {
     this.pling += DT;
+    this.tryckt[0] += DT;
+    this.tryckt[1] += DT;
     this.kopierar += DT;
     this.legat = this.pagglas < 0 ? 0 : this.legat + DT;
     this.dammsug();

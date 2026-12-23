@@ -12,8 +12,8 @@ import type { Snorok } from './fjallhund';
 import { driva, granbarr, gransno, slata, svarva } from './fjallvaxt';
 import { boll, cyl, farga, ihop, kantad, kontur, konturform, pa, piller, prick, ring, ror, sak, slump } from './former';
 import { klotfalt, nat, type P3 } from './mjuk';
+import { Visare } from './pilar';
 import { VEMFARG } from './ringar';
-import { tvapil } from './tvapil';
 import { paSno } from './fjalltecken';
 import type { Varldsvy } from './varldsvy';
 
@@ -123,7 +123,7 @@ export class Snovy {
   private gubbe: { g: THREE.Group; kropp: THREE.Object3D; huvud: THREE.Group; bar: THREE.Object3D; svans: THREE.Object3D; hog: THREE.Object3D };
   private ripor: (ReturnType<typeof ripa> & { hopp: number })[];
   private ringar;
-  private pil = tvapil();
+  private pil = new Visare('skall');
 
   constructor(private vy: Varldsvy, kall: Kallpensel, private klumpar: Klumpar, private rok: Snorok) {
     const f = (this.f = vy.v.egna as Fjallet), { slunga, snogubbe: s } = FJALL, r = FJALL.ras[0], b = r.bro, golv = b.topp - b.h;
@@ -142,12 +142,12 @@ export class Snovy {
     kall.lagg(mz, farga(pa(cyl(0.25, 0.34, 1.5, '#8a5a3c', 16), mx, my + 0.72, mz), (px, y, pz) => bland('#6e4531', '#a8714c', 0.35 + 0.5 * Math.sin(Math.atan2(px - mx, pz - mz) * 11 + y * 2.4) + (y - my) * 0.2)), pa(svarva([[0.001, 0.26], [0.2, 0.22], [0.36, 0.06], [0.33, -0.06], [0.001, -0.05]], '#ffffff', 18), mx, my + 1.47, mz), pa(driva(0.95, 0.2, 0.9, 12), mx, my, mz), ...[0.42, 0.53].map((y) => pa(ring(0.33, 0.05, '#e63f52'), mx, my + y, mz, [P / 2, 0.05, 0])));
     vy.grepp.set(slunga.id, () => ({ p: [mx, my + 0.62, mz], r: 0.34, ut: 0.72 }));
 
-    // Snöbollen, med ett band av prickar i bådas färger.
+    // Snöbollen, med ett band av prickar i färgen på den som svingas upp till den.
     const klot = new THREE.SphereGeometry(1, 26, 18).toNonIndexed(), p = klot.attributes.position;
     for (let i = 0; i < p.count; i++) { const [a, c, d] = [p.getX(i), p.getY(i), p.getZ(i)], k = 0.95 + brus(a * 2.1, c * 2.1, d * 2.1) * 0.11; p.setXYZ(i, a * k, c * k, d * k); }
     klot.computeVertexNormals();
     const sno = farga(slata(klot), (a, c, d) => { const n = brus(a * 3.1 + 5, c * 3.1, d * 3.1); return n > 0.63 ? SNO.skugga : n > 0.52 ? SNO.mellan : '#ffffff'; });
-    const prickar = Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * 2 * P, n = new V3(0, Math.sin(a), Math.cos(a)); return prick(n.clone().multiplyScalar(0.985), n, 0.115, i < 7 ? VEMFARG.skall : VEMFARG.klibb, 9); });
+    const prickar = Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * 2 * P, n = new V3(0, Math.sin(a), Math.cos(a)); return prick(n.clone().multiplyScalar(0.985), n, 0.115, VEMFARG.skall, 9); });
     this.boll = new THREE.Group();
     this.boll.add(avsno(sno, 0.05), sak(ihop(prickar.map((q) => kantad(q, 1))), 0.02));
     vy.lagg(this.boll, 0, 0, slunga.as[2]);

@@ -459,6 +459,11 @@ export class Skogen implements Tillagg {
     const nara = foremal.filter(([, z, , topp]) => topp > 0.3 && Math.min(Math.abs(z - a.z), Math.abs(z - b.z)) < 14).map(([x, z, r]): [number, number, number] => [x, z, r]);
     return [...runt, ...nara, ...(this.paraply.oppen < 0.5 ? [[p.x, p.z, p.r] as [number, number, number]] : []), ...(this.uggla.lage === 'hemma' ? [] : [[u.x, u.z, u.r] as [number, number, number]])];
   }
+  /** Den stora får inte plats i hålet till fickan bland rötterna, så den kan inte hämtas dit in. */
+  utanfor(i: H, p: { x: number; z: number }): [number, number, number] | null {
+    const { x, z, d, dorr } = this.d.ficka;
+    return this.v.typer[i].storlek === 'stor' && p.x < dorr && p.x > x - 3.6 && Math.abs(p.z - z) < d ? [dorr + 1.9, 0, z] : null;
+  }
 
   // ---------- Hundarna ----------
   handling(h: HundLage, i: H): Extract<Handling, { typ: 'egen' }> | null {

@@ -194,6 +194,11 @@ export class Fjallet implements Tillagg {
   grepp() {
     return [...this.rep.grepp(), ...this.sken.grepp(), ...this.propp.grepp(), ...this.slunga.grepp()];
   }
+  /** Till den höga stjärnan går bara ljuset som den stora håller i. Hämtades den dit skulle ingen av dem komma ner. */
+  utanfor(i: 0 | 1, p: { x: number; y: number; z: number }): [number, number, number] | null {
+    const q = this.v.typer[i].formaga === 'klibb' && this.plan.bagar.find(({ vagar }) => { const slut = vagar[1]?.at(-1); return slut && p.y > slut[1] - 1 && Math.hypot(p.x - slut[0], p.z - slut[2]) < 4.4; });
+    return q ? [q.knut[0], q.knut[1], q.knut[2] + 1.7] : null;
+  }
   /** På blank is tar det tid att få fart, och den som släpper spaken glider långt. Den som bromsar eller svänger får bättre fäste, annars går det inte att styra. */
   fotfaste(h: HundLage, i: 0 | 1) {
     if (this.flackar.nu[i]) return N.flack.fotfaste;

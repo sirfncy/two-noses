@@ -198,48 +198,6 @@ test('båda hundarna kan springa upp på vattenskålen och över den', async () 
   }
 });
 
-/** En hund vid den första jordhögen, resten av världen orörd. */
-const vidHogen = async (i: 0 | 1) => {
-  const v = await skapa();
-  v.auto[0] = v.auto[1] = false;
-  const j = v.jord.find((q) => q.z > -20)!, styr = (s: Styrning) => v.steg(i ? [STILLA, s] : [s, STILLA]);
-  for (let n = 0; n < 300 && v.handling(i).typ !== 'grav'; n++) styr(mot(v, i, j.x, j.z));
-  return { v, j, styr };
-};
-test('handlingsknappen gräver vid en jordhög och använder förmågan annars', async () => {
-  for (const i of [0, 1] as const) {
-    const start = await skapa();
-    expect(start.handling(i).typ).toBe('formaga');
-    const { v, j, styr } = await vidHogen(i), h = v.hundar[i];
-    expect(v.handling(i).typ).toBe('grav');
-    const paus = Math.round(INST.handling.gravTid / INST.steg) + 2;
-    for (let tag = 1; tag <= INST.handling.tag; tag++) {
-      expect(v.godis.has(j.godis)).toBe(false);
-      styr({ ...STILLA, formaga: 1, hallerFormaga: true });
-      expect({ tag: j.tag, grav: h.antalGrav, formaga: h.antalFormaga, haller: h.hallerFormaga }).toEqual({ tag, grav: tag, formaga: 0, haller: false });
-      for (let n = 0; n < paus; n++) styr(STILLA);
-    }
-    // Benet flyger upp och landar hos hunden. Sedan är knappen som vanligt igen.
-    for (let n = 0; n < 60; n++) styr(mot(v, i, j.x, j.z));
-    expect({ klar: j.klar, taget: v.godis.has(j.godis), gor: v.handling(i).typ }).toEqual({ klar: true, taget: true, gor: 'formaga' });
-    styr({ ...STILLA, formaga: 1 });
-    expect(h.antalFormaga).toBe(1);
-    // Högen är uppgrävd även efter att man har sparat och börjat igen.
-    const igen = await skapa(v.sparning());
-    expect(igen.jord.find((q) => q.godis === j.godis)!.klar).toBe(true);
-  }
-});
-test('kompisen hjälper till att gräva men börjar aldrig själv', async () => {
-  for (const i of [0, 1] as const) {
-    const { v, j } = await vidHogen(i), k = new Kompis(), d: 0 | 1 = i ? 0 : 1;
-    const steg = (s: Styrning) => { const a = k.las(v, d); v.steg(i ? [a, s] : [s, a]); };
-    for (let n = 0; n < 400; n++) steg(STILLA);
-    expect({ tag: j.tag, grav: v.hundar[d].antalGrav }).toEqual({ tag: 0, grav: 0 });
-    steg({ ...STILLA, formaga: 1 });
-    for (let n = 0; n < 400 && !j.klar; n++) steg(STILLA);
-    expect({ klar: j.klar, grav: v.hundar[d].antalGrav }).toEqual({ klar: true, grav: INST.handling.tag - 1 });
-  }
-});
 test('i lerpölen rullar sig hunden i stället', async () => {
   const p = tradgarden.hyss.filter((h) => h.typ === 'pol')[1], v = await skapa(vidSkal(4, ['droppe', 'snigel', 'arta', 'port0', 'kruka']));
   v.auto[0] = v.auto[1] = false;
@@ -408,12 +366,12 @@ test('varje hund vattnar sin egen morot från sin egen platta, och den sista gr�
   expect(vuxna()).toEqual([true, false, false]);
   hall([-2, -166], [S.x, S.z]);
   expect(vuxna()).toEqual([true, true, false]);
-  // Den tredje lossnar lite för varje tag och skjuter upp till sist, hur många som än gräver.
+  // Den tredje lossnar lite för varje tag och skjuter upp först när båda har grävt sin halva.
   const m = k.morotter[2], q = v.morotter[2], hojder: number[] = [];
   hall([m.x - 1.1, m.z + 1.5], [m.x + 1.1, m.z + 1.5]);
-  for (let tag = 0; tag < H.morotTag; tag++) {
-    const i = (tag % 2) as 0 | 1;
-    expect(v.handling(i).typ).toBe('grav');
+  for (let tag = 0; tag < 2 * H.morotTag; tag++) {
+    const i = (tag < H.morotTag ? 0 : 1) as 0 | 1;
+    expect([v.handling(i).typ, vuxna()[2]]).toEqual(['grav', false]);
     const s = [STILLA, STILLA];
     s[i] = { ...STILLA, formaga: 1 };
     v.steg([s[0], s[1]]);
@@ -429,7 +387,7 @@ test('den som står på högen när moroten skjuter upp åker med upp', async ()
   v.auto[0] = v.auto[1] = false;
   stall(v, 0, m.x, m.z, 0.55);
   stall(v, 1, m.x, m.z + 1.8);
-  for (let n = 0; n < 60 * 8 && v.morotter[2].vuxen < 1; n++) v.steg([STILLA, { ...STILLA, formaga: n % 30 ? 0 : 1 }]);
+  for (let n = 0; n < 60 * 8 && v.morotter[2].vuxen < 1; n++) v.steg([{ ...STILLA, formaga: n % 30 === 15 ? 1 : 0 }, { ...STILLA, formaga: n % 30 ? 0 : 1 }]);
   for (let n = 0; n < 90; n++) v.steg([STILLA, STILLA]);
   expect({ paMarken: v.hundar[0].paMarken, y: +v.hundar[0].y.toFixed(1) }).toEqual({ paMarken: true, y: 3.1 });
 });
