@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { farga } from './former';
-import { tassmarke, type Vem } from './ringar';
+import { type Ring, tassmarke, type Vem } from './ringar';
 import type { Varldsvy } from './varldsvy';
 
 type P2 = [number, number];
@@ -56,4 +56,24 @@ export class Golvram {
     this.m.visible = this.syns > 0.03;
     (this.m.material as THREE.MeshBasicMaterial).opacity = this.syns * (0.72 + 0.2 * Math.sin(t * 2.2));
   }
+}
+
+/** En ring som ligger på snö. Den vita kanten syns inte där, så ringen får en mjuk blå skugga under sig. De bitar som ännu är tomma är också ljusa, och under dem ligger ett band i hundens färg. */
+export function paSno(q: Ring) {
+  const u = (q.g.material as THREE.ShaderMaterial).uniforms, s = u.R.value * 2.8 + 1.6;
+  const skugga = new THREE.Mesh(new THREE.PlaneGeometry(s, s).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { fv: u.fv, fh: u.fh, R: u.R, hur: u.hur, puls: u.puls, haller: u.haller, syns: u.syns, dn: u.dn, dl: u.dl },
+    vertexShader: 'varying vec2 vP;varying float vD;void main(){vP=position.xz;vec4 mv=modelViewMatrix*vec4(position,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}',
+    fragmentShader: `uniform vec3 fv,fh;uniform float R,hur,puls,haller,syns,dn,dl;varying vec2 vP;varying float vD;
+void main(){
+  float r=length(vP),R1=R*(1.-.14*puls*step(hur,1.5)-.05*haller);
+  float a=.5*(1.-smoothstep(.06,.42,abs(r-R1)))+.13*(1.-smoothstep(R1-.2,R1+.2,r));
+  vec4 c=mix(vec4(.05,.15,.42,a),vec4(mix(fv,fh,smoothstep(-.04,.04,vP.x)),.94),step(1.5,hur)*(1.-smoothstep(.2,.225,abs(r-R))));
+  gl_FragColor=vec4(c.rgb,c.a*syns*(1.-smoothstep(dn,dl,vD)));
+  #include <colorspace_fragment>
+}`,
+  }));
+  skugga.position.y = -0.012;
+  q.g.add(skugga);
+  return q;
 }

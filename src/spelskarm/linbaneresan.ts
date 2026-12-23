@@ -354,7 +354,7 @@ export class Linbaneresan implements Resa {
   private ljuden(t: number) {
     const [liten, stor] = this.hundar, sista = t > BILD.framme - 0.6 ? 0.4 : 1;
     // Vinden, och linbanan som surrar och tickar.
-    runt('miljo-vind', (0.16 + 0.2 * mjuk(t, 7, 10) + 0.16 * mjuk(t, 13.4, 14.4) * (1 - mjuk(t, 14.8, 16))) * sista);
+    runt('miljo-vind', (0.12 + 0.1 * mjuk(t, 7, 10) + 0.08 * mjuk(t, 13.4, 14.4) * (1 - mjuk(t, 14.8, 16))) * sista);
     runt('surr', (0.05 + 0.05 * mjuk(t, 6.5, 9)) * (1 - 0.6 * mjuk(t, 9, 10)) * sista, 0.6 + 0.25 * mjuk(t, 6.5, 9.4));
     this.en('vissling', 1.75, () => ljud.vissling(0, 0.8));
     this.en('skall1', 3.3, () => (ljud.skall(true), liten.ror.skall()));

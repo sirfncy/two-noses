@@ -13,6 +13,7 @@ import { Visare } from './pilar';
 import { tassmarke } from './ringar';
 import { Slang } from './slang';
 import type { Varldsvy } from './varldsvy';
+import { paSno } from './fjalltecken';
 import type { Klot } from '../karaktarer/typ';
 
 /**
@@ -115,7 +116,7 @@ export class Repvy {
       const varst = [vy.bitar.at(-1)!, vy.bitar.at(-2)!];
       varst.forEach((q) => (q.z = kz));
       // Ringen, tassen och pilen.
-      const hall = vy.ring(0.95, 'klibb', 'hall', x, y + 0.05, z), fran = p.sving!.fran, marke = (s: number) => { const m = new THREE.Mesh(tassmarke('skall', s), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); m.renderOrder = 1; return m; };
+      const hall = paSno(vy.ring(0.95, 'klibb', 'hall', x, y + 0.05, z)), fran = p.sving!.fran, marke = (s: number) => { const m = new THREE.Mesh(tassmarke('skall', s), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); m.renderOrder = 1; return m; };
       const tass = marke(1.15), tass2 = p.hiss ? marke(1.15) : null, pil = new Visare('skall');
       vy.lagg(tass, fran[0] - 0.4, fran[1] + 0.04, fran[2]);
       if (tass2) vy.lagg(tass2, p.hiss!.x0 + 0.1, 5.12, -71), (tass2.rotation.z = -0.26);

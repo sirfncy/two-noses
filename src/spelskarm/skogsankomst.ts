@@ -240,9 +240,9 @@ export class Skogsankomst implements Framkomst {
     this.en('hoar', GOMMER, () => hoar(0, 0, 0.6, 0.2, 1000));
     this.en('gny', GOMMER + 0.3, () => (gny(720), gny(660, 0.3)));
     this.en('skall', SKALL, () => (ljud.skall(true, 0, 0.55), this.skall(liten)));
-    STORA.forEach(([x, z, s, tid, ton], i) => this.en(`tand${i}`, tid, () => (glas(ton, 0, i < 3 ? 0.17 : 0.12, 1), i < 3 && tonen(130 * (1 + i * 0.12), 196, 0.4, { typ: 'sine', styrka: 0.08 }), this.stank(x, 0.86 * s, z, '#b8fff4', i < 3 ? 12 : 7, 0.045))));
+    STORA.forEach(([x, z, s, tid, ton], i) => this.en(`tand${i}`, tid, () => (spela('plopp', { styrka: i < 3 ? 0.24 : 0.16, fart: 1.2 + i * 0.12 }), glas(ton, 0, i < 3 ? 0.17 : 0.12, 1), i < 3 && tonen(130 * (1 + i * 0.12), 196, 0.4, { typ: 'sine', styrka: 0.08 }), this.stank(x, 0.86 * s, z, '#b8fff4', i < 3 ? 12 : 7, 0.045))));
     this.en('glad', FRAM + 0.95, () => (ljud.skall(false, 0, 0.5), this.skall(stor)));
     this.en('glad2', SPRINGER - 0.05, () => (ljud.skall(true, 0, 0.6), this.skall(liten)));
-    [8, 10, 12].forEach((ton, i) => this.en(`vag${i}`, 6.15 + i * 0.2, () => glas(ton, 0, 0.07, 1.2)));
+    [8, 10, 12].forEach((ton, i) => this.en(`vag${i}`, 6.15 + i * 0.2, () => (i || spela('glitter', { styrka: 0.1 }), glas(ton, 0, 0.07, 1.2))));
   }
 }

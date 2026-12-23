@@ -175,7 +175,14 @@ export class Fjallslingor {
     }
 
     // Vinden tar i och ger efter, som om den andades.
-    if (storm.value > 0.01) runt('miljo-vind', 0.13 + storm.value * (0.3 + 0.07 * Math.sin(this.tid * 1.9) + 0.05 * Math.sin(this.tid * 3.1)), 1 + storm.value * (0.14 + 0.08 * Math.sin(this.tid * 1.3)), 0.35);
+    if (storm.value > 0.01) runt('miljo-vind', 0.13 + storm.value * (0.14 + 0.035 * Math.sin(this.tid * 1.9)), 1 + storm.value * (0.16 + 0.1 * Math.sin(this.tid * 1.3)), 0.35);
+    // I byarna visslar den, två toner upp och ner.
+    if (storm.value > 0.5 && this.dags('by', 1.7, 2.9)) {
+      const [lag, hog] = [[-5, -3], [-3, -2], [-4, -2]][Math.floor(slumpa(0, 3))].map((k) => skala(k)), pan = slumpa(-0.5, 0.5);
+      spela('svep', { styrka: 0.13, fart: 0.42, pan });
+      sinus(lag, hog, 0.6, 0.028 * storm.value, 0.1);
+      sinus(hog, lag, 0.8, 0.022 * storm.value, 0.7);
+    }
 
     // Elden sprakar.
     const eld = 1 - Math.min(1, Math.hypot((a.x + o.x) / 2 - ELDEN[0], z - ELDEN[2]) / 13);

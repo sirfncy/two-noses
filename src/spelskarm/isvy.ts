@@ -8,7 +8,7 @@ import { varmtsken, type Kallpensel } from './fjall';
 import { isfargen, isgenom, KONTUR, NORR } from './fjallfarg';
 import { Narflock, type Klumpar } from './fjallflock';
 import type { Snorok } from './fjallhund';
-import { fyrkant, Golvram, Golvtass } from './fjalltecken';
+import { fyrkant, Golvram, Golvtass, paSno } from './fjalltecken';
 import { driva, istapp, klump, svarva } from './fjallvaxt';
 import { benform, BRUS, cyl, farga, glsl, hud, ihop, kontur, malat, pa, prick, ring, sak, slump, tiden } from './former';
 import type { Falt, P3 } from './mjuk';
@@ -159,7 +159,7 @@ export class Isvy {
     g.add(kork, knop, ...sprick);
     vy.rot.add(g, slang.g, ogla);
     vy.grepp.set(id, () => ({ p: [ax, ay + 0.42, az], r: 0.1, ut: 0.34 }));
-    return { g, slang, ogla, sprick, tid: sprick.map(() => 9), fram, hall: vy.ring(0.95, 'klibb', 'hall', ax, ay + 0.05, az + 0.9), skall: vy.ring(1.05, 'skall', 'flera', mx + 2.4, my - 1.25, mz + 2.4, slag), bak: new V3(ax, ay + 0.1, az), framre: new V3(mx, my + 0.1, mz + fram), brast: this.f.propp.ut > 0, lyft: 0 };
+    return { g, slang, ogla, sprick, tid: sprick.map(() => 9), fram, hall: paSno(vy.ring(0.95, 'klibb', 'hall', ax, ay + 0.05, az + 0.9)), skall: paSno(vy.ring(1.05, 'skall', 'flera', mx + 2.4, my - 1.25, mz + 2.4, slag)), bak: new V3(ax, ay + 0.1, az), framre: new V3(mx, my + 0.1, mz + fram), brast: this.f.propp.ut > 0, lyft: 0 };
   }
 
   handelse(h: Handelse) {
