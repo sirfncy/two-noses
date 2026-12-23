@@ -7,18 +7,19 @@ import { brus, ljud, tonen } from './ljud';
 type Typ = Handelse['typ'];
 /** En klocka av ljus: en ren ton och två svaga övertoner som dör ut snabbare. */
 const klocka = (hz: number, styrka: number, om = 0, langd = 0.9) => {
-  tonen(hz, hz, langd, { typ: 'sine', styrka, om });
-  tonen(hz * 2.76, hz * 2.75, langd * 0.45, { typ: 'sine', styrka: styrka * 0.22, om });
-  tonen(hz * 5.4, hz * 5.38, langd * 0.2, { typ: 'sine', styrka: styrka * 0.09, om });
+  tonen(hz, hz, langd, { typ: 'sine', styrka, om, ren: true });
+  tonen(hz * 2.76, hz * 2.75, langd * 0.45, { typ: 'sine', styrka: styrka * 0.22, om, ren: true });
+  tonen(hz * 5.4, hz * 5.38, langd * 0.2, { typ: 'sine', styrka: styrka * 0.09, om, ren: true });
 };
 const klockor = (hz: number[], styrka: number, om = 0, mellan = 0.1, langd = 0.9) => hz.forEach((q, i) => klocka(q, styrka, om + i * mellan, langd));
 const glid = (fran: number, till: number, langd: number, styrka: number, om = 0) => tonen(fran, till, langd, { typ: 'sine', styrka, om });
 /** En mjuk duns i stoftet. */
 const mjukduns = (styrka: number, om = 0) => (glid(112, 46, 0.26, styrka, om), spela('grus', { styrka: styrka * 0.55, dovt: 620, langd: 0.35, om }) || brus(0.18, 420, styrka * 0.6, om));
-/** Stjärnans röst: en rund ton som glider, med lite andning i. */
+/** Stjärnans röst: en rund ton som glider, med lite andning i. Den ligger lite olika högt varje gång, men övertonen följer alltid med. */
 const rost = (toner: [fran: number, till: number, langd: number][], styrka: number, om = 0) => {
   let t = om;
-  for (const [a, b, l] of toner) (tonen(a, b, l, { typ: 'triangle', styrka, om: t }), tonen(a * 2, b * 2, l, { typ: 'sine', styrka: styrka * 0.35, om: t }), (t += l * 0.86));
+  const v = 0.97 + Math.random() * 0.06;
+  for (const [a, b, l] of toner) (tonen(a * v, b * v, l, { typ: 'triangle', styrka, om: t, ren: true }), tonen(a * 2 * v, b * 2 * v, l, { typ: 'sine', styrka: styrka * 0.35, om: t, ren: true }), (t += l * 0.86));
 };
 /** Melodin hem: E, G, A, G, E, D och till sist C. Stenarna som lyser spelar den först, och sedan sakerna i ringen. */
 export const MELODI = [659.3, 784, 880, 784, 659.3, 587.3, 523.3];
@@ -95,8 +96,8 @@ const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> = {
   'rymd:kassen': () => ({ in: [['glitter', 0.12]], ton: () => klockor([523.3, 784], 0.07, 0.1, 0.16, 0.9) }),
   'rymd:upp': () => ({ in: [['plopp', 0.32, 0, { fart: 0.75 }]], ton: () => glid(330, 523, 0.4, 0.06, 0.04) }),
   // Varje sak tänder sin plats med en ton, och under den ligger en lägre som gör den varm.
-  'rymd:ton': (_, nr) => ({ ton: () => { const hz = MELODI[nr % 7]; klocka(hz, 0.24, 0, 1.6); tonen(hz / 2, hz / 2, 1.3, { typ: 'triangle', styrka: 0.1 }); if (nr % 7 === 6) klockor([261.6, 329.6, 392], 0.1, 0, 0.04, 2); } }),
-  'rymd:doften': () => ({ in: [['glitter', 0.2, 0.1]], ton: () => [261.6, 329.6, 392, 523.3, 659.3].forEach((hz, i) => (tonen(hz, hz, 2.6, { typ: 'sine', styrka: 0.09, om: i * 0.12 }), tonen(hz, hz * 1.004, 2.4, { typ: 'triangle', styrka: 0.035, om: i * 0.12 }))) }),
+  'rymd:ton': (_, nr) => ({ ton: () => { const hz = MELODI[nr % 7]; klocka(hz, 0.24, 0, 1.6); tonen(hz / 2, hz / 2, 1.3, { typ: 'triangle', styrka: 0.1, ren: true }); if (nr % 7 === 6) klockor([261.6, 329.6, 392], 0.1, 0, 0.04, 2); } }),
+  'rymd:doften': () => ({ in: [['glitter', 0.2, 0.1]], ton: () => [261.6, 329.6, 392, 523.3, 659.3].forEach((hz, i) => (tonen(hz, hz, 2.6, { typ: 'sine', styrka: 0.09, om: i * 0.12, ren: true }), tonen(hz, hz * 1.004, 2.4, { typ: 'triangle', styrka: 0.035, om: i * 0.12, ren: true }))) }),
 };
 
 /** Spelar upp en händelse på månens sätt. Svarar falskt när den ska låta som i de andra kapitlen. */
@@ -121,8 +122,8 @@ export function flykten(dt: number, phi: number, om: number) {
   }
   if ((nynnTid -= dt) > 0) return;
   const hz = MELODI[nynnNr] / 2;
-  tonen(hz * 0.97, hz, 0.62, { typ: 'triangle', styrka: 0.075 });
-  tonen(hz * 1.94, hz * 2, 0.55, { typ: 'sine', styrka: 0.026, om: 0.02 });
+  tonen(hz * 0.97, hz, 0.62, { typ: 'triangle', styrka: 0.075, ren: true });
+  tonen(hz * 1.94, hz * 2, 0.55, { typ: 'sine', styrka: 0.026, om: 0.02, ren: true });
   nynnTid = nynnNr === 6 ? 3.4 : 0.66;
   nynnNr = (nynnNr + 1) % 7;
 }

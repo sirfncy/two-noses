@@ -14,7 +14,7 @@ import { nat, smalt, type Falt } from './mjuk';
 import { bron, ljusstenarna, tefatet } from './overfart';
 import { planeten } from './planetvy';
 import { Raket } from './raket';
-import { Gnistor, klam, Lampa, malad, manssten, manton, mellan, mjuk, utanFot, type Man } from './rymdform';
+import { Gnistor, klam, Lampa, malad, manssten, manton, mellan, mjuk, mot, utanFot, type Man } from './rymdform';
 import { Jorden, stjarnor, stjarnstraket } from './rymdhimmel';
 import { flykten, manstass, rymdljud, snark } from './rymdljud';
 import { stjarnan } from './stjarnvy';
@@ -60,7 +60,7 @@ function kulle(r: number, h: number, nr: number): G {
   return utanFot(malad(nat(falt, [[-r * 1.75, -h - 0.6, -r * 1.75], [r * 1.75, 0.4, r * 1.75]], 0.17), (x, y, z) => { const a = hypot(x, z) / r; return manton(y > -0.2 ? (a > 0.66 ? -0.6 : 1.1) : -0.1 - (y / h) * 1.05, x, y, z, new THREE.Color()); }), -h + 0.1, -h + 1.5);
 }
 
-const vyer = new WeakMap<Varldsvy, Man>(), dofter = new WeakMap<Varldsvy, Doftvyn>(), avtryck = new WeakMap<Varldsvy, Avtryck>(), raketer = new WeakMap<Varldsvy, Raket>(), steg = new WeakMap<Varldsvy, number>();
+const vyer = new WeakMap<Varldsvy, Man>(), dofter = new WeakMap<Varldsvy, Doftvyn>(), avtryck = new WeakMap<Varldsvy, Avtryck>(), raketer = new WeakMap<Varldsvy, Raket>(), steg = new WeakMap<Varldsvy, number>(), flyter = new WeakMap<Varldsvy, [number, number]>();
 /** Muggen i den värld som byggdes senast. Den hämtas av `sak`, strax efter att marken är klar. */
 let muggen: THREE.Object3D;
 export const manen = (vy: Varldsvy) => vyer.get(vy)!;
@@ -171,12 +171,19 @@ function rita(vy: Varldsvy, bild: Bilden, t: number, dt: number) {
   ljuset(vy, bild);
   // Månen har inga moln.
   vy.fjarran.children.at(-1)!.visible = false;
+  const flyt = flyter.get(vy) ?? [0, 0];
+  flyter.set(vy, flyt);
   // Den som flyger med svansen i bandet av ljus sträcker ut benen, med rumpan före.
   bild.hundar.forEach((h, i) => {
     const l = m.r.v.hundar[i], hanger = l.ombord === 'stjarna';
     h.hallning = l.ombord === m.r.bro.d.id ? { luft: true, vy: 2.4 } : hanger ? { luft: true, vy: 0.4 } : {};
     // Den som simmar i luften eller hänger under stjärnan trampar med tassarna.
     if (hanger || m.r.simmar[i as 0 | 1]) for (const { m: ben, fram, sida } of h.f.ben) ben.rotation.x = sin(t * (hanger ? 6.5 : 15) + (sida * fram > 0 ? 0 : Math.PI) + i) * (hanger ? 0.5 : 0.85) - fram * 0.25;
+    // Öronen och svansen flyter efter. De lyfter sakta i luften och sjunker först en stund efter landningen.
+    const iLuften = hanger || !l.paMarken, n = (flyt[i] = mot(flyt[i], iLuften ? 1 : 0, dt, iLuften ? 3.4 : 1.7)), mycket = m.r.v.typer[i].storlek === 'liten' ? n : n * 0.6;
+    for (const { m: ora, sida } of h.f.oron) (ora.rotation.z += sida * mycket * (0.6 + 0.2 * sin(t * 2.7 + i * 2 + sida))), (ora.rotation.x += mycket * 0.2 * sin(t * 2.1 + i + sida * 0.8));
+    h.f.svans.rotation.y = mellan(h.f.svans.rotation.y, sin(t * 2.6 + i * 2) * 0.6, n * 0.7);
+    h.f.svans.rotation.x += n * 0.24 * sin(t * 1.9 + i);
   });
   // Skallet syns som en ring i luften, så den vanliga vågen på marken behövs inte. Över en krater finns ingen mark för någon av dem.
   bild.hundar.forEach((h, i) => { if (i === m.r.echo || m.r.planet.pa[i] || vy.v.hundar[i].ombord) h.ring.g.visible = false; if (m.r.planet.sprang[i]) h.m.visible = false; });

@@ -513,8 +513,8 @@ export class Raketresan implements Resa {
     if (this.t - vid < 0.4) f();
   }
   private ljuden(t: number) {
-    const sno = (styrka: number) => (spela('is-knak', { styrka: styrka * 0.5, dovt: 2600, fart: 0.9 }), spela('tass-sno', { styrka: styrka * 1.2, fart: 0.55 }), brus(0.25, 900, styrka * 0.5)), klocka = (h: number, s = 0.1) => (tonen(h, h, 1.1, { typ: 'sine', styrka: s }), tonen(h * 2.76, h * 2.75, 0.5, { typ: 'sine', styrka: s * 0.2 }));
-    const ackord = (toner: number[], styrka: number, takt: number, langd = 1.5) => toner.forEach((h, i) => tonen(h, h, langd, { typ: 'sine', styrka, om: i * takt }));
+    const sno = (styrka: number) => (spela('is-knak', { styrka: styrka * 0.5, dovt: 2600, fart: 0.9 }), spela('tass-sno', { styrka: styrka * 1.2, fart: 0.55 }), brus(0.25, 900, styrka * 0.5)), klocka = (h: number, s = 0.1) => (tonen(h, h, 1.1, { typ: 'sine', styrka: s, ren: true }), tonen(h * 2.76, h * 2.75, 0.5, { typ: 'sine', styrka: s * 0.2, ren: true }));
+    const ackord = (toner: number[], styrka: number, takt: number, langd = 1.5) => toner.forEach((h, i) => tonen(h, h, langd, { typ: 'sine', styrka, om: i * takt, ren: true }));
     const { topp: q, lucka: l, kabin: c, start: a, sken: n, rymd: r, mane: m } = T;
     const rad = (bild: number, ...ljuden: [string, number, () => void][]) => { for (const [namn, vid, f] of ljuden) this.en(namn, bild + vid, f); };
     rad(BILD.topp,
