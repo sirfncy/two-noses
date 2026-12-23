@@ -223,6 +223,42 @@ test('varje händelse på fjället har ett ljud, och varje inspelning finns', ()
   expect([...new Set([...ur, ...direkt])].filter((namn) => !finns.has(namn))).toEqual([]);
 });
 
+test('hyssen: snögubben byggs bara av båda, ripan flyger vidare av ett skall och istapparna spelar', async () => {
+  const { snogubbe: g, ripor, klockor } = FJALL, TRYCK: Styrning = { ...STILLA, formaga: 1 };
+  const kor = (v: Varld, sek: number, tryck: (n: number) => [Styrning, Styrning] = () => [STILLA, STILLA]) => { const typer: string[] = []; for (let n = 0; n < sek / INST.steg; n++) v.steg(tryck(n)), typer.push(...v.handelser.splice(0).map((q) => q.typ)); return typer; };
+  for (const med of [[0], [1], [0, 1]]) {
+    const v = await skapa();
+    for (const i of [0, 1] as const) stall(v, i, med.includes(i) ? g.x + (i ? 2.1 : -2.1) : 0, med.includes(i) ? g.z : 6, g.y);
+    const typer = kor(v, 12, (n) => [0, 1].map((i) => (med.includes(i) && n % 45 === 0 ? TRYCK : STILLA)) as [Styrning, Styrning]);
+    expect({ med, klar: f(v).gubbe.klar > 0, hande: typer.includes('fjall:snogubbe') }).toEqual({ med, klar: med.length === 2, hande: med.length === 2 });
+    if (med.length < 2) continue;
+    // Den färdiga gubben går inte att springa igenom.
+    let narmast = 9;
+    for (let n = 0; n < 90; n++) v.steg([{ ...STILLA, x: 1 }, STILLA]), (narmast = Math.min(narmast, Math.hypot(v.hundar[0].x - g.x, v.hundar[0].z - g.z)));
+    expect(narmast).toBeGreaterThan(g.r * 0.7);
+  }
+  // Snögubben tar knappen när man står vid den. Där får inget annat behöva den.
+  for (const [x, , z] of [...FJALL.repplatser.map((r) => r.stolpe), ...FJALL.ras.map((r) => r.gran), ...ripor.flat(), ...klockor]) expect(Math.hypot(x - g.x, z - g.z)).toBeGreaterThan(g.r + 3);
+  const v = await skapa(), liten = v.med('skall'), q = f(v).ripor[0];
+  for (let n = 0; n < ripor[0].length - 1; n++) {
+    const [x, y, z] = ripor[0][n];
+    stall(v, liten, x + (x < 0 ? 2.4 : -2.4), z, y);
+    kor(v, 2);
+    expect({ n, plats: q.plats, sitter: q.flyger === 1 }).toEqual({ n, plats: n, sitter: true });
+    v.steg(liten ? [STILLA, TRYCK] : [TRYCK, STILLA]);
+    expect({ n, plats: q.plats, flyger: q.flyger < 1 }).toEqual({ n, plats: n + 1, flyger: true });
+  }
+  const [x, y, z] = klockor[2], slag: number[] = [];
+  stall(v, liten, x, z, y - 1.9);
+  for (let n = 0; n < 6; n++) v.steg([STILLA, STILLA]), slag.push(...v.handelser.splice(0).filter((h) => h.typ === 'fjall:klocka').map((h) => h.nr!));
+  expect(slag).toEqual([2]);
+  stall(v, liten, x, z + 2.5, y - 1.9);
+  kor(v, 1);
+  v.steg(liten ? [STILLA, TRYCK] : [TRYCK, STILLA]);
+  for (let n = 0; n < 90; n++) v.steg([STILLA, STILLA]), slag.push(...v.handelser.splice(0).filter((h) => h.typ === 'fjall:klocka').map((h) => h.nr!));
+  expect(slag.slice(1)).toEqual(klockor.map((_, n) => n));
+});
+
 test('drivan på toppen har en kropp, och står fritt från halsduken och godiset', async () => {
   const D = TOPPDRIVAN, v = await skapa(skal(4)), h = v.hundar[1], [hx, , hz] = f(v).halsduk.plats;
   for (let n = 0; n < 8; n++) {
