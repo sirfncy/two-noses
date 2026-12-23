@@ -112,8 +112,9 @@ export interface Stam {
   ned: [x: number, z: number];
   /** Hundens plats vid varje grepp, nerifrån och upp. Det första lyser alltid, och vid det sista sitter kådproppen. */
   grepp: P3[];
-  /** Åt vilket håll hunden är vänd när den klättrar. */
+  /** Åt vilket håll hunden är vänd när den klättrar, och radien på stammen den håller om. */
   vinkel: number;
+  famn?: number;
   /** Där den andra står och skäller för att tända varje grepp. */
   under: [x: number, z: number][];
   /** Bron som kådan blir, från strand till strand. */
@@ -685,8 +686,8 @@ export class Skogen implements Tillagg {
       return true;
     }
     const [x, y, z] = q.plats(), rest = q.fas === 'upp' ? klam(q.tid / K.hopp) : q.fas === 'ner' ? 1 - mjukt((q.tid * K.glid) / Math.max(2, langd(q.fran, q.till)) - 0.3) : 1;
-    // Farten syns bara i benen. Magen är mot barken och nosen uppåt.
-    Object.assign(h, { x, y, z, vx: 0, vz: q.ror ? (q.pa < q.hogst ? -5.4 : -3.6) : 0, vy: 0, paMarken: true, knuffar: false, snurr: -1.42 * rest });
+    // Magen är mot barken och nosen uppåt. Benen sköter bilden, i `klatter.ts`.
+    Object.assign(h, { x, y, z, vx: 0, vz: 0, vy: 0, paMarken: true, knuffar: false, snurr: 0, klattrar: rest, famn: q.s.famn });
     vridTill(h, q.s.vinkel);
     return true;
   }

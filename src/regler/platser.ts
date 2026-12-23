@@ -9,6 +9,10 @@ export type Svar = { typ: 'plats'; hund: HundNr } | { typ: 'valj' } | { typ: 'fu
 export class Platser {
   readonly platser: [Plats | null, Plats | null] = [null, null];
   private valjer = new Set<string>();
+  /** Vilken hund en telefon hade när den släpptes. Kommer den tillbaka och hunden är ledig får den samma igen. */
+  private forr = new Map<string, HundNr>();
+  /** Spelar någon hunden på annat sätt, med tangenterna? Då kan ingen telefon ta den. */
+  upptagen: (hund: HundNr) => boolean = () => false;
 
   hundFor(nyckel: string): HundNr | null {
     const i = this.platser.findIndex((p) => p?.nyckel === nyckel);
@@ -19,7 +23,14 @@ export class Platser {
   anmal(nyckel: string, borta: readonly boolean[] = [false, false]): Svar {
     const hund = this.hundFor(nyckel);
     if (hund !== null) return { typ: 'plats', hund };
-    const tagna = this.platser.filter((p, i) => p && !borta[i]).length;
+    const forr = this.forr.get(nyckel);
+    if (forr !== undefined && !this.platser[forr] && !this.upptagen(forr)) {
+      this.valjer.delete(nyckel);
+      this.forr.delete(nyckel);
+      this.platser[forr] = { nyckel };
+      return { typ: 'plats', hund: forr };
+    }
+    const tagna = ([0, 1] as const).filter((i) => (this.platser[i] && !borta[i]) || this.upptagen(i)).length;
     if (tagna === 2) this.valjer.delete(nyckel);
     if (this.valjer.has(nyckel)) return { typ: 'valj' };
     if (tagna + this.valjer.size >= 2) return { typ: 'fullt' };
@@ -28,7 +39,7 @@ export class Platser {
   }
 
   valj(nyckel: string, hund: HundNr): boolean {
-    if (!this.valjer.has(nyckel) || this.platser[hund]) return false;
+    if (!this.valjer.has(nyckel) || this.platser[hund] || this.upptagen(hund)) return false;
     this.valjer.delete(nyckel);
     this.platser[hund] = { nyckel };
     return true;
@@ -40,11 +51,14 @@ export class Platser {
   }
 
   slapp(hund: HundNr) {
+    const p = this.platser[hund];
+    if (p) this.forr.set(p.nyckel, hund);
     this.platser[hund] = null;
   }
 
   lediga(borta: readonly boolean[] = [false, false]): [boolean, boolean] {
-    return [!this.platser[0] || borta[0], !this.platser[1] || borta[1]];
+    const ledig = (i: HundNr) => (!this.platser[i] || borta[i]) && !this.upptagen(i);
+    return [ledig(0), ledig(1)];
   }
 
   tillText() {

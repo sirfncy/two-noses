@@ -26,6 +26,7 @@ import { Skogsresan } from './skogsresan';
 import { Stjarnbron } from './kontor/stjarnbron';
 import { hamta, spara } from './sparning';
 import { Tangentbord, TANGENTHUND } from './tangentbord';
+import type { Linje } from './spar';
 import { Vy, type Resa } from './vy';
 
 /** Kapitlens bilder, tagna ur spelet av `npm run kapitelbilder`. */
@@ -50,6 +51,7 @@ const vy = new Vy(el<HTMLCanvasElement>('duk'), HUNDAR);
 /** Den som styr med tangenterna räknas som en spelare, precis som en telefon. Utan telefon hör den stora hunden alltid till tangenterna. */
 const medTangenter = (i: HundNr) => i === TANGENTHUND && (tangenter.anvands || !platser.platser.some(Boolean));
 const harSpelare = (i: HundNr) => !!platser.platser[i] || medTangenter(i);
+platser.upptagen = (i) => framme && medTangenter(i) && tangenter.anvands && tangenter.vila() < INST.kompis.taTillbaka;
 let dator: HundNr | null = null;
 let kompis = new Kompis();
 function fordela() {
@@ -529,10 +531,15 @@ function hjalpen(t: number) {
   const linjer = HUND.map((i) => {
     const hit = m && utan > 0 ? (HUNDAR[i].formaga === 'skall' ? m.skall : m.klibb)(varld, i) : null, mal = hit && (varld.egna.vag?.(i, hit) ?? hit);
     vard.sattHjalp(i, !!mal?.gor && varld.utanFramsteg > H.bildEfter);
-    const h = varld.hundar[i];
-    return spar && mal && Math.hypot(mal.x - h.x, mal.z - h.z) > 1.2 ? { fran: [h.x, Math.max(0, h.y), h.z] as [number, number, number], till: [mal.x, mal.z] as [number, number] } : null;
+    const h = varld.hundar[i], langt = (q: { x: number; z: number }) => Math.hypot(q.x - h.x, q.z - h.z) > 1.2;
+    if (!spar || !hit || !mal || !langt(hit)) return null;
+    // Vägen går runt allt som står i vägen. Ligger nästa hörn precis intill hunden visar tassarna vägen förbi det.
+    return (): Linje => {
+      const dit = langt(mal) ? mal : hit;
+      return { fran: [h.x, h.y, h.z], vag: varld.omvag(i, dit, true) ?? [[dit.x, dit.z, h.y]] };
+    };
   });
-  vy.spar.rita(linjer, t);
+  vy.spar.rita(linjer, t, (i, x, z, y) => varld.golvet(i as HundNr, x, z, y));
 }
 
 // ---------- Spelets slinga: fysiken i fasta steg, bilden så ofta skärmen vill ----------
@@ -652,8 +659,8 @@ void (async () => {
     rort = performance.now();
     void hallVaken((vaken = true));
     tangenter.glom();
-    // Med eller utan telefon: den som inte har hittat tillbaka efter en omladdning ska inte hålla kvar sin hund.
-    if (performance.now() > INST.nat.hinnaTillbaka * 1000) HUND.forEach((i) => vard.status(i) === 'borta' && vard.slapp(i));
+    // Med eller utan telefon: den som inte har hittat tillbaka håller inte kvar sin hund. Kommer den senare får den samma hund igen, om den är ledig.
+    HUND.forEach((i) => vard.status(i) === 'borta' && vard.slapp(i));
     // Den gamla sparningen skrivs över först när det finns något nytt att spara.
     if (b && !provyta) void startaKapitel(b);
     else if (!provyta) {

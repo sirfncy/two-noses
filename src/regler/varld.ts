@@ -3,6 +3,7 @@ import { INST } from '../installningar';
 import { yta } from '../varldar/yta';
 import { bon, fullt, iBoet, JORD, SKAL, skalX, kant, kanter, lostaFore, sparatGodis, type Bana, type Block, type Blomma, type Moment, type Morot, type Port, type Skal, type Tung } from './bana';
 import { Fallet, Rullmark, type Lada, type Rundel } from './bumling';
+import { holmkroppar } from './fotstenar';
 import { hoghorn, maskinhogar, type Hog } from './hogar';
 import { MaskinLage, PROPP, SLAG, type MaskinHandelse } from './maskiner';
 import { SnigelLage } from './snigel';
@@ -50,6 +51,10 @@ export interface HundLage {
   snurr: number;
   /** Smyger med magen nära marken, från 0 till 1. */
   smyg?: number;
+  /** Klättrar uppför något brant, från 0 till 1. Sätts på nytt i varje steg. Väggen är en halv kroppshöjd framför hunden, och nosen pekar uppåt. */
+  klattrar?: number;
+  /** Radien på stammen den klättrar i. Utan radie är det en plan vägg. */
+  famn?: number;
   /** Vriden i bildens plan runt tassarna, i radianer. För den som går på något runt eller gungar. */
   lutar?: number;
   /** Så högt över det runda är tassarna, när `lutar` används. */
@@ -209,7 +214,8 @@ export class Varld {
       form.setEnabled(pa);
       return { form };
     };
-    for (const b of bana.block) {
+    for (const [n, b] of bana.block.entries()) {
+      for (const q of holmkroppar(b, n)) rund(q.x, q.topp, q.z, q.r, q.topp + 0.2, true);
       const f = b.rund ? rund(b.x, b.topp, b.z, b.b / 2, b.h, true) : block(b);
       if (b.typ === 'hal') this.baraStor.add(f.form.handle);
       if (b.typ !== 'mark') continue;
@@ -273,13 +279,13 @@ export class Varld {
     if (losta.has('humla') && bana.humla) Object.assign(this.humla, { framme: true, x: 4, y: 0.4, z: bana.humla.slut - 2 });
 
     this.maskiner = bana.maskiner.map((m) => new MaskinLage(m, this.med(m.kor), losta.has(m.id)));
-    this.maskinForm = this.maskiner.map((q) => q.kropp().map(([x, z, r]) => rund(x, 3, z, r, 3, true)));
+    this.maskinForm = this.maskiner.map((q) => q.kropp().map(([x, z, r, h]) => rund(x, h, z, r, h, true)));
     this.maskinBro = bana.maskiner.map((m, n) => { const f = m.bro ? block(m.bro) : null; f?.form.setEnabled(this.maskiner[n].klar); return f; });
     this.maskinStang = bana.maskiner.map((m, n) => { const f = m.stang ? block(m.stang) : null; f?.form.setEnabled(!this.maskiner[n].klar); return f; });
     this.proppForm = bana.maskiner.map((m) => (m.propp ? [1, 2, 3, 4].map((k) => rund(m.propp![0], 0.29 * k, m.propp![1], PROPP.r * (1.1 - 0.24 * k), 0.29, true)) : []));
     this.maskiner.forEach((_, n) => (this.flyttaKropp(n), this.proppen(n)));
     this.hogar = maskinhogar(bana, this.maskiner).map((q) => ({
-      q, lage: -1, former: q.lagen.map(([bredd, hojd]) => (hojd < 0.1 ? null : { form: v.createCollider(RAPIER.ColliderDesc.convexHull(hoghorn(q, bredd, hojd))!.setTranslation(q.x, 0, q.z)) })),
+      q, lage: -1, former: q.lagen.map(([bredd, hojd]) => (hojd < 0.1 ? null : { form: v.createCollider(RAPIER.ColliderDesc.convexHull(q.horn?.(bredd, hojd) ?? hoghorn(q, bredd, hojd))!.setTranslation(q.x, 0, q.z)) })),
     }));
     this.hogarna();
     this.vallningar = bana.vallningar.map((q) => new Vallning(q, losta.has(q.id) || forbi(q.grind.z)));
@@ -353,7 +359,7 @@ export class Varld {
     const b = this.bana.rull;
     return [
       ...this.bana.runda.map((q): [number, number, number] => [q.x, q.z, q.r]),
-      ...this.maskiner.flatMap((q) => [...q.kropp(), ...(q.m.hinder ?? []).map((h): [number, number, number] => [h.x, h.z, h.r])]),
+      ...this.maskiner.flatMap((q) => [...q.kropp().map(([x, z, r]): [number, number, number] => [x, z, r]), ...(q.m.hinder ?? []).map((h): [number, number, number] => [h.x, h.z, h.r])]),
       ...this.vallningar.flatMap((q) => q.runt),
       ...(b && !this.rull.rullar ? [[this.rull.x, this.rull.z, b.r * 0.8] as [number, number, number]] : []),
       ...(this.bana.kanna ? [[this.bana.kanna.x, this.bana.kanna.z, this.bana.kanna.r] as [number, number, number]] : []),
@@ -416,6 +422,7 @@ export class Varld {
     Object.assign(this.rull.forr, { x, y, z, rullat });
     this.hundar.forEach((h, i) => {
       const q = this.inre[i], s = styr[i];
+      if (h.klattrar) h.klattrar = 0;
       if (this.egna.styr?.(h, i as 0 | 1, s)) {
         this.satt(h, i, h.x, h.y, h.z);
         this.dricka(h, i, true);
@@ -609,23 +616,24 @@ export class Varld {
   /**
    * Vägen för datorns hund när den har kört fast: runt allt som faktiskt står i vägen, mätt i fysiken. Rutorna är en halv hund stora.
    * Upp går det så högt som den hoppar, och aldrig ner i vattnet. null: det finns ingen väg härifrån.
+   * Med `narmast` går vägen så nära det går, även om målet är för långt bort eller stängt.
    */
-  omvag(i: 0 | 1, mal: { x: number; z: number }): [number, number][] | null {
+  omvag(i: 0 | 1, mal: { x: number; z: number }, narmast = false): [x: number, z: number, y: number][] | null {
     const RUTA = 0.42, LANGT = 9, N = Math.ceil(LANGT / RUTA), B = 2 * N + 1, h = this.hundar[i], hopp = this.typer[i].hopphojd - 0.25;
-    if (Math.hypot(mal.x - h.x, mal.z - h.z) > LANGT) return null;
+    if (!narmast && Math.hypot(mal.x - h.x, mal.z - h.z) > LANGT) return null;
     const hojd = new Float64Array(B * B).fill(NaN), kom = new Int32Array(B * B).fill(-1), kostar = new Float64Array(B * B).fill(Infinity), start = N * B + N, oppna = new Set([start]);
     const plats = (n: number): [number, number] => [h.x + ((n % B) - N) * RUTA, h.z + (Math.floor(n / B) - N) * RUTA], kvar = (n: number) => { const [x, z] = plats(n); return Math.hypot(x - mal.x, z - mal.z); };
+    const hit = (n: number) => { const ut: [number, number, number][] = []; for (let q = n; q !== start; q = kom[q]) ut.push([...plats(q), hojd[q]]); return ut.reverse(); };
+    let bast = start;
     hojd[start] = h.y;
     kostar[start] = 0;
     for (let varv = 0; oppna.size && varv < 900; varv++) {
       let n = -1, minst = Infinity;
       for (const q of oppna) { const f = kostar[q] + kvar(q); if (f < minst) (minst = f), (n = q); }
       oppna.delete(n);
-      if (kvar(n) < 0.55) {
-        const ut: [number, number][] = [];
-        for (let q = n; q !== start; q = kom[q]) ut.push(plats(q));
-        return ut.reverse();
-      }
+      if (kvar(n) < 0.55) return hit(n);
+      if (kvar(n) < kvar(bast)) bast = n;
+      if (narmast && n !== start && Math.max(Math.abs((n % B) - N), Math.abs(Math.floor(n / B) - N)) === N) return hit(n);
       const c = n % B, r = Math.floor(n / B);
       for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
         if (c + a < 0 || c + a >= B || r + b < 0 || r + b >= B) continue;
@@ -637,7 +645,12 @@ export class Varld {
         oppna.add(m);
       }
     }
-    return null;
+    return narmast && kvar(bast) < kvar(start) - 1 ? hit(bast) : null;
+  }
+  /** Hur högt marken ligger under en punkt, för bilden. null där det inte finns någon. */
+  golvet(i: 0 | 1, x: number, z: number, y: number) {
+    const g = this.stralNer(i, x, z, y + 0.9);
+    return g === null || g < -0.5 ? null : g;
   }
 
   /** Datorns hund hoppar när något finns att landa på, och stannar vid kanten när det inte gör det. */
@@ -1338,9 +1351,9 @@ export class Varld {
   }
   private flyttaKropp(n: number) {
     const q = this.maskiner[n], fri = this.hundar?.some((h) => h.ombord === q.m.id) ?? false;
-    q.kropp().forEach(([x, z], k) => {
+    q.kropp().forEach(([x, z, , h], k) => {
       const f = this.maskinForm[n][k].form;
-      f.setTranslation({ x, y: 1.5, z });
+      f.setTranslation({ x, y: h / 2, z });
       if (f.isEnabled() === fri) f.setEnabled(!fri);
     });
   }

@@ -76,13 +76,13 @@ const ramp = (): Block[] => Array.from({ length: 9 }, (_, i) => {
   return { x: x0 + (x1 - x0) * f, topp: (topp * (i + 1)) / 9, z: z0 + (z1 - z0) * f, b: 1.15, h: (topp * (i + 1)) / 9 + 0.3, d: l / 9 + 0.05, typ: 'hylla', vrid: Math.atan2(x1 - x0, z1 - z0) };
 });
 const STAM1: Stam = {
-  id: 'stam1', fot: [5.3, -116], ned: [2.7, -117], vinkel: Math.PI, grepp: [[5.2, 0.9, -117], [5.6, 2.4, -117], [5.1, 3.9, -117.05], [5.4, 5.3, -117.1]], under: [[3.2, -116.2], [3.2, -116.2], [3.2, -116.2], [3.2, -116.2]],
+  id: 'stam1', fot: [5.3, -116], ned: [2.7, -117], vinkel: Math.PI, famn: 0.84, grepp: [[5.2, 0.9, -117], [5.6, 2.4, -117], [5.1, 3.9, -117.05], [5.4, 5.3, -117.1]], under: [[3.2, -116.2], [3.2, -116.2], [3.2, -116.2], [3.2, -116.2]],
   bro: { fran: [3.2, 0.05, -119.4], till: [0.7, 0.05, -129.6], b: 2.3 },
 };
 /** Den ihåliga boken. Bara den lilla kommer in, och guldbenet ligger högst upp. */
 const BOKEN = { x: 9.8, z: -137, mitt: [9.8, -137 + 1.8 - BO.r] } as const;
 const BOKSTAM: Stam = {
-  id: 'boken', fot: [6.5, -134.8], ned: [6.5, -134.8], vinkel: 1.95, grepp: [[7.05, 1, -136], [6.95, 2.7, -136.6], [7.2, 4.3, -136.1], [7.5, 5.8, -136.3], [8.85, 6.9, -136.6]],
+  id: 'boken', fot: [6.5, -134.8], ned: [6.5, -134.8], vinkel: 1.95, famn: 2.1, grepp: [[7.05, 1, -136], [6.95, 2.7, -136.6], [7.2, 4.3, -136.1], [7.5, 5.8, -136.3], [8.85, 6.9, -136.6]],
   under: Array(5).fill(BOKEN.mitt), inne: [BOKEN.mitt[0], BOKEN.mitt[1], 1.75],
 };
 /** Bokens rotben: åt vilket håll de går, hur långt och hur mycket de svanger. */
