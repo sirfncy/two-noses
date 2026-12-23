@@ -609,7 +609,7 @@ gl_FragColor=vec4(f,1.);
         const q = pablomma[i];
         if (q) fram[i] += ((q.kvar > 0 ? 1 : 0) - fram[i]) * Math.min(1, dt * 7);
         const egen = g.egen ? this.egenplats('godis', i) : null, [x, y, z] = egen ?? [g.x, g.y, g.z];
-        const syns = fram[i] > 0.03 && z - zMitt < 18 && zMitt - z < 60 && tagen[i] < 1 && (!g.dold || this.v.avslojat[i] > 0) && !(g.under && !this.v.tung(g.under).klar) && (!g.egen || !!egen);
+        const syns = fram[i] > 0.03 && z - zMitt < 18 && zMitt - z < 60 && tagen[i] < 1 && (!g.dold || this.v.avslojat[i] > 0) && !(g.under && !this.v.tung(g.under).klar) && (!g.egen || !!egen) && (tagen[i] > 0 || this.v.finns('godis', i));
         d.position.set(x, y + Math.sin(t * 1.8 + i) * 0.1 + tagen[i] * 2, z);
         d.rotation.set(0, t * 1.1 + i, 0.5);
         const j = jord.get(i);
@@ -644,7 +644,7 @@ gl_FragColor=vec4(f,1.);
       this.uppdatera.push((t, dt) => {
         if (this.v.ben.has(i)) borta = Math.min(1, borta + dt * 1.5);
         // Gömda ben skymtar men går inte att ta än.
-        const last = !!(b.under && !this.v.tung(b.under).klar);
+        const last = !!(b.under && !this.v.tung(b.under).klar) || (!this.v.ben.has(i) && !this.v.finns('ben', i));
         const egen = b.egen ? this.egenplats('ben', i) : null;
         g.scale.setScalar(last || (b.egen && !egen) ? 0 : 2.6 * (1 - borta));
         if (egen) (g.position.x = egen[0]), (g.position.z = egen[2]);
@@ -713,6 +713,7 @@ gl_FragColor=vec4(f,1.);
   private smatt() {
     vattenskalar(this);
     this.v.bana.hyss.forEach((h, nr) => {
+      if (KAPITELVYER[this.v.bana.miljo]?.hyss?.(this, h, nr)) return;
       if (h.typ === 'pol') {
         // Våt lera: ojämn kant, mörk mitt och blänk, så att den inte liknar en jordhög.
         const flack = (r: number, y: number, f: string, n: number, x = 0, z = 0) => {

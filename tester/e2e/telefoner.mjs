@@ -455,6 +455,7 @@ const DELAR = {
   varld2: () => helaKapitlet(2),
   varld3: () => helaKapitlet(3),
   varld4: () => helaKapitlet(4),
+  varld5: () => helaKapitlet(5),
 
   // Telefonen skannar innan spelskärmen är framme, till exempel medan datorn laddar om sidan.
   async tidig() {

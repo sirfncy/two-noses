@@ -126,6 +126,17 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Godis och guldben med `egen` delas ut av kapitlets regler, och `vy.egenplats` säger var de syns.
 - Scenen dit är `dyket.ts`, med bryggan och skogskanten i `gryning.ts`. Den spelas i kapitlets egen värld, ovanför ytan (`YTAN`). `tester/dyket.test.ts` mäter att inget skär i något annat.
 
+## Kapitel 5, Godisfabriken
+
+- Hundarna är ofta på olika platser och hjälper varandra på avstånd. Båda ska synas i samma bild, och det den ena gör ska synas direkt hos den andra.
+- `src/regler/fabriken.ts` håller ihop reglerna. Varje maskin är en egen del: `banden.ts`, `kontrollrum.ts` (klon, pressen och spritsen), `degrummet.ts` (kexet, flotten och degen), `snodden.ts`, `degmaskinen.ts` och `fabriksfynd.ts` (guldbenen, hyssen och lastporten). Tiderna ligger i `INST.fabrik` och platserna i `data` i banan. Bilden läser samma data, så flytta aldrig något bara i bilden.
+- `passager` i banan är alla band och broar. Därifrån får datorns hund och tassarna på marken sin väg (`vag` i `tillagg.ts`). `finns` gömmer godis och ben som är inlåsta, `skjuts` bär hunden som ett band gör, och `nara` på ett moment låter datorns hund börja fast spelaren är långt borta.
+- Bilden börjar i `fabrikvy.ts` och formerna ligger i `fabriksform.ts`. `Skara` ritar många likadana saker i ett anrop. En svarvad form skrivs nerifrån och upp längs utsidan, annars blir den svart. `forbered` i `kapitelvy.ts` gör i ordning alla material redan när kapitlet byggs, så att bilden inte stannar till när något nytt syns.
+- Varje händelse `fabrik:…` har en rad i `LJUD` i `fabriksljud.ts`, det testas. Det som går runt ligger i `slingor` i samma fil. `plats` på en scen ger den en annan bakgrund än kapitlets.
+- Lamporna på degmaskinens mössa tänds en i taget när armarna sitter fast. Bakom maskinen skymmer mössan golvet, därför ligger jättegodiset (`fastnat`) där.
+- Från sista skålen går dagen mot kväll (`fabriksskymning.ts`). Lastkajens mintgröna golv, den röda kanten och snön utanför är platsen där nästa scen börjar.
+- Scenen dit är `fabriksresan.ts` (stranden, ubåten och kajen) och `fabriksankomst.ts` (bandet in genom luckan). `tester/fabriksresan.test.ts` mäter att inget skär. Kör den när scenen eller början av banan ändras.
+
 ## Ett nytt kapitel
 
 Banan i `src/varldar/`, reglerna i `src/regler/` och bilden i `src/spelskarm/` får egna filer. I de gemensamma filerna läggs bara en rad till på varje ställe: `KAPITEL` i `src/varldar/index.ts`, `miljo` i `bana.ts`, `LANDSKAP` i `landskap.ts`, `KAPITELVYER` i `kapitelvy.ts`, `RESOR` i `main.ts`, `BILDER` i `tester/e2e/kapitelbilder.mjs`, `varld3` och så vidare i `tester/e2e/telefoner.mjs` och `kor.mjs`. Kapitlet före får rätt `nasta`. Ljuden: `KAPITLETS` i `inspelat.ts` (inspelningar som bara hörs i kapitlet, de hämtas när det byggs), `BAKGRUND` i `ljud.ts` och `MARKEN` i `underlag.ts`. En slinga behöver sin exakta längd i `VARV`.
