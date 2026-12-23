@@ -39,7 +39,7 @@ Samarbetsspel i 3D för två. Spelskärmen är en dator eller tv, telefonerna ä
 
 ## Gränssnittets stil
 
-Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinje, se `src/bas.css`. Spelskärmen hålls ren: inga namn, hundikoner, menyer eller knappar under spelet. QR-koden visas bara när en telefon behövs. Allt ritas i CSS och SVG. Förebilden är ett köpt UI-paket vars licens förbjuder spridning av filerna: lägg aldrig in dem i repot.
+Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinje, se `src/bas.css`. Spelskärmen hålls ren: inga namn, hundikoner, menyer eller knappar under spelet. Det enda undantaget är QR-koden, som sitter i en liten ruta uppe till vänster (`#panel`) så länge datorn styr en av hundarna, så att en till kan hoppa in mitt i spelet. Allt ritas i CSS och SVG. Förebilden är ett köpt UI-paket vars licens förbjuder spridning av filerna: lägg aldrig in dem i repot.
 
 ## Bra att veta
 
@@ -111,7 +111,8 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Ikonen för hemskärmen (`src/spelskarm/ikon.png`) är hundarna från startskärmen. Därifrån öppnas spelet utan flikar.
 - Telefonen används bara liggande. Den ber först om att vridas. En telefon som redan har en hund går direkt till kontrollen.
 - Tappar en telefon kontakten flyttas `#koppla` till `#avbrott` och visas igen, med röd skylt och utropstecken. Vilken telefon som helst får ta över en tappad hund. Fortsätt utan telefon ger hunden till datorn.
-- Startskärmen: Starta nytt (Start, om det inte finns någon sparning) leder till kapitelskärmen, Fortsätt hoppar över den. Båda går via skärmen `#koppla`, med QR-koden och hundarna, där man går vidare med eller utan telefon. Fortsätt visas bara när det finns en sparning som inte är klar.
+- Startskärmen: Starta nytt (Start, om det inte finns någon sparning) leder till kapitelskärmen, Fortsätt hoppar över den. Båda går via skärmen `#koppla`, med QR-koden och hundarna, där man går vidare med eller utan telefon. Har båda hundarna en telefon går den vidare av sig själv (`borjaSjalv` i `main.ts`, `INST.nat.badaTid`). Fortsätt visas bara när det finns en sparning som inte är klar.
+- Rutan med QR-koden under spelet har den lediga hundens färg. Den blir grön när någon hoppar in och hunden svarar med ett skall, den försvinner när båda hundarna har en spelare, och den blir stor om ingen spelar alls (`uppdatera` i `main.ts`). Den är borta i scenerna, bakom kapitelskylten och på slutskärmen. Lägg inget viktigt i det hörnet.
 - Musiken börjar på startskärmen, men ljud kräver ett tryck på spelskärmen först, det är webbläsarens regel. På pekskärmar räknas trycket när fingret lyfts, och musiken måste starta i samma tryck (`vackLjudet` i `ljud.ts`). Döljs sidan tystnar allt.
 - Ljud som går runt, som motorn, bäcken och fåglarna (`runt` i `inspelat.ts`), måste begäras i varje bild. Slutar någon be om dem tonar de ut av sig själva, och i menyer och paus är de tysta.
 - Nya ljud måste vara CC0 eller public domain och skrivs in med källa i `LICENSER.md`, det testas. Ljuden ligger under musiken: puttrande och porlande minst 3 dB lägre, och bara det som är viktigt i spelet lika starkt som musikens toppar.

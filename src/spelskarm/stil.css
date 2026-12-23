@@ -72,7 +72,7 @@ body.stilla { cursor: none; }
 #koppla .en:not(.ja) .bricka { opacity: 0.6; }
 /* Kopplad: hela skylten blir grön och får en stor bock i hörnet. Färgen är aldrig ensam om att säga det. */
 #koppla .ja .tra { --linje: #dcf7ae; background: linear-gradient(#5fae3b, #2f7422); animation: hopp 0.45s; }
-#koppla .ja .tra::after { content: ''; position: absolute; right: calc(var(--e) * -3.4); top: calc(var(--e) * -3.4); width: calc(var(--e) * 12); height: calc(var(--e) * 12); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='%23fffaf0' stroke='%233a220d' stroke-width='7'/%3E%3Cpath d='m28 52 16 16 29-35' fill='none' stroke='%23419a2b' stroke-width='14' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); animation: stampla 0.5s 0.12s cubic-bezier(0.3, 0, 0.5, 1.6) backwards; }
+#koppla .ja .tra::after, #panel.ja::after { content: ''; position: absolute; right: calc(var(--e) * -3.4); top: calc(var(--e) * -3.4); width: calc(var(--e) * 12); height: calc(var(--e) * 12); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='%23fffaf0' stroke='%233a220d' stroke-width='7'/%3E%3Cpath d='m28 52 16 16 29-35' fill='none' stroke='%23419a2b' stroke-width='14' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); animation: stampla 0.5s 0.12s cubic-bezier(0.3, 0, 0.5, 1.6) backwards; }
 #koppla .ja h2, #koppla .ja p { color: #fff; }
 #koppla .ja p { font-weight: 700; }
 /* Tappad: röd skylt som ruskar på sig och en varning i hörnet, så att den aldrig liknar "Ingen telefon". */
@@ -84,6 +84,8 @@ body.stilla { cursor: none; }
 @keyframes ruska { 0%, 60%, 100% { transform: none; } 66%, 78% { transform: rotate(-1.6deg); } 72%, 84% { transform: rotate(1.6deg); } }
 #avbrott { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; --motiv: calc(var(--e) * 34); animation: tona 0.25s ease-out; }
 @keyframes stampla { from { transform: scale(0) rotate(-60deg); } }
+/* Har båda en telefon går det vidare av sig självt, så då behövs ingen knapp. */
+#koppla.bada #vidare { opacity: 0; pointer-events: none; }
 #koppla .kod { display: grid; justify-items: center; gap: calc(var(--e) * 3); padding: calc(var(--e) * 4.8) calc(var(--e) * 4.8) calc(var(--e) * 5.4); }
 #koppla .kod p { font-size: calc(var(--e) * 4.4); font-weight: 700; }
 #koppla .qr { width: calc(var(--e) * 42); height: calc(var(--e) * 42); }
@@ -142,8 +144,16 @@ body.stilla { cursor: none; }
 @keyframes sniffa { 0%, 60%, 100% { transform: none; } 70%, 90% { transform: scale(1.1, 0.94); } 80% { transform: scale(0.96, 1.05); } }
 @keyframes tassa { 0% { opacity: 0; } 70%, 100% { opacity: 0.12; } 15%, 45% { opacity: 0.9; } }
 @keyframes tona { from { opacity: 0; } }
-#panel { animation: tona 0.7s ease-out; }
-#panel { position: fixed; z-index: 2; right: calc(var(--e) * 3); top: calc(var(--e) * 3); width: calc(var(--e) * 27); padding: calc(var(--e) * 2.4) calc(var(--e) * 1.8); text-align: center; border-radius: calc(var(--e) * 3.6); display: grid; gap: calc(var(--e) * 1.6); }
+/* Den som spelar själv har QR-koden uppe till vänster, så att en till kan hoppa in. Ramen har den lediga hundens färg. Spelar ingen alls blir den stor, så att den går att skanna från soffan. */
+#panel { position: fixed; left: calc(var(--e) * 3); top: calc(var(--e) * 3); width: calc(var(--e) * 19); padding: calc(var(--e) * 0.9); border-radius: calc(var(--e) * 2.8); background: var(--vem); visibility: hidden; opacity: 0; scale: 0.7; transform-origin: 0 0; transition: opacity 0.3s, scale 0.4s cubic-bezier(0.3, 0, 0.4, 1.4), visibility 0.4s, width 0.5s cubic-bezier(0.3, 0, 0.4, 1.2), background 0.2s; }
+#panel.fram { visibility: visible; opacity: 1; scale: 1; }
+#panel.stor { width: calc(var(--e) * 38); }
+#panel.ja { --linje: #dcf7ae; background: linear-gradient(#5fae3b, #2f7422); }
+#panel.ja::after { top: auto; bottom: calc(var(--e) * -3.4); }
+#panel .qr { padding: 0; }
+/* Bakåtknappen får plats bredvid. */
+#panel.fram ~ #ut { left: calc(var(--e) * 24.6); }
+#panel.stor ~ #ut { left: calc(var(--e) * 43.6); }
 .qr { padding: calc(var(--e) * 0.8); border-radius: calc(var(--e) * 2.4); }
 .qr svg { background: #fff; border-radius: calc(var(--e) * 1.8); }
 
@@ -194,7 +204,7 @@ body:has(#slut:not([hidden])) #skatt { visibility: hidden; }
 #slut .matare > * { grid-area: 1 / 1; display: grid; place-items: center; border-radius: 99px; font-style: normal; }
 #slut .matare i { background: linear-gradient(#ffe07a, #f7b52a 60%); color: var(--ink); clip-path: inset(0 calc(100% - max(calc(var(--e) * 6.8), var(--f, 0%))) 0 0 round 99px); }
 #scener { position: fixed; left: calc(var(--e) * 3); bottom: calc(var(--e) * 3); z-index: 3; display: flex; flex-wrap: wrap; gap: calc(var(--e) * 1.2); max-width: 60vw; padding: calc(var(--e) * 1.6); border-radius: calc(var(--e) * 3); }
-@media (prefers-reduced-motion: reduce) { #start .kort > *, #avsluta[open], .skylt, #skatt .nytt, #panel, #koppla, #koppla .tra, #koppla .tra::after, #rubrik.bort .skylt, .logga, .logga h1, .logga i, .logga svg { animation: none !important; } #slut > div, #slut .vidare { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #start .kort > *, #avsluta[open], .skylt, #skatt .nytt, #panel::after, #koppla, #koppla .tra, #koppla .tra::after, #rubrik.bort .skylt, .logga, .logga h1, .logga i, .logga svg { animation: none !important; } #slut > div, #slut .vidare, #panel { transition: none; } }
 
 /* Solljus uppe till vänster och lite mörkare hörn, som ett målat uppslag. */
 #stamning { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(90% 80% at 8% -12%, rgb(255 240 186 / 0.4), transparent 70%), radial-gradient(75% 85% at 50% 48%, transparent 62%, rgb(66 40 92 / 0.18)); }

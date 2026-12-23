@@ -85,15 +85,11 @@ export class Vy {
   /** 0 = nära bakom hundarna, 1 = på sin vanliga plats. */
   private glid = 1;
   private readonly blick = new THREE.Vector3();
-  /** Hur mycket bilden är flyttad åt sidan just nu. Följer panelen mjukt. */
-  private flyttad = 0;
   private sett = [0, 0];
   private titta = [0, 0];
   varld: Varldsvy | null = null;
   /** Tassarna som visar vägen när någon har kört fast. */
   readonly spar: Doftspar;
-  /** Andel av bredden som panelen täcker, så att hundarna hamnar bredvid den. */
-  panel = 0;
 
   constructor(canvas: HTMLCanvasElement, private karaktarer: readonly [Karaktar, Karaktar]) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -280,7 +276,7 @@ export class Vy {
   }
 
   private storleken() {
-    const w = innerWidth, h = innerHeight, full = Math.min(2, devicePixelRatio), skarp = full * Math.max(this.skarpa.andel, Math.min(1, INST.skarpa.minst / (h * full))), s = `${w} ${h} ${this.panel} ${skarp}`;
+    const w = innerWidth, h = innerHeight, full = Math.min(2, devicePixelRatio), skarp = full * Math.max(this.skarpa.andel, Math.min(1, INST.skarpa.minst / (h * full))), s = `${w} ${h} ${skarp}`;
     if (s === this.storlek) return false;
     this.storlek = s;
     tathet.value = skarp;
@@ -291,9 +287,8 @@ export class Vy {
 
   private folj(v: Varld, fore: HundLage[], andel: number, t: number, dt: number, ut: Flygtur | null) {
     this.storleken();
-    this.flyttad += (this.panel - this.flyttad) * (this.nyss ? 1 : Math.min(1, dt * 3));
     const p = v.hundar.map((b, i) => ({ x: mix(fore[i].x, b.x, andel), y: mix(fore[i].y, b.y, andel), z: mix(fore[i].z, b.z, andel) }));
-    const isar = Math.hypot(p[0].x - p[1].x, (p[0].z - p[1].z) * 1.5), fri = innerWidth * (1 - this.flyttad), smal = Math.max(1, 1.35 / (fri / innerHeight));
+    const isar = Math.hypot(p[0].x - p[1].x, (p[0].z - p[1].z) * 1.5), smal = Math.max(1, (1.35 * innerHeight) / innerWidth);
     const luft = v.humla.flyger ? 1 : 0;
     const mal = new THREE.Vector3(((p[0].x + p[1].x) / 2) * 0.8, Math.max(0, Math.min(p[0].y, p[1].y)), (p[0].z + p[1].z) / 2);
     // På en maskin ligger kameran längre bort och lite åt det håll de ska.
@@ -338,7 +333,7 @@ export class Vy {
     const hemma = this.kam.position.z, utsikt = ut?.flyg(this.kam) ?? null, hem = utsikt ? utsikt.hem : 1;
     this.varld!.gard.visible = !!ut && !utsikt;
     this.lutar += (+this.skylt - this.lutar) * Math.min(1, dt * 2.6);
-    this.kam.setViewOffset(innerWidth, innerHeight, (innerWidth - fri) / 2, -innerHeight * 0.15 * this.lutar, innerWidth, innerHeight);
+    this.kam.setViewOffset(innerWidth, innerHeight, 0, -innerHeight * 0.15 * this.lutar, innerWidth, innerHeight);
     // Solens skuggor och det som ritas hör till det bilden visar. I spelet är det hundarna.
     const sx = mix(utsikt?.x ?? x, x, hem), sz = mix(utsikt?.z ?? z, z, hem);
     this.sol.position.set(sx - 14, y + 34, sz + 12);
@@ -363,13 +358,13 @@ export class Vy {
   private passaYta() {
     this.sol.position.set(-8, 18, 8);
     if (!this.storleken()) return;
-    const w = innerWidth, h = innerHeight, fri = w * (1 - this.panel);
-    // Hela ytan ska synas i den fria delen av bilden.
-    const avst = 22.5 * Math.max(1, 1.62 / (fri / h));
+    const w = innerWidth, h = innerHeight;
+    // Hela ytan ska synas.
+    const avst = 22.5 * Math.max(1, (1.62 * h) / w);
     this.kam.aspect = w / h;
     this.kam.position.set(0, avst * 0.78, avst * 0.72);
     this.kam.lookAt(0, 0, 0);
-    this.kam.setViewOffset(w, h, (w - fri) / 2, -h * 0.035, w, h);
+    this.kam.setViewOffset(w, h, 0, -h * 0.035, w, h);
   }
 
   farg(i: number) {

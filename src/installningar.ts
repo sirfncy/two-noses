@@ -278,7 +278,9 @@ export const INST = {
     knappTid: 3.5, // s som bakåtknappen syns när någon rör skärmen under spelet
   },
   nat: {
-    visaKodEfter: 8, // s utan någon som spelar innan QR-koden visas i spelet
+    badaTid: 1.3, // s som de gröna skyltarna syns innan spelet börjar av sig självt, när båda hundarna har en telefon
+    nyssMed: 1.8, // s som rutan med QR-koden är grön när någon har hoppat in mitt i spelet
+    visaKodEfter: 8, // s utan någon som spelar innan QR-koden i spelet blir stor
     hinnaTillbaka: 12, // s efter en omladdning som en telefon har på sig att hitta tillbaka själv
     sandHz: 30,
     stannaEfter: 0.5, // s utan paket: hunden stannar

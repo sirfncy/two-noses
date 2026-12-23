@@ -110,7 +110,15 @@ function vaktaKontakten(status: Status[], dt: number) {
   }
   // Den gröna skylten hinner synas innan spelet går vidare.
   tillbakaTid = avbrott && !borta ? tillbakaTid + dt : 0;
-  if (tillbakaTid > 1.1) stangAvbrott();
+  if (tillbakaTid > INST.nat.badaTid) stangAvbrott();
+}
+/** Har båda hundarna en telefon börjar spelet av sig självt. Knappen är till för den som vill spela med en telefon eller ingen. */
+let badaTid = 0;
+function borjaSjalv(status: Status[], dt: number) {
+  if (framme) return;
+  badaTid = !el('koppla').hidden && status.every((s) => s === 'ansluten') ? badaTid + dt : 0;
+  el('koppla').classList.toggle('bada', badaTid > 0);
+  if (badaTid > INST.nat.badaTid) el('vidare').click();
 }
 function stangAvbrott() {
   avbrott = false;
@@ -120,18 +128,21 @@ function stangAvbrott() {
   tangenter.glom();
 }
 
-let visat = '', tomTid = 0;
-function uppdatera(status: Status[]) {
-  // Ingen spelar: då kan någon behöva QR-koden ändå.
-  const ensamt = tomTid > INST.nat.visaKodEfter, nyckel = [status, lage, framme, ensamt, avbrott].join();
+/** Så länge datorn styr en av hundarna sitter QR-koden uppe till vänster, så att en till kan hoppa in mitt i spelet. Ramen har den lediga hundens färg. */
+let visat = '', tomTid = 0, nyssMed = 0, forr: Status[] = [];
+function uppdatera(status: Status[], dt: number) {
+  // Någon hoppade in: hunden svarar och rutan blir grön en stund, precis som på skärmen före spelet.
+  if (framme && !avbrott) for (const i of HUND) if (status[i] === 'ansluten' && (forr[i] === 'dator' || forr[i] === 'ledig')) (nyssMed = INST.nat.nyssMed), ljud.skall(HUNDAR[i].storlek === 'liten');
+  forr = status;
+  nyssMed = Math.max(0, nyssMed - dt);
+  const spelar = framme && !oppning && !resa && !avbrott && rubrikTid <= 0 && el('slut').hidden,
+    ruta = !spelar || (dator === null && !nyssMed) ? '' : nyssMed ? 'fram ja' : tomTid > INST.nat.visaKodEfter ? 'fram stor' : 'fram', nyckel = [status, lage, framme, avbrott, ruta].join();
   if (nyckel === visat) return;
   visat = nyckel;
   if (!framme || avbrott) visaKopplade(status);
-  // I spelet visas QR-koden bara när en telefon behövs.
-  el('panel').hidden = !ensamt;
-  vy.panel = ensamt ? (el('panel').offsetWidth + Math.min(innerHeight, innerWidth * 0.5625) * 0.03) / innerWidth : 0;
+  el('panel').className = `tra ${ruta}`;
+  if (dator !== null) el('panel').style.setProperty('--vem', HUNDAR[dator].farg);
 }
-addEventListener('resize', () => (visat = ''));
 
 // ---------- Kapitlen och berättelsens gång ----------
 /** Den tomma ytan från etapp 1, som flera webbläsartester använder. */
@@ -206,6 +217,7 @@ async function tackMedLjus(nasta: Lage) {
 /** Tillbaka till startskärmen. Rummet och platserna finns kvar, så telefonerna hittar tillbaka själva. */
 async function tillStart(sekunder = 0.8) {
   laddar = true;
+  el('panel').className = 'tra';
   await tonaLjus(1, sekunder);
   location.reload();
 }
@@ -357,7 +369,7 @@ el('lamna').onclick = () => (fraga.close(), void tillStart(0.4));
 let skattVisad = '';
 function visaSkatt() {
   const nyckel = lage === 'spel' && !provyta ? `${varld.godis.size}` : '';
-  el('skatt').hidden = !nyckel || !el('panel').hidden;
+  el('skatt').hidden = !nyckel;
   if (nyckel === skattVisad) return;
   skattVisad = nyckel;
   el('skatt').innerHTML = `${varld.godis.size}<div class="nytt">${benBild}</div>`;
@@ -470,7 +482,8 @@ function varv(t: number) {
   vaktaKontakten(status, dt);
   const paus = avbrott || fraga.open || status.includes('borta');
   tomTid = framme && lage === 'spel' && !tangenter.anvands && !platser.platser.some(Boolean) ? tomTid + dt : 0;
-  uppdatera(status);
+  borjaSjalv(status, dt);
+  uppdatera(status, dt);
   vard.sattPausad(framme && paus);
   const las = () => {
     const s = HUND.map((i): Styrning => slaIhop(platser.platser[i] ? vard.mottagare[i].las(performance.now() / 1000) : STILLA, tangenter.las(i)));
@@ -580,6 +593,7 @@ void (async () => {
     // Lite längre än toningen i stil.css.
     setTimeout(() => {
       logga.vila();
+      el('koppla').classList.remove('bada');
       el('avbrott').append(el('koppla'));
       start.remove();
     }, 750);
