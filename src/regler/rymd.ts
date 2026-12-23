@@ -2,6 +2,7 @@ import { INST } from '../installningar';
 import type { Mal } from './bana';
 import { Doften, type Doftdata } from './doften';
 import { Landaren, type Landardata } from './landaren';
+import { Manbilen, type Bildata } from './manbilen';
 import { Ljusstenar, type Ljusstendata } from './ljussten';
 import { Planet, type Planetdata } from './planet';
 import { klam, mjuk, mot, runtom, vrid, type H, type P2, type P3 } from './rymdtal';
@@ -23,6 +24,7 @@ const { rymd: I, steg: DT } = INST;
 export interface Lyktdata { id: string; x: number; y: number; z: number; r: number; vand?: number }
 export interface Rymddata {
   landare: Landardata;
+  bil: Bildata;
   stenar: Stendata[];
   lyktor: Lyktdata[];
   svansar: Svansdata[];
@@ -64,6 +66,7 @@ export class Rymd implements Tillagg {
   /** Simmar med tassarna i luften just nu. */
   readonly simmar: [boolean, boolean] = [false, false];
   readonly landaren: Landaren;
+  readonly bilen: Manbilen;
   readonly bro: Skallbro;
   readonly planet: Planet;
   readonly tefat: Tefat;
@@ -97,6 +100,7 @@ export class Rymd implements Tillagg {
     for (const q of this.stenar) if (q.s.bort && this.vakna.has(q.s.bort.lykta)) q.undan(true);
     for (const q of this.svansar) if (bygg.lost(q.s.id)) (q.klar = true), (q.nu = q.s.stopp.length - 1), (q.hall = -1);
     this.landaren = new Landaren(this, d.landare);
+    this.bilen = new Manbilen(this, d.bil);
     this.bro = new Skallbro(this, d.bro);
     this.planet = new Planet(this, d.planet);
     this.tefat = new Tefat(this, d.tefat);
@@ -117,7 +121,7 @@ export class Rymd implements Tillagg {
     return !q.s.lykta || this.vakna.has(q.s.lykta);
   }
   losta() {
-    return [...this.landaren.losta(), ...this.vakna, ...this.svansar.filter((q) => q.klar && !q.s.extra).map((q) => q.s.id), ...(this.bro.lage === 'klar' ? [this.bro.d.id] : []), ...this.planet.losta(), ...this.tefat.losta(), ...this.stjarnan.losta(), ...this.ljusstenar.losta()];
+    return [...this.landaren.losta(), ...this.bilen.losta(), ...this.vakna, ...this.svansar.filter((q) => q.klar && !q.s.extra).map((q) => q.s.id), ...(this.bro.lage === 'klar' ? [this.bro.d.id] : []), ...this.planet.losta(), ...this.tefat.losta(), ...this.stjarnan.losta(), ...this.ljusstenar.losta()];
   }
 
   // ---------- Hundarna ----------
@@ -128,7 +132,7 @@ export class Rymd implements Tillagg {
     if (this.bars[i]) return this.blas(h, i, s), true;
     const svans = this.svansar.find((q) => q.s.id === h.ombord);
     if (svans) return svans.styr(this.v, h, i, s, this.bygg.hand), true;
-    if (this.landaren.styr(h, i, s) || this.bro.styr(h) || this.planet.styr(h, i, s) || this.tefat.styr(h, i, s) || this.stjarnan.styr(h, i, s) || this.doften.styr(h, i, s)) return true;
+    if (this.landaren.styr(h, i, s) || this.bilen.styr(h, i, s) || this.bro.styr(h) || this.planet.styr(h, i, s) || this.tefat.styr(h, i, s) || this.stjarnan.styr(h, i, s) || this.doften.styr(h, i, s)) return true;
     if (h.fast && this.stenar.some((q) => q.s.id === h.fast)) return this.dra(h, i, s), true;
     if (h.paMarken) {
       const hiss = this.stenar.find((q) => Math.abs(q.vy) > 0.03 && q.under(h));
@@ -267,7 +271,7 @@ export class Rymd implements Tillagg {
 
   // ---------- Handlingsknappen ----------
   handling(h: HundLage, i: H) {
-    const egen = this.landaren.handling(h, i) ?? this.planet.handling(h, i) ?? this.tefat.handling(h, i) ?? this.stjarnan.handling(h, i) ?? this.doften.handling(h, i);
+    const egen = this.landaren.handling(h, i) ?? this.bilen.handling(h, i) ?? this.planet.handling(h, i) ?? this.tefat.handling(h, i) ?? this.stjarnan.handling(h, i) ?? this.doften.handling(h, i);
     if (egen) return { typ: 'egen' as const, id: egen };
     for (const q of this.svansar) {
       const [x, y, z] = q.plats(i);
@@ -292,7 +296,7 @@ export class Rymd implements Tillagg {
       if (this.ost.bett.every((n) => n >= I.hyss.ost)) (this.ost.klar = true), this.bygg.hand('rymd:manskara', x, 1.4, z);
       return;
     }
-    this.landaren.gor(h, i, id) || this.planet.gor(h, i, id) || this.tefat.gor(h, i, id) || this.stjarnan.gor(h, i, id) || this.doften.gor(h, i, id);
+    this.landaren.gor(h, i, id) || this.bilen.gor(h, i, id) || this.planet.gor(h, i, id) || this.tefat.gor(h, i, id) || this.stjarnan.gor(h, i, id) || this.doften.gor(h, i, id);
   }
   grepp() {
     // Datorns Kåda härmar gärna vännens tryck. Då ska han inte råka ta tag i en sten som han inte behöver.
@@ -308,6 +312,7 @@ export class Rymd implements Tillagg {
   formaga(h: HundLage, i: H, vad: 'skall' | 'klibb') {
     if (vad !== 'skall' || this.planet.pa[i]) return;
     if (h.ombord === this.landaren.d.id) return this.landaren.tryck();
+    if (h.ombord === this.bilen.d.id) return this.bilen.skall();
     this.ringar.push(this.nyRing(h));
     this.bygg.hand('rymd:ring', h.x + Math.sin(h.vinkel) * 0.6, h.y + I.ring.hojd, h.z + Math.cos(h.vinkel) * 0.6, i);
     this.d.varelser.forEach(([x, z], k) => Math.hypot(x - h.x, z - h.z) < INST.forma.radie && this.skram(k, true));
@@ -402,6 +407,7 @@ export class Rymd implements Tillagg {
     for (const q of this.ringar) if (q.slut) q.t = Math.max(q.t, I.ring.tid);
     for (let n = this.ringar.length; n--; ) if (this.ringar[n].t > I.ring.tid + I.ring.bort) this.ringar.splice(n, 1);
     this.landaren.steg();
+    this.bilen.steg(styr);
     this.bro.steg();
     this.planet.steg(styr);
     this.tefat.steg(styr);
@@ -453,7 +459,7 @@ export class Rymd implements Tillagg {
     return this.doften.yl();
   }
   runt(): [number, number, number][] {
-    return [...this.d.runda, ...this.landaren.runt(), ...this.stenar.filter((q) => !q.s.ballong && !q.halls).map((q): [number, number, number] => [q.x, q.z, q.s.r]), ...this.stjarnan.runt()];
+    return [...this.d.runda, ...this.landaren.runt(), ...this.bilen.runt(), ...this.stenar.filter((q) => !q.s.ballong && !q.halls).map((q): [number, number, number] => [q.x, q.z, q.s.r]), ...this.stjarnan.runt()];
   }
 
   // ---------- Datorns hund ----------
@@ -491,7 +497,7 @@ export class Rymd implements Tillagg {
     }
     const drar = ledare || !h.paMarken || h.ombord ? undefined : this.svansar.find((q) => q.f < 0 && q.tag[van] > 0.4 && Math.abs(q.plats(i)[1] - h.y) < 1.2);
     if (drar) return this.tillSvansen(h, i, drar, s);
-    const egen = this.landaren.kompis(i, s) ?? this.planet.kompis(i, s, ledare, tarExtra) ?? this.tefat.kompis(i, s) ?? this.ljusstenar.kompis(i, s, ledare) ?? this.stjarnan.kompis(i, s, ledare) ?? this.doften.kompis(i, s, ledare);
+    const egen = this.landaren.kompis(i, s) ?? this.bilen.kompis(i, s) ?? this.planet.kompis(i, s, ledare, tarExtra) ?? this.tefat.kompis(i, s) ?? this.ljusstenar.kompis(i, s, ledare) ?? this.stjarnan.kompis(i, s, ledare) ?? this.doften.kompis(i, s, ledare);
     if (egen) return egen;
     const q = h.fast ? this.stenar.find((n) => n.s.id === h.fast) : undefined;
     if (q) return this.slapa(h, q, s);
@@ -582,9 +588,9 @@ export class Rymd implements Tillagg {
 }
 export const rymden = (d: Rymddata, pussel: Egna['pussel']): Egna => ({
   skapa: (v, bygg) => {
-    // Allt som ligger före skålen är gjort. En äldre sparning kan sakna ett pussel som har kommit till senare.
-    const z = v.bana.skalar[v.skal].z, forbi = new Set(pussel.filter((q) => q.z > z).map((q) => q.id));
-    return new Rymd(v, { ...bygg, lost: (id) => forbi.has(id) || bygg.lost(id) }, d);
+    // Allt som ligger före skålen är gjort. En äldre sparning känner inte till de första pusslen. Då har skålarna flyttat på sig sedan dess, och det som ligger efter skålen får de göra igen.
+    const z = v.bana.skalar[v.skal].z, forbi = new Set(pussel.filter((q) => q.z > z).map((q) => q.id)), gammal = v.skal > 0 && !bygg.lost(pussel[0].id);
+    return new Rymd(v, { ...bygg, lost: (id) => forbi.has(id) || (!gammal && bygg.lost(id)) }, d);
   },
   pussel,
 });

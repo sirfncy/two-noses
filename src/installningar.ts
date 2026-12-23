@@ -131,6 +131,17 @@ export const INST = {
     blas: { tid: 0.5, fart: 7.5 },
     /** Månlandaren. Parabolen: hur fort den vrids (radianer per sekund), hur trög den är, hur långt den går, hur rätt den ska peka för att alla lamporna ska lysa och hur mycket fel varje lampa till är värd. Sedan sekunder: hur länge alla ska ha lyst innan ett tryck gäller, pausen efter en träff och efter en miss, när datorns hund trycker, varje steg upp till luckan, hoppet ut, och när Echo hoppar ut, landaren vaknar, rampen börjar falla, hur länge den faller och när allt är klart. */
     landare: { vrid: 0.85, trog: 3.2, langst: 1.3, tal: 0.13, lampa: 0.17, fonster: 0.1, paus: 1.9, vila: 0.5, dator: 0.25, steg: 0.36, hoppUt: 1.1, ut: 0.9, vaken: 0.35, ramp: 1.1, fall: 0.75, klar: 4.6 },
+    /**
+     * Månbilen. Farterna är i m/s. `tungt` är hur mycket tyngre den blir när Kåda trycker, `nedfor` och `uppfor` hur mycket backarna gör utan och med hans tyngd.
+     * `lut`: hur fort den lutar i luften, hur trögt, hur mycket den glider åt sidan då och hur mycket den lutar som mest. Under `rakt` landar den på alla hjulen, och över `snett` vinglar den.
+     * `fonster` är hur långt före och efter kanten Echo får skälla, i sekunder. `hojd` och `stort` är flykternas höjd, och `fjader` hur mycket högre och längre det går när Kåda trycker.
+     */
+    bil: {
+      g: 5.4, tungt: 2.3, fart: 6.9, max: 11.5, motor: 1.2, rull: 0.13, nedfor: [1, 2.6], uppfor: [0.6, 2.2], sida: 4.8, bred: 5.2, fil: 3.5,
+      lut: { kraft: 5.2, trog: 1.5, driv: 7, mest: 0.95 }, rakt: 0.24, snett: 0.52, kast: 1.15,
+      fonster: [0.3, 0.16], nos: 1.15, efter: 4, hojd: 2.6, fjader: [0.9, 2.5], litet: 2.1, stort: 8.5, storfart: 8, slir: 9,
+      ring: 1.75, vikt: 0.55, platta: 1.02, pall: 1.55, kommer: 1.95, ut: 2.7, falls: 1, ramlar: 0.85, glider: 2.3, stannar: 2.7, ligger: -1.3, djupt: -11, virvel: 2.4, om: 16,
+    },
     /** Bron av skall: hur länge Kåda flyger och hur högt. */
     bro: { tid: 1.9, hojd: 1.9 },
     /** Den som missar singlar ner, landar mjukt och bärs upp igen av en virvel av stoft. */
