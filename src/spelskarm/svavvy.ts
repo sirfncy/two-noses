@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { INST } from '../installningar';
 import { kant } from '../regler/bana';
+import { vrid } from '../regler/rymdtal';
 import type { Stjarnsvans } from '../regler/stjarnsvans';
 import type { Svavsten } from '../regler/svavsten';
 import { boll, farga, glsl, ihop, kantad, kontur, konturform, malat, pa, sak, slump, svarv } from './former';
@@ -276,16 +277,21 @@ function svansen(m: Man, q: Stjarnsvans) {
   const allt = new THREE.Group();
   allt.add(band.m, ...tofsar, ...tassar, ...ringar.map((p) => p.g), ...knappar.map((p) => p.g), ...pilar.map((p) => p.g));
   vy.rot.add(allt);
-  const andar = [V(), V()], slap = [V(), V()], mitt = V(), fart = V(), mal = V(), p = V(), kvar = [0, 0], takt = [0, 0];
-  let kom = 0, forst = true;
+  const andar = [V(), V()], slap = [V(), V()], mitt = V(), fart = V(), mal = V(), p = V(), kvar = [0, 0], takt = [0, 0], syns = [0, 0], nyss = [true, true];
+  let kom = 0, forst = true, ditat = 0;
   m.efter.push(({ hundar, kam }, t, dt) => {
     const framme = r.framme(q), plats = [q.plats(0), q.plats(1)], z = plats[0][2], v = r.v, h = v.hundar, langt = min(...h.map((a) => abs(a.z - z)));
     kom = mot(kom, framme && !vy.film ? 1 : 0, dt, 1.6);
     allt.visible = kom > 0.02 && langt < 46;
     if (!allt.visible) return void (forst = true);
-    const flyger = q.f >= 0;
+    const flyger = q.f >= 0, star = q.s.stopp[q.nu], dit = q.mal;
+    // Pilarna pekar dit hoppet bär.
+    if (dit && !flyger) ditat += vrid(ditat, Math.atan2(star[0] - dit[0], star[2] - dit[2])) * min(1, dt * 9);
     VEM.forEach((_, i) => {
-      const haller = q.tag[i] > 0, [x, y, zz] = plats[i], vill = framme && !flyger && !haller && langt < 14 && !!q.mal, pafot = hypot(h[i].x - x, h[i].z - zz) < 1.5 && abs(h[i].y - y) < 0.9 && !h[i].ombord;
+      const haller = q.tag[i] > 0, [x, y, zz] = plats[i], avst = hypot(h[i].x - x, h[i].z - zz), pafot = avst < 1.5 && abs(h[i].y - y) < 0.9 && !h[i].ombord;
+      // Där de är framme bjuder den inte in till en tur till. Den som går därifrån och kommer tillbaka, eller vars vän håller i, får se hur man gör.
+      nyss[i] = !q.over || (nyss[i] && avst < 4);
+      const vill = framme && !flyger && !haller && !!dit && (q.over ? q.tag[i ? 0 : 1] > 0 || (!nyss[i] && avst < 2.6) : langt < 14);
       // Änden ligger i munnen på den som håller i. Annars guppar den strax ovanför tassen i marken.
       if (haller) hundar[i].f.gap.getWorldPosition(p);
       else p.set(x, y + 1.15 + sin(t * 1.4 + i * 2) * 0.12, zz);
@@ -295,8 +301,10 @@ function svansen(m: Man, q: Stjarnsvans) {
       tofsar[i].rotation.set(t * 0.5, t * 0.8 + i, 0);
       tofsar[i].scale.setScalar(kom * (haller ? 0.72 : 1 + 0.08 * sin(t * 3 + i)));
       const mark = y + 0.05;
+      syns[i] = mot(syns[i], vill ? 1 : 0, dt, 9);
       tassar[i].position.set(x, mark, zz);
-      tassar[i].visible = vill;
+      tassar[i].scale.setScalar(max(0.01, syns[i]));
+      tassar[i].visible = syns[i] > 0.03;
       ringar[i].g.position.set(x, mark + 0.01, zz);
       ringar[i].rita(t, dt, { visa: vill, nara: pafot });
       knappar[i].g.position.set(x, y + 2.5, zz);
@@ -306,17 +314,16 @@ function svansen(m: Man, q: Stjarnsvans) {
       kvar[i] = mot(kvar[i], q.hoppade[i] < INST.samtidigt ? 1 : 0, dt, 12);
       takt[i] += dt * (1 - kvar[i]);
       pilar[i].g.position.set(x, y + 2.7, zz);
-      pilar[i].rita(takt[i], dt, bada, 0);
+      pilar[i].rita(takt[i], dt, bada, ditat);
       pilar[i].g.scale.multiplyScalar(1 + 0.35 * kvar[i]);
     });
     // Mitten släpar efter och hänger lite, och under flykten sträcks den ut bakåt.
     const [a, b] = andar;
     mal.addVectors(a, b).multiplyScalar(0.5);
     mal.y += flyger ? 0.1 : -0.35 + sin(t * 1.1) * 0.12;
-    const nasta = q.mal;
-    if (flyger && nasta) {
-      const s = q.s.stopp[q.nu], l = hypot(nasta[0] - s[0], nasta[2] - s[2]) || 1;
-      (mal.x -= ((nasta[0] - s[0]) / l) * 1.5), (mal.z -= ((nasta[2] - s[2]) / l) * 1.5);
+    if (flyger && dit) {
+      const l = hypot(dit[0] - star[0], dit[2] - star[2]) || 1;
+      (mal.x -= ((dit[0] - star[0]) / l) * 1.5), (mal.z -= ((dit[2] - star[2]) / l) * 1.5);
     }
     if (forst) mitt.copy(mal), fart.set(0, 0, 0);
     fart.addScaledVector(p.subVectors(mal, mitt), dt * 60).multiplyScalar(Math.exp(-dt * 6));

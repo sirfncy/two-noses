@@ -490,6 +490,73 @@ test('den som går åt ett annat håll släpper svansen, och datorns hund släpp
   expect(w.hundar[0].ombord).toBe('svansen');
   expect(kor(w, 5, (u) => ai.las(u, 0), undefined, (u) => !u.hundar[0].ombord)).toBeLessThan(3);
 });
+/** Spelaren gör som `f` säger, och datorns vanliga hund styr den andra. */
+const medDatorn = (dator: 0 | 1, f: (v: Varld) => Styrning) => { const ai = new Kompis(); return [0, 1].map((i) => (v: Varld) => (i === dator ? ai.las(v, dator) : f(v))) as [(v: Varld) => Styrning, (v: Varld) => Styrning]; };
+test('åker spelaren hem igen med svansen följer datorns hund med, och de kommer över en gång till', async () => {
+  for (const dator of [0, 1] as const) {
+    const v = await borja('bron', 1), q = R(v).svans('svansen'), jag = dator ? 0 : 1, [x, , z] = q.plats(jag);
+    expect(v.moment()?.id).toBe('bron');
+    stall(v, jag, x, z);
+    // Datorns hund har redan gått vidare till bron.
+    stall(v, dator, 0.6, -120);
+    let n = 0;
+    const hem = kor(v, 20, ...medDatorn(dator, () => (n++ ? { ...STILLA, z: 1 } : tryck())), () => q.nu === 0 && q.f < 0);
+    expect({ dator, snabbt: hem < 14, uppe: v.hundar.every((h) => h.y > KLIPPAN.topp - 0.1) }).toEqual({ dator, snabbt: true, uppe: true });
+    // Där är det svansen som gäller igen. Annars springer de mot kanten och blir stående.
+    kor(v, 0.2);
+    expect(v.moment()?.id).toBe('svansen');
+    expect(spelaTill(v, 'svansen', 40, dator)).toBeLessThan(20);
+    expect({ dator, snabbt: spelaTill(v, 'bron', 60, dator) < 35 }).toEqual({ dator, snabbt: true });
+  }
+});
+test('datorns hund följer med hem från kullarna också, fast guldbenet redan är taget', async () => {
+  for (const dator of [0, 1] as const) {
+    const v = await borja('svansen', 0), q = R(v).svans('svansen2'), jag = dator ? 0 : 1;
+    v.ben.add(0);
+    (q.nu = 2), (q.hall = -1);
+    for (const i of [0, 1] as const) { const [x, y, z] = q.plats(i); stall(v, i, x, z, y); }
+    let n = 0;
+    const t = kor(v, 20, ...medDatorn(dator, (w) => { const [x, , z] = q.mal ?? q.s.stopp[0]; return n++ ? mot(w, jag, x, z) : tryck(); }), () => q.nu === 0 && q.f < 0);
+    expect({ dator, snabbt: t < 14 }).toEqual({ dator, snabbt: true });
+    expect(spelaTill(v, 'svansen', 60, dator)).toBeLessThan(30);
+  }
+});
+test('på stenen i mitten väljer spaken åt vilket håll svansen bär, och åt sidan släpper den', async () => {
+  for (const liten of [true, false]) {
+    const v = await borja('svansen', 0), q = R(v).svans('svansen'), k = [new Kompis(true), new Kompis(true)];
+    const tillMitten = () => { v.auto[0] = v.auto[1] = true; kor(v, 20, (w) => k[0].las(w, 0), (w) => k[1].las(w, 1), () => q.nu === 1 && q.f < 0); v.auto[0] = v.auto[1] = liten; kor(v, 0.5); };
+    // På Liten tass räcker spaken. Annars hoppar man själv.
+    const styr = (z: number) => { let t = 0; const s = (): Styrning => ({ ...STILLA, z, hopp: !liten && t > 60 && t < 63 ? 1 : 0 }); kor(v, 6, s, s, () => ++t > 90 && q.f < 0); };
+    tillMitten();
+    expect({ liten, nu: q.nu, hall: q.hall }).toEqual({ liten, nu: 1, hall: 1 });
+    styr(1);
+    expect({ liten, nu: q.nu }).toEqual({ liten, nu: 0 });
+    tillMitten();
+    styr(-1);
+    expect({ liten, nu: q.nu, over: q.over }).toEqual({ liten, nu: 2, over: true });
+  }
+  const v = await borja('svansen', 0), q = R(v).svans('svansen'), k = [new Kompis(true), new Kompis(true)], at = (): Styrning => ({ ...STILLA, x: 1 });
+  kor(v, 20, (w) => k[0].las(w, 0), (w) => k[1].las(w, 1), () => q.nu === 1 && q.f < 0);
+  kor(v, 0.7, at, at);
+  expect(v.hundar.map((h) => h.ombord)).toEqual(['', '']);
+});
+test('allt godis på svansens väg går att ta när man åker med den', async () => {
+  const langs = manen.godis.flatMap((g, n) => (g.scen === 0 && g.z < KLIPPAN.slut ? [n] : []));
+  expect(langs.length).toBe(3);
+  const v = await borja('svansen', 0);
+  spelaTill(v, 'svansen');
+  expect(langs.filter((n) => !v.godis.has(n))).toEqual([]);
+});
+test('går spelaren sin väg från svansen, planeten, tefatet eller stjärnan väntar datorns hund, och de kommer vidare sedan', async () => {
+  for (const [id, skal, x, z] of [['svansen', 0, 6, -55], ['planeten', 1, 9, -141], ['tefatet', 2, 8, -227], ['farden', 2, 9, -272]] as [string, number, number, number][]) for (const dator of [0, 1] as const) {
+    const v = await skapa(vidSkal(skal, lostaFore(manen, skal))), jag = dator ? 0 : 1, vet = new Kompis(true);
+    kor(v, 90, ...medDatorn(dator, (w) => vet.las(w, jag)), (w) => w.moment()?.id === id);
+    expect(v.moment()?.id).toBe(id);
+    kor(v, 14, ...medDatorn(dator, (w) => mot(w, jag, x, z)));
+    expect(v.moment()?.id).toBe(id);
+    expect({ id, dator, snabbt: spelaTill(v, id, 90, dator) < (id === 'farden' ? 45 : id === 'planeten' ? 40 : 20) }).toEqual({ id, dator, snabbt: true });
+  }
+}, 30000);
 test('den som redan är mitt i ett hopp när det blåser kommer också upp på klippan', async () => {
   for (const i of [0, 1] as const) {
     const v = await borja('lyktan', 0, true), { x, z } = R(v).d.blas, spak = (s: Partial<Styrning>) => [0, 1].map((n) => () => (n === i ? { ...STILLA, ...s } : STILLA)) as [() => Styrning, () => Styrning];

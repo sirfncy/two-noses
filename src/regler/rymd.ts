@@ -3,7 +3,7 @@ import type { Mal } from './bana';
 import { Doften, type Doftdata } from './doften';
 import { Ljusstenar, type Ljusstendata } from './ljussten';
 import { Planet, type Planetdata } from './planet';
-import { klam, mjuk, mot, vrid, type H, type P2, type P3 } from './rymdtal';
+import { klam, mjuk, mot, runtom, vrid, type H, type P2, type P3 } from './rymdtal';
 import { Skallbro, type Brodata } from './skallbro';
 import { Stjarnan, type Stjarndata } from './stjarnan';
 import { Stjarnsvans, type Svansdata } from './stjarnsvans';
@@ -478,12 +478,16 @@ export class Rymd implements Tillagg {
     const svans = this.svansar.find((q) => q.s.id === h.ombord);
     if (svans) {
       // Den hoppar strax efter vännen. Är den ledare börjar den själv när båda håller i.
-      const { hoppade, tag } = svans, lange = i === this.echo ? 0.6 : 1;
+      const { hoppade, tag } = svans, lange = i === this.echo ? 0.6 : 1, fram = svans.s.stopp[svans.nu + 1];
       // Behövs den inte längre, eller har vännen gått någon annanstans, släpper den och följer med.
       if (svans.f < 0 && tag[i] > 1 && hoppade[i] > 1 && !this.vantar(svans, van, ledare, tarExtra)) return { ...s, formaga: 1 };
+      // Den som vet vägen vänder svansen framåt på stenen i mitten.
+      if (ledare && svans.f < 0 && fram && svans.hall < 0 && !svans.s.extra) { const [x, , z] = mot([h.x, 0, h.z], [fram[0], 0, fram[2]]); return { ...s, x, z }; }
       if (svans.f < 0 && hoppade[i] > 1 && ((hoppade[van] > 0.12 && hoppade[van] < 0.8) || (ledare && Math.min(...tag) > lange))) return { ...s, hopp: 1 };
       return s;
     }
+    const drar = ledare || !h.paMarken || h.ombord ? undefined : this.svansar.find((q) => q.f < 0 && q.tag[van] > 0.4 && Math.abs(q.plats(i)[1] - h.y) < 1.2);
+    if (drar) return this.tillSvansen(h, i, drar, s);
     const egen = this.planet.kompis(i, s, ledare, tarExtra) ?? this.tefat.kompis(i, s) ?? this.ljusstenar.kompis(i, s, ledare) ?? this.stjarnan.kompis(i, s, ledare) ?? this.doften.kompis(i, s, ledare);
     if (egen) return egen;
     const q = h.fast ? this.stenar.find((n) => n.s.id === h.fast) : undefined;
@@ -493,10 +497,20 @@ export class Rymd implements Tillagg {
     const mal = i === this.echo && h.paMarken ? this.skallmal(h) : null;
     return mal && this.skallMot(h, s, mal);
   }
-  /** Ska datorns hund hålla kvar i svansen? */
+  /** Ska datorns hund hålla kvar i svansen? Så länge spelaren håller i gör den det, åt vilket håll de än ska. */
   private vantar(q: Stjarnsvans, van: H, ledare: boolean, tarExtra: boolean) {
-    const [x, y, z] = q.plats(van), v = this.v.hundar[van], nara = Math.hypot(v.x - x, v.z - z) < 9 && Math.abs(v.y - y) < 4;
-    return q.s.extra ? !!q.tag[van] || (ledare ? tarExtra : nara) : this.v.moment()?.id === q.s.id && (ledare || !!q.tag[van] || nara);
+    const [x, y, z] = q.plats(van), v = this.v.hundar[van], nara = Math.hypot(v.x - x, v.z - z) < 9 && Math.abs(v.y - y) < 4, tur = this.v.moment()?.id === q.s.id;
+    if (ledare) return q.s.extra ? !!q.tag[van] || tarExtra : tur;
+    return !!q.tag[van] || (nara && (!!q.s.extra || tur));
+  }
+  /** Spelaren har tagit tag i sin ände. Då går datorns hund till sin och tar tag, även när de redan har åkt över en gång. */
+  private tillSvansen(h: HundLage, i: H, q: Stjarnsvans, s: Styrning): Styrning {
+    const [x, , z] = q.plats(i), kvar = Math.hypot(x - h.x, z - h.z), R = this.v.typer[i].kropp.radie + 0.2;
+    if (kvar < 0.5) return this.handling(h, i)?.id === q.s.id ? { ...s, formaga: 1 } : s;
+    // Uppe på en kulle är den förstås inte i vägen.
+    const runda = this.v.runt().map(([a, b, r]): [number, number, number] => [a, b, r + R]).filter(([a, b, r]) => Math.hypot(a - x, b - z) > r);
+    const [gx, gz] = runtom([h.x, h.z], [x, z], runda, [], () => true, () => true), dx = gx - h.x, dz = gz - h.z, d = Math.hypot(dx, dz) || 1, f = Math.min(1, 0.25 + kvar / 1.6);
+    return { ...s, x: (dx / d) * f, z: (dz / d) * f };
   }
   /** Över en krater: bara lite på snedden, för längre räcker inte hoppet. Aldrig tätt längs kanten på banan, och aldrig rakt på vännen som står på andra sidan. */
   vag(i: H, mal: { x: number; z: number }): Mal | null {

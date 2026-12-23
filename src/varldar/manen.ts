@@ -100,7 +100,7 @@ const P = KLIPPAN.topp, under = Math.PI;
 const godis: Godis[] = [
   // 1. Landningen
   ...rad(0, 3, -4, -9.4, (k) => k - 1), ...bage(0, 5, -12.6, -17.8, 2), ...bage(0, 5, -24.6, -31, 2.1), vid(0, 5.4, 0.7, -21.6), vid(0, -5.5, 0.7, -22.4),
-  vid(0, 3.6, 2.7, -43), vid(0, 3.6, 4.9, -43.4), vid(0, -4.6, P + 0.7, -50.6), vid(0, -1.1, P + 3, -74), vid(0, -1.9, P + 2.4, -80), vid(0, -1.4, 5.8, -97), vid(0, KULLAR[0][0], KULLAR[0][1] + 0.8, KULLAR[0][2]),
+  vid(0, 3.6, 2.7, -43), vid(0, 3.6, 4.9, -43.4), vid(0, -4.6, P + 0.7, -50.6), vid(0, -1.1, P + 3, -74), vid(0, -1.9, P + 2.4, -80), vid(0, -0.6, 5.8, -97), vid(0, KULLAR[0][0], KULLAR[0][1] + 0.8, KULLAR[0][2]),
   vid(0, 11, 0.7, -9, { dold: true }), vid(0, -12, 0.7, -22, { dold: true }), vid(0, 11.6, P + 0.7, -65.6, { dold: true }),
   // 2. Två sidor
   ...rad(1, 4, -113.4, -119.6, (k) => Math.sin(k * 1.6) * 1.6), vid(1, 11, 0.7, -118.6), vid(1, -11.6, 0.7, -110.4), ...rad(1, 3, -126.4, -133, () => 0, 1.5), vid(1, -4.6, 0.7, -141.6), vid(1, 9.6, 0.7, -143.4),
@@ -125,11 +125,11 @@ const vidare = (id: string, nr: number): Moment => {
   const [z, till] = rymd.kratrar[nr];
   return { id, scen: 0, z, klar: (v) => over(v, till + 0.4), skall: () => ({ x: -1.2, z: till - 0.6 }), klibb: () => ({ x: 1.2, z: till - 0.6 }) };
 };
-/** Ta tag i svansen. Resten gör de ihop. */
+/** Ta tag i svansen. Resten gör de ihop. Åker de tillbaka med den är det hit de ska igen, för utan den kommer de inte över. */
 const svans = (id: string, scen: number, o: Partial<Moment> = {}): Moment => {
   const mal = (v: Varld, h: H): Mal | null => { const q = regler(v).svans(id), [x, y, z] = q.plats(h); const upp = v.hundar[h].y - y; return q.f >= 0 || upp < -1 ? null : upp > 1 ? { x, z } : { x, z, gor: 'skall', nara: 0.5 }; };
   const [x, , z] = rymd.svansar.find((q) => q.id === id)!.stopp[0];
-  return { id, scen, x, z, klar: (v) => regler(v).svans(id).klar, skall: mal, klibb: mal, ...o };
+  return { id, scen, x, z, klar: (v) => regler(v).svans(id).over, skall: mal, klibb: mal, ...o };
 };
 /** Håll i det som Kåda redan har, eller gå till platsen och ta tag. */
 const hall = (id: string, x: number, z: number, nara = 0.6) => (v: Varld): Mal => { const h = v.hundar[KADA]; return h.fast === id ? { x: h.x, z: h.z, gor: 'hall' } : { x, z, gor: 'hall', nara }; };
