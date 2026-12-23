@@ -144,6 +144,8 @@ export function ljusstenarna(m: Man) {
   const krans = new THREE.InstancedMesh(farga(new THREE.TorusGeometry(R * 0.8, 0.075, 8, 40).rotateX(PI / 2).scale(1, 0.55, 1), '#ffffff'), new THREE.MeshBasicMaterial({ vertexColors: true }), n), tassar = VEM.map((v) => { const t = new THREE.InstancedMesh(tassmarke(v, 1.5), malat, Math.ceil(n / 2)); t.receiveShadow = true; return t; });
   const alla = [form, k, krans, ...tassar], c = new THREE.Color(), c2 = new THREE.Color(), mork = new THREE.Color('#9598b4');
   for (const a of alla) (a.frustumCulled = false), vy.rot.add(a);
+  // Färgerna finns från början, så att materialet är färdigt innan stenarna syns.
+  stenar.forEach((_, i) => krans.setColorAt(i, mork));
   const mitt = (q.d.z[0] + q.d.z[1]) / 2, sken = stenar.map((_, i) => +(q.tand[i] >= 0));
   vy.uppdatera.push((t, dt) => {
     const nara = min(...r.v.hundar.map((h) => abs(h.z - mitt))) < 62;
@@ -153,7 +155,7 @@ export function ljusstenarna(m: Man) {
       const u = q.upp[i], tand = q.tand[i], landad = tand >= 0 && tand < 3 ? tand : 9, vem = i % 2, y = u >= 1 ? 0 : (1 - (1 - (1 - u) ** 2 * (1 + 1.9 * u))) * -2.7;
       // Den sjunker ner lite när någon landar, och ringar av ljus går ut.
       const dopp = -0.16 * exp(-landad * 4) * cos(landad * 11);
-      o.position.set(x, y + dopp + (u >= 1 ? 0 : 0) - 0.01, z);
+      o.position.set(x, y + dopp - 0.01, z);
       o.rotation.set(sin(t * 0.8 + i) * 0.012, i * 1.1, cos(t * 0.7 + i) * 0.012);
       o.scale.setScalar(max(0.001, 0.72 + 0.28 * mjuk(u)));
       o.updateMatrix();

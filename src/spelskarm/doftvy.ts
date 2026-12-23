@@ -344,7 +344,7 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
       if (n.g.userData.ny !== true) n.g.position.copy(b), (n.g.userData.ny = true);
       n.g.position.lerp(b.lerp(c, slappt), lage === 'trost' ? 1 : min(1, dt * 4));
       n.g.rotation.set(0, klam(-n.g.position.x * 0.12, -0.6, 0.6), sin(t * 2 + i) * 0.13 - s * 0.1 * (1 - slappt));
-      n.g.position.y += n.rita(t, dt, true) * 0;
+      n.rita(t, dt, true);
       if (tradar[i].m.visible) {
         const topp = a.set(s * 0.86, 1.86 + s * 0.12, -0.04).applyQuaternion(kassen.quaternion).add(kassen.position), mitt = topp.clone().lerp(n.g.position, 0.5).add(V(0, -0.12, 0));
         tradar[i].satt(kurvan([n.g.position.clone(), mitt, topp.clone()], 14), () => 0.075, () => [CITRON, 0.9], kam.position);
