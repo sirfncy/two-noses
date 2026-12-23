@@ -146,7 +146,7 @@ let lage: Lage = provyta ? 'spel' : 'start';
 /** Fortsätt leder mitt in i ett kapitel, eller till nästa när det förra är klart. */
 const forra = provyta ? null : hamta(), mittI = forra && !forra.klar ? kapitel(forra.bana) : undefined, efter = forra?.klar ? nastaKapitel(forra.bana) : undefined;
 let bana: Bana = provyta ? yta : mittI ?? KAPITEL[0], sparat: Sparat | null = mittI ? forra : null;
-let varld: Varld, fore: HundLage[] = [], rest = 0, oppning: Oppning | null = null, resa: Resa | null = null, resaOm = 0, rubrikTid = 0, slutTid = 0, laddar = false, framme = false;
+let varld: Varld, fore: HundLage[] = [], rest = 0, oppning: Oppning | null = null, resa: Resa | null = null, resaOm = 0, rubrikTid = 0, slutTid = 0, laddar = false, framme = false, avslutat = false;
 let sist = performance.now();
 const kopia = () => varld.hundar.map((h): HundLage => ({ ...h }));
 
@@ -162,6 +162,7 @@ async function bytVarld(b: Bana, s: Sparat | null) {
   rest = 0;
   skattVisad = '';
   slutTid = resaOm = 0;
+  avslutat = varld.klar;
   el('slut').hidden = true;
   byggScener();
   laddar = forut;
@@ -396,6 +397,11 @@ function handelser() {
       if (varld.bana.vissling) ljud.vissling(1.6, varld.bana.vissling);
       resaOm = varld.bana.vissling ? 3.4 : 2.4;
     }
+  }
+  // Ett kapitel kan bli klart på sitt eget sätt, utan ylet. Då kommer slutskärmen när bilden har hunnit visa vad som hände.
+  if (varld.klar && !avslutat) {
+    avslutat = ska = true;
+    if (resaOm <= 0) resaOm = 3.4;
   }
   if (ska && lage === 'spel' && !provyta) spara((sparat = varld.sparning()));
 }

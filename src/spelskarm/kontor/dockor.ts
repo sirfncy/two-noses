@@ -1,0 +1,158 @@
+import * as THREE from 'three';
+import { ihop, kantad, kontur, konturform, malat } from '../former';
+import { klam, mjuk } from '../kameravag';
+import type { Person } from '../manniskor';
+import type { G, V3 } from './form';
+import { glesare } from './vaskan';
+
+/** Människorna i slutscenen som dockor: en ställning för kroppen, händer som når det de ska hålla i, och allt i ett enda ritanrop. */
+const V = THREE.Vector3;
+
+// ---------- En ställning ----------
+export interface Stallning {
+  /** Var den står, och åt vilket håll. */
+  x: number; y: number; z: number; vrid: number;
+  /** Överkroppen: framåt, vridning och åt sidan. */
+  fram: number; sno: number; luta: number;
+  /** Huvudet: nicka ner, titta åt sidan och på sned. */
+  nick: number; titt: number; sned: number;
+  /** Höfter och knän, höger och vänster, och hur långt isär benen är. */
+  h0: number; h1: number; k0: number; k1: number; isar: number;
+  /** Kjolens längd och vidd när den som har den sitter på huk. */
+  kjol: number; vidd: number;
+  /** Hur öppen munnen är, och hur mycket den blundar. */
+  mun: number; blund: number;
+}
+export const RAK: Stallning = { x: 0, y: 0, z: 0, vrid: 0, fram: 0, sno: 0, luta: 0, nick: 0, titt: 0, sned: 0, h0: 0, h1: 0, k0: 0, k1: 0, isar: 0, kjol: 1, vidd: 1, mun: 0, blund: 0 };
+/** När något börjar ändras, hur lång tid det tar och vart det är på väg. `studs` ger en liten sväng förbi målet. */
+export type Andring<T> = readonly [t: number, langd: number, till: Partial<T>, studs?: boolean];
+/** 0 till 1 med en liten sväng förbi. */
+const over = (f: number) => (f <= 0 ? 0 : f >= 1 ? 1 : 1 - Math.exp(-5.5 * f) * Math.cos(f * 7.5) * (1 - f));
+export function stallning<T extends object>(bas: T, andringar: readonly Andring<T>[], t: number): T {
+  const ut = { ...bas } as Record<string, number>;
+  for (const [t0, langd, till, studs] of andringar) {
+    if (t <= t0) continue;
+    const f = studs ? over(klam((t - t0) / langd)) : mjuk(t, t0, t0 + langd);
+    for (const k in till) ut[k] += ((till as Record<string, number>)[k] - ut[k]) * f;
+  }
+  return ut as T;
+}
+
+// ---------- Händerna ----------
+/** Vart en hand ska: en punkt på den egna kroppen, räknad från höften, eller en punkt i rummet. */
+export type Handmal = { kropp: V3 } | { rum: () => THREE.Vector3 };
+export type Handsteg = readonly [t: number, langd: number, mal: Handmal];
+const [S, T, U, A, B, W] = Array.from({ length: 6 }, () => new V()), [q0, q1] = [new THREE.Quaternion(), new THREE.Quaternion()];
+
+export class Docka {
+  /** Där handen är räknat från armbågen, och armbågen räknat från axeln. */
+  private arm: { e: THREE.Vector3; h: THREE.Vector3; e0: THREE.Vector3; h0: THREE.Vector3 }[];
+  /** Hur långt ner den har sjunkit ihop i andningen. */
+  private fro: number;
+  constructor(readonly p: Person, hand: V3, private pol: V3 = [0.75, -0.55, -0.35], fro = 0) {
+    this.fro = fro;
+    this.arm = p.underarmar.map((u, i) => {
+      const e = u.position.clone(), h = new V(hand[0] * (i ? 1 : -1), hand[1], hand[2]);
+      return { e, h, e0: e.clone().normalize(), h0: h.clone().normalize() };
+    });
+  }
+  /** Ställer kroppen. `t` ger andningen och blinkningarna. */
+  stall(s: Stallning, t: number) {
+    const { p } = this, a = Math.sin(t * 2.1 + this.fro * 2);
+    p.g.position.set(s.x, s.y, s.z);
+    p.g.rotation.set(0, s.vrid, 0);
+    p.over.rotation.set(s.fram + a * 0.012, s.sno, s.luta);
+    p.over.scale.y = 1 + a * 0.007;
+    p.huvud.rotation.set(s.nick - a * 0.01, s.titt, s.sned);
+    p.ben.forEach((b, i) => b.rotation.set(i ? s.h1 : s.h0, 0, (i ? 1 : -1) * s.isar));
+    p.vader.forEach((b, i) => (b.rotation.x = i ? s.k1 : s.k0));
+    if (p.kjol) p.kjol.scale.set(s.vidd, s.kjol, s.vidd);
+    const blink = (t * 0.33 + this.fro * 0.37) % 1 < 0.04;
+    p.ogon.scale.y = blink ? 0.12 : 1 - 0.88 * klam(s.blund);
+    p.mun.visible = s.mun > 0.08;
+    p.mun.scale.set(0.8 + 0.25 * klam(s.mun), 0.2 + s.mun * 0.95, 1);
+  }
+  /** Var handen är nu, i den förälders mått som `rum` har. */
+  hand(i: 0 | 1, rum: THREE.Object3D, ut = new V()) {
+    return rum.worldToLocal(this.p.underarmar[i].localToWorld(ut.copy(this.arm[i].h)));
+  }
+  /** Sträcker en hand dit den ska. Armbågen pekar utåt och nedåt. */
+  nar(i: 0 | 1, steg: readonly Handsteg[], t: number, rum: THREE.Object3D) {
+    const { p } = this, { e, h, e0, h0 } = this.arm[i], arm = p.armar[i], under = p.underarmar[i];
+    p.over.updateWorldMatrix(true, false);
+    T.set(0, 0, 0);
+    let forst = true;
+    for (const [t0, langd, mal] of steg) {
+      if (!forst && t <= t0) continue;
+      if ('kropp' in mal) A.set(...mal.kropp);
+      else p.over.worldToLocal(rum.localToWorld(A.copy(mal.rum())));
+      T.lerp(A, forst ? 1 : mjuk(t, t0, t0 + langd));
+      forst = false;
+    }
+    S.copy(arm.position);
+    U.copy(T).sub(S);
+    const l1 = e.length(), l2 = h.length(), d = klam(U.length(), Math.abs(l1 - l2) + 0.02, (l1 + l2) * 0.995);
+    U.normalize();
+    const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), ut = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+    B.set(this.pol[0] * (i ? 1 : -1), this.pol[1], this.pol[2]);
+    B.addScaledVector(U, -B.dot(U)).normalize();
+    // Armbågen, räknad från axeln.
+    W.copy(U).multiplyScalar(a).addScaledVector(B, ut);
+    arm.quaternion.copy(q0.setFromUnitVectors(e0, A.copy(W).normalize()));
+    A.copy(U).multiplyScalar(d).sub(W).normalize().applyQuaternion(q1.copy(q0).invert());
+    under.quaternion.setFromUnitVectors(h0, A);
+  }
+}
+
+// ---------- Allt i ett ritanrop ----------
+const BORTA = new THREE.Matrix4().makeScale(0, 0, 0);
+class Leder extends THREE.Skeleton {
+  constructor(private led: THREE.Object3D[]) { super(led.map(() => new THREE.Bone()), led.map(() => new THREE.Matrix4())); }
+  override update() {
+    this.led.forEach((led, i) => {
+      let p: THREE.Object3D | null = led;
+      while (p?.visible) p = p.parent;
+      (p ? BORTA : led.matrixWorld).toArray(this.boneMatrices as unknown as number[], i * 16);
+    });
+    if (this.boneTexture) this.boneTexture.needsUpdate = true;
+  }
+}
+/** Sådant som ritas i den gemensamma formen ligger kvar i scenen som osynliga leder, på ett eget lager. */
+const LEDLAGER = 9;
+/**
+ * Slår ihop allt i `rot` till en enda form med en gemensam kontur. Delarna flyttas precis som förut, och grafikkortet ritar formen där de står.
+ * `ruta` svarar hur grov en form får bli, i meter, så att små blommor och tyg inte väger mer än de syns.
+ */
+export function iEtt(rot: THREE.Object3D[], kant = 0.03, ruta: (m: THREE.Mesh, trianglar: number) => number = () => 0): THREE.Group {
+  const former: G[] = [], leder: THREE.Object3D[] = [];
+  for (const o of rot) o.traverse((m) => {
+    if (!(m instanceof THREE.Mesh)) return;
+    m.layers.set(LEDLAGER);
+    if (m.userData.kontur) return;
+    // Konturen ligger bredvid formen i samma grupp. Dess tjocklek läses ur skuggspråkets namn på materialet.
+    const linje = [...(m.parent?.children ?? []), ...m.children].find((q) => q instanceof THREE.Mesh && (q.userData.kontur || q.material instanceof THREE.ShaderMaterial)) as THREE.Mesh | undefined;
+    const tjock = linje ? tjocklek(linje) : 0, grov = ruta(m, antal(m.geometry));
+    let g = konturform(m.geometry as G).clone() as G;
+    for (const namn of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'kontur'].includes(namn)) g.deleteAttribute(namn);
+    if (grov) g = glesare(g, grov);
+    g = kantad(g, tjock / kant);
+    const n = g.attributes.position.count, nr = leder.length;
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Uint16Array.from({ length: n * 4 }, (_, i) => (i % 4 ? 0 : nr)), 4));
+    g.setAttribute('skinWeight', new THREE.Uint8BufferAttribute(Uint8Array.from({ length: n * 4 }, (_, i) => (i % 4 ? 0 : 255)), 4, true));
+    former.push(g);
+    leder.push(m);
+  });
+  const form = ihop(former), skelett = new Leder(leder), ut = new THREE.Group();
+  for (const m of [new THREE.SkinnedMesh(form, malat), new THREE.SkinnedMesh(form, kontur(kant))]) {
+    m.bind(skelett, new THREE.Matrix4());
+    m.frustumCulled = false;
+    ut.add(m);
+  }
+  const [kropp, linje] = ut.children;
+  kropp.castShadow = true;
+  linje.userData.kontur = true;
+  return ut;
+}
+const antal = (g: THREE.BufferGeometry) => (g.index?.count ?? g.attributes.position.count) / 3;
+/** `kontur()` skriver in tjockleken i sitt skuggspråk. */
+const tjocklek = (m: THREE.Mesh) => Number(/kontur\*([\d.]+)/.exec((m.material as THREE.ShaderMaterial).vertexShader ?? '')?.[1] ?? 0);
