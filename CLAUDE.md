@@ -112,6 +112,8 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Ugglan (`uggla.ts`) hör om båda rör sig. Märkena i marken visar vems tur det är att smyga. Snarkningen hör till spelet: tystnar den är hon på väg att titta upp.
 - `skogskamera.ts` filmar när hon vaknar och flyger. Dimman lättar med hennes vingslag (`dimlatt`), så att ravinen växer fram mjukt. Då är bilden som tyngst, runt 790 000 trianglar: mät där om något läggs till.
 - Scenen dit börjar vid den delade pumpan i `skogsresan.ts` och byter till kapitlets egen värld i mörkret bakom en stam. Resten är `skogsankomst.ts`, där svamparna tänds en efter en (`ljusfront`).
+- Himlen är dyrast av allt i bilden. Därför ritas den efter allt som är tätt (`renderOrder` 5), så att bara det som syns av den målas.
+- `varmUpp` i `skogsvy.ts` ritar ett osynligt prov av varje material när skogen är ny, så att bilden inte stannar till mitt i spelet. Det hjälper bara för det som finns redan när världen byggs, så skapa inget material senare.
 - Kör `tester/bokskogen*.test.ts` när banan eller reglerna ändras och `tester/skogsresan.test.ts` när scenen eller starten ändras.
 
 ## Korallrevet (kapitel 4)
