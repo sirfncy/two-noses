@@ -11,6 +11,7 @@ import { Langsvans } from '../svans';
 import { Familjen, MOTET } from './familjen';
 import { HEM, Hemlamning, hundens, iKassen } from './hemlamning';
 import { HEMFARD, Hemresan } from './hemresan';
+import { MORGONEN, Morgonen } from './morgonen';
 import { film, type Filmen } from './film';
 import { HEMMA, IN, iVarlden, laget, STOR, TROSKEL } from './krympningen';
 import { resSig, sitt } from './pose';
@@ -51,6 +52,7 @@ export class Slutet implements Resa, Framkomst, Filmen {
   readonly hem = new Hemlamning();
   readonly familjen = new Familjen([this.hem.rigg]);
   readonly hemresan = new Hemresan([HUNDAR[0], HUNDAR[1]]);
+  readonly morgonen = new Morgonen([HUNDAR[0], HUNDAR[1]]);
   private svans!: Langsvans;
   private v!: Varldsvy;
   private start: HundLage[] = [];
@@ -87,8 +89,9 @@ export class Slutet implements Resa, Framkomst, Filmen {
   }
 
   get ankomst(): Framkomst | null { return this.del === 'rummet' || this.del === 'segern' ? this : null; }
-  get scen() { return this.hemresan.scen; }
-  get kam() { return this.hemresan.kam; }
+  get scen() { return this.del === 'morgonen' ? this.morgonen.o.scen : this.hemresan.scen; }
+  get kam() { return this.del === 'morgonen' ? this.morgonen.o.kam : this.hemresan.kam; }
+  get ljus() { return this.del === 'morgonen' ? this.morgonen.o.ljus : undefined; }
   readonly skylt = false;
   readonly kor = true;
   get slut() { return this.over; }
@@ -109,8 +112,9 @@ export class Slutet implements Resa, Framkomst, Filmen {
   till(t: number) {
     if (t <= HEM.slut) { this.t = t; return; }
     this.t = HEM.slut;
-    if (this.del !== 'hemat') this.byt('hemat');
-    this.u = t - HEM.slut;
+    const u = t - HEM.slut, del = u < HEMFARD.in ? 'hemat' : 'morgonen';
+    if (this.del !== del) this.byt(del);
+    this.u = u - (del === 'hemat' ? 0 : HEMFARD.in);
   }
 
   steg(dt: number, bredd = innerWidth, hojd = innerHeight) {
@@ -122,7 +126,10 @@ export class Slutet implements Resa, Framkomst, Filmen {
     }
     if (this.del === 'hemat') {
       this.hemresan.rita(this.u, dt, bredd, hojd);
-      if (this.u >= HEMFARD.in) this.over = true;
+      if (this.u >= HEMFARD.in) this.byt('morgonen');
+    } else if (this.del === 'morgonen') {
+      this.morgonen.rita(this.u, dt, bredd, hojd);
+      if (this.u >= MORGONEN) this.over = true;
     }
   }
   private rummet(dt: number) {

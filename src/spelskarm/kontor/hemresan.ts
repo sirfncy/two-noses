@@ -8,6 +8,7 @@ import type { Familjen } from './familjen';
 import type { Hemlamning } from './hemlamning';
 import { P } from './form';
 import { HEMDORR, landet, markhojd, PLATS, PUFFAR, RUTAN, VAGBREDD, type Landet } from './platserna';
+import { Dis, MORGONLJUS } from './overgang';
 import { himlen } from './utsikt';
 
 /**
@@ -31,8 +32,10 @@ const FRAMME = bilensX(99);
 /** Kameran, räknat från bilen: från himlen ner till huvudena, och sedan ut så att landskapet syns. */
 const BREDVID: Nyckel[] = [[0, [-1.4, 5.4, 11.5], [0, 13.5, -20]], [1.5, [-1.5, 3.4, 8.4], [1.35, 3.0, 1.9]], [3.1, [-2.4, 3.2, 8.2], [1.15, 3.05, 1.6]], [4.9, [-3.6, 5.4, 20.5], [-3, 3.9, -3]], [8, [-1.6, 4.4, 20], [-3.4, 4.1, -3]], [11.3, [-4.6, 4.9, 19.4], [-6.4, 4.3, -3]]];
 /** Sedan åker den ensam vidare till dörren. */
-const FRAM: Nyckel[] = [[11.3, [FRAMME - 4.6, 4.9, 19.4], [FRAMME - 6.4, 4.3, -3]], [13, [PLATS.hemma + 0.5, 4.7, 10], [PLATS.hemma + 0.1, 5.3, -11]], [14.1, [PLATS.hemma + 0.1, 4.2, -2.5], [RUTAN[0], 4.3, RUTAN[2]]], [HEMFARD.in, [RUTAN[0], RUTAN[1], RUTAN[2] + 1.02], [RUTAN[0], RUTAN[1], RUTAN[2]]]];
+const FRAM: Nyckel[] = [[11.3, [FRAMME - 4.6, 4.9, 19.4], [FRAMME - 6.4, 4.3, -3]], [13, [PLATS.hemma + 0.5, 4.7, 10], [PLATS.hemma + 0.1, 5.3, -11]], [14.1, [PLATS.hemma + 0.1, 4.2, -2.5], [RUTAN[0], 4.3, RUTAN[2]]], [HEMFARD.in, [RUTAN[0], RUTAN[1], RUTAN[2] + 0.5], [RUTAN[0], RUTAN[1], RUTAN[2]]]];
 const FOV = 36;
+/** Kvällsljuset i fönstret på kontoret, som resan börjar i. */
+export const KVALLSLJUS = '#ffc592';
 
 /** Ljuset under resan: solen, himlens ljus uppifrån och nerifrån, diset, nattens slöja över marken, hur långt kvällen och morgonen har kommit och hur starkt det lyser i fönstren. */
 interface Ljus { sol: string; styrka: number; upp: string; ner: string; luft: number; dis: string; natt: string; kvall: number; gry: number; lampor: number }
@@ -58,6 +61,7 @@ export class Hemresan {
   private u = { sol: { value: new V(-0.88, 0.42, -0.16).normalize() }, kvall: { value: 0 }, tid: { value: 0 }, stor: { value: 1.5 }, gry: { value: 0 } };
   private vaken = { value: [1, 1, 1, 1, 1, 0, 1] };
   private familj: { fam: Familjen; hem: Hemlamning } | null = null;
+  readonly dis = new Dis();
   private ljusen: THREE.Mesh;
   /** Nattens slöja: den mörknar marken men inte himlen och lamporna, som ritas ovanpå. */
   private natt = { value: new THREE.Color('#ffffff') };
@@ -90,7 +94,7 @@ export class Hemresan {
     for (let i = 0; i < p.count; i++) { const f = (6.5 - p.getX(i)) / 13; p.setXYZ(i, -4.8 - f * 12, 0.075, p.getY(i) * (2.6 + f * 4.4)); }
     this.ljusen = new THREE.Mesh(kon, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { styrka: { value: 1 } }, vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float styrka;varying vec2 vU;void main(){float f=1.-vU.x,s=abs(vU.y-.5)*2.;gl_FragColor=vec4(vec3(1.,.82,.48)*styrka*.5*pow(1.-f,1.4)*smoothstep(1.,.55,s),1.);}' }));
     this.ljusen.renderOrder = 13;
-    s.add(this.himmel.m, this.land.g, this.bil.g, this.vagn, this.ljusen, this.sol, this.sol.target, this.luft);
+    s.add(this.himmel.m, this.land.g, this.bil.g, this.vagn, this.ljusen, this.sol, this.sol.target, this.luft, this.dis.m);
     this.hundar = karaktarer.map((k, i) => {
       const f = figur(k), ror = new Rorelse(f, k.ansikte.oron === 'hangande', i);
       f.g.scale.setScalar(1.2);
@@ -125,6 +129,9 @@ export class Hemresan {
     this.landet(t, x, v);
     this.kameran(t, x, bredd, hojd);
     this.ljuset(t);
+    // Bilden öppnar sig ur solnedgången och slutar i morgonljuset i fönstret.
+    if (t < 7) this.dis.rita(1 - mjuk(t, 0, 1.1), KVALLSLJUS, bredd / hojd);
+    else this.dis.rita(mjuk(t, HEMFARD.in - 0.4, HEMFARD.in - 0.02), MORGONLJUS, bredd / hojd);
   }
 
   /** Ett huvud ute i vinden: öronen fladdrar bakåt, tungan är ute och ögonen kisar. */
