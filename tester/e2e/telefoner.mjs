@@ -10,7 +10,7 @@ mkdirSync(bilder, { recursive: true });
 const DEL = process.argv[2];
 let bas = process.argv[3], server;
 if (!bas) {
-  server = await preview({ preview: { port: +(process.env.PORTAR ?? 4190) + 1 + ['styrning', 'avbrott', 'reserv', 'matning', 'tidig', 'dator', 'oppning', 'varld1', 'varld2', 'varld3', 'varld4', 'varld5'].indexOf(DEL), strictPort: true, host: '127.0.0.1' } });
+  server = await preview({ preview: { port: +(process.env.PORTAR ?? 4190) + 1 + ['styrning', 'avbrott', 'reserv', 'matning', 'tidig', 'dator', 'oppning', 'varld1', 'varld2', 'varld3', 'varld4', 'varld5', 'varld6'].indexOf(DEL), strictPort: true, host: '127.0.0.1' } });
   bas = server.resolvedUrls.local[0];
 }
 const chrome = await chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=user-gesture-required'] });
@@ -453,6 +453,7 @@ const DELAR = {
 
   // Hela kapitlet från kortet: scenen först, sedan allt fram till slutskärmen.
   varld2: () => helaKapitlet(2),
+  varld6: () => helaKapitlet(6),
 
   // Telefonen skannar innan spelskärmen är framme, till exempel medan datorn laddar om sidan.
   async tidig() {

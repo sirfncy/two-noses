@@ -17,6 +17,8 @@ const BILDER = {
       [[-0.24, 3.03, 1.42], [0, 2.86, -1.42]].forEach(([x, y, z], i) => Object.assign(v.hundar[i], { x: q.x + x * c + z * s, y, z: q.z - x * s + z * c, vinkel: 0.35, ombord: 'traktorn' }));
     },
   },
+  // På bron av norrsken, med hela himlen bakom sig.
+  norrskensfjallet: { skal: 2, losta: ['snobron', 'slungan', 'proppen', 'stoppet', 'kroken', 'stora', 'lilla', 'bage1'], hundar: [[-0.68, 17.02, -170, 0.32], [0.62, 17.06, -170.7, -0.12]], kam: [0.15, 17.5, -165], mot: [0.1, 18.15, -172], fov: 34 },
 };
 const ut = new URL('../../src/spelskarm/kapitel/', import.meta.url).pathname, valda = process.argv.slice(2).filter((a) => a in BILDER);
 mkdirSync(ut, { recursive: true });
