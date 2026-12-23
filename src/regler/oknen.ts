@@ -4,6 +4,7 @@ import { Bollen, type Bollplan } from './oken/bollen';
 import { Dynen, type Dynplan } from './oken/dynen';
 import { Formorkelsen, type Solport } from './oken/formorkelsen';
 import { Kamelerna, type Kamelplan } from './oken/kameler';
+import { Lossanden, type Losplan } from './oken/lossanden';
 import { Mattan, type Mattplan } from './oken/mattan';
 import { Mumien, type Mumieplan } from './oken/mumien';
 import { KRANS, Oasen, type Oasplan } from './oken/oasen';
@@ -27,6 +28,7 @@ export interface Okenplan {
   kameler: Kamelplan;
   oas: Oasplan;
   boll: Bollplan;
+  los: Losplan;
   orm: Ormplan;
   sal: Solsal;
   mumie: Mumieplan;
@@ -46,6 +48,7 @@ export class Oknen implements Tillagg {
   readonly kameler: Kamelerna;
   readonly oas: Oasen;
   readonly boll: Bollen;
+  readonly los: Lossanden;
   readonly orm: Ormen;
   readonly ping: Solbollen;
   readonly mumie: Mumien;
@@ -63,6 +66,7 @@ export class Oknen implements Tillagg {
     this.kameler = new Kamelerna(v, bygg, plan.kameler, this.skutt);
     this.oas = new Oasen(v, bygg, plan.oas);
     this.boll = new Bollen(v, bygg, plan.boll);
+    this.los = new Lossanden(v, bygg, plan.los, this.skutt);
     this.orm = new Ormen(v, bygg, plan.orm, this.skutt);
     this.ping = new Solbollen(v, bygg, plan.sal);
     this.mumie = new Mumien(v, bygg, plan.mumie);
@@ -75,7 +79,7 @@ export class Oknen implements Tillagg {
   styr(h: HundLage, i: 0 | 1, s: Styrning): boolean {
     this.vila[i] -= DT;
     this.ping.styr(h, i, s);
-    return this.skutt.steg(h, i) || this.solur.styr(h, i, s) || this.kameler.styr(h, i, s) || this.orm.styr(h, i, s) || this.glas.styr(h, i, s) || this.matta.styr(h, i, s);
+    return this.skutt.steg(h, i) || this.solur.styr(h, i, s) || this.kameler.styr(h, i, s) || this.los.styr(h, i, s) || this.orm.styr(h, i, s) || this.glas.styr(h, i, s) || this.matta.styr(h, i, s);
   }
   /** Den som just skuttade tillbaka från den heta sanden pustar ut ett ögonblick, så att den inte springer rakt ut igen. */
   spaken(_h: HundLage, i: 0 | 1, s: Styrning): Styrning | null {
@@ -89,6 +93,7 @@ export class Oknen implements Tillagg {
     else this.matta.hugg();
     this.port.formaga(h, i, vad);
     this.ping.formaga(i, vad);
+    this.los.formaga(h, i, vad);
   }
   handling(h: HundLage, i: 0 | 1): Extract<Handling, { typ: 'egen' }> | null {
     if (this.kameler.vid(h, i)) return { typ: 'egen', id: 'kamel' };
@@ -104,7 +109,7 @@ export class Oknen implements Tillagg {
     else this.oas.gor(h, i, id);
   }
   grepp() {
-    return [...this.solur.grepp(), ...this.port.grepp(), ...this.orm.grepp(), ...this.ping.grepp()];
+    return [...this.solur.grepp(), ...this.port.grepp(), ...this.los.grepp(), ...this.orm.grepp(), ...this.ping.grepp()];
   }
 
   // ---------- Efter att hundarna har rört sig ----------
@@ -119,6 +124,7 @@ export class Oknen implements Tillagg {
     if (this.kameler.antal > lopp) for (const i of [0, 1] as const) (this.oas.hatt[i] = this.kameler.vinnare === i ? 1 : KRANS), (this.oas.bytte[i] = 0);
     this.oas.steg();
     this.boll.steg(styr);
+    this.los.steg();
     this.orm.steg();
     this.ping.steg();
     this.mumie.steg();
@@ -147,7 +153,7 @@ export class Oknen implements Tillagg {
   kompis(i: 0 | 1, s: Styrning, ledare: boolean, tarExtra: boolean): Styrning | null {
     if (this.skutt.nu[i]) return s;
     const [mx, mz] = this.plan.mumie.marke, van = this.v.hundar[i ? 0 : 1], h = this.v.hundar[i], vill = !this.v.ben.has(2) && h.y > 5 && h.z < this.plan.sal.dorr.z - 1.4 && (ledare ? tarExtra && this.ping.klar && Math.abs(h.z - mz) < 12 : Math.hypot(van.x - mx, van.z - mz) < 3);
-    return this.solur.kompis(i, s) ?? this.port.kompis(i, s, ledare) ?? this.kameler.kompis(i, s, ledare) ?? this.orm.kompis(i, s) ?? this.boll.kompis(i, s, ledare) ?? this.ping.kompis(i, s, ledare) ?? this.mumie.kompis(i, s, vill) ?? this.glas.kompis(i, s, ledare) ?? this.matta.kompis(i, s, ledare);
+    return this.solur.kompis(i, s) ?? this.port.kompis(i, s, ledare) ?? this.kameler.kompis(i, s, ledare) ?? this.los.kompis(i, s, ledare) ?? this.orm.kompis(i, s) ?? this.boll.kompis(i, s, ledare) ?? this.ping.kompis(i, s, ledare) ?? this.mumie.kompis(i, s, vill) ?? this.glas.kompis(i, s, ledare) ?? this.matta.kompis(i, s, ledare);
   }
   /** Sant högst en gång i sekunden: då får datorns hund skälla igen. */
   far(i: 0 | 1, steg = 54) {

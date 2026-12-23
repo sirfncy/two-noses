@@ -288,6 +288,11 @@ export const INST = {
     kamel: { reser: 1.5, fart: 6.2, extra: 2.6, knuff: 0.85, avtar: 0.9, takt: 0.56, marginal: 0.17, medvind: [0.35, 0.05], hopp: 6.8, snubbel: 0.7 },
     /** Ormens visa: sekunder mellan tonerna i varje vers, slag i inräkningen, hur länge ormen svarar och gäspar, och marginalen. Så långt reser den sig för varje vers, så mycket gungar den högst upp, och så fort springer man uppför den. */
     orm: { takt: [1.1, 1, 0.85], inrakning: 2, svar: 1.3, gasp: 1.5, marginal: 0.3, varv: 0.3, gung: 0.8, fart: 6.2 },
+    /**
+     * Den lösa sanden: farten i den och hur mycket långsammare det går när man har sjunkit. För den lilla och den stora: sekunder innan bara huvudet sticker upp, hur djupt det är, hur djupt den plumsar när den hoppar i, och hur långt den lilla vågar springa. I virveln sjunker man så här mycket fortare.
+     * Hur nära mitten av vännens huvud man står på det, sekunder mellan bubblorna (snabbare för varje hopp ihop), hur stor bubblan måste vara, hur länge den stora drar, hur länge sanden väntar innan den rapar upp den som sitter fast (och om båda gör det), och hur långt de hoppar ihop.
+     */
+    los: { fart: 5.5, trog: 0.78, liten: { tid: 1.6, djup: 0.5, plums: 0.3, racker: 5.9 }, stor: { tid: 0.8, djup: 0.86, plums: 0.7, racker: 0 }, virvel: 0.65, huvud: 0.62, bubbla: [1.25, 1.1, 0.95], uppe: 0.55, drar: 0.9, rapar: 5.5, bada: 2.2, hopp: 3 },
     /** Skalbaggens boll: farten när båda rullar, och hur länge den faller. */
     boll: { fart: 2, fall: 0.7 },
     /** Solpingisen: så länge flyger bollen i varje del, och i början och slutet av duellen. Returerna i första och sista delen, sekunder före och efter som räknas som träff, så länge den stora orkar hålla kvar den, hur fort hon vrider spegeln och hur nära lampan hon måste sikta. */

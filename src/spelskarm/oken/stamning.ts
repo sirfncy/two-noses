@@ -18,8 +18,8 @@ interface Stund { z: number; topp: string; dis: string; glod: string; upp: strin
 const MORGON = { topp: '#74bfe8', dis: '#ffdcb4', glod: '#fff3cd', upp: '#cfdcff', ner: '#e9a988', luft: 1.42, solf: '#ffe2b2', sol: 2.75, hojd: 0.2, inne: 0 }, MIDDAG = { topp: '#3fabe4', dis: '#fdeccb', glod: '#fffbe6', upp: '#d9ebff', ner: '#f0bf8c', luft: 1.5, solf: '#fff0cd', sol: 2.75, hojd: 0.42, inne: 0 };
 const GULD = { topp: '#170f2b', dis: '#1c1232', glod: '#3a2348', upp: '#9c8fe0', ner: '#8a5a3c', luft: 1.05, solf: '#ffd58a', sol: 1.15, hojd: 0.5, inne: 1 }, KVALL = { topp: '#5a63b8', dis: '#ff9f6b', glod: '#ffe08a', upp: '#c3b4ff', ner: '#ff9a78', luft: 1.3, solf: '#ffb469', sol: 2.7, hojd: 0.075, inne: 0 };
 const STUNDER: Stund[] = [
-  { z: -46, ...MORGON }, { z: -96, ...MIDDAG }, { z: -150, ...MIDDAG }, { z: -168, ...MIDDAG, sol: 2.6 }, { z: PYRAMID.port + 1, ...MIDDAG, sol: 2.3, luft: 1.35 }, { z: PYRAMID.port - 7, ...GULD, luft: 1.15 }, { z: PYRAMID.sal - 4, ...GULD },
-  { z: -245, ...GULD }, { z: -256, ...GULD, luft: 1.12, sol: 1.25 }, { z: -400, ...GULD, luft: 1.12, sol: 1.25 }, { z: -470, ...GULD, luft: 1.12, sol: 1.25 }, { z: -484, ...KVALL }, { z: -500, ...KVALL },
+  { z: -46, ...MORGON }, { z: -96, ...MIDDAG }, { z: -150, ...MIDDAG }, { z: -196, ...MIDDAG, sol: 2.6 }, { z: PYRAMID.port + 1, ...MIDDAG, sol: 2.3, luft: 1.35 }, { z: PYRAMID.port - 7, ...GULD, luft: 1.15 }, { z: PYRAMID.sal - 4, ...GULD },
+  { z: -273, ...GULD }, { z: -284, ...GULD, luft: 1.12, sol: 1.25 }, { z: -400, ...GULD, luft: 1.12, sol: 1.25 }, { z: -470, ...GULD, luft: 1.12, sol: 1.25 }, { z: -484, ...KVALL }, { z: -500, ...KVALL },
 ];
 const [c0, c1] = [new THREE.Color(), new THREE.Color()], [NATTTOPP, NATTDIS, NATTUPP, NATTNER, NATTSOL] = ['#1b1c55', '#c0637e', '#7484e6', '#6a4f9c', '#9fb2ff'].map((f) => new THREE.Color(f));
 let nu = 1e9;
@@ -71,7 +71,7 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
   u.storm.value = m('inne');
   himmel.stall([riktning.x, 0, riktning.z], m('hojd') + 0.05 * morkt, morkt, nu > -92 && nu > -90 ? 1 : 0);
   // Pyramiden växer ju närmare man kommer. Från dess egen topp syns den inte.
-  const bort = Math.max(26, nu + 236);
+  const bort = Math.max(26, nu + 264);
   u.pyr.value.set(nu < AVSATS.z ? 0 : Math.atan(46 / bort), Math.atan(74 / bort), 0);
   dimma.farg.value.copy(dis);
   fog.color.copy(dis);
@@ -82,7 +82,7 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
 type Lage = [z: number, hojd: number, titt: number, bort: number, mer: number];
 const LAGEN: Lage[] = [
   [12, 0.44, 2.3, 0.5, 34], [3, 0.5, 1.7, 0.8, 30], [-6, 0.74, 0.3, 3.2, 20], [-38, 0.74, 0.3, 3.2, 20], [-43, 0.42, 3.4, 4, 26], [-49, 0.42, 3.2, 4, 26], [-54, 0.5, 1.8, 1.5, 30], [-86, 0.52, 1.6, 1.5, 34], [-98, 0.62, 0.9, 1.5, 26],
-  [-136, 0.62, 0.9, 1.5, 26], [-152, 0.6, 1.2, 2, 26], [-159, 0.52, 3, 5.5, 26], [-165, 0.52, 3, 5.5, 26], [-176, 0.56, 2.2, 1, 22], [-188, 0.66, 0.6, 0, 8], [-203, 0.6, 2, 3.5, 8], [-219, 0.6, 1.4, 1, 6], [-228, 0.66, 0.6, 0, 4], [-280, 0.66, 0.6, 0, 4],
+  [-136, 0.62, 0.9, 1.5, 26], [-152, 0.6, 1.2, 2, 26], [-161, 0.78, 0.2, 3.6, 22], [-181, 0.78, 0.2, 3.6, 22], [-187, 0.52, 3, 5.5, 26], [-193, 0.52, 3, 5.5, 26], [-204, 0.56, 2.2, 1, 22], [-216, 0.66, 0.6, 0, 8], [-231, 0.6, 2, 3.5, 8], [-247, 0.6, 1.4, 1, 6], [-256, 0.66, 0.6, 0, 4], [-308, 0.66, 0.6, 0, 4],
 ];
 function laget(z: number) {
   let i = 0;

@@ -4,8 +4,9 @@ import { klam } from '../src/regler/fjallvagar';
 import { iOknen } from '../src/regler/oknen';
 import { solvektor } from '../src/regler/oken/solen';
 import type { Varld } from '../src/regler/varld';
-import { oken, OKEN } from '../src/varldar/oknen';
-import { spelare } from './spela';
+import { STILLA, type Styrning } from '../src/regler/styrning';
+import { LOS, oken, OKEN } from '../src/varldar/oknen';
+import { spelare, stall } from './spela';
 
 const { skapa } = spelare(oken), o = iOknen;
 
@@ -66,3 +67,96 @@ test('ingen kommer över den heta sanden själv, hur bra den än springer', asyn
     expect({ fran: +fran.toFixed(2), on: nadde(alla, pa), bortom: nadde(alla, (a, b) => (a < 5 ? b < bortom - 0.3 : b < vag.till - 0.3)) }).toEqual({ fran: +fran.toFixed(2), on: false, bortom: false });
   }
 }, 60000);
+
+// ---------- Den lösa sanden ----------
+type Par = [Partial<Styrning>, Partial<Styrning>];
+const [A, B] = LOS.pelare, L = 0, S = 1;
+/** Kör så många sekunder. `gor` får sekunderna och säger vad de trycker på. Slutar tidigare om `till` blir sant. */
+function kor(v: Varld, sekunder: number, gor: (t: number) => Par = () => [{}, {}], till?: () => boolean) {
+  for (let n = 0; n < sekunder / INST.steg; n++) {
+    if (till?.()) return n * INST.steg;
+    const s = gor(n * INST.steg);
+    v.steg([{ ...STILLA, ...s[0] }, { ...STILLA, ...s[1] }]);
+  }
+  return till?.() ? sekunder : Infinity;
+}
+/** Den stora sitter fast ute i sanden, så här långt från pelaren hon kom ifrån. */
+async function fast(i: 0 | 1, fran: number, x: number, z: number) {
+  const v = await skapa(), q = o(v).los;
+  stall(v, i, x, z);
+  q.plats[i] = fran;
+  kor(v, 3, undefined, () => !!q.nere[i]?.fast);
+  expect(q.nere[i]?.fast).toBe(true);
+  return { v, q };
+}
+
+test('i den lösa sanden kommer den lilla bara till första pelaren själv, och den stora ingenstans', async () => {
+  const langst = [0, 0];
+  for (const i of [L, S] as const) for (const mal of [A, B, [0, LOS.z1 - 2]]) for (const hopp of [-1, 0, 0.2, 0.4]) {
+    const v = await skapa(), q = o(v).los, x0 = mal[0] || (i ? 3 : -3), z0 = LOS.z0 + 1.6;
+    stall(v, i, x0, z0);
+    stall(v, i ? L : S, 0, LOS.z0 + 3);
+    let gjort = false;
+    // Fyra sekunder till målet, och sedan vidare därifrån, med eller utan ett hopp från kanten.
+    const vidare = (t: number): Par => {
+      const h = v.hundar[i], p = q.plats[i] ? (q.plats[i] === 1 ? B : [h.x, LOS.z1 - 2]) : mal, d = Math.hypot(p[0] - h.x, p[1] - h.z) || 1, nu = hopp >= 0 && !gjort && t < 4 && h.z < LOS.z0 + 0.3 - hopp;
+      if (nu) gjort = true;
+      const s = { x: (p[0] - h.x) / d, z: (p[1] - h.z) / d, hopp: +nu };
+      langst[i] = Math.max(langst[i], q.plats[i]);
+      return i ? [{}, s] : [s, {}];
+    };
+    kor(v, 14, vidare);
+  }
+  expect(langst).toEqual([1, 0]);
+}, 60000);
+test('den som sitter fast far upp av ett skall, men bara när bubblan är stor', async () => {
+  const { v, q } = await fast(S, 0, A[0] + 0.6, LOS.z0 - 2.6);
+  stall(v, L, A[0], A[1], LOS.topp);
+  expect(v.hundar[S].y).toBeLessThan(-0.6);
+  // För tidigt: hon guppar bara till.
+  kor(v, 2, undefined, () => q.bubblan(S) < 0.1 && q.nere[S]!.tid > 0.6);
+  kor(v, 0.3, (t) => [{ formaga: +(t === 0) }, {}]);
+  expect(q.nere[S]?.fast).toBe(true);
+  kor(v, 2, undefined, () => q.bubblan(S) > 0.9 && q.nere[S]!.tid > 2.2);
+  kor(v, 1.4, (t) => [{ formaga: +(t === 0) }, {}]);
+  expect(q.plats).toEqual([1, 1]);
+  expect(v.hundar[S].y).toBeCloseTo(LOS.topp, 1);
+});
+test('den stora drar upp den lilla med svansen, om hon är nära nog', async () => {
+  for (const [z, gar] of [[A[1] + 4.6, true], [A[1] - 8.6, false]] as const) {
+    const { v, q } = await fast(L, 0, A[0] + 0.5, z);
+    stall(v, S, A[0], A[1], LOS.topp);
+    kor(v, 2.2, (t) => [{}, { formaga: +(t === 0), hallerFormaga: true }]);
+    expect({ z, uppe: q.plats[L] === 1 && !q.nere[L] }).toEqual({ z, uppe: gar });
+  }
+});
+test('kommer ingen och hjälper till rapar sanden upp den inom sex sekunder, och är båda fast går det fortare', async () => {
+  for (const i of [L, S] as const) {
+    const { v, q } = await fast(i, 0, 3, LOS.z0 - 4);
+    expect(kor(v, 9, undefined, () => !q.nere[i] && v.hundar[i].paMarken && v.hundar[i].z > LOS.z0)).toBeLessThan(7);
+  }
+  const { v, q } = await fast(S, 0, 3, LOS.z0 - 4);
+  stall(v, L, -3, LOS.z0 - 4);
+  expect(kor(v, 9, undefined, () => !q.nere[L] && !q.nere[S] && v.hundar.every((h) => h.paMarken && h.z > LOS.z0))).toBeLessThan(5.5);
+});
+test('över virveln måste de hoppa ihop, med den lilla på vännens huvud', async () => {
+  const borja = async () => { const r = await fast(S, 2, B[0], LOS.virvel - 2.4); stall(r.v, L, B[0], LOS.virvel - 2.4, 0.4); kor(r.v, 0.3); expect(r.q.paHuvudet).toBe(true); return r; };
+  // En i taget kommer de ingenstans.
+  for (const vem of [L, S] as const) {
+    const { v, q } = await borja(), z = v.hundar[S].z;
+    kor(v, 8, (t) => { const s = { formaga: +(Math.round(t * 60) % 50 === 0) }; return vem ? [{}, s] : [s, {}]; });
+    expect(v.hundar[S].z).toBeCloseTo(z, 1);
+    expect(q.hopp).toBe(0);
+  }
+  // För långt mellan trycken räknas inte, men strax efter varandra gör det.
+  for (const [mellan, gar] of [[0.3, true], [0.45, false]] as const) {
+    const { v, q } = await borja(), z = v.hundar[S].z;
+    kor(v, 3, undefined, () => q.uppe(S) && q.bubblan(S) < 0.7);
+    kor(v, 1, (t) => [{ formaga: +(t === 0) }, { formaga: +(Math.abs(t - mellan) < INST.steg / 2) }]);
+    expect({ mellan, fram: v.hundar[S].z < z - 2 }).toEqual({ mellan, fram: gar });
+  }
+  const { v, q } = await borja();
+  const tid = kor(v, 20, () => { const nu = +(q.paHuvudet && q.bubblan(S) > 0.8 && q.ihop.sedan[0] > 0.5); return [{ formaga: nu }, { formaga: nu }]; }, () => v.hundar.every((h) => h.z < LOS.z1 && h.paMarken));
+  expect(tid).toBeLessThan(8);
+  expect(v.handelser.filter((h) => h.typ === 'oken:sandskutt')).toHaveLength(3);
+});

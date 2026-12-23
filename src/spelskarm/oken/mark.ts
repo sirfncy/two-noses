@@ -20,7 +20,7 @@ function dyner(x: number, z: number) {
   if (u <= 0) return 0;
   const vag = brus(z * 0.045 + s * 7, 3, s * 5), stor = 2.6 + vag * 5.6, r = rygg(u * 0.055 + z * 0.021 * s + brus(z * 0.03, 8, s) * 1.7 + 0.2);
   // Vid pyramiden är det slätt, så att dess fot syns.
-  const lugn = 1 - 0.65 * mjuk(z, -158, -174);
+  const lugn = 1 - 0.65 * mjuk(z, -186, -202);
   return mjuk(u, 0, 8.5) * (stor * (0.45 + 0.55 * r) + u * 0.12) * lugn + mjuk(u, 0, 1.6) * 0.22;
 }
 /** Dynen bakom starten. Den börjar först bakom kameran. */
@@ -45,7 +45,7 @@ function slag(x: number, z: number): [number, number, number, number] {
   het *= 1 - mjuk(Math.abs(x), 14.5, 19);
   // Stenläggningen: runt soluret, vid solporten, runt ormens korg och vid pyramidens fot.
   const plats = (d: number, mjukt = 0.9) => 1 - mjuk(d + n * 1.4, -mjukt, mjukt);
-  let sten = Math.max(plats(r(VX, VZ) - 5.6), plats(ruta(x, z, -1.6, 1.8, -9, 10) + (z > 6 ? (z - 6) * 0.5 : 0)), plats(ruta(x, z, -8.4, 8.4, -50.2, -40.6)), plats(ruta(x, z, -2.6, 2.6, -88, -50)) * (z < -53 ? 0 : 1), plats(r(KORG[0], KORG[1]) - 8.4), plats(ruta(x, z, -14, 14, AVSATS.z - 1, -168)));
+  let sten = Math.max(plats(r(VX, VZ) - 5.6), plats(ruta(x, z, -1.6, 1.8, -9, 10) + (z > 6 ? (z - 6) * 0.5 : 0)), plats(ruta(x, z, -8.4, 8.4, -50.2, -40.6)), plats(ruta(x, z, -2.6, 2.6, -88, -50)) * (z < -53 ? 0 : 1), plats(r(KORG[0], KORG[1]) - 8.4), plats(ruta(x, z, -14, 14, AVSATS.z - 1, -196)));
   sten = Math.max(sten, plats(r(O[0], O[1]) - 2.6, 0.4) * 0);
   // Gräset: tätt runt sjön och glest vid palmerna.
   const e = Math.hypot((x - SJO.x) / (SJO.rx + 1.5), (z - SJO.z) / (SJO.rz + 1.5)), bana = Math.hypot((x - K.mitt[0]) / K.rx, (z - K.mitt[1]) / K.rz);
