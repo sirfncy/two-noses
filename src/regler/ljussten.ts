@@ -88,7 +88,9 @@ export class Ljusstenar {
     const mal = this.klar || har === egna[egna.length - 1] || (har < 0 && h.z < bort + 2) ? framme : egna.includes(nasta) && this.upp[nasta] > 0.9 ? nasta : egna.filter((k) => k <= this.natt).pop() ?? -1;
     if (har < 0 && h.z > nara - 2 && h.y < 0.5) {
       // Stranden buktar. In från kanten, längs med den och fram igen rakt framför sin sten, för vännen kan stå och vänta vid kanten.
-      if (Math.abs(h.x - x) > 1.2) return this.till(h, s, [h.z < nara + 1.6 ? h.x : x, nara + 2], 0.2);
+      // Är vännen redan över får den inte gå längre bort från den. Då går den längs kanten, eller hoppar därifrån den står.
+      const sidan = Math.abs(h.x - x), fri = Math.hypot(van.x - h.x, van.z - h.z) < INST.isarMax - 2;
+      if (sidan > (fri ? 1.2 : 4)) return this.till(h, s, fri ? [h.z < nara + 1.6 ? h.x : x, nara + 2] : [x, Math.min(h.z, nara + 1)], 0.2);
       if (mal < 0 || h.z > nara + 1.2) return this.till(h, s, [x, nara + 0.8], 0.3);
     }
     const nar = (p: [number, number]) => Math.hypot(p[0] - h.x, p[1] - h.z) < I.nar;

@@ -304,7 +304,9 @@ export class Kompis {
     // Hyss när vännen står still: ett varv runt i full fart, med ett skutt på vägen.
     const hyss = this.lugn - steg(K.hyssEfter);
     const varv = hyss >= 0 && Math.abs(van.y - jag.y) < 0.5 ? hyss % steg(K.hyssPaus + K.hyssTid) : Infinity;
-    if (varv < steg(K.hyssTid)) {
+    const egen = v.egna.folj?.(i);
+    if (egen) [s.x, s.z] = egen;
+    else if (varv < steg(K.hyssTid)) {
       const inat = (d - K.hyssRadie) * 0.8;
       s.x = (-dz + dx * inat) / d;
       s.z = (dx + dz * inat) / d;
