@@ -541,7 +541,7 @@ export class Raketresan implements Resa {
     rad(BILD.kabin,
       ['satt', 0.48, () => ljud.duns(0.32, 'tra-duns')],
       ['klick', c.tryck, () => (ljud.klick(), ljud.duns(0.5), ackord([523, 659, 784], 0.14, 0.05, 0.5))],
-      ['va', c.tryck + 0.34, () => tonen(470, 760, 0.17, { typ: 'triangle', styrka: 0.13 })],
+      ['va', c.tryck + 0.34, () => (spela('snus', { styrka: 0.2, fart: 1.35, langd: 0.22 }), tonen(470, 760, 0.17, { typ: 'triangle', styrka: 0.13 }))],
       // Nedräkningen: varje lampa som slocknar är lägre än den förra.
       ...c.lampor.map((vid, i): [string, number, () => void] => [`lampa${i}`, vid, () => ljud.lampa([1.5, 1.2, 0.95][i])]),
       ['skaka', c.lampor[2] + 0.05, () => ljud.mullra(1, 0.8)]);
@@ -549,16 +549,16 @@ export class Raketresan implements Resa {
       ['tand', a.tand, () => (spela('raket-start', { styrka: 0.95 }) || (spela('motor-start', { styrka: 0.4, fart: 0.7 }), brus(0.9, 1100, 0.5)), spela('anga', { styrka: 0.34, fart: 0.8 }), spela('anga', { styrka: 0.26, fart: 0.7, om: 0.6 }), ljud.mullra(1.2, 0.8))],
       ['lyft', a.lyft, () => (ljud.mullra(1.6, 0.9), brus(1.6, 1700, 0.34), tonen(70, 190, 1.2, { typ: 'sawtooth', styrka: 0.07 }))]);
     rad(BILD.sken,
-      ['sken', 0.2, () => ackord([392, 523.3, 659.3, 784, 987.8, 1318.5], 0.055, 0.16)],
+      ['sken', 0.2, () => (spela('svep', { styrka: 0.2, fart: 0.42, dovt: 1900 }), ackord([392, 523.3, 659.3, 784, 987.8, 1318.5], 0.055, 0.16))],
       ['nos1', n.nosar + 0.34, () => spela('klafs', { styrka: 0.18, fart: 1.5 })],
       ['nos2', n.nosar + 0.46, () => spela('klafs', { styrka: 0.22, fart: 1.1 })],
-      ['sken2', n.nosar + 0.6, () => ackord([523.3, 659.3, 880, 1046.5], 0.05, 0.2)],
+      ['sken2', n.nosar + 0.6, () => (spela('glitter', { styrka: 0.12, fart: 0.8 }), ackord([523.3, 659.3, 880, 1046.5], 0.05, 0.2))],
       ['host0', n.tyst - 0.24, () => ljud.host(1)],
       ['host1', n.tyst - 0.09, () => ljud.host(0.8)],
-      ['tyst', n.tyst + 0.02, () => tonen(210, 48, 0.7, { typ: 'triangle', styrka: 0.16 })]);
+      ['tyst', n.tyst + 0.02, () => (spela('anga', { styrka: 0.16, fart: 0.6, dovt: 1400 }), tonen(210, 48, 0.7, { typ: 'triangle', styrka: 0.16 }))]);
     rad(BILD.rymd,
-      ['svav', 0.3, () => klocka(659.3, 0.06)],
-      ['ben1', r.benet[0], () => klocka(1046.5, 0.13)],
+      ['svav', 0.3, () => (spela('svep', { styrka: 0.13, fart: 0.5, dovt: 1800 }), klocka(659.3, 0.06))],
+      ['ben1', r.benet[0], () => (spela('glitter', { styrka: 0.14 }), klocka(1046.5, 0.13))],
       ['ben2', r.benet[1], () => (spela('klafs', { styrka: 0.3, fart: 1.1, dovt: 1800 }), klocka(784, 0.1))],
       ['krock', r.krock, () => (spela('studs', { styrka: 0.34, fart: 0.75, dovt: 1100 }), tonen(240, 130, 0.2, { styrka: 0.2 }))]);
     rad(BILD.mane,

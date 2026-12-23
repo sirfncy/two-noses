@@ -34,7 +34,7 @@ const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> = {
   'rymd:ylar': () => ({ in: [['yl-liten', 0.55, 0, { nr: 0 }], ['yl-stor', 0.55, 0.12, { nr: 0 }], ['yl-liten', 0.13, 0.95, { nr: 0, dovt: 1300 }], ['yl-stor', 0.13, 1.07, { nr: 0, dovt: 1000 }], ['yl-liten', 0.05, 1.9, { nr: 0, dovt: 800 }]], annars: () => (ljud.yl(620), ljud.yl(410, 0.12)) }),
 
   // ---------- Skallet som syns ----------
-  'rymd:ring': () => ({ ton: () => (glid(523, 784, 0.34, 0.075), glid(1046, 1568, 0.3, 0.022, 0.02)) }),
+  'rymd:ring': () => ({ in: [['svep', 0.1, 0.02, { fart: 1.4, dovt: 2600 }]], ton: () => (glid(523, 784, 0.34, 0.075), glid(1046, 1568, 0.3, 0.022, 0.02)) }),
   'rymd:studs': (_, nr) => ({ in: [['sten-duns', 0.24, 0, { dovt: 900 }]], ton: () => klocka([523.3, 659.3, 784, 1046.5][Math.min(3, Math.max(0, nr - 1))], 0.15, 0, 0.8) }),
   'rymd:glider': () => ({ in: [['svep', 0.2, 0, { fart: 1.1, dovt: 2400 }]], ton: () => (glid(520, 880, 0.4, 0.09), klocka(784, 0.08, 0.05)) }),
   'rymd:forsvann': () => ({ in: [['svep', 0.1, 0, { fart: 1.4 }]], ton: () => glid(620, 420, 0.3, 0.05) }),
@@ -69,7 +69,7 @@ const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> = {
 
   // ---------- Bandet av ljus och tefatet ----------
   'rymd:hakar': () => ({ in: [['klafs', 0.18]], ton: () => (glid(262, 392, 0.2, 0.1), klocka(784, 0.07, 0.08, 0.5)) }),
-  'rymd:over': () => ({ ton: () => klocka(659.3, 0.06, 0, 0.5) }),
+  'rymd:over': () => ({ ton: () => (mjukduns(0.17), klocka(659.3, 0.06, 0, 0.5)) }),
   // En sträng som spänns och en som slaknar.
   'rymd:spand': () => ({ in: [['rep-knak', 0.2, 0, { fart: 0.8, dovt: 3000 }]], ton: () => (tonen(196, 392, 0.24, { typ: 'triangle', styrka: 0.17 }), glid(392, 392, 0.8, 0.1, 0.2), klocka(784, 0.08, 0.2, 0.8)) }),
   'rymd:slak': () => ({ in: [['rep-knak', 0.13, 0, { fart: 0.6, dovt: 2000 }]], ton: () => tonen(392, 165, 0.42, { typ: 'triangle', styrka: 0.13 }) }),
