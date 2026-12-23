@@ -26,13 +26,13 @@ type V = THREE.Vector3;
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 /** När varje bild börjar, i sekunder: toppen, luckan, kabinen, starten, norrskenet, viktlösheten, månen och landningen. Från `ned` spelas den i kapitlets egen värld, se `manlandning.ts`. */
-export const BILD = { topp: 0, lucka: 4.3, kabin: 7.9, start: 11, sken: 13, rymd: 16, mane: 19.7, ned: 22 };
+export const BILD = { topp: 0, lucka: 4.3, kabin: 7.97, start: 11, sken: 13, rymd: 16, mane: 19.7, ned: 22 };
 /** Allt här under räknas från när bilden börjar. */
 export const T = {
   /** Två små klumpar faller, och sedan allt på en gång. En våg av snö rullar över hundarna, lampan tänds i fönstret, och de skakar av sig. */
   topp: { klumpar: [0.95, 1.5], ras: [1.8, 2.8], vag: [2.4, 2.95], tackt: [2.86, 2.66], lampa: 3.2, skakar: [3.6, 4.15] },
-  /** Luckan öppnas. Den lilla hoppar in, den stora fastnar, och den lilla tittar ut genom fönstret på honom. Så kommer han loss, och luckan stängs. */
-  lucka: { oppnas: [0.08, 0.72], springer: [0.5, 1.0], hoppar: [1.42, 2.02], inne: [1.8, 3.1], fast: 2.38, tittar: [2.42, 3.06], stangs: [3.18, 3.4] },
+  /** Luckan öppnas. Den lilla hoppar in, den stora fastnar, och den lilla tittar ut genom fönstret på honom. Så kommer han loss, och luckan stängs. Halsduken hänger ut, och sugs in. */
+  lucka: { oppnas: [0.08, 0.72], springer: [0.5, 1.0], hoppar: [1.42, 2.02], inne: [1.8, 3.1], fast: 2.38, tittar: [2.42, 3.06], stangs: [3.18, 3.4], sugs: [3.42, 3.58] },
   /** Den lilla sätter sig på knappen, och lamporna slocknar en i taget. */
   kabin: { tryck: 0.82, lampor: [1.62, 2.1, 2.58] },
   /** Motorn tänds, raketen tar sats och lyfter. */
@@ -449,7 +449,7 @@ export class Raketresan implements Resa {
     } else if (t < BILD.kabin) {
       // Den sitter på sidan mot kameran och släpar längs kroppen, inte genom den. I hoppet kommer den ovanför ryggen, så att den går ut genom luckan.
       const { hoppar: [hopp], inne: [inne] } = T.lucka, fram = V3(sin(liten.v), 0, cos(liten.v)), ut = V3(-fram.z, 0, fram.x).lerp(V3(0, 1, 0), mjuk(s, hopp - 0.05, hopp + 0.15)).normalize(), v = V3(), mitten = liten.p.clone().setY(liten.p.y + 0.3), golvet = hojd(PLATS.x, PLATS.z);
-      const inat = s < inne + 0.1 ? kragar[0].fast(kragar[0].mitten.addScaledVector(ut, 1).addScaledVector(fram, -0.8)) : framfor(-0.25, blanda(1.3, 5.4, mjuk(s, T.lucka.stangs[1] + 0.02, BILD.kabin - BILD.lucka - 0.02)));
+      const inat = s < inne + 0.1 ? kragar[0].fast(kragar[0].mitten.addScaledVector(ut, 1).addScaledVector(fram, -0.8)) : framfor(-0.25, blanda(1.3, 5.4, mjuk(s, T.lucka.sugs[0], T.lucka.sugs[1])));
       const forbi = (q: V) => {
         if (s < inne) {
           const l = v.subVectors(q, mitten).dot(fram) + 0.12, sida = v.dot(ut), bred = 0.42 * Math.sqrt(max(0, 1 - (l / 0.75) ** 2));
