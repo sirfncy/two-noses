@@ -12,6 +12,7 @@ import { Handlingsknapp } from '../symbol';
 import type { Varldsvy } from '../varldsvy';
 import type { G } from './form';
 import { guldband } from './guldbandet';
+import { KASSEN } from './hemlamning';
 import { Dis } from './overgang';
 import { resSig, sitt } from './pose';
 
@@ -68,8 +69,8 @@ const ytan = (r: number, f: number) => botten(f) + kupol(f) * max(0, 1 - (r / SK
 const kurva = (...p: [number, number][]) => new THREE.CatmullRomCurve3(p.map(([x, z]) => new V(x, 0, z)), false, 'centripetal');
 /** Echo skuttar ur kassen och springer till vänster sida. Kåda hoppar över husses ben och springer till höger. `v` är hur de står när de är framme. */
 const VAGEN = [
-  { k: kurva([-1.85, -6.55], [-2.55, -6.25], [-2.62, -5.75], [-2.2, -5.42]), fran: 1.5, till: 2.2, v: 1.36, hem: [-0.37, -6.99] as [number, number] },
-  { k: kurva([0.98, -9.55], [0.98, -8.4], [1.45, -7.25], [2.75, -6.45], [2.72, -5.75], [2.28, -5.52]), fran: 1.18, till: 2.5, v: -1.34, hem: [0.98, -9.55] as [number, number] },
+  { k: kurva([-1.85, -6.55], [-2.55, -6.25], [-2.62, -5.75], [-2.2, -5.42]), fran: 1.5, till: 2.2, v: 1.36, hem: [KASSEN[0] + 0.04, KASSEN[2] + 0.35] as [number, number] },
+  { k: kurva([0.86, -9.95], [0.98, -8.6], [1.45, -7.25], [2.75, -6.45], [2.72, -5.75], [2.28, -5.52]), fran: 1.18, till: 2.5, v: -1.34, hem: [0.86, -9.95] as [number, number] },
 ];
 const UR = { hopp: 1.02, ner: 1.46 };
 
@@ -290,10 +291,10 @@ export class Segern {
   // ---------- Bilden ----------
   kamera(): { p: P3; m: P3; fov: number } {
     const f = mjuk(this.u, 0.05, 1.55), g = mjuk(this.lamnar, 0, SEGER.ut), skak = this.u > SEGER.duns ? exp(-(this.u - SEGER.duns) * 6) * sin((this.u - SEGER.duns) * 34) * 0.07 : 0, b3 = (a: P3, b: P3, k: number): P3 => [blanda(a[0], b[0], k), blanda(a[1], b[1], k), blanda(a[2], b[2], k)], nara = mjuk(this.klar, 0, 1.6) * (this.alla ? 1 : 0.4);
-    const p = b3(b3([0, 2.05, -3.2], [0, 2.8, 0.9], f), [0, 2.55, 0.35], nara), m = b3([0, 1.2, -9], [0, 1.22, -9.1], f), q = b3(p, [0, 3.5, -5.2], g);
+    const p = b3(b3([0.72, 2.08, -3.15], [0, 2.8, 0.9], f), [0, 2.55, 0.35], nara), m = b3([0.04, 1.2, -9], [0, 1.22, -9.1], f), q = b3(p, [0, 3.5, -5.2], g);
     return { p: [q[0], q[1] + skak, q[2]], m: b3([m[0], m[1] + skak * 0.6, m[2]], [0, 3.35, -15.4], g), fov: blanda(blanda(37, 49.5, f), 42, g) };
   }
-  rita(vy: Varldsvy, hundar: { h: Hund; nr: 0 | 1 }[], tid: number, dt: number, farg: string) {
+  rita(vy: Varldsvy, hundar: { h: Hund; nr: 0 | 1 }[], tid: number, dt: number, farg: string, form: number) {
     const { u, skal } = this, { faller, duns, fall } = SEGER;
     // ---------- Skålen faller, trycks ihop och gungar ett slag ----------
     const f = klam((u - faller) / (duns - faller)), e = u - duns, stuk = e > 0 ? exp(-e * 7) * cos(e * 21) * 0.17 : -0.07 * f, vagg = e > 0 ? exp(-e * 3.6) * sin(e * 15) * 0.055 : 0.1 * (1 - f);
@@ -346,7 +347,7 @@ export class Segern {
       knapp.rita(tid, dt, u > SEGER.regn + 0.9 && this.klar < 0 && this.antal - this.slappta > 20);
       knapp.g.scale.multiplyScalar(1 - 0.16 * this.skvatt);
     }
-    this.dis.rita(mjuk(this.lamnar, 0.35, SEGER.ut - 0.08), farg);
+    this.dis.rita(mjuk(this.lamnar, 0.35, SEGER.ut - 0.08), farg, form);
   }
   /** Halsbanden stiger ur högen, snurrar ut åt var sitt håll och lägger sig över huvudet på hundarna. */
   private banda(vy: Varldsvy, hundar: { h: Hund; nr: 0 | 1 }[], tid: number) {

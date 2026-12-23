@@ -18,7 +18,7 @@ void main(){float r=length(vP*vec2(form,1.))/length(vec2(form,1.)),h=mix(1.5,-.4
     this.m.visible = false;
   }
   /** `tack` är hur mycket som täcks: 0 är inget och 1 är allt. */
-  rita(tack: number, farg: THREE.ColorRepresentation, form = innerWidth / innerHeight) {
+  rita(tack: number, farg: THREE.ColorRepresentation, form: number) {
     this.m.visible = tack > 0.001;
     this.u.tack.value = tack;
     this.u.farg.value.set(farg);

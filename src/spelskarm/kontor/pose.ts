@@ -24,9 +24,11 @@ export function resSig(h: Pick<Hund, 'f'>, a: number, fram: number, isar = 0.2) 
   const dz = hz - (hz * c - hy * s);
   g.position.x += Math.sin(g.rotation.y) * dz;
   g.position.z += Math.cos(g.rotation.y) * dz;
+  // Frambenen är uppe först och nere sist, så att tassarna aldrig går igenom den som hunden reser sig mot.
+  const mot = Math.min(1, a / 0.14);
   for (const { m, fram: f, sida } of ben) {
     if (f < 0) { m.rotation.x = a * 0.92; continue; }
-    m.rotation.x = -fram;
-    m.rotation.z = sida * isar;
+    m.rotation.x += (-fram - m.rotation.x) * mot;
+    m.rotation.z = sida * isar * mot;
   }
 }

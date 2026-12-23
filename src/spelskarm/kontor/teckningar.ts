@@ -175,10 +175,12 @@ const MOTIV: Record<Teckning, (c: C) => void> = {
 };
 const P_ = Math.PI, K_VIT = '#fffaf0';
 
-let karta: THREE.CanvasTexture | null = null;
+let karta: THREE.Texture | null = null;
 /** Alla teckningarna i en enda bild, fyra i bredd och två rader. Ritas en gång. */
 export function teckningsbild() {
   if (karta) return karta;
+  // I testerna finns inget att rita på.
+  if (typeof document === 'undefined') return (karta = new THREE.Texture());
   const duk = document.createElement('canvas');
   duk.width = R * 4;
   duk.height = R * 2;

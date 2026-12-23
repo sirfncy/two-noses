@@ -33,13 +33,13 @@ export const dorren = (t: number) => 1.42 * mjuk(t, IN.gar, 2.5) ** 1.15 + 0.66 
 const pabladet = ([x, y, z]: P3, v: number): P3 => [HANGE.x + x * cos(v) + z * sin(v), y, HANGE.z - x * sin(v) + z * cos(v)];
 /** Var de landar på golvet, i rummets mått. */
 const NER: P3[] = [[-0.44, 0, -2.3], [0.44, 0, -2.7]];
-/** Var de hamnar i famnen, i rummets mått: Echo hos matte och Kåda hos husse, som ramlar baklänges. `a` är hur mycket de reser sig. */
-const FAMN = [{ p: [-1.46, 0.36, -9.08] as P3, vinkel: P + 1.05, a: 0.98, fram: 0.75 }, { p: [1.42, 0, -8.98] as P3, vinkel: P / 2 - 0.1, a: 0.8, fram: 0.72 }];
+/** Var de hamnar i famnen, i rummets mått: Echo hos matte och Kåda hos husse, som ramlar baklänges. `a` är hur mycket de reser sig, och `fram` och `isar` hur frambenen håller om. */
+const FAMN = [{ p: [-1.46, 0.36, -9.08] as P3, vinkel: P + 1.05, a: 0.98, fram: 0.75, isar: 0.2 }, { p: [1.42, 0, -8.87] as P3, vinkel: P / 2 - 0.1, a: 0.95, fram: 1.5, isar: 0.5 }];
 
 /** Kameran, i rummets mått från tröskeln men räknat i den stora skalan: från spelets plats, ner genom dörren och bakom hundarna. Sedan följer den dem. */
 const DIT: Nyckel[] = [[0, [0.28, 4.66, 5.94], [0.34, 3.2, -0.44]], [1.1, [0.24, 4.1, 5.2], [0.16, 2.75, -3]], [2.4, [0.18, 2.1, 2.3], [0, 1.9, -6]], [3.4, [0.1, 0.44, -0.62], [0, 1.02, -5.4]], [4.2, [0.05, 0.4, -0.72], [0, 1.0, -5.6]]];
 /** När allt har blivit vanligt stort: kramkalaset, och sedan sakerna som kommer hem. */
-const HEMMAKAM: Nyckel[] = [[8.4, [0.05, 1.95, -3.35], [0, 1.32, -9.4]], [10.7, [0.1, 1.85, -3.95], [0.05, 1.36, -9.4]], [12.3, [-0.1, 2.3, -2.6], [0, 1.08, -8.9]], [13.8, [-0.1, 2.3, -2.6], [0, 1.08, -8.9]], [14.9, [0.35, 2.05, -3.3], [0.6, 1.16, -8.9]], [16, [-0.1, 2.25, -2.75], [0, 1.16, -8.9]], [20.7, [0.05, 2.2, -2.85], [0, 1.18, -8.9]], [22.4, [0, 2.05, -3.2], [0, 1.2, -9]]];
+const HEMMAKAM: Nyckel[] = [[8.4, [0.05, 1.95, -3.35], [0, 1.32, -9.4]], [10.7, [0.1, 1.85, -3.95], [0.05, 1.36, -9.4]], [12.3, [-0.1, 2.3, -2.6], [0, 1.08, -8.9]], [13.8, [-0.1, 2.3, -2.6], [0, 1.08, -8.9]], [14.9, [0.25, 2.1, -3.0], [0.4, 1.15, -8.9]], [16, [0.35, 2.25, -2.75], [0.08, 1.16, -8.9]], [20.7, [0.8, 2.2, -2.9], [0.06, 1.18, -8.9]], [22.4, [0.72, 2.08, -3.15], [0.04, 1.2, -9]]];
 const FOV = 36;
 /** När matte tar tillbaka sitt passerkort. */
 const KORTET = [10.2, 10.95] as const;
@@ -203,8 +203,9 @@ export class Slutet implements Resa, Framkomst, Filmen {
         // Det sista språnget går rakt in i famnen.
         const sista = IN.sprang.at(-1)! + (stor ? 0.07 : 0), q = klam((t - sista) / (IN.famn[nr] - sista));
         if (q > 0) {
-          const { p, vinkel } = FAMN[nr], [mx, my, mz] = iVarlden(l, p);
-          Object.assign(lage, { x: blanda(x, mx, q), z: blanda(z, mz, q), y: my * q + 4 * topp * q * (1 - q), vy: q < 1 ? (4 * topp * (1 - 2 * q)) / IN.iLuften : 0, paMarken: q >= 1, vz: 0, vinkel: blanda(P, vinkel, mjuk(q, 0.25, 1)), ombord: q >= 1 ? 'film' : '' });
+          // Lågt och rakt in mot bringan, så att nosarna inte slår ihop.
+          const { p, vinkel } = FAMN[nr], [mx, my, mz] = iVarlden(l, p), lagt = blanda(topp, stor ? 0.3 : 0.5, mjuk(q, 0, 0.5));
+          Object.assign(lage, { x: blanda(x, mx, q), z: blanda(z, mz, q), y: my * q + 4 * lagt * q * (1 - q), vy: q < 1 ? (4 * lagt * (1 - 2 * q)) / IN.iLuften : 0, paMarken: q >= 1, vz: 0, vinkel: blanda(P, vinkel, mjuk(q, 0.25, 1)), ombord: q >= 1 ? 'film' : '' });
         }
       }
       Object.assign(h, lage);
@@ -260,7 +261,7 @@ export class Slutet implements Resa, Framkomst, Filmen {
     this.hem.rita(t, this.familjen, kada);
     this.kortet(t);
     this.svansen(bild, tid, dt);
-    if (this.del === 'segern') this.segern.rita(vy, this.paren(bild), tid, dt, KVALLSLJUS);
+    if (this.del === 'segern') this.segern.rita(vy, this.paren(bild), tid, dt, KVALLSLJUS, bild.kam.aspect);
   }
   private paren(bild: Bilden) { return bild.hundar.map((h, i) => ({ h, nr: (i === this.stor ? 1 : 0) as 0 | 1 })); }
   /** Mattes passerkort har hängt på Echo genom hela kapitlet. Medan han ligger i hennes famn hänger hon det om sin egen hals igen. */
@@ -296,12 +297,12 @@ export class Slutet implements Resa, Framkomst, Filmen {
       return this.segern.hundarna(this.paren(bild), tid);
     }
     bild.hundar.forEach((h, i) => {
-      const stor = i === this.stor, nr = stor ? 1 : 0, { a, fram } = FAMN[nr], f = h.f, uppe = mjuk(t, IN.famn[nr] - 0.24, IN.famn[nr] + 0.04);
+      const stor = i === this.stor, nr = stor ? 1 : 0, { a, fram, isar } = FAMN[nr], f = h.f, uppe = mjuk(t, IN.famn[nr] - 0.24, IN.famn[nr] + 0.04);
       h.m.visible = false;
       if (t >= 10.95) {
         const q = hundens(t, stor), s = HEMMA.s;
         h.hallning = { fart: q.gang, titta: { sida: q.titt, upp: 0.12 - q.nick } };
-        resSig(h, q.res, fram);
+        resSig(h, q.res, fram, isar);
         sitt(h, q.sitt);
         if (!stor) iKassen(h, t, q.dyk, s);
         return;
@@ -310,7 +311,7 @@ export class Slutet implements Resa, Framkomst, Filmen {
       h.hallning = { titta: uppe > 0.5 ? { sida: 0, upp: 0.1 } : ser > 0.1 ? { sida: stor ? 0.12 : -0.12, upp: 0.42 * (1 - mjuk(t, 4.4, 6.6)) } : null };
       if (uppe <= 0) return;
       const glad = 1 - 0.65 * mjuk(t, MOTET.lugn - 0.4, MOTET.lugn + 0.4);
-      resSig(h, a * uppe + 0.05 * glad * sin(tid * 9 + i), fram);
+      resSig(h, a * uppe + 0.05 * glad * sin(tid * 9 + i), fram, isar);
       f.svans.rotation.y += sin(tid * 17 + i) * 0.55 * glad;
       f.kropp.rotation.y += sin(tid * 17 + i + 0.7) * 0.07 * glad;
       f.huvud.rotation.x += 0.12 * sin(tid * 11 + i * 2) * glad;

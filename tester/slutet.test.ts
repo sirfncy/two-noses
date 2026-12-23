@@ -1,0 +1,278 @@
+import { expect, test } from 'vitest';
+import * as THREE from 'three';
+import { HUNDAR } from '../src/karaktarer';
+import { Varld } from '../src/regler/varld';
+import type { Bilden } from '../src/spelskarm/kapitelvy';
+import type { Varldsvy } from '../src/spelskarm/varldsvy';
+import type { Vy } from '../src/spelskarm/vy';
+import { KAPITEL } from '../src/varldar';
+import { kontoret } from '../src/varldar/kontoret';
+
+// Ljudet lyssnar på fönstret, som inte finns här.
+globalThis.addEventListener ??= (() => {}) as typeof addEventListener;
+const { Slutet } = await import('../src/spelskarm/kontor/slutet');
+const { film } = await import('../src/spelskarm/kontor/film');
+const { dorrbild } = await import('../src/spelskarm/kontor/dorrvy');
+const { figur, Rorelse } = await import('../src/spelskarm/hund');
+const { HEM } = await import('../src/spelskarm/kontor/hemlamning');
+const { HEMFARD } = await import('../src/spelskarm/kontor/hemresan');
+const { ENSAMMA, MORGONEN, VILA } = await import('../src/spelskarm/kontor/morgonen');
+const { SEGER, skatten } = await import('../src/spelskarm/kontor/segern');
+const { ENSAMLJUD, HEMAT, MORGONLJUD, RUMMET } = await import('../src/spelskarm/kontor/slutljud');
+const { KAPITLETS } = await import('../src/spelskarm/inspelat');
+
+const V = THREE.Vector3, p = new V(), liten = HUNDAR.findIndex((k) => k.storlek === 'liten'), stor = 1 - liten;
+type Figur = ReturnType<typeof figur>;
+
+/** Kapitlet precis när den sista dörren släpper, och det av bilden som slutet använder. Hundarna har sina riktiga former. */
+async function scenen() {
+  const v = await Varld.skapa(HUNDAR, kontoret);
+  [[0.05, liten], [2.15, stor]].forEach(([x, i]) => Object.assign(v.hundar[i], { x, y: 6.6, z: -325.2, vx: 0, vy: 0, vz: 0, vinkel: Math.PI, paMarken: true }));
+  const vy = { film: false, v, rot: new THREE.Group(), uppdatera: [], bitar: [], puff: () => {} } as unknown as Varldsvy;
+  dorrbild.nu = { blad: new THREE.Group(), handtag: new THREE.Group(), golvljus: { styrka: { value: 1 }, oppen: { value: 0 } }, springa: new THREE.Mesh() };
+  const hundar = HUNDAR.map((k, i) => { const f = figur(k), ror = new Rorelse(f, k.ansikte.oron === 'hangande', i); return { f, m: new THREE.Object3D(), ror, hallning: {}, skaller: () => ror.skall() }; });
+  const scen = new THREE.Scene();
+  scen.fog = new THREE.Fog('#fff', 21, 50);
+  scen.background = new THREE.Color('#fff');
+  scen.add(vy.rot, ...hundar.map((h) => h.f.g));
+  const bild = { scen, kam: new THREE.PerspectiveCamera(36, 16 / 9, 0.5, 400), sol: new THREE.DirectionalLight(), luft: new THREE.HemisphereLight(), hundar } as unknown as Bilden;
+  const r = new Slutet(vy).borja({} as Vy);
+  let tid = 0;
+  /** En bild: scenen, hundarnas vanliga rörelser, kameran och sist slutets eget. Precis som i spelet. */
+  const steg = (dt = 1 / 60) => {
+    tid += dt;
+    r.steg(dt, 1920, 1080);
+    if (!r.ankomst) return;
+    hundar.forEach(({ f, ror, hallning }, i) => {
+      const h = v.hundar[i];
+      f.g.position.set(h.x, h.y, h.z);
+      f.g.rotation.set(0, h.vinkel, 0, 'YXZ');
+      ror.steg({ fart: h.ombord ? 0 : Math.min(1, Math.hypot(h.vx, h.vz) / 6), vy: h.vy, luft: !h.paMarken, ...hallning }, dt);
+    });
+    bild.kam.position.set(0.9, 14.9, -308);
+    bild.kam.lookAt(1.1, 10, -328);
+    bild.kam.updateMatrixWorld();
+    r.flyg(bild.kam);
+    for (const h of hundar) h.hallning = {};
+    r.efter(vy, bild, tid, dt);
+  };
+  return { v, vy, r, bild, hundar, steg };
+}
+
+/** En kropp som ellipsoider: en i varje del, precis så stor som delen. */
+interface Klump { m: THREE.Mesh; mitt: THREE.Vector3; halv: THREE.Vector3; namn: string }
+function klumpar(o: THREE.Object3D, kanda: [string, THREE.Object3D | null | undefined][], minst = 0.1): Klump[] {
+  const ut: Klump[] = [], namnen = new Map(kanda.filter(([, q]) => q).map(([n, q]) => [q!, n]));
+  o.traverse((m) => {
+    if (!(m instanceof THREE.Mesh) || m.userData.kontur || m.material instanceof THREE.ShaderMaterial || m instanceof THREE.InstancedMesh || m instanceof THREE.SkinnedMesh) return;
+    m.geometry.computeBoundingBox();
+    const b = m.geometry.boundingBox!, halv = b.getSize(new V()).multiplyScalar(0.5);
+    if (Math.max(halv.x, halv.y, halv.z) < minst) return;
+    let q: THREE.Object3D | null = m;
+    while (q && !namnen.has(q)) q = q.parent;
+    ut.push({ m, mitt: b.getCenter(new V()), halv, namn: q ? namnen.get(q)! : '?' });
+  });
+  return ut;
+}
+const hunden = (f: Figur) => klumpar(f.g, [['kropp', f.kropp], ['huvud', f.huvud], ['svans', f.svans], ...f.ben.map((b): [string, THREE.Object3D] => [b.fram > 0 ? 'fram' : 'bak', b.m])]);
+type Personen = InstanceType<typeof Slutet>['familjen']['husse']['p'];
+const personen = (q: Personen) => klumpar(q.g, [['over', q.over], ['huvud', q.huvud], ...q.armar.map((o): [string, THREE.Object3D] => ['arm', o]), ...q.underarmar.map((o): [string, THREE.Object3D] => ['arm', o]), ...q.ben.map((o): [string, THREE.Object3D] => ['ben', o]), ...q.vader.map((o): [string, THREE.Object3D] => ['ben', o]), ['kjol', q.kjol]]);
+
+const syns = (o: THREE.Object3D | null): boolean => !o || (o.visible && syns(o.parent));
+const k1 = new THREE.Sphere(), k2 = new THREE.Sphere(), M = new THREE.Matrix4();
+const klotet = (k: Klump, ut: THREE.Sphere) => (ut.center.copy(k.mitt), (ut.radius = k.halv.length()), ut.applyMatrix4(k.m.matrixWorld));
+/** Hur djupt som mest något hörn i `k` kommer in i ellipsoiden `l`, i rummets mått. */
+function djup(k: Klump, l: Klump, skala: number, glest = 6) {
+  if (!syns(k.m) || !syns(l.m) || !klotet(k, k1).intersectsSphere(klotet(l, k2))) return 0;
+  const q = k.m.geometry.attributes.position, storre = l.m.matrixWorld.getMaxScaleOnAxis(), minst = Math.min(l.halv.x, l.halv.y, l.halv.z);
+  let mest = 0;
+  M.copy(l.m.matrixWorld).invert().multiply(k.m.matrixWorld);
+  for (let i = 0; i < q.count; i += glest) {
+    p.fromBufferAttribute(q, i).applyMatrix4(M).sub(l.mitt);
+    mest = Math.max(mest, (1 - Math.hypot(p.x / l.halv.x, p.y / l.halv.y, p.z / l.halv.z)) * minst * storre / skala);
+  }
+  return mest;
+}
+/** Hur djupt något hörn kommer in i kassens tyg, som är en rundad låda. */
+function iKassen(k: Klump, kasse: THREE.Object3D) {
+  const q = k.m.geometry.attributes.position;
+  let mest = 0;
+  M.copy(kasse.matrixWorld).invert().multiply(k.m.matrixWorld);
+  for (let i = 0; i < q.count; i += 5) { p.fromBufferAttribute(q, i).applyMatrix4(M); mest = Math.max(mest, Math.min(0.6 - Math.abs(p.x), 0.33 - Math.abs(p.z), 1.08 - p.y, p.y)); }
+  return mest;
+}
+const lagsta = (k: Klump) => { const q = k.m.geometry.attributes.position; let y = 9; for (let i = 0; i < q.count; i += 9) y = Math.min(y, p.fromBufferAttribute(q, i).applyMatrix4(k.m.matrixWorld).y); return y; };
+/** Samlar det värsta för varje par, så att man ser allt på en gång när något är fel. */
+class Varst {
+  private m = new Map<string, [number, number]>();
+  mat(namn: string, d: number, t: number) { if (d > (this.m.get(namn)?.[0] ?? 0)) this.m.set(namn, [d, t]); }
+  over(gransen: (namn: string) => number) { return [...this.m].filter(([n, [d]]) => d > gransen(n)).map(([n, [d, t]]) => `${n}: ${d.toFixed(2)} vid ${t.toFixed(2)} s`); }
+}
+
+/**
+ * Så djupt får två kroppar trycka sig in i varandra, i rummets mått, där husse är 3,7 hög. Alla är mjuka, och i kramen håller de om varandra på riktigt.
+ * Kådas framtassar går över husses bringa när hon reser sig och hoppar ner igen, och svansen sveper förbi honom när hon skuttar över hans ben.
+ */
+const LAGOM: [RegExp, number][] = [[/kassen/, 0.2], [/golvet/, 0.1], [/kada\.(fram|svans) i husse|husse\.\w+ i kada\.(fram|svans)/, 0.31], [/kada.* i husse|husse.* i kada/, 0.19], [/echo.* i matte|matte.* i echo/, 0.22], [/kada.* i barnet|barnet.* i kada/, 0.15], [/./, 0.12]];
+const lagom = (n: string) => LAGOM.find(([q]) => q.test(n))![1];
+
+test('i rummet går ingen in i någon annan, i kassen eller i golvet', async () => {
+  const { r, hundar, vy, steg } = await scenen(), { husse, matte, barnet } = r.familjen;
+  const delar: Record<string, Klump[]> = { echo: hunden(hundar[liten].f), kada: hunden(hundar[stor].f), husse: personen(husse.p), matte: personen(matte.p), barnet: personen(barnet.p) }, namnen = Object.keys(delar), v = new Varst();
+  for (let n = 0; r.del === 'rummet'; n++) {
+    steg();
+    if (n % 6 || r.del !== 'rummet') continue;
+    vy.rot.updateMatrixWorld(true);
+    hundar.forEach((h) => h.f.g.updateMatrixWorld(true));
+    const s = r.rum.g.scale.x, { t } = r;
+    for (const a of namnen) for (const k of delar[a]) {
+      for (const b of namnen) if (a !== b) for (const l of delar[b]) v.mat(`${a}.${k.namn} i ${b}.${l.namn}`, djup(k, l, s), t);
+      // Echo sitter i kassen när sakerna packas upp.
+      if (t > 12.4 && syns(k.m) && !(a === 'echo' && t > HEM.dyk)) v.mat(`${a}.${k.namn} i kassen`, iKassen(k, r.hem.kasse), t);
+      // De vuxna står på knä med benen under sig.
+      if (syns(k.m) && !(/ben|kjol/.test(k.namn) && a !== 'barnet')) v.mat(`${a}.${k.namn} i golvet`, -lagsta(k) / s, t);
+    }
+  }
+  expect(v.over(lagom)).toEqual([]);
+}, 60000);
+
+test('i bilen och i hallen ligger och står hundarna intill varandra, men inte i varandra', async () => {
+  const { r, steg } = await scenen(), v = new Varst();
+  const mat = (f: Figur[], skala: number, golv: boolean, glest: number) => {
+    const delar = f.map(hunden);
+    for (let n = 0, del = r.del; r.del === del && !r.slut; n++) {
+      steg();
+      if (n % glest || r.del !== del) continue;
+      f.forEach((q) => q.g.parent!.updateWorldMatrix(true, true));
+      for (const [a, b] of [[0, 1], [1, 0]]) for (const k of delar[a]) for (const l of delar[b]) v.mat(`${del}: ${HUNDAR[a].id}.${k.namn} i ${HUNDAR[b].id}.${l.namn}`, djup(k, l, skala), r.u);
+      if (golv) for (const [i, d] of delar.entries()) for (const k of d) v.mat(`${del}: ${HUNDAR[i].id}.${k.namn} i golvet`, -lagsta(k) / skala, r.u);
+    }
+  };
+  r.till(HEM.slut + 0.01);
+  expect(r.del).toBe('hemat');
+  mat(r.hemresan.hundar.map((h) => h.f), 1, false, 6);
+  expect(r.del).toBe('morgonen');
+  mat(r.morgonen.o.hundar.map((h) => h.f), 1, true, 4);
+  expect(r.slut).toBe(true);
+  expect(v.over(() => 0.1)).toEqual([]);
+}, 60000);
+
+test('delarna kommer i ordning, och kameran åker utan klipp i var och en', async () => {
+  const { r, bild, steg } = await scenen(), varit: string[] = [], plats = new V(), blick = new V(), forra = new V(), forraBlick = new V();
+  let ryck = 0, vrid = 0, hemma = 0, morgon = 0;
+  while (!r.slut) {
+    const del = r.del;
+    steg();
+    if (varit.at(-1) !== r.del) varit.push(r.del);
+    if (r.del === 'segern') r.tryck();
+    if (r.del === 'hemat') hemma = r.u;
+    if (r.del === 'morgonen') morgon = r.u;
+    const kam = r.ankomst ? bild.kam : r.kam;
+    plats.copy(kam.position);
+    kam.getWorldDirection(blick);
+    // Rummet krymper kring dem, så där mäts kameran mot rummet.
+    if (r.ankomst) r.rum.g.worldToLocal(plats);
+    if (del === r.del && r.t > 0.05 && r.u > 0.1) (ryck = Math.max(ryck, plats.distanceTo(forra) * 60)), (vrid = Math.max(vrid, blick.angleTo(forraBlick) * 60));
+    forra.copy(plats);
+    forraBlick.copy(blick);
+  }
+  expect(varit).toEqual(['rummet', 'segern', 'hemat', 'morgonen']);
+  // Meter och radianer i sekunden. Bilen kör i 15.
+  expect(ryck).toBeLessThan(HEMFARD.fart * 1.6);
+  expect(vrid).toBeLessThan(2.2);
+  expect(hemma).toBeCloseTo(HEMFARD.in, 1);
+  expect(morgon).toBeCloseTo(MORGONEN, 1);
+  // 40–60 sekunder utan segerskärmen, som går så fort som spelarna vill.
+  expect(HEM.slut + HEMFARD.in + MORGONEN).toBeGreaterThan(40);
+  expect(HEM.slut + HEMFARD.in + MORGONEN).toBeLessThan(60);
+  expect(film.nu).toBe(r);
+  r.stang();
+  expect(film.nu).toBeNull();
+}, 60000);
+
+test('slutet går att hoppa i från varje del, och lugna rörelser slipper springet och bilfärden', async () => {
+  const { r, steg } = await scenen();
+  for (let t = 0; t < 3.2; t += 1 / 60) steg();
+  expect(r.tryck()).toBe(false);
+  r.hoppa();
+  steg();
+  expect(r.del).toBe('segern');
+  // På segerskärmen häller ett tryck mer godis. Det hoppar aldrig förbi den.
+  expect(r.tryck()).toBe(true);
+  expect(r.del).toBe('segern');
+  r.hoppa();
+  steg();
+  expect(r.del).toBe('hemat');
+  r.hoppa();
+  expect(r.slut).toBe(true);
+
+  const lugnt = await scenen();
+  lugnt.steg();
+  expect(lugnt.r.lugn).toBe(false);
+  lugnt.r.hoppa(true);
+  lugnt.steg();
+  // Raka vägen in i kramen, och därifrån spelas allt som vanligt.
+  expect([lugnt.r.del, lugnt.r.lugn]).toEqual(['rummet', true]);
+  lugnt.r.till(HEM.slut);
+  lugnt.steg();
+  expect(lugnt.r.del).toBe('segern');
+  for (let n = 0; lugnt.r.del === 'segern' && n < 60 * 20; n++) lugnt.steg();
+  expect(lugnt.r.del).toBe('morgonen');
+}, 60000);
+
+test('segerskärmen räknar allt godis, och trycken häller fortare', async () => {
+  const alla = Object.fromEntries(KAPITEL.map((b) => [b.id, b.godis.length])), av = KAPITEL.length * 100;
+  expect(skatten({})).toEqual({ antal: 0, av });
+  expect(skatten(alla)).toEqual({ antal: av, av });
+  // Kapitel som inte finns, och för höga tal, räknas inte.
+  expect(skatten({ ...alla, tradgarden: 57, storbygget: 999, nagotannat: 40 })).toEqual({ antal: av - 43, av });
+
+  const { r, steg } = await scenen(), s = r.segern;
+  r.till(HEM.slut);
+  steg();
+  expect(r.del).toBe('segern');
+  const rakna = (antal: number, tryck: number) => {
+    s.borja({ antal, av });
+    let t = 0, forra = 0, bakat = 0;
+    for (let n = 0; s.klar < 0 && n < 60 * 60; n++) {
+      if (tryck && n % tryck === 0) s.tryck();
+      s.steg(1 / 60);
+      t += 1 / 60;
+      if (s.landade < forra) bakat++;
+      forra = s.landade;
+    }
+    expect([s.landade, bakat]).toEqual([antal, 0]);
+    return t;
+  };
+  const ensamt = rakna(av, 0), ivrigt = rakna(av, 10);
+  expect(ensamt).toBeLessThan(SEGER.regn + SEGER.tid + 2);
+  expect(ivrigt).toBeLessThan(ensamt - 2);
+  // Även den som nästan inte har hittat något får sin stund, och ingen fastnar.
+  for (const antal of [0, 1, 7, 300]) expect(rakna(antal, 0)).toBeLessThan(SEGER.regn + SEGER.tid + 2);
+
+  // Halsbanden är bara till den som har hittat allt, och då sitter de kvar hela vägen hem och nästa morgon.
+  const saker = () => [...r.hemresan.hundar, ...r.morgonen.o.hundar].map(({ f }) => f.kropp.children.length), utan = saker();
+  rakna(av - 1, 0);
+  expect(s.alla).toBe(false);
+  r.hoppa();
+  expect([r.del, saker()]).toEqual(['hemat', utan]);
+  r.del = 'segern';
+  rakna(av, 0);
+  expect(s.alla).toBe(true);
+  r.hoppa();
+  expect([r.del, saker()]).toEqual(['hemat', utan.map((n) => n + 1)]);
+}, 60000);
+
+test('allt som händer i slutet låter, och varje inspelning finns', () => {
+  const finns = new Set(Object.keys(import.meta.glob('../src/ljud/effekter/*.m4a', { query: '?url' })).map((q) => q.replace(/^.*\/|(-\d+)?\.m4a$/g, '')));
+  const andras = new Set(Object.entries(KAPITLETS).flatMap(([k, l]) => (k === 'kontor' ? [] : l))), egna = new Set(KAPITLETS.kontor);
+  const listor = [RUMMET, HEMAT, MORGONLJUD, ENSAMLJUD(VILA)], kod = import.meta.glob('../src/spelskarm/kontor/{slutljud,segern,morgonen,slutet}.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+  const namn = [...new Set([...listor.flat().flatMap(([, , l]) => l.in ?? []).map(([n]) => n), ...Object.values(kod).flatMap((k) => [...k.matchAll(/(?:spela|runt)\('([a-z-]+)'/g)].map((m) => m[1]))])];
+  expect(namn.length).toBeGreaterThan(20);
+  expect(namn.filter((n) => !finns.has(n))).toEqual([]);
+  // Det som hör till ett annat kapitel hämtas bara om kontoret också har det på sin lista.
+  expect(namn.filter((n) => andras.has(n) && !egna.has(n))).toEqual([]);
+  // Varje rad låter, även utan inspelningar, och listorna går i ordning så att det är lätt att se vad som kommer när.
+  for (const l of listor) expect(l.filter(([t, , q]) => t < 0 || !(q.ton || q.annars))).toEqual([]);
+  for (const [l, till] of [[RUMMET, HEM.slut], [HEMAT, HEMFARD.in], [MORGONLJUD, ENSAMMA], [ENSAMLJUD(VILA), MORGONEN - ENSAMMA]] as const) expect(Math.max(...l.map(([t]) => t))).toBeLessThan(till);
+});

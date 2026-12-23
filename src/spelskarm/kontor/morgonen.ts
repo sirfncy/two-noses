@@ -22,7 +22,7 @@ export const MORGONEN = ENSAMMA + VILA.ut[1];
 /** Där Kåda lägger sig, mitt på mattan, och där Echo hamnar: intill hennes sida, med nosen åt samma håll. */
 const KADA = { x: 0.42, z: 0.95, v: 5.33 }, FRAMAT = [sin(KADA.v), cos(KADA.v)] as const, UT = [FRAMAT[1], -FRAMAT[0]] as const;
 const intill = (ut: number, fram: number): [number, number] => [KADA.x + UT[0] * ut + FRAMAT[0] * fram, KADA.z + UT[1] * ut + FRAMAT[1] * fram];
-const HAN = intill(0.8, 0.3), VARV = intill(1.34, 0.12);
+const HAN = intill(0.91, 0.3), VARV = intill(1.34, 0.12);
 
 interface Pa { x: number; z: number; v: number; fart: number; ligger: number }
 /** Kåda går lugnt till mattan och lägger sig. */
@@ -92,7 +92,7 @@ export class Morgonen {
       f.g.rotation.y = p.v;
       const mot = (x: number, z: number) => { const q = atan2(x - p.x, z - p.z) - p.v; return atan2(sin(q), cos(q)); };
       // Först dörren, sedan varandra. När Echo har lagt sig tittar de rakt fram.
-      const sida = blanda(blanda(mot(0, -4), mot(vv.x, vv.z), nara), i ? blanda(0.1, 0.72, slumrar) : 0.05, mjuk(v, i ? 5.2 : 3.6, i ? 6 : 4.1));
+      const sida = blanda(blanda(mot(0, -4), mot(vv.x, vv.z), nara), i ? blanda(0.1, 0.46, slumrar) : 0.05, mjuk(v, i ? 5.2 : 3.6, i ? 6 : 4.1));
       ror.steg({ fart: p.fart, ligger: p.ligger, titta: { sida, upp: blanda(blanda(0.16, 0.02, nara), -0.05, slumrar) } }, dt);
       // Hakan ner: Echo på sina tassar och Kåda mot hans rygg. Sedan blundar de.
       f.huvud.rotation.x += slumrar * (i ? 0.2 : 0.34) + 0.02 * sin(v * 2.1 + i) * slumrar;
