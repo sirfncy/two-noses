@@ -12,6 +12,7 @@ import { driva, klump } from './fjallvaxt';
 import { BRUS, dimma, farga, kontur, konturform, pa, tiden } from './former';
 import type { P3 } from './mjuk';
 import { Visare } from './pilar';
+import { paSno } from './fjalltecken';
 import type { Varldsvy } from './varldsvy';
 
 type G = THREE.BufferGeometry;
@@ -211,6 +212,7 @@ export class Norrskensvy {
   private sken: THREE.InstancedMesh;
   private knutar: { g: THREE.Group; hall: ReturnType<Varldsvy['ring']>; pil: Visare | null }[];
   private skall;
+  private guld: number;
   private flamma = 0;
 
   constructor(private vy: Varldsvy, kall: Kallpensel) {
@@ -224,7 +226,7 @@ export class Norrskensvy {
       vy.rot.add(g);
       kall.lagg(z, pa(klump(0.4, 0.42, 0.38, n + 20, true), x, y + 0.12, z, [0, n, 0]), pa(driva(0.8, 0.16, 0.7, n + 14), x, y, z));
       vy.grepp.set(q.d.id, () => ({ p: [x, y + 0.6, z], r: 0.2, ut: 0.42 }));
-      return { g, hall: vy.ring(0.95, 'klibb', 'hall', x, y + 0.05, z), pil: q.d.vagar.length > 1 ? new Visare('klibb') : null };
+      return { g, hall: paSno(vy.ring(0.95, 'klibb', 'hall', x, y + 0.05, z)), pil: q.d.vagar.length > 1 ? new Visare('klibb') : null };
     });
     for (const { pil } of this.knutar) if (pil) vy.rot.add(pil.g);
     const stform = stjarnform(), linje = konturform(stform);
@@ -238,9 +240,11 @@ export class Norrskensvy {
       vy.rot.add(g);
       this.stjarnor.push({ p, bagar: [q], g, m, lyser: q.klar ? 1 : 0, sedan: 9 });
     }
-    this.sken = varmtsken(this.stjarnor.length);
+    // Guldbenet på ön vid sidan av får också en glans, annars är det grått på håll.
+    this.guld = vy.v.bana.ben.findIndex((q) => bagar.some(({ d }) => Math.hypot(q.x - d.stjarna[0], q.z - d.stjarna[2]) < 16));
+    this.sken = varmtsken(this.stjarnor.length + 1);
     vy.rot.add(this.sken);
-    this.skall = vy.ring(1.15, 'skall', 'klick', 0, 0, 0);
+    this.skall = paSno(vy.ring(1.15, 'skall', 'klick', 0, 0, 0));
     vy.bitar.pop();
   }
 
@@ -308,6 +312,8 @@ export class Norrskensvy {
       const r = syns ? s.lyser * (4.6 + hopp * 3) + 1e-4 : 1e-4;
       this.sken.setMatrixAt(n, o.makeScale(r, r, r).setPosition(x, y + 1.95, z_ + 0.2));
     });
+    const ben = v.bana.ben[this.guld], sr = ben && !v.ben.has(this.guld) && ben.z < Narflock.fram + 4 && ben.z > Narflock.bak ? 2.5 + Math.sin(t * 1.6) * 0.2 : 1e-4;
+    if (ben) this.sken.setMatrixAt(this.stjarnor.length, o.makeScale(sr, sr, sr).setPosition(ben.x, ben.y + 0.3, ben.z + 0.4));
     this.sken.instanceMatrix.needsUpdate = true;
   }
 }

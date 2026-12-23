@@ -99,7 +99,7 @@ function krage(hund: Hund, nr: 0 | 1) {
   g.setAttribute('kontur', g.attributes.normal);
   const grupp = new THREE.Group(), m = new THREE.Mesh(g, malat);
   m.castShadow = true;
-  grupp.add(m, new THREE.Mesh(g, kontur(0.034)));
+  grupp.add(m, new THREE.Mesh(g, kontur(0.03)));
   grupp.visible = false;
   // Knuten sitter på bringan, och därifrån hänger änden.
   const knut = new V3(0, y, z).addScaledVector(fram, radie(0) + 0.13).addScaledVector(axel, -0.05), k = sak(farga(boll(0.105, '#2a62a8', 12), (_x, h) => (Math.sin(h * 60) > 0.2 ? VIT : BLA)), 0.032);

@@ -102,23 +102,25 @@ gl_FragColor=vec4(f,(inne*.78+vall*.3)*vA);
   }
 }
 
-/** Snö som klistrar sig fast i pälsen, mest uppifrån och från sidan där det blåser. Pälsen får låna en egen färg så länge. */
-class Snopals {
-  private u = { snon: { value: 0 } };
-  private delar: THREE.Mesh[] | null = null;
-  private farg = (() => {
-    const m = malat.clone(), { u } = this;
-    m.onBeforeCompile = (s, r) => {
-      malat.onBeforeCompile(s, r);
-      Object.assign(s.uniforms, u);
-      s.vertexShader = 'varying vec3 vNv;\n' + s.vertexShader.replace('vQ=position;', 'vQ=position;vNv=normalize(mat3(modelMatrix)*normal);');
-      s.fragmentShader = 'uniform float snon;varying vec3 vNv;\n' + s.fragmentShader.replace('diffuseColor.rgb*=.84+.3*akv;', `diffuseColor.rgb*=.84+.3*akv;
+/** Pälsen med snö på, mest uppifrån och från sidan där det blåser. `snon` är hur mycket, från 0 till 1. */
+export const snopalsen = (snon = { value: 0 }) => {
+  const m = malat.clone();
+  m.onBeforeCompile = (s, r) => {
+    malat.onBeforeCompile(s, r);
+    Object.assign(s.uniforms, { snon });
+    s.vertexShader = 'varying vec3 vNv;\n' + s.vertexShader.replace('vQ=position;', 'vQ=position;vNv=normalize(mat3(modelMatrix)*normal);');
+    s.fragmentShader = 'uniform float snon;varying vec3 vNv;\n' + s.fragmentShader.replace('diffuseColor.rgb*=.84+.3*akv;', `diffuseColor.rgb*=.84+.3*akv;
 float vt=max(dot(vNv,vec3(0.,.3,-.95)),vNv.y),tackt=vt*.55+n3(vQ*6.5)*.42+n3(vQ*17.)*.14-1.12+snon*1.42;
 diffuseColor.rgb=mix(diffuseColor.rgb,mix(${glsl(SNO.skugga)},vec3(.97,.985,1.),smoothstep(.0,.3,tackt)),smoothstep(-.015,.04,tackt)*step(.01,snon));`);
-    };
-    m.customProgramCacheKey = () => 'malat-snopals';
-    return m;
-  })();
+  };
+  m.customProgramCacheKey = () => 'malat-snopals';
+  return m;
+};
+/** Snö som klistrar sig fast i pälsen. Pälsen får låna en egen färg så länge. */
+class Snopals {
+  private snon = { value: 0 };
+  private delar: THREE.Mesh[] | null = null;
+  private farg = snopalsen(this.snon);
   constructor(private hund: Hund) {}
   rita(hur: number) {
     if (hur < 0.01 && !this.delar) return;
@@ -127,7 +129,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,mix(${glsl(SNO.skugga)},vec3(.97,.985,1.),
       const { g, ogon, gap } = this.hund.f;
       g.traverse((o) => { if ((o as THREE.Mesh).material === malat && o !== ogon && o !== gap) this.delar!.push(o as THREE.Mesh); });
     }
-    this.u.snon.value = hur;
+    this.snon.value = hur;
     for (const m of this.delar) m.material = hur < 0.01 ? malat : this.farg;
     if (hur < 0.01) this.delar = null;
   }
