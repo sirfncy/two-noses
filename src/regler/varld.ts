@@ -296,6 +296,7 @@ export class Varld {
       },
       knapp: (i, s) => this.formaga(this.hundar[i], i, s),
       slapp: (i) => (this.inre[i].fastVal = false),
+      lyft: (i) => (this.inre[i].tak = Infinity),
       golv: (x, y, z) => this.stralNer(0, x, z, y),
     };
     this.egna = bana.egna?.skapa(this, bygg) ?? {};
@@ -624,7 +625,8 @@ export class Varld {
   /** Den som går ända fram till en vattenskål dricker av sig själv. Det går så fort att man knappt hinner stanna. Första gången någon dricker sparas spelet där: det räcker att en av dem gör det. Den som ett kapitel flyttar på eget sätt, `simmar`, behöver inte stanna eller stå på marken. */
   private dricka(h: HundLage, i: number, simmar = false): Skal | null {
     const { nara, tid, klunkar, igen } = INST.skal, { skalar } = this.bana, avst = (s: Skal) => Math.hypot(h.x - skalX(s), h.z - s.z) - SKAL.nere;
-    if (h.skal >= 0 && !(avst(skalar[h.skal]) < igen)) h.skal = -1;
+    // Den som bärs bort mitt i en klunk slutar dricka.
+    if (h.skal >= 0 && !(avst(skalar[h.skal]) < igen)) (h.skal = -1), (h.dricker = 0);
     if (!(h.paMarken || simmar) || h.fast || h.knuffar || h.ombord || h.bubbla) h.dricker = 0;
     else if (h.dricker || this.inre[i].upptagen > 0) h.dricker &&= h.dricker + DT;
     else {

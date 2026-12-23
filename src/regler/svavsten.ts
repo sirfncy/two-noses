@@ -111,8 +111,8 @@ export class Svavsten {
   private ballong(v: Varld, [fri, nere]: [number, number]) {
     const { s } = this, vagg = this.halls || s.hiss ? 0 : Math.sin(this.t * 1.1) * 1.1;
     let mal = this.halls ? nere : fri;
-    // Står någon under den stannar den mot huvudet.
-    if (s.hiss) v.hundar.forEach((h, n) => { if (h.y < this.y - s.hiss! && Math.hypot(h.x - this.x, h.z - this.z) < s.r + 0.2) mal = Math.max(mal, h.y + v.typer[n].kropp.hojd + s.hiss! + 0.05); });
+    // Står någon under den stannar den strax ovanför huvudet. Vilade den mot det skulle hunden sitta fast.
+    if (s.hiss) v.hundar.forEach((h, n) => { if (h.y < this.y - s.hiss! && Math.hypot(h.x - this.x, h.z - this.z) < s.r + 0.2) mal = Math.max(mal, h.y + v.typer[n].kropp.hojd + s.hiss! + I.huvud); });
     const y = this.y;
     this.y += klam((mal - this.y) * 5, -4.6, s.hiss ? 3.4 : 3) * DT;
     this.vy = (this.y - y) / DT;

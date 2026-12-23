@@ -127,16 +127,16 @@ export const INST = {
     fall: { fran: -0.7, ner: 0.95, vila: 0.15, upp: 1, djup: 3.6 },
     /** Skallet som syns: ringens fart, hur länge den lever, hur stor den är och hur mycket snett man får sikta. */
     ring: { fart: 12, tid: 2.6, bort: 0.45, r: 0.45, sikta: 0.62, hojd: 0.85 },
-    /** Stenarna som svävar: hur långt efter Kåda de hänger, hur fort han drar dem och hur nära sin plats de glider dit själva. */
-    sten: { band: 2, fart: 4.6, suger: 2.4, slapper: 5.2 },
-    /** Svansen av stjärnstoff: avståndet mellan hundarna, det lilla hoppet när bara en hoppar och hur fort de flyger ihop. */
-    svans: { isar: 1.2, ensam: 0.8, ensamHojd: 0.9, fart: 7.6, minst: 1.5 },
+    /** Stenarna som svävar: hur långt efter Kåda de hänger, hur fort han drar dem, hur nära sin plats de glider dit själva och hur högt över ett huvud hissen stannar. */
+    sten: { band: 2, fart: 4.6, suger: 2.4, slapper: 5.2, huvud: 0.22 },
+    /** Svansen av stjärnstoff: avståndet mellan hundarna, det lilla hoppet när bara en hoppar, hur fort de flyger ihop och hur länge man styr åt ett annat håll innan man släpper. */
+    svans: { isar: 1.2, ensam: 0.8, ensamHojd: 0.9, fart: 7.6, minst: 1.5, slapper: 0.4 },
     /** Planeten: radien, farten på den, hoppen och resan mellan pusslen. */
     planet: { r: 3.2, fart: 4.9, hopp: 1.35, hoppTid: 0.8, resa: 2.8, tapp: 0.8, lyft: 1.65, stig: 0.55, vrid: 1.5, visar: 2.1, langt: 15, lockas: 3 },
     /** Tefatet: storleken, hur högt det svävar, knuffen av varje skall och hur fort det glider hem när ingen håller i. */
     tefat: { r: 1.7, topp: 0.35, hojd: 0.45, knuff: 4.2, max: 7.5, broms: 0.9, hem: 3, hemfart: 3.4, sida: 3.4, bred: 3.6 },
-    /** Stenarna som lyser: hur länge nästa väntar på vännen, hur fort de stiger och sjunker och hur länge datorns hund är i luften. */
-    ljussten: { kvar: 1.5, stiger: 0.5, sjunker: 1.2, luft: 0.97 },
+    /** Stenarna som lyser: hur länge nästa väntar på vännen och hur fort de stiger och sjunker. Datorns hund: tiden i luften, hur långt den hoppar och hur länge den väntar på fel sten. */
+    ljussten: { kvar: 1.5, stiger: 0.5, sjunker: 1.2, luft: 0.97, nar: 6.5, vantar: 4 },
     /** Stjärnan: storleken, hur fort den vänder sig bort, resan under den och pendeln. */
     stjarna: { r: 2.2, vander: 2.6, vaknar: 2.2, stiger: 2.2, fart: 5.4, rep: 4.6, sving: 1.55, driv: 2.3, ensam: 0.075, trog: 0.3, max: 1.05, tar: 1.75, satter: 1.5 },
     /** Doften av hemma: tystnaden efter ylet, hur länge tassen ligger kvar, sakernas väg ur kassen och hur starkt musiken hörs då. */

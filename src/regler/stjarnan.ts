@@ -104,6 +104,11 @@ export class Stjarnan {
     const dx = x - this.x, dz = z - this.z, d = Math.hypot(dx, dz) || 1, minst = S.r + r + 0.15;
     return this.lage === 'ligger' && d < minst ? [this.x + (dx / d) * minst, this.z + (dz / d) * minst] : [x, z];
   };
+  /** Där Kåda ställer sig för att ta stenen: helst åt det hållet, men aldrig i stjärnan eller i väggen. */
+  bredvid(q: { x: number; z: number; s: { r: number } }, helst: number): [number, number] {
+    const platser = Array.from({ length: 12 }, (_, n): [number, number] => { const v = helst + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 0.55; return [q.x + Math.sin(v) * (q.s.r + 1.05), q.z + Math.cos(v) * (q.s.r + 1.05)]; });
+    return platser.find(([x, z]) => { const [a, b] = this.inne(x, z, 0.5); return Math.hypot(a - x, b - z) < 0.01; }) ?? platser[0];
+  }
   runt(): [number, number, number][] {
     return this.lage === 'ligger' || this.lage === 'lyser' ? [[this.d.plats[0], this.d.plats[2], S.r]] : [];
   }
