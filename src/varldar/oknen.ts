@@ -1,5 +1,6 @@
 import { INST } from '../installningar';
-import { tomBana, type Block, type Godis, type Moment } from '../regler/bana';
+import { tomBana, type Block, type Godis, type Mal, type Moment } from '../regler/bana';
+import type { P3 } from '../regler/fjallvagar';
 import { iOknen, oknen, type Okenplan } from '../regler/oknen';
 import type { Stolpe } from '../regler/oken/solen';
 import type { Varld } from '../regler/varld';
@@ -29,6 +30,27 @@ const PELARE: Stolpe[] = RAD.map(({ id, z, timme }) => ({ id, x: timme ? 4.1 : 1
 /** Stenarna i sanden bakom solporten, där man väntar om solen kommer tillbaka. */
 const VILSTENAR: [number, number, number][] = [[-5.2, -63.5, 1.45], [4.6, -63.8, 1.45], [-3.6, -74.6, 1.45], [5.8, -74.4, 1.45]];
 
+// ---------- 2. Oasen ----------
+/** Sjön mitt i oasen. Den är grund, så att det går att springa och plaska i den. */
+export const SJO = { x: 0, z: -121, rx: 5.4, rz: 12.6, djup: 0.28 } as const;
+/** Den gamla muren som sanden har blåst upp emot: en lång backe på framsidan och tvärt ner bakom. */
+export const DRIVA = { x0: 6.4, x1: H, kant: 2.6, fot: -143.4, kron: -153.6, topp: 3.4 } as const;
+const KORG: [number, number, number, number] = [0, -167.5, 4.4, 2.6];
+/** Uppför ormen: svansen ligger på marken framför korgen, kroppen går ett och ett halvt varv runt och huvudet vilar på hyllan. */
+export const AVSATS = { z: -174, topp: 9 } as const;
+const ORMVAG: P3[] = [
+  [-6.6, 0, -157.6], [-6.5, 0.12, -159.3], [-5.8, 0.9, -161.1], [-4.6, 2, -162.9],
+  ...Array.from({ length: 18 }, (_, k): P3 => { const a = -0.72 + (k / 17) * (2.75 * Math.PI + 0.72); return [KORG[0] + Math.sin(a) * 3.3, 3 + (k / 17) * 6.1, KORG[1] + Math.cos(a) * 3.3]; }),
+  [1, 9.12, -171.2], [0, 9.08, -172.8], [-0.4, 9, -174.4],
+];
+
+// ---------- 3. Pyramiden ----------
+/** Golvet inne i pyramiden, väggen med porten in, salen med speglarna, mumiens gång, väggen med timglaset och kammaren där mattan sover. */
+export const PYRAMID = { golv: 9, port: -183, portb: 5.4, sal: -194, dorr: -222, bildvagg: -238, glas: -250, kammare: -277, tak: 44 } as const;
+const G = PYRAMID.golv;
+/** Taket på toppen, dit mattan flyger. */
+export const TAK = { z0: -300, z1: -325.4, staty: [0, -319.6, 1.05] } as const;
+
 export const OKEN: Okenplan = {
   hetta: {
     falt: [[-H - 1, DAMM.x0, SAND.v1, SAND.v0], [DAMM.x1, H + 1, SAND.h1, SAND.h0], [-H - 1, H + 1, SAND.natt1, SAND.natt0]],
@@ -39,8 +61,50 @@ export const OKEN: Okenplan = {
   solur: { visare: VISARE, o: O, lyssnar: { x: O[0], z: O[1], r: 2.4 }, rad: RAD, vag: { x: 8.6, vanster: DAMM.x1, fran: SAND.h0, till: SAND.h1 }, fram: SAND.v0, bortom: SAND.v1 },
   port: { z: -51, b: 6, sol: [0, 8.6, 2.6], snacka: [-6.4, -46.6], rep: [6.6, -46.8], slut: SAND.natt1 },
   dyn: { x: 12.7, z: -33.05, r: 0.9, stolpe: 'skugga4', tag: 2 },
-  hinder: [{ x: VISARE.x, y: 0, z: VISARE.z, r: 0.95, h: 1.5 }],
+  kameler: {
+    mitt: [SJO.x, SJO.z], rx: 9, rz: 17, spar: 1.2, start: -0.42, varv: 1.5,
+    hinder: [{ vinkel: 0.75, spar: 1, typ: 'kaktus' }, { vinkel: 0.95, spar: -1, typ: 'kruka' }, { vinkel: 1.7, spar: -1, typ: 'kaktus' }, { vinkel: 1.9, spar: 1, typ: 'kruka' }, { vinkel: 3.6, spar: 1, typ: 'kaktus' }, { vinkel: 3.8, spar: -1, typ: 'kaktus' }, { vinkel: 4.6, spar: -1, typ: 'kruka' }, { vinkel: 4.75, spar: 1, typ: 'kruka' }],
+  },
+  oas: { stand: [-10.6, -97.5], kamel: [10.4, -101], hagring: [[-10.6, -146], [-3.4, -150.5], [-11.2, -154], [-6.4, -147.4]] },
+  boll: { x: 10.2, r: 2.2, z: -141.6, fot: DRIVA.fot, kron: DRIVA.kron - 0.8, topp: DRIVA.topp, slut: DRIVA.kron - 0.8 - 2.25 },
+  orm: {
+    korg: KORG, liten: [-3.4, -159.4], stor: [4.4, -159.7], strang: [4.4, -161.4],
+    verser: [['bla', 'gul', 'bla', 'gul'], ['bla', 'bla', 'gul', 'bla', 'gul', 'gul'], ['gul', 'bla', 'gul', 'bla', 'bla', 'gul', 'bla', 'bada']],
+    vag: ORMVAG, av: [-0.5, AVSATS.topp, -176.2],
+  },
+  sal: {
+    speglar: [[-7.6, G + 1.7, -206], [7.6, G + 1.7, -206]], platser: [[-6.6, -204.6], [6.6, -204.6]],
+    lampor: [[4.2, G + 6.9, -206], [0, G + 7.7, -206], [-4.5, G + 6.4, -206]], oga: [0, G + 5.4, -206], mitt: [0, G + 4.2, -207],
+    dorr: { z: PYRAMID.dorr, b: 5, h: 5.4, tecken: [0, G + 6.8, PYRAMID.dorr + 0.7] },
+  },
+  mumie: { golv: G, marke: [-7, -231.2, 1.2], vag: [-11, -3.4, -235.4], bild: [-7, G + 3.2, PYRAMID.bildvagg + 0.6], kista: [-0.2, -235.2] },
+  glas: {
+    z: PYRAMID.glas, y: 20, r: 11, start: 10.3, vaningar: [12.6, 14.9, 17.2, 19.5, 21.8], lacker: 2,
+    in: [[-3.2, G, -246.6], [3.2, G, -246.6]], handtag: [[-2.6, 24.3], [2.6, 24.3]], ut: [[-1.8, G, -256.5], [1.8, G, -256.5]],
+  },
+  matta: {
+    plats: [0, G, -267.6], tofsar: [[-1.75, -265.4], [1.75, -265.4]],
+    horn: [[0, 10.4, -267.6], [0, 11.2, -286], [26, 13, -286], [26, 17.5, -338], [-22, 21.5, -338], [-22, 25.5, -290], [22, 29, -290], [22, 33, -334], [0, 34.8, -334], [0, 36, -316]], runt: 4.5,
+    krokar: [1, 2, 3, 4, 5, 6, 7],
+    hinder: [
+      { ben: 0, m: 9, sida: 0, typ: 'kruka' }, { ben: 1, m: 10, sida: -0.8, typ: 'kruka' },
+      { ben: 2, m: 11, sida: 1.3, typ: 'pelare' }, { ben: 2, m: 22, sida: -1.3, typ: 'pelare' }, { ben: 2, m: 33, sida: 1.3, typ: 'pelare' },
+      { ben: 3, m: 13, sida: 0, typ: 'lucka' }, { ben: 3, m: 29, sida: 0, typ: 'lucka' },
+      { ben: 5, m: 8, sida: -1.3, typ: 'pelare' }, { ben: 5, m: 17, sida: 0, typ: 'lucka' }, { ben: 5, m: 27, sida: 1.3, typ: 'pelare' },
+      { ben: 6, m: 24, sida: 0.6, typ: 'kruka' }, { ben: 6, m: 31, sida: -1.3, typ: 'pelare' },
+      { ben: 7, m: 8, sida: 0, typ: 'lucka' },
+    ],
+    trangt: [[4, 6, 32], [6, 4, 20]],
+    upp: [[0, 38.4, -311.6], [0, 42, -310], [0, 47.5, -310], [0, 56, -310.5], [-6, 60, -317], [-3, 57, -327.5], [6.5, 52.5, -327], [9, 49, -314], [4.5, 46.6, -304.6], [0.4, 45.1, -305], [0, PYRAMID.tak + 0.3, -310]],
+    av: [[-2.3, PYRAMID.tak, -313.6], [2.3, PYRAMID.tak, -313.6]], tak: PYRAMID.tak,
+  },
+  hinder: [{ x: VISARE.x, y: 0, z: VISARE.z, r: 0.95, h: 1.5 }, { x: TAK.staty[0], y: PYRAMID.tak, z: TAK.staty[1], r: TAK.staty[2], h: 2.6 }],
 };
+
+/** En vägg inne i pyramiden, från golvet och uppåt. */
+const vagg = (x0: number, x1: number, z: number, h: number): Block => ({ x: (x0 + x1) / 2, topp: G + h, z, b: x1 - x0, h: h + 0.2, d: 1.2, typ: 'mur' });
+/** En vägg tvärs över med en öppning på mitten. */
+const tvars = (z: number, h: number, halv: number): Block[] => [vagg(-H, -halv, z, h), vagg(halv, H, z, h)];
 
 const block: Block[] = [
   // Framför soluret, sanden till vänster om dammen, stigen till höger om den, och allt bortom.
@@ -51,11 +115,54 @@ const block: Block[] = [
   { x: -(H + OKEN.port.b / 2) / 2, topp: 6, z: OKEN.port.z, b: H - OKEN.port.b / 2, h: 6.2, d: 1.2, typ: 'mur' }, { x: (H + OKEN.port.b / 2) / 2, topp: 6, z: OKEN.port.z, b: H - OKEN.port.b / 2, h: 6.2, d: 1.2, typ: 'mur' },
 ];
 
+/** Marken runt sjön: skivor med ett hål i mitten, och en grund botten under alltihop. */
+const strand: Block[] = Array.from({ length: 14 }, (_, k) => {
+  const z0 = SJO.z + SJO.rz - (k / 14) * 2 * SJO.rz, z1 = z0 - (2 * SJO.rz) / 14, halv = SJO.rx * Math.sqrt(1 - ((z0 + z1) / 2 - SJO.z) ** 2 / SJO.rz ** 2);
+  return [flak(-H, SJO.x - halv, z0, z1, 0), flak(SJO.x + halv, H, z0, z1, 0)];
+}).flat();
+/** Sanden mot muren, i smala remsor som blir lägre åt vänster. */
+const driva: Block[] = [[DRIVA.x0, DRIVA.x1, 1] as const, ...Array.from({ length: 8 }, (_, k) => { const b = (DRIVA.x0 - DRIVA.kant) / 8, x = DRIVA.x0 - k * b; return [x - b, x, (1 + Math.cos(((k + 0.5) / 8) * Math.PI)) / 2] as const; })].map(([x0, x1, del]) => ({ ...flak(x0, x1, DRIVA.fot, DRIVA.kron, 0, DRIVA.topp * del + 1), slutt: DRIVA.topp * del }));
+block.push(
+  flak(-H, H, -99, SJO.z + SJO.rz, 0), flak(SJO.x - SJO.rx - 1, SJO.x + SJO.rx + 1, SJO.z + SJO.rz, SJO.z - SJO.rz, -SJO.djup, 2), ...strand, flak(-H, H, SJO.z - SJO.rz, AVSATS.z, 0),
+  ...driva, flak(DRIVA.x0 - 1.4, H, DRIVA.kron, DRIVA.kron - 0.8, DRIVA.topp),
+  // Pyramiden: golvet från trappans hylla till kammaren, och väggarna tvärs över.
+  flak(-H, H, AVSATS.z, -184, G), skalmark(-184, -193, G), flak(-H, H, -193, -253, G), skalmark(-253, -262, G), flak(-H, H, -262, PYRAMID.kammare, G),
+  ...tvars(PYRAMID.port, 12, PYRAMID.portb / 2), ...tvars(PYRAMID.dorr, 12, 2.5), vagg(-H, 1.6, PYRAMID.bildvagg, 9), ...tvars(PYRAMID.glas, 21, 4.5), vagg(-H, H, PYRAMID.kammare, 12),
+  // Taket på toppen, med en låg kant runt om.
+  flak(-H, H, TAK.z0, -303, PYRAMID.tak, 3), skalmark(-303, -323, PYRAMID.tak, H), flak(-H, H, -323, TAK.z1, PYRAMID.tak, 3),
+  ...[TAK.z0 + 0.4, TAK.z1 - 0.4].map((z): Block => ({ x: 0, topp: PYRAMID.tak + 6, z, b: BREDD, h: 7, d: 0.8, typ: 'osynlig' })),
+  ...[-H - 0.4, H + 0.4].map((x): Block => ({ x, topp: PYRAMID.tak + 6, z: (TAK.z0 + TAK.z1) / 2, b: 0.8, h: 7, d: TAK.z0 - TAK.z1, typ: 'osynlig' })),
+);
+
 const godis: Godis[] = [
   ...rad(0, 4, 2, -5, (i) => -3 + i * 0.4), vid(0, 8, 0.7, -40), vid(0, -8, 0.7, -40, { dold: true }),
+  vid(1, ...((p) => [p[0], 0.7, p[1]] as [number, number, number])(OKEN.oas.hagring.at(-1)!)),
 ];
 
-const o = iOknen, moment: Moment[] = [
+const o = iOknen;
+const sadeln = (v: Varld, i: 0 | 1): Mal => { const [x, z] = o(v).kameler.uppstig(i); return { x, z, nara: 0.5, gor: 'skall' }; };
+/** Bakom bollen, bredvid varandra. När den har ramlat ner bakom muren går det att hoppa över på den från krönet. */
+function bollen(v: Varld, sida: number): Mal {
+  const q = o(v).boll, { x, r, kron } = q.d;
+  if (q.lage !== 'ligger') return q.lage === 'framme' && sida < 0 ? { x, z: q.d.slut, nara: 0.3 } : { x: x + sida * 0.6, z: kron + 1.6, nara: 0.4 };
+  return { x: x + sida * 0.7, z: q.z + r * 0.9 + 0.3, nara: 0.7, gor: 'knuffa', mot: [0, -1] };
+}
+const uppfor = (v: Varld, i: 0 | 1): Mal => (v.hundar[i].y > AVSATS.topp - 0.5 ? { x: i ? 1.4 : -1.4, z: AVSATS.z - 3 } : { x: ORMVAG[0][0], z: ORMVAG[0][2] - 0.4, nara: 0.2 });
+function tillDynen(v: Varld, i: 0 | 1, sida: number): Mal | null {
+  const q = o(v).dyn, h = v.hundar[i], { x, z, r } = q.d;
+  if (q.klar) return { x: x - 0.7, z: z + sida * 0.7, nara: 0.4 };
+  if (!q.pekar) return null;
+  // Runt dammens hörn först.
+  if (h.x < DAMM.x1 + 0.6 && h.z > DAMM.z1 - 0.7) return { x: Math.min(h.x, DAMM.x0 - 1), z: DAMM.z1 - 1.5, nara: 0.3 };
+  // Till kanten rakt bakom, och sedan fram i ett svep till skuggans spets, bredvid dynen.
+  const mal = { x: x - (sida < 0 ? r + 0.3 : r + 0.55), z: z + (sida < 0 ? 0.45 : -0.6) };
+  if (h.z < SAND.h1 && Math.abs(h.x - mal.x) > 0.6) return { x: mal.x, z: SAND.h1 - 0.9, nara: 0.4 };
+  return { ...mal, nara: 0.35, gor: q.tag[i] < q.d.tag ? 'skall' : undefined };
+}
+const vidKistan = (v: Varld, sida: number): Mal => (o(v).mumie.oppen ? { x: OKEN.mumie.kista[0] + sida * 0.7, z: OKEN.mumie.kista[1] + 1.6, nara: 0.4 } : { x: OKEN.mumie.marke[0] + sida * 0.8, z: OKEN.mumie.marke[1] + 1 });
+const utanfor = (n: 0 | 1): Mal => ({ x: OKEN.glas.in[n][0], z: OKEN.glas.in[n][2], nara: 0.4, gor: 'skall' });
+const tofsen = (n: 0 | 1): Mal => ({ x: OKEN.matta.tofsar[n][0], z: OKEN.matta.tofsar[n][1], nara: 0.4 });
+const moment: Moment[] = [
   {
     id: 'visaren', scen: 0, x: VISARE.x, z: VISARE.z, klar: (v) => o(v).solur.framme || over(v, SAND.h1),
     // Den lilla går i skuggan, nästan längst ut.
@@ -63,7 +170,7 @@ const o = iOknen, moment: Moment[] = [
     klibb: (v) => { const [x, z] = o(v).solur.spets(0.4); return { x, z, nara: 0.5, gor: 'hall' }; },
   },
   {
-    id: 'timmarna', scen: 0, x: O[0], z: O[1], nara: 26, direkt: true, klar: (v) => over(v, SAND.v1) && v.hundar[v.med('klibb')].z < SAND.h1,
+    id: 'timmarna', scen: 0, x: O[0], z: O[1], nara: 26, direkt: true, klar: (v) => o(v).solur.forbi,
     // Den lilla skäller när vännen står längst fram i sin skugga. Är vännen över går den själv vidare.
     skall: (v) => {
       const q = o(v).solur, van = v.hundar[v.med('klibb')];
@@ -77,6 +184,8 @@ const o = iOknen, moment: Moment[] = [
       return { x, z: nu ? nu.z - 0.35 : SAND.h0 + 0.5, nara: 0.25 };
     },
   },
+  // Skuggan som den stora just gick i pekar rakt på en liten dyn. Bakifrån är den nära nog att nå.
+  { id: 'dynen', scen: 0, x: OKEN.dyn.x, z: OKEN.dyn.z - 1.2, extra: true, direkt: true, klar: (v) => v.ben.has(0), skall: (v, i) => tillDynen(v, i, -0.75), klibb: (v, i) => tillDynen(v, i, 0.75) },
   {
     id: 'solporten', scen: 0, z: -46.6, klar: (v) => o(v).port.oppen > 0,
     // Den lilla skäller upp sin halva tre hack, och det sista när vännens halva är på väg in.
@@ -87,16 +196,30 @@ const o = iOknen, moment: Moment[] = [
     id: 'natten', scen: 0, z: -66, direkt: true, nara: 26, klar: (v) => over(v, SAND.natt1),
     skall: (v, i) => o(v).port.dit(i, -1), klibb: (v, i) => o(v).port.dit(i, 1),
   },
-  ...fynd('fyndet', 0, -95),
+  { id: 'loppet', scen: 1, x: -3.7, z: -105.5, extra: true, klar: (v) => o(v).kameler.antal > 0, skall: sadeln, klibb: sadeln },
+  { id: 'bollen', scen: 1, x: 10.2, z: -144, extra: true, klar: (v) => v.ben.has(1), skall: (v) => bollen(v, -1), klibb: (v) => bollen(v, 1) },
+  {
+    id: 'visan', scen: 1, z: -157.6, klar: (v) => o(v).orm.vers >= OKEN.orm.verser.length,
+    skall: () => ({ x: OKEN.orm.liten[0], z: OKEN.orm.liten[1], nara: 0.4 }), klibb: () => ({ x: OKEN.orm.stor[0], z: OKEN.orm.stor[1], nara: 0.4 }),
+  },
+  { id: 'trappan', scen: 1, x: ORMVAG[0][0], z: ORMVAG[0][2], direkt: true, klar: (v) => v.hundar.every((h) => h.z < AVSATS.z && h.y > AVSATS.topp - 0.5), skall: uppfor, klibb: uppfor },
+  {
+    id: 'salen', scen: 2, z: -204.6, klar: (v) => o(v).ping.klar && o(v).ping.tid > INST.oken.ping.smalter,
+    skall: () => ({ x: OKEN.sal.platser[0][0], z: OKEN.sal.platser[0][1], nara: 0.4 }), klibb: () => ({ x: OKEN.sal.platser[1][0], z: OKEN.sal.platser[1][1], nara: 0.4 }),
+  },
+  { id: 'bilden', scen: 2, x: OKEN.mumie.marke[0], z: OKEN.mumie.marke[1], extra: true, klar: (v) => v.ben.has(2), skall: (v) => vidKistan(v, -1), klibb: (v) => vidKistan(v, 1) },
+  { id: 'timglaset', scen: 2, z: -243, klar: (v) => o(v).glas.klart, skall: () => utanfor(0), klibb: () => utanfor(1) },
+  { id: 'mattan', scen: 3, z: -266, klar: (v) => o(v).matta.framme, skall: () => tofsen(0), klibb: () => tofsen(1) },
+  ...fynd('fyndet', 3, TAK.staty[1] + 0.6),
 ];
 
 export const oken = tomBana({
   id: 'oken', miljo: 'oken', nr: 'Kapitel 8', namn: 'Öknen', nasta: { nr: 'Kapitel 9', namn: 'Dinosauriedjungeln' }, vissling: 5,
-  start: [0, 0, 5], bredd: BREDD, zMin: -99, zMax: 12,
+  start: [0, 0, 5], bredd: BREDD, zMin: TAK.z1, zMax: 12,
   scener: ['Soluret', 'Oasen', 'Pyramiden', 'Mattan'],
-  block, godis, ben: [{ x: 12.7, y: 0.9, z: -33.05 }], skalar: [{ x: -6.4, y: 0, z: 1.5, scen: 0 }, { x: 3.4, y: 0, z: -92.5, scen: 1 }],
-  sak: { x: 0, z: -96, typ: 'solglasogon' },
+  block, godis, ben: [{ x: 12.7, y: 0.9, z: -33.05 }, { x: OKEN.boll.x, y: OKEN.boll.r * 2 + 0.6, z: OKEN.boll.slut }, { x: OKEN.mumie.kista[0], y: G + 0.9, z: OKEN.mumie.kista[1] + 1.3 }], skalar: [{ x: -6.4, y: 0, z: 1.5, scen: 0 }, { x: 3.4, y: 0, z: -92.5, scen: 1 }, { x: -5.6, y: G, z: -188.5, scen: 2 }, { x: -6.4, y: G, z: -258, scen: 3 }, { x: 5.2, y: PYRAMID.tak, z: -312, scen: 3 }],
+  sak: { x: TAK.staty[0], y: PYRAMID.tak + 2.2, z: TAK.staty[1] + 0.6, typ: 'solglasogon' },
   moment,
-  egna: oknen(OKEN, [{ id: 'solporten', z: OKEN.port.z }]),
+  egna: oknen(OKEN, [{ id: 'solporten', z: OKEN.port.z }, { id: 'ormen', z: -166 }, { id: 'solsalen', z: PYRAMID.dorr }, { id: 'timglaset', z: PYRAMID.glas }, { id: 'mattan', z: -270 }]),
 });
 export const vidSolen = (v: Varld) => o(v).sol;

@@ -38,6 +38,8 @@ export class Soluren {
   slog = 99;
   /** Har den lilla kommit till ön? Gäller tills den är tillbaka där den började. */
   framme = false;
+  /** Är båda förbi sanden? Den stora får gå tillbaka in i den sista skuggan utan att det börjar om. */
+  forbi = false;
   /** Hur länge den stora har stått längst fram i sin skugga och väntat på nästa. */
   redo = 0;
   private slappt = 9;
@@ -113,6 +115,9 @@ export class Soluren {
     const liten = this.v.hundar[this.v.med('skall')];
     if (this.pa(liten) || liten.z < this.d.bortom) this.framme = true;
     else if (liten.z > this.d.fram) this.framme = false;
+    const storz = this.v.hundar[this.v.med('klibb')].z;
+    if (liten.z < this.d.bortom && storz < this.d.vag.till) this.forbi = true;
+    else if (storz > this.d.rad.at(-1)!.z + 2) this.forbi = false;
     const hundar = this.v.hundar, stor = hundar[this.v.med('klibb')], n = this.nr(stor), nasta = this.d.rad[n + 1];
     const vantar = stor.z > this.d.vag.till && nasta && stor.x > this.d.vag.vanster && !this.haller && stor.z < (n < 0 ? this.d.vag.fran + 1.6 : this.d.rad[n].z + 0.5) && this.sol.svalt(stor.x, stor.z) && this.sol.svalt(stor.x, nasta.z) !== nasta.id;
     this.redo = vantar ? this.redo + DT : 0;

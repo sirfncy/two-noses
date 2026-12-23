@@ -1,6 +1,7 @@
 import { INST } from '../../installningar';
 import { klam } from '../fjallvagar';
 import type { Mal } from '../bana';
+import { Lugnet } from '../samspel';
 import type { Styrning } from '../styrning';
 import type { Byggare, Kroppen } from '../tillagg';
 import type { HundLage, Varld } from '../varld';
@@ -35,6 +36,7 @@ export class Formorkelsen {
   /** Sekunder sedan porten började öppnas, eller 0. */
   oppen = 0;
   haller = false;
+  readonly lugnet = new Lugnet();
   /** När var och en tryckte senast. */
   private tryck = [-9, -9];
   private sedan = 0;
@@ -62,7 +64,8 @@ export class Formorkelsen {
     if (this.oppen && !this.kvar && !this.over && this.v.hundar.every((q) => this.iFaltet(q)) && Math.abs(this.tryck[0] - this.tryck[1]) < INST.oken.samtidigt) this.skym(true);
   }
   private skym(igen: boolean) {
-    this.kvar = igen ? N.igen : N.tid;
+    this.kvar = (igen ? N.igen : N.tid) * this.lugnet.tid;
+    this.lugnet.traff();
     this.haller = false;
     this.bygg.hand('oken:formorkelse', this.d.sol[0], this.d.sol[1], this.d.z + 1, undefined, igen ? 1 : 0);
     this.bygg.framsteg();
@@ -77,20 +80,20 @@ export class Formorkelsen {
     if (this.kvar) {
       this.kvar = Math.max(0, this.kvar - DT);
       (this.bla = N.hack), (this.gul = 1), (this.hack = N.hack);
-      if (!this.kvar) (this.sedan = 9), this.bygg.hand('oken:ljusnar', stor.x, 2, stor.z);
+      if (!this.kvar) (this.sedan = 9), !this.over && this.lugnet.miss(), this.bygg.hand('oken:ljusnar', stor.x, 2, stor.z);
     } else {
       // Den blå halvan glider ner ett hack i taget när ingen skäller.
       this.sedan += DT;
-      if (this.hack > 0 && this.sedan > N.star) (this.hack = Math.max(0, this.hack - 1)), (this.sedan = N.star - N.glider), this.bygg.hand('oken:glider', this.d.sol[0] - 2.4, this.d.sol[1], this.d.z + 1, undefined, this.hack);
+      if (this.hack > 0 && this.sedan > N.star * this.lugnet.marginal) (this.hack = Math.max(0, this.hack - 1)), (this.sedan = N.star - N.glider), !this.oppen && this.bygg.hand('oken:glider', this.d.sol[0] - 2.4, this.d.sol[1], this.d.z + 1, undefined, this.hack);
       this.bla += klam(this.hack - this.bla, -4 * DT, 9 * DT);
       // Den gula orkar den stora hålla kvar en liten stund, sedan slinter repet.
       const holl = this.haller;
-      this.haller = stor.fast === 'halvmanen' && (!holl ? this.orkar <= 0 : this.orkar < N.orkar);
+      this.haller = stor.fast === 'halvmanen' && (!holl ? this.orkar <= 0 : this.orkar < N.orkar * this.lugnet.marginal);
       if (this.haller) {
         this.gul = Math.min(1, this.gul + DT / N.drar);
         if (this.gul >= 1) this.orkar += DT;
       } else {
-        if (holl && stor.fast === 'halvmanen') this.bygg.hand('oken:slinter', this.d.rep[0], 1.4, this.d.rep[1], klibb);
+        if (holl && stor.fast === 'halvmanen') this.lugnet.miss(), this.bygg.hand('oken:slinter', this.d.rep[0], 1.4, this.d.rep[1], klibb);
         this.gul = Math.max(0, this.gul - DT / N.hem);
         if (stor.fast !== 'halvmanen' || this.gul < 0.3) this.orkar = 0;
       }
