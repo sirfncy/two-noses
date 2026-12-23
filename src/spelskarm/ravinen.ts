@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { kant } from '../regler/bana';
 import { iSkogen, mjukt } from '../regler/skogen';
 import { BRUS, dimma, farga, glsl, hud, malatMaterial, markkontur, slump, tiden, utanSkugga, sak, vattenmaterial } from './former';
-import { lovtuva } from './skog';
+import { tofskrona } from './skog';
 import type { P3 } from './skogsform';
 import { jamnkontur, Klunga, type Kalla, type Plats, type Sken } from './skogsljus';
 import { gryning, HAVSON, onsMark, STAMMARNA, UGGLEON } from './skogsmark';
@@ -102,7 +102,7 @@ export function ravinen(vy: Varldsvy, ljus: Sken, vingar: Ugglan['nu']) {
     q.z = kz + dz * k;
   });
 
-  const vit = ['#ffffff', '#ffffff', '#ffffff'], hur = { material: lovverket, linje: jamnkontur(0.0032) }, [kron, sidor] = [kronor, langtUt].map((q, i) => new Klunga(vy, lovtuva(1, 3, vit, 1, 3 - i), q, 0, hur)), dal = new Klunga(vy, lovtuva(1, 7, vit, 1, 2), nere, 0, hur);
+  const hur = { material: lovverket, linje: jamnkontur(0.0032) }, kron = new Klunga(vy, tofskrona(3, 5), kronor, 0, hur), sidor = new Klunga(vy, tofskrona(5, 2, 9), langtUt, 0, hur), dal = new Klunga(vy, tofskrona(8, 4), nere, 0, hur);
 
   // Svampar på hyllorna, två och två, som lyktor längs klipporna.
   const skenen: Kalla[] = [], lysande: Plats[] = [], hyllan = (x: number, z: number, y: number, s: number, k: number) => { lysande.push({ x, y, z, s, vrid: k, luta: 0.12, vaken: 1 }); if (k % 2 < 1) skenen.push(ljus.ny({ x, y: y + s * 0.7, z, r: 0, gloria: 2.6 * s, farg: '#4ff0dc' })); };
@@ -113,15 +113,20 @@ export function ravinen(vy: Varldsvy, ljus: Sken, vingar: Ugglan['nu']) {
   const hylla = new Klunga(vy, svampform(0.62, { langd: 0.5, varv: 14, prickar: 3, enkel: true }), lysande, 0.03);
 
   vy.uppdatera.push(() => {
-    const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, u = iSkogen(vy.v).uggla, uppe = dimlatt(u) > 0, bak = bakom(u);
+    const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, u = iSkogen(vy.v).uggla, uppe = dimlatt(u) > 0;
     // Djupet syns först när dimman lättar.
     grupp.visible = uppe || z < -400;
     for (const k of [kron, sidor, dal, hylla]) k.g.visible = false;
     blas(u.x, u.z, vingar.slag * (u.lage === 'hemma' ? Math.max(0, 1 - u.t / 3) : 1));
-    if (uppe || z < -245) kron.rita(z, {}, uppe ? 130 : 46, uppe ? bak : 16);
     // Skenen tänds med svamparna. Annars sticker de upp som halvmånar över kanten när man går i skogen.
     for (const k of skenen) k.styrka = u.lage === 'flyger' ? 0.75 * Math.max(0, Math.min(1, (u.t - 2) / 1.5)) : 0;
-    if (uppe || z < -395) sidor.rita(z, {}, uppe ? 130 : 46, uppe ? bak : 30);
-    if (uppe) dal.rita(z, {}, 130, 110), hylla.rita(z, {}, 130, 90);
   });
+  /** Kronorna och svamparna på hyllorna. Ritas när kameran står på sin plats, så att bara det som syns kostar något. */
+  return (kam: THREE.Camera) => {
+    const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, u = iSkogen(vy.v).uggla, uppe = dimlatt(u) > 0, bak = bakom(u);
+    kam.updateMatrixWorld();
+    if (uppe || z < -245) kron.rita(z, {}, uppe ? 130 : 46, uppe ? bak : 16, kam);
+    if (uppe || z < -395) sidor.rita(z, {}, uppe ? 130 : 46, uppe ? bak : 30, kam);
+    if (uppe) dal.rita(z, {}, 130, 110, kam), hylla.rita(z, {}, 130, 90, kam);
+  };
 }

@@ -38,6 +38,27 @@ export function lovtuva(r: number, n: number, [mork, mitt, ljus]: readonly strin
   }
   return farga(g, (x, y, z) => { const q = y / (r * hojd) + (brus((x / r) * 3.4 + n, (y / r) * 3.4, (z / r) * 3.4) - 0.5) * 1.1; return c.set(q > 0.42 ? ljus : q > -0.2 ? mitt : mork); });
 }
+/** En krona av runda lövtofsar, som ett blomkålshuvud. Varje tofs är sin egen kula, med mörka fåror emellan. Formen är ungefär en enhetskula och helt vit, för den får sin färg av materialet. */
+export function tofskrona(n: number, fin: number, antal = 16): G {
+  const tofsar = Array.from({ length: antal }, (_, i) => {
+    const y = 1 - (2 * (i + 0.5)) / antal, v = i * 2.39996 + slump(n, i) * 0.8, r = Math.sqrt(1 - y * y), a = 0.54 + slump(n, i + 20) * 0.12;
+    return { c: new THREE.Vector3(Math.cos(v) * r, y, Math.sin(v) * r).multiplyScalar(a), r: 0.4 + slump(n, i + 40) * 0.09 };
+  });
+  const g = new THREE.IcosahedronGeometry(1, fin), p = g.attributes.position, nr = g.attributes.normal, d = new THREE.Vector3(), ut = new THREE.Vector3(), c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    d.fromBufferAttribute(p, i).normalize();
+    // Kronans yta är den kula som når längst ut åt det här hållet.
+    let langd = 0.7;
+    ut.copy(d);
+    for (const k of tofsar) {
+      const b = d.dot(k.c), q = k.r ** 2 - k.c.lengthSq() + b * b, l = b + Math.sqrt(Math.max(0, q));
+      if (q > 0 && l > langd) (langd = l), ut.copy(d).multiplyScalar(l).sub(k.c).normalize();
+    }
+    p.setXYZ(i, d.x * langd, d.y * langd, d.z * langd);
+    nr.setXYZ(i, ut.x, ut.y, ut.z);
+  }
+  return farga(g, (x, y, z) => c.setScalar(0.6 + 0.44 * Math.min(1, Math.max(0, (Math.hypot(x, y, z) - 0.78) / 0.17))));
+}
 /** Skogskanten i slutet av Traktoråkern. Träden blir tätare bortåt, och mitt i gapar en öppning där vägen går in. `gang` är hur bred den är, var den grova boken står som pumpan smäller in i, och det som ska stå i solen. Vägen svänger förbi den. */
 export function skogskanten({ stort }: Pensel, z0: number, z1: number, H: number, gang?: { halv: number; stopp: number; sol: [x: number, z: number] }) {
   const LOV = ['#3f7d45', '#5c9c4e', '#8abb58'], lagg = (z: number, x: number, g: G[]) => stort(z, ...g.map((q) => q.translate(x, 0, z))), slut = gang ? gang.stopp - 15 : z1 - 22;

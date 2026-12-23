@@ -58,6 +58,8 @@ function smaPlatser(b: Bana, upptaget: Upptaget) {
 
 /** Det som ritas när hundarna redan står på sin plats i bilden. */
 let paHundarna: ((bild: Bilden, t: number) => void)[] = [];
+/** Trädkronorna ritas sist, när kameran har flyttat sig. */
+let kronorna: (kam: Bilden['kam']) => void = () => {};
 export const skogsvyn: Kapitelvy = {
   egenLuft: true,
   // Gräsgrönt lyser i natten. Här är det mossa som yr.
@@ -77,7 +79,7 @@ export const skogsvyn: Kapitelvy = {
     lovhogarna(vy, pensel);
     igelkotten(vy);
     const ugglan = jatteugglan(vy, ljus, pensel);
-    ravinen(vy, ljus, ugglan.nu);
+    kronorna = ravinen(vy, ljus, ugglan.nu);
     himlen(vy);
     const natten = nattljud(vy, ugglan);
     paHundarna = [palsen(vy, ljus), (_bild, t) => natten(t)];
@@ -92,5 +94,6 @@ export const skogsvyn: Kapitelvy = {
     bild.sol.intensity = LANDSKAP.skog.sol[1] * (1 - 0.34 * ljusfront.skumt);
     bild.luft.intensity = LANDSKAP.skog.luft[2] * (1 - 0.26 * ljusfront.skumt);
     skogsfilmen(vy, bild);
+    kronorna(bild.kam);
   },
 };

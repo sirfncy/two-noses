@@ -29,7 +29,7 @@ const BRUN = '#a5713f', MORK = '#6d4a30', MAGE = '#ffdfa6', LJUS = '#d3a567', AN
 /** En färg mellan två, i några få steg. */
 const blandad = (a: string, b: string, f: number) => `#${new THREE.Color(a).lerp(new THREE.Color(b), Math.round(f * 8) / 8).getHexString()}`;
 
-const KROPP: Klot[] = [[[0, 2.75, 0], [0, 4.2, -0.05], 3.2, 2.95, 1.2], [[0, 5.2, 0], [0, 6.3, 0], 2.6, 2.1, 1.4], ...[-1, 1].map((s): Klot => [[s * 1.3, 1.5, 1.5], [s * 1.25, 1, 1.95], 1.25, 0.95, 0.9]), ...[-1, 1].map((s): Klot => [[s * 1.4, 0.55, -0.1], [s * 1.3, 0.3, 0.6], 1.55, 1.5, 0.9])];
+const KROPP: Klot[] = [[[0, 2.75, 0], [0, 4.2, -0.05], 3.2, 2.95, 1.2], [[0, 5.2, 0], [0, 6.3, 0], 2.6, 2.1, 1.4], ...[-1, 1].map((s): Klot => [[s * 1.3, 1.5, 1.5], [s * 1.25, 1, 1.95], 1.25, 0.95, 0.9]), ...[-1, 1].map((s): Klot => [[s * 1.4, 0.55, -0.1], [s * 1.3, 0.3, 0.6], 1.55, 1.5, 0.9]), [[0, 0.42, -0.05], [0, 0.34, 0.45], 1.62, 1.55, 0.7]];
 const HUVUD: Klot[] = [[[-1, 0.75, 0], [1, 0.75, 0], 2.2, 2.2, 1], ...[-1, 1].map((s): Klot => [[s * 1.2, 0.3, 0.7], [s * 1.2, 0.5, 0.75], 1.6, 1.55, 0.9])];
 /** Ramen runt en mjuk form, med plats för att den buktar ut där delarna smälter ihop. */
 const ram = (k: Klot[], m = 0.5): [P3, P3] => { const [a, b] = ruta(k, false); return [a.map((v) => v - m) as P3, b.map((v) => v + m) as P3]; };
