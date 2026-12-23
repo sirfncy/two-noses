@@ -13,7 +13,8 @@ import { ravinen } from './ravinen';
 import { rotterna } from './rotter';
 import { ljusfront, Sken } from './skogsljus';
 import { himlen } from './skogshimmel';
-import { igelkotten, lovhogarna } from './skogshyss';
+import { lovhogarna } from './lovhogar';
+import { igelkotten } from './skogshyss';
 import { skogsfilmen, skogskameran } from './skogskamera';
 import { nattljud, skogshandelse } from './skogsljud';
 import { skogsmorkret } from './skogsmorkret';
@@ -43,7 +44,7 @@ function upptagna(b: Bana): Upptaget {
   for (let z = DAMM.z0 - 1.2; z > DAMM.z1; z -= 2.4) linje(DAMM.x0 + 1.2, z, 24, z, 1.7);
   linje(...fran, ...till, 0.6);
   u.push([fall.x, fall.z - 1.4, 4], [fall.gren.x, fall.gren.z, 1.4], [paraply.x, paraply.z, 2.5], [BOKEN.x, BOKEN.z, 2.9], [HIDET.x, HIDET.z, 2.9], [HALL.x, HALL.z, 2.3], [uggla.x, uggla.z + 2, 7]);
-  u.push(...toner.map((q): [number, number, number] => [q.x, q.z, q.r + 0.2]), ...lov, ...puffar.map(([x, z, r]): [number, number, number] => [x, z, r + 0.35]), ...uggla.spar.map(([x, z]): [number, number, number] => [x, z, 0.9]));
+  u.push(...toner.map((q): [number, number, number] => [q.x, q.z, q.r + 0.2]), ...lov.map((q): [number, number, number] => [q.x, q.z, q.r]), ...puffar.map(([x, z, r]): [number, number, number] => [x, z, r + 0.35]), ...uggla.spar.map(([x, z]): [number, number, number] => [x, z, 0.9]));
   u.push(...b.skalar.map((q): [number, number, number] => [q.x, q.z, 1.2]), ...b.godis.filter((q) => q.y < 1.2).map((q): [number, number, number] => [q.x, q.z, 0.45]), ...(b.sak ? [[b.sak.x, b.sak.z, 2] as [number, number, number]] : []));
   return u;
 }
@@ -88,13 +89,13 @@ export const skogsvyn: Kapitelvy = {
     tofsar(vy, ljus, [lianporten(vy, pensel), vattenfallet(vy, ljus, pensel)]);
     eldflugorna(vy, ljus, pensel);
     nattgangen(vy, ljus);
-    lovhogarna(vy, pensel);
+    const loven = lovhogarna(vy, pensel);
     igelkotten(vy);
     const ugglan = jatteugglan(vy, ljus, pensel);
     kronorna = ravinen(vy, ljus, ugglan.nu);
     himlen(vy);
     const natten = nattljud(vy, ugglan);
-    paHundarna = [palsen(vy, ljus), (_bild, t) => natten(t)];
+    paHundarna = [loven, palsen(vy, ljus), (_bild, t) => natten(t)];
     sistIBilden = morkret;
   },
   block: () => true,

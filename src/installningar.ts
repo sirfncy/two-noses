@@ -93,6 +93,8 @@ export const INST = {
     rot: { ute: 1.5, small: 5.6, vikt: 0.2, styv: 46, daempar: 5.2, slak: 0.95, lugnt: 0.55, under: 2.3, fall: 17 },
     bok: { ljus: 3.4 }, // s som knoppen på kanten är öppen efter ett skall inne i boken
     fall: 4.5, // s som vattenfallet lyser efter ett skall
+    /** Lövhögarna: så högt måste man falla för att det ska spruta, så långt springer man innan det som är gömt syns, så nära i tid landar två för att det ska virvla, och så länge virvlar det. */
+    lov: { fall: 0.45, yr: 1.6, ihop: 0.75, virvel: 2.8 },
     /** Eldflugorna: så nära märker de en hund som rör sig, så fort följer de, så snart tröttnar de på en som står still och så länge väntar de i en lykta. */
     svarm: { nara: 4.2, fart: 6.4, hem: 2.4, trottnar: 2.5, vila: 0.9, lykta: 4, dras: 3.4 },
     port: 1.8, // s för en port att öppna sig, och för ormbunken att rulla ut sig

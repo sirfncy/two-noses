@@ -1,5 +1,6 @@
 import { BO, tomBana, type Block, type Godis, type Mal, type Moment } from '../regler/bana';
 import { GangLage, type Gang, type P3, type Stam } from '../regler/klattring';
+import type { Lovhog } from '../regler/lovhogar';
 import { GREN, iSkogen, langsVagen, skogen, type Hatt, type Lyktor, type ParLage, type Skog, type Uggla } from '../regler/skogen';
 import type { Bojtrad, Bok, Rotvag } from '../regler/skogsbroar';
 import type { Nattgang } from '../regler/skogsmorker';
@@ -82,7 +83,7 @@ const ramp = (): Block[] => Array.from({ length: 9 }, (_, i) => {
 const BOJ: Bojtrad = {
   id: 'stam1', fot: [4.1, -116.6], ned: [3, -131.6], vinkel: Math.PI, grepp: [], under: [[1.9, -117.2]],
   rot: [3.8, -118.6], hall: Math.atan2(-2.95, -13.65), langd: 15, vila: [0.5, 0.2, 0.06, 0], ner: [0.95, 1.4, 1.75, 2.05], langs: [1.4, 3, 4.6, 6.2, 13.2],
-  rotter: [1, -131.3], skjuts: [1.2, 0, -116.6], slut: 11.2, av: [-0.7, 0, -130.9],
+  rotter: [1, -131.3], skjuts: [0, 0, -115.2], slut: 11.2, av: [-0.7, 0, -130.9],
 };
 /** Den ihåliga boken. Bara den lilla kommer in, och guldbenet ligger högst upp. */
 const BOKEN = { x: 9.8, z: -137, mitt: [9.8, -137 + 1.8 - BO.r] } as const;
@@ -119,11 +120,16 @@ const DAMM = { x0: -3.2, z0: -146, z1: -158.4, z2: -162 } as const;
 const PELARE: [x: number, z: number][] = [[-2.9, -159.85], [0.9, -160.45]];
 const ROTSTAM = { x: -8.9, z: -159.7, r: 1.6 } as const;
 const ROTGANG: Gang = {
-  id: 'roten', halv: 0.24, ramlar: true, stopp: [true, true], av: [6.3, 0, -177.2],
+  id: 'roten', halv: 0.24, ramlar: true, stopp: [true, true], av: [6.3, 0, -178],
   linje: [[-7.7, 4.35, -159.35], [-6.4, 4.8, -159.2], [-4.6, 5.25, -159.35], [-2.4, 5.42, -159.75], [-0.2, 5.24, -160.2], [1.6, 5.1, -161], [3, 5.14, -162.7], [4.4, 5.3, -165.1], [5.7, 5.45, -167.6], [6.95, 5.5, -170.2], [8.1, 5.4, -172.6]],
   // Bara över stranden går det att hoppa ner, och då landar den mjukt bredvid vännen.
   ner: (x) => (x < 0.6 ? [Math.max(-6, x), 0, -160.2] : null),
 };
+/** Lövhögarna längs vägen: små att springa rakt igenom, stora att hoppa i, och tre som är så djupa att den lilla försvinner. Den stora landar också i en när den hoppar ner från något. */
+const LOVHOGAR: Lovhog[] = ([
+  [-6.4, -7, 1.3], [9.4, -26, 1.8], [-1.4, -62.3, 1.7], [7.5, -100, 2.4, 1], [BOJ.skjuts[0], BOJ.skjuts[2], 1.4], [...LOVBOKEN], [-10.8, -153.6, 1.4], [ROTGANG.av![0], ROTGANG.av![2], 1.7], [-7.5, -183, 1.9],
+  [9.2, -198, 1.7], [8.4, -224.5, 2.4, 1], [-7.6, -257.6, 1.6], [-9, -296, 1.7],
+] as const).map(([x, z, r, djup = 0.25]) => ({ x, z, r, djup }));
 /** Stocken: en stor torr stam som hänger i tre lianer under roten. */
 const STOCKGANG: Gang = { id: 'stocken', halv: 0.22, ramlar: true, linje: [[2.34, 0.03, -161.1], [2.95, 0.42, -162.3], [4.6, 0.56, -165.6], [6.15, 0.6, -168.6], [7.7, 0.55, -171.7], [9.2, 0.42, -174.7], [9.8, 0.03, -175.9]] };
 const langsRoten = new GangLage(ROTGANG), paRoten = (x: number, z: number) => langsRoten.vid(x, z)[0];
@@ -228,7 +234,7 @@ const SKOG: Skog = {
   runt: [[FALL.x, FALL.z - 2.9, 3], ...Array.from({ length: 6 }, (_, i): [number, number, number] => [DAMM.x0 + 1.7, DAMM.z0 - 1.7 - i * 1.9, 1.15]), ...Array.from({ length: 8 }, (_, i): [number, number, number] => [DAMM.x0 + 3.6 + i * 1.9, DAMM.z0 - 1.7, 1.15])],
   foremal: foremal(),
   uggla: UGGLA,
-  lov: [[7.5, -100, 2.3], [...LOVBOKEN], [BOJ.skjuts[0], BOJ.skjuts[2], 1.4], [ROTGANG.av![0], ROTGANG.av![2], 1.9], [-7.5, -183, 1.9]],
+  lov: LOVHOGAR,
   puffar: [[-8.6, -61.4, 0.6], [-7, -63.3, 0.45], [-10.2, -63.8, 0.5], [8.2, -61.2, 0.5], [9.8, -63.4, 0.65], [11.6, -61.8, 0.45]],
   igelkott: { fran: [-10, -132.6], till: [-4.2, -135.4] },
   toner: ([[4.6, -215.8], [5.5, -213.5], [7.5, -212.2], [9.8, -212.4], [11.6, -213.9], [12.4, -216.2]] as const).map(([x, z], ton) => ({ x, z, r: 0.9, ton })),

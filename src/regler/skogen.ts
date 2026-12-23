@@ -1,6 +1,7 @@
 import { INST } from '../installningar';
 import type { Block, Mal } from './bana';
 import { type GangLage, mjukt, type P3, type Stam, StamLage, tyngden, vridTill } from './klattring';
+import { LovLage, type Lovhog } from './lovhogar';
 import { BojLage, BokLage, RotLage, type Bojtrad, type Bok, type Rotvag } from './skogsbroar';
 import { bort, Ljuset, NattgangLage, type Lyktdata, type LyktLage, type Nattgang } from './skogsmorker';
 import { Vagnat, type Sten } from './skogsvag';
@@ -272,7 +273,7 @@ export interface Skog {
   paraply: Paraply;
   par: Lyktor[];
   uggla: Uggla;
-  lov: [x: number, z: number, r: number][];
+  lov: Lovhog[];
   /** Röksvampar: en vit puff av lysande damm när någon springer på dem. */
   puffar: [x: number, z: number, r: number][];
   igelkott: Igelkott;
@@ -330,6 +331,7 @@ export class Skogen implements Tillagg {
   private senast: [HattLage | null, HattLage | null] = [null, null];
   /** I en bubbla, eller på väg ner ur den. */
   private faller: [boolean, boolean] = [false, false];
+  readonly lov: LovLage;
   private fallForm: Kroppen;
   private paraplyForm: Kroppen;
   private grenForm: [Kroppen, Kroppen];
@@ -358,6 +360,7 @@ export class Skogen implements Tillagg {
     this.ljus = bygg.lost('stigen');
     if (bygg.lost('morkret')) this.palsen = 0;
     this.puffar = d.puffar.map(() => 99);
+    this.lov = new LovLage(d.lov, v.bana.godis, bygg);
     this.toner = d.toner.map(() => 99);
     d.toner.forEach((q) => bygg.rund(q.x, 0.45, q.z, q.r, 0.6, true));
     d.foremal.forEach(([x, z, r, topp]) => bygg.rund(x, topp, z, r, topp + 0.2, true));
@@ -395,7 +398,8 @@ export class Skogen implements Tillagg {
   }
   /** Guldbenet i knoppen på bokens kant syns och går att ta först när den har öppnat sig. */
   finns(vad: 'godis' | 'ben', nr: number) {
-    return vad !== 'ben' || nr !== this.d.boken.bok.ben || this.bok.oppen > 0.6;
+    if (vad === 'godis') return this.lov.finns(nr);
+    return nr !== this.d.boken.bok.ben || this.bok.oppen > 0.6;
   }
   runt(): [number, number, number][] {
     const { paraply: p, uggla: u, runt, foremal } = this.d, [a, b] = this.v.hundar;
@@ -794,8 +798,8 @@ export class Skogen implements Tillagg {
     });
   }
   private hyssen() {
-    const { hundar, stegNr } = this.v, k = this.igelkott, { fran, till } = this.d.igelkott;
-    this.d.lov.forEach(([x, z, r], n) => hundar.forEach((h, i) => { if (h.paMarken && fart(h) > 2 && stegNr % 7 === i && Math.hypot(h.x - x, h.z - z) < r) this.bygg.hand('skog:lov', h.x, 0.2, h.z, i, n); }));
+    const { hundar } = this.v, k = this.igelkott, { fran, till } = this.d.igelkott;
+    this.lov.rora(this.v);
     this.d.puffar.forEach(([x, z, r], n) => {
       this.puffar[n] += DT;
       if (this.puffar[n] < 2.2 || !hundar.some((h) => h.paMarken && fart(h) > 1.5 && Math.hypot(h.x - x, h.z - z) < r + 0.35)) return;
