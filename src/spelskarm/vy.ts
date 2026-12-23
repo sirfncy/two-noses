@@ -46,6 +46,12 @@ export interface Resa extends Scenbild {
   readonly slut: boolean;
   /** Då tar musiken fart igen. */
   readonly kor: boolean;
+  /** Hur stark musiken är, i en scen som själv bestämmer det. */
+  readonly musik?: number;
+  /** Kameran står nästan stilla. Då visas scenen också för den som har bett datorn om mindre rörelse. */
+  readonly lugn?: boolean;
+  /** Någon tryckte på en knapp. Sant när scenen själv använder trycket. Annars hoppar man över den. */
+  tryck?(): boolean;
   steg(dt: number, bredd: number, hojd: number): void;
   /** Går direkt till slutet, strax före skylten, eller ända till när spelet börjar. */
   hoppa(helt?: boolean): void;

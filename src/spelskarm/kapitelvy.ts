@@ -5,7 +5,7 @@ import type { Hund } from './hund';
 import { kontorvy } from './kontorvy';
 import { skogsvyn } from './skogsvy';
 import type { Pensel, Varldsvy } from './varldsvy';
-import type { Vy } from './vy';
+import type { Resa, Vy } from './vy';
 
 /** Det som bilden ritas med: scenen, kameran, solen, ljuset från luften och hundarna. */
 export interface Bilden { scen: THREE.Scene; kam: THREE.PerspectiveCamera; sol: THREE.DirectionalLight; luft: THREE.HemisphereLight; hundar: readonly Hund[] }
@@ -29,6 +29,8 @@ export interface Kapitelvy {
   rita?(vy: Varldsvy, bild: Bilden, t: number, dt: number): void;
   /** Kapitlet har sin egen luft: inga fjärilar och inget pollen. */
   egenLuft?: boolean;
+  /** Scenen efter kapitlet, i stället för slutskärmen. Den tar vid precis där hundarna står när kapitlet är klart, och leder till startskärmen. */
+  slut?(vy: Vy): Resa;
 }
 export const KAPITELVYER: Partial<Record<Bana['miljo'], Kapitelvy>> = {
   skog: skogsvyn,

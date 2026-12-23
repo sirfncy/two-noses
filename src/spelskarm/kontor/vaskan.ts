@@ -7,9 +7,9 @@ import { halsdukLost, KASSE, kassen, mossan, muggen, Paraply, SAK } from './sake
 
 /** Tygkassen med allt som hundarna har hittat. Kåda drar den efter sig med svansen, både på stjärnbron och hem till familjen. */
 const V = THREE.Vector3, { sin } = Math;
-interface Stalle { p: P3; r: P3; s: number }
+export interface Stalle { p: P3; r: P3; s: number }
 /** Så ligger var sak i kassen: de sticker upp ovanför kanten, så att man ser vilka de är. Mössan sitter på stöveln. */
-const PACKAD: Record<'stovel' | 'paraply' | 'mugg' | 'handske' | 'halsduk' | 'mossa', Stalle> = {
+export const PACKAD: Record<'stovel' | 'paraply' | 'mugg' | 'handske' | 'halsduk' | 'mossa', Stalle> = {
   stovel: { p: [-0.3, 0.5, -0.04], r: [0, P / 2, 0.06], s: 1 },
   paraply: { p: [0.02, 0.62, -0.13], r: [0, 0, P + 0.62], s: 0.86 },
   mugg: { p: [0.33, 0.62, 0.12], r: [0.1, 0.5, -0.1], s: 0.95 },
@@ -18,11 +18,11 @@ const PACKAD: Record<'stovel' | 'paraply' | 'mugg' | 'handske' | 'halsduk' | 'mo
   mossa: { p: [-0.36, 1.27, 0.0], r: [0.1, 0, 0.16], s: 0.6 },
 };
 export type Packning = keyof typeof PACKAD;
-const form: Record<Packning, () => THREE.Object3D> = {
+export const form: Record<Packning, () => THREE.Object3D> = {
   stovel: SAK.stovel, mugg: () => muggen(), handske: SAK.handske, halsduk: () => halsdukLost(), mossa: () => mossan(),
   paraply: () => { const q = new Paraply(); q.oppna(0); return q.g; },
 };
-const matris = ({ p, r, s }: Stalle) => new THREE.Matrix4().compose(new V(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new V(s, s, s));
+export const matris = ({ p, r, s }: Stalle) => new THREE.Matrix4().compose(new V(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new V(s, s, s));
 
 /** En enklare version av en form: hörn som ligger i samma lilla ruta blir ett, och trianglar som blir till streck försvinner. */
 export function glesare(g: G, ruta: number): G {

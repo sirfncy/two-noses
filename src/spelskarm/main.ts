@@ -246,7 +246,8 @@ async function hoppaOverResan() {
 }
 function resansGang(r: Resa, dt: number, t: number, paus: boolean, tryck: boolean) {
   // Kameraåkningen in i kapitlet hoppas över för den som har bett datorn om mindre rörelse.
-  if ((tryck && r.t > 3 && !r.skylt) || (r.ankomst && lugnt.matches && !r.skylt)) return void hoppaOverResan();
+  if (tryck && r.tryck?.()) tryck = false;
+  if ((tryck && r.t > 3 && !r.skylt) || (r.ankomst && lugnt.matches && !r.skylt && !r.lugn)) return void hoppaOverResan();
   if (paus) ljud.motor(0, 0);
   else r.steg(dt, innerWidth, innerHeight);
   if (r.ankomst) vy.rita(varld, r.ankomst.fore, 1, t / 1000, paus ? 0 : dt, r.ankomst);
@@ -256,7 +257,8 @@ function resansGang(r: Resa, dt: number, t: number, paus: boolean, tryck: boolea
     rubriken();
   }
   if (!paus) rubrikensGang(dt);
-  if (r.slut) resanKlar();
+  // Efter det sista kapitlet leder scenen till startskärmen. Alla andra slutar där spelet börjar.
+  if (r.slut) varld.klar ? void tillStart(1.4) : resanKlar();
 }
 /** Scenen slutar i kapitlet, med kameran bakom hundarna. Då är det bara att spela vidare. */
 function resanKlar() {
@@ -398,12 +400,14 @@ function handelser() {
       resaOm = varld.bana.vissling ? 3.4 : 2.4;
     }
   }
-  // Ett kapitel kan bli klart på sitt eget sätt, utan ylet. Då kommer slutskärmen när bilden har hunnit visa vad som hände.
-  if (varld.klar && !avslutat) {
-    avslutat = ska = true;
-    if (resaOm <= 0) resaOm = 3.4;
+  const klart = varld.klar && !avslutat;
+  if ((ska || klart) && lage === 'spel' && !provyta) spara((sparat = varld.sparning()));
+  if (klart) {
+    avslutat = true;
+    // Sista kapitlet slutar med en egen scen, utan klipp, i stället för slutskärmen.
+    const slutscen = KAPITELVYER[varld.bana.miljo]?.slut?.(vy);
+    if (slutscen && lage === 'spel') (resa = slutscen), (lage = 'resa'), tangenter.glom();
   }
-  if (ska && lage === 'spel' && !provyta) spara((sparat = varld.sparning()));
 }
 
 /** Efter 45 sekunder utan framsteg syns ett doftspår en kort stund då och då, och efter 90 en stor bild på rätt telefon. */
@@ -446,7 +450,7 @@ function varv(t: number) {
   if (!provyta) {
     // Inne i hallen hörs musiken dovt, och den slår ut i full styrka när kameran flyger genom luckan. Den sänks när resan börjar och tar fart igen när traktorn gör det.
     const inne = lage === 'oppning' && !oppning?.flyger;
-    ljud.musik(!framme ? STARTMUSIK : inne ? 0.6 : paus || (resa && !resa.kor) ? 0.3 : KAPITELVYER[varld.bana.miljo]?.musik?.(varld) ?? 1, framme && inne);
+    ljud.musik(!framme ? STARTMUSIK : inne ? 0.6 : paus || (resa && resa.musik === undefined && !resa.kor) ? 0.3 : resa?.musik ?? KAPITELVYER[varld.bana.miljo]?.musik?.(varld) ?? 1, framme && inne);
     ljud.miljo(bana.miljo, framme && !inne && !paus && !laddar);
   }
 
