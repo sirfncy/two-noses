@@ -50,7 +50,7 @@ export function myrorna(vy: Varldsvy) {
     if (n !== vilken) jag.forEach((q) => (q.ny = true));
     vilken = n;
     // Allt de går runt: hundarna och det som går att putta.
-    const vagen: [number, number, number][] = [...hundar.filter((h) => h.y < 1).map((h, i): [number, number, number] => [h.x, h.z, vy.v.typer[i].kropp.radie + 0.8]), ...tunga.filter((q) => Math.abs(q.z - S.z) < 6).map((q): [number, number, number] => [q.x, q.z, q.t.r + 0.55])];
+    const vagen: [number, number, number][] = [...hundar.flatMap((h, i): [number, number, number][] => (h.y < 1 ? [[h.x, h.z, vy.v.typer[i].kropp.radie + 0.8]] : [])), ...tunga.filter((q) => Math.abs(q.z - S.z) < 6).map((q): [number, number, number] => [q.x, q.z, q.t.r + 0.55])];
     jag.forEach((q, i) => {
       const hem = i % 2 === 0, k = i >> 1, mellan = S.l / (ANTAL / 2), gatt = (t * FART[hem ? 0 : 1] + (k + slump(k, hem ? 3 : 4) * 0.45 + (hem ? 0 : 0.5)) * mellan) % S.l, s = hem ? gatt : S.l - gatt;
       const u = Math.min(239.99, (s / S.l) * 240), a = S.p[Math.floor(u)], b = S.p[Math.floor(u) + 1], f = u % 1, l = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = -(b.z - a.z) / l, nz = (b.x - a.x) / l, sida = (hem ? 1 : -1) * BREDVID;

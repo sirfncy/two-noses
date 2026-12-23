@@ -86,9 +86,11 @@ function byggKruka(r: number, h: number, vem: Vem) {
 
 /** Det som en hund kan putta åt alla håll. Stenen rullar, krukan glider och lutar sig framåt. */
 export function puttsak(b: Varldsvy, q: TungLage) {
-  const { t } = q, bal = t.utseende === 'bal', sten = t.utseende === 'sten' || bal, vem = t.behov === 'skall' ? 'bada' : t.behov, r = bal ? t.r : stenradie(t);
+  const { t } = q, bal = t.utseende === 'bal', sten = t.utseende === 'sten' || bal, vem = t.behov === 'skall' ? 'bada' : t.behov;
+  // Balen är mindre än sin kropp i reglerna och ligger lite längre fram, så att den som puttar får plats med huvudet.
+  const r = bal ? t.r - 0.2 : stenradie(t), hur = (bal ? 0.25 : 0) / (Math.hypot(t.till[0] - t.x, t.till[1] - t.z) || 1), fram = [(t.till[0] - t.x) * hur, (t.till[1] - t.z) * hur];
   const g = b.lagg(new THREE.Group(), q.x, 0, q.z), bit = b.bitar.at(-1)!, inre = new THREE.Group();
-  inre.add(bal ? byggBal(t.r, t.h, vem) : sten ? byggSten(r, Math.abs(Math.round(t.x * 3 + t.z)), vem) : byggKruka(t.r, t.h, vem));
+  inre.add(bal ? byggBal(r, t.h, vem) : sten ? byggSten(r, Math.abs(Math.round(t.x * 3 + t.z)), vem) : byggKruka(t.r, t.h, vem));
   inre.position.y = sten ? r : 0;
   g.add(inre);
   const orkar = (k: { storlek: string }) => t.behov === 'bada' || k.storlek === t.behov, rulle = new THREE.Quaternion(), vrid = new THREE.Quaternion(), axel = new THREE.Vector3();
@@ -103,7 +105,7 @@ export function puttsak(b: Varldsvy, q: TungLage) {
     lx = q.x;
     lz = q.z;
     ly = y;
-    g.position.set(q.x, y, q.z);
+    g.position.set(q.x + fram[0], y, q.z + fram[1]);
     if (skum && y < YTA) {
       skummar = Math.min(1, skummar + dt * 1.4);
       skum.visible = true;

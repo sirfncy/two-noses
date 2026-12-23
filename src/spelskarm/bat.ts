@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { boll, cyl, farga, ihop, kantad, lada, pa, prick, ror, sak, slump, svarv } from './former';
 
 const ROD = '#e4513f', VIT = '#fff6e2', TRA = '#d9a566', MORK = '#a8713f';
+/** Så långt bak aktern är. Längre bak än så sticker den som puttar in huvudet i den. */
+const AKTER = 1.2;
 
 /**
  * Leksaksbåten som ska puttas i vattnet. Däcket ligger på y = 1 och kölen på y = -0.55, och fören pekar åt -z.
@@ -9,7 +11,7 @@ const ROD = '#e4513f', VIT = '#fff6e2', TRA = '#d9a566', MORK = '#a8713f';
  */
 export function byggBat(farg: string) {
   // Skrovets kant sedd uppifrån, från aktern på babord sida runt fören och tillbaka.
-  const kant = new THREE.CatmullRomCurve3(([[-1.12, 1.62], [-1.34, 0.7], [-1.26, -0.5], [-0.78, -1.5], [0, -2.15], [0.78, -1.5], [1.26, -0.5], [1.34, 0.7], [1.12, 1.62]] as const).map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal').getPoints(48);
+  const kant = new THREE.CatmullRomCurve3(([[-1.16, AKTER], [-1.34, 0.45], [-1.26, -0.5], [-0.78, -1.5], [0, -2.15], [0.78, -1.5], [1.26, -0.5], [1.34, 0.45], [1.16, AKTER]] as const).map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal').getPoints(48);
   /** Kanten stiger mot fören, och skrovet smalnar av mot kölen. */
   const lyft = (z: number) => Math.max(0, -z - 0.2) ** 2 * 0.075;
   const smal = (y: number) => 0.52 + 0.48 * Math.sqrt(Math.max(0, Math.min(1, (y + 0.55) / 1.5)));
@@ -23,7 +25,7 @@ export function byggBat(farg: string) {
   skrov.push(plat(kant.slice(1, -1).flatMap((q, i) => [...v(kant[0], -0.55), ...v(q, -0.55), ...v(kant[i + 2], -0.55)]), ROD));
   // Ljusa prickar längs bandet, tätast i aktern där hunden puttar.
   const prickar = [
-    ...[-0.84, -0.42, 0, 0.42, 0.84].map((x) => prick(new THREE.Vector3(x, MITT, 1.62 * (0.4 + 0.6 * smal(MITT)) + 0.01), new THREE.Vector3(0, -0.1, 1).normalize(), 0.085, VIT)),
+    ...[-0.84, -0.42, 0, 0.42, 0.84].map((x) => prick(new THREE.Vector3(x, MITT, AKTER * (0.4 + 0.6 * smal(MITT)) + 0.01), new THREE.Vector3(0, -0.1, 1).normalize(), 0.085, VIT)),
     ...kant.flatMap((q, i) => {
       if (i % 5 !== 3 || i > 45) return [];
       const [fore, efter, har] = [kant[i - 1], kant[i + 1], q].map((k) => new THREE.Vector3(...v(k, MITT))), n = efter.sub(fore).cross(new THREE.Vector3(0, 1, 0)).normalize();
@@ -34,10 +36,10 @@ export function byggBat(farg: string) {
   return sak(ihop([
     kantad(ihop(skrov)), ...prickar.map((g) => kantad(g, 0)),
     // Plankorna på däcket är samma form i flera ränder.
-    farga(new THREE.ShapeGeometry(dack, 12).rotateX(-Math.PI / 2).translate(0, 0.97, 0), TRA), ...[-0.75, -0.25, 0.25, 0.75].map((x) => pa(lada(0.05, 0.03, x * x > 0.3 ? 2 : 2.9, MORK, 0.01), x, 0.985, 0.1)),
-    ror(kant.map((q): [number, number, number] => [q.x, 1.12 + lyft(q.z), q.z]).filter((_, i) => i % 3 === 0), 0.1, VIT, 70), pa(lada(2.3, 0.2, 0.18, VIT, 0.06), 0, 1.12, 1.62),
+    farga(new THREE.ShapeGeometry(dack, 12).rotateX(-Math.PI / 2).translate(0, 0.97, 0), TRA), ...[-0.75, -0.25, 0.25, 0.75].map((x) => pa(lada(0.05, 0.03, x * x > 0.3 ? 1.7 : 2.5, MORK, 0.01), x, 0.985, -0.1)),
+    ror(kant.map((q): [number, number, number] => [q.x, 1.12 + lyft(q.z), q.z]).filter((_, i) => i % 3 === 0), 0.1, VIT, 70), pa(lada(2.38, 0.2, 0.18, VIT, 0.06), 0, 1.12, AKTER),
     // En vimpel i aktern, åt sidan så att den inte skymmer blomman.
-    pa(cyl(0.045, 0.055, 1.6, MORK, 8), -1.18, 1.85, 1.55), pa(farga(new THREE.ExtrudeGeometry(new THREE.Shape([[0, 0], [0, 0.54], [-0.95, 0.27]].map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.05, bevelEnabled: false }), '#ffd257'), -1.2, 2.08, 1.53),
+    pa(cyl(0.045, 0.055, 1.6, MORK, 8), -1.21, 1.85, AKTER - 0.07), pa(farga(new THREE.ExtrudeGeometry(new THREE.Shape([[0, 0], [0, 0.54], [-0.95, 0.27]].map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.05, bevelEnabled: false }), '#ffd257'), -1.23, 2.08, AKTER - 0.09),
   ].map((g) => kantad(g))), 0.06);
 }
 /** Slipens ovansida, och hur djupt kölen ligger när båten flyter. */
