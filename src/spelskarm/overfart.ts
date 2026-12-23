@@ -143,6 +143,7 @@ export function ljusstenarna(m: Man) {
   const { vy, r, gnistor } = m, q = r.ljusstenar, { stenar, r: R } = q.d, n = stenar.length, { m: form, k } = manga(vy, ljussten(R), n, 0.05), o = new THREE.Object3D(), FARG = VEM.map((v) => new THREE.Color(VEMFARG[v]));
   const krans = new THREE.InstancedMesh(farga(new THREE.TorusGeometry(R * 0.8, 0.075, 8, 40).rotateX(PI / 2).scale(1, 0.55, 1), '#ffffff'), new THREE.MeshBasicMaterial({ vertexColors: true }), n), tassar = VEM.map((v) => { const t = new THREE.InstancedMesh(tassmarke(v, 1.5), malat, Math.ceil(n / 2)); t.receiveShadow = true; return t; });
   const alla = [form, k, krans, ...tassar], c = new THREE.Color(), c2 = new THREE.Color(), mork = new THREE.Color('#9598b4');
+  krans.setColorAt(0, c);
   for (const a of alla) (a.frustumCulled = false), vy.rot.add(a);
   const mitt = (q.d.z[0] + q.d.z[1]) / 2, sken = stenar.map((_, i) => +(q.tand[i] >= 0));
   vy.uppdatera.push((t, dt) => {

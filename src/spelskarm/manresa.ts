@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Karaktar } from '../karaktarer';
 import type { Varld } from '../regler/varld';
 import { sitter } from './doftvy';
-import { benform, konturform, kontur, sak, slump, tiden } from './former';
+import { benform, kontur, konturform, sak, slapp, slump, tiden } from './former';
 import { Halsduksband } from './halsduksband';
 import { figur, Rorelse, type Hallning } from './hund';
 import { runt, spela } from './inspelat';
@@ -164,7 +164,7 @@ export class Raketresan implements Resa {
   }
   stang() {
     this.fram?.stang();
-    this.scen.traverse((o) => o instanceof THREE.Mesh && o.geometry.dispose());
+    slapp(this.scen);
     this.stoft.m.dispose();
   }
 

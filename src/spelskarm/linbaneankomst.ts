@@ -10,7 +10,7 @@ import { klart, pomf } from './fjallljud';
 import { molntussar } from './fjallmoln';
 import { driva, klump } from './fjallvaxt';
 import { snoa } from './fjallvy';
-import { boll, ihop, kantad, pa, sak, slump } from './former';
+import { boll, ihop, kantad, pa, sak, slapp, slump } from './former';
 import { runt, spela } from './inspelat';
 import { akning, blanda, blanda3, klam, mjuk, type Nyckel, type P3 } from './kameravag';
 import { GODIS, GONDOL, Linbana, polkaror } from './linbana';
@@ -103,7 +103,7 @@ export class Linbaneankomst implements Framkomst {
   stang() {
     this.v.hundar.forEach((h, i) => Object.assign(h, this.start[i]));
     this.kulisser.removeFromParent();
-    this.kulisser.traverse((o) => o instanceof THREE.Mesh && o.geometry.dispose());
+    slapp(this.kulisser);
     Object.assign(tillagg, { norrsken: 0, hav: 0 });
     himmel.utslag.value.set(0, 9);
     himmel.dolj.value = 0;

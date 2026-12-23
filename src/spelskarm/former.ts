@@ -117,7 +117,7 @@ export const skumfarg = skummaterial();
 /** Konturerna bleknar med avståndet, som blek akvarell. Scenen sätter var det börjar. */
 export const dimma = { farg: { value: new THREE.Color('#a6e3f2') }, nara: { value: 1e5 }, langt: { value: 2e5 } };
 const linjer = new Map<string, THREE.ShaderMaterial>();
-/** En mörk, lite ojämn kontur. Bredden är i formens egna mått. Vatten får en blå linje. */
+/** En mörk, lite ojämn kontur. Bredden är i formens egna mått. Vatten får en blå linje. Bredden och färgen är värden utifrån, så att alla konturer delar på samma program i grafikkortet. */
 export function kontur(bredd: number, farg: string = BLACK) {
   const nyckel = bredd + farg;
   let m = linjer.get(nyckel);
@@ -125,15 +125,15 @@ export function kontur(bredd: number, farg: string = BLACK) {
     m = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       shadowSide: THREE.BackSide,
-      uniforms: { tid: tiden, drag: vinddrag, df: dimma.farg, dn: dimma.nara, dl: dimma.langt },
-      vertexShader: `${BRUS}${VIND}attribute vec3 kontur;varying float vD;
-void main(){vec4 p=vec4(position+kontur*${bredd.toFixed(4)}*(.45+1.1*n3(position*4.))+vind(position),1.);
+      uniforms: { tid: tiden, drag: vinddrag, df: dimma.farg, dn: dimma.nara, dl: dimma.langt, kbredd: { value: bredd }, kfarg: { value: new THREE.Color(farg) } },
+      vertexShader: `${BRUS}${VIND}uniform float kbredd;attribute vec3 kontur;varying float vD;
+void main(){vec4 p=vec4(position+kontur*kbredd*(.45+1.1*n3(position*4.))+vind(position),1.);
 #ifdef USE_INSTANCING
 p=instanceMatrix*p;
 #endif
 vec4 mv=modelViewMatrix*p;vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
-      fragmentShader: `uniform vec3 df;uniform float dn,dl;varying float vD;
-void main(){gl_FragColor=vec4(mix(${glsl(farg)},df,smoothstep(dn,dl,vD)),1.);
+      fragmentShader: `uniform vec3 df,kfarg;uniform float dn,dl;varying float vD;
+void main(){gl_FragColor=vec4(mix(kfarg,df,smoothstep(dn,dl,vD)),1.);
 #include <colorspace_fragment>
 }`,
     });

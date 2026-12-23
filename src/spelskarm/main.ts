@@ -287,6 +287,7 @@ async function startaOppning() {
   await tackMedLjus('oppning');
   // Trädgården ska vara ny redan nu: den syns genom luckan i slutet av öppningen.
   if (sparat || bana !== KAPITEL[0]) await bytVarld(KAPITEL[0], null);
+  vy.rita(varld, fore, 1, sist / 1000, 0);
   oppning = new Oppning(HUNDAR);
   oppning.steg(0, innerWidth, innerHeight);
   vy.ritaScen(oppning);

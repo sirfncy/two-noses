@@ -11,6 +11,7 @@ import type { Oppning } from './oppning';
 import { Doftspar } from './spar';
 import { underlag } from './underlag';
 import { Varldsvy } from './varldsvy';
+import { varmUpp } from './varmt';
 
 const mix = (a: number, b: number, f: number) => a + (b - a) * f;
 
@@ -159,7 +160,7 @@ export class Vy {
       Object.assign(this.sol.shadow.camera, { left: -26, right: 26, top: 24, bottom: -24, near: 1, far: 80 });
     }
     this.sol.shadow.camera.updateProjectionMatrix();
-    if (KAPITELVYER[v.bana.miljo]?.forbered) this.r.compile(this.scen, this.kam);
+    this.varma.delete(this.scen);
   }
 
   private byggYta() {
@@ -203,12 +204,25 @@ export class Vy {
       KAPITELVYER[v.bana.miljo]?.rita?.(this.varld, { scen: this.scen, kam: this.kam, sol: this.sol, luft: this.luft, hundar: this.hundar }, t, dt);
     } else this.passaYta();
     if (hall?.stangd) return this.hallen(hall);
-    this.r.render(this.scen, this.kam);
+    this.mala(this.scen, this.kam);
     if (!hall?.inne) return;
     this.r.autoClear = false;
     this.r.clearDepth();
     this.hallen(hall);
     this.r.autoClear = true;
+  }
+
+  /** Världar och scener som har ritats förut. */
+  private varma = new WeakSet<THREE.Scene>();
+  private mala(scen: THREE.Scene, kam: THREE.Camera) {
+    if (!this.varma.has(scen)) {
+      this.varma.add(scen);
+      const svalna = varmUpp(scen, kam);
+      // Två gånger, för skuggorna: ritaren vet inte hur många ljus som finns förrän efter en bild.
+      for (let i = 0; i < 2; i++) this.r.render(scen, kam);
+      svalna();
+    }
+    this.r.render(scen, kam);
   }
 
   /** En berättad scen. Materialen delas med trädgården, så dess ljus och dimma gäller bara medan den ritas. */
@@ -222,7 +236,7 @@ export class Vy {
       dimma.nara.value = fog.near;
       dimma.langt.value = fog.far;
     }
-    this.r.render(o.scen, o.kam);
+    this.mala(o.scen, o.kam);
     kvall.morkt.value = kvall.dorr.value = ladan.value.w = 0;
     dimma.farg.value.copy(forr.farg);
     dimma.nara.value = forr.nara;

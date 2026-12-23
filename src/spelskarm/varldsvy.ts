@@ -111,6 +111,7 @@ export class Varldsvy {
     this.bollar.frustumCulled = false;
     this.bollar.setColorAt(0, new THREE.Color('#fff'));
     this.rot.add(this.bollar);
+    this.sken = this.byggStrale();
   }
 
   /** Något faller i vattnet: en krona av vatten, droppar och ringar. */
@@ -827,11 +828,10 @@ gl_FragColor=vec4(f,1.);
   klunk = (_x: number, _y: number, _z: number) => {};
   /** En ljusstråle skjuter upp ur vattenskålen: hit är platsen sparad. */
   strale(x: number, y: number, z: number) {
-    this.sken ??= this.byggStrale();
     this.sken.g.position.set(x, y + 0.1, z);
     this.sken.t.value = 0;
   }
-  private sken: { g: THREE.Group; t: { value: number } } | null = null;
+  private sken: { g: THREE.Group; t: { value: number } };
   private byggStrale() {
     const t = { value: 9 }, g = new THREE.Group();
     // Tre smala, nästan vita slöjor i varandra. Lagret står i uv.x och höjden i uv.y.
