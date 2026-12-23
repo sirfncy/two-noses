@@ -28,7 +28,7 @@ const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** När varje bild börjar, i sekunder: toppen, luckan, kabinen, starten, norrskenet, viktlösheten, månen och landningen. Från `ned` spelas den i kapitlets egen värld, se `manlandning.ts`. */
 export const BILD = { topp: 0, lucka: 4.3, kabin: 7.9, start: 11, sken: 13, rymd: 16, mane: 19.7, ned: 22 };
 /** Allt här under räknas från när bilden börjar. */
-const T = {
+export const T = {
   /** Två små klumpar faller, och sedan allt på en gång. En våg av snö rullar över hundarna, lampan tänds i fönstret, och de skakar av sig. */
   topp: { klumpar: [0.95, 1.5], ras: [1.8, 2.8], vag: [2.4, 2.95], tackt: [2.86, 2.66], lampa: 3.2, skakar: [3.6, 4.15] },
   /** Luckan öppnas. Den lilla hoppar in, den stora fastnar, och den lilla tittar ut genom fönstret på honom. Så kommer han loss, och luckan stängs. */
@@ -104,8 +104,8 @@ export class Raketresan implements Resa {
   readonly topp = new Snotopp(this.stoft);
   readonly kabin = new Kabin(this.himmel);
   private fard = new Fard();
-  private duk = new Halsduksband();
-  private kragar: Runthalsen[];
+  readonly duk = new Halsduksband();
+  readonly kragar: Runthalsen[];
   private ben: THREE.Object3D;
   private sol = new THREE.DirectionalLight('#fff3d6', 1.5);
   private luft = new THREE.HemisphereLight('#bdd0ff', '#4a5fb6', 1.2);
