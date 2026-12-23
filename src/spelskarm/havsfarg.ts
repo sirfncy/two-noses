@@ -13,9 +13,9 @@ float r=1.-abs(a*2.-1.),s=1.-abs(b*2.-1.),k=max(pow(r,7.),pow(s,7.))*.55+pow(r*s
  * Fönstret: det som står mellan kameran och hundarna blir genomskinligt, så att de alltid syns bakom höga rev.
  * xy är mitten i bilden, zw hur stort det är, alla i bildpunkter. djup är hur långt bort hundarna är, och fot är tassarna på den som är längst ner: ett rev som inte når över dem skymmer ingen. under är 1 under vattnet och 0 ovanför.
  * nara är hur nära kameran saker börjar blekna, och var de är helt borta. linje är hur långt före ytan linjerna runt sakerna har bleknat. kammen är hur mycket av det sista revet som är borta: det bleknar i ett stycke, så att man aldrig ser in i det.
- * prov är hur många prov bilden har i varje bildpunkt. Kortet släcker lika stor del av dem som saken är borta, och då syns det som är bakom på riktigt.
+ * bilden är bildens storlek i bildpunkter. prov är hur många prov den har i varje bildpunkt. Kortet släcker lika stor del av dem som saken är borta, och då syns det som är bakom på riktigt.
  */
-export const fonster = { ruta: { value: new THREE.Vector4(0, 0, 1, 1) }, djup: { value: 0 }, fot: { value: 0 }, under: { value: 1 }, nara: { value: new THREE.Vector2(6.2, 3.6) }, linje: { value: 1 }, kammen: { value: 0 }, prov: { value: 1 } };
+export const fonster = { ruta: { value: new THREE.Vector4(0, 0, 1, 1) }, djup: { value: 0 }, fot: { value: 0 }, under: { value: 1 }, nara: { value: new THREE.Vector2(6.2, 3.6) }, linje: { value: 1 }, kammen: { value: 0 }, prov: { value: 1 }, bilden: { value: new THREE.Vector2(1, 1) } };
 /** Ubåtens lampa: var ljuset kommer ifrån, riktningen och styrkan. sken är det mjuka ljuset runt båten, och morker hur mörkt det är i vraket. */
 export const lampljus = { lampan: { value: new THREE.Vector4() }, sken: { value: new THREE.Vector3() }, morker: { value: 0 } };
 /**
@@ -26,7 +26,7 @@ const bort = (linje: boolean) => `uniform vec4 ruta;uniform vec2 nara;uniform fl
 #ifdef FRAM
 varying vec2 vF;
 #endif
-float bort(float d,vec3 w){vec2 q=(gl_FragCoord.xy-ruta.xy)/ruta.zw;float inne=d,skymmer=1.;
+float bort(float d,vec3 w,vec2 punkt){vec2 q=(punkt-ruta.xy)/ruta.zw;float inne=d,skymmer=1.;
 #ifdef FRAM
 vec3 r=w-cameraPosition;inne=d*clamp(max((vF.x-cameraPosition.z)/min(r.z,-.01),cameraPosition.y>vF.y?(vF.y-cameraPosition.y)/min(r.y,-.01):0.),0.,1.);
 skymmer=${linje ? 'smoothstep(fot+.05,fot+.35,vF.y)' : 'smoothstep(fot+.35,fot+1.1,vF.y)'};
@@ -38,8 +38,9 @@ float h=kammen*step(abs(w.z-(${PLATS.kam.toFixed(1)})),3.4);
 h=max(h,hel);
 #endif
 return min(1.,max(max(k*skymmer,s),${linje ? 'smoothstep(0.,.15,h)' : 'h'}));}
-// Så stor del av bildpunkten som är kvar. Fyra bildpunkter i en ruta turas om, så att stegen mellan proven inte syns. Större rutor eller brus blir ett synligt mönster.
-float kvar(float k){if(k<.004)return 1.;vec2 c=mod(floor(gl_FragCoord.xy),2.);float b=(2.*abs(c.x-c.y)+c.y+.5)/4.;
+`;
+/** Så stor del av bildpunkten som är kvar. Fyra bildpunkter i en ruta turas om, så att stegen mellan proven inte syns. Större rutor eller brus blir ett synligt mönster. */
+const KVAR = `float kvar(float k){if(k<.004)return 1.;vec2 c=mod(floor(gl_FragCoord.xy),2.);float b=(2.*abs(c.x-c.y)+c.y+.5)/4.;
 return prov>1.?clamp(1.-k+(b-.5)/prov*min(1.,6.*min(k,1.-k)),0.,1.):step(b,1.-k);}
 `;
 const HEL = '#define HEL\nuniform float hel;\n', FRAM = '#define FRAM\n';
@@ -47,8 +48,8 @@ const HEL = '#define HEL\nuniform float hel;\n', FRAM = '#define FRAM\n';
 const BLANDAS = { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } as const;
 const uniformer = { ruta: fonster.ruta, djup: fonster.djup, fot: fonster.fot, under: fonster.under, nara: fonster.nara, kammen: fonster.kammen, prov: fonster.prov };
 /** Allt målat under vattnet: som vanligt, men med ljusnätet ovanpå, och det bleknar bort i stället för att skymma hundarna. `sort` är det som skiljer sorterna åt i skuggaren. */
-export const havsmaterial = (namn: string, extra: string, huvud = '', egna: Record<string, { value: unknown }> = {}, sort = '') => Object.assign(malatMaterial(namn, `diffuseColor.a=kvar(bort(-vHav.z,vVarld));if(diffuseColor.a<.01)discard;${extra}`, {
-  huvud: `${sort}uniform float under;varying vec3 vHav,vVarld;\n${bort(false)}${LJUSNAT}${huvud}\n`, uniformer: { ...uniformer, ...egna },
+export const havsmaterial = (namn: string, extra: string, huvud = '', egna: Record<string, { value: unknown }> = {}, sort = '') => Object.assign(malatMaterial(namn, `diffuseColor.a=kvar(bort(-vHav.z,vVarld,gl_FragCoord.xy));if(diffuseColor.a<.01)discard;${extra}`, {
+  huvud: `${sort}uniform float under;varying vec3 vHav,vVarld;\n${bort(false)}${KVAR}${LJUSNAT}${huvud}\n`, uniformer: { ...uniformer, ...egna },
   horn: [`varying vec3 vHav,vVarld;\n${sort === FRAM ? 'attribute vec2 fram;varying vec2 vF;\n' : ''}`, `vec4 hv=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nhv=instanceMatrix*hv;\n#endif\nvHav=(modelViewMatrix*hv).xyz;vVarld=(modelMatrix*hv).xyz;${sort === FRAM ? 'vF=fram;' : ''}`],
 }), BLANDAS);
 const LJUS = 'diffuseColor.rgb*=mix(1.,.94+.42*nat(vQ),under);';
@@ -63,6 +64,7 @@ const linjer = new Map<string, THREE.ShaderMaterial>();
 /**
  * Konturen till det som målas med `havsfarg`. Linjen är en lite större kopia av saken, sedd inifrån, så den bortre väggen ligger som en svart yta bakom sakens framsida.
  * Därför bleknar den efter var framsidan är. Reven vet det själva, och för allt annat räknas det ut ur hur mycket ytan buktar (f är hur tjock saken är).
+ * Medan den bleknar smalnar den också av, så att den aldrig blir en grå gloria.
  */
 export function havskontur(bredd: number, farg = BLACK, hel?: { value: number }, rev = false) {
   const nyckel = bredd + farg + (hel ? 'hel' : '') + (rev ? 'rev' : '');
@@ -70,10 +72,15 @@ export function havskontur(bredd: number, farg = BLACK, hel?: { value: number },
   if (!m) {
     const k = kontur(bredd, farg), sort = hel ? HEL : rev ? FRAM : '', delat = 'varying vec3 vW,vN,vV;';
     m = new THREE.ShaderMaterial({
-      side: k.side, shadowSide: k.shadowSide, uniforms: { ...k.uniforms, ...uniformer, linje: fonster.linje, ...(hel ? { hel } : {}) },
-      vertexShader: k.vertexShader.replace('void main(){', `${delat}${rev ? 'attribute vec2 fram;varying vec2 vF;' : ''}void main(){${rev ? 'vF=fram;' : ''}vec3 nn=kontur;\n#ifdef USE_INSTANCING\nnn=mat3(instanceMatrix)*nn;\n#endif\nvN=mat3(modelViewMatrix)*nn;`).replace('vD=-mv.z;', 'vD=-mv.z;vV=mv.xyz;vW=(modelMatrix*p).xyz;'),
-      fragmentShader: sort + k.fragmentShader.replace('void main(){', `uniform float linje;${delat}\n${bort(true)}void main(){${rev ? 'float f=0.;'
-        : 'vec3 n=normalize(vN+1e-5);float f=linje*clamp(2.6*length(fwidth(vV))/max(length(fwidth(n)),1e-4)*dot(n,normalize(vV)),0.,6.);'}float a=kvar(bort(vD-f,vW));if(a<.01)discard;`)
+      side: k.side, shadowSide: k.shadowSide, uniforms: { ...k.uniforms, ...uniformer, linje: fonster.linje, bilden: fonster.bilden, ...(hel ? { hel } : {}) },
+      vertexShader: sort + k.vertexShader.replace('void main(){', `uniform float linje;uniform vec2 bilden;${rev ? 'attribute vec2 fram;' : ''}${delat}\n${bort(true)}float tunn(vec3 b){vec4 p=vec4(b,1.);
+#ifdef USE_INSTANCING
+p=instanceMatrix*p;
+#endif
+vec4 m=modelViewMatrix*p,c=projectionMatrix*m;return 1.-smoothstep(.1,.95,bort(-m.z,(modelMatrix*p).xyz,(c.xy/max(c.w,.01)*.5+.5)*bilden));}
+void main(){${rev ? 'vF=fram;' : ''}vec3 nn=kontur;\n#ifdef USE_INSTANCING\nnn=mat3(instanceMatrix)*nn;\n#endif\nvN=mat3(modelViewMatrix)*nn;`).replace('position+kontur*', 'position+kontur*tunn(position)*').replace('vD=-mv.z;', 'vD=-mv.z;vV=mv.xyz;vW=(modelMatrix*p).xyz;'),
+      fragmentShader: sort + k.fragmentShader.replace('void main(){', `uniform float linje;${delat}\n${bort(true)}${KVAR}void main(){${rev ? 'float f=0.;'
+        : 'vec3 n=normalize(vN+1e-5);float f=linje*clamp(2.6*length(fwidth(vV))/max(length(fwidth(n)),1e-4)*dot(n,normalize(vV)),0.,6.);'}float a=kvar(bort(vD-f,vW,gl_FragCoord.xy));if(a<.01)discard;`)
         .replace('smoothstep(dn,dl,vD)', `smoothstep(dn,dl-${LINJESLUT}.,vD)`).replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\ngl_FragColor.a=a;'),
       ...BLANDAS,
     });
@@ -160,7 +167,7 @@ export class Havspensel {
   }
 }
 
-/** Sanden: vågiga åsar från dyningen, ljusa och mörka fläckar och ljusnätet. */
+/** Sanden: vågiga åsar från dyningen, ljusa och mörka fläckar och ljusnätet. Hörnens färg är en ton ovanpå, vitt är sanden som den är. */
 export const sandfarg = malatMaterial('sand', `
 float bred=n3(vec3(vQ.xz*.11,2.).xzy),as=vQ.z*2.1+sin(vQ.x*.55+n3(vec3(vQ.xz*.35,1.).xzy)*5.)*1.1+n3(vec3(vQ.xz*.9,3.).xzy)*2.2;
 float vag=sin(as),korn=n3(vec3(vQ.x*5.,1.,vQ.z*5.));
@@ -174,4 +181,4 @@ sand=mix(sand,${glsl('#5fa39a')},smoothstep(12.,26.,abs(vQ.x)+n3(vQ*.3)*5.)*.75)
 float ner=smoothstep(-.3,-9.,vQ.y+n3(vQ*.6)*2.4);
 sand=mix(sand,${glsl('#2f7f9c')},smoothstep(-.1,-2.6,vQ.y+n3(vQ*.8)*1.6-.8)*.8);
 sand=mix(sand,${glsl('#0f3f66')},ner);
-diffuseColor.rgb=sand*mix(1.,.86+.5*nat(vQ)*(1.-ner),under)*mix(vec3(1.),vec3(.5,.66,.8),morker);`, { huvud: 'uniform float under,morker;' + LJUSNAT, uniformer: { under: fonster.under, morker: lampljus.morker } });
+diffuseColor.rgb=sand*vColor.rgb*mix(1.,.86+.5*nat(vQ)*(1.-ner),under)*mix(vec3(1.),vec3(.5,.66,.8),morker);`, { huvud: 'uniform float under,morker;' + LJUSNAT, uniformer: { under: fonster.under, morker: lampljus.morker } });

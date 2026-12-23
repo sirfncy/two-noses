@@ -152,6 +152,7 @@ export const havsvy: Kapitelvy = {
     q.fard?.rita(kam, hundar, q.slang, t, dt);
     // Var i bilden hundarna är. Det som står i vägen bleknar.
     const p = new THREE.Vector3((hundar[0].f.g.position.x + hundar[1].f.g.position.x) / 2, (hundar[0].f.g.position.y + hundar[1].f.g.position.y) / 2 + 0.6, (hundar[0].f.g.position.z + hundar[1].f.g.position.z) / 2), s = Math.min(2, devicePixelRatio);
+    fonster.bilden.value.set(innerWidth * s, innerHeight * s);
     kam.updateMatrixWorld();
     const djup = -p.clone().applyMatrix4(kam.matrixWorldInverse).z;
     p.project(kam);
