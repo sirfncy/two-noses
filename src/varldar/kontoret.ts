@@ -128,7 +128,7 @@ const moment: Moment[] = [
   m('sparrarna', 0, -36, (v) => laget(v).kort.oppen, (v, i) => laget(v).kort.mal(i), { nara: 16 }),
   m('glasdorrarna', 0, -64, (v) => laget(v).stolar.oppen, (v, i) => laget(v).stolar.mal(i), { nara: 16 }),
   overDammen,
-  m('halslagaren', 1, -112, (v) => laget(v).halslag.klar && over(v, PAPPER.z - 1), (v, i) => laget(v).halslag.mal(i)),
+  m('halslagaren', 1, -112, (v) => laget(v).halslag.klar && over(v, PAPPER.z - 0.4), (v, i) => laget(v).halslag.mal(i)),
   m('lampa0', 1, GLIPOR[0].z, (v) => laget(v).lampor.oppna[0] && laget(v).lampor.sedan[0] > 0.8, (v, i) => laget(v).lampor.mal(0, i)),
   m('lampa1', 1, GLIPOR[1].z, (v) => laget(v).lampor.oppna[1] && laget(v).lampor.sedan[1] > 0.8, (v, i) => laget(v).lampor.mal(1, i)),
   m('bubblorna', 1, MUR.z, (v) => laget(v).bubblor.klar, (v, i) => laget(v).bubblor.mal(i), { nara: 14 }),

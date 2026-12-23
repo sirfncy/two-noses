@@ -407,6 +407,24 @@ test('det finns ingen ficka på golvet där en hund blir inlåst', async () => {
     expect({ i, fickor }).toEqual({ i, fickor: [] });
   }
 });
+test('vägvisaren svarar var hunden än är, även mitt emellan två golv', async () => {
+  const golv = kontoret.block.filter((b) => b.typ === 'mark').map((b) => [b.z + b.d / 2, b.z - b.d / 2] as const).sort((a, b) => b[0] - a[0]);
+  for (const klart of [[], kontoret.moment.map((m) => m.id)]) {
+    const v = await skapa(vidSkal(5, klart)), vag = laget(v).vag!, fel: string[] = [];
+    golv.slice(1).forEach(([efter], n) => {
+      const fore = golv[n][1];
+      if (fore - efter < 0.1) return;
+      for (const i of HUND) for (const y of [0, -0.4]) for (let z = fore + 1.2; z > efter - 1.2; z -= 0.45) for (let x = -13; x <= 13; x += 1.3) {
+        Object.assign(v.hundar[i], { x, y, z, paMarken: true });
+        for (const mal of [{ x: 0, z: fore + 4 }, { x: 0, z: efter - 4 }]) {
+          const q = vag(i, mal);
+          if (q && !(Number.isFinite(q.x) && Number.isFinite(q.z) && Math.abs(q.x) < 14)) fel.push(`${i} ${x.toFixed(1)} ${y} ${z.toFixed(1)}`);
+        }
+      }
+    });
+    expect(fel).toEqual([]);
+  }
+});
 test('den som står kvar utanför svängdörren går in själv, och den som är ensam på andra sidan bollhavet hämtas', async () => {
   const v = await skapa(vidSkal(0, ['svangdorren']));
   stall(v, 0, -4, -3), stall(v, 1, 0, -19);

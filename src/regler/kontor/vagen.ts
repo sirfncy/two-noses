@@ -49,10 +49,15 @@ export class Vagvisaren {
     const { v } = this.r, h = v.hundar[i], van = v.hundar[i ? 0 : 1], golv = this.golv.find(([a, b]) => mal.z <= a && mal.z >= b), kropp = v.typer[i].kropp.radie;
     if (!golv || h.y > GOLV || h.ombord || h.bubbla) return null;
     if (h.z > golv[0] || h.z < golv[1]) {
-      const at = h.z > golv[0] ? 1 : -1, kant = at > 0 ? golv[0] : golv[1], bro = this.broar().find((b) => Math.abs(b.z - kant) < b.d / 2);
-      if (bro) return this.overBron(i, bro, kant, at, kropp);
+      const at = h.z > golv[0] ? 1 : -1, bortre = at > 0 ? golv[0] : golv[1], bro = this.broar().find((b) => Math.abs(b.z - bortre) < b.d / 2);
+      let strand: P2 = [bortre, bortre - at * 0.4];
+      if (bro) {
+        if (this.golv.some(([a, b]) => h.z <= a && h.z >= b) || Math.abs(h.x - bro.x) < bro.b / 2) return this.overBron(i, bro, bortre, at, kropp);
+        // Bredvid bron, mellan golven: först upp på närmaste strand.
+        [strand] = this.golv.flatMap(([a, b]): P2[] => [[a, a - 0.4], [b, b + 0.4]]).sort((p, q) => Math.abs(p[0] - h.z) - Math.abs(q[0] - h.z));
+      }
       // Stranden buktar. Ute på en udde är det vatten åt sidorna, så då går den först rakt inåt land. Även den som hänger i kanten.
-      return h.paMarken && h.y > -0.7 && h.y < 0.06 && Math.abs(h.z - kant) < 1.9 ? { x: h.x, z: kant - at * 0.4, nara: 0.1 } : null;
+      return h.paMarken && h.y > -0.7 && h.y < 0.06 && Math.abs(h.z - strand[0]) < 1.9 ? { x: h.x, z: strand[1], nara: 0.1 } : null;
     }
     // Ända ut till ytterväggen, så att den hittar ut även ur en springa längs den.
     const kant = v.bana.bredd / 2 - kropp - MINST;
@@ -96,7 +101,7 @@ export class Vagvisaren {
     return { x: h.x + dx * k, z: h.z + dz * k, nara: 0.08 };
   }
 
-  /** Till golvet på andra sidan en bro: först till hitre änden, och sedan rakt över utan att komma för nära sidorna. */
+  /** Till golvet på andra sidan en bro: först till hitre änden, och sedan rakt över utan att komma för nära sidorna. Hunden står på ett golv eller på bron. */
   private overBron(i: I, bro: Lada, kant: number, at: number, kropp: number): Mal {
     const h = this.r.v.hundar[i], halv = bro.b / 2 - kropp - LUFT, x = klam(h.x, bro.x - halv, bro.x + halv), hit = bro.z + (at * bro.d) / 2;
     if (Math.abs(h.x - bro.x) < bro.b / 2 && (hit - h.z) * at > -0.2) return { x, z: kant - at * 0.5, nara: 0.1 };
