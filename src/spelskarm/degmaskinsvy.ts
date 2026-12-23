@@ -437,7 +437,7 @@ export function degmaskinsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
           const ax = q.p.x - MX, az = q.p.z - MZ, d = Math.hypot(ax, az), R = mage.punkt(0.1, 0).z + 0.3;
           if (d < R) (q.p.x = MX + (ax / d) * R), (q.p.z = MZ + (az / d) * R);
           q.p.x = klam(q.p.x, -13.2, 13.2);
-          q.p.z = klam(q.p.z, MZ + 0.9, -307);
+          q.p.z = klam(q.p.z, MZ + 0.9, MZ + 31);
         }
         if (synsVid(vy, q.p.z)) kulform.satt(q.p.x, q.p.y, q.p.z, [q.p.z * 4, 0, -q.p.x * 4], 1, FARG[i % 6]);
       });
@@ -458,6 +458,6 @@ export function degmaskinsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
 
 /** Bilden backar och lyfter blicken när hundarna kommer fram till maskinen, så att hela den syns. */
 export function maskinkamera(f: Fabriken, z: number) {
-  const { maskin: D } = f, inne = mjuk(-z, 304, 312) * (1 - (D.rapT > F.rapar + F.regn ? 1 : 0)) * (z > D.d.z + 3 ? 1 : 0);
+  const { maskin: D } = f, inne = mjuk(D.d.z - z, -34, -26) * (1 - (D.rapT > F.rapar + F.regn ? 1 : 0)) * (z > D.d.z + 3 ? 1 : 0);
   return inne > 0 ? { bort: 3.4 * inne, titt: 2.5 * inne } : null;
 }

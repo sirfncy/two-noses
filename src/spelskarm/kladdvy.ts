@@ -6,8 +6,8 @@ import { fjader, klam, Skara } from './fabriksform';
 import type { Hund } from './hund';
 import type { Varldsvy } from './varldsvy';
 
-/** Det som fastnar i pälsen: deg, choklad, grädde och tuggummi i klickar över rygg och huvud, tills hunden skakar av sig det. */
-export const KLADDFARG: Record<Kladd, readonly [string, string]> = { deg: ['#fff3d2', '#f3dcae'], choklad: ['#8a5230', '#6f3f24'], gradde: ['#ffffff', '#fbeedd'], tuggummi: ['#ff9ac6', '#ff7fb4'] };
+/** Det som fastnar i pälsen: deg, choklad, grädde, tuggummi och segt socker i klickar över rygg och huvud, tills hunden skakar av sig det. */
+export const KLADDFARG: Record<Kladd, readonly [string, string]> = { deg: ['#fff3d2', '#f3dcae'], choklad: ['#8a5230', '#6f3f24'], gradde: ['#ffffff', '#fbeedd'], tuggummi: ['#ff9ac6', '#ff7fb4'], socker: ['#ff5c9e', '#ffa3cb'] };
 const UPP = new THREE.Vector3(0, 1, 0);
 
 /** Klickarnas platser på en hund, i kroppens och huvudets egna mått: mitten, riktningen ut och storleken. */

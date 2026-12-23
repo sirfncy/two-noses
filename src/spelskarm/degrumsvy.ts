@@ -5,7 +5,7 @@ import type { Fabriken } from '../regler/fabriken';
 import { boll, farga, glsl, hud, ihop, pa, ring, ror, sak, slump, svarv, utanSkugga } from './former';
 import { hoppain } from './fabriksband';
 import { polkastaket } from './fabrikshall';
-import { grupp, kexform, klam, mjuk, P, polkapinne, polkaror, Skara, skumform, synsVid, TON, virvel, vitt, type G, type P3 } from './fabriksform';
+import { grupp, kexform, klam, mjuk, P, polkapinne, Skara, skumform, synsVid, TON, virvel, vitt, type G, type P3 } from './fabriksform';
 import { Ring, VEMFARG } from './ringar';
 import { Slang } from './slang';
 import { Handlingsknapp } from './symbol';
@@ -59,6 +59,7 @@ const smorgaskex = (nr: number): G[] => [
 ];
 /** Skummet i vägen: staplat som burkar på ett tivoli, och efteråt lösa bitar som viker undan för den som springer in i dem. */
 function skumbitar(vy: Varldsvy, f: Fabriken) {
+  const { z: z0, bort = 5 } = f.kex.d.hogar[0];
   const alla: { q: Bit; flyter: boolean }[] = [...f.kex.bitar.flat().map((q) => ({ q, flyter: false })), ...f.flotte.bitar.map((q) => ({ q, flyter: true }))], lage = alla.map(() => ({ x: 0, z: 0, vx: 0, vz: 0, kl: 0, v: 0 }));
   const form = new Skara(vy, skumform(SKUMBIT.r, SKUMBIT.h, TON.rosa, 16), alla.length, { kant: 0.045, farger: true });
   vy.uppdatera.push((t, dt) => {
@@ -91,7 +92,7 @@ function skumbitar(vy: Varldsvy, f: Fabriken) {
       p.vx *= Math.exp(-dt * 3.4);
       p.vz *= Math.exp(-dt * 3.4);
       p.x = klam(bx + p.x + p.vx * dt, -12.4, 12.4) - bx;
-      p.z = klam(bz + p.z + p.vz * dt, -213.6, -199.4) - bz;
+      p.z = klam(bz + p.z + p.vz * dt, z0 - bort + 1.9, z0 - 0.95) - bz;
       p.v += (-p.kl * 260 - p.v * 9) * dt;
       p.kl += p.v * dt;
       const vik = klam(kl + p.kl, -0.3, 0.42);
@@ -104,12 +105,7 @@ function kexvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   const { kex: K, flotte: L } = f, klibb = vy.v.med('klibb'), skall = vy.v.med('skall'), [z0] = [K.d.stopp[0][1]];
   // Staketet av polkagrisar på var sin sida om den första högen.
   pensel.stort(K.d.hogar[0].z, ...polkastaket(-13.4, -2.75, K.d.hogar[0].z, 1.35), ...polkastaket(2.75, 13.4, K.d.hogar[0].z, 1.35));
-  // Bron av polkagrisar över den första floden, med lakrits längs kanterna.
-  const bz = -214.7, antal = 25, steg = 10.6 / antal, sort = [[TON.rod, TON.gradde], ['#8fdcc0', TON.gradde], [TON.rod, TON.gradde], ['#ffb02e', TON.gradde]];
-  for (let i = 0; i < antal; i++) { const z = bz - (i + 0.5) * steg; pensel.stort(z, polkaror([[-2.25 - slump(i, 2) * 0.12, -0.2, z], [2.25 + slump(i, 3) * 0.12, -0.2, z]], 0.2, { farger: sort[i % 4], sidor: 10, steg: 0.45, varv: 0.3 })); }
-  for (const s of [-1, 1]) pensel.stort(-220, ror(Array.from({ length: 12 }, (_, i): P3 => [s * 2.02, 0.03 + Math.sin(i * 1.9) * 0.012, bz - (i / 11) * 10.6]), 0.09, TON.lakrits, 40, 7));
-
-  const ena = sak(ihop(smorgaskex(1)), 0.05), andra = sak(ihop(smorgaskex(5)), 0.05), allt = vitt(vy, (z0 + L.d.till) / 2, z0 - L.d.till + 6), ringar = vitt(vy, (z0 + K.d.stopp[1][1]) / 2, 40);
+  const ena = sak(ihop(smorgaskex(1)), 0.05), andra = sak(ihop(smorgaskex(5)), 0.05), allt = vitt(vy, (z0 + L.d.till) / 2, z0 - L.d.till + 6), ringar = vitt(vy, z0, 24);
   allt.add(ena, andra);
   // Den som ska sticka iväg har ringar i båda färgerna: håll fast och skäll.
   const hall = new Ring(1.85, 'klibb', 'hall'), klick = new Ring(2.4, 'skall', 'klick'), knapp = new Handlingsknapp('skall', 0.8), visa = new THREE.Group();

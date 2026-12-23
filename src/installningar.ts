@@ -57,6 +57,16 @@ export const INST = {
     press: { varv: 1.3, stannar: 0.5, flyger: 0.8 },
     /** Spritsen: sekunder för att fylla en klick, munstyckets fart till nästa och sekunder för hissen upp. */
     sprits: { klick: 1.15, flytt: 7, hiss: 2.6 },
+    /** Sockerklibbet: hur många meter den lilla och den stora kommer innan de sitter fast, hur snabbt den stora sjunker i när hon står still, och hur stor del av farten som är kvar till slut. */
+    klibb: {
+      langd: { liten: 2.6, stor: 0.9 }, sjunker: 0.3, fart: 0.28,
+      /** Karamellskalen på tassarna efter ett skall: sekunder, och farten i dem. */
+      skor: { tid: 1.3, fart: 0.52 },
+      /** Hur långt trådarna sträcks av spaken och av vännens svans, och sekunderna tills det släpper. */
+      toj: 0.4, drar: 0.55, drag: 0.55, bage: { hojd: 1.6, tid: 0.62, varv: 1 },
+      /** Hjälper ingen släpper det av sig självt: när båda sitter (långt ifrån varandra och nära), och när bara den ena gör det. */
+      tva: [2.5, 3.5], ensam: 6, tillbaka: { hojd: 1, tid: 0.55 }, smetar: 2.4,
+    },
     /** Kexet: hoppet när någon bara skäller på det, och farten när vännen håller fast det samtidigt. */
     kex: { skutt: 3.2, skjut: 17 },
     flotte: { hojd: 1.5, sista: 5 },

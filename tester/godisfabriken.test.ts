@@ -26,7 +26,7 @@ test('två hundar hittar alla tre guldbenen', async () => {
   expect({ klar: r.v.klar, moment: r.moment, ben: [...r.v.ben].sort() }).toEqual({ klar: true, moment: undefined, ben: [0, 1, 2] });
 });
 test('en hund ensam kommer inte vidare någonstans', async () => {
-  for (const [n, slut] of [[0, -26], [1, -118], [2, -208], [3, -338], [4, -364]]) for (const bara of [0, 1] as const) {
+  for (const [n, slut] of [[0, -26], [1, -118], [2, -248], [3, -355], [4, -381]]) for (const bara of [0, 1] as const) {
     const r = await spela({ bara, sparat: skal(n), sekunder: 45 });
     expect({ n, bara, kvar: r.v.hundar[bara].z > slut - 4, klar: r.v.klar }).toEqual({ n, bara, kvar: true, klar: false });
   }
@@ -113,7 +113,7 @@ test('de två banden sida vid sida går åt var sitt håll, och bommarna gör at
   expect(tva.fart).toBeGreaterThan(0);
 });
 test('den som trillar i skum, choklad eller deg studsar tillbaka dit den stod', async () => {
-  for (const [vad, n, x, z, y, ix, iz, vem] of [['skum', 0, 6, -48.5, 2.6, 0, -47, [E]], ['skum', 0, -6, -47.5, 0, 0, -47, [K]], ['skum', 1, 0, -90, 3, -7, -99, [E, K]], ['choklad', 2, 6, -210, 0, 6, -219, [E, K]], ['deg', 2, 5, -294, 0, 9.6, -301, [E, K]]] as const) for (const i of vem) {
+  for (const [vad, n, x, z, y, ix, iz, vem] of [['skum', 0, 6, -48.5, 2.6, 0, -47, [E]], ['skum', 0, -6, -47.5, 0, 0, -47, [K]], ['skum', 1, 0, -90, 3, -7, -99, [E, K]], ['choklad', 2, 6, -250.5, 0, 6, -253, [E, K]], ['deg', 2, 5, -311, 0, 9.6, -318, [E, K]]] as const) for (const i of vem) {
     const { v, f } = await vid(n), h = v.hundar[i];
     stall(v, i, x, z, y);
     kor(v, 0.2);
@@ -230,20 +230,22 @@ test('grädden växer bara medan vännen trycker, och den som står där flyttas
 });
 test('supertricket: ett skall får kexet att hoppa till, men hålls det fast far det iväg och välter skumgodiset', async () => {
   const { v, f } = await vid(2), { kex } = f.kex;
-  stall(v, E, 0.6, -188.2);
-  stall(v, K, -2.6, -191.2);
+  stall(v, E, 0.6, -241.4);
+  stall(v, K, -2.6, -244.4);
   kor(v, 0.2);
   kor(v, 0.15, (n) => [n ? STILLA : SKALL, STILLA]);
   expect({ hoppar: kex.y > 0.1, nr: f.kex.nr }).toEqual({ hoppar: true, nr: 0 });
   kor(v, 2, () => [STILLA, HALL]);
-  expect({ nr: f.kex.nr, z: kex.z }).toEqual({ nr: 0, z: -192 });
+  expect({ nr: f.kex.nr, z: kex.z, hogen: f.kex.bitar[0].every((b) => b.t < 0) }).toEqual({ nr: 0, z: -245.2, hogen: true });
   kor(v, 2, (n) => [n ? STILLA : SKALL, HALL]);
-  expect({ nr: f.kex.nr, framme: Math.round(kex.z), hogen: f.kex.bitar[0].every((b) => b.t > 0), nasta: f.kex.bitar[1].every((b) => b.t < 0) }).toEqual({ nr: 1, framme: -206, hogen: true, nasta: true });
+  expect({ nr: f.kex.nr, framme: Math.round(kex.z), hogen: f.kex.bitar[0].every((b) => b.t > 0), flyter: f.kex.framme }).toEqual({ nr: 1, framme: -254, hogen: true, flyter: true });
+  // Ingen skumbit blir liggande utanför golvet, och ingen i vägen för flotten.
+  for (const b of f.kex.bitar[0]) expect(b.i ? b.till[2] < -253 : b.till[2] > -251.6 && b.till[2] < -249.9 && Math.abs(b.till[0]) > 4).toBe(true);
 });
 test('flotten: utan någon som håller ihop glider kexen isär, och tillsammans kommer den över', async () => {
-  const { v, f } = await vid(2, 'kexet0', 'kexet1'), q = f.flotte;
-  stall(v, E, 1.2, -233.7);
-  stall(v, K, -1.2, -233.7);
+  const { v, f } = await vid(2, 'kexet0'), q = f.flotte;
+  stall(v, E, 1.2, -250.7);
+  stall(v, K, -1.2, -250.7);
   kor(v, 1.2, (n) => [n === 5 ? SKALL : STILLA, STILLA]);
   expect(q.pa).toEqual([true, false]);
   // En ensam på flotten kommer ingenstans, och kan hoppa av igen.
@@ -260,29 +262,29 @@ test('flotten: utan någon som håller ihop glider kexen isär, och tillsammans 
   const tid = kor(v, 16, (n) => [n % 66 ? STILLA : SKALL, HALL], () => q.klar);
   expect(tid).toBeLessThan(12);
   kor(v, 1.5);
-  for (const h of v.hundar) expect({ z: h.z < -267, y: Math.round(h.y) }).toEqual({ z: true, y: 0 });
+  for (const h of v.hundar) expect({ z: h.z < -284, y: Math.round(h.y) }).toEqual({ z: true, y: 0 });
 });
 test('snodden: för lite spänd blir det bara ett skutt, men ordentligt spänd far vännen över floden', async () => {
   for (const [sek, over] of [[0.35, false], [2, true]] as const) {
-    const { v, f } = await vid(2, 'kexet0', 'kexet1', 'flotten'), e = v.hundar[E];
-    stall(v, E, 1.2, -273);
-    stall(v, K, 0, -272.2);
+    const { v, f } = await vid(2, 'kexet0', 'flotten'), e = v.hundar[E];
+    stall(v, E, 1.2, -290);
+    stall(v, K, 0, -289.2);
     kor(v, 0.8, (n) => [n ? STILLA : SKALL, STILLA]);
     expect(e.ombord).toBe('skeden');
     kor(v, sek, () => [STILLA, HALL]);
     kor(v, 2.2);
-    expect({ sek, over: e.z < -289, y: Math.round(e.y) }).toEqual({ sek, over, y: 0 });
+    expect({ sek, over: e.z < -306, y: Math.round(e.y) }).toEqual({ sek, over, y: 0 });
     if (!over) continue;
     // Den som blev kvar kommer över när den som flög rullar ut mattan.
     expect(f.snodden.klar).toBe(false);
-    kor(v, 12, dator(v), () => v.hundar.every((h) => h.z < -290));
-    expect(v.hundar[K].z).toBeLessThan(-290);
+    kor(v, 12, dator(v), () => v.hundar.every((h) => h.z < -307));
+    expect(v.hundar[K].z).toBeLessThan(-307);
   }
 });
 test('degen jäser bara klart när vännen håller i fliken, och sjunker annars ihop', async () => {
-  const { v, f } = await vid(2, 'kexet0', 'kexet1', 'flotten', 'snodden');
-  stall(v, E, 1.4, -295.4);
-  stall(v, K, -3.6, -295.2);
+  const { v, f } = await vid(2, 'kexet0', 'flotten', 'snodden');
+  stall(v, E, 1.4, -312.4);
+  stall(v, K, -3.6, -312.2);
   kor(v, 14, (n) => [n % 54 ? STILLA : SKALL, STILLA]);
   expect({ klar: f.deg.klar, hogst: f.deg.mal < 0.6 }).toEqual({ klar: false, hogst: true });
   const tid = kor(v, 8, (n) => [n % 54 ? STILLA : SKALL, HALL], () => f.deg.klar);
@@ -407,7 +409,7 @@ test('allt godis går att nå: det ligger på golv, band och grädde, eller i v�
     const golv = [
       ...bana.block.filter((k) => (k.typ === 'mark' || k.typ === 'osynlig') && Math.abs(q.x - k.x) < k.b / 2 - 0.2 && Math.abs(q.z - k.z) < k.d / 2 - 0.2).map((k) => k.topp),
       ...data.band.filter((b) => Math.abs(q.x - b.x) < b.b / 2 && q.z < b.fran[0] && q.z > b.till[0]).map((b) => f.band.yta(b, q.z)),
-      ...data.sprits.klickar.filter((k) => Math.hypot(k.x - q.x, k.z - q.z) < k.r).map((k) => k.topp), ...(Math.abs(q.x - data.deg.x) < data.deg.b / 2 && q.z < data.deg.fran && q.z > data.deg.till ? [0] : []),
+      ...data.sprits.klickar.filter((k) => Math.hypot(k.x - q.x, k.z - q.z) < k.r).map((k) => k.topp), ...(Math.abs(q.x - data.deg.x) < data.deg.b / 2 && q.z < data.deg.fran && q.z > data.deg.till ? [0] : []), ...(q.z < data.klibb.flod.fran && q.z > data.klibb.flod.till ? [0] : []),
     ], topp = Math.max(-9, ...golv);
     // Benen i chokladkanan provas i `chokladkanan.test.ts`.
     if (q.z < data.kanan.z && q.z > data.kanan.sjo.z) return;
@@ -418,7 +420,7 @@ test('allt godis går att nå: det ligger på golv, band och grädde, eller i v�
   expect(fel).toEqual([]);
   // Det som hänger i luften: ett ovanför svampen, fem för klon, sex för flotten och tre för den som flyger.
   expect(iLuften.length).toBe(15);
-  const r = await spela({ sparat: skal(2), till: (w) => w.hundar.every((h) => h.z < -290) });
+  const r = await spela({ sparat: skal(2), till: (w) => w.hundar.every((h) => h.z < -307) });
   expect(iLuften.filter((i) => bana.godis[i].scen === 2 && !r.v.godis.has(i))).toEqual([]);
   const klo = await vid(1), kl = klo.f.klo;
   for (const i of iLuften.filter((k) => bana.godis[k].scen === 1)) {
@@ -430,12 +432,12 @@ test('allt godis går att nå: det ligger på golv, band och grädde, eller i v�
     expect({ i, tagen: klo.v.godis.has(i) }).toEqual({ i, tagen: true });
   }
 });
-test('vägen: över bron i mitten, och den som har hoppat ner från en våning hittar upp igen', async () => {
-  const { v, f } = await vid(2);
-  stall(v, E, 9, -212);
-  expect(f.vag(E, { x: 8, z: -230 })).toMatchObject({ z: -214.1 });
-  expect(Math.abs(f.vag(E, { x: 8, z: -230 })!.x)).toBeLessThan(2);
-  expect(f.vag(E, { x: 0, z: -200 })).toBeNull();
+test('vägen: över mattan i mitten, och den som har hoppat ner från en våning hittar upp igen', async () => {
+  const { v, f } = await vid(2, 'kexet0', 'flotten', 'snodden');
+  stall(v, E, 9, -291);
+  expect(f.vag(E, { x: 8, z: -310 })).toMatchObject({ z: -293.1 });
+  expect(Math.abs(f.vag(E, { x: 8, z: -310 })!.x)).toBeLessThan(2);
+  expect(f.vag(E, { x: 0, z: -286 })).toBeNull();
   // Muggarna och grädden är trappor för den som är på golvet, men inte för den som redan är uppe.
   stall(v, K, 4, -70);
   expect(f.vag(K, { x: 0, z: -90 })).toMatchObject({ x: 0, z: -75, gor: 'skall' });
@@ -494,23 +496,23 @@ test.each<[vad: string, n: number, losta: string[], liten: Plats, stor: Plats, k
 ])('de hittar vidare när %s', async (_, n, losta, liten, stor, klart) => {
   const { v, f } = await vid(n, ...losta);
   for (const [i, [x, z, y]] of [[E, liten], [K, stor]] as const) stall(v, i, x, z, y);
-  const tid = kor(v, 40, dator(v), () => (klart === 'nere' ? v.hundar.every((h) => h.z < -181) : f.losta().includes(klart)));
+  const tid = kor(v, 40, dator(v), () => (klart === 'nere' ? v.hundar.every((h) => h.z < -180.3) : f.losta().includes(klart)));
   expect({ klart, tid: tid < 40, lage: tid < 40 ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map(Math.round).join()) }).toEqual({ klart, tid: true, lage: 0 });
 });
 test('datorns hund håller inte i snodden när vännen ska sätta sig i skeden', async () => {
   // Den härmar vännens skall och får tag i snodden. Då ska den släppa igen, inte dra om och om igen.
-  const { v, f } = await vid(2, 'kexet0', 'kexet1', 'flotten'), ai = new Kompis();
-  stall(v, E, 3.4, -270.6);
-  stall(v, K, 0.3, -271.6);
+  const { v, f } = await vid(2, 'kexet0', 'flotten'), ai = new Kompis();
+  stall(v, E, 3.4, -287.6);
+  stall(v, K, 0.3, -288.6);
   let haller = 0;
   kor(v, 8, (n) => {
     haller += +(v.hundar[K].fast === 'snodden');
     return [n === 10 ? SKALL : STILLA, ai.las(v, K)];
   });
   expect({ haller, lagom: haller > 0 && haller < 20 }).toEqual({ haller, lagom: true });
-  stall(v, E, 1.2, -272.9);
-  const tid = kor(v, 9, (n) => [n % 40 ? STILLA : SKALL, ai.las(v, K)], () => v.hundar[E].z < -288);
-  expect({ tid: tid < 9, over: v.hundar[E].z < -288, vem: f.snodden.vem }).toEqual({ tid: true, over: true, vem: null });
+  stall(v, E, 1.2, -289.9);
+  const tid = kor(v, 9, (n) => [n % 40 ? STILLA : SKALL, ai.las(v, K)], () => v.hundar[E].z < -305);
+  expect({ tid: tid < 9, over: v.hundar[E].z < -305, vem: f.snodden.vem }).toEqual({ tid: true, over: true, vem: null });
 });
 test('ingen kan ta sig vidare så att vännen blir kvar', async () => {
   // Den lilla kan inte sätta sig i klons kula förrän båda är uppe, och korgen behövs inte efter det.

@@ -4,9 +4,10 @@ import { Chokladkanan, type Kandata } from './chokladkanan';
 import { Degen, type Degdata, Flotten, type Flottdata, Kexet, type Kexdata } from './degrummet';
 import { Degmaskinen, type Maskindata } from './degmaskinen';
 import { Bubblan, Kroken, Lastporten, Locket, Orgeln, Roret, type Fynddata, type Portdata } from './fabriksfynd';
+import { Klibbet, type Klibbdata } from './klibbet';
 import { Klon, type Klodata, Pressen, type Pressdata, Spritsen, type Spritsdata } from './kontrollrum';
 import { Snodden, type Snoddata } from './snodden';
-import { kant, kanter, type Block, type Mal } from './bana';
+import type { Block, Mal } from './bana';
 import type { Styrning } from './styrning';
 import type { Byggare, Egna, Tillagg } from './tillagg';
 import type { HundLage, Varld } from './varld';
@@ -20,7 +21,7 @@ export type P3 = [x: number, y: number, z: number];
 export interface Reglage { id: string; typ: 'spak' | 'tratt'; x: number; y: number; z: number; till: string; tid?: number }
 export interface ReglageLage { r: Reglage; pa: boolean; kvar: number }
 /** Det som kan fastna på en hund. */
-export type Kladd = 'deg' | 'choklad' | 'gradde' | 'tuggummi';
+export type Kladd = 'deg' | 'choklad' | 'gradde' | 'tuggummi' | 'socker';
 
 /** Prylar som står på golvet: burkar, säckar och lyktor. Bilden läser samma lista, så att det som syns alltid har en kropp. */
 export interface Pryl { sort: 'lykta' | 'burk' | 'sack' | 'gele' | 'kexstapel' | 'klubbor' | 'tunna' | 'karameller' | 'lada'; x: number; y: number; z: number; r: number; h: number; vrid?: number; nr?: number }
@@ -50,6 +51,7 @@ export interface Rum {
   smeta(i: 0 | 1, vad: Kladd, tid: number): void;
 }
 export interface Fabriksdata {
+  klibb: Klibbdata;
   reglage: Reglage[];
   band: Band[];
   lopband: Lopdata;
@@ -80,6 +82,7 @@ export const SKUMYTA = -0.85;
 
 export class Fabriken implements Tillagg {
   readonly reglage: ReglageLage[];
+  readonly klibbet: Klibbet;
   readonly band: Banden;
   readonly lopband: Lopbandet;
   readonly skopor: Skopverk;
@@ -103,13 +106,13 @@ export class Fabriken implements Tillagg {
   private delar: Tillagg[];
   private flykt: [Flykt | null, Flykt | null] = [null, null];
   private trygg: [P3, P3] = [[0, 0, 0], [0, 0, 0]];
-  /** Allt som en hund på golvet kan gå in i, och vilka av sidorna som buktar. */
-  private vaggar: { b: Block; fram: boolean; bak: boolean }[];
+  /** Allt som en hund på golvet kan gå in i. */
+  private vaggar: Block[];
 
   constructor(readonly v: Varld, private bygg: Byggare, readonly data: Fabriksdata) {
     const s = v.bana.skalar[v.skal] ?? { x: 0, y: 0, z: 0 };
     this.trygg = [[s.x - 1.6, s.y, s.z], [s.x + 1.6, s.y, s.z]];
-    this.vaggar = v.bana.block.filter((b) => b.topp > 1).map((b) => ({ b, ...(b.typ === 'mark' ? kanter(v.bana, b) : { fram: false, bak: false }) }));
+    this.vaggar = v.bana.block.filter((b) => b.topp > 1);
     this.reglage = data.reglage.map((r) => ({ r, pa: false, kvar: 0 }));
     for (const { r } of this.reglage) bygg.rund(r.x, r.y + 1, r.z, 0.34, 1, true);
     for (const q of data.prylar) bygg.rund(q.x, q.y + q.h, q.z, q.sort === 'lykta' ? 0.32 : q.r, q.h, true);
@@ -124,6 +127,7 @@ export class Fabriken implements Tillagg {
       smeta: (i, vad, tid) => Object.assign(this.kladd[i], { vad, kvar: tid, hela: tid }),
     };
     this.delar = [
+      (this.klibbet = new Klibbet(rum, data.klibb)),
       (this.band = new Banden(rum, data.band)),
       (this.lopband = new Lopbandet(rum, data.lopband)),
       (this.skopor = new Skopverk(rum, data.skopor)),
@@ -190,6 +194,10 @@ export class Fabriken implements Tillagg {
     return this.flyg(h, i, this.flykt[i]!);
   }
 
+  spaken(h: HundLage, i: 0 | 1, s: Styrning) {
+    return this.klibbet.spaken(h, i, s);
+  }
+
   steg(styr: readonly [Styrning, Styrning]) {
     const { v } = this, klibb = v.hundar[v.med('klibb')];
     for (const q of this.reglage) {
@@ -212,7 +220,7 @@ export class Fabriken implements Tillagg {
   }
   /** Minns var hunden står, så att den kan studsa tillbaka dit: på mark som alltid finns kvar, en bit från kanten och på sin egen väg. */
   private minns(h: HundLage, i: 0 | 1) {
-    if (this.band.pa(h) || !this.hemma(i)) return;
+    if (this.band.pa(h) || this.klibbet.hund[i].inne || !this.hemma(i)) return;
     const pa = (b: Block, [x, y, z]: P3, kx: number, kz: number) => Math.abs(y - b.topp) < 0.2 && Math.abs(x - b.x) <= b.b / 2 - kx && Math.abs(z - b.z) <= b.d / 2 - kz;
     const har: P3 = [h.x, h.y, h.z], golv = this.v.bana.block.filter((b) => (b.typ === 'mark' || b.typ === 'osynlig') && pa(b, har, 0, 0));
     if (golv.some((b) => pa(b, har, 0.7, 0.9))) return void (this.trygg[i] = har);
@@ -220,7 +228,7 @@ export class Fabriken implements Tillagg {
     const b = golv[0], inat = (q: number, mitt: number, halv: number) => Math.max(mitt - halv, Math.min(mitt + halv, q));
     if (b && !golv.some((q) => pa(q, this.trygg[i], 0, 0))) this.trygg[i] = [inat(h.x, b.x, b.b / 2 - 0.7), b.topp, inat(h.z, b.z, b.d / 2 - 0.9)];
   }
-  /** De båda vägarna ligger på olika höjd, och kanten på en ö eller ett golv buktar ut 1,6 m. */
+  /** De båda vägarna ligger på var sin sida och på olika höjd. En bit förbi slutet räknas man som framme. */
   private hemma(i: 0 | 1) {
     const { x, y, z } = this.v.hundar[i], { fran, till } = this.data.delat;
     return z > fran || (this.v.typer[i].storlek === 'stor' ? x < 0 || y < 1 || z < till - 1.6 : x > 0 || y > 1 || z < till + 1.6);
@@ -246,6 +254,9 @@ export class Fabriken implements Tillagg {
     for (const d of this.delar) d.gor?.(h, i, id);
   }
   grepp() {
+    // En vän som sitter fast går före allt annat.
+    const { v } = this, stor = v.hundar[v.med('klibb')], van = this.klibbet.grepp().filter((q) => Math.hypot(q.x - stor.x, q.z - stor.z) - q.r < INST.forma.radie);
+    if (van.length) return van;
     return [...this.reglage.filter((q) => q.r.typ === 'spak').map(({ r }) => ({ id: r.id, x: r.x, z: r.z })), ...this.delar.flatMap((d) => d.grepp?.() ?? [])];
   }
   runt() {
@@ -259,17 +270,18 @@ export class Fabriken implements Tillagg {
   /** På löpbandet springer hunden på stället med flit, och på ett band håller den emot tills vännen vänder det. */
   trampar(i: 0 | 1) {
     const h = this.v.hundar[i];
-    return this.lopband.pa(h) || Math.abs(this.band.pa(h)?.fart ?? 0) > 0.3;
+    return this.klibbet.hund[i].fast || this.lopband.pa(h) || Math.abs(this.band.pa(h)?.fart ?? 0) > 0.3;
   }
-  /** Framsidan på en våning, öarna, räckena och bågen: allt som är för högt för att kliva upp på. Våningarnas väggar buktar lika mycket som deras kant. */
+  /** Framsidan på en våning, öarna, räckena och bågen: allt som är för högt för att kliva upp på. */
   vagg(i: 0 | 1, x: number, z: number) {
     const { y } = this.v.hundar[i], { storlek, kropp: { radie: r } } = this.v.typer[i];
-    return this.vaggar.some(({ b, fram, bak }) => b.topp > y + 1 && (b.typ !== 'hal' || storlek === 'stor') && Math.abs(x - b.x) < b.b / 2 + r && z < b.z + b.d / 2 + (fram ? kant(b.z + b.d / 2, x) : 0) + r && z > b.z - b.d / 2 - (bak ? kant(b.z - b.d / 2, x) : 0) - r);
+    return this.vaggar.some((b) => b.topp > y + 1 && (b.typ !== 'hal' || storlek === 'stor') && Math.abs(x - b.x) < b.b / 2 + r && Math.abs(z - b.z) < b.d / 2 + r);
   }
   losta() {
-    return this.delar.flatMap((d) => d.losta?.() ?? []);
+    // Klibbet kommer sist, för det blir klart efter kontrollrummen.
+    return [...this.delar.slice(1), this.delar[0]].flatMap((d) => d.losta?.() ?? []);
   }
-  /** Vägen till ett mål. Den som står ute på den böljande kanten går rakt in på golvet först, annars försöker den gena över en vik. */
+  /** Vägen till ett mål. Den som står ytterst på kanten, med halva kroppen utanför, går rakt in på golvet först. */
   vag(i: 0 | 1, mal: { x: number; z: number }): Mal | null {
     const h = this.v.hundar[i];
     if (h.ombord || this.flykt[i]) return null;
@@ -277,7 +289,7 @@ export class Fabriken implements Tillagg {
     return g && ((dit ?? mal).z - g.z) * sida <= g.d / 2 ? { x: h.x, z, nara: 0.2 } : dit;
   }
   private gar = (p: Passage) => !p.efter || this.losta().includes(p.efter);
-  /** Golvet innanför, om hunden står ute på dess böljande kant och inte på ett band eller en bro. */
+  /** Golvet innanför, om hunden står ytterst på dess kant och inte på ett band eller en bro. */
   private kanten({ x, y, z, paMarken }: HundLage) {
     const golv = (ut: number) => this.v.bana.block.find((b) => b.typ === 'mark' && Math.abs(y - b.topp) < 0.3 && Math.abs(x - b.x) <= b.b / 2 && Math.abs(z - b.z) <= b.d / 2 + ut);
     if (!paMarken || golv(0) || this.data.passager.some((p) => Math.abs(x - p.x) < p.b / 2 + 0.2 && z < p.fran && z > p.till && this.gar(p))) return null;

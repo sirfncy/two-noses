@@ -51,7 +51,7 @@ diffuseColor.rgb=skum;`, { huvud: KUDDAR });
 /** Lastporten. Kajen och allt utanför räknas därifrån. */
 const PORT = data.port.z;
 /** Var scenerna börjar, så att golvet kan byta mönster i skarven där det ändå är ett hopp. Mellan degmaskinen och kajen går chokladkanan. */
-const SKARV = { kontroll: -77.5, deg: -170, maskin: -301, kaj: PORT + 60 };
+const SKARV = { kontroll: -77.5, deg: -170, maskin: (data.deg.fran + data.deg.till) / 2, kaj: PORT + 60 };
 /** Här slutar lastkajen, i en karamellröd kant ut mot snön. */
 export const KAJKANT = PORT - 15;
 export const golvfarg = malatMaterial('fabriksgolv', `
@@ -79,7 +79,7 @@ float mjol=n3(vec3(p*.42,8.))*.7+n3(vec3(p*1.9,2.))*.3;
 f=mix(f,${glsl('#fffaf0')},smoothstep(.6,.68,mjol)*.8);
 }else if(vQ.z>${SKARV.kaj.toFixed(1)}){
 // Ringar runt degmaskinen.
-vec2 d=p-vec2(0.,-338.);float r=length(d)/1.9,n=floor(r),a=atan(d.y,d.x)/6.2831853*floor(6.2831*(n+.5)*.62+.5)*2.;
+vec2 d=p-vec2(${data.maskin.x.toFixed(1)},${data.maskin.z.toFixed(1)});float r=length(d)/1.9,n=floor(r),a=atan(d.y,d.x)/6.2831853*floor(6.2831*(n+.5)*.62+.5)*2.;
 vec2 q=abs(vec2(fract(r),fract(a))-.5);
 f=mix(${glsl('#fdf4e4')},${glsl('#f7bfca')},mod(n+floor(a),2.));
 f=mix(f,${glsl('#fffdf6')},max(smoothstep(.455,.485,q.x),smoothstep(.465,.49,q.y))*.75);
@@ -102,7 +102,7 @@ f=mix(f,mix(${glsl('#bcd6f5')},${glsl('#ffffff')},smoothstep(lagg+.005,lagg+.05,
 diffuseColor.rgb=f*(.95+.1*fint);`);
 /** Glasyrens färg på golven i varje scen, och kakan under. */
 const GLASYR = [['#ef6d84', '#ffb1bf'], ['#63cba6', '#b8ecd8'], ['#6b3f28', '#a8714c'], ['#ef6d84', '#ffb1bf'], ['#e23b4e', '#ff7f8c']] as const;
-const scenen = (z: number) => (z > -78 ? 0 : z > -170 ? 1 : z > -298 ? 2 : z > SKARV.kaj ? 3 : 4);
+const scenen = (z: number) => (z > -78 ? 0 : z > -170 ? 1 : z > SKARV.maskin ? 2 : z > SKARV.kaj ? 3 : 4);
 
 /** Så långt ner når glasyren mellan dropparna. */
 const RAND = 0.22;
@@ -211,7 +211,7 @@ export const golvhojd = (b: Bana, x: number, z: number) => b.block.find((q) => q
 export function hallen(vy: Varldsvy, b: Bana, pensel: Pensel) {
   const f = fabrik(vy.v), ytor: G[] = [], golv = b.block.filter((q) => q.typ === 'mark');
   // Där ett band eller en bro ansluter ligger glasyren platt.
-  const ansluter = [...f.data.band.flatMap((q) => [[q.x, q.fran[0], q.b], [q.x, q.till[0], q.b]]), [0, -214.9, 4.4], [0, -225, 4.4], [0, f.data.deg.fran, f.data.deg.b], [0, f.data.deg.till, f.data.deg.b], [0, f.data.snodd.matta.till, 4], [0, f.data.snodd.matta.fran, 4], [f.data.skopor.x, f.data.skopor.z, 2.6], [0, f.data.port.z, 30]];
+  const ansluter = [...f.data.band.flatMap((q) => [[q.x, q.fran[0], q.b], [q.x, q.till[0], q.b]]), [0, f.data.klibb.flod.fran, 30], [0, f.data.klibb.flod.till, 30], [0, f.data.deg.fran, f.data.deg.b], [0, f.data.deg.till, f.data.deg.b], [0, f.data.snodd.matta.till, 4], [0, f.data.snodd.matta.fran, 4], [f.data.skopor.x, f.data.skopor.z, 2.6], [0, f.data.port.z, 30]];
   const platt = (x: number, z: number) => ansluter.some(([ax, az, bred]) => Math.abs(z - az) < 0.8 && Math.abs(x - ax) < bred / 2 + 0.25);
   for (const q of golv) {
     const { stort, yta } = golvbit(q, platt);

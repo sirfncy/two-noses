@@ -192,6 +192,8 @@ export interface Bana {
   nasta?: { nr: string; namn: string };
   start: [number, number, number];
   bredd: number;
+  /** Golven slutar tvärt, som inomhus. Annars buktar markens kanter som en strand. */
+  raka?: boolean;
   /** Hur höga hoppen är och hur länge de varar, räknat i vanliga hopp. På månen är båda större. */
   tyngd?: { hojd: number; tid: number };
   zMin: number;
@@ -269,6 +271,7 @@ export function kant(z: number, x: number) {
 }
 /** Vilka av markens två kanter som buktar: inte den som döljs av ett annat stycke mark. */
 export function kanter(b: Bana, m: Block) {
+  if (b.raka) return { fram: false, bak: false };
   const mark = b.block.filter((q) => q.typ === 'mark' && q !== m);
   const fri = (z: number) => !mark.some((q) => q.topp >= m.topp && Math.abs(q.z - z) <= q.d / 2 + 0.01);
   return { fram: fri(m.z + m.d / 2), bak: fri(m.z - m.d / 2) };
