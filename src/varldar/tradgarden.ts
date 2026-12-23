@@ -1,7 +1,7 @@
 import { INST } from '../installningar';
 import { tomBana, type Godis, type Mal, type Moment } from '../regler/bana';
 import type { Varld } from '../regler/varld';
-import { blomvag, bo, BREDD, hack, HYLLA, hylla, knuffa, mark, over, rad, rundel, vid, type H } from './delar';
+import { blomvag, bo, BREDD, fyndkropp, hack, HYLLA, hylla, knuffa, mark, over, rad, rundel, vid, type H } from './delar';
 
 /**
  * Värld 1: Trädgården. Den ena öppnar, den andra håller kvar.
@@ -13,6 +13,9 @@ const TRAPPA = { z: -154.5, lag: -5.4, kruka: -8, hog: -10.9 };
 const SNIGEL = { x: 0, z: -62, plats: [0, -67.95] as [number, number], topp: 1.1 }, MUR = { topp: 2.15, fram: -69.4, bak: -70.8, slut: -74.4 };
 /** Stentornet i slutet, och gungbrädan som kastar upp en hund på det. */
 const TORN = { x: 12.3, z: -322, topp: 3.2 }, GUNGA = { id: 'gunga', x: 7.2, z: TORN.z, l: 2.5, b: 1.5, hojd: 0.62, sida: 1, till: [TORN.x, TORN.topp, TORN.z] as [number, number, number] } as const;
+/** Där husses handske ligger. */
+const HANDSKEN = { x: 0, z: -330 };
+
 // ---------- Godis: 25 per scen, 13 + 9 + 3 (synliga, omväg, gömda) eller nära det ----------
 // Ordningen får inte ändras: sparningen pekar ut godiset med dess nummer.
 const godis: Godis[] = [
@@ -226,6 +229,6 @@ export const tradgarden = tomBana({
     { x: 0, y: 0, z: 3, scen: 0 }, { x: 2.5, y: 0, z: -26, scen: 0 }, { x: 2.5, y: 0, z: -53, scen: 0 }, { x: -2.5, y: 0, z: -91, scen: 1 }, { x: 2.5, y: 0, z: -139, scen: 2 }, { x: 2.5, y: 0, z: -319, scen: 3 },
   ],
   hyss: [{ typ: 'svamp', x: -6, z: -7, r: 1.2 }, { typ: 'pol', x: -9, z: -1.5, r: 2.2 }, { typ: 'groda', x: 7.8, z: -91.6, r: 1 }, { typ: 'svamp', x: 10.3, z: -103.8, r: 1.2 }, { typ: 'pol', x: 7, z: -151.5, r: 2.4 }, { typ: 'groda', x: -7, z: -321, r: 1 }, { typ: 'svamp', ...SVAMP, r: 1.5, hopp: [2.4, 6.2] }],
-  sak: { x: 0, z: -330 }, staket: -340.8,
+  sak: HANDSKEN, runda: [...fyndkropp('handske', HANDSKEN), { x: 6.5, z: -90.4, r: 0.66, h: 0.5, typ: 'kropp' }, { x: -2.4, z: -76.4, r: 0.26, h: 1.3, typ: 'kropp' }], staket: -340.8,
   moment,
 });
