@@ -110,6 +110,23 @@ test.each([0, 1, 2, 3])('slumpade tryck kan aldrig låsa något (från vattensk�
   }
   expect(fel).toEqual([]);
 }, 60000);
+test('släpper den stora taget mitt i en sving landar den lilla mjukt, kommer upp och kommer över', async () => {
+  const utfall: unknown[] = [], efter = [0.2, 0.4, 0.6, 0.7];
+  // Svingen över varje klyfta i den första scenen: det som redan är löst och var den lilla ska landa. Den stora släpper olika sent.
+  for (const [losta, x, y] of [[[], 5.6, 4], [['snobron', 'slungan'], 6, 5.2]] as [string[], number, number][]) for (const e of efter) {
+    const v = await skapa(vidSkal(0, losta)), k = [new Kompis(true), new Kompis(true)], h = v.hundar[0];
+    let iLuften = 0, mjukt = 0, over = false;
+    for (let n = 0; n < 40 / INST.steg && !over; n++) {
+      const s = ([0, 1] as const).map((q) => k[q].las(v, q));
+      if (h.ombord === 'repet') iLuften += INST.steg;
+      v.steg([s[0], iLuften > e && !mjukt ? { ...s[1], hallerFormaga: false, formaga: 0 } : s[1]]);
+      mjukt += v.handelser.splice(0).filter((q) => q.typ === 'fjall:mjukt' && q.hund === 0).length;
+      over = mjukt > 0 && h.paMarken && !h.ombord && h.x > x - 1.5 && Math.abs(h.y - y) < 0.6;
+    }
+    utfall.push({ x, e, mjukt, over });
+  }
+  expect(utfall).toEqual([5.6, 6].flatMap((x) => efter.map((e) => ({ x, e, mjukt: 1, over: true }))));
+}, 30000);
 test('i blåsten kommer den lilla bara fram i lä, och den stora blir en snögubbe tills någon skäller', async () => {
   const N = INST.fjall.blast, { yta: [, , z0, z1], y } = FJALL.blast, fram: Styrning = { ...STILLA, z: -1 };
   /** Den lilla och den stora på var sin plats, och en funktion som spelar en stund och säger vad som hände. */

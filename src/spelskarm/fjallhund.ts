@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import type { Fjallet } from '../regler/fjallet';
 import { SNO } from './fjallfarg';
-import { istapp } from './fjallvaxt';
+import { istapp, mjukhojd } from './fjallvaxt';
 import { boll, BRUS, dimma, glsl, ihop, malat, pa } from './former';
 import type { Hund } from './hund';
 import { isen } from './repvy';
@@ -136,18 +136,63 @@ class Snopals {
   }
 }
 
+/** Ett avtryck av en hel hund, för den som landar på magen i den mjuka snön. Nätet läggs om efter marken varje gång. */
+class Hundspar {
+  readonly m: THREE.Mesh;
+  private fodd = -99;
+  private syns = { value: 0 };
+  constructor() {
+    const g = new THREE.PlaneGeometry(2, 2, 14, 14);
+    g.setAttribute('led', g.attributes.position.clone());
+    this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { syns: this.syns, df: dimma.farg, dn: dimma.nara, dl: dimma.langt },
+      vertexShader: 'attribute vec3 led;varying vec2 vP;varying float vZ;void main(){vP=led.xy;vec4 m=modelViewMatrix*vec4(position,1.);vZ=-m.z;gl_Position=projectionMatrix*m;}',
+      // Kropp, huvud, nos, öron, fyra ben som spretar och en svans.
+      fragmentShader: `uniform vec3 df;uniform float dn,dl,syns;varying vec2 vP;varying float vZ;
+float e(vec2 p,vec2 c,vec2 r,float v){p-=c;float s=sin(v),k=cos(v);p=vec2(k*p.x+s*p.y,k*p.y-s*p.x)/r;return (length(p)-1.)*min(r.x,r.y);}
+float mi(float a,float b){float h=max(.08-abs(a-b),0.)/.08;return min(a,b)-h*h*.02;}
+void main(){vec2 p=vP,q=vec2(abs(p.x),p.y);float d=mi(e(p,vec2(0.,-.2),vec2(.31,.4),0.),e(p,vec2(0.,.4),vec2(.27,.25),0.));
+d=mi(d,e(p,vec2(0.,.68),vec2(.12,.13),0.));d=mi(d,e(q,vec2(.3,.42),vec2(.1,.2),.42));d=mi(d,e(q,vec2(.36,.03),vec2(.22,.115),.35));d=mi(d,e(q,vec2(.33,-.5),vec2(.2,.125),-.5));d=mi(d,e(p,vec2(.08,-.74),vec2(.06,.2),.35));
+float inne=1.-smoothstep(-.015,.025,d),vall=(1.-smoothstep(0.,.13,d))*(1.-inne);
+vec3 f=mix(vec3(1.),mix(${glsl('#5f86cc')},${glsl('#8fb0e4')},smoothstep(-.02,-.17,d)*.6+smoothstep(-.6,.6,-p.y)*.4),inne);f=mix(f,df,smoothstep(dn,dl,vZ)*.8);
+gl_FragColor=vec4(f,(inne*.8+vall*.55)*syns);
+#include <colorspace_fragment>
+}`,
+    }));
+    this.m.frustumCulled = this.m.visible = false;
+  }
+  satt(h: { x: number; z: number; vinkel: number }, storlek: number, hojd: (x: number, z: number) => number, t: number) {
+    const { position: p, led } = this.m.geometry.attributes, s = Math.sin(h.vinkel), c = Math.cos(h.vinkel);
+    for (let i = 0; i < p.count; i++) { const a = led.getX(i) * storlek, b = led.getY(i) * storlek, x = h.x - a * c + b * s, z = h.z + a * s + b * c; p.setXYZ(i, x, hojd(x, z) + 0.035, z); }
+    p.needsUpdate = true;
+    this.fodd = t;
+  }
+  rita(t: number) {
+    this.syns.value = klam((this.fodd + 20 - t) / 8) * klam((t - this.fodd) / 0.1);
+    this.m.visible = this.syns.value > 0;
+  }
+}
+
 type Typ = '' | 'blasten' | 'repet' | 'lyfts' | 'kana' | 'moln' | 'slungan' | 'slade' | 'halsduken';
 /** Hundarnas egna ställningar på fjället, tassavtrycken efter dem, andedräkten i kylan och snön som blir liggande på nosen. */
 export class Fjallhundar {
   readonly rok = new Snorok();
   private spar = new Tasspar();
+  private magar = [new Hundspar(), new Hundspar()];
+  private nu = 0;
   private f: Fjallet;
   private lage: { typ: Typ; w: number; gick: number; sida: number; fore: THREE.Vector3; anda: number; sno: number; full: number; mossa: THREE.Object3D | null; pals: Snopals | null; tapp: number; horn: THREE.Object3D | null }[];
 
   constructor(private vy: Varldsvy, private yta: (x: number, z: number) => number) {
     this.f = vy.v.egna as Fjallet;
     this.lage = vy.v.hundar.map((_, i) => ({ typ: '', w: 0, gick: 0, sida: 1, fore: new V3(), anda: 1 + i * 1.1, sno: 0, full: 1.9, mossa: null, pals: null, tapp: 0, horn: null }));
-    vy.rot.add(this.rok.m, this.spar.m);
+    vy.rot.add(this.rok.m, this.spar.m, ...this.magar.map((q) => q.m));
+  }
+  /** Rakt ner i den mjuka snön. Hela hunden lämnar ett avtryck och får en mössa av snö. */
+  mjukt(i: number) {
+    const h = this.vy.v.hundar[i];
+    this.magar[i].satt(h, this.vy.v.typer[i].kropp.radie * 3.1, (x, z) => this.yta(x, z) + mjukhojd(x, z), this.nu);
+    this.snoa(i);
   }
   /** Hunden får snö över sig och skakar av sig den efter en stund. */
   snoa(i: number, kvar = 1.9) {
@@ -311,7 +356,9 @@ export class Fjallhundar {
         for (let k = 0; k < 3; k++) this.rok.puff(p.clone().addScaledVector(fram, k * 0.07), [fram.x * (0.5 + k * 0.2) + h.vx * 0.5, 0.24 + k * 0.05, fram.z * (0.5 + k * 0.2) + h.vz * 0.5], 0.09 + k * 0.03, 0.9 + k * 0.15, 0.42, 2.6);
       }
     });
+    this.nu = t;
     this.spar.rita(t);
+    for (const q of this.magar) q.rita(t);
     this.rok.steg(dt);
   }
   /** Snön på huvudet, tills hunden skakar av sig den. */

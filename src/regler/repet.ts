@@ -40,6 +40,8 @@ export class Repet {
   private dit = 1;
   private spak: readonly [Styrning, Styrning] | null = null;
   private fran: P3 = [0, 0, 0];
+  /** Höjden där någon tappade taget, tills den har landat i den mjuka snön. */
+  readonly faller: (number | null)[] = [null, null];
 
   constructor(private v: Varld, private bygg: Byggare, readonly platser: Repplats[], private skutt: Skuttare) {}
 
@@ -88,6 +90,7 @@ export class Repet {
       const f = this.fart * this.langd;
       Object.assign(h, { ombord: '', vx: Math.cos(this.vinkel) * f * this.dit, vy: Math.sin(this.vinkel) * f, vz: 0 });
       this.gor = 'vila';
+      this.faller[i] = h.y;
       this.bygg.hand('fjall:slapp', h.x, h.y, h.z, i);
       return false;
     }
@@ -151,6 +154,7 @@ export class Repet {
     this.bygg.slapp(i);
     this.gor = 'vila';
     this.hissad = this.spant = 0;
+    this.faller[i] = h.y;
     this.bygg.hand('fjall:slapp', h.x, h.y, h.z, i);
   }
 
@@ -164,6 +168,12 @@ export class Repet {
   /** Efter att båda har rört sig: spänn repet, känn efter vad det kan göra och dra. */
   steg(styr: readonly [Styrning, Styrning]) {
     this.spak = styr;
+    this.v.hundar.forEach((h, i) => {
+      const fran = this.faller[i];
+      if (fran === null || !(h.paMarken || h.ombord)) return;
+      this.faller[i] = null;
+      if (h.paMarken && fran - h.y > 0.9) this.bygg.hand('fjall:mjukt', h.x, h.y, h.z, i);
+    });
     const liten = this.v.med('skall'), stor = (1 - liten) as 0 | 1, jag = this.v.hundar[liten], ankare = this.v.hundar[stor];
     if (this.gor === 'sving') return void (this.spant = 1);
     const p = this.platser.find((q) => q.id === ankare.fast) ?? null;

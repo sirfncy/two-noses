@@ -5,7 +5,7 @@ import type { Repplats } from '../regler/repet';
 import { HOJD, KROKAR } from '../varldar/norrskensfjallet';
 import { IS, isfargen, KONTUR, SNO } from './fjallfarg';
 import type { Kallpensel } from './fjall';
-import { driva, gran, klump, svarva } from './fjallvaxt';
+import { driva, gran, klump, svarva, MJUKA } from './fjallvaxt';
 import { boll, cyl, farga, hud, ihop, kantad, kontur, konturform, pa, ring, sak } from './former';
 import type { Hund } from './hund';
 import { klotfalt, nat, type Falt, type P3 } from './mjuk';
@@ -168,7 +168,7 @@ export class Repvy {
     const bark = farga(new THREE.TubeGeometry(stam, 22, 0.15, 9), (x, y, z) => (Math.sin(Math.hypot(x - gx, y - T, z - gz) * 7) > 0.72 ? '#5a3b33' : '#7d5340'));
     kall.lagg(gz + 2, bojd(gran(4.9, 6, 4)[0], stam, L - 4.7, 0.74), bark.toNonIndexed().deleteAttribute('uv'), pa(driva(1.3, 0.5, 1.1, 5), gx, T, gz), pa(klump(0.6, 0.5, 0.5, 8), gx + 0.7, T + 0.1, gz - 1));
     // Mjuka drivor i botten av klyftorna, där den som missar landar.
-    for (const [x, z, b, h, d, n] of [[1.4, -25.2, 2.6, 0.24, 2, 1], [-0.6, -29.8, 2, 0.3, 1.6, 2], [3.2, -20.4, 1.7, 0.26, 1.3, 3], [2.2, -70.6, 2.2, 0.22, 1.8, 4], [10.4, -66, 2, 0.4, 1.7, 5], [-11.5, -31.4, 1.8, 0.5, 1.3, 6]]) kall.lagg(z, pa(driva(b, h, d, n + 20), x, 0, z));
+    for (const [x, z, b, h, d, n] of MJUKA) kall.lagg(z, pa(driva(b, h, d, n + 20), x, 0, z));
   }
 
   /** Körs när hundarna har fått sina ställningar, så att repet slutar precis i bältet. */

@@ -21,6 +21,8 @@ const BYTE = { spelet: 1.9, vaggen: 1.9, kanten: 1.3, aker: 1, hoppar: 1.25, top
 type Namn = keyof typeof BYTE;
 /** Så långt framför kameran ligger punkten den tittar på när två lägen blandas. */
 const BLICK = 20;
+/** Klyftorna man kan ramla ner i: den främre och den bakre kanten, i z. */
+const KLYFTOR = [[-17, -33.5], [-64, -73.2]];
 
 /**
  * Byter mellan två kameror utan ryck. Den nya börjar gälla på en gång, men skillnaden mellan dem, och skillnaden i fart, läggs på och tonar ut till noll.
@@ -90,6 +92,9 @@ export class Fjallkamera {
       const bort = (15.5 + Math.max(0, isar - 5) * 0.8) * smal, lugn = S.lage === 'landar' ? 3 : 2.2;
       return { namn: 'toppen', lage: [x * 0.7, S.d.slut[1] + 4.5, z + bort], mal: [x * 0.85, S.d.slut[1] + 2.9, z - 4], f: lugn, vikt: 1 };
     }
+    // Den som har ramlat ner i någon av klyftorna syns hela vägen upp igen, fast kanten är hög.
+    const { rep } = v.egna as Fjallet, nere = v.hundar.find((h, i) => !h.ombord && (h.y < 3.2 || rep.faller[i] !== null) && h.y < 5 && KLYFTOR.some(([fram, bak]) => h.z < fram && h.z > bak));
+    if (nere) return { namn: 'gropen', lage: [mot(x, nere.x, 0.5) * 0.85, 17.5 + isar * 0.3, nere.z + (10.5 + isar * 0.25) * smal], mal: [mot(x, nere.x, 0.5) * 0.92, 2, nere.z - 1.6], f: 2.6, vikt: 1 };
     // Vid isväggen backar kameran, så att man ser både golvet, hyllan och kanten högst upp.
     const kvar = this.namn === 'vaggen' ? 1.2 : 0;
     if (z < -61 + kvar && z > -76.4 - kvar && Math.min(a.y, o.y) < 9.6 + kvar * 0.3) {

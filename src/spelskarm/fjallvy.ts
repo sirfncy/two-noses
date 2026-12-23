@@ -64,6 +64,7 @@ export const fjallvy: Kapitelvy = {
   handelse(vy, h) {
     if (h.typ === 'skall') skallsken.value.set(h.x, h.z, 0, h.y);
     if (h.typ === 'fjall:snohund' && h.hund !== undefined) hundarna.snoa(h.hund);
+    if (h.typ === 'fjall:mjukt' && h.hund !== undefined) hundarna.mjukt(h.hund);
     if (vy.varld) fjallljud(vy.varld, h);
     if (vy.varld) for (const q of [sno, isar, skenet, slade, toppen, drivan, blasten]) q.handelse(h);
     if (h.typ === 'fjall:propp') vy.stot(1.5);
