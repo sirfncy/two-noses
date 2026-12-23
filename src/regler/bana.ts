@@ -172,6 +172,8 @@ export interface Moment {
   extra?: boolean;
   /** Datorns hund börjar genast, utan att vänta in spelaren. För det som bara följer på något spelaren nyss gjorde. */
   direkt?: boolean;
+  /** Den här hunden har hamnat på fel sida om något och kan inte ta sig tillbaka själv, till exempel efter ett hopp från vännens huvud. Då hämtar en bubbla den till vännen. */
+  fel?: (v: Varld, hund: 0 | 1) => boolean;
   /** Så nära spelaren måste vara för att datorns hund ska börja, i meter. Större där hundarna är på olika platser och hjälper varandra på avstånd. */
   nara?: number;
 }

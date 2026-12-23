@@ -69,16 +69,26 @@ const moment: Moment[] = [
   maskinen('traktorn', 0, -3, -14.4),
   (() => {
     // Var och en gräver från sitt håll, och den som är klar väntar bredvid.
-    const grav = (sida: -1 | 1) => (v: Varld, i: 0 | 1): Mal => ({ x: HOGEN[0] + sida * 2.15, z: HOGEN[1], ...(v.maskin('traktorn').propp[i] ? { gor: 'skall' as const, nara: 0.4 } : {}) });
+    const grav = (sida: -1 | 1) => (v: Varld, i: 0 | 1): Mal => {
+      if (!v.maskin('traktorn').propp[i]) return { x: HOGEN[0] + sida * 2.15, z: HOGEN[1] };
+      // Når den högen redan räcker det, för traktorn kan stå precis bredvid.
+      const h = v.hundar[i], nar = Math.abs(h.x - HOGEN[0] - sida * 1.9) < 0.8 && v.handling(i).typ === 'grav';
+      return { x: nar ? h.x : HOGEN[0] + sida * 2.15, z: nar ? h.z : HOGEN[1], gor: 'skall', nara: 0.4 };
+    };
     return { id: 'jordhogen', scen: 0, x: HOGEN[0], z: HOGEN[1], direkt: true, klar: (v: Varld) => v.maskin('traktorn').klar && !v.maskin('traktorn').proppad, skall: grav(-1), klibb: grav(1) };
   })(),
   (() => {
     // Vattnet hinner lyfta flotten medan de går dit.
-    const pa = (sida: number) => (v: Varld): Mal => (v.maskin('traktorn').dike >= 1 ? { x: -3 + sida, z: -66.5 } : { x: -3 + sida, z: -52 });
+    // Först fram till bron, sedan över. Rakt på från sidan är det vatten emellan.
+    const pa = (sida: number) => (v: Varld, i: 0 | 1): Mal => (v.maskin('traktorn').dike < 1 || (v.hundar[i].z > -54.6 && Math.abs(v.hundar[i].x + 3) > 1) ? { x: -3 + sida, z: -52.6, nara: 0.4 } : { x: -3 + sida, z: -66.5 });
     return { id: 'flotten', scen: 0, x: -3, z: -54, direkt: true, klar: (v: Varld) => over(v, -64.8), skall: pa(-0.55), klibb: pa(0.55) };
   })(),
   maskinen('lastaren', 1, -4, -80),
-  { id: 'grusbron', scen: 1, z: -108, direkt: true, klar: (v) => over(v, -116.6), skall: () => ({ x: -1, z: -118.5 }), klibb: () => ({ x: 1, z: -118.5 }) },
+  (() => {
+    // Bron är smalare än stranden: gå till den först, sedan över.
+    const pa = (sida: number) => (v: Varld, i: 0 | 1): Mal => (v.hundar[i].z > -108.9 && Math.abs(v.hundar[i].x) > 3.4 ? { x: sida * 2.2, z: -106.6, nara: 0.5 } : { x: sida, z: -118.5 });
+    return { id: 'grusbron', scen: 1, z: -108, direkt: true, klar: (v: Varld) => over(v, -116.6), skall: pa(-1), klibb: pa(1) };
+  })(),
   valla('faren', 2, 3, -137.7),
   maskinen('gravaren', 2, -2, -164),
   grind('grinden', 2, 0, VALL.hal, VALL.z, VALL.djup),
