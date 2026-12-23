@@ -34,18 +34,18 @@ export function skenet(farg: string, s: number) {
 
 /**
  * Ett musselskal med räfflor från gångjärnet, som ligger i origo med gapet mot +z. Längden är 2 r.
- * upp = 1 är locket och -1 är den undre halvan. Skalet är tjockt, så att insidan också syns.
+ * upp = 1 är locket och -1 är den undre halvan. Skalet är tjockt, så att insidan också syns, och det buktar ner till gångjärnet runt hela baksidan, så att det är helt när det står öppet.
  */
 function skalhalva(r: number, upp: 1 | -1, hojd: number, rafflor: number, djup: number, ute: (f: number, rho: number) => string, inne: string, [runt, ut] = [22, 7]): G {
   const punkt = (f: number, rho: number, in_: number): P3 => {
-    const R = 2 * r * cos(f) ** 0.8, kam = cos(f * rafflor), d = rho * R * (1 + 0.045 * kam * rho), h = hojd * sin(P * Math.min(1, 0.06 + rho * 0.94) ** 0.62) ** 0.8;
-    return [sin(f) * d * 1.12 * (1 - in_ * 0.05), upp * Math.max(0, h * (1 - in_ * 0.16) + kam * djup * Math.sqrt(rho) - in_ * 0.05) + (rho > 0.99 ? upp * djup * kam * 0.6 : 0), cos(f) * d * (1 - in_ * 0.03)];
+    const R = 2 * r * cos(f) ** 0.8, kam = cos(f * rafflor), d = rho * R * (1 + 0.045 * kam * rho), bak = Math.sqrt(Math.max(0, 1 - (Math.abs(f) / 1.31) ** 4)), h = hojd * sin(P * Math.min(1, rho) ** 0.56) ** 0.8;
+    return [sin(f) * d * 1.12 * (1 - in_ * 0.05), upp * Math.max(0, (h * (1 - in_ * 0.16) + kam * djup * Math.sqrt(rho)) * bak - in_ * 0.05) + (rho > 0.99 ? upp * djup * kam * 0.6 : 0), cos(f) * d * (1 - in_ * 0.03)];
   };
   const rader: P3[][] = Array.from({ length: runt + 1 }, (_, i) => {
     const f = (0.5 - i / runt) * 2.62 * upp;
-    return [...Array.from({ length: ut + 1 }, (_, k) => punkt(f, k / ut, 0)), ...Array.from({ length: ut - 1 }, (_, k) => punkt(f, 0.985 - (k / (ut - 2)) * 0.9, 1))];
+    return [...Array.from({ length: ut + 1 }, (_, k) => punkt(f, k / ut, 0)), ...Array.from({ length: ut }, (_, k) => punkt(f, 0.985 * (1 - k / (ut - 1)), 1))];
   });
-  const g = hud(rader, false, false), p = g.attributes.position, c = new Map<string, THREE.Color>(), farg = (f: string) => c.get(f) ?? (c.set(f, new THREE.Color(f)), c.get(f)!), a = new Float32Array(p.count * 3), n = 2 * ut;
+  const g = hud(rader, false, false), p = g.attributes.position, c = new Map<string, THREE.Color>(), farg = (f: string) => c.get(f) ?? (c.set(f, new THREE.Color(f)), c.get(f)!), a = new Float32Array(p.count * 3), n = 2 * ut + 1;
   for (let i = 0; i < p.count; i++) {
     const rad = Math.floor(i / n), k = i % n, f = (rad / runt - 0.5) * 2.62;
     farg(k <= ut ? ute(f, k / ut) : inne).toArray(a, i * 3);

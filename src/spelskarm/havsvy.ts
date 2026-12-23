@@ -155,6 +155,7 @@ export const havsvy: Kapitelvy = {
     fonster.bilden.value.set(innerWidth * s, innerHeight * s);
     kam.updateMatrixWorld();
     const djup = -p.clone().applyMatrix4(kam.matrixWorldInverse).z;
+    fonster.mitt.value = p.z;
     p.project(kam);
     fonster.ruta.value.set((p.x * 0.5 + 0.5) * innerWidth * s, (p.y * 0.5 + 0.5) * innerHeight * s, innerHeight * s * 0.42, innerHeight * s * 0.36);
     const snitt = q.fard?.snitt ?? 0;
