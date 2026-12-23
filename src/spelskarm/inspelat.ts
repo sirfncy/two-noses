@@ -34,7 +34,7 @@ export const VARV: Record<string, number> = {
 }, KANT = 0.12;
 /** Ljud som bara hörs i ett kapitel, eller i scenen före det. De hämtas först när det kapitlet byggs, så att spelet startar lika fort hur många kapitel det än har. */
 export const KAPITLETS: Record<string, string[]> = {
-  skog: ['uggla', 'vingar', 'snark', 'eko'],
+  skog: ['uggla', 'vingar', 'snark', 'eko', 'vagor', 'mas'],
   hav: ['ekolod', 'plums-liten', 'tass-sand', 'mas', 'vagor', 'val'],
   fabrik: ['band', 'press', 'hicka', 'rap', 'kex', 'skaka', 'anga', 'ding', 'kugg'],
   fjall: ['tass-sno', 'slade', 'is-knak', 'is-klirr', 'snoras', 'rep-knak', 'bjallror'],
