@@ -313,10 +313,10 @@ test('vagnen rullar ut igen om ingen håller i den, och går att knuffa tillbaka
   }
 });
 test('ett handtag för två: den som hoppar ensam kommer mjukt tillbaka, och inom en sekund går dörren upp', async () => {
-  const uppe = () => skapa(vidSkal(5, [...lostaFore(kontoret, 5), 'parmarna', 'bockerna', 'overst'])), [hx, hz] = [SISTA.handtag.x, SISTA.handtag.z], topp = TRAPPAN[5].topp;
+  const uppe = () => skapa(vidSkal(5, [...lostaFore(kontoret, 5), 'parmarna', 'bockerna', 'overst', 'laset'])), [hx, hz] = [SISTA.handtag.x, SISTA.handtag.z], topp = TRAPPAN[5].topp;
   for (const i of HUND) {
     const v = await uppe();
-    stall(v, i ? 0 : 1, hx - 2, TRAPPAN[5].z + 1, topp);
+    stall(v, i ? 0 : 1, hx - 1.4, TRAPPAN[5].z + 1, topp);
     stall(v, i, hx, SISTA.handtag.z, SISTA.handtag.y);
     for (let t = 0; t < 3; t += DT) v.steg([STILLA, STILLA]);
     expect({ i, klar: v.klar, uppe: Math.abs(v.hundar[i].y - topp) < 0.1 }).toEqual({ i, klar: false, uppe: true });

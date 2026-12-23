@@ -91,13 +91,15 @@ function flygkameran(f: Flygturen) {
   return { x: x + (klam(x, rx - 1.7, rx + 1.7) - x) * inne, y: fy, z: fz, hojd: (y - fy) / a, titt: 0.35, bort };
 }
 export function kameran(v: Varld) {
-  const { hiss: H, final: F, flyg, vikning } = kontoret(v);
+  const { hiss: H, final: F, flyg, vikning, las } = kontoret(v);
   if (flyg.fas === 'flyger' || flyg.fas === 'dyker' || flyg.fas === 'fast') return flygkameran(flyg);
   // Lite högre upp när de viker, så att hela strecket syns, och när fläkten rullar fram bakom planet.
   if (flyg.fas === 'andas') return { x: 0, z: -200.2, hojd: 0.92, titt: -0.3, bort: 1.6 };
   if (vikning.ligger || (vikning.klar && !flyg.klar && v.hundar.every((h) => h.z < -192))) return { hojd: 0.86, titt: 0, bort: 0.4 };
   // I hissen: lågt bakom hundarna, med blicken ut genom glaset. När våningen kommer ner går den tillbaka.
   if (H.aker) return H.tid < 19.6 ? { x: Math.sin(H.tid * 0.24) * 0.9, y: 0, z: HISS.z, hojd: 0.27, titt: 1.2, bort: -1.5 } : { x: 0, y: 0, z: HISS.z };
+  // Vid låset: lågt och rakt framifrån, så att hela urverket syns ovanför den stora.
+  if (las.inne || (las.del === 0 && v.hundar.every((h) => h.y > 6))) return { x: 0.1, y: 6.3, z: -461.4, hojd: 0.26, titt: 2.45, bort: -1.25 };
   const m = laget(v);
   // Medan böckerna ska ner från den höga hyllan tittar den uppåt och lite åt höger.
   const upp = F.vagn.inne && F.bocker < 0;

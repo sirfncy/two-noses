@@ -27,17 +27,18 @@ const TAVLOR: [Teckning, sida: 1 | -1, z: number][] = [['tradgard', -1, -344], [
 export interface Dorrbild { blad: THREE.Group; handtag: THREE.Group; golvljus: { styrka: { value: number }; oppen: { value: number } }; springa: THREE.Mesh }
 export const dorrbild: { nu: Dorrbild | null } = { nu: null };
 
-/** Själva dörrbladet, 7,8 brett och 14,8 högt: fyra speglar, sparkplåt, gångjärn av mässing och en teckning i barnets höjd. */
+/** Själva dörrbladet, 7,8 brett och 14,8 högt: speglar, sparkplåt, gångjärn av mässing och en teckning i barnets höjd. Låskistan sitter utanpå, se `lasvy.ts`. */
 export function dorrblad(): G {
   const b = D.b - 0.12, h = D.h - 0.45, y0 = 0.38, ljus = '#c87a4c', mork = '#96512f', del: G[] = [pa(lada(b, h, 0.5, TRA, 0.12), D.b / 2, y0 + h / 2, 0)];
-  for (const s of [-1, 1]) for (const [y, hh] of [[3.75, 4.7], [11.2, 4.9]] as const) for (const fram of [1, -1]) {
+  // Speglarna. På framsidan sitter låskistan mitt på dörren, så där är de övre låga.
+  for (const s of [-1, 1]) for (const [y, hh, fram] of [[3.75, 4.7, 1], [3.75, 4.7, -1], [13.72, 1.5, 1], [11.2, 4.9, -1]] as const) {
     const x = D.b / 2 + s * 1.78;
     del.push(pa(lada(3, hh, 0.12, mork, 0.05), x, y, fram * 0.26), pa(lada(2.62, hh - 0.38, 0.2, ljus, 0.12), x, y, fram * 0.27), pa(lada(2.1, hh - 0.95, 0.12, TRA, 0.1), x, y, fram * 0.36));
   }
   del.push(pa(lada(b - 0.5, 0.78, 0.08, '#e9b44c', 0.04), D.b / 2, 0.92, 0.27));
   for (const y of [2, 7.4, 12.8]) del.push(pa(cyl(0.17, 0.17, 1.1, '#e9b44c', 14), 0.03, y, 0.3), pa(boll(0.19, '#e9b44c', 10), 0.03, y + 0.6, 0.3), pa(boll(0.19, '#e9b44c', 10), 0.03, y - 0.6, 0.3));
-  // Skylten runt nyckelhålet, under handtaget.
-  del.push(pa(lada(0.86, 2.5, 0.1, '#e9b44c', 0.12), FASTE.x - HANGE.x, 6.6, 0.3), pa(cyl(0.13, 0.13, 0.06, '#fff3c0', 14), FASTE.x - HANGE.x, 5.95, 0.35, [P / 2, 0, 0]), pa(brada(0.13, 0.36, 0.06, '#fff3c0'), FASTE.x - HANGE.x, 5.74, 0.35));
+  // Skylten bakom handtaget.
+  del.push(pa(lada(1.3, 1.5, 0.1, '#e9b44c', 0.12), FASTE.x - HANGE.x - 0.1, FASTE.y - 0.02, 0.3));
   return ihop(del);
 }
 /** Handtaget, med fästet i origo: en bred rund spak av mässing med ett blått och ett gult band, ett för var och en. */
@@ -113,7 +114,9 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
   spak.position.set(FASTE.x - HANGE.x, FASTE.y, 0);
   hela.add(blad, familj, spak);
   hela.position.set(HANGE.x, 0, HANGE.z);
-  for (const [x, vem] of [[H.x - 1.05, 'skall'], [H.x + 1.05, 'klibb']] as const) { const m = new THREE.Mesh(tassmarke(vem, 1.05), malat); m.position.set(x - FASTE.x, 0.29, H.z - D.z); spak.add(m); }
+  // Märkena där de ska stå syns först när låset har gått upp.
+  const marken: THREE.Mesh[] = [];
+  for (const [x, vem] of [[H.x - 1.05, 'skall'], [H.x + 1.05, 'klibb']] as const) { const m = new THREE.Mesh(tassmarke(vem, 1.05), malat); m.position.set(x - FASTE.x, 0.29, H.z - D.z); spak.add(m); marken.push(m); }
   vy.rot.add(hela);
   vy.bitar.push({ g: hela, z: D.z, d: 14 });
   // Springan under dörren lyser, och golvet framför.
@@ -127,7 +130,7 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
   const pilar = (['skall', 'klibb'] as const).map((vem, i) => { const p = new Visare(vem); p.g.position.set(H.x + (i ? 1.05 : -1.05), H.y + 2.6, H.z + 0.4); vy.rot.add(p.g); return p; });
 
   // ---------- Lamporna, teckningarna och det som står längs väggarna ----------
-  const ANTAL = LAMPOR.length * 2, arm = manga(vy, ihop([pa(cyl(0.42, 0.42, 0.12, '#e9b44c', 18), 0.42, 0, 0, [0, 0, P / 2]), pa(piller(0.075, 0.6, '#e9b44c'), 0.05, -0.05, 0, [0, 0, P / 2 - 0.3]), pa(svarv([[0.6, 0], [0.63, 0.05], [0.5, 0.42], [0.36, 0.86], [0.3, 0.9], [0, 0.9]], (_x, y) => (y < 0.1 ? '#e9b44c' : '#ffefc4'), 24), -0.42, -0.3, 0)]), ANTAL, 0.045);
+  const ANTAL = LAMPOR.length * 2 + 2, arm = manga(vy, ihop([pa(cyl(0.42, 0.42, 0.12, '#e9b44c', 18), 0.42, 0, 0, [0, 0, P / 2]), pa(piller(0.075, 0.6, '#e9b44c'), 0.05, -0.05, 0, [0, 0, P / 2 - 0.3]), pa(svarv([[0.6, 0], [0.63, 0.05], [0.5, 0.42], [0.36, 0.86], [0.3, 0.9], [0, 0.9]], (_x, y) => (y < 0.1 ? '#e9b44c' : '#ffefc4'), 24), -0.42, -0.3, 0)]), ANTAL, 0.045);
   const lykta = new THREE.InstancedMesh(farga(new THREE.SphereGeometry(0.3, 16, 12), '#ffffff'), new THREE.MeshBasicMaterial({ vertexColors: true }), ANTAL), ljus = flackar(ANTAL * 3), grupp = new THREE.Group();
   arm.m.castShadow = false;
   for (const m of [arm.m, arm.k, lykta]) m.frustumCulled = false;
@@ -146,6 +149,15 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
     o.rotation.set(0, P / 2, 0); o.scale.set(9, 11, 1); o.position.set(s * 13.58, LY - 0.6, z); o.updateMatrix(); ljus.m.setMatrixAt(nr * 3 + 1, o.matrix);
     o.rotation.set(-P / 2, 0, 0); o.scale.set(10, 9, 1); o.position.set(s * 11, 0.04, z); o.updateMatrix(); ljus.m.setMatrixAt(nr * 3 + 2, o.matrix);
   }));
+  // Två stora på kortväggen, högt upp på var sin sida om dörren. De lyser när det är låsets tur.
+  [-1, 1].forEach((s, j) => {
+    const nr = LAMPOR.length * 2 + j, x = s * 6.45, y = 9.3, z = D.z - 0.02;
+    o.scale.setScalar(1.7); o.position.set(x, y, z + 0.78); o.rotation.set(0, P / 2, 0); o.updateMatrix(); arm.m.setMatrixAt(nr, o.matrix);
+    o.position.set(x, y - 0.56, z + 1.48); o.updateMatrix(); lykta.setMatrixAt(nr, o.matrix);
+    o.rotation.set(0, 0, 0); o.scale.set(7, 7, 1); o.position.set(x, y + 0.1, z + 2); o.updateMatrix(); ljus.m.setMatrixAt(nr * 3, o.matrix);
+    o.scale.set(14, 17, 1); o.position.set(x, y - 0.6, z + 0.06); o.updateMatrix(); ljus.m.setMatrixAt(nr * 3 + 1, o.matrix);
+    o.scale.setScalar(0); o.updateMatrix(); ljus.m.setMatrixAt(nr * 3 + 2, o.matrix);
+  });
   grupp.add(arm.m, arm.k, lykta, ljus.m);
   vy.rot.add(grupp);
   vy.bitar.push({ g: grupp, z: (LAMPOR[0] + D.z) / 2, d: LAMPOR[0] - D.z });
@@ -204,6 +216,10 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
           ljus.styrka.setX((i * 2 + j) * 3, 0.5 * s);
           ljus.styrka.setX((i * 2 + j) * 3 + 1, 0.22 * s);
           ljus.styrka.setX((i * 2 + j) * 3 + 2, 0.15 * s);
+          if (i < LAMPOR.length - 1) continue;
+          lykta.setColorAt(ANTAL - 2 + j, c);
+          ljus.styrka.setX((ANTAL - 2 + j) * 3, 0.27 * s);
+          ljus.styrka.setX((ANTAL - 2 + j) * 3 + 1, 0.15 * s);
         }
       });
       lykta.instanceColor!.needsUpdate = ljus.styrka.needsUpdate = true;
@@ -227,7 +243,8 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
         if (HH[i].paMarken) g.position.y += q.sankt * (1 - u);
         g.quaternion.premultiply(q0.setFromAxisAngle(Z, vink * (HH[i].paMarken ? 1 : 0.3)));
       }
-      pilar.forEach((p, i) => p.rita(t, dt, !q.oppen && HH[liten].y > 5 && HH[stor].y > 5 && q.pa[i ? stor : liten] < 0, P));
+      pilar.forEach((p, i) => p.rita(t, dt, !q.oppen && k.las.klart && HH[liten].y > 5 && HH[stor].y > 5 && q.pa[i ? stor : liten] < 0, P));
+      for (const m2 of marken) m2.visible = k.las.klart;
 
       // Vågorna: tre från varje hund bort mot dörren, och tre varma tillbaka.
       ylen = ylen.map((v) => v + dt).filter((v) => v < 1.6);
