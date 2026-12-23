@@ -66,6 +66,8 @@ export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
   });
   // Pärlorna på stolpen tänds en i taget, en för varje plats.
   const parlor = new THREE.InstancedMesh(farga(new THREE.SphereGeometry(0.155, 18, 12), (_x, y) => c0.set('#ffffff').multiplyScalar(0.86 + 0.14 * klam(y * 5 + 0.3))), new THREE.MeshBasicMaterial({ vertexColors: true }), 7), parlkant = new THREE.InstancedMesh(new THREE.SphereGeometry(0.187, 18, 12), new THREE.MeshBasicMaterial({ color: '#2b2138', side: THREE.BackSide }), 7), o = new THREE.Object3D();
+  // Färgerna finns från början, så att kortet gör i ordning rätt material redan när kapitlet byggs.
+  for (let i = 0; i < 7; i++) parlor.setColorAt(i, c0.set('#ffffff'));
   parlor.frustumCulled = parlkant.frustumCulled = false;
   korg.add(fast, parlor, parlkant);
   vy.rot.add(korg);
@@ -93,8 +95,12 @@ export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
   });
   vy.rot.add(vaning);
 
-  // ---------- Utsikten byggs först när de är på väg dit ----------
-  let utsikt: Utsikt | null = null, w = 0, vag = -1, sedan: number[] = Array(7).fill(9), sitter = [0, 0], still = [0, 0], far = false, ljus = 0;
+  // ---------- Utsikten byggs med resten av kapitlet och är gömd tills de är på väg dit ----------
+  const utsikt: Utsikt = utsikten();
+  utsikt.g.position.z = BAK - 0.5;
+  utsikt.g.visible = false;
+  vy.rot.add(utsikt.g);
+  let w = 0, vag = -1, sedan: number[] = Array(7).fill(9), sitter = [0, 0], still = [0, 0], far = false, ljus = 0;
   const egna = new Set<THREE.Object3D>();
   plattor.forEach((p) => egna.add(p.tass.g));
   const ljuset = (b: Bilden, q: number, kv: number) => {
@@ -111,8 +117,7 @@ export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
     const lyft = q.aker ? q.lyft : 0, syns = nara && !uppe && mitt < -211;
     korg.visible = nara;
     vaning.visible = nara && (uppe || HELA - lyft < 11);
-    if (syns && !utsikt) (utsikt = utsikten()).g.position.z = BAK - 0.5, vy.rot.add(utsikt.g);
-    if (utsikt) utsikt.g.visible = syns;
+    utsikt.g.visible = syns;
     vy.fjarran.visible = !syns && mitt > BAK;
     if (far !== syns) (far = syns), (b.kam.far = syns ? 5000 : 400), b.kam.updateProjectionMatrix();
     // Allt utanför sjunker. Korgen står kvar.
@@ -127,7 +132,7 @@ export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
     const tid = q.aker ? q.tid : 0, kv = mjuk(tid, 5, 15.4), P0 = [3, 5.6, 7.8, 9.8, 11.8, 13.6, 15.4];
     w = q.aker && tid < 17.6 ? mot(w, 1, 1.4, dt) : mot(w, 0, 1.6, dt);
     if (w > 0.005) ljuset(b, w, kv);
-    if (utsikt && syns) {
+    if (syns) {
       vag = vag < 0 ? -1 : vag > 1.4 ? -1 : vag + dt / 2.1;
       // Ljusen längs vägen är framme vid en plats precis när den vaknar.
       const n = P0.findIndex((x) => tid < x), i = n < 0 ? 7 : n, a = i ? P0[i - 1] : 1.4;
