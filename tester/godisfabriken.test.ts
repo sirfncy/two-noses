@@ -18,15 +18,15 @@ test('två hundar klarar hela kapitlet', async () => {
   const r = await spela({ varje: (v) => { const m = v.moment()?.id ?? 'slut'; if (m !== sist) tider[(sist = m)] = Math.round(v.stegNr * INST.steg); } });
   console.log(tider);
   expect({ klar: r.v.klar, moment: r.moment, lage: r.lage }).toMatchObject({ klar: true });
-  expect(r.tid).toBeGreaterThan(135);
-  expect(r.tid).toBeLessThan(195);
+  expect(r.tid).toBeGreaterThan(180);
+  expect(r.tid).toBeLessThan(220);
 });
 test('två hundar hittar alla tre guldbenen', async () => {
   const r = await spela({ extra: true });
   expect({ klar: r.v.klar, moment: r.moment, ben: [...r.v.ben].sort() }).toEqual({ klar: true, moment: undefined, ben: [0, 1, 2] });
 });
 test('en hund ensam kommer inte vidare någonstans', async () => {
-  for (const [n, slut] of [[0, -26], [1, -118], [2, -208], [3, -338], [4, -372]]) for (const bara of [0, 1] as const) {
+  for (const [n, slut] of [[0, -26], [1, -118], [2, -208], [3, -338], [4, -364]]) for (const bara of [0, 1] as const) {
     const r = await spela({ bara, sparat: skal(n), sekunder: 45 });
     expect({ n, bara, kvar: r.v.hundar[bara].z > slut - 4, klar: r.v.klar }).toEqual({ n, bara, kvar: true, klar: false });
   }
@@ -62,9 +62,8 @@ test('kompisen spelar sin del med en spelare som bara gör sin egen', async () =
     expect(Math.max(...Object.values(langst))).toBeLessThan(60);
   }
 }, 60000);
-test('godiset: hundra, tjugofem per scen och femton gömda, och inget ligger inne i något', () => {
-  expect(bana.godis.length).toBe(100);
-  for (const n of [0, 1, 2, 3]) expect(bana.godis.filter((g) => g.scen === n).length).toBe(25);
+test('godiset: åttiofem, jämnt över scenerna och femton gömda, och inget ligger inne i något', () => {
+  expect([0, 1, 2, 3].map((n) => bana.godis.filter((g) => g.scen === n).length)).toEqual([21, 21, 21, 22]);
   expect(bana.godis.filter((g) => g.dold).length).toBe(15);
   for (const g of bana.godis) for (const b of bana.block.filter((q) => q.typ === 'mur')) {
     const [x0, x1, z0, z1] = kanterna(b);
@@ -312,7 +311,7 @@ test('startknappen går igång när vännen håller upp huven, och regnet går i
   // Ett i taget kommer det ner, och till sist finns alltihop.
   let sist = 0, storst = 0;
   kor(v, 12, () => { const nu = regn.filter((n) => v.finns('godis', n)).length; storst = Math.max(storst, nu - sist); sist = nu; return [STILLA, STILLA]; });
-  expect({ sist, storst: storst <= 2, fas: m.fas }).toEqual({ sist: 12, storst: true, fas: 'lugn' });
+  expect({ sist, storst: storst <= 2, fas: m.fas }).toEqual({ sist: regn.length, storst: true, fas: 'lugn' });
 });
 test('de tre guldbenen är inlåsta tills båda har gjort sitt', async () => {
   // Röret: först den gula kranen, sedan den blå.
@@ -371,7 +370,7 @@ test('grytan: den lilla kommer bara i när vännen håller upp locket, hittar be
 });
 test('lastporten går upp ett ryck för varje skall medan vännen drar, och glider ner när den släpper', async () => {
   const { v, f } = await vid(4), p = f.porten;
-  stall(v, E, 0.8, -368);
+  stall(v, E, 0.8, p.d.z + 3);
   stall(v, K, p.d.kedja[0], p.d.kedja[1] + 1.8);
   kor(v, 3, (n) => [n % 60 ? STILLA : SKALL, STILLA]);
   expect(p.oppen).toBeLessThan(0.02);
@@ -410,6 +409,8 @@ test('allt godis går att nå: det ligger på golv, band och grädde, eller i v�
       ...data.band.filter((b) => Math.abs(q.x - b.x) < b.b / 2 && q.z < b.fran[0] && q.z > b.till[0]).map((b) => f.band.yta(b, q.z)),
       ...data.sprits.klickar.filter((k) => Math.hypot(k.x - q.x, k.z - q.z) < k.r).map((k) => k.topp), ...(Math.abs(q.x - data.deg.x) < data.deg.b / 2 && q.z < data.deg.fran && q.z > data.deg.till ? [0] : []),
     ], topp = Math.max(-9, ...golv);
+    // Benen i chokladkanan provas i `chokladkanan.test.ts`.
+    if (q.z < data.kanan.z && q.z > data.kanan.sjo.z) return;
     if (q.y - topp > 1.2) return iLuften.push(i);
     const inuti = v.egna.runt!().some(([x, z, r]) => Math.hypot(x - q.x, z - q.z) < r + 0.25 && topp < 2.9) || bana.skalar.some((s) => Math.hypot(skalX(s) - q.x, s.z - q.z) < 1);
     if (inuti || q.y - topp < 0.3) fel.push({ i, ...q });

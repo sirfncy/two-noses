@@ -67,6 +67,23 @@ export const INST = {
     gryta: { in: 0.62, rota: 1.25, ben: 0.72, ut: 0.7 },
     /** Degmaskinen: hur länge degen sitter kvar på stolpen, hur länge man håller för att den ska stelna, och hur ofta den hickar. */
     maskin: { kladd: 5.5, haller: 1.2, hicka: 4.4, flyger: 1.45, traff: 1.15, vit: 2.6, mullrar: 2, rapar: 3, regn: 2.9 },
+    /** Chokladkanan, kapitlets final. */
+    kanan: {
+      /** Maskinens händer: radien, sekunder upp, skuttet ner i rännan och hur långt ner i den man landar. Chokladen rinner fram i m/s. */
+      hand: 1.25, lyft: 3, skutt: 0.62, start: 1.4, rinner: 16,
+      /** Farten på det flata och som mest, hur mycket fortare det går i en backe, hur snabbt det tar fart, och farten med repet i svansen. Så många meter före räknas som lika, och så många får den ena vara. */
+      fart: [6.6, 11], lut: 18, trog: 1.8, dra: 4.2, lika: 2, fore: 7,
+      /** Åt sidan: spakens kraft, hur mycket kurvorna trycker utåt och hur långt ut man kommer. Farten uppåt i ett skutt. */
+      styr: 9, utat: 0.7, brett: 1, hopp: 4.2,
+      /** Repet går från och till, räknat i meter från luckan, och så långt kommer den stora utan att ha tagit tag. Tratten står strax före proppen, och så långt förbi den kommer den lilla utan att ha skällt. */
+      rep: [-9, 1.6], sista: -2.4, tratt: -1.5, skallsist: 4.2,
+      /** Sekunder för kexluckan att gå upp och falla ner, och tills en stängd lucka öppnar sig själv. */
+      upp: 0.4, faller: 0.9, sjalv: 3.5,
+      /** Virveln: skuttet i, farten runt i radianer per sekund, hur långt från mitten, hur nära sin sak man måste vara i radianer, och hur nära varandra de måste göra sitt i sekunder. */
+      plums: 0.55, virvel: 1.5, rho: 5.2, fonster: 0.6, samtidigt: 0.6,
+      /** Ut genom hålet: sekunder dit, sekunder i luften och hur högt. Sedan höjden där de slår i grädden, och sekunder i den. */
+      sug: 0.9, flyger: 1.9, hogt: 4.2, igradden: 0.95, graddtid: 1.45,
+    },
   },
   /** Jättesnigeln: sekunder för att krypa in i skalet, hur länge den stannar där när ingen är nära, och för att titta ut igen. Så nära skalet räknas som nära, och så lång tid tar det för skalet att sjunka ner. */
   snigel: { in: 0.8, inne: 6, ut: 1.5, nara: 1.4, sjunker: 1.15 },

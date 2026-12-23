@@ -1,5 +1,6 @@
 import { INST } from '../installningar';
 import { Banden, type Band, Lopbandet, type Lopdata, Skopverk, type Skopdata } from './banden';
+import { Chokladkanan, type Kandata } from './chokladkanan';
 import { Degen, type Degdata, Flotten, type Flottdata, Kexet, type Kexdata } from './degrummet';
 import { Degmaskinen, type Maskindata } from './degmaskinen';
 import { Bubblan, Kroken, Lastporten, Locket, Orgeln, Roret, type Fynddata, type Portdata } from './fabriksfynd';
@@ -61,6 +62,7 @@ export interface Fabriksdata {
   snodd: Snoddata;
   deg: Degdata;
   maskin: Maskindata;
+  kanan: Kandata;
   fynd: Fynddata;
   port: Portdata;
   /** Det som står på golvet och har en kropp. */
@@ -89,6 +91,7 @@ export class Fabriken implements Tillagg {
   readonly snodden: Snodden;
   readonly deg: Degen;
   readonly maskin: Degmaskinen;
+  readonly kanan: Chokladkanan;
   readonly roret: Roret;
   readonly kroken: Kroken;
   readonly locket: Locket;
@@ -132,6 +135,7 @@ export class Fabriken implements Tillagg {
       (this.snodden = new Snodden(rum, data.snodd)),
       (this.deg = new Degen(rum, data.deg)),
       (this.maskin = new Degmaskinen(rum, data.maskin)),
+      (this.kanan = new Chokladkanan(rum, data.kanan, () => this.maskin.fas === 'lugn')),
       (this.roret = new Roret(rum, data.fynd.ror)),
       (this.kroken = new Kroken(rum, data.fynd.krok)),
       (this.locket = new Locket(rum, data.fynd.lock, () => this.maskin.lugn)),
