@@ -10,14 +10,14 @@ import type { Varldsvy } from './varldsvy';
 /** Ljuden på Norrskensfjället. Allt som klingar går i femtonsskalan F, G, A, C, D, och det gör musiken också. */
 const skala = (n: number, bas = 698.46) => bas * 2 ** (Math.floor(n / 5) + [0, 2, 4, 7, 9][((n % 5) + 5) % 5] / 12);
 /** En istapp eller en isbit som klingar. */
-const isklang = (n: number, styrka = 0.09, om = 0, langd = 0.9) => klang(skala(n, 1396.9), langd, { styrka, om, over: 2.76 });
+export const isklang = (n: number, styrka = 0.09, om = 0, langd = 0.9) => klang(skala(n, 1396.9), langd, { styrka, om, over: 2.76 });
 /** Norrsken: en mjuk klang som tonar in. */
-const skenklang = (n: number, styrka = 0.06, om = 0, langd = 1.8, in_ = 0.2) => klang(skala(n), langd, { styrka, om, in: in_ });
+export const skenklang = (n: number, styrka = 0.06, om = 0, langd = 1.8, in_ = 0.2) => klang(skala(n), langd, { styrka, om, in: in_ });
 const sinus = (fran: number, till: number, langd: number, styrka = 0.2, om = 0) => tonen(fran, till, langd, { typ: 'sine', styrka, om });
 /** Det gick bra: tre isklangar uppåt. */
-const klart = (om = 0, n = 0, styrka = 0.1) => [0, 2, 4].forEach((k, i) => (isklang(n + k - 2, styrka, om + i * 0.09), klang(skala(n + k - 5), 0.5, { styrka: styrka * 0.8, om: om + i * 0.09 })));
+export const klart = (om = 0, n = 0, styrka = 0.1) => [0, 2, 4].forEach((k, i) => (isklang(n + k - 2, styrka, om + i * 0.09), klang(skala(n + k - 5), 0.5, { styrka: styrka * 0.8, om: om + i * 0.09 })));
 /** Snö som ger efter: dovt och mjukt, utan smäll. */
-const pomf = (styrka = 1, om = 0) => (sinus(135, 58, 0.2, 0.3 * styrka, om), brus(0.16, 620, 0.4 * styrka, om));
+export const pomf = (styrka = 1, om = 0) => (sinus(135, 58, 0.2, 0.3 * styrka, om), brus(0.16, 620, 0.4 * styrka, om));
 const slumpa = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** Inspelningarna ger ytan: knarret, kraset och raset. Klangerna ovanpå hörs alltid. */

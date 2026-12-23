@@ -23,6 +23,8 @@ import type { Varldsvy } from './varldsvy';
 export const reglerna = (vy: Varldsvy) => vy.v.egna as Fjallet;
 export let marken: Marken;
 let rep: Repvy, hundarna: Fjallhundar, klumpar: Klumpar, sno: Snovy, isar: Isvy, skenet: Norrskensvy, kameran: Fjallkamera, molnen: Barmoln, slade: Sladvy, molnhavet: Mesh, toppen: Toppvy, snofall: Snofall, slingor: Fjallslingor;
+/** Hunden får snö över sig, även i scenen dit. */
+export const snoa = (i: number) => hundarna?.snoa(i);
 export const fjallvy: Kapitelvy = {
   egenLuft: true,
   bygg(vy, b) {

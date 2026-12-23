@@ -10,7 +10,7 @@ const LADA = new THREE.Vector3(34, 20, 34), ANTAL = 330;
 export class Snofall {
   private m: THREE.Mesh;
   private u = { flytt: { value: new THREE.Vector3() }, mitt: { value: new THREE.Vector3() }, lada: { value: LADA }, mangd: { value: 0 }, tid: { value: 0 } };
-  constructor(vy: Varldsvy) {
+  constructor(vy: Pick<Varldsvy, 'rot'>) {
     const g = new THREE.InstancedBufferGeometry(), fro = new Float32Array(ANTAL * 4).map(() => Math.random());
     g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)).setIndex([0, 1, 2, 0, 2, 3]);
     g.setAttribute('fro', new THREE.InstancedBufferAttribute(fro, 4));
@@ -27,11 +27,12 @@ vec3 k=abs(p-mitt)/lada*2.;vA=(1.-smoothstep(.7,1.,max(k.x,max(k.y,k.z))))*smoot
     this.m.renderOrder = 6;
     vy.rot.add(this.m);
   }
-  rita(kam: THREE.PerspectiveCamera, z: number, t: number, dt: number) {
+  /** `mangd` är hur mycket det snöar. Utan den bestämmer platsen i kapitlet. */
+  rita(kam: THREE.PerspectiveCamera, z: number, t: number, dt: number, mangd?: number) {
     let i = VADER.findIndex(([p]) => z > p);
     if (i < 0) i = VADER.length;
     const a = VADER[Math.max(0, i - 1)], b = VADER[Math.min(VADER.length - 1, i)], f = a === b ? 0 : klam((a[0] - z) / (a[0] - b[0])), v = (k: 1 | 2 | 3) => a[k] + (b[k] - a[k]) * f, u = this.u;
-    u.mangd.value += (v(1) - u.mangd.value) * Math.min(1, dt * 1.5);
+    u.mangd.value += ((mangd ?? v(1)) - u.mangd.value) * Math.min(1, dt * 1.5);
     u.tid.value = t;
     u.flytt.value.x += v(3) * dt;
     u.flytt.value.y -= v(2) * dt;

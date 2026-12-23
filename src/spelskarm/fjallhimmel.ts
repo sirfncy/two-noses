@@ -20,13 +20,15 @@ export const himmel = {
   mane: { value: new THREE.Vector4(0, 0.2, -1, 0) },
   /** Inne i molnen syns ingen himmel. */
   dolj: { value: 0 },
+  /** När norrskenet slår ut: åt vilket håll det börjar, och hur långt det har kommit. Långt över 2 är hela himlen. */
+  utslag: { value: new THREE.Vector2(0, 9) },
 };
 /**
  * Norrskenet som målade band över himlen. `d` är riktningen man tittar åt. Varje band har en ljus nederkant som böljar, strålar som drar uppåt och tonar från grönt till blått eller violett.
  */
 export const NORRSKEN = `
-vec3 sken_(vec3 d){
-  float az=atan(d.x,-d.z),el=asin(clamp(d.y,-1.,1.));vec3 s=vec3(0.);
+vec3 banden_(float az,float el){
+  vec3 s=vec3(0.);
   for(int i=0;i<3;i++){
     float f=float(i),v=az*(1.2+f*.3)+f*2.3+tid*.014*(f-1.);
     float kant=.105+f*.12+.07*sin(v*1.9+tid*.13+f*1.7)+.032*sin(v*5.3-tid*.2+f*3.)+.03*(n3(vec3(v*3.,tid*.1,f*5.))-.5),u=el-kant;
@@ -36,22 +38,31 @@ vec3 sken_(vec3 d){
     vec3 nere=i==0?${glsl(NORR[0][0])}:i==1?${glsl(NORR[1][0])}:${glsl(NORR[3][0])},uppe=i==0?${glsl(NORR[0][1])}:i==1?${glsl(NORR[1][1])}:${glsl(NORR[2][1])};
     s+=mix(nere,uppe,smoothstep(.0,1.1,u/hojd))*band*(1.1-f*.16);
   }
-  return s*skenstyrka;
+  float kvar=utslag.y-abs(az-utslag.x)*.36-max(0.,el)*.5;
+  return s*skenstyrka*smoothstep(0.,.3,kvar)*(1.+1.4*smoothstep(.3,.08,kvar));
+}
+vec3 sken_(vec3 d){
+  float az=atan(d.x,-d.z),el=asin(clamp(d.y,-1.,1.)),v=abs(az);
+  if(v<2.5)return banden_(az,el);
+  // Rakt bakåt möts himlens båda ändar. Där tonar den ena in i den andra, så att ingen söm syns.
+  return mix(banden_(az,el),banden_(az-sign(az)*6.2831853,el),smoothstep(2.5,3.1416,v)*.5);
 }\n`;
 /** Ett lager toppar: varje fjäll har en ljus och en mörk sida och snö som rinner ner i flikar. Alfa är hur mycket av fjället som täcker punkten. */
 const TOPPAR = `
 vec4 berg_(float az,float el,float bredd,float hojd,float fro,float dis_){
-  float x=az/bredd+fro*3.7,c0=floor(x),ojamn=(n3(vec3(x*3.1,fro,1.))-.5)*.16+(n3(vec3(x*9.,fro,4.))-.5)*.06;
+  // Bergen räcker precis ett varv runt, så att de möts bakåt.
+  float varv=2.*floor(3.1415927/bredd+.5);vec2 r_=vec2(sin(az),cos(az))*varv/6.2831853;
+  float x=az*varv/6.2831853+fro*3.7,c0=floor(x),ojamn=(n3(vec3(r_*3.1,fro+1.))-.5)*.16+(n3(vec3(r_*9.,fro+4.))-.5)*.06;
   vec4 ut=vec4(0.);
   // Vartannat berg står framför de andra, så att sluttningarna löper ner bakom varandra.
   for(int p=0;p<2;p++)for(int i=-2;i<=2;i++){
     float c=c0+float(i);if(mod(c,2.)!=float(p))continue;
-    float h=.5+.5*h3(vec3(c,fro,1.)),m=c+.5+(h3(vec3(c,fro,2.))-.5)*.5,b=.82+.34*h3(vec3(c,fro,3.)),t=(x-m)/b;
+    float c_=mod(c,varv),h=.5+.5*h3(vec3(c_,fro,1.)),m=c+.5+(h3(vec3(c_,fro,2.))-.5)*.5,b=.82+.34*h3(vec3(c_,fro,3.)),t=(x-m)/b;
     float y=hojd*h*(1.-pow(abs(t),.86)*1.05+ojamn*smoothstep(0.,.3,abs(t))),a=smoothstep(-.0012,.0012,y-el);
     if(a<=0.)continue;
-    float ner=(y-el)/hojd,sida=t+(n3(vec3(ner*5.,c,fro))-.5)*.34*smoothstep(0.,.3,ner);
-    float ljus=1.-smoothstep(-.05,.05,sida),flik=.34+.3*n3(vec3(x*7.5,fro,2.))+.12*n3(vec3(x*19.,fro,5.)),sno=1.-smoothstep(-.03,.05,ner-flik*(.7+.5*ljus));
-    vec3 klippa=mix(berg*.8,berg*1.16,ljus)*(.92+.16*n3(vec3(x*12.,el*70.,fro)));
+    float ner=(y-el)/hojd,sida=t+(n3(vec3(ner*5.,c_,fro))-.5)*.34*smoothstep(0.,.3,ner);
+    float ljus=1.-smoothstep(-.05,.05,sida),flik=.34+.3*n3(vec3(r_*7.5,fro+2.))+.12*n3(vec3(r_*19.,fro+5.)),sno=1.-smoothstep(-.03,.05,ner-flik*(.7+.5*ljus));
+    vec3 klippa=mix(berg*.8,berg*1.16,ljus)*(.92+.16*n3(vec3(r_*12.,el*70.+fro*7.)));
     vec3 vit=mix(mix(berg,snon,.42),snon,ljus);
     vec3 f=mix(klippa,vit,sno);
     f=mix(f,df,clamp(dis_+smoothstep(.25,1.1,ner)*.75,0.,1.));
@@ -76,11 +87,11 @@ vec3 mane_(vec3 c,vec3 d){
 }\n`;
 
 /** Himlen bakom allt, i en enda målning: kvällsljuset, stjärnorna, månen, norrskenet, topparna och molnhavet långt bort. */
-export function himlen(vy: Varldsvy) {
+export function himlen(vy: Pick<Varldsvy, 'fjarran'>) {
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { tid: tiden, skenstyrka: styrka, df: dimma.farg, ...himmel },
     vertexShader: 'varying vec3 vD;void main(){vD=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `${BRUS}uniform float tid,skenstyrka,kvall,sjunk,hav,dolj;uniform vec3 df,topp,glod,berg,snon,havfarg;uniform vec4 mane;varying vec3 vD;${NORRSKEN}${TOPPAR}${MANE}
+    fragmentShader: `${BRUS}uniform float tid,skenstyrka,kvall,sjunk,hav,dolj;uniform vec2 utslag;uniform vec3 df,topp,glod,berg,snon,havfarg;uniform vec4 mane;varying vec3 vD;${NORRSKEN}${TOPPAR}${MANE}
 void main(){
   vec3 d=normalize(vD);float az=atan(d.x,-d.z),el=asin(clamp(d.y,-1.,1.)),pensel=n3(d*vec3(5.,17.,5.))-.5;
   vec3 c=mix(df,topp,smoothstep(-.02,.5,el+pensel*.08));
@@ -126,6 +137,8 @@ float bulle_(vec2 p){
   }
   return h;
 }\n`;
+/** Inne i ett moln syns inga andra moln heller. */
+export const INNE = 'gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(0.,.8,dolj)*smoothstep(fogNear,fogFar,vFogDepth));';
 const molnfarg = kallt('fjallmoln', `
 float h_=clamp((vP_.y-vB)/3.2,0.,1.);
 diffuseColor.rgb=mix(${glsl('#6f8fdc')},${glsl('#d9e5ff')},smoothstep(.12,.95,h_+(n3(vP_*.7)-.5)*.22));
@@ -142,12 +155,13 @@ vec2 w=(modelMatrix*vec4(position,1.)).xz;float b0=bulle_(w)*color.r;transformed
   molnfarg.onBeforeCompile = (s, r) => {
     fore.call(molnfarg, s, r);
     s.uniforms.havfarg = himmel.havfarg;
-    s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', '').replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb=mix(gl_FragColor.rgb,havfarg,smoothstep(34.,125.,length(vP_-cameraPosition))*.9);');
+    s.uniforms.dolj = himmel.dolj;
+    s.fragmentShader = `uniform float dolj;\n${s.fragmentShader}`.replace('#include <fog_fragment>', INNE).replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb=mix(gl_FragColor.rgb,havfarg,smoothstep(34.,125.,length(vP_-cameraPosition))*.9);');
     s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', `vec2 w0=(modelMatrix*vec4(position,1.)).xz;float e0=.35;vec3 objectNormal=normalize(vec3(bulle_(w0-vec2(e0,0.))-bulle_(w0+vec2(e0,0.)),e0*2.,bulle_(w0-vec2(0.,e0))-bulle_(w0+vec2(0.,e0)))*vec3(color.r,1.,color.r));`);
   };
 }
 /** Molnen mellan z0 och z1 på höjden y. `hal` är bredden på en öppning i mitten vid varje z, där det syns ner. */
-export function molnhav(vy: Varldsvy, z0: number, z1: number, y: number, hal: (z: number) => number = () => 0) {
+export function molnhav(vy: Pick<Varldsvy, 'rot' | 'bitar'>, z0: number, z1: number, y: number, hal: (z: number) => number = () => 0) {
   const X: number[] = [], Z: number[] = [], P: number[] = [], C: number[] = [], I: number[] = [];
   for (let x = 0, s = 0.8; x < 75; x += s, s = Math.min(5, s * 1.045)) X.push(x);
   const alla = [...X.slice(1).reverse().map((x) => -x), ...X];

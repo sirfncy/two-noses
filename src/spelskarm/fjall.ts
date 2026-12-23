@@ -4,9 +4,9 @@ import type { Bana } from '../regler/bana';
 import { banhojd } from '../regler/slade';
 import { ELDEN, FJALL, GRANAR, HOJD, LYKTOR, STENAR } from '../varldar/norrskensfjallet';
 import { kallt, KONTUR, marksno, snofarg, styrka } from './fjallfarg';
-import { himlen, molnhav, NORRSKEN } from './fjallhimmel';
+import { himlen, himmel, molnhav, NORRSKEN } from './fjallhimmel';
 import { molntussar } from './fjallmoln';
-import { Marken, markbitar, type Slag } from './fjallmark';
+import { bakkant, Marken, markbitar, type Slag } from './fjallmark';
 import { driva, gran, klump, LYKTA, lyktglas, lyktstolpe } from './fjallvaxt';
 import { glsl, kontur, pa, remsa, slump, tiden, utanSkugga } from './former';
 import type { Varldsvy } from './varldsvy';
@@ -63,7 +63,7 @@ b_=mix(${glsl('#e6f3ff')},b_,smoothstep(.1,.8,kn));
 diffuseColor.rgb=b_;diffuseColor.a=smoothstep(-.08,.14,kn);
 float fres=pow(1.-max(0.,-V.y),2.);
 glod=(sken_(R)*.75+${glsl('#3f66b0')}*fres*.35)*smoothstep(.2,1.,kn)+b_*.1+vec3(.2,.5,.55)*vag_(vP_)*.6;`, {
-  huvud: `varying vec3 vP_;varying float vK;uniform float skenstyrka;`, uniformer: { skenstyrka: styrka },
+  huvud: `varying vec3 vP_;varying float vK;uniform float skenstyrka;uniform vec2 utslag;`, uniformer: { skenstyrka: styrka, utslag: himmel.utslag },
   horn: ['attribute float kant;varying vec3 vP_;varying float vK;\n', 'vP_=(modelMatrix*vec4(position,1.)).xyz;vK=kant;'],
 }, NORRSKEN);
 blankis.transparent = true;
@@ -161,6 +161,7 @@ export function bygg(vy: Varldsvy, b: Bana) {
     if (slump(n, 1) > tathet(z) * (rad ? (rad > 1 && z < -270 ? 0.55 : 0.75) : 1)) continue;
     const ut = z < -270 ? (Math.abs(z + 437) < 19 ? 14.6 : 10.8) : 15.2, x = s * (ut + rad * 3.6 + slump(n, 2) * 2.6), zz = z + slump(n, 3) * 1.8, h = (3.4 + slump(n, 4) * 2.6) * (rad ? 1.1 : 0.95);
     if (z < -270 && FJALL.slade.sprickor.some((q) => q.granar.some(({ gran: [gx, gz] }) => Math.hypot(gx - x, gz - zz) < 3))) continue;
+    if (z > 11 && zz > bakkant(x) - 1.6) continue;
     // I dalen kastar bara de främsta skugga på banan.
     (rad && z < -270 ? bakom : kall).lagg(zz, ...gran(h, Math.abs(n), rad ? 3 : h > 5 ? 5 : 4, rad > 0).map((g) => pa(g, x, m.yta(x, zz) - 0.12, zz, [(slump(n, 5) - 0.5) * 0.08, slump(n, 6) * 6, (slump(n, 7) - 0.5) * 0.1])));
   }

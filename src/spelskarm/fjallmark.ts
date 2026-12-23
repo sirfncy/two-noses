@@ -13,6 +13,8 @@ const smaltupp = (a: number, b: number, k: number) => { const h = Math.max(k - M
 const smalt = (a: number, b: number, k: number) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 
 type Yta4 = [x0: number, x1: number, z0: number, z1: number];
+/** Bakom starten slutar hyllan i en rund kant över molnen. Den syns bara i scenen dit, där linbanan kommer upp. */
+export const bakkant = (x: number) => 17.4 + (brus(x * 0.2, 3, 2) - 0.42) * 5 * mjukt(3, 9, Math.abs(x));
 interface Skiva {
   rutor: Yta4[];
   /** Avståndet i sidled till kanten där det går att stå, minus innanför. */
@@ -95,7 +97,7 @@ export class Marken {
         for (const r of alla) d = smalt(d, rutavstand(r, x, z, 1.1), 0.5);
         for (const r of skarvar) d = Math.min(d, rutavstand(r, x, z));
         for (const q of runda) d = smalt(d, Math.hypot(x - q.x, z - q.z) - q.b / 2, 0.9);
-        return d;
+        return z > 9 ? smaltupp(d, z - bakkant(x), 1.4) : d;
       };
       if (alla.length) this.lagg({ rutor: [...alla, ...runda.map(ruta)], d, topp: (x, z) => topp + this.kanten(x, z, topp), ut: 0.42, tjock: 1.05, rund: 0.5, kon: Math.max(...alla.map((r) => r[3])) < -170 && Math.min(...alla.map((r) => r[2])) > -240 ? 0.26 : 0 });
     }

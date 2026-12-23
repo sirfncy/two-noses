@@ -25,6 +25,8 @@ const mjukt = (x: number) => { const t = Math.max(0, Math.min(1, x)); return t *
 export const repfarg = (() => { const f = [ROD, ROD, MORK, LJUS].map((q) => new THREE.Color(q)); return (i: number, j: number) => f[(i * 2 + j) % 7 === 0 ? 3 : (i + j) % 4 === 0 ? 2 : 0]; })();
 export const R_REP = 0.072;
 
+/** I scenen dit sitter repet i en enda röra tills hundarna kommer loss. Då är `kvar` 0, och sedan far det upp på plats. */
+export const repfilm = { kvar: 1 };
 /** Ett bälte av rep runt magen, format efter hundens egen kropp. Svarar också på var ryggen är, i figurens mått. */
 export function balte(hund: Hund) {
   const mitt = hund.f.kropp.children[0] as THREE.Mesh, p = mitt.geometry.attributes.position, z0 = -0.04, N = 30, M = 7;
@@ -237,7 +239,8 @@ export class Repvy {
     }
     ute = Math.max(ute, this.paIsen(rygg, L, S, t, dt));
     // Ringen på ryggen krymper när repet är ute.
-    this.ring!.scale.setScalar(Math.max(0.001, 1 - ute * 0.86));
+    this.ring!.scale.setScalar(Math.max(0.001, (1 - ute * 0.86) * repfilm.kvar));
+    this.balten.forEach((q) => (q.m.visible = repfilm.kvar > 0.05));
   }
   /** På den runda isen går repet rakt från den ena till den andra. Står den lilla utanför ligger änden löst på isen och väntar. */
   private paIsen(rygg: (i: number) => THREE.Vector3, L: number, S: number, t: number, dt: number) {

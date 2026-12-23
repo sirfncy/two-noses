@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { havfarg, kallt, styrka } from './fjallfarg';
 import type { Fjallet } from '../regler/fjallet';
+import { himmel, INNE } from './fjallhimmel';
 import { slump } from './former';
 import type { Hund } from './hund';
 import { klotfalt, nat } from './mjuk';
@@ -19,7 +20,8 @@ glod=vec3(.02,.12,.09)*smoothstep(.4,.7,dr)*vH*skenstyrka+vec3(.07,.09,.17)*(.4+
   const fore = molnfarg.onBeforeCompile;
   molnfarg.onBeforeCompile = (s, r) => {
     fore.call(molnfarg, s, r);
-    s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', '').replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb=mix(gl_FragColor.rgb,havfarg,smoothstep(34.,125.,length(vP_-cameraPosition))*.9);');
+    s.uniforms.dolj = himmel.dolj;
+    s.fragmentShader = `uniform float dolj;\n${s.fragmentShader}`.replace('#include <fog_fragment>', INNE).replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb=mix(gl_FragColor.rgb,havfarg,smoothstep(34.,125.,length(vP_-cameraPosition))*.9);');
   };
 }
 /** Tre olika molntussar: runda bullar ovanpå och nästan platta under. */
@@ -34,7 +36,7 @@ export function molnform(nr: number) {
   return nat((x, y, z) => { const a = f(x, y, z), b = -0.14 - y, h = Math.max(0.16 - Math.abs(a - b), 0) / 0.16; return Math.max(a, b) + h * h * 0.04; }, [[-1.2, -0.4, -1], [1.2, 0.8, 1]], 0.13);
 }
 /** Tussar som ligger stilla på molnhavet, runt öarna och längre ut. Varje plats är [x, y, z, storlek]. */
-export function molntussar(vy: Varldsvy, platser: [number, number, number, number][]) {
+export function molntussar(vy: Pick<Varldsvy, 'rot' | 'bitar'>, platser: [number, number, number, number][]) {
   const o = new THREE.Object3D(), g = new THREE.Group(), [z0, z1] = platser.reduce(([a, b], p) => [Math.max(a, p[2]), Math.min(b, p[2])], [-1e9, 1e9]);
   for (let nr = 0; nr < 3; nr++) {
     const mina = platser.filter((_, i) => i % 3 === nr), m = new THREE.InstancedMesh(molnform(nr), molnfarg, mina.length);
