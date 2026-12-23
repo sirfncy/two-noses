@@ -13,7 +13,7 @@ import { GLIPOR } from '../regler/kontor/lampor';
 import { HAVET, SKRIVARE } from '../regler/kontor/papper';
 import { GLASDORR } from '../regler/kontor/stolar';
 import { SISTA, YLPLATS } from '../regler/kontor/trappan';
-import type { Varld } from '../regler/varld';
+import type { HundLage, Varld } from '../regler/varld';
 import { blomvag, BREDD, mark, over, rad, vid } from './delar';
 
 /**
@@ -43,7 +43,7 @@ export const MOBLER = {
   bankV: mobel(-13.3, -62.2, 1.5, 29.6, 1), bankH: mobel(13.3, -62.2, 1.5, 29.6, 1.35), vaxt5: rund(12.7, -78.3, 1.6), vaxt6: rund(-12.7, -79, 1.7),
   tavla: mobel(9.2, -91.2, 5.6, 0.5, 5), vaxt7: rund(-12.3, -88.2, 2), vaxt8: rund(12.9, -86.4, 1.7), vaxt9: rund(-12.6, -107.6, 1.9), vaxt10: rund(12.9, -106.9, 1.6),
   skrivareV: mobel(-4.05, -161.2, 2.7, 1.7, 1.35), skrivareH: mobel(3.65, -161.2, 1.9, 1.7, 1.35), fikabord: rund(11.3, -159.4, 3.6, 1.2), godisautomat: mobel(-12, -159.6, 3, 2.4, 5), stall: rund(6.6, -160.7, 0.9, 1),
-  snogubbe: rund(-9.6, -182.6, 2.3), topp1: rund(-12.5, -175.8, 2.5), topp2: rund(12.3, -180.6, 2.7), topp3: rund(12.6, -174, 2.1), vikt: rund(7, -199.2, 1, 1),
+  snogubbe: rund(-9.6, -182.6, 2.3), topp1: rund(-12.5, -174.3, 2.5), topp2: rund(12.3, -180.6, 2.7), topp3: rund(12.6, -174, 2.1), vikt: rund(7, -199.2, 1, 1),
   kruka1: rund(-12.2, -227.1, 2.1), kruka2: rund(12.5, -216.9, 2.1),
   bokstapel: rund(10.6, -245.1, 2.6, 2.1), glob: rund(-11.6, -291.5, 2.3, 3), lador: mobel(12.2, -303.7, 2.8, 2.2, 2.6), palm: rund(-11.4, -313.4, 2, 1.4),
   automat: mobel(-7.4, -148.7, 2.5, 2.2, 5), spak: rund(SPAKAR.nara.x, SPAKAR.nara.z, 0.8, 1),
@@ -104,9 +104,9 @@ const godis: Godis[] = [
 // ---------- Momenten: det som ska göras, i ordning ----------
 type Ut = Mal | null;
 const m = (id: string, scen: number, z: number, klar: (v: Varld) => boolean, mal: (v: Varld, i: 0 | 1) => Ut, o: Partial<Moment> = {}): Moment => ({ id, scen, z, klar, skall: mal, klibb: mal, ...o });
-/** Krukorna i dammen, som i Trädgården. Den som står för långt åt sidan på stranden når ingen blomma, så den går fram till den första. */
+/** Krukorna i dammen, som i Trädgården. Den som står för långt åt sidan på stranden, även ute på kanten som buktar, når ingen blomma, så den går fram till den första. */
 const blommorna = blomvag('blommorna', 1, DAMM.z0, DAMM.z1, ['krukan1', 'krukan2', 'krukan3'], 7);
-const tillStranden = (f: Moment['skall'], x: number): Moment['skall'] => (v, i) => { const h = v.hundar[i]; return h.z > DAMM.z0 - 0.3 && Math.abs(h.x + 1.2) > 1.9 ? { x, z: DAMM.z0 + 0.8, nara: 0.3 } : f(v, i); };
+const tillStranden = (f: Moment['skall'], x: number): Moment['skall'] => (v, i) => { const h = v.hundar[i]; return h.z > DAMM.z0 - 2 && Math.abs(h.x + 1.2) > 1.9 ? { x, z: DAMM.z0 + 0.8, nara: 0.3 } : f(v, i); };
 /** Den som redan är över hjälper vännen som är kvar på stranden: den lilla går tillbaka till sista krukan, där skallet når den första, och den stora ställer sig ytterst på kanten. */
 const hjalp = (f: Moment['skall'], liten: boolean): Moment['skall'] => (v, i) => {
   const h = v.hundar[i], van = v.hundar[i ? 0 : 1], [mitten, sista] = [v.blomma('krukan2'), v.blomma('krukan3')];
@@ -114,7 +114,9 @@ const hjalp = (f: Moment['skall'], liten: boolean): Moment['skall'] => (v, i) =>
   if (!liten) return { x: mitten.b.x, z: DAMM.z1 - 0.45, nara: 0.4, gor: mitten.kvar < 4 ? 'skall' : undefined };
   return h.z < DAMM.z1 && sista.kvar < 2.5 ? { x: sista.b.x, z: DAMM.z1 - 0.5, nara: 0.5, gor: 'skall' } : { x: sista.b.x, z: sista.b.z + 0.3, nara: 0.2, gor: 'skall' };
 };
-const overDammen: Moment = { ...blommorna, skall: hjalp(tillStranden(blommorna.skall, -1.9), true), klibb: hjalp(tillStranden(blommorna.klibb, 0.1), false) };
+/** Framme är man så fort man står på land, även ute på kanten. */
+const iLand = (h: HundLage) => h.z < DAMM.z1 - 0.4 || (h.z < DAMM.z1 + 1 && h.paMarken && Math.abs(h.y) < 0.06);
+const overDammen: Moment = { ...blommorna, klar: (v) => v.hundar.every(iLand), skall: hjalp(tillStranden(blommorna.skall, -1.9), true), klibb: hjalp(tillStranden(blommorna.klibb, 0.1), false) };
 const moment: Moment[] = [
   m('svangdorren', 0, DORR.z, (v) => laget(v).dorr.klar && over(v, DORR.z - 2), (v, i) => laget(v).dorr.mal(i)),
   m('korgen', 0, KORG.z, (v) => v.ben.has(0), (v, i) => laget(v).gomt.mal(0, i), { extra: true, x: KORG.x }),
@@ -125,7 +127,7 @@ const moment: Moment[] = [
   m('lampa0', 1, GLIPOR[0].z, (v) => laget(v).lampor.oppna[0] && laget(v).lampor.sedan[0] > 0.8, (v, i) => laget(v).lampor.mal(0, i)),
   m('lampa1', 1, GLIPOR[1].z, (v) => laget(v).lampor.oppna[1] && laget(v).lampor.sedan[1] > 0.8, (v, i) => laget(v).lampor.mal(1, i)),
   m('bubblorna', 1, MUR.z, (v) => laget(v).bubblor.klar, (v, i) => laget(v).bubblor.mal(i), { nara: 14 }),
-  m('pappret', 1, -165, (v) => laget(v).papper.klar, (v, i) => laget(v).papper.mal(i), { nara: 16 }),
+  m('pappret', 1, -165, (v) => laget(v).papper.klar, (v, i) => laget(v).papper.mal(i), { nara: 16, fel: (v, i) => laget(v).papper.ensam(i) }),
   m('flakten', 1, -183, (v) => laget(v).flakt.klar, (v, i) => laget(v).flakt.mal(i), { nara: 14 }),
   m('ballongerna', 2, -199, (v) => laget(v).ballonger.klar, (v, i) => laget(v).ballonger.mal(i)),
   m('persiennen', 2, NISCH.z, (v) => v.ben.has(1), (v, i) => laget(v).gomt.mal(1, i), { extra: true, x: NISCH.x + 2 }),

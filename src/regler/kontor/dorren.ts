@@ -1,4 +1,5 @@
 import { INST } from '../../installningar';
+import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
 import { avst, blanda, DT, klam, mjuk, PI, vrid, type Del, type I, type P2, type Rum } from './grund';
@@ -119,11 +120,11 @@ export class Svangdorr implements Del {
     if (this.fack[van] >= 0 && (ledare || this.trycker[van] > 0.25)) s.z = -1;
     return s;
   }
-  /** Var var och en kliver in. */
-  mal(i: I) {
-    if (this.klar) return null;
+  /** Var var och en kliver in. Den som redan är inne går några steg fram och väntar, för är dörren lös kommer vännen igenom själv. */
+  mal(i: I): Mal | null {
     const sida = this.r.v.typer[i].formaga === 'skall' ? -1 : 1, h = this.r.v.hundar[i];
-    if (h.z < DORR.z) return null;
-    return { x: DORR.x + sida * 1.5, z: DORR.z + DORR.in + 0.5, gor: 'knuffa' as const, mot: [-sida * 0.35, -1] as [number, number], nara: avst(h, DORR.x + sida * 1.5, DORR.z + DORR.in + 0.5) < 1.2 ? 1.2 : 0.5 };
+    if (this.fack[i] >= 0) return null;
+    if (h.z < DORR.z) return { x: h.x, z: Math.min(h.z, DORR.z - 4), nara: 0.4 };
+    return { x: DORR.x + sida * 1.5, z: DORR.z + DORR.in + 0.5, gor: 'knuffa', mot: [-sida * 0.35, -1], nara: avst(h, DORR.x + sida * 1.5, DORR.z + DORR.in + 0.5) < 1.2 ? 1.2 : 0.5 };
   }
 }

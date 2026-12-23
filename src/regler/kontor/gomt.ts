@@ -1,6 +1,6 @@
 import { INST } from '../../installningar';
 import type { Mal } from '../bana';
-import { avst, DT, HUND, klam, type Del, type I, type P2, type Rum } from './grund';
+import { avst, DT, HUND, klam, type Del, type I, type Lada, type P2, type Rum } from './grund';
 
 const G = INST.kontor.gomt;
 /** Papperskorgen står i ett hörn: väggen, krukan och lådorna tar emot den på tre sidor. Bara åt vänster är det fritt. */
@@ -88,6 +88,8 @@ export class Gomstallena implements Del {
   }
   losta() { return this.valt ? ['korgen'] : []; }
   runt(): [number, number, number][] { return [...(this.valt ? [] : [[KORG.x, KORG.z, KORG.r] as [number, number, number]]), ...KORG.runt.map((q): [number, number, number] => [...q])]; }
+
+  hinder(): Lada[] { return [TRAVE, { ...TRAVE, x: TRAVE.x + this.utdragen * TRAVE.ut }]; }
 
   mal(n: 0 | 1 | 2, i: I): Mal | null {
     const { v, stor } = this.r, h = v.hundar[i], stark = i === stor;

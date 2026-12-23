@@ -228,7 +228,7 @@ export const INST = {
     /** Svängdörren: radianer per sekund när båda går, och hur mycket den ger efter för en ensam. */
     dorr: { fart: 1.55, ger: 0.14 },
     /** Kontorsstolarna: sitsens höjd, hur mycket fortare än hunden de far iväg, hur de studsar och bromsar, farten med någon på, och hur mycket den som sitter kan snurra och styra. */
-    stol: { sits: 0.95, stot: 1.25, studs: 0.82, broms: 1.5, last: 4.8, snurr: 9, styr: 0.9, /** Så mycket de rullar inåt från väggarna, i m/s². */ kant: 3 },
+    stol: { sits: 0.95, stot: 1.25, studs: 0.82, broms: 1.5, last: 4.8, snurr: 9, styr: 0.9, /** Så mycket de rullar inåt från väggarna, i m/s². */ kant: 3, /** Så rätt måste man knuffa för att pallen ska sikta in sig själv: cosinus för vinkeln, här 40 grader. */ siktar: 0.77 },
     /** Så lång tid tar det för hålslagaren att rulla fram till nästa papper. */
     halslag: { rulla: 0.85 },
     /** Så länge en lampa är vaken efter ett skall, och hur lång tid den tar på sig att sträcka på sig när vägen öppnas. */

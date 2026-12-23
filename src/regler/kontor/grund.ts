@@ -1,4 +1,5 @@
 import { INST } from '../../installningar';
+import type { Block } from '../bana';
 import type { Styrning } from '../styrning';
 import type { Byggare, Tillagg } from '../tillagg';
 import type { HundLage, Varld } from '../varld';
@@ -17,8 +18,10 @@ export const HUND = [0, 1] as const;
 
 /** Det som varje del av kontoret får: världen, det den lånar ur den, och bågarna genom luften som alla delar på. */
 export interface Rum { v: Varld; bygg: Byggare; bagar: Bagar; liten: I; stor: I }
-/** En del av kontoret. Alla delar kopplas ihop i `kontoret.ts`. */
-export type Del = Tillagg;
+/** En låda på golvet sedd uppifrån. */
+export type Lada = Pick<Block, 'x' | 'z' | 'b' | 'd' | 'vrid'>;
+/** En del av kontoret. Alla delar kopplas ihop i `kontoret.ts`. `hinder` är det som står i vägen på golvet just nu, utöver det som står i banan. */
+export type Del = Tillagg & { hinder?(): Lada[] };
 
 export interface Bage { fran: P3; till: P3; tid: number; hojd: number; t: number; snurr: number; vinkel: number; klart?: () => void }
 /** En hund som kastas, hoppar av något eller studsar tillbaka: en båge från en plats till en annan, utan att den som spelar behöver sikta. */

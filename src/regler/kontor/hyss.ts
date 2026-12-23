@@ -14,6 +14,8 @@ export class Hyssen implements Del {
   pling = 99;
   /** Vem som ligger på glaset, eller −1, sekunder sedan den kopierade, och bilderna som har kommit ut. */
   pagglas: -1 | I = -1;
+  /** Så länge den har legat där, i sekunder. */
+  private legat = 0;
   kopierar = 99;
   readonly kopior: I[] = [];
   readonly damm: { x: number; z: number; vinkel: number; snurr: number; pa: [boolean, boolean]; vander: number } = { x: DAMMSUGARE.x, z: DAMMSUGARE.z, vinkel: 0.7, snurr: 0, pa: [false, false], vander: 0 };
@@ -51,9 +53,19 @@ export class Hyssen implements Del {
     if (s.hopp > 0 || s.formaga > 0 || s.z > 0.7) (this.pagglas = -1), (h.ombord = ''), this.r.bagar.starta(i, [KOPIATOR.upp[0], 0, KOPIATOR.upp[1] + 0.4], 0.3, 0.4);
     return true;
   }
+  /** Ligger spelaren på glaset trycker datorns hund på knappen. Ligger den själv där kliver den ner när vännen har gått eller när den har tröttnat. */
+  kompis(i: I, s: Styrning, ledare: boolean): Styrning | null {
+    if (this.pagglas < 0) return null;
+    const h = this.r.v.hundar[i], van = this.r.v.hundar[i ? 0 : 1], [x, z] = KOPIATOR.knapp, d = avst(h, x, z);
+    if (this.pagglas === i) return ledare || this.legat > (avst(van, x, z) < 4 ? 8 : 1.5) ? { ...s, hopp: 1 } : s;
+    if (ledare || d > 14 || h.y > 0.7) return null;
+    if (d > 0.8) return { ...s, x: (x - h.x) / d, z: (z - h.z) / d };
+    return this.kopierar > 2.4 ? { ...s, formaga: 1 } : s;
+  }
   steg() {
     this.pling += DT;
     this.kopierar += DT;
+    this.legat = this.pagglas < 0 ? 0 : this.legat + DT;
     this.dammsug();
   }
   /** Den kör rakt fram tills den stöter i något, vänder på stället och kör vidare. Hundarna kan stå på den och åka med. */

@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, blanda, DT, Hall, HUND, klam, mjuk, vrid, type Del, type I, type P2, type Rum } from './grund';
+import { avst, blanda, DT, Hall, HUND, klam, mjuk, vrid, type Del, type I, type Lada, type P2, type Rum } from './grund';
 
 const F = INST.kontor.flakt;
 /** Väggen med öppningen som fläkten blåser ut ur, var stormen börjar, och knappen i lä bakom hörnet. */
@@ -110,26 +110,32 @@ export class Flakten implements Del {
   }
   losta() { return this.klar ? ['flakten'] : []; }
   runt(): [number, number, number][] { return [[this.fot.x, this.fot.z, FOT.r]]; }
+  /** Stormen går det inte att gena igenom, den blåser tillbaka den som försöker. */
+  hinder(): Lada[] { return this.klar ? [] : [{ x: 0, z: (FLAKT.storm - 0.3 + FLAKT.z) / 2, b: 28, d: FLAKT.storm - 0.3 - FLAKT.z }]; }
 
   mal(i: I): Mal | null {
     const { stor, v } = this.r, h = v.hundar[i];
     if (this.klar) return null;
-    if (i === stor) return this.langs < 0 && h.z < SLADD[SLADD.length - 1][1] + 0.9 ? { x: h.x, z: h.z } : { x: SLADD[1][0] - 0.2, z: FLAKT.storm + 0.9, nara: 0.4 };
-    const S = v.hundar[stor];
+    const S = v.hundar[stor], L = v.hundar[this.r.liten];
+    // Är hon framme i hörnet men inte han går hon tillbaka och hämtar honom.
+    if (i === stor) return this.langs < 0 && h.z < SLADD[SLADD.length - 1][1] + 0.9 && L.z < h.z + 3 ? { x: h.x, z: h.z } : { x: SLADD[1][0] - 0.2, z: FLAKT.storm + 0.9, nara: 0.4 };
     if (h.z < -186.4 && h.x > 6 && !this.vind(h.x, h.z)) return { x: AVKNAPP.x - 0.2, z: AVKNAPP.z + 0.9, nara: 0.5, gor: 'skall' };
     // I lä: tätt bakom, och de sista stegen förbi henne in i hörnet.
     if (this.langs > HELA - 0.6) return { x: AVKNAPP.x - 0.4, z: AVKNAPP.z + 1.1, nara: 0.3 };
-    return { x: S.x, z: S.z + (this.langs >= 0 ? 1.15 : 1.7), nara: 0.3 };
+    // Håller hon inte i sladden än väntar han vid början av den, där det är lugnt.
+    return this.langs < 0 ? { x: SLADD[1][0] - 0.2, z: FLAKT.storm + 2.6, nara: 0.3 } : { x: S.x, z: S.z + 1.15, nara: 0.3 };
   }
-  /** Den stora håller i sladden och drar sig fram när den lilla är med. */
+  /** Den stora håller i sladden och drar sig fram när den lilla är med. Blåser han bort går hon tillbaka längs sladden och hämtar honom. */
   kompis(i: I, s: Styrning): Styrning | null {
     if (i !== this.r.stor || this.klar) return null;
     const { v, liten } = this.r, h = v.hundar[i], L = v.hundar[liten], [plats, d] = narmast(h);
     if (this.langs < 0 && !(d < 1 && h.z < FLAKT.storm + 1.4 && h.z > SLADD[SLADD.length - 1][1] && avst(L, h.x, h.z) < 3.2 && L.z > h.z)) return null;
     s.hallerFormaga = true;
-    if (this.langs >= 0 && avst(L, h.x, h.z) < 2.6) {
-      const { rx, rz } = langsSladden(plats + 0.3);
-      (s.x = rx), (s.z = rz);
+    const kvar = avst(L, h.x, h.z), hall = this.langs < 0 ? 0 : kvar < 2.6 ? 1 : kvar > 3.8 && L.z > h.z ? -1 : 0;
+    if (hall < 0 && this.langs < 0.4) return null;
+    if (hall) {
+      const { rx, rz } = langsSladden(plats + hall * 0.3);
+      (s.x = rx * hall), (s.z = rz * hall);
     }
     return s;
   }

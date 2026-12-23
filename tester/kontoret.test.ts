@@ -127,7 +127,7 @@ test('varje vattenskål går att spara vid och fortsätta från', async () => {
 });
 test('den som ramlar ner från trappan kommer upp igen, var den än landar', async () => {
   const sista = pussel.map((q) => q.id).filter((id) => id !== 'handtaget'), q = TRAPPAN[5];
-  for (const [n, [x, z]] of ([[-3, -316], [4.5, -316], [-3.4, -309], [3.6, -309], [-4, -322], [6, -322], [0, -303], [7, -312]] as const).entries()) {
+  for (const [n, [x, z]] of ([[-3, -316], [4.5, -316], [-4.4, -309], [3.6, -309], [-4, -322], [6, -322], [0, -303], [7, -312]] as const).entries()) {
     const v = await skapa(vidSkal(5, sista)), i = (n % 2) as 0 | 1;
     stall(v, i ? 0 : 1, q.x, q.z, q.topp + 0.02);
     stall(v, i, x, z);

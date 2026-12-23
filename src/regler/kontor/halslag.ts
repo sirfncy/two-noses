@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, blanda, DT, HUND, klam, mjuk, PI, vrid, type Del, type I, type Rum } from './grund';
+import { blanda, DT, HUND, klam, mjuk, PI, vrid, type Del, type I, type Rum } from './grund';
 
 const H = INST.kontor.halslag;
 /** Hålslagaren: dess kropp, var den börjar och var den stannar framför varje papper. */
@@ -143,6 +143,6 @@ export class Halslagaren implements Del {
     if (this.pa[i]) return null;
     const [x, z] = this.uppstig(i), h = this.r.v.hundar[i];
     if (this.klar) return h.z < PAPPER.z - 1.1 ? null : { x: PAPPER.hal[i === this.r.liten ? 0 : 1].x, z: PAPPER.z - 2.6, nara: 0.4 };
-    return { x, z, nara: 0.5, gor: avst(h, x, z) < 0.5 ? 'skall' : undefined };
+    return { x, z, nara: 0.35, gor: 'skall' };
   }
 }

@@ -8,6 +8,8 @@ const S = INST.kontor.stol;
 /** Salen där stolarna rullar: väggarna, dörren längst bort, knappen högt upp på sin stolpe och platsen framför den. */
 export const SAL = { x0: -12.4, x1: 12.4, z0: -47, z1: -80.6 } as const;
 export const DOCKA = { x: 5.6, z: -76.4, r: 1.7 } as const, STOLPE = { x: 5.6, z: -78.3, y: 2.15 } as const, GLASDORR = { z: -82, bredd: 6 } as const;
+/** Krukorna längst bort i salen, med radien. Stolarna studsar mot dem också. */
+const KRUKOR: [number, number, number][] = [[12.7, -78.3, 0.8], [-12.7, -79, 0.85]];
 /** Pallen som behövs står först. Resten är för skojs skull. */
 export const STOLAR: P2[] = [[-4.5, -53.5], [3.5, -52.5], [-9, -61], [9.2, -60.5], [1.2, -64.5], [-5.6, -71.5]];
 export interface Stol { x: number; z: number; vx: number; vz: number; vinkel: number; snurr: number; r: number; nr: number; rullat: number }
@@ -134,16 +136,20 @@ export class Stolar implements Del {
     if (q.z < SAL.z1 + q.r && q.vz < 0) (slag(q.vz), (q.vz *= -S.studs));
     q.x = klam(q.x, SAL.x0 + q.r, SAL.x1 - q.r);
     q.z = klam(q.z, SAL.z1 + q.r, SAL.z0 - q.r);
-    // Golvet är lite högre längs väggarna, så ingen stol blir stående i ett hörn.
-    const luta = (v: number, a: number, b: number) => (v < a + q.r + 0.7 ? 1 : v > b - q.r - 0.7 ? -1 : 0) * S.kant * DT;
-    if (!(q.nr === 0 && this.dockad)) (q.vx += luta(q.x, SAL.x0, SAL.x1)), (q.vz += luta(q.z, SAL.z1, SAL.z0));
-    // Stolpen med knappen står fast.
-    const dx = q.x - STOLPE.x, dz = q.z - STOLPE.z, d = Math.hypot(dx, dz) || 1, minst = q.r + 0.55;
-    if (d < minst) {
-      const in_ = (q.vx * dx + q.vz * dz) / d;
-      if (in_ < 0) (q.vx -= (1 + S.studs) * in_ * (dx / d)), (q.vz -= (1 + S.studs) * in_ * (dz / d));
-      (q.x = STOLPE.x + (dx / d) * minst), (q.z = STOLPE.z + (dz / d) * minst);
-    }
+    // Golvet är lite högre längs väggarna och runt krukorna. Ingen stol blir stående så nära att den stora inte får plats bakom den.
+    const luta = (v: number, a: number, b: number) => (v < a + q.r + 1.15 ? 1 : v > b - q.r - 1.15 ? -1 : 0) * S.kant * DT, fast = q.nr === 0 && this.dockad;
+    if (!fast) (q.vx += luta(q.x, SAL.x0, SAL.x1)), (q.vz += luta(q.z, SAL.z1, SAL.z0));
+    this.rund(q, STOLPE.x, STOLPE.z, 0.55, 0);
+    for (const [x, z, r] of KRUKOR) this.rund(q, x, z, r, fast ? 0 : 1.15);
+  }
+  /** Studsar mot något runt som står fast. Inom `ut` meter från det lutar golvet bort från det. */
+  private rund(q: Stol, x: number, z: number, r: number, ut: number) {
+    const dx = q.x - x, dz = q.z - z, d = Math.hypot(dx, dz) || 1, minst = q.r + r;
+    if (d < minst + ut) (q.vx += (dx / d) * S.kant * DT), (q.vz += (dz / d) * S.kant * DT);
+    if (d >= minst) return;
+    const in_ = (q.vx * dx + q.vz * dz) / d;
+    if (in_ < 0) this.duns(q, -in_), (q.vx -= (1 + S.studs) * in_ * (dx / d)), (q.vz -= (1 + S.studs) * in_ * (dz / d));
+    (q.x = x + (dx / d) * minst), (q.z = z + (dz / d) * minst);
   }
   private motHund(q: Stol, i: I) {
     const h = this.r.v.hundar[i], r = q.r + this.inom(i);
@@ -160,8 +166,9 @@ export class Stolar implements Del {
         (q.vx += nx * (ny - stol)), (q.vz += nz * (ny - stol));
       }
       if (last) {
-        // Den som knuffar hålls mitt bakom, åt det håll spaken pekar.
-        const f = Math.hypot(h.vx, h.vz) || 1, rx = h.vx / f, rz = h.vz / f, sida = dx * -rz + dz * rx, ratt = klam(sida * 5, -2.6, 2.6);
+        // Den som knuffar hålls mitt bakom, åt det håll spaken pekar. Pekar den ungefär mot knappen siktar pallen in sig själv.
+        const f = Math.hypot(h.vx, h.vz) || 1, bort = Math.hypot(DOCKA.x - q.x, DOCKA.z - q.z) || 1, dit = [(DOCKA.x - q.x) / bort, (DOCKA.z - q.z) / bort], spak = [h.vx / f, h.vz / f];
+        const [rx, rz] = q.nr === 0 && !this.dockad && spak[0] * dit[0] + spak[1] * dit[1] > S.siktar ? dit : spak, sida = dx * -rz + dz * rx, ratt = klam(sida * 5, -2.6, 2.6);
         this.r.bygg.skjuts(i, -rz * ratt, rx * ratt);
         const tx = q.vx * -rz + q.vz * rx;
         (q.vx -= -rz * tx * Math.min(1, DT * 5)), (q.vz -= rx * tx * Math.min(1, DT * 5));
@@ -211,17 +218,21 @@ export class Stolar implements Del {
   mal(i: I): Mal | null {
     const h = this.r.v.hundar[i], q = this.stolar[0], ut = q.r + this.inom(i);
     if (this.oppen) return null;
-    if (i === this.r.liten) return { x: q.x + (h.x > q.x ? 1 : -1) * (ut + 0.1), z: q.z + 0.3, nara: 0.45, gor: 'skall' };
-    if (this.pa[this.r.liten] !== 0) return { x: q.x - 1.6, z: q.z + ut + 1, nara: 0.6 };
+    // Tätt intill pallen, på den sida där det finns plats. Vännen väntar bredvid, in mot mitten.
+    if (i === this.r.liten) return { x: q.x + (Math.abs(q.x) > 9 ? -Math.sign(q.x) : h.x > q.x ? 1 : -1) * (ut + 0.1), z: q.z + 0.3, nara: 0.22, gor: 'skall' };
+    if (this.pa[this.r.liten] !== 0) return { x: q.x + (q.x < -7 ? 1.6 : -1.6), z: q.z + ut + 1, nara: 0.6 };
     return this.dockad ? { x: 1.5, z: DOCKA.z + 1, nara: 1 } : bakom(h, q, ut, [DOCKA.x, DOCKA.z]);
   }
 }
 
-/** Ställ dig bakom något runt och knuffa det dit det ska. */
-export function bakom(h: HundLage, q: { x: number; z: number }, ut: number, till: P2): Mal {
+/** Ställ dig bakom något runt och knuffa det dit det ska. Driver det åt sidan knuffar man lite från det hållet. */
+export function bakom(h: HundLage, q: { x: number; z: number; vx: number; vz: number }, ut: number, till: P2): Mal {
   const l = Math.hypot(till[0] - q.x, till[1] - q.z) || 1, rx = (till[0] - q.x) / l, rz = (till[1] - q.z) / l;
   const efter = (q.x - h.x) * rx + (q.z - h.z) * rz, sida = (h.x - q.x) * -rz + (h.z - q.z) * rx;
-  if (efter > ut * 0.72 && Math.abs(sida) < ut * 0.8) return { x: q.x - rx * (ut + 0.05), z: q.z - rz * (ut + 0.05), gor: 'knuffa', mot: [rx, rz], nara: 1.1 };
+  if (efter > ut * 0.72 && Math.abs(sida) < ut * 0.8) {
+    const fel = (sida - klam((q.vx * -rz + q.vz * rx) * 0.2, -0.5, 0.5)) * 2.2;
+    return { x: q.x - rx * (ut + 0.05), z: q.z - rz * (ut + 0.05), gor: 'knuffa', mot: [rx + rz * fel, rz - rx * fel], nara: 1.1 };
+  }
   // På fel sida: gå runt först, och ställ dig sedan rakt bakom.
   if (efter > ut * 0.72) return { x: q.x - rx * (ut + 0.5), z: q.z - rz * (ut + 0.5), nara: 0.2 };
   const runt = [sida >= 0 ? 1 : -1, sida >= 0 ? -1 : 1].map((s) => ({ x: q.x - rz * s * (ut + 0.7) - rx * ut, z: q.z + rx * s * (ut + 0.7) - rz * ut, nara: 0.3 }));

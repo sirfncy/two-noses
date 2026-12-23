@@ -65,16 +65,23 @@ export class Pappret implements Del {
     }
   }
   losta() { return this.klar ? ['pappret'] : []; }
+  /** Har den lilla hunnit över innan pappret drogs in når ingen knappen. Då hämtar en bubbla tillbaka honom. */
+  ensam(i: I) {
+    const { v, liten, stor } = this.r;
+    return i === liten && !this.halls && this.ut < 0.9 && v.hundar[liten].z < HAVET.z1 && v.hundar[stor].z > HAVET.z0;
+  }
 
   mal(i: I): Mal | null {
     const h = this.r.v.hundar[i], van = this.r.v.hundar[i ? 0 : 1], over = (q: { z: number }) => q.z < HAVET.z1 - 0.2;
+    /** Kvar på den här sidan och bredvid pappret, kanske uppe på skrivaren eller knappen. */
+    const bredvid = h.z > HAVET.z0 - 0.6 && Math.abs(h.x) > 1.3;
     if (i === this.r.liten) {
       if (over(h)) return { x: -1.8, z: PAPPERSKANT.z - 2 };
       // När den stora håller i andra änden är det bara att springa över.
-      if (this.halls) return h.z > HAVET.z0 + 0.6 && Math.abs(h.x) > 1.2 ? { x: 0, z: HAVET.z0 + 2.4, nara: 0.5 } : { x: -0.6, z: HAVET.z1 - 1.6, nara: 0.4 };
+      if (this.halls) return bredvid ? { x: 0, z: HAVET.z0 + 2.4, nara: 0.5 } : { x: -0.6, z: HAVET.z1 - 1.6, nara: 0.4 };
       return { x: MATKNAPP.x, z: MATKNAPP.z + 0.9, nara: 0.35, gor: 'hall' };
     }
     if (over(h)) return { x: PAPPERSKANT.x + 0.3, z: PAPPERSKANT.z - 0.7, nara: 0.4, gor: over(van) ? undefined : 'hall' };
-    return this.ut > 0.97 ? { x: 0.2, z: HAVET.z1 - 1.8, nara: 0.4 } : { x: 0.3, z: HAVET.z0 + 2.6, nara: 0.4 };
+    return this.ut > 0.97 && !bredvid ? { x: 0.2, z: HAVET.z1 - 1.8, nara: 0.4 } : { x: 0.3, z: HAVET.z0 + 2.6, nara: 0.4 };
   }
 }
