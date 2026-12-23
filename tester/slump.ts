@@ -3,7 +3,7 @@ import { INST } from '../src/installningar';
 import { lostaFore } from '../src/regler/bana';
 import { Kompis } from '../src/regler/kompis';
 import { STILLA, type Styrning } from '../src/regler/styrning';
-import type { Varld } from '../src/regler/varld';
+import type { HundLage, Varld } from '../src/regler/varld';
 import { KAPITEL } from '../src/varldar';
 import { spelare } from './spela';
 
@@ -142,14 +142,67 @@ export function litentass(id: string) {
     const v = await skapa(), k = ([0, 1] as const).map((i) => (i === dator ? new Kompis() : new Litentass(talamod, hamrar)));
     for (const i of [0, 1] as const) v.vaxla[i] = i !== dator;
     if (dator !== null) v.ensam = dator ? 0 : 1;
-    for (let t = 0; t < 420 && !v.klar; t += INST.steg) {
-      const m = v.moment(), las = ([0, 1] as const).map((i) => k[i].las(v, i));
-      // Den som inte har något att göra går vidare framåt på egen hand.
-      if (dator !== null && m) { const i = dator ? 0 : 1, h = v.hundar[i]; if (!las[i].x && !las[i].z && !las[i].formaga && !las[i].hallerFormaga && !h.ombord && !h.fast && h.z > m.z + 6) las[i] = { ...las[i], z: -1, x: Math.max(-1, Math.min(1, -h.x * 0.4)) }; }
-      v.steg([las[0], las[1]]);
-    }
+    for (let t = 0; t < 420 && !v.klar; t += INST.steg) v.steg(medan(v, k, dator));
     if (!v.klar) expect.fail(`De sitter fast vid ${plats(v)}.`);
   }, 240000);
+}
+/** Någon med Stor tass: inget sköts av sig själv. Den hoppar en liten stund efter att den ser att det behövs, eller när den inte kommer vidare, och styr i luften dit den vill landa. */
+class Stortass {
+  private k = new Kompis(true);
+  private om = -1;
+  private fore = [0, 0];
+  private still = 0;
+  private vy = 0;
+  private mal: [number, number, number] | null = null;
+  /** Skulle hunden ha hoppat av sig själv här, och vart? Svaret får inte ändra något i världen, för på Stor tass finns ingen hjälp att landa rätt. */
+  private ser(v: Varld, i: 0 | 1, x: number, z: number) {
+    const w = v as unknown as { autohopp(h: HundLage, i: number, dx: number, dz: number): 'hoppa' | 'stanna' | null; inre: { mal: [number, number, number] | null }[] }, { mal } = w.inre[i], svar = w.autohopp(v.hundar[i], i, x, z), dit = w.inre[i].mal;
+    w.inre[i].mal = mal;
+    return svar === 'hoppa' ? dit : null;
+  }
+  las(v: Varld, i: 0 | 1): Styrning {
+    const s = this.k.las(v, i), h = v.hundar[i], l = Math.hypot(s.x, s.z);
+    this.om--;
+    this.still = l > 0.5 && Math.hypot(h.x - this.fore[0], h.z - this.fore[1]) < 0.02 && !h.fast ? this.still + 1 : 0;
+    this.fore = [h.x, h.z];
+    // Den som studsar eller kastas uppåt tittar efter på nytt.
+    const nytt = h.paMarken || !!h.ombord || !!h.bubbla || h.vy > this.vy + 1;
+    this.vy = h.paMarken ? 99 : h.vy;
+    if (nytt) this.mal = this.om >= 0 ? this.mal : null;
+    else if (this.mal) {
+      const dx = this.mal[0] - h.x, dz = this.mal[2] - h.z, d = Math.hypot(dx, dz) || 1, k = Math.min(1, d * 2.5) / d;
+      return { ...s, x: dx * k, z: dz * k };
+    }
+    // Den som knuffar på något hoppar inte.
+    if (s.hopp || h.bubbla || h.knuffar || l < 0.2) return s;
+    if (this.om < 0) {
+      const dit = !h.ombord && h.paMarken ? this.ser(v, i, s.x / l, s.z / l) : null;
+      if (dit || this.still > 25) (this.om = 3), (this.mal = dit);
+    }
+    if (this.om) return s;
+    this.still = 0;
+    return { ...s, hopp: 1 };
+  }
+}
+/** Hela kapitlet på Stor tass, där man hoppar själv: två spelare, eller en och datorn. */
+export function stortass(id: string) {
+  const { skapa } = spelare(bana(id));
+  test.each([['två spelare', null], ['datorn som hund 0', 0], ['datorn som hund 1', 1]] as const)(`${id}: på Stor tass går det med egna hopp och %s`, async (_vilka, dator) => {
+    const v = await skapa(), k = ([0, 1] as const).map((i) => (i === dator ? new Kompis() : new Stortass()));
+    for (const i of [0, 1] as const) v.auto[i] = i === dator;
+    if (dator !== null) v.ensam = dator ? 0 : 1;
+    for (let t = 0; t < 420 && !v.klar; t += INST.steg) v.steg(medan(v, k, dator));
+    if (!v.klar) expect.fail(`De sitter fast vid ${plats(v)}.`);
+  }, 240000);
+}
+/** Vad båda gör just nu. Den som spelar med datorn och inte har något att göra går vidare framåt på egen hand. */
+function medan(v: Varld, k: { las(v: Varld, i: 0 | 1): Styrning }[], dator: 0 | 1 | null): [Styrning, Styrning] {
+  const m = v.moment(), las = ([0, 1] as const).map((i) => k[i].las(v, i));
+  if (dator !== null && m) {
+    const i = dator ? 0 : 1, h = v.hundar[i];
+    if (!las[i].x && !las[i].z && !las[i].formaga && !las[i].hallerFormaga && !h.ombord && !h.fast && h.z > m.z + 6) las[i] = { ...las[i], z: -1, x: Math.max(-1, Math.min(1, -h.x * 0.4)) };
+  }
+  return [las[0], las[1]];
 }
 /** Allt på en gång, för `npm run slump`. */
 export function slumpa(id: string, fron = [1, 2, 3, 4, 5, 6]) {
@@ -159,4 +212,5 @@ export function slumpa(id: string, fron = [1, 2, 3, 4, 5, 6]) {
   klattring(id, fron.slice(0, 4));
   slarv(id, fron);
   litentass(id);
+  stortass(id);
 }

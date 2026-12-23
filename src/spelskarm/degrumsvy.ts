@@ -204,7 +204,7 @@ function snoddvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
       snodd.satt(punkter, (i) => (i > 13 && i < 21 ? 0.1 : 0.1 - spand * 0.035));
       krets.rita(t, dt, { visa: S.vem !== null && !vy.film, nara: true, haller: vy.v.hundar[klibb].fast === 'snodden' });
       const K = vy.v.hundar[klibb];
-      slapp.g.position.set(K.x - x, K.y + 2.15, K.z - z);
+      slapp.g.position.set(K.x - x + 1.55, K.y + 1, K.z - z);
       slapp.rita(t, dt, vy.v.vaxla[klibb] && S.vem !== null && spand > 0.97 && K.fast === 'snodden' && !vy.film);
       // Prickarna visar hur långt den som sitter i skålen kommer att fara.
       syns += ((S.vem !== null && spand > 0.08 ? 1 : 0) - syns) * Math.min(1, dt * 12);
