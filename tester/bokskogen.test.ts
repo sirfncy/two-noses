@@ -6,6 +6,7 @@ import { GREN, iSkogen, langsVagen, type StamLage } from '../src/regler/skogen';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
 import { bokskogen, SKOGEN } from '../src/varldar/bokskogen';
+import regelkod from '../src/regler/skogen.ts?raw';
 import ankomstkod from '../src/spelskarm/skogsankomst.ts?raw';
 import ljudkod from '../src/spelskarm/skogsljud.ts?raw';
 import resekod from '../src/spelskarm/skogsresan.ts?raw';
@@ -314,4 +315,11 @@ test('varje inspelning som skogen och scenen dit ber om finns', () => {
   const bett = [...[ljudkod, resekod, ankomstkod].join('\n').matchAll(/(?:spela|runt|finns)\('([a-z-]+)'|\['([a-z-]+)', [\d.]/g)].map((m) => m[1] ?? m[2]);
   expect(bett.length).toBeGreaterThan(40);
   expect([...new Set(bett)].filter((n) => !namnen.has(n))).toEqual([]);
+});
+
+test('varje händelse i skogen har ett eget ljud med minst en inspelning', () => {
+  const tabell = ljudkod.slice(ljudkod.indexOf('const LJUD'), ljudkod.indexOf('const MOLN')), rader = new Map([...tabell.matchAll(/\n {2}'(skog:[a-z]+)': ([^]*?)(?=\n {2}(?:\/\/|')|\n};)/g)].map((m) => [m[1], m[2]]));
+  const handelser = [...new Set([...regelkod.matchAll(/'(skog:[a-z]+)'/g)].map((m) => m[1]))];
+  expect(handelser.length).toBeGreaterThan(25);
+  expect(handelser.filter((h) => !/\bin: |hoar\(/.test(rader.get(h) ?? ''))).toEqual([]);
 });

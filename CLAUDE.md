@@ -21,7 +21,7 @@ Samarbetsspel i 3D för två. Spelskärmen är en dator eller tv, telefonerna ä
 - `src/regler/vallning.ts` – fåren som ska vallas (`vallningar` i banan). Skallet får dem att springa bort från hunden men helst mot sin grind, och den som kan hålla fast drar i spaken så att den lyfts. Är den stängd tittar de på den, ångrar sig och går hem. När alla är inne öppnas grinden över vägen. Allt som går att justera ligger i `INST.vall`.
 - `src/regler/bumling.ts` – stenar som rullar fritt (`Rullmark`), och hur de tippar över kanten, plaskar i och lägger sig på botten där de syns och går att stå på (`Fallet`).
 - `src/regler/snigel.ts` – jättesnigeln i Trädgården (`snigel` på en tung sak). Ute håller den sig fast. Skallet får den att krypa in, och då går skalet att rulla. På sin `plats` sjunker det ner och blir ett trappsteg upp på muren. Alla tider ligger i `INST.snigel`.
-- `src/regler/tillagg.ts` – så kopplas reglerna in som bara ett kapitel har (`egna` i banan). De ligger i en egen fil per kapitel, till exempel `src/regler/skogen.ts`, och `varld.ts` känner inte till dem. Bilden och ljudet till dem kopplas in på samma sätt i `src/spelskarm/kapitelvy.ts`. Händelser som bara finns i ett kapitel heter `skog:…`, `hav:…` eller `fabrik:…`.
+- `src/regler/tillagg.ts` – så kopplas reglerna in som bara ett kapitel har (`egna` i banan). De ligger i en egen fil per kapitel, till exempel `src/regler/skogen.ts`, och `varld.ts` känner inte till dem. Bilden och ljudet till dem kopplas in på samma sätt i `src/spelskarm/kapitelvy.ts`. Händelser som bara finns i ett kapitel heter `skog:…`, `hav:…`, `fabrik:…` eller `fjall:…`.
 - `src/varldar/` – banorna som data. `index.ts` har kapitlen i ordning (`KAPITEL`, bara de färdiga) och `delar.ts` det som flera banor använder. Kapitel 2 heter Traktoråkern, men filen och id:t är `storbygget`, för sparningens skull. `?bana=yta` öppnar den tomma ytan från etapp 1, som flera webbläsartester använder.
 - `src/karaktarer/` – en datafil per karaktär, även utseendet (`figur`). Fråga efter förmåga eller storlek, aldrig efter namn.
 - `src/natverk/` – `lank.ts` är gränssnittet, `peerjs.ts` och `trystero.ts` tjänsterna, `vard.ts` spelskärmens ände, `klient.ts` telefonens.
@@ -139,6 +139,16 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Lamporna på degmaskinens mössa tänds en i taget när armarna sitter fast. Bakom maskinen skymmer mössan golvet, därför ligger jättegodiset (`fastnat`) där.
 - Från sista skålen går dagen mot kväll (`fabriksskymning.ts`). Lastkajens mintgröna golv, den röda kanten och snön utanför är platsen där nästa scen börjar.
 - Scenen dit är `fabriksresan.ts` (stranden, ubåten och kajen) och `fabriksankomst.ts` (bandet in genom luckan). `tester/fabriksresan.test.ts` mäter att inget skär. Kör den när scenen eller början av banan ändras.
+
+## Kapitel 6, Norrskensfjället
+
+- Reglerna samlas i `src/regler/fjallet.ts` (läs dem med `v.egna as Fjallet`), en fil per idé: `repet.ts`, `slungan.ts`, `isproppen.ts`, `isblock.ts`, `blasten.ts`, `norrsken.ts`, `slade.ts` och `toppen.ts`. Tiderna ligger i `INST.fjall` och höjderna i `HOJD` i banfilen.
+- `fjallvy.ts` håller ihop bilden. Marken är osynliga block i banan och ritas av `fjallmark.ts`, fråga `yta(x, z)` hur hög den är. Snö och is målas med `kallt` i `fjallfarg.ts`.
+- `fjallkamera.ts` tar över kameran på norrskensvägen, släden och toppen, och `fjalljus.ts` byter ljus längs vägen (`VAGEN`).
+- I blåsten är det lä bakom den stora. Den som bara håller spaken framåt stannar i läet, och blåser den lilla bort rullar den in i spåret. `storm` i `blastvy.ts` styr kameran, diset, snöfallet och vinden som hörs.
+- På toppen står en hög driva med något under (`toppdriva.ts`, platsen är `TOPPDRIVAN` i banfilen). Lite av snön rasar när hundarna ylar.
+- Allt som klingar går i skalan F, G, A, C, D.
+- Kör `tester/norrskensfjallet.test.ts` när banan eller reglerna ändras och `tester/linbaneresan.test.ts` när scenen eller starten ändras.
 
 ## Ett nytt kapitel
 
