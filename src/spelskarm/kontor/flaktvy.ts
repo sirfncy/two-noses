@@ -121,25 +121,26 @@ export function flakten({ vy, pensel, k, liten, stor }: Scen): Del {
     const q = k.flakt, v = vy.v, fart = q.fart;
     kv.copy(b.kam.position);
     if (q.klar) av += dt; else av = -1;
-    varv += fart * dt * 13;
+    varv += fart * dt * (13 + q.by * 9 - q.andas * 6);
     blad.rotation.z = -varv;
     // Den skakar av iver när den blåser. Stängs den av sackar huvudet ihop och den somnar.
     const ner = q.klar ? klam(av / 1.5) : 0, fall = ner * ner * (3 - 2 * ner);
     flakt.position.set(q.fot.x, 0, q.fot.z);
     flakt.rotation.z = q.klar && q.av < 2.6 ? sin(q.av * 9) * 0.045 * klam((2.6 - q.av) * 2) : 0;
-    huvud.rotation.x = fall * 0.72 + darr(av - 1.5, 9, 3) * 0.12 * +(av > 1.5) + sin(t * 1.4) * 0.02 * fall;
+    // Innan en by drar den in luft och lutar sig bakåt, och sedan blåser den med hela kroppen.
+    huvud.rotation.x = fall * 0.72 - q.andas * 0.2 + q.by * 0.12 + darr(av - 1.5, 9, 3) * 0.12 * +(av > 1.5) + sin(t * 1.4) * 0.02 * fall;
     huvud.rotation.y = sin(t * 0.8) * 0.12 * fart + fall * 0.35;
     huvud.position.y = 3 - fall * 0.22 + sin(t * 31) * 0.014 * fart;
-    ansikte.scale.setScalar(1 + sin(t * 8) * 0.045 * fart);
+    ansikte.scale.setScalar(1 + sin(t * 8) * 0.045 * fart + q.andas * 0.2);
     ogon.scale.y = Math.max(0.1, (1 - fall) * (sin(t * 1.1) > 0.98 ? 0.15 : 1));
-    bryn.forEach((g, i) => { g.rotation.z = (i ? 1 : -1) * 0.5 * (1 - fall * 1.5); g.position.y = 0.25 + fall * 0.04; });
-    mun.scale.setScalar(0.6 + 0.75 * fart + sin(t * 8) * 0.08 * fart);
+    bryn.forEach((g, i) => { g.rotation.z = (i ? 1 : -1) * 0.5 * (1 - fall * 1.5); g.position.y = 0.25 + fall * 0.04 + q.andas * 0.07 - q.by * 0.03; });
+    mun.scale.setScalar(0.6 + 0.75 * fart + sin(t * 8) * 0.08 * fart - q.andas * 0.7 + q.by * 0.55);
 
     for (let i = 0; i < S; i++) {
       const e = bitar[i], w = q.vind(e.x, Math.min(e.z, FLAKT.storm - 1));
       // Bitarna far ut ur öppningen, virvlar och börjar om vid fläkten. Utan vind singlar de ner och blir liggande.
       const bort = klam((-164 - e.z) / 8), m = w * bort;
-      e.vz += (m * 11 - e.vz) * Math.min(1, dt * (e.y < 0.05 && m < 0.3 ? 9 : 2.6));
+      e.vz += (m * (11 + q.by * 5 - q.andas * 3) - e.vz) * Math.min(1, dt * (e.y < 0.05 && m < 0.3 ? 9 : 2.6));
       e.vx += ((e.x * 0.42 + sin(t * 2.1 + e.fas) * 2.2) * m - e.vx) * Math.min(1, dt * 2.4);
       e.vy += ((m > 0.25 ? (1.7 + sin(t * 1.6 + e.fas) * 1.5 - e.y) * 2.6 : -1.15 + sin(t * 3 + e.fas) * 0.35) - e.vy) * Math.min(1, dt * 4);
       e.x += e.vx * dt; e.z += e.vz * dt; e.y = Math.max(0.03 + (i % 7) * 0.004, e.y + e.vy * dt);
@@ -157,7 +158,7 @@ export function flakten({ vy, pensel, k, liten, stor }: Scen): Del {
       const l = (t * (0.75 + slump(i, 51) * 0.35) + slump(i, 52)) % 1, z = FLAKT.z + l * 19, x = (slump(i, 53) - 0.5) * 2 * (FLAKT.halv * 0.8 + l * 19 * 0.72);
       o.position.set(x, 0.5 + slump(i, 54) * 2.4 + sin(l * 9 + i) * 0.25, z);
       o.rotation.set(0, Math.atan2(x, 26), 0);
-      o.scale.set(1, 1, Math.max(0.001, fart * sin(l * P) * klam((FLAKT.storm + 3 - z) / 3)));
+      o.scale.set(1, 1, Math.max(0.001, fart * (0.85 + q.by * 0.9 - q.andas * 0.4) * sin(l * P) * klam((FLAKT.storm + 3 - z) / 3)));
       o.updateMatrix();
       strek.setMatrixAt(i, o.matrix);
     }
@@ -174,7 +175,7 @@ export function flakten({ vy, pensel, k, liten, stor }: Scen): Del {
       for (const { m, sida } of h.f.oron) (m.rotation.x -= w * (0.55 + sin(t * 23 + sida) * 0.22)), (m.rotation.z += sida * w * 0.35);
       h.f.svans.rotation.x -= w * 0.4;
       h.f.g.position.y -= w * 0.05;
-      if (i === stor && q.langs >= 0) h.f.kropp.rotation.x += 0.12 * w + sin(t * 8) * 0.03;
+      if (i === stor && q.langs >= 0) (h.f.kropp.rotation.x += 0.12 * w + 0.12 * q.by + sin(t * 8) * 0.03), (h.f.g.position.y -= 0.07 * q.by);
     });
 
     const vidK = Math.hypot(v.hundar[stor].x - SLADD[1][0], v.hundar[stor].z - FLAKT.storm - 0.4) < 2.2, vidE = Math.hypot(v.hundar[liten].x - ax, v.hundar[liten].z - AVKNAPP.z) < 1.5;

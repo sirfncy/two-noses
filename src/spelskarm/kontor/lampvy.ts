@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { INST } from '../../installningar';
 import { BORDET, DRAGSNORE, GLIPOR, LAMPOR } from '../../regler/kontor/lampor';
 import { boll, cyl, farga, ihop, lada, lyktor, pa, piller, prick, ring, ror, sak, slump, svarv } from '../former';
 import { manga } from '../gardsdjur';
@@ -75,10 +76,10 @@ class Lampan {
     this.ljus = mot(this.ljus, +lyser, lyser ? 9 : 4, dt);
     this.blink -= dt;
     if (this.blink < -0.13) this.blink = 1.8 + slump(Math.floor(t * 10), this.nr) * 3;
-    const oppet = lyser ? (kar > 0.5 ? 0.5 : this.blink < 0 ? 0.05 : 1) : 0.02;
+    const oppet = lyser ? (kar > 0.5 ? 0.5 : this.blink < 0 ? 0.05 : w < 0.2 ? 0.4 : w < 0.34 ? 0.7 : 1) : 0.02;
     this.lock.rotation.x += (blanda(1.1, -0.9, oppet) - this.lock.rotation.x) * Math.min(1, dt * 16);
     (this.glod.material as THREE.MeshBasicMaterial).color.set('#6d6578').lerp(new THREE.Color('#fff3c0'), this.ljus);
-    (this.stral.material as THREE.ShaderMaterial).uniforms.l.value = this.ljus * klam((w - 0.15) / 0.4) * (0.95 + 0.05 * sin(t * 7 + this.nr));
+    (this.stral.material as THREE.ShaderMaterial).uniforms.l.value = this.ljus * klam((w - 0.04) / 0.5) * (0.95 + 0.05 * sin(t * 7 + this.nr));
     this.stral.visible = this.ljus > 0.01;
     return this.ljus;
   }
@@ -137,6 +138,8 @@ export function lamporna({ vy, pensel, k, liten, stor }: Scen): Del {
   const kulan = new THREE.Vector3(DRAGSNORE.x, 1.15, DRAGSNORE.z), sv = new THREE.Vector2();
   vy.grepp.set('lampsnoret', () => ({ p: kulan.toArray(), r: 0.3, ut: 0.55 }));
   const tassK = new Tassplats(vy, 'klibb', DRAGSNORE.x - 0.35, 0, DRAGSNORE.z + 1.5, 'hall', 1), overK = knappover(vy, 'klibb', DRAGSNORE.x, 2.6, DRAGSNORE.z), over = [knappover(vy, 'skall', 0, 0, 0), knappover(vy, 'skall', 0, 0, 0)];
+  // Den morgontrötta vill ha tre skall: en bit av ringen för varje.
+  const skallen = new Tassplats(vy, 'skall', GLIPOR[0].x, 0, GLIPOR[0].z + 2.7, 'flera', 1.05, 1.3, INST.kontor.lampa.skall);
   // En hjärtform mellan de två förälskade lamporna, av små ljuspunkter.
   const hjarta = new THREE.Group(), HJ = 26, punkter = manga(vy, boll(0.075, '#ffb3c8', 8), HJ, 0);
   punkter.m.frustumCulled = false;
@@ -170,7 +173,8 @@ export function lamporna({ vy, pensel, k, liten, stor }: Scen): Del {
       const e = q.lampor[n], h0 = v.hundar[liten], h1 = v.hundar[stor], d0 = Math.hypot(h0.x - l.g.position.x, h0.z - l.g.position.z), d1 = Math.hypot(h1.x - l.g.position.x, h1.z - l.g.position.z), h = d0 < d1 ? h0 : h1;
       mitt.set(h.x, h.y + 0.5, h.z);
       // De två som har hittat varandra ser bara varandra, så länge ingen kommer riktigt nära.
-      const par = n && karlek > 0.5 ? lampor[3 - n].plats : null, s = l.rita(e.vaken, e.lyser, t, dt, par && Math.min(d0, d1) > 2.2 ? par : mitt, n ? karlek : 0);
+      // Så fort båda är vakna får de syn på varandra, och lutar sig närmare.
+      const syn = q.oppna[1] ? 0 : mjuk(q.tillsammans, 0.2, INST.kontor.lampa.moter), par = n && (karlek > 0.5 || syn > 0) ? lampor[3 - n].plats : null, s = l.rita(e.vaken, e.lyser, t, dt, par && (syn > 0 || Math.min(d0, d1) > 2.2) ? par : mitt, n ? Math.max(karlek, syn * 0.5) : 0);
       const fot = dp.copy(l.plats);
       lyktor.ljus.value[n].set(fot.x + (l.g.position.x - fot.x) * -0.1, fot.z + 0.5, 3.1 + e.vaken * 2.6, s * (0.35 + 0.65 * klam(e.vaken / 0.4)));
     });
@@ -186,7 +190,8 @@ export function lamporna({ vy, pensel, k, liten, stor }: Scen): Del {
     tassK.rita(t, dt, !q.oppna[1] && q.oppna[0], vidSnoret, drar);
     overK.g.position.y = kulan.y + 1.35;
     overK.rita(t, dt, !q.oppna[1] && q.oppna[0] && !drar, vidSnoret);
-    over.forEach((e, n) => { const l = lampor[n], redo = !q.oppna[LAMPOR[n].glipa] && !q.lampor[n].lyser && (n === 0 || q.oppna[0]), nar = Math.hypot(v.hundar[liten].x - GLIPOR[LAMPOR[n].glipa].x, v.hundar[liten].z - LAMPOR[n].z) < 6; e.g.position.set(l.plats.x, l.plats.y + 1.7, l.plats.z + 0.6); e.rita(t, dt, redo && Math.abs(v.hundar[liten].z - LAMPOR[n].z) < 13, nar && (n === 0 || q.lampor[2].lyser)); });
+    over.forEach((e, n) => { const l = lampor[n], redo = !q.oppna[LAMPOR[n].glipa] && (n === 0 || (!q.lampor[n].lyser && q.oppna[0])), nar = Math.hypot(v.hundar[liten].x - GLIPOR[LAMPOR[n].glipa].x, v.hundar[liten].z - LAMPOR[n].z) < 6; e.g.position.set(l.plats.x, l.plats.y + 1.7, l.plats.z + 0.6); e.rita(t, dt, redo && Math.abs(v.hundar[liten].z - LAMPOR[n].z) < 13, nar && (n === 0 || q.lampor[2].lyser)); });
+    skallen.rita(t, dt, !q.oppna[0], Math.hypot(v.hundar[liten].x - GLIPOR[0].x, v.hundar[liten].z - GLIPOR[0].z) < INST.forma.radie, false, q.vackt);
     // Hjärtat ritas fram punkt för punkt och svävar sedan bort.
     const hs = q.oppna[1] ? q.sedan[1] - 0.9 : -1, syns = klam(hs * 1.4) * klam((5.5 - hs) / 1.2);
     hjarta.visible = syns > 0.02;

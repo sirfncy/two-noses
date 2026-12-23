@@ -6,12 +6,13 @@ import { kontoret as laget } from '../src/regler/kontoret';
 import { LJUSGARD } from '../src/regler/kontor/ballonger';
 import { MUR } from '../src/regler/kontor/bubblor';
 import { DORR } from '../src/regler/kontor/dorren';
-import { FLAKT } from '../src/regler/kontor/flakten';
-import { KORG, NISCH } from '../src/regler/kontor/gomt';
+import { FLAKT, SLADD } from '../src/regler/kontor/flakten';
+import { KORG, NISCH, TRAVE } from '../src/regler/kontor/gomt';
 import { ARK, HALSLAG, PAPPER } from '../src/regler/kontor/halslag';
 import { HISS } from '../src/regler/kontor/hissen';
 import { DAMMSUGARE, KOPIATOR, RINGKLOCKA } from '../src/regler/kontor/hyss';
-import { KORT, SPARR } from '../src/regler/kontor/kortet';
+import { KNAPP, KORT, LASARE, SPARR } from '../src/regler/kontor/kortet';
+import { DRAGSNORE, GLIPOR } from '../src/regler/kontor/lampor';
 import { HAVET } from '../src/regler/kontor/papper';
 import { DOCKA, GLASDORR, SAL, STOLPE } from '../src/regler/kontor/stolar';
 import { SISTA, TRAPPAN, VAGN, YLPLATS } from '../src/regler/kontor/trappan';
@@ -48,7 +49,7 @@ test('två hundar klarar hela kapitlet på två och en halv till drygt tre minut
   } });
   console.log(tider, r.tid.toFixed(1));
   expect({ klar: r.v.klar, moment: r.moment, lage: r.lage }).toMatchObject({ klar: true, moment: undefined });
-  expect(r.tid).toBeGreaterThan(130);
+  expect(r.tid).toBeGreaterThan(140);
   expect(r.tid).toBeLessThan(200);
 });
 test('två hundar hittar alla tre guldbenen', async () => {
@@ -316,6 +317,7 @@ test('ingen fastnar i ett hörn, en springa eller ute på en udde', async () => 
     ['svangdorren', 0, 1, [-13.5, -11.9]], ['sparrarna', 0, 1, [-13.5, -42.8]], ['sparrarna', 0, 1, [-12.7, -29.1]], ['glasdorrarna', 0, 0, [-10.3, -50.2]], ['glasdorrarna', 0, 1, [12.2, -76.2]],
     ['blommorna', 1, 0, [-12.6, -94.4]], ['blommorna', 1, 0, [-13.6, -87.9]], ['halslagaren', 1, 1, [-11.2, -105], [0, -107]], ['bubblorna', 2, 0, [5.4, -146.5]], ['pappret', 2, 1, [-4.4, -160.4, 1.4], [0, -157]],
     ['flakten', 2, 1, [-13.5, -177.2], [0, -174]], ['dominon', 4, 1, [4.85, -257.83]], ['dominon', 4, 0, [7.4, -266]], ['bockerna', 5, 1, [9.6, -311.2, 3.3]], ['overst', 5, 1, [-4.4, -311]],
+    ['blommorna', 1, 1, [0.788, -93.492], [0.5, -92.6]], ['lampa1', 1, 0, [-1.9, -125.6], [-1.1, -125.7]],
   ];
   for (const [id, n, i, plats, van] of stallen) {
     const v = await skapa(id === 'blommorna' ? skal(n) : fore(id, n)), nr = kontoret.moment.findIndex((m) => m.id === id);
@@ -323,6 +325,125 @@ test('ingen fastnar i ett hörn, en springa eller ute på en udde', async () => 
     if (van) stall(v, i ? 0 : 1, ...van);
     const tid = kor(v, 30, (q) => !q.moment() || kontoret.moment.indexOf(q.moment()!) > nr);
     expect({ id, i, plats, snabbt: tid < 25 }).toEqual({ id, i, plats, snabbt: true });
+  }
+});
+test('knappen vid spärrarna fungerar först när ljuset från läsaren har runnit fram', async () => {
+  const v = await skapa(fore('sparrarna', 0)), K = laget(v).kort, tryck = { ...STILLA, formaga: 1 }, haller = { ...STILLA, hallerFormaga: true };
+  K.bar = 0;
+  stall(v, 0, LASARE.x, LASARE.z + 0.9), stall(v, 1, KNAPP.x, KNAPP.z + 0.9);
+  for (let t = 0; t < INST.samtidigt + 0.2; t += DT) v.steg([STILLA, t ? STILLA : tryck]);
+  expect(K.oppen).toBe(false);
+  // Ett tryck som kommer lite för tidigt räknas när ljuset når fram.
+  let t = 0;
+  for (; t < 3 && !K.oppen; t += DT) v.steg([t ? haller : { ...haller, formaga: 1 }, Math.abs(t - 0.3) < DT / 2 ? tryck : STILLA]);
+  expect(K.oppen).toBe(true);
+  expect(t).toBeGreaterThan(INST.kontor.kort.ljus - 0.05);
+});
+test('lamporna: den första vill ha tre skall och somnar om steg för steg, och de två sista måste lysa på varandra en stund', async () => {
+  const v = await skapa(fore('lampa0', 1)), L = laget(v).lampor;
+  const vanta = (sek: number, haller = false) => { for (let t = 0; t < sek; t += DT) v.steg([STILLA, { ...STILLA, hallerFormaga: haller }]); };
+  const skall = (haller = false) => v.steg([{ ...STILLA, formaga: 1 }, { ...STILLA, hallerFormaga: haller }]);
+  stall(v, 0, GLIPOR[0].x, GLIPOR[0].z + 2.6), stall(v, 1, GLIPOR[0].x + 4.6, GLIPOR[0].z + 3.4);
+  for (const n of [1, 2]) skall(), vanta(1.1), expect(L.vackt).toBe(n);
+  // Får den vara i fred sjunker den ihop igen, men aldrig hela vägen på en gång.
+  vanta(INST.kontor.lampa.vaken), expect(L.vackt).toBe(1);
+  vanta(INST.kontor.lampa.vaken), expect({ vackt: L.vackt, oppen: L.oppna[0] }).toEqual({ vackt: 0, oppen: false });
+  for (let n = 0; n < INST.kontor.lampa.skall; n++) skall(), vanta(1.1);
+  expect(L.oppna[0]).toBe(true);
+  stall(v, 0, GLIPOR[1].x - 0.8, GLIPOR[1].z + 2.6), stall(v, 1, DRAGSNORE.x - 0.4, DRAGSNORE.z + 1.5);
+  // Bara den ena, eller båda i en kort stund, räcker inte.
+  vanta(3, true), expect(L.oppna[1]).toBe(false);
+  vanta(1), skall(), vanta(INST.kontor.lampa.vaken - 0.8), vanta(0.7, true), vanta(1), expect(L.oppna[1]).toBe(false);
+  vanta(0.5, true), skall(true), vanta(INST.kontor.lampa.moter + 0.2, true), expect(L.oppna[1]).toBe(true);
+});
+test('stormen kommer i byar: fläkten drar in luft, och sedan står den stora nästan still så länge det blåser hårt', async () => {
+  const v = await skapa(fore('flakten', 2)), F = laget(v).flakt, B = INST.kontor.flakt.by, fram = { x: 0.4, z: -1, hopp: 0, formaga: 0, hallerFormaga: true };
+  stall(v, 1, SLADD[1][0] - 0.2, FLAKT.storm + 0.9), stall(v, 0, SLADD[1][0] - 0.2, FLAKT.storm + 2.6);
+  for (let t = 0; t < 2 && F.langs < 0; t += DT) v.steg([STILLA, fram]);
+  const forst = F.langs, mitt: number[] = [], lugnt: number[] = [];
+  let andades = false, byar = 0;
+  for (let t = 0; t < B.var * 2; t += DT) {
+    const s = F.langs;
+    v.steg([STILLA, fram]);
+    byar += v.handelser.splice(0).filter((h) => h.typ === 'kontor:by').length;
+    if (F.andas > 0.9) andades = true;
+    if (F.by > 0.95) mitt.push((F.langs - s) / DT);
+    if (F.by < 0.02) lugnt.push((F.langs - s) / DT);
+  }
+  expect({ andades, byar }).toEqual({ andades: true, byar: 2 });
+  expect(Math.max(...mitt)).toBeLessThan(0.6);
+  expect(Math.min(...lugnt)).toBeGreaterThan(1.5);
+  // Den dras aldrig bakåt av vinden så länge den håller i sladden.
+  expect(F.langs).toBeGreaterThan(forst + 3);
+});
+test('det finns ingen ficka på golvet där en hund blir inlåst', async () => {
+  // Golvet i rutor på en decimeter, för var och en av hundarna. Alla rutor den får plats på ska hänga ihop med mitten av rummet. Det den kan hoppa över räknas inte.
+  const v = await skapa(), R = 0.1, golv = kontoret.block.filter((b) => b.typ === 'mark').map((b) => [b.z + b.d / 2, b.z - b.d / 2] as const);
+  for (const i of HUND) {
+    const { kropp, hopphojd } = v.typer[i], r = kropp.radie + 0.05, liten = v.typer[i].storlek === 'liten';
+    const hinder = [...kontoret.block.filter((b) => b.typ !== 'mark' && b.topp > hopphojd - 0.05 && b.topp - b.h < kropp.hojd && !(b.typ === 'hal' && liten)).map((b) => ({ x: b.x, z: b.z, b: b.rund ? 0 : b.b / 2, d: b.rund ? 0 : b.d / 2, r: b.rund ? b.b / 2 : 0, v: b.vrid ?? 0 })), ...v.runt().map(([x, z, q]) => ({ x, z, b: 0, d: 0, r: q, v: 0 }))];
+    const fickor: string[] = [];
+    for (const [z0, z1] of golv) {
+      const nx = Math.round(kontoret.bredd / R) + 1, nz = Math.round((z0 - z1) / R) + 1, nara = hinder.filter((q) => q.z < z0 + 9 && q.z > z1 - 9), X = (n: number) => (n % nx) * R - kontoret.bredd / 2, Z = (n: number) => z0 - Math.floor(n / nx) * R;
+      const fri = Array.from({ length: nx * nz }, (_, n) => Math.abs(X(n)) <= kontoret.bredd / 2 - r && nara.every((q) => {
+        const dx = X(n) - q.x, dz = Z(n) - q.z, c = Math.cos(q.v), s = Math.sin(q.v);
+        return Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - q.b), Math.max(0, Math.abs(dx * s + dz * c) - q.d)) - q.r >= r;
+      }));
+      for (let s = 0; s < fri.length; s++) {
+        if (!fri[s]) continue;
+        let n = 0, mitten = false;
+        const ko = [s];
+        fri[s] = false;
+        while (ko.length) {
+          const e = ko.pop()!, a = e % nx;
+          n++;
+          // Bredvid hisschaktet kommer ingen in, så där är det bara schaktet som räknas.
+          if (Math.abs(X(e)) < 1.5 || Math.abs(Z(e) - HISS.z) < HISS.d + 0.5) mitten = true;
+          for (const [m, ok] of [[e + 1, a < nx - 1], [e - 1, a > 0], [e + nx, e + nx < fri.length], [e - nx, e >= nx]] as const) if (ok && fri[m]) (fri[m] = false), ko.push(m);
+        }
+        if (!mitten) fickor.push(`${X(s).toFixed(1)}, ${Z(s).toFixed(1)}: ${n} rutor`);
+      }
+    }
+    expect({ i, fickor }).toEqual({ i, fickor: [] });
+  }
+});
+test('inget hänger så lågt att en hund kan kila in sig mellan det och golvet', async () => {
+  type Form = { translation(): { x: number; y: number; z: number }; halfExtents?(): { x: number; y: number; z: number }; halfHeight(): number; radius(): number; shape: { type: number }; isEnabled(): boolean; containsPoint(p: { x: number; y: number; z: number }): boolean };
+  const overhang = (v: Varld) => {
+    const alla: Form[] = [], egna = (v as unknown as { inre: { form: Form }[] }).inre.map((q) => q.form), ut: string[] = [];
+    (v as unknown as { varld: { forEachCollider(f: (c: Form) => void): void } }).varld.forEachCollider((c) => { if (c.isEnabled() && !egna.some((e) => (e as unknown as { handle: number }).handle === (c as unknown as { handle: number }).handle)) alla.push(c); });
+    for (const c of alla) {
+      const lada = c.shape.type === 1, q = c.translation(), e = lada ? c.halfExtents!() : { x: c.radius(), y: c.halfHeight(), z: c.radius() }, under = q.y - e.y, r = Math.hypot(e.x, e.z);
+      if (under < 0.06 || under > 1.2) continue;
+      for (let x = q.x - r; x < q.x + r; x += 0.15) for (let z = q.z - r; z < q.z + r; z += 0.15) if (c.containsPoint({ x, y: under + 0.02, z }) && !alla.some((k) => k !== c && k.containsPoint({ x, y: under - 0.05, z }))) {
+        ut.push(`${under.toFixed(2)} m över golvet vid ${x.toFixed(1)}, ${z.toFixed(1)}`);
+        x = z = Infinity;
+      }
+    }
+    return ut;
+  };
+  const borjan = await skapa(), slutet = await skapa(vidSkal(5, kontoret.moment.map((m) => m.id))), trave = await skapa(vidSkal(4, lostaFore(kontoret, 4)));
+  stall(trave, 1, TRAVE.ring[0] + 0.6, TRAVE.ring[1] - 0.2);
+  for (let t = 0; t < 1.2; t += INST.steg) trave.steg([STILLA, { ...STILLA, formaga: t < 0.02 ? 1 : 0, hallerFormaga: true }]);
+  expect(laget(trave).gomt.utdragen).toBe(1);
+  expect([borjan, slutet, trave].map(overhang)).toEqual([[], [], []]);
+});
+test('vägvisaren svarar var hunden än är, även mitt emellan två golv', async () => {
+  const golv = kontoret.block.filter((b) => b.typ === 'mark').map((b) => [b.z + b.d / 2, b.z - b.d / 2] as const).sort((a, b) => b[0] - a[0]);
+  for (const klart of [[], kontoret.moment.map((m) => m.id)]) {
+    const v = await skapa(vidSkal(5, klart)), vag = laget(v).vag!, fel: string[] = [];
+    golv.slice(1).forEach(([efter], n) => {
+      const fore = golv[n][1];
+      if (fore - efter < 0.1) return;
+      for (const i of HUND) for (const y of [0, -0.4]) for (let z = fore + 1.2; z > efter - 1.2; z -= 0.45) for (let x = -13; x <= 13; x += 1.3) {
+        Object.assign(v.hundar[i], { x, y, z, paMarken: true });
+        for (const mal of [{ x: 0, z: fore + 4 }, { x: 0, z: efter - 4 }]) {
+          const q = vag(i, mal);
+          if (q && !(Number.isFinite(q.x) && Number.isFinite(q.z) && Math.abs(q.x) < 14)) fel.push(`${i} ${x.toFixed(1)} ${y} ${z.toFixed(1)}`);
+        }
+      }
+    });
+    expect(fel).toEqual([]);
   }
 });
 test('den som står kvar utanför svängdörren går in själv, och den som är ensam på andra sidan bollhavet hämtas', async () => {

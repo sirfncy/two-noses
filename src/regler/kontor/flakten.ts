@@ -39,6 +39,11 @@ export class Flakten implements Del {
   langs = -1;
   /** I lä bakom vännen just nu. */
   la = false;
+  /** Hur hård byn är just nu, från 0 till 1. Då är det bara att hålla sig kvar. */
+  by = 0;
+  /** Den drar in luft innan den blåser, från 0 till 1, så att man ser byn komma. */
+  andas = 0;
+  private byTid = 0;
   readonly blaser: [number, number] = [0, 0];
   /** Var foten är just nu, och sekunder sedan den stängdes av. */
   readonly fot: { x: number; z: number } = { x: FOT.x, z: FOT.z };
@@ -57,7 +62,7 @@ export class Flakten implements Del {
   vind(x: number, z: number) {
     const ut = z - FLAKT.z;
     if (z > FLAKT.storm || ut < -2.5) return 0;
-    return this.fart * klam((FLAKT.halv + Math.max(0, ut) * 1.2 - Math.abs(x)) / 1.1 + 0.4, 0, 1) * klam((FLAKT.storm - z) / 0.7, 0, 1);
+    return this.fart * (1 + 0.25 * this.by) * klam((FLAKT.halv + Math.max(0, ut) * 1.2 - Math.abs(x)) / 1.1 + 0.4, 0, 1) * klam((FLAKT.storm - z) / 0.7, 0, 1);
   }
   private vidKnappen = (h: HundLage, i: I) => !this.klar && i === this.r.liten && avst(h, AVKNAPP.x, AVKNAPP.z) < 1.5;
   handling(h: HundLage, i: I) { return this.vidKnappen(h, i) ? { typ: 'egen' as const, id: 'avknappen' } : null; }
@@ -74,7 +79,7 @@ export class Flakten implements Del {
     if (this.langs < 0) (this.langs = plats), this.r.bygg.hand('kontor:tar', h.x, 0.4, h.z, i);
     // Med svansen runt sladden drar hon sig fram, en bit i taget, åt det håll spaken pekar.
     const { rx, rz } = langsSladden(this.langs), vill = klam(s.x * rx + s.z * rz, -1, 1), gx = h.x, gz = h.z;
-    this.langs = klam(this.langs + vill * F.drar * DT, 0, HELA - 0.02);
+    this.langs = klam(this.langs + vill * F.drar * (1 - (1 - F.by.kvar) * this.by) * DT, 0, HELA - 0.02);
     const q = langsSladden(this.langs), k = Math.min(1, DT * 9), mx = q.x - q.rz * -0.35, mz = q.z + q.rx * -0.35, m = this.r.bygg.glid(i, (mx - h.x) * k, 0, (mz - h.z) * k);
     h.x += m.x;
     h.z += m.z;
@@ -93,6 +98,12 @@ export class Flakten implements Del {
       this.fot.z = blanda(FOT.z, FOT.till.z, f) - Math.sin(Math.PI * f) * 1.1;
       this.kropp.form.setTranslation({ x: this.fot.x, y: 1.5, z: this.fot.z });
     }
+    // Det blåser i byar så fort den stora håller i sladden. Den första kommer när hon har hunnit en bit.
+    this.byTid = this.langs < 0 || this.klar ? 0 : this.byTid + DT;
+    const kvar = F.by.var - F.by.langd - (this.byTid % F.by.var), forr = this.andas;
+    this.andas = this.byTid && kvar > 0 ? klam(1 - kvar / F.by.andas, 0, 1) : 0;
+    this.by += ((this.byTid && kvar <= 0 ? 1 : 0) - this.by) * Math.min(1, DT * 7);
+    if (forr > 0 && !this.andas && kvar <= 0) bygg.hand('kontor:by', this.fot.x, 3, this.fot.z);
     this.gnallt -= DT;
     // Lä finns bakom och intill den stora när hon står fast.
     const dx = L.x - S.x, dz = L.z - S.z;
