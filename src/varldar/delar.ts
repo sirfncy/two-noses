@@ -1,4 +1,5 @@
-import { BO, type Block, type Godis, type Mal, type Moment } from '../regler/bana';
+import { INST } from '../installningar';
+import { BO, type Block, type Blomma, type Godis, type Mal, type Moment } from '../regler/bana';
 import type { Vall } from '../regler/vallning';
 import type { Varld } from '../regler/varld';
 
@@ -53,7 +54,7 @@ export const over = (v: Varld, z: number) => v.hundar.every((h) => h.z < z);
  * Över vatten på blommor. Varje blomma väcks av bara den ena hunden, så båda behövs hela vägen.
  * De går en bit i taget och väntar in varandra.
  */
-export function blomvag(id: string, scen: number, fran: number, till: number, blommor: string[], tid: number): Pick<Moment, 'id' | 'scen' | 'z' | 'klar' | 'skall' | 'klibb'> {
+export function blomvag(id: string, scen: number, fran: number, till: number, blommor: string[], tid: number): Pick<Moment, 'id' | 'scen' | 'z' | 'klar' | 'skall' | 'klibb' | 'fel'> {
   // En bit in på land, så att båda säkert räknas som framme.
   const land = till - 0.6;
   const gor = (min: 'skall' | 'klibb', sida: number) => (v: Varld, i: H): Mal | null => {
@@ -63,16 +64,51 @@ export function blomvag(id: string, scen: number, fran: number, till: number, bl
     if (h.z < land && van.z < land) return null;
     if (h.z > fran + 1.6) return { x: sida * 1.4, z: fran + 0.8, nara: 0.45 };
     const n = nasta(h.z), m = nasta(van.z), jag = { x: h.x, z: h.z };
-    const sover = [n, m, n - 1, m - 1].map((k) => alla[k]).filter((q) => q && (q.b.vackare ?? 'skall') === min && q.kvar < tid * 0.6 && !(q.b.blockas && !v.tung(q.b.blockas).klar));
+    // Längre bort på stranden är det vatten mellan hunden och den första blomman. Gå dit först, annars står den och trampar vid kanten.
+    if (!n && h.z > fran - 1 && Math.abs(h.x - alla[0].b.x) > alla[0].b.r + 1) return { x: alla[0].b.x + sida * 0.7, z: fran + 0.7, nara: 0.4 };
+    // Är vännen kvar långt bakom och behöver mig går jag tillbaka, så långt att skallet når.
+    const pa = h.z < till ? n - 1 : n - 2, bak = m < n && alla[m] && (alla[m].b.vackare ?? 'skall') === min && alla[m].kvar < tid * 0.6;
+    const sover = [n, m, n - 1, m - 1, ...(bak ? [pa] : [])].map((k) => alla[k]).filter((q) => q && (q.b.vackare ?? 'skall') === min && q.kvar < tid * 0.6 && !(q.b.blockas && !v.tung(q.b.blockas).klar));
     if (sover.some((q) => Math.hypot(q.b.x - h.x, q.b.z - h.z) < 6 + q.b.r)) return { ...jag, gor: 'skall' };
     // Den andra väntar på nästa blomma, och den är för långt bort: gå ända fram till kanten, så att skallet når.
     if (m === n + 1 && h.z > land && sover.includes(alla[m])) return n ? { x: alla[n - 1].b.x + alla[n - 1].dx, z: alla[n - 1].b.z - 0.45, nara: 0.15 } : { x: alla[m].b.x, z: fran + 0.4, nara: 0.15 };
+    if (bak) {
+      const kant = till - 0.4, q = alla[pa];
+      if (h.z < kant - 0.12) return { x: alla[alla.length - 1].b.x, z: kant, nara: 0.1 };
+      if (q && q.kvar > tid * 0.4) return { x: q.b.x + q.dx, z: q.b.z, nara: 0.4 };
+      // På en blomma: längst fram på bladet, närmast vännen.
+      const under = h.z < till ? null : alla[n - 1];
+      return under ? { x: under.b.x + under.dx, z: under.b.z + 0.45, nara: 0.12 } : jag;
+    }
     if (h.z < land || n - m > 1) return jag;
     const q = alla[n];
     if (!q) return { x: sida, z: till - 1.8 };
     return q.kvar > tid * 0.3 ? { x: q.b.x + (m === n + 1 ? sida * 0.35 : 0), z: q.b.z, nara: 0.4 } : jag;
   };
-  return { id, scen, z: fran, klar: (v) => over(v, till - 0.4), skall: gor('skall', -1), klibb: gor('klibb', 1) };
+  // Den ena är över och den andra har ramlat i och är tillbaka vid starten. Når ingen av dem nästa blomma hämtas den som är kvar.
+  const kvar = new Map<string, boolean>();
+  const fel = (v: Varld, i: H) => {
+    const h = v.hundar[i], van = v.hundar[i ? 0 : 1], min = v.typer[i].formaga;
+    if (h.z < fran || van.z > till) return false;
+    if (!kvar.has(min)) kvar.set(min, !kanMotas(blommor.map((b) => v.blomma(b).b), min, fran, till));
+    return kvar.get(min)!;
+  };
+  return { id, scen, z: fran, klar: (v) => over(v, till - 0.4), skall: gor('skall', -1), klibb: gor('klibb', 1), fel };
+}
+/** Kan den som är kvar på första stranden komma över, när vännen redan är på andra sidan? De går mellan blommorna och väcker var sin färg så långt skallet når. */
+function kanMotas(alla: Blomma[], min: string, fran: number, till: number): boolean {
+  const slut = alla.length + 1, z = [fran + 0.5, ...alla.map((b) => b.z), till - 0.4], sedda = new Set<string>(), ko = [[0, slut]];
+  const oppnas = (k: number, jag: number, van: number) => k === 0 || k === slut || Math.abs(z[(alla[k - 1].vackare ?? 'skall') === min ? jag : van] - z[k]) < INST.forma.radie + alla[k - 1].r - 0.1;
+  for (const [jag, van] of ko) {
+    if (jag === slut) return true;
+    if (sedda.has(`${jag},${van}`)) continue;
+    sedda.add(`${jag},${van}`);
+    for (const d of [-1, 1]) {
+      if (jag + d >= 0 && oppnas(jag + d, jag, van)) ko.push([jag + d, van]);
+      if (van + d >= 0 && van + d <= slut && oppnas(van + d, jag, van)) ko.push([jag, van + d]);
+    }
+  }
+  return false;
 }
 /** Ställ dig bakom en tung sak och knuffa. */
 export function knuffa(v: Varld, i: H, id: string, sida = 0): Mal {
