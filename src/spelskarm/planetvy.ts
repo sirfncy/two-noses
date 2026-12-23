@@ -30,12 +30,18 @@ function kroppen(): G {
     const b = z - SNITT, h = max(0.22 - abs(a - b), 0) / 0.22;
     return max(a, b) + h * h * 0.055;
   };
-  return mala(nat(falt, [[-R - 0.3, -R - 0.3, -R - 0.3], [R + 0.3, R + 0.3, SNITT + 0.3]], 0.155), () => '#ffffff');
+  const g = mala(nat(falt, [[-R - 0.3, -R - 0.3, -R - 0.3], [R + 0.3, R + 0.3, SNITT + 0.3]], 0.155), () => '#ffffff'), p = g.getAttribute('position'), n = g.getAttribute('normal'), v = new THREE.Vector3();
+  // Snittet är platt men ljuset ser det som svagt välvt, så att skuggan sveper över det när planeten vänder sig.
+  for (let i = 0; i < p.count; i++) {
+    const w = klam((n.getZ(i) - 0.9) / 0.09) * klam((p.getZ(i) - SNITT + 0.2) / 0.1);
+    if (w > 0) (v.set(n.getX(i) + (p.getX(i) / R) * 0.26 * w, n.getY(i) + (0.27 + (p.getY(i) / R) * 0.24) * w, n.getZ(i)).normalize(), n.setXYZ(i, v.x, v.y, v.z));
+  }
+  return g;
 }
 /** Färgen: rosa upptill och grön nertill, och snittet i lager ända in till värmen i mitten. */
 function material(tappar: number[], u: Record<string, { value: unknown }>) {
   const kanal = tappar.map((v, i) => `k=abs(vQ.x*${cos(v).toFixed(4)}-vQ.y*${sin(v).toFixed(4)});if(k<kanal){kanal=k;langs=(vQ.x*${sin(v).toFixed(4)}+vQ.y*${cos(v).toFixed(4)});fl=flode${'[' + i + ']'};}`).join('\n');
-  return malatMaterial('planet', `
+  const m = malatMaterial('planet', `
 float pr=length(vQ.xy),brusa=n3(vQ*1.1)*.6+n3(vQ*3.3)*.4,upp=smoothstep(-.07,.07,vQ.y+(n3(vQ*1.7)-.5)*.3);
 vec3 yta=mix(mix(${glsl('#5fbfae')},${glsl('#b4ecdd')},smoothstep(.25,.75,brusa)),mix(${glsl('#ff86b0')},${glsl('#ffc6da')},smoothstep(.25,.75,brusa)),upp);
 yta=mix(yta,mix(${glsl('#dffaf2')},${glsl('#fff1f7')},upp),smoothstep(.68,.73,n3(vQ*2.3+9.))*.75);
@@ -55,7 +61,13 @@ vec3 ljuset=mix(${glsl('#ffe173')},${glsl('#fffbd6')},strom*.65);
 inne=mix(inne,${glsl('#a8492f')},(1.-smoothstep(bred+.04,bred+.09,kanal))*.85);
 inne=mix(inne,ljuset,ir);
 diffuseColor.rgb=mix(yta,inne,snitt);
-totalEmissiveRadiance+=snitt*(ljuset*ir*(.16+.2*glod+.25*fl)+${glsl('#ff8a2c')}*(1.-smoothstep(.6,2.7,pr))*(.06+.3*glod));`, { huvud: 'uniform float glod;uniform float flode[3];\n', uniformer: u });
+totalEmissiveRadiance+=snitt*(ljuset*ir*(.16+.2*glod+.25*fl)+${glsl('#ff8a2c')}*(1.-smoothstep(.6,2.7,pr))*(.06+.3*glod));`, { huvud: 'uniform float glod;uniform float flode[3];\n', uniformer: u }), malat_ = m.onBeforeCompile;
+  // Skuggorna på snittet bleknar när ljuset faller längs med det. Annars slocknar hela skivan på en gång när planeten vänder sig.
+  m.onBeforeCompile = (s, r) => {
+    malat_.call(m, s, r);
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(/(getShadow\( directionalShadowMap[^;]*?\)) : 1\.0;/, 'mix(1.,$1,1.-snitt*(1.-smoothstep(.1,.42,dot(normal,directLight.direction)))) : 1.0;'));
+  };
+  return m;
 }
 /** En stadig tapp med rund hatt. Tassen sitter fram på hatten, vänd mot kameran. */
 function tappen(vem: 'skall' | 'klibb' | null): THREE.Group {
@@ -184,7 +196,7 @@ vec3 hf=mix(vila,tand,glod);diffuseColor.rgb=hf*.55;totalEmissiveRadiance+=hf*(.
   g.add(hallen);
   vy.grepp.set('tappen', () => { const [x, y, z] = p.punkt(p.tappvinkel(1, kada), p.tapp[1][1] * 0.55); return { p: [x, y, z + 0.1], r: 0.3, ut: 0.95 }; });
   const a = new THREE.Vector3(), b = new THREE.Vector3();
-  let forr = p.nr, slag = 0;
+  let forr = p.nr, slag = 0, kramas = 0;
   stenbaltet(m);
   vy.uppdatera.push((t, dt) => {
     const nara = min(...r.v.hundar.map((h) => abs(h.z - p.z)));
@@ -196,13 +208,15 @@ vec3 hf=mix(vila,tand,glod);diffuseColor.rgb=hf*.55;totalEmissiveRadiance+=hf*(.
     inre.rotation.y = vinkel;
     if (p.nr !== forr) (forr = p.nr), (slag = 1);
     slag = max(0, slag - dt * 0.6);
+    const blank = mjuk(slag) * klam((1 - slag) / 0.08);
     const mal = klam((p.nr - 1) / 3), bada = n === 2 && p.star(echo, 2) && p.star(kada, 2);
     glod.value = mot(glod.value, mal, dt, 3);
     // Hjärtat slår som ett hjärta: dunk-dunk, och en paus.
     const takt = (t * (0.7 + glod.value * 0.55)) % 1, dunk = max(0, sin(klam(takt / 0.16) * PI)) + 0.7 * max(0, sin(klam((takt - 0.22) / 0.16) * PI));
-    const s = 1.18 + dunk * (0.05 + glod.value * 0.06) + mjuk(slag) * sin(slag * 20) * 0.1 - (bada ? 0.18 : 0);
-    karna.scale.set(s * (bada ? 1.16 : 1), s, s);
-    hstyrka.value = glod.value * (0.34 + 0.12 * dunk) + mjuk(slag) * 0.3;
+    kramas = mot(kramas, bada ? 1 : 0, dt, 14);
+    const s = 1.18 + dunk * (0.05 + glod.value * 0.06) + blank * sin(slag * 20) * 0.1 - 0.18 * kramas;
+    karna.scale.set(s * (1 + 0.16 * kramas), s, s);
+    hstyrka.value = glod.value * (0.34 + 0.12 * dunk) + blank * 0.3;
     andar.forEach((q, i) => {
       const v = d.tappar[i >> 1] + (i % 2 ? PI : 0), e = tapp[i];
       q.position.set(sin(v) * (R + e), cos(v) * (R + e), 0);

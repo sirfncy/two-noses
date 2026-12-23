@@ -62,12 +62,13 @@ export function stenarna(m: Man) {
       return [x, b.topp + 0.13, z0 + kant(z0, x) + 0.02];
     };
     // Svansen går runt från den sida där han stod när han tog i, så att den inte ligger framför det som hänger under stenen.
-    let vand = false;
-    vy.grepp.set(s.id, () => ({ p: [nu[0], nu[1] + (s.hiss ? -0.02 : 0), nu[2]], r: s.r + 0.02, ut: s.r + 0.55, over: over(), vand }));
+    let vand = false, holl = false;
+    vy.grepp.set(s.id, () => ({ p: [nu[0], nu[1] + (s.hiss ? -0.02 : 0), nu[2]], r: s.r + 0.02, ut: s.r + 0.55, over: over(), vand, mjukt: true }));
     vy.uppdatera.push((t, dt) => {
       const [x, y, z] = jamn.lage(vy.andel), d = max(dt, 0.004), guppar = q.halls || s.hiss ? 0 : sin(t * 1.15 + nr * 1.9) * 0.05;
       nu = [x, y + guppar, z];
-      if (!q.halls) vand = (vy.v.hundar[kada].x - x) * (vy.v.hundar[kada].z - z) > 0;
+      if (q.halls && !holl) vand = (vy.v.hundar[kada].x - x) * (vy.v.hundar[kada].z - z) > 0;
+      holl = q.halls;
       bit.z = z;
       g.position.set(...nu);
       // Den lutar efter när den dras, och snurrar sakta när ingen rör den.
@@ -274,7 +275,7 @@ function svansen(m: Man, q: Stjarnsvans) {
   const allt = new THREE.Group();
   allt.add(band.m, ...tofsar, ...tassar, ...ringar.map((p) => p.g), ...knappar.map((p) => p.g), ...pilar.map((p) => p.g));
   vy.rot.add(allt);
-  const andar = [V(), V()], slap = [V(), V()], mitt = V(), fart = V(), mal = V(), p = V(), kvar = [0, 0];
+  const andar = [V(), V()], slap = [V(), V()], mitt = V(), fart = V(), mal = V(), p = V(), kvar = [0, 0], takt = [0, 0];
   let kom = 0, forst = true;
   m.efter.push(({ hundar, kam }, t, dt) => {
     const framme = r.framme(q), plats = [q.plats(0), q.plats(1)], z = plats[0][2], v = r.v, h = v.hundar, langt = min(...h.map((a) => abs(a.z - z)));
@@ -301,10 +302,11 @@ function svansen(m: Man, q: Stjarnsvans) {
       knappar[i].rita(t, dt, vill && !pafot ? false : vill, pafot);
       // Håller båda i: hoppa, på samma gång. Den som nyss har hoppat lyser tills vännen också hinner.
       const bada = q.tag.every((n) => n > 0.35) && !flyger;
-      kvar[i] = q.hoppade[i] < INST.samtidigt ? 1 : 0;
+      kvar[i] = mot(kvar[i], q.hoppade[i] < INST.samtidigt ? 1 : 0, dt, 12);
+      takt[i] += dt * (1 - kvar[i]);
       pilar[i].g.position.set(x, y + 2.7, zz);
-      pilar[i].rita(kvar[i] ? 0 : t, dt, bada, 0);
-      pilar[i].g.scale.multiplyScalar(kvar[i] ? 1.35 : 1);
+      pilar[i].rita(takt[i], dt, bada, 0);
+      pilar[i].g.scale.multiplyScalar(1 + 0.35 * kvar[i]);
     });
     // Mitten släpar efter och hänger lite, och under flykten sträcks den ut bakåt.
     const [a, b] = andar;

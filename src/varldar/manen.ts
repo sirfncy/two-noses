@@ -163,7 +163,8 @@ const moment: Moment[] = [
     },
     klibb: (v) => {
       if (!uppe(v, KADA)) return v.hundar[KADA].y > 2 ? { x: rymd.blas.x, z: -48 } : { x: rymd.blas.x, z: rymd.blas.z, nara: 0.25 };
-      return uppe(v, ECHO) || regler(v).sten('hissen').under(v.hundar[ECHO]) ? { x: 0.6, z: -47 } : hall('hissen', 0.4, -46.7, 0.5)(v);
+      // Svävar Echo i land drar han inte ner den igen.
+      return v.hundar[ECHO].y > KLIPPAN.topp - 0.9 || regler(v).sten('hissen').under(v.hundar[ECHO]) ? { x: 0.6, z: -47 } : hall('hissen', 0.4, -46.7, 0.5)(v);
     },
   },
   {

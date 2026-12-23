@@ -3,8 +3,8 @@ import type { Karaktar } from '../karaktarer';
 import { Slang } from './slang';
 
 const N = 54, TIPP = 15;
-/** Det svansen håller i: en punkt mitt i saken, hur tjock den är där och hur långt ut den ljusa tofsen ska sticka fram. over är en kant som den ligger över på vägen dit, och vand snor den åt andra hållet. */
-export interface Grepp { p: readonly [number, number, number]; r: number; ut: number; over?: readonly [number, number, number] | null; vand?: boolean }
+/** Det svansen håller i: en punkt mitt i saken, hur tjock den är där och hur långt ut den ljusa tofsen ska sticka fram. over är en kant som den ligger över på vägen dit, vand snor den åt andra hållet, och mjukt är för den som når långt: då börjar och slutar den sakta. */
+export interface Grepp { p: readonly [number, number, number]; r: number; ut: number; over?: readonly [number, number, number] | null; vand?: boolean; mjukt?: boolean }
 
 /**
  * Svansen när den håller i något. Den växer ut som ett rep, snor sig runt saken och rycks tillbaka när hunden släpper.
@@ -57,7 +57,7 @@ export class Langsvans {
     if (!this.ut || !this.grepp) return false;
     const vag = this.vag(bas, ur, this.grepp, t), langd = [0], k = N - TIPP;
     for (let i = 1; i < vag.length; i++) langd.push(langd[i - 1] + vag[i].distanceTo(vag[i - 1]));
-    const f = 1 - (1 - this.ut) ** 2.2, L = 0.42 + (langd.at(-1)! - 0.42) * f, tofs = Math.min(0.5, L * 0.55);
+    const f = this.grepp.mjukt ? this.ut * this.ut * (3 - 2 * this.ut) : 1 - (1 - this.ut) ** 2.2, L = 0.42 + (langd.at(-1)! - 0.42) * f, tofs = Math.min(0.5, L * 0.55);
     const punkt = (s: number) => {
       let n = 1;
       while (n < vag.length - 1 && langd[n] < s) n++;

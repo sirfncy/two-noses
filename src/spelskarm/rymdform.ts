@@ -192,6 +192,8 @@ export class Kudde {
   readonly g: THREE.Group;
   /** Hur starkt den lyser, 0 till 1. */
   readonly ljus = { value: 0 };
+  /** Hur mycket av den som försvinner i mörkret, 0 till 1. */
+  readonly dis = { value: 0 };
   private bas: number[] = [];
   private geo = new THREE.BufferGeometry();
   private lage: Float32Array;
@@ -210,7 +212,11 @@ export class Kudde {
     const m = new THREE.Mesh(this.geo, malatMaterial('stjarna', `float hojd=vQ.y/stor;
 vec3 slackt=mix(${glsl('#7c7f9f')},${glsl('#b9bcd2')},smoothstep(-.9,.9,hojd+n3(vQ*1.4/stor)*.5-.25)),tand=mix(${glsl('#ffbe35')},${glsl('#fff08a')},smoothstep(-.95,.55,hojd));
 diffuseColor.rgb=mix(slackt,tand,ljus);
-totalEmissiveRadiance+=tand*ljus*ljus*.42;`, { huvud: 'uniform float ljus,stor;\n', uniformer: { ljus: this.ljus, stor: { value: this.r } } })), k = new THREE.Mesh(this.geo, kontur(kant));
+totalEmissiveRadiance+=tand*ljus*ljus*.42;`, { huvud: 'uniform float ljus,stor,dis;\n', uniformer: { ljus: this.ljus, stor: { value: this.r }, dis: this.dis } })), k = new THREE.Mesh(this.geo, kontur(kant)), malas = m.material.onBeforeCompile;
+    m.material.onBeforeCompile = (s, r) => {
+      malas.call(m.material, s, r);
+      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight=mix(outgoingLight,${glsl('#1b1a38')},dis);\n#include <opaque_fragment>`);
+    };
     m.material.fog = !klar;
     m.castShadow = m.receiveShadow = true;
     m.frustumCulled = k.frustumCulled = false;

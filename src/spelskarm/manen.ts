@@ -130,25 +130,38 @@ function block(vy: Varldsvy, q: Block, _nr: number, _pensel: Pensel) {
 }
 
 /** Bilden ligger lägre än vanligt, så att himlen syns och höjden på hoppen märks. */
-function kamera(v: Varld): ReturnType<NonNullable<Kapitelvy['kamera']>> {
+type Lage = NonNullable<ReturnType<NonNullable<Kapitelvy['kamera']>>>;
+/** Vad kameran ska titta på just nu, med ett namn på läget. */
+function utsikten(v: Varld): [vad: string, lage: Lage] {
   const r = v.egna as Rymd, { planet: p } = r;
   // På planeten syns den rakt från sidan, med båda hundarna i bild.
-  if (p.pa.some(Boolean) || p.sprang.some(Boolean)) return { x: p.x, y: p.pussel === 0 ? 1.5 : 2, z: p.z, bort: 5.4, hojd: 0.13, titt: p.pussel === 0 ? 0.3 : 0.8 };
+  if (p.pa.some(Boolean) || p.sprang.some(Boolean)) return [p.pussel === 0 ? 'planet' : 'planet2', { x: p.x, y: p.pussel === 0 ? 1.5 : 2, z: p.z, bort: 5.4, hojd: 0.13, titt: p.pussel === 0 ? 0.3 : 0.8 }];
   const { stjarnan: q } = r, k = q.d.krater, [a, b] = v.hundar, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
   // Trillar någon ner i en krater lutar sig kameran fram och tittar efter den.
   const nere = v.hundar.find((h) => !h.ombord && h.y < -0.6);
-  if (nere) { const f = klam((-0.6 - nere.y) / 2); return { y: -1.5 * f, z: mellan(mz, nere.z, 0.5) + 1.5 * f, bort: 2 + f, hojd: mellan(0.44, 0.75, f), titt: mellan(1.9, 0.6, f) }; }
+  if (nere) { const f = klam((-0.6 - nere.y) / 2); return ['nere', { y: -1.5 * f, z: mellan(mz, nere.z, 0.5) + 1.5 * f, bort: 2 + f, hojd: mellan(0.44, 0.75, f), titt: mellan(1.9, 0.6, f) }]; }
   // I kratern syns hela stjärnan och stenen högt över den.
-  if (q.lage !== 'klar' && q.lage !== 'flyger' && q.lage !== 'satter' && min(hypot(a.x - k.x, a.z - k.z), hypot(b.x - k.x, b.z - k.z)) < k.r + 0.5) return { x: mx * 0.5, y: 0, z: max(k.z + 3, min(k.z + 6.5, mz)), bort: 4.6, hojd: 0.5, titt: 2.5 };
+  if (q.lage !== 'klar' && q.lage !== 'flyger' && q.lage !== 'satter' && min(hypot(a.x - k.x, a.z - k.z), hypot(b.x - k.x, b.z - k.z)) < k.r + 0.5) return ['krater', { x: mx * 0.5, y: 0, z: max(k.z + 3, min(k.z + 6.5, mz)), bort: 4.6, hojd: 0.5, titt: 2.5 }];
   // Under resan genom rymden syns stjärnan, hundarna under den och bergen långt där nere.
-  if (q.lage === 'flyger' || q.lage === 'satter') return { x: q.x * 0.9, y: max(0, q.y - 3.9), z: q.z + 0.6, bort: 5, hojd: 0.3, titt: 1.5 };
+  if (q.lage === 'flyger' || q.lage === 'satter') return ['flykten', { x: q.x * 0.9, y: max(0, q.y - 3.9), z: q.z + 0.6, bort: 5, hojd: 0.3, titt: 1.5 }];
   // Den lugna stunden ses på nära håll. Sedan syns hela ringen, och till sist himlen med jorden.
   const { doften: { lage } } = r, stor = v.hundar[r.kada], liten = v.hundar[r.echo];
-  if (v.klar) return { x: -1.4, y: 0, z: RINGEN.z + 0.6, bort: 3, hojd: 0.3, titt: 3 };
-  if (lage === 'tyst' || lage === 'ledsen' || lage === 'trost') return { x: mellan(stor.x, liten.x, 0.42), y: 0, z: mellan(stor.z, max(stor.z - 4, liten.z), 0.3) - 0.4, bort: -4.6, hojd: 0.3, titt: 0.1 };
-  if (lage === 'saker' || lage === 'mugg') return { x: 0.6, y: 0, z: RINGEN.z + 1.3, bort: -0.5, hojd: 0.5, titt: 0.6 };
-  if (lage === 'doft') return { x: 0, y: 0, z: RINGEN.z + 1.2, bort: -1.6, hojd: 0.33, titt: 1.7 };
-  return { bort: 2, hojd: 0.44, titt: 1.9 };
+  if (v.klar) return ['himlen', { x: -1.4, y: 0, z: RINGEN.z + 0.6, bort: 3, hojd: 0.3, titt: 3 }];
+  if (lage === 'tyst' || lage === 'ledsen' || lage === 'trost') return ['lugnt', { x: mellan(stor.x, liten.x, 0.42), y: 0, z: mellan(stor.z, max(stor.z - 4, liten.z), 0.3) - 0.4, bort: -4.6, hojd: 0.3, titt: 0.1 }];
+  if (lage === 'saker' || lage === 'mugg') return ['ringen', { x: 0.6, y: 0, z: RINGEN.z + 1.3, bort: -0.5, hojd: 0.5, titt: 0.6 }];
+  if (lage === 'doft') return ['doften', { x: 0, y: 0, z: RINGEN.z + 1.2, bort: -1.6, hojd: 0.33, titt: 1.7 }];
+  return ['', { bort: 2, hojd: 0.44, titt: 1.9 }];
+}
+/** Byter kameran läge glider den dit i stället för att rycka till. */
+const kameror = new WeakMap<Varld, { vad: string; fran: Required<Lage>; nu: Required<Lage>; sen: number }>();
+function kamera(v: Varld): Lage {
+  const [vad, mal] = utsikten(v), { antal } = v.egna as Rymd, [a, b] = v.hundar;
+  const hel = { x: (a.x + b.x) * 0.4, y: max(0, min(a.y, b.y)), z: (a.z + b.z) / 2, bort: 0, hojd: 0.68, titt: 0, ...mal }, q = kameror.get(v) ?? { vad, fran: hel, nu: hel, sen: -1e3 };
+  if (q.vad !== vad) Object.assign(q, { vad, fran: q.nu, sen: antal });
+  const f = mjuk((antal - q.sen) / 48), ut = (n: keyof Lage) => mellan(q.fran[n], hel[n], f);
+  q.nu = f < 1 ? { x: ut('x'), y: ut('y'), z: ut('z'), bort: ut('bort'), hojd: ut('hojd'), titt: ut('titt') } : hel;
+  kameror.set(v, q);
+  return f < 1 ? q.nu : mal;
 }
 /** Musiken hörs knappt när ingen har svarat. Den växer med varje sak och slår ut när visslingen kommer. */
 function musik(v: Varld): number {

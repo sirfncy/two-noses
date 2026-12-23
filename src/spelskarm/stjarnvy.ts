@@ -191,11 +191,14 @@ export function stjarnan(m: Man): Stjarnvyn {
       for (let i = 0; i < 10; i++) { const n = (i / 10) * 2 * PI; stoft.puff(a.set(x + cos(n) * 1.9, 0.25, z + sin(n) * 1.9), [cos(n) * 2.2, 0.5, sin(n) * 2.2], 0.42, 1.7, '#dcdfee'); }
     }
     // ---- Hur den mår ----
-    const pigg = exp(-vackt * 3.4), klar = vaken === 3, mutter = lage === 'ligger' ? klam(1 - trumpen / 1.1) : 0, gaspar = !klar && vaken > 0 && vackt > 0.5 && vackt < 1.7, sover = !vaken;
+    const pigg = exp(-vackt * 3.4) * klam(vackt / 0.14), klar = vaken === 3, mutter = lage === 'ligger' ? klam(1 - trumpen / 1.1) : 0, gaspar = !klar && vaken > 0 && vackt > 0.5 && vackt < 1.7, sover = !vaken;
     ljus = mot(ljus, [0, 0.34, 0.66, 1][vaken], dt, 5);
     slok = mot(slok, [0.62, 0.42, 0.2, 0][vaken] * (1 - pigg), dt, 7);
     const glad = lage === 'lyser' ? mjuk(q.t / 0.3) : 0, hog = flyger ? klam(abs(phi) / 0.8) : 0, humor: Humor = { slok: slok * (1 - mutter * 0.7), strack: max(pigg * 0.8, mutter * 0.9, glad * (0.5 + 0.5 * sin(q.t * 9)), hog * 0.5), andas: sin(t * (sover ? 1 : klar ? 2.2 : 1.4)) + (gaspar ? 1.4 * sin(klam((vackt - 0.5) / 1.2) * PI) : 0), vinkar: klar ? (lage === 'lyser' || lage === 'vantar' ? 0.8 : 0.35 + 0.5 * hog) : 0, ...st?.humor };
     kudde.ljus.value = min(1, ljus * (0.92 + 0.08 * sin(t * 2.3)) + pigg * 0.4);
+    // På långt håll växer den fram ur mörkret.
+    kudde.dis.value = lage === 'ligger' ? mjuk(klam((nara - 38) / 17)) : 0;
+    ansikte.g.visible = kudde.dis.value < 0.7;
     kudde.forma(humor, t);
     const e = h[echo], oppna: [number, number] = klar ? [1, 1] : gaspar ? [0, 0] : vaken === 2 ? [0.9, vackt < 2.4 ? 0.9 : 0.55] : vaken === 1 ? [vackt < 2.4 ? 1 : 0.6, 0] : mutter > 0.2 ? [0.35, 0] : [0, 0];
     const min_: Min = st?.min ?? (klar ? (glad > 0.2 && q.t < 1.4) || hog > 0.55 ? 'gapar' : 'glad' : gaspar ? 'gapar' : sover && !mutter ? 'lugn' : 'trumpen');
