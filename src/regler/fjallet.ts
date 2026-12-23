@@ -105,8 +105,11 @@ export class Fjallet implements Tillagg {
       const kana = this.plan.kanor.find((k) => Math.hypot(h.x - k.vag[0][0], h.z - k.vag[0][2]) < k.r && Math.abs(h.y - k.vag[0][1]) < 0.6) ?? this.sken.kana(h);
       if (kana) return this.kanor.ivag(h, i, kana), true;
       if (this.fastMark(h)) this.trygg[i] = [h.x, h.y, h.z];
-    } else if (h.vy < -4 && this.trygg[i] && h.y < this.trygg[i][1] - 1.4 && this.bygg.golv(h.x, h.y + 0.3, h.z) === null) {
-      this.moln[i] = { fran: [h.x, h.y, h.z], till: this.trygg[i], f: 0 };
+    } else if (h.vy < -4 && this.trygg[i]) {
+      // Den som ramlade från ett ljus som fortfarande lyser kommer tillbaka dit, annars till marken där den stod senast.
+      const till = this.sken.plats(i) ?? this.trygg[i];
+      if (h.y > till[1] - 1.4 || this.bygg.golv(h.x, h.y + 0.3, h.z) !== null) return false;
+      this.moln[i] = { fran: [h.x, h.y, h.z], till, f: 0 };
       this.bygg.hand('fjall:moln', h.x, h.y, h.z, i);
     }
     return false;

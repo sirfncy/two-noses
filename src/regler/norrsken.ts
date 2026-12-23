@@ -58,6 +58,8 @@ export class Sken {
   private kroppar: Kroppen[][][];
   /** Biten som varje hund står på: bågen, vägen och bitens nummer. */
   readonly pa: ([number, number, number] | null)[] = [null, null];
+  /** Biten som varje hund gick på senast, sedan den lämnade marken. */
+  private gick: ([number, number, number] | null)[] = [null, null];
 
   constructor(private v: Varld, private bygg: Byggare, delar: Bage[]) {
     this.bagar = delar.map((d) => new BageLage(d, bygg.lost(d.id)));
@@ -76,6 +78,13 @@ export class Sken {
     // En båge i taget: nästa går att ta tag i först när den före sitter fast.
     const h = this.v.hundar[this.v.med('klibb')], nasta = this.bagar.find((q) => !q.klar);
     return this.bagar.filter((q) => q === nasta && !q.d.bar && Math.abs(h.y - q.d.knut[1]) < 1.4).map((q) => ({ id: q.d.id, x: q.d.knut[0], z: q.d.knut[2], r: -1.6 }));
+  }
+  /** Mitt på ljuset där hunden gick när den ramlade, om det fortfarande lyser där. */
+  plats(i: number): P3 | null {
+    const [n, m, k] = this.gick[i] ?? [-1, 0, 0], q = this.bagar[n];
+    if (!q || q.bitar[m][k].fast <= 0 || (!q.klar && q.nere <= 0.25)) return null;
+    const { a, b } = q.bitar[m][k];
+    return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
   }
   /** Bara det som lyser fast går att gå på, och rutschkanan bara att åka i. */
   private satt(n: number) {
@@ -112,13 +121,13 @@ export class Sken {
     this.bygg.framsteg();
   }
 
-  /** Den stora tar knuten i svansen och går ut på ljuset, så länge knappen är nere. */
+  /** Den stora tar knuten i svansen och går ut på ljuset, så länge knappen är nere. Tappar den taget där ute går det att ta tag igen var den än står på bandet. */
   styr(h: HundLage, i: 0 | 1, s: Styrning) {
     if (this.v.typer[i].formaga !== 'klibb') return;
     this.bagar.forEach((q, n) => {
       if (!q.d.bar || q.klar || this.bagar.some((p, m) => m < n && !p.klar)) return;
       const [x, y, z] = q.knut, hade = q.haller;
-      q.haller = s.hallerFormaga && !h.ombord && (hade || (Math.hypot(h.x - x, h.z - z) < 2 && Math.abs(h.y - y) < 1.4));
+      q.haller = s.hallerFormaga && !h.ombord && (hade || this.pa[i]?.[0] === n || (Math.hypot(h.x - x, h.z - z) < 2 && Math.abs(h.y - y) < 1.4));
       if (q.haller && !hade) this.bygg.hand('fjall:band', h.x, h.y, h.z, i, n);
       if (!q.haller) return void (hade && this.bygg.hand('fjall:lyfter', h.x, h.y, h.z, i, n));
       this.bygg.slapp(i);
@@ -147,7 +156,9 @@ export class Sken {
       // Har den stora hunnit över innan bandet lyfte finns det ingen kvar som kan hålla i det. Då sitter det fast ändå.
       const slut = q.bitar[0].at(-1)!.b;
       if (!q.d.kana && this.bagar.every((p, m) => m >= n || p.klar) && ankare.paMarken && !this.pa[stor] && Math.hypot(ankare.x - slut[0], ankare.z - slut[2]) < 5 && Math.abs(ankare.y - slut[1]) < 0.6) return this.tand(q, n, stor);
-      q.nere = klam(q.nere + (q.haller ? DT / N.ner : -DT / N.upp), 0, 1);
+      // Så länge ett moln bär tillbaka någon hänger bandet kvar och väntar.
+      const vantar = q.nere > 0.25 && this.v.hundar.some((h) => h.ombord === 'moln');
+      q.nere = klam(q.nere + (q.haller ? DT / N.ner : vantar ? 0 : -DT / (q.d.bar ? N.uppBuren : N.upp)), 0, 1);
       if (q.haller && q.d.vagar.length > 1) this.sikta(q, styr[stor].x, n);
       // Den som släpper: bandet bleknar i tre steg innan det lyfter, och då är det ljusa borta.
       if (nere > 0.25 && q.nere <= 0.25) {
@@ -181,6 +192,7 @@ export class Sken {
         if (!andan && ut < narmast && h.y - y < 1.8 && h.y - y > -0.5) (nu = [n, m, k]), (narmast = ut);
       })));
     this.pa[i] = nu;
+    if (h.paMarken) this.gick[i] = nu;
     if (nu && h.paMarken && (!fore || fore[2] !== nu[2] || fore[0] !== nu[0])) this.bygg.hand('fjall:ton', h.x, h.y, h.z, i, nu[2]);
   }
   losta() {

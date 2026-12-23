@@ -1,7 +1,7 @@
 import { INST } from '../installningar';
 import { tomBana, type Block, type Godis, type Mal, type Moment, type Yta } from '../regler/bana';
 import { Fjallet, fjallet, type Fjallplan } from '../regler/fjallet';
-import { kurva, type P3 } from '../regler/fjallvagar';
+import { klam, kurva, type P3 } from '../regler/fjallvagar';
 import type { IsbitLage } from '../regler/isblock';
 import type { BageLage } from '../regler/norrsken';
 import { banhojd, flygvag, ramphojd, type Sladbana } from '../regler/slade';
@@ -291,11 +291,12 @@ function urGropen(h: { x: number; y: number; z: number }): Mal | null {
   if (h.y > R3 - 0.08) return h.x > 7.4 ? { x: h.x, z: -164.4, nara: 0.3 } : null;
   return h.x > 8.4 ? { x: 11, z: -164.4, nara: 0.4 } : h.z > -171.8 ? { x: h.x, z: -173, nara: 0.4 } : { x: 11, z: -173, nara: 0.5 };
 }
-/** Den stora ställer sig vid knuten och håller i. */
+/** Den stora ställer sig vid knuten och håller i. Bär den bandet och har tappat det tar den tag igen där den står. */
 function hallbandet(id: string) {
   return (v: Varld, i: 0 | 1): Mal | null => {
-    const [x, , z] = bage(v, id).d.knut;
-    return urGropen(v.hundar[i]) ?? { x: x - 0.4, z: z + 1.2, gor: 'hall', nara: 0.7 };
+    const { sken } = f(v), q = bage(v, id), [x, , z] = q.d.knut, h = v.hundar[i];
+    if (q.d.bar && sken.pa[i] && sken.bagar[sken.pa[i]![0]] === q) return { x: h.x, z: h.z, gor: 'hall', nara: 9 };
+    return urGropen(h) ?? { x: x - 0.4, z: z + 1.2, gor: 'hall', nara: 0.7 };
   };
 }
 /** Den lilla lyser upp vägen med sina skall, går så långt det bär och skäller igen. Framme skäller den på stjärnan, eller går till `mal`. */
@@ -312,13 +313,19 @@ function ljusvagen(id: string, vag: number, mal?: [number, number]) {
     // Står den på den höga stjärnan går den först tillbaka samma väg.
     if (!vag && q.bitar[1]) { const hem = tillbaka(v, i, q.d.id); if (hem) return hem; }
     const morkt = bitar.findIndex((b, k) => k > fram && b.fast <= 0);
-    if (q.vag !== vag || q.nere < 0.95) return fram < 0 ? { x: a[0], z: a[2] + 1.1, nara: 0.4 } : { x: h.x, z: h.z };
+    // Har vännen släppt innan den hann fram skyndar den sig så långt det fortfarande lyser.
+    if (q.vag !== vag || q.nere < 0.95) return fram < 0 ? { x: a[0], z: a[2] + 1.1, nara: 0.4 } : q.vag !== vag || q.d.bar ? { x: h.x, z: h.z } : langs(q, vag, Math.min(fram + 3.4, morkt < 0 ? 99 : morkt - 0.6));
     if (morkt >= 0 && Math.hypot(bitar[morkt].a[0] - h.x, bitar[morkt].a[2] - h.z) < 3.4) return { x: h.x, z: h.z, gor: 'skall', nara: 9 };
-    const till = kurva(q.d.vagar[vag], Math.min(1, (fram + 3.4) / bitar.length));
+    const till = langs(q, vag, fram + 3.4);
     // Den som kommer snett från sidan ställer sig mitt för bågen först.
     const [bx, , bz] = kurva(q.d.vagar[vag], 0.12), l = Math.hypot(bx - a[0], bz - a[2]), ux = (bx - a[0]) / l, uz = (bz - a[2]) / l;
-    return fram < 0 && Math.abs((h.x - a[0]) * uz - (h.z - a[2]) * ux) > 1.25 ? { x: a[0] - ux, z: a[2] - uz, nara: 0.4 } : { x: till[0], z: till[2], nara: 0.1 };
+    return fram < 0 && Math.abs((h.x - a[0]) * uz - (h.z - a[2]) * ux) > 1.25 ? { x: a[0] - ux, z: a[2] - uz, nara: 0.4 } : till;
   };
+}
+/** Mitt på bågen, så här många bitar in. */
+function langs(q: BageLage, vag: number, bit: number): Mal {
+  const [x, , z] = kurva(q.d.vagar[vag], klam(bit / q.bitar[vag].length, 0, 1));
+  return { x, z, nara: 0.1 };
 }
 /** Tillbaka från den höga stjärnan, på samma ljus. */
 function tillbaka(v: Varld, i: 0 | 1, id: string): Mal | null {
