@@ -8,8 +8,10 @@ import { KAPITELVYER } from './kapitelvy';
 import { LANDSKAP } from './landskap';
 import { ljud } from './ljud';
 import type { Oppning } from './oppning';
+import { packa } from './packa';
 import { Doftspar } from './spar';
 import { underlag } from './underlag';
+import { utanSlingor } from './utskrivet';
 import { Varldsvy } from './varldsvy';
 import { varmUpp } from './varmt';
 
@@ -88,6 +90,7 @@ export class Vy {
 
   constructor(canvas: HTMLCanvasElement, private karaktarer: readonly [Karaktar, Karaktar]) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true });
+    utanSlingor(this.r.getContext());
     this.r.shadowMap.enabled = true;
     this.r.shadowMap.type = THREE.PCFShadowMap;
     this.scen.add(this.luft);
@@ -217,6 +220,7 @@ export class Vy {
   private mala(scen: THREE.Scene, kam: THREE.Camera) {
     if (!this.varma.has(scen)) {
       this.varma.add(scen);
+      packa(scen);
       const svalna = varmUpp(scen, kam);
       // Två gånger, för skuggorna: ritaren vet inte hur många ljus som finns förrän efter en bild.
       for (let i = 0; i < 2; i++) this.r.render(scen, kam);

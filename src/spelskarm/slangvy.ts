@@ -59,7 +59,7 @@ export function hjalm(k: Karaktar) {
   lock.add(kula, topp, mun);
   g.add(m, linje, lock);
   // Fästet följer med glaset, men ligger i samma form som ringen så att hela hjälmen ritas på en gång.
-  const delar = ['position', 'normal', 'kontur'].map((n) => ({ a: metall.attributes[n], bas: Float32Array.from(metall.attributes[n].array) })), v = new THREE.Vector3();
+  const delar = ['position', 'normal', 'kontur'].map((n) => ({ a: (metall.attributes[n] as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage), bas: Float32Array.from(metall.attributes[n].array) })), v = new THREE.Vector3();
   const uppe = Array.from({ length: metall.attributes.position.count }, (_, i) => i).filter((i) => delar[0].bas[i * 3 + 1] > c[1] + r * 0.4);
   /** Ringen lutar bakåt mot axlarna, så att den inte tar i skålen när hunden böjer sig ner. */
   const luta = (hur: number) => {

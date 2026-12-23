@@ -277,7 +277,7 @@ export class Isvy {
     q.g.rotation.set(p.spant * 0.03, 0, dar * 0.4);
     q.sprick.forEach((m, n) => {
       q.tid[n] += dt;
-      const andel = n < p.slag ? klam(q.tid[n] / 0.22) : 0, antal = m.geometry.attributes.position.count;
+      const andel = n < p.slag ? klam(q.tid[n] / 0.22) : 0, antal = (m.geometry.index ?? m.geometry.attributes.position).count;
       m.visible = andel > 0;
       m.geometry.setDrawRange(0, Math.ceil((antal * andel) / 3) * 3);
     });

@@ -272,7 +272,7 @@ function ormbunksbron(vy: Varldsvy, ljus: Sken, { stort }: Pensel) {
   // Mittnerven lyser svagt, så att bron syns i mörkret.
   const RN = 46;
   for (let i = 0; i < RN; i++) for (let j = 0; j < 6; j++) { const p = (n: number, m: number): P3 => { const s = (n / RN) * L, r = 0.17 * (1 - 0.7 * (n / RN)), v = (m / 6) * 2 * P; return [s, Math.cos(v) * r, 0.03 + Math.sin(v) * r * 0.75]; }; const a = p(i, j), b = p(i + 1, j), d = p(i, j + 1), e = p(i + 1, j + 1); tri([a, b, d], '#a9e3a0', 0.42), tri([b, e, d], '#a9e3a0', 0.42); }
-  const n = lag.length / 3, pos = new THREE.BufferAttribute(new Float32Array(n * 3), 3), geo = new THREE.BufferGeometry().setAttribute('position', pos).setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3)).setAttribute('color', new THREE.Float32BufferAttribute(col, 3)).setAttribute('glod', new THREE.Float32BufferAttribute(glod, 1));
+  const n = lag.length / 3, pos = new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage), geo = new THREE.BufferGeometry().setAttribute('position', pos).setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3)).setAttribute('color', new THREE.Float32BufferAttribute(col, 3)).setAttribute('glod', new THREE.Float32BufferAttribute(glod, 1));
   geo.setAttribute('kontur', geo.attributes.normal);
   vaken(geo, 1);
   const m = new THREE.Mesh(geo, lysmalat), linje = new THREE.Mesh(geo, kontur(0.028)), g = new THREE.Group();

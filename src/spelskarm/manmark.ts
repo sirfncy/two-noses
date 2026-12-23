@@ -160,17 +160,21 @@ for(int i=0;i<2;i++)for(int j=0;j<2;j++){
   vec2 id=floor(vQ.xz/2.9-.5)+vec2(float(i),float(j));
   float h=h3(vec3(id,3.)),h2=h3(vec3(id,8.)),R=.16+.78*h*h;
   vec2 q=vQ.xz-(id+.5+.62*(vec2(h2,h3(vec3(id,5.)))-.5))*2.9;
+  // Utanför kanten syns inget av kratern.
+  if(h2<.3||plan*langt<=0.||dot(q,q)>R*R*2.05)continue;
   float d=length(q)/R*(1.+.09*sin(atan(q.y,q.x)*3.+h*20.)),s=dot(q/max(.001,length(q)),sol),finns=step(.3,h2)*plan*langt;
   yta=mix(yta,${glsl('#8487a6')},finns*(1.-smoothstep(.9,1.,d))*(.34+.5*smoothstep(-.2,.75,s)*smoothstep(.25,.95,d)));
   yta=mix(yta,${glsl('#eef0fa')},finns*smoothstep(1.3,1.08,d)*smoothstep(.96,1.04,d)*(.3+.6*smoothstep(-.5,.6,-s)));
   yta=mix(yta,${glsl('#5d5f80')},finns*smoothstep(.09/R,.02/R,abs(d-1.))*.5*step(.3,R));
 }
 yta=mix(yta,${glsl('#eceef9')},smoothstep(-.62,-.2,vMan.x)*(1.-vMan.y)*.75);
+if(vMan.x>0.&&vMan.y>0.){
 vec3 grop=mix(${glsl('#8d8fb0')},${glsl('#4d4b7d')},smoothstep(.12,.7,vMan.y));
 grop=mix(grop,${glsl('#312f63')},smoothstep(.62,1.,vMan.y));
 grop*=.9+.22*n3(vec3(vQ.x*.9,vQ.y*2.6,vQ.z*.9));
 grop+=vec3(.95,.86,.5)*smoothstep(.9,.97,n3(vec3(vQ.x*2.9,1.+tid*.12,vQ.z*2.9)))*smoothstep(.8,1.,vMan.y)*.3;
 yta=mix(yta,grop,smoothstep(.0,.06,vMan.x)*smoothstep(.0,.08,vMan.y));
+}
 yta=mix(yta,${glsl('#34305a')},(1.-smoothstep(.035,.07,abs(vMan.x-.05)))*.85);
 diffuseColor.rgb=yta;`, { huvud: 'varying vec2 vMan;\n', horn: ['attribute vec2 man;varying vec2 vMan;\n', 'vMan=man;'] });
 /** Alltid samma små skillnader mellan sakerna. */
