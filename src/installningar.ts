@@ -78,6 +78,8 @@ export const INST = {
     slunga: { driv: 0.95, hjalp: 0.35, max: 4.6, liten: 0.72, stor: 1.3, fall: 0.62 },
     /** Isproppen i tunnelns mynning: hur snabbt repet spänns. */
     propp: { spann: 2.4 },
+    /** Blåsten i skaret: farten bakåt för den lilla när den står still och när den springer emot, den storas fart framåt, hur brett det är lä bakom den, hur många meter den går innan den är insnöad, hur länge den står så innan den nyser loss sig själv, hur länge den lilla orkar emot innan den rullar iväg, hur länge det tar för blåsten att mojna, och hur länge den blåser på en ensam som är kvar. */
+    blast: { liten: [3.2, 8.6], stor: 2, la: 1.05, snoar: 3.3, nyser: 4.5, orkar: 1.1, mojnar: 2.6, ensam: 7 },
     /** Halsduken på toppen: hur långt från mitten de biter, hur långt de backar och hur lång tid det tar. */
     halsduk: { kort: 1.25, lang: 3.3, tid: 3.2 },
     /** Det lilla molnet som fångar den som ramlar ner bland molnen, i sekunder. */

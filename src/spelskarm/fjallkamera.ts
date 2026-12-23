@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Fjallet } from '../regler/fjallet';
 import { banhojd } from '../regler/slade';
 import type { P3 } from './mjuk';
+import { storm } from './blastvy';
 import { himmel } from './fjallhimmel';
 import { dimma } from './former';
 import type { Varldsvy } from './varldsvy';
@@ -57,7 +58,8 @@ export class Fjallkamera {
       const bort = (19.5 + Math.max(0, isar - 9) * 0.6) * smal;
       return { lage: [x * 0.6, 13, -72 + bort], mal: [x * 0.72, 7.1, -73.4], f: 2.2, vikt: 1 };
     }
-    const vikt = mjukt((-151 - z) / 9) * (1 - mjukt((-240 - z) / 9));
+    // I blåsten ser den ner på hundarna. När det mojnar sänker den sig, och himlen kommer fram.
+    const vikt = mjukt((-151 - z) / 9) * (1 - mjukt((-240 - z) / 9)) * (1 - mjukt(storm.value * 1.1));
     if (vikt <= 0) return null;
     // Den som ramlar bärs upp av ett moln. Kameran följer inte med ända ner.
     const hog = Math.max(a.y, o.y), y = Math.max(Math.min(a.y, o.y), hog - 2.6), grop = v.hundar.find((h) => !h.ombord && h.paMarken && h.y < 13 && h.z < -166 && h.z > -176.5);
@@ -96,7 +98,10 @@ export class Fjallkamera {
     // Genom molnen: allt blir vitt en kort stund.
     const inne = S.lage === 'aker' || flyger ? Math.exp(-(((kam.position.y - MOLNEN) / 1.7) ** 2)) * +(slade.z > -300 || slade.z < -506) : 0;
     this.molnen = inne;
+    this.langst = Math.max(...vy.v.hundar.map((h) => kam.position.distanceTo(new V3(h.x, h.y, h.z))));
   }
+  /** Så långt är det från kameran till den hund som är längst bort. */
+  private langst = 15;
   /** Hur mycket kameran är inne i molnen, från 0 till 1. */
   molnen = 0;
   /** Gör ljuset till motljus och låter dimman sluta sig i molnen. Anropas sist, när scenens ljus är satt. */
@@ -104,6 +109,14 @@ export class Fjallkamera {
     sol.intensity *= 1 - 0.93 * this.motljus;
     luft.intensity *= 1 - 0.8 * this.motljus;
     himmel.dolj.value = this.molnen;
+    // Snöröken gör luften tjock på håll, men aldrig där hundarna är.
+    if (storm.value > 0.004 && scen.fog instanceof THREE.Fog) {
+      const s = mjukt(storm.value), nara = Math.max(15.5, this.langst + 1);
+      scen.fog.color.lerp(new THREE.Color('#a9c0ee'), s * 0.8);
+      dimma.farg.value.copy(scen.fog.color);
+      scen.fog.near = dimma.nara.value = mot(scen.fog.near, nara, s);
+      scen.fog.far = dimma.langt.value = mot(scen.fog.far, nara + 16.5, s);
+    }
     if (this.molnen < 0.004 || !(scen.fog instanceof THREE.Fog)) return;
     const m = mjukt(this.molnen * 1.3), vit = new THREE.Color('#b9caf4');
     scen.fog.color.lerp(vit, m);

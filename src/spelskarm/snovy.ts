@@ -31,7 +31,7 @@ export function avsno(g: G, kant = 0.045, material: THREE.Material = snofarg) {
   return grupp;
 }
 /** Ett slätt nät i snöfärg, ljusare upptill. */
-const snonat = (klot: Parameters<typeof klotfalt>[0], box: [P3, P3], s = 0.12) => {
+export const snonat = (klot: Parameters<typeof klotfalt>[0], box: [P3, P3], s = 0.12) => {
   const g = nat(klotfalt(klot), box, s), n = g.attributes.normal, p = g.attributes.position, a = new Float32Array(n.count * 3), c = new THREE.Color();
   for (let i = 0; i < n.count; i++) c.set(SNO.mellan).lerp(new THREE.Color('#ffffff'), klam(n.getY(i) * 0.9 + 0.35 + (brus(p.getX(i), p.getY(i) * 2, p.getZ(i)) - 0.5) * 0.5)).toArray(a, i * 3);
   return g.setAttribute('color', new THREE.BufferAttribute(a, 3)).setAttribute('kontur', g.attributes.normal);

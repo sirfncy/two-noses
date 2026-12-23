@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { INST } from '../installningar';
 import type { Fjallet } from '../regler/fjallet';
 import { SNO } from './fjallfarg';
 import { istapp } from './fjallvaxt';
-import { boll, BRUS, dimma, glsl, ihop, pa, sak } from './former';
+import { boll, BRUS, dimma, glsl, ihop, malat, pa, sak } from './former';
 import type { Hund } from './hund';
 import { isen } from './repvy';
 import type { Varldsvy } from './varldsvy';
@@ -101,22 +102,53 @@ gl_FragColor=vec4(f,(inne*.78+vall*.3)*vA);
   }
 }
 
-type Typ = '' | 'repet' | 'lyfts' | 'kana' | 'moln' | 'slungan' | 'slade' | 'halsduken';
+/** Snö som klistrar sig fast i pälsen, mest uppifrån och från sidan där det blåser. Pälsen får låna en egen färg så länge. */
+class Snopals {
+  private u = { snon: { value: 0 } };
+  private delar: THREE.Mesh[] | null = null;
+  private farg = (() => {
+    const m = malat.clone(), { u } = this;
+    m.onBeforeCompile = (s, r) => {
+      malat.onBeforeCompile(s, r);
+      Object.assign(s.uniforms, u);
+      s.vertexShader = 'varying vec3 vNv;\n' + s.vertexShader.replace('vQ=position;', 'vQ=position;vNv=normalize(mat3(modelMatrix)*normal);');
+      s.fragmentShader = 'uniform float snon;varying vec3 vNv;\n' + s.fragmentShader.replace('diffuseColor.rgb*=.84+.3*akv;', `diffuseColor.rgb*=.84+.3*akv;
+float vt=max(dot(vNv,vec3(0.,.3,-.95)),vNv.y),tackt=vt*.55+n3(vQ*6.5)*.42+n3(vQ*17.)*.14-1.12+snon*1.42;
+diffuseColor.rgb=mix(diffuseColor.rgb,mix(${glsl(SNO.skugga)},vec3(.97,.985,1.),smoothstep(.0,.3,tackt)),smoothstep(-.015,.04,tackt)*step(.01,snon));`);
+    };
+    m.customProgramCacheKey = () => 'malat-snopals';
+    return m;
+  })();
+  constructor(private hund: Hund) {}
+  rita(hur: number) {
+    if (hur < 0.01 && !this.delar) return;
+    if (!this.delar) {
+      this.delar = [];
+      const { g, ogon, gap } = this.hund.f;
+      g.traverse((o) => { if ((o as THREE.Mesh).material === malat && o !== ogon && o !== gap) this.delar!.push(o as THREE.Mesh); });
+    }
+    this.u.snon.value = hur;
+    for (const m of this.delar) m.material = hur < 0.01 ? malat : this.farg;
+    if (hur < 0.01) this.delar = null;
+  }
+}
+
+type Typ = '' | 'blasten' | 'repet' | 'lyfts' | 'kana' | 'moln' | 'slungan' | 'slade' | 'halsduken';
 /** Hundarnas egna ställningar på fjället, tassavtrycken efter dem, andedräkten i kylan och snön som blir liggande på nosen. */
 export class Fjallhundar {
   readonly rok = new Snorok();
   private spar = new Tasspar();
   private f: Fjallet;
-  private lage: { typ: Typ; w: number; gick: number; sida: number; fore: THREE.Vector3; anda: number; sno: number; mossa: THREE.Object3D | null; tapp: number; horn: THREE.Object3D | null }[];
+  private lage: { typ: Typ; w: number; gick: number; sida: number; fore: THREE.Vector3; anda: number; sno: number; full: number; mossa: THREE.Object3D | null; pals: Snopals | null; tapp: number; horn: THREE.Object3D | null }[];
 
   constructor(private vy: Varldsvy, private yta: (x: number, z: number) => number) {
     this.f = vy.v.egna as Fjallet;
-    this.lage = vy.v.hundar.map((_, i) => ({ typ: '', w: 0, gick: 0, sida: 1, fore: new V3(), anda: 1 + i * 1.1, sno: 0, mossa: null, tapp: 0, horn: null }));
+    this.lage = vy.v.hundar.map((_, i) => ({ typ: '', w: 0, gick: 0, sida: 1, fore: new V3(), anda: 1 + i * 1.1, sno: 0, full: 1.9, mossa: null, pals: null, tapp: 0, horn: null }));
     vy.rot.add(this.rok.m, this.spar.m);
   }
   /** Hunden får snö över sig och skakar av sig den efter en stund. */
-  snoa(i: number) {
-    this.lage[i].sno = 1.9;
+  snoa(i: number, kvar = 1.9) {
+    this.lage[i].sno = this.lage[i].full = kvar;
   }
 
   /** Hunden får en istapp i pannan, som sitter kvar en stund. */
@@ -156,11 +188,26 @@ export class Fjallhundar {
     const { v } = this.vy, { f } = this, X = new V3(1, 0, 0), Z = new V3(0, 0, 1);
     hundar.forEach((hund, i) => {
       const h = v.hundar[i], q = this.lage[i], stor = v.typer[i].formaga === 'klibb', d = hund.f, R = v.typer[i].kropp;
-      const typ: Typ = f.moln[i] ? 'moln' : h.snurr ? '' : h.ombord === 'repet' ? (stor ? 'lyfts' : f.rep.gor === 'sving' ? 'repet' : '') : (['kana', 'slungan', 'slade', 'halsduken'] as const).find((k) => k === h.ombord) ?? '';
+      const typ: Typ = f.moln[i] ? 'moln' : h.snurr ? '' : h.ombord === 'repet' ? (stor ? 'lyfts' : f.rep.gor === 'sving' ? 'repet' : '') : (['kana', 'slungan', 'slade', 'halsduken'] as const).find((k) => k === h.ombord) ?? (f.blast.tar[i] > 0.12 && !f.skutt.nu[i] ? 'blasten' : '');
       if (typ && typ !== q.typ) (q.typ = typ), (q.w = Math.min(q.w, 0.35));
       q.w = typ ? Math.min(1, q.w + dt * 8) : Math.max(0, q.w - dt * 7);
       const w = mjukt(q.w), nos = d.g.rotation.y, hoger = new V3(Math.cos(nos), 0, -Math.sin(nos));
       if (w > 0) switch (q.typ) {
+        case 'blasten': {
+          // Rakt emot vinden: nosen ner, hela kroppen framåt och öronen rakt bakåt.
+          const k = f.blast.tar[i] * w, emot = Math.max(0, -Math.cos(nos)), fast = stor && f.blast.fast > 0, bas = d.g.position.clone();
+          this.kring(hund, bas, hoger, 0.2 * k * emot);
+          d.huvud.rotation.x += 0.16 * k * emot;
+          this.oron(hund, k, 0.3, -1.3 * emot, t, fast ? 0.02 : 0.17);
+          // Insnöad står den alldeles still och huttrar, och drar in luft innan den nyser.
+          if (fast) {
+            const sug = klam((f.blast.fast - INST.fjall.blast.nyser + 0.9) / 0.8);
+            d.g.rotation.z += Math.sin(t * 34) * 0.014;
+            d.huvud.rotation.x -= 0.62 * sug * sug;
+            this.kring(hund, bas, hoger, -0.12 * sug * sug);
+          }
+          break;
+        }
         case 'repet': {
           // Hon hänger i bältet: hela kroppen lutar som repet, och benen springer i luften.
           const rygg = d.g.localToWorld(new V3(0, R.hojd * 0.78, -0.05)), k = f.rep.nu?.krok ?? [rygg.x, rygg.y + 5, 0];
@@ -236,7 +283,9 @@ export class Fjallhundar {
           this.glad(hund, w * 0.3);
         }
       }
-      this.snon(hund, q, t, dt);
+      const insnoad = stor && !f.blast.mojnar ? f.blast.sno : 0;
+      if (insnoad || q.pals) (q.pals ??= new Snopals(hund)).rita(insnoad);
+      this.snon(hund, q, t, dt, klam(insnoad * 4 - 3));
       this.horn(hund, q, i, dt);
       this.sparen(i, q, t);
       // Varm luft ur nosen, i lugna andetag.
@@ -251,8 +300,8 @@ export class Fjallhundar {
     this.rok.steg(dt);
   }
   /** Snön på huvudet, tills hunden skakar av sig den. */
-  private snon(hund: Hund, q: (typeof this.lage)[number], t: number, dt: number) {
-    if (!q.sno && !q.mossa) return;
+  private snon(hund: Hund, q: (typeof this.lage)[number], t: number, dt: number, insnoad = 0) {
+    if (!q.sno && !q.mossa && !insnoad) return;
     if (!q.mossa) {
       const g = (hund.f.huvud.children[0] as THREE.Mesh).geometry;
       g.computeBoundingBox();
@@ -262,8 +311,8 @@ export class Fjallhundar {
     }
     const fore = q.sno;
     q.sno = Math.max(0, q.sno - dt);
-    q.mossa.visible = q.sno > 0.42;
-    q.mossa.scale.setScalar(Math.min(1, (1.9 - q.sno) * 9 + 0.2));
+    q.mossa.visible = q.sno > 0.42 || insnoad > 0;
+    q.mossa.scale.setScalar(q.sno ? Math.min(1, (q.full - q.sno) * 9 + (q.full < 1 ? 1 : 0.2)) : insnoad);
     const skakar = klam(1 - Math.abs(q.sno - 0.45) / 0.4);
     hund.f.g.rotation.z += Math.sin(t * 46) * 0.14 * skakar;
     hund.f.huvud.rotation.z += Math.sin(t * 46 + 0.9) * 0.3 * skakar;

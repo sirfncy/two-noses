@@ -2,6 +2,7 @@ import { INST } from '../installningar';
 import type { Handelse } from '../regler/varld';
 import type { Fjallet } from '../regler/fjallet';
 import { ELDEN, HOJD } from '../varldar/norrskensfjallet';
+import { storm } from './blastvy';
 import { type Later, type Rad, spelaLater } from './handelseljud';
 import { runt, spela } from './inspelat';
 import { brus, klang, ljud, tonen } from './ljud';
@@ -61,6 +62,11 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, lit
   ljus: (h) => ({ in: [['glitter', 0.14, 0.05]], ton: () => { for (let k = 0; k < Math.min(7, h.nr ?? 1); k++) skenklang(k, 0.13, k * 0.075, 1.1, 0.012); } }),
   stjarna: (h) => ({ in: [['glitter', 0.34]], ton: () => [0, 2, 3, 5, 7].forEach((k, i) => (skenklang(k + (h.nr ?? 0), 0.11, i * 0.085, 1.6, 0.01), isklang(k, 0.04, 0.04 + i * 0.085))) }),
   ton: (h, liten) => ({ ton: () => skenklang((h.nr ?? 0) % 8 - (liten ? 0 : 5), liten ? 0.075 : 0.12, 0, 1.3, 0.012) }),
+  // Blåsten: snön packas ihop runt den stora och far av i ett skall. Kommer ingen nyser den till slut loss sig själv.
+  insnoad: () => ({ in: [['tass-sno', 0.6, 0, { fart: 0.55 }], ['snoras', 0.2, 0.02, { fart: 1.3, langd: 0.5 }]], annars: () => brus(0.2, 620, 0.4), ton: () => (pomf(1.1), sinus(262, 175, 0.3, 0.1, 0.05)) }),
+  loss: (h) => ({ in: [['snoras', 0.55, 0, { fart: 1.35 }], ['svep', 0.4, 0, { fart: 0.7 }]], annars: () => brus(0.4, 1100, 0.5), ton: () => (h.nr ? (brus(0.17, 4400, 0.4), tonen(440, 175, 0.22, { typ: 'triangle', styrka: 0.24 })) : [0, 2, 4].forEach((k, i) => klang(skala(k - 5), 0.4, { styrka: 0.13, om: i * 0.07 }))) }),
+  blasibort: () => ({ in: [['svep', 0.5, 0, { fart: 0.55 }], ['snoras', 0.2, 0.05, { fart: 1.5, langd: 0.5 }]], annars: () => brus(0.5, 900, 0.4), ton: () => sinus(698, 262, 0.55, 0.15) }),
+  mojnar: () => ({ in: [['glitter', 0.2, 0.5]], ton: () => [-5, -3, 0, 2, 4, 5].forEach((k, i) => skenklang(k, 0.08, 0.2 + i * 0.32, 2.6, 0.3)) }),
   // Släden.
   pa: (_, liten) => ({ in: [['tra-duns', liten ? 0.36 : 0.55, 0, { fart: liten ? 1.15 : 0.9 }], ['bjallror', 0.28, 0.03]], annars: () => brus(0.08, 1200, 0.3), ton: () => ljud.duns(liten ? 0.16 : 0.28, 'tra-duns') }),
   avfard: () => ({ in: [['bjallror', 0.36], ['slade', 0.22, 0.05, { langd: 1.1, fart: 0.7 }]], annars: () => brus(0.9, 900, 0.14) }),
@@ -165,6 +171,9 @@ export class Fjallslingor {
       }
     }
 
+    // Vinden tar i och ger efter, som om den andades.
+    if (storm.value > 0.01) runt('miljo-vind', 0.13 + storm.value * (0.3 + 0.07 * Math.sin(this.tid * 1.9) + 0.05 * Math.sin(this.tid * 3.1)), 1 + storm.value * (0.14 + 0.08 * Math.sin(this.tid * 1.3)), 0.35);
+
     // Elden sprakar.
     const eld = 1 - Math.min(1, Math.hypot((a.x + o.x) / 2 - ELDEN[0], z - ELDEN[2]) / 13);
     if (eld > 0 && this.dags('eld', 0.04, 0.24)) brus(slumpa(0.008, 0.03), slumpa(1500, 4600), 0.22 * eld);
@@ -174,7 +183,7 @@ export class Fjallslingor {
       for (const [om, s] of [[0, 1], [0.2, 0.4], [0.42, 0.16]]) if (!spela('plopp', { styrka: 0.1 * s, om, fart: hz / 700, pan, dovt: 2600 })) sinus(hz, hz * 1.5, 0.05, 0.05 * s, om);
     }
     // Norrskenet sjunger långsamt, två och två. Håller någon i det sjunger det tätare.
-    const uppe = z < -152 && z > -262 && Math.min(a.y, o.y) > HOJD.R3 - 5, hallen = f.sken.bagar.some((q) => q.haller);
+    const uppe = z < -152 && z > -262 && storm.value < 0.4 && Math.min(a.y, o.y) > HOJD.R3 - 5, hallen = f.sken.bagar.some((q) => q.haller);
     if (uppe && this.dags('sken', hallen ? 1.3 : 2.6, hallen ? 1.7 : 3.6)) {
       const [k1, k2] = [[-10, -7], [-8, -5], [-6, -3], [-7, -4]][Math.floor(slumpa(0, 4))];
       skenklang(k1, hallen ? 0.05 : 0.034, 0, 3, 1.1);

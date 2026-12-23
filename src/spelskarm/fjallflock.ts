@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { KONTUR, snofarg } from './fjallfarg';
+import { klumpfarg, KONTUR, snofarg } from './fjallfarg';
 import { boll, kontur, konturform } from './former';
 import { nat } from './mjuk';
 import type { Varldsvy } from './varldsvy';
@@ -61,7 +61,7 @@ export class Klumpar {
   private isflock: Narflock;
   private alla: Klump[] = [];
   constructor(vy: Varldsvy, isfarg: THREE.Material) {
-    this.flock = new Narflock(vy, [{ g: boll(1, '#fbfdff', 9), kant: 0.035 }], 110);
+    this.flock = new Narflock(vy, [{ g: boll(1, '#fbfdff', 11), kant: 0.035, material: klumpfarg }], 110);
     // Isbitarna är kantiga men mjuka i hörnen.
     const bit = nat((x, y, z) => Math.max(Math.abs(x * 0.9 + y * 0.35) - 0.78, Math.abs(y - x * 0.3 + z * 0.2) - 0.66, Math.abs(z * 0.95 + x * 0.25) - 0.72, (Math.abs(x) + Math.abs(y) + Math.abs(z)) * 0.6 - 0.95), [[-1.5, -1.5, -1.5], [1.5, 1.5, 1.5]], 0.3), n = bit.attributes.normal, f = new Float32Array(n.count * 3), mork = new THREE.Color('#5fb1e4'), ljus = new THREE.Color('#dff5ff');
     for (let i = 0; i < n.count; i++) mork.clone().lerp(ljus, Math.max(0, Math.min(1, 0.45 + n.getY(i) * 0.6 - n.getX(i) * 0.25))).toArray(f, i * 3);

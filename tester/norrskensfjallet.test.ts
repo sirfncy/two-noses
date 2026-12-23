@@ -110,6 +110,43 @@ test.each([0, 1, 2, 3])('slumpade tryck kan aldrig låsa något (från vattensk�
   }
   expect(fel).toEqual([]);
 }, 60000);
+test('i blåsten kommer den lilla bara fram i lä, och den stora blir en snögubbe tills någon skäller', async () => {
+  const N = INST.fjall.blast, { yta: [, , z0, z1], y } = FJALL.blast, fram: Styrning = { ...STILLA, z: -1 };
+  /** Den lilla och den stora på var sin plats, och en funktion som spelar en stund och säger vad som hände. */
+  const borja = async (liten: [number, number], stor: [number, number]) => {
+    const v = await skapa(vidSkal(1, lostaFore(bana, 2).filter((k) => k !== 'blasten'))), l = v.med('skall'), s = v.med('klibb'), hande: string[] = [];
+    stall(v, l, ...liten, y), stall(v, s, ...stor, y);
+    const kor = (sekunder: number, styr: (v: Varld) => [liten: Styrning, stor: Styrning]) => {
+      for (let n = 0; n < sekunder / INST.steg; n++) {
+        const [a, o] = styr(v);
+        v.steg(l === 0 ? [a, o] : [o, a]);
+        hande.push(...v.handelser.splice(0).map((h) => h.typ).filter((typ) => typ.startsWith('fjall:')));
+      }
+    };
+    return { v, L: v.hundar[l], S: v.hundar[s], B: f(v).blast, hande, kor };
+  };
+  // Ensam springer den lilla på stället och blåser tillbaka, hur länge den än försöker.
+  const e = await borja([1, z1 + 1], [-3, z1 + 2]);
+  let langst = z1;
+  for (let n = 0; n < 12; n++) e.kor(1, () => [fram, STILLA]), (langst = Math.min(langst, e.L.z));
+  expect(langst).toBeGreaterThan(z1 - 3);
+  expect(e.hande.filter((h) => h === 'fjall:blasibort').length).toBeGreaterThan(2);
+  // Bakom den stora går det bra. Den stora blir stående tills den lilla skäller, och då mojnar det snart.
+  const t = await borja([0.2, z1 + 1.4], [0, z1 + 0.2]);
+  t.kor(N.snoar / N.stor + 1, () => [fram, fram]);
+  expect({ fast: t.B.fast > 0, bakom: t.L.z - t.S.z > 0.4 && t.L.z - t.S.z < 1.6, blastBort: t.hande.includes('fjall:blasibort') }).toEqual({ fast: true, bakom: true, blastBort: false });
+  const forr = t.S.z;
+  t.kor(0.5, () => [STILLA, fram]);
+  expect(t.S.z).toBe(forr);
+  t.kor(INST.steg, () => [{ ...STILLA, formaga: 1 }, fram]);
+  expect(t.B.fast).toBe(0);
+  t.kor(9, (v) => [{ ...fram, formaga: +(t.B.fast > 0.5 && v.stegNr % 60 === 0) }, fram]);
+  expect({ klart: t.B.losta(), lugnt: t.B.kraft, igenom: t.L.z < z0 && t.S.z < z0 }).toEqual({ klart: ['blasten'], lugnt: 0, igenom: true });
+  // Går den stora ensam nyser den loss sig själv, och till slut mojnar det för den som blev kvar.
+  const s = await borja([2, z1 + 2], [0, z1 + 0.2]);
+  s.kor((z1 - z0) / N.stor + Math.floor((z1 - z0) / N.snoar) * N.nyser + N.ensam + 2, () => [STILLA, fram]);
+  expect({ nos: s.hande.includes('fjall:loss'), klart: s.B.losta() }).toEqual({ nos: true, klart: ['blasten'] });
+});
 /** Högsta marken under en punkt, av allt som går att stå på när allt är löst. */
 function markhojd(x: number, z: number, under: number) {
   return Math.max(-99, ...bana.block.filter((b) => { const [x0, x1, z0, z1] = kanterna(b); return x >= x0 && x <= x1 && z >= z0 && z <= z1 && (!b.rund || Math.hypot(x - b.x, z - b.z) < b.b / 2); }).map((b) => {

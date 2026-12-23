@@ -129,3 +129,5 @@ export const isgenom = Object.assign(kallt('fjallis', ...iskod), { transparent: 
 export const snofarg = kallt('fjallsno', `
 float sv=n3(vQ*1.7);
 diffuseColor.rgb*=.95+.1*sv;`);
+/** Snö som far genom luften. Den lyser lite inifrån, annars ser klumparna ut som stenar i skuggan. */
+export const klumpfarg = kallt('fjallklump', 'diffuseColor.rgb*=.97+.06*n3(vQ*1.7);glod=diffuseColor.rgb*vec3(.19,.22,.26);');

@@ -1,5 +1,6 @@
 import { Group, type Mesh } from 'three';
 import type { Fjallet } from '../regler/fjallet';
+import { Blastvy } from './blastvy';
 import { bygg } from './fjall';
 import { isfargen, skallsken } from './fjallfarg';
 import { Klumpar, Narflock } from './fjallflock';
@@ -22,7 +23,7 @@ import type { Varldsvy } from './varldsvy';
 /** Norrskensfjället i bild. */
 export const reglerna = (vy: Varldsvy) => vy.v.egna as Fjallet;
 export let marken: Marken;
-let rep: Repvy, hundarna: Fjallhundar, klumpar: Klumpar, sno: Snovy, isar: Isvy, skenet: Norrskensvy, kameran: Fjallkamera, molnen: Barmoln, slade: Sladvy, molnhavet: Mesh, toppen: Toppvy, snofall: Snofall, slingor: Fjallslingor;
+let rep: Repvy, hundarna: Fjallhundar, klumpar: Klumpar, sno: Snovy, isar: Isvy, skenet: Norrskensvy, kameran: Fjallkamera, molnen: Barmoln, slade: Sladvy, molnhavet: Mesh, toppen: Toppvy, snofall: Snofall, slingor: Fjallslingor, blasten: Blastvy;
 /** Hunden får snö över sig, även i scenen dit. */
 export const snoa = (i: number) => hundarna?.snoa(i);
 export const fjallvy: Kapitelvy = {
@@ -41,6 +42,7 @@ export const fjallvy: Kapitelvy = {
     molnen = new Barmoln(vy);
     slade = new Sladvy(vy, (x, z) => m.yta(x, z), klumpar, hundarna);
     toppen = new Toppvy(vy, klumpar, hundarna);
+    blasten = new Blastvy(vy, (x, z) => m.yta(x, z), klumpar, hundarna);
     snofall = new Snofall(vy);
     slingor = new Fjallslingor();
     kall.klar(vy);
@@ -49,10 +51,10 @@ export const fjallvy: Kapitelvy = {
     if (h.typ === 'skall') skallsken.value.set(h.x, h.z, 0, h.y);
     if (h.typ === 'fjall:snohund' && h.hund !== undefined) hundarna.snoa(h.hund);
     if (vy.varld) fjallljud(vy.varld, h);
-    if (vy.varld) for (const q of [sno, isar, skenet, slade, toppen]) q.handelse(h);
+    if (vy.varld) for (const q of [sno, isar, skenet, slade, toppen, blasten]) q.handelse(h);
     if (h.typ === 'fjall:propp') vy.stot(1.5);
     if (h.typ === 'fjall:kil' || h.typ === 'fjall:krock' || h.typ === 'fjall:snobro') vy.stot(0.7);
-    if (h.typ === 'fjall:spricker' || h.typ === 'fjall:snoduns' || h.typ === 'fjall:poff' || h.typ === 'fjall:lavin') vy.stot(0.4);
+    if (h.typ === 'fjall:spricker' || h.typ === 'fjall:snoduns' || h.typ === 'fjall:poff' || h.typ === 'fjall:lavin' || h.typ === 'fjall:loss') vy.stot(0.4);
     if (h.typ === 'fjall:duns' || h.typ === 'fjall:dopp') vy.stot(0.8);
     if (h.typ === 'fjall:toppen') vy.stot(1.6);
   },
@@ -79,6 +81,7 @@ export const fjallvy: Kapitelvy = {
     molnen.rita(hundar, t, dt);
     slade.rita(t, dt);
     toppen.rita(hundar, t, dt);
+    blasten.rita(hundar, t, dt);
     snofall.rita(kam, (a.z + o.z) / 2, t, dt);
     klumpar.rita(dt);
     slingor.rita(vy, dt);
