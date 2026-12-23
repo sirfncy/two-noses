@@ -21,6 +21,8 @@ export interface Tillagg {
   grepp?(): { id: string; x: number; z: number; r?: number }[];
   /** Runda saker som datorns hund ska gå runt: x, z och radie. */
   runt?(): [number, number, number][];
+  /** Står det en vägg här för hunden? Datorns hund letar sig annars rakt igenom den när den går runt något. */
+  vagg?(i: 0 | 1, x: number, z: number): boolean;
   /** Finns godiset eller guldbenet med det numret än? Falskt för det som ligger inlåst eller kommer senare. Då syns det inte och går inte att ta. */
   finns?(vad: 'godis' | 'ben', nr: number): boolean;
   /** Ligger saken i slutet framme? Falskt så länge den är gömd, som under snö. */
@@ -66,6 +68,8 @@ export interface Byggare {
   knapp(i: 0 | 1, s: Styrning): void;
   /** Glömmer ett tryck på Liten tass, så att det inte ligger kvar och fäster klibbet senare. */
   slapp(i: 0 | 1): void;
+  /** Kapitlet har lyft hunden högre än den själv kan hoppa. Var den mitt i ett hopp gäller inte hoppets höjd längre. */
+  lyft(i: 0 | 1): void;
   /** Höjden på det översta som finns under en punkt, om det finns något. Hundarna räknas inte. */
   golv(x: number, y: number, z: number): number | null;
 }

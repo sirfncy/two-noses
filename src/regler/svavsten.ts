@@ -43,7 +43,7 @@ export class Svavsten {
   sitter = false;
   /** Någon håller i den just nu. */
   halls = false;
-  /** Behövs inte mer. Då glider den hem. */
+  /** Behövs inte mer. Då ställer den sig vid sidan av, eller stannar på sin plats. */
   fardig = false;
   /** Gungar till när ett skall träffar den. */
   stot = 0;
@@ -53,7 +53,7 @@ export class Svavsten {
     this.z = s.z;
     this.y = Svavsten.hojd(s);
   }
-  /** Behövs inte mer: den som står i vägen glider undan. */
+  /** Behövs inte mer: den som står i vägen glider undan, och ingen kan dra i väg den. */
   undan(direkt = false) {
     this.fardig = true;
     if (direkt && this.s.bort) (this.x = this.s.bort.x), (this.z = this.s.bort.z);
@@ -84,7 +84,8 @@ export class Svavsten {
       const { plats } = s;
       if (this.halls) {
         const dx = h.x - this.x, dz = h.z - this.z, d = Math.hypot(dx, dz) || 1;
-        const suger = !!plats && Math.hypot(this.x - plats[0], this.z - plats[1]) < I.suger && Math.hypot(h.x - plats[0], h.z - plats[1]) < I.slapper;
+        // Den som gungar stannar mitt i, var Kåda än står. De andra följer med när han går därifrån.
+        const suger = !!plats && Math.hypot(this.x - plats[0], this.z - plats[1]) < I.suger && (!!s.gungar || Math.hypot(h.x - plats[0], h.z - plats[1]) < I.slapper);
         if (suger && !this.sitter) v.handelser.push({ typ: 'rymd:paplats', x: this.x, y: this.y, z: this.z });
         this.sitter = suger;
         const drag = Math.max(0, d - I.band);
@@ -93,7 +94,7 @@ export class Svavsten {
         this.broms(suger ? 13 : 5);
       } else {
         if (s.gungar) (this.sitter = false), this.fjadra(s.x + Math.sin(this.t * 0.95) * s.gungar, s.z, 9);
-        else if (s.fjadrar || this.fardig) { const { x, z } = (this.fardig && s.bort) || s; (this.sitter = false), this.fjadra(x, z, this.fardig ? 7 : 16); }
+        else if (s.fjadrar || this.fardig) { const { x, z } = (this.fardig && (s.bort ?? (plats && { x: plats[0], z: plats[1] }))) || s; (this.sitter = false), this.fjadra(x, z, this.fardig ? 7 : 16); }
         else if (this.sitter) this.fjadra(plats![0], plats![1], 20);
         this.broms(s.fjadrar || s.gungar || this.sitter || this.fardig ? 6 : 1.6);
       }
@@ -111,8 +112,8 @@ export class Svavsten {
   private ballong(v: Varld, [fri, nere]: [number, number]) {
     const { s } = this, vagg = this.halls || s.hiss ? 0 : Math.sin(this.t * 1.1) * 1.1;
     let mal = this.halls ? nere : fri;
-    // Står någon under den stannar den mot huvudet.
-    if (s.hiss) v.hundar.forEach((h, n) => { if (h.y < this.y - s.hiss! && Math.hypot(h.x - this.x, h.z - this.z) < s.r + 0.2) mal = Math.max(mal, h.y + v.typer[n].kropp.hojd + s.hiss! + 0.05); });
+    // Står någon under den stannar den strax ovanför huvudet. Vilade den mot det skulle hunden sitta fast.
+    if (s.hiss) v.hundar.forEach((h, n) => { if (h.y < this.y - s.hiss! && Math.hypot(h.x - this.x, h.z - this.z) < s.r + 0.2) mal = Math.max(mal, h.y + v.typer[n].kropp.hojd + s.hiss! + I.huvud); });
     const y = this.y;
     this.y += klam((mal - this.y) * 5, -4.6, s.hiss ? 3.4 : 3) * DT;
     this.vy = (this.y - y) / DT;

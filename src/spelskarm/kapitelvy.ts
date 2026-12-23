@@ -5,8 +5,8 @@ import { fabrikvy } from './fabrikvy';
 import { fjallvy } from './fjallvy';
 import { havsvy } from './havsvy';
 import type { Hund } from './hund';
-import { kontorvy } from './kontorvy';
 import { manvyn } from './manen';
+import { kontorvy } from './kontorvy';
 import { skogsvyn } from './skogsvy';
 import type { Underlag } from './underlag';
 import type { Pensel, Varldsvy } from './varldsvy';
@@ -37,7 +37,7 @@ export interface Kapitelvy {
   /** Sekunder från det sista ylet tills slutskylten kommer, när kapitlet har mer att visa först. */
   slutEfter?: number;
   /** Vart bilden tittar och hur långt bort, när kapitlet vill något annat än att följa hundarna. Det som saknas blir som vanligt. */
-  kamera?(v: Varld): { x?: number; y?: number; z?: number; bort?: number; titt?: number; /** Hur högt över hundarna kameran står, räknat i avståndet till dem. 0,68 är som vanligt. */ hojd?: number } | null;
+  kamera?(v: Varld): { x?: number; y?: number; z?: number; bort?: number; titt?: number; /** Hur högt över hundarna kameran står, räknat i avståndet till dem. 0,68 är som vanligt. */ hojd?: number; /** Hur många meter längre bort det syns, i en lång korridor till exempel. */ mer?: number } | null;
   /** Hur många meter längre bort det syns just nu, i en lång korridor till exempel. */
   sikt?(v: Varld): number;
   /** Hur stark musiken är just nu, från 0 till 1. */

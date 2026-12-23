@@ -44,6 +44,9 @@ export const FRITT: { u: [number, number]; v: [number, number]; lucka?: number }
   { u: [7.4, 13.6], v: [1.7, 3.9] }, { u: [10.2, 11.4], v: [3.7, 7.6], lucka: 1 }, { u: [7.4, 13.6], v: [7.3, 9.5] }, { u: [2.4, 7.6], v: [7.9, 9.3] },
   { u: [-3.6, 2.6], v: [7.3, 9.5] }, { u: [-8.6, -3.4], v: [7.9, 9.3], lucka: 2 }, { u: [-13.6, -8.4], v: [7.3, 9.5] }, { u: [-40, -13.4], v: [7.8, 9.4], lucka: 3 },
 ];
+const iRummet = (q: (typeof FRITT)[number], u: number, v: number) => u >= q.u[0] && u <= q.u[1] && v >= q.v[0] && v <= q.v[1];
+/** Så många ställen på en rak linje räcker för att se om en vägg är i vägen. */
+const DELAR = Array.from({ length: 12 }, (_, i) => (i + 1) / 12);
 /** Här dyker läckorna upp: vid vilken punkt på vägen och hos vem. 0 är nosen, där den lilla sitter. */
 const LACKOR: [punkt: number, vem: 'skall' | 'klibb'][] = [[5, 'klibb'], [8, 'skall'], [13, 'klibb'], [13, 'skall']];
 
@@ -254,7 +257,17 @@ export class Ubat {
   }
 
   private fritt(u: number, v: number) {
-    return FRITT.some((q, n) => (q.lucka === undefined || this.luckor[q.lucka].oppen > 0.75) && u >= q.u[0] && u <= q.u[1] && v >= q.v[0] && v <= q.v[1] && !(n === 2 && this.stim < 1 && u > -1.1) && !(n === 3 && this.murana < 0.6 && u > Math.max(3.1, this.u) && this.u < MURANA.u)) && !this.kistan(u, v);
+    return FRITT.some((q, n) => (q.lucka === undefined || this.luckor[q.lucka].oppen > 0.75) && iRummet(q, u, v) && !(n === 2 && this.stim < 1 && u > -1.1) && !(n === 3 && this.murana < 0.6 && u > Math.max(3.1, this.u) && this.u < MURANA.u)) && !this.kistan(u, v);
+  }
+  /** Tar den i karmen strax bredvid en öppning som den ska igenom leder karmen in den, hur man än styr: farten åt sidan, i u eller v. */
+  private karmen(dx: number, dy: number): [number, number] | null {
+    const plan = Math.abs(dx) > Math.abs(dy), fu = plan ? Math.sign(dx) * U.karm.fram : 0, fv = plan ? 0 : Math.sign(dy) * U.karm.fram, { u, v } = this;
+    if (this.fritt(u + fu, v + fv)) return null;
+    for (let s = 0.1; s <= U.karm.bredvid; s += 0.1) for (const q of [-s, s]) {
+      const [au, av] = plan ? [0, q] : [q, 0];
+      if (this.fritt(u + au, v + av) && this.fritt(u + fu + au, v + fv + av)) return plan ? [0, Math.sign(q) * U.karm.fart] : [Math.sign(q) * U.karm.fart, 0];
+    }
+    return null;
   }
   /** Är kistan i vägen? */
   private kistan(u: number, v: number) {
@@ -299,19 +312,26 @@ export class Ubat {
     const { bygg, w, fart } = this, p = VAG[Math.min(SISTA, this.punkt)];
     this.rulla(p.rull, this.punkt > 6 && this.punkt < 12 ? U.gung : 0);
 
-    // Den tuffar sakta mot nästa punkt. Den som styr går fortare, åt det håll den vill.
+    // Motorn drar alltid sakta mot nästa punkt. Den som styr går fortare, åt det håll den vill, men bara sakta åt fel håll.
     const vill = Math.min(1, Math.hypot(styr.x, styr.z));
     this.stilla = vill > 0.15 ? 0 : this.stilla + DT;
-    const sakta = this.lackor.length ? U.lacker : 1, ut = this.punkt >= SISTA;
-    const dx = p.u - this.u, dy = p.v - this.v, l = Math.hypot(dx, dy) || 1, c = Math.cos(this.rull), s = Math.sin(this.rull);
+    const sakta = this.lackor.length ? U.lacker : 1, ut = this.punkt >= SISTA, [tu, tv] = this.mal();
+    const dx = tu - this.u, dy = tv - this.v, l = Math.max(0.3, Math.hypot(dx, dy)), c = Math.cos(this.rull), s = Math.sin(this.rull);
     let mu = (dx / l) * U.sjalv, mv = (dy / l) * U.sjalv;
-    if (vill > 0.1) (mu = (styr.x * c - styr.z * s) * U.fart), (mv = (-styr.z * c - styr.x * s) * U.fart);
+    if (vill > 0.1) {
+      (mu += (styr.x * c - styr.z * s) * U.fart), (mv += (-styr.z * c - styr.x * s) * U.fart);
+      const f = Math.min(1, U.fart / (Math.hypot(mu, mv) || 1));
+      (mu *= f), (mv *= f);
+    }
     // Luckan i taket är tung: den måste skjutas upp med ubåten. De andra slår upp av sig själva.
     this.luckor.forEach((q, n) => { if (!q.last) q.oppen = Math.min(1, q.oppen + (n === 1 && (this.v < 3.7 || mv < 0.2) ? 0 : DT / (U.luckTid * (n === 1 ? 1.6 : 1)))); });
     if (ut) (mu = -U.flykt), (mv = (dy * 2 + (vill > 0.1 ? mv * 0.3 : 0)));
     const k = mot(ut ? 2.6 : U.tar);
     fart.u += (mu * sakta - fart.u) * k;
     fart.v += (mv * sakta - fart.v) * k;
+    const in_ = this.karmen(p.u - this.u, p.v - this.v), led = mot(U.karm.tar);
+    if (in_?.[0]) fart.u += (in_[0] - fart.u) * led;
+    if (in_?.[1]) fart.v += (in_[1] - fart.v) * led;
     const nu = this.u + fart.u * DT, nv = this.v + fart.v * DT;
     // Kommer kistan farande knuffas ubåten undan uppåt.
     if (this.kistan(this.u, this.v)) (this.v = Math.min(9.45, this.v + 2.6 * DT)), (fart.u += Math.sign(this.u - this.kista.u) * 6 * DT);
@@ -339,7 +359,7 @@ export class Ubat {
     // Lampan pekar dit den lilla siktar. Utan spaken pekar den framåt.
     this.sikta(lys, Math.atan2(wv, wu));
     if (this.stim < 1 && this.punkt >= 2) {
-      this.stim = klam(this.stim + (this.lyser(STIM.u, STIM.v, 0.5, 7.5) ? DT / U.stimTid : -DT * 0.25), 0, 1);
+      this.stim = klam(this.stim + (this.lyser(STIM.u, STIM.v, 0.5, 7.5) ? DT / U.stimTid : -DT * U.glommer), 0, 1);
       if (this.stim >= 1) {
         const [x, y] = this.ut(STIM.u, STIM.v);
         bygg.hand('hav:stim', x, y, VRAK.z);
@@ -358,7 +378,7 @@ export class Ubat {
       }
     }
     if (this.blackfisk < 1) {
-      this.blackfisk = klam(this.blackfisk + (this.u < -7.5 && this.v > 6 && this.lyser(BLACKFISK.u, BLACKFISK.v, 0.42, 8) ? DT / U.blackTid : -DT * 0.3), 0, 1);
+      this.blackfisk = klam(this.blackfisk + (this.u < -7.5 && this.v > 6 && this.lyser(BLACKFISK.u, BLACKFISK.v, 0.42, 8) ? DT / U.blackTid : -DT * U.glommer), 0, 1);
       if (this.blackfisk >= 1 && !w.ben.has(this.plan.ben)) {
         const [x, y] = this.ut(BLACKFISK.u, BLACKFISK.v);
         w.ben.add(this.plan.ben);
@@ -414,8 +434,8 @@ export class Ubat {
     const { pos, fart, plan } = this, { strand, yta } = plan, kvar = pos.z - (strand.z + 3.4), upp = yta - 0.2 - pos.y;
     const tid = Math.max(1.2, kvar / U.uppFart), in_ = klam(((strand.x - pos.x) / tid) * 1.25, -3.4, 3.4);
     fart.u += (in_ * (Math.abs(styr.x) > 0.1 ? 0.35 : 1) + styr.x * U.uppSida - fart.u) * mot(1.8);
-    // Den kommer ut olika djupt och söker sig till samma väg, så att den alltid passerar godiset.
-    fart.v += (klam(upp / tid + (upp - kvar * 0.7) * 0.45, 0.6, 4.4) - styr.z * 1.1 - fart.v) * mot(1.8);
+    // Den kommer ut olika djupt och söker sig till samma väg, så att den alltid passerar godiset. Den som styr uppåt kommer bara lite före, annars missar man valen och lyktorna.
+    fart.v += (klam(upp / tid + (upp - kvar * 0.7) * 0.45 - styr.z * 1.1, -0.4, 4.4) - fart.v) * mot(1.8);
     fart.z += (-U.uppFart * mjuk(this.tid / 1.4) - fart.z) * mot(1.6);
     pos.x += fart.u * DT;
     pos.y = Math.min(yta, pos.y + fart.v * DT);
@@ -443,10 +463,10 @@ export class Ubat {
     this.bygg.hand('hav:yta', pos.x, yta, pos.z);
   }
 
-  /** Vart den stora ska styra härnäst, i vrakets mått. */
+  /** Vart ubåten ska härnäst, i vrakets mått. Är en vägg eller en dörrkarm i vägen går den mot förra punkten först, för den ligger mitt för öppningen. */
   mal(): [number, number] {
-    const p = VAG[Math.min(SISTA, this.punkt)];
-    return [p.u, p.v];
+    const n = Math.min(SISTA, this.punkt), p = VAG[n], q = VAG[n - 1], rakt = DELAR.every((f) => FRITT.some((r) => iRummet(r, this.u + (p.u - this.u) * f, this.v + (p.v - this.v) * f)));
+    return q && !rakt ? [q.u, q.v] : [p.u, p.v];
   }
   /** Vad datorns hund trycker på i ubåten. Den låter spelaren hinna först. */
   kompis(i: H2, s: Styrning, ledare: boolean): Styrning {
@@ -465,7 +485,7 @@ export class Ubat {
       return s;
     }
     const q = this.stangd();
-    let [u, v]: [number, number] = this.mal();
+    let { u, v }: { u: number; v: number } = VAG[Math.min(SISTA, this.punkt)];
     if (this.stim < 1 && this.punkt >= 2 && this.punkt < 5) (u = STIM.u), (v = STIM.v);
     else if (this.punkt >= 3 && this.punkt < 5 && this.u < MURANA.u + 0.6) (u = MURANA.u), (v = MURANA.v);
     else if (this.blackfisk < 1 && this.u < -7.5 && this.v > 6) (u = BLACKFISK.u), (v = BLACKFISK.v);

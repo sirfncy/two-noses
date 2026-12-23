@@ -253,8 +253,9 @@ test('rör sig båda samtidigt tittar ugglan upp, och de får backa några steg 
   const tur = u.tur, djupast = v.hundar.map((h) => h.z);
   kor(v, 1.3, { z: -1 }, { z: -1 });
   expect(u.lage).toBe('tittar');
+  const framme = v.hundar.map((h) => h.z);
   kor(v, 2, { z: -1 }, { z: -1 });
-  v.hundar.forEach((h, i) => expect({ i, backat: h.z > djupast[i] - 1.2, kvar: h.z < SKOGEN.uggla.zon + 2 }).toEqual({ i, backat: true, kvar: true }));
+  v.hundar.forEach((h, i) => expect({ i, backat: h.z > djupast[i] - 1.2, kvar: h.z < SKOGEN.uggla.zon + 2, lagom: h.z < framme[i] + INST.skog.uggla.hogst + 0.5 }).toEqual({ i, backat: true, kvar: true, lagom: true }));
   expect(u.tur).toBeGreaterThanOrEqual(tur);
   // Sedan somnar hon om, och det går att smyga vidare.
   kor(v, 2, {}, {});
@@ -263,19 +264,20 @@ test('rör sig båda samtidigt tittar ugglan upp, och de får backa några steg 
   for (let n = 0; n < 60 * 40 && u.lage !== 'flyger'; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
   expect(u.lage).toBe('flyger');
 });
-test('ett skall för tidigt väcker henne inte, det gör det bara när båda står på grenen', async () => {
+test('ett skall för tidigt får henne bara att rycka till, och hon vaknar först när båda står på grenen', async () => {
   const v = await skapa(skal(3)), u = iSkogen(v).uggla;
   stall(v, LITEN, -3, -288);
   stall(v, STOR, 3, -276);
   skall(v);
-  expect(u.lage).toBe('tittar');
-  kor(v, 4, {}, {});
+  expect([u.lage, u.oro > 0.3]).toEqual(['sover', true]);
+  kor(v, 1, {}, {});
+  expect([u.lage, u.oro]).toEqual(['sover', 0]);
   u.tur = SKOGEN.uggla.spar.length;
   stall(v, LITEN, -GREN.plats, SKOGEN.uggla.gren[1], GREN.topp);
   stall(v, STOR, GREN.plats, SKOGEN.uggla.gren[1] + 3);
   skall(v);
-  expect(u.lage).toBe('tittar');
-  kor(v, 4, {}, {});
+  expect(u.lage).toBe('sover');
+  kor(v, 1, {}, {});
   stall(v, LITEN, -GREN.plats, SKOGEN.uggla.gren[1], GREN.topp);
   stall(v, STOR, GREN.plats, SKOGEN.uggla.gren[1], GREN.topp);
   kor(v, 0.5, {}, {});

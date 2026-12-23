@@ -7,6 +7,7 @@
     "dev": "vite --host",
     "typer": "tsc --noEmit",
     "test": "vitest run",
+    "slump": "vitest run --dir slumptester",
     "test:e2e": "node tester/e2e/kor.mjs",
     "kapitelbilder": "node tester/e2e/kapitelbilder.mjs",
     "build": "vite build",

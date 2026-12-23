@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import type { Fabriken } from '../regler/fabriken';
+import type { Fabriken, Fabriksdata } from '../regler/fabriken';
 import { BRUS, dimma, glsl } from './former';
 import { mjuk } from './fabriksform';
 import { LANDSKAP } from './landskap';
 import type { Varldsvy } from './varldsvy';
 
 /** Skymningen i slutet av fabriken. På vägen från maskinhallen till lastporten går dagen mot kväll: himlen, diset och ljuset byter färg lite i taget, och lyktorna börjar lysa. */
-const KVALL = { dis: '#d5c8ec', luft: ['#dfe6ff', '#a9a6d6', 1.5], sol: ['#ffe0cf', 1.95] } as const;
+export const KVALL = { dis: '#d5c8ec', luft: ['#dfe6ff', '#a9a6d6', 1.5], sol: ['#ffe0cf', 1.95] } as const;
 /** Så många meter före porten den börjar och är färdig. */
 const BORJAR = 25, KLART = 3;
 
@@ -39,12 +39,11 @@ const sken = (k: { value: number }) => new THREE.ShaderMaterial({
   fragmentShader: `uniform float k,dn,dl;varying vec2 vU;varying float vD;void main(){float r=length(vU),s=pow(max(0.,1.-r),2.2);gl_FragColor=vec4(${glsl('#ffc36b')}*s*k*.62*(1.-smoothstep(dn,dl,vD)),1.);\n#include <colorspace_fragment>\n}`,
 });
 
-export function skymning(vy: Varldsvy, f: Fabriken) {
-  const port = f.data.port.z, k = { value: 0 }, dom = new THREE.Mesh(new THREE.SphereGeometry(112, 40, 24), himmel(k)), [kx, kz] = f.data.port.krok;
-  dom.frustumCulled = false;
-  dom.renderOrder = -1;
-  // Varje lampa är en fyrkant. z i hörnen är hur stort skenet är.
-  const lampor: [number, number, number, number][] = [...f.data.prylar.filter((q) => q.sort === 'lykta' && q.z < port + BORJAR + 2).map((q): [number, number, number, number] => [q.x - Math.sign(q.x) * 1.14, q.y + 2.78, q.z, 1.7]), [kx + 0.92, 2.44, kz + 0.33, 2]];
+type Lampa = [x: number, y: number, z: number, storlek: number];
+/** Lamporna på kajen: lyktorna längs kanterna och den på kroken. */
+export const kajlampor = ({ prylar, port: { z: port, krok: [kx, kz] } }: Fabriksdata): Lampa[] => [...prylar.filter((q) => q.sort === 'lykta' && q.z < port + BORJAR + 2).map((q): Lampa => [q.x - Math.sign(q.x) * 1.14, q.y + 2.78, q.z, 1.7]), [kx + 0.92, 2.44, kz + 0.33, 2]];
+/** Skenet runt alla lampor i ett. Varje lampa är en fyrkant, och z i hörnen är hur stort skenet är. */
+export function lampsken(lampor: Lampa[], k: { value: number }) {
   const horn: number[] = [], plats: number[] = [], index: number[] = [];
   lampor.forEach(([x, y, z, r], n) => {
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) horn.push(a, b, r), plats.push(x, y, z);
@@ -53,6 +52,14 @@ export function skymning(vy: Varldsvy, f: Fabriken) {
   const skenet = new THREE.Mesh(new THREE.BufferGeometry().setIndex(index).setAttribute('position', new THREE.Float32BufferAttribute(horn, 3)).setAttribute('plats', new THREE.Float32BufferAttribute(plats, 3)), sken(k));
   skenet.frustumCulled = false;
   skenet.renderOrder = 3;
+  return skenet;
+}
+
+export function skymning(vy: Varldsvy, f: Fabriken) {
+  const port = f.data.port.z, k = { value: 0 }, dom = new THREE.Mesh(new THREE.SphereGeometry(112, 40, 24), himmel(k));
+  dom.frustumCulled = false;
+  dom.renderOrder = -1;
+  const skenet = lampsken(kajlampor(f.data), k);
   vy.rot.add(dom, skenet);
   const dag = LANDSKAP[vy.v.bana.miljo], farg = (a: string, b: string) => [new THREE.Color(a), new THREE.Color(b)] as const, dis = farg(dag.dis, KVALL.dis), upp = farg(dag.luft[0], KVALL.luft[0]), ner = farg(dag.luft[1], KVALL.luft[1]), sol = farg(dag.sol[0], KVALL.sol[0]);
   let forr = -1;

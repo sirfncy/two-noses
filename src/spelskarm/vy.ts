@@ -2,14 +2,17 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import type { Karaktar } from '../karaktarer';
 import type { HundLage, Varld } from '../regler/varld';
-import { BLACK, dimma, kvall, ladan, ton } from './former';
+import { BLACK, dimma, kvall, ladan, tathet, ton } from './former';
 import { Hund } from './hund';
 import { KAPITELVYER } from './kapitelvy';
 import { LANDSKAP } from './landskap';
 import { ljud } from './ljud';
 import type { Oppning } from './oppning';
+import { packa } from './packa';
+import { Skarpa } from './skarpa';
 import { Doftspar } from './spar';
 import { underlag } from './underlag';
+import { utanSlingor } from './utskrivet';
 import { Varldsvy } from './varldsvy';
 import { varmUpp } from './varmt';
 
@@ -47,7 +50,7 @@ export interface Resa extends Scenbild {
   readonly slut: boolean;
   /** Då tar musiken fart igen. */
   readonly kor: boolean;
-  /** Hur starkt musiken spelar innan dess. Annars 0,3. */
+  /** Hur starkt musiken spelar innan dess, om scenen själv bestämmer det. Annars 0,3. */
   readonly musik?: number;
   /** Platsen som hörs i bakgrunden, om det är en annan än kapitlets: en rad i `BAKGRUND` i `ljud.ts`. */
   readonly plats?: string;
@@ -73,6 +76,8 @@ export class Vy {
   /** Reglerna som ritas just nu. */
   private regler: Varld | null = null;
   private storlek = '';
+  /** Hur skarp bilden är. Bildslingan berättar hur jämnt det går. */
+  readonly skarpa = new Skarpa();
   private mitt = new THREE.Vector3();
   private avst = 13;
   private sikt = 0;
@@ -92,6 +97,7 @@ export class Vy {
 
   constructor(canvas: HTMLCanvasElement, private karaktarer: readonly [Karaktar, Karaktar]) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true });
+    utanSlingor(this.r.getContext());
     this.r.shadowMap.enabled = true;
     this.r.shadowMap.type = THREE.PCFShadowMap;
     this.scen.add(this.luft);
@@ -142,6 +148,7 @@ export class Vy {
 
   /** Byter till en annan värld. */
   visa(v: Varld) {
+    this.skarpa.nyVarld();
     this.varld?.stang();
     this.varld = null;
     this.nyss = true;
@@ -237,6 +244,7 @@ export class Vy {
   private mala(scen: THREE.Scene, kam: THREE.Camera) {
     if (!this.varma.has(scen)) {
       this.varma.add(scen);
+      packa(scen);
       const svalna = varmUpp(scen, kam);
       // Två gånger, för skuggorna: ritaren vet inte hur många ljus som finns förrän efter en bild.
       for (let i = 0; i < 2; i++) this.r.render(scen, kam);
@@ -271,10 +279,11 @@ export class Vy {
   }
 
   private storleken() {
-    const w = innerWidth, h = innerHeight, s = `${w} ${h} ${this.panel}`;
+    const w = innerWidth, h = innerHeight, full = Math.min(2, devicePixelRatio), skarp = full * Math.max(this.skarpa.andel, Math.min(1, INST.skarpa.minst / (h * full))), s = `${w} ${h} ${this.panel} ${skarp}`;
     if (s === this.storlek) return false;
     this.storlek = s;
-    this.r.setPixelRatio(Math.min(2, devicePixelRatio));
+    tathet.value = skarp;
+    this.r.setPixelRatio(skarp);
     this.r.setSize(w, h, false);
     return true;
   }
@@ -307,7 +316,7 @@ export class Vy {
     if (egen) (mal.x = egen.x ?? mal.x), (mal.y = egen.y ?? mal.y), (mal.z = egen.z ?? mal.z), (bort = egen.bort ?? bort);
     this.titt += ((krocken ? 2.6 : egen?.titt ?? 0) - this.titt) * Math.min(1, dt * 2.4);
     this.hojd += ((egen?.hojd ?? 0.68) - this.hojd) * (this.nyss ? 1 : Math.min(1, dt * 2.4));
-    this.langre += ((KAPITELVYER[v.bana.miljo]?.sikt?.(v) ?? 0) - this.langre) * (this.nyss ? 1 : Math.min(1, dt * 1.6));
+    this.langre += ((egen?.mer ?? 0) + (KAPITELVYER[v.bana.miljo]?.sikt?.(v) ?? 0) - this.langre) * (this.nyss ? 1 : Math.min(1, dt * 1.6));
     const avst = (12.5 + bort + Math.max(0, isar - 6) * 0.75) * smal, f = this.nyss ? 1 : Math.min(1, dt * (maskin ? 2.6 : 4));
     this.nyss = false;
     this.mitt.lerp(mal, f);

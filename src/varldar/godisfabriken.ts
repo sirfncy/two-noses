@@ -51,7 +51,7 @@ const prylar: Pryl[] = [
 
 /** Bommarna på de två banden som går åt var sitt håll. */
 const BOM = [-58.6, -53.2];
-const data: Fabriksdata = {
+export const data: Fabriksdata = {
   prylar,
   passager: [
     { fran: -14, till: -25, x: 0, b: 4.4, efter: 'band1' }, { fran: -36, till: -46, x: 6, b: 3.4, efter: 'upp1', vem: 'liten' }, { fran: -36, till: -45, x: -6, b: 4, efter: 'ner1', vem: 'stor' },
@@ -60,6 +60,7 @@ const data: Fabriksdata = {
     { fran: -78, till: -78, x: 0, b: 3, efter: 'skopor', upp: 'skopor' }, { fran: -157, till: -157, x: 0, b: 6, efter: 'spritsen', upp: 'spritsen' }, { fran: -168, till: -180, x: 0, b: 6, bara: 'fram' },
     { fran: -215, till: -225, x: 0, b: 4.4 }, { fran: -277, till: -289, x: 0, b: 4, efter: 'snodden' }, { fran: -297, till: -306, x: 0, b: 13, efter: 'degen' },
   ],
+  delat: { fran: -40, till: -66 },
   reglage: [
     { id: 's-band1', typ: 'spak', x: 4.2, y: 0, z: -11.4, till: 'band1' }, { id: 't-band1', typ: 'tratt', x: -4.2, y: 0, z: -28, till: 'band1' },
     { id: 's-upp1', typ: 'spak', x: -1, y: 0, z: -33.4, till: 'upp1' }, { id: 't-ner1', typ: 'tratt', x: 8.1, y: U, z: -49.4, till: 'ner1' },
@@ -74,7 +75,8 @@ const data: Fabriksdata = {
     { id: 'upp2', x: 6, b: 3.4, fran: [-51, U], till: [-61, U], vem: 'liten' }, 
     // Två band sida vid sida som alltid går åt var sitt håll, med en bom på vart och ett. Man måste byta band på vägen, och då måste vännen vända dem.
     { id: 'ner2', x: -7.4, b: 2.8, fran: [-50, 0], till: [-66, 0], vem: 'stor', fram: true, bom: BOM[0] }, { id: 'ner2b', grupp: 'ner2', x: -4.4, b: 2.8, fran: [-50, 0], till: [-66, 0], vem: 'stor', bom: BOM[1] },
-    { id: 'rutschen', x: 0, b: 6, fran: [-168, V], till: [-180, 0] },
+    // Så länge någon är kvar på golvet nedanför rinner såsen uppåt.
+    { id: 'rutschen', x: 0, b: 6, fran: [-168, V], till: [-180, 0], samlas: -157 },
   ],
   lopband: { x: -6.4, z: -71.8, l: 3.8, b: 2.6, korg: { x: 7.4, z: -76.3, topp: V, ut: [6.6, V, -80.6] } },
   skopor: { id: 'skopor', x: 0, z: -78, topp: V, antal: 5 },
@@ -139,6 +141,8 @@ data.maskin.regn = Array.from({ length: 12 }, (_, i) => 75 + 5 + i);
 // ---------- Momenten i ordning ----------
 const F = fabrik;
 const har = (v: Varld, i: H): Mal => ({ x: v.hundar[i].x, z: v.hundar[i].z });
+/** Nerför rutschkanan. Rinner såsen uppåt väntar den som redan är uppe på vännen. */
+const nerfor = (x: number) => (v: Varld, i: H): Mal => ({ x, z: F(v).band.id('rutschen').fart < 0 && (v.hundar[i].z < -157 || v.hundar[i].y > V - 0.5) ? -162 : -183.4 });
 /** Vid ett reglage: den stora håller i spaken, och den lilla skäller i tratten. */
 const vidR = (id: string, dx = 0, dz = 1.5) => (): Mal => {
   const { r } = { r: data.reglage.find((q) => q.id === id)! };
@@ -147,7 +151,7 @@ const vidR = (id: string, dx = 0, dz = 1.5) => (): Mal => {
 /** Åka ett band: ställ dig framför det, vänta tills det går framåt, och spring. */
 const aka = (id: string) => (v: Varld, i: H): Mal => {
   const { b, fart } = F(v).band.id(id), h = v.hundar[i], [z0] = b.fran, [z1] = b.till, pa = F(v).band.pa(h)?.b === b;
-  if (h.z < z1 + 0.2) return { x: b.x, z: z1 - 1.8 };
+  if (h.z < z1 + 0.2 || (!pa && h.paMarken && F(v).band.over(b, h))) return { x: b.x, z: z1 - 1.8 };
   if (pa || (fart > 1 && Math.abs(h.x - b.x) < 0.7 && h.z < z0 + 2)) return { x: b.x, z: z1 - 1.8, nara: 0.4 };
   return { x: b.x, z: z0 + 1.2, nara: 0.35 };
 };
@@ -199,7 +203,7 @@ const moment: Moment[] = [
   },
   {
     // Här är det hunden som driver bandet: den stora springer på stället, och då åker den lilla upp i korgen.
-    id: 'lopbandet', scen: 0, z: -72, nara: 17, klar: (v) => { const e = v.hundar[v.med('skall')]; return F(v).skopor.klar || (!e.ombord && e.y > V - 0.5); },
+    id: 'lopbandet', scen: 0, z: -72, nara: 17, klar: (v) => !F(v).lopband.behovs,
     klibb: (v, i) => { const { x, z } = data.lopband, h = v.hundar[i], pa = Math.abs(h.x - x) < 0.9 && h.z < z + 3.2 && h.z > z - 2; return !pa ? { x, z: z + 2.7, nara: 0.3 } : F(v).lopband.vem === null ? { x, z: z + 0.6, nara: 0.5 } : { x, z: z - 2.8 }; },
     skall: (v, i) => { const { korg } = data.lopband, h = v.hundar[i]; return h.ombord ? har(v, i) : h.z > -66 && h.y > 1 ? { x: 6, z: -68.4 } : { x: korg.x - 1, z: korg.z + 1.3, nara: 0.6, gor: 'skall' }; },
   },
@@ -227,7 +231,7 @@ const moment: Moment[] = [
     klibb: (v, i) => { const [x, z] = F(v).sprits.dorr; return v.hundar[i].ombord ? har(v, i) : { x, z, nara: 0.6, gor: 'skall' }; },
     skall: (v, i) => (v.hundar[i].y > V - 0.3 && v.hundar[i].z < -157.2 ? vidR('t-hissen', -1.6, 0.6)() : F(v).sprits.uppfor(v.hundar[i])),
   },
-  { id: 'rutschen', scen: 1, z: -160, direkt: true, klar: (v) => over(v, -181), skall: () => ({ x: -1, z: -183.4 }), klibb: () => ({ x: 1.2, z: -183 }) },
+  { id: 'rutschen', scen: 1, z: -160, direkt: true, klar: (v) => over(v, -181), skall: nerfor(-1), klibb: nerfor(1.2) },
   // Supertricket i litet: ett ensamt kex. Skäller man på det hoppar det till, och hålls det fast far det iväg.
   ...[0, 1].map((n): Moment => ({
     id: n ? 'kexet igen' : 'kexet', scen: 2, z: data.kex.stopp[n][1], direkt: n > 0, klar: (v) => F(v).kex.nr > n && F(v).kex.bitar[n][0].t > 0.9,

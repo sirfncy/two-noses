@@ -7,6 +7,7 @@ import { himlen, himmel, molnhav } from './fjallhimmel';
 import { type Ljus, mellanljus, NATT, sattLjus, SKYMNING } from './fjalljus';
 import { isklang, klart, pomf, skenklang } from './fjallljud';
 import { molntussar } from './fjallmoln';
+import { KVALL as SKYMT } from './fabriksskymning';
 import { ror, sak, slapp, slump, tiden, utanSkugga } from './former';
 import { figur, Rorelse } from './hund';
 import { runt, spela } from './inspelat';
@@ -22,8 +23,8 @@ import type { Resa, Vy } from './vy';
 const P = Math.PI, V3 = THREE.Vector3;
 const vrid = (till: number, fran: number) => Math.atan2(Math.sin(till - fran), Math.cos(till - fran));
 
-/** När varje bild börjar, i sekunder: lastporten, gondolen vid kajen, färden genom molnen, norrskenet och framme på hyllan. Från framme spelas den i kapitlets egen värld, se `linbaneankomst.ts`. */
-const BILD = { port: 0, kaj: 2.8, fard: 8.5, sken: 14.6, framme: 18.6 };
+/** När varje bild börjar, i sekunder: vid kassen på kajen, gondolen vid kanten, färden genom molnen, norrskenet och framme på hyllan. Från framme spelas den i kapitlets egen värld, se `linbaneankomst.ts`. */
+const BILD = { port: -0.5, kaj: 2.8, fard: 8.5, sken: 14.6, framme: 18.6 };
 /** Gondolen är mitt för kajen, och luckan stängs. */
 const MITT = 5.6, STANGS = 6.45;
 /** När var och en hoppar in i gondolen, och när den landar. */
@@ -39,19 +40,25 @@ const FARD = (() => { const ut = [0]; for (let i = 0; i < 1300; i++) ut.push(ut[
 /** Var gondolen är längs linan vid tiden t. */
 export const strackan = (t: number) => { const q = klam(t * 60, 0, FARD.length - 2), i = Math.floor(q); return blanda(FARD[i], FARD[i + 1], q - i); };
 
-/** En kvart innan det blir mörkt nere vid fabriken. */
-const KVALL: Ljus = { dis: '#bcb6e4', topp: '#5d74bd', glod: '#ffcfae', kvall: 1, luft: ['#dfe6ff', '#a9a6d6', 1.55], sol: ['#ffe0cf', 1.95], norrsken: 0, berg: ['#6f7fc4', '#efe6fa'], hav: ['#d9d0f0', 0], sjunk: 0 };
+/** En kvart innan det blir mörkt nere vid fabriken, med samma dis som där kapitel 5 slutade. */
+const KVALL: Ljus = { dis: SKYMT.dis, topp: '#5d74bd', glod: '#ffcfae', kvall: 1, luft: ['#dfe6ff', '#a9a6d6', 1.55], sol: ['#ffe0cf', 1.95], norrsken: 0, berg: ['#6f7fc4', '#efe6fa'], hav: ['#d9d0f0', 0], sjunk: 0 };
 
+/** Kameran vid kassen, med porten och fabriken bakom. Den backar ut över kanten när hundarna kommer springande. */
+const VID: Nyckel[] = [[-0.5, [-6.1, 1.3, -0.2], [-6.55, 1.25, 7]], [1.25, [-5.9, 1.25, -0.5], [-6.4, 1.2, 6.6]], [2.9, [-2.7, 1.5, -3.1], [-1.6, 0.85, 2.6]]];
 /** Kameran på kajen: bakom hundarna, och sedan med blicken längs linan upp mot fjället. */
-const KAJEN: Nyckel[] = [[2.8, [4.3, 2.3, 5.1], [-0.3, 1.2, 0.3]], [4.8, [4, 2.1, 4.9], [-0.35, 1, -0.7]], [6.5, [3.4, 2, 4.8], [0, 0.95, -1.6]], [7.3, [2.9, 2.1, 4.9], [0.9, 1.7, -3.6]], [8.6, [1.6, 2.5, 5.1], [2.4, 6, -16]]];
+const KAJEN: Nyckel[] = [[2.8, [4.3, 2.3, 5.1], [-0.3, 1.2, 0.3]], [4.8, [4, 2.1, 4.9], [-0.35, 1, -0.7]], [6.5, [3.4, 2, 4.8], [0, 0.95, -1.6]], [7.3, [2.9, 2, 5.3], [0.8, 1.45, -3.6]], [8.6, [1.5, 2.1, 6.4], [1.9, 4.3, -16]]];
 /** Över molnen, räknat från gondolen: nära först, och sedan får den åka ifrån kameran upp mot norrskenet. */
 const OVER: Nyckel[] = [[14.6, [5, -0.2, 2.6], [0, 0, 0]], [15.9, [5.6, -1.4, 3.8], [-0.4, 0.55, -0.5]], [18.6, [13.5, -6.2, 15], [-3.2, 1.3, -3.4]]];
 
+/** Varifrån noterna kommer och vart de når, vid kassen och vid linan. */
+const NOTER: Record<'kassen' | 'linan', [P3, P3]> = { kassen: [[-4.4, 2.35, 2.4], [-6.1, 2.05, 6.6]], linan: [[2.6, 5.4, -9], [0.3, 1.75, -0.2]] };
+
 const kurva = (...p: P3[]) => new THREE.CatmullRomCurve3(p.map((q) => new V3(...q)), false, 'centripetal');
-/** Så springer de ut genom porten och fram till kanten: när de börjar, när de är framme och vägen dit. */
+/** De nosar på kassen tills husse visslar. Då tittar de upp mot fjället och springer till kanten: vart de är vända först och sedan, när de springer, när de är framme och vägen dit. */
+const HOR = 0.62;
 const UT = [
-  { fran: -0.35, till: 1.95, k: kurva([-0.9, 0, 12], [-0.5, 0, 8], [0.4, 0, 4], [0.7, 0, 1.75]) },
-  { fran: -0.15, till: 2.45, k: kurva([0.9, 0, 13], [0.3, 0, 9], [-0.6, 0, 5], [-0.75, 0, 2.45]) },
+  { mot: 1.35, upp: 2.3, fran: 1.25, till: 3.1, k: kurva([-8.35, 0, 5.75], [-6.9, 0, 3.7], [-3.6, 0, 2.3], [0.7, 0, 1.75]) },
+  { mot: -1.75, upp: -2.6, fran: 1.42, till: 3.25, k: kurva([-5.5, 0, 6.35], [-3.4, 0, 5.8], [-1.6, 0, 4.4], [-0.75, 0, 2.45]) },
 ];
 /** I gondolens korg: där de landar när de hoppar in, och där de står med nosen mot rutan. */
 const G = GONDOL.golv, LANDAR: P3[] = [[0.47, G, 0.05], [-0.36, G, -0.28]], RUTAN: P3[] = [[0.52, G, 0.78], [-0.46, G, 0.47]];
@@ -75,14 +82,14 @@ function nosen(f: ReturnType<typeof figur>) {
 const krokform = () => ror([[KROKEN[0], 1.34, KROKEN[2]], [KROKEN[0], 1.04, KROKEN[2]], [KROKEN[0], 0.95, KROKEN[2] + 0.08], [KROKEN[0], 0.97, KROKEN[2] + 0.19]], 0.03, GODIS.lakrits, 12, 7);
 
 /**
- * Resan från Godisfabriken till Norrskensfjället, dryga tjugofem sekunder. Hundarna springer ut genom lastporten och hör husse vissla uppe i fjället.
+ * Resan från Godisfabriken till Norrskensfjället, dryga tjugofem sekunder. Hundarna nosar på husses kasse på kajen utanför fabriken när de hör honom vissla uppe i fjället.
  * De hoppar in i en gondol på fabrikens linbana, som ser ut som en karamell. Den lilla kan inte låta bli repet som hänger i taket, och efter tre varv sitter de fast i varandra.
  * Då kommer gondolen upp ur molnen, och norrskenet slår ut över hela himlen. Slutet spelas uppe på hyllan, där kapitlet börjar.
  */
 export class Linbaneresan implements Resa {
   readonly scen = new THREE.Scene();
   readonly kam = new THREE.PerspectiveCamera(36, 1, 0.1, 420);
-  t = 0;
+  t: number = BILD.port;
   readonly hundar;
   readonly bana = new Linbana([0, 3.52, -4.15], 0.5, false, { langd: 170, stang: 9, avstand: 20, fram: 6, bak: 3 });
   private sol = new THREE.DirectionalLight('#ffe0cf', 1.95);
@@ -130,8 +137,8 @@ export class Linbaneresan implements Resa {
     this.hundar = karaktarer.map((k, i) => {
       const f = figur(k), rorelse = new Rorelse(f, k.ansikte.oron === 'hangande', i);
       s.add(f.g);
-      rorelse.tass = (kraft) => this.t < STANGS + 1.4 && ljud.tass(this.t > HOPP[i][1] ? 'tra' : this.t > 0.3 ? 'sten' : 'tra', k.storlek === 'liten', kraft * 0.8);
-      return { f, ror: rorelse, nos: nosen(f), inne: false, vinkel: P, fran: new V3() };
+      rorelse.tass = (kraft) => this.t < STANGS + 1.4 && ljud.tass(this.t > HOPP[i][1] ? 'tra' : 'sno', k.storlek === 'liten', kraft * 0.8);
+      return { f, ror: rorelse, nos: nosen(f), inne: false, vinkel: UT[i].mot, fran: new V3() };
     });
     const midjor = this.hundar.map((d) => midjan(d.f));
     this.nystan = new Nystan(midjor);
@@ -167,16 +174,18 @@ export class Linbaneresan implements Resa {
     this.vadret(t);
     this.kameran(t, bredd / hojd);
     this.sno.rita(this.kam, 0, t, dt, t < BILD.sken ? 0.42 + 0.4 * mjuk(t, 7, 12) : 0);
-    // Visslingen syns också: tre noter som följer linan ner från fjället.
+    // Visslingen syns också: tre noter som kommer uppifrån fjället, först till kassen och sedan längs linan.
     this.noter.forEach((n, i) => {
-      const f = klam((t - 2.35 - i * 0.26) / 2.1);
+      const vid = t < BILD.kaj, f = klam((t - (vid ? HOR - 0.1 : 2.35) - i * 0.26) / (vid ? 1.5 : 2.1)), [fran, mot] = vid ? NOTER.kassen : NOTER.linan;
       n.visible = f > 0 && f < 1;
-      n.position.set(blanda(2.6, 0.3 + (i - 1) * 0.7, f) + Math.sin(t * 2.4 + i) * 0.16, blanda(5.4, 1.75, f * (2 - f)) + Math.sin(t * 5 + i * 2) * 0.12, blanda(-9, -0.2, f));
-      n.rotation.set(0, 0.5, Math.sin(t * 4 + i) * 0.22);
-      n.scale.setScalar(1.3 * mjuk(f, 0, 0.14) * (1 - mjuk(f, 0.8, 1)) + 0.001);
+      n.position.set(blanda(fran[0], mot[0] + (i - 1) * 0.7, f) + Math.sin(t * 2.4 + i) * 0.16, blanda(fran[1], mot[1], f * (2 - f)) + Math.sin(t * 5 + i * 2) * 0.12, blanda(fran[2], mot[2], f));
+      n.rotation.set(0, vid ? P - 0.4 : 0.5, Math.sin(t * 4 + i) * 0.22);
+      n.scale.setScalar((vid ? 0.85 : 1.3) * mjuk(f, 0, 0.14) * (1 - mjuk(f, 0.8, 1)) + 0.001);
     });
     // Bara det som kan synas ritas.
     this.port.g.visible = t < BILD.fard;
+    this.port.inat.visible = t < BILD.kaj;
+    this.port.utat.visible = this.bana.g.visible = t >= BILD.kaj;
     this.moln.visible = t >= BILD.kaj && t < BILD.sken;
     this.hav.visible = t >= BILD.sken;
     this.ljuden(t);
@@ -212,8 +221,9 @@ export class Linbaneresan implements Resa {
         const f0 = klam((t - ut.fran) / (ut.till - ut.fran)), u = f0 < 0.6 ? f0 * 1.28 : 0.768 + 0.232 * (1 - (1 - (f0 - 0.6) / 0.4) ** 2);
         p.copy(ut.k.getPointAt(klam(u)));
         const r = ut.k.getTangentAt(klam(u));
-        springer = f0 < 0.94;
-        mal = springer ? Math.atan2(r.x, r.z) : P;
+        springer = f0 > 0 && f0 < 0.94;
+        mal = springer ? Math.atan2(r.x, r.z) : f0 > 0 ? P : t < HOR + 0.12 + i * 0.16 ? ut.mot : ut.upp;
+        tag = f0 > 0 ? 12 : 9;
         // Den stora tar sats, för hon tänker göra det i ett enda kliv.
         const sats = i ? mjuk(t, hopp0 - 0.42, hopp0) : mjuk(t, hopp0 - 0.5, hopp0 - 0.05);
         if (f0 >= 1) {
@@ -287,7 +297,9 @@ export class Linbaneresan implements Resa {
     const till = (a: number, b: number) => mjuk(t, a, b);
     if (t < HOPP[i][0]) {
       const h = this.hundar[i].f.g.position, m = this.bana.gondol.g.position, dx = m.x - h.x, dz = m.z - 4.15 - h.z, ser = till(3.5, 4);
-      return [blanda(-0.25, vrid(Math.atan2(dx, dz), P), ser), blanda(0.5 * till(1.9, 2.25), 0.06, ser)];
+      // Först i kassen, sedan upp mot visslingen, och när de har kommit fram på gondolen.
+      const hor = till(HOR + i * 0.16, HOR + 0.35 + i * 0.16), vid = blanda(i ? 0.12 + 0.1 * Math.sin(t * 7) : -0.3 + 0.12 * Math.sin(t * 9), 0.62, hor);
+      return [blanda(blanda(0, i ? -0.45 : 0.6, hor), vrid(Math.atan2(dx, dz), P), ser), blanda(vid, 0.06, ser)];
     }
     if (t > BILD.sken) return [i ? 0.8 : 0.55, 0.5];
     if (t > FAST) return [i ? 0.75 : -0.75, 0.1];
@@ -337,7 +349,7 @@ export class Linbaneresan implements Resa {
       this.sol.position.set(mitt[0] + sol[0], mitt[1] + sol[1], mitt[2] + sol[2]);
     };
     const vid = (d: P3): P3 => [g[0] + d[0], g[1] + d[1], g[2] + d[2]];
-    if (t < BILD.kaj) satt(blanda3([-3.7, 1.75, -3], [-2.6, 1.35, -1.7], f(0, 2.8)), blanda3([0.1, 1.75, 6.4], [-0.1, 0.95, 2.4], f(0.2, 2.5)), [-9, 15, -12], [0, 0, 2]);
+    if (t < BILD.kaj) satt(...akning(VID, t), [-9, 15, -12], [-4.5, 0, 4]);
     else if (t < BILD.fard) satt(...akning(KAJEN, t), [8, 16, 9], [0, 0, -1]);
     else if (t < BILD.sken) satt(vid(blanda3(blanda3([5.7, 0.35, 0.9], [4.35, 0.12, 0.15], f(8.5, 10.6)), [4.9, 0.22, -0.3], f(11.2, 12.8))), vid(blanda3([0, -0.05, 0.35], [0, -0.1, 0], f(8.5, 10.6))), [9, 13, 7], g);
     else { const [p, m] = akning(OVER, t); satt(vid(p), vid(m), [9, 13, 7], g, blanda(36, 46, f(15.8, 18.4))); }
@@ -356,9 +368,11 @@ export class Linbaneresan implements Resa {
     // Vinden, och linbanan som surrar och tickar.
     runt('miljo-vind', (0.12 + 0.1 * mjuk(t, 7, 10) + 0.08 * mjuk(t, 13.4, 14.4) * (1 - mjuk(t, 14.8, 16))) * sista);
     runt('surr', (0.05 + 0.05 * mjuk(t, 6.5, 9)) * (1 - 0.6 * mjuk(t, 9, 10)) * sista, 0.6 + 0.25 * mjuk(t, 6.5, 9.4));
-    this.en('vissling', 1.75, () => ljud.vissling(0, 0.8));
-    this.en('skall1', 3.3, () => (ljud.skall(true), liten.ror.skall()));
-    this.en('skall2', 3.72, () => (ljud.skall(false), stor.ror.skall()));
+    this.en('kassen', -0.2, () => [0, 0.3].forEach((om) => ljud.snus(om)));
+    this.en('vissling', HOR - 0.12, () => ljud.vissling(0, 0.8));
+    this.en('igen', 2.45, () => ljud.vissling(0, 0.6));
+    this.en('skall1', 3.42, () => (ljud.skall(true), liten.ror.skall()));
+    this.en('skall2', 3.84, () => (ljud.skall(false), stor.ror.skall()));
     this.en('lucka', 4.35, () => spela('lucka', { styrka: 0.4 }) || ljud.duns(0.2, 'tra-duns'));
     this.en('hopp0', HOPP[0][0], () => spela('svep', { styrka: 0.2, fart: 1.2 }));
     this.en('i0', HOPP[0][1], () => ljud.duns(0.16, 'tra-duns'));

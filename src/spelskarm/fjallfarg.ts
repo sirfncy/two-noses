@@ -7,6 +7,8 @@ export const IS = { ljus: '#dff5ff', mellan: '#8fd3f2', mork: '#4b9bd8', djup: '
 /** Norrskenets färger, två och två: nederkanten och toppen av varje band. */
 export const NORR: [string, string][] = [['#5dffa8', '#4fd6ff'], ['#8dffcf', '#b48cff'], ['#5dffa8', '#7f8bff'], ['#6effc0', '#ff9be0']];
 export const KONTUR = '#3f5f9c';
+/** Och kring det som växer och ligger i snön: granar, stenar och drivor. Mörkare, men lika blå. */
+export const KANT = '#2c3f78';
 /** Hur starkt norrskenet lyser på himlen, snön och isen: 0 är nästan ingenting och 1 är hela himlen. */
 export const styrka = { value: 0.55 };
 /** Molnhavets färg långt bort. */
@@ -75,19 +77,24 @@ sno=mix(sno,sno*vec3(.95,.86,1.1),drag_(vQ.zyx+40.)*.4);
 vec3 gc=vQ*4.6,gi=floor(gc);float gh=h3(gi),gd=length(fract(gc).xz-vec2(.3+.4*h3(gi+7.),.3+.4*h3(gi+13.)));
 float glitt=step(.955,gh)*(1.-smoothstep(.05,.13,gd))*smoothstep(.75,.95,Nv.y)*smoothstep(.1,1.,sin(tid*(.6+gh)+gh*900.)*.5+.5);
 sno+=glitt*.55;
+// Is och berg finns bara där det är brant. Annars behöver de inte räknas ut, och det är nästan hela bilden.
+vec3 isen=vec3(0.),sten=vec3(0.);float inne=0.;
+if(brant>0.){
 ${isfarg('vQ')}
+isen=is_;inne=ljusinne;
 // Berget: lodräta drag, mörka skrevor och snö som har fastnat på hyllorna.
 float hy=n3(vec3(vQ.x*.55,vQ.y*2.1+n3(vQ*.7)*2.4,vQ.z*.55)),dr1=n3(vec3(vQ.x*1.5,vQ.y*.34,vQ.z*1.5));
-vec3 sten=mix(${glsl('#4c66a8')},${glsl('#8ea9dd')},smoothstep(.25,.75,dr1*.75+ra*.25));
+sten=mix(${glsl('#4c66a8')},${glsl('#8ea9dd')},smoothstep(.25,.75,dr1*.75+ra*.25));
 sten=mix(sten,${glsl('#34498a')},smoothstep(.6,.74,dj)*.55);
 sten=mix(sten,${glsl('#e4effd')},smoothstep(.6,.68,hy)*smoothstep(-.35,.2,Nv.y+fi*.4)*.9);
-diffuseColor.rgb=mix(mix(sno,is_,is),sten,berg);
+}
+diffuseColor.rgb=mix(mix(sno,isen,is),sten,berg);
 // Ner mot molnen försvinner allt i ett ljust dis.
 float mo=smoothstep(3.6,.4,vQ.y-10.9)*max(smoothstep(-176.5,-178.,vQ.z)*smoothstep(-272.,-269.,vQ.z),smoothstep(-512.,-514.,vQ.z));
 diffuseColor.rgb=mix(diffuseColor.rgb,havfarg*1.12,mo*.85);
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,.86,.6)+vec3(.12,.05,0.),clamp(vS.z,0.,1.)*.8);
 float v_=vag_(vQ);
-glod=is*(is_*.26+vec3(.04,.22,.28)*ljusinne*.6+vec3(.3,.75,.8)*v_)+(vec3(.02,.09,.06)*dr*(1.-is)+vec3(.03,.13,.1)*dr*berg)*(.6+skenstyrka*.7)+havfarg*mo*.12+vec3(.35,.17,.05)*clamp(vS.z,0.,1.)*.5+vec3(.05,.14,.16)*v_*(1.-is);`, {
+glod=is*(isen*.26+vec3(.04,.22,.28)*inne*.6+vec3(.3,.75,.8)*v_)+(vec3(.02,.09,.06)*dr*(1.-is)+vec3(.03,.13,.1)*dr*berg)*(.6+skenstyrka*.7)+havfarg*mo*.12+vec3(.35,.17,.05)*clamp(vS.z,0.,1.)*.5+vec3(.05,.14,.16)*v_*(1.-is);`, {
   huvud: `varying vec4 vS;varying vec3 vNv;uniform vec3 havfarg;uniform float skenstyrka;\n`,
   uniformer: { havfarg, skenstyrka: styrka },
   horn: ['attribute vec4 slag;varying vec4 vS;varying vec3 vNv;\n', 'vS=slag;vNv=normal;'],

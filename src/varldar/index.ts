@@ -3,8 +3,8 @@ import { bokskogen } from './bokskogen';
 import { korallrevet } from './korallrevet';
 import { godisfabriken } from './godisfabriken';
 import { norrskensfjallet } from './norrskensfjallet';
-import { kontoret } from './kontoret';
 import { manen } from './manen';
+import { kontoret } from './kontoret';
 import { storbygget } from './storbygget';
 import { tradgarden } from './tradgarden';
 

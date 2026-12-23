@@ -87,3 +87,16 @@ test('datorns hund som trampar på samma ställe hämtas till spelaren, men en s
     expect({ ledare, hamtad }).toEqual({ ledare, hamtad: !ledare });
   }
 });
+
+test('är vännen ute på blommorna bärs den som står fast tillbaka till land', async () => {
+  const { v } = await vid(TRADGARDEN, 'bagen'), { inre } = v as unknown as { inre: { trygg: number[] }[] }, [b1, , b3] = v.blommor.filter((q) => q.b.id.startsWith('b'));
+  for (const q of v.blommor) q.kvar = 99;
+  stall(v, 0, b3.b.x, b3.b.z, b3.b.y + 0.4);
+  stall(v, 1, b1.b.x, b1.b.z, b1.b.y + 0.4);
+  [inre[0].trygg, inre[1].trygg] = [[0, 0, -35], [2, 0, -35]];
+  for (let t = 0; t < 7; t += INST.steg) v.steg([STILLA, { ...STILLA, hamtas: t < 0.5 }]);
+  expect(v.hundar[1]).toMatchObject({ bubbla: 0, paMarken: true });
+  expect(Math.hypot(v.hundar[1].x - 2, v.hundar[1].z + 35)).toBeLessThan(1);
+  // Echo står kvar och väntar.
+  expect(v.hundar[0].z).toBeCloseTo(b3.b.z, 0);
+});

@@ -204,6 +204,8 @@ vec3 hf=mix(vila,tand,glod);diffuseColor.rgb=hf*.55;totalEmissiveRadiance+=hf*(.
     if (!g.visible) return void ringar.klart(), pilar.forEach((q) => q.rita(t, dt, false)), skallknapp.rita(t, dt, false);
     const [x, y, z, vinkel, ...tapp] = jamn.lage(vy.andel), n = p.pussel, h = r.v.hundar;
     g.position.set(x, y, z);
+    // Högt där uppe blir den liten som en stjärna. Skuggan på marken krymper lika mjukt.
+    g.scale.setScalar(max(0.001, 1 - mjuk((p.stigit - 0.5) / 0.48)));
     // Framsidan far runt åt höger, bort från hundarna som står till vänster.
     inre.rotation.y = vinkel;
     if (p.nr !== forr) (forr = p.nr), (slag = 1);

@@ -1,0 +1,115 @@
+import { expect, test } from 'vitest';
+import { INST } from '../src/installningar';
+import { lostaFore } from '../src/regler/bana';
+import { Kompis } from '../src/regler/kompis';
+import { STILLA, type Styrning } from '../src/regler/styrning';
+import type { Varld } from '../src/regler/varld';
+import { KAPITEL } from '../src/varldar';
+import { spelare } from './spela';
+
+/**
+ * Slumptester: hundarna far runt hur som helst en stund, och sedan ska det ändå gå att spela klart. Samma frö ger alltid samma lek, så ett fel går att göra om.
+ * `npm test` prövar ett frö från varje skål. `npm run slump` prövar många, på alla sätt som finns här.
+ */
+const bana = (id: string) => KAPITEL.find((b) => b.id === id)!;
+const plats = (v: Varld) => `${v.moment()?.id ?? 'klart'} [${v.hundar.map((h) => [h.x, h.y, h.z].map((t) => t.toFixed(1)).join(' ') + (h.ombord && ` på ${h.ombord}`)).join(' | ')}]`;
+function tarning(fro: number) {
+  let q = fro;
+  const s = () => (q = (q * 48271) % 2147483647) / 2147483647;
+  for (let i = 0; i < 6; i++) s();
+  return s;
+}
+
+/** Någon som kan vägen. Står den fast kommer en bubbla, som för datorns hund: en riktig spelare hoppar i vattnet eller går någon annanstans. */
+class Kunnig extends Kompis {
+  constructor() {
+    super(true);
+  }
+  override las(v: Varld, i: 0 | 1): Styrning {
+    const s = super.las(v, i);
+    return this.fastnat(v, i, s) ? { ...s, hamtas: true } : s;
+  }
+}
+/** Någon som drar och trycker lite hur som helst, men mest framåt. */
+function galning(fro: number) {
+  const s = tarning(fro * 7919 + 17);
+  let x = 0, z = 0, sen = 0, hall = 0;
+  return (): Styrning => {
+    if (sen-- <= 0) {
+      const r = s(), a = s() * Math.PI * 2;
+      [x, z] = r < 0.5 ? [(s() - 0.5) * 1.3, -1] : r < 0.72 ? [Math.sin(a), Math.cos(a)] : r < 0.86 ? [0, 0] : [(s() - 0.5) * 1.2, 1];
+      const l = Math.max(1, Math.hypot(x, z));
+      (x /= l), (z /= l), (sen = 15 + s() * 130);
+    }
+    if (hall > 0) hall--;
+    else if (s() < 0.006) hall = 20 + s() * 200;
+    return { x, z, hopp: s() < 0.014 ? 1 : 0, formaga: s() < 0.018 ? 1 : 0, hallerFormaga: hall > 0 };
+  };
+}
+/** Från varje skål, med varje frö: först `stokig` och sedan två som spelar som vanligt. De ska hinna till nästa skål. */
+function franSkalarna(id: string, vad: string, fron: number[], stokig: (v: Varld, fro: number, skal: number) => void, sedan: () => readonly [Kompis, Kompis]) {
+  const b = bana(id), { skapa, vidSkal } = spelare(b);
+  test.each(b.skalar.flatMap((_, n) => fron.map((f) => [n, f] as const)))(`${id}: efter ${vad} från skål %i (frö %i) går det att spela vidare`, async (n, fro) => {
+    const v = await skapa(vidSkal(n, lostaFore(b, n)));
+    stokig(v, fro, n);
+    const skal = v.skal, efter = plats(v), [a, c] = sedan();
+    for (let t = 0; t < 260 && !v.klar && v.skal <= skal; t += INST.steg) v.steg([a.las(v, 0), c.las(v, 1)]);
+    if (!v.klar && v.skal <= skal) expect.fail(`De sitter fast vid ${plats(v)}. Efter ${vad} var de vid ${efter}.`);
+  }, 120000);
+}
+
+/** Två som trycker och drar hur som helst. Med `dator` är en av dem datorns hund efteråt, och den väntar in spelaren. */
+export function kaos(id: string, fron: number[], dator?: 0 | 1, sekunder = 35) {
+  franSkalarna(id, dator === undefined ? 'kaos' : `kaos och med datorn som hund ${dator}`, fron, (v, fro) => {
+    const g = [galning(fro * 2 + 1), galning(fro * 2 + 2)];
+    for (let t = 0; t < sekunder && !v.klar; t += INST.steg) {
+      v.steg([g[0](), g[1]()]);
+      if (!v.hundar.every((h) => [h.x, h.y, h.z, h.vinkel].every(Number.isFinite) && h.y > -60 && h.y < 60)) expect.fail(`En hund försvann efter ${t.toFixed(1)} s vid ${plats(v)}.`);
+    }
+  }, () => [dator === 0 ? new Kompis() : new Kunnig(), dator === 1 ? new Kompis() : new Kunnig()]);
+}
+/** Två som försöker ta sig förbi allt genom att hoppa på varandras huvuden. Hälften av tiden spelar de som vanligt, så att de kommer fram till nästa hinder. */
+export function klattring(id: string, fron: number[], sekunder = 50) {
+  franSkalarna(id, 'klättring', fron, (v, fro, skal) => {
+    const s = tarning(fro * 6151 + skal * 389 + 7), k = [new Kunnig(), new Kunnig()];
+    let kvar = 0, bas: 0 | 1 = 0, x = 0, still = 0, vanligt = false;
+    for (let t = 0; t < sekunder && !v.klar; t += INST.steg) {
+      if (kvar-- <= 0) (kvar = 240 + s() * 240), (bas = s() < 0.5 ? 0 : 1), (x = v.hundar[bas].x * 0.5 + (s() - 0.5) * 7), (still = 0), (vanligt = s() < 0.45);
+      const p = v.hundar[bas], c = v.hundar[bas ? 0 : 1], ut: [Styrning, Styrning] = [STILLA, STILLA];
+      if (vanligt) (ut[0] = k[0].las(v, 0)), (ut[1] = k[1].las(v, 1));
+      else {
+        still = Math.hypot(p.vx, p.vz) < 0.4 ? still + 1 : 0;
+        const dx = x - p.x, d = Math.hypot(p.x - c.x, p.z - c.z) || 1;
+        ut[bas] = still > 25 ? STILLA : { ...STILLA, x: Math.max(-1, Math.min(1, dx)), z: Math.abs(dx) > 1 ? -0.3 : -1 };
+        ut[bas ? 0 : 1] = c.y > p.y + 0.5 ? { ...STILLA, z: -1, hopp: c.paMarken ? 1 : 0 } : { ...STILLA, x: (p.x - c.x) / d, z: (p.z - c.z) / d, hopp: c.paMarken && d < 1.7 && s() < 0.12 ? 1 : 0 };
+      }
+      v.steg(ut);
+    }
+  }, () => [new Kunnig(), new Kunnig()]);
+}
+/** Hela kapitlet med datorns hund och en spelare som ibland tappar tråden i någon sekund. */
+export function slarv(id: string, fron: number[]) {
+  const { skapa } = spelare(bana(id));
+  test.each(([0, 1] as const).flatMap((d) => fron.map((f) => [d, f] as const)))(`${id}: en slarvig spelare klarar kapitlet med datorn som hund %i (frö %i)`, async (dator, fro) => {
+    const v = await skapa(), jag = new Kunnig(), ai = new Kompis(), i = dator ? 0 : 1, g = galning(fro + 50), s = tarning(fro * 104729);
+    let borta = 0;
+    for (let t = 0; t < 600 && !v.klar; t += INST.steg) {
+      const las = ([0, 1] as const).map((q) => (q === dator ? ai : jag).las(v, q)), m = v.moment(), h = v.hundar[i];
+      // Den som inte har något att göra går vidare framåt på egen hand.
+      if (m && !las[i].x && !las[i].z && !las[i].formaga && !las[i].hallerFormaga && !h.ombord && h.z > m.z + 6) las[i] = { ...las[i], z: -1, x: Math.max(-1, Math.min(1, -h.x * 0.4)) };
+      const stokigt = g();
+      if (borta-- <= 0 && s() < 0.0025) borta = 40 + s() * 200;
+      if (borta > 0) las[i] = stokigt;
+      v.steg([las[0], las[1]]);
+    }
+    if (!v.klar) expect.fail(`De sitter fast vid ${plats(v)}.`);
+  }, 240000);
+}
+/** Allt på en gång, för `npm run slump`. */
+export function slumpa(id: string, fron = [1, 2, 3, 4, 5, 6]) {
+  kaos(id, fron);
+  kaos(id, fron.slice(0, 3).map((f) => f + 10), 0);
+  kaos(id, fron.slice(0, 3).map((f) => f + 10), 1);
+  klattring(id, fron.slice(0, 4));
+  slarv(id, fron);
+}

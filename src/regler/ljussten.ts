@@ -40,9 +40,9 @@ export class Ljusstenar {
   vems(n: number): H {
     return n % 2 ? this.r.kada : this.r.echo;
   }
-  /** Vilken sten hunden står på, eller -1. */
+  /** Vilken sten hunden står på, eller -1. Den som står på vännens huvud ovanför stenen räknas också. */
   pa(h: HundLage) {
-    return h.paMarken && !h.ombord && Math.abs(h.y) < 0.35 ? this.d.stenar.findIndex(([x, z], n) => this.upp[n] > 0.8 && Math.hypot(h.x - x, h.z - z) < this.d.r + 0.2) : -1;
+    return h.paMarken && !h.ombord && h.y > -0.35 && h.y < 1.5 ? this.d.stenar.findIndex(([x, z], n) => this.upp[n] > 0.8 && Math.hypot(h.x - x, h.z - z) < this.d.r + 0.2) : -1;
   }
   steg() {
     const { v, bygg } = this.r, star = v.hundar.map((h) => this.pa(h)), n = this.natt + 1;
@@ -57,8 +57,8 @@ export class Ljusstenar {
       } else if (n && star[this.vems(n - 1)] === n - 1) this.kvar = I.kvar;
       else this.kvar = Math.max(0, this.kvar - DT);
     }
-    // Är en av dem över tänds resten, så att ingen blir kvar.
-    if (!this.klar && this.natt > this.upp.length - 5 && v.hundar.some((h) => h.paMarken && h.z < this.d.z[1] - 0.3)) (this.klar = true), bygg.framsteg();
+    // Är en av dem över tänds resten, så att ingen blir kvar. Den som är kvar har ingen som kan tända åt sig.
+    if (!this.klar && v.hundar.some((h) => h.paMarken && h.z < this.d.z[1] - 0.3)) (this.klar = true), bygg.framsteg();
     this.upp.forEach((u, k) => {
       const framme = this.klar || k <= this.natt || !k || (k === this.natt + 1 && this.kvar > 0) || star.includes(k);
       if (framme && u === 0) bygg.hand('rymd:stenupp', this.d.stenar[k][0], -1, this.d.stenar[k][1], this.vems(k), k);
@@ -71,30 +71,43 @@ export class Ljusstenar {
     return this.klar ? [this.d.id] : [];
   }
 
-  /** Datorns hund hoppar till sin nästa sten så fort den lyser. */
+  /**
+   * Datorns hund. Är det dess tur tar den nästa sten så fort den lyser. Annars står den på sin senaste, så att vännens nästa kommer upp.
+   * Var den än har hamnat, även på vännens sten, hoppar den dit längs sina egna.
+   */
   kompis(i: H, s: Styrning, ledare: boolean): Styrning | null {
-    const { v } = this.r, h = v.hundar[i], van = v.hundar[i ? 0 : 1], [nara, bort] = this.d.z;
+    const { v } = this.r, h = v.hundar[i], van = v.hundar[i ? 0 : 1], { stenar, z: [nara, bort] } = this.d;
+    if (!h.ombord && h.paMarken && h.z < bort - 0.3 && h.z > bort - 9 && van.z > bort) return this.vantar(h, van, s);
     if (h.ombord || h.z < bort - 0.3 || h.z > nara + 2.6 || (!ledare && van.z > nara + 9)) return void (this.hopptid[i] = 0), null;
-    const har = h.paMarken ? this.pa(h) : -1, { stenar } = this.d;
-    const mal = (): [number, number] | null => {
-      const n = stenar.findIndex(([, z], k) => this.vems(k) === i && z < h.z - 1.5 && this.upp[k] > 0.9);
-      const forsta = stenar.findIndex(([, z], k) => this.vems(k) === i && z < h.z - 1.5);
-      if (n >= 0 && n === forsta) return stenar[n];
-      if (forsta < 0 || h.z < bort + 5.4) return [h.x, bort - 1.4];
-      return null;
-    };
-    if (h.paMarken) {
-      this.hopptid[i] = 0;
-      const till = mal();
-      if (!till) return har >= 0 ? this.till(h, s, stenar[har], 0.3) : { ...s };
-      this.siktar[i] = till;
-      // Först rakt framför stenen, sedan ett hopp.
-      if (har < 0 && h.z > nara && Math.abs(h.x - till[0]) > 0.5) return this.till(h, s, [till[0], nara + 0.8], 0.3);
-      return { ...this.fart(h, s, till, I.luft), hopp: 1 };
+    if (!h.paMarken) {
+      this.hopptid[i] += DT;
+      return this.fart(h, s, this.siktar[i], Math.max(0.1, I.luft - this.hopptid[i]));
     }
-    this.hopptid[i] += DT;
-    return this.fart(h, s, this.siktar[i], Math.max(0.1, I.luft - this.hopptid[i]));
+    this.hopptid[i] = 0;
+    const har = this.pa(h), framme = stenar.length, nasta = this.natt + 1, egna = stenar.map((_, k) => k).filter((k) => this.vems(k) === i), [x] = stenar[egna[0]];
+    const mal = this.klar || har === egna[egna.length - 1] || (har < 0 && h.z < bort + 2) ? framme : egna.includes(nasta) && this.upp[nasta] > 0.9 ? nasta : egna.filter((k) => k <= this.natt).pop() ?? -1;
+    if (har < 0 && h.z > nara - 2 && h.y < 0.5) {
+      // Stranden buktar. In från kanten, längs med den och fram igen rakt framför sin sten, för vännen kan stå och vänta vid kanten.
+      if (Math.abs(h.x - x) > 1.2) return this.till(h, s, [h.z < nara + 1.6 ? h.x : x, nara + 2], 0.2);
+      if (mal < 0 || h.z > nara + 1.2) return this.till(h, s, [x, nara + 0.8], 0.3);
+    }
+    const nar = (p: [number, number]) => Math.hypot(p[0] - h.x, p[1] - h.z) < I.nar;
+    const val = [[-1, [x, nara + 0.8]], ...egna.filter((k) => this.upp[k] > 0.9).map((k) => [k, stenar[k]]), [framme, [h.x, bort - 1.4]]] as [number, [number, number]][];
+    const bast = val.filter(([, p]) => nar(p)).sort((a, b) => Math.abs(a[0] - mal) - Math.abs(b[0] - mal))[0];
+    // Når den ingenting väntar den en stund på att en sten ska komma upp. Sedan hoppar den ändå, och singlar i land.
+    this.vantat[i] = bast ? 0 : this.vantat[i] + DT;
+    const till = bast ?? (this.vantat[i] > I.vantar ? val.find(([k]) => k === mal) ?? val[0] : null);
+    if (!till || till[0] === har) return har >= 0 || till ? this.till(h, s, har >= 0 ? stenar[har] : till![1], 0.3) : { ...s };
+    this.siktar[i] = till[1];
+    return { ...this.fart(h, s, till[1], I.luft), hopp: 1 };
   }
+  /** Den som redan är över väntar på andra sidan och tittar på vännen, i stället för att hoppa ner igen. Så långt ifrån varandra som de får vara går den inte längre bort. */
+  private vantar(h: HundLage, van: HundLage, s: Styrning): Styrning {
+    const dz = this.d.z[1] - 2 - h.z, v = Math.atan2(van.x - h.x, van.z - h.z);
+    if (dz < -0.3 && Math.hypot(van.x - h.x, van.z - h.z) < INST.isarMax - 2) return { ...s, z: Math.max(-1, dz * 0.6) };
+    return Math.abs(vrid(h.vinkel, v)) > 0.5 ? { ...s, x: Math.sin(v) * 0.16, z: Math.cos(v) * 0.16 } : { ...s };
+  }
+  private vantat: [number, number] = [0, 0];
   private siktar: [[number, number], [number, number]] = [[0, 0], [0, 0]];
   private fart(h: HundLage, s: Styrning, [x, z]: [number, number], tid: number): Styrning {
     const full = INST.rorelse.fart, mx = (x - h.x) / tid / full, mz = (z - h.z) / tid / full, l = Math.max(1, Math.hypot(mx, mz));

@@ -141,8 +141,13 @@ export class Sladen {
   uppstig(i: 0 | 1): [number, number] {
     return [this.d.x + (i === this.v.med('klibb') ? -1.7 : 1.7), this.d.z + 0.5];
   }
+  /** Nära nog för att hoppa upp, både från marken och för den som redan har klättrat upp på släden själv. */
   vid(h: HundLage) {
-    return this.lage === 'vantar' && !h.ombord && Math.abs(h.y - this.d.y) < 0.6 && Math.hypot(h.x - this.d.x, h.z - this.d.z) < 2.6;
+    return this.lage === 'vantar' && !h.ombord && h.y > this.d.y - 0.6 && h.y < this.d.y + 1.5 && Math.hypot(h.x - this.d.x, h.z - this.d.z) < 2.6;
+  }
+  /** Så långt ut från mitten den är i vägen när den står still. Datorns hund går runt den till sin egen sida. */
+  runt(): [number, number, number][] {
+    return this.kroppar.filter((k) => k.form.isEnabled()).map((_, n) => { const l = n ? 0.85 : -0.85; return [this.x + Math.sin(this.vinkel) * l, this.z + Math.cos(this.vinkel) * l, 0.6]; });
   }
   stigPa(h: HundLage, i: 0 | 1) {
     const [x, y, z] = SITS[this.v.typer[i].formaga], van = this.v.hundar[i ? 0 : 1];

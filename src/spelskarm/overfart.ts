@@ -44,30 +44,35 @@ export function bron(m: Man) {
   const [tx, tz] = b.plats(false), tass = vy.lagg(new THREE.Mesh(tassmarke('klibb', 1.7), malat), tx, 0.05 + m.mark.under(tx, tz), tz), har = vy.ring(1.1, 'klibb', 'hall', tx, 0.07, tz), dar = vy.ring(0.8, 'klibb', 'hall', x, 0.07, bort - 0.25);
   tass.receiveShadow = true;
   vy.grepp.set(b.d.id, () => ({ p: [x, 0.52, bort + 0.1], r: 0.1, ut: 0.62 }));
-  const slut = V(), a = V(), bak = new THREE.Vector3(0, 0, -1);
-  let tat = b.lage === 'klar' ? 1 : 0, spand = b.spand, tid = 0;
+  // Öglan som håller i bandet, och där själva bandet slutar.
+  const vilar = new THREE.Vector3(x, 0.42, bort + 0.1), kanten = new THREE.Vector3(x, 0.02, bort - 0.45), slut = vilar.clone(), ande = kanten.clone(), a = V(), bak = new THREE.Vector3(0, 0, -1);
+  let tat = b.lage === 'klar' ? 1 : 0, spand = b.spand, tid = 0, hang = 0, vag = 0.25;
   m.efter.push(({ hundar }, t, dt) => {
-    const k = r.v.hundar[r.kada], e = r.v.hundar[r.echo], langt = min(abs(k.z - nara), abs(k.z - bort));
+    const k = r.v.hundar[r.kada], langt = min(abs(k.z - nara), abs(k.z - bort));
     const { lage } = b, flyger = lage === 'flyger';
-    band.visible = lage !== 'tom' && langt < 52;
+    // Får de göra om det bleknar det gamla bandet bort.
+    if (lage === 'tom') u.tat.value = tat = mot(tat, 0, dt, 6);
+    band.visible = (lage !== 'tom' || tat > 0.03) && langt < 52;
     tass.visible = tass.visible && lage === 'tom';
     har.rita(t, dt, { visa: lage === 'tom' && !vy.film && k.z < nara + 13 && k.z > nara - 1, nara: hypot(k.x - tx, k.z - tz) < 1.5, haller: b.beredd });
     dar.rita(t, dt, { visa: lage === 'slak', nara: hypot(k.x - x, k.z - bort) < INST.forma.radie, haller: b.haller });
     ogla.visible = sken.visible = band.visible;
-    if (!band.visible) return void ringar.klart();
+    ogla.scale.setScalar(lage === 'tom' ? tat : 1);
+    if (!band.visible || lage === 'tom') return void ringar.klart();
     tid = flyger ? tid + dt : 0;
     // Under flykten sitter bandet fast i svansen. Sedan hänger det i öglan på andra sidan.
-    if (flyger) hundar[r.kada].f.svans.getWorldPosition(slut), (slut.z -= 0.35);
-    else slut.set(x, 0.42, bort + 0.1);
+    const mjukt = 1 - exp(-dt * 13);
+    if (flyger) hundar[r.kada].f.svans.getWorldPosition(slut), (slut.z -= 0.35), ande.copy(slut);
+    else slut.lerp(vilar, mjukt), ande.lerp(kanten, mjukt);
     spand = mot(spand, b.spand, dt, 16);
     // Landade han nyss studsar det till, och släpper han bleknar det i lugna steg.
     tat = mot(tat, lage === 'klar' || flyger || b.haller ? 1 : 0.72, dt, 8);
     u.tat.value = tat;
     u.spand.value = spand;
     u.a.value.set(x, 0.02, nara + 0.5);
-    u.b.value.set(slut.x, flyger ? slut.y : 0.02, flyger ? slut.z : bort - 0.45);
-    u.hang.value = flyger ? 0.5 : 1.7 * (1 - spand);
-    u.vag.value = flyger ? 1.4 : 1.2 - spand * 0.95;
+    u.b.value.copy(ande);
+    u.hang.value = hang = mot(hang, flyger ? 0.5 : 1.7 * (1 - spand), dt, 13);
+    u.vag.value = vag = mot(vag, flyger ? 1.4 : 1.2 - spand * 0.95, dt, 13);
     ogla.position.copy(slut);
     ogla.rotation.set(flyger ? 0.2 : 0, 0, t * 0.7);
     sken.position.copy(slut);
@@ -75,7 +80,6 @@ export function bron(m: Man) {
     ringar.klart();
     if (flyger && tick(t, dt) && slump(floor(t * 60), 2) > 0.35) gnistor.skicka([slut.x, slut.y, slut.z], [(slump(floor(t * 60), 3) - 0.5) * 2, slump(floor(t * 60), 4) * 1.2, 1.5], 0.26, SKALLJUS, 1.3);
     for (let i = 0; i < 9; i++) { const f = (i / 9 + t * 0.11) % 1, s = i % 2 ? 1 : -1; gnistor.lagg(x + s * b.d.b * 0.47, 0.12 - 4 * f * (1 - f) * u.hang.value + 0.05 * sin(t * 3 + i), nara + (u.b.value.z - nara) * f, 0.24, VITT, tat * (0.4 + 0.4 * sin(t * 4 + i * 2)) * sin(f * PI)); }
-    void e;
   });
 }
 
@@ -143,7 +147,6 @@ export function ljusstenarna(m: Man) {
   const { vy, r, gnistor } = m, q = r.ljusstenar, { stenar, r: R } = q.d, n = stenar.length, { m: form, k } = manga(vy, ljussten(R), n, 0.05), o = new THREE.Object3D(), FARG = VEM.map((v) => new THREE.Color(VEMFARG[v]));
   const krans = new THREE.InstancedMesh(farga(new THREE.TorusGeometry(R * 0.8, 0.075, 8, 40).rotateX(PI / 2).scale(1, 0.55, 1), '#ffffff'), new THREE.MeshBasicMaterial({ vertexColors: true }), n), tassar = VEM.map((v) => { const t = new THREE.InstancedMesh(tassmarke(v, 1.5), malat, Math.ceil(n / 2)); t.receiveShadow = true; return t; });
   const alla = [form, k, krans, ...tassar], c = new THREE.Color(), c2 = new THREE.Color(), mork = new THREE.Color('#9598b4');
-  krans.setColorAt(0, c);
   for (const a of alla) (a.frustumCulled = false), vy.rot.add(a);
   // Färgerna finns från början, så att materialet är färdigt innan stenarna syns.
   stenar.forEach((_, i) => krans.setColorAt(i, mork));

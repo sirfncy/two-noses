@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import type { Fabriken } from '../regler/fabriken';
+import type { Fabriken, Fabriksdata } from '../regler/fabriken';
+import type { Portdata } from '../regler/fabriksfynd';
 import { boll, cyl, farga, hud, ihop, pa, ring, ror, sak, slump, svarv } from './former';
 import { kexmur } from './fabrikshall';
 import { skymning } from './fabriksskymning';
@@ -13,7 +14,7 @@ const GUL = VEMFARG.klibb, IS = '#cfe6f8', KALL = ['#a9cbe9', '#ffffff'] as cons
 
 // ---------- Porten ----------
 /** Ena halvan av porten: randig, rund upptill och med ett halvt hjärta som fönster. Den raka sidan ligger i x = 0, och s säger åt vilket håll resten ligger. */
-function porthalva(b: number, s: 1 | -1): G {
+export function porthalva(b: number, s: 1 | -1): G {
   const H = 3.5, form = new THREE.Shape(), hjarta = figurform('hjarta').getPoints(10).filter((q) => q.x <= 0.001).slice(0, 21);
   form.moveTo(0, 0.42).lineTo(0, H).quadraticCurveTo(s * b * 0.62, H - 0.06, s * (b - 0.3), H - 0.95).quadraticCurveTo(s * b, H - 1.15, s * b, H - 1.5).lineTo(s * b, 0.72).quadraticCurveTo(s * b, 0.42, s * (b - 0.3), 0.42).lineTo(0, 0.42);
   const ram = ([[0.1, 0.52], [0.1, H - 0.1], [b * 0.4, H - 0.2], [b * 0.66, H - 0.52], [b - 0.34, H - 1], [b - 0.1, H - 1.5], [b - 0.1, 0.76], [b - 0.34, 0.52], [0.1, 0.52]] as const).map(([x, y]): P3 => [s * x, y, 0.16]);
@@ -31,18 +32,25 @@ const ljusmaterial = () => new THREE.ShaderMaterial({
   fragmentShader: 'uniform float w;varying vec2 p;void main(){float b=w+p.y*.34;gl_FragColor=vec4(.86,.94,1.,.62*smoothstep(0.,.5,w)*(1.-smoothstep(b-.5-p.y*.12,b+p.y*.1+.02,abs(p.x)))*(1.-smoothstep(2.,12.5,p.y)));\n#include <colorspace_fragment>\n}',
 });
 
-function portvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
-  const L = f.porten, { x, z, b, kedja: [kx, kz] } = L.d, Z = z + 0.28, klibb = vy.v.med('klibb');
-  // Muren står en bit bakom porten, så att halvorna får plats framför den när de har rullat isär.
-  pensel.stort(z, ...kexmur(-13.6, x - b - 0.1, z - 0.52, 2.2, 5, KALL), ...kexmur(x + b + 0.1, 13.6, z - 0.52, 2.2, 9, KALL),
+/** Det som står still vid porten. Muren står en bit bakom den, så att halvorna får plats framför när de har rullat isär. */
+export function portform({ x, z, b, kedja: [kx, kz] }: Portdata): G[] {
+  const Z = z + 0.28;
+  return [...kexmur(-13.6, x - b - 0.1, z - 0.52, 2.2, 5, KALL), ...kexmur(x + b + 0.1, 13.6, z - 0.52, 2.2, 9, KALL),
     // Stolparna, istapparna under glasyren och skenan i golvet.
     ...[-1, 1].flatMap((s) => [polkapinne(3.9, 0.24, { sidor: 13 }).translate(x + s * (b + 0.12), 0, z - 0.42), pa(boll(0.36, '#fff3c0', 14), x + s * (b + 0.12), 4.2, z - 0.42), pa(boll(0.38, '#ffffff', 12), x + s * (b + 0.12), 4.42, z - 0.42, [0, 0, 0], [1, 0.42, 1]), ...Array.from({ length: 9 }, (_, i) => { const l = 0.3 + slump(i, s + 2) * 0.55; return pa(cyl(0.085, 0.012, l, IS, 7), x + s * (b + 0.7 + i * 1.12 + slump(i, s) * 0.5), 1.98 - l / 2, z - 0.02); })]),
     pa(cyl(0.07, 0.07, b * 4.1, TON.lakrits, 8), x, 0.03, Z, [0, 0, P / 2]),
     // Stolpen med kugghjulet som kedjan löper över.
-    polkapinne(2.5, 0.2, { farger: [TON.gradde, '#ffd277'], sidor: 12 }).translate(kx, 0, kz), pa(gele(0.62, 0.34, GUL), kx, 0, kz));
+    polkapinne(2.5, 0.2, { farger: [TON.gradde, '#ffd277'], sidor: 12 }).translate(kx, 0, kz), pa(gele(0.62, 0.34, GUL), kx, 0, kz)];
+}
+/** Kugghjulet som kedjan löper över. */
+export const kuggform = () => ihop([pa(cyl(0.62, 0.62, 0.18, '#ffc84a', 30), 0, 0, 0, [P / 2, 0, 0]), ...Array.from({ length: 10 }, (_, i) => pa(boll(0.13, '#ffc84a', 8), Math.sin(i * 0.628) * 0.66, Math.cos(i * 0.628) * 0.66, 0)), pa(virvel(0.34, 0.26, { farger: [TON.gradde, '#ff9bb3'] }), 0, 0, 0.02)]);
+
+function portvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
+  const L = f.porten, { x, z, b, kedja: [kx, kz] } = L.d, Z = z + 0.28, klibb = vy.v.med('klibb');
+  pensel.stort(z, ...portform(L.d));
   const g = grupp(vy, 0, 0, z, 5), halvor = ([-1, 1] as const).map((s) => { const q = sak(porthalva(b, s), 0.05); g.add(q); return { q, s }; }), hjul = new Skara(vy, virvel(0.37, 0.22, { rander: 3 }), 4, { kant: 0.04 });
   g.position.z = 0;
-  const kugge = sak(ihop([pa(cyl(0.62, 0.62, 0.18, '#ffc84a', 30), 0, 0, 0, [P / 2, 0, 0]), ...Array.from({ length: 10 }, (_, i) => pa(boll(0.13, '#ffc84a', 8), Math.sin(i * 0.628) * 0.66, Math.cos(i * 0.628) * 0.66, 0)), pa(virvel(0.34, 0.26, { farger: [TON.gradde, '#ff9bb3'] }), 0, 0, 0.02)]), 0.04), ringen = sak(pa(ring(0.27, 0.085, GUL), 0, -0.27, 0), 0.035);
+  const kugge = sak(kuggform(), 0.04), ringen = sak(pa(ring(0.27, 0.085, GUL), 0, -0.27, 0), 0.035);
   kugge.position.set(kx, 2.62, kz + 0.1);
   g.add(kugge, ringen);
   // Kedjans länkar är en slang som är tjock och smal om vartannat.
@@ -95,16 +103,20 @@ const driva = (r: number, h: number, nr: number): G => svarv([[0, -0.1], [r, -0.
 /** En gran med snö på varje våning, långt bort på andra sidan. */
 const gran = (h: number): G[] => [cyl(0.2, 0.28, 1, '#8a5a3c', 8).translate(0, 0.3, 0), svarv([[0, 0.7], ...[0, 1, 2, 3].flatMap((i): [number, number][] => { const r = (h * 0.3) * (1 - i * 0.22), y = 0.7 + i * h * 0.21; return [[r, y], [r * 0.98, y + 0.12], [r * 0.45, y + h * 0.24]]; }), [0, h + 0.5]], (x, y, z) => { const r = Math.hypot(x, z), i = Math.floor((y - 0.7) / (h * 0.21) + 0.01), kant = h * 0.3 * (1 - i * 0.22); return r > kant * 0.8 ? '#7fb5a6' : '#ffffff'; }, 14)];
 
-function kajen(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
-  const { x: X, z: PORT, krok: [hx, hz] } = f.porten.d, kasse = vy.v.bana.sak!;
+/** Det som står still ute på kajen: drivorna, snön på sakerna och kroken där kassen hänger. */
+export function kajform({ prylar, port: { z: PORT, krok: [hx, hz] } }: Fabriksdata, kasse: { x: number; z: number }): G[] {
   const hogar: [number, number, number, number][] = [[-12.2, -373.4, 2.6, 0.7], [12.4, -373.2, 2.4, 0.62], [-5.4, -372.9, 1.7, 0.26], [6, -372.8, 1.9, 0.28], [-13.2, -379.8, 2.2, 0.6], [13.3, -378.8, 2, 0.55], [12.2, -385, 2, 0.5], [-8.4, -385.2, 1.9, 0.3]];
-  pensel.stort(PORT - 10, ...hogar.map(([x, z, r, h], i) => driva(r, h, i).translate(x, 0, z)),
+  return [...hogar.map(([x, z, r, h], i) => driva(r, h, i).translate(x, 0, z)),
     // Mössor av snö på allt som står ute.
-    ...f.data.prylar.filter((q) => q.z < PORT).map((q) => (q.sort === 'lykta' ? pa(boll(0.3, '#ffffff', 10), q.x - Math.sign(q.x) * 0.62, 3.98, q.z, [0, 0, 0], [1.5, 0.5, 0.8]) : pa(driva(q.r * 0.86, 0.34, q.x), q.x, q.h - 0.06, q.z))),
+    ...prylar.filter((q) => q.z < PORT).map((q) => (q.sort === 'lykta' ? pa(boll(0.3, '#ffffff', 10), q.x - Math.sign(q.x) * 0.62, 3.98, q.z, [0, 0, 0], [1.5, 0.5, 0.8]) : pa(driva(q.r * 0.86, 0.34, q.x), q.x, q.h - 0.06, q.z))),
     // Kroken där kassen hänger: en polkagris med en varm lykta.
     polkaror([[hx, 0, hz], [hx, 2.7, hz], [hx - 0.12, 3.7, hz + 0.1], [hx - 0.8, 4.4, hz + 0.45], [hx - 1.7, 4.35, hz + 0.95], [kasse.x + 0.05, 3.72, kasse.z]], 0.21, { sidor: 13 }), ror([[kasse.x + 0.05, 3.7, kasse.z], [kasse.x + 0.02, 3.4, kasse.z], [kasse.x - 0.1, 3.16, kasse.z], [kasse.x + 0.02, 3.05, kasse.z], [kasse.x + 0.16, 3.16, kasse.z]], 0.06, TON.himmelmork, 14, 8), pa(boll(0.24, TON.gradde, 12), kasse.x + 0.05, 3.72, kasse.z),
     driva(1.1, 0.36, 1).translate(hx + 0.2, 0, hz - 0.1), pa(boll(0.42, '#ffffff', 12), hx - 1.15, 4.66, hz + 0.66, [0, 0.45, 0.1], [1.7, 0.36, 0.8]),
-    ror([[hx + 0.1, 2.9, hz + 0.1], [hx + 0.55, 3.06, hz + 0.24], [hx + 0.9, 2.86, hz + 0.32]], 0.06, TON.rod, 8, 8), pa(boll(0.32, '#ffe9a0', 14), hx + 0.92, 2.44, hz + 0.33), pa(cyl(0.12, 0.26, 0.16, TON.rod, 12), hx + 0.92, 2.76, hz + 0.33));
+    ror([[hx + 0.1, 2.9, hz + 0.1], [hx + 0.55, 3.06, hz + 0.24], [hx + 0.9, 2.86, hz + 0.32]], 0.06, TON.rod, 8, 8), pa(boll(0.32, '#ffe9a0', 14), hx + 0.92, 2.44, hz + 0.33), pa(cyl(0.12, 0.26, 0.16, TON.rod, 12), hx + 0.92, 2.76, hz + 0.33)];
+}
+function kajen(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
+  const { x: X, z: PORT } = f.porten.d;
+  pensel.stort(PORT - 10, ...kajform(f.data, vy.v.bana.sak!));
   // På andra sidan snöfältet: vita kullar och granar som försvinner i diset.
   pensel.stort(PORT - 34, ...([[-19, -404, 9, 3.2], [-4, -409, 11, 3.6], [15, -405, 10, 3], [28, -398, 8, 3.4], [-31, -396, 8, 3.6]] as const).map(([x, z, r, h], i) => driva(r, h + 1.2, i).translate(x, -1.2, z)), ...([[-22, -400, 5.4], [-15.4, -402, 4.2], [-8.6, -404.6, 5], [-1.4, -406, 3.8], [8.4, -402.6, 4.6], [13, -400.4, 5.8], [19.4, -402, 4.4], [25, -395, 5.2]] as const).flatMap(([x, z, h], i) => gran(h).map((q) => q.rotateY(i).translate(x, 0.9, z))));
   // Snön singlar ner ute, och blåser in genom porten när den öppnas.

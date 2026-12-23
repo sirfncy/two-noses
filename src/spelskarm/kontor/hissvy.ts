@@ -69,6 +69,7 @@ export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
   // Färgerna finns från början, så att kortet gör i ordning rätt material redan när kapitlet byggs.
   for (let i = 0; i < 7; i++) parlor.setColorAt(i, c0.set('#ffffff'));
   parlor.frustumCulled = parlkant.frustumCulled = false;
+  for (let i = 0; i < 7; i++) parlor.setColorAt(i, c0.set('#8a7f94'));
   korg.add(fast, parlor, parlkant);
   vy.rot.add(korg);
 
