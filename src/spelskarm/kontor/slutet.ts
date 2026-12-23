@@ -18,6 +18,7 @@ import { MORGONEN, Morgonen } from './morgonen';
 import { film, type Filmen } from './film';
 import { HEMMA, IN, iVarlden, laget, STOR, TROSKEL } from './krympningen';
 import { resSig, sitt } from './pose';
+import { Remmen } from './remmen';
 import { pahals } from './guldbandet';
 import { Segern } from './segern';
 import { bilfarden, HEMAT, RUMMET, rummetsLuft, SKALLEN, spelaMellan } from './slutljud';
@@ -44,8 +45,6 @@ const DIT: Nyckel[] = [[0, [0.28, 4.66, 5.94], [0.34, 3.2, -0.44]], [1.1, [0.24,
 /** När allt har blivit vanligt stort: kramkalaset, och sedan sakerna som kommer hem. */
 const HEMMAKAM: Nyckel[] = [[8.4, [0.05, 1.95, -3.35], [0, 1.32, -9.4]], [10.7, [0.1, 1.85, -3.95], [0.05, 1.36, -9.4]], [12.3, [-0.1, 2.3, -2.6], [0, 1.08, -8.9]], [13.8, [-0.1, 2.3, -2.6], [0, 1.08, -8.9]], [14.9, [0.25, 2.1, -3.0], [0.4, 1.15, -8.9]], [16, [0.35, 2.25, -2.6], [0.08, 1.18, -8.9]], [17.4, [0.45, 2.22, -2.3], [0.08, 1.27, -8.9]], [20.7, [0.8, 2.18, -2.45], [0.06, 1.28, -8.9]], [22.4, [0.72, 2.08, -2.8], [0.04, 1.27, -9]]];
 const FOV = 36;
-/** När matte tar tillbaka sitt passerkort. */
-const KORTET = [10.2, 10.95] as const;
 
 /** Slutets delar i ordning. Rummet spelas i kapitlets värld, och segerskärmen visas ovanpå det. Hemresan och morgonen har egna scener. */
 type Del = 'rummet' | 'segern' | 'hemat' | 'morgonen';
@@ -65,6 +64,7 @@ export class Slutet implements Resa, Framkomst, Filmen {
   readonly hemresan = new Hemresan([HUNDAR[0], HUNDAR[1]]);
   readonly morgonen = new Morgonen(this.hallen);
   readonly segern: Segern;
+  readonly remmen = new Remmen(HUNDAR.find((k) => k.formaga === 'skall')!);
   private flod = ljusfloden();
   private svans!: Langsvans;
   private v!: Varldsvy;
@@ -88,7 +88,7 @@ export class Slutet implements Resa, Framkomst, Filmen {
     this.segern = new Segern(varld);
     this.rum.g.add(this.familjen.rigg, this.hem.rigg, this.segern.g, this.flod.g);
     this.familjen.skinn.visible = false;
-    varld.rot.add(this.rum.g, this.familjen.skinn);
+    varld.rot.add(this.rum.g, this.familjen.skinn, this.remmen.g);
   }
 
   borja(_: Vy): this {
@@ -266,23 +266,14 @@ export class Slutet implements Resa, Framkomst, Filmen {
     const kada = this.fast(bild, this.stor);
     this.familjen.rita(t, { echo: this.fast(bild, this.liten), kada });
     this.hem.rita(t, this.familjen, kada);
-    this.kortet(t);
+    this.kortet(bild, t);
     this.svansen(bild, tid, dt);
     if (this.del === 'segern') this.segern.rita(vy, this.paren(bild), tid, dt, KVALLSLJUS, bild.kam.aspect);
   }
   private paren(bild: Bilden) { return bild.hundar.map((h, i) => ({ h, nr: (i === this.stor ? 1 : 0) as 0 | 1 })); }
-  /** Mattes passerkort har hängt på Echo genom hela kapitlet. Medan han ligger i hennes famn hänger hon det om sin egen hals igen. */
-  private kortet(t: number) {
-    const q = passerkort.nu, f = mjuk(t, KORTET[0], KORTET[1]);
-    if (!q || f <= 0) return;
-    const { over } = this.familjen.matte.p, p = new V(), v = new THREE.Quaternion(), s = new V();
-    over.updateWorldMatrix(true, false);
-    for (const [o, plats, vrid, skala] of [[q.kort, [0.02, 0.36, 0.42], [-0.16, 0, 0.03], [0.36, 0.36, 0.36]], [q.rem, [0, 0.68, 0.14], [-0.55, 0, 0], [0.8, 1.2, 0.9]]] as [THREE.Object3D, P3, P3, P3][]) {
-      new THREE.Matrix4().compose(new V(...plats), new THREE.Quaternion().setFromEuler(new THREE.Euler(...vrid)), new V(...skala)).premultiply(over.matrixWorld).decompose(p, v, s);
-      o.position.lerp(p, f).y += 0.75 * sin(f * P);
-      o.quaternion.slerp(v, f);
-      o.scale.lerp(s, f);
-    }
+  /** Mattes passerkort har hängt på Echo genom hela kapitlet. När han hoppar ner ur famnen hänger hon det om sin egen hals igen. */
+  private kortet(bild: Bilden, t: number) {
+    if (passerkort.nu) this.remmen.rita(t, passerkort.nu, bild.hundar[this.liten].f.kropp, this.familjen.matte.p.over);
   }
   /** En punkt på en hund, i rummets mått. */
   private fast(bild: Bilden, i: number) {

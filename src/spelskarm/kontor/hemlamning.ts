@@ -99,6 +99,10 @@ export function iKassen(h: Pick<Hund, 'f'>, t: number, dyk: number, skala: numbe
 const Q = THREE.Quaternion, M4 = THREE.Matrix4;
 const lokal = (p: P3, r: P3 = [0, 0, 0], s = 1) => matris({ p, r, s });
 const stuka = (t: number, kraft: number, fart = 24) => (t < 0 ? 0 : kraft * exp(-t * 8) * cos(t * fart));
+/** Här står paraplyet nästan rakt upp i kassens bakre hörn, så att kryckan aldrig skymmer någons ansikte eller mattes passerkort. */
+const RAKT: Stalle = { p: [-0.4, 0.62, -0.2], r: [P - 0.1, 0, -0.2], s: 0.86 };
+/** Paraplyets mitt, räknat från toppen. */
+const MITTEN = new V(0, -0.95, 0);
 export class Hemlamning {
   readonly rigg = new THREE.Group();
   readonly kasse = new THREE.Group();
@@ -157,13 +161,17 @@ export class Hemlamning {
         if (t > HEM.ger) { o.updateMatrix(); this.mellan(o, o.matrix.clone(), mal.handske(), mjuk(t, HEM.ger, HEM.pahand), a, b, qa, qb, sa, sb); }
         continue;
       }
-      const [t0, t1] = HEM.kast[namn], f = klam((t - t0) / (t1 - t0));
-      this.mellan(o, i, f > 0 ? mal[namn]() : i, f, a, b, qa, qb, sa, sb);
+      const [t0, t1] = HEM.kast[namn], f = klam((t - t0) / (t1 - t0)), slut = f > 0 ? mal[namn]() : i;
+      this.mellan(o, i, slut, f, a, b, qa, qb, sa, sb);
       if (f <= 0) continue;
-      const nr = Object.keys(HEM.kast).indexOf(namn), hojd = [1.5, 1.35, 1.1, 1.3, 1.2][nr];
-      o.position.y += 4 * hojd * f * (1 - f);
-      // Ett varv i luften, och en liten stuk när den landar.
-      if (f < 1) o.quaternion.premultiply(new Q().setFromAxisAngle(new V(0.3, namn === 'halsduk' ? 1 : 0.2, 1).normalize(), (nr % 2 ? 1 : -1) * 2 * P * (1 - mjuk(f, 0, 1))));
+      const nr = Object.keys(HEM.kast).indexOf(namn), hojd = 4 * [1.5, 1.35, 1.1, 1.3, 1.2][nr] * f * (1 - f);
+      o.position.y += hojd;
+      if (namn === 'paraply') {
+        // Det är långt. Därför vänder det sig ett halvt varv runt sin mitt, med handtaget ner i handen, och sveper aldrig förbi någons ansikte.
+        a.copy(MITTEN).applyMatrix4(i).lerp(b.copy(MITTEN).applyMatrix4(slut), f).y += hojd;
+        o.position.copy(a).sub(b.copy(MITTEN).multiply(o.scale).applyQuaternion(o.quaternion));
+      } else if (f < 1) o.quaternion.premultiply(new Q().setFromAxisAngle(new V(0.3, namn === 'halsduk' ? 1 : 0.2, 1).normalize(), (nr % 2 ? 1 : -1) * 2 * P * (1 - mjuk(f, 0, 1))));
+      // En liten stuk när den landar.
       const ned = stuka(t - t1, 0.16);
       o.scale.x *= 1 + ned * 0.5; o.scale.z *= 1 + ned * 0.5; o.scale.y *= 1 - ned;
     }
@@ -194,7 +202,7 @@ export class Hemlamning {
   }
   /** Sakerna sjunker ner lite när Echo dyker, så att han får plats. */
   private packad(namn: Packning, t: number): Stalle {
-    const q = PACKAD[namn], ner = mjuk(t, HEM.dyk + 0.1, HEM.i) * 0.32;
+    const q = namn === 'paraply' ? RAKT : PACKAD[namn], ner = mjuk(t, HEM.dyk + 0.1, HEM.i) * 0.32;
     return { p: [q.p[0], q.p[1] - ner, q.p[2]], r: q.r, s: q.s };
   }
   private mellan(o: THREE.Object3D, fran: THREE.Matrix4, till: THREE.Matrix4, f: number, a: THREE.Vector3, b: THREE.Vector3, qa: THREE.Quaternion, qb: THREE.Quaternion, sa: THREE.Vector3, sb: THREE.Vector3) {
