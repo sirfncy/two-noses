@@ -343,3 +343,15 @@ export const slump = (a: number, b = 0) => {
   const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
   return s - Math.floor(s);
 };
+
+const TOM = new THREE.BufferGeometry();
+/** Lämnar tillbaka minnet för en värld eller en scen som är slut. Formen byts mot en tom, så att de stora listorna släpps även om någon fil minns saken. */
+export function slapp(rot: THREE.Object3D) {
+  rot.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    o.geometry.dispose();
+    o.geometry = TOM;
+    // En lång remsa minns hela sin form här.
+    o.onBeforeRender = o.onAfterRender = o.onBeforeShadow = o.onAfterShadow = () => {};
+  });
+}

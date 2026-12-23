@@ -35,7 +35,7 @@ import { grasmattan, tradgardsmark } from './tradgard';
 import { vallningen } from './vallvy';
 import { platta, vattning } from './vattning';
 import { gungbrada } from './vippvy';
-import { benform, BRUS, boll, cyl, dimma, farga, glsl, ihop, type Klipp, kontur, konturform, lada, malat, pa, piller, remsa, ring, ror, sak, slump, storblad, stra, tiden, vattenfarg, vinddrag } from './former';
+import { benform, BRUS, boll, cyl, dimma, farga, glsl, ihop, type Klipp, kontur, konturform, lada, malat, pa, piller, remsa, ring, ror, sak, slapp, slump, storblad, stra, tiden, vattenfarg, vinddrag } from './former';
 
 type G = THREE.BufferGeometry;
 const P = Math.PI, BIT = 40;
@@ -907,6 +907,7 @@ gl_FragColor=vec4(f,a);
     vinddrag.value.set(0, 0, 0);
     glomKanal();
     this.scen.remove(this.rot);
-    this.rot.traverse((o) => o instanceof THREE.Mesh && o.geometry.dispose());
+    slapp(this.rot);
+    this.bitar.length = this.uppdatera.length = 0;
   }
 }
