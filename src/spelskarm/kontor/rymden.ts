@@ -119,12 +119,14 @@ export function manen(): THREE.Object3D {
         man.push(-9, 0);
       } else {
         d.set(x, y - mitty, z).normalize();
-        let t = 0;
-        for (const q of hal) t += skal(d.angleTo(q.d), q.r);
-        t = klam(t * mjuk(d.angleTo(new V(0, 1, 0)), teta0, teta0 + 0.16), -1, 1);
+        // Avståndet till närmaste kant räknas i meter, så att den målade kanten blir rund fast hörnen sitter glest.
+        let t = 0, kant = -9;
+        for (const q of hal) { const p = d.angleTo(q.d); t += skal(p, q.r); kant = max(kant, (q.r * 0.93 - p) * KRATER.R); }
+        const ut = mjuk(d.angleTo(new V(0, 1, 0)), teta0, teta0 + 0.16);
+        t = klam(t * ut, -1, 1);
         const u = 1 + t * 0.022 + 0.012 * sin(d.x * 9 + d.y * 7) * sin(d.z * 8);
         punkter.push([d.x * KRATER.R * u, mitty + d.y * KRATER.R * u, d.z * KRATER.R * u]);
-        man.push(blanda(-0.64, 0.4, mjuk(-t, 0, 0.5)), max(0, -t) * 0.34);
+        man.push(blanda(-0.64, klam(kant * 0.34, -0.64, 0.5), ut), klam(0.17 + kant * 0.12) * 0.42 * ut);
       }
     }
     rader.push(punkter);
