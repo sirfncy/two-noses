@@ -41,7 +41,7 @@ const kor = (v: Varld, sekunder: number, klart: (v: Varld) => boolean = (q) => q
 /** En egen liten slump, så att testet alltid gör exakt likadant. */
 const slumpen = (fro: number) => () => { fro = (fro * 1103515245 + 12345) % 2147483648; return fro / 2147483648; };
 
-test('två hundar klarar hela kapitlet på två och en halv till drygt tre minuter', async () => {
+test('två hundar klarar hela kapitlet på högst fem och en halv minut', async () => {
   const tider: Record<string, number> = {};
   let sist = '', t0 = 0;
   const r = await spela({ varje: (v) => {
@@ -51,7 +51,7 @@ test('två hundar klarar hela kapitlet på två och en halv till drygt tre minut
   console.log(tider, r.tid.toFixed(1));
   expect({ klar: r.v.klar, moment: r.moment, lage: r.lage }).toMatchObject({ klar: true, moment: undefined });
   expect(r.tid).toBeGreaterThan(140);
-  expect(r.tid).toBeLessThan(200);
+  expect(r.tid).toBeLessThan(330);
 });
 test('två hundar hittar alla tre guldbenen', async () => {
   const r = await spela({ extra: true });

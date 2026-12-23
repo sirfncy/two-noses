@@ -17,8 +17,10 @@ import { musiken, slingorna, spelaKontoret } from './kontor/kontorsljud';
 import { lamporna } from './kontor/lampvy';
 import { pappret } from './kontor/pappersvy';
 import { planet } from './kontor/planvy';
+import { robotrummen } from './kontor/robotrum';
 import { rummet } from './kontor/rum';
 import { Slutet } from './kontor/slutet';
+import { stadroboten } from './kontor/stadrobot';
 import { kameran, ljuset, sikten } from './kontor/stamning';
 import { titta } from './kontor/snitt';
 import { trappan } from './kontor/trappvy';
@@ -33,7 +35,7 @@ export const kontorvy: Kapitelvy = {
   bygg(vy, bana, pensel) {
     const s: Scen = { vy, pensel, k: kontoret(vy.v), liten: vy.v.med('skall') as 0 | 1, stor: vy.v.med('klibb') as 0 | 1 };
     rummet(vy, bana, pensel);
-    delar = [...entren(s), dammen(s), halslagaren(s), lamporna(s), bubblorna(s), pappret(s), flakten(s), planet(s), hallen(s), garden(s), hissen(s), dominon(s), trappan(s), sistaDorren(s)];
+    delar = [...entren(s), dammen(s), halslagaren(s), lamporna(s), bubblorna(s), pappret(s), flakten(s), planet(s), hallen(s), garden(s), hissen(s), dominon(s), robotrummen(s), stadroboten(s), trappan(s), sistaDorren(s)];
     slutet = new Slutet(vy);
   },
   // Allt ritas av kapitlets egna filer. Blocken är bara kroppar.

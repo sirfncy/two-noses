@@ -225,7 +225,8 @@ export class Stadroboten implements Del {
       if (this.smuts[i] <= 0 || h.ombord || !h.paMarken || h.y > 0.3) continue;
       const f = this.forra[i], d = f ? Math.hypot(h.x - f[0], h.z - f[1]) : 99;
       if (d < T.steg) continue;
-      if (f) this.smuts[i] = Math.max(0, this.smuts[i] - d / T.racker);
+      // Den lösa jorden i det sista rummet sitter i längre.
+      if (f) this.smuts[i] = Math.max(0, this.smuts[i] - d / (T.racker * (this.rum === 2 ? 1.9 : 1)));
       this.forra[i] = [h.x, h.z];
       this.spar.push({ x: h.x, z: h.z, vinkel: Math.hypot(h.vx, h.vz) > 0.5 ? Math.atan2(h.vx, h.vz) : h.vinkel, i, nr: this.nr++ });
       if (this.spar.length > T.flest) this.spar.shift();
@@ -447,8 +448,9 @@ export class Stadroboten implements Del {
     this.x = Math.max(this.x, SKAPET.till + SKAPET.b / 2 + ROBOT.r);
     this.oppna[1] = true;
     this.missar = 0;
-    // Allt smutsigt är glömt så länge. Den vilar bland jorden i nästa rum.
+    // Allt smutsigt är glömt så länge, och det sista av jorden har torkat. Den kör in i nästa rum och lägger sig mitt på golvet.
     this.spar.length = 0;
+    for (const i of HUND) if (this.smuts[i] > 0) (this.smuts[i] = 0), bygg.hand('kontor:ren', this.r.v.hundar[i].x, this.r.v.hundar[i].y + 0.2, this.r.v.hundar[i].z, i, 0);
     bygg.framsteg();
     bygg.hand('kontor:jalusin', VAGGAR[1].x, 1.4, VAGGAR[1].z, undefined, 1);
     this.byt('letar');
@@ -474,7 +476,7 @@ export class Stadroboten implements Del {
     if (this.stjarnor > 0 && this.sedanByte > T.falnar) (this.stjarnor--, (this.sedanByte = T.falnar - 1.5)), bygg.hand('kontor:stjarnfall', this.x, 1.8, this.z, undefined, this.stjarnor);
     const van: I = this.vem === 0 ? 1 : 0;
     if (this.vem < 0 || !kan.includes(this.vem as I)) this.vem = kan.sort((a, b) => d(a) - d(b))[0];
-    else if (this.snurrar <= 0 && kan.includes(van) && d(van) < T.nosen && d(van) < d(this.vem as I) - 0.5) {
+    else if (this.snurrar <= 0 && this.sedanByte > T.snurr + T.innan && kan.includes(van) && this.lurad(van)) {
       this.vem = van;
       this.snurrar = T.snurr;
       this.stjarnor++;
@@ -484,6 +486,9 @@ export class Stadroboten implements Del {
       if (this.stjarnor >= T.stjarnor) return this.byt('yr'), (this.snurrar = 0), bygg.hand('kontor:bliryr', this.x, 1.8, this.z);
     }
     if (this.snurrar > 0) {
+      // Den kanar vidare ut mot mitten av golvet medan den snurrar, men aldrig in i någon.
+      const bort = Math.hypot(ARENA.x - this.x, ARENA.z - this.z) || 1, kana = Math.min(bort, T.kanar * (this.snurrar / T.snurr) * DT), nx = this.x + ((ARENA.x - this.x) / bort) * kana, nz = this.z + ((ARENA.z - this.z) / bort) * kana;
+      if (this.far(nx, nz) && HUND.every((i) => { const nu = d(i), sen = avst(v.hundar[i], nx, nz); return sen > ROBOT.r + 0.8 || sen > nu; })) (this.x = nx), (this.z = nz);
       this.snurrar -= DT;
       this.fart *= 0.9;
       const h = v.hundar[this.vem as I];
@@ -493,6 +498,11 @@ export class Stadroboten implements Del {
     const h = v.hundar[this.vem as I];
     if (!this.kor(h.x, h.z, this.tempo)) this.stopp += DT;
     this.kanTvatta();
+  }
+  /** Skär den andra in tätt framför nosen räcker det. Kommer den från sidan ska den vara klart närmare än den som jagas. */
+  private lurad(van: I) {
+    const { hundar } = this.r.v, h = hundar[van], d = avst(h, this.x, this.z);
+    return d < T.nosen && (d < avst(hundar[this.vem as I], this.x, this.z) - 0.5 || (d < 3.2 && Math.abs(vrid(this.vinkel, Math.atan2(h.x - this.x, h.z - this.z))) < 0.7));
   }
   private yr() {
     const { v, bygg, bagar } = this.r;
@@ -616,8 +626,8 @@ export class Stadroboten implements Del {
     if (this.rum === 1) for (const [k, g] of GANGEN.grindar.entries()) if (Math.abs(h.z - GANGEN.z) < 1.9 && h.x > g && x < g && this.grind[k] < 0.6) return { x: g + 0.7, z: GANGEN.z, nara: 0.12 };
     return { x, z, nara: 0.5 };
   }
-  kompis(i: I, s: Styrning, ledare: boolean): Styrning | null {
-    const { v, liten } = this.r, h = v.hundar[i], van = v.hundar[i ? 0 : 1];
+  kompis(i: I, s: Styrning): Styrning | null {
+    const { v, liten } = this.r, h = v.hundar[i];
     if (!this.final.ylat || this.rum === 3 || h.bubbla || this.r.bagar.pa[i]) return h.ombord === 'stadroboten' ? s : null;
     if (h.ombord === 'stadroboten' || h.ombord === 'tvatten') return s;
     // Skallet när roboten står på vågen.
@@ -626,29 +636,30 @@ export class Stadroboten implements Del {
     if (this.rum === 1 && Math.abs(h.z - GANGEN.z) < GANGEN.halv && h.x < GANGEN.fran + 0.7 && h.x > this.skap + 1.2 && this.smuts[i] <= 0 && this.lage !== 'knuffar' && this.x < h.x) return { ...s, x: 1, z: klam((GANGEN.z - h.z) * 2, -1, 1) };
     if (this.rum !== 2 || h.z > VAGGAR[1].z - 0.8 || this.lage === 'yr' || this.smuts[i] < 0.1 || this.gravt[i] <= T.graver) return null;
     if (this.smuts[i] < 0.7 && avst(h, this.x, this.z) > 6.5) return null;
-    // Vänta tills vännen också är smutsig.
-    void ledare;
-    return this.springer(i, s, van);
+    return this.springer(i, s);
   }
-  /** Den som jagas springer undan i en båge, och den andra skär in framför nosen. */
-  private springer(i: I, s: Styrning, van: HundLage): Styrning {
-    const h = this.r.v.hundar[i], dx = h.x - this.x, dz = h.z - this.z, d = Math.hypot(dx, dz) || 1, jagad = this.vem === i || this.vem < 0;
+  /** Åt vilket håll runt golvet den som jagas springer. */
+  private varv: [number, number] = [0, 0];
+  /** Den som jagas springer runt golvet, hela tiden åt samma håll. Den andra väntar tills roboten har fått fart, och skär då in framför nosen. Är den på fel sida springer den vännen till mötes. */
+  private springer(i: I, s: Styrning): Styrning {
+    const h = this.r.v.hundar[i], a = Math.atan2(h.x - this.x, h.z - this.z), d = avst(h, this.x, this.z);
     let mx: number, mz: number;
-    if (jagad || this.smuts[i ? 0 : 1] <= 0 || d < ROBOT.r + 1.1) {
-      if (d > 5.6) return s;
-      const a = Math.atan2(h.x - ARENA.x, h.z - ARENA.z), [p, q] = [1, -1].map((k): P2 => [ARENA.x + Math.sin(a + k * 0.8) * ARENA.r, ARENA.z + Math.cos(a + k * 0.8) * ARENA.r]), langt = (w: P2) => Math.hypot(w[0] - this.x, w[1] - this.z) + Math.hypot(w[0] - van.x, w[1] - van.z) * 0.3;
-      [mx, mz] = langt(p) > langt(q) ? p : q;
-      // Är den nära: mest rakt bort.
-      const f = klam((3.6 - d) / 1.4, 0, 1);
-      mx = blanda(mx, h.x + (dx / d) * 3, f);
-      mz = blanda(mz, h.z + (dz / d) * 3, f);
+    if (this.vem === i || this.vem < 0 || this.smuts[i ? 0 : 1] <= 0) {
+      if (d > 5.4) return s;
+      const b = Math.atan2(h.x - ARENA.x, h.z - ARENA.z), plats = (k: number): P2 => [ARENA.x + Math.sin(b + k * 0.75) * ARENA.r, ARENA.z + Math.cos(b + k * 0.75) * ARENA.r];
+      // Hållet bestäms en gång, när den börjar jagas: bort från roboten.
+      if (!this.varv[i] || this.sedanByte < 0.1) this.varv[i] = avst(this, ...plats(1)) > avst(this, ...plats(-1)) ? 1 : -1;
+      [mx, mz] = plats(this.varv[i]);
+      const f = klam((3.4 - d) / 1.2, 0, 0.8);
+      mx = blanda(mx, h.x + Math.sin(a) * 3, f);
+      mz = blanda(mz, h.z + Math.cos(a) * 3, f);
     } else {
-      const ut = ROBOT.r + 1.45;
-      if (Math.abs(d - ut) < 0.15) return s;
-      mx = this.x + (dx / d) * ut;
-      mz = this.z + (dz / d) * ut;
+      const redo = this.snurrar <= 0 && this.sedanByte > T.snurr + T.innan * 0.5, sned = vrid(a, this.vinkel), intill = redo && Math.abs(sned) < 0.9, mot = this.varv[i ? 0 : 1], b = !redo ? a : Math.abs(sned) > 1.3 && mot ? a - mot * 0.9 : a + klam(sned, -0.9, 0.9), ut = intill ? ROBOT.r + 1.3 : ROBOT.r + 2.6;
+      mx = this.x + Math.sin(b) * ut;
+      mz = this.z + Math.cos(b) * ut;
+      if (Math.hypot(mx - h.x, mz - h.z) < 0.2) return s;
     }
-    mx = klam(mx, -5.4, 12.6), (mz = klam(mz, VAGGAR[2].z + 1, VAGGAR[1].z - 1.1));
+    mx = klam(mx, -6.4, 12.6), (mz = klam(mz, VAGGAR[2].z + 1, VAGGAR[1].z - 1.1));
     const l = Math.hypot(mx - h.x, mz - h.z) || 1, k = Math.min(1, l / 0.6);
     return { ...s, x: ((mx - h.x) / l) * k, z: ((mz - h.z) / l) * k };
   }

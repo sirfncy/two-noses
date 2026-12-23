@@ -16,9 +16,11 @@ export const knack = (hz: number, om = 0, styrka = 0.18) => (sinus(hz, hz * 0.99
 export const ackord = (toner: number[], om = 0, mellan = 0.085, styrka = 0.15) => toner.forEach((q, i) => knack(q, om + i * mellan, styrka));
 /** Ett steg i en skala där allt låter bra ihop. */
 const skala = (n: number, bas = 523) => bas * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19][Math.max(0, n) % 9] / 12);
+/** Städrobotens röst: korta fyrkantiga pip. */
+const pipet = (toner: number[], mellan = 0.08, om = 0) => toner.forEach((q, i) => tonen(q, q, 0.07, { typ: 'square', styrka: 0.036, om: om + i * mellan }));
 const nekad = () => (tonen(247, 233, 0.12, { typ: 'square', styrka: 0.04 }), tonen(208, 196, 0.18, { typ: 'square', styrka: 0.04, om: 0.13 }));
 /** När lamporna i den sista korridoren tänds, i sekunder efter ylet. Bilden räknar ut samma sak i `dorrvy.ts`. */
-const TANDS = [1.87, 2.12, 2.37, 2.6, 2.81];
+const TANDS = [1.87, 2.02, 2.21, 2.37, 2.49, 2.63, 2.74, 2.86, 2.98];
 /** Varje plats som man ser från hissen låter svagt på håll: fågeln, fåret, ugglan, valen, ångan, bjällrorna och stjärnorna. */
 const PLATSER: Rad[] = [['fagel', 0.22], ['far', 0.13], ['uggla', 0.24], ['val', 0.24], ['anga', 0.12, 0, { langd: 0.9 }], ['bjallror', 0.16], ['glitter', 0.24]];
 
@@ -133,9 +135,38 @@ export const LJUD: Record<string, (h: Pick<Handelse, 'nr' | 'z'>, liten: boolean
   ensamyl: (_, liten) => ({ in: [[liten ? 'yl-liten' : 'yl-stor', 0.14, 1.1, { dovt: 900 }]], ton: () => ljud.yl(liten ? 620 : 410) }),
   // Tillsammans når ylet hela vägen. Efter ett andetag kommer visslingen genom dörren, ett litet skratt, och lamporna tänds en efter en fram till den.
   yl: () => ({
-    in: [['yl-liten', 0.14, 0.95, { dovt: 900 }], ['yl-stor', 0.14, 1.1, { dovt: 700 }], ['skratt', 0.2, 2.15, { nr: 0, dovt: 620, langd: 1.1 }], ...TANDS.map((om): Rad => ['klick', 0.34, om]), ['glitter', 0.24, 3]],
-    ton: () => (ljud.yl(620), ljud.yl(410, 0.12), ljud.vissling(1.15, 1.7), TANDS.forEach((om, i) => knack(skala(i, 392), om, 0.17)), [523, 659, 784, 1047].forEach((q, i) => tonen(q, q, 1.6, { styrka: 0.08, om: 3.1 + i * 0.07 }))),
+    in: [['yl-liten', 0.14, 0.95, { dovt: 900 }], ['yl-stor', 0.14, 1.1, { dovt: 700 }], ['skratt', 0.2, 2.15, { nr: 0, dovt: 620, langd: 1.1 }], ...TANDS.map((om): Rad => ['klick', 0.3, om]), ['glitter', 0.24, 3.1]],
+    ton: () => (ljud.yl(620), ljud.yl(410, 0.12), ljud.vissling(1.15, 1.7), TANDS.forEach((om, i) => knack(skala(i, 392), om, 0.15)), [523, 659, 784, 1047].forEach((q, i) => tonen(q, q, 1.6, { styrka: 0.08, om: 3.1 + i * 0.07 }))),
   }),
+  // ---------- Städroboten: den pratar i korta pip som stiger när den är glad och faller när den är förbryllad ----------
+  robotvaken: () => ({ in: [['klick', 0.5], ['svep', 0.2, 0.1, { fart: 0.6 }]], annars: () => ljud.klick(), ton: () => pipet([523, 659, 784, 1047], 0.09) }),
+  jorden: (_, liten) => ({ in: [['tass-lov', 0.7, 0, { fart: liten ? 1.2 : 0.95 }], ['tass-lov', 0.6, 0.16], ['klafs', 0.2, 0.3, { fart: 1.2 }]], annars: () => [0, 0.15, 0.3].forEach((om) => brus(0.09, 1300, 0.3, om)) }),
+  smutsig: (_, liten) => ({ in: [['klafs', 0.4, 0, { fart: liten ? 1.3 : 1 }]], annars: () => brus(0.12, 700, 0.3), ton: () => sinus(liten ? 392 : 262, liten ? 523 : 349, 0.2, 0.16) }),
+  // Genom glaset hör den ingenting.
+  glaset: () => ({ in: [['klick', 0.3, 0, { fart: 0.7 }]], ton: nekad }),
+  lyssnar: () => ({ in: [['klick', 0.3]], ton: () => (tonen(784, 1175, 0.16, { typ: 'square', styrka: 0.04 }), tonen(1175, 1175, 0.12, { typ: 'square', styrka: 0.03, om: 0.2 })) }),
+  // Jorden är slut, eller så är hunden nytvättad och burrig.
+  ren: (h) => (h.nr ? { in: [['plopp', 0.6, 0, { fart: 0.9 }], ['glitter', 0.3, 0.06]], annars: () => brus(0.12, 2600, 0.3), ton: () => ackord([659, 784, 988, 1319], 0.05, 0.07) } : { ton: () => sinus(523, 392, 0.24, 0.08) }),
+  slurp: (h) => ({ in: [['plopp', 0.24, 0, { fart: 0.75 + (h.nr ?? 0) * 0.07 }]], ton: () => sinus(330 + (h.nr ?? 0) * 40, 700 + (h.nr ?? 0) * 60, 0.09, 0.07) }),
+  stoppad: () => ({ in: [['lucka', 0.4, 0, { fart: 0.9, langd: 0.3 }]], annars: () => ljud.duns(0.3), ton: () => pipet([392, 330], 0.11) }),
+  tungt: () => ({ in: [['sten-duns', 0.5], ['tra-knak', 0.3, 0.05, { fart: 0.7 }], ['gnissel', 0.18, 0.2, { fart: 0.5, langd: 1.6 }]], annars: () => ljud.duns(0.5), ton: () => sinus(98, 147, 0.7, 0.2) }),
+  tvattar: () => ({ in: [['bubblor', 0.5, 0, { fart: 1.1 }], ['bubblor', 0.4, 0.4, { fart: 1.4 }], ['svep', 0.3, 0, { fart: 0.9 }]], annars: () => brus(0.9, 1800, 0.25), ton: () => [0, 1, 2, 3, 4, 5].forEach((i) => sinus(523 + (i % 2) * 262, 659 + (i % 2) * 262, 0.12, 0.09, i * 0.17)) }),
+  // Vågen: en ton till för varje lampa.
+  vikten: (h) => ({ in: [['klick', 0.36]], annars: () => ljud.klick(), ton: () => (h.nr ? knack(skala(h.nr - 1, 392), 0, 0.17) : sinus(392, 294, 0.16, 0.08)) }),
+  jalusin: () => ({ in: [['lucka', 0.5, 0, { fart: 0.8 }], ['persienn', 0.4, 0.1, { fart: 0.8 }], ['glitter', 0.2, 0.3]], annars: () => brus(0.8, 1100, 0.3), ton: () => ackord([523, 659, 784, 1047], 0.1) }),
+  trampan: (h) => ({ in: [['klick', 0.5, 0, { fart: h.nr ? 1 : 0.8 }], ['gnissel', h.nr ? 0.12 : 0.06, 0.03, { fart: 1.2, langd: 0.4 }]], annars: () => ljud.klick(), ton: () => (h.nr ? sinus(294, 587, 0.26, 0.13) : sinus(587, 294, 0.22, 0.09)) }),
+  // Grinden landar mitt på ryggen.
+  bonk: () => ({ in: [['skal-duns', 0.8, 0, { fart: 1.1 }], ['studs', 0.3, 0.08, { fart: 0.8 }]], annars: () => ljud.duns(0.5), ton: () => (sinus(196, 131, 0.3, 0.2), pipet([330, 262], 0.12, 0.12)) }),
+  stjarnfall: (h) => ({ ton: () => sinus(skala(h.nr ?? 0, 784), skala(h.nr ?? 0, 523), 0.3, 0.1) }),
+  // Den byter hund: tonerna klättrar för varje stjärna.
+  byter: (h) => ({ in: [['gnissel', 0.2, 0, { fart: 1.5, langd: 0.3 }], ['svep', 0.3, 0, { fart: 1.3 }]], annars: () => brus(0.2, 1800, 0.25), ton: () => ackord([skala((h.nr ?? 1) - 1, 523), skala(h.nr ?? 1, 523)], 0, 0.08, 0.17) }),
+  bliryr: () => ({ in: [['glitter', 0.34], ['gnissel', 0.2, 0, { fart: 0.8, langd: 0.9 }]], ton: () => [0, 1, 2, 3, 4, 5, 6].forEach((i) => sinus(1047 - i * 90, 880 - i * 90, 0.2, 0.12, i * 0.14)) }),
+  pahopp: (_, liten) => ({ in: [['studs', 0.4, 0, { fart: liten ? 1.3 : 0.95 }]], annars: () => ljud.duns(0.2), ton: () => knack(liten ? 659 : 440) }),
+  skakar: () => ({ in: [['gnissel', 0.24, 0, { fart: 1.3, langd: 0.6 }], ['studs', 0.36, 0.2]], annars: () => brus(0.3, 900, 0.3), ton: () => pipet([784, 587, 784, 587], 0.07) }),
+  brummar: () => ({ in: [['svep', 0.5, 0, { fart: 0.6 }], ['glitter', 0.2, 0.2]], annars: () => brus(0.5, 700, 0.3), ton: () => (tonen(98, 262, 1.1, { typ: 'sawtooth', styrka: 0.035 }), pipet([523, 659, 784], 0.09, 0.1)) }),
+  smack: () => ({ in: [['tra-duns', 0.95, 0, { fart: 0.9 }], ['tra-duns', 0.6, 0.06, { fart: 1.1 }], ['svep', 0.5, 0.03, { fart: 0.8 }]], annars: () => brus(0.25, 700, 0.8), ton: () => (ljud.duns(0.55, 'tra-duns'), ackord([392, 523, 659, 784], 0.08)) }),
+  bromsar: () => ({ in: [['gnissel', 0.34, 0, { fart: 1.1, langd: 0.6 }], ['studs', 0.4, 0.4]], annars: () => brus(0.4, 2200, 0.3), ton: () => (sinus(880, 392, 0.45, 0.1), pipet([784, 1047], 0.1, 0.5)) }),
+
   vickar: () => ({ in: [['tra-knak', 0.34, 0, { fart: 1.2 }], ['bok', 0.2, 0.14, { fart: 1.2 }]], annars: () => brus(0.06, 1700, 0.3), ton: () => (sinus(294, 262, 0.14, 0.12), sinus(262, 294, 0.16, 0.1, 0.16)) }),
   parmar: () => ({ in: [['tra-knak', 0.42], ['svep', 0.4, 0.1, { fart: 0.7 }], ['papper', 0.36, 0.2]], annars: () => brus(0.5, 1000, 0.3, 0.05), ton: () => sinus(660, 220, 0.6, 0.12, 0.05) }),
   bocker: () => ({ in: [['papper', 0.5, 0.05], ['svep', 0.46, 0.12, { fart: 0.6 }], ['papper', 0.4, 0.4]], annars: () => brus(0.6, 1300, 0.3, 0.05), ton: () => sinus(780, 240, 0.7, 0.12, 0.1) }),
@@ -184,7 +215,10 @@ export function slingorna(vy: Varldsvy, dt: number) {
   // Motorn i dammsugaren och i hissen är samma sorts surr.
   const far = lever && dt > 0 ? klam(Math.abs(H.lyft - forrLyft) / dt / 3.2, 0, 1) : 0;
   forrLyft = H.lyft;
+  const S = k.robot, stor = S.lage === 'sover' || S.lage === 'klar' ? 0 : nar(z, S.z, 8, 22);
   if (H.aker) runt('surr', 0.03 + 0.1 * far, 0.5 + 0.25 * far, 0.2);
+  // Den stora städroboten har en djupare motor, som varvar upp när den får bråttom och stånkar när den knuffar.
+  else if (stor > 0) runt('surr', (0.09 + 0.05 * klam(S.fart / 4, 0, 1)) * stor, S.lage === 'knuffar' ? 0.62 : S.lage === 'tvattar' ? 1.15 : 0.72 + 0.09 * S.fart, 0.12);
   else runt('surr', 0.12 * nar(z, k.hyss.damm.z, 5, 17), k.hyss.damm.pa.some(Boolean) ? 1.5 : 1.25, 0.2);
   runt('porla', 0.13 * nar(z, -99.5, 7, 19), 1, 0.5);
   if (!lever) return;

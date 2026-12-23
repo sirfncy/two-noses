@@ -17,9 +17,11 @@ export const TRA = '#b8693f';
 /** Sängjärnet sitter till vänster, och handtaget vrids runt sitt fäste till höger. Måtten räknas från gångjärnet. */
 export const HANGE = { x: -D.b / 2, z: D.z } as const, FASTE = { x: 3, y: H.y - 0.22 } as const;
 /** Lamporna sitter i par. De bortre är släckta tills någon svarar på ylet. */
-const LAMPOR = [-340, -348, -356, -364, -372, -426, -434, -442, -450, -458] as const, LX = 13.5, LY = 4.7;
+const LAMPOR = [-340, -348, -356, -364, -372, -384.5, -392, -401, -410, -418, -427, -435, -443, -451, -459] as const, LX = 13.5, LY = 4.7;
+/** Så långt är det från hundarna till dörren, och en bit till. */
+const MORKT = YLPLATS.kant - D.z + 10;
 /** Teckningarna på väggarna: hela resan i ordning, var och en med tejp i hörnen. */
-const TAVLOR: [Teckning, sida: 1 | -1, z: number][] = [['tradgard', -1, -344], ['aker', 1, -352], ['skog', -1, -360], ['hav', 1, -368], ['fabrik', -1, -380], ['fjall', 1, -430], ['mane', -1, -438]];
+const TAVLOR: [Teckning, sida: 1 | -1, z: number][] = [['tradgard', -1, -344], ['aker', 1, -352], ['skog', -1, -360], ['hav', 1, -368], ['fabrik', -1, -388.4], ['fjall', 1, -414], ['mane', -1, -431]];
 
 /** Dörren som bild. Slutscenen tar över den när den går upp. */
 export interface Dorrbild { blad: THREE.Group; handtag: THREE.Group; golvljus: { styrka: { value: number }; oppen: { value: number } }; springa: THREE.Mesh }
@@ -151,7 +153,7 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
   const vagg = new THREE.Mesh(ihop(tavlor), papper);
   vagg.receiveShadow = true;
   vy.rot.add(vagg);
-  vy.bitar.push({ g: vagg, z: -370, d: 56 });
+  vy.bitar.push({ g: vagg, z: (TAVLOR[0][2] + TAVLOR[TAVLOR.length - 1][2]) / 2, d: TAVLOR[0][2] - TAVLOR[TAVLOR.length - 1][2] + 6 });
   tejp.forEach((g, i) => pensel.smatt(TAVLOR[i >> 1][2], g));
   // Jordgloben, två lådor och en växt. Bakom dem ligger det godis.
   const { glob, lador, palm } = MOBLER, HAV = new THREE.Color('#5fa9dc'), LAND = new THREE.Color('#7fbf6a'), IS = new THREE.Color('#fffaf0'), ko = (x: number, y: number, z: number) => sin(x * 2.1 + 0.6) * cos(z * 2.3 + y) + sin(y * 2.7 + x * 1.3 + 2) * 0.7 + cos(z * 3.1 - x * 1.7) * 0.4;
@@ -175,7 +177,7 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
       // Först far ylet bort i mörkret. Sedan kommer svaret, och då tänds lamporna, en i taget mot dörren.
       const mal = q.ylat ? (q.sedanYl > 90 ? 1 : mjuk(q.sedanYl, 1.7, 3.7)) : 0;
       tant = forst ? mal : mot(tant, mal, 14, dt);
-      const linje = YLPLATS.kant - 1.2 - tant * 52, m = klam((-352 - stund.z) / 12);
+      const linje = YLPLATS.kant - 1.2 - tant * MORKT, m = klam((-352 - stund.z) / 12);
       if (m > 0) {
         ladan.value.set(0, linje, 99, tant > 0.985 ? 0 : 1);
         lyktor.slut.value = -1e5;
@@ -199,9 +201,9 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
         const s = tand[i] * (1 + 0.5 * (1 - tand[i]));
         for (const j of [0, 1]) {
           lykta.setColorAt(i * 2 + j, c.set('#6a6286').lerp(c1.set('#fff2c4'), klam(tand[i])));
-          ljus.styrka.setX((i * 2 + j) * 3, 0.62 * s);
-          ljus.styrka.setX((i * 2 + j) * 3 + 1, 0.34 * s);
-          ljus.styrka.setX((i * 2 + j) * 3 + 2, 0.2 * s);
+          ljus.styrka.setX((i * 2 + j) * 3, 0.5 * s);
+          ljus.styrka.setX((i * 2 + j) * 3 + 1, 0.22 * s);
+          ljus.styrka.setX((i * 2 + j) * 3 + 2, 0.15 * s);
         }
       });
       lykta.instanceColor!.needsUpdate = ljus.styrka.needsUpdate = true;
