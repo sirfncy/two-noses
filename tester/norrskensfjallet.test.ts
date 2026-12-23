@@ -8,7 +8,7 @@ import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Sparat, Varld } from '../src/regler/varld';
 import { LJUD } from '../src/spelskarm/fjallljud';
 import ljudkoden from '../src/spelskarm/fjallljud.ts?raw';
-import { FJALL, norrskensfjallet } from '../src/varldar/norrskensfjallet';
+import { FJALL, norrskensfjallet, TOPPDRIVAN } from '../src/varldar/norrskensfjallet';
 import { medKompis, spelare, stall } from './spela';
 
 const { skapa, vidSkal, spela } = spelare(norrskensfjallet), bana = norrskensfjallet;
@@ -186,4 +186,18 @@ test('varje händelse på fjället har ett ljud, och varje inspelning finns', ()
   const direkt = [...ljudkoden.matchAll(/(?:spela|runt)\('([a-z-]+)'/g)].map((m) => m[1]);
   expect(direkt.length).toBeGreaterThan(5);
   expect([...new Set([...ur, ...direkt])].filter((namn) => !finns.has(namn))).toEqual([]);
+});
+
+test('drivan på toppen har en kropp, och står fritt från halsduken och godiset', async () => {
+  const D = TOPPDRIVAN, v = await skapa(skal(4)), h = v.hundar[1], [hx, , hz] = f(v).halsduk.plats;
+  for (let n = 0; n < 8; n++) {
+    const a = (n / 8) * 2 * Math.PI, still: Styrning = { ...STILLA }, in_: Styrning = { ...STILLA, x: -Math.sin(a), z: -Math.cos(a) };
+    stall(v, 1, D.x + Math.sin(a) * 2.4, D.z + Math.cos(a) * 2.4, D.y);
+    let narmast = 9;
+    for (let k = 0; k < 90; k++) v.steg([still, in_]), (narmast = Math.min(narmast, Math.hypot(h.x - D.x, h.z - D.z)));
+    expect(narmast, `från håll ${n}`).toBeGreaterThan(D.r);
+  }
+  // Den som drar i halsduken står längst ut åt höger, med svansen bakåt.
+  expect(Math.hypot(hx + INST.fjall.halsduk.lang + 0.6 - D.x, hz - D.z)).toBeGreaterThan(D.r + 0.3);
+  for (const g of bana.godis) if (g.z < -540 && g.y < D.y + 2) expect(Math.hypot(g.x - D.x, g.z - D.z)).toBeGreaterThan(D.r + 1);
 });

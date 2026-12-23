@@ -120,6 +120,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - `fjallvy.ts` håller ihop bilden. Marken är osynliga block i banan och ritas av `fjallmark.ts`, fråga `yta(x, z)` hur hög den är. Snö och is målas med `kallt` i `fjallfarg.ts`.
 - `fjallkamera.ts` tar över kameran på norrskensvägen, släden och toppen, och `fjalljus.ts` byter ljus längs vägen (`VAGEN`).
 - I blåsten är det lä bakom den stora. Den som bara håller spaken framåt stannar i läet, och blåser den lilla bort rullar den in i spåret. `storm` i `blastvy.ts` styr kameran, diset, snöfallet och vinden som hörs.
+- På toppen står en hög driva med något under (`toppdriva.ts`, platsen är `TOPPDRIVAN` i banfilen). Lite av snön rasar när hundarna ylar.
 - Allt som klingar går i skalan F, G, A, C, D.
 - Kör `tester/norrskensfjallet.test.ts` när banan eller reglerna ändras och `tester/linbaneresan.test.ts` när scenen eller starten ändras.
 

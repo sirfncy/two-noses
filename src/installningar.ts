@@ -82,6 +82,8 @@ export const INST = {
     blast: { liten: [3.2, 8.6], stor: 2, la: 1.05, snoar: 3.3, nyser: 4.5, orkar: 1.1, mojnar: 2.6, ensam: 7 },
     /** Halsduken på toppen: hur långt från mitten de biter, hur långt de backar och hur lång tid det tar. */
     halsduk: { kort: 1.25, lang: 3.3, tid: 3.2 },
+    /** Drivan på toppen: när i ylet snön släpper, och när hundarna tittar dit och bort igen. */
+    toppdriva: { ras: 1.15, ser: [2.1, 4.6] },
     /** Det lilla molnet som fångar den som ramlar ner bland molnen, i sekunder. */
     moln: 2,
   },

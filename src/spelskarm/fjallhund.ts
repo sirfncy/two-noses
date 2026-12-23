@@ -151,6 +151,13 @@ export class Fjallhundar {
     this.lage[i].sno = this.lage[i].full = kvar;
   }
 
+  private mal = { p: new V3(), w: 0 };
+  /** Båda vrider huvudet mot något i världen, så mycket som `w` säger. */
+  ser(p: readonly [number, number, number], w: number) {
+    this.mal.p.set(...p);
+    this.mal.w = w;
+  }
+
   /** Hunden får en istapp i pannan, som sitter kvar en stund. */
   tappen(i: number) {
     this.lage[i].tapp = 5.5;
@@ -282,6 +289,11 @@ export class Fjallhundar {
           d.huvud.rotation.y = mot(d.huvud.rotation.y, Math.sin(t * 13) * 0.16 * drar, w);
           this.glad(hund, w * 0.3);
         }
+      }
+      if (this.mal.w > 0) {
+        const { p, w: ser } = this.mal, s = Math.atan2(p.x - h.x, p.z - h.z) - nos, sida = klam(Math.atan2(Math.sin(s), Math.cos(s)), -1.15, 1.15);
+        d.huvud.rotation.y = mot(d.huvud.rotation.y, sida, ser);
+        d.huvud.rotation.x = mot(d.huvud.rotation.x, -0.16, ser);
       }
       const insnoad = stor && !f.blast.mojnar ? f.blast.sno : 0;
       if (insnoad || q.pals) (q.pals ??= new Snopals(hund)).rita(insnoad);

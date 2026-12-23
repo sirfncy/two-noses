@@ -113,6 +113,9 @@ function ripan() {
   }
 }
 
+/** Ett av ljuden, när det är bilden och inte reglerna som säger till. `pan` är åt vilket sida det hörs, från -1 till 1. */
+export const lat = (namn: string, pan = 0, nr?: number) => { const later = LJUD[namn]; if (later) spelaLater(later({ nr }, false), pan); };
+
 /** Ett av fjällets ljud. Ljuden följer hundarna: det som händer till höger hörs till höger. */
 export function fjallljud(vy: Varldsvy, h: Handelse) {
   const later = h.typ.startsWith('fjall:') ? LJUD[h.typ.slice(6)] : undefined;
