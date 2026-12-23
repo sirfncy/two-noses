@@ -1,6 +1,7 @@
 import { INST } from '../../installningar';
 import type { Mal } from '../bana';
-import { avst, DT, HUND, klam, PI, type Del, type I, type P2, type Rum } from './grund';
+import type { HundLage } from '../varld';
+import { avst, DT, HUND, klam, PI, type Del, type I, type Lada, type P2, type Rum } from './grund';
 
 const D = INST.kontor.domino;
 /** En bricka är en smal pärm, hög som en dörr. */
@@ -94,19 +95,33 @@ export class Dominon implements Del {
   }
   losta() { return this.klar ? ['dominon'] : []; }
   runt(): [number, number, number][] {
-    if (this.r.v.hundar.every((h) => h.z < LADMUR.z)) return [];
-    return this.tid < 0 ? [...BRICKOR.map((q): [number, number, number] => [q.x, q.z, 1.3]), [BRADA.x, BRADA.z, 1.4]] : BRICKOR.map((q): [number, number, number] => [...this.ligger(q), 1.2]);
+    return this.tid < 0 || this.r.v.hundar.every((h) => h.z < LADMUR.z) ? [] : BRICKOR.map((q): [number, number, number] => [...this.ligger(q), 1.2]);
+  }
+  /** Medan de står är de smala väggar. Sedan är brädan en backe, som man går upp på i den låga änden. */
+  hinder(): Lada[] {
+    if (this.tid < 0) return [...BRICKOR.map((q) => ({ x: q.x, z: q.z, b: BRICKA.b, d: BRICKA.d, vrid: q.vinkel })), { x: BRADA.x, z: BRADA.z, b: BRADA.b, d: 0.4 }];
+    return this.klar ? [{ x: BRADA.x, z: (BRADA.z + LADMUR.z + LADMUR.d / 2) / 2, b: BRADA.b, d: BRADA.z - LADMUR.z - LADMUR.d / 2 }] : [];
   }
   mal(i: I): Mal | null {
-    const { v, stor } = this.r, h = v.hundar[i], q = BRICKOR[0], rx = Math.sin(q.vinkel), rz = Math.cos(q.vinkel);
-    if (this.klar) return h.z < LADMUR.z - 1.6 ? { x: h.x, z: h.z } : h.z > BRADA.z - 0.2 && Math.abs(h.x - BRADA.x) > 0.5 ? { x: BRADA.x, z: BRADA.z + 1.6, nara: 0.4 } : { x: BRADA.x, z: LADMUR.z - 2.8, nara: 0.4 };
+    const { v } = this.r, h = v.hundar[i], q = BRICKOR[0], rx = Math.sin(q.vinkel), rz = Math.cos(q.vinkel);
+    if (this.klar) return this.upp(h);
     if (this.tid >= 0) return { x: h.x, z: h.z };
-    const plats = (k: 0 | 1, ut: number): P2 => { const s = k === stor ? 0.68 : -0.68, w = v.typer[k].kropp.radie; return [q.x - rx * (BRICKA.d / 2 + w + ut) - rz * s, q.z - rz * (BRICKA.d / 2 + w + ut) + rx * s]; };
-    // Den som står framför den eller mellan två brickor går ut åt sidan och runt.
-    const r = v.typer[i].kropp.radie, langs = (h.x - q.x) * rx + (h.z - q.z) * rz, tvars = (h.x - q.x) * -rz + (h.z - q.z) * rx, ut = BRICKA.b / 2 + r + 0.5, hit = (l: number, t: number): Mal => ({ x: q.x + rx * l - rz * t, z: q.z + rz * l + rx * t, nara: 0.15 });
-    if (langs > -(BRICKA.d / 2 + r - 0.1)) return Math.abs(tvars) < ut - 0.3 ? hit(langs, tvars >= 0 ? ut : -ut) : hit(-1.4, tvars >= 0 ? ut : -ut);
-    // Ställ er bredvid varandra bakom den, och knuffa sedan samtidigt.
+    // Ställ er bredvid varandra bakom den, var och en på sin egen sida, och knuffa sedan samtidigt.
+    const tvars = (k: I) => (v.hundar[k].x - q.x) * -rz + (v.hundar[k].z - q.z) * rx, hoger: I = tvars(1) >= tvars(0) ? 1 : 0;
+    const plats = (k: I, ut: number): P2 => { const s = k === hoger ? 0.68 : -0.68, w = v.typer[k].kropp.radie; return [q.x - rx * (BRICKA.d / 2 + w + ut) - rz * s, q.z - rz * (BRICKA.d / 2 + w + ut) + rx * s]; };
     const redo = HUND.every((k) => avst(v.hundar[k], ...plats(k, 0.1)) < 0.75), [x, z] = plats(i, redo ? 0.04 : 0.1);
     return redo ? { x, z, nara: 1, gor: 'knuffa', mot: [rx, rz] } : { x, z, nara: 0.2 };
+  }
+  /** Uppför brädan och över muren. Den som står bredvid brädan går upp på den från sidan, där den fortfarande är låg. */
+  private upp(h: HundLage): Mal {
+    if (h.z < LADMUR.z - 1.6) return { x: h.x, z: h.z };
+    // Först upp mot krönet, och därifrån över och ner på andra sidan.
+    const over: Mal = { x: BRADA.x, z: h.y > 1.3 ? LADMUR.z - 2.8 : LADMUR.z + LADMUR.d / 2 + 0.6, nara: 0.4 }, dx = h.x - BRADA.x, halv = BRADA.b / 2;
+    if (h.y > 1.3 || (Math.abs(dx) < halv + 0.1 && h.z < BRADA.z)) return over;
+    // Rakt framifrån när det är fritt till höger om den sista pärmen.
+    const fot: P2 = [BRADA.x + 0.7, BRADA.z + 0.8];
+    if (dx > -1.2 && h.z > BRADA.z - 0.3) return avst(h, ...fot) < 0.6 || (Math.abs(dx) < halv - 0.2 && h.z < BRADA.z + 0.8) ? over : { x: fot[0], z: fot[1], nara: 0.3 };
+    const x = BRADA.x + Math.sign(dx) * (halv + 0.95), z = BRADA.z - 1;
+    return avst(h, x, z) < 0.45 || (Math.abs(h.z - z) < 0.5 && Math.abs(dx) < halv + 0.95) ? { x: BRADA.x, z, nara: 0.2 } : { x, z, nara: 0.3 };
   }
 }

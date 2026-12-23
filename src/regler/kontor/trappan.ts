@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Block, Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, DT, HUND, klam, PI, type Del, type I, type P2, type Rum } from './grund';
+import { avst, DT, HUND, klam, PI, type Del, type I, type Lada, type P2, type Rum } from './grund';
 
 const T = INST.kontor.trappa;
 /** Där hundarna ylar, och mörkret som ingen vågar gå in i förrän någon svarar. */
@@ -227,6 +227,8 @@ export class Finalen implements Del {
     if (h.paMarken && (w.paMarken ? this.stod[i] > (ledare ? 26 : 150) : w.vy > 0 && this.stod[i] > 6)) (s.hopp = 1), (this.stod[i] = 0);
     return s;
   }
+  /** Trappstegen som har landat, och lådan på sin vagn. */
+  hinder(): Lada[] { return [...TRAPPAN.filter((_, n) => this.nere(n)), { ...PLATS, x: this.vagn.x }]; }
   losta() { return [...(this.ylat ? ['ylet'] : []), ...(this.parmar > 1.1 ? ['parmarna'] : []), ...(this.bocker > 1 ? ['bockerna'] : []), ...(this.overst > 1.4 ? ['overst'] : [])]; }
 
   // ---------- Datorns hund ----------
@@ -243,7 +245,8 @@ export class Finalen implements Del {
         const q = this.vagn;
         if (q.inne) return { x: PLATS.x + PLATS.b / 2 + 1.1, z: PLATS.z, nara: 0.5, gor: 'hall' };
         const ut = PLATS.b / 2 + v.typer[i].kropp.radie + 0.04;
-        return h.x > q.x + ut - 0.25 ? { x: q.x + ut, z: q.z, gor: 'knuffa', mot: [-1, 0], nara: 0.8 } : { x: q.x + (Math.abs(h.z - q.z) < 2.2 && h.x < q.x + ut ? 0 : ut + 0.5), z: Math.abs(h.z - q.z) < 2.2 && h.x < q.x + ut - 0.2 ? q.z + 2.7 : q.z + (h.x < q.x + ut ? 2.7 : 0), nara: 0.35 };
+        // Står hon uppe på lådan kliver hon ner på baksidan av den först.
+        return h.y < 0.5 && h.x > q.x + ut - 0.25 ? { x: q.x + ut, z: q.z, gor: 'knuffa', mot: [-1, 0], nara: 0.8 } : { x: q.x + ut + 0.5, z: q.z, nara: 0.35 };
       }
       if (h.y > 2.9) return { x: PLATS.x - 0.4, z: PLATS.z, nara: 0.7, gor: this.vagn.halls ? 'skall' : undefined };
       return this.klattra(h, this.vagn.inne ? 2 : 1);
@@ -264,7 +267,6 @@ export class Finalen implements Del {
   /** Nästa trappsteg upp, till och med steg `sista`. Den går mot mitten av varje steg och hoppar själv. */
   private klattra(h: HundLage, sista: number): Mal {
     const n = TRAPPAN.findIndex((q) => h.y < q.topp - 0.2), k = Math.min(sista, n < 0 ? sista : n), q = TRAPPAN[k];
-    if (k === 0 && h.z < q.z + q.d / 2 + 0.6) return { x: Math.abs(h.x - q.x) < q.b / 2 + 1 && h.z < q.z + q.d / 2 ? q.x + (h.x > q.x ? 1 : -1) * (q.b / 2 + 1.3) : h.x, z: q.z + q.d / 2 + 1.6, nara: 0.4 };
     return k === n || n < 0 ? { x: k === 2 ? this.vagn.x : q.x, z: q.z, nara: 0.25 } : { x: TRAPPAN[k].x, z: TRAPPAN[k].z, nara: 0.4 };
   }
 }

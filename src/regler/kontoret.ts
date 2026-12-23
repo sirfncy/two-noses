@@ -4,7 +4,7 @@ import { Dominon } from './kontor/dominon';
 import { Svangdorr } from './kontor/dorren';
 import { Flakten } from './kontor/flakten';
 import { Gomstallena } from './kontor/gomt';
-import { Bagar, samman, type Rum } from './kontor/grund';
+import { Bagar, samman, type Del, type I, type Rum } from './kontor/grund';
 import { Halslagaren } from './kontor/halslag';
 import { Glashissen } from './kontor/hissen';
 import { Hyssen } from './kontor/hyss';
@@ -13,6 +13,7 @@ import { Lamporna } from './kontor/lampor';
 import { Pappret } from './kontor/papper';
 import { Stolar } from './kontor/stolar';
 import { Finalen } from './kontor/trappan';
+import { Vagvisaren } from './kontor/vagen';
 import type { Byggare, Tillagg } from './tillagg';
 import type { Varld } from './varld';
 
@@ -23,7 +24,9 @@ export function kontoretsRegler(v: Varld, bygg: Byggare) {
     bagar, dorr: new Svangdorr(r), kort: new Passerkortet(r), stolar: new Stolar(r), gomt: new Gomstallena(r), halslag: new Halslagaren(r), lampor: new Lamporna(r), bubblor: new Bubblorna(r),
     papper: new Pappret(r), flakt: new Flakten(r), ballonger: new Ballongerna(r), hiss: new Glashissen(r), hyss: new Hyssen(r), domino: new Dominon(r), final: new Finalen(r),
   };
-  return { ...samman([bagar, delar.dorr, delar.kort, delar.stolar, delar.halslag, delar.lampor, delar.bubblor, delar.papper, delar.flakt, delar.ballonger, delar.hiss, delar.domino, delar.final, delar.hyss, delar.gomt]), ...delar };
+  const lista: Del[] = [bagar, delar.dorr, delar.kort, delar.stolar, delar.halslag, delar.lampor, delar.bubblor, delar.papper, delar.flakt, delar.ballonger, delar.hiss, delar.domino, delar.final, delar.hyss, delar.gomt];
+  const vagen = new Vagvisaren(r, () => lista.flatMap((d) => d.hinder?.() ?? []));
+  return { ...samman(lista), vag: (i: I, mal: { x: number; z: number }) => vagen.vag(i, mal), ...delar };
 }
 export type Kontorsregler = Tillagg & Omit<ReturnType<typeof kontoretsRegler>, keyof Tillagg>;
 /** Kontorets lägen i en värld, för banan, bilden och testerna. */
