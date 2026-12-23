@@ -5,7 +5,7 @@ import type { Repplats } from '../regler/repet';
 import { HOJD, KROKAR } from '../varldar/norrskensfjallet';
 import { IS, isfargen, KONTUR, SNO } from './fjallfarg';
 import type { Kallpensel } from './fjall';
-import { driva, klump, svarva } from './fjallvaxt';
+import { driva, gran, klump, svarva } from './fjallvaxt';
 import { boll, cyl, farga, hud, ihop, kantad, kontur, konturform, pa, ring, sak } from './former';
 import type { Hund } from './hund';
 import { klotfalt, nat, type Falt, type P3 } from './mjuk';
@@ -59,6 +59,25 @@ function trissa() {
   hjul.add(sak(ihop([kantad(skiva, 1), kantad(pa(cyl(0.085, 0.085, 0.2, ROD, 14), 0, 0, 0, [P / 2, 0, 0]), 0.7), ...[0, 1, 2, 3].map((k) => kantad(pa(cyl(0.028, 0.028, 0.18, '#6b4a3c', 8), Math.cos((k * P) / 2) * 0.15, Math.sin((k * P) / 2) * 0.15, 0, [P / 2, 0, 0]), 0.4))]), 0.032));
   g.add(hjul, sak(ihop([pa(ring(0.075, 0.026, '#4a4f6d'), 0, 0.43, 0), ...[-1, 1].map((s) => pa(cyl(0.024, 0.024, 0.4, '#4a4f6d', 8), 0, 0.2, s * 0.115)), pa(cyl(0.024, 0.024, 0.26, '#4a4f6d', 8), 0, 0.38, 0, [P / 2, 0, 0])]), 0.026));
   return { g, hjul };
+}
+/** Trär en rak gran på en böjd stam, med början `fran` meter upp. Snön ligger bara på det som vetter uppåt. */
+function bojd(g: G, stam: THREE.Curve<THREE.Vector3>, fran: number, vidd: number): G {
+  const p = g.attributes.position, n = g.attributes.normal, f = g.attributes.color, L = stam.getLength(), v = new V3(), m = new THREE.Matrix4(), upp = new V3(0, 1, 0), barr = new THREE.Color('#2b6f69'), mork = new THREE.Color('#1d5058');
+  for (let i = 0; i < p.count; i++) {
+    const s = (fran + p.getY(i)) / L, u = Math.max(0.02, Math.min(1, s)), t = stam.getTangentAt(u), sida = new V3().crossVectors(t, upp).normalize();
+    m.makeBasis(sida, t, new V3().crossVectors(sida, t).normalize());
+    // Granens egen stam göms i den böjda.
+    const k = f.getX(i) > f.getZ(i) * 1.2 ? vidd * 0.4 : vidd;
+    v.set(p.getX(i) * k, 0, p.getZ(i) * k).applyMatrix4(m).add(stam.getPointAt(u)).addScaledVector(t, (s - u) * L);
+    p.setXYZ(i, v.x, v.y, v.z);
+    v.fromBufferAttribute(n, i).applyMatrix4(m).normalize();
+    n.setXYZ(i, v.x, v.y, v.z);
+  }
+  for (let i = 0; i < p.count; i += 3) {
+    const ner = (n.getY(i) + n.getY(i + 1) + n.getY(i + 2)) / 3;
+    if (f.getX(i) > 0.5 && ner < 0.12) for (let k = 0; k < 3; k++) (ner < -0.35 ? mork : barr).toArray(f.array, (i + k) * 3);
+  }
+  return g;
 }
 /** En form av is med snö ovanpå. */
 export const isform = (klot: Klot[], box: [P3, P3], s = 0.15): G => isnat(klotfalt(klot), box, s);
@@ -144,19 +163,10 @@ export class Repvy {
     const [kx, kz] = KROKAR.rep2, krok = isen(isform(kedja([[kx, T - 0.6, kz, 0.86], [kx - 0.3, T + 1.4, kz + 0.1, 0.6], [kx + 0.2, 13.4, kz + 1, 0.5], [kx + 1.3, 14.4, -72.6, 0.42], [0.4, 14.3, -71.2, 0.34], [0.95, 13.72, -70.75, 0.26]], 0.4), [[-4.2, T - 0.8, -77], [2, 15.4, -70]], 0.14));
     vy.lagg(krok, 0, 0, 0);
     Object.assign(vy.bitar.at(-1)!, { z: -73, d: 8 });
-    // Granen har blåst nästan omkull och hänger ut över kanten.
-    const [gx, gz] = KROKAR.rep3, fot = new V3(gx, T - 0.3, gz), topp = new V3(8.0, 13.35, -70.9), stam = new THREE.CatmullRomCurve3([fot, new V3(gx - 0.05, T + 0.8, gz + 0.5), new V3(9.2, 12.4, -74.2), new V3(8.35, 13.05, -71.9), topp]);
-    const del: G[] = [farga(new THREE.TubeGeometry(stam, 18, 0.17, 9), (_x, y) => (Math.sin(y * 9) > 0.7 ? '#5a3b33' : '#7d5340'))];
-    for (let i = 0; i < 7; i++) {
-      const f = 0.3 + i * 0.105, p = stam.getPoint(f), r = 1.05 - i * 0.1;
-      // Grenarna hänger rakt ner och har snö ovanpå.
-      for (const s of [-1, 1]) {
-        const vrid = s * (0.9 + i * 0.05), gren = svarva([[0.001, 0.1], [0.16 * r, 0.05], [0.34 * r, -0.3 * r], [0.24 * r, -0.72 * r], [0.05, -1.02 * r], [0.001, -1.05 * r]], '#2c6c66', 10);
-        if (i < 6) del.push(farga(pa(gren, p.x + s * 0.3 * r, p.y - 0.02, p.z + 0.1, [0.15, 0, vrid * 0.55]), (_x, y) => (y < p.y - 0.55 ? '#3f9683' : '#24595b')));
-        del.push(pa(boll(0.3 * r, '#ffffff', 12), p.x + s * 0.24 * r, p.y + 0.14, p.z + 0.06, [0, 0, s * 0.35], [1.25, 0.5, 1.05]));
-      }
-    }
-    kall.lagg(gz + 2, ...del.map((q) => (q.index ? q.toNonIndexed() : q).deleteAttribute('uv')), pa(driva(1.2, 0.5, 1, 5), gx, T, gz), pa(klump(0.6, 0.5, 0.5, 8), gx + 0.9, T, gz - 0.3));
+    // Granen har blåst nästan omkull. Den växer vid sidan av, lutar ut över kanten och ser ut som alla andra granar.
+    const [gx, gz] = KROKAR.rep3, stam = new THREE.CatmullRomCurve3([new V3(gx, T - 0.4, gz), new V3(gx + 0.1, T + 0.7, gz + 0.1), new V3(gx - 0.85, T + 1.8, gz + 0.45), new V3(10.2, 12.8, -72.4), new V3(8.2, 13.02, -71.6), new V3(7.3, 13.45, -71.25)]), L = stam.getLength();
+    const bark = farga(new THREE.TubeGeometry(stam, 22, 0.15, 9), (x, y, z) => (Math.sin(Math.hypot(x - gx, y - T, z - gz) * 7) > 0.72 ? '#5a3b33' : '#7d5340'));
+    kall.lagg(gz + 2, bojd(gran(4.9, 6, 4)[0], stam, L - 4.7, 0.74), bark.toNonIndexed().deleteAttribute('uv'), pa(driva(1.3, 0.5, 1.1, 5), gx, T, gz), pa(klump(0.6, 0.5, 0.5, 8), gx + 0.7, T + 0.1, gz - 1));
     // Mjuka drivor i botten av klyftorna, där den som missar landar.
     for (const [x, z, b, h, d, n] of [[1.4, -25.2, 2.6, 0.24, 2, 1], [-0.6, -29.8, 2, 0.3, 1.6, 2], [3.2, -20.4, 1.7, 0.26, 1.3, 3], [2.2, -70.6, 2.2, 0.22, 1.8, 4], [10.4, -66, 2, 0.4, 1.7, 5], [-11.5, -31.4, 1.8, 0.5, 1.3, 6]]) kall.lagg(z, pa(driva(b, h, d, n + 20), x, 0, z));
   }

@@ -18,7 +18,7 @@ export const storm = { value: 0 };
 const VIKER = 'uniform vec4 hund;float bakom(float z,float y){float b=hund.w*smoothstep(hund.z-3.6,hund.z+.5,z)*(1.-.35*smoothstep(3.,10.,z-hund.z))*(1.-smoothstep(1.5,3.4,y-hund.y));return b*b;}';
 const uniformer = { tid: tiden, kraft: storm, hund: { value: new THREE.Vector4(0, 0, 0, 0) }, df: dimma.farg, dn: dimma.nara, dl: dimma.langt };
 
-/** Vita streck som far med vinden. Vissa slår en kullerbytta på vägen, vänd mot kameran så att man ser hela slingan. */
+/** Vita streck som far med vinden. Vart och ett håller sig på sin sida om den stora, hela vägen. Vissa slår en kullerbytta bort från hunden, vänd mot kameran så att man ser hela slingan. */
 function strecken(y0: number, [fran, till]: [number, number], antal = 30, delar = 34): THREE.Mesh {
   const led: number[] = [], fro: number[] = [], I: number[] = [];
   for (let n = 0; n < antal; n++) {
@@ -33,7 +33,8 @@ function strecken(y0: number, [fran, till]: [number, number], antal = 30, delar 
     vertexShader: `attribute vec4 fro;attribute vec2 led;uniform float tid,kraft;varying vec2 vL;varying float vA,vZ;${VIKER}
 vec3 vag(float s){float sl=step(.42,fro.w),a0=.3+.28*fro.z,k=clamp((s-a0)/.19,0.,1.),a=k*6.2832*sl,r=.36+.36*fro.y,f=(s-sl*k*.14)/(1.-sl*.14);
 vec3 p=vec3((fro.x-.5)*27.+sin(s*6.+fro.z*30.)*.45,${y0.toFixed(2)}+.3+sl*.4+2.3*fro.y*fro.y+sin(s*8.+fro.w*30.)*.14,mix(${fran.toFixed(1)},${till.toFixed(1)},f));
-p+=vec3((fro.x<.5?1.:-1.)*(1.-cos(a)),-.62*sin(a),.78*sin(a))*r;float d=p.x-hund.x;p.x=hund.x+(d<0.?-1.:1.)*sqrt(d*d+1.9*bakom(p.z,p.y));return p;}
+float sida=(fro.x-.5)*27.<hund.x?-1.:1.,u=max((p.x-hund.x)*sida,0.);p.x+=sida*(sqrt(u*u+2.2*bakom(p.z,p.y))-u);
+p+=vec3(sida*(1.-cos(a)),-.62*sin(a),.78*sin(a))*r;return p;}
 void main(){float t=fract(tid/(1.3+fro.w*.8+fro.z*.4)+fro.z*7.+fro.x*3.),l=.3,s=t*(1.+l)-led.x*l;vec4 m=viewMatrix*vec4(vag(s),1.),n=viewMatrix*vec4(vag(s+.005),1.);
 vec2 d=normalize(n.xy-m.xy+vec2(1e-5,0.));m.xy+=vec2(-d.y,d.x)*led.y*.085*pow(max(0.,sin(3.1416*led.x)),.55);
 vL=led;vZ=-m.z;vA=kraft*smoothstep(0.,.1,s)*(1.-smoothstep(.84,1.,s))*(.55+.45*fro.z);gl_Position=projectionMatrix*m;}`,

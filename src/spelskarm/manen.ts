@@ -229,7 +229,7 @@ const handelse: NonNullable<Kapitelvy['handelse']> = (vy, h, liten) => {
 };
 
 export const manvyn: Kapitelvy = {
-  egenLuft: true, forbered: true, slutEfter: 8.4, bygg, block, kamera, rita, musik, handelse,
+  egenLuft: true, slutEfter: 8.4, bygg, block, kamera, rita, musik, handelse,
   sak: () => ({ form: muggen, vrid: 0.5 }),
   ylring: (v) => ['fore', 'doft'].includes((v.egna as Rymd).doften.lage),
 };

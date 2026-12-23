@@ -78,6 +78,9 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Skall och klibb når lika långt: `INST.forma.radie`. Vågen på marken visar exakt den räckvidden.
 - Hundarna går upp på allt som är högst 0,3 m per steg. Ge det som syns en kropp i `varld.ts`, annars springer de rakt igenom.
 - Dimman (`INST.dimma`) styr också vad som ritas. Håll varje bild under 200 ritanrop och 800 000 trianglar. Långa saker som står still läggs med `remsa()` i `former.ts`, som bara ritar biten som syns. Bilden slutar en bit framför kameran (`nederkant` i `varldsvy.ts`), men skuggor ritas även därifrån. Lågt och smått får `utanSkugga()`. Flera delar kan dela på en kontur: ge varje del sin tjocklek med `kantad()` och slå ihop dem med `ihop()`. Många likadana saker blir en `InstancedMesh`.
+- Grafikkortet gör i ordning ett material första gången det ritas, och då stannar bilden till. Därför ritar `varmUpp` (`varmt.ts`) ett osynligt prov av allt i en ny värld eller scen i den första bilden, bakom ljuset. Det hjälper bara för det som finns då: skapa inget material senare, och ge en `InstancedMesh` som ska ha färger en färg redan när den byggs.
+- Bredden och färgen på en `kontur()` är värden utifrån, så att alla konturer delar på ett program. Baka aldrig in tal i en skuggare i onödan.
+- En värld eller scen som är slut lämnar tillbaka sitt minne med `slapp()` i `former.ts`.
 - Block kan vridas (`vrid` i `Block`). Fråga `kanterna(block)` efter ytterkanterna, räkna dem aldrig själv.
 - `tester/oppning.test.ts` mäter att husse, matte och barnet inte skär i dörren, hundarna eller varandra. Kör den när scenen ändras.
 - Öppningen slutar i en kameraåkning utan klipp: `Vy.rita` ritar trädgården först och hallen ovanpå, så att den syns genom luckan. `Varldsvy.gard` är gräsmattan bakom starten och syns bara då. Ändras startplatsen måste `PLATS` i `oppning.ts` ses över.
@@ -113,7 +116,6 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - `skogskamera.ts` filmar när hon vaknar och flyger. Dimman lättar med hennes vingslag (`dimlatt`), så att ravinen växer fram mjukt. Då är bilden som tyngst, runt 790 000 trianglar: mät där om något läggs till.
 - Scenen dit börjar vid den delade pumpan i `skogsresan.ts` och byter till kapitlets egen värld i mörkret bakom en stam. Resten är `skogsankomst.ts`, där svamparna tänds en efter en (`ljusfront`).
 - Himlen är dyrast av allt i bilden. Därför ritas den efter allt som är tätt (`renderOrder` 5), så att bara det som syns av den målas.
-- `varmUpp` i `skogsvy.ts` ritar ett osynligt prov av varje material när skogen är ny, så att bilden inte stannar till mitt i spelet. Det hjälper bara för det som finns redan när världen byggs, så skapa inget material senare.
 - Kör `tester/bokskogen*.test.ts` när banan eller reglerna ändras och `tester/skogsresan.test.ts` när scenen eller starten ändras.
 
 ## Korallrevet (kapitel 4)
@@ -134,7 +136,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Hundarna är ofta på olika platser och hjälper varandra på avstånd. Båda ska synas i samma bild, och det den ena gör ska synas direkt hos den andra.
 - `src/regler/fabriken.ts` håller ihop reglerna. Varje maskin är en egen del: `banden.ts`, `kontrollrum.ts` (klon, pressen och spritsen), `degrummet.ts` (kexet, flotten och degen), `snodden.ts`, `degmaskinen.ts` och `fabriksfynd.ts` (guldbenen, hyssen och lastporten). Tiderna ligger i `INST.fabrik` och platserna i `data` i banan. Bilden läser samma data, så flytta aldrig något bara i bilden.
 - `passager` i banan är alla band och broar. Därifrån får datorns hund och tassarna på marken sin väg (`vag` i `tillagg.ts`). `finns` gömmer godis och ben som är inlåsta, `skjuts` bär hunden som ett band gör, och `nara` på ett moment låter datorns hund börja fast spelaren är långt borta.
-- Bilden börjar i `fabrikvy.ts` och formerna ligger i `fabriksform.ts`. `Skara` ritar många likadana saker i ett anrop. En svarvad form skrivs nerifrån och upp längs utsidan, annars blir den svart. `forbered` i `kapitelvy.ts` gör i ordning alla material redan när kapitlet byggs, så att bilden inte stannar till när något nytt syns.
+- Bilden börjar i `fabrikvy.ts` och formerna ligger i `fabriksform.ts`. `Skara` ritar många likadana saker i ett anrop. En svarvad form skrivs nerifrån och upp längs utsidan, annars blir den svart.
 - Varje händelse `fabrik:…` har en rad i `LJUD` i `fabriksljud.ts`, det testas. Det som går runt ligger i `slingor` i samma fil. `plats` på en scen ger den en annan bakgrund än kapitlets.
 - Lamporna på degmaskinens mössa tänds en i taget när armarna sitter fast. Bakom maskinen skymmer mössan golvet, därför ligger jättegodiset (`fastnat`) där.
 - Från sista skålen går dagen mot kväll (`fabriksskymning.ts`). Lastkajens mintgröna golv, den röda kanten och snön utanför är platsen där nästa scen börjar.

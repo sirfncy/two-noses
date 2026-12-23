@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Karaktar } from '../karaktarer';
 import type { Varld } from '../regler/varld';
 import { notform } from './ankomst';
-import { angsblomma, boll, BRUS, farga, glsl, ihop, malat, malatMaterial, pa, sak, slump, stra, tiden, utanSkugga } from './former';
+import { angsblomma, boll, BRUS, farga, glsl, ihop, malat, malatMaterial, pa, sak, slapp, slump, stra, tiden, utanSkugga } from './former';
 import { figur, Rorelse } from './hund';
 import { spela } from './inspelat';
 import { akning, blanda, blanda3, klam, mellan, mjuk, type Nyckel, type P3 } from './kameravag';
@@ -427,7 +427,7 @@ export class Skogsresan implements Resa {
   }
   stang() {
     this.fram?.stang();
-    this.scen.traverse((o) => o instanceof THREE.Mesh && o.geometry.dispose());
+    slapp(this.scen);
     this.rok.m.dispose();
   }
 }

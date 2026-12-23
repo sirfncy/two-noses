@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Karaktar } from '../karaktarer';
 import type { Varld } from '../regler/varld';
-import { slump, tiden } from './former';
+import { slapp, slump, tiden } from './former';
 import { Fabriksankomst } from './fabriksankomst';
 import { ettBand } from './fabriksband';
 import { Doftband } from './fabriksdoft';
@@ -382,7 +382,7 @@ export class Fabriksresan implements Resa {
   stang() {
     ljud.motor(0, 0);
     this.fram?.stang();
-    this.scen.traverse((o) => o instanceof THREE.Mesh && o.geometry.dispose());
+    slapp(this.scen);
     this.rok.m.dispose();
   }
 }

@@ -3,9 +3,10 @@ import { INST } from '../installningar';
 import type { Fjallet } from '../regler/fjallet';
 import { SNO } from './fjallfarg';
 import { istapp } from './fjallvaxt';
-import { boll, BRUS, dimma, glsl, ihop, malat, pa, sak } from './former';
+import { boll, BRUS, dimma, glsl, ihop, malat, pa } from './former';
 import type { Hund } from './hund';
 import { isen } from './repvy';
+import { avsno } from './snovy';
 import type { Varldsvy } from './varldsvy';
 
 const V3 = THREE.Vector3, Q = new THREE.Quaternion(), P = Math.PI;
@@ -320,7 +321,7 @@ export class Fjallhundar {
       const g = (hund.f.huvud.children[0] as THREE.Mesh).geometry;
       g.computeBoundingBox();
       const topp = g.boundingBox!.max.y - 0.06, z = (g.boundingBox!.max.z + g.boundingBox!.min.z) * 0.4;
-      q.mossa = sak(ihop([pa(boll(0.24, '#ffffff', 16), 0, topp, z, [0, 0, 0], [1.25, 0.6, 1.1]), pa(boll(0.13, SNO.mellan, 12), 0.16, topp - 0.04, z - 0.06, [0, 0, 0], [1.1, 0.7, 1]), pa(boll(0.1, '#ffffff', 10), -0.06, topp + 0.15, z)]), 0.03);
+      q.mossa = avsno(ihop([pa(boll(0.24, '#ffffff', 16), 0, topp, z, [0, 0, 0], [1.25, 0.6, 1.1]), pa(boll(0.13, SNO.mellan, 12), 0.16, topp - 0.04, z - 0.06, [0, 0, 0], [1.1, 0.7, 1]), pa(boll(0.1, '#ffffff', 10), -0.06, topp + 0.15, z)]), 0.03);
       hund.f.huvud.add(q.mossa);
     }
     const fore = q.sno;

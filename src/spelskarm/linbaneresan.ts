@@ -7,7 +7,7 @@ import { himlen, himmel, molnhav } from './fjallhimmel';
 import { type Ljus, mellanljus, NATT, sattLjus, SKYMNING } from './fjalljus';
 import { isklang, klart, pomf, skenklang } from './fjallljud';
 import { molntussar } from './fjallmoln';
-import { ror, sak, slump, tiden, utanSkugga } from './former';
+import { ror, sak, slapp, slump, tiden, utanSkugga } from './former';
 import { figur, Rorelse } from './hund';
 import { runt, spela } from './inspelat';
 import { akning, blanda, blanda3, klam, mellan, mjuk, type Nyckel, type P3 } from './kameravag';
@@ -383,6 +383,6 @@ export class Linbaneresan implements Resa {
     imma.forEach((q) => q.set(0, 0, 0, 0));
     himmel.utslag.value.set(0, 9);
     himmel.dolj.value = 0;
-    this.scen.traverse((o) => o instanceof THREE.Mesh && o.geometry.dispose());
+    slapp(this.scen);
   }
 }

@@ -287,6 +287,7 @@ async function startaOppning() {
   await tackMedLjus('oppning');
   // Trädgården ska vara ny redan nu: den syns genom luckan i slutet av öppningen.
   if (sparat || bana !== KAPITEL[0]) await bytVarld(KAPITEL[0], null);
+  vy.rita(varld, fore, 1, sist / 1000, 0);
   oppning = new Oppning(HUNDAR);
   oppning.steg(0, innerWidth, innerHeight);
   vy.ritaScen(oppning);
@@ -446,8 +447,7 @@ function varv(t: number) {
   if (!provyta) {
     // Inne i hallen hörs musiken dovt, och den slår ut i full styrka när kameran flyger genom luckan. Den sänks när resan börjar och tar fart igen när traktorn gör det.
     const inne = lage === 'oppning' && !oppning?.flyger;
-    const kapitlet = KAPITELVYER[varld.bana.miljo];
-    ljud.musik(!framme ? STARTMUSIK : inne ? 0.6 : paus ? 0.3 : resa && !resa.kor ? resa.musik ?? 0.3 : kapitlet?.musik?.(varld) ?? 1, framme && (inne || (kapitlet?.musikton?.(vy) ?? 0)));
+    ljud.musik(!framme ? STARTMUSIK : inne ? 0.6 : paus ? 0.3 : resa && !resa.kor ? resa.musik ?? 0.3 : KAPITELVYER[varld.bana.miljo]?.musik?.(varld) ?? 1, framme && (inne || (KAPITELVYER[varld.bana.miljo]?.musikton?.(vy) ?? 0)));
     ljud.miljo(bana.miljo, framme && !inne && !paus && !laddar, resa?.plats);
   }
 

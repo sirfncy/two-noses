@@ -180,9 +180,14 @@ export class Isvy {
   /** Proppen flyger ur som korken ur en flaska, i tusen bitar. */
   private pang([x, y, z]: P3) {
     const { rok, klumpar, vy } = this;
-    for (let k = 0; k < 46; k++) {
-      const v = (slump(k, 1) - 0.5) * 2.1, l = 3 + slump(k, 2) * 9.5, stor = k < 14;
-      klumpar.kasta([x + (slump(k, 3) - 0.5) * 3, y + (slump(k, 4) - 0.4) * 2.6, z + 0.6], [x + Math.sin(v) * l, y - 1.55, z + 1 + Math.cos(v) * l], 1.2 + slump(k, 5) * 2.6, 0.6 + slump(k, 6) * 0.55, stor ? 0.34 + slump(k, 7) * 0.3 : 0.1 + slump(k, 7) * 0.14, 0, true);
+    // De stora bitarna ligger först precis där proppen var och far utåt därifrån.
+    for (let k = 0; k < 15; k++) {
+      const r = 1.42 * Math.sqrt((k + 0.4) / 15), a = k * 2.4, dx = Math.cos(a) * r, v = dx * 0.6 + (slump(k, 1) - 0.5) * 0.5, l = 3 + slump(k, 2) * 8;
+      klumpar.kasta([x + dx, y + 0.1 + Math.sin(a) * r * 0.9, z + 0.75 - r * 0.3], [x + Math.sin(v) * l, y - 1.55, z + 1 + Math.cos(v) * l], 1 + Math.sin(a) * 0.5 + slump(k, 5) * 2.2, 0.65 + slump(k, 6) * 0.5, 0.5 + slump(k, 7) * 0.18, 0, true, undefined, true);
+    }
+    for (let k = 15; k < 46; k++) {
+      const v = (slump(k, 1) - 0.5) * 2.1, l = 3 + slump(k, 2) * 9.5;
+      klumpar.kasta([x + (slump(k, 3) - 0.5) * 3, y + (slump(k, 4) - 0.4) * 2.6, z + 0.6], [x + Math.sin(v) * l, y - 1.55, z + 1 + Math.cos(v) * l], 1.2 + slump(k, 5) * 2.6, 0.6 + slump(k, 6) * 0.55, 0.1 + slump(k, 7) * 0.14, 0, true);
     }
     for (let k = 0; k < 26; k++) { const v = (slump(k, 8) - 0.5) * 2.2, s = 3 + slump(k, 9) * 7; rok.puff([x + (slump(k, 10) - 0.5) * 2.6, y - 0.8 + slump(k, 11) * 2, z + 0.4], [Math.sin(v) * s, 0.6 + slump(k, 12) * 2, Math.cos(v) * s], 0.55 + slump(k, 13) * 0.5, 0.9 + slump(k, 14) * 0.7, 0.8, 2.4); }
     vy.puff(x, y, z + 1, '#ffffff', 40, 9);
