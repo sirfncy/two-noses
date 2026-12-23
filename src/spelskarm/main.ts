@@ -18,6 +18,7 @@ import { spelaHandelse } from './handelseljud';
 import { Linbaneresan } from './linbaneresan';
 import { ljud } from './ljud';
 import { loggahundar } from './logga';
+import { Raketresan } from './manresa';
 import { Oppning } from './oppning';
 import { Resan } from './resan';
 import { Skogsresan } from './skogsresan';
@@ -144,6 +145,7 @@ const RESOR: Record<string, new (k: typeof HUNDAR, varld: Varld, vy: Vy) => Resa
   'Kapitel 4': Dyket,
   'Kapitel 5': Fabriksresan,
   'Kapitel 6': Linbaneresan,
+  'Kapitel 7': Raketresan,
 };
 type Lage = 'start' | 'oppning' | 'spel' | 'resa';
 let lage: Lage = provyta ? 'spel' : 'start';
@@ -377,8 +379,7 @@ function handelser() {
   let ska = false;
   for (const h of varld.handelser.splice(0)) {
     const liten = h.hund !== undefined && HUNDAR[h.hund].storlek === 'liten';
-    spelaHandelse(h, liten, (h.x - (varld.hundar[0].x + varld.hundar[1].x) / 2) / 12);
-    KAPITELVYER[varld.bana.miljo]?.handelse?.(vy, h, liten);
+    if (!KAPITELVYER[varld.bana.miljo]?.handelse?.(vy, h, liten)) spelaHandelse(h, liten, (h.x - (varld.hundar[0].x + varld.hundar[1].x) / 2) / 12);
     const m = KAPITELVYER[varld.bana.miljo]?.moln?.[h.typ] ?? MOLN[h.typ];
     if (m) vy.varld?.puff(h.x, h.y + 0.4, h.z, ...m);
     if (h.typ === 'skal') {
@@ -399,7 +400,7 @@ function handelser() {
     if (h.typ === 'yl') {
       vy.yla();
       if (varld.bana.vissling) ljud.vissling(1.6, varld.bana.vissling);
-      resaOm = varld.bana.vissling ? 3.4 : 2.4;
+      resaOm = KAPITELVYER[varld.bana.miljo]?.slutEfter ?? (varld.bana.vissling ? 3.4 : 2.4);
     }
   }
   if (ska && lage === 'spel' && !provyta) spara((sparat = varld.sparning()));
@@ -445,7 +446,7 @@ function varv(t: number) {
   if (!provyta) {
     // Inne i hallen hörs musiken dovt, och den slår ut i full styrka när kameran flyger genom luckan. Den sänks när resan börjar och tar fart igen när traktorn gör det.
     const inne = lage === 'oppning' && !oppning?.flyger;
-    ljud.musik(!framme ? STARTMUSIK : inne ? 0.6 : paus || (resa && !resa.kor) ? 0.3 : 1, framme && (inne || (KAPITELVYER[varld.bana.miljo]?.musikton?.(vy) ?? 0)));
+    ljud.musik(!framme ? STARTMUSIK : inne ? 0.6 : paus ? 0.3 : resa && !resa.kor ? resa.musik ?? 0.3 : KAPITELVYER[varld.bana.miljo]?.musik?.(varld) ?? 1, framme && (inne || (KAPITELVYER[varld.bana.miljo]?.musikton?.(vy) ?? 0)));
     ljud.miljo(bana.miljo, framme && !inne && !paus && !laddar, resa?.plats);
   }
 

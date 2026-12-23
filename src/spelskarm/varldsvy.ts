@@ -775,7 +775,7 @@ gl_FragColor=vec4(f,1.);
         g.position.y = y + hopp * 0.9 + (this.v.sakHittad ? 0 : Math.max(0, Math.sin(t * 2.4)) * 0.16);
         g.rotation.set(this.v.sakHittad ? 0 : Math.max(0, Math.sin(t * 2.4)) * 0.07, vrid + Math.sin(t * 1.1) * 0.03 + hopp * 0.4, 0);
         // Den trycks ihop i takt med ringarna.
-        const visa = gladje > 0.7 && !this.v.klar, s = visa ? pulsen(t) * 0.09 : 0;
+        const visa = gladje > 0.7 && !this.v.klar && KAPITELVYER[this.v.bana.miljo]?.ylring?.(this.v) !== false, s = visa ? pulsen(t) * 0.09 : 0;
         g.scale.set(1.35 * (1 + s), 1.35 * (1 - s * 2.4), 1.35 * (1 + s));
         for (const r of ringar) {
           const antal = this.v.hundar[r.hund].antalFormaga;

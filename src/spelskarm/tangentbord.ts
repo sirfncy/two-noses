@@ -45,8 +45,8 @@ export class Tangentbord {
 
   las(hund: HundNr): Styrning {
     if (hund !== TANGENTHUND) return STILLA;
-    const [upp, ner, v, h, , f] = TANGENTER.map((k) => (this.nere.has(k) ? 1 : 0));
-    const s = { x: h - v, z: ner - upp, ...this.tryck, hallerFormaga: f === 1 };
+    const [upp, ner, v, h, hopp, f] = TANGENTER.map((k) => (this.nere.has(k) ? 1 : 0));
+    const s = { x: h - v, z: ner - upp, ...this.tryck, hallerFormaga: f === 1, hallerHopp: hopp === 1 };
     this.tryck = { hopp: 0, formaga: 0 };
     return s;
   }

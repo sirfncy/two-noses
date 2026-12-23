@@ -5,6 +5,7 @@ import { fabrikvy } from './fabrikvy';
 import { fjallvy } from './fjallvy';
 import { havsvy } from './havsvy';
 import type { Hund } from './hund';
+import { manvyn } from './manen';
 import { skogsvyn } from './skogsvy';
 import type { Underlag } from './underlag';
 import type { Pensel, Varldsvy } from './varldsvy';
@@ -24,14 +25,20 @@ export interface Kapitelvy {
   forbered?: boolean;
   /** Vad hunden går på, när kapitlet vet bättre än blocken. null: som vanligt. */
   underlag?(v: Varld, i: number): Underlag | null;
-  /** Något hände i reglerna: ljud, moln och stötar. Gäller både kapitlets egna händelser och de vanliga. */
-  handelse?(vy: Vy, h: Handelse, liten: boolean): void;
+  /** Något hände i reglerna: ljud, moln och stötar. Gäller både kapitlets egna händelser och de vanliga. Sant när kapitlet har ett eget ljud i stället för det vanliga. */
+  handelse?(vy: Vy, h: Handelse, liten: boolean): boolean | void;
   /** Egna moln när något händer, där marken har en annan färg: färg, antal och fart. Det som saknas blir som vanligt. */
   moln?: Partial<Record<string, [string, number, number]>>;
   /** Saken som hundarna hittar sist i kapitlet, och åt vilket håll den är vänd. Den står med mitten i origo, på marken. */
   sak?(): { form: THREE.Object3D; vrid: number };
+  /** Ringarna runt saken, som säger att hundarna ska yla. Falskt gömmer dem en stund. */
+  ylring?(v: Varld): boolean;
+  /** Sekunder från det sista ylet tills slutskylten kommer, när kapitlet har mer att visa först. */
+  slutEfter?: number;
   /** Vart bilden tittar och hur långt bort, när kapitlet vill något annat än att följa hundarna. Det som saknas blir som vanligt. */
-  kamera?(v: Varld): { x?: number; y?: number; z?: number; bort?: number; titt?: number } | null;
+  kamera?(v: Varld): { x?: number; y?: number; z?: number; bort?: number; titt?: number; /** Hur högt över hundarna kameran står, räknat i avståndet till dem. 0,68 är som vanligt. */ hojd?: number } | null;
+  /** Hur stark musiken är just nu, från 0 till 1. */
+  musik?(v: Varld): number;
   /** Varje bild, när hundarna och kameran står på sin plats. Här kan kapitlet ge hundarna något på sig och ändra ljuset och diset. */
   rita?(vy: Varldsvy, bild: Bilden, t: number, dt: number): void;
   /** Hur ljus musiken får vara just nu, i Hz. 0 är som vanligt. Under vatten låter den dovt. */
@@ -46,4 +53,5 @@ export const KAPITELVYER: Partial<Record<Bana['miljo'], Kapitelvy>> = {
   hav: havsvy,
   fabrik: fabrikvy,
   fjall: fjallvy,
+  rymd: manvyn,
 };

@@ -9,14 +9,16 @@ export interface Styrning {
   hopp: number;
   formaga: number;
   hallerFormaga: boolean;
+  /** Hoppknappen hålls nere. */
+  hallerHopp?: boolean;
 }
 export const STILLA: Styrning = { x: 0, z: 0, hopp: 0, formaga: 0, hallerFormaga: false };
 
 /**
- * Hela läget skickas varje gång: session, löpnummer, spak, antal tryck, om förmågan hålls in och svarstid.
+ * Hela läget skickas varje gång: session, löpnummer, spak, antal tryck, vilka knappar som hålls in (1 är handlingsknappen, 2 är hopp och 3 är båda) och svarstid.
  * Trycken räknas, så ett tappat paket kan aldrig tappa ett tryck.
  */
-export type StyrPaket = [session: string, nr: number, x: number, z: number, hopp: number, formaga: number, haller: 0 | 1, svarstid: number];
+export type StyrPaket = [session: string, nr: number, x: number, z: number, hopp: number, formaga: number, haller: number, svarstid: number];
 
 const klam = (v: number) => Math.max(-1, Math.min(1, v));
 
@@ -31,7 +33,7 @@ export class StyrMottagare {
   private nr = 0;
   private x = 0;
   private z = 0;
-  private haller = false;
+  private haller = 0;
   private hopp = 0;
   private formaga = 0;
   private lastHopp = 0;
@@ -43,7 +45,7 @@ export class StyrMottagare {
     if (session === this.session) return;
     this.session = session;
     this.nr = this.hopp = this.formaga = this.lastHopp = this.lastFormaga = this.x = this.z = this.tappade = 0;
-    this.haller = false;
+    this.haller = 0;
     this.senast = -Infinity;
   }
 
@@ -56,7 +58,7 @@ export class StyrMottagare {
     this.z = klam(z);
     this.hopp = Math.max(this.hopp, hopp);
     this.formaga = Math.max(this.formaga, formaga);
-    this.haller = haller === 1;
+    this.haller = haller;
     this.svarstid = svarstid;
     this.senast = nu;
     return true;
@@ -74,7 +76,8 @@ export class StyrMottagare {
       z: tyst ? 0 : this.z,
       hopp: this.hopp - this.lastHopp,
       formaga: this.formaga - this.lastFormaga,
-      hallerFormaga: !tyst && this.haller,
+      hallerFormaga: !tyst && (this.haller & 1) > 0,
+      hallerHopp: !tyst && (this.haller & 2) > 0,
     };
     this.lastHopp = this.hopp;
     this.lastFormaga = this.formaga;
@@ -85,5 +88,5 @@ export class StyrMottagare {
 /** Slår ihop telefon och tangentbord. Den som gör störst utslag styr. */
 export function slaIhop(a: Styrning, b: Styrning): Styrning {
   const s = Math.hypot(b.x, b.z) > Math.hypot(a.x, a.z) ? b : a;
-  return { x: s.x, z: s.z, hopp: a.hopp + b.hopp, formaga: a.formaga + b.formaga, hallerFormaga: a.hallerFormaga || b.hallerFormaga };
+  return { x: s.x, z: s.z, hopp: a.hopp + b.hopp, formaga: a.formaga + b.formaga, hallerFormaga: a.hallerFormaga || b.hallerFormaga, hallerHopp: a.hallerHopp || b.hallerHopp };
 }

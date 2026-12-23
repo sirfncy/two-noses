@@ -46,6 +46,8 @@ export interface Resa extends Scenbild {
   readonly slut: boolean;
   /** Då tar musiken fart igen. */
   readonly kor: boolean;
+  /** Hur starkt musiken spelar innan dess. Annars 0,3. */
+  readonly musik?: number;
   /** Platsen som hörs i bakgrunden, om det är en annan än kapitlets: en rad i `BAKGRUND` i `ljud.ts`. */
   readonly plats?: string;
   steg(dt: number, bredd: number, hojd: number): void;
@@ -123,6 +125,8 @@ export class Vy {
   }
   private gungar = 0;
   private titt = 0;
+  /** Hur högt kameran står, räknat i avståndet till hundarna. */
+  private hojd = 0.68;
   private fart = 0;
 
   /** Skylten för ett klart kapitel ligger mitt i bilden. Då lutar kameran uppåt, så att hundarna syns under den. */
@@ -268,13 +272,14 @@ export class Vy {
     const egen = KAPITELVYER[v.bana.miljo]?.kamera?.(v);
     if (egen) (mal.x = egen.x ?? mal.x), (mal.y = egen.y ?? mal.y), (mal.z = egen.z ?? mal.z), (bort = egen.bort ?? bort);
     this.titt += ((krocken ? 2.6 : egen?.titt ?? 0) - this.titt) * Math.min(1, dt * 2.4);
+    this.hojd += ((egen?.hojd ?? 0.68) - this.hojd) * (this.nyss ? 1 : Math.min(1, dt * 2.4));
     const avst = (12.5 + bort + Math.max(0, isar - 6) * 0.75) * smal, f = this.nyss ? 1 : Math.min(1, dt * (maskin ? 2.6 : 4));
     this.nyss = false;
     this.mitt.lerp(mal, f);
     this.avst += (avst - this.avst) * f * 0.7 + (f === 1 ? (avst - this.avst) * 0.3 : 0);
     const { x, y, z } = this.mitt, a = this.avst;
     this.kam.aspect = innerWidth / innerHeight;
-    this.kam.position.set(x * 0.85, y + a * (0.68 - luft * 0.42), z + a);
+    this.kam.position.set(x * 0.85, y + a * (this.hojd - luft * 0.42), z + a);
     if (this.glid < 1) {
       this.glid = Math.min(1, this.glid + dt / 2.4);
       const g = 1 - this.glid, nara = g * g * (3 - 2 * g);

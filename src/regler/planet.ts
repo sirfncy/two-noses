@@ -1,0 +1,308 @@
+import { INST } from '../installningar';
+import type { Rymd } from './rymd';
+import { klam, mjuk, vrid, type H, type P3 } from './rymdtal';
+import type { Styrning } from './styrning';
+import type { HundLage } from './varld';
+
+/**
+ * Den lilla planeten i genomskärning. Echo går på ovansidan och Kåda upp och ner på undersidan, med tassarna mot mitten.
+ * Tre tappar går rakt igenom den: det som trycks in hos den ena sticker upp hos den andra. Efter varje pussel svävar den en bit till.
+ * Vinklarna räknas från toppen och medurs i bilden.
+ */
+const { rymd: I, steg: DT } = INST, P = I.planet, PI = Math.PI;
+/** Så många sekunder syns den på väg upp, när hundarna har hoppat av. */
+const STEGEN = 3;
+export interface Planetdata {
+  id: string;
+  /** Lyktan som lockar fram den till kanten. */
+  lykta: string;
+  x: number;
+  y: number;
+  /** Där den väntar vid kanten, de tre pusslen och där hundarna kliver av. */
+  z: [number, number, number, number, number];
+  /** Tassarna i marken där var och en hoppar på, och platserna där de landar. */
+  pa: [[number, number], [number, number]];
+  av: [P3, P3];
+  /** Var de tre tapparna sitter på ovansidan. */
+  tappar: [lyft: number, mur: number, hjarta: number];
+  /** Lampan som Echos skall ska nå längs ytan. */
+  lampa: number;
+  /** Där var och en landar på den. */
+  start: [number, number];
+  /** Echos och Kådas knappar som vänder på planeten, så att baksidan syns. */
+  knappar: [number, number];
+}
+/** v är vinkeln, hojd hur långt från ytan tassarna är och fart hur fort hunden går längs ytan. */
+export interface Vandrare { v: number; hojd: number; upp: number; fart: number; hall: 1 | -1 }
+
+export class Planet {
+  /** Hur nära den har kommit, 0 till 1. Den väntar längre ut tills lyktan lyser. */
+  kom = 0;
+  readonly pa: [boolean, boolean] = [false, false];
+  readonly hund: [Vandrare, Vandrare];
+  /** På väg upp på planeten eller ner från den: varifrån, vart och hur långt den har kommit. */
+  readonly sprang: [{ fran: P3; v: number; av: boolean; f: number } | null, { fran: P3; v: number; av: boolean; f: number } | null] = [null, null];
+  /** 0 är vid kanten, 1–3 är pusslen, 4 är framme och 5 när båda har klivit av. */
+  nr = 0;
+  /** Resan till nästa plats, från 0 till 1. */
+  resa = 1;
+  /** Hur långt tapparna sticker ut upptill och nertill. */
+  readonly tapp: [upp: number, ner: number][] = [[0, 0], [0, 0], [0, 0]];
+  /** Sekunder sedan ett pussel löstes. */
+  tand = 9;
+  /** Skallet som springer längs ytan. */
+  ljus: { v: number; hall: 1 | -1; t: number } | null = null;
+  /** Hur länge planeten har vänt sig för att visa baksidan, eller 0. */
+  vander = 0;
+  private fri = 0;
+  private baksidan = false;
+  private tryckt = 0;
+  private vantat = 0;
+
+  constructor(private r: Rymd, readonly d: Planetdata) {
+    this.hund = [0, 1].map((i): Vandrare => ({ v: d.start[i], hojd: 0, upp: 0, fart: 0, hall: i === r.echo ? 1 : -1 })) as [Vandrare, Vandrare];
+    if (r.bygg.lost(d.id)) (this.nr = 5), (this.fri = STEGEN);
+    if (r.vakna.has(d.lykta)) this.kom = 1;
+    this.baksidan = r.v.ben.has(1);
+  }
+  get x() {
+    return this.d.x;
+  }
+  /** När de har hoppat av blir den lätt och stiger som en ballong. */
+  get y() {
+    return this.d.y + 2.3 * this.fri ** 2;
+  }
+  get borta() {
+    return this.fri >= STEGEN;
+  }
+  get z() {
+    const { z } = this.d, n = Math.min(4, this.nr);
+    if (!n && this.kom < 1) return z[0] - P.langt * (1 - mjuk(this.kom));
+    return n && this.resa < 1 ? z[n - 1] + (z[n] - z[n - 1]) * mjuk(this.resa) : z[n];
+  }
+  losta() {
+    return this.nr > 4 ? [this.d.id] : [];
+  }
+  /** Pusslet som gäller just nu, 0–2, eller -1 under resan. */
+  get pussel() {
+    return this.nr > 0 && this.nr < 4 && this.resa >= 1 ? this.nr - 1 : -1;
+  }
+  /** Tappens vinkel på hundens egen sida. */
+  tappvinkel(n: number, i: H) {
+    return this.d.tappar[n] + (i === this.r.echo ? 0 : PI);
+  }
+  private langs(a: number, b: number) {
+    return Math.abs(vrid(a, b)) * P.r;
+  }
+  /** Så högt är det under en hund: ytan, eller änden på en tapp. */
+  golv(i: H, v: number) {
+    const sida = i === this.r.echo ? 0 : 1;
+    return Math.max(0, ...this.tapp.map((q, n) => (this.langs(v, this.tappvinkel(n, i)) < P.stig ? q[sida] : 0)));
+  }
+  /** Står hunden på änden av en tapp? */
+  star(i: H, n: number) {
+    const q = this.hund[i];
+    return this.pa[i] && this.langs(q.v, this.tappvinkel(n, i)) < P.stig && q.hojd < this.tapp[n][i === this.r.echo ? 0 : 1] + 0.12;
+  }
+
+  handling(h: HundLage, i: H) {
+    const [x, z] = this.d.pa[i];
+    return this.nr === 0 && this.kom >= 1 && !this.pa[i] && !this.sprang[i] && Math.hypot(h.x - x, h.z - z) < 1.5 ? this.d.id : null;
+  }
+  gor(h: HundLage, i: H, id: string) {
+    if (id !== this.d.id) return false;
+    this.sprang[i] = { fran: [h.x, h.y, h.z], v: this.hund[i].v, av: false, f: 0 };
+    this.r.bygg.hand('rymd:kliver', h.x, h.y + 0.5, h.z, i);
+    return true;
+  }
+  /** Var tassarna är, på en viss höjd över ytan. */
+  punkt(v: number, hojd: number): P3 {
+    return [this.x + Math.sin(v) * (P.r + hojd), this.y + Math.cos(v) * (P.r + hojd), this.z];
+  }
+
+  styr(h: HundLage, i: H, s: Styrning): boolean {
+    const hopp = this.sprang[i], q = this.hund[i];
+    if (hopp) return this.hoppar(h, i, hopp), true;
+    if (!this.pa[i]) return false;
+    const { bygg } = this.r, last = this.vander > 0 || this.nr > 3, forr = h.antalFormaga;
+    bygg.knapp(i, last ? { ...s, formaga: 0, hallerFormaga: false } : s);
+    if (h.antalFormaga > forr && i === this.r.echo) this.skall(q);
+    const nara = this.pussel === 1 && this.langs(q.v, this.tappvinkel(1, i)) < 2.6;
+    h.fast = i === this.r.kada && h.hallerFormaga && nara ? 'tappen' : '';
+    if (h.hallerFormaga && !nara && this.r.v.vaxla[i]) bygg.slapp(i);
+    const still = last || !!h.fast;
+    // Spaken pekar alltid åt det håll hunden går i bilden, även för den som är upp och ner.
+    const vill = still ? 0 : klam(s.x * Math.cos(q.v) + s.z * Math.sin(q.v), -1, 1) * P.fart;
+    q.fart += klam(vill - q.fart, -60 * DT, 60 * DT);
+    if (Math.abs(vill) > 0.3) q.hall = vill > 0 ? 1 : -1;
+    const mitt = i === this.r.echo ? 0 : PI, ny = mitt + klam(vrid(mitt, q.v + (q.fart * DT) / P.r), -1.42, 1.42), fram = this.golv(i, ny), nu = this.golv(i, q.v);
+    if (fram > q.hojd + 0.3) {
+      q.fart = 0;
+      // På Liten tass hoppar hunden själv upp på det den når.
+      if (this.r.v.auto[i] && q.hojd <= nu + 0.01 && Math.abs(vill) > 1 && fram - nu < P.hopp - 0.08) this.hoppa(h, q);
+    } else q.v = ny;
+    if (s.hopp > 0 && !still && q.hojd <= nu + 0.01) this.hoppa(h, q);
+    const golv = this.golv(i, q.v), forut = q.hojd;
+    q.hojd += q.upp * DT;
+    q.upp -= ((8 * P.hopp) / P.hoppTid ** 2) * DT;
+    const mark = q.hojd <= golv + (forut <= golv + 0.35 && q.upp <= 0 ? 0.12 : 0);
+    if (mark) (q.hojd = golv), (q.upp = 0);
+    this.stall(h, i, !mark, golv);
+    // Den som drar har rumpan mot tappen.
+    const at = h.fast ? (vrid(this.tappvinkel(1, i), q.v) >= 0 ? 1 : -1) : q.hall;
+    h.vinkel += vrid(h.vinkel, at * (Math.abs(q.fart) > 0.5 || h.fast ? PI / 2 : 1.05)) * Math.min(1, DT * 11);
+    return true;
+  }
+  private hoppa(h: HundLage, q: Vandrare) {
+    q.upp = (4 * P.hopp) / P.hoppTid;
+    q.hojd += 0.02;
+    h.antalHopp++;
+  }
+  private stall(h: HundLage, i: H, luft: boolean, golv: number) {
+    const q = this.hund[i], [x, y, z] = this.punkt(q.v, q.hojd);
+    Object.assign(h, { x, y, z, lutar: -q.v, over: q.hojd - golv, vx: q.fart, vz: 0, vy: luft ? q.upp : 0, paMarken: !luft, ombord: '', knuffar: false });
+  }
+  /** Skuttet upp på planeten, eller ner från den. Den som ska till undersidan slår runt på vägen. */
+  private hoppar(h: HundLage, i: H, q: { fran: P3; v: number; av: boolean; f: number }) {
+    q.f = Math.min(1, q.f + DT / (q.av ? 1.25 : 1.15));
+    const f = mjuk(q.f), mal = q.av ? this.d.av[i] : this.punkt(q.v, 0), b = Math.sin(f * PI), under = i === this.r.kada ? 1 : 0;
+    // Den som ska till undersidan hoppar över kanten först och dyker sedan ner, så att den kommer underifrån. På vägen tillbaka tvärtom.
+    const dyk = Math.sin(f * 2 * PI) * (q.av ? -0.9 : 0.9), vand = q.av ? 1 - f : f, runt = -vrid(0, q.v) * vand;
+    Object.assign(h, {
+      x: q.fran[0] + (mal[0] - q.fran[0]) * f + b * (under ? 2.4 : 0), z: q.fran[2] + (mal[2] - q.fran[2]) * f, y: q.fran[1] + (mal[1] - q.fran[1]) * f + (under ? dyk : b * 2.2),
+      vx: 0, vz: 0, vy: (0.5 - q.f) * 5, paMarken: false, lutar: under && Math.abs(q.v) > 3 ? -PI * vand : runt, over: 0,
+    });
+    h.vinkel += vrid(h.vinkel, q.av ? PI : this.hund[i].hall * 1.05) * Math.min(1, DT * 6);
+    if (q.f < 1) return;
+    this.sprang[i] = null;
+    if (q.av) {
+      this.pa[i] = false;
+      Object.assign(h, { x: mal[0], y: mal[1], z: mal[2], paMarken: true, lutar: undefined, over: undefined, vy: 0 });
+      if (!this.pa.some(Boolean) && !this.sprang.some(Boolean)) this.nr = 5;
+      return;
+    }
+    this.pa[i] = true;
+    Object.assign(this.hund[i], { v: q.v, hojd: 0, upp: 0, fart: 0 });
+    this.r.bygg.hand('rymd:pa', ...this.punkt(q.v, 0), i);
+    if (this.pa.every(Boolean)) this.vidare();
+  }
+  private vidare() {
+    this.nr++;
+    this.resa = 0;
+    this.vantat = 0;
+    this.r.bygg.framsteg();
+    this.r.bygg.hand('rymd:svavar', this.x, this.y, this.z);
+  }
+  /** Skallet springer längs ytan tills det möter något. */
+  private skall(q: Vandrare) {
+    this.ljus = { v: q.v + (q.hall * 0.5) / P.r, hall: q.hall, t: 0 };
+  }
+
+  steg(styr: readonly [Styrning, Styrning]) {
+    void styr;
+    this.tand += DT;
+    if (this.nr > 4 || this.sprang.some((q) => q?.av)) this.fri = Math.min(STEGEN, this.fri + DT);
+    if (this.r.vakna.has(this.d.lykta)) this.kom = Math.min(1, this.kom + DT / P.lockas);
+    if (this.resa < 1) {
+      this.resa = Math.min(1, this.resa + DT / P.resa);
+      if (this.resa === 1 && this.nr === 4) this.klivAv();
+    }
+    const n = this.pussel, { echo, kada } = this.r;
+    this.vantat = n < 0 ? 0 : this.vantat + DT;
+    // Vad varje tapp vill just nu: hur långt den sticker ut upptill och nertill.
+    const e = this.star(echo, 2) && n === 2, k = this.star(kada, 2) && n === 2, tryck = n === 0 && this.star(echo, 0), dras = n === 1 && this.r.v.hundar[kada].fast === 'tappen';
+    const mal: [number, number][] = [
+      n === 0 ? (tryck ? [0.08, P.lyft] : [P.tapp, 0.06]) : [0, 0],
+      // Muren står uppe från början, så att Echo alltid kommer till den från samma sida.
+      this.nr < 3 ? (dras ? [0.04, 1.2] : [1.75, 0.3]) : [0, 0],
+      n === 2 ? (e && k ? [0.06, 0.06] : e ? [0.4, P.tapp + 0.35] : k ? [P.tapp + 0.35, 0.4] : [P.tapp, P.tapp]) : [0, 0],
+    ];
+    this.tapp.forEach((q, i) => [0, 1].forEach((s) => (q[s] += klam(mal[i][s] - q[s], -6 * DT, (i === 0 && tryck ? 5.5 : 3.2) * DT))));
+    // 1: Echo tynger ner sin ände, och Kåda lyfts till lyktan. 2: skallet når lampan. 3: båda trycker från var sitt håll.
+    if (n === 0 && this.star(kada, 0) && this.hund[kada].hojd > P.lyft - 0.12) this.lost(this.tappvinkel(0, kada), P.lyft + 1.4);
+    if (this.ljus) this.springer(n);
+    if (n === 2 && e && k && this.tapp[2][0] < 0.12 && this.tapp[2][1] < 0.12) this.lost(0, -P.r);
+    this.baksida(n);
+    this.samla();
+  }
+  private springer(n: number) {
+    const q = this.ljus!, forr = q.v;
+    q.t += DT;
+    q.v += ((q.hall * I.ring.fart * 0.62) / P.r) * DT;
+    const mur = this.d.tappar[1], korsar = (v: number) => (forr - v) * (q.v - v) <= 0;
+    if (n === 1 && korsar(mur - (q.hall * P.stig) / P.r) && this.tapp[1][0] > 0.5) {
+      q.hall = q.hall === 1 ? -1 : 1;
+      q.v = forr;
+      this.r.bygg.hand('rymd:studs', ...this.punkt(forr, 0.6), undefined, 1);
+    }
+    if (n === 1 && korsar(this.d.lampa)) {
+      this.ljus = null;
+      return this.lost(this.d.lampa, 0.8);
+    }
+    if (q.t > 1.5 || Math.abs(q.v) > 1.6) this.ljus = null;
+  }
+  private lost(v: number, hojd: number) {
+    this.tand = 0;
+    this.r.bygg.hand('rymd:tand', ...this.punkt(v, hojd), undefined, this.nr);
+    this.vidare();
+  }
+  /** Står var och en på sin egen knapp vänder planeten på sig, så att baksidan syns. Där ligger ett guldben. */
+  private baksida(n: number) {
+    const paKnapp = (i: H) => this.pa[i] && this.langs(this.hund[i].v, this.d.knappar[i]) < 0.6 && this.hund[i].hojd < 0.2, { v, bygg } = this.r;
+    if (this.vander) {
+      const forr = this.vander, slut = 2 * P.vrid + P.visar;
+      this.vander += DT;
+      if (forr < P.vrid + 1 && this.vander >= P.vrid + 1 && !v.ben.has(1)) v.ben.add(1), bygg.hand('ben', this.x, this.y + 0.4, this.z + P.r);
+      if (this.vander >= slut) (this.vander = 0), (this.baksidan = true);
+      return;
+    }
+    this.tryckt = n >= 0 && !this.baksidan && paKnapp(0) && paKnapp(1) ? this.tryckt + DT : 0;
+    if (this.tryckt > 0.35) (this.vander = DT), (this.tryckt = 0), bygg.hand('rymd:vander', this.x, this.y, this.z);
+  }
+  /** Hur mycket den har vänt sig, i radianer. */
+  get vinkel() {
+    return PI * (mjuk(this.vander / P.vrid) - mjuk((this.vander - P.vrid - P.visar) / P.vrid));
+  }
+  /** Trycker hunden på sin knapp just nu? */
+  paKnapp(i: H) {
+    return this.pa[i] && this.langs(this.hund[i].v, this.d.knappar[i]) < 0.6 && this.hund[i].hojd < 0.2;
+  }
+  get kanVanda() {
+    return !this.baksidan && this.pussel >= 0;
+  }
+  private klivAv() {
+    this.r.v.hundar.forEach((h, i) => (this.sprang[i as H] = { fran: [h.x, h.y, h.z], v: this.hund[i].v, av: true, f: 0 }));
+    this.r.bygg.hand('rymd:landar', this.x, 0, this.d.av[0][2]);
+  }
+  /** Godiset runt planeten tas av den som är nära, även upp och ner. */
+  private samla() {
+    const { v, bygg } = this.r;
+    if (this.nr === 0 || this.nr > 4) return;
+    v.bana.godis.forEach((g, n) => {
+      if (!g.egen || g.scen !== 1 || v.godis.has(n) || Math.abs(g.z - this.z) > 1.4) return;
+      if (!this.pa.some((p, i) => p && Math.hypot(...[0, 1].map((k) => this.punkt(this.hund[i].v, this.hund[i].hojd + 0.55)[k] - (k ? g.y : g.x))) < 1.05)) return;
+      v.godis.add(n);
+      bygg.hand('godis', g.x, g.y, g.z);
+    });
+  }
+
+  /** Datorns hund på planeten. Den väntar en stund på varje nytt pussel, så att spelaren hinner se det. */
+  kompis(i: H, s: Styrning, ledare: boolean, tarExtra: boolean): Styrning | null {
+    if (this.sprang[i]) return s;
+    if (!this.pa[i]) return null;
+    const n = this.pussel, q = this.hund[i], echo = i === this.r.echo, van = (i ? 0 : 1) as H;
+    if (n < 0 || this.vander || this.vantat < (ledare ? 0.7 : 1.4)) return s;
+    const ga = (v: number): Styrning => {
+      const d = vrid(q.v, v) * P.r, f = Math.abs(d) < 0.12 ? 0 : Math.sign(d) * Math.min(1, 0.25 + Math.abs(d));
+      return { ...s, x: Math.cos(q.v) * f, z: Math.sin(q.v) * f };
+    };
+    // Vill spelaren se baksidan? Då ställer sig datorn på sin egen knapp.
+    if (this.kanVanda && (this.paKnapp(van) || (tarExtra && n === 0))) return ga(this.d.knappar[i]);
+    const mal = this.tappvinkel(n, i);
+    if (n === 0) return echo ? (this.star(van, 0) ? ga(mal) : ga(mal + 0.42)) : ga(mal);
+    if (n === 2) return ga(mal);
+    if (!echo) return this.langs(q.v, mal + 0.32) < 0.35 ? { ...s, hallerFormaga: true } : ga(mal + 0.32);
+    if (this.tapp[1][0] > 0.4 || this.ljus) return ga(mal - 0.75);
+    return q.hall === 1 && Math.abs(q.fart) < 1 && this.langs(q.v, mal - 0.6) < 1.4 ? { ...s, formaga: 1 } : ga(mal - 0.5);
+  }
+}
