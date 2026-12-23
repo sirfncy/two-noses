@@ -5,6 +5,8 @@ import type { HundLage } from '../varld';
 import { avst, blanda, DT, Hall, HUND, klam, mjuk, vrid, type Del, type I, type Lada, type P2, type Rum } from './grund';
 
 const F = INST.kontor.flakt;
+/** Så långt bakom den stora är det lä, i meter. */
+const LA = 3.6;
 /** Väggen med öppningen som fläkten blåser ut ur, var stormen börjar, och knappen i lä bakom hörnet. */
 export const FLAKT = { x: 0, z: -190, halv: 2.6, storm: -177 } as const, AVKNAPP = { x: 8.3, z: -188.6 } as const;
 /** Fläktens fot, mitt i vägen en bit bakom öppningen. Den står på hjul: när den stängs av rullar den åt sidan och somnar i lä bakom väggen. */
@@ -107,7 +109,7 @@ export class Flakten implements Del {
     this.gnallt -= DT;
     // Lä finns bakom och intill den stora när hon står fast.
     const dx = L.x - S.x, dz = L.z - S.z;
-    this.la = this.langs >= 0 && Math.abs(dx) < 1.35 && dz > -0.8 && dz < 3.6;
+    this.la = this.langs >= 0 && Math.abs(dx) < 1.35 && dz > -0.8 && dz < LA;
     for (const i of HUND) {
       const h = v.hundar[i];
       let k = h.ombord || h.bubbla ? 0 : this.vind(h.x, h.z);
@@ -136,13 +138,13 @@ export class Flakten implements Del {
     // Håller hon inte i sladden än väntar han vid början av den, där det är lugnt.
     return this.langs < 0 ? { x: SLADD[1][0] - 0.2, z: FLAKT.storm + 2.6, nara: 0.3 } : { x: S.x, z: S.z + 1.15, nara: 0.3 };
   }
-  /** Den stora håller i sladden och drar sig fram när den lilla är med. Blåser han bort går hon tillbaka längs sladden och hämtar honom. */
+  /** Den stora håller i sladden och drar sig fram när den lilla är med. Är han på väg ut ur hennes lä, eller blåser bort, går hon tillbaka längs sladden och hämtar honom. */
   kompis(i: I, s: Styrning): Styrning | null {
     if (i !== this.r.stor || this.klar) return null;
     const { v, liten } = this.r, h = v.hundar[i], L = v.hundar[liten], [plats, d] = narmast(h);
     if (this.langs < 0 && !(d < 1 && h.z < FLAKT.storm + 1.4 && h.z > SLADD[SLADD.length - 1][1] && avst(L, h.x, h.z) < 3.2 && L.z > h.z)) return null;
     s.hallerFormaga = true;
-    const kvar = avst(L, h.x, h.z), hall = this.langs < 0 ? 0 : kvar < 2.6 ? 1 : kvar > 3.8 && L.z > h.z ? -1 : 0;
+    const kvar = avst(L, h.x, h.z), hall = this.langs < 0 ? 0 : kvar < 2.6 ? 1 : kvar > LA - 0.3 && L.z > h.z ? -1 : 0;
     if (hall < 0 && this.langs < 0.4) return null;
     if (hall) {
       const { rx, rz } = langsSladden(plats + hall * 0.3);

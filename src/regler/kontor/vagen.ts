@@ -14,6 +14,8 @@ const till = (q: Hinder, x: number, z: number) => {
 const LUFT = 0.2, MINST = 0.045, GOLV = 0.95;
 /** Så långt från en strandkant håller sig vägen, i meter. Alldeles intill stannar hunden av sig själv för att inte ramla i. */
 const STRAND = 0.3;
+/** Så långt ut åt sidorna går den när den kliver upp på en strand. */
+const UTE = 13;
 /** Så här letar den, i tur och ordning: rutornas sida, luften omkring den, och så långt utanför hunden och målet den letar. I trånga fickor behövs små rutor. */
 const SOK = [{ ruta: 0.45, luft: LUFT, ut: 9 }, { ruta: 0.45, luft: MINST, ut: 9 }, { ruta: 0.18, luft: MINST, ut: 4 }];
 
@@ -56,8 +58,8 @@ export class Vagvisaren {
         // Bredvid bron, mellan golven: först upp på närmaste strand.
         [strand] = this.golv.flatMap(([a, b]): P2[] => [[a, a - 0.4], [b, b + 0.4]]).sort((p, q) => Math.abs(p[0] - h.z) - Math.abs(q[0] - h.z));
       }
-      // Stranden buktar. Ute på en udde är det vatten åt sidorna, så då går den först rakt inåt land. Även den som hänger i kanten.
-      return h.paMarken && h.y > -0.7 && h.y < 0.06 && Math.abs(h.z - strand[0]) < 1.9 ? { x: h.x, z: strand[1], nara: 0.1 } : null;
+      // Stranden buktar. Ute på en udde är det vatten åt sidorna, så då går den först rakt inåt land. Även den som hänger i kanten. Intill ytterväggen går den snett ut från den, annars tar den i.
+      return h.paMarken && h.y > -0.7 && h.y < 0.06 && Math.abs(h.z - strand[0]) < 1.9 ? { x: klam(h.x, -UTE, UTE), z: strand[1], nara: 0.1 } : null;
     }
     // Ända ut till ytterväggen, så att den hittar ut även ur en springa längs den.
     const kant = v.bana.bredd / 2 - kropp - MINST;

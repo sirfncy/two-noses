@@ -376,6 +376,19 @@ test('stormen kommer i byar: fläkten drar in luft, och sedan står den stora n�
   // Den dras aldrig bakåt av vinden så länge den håller i sladden.
   expect(F.langs).toBeGreaterThan(forst + 3);
 });
+test('datorns Kåda går tillbaka längs sladden när Echo har hamnat utanför hennes lä', async () => {
+  // Precis där stormen börjar är vinden lika stark som han, så där står han stilla. Var hon än är på sladden måste hon då komma till honom.
+  for (const langs of [6.4, 6.6, 6.7, 6.8, 6.9, 7, 7.2, 7.6]) {
+    const v = await skapa(fore('flakten', 2)), F = laget(v).flakt, k = new Kompis(), fram = { ...STILLA, x: 0.4, z: -1, hallerFormaga: true };
+    stall(v, 1, SLADD[1][0] - 0.2, FLAKT.storm + 0.9), stall(v, 0, SLADD[1][0] - 0.2, FLAKT.storm + 2.6);
+    for (let t = 0; t < 8 && F.langs < langs; t += DT) v.steg([STILLA, fram]);
+    const [e, h] = v.hundar;
+    stall(v, 0, h.x, FLAKT.storm - 0.5);
+    let la = 0;
+    for (let t = 0; t < 6; t += DT) v.steg([{ ...STILLA, x: Math.max(-1, Math.min(1, h.x - e.x)), z: h.z + 1.15 < e.z ? -1 : 0 }, k.las(v, 1)]), (la = F.la ? la + DT : 0);
+    expect({ langs, la: la > 2 }).toEqual({ langs, la: true });
+  }
+});
 test('det finns ingen ficka på golvet där en hund blir inlåst', async () => {
   // Golvet i rutor på en decimeter, för var och en av hundarna. Alla rutor den får plats på ska hänga ihop med mitten av rummet. Det den kan hoppa över räknas inte.
   const v = await skapa(), R = 0.1, golv = kontoret.block.filter((b) => b.typ === 'mark').map((b) => [b.z + b.d / 2, b.z - b.d / 2] as const);
