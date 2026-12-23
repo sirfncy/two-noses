@@ -11,10 +11,10 @@ import { spelare, stall } from './spela';
 /** Ingen får bli fast i bokskogen, hur tokigt det än har gått. Hundarna ställs där slumpen har satt dem, och sedan ska det gå att spela vidare. */
 const { skapa, vidSkal } = spelare(bokskogen);
 const [LITEN, STOR] = [0, 1] as const, S = INST.skog, { VAGEN, LED, STRAND, ROTEN } = SKOGEN;
-/** Allt är löst fram till momentet, och hundarna börjar vid skålen. */
-async function vid(id: string, skal: number) {
-  const p = bokskogen.egna!.pussel, m = bokskogen.moment.find((q) => q.id === id)!, n = p.findIndex((q) => q.id === id.replace('bro', ''));
-  const gjort = p.slice(0, id.endsWith('bro') ? n + 1 : n).map((q) => q.id);
+/** Allt är löst fram till momentet, och hundarna börjar vid skålen. bron: kådan har redan runnit och stelnat. */
+async function vid(id: string, skal: number, bron = false) {
+  const p = bokskogen.egna!.pussel, m = bokskogen.moment.find((q) => q.id === id)!, n = p.findIndex((q) => q.id === id);
+  const gjort = p.slice(0, bron ? n + 1 : n).map((q) => q.id);
   return { v: await skapa(vidSkal(skal, [...new Set([...lostaFore(bokskogen, skal), ...gjort])])), m };
 }
 /** Kör tills det är klart. Svaret är hur många sekunder det tog och hur många gånger någon ramlade i. */
@@ -70,9 +70,9 @@ test('den som ramlar från stigen kommer tillbaka till svampen den stod på, och
 // Ytterst på stranden och bredvid bron är det vatten framför, men vägen över börjar någon annanstans.
 test.each([
   ['stigen', 0, 1, [-4.8, -34.5], [4.5, -36.7]], ['stigen', 0, 1, [-5, -34.7], [1.7, -33]],
-  ['stam1bro', 1, 1, [1.19, -119.67], [3.2, -118.6]], ['stam2bro', 1, 1, [7.4, -161.6], [8, -162.2]],
+  ['stam1', 1, 1, [1.19, -119.67], [3.2, -118.6]], ['stam2', 1, 1, [7.4, -161.6], [8, -162.2]],
 ] as const)('%s: de hittar dit där man kommer över', async (id, skal, ljus, a, b) => {
-  const { v, m } = await vid(id, skal);
+  const { v, m } = await vid(id, skal, id !== 'stigen');
   if (id === 'stigen') iSkogen(v).ljus = !!ljus;
   stall(v, LITEN, a[0], a[1]);
   stall(v, STOR, b[0], b[1], id === 'stigen' ? 1.4 : 0);

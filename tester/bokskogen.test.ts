@@ -7,6 +7,7 @@ import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
 import { bokskogen, SKOGEN } from '../src/varldar/bokskogen';
 import regelkod from '../src/regler/skogen.ts?raw';
+import ljuskod from '../src/regler/skogsmorker.ts?raw';
 import ankomstkod from '../src/spelskarm/skogsankomst.ts?raw';
 import ljudkod from '../src/spelskarm/skogsljud.ts?raw';
 import resekod from '../src/spelskarm/skogsresan.ts?raw';
@@ -232,15 +233,6 @@ test('en lykta i taget räcker inte, och svärmen följer bara den som rör sig'
   kor(v, 12, {}, {});
   expect(Math.hypot(p.svarmar[0].x - hx, p.svarmar[0].z - hz)).toBeLessThan(1);
 });
-test('lyktblomman lyser först när den stora håller ner den', async () => {
-  for (const haller of [false, true]) {
-    const v = await skapa(vidSkal(2, fore('lyktor3'))), k = new Kompis(true), p = iSkogen(v).par[2];
-    stall(v, LITEN, -4, -250);
-    stall(v, STOR, 10.6, -252.6);
-    kor(v, 14, () => k.las(v, LITEN), { hallerFormaga: haller });
-    expect({ haller, klar: p.klar, bro: p.oppen }).toEqual({ haller, klar: haller, bro: haller ? 1 : 0 });
-  }
-});
 
 // ---------- 4. Jätteugglan ----------
 test('rör sig båda samtidigt tittar ugglan upp, och de får backa några steg utan att förlora något', async () => {
@@ -321,7 +313,7 @@ test('varje inspelning som skogen och scenen dit ber om finns', () => {
 
 test('varje händelse i skogen har ett eget ljud med minst en inspelning', () => {
   const tabell = ljudkod.slice(ljudkod.indexOf('const LJUD'), ljudkod.indexOf('const MOLN')), rader = new Map([...tabell.matchAll(/\n {2}'(skog:[a-z]+)': ([^]*?)(?=\n {2}(?:\/\/|')|\n};)/g)].map((m) => [m[1], m[2]]));
-  const handelser = [...new Set([...regelkod.matchAll(/'(skog:[a-z]+)'/g)].map((m) => m[1]))];
+  const handelser = [...new Set([...(regelkod + ljuskod).matchAll(/'(skog:[a-z]+)'/g)].map((m) => m[1]))];
   expect(handelser.length).toBeGreaterThan(25);
   expect(handelser.filter((h) => !/\bin: |hoar\(/.test(rader.get(h) ?? ''))).toEqual([]);
 });

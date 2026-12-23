@@ -25,6 +25,9 @@ export function skogskameran(v: Varld) {
   if (stam) return { y: Math.min(1.6, kl.y * 0.24), bort: 1 + kl.y * 0.42, titt: 0.3 + kl.y * 0.2 };
   // Vid havet ligger kameran lågt, så att gryningen syns vid horisonten.
   if (u.lage === 'hemma' || u.lage === 'flyger') return { y: y - 4.2, bort: 1.5, titt: 5.4 };
+  // I mörkret ser den lite mer rakt ner, så att vallarna aldrig skymmer stigen.
+  const natt = mjukt(klam((-241.5 - z) / 3.5)) * (1 - mjukt(klam((-259 - z) / 5)));
+  if (natt > 0) return { bort: -1.2 * natt, hojd: 0.68 + 0.24 * natt, mer: -6 * natt };
   const nara = mjukt(klam((-268 - z) / 15));
   return nara > 0 ? { y: y - 3.4 * nara, bort: 3 * nara, titt: 5.5 * nara } : null;
 }
@@ -40,7 +43,7 @@ const FILMEN: [t: number, kam: [number, number, number], mot: [number, number, n
 ];
 const VAR = FILMEN.map(([t, p]) => [t, ...p] as const), MOT = FILMEN.map(([t, , m]) => [t, ...m] as const);
 
-const egen = new THREE.Vector3(), egenQ = new THREE.Quaternion(), hjalp = new THREE.PerspectiveCamera(), NATT = new THREE.Color(LANDSKAP.skog.dis), DAG = new THREE.Color('#7f8fb0'), SOL = [new THREE.Color('#c4dcff'), new THREE.Color('#ffd2ac')], LUFT = [new THREE.Color('#8db8f0'), new THREE.Color('#ffd9cf')], MARK = [new THREE.Color('#2a5550'), new THREE.Color('#5f7a6a')];
+const egen = new THREE.Vector3(), egenQ = new THREE.Quaternion(), hjalp = new THREE.PerspectiveCamera(), NATT = new THREE.Color(LANDSKAP.skog.dis), DAG = new THREE.Color('#7f8fb0'), SOL = [new THREE.Color(LANDSKAP.skog.sol[0]), new THREE.Color('#ffd2ac')], LUFT = [new THREE.Color(LANDSKAP.skog.luft[0]), new THREE.Color('#ffd9cf')], MARK = [new THREE.Color(LANDSKAP.skog.luft[1]), new THREE.Color('#5f7a6a')];
 /** Flyttar kameran under flygturen, och låter natten bli morgon. */
 export function skogsfilmen(vy: Varldsvy, { scen, kam, sol, luft }: Bilden) {
   const u = iSkogen(vy.v).uggla, z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, T = u.lage === 'vaknar' ? u.t - VAKNAR : u.lage === 'flyger' ? u.t : LANDAR + u.t;

@@ -57,6 +57,17 @@ const LJUD: Partial<Record<Handelse['typ'], (h: Handelse) => Later>> = {
     annars: () => (h.nr === 2 ? Array.from({ length: 16 }, (_, i) => brus(0.05, 2900 - i * 70, 0.26 * (1 - i / 20), i * 0.055)) : [0, 0.25, 0.5].forEach((om) => brus(0.6, 1500, 0.2, om))), ton: () => rad([3, 5, 7, 8, 10, 12], 0.11, 0.1, 0.13),
   }),
   'skog:ormbunke': () => ({ in: [['svep', 0.36, 0, { fart: 0.5 }], ['tass-lov', 0.4, 0.5], ['tass-lov', 0.5, 1]], annars: () => brus(1.3, 1100, 0.28), ton: () => [2, 3, 4, 5, 6, 7, 8, 9, 10].forEach((n, i) => tra(n, i * 0.1, 0.12)) }),
+  // Lyktan: den tänds, lyfts av, hängs upp och ställs ner. Alltid i samma varma ackord.
+  'skog:tands': () => ({ in: [['glitter', 0.12, 0.05, { fart: 0.8 }]], ton: () => (tonen(131, 196, 0.9, { styrka: 0.13, ren: true }), rad([0, 3, 5, 8], 0.13, 0.1, 0.13)) }),
+  'skog:lyktan': () => ({ in: [['tra-knak', 0.26, 0, { fart: 1.2 }], ['klick', 0.2, 0.1]], annars: () => brus(0.12, 1300, 0.25), ton: () => (tonen(131, 175, 0.4, { styrka: 0.12, ren: true }), rad([3, 5, 7], 0.08, 0.04, 0.12)) }),
+  'skog:hanger': () => ({ in: [['klick', 0.34], ['tra-knak', 0.24, 0.05, { fart: 0.8 }]], annars: () => brus(0.06, 2600, 0.3), ton: () => rad([5, 8, 10, 12], 0.09, 0.08, 0.13) }),
+  'skog:staller': () => ({ in: [['tass-lov', 0.34], ['klick', 0.12, 0.03, { fart: 0.7 }]], annars: () => brus(0.1, 700, 0.3), ton: () => (tonen(150, 98, 0.18, { typ: 'sine', styrka: 0.2 }), glas(3, 0.05, 0.08)) }),
+  // Den som har gått för långt gnyr till, två små toner nedåt. Inget larm.
+  'skog:radd': (h) => { const hog = h.hund === 0 ? 1.3 : 0.85; return { in: [['snus', 0.16, 0, { fart: 1.2 * hog }]], ton: () => (tonen(620 * hog, 520 * hog, 0.16, { typ: 'sine', styrka: 0.1, om: 0.06 }), tonen(560 * hog, 430 * hog, 0.24, { typ: 'sine', styrka: 0.09, om: 0.27 })) }; },
+  // Rotporten knakar, sträcker på sig och rullar ihop sig.
+  'skog:rotport': () => ({ in: [['tra-knak', 0.42, 0.1, { fart: 0.72 }], ['gnissel', 0.1, 0.2, { fart: 0.6, langd: 0.7 }], ['tass-lov', 0.36, 0.45], ['tra-knak', 0.3, 0.75, { fart: 0.95 }]], annars: () => brus(0.9, 700, 0.35, 0.1), ton: () => rad([0, 2, 3, 5, 7, 8], 0.13, 0.1, 0.12) }),
+  // Ormbunken gäspar, men det är för mörkt för att gå upp.
+  'skog:gaspar': () => ({ in: [['svep', 0.2, 0.05, { fart: 0.55 }]], annars: () => brus(0.6, 800, 0.16), ton: () => (tonen(196, 294, 0.42, { styrka: 0.12 }), tonen(294, 165, 0.7, { styrka: 0.11, om: 0.4 })) }),
   // Ett litet steg i en melodi som blir färdig framme vid ugglan.
   'skog:tass': (h) => ({ in: [['tass-lov', 0.12]], ton: () => tra([5, 7, 8, 7, 9, 8, 10, 9, 10, 12][h.nr ?? 0], 0, 0.13) }),
   'skog:tittar': () => ({ ton: () => (hoar(2, 0.62, 0.72, 0.6), hoar(1, 1.02, 0.88, 0.6)) }),
@@ -74,7 +85,7 @@ const LJUD: Partial<Record<Handelse['typ'], (h: Handelse) => Later>> = {
 /** Små moln där något händer: färgen, hur många och hur hårt. */
 const MOLN: Partial<Record<Handelse['typ'], [string, number, number]>> = {
   'skog:vaknar': ['#8ffbe9', 6, 2.6], 'skog:ljus': ['#8ffbe9', 16, 4], 'skog:knut': ['#7cc48a', 18, 4.5], 'skog:fast': ['#ffb93b', 5, 2.2], 'skog:propp': ['#ffb93b', 14, 4.5], 'skog:stelnat': ['#ffe08a', 12, 3], 'skog:delas': ['#d6fff8', 18, 5],
-  'skog:lykta': ['#ffe58a', 14, 3], 'skog:port': ['#ffffff', 18, 5], 'skog:ormbunke': ['#a6e3a8', 14, 4], 'skog:igelkott': ['#d6b98a', 6, 2.4], 'skog:slarupp': ['#ffd0b4', 20, 5], 'skog:lov': ['#ff9a45', 2, 3], 'skog:lyfter': ['#d8c8a4', 28, 7], 'skog:landat': ['#e8d2b0', 22, 5],
+  'skog:lykta': ['#ffe58a', 14, 3], 'skog:tands': ['#ffd680', 16, 3.4], 'skog:hanger': ['#ffd680', 12, 3], 'skog:staller': ['#d6b98a', 6, 1.8], 'skog:rotport': ['#8fb9a0', 16, 4], 'skog:port': ['#ffffff', 18, 5], 'skog:ormbunke': ['#a6e3a8', 14, 4], 'skog:igelkott': ['#d6b98a', 6, 2.4], 'skog:slarupp': ['#ffd0b4', 20, 5], 'skog:lov': ['#ff9a45', 2, 3], 'skog:lyfter': ['#d8c8a4', 28, 7], 'skog:landat': ['#e8d2b0', 22, 5],
 };
 export function skogshandelse(vy: Vy, h: Handelse) {
   const later = LJUD[h.typ], { hundar } = vy.varld?.v ?? {};

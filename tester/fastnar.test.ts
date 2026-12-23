@@ -122,13 +122,13 @@ test('ett bo släpper bara in den lilla: är vännen därinne landar den storas 
 });
 
 test('den stora hämtas aldrig dit där bara den lilla kommer därifrån', async () => {
-  // Fickan bland rötterna i Bokskogen, och den höga stjärnan på Norrskensfjället.
-  for (const [id, x, y, z, skal] of [['bokskogen', -11.6, 0, -252.6, 2], ['norrskensfjallet', -8.5, 19.8, -198.9, 2]] as const) {
+  // Den höga stjärnan på Norrskensfjället.
+  for (const [id, x, y, z, skal] of [['norrskensfjallet', -8.5, 19.8, -198.9, 2]] as const) {
     const bana = kapitel(id)!, { skapa, vidSkal } = spelare(bana), v = await skapa(vidSkal(skal, lostaFore(bana, skal)));
     stall(v, 0, x, z, y);
     for (let t = 0; t < 7; t += INST.steg) v.steg([STILLA, { ...STILLA, hamtas: t < 0.5 }]);
     const [a, b] = v.hundar;
-    expect({ id, kvar: Math.hypot(a.x - x, a.z - z) < 1, inne: Math.hypot(b.x - x, b.z - z) < 4.4 && b.y > y - 1 && (id !== 'bokskogen' || b.x < -7.4), framme: b.z < bana.skalar[skal].z - 12, bubbla: b.bubbla, paMarken: b.paMarken })
+    expect({ id, kvar: Math.hypot(a.x - x, a.z - z) < 1, inne: Math.hypot(b.x - x, b.z - z) < 4.4 && b.y > y - 1, framme: b.z < bana.skalar[skal].z - 12, bubbla: b.bubbla, paMarken: b.paMarken })
       .toEqual({ id, kvar: true, inne: false, framme: true, bubbla: 0, paMarken: true });
   }
 });

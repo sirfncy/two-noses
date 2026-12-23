@@ -63,6 +63,9 @@ const RYMS = 380, LAMPOR = 2;
 /** I scenen före kapitlet tänds skogen efter hand: allt som ligger bortom `z` är släckt, och `skumt` är hur mörk natten är. I spelet lyser allt. */
 export const ljusfront = { z: -1e9, skumt: 0 };
 export const tant = (z: number) => Math.max(0, Math.min(1, (z - ljusfront.z) / 1.6));
+/** I de mörka partierna sover allt som växer tills skallet når dit. `skogsmorkret.ts` svarar. */
+export const natten = { vaken: (_x: number, _z: number) => 1 };
+export const vaket = (x: number, z: number) => tant(z) * natten.vaken(x, z);
 /** Skenet i varje värld, för den som vill lägga till ett ljus efteråt. */
 export const skenet = new WeakMap<object, Sken>();
 

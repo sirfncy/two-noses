@@ -6,7 +6,7 @@ import type { Bilden } from './kapitelvy';
 import { boll, dimma, glsl, hud, pa, prick, sak, slump, tiden } from './former';
 import { Handlingsknapp } from './symbol';
 import { tassmarke } from './ringar';
-import { ihopLys, Klunga, LJUS, lys, lysmalat, type Kalla, type Plats, type Sken, tant, vaken } from './skogsljus';
+import { ihopLys, Klunga, LJUS, lys, lysmalat, type Kalla, type Plats, type Sken, vaket, vaken } from './skogsljus';
 import { fargaMed, type G, type P3 } from './skogsform';
 import type { Varldsvy } from './varldsvy';
 
@@ -282,10 +282,29 @@ export function smasvampar(vy: Varldsvy, ljus: Sken, platser: [x: number, z: num
       // Skallet går som en ring genom mossan. Efter ett par sekunder somnar de i tre steg.
       const d = Math.hypot(q.x - vag.x, q.z - vag.z), sen = vag.t - d / 15, av = d < INST.forma.radie + 1.5 && sen > 0 ? (sen < 2.2 ? 1 : sen < 2.8 ? 0.7 : sen < 3.4 ? 0.4 : 0) : 0, pals = s.lyser ? klam((S.ljus + 1 - Math.hypot(q.x - k.x, q.z - k.z)) / 1.6) : 0, mal = Math.max(bas[i] * (1 + 0.18 * Math.sin(t * 0.9 + i * 1.7)), av, pals * 0.85);
       v[i] += (mal - v[i]) * Math.min(1, dt * (mal > v[i] ? 14 : 4));
-      q.vaken = v[i] * tant(q.z);
+      const vak = vaket(q.x, q.z);
+      q.vaken = v[i] * vak;
       // De sträcker på sig när de vaknar.
       q.hojd = 0.86 + 0.16 * q.vaken + (v[i] > bas[i] + 0.1 ? 0.03 * Math.sin(t * 7 + i) : 0);
-      kallor[i].styrka = v[i] * (0.62 - 0.34 * pals);
+      kallor[i].styrka = v[i] * vak * (0.62 - 0.34 * pals);
+    });
+    klunga.rita(z);
+  });
+}
+
+// ---------- Svampar som svarar ----------
+/** Små bleka svampar som sover i mörkret och svarar på skallet där den rätta vägen går. `nu` säger om de hör till vägen just nu. */
+export function svarssvampar(vy: Varldsvy, ljus: Sken, platser: { x: number; z: number; s?: number; nu?: () => boolean; vaken?: () => number }[]) {
+  const { ljuset } = iSkogen(vy.v), ton: Svamp['ton'] = ['#eafff4', '#8ff5cf', '#3fcfae'], form = ihopLys(([[0, 0, 0.2, 1.7, 0.95], [0.25, 0.12, 0.13, 1.5, 0.8], [-0.2, 0.16, 0.12, 1.9, 1]] as const).map(([x, z, r, langd, kupol], i) => svampform(r, { kupol, platt: 2.1, langd, stam: [0.24, 0.32], ton, prickar: 2, varv: 11, fro: i * 3 + 20, boj: x * 0.4, enkel: true }).translate(x, r * langd - 0.02, z)));
+  const alla: Plats[] = platser.map((q, i) => ({ x: q.x, y: 0, z: q.z, s: (q.s ?? 1) * (1 + slump(i, 6) * 0.25), vrid: slump(i, 7) * 6, vaken: 0 })), klunga = new Klunga(vy, form, alla, 0.03), kallor = alla.map((q) => ljus.ny({ x: q.x, y: 0.42 * q.s, z: q.z + 0.1, golv: 0.01, r: 1.15 * q.s, gloria: 0.75 * q.s, farg: '#7ff7c8', fri: true }));
+  vy.uppdatera.push((t, dt) => {
+    const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2;
+    alla.forEach((q, i) => {
+      if (Math.abs(q.z - z) > 60) return;
+      const p = platser[i], mal = Math.max(p.vaken?.() ?? 0, p.nu?.() === false ? 0 : ljuset.skalljus(q.x, q.z));
+      q.vaken += (mal - q.vaken) * Math.min(1, dt * (mal > q.vaken ? 16 : 6));
+      q.hojd = 0.8 + 0.25 * q.vaken + (q.vaken > 0.4 ? 0.03 * Math.sin(t * 7 + i) : 0);
+      kallor[i].styrka = q.vaken * 0.42;
     });
     klunga.rita(z);
   });

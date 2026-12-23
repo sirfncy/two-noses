@@ -1,5 +1,6 @@
 import { BO, tomBana, type Block, type Godis, type Mal, type Moment } from '../regler/bana';
 import { GREN, iSkogen, langsVagen, skogen, type Hatt, type Lyktor, type ParLage, type Skog, type Stam, type Uggla } from '../regler/skogen';
+import type { Nattgang } from '../regler/skogsmorker';
 import type { HundLage, Varld } from '../regler/varld';
 import { bo, BREDD, fynd, mark, over, rad, rundel, vid, type H } from './delar';
 
@@ -69,24 +70,30 @@ const tvars = (z: number, topp: number, d: number, x0: number, x1: number, hal: 
 // ---------- 3. Dimgläntan ----------
 const port = (z: number): Block => ({ x: 0, topp: 5, z, b: PORT.b, h: 5.5, d: 0.9, typ: 'port' });
 const HIDET = { x: -9.2, z: -231 } as const;
-/** Fickan bland rötterna vid bäcken. Dit in kommer bara den lilla. */
-const FICKAN = { x: -10.4, z: -252.6, dorr: -6.9 } as const;
 /** Bäcken, och ormbunken som rullar ut sig över den. */
 const BACK = { fran: -261, till: -267, x: 1.5 } as const;
 const LYKTOR: Lyktor[] = [
   { id: 'lyktor1', port: port(-206), svarmar: [[-3.6, -184.5], [3.8, -186]], lyktor: [{ x: -9.6, y: 2.3, z: -200.4, nara: 2.9 }, { x: 9.4, y: 2.3, z: -201.6, nara: 2.9 }] },
   { id: 'lyktor2', port: port(-241), svarmar: [[-2.6, -222], [3.2, -221]], lyktor: [{ x: HIDET.x, y: 1.45, z: HIDET.z + 1.8 - BO.r, nara: 1.3 }, { x: 9.6, y: 3.3, z: -233.4, nara: 1.9, over: 1.2 }], vem: ['skall', 'klibb'] },
-  {
-    id: 'lyktor3', svarmar: [[FICKAN.x, FICKAN.z, 2.4]], lyktor: [{ x: 6.8, y: 1.9, z: -256.2, nara: 2.4, ranka: { id: 'rankan', x: 9.2, z: -255.4, hogt: 3.9 } }], vem: ['skall'],
-    bro: Array.from({ length: 8 }, (_, i) => ({ x: BACK.x, topp: 0.14, z: BACK.fran + 0.5 - (i + 0.5) * 0.88, b: 2.2, h: 0.5, d: 0.9, typ: 'osynlig' as const })),
-  },
 ];
-const ficka = (): Block[] => {
-  const { x, z, dorr } = FICKAN, vagg = (x0: number, x1: number, z0: number, z1: number, typ: Block['typ'] = 'mur'): Block => ({ x: (x0 + x1) / 2, topp: 2.4, z: (z0 + z1) / 2, b: x1 - x0, h: 2.8, d: z0 - z1, typ });
-  return [vagg(-14, dorr + 0.5, z + 3.2, z + 2.2), vagg(-14, dorr + 0.5, z - 2.2, z - 4), vagg(dorr - 0.5, dorr + 0.5, z + 2.2, z + 0.8), vagg(dorr - 0.5, dorr + 0.5, z - 0.8, z - 2.2), { ...vagg(dorr - 0.5, dorr + 0.5, z + 0.8, z - 0.8, 'hal') }].map((b) => ({ ...b, x: b.x + (x - FICKAN.x) }));
-};
 /** Snåret på var sida om en port. */
 const snar = (z: number, fram = 0.6, bak = 0.6): Block[] => [-1, 1].map((s) => ({ x: s * 8.2, topp: 5, z: z + (fram - bak) / 2, b: 11.6, h: 5.5, d: fram + bak, typ: 'mur' }));
+/** Första mörkret: två vallar av rötter tvärs över, med en port i den första och två öppningar i den andra. Den högra öppningen är en blindgång. */
+const vall = (x0: number, x1: number, z0: number, z1: number): Block => ({ x: (x0 + x1) / 2, topp: 4, z: (z0 + z1) / 2, b: x1 - x0, h: 4.4, d: z0 - z1, typ: 'osynlig' });
+const VALLAR = { a: -248.9, b: -254.5, tjock: 1.2, port: [3.6, 6.8], vanster: [-10.2, -6.8], hoger: [8.4, 11.6], stang: 4.7 } as const;
+const NATT: Nattgang = {
+  fran: -243, till: BACK.fran,
+  vallar: [
+    vall(-14, VALLAR.port[0], VALLAR.a + 0.6, VALLAR.a - 0.6), vall(VALLAR.port[1], 14, VALLAR.a + 0.6, VALLAR.a - 0.6),
+    vall(-14, VALLAR.vanster[0], VALLAR.b + 0.6, VALLAR.b - 0.6), vall(VALLAR.vanster[1], VALLAR.hoger[0], VALLAR.b + 0.6, VALLAR.b - 0.6), vall(VALLAR.hoger[1], 14, VALLAR.b + 0.6, VALLAR.b - 0.6),
+    vall(VALLAR.stang - 0.5, VALLAR.stang + 0.5, VALLAR.b - 0.6, BACK.fran + 0.2),
+  ],
+  port: vall(VALLAR.port[0], VALLAR.port[1], VALLAR.a + 0.4, VALLAR.a - 0.4), klocka: [8.6, -246.6],
+  bro: Array.from({ length: 8 }, (_, i) => ({ x: BACK.x, topp: 0.14, z: BACK.fran + 0.5 - (i + 0.5) * 0.88, b: 2.2, h: 0.5, d: 0.9, typ: 'osynlig' as const })), krok: 1,
+  svampar: [[1.6, -252.9], [-1.4, -250.4], [-4.4, -252.9], [-6.2, -250.3], [-10.9, -252.2], [-6.1, -256.4], [-9.6, -257.6], [-4.6, -258.9], [-2.4, -256.6]], blind: [9.6, -258.2, 2.6],
+};
+/** Lyktorna: den första växer strax innanför porten och kan hänga vid ormbunken. */
+const LYKTAN = [{ krokar: [{ id: 'grenen', x: -2.6, y: 1.85, z: -245.4 }, { id: 'ormbunken', x: 3.5, y: 1.85, z: -259.2 }] }];
 /** Högre än den lilla kan hoppa. */
 const HALL: Block = rundel(8.9, -232.6, 1.5, 3.6, 'sten');
 
@@ -116,7 +123,7 @@ const STENAR: [x: number, z: number, r: number][] = [
 /** Klocksvamparna i gläntan och vid mossen. */
 const KLOCKOR: [x: number, z: number][] = [[-3.4, -12], [-6.2, -26.6]];
 /** Fötterna till lyktblommorna. */
-const LYKTFOT: [x: number, z: number][] = [[-11.7, -202.4], [11.9, -203.4], [12.4, -235.4], [9.5, -258.7]];
+const LYKTFOT: [x: number, z: number][] = [[-11.7, -202.4], [11.9, -203.4], [12.4, -235.4]];
 /** En plats vid boken: r meter från mitten, åt hållet a. */
 const vidBoken = (r: number, a: number): [number, number] => [BOKEN.mitt[0] + Math.sin(a) * r, BOKEN.mitt[1] + Math.cos(a) * r];
 /** Allt som syns och står i vägen måste ha en kropp: x, z, radie och höjd. */
@@ -142,10 +149,10 @@ const SKOG: Skog = {
   fall: FALL,
   paraply: { x: -8.6, z: -216, r: 1.7, topp: 1.15 },
   par: LYKTOR,
-  // Fickan, klippan och strandkanten runt dammen.
-  runt: [[FICKAN.x, FICKAN.z, 3.4], [FALL.x, FALL.z - 2.9, 3], ...Array.from({ length: 6 }, (_, i): [number, number, number] => [DAMM.x0 + 1.7, DAMM.z0 - 1.7 - i * 1.9, 1.15]), ...Array.from({ length: 8 }, (_, i): [number, number, number] => [DAMM.x0 + 3.6 + i * 1.9, DAMM.z0 - 1.7, 1.15])],
+  lyktor: LYKTAN, natt: NATT,
+  // Klippan och strandkanten runt dammen.
+  runt: [[FALL.x, FALL.z - 2.9, 3], ...Array.from({ length: 6 }, (_, i): [number, number, number] => [DAMM.x0 + 1.7, DAMM.z0 - 1.7 - i * 1.9, 1.15]), ...Array.from({ length: 8 }, (_, i): [number, number, number] => [DAMM.x0 + 3.6 + i * 1.9, DAMM.z0 - 1.7, 1.15])],
   foremal: foremal(),
-  ficka: { x: FICKAN.x, z: FICKAN.z, d: 2.4, dorr: FICKAN.dorr },
   uggla: UGGLA,
   lov: [[7.5, -100, 2.3], [-7.5, -183, 1.9]],
   puffar: [[-8.6, -61.4, 0.6], [-7, -63.3, 0.45], [-10.2, -63.8, 0.5], [8.2, -61.2, 0.5], [9.8, -63.4, 0.65], [11.6, -61.8, 0.45]],
@@ -249,21 +256,18 @@ function leden(nr: number): Moment {
   return { id: 'leden', scen: 0, x: 0, z: -68, klar: (v) => over(v, land), skall: gor('skall'), klibb: gor('klibb') };
 }
 /** En bärnstensstam: den stora klättrar, och den lilla springer under och tänder nästa grepp. Sedan går de över bron av kåda. */
-function klattra(id: string, scen: number, land: number, z?: number): Moment[] {
+function klattra(id: string, scen: number, land: number, z?: number): Moment {
   const stam = (v: Varld) => iSkogen(v).stam(id);
-  const d = SKOG.stammar.find((q) => q.id === id)!, bro = d.bro;
-  return [
-    {
-      id, scen, x: d.fot[0], z: z ?? d.fot[1], direkt: true, klar: (v) => stam(v).klar,
-      skall: (v) => {
-        const q = stam(v), [x, z] = q.s.under[Math.min(q.tanda, q.s.under.length - 1)];
-        // Den tänder bara nästa grepp, när den som klättrar behöver det.
-        return { x, z, nara: 0.5, gor: q.fas === 'sitter' && q.tanda <= q.pa + 1 && q.tanda < q.s.grepp.length ? 'skall' : undefined };
-      },
-      klibb: (v) => { const q = stam(v); return q.flode >= 0 ? { x: q.s.ned[0], z: q.s.ned[1], nara: 0.5 } : { x: d.fot[0], z: d.fot[1], nara: 0.6, gor: 'skall' }; },
-    },
-    ...(bro ? [{ id: `${id}bro`, scen, x: bro.fran[0], z: bro.fran[2], direkt: true, klar: (v: Varld) => over(v, land), skall: overBron(bro, -0.4), klibb: overBron(bro, 0.4) }] : []),
-  ];
+  const d = SKOG.stammar.find((q) => q.id === id)!, bro = d.bro, over_ = (sida: number, mal: Moment['skall']) => (v: Varld, i: H): Mal | null => (bro && stam(v).klar ? overBron(bro, sida)(v, i) : mal(v, i));
+  return {
+    id, scen, x: d.fot[0], z: z ?? d.fot[1], direkt: true, klar: (v) => stam(v).klar && (!bro || over(v, land)),
+    skall: over_(-0.4, (v) => {
+      const q = stam(v), [x, z] = q.s.under[Math.min(q.tanda, q.s.under.length - 1)];
+      // Den tänder bara nästa grepp, när den som klättrar behöver det.
+      return { x, z, nara: 0.5, gor: q.fas === 'sitter' && q.tanda <= q.pa + 1 && q.tanda < q.s.grepp.length ? 'skall' : undefined };
+    }),
+    klibb: over_(0.4, (v) => { const q = stam(v); return q.flode >= 0 ? { x: q.s.ned[0], z: q.s.ned[1], nara: 0.5 } : { x: d.fot[0], z: d.fot[1], nara: 0.6, gor: 'skall' }; }),
+  };
 }
 const overBron = ({ fran, till, b }: NonNullable<Stam['bro']>, sida: number) => (v: Varld, i: H): Mal => {
   const h = v.hundar[i], dx = till[0] - fran[0], dz = till[2] - fran[2], l = Math.hypot(dx, dz), rx = dx / l, rz = dz / l, fram = (h.x - fran[0]) * rx + (h.z - fran[2]) * rz, ut = (h.x - fran[0]) * -rz + (h.z - fran[2]) * rx;
@@ -298,19 +302,10 @@ function lysa(nr: number, scen: number, mitt: number): Moment {
   };
   return { id: p.id, scen, x: 0, z: mitt, nara: 13, klar: (v) => iSkogen(v).par[nr].oppen >= 0.6, skall: gor('skall'), klibb: gor('klibb') };
 }
-/** Lyktblomman vid bäcken: den lilla hämtar svärmen i fickan bland rötterna, och den stora håller ner blomman så att de kan flyga in. */
-function blomman(nr: number, scen: number): Moment {
-  const p = SKOG.par[nr], l = p.lyktor[0], { x, z, dorr } = FICKAN;
-  return {
-    id: p.id, scen, x: 0, z: -250, nara: 13, klar: (v) => iSkogen(v).par[nr].oppen >= 1,
-    skall: (v, i) => {
-      const q = iSkogen(v).par[nr], h = v.hundar[i], inne = h.x < dorr - 0.3 && Math.abs(h.z - z) < 2.4, utanfor = { x: dorr + 1.7, z, nara: 0.3 }, iDorren = Math.abs(h.z - z) < 0.5 && h.x < dorr + 2.2;
-      if (q.klar) return { x: BACK.x - 0.4, z: BACK.fran + 1.4, nara: 0.4 };
-      if (q.svarmar[0].foljer === i) return inne || (iDorren && h.x < dorr + 1.2) ? utanfor : { x: l.x - 0.6 + Math.sin(v.stegNr / 15) * 0.7, z: l.z + 1 + Math.cos(v.stegNr / 15) * 0.7, nara: 0.1 };
-      return inne || iDorren ? { x: x + 0.6 + Math.sin(v.stegNr / 14) * 0.9, z, nara: 0.1 } : utanfor;
-    },
-    klibb: (v) => { const q = iSkogen(v).par[nr]; return q.klar ? { x: BACK.x + 0.5, z: BACK.fran + 1.4, nara: 0.4 } : { x: 10.6, z: -252.6, nara: 0.5, gor: q.svarmar[0].foljer >= 0 || q.svarmar[0].lykta >= 0 ? 'hall' : undefined }; },
-  };
+/** Första mörkret: den stora bär lyktan, den lilla håller sig i skenet och väcker det som sover. Sist tror ormbunken att det är morgon och rullar ut sig till en bro. */
+function morkret(): Moment {
+  const gor = (sida: number) => { const bro = overBron(UTRULLAD, sida); return (v: Varld, i: H): Mal => { const { natt } = iSkogen(v); return natt.utrullad >= 1 ? bro(v, i) : natt.mal(i); }; };
+  return { id: 'morkret', scen: 2, x: 0, z: -252, nara: 15, klar: (v) => iSkogen(v).natt.utrullad >= 1 && over(v, BACK.till - 1), fel: (v, i) => iSkogen(v).ljuset.vilse(i), skall: gor(-0.4), klibb: gor(0.5) };
 }
 /** De smyger en i taget, från märke till märke. Rör sig den andra stannar datorns hund genast. */
 function smyga(): Moment {
@@ -338,7 +333,7 @@ const benen: Moment[] = [
     skall: (v, i) => { const { fall } = iSkogen(v), h = v.hundar[i]; return fall.oppen > 0.7 ? { x: FALL.x, z: FALL.z - 2.5, nara: 0.2 } : { x: FALL.x, z: FALL.z + 1.6, nara: 0.4, gor: fall.syns < 0.5 && h.z > FALL.z ? 'skall' : undefined }; },
     klibb: (v) => ({ x: -6.2, z: -98.8, nara: 0.5, gor: iSkogen(v).fall.syns > 0 ? 'hall' : undefined }),
   },
-  { ...klattra('boken', 1, 0)[0], extra: true, x: BOKEN.x, z: BOKEN.z, klar: (v) => v.ben.has(1), skall: (v) => { const q = iSkogen(v).stam('boken'); return { x: BOKEN.mitt[0], z: BOKEN.mitt[1], nara: 0.5, gor: q.fas === 'sitter' && q.lyser < 0.4 ? 'skall' : undefined }; } },
+  { ...klattra('boken', 1, 0), extra: true, x: BOKEN.x, z: BOKEN.z, klar: (v) => v.ben.has(1), skall: (v) => { const q = iSkogen(v).stam('boken'); return { x: BOKEN.mitt[0], z: BOKEN.mitt[1], nara: 0.5, gor: q.fas === 'sitter' && q.lyser < 0.4 ? 'skall' : undefined }; } },
   (() => {
     const { x, z } = SKOG.paraply, pa = (sida: number) => (v: Varld, i: H): Mal => (iSkogen(v).paraply.oppen >= 1 ? (i ? { x: x + 3, z: z + 1.5 } : { x, z, nara: 0.4 }) : { x: x + sida * 0.55, z, nara: 0.12 });
     return { id: 'paraplyn', scen: 2, x, z, extra: true, klar: (v: Varld) => v.ben.has(2), skall: pa(-1), klibb: pa(1) };
@@ -350,15 +345,14 @@ const moment: Moment[] = [
   stigen(1),
   leden(2),
   benen[0],
-  ...klattra('stam1', 1, -130.2, -112),
+  klattra('stam1', 1, -130.2, -112),
   benen[1],
-  ...klattra('stam2', 1, -176, -148).map((m, n) => (n ? m : vantaIn(m, -141, [-4, -145]))),
+  vantaIn(klattra('stam2', 1, -176, -148), -141, [-4, -145]),
   lysa(0, 2, -195),
   benen[2],
   // Högst 14 m från guldbenet före, annars hoppar testernas hundar över det.
   lysa(1, 2, -229),
-  vantaIn(blomman(2, 2), -242.5, [0, -245]),
-  { id: 'backen', scen: 2, x: BACK.x, z: BACK.fran, direkt: true, klar: (v) => over(v, BACK.till - 1), skall: overBron(UTRULLAD, -0.4), klibb: overBron(UTRULLAD, 0.5) },
+  morkret(),
   smyga(),
   { id: 'flyget', scen: 3, z: -360, klar: (v) => iSkogen(v).uggla.lage === 'hemma', skall: () => null, klibb: () => null },
   // Står de i vägen för varandra bredvid mössan ylar de där de är.
@@ -377,7 +371,7 @@ export const bokskogen = tomBana({
     ...snar(PORT.z), ...tvars(ROTEN.z, ROTEN.topp, ROTEN.d, -14, 14, [(ROTEN.hal[0] + ROTEN.hal[1]) / 2], ROTEN.hal[1] - ROTEN.hal[0], 2.3),
     ...KLIPPA, ...ramp(), ...bo(BOKEN.x, BOKEN.z), ...ROTTER.flatMap((q) => tvars(q.z, 1.05, 1.1, q.x0, q.x1, q.hal, 1.5, 1.05)),
     ...BEN.map((x): Block => ({ x, topp: 2.4, z: (DAMM.z1 + DAMM.z2) / 2, b: 0.9, h: 2.6, d: DAMM.z1 - DAMM.z2, typ: 'hal' })),
-    ...LYKTOR.flatMap((q) => (q.port ? snar(q.port.z, 1, 1.3) : [])), ...bo(HIDET.x, HIDET.z), HALL, ...ficka(),
+    ...LYKTOR.flatMap((q) => (q.port ? snar(q.port.z, 1, 1.3) : [])), ...bo(HIDET.x, HIDET.z), HALL, ...NATT.vallar,
     { x: 0, topp: 6, z: UGGLA.z - 2, b: 28, h: 6.5, d: 1, typ: 'osynlig' },
   ],
   runda: [
@@ -392,8 +386,8 @@ export const bokskogen = tomBana({
     { x: 0, y: 0, z: 3, scen: 0 }, { x: 2.5, y: 0, z: -93, scen: 1 }, { x: -2.7, y: 0, z: -179, scen: 2 }, { x: -2.5, y: 0, z: -270, scen: 3 }, { x: 2.5, y: 0, z: -416.5, scen: 3 },
   ],
   sak: { ...MOSSA, typ: 'mossa' }, vissling: 2,
-  egna: skogen(SKOG, [{ id: 'lianen', z: PORT.z }, { id: 'stigen', z: -46 }, { id: 'stam1', z: -124 }, { id: 'stam2', z: -168 }, { id: 'lyktor1', z: -206 }, { id: 'lyktor2', z: -241 }, { id: 'lyktor3', z: -264 }, { id: 'ugglan', z: -360 }]),
+  egna: skogen(SKOG, [{ id: 'lianen', z: PORT.z }, { id: 'stigen', z: -46 }, { id: 'stam1', z: -124 }, { id: 'stam2', z: -168 }, { id: 'lyktor1', z: -206 }, { id: 'lyktor2', z: -241 }, { id: 'morkret', z: -264 }, { id: 'ugglan', z: -360 }]),
   moment,
 });
 /** Måtten som bilden och testerna behöver. */
-export const SKOGEN = { ...SKOG, STENAR, LYKTFOT, PORT, STRAND, VAGEN, LED, ROTEN, KLIPPA, RAMP, BOKEN, BOKROT, ROTTER, BEN, DAMM, HIDET, HALL, FICKAN, BACK, STAM1, STAM2 };
+export const SKOGEN = { ...SKOG, STENAR, LYKTFOT, PORT, STRAND, VAGEN, LED, ROTEN, KLIPPA, RAMP, BOKEN, BOKROT, ROTTER, BEN, DAMM, HIDET, HALL, VALLAR, BACK, STAM1, STAM2 };

@@ -122,31 +122,6 @@ function rotkorgen({ stort, smatt }: Pensel) {
   for (let i = 0; i < 9; i++) { const a = 0.8 + i * 0.62; smatt(zm, tvasidig(boklov(0.55, LOV[i % 3], 0.2)).rotateX(0.9).rotateY(a).translate(x + Math.sin(a) * 1.7, 2.1, zm + Math.cos(a) * 1.7)); }
 }
 
-/** Rotvältan: ett träd som har blåst omkull. Rötterna står upp som en vägg och har vuxit runt en liten ficka, med en öppning åt sidan. */
-function rotvaltan({ stort, smatt }: Pensel) {
-  const { FICKAN: { x, z, dorr } } = SKOGEN, bak = z - 2.7;
-  // Rotplattan bakom, full av jord, och stammen som ligger ut i mörkret.
-  stort(z, pa(boll(1, (px, y, pz) => (brus(px * 5, y * 5, pz * 5) > 0.55 ? '#7a6a63' : '#5b4f50'), 20), x - 0.9, 1.25, bak - 0.3, [0, 0.1, 0], [3.6, 1.75, 0.62]));
-  for (let i = 0; i < 15; i++) {
-    const a = -0.35 + (i / 14) * (P + 0.7), r = 1.5 + slump(i, 50) * 0.5, l = 2.6 + slump(i, 51) * 1.1, cx = x - 0.9, cy = 1.1, b = (slump(i, 52) - 0.5) * 0.7;
-    stort(z, rotform([[cx + Math.cos(a) * 0.8, cy + Math.sin(a) * 0.5, bak + 0.1], [cx + Math.cos(a) * r * 1.35, cy + Math.sin(a) * r * 0.66, bak + 0.35], [cx + Math.cos(a + b * 0.5) * l * 1.2, cy + Math.sin(a + b * 0.5) * l * 0.62, bak + 0.45 + slump(i, 53) * 0.5], [cx + Math.cos(a + b) * l * 1.42, Math.max(-0.2, cy + Math.sin(a + b) * l * 0.7), bak + 0.6 + slump(i, 54)]], (t) => 0.3 - 0.22 * t, { fro: i + 110, mossa: 0.35 }));
-  }
-  // Långa rötter fram och runt fickan.
-  const runt: P3[][] = [
-    [[-14.6, 0.5, z + 2.9], [-12.6, 1.55, z + 2.75], [-10.2, 1.9, z + 2.7], [-8, 1.6, z + 2.65], [-6.9, 0.9, z + 2.2], [-6.7, -0.2, z + 1.6]],
-    [[-14.4, 1.5, z + 2.5], [-11.4, 0.75, z + 2.9], [-8.8, 1.05, z + 2.95], [-7.1, 1.7, z + 2.3], [-6.75, 1.6, z + 1.2], [-6.8, 1.35, z + 0.4], [-6.75, 1.45, z - 0.6], [-6.9, 1.1, z - 1.6], [-7.3, 0.2, z - 2.4], [-7.6, -0.3, z - 2.8]],
-    [[-13.6, -0.2, z + 3.2], [-12.4, 1.1, z + 2.9], [-9.8, 1.35, z + 2.6], [-8.2, 0.55, z + 3], [-7.4, -0.2, z + 3.3]],
-    [[-9.4, -0.2, z + 3.3], [-8.3, 1.0, z + 2.85], [-7.2, 1.25, z + 2], [-6.6, 0.45, z + 1.25], [-6.5, -0.2, z + 0.95]],
-    [[-7.4, 1.9, z - 2.6], [-6.8, 1.75, z - 1.8], [-6.6, 0.8, z - 1.1], [-6.5, -0.2, z - 0.85]],
-  ];
-  runt.forEach((p, i) => stort(z, rotform(p, (t) => 0.34 - 0.13 * Math.abs(t - 0.4), { n: 22, sidor: 9, fro: i + 140, mossa: 0.48, sken: (_x, y) => 0.25 * Math.exp(-Math.max(0, y) * 1.2) })));
-  // Mossa och ormbunkar tätar mellan rötterna.
-  for (let i = 0; i < 9; i++) { const px = -13.7 + i * 0.86; stort(z, pa(boll(0.75, (_x, y) => (y > 0.35 ? MOSSA[1] : MOSSA[i % 2 ? 0 : 2]), 11), px, 0.42, z + 2.72, [0, i, 0], [1, 1.25, 0.72])); }
-  for (const [px, pz] of [[-6.95, z + 1.75], [-7.05, z - 1.75]] as const) stort(z, pa(boll(0.62, (_x, y) => (y > 0.3 ? MOSSA[1] : MOSSA[0]), 11), px, 0.4, pz, [0, 1, 0], [0.8, 1.35, 1]));
-  for (let i = 1; i < 10; i++) { const u = i / 10; blomma(smatt, z, dorr + 0.42, 0.35 + 0.95 * Math.sin(u * P) ** 0.8, z + 1.02 - u * 2.04, 0.11 + (i % 3) * 0.02, i, P / 2 - 0.35); }
-  for (let i = 0; i < 6; i++) smatt(z, tvasidig(ormbunke(0.7 + slump(i, 60) * 0.4, i + 170, 6)).translate(-13.4 + i * 1.15, 1.2 + slump(i, 61) * 0.4, z + 2.9));
-}
-
 // ---------- Stenarna ----------
 const varv = <T>(n: number, f: (a: number) => T) => Array.from({ length: n }, (_, i) => f(-(i / n) * 2 * P));
 /** Ett flyttblock med mossa på ryggen och plan ovansida. b och d är måtten i marken. */
@@ -194,7 +169,6 @@ export function rotterna(pensel: Pensel) {
   klatterstam(pensel);
   hansbok(pensel);
   rotkorgen(pensel);
-  rotvaltan(pensel);
   hallen(pensel);
   klippan(pensel);
   rampen(pensel);

@@ -6,6 +6,7 @@ import { angsblomma, boll, BRUS, farga, glsl, ihop, malat, malatMaterial, pa, sa
 import { figur, Rorelse } from './hund';
 import { spela } from './inspelat';
 import { akning, blanda, blanda3, klam, mellan, mjuk, type Nyckel, type P3 } from './kameravag';
+import { LANDSKAP } from './landskap';
 import { brus, ljud, tonen } from './ljud';
 import { Halvor } from './pumphalvor';
 import { skaft } from './pumpvy';
@@ -285,13 +286,13 @@ export class Skogsresan implements Resa {
     this.u.kv.value = kv;
     this.u.sol.value.set(Math.sin(SOLEN), hojd, Math.cos(SOLEN)).normalize();
     const c = (a: string, b: string, n: string) => new THREE.Color(a).lerp(new THREE.Color(b), klam(kv)).lerp(new THREE.Color(n), klam(kv - 1));
-    this.luft.color.copy(c('#fff0d8', '#ffc9c0', '#8db8f0'));
-    this.luft.groundColor.copy(c('#c79a62', '#7a5a86', '#2a5550'));
+    this.luft.color.copy(c('#fff0d8', '#ffc9c0', LANDSKAP.skog.luft[0]));
+    this.luft.groundColor.copy(c('#c79a62', '#7a5a86', LANDSKAP.skog.luft[1]));
     this.luft.intensity = blanda(1.5, 1.12, klam(kv * 0.6));
-    (this.scen.fog as THREE.Fog).color.copy(c('#f6cf9a', '#d9848a', '#2b4a6c'));
+    (this.scen.fog as THREE.Fog).color.copy(c('#f6cf9a', '#d9848a', LANDSKAP.skog.dis));
     // När solen är borta tar månen över, från andra hållet.
     const mane = t > NERE + 0.35;
-    this.sol.color.set(mane ? '#c4dcff' : '#ffc27a').lerp(new THREE.Color('#ff8f5a'), mane ? 0 : klam(kv));
+    this.sol.color.set(mane ? LANDSKAP.skog.sol[0] : '#ffc27a').lerp(new THREE.Color('#ff8f5a'), mane ? 0 : klam(kv));
     this.sol.intensity = mane ? 1.5 * mjuk(t, NERE + 0.35, 10) : 2.8 * (1 - mjuk(t, NERE - 0.9, NERE + 0.35));
     this.sol.target.position.set(0, 0, t < BILD.solen ? 2 : 0);
     if (mane) this.sol.position.set(-12, 26, -8);

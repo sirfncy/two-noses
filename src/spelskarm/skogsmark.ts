@@ -6,7 +6,8 @@ import { BRUS, dimma, farga, glsl, hud, ihop, kantad, malatMaterial, markkontur,
 import { sten } from './klippor';
 import { flyttblock } from './rotter';
 import { barkoga, boklov, braken, krona, LOV, lovruska, MOSSA, nattstam, ormbunke, rotform, tjocktlov, tvasidig, type G, type P3 } from './skogsform';
-import { ihopLys, Klunga, lys, tant, type Plats } from './skogsljus';
+import { ihopLys, Klunga, lys, vaket, type Plats } from './skogsljus';
+import { LJUSVAG, medLjus, morkgrad, vagor } from './skogsmorkret';
 import type { Pensel, Varldsvy } from './varldsvy';
 
 /** Marken i bokskogen: mossan med stigen av nertrampade löv, månljuset som letar sig ner, mossarna mellan öarna och allt som växer. */
@@ -51,8 +52,8 @@ const STIGAR: [halv: number, ...p: P2[]][] = [
   [1.25, [0, 40], [0, 10], [-0.3, 4], [-0.6, 0], [-1.4, -5], [-1.9, -10], [-1, -15.5], [0, -20.6], [-0.4, -24], [-0.2, -28], [1.9, -35.5]], [1.9, [-3.2, -11.6]], [0.75, [-1.2, -14], [4.6, -15.4]], [0.8, [-0.5, -25], [-6, -26.4]], [1.7, [-6, -26.4]], [1.9, [-1.6, -28.6]],
   [1.2, [1.2, -56], [0.8, -62], [0.6, -68.5]], [1.25, [0, -88], [0.8, -95], [0, -103], [1.5, -110], [3, -116.4], [3.2, -121]], [0.75, [0.2, -98.6], [-5, -99.4], [-10.6, -100.3]], [0.7, [1.4, -107], [7, -109.2]], [1.5, [4.6, -116]],
   [1.2, [0.7, -128], [0.2, -134], [-1.5, -139], [-5.5, -144.5], [-8, -149], [-8.4, -156.5], [-6.2, -160], [0, -160.3], [8.6, -160.4], [10.3, -163]], [0.8, [0, -134.2], [5.8, -134.4], [9.6, -134.8]], [1.3, [6.4, -134.6]],
-  [1.25, [5.2, -174], [2.6, -177.4], [0.5, -181], [0, -185], [0, -192], [0, -206], [0, -216], [0, -224], [0, -241], [0.6, -248], [1.5, -254], [1.5, -262.5]], [0.7, [0, -194.5], [-5, -198], [-9.4, -199.2]], [0.7, [0, -194.5], [5, -198.6], [9.2, -200.4]], [1.4, [-9.5, -199.4]], [1.4, [9.3, -200.6]],
-  [0.65, [0, -211], [-6, -214.6]], [1.9, [-8.6, -216]], [2.6, [8.5, -214.6]], [0.65, [0, -226.6], [-5, -228.4], [-9.2, -228.2]], [0.7, [0, -227.4], [6.2, -231.4]], [0.65, [0.6, -249.4], [-5.6, -252.6]], [0.8, [1.4, -252], [9, -253.8]],
+  [1.25, [5.2, -174], [2.6, -177.4], [0.5, -181], [0, -185], [0, -192], [0, -206], [0, -216], [0, -224], [0, -241], [-0.4, -243.6], [1.4, -245.8], [4.6, -246.9], [5.2, -248.9], [4.4, -250.8], [1, -251.9], [-4, -251.5], [-7.9, -252], [-8.5, -254.5], [-7.4, -256.7], [-3.4, -257.7], [0.4, -258.4], [1.5, -260], [1.5, -262.5]], [1.2, [-2.2, -244.4]], [0.7, [0, -194.5], [-5, -198], [-9.4, -199.2]], [0.7, [0, -194.5], [5, -198.6], [9.2, -200.4]], [1.4, [-9.5, -199.4]], [1.4, [9.3, -200.6]],
+  [0.65, [0, -211], [-6, -214.6]], [1.9, [-8.6, -216]], [2.6, [8.5, -214.6]], [0.65, [0, -226.6], [-5, -228.4], [-9.2, -228.2]], [0.7, [0, -227.4], [6.2, -231.4]],
   [1.6, [1.5, -266], [0.6, -270], [0, -276], [0, -284], [0, -300], [0, -312]], [3.4, [0, -312.6]], [1.4, [0, -404], [0, -411], [-0.6, -417], [-3, -423], [-4.4, -426.4]], [2.4, [-4.4, -426.4]],
 ];
 const tillStracka = (x: number, z: number, [ax, az]: P2, [bx, bz]: P2) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
@@ -94,16 +95,16 @@ const bilden = { value: null as THREE.Texture | null };
 export const gryning = { value: 0 };
 
 /** Skogens golv: mossa i breda penseldrag, stigen, fallna löv och månljus i fläckar som sakta rör sig. Stupar det neråt blir det jord med mossa som hänger över. */
-export const skogsfarg = malatMaterial('skogsgolv', `
+export const skogsfarg = medLjus(malatMaterial('skogsgolv', `
 vec4 karta=texture2D(markkarta,vec2((vQ.x+${KARTA.halv}.)/${KARTA.halv * 2}.,(${KARTA.fran}.-vQ.z)/${KARTA.langd}.));
 float ax=abs(vQ.x),utanfor=smoothstep(${KARTA.halv - 1}.,${KARTA.halv}.,ax),gang=mix(karta.r*8.-2.,6.,utanfor),str=mix(karta.g*5.,5.,utanfor);
 float drag=n3(vec3(vQ.x*.35+vQ.z*.12,3.,vQ.z*1.5))*.6+n3(vec3(vQ.x*1.1,7.,vQ.z*3.6))*.4,stor=smoothstep(.22,.78,n3(vec3(vQ.xz*.15,5.).xzy)*.62+drag*.38),dutt=n3(vec3(vQ.x*3.1+vQ.z*.5,2.,vQ.z*1.5));
-vec3 m=mix(${glsl('#3a7a68')},${glsl('#62a88c')},stor);
-m=mix(m,${glsl('#2b6058')},smoothstep(.66,.75,dutt)*.45);
-m=mix(m,${glsl('#93d4b4')},(1.-smoothstep(.2,.29,dutt))*.5);
+vec3 m=mix(${glsl('#2c5d63')},${glsl('#478880')},stor);
+m=mix(m,${glsl('#263f5e')},smoothstep(.64,.75,dutt)*.5);
+m=mix(m,${glsl('#79bfb4')},(1.-smoothstep(.2,.29,dutt))*.42);
 // Stigen, ljus av torra löv, med en mörkare kant som ritar upp den.
 float slinga=gang-(n3(vec3(vQ.xz*.85,1.).xzy)-.5)*1.5,stig=1.-smoothstep(-.35,.4,slinga);
-vec3 tramp=mix(${glsl('#b09a8c')},${glsl('#dcc7ac')},drag);
+vec3 tramp=mix(${glsl('#8a7f94')},${glsl('#bdb0ba')},drag);
 m=mix(m,tramp,stig);
 m*=1.-.95*stig*(1.-stig);
 // Fallna boklöv, tätast bredvid stigen.
@@ -111,9 +112,9 @@ float gles=n3(vec3(vQ.xz*.42,9.).xzy),lv=0.;
 vec3 l1=lovet(vQ.xz*2.1,1.),l2=lovet(mat2(.8,-.6,.6,.8)*vQ.xz*1.62,4.);
 float tatt=mix(.3,.85,smoothstep(2.6,.2,abs(slinga-.5)))*smoothstep(.3,.62,gles+.12);
 vec3 lt=l1.x>.5?l1:l2;
-if(max(l1.x,l2.x)>.5&&lt.y<tatt){vec3 lf=mix(${glsl('#c08f80')},${glsl('#e3b99c')},fract(lt.y*13.));lf=mix(lf,${glsl('#8d6a72')},step(.68,fract(lt.y*29.)));m=mix(m,lf*(1.+.25*lt.z),.9);}
+if(max(l1.x,l2.x)>.5&&lt.y<tatt){vec3 lf=mix(${glsl('#a37f8c')},${glsl('#cfaaa6')},fract(lt.y*13.));lf=mix(lf,${glsl('#6f5a7a')},step(.68,fract(lt.y*29.)));m=mix(m,lf*(1.+.25*lt.z),.9);}
 // Fuktigt och mörkt närmast vattnet.
-m=mix(m,${glsl('#33525a')},(1.-smoothstep(.0,1.1,str+(drag-.5)*1.3))*.62);
+m=mix(m,${glsl('#27405a')},(1.-smoothstep(.0,1.1,str+(drag-.5)*1.3))*.62);
 // Kanten är brant: mossan hänger över jorden.
 float brant=1.-smoothstep(.5,.86,abs(normalize(cross(dFdx(vQ),dFdy(vQ))).y));
 if(brant>.01){float rand=n3(vec3((vQ.x+vQ.z)*2.3,1.,(vQ.x-vQ.z)*2.3)),lodrat=n3(vec3(vQ.x*3.+vQ.z*3.,vQ.y*.7,1.));
@@ -123,12 +124,21 @@ m=mix(m,mix(jord,mix(${glsl('#2f6b5c')},${glsl('#5aa287')},drag),smoothstep(-.52
 m*=1.-.3*smoothstep(14.5,23.,ax);
 // Månljuset genom kronorna.
 float fl=n3(vec3(vQ.x*.17+sin(tid*.045)*.7,8.,vQ.z*.19+tid*.013))*.68+n3(vec3(vQ.x*.52-tid*.02,3.,vQ.z*.56))*.32,mane=smoothstep(.55,.585,fl)*(1.-brant);
-m*=mix(mix(vec3(.86,.93,1.04),vec3(1.36,1.42,1.4),mane),mix(vec3(1.12,1.,.94),vec3(1.62,1.32,1.12),mane),gry*(1.-smoothstep(-404.,-400.,vQ.z)));
+m*=mix(mix(vec3(.74,.8,.98),vec3(1.34,1.42,1.5),mane),mix(vec3(1.12,1.,.94),vec3(1.62,1.32,1.12),mane),gry*(1.-smoothstep(-404.,-400.,vQ.z)));
 diffuseColor.rgb=m;`, {
   huvud: `uniform sampler2D markkarta;uniform float gry;
-vec3 lovet(vec2 p,float fro){vec2 c=floor(p),f=fract(p)-.5;float a=h3(vec3(c,fro))*6.283,s=h3(vec3(c,fro+3.));f-=(vec2(h3(vec3(c,fro+5.)),h3(vec3(c,fro+7.)))-.5)*.36;f=mat2(cos(a),-sin(a),sin(a),cos(a))*f;float y=f.y/.32,b=.155*(1.-y*y)*(1.-.25*y);return vec3(step(abs(y),1.)*step(abs(f.x),b),s,1.-smoothstep(.008,.024,abs(f.x)));}
-`, uniformer: { markkarta: bilden, gry: gryning },
-});
+${LJUSVAG}vec3 lovet(vec2 p,float fro){vec2 c=floor(p),f=fract(p)-.5;float a=h3(vec3(c,fro))*6.283,s=h3(vec3(c,fro+3.));f-=(vec2(h3(vec3(c,fro+5.)),h3(vec3(c,fro+7.)))-.5)*.36;f=mat2(cos(a),-sin(a),sin(a),cos(a))*f;float y=f.y/.32,b=.155*(1.-y*y)*(1.-.25*y);return vec3(step(abs(y),1.)*step(abs(f.x),b),s,1.-smoothstep(.008,.024,abs(f.x)));}
+`, uniformer: { markkarta: bilden, gry: gryning, vagor },
+}), `
+// Daggdroppar som glimmar till, var och en i sin egen takt.
+float nara=1.-smoothstep(13.,27.,length(vViewPosition));
+vec2 dc=vQ.xz*2.1,di=floor(dc);float dh=h3(vec3(di,2.));
+float dagg=step(.83,dh)*(1.-smoothstep(.02,.06,length(fract(dc)-.5-(vec2(h3(vec3(di,4.)),h3(vec3(di,6.)))-.5)*.6)))*(.25+.75*pow(.5+.5*sin(tid*(.7+dh)+dh*40.),4.))*(1.-stig)*(1.-brant)*nara;
+outgoingLight+=vec3(.5,.78,1.)*dagg*.62*(1.-gry);
+// Skallets våg: fronten rullar ut, och efter den lyser mossan i prickar och stigens kanter som två band.
+vec2 sv=skallsken(vQ.xz);
+if(sv.x+sv.y>.004){float kanten=1.-smoothstep(0.,.34,abs(slinga-.18)),prick=1.-smoothstep(.2,.31,dutt),tradar=smoothstep(.63,.7,n3(vec3(vQ.x*1.9,6.,vQ.z*1.9)));
+outgoingLight+=sv.x*(vec3(.008,.085,.1)*(1.-stig*.7)+vec3(.05,.42,.38)*prick*(1.-stig)+vec3(.02,.2,.24)*tradar*(1.-stig)+vec3(.26,.66,.5)*kanten*(.5+.6*drag))*(1.-brant*.5)+vec3(.3,.8,.72)*sv.y*.5;}`);
 
 /** Mossen: mörkt stilla vatten med gungflyn av vitmossa, och månen i smala strimmor. I bäckarna rinner det. */
 const mosse = vattenmaterial('mosse', `
@@ -267,14 +277,14 @@ function mossarna(stort: Pensel['stort'], smatt: Pensel['smatt']) {
 // ---------- Luften ----------
 /** Slöjor av dimma som driver mellan stammarna och över mossarna, och strålar av månljus ner genom kronorna. */
 function luften(vy: Varldsvy) {
-  const u = { tid: tiden, df: dimma.farg, dn: dimma.nara, dl: dimma.langt, gry: gryning, styrka: { value: 1 } }, LANGT = 60, N = 22, d = new THREE.Object3D();
+  const u = { tid: tiden, df: dimma.farg, dn: dimma.nara, dl: dimma.langt, gry: gryning, styrka: { value: 1 }, mork: morkgrad }, LANGT = 60, N = 22, d = new THREE.Object3D();
   const slojor = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: u,
     vertexShader: 'varying vec2 vP;varying vec3 vW;varying float vD;void main(){vP=position.xy;vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vW=w.xyz;vec4 mv=viewMatrix*w;vD=-mv.z;gl_Position=projectionMatrix*mv;}',
-    fragmentShader: `${BRUS}uniform float tid,dn,dl,gry;uniform vec3 df;varying vec2 vP;varying vec3 vW;varying float vD;
+    fragmentShader: `${BRUS}uniform float tid,dn,dl,gry;uniform vec3 df,mork;varying vec2 vP;varying vec3 vW;varying float vD;
 void main(){float n=n3(vec3(vW.x*.32-tid*.09,vW.y*.9,vW.z*.5))*.65+n3(vec3(vW.x*.9-tid*.16,vW.y*2.,tid*.05))*.35;
 float a=smoothstep(1.,.35,abs(vP.x))*smoothstep(-1.,-.45,vP.y)*smoothstep(1.,-.1,vP.y)*smoothstep(.34,.68,n);
-a*=.34*smoothstep(8.,13.,vD)*(1.-.5*smoothstep(dn,dl,vD));
+a*=.34*smoothstep(8.,13.,vD)*(1.-.5*smoothstep(dn,dl,vD))*(1.-.86*mork.z*smoothstep(mork.x+4.,mork.x,vW.z)*smoothstep(mork.y-1.,mork.y+2.,vW.z));
 gl_FragColor=vec4(mix(mix(${glsl('#8fdbe4')},df,.35),${glsl('#ffd9c4')},gry),a);
 #include <colorspace_fragment>
 }`,
@@ -338,7 +348,7 @@ export function skogsmarken(vy: Varldsvy, b: Bana, pensel: Pensel, upptaget: Upp
   const liljan = ihopLys([...[0.2, 2.3, 4.3].map((v, k) => lys(linje(tjocktlov(0.92 - k * 0.12, ['#5cc096', '#78d3a4', '#4bab88'][k], 0.3, 0.3, 4).rotateX(-1.12 + k * 0.1).translate(0, 0.02, 0.05).rotateY(v), 0), 0.12)), lys(linje(klockan, 0), 0.1), ...n5.map((k) => { const t = 0.42 + k * 0.13; return lys(linje(boll(0.078 - k * 0.007, '#ffffff', 5).scale(1, 1.05, 1), 0.9), 0.85).translate(0.01 + (k % 2 ? 0.03 : -0.03), 0.36 + t * 0.5 - (t > 0.8 ? (t - 0.8) * 0.3 : 0), 0.06 + t ** 2.2 * 0.34); })]);
   const klungor = [new Klunga(vy, lys(ormbunken, 0.3), ormbunkar, 0), new Klunga(vy, liljan, liljor, 0.012)];
   // De är vakna så snart svamparna runt dem har tänts.
-  vy.uppdatera.push(() => klungor.forEach((k) => { for (const q of k.alla) q.vaken = tant(q.z); k.rita((vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, {}, 44, 14); }));
+  vy.uppdatera.push(() => klungor.forEach((k) => { for (const q of k.alla) q.vaken = vaket(q.x, q.z); k.rita((vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, {}, 44, 14); }));
   luften(vy);
 }
 export { LOV, rotform };

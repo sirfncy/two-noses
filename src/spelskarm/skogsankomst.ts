@@ -22,7 +22,7 @@ const KNAK = 1.55, GOMMER = KNAK + 0.4, SKALL = 2.95, FRAM = 3.75, SPRINGER = 5.
 const FART = 7.1, HOPPA_TILL = SLUT - 3.3;
 const FOV = 36;
 /** Stammen som kameran kommer fram bakom. Den är mörk som den stora boken är i förra bilden, så att bytet inte syns. */
-export const SKUGGAN = new THREE.MeshBasicMaterial({ color: '#13263a', fog: false });
+export const SKUGGAN = new THREE.MeshBasicMaterial({ color: '#0f1c38', fog: false });
 const STAMMEN = { x: 3.9, z: 28.6 };
 
 /** De stora svamparna längs stigen: var de står, hur stora de är och när de tänds. Den första tänds av skallet, och sedan går det fortare och fortare. */
