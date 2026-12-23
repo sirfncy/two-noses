@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 type Ritbar = THREE.Mesh | THREE.Sprite | THREE.Points;
 const ritbar = (o: THREE.Object3D): o is Ritbar => o instanceof THREE.Mesh || o instanceof THREE.Sprite || o instanceof THREE.Points;
+const skinnad = (o: THREE.SkinnedMesh, m: THREE.Material) => { const q = new THREE.SkinnedMesh(o.geometry, m); q.bind(o.skeleton, new THREE.Matrix4()); return q; };
 const storlek = (o: Ritbar) => (o.geometry.attributes.position as THREE.BufferAttribute | undefined)?.count ?? 0;
 
 /**
@@ -17,7 +18,7 @@ export function varmUpp(scen: THREE.Scene, kam: THREE.Camera) {
     if (!nu || storlek(o) < storlek(nu)) prov.set(sort, o);
   });
   for (const o of prov.values()) {
-    const m = o.material as THREE.Material, q = o instanceof THREE.Sprite ? new THREE.Sprite(m as THREE.SpriteMaterial) : o instanceof THREE.Points ? new THREE.Points(o.geometry, m) : o instanceof THREE.InstancedMesh ? new THREE.InstancedMesh(o.geometry, m, 1) : new THREE.Mesh(o.geometry, m);
+    const m = o.material as THREE.Material, q = o instanceof THREE.Sprite ? new THREE.Sprite(m as THREE.SpriteMaterial) : o instanceof THREE.Points ? new THREE.Points(o.geometry, m) : o instanceof THREE.InstancedMesh ? new THREE.InstancedMesh(o.geometry, m, 1) : o instanceof THREE.SkinnedMesh ? skinnad(o, m) : new THREE.Mesh(o.geometry, m);
     if (q instanceof THREE.InstancedMesh) Object.assign(q, { instanceMatrix: (o as THREE.InstancedMesh).instanceMatrix, instanceColor: (o as THREE.InstancedMesh).instanceColor });
     Object.assign(q, { castShadow: o.castShadow, receiveShadow: o.receiveShadow, frustumCulled: false, customDepthMaterial: o.customDepthMaterial });
     allt.add(q);

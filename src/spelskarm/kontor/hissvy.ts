@@ -35,16 +35,17 @@ export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
 
   // ---------- Korgen ----------
   const korg = new THREE.Group(), fast = new THREE.Group(), GULD = '#e9b44c';
-  const golv: G[] = [pa(lada(X * 2, 0.5, HISS.d * 2 - 0.05, '#fff3dc', 0.2), 0, -0.21, HISS.z), pa(lada(X * 2 - 0.7, 0.06, HISS.d * 2 - 0.75, '#c98f5a', 0.03), 0, 0.045, HISS.z), pa(ring(3.05, 0.09, GULD, P * 2, [5, 60]), 0, 0.075, HISS.z, [P / 2, 0, 0], [1.2, 1, 0.3]), pa(ring(2.75, 0.05, '#fff3dc', P * 2, [5, 60]), 0, 0.075, HISS.z, [P / 2, 0, 0], [1.2, 1, 0.3])];
+  const golvet: G[] = [pa(lada(X * 2, 0.5, HISS.d * 2 - 0.05, '#fff3dc', 0.2), 0, -0.21, HISS.z), pa(lada(X * 2 - 0.7, 0.06, HISS.d * 2 - 0.75, '#c98f5a', 0.03), 0, 0.045, HISS.z), pa(ring(3.05, 0.09, GULD, P * 2, [5, 60]), 0, 0.075, HISS.z, [P / 2, 0, 0], [1.2, 1, 0.3]), pa(ring(2.75, 0.05, '#fff3dc', P * 2, [5, 60]), 0, 0.075, HISS.z, [P / 2, 0, 0], [1.2, 1, 0.3])], stang: G[] = [];
   for (const s of [-1, 1]) {
-    for (const [x, z] of [[X - 0.08, FRAM - 0.1], [X - 0.08, BAK + 0.1]] as const) golv.push(pa(piller(0.1, HOJD, '#fffaf0'), s * x, HOJD / 2, z), pa(boll(0.17, GULD, 12), s * x, 0.12, z));
-    golv.push(ror([[s * (X - 0.24), 1.35, FRAM - 0.5], [s * (X - 0.24), 1.35, HISS.z], [s * (X - 0.24), 1.35, BAK + 0.5]] as V3[], 0.075, GULD, 12, 8), ...[-3, 0, 3].map((z) => pa(piller(0.05, 0.3, GULD), s * (X - 0.12), 1.35, HISS.z + z, [0, 0, P / 2])));
+    for (const [x, z] of [[X - 0.08, FRAM - 0.1], [X - 0.08, BAK + 0.1]] as const) stang.push(pa(piller(0.1, HOJD, '#fffaf0'), s * x, HOJD / 2, z), pa(boll(0.17, GULD, 12), s * x, 0.12, z));
+    stang.push(ror([[s * (X - 0.24), 1.35, FRAM - 0.5], [s * (X - 0.24), 1.35, HISS.z], [s * (X - 0.24), 1.35, BAK + 0.5]] as V3[], 0.075, GULD, 12, 8), ...[-3, 0, 3].map((z) => pa(piller(0.05, 0.3, GULD), s * (X - 0.12), 1.35, HISS.z + z, [0, 0, P / 2])));
   }
-  golv.push(...[FRAM - 0.1, BAK + 0.1].map((z) => pa(lada(X * 2, 0.24, 0.24, '#fffaf0', 0.08), 0, HOJD, z)), ...[-1, 1].map((s) => pa(lada(0.24, 0.24, HISS.d * 2, '#fffaf0', 0.08), s * (X - 0.08), HOJD, HISS.z)));
-  golv.push(...[HISS.plattor.liten, HISS.plattor.stor].map(([x, z]) => pa(ring(HISS.r + 0.1, 0.07, '#fff3dc', P * 2, [6, 40]), x, 0.09, z, [P / 2, 0, 0])));
+  stang.push(...[FRAM - 0.1, BAK + 0.1].map((z) => pa(lada(X * 2, 0.24, 0.24, '#fffaf0', 0.08), 0, HOJD, z)), ...[-1, 1].map((s) => pa(lada(0.24, 0.24, HISS.d * 2, '#fffaf0', 0.08), s * (X - 0.08), HOJD, HISS.z)));
+  golvet.push(...[HISS.plattor.liten, HISS.plattor.stor].map(([x, z]) => pa(ring(HISS.r + 0.1, 0.07, '#fff3dc', P * 2, [6, 40]), x, 0.09, z, [P / 2, 0, 0])));
   // Korgen och väggen rivs upp när de har gått ut genom dem, för då står kameran på fel sida.
   const VAGGSNITT = snitt();
-  fast.add(snittsak(ihop(golv), 0.04, VAGGSNITT));
+  // Golvet skymmer ingen, så det ska aldrig rivas upp.
+  fast.add(snittsak(ihop(stang), 0.04, VAGGSNITT), sak(ihop(golvet), 0.04));
   // Glaset: allt som sitter fast är en form, och de fyra dörrarna är likadana.
   const ruta = glas(0.34, '#ffe9d6'), rutor: THREE.BufferGeometry[] = [];
   for (const s of [-1, 1]) {
@@ -67,6 +68,7 @@ export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
   // Pärlorna på stolpen tänds en i taget, en för varje plats.
   const parlor = new THREE.InstancedMesh(farga(new THREE.SphereGeometry(0.155, 18, 12), (_x, y) => c0.set('#ffffff').multiplyScalar(0.86 + 0.14 * klam(y * 5 + 0.3))), new THREE.MeshBasicMaterial({ vertexColors: true }), 7), parlkant = new THREE.InstancedMesh(new THREE.SphereGeometry(0.187, 18, 12), new THREE.MeshBasicMaterial({ color: '#2b2138', side: THREE.BackSide }), 7), o = new THREE.Object3D();
   parlor.frustumCulled = parlkant.frustumCulled = false;
+  for (let i = 0; i < 7; i++) parlor.setColorAt(i, c0.set('#8a7f94'));
   korg.add(fast, parlor, parlkant);
   vy.rot.add(korg);
 
@@ -93,8 +95,12 @@ export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
   });
   vy.rot.add(vaning);
 
-  // ---------- Utsikten byggs först när de är på väg dit ----------
-  let utsikt: Utsikt | null = null, w = 0, vag = -1, sedan: number[] = Array(7).fill(9), sitter = [0, 0], still = [0, 0], far = false, ljus = 0;
+  // ---------- Utsikten byggs med resten av kapitlet, annars stannar bilden till när hissen dyker upp ----------
+  const utsikt: Utsikt = utsikten();
+  utsikt.g.position.z = BAK - 0.5;
+  utsikt.g.visible = false;
+  vy.rot.add(utsikt.g);
+  let w = 0, vag = -1, sedan: number[] = Array(7).fill(9), sitter = [0, 0], still = [0, 0], far = false, ljus = 0;
   const egna = new Set<THREE.Object3D>();
   plattor.forEach((p) => egna.add(p.tass.g));
   const ljuset = (b: Bilden, q: number, kv: number) => {
@@ -111,8 +117,7 @@ export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
     const lyft = q.aker ? q.lyft : 0, syns = nara && !uppe && mitt < -211;
     korg.visible = nara;
     vaning.visible = nara && (uppe || HELA - lyft < 11);
-    if (syns && !utsikt) (utsikt = utsikten()).g.position.z = BAK - 0.5, vy.rot.add(utsikt.g);
-    if (utsikt) utsikt.g.visible = syns;
+    utsikt.g.visible = syns;
     vy.fjarran.visible = !syns && mitt > BAK;
     if (far !== syns) (far = syns), (b.kam.far = syns ? 5000 : 400), b.kam.updateProjectionMatrix();
     // Allt utanför sjunker. Korgen står kvar.
@@ -127,7 +132,7 @@ export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
     const tid = q.aker ? q.tid : 0, kv = mjuk(tid, 5, 15.4), P0 = [3, 5.6, 7.8, 9.8, 11.8, 13.6, 15.4];
     w = q.aker && tid < 17.6 ? mot(w, 1, 1.4, dt) : mot(w, 0, 1.6, dt);
     if (w > 0.005) ljuset(b, w, kv);
-    if (utsikt && syns) {
+    if (syns) {
       vag = vag < 0 ? -1 : vag > 1.4 ? -1 : vag + dt / 2.1;
       // Ljusen längs vägen är framme vid en plats precis när den vaknar.
       const n = P0.findIndex((x) => tid < x), i = n < 0 ? 7 : n, a = i ? P0[i - 1] : 1.4;

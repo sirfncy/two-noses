@@ -129,7 +129,7 @@ export function iEtt(rot: THREE.Object3D[], kant = 0.03, ruta: (m: THREE.Mesh, t
     if (!(m instanceof THREE.Mesh)) return;
     m.layers.set(LEDLAGER);
     if (m.userData.kontur) return;
-    // Konturen ligger bredvid formen i samma grupp. Dess tjocklek läses ur skuggspråkets namn på materialet.
+    // Konturen ligger bredvid formen i samma grupp. Dess tjocklek läses ur materialet.
     const linje = [...(m.parent?.children ?? []), ...m.children].find((q) => q instanceof THREE.Mesh && (q.userData.kontur || q.material instanceof THREE.ShaderMaterial)) as THREE.Mesh | undefined;
     const tjock = linje ? tjocklek(linje) : 0, grov = ruta(m, antal(m.geometry));
     let g = konturform(m.geometry as G).clone() as G;
@@ -161,5 +161,4 @@ export function lattare(skinn: THREE.Object3D, pa: boolean) {
   for (const m of skinn.children as THREE.Mesh[]) m.geometry.setDrawRange(0, pa ? skinn.userData.syns : Infinity), (m.castShadow = !pa && !m.userData.kontur);
 }
 const antal = (g: THREE.BufferGeometry) => (g.index?.count ?? g.attributes.position.count) / 3;
-/** `kontur()` skriver in tjockleken i sitt skuggspråk. */
-const tjocklek = (m: THREE.Mesh) => Number(/kontur\*([\d.]+)/.exec((m.material as THREE.ShaderMaterial).vertexShader ?? '')?.[1] ?? 0);
+const tjocklek = (m: THREE.Mesh) => ((m.material as THREE.ShaderMaterial).uniforms?.kbredd?.value as number | undefined) ?? 0;
