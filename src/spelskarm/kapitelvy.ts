@@ -3,6 +3,7 @@ import type { Bana, Block } from '../regler/bana';
 import type { Handelse, Varld } from '../regler/varld';
 import type { Hund } from './hund';
 import { manvyn } from './manen';
+import { skogsvyn } from './skogsvy';
 import type { Pensel, Varldsvy } from './varldsvy';
 import type { Vy } from './vy';
 
@@ -16,6 +17,8 @@ export interface Kapitelvy {
   block?(vy: Varldsvy, q: Block, nr: number, pensel: Pensel): boolean;
   /** Något hände i reglerna: ljud, moln och stötar. Gäller både kapitlets egna händelser och de vanliga. Sant när kapitlet har ett eget ljud i stället för det vanliga. */
   handelse?(vy: Vy, h: Handelse, liten: boolean): boolean | void;
+  /** Egna moln när något händer, där marken har en annan färg: färg, antal och fart. Det som saknas blir som vanligt. */
+  moln?: Partial<Record<string, [string, number, number]>>;
   /** Saken som hundarna hittar sist i kapitlet, och åt vilket håll den är vänd. Den står med mitten i origo, på marken. */
   sak?(): { form: THREE.Object3D; vrid: number };
   /** Ringarna runt saken, som säger att hundarna ska yla. Falskt gömmer dem en stund. */
@@ -33,4 +36,7 @@ export interface Kapitelvy {
   /** Gör i ordning alla material redan när världen byggs, även till det som syns först senare. Annars stannar bilden till första gången något nytt dyker upp. */
   forbered?: boolean;
 }
-export const KAPITELVYER: Partial<Record<Bana['miljo'], Kapitelvy>> = { rymd: manvyn };
+export const KAPITELVYER: Partial<Record<Bana['miljo'], Kapitelvy>> = {
+  skog: skogsvyn,
+  rymd: manvyn,
+};

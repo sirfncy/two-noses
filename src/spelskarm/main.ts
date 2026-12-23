@@ -18,6 +18,7 @@ import { loggahundar } from './logga';
 import { Raketresan } from './manresa';
 import { Oppning } from './oppning';
 import { Resan } from './resan';
+import { Skogsresan } from './skogsresan';
 import { hamta, spara } from './sparning';
 import { Tangentbord, TANGENTHUND } from './tangentbord';
 import { Vy, type Resa } from './vy';
@@ -137,6 +138,7 @@ type Namn = Pick<Bana, 'nr' | 'namn'>;
 /** Scenen före varje kapitel. Det första har öppningen i stället. */
 const RESOR: Record<string, new (k: typeof HUNDAR, varld: Varld, vy: Vy) => Resa> = {
   'Kapitel 2': Resan,
+  'Kapitel 3': Skogsresan,
   'Kapitel 7': Raketresan,
 };
 type Lage = 'start' | 'oppning' | 'spel' | 'resa';
@@ -372,7 +374,7 @@ function handelser() {
   for (const h of varld.handelser.splice(0)) {
     const liten = h.hund !== undefined && HUNDAR[h.hund].storlek === 'liten';
     if (!KAPITELVYER[varld.bana.miljo]?.handelse?.(vy, h, liten)) spelaHandelse(h, liten, (h.x - (varld.hundar[0].x + varld.hundar[1].x) / 2) / 12);
-    const m = MOLN[h.typ];
+    const m = KAPITELVYER[varld.bana.miljo]?.moln?.[h.typ] ?? MOLN[h.typ];
     if (m) vy.varld?.puff(h.x, h.y + 0.4, h.z, ...m);
     if (h.typ === 'skal') {
       vy.varld?.strale(h.x, h.y, h.z);

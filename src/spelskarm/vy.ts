@@ -137,7 +137,8 @@ export class Vy {
     this.nyss = true;
     this.skylt = false;
     this.lutar = 0;
-    const { dis, luft: [upp, ner, ljus], sol } = LANDSKAP[v.bana.miljo];
+    const { dis, luft: [upp, ner, ljus], sol, horn } = LANDSKAP[v.bana.miljo];
+    document.getElementById('stamning')!.style.background = horn ?? '';
     this.luft.color.set(upp);
     this.luft.groundColor.set(ner);
     this.luft.intensity = ljus;

@@ -47,6 +47,8 @@ export interface HundLage {
   ombord: string;
   /** Hur långt hunden har slagit runt i luften, i radianer. */
   snurr: number;
+  /** Smyger med magen nära marken, från 0 till 1. */
+  smyg?: number;
   /** Vriden i bildens plan runt tassarna, i radianer. För den som går på något runt eller gungar. */
   lutar?: number;
   /** Så högt över det runda är tassarna, när `lutar` används. */

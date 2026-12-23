@@ -135,6 +135,9 @@ function kamera(v: Varld): ReturnType<NonNullable<Kapitelvy['kamera']>> {
   // På planeten syns den rakt från sidan, med båda hundarna i bild.
   if (p.pa.some(Boolean) || p.sprang.some(Boolean)) return { x: p.x, y: p.pussel === 0 ? 1.5 : 2, z: p.z, bort: 5.4, hojd: 0.13, titt: p.pussel === 0 ? 0.3 : 0.8 };
   const { stjarnan: q } = r, k = q.d.krater, [a, b] = v.hundar, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+  // Trillar någon ner i en krater lutar sig kameran fram och tittar efter den.
+  const nere = v.hundar.find((h) => !h.ombord && h.y < -0.6);
+  if (nere) { const f = klam((-0.6 - nere.y) / 2); return { y: -1.5 * f, z: mellan(mz, nere.z, 0.5) + 1.5 * f, bort: 2 + f, hojd: mellan(0.44, 0.75, f), titt: mellan(1.9, 0.6, f) }; }
   // I kratern syns hela stjärnan och stenen högt över den.
   if (q.lage !== 'klar' && q.lage !== 'flyger' && q.lage !== 'satter' && min(hypot(a.x - k.x, a.z - k.z), hypot(b.x - k.x, b.z - k.z)) < k.r + 0.5) return { x: mx * 0.5, y: 0, z: max(k.z + 3, min(k.z + 6.5, mz)), bort: 4.6, hojd: 0.5, titt: 2.5 };
   // Under resan genom rymden syns stjärnan, hundarna under den och bergen långt där nere.
@@ -177,6 +180,12 @@ function rita(vy: Varldsvy, bild: Bilden, t: number, dt: number) {
   });
   // Skallet syns som en ring i luften, så den vanliga vågen på marken behövs inte. Över en krater finns ingen mark för någon av dem.
   bild.hundar.forEach((h, i) => { if (i === m.r.echo || m.r.planet.pa[i] || vy.v.hundar[i].ombord) h.ring.g.visible = false; if (m.r.planet.sprang[i]) h.m.visible = false; });
+  // Över en krater ligger ringen under hunden på kraterns botten.
+  bild.hundar.forEach((h, i) => {
+    const { x, z } = h.f.g.position, y = m.r.v.hundar[i].ombord || m.r.v.under(i as 0 | 1) !== null ? null : m.mark.botten(x, z);
+    if (y !== null) h.m.position.y = y + 0.12;
+    else if (m.r.v.hundar[i].y < -0.3) h.m.visible = false;
+  });
   // Tiden i reglerna. Den står stilla i paus, och då ska inget nytt låta.
   const { v, stjarnan: q, antal } = m.r, tid = klam((antal - (steg.get(vy) ?? antal)) * INST.steg, 0, 0.1);
   if (!steg.has(vy)) bild.hundar.forEach((h, i) => (h.tass = (styrka) => manstass(v.typer[i].storlek === 'liten', styrka)));
