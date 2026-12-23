@@ -75,8 +75,9 @@ export const INST = {
     steg: [[1.2, 0.86], [0.6, 0.7]], // s kvar, och hur högt den står då: den sjunker i tre steg
     ljus: 5, // m runt hunden med svampar i pälsen, där stigen är vaken
     ljusKvar: 1.3, // s som den är vaken efter att ljuset har gått vidare
-    /** Bärnstensstammarna: farten uppför, hoppet upp och ner, och så länge hunden drar i kådproppen. */
-    klattra: { fart: 3, hopp: 0.42, glid: 8, drar: 0.75, tryck: 0.4 },
+    bars: 6, // m, så långt från svampen den stod på får en vaken svamp ligga för att bubblan ska bära dit den som har ramlat i
+    /** Bärnstensstammarna: farten uppför och hur många gånger fortare den går dit hunden redan har varit, hoppet upp och ner, och så länge hunden drar i kådproppen. */
+    klattra: { fart: 3, igen: 2, hopp: 0.42, glid: 8, drar: 0.75, tryck: 0.4 },
     /** Kådan: så länge den rinner nerför stammen, hur fort den når över och hur snart den bär. */
     kada: { ner: 1, fart: 4.6, stelnar: 0.6 },
     fall: 4.5, // s som vattenfallet lyser efter ett skall
@@ -84,8 +85,8 @@ export const INST = {
     svarm: { nara: 4.2, fart: 6.4, hem: 2.4, trottnar: 2.5, vila: 0.9, lykta: 4, dras: 3.4 },
     port: 1.8, // s för en port att öppna sig, och för ormbunken att rulla ut sig
     paraply: 2, // så många gånger måste båda studsa ihop
-    /** Ugglan: hur stor del av farten hundarna smyger i, så länge båda får röra sig innan hon tittar upp, och så länge hon tittar. */
-    uggla: { smyger: 0.44, ror: 0.8, retad: 0.6, lugnar: 0.9, tittar: 2.8, backar: 3.2, vaknar: 5, gunga: 1.3 },
+    /** Ugglan: hur stor del av farten hundarna smyger i, så länge båda får röra sig innan hon tittar upp, och så länge hon tittar. skall är hur orolig ett skall för tidigt gör henne: vid 1 tittar hon upp. backar är farten bakåt och hogst hur många meter det blir som mest. */
+    uggla: { smyger: 0.44, ror: 0.8, retad: 0.6, lugnar: 0.9, skall: 0.5, tittar: 2.8, backar: 3.2, hogst: 3, vaknar: 5, gunga: 1.3 },
   },
   /** Kapitel 6, Norrskensfjället. */
   fjall: {
