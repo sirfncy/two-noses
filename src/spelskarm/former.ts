@@ -15,7 +15,8 @@ float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
 `;
 /** En färg som tal i skuggspråket. */
 export const glsl = (f: string) => `vec3(${new THREE.Color(f).toArray().map((v) => v.toFixed(4)).join(',')})`;
-const STRECK = (1.05 / Math.min(2, globalThis.devicePixelRatio || 1)).toFixed(3);
+/** Hur många bildpunkter som ritas för varje punkt på skärmen, i sidled. Det som räknas i bildpunkter, som strecken i skuggorna, läser värdet här (se `skarpa.ts`). */
+export const tathet = { value: Math.min(2, globalThis.devicePixelRatio || 1) };
 
 export const tiden = { value: 0 };
 /** Draget från humlans vingar: x, z och styrka. Gräset viker sig bort från den. */
@@ -38,6 +39,7 @@ export function malatMaterial(namn = 'malat', extra = '', { huvud = '', uniforme
   const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp });
   m.onBeforeCompile = (s) => {
     s.uniforms.tid = tiden;
+    s.uniforms.tathet = tathet;
     s.uniforms.drag = vinddrag;
     s.uniforms.morkt = kvall.morkt;
     s.uniforms.dorr = kvall.dorr;
@@ -47,14 +49,14 @@ export function malatMaterial(namn = 'malat', extra = '', { huvud = '', uniforme
     s.uniforms.lyktor = lyktor.ljus;
     Object.assign(s.uniforms, uniformer);
     s.vertexShader = VIND + 'varying vec3 vQ;varying vec2 vRum;\n' + horn[0] + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + horn[1] + 'transformed+=vind(position);vQ=position;\n#ifdef USE_SKINNING\nvRum=(boneMatX*vec4(position,1.)).xz;\n#else\nvRum=(modelMatrix*vec4(position,1.)).xz;\n#endif\n');
-    s.fragmentShader = BRUS + 'uniform float tid,morkt,dorr,morkslut,morkmjuk;uniform vec4 ladan,lyktor[3];varying vec3 vQ;varying vec2 vRum;\n' + huvud + s.fragmentShader
+    s.fragmentShader = BRUS + 'uniform float tid,tathet,morkt,dorr,morkslut,morkmjuk;uniform vec4 ladan,lyktor[3];varying vec3 vQ;varying vec2 vRum;\n' + huvud + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
 ${extra}
 float akv=n3(vQ*2.3)*.6+n3(vQ*7.)*.4;
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.93,.78),(.1+.16*akv)*smoothstep(-.05,.45,dot(diffuseColor.rgb,vec3(.333))));
 diffuseColor.rgb*=.84+.3*akv;`)
       .replace('#include <opaque_fragment>', `float lit=dot(reflectedLight.directDiffuse,vec3(.333))/max(dot(diffuseColor.rgb,vec3(.333)),.02);
-float streck=sin((gl_FragCoord.x+gl_FragCoord.y+n3(vQ*4.)*9.)*${STRECK});
+float streck=sin((gl_FragCoord.x+gl_FragCoord.y+n3(vQ*4.)*9.)*1.05/tathet);
 outgoingLight=mix(outgoingLight,outgoingLight*vec3(.62,.6,.8),(1.-smoothstep(.3,.42,lit))*smoothstep(.1,.6,streck));
 ${namn === 'malat' ? 'float rand=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.)*smoothstep(-.1,.7,normal.y);outgoingLight+=(outgoingLight*.55+vec3(.05,.045,.02))*rand;' : ''}
 outgoingLight*=mix(vec3(1.),vec3(.5,.47,.7),morkt*smoothstep(-4.9,-4.1,vRum.y)*(1.-.85*dorr*(1.-smoothstep(.8,5.5,length(vRum-vec2(0.,-3.9))))));

@@ -148,6 +148,8 @@ export const INST = {
   hjalp: { sparEfter: 45, sparTid: 6, sparPaus: 24, bildEfter: 90 },
   /** Var bilden börjar blekna och var allt är borta, i meter från kameran. Det som inte syns ritas inte. */
   dimma: { nara: 21, langt: 50, flygMer: 34 },
+  /** Går det trögt sänks bildens skärpa ett steg i taget. Tider i millisekunder: en bild som tar längre än `trog` är för långsam, och varje mätning tar `mat`. Har en bild inte blivit kortare än `hjalper` av vad den var så hjälpte det inte. Bilden blir aldrig lägre än `minst` bildpunkter. */
+  skarpa: { steg: [1, 0.8, 0.64], trog: 21, mat: 1500, paus: 120, hjalper: 0.93, minst: 760 },
   /** Handlingsknappen vid en jordhög och i en lerpöl. */
   handling: {
     tag: 3, // så många tag tar det att gräva upp en hög, tillsammans

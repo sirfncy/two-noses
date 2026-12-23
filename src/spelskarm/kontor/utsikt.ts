@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { boll, brada, BRUS, cyl, farga, glsl, ihop, lada, pa, piller, ring, slump, svarv, tiden } from '../former';
+import { boll, brada, BRUS, cyl, farga, glsl, ihop, lada, pa, piller, ring, slump, svarv, tathet, tiden } from '../former';
 import { VEMFARG } from '../ringar';
 import { klam, mjuk } from './del';
 import { KUPOL } from '../ubat';
@@ -290,7 +290,7 @@ gl_FragColor=vec4(mix(${glsl('#ffb84a')},${glsl('#fff7da')},karna),max(karna,ske
     const i = min(6, Math.floor(l.ljus)), f = l.ljus - i;
     ljusU.ljus.value = l.ljus >= 7 ? N + M + 4 : grans[i] + (grans[i + 1] - grans[i]) * f;
     ljusU.vag.value = l.vag < 0 ? -99 : l.vag * (N + M);
-    ljusU.tathet.value = innerHeight / 1080 * min(2, devicePixelRatio);
+    ljusU.tathet.value = innerHeight / 1080 * tathet.value;
     ubat.g.position.y = 1 + sin(t * 0.8) * 0.35;
     ubat.g.rotation.set(sin(t * 0.6 + 1) * 0.035, -0.9, sin(t * 0.7) * 0.03);
     for (let n = 0; n < 24; n++) { const s = n % 3, u = (t * 0.055 + slump(n, 1) * 0.12 + Math.floor(n / 3) / 8) % 1, y0 = marken(FABRIK.x, FABRIK.d); o.position.set(FABRIK.x + PIPAN[0] * FABRIK.s + u * 17 + sin(u * 5 + s * 2.1) * 1.4, y0 + PIPAN[1] * FABRIK.s + u * 24, -FABRIK.d + PIPAN[2] - u * 5); o.rotation.set(n, n * 2, 0); o.scale.setScalar((0.9 + u * 3.4) * mjuk(u, 0, 0.08) * (1 - mjuk(u, 0.72, 1))); o.updateMatrix(); puff.setMatrixAt(n, o.matrix); }

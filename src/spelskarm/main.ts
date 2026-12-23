@@ -440,13 +440,15 @@ const gick = performance.now();
 await new Promise((ja) => setTimeout(ja, 120));
 await bytVarld(bana, sparat);
 const lugnt = matchMedia('(prefers-reduced-motion: reduce)');
-let bilder = 0, fps = 0, fpsTid = sist;
+let bilder = 0, fps = 0, fpsTid = sist, bildTid = sist;
 
 function varv(t: number) {
   requestAnimationFrame(varv);
   if (laddar) return;
   const dt = Math.min(0.1, Math.max(0, (t - sist) / 1000));
   sist = t;
+  if (framme) vy.skarpa.bild(performance.now() - bildTid);
+  bildTid = performance.now();
   fordela();
   const status = HUND.map((i): Status => (i === dator ? 'dator' : vard.status(i)));
   vaktaKontakten(status, dt);
