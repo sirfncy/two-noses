@@ -15,9 +15,9 @@ const MOLNEN = 11.4;
 const FLYKT = 0.86, STOR = 0.21;
 
 /** Vilket läge kameran har, dess plats, vad den tittar på och hur snabbt den följer med. */
-interface Vinkel { namn: 'kanten' | 'aker' | 'hoppar' | 'toppen' | 'vaggen' | 'vinschen' | 'himlen' | 'gropen' | 'djupet'; lage: P3; mal: P3; f: number; vikt: number; fov?: number }
+interface Vinkel { namn: 'gubben' | 'kanten' | 'aker' | 'hoppar' | 'toppen' | 'vaggen' | 'vinschen' | 'himlen' | 'gropen' | 'djupet'; lage: P3; mal: P3; f: number; vikt: number; fov?: number }
 /** Så många sekunder tar det att gå över till ett läge. `spelet` är den vanliga kameran. */
-const BYTE = { spelet: 1.9, vaggen: 1.9, vinschen: 1.5, kanten: 1.3, aker: 1, hoppar: 1.25, toppen: 1.4, himlen: 1.3, gropen: 1.2, djupet: 1.3 };
+const BYTE = { spelet: 1.9, gubben: 1.1, vaggen: 1.9, vinschen: 1.5, kanten: 1.3, aker: 1, hoppar: 1.25, toppen: 1.4, himlen: 1.3, gropen: 1.2, djupet: 1.3 };
 type Namn = keyof typeof BYTE;
 /** Så långt framför kameran ligger punkten den tittar på när två lägen blandas. */
 const BLICK = 20;
@@ -92,6 +92,9 @@ export class Fjallkamera {
       const bort = (15.5 + Math.max(0, isar - 5) * 0.8) * smal, lugn = S.lage === 'landar' ? 3 : 2.2;
       return { namn: 'toppen', lage: [x * 0.7, S.d.slut[1] + 4.5, z + bort], mal: [x * 0.85, S.d.slut[1] + 2.9, z - 4], f: lugn, vikt: 1 };
     }
+    // Snögubben får tillbaka sitt huvud: kameran tittar dit en kort stund.
+    const { kulan } = v.egna as Fjallet, { x: gx, z: gz } = kulan.d.kropp;
+    if (kulan.lost && kulan.hem < 2.7 && Math.max(a.z, o.z) < kulan.d.bort + 2) return { namn: 'gubben', lage: [mot(x, gx, 0.3), kulan.d.y + 9.4, Math.max(z, gz + 1) + 14.5 * smal], mal: [mot(x, gx, 0.5), kulan.d.y + 2.6, mot(z, gz, 0.5) - 0.5], f: 3, vikt: 1 };
     // Vid isväggen väntar kameran tills båda är nära. Medan den lilla vevar är den så nära den kan: båda hundarna och nästa istunga ska rymmas.
     const { vinsch } = v.egna as Fjallet, L = v.med('skall'), liten = v.hundar[L], stor = v.hundar[1 - L], kvar = this.namn === 'vaggen' || this.namn === 'vinschen' ? 1.2 : 0;
     const vidVaggen = z < -61 + kvar && z > -76.4 - kvar && Math.max(a.z, o.z) < -59.5 + kvar && Math.min(a.y, o.y) < 9.6 + kvar * 0.3;

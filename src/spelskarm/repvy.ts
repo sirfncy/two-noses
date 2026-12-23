@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
 import type { Fjallet } from '../regler/fjallet';
 import type { Repplats } from '../regler/repet';
-import { HOJD, KLYKOR, KROKAR } from '../varldar/norrskensfjallet';
+import { HOJD, KLYKOR, KROKAR, LYKTOR, STENAR } from '../varldar/norrskensfjallet';
 import { IS, isfargen, KONTUR, SNO } from './fjallfarg';
 import type { Kallpensel } from './fjall';
 import { driva, gran, klump, svarva, MJUKA } from './fjallvaxt';
@@ -24,6 +24,7 @@ import type { Vinschvy } from './vinschvy';
  */
 const ROD = '#e63f52', MORK = '#a8263c', LJUS = '#ff8a8c';
 const P = Math.PI, V3 = THREE.Vector3;
+const klamrad = (x: number) => Math.max(0, Math.min(1, x));
 const mjukt = (x: number) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 export const repfarg = (() => { const f = [ROD, ROD, MORK, LJUS].map((q) => new THREE.Color(q)); return (i: number, j: number) => f[(i * 2 + j) % 7 === 0 ? 3 : (i + j) % 4 === 0 ? 2 : 0]; })();
 export const R_REP = 0.072;
@@ -154,6 +155,10 @@ export class Repvy {
   private runtknut: THREE.Object3D;
   private runtpil = new Visare('skall');
   private runttass: THREE.Mesh;
+  /** Repet mellan hundarna vid isplätten. Det håller ihop dem tills båda är över. */
+  private mellan = new Slang(26, 7, repfarg, 0.024);
+  private ute = 0;
+  private ivagen: [number, number, number][];
   /** Dit svansen håller i repet när den stora vevas upp. */
   private grepp = new V3();
 
@@ -186,6 +191,9 @@ export class Repvy {
     const [mx, my, mz] = this.f.slunga.d.mitt;
     vy.lagg(this.runt.g, 0, 0, 0);
     vy.bitar.at(-1)!.z = mz;
+    this.ivagen = [...vy.v.bana.skalar.slice(0, 1).map((q): [number, number, number] => [q.x, q.z, 1.3]), ...LYKTOR.slice(0, 1).map(([x, , z]): [number, number, number] => [x, z, 0.4]), ...STENAR.slice(0, 1).map(([x, , z, r]): [number, number, number] => [x, z, r + 0.2])];
+    vy.lagg(this.mellan.g, 0, 0, 0);
+    Object.assign(vy.bitar.at(-1)!, { z: this.f.kulan.d.z, d: 26 });
     this.runtknut = vy.lagg(sak(ihop([pa(ring(0.15, 0.05, ROD), 0.13, 0, 0.05, [P / 2, 0, 0]), pa(boll(0.08, MORK, 10), 0, 0.01, 0)]), 0.026), mx + 1.2, my + 0.08, mz + 3.1);
     vy.rot.add(this.runtpil.g);
     this.runttass = vy.lagg(marke(1.2), mx + 1.2, my + 0.05, mz + 3.4) as THREE.Mesh;
@@ -298,10 +306,30 @@ export class Repvy {
       q.pil.rita(t, dt, !film && !!pil && pa_, pil?.[3] ?? -P / 2);
     }
     framme = this.paIsen(rygg, L, S, t, dt) || framme;
+    framme = this.mellanDem(rygg, L, S, dt) || framme;
     // Ringen på ryggen krymper där ett rep redan hänger framme.
     this.rulle += ((framme ? 0.14 : 1) - this.rulle) * Math.min(1, dt * 2.4);
     this.ring!.scale.setScalar(Math.max(0.001, this.rulle * repfilm.kvar));
     this.balten.forEach((q) => (q.m.visible = repfilm.kvar > 0.05));
+  }
+  /** Vid isplätten hänger repet mellan dem. Är huvudets väg emellan dem är det upprullat på ryggen, annars skulle det bli överkört. */
+  private mellanDem(rygg: (i: number) => THREE.Vector3, L: number, S: number, dt: number) {
+    const { kulan } = this.f, { hundar } = this.vy.v, [a, b] = [hundar[S], hundar[L]], sida = (h: { z: number }) => h.z > kulan.d.z, behovs = !kulan.lost && repfilm.kvar >= 1 && a.z > kulan.d.bort - 3 && b.z > kulan.d.bort - 3 && sida(a) === sida(b)
+      // Står skålen eller något annat mellan dem är det också upprullat, i stället för att gå rakt igenom.
+      && this.ivagen.every(([x, z, r]) => { const dx = b.x - a.x, dz = b.z - a.z, f = klamrad(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1)); return Math.hypot(a.x + dx * f - x, a.z + dz * f - z) > r; });
+    this.ute += ((behovs ? 1 : 0) - this.ute) * Math.min(1, dt * (behovs ? 7 : 12));
+    this.mellan.g.visible = this.ute > 0.03;
+    if (!this.mellan.g.visible) return behovs;
+    const A = rygg(S), B = rygg(L).lerp(A, 1 - this.ute), { n } = this.mellan, mark = kulan.d.y + 0.09, langd = A.distanceTo(B), drar = kulan.ryck.some(Boolean), slak = drar ? 0 : klamrad((6.4 - langd) / 3.4), tvar = new V3(B.z - A.z, 0, A.x - B.x).normalize();
+    this.mellan.satt(Array.from({ length: n }, (_, i) => {
+      const f = i / (n - 1), u = new V3().lerpVectors(A, B, f), hang = 4 * f * (1 - f);
+      u.addScaledVector(tvar, Math.sin(f * P) * Math.sin(f * 6.1) * 0.55 * slak);
+      // Det hänger ner till snön och ligger där.
+      const y = u.y - hang * (0.16 + 1.5 * slak) * Math.min(1, langd / 1.6);
+      u.y = y > mark + 0.2 ? y : mark + 0.2 * Math.exp((y - mark - 0.2) / 0.2);
+      return u;
+    }), (i) => R_REP * (0.94 + 0.1 * Math.abs(Math.sin(i * 1.7))));
+    return behovs;
   }
   /** På den runda isen ligger repet från pålen ut till den lillas plats. Håller den stora i pålen går det rakt från den ena till den andra. */
   private paIsen(rygg: (i: number) => THREE.Vector3, L: number, S: number, t: number, dt: number) {

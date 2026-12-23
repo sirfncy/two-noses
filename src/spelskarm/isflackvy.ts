@@ -56,7 +56,7 @@ function snovall(q: Isflack, yta: Yta): THREE.BufferGeometry[] {
   // Från isen och utåt: hur långt ut och hur högt.
   const tvars: [number, number][] = [[-0.1, -0.25], [0.04, 0.6], [0.24, 1], [0.52, 0.55], [0.92, -0.25]];
   for (let i = 0; i < n; i++) {
-    const v = (i / n) * TAU, runt = (k: number, m: number) => brus(Math.cos(v) * m + nr + k * 7, k, Math.sin(v) * m), h = 0.4 * Math.max(-0.04, runt(2, 1.9) - 0.34) + 0.05 * (runt(5, 5) - 0.5), bredd = 0.3 + runt(3, 1.3) * 0.95 + runt(4, 4) * 0.3;
+    const v = (i / n) * TAU, grad = Math.max(1, q.b / 4), runt = (k: number, m: number) => brus(Math.cos(v) * m * grad + nr + k * 7, k, Math.sin(v) * m * grad), h = 0.4 * Math.max(-0.04, runt(2, 1.9) - 0.34) + 0.05 * (runt(5, 5) - 0.5), bredd = 0.3 + runt(3, 1.3) * 0.95 + runt(4, 4) * 0.3;
     for (const [ut, upp] of tvars) {
       const [x, z] = punkt(q, v, 1, ut * bredd);
       P.push(x, yta(x, z) + h * upp - (upp < 0 ? 0.03 : 0), z);
@@ -90,6 +90,8 @@ export class Isflackvy {
     grupper.forEach((alla) => {
       const g = new THREE.Mesh(isen(alla, yta), flackis), z0 = Math.min(...alla.map((q) => q.z - q.d)), z1 = Math.max(...alla.map((q) => q.z + q.d));
       g.receiveShadow = true;
+      // Före allt annat genomskinligt, annars skiner isen igenom ringen under hunden.
+      g.renderOrder = -1;
       vy.rot.add(g);
       vy.bitar.push({ g, z: (z0 + z1) / 2, d: z1 - z0 + 1 });
     });

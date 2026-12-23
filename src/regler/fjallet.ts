@@ -5,6 +5,7 @@ import { inom, Kanor, kurva, Skuttare, type Kana, type P3 } from './fjallvagar';
 import { Isen, type Isbit } from './isblock';
 import { Isflackar, type Isflack } from './isflackar';
 import { Isproppen, type Propp } from './isproppen';
+import { Kulan, type Kulbana } from './kulan';
 import { Sken, type Bage } from './norrsken';
 import { Repet, type Repplats } from './repet';
 import { Sladen, type Sladbana } from './slade';
@@ -24,6 +25,8 @@ export interface Snogubbe { x: number; y: number; z: number; r: number; tag: num
 export type Ripa = P3[];
 /** Allt som bara finns på fjället. Reglerna, bilden och testerna läser samma beskrivning. */
 export interface Fjallplan {
+  /** Isplätten med snögubbens huvud. */
+  kula: Kulbana;
   repplatser: Repplats[];
   vinsch: Vinschplats;
   driva: Drivplats;
@@ -51,6 +54,7 @@ export interface Fjallplan {
 /** Kapitel 6, Norrskensfjället: allt som bara finns där. Varje del har sin egen fil. */
 export class Fjallet implements Tillagg {
   readonly skutt = new Skuttare();
+  readonly kulan: Kulan;
   readonly rep: Repet;
   readonly vinsch: Vinschen;
   readonly kanor: Kanor;
@@ -80,6 +84,7 @@ export class Fjallet implements Tillagg {
   private spak: readonly [Styrning, Styrning] = [STILLA, STILLA];
 
   constructor(readonly v: Varld, private bygg: Byggare, readonly plan: Fjallplan) {
+    this.kulan = new Kulan(v, bygg, plan.kula, this.skutt);
     this.rep = new Repet(v, bygg, plan.repplatser, this.skutt);
     this.vinsch = new Vinschen(v, bygg, plan.vinsch, this.skutt, plan.repplatser);
     this.kanor = new Kanor(this.skutt, (typ, h, i) => bygg.hand(typ, h.x, h.y, h.z, i));
@@ -104,7 +109,7 @@ export class Fjallet implements Tillagg {
   // ---------- Så flyttar kapitlet hundarna ----------
   styr(h: HundLage, i: 0 | 1, s: Styrning): boolean {
     this.vila[i] -= DT;
-    const egen = this.buren(h, i, s) || this.skutt.steg(h, i) || this.kanor.steg(h, i, s) || this.vinsch.styr(h, i, s) || this.driva.styr(h, i, s) || this.rep.styr(h, i, s) || this.slade.styr(h, i, s) || this.slunga.styr(h, i, s) || this.halsduk.styr(h, i, s) || this.blast.styr(h, i, s);
+    const egen = this.buren(h, i, s) || this.skutt.steg(h, i) || this.kulan.styr(h, i) || this.kanor.steg(h, i, s) || this.vinsch.styr(h, i, s) || this.driva.styr(h, i, s) || this.rep.styr(h, i, s) || this.slade.styr(h, i, s) || this.slunga.styr(h, i, s) || this.halsduk.styr(h, i, s) || this.blast.styr(h, i, s);
     if (egen) return true;
     this.sken.styr(h, i, s);
     if (h.paMarken) {
@@ -212,6 +217,7 @@ export class Fjallet implements Tillagg {
   // ---------- Efter att hundarna har rört sig ----------
   steg(styr: readonly [Styrning, Styrning]) {
     this.spak = styr;
+    this.kulan.steg();
     this.rep.steg(styr);
     this.vinsch.steg(styr);
     this.isen.steg(styr);
@@ -248,18 +254,18 @@ export class Fjallet implements Tillagg {
     if (vad === 'ben' && nr === 1) return this.isen.hitta('benbiten').f >= 1;
     return true;
   }
-  kompis(i: 0 | 1, s: Styrning): Styrning | null {
+  kompis(i: 0 | 1, s: Styrning, ledare: boolean): Styrning | null {
     if (this.moln[i] || this.skutt.nu[i] || this.kanor.nu[i]) return s;
     const vila = () => { const n = this.v.stegNr, nu = n === this.skallde[i] || n - this.skallde[i] > 54; if (nu) this.skallde[i] = n; return nu; };
     if (this.v.hundar[i].ombord === 'slade') return this.slade.kompis(i, s, vila);
-    return this.blast.kompis(i, s, vila) ?? this.vinsch.kompis(i, s) ?? this.driva.kompis(i, s) ?? this.rep.kompis(i, s) ?? this.sken.kompis(i, s) ?? this.propp.kompis(i, s) ?? this.slunga.kompis(i, s);
+    return this.kulan.kompis(i, s, ledare) ?? this.blast.kompis(i, s, vila) ?? this.vinsch.kompis(i, s) ?? this.driva.kompis(i, s) ?? this.rep.kompis(i, s) ?? this.sken.kompis(i, s) ?? this.propp.kompis(i, s) ?? this.slunga.kompis(i, s);
   }
   losta() {
-    return [...this.driva.losta(), ...this.isen.losta(), ...this.sken.losta(), ...this.slade.losta(), ...this.propp.losta(), ...this.slunga.losta(), ...this.blast.losta()];
+    return [...this.kulan.losta(), ...this.driva.losta(), ...this.isen.losta(), ...this.sken.losta(), ...this.slade.losta(), ...this.propp.losta(), ...this.slunga.losta(), ...this.blast.losta()];
   }
   runt(): [number, number, number][] {
     const g = this.plan.snogubbe;
-    return [[g.x, g.z, g.r], ...this.vinsch.runt(), ...this.driva.runt(), ...this.slade.runt(), ...this.isen.runt(), ...this.plan.stup, ...this.plan.hinder.map((q): [number, number, number] => [q.x, q.z, q.r])];
+    return [[g.x, g.z, g.r], ...this.kulan.runt(), ...this.vinsch.runt(), ...this.driva.runt(), ...this.slade.runt(), ...this.isen.runt(), ...this.plan.stup, ...this.plan.hinder.map((q): [number, number, number] => [q.x, q.z, q.r])];
   }
 }
 

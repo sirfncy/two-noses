@@ -12,7 +12,7 @@ import { FJALL, GRANAR, HOJD, norrskensfjallet, TOPPDRIVAN } from '../src/varlda
 import { medKompis, spelare, stall } from './spela';
 
 const { skapa, vidSkal, spela } = spelare(norrskensfjallet), bana = norrskensfjallet;
-const skal = (n: number) => vidSkal(n, lostaFore(bana, n)), f = (v: Varld) => v.egna as Fjallet;
+const skal = (n: number, losta: string[] = []) => vidSkal(n, [...lostaFore(bana, n), ...losta]), f = (v: Varld) => v.egna as Fjallet;
 
 test('två hundar klarar hela kapitlet på ungefär två och en halv minut', async () => {
   const tider: Record<string, number> = {};
@@ -26,8 +26,8 @@ test('två hundar hittar alla tre guldbenen', async () => {
   expect({ klar: r.v.klar, moment: r.moment, ben: [...r.v.ben].sort() }).toEqual({ klar: true, moment: undefined, ben: [0, 1, 2] });
 });
 test('en hund ensam klarar ingen av scenerna', async () => {
-  for (const [n, slut] of [[0, -33], [1, -93], [2, -176], [3, -268]]) for (const bara of [0, 1] as const) {
-    const r = await spela({ bara, sparat: skal(n), sekunder: 40 });
+  for (const [n, slut, ...losta] of [[0, -7], [0, -33, 'kulan'], [1, -93], [2, -176], [3, -268]] as [number, number, ...string[]][]) for (const bara of [0, 1] as const) {
+    const r = await spela({ bara, sparat: skal(n, losta), sekunder: 40 });
     expect({ n, bara, kvar: r.v.hundar[bara].z > slut - 1, klar: r.v.klar }).toEqual({ n, bara, kvar: true, klar: false });
   }
 }, 30000);

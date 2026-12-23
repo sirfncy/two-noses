@@ -1,0 +1,201 @@
+import { INST } from '../installningar';
+import type { Mal } from './bana';
+import { klam, mjuk, type P3, type Skuttare } from './fjallvagar';
+import type { Isflack } from './isflackar';
+import type { Styrning } from './styrning';
+import type { Byggare } from './tillagg';
+import type { HundLage, Varld } from './varld';
+
+/**
+ * Isplätten där snögubbens huvud rullar fram och tillbaka. Det har ramlat av, och det rullar som ett hjul från den ena snövallen till den andra.
+ * Repet mellan hundarna gör att de måste springa ut samtidigt: den som far i väg ensam dras tillbaka. Den som blir träffad flyger tillbaka i snön, och huvudet rullar lite långsammare för varje gång.
+ * När båda är över flyger huvudet hem till kroppen.
+ */
+const DT = INST.steg, K = INST.fjall.kula;
+export interface Kulbana {
+  id: string;
+  /** Fläcken som huvudet rullar över, samma som i `flackar`. */
+  is: Isflack;
+  /** Linjen som huvudet rullar längs, och hur högt isen ligger. */
+  z: number;
+  y: number;
+  /** Så långt åt var sida är isen platt. Sedan kommer vallarna. */
+  platt: number;
+  /** Isens kant på den här sidan, och den på andra sidan. Bortom den är man över. */
+  hit: number;
+  bort: number;
+  /** Där hundarna ställer sig, den lilla först. */
+  spar: [liten: number, stor: number];
+  /** Kroppen, som har sjunkit ner i snön till axlarna, och hur högt upp halsen är. */
+  kropp: { x: number; z: number; r: number; h: number };
+  /** Den låga drivan vid kanten av klyftan, där den som kommer för fort får stopp. */
+  driva: { x: [number, number]; z: [number, number]; h: number };
+}
+/** Var huvudet är: mitten, åt vilket håll det är på väg och hur långt det har snurrat, som ett hjul sett från kameran. */
+export interface Rullage { x: number; y: number; z: number; dir: -1 | 1; vrid: number }
+
+const R = K.vall - K.r, L = R * K.upp, SVING = (Math.PI * L) / K.fart;
+/** Tiden från den ena vallen till den andra. */
+export const halvvarv = (d: Kulbana) => SVING + (2 * d.platt) / K.fart;
+/** Så högt är huvudets mitt när det sitter på kroppen. */
+export const HALS = (d: Kulbana): P3 => [d.kropp.x, d.y + d.kropp.h + K.r * 0.82, d.kropp.z];
+
+/** Var huvudet är vid en tid. Noll är högst upp på den vänstra vallen, och innan dess ramlar det ner dit från kroppen. En ren funktion, som reglerna, bilden, scenen och datorns hund läser. */
+export function rullar(d: Kulbana, t: number): Rullage {
+  if (t < 0) {
+    const till = rullar(d, 0), f = klam(1 + t / K.faller, 0, 1), [x, y, z] = HALS(d), fran = Math.PI * 4;
+    return { x: x + (till.x - x) * f, y: y + (till.y - y) * f + 4 * 1.5 * f * (1 - f), z: z + (till.z - z) * f, dir: 1, vrid: fran + (till.vrid - fran) * f };
+  }
+  const H = halvvarv(d), over = H - SVING;
+  let q = t % (2 * H), sida = -1;
+  if (q >= H) (q -= H), (sida = 1);
+  // Först ner ur vallen, sedan över isen, och till sist upp i den andra vallen.
+  const a = q < SVING / 2 ? K.upp * Math.cos((q * K.fart) / L) : q < SVING / 2 + over ? 0 : -K.upp * Math.sin(((q - SVING / 2 - over) * K.fart) / L);
+  const flat = d.platt - klam(q - SVING / 2, 0, over) * K.fart, x = sida * (flat + R * Math.sin(a)), c = sida * (flat + R * a);
+  return { x, y: d.y + K.vall - R * Math.cos(a), z: d.z, dir: -sida as -1 | 1, vrid: -c / K.r };
+}
+/** Så högt når snön i vallarna: som insidan av ett rör, och mjukt ner mot hörnen. */
+export function vallhojd(d: Kulbana, x: number, z: number) {
+  const u = Math.min(K.vall * 0.97, Math.abs(x - d.is.x) - d.platt), w = Math.abs(z - d.z);
+  return u <= 0 ? 0 : (K.vall - Math.sqrt(K.vall * K.vall - u * u)) * (1 - mjuk(klam((w - 3.6) / 2.6, 0, 1)));
+}
+
+export class Kulan {
+  /** Tiden på huvudets egen klocka, som går lite långsammare för varje träff. */
+  tid = K.borjar;
+  /** Båda är över. Då gäller varken huvudet eller repet längre. */
+  lost: boolean;
+  /** Sekunder sedan de kom över, medan huvudet flyger hem, och varifrån det flög. */
+  hem = 0;
+  hemfran: Rullage;
+  /** Den som har åkt ut ensam och dras tillbaka av repet: varifrån och hur långt den har kommit. */
+  readonly ryck: ({ z: number; f: number } | null)[] = [null, null];
+  /** Så många gånger de har blivit träffade, och så många gånger i rad repet har dragit. */
+  traffar = 0;
+  ryckta = 0;
+  /** Vännen är med ut på isen, så då håller inte repet emot. */
+  readonly med = [false, false];
+  private trog = 1;
+  /** Så länge har båda stått på sina platser. */
+  private redo = 0;
+
+  constructor(private v: Varld, private bygg: Byggare, readonly d: Kulbana, private skutt: Skuttare) {
+    const { is, z, y, kropp, driva } = d;
+    this.lost = bygg.lost(d.id) || v.bana.skalar[v.skal].z < d.bort;
+    this.hem = this.lost ? 99 : 0;
+    this.hemfran = rullar(d, this.tid);
+    // Vallarna, där de är för branta för tassarna.
+    for (const s of [-1, 1]) for (const [fran, halv] of [[1.3, 4.2], [2, 4.9], [3, 5.6]]) {
+      const inne = d.platt + fran, ut = 14.2;
+      bygg.block({ typ: 'osynlig', x: is.x + (s * (inne + ut)) / 2, z, b: ut - inne, d: halv * 2, topp: y + 3, h: 3.4 });
+    }
+    bygg.rund(kropp.x, y + kropp.h, kropp.z, kropp.r, kropp.h + 0.4, true);
+    bygg.block({ typ: 'osynlig', x: (driva.x[0] + driva.x[1]) / 2, z: (driva.z[0] + driva.z[1]) / 2, b: driva.x[1] - driva.x[0], d: driva.z[0] - driva.z[1], topp: y + driva.h, h: driva.h + 0.4 });
+  }
+  /** Var huvudet är nu, även när det flyger hem eller sitter på kroppen. */
+  nu(): Rullage {
+    if (!this.lost) return rullar(this.d, this.tid);
+    const f = klam(this.hem / K.hem, 0, 1), a = this.hemfran, [x, y, z] = HALS(this.d), varv = Math.round(a.vrid / (2 * Math.PI)) * 2 * Math.PI, g = f * (1.2 - 0.2 * f);
+    return { x: a.x + (x - a.x) * g, y: a.y + (y - a.y) * f + 4 * 3.4 * f * (1 - f), z: a.z + (z - a.z) * g, dir: a.dir, vrid: a.vrid + (varv - a.dir * 2 * Math.PI - a.vrid) * f };
+  }
+  /** Sitter huvudet på plats igen? */
+  get hemma() {
+    return this.lost && this.hem >= K.hem;
+  }
+  private annan(i: 0 | 1) {
+    return this.v.hundar[i ? 0 : 1];
+  }
+  /** Är hunden på hitsidan, på isen eller över? */
+  private var(h: { z: number }) {
+    return h.z > this.d.hit ? 'hit' : h.z > this.d.bort ? 'isen' : 'over';
+  }
+
+  // ---------- Så flyttas hundarna ----------
+  styr(h: HundLage, i: 0 | 1): boolean {
+    const q = this.ryck[i];
+    if (!q) return false;
+    // Repet drar den baklänges, på baken, tillbaka upp i snön.
+    q.f = Math.min(1, q.f + DT / K.ryck);
+    const z = q.z + (this.d.hit + 1.5 - q.z) * (1 - (1 - q.f) ** 2);
+    Object.assign(h, { vx: 0, vz: (z - h.z) / DT, vy: 0, z, y: this.d.y + 4 * 0.22 * q.f * (1 - q.f), paMarken: q.f >= 1, fast: '', ombord: q.f < 1 ? 'ryck' : '' });
+    if (q.f >= 1) (this.ryck[i] = null), (h.vz = 0);
+    return true;
+  }
+  private kastas(h: HundLage, i: 0 | 1, q: Rullage) {
+    const { d } = this, o = this.annan(i), fram = h.z < d.z - 0.9, z = fram ? d.bort - 0.9 : d.hit + 2, x = klam(h.x + q.dir * 1.3, -5.6, 5.6);
+    // Aldrig rakt på vännen.
+    const nara = Math.hypot(o.x - x, o.z - z) < 1.4;
+    this.traffar++;
+    this.trog = Math.min(K.lugn[1], this.trog * K.lugn[0]);
+    this.bygg.hand('fjall:traff', (h.x + q.x) / 2, h.y + 0.6, h.z, i);
+    this.skutt.ivag(h, i, [nara ? klam(o.x + (x < o.x ? -1.6 : 1.6), -7, 7) : x, d.y, z], K.kast[0], K.kast[1], 1, () => this.bygg.hand('fjall:snohund', h.x, h.y, h.z, i));
+  }
+  steg() {
+    const { d } = this, { hundar } = this.v;
+    if (this.lost) {
+      const fore = this.hem;
+      this.hem += DT;
+      if (fore < K.hem && this.hem >= K.hem) { const [x, y, z] = HALS(d); this.bygg.hand('fjall:hemma', x, y, z); }
+      return;
+    }
+    this.redo = hundar.every((h, i) => { const m = this.mal(i as 0 | 1); return Math.hypot(h.x - m.x, h.z - m.z) < 0.7; }) ? this.redo + DT : 0;
+    const forr = rullar(d, this.tid), q = rullar(d, (this.tid += DT / this.trog));
+    if (forr.dir !== q.dir) this.bygg.hand('fjall:kulvander', q.x, q.y - K.r, q.z, undefined, +(q.x > 0));
+    hundar.forEach((h, k) => {
+      const i = k as 0 | 1, o = this.annan(i), var_ = this.var(h);
+      if (this.skutt.nu[i] || this.ryck[i] || h.bubbla || h.ombord) return;
+      if (Math.hypot(h.x - q.x, h.z - q.z) < K.traff) return this.kastas(h, i, q);
+      if (var_ === 'hit') this.med[i] = false;
+      // Den som är på väg ut räknas också, och har de missat varandra två gånger får den komma lite senare.
+      else if (o.z < d.hit + 0.1 || (o.vz < -3 && o.z < d.hit + (this.ryckta < 2 ? 1.6 : 3.2))) this.med[i] = true;
+      if (var_ === 'over') return void (this.med[i] = true);
+      if (this.med[i] || h.z > d.hit - K.slak || h.z < d.z || h.vz > -1) return;
+      this.ryckta++;
+      this.ryck[i] = { z: h.z, f: 0 };
+      this.bygg.hand('fjall:rycks', h.x, h.y + 0.5, h.z, i);
+    });
+    if (hundar.every((h) => this.var(h) === 'isen')) this.ryckta = 0;
+    if (!hundar.every((h, i) => this.var(h) === 'over' && h.paMarken && !this.skutt.nu[i as 0 | 1])) return;
+    this.lost = true;
+    this.hemfran = q;
+    this.bygg.framsteg();
+    this.bygg.hand('fjall:badaover', 0, d.y + 1, d.bort);
+  }
+
+  // ---------- Datorns hund ----------
+  /** Hinner en hund över utan att huvudet är där? Den springer rakt fram från z om `vanta` sekunder. */
+  fritt(x: number, z: number, vanta = 0, marginal = 0.35) {
+    for (let t = 0; t < 3; t += 1 / 30) {
+      const bort = z - this.d.hit, ute = Math.max(0, t - vanta - 0.07) * 7, zz = ute < bort ? z - ute : this.d.hit - (ute - bort) * 1.12, q = rullar(this.d, this.tid + t / this.trog);
+      if (zz < this.d.z - K.traff - marginal) return true;
+      if (Math.hypot(x - q.x, zz - q.z) < K.traff + marginal) return false;
+    }
+    return true;
+  }
+  /** Platsen där hunden väntar på vännen, på den sida den är. Står vännen redan där tar den en annan. */
+  mal(i: 0 | 1): Mal {
+    const { d } = this, h = this.v.hundar[i], o = this.annan(i), liten = this.v.typer[i].storlek === 'liten', x = d.spar[liten ? 0 : 1];
+    if (this.var(h) === 'over') return { x: x * 1.3, z: d.bort - 0.95, nara: 0.5 };
+    return { x: Math.abs(o.x - x) < 1.6 && this.var(o) === 'hit' ? o.x + (o.x > 0 ? -3.2 : 3.2) : x, z: d.hit + 1.5, nara: 0.35 };
+  }
+  kompis(i: 0 | 1, s: Styrning, ledare: boolean): Styrning | null {
+    if (this.lost) return null;
+    const { d } = this, h = this.v.hundar[i], o = this.annan(i), plats = this.var(h), fram = { ...s, x: 0, z: -1 };
+    if (this.ryck[i] || this.skutt.nu[i]) return s;
+    if (plats !== 'hit') return plats === 'isen' ? fram : null;
+    const k = (i ? 0 : 1) as 0 | 1, mal = this.mal(i), ut = this.mal(k), nara = (q: HundLage, m: Mal) => Math.hypot(q.x - m.x, q.z - m.z) < 0.6, flyger = !!this.skutt.nu[k] || !!this.ryck[k], igang = h.vz < -3 && h.z < mal.z - 0.15, hans = this.var(o);
+    const kor = hans === 'over' ? igang || (!flyger && nara(h, mal) && this.fritt(h.x, h.z))
+      : hans === 'isen' || (o.z < d.hit + 1 && o.vz < -4) ? !flyger
+      // Den som går först ser efter att det är fritt för dem båda, och vännen hänger på. Den stora låter den lilla gå först, om den vill.
+      : ledare && (this.v.typer[i].storlek === 'liten' || igang || this.redo > 1.5) && (igang || (nara(h, mal) && nara(o, ut) && this.fritt(h.x, h.z) && this.fritt(o.x, o.z, 0.12)));
+    return kor ? { ...fram, x: klam((mal.x - h.x) * 0.3, -0.15, 0.15) } : null;
+  }
+
+  runt(): [number, number, number][] {
+    const { kropp } = this.d;
+    return [[kropp.x, kropp.z, kropp.r]];
+  }
+  losta() {
+    return this.lost ? [this.d.id] : [];
+  }
+}

@@ -17,6 +17,8 @@ export interface Isflack {
   b: number;
   d: number;
   vrid?: number;
+  /** Hur mycket kanten buktar. 1 är som vanligt, och 0 är en slät ellips. */
+  jamn?: number;
 }
 
 /** Hur långt innanför kanten en punkt ligger, i meter. Minus är utanför. Kanten buktar lite, olika på varje fläck, och bilden ritar samma form. */
@@ -27,7 +29,7 @@ export function innanfor(q: Isflack, x: number, z: number) {
 /** Så långt ut går kanten åt varje håll, där 1 är en slät ellips. */
 export function flackkant(q: Isflack, v: number) {
   const n = q.x * 1.7 + q.z * 0.9;
-  return 1 + 0.1 * Math.sin(2 * v + n) + 0.09 * Math.sin(3 * v + n * 2.3) + 0.04 * Math.sin(5 * v + n * 4.1);
+  return 1 + (q.jamn ?? 1) * (0.1 * Math.sin(2 * v + n) + 0.09 * Math.sin(3 * v + n * 2.3) + 0.04 * Math.sin(5 * v + n * 4.1));
 }
 
 /** En hund som glider: åt vilket håll, hur länge, hur länge den har stått still mot något och var den var senast. */

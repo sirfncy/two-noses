@@ -23,6 +23,12 @@ const slumpa = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** Inspelningarna ger ytan: knarret, kraset och raset. Klangerna ovanpå hörs alltid. */
 export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, liten: boolean) => Later>> = {
+  // Snögubbens huvud: ett dovt "pomf" i vallen varje gång det vänder, en rejäl duns när det träffar, och ett ackord när det sitter på halsen igen.
+  kulvander: (h) => ({ in: [['tass-sno', 0.42, 0, { fart: 0.5 }], ['snoras', 0.16, 0.02, { fart: 1.2, langd: 0.5 }]], annars: () => brus(0.2, 560, 0.3), ton: () => sinus(h.nr ? 131 : 110, h.nr ? 92 : 78, 0.26, 0.2) }),
+  traff: (_, liten) => ({ in: [['sten-duns', 0.5, 0, { fart: 0.75, dovt: 800 }], ['snoras', 0.5, 0.03, { fart: 1.15, langd: 0.8 }], ['svep', 0.4, 0.1, { fart: 0.8 }]], annars: () => brus(0.3, 700, 0.6), ton: () => (pomf(1.4), sinus(liten ? 392 : 262, liten ? 1175 : 784, 0.5, 0.18, 0.06)) }),
+  rycks: () => ({ in: [['rep-knak', 0.5, 0, { fart: 1.05 }], ['svep', 0.3, 0.05]], annars: () => brus(0.2, 1500, 0.3), ton: () => (sinus(196, 330, 0.12, 0.16), sinus(440, 175, 0.4, 0.14, 0.14)) }),
+  badaover: () => ({ in: [['svep', 0.24, 0.1, { fart: 0.6 }]], annars: () => brus(0.3, 1300, 0.2), ton: () => (klart(), sinus(196, 698, 0.9, 0.14, 0.15)) }),
+  hemma: () => ({ in: [['sten-duns', 0.55, 0, { fart: 0.7, dovt: 700 }], ['snoras', 0.4, 0.04, { fart: 1.1, langd: 0.8 }], ['tra-duns', 0.24, 0.02, { fart: 0.8 }]], annars: () => brus(0.25, 600, 0.6), ton: () => (pomf(1.6), [0, 2, 3, 5].forEach((k, i) => klang(skala(k - 5), 0.8, { styrka: 0.14, om: 0.24 + i * 0.1 }))) }),
   // Repet.
   spant: (_, liten) => ({ in: [['rep-knak', 0.4]], annars: () => tonen(150, 185, 0.2, { typ: 'sawtooth', styrka: 0.05 }), ton: () => tonen(liten ? 262 : 196, liten ? 254 : 190, 0.22, { styrka: 0.13 }) }),
   sving: () => ({ in: [['svep', 0.3, 0.05, { fart: 0.8 }], ['rep-knak', 0.3]], annars: () => brus(0.24, 1300, 0.2), ton: () => sinus(262, 440, 0.24, 0.16) }),
@@ -145,6 +151,7 @@ export class Fjallslingor {
   private tid = 0;
   private nasta: Record<string, number> = {};
   private varv = 0;
+  private hjul = 0;
   private kugg = 0;
   /** Sant högst en gång per så många sekunder. */
   private dags(vad: string, fran: number, till: number) {
@@ -171,6 +178,13 @@ export class Fjallslingor {
     for (const q of f.kanor.nu) if (q) glider(0.16, 0.95 + q.fart * 0.03);
     for (const q of f.flackar.nu) if (q) glider(0.13, 1.4);
     for (const q of f.isen.block) glider(Math.min(1, Math.hypot(q.vx, q.vz) / N.is.fart) * 0.17, 1.5);
+    // Snögubbens huvud mullrar över isen, och för varje varv slår luggen i.
+    if (!f.kulan.lost && f.kulan.tid > 0) {
+      const l = f.kulan.nu(), nara = 1 - Math.min(1, Math.max(0, Math.hypot((a.x + o.x) / 2 - l.x, z - l.z) - 3) / 14), hjul = Math.floor(l.vrid / (2 * Math.PI) + 0.5);
+      glider(0.05 + 0.13 * nara, Math.abs(l.x) < f.kulan.d.platt ? 0.62 : 0.5);
+      if (hjul !== this.hjul && nara > 0) spela('tra-knak', { styrka: 0.14 * nara, fart: 1.5, langd: 0.12, pan: l.x / 14 });
+      this.hjul = hjul;
+    }
     if (f.slunga.snurrar) glider(0.1 + (f.slunga.fart / N.slunga.max) * 0.18, 0.95 + (f.slunga.fart / N.slunga.max) * 0.55);
     glider(Math.min(1, Math.hypot(f.slunga.boll.vx, f.slunga.boll.vz) / 3) * 0.2, 0.55);
     runt('slade', sus, fart, 0.12);
