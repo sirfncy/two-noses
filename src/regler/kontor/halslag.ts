@@ -142,7 +142,7 @@ export class Halslagaren implements Del {
   mal(i: I): Mal | null {
     if (this.pa[i]) return null;
     const [x, z] = this.uppstig(i), h = this.r.v.hundar[i];
-    if (this.klar) return h.z < PAPPER.z - 1.1 ? null : { x: PAPPER.hal[i === this.r.liten ? 0 : 1].x, z: PAPPER.z - 2.6, nara: 0.4 };
+    if (this.klar) return h.z < PAPPER.z - 0.5 ? null : { x: PAPPER.hal[i === this.r.liten ? 0 : 1].x, z: PAPPER.z - 2.6, nara: 0.4 };
     return { x, z, nara: 0.35, gor: 'skall' };
   }
 }

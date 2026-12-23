@@ -216,6 +216,10 @@ export class Dyket implements Resa, Framkomst, Havsscen {
   get slut() {
     return this.t >= SLUT;
   }
+  /** Med lugna rörelser syns allt på bryggan, men färden ner till botten hoppas över. */
+  get lugn() {
+    return this.t < HOPP;
+  }
   /** Musiken kommer tillbaka när de är i vattnet, och då hörs den dovt. */
   get kor() {
     return this.t > PLASK;

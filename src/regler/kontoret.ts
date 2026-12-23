@@ -25,7 +25,7 @@ export function kontoretsRegler(v: Varld, bygg: Byggare) {
     papper: new Pappret(r), flakt: new Flakten(r), ballonger: new Ballongerna(r), hiss: new Glashissen(r), hyss: new Hyssen(r), domino: new Dominon(r), final: new Finalen(r),
   };
   const lista: Del[] = [bagar, delar.dorr, delar.kort, delar.stolar, delar.halslag, delar.lampor, delar.bubblor, delar.papper, delar.flakt, delar.ballonger, delar.hiss, delar.domino, delar.final, delar.hyss, delar.gomt];
-  const vagen = new Vagvisaren(r, () => lista.flatMap((d) => d.hinder?.() ?? []));
+  const vagen = new Vagvisaren(r, () => lista.flatMap((d) => d.hinder?.() ?? []), () => delar.papper.bro());
   return { ...samman(lista), vag: (i: I, mal: { x: number; z: number }) => vagen.vag(i, mal), ...delar };
 }
 export type Kontorsregler = Tillagg & Omit<ReturnType<typeof kontoretsRegler>, keyof Tillagg>;

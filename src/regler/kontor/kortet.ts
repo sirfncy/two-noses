@@ -55,8 +55,8 @@ export class Passerkortet implements Del {
     const { v, bygg, liten } = this.r, forr = this.uppe;
     this.uppe = this.hall.las(liten, this.vid(v.hundar[liten], liten) === 'lasaren' ? 'lasaren' : '', styr[liten]);
     if (this.uppe && !forr) bygg.hand('kontor:pip', LASARE.x, 1.2, LASARE.z, liten);
-    this.ljus = this.oppen ? 1 : Math.max(0, Math.min(1, this.ljus + (this.uppe ? DT / 0.4 : -DT / 0.25)));
-    if (this.uppe && this.tryckt > 0 && !this.oppen) {
+    this.ljus = this.oppen ? 1 : Math.max(0, Math.min(1, this.ljus + (this.uppe ? DT / INST.kontor.kort.ljus : -DT / 0.25)));
+    if (this.uppe && this.ljus >= 1 && this.tryckt > 0 && !this.oppen) {
       this.oppen = true;
       this.uppe = false;
       this.grind.form.setEnabled(false);
@@ -69,7 +69,7 @@ export class Passerkortet implements Del {
   losta() { return this.oppen ? ['sparrarna'] : []; }
 
   mal(i: I) {
-    if (i === this.r.stor) return { x: KNAPP.x, z: KNAPP.z + 0.9, nara: 0.4, gor: this.uppe ? ('skall' as const) : undefined };
+    if (i === this.r.stor) return { x: KNAPP.x, z: KNAPP.z + 0.9, nara: 0.4, gor: this.ljus >= 1 ? ('skall' as const) : undefined };
     if (this.bar < 0) return { x: KORT.x, z: KORT.z + 0.5, nara: 0.35, gor: 'skall' as const };
     return { x: LASARE.x, z: LASARE.z + 0.9, nara: 0.4, gor: 'hall' as const };
   }

@@ -165,6 +165,9 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 ## Kapitel 8, Kontoret
 
 - Reglerna samlas i `src/regler/kontoret.ts` (läs dem med `kontoret(v)`), en fil per pussel i `src/regler/kontor/`. Tiderna ligger i `INST.kontor`. Platserna står som konstanter överst i varje regelfil, och banan, bilden och testerna läser dem därifrån.
+- `kontor/vagen.ts` hittar vägen runt allt som står på golvet, både för datorns hund och för tassarna som visar vägen. Står något nytt i vägen som rör sig eller faller läggs det i `hinder()` i sin regelfil. Ett måls `nara` får aldrig vara större än så långt som knappen når, annars står hunden och trycker i tomma luften.
+- Mellan två golv går den bara på det som står i `bro()`, som pappret. Ute i vattnet eller bollhavet går den till närmaste strand, aldrig rakt mot målet.
+- Inget får stå så att det blir en ficka på golvet där en hund får plats men inte kommer ut, det testas för varje decimeter. Ett moment där båda ska förbi en vägg är klart precis bakom väggen, annars finns det en remsa där den ena står och väntar.
 - Bilden börjar i `src/spelskarm/kontorvy.ts`, med en `Del` per pussel i `src/spelskarm/kontor/`. `form.ts` har färgerna (`K`) och sakerna längs väggarna, `rum.ts` golven och fönstren, `stamning.ts` ljuset från morgon till skymning.
 - Allt som kan komma mellan kameran och en hund byggs med `snittsak()` i `snitt.ts` och rivs upp i ett titthål runt hunden. Använd det aldrig på något som hundarna står på, då blir det hål i golvet.
 - `Samling` ritar allt stelt som rör sig i ett ritanrop, `Stel` många likadana saker och `iEtt` i `dockor.ts` hela familjen.

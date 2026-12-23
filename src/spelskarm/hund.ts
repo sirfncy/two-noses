@@ -3,7 +3,7 @@ import { INST } from '../installningar';
 import type { Karaktar } from '../karaktarer';
 import type { Klot } from '../karaktarer/typ';
 import type { HundLage } from '../regler/varld';
-import { boll, BRUS, cyl, farga, hud, ihop, kantad, kontur, konturform, malat, pa, ring } from './former';
+import { boll, BRUS, cyl, farga, hud, ihop, kantad, kontur, konturform, malat, pa, ring, slapp } from './former';
 import { klotfalt, mala, nat, ruta, yttersta, type Falt, type P3 } from './mjuk';
 import { Langsvans, type Grepp } from './svans';
 import { Vagring } from './vagring';
@@ -384,6 +384,18 @@ export class Hund {
     this.bubbla.renderOrder = 3;
     this.bubbla.visible = false;
     scen.add(this.f.g, this.m, this.ring.g, this.bubbla);
+    this.f.g.traverse((o) => this.eget.add(o));
+  }
+
+  /** Hundens egna delar. Allt annat som sitter på den har ett kapitel satt dit. */
+  private eget = new Set<THREE.Object3D>();
+  /** Tar av hunden allt som ett kapitel har satt på den, som repet runt magen på fjället. */
+  klaAv() {
+    const pa: THREE.Object3D[] = [], leta = (o: THREE.Object3D) => o.children.forEach((del) => (this.eget.has(del) ? leta(del) : pa.push(del)));
+    leta(this.f.g);
+    for (const o of pa) (o.removeFromParent(), slapp(o));
+    this.hallning = {};
+    this.nosar = false;
   }
 
   /** Vad som ska låta när tassarna slår i marken. */
@@ -494,6 +506,7 @@ export class Hund {
       this.tunga.add(new THREE.Mesh(konturform(form), kontur(0.022)));
       this.tunga.position.set(0, ny - ay - 0.12, nz - az - 0.05);
       f.huvud.add(this.tunga);
+      this.tunga.traverse((o) => this.eget.add(o));
     }
     if (this.tunga) {
       this.tunga.visible = klunk > 0.05;
