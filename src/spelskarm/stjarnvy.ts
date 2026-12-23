@@ -6,7 +6,7 @@ import { manga } from './gardsdjur';
 import { nat, type Falt } from './mjuk';
 import { Uppstig } from './pilar';
 import { tassmarke } from './ringar';
-import { Ansikte, Band, BLATT, CITRON, GULT, type Humor, Jamn, klam, Kudde, kurvan, malad, type Man, MAN, manssten, manton, type Min, mjuk, mot, SKALLJUS, skenet, VITT } from './rymdform';
+import { Ansikte, Band, BLATT, CITRON, GULT, type Humor, Jamn, klam, Kudde, kurvan, malad, type Man, MAN, manssten, manton, type Min, mjuk, mot, SKALLJUS, skenet, tick, VITT } from './rymdform';
 import { Stjarnbarn } from './svavvy';
 
 /**
@@ -161,21 +161,23 @@ export function stjarnan(m: Man): Stjarnvyn {
   vy.lagg(tass, d.echo[0][0], 0.05, d.echo[0][1]);
   // Svansen: ett brett släp och en slinga till var och en, i den egna färgen.
   const slap = new Band(22, 0.75), slingor = VEM.map(() => new Band(28)), oglor = VEM.map((_, i) => { const k = r.v.typer[i].kropp, o = new THREE.Group(), R = k.radie * 1.12 + 0.05; o.add(new THREE.Mesh(new THREE.TorusGeometry(R, 0.075, 12, 40), new THREE.MeshBasicMaterial({ color: i ? '#ffd257' : '#8cc9ff' })), new THREE.Mesh(new THREE.TorusGeometry(R, 0.075, 8, 40), kontur(0.03))); o.visible = false; vy.rot.add(o); return o; });
-  const upp = VEM.map((n) => new Uppstig(vy.rot, n)), barn = [0.5, 0.42].map((s, i) => { const b = new Stjarnbarn(s, 20 + i, true); vy.rot.add(b.g); return { b, p: V(), klar: false }; });
+  const upp = VEM.map((n) => new Uppstig(vy.rot, n)), barn = [0.5, 0.42].map((s, i) => { const b = new Stjarnbarn(s, 20 + i, true, true); vy.rot.add(b.g); return { b, p: V(), klar: false }; });
   vy.rot.add(slap.m, ...slingor.map((s) => s.m));
   const jamn = new Jamn(r, () => [q.x, q.y, q.z, q.vand, q.upp, q.phi]), andar = [V(), V()], mitten = [V(), V()], a = V(), b = V(), slapp = Array.from({ length: 22 }, V);
-  let ljus = q.vaken / 3, slok = 1 - q.vaken / 3, sett = q.vaken, langd = 0, forst = true, drag = 0;
+  let ljus = q.vaken / 3, slok = 1 - q.vaken / 3, sett = q.vaken, langd = 0, forst = true, drag = 0, prick = -1, stracks = 0;
   m.efter.push(({ hundar, kam }, t, dt) => {
     const [x0, y0, z0, vand0, uppat, phi] = jamn.lage(vy.andel), { lage, vaken, vackt, trumpen } = q, st = ut.styr, h = r.v.hundar;
     const x = st?.p[0] ?? x0, y = st?.p[1] ?? y0, z = st?.p[2] ?? z0, vand = st?.vand ?? vand0 * 0.62, nara = min(...h.map((n) => abs(n.z - z))), flyger = lage === 'flyger' || lage === 'satter';
-    const syns = nara < 56 && (lage !== 'klar' || !!st || q.t < 5.4);
+    // Långt borta är den en stjärna bland de andra, men starkast av alla. Den krymper till en ljuspunkt när den far, och växer ur den när den kommer tillbaka.
+    const punkt = lage !== 'klar' ? 0 : max(st ? 0 : klam((q.t - 4.6) / 0.8), klam((nara - 42) / 14));
+    prick = prick < 0 ? punkt : prick + klam(punkt - prick, -dt / 0.55, dt / 0.55);
+    const ljuspunkt = mjuk(prick), hel = 1 - ljuspunkt, syns = lage === 'klar' ? prick < 1 : nara < 56;
+    if (ljuspunkt > 0) gnistor.lagg(x, y, z, (8 + sin(t * 1.7)) * ljuspunkt, CITRON, 0.95 * ljuspunkt), gnistor.lagg(x, y, z, 3.4 * ljuspunkt, VITT, 0.9 * ljuspunkt);
     g.visible = syns;
     flack.visible = syns && lage === 'ligger' && nara > 26;
     flack.material.uniforms.styrka.value = klam((nara - 26) / 18) * klam((56 - nara) / 6) * 0.6;
     v.port.visible &&= lage !== 'klar';
     if (!syns) {
-      // Långt borta är den en stjärna bland de andra, men starkast av alla.
-      if (lage === 'klar') gnistor.lagg(x, y, z, 8 + sin(t * 1.7), CITRON, 0.95), gnistor.lagg(x, y, z, 3.4, VITT, 0.9);
       slap.m.visible = false;
       for (const n of [...slingor.map((s) => s.m), ...oglor, ...barn.map((n) => n.b.g)]) n.visible = false;
       upp.forEach((n) => n.rita(t, dt, null, false));
@@ -194,7 +196,7 @@ export function stjarnan(m: Man): Stjarnvyn {
     const pigg = exp(-vackt * 3.4) * klam(vackt / 0.14), klar = vaken === 3, mutter = lage === 'ligger' ? klam(1 - trumpen / 1.1) : 0, gaspar = !klar && vaken > 0 && vackt > 0.5 && vackt < 1.7, sover = !vaken;
     ljus = mot(ljus, [0, 0.34, 0.66, 1][vaken], dt, 5);
     slok = mot(slok, [0.62, 0.42, 0.2, 0][vaken] * (1 - pigg), dt, 7);
-    const glad = lage === 'lyser' ? mjuk(q.t / 0.3) : 0, hog = flyger ? klam(abs(phi) / 0.8) : 0, humor: Humor = { slok: slok * (1 - mutter * 0.7), strack: max(pigg * 0.8, mutter * 0.9, glad * (0.5 + 0.5 * sin(q.t * 9)), hog * 0.5), andas: sin(t * (sover ? 1 : klar ? 2.2 : 1.4)) + (gaspar ? 1.4 * sin(klam((vackt - 0.5) / 1.2) * PI) : 0), vinkar: klar ? (lage === 'lyser' || lage === 'vantar' ? 0.8 : 0.35 + 0.5 * hog) : 0, ...st?.humor };
+    const glad = lage === 'lyser' ? mjuk(q.t / 0.3) : 0, hog = flyger ? klam(abs(phi) / 0.8) : 0, humor: Humor = { slok: slok * (1 - mutter * 0.7), strack: (stracks = mot(stracks, max(pigg * 0.8, mutter * 0.9, glad * (0.5 + 0.5 * sin(q.t * 9)), hog * 0.5), dt, 13)), andas: sin(t * (sover ? 1 : klar ? 2.2 : 1.4)) + (gaspar ? 1.4 * sin(klam((vackt - 0.5) / 1.2) * PI) : 0), vinkar: klar ? (lage === 'lyser' || lage === 'vantar' ? 0.8 : 0.35 + 0.5 * hog) : 0, ...st?.humor };
     kudde.ljus.value = min(1, ljus * (0.92 + 0.08 * sin(t * 2.3)) + pigg * 0.4);
     // På långt håll växer den fram ur mörkret.
     kudde.dis.value = lage === 'ligger' ? mjuk(klam((nara - 38) / 17)) : 0;
@@ -208,12 +210,12 @@ export function stjarnan(m: Man): Stjarnvyn {
     const skakar = lage === 'lyser' ? klam(1 - abs(q.t - 1.25) / 0.45) : 0, hopp = lage === 'lyser' ? abs(sin(klam((q.t - 0.15) / 0.75) * PI)) * 0.7 : 0;
     g.position.set(x, y, z);
     g.rotation.y = vand;
-    g.scale.setScalar(st?.skala ?? 1);
+    g.scale.setScalar(max(0.001, (st?.skala ?? 1) * hel));
     inre.position.y = -0.1 - slok * 0.12 - uppat * 0.36 + hopp + (lage === 'vantar' ? sin(t * 1.5) * 0.14 : 0);
     inre.rotation.set(-uppat * 0.72 + (flyger ? 0.1 : 0), 0, sin(t * 34) * 0.045 * mutter + sin(q.t * 25) * 0.16 * skakar - phi * 0.32 + (klar ? sin(t * 1.6) * 0.06 : 0));
     glodu.value = (st ? 0.75 : ljus * ljus * 0.62) * (0.94 + 0.06 * sin(t * 2.3)) + pigg * 0.3;
-    m.lampa.vid([x, y, z], ljus * (klar ? 1 : 0.55) + pigg * 0.4);
-    if (skakar > 0.3) for (let i = 0; i < 2; i++) { const n = slump(floor(t * 60), i) * 2 * PI; stoft.puff(a.set(x + cos(n) * 1.7, y + sin(n) * 1.5, z + 0.7), [cos(n) * 2.4, sin(n) * 1.5 + 0.4, 1.1], 0.26, 1.1, '#cfd2e3'); }
+    m.lampa.vid([x, y, z], (ljus * (klar ? 1 : 0.55) + pigg * 0.4) * hel);
+    if (skakar > 0.3 && tick(t, dt)) for (let i = 0; i < 2; i++) { const n = slump(floor(t * 60), i) * 2 * PI; stoft.puff(a.set(x + cos(n) * 1.7, y + sin(n) * 1.5, z + 0.7), [cos(n) * 2.4, sin(n) * 1.5 + 0.4, 1.1], 0.26, 1.1, '#cfd2e3'); }
     // Snarkar den andas den ut lite stoft, och muttrar den fnyser den.
     if (sover && (drag -= dt) < 0) { drag = 0.16; if (cos(t) < -0.45) gnistor.skicka([x + sin(vand) * 1.2, y - 0.35, z + cos(vand) * 1.2], [sin(vand) * 0.6 + 0.2 * sin(t * 9), 0.5, cos(vand) * 0.6], 0.26, VITT, 1.9); }
     if (trumpen < dt * 1.5 && lage === 'ligger') for (const s of [-1, 1]) stoft.puff(a.set(x + sin(vand) * 1.3 + cos(vand) * s * 0.7, y + 0.1, z + cos(vand) * 1.3 - sin(vand) * s * 0.7), [cos(vand) * s * 1.6 + sin(vand), 0.7, cos(vand) - sin(vand) * s * 1.6], 0.34, 1.1, '#e6e8f4');
@@ -266,26 +268,27 @@ export function stjarnan(m: Man): Stjarnvyn {
       mitten[i].lerp(mal, min(1, dt * 8));
       const farg = i ? GULT : BLATT, cc = new THREE.Color();
       sl.satt(kurvan([a.clone(), mitten[i].clone(), topp.clone()], 28), (f) => 0.13 + 0.15 * sin(f * PI) + 0.03 * sin(f * 21 - t * 5), (f) => [cc.copy(CITRON).lerp(farg, mjuk((f - 0.25) / 0.7)), langd * (0.75 + 0.25 * sin(f * PI))], kam.position);
-      if (flyger && slump(floor(t * 60), i) > 0.4) gnistor.skicka([topp.x, topp.y, topp.z], [(slump(floor(t * 60), i + 2) - 0.5) * 0.8, -0.3, 1.4], 0.26, i ? GULT : BLATT, 1.2);
+      if (flyger && tick(t, dt) && slump(floor(t * 60), i) > 0.4) gnistor.skicka([topp.x, topp.y, topp.z], [(slump(floor(t * 60), i + 2) - 0.5) * 0.8, -0.3, 1.4], 0.26, i ? GULT : BLATT, 1.2);
     });
     forst = false;
     // Släpet efter stjärnan böjer sig bakåt ju fortare den far.
     slap.m.visible = langd > 0.02 || lage === 'klar';
     if (slap.m.visible) {
-      const fart = lage === 'klar' ? 3 : flyger ? q.fart : 0, l = st ? st.svans ?? 1 : max(langd, lage === 'klar' ? 1 : 0);
+      const fart = lage === 'klar' ? 3 : flyger ? q.fart : 0, l = (st ? st.svans ?? 1 : max(langd, lage === 'klar' ? 1 : 0)) * hel;
       slapp.forEach((n, i) => { const f = i / 21; n.set(x + sin(f * 5 - t * 2.4) * 0.34 * f - s * f * 2.2, y - 1.1 - f * 3.1 * l * (1 - min(0.55, fart * 0.09)) + sin(f * 7 - t * 3) * 0.16 * f, z + 0.12 + f * f * fart * 0.72); });
       slap.satt(slapp, (f) => (0.75 - 0.2 * f + 0.16 * sin(f * 9 - t * 2.6)) * l, (f) => [CITRON, l * 0.62 * (1 - f) ** 1.3 * mjuk(f * 7)], kam.position);
     }
-    if (flyger || lage === 'klar') for (let i = 0; i < 2; i++) { const n = slump(floor(t * 60), i + 9) * 2 * PI; gnistor.skicka([x + cos(n) * 1.7, y + sin(n) * 1.5 - 0.3, z + 0.4], [cos(n) * 0.5, sin(n) * 0.5 - 0.25, 1.9], 0.34, i ? CITRON : VITT, 1.5); }
-    for (let i = 0; i < 7 && ljus > 0.3; i++) { const n = t * (0.35 + i * 0.03) + i * 0.9, R = 2.7 + 0.5 * sin(t * 0.8 + i * 2); gnistor.lagg(x + cos(n) * R, y + sin(n * 1.3) * 1.9, z + sin(n) * R * 0.6, 0.34, i % 2 ? CITRON : VITT, ljus * (0.45 + 0.45 * sin(t * 2.4 + i * 1.7))); }
+    if ((flyger || (lage === 'klar' && prick < 0.5)) && tick(t, dt)) for (let i = 0; i < 2; i++) { const n = slump(floor(t * 60), i + 9) * 2 * PI; gnistor.skicka([x + cos(n) * 1.7, y + sin(n) * 1.5 - 0.3, z + 0.4], [cos(n) * 0.5, sin(n) * 0.5 - 0.25, 1.9], 0.34, i ? CITRON : VITT, 1.5); }
+    for (let i = 0; i < 7 && ljus > 0.3; i++) { const n = t * (0.35 + i * 0.03) + i * 0.9, R = (2.7 + 0.5 * sin(t * 0.8 + i * 2)) * hel; gnistor.lagg(x + cos(n) * R, y + sin(n * 1.3) * 1.9 * hel, z + sin(n) * R * 0.6, 0.34 * hel, i % 2 ? CITRON : VITT, ljus * (0.45 + 0.45 * sin(t * 2.4 + i * 1.7))); }
 
     // ---- De små stjärnorna kommer och hälsar när den stora lyser ----
     barn.forEach(({ b: n, p }, i) => {
       const med = klar && !st && (lage !== 'lyser' || q.t > 0.9);
       n.g.visible = med;
       if (!med) return void (barn[i].klar = false);
-      const w = t * 0.9 + i * PI, R = 3.5 + i * 0.4;
-      a.set(x + sin(w) * R, y + 0.9 + 1.1 * sin(t * 1.3 + i * 2) + i * 0.5, z - 1.2 + cos(w) * 0.8);
+      const w = t * 0.9 + i * PI, R = (3.5 + i * 0.4) * hel;
+      a.set(x + sin(w) * R, y + (0.9 + 1.1 * sin(t * 1.3 + i * 2) + i * 0.5) * hel, z - 1.2 + cos(w) * 0.8);
+      n.g.scale.setScalar(max(0.001, hel));
       if (!barn[i].klar) (barn[i].klar = true), p.copy(a).add(b.set(i ? 9 : -9, 9, -5));
       p.lerp(a, min(1, dt * (flyger ? 5 : 2.6)));
       n.g.position.copy(p);

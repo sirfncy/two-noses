@@ -14,6 +14,8 @@ type G = THREE.BufferGeometry;
 export type P3 = [number, number, number];
 const { sin, cos, abs, max, min, hypot, PI, sqrt, exp } = Math;
 export const klam = (v: number, a = 0, b = 1) => max(a, min(b, v));
+/** Sant högst 60 gånger i sekunden, så att det som yr är lika tätt på alla skärmar. */
+export const tick = (t: number, dt: number) => Math.floor(t * 60) > Math.floor((t - dt) * 60);
 export const mjuk = (v: number) => { const q = klam(v); return q * q * (3 - 2 * q); };
 export const mellan = (a: number, b: number, f: number) => a + (b - a) * f;
 /** Närmar sig målet lika fort på alla skärmar. */

@@ -8,7 +8,7 @@ import { nat, mala, type Falt } from './mjuk';
 import { Visare } from './pilar';
 import { Ring, tassmarke, VEMFARG } from './ringar';
 import { Handlingsknapp } from './symbol';
-import { Ansikte, Band, BLATT, CITRON, GULT, Jamn, klam, Kudde, kurvan, MAN, manssten, mellan, mjuk, mot, skenet, SKALLJUS, stenband, trestegs, VITT, type Man } from './rymdform';
+import { Ansikte, Band, BLATT, CITRON, GULT, Jamn, klam, Kudde, kurvan, MAN, manssten, mellan, mjuk, mot, skenet, SKALLJUS, stenband, tick, trestegs, VITT, type Man } from './rymdform';
 
 /** Det som svävar på månen: stenarna, ringarna av ljus som är Echos skall, stjärnbarnen och svansarna av stjärnstoff. */
 type G = THREE.BufferGeometry;
@@ -212,8 +212,9 @@ export class Stjarnbarn {
   private k: Kudde;
   private a: Ansikte;
   private sken: { value: number };
-  constructor(readonly r: number, private nr: number, vaken: boolean) {
-    this.k = new Kudde(r, 0.04, 0.46);
+  /** Med `klar` syns det lika tydligt hur långt bort det än är. */
+  constructor(readonly r: number, private nr: number, vaken: boolean, klar = false) {
+    this.k = new Kudde(r, 0.04, 0.46, klar);
     this.a = new Ansikte(this.k);
     const sken = skenet(MAN.citron, r * 6.5, 0);
     this.sken = (sken.material as THREE.ShaderMaterial).uniforms.styrka;
@@ -257,7 +258,7 @@ export function stjarnbarnen(m: Man) {
       inre.position.y = l.y - golv + hopp + barn.ljus * (0.16 + 0.07 * sin(t * 1.8));
       if (avst < 16) m.lampa.vid([l.x, l.y + 0.3, l.z + 0.9], barn.ljus * 0.34);
       krets.rita(t, dt, { visa: !vaken && !vy.film && avst < 15 && abs(e.y - golv) < 2.5, nara: avst < 11 && l.vand === undefined && r.fri(e, [l.x, 0, l.z]) });
-      if (vaken && slump(floor(t * 60), nr) > 0.93) gnistor.skicka([l.x + (slump(floor(t * 60), 3) - 0.5) * 1.3, l.y + hopp, l.z + 0.3], [(slump(floor(t * 60), 4) - 0.5) * 0.6, 0.35, 0.2], 0.24, CITRON, 1.8);
+      if (vaken && tick(t, dt) && slump(floor(t * 60), nr) > 0.93) gnistor.skicka([l.x + (slump(floor(t * 60), 3) - 0.5) * 1.3, l.y + hopp, l.z + 0.3], [(slump(floor(t * 60), 4) - 0.5) * 0.6, 0.35, 0.2], 0.24, CITRON, 1.8);
     });
   });
 }
@@ -331,7 +332,7 @@ function svansen(m: Man, q: Stjarnsvans) {
       const f = (i / 16 + t * 0.03) % 1, n = kurva[floor(f * 53)], s = slump(i, 2);
       gnistor.lagg(n.x + sin(t * 1.3 + i * 5) * 0.22, n.y + cos(t * 1.1 + i * 3) * 0.22, n.z, 0.16 + 0.16 * s, i % 3 ? CITRON : VITT, kom * (0.45 + 0.4 * sin(t * (1.4 + s) + i * 2)));
     }
-    if (flyger) for (const [i, n] of andar.entries()) if (slump(floor(t * 60), i) > 0.45) gnistor.skicka([n.x, n.y, n.z], [(slump(floor(t * 60), i + 3) - 0.5) * 0.9, (slump(floor(t * 60), i + 5) - 0.6) * 0.8, 0.6], 0.3, slump(floor(t * 60), 8) > 0.5 ? CITRON : i ? GULT : BLATT, 1.7);
+    if (flyger && tick(t, dt)) for (const [i, n] of andar.entries()) if (slump(floor(t * 60), i) > 0.45) gnistor.skicka([n.x, n.y, n.z], [(slump(floor(t * 60), i + 3) - 0.5) * 0.9, (slump(floor(t * 60), i + 5) - 0.6) * 0.8, 0.6], 0.3, slump(floor(t * 60), 8) > 0.5 ? CITRON : i ? GULT : BLATT, 1.7);
   });
 }
 const mal2 = new THREE.Color();

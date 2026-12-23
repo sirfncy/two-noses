@@ -6,7 +6,7 @@ import { varelsen } from './manliv';
 import { klotfalt, mala, nat, type Falt } from './mjuk';
 import { Uppstig, Visare } from './pilar';
 import { Ring, tassmarke, VEMFARG } from './ringar';
-import { CITRON, Jamn, klam, MAN, manssten, mjuk, mot, skenet, SKALLJUS, trestegs, type Man } from './rymdform';
+import { CITRON, Jamn, klam, MAN, manssten, mjuk, mot, skenet, SKALLJUS, tick, trestegs, type Man } from './rymdform';
 import { Ljusringar, Stjarnbarn } from './svavvy';
 import { Handlingsknapp } from './symbol';
 
@@ -231,7 +231,7 @@ vec3 hf=mix(vila,tand,glod);diffuseColor.rgb=hf*.55;totalEmissiveRadiance+=hf*(.
     lockstyrka.value = mot(lockstyrka.value, p.kanVanda && !p.vander ? 0.52 + 0.14 * sin(t * 2.3) : 0, dt, 3);
     barn.forEach((q, i) => { const hopp = q.rita(t, dt, p.nr > i + 1); q.g.position.y = hopp + sin(t * 1.4 + i * 2) * 0.05; q.g.rotation.y = p.nr > i + 1 ? sin(t * 0.8 + i) * 0.4 : 0; });
     // Resan till nästa plats lämnar ett spår av stoft efter sig.
-    if (p.nr > 0 && p.resa < 1) for (let i = 0; i < 2; i++) { const v = slump(Math.floor(t * 60), i) * 2 * PI; gnistor.skicka([x + sin(v) * R, y + cos(v) * R, z - 0.4], [sin(v) * 0.5, cos(v) * 0.5, 1.6], 0.24, slump(i, Math.floor(t * 60)) > 0.5 ? CITRON : SKALLJUS, 1.3); }
+    if (p.nr > 0 && p.resa < 1 && tick(t, dt)) for (let i = 0; i < 2; i++) { const v = slump(Math.floor(t * 60), i) * 2 * PI; gnistor.skicka([x + sin(v) * R, y + cos(v) * R, z - 0.4], [sin(v) * 0.5, cos(v) * 0.5, 1.6], 0.24, slump(i, Math.floor(t * 60)) > 0.5 ? CITRON : SKALLJUS, 1.3); }
     // Skallet längs ytan.
     if (p.ljus) {
       const { v, hall: at, t: tid } = p.ljus, tat = trestegs(klam((tid - 1.15) / 0.35));

@@ -4,7 +4,7 @@ import { boll, cyl, dimma, farga, glsl, ihop, kantad, malat, pa, sak, slump, sva
 import { manga } from './gardsdjur';
 import { Uppstig } from './pilar';
 import { Ring, tassmarke, VEMFARG } from './ringar';
-import { BLATT, CITRON, GULT, Jamn, klam, malad, MAN, manssten, manton, mjuk, mot, skenet, SKALLJUS, VITT, type Man } from './rymdform';
+import { BLATT, CITRON, GULT, Jamn, klam, malad, MAN, manssten, manton, mjuk, mot, skenet, SKALLJUS, tick, VITT, type Man } from './rymdform';
 import { Ljusringar } from './svavvy';
 import { Handlingsknapp } from './symbol';
 
@@ -73,7 +73,7 @@ export function bron(m: Man) {
     sken.position.copy(slut);
     if (flyger) for (let i = 0; i < 3; i++) ringar.lagg(a.copy(slut).addScaledVector(bak, 0.25 - i * 0.4), bak, 0.62 * (1 - i * 0.18), 1 - i * 0.3);
     ringar.klart();
-    if (flyger && slump(floor(t * 60), 2) > 0.35) gnistor.skicka([slut.x, slut.y, slut.z], [(slump(floor(t * 60), 3) - 0.5) * 2, slump(floor(t * 60), 4) * 1.2, 1.5], 0.26, SKALLJUS, 1.3);
+    if (flyger && tick(t, dt) && slump(floor(t * 60), 2) > 0.35) gnistor.skicka([slut.x, slut.y, slut.z], [(slump(floor(t * 60), 3) - 0.5) * 2, slump(floor(t * 60), 4) * 1.2, 1.5], 0.26, SKALLJUS, 1.3);
     for (let i = 0; i < 9; i++) { const f = (i / 9 + t * 0.11) % 1, s = i % 2 ? 1 : -1; gnistor.lagg(x + s * b.d.b * 0.47, 0.12 - 4 * f * (1 - f) * u.hang.value + 0.05 * sin(t * 3 + i), nara + (u.b.value.z - nara) * f, 0.24, VITT, tat * (0.4 + 0.4 * sin(t * 4 + i * 2)) * sin(f * PI)); }
     void e;
   });
@@ -130,8 +130,8 @@ export function tefatet(m: Man) {
     knappar[0].rita(t, dt, kor && f.halls && f.rekyl > 0.7);
     knappar[1].g.position.set(k.x, k.y + 2.3, k.z);
     knappar[1].rita(t, dt, kor && !f.halls);
-    if (seglar && f.rekyl < 0.1) for (let i = 0; i < 2; i++) { const a = slump(floor(t * 60), i) * PI; stoft.puff(p.set(x + cos(a) * T.r, y, z + 0.4 + sin(a) * T.r * 0.8), [cos(a) * 1.2, -0.3, 2.6], 0.24, 0.9, '#dfe3f6'); }
-    if (seglar && v > 1.5) gnistor.skicka([x + (slump(floor(t * 60), 5) - 0.5) * 3, y + 0.1, z + T.r], [0, 0.1, 1.4], 0.2, slump(floor(t * 60), 6) > 0.5 ? SKALLJUS : CITRON, 1.1);
+    if (seglar && f.rekyl < 0.1 && tick(t, dt)) for (let i = 0; i < 2; i++) { const a = slump(floor(t * 60), i) * PI; stoft.puff(p.set(x + cos(a) * T.r, y, z + 0.4 + sin(a) * T.r * 0.8), [cos(a) * 1.2, -0.3, 2.6], 0.24, 0.9, '#dfe3f6'); }
+    if (seglar && v > 1.5 && tick(t, dt)) gnistor.skicka([x + (slump(floor(t * 60), 5) - 0.5) * 3, y + 0.1, z + T.r], [0, 0.1, 1.4], 0.2, slump(floor(t * 60), 6) > 0.5 ? SKALLJUS : CITRON, 1.1);
   });
 }
 
@@ -142,14 +142,13 @@ const ljussten = (R: number) => malad(svarv([[0, -0.62], [0.35, -0.6], [0.78, -0
 export function ljusstenarna(m: Man) {
   const { vy, r, gnistor } = m, q = r.ljusstenar, { stenar, r: R } = q.d, n = stenar.length, { m: form, k } = manga(vy, ljussten(R), n, 0.05), o = new THREE.Object3D(), FARG = VEM.map((v) => new THREE.Color(VEMFARG[v]));
   const krans = new THREE.InstancedMesh(farga(new THREE.TorusGeometry(R * 0.8, 0.075, 8, 40).rotateX(PI / 2).scale(1, 0.55, 1), '#ffffff'), new THREE.MeshBasicMaterial({ vertexColors: true }), n), tassar = VEM.map((v) => { const t = new THREE.InstancedMesh(tassmarke(v, 1.5), malat, Math.ceil(n / 2)); t.receiveShadow = true; return t; });
-  const alla = [form, k, krans, ...tassar], c = new THREE.Color(), mork = new THREE.Color('#9598b4');
+  const alla = [form, k, krans, ...tassar], c = new THREE.Color(), c2 = new THREE.Color(), mork = new THREE.Color('#9598b4');
   for (const a of alla) (a.frustumCulled = false), vy.rot.add(a);
-  const mitt = (q.d.z[0] + q.d.z[1]) / 2;
+  const mitt = (q.d.z[0] + q.d.z[1]) / 2, sken = stenar.map((_, i) => +(q.tand[i] >= 0));
   vy.uppdatera.push((t, dt) => {
     const nara = min(...r.v.hundar.map((h) => abs(h.z - mitt))) < 62;
     for (const a of alla) a.visible = nara;
     if (!nara) return;
-    void dt;
     stenar.forEach(([x, z], i) => {
       const u = q.upp[i], tand = q.tand[i], landad = tand >= 0 && tand < 3 ? tand : 9, vem = i % 2, y = u >= 1 ? 0 : (1 - (1 - (1 - u) ** 2 * (1 + 1.9 * u))) * -2.7;
       // Den sjunker ner lite när någon landar, och ringar av ljus går ut.
@@ -161,13 +160,13 @@ export function ljusstenarna(m: Man) {
       const syns = u > 0.02 || tand >= 0;
       if (!syns) o.matrix.makeScale(0, 0, 0);
       form.setMatrixAt(i, o.matrix);
-      const ljus = tand >= 0 ? 1 : 0, puls = ljus ? 1 + 0.12 * sin(t * 2 + i) + exp(-landad * 2) * 0.8 : 0.55 + 0.3 * sin(t * 4);
+      const ljus = (sken[i] = mot(sken[i], tand >= 0 ? 1 : 0, dt, 13));
       krans.setMatrixAt(i, o.matrix);
-      krans.setColorAt(i, ljus ? c.copy(CITRON).multiplyScalar(puls) : c.lerpColors(mork, FARG[vem], puls));
+      krans.setColorAt(i, c.lerpColors(mork, FARG[vem], 0.55 + 0.3 * sin(t * 4)).lerp(c2.copy(CITRON).multiplyScalar(1 + 0.12 * sin(t * 2 + i) + exp(-landad * 2) * 0.8), ljus));
       if (syns) (o.position.y += 0.008), (o.rotation.y = 0), o.updateMatrix();
       tassar[vem].setMatrixAt(i >> 1, o.matrix);
-      if (ljus) gnistor.lagg(x, 0.1, z, 3.6, CITRON, 0.16 + 0.3 * exp(-landad * 2.4));
-      if (ljus && landad < 0.05) gnistor.skur([x, 0.15, z], 9, 3, 0.3, CITRON, 1.1);
+      if (ljus > 0.02) gnistor.lagg(x, 0.1, z, 3.6, CITRON, (0.16 + 0.3 * exp(-landad * 2.4)) * ljus);
+      if (landad < 0.05) gnistor.skur([x, 0.15, z], 9, 3, 0.3, CITRON, 1.1);
       // Där nästa sten väntar glimmar det nerifrån.
       if (!syns && i === q.natt + 1) for (let j = 0; j < 5; j++) { const f = (t * 0.45 + j / 5) % 1, a = j * 2.5 + i; gnistor.lagg(x + cos(a) * 0.5, -3 + f * 2.6, z + sin(a) * 0.5, 0.3, FARG[vem], sin(f * PI) * 0.8); }
     });

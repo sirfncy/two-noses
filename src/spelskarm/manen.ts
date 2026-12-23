@@ -24,7 +24,7 @@ import type { Pensel, Varldsvy } from './varldsvy';
 
 /** Kapitel 7 i bild: marken, himlen och allt som svävar. Varje pussel ritas i en egen fil, och den här håller ihop dem. */
 type G = THREE.BufferGeometry;
-const { sin, cos, abs, max, min, hypot, atan2 } = Math;
+const { sin, cos, abs, max, min, hypot, atan2, sqrt } = Math;
 
 /** Kratrarna som bara syns: den stora runt stjärnan, den låga på den mörka sidan och små som hundarna springer genom. */
 const KRATRAR: Krater[] = [
@@ -53,11 +53,12 @@ function kulle(r: number, h: number, nr: number): G {
   const falt: Falt = (x, y, z) => {
     const a = hypot(x, z), v = atan2(z, x), f = klam(-y / h), R = r * (1.02 + 0.1 * sin(f * 5.5 + nr) * f + 0.5 * f ** 2.6) + 0.12 * sin(v * 3 + nr + y * 0.5) * f;
     // Överkanten är rund, och mitten sjunker in en aning.
-    let d = max(a - R + 0.3 * mjuk(1 - klam(-y / 0.5)), y - 0.06 * mjuk((a / r - 0.5) / 0.2) + 0.05);
+    const over = max(0, y + 0.42);
+    let d = max(a - R + 0.42 - sqrt(max(0, 0.1764 - over * over)), y - 0.06 * mjuk((a / r - 0.5) / 0.2) + 0.05);
     for (const [kx, ky, kz, kr] of knolar) d = smalt(d, hypot(x - kx, y - ky, z - kz) - kr, 0.7);
     return max(d, -y - h - 0.4);
   };
-  return utanFot(malad(nat(falt, [[-r * 1.75, -h - 0.6, -r * 1.75], [r * 1.75, 0.4, r * 1.75]], 0.17), (x, y, z) => { const a = hypot(x, z) / r; return manton(y > -0.2 ? (a > 0.66 ? -0.6 : 1.1) : -0.1 - (y / h) * 1.05, x, y, z, new THREE.Color()); }), -h + 0.1, -h + 1.5);
+  return utanFot(malad(nat(falt, [[-r * 1.75, -h - 0.6, -r * 1.75], [r * 1.75, 0.4, r * 1.75]], 0.15), (x, y, z) => { const a = hypot(x, z) / r; return manton(y > -0.2 ? (a > 0.66 ? -0.6 : 1.1) : -0.1 - (y / h) * 1.05, x, y, z, new THREE.Color()); }), -h + 0.1, -h + 1.5);
 }
 
 const vyer = new WeakMap<Varldsvy, Man>(), dofter = new WeakMap<Varldsvy, Doftvyn>(), avtryck = new WeakMap<Varldsvy, Avtryck>(), raketer = new WeakMap<Varldsvy, Raket>(), steg = new WeakMap<Varldsvy, number>(), flyter = new WeakMap<Varldsvy, [number, number]>();

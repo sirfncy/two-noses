@@ -4,7 +4,7 @@ import { INST } from '../installningar';
 import { glsl, ihop, kantad, malat, pa, ror, sak, tiden } from './former';
 import type { Hund } from './hund';
 import { Ring, tassmarke } from './ringar';
-import { Band, BLATT, CITRON, GULT, Jamn, klam, kurvan, mellan, mjuk, mot, skenet, VITT, type Man, type P3 } from './rymdform';
+import { Band, BLATT, CITRON, GULT, Jamn, klam, kurvan, mellan, mjuk, mot, skenet, tick, VITT, type Man, type P3 } from './rymdform';
 import { Jorden } from './rymdhimmel';
 import { brostjarna } from './rymdljud';
 import { byggMugg, FORMER, HUSSE } from './sakerna';
@@ -236,6 +236,7 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
   const jamn = new Jamn(r, () => [...q.svavar]), a = V(), b = V(), c = V(), w = Q(), fran = tingen.map(() => ({ q: Q(), s: 1 })), nosar = [V(), V()], stad = V();
   const farger = [BLATT, GULT] as const, tur = (n: number) => (n % 2 ? kada : echo), smuts = '#c9ccde';
   let forr = q.lage, sitt = 0, tass = 0, lockar = 0, klarTid = 0, lagt = q.lagd.map((n) => n >= 0), puls = 0, landat = false, lyft = 0, brolang = 0;
+  const knapphojd = [2.35, 2.35], tassvaxt = [0, 0], ylplats = [0, 1].map(() => Array.from({ length: 4 }, () => ({ x: 0, y: 0, z: 0, v: 0 })));
   /** Där saken sitter i kassen just nu. */
   const iKassen = (n: number) => {
     const k = I_KASSEN[SAKERNA[n] as keyof typeof I_KASSEN];
@@ -289,10 +290,12 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
     const ylT = lage === 'tyst' ? q.t : klar ? klarTid : 9;
     if (ylT < 4.6) h.forEach((e, i) => {
       for (let k = 0; k < 4; k++) {
-        const n = ylT - 0.3 - k * 0.42, liv = klar ? 2.4 : 2.7;
+        const n = ylT - 0.3 - k * 0.42, liv = klar ? 2.4 : 2.7, p = ylplats[i][k];
+        // Ringen fortsätter rakt fram även när hunden vänder sig.
+        if (n <= 0) Object.assign(p, { x: e.x, y: e.y, z: e.z, v: e.vinkel });
         if (n <= 0 || n > liv) continue;
         const f = n / liv, l = i === echo ? 0.75 : 1.1;
-        (i === echo ? bla : gula).lagg(a.set(e.x + sin(e.vinkel) * (0.45 + n * 0.5), e.y + l + n * (klar ? 2.7 : 2.1), e.z + cos(e.vinkel) * (0.45 + n * 0.5)), b.set(sin(e.vinkel) * 0.22, 1, cos(e.vinkel) * 0.22).normalize(), 0.24 + n * 0.36, (1 - f) ** 1.4 * 0.95);
+        (i === echo ? bla : gula).lagg(a.set(p.x + sin(p.v) * (0.45 + n * 0.5), p.y + l + n * (klar ? 2.7 : 2.1), p.z + cos(p.v) * (0.45 + n * 0.5)), b.set(sin(p.v) * 0.22, 1, cos(p.v) * 0.22).normalize(), 0.24 + n * 0.36, (1 - f) ** 1.4 * 0.95);
       }
     });
     // Svaret kommer från jorden: gyllene ringar som blir mindre ju närmare de är.
@@ -345,7 +348,10 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
 
     // ---- Sakerna ----
     const svavar = jamn.lage(vy.andel) as P3;
-    knut.visible = !(saker && (nr > 5 || (nr === 5 && ur > 0) || lagd[5] >= 0));
+    // Knuten på kassen lossnar, och halsduken växer ur den.
+    const lossar = !saker ? 0 : nr > 5 || lagd[5] >= 0 ? 1 : nr === 5 ? mjuk(ur / 0.3) : 0;
+    knut.visible = lossar < 1;
+    knut.scale.setScalar(0.95 * (1 - 0.85 * lossar));
     tingen.forEach((g, n) => {
       const la = lagd[n], nu = lage === 'saker' && nr === n, [px, pz] = q.plats(n), egen = farger[n % 2];
       if (n !== 4) g.visible = kasseMed && (n < 4 || la >= 0 || (nu && ur > 0));
@@ -368,9 +374,9 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
         a.set(svavar[0], svavar[1] - 0.45, svavar[2]);
         if (hem) g.position.copy(hem.p).lerp(a, f), g.quaternion.copy(hem.q).slerp(vagg, f);
         else if (n === 4) g.position.set(kx, 0, kz).lerp(a, f), g.quaternion.identity().slerp(vagg, f), g.scale.setScalar(1);
-        else b.set(q.plats(4)[0], 0.62, q.plats(4)[1]), g.position.copy(b).lerp(a, f), g.quaternion.copy(vagg);
+        else b.set(0, 0.55 * kassen.scale.y, 0.1).applyQuaternion(kassen.quaternion).add(kassen.position), g.position.copy(b).lerp(a, f), g.quaternion.copy(vagg);
         g.position.y += sin(f * PI) * 0.5;
-        if (n !== 4) g.scale.setScalar(mellan(s0, 1, f));
+        if (n !== 4) g.scale.setScalar(mellan(s0, 1, f) * (n === 5 ? mellan(0.2, 1, lossar) : 1));
         fran[n].q.copy(g.quaternion);
         if (Math.random() < dt * 26) gnistor.skicka([g.position.x + (Math.random() - 0.5) * 0.9, g.position.y + Math.random() * 0.8, g.position.z + 0.2], [0, -0.35, 0.1], 0.24, Math.random() > 0.4 ? egen : VITT, 1.3);
         return;
@@ -388,10 +394,13 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
     platsring.forEach((n, i) => {
       const min_ = lage === 'saker' && (i ? kada : echo) === vem;
       if (min_) n.g.position.set(nx, 0.08, nz), har[i].position.set(nx, 0.07, nz);
-      har[i].visible = min_;
+      tassvaxt[i] = mot(tassvaxt[i], min_ ? 1 : 0, dt, 11);
+      har[i].visible = tassvaxt[i] > 0.02;
+      har[i].scale.setScalar(max(0.01, tassvaxt[i]));
       n.rita(t, dt, { visa: min_ && redo, nara: vid });
       const tryck = (min_ && vid) || (lage === 'mugg' && !q.mugg[i ? kada : echo] && hypot(h[i ? kada : echo].x - d.x, h[i ? kada : echo].z - d.z) < 3.3), e = h[i ? kada : echo], hog = r.v.typer[i ? kada : echo].kropp.hojd;
-      knappar[i].g.position.set(e.x, e.y + hog + (lage === 'mugg' ? 0.95 : 2.35), e.z);
+      knapphojd[i] = mot(knapphojd[i], lage === 'mugg' ? 0.95 : 2.35, dt, 9);
+      knappar[i].g.position.set(e.x, e.y + hog + knapphojd[i], e.z);
       knappar[i].rita(t, dt, tryck);
     });
     muggring.rita(t, dt, { visa: lage === 'mugg', nara: true, fyllt: [+q.mugg[echo], +q.mugg[kada]] });
@@ -434,18 +443,18 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
     jord.stad.value = mot(jord.stad.value, klarTid > 1.2 ? 1.25 : 0.25, dt, 1.5);
     if (!klar) return void ((stjarna.styr = null), (bro.g.visible = false));
     const [ix, iy, iz] = r.d.stjarna.himmel, start = V(d.x + 6.4, 0.5, d.z - 10.9), kurva = new THREE.CatmullRomCurve3([start, V(8.6, 2.6, d.z - 19), V(6, 7.4, d.z - 37), V(-6, 14.6, d.z - 65), V(-23, 18, d.z - 98), stad.clone()], false, 'centripetal');
-    const ner = mjuk((klarTid - 0.7) / 1.6), dit = mjuk((klarTid - 2.75) / 0.75), ritar = klam((klarTid - 3.3) / 4.4), fram = ritar * ritar * (1.7 - 0.7 * ritar);
+    const ner = mjuk((klarTid - 0.7) / 1.6), dit = mjuk((klarTid - 2.5) / 0.8), ritar = klam((klarTid - 3.3) / 4.4), fram = ritar * ritar * (1.7 - 0.7 * ritar);
     a.set(ix, iy, iz).lerp(b.set(d.x - 0.4, 4.7 + 0.15 * sin(t * 2), d.z - 6.4), ner);
     a.x += sin(ner * PI) * 3.4;
     a.lerp(b.copy(start).add(V(0, 1.7, 0)), dit);
     if (ritar > 0) kurva.getPointAt(min(1, fram), a), (a.y += 1.7 * (1 - fram));
-    if (klarTid > 0.7) stjarna.styr = { p: [a.x, a.y, a.z], vand: ritar > 0 ? -0.5 * mjuk(ritar * 6) : 0.12 * sin(t * 1.4), min: klarTid < 3 && klarTid > 1.9 ? 'gapar' : 'glad', humor: { vinkar: klarTid < 3.2 ? 1 : 0.5, strack: 0.35 + 0.35 * sin(t * 7) * (1 - dit) }, blick: [0, -0.06], svans: 1 };
+    if (klarTid > 0.7) stjarna.styr = { p: [a.x, a.y, a.z], vand: mellan(0.12 * sin(t * 1.4), -0.5, mjuk(ritar * 6)), min: klarTid < 3 && klarTid > 1.9 ? 'gapar' : 'glad', humor: { vinkar: mellan(1, 0.5, mjuk((klarTid - 2.9) / 0.6)), strack: 0.35 + 0.35 * sin(t * 7) * (1 - dit) }, blick: [0, -0.06], svans: 1 };
     bro.rita(kurva, fram, t, kam.position);
     // Var tredje stjärna klingar till när den tänds.
     const ny = Math.floor((fram * bro.n) / 3);
     if (ny > brolang && ny <= brolang + 2) brostjarna(brolang);
     brolang = ny;
-    if (ritar > 0 && ritar < 1) for (let i = 0; i < 2; i++) gnistor.skicka([a.x + (Math.random() - 0.5), a.y - 1.4, a.z], [(Math.random() - 0.5) * 1.5, -0.6, 1], 0.4, i ? CITRON : VITT, 1.8);
+    if (ritar > 0 && ritar < 1 && tick(t, dt)) for (let i = 0; i < 2; i++) gnistor.skicka([a.x + (Math.random() - 0.5), a.y - 1.4, a.z], [(Math.random() - 0.5) * 1.5, -0.6, 1], 0.4, i ? CITRON : VITT, 1.8);
   });
   const blandad = new THREE.Color(), a2 = (f: number, i: number) => blandad.copy(VARMT).lerp(i === 1 ? PERSIKA : ROSA, 0.5 + 0.5 * sin(f * 6 + i)).lerp(PERSIKA, f * 0.6);
   return ut;

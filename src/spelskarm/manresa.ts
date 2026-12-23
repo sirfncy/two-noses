@@ -14,7 +14,7 @@ import { Natthimmel } from './natthimmel';
 import { FONSTER, Raket, radie } from './raket';
 import { Fard } from './raketfard';
 import { Kabin, KNAPPEN, SATEN } from './raketkabin';
-import { skenet } from './rymdform';
+import { skenet, tick } from './rymdform';
 import { FORMER } from './sakerna';
 import { hojd, PLATS, snofarg, Snotopp } from './snotopp';
 import { Stoft } from './stoft';
@@ -55,7 +55,7 @@ const paSnon = (x: number, z: number): P3 => [x, hojd(x, z), z];
 
 /** Vad en hund gör just nu: var den är, hur den är vänd och vad den har för sig. */
 interface Pose extends Partial<Hallning> { p: V; v: number; /** Nosen uppåt. */ stig?: number; /** Runt sin egen längd. */ roll?: number; /** Vart den tittar. */ mal?: V | null; sitter?: number; /** Bakbenen sparkar i luften. */ spark?: number; /** Frambenen rakt fram. */ dyk?: number; /** Hur viktlös den är. */ svav?: number; /** Den följer med raketen och rör sig inte själv. */ medfoljer?: boolean; /** Öronen far upp. */ hapen?: number; dold?: boolean; skala?: number }
-interface Hunden { f: ReturnType<typeof figur>; ror: Rorelse; mossa: THREE.Group; p: V; v: number; mitt: number; luft: boolean }
+interface Hunden { f: ReturnType<typeof figur>; ror: Rorelse; mossa: THREE.Group; p: V; v: number; mitt: number; luft: boolean; /** Hur ihoptryckt den är just nu. */ strack: number }
 
 /** En snömössa på huvudet och längs ryggen, formad efter hunden själv. */
 function snomossa({ f }: Pick<Hunden, 'f'>): THREE.Group {
@@ -85,7 +85,7 @@ export class Raketresan implements Resa {
   readonly hundar: Hunden[];
   readonly raket = new Raket();
   readonly himmel = new Natthimmel();
-  readonly stoft = new Stoft(240);
+  readonly stoft = new Stoft(360);
   readonly topp = new Snotopp(this.stoft);
   readonly kabin = new Kabin(this.himmel);
   private fard = new Fard();
@@ -121,7 +121,7 @@ export class Raketresan implements Resa {
       const f = figur(k), ror = new Rorelse(f, k.ansikte.oron === 'hangande', i);
       s.add(f.g);
       ror.tass = (styrka) => { if (this.t < BILD.kabin) spela('tass-sno', { styrka: 0.15 * styrka, fart: k.storlek === 'liten' ? 1.2 : 0.95, slump: 0.15 }); else if (this.t < BILD.start) ljud.tass('tra', k.storlek === 'liten', styrka); };
-      const h: Hunden = { f, ror, mossa: null!, p: V3(), v: 0, mitt: k.storlek === 'liten' ? 0.42 : 0.72, luft: false };
+      const h: Hunden = { f, ror, mossa: null!, p: V3(), v: 0, mitt: k.storlek === 'liten' ? 0.42 : 0.72, luft: false, strack: 1 };
       h.mossa = snomossa(h);
       return h;
     });
@@ -286,7 +286,7 @@ export class Raketresan implements Resa {
     };
   }
   private vidLuckan(i: 0 | 1, s: number): Pose {
-    const golv = 0.985, { springer, hoppar, inne, fast, tittar } = T.lucka, inat = PLATS.vinkel + PI, avstamp = i ? 2.35 : 2.05, hopp = hoppar[i];
+    const golv = 0.985, { springer, hoppar, inne, fast, tittar, stangs } = T.lucka, inat = PLATS.vinkel + PI, avstamp = i ? 2.35 : 2.05, hopp = hoppar[i];
     const vag = i ? kurva(paSnon(-2.3, 2.9), paSnon(0.4, 3.3), framfor(3.1, 0, 0.16).toArray(), framfor(avstamp).toArray()) : kurva(paSnon(-2.2, 2.1), paSnon(0.6, 2.5), framfor(3, 0, -0.1).toArray(), framfor(avstamp).toArray());
     if (s < hopp) {
       const f = klam((s - springer[i]) / (hopp - springer[i])), p = vag.getPointAt(f), r = vag.getTangentAt(klam(f, 0.01, 0.99));
@@ -303,8 +303,8 @@ export class Raketresan implements Resa {
     }
     // Den stora dyker in med nosen först, fastnar med magen på tröskeln och bakbenen i luften, tar sats och ploppar in.
     const h = klam((s - hopp) / 0.36), sprattlar = mellan(s, fast - 0.04, inne[1] - 0.12, 0.08), sats = mellan(s, inne[1] - 0.26, inne[1] - 0.02, 0.1), in_ = mjuk(s, inne[1] - 0.05, inne[1] + 0.12);
-    const p = framfor(blanda(avstamp, 0.95, h) + sprattlar * (0.035 * sin(s * 21) - 0.05 * klam((s - fast) / 0.6)) + sats * 0.12 - in_ * 1.05, 0.3 * in_ + 0.95 * mjuk(h, 0, 0.46) - 0.18 * mjuk(h, 0.85, 1) + sprattlar * 0.03 * abs(sin(s * 21)));
-    return { p, v: inat + sprattlar * 0.09 * sin(s * 10.5), luft: h < 1, ligger: blanda(mjuk(h, 0.2, 0.5), 0.6, mjuk(h, 0.85, 1)), dyk: mjuk(h, 0.1, 0.4), spark: mjuk(h, 0.75, 1) * (1 - in_), stig: 0.22 * mellan(h, -0.2, 0.5, 0.25) - 0.05 * mjuk(h, 0.8, 1) + 0.4 * mjuk(in_, 0.6, 1), dold: s > inne[1] + 0.13 };
+    const p = framfor(blanda(avstamp, 0.95, h) + sprattlar * (0.035 * sin(s * 21) - 0.05 * klam((s - fast) / 0.6)) + sats * 0.12 - in_ * 1.25, 0.3 * in_ + 0.95 * mjuk(h, 0, 0.46) - 0.18 * mjuk(h, 0.85, 1) + sprattlar * 0.03 * abs(sin(s * 21)));
+    return { p, v: inat + sprattlar * 0.09 * sin(s * 10.5), luft: h < 1, ligger: blanda(mjuk(h, 0.2, 0.5), 0.6, mjuk(h, 0.85, 1)), dyk: mjuk(h, 0.1, 0.4), spark: mjuk(h, 0.75, 1) * (1 - in_), stig: 0.22 * mellan(h, -0.2, 0.5, 0.25) - 0.05 * mjuk(h, 0.8, 1) + 0.4 * mjuk(in_, 0.6, 1), dold: s > stangs[1] };
   }
   private iKabinen(i: 0 | 1, s: number): Pose {
     const k = KNAPPEN, { tryck, lampor } = T.kabin, ner = this.tryck(s) * k.ner, [a, b, c] = lampor, lampa = V3(s < a + 0.2 ? -0.68 : s < b + 0.2 ? 0 : 0.68, 3.2, -2.2), skak = mjuk(s, c, c + 0.4), mote = s > c + 0.22;
@@ -370,7 +370,8 @@ export class Raketresan implements Resa {
       if (fart > 0.4) f.g.position.y += abs(sin(t * 11 + i)) * 0.06;
       const { studs, strack } = ror.steg({ ...q, fart, vy: q.svav ? sin(t * 0.8 + i * 2) * 1.6 : vy, luft: q.luft, svang: q.svav ? 0 : (vrid / steg) * 0.4, titta }, klipp ? 0.2 : dt);
       if (!q.svav && !q.sitter) f.g.position.y += studs * 0.4;
-      f.g.scale.y *= q.ligger || q.svav ? 1 : strack;
+      d.strack += (strack - d.strack) * (klipp ? 1 : min(1, dt * 26));
+      f.g.scale.y *= q.ligger || q.svav ? 1 : d.strack;
       if (q.sitter) sitter({ f }, q.sitter);
       if (q.svav) this.svavar(d, i, t);
       if (q.dyk) dyker(f, q.dyk);
@@ -418,13 +419,13 @@ export class Raketresan implements Resa {
       const v = slump(n, 1) * 2 * PI, y = 5 - klam((t - ras[0]) / (ras[1] - ras[0])) * 4.5;
       puff(n, framfor(0, y).add(V3(sin(v) * 1.1, 0, cos(v) * 1.1)), [sin(v) * 3.4, -0.6 + slump(n, 3), cos(v) * 3.4], 0.34 + slump(n, 6) * 0.3, 0.42 + slump(n, 7) * 0.2);
     }
-    if (t > vag[0] && t < vag[1]) for (let k = 0; k < 4; k++) {
+    if (t > vag[0] && t < vag[1] && tick(t, dt)) for (let k = 0; k < 4; k++) {
       const m = n + k * 13, x = blanda(PLATS.x - 0.8, -3.6, klam((t - vag[0]) / (vag[1] - vag[0]))) + (slump(m, 1) - 0.5) * 1.2, z = blanda(-1.6, 2.7, (k + slump(m, 2)) / 4), y = 0.1 + slump(m, 3) * 1.15;
-      puff(m, V3(x, y + hojd(x, z), z), [-5 - slump(m, 4) * 2, 0.5 + slump(m, 5) * 1.6, 0.4], 0.5 + slump(m, 6) * 0.36, 0.36 + slump(m, 7) * 0.2);
+      puff(m, V3(x, y + hojd(x, z), z), [-5 - slump(m, 4) * 2, 0.5 + slump(m, 5) * 1.6, 0.4], 0.5 + slump(m, 6) * 0.36, 0.36 + slump(m, 7) ** 2 * 0.42);
     }
     // Snön yr av dem när de skakar sig.
     this.hundar.forEach((d, i) => {
-      if (t > skakar[0] + 0.08 + i * 0.08 && t < skakar[1] - 0.05) {
+      if (t > skakar[0] + 0.08 + i * 0.08 && t < skakar[1] - 0.05 && tick(t, dt)) {
         const m = n + i * 7, v = slump(m, 1) * 2 * PI, r = i ? 0.42 : 0.3;
         puff(m, V3(d.p.x + sin(v) * r, d.p.y + (i ? 1.2 : 0.78) + slump(m, 2) * 0.2, d.p.z + cos(v) * r), [sin(v) * 3, 1.2 + slump(m, 2) * 1.8, cos(v) * 3], (i ? 0.15 : 0.11) * (0.7 + slump(m, 3)), 0.32);
       }

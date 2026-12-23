@@ -42,6 +42,8 @@ export class Doften {
   suck = 9;
   /** Sekunder sedan den lilla lade tassen på den storas, eller -1. */
   tass = -1;
+  /** Den som lägger något vänder sig dit, om den står stilla. */
+  private readonly vander: [mot: number, kvar: number][] = [[0, 0], [0, 0]];
   constructor(private r: Rymd, readonly d: Doftdata) {
     this.svavar = [d.kasse[0], 0.8, d.kasse[1]];
   }
@@ -89,7 +91,7 @@ export class Doften {
       const [x, z] = this.plats(this.nr);
       this.lagd[this.nr] = 0;
       this.franPlats[this.nr] = [...this.svavar];
-      h.vinkel = Math.atan2(x - h.x, z - h.z) || h.vinkel;
+      if (Math.hypot(x - h.x, z - h.z) > 0.1) this.vander[i] = [Math.atan2(x - h.x, z - h.z), 0.5];
       this.mitt('rymd:ton', x, 0.3, z, i, this.nr);
       this.nr++;
       this.ur = 0;
@@ -100,7 +102,7 @@ export class Doften {
     }
     if (id !== 'mugg') return false;
     this.mugg[i] = true;
-    h.vinkel = Math.atan2(this.d.x - h.x, this.d.z - h.z);
+    this.vander[i] = [Math.atan2(this.d.x - h.x, this.d.z - h.z), 0.5];
     this.mitt('rymd:ton', this.d.x, 0.6, this.d.z, i, 6);
     if (this.mugg.every(Boolean)) this.byt('doft'), this.mitt('rymd:doften', this.d.x, 1, this.d.z);
     return true;
@@ -142,10 +144,14 @@ export class Doften {
   }
 
   steg(styr: readonly [Styrning, Styrning]) {
-    void styr;
     this.t += DT;
     this.suck += DT;
-    const { v, kada, echo } = this.r, stor = v.hundar[kada], liten = v.hundar[echo], [[lx, lz], [ex, ez]] = this.d.ligger;
+    const { v, kada, echo } = this.r;
+    this.vander.forEach((q, i) => {
+      q[1] = Math.hypot(styr[i].x, styr[i].z) > 0.2 ? 0 : q[1] - DT;
+      if (q[1] > 0) v.hundar[i].vinkel += vrid(v.hundar[i].vinkel, q[0]) * Math.min(1, DT * 13);
+    });
+    const stor = v.hundar[kada], liten = v.hundar[echo], [[lx, lz], [ex, ez]] = this.d.ligger;
     const framme = Math.hypot(stor.x - lx, stor.z - lz) < 0.12;
     const ner = (this.lage === 'tyst' && this.t > 1.7 && framme) || this.lage === 'ledsen' || (this.lage === 'trost' && this.tass < I.trost - 0.7);
     this.ligger = klam(this.ligger + (ner ? DT / 0.9 : -DT / 0.6), 0, 1);
