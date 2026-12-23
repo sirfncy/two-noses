@@ -3,6 +3,7 @@ import type { Block, Yta } from './bana';
 import { Blasten, type Blastplats } from './blasten';
 import { inom, Kanor, klam, kurva, Skuttare, type Kana, type P3 } from './fjallvagar';
 import { Isen, type Isbit } from './isblock';
+import { Isflackar, type Isflack } from './isflackar';
 import { Isproppen, type Propp } from './isproppen';
 import { Sken, type Bage } from './norrsken';
 import { Repet, type Repplats } from './repet';
@@ -30,6 +31,8 @@ export interface Fjallplan {
   kanor: Kana[];
   /** Blank is: ytan och hur högt den ligger. */
   is: { yta: Yta; y: number; /** Rund is: radien, räknad från mitten av ytan. */ r?: number; /** Fläckar med snö där tassarna får fäste: x, z och radie. Där står man när man knuffar eller är stopp. */ sno: [number, number, number][] }[];
+  /** Isfläckar i snön, där man bara glider rakt fram. */
+  flackar: Isflack[];
   isbitar: Isbit[];
   bagar: Bage[];
   slade: Sladbana;
@@ -50,6 +53,7 @@ export class Fjallet implements Tillagg {
   readonly rep: Repet;
   readonly kanor: Kanor;
   readonly isen: Isen;
+  readonly flackar: Isflackar;
   readonly sken: Sken;
   readonly slade: Sladen;
   readonly propp: Isproppen;
@@ -79,6 +83,7 @@ export class Fjallet implements Tillagg {
     this.rep = new Repet(v, bygg, plan.repplatser, this.skutt);
     this.kanor = new Kanor(this.skutt, (typ, h, i) => bygg.hand(typ, h.x, h.y, h.z, i));
     this.isen = new Isen(v, bygg, plan.isbitar);
+    this.flackar = new Isflackar(v, bygg, plan.flackar);
     this.sken = new Sken(v, bygg, plan.bagar);
     this.slade = new Sladen(v, bygg, plan.slade, this.skutt);
     this.propp = new Isproppen(v, bygg, plan.propp, this.skutt);
@@ -115,6 +120,9 @@ export class Fjallet implements Tillagg {
       this.bygg.hand('fjall:moln', h.x, h.y, h.z, i);
     }
     return false;
+  }
+  spaken(h: HundLage, i: 0 | 1, s: Styrning) {
+    return this.flackar.spaken(h, i, s);
   }
   /** Mark som alltid finns kvar, en bit från kanten. */
   private fastMark(h: HundLage) {
@@ -188,6 +196,7 @@ export class Fjallet implements Tillagg {
   }
   /** På blank is tar det tid att få fart, och den som släpper spaken glider långt. Den som bromsar eller svänger får bättre fäste, annars går det inte att styra. */
   fotfaste(h: HundLage, i: 0 | 1) {
+    if (this.flackar.nu[i]) return N.flack.fotfaste;
     if (!this.hal(h)) return this.blast.fotfaste(h, i);
     const { x, z } = this.spak[i], l = Math.hypot(x, z), v = Math.hypot(h.vx, h.vz), [glid, start, broms] = N.is.fotfaste;
     return l < 0.1 ? glid : ((x * h.vx + z * h.vz) / (v || 1)) * INST.rorelse.fart < v - 0.4 ? broms : start;

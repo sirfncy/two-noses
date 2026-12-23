@@ -412,7 +412,7 @@ export class Varld {
       }
       else if (h.ombord) this.korMaskin(h) || this.formaga(h, i, s);
       else if (h.bubbla > 0) this.svava(h, i);
-      else if (!s.hamtas || !this.hamtaTill(h, i)) this.flytta(h, i, s);
+      else if (!s.hamtas || !this.hamtaTill(h, i)) this.flytta(h, i, this.egna.spaken?.(h, i as 0 | 1, s) ?? s);
       if (h.paMarken && h.y > -0.1) q.kvarILuft = 0;
     });
     this.blommorna(styr);

@@ -98,6 +98,9 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, lit
   drar: () => ({ in: [0, 0.35, 1.12, 1.5, 2.27, 2.6, 2.9].map((om, i): Rad => ['rep-knak', 0.3, om, { fart: 0.86 + i * 0.06 }]), annars: () => [0, 1.12, 2.27].forEach((om) => tonen(120, 210, 0.7, { typ: 'sawtooth', styrka: 0.04, om })), ton: () => [[0, 147, 262, 0.75], [1.12, 175, 349, 0.78], [2.27, 196, 523, 0.92]].forEach(([om, a, b, l]) => sinus(a, b, l, 0.13, om)) }),
   tillbaka: () => ({ in: [['studs', 0.36, 0, { fart: 0.8 }], ['tass-sno', 0.4, 0.05]], annars: () => brus(0.1, 900, 0.3), ton: () => sinus(392, 147, 0.26, 0.18) }),
   halsduk: () => ({ in: [['plopp', 0.7, 0, { fart: 0.6 }], ['svep', 0.5, 0.05, { fart: 0.6 }], ['snoras', 0.34, 0.02, { fart: 1.2 }]], annars: () => brus(0.4, 1000, 0.5), ton: () => [0, 2, 3, 5].forEach((k, i) => klang(skala(k - 5), 0.7, { styrka: 0.13, om: 0.08 + i * 0.1 })) }),
+  // Isfläckarna: ett hisnande litet sus när hunden halkar till, och mjuk snö när den är av igen.
+  halkar: (_, liten) => ({ in: [['svep', 0.3, 0, { fart: liten ? 1.15 : 0.95 }], ['is-knak', 0.12, 0, { fart: 1.5 }]], annars: () => brus(0.24, 2200, 0.2), ton: () => (sinus(liten ? 523 : 349, liten ? 1047 : 698, 0.24, 0.13), isklang(liten ? 1 : -2, 0.05, 0.05)) }),
+  avisen: (_, liten) => ({ in: [['tass-sno', 0.42, 0, { fart: liten ? 1.05 : 0.85 }]], annars: () => brus(0.1, 900, 0.26), ton: () => pomf(liten ? 0.4 : 0.6) }),
   // Sådant som bara är roligt.
   klocka: (h) => ({ ton: () => isklang((h.nr ?? 0) - 1, 0.15, 0, 1.5) }),
   ripa: () => ({ in: [['vingar', 0.5], ['vingar', 0.4, 0.3, { fart: 1.15 }], ['vingar', 0.28, 0.6, { fart: 1.2 }], ['tass-sno', 0.4, 0, { fart: 1.3 }]], annars: () => [0, 0.09, 0.18, 0.27, 0.36, 0.45].forEach((om) => brus(0.05, 1300, 0.26, om)), ton: ripan }),
@@ -155,6 +158,7 @@ export class Fjallslingor {
       glider(0.08 + k * (is ? 0.12 : 0.22), (is ? 1.35 : 0.72) + k * 0.35);
     }
     for (const q of f.kanor.nu) if (q) glider(0.16, 0.95 + q.fart * 0.03);
+    for (const q of f.flackar.nu) if (q) glider(0.13, 1.4);
     for (const q of f.isen.block) glider(Math.min(1, Math.hypot(q.vx, q.vz) / N.is.fart) * 0.17, 1.5);
     if (f.slunga.snurrar) glider(0.1 + (f.slunga.fart / N.slunga.max) * 0.18, 0.95 + (f.slunga.fart / N.slunga.max) * 0.55);
     glider(Math.min(1, Math.hypot(f.slunga.boll.vx, f.slunga.boll.vz) / 3) * 0.2, 0.55);

@@ -108,6 +108,17 @@ export const FJALL: Fjallplan = {
     { yta: [-H, H, -105, -95.4], y: T, sno: [[-8.2, -103.8, 1.3], [1.45, -103.8, 1]] }, { yta: [-H, H, -121, -110.2], y: R2, sno: [[8.6, -114.6, 1.3], [-1.6, -114.6, 1], [0, -112.9, 0.8]] },
     { yta: [-H, H, -135, -131.6], y: R2, sno: [[8.7, -133.4, 1.2], [-3.9, -133.4, 1]] }, { yta: [-H, H, -145.4, -138.4], y: R2, sno: [[-9.1, -144.2, 1.3], [8.8, -144.2, 1.3]] },
   ],
+  // Isfläckar, stora och små. De ligger i den öppna snön, aldrig där man ska stå eller så att man glider över en kant.
+  flackar: [
+    { x: -0.5, y: A, z: -7.9, b: 4.9, d: 3.2, vrid: 0.12 }, { x: -7.6, y: A, z: -3.4, b: 1.3, d: 1.1 }, { x: -8.1, y: A, z: -12.4, b: 1.7, d: 1.2, vrid: 0.4 }, { x: 6.9, y: A, z: -3.6, b: 1.2, d: 1 },
+    { x: -9.4, y: A, z: -46.4, b: 1.5, d: 1.2 }, { x: 9, y: A, z: -49, b: 1.3, d: 1 },
+    // Mitt i backen ner från åsen.
+    { x: -6.6, y: 5.2, z: -60.4, b: 2.9, d: 2.8 },
+    { x: 5.4, y: T, z: -80.5, b: 2.7, d: 1.6, vrid: -0.15 }, { x: -8.5, y: T, z: -87.4, b: 1.3, d: 1.1 }, { x: 9, y: T, z: -85.4, b: 1.2, d: 1 },
+    { x: -8.2, y: R3, z: -160.4, b: 1.3, d: 1.1 },
+    { x: 2.6, y: S, z: -258.7, b: 3, d: 1.9, vrid: 0.1 }, { x: -7.6, y: S, z: -259.6, b: 1.4, d: 1.1 }, { x: 8.6, y: S, z: -256.4, b: 1.1, d: 0.9 },
+    { x: 2.4, y: TOPP, z: -568.6, b: 3, d: 1.8, vrid: -0.1 }, { x: -6.6, y: TOPP, z: -569.6, b: 1.3, d: 1.1 }, { x: 8.1, y: TOPP, z: -570.4, b: 1.1, d: 0.9 },
+  ],
   isbitar: [
     // Stoppet: den stora knuffar och den lilla står i vägen, mitt för öppningen.
     { id: 'stoppet', x: -6.4, z: -103.8, y: T, b: 2.2, h: 1.15, vem: 'klibb', rannor: [{ axel: 'x', vid: -103.8, fran: -6.4, till: 8.2 }], mal: { x: 0, z: -103.8, nog: 0.8 }, blir: 'steg' },

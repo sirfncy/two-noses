@@ -12,6 +12,8 @@ export interface Tillagg {
   steg?(styr: readonly [Styrning, Styrning]): void;
   /** Varje steg för varje hund. Sant när kapitlet har flyttat hunden själv, som när den simmar eller åker på något. Ändra x, y, z och resten i `h`. */
   styr?(h: HundLage, i: 0 | 1, s: Styrning): boolean;
+  /** Vad spaken gör i det här steget, när den inte gör som vanligt. null: som vanligt. Till exempel på en isfläck, där hunden bara glider rakt fram. */
+  spaken?(h: HundLage, i: 0 | 1, s: Styrning): Styrning | null;
   /** En hund har skällt eller klibbat. */
   formaga?(h: HundLage, i: 0 | 1, vad: 'skall' | 'klibb'): void;
   /** Gör handlingsknappen något eget där hunden står? Då anropas `gor` när någon trycker. */
