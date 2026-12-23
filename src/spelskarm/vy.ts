@@ -107,6 +107,12 @@ export class Vy {
       const v = this.regler, egen = v && KAPITELVYER[v.bana.miljo]?.tass?.(v, i);
       if (v && egen?.styrka !== 0) ljud.tass(egen?.mot ?? underlag(v, i, h.sank), karaktarer[i].storlek === 'liten', styrka * (egen?.styrka ?? 1));
     }));
+    // Varje tag i barken hörs, och några flisor faller.
+    this.hundar.forEach((h, i) => (h.tag = (p, fram) => {
+      const v = this.regler, mot = (v && KAPITELVYER[v.bana.miljo]?.underlag?.(v, i)) ?? 'tra', farg = { sno: '#ffffff', sten: '#b9b4c4', sand: '#e8d3a2' }[mot as string] ?? '#a5907a';
+      if (fram) ljud.tass(mot, karaktarer[i].storlek === 'liten', 0.75);
+      this.varld?.puff(p.x, p.y, p.z, farg, fram ? 2 : 1, 1.3);
+    }));
     this.spar = new Doftspar(karaktarer);
     this.scen.add(this.spar.g);
   }
@@ -144,9 +150,22 @@ export class Vy {
     return [((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * innerHeight];
   }
 
-  /** Skylten för ett klart kapitel ligger mitt i bilden. Då lutar kameran uppåt, så att hundarna syns under den. */
-  skylt = false;
+  /** Så långt ner i bilden når skylten när ett kapitel är klart, från 0 till 1. Då lutar kameran uppåt, så att hundarna syns under den. */
+  skylt = 0;
   private lutar = 0;
+  /** Så stor del av höjden behöver bilden flyttas ner för att båda hundarna ska synas under skylten. */
+  private lutning() {
+    if (!this.skylt) return 0;
+    this.kam.updateMatrixWorld();
+    const halva = Math.tan((this.kam.fov * Math.PI) / 360), ner = (i: number, upp: number) => {
+      const p = this.hundar[i].f.g.position.clone();
+      p.y += upp;
+      p.applyMatrix4(this.kam.matrixWorldInverse);
+      return 0.5 + (0.5 * p.y) / p.z / halva;
+    };
+    const behovs = Math.max(...this.karaktarer.map((k, i) => this.skylt + 0.03 - ner(i, k.kropp.hojd * 1.15))), ryms = Math.min(...this.karaktarer.map((_, i) => 0.975 - ner(i, 0)));
+    return Math.max(0, Math.min(0.36, behovs, ryms));
+  }
 
   /** Byter till en annan värld. */
   visa(v: Varld) {
@@ -155,7 +174,7 @@ export class Vy {
     this.varld = null;
     for (const h of this.hundar) h.klaAv();
     this.nyss = true;
-    this.skylt = false;
+    this.skylt = 0;
     this.lutar = 0;
     const { dis, luft: [upp, ner, ljus], sol, horn } = LANDSKAP[v.bana.miljo];
     document.getElementById('stamning')!.style.background = horn ?? '';
@@ -339,8 +358,8 @@ export class Vy {
     this.kam.fov = 36 + this.fart * 5;
     const hemma = this.kam.position.z, utsikt = ut?.flyg(this.kam) ?? null, hem = utsikt ? utsikt.hem : 1;
     this.varld!.gard.visible = !!ut && !utsikt;
-    this.lutar += (+this.skylt - this.lutar) * Math.min(1, dt * 2.6);
-    this.kam.setViewOffset(innerWidth, innerHeight, 0, -innerHeight * 0.15 * this.lutar, innerWidth, innerHeight);
+    this.lutar += (this.lutning() - this.lutar) * Math.min(1, dt * 2.6);
+    this.kam.setViewOffset(innerWidth, innerHeight, 0, -innerHeight * this.lutar, innerWidth, innerHeight);
     // Solens skuggor och det som ritas hör till det bilden visar. I spelet är det hundarna.
     const sx = mix(utsikt?.x ?? x, x, hem), sz = mix(utsikt?.z ?? z, z, hem);
     this.sol.position.set(sx - 14, y + 34, sz + 12);

@@ -1,9 +1,11 @@
 import { expect, test } from 'vitest';
 import { HUNDAR } from '../src/karaktarer';
-import { lostaFore } from '../src/regler/bana';
+import { INST } from '../src/installningar';
+import { fullt, lostaFore, sparatGodis, type Bana } from '../src/regler/bana';
 import { STILLA } from '../src/regler/styrning';
 import { Varld, type Sparat } from '../src/regler/varld';
 import { hamta, hamtaSkatten, spara } from '../src/spelskarm/sparning';
+import { KAPITEL } from '../src/varldar';
 import { tradgarden } from '../src/varldar/tradgarden';
 
 const lager = () => {
@@ -20,6 +22,25 @@ test('sparningen kommer tillbaka, och den förra används om den nya är skadad'
   expect(hamta(l)).toEqual(s(2, [3, 7]));
   l.m.set('tva-nosar-spar', '{"v":2,"bana":"tradg');
   expect(hamta(l)).toEqual(s(1, [3]));
+});
+
+test('ett kapitel ger aldrig fler än hundra ben, och de stora är värda fem var', async () => {
+  for (const b of KAPITEL) expect({ id: b.id, fullt: fullt(b) }).toEqual({ id: b.id, fullt: INST.fullt });
+  const v = await Varld.skapa(HUNDAR, tradgarden, { ...s(0, [3, 4]), antal: tradgarden.godis.length, ben: [0, 1] });
+  expect(v.samlat).toBe(2 + 2 * INST.guldben);
+  tradgarden.godis.forEach((_, n) => v.godis.add(n));
+  v.ben.add(2);
+  expect(v.samlat).toBe(INST.fullt);
+});
+
+test('har godiset i ett kapitel lagts om får man igen lika stor del, på vägen fram till skålen', () => {
+  const g = (n: number, mer = {}) => ({ x: 0, y: 1, z: -n * 10, ...mer }), godis = [g(3), g(0), g(1, { jord: true }), g(2), g(9), g(4), g(8), g(7)];
+  const bana = { ...tradgarden, godis: godis as Bana['godis'], skalar: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -75 }] as Bana['skalar'] };
+  // Samma lista: numren stämmer.
+  expect(sparatGodis(bana, { godis: [0, 4, 6], skal: 1, antal: 8 })).toEqual([0, 4, 6]);
+  // Sparat när det låg hundra: hälften då är hälften nu. Aldrig det i jorden och aldrig det bortom skålen.
+  expect(sparatGodis(bana, { godis: Array.from({ length: 50 }, (_, n) => n), skal: 1 })).toEqual([1, 3, 0, 5]);
+  expect(sparatGodis(bana, { godis: Array.from({ length: 100 }, (_, n) => n), skal: 1 })).toEqual([1, 3, 0, 5, 7]);
 });
 
 test('det mesta godiset i varje kapitel ligger kvar till finalen', () => {

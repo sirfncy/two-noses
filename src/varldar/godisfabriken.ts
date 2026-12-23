@@ -1,5 +1,4 @@
 import { tomBana, type Block, type Godis, type Mal, type Moment } from '../regler/bana';
-import { STOLPE } from '../regler/degmaskinen';
 import { fabrik, fabriken, type Fabriksdata, type Pryl } from '../regler/fabriken';
 import { INST } from '../installningar';
 import type { Varld } from '../regler/varld';
@@ -103,7 +102,7 @@ export const data: Fabriksdata = {
   fynd: {
     ror: { gul: [8.4, 0, -28], bla: [11.8, 0, -32.6], ut: [9.4, -34], ben: 0 },
     krok: { x: -10.4, z: -142.4, upp: 4.7, ner: 0.7, rep: [-6.6, -138.4], kran: [-12.9, -142.9], ben: 1 },
-    lock: { x: -11.4, z: -333.4, r: 1.2, topp: 0.95, ben: 2 },
+    lock: { x: -11.4, z: -333.4, r: 1.2, h: 1.9, godis: 1.45, ben: 2 },
     orgel: { x: 10.2, z: -143.6, antal: 7 },
     bubbla: { x: 9.6, z: -188.6, spak: [6.6, -188] },
   },
@@ -261,7 +260,7 @@ const moment: Moment[] = [
   { id: 'regnet', scen: 3, z: M.z + 9, direkt: true, klar: (v) => { const { fas, t } = F(v).maskin; return fas === 'lugn' && (t > 4 || iRegnet(v).length === 0); }, skall: fanga(-1), klibb: fanga(1) },
   {
     id: 'grytan', scen: 3, x: data.fynd.lock.x, z: data.fynd.lock.z, extra: true, klar: (v) => v.ben.has(2) || !F(v).maskin.lugn,
-    klibb: () => ({ x: data.fynd.lock.x + 2.2, z: data.fynd.lock.z + 1, nara: 0.6, gor: 'hall' }), skall: () => ({ x: data.fynd.lock.x, z: data.fynd.lock.z, nara: 0.2 }),
+    klibb: () => ({ x: data.fynd.lock.x + 2.2, z: data.fynd.lock.z + 1, nara: 0.6, gor: 'hall' }), skall: (v) => ({ x: F(v).locket.framfor[0], z: F(v).locket.framfor[1], nara: 0.5, gor: F(v).locket.oppet > 0.6 ? 'skall' : undefined }),
   },
   { id: 'ut', scen: 3, z: M.z - 6, direkt: true, klar: (v) => over(v, M.z - 11), skall: utat, klibb: utat },
   {
@@ -284,7 +283,7 @@ export const godisfabriken = tomBana({
   // Magen fyller hela gluggen vid maskinen tills den har rapat. Sedan går man förbi på var sin sida om foten. Porten fyller den sista.
   block: [...GOLV, BRO, BAGE, ...racke(data.press.port.z, data.press.port.b), ...racke(data.kex.hogar[0].z, 2.4), ...racke(M.z, 6.8), { x: M.x, topp: 5, z: M.z, b: 6.6, h: 5.5, d: 0.4, typ: 'mur' }, ...racke(PORT, data.port.b)],
   godis,
-  ben: [{ x: data.fynd.ror.ut[0], y: 0.7, z: data.fynd.ror.ut[1] }, { x: data.fynd.krok.x, y: data.fynd.krok.ner, z: data.fynd.krok.z }, { x: data.fynd.lock.x, y: STOLPE + 0.25, z: data.fynd.lock.z }],
+  ben: [{ x: data.fynd.ror.ut[0], y: 0.7, z: data.fynd.ror.ut[1] }, { x: data.fynd.krok.x, y: data.fynd.krok.ner, z: data.fynd.krok.z }, { x: data.fynd.lock.x, y: data.fynd.lock.godis, z: data.fynd.lock.z, egen: true }],
   skalar: [
     // En per ö.
     { x: 0, y: 0, z: 3, scen: 0 }, { x: 2.5, y: V, z: -85.4, scen: 1 }, { x: 2.5, y: 0, z: -184.4, scen: 2 }, { x: 2.5, y: 0, z: -309.4, scen: 3 }, { x: 2.5, y: 0, z: -352, scen: 3 },

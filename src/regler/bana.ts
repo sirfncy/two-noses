@@ -2,7 +2,7 @@ import { INST } from '../installningar';
 import type { Maskin, Rull } from './maskiner';
 import type { Egna } from './tillagg';
 import type { Vall } from './vallning';
-import type { Varld } from './varld';
+import type { Sparat, Varld } from './varld';
 
 /** En värld är bara data. Reglerna, grafiken, hjälpen och kompisen läser samma beskrivning. Spelet går mot -z. */
 export interface Block {
@@ -21,7 +21,7 @@ export interface Block {
   /** Ovansidan sluttar bortåt och slutar på den här höjden på bortre sidan. */
   slutt?: number;
   /** Vad en hylla är för något. Utan det är den en klippa. */
-  form?: 'stubbe' | 'sten' | 'torn' | 'stenmur' | 'slant' | 'bal' | 'balar' | 'rulle' | 'bjork' | 'ronn' | 'trumma' | 'lador' | 'ror' | 'pumpa';
+  form?: 'stubbe' | 'sten' | 'torn' | 'stenmur' | 'slant' | 'bal' | 'balar' | 'rulle' | 'bjork' | 'ronn' | 'trumma' | 'lador' | 'ror' | 'pumpa' | 'karra' | 'rortrave';
   /** Muren är ett staket av trä i stället för en häck. */
   staket?: boolean;
 }
@@ -52,7 +52,8 @@ export interface Blomma {
   /** En tulpan är ingen plattform, men kan ha ett guldben i sig. */
   tulpan?: boolean;
 }
-export interface Rund { typ: 'silo' | 'sten' | 'bok'; x: number; z: number; r: number; h: number }
+/** En 'kropp' är något som ritas på annat håll, till exempel en trädstam vid kanten. Här får den sin kropp, så att ingen kan stå inne i den. */
+export interface Rund { typ: 'silo' | 'sten' | 'bok' | 'kon' | 'kropp'; x: number; z: number; r: number; h: number }
 export interface Rot { id: string; x: number; z: number }
 export interface Tung {
   id: string;
@@ -125,8 +126,6 @@ export interface Guldben { x: number; y: number; z: number; under?: string; i?: 
 export interface Skal { x: number; y: number; z: number; scen: number }
 /** Skålens form: bred nertill och smalare upptill, så att även den lilla hunden kan springa upp på den. */
 export const SKAL = { nere: 1.1, uppe: 0.84, hojd: 0.56 };
-/** Så många ben finns det att samla i kapitlet: de små, och de stora som är värda flera. Tillsammans är de aldrig fler än hundra. */
-export const allaBen = (b: Bana) => Math.min(100, b.godis.length + b.ben.length * INST.guldben);
 /** x är mitten där hundarna börjar. Står den mitt på stigen ställs själva skålen bredvid. */
 export const skalX = (s: Skal) => s.x || 3.2;
 /** En bra plats att dricka på: till vänster (-1) eller till höger (1) om skålen. Det går lika bra var som helst runt den. */
@@ -234,6 +233,19 @@ export const tomBana = (o: Partial<Bana> & Pick<Bana, 'id' | 'namn' | 'nr' | 'br
 });
 
 /** Allt som måste vara löst för att stå vid en viss vattenskål. Används av menyn som hoppar mellan scener. */
+/** Så många ben är hela kapitlet värt: de små, och de stora som är värda flera var. */
+export const fullt = (b: Bana) => Math.min(INST.fullt, b.godis.length + b.ben.length * INST.guldben);
+/**
+ * Godiset i en sparning pekas ut med nummer. Har kapitlet fått en ny lista sedan det sparades pekar numren fel.
+ * Då får man igen lika stor del av godiset, och det är det första på vägen fram till skålen som räknas som taget.
+ */
+export function sparatGodis(b: Bana, s: Pick<Sparat, 'godis' | 'skal' | 'antal'>): number[] {
+  const antal = s.antal ?? 100;
+  if (antal === b.godis.length) return s.godis.filter((n) => n < antal);
+  const z = b.skalar[Math.min(s.skal, b.skalar.length - 1)]?.z ?? -Infinity;
+  const vagen = b.godis.flatMap((g, n) => (g.jord || g.egen || g.z < z ? [] : [n])).sort((p, q) => b.godis[q].z - b.godis[p].z);
+  return vagen.slice(0, Math.round((s.godis.length * b.godis.length) / antal));
+}
 export function lostaFore(b: Bana, skal: number): string[] {
   const z = b.skalar[skal].z;
   return [

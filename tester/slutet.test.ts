@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import * as THREE from 'three';
+import { INST } from '../src/installningar';
 import { HUNDAR } from '../src/karaktarer';
-import { allaBen } from '../src/regler/bana';
 import { Varld } from '../src/regler/varld';
 import type { Bilden } from '../src/spelskarm/kapitelvy';
 import type { Varldsvy } from '../src/spelskarm/varldsvy';
@@ -280,7 +280,7 @@ test('ingen knapp hoppar över något i slutet, och lugna rörelser slipper spri
 }, 60000);
 
 test('segerskärmen räknar allt godis, och trycken häller fortare', async () => {
-  const alla = Object.fromEntries(KAPITEL.map((b) => [b.id, allaBen(b)])), av = KAPITEL.length * 100;
+  const alla = Object.fromEntries(KAPITEL.map((b) => [b.id, b.godis.length + b.ben.length * INST.guldben])), av = KAPITEL.length * INST.fullt;
   expect(skatten({})).toEqual({ antal: 0, av });
   expect(skatten(alla)).toEqual({ antal: av, av });
   // Kapitel som inte finns, och för höga tal, räknas inte.

@@ -2,7 +2,7 @@ import { INST } from '../installningar';
 import { BO, bon, drickplats, iBoet, SKAL, skalX, type Mal, type Moment } from './bana';
 import type { MaskinLage } from './maskiner';
 import type { Styrning } from './styrning';
-import type { Varld } from './varld';
+import type { TungLage, Varld } from './varld';
 
 const K = INST.kompis;
 const steg = (s: number) => Math.round(s / INST.steg);
@@ -45,7 +45,7 @@ export class Kompis {
   private ankare = { x: 0, z: 0 };
   private trampat = 0;
   /** Vägen runt det som är i vägen, när den har kört fast, och hur länge den har följt den. */
-  private omvag: [number, number][] = [];
+  private omvag: [x: number, z: number, y?: number][] = [];
   private omvagTid = 0;
   /** Vill framåt men kommer ingen vart, till exempel för att vattnet eller en häck är i vägen. Ingen spelare ska behöva vänta på den. */
   protected fastnat(v: Varld, i: 0 | 1, s: Styrning): boolean {
@@ -67,6 +67,8 @@ export class Kompis {
     if (egen) return egen;
     if (jag.ombord && v.humla.flyger) return this.flyg(v, i, s);
     if (jag.ombord && v.rull.rullar) return this.springOvanpa(v, i, s);
+    const bat = jag.ombord && v.tunga.find((q) => q.t.id === jag.ombord);
+    if (bat) return this.lutaSig(v, i, bat, s);
     const maskin = jag.ombord && van.ombord === jag.ombord && v.maskiner.find((q) => q.m.id === jag.ombord);
     if (maskin) return this.kora(v, i, maskin, s);
     const skal = this.torstig(v, i);
@@ -296,6 +298,17 @@ export class Kompis {
     }
     // Datorn springer inte fortare än den man spelar med.
     if (!this.ledare && van.ombord && !v.rull.springer[i ? 0 : 1] && q.fart > INST.rull.fart[1]) s.z = 0;
+    return s;
+  }
+
+  /** I båten: luta sig mot nästa ben. Styr spelaren hänger kompisen med åt samma håll, en kort stund efter. */
+  private lutaSig(v: Varld, i: 0 | 1, q: TungLage, s: Styrning): Styrning {
+    const klam = (x: number) => Math.max(-1, Math.min(1, x)), framfor = v.bana.godis.filter((g, n) => !v.godis.has(n) && g.y < 2.5 && g.z < q.z - 0.4 && g.z > q.z - 9 && Math.abs(g.x - q.x) < 8);
+    const nasta = framfor.length ? framfor.reduce((a, b) => (b.z > a.z ? b : a)) : null;
+    s.x = klam((nasta ? nasta.x - q.x : -q.bat.sida) * 0.8);
+    if (this.ledare) return s;
+    this.hangerMed += (q.bat.vill[i ? 0 : 1] - this.hangerMed) * 0.14;
+    if (Math.abs(this.hangerMed) > 0.12) s.x = klam(this.hangerMed * 1.15);
     return s;
   }
 

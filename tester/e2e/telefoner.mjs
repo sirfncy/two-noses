@@ -118,12 +118,21 @@ async function spelaKapitel(s, nr, hogst = 200) {
   }, hogst * 1000);
   return Object.assign(r, { klar: klar !== null, rakna, text: () => `${((Date.now() - t0) / 1000).toFixed(0)} s, sist ${r.sist}, lägst ${r.lagst} bilder/s, flest ${r.flest} ritanrop, tyngst ${r.tungast} trianglar` });
 }
+/** Ingen knapp hoppar över en scen (beslutat 23 december 2026). Testet själv går vidare med spelets egen krok. */
+const hoppaOver = (s) => s.evaluate(() => window.tvaNosar.hoppaOver());
+async function ingenKnappHoppar(s, vad) {
+  const tid = () => s.evaluate(() => (window.tvaNosar.resa ?? window.tvaNosar.oppning)?.t ?? null), t0 = await tid();
+  for (const k of ['Space', 'Enter', 'KeyE', 'ArrowUp', 'Backspace']) await s.keyboard.press(k);
+  await vanta(600);
+  const t1 = await tid();
+  kolla(`ingen knapp hoppar över ${vad}`, t0 !== null && t1 !== null && t1 > t0 && t1 < t0 + 3, `${t0?.toFixed(1)} s och sedan ${t1?.toFixed(1)} s`);
+}
 /** Kapitlet från kortet till slutskärmen, med en spelare och datorn. Bilderna börjar på 40 i kapitel 2, 50 i kapitel 3 och så vidare. */
 async function helaKapitlet(nr) {
   const s = await skarm(undefined, '', undefined, nr - 1), bild = 20 + nr * 10, spelar = (n) => s.evaluate((n) => window.tvaNosar.lage === 'spel' && !window.tvaNosar.resa && window.tvaNosar.varld.bana.nr === `Kapitel ${n}`, n);
-  // De första sekunderna går scenen inte att hoppa över, för då kan man ha tryckt av misstag.
-  kolla(`kortet för kapitel ${nr} börjar med scenen`, (await tills(() => s.evaluate(() => window.tvaNosar.resa?.t > 3.3), 15000)) !== null);
-  await s.keyboard.press('Space');
+  kolla(`kortet för kapitel ${nr} börjar med scenen`, (await tills(() => s.evaluate(() => window.tvaNosar.resa?.t > 1.5), 15000)) !== null);
+  await ingenKnappHoppar(s, `scenen till kapitel ${nr}`);
+  await hoppaOver(s);
   kolla('scenen leder in i kapitlet', (await tills(() => spelar(nr), 25000)) !== null);
   await s.locator('#rubrik').waitFor({ state: 'hidden' });
   await s.keyboard.press('ArrowLeft');
@@ -148,7 +157,7 @@ async function slutet(s, bild, r) {
   kolla('slutet börjar när den sista dörren går upp', await i('rummet', 8000));
   await tills(async () => { const q = await resa(); r.rakna(q); return q.t > 8.6; }, 15000);
   await bilden(1, 'kramen');
-  await s.keyboard.press('Space');
+  await hoppaOver(s);
   kolla('segerskärmen kommer', await i('segern', 3000));
   await vanta(2600);
   for (let n = 0; n < 8; n++) await s.keyboard.press('Space');
@@ -178,7 +187,7 @@ const DELAR = {
     kolla('PeerJS är första vägen', tj.every((t) => t === 'PeerJS'));
     await vanta(1200);
     await Promise.all([s.screenshot({ path: `${bilder}3-spel.png` }), a.screenshot({ path: `${bilder}4-echo.png` }), b.screenshot({ path: `${bilder}5-kada.png` })]);
-    kolla('båda telefonerna har en hoppknapp och en handlingsknapp, och inget att välja', (await Promise.all([a, b].map(async (t) => (await t.locator('.falt.hopp').count()) === 1 && (await t.locator('.falt.formaga').count()) === 1 && !(await t.locator('button').count())))).every(Boolean));
+    kolla('båda telefonerna har en hoppknapp och en handlingsknapp, och en liten knapp tillbaka till vattenskålen', (await Promise.all([a, b].map(async (t) => (await t.locator('.falt.hopp').count()) === 1 && (await t.locator('.falt.formaga').count()) === 1 && (await t.locator('button').count()) === 1 && (await t.locator('button.hem').count()) === 1))).every(Boolean));
     const fa = await fingrar(a), fb = await fingrar(b);
     const x0 = (await hund(s, 0)).x, z0 = (await hund(s, 1)).z;
     await fa.ner(1, 150, 180);
@@ -356,12 +365,12 @@ const DELAR = {
     kolla('skärmen hålls vaken när spelet har börjat', (await tills(() => s2.evaluate(() => window.vakna === 1))) !== null);
     kolla('datorn tar den lediga hunden', (await tills(() => s2.evaluate(() => window.tvaNosar.dator === 0))) !== null);
     kolla('öppningen börjar efter Fortsätt', (await tills(() => s2.evaluate(() => window.tvaNosar.oppning?.t > 1))) !== null);
-    await s2.keyboard.press('Space');
+    await hoppaOver(s2);
     kolla('en telefon räcker för att spela', (await tills(() => s2.evaluate(() => window.tvaNosar.lage === 'spel' && window.tvaNosar.dator === 0))) !== null);
     kolla('och QR-koden finns kvar för den som vill vara Echo', (await tills(() => s2.locator('#panel').isVisible(), 8000)) !== null);
   },
 
-  // Öppningsscenen, rubriken, sparningen och att det går att hoppa över.
+  // Öppningsscenen, rubriken, sparningen och menyerna.
   async oppning() {
     const s = await skarm(undefined, '');
     const lage = () => s.evaluate(() => window.tvaNosar.lage);
@@ -397,9 +406,9 @@ const DELAR = {
     await tryckStart(s);
     kolla('Starta nytt spelar öppningen även med en sparning', (await lage()) === 'oppning');
     await tills(() => s.evaluate(() => window.tvaNosar.oppning?.t > 1));
-    await s.keyboard.press('Space');
-    kolla('öppningen går att hoppa över med en knapp', (await tills(async () => (await lage()) === 'spel', 3000)) !== null);
-    kolla('och spelet börjar om från början', (await tills(() => s.evaluate(() => !window.tvaNosar.oppning && window.tvaNosar.varld.skal === 0), 3000)) !== null);
+    await ingenKnappHoppar(s, 'öppningen');
+    await hoppaOver(s);
+    kolla('spelet börjar om från början', (await tills(() => s.evaluate(() => !window.tvaNosar.oppning && window.tvaNosar.varld.skal === 0), 3000)) !== null);
     // Ett tryck räknas som en spelare. Därför kommer det här efter kollen av QR-koden.
     await s.locator('#rubrik').waitFor();
     const plats = () => s.evaluate(() => window.tvaNosar.varld.hundar.map((h) => [h.x, h.z]));
@@ -462,13 +471,13 @@ const DELAR = {
   async varld1() {
     const s = await skarm(undefined, '');
     await tills(() => s.evaluate(() => window.tvaNosar.oppning?.t > 1));
-    await s.keyboard.press('Space');
+    await hoppaOver(s);
     await tills(() => s.evaluate(() => window.tvaNosar.lage === 'spel' && !window.tvaNosar.oppning));
     await s.keyboard.press('ArrowLeft');
     await s.locator('#rubrik').waitFor({ state: 'hidden' });
     const r = await spelaKapitel(s, 30), { rakna } = r;
     kolla('datorn och en spelare klarar hela trädgården', r.klar, r.text());
-    // Först räknas benen, sedan går spelet vidare av sig självt. Resan går att hoppa över med en knapp.
+    // Först räknas benen, sedan går spelet vidare av sig självt.
     kolla('slutskärmen visas i trädgården', (await tills(() => s.locator('#slut').isVisible(), 6000)) !== null && !(await s.evaluate(() => window.tvaNosar.resa)));
     const rutan = () => s.evaluate(() => {
       const [r, h, m] = ['#slut > div', '#slut h2', '#slut .vidare'].map((q) => document.querySelector(q).getBoundingClientRect());
@@ -483,13 +492,13 @@ const DELAR = {
     kolla('mätaren kommer fram först när godiset är räknat', raknar.syns === 0 && raknar.matare < 1 && framme.matare > 20 && framme.hojd > raknar.hojd + 40, JSON.stringify([raknar, framme]));
     kolla('rutan växer nedåt och hamnar mitt i bilden', Math.abs(raknar.rubrik - framme.rubrik) < 2 && Math.abs(framme.mitt) < 2);
     await s.screenshot({ path: `${bilder}30b-slut.png` });
-    const ben = await s.evaluate(() => ({ antal: +document.querySelector('#slut .tal span').textContent, av: window.tvaNosar.varld.godis.size, lyser: document.querySelectorAll('#slut .fick').length, knappar: document.querySelectorAll('#slut button').length }));
+    const ben = await s.evaluate(() => ({ antal: +document.querySelector('#slut .tal span').textContent, av: window.tvaNosar.varld.samlat, lyser: document.querySelectorAll('#slut .fick').length, knappar: document.querySelectorAll('#slut button').length }));
     kolla('slutskärmen räknar rätt och har ingen knapp', ben.antal === ben.av && ben.lyser === [30, 60, 90].filter((q) => ben.av >= q).length && !ben.knappar, JSON.stringify(ben));
     kolla('resan till nästa kapitel börjar efter ylet', (await tills(() => s.evaluate(() => window.tvaNosar.resa?.t > 1), 12000)) !== null);
     await s.screenshot({ path: `${bilder}31-resan.png` });
     await tills(async () => (rakna(await s.evaluate(() => window.tvaNosar.info())), s.evaluate(() => window.tvaNosar.resa.t > 13)), 20000);
     await s.screenshot({ path: `${bilder}32-traktorn.png` });
-    await s.keyboard.press('Space');
+    await hoppaOver(s);
     kolla('nästa kapitels skylt landar', (await tills(() => s.locator('#rubrik').isVisible(), 5000)) !== null, await s.locator('#rubrik').innerText());
     await vanta(900);
     await s.screenshot({ path: `${bilder}33-skylten.png` });

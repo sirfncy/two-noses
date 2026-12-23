@@ -194,7 +194,7 @@ export class Vard {
         this.bort(t);
       }
     }
-    const borta = this.borta().join();
+    const borta = [...this.borta(), ...this.platser.lediga()].join();
     if (borta !== this.bortaNyss) {
       this.bortaNyss = borta;
       this.meddelaLediga();

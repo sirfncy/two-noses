@@ -30,8 +30,10 @@ export const INST = {
   slut: { rakna: [0.6, 2.8], matare: 3.3, klar: 8.6 }, // s på slutskärmen: godiset räknas, sedan kommer mätaren fram, och när den är full börjar nästa kapitel
   benEfter: [30, 60, 90], // ben som ger ett, två och tre guldben på slutskärmen
   guldben: 5, // så många ben är ett av de stora guldbenen värt
+  fullt: 100, // fler ben än så ger inget kapitel, hur mycket man än hittar
   tillbaka: { upp: 0.6, ner: 0.75, paus: 2 }, // s som hundarna svävar upp i var sin bubbla och ner vid skålen, och så länge efteråt som knappen vilar
-  batTid: 6.5, // s som båten tar på sig över vattnet
+  /** Båten: s över vattnet, m/s i sidled, så många m åt sidan den får gå, och hur mycket den svänger när bara en av hundarna lutar sig. */
+  bat: { tid: 9, fart: 4.4, bredd: 4.2, ensam: 0.35, luta: 0.15 },
   grodhopp: 0.6, // s mellan grodans hopp när någon har skällt på den
   /** Gungbrädan: sekunder för att slå över, och hur högt den kastar. */
   vipp: { tid: 0.2, kast: 4.6 },
@@ -62,12 +64,30 @@ export const INST = {
     /** Lakritssnodden: halva bredden mellan stolparna, så långt den går att dra och hur många sekunder det tar, hur spänd den måste vara för att räcka över, och hur fort mattan rullas ut. */
     snodd: { bredd: 1.5, drag: 2.7, tid: 1.25, racker: 0.6, matta: 1.5 },
     deg: { skall: 0.26, sjunker: 0.18, stiger: 2.4 },
+    /** Grytan med godis: skuttet in över kanten, hur länge den lilla rotar runt, när den hittar benet och skuttet ut igen, i sekunder. */
+    gryta: { in: 0.62, rota: 1.25, ben: 0.72, ut: 0.7 },
     /** Degmaskinen: hur länge degen sitter kvar på stolpen, hur länge man håller för att den ska stelna, och hur ofta den hickar. */
     maskin: { kladd: 5.5, haller: 1.2, hicka: 4.4, flyger: 1.45, traff: 1.15, vit: 2.6, mullrar: 2, rapar: 3, regn: 2.9 },
   },
   /** Jättesnigeln: sekunder för att krypa in i skalet, hur länge den stannar där när ingen är nära, och för att titta ut igen. Så nära skalet räknas som nära, och så lång tid tar det för skalet att sjunka ner. */
   snigel: { in: 0.8, inne: 6, ut: 1.5, nara: 1.4, sjunker: 1.15 },
   vaxtTid: 2.5, // s vatten per morot
+  /** Vattenspridaren i Trädgården. */
+  spridare: {
+    nara: 1.05, // m från slangen räknas som att stå på den
+    latt: 0.3, // så mycket kläms slangen av den som är liten
+    klam: 0.3, // s tills slangen är helt klämd, eller släppt
+    sinar: 0.4, // s tills vattnet är borta
+    kommer: 0.7, // s tills det sprutar för fullt igen
+    torrt: 0.3, // under det går det att springa förbi
+    bula: 4, // s tills bulan bakom tassen är som störst
+    bredd: 1.15, // m på var sida om spridaren där vattnet skjuter ifrån
+    kraft: 11, // m/s som det skjuter
+    skakar: 0.9, // s som en blöt hund skakar på sig
+    hopp: 0.36, // s upp på ratten och ner igen
+    springer: 1.9, // s på ratten
+    varv: 1.5, // varv i sekunden när den går som fortast
+  },
   /** Lysande bokskogen, kapitel 3. Sekunder, meter och meter per sekund. */
   skog: {
     vaken: 4, // s som svamparna är vakna efter ett skall
@@ -79,7 +99,7 @@ export const INST = {
     ljusKvar: 1.3, // s som den är vaken efter att ljuset har gått vidare
     bars: 6, // m, så långt från svampen den stod på får en vaken svamp ligga för att bubblan ska bära dit den som har ramlat i
     /** Bärnstensstammarna: farten uppför och hur många gånger fortare den går dit hunden redan har varit, hoppet upp och ner, och så länge hunden drar i kådproppen. */
-    klattra: { fart: 3, igen: 2, hopp: 0.42, glid: 8, drar: 0.75, tryck: 0.4 },
+    klattra: { fart: 1.9, igen: 2, hopp: 0.42, glid: 8, drar: 0.75, tryck: 0.4 },
     /** Kådan: så länge den rinner nerför stammen, hur fort den når över och hur snart den bär. */
     kada: { ner: 1, fart: 4.6, stelnar: 0.6 },
     fall: 4.5, // s som vattenfallet lyser efter ett skall
@@ -314,7 +334,6 @@ export const INST = {
     badaTid: 1.3, // s som de gröna skyltarna syns innan spelet börjar av sig självt, när båda hundarna har en telefon
     nyssMed: 1.8, // s som rutan med QR-koden är grön när någon har hoppat in mitt i spelet
     visaKodEfter: 8, // s utan någon som spelar innan QR-koden i spelet blir stor
-    hinnaTillbaka: 12, // s efter en omladdning som en telefon har på sig att hitta tillbaka själv
     sandHz: 30,
     stannaEfter: 0.5, // s utan paket: hunden stannar
     pausaEfter: 1.5, // s utan paket: spelet pausar

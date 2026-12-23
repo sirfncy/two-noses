@@ -92,6 +92,13 @@ export const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> 
   plask: () => ({ in: [['plask', 0.85]], annars: () => (brus(0.55, 900, 0.7), brus(0.4, 2600, 0.3, 0.05)), ton: () => (tonen(150, 60, 0.3, { typ: 'sine', styrka: 0.42 }), kluck(0.95, 1.4, 1.8)) }),
   avfard: () => ({ in: [['plask', 0.36, 0, { fart: 0.85 }]], annars: () => brus(0.6, 700, 0.35), ton: () => kluck(0.7, 1.4, 2.1, 2.9) }),
   landat: () => ({ in: [['plask', 0.26, 0, { langd: 0.8 }]], ton: () => ljud.duns(0.5, 'tra-duns') }),
+  // Vattenspridaren: plattan klämmer åt slangen så att vattnet sinar, och släpps den far en klump genom slangen. Den som blir blöt ruskar på sig. Ratten gnisslar runt tills det är torrt.
+  'tradgard:klams': () => ({ in: [['tra-duns', 0.42], ['klafs', 0.3, 0.04]], annars: () => brus(0.12, 700, 0.4), ton: () => tonen(560, 120, 0.45, { typ: 'sine', styrka: 0.18 }) }),
+  'tradgard:slapps': () => ({ in: [['plopp', 0.5, 0, { fart: 0.8 }], ['fors', 0.5, 0.45, { langd: 1 }]], annars: () => brus(0.6, 1800, 0.4, 0.4), ton: () => tonen(140, 640, 0.5, { typ: 'sine', styrka: 0.18 }) }),
+  'tradgard:blot': (liten) => ({ in: [['plask', 0.4, 0, { fart: liten ? 1.3 : 1.1, langd: 0.7 }], ['skaka', 0.42, 0.25, { fart: liten ? 1.3 : 1.1 }]], annars: () => (brus(0.25, 1700, 0.4), [0.3, 0.38, 0.46, 0.54, 0.62].forEach((om, i) => brus(0.05, i % 2 ? 1900 : 1200, 0.25, om))) }),
+  'tradgard:upp': () => ({ in: [['tass-tra', 0.4, 0.34]], annars: () => brus(0.06, 900, 0.3, 0.34), ton: () => tonen(300, 620, 0.22, { typ: 'sine', styrka: 0.14 }) }),
+  'tradgard:ratten': () => ({ in: [['gnissel', 0.17, 0, { fart: 1.35, langd: 0.2 }]], annars: () => tonen(520, 640, 0.09, { styrka: 0.05 }) }),
+  'tradgard:avstangd': () => ({ in: [['spak', 0.6], ['bubblor', 0.3, 0.2]], annars: () => brus(0.08, 1500, 0.4), ton: () => (tonen(620, 110, 0.6, { typ: 'sine', styrka: 0.16 }), toner([523, 659, 784, 1047], 0.15, 0.35, 0.1, 0.3)) }),
   // Humlan drar igång vingarna, lyfter, skakar loss hundarna och slänger av dem. Surret går runt så länge den flyger.
   sats: () => ({ in: [['tass-gras', 0.2]], annars: () => (tonen(70, 205, 0.95, { typ: 'sawtooth', styrka: 0.16 }), tonen(141, 412, 0.95, { typ: 'triangle', styrka: 0.12 })) }),
   lyfter: () => ({ in: [['svep', 0.55, 0, { fart: 0.75 }]], annars: () => (brus(0.6, 1500, 0.5), tonen(205, 330, 0.5, { typ: 'sawtooth', styrka: 0.12 })) }),
