@@ -1,7 +1,9 @@
 import * as THREE from 'three';
-import { ihop, konturform, sak } from '../former';
+import { polkaror, virvel } from '../fabriksform';
+import { boll, cyl, ihop, konturform, pa, sak } from '../former';
 import { klam, mjuk, type P3 } from '../kameravag';
 import type { Grepp } from '../svans';
+import { byggMugg } from '../sakerna';
 import { P, type G } from './form';
 import { halsdukLost, KASSE, kassen, mossan, muggen, Paraply, SAK } from './sakerna';
 
@@ -62,26 +64,40 @@ export function packadKasse(): THREE.Group {
   for (const n of Object.keys(PACKAD) as Packning[]) { const o = new THREE.Group(); o.add(form[n]()); o.applyMatrix4(matris(PACKAD[n])); g.add(o); }
   return hopslaget(g, 0.03, 0.042);
 }
+/** Godiset från fabriken, som sticker upp ur kassen när den är tom på annat. */
+export function godisIKassen(): THREE.Object3D {
+  const kulor = ([[-0.16, '#ff8fab'], [0.08, '#ffd257'], [0.3, '#b48cf2']] as const).map(([x, c]) => pa(boll(0.15, c, 12), x, 1.06, 0.03));
+  return sak(ihop([
+    pa(polkaror([[0, 0, 0], [0, 0.6, 0], [0.05, 0.78, 0], [0.2, 0.86, 0], [0.33, 0.76, 0], [0.35, 0.64, 0]], 0.065, { sidor: 10, steg: 0.12 }), -0.46, 0.8, -0.04, [0.05, 0.3, 0.2]),
+    pa(cyl(0.03, 0.03, 0.5, '#fff1dc', 7), 0.44, 1.1, 0.02, [0, 0, -0.16]), pa(virvel(0.23, 0.13, { farger: ['#5fc7a2', '#fff1dc'] }), 0.5, 1.46, 0.02, [0, 0.2, -0.16]), ...kulor,
+  ]), 0.032);
+}
 /** Där svansen håller: mitt i handtagen, i världens mått. */
 export function handtaget(g: THREE.Object3D): Grepp {
   const p = new V(0, KASSE.grepp, 0).applyQuaternion(g.quaternion).multiplyScalar(1).add(g.position);
   return { p: [p.x, p.y, p.z], r: 0.12, ut: 0.36 };
 }
 
-/** Sakerna som hoppar ner i kassen en efter en, i den svaga tyngdkraften på månen. */
+/**
+ * Sakerna som hoppar ner i kassen en efter en, i den svaga tyngdkraften på månen. I ringen är de så stora som i kapitlet innan, och på vägen ner blir de lagom för kassen.
+ * Paraplyet är uppfällt från början och muggens lock öppet. Båda stängs i hoppet.
+ */
 export class Packandet {
   readonly g = new THREE.Group();
   readonly kasse = new THREE.Group();
   private saker;
-  /** `platser` är var varje sak ligger från början och `tider` när den hoppar. */
-  constructor(platser: Record<Packning, { p: P3; r: P3 }>, readonly tider: Record<Packning, number>, readonly hopptid = 0.66) {
+  private paraply = new Paraply();
+  private mugg = byggMugg();
+  /** `platser` är var varje sak ligger från början och hur stor den är där, `tider` när den hoppar och `liten` hur stor kassen är innan något har landat i den. */
+  constructor(platser: Record<Packning, Stalle>, readonly tider: Record<Packning, number>, private liten = 0.8, readonly hopptid = 0.66) {
     this.kasse.add(kassen());
     this.g.add(this.kasse);
+    this.mugg.form.scale.setScalar(0.62 / this.mugg.topp);
     this.saker = (Object.keys(PACKAD) as Packning[]).map((namn, nr) => {
-      const o = new THREE.Group(), { p, r } = platser[namn];
-      o.add(form[namn]());
+      const o = new THREE.Group(), { p, r, s } = platser[namn];
+      o.add(namn === 'paraply' ? this.paraply.g : namn === 'mugg' ? this.mugg.form : form[namn]());
       this.g.add(o);
-      return { namn, nr, o, fran: { p: new V(...p), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)) }, till: matris(PACKAD[namn]) };
+      return { namn, nr, o, fran: { p: new V(...p), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), s }, till: matris(PACKAD[namn]) };
     });
   }
   /** Ordningen de landar i, med tiden. */
@@ -91,7 +107,11 @@ export class Packandet {
   rita(t: number) {
     // Kassen sjunker ihop en aning när något landar i den.
     const stot = this.landar.reduce((s, q) => s + (t > q.t && t < q.t + 0.5 ? sin((t - q.t) * 22) * Math.exp(-(t - q.t) * 9) : 0), 0);
-    this.kasse.scale.set(1 + stot * 0.07, 1 - stot * 0.12, 1 + stot * 0.07);
+    // Den blir rundare för varje sak.
+    const full = this.landar.reduce((s, q) => s + mjuk(t, q.t - 0.04, q.t + 0.22) / this.saker.length, 0), stor = this.liten + (1 - this.liten) * full;
+    this.kasse.scale.set(stor * (1 + stot * 0.07), stor * (1 - stot * 0.12), stor * (1 + stot * 0.07));
+    this.paraply.oppna(1 - mjuk(t, this.tider.paraply - 0.06, this.tider.paraply + 0.3));
+    this.mugg.lock.rotation.x = -1.95 * (1 - mjuk(t, this.tider.mugg - 0.34, this.tider.mugg - 0.2) ** 2);
     this.kasse.updateMatrix();
     const M = new THREE.Matrix4(), p = new V(), q = new THREE.Quaternion(), s = new V();
     for (const { namn, nr, o, fran, till } of this.saker) {
@@ -102,7 +122,7 @@ export class Packandet {
       const huk = mjuk(t, t0 - 0.16, t0 - 0.02) * (1 - mjuk(t, t0, t0 + 0.12)), glad = Math.max(0, sin((t - t0 + 0.9) * 6)) * mjuk(t, t0 - 0.9, t0 - 0.6) * (f ? 0 : 0.05);
       o.position.lerpVectors(fran.p, p, f ** 0.92).y += 4 * 1.55 * f * (1 - f) + glad;
       o.quaternion.copy(fran.q).slerp(q, mjuk(f, 0.35, 1)).premultiply(new THREE.Quaternion().setFromAxisAngle(new V(0.25, 1, 0.1).normalize(), mjuk(f, 0, 1) * 2 * P * (nr % 2 ? 1 : -1)));
-      const k = 1 + (s.x - 1) * mjuk(f, 0.5, 1);
+      const k = fran.s + (s.x - fran.s) * mjuk(f, 0.15, 0.9);
       o.scale.set(k * (1 + huk * 0.12), k * (1 - huk * 0.22), k * (1 + huk * 0.12));
     }
   }

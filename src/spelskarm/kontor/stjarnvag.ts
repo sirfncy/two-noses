@@ -159,6 +159,8 @@ export class Stjarnor {
   private readonly glitter = new Glitter(90);
   private readonly m: THREE.InstancedMesh;
   private readonly k: THREE.InstancedMesh;
+  /** Så långt in på vägen har bron lagt sig till rätta. Stjärnorna längre bort syns inte än. */
+  till = Infinity;
   /** Sekunder sedan den rördes och sedan den började slockna. Minus betyder inte än. */
   private readonly rord: number[];
   private readonly slocknar: number[];
@@ -199,6 +201,7 @@ export class Stjarnor {
         this.rord[i] = hopp ? 9 : 0;
         if (!hopp) ton?.(i, this.vag.vid(s).p);
       }
+      if (s > this.till) return;
       const ram = this.vag.vid(s);
       if (this.slocknar[i] >= 0) this.slocknar[i] += dt;
       else if (bak > s + 1.7) {
@@ -214,7 +217,8 @@ export class Stjarnor {
       o.scale.set(storlek, storlek ** 0.5 * (stor > 1 ? 1.15 : 1), storlek);
       o.updateMatrix();
       this.m.setMatrixAt(n, o.matrix);
-      const ljus = 0.94 + 0.05 * sin(t * 2 + i * 2.1) + 0.5 * blixt;
+      // En våg av ljus vandrar hela tiden ner mot jorden.
+      const ljus = 0.9 + 0.16 * (0.5 + 0.5 * sin(i * 0.45 - t * 3.2)) ** 3 + 0.5 * blixt;
       this.m.setColorAt(n, c.setRGB(ljus, ljus * (1 - 0.18 * slut), ljus * (1 - 0.5 * slut)));
       this.sken.satt(n++, o.position, storlek * (2.3 + 1.5 * blixt));
     });
