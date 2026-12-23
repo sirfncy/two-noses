@@ -31,8 +31,12 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, lit
   mjukt: (_, liten) => ({ in: [['snoras', 0.42, 0, { fart: liten ? 1.4 : 1.15, langd: 0.8 }], ['tass-sno', 0.6, 0, { fart: liten ? 0.72 : 0.6 }], ['skaka', 0.4, 1.4, { fart: liten ? 1.2 : 0.95 }]], annars: () => brus(0.22, 700, 0.45), ton: () => pomf(liten ? 1 : 1.3) }),
   landar: (_, liten) => ({ in: [['tass-sno', 0.55, 0, { fart: liten ? 0.95 : 0.78 }], ['snoras', 0.14, 0, { fart: 1.4, langd: 0.45 }]], annars: () => brus(0.12, 900, 0.3), ton: () => pomf(liten ? 0.6 : 1) }),
   ryck: () => ({ in: [['rep-knak', 0.55, 0, { fart: 0.9 }], ['svep', 0.4, 0.06]], annars: () => brus(0.25, 1500, 0.3), ton: () => (sinus(220, 900, 0.36, 0.24), sinus(110, 180, 0.2, 0.2)) }),
-  // Den tunga stiger medan den lätta springer: repet knarrar i takt med stegen.
-  hissar: () => ({ in: [0, 0.42, 0.82, 1.2, 1.56].map((om, i): Rad => ['rep-knak', 0.34, om, { fart: 0.85 + i * 0.07 }]), annars: () => [0, 0.4, 0.8, 1.2].forEach((om) => tonen(140, 170, 0.16, { typ: 'sawtooth', styrka: 0.04, om })), ton: () => [0, 0.3, 0.6, 0.9, 1.2, 1.5].forEach((om, i) => klang(skala(i - 5), 0.28, { styrka: 0.07, om })) }),
+  // Vinschen: öglan träs på kroken, repet spänns, och varje istunga som är passerad klingar högre än den förra. Klicken i spärren hörs i `Fjallslingor`.
+  hakar: () => ({ in: [['tra-duns', 0.42, 0, { fart: 1.25 }], ['rep-knak', 0.36, 0.05]], annars: () => (brus(0.05, 1500, 0.3), tonen(160, 190, 0.18, { typ: 'sawtooth', styrka: 0.05, om: 0.05 })), ton: () => (klang(skala(-5), 0.4, { styrka: 0.13 }), klang(skala(-3), 0.5, { styrka: 0.13, om: 0.12 })) }),
+  hissar: () => ({ in: [['rep-knak', 0.46, 0, { fart: 0.8 }], ['tra-knak', 0.26, 0.12, { fart: 0.85, langd: 0.5 }]], annars: () => tonen(120, 175, 0.4, { typ: 'sawtooth', styrka: 0.06 }), ton: () => sinus(131, 196, 0.45, 0.14) }),
+  slag: () => ({ in: [['sten-duns', 0.5, 0, { fart: 0.9, dovt: 900 }], ['snoras', 0.5, 0.05, { fart: 1.25, langd: 0.8 }], ['tra-knak', 0.34, 0.02, { fart: 1.3, langd: 0.4 }]], annars: () => (brus(0.1, 700, 0.5), brus(0.4, 900, 0.35, 0.08)), ton: () => (pomf(1.2), sinus(440, 262, 0.2, 0.14, 0.06)) }),
+  spets: () => ({ in: [['is-knak', 0.55, 0, { fart: 1.05 }], ['is-klirr', 0.3, 0.05, { fart: 1.15, langd: 0.7 }]], annars: () => (brus(0.05, 3600, 0.5), brus(0.25, 3000, 0.25, 0.05)), ton: () => [2, 0, -2].forEach((k, i) => isklang(k, 0.07, 0.05 + i * 0.08)) }),
+  forbi: (h) => ({ in: [['svep', 0.2, 0, { fart: 0.9 }]], annars: () => brus(0.16, 1500, 0.14), ton: () => klart(0, (h.nr ?? 0) * 2 - 1, 0.09) }),
   uppe: () => ({ in: [['tass-sno', 0.7, 0, { fart: 0.8 }]], annars: () => brus(0.12, 900, 0.3), ton: () => (pomf(), klart(0.06)) }),
   // Den runda isen och snöbollen.
   snurrar: () => ({ in: [['svep', 0.3, 0, { fart: 0.75 }], ['rep-knak', 0.26, 0.1]], annars: () => brus(0.3, 1500, 0.2), ton: () => sinus(294, 392, 0.3, 0.12) }),
@@ -135,6 +139,7 @@ export class Fjallslingor {
   private tid = 0;
   private nasta: Record<string, number> = {};
   private varv = 0;
+  private kugg = 0;
   /** Sant högst en gång per så många sekunder. */
   private dags(vad: string, fran: number, till: number) {
     if (this.tid < (this.nasta[vad] ?? 0)) return false;
@@ -168,6 +173,15 @@ export class Fjallslingor {
     const varv = Math.floor(f.slunga.runt / (2 * Math.PI));
     if (f.slunga.snurrar && varv > this.varv) spela('svep', { styrka: 0.14 + 0.08 * varv, fart: 0.62 + varv * 0.1 }), klang(skala(varv - 4), 0.5, { styrka: 0.08 });
     this.varv = f.slunga.snurrar ? varv : 0;
+
+    // Spärrhaken på vinschen klickar för var tredje kugg, och tonen går uppåt med den som hänger i repet. Slår veven bakåt smattrar den.
+    const w = f.vinsch, kugg = Math.floor(w.inne / 0.17);
+    if (kugg > this.kugg && w.fart > 0) {
+      if (!spela('tra-knak', { styrka: 0.17, fart: 1.7 + (kugg % 2) * 0.12, langd: 0.1 })) brus(0.014, 2400, 0.24);
+      klang(skala(Math.min(6, Math.floor(w.inne * 1.25)) - 9), 0.16, { styrka: 0.05 });
+    } else if (kugg < this.kugg && w.slar) brus(0.012, 2800, 0.26);
+    this.kugg = kugg;
+    if (w.lage === 'hanger' && this.dags('repet', 1, 1.7)) spela('rep-knak', { styrka: 0.13, fart: slumpa(0.72, 0.9), pan: slumpa(-0.3, 0.1) });
 
     if (S.lage === 'aker') {
       if (S.over <= 0 && this.dags('bjallror', 0.9, 1.5)) spela('bjallror', { styrka: 0.1 + 0.08 * (S.fart / N.slade.fart), slump: 0.08 });

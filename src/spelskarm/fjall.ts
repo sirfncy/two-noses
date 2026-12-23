@@ -143,13 +143,14 @@ function flanker(vy: Varldsvy, x0: number, z0: number) {
 
 /** Bygger marken och allt som står på den, och svarar på hur högt den ligger. `kall` är penseln för det som står still. Den stängs när hela kapitlet är byggt. */
 export function bygg(vy: Varldsvy, b: Bana) {
-  const m = new Marken(b.block, FJALL.slade), linje = kontur(0.05, KONTUR), kall = new Kallpensel(), bakom = new Kallpensel();
+  const m = new Marken(b.block, FJALL.slade), linje = kontur(0.05, KONTUR), kall = new Kallpensel(), bakom = new Kallpensel(), plattor: { g: THREE.Object3D; bort: number }[] = [];
   for (const [z0, z1, y0, langd, ruta] of [[24, -92.4, -2, 38, 0.36], [-91.8, -150.4, 6, 29, 0.36], [-149.8, -268.4, 7, 40, 0.36], [-267.8, -510, -6, 40, 0.46], [-546, -588, 19.4, 42, 0.42]]) for (const { g, kanter, z, d } of markbitar(m, z0, z1, y0, langd, slag, ruta)) {
     const f = new THREE.Mesh(g, marksno), k = new THREE.Mesh(kanter, linje), inre = new THREE.Group(), grupp = new THREE.Group();
     f.receiveShadow = k.castShadow = true;
     inre.add(f, k);
     grupp.add(inre);
     vy.rot.add(grupp);
+    plattor.push({ g: grupp, bort: z - d / 2 });
     // Öarna på norrskensvägen syns långt bortifrån, som blå skuggor mot molnen. Inifrån tunnlarna syns de inte.
     const o = z < -150 && z > -268;
     vy.bitar.push({ g: grupp, z, d: d + (o ? 90 : 0.6), klipp: o ? (fran, till) => (inre.visible = fran < -136 || z + d / 2 > till) : undefined });
@@ -214,5 +215,7 @@ export function bygg(vy: Varldsvy, b: Bana) {
     // Himlen, de runda kullarna och skyarna hör till de andra kapitlen. Här finns allt det i en egen målning.
     vy.fjarran.children.slice(-3).forEach((g) => (g.visible = false));
   });
-  return { m, kall, toppmoln };
+  /** Marken som ligger helt bakom kameran, som här kan stå mycket längre fram än i de andra kapitlen, behöver inte ritas. */
+  const dolj = (kamera: number) => { for (const q of plattor) if (q.bort > kamera) q.g.visible = false; };
+  return { m, kall, toppmoln, dolj };
 }

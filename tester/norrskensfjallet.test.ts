@@ -120,7 +120,7 @@ test('den som har hamnat på fel sida hämtas till vännen av en bubbla, men ald
     [0, ['snobron'], bada, [10.5, 1.9, -20], [-5, A, -37.5], true],
     // Och i den andra, medan vännen väntar vid isen före åsen.
     [0, ['snobron'], bada, [3, 0.1, -66], [0, A, -44.6], true],
-    // Under isväggen, när motvikten redan är uppe. Den lilla dras däremot upp med repet, om vännen kan gå fram till det.
+    // Under isväggen, när vännen redan är uppe. Den lilla dras däremot upp med repet, om vännen kan gå fram till det.
     [1, [], [stor], [-5, A, -68], [0, T, -78], true], [1, [], [liten], [0, 0.1, -70], [3, T, -78], false], [1, [], [liten], [0, 0.1, -70], [0, T, -98], true],
     // Bakom isproppen och uppe i nästa tunnel, efter ett hopp från vännens rygg.
     [1, [], bada, [5, T, -98], [0, T, -88], true], [1, ['proppen'], bada, [3, R2, -108], [0, T, -98], true],
@@ -230,8 +230,8 @@ test('släpper den stora taget mitt i en sving landar den lilla mjukt, kommer up
 }, 30000);
 test('den som rycks upp för isväggen går aldrig genom isen, var den än står', async () => {
   const fel: string[] = [], hojd = 0.8;
-  // Nere i klyftan, på backen och inne i nischen.
-  for (const [x, y, z] of [[-2, 0, -72.4], [0, 0, -70], [2, 0, -68], [3.4, 0, -72.6], [4.9, 0, -71], [4.9, 0, -68], [5.9, 5.2, -70.9], [8.5, 4.6, -71.2], [12.5, 3.5, -72.4], [9, 6.9, -73.8], [10.1, 6.9, -74.4], [11.3, 6.9, -73.6]] as [number, number, number][]) {
+  // Nere i klyftan, på hyllan vid vinschen och inne i nischen.
+  for (const [x, y, z] of [[-2, 0, -72.4], [0, 0, -70], [2, 0, -68], [3.4, 0, -72.6], [4.9, 0, -71], [4.9, 0, -68], [5.9, 5.2, -69.6], [8.5, 5.2, -70.2], [9.6, 5.2, -72.2], [12.5, 5.2, -72.4], [9, 6.9, -73.8], [10.1, 6.9, -74.4], [11.3, 6.9, -73.6]] as [number, number, number][]) {
     const v = await skapa(vidSkal(0, ['snobron', 'slungan'])), l = v.med('skall'), s = v.med('klibb'), h = v.hundar[l], [sx, sy, sz] = FJALL.repplatser[2].stolpe;
     stall(v, l, x, z, y + 0.05), stall(v, s, sx + 0.6, sz - 0.6, sy);
     const hall: Styrning = { ...STILLA, formaga: 1, hallerFormaga: true };

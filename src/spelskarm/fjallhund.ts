@@ -173,7 +173,9 @@ gl_FragColor=vec4(f,(inne*.8+vall*.55)*syns);
   }
 }
 
-type Typ = '' | 'halkar' | 'blasten' | 'repet' | 'lyfts' | 'kana' | 'moln' | 'slungan' | 'slade' | 'halsduken';
+/** Så högt över tassarnas plats i reglerna sitter svansens fäste på den som hänger i repet. */
+const HANG = 0.99;
+type Typ = '' | 'halkar' | 'blasten' | 'repet' | 'lyfts' | 'vinschen' | 'kana' | 'moln' | 'slungan' | 'slade' | 'halsduken';
 /** Hundarnas egna ställningar på fjället, tassavtrycken efter dem, andedräkten i kylan och snön som blir liggande på nosen. */
 export class Fjallhundar {
   readonly rok = new Snorok();
@@ -181,11 +183,13 @@ export class Fjallhundar {
   private magar = [new Hundspar(), new Hundspar()];
   private nu = 0;
   private f: Fjallet;
-  private lage: { typ: Typ; w: number; gick: number; sida: number; fore: THREE.Vector3; anda: number; sno: number; full: number; mossa: THREE.Object3D | null; pals: Snopals | null; tapp: number; horn: THREE.Object3D | null }[];
+  private lage: { typ: Typ; w: number; gick: number; sida: number; fore: THREE.Vector3; anda: number; sno: number; full: number; mossa: THREE.Object3D | null; pals: Snopals | null; tapp: number; horn: THREE.Object3D | null; hang: number }[];
+  /** Vevens handtag och axel på vinschen, dit den som vevar sträcker sina tassar. */
+  readonly vev = { tag: new V3(), axel: new V3(), vinkel: 0 };
 
   constructor(private vy: Varldsvy, private yta: (x: number, z: number) => number) {
     this.f = vy.v.egna as Fjallet;
-    this.lage = vy.v.hundar.map((_, i) => ({ typ: '', w: 0, gick: 0, sida: 1, fore: new V3(), anda: 1 + i * 1.1, sno: 0, full: 1.9, mossa: null, pals: null, tapp: 0, horn: null }));
+    this.lage = vy.v.hundar.map((_, i) => ({ typ: '', w: 0, gick: 0, sida: 1, fore: new V3(), anda: 1 + i * 1.1, sno: 0, full: 1.9, mossa: null, pals: null, tapp: 0, horn: null, hang: 0 }));
     // Den snöiga pälsen syns först i blåsten. Ett gömt prov av den gör att materialet är klart från början, se `varmUpp`.
     const prov = new THREE.Mesh(new THREE.BoxGeometry(), snopalsen());
     prov.visible = false;
@@ -247,9 +251,11 @@ export class Fjallhundar {
     const { v } = this.vy, { f } = this, X = new V3(1, 0, 0), Z = new V3(0, 0, 1);
     hundar.forEach((hund, i) => {
       const h = v.hundar[i], q = this.lage[i], stor = v.typer[i].formaga === 'klibb', d = hund.f, R = v.typer[i].kropp;
-      const typ: Typ = f.moln[i] ? 'moln' : h.snurr ? '' : h.ombord === 'repet' ? (stor ? 'lyfts' : f.rep.gor === 'sving' ? 'repet' : '') : (['kana', 'slungan', 'slade', 'halsduken'] as const).find((k) => k === h.ombord) ?? (f.flackar.nu[i] ? 'halkar' : f.blast.tar[i] > 0.12 && !f.skutt.nu[i] ? 'blasten' : '');
+      const typ: Typ = f.moln[i] ? 'moln' : h.snurr ? '' : h.ombord === 'repet' ? (stor ? 'lyfts' : f.rep.gor === 'sving' ? 'repet' : '') : (['kana', 'slungan', 'slade', 'halsduken', 'vinschen'] as const).find((k) => k === h.ombord) ?? (f.flackar.nu[i] ? 'halkar' : f.blast.tar[i] > 0.12 && !f.skutt.nu[i] ? 'blasten' : '');
       if (typ && typ !== q.typ) (q.typ = typ), (q.w = Math.min(q.w, 0.35));
       q.w = typ ? Math.min(1, q.w + dt * 8) : Math.max(0, q.w - dt * 7);
+      // Framben som har sträckt sig efter veven är vanliga igen så fort hunden hoppar därifrån.
+      if (!h.paMarken) for (const { m } of d.ben) m.scale.y = 1;
       const w = mjukt(q.w), nos = d.g.rotation.y, hoger = new V3(Math.cos(nos), 0, -Math.sin(nos));
       if (w > 0) switch (q.typ) {
         case 'blasten': {
@@ -279,15 +285,52 @@ export class Fjallhundar {
           break;
         }
         case 'lyfts': {
-          // Kåda hänger i svansen, upp och ner, och simmar med tassarna.
-          const upp = mjukt((f.rep.hissad - 0.06) / 0.2) * w, rot = d.svans.getWorldPosition(new V3());
-          this.kring(hund, rot, hoger, 1.22 * upp);
-          this.kring(hund, rot, Z, Math.sin(t * 2.1) * 0.13 * upp);
-          d.kropp.rotation.x = mot(d.kropp.rotation.x, -0.12 + Math.sin(t * 2.6) * 0.05, upp);
-          d.huvud.rotation.x = mot(d.huvud.rotation.x, -0.55 + Math.sin(t * 1.7) * 0.12, upp);
-          d.huvud.rotation.y = mot(d.huvud.rotation.y, Math.sin(t * 1.3) * 0.5, upp);
-          this.ben(hund, upp, (fram, sida) => ({ x: (fram > 0 ? -0.55 : 0.35) + Math.sin(t * 5.2 + (fram * sida > 0 ? 0 : P)) * 0.55, z: 0.2 }));
-          this.oron(hund, upp, 0.95, 0.5, t, 0.05);
+          const { lage, vinkel, vfart, fart } = f.vinsch;
+          if (lage !== 'mark') q.hang += ((lage === 'hanger' ? 1 : 0) - q.hang) * Math.min(1, dt * 9);
+          const upp = mjukt(q.hang) * w, bak = (1 - mjukt(q.hang)) * w, bas = d.g.position.clone();
+          // Först släpas hon baklänges över snön, med alla fyra tassarna emot.
+          if (bak > 0.01) {
+            this.kring(hund, bas, hoger, -0.13 * bak);
+            d.kropp.position.y -= (d.kropp.userData.mage as number) * 0.22 * bak;
+            this.ben(hund, bak, (fram, sida) => ({ x: (fram > 0 ? -0.72 : -0.5) + Math.sin(t * 31 + sida) * 0.05, z: 0.22 }));
+            this.oron(hund, bak, 0.2, 0.35, t, 0.1);
+          }
+          // Sedan hänger hon i svansen, med rumpan uppåt rakt under repet, och simmar med tassarna.
+          if (upp > 0.01) {
+            const mal = bas.clone().add(new V3(0, HANG, 0)), sist = !f.vinsch.nasta(), takt = sist ? 5 + fart * 9 : 5.2;
+            d.g.position.addScaledVector(mal.clone().sub(d.svans.getWorldPosition(new V3())), upp);
+            const rot = d.svans.getWorldPosition(new V3());
+            this.kring(hund, rot, hoger, 1.2 * upp);
+            this.kring(hund, rot, Z, (vinkel - vfart * 0.2 + Math.sin(t * 2.1) * 0.05) * upp);
+            d.kropp.rotation.x = mot(d.kropp.rotation.x, -0.12 + Math.sin(t * 2.6) * 0.05, upp);
+            d.huvud.rotation.x = mot(d.huvud.rotation.x, -0.55 + Math.sin(t * 1.7) * 0.12, upp);
+            d.huvud.rotation.y = mot(d.huvud.rotation.y, Math.sin(t * 1.3) * 0.4, upp);
+            q.gick += dt * takt;
+            this.ben(hund, upp, (fram, sida) => ({ x: (fram > 0 ? -0.55 : 0.35) + Math.sin(q.gick + (fram * sida > 0 ? 0 : P)) * 0.55, z: 0.2 }));
+            this.oron(hund, upp, 0.95, 0.5, t, 0.05 + Math.abs(vfart) * 0.05);
+          }
+          break;
+        }
+        case 'vinschen': {
+          // På bakbenen, med båda framtassarna på veven. Hela kroppen följer med runt, och huvudet är vänt mot kompisen i repet.
+          const { tag, axel, vinkel } = this.vev, slar = klam(f.vinsch.slar / 0.3), a = 0.78 + 0.15 * Math.sin(vinkel) + slar * 0.16, fram = new V3(Math.sin(nos), 0, Math.cos(nos));
+          const tass = d.g.position.clone().addScaledVector(fram, -0.26), vill = axel.clone().addScaledVector(fram, -0.36 - slar * 0.08 + 0.07 * Math.cos(vinkel));
+          d.g.position.addScaledVector(fram, vill.sub(tass).dot(fram) * w);
+          this.kring(hund, d.g.position.clone().addScaledVector(fram, -0.26), hoger, -a * w);
+          for (const { m, fram: fr, sida } of d.ben) {
+            if (fr < 0) { m.rotation.x = mot(m.rotation.x, a * 0.9, w); m.rotation.z = mot(m.rotation.z, 0.16 * sida, w); continue; }
+            m.parent!.updateWorldMatrix(true, false);
+            // Varje framtass når sin ände av handtaget. Benet sträcker sig så långt som det behövs.
+            const p = m.parent!.worldToLocal(tag.clone().addScaledVector(hoger, sida * 0.075)).sub(m.position), l = p.length(), y0 = m.userData.y as number;
+            m.rotation.x = mot(m.rotation.x, Math.atan2(-p.z, -p.y), w);
+            m.rotation.z = mot(m.rotation.z, Math.asin(klam(p.x / l, -0.5, 0.5)), w);
+            m.scale.y = mot(1, klam((l + 0.04) / y0, 0.62, 1.8), w);
+          }
+          const van = v.hundar[1 - i];
+          d.huvud.rotation.x = mot(d.huvud.rotation.x, 0.42 - 0.1 * Math.sin(vinkel) - klam(Math.atan2(van.y - h.y, Math.hypot(van.x - h.x, van.z - h.z)), -0.35, 0.6) * 0.6, w);
+          d.huvud.rotation.y = mot(d.huvud.rotation.y, 0.5 + Math.sin(t * 1.9) * 0.1, w);
+          this.oron(hund, w, 0.35 + slar * 0.7, -0.15 - Math.min(0.4, f.vinsch.fart * 0.5), t, 0.05 + f.vinsch.fart * 0.08);
+          this.glad(hund, w * Math.min(0.7, f.vinsch.fart));
           break;
         }
         case 'halkar': {

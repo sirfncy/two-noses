@@ -13,6 +13,7 @@ import { STILLA, type Styrning } from './styrning';
 import { Halsduken } from './toppen';
 import type { Byggare, Egna, Kroppen, Tillagg } from './tillagg';
 import type { Handling, HundLage, Varld } from './varld';
+import { Vinschen, type Vinschplats } from './vinschen';
 
 const DT = INST.steg, N = INST.fjall;
 
@@ -25,6 +26,7 @@ export type Ripa = P3[];
 /** Allt som bara finns på fjället. Reglerna, bilden och testerna läser samma beskrivning. */
 export interface Fjallplan {
   repplatser: Repplats[];
+  vinsch: Vinschplats;
   ras: Ras[];
   snogubbe: Snogubbe;
   ripor: Ripa[];
@@ -51,6 +53,7 @@ export interface Fjallplan {
 export class Fjallet implements Tillagg {
   readonly skutt = new Skuttare();
   readonly rep: Repet;
+  readonly vinsch: Vinschen;
   readonly kanor: Kanor;
   readonly isen: Isen;
   readonly flackar: Isflackar;
@@ -81,6 +84,7 @@ export class Fjallet implements Tillagg {
 
   constructor(readonly v: Varld, private bygg: Byggare, readonly plan: Fjallplan) {
     this.rep = new Repet(v, bygg, plan.repplatser, this.skutt);
+    this.vinsch = new Vinschen(v, bygg, plan.vinsch, this.skutt, plan.repplatser);
     this.kanor = new Kanor(this.skutt, (typ, h, i) => bygg.hand(typ, h.x, h.y, h.z, i));
     this.isen = new Isen(v, bygg, plan.isbitar);
     this.flackar = new Isflackar(v, bygg, plan.flackar);
@@ -104,7 +108,7 @@ export class Fjallet implements Tillagg {
   // ---------- Så flyttar kapitlet hundarna ----------
   styr(h: HundLage, i: 0 | 1, s: Styrning): boolean {
     this.vila[i] -= DT;
-    const egen = this.buren(h, i, s) || this.skutt.steg(h, i) || this.kanor.steg(h, i, s) || this.rep.styr(h, i, s) || this.slade.styr(h, i, s) || this.slunga.styr(h, i, s) || this.halsduk.styr(h, i, s) || this.blast.styr(h, i, s);
+    const egen = this.buren(h, i, s) || this.skutt.steg(h, i) || this.kanor.steg(h, i, s) || this.vinsch.styr(h, i, s) || this.rep.styr(h, i, s) || this.slade.styr(h, i, s) || this.slunga.styr(h, i, s) || this.halsduk.styr(h, i, s) || this.blast.styr(h, i, s);
     if (egen) return true;
     this.sken.styr(h, i, s);
     if (h.paMarken) {
@@ -173,6 +177,7 @@ export class Fjallet implements Tillagg {
     const g = this.plan.snogubbe;
     if (this.slade.vid(h)) return { typ: 'egen', id: 'slade' };
     if (this.halsduk.vid(h, i)) return { typ: 'egen', id: 'halsduken' };
+    if (this.vinsch.vid(h, i)) return { typ: 'egen', id: 'vinschen' };
     if (this.gubbe.tag[i] < g.tag && Math.abs(h.y - g.y) < 0.6 && Math.hypot(h.x - g.x, h.z - g.z) < g.r + 1.5) return { typ: 'egen', id: 'snogubbe' };
     return null;
   }
@@ -180,6 +185,7 @@ export class Fjallet implements Tillagg {
     if (this.vila[i] > 0) return;
     if (id === 'halsduken') return (this.vila[i] = 0.4), this.halsduk.bit(h, i);
     if (id === 'slade') return (this.vila[i] = 0.6), this.slade.stigPa(h, i);
+    if (id === 'vinschen') return (this.vila[i] = 0.3), this.vinsch.ta(h, i);
     const g = this.plan.snogubbe, dx = g.x - h.x, dz = g.z - h.z, l = Math.hypot(dx, dz) || 1;
     this.vila[i] = INST.handling.gravTid;
     h.antalGrav++;
@@ -192,7 +198,7 @@ export class Fjallet implements Tillagg {
     this.bygg.hand('fjall:snogubbe', g.x, g.y + 1, g.z, i);
   }
   grepp() {
-    return [...this.rep.grepp(), ...this.sken.grepp(), ...this.propp.grepp(), ...this.slunga.grepp()];
+    return [...this.rep.grepp(), ...this.vinsch.grepp(), ...this.sken.grepp(), ...this.propp.grepp(), ...this.slunga.grepp()];
   }
   /** Till den höga stjärnan går bara ljuset som den stora håller i. Hämtades den dit skulle ingen av dem komma ner. */
   utanfor(i: 0 | 1, p: { x: number; y: number; z: number }): [number, number, number] | null {
@@ -215,6 +221,7 @@ export class Fjallet implements Tillagg {
   steg(styr: readonly [Styrning, Styrning]) {
     this.spak = styr;
     this.rep.steg(styr);
+    this.vinsch.steg(styr);
     this.isen.steg(styr);
     this.sken.steg(styr);
     this.slade.steg();
@@ -265,14 +272,14 @@ export class Fjallet implements Tillagg {
     if (this.moln[i] || this.skutt.nu[i] || this.kanor.nu[i]) return s;
     const vila = () => { const n = this.v.stegNr, nu = n === this.skallde[i] || n - this.skallde[i] > 54; if (nu) this.skallde[i] = n; return nu; };
     if (this.v.hundar[i].ombord === 'slade') return this.slade.kompis(i, s, vila);
-    return this.blast.kompis(i, s, vila) ?? this.rep.kompis(i, s) ?? this.sken.kompis(i, s) ?? this.propp.kompis(i, s) ?? this.slunga.kompis(i, s);
+    return this.blast.kompis(i, s, vila) ?? this.vinsch.kompis(i, s) ?? this.rep.kompis(i, s) ?? this.sken.kompis(i, s) ?? this.propp.kompis(i, s) ?? this.slunga.kompis(i, s);
   }
   losta() {
     return [...this.ras.filter((q) => q.f >= 1).map((q) => q.r.id), ...this.isen.losta(), ...this.sken.losta(), ...this.slade.losta(), ...this.propp.losta(), ...this.slunga.losta(), ...this.blast.losta()];
   }
   runt(): [number, number, number][] {
     const g = this.plan.snogubbe;
-    return [[g.x, g.z, g.r], ...this.slade.runt(), ...this.isen.runt(), ...this.plan.stup, ...this.plan.hinder.map((q): [number, number, number] => [q.x, q.z, q.r])];
+    return [[g.x, g.z, g.r], ...this.vinsch.runt(), ...this.slade.runt(), ...this.isen.runt(), ...this.plan.stup, ...this.plan.hinder.map((q): [number, number, number] => [q.x, q.z, q.r])];
   }
 }
 

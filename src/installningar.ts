@@ -95,8 +95,10 @@ export const INST = {
   },
   /** Kapitel 6, Norrskensfjället. */
   fjall: {
-    /** Repet. tyngd är hur snabbt den som hänger svingar, driv hur mycket spaken ger och hjalp hur mycket ankarets spak ger. ut är farten när repet har fångat den. hiss är hur snabbt motvikten drar upp vännen. Efter dra sekunder rycks den som står nedanför upp, i farten ryck (m/s). */
-    rep: { tyngd: 34, driv: 0.62, hjalp: 0.3, trog: 0.16, ut: 0.6, spann: 6, landa: 0.42, hiss: 0.44, tungt: 3.6, dra: 0.6, ryck: 9.8 },
+    /** Repet. tyngd är hur snabbt den som hänger svingar, driv hur mycket spaken ger och hjalp hur mycket ankarets spak ger. ut är farten när repet har fångat den. Efter dra sekunder rycks den som står nedanför upp, i farten ryck (m/s). */
+    rep: { tyngd: 34, driv: 0.62, hjalp: 0.3, trog: 0.16, ut: 0.6, spann: 6, landa: 0.42, dra: 0.6, ryck: 9.8 },
+    /** Vinschen vid isväggen: hur fort repet vevas in (m/s), och samma sak på den sista tunga biten utan och med hjälp av den som hänger. driv är hur mycket spaken ger i pendeln (m/s²), mothall hur mycket som blir kvar av det åt fel håll och trog hur snabbt den stannar av. kropp och halv är höjden och halva bredden på den som hänger. En smäll i isen kostar slinter meter och veven står still i vila sekunder. Från andra smällen går lossnar meter av spetsen, som mest hogst, och efter vantar sekunder utan framgång också. glid är farten nerför repet för den som släpper knappen, och hakar tiden det tar att få fast repet på trumman. */
+    vinsch: { fart: 0.78, sist: [0.22, 0.42], driv: 1.7, mothall: 0.4, trog: 0.5, kropp: 1.35, halv: 0.45, slinter: 0.5, vila: 0.5, lossnar: 0.25, hogst: 0.95, vantar: 6, glid: 1.5, hakar: 0.45 },
     /** Så lång tid tar det för snön att rasa från en gran, och så djupt sjunker man i den mjuka snön. */
     ras: 1.15,
     /** Isen: hur bra tassarna får fäste när spaken är släppt, när hunden tar fart och när den bromsar. Sedan hur snabbt blocken glider, hur länge man knuffar innan de släpper, hur länge isbiten smälter och hur länge ett block står fel innan det glider hem. */
