@@ -507,7 +507,7 @@ export class Rymd implements Tillagg {
   private tillSvansen(h: HundLage, i: H, q: Stjarnsvans, s: Styrning): Styrning {
     const [x, , z] = q.plats(i), kvar = Math.hypot(x - h.x, z - h.z), R = this.v.typer[i].kropp.radie + 0.2;
     if (kvar < 0.5) return this.handling(h, i)?.id === q.s.id ? { ...s, formaga: 1 } : s;
-    // Uppe på en kulle är den förstås inte i vägen.
+    // Kullen som svansen ligger på är inte i vägen för den som redan står där uppe.
     const runda = this.v.runt().map(([a, b, r]): [number, number, number] => [a, b, r + R]).filter(([a, b, r]) => Math.hypot(a - x, b - z) > r);
     const [gx, gz] = runtom([h.x, h.z], [x, z], runda, [], () => true, () => true), dx = gx - h.x, dz = gz - h.z, d = Math.hypot(dx, dz) || 1, f = Math.min(1, 0.25 + kvar / 1.6);
     return { ...s, x: (dx / d) * f, z: (dz / d) * f };
