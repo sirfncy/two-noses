@@ -3,7 +3,7 @@ import { INST } from '../installningar';
 import { brus } from '../karaktarer/pals';
 import { MOROTHOG, type MorotLage } from '../regler/varld';
 import { halvhog } from './benhogar';
-import { boll, cyl, farga, ihop, lada, malat, malatMaterial, pa, ring, ror, sak, slump, stra, svarv, utanSkugga, vajande } from './former';
+import { boll, cyl, farga, ihop, kantad, lada, malat, malatMaterial, pa, ring, ror, sak, slump, stra, svarv, utanSkugga, vajande } from './former';
 import { manga } from './gardsdjur';
 import { tassmarke, VEMFARG } from './ringar';
 import { Rep } from './slang';
@@ -15,13 +15,12 @@ const P = Math.PI, BLATT = '#3d9fd6', MORK = '#2f7fb0', BLAST = ['#4da63a', '#6f
 /** Plattan som bara en av hundarna drar ner: kanten och tassen i mitten har hundens färg. */
 export function platta(r: number, vem: keyof typeof VEMFARG) {
   const prickar = Math.round(r * 8);
-  const g = sak(ihop([
+  const skiva = ihop([
     cyl(r, r + 0.1, 0.22, VEMFARG[vem], 32), pa(cyl(r * 0.84, r * 0.84, 0.1, '#fff2c4', 32), 0, 0.1, 0),
     ...Array.from({ length: prickar }, (_, i) => { const a = (i / prickar) * P * 2; return pa(boll(0.075, '#fff6df', 8), Math.cos(a) * r * 0.93, 0.11, Math.sin(a) * r * 0.93, [0, 0, 0], [1, 0.4, 1]); }),
-  ]));
+  ]);
   // Tassen är målad på, utan kontur.
-  g.add(new THREE.Mesh(tassmarke(vem, r * 1.6).translate(0, 0.16, r * 0.07), malat));
-  return utanSkugga(g);
+  return utanSkugga(sak(ihop([kantad(skiva), kantad(tassmarke(vem, r * 1.6).translate(0, 0.16, r * 0.07), 0)])));
 }
 
 /** En kvist morotsblast: böjd stjälk med runda, flikiga blad som persilja. Den lutar utåt i riktningen +x. */

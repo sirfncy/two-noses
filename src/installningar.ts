@@ -32,7 +32,8 @@ export const INST = {
   guldben: 5, // så många ben är ett av de stora guldbenen värt
   fullt: 100, // fler ben än så ger inget kapitel, hur mycket man än hittar
   tillbaka: { upp: 0.6, ner: 0.75, paus: 2 }, // s som hundarna svävar upp i var sin bubbla och ner vid skålen, och så länge efteråt som knappen vilar
-  batTid: 6.5, // s som båten tar på sig över vattnet
+  /** Båten: s över vattnet, m/s i sidled, så många m åt sidan den får gå, och hur mycket den svänger när bara en av hundarna lutar sig. */
+  bat: { tid: 9, fart: 4.4, bredd: 4.2, ensam: 0.35, luta: 0.15 },
   grodhopp: 0.6, // s mellan grodans hopp när någon har skällt på den
   /** Gungbrädan: sekunder för att slå över, och hur högt den kastar. */
   vipp: { tid: 0.2, kast: 4.6 },
@@ -71,6 +72,22 @@ export const INST = {
   /** Jättesnigeln: sekunder för att krypa in i skalet, hur länge den stannar där när ingen är nära, och för att titta ut igen. Så nära skalet räknas som nära, och så lång tid tar det för skalet att sjunka ner. */
   snigel: { in: 0.8, inne: 6, ut: 1.5, nara: 1.4, sjunker: 1.15 },
   vaxtTid: 2.5, // s vatten per morot
+  /** Vattenspridaren i Trädgården. */
+  spridare: {
+    nara: 1.05, // m från slangen räknas som att stå på den
+    latt: 0.3, // så mycket kläms slangen av den som är liten
+    klam: 0.3, // s tills slangen är helt klämd, eller släppt
+    sinar: 0.4, // s tills vattnet är borta
+    kommer: 0.7, // s tills det sprutar för fullt igen
+    torrt: 0.3, // under det går det att springa förbi
+    bula: 4, // s tills bulan bakom tassen är som störst
+    bredd: 1.15, // m på var sida om spridaren där vattnet skjuter ifrån
+    kraft: 11, // m/s som det skjuter
+    skakar: 0.9, // s som en blöt hund skakar på sig
+    hopp: 0.36, // s upp på ratten och ner igen
+    springer: 1.9, // s på ratten
+    varv: 1.5, // varv i sekunden när den går som fortast
+  },
   /** Lysande bokskogen, kapitel 3. Sekunder, meter och meter per sekund. */
   skog: {
     vaken: 4, // s som svamparna är vakna efter ett skall

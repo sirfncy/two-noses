@@ -59,12 +59,14 @@ export interface HundLage {
   lutar?: number;
   /** Så högt över det runda är tassarna, när `lutar` används. */
   over?: number;
+  /** Ruskar på sig, från 0 till 1. Sätts på nytt i varje steg av den som har blött ner den. */
+  skakar?: number;
   /** Så länge den har druckit ur en vattenskål, i sekunder, eller noll. */
   dricker: number;
   /** Numret på skålen den dricker ur eller nyss drack ur, eller -1 när den har gått därifrån. */
   skal: number;
 }
-export type Handelse = { typ: 'klunk' | 'skall' | 'klibb' | 'blomma' | 'plums' | 'torrt' | 'bubbla' | 'plask' | 'knuffklar' | 'port' | 'morot' | 'godis' | 'ben' | 'skal' | 'studs' | 'groda' | 'valter' | 'brister' | 'pol' | 'grav' | 'fynd' | 'rulla' | 'ombord' | 'duns' | 'landat' | 'avfard' | 'sak' | 'yl' | 'kross' | 'avstigning' | 'spricker' | 'svep' | 'small' | 'sats' | 'lyfter' | 'skakar' | 'kastas' | 'kullerbytta' | 'snigelin' | 'skalduns' | 'snigelut' | 'snigelhaller' | 'skalnere' | 'undan' | 'rullar' | 'kantar' | 'stenplask' | 'stenbotten' | 'skott' | 'vaknar' | 'storstuds' | 'bro' | 'paplats' | 'vipp' | 'vippkast' | MaskinHandelse | VallHandelse | `${'skog' | 'hav' | 'fabrik' | 'fjall' | 'rymd' | 'kontor'}:${string}`; x: number; y: number; z: number; hund?: number; /** Vilken i ordningen, när det finns flera likadana. */ nr?: number };
+export type Handelse = { typ: 'klunk' | 'skall' | 'klibb' | 'blomma' | 'plums' | 'torrt' | 'bubbla' | 'plask' | 'knuffklar' | 'port' | 'morot' | 'godis' | 'ben' | 'skal' | 'studs' | 'groda' | 'valter' | 'brister' | 'pol' | 'grav' | 'fynd' | 'rulla' | 'ombord' | 'duns' | 'landat' | 'avfard' | 'sak' | 'yl' | 'kross' | 'avstigning' | 'spricker' | 'svep' | 'small' | 'sats' | 'lyfter' | 'skakar' | 'kastas' | 'kullerbytta' | 'snigelin' | 'skalduns' | 'snigelut' | 'snigelhaller' | 'skalnere' | 'undan' | 'rullar' | 'kantar' | 'stenplask' | 'stenbotten' | 'skott' | 'vaknar' | 'storstuds' | 'bro' | 'paplats' | 'vipp' | 'vippkast' | MaskinHandelse | VallHandelse | `${'tradgard' | 'aker' | 'skog' | 'hav' | 'fabrik' | 'fjall' | 'rymd' | 'kontor'}:${string}`; x: number; y: number; z: number; hund?: number; /** Vilken i ordningen, när det finns flera likadana. */ nr?: number };
 
 /** Det som räknas som att spelarna har kommit vidare. Då dröjer det innan hjälpen kommer. */
 /** Hur djupt jättepumpan ligger i jorden, räknat i dess egen radie. Bara en tredjedel sticker upp, tills traktorn drar loss den. */
@@ -100,6 +102,8 @@ export const FALL = (() => {
 })();
 /** Så långt har båten kvar när bogen slår i vattnet. */
 const PLASK = 1.7;
+/** Jämn fart med mjuk start och mjukt stopp. ramp är hur stor del av tiden var och en av dem tar. */
+const jamnt = (t: number, ramp: number) => { const k = 2 * ramp * (1 - ramp); return t < ramp ? (t * t) / k : t > 1 - ramp ? 1 - (1 - t) ** 2 / k : (t - ramp / 2) / (1 - ramp); };
 /** Så nära sin plats glider krukan dit av sig själv. */
 const SUGER = 1;
 
@@ -107,7 +111,7 @@ interface Fast { form: RAPIER.Collider }
 /** dragen: sekunder som någon har hållit i dess ranka. */
 export interface BlommaLage { b: Blomma; kvar: number; haller: boolean; dx: number; dragen: number }
 /** grodTid räknar ner till grodans nästa hopp, när någon har skällt på den. */
-export interface TungLage { t: Tung; x: number; z: number; f: number; klar: boolean; knuffas: boolean; grodTid: number | null; /** Hur långt båten har åkt, från 0 till 1. */ over: number; vx: number; vz: number; /** Hur långt stenen har rullat sedan den senast dunsade. */ rullat: number; /** Rullade i vattnet. */ borta: boolean; /** På väg över kanten och ner på botten. */ fallet: Fallet | null; sparr: Lada[]; /** Så många steg har den fallit, se `FALL`. */ fall: number; /** Farten när den glider av sig själv. */ fart: number; /** Den har hittat platsen där den passar. */ last: boolean; /** Den som bor i skalet. */ snigel: SnigelLage | null }
+export interface TungLage { t: Tung; x: number; z: number; f: number; klar: boolean; knuffas: boolean; grodTid: number | null; /** Hur långt båten har åkt, från 0 till 1. */ over: number; vx: number; vz: number; /** Hur långt stenen har rullat sedan den senast dunsade. */ rullat: number; /** Rullade i vattnet. */ borta: boolean; /** På väg över kanten och ner på botten. */ fallet: Fallet | null; sparr: Lada[]; /** Så många steg har den fallit, se `FALL`. */ fall: number; /** Farten när den glider av sig själv. */ fart: number; /** Den har hittat platsen där den passar. */ last: boolean; /** Den som bor i skalet. */ snigel: SnigelLage | null; /** Båten: hur långt åt sidan den är, hur mycket den lutar (−1 till 1) och åt vilket håll var och en lutar sig. */ bat: { sida: number; lut: number; vill: [number, number] } }
 export interface PortLage { p: Port; oppen: boolean; last: boolean; tryckt: boolean }
 /** En jordhög med ett ben i. Hundarna gräver var sin halva, den lilla till vänster och den stora till höger, och tag räknar vars och ens tag. tid räknar ner medan benet flyger upp. */
 export interface JordLage { godis: number; x: number; z: number; tag: [number, number]; tid: number; klar: boolean }
@@ -250,7 +254,7 @@ export class Varld {
     const forbi = (z: number) => (bana.skalar[klam(sparat?.skal ?? 0, 0, bana.skalar.length - 1)]?.z ?? 99) < z;
     this.tunga = bana.tunga.map((t) => {
       const k = losta.has(t.id) || (!!t.snigel && forbi(t.z)), [x, z] = k ? (t.snigel ? t.plats! : t.farja ?? t.till) : [t.x, t.z];
-      return { snigel: t.snigel ? new SnigelLage(k) : null, t, x, z, f: k ? 1 : 0, klar: k, knuffas: false, grodTid: null, over: k ? 1 : 0, vx: 0, vz: 0, rullat: 0, borta: false, fallet: null, sparr: k && t.fri ? this.rullmark.hacken(t.x, t.z) : [], fall: k ? FALL.length : 0, fart: 0, last: k && !!t.snigel };
+      return { snigel: t.snigel ? new SnigelLage(k) : null, t, x, z, f: k ? 1 : 0, klar: k, knuffas: false, grodTid: null, over: k ? 1 : 0, vx: 0, vz: 0, rullat: 0, borta: false, fallet: null, sparr: k && t.fri ? this.rullmark.hacken(t.x, t.z) : [], fall: k ? FALL.length : 0, fart: 0, last: k && !!t.snigel, bat: { sida: 0, lut: 0, vill: [0, 0] } };
     });
     this.tungForm = this.tunga.map((q) => rund(q.x, this.skaltopp(q), q.z, q.t.r, q.t.h, true));
     this.huvudForm = this.tunga.map((q) => (q.t.snigel ? rund(q.x + q.t.snigel.huvud[0], 2, q.z + q.t.snigel.huvud[1], 0.6, 2, !q.klar) : null));
@@ -996,7 +1000,7 @@ export class Varld {
     this.tunga.forEach((q, n) => {
       q.knuffas = false;
       this.grodan(q, n);
-      this.farjan(q, n);
+      this.farjan(q, n, styr);
       if (q.t.fri) return this.stenen(q, n, styr);
       if (q.klar || q.t.behov === 'skall') return;
       const { t } = q, tx = t.till[0] - t.x, tz = t.till[1] - t.z, l = Math.hypot(tx, tz), rx = tx / l, rz = tz / l;
@@ -1141,9 +1145,9 @@ export class Varld {
     return true;
   }
 
-  /** Båten ligger still tills båda har hoppat i. Sedan glider den över, och där borta går de av själva. */
-  private farjan(q: TungLage, n: number) {
-    const { t } = q;
+  /** Båten ligger still tills båda har hoppat i. Sedan glider den över, och där borta går de av själva. På vägen styr de med sin tyngd. */
+  private farjan(q: TungLage, n: number, styr: readonly [Styrning, Styrning]) {
+    const { t, bat } = q, B = INST.bat;
     if (!t.farja || !q.klar || q.over >= 1) return;
     const pa = (h: HundLage) => h.paMarken && Math.abs(h.y - BATDACK) < 0.2 && Math.hypot(h.x - q.x, h.z - q.z) < t.r + 0.1;
     if (!q.over) {
@@ -1151,17 +1155,24 @@ export class Varld {
       this.hundar.forEach((h) => Object.assign(h, { vx: 0, vy: 0, vz: 0, paMarken: false, fast: '', knuffar: false, ombord: t.id }));
       this.hand('avfard', q.x, 0, q.z);
     }
-    q.over = Math.min(1, q.over + DT / INST.batTid);
-    const f = q.over * q.over * (3 - 2 * q.over), mjukt = Math.min(1, DT * 6);
-    q.x = t.till[0] + (t.farja[0] - t.till[0]) * f;
+    q.over = Math.min(1, q.over + DT / B.tid);
+    const f = jamnt(q.over, 0.16), mjukt = Math.min(1, DT * 6), [a, b] = (bat.vill = [styr[0].x, styr[1].x]);
+    // Lutar de sig åt samma håll svänger båten ordentligt, ensam bara lite. Vid stränderna går den alltid mot bryggan.
+    const samma = a * b > 0 ? Math.sign(a) * Math.min(Math.abs(a), Math.abs(b)) : 0, plats = Math.max(0, Math.min(1, f / 0.14, (1 - f) / 0.24)) * B.bredd;
+    bat.lut += (klam(samma + B.ensam * (a + b - 2 * samma), -1, 1) * Math.min(1, (1 - f) * 8) - bat.lut) * Math.min(1, DT * 4);
+    const satt = this.hundar.map((h) => [h.x - q.x, h.z - q.z]);
+    bat.sida = klam(bat.sida + bat.lut * B.fart * DT, -plats, plats);
+    q.x = t.till[0] + (t.farja[0] - t.till[0]) * f + bat.sida;
     q.z = t.till[1] + (t.farja[1] - t.till[1]) * f;
     this.tungForm[n].form.setTranslation({ x: q.x, y: BATDACK - t.h / 2, z: q.z });
     this.hundar.forEach((h, i) => {
       // De sätter sig till rätta bredvid varandra och tittar framåt.
-      const x = q.x + (i ? 0.55 : -0.55), z = q.z + 0.1, mot = Math.PI - h.vinkel;
-      this.satt(h, i, h.x + (x - h.x) * mjukt, BATDACK, h.z + (z - h.z) * mjukt);
+      const [fx, fz] = satt[i], x = fx + ((i ? 0.55 : -0.55) + bat.vill[i] * 0.22 - fx) * mjukt, mot = Math.PI - h.vinkel, lutar = -bat.lut * B.luta;
+      this.satt(h, i, q.x + x, BATDACK + x * Math.sin(lutar), q.z + fz + (0.1 - fz) * mjukt);
+      h.lutar = lutar;
       h.vinkel += Math.atan2(Math.sin(mot), Math.cos(mot)) * mjukt;
       if (q.over < 1) return;
+      h.lutar = undefined;
       h.ombord = '';
       h.paMarken = true;
       this.inre[i].trygg = [h.x, 0, t.farja![1] - 3.6];

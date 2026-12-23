@@ -69,8 +69,8 @@ export function tradgardsmark(vy: Varldsvy, b: Bana, q: Block, i: number, { stor
     for (let k = 0; k < 4; k++) smatt(z, pa(angsblomma(0.22 + slump(n, k) * 0.25, f), x + (slump(k, n) - 0.5) * 1.5, q.topp + y, z + (slump(k, n + 9) - 0.5) * 1.3, [0, slump(n, k) * 6, 0]));
   }
   for (let n = 0; n < q.d * 0.7; n++) {
-    const z = z1 + 2 + slump(n, i + 40) * (q.d - 4), s = n % 2 ? 1 : -1, st = 0.07 + slump(n, i + 41) * 0.13, y = vax(0, z);
-    if (y !== null) smatt(z, pa(boll(st, n % 3 ? '#cfc6b4' : '#b3a894', 7), Math.sin(z * 0.2) * 0.7 + s * (1.45 + slump(n, 42) * 0.8), q.topp + y, z, [0, n, 0], [1.3, 0.6, 1]));
+    const z = z1 + 2 + slump(n, i + 40) * (q.d - 4), s = n % 2 ? 1 : -1, st = 0.07 + slump(n, i + 41) * 0.13, x = Math.sin(z * 0.2) * 0.7 + s * (1.45 + slump(n, 42) * 0.8), y = vax(x, z);
+    if (y !== null) smatt(z, pa(boll(st, n % 3 ? '#cfc6b4' : '#b3a894', 7), x, q.topp + y, z, [0, n, 0], [1.3, 0.6, 1]));
   }
   for (let n = 0; n < q.d / 5; n++) {
     const z = z1 + (n + 0.3 + slump(n, i + 50) * 0.4) * 5, s = n % 2 ? -1 : 1, x = s * (q.b / 2 - 0.1 + slump(n, 51) * 0.5);

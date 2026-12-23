@@ -52,6 +52,8 @@ export interface Tillagg {
 export interface Egna {
   skapa: (v: Varld, bygg: Byggare) => Tillagg;
   pussel: { id: string; z: number }[];
+  /** Platser där inget som rullar får lägga sig, som en platta: x, z och radie. */
+  fritt?: [x: number, z: number, r: number][];
 }
 
 /** En kropp i fysiken. Slås av och på med `form.setEnabled` och flyttas med `form.setTranslation`, som räknar från mitten. */

@@ -456,7 +456,7 @@ export class Hund {
     this.nos += ((this.nosar && fart < 0.1 && !ylar && b.paMarken ? 1 : 0) - this.nos) * Math.min(1, dt * 6);
     // Den som smyger går hopkrupen, med magen nära marken.
     this.smyger += ((b.smyg ?? 0) * 0.42 - this.smyger) * Math.min(1, dt * 7);
-    const { studs, strack } = this.ror.steg({ ligger: this.smyger, fart: b.ombord && b.ombord !== 'rullen' ? 0 : fart, vy: b.ombord ? 0 : b.vy, svang: this.svang, luft: iLuften, knuffar: b.knuffar, haller: !!b.fast, titta: ylar || d || this.nos > 0.2 ? null : titta, dricker, rygg: rull.rygg, skakar: rull.skakar, ylar, nosar: this.nos * (0.75 + Math.sin(t * 1.3 + this.sett) * 0.25), ...this.hallning }, dt);
+    const { studs, strack } = this.ror.steg({ ligger: this.smyger, fart: b.ombord && b.ombord !== 'rullen' ? 0 : fart, vy: b.ombord ? 0 : b.vy, svang: this.svang, luft: iLuften, knuffar: b.knuffar, haller: !!b.fast, titta: ylar || d || this.nos > 0.2 ? null : titta, dricker, rygg: rull.rygg, skakar: Math.max(rull.skakar, b.skakar ?? 0), ylar, nosar: this.nos * (0.75 + Math.sin(t * 1.3 + this.sett) * 0.25), ...this.hallning }, dt);
     f.g.position.set(L(a.x, b.x), y - this.sank + (b.paMarken ? studs : 0), L(a.z, b.z));
     f.g.rotation.set(0, nos, b.bubbla ? Math.sin(t * 2) * 0.3 : 0);
     if (this.rullTid < INST.handling.rullTid) {
@@ -467,6 +467,7 @@ export class Hund {
       f.g.position.y += (1 - Math.cos(rull.v)) * c - Math.sin(rull.v / 2) ** 2 * c * 0.12;
       f.g.rotation.z = rull.v + Math.sin(t * 9 + 0.6) * 0.16 * rull.rygg + Math.sin(t * 46) * 0.13 * rull.skakar;
     }
+    if (b.skakar) f.g.rotation.z += Math.sin(t * 46) * 0.13 * b.skakar;
     const klattrar = b.klattrar ? L(a.klattrar ?? b.klattrar, b.klattrar) : 0;
     if (b.snurr || klattrar) {
       // En volt runt kroppens mitt, eller nosen uppåt längs det den klättrar i.

@@ -8,7 +8,8 @@ import type { Varldsvy } from './varldsvy';
 const ANTAL = 26, FART = [1, 1.3], BREDVID = 0.36, SKALL = 7;
 /** Stigarna, från vänster till höger. Bara den som är närmast hundarna ritas. */
 const STIGAR: [number, number][][] = [
-  [[-15.6, -150.6], [-11, -149.2], [-6, -148.7], [-1.5, -149.6], [2.6, -148.6], [6.5, -147.6], [10.2, -149.2], [15.6, -149.6]],
+  // Mellan vattenskålen och dörren i det höga gräset.
+  [[-15.6, -97.2], [-10.5, -96.6], [-6, -95.4], [-1.5, -96.3], [2.6, -95.6], [6, -94.4], [10.2, -94.6], [15.6, -93.6]],
   // Förbi grodan, gungbrädan och tornet.
   [[-15.6, -317], [-11, -317.9], [-6.5, -318.2], [-3.2, -320.4], [0, -323.2], [3.4, -325.4], [7.5, -326], [11.5, -326.6], [15.6, -325.8]],
 ];
