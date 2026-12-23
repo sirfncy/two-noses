@@ -27,6 +27,8 @@ export class Stjarnsvans {
   tag: [number, number] = [0, 0];
   /** Sekunder sedan var och en hoppade. */
   hoppade: [number, number] = [9, 9];
+  /** Sekunder som var och en har styrt åt ett annat håll än dit svansen bär. */
+  private ifran: [number, number] = [0, 0];
   /** Hur långt de har flugit ihop, från 0 till 1, eller -1 när de står. */
   f = -1;
   klar = false;
@@ -51,6 +53,7 @@ export class Stjarnsvans {
     this.fran[i] = [h.x, h.y, h.z];
     this.tag[i] = DT;
     this.hoppade[i] = 9;
+    this.ifran[i] = 0;
     Object.assign(h, { ombord: this.s.id, vx: 0, vy: 0, vz: 0, fast: '', knuffar: false });
   }
   slapp(h: HundLage, i: H) {
@@ -74,7 +77,9 @@ export class Stjarnsvans {
     if (nasta) h.vinkel += vrid(h.vinkel, Math.atan2(nasta[0] - this.s.stopp[this.nu][0], nasta[2] - this.s.stopp[this.nu][2])) * Math.min(1, DT * 8);
     if (kom < 1) return;
     // Hoppet: knappen, eller på Liten tass spaken åt det hållet.
-    const dx = nasta ? nasta[0] - a[0] : 0, dz = nasta ? nasta[2] - a[2] : 0, l = Math.hypot(dx, dz) || 1, vill = s.hopp > 0 || (v.auto[i] && (s.x * dx + s.z * dz) / l > 0.4);
+    const dx = nasta ? nasta[0] - a[0] : 0, dz = nasta ? nasta[2] - a[2] : 0, l = Math.hypot(dx, dz) || 1, dit = (s.x * dx + s.z * dz) / l, vill = s.hopp > 0 || (v.auto[i] && dit > 0.4);
+    // Den som i stället går åt sidan eller tillbaka släpper, som när man går ifrån vad som helst.
+    this.ifran[i] = Math.hypot(s.x, s.z) > 0.5 && dit < 0.2 ? this.ifran[i] + DT : 0;
     if (vill && q >= 1) {
       this.hoppade[i] = 0;
       h.antalHopp++;
@@ -82,7 +87,7 @@ export class Stjarnsvans {
         this.f = 0;
         hand('rymd:svansen', h.x, h.y + 1, h.z);
       } else hand('rymd:rycker', h.x, h.y + 0.6, h.z, i);
-    } else if (s.formaga > 0 && this.tag[i] > 0.6 && q >= 1) this.slapp(h, i);
+    } else if (q >= 1 && ((s.formaga > 0 && this.tag[i] > 0.6) || this.ifran[i] > S.slapper)) this.slapp(h, i);
   }
   steg(v: Varld, hand: Byggare['hand'], framme: () => void) {
     this.doppfart += (-this.dopp * 14 - this.doppfart * 2.2) * DT;

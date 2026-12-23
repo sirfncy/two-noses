@@ -164,7 +164,7 @@ export function stjarnan(m: Man): Stjarnvyn {
   const upp = VEM.map((n) => new Uppstig(vy.rot, n)), barn = [0.5, 0.42].map((s, i) => { const b = new Stjarnbarn(s, 20 + i, true, true); vy.rot.add(b.g); return { b, p: V(), klar: false }; });
   vy.rot.add(slap.m, ...slingor.map((s) => s.m));
   const jamn = new Jamn(r, () => [q.x, q.y, q.z, q.vand, q.upp, q.phi]), andar = [V(), V()], mitten = [V(), V()], a = V(), b = V(), slapp = Array.from({ length: 22 }, V);
-  let ljus = q.vaken / 3, slok = 1 - q.vaken / 3, sett = q.vaken, langd = 0, forst = true, drag = 0, prick = -1, stracks = 0;
+  let ljus = q.vaken / 3, slok = 1 - q.vaken / 3, sett = q.vaken, langd = 0, forst = true, drag = 0, prick = -1, stracks = 0, vinks = 0, vantar = 0, iLuften = 0, gungar = 0;
   m.efter.push(({ hundar, kam }, t, dt) => {
     const [x0, y0, z0, vand0, uppat, phi] = jamn.lage(vy.andel), { lage, vaken, vackt, trumpen } = q, st = ut.styr, h = r.v.hundar;
     const x = st?.p[0] ?? x0, y = st?.p[1] ?? y0, z = st?.p[2] ?? z0, vand = st?.vand ?? vand0 * 0.62, nara = min(...h.map((n) => abs(n.z - z))), flyger = lage === 'flyger' || lage === 'satter';
@@ -196,7 +196,7 @@ export function stjarnan(m: Man): Stjarnvyn {
     const pigg = exp(-vackt * 3.4) * klam(vackt / 0.14), klar = vaken === 3, mutter = lage === 'ligger' ? klam(1 - trumpen / 1.1) : 0, gaspar = !klar && vaken > 0 && vackt > 0.5 && vackt < 1.7, sover = !vaken;
     ljus = mot(ljus, [0, 0.34, 0.66, 1][vaken], dt, 5);
     slok = mot(slok, [0.62, 0.42, 0.2, 0][vaken] * (1 - pigg), dt, 7);
-    const glad = lage === 'lyser' ? mjuk(q.t / 0.3) : 0, hog = flyger ? klam(abs(phi) / 0.8) : 0, humor: Humor = { slok: slok * (1 - mutter * 0.7), strack: (stracks = mot(stracks, max(pigg * 0.8, mutter * 0.9, glad * (0.5 + 0.5 * sin(q.t * 9)), hog * 0.5), dt, 13)), andas: sin(t * (sover ? 1 : klar ? 2.2 : 1.4)) + (gaspar ? 1.4 * sin(klam((vackt - 0.5) / 1.2) * PI) : 0), vinkar: klar ? (lage === 'lyser' || lage === 'vantar' ? 0.8 : 0.35 + 0.5 * hog) : 0, ...st?.humor };
+    const glad = lage === 'lyser' ? mjuk(q.t / 0.3) : 0, hog = flyger ? klam(abs(phi) / 0.8) : 0, humor: Humor = { slok: slok * (1 - mutter * 0.7), strack: (stracks = mot(stracks, max(pigg * 0.8, mutter * 0.9, glad * (0.5 + 0.5 * sin(q.t * 9)), hog * 0.5), dt, 13)), andas: sin(t * (sover ? 1 : klar ? 2.2 : 1.4)) + (gaspar ? 1.4 * sin(klam((vackt - 0.5) / 1.2) * PI) : 0), vinkar: (vinks = mot(vinks, klar ? (lage === 'lyser' || lage === 'vantar' ? 0.8 : 0.35 + 0.5 * hog) : 0, dt, 7)), ...st?.humor };
     kudde.ljus.value = min(1, ljus * (0.92 + 0.08 * sin(t * 2.3)) + pigg * 0.4);
     // På långt håll växer den fram ur mörkret.
     kudde.dis.value = lage === 'ligger' ? mjuk(klam((nara - 38) / 17)) : 0;
@@ -211,8 +211,11 @@ export function stjarnan(m: Man): Stjarnvyn {
     g.position.set(x, y, z);
     g.rotation.y = vand;
     g.scale.setScalar(max(0.001, (st?.skala ?? 1) * hel));
-    inre.position.y = -0.1 - slok * 0.12 - uppat * 0.36 + hopp + (lage === 'vantar' ? sin(t * 1.5) * 0.14 : 0);
-    inre.rotation.set(-uppat * 0.72 + (flyger ? 0.1 : 0), 0, sin(t * 34) * 0.045 * mutter + sin(q.t * 25) * 0.16 * skakar - phi * 0.32 + (klar ? sin(t * 1.6) * 0.06 : 0));
+    vantar = mot(vantar, +(lage === 'vantar'), dt, 2.5);
+    iLuften = mot(iLuften, +flyger, dt, 3);
+    gungar = mot(gungar, +klar, dt, 2.5);
+    inre.position.y = -0.1 - slok * 0.12 - uppat * 0.36 + hopp + sin(t * 1.5) * 0.14 * vantar;
+    inre.rotation.set(-uppat * 0.72 + 0.1 * iLuften, 0, sin(t * 34) * 0.045 * mutter + sin(q.t * 25) * 0.16 * skakar - phi * 0.32 + sin(t * 1.6) * 0.06 * gungar);
     glodu.value = (st ? 0.75 : ljus * ljus * 0.62) * (0.94 + 0.06 * sin(t * 2.3)) + pigg * 0.3;
     m.lampa.vid([x, y, z], (ljus * (klar ? 1 : 0.55) + pigg * 0.4) * hel);
     if (skakar > 0.3 && tick(t, dt)) for (let i = 0; i < 2; i++) { const n = slump(floor(t * 60), i) * 2 * PI; stoft.puff(a.set(x + cos(n) * 1.7, y + sin(n) * 1.5, z + 0.7), [cos(n) * 2.4, sin(n) * 1.5 + 0.4, 1.1], 0.26, 1.1, '#cfd2e3'); }

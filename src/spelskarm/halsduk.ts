@@ -23,7 +23,7 @@ const BLA = new THREE.Color('#2a62a8'), VIT = new THREE.Color('#fffaf0');
 const HALV = 1.25, RANDER = 5;
 
 /** Ett platt stickat band som läggs om i varje bild. Ränderna har skarpa kanter, för varje kant har två rader på samma plats. */
-class Tyg {
+export class Tyg {
   readonly g = new THREE.Group();
   readonly s: number[] = [];
   private geo = new THREE.BufferGeometry();
@@ -62,14 +62,14 @@ class Tyg {
   }
 }
 /** Tofsarna i änden. De hänger neråt från sitt fäste. */
-function tofsar(): G {
+export function tofsar(): G {
   return ihop(Array.from({ length: 6 }, (_, i) => {
     const x = (i - 2.5) * 0.062, l = 0.2 + slump(i, 3) * 0.05;
     return ror([[x, 0.03, 0], [x * 1.12, -l * 0.5, (slump(i, 5) - 0.5) * 0.05], [x * 1.3, -l, (slump(i, 6) - 0.5) * 0.09]], 0.026, i % 2 ? '#fffaf0' : '#2a62a8', 5, 6);
   }));
 }
 /** Halsduken runt halsen, två varv. Formen följer kroppens yta, precis som halsbandet. Ritas den bara till en del ser det ut som att den lindas på. */
-function krage(hund: Hund, nr: 0 | 1) {
+export function krage(hund: Pick<Hund, 'f'>, nr: 0 | 1) {
   const kropp = hund.f.kropp.children[0] as THREE.Mesh, { y, z, lutning } = HUNDAR[nr].figur.halsband, p = kropp.geometry.attributes.position, N = 36, axel = new V3(0, Math.cos(lutning), Math.sin(lutning)), fram = new V3(0, -axel.z, axel.y), ut = new Float32Array(N), q = new V3();
   for (let i = 0; i < p.count; i++) {
     q.set(p.getX(i), p.getY(i) - y, p.getZ(i) - z);
@@ -111,14 +111,14 @@ function krage(hund: Hund, nr: 0 | 1) {
 }
 
 /** Vägen av norrsken från toppen upp till månen. */
-class Manvag {
+export class Manvag {
   private m: THREE.Mesh;
   private u;
   private ljus: THREE.BufferAttribute;
   /** Hur långt ljuset har runnit, från 0 till 1. */
   private tand = 0;
   private readonly n = 80;
-  constructor(vy: Varldsvy, start: P3) {
+  constructor(vy: Pick<Varldsvy, 'rot'>, start: P3) {
     const { n } = this, T = 9, g = new THREE.BufferGeometry(), I: number[] = [], L: number[] = [], B: number[] = [], [f1, f2] = NORR[0], c = new V3(), d = new V3(), w = new V3();
     // Den svänger mjukt fram och tillbaka upp mot månen. Platsen räknas i vinklar från kameran på toppen, så att bandet alltid vänder bredsidan hit.
     const fran = new V3(start[0], start[1] + 6.4, start[2] + 24.5), hall = new V3();

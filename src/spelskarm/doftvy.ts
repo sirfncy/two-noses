@@ -240,10 +240,10 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
   const bla = new Ljusringar(8), gula = new Ljusringar(16, ['#e08a10', '#ffc94a', '#fffbe6']), bro = new Stjarnbro(48);
   vy.rot.add(bla.m, gula.m, bro.g);
   bro.g.visible = false;
-  const jamn = new Jamn(r, () => [...q.svavar]), a = V(), b = V(), c = V(), w = Q(), fran = tingen.map(() => ({ q: Q(), s: 1 })), nosar = [V(), V()], stad = V();
+  const jamn = new Jamn(r, () => [...q.svavar]), a = V(), b = V(), c = V(), w2 = V(), tryckt = V(1.35, 1.35, 1.35), w = Q(), fran = tingen.map(() => ({ q: Q(), s: 1 })), nosar = [V(), V()], stad = V();
   const farger = [BLATT, GULT] as const, tur = (n: number) => (n % 2 ? kada : echo), smuts = '#c9ccde';
   let forr = q.lage, sitt = 0, tass = 0, lockar = 0, klarTid = 0, lagt = q.lagd.map((n) => n >= 0), puls = 0, landat = false, lyft = 0, brolang = 0;
-  const knapphojd = [2.35, 2.35], tassvaxt = [0, 0], ylplats = [0, 1].map(() => Array.from({ length: 4 }, () => ({ x: 0, y: 0, z: 0, v: 0 })));
+  const nosande = [0, 0], knapphojd = [2.35, 2.35], tassvaxt = [0, 0], ylplats = [0, 1].map(() => Array.from({ length: 4 }, () => ({ x: 0, y: 0, z: 0, v: 0 })));
   /** Där saken sitter i kassen just nu. */
   const iKassen = (n: number) => {
     const k = sitterI[n];
@@ -285,7 +285,12 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
     } else stor.f.kropp.scale.y = 1;
     sitter(liten, sitt);
     tassPa(liten, stor, tass, lyft);
-    if (borjat && !klar && lage !== 'doft') for (const n of hundar) n.hallning = { ...n.hallning, nosar: 0 };
+    // De nosar på muggen i början och när locket har öppnats. Däremellan lyfter de nosen mjukt.
+    hundar.forEach((n, i) => {
+      const lugn = hypot(h[i].vx, h[i].vz) < 0.1 && h[i].paMarken;
+      nosande[i] = mot(nosande[i], lugn && (borjat ? lage === 'doft' && !klar : n.nosar) ? 1 : 0, dt, 6);
+      if (borjat) n.hallning = { ...n.hallning, nosar: nosande[i] * (0.75 + (lage === 'doft' ? 0.2 * sin(q.t * 1.3 + i * 2) * mjuk(q.t) : 0)) };
+    });
     if (sitt > 0.05) liten.hallning = { ...liten.hallning, titta: { sida: 0.55 * sitt, upp: -0.12 } };
     if (klarTid > 2.6) hundar.forEach((n, i) => { const e = h[i], v = atan2(-26 - e.x, -60) - e.vinkel; n.hallning = { ...n.hallning, titta: { sida: atan2(sin(v), cos(v)), upp: 0.32 } }; });
     // Platsen intill den stora andas mjukt tills någon ställer sig där.
@@ -339,8 +344,9 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
       const s = i ? 1 : -1, slappt = saker ? mjuk(q.lage === 'saker' && nr === 0 ? q.t / 1.2 : 1) : 0, v = t * 0.7 + i * PI;
       b.set(kassen.position.x + s * 1.35, kassen.position.y + 2.05 + 0.1 * sin(t * 2 + i), kassen.position.z + 0.1);
       // När sakerna läggs ut svävar de ovanför och tittar på, och följer den sak som är på väg.
-      if (klar) c.set(d.x + s * 4.7, 2.1 + 0.3 * sin(t * 1.6 + i * 2), d.z + 0.4);
-      else c.set(d.x + sin(v) * 3.9, 3.1 + 0.3 * sin(t * 1.2 + i * 2) + (lage === 'doft' ? 0.3 : 0), d.z - 1.6 + cos(v) * 1.1);
+      c.set(d.x + sin(v) * 3.9, 3.1 + 0.3 * sin(t * 1.2 + i * 2), d.z - 1.6 + cos(v) * 1.1);
+      // När visslingen svarar glider de ut åt var sin sida och ger plats.
+      if (klar) c.lerp(w2.set(d.x + s * 4.7, 2.1 + 0.3 * sin(t * 1.6 + i * 2), d.z + 0.4), mjuk(klarTid / 1.5));
       if (n.g.userData.ny !== true) n.g.position.copy(b), (n.g.userData.ny = true);
       n.g.position.lerp(b.lerp(c, slappt), lage === 'trost' ? 1 : min(1, dt * 4));
       n.g.rotation.set(0, klam(-n.g.position.x * 0.12, -0.6, 0.6), sin(t * 2 + i) * 0.13 - s * 0.1 * (1 - slappt));
@@ -413,6 +419,9 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
     muggring.rita(t, dt, { visa: lage === 'mugg', nara: true, fyllt: [+q.mugg[echo], +q.mugg[kada]] });
 
     // ---- Muggen ----
+    // Den trycks ihop i takt med ringarna. Takten växer fram och klingar av mjukt.
+    const hel = ut.mugg.parent!.scale;
+    hel.copy(tryckt.lerp(hel, 1 - Math.exp(-dt * 13)));
     const lyfter = q.mugg.filter(Boolean).length, oppen = lage === 'doft' ? 1 + 0.16 * Math.exp(-q.t * 4) * cos(q.t * 13) : lyfter ? 0.13 + 0.03 * sin(t * 17) : 0;
     lock.rotation.x = mot(lock.rotation.x, -1.95 * oppen, dt, lage === 'doft' ? 16 : 9);
     lu.value = mot(lu.value, lage === 'doft' ? 0.62 + 0.05 * sin(t * 2) + puls * 0.4 : saker ? 0.12 + antal * 0.035 : r.v.sakHittad ? 0.1 : 0.3 + 0.08 * sin(t * 2.2), dt, 3);
