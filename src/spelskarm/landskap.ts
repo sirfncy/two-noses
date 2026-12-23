@@ -72,4 +72,13 @@ export const LANDSKAP: Record<Bana['miljo'], Landskap> = {
       { farg: '#7fa9cf', z: -118, hojd: (x) => 4 + sin(x * 0.09 + 4) * 2.6 },
     ],
   },
+  rymd: {
+    dis: '#1b1a38', topp: '#0d0c20', glod: '#2f2d5c', luft: ['#c6cbff', '#5d5a88', 1.15], sol: ['#fff4d8', 2.1], moln: ['#252347', '#1d1b3c'],
+    horn: 'radial-gradient(90% 80% at 8% -12%, rgb(178 170 255 / 0.2), transparent 70%), radial-gradient(75% 85% at 50% 48%, transparent 62%, rgb(16 12 48 / 0.26))',
+    kullar: [
+      { farg: '#23213f', z: -124, hojd: (x) => 9 + sin(x * 0.045) * 4 + sin(x * 0.12 + 1) * 1.6 - 4 * Math.exp(-(((x + 45) / 15) ** 2)) },
+      { farg: '#2c2a4e', z: -121, hojd: (x) => 5.5 + sin(x * 0.06 + 2) * 2.6 + sin(x * 0.17) * 0.8 },
+      { farg: '#36345e', z: -118, hojd: (x) => 2.2 + sin(x * 0.08 + 4) * 1.4 },
+    ],
+  },
 };

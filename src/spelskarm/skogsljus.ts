@@ -155,13 +155,13 @@ void main(){float r=length(vP);if(r>1.)discard;float a=(pow(1.-r,2.2)+.35*pow(1.
 export function jamnkontur(tjock: number) {
   const k = kontur(0.05);
   return new THREE.ShaderMaterial({
-    side: THREE.BackSide, uniforms: k.uniforms, fragmentShader: k.fragmentShader,
-    vertexShader: `${BRUS}attribute vec3 kontur;varying float vD;
+    side: THREE.BackSide, uniforms: { ...k.uniforms, tjock: { value: tjock } }, fragmentShader: k.fragmentShader,
+    vertexShader: `${BRUS}uniform float tjock;attribute vec3 kontur;varying float vD;
 void main(){vec4 p=vec4(position,1.);vec3 n=kontur;
 #ifdef USE_INSTANCING
 p=instanceMatrix*p;n=normalize(mat3(instanceMatrix)*n);
 #endif
-p.xyz+=n*length((modelViewMatrix*p).xyz)*${tjock.toFixed(5)}*(.6+.8*n3(position*4.));
+p.xyz+=n*length((modelViewMatrix*p).xyz)*tjock*(.6+.8*n3(position*4.));
 vec4 mv=modelViewMatrix*p;vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
   });
 }
@@ -181,6 +181,8 @@ export class Klunga {
     this.m.castShadow = skugga;
     this.m.receiveShadow = true;
     this.m.frustumCulled = false;
+    // Färgerna ska finnas från början. Kommer de först när något syns måste grafikkortet göra om materialet mitt i spelet.
+    if (alla.some((q) => q.farg)) this.m.setColorAt(0, new THREE.Color());
     this.g.add(this.m);
     if (kant || linje) {
       const k = new THREE.InstancedMesh(form, linje ?? kontur(kant), alla.length);

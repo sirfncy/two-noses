@@ -35,7 +35,7 @@ import { grasmattan, tradgardsmark } from './tradgard';
 import { vallningen } from './vallvy';
 import { platta, vattning } from './vattning';
 import { gungbrada } from './vippvy';
-import { benform, BRUS, boll, cyl, dimma, farga, glsl, ihop, type Klipp, kontur, konturform, lada, malat, pa, piller, remsa, ring, ror, sak, slump, storblad, stra, tiden, vattenfarg, vinddrag } from './former';
+import { benform, BRUS, boll, cyl, dimma, farga, glsl, ihop, type Klipp, kontur, konturform, lada, malat, pa, piller, remsa, ring, ror, sak, slapp, slump, storblad, stra, tiden, vattenfarg, vinddrag } from './former';
 
 type G = THREE.BufferGeometry;
 const P = Math.PI, BIT = 40;
@@ -111,6 +111,7 @@ export class Varldsvy {
     this.bollar.frustumCulled = false;
     this.bollar.setColorAt(0, new THREE.Color('#fff'));
     this.rot.add(this.bollar);
+    this.sken = this.byggStrale();
   }
 
   /** Något faller i vattnet: en krona av vatten, droppar och ringar. */
@@ -775,7 +776,7 @@ gl_FragColor=vec4(f,1.);
         g.position.y = y + hopp * 0.9 + (this.v.sakHittad ? 0 : Math.max(0, Math.sin(t * 2.4)) * 0.16);
         g.rotation.set(this.v.sakHittad ? 0 : Math.max(0, Math.sin(t * 2.4)) * 0.07, vrid + Math.sin(t * 1.1) * 0.03 + hopp * 0.4, 0);
         // Den trycks ihop i takt med ringarna.
-        const visa = gladje > 0.7 && !this.v.klar, s = visa ? pulsen(t) * 0.09 : 0;
+        const visa = gladje > 0.7 && !this.v.klar && KAPITELVYER[this.v.bana.miljo]?.ylring?.(this.v) !== false, s = visa ? pulsen(t) * 0.09 : 0;
         g.scale.set(1.35 * (1 + s), 1.35 * (1 - s * 2.4), 1.35 * (1 + s));
         for (const r of ringar) {
           const antal = this.v.hundar[r.hund].antalFormaga;
@@ -827,11 +828,10 @@ gl_FragColor=vec4(f,1.);
   klunk = (_x: number, _y: number, _z: number) => {};
   /** En ljusstråle skjuter upp ur vattenskålen: hit är platsen sparad. */
   strale(x: number, y: number, z: number) {
-    this.sken ??= this.byggStrale();
     this.sken.g.position.set(x, y + 0.1, z);
     this.sken.t.value = 0;
   }
-  private sken: { g: THREE.Group; t: { value: number } } | null = null;
+  private sken: { g: THREE.Group; t: { value: number } };
   private byggStrale() {
     const t = { value: 9 }, g = new THREE.Group();
     // Tre smala, nästan vita slöjor i varandra. Lagret står i uv.x och höjden i uv.y.
@@ -907,6 +907,7 @@ gl_FragColor=vec4(f,a);
     vinddrag.value.set(0, 0, 0);
     glomKanal();
     this.scen.remove(this.rot);
-    this.rot.traverse((o) => o instanceof THREE.Mesh && o.geometry.dispose());
+    slapp(this.rot);
+    this.bitar.length = this.uppdatera.length = 0;
   }
 }

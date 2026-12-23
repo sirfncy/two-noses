@@ -54,7 +54,7 @@ export class Narflock {
   }
 }
 
-interface Klump { fran: THREE.Vector3; till: THREE.Vector3; hojd: number; tid: number; t: number; r: number; is: boolean; landar?: () => void }
+interface Klump { fran: THREE.Vector3; till: THREE.Vector3; hojd: number; tid: number; t: number; r: number; is: boolean; hel: boolean; landar?: () => void }
 /** Klumpar av snö och is som far i en båge från en plats till en annan. */
 export class Klumpar {
   private flock: Narflock;
@@ -67,10 +67,10 @@ export class Klumpar {
     for (let i = 0; i < n.count; i++) mork.clone().lerp(ljus, Math.max(0, Math.min(1, 0.45 + n.getY(i) * 0.6 - n.getX(i) * 0.25))).toArray(f, i * 3);
     this.isflock = new Narflock(vy, [{ g: bit.setAttribute('color', new THREE.BufferAttribute(f, 3)), kant: 0.035, material: isfarg }], 60);
   }
-  /** `vanta` är hur länge den ligger kvar innan den far iväg. */
-  kasta(fran: readonly [number, number, number], till: readonly [number, number, number], hojd: number, tid: number, r: number, vanta = 0, is = false, landar?: () => void) {
+  /** `vanta` är hur länge den ligger kvar innan den far iväg. En `hel` bit är lika stor från början, som när något går sönder. De andra växer fram. */
+  kasta(fran: readonly [number, number, number], till: readonly [number, number, number], hojd: number, tid: number, r: number, vanta = 0, is = false, landar?: () => void, hel = false) {
     if (this.alla.length > 150) this.alla.shift();
-    this.alla.push({ fran: new THREE.Vector3(...fran), till: new THREE.Vector3(...till), hojd, tid, t: -vanta, r, is, landar });
+    this.alla.push({ fran: new THREE.Vector3(...fran), till: new THREE.Vector3(...till), hojd, tid, t: -vanta, r, is, hel, landar });
   }
   rita(dt: number) {
     const o = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), axel = new THREE.Vector3(0.6, 0.3, 0.74).normalize();
@@ -83,7 +83,7 @@ export class Klumpar {
       if (f >= 1) return k.landar?.(), false;
       p.lerpVectors(k.fran, k.till, f).y += 4 * k.hojd * f * (1 - f);
       // De krymper in i snön där de landar.
-      const s = k.r * Math.min(1, f * 6 + 0.2) * Math.min(1, (1 - f) * 7);
+      const s = k.r * (k.hel ? 1 : Math.min(1, f * 6 + 0.2)) * Math.min(1, (1 - f) * 7);
       o.compose(p, q.setFromAxisAngle(axel, k.t * 7 + i), new THREE.Vector3(s * 1.1, s * 0.86, s));
       (k.is ? this.isflock : this.flock).lagg(p.z, o);
       return true;

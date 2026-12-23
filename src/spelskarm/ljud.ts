@@ -222,6 +222,7 @@ const BAKGRUND: Record<string, { namn: string; styrka: number; djur?: string; of
   fabrik: { namn: 'miljo-fabrik', styrka: 0.13 },
   vik: { namn: 'vagor', styrka: 0.17, djur: 'mas', ofta: 5 },
   fjall: { namn: 'miljo-vind', styrka: 0.13 },
+  rymd: { namn: 'miljo-vind', styrka: 0.1 },
 };
 let platsen: (typeof BAKGRUND)[string] | undefined, djurTid = 0;
 

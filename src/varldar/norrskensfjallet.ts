@@ -81,7 +81,7 @@ export const LYKTOR: P3[] = [[5.6, A, 1.4], [-9.4, A, -20.6], [-9.2, A, -66.4], 
 export const GRANAR: [...P3, number][] = [[-11.6, A, -2.6, 4.4], [12.3, A, -13.2, 3.6], [-12.2, A, -15.4, 5], [12.4, A, -49.4, 4.2], [-12.4, A, -47.6, 5.2], [-12.6, A, -68.6, 4.6], [11.8, T, -80.6, 4.4], [-12.4, T, -82.6, 5], [12.3, R3, -152.4, 3.8], [-12.2, R3, -160.6, 4.4], [-11.8, S, -259.6, 4.2], [11.9, S, -255.4, 3.6]];
 export const STENAR: [...P3, number][] = [[10.6, A, -3.4, 0.9], [-10.2, A, -13.6, 0.7], [-10.4, A, -39.4, 0.9], [11.6, A, -56.2 + 4, 0.8], [9.8, 0, -66.4, 0.9], [9.4, T, -89, 0.8], [-10.6, R3, -152, 0.9], [9.8, R3, -161.6, 0.8], [8.8, S, -260.4, 0.7]];
 /** Där iskroken och den lutande granen har sina rötter. De bär trissorna på väggen. */
-export const KROKAR = { rep2: [-1.9, -75.6], rep3: [10.1, -77.8] } as const;
+export const KROKAR = { rep2: [-1.9, -75.6], rep3: [13.3, -73.9] } as const;
 /** Lägerelden bredvid isen, där isbiten med guldbenet ska tina. */
 export const ELDEN: P3 = [-2.6, R2, -135.4];
 /** Den höga, spetsiga drivan längst bort på toppen, och åt vilket håll det som skymtar i den vetter. */
@@ -92,7 +92,7 @@ export const FJALL: Fjallplan = {
     { id: 'rep2', stolpe: [-6.4, A, -70.4], krok: [0.9, 13, -70.8], sving: { fran: [-3, A, -70.8], till: [6, 5.2, -70.8], nog: 0.47 }, hiss: { yta: NERFOR, x0: 6.3, x1: 12.6, vag: [[-2.9, 4.3, -70.8], [-0.4, 4.6, -70.8], [0.6, 6, -70.8], [0.9, 8.4, -70.8], [0.9, 10.9, -70.8]], till: [0.7, T, -74.4] } },
     { id: 'rep3', stolpe: [2.6, T, -75.4], krok: [8.2, 12.4, -71.6], sving: { fran: [5, T, -74], till: [10.1, 6.9, -74.2], nog: 0.3 }, ryck: { ytor: [{ yta: [-2.6, 14, -73.2, -67.5], hogst: 6.4 }, { yta: [8.6, 11.8, -75.6, -73], hogst: 7.6 }], till: [6.6, T, -75] } },
   ],
-  ras: [{ id: 'snobron', gran: [-6.5, A, -36.5], bro: flak(-8.4, -4.6, -27.6, -33.9, A, 4) }],
+  ras: [{ id: 'snobron', gran: [-7.8, A, -37.7], bro: flak(-8.4, -4.6, -27.6, -33.9, A, 4) }],
   snogubbe: { x: 8, y: A, z: -9, r: 1.15, tag: 3 },
   ripor: [[[-9.5, A, -9], [-10.5, A, -40], [-10, T, -79], [9.6, R2, -109.4], [-9.4, R3, -150], [5.4, R3, -183], [7, S, -260]], [[-4.6, TOPP, -574]]],
   kanor: [{ id: 'iskanan', vag: [[11.4, 6.3, -43.3], [12.5, 5.9, -41.4], [12, 5.1, -38.8], [9.4, 4.5, -36.7], [6.2, A, -36.2]], bredd: 0.35, r: 1.05, fart: 7 }],
@@ -123,7 +123,7 @@ export const FJALL: Fjallplan = {
   ],
   slade: SLADEN,
   // Granen vid snöbron, isbågens två ben och stammen som lutar ut över kanten.
-  hinder: [TOPPDRIVAN, { x: 0, y: A, z: -44.2, r: 0.35, h: 1.6 }, { x: -6.5, y: A, z: -36.5, r: 0.6, h: 3 }, { x: -3.3, y: A, z: -27, r: 0.55, h: 3 }, { x: 6.7, y: A, z: -27.6, r: 0.55, h: 3 },
+  hinder: [TOPPDRIVAN, { x: 0, y: A, z: -44.2, r: 0.35, h: 1.6 }, { x: -7.8, y: A, z: -37.7, r: 1.3, h: 3 }, { x: -3.3, y: A, z: -27, r: 0.55, h: 3 }, { x: 6.7, y: A, z: -27.6, r: 0.55, h: 3 },
     { x: KROKAR.rep2[0], y: T, z: KROKAR.rep2[1], r: 0.6, h: 3 }, { x: KROKAR.rep3[0], y: T, z: KROKAR.rep3[1], r: 0.35, h: 3 }, { x: -6.2, y: A, z: -24.6, r: 0.16, h: 1 }, { x: -6.4, y: A, z: -70.4, r: 0.16, h: 1 }, { x: 2.6, y: T, z: -75.4, r: 0.16, h: 1 }, { x: ELDEN[0], y: ELDEN[1], z: ELDEN[2], r: 0.55, h: 0.9 },
     ...LYKTOR.map(([x, y, z]) => ({ x, y, z, r: 0.16, h: 2.2 })), ...GRANAR.map(([x, y, z]) => ({ x, y, z, r: 0.45, h: 3 })), ...STENAR.map(([x, y, z, r]) => ({ x, y, z, r: r * 0.85, h: r * 1.1 }))],
   // Skaret mellan tunnlarna och norrskenet, där det blåser rakt emot.

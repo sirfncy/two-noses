@@ -178,13 +178,15 @@ export interface Moment {
 export interface Bana {
   id: string;
   /** Vad världen är målad som. */
-  miljo: 'tradgard' | 'aker' | 'skog' | 'hav' | 'fabrik' | 'fjall';
+  miljo: 'tradgard' | 'aker' | 'skog' | 'hav' | 'fabrik' | 'fjall' | 'rymd';
   namn: string;
   nr: string;
   /** Kapitlet efter det här. Skylten landar i slutet av resan dit. */
   nasta?: { nr: string; namn: string };
   start: [number, number, number];
   bredd: number;
+  /** Hur höga hoppen är och hur länge de varar, räknat i vanliga hopp. På månen är båda större. */
+  tyngd?: { hojd: number; tid: number };
   zMin: number;
   zMax: number;
   scener: string[];
@@ -208,7 +210,7 @@ export interface Bana {
   skalar: Skal[];
   hyss: Hyss[];
   /** Den hittade saken i slutet, där hundarna ylar ihop. */
-  sak?: { x: number; z: number; /** Så högt ligger marken där. */ y?: number; typ?: 'stovel' | 'mossa' | 'paraply' | 'kasse' | 'halsduk' };
+  sak?: { x: number; z: number; /** Så högt ligger marken där. */ y?: number; typ?: 'stovel' | 'mossa' | 'paraply' | 'kasse' | 'halsduk' | 'termos' };
   /** Planket där världen tar slut. */
   staket?: number;
   gard?: Gard;

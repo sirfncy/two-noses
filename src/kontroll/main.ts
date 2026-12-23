@@ -100,7 +100,7 @@ function borja() {
   /** Släpper spak och knappar, så att hunden inte springer vidare när kontrollen försvinner. */
   function slapp() {
     platta = null;
-    Object.assign(klient.styr, { x: 0, z: 0, haller: false });
+    Object.assign(klient.styr, { x: 0, z: 0, haller: false, hallerHopp: false });
     klient.skicka();
   }
   function nivaval(valt: (n: Niva) => void) {

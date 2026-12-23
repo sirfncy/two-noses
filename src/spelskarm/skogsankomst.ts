@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import { vrid } from '../regler/maskiner';
 import type { HundLage, Varld } from '../regler/varld';
-import { farga, ihop, kantad, malat, ror, sak, slump, svarv, utanSkugga } from './former';
+import { farga, ihop, kantad, malat, ror, sak, slapp, slump, svarv, utanSkugga } from './former';
 import { akning, blanda, klam, mjuk, type Nyckel, type P3 } from './kameravag';
 import { spela } from './inspelat';
 import { ljud, tonen } from './ljud';
@@ -152,7 +152,7 @@ export class Skogsankomst implements Framkomst {
   stang() {
     this.v.hundar.forEach((h, i) => Object.assign(h, { smyg: undefined }, this.start[i]));
     skenet.get(this.vy)?.bort(this.kallor);
-    for (const g of [this.g, this.stora.g, this.sma.g]) (g.removeFromParent(), g.traverse((o) => o instanceof THREE.Mesh && o.geometry.dispose()));
+    for (const g of [this.g, this.stora.g, this.sma.g]) (g.removeFromParent(), slapp(g));
     Object.assign(ljusfront, { z: -1e9, skumt: 0 });
     this.vy.film = false;
   }

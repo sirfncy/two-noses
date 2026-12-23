@@ -1,0 +1,236 @@
+import * as THREE from 'three';
+import type { Bana, Block } from '../regler/bana';
+import type { Rymd } from '../regler/rymd';
+import type { Varld } from '../regler/varld';
+import { INST } from '../installningar';
+import { KLIPPAN, KRATERN, MELLAN, RAKET, RINGEN } from '../varldar/manen';
+import { ihop, kantad, pa, sak, slump } from './former';
+import { doften, type Doftvyn } from './doftvy';
+import type { Bilden, Kapitelvy } from './kapitelvy';
+import { LANDSKAP } from './landskap';
+import { blaset, bollen, flaggan, osten, varelserna } from './manliv';
+import { manfarg, Manmark, type Krater } from './manmark';
+import { nat, smalt, type Falt } from './mjuk';
+import { bron, ljusstenarna, tefatet } from './overfart';
+import { planeten } from './planetvy';
+import { Raket } from './raket';
+import { Gnistor, klam, Lampa, malad, manssten, manton, mellan, mjuk, mot, utanFot, type Man } from './rymdform';
+import { Jorden, stjarnor, stjarnstraket } from './rymdhimmel';
+import { flykten, manstass, rymdljud, snark } from './rymdljud';
+import { stjarnan } from './stjarnvy';
+import { Avtryck, Stoft } from './stoft';
+import { skallringarna, stenarna, stjarnbarnen, svansarna } from './svavvy';
+import type { Pensel, Varldsvy } from './varldsvy';
+
+/** Kapitel 7 i bild: marken, himlen och allt som svävar. Varje pussel ritas i en egen fil, och den här håller ihop dem. */
+type G = THREE.BufferGeometry;
+const { sin, cos, abs, max, min, hypot, atan2, sqrt } = Math;
+
+/** Kratrarna som bara syns: den stora runt stjärnan, den låga på den mörka sidan och små som hundarna springer genom. */
+const KRATRAR: Krater[] = [
+  { x: KRATERN.x, z: KRATERN.z, r: KRATERN.r + 0.25, djup: 0, kant: 3.6, oppning: KRATERN.oppning },
+  { x: RINGEN.x, z: RINGEN.z, r: 12.6, djup: 0, kant: 1.5, oppning: 0.95 },
+  ...([
+    [7.4, -4.4, 2.6], [-11.6, 3.4, 2.4], [-5.2, -21, 1.9], [9.8, -36.4, 2.6], [-9.8, -34.6, 2],
+    [-7.6, -51, 2.4], [8.6, -65.8, 2.7], [-6.4, -67.2, 1.8],
+    [-7.4, -109.6, 2], [6.6, -115.8, 2.3], [-7.8, -146.4, 3], [8.4, -140, 2.5], [9.6, -150.2, 2],
+    [7.4, -224.4, 2.1], [-6.2, -226.6, 2.3], [-9.6, -267, 2.2], [9.4, -269.4, 2.8],
+    [-6.4, -411.6, 2.1], [7.2, -412.6, 2.5],
+  ] as [number, number, number][]).map(([x, z, r]) => ({ x, z, r, djup: 0.16 + r * 0.09, kant: 0.1 + r * 0.05 })),
+];
+
+/** En ö som svävar: platt ovanpå och rundad under, som en gammal tand. */
+function svavo(r: number, djup: number, nr: number): G {
+  const falt: Falt = (x, y, z) => {
+    const a = hypot(x, z), v = atan2(z, x), R = r * (1 + 0.035 * sin(v * 3 + nr) + 0.025 * sin(v * 5 + nr * 2)), f = klam(-y / djup), smal = R * (1 - f ** 1.7) + 0.12 * sin(v * 4 + y * 3 + nr) * f;
+    return max(a - smal, y + 0.02 * (1 - klam(a / R)), -y - djup) + 0.14 * (1 - klam(abs(y) / 0.2)) * mjuk((a / R - 0.88) / 0.12);
+  };
+  return malad(nat(falt, [[-r - 0.4, -djup - 0.3, -r - 0.4], [r + 0.4, 0.3, r + 0.4]], 0.15), (x, y, z) => manton(y > -0.14 ? (hypot(x, z) > r * 0.86 ? -0.5 : 0.12) : 0.45 - (y / djup) * 1.5, x, y, z, new THREE.Color()));
+}
+/** En brant, knölig kulle med en krater högst upp. Knölarna växer ihop med den, så att inget är rakt. */
+function kulle(r: number, h: number, nr: number): G {
+  const knolar = Array.from({ length: 9 }, (_, i) => { const a = i * 2.4 + nr, f = 0.28 + slump(i, nr) * 0.62; return [cos(a) * r * (0.98 + f * 0.24), -h * f, sin(a) * r * (0.98 + f * 0.24), r * (0.2 + slump(i, nr + 3) * 0.2)] as const; });
+  const falt: Falt = (x, y, z) => {
+    const a = hypot(x, z), v = atan2(z, x), f = klam(-y / h), R = r * (1.02 + 0.1 * sin(f * 5.5 + nr) * f + 0.5 * f ** 2.6) + 0.12 * sin(v * 3 + nr + y * 0.5) * f;
+    // Överkanten är rund, och mitten sjunker in en aning.
+    const over = max(0, y + 0.42);
+    let d = max(a - R + 0.42 - sqrt(max(0, 0.1764 - over * over)), y - 0.06 * mjuk((a / r - 0.5) / 0.2) + 0.05);
+    for (const [kx, ky, kz, kr] of knolar) d = smalt(d, hypot(x - kx, y - ky, z - kz) - kr, 0.7);
+    return max(d, -y - h - 0.4);
+  };
+  return utanFot(malad(nat(falt, [[-r * 1.75, -h - 0.6, -r * 1.75], [r * 1.75, 0.4, r * 1.75]], 0.15), (x, y, z) => { const a = hypot(x, z) / r; return manton(y > -0.2 ? (a > 0.66 ? -0.6 : 1.1) : -0.1 - (y / h) * 1.05, x, y, z, new THREE.Color()); }), -h + 0.1, -h + 1.5);
+}
+
+const vyer = new WeakMap<Varldsvy, Man>(), dofter = new WeakMap<Varldsvy, Doftvyn>(), avtryck = new WeakMap<Varldsvy, Avtryck>(), raketer = new WeakMap<Varldsvy, Raket>(), steg = new WeakMap<Varldsvy, number>(), flyter = new WeakMap<Varldsvy, [number, number]>();
+/** Muggen i den värld som byggdes senast. Den hämtas av `sak`, strax efter att marken är klar. */
+let muggen: THREE.Object3D;
+export const manen = (vy: Varldsvy) => vyer.get(vy)!;
+/** Raketen i kapitlet, som scenen före landar med. */
+export const raketen = (vy: Varldsvy) => raketer.get(vy)!;
+
+function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
+  const r = vy.v.egna as Rymd, mark = new Manmark(b, KRATRAR), m: Man = { vy, r, mark, gnistor: new Gnistor(), stoft: new Stoft(), lampa: new Lampa(), efter: [] };
+  vyer.set(vy, m);
+  for (const { g, z, d } of mark.bygg()) {
+    const yta = new THREE.Mesh(g, manfarg);
+    yta.receiveShadow = true;
+    vy.rot.add(yta);
+    vy.bitar.push({ g: yta, z, d });
+  }
+  const topp = (z: number) => b.block.find((q) => q.typ === 'mark' && abs(z - q.z) < q.d / 2)?.topp ?? 0;
+  vy.sank = (i) => { const h = vy.v.hundar[i]; return h.ombord ? 0 : -mark.under(h.x, h.z) * klam(1 - (h.y - topp(h.z)) / 1.6); };
+  // Himlen: stjärnstråket längst bort, stjärnorna och jorden till vänster.
+  // Jorden hänger bakom alla kullar, i en svacka mellan dem.
+  const jord = new Jorden(8.9);
+  jord.g.position.set(-54, 12.5, -150);
+  vy.fjarran.add(stjarnstraket(166), stjarnor(900, 164, true), jord.g);
+  stenarna(m);
+  skallringarna(m);
+  stjarnbarnen(m);
+  svansarna(m);
+  varelserna(m, pensel);
+  blaset(m, pensel);
+  osten(m);
+  bollen(m);
+  flaggan(m);
+  bron(m);
+  tefatet(m);
+  ljusstenarna(m);
+  const planet = planeten(m), doft = doften(m, stjarnan(m), jord);
+  dofter.set(vy, doft);
+  muggen = doft.mugg;
+  vy.egenplats = (vad, n) => {
+    if (vad === 'ben') return n === r.d.hangben.nr ? r.hangbenet() : planet.ben();
+    const q = b.godis[n];
+    return [q.x, q.y, q.z];
+  };
+  // Raketen som de kom med står kvar, med luckan öppen och ljuset tänt.
+  const raket = new Raket();
+  raketer.set(vy, raket);
+  raket.g.rotation.y = RAKET.vinkel;
+  raket.rita(0, { oppen: 1 });
+  vy.lagg(raket.g, RAKET.x, 0, RAKET.z);
+  const spar = new Avtryck(mark, m.stoft);
+  avtryck.set(vy, spar);
+  // Det som i andra kapitel är små bollar som faller är här stoft och glitter som svävar iväg.
+  vy.puff = (x, y, z, farg, n = 8, kraft = 3) => {
+    const f = new THREE.Color(farg);
+    if (min(f.r, f.g, f.b) > 0.6) for (let i = 0; i < min(n, 9); i++) m.stoft.puff(new THREE.Vector3(x, y, z), [sin(i * 2.4) * kraft * 0.4, kraft * (0.1 + slump(i, n) * 0.25), cos(i * 2.4) * kraft * 0.4], 0.2 + slump(i, 4) * 0.14, 0.9, '#e6e9f6');
+    else m.gnistor.skur([x, y, z], n * 2, kraft * 0.8, 0.34, f, 1.3);
+  };
+  vy.rot.add(spar.m, m.gnistor.m, m.stoft.m, m.lampa.m);
+}
+
+function block(vy: Varldsvy, q: Block, _nr: number, _pensel: Pensel) {
+  if (q.typ !== 'hylla') return true;
+  if (q.z === MELLAN.z) {
+    const smasten = Array.from({ length: 6 }, (_, i) => { const a = i * 1.05 + 0.5, r = MELLAN.r * (0.9 + slump(i, 3) * 0.6); return kantad(pa(manssten(0.16 + slump(i, 5) * 0.22, i + 20, { grovt: 0.14 }), cos(a) * r, -1.7 - slump(i, 4) * 1.5, sin(a) * r)); });
+    vy.lagg(sak(ihop([kantad(svavo(MELLAN.r + 0.08, 2.7, 2)), ...smasten]), 0.055), q.x, q.topp, q.z);
+  } else vy.lagg(sak(kulle(q.b / 2, q.topp - KLIPPAN.topp, q.x), 0.055), q.x, q.topp, q.z);
+  return true;
+}
+
+/** Bilden ligger lägre än vanligt, så att himlen syns och höjden på hoppen märks. */
+type Lage = NonNullable<ReturnType<NonNullable<Kapitelvy['kamera']>>>;
+/** Vad kameran ska titta på just nu, med ett namn på läget. */
+function utsikten(v: Varld): [vad: string, lage: Lage] {
+  const r = v.egna as Rymd, { planet: p } = r;
+  // På planeten syns den rakt från sidan, med båda hundarna i bild.
+  if (p.pa.some(Boolean) || p.sprang.some(Boolean)) return [p.pussel === 0 ? 'planet' : 'planet2', { x: p.x, y: p.pussel === 0 ? 1.5 : 2, z: p.z, bort: 5.4, hojd: 0.13, titt: p.pussel === 0 ? 0.3 : 0.8 }];
+  const { stjarnan: q } = r, k = q.d.krater, [a, b] = v.hundar, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+  // Trillar någon ner i en krater lutar sig kameran fram och tittar efter den.
+  const nere = v.hundar.find((h) => !h.ombord && h.y < -0.6);
+  if (nere) { const f = klam((-0.6 - nere.y) / 2); return ['nere', { y: -1.5 * f, z: mellan(mz, nere.z, 0.5) + 1.5 * f, bort: 2 + f, hojd: mellan(0.44, 0.75, f), titt: mellan(1.9, 0.6, f) }]; }
+  // I kratern syns hela stjärnan och stenen högt över den.
+  if (q.lage !== 'klar' && q.lage !== 'flyger' && q.lage !== 'satter' && min(hypot(a.x - k.x, a.z - k.z), hypot(b.x - k.x, b.z - k.z)) < k.r + 0.5) return ['krater', { x: mx * 0.5, y: 0, z: max(k.z + 3, min(k.z + 6.5, mz)), bort: 4.6, hojd: 0.5, titt: 2.5 }];
+  // Under resan genom rymden syns stjärnan, hundarna under den och bergen långt där nere.
+  if (q.lage === 'flyger' || q.lage === 'satter') return ['flykten', { x: q.x * 0.9, y: max(0, q.y - 3.9), z: q.z + 0.6, bort: 5, hojd: 0.3, titt: 1.5 }];
+  // Den lugna stunden ses på nära håll. Sedan syns hela ringen, och till sist himlen med jorden.
+  const { doften: { lage } } = r, stor = v.hundar[r.kada], liten = v.hundar[r.echo];
+  if (v.klar) return ['himlen', { x: -1.4, y: 0, z: RINGEN.z + 0.6, bort: 3, hojd: 0.3, titt: 3 }];
+  if (lage === 'tyst' || lage === 'ledsen' || lage === 'trost') return ['lugnt', { x: mellan(stor.x, liten.x, 0.42), y: 0, z: mellan(stor.z, max(stor.z - 4, liten.z), 0.3) - 0.4, bort: -4.6, hojd: 0.3, titt: 0.1 }];
+  if (lage === 'saker' || lage === 'mugg') return ['ringen', { x: 0.6, y: 0, z: RINGEN.z + 1.3, bort: -0.5, hojd: 0.5, titt: 0.6 }];
+  if (lage === 'doft') return ['doften', { x: 0, y: 0, z: RINGEN.z + 1.2, bort: -1.6, hojd: 0.33, titt: 1.7 }];
+  return ['', { bort: 2, hojd: 0.44, titt: 1.9 }];
+}
+/** Byter kameran läge glider den dit i stället för att rycka till. */
+const kameror = new WeakMap<Varld, { vad: string; fran: Required<Lage>; nu: Required<Lage>; sen: number }>();
+function kamera(v: Varld): Lage {
+  const [vad, mal] = utsikten(v), { antal } = v.egna as Rymd, [a, b] = v.hundar;
+  const hel = { x: (a.x + b.x) * 0.4, y: max(0, min(a.y, b.y)), z: (a.z + b.z) / 2, bort: 0, hojd: 0.68, titt: 0, ...mal }, q = kameror.get(v) ?? { vad, fran: hel, nu: hel, sen: -1e3 };
+  if (q.vad !== vad) Object.assign(q, { vad, fran: q.nu, sen: antal });
+  const f = mjuk((antal - q.sen) / 48), ut = (n: keyof Lage) => mellan(q.fran[n], hel[n], f);
+  q.nu = f < 1 ? { x: ut('x'), y: ut('y'), z: ut('z'), bort: ut('bort'), hojd: ut('hojd'), titt: ut('titt') } : hel;
+  kameror.set(v, q);
+  return f < 1 ? q.nu : mal;
+}
+/** Musiken hörs knappt när ingen har svarat. Den växer med varje sak och slår ut när visslingen kommer. */
+function musik(v: Varld): number {
+  const { doften: q } = v.egna as Rymd;
+  if (v.klar || q.lage === 'fore') return 1;
+  return { tyst: mellan(1, INST.rymd.doft.tystMusik, mjuk(q.t / 1.3)), ledsen: INST.rymd.doft.tystMusik, trost: 0.14, saker: 0.2 + q.nr * 0.05, mugg: 0.5, doft: 0.6 }[q.lage];
+}
+
+const VARMSOL = new THREE.Color('#ffc98a'), VARMLUFT = new THREE.Color('#ffdcb8');
+/** På månens mörka sida är himlen svagare, och när det doftar hemma blir ljuset varmt. Solen får aldrig bli mycket svagare, för då läggs skuggans penselstreck överallt. */
+function ljuset(vy: Varldsvy, { sol, luft }: Bilden) {
+  const { luft: [upp, , styrka], sol: [farg, sken] } = LANDSKAP.rymd, { varme } = dofter.get(vy)!, z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, morkt = mjuk((-404 - z) / 36);
+  sol.intensity = sken * (1 - 0.08 * morkt) * (1 + 0.36 * varme);
+  sol.color.set(farg).lerp(VARMSOL, varme * 0.6);
+  luft.intensity = styrka * (1 - 0.42 * morkt) * (1 + 0.4 * varme);
+  luft.color.set(upp).lerp(VARMLUFT, varme * 0.5);
+}
+function rita(vy: Varldsvy, bild: Bilden, t: number, dt: number) {
+  const m = manen(vy);
+  ljuset(vy, bild);
+  // Månen har inga moln.
+  vy.fjarran.children.at(-1)!.visible = false;
+  const flyt = flyter.get(vy) ?? [0, 0];
+  flyter.set(vy, flyt);
+  // Den som flyger med svansen i bandet av ljus sträcker ut benen, med rumpan före.
+  bild.hundar.forEach((h, i) => {
+    const l = m.r.v.hundar[i], hanger = l.ombord === 'stjarna';
+    h.hallning = l.ombord === m.r.bro.d.id ? { luft: true, vy: 2.4 } : hanger ? { luft: true, vy: 0.4 } : {};
+    // Den som simmar i luften eller hänger under stjärnan trampar med tassarna.
+    if (hanger || m.r.simmar[i as 0 | 1]) for (const { m: ben, fram, sida } of h.f.ben) ben.rotation.x = sin(t * (hanger ? 6.5 : 15) + (sida * fram > 0 ? 0 : Math.PI) + i) * (hanger ? 0.5 : 0.85) - fram * 0.25;
+    // Öronen och svansen flyter efter. De lyfter sakta i luften och sjunker först en stund efter landningen.
+    const iLuften = hanger || !l.paMarken, n = (flyt[i] = mot(flyt[i], iLuften ? 1 : 0, dt, iLuften ? 3.4 : 1.7)), mycket = m.r.v.typer[i].storlek === 'liten' ? n : n * 0.6;
+    for (const { m: ora, sida } of h.f.oron) (ora.rotation.z += sida * mycket * (0.6 + 0.2 * sin(t * 2.7 + i * 2 + sida))), (ora.rotation.x += mycket * 0.2 * sin(t * 2.1 + i + sida * 0.8));
+    h.f.svans.rotation.y = mellan(h.f.svans.rotation.y, sin(t * 2.6 + i * 2) * 0.6, n * 0.7);
+    h.f.svans.rotation.x += n * 0.24 * sin(t * 1.9 + i);
+  });
+  // Skallet syns som en ring i luften, så den vanliga vågen på marken behövs inte. Över en krater finns ingen mark för någon av dem.
+  bild.hundar.forEach((h, i) => { if (i === m.r.echo || m.r.planet.pa[i] || vy.v.hundar[i].ombord) h.ring.g.visible = false; if (m.r.planet.sprang[i]) h.m.visible = false; });
+  // Över en krater ligger ringen under hunden på kraterns botten.
+  bild.hundar.forEach((h, i) => {
+    const { x, z } = h.f.g.position, y = m.r.v.hundar[i].ombord || m.r.v.under(i as 0 | 1) !== null ? null : m.mark.botten(x, z);
+    if (y !== null) h.m.position.y = y + 0.12;
+    else if (m.r.v.hundar[i].y < -0.3) h.m.visible = false;
+  });
+  // Tiden i reglerna. Den står stilla i paus, och då ska inget nytt låta.
+  const { v, stjarnan: q, antal } = m.r, tid = klam((antal - (steg.get(vy) ?? antal)) * INST.steg, 0, 0.1);
+  if (!steg.has(vy)) bild.hundar.forEach((h, i) => (h.tass = (styrka) => manstass(v.typer[i].storlek === 'liten', styrka)));
+  steg.set(vy, antal);
+  if (q.lage === 'flyger' && tid) flykten(tid, q.phi, q.om);
+  snark(tid, q.lage === 'ligger' && !q.vaken ? klam(1.4 - hypot(q.x - v.hundar[0].x, q.z - v.hundar[0].z) / 24) : 0);
+  avtryck.get(vy)!.rita(bild, dt, (i) => { const h = v.hundar[i]; return h.paMarken && !h.ombord && !m.r.planet.pa[i] && h.y < (h.z < KLIPPAN.z && h.z > KLIPPAN.slut ? KLIPPAN.topp : 0) + 0.07; }, (i) => v.typer[i].storlek === 'stor', (i) => hypot(v.hundar[i].vx, v.hundar[i].vz));
+  for (const f of m.efter) f(bild, t, dt);
+  m.stoft.steg(dt);
+  m.lampa.klart(dt);
+  m.gnistor.klart(dt);
+}
+
+/** Allt som händer hörs på månens sätt, och det tunga känns i bilden. */
+const handelse: NonNullable<Kapitelvy['handelse']> = (vy, h, liten) => {
+  const { hundar: [a, b] } = vy.varld!.v;
+  if (h.typ === 'rymd:stiger') vy.stot(0.9);
+  if (h.typ === 'rymd:landar') vy.stot(0.25);
+  return rymdljud(h, liten, (h.x - (a.x + b.x) / 2) / 12);
+};
+
+export const manvyn: Kapitelvy = {
+  egenLuft: true, slutEfter: 8.4, bygg, block, kamera, rita, musik, handelse,
+  sak: () => ({ form: muggen, vrid: 0.5 }),
+  ylring: (v) => ['fore', 'doft'].includes((v.egna as Rymd).doften.lage),
+};
+

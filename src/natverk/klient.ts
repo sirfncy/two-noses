@@ -17,7 +17,7 @@ export type KlientLage =
 /** Telefonens ände av nätet. Ansluter igen av sig själv tills det går. */
 export class Klient {
   /** Spakens och knapparnas hela läge just nu. */
-  readonly styr = { x: 0, z: 0, hopp: 0, formaga: 0, haller: false };
+  readonly styr = { x: 0, z: 0, hopp: 0, formaga: 0, haller: false, hallerHopp: false };
   private session = slumpkod(6);
   private nr = 0;
   private svarstid = 0;
@@ -105,7 +105,7 @@ export class Klient {
   valj(hund: HundNr, niva: Niva) {
     this.session = slumpkod(6);
     this.nr = 0;
-    Object.assign(this.styr, { x: 0, z: 0, hopp: 0, formaga: 0, haller: false });
+    Object.assign(this.styr, { x: 0, z: 0, hopp: 0, formaga: 0, haller: false, hallerHopp: false });
     this.sakert({ t: 'val', hund, niva, session: this.session });
   }
 
@@ -118,7 +118,7 @@ export class Klient {
   skicka() {
     if (!this.lank) return;
     const s = this.styr;
-    const p: StyrPaket = [this.session, ++this.nr, +s.x.toFixed(3), +s.z.toFixed(3), s.hopp, s.formaga, s.haller ? 1 : 0, Math.round(this.svarstid)];
+    const p: StyrPaket = [this.session, ++this.nr, +s.x.toFixed(3), +s.z.toFixed(3), s.hopp, s.formaga, (s.haller ? 1 : 0) + (s.hallerHopp ? 2 : 0), Math.round(this.svarstid)];
     this.lank.snabbt(p);
   }
 
