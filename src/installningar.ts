@@ -142,6 +142,20 @@ export const INST = {
       fonster: [0.3, 0.16], nos: 1.32, efter: 4, hojd: 2.6, fjader: [0.9, 2.5], litet: 2.1, stort: 8.5, storfart: 8, slir: 9,
       vikt: 0.55, platta: 1.3, pall: 1.85, kommer: 1.95, ut: 2.7, falls: 1, ramlar: 0.85, lossnar: 1.27, glider: 2.3, stannar: 2.7, ligger: -1.3, djupt: -11, virvel: 2.4, om: 16,
     },
+    /**
+     * Stenregnet till fots. `tak` är lockets radie, `hojd` hur högt det sitter, `fart` hur fort Kåda går med det, `lyft` hur länge han lyfter det, `nar` hur nära han måste stå och `ligger` lockets kropp på marken (radien och höjden).
+     * `takt` är sekunderna mellan slagen vid varje unge och `forst` före det första. Så många sekunder före slaget syns stenarna (`syns`), den som siktar på en hund (`siktar`) och datorns Kåda håller emot (`dator`). Efter två missar i rad blir allt `snall` gånger lugnare.
+     * `nere` är hur länge Kåda är nedtryckt. `kast` är bågen som den som blir träffad far i, och hur länge den sitter på baken.
+     * Jättestenen: radien, hur högt den studsar, tiden för varje del av vägen, hur nära Kåda måste stå (`fangar`), hur långt bort den som står utanför far iväg (`vid`), var Echo ställer sig (`sta`) och hur fel han får sikta (`bred`).
+     */
+    regn: {
+      tak: 1.94, hojd: 2.02, fart: 3.5, lyft: 1, nar: 2.4, ligger: [1.3, 0.28], studs: 5.4,
+      takt: [4.2, 3.9, 3.6], forst: 2.6, syns: 2.1, siktar: 1.2, dator: 0.5, snall: 1.2, antal: 5, r: 1.2, sikte: 1.15, nere: 1.2,
+      unge: { nar: 1.35, tag: 0.26, hopp: 0.45, lamnar: 1.4, flyr: 0.9, hem: 3.4 },
+      kast: { tid: 1.15, hojd: 1.9, langd: 4.4, satt: 0.8 },
+      jatte: { r: 2, hojd: 7.4, faller: 3.1, marginal: 1.7, upp: 0.7, hanger: 1.3, ner: 0.85, mot: 0.5, ater: 2.05, bage: 3.4, lagt: 1.4, litet: 1.1, fangar: 1.25, vid: 2.9, sta: 3.1, bred: 2.4 },
+      klyvs: 1.5,
+    },
     /** Bron av skall: hur länge Kåda flyger och hur högt. */
     bro: { tid: 1.9, hojd: 1.9 },
     /** Den som missar singlar ner, landar mjukt och bärs upp igen av en virvel av stoft. */

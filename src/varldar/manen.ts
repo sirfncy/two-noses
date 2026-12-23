@@ -35,6 +35,15 @@ export const DALEN: Daldata = {
 export const BILEN = { x: 0, z: 383.6 }, VRAKET = { x: -4.4, z: 35.4, vinkel: 0.9 };
 /** Dit rullar bilens solcell, som Kåda sedan bär som ett tak. */
 export const LOCKET = { x: -1.5, z: 26.4 };
+/** De höga stenarna på fältet där det regnar, runt ungarnas gömställen: x, z, radien vid foten och höjden. Echo springer mellan dem, men taket som Kåda bär är för brett. */
+export const HOGA: [x: number, z: number, r: number, h: number][] = [
+  [-5.3, 16.2, 0.62, 3.1], [-5.6, 19.8, 0.6, 2.4], [-9.1, 17.2, 0.9, 3.7],
+  [5.2, 7.6, 0.8, 3.5], [5.5, 11.7, 0.6, 2.4], [9.7, 10.2, 1, 3.9], [8.4, 6.5, 0.7, 2.8],
+  [-4.9, -0.9, 0.7, 3], [-5.4, 3.9, 0.85, 2.7], [-9.9, 4.5, 0.75, 2.4], [-11.6, 0.7, 0.9, 3.6], [-8.6, -2.3, 0.8, 4],
+];
+/** Berget som spärrar vägen, med en spricka mitt i. Fram- och baksidan buktar, och hålet blir `hal` brett åt varje håll. */
+export const BERGET = { fram: -8.6, bak: -15.4, x: 0, y: 3.5, topp: 6.2, hal: 2.5 };
+export const bergfram = (x: number) => BERGET.fram + 0.45 * Math.sin(x * 0.62 + 0.9) + 0.3 * Math.sin(x * 1.37 + 2), bergbak = (x: number) => BERGET.bak + 0.5 * Math.sin(x * 0.5 + 2.4) - 0.25 * Math.sin(x * 1.2);
 /** Kratrarna som går tvärs över vägen: fram- och bakkanten. */
 export const KRATRAR: [number, number][] = [[START - 13, START - 17.4], [DALEN.fram, DALEN.bak], [-25, -30.6], [-70, -106], [-123, -136.5], [-158, -222], [-237, -263], [-308, -408], [-422, -445]];
 /** Klippan tvärs över vägen, och platån ovanpå den. */
@@ -97,6 +106,15 @@ const rymd: Rymddata = {
       { x: 0.6, z: 74.4, r: 4, syns: 64, slar: 28, jatte: true },
     ],
     ramp: { z: 88, langd: 12, hojd: 3.7, bred: 7 },
+  },
+  regn: {
+    id: 'meteorerna', lock: [LOCKET.x, LOCKET.z], undan: [5.4, -0.6], falt: [22.5, -6.2], borjar: 46, hoga: HOGA, berg: BERGET,
+    ungar: [
+      { x: -7, z: 17.6, tag: 1, sta: [-3.1, 17.9], hem: [-7.6, -19.2] },
+      { x: 7.2, z: 9.4, tag: 2, sta: [3, 9.6], hem: [-11.4, -19.6] },
+      { x: -8.4, z: 1.2, tag: 3, sta: [-3.2, 1.4], hem: [-11.8, -23] },
+    ],
+    slag: [[0, -2.4], [-1.9, -2], [1.4, -2.6]],
   },
   lyktor: [{ id: 'lyktan', x: 0, y: KLIPPAN.topp + 1.2, z: -69.1, r: 0.55 }, { id: 'lyktan2', x: 4.7, y: 1.2, z: -156.4, r: 0.55, vand: -2.4 }],
   stenar: [
@@ -224,6 +242,12 @@ const moment: Moment[] = [
     id: 'bilen', scen: 0, x: 0, z: BILEN.z, nara: 14, direkt: true, klar: (v) => regler(v).bilen.lage === 'klar',
     ...(() => { const mal = (v: Varld, h: H): Mal => ({ x: rymd.bil.pa[h][0], z: rymd.bil.pa[h][1], nara: 0.6, gor: regler(v).bilen.lage === 'vantar' && regler(v).bilen.langt(h ? 0 : 1) < 4 ? 'skall' : undefined }); return { skall: mal, klibb: mal }; })(),
   },
+  {
+    // Kåda bär solcellen som ett tak över fältet där det regnar stenar. Echo springer ut mellan slagen och hämtar ungarna, och sist får de jättestenen att klyva berget.
+    id: 'meteorerna', scen: 1, x: LOCKET.x, z: LOCKET.z, nara: 48, direkt: true, klar: (v) => regler(v).regnet.lage === 'klar',
+    skall: (v) => { const { regnet: q } = regler(v), n = q.nasta(); return q.lage === 'bar' && n >= 0 && q.bars < 0 ? { x: q.d.ungar[n].x, z: q.d.ungar[n].z, gor: 'skall', nara: 1 } : q.uppe ? { x: v.hundar[KADA].x + 1, z: v.hundar[KADA].z + 0.5, nara: 0.4 } : { x: LOCKET.x + 2.8, z: LOCKET.z + 1.4, nara: 0.5 }; },
+    klibb: (v) => { const { regnet: q } = regler(v), n = q.nasta(), [x, z] = q.lage === 'final' ? q.slaget : n >= 0 ? q.d.ungar[n].sta : [v.hundar[KADA].x, v.hundar[KADA].z]; return q.uppe ? { x, z, nara: 0.5 } : { x: LOCKET.x, z: LOCKET.z + 1.9, nara: 0.5, gor: v.hundar[ECHO].z < LOCKET.z + 7 ? 'skall' : undefined }; },
+  },
   vidare('kratern', 1),
   {
     // Echo skrämmer varelsen så att det blåser upp Kåda på klippan. Han drar ner hissen till Echo och släpper den när han står på den.
@@ -296,6 +320,9 @@ export const manen = tomBana({
     ...landarens(),
     rund(MELLAN.x, MELLAN.topp, MELLAN.z, MELLAN.r, 1.4),
     ...KULLAR.map(([x, topp, z, r]) => rund(x, topp, z, r, topp - KLIPPAN.topp + 0.5)),
+    ...HOGA.map(([x, z, r, h]) => osynlig(x, h, z, r)),
+    // Bergets sidor. Biten i mitten finns bara tills det klyvs.
+    ...[-1, 1].flatMap((s) => Array.from({ length: 12 }, (_, k): Block => { const x = s * (BERGET.hal + 0.5 + k), fram = bergfram(x), bak = bergbak(x); return { x, topp: BERGET.topp, z: (fram + bak) / 2, b: 1.02, h: BERGET.topp + 1, d: fram - bak, typ: 'osynlig' }; })),
     ...vaggar(KRATERN.x, KRATERN.z, KRATERN.r + 0.25, KRATERN.oppning, 18),
   ],
   godis,
@@ -305,6 +332,6 @@ export const manen = tomBana({
     { x: 0, y: 0, z: START + 3, scen: 0 }, { x: 3.4, y: 0, z: 31, scen: 1 }, { x: 2.5, y: 0, z: -111, scen: 2 }, { x: 2.5, y: 0, z: -228.5, scen: 3 }, { x: 2.5, y: 0, z: -414.6, scen: 4 },
   ],
   sak: { x: RINGEN.x, z: RINGEN.z, typ: 'termos' }, vissling: 4.5,
-  egna: rymden(rymd, [{ id: 'landaren', z: LANDAREN.z - 6 }, { id: 'bilen', z: VRAKET.z }, { id: 'lyktan', z: -69 }, { id: 'svansen', z: -70 }, { id: 'bron', z: -124 }, { id: 'lyktan2', z: -158 }, { id: 'planeten', z: -176 }, { id: 'tefatet', z: -264 }, { id: 'stjarnan', z: -409 }, { id: 'stenarna', z: -446 }]),
+  egna: rymden(rymd, [{ id: 'landaren', z: LANDAREN.z - 6 }, { id: 'bilen', z: VRAKET.z }, { id: 'meteorerna', z: 0 }, { id: 'lyktan', z: -69 }, { id: 'svansen', z: -70 }, { id: 'bron', z: -124 }, { id: 'lyktan2', z: -158 }, { id: 'planeten', z: -176 }, { id: 'tefatet', z: -264 }, { id: 'stjarnan', z: -409 }, { id: 'stenarna', z: -446 }]),
   moment,
 });

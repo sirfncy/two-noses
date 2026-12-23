@@ -479,7 +479,7 @@ test('osten blir en månskära först när båda har ätit', async () => {
 });
 test('datorns hund hänger med den som vill ha guldbenen, även när den redan har hoppat på tefatet', async () => {
   for (const dator of [0, 1] as const) for (const nr of [0, 1, 2]) {
-    const v = await skapa(vidSkal(nr + 1, lostaFore(manen, nr + 1))), jag = new Kompis(true, true), ai = new Kompis(), spelar = (i: 0 | 1) => (w: Varld) => (i === dator ? ai : jag).las(w, i);
+    const v = await skapa(vidSkal(nr + 1, [...lostaFore(manen, nr + 1), 'meteorerna'])), jag = new Kompis(true, true), ai = new Kompis(), spelar = (i: 0 | 1) => (w: Varld) => (i === dator ? ai : jag).las(w, i);
     if (nr === 2) {
       // Spelaren går fram till tefatet först, så att datorns hund hoppar på, och ångrar sig sedan.
       const jagvid = (w: Varld) => mot(w, dator ? 0 : 1, ...R(w).tefat.d.pa[dator ? 0 : 1]), a = dator ? jagvid : spelar(0), b = dator ? spelar(1) : jagvid;
