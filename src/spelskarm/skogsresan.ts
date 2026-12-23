@@ -416,10 +416,11 @@ export class Skogsresan implements Resa {
     this.en('upp', UPP, () => plopp(330));
     this.en('upp2', UPP + 0.12, () => plopp(210));
     this.en('andas', NYSER - 0.6, () => [0, 0.2, 0.36].forEach((om) => ljud.snus(om)));
-    this.en('nyser', NYSER, () => (liten.ror.skall(), brus(0.2, 5200, 0.5), tonen(980, 420, 0.16, { typ: 'sawtooth', styrka: 0.09 }), tonen(700, 1500, 0.4, { typ: 'sine', styrka: 0.05, om: 0.06 })));
+    this.en('nyser', NYSER, () => (liten.ror.skall(), spela('snus', { styrka: 0.55, fart: 1.7 }), brus(0.2, 5200, 0.5), tonen(980, 420, 0.16, { typ: 'sawtooth', styrka: 0.09 }), tonen(700, 1500, 0.4, { typ: 'sine', styrka: 0.05, om: 0.06 })));
     this.en('landar', LANDAR, () => (plopp(420), tonen(180, 90, 0.12, { typ: 'sine', styrka: 0.26 })));
     this.en('voff', 4.3, () => (ljud.skall(true, 0, 0.5), liten.ror.skall()));
-    this.en('nere', NERE - 1.4, () => [196, 247, 294].forEach((h, i) => tonen(h, h, 2.2, { typ: 'sine', styrka: 0.05, om: i * 0.25, ren: true })));
+    // Kvällens sista fågel sjunger när solen går ner.
+    this.en('nere', NERE - 1.4, () => (spela('fagel', { styrka: 0.14, fart: 0.8, pan: 0.4, dovt: 2600 }), [196, 247, 294].forEach((h, i) => tonen(h, h, 2.2, { typ: 'sine', styrka: 0.05, om: i * 0.25, ren: true }))));
     this.en('vissling', VISSLAR, () => ljud.vissling(0, 1.1));
     TAPPAR.forEach((s, i) => this.en(`tapp${i}`, s + 0.5, () => ljud.steg('gras', 0.16)));
     this.en('voff2', 8.55, () => (ljud.skall(false, 0, 0.35), stor.ror.skall()));
