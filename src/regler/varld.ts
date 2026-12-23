@@ -112,6 +112,9 @@ export const MOROTHOG = 0.5;
 /** En hoppsvamp kastar mjukare än ett vanligt hopp, så att man hinner styra. */
 const LATT = 0.5;
 
+/** Fysiken startas en enda gång. Startas den två gånger samtidigt pekar den förstas former på fel minne. */
+let motorn: Promise<void> | undefined;
+
 /** Spelreglerna, helt utan bild. Samma styrning ger alltid samma resultat. */
 export class Varld {
   readonly hundar: [HundLage, HundLage];
@@ -182,7 +185,7 @@ export class Varld {
   private grodTid = 0;
 
   static async skapa(hundar: readonly [HundTyp, HundTyp], bana: Bana = yta, sparat?: Sparat | null) {
-    await RAPIER.init();
+    await (motorn ??= RAPIER.init());
     return new Varld(hundar, bana, sparat ?? null);
   }
 
