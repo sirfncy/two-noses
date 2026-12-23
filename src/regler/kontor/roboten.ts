@@ -40,6 +40,8 @@ const RUM: Ruta[] = [
 ];
 /** Öppningarna mellan rummen, en per vägg. */
 const GENOM: Ruta[] = VAGGAR.map((q) => [q.x - q.b / 2 + UT, q.x + q.b / 2 - UT, q.z - 2.4, q.z + (q === VAGGAR[1] ? 2.8 : 2.4)]);
+/** Det runda som står på golvet, och som den måste runt. */
+const STAR: [x: number, z: number, r: number][] = [...KRUKOR.map((q): [number, number, number] => [q.x, q.z, KRUKA.r]), [...JORDEN.kruka, 1.5]];
 /** Platser den kan gå via på väg hem. */
 const NODER: P2[] = [[0, -391], [0, -396], [8.6, -398.3], [H - UT - 0.1, -397.4], [H - UT - 0.1, GANGEN.z], [-9, -397.4], [VAGGAR[1].x, GANGEN.z], [VAGGAR[1].x, -408.4], [3, -409], [-1, -414.5]];
 
@@ -247,8 +249,7 @@ export class Stadroboten implements Del {
     if (!RUM.some(inne) && !GENOM.some((q, n) => this.oppna[n] && inne(q))) return false;
     // Skåpet är i vägen för allt utom det som knuffar det rakt framifrån.
     if (this.lage !== 'knuffar' && Math.abs(z - GANGEN.z) < SKAPET.d / 2 + ROBOT.r && Math.abs(x - this.skap) < SKAPET.b / 2 + ROBOT.r - 0.02) return false;
-    if (z < VAGGAR[1].z && z > VAGGAR[2].z && Math.hypot(x - JORDEN.kruka[0], z - JORDEN.kruka[1]) < ROBOT.r + 1.5) return false;
-    return KRUKOR.every((q) => Math.hypot(x - q.x, z - q.z) > KRUKA.r + ROBOT.r + 0.05);
+    return STAR.every(([kx, kz, r]) => Math.hypot(x - kx, z - kz) > r + UT - 0.03);
   }
   /** Ett steg mot en plats. Falskt när något är i vägen. */
   private kor(mx: number, mz: number, fart: number): boolean {
@@ -257,13 +258,12 @@ export class Stadroboten implements Del {
     const v = vrid(this.vinkel, Math.atan2(dx, dz));
     this.vinkel += klam(v * 9, -T.vander, T.vander) * DT;
     this.fart += (fart * Math.max(0.25, Math.cos(v)) - this.fart) * Math.min(1, DT * 7);
-    const s = Math.min(d, this.fart * DT), nx = this.x + (dx / d) * s, nz = this.z + (dz / d) * s;
-    const gick = this.far(nx, nz) ? [nx, nz] : this.far(nx, this.z) && Math.abs(dx) > 0.1 ? [nx, this.z] : this.far(this.x, nz) && Math.abs(dz) > 0.1 ? [this.x, nz] : null;
-    if (!gick) return (this.fart *= 0.8), false;
-    gick[0] = this.forGrindar(gick[0]);
-    const rorde = Math.hypot(gick[0] - this.x, gick[1] - this.z) > s * 0.2;
-    [this.x, this.z] = gick;
-    return rorde;
+    // Tar den i något glider den runt det.
+    const s = Math.min(d, this.fart * DT), [nx, nz] = this.intill(this.x + (dx / d) * s, this.z + (dz / d) * s);
+    if (!this.far(nx, nz)) return (this.fart *= 0.8), false;
+    this.x = this.forGrindar(nx);
+    this.z = nz;
+    return d - Math.hypot(mx - this.x, mz - this.z) > s * 0.1;
   }
   /** In i gången stoppar en stängd grind, och en som har fallit ner på ryggen håller fast den. Ut igen är det fritt. */
   private forGrindar(nx: number): number {
@@ -306,9 +306,22 @@ export class Stadroboten implements Del {
   /** Dit den ska köra för att suga upp ett avtryck, eller null om den inte når det. */
   private nas({ x, z }: { x: number; z: number }): P2 | null {
     if ((z > VAGGAR[0].z ? 0 : z > VAGGAR[1].z ? 1 : z > VAGGAR[2].z ? 2 : 3) > this.rum) return null;
-    let bast: P2 | null = null, langt = T.under - 0.1;
-    for (const [a, b, c, d] of RUM) { const p: P2 = [klam(x, a, b), klam(z, c, d)], l = Math.hypot(x - p[0], z - p[1]); if (l < langt) (bast = p), (langt = l); }
-    return bast;
+    const p = this.intill(x, z);
+    return Math.hypot(x - p[0], z - p[1]) < T.under - 0.1 ? p : null;
+  }
+  /** Den närmaste platsen där robotens mitt får vara: innanför väggarna och utanför krukorna. */
+  private intill(x: number, z: number): P2 {
+    let p: P2 = [x, z], langt = Infinity;
+    for (const [n, [a, b, c, d]] of [...RUM, ...GENOM].entries()) {
+      if (n >= RUM.length && !this.oppna[n - RUM.length]) continue;
+      const q: P2 = [klam(x, a, b), klam(z, c, d)], l = Math.hypot(x - q[0], z - q[1]);
+      if (l < langt) (p = q), (langt = l);
+    }
+    for (const [kx, kz, r] of STAR) {
+      const dx = p[0] - kx, dz = p[1] - kz, d = Math.hypot(dx, dz) || 1;
+      if (d < r + UT) p = [kx + (dx / d) * (r + UT), kz + (dz / d) * (r + UT)];
+    }
+    return p;
   }
   private kanTvatta() {
     const { v, bagar } = this.r;
