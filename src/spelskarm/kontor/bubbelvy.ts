@@ -1,13 +1,15 @@
 import * as THREE from 'three';
 import { MUNSTYCKE, MUR, SPAKAR } from '../../regler/kontor/bubblor';
 import { MOBLER } from '../../varldar/kontoret';
-import { boll, brada, BRUS, cyl, farga, glsl, ihop, lada, pa, piller, prick, ring, ror, slump, storblad, svarv, tiden } from '../former';
+import { boll, brada, BRUS, cyl, farga, glsl, ihop, kantad, lada, pa, piller, prick, ring, ror, slump, storblad, svarv, tiden } from '../former';
 import { manga } from '../gardsdjur';
 import type { Hund } from '../hund';
 import { VEMFARG } from '../ringar';
+import { KUPOL } from '../ubat';
 import { hangd } from './dammen';
 import { blanda, fjader, klam, knappover, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { bok, K, kloss, knappform, P, skiva, stall, vaxt, type G, type V3 } from './form';
+import { ubatsform } from './riktiga';
 import { Samling } from './samling';
 import { skarm, skymmer, snittsak, titthal } from './snitt';
 
@@ -80,10 +82,11 @@ export function bubblorna({ vy, pensel, k, liten, stor }: Scen): Del {
   koraller.push(pa(lada(AB + 0.24, 0.28, AD + 0.24, '#31566a', 0.08), 0, -0.12, 0), pa(lada(AB + 0.2, 0.2, AD + 0.2, '#31566a', 0.07), 0, AH, 0), ...[-1, 1].flatMap((s) => [-1, 1].map((q) => pa(lada(0.09, AH, 0.09, '#31566a', 0.03), (s * AB) / 2, AH / 2, (q * AD) / 2))), pa(lada(AB * 0.5, 0.22, AD * 0.5, '#fff3c4', 0.09), 0, AH + 0.16, 0), pa(lada(AB - 0.1, 0.24, AD - 0.1, '#f3dfae', 0.1), 0, 0.12, 0));
   for (let i = 0; i < 5; i++) { const x = -2.5 + i * 1.3 + slump(i, 31) * 0.4, z = (slump(i, 32) - 0.5) * 1, f = ['#ff8f7a', '#ffb648', '#c88ae0', '#ff7fae', '#58c0b0'][i]; for (let j = 0; j < 6; j++) koraller.push(pa(piller(0.075, 0.5 + slump(j, i) * 0.5, f), x + (j - 2.5) * 0.12, 0.45 + slump(j, i + 4) * 0.14, z + (slump(j, i + 7) - 0.5) * 0.4, [0, 0, -(j - 2.5) * 0.22])); }
   for (let i = 0; i < 4; i++) koraller.push(pa(storblad(1.2 + slump(i, 41) * 0.5, 0.2, '#58b07a', [6, 3]), 1.9 + i * 0.24, 0.2, -0.5 + slump(i, 42) * 0.4, [0.1, i * 1.7, 0]));
-  // En liten gul ubåt på botten, med en prydlig rad fönster.
-  koraller.push(pa(piller(0.3, 0.75, K.gul), -0.5, 0.72, 0.42, [0, 0, P / 2 + 0.08]), pa(cyl(0.16, 0.18, 0.3, '#e0701c', 14), -0.48, 1.06, 0.42), pa(ring(0.12, 0.03, '#e0701c', P * 1.2, [5, 10]), -0.4, 1.28, 0.42), ...[-0.3, 0, 0.3].map((x) => pa(cyl(0.085, 0.085, 0.04, '#bfeaf6', 12), -0.5 + x, 0.73 - x * 0.08, 0.72, [P / 2, 0, 0])), pa(ring(0.16, 0.05, '#e0701c', P * 2, [5, 12]), -1.24, 0.66, 0.42, [0, P / 2, 0]));
+  // Ubåten från resan står på botten, som en leksak med tunnare linjer.
+  const LEKSAK: [number, number, number, V3, V3] = [-0.55, 0.62, 0.36, [0, -0.9, 0], [0.27, 0.27, 0.27]];
+  const leksak = [pa(ubatsform(0.09).fast, ...LEKSAK), pa(ihop(KUPOL.map((q) => pa(farga(new THREE.SphereGeometry(q.r, 18, 8, 0, 2 * P, 0, P / 2), '#dff6ff'), 0, q.y, q.z))), ...LEKSAK)];
   const akv = new THREE.Group();
-  const tank = snittsak(ihop(koraller).translate(AX, AY, Z), 0.035);
+  const tank = snittsak(ihop([...koraller.map((q) => kantad(q)), ...leksak.map((q) => kantad(q, 0.3))]).translate(AX, AY, Z), 0.035);
   // Locket får inte skugga fiskarna.
   tank.traverse((q) => (q.castShadow = false));
   akv.add(tank);

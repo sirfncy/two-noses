@@ -31,6 +31,9 @@ function dela(g: G, hur: (i: number) => number): [G, G] {
   }) as [G, G];
 }
 
+/** Färre hörn, och bara det som alla målade former har. */
+const enkel = (g: G, ruta: number): G => { const ut = glesare(g, ruta); ut.deleteAttribute('kontur'); return ut; };
+
 /** Där röken kommer ut, räknat från det stora husets fot. */
 export const PIPAN: P3 = [SKORSTEN[0], SKORSTEN[1] - KAJ.y, SKORSTEN[2] + 65.4];
 /** Godisfabriken utan sin kaj, med mitten av det stora huset i origo. Fönstren ligger för sig, så att det kan lysa i dem. */
@@ -38,7 +41,8 @@ export function fabriksform(ruta: number): { fast: G; lyser: G } {
   const hel = iEnForm(fabriken()), p = hel.attributes.position, f = hel.attributes.color, ljus = [TON.varmt, '#fff6d0'].map((q) => new THREE.Color(q));
   const lyser = (i: number) => ljus.some((q) => Math.abs(f.getX(i) - q.r) + Math.abs(f.getY(i) - q.g) + Math.abs(f.getZ(i) - q.b) < 0.004);
   const [fast, rutor] = dela(hel, (i) => (Math.max(p.getY(i), p.getY(i + 1), p.getY(i + 2)) < KAJ.y + 0.05 ? -1 : lyser(i) ? 1 : 0)).map((g) => g.translate(0, -KAJ.y, 65.4) as G);
-  return { fast: glesare(fast, ruta), lyser: rutor };
+  rutor.deleteAttribute('kontur');
+  return { fast: enkel(fast, ruta), lyser: rutor };
 }
 
 /** Den gula ubåten med nosen åt +z, och kupolerna av glas för sig. */
@@ -48,12 +52,12 @@ export function ubatsform(ruta: number): { fast: G; glas: THREE.Mesh[] } {
   // Ljuskäglan syns bara under vattnet.
   u.kagla.removeFromParent();
   const glas = utanGlas(rot);
-  return { fast: glesare(iEnForm(rot), ruta), glas };
+  return { fast: enkel(iEnForm(rot), ruta), glas };
 }
 
 /** En gondol ur linbanan. Den hänger i origo. */
 export function gondolform(ruta: number): G {
   const { g } = new Gondol();
   utanGlas(g);
-  return glesare(iEnForm(g), ruta);
+  return enkel(iEnForm(g), ruta);
 }

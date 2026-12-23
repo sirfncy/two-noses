@@ -119,7 +119,7 @@ function toppen(r: number, h: number, n: number): G {
   return farga(g, (x, y, z) => (y > h * (0.46 + 0.13 * sin(Math.atan2(z, x) * 6 + n) + 0.05 * sin(Math.atan2(z, x) * 13)) ? '#ffffff' : (y * 0.5 + x * 0.2) % 3 > 1.6 ? '#8583b8' : '#9a98c9'));
 }
 /** Linan från stolpen vid vägen till fjällets topp, som sackar lite. 0 är nere och 1 är uppe. */
-const LINAN: [P3, P3] = [[PLATS.fjall + 15, 9.4, -9.6], [PLATS.fjall - 6, 33, -66]], KORGAR = 6;
+const LINAN: [P3, P3] = [[PLATS.fjall + 15, 9.4, -9.6], [PLATS.fjall - 6, 33, -66]], KORGAR = 5;
 const langsLinan = (f: number): P3 => { const [a, b] = LINAN; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f - 3 * f * (1 - f), a[2] + (b[2] - a[2]) * f]; };
 const LINVINKEL = Math.atan2(LINAN[0][0] - LINAN[1][0], LINAN[0][2] - LINAN[1][2]);
 function fjallet(): Plats {
@@ -269,7 +269,7 @@ export function landet(): Landet {
   ubat.add(...bat.glas);
   ubat.scale.setScalar(1.5);
   // Linbanan upp till fjällets topp. Gondolerna glider uppåt hela tiden.
-  const korg = gondolform(0.13), korgar = [new THREE.InstancedMesh(korg, malat, KORGAR), new THREE.InstancedMesh(korg, kontur(0.05), KORGAR)];
+  const korg = gondolform(0.02), korgar = [new THREE.InstancedMesh(korg, malat, KORGAR), new THREE.InstancedMesh(korg, kontur(0.05), KORGAR)];
   korgar[1].instanceMatrix = korgar[0].instanceMatrix;
   korgar.forEach((m) => (m.frustumCulled = false));
   g.add(...korgar);

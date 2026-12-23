@@ -5,7 +5,7 @@ import { RINGKLOCKA } from '../../regler/kontor/hyss';
 import { KNAPP, KORT, LASARE, SPARR } from '../../regler/kontor/kortet';
 import { DOCKA, GLASDORR, SAL, STOLAR, STOLPE } from '../../regler/kontor/stolar';
 import { DISK, MOBLER, SOFFA } from '../../varldar/kontoret';
-import { benform, boll, brada, cyl, farga, glsl, ihop, lada, malat, pa, piller, ring, ror, sak, slump, storblad, svarv } from '../former';
+import { benform, boll, brada, cyl, farga, glsl, ihop, lada, malat, malatMaterial, pa, piller, ring, ror, sak, slump, storblad, svarv } from '../former';
 import { manga } from '../gardsdjur';
 import { pilform } from '../pilar';
 import { VEMFARG } from '../ringar';
@@ -217,7 +217,10 @@ function receptionen({ vy, pensel, k }: Scen): Del {
 export function kortform(): THREE.Group {
   const prickar: V3[] = [];
   for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) prickar.push([-0.36 + i * 0.24 + (r % 2 ? 0.12 : 0), 0.2 - r * 0.2, 0.035]);
-  return sak(ihop([pa(lada(1, 0.66, 0.06, '#ff8a3c', 0.1), 0, 0, 0), ...prickar.filter(([x]) => x < 0.45).flatMap(([x, y, z]) => [1, -1].map((s) => pa(cyl(0.062, 0.062, 0.012, '#fffaf0', 14), x, y, s * z, [P / 2, 0, 0]))), pa(lada(0.24, 0.1, 0.08, K.metall, 0.03), 0, 0.37, 0)]), 0.035);
+  // Under soffan är det mörkt, så kortet lyser lite av sig självt.
+  const farg = malatMaterial('kortet');
+  farg.emissive.set('#b45014');
+  return sak(ihop([pa(lada(1, 0.66, 0.06, '#ff8a3c', 0.1), 0, 0, 0), ...prickar.filter(([x]) => x < 0.45).flatMap(([x, y, z]) => [1, -1].map((s) => pa(cyl(0.062, 0.062, 0.012, '#fffaf0', 14), x, y, s * z, [P / 2, 0, 0]))), pa(lada(0.24, 0.1, 0.08, K.metall, 0.03), 0, 0.37, 0)]), 0.035, farg);
 }
 
 /** Kortet och bandet det hänger i, så att matte kan få tillbaka det i slutet. */
