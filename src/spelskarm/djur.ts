@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
 import type { Klot } from '../karaktarer/typ';
-import { boll, farga, ihop, kantad, malat, pa, piller, ror, sak } from './former';
+import { boll, farga, ihop, kantad, malat, ogat, pa, piller, ror, sak } from './former';
 import { klotfalt, mala, nat, ruta, type Falt, type P3 } from './mjuk';
 
 /** Djuren i trädgården: humlan och grodan. Mjuka kroppar som hundarnas, och egna delar för det som rör sig. */
@@ -149,7 +149,8 @@ export function fjarilar(antal: number) {
       // Kroppen gungar mot vingslagen: upp när vingarna slår ner.
       hel.position.set(x, y - slag * 0.05, z);
       hel.rotation.set(0.18, riktning, 0, 'YXZ');
-      hel.scale.setScalar(1.15);
+      // Den som flyger för nära kameran syns inte. Annars fyller vingen halva bilden.
+      hel.scale.setScalar(1.15 * Math.min(1, Math.max(0.001, (hel.position.distanceTo(ogat) - 5) / 2.5)));
       for (const k of [0, 1]) {
         fast.rotation.z = k ? Math.PI - v : v;
         hel.updateMatrixWorld();

@@ -385,7 +385,8 @@ addEventListener('keydown', (e) => { if (e.code === 'Backspace' && !e.repeat) ti
 // ---------- Esc eller bakåtknappen: spelet pausar och frågar om ni vill avsluta ----------
 const fraga = el<HTMLDialogElement>('avsluta');
 function vagenUt() {
-  fraga.querySelector('p')!.hidden = !sparat || lage !== 'spel';
+  // När kapitlet är klart finns ingen skål att fortsätta från.
+  fraga.querySelector('p')!.hidden = !sparat || lage !== 'spel' || varld.klar;
   fraga.showModal();
 }
 addEventListener('keydown', (e) => {
