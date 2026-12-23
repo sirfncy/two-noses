@@ -310,6 +310,69 @@ test('ett tryck på Liten tass håller kvar vid alla knappar och snören', async
   }
   expect({ klar: v.klar, moment: v.moment()?.id }).toEqual({ klar: true, moment: undefined });
 });
+test('ingen fastnar i ett hörn, en springa eller ute på en udde', async () => {
+  // Alla ställen där någon har blivit stående under bygget. Sist var vännen står, annars vid skålen. Båda är datorstyrda.
+  const stallen: [id: string, skal: number, hund: 0 | 1, plats: [x: number, z: number, y?: number], van?: [x: number, z: number]][] = [
+    ['svangdorren', 0, 1, [-13.5, -11.9]], ['sparrarna', 0, 1, [-13.5, -42.8]], ['sparrarna', 0, 1, [-12.7, -29.1]], ['glasdorrarna', 0, 0, [-10.3, -50.2]], ['glasdorrarna', 0, 1, [12.2, -76.2]],
+    ['blommorna', 1, 0, [-12.6, -94.4]], ['blommorna', 1, 0, [-13.6, -87.9]], ['halslagaren', 1, 1, [-11.2, -105], [0, -107]], ['bubblorna', 2, 0, [5.4, -146.5]], ['pappret', 2, 1, [-4.4, -160.4, 1.4], [0, -157]],
+    ['flakten', 2, 1, [-13.5, -177.2], [0, -174]], ['dominon', 4, 1, [4.85, -257.83]], ['dominon', 4, 0, [7.4, -266]], ['bockerna', 5, 1, [9.6, -311.2, 3.3]], ['overst', 5, 1, [-4.4, -311]],
+  ];
+  for (const [id, n, i, plats, van] of stallen) {
+    const v = await skapa(id === 'blommorna' ? skal(n) : fore(id, n)), nr = kontoret.moment.findIndex((m) => m.id === id);
+    stall(v, i, ...plats);
+    if (van) stall(v, i ? 0 : 1, ...van);
+    const tid = kor(v, 30, (q) => !q.moment() || kontoret.moment.indexOf(q.moment()!) > nr);
+    expect({ id, i, plats, snabbt: tid < 25 }).toEqual({ id, i, plats, snabbt: true });
+  }
+});
+test('den som står kvar utanför svängdörren går in själv, och den som är ensam på andra sidan bollhavet hämtas', async () => {
+  const v = await skapa(vidSkal(0, ['svangdorren']));
+  stall(v, 0, -4, -3), stall(v, 1, 0, -19);
+  expect(kor(v, 20, (q) => q.hundar[0].z < DORR.z - 2)).toBeLessThan(12);
+  // Pappret är indraget och Echo är redan över. Då hämtar en bubbla tillbaka honom, för ensam kan Kåda inte mata ut det.
+  const w = await skapa(fore('pappret', 2));
+  stall(w, 0, 0, HAVET.z1 - 2), stall(w, 1, 0, HAVET.z0 + 4);
+  expect(laget(w).papper.ensam(0)).toBe(true);
+  let t = 0;
+  for (; t < 12 && !(w.hundar[0].z > HAVET.z0 && !w.hundar[0].bubbla); t += DT) w.steg([STILLA, STILLA]);
+  expect({ hemma: w.hundar[0].z > HAVET.z0, snabbt: t < 9 }).toEqual({ hemma: true, snabbt: true });
+});
+test('vägvisaren går runt det som står i vägen, men aldrig igenom', async () => {
+  const v = await skapa(), { vag } = laget(v), lador = kontoret.block.filter((b) => b.typ === 'osynlig' && !b.rund && !b.vrid && b.topp > 2 && b.topp - b.h < 0.2 && b.b > 2 && Math.abs(b.x) + b.b / 2 < 12.6 && b.z > -160);
+  expect(lador.length).toBeGreaterThan(2);
+  for (const b of lador) for (const i of HUND) {
+    // Från framsidan till baksidan. Hunden flyttas till varje punkt den får, och ingen sträcka får gå genom lådan.
+    const mal = { x: b.x, z: b.z - b.d / 2 - 0.8 };
+    let [x, z] = [b.x, b.z + b.d / 2 + 0.8], steg = 0, genom = false;
+    for (; steg < 40; steg++) {
+      stall(v, i, x, z), stall(v, i ? 0 : 1, x > 0 ? -12 : 12, z);
+      const dit = vag!(i, mal) ?? mal;
+      for (let t = 0; t <= 1; t += 0.02) genom ||= Math.abs(x + (dit.x - x) * t - b.x) < b.b / 2 && Math.abs(z + (dit.z - z) * t - b.z) < b.d / 2;
+      (x = dit.x), (z = dit.z);
+      if (x === mal.x && z === mal.z) break;
+    }
+    expect({ x: b.x, z: b.z, i, framme: steg < 40, svangar: steg > 0, genom }).toEqual({ x: b.x, z: b.z, i, framme: true, svangar: true, genom: false });
+  }
+  // Är det fritt är det bara att gå rakt. Står vännen i vägen går den runt.
+  stall(v, 0, 0, -15.5), stall(v, 1, 8, -15.5);
+  expect(vag!(0, { x: 3, z: -15.5 })).toBe(null);
+  stall(v, 1, 1.5, -15.5);
+  expect(Math.abs(vag!(0, { x: 3, z: -15.5 })!.z + 15.5)).toBeGreaterThan(0.2);
+});
+test('kopiatorn: ligger spelaren på glaset trycker datorns hund på knappen, och ligger den själv där kommer den ner', async () => {
+  for (const pa of HUND) {
+    const v = await skapa(skal(3)), dator = (pa ? 0 : 1) as 0 | 1, ai = new Kompis(), l = laget(v).hyss;
+    stall(v, pa, ...KOPIATOR.upp), stall(v, dator, KOPIATOR.upp[0] - 2, KOPIATOR.upp[1] + 1.5);
+    ensam(v, pa, { ...STILLA, formaga: 1 });
+    for (let t = 0; t < 9; t += DT) ensam(v, dator, ai.las(v, dator));
+    expect({ pa, ligger: l.pagglas, bilder: l.kopior.length > 1 }).toEqual({ pa, ligger: pa, bilder: true });
+  }
+  const v = await skapa(skal(3)), ai = new Kompis();
+  stall(v, 0, ...KOPIATOR.upp), stall(v, 1, -4, -214.5);
+  ensam(v, 0, { ...STILLA, formaga: 1 });
+  for (let t = 0; t < 4; t += DT) ensam(v, 0, ai.las(v, 0));
+  expect({ ombord: v.hundar[0].ombord, nere: v.hundar[0].y < 0.2 }).toEqual({ ombord: '', nere: true });
+});
 test('vad som än händer går kapitlet att klara efteråt', async () => {
   // Två hundar som springer omkring, hoppar och trycker på måfå en stund vid varje skål, och sedan två som vet vad de gör.
   const fast: object[] = [];

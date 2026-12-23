@@ -8,6 +8,8 @@ const S = INST.kontor.stol;
 /** Salen där stolarna rullar: väggarna, dörren längst bort, knappen högt upp på sin stolpe och platsen framför den. */
 export const SAL = { x0: -12.4, x1: 12.4, z0: -47, z1: -80.6 } as const;
 export const DOCKA = { x: 5.6, z: -76.4, r: 1.7 } as const, STOLPE = { x: 5.6, z: -78.3, y: 2.15 } as const, GLASDORR = { z: -82, bredd: 6 } as const;
+/** Stolarnas kroppar är så höga att ingen kan hoppa upp på ryggstödet, inte ens från bänkarna. */
+const KROPP = 3.4;
 /** Krukorna längst bort i salen, med radien. Stolarna studsar mot dem också. */
 const KRUKOR: [number, number, number][] = [[12.7, -78.3, 0.8], [-12.7, -79, 0.85]];
 /** Pallen som behövs står först. Resten är för skojs skull. */
@@ -34,7 +36,7 @@ export class Stolar implements Del {
     this.oppen = r.bygg.lost('glasdorrarna');
     this.glipa = +this.oppen;
     if (this.oppen) Object.assign(this.stolar[0], { x: DOCKA.x, z: DOCKA.z }), (this.dockad = true);
-    this.former = this.stolar.map((q) => r.bygg.rund(q.x, 2.6, q.z, q.r, 2.6, true));
+    this.former = this.stolar.map((q) => r.bygg.rund(q.x, KROPP, q.z, q.r, KROPP, true));
     this.dorr = r.bygg.block({ x: 0, topp: 5, z: GLASDORR.z, b: GLASDORR.bredd, h: 5.5, d: 0.5, typ: 'osynlig' });
     this.dorr.form.setEnabled(!this.oppen);
   }
@@ -112,7 +114,7 @@ export class Stolar implements Del {
       this.vaggar(q);
     }
     for (let a = 0; a < this.stolar.length; a++) for (let b = a + 1; b < this.stolar.length; b++) this.krock(this.stolar[a], this.stolar[b]);
-    this.stolar.forEach((q, n) => this.former[n].form.setTranslation({ x: q.x, y: 1.3, z: q.z }));
+    this.stolar.forEach((q, n) => this.former[n].form.setTranslation({ x: q.x, y: KROPP / 2, z: q.z }));
     for (const i of HUND) if (this.pa[i] >= 0) (v.hundar[i].x = this.stolar[this.pa[i]].x), (v.hundar[i].z = this.stolar[this.pa[i]].z);
     void bygg;
   }
