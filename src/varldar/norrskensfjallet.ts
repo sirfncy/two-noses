@@ -259,7 +259,8 @@ const moment: Moment[] = [
   { id: 'upp2', scen: 1, z: -145, direkt: true, nara: LANGT, klar: (v) => over(v, -146), fel: iGropen,
     skall: (v, i) => trappan(v, i), klibb: (v, i) => trappan(v, i) },
   // Blåsten i skaret: den stora går först och ger lä, och den lilla skäller loss snön som fastnar.
-  { id: 'blasten', scen: 1, z: -152, direkt: true, klar: (v) => f(v).blast.mojnar > 0, fel: iGropen,
+  // Går den stora ensam igenom hämtas den inte tillbaka, för då lägger sig vinden snart så att den lilla kan komma efter.
+  { id: 'blasten', scen: 1, z: -152, direkt: true, klar: (v) => f(v).blast.mojnar > 0, fel: (v, i) => i === v.med('skall') && iGropen(v, i),
     skall: (v, i) => { const m = f(v).blast.mal(i); return m && { ...m, nara: 0.3, gor: f(v).blast.fast > 0.8 ? 'skall' : undefined }; },
     klibb: (v, i) => { const m = f(v).blast.mal(i); return m && { ...m, nara: 0.3 }; } },
   // ---------- Scen 3: Norrskensvägen ----------

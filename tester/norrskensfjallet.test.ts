@@ -128,6 +128,8 @@ test('den som har hamnat på fel sida hämtas till vännen av en bubbla, men ald
     [2, ['bage1'], bada, [9, 13.9, -169.2], [0.6, R3, -189.4], true], [2, ['bage1'], bada, [9, 13.9, -169.2], [0.6, R3, -179], false],
     // Och i samma grop, medan vännen är kvar nedanför trappsteget före blåsten.
     [1, ['proppen', 'stoppet', 'kroken', 'stora', 'lilla'], bada, [-10.9, 12.4, -167.2], [-10.6, R2, -144.1], true],
+    // Står vännen före blåsten hämtas bara den lilla. Har den stora gått igenom lägger sig vinden av sig själv i stället.
+    [1, ['proppen', 'stoppet', 'kroken', 'stora', 'lilla'], [liten], [9, 13.9, -169.2], [0, R3, -147], true], [1, ['proppen', 'stoppet', 'kroken', 'stora', 'lilla'], [stor], [9, 13.9, -169.2], [0, R3, -147], false],
   ];
   for (const [n, losta, vilka, [x, y, z], [vx, vy, vz], ska] of fall) for (const i of vilka as (0 | 1)[]) {
     const v = await skapa(vidSkal(n, [...lostaFore(bana, n), ...losta])), h = v.hundar[i], van = v.hundar[i ? 0 : 1];
