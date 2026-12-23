@@ -112,7 +112,6 @@ export const SAK = {
   halsduk: () => lagom(halsdukLost(), 1),
   mugg: () => lagom(muggen(), 1),
 } as const;
-export type Sak = keyof typeof SAK;
 
 /** Ringen som skuggan under en sak: en mörk oval som tonar ut. */
 export function skuggflack(r: number, styrka = 0.34): THREE.Mesh {

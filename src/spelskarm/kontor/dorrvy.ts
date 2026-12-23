@@ -88,7 +88,6 @@ a*=styrka;if(a<.004)discard;gl_FragColor=vec4(${glsl('#ffc05e')}*a,1.);
 const o = new THREE.Object3D(), c = new THREE.Color(), c1 = new THREE.Color(), q0 = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
 /** Hur långt ljuset har kommit, från 0 till 1. Det väntar in ylet och svaret. */
 let tant = 0;
-export const ljusnat = () => tant;
 
 export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
   const q = k.final;

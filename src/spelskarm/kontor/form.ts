@@ -36,10 +36,9 @@ export function tejprulle(r: number, b: number, f = '#f6e3b0'): G {
 }
 /** En pärm med ryggen mot kameran: en vit etikett och ett runt fingerhål. */
 export function parm(b: number, h: number, d: number, f: string, medHal = true): G {
-  const mork = '#' + new THREE.Color(f).multiplyScalar(0.72).getHexString(), del = [lada(b, h, d, f, 0.16), pa(lada(b * 0.86, h * 0.95, 0.06, '#fff6e2', 0.02), 0, 0, -d / 2 - 0.01), pa(lada(b * 0.62, h * 0.3, 0.05, K.vit, 0.05), 0, h * 0.2, d / 2 + 0.02)];
+  const del = [lada(b, h, d, f, 0.16), pa(lada(b * 0.86, h * 0.95, 0.06, '#fff6e2', 0.02), 0, 0, -d / 2 - 0.01), pa(lada(b * 0.62, h * 0.3, 0.05, K.vit, 0.05), 0, h * 0.2, d / 2 + 0.02)];
   for (const y of [0.29, 0.21, 0.13]) del.push(pa(brada(b * 0.42 * (y === 0.13 ? 0.6 : 1), h * 0.022, 0.03, '#c9c2d0'), y === 0.13 ? -b * 0.08 : 0, h * y, d / 2 + 0.045));
   if (medHal) del.push(pa(cyl(b * 0.2, b * 0.2, 0.05, '#2b2430', 18), 0, -h * 0.26, d / 2 + 0.01, [P / 2, 0, 0]), pa(ring(b * 0.21, b * 0.045, K.metall), 0, -h * 0.26, d / 2 + 0.03));
-  void mork;
   return pa(ihop(del), 0, h / 2, 0);
 }
 /** En liggande bok med gräddvita sidor. */
@@ -96,7 +95,6 @@ export function vaxt(r: number, h: number, n: number, kruka: string = K.vit, bla
     ...Array.from({ length: n }, (_, i) => { const a = (i / n) * P * 2 + slump(i, fro) * 0.7, q = i % 2; return pa(storblad(h * (0.72 + slump(i, fro + 1) * 0.34), 0.42 + slump(i, fro + 2) * 0.3, blad[i % blad.length], [8, 6]), sin(a) * r * 0.24, kh * 0.86, cos(a) * r * 0.24, [q ? 0.14 : 0.42, a, 0, ] as V3); }),
   ]);
 }
-/** En hylla av blad som hänger ner, till krukor högt upp. */
 /** Hurts med tre lådor, runda handtag och små hjul. */
 export function hurts(b: number, h: number, d: number, f: string = '#f4efe6'): G {
   const del = [pa(lada(b, h - 0.3, d, f, 0.16), 0, h / 2 + 0.15, 0)], lh = (h - 0.7) / 3;
@@ -118,16 +116,6 @@ export function bulle(r: number): G {
 }
 /** En sladd som ringlar längs golvet. */
 export const sladd = (p: V3[], r: number, f: string, n = p.length * 7): G => ror(p, r, f, n, 6);
-
-/** Ett kontorsfönster som står på golvet, med vit båge och mjuka hörn. Rutan ritas för sig, se `rum.ts`. */
-export function fonsterbage(b: number, h: number, delar = 2): G {
-  const t = 0.26, del = [pa(lada(b, t, 0.42, K.vit, 0.1), 0, t / 2 + 0.3, 0), pa(lada(b, t, 0.42, K.vit, 0.1), 0, h, 0)];
-  for (let i = 0; i <= delar; i++) del.push(pa(lada(t, h - 0.3, 0.38, K.vit, 0.1), (i / delar - 0.5) * (b - t), h / 2 + 0.15, 0));
-  del.push(pa(lada(b, 0.12, 0.2, '#f0ead9', 0.05), 0, h * 0.62, 0));
-  return ihop(del);
-}
-/** Ett kontorsbordsben med tvärslå, för borden som är höga som hus. */
-export const bordsben = (h: number, r = 0.55): G => ihop([pa(cyl(r, r * 0.86, h, K.vit, 20), 0, h / 2, 0), pa(cyl(r * 1.5, r * 1.6, 0.24, K.metall, 20), 0, 0.12, 0), pa(cyl(r * 1.3, r * 1.3, 0.3, K.metall, 20), 0, h - 0.15, 0)]);
 
 /** Bandet på det som går att putta: hundens färg med ljusa kanter och prickar, runt en rund sak med axeln rakt upp. */
 export const prickband = (r: number, y: number, h: number, f: string, prickar = 14): G[] => [
