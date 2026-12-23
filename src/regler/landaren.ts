@@ -17,8 +17,9 @@ export interface Landardata {
   x: number;
   z: number;
   r: number;
-  /** Där Echo tar sats, stegen upp till verandan, luckan och platsen vid fönstret, räknat från landarens mitt. Sist där han landar när han hoppar ut. */
+  /** Där Echo tar sats, stegens nederkant och överkant, och sedan verandan, luckan och platsen vid fönstret, räknat från landarens mitt. Sist där han landar när han hoppar ut. */
   stege: P3;
+  pinnar: [P3, P3];
   upp: P3[];
   ut: P2;
   /** Masten med parabolen, och hur långt armen räcker. */
@@ -148,10 +149,14 @@ export class Landaren {
     }
     const forr: P3 = [h.x, h.y, h.z], [dx, dz] = this.d.ut;
     q.t += DT;
-    // Han tar ett skutt till varje steg. Innanför luckan går han på golvet. Ut hoppar han direkt från verandan.
-    const vag: P3[] = q.ut ? [q.fran, this.steget(sist - 1), this.steget(sist - 2), [this.d.x + dx, 0, this.d.z + dz]] : [q.fran, ...this.d.upp.map((_, n) => this.steget(n))];
-    const ben = vag.length - 1, inne = (n: number) => (q.ut ? n < 2 : n > ben - 3), tid = (n: number) => (q.ut && n === ben - 1 ? I.hoppUt : I.steg);
+    // Innanför luckan går han på golvet. Ut hoppar han direkt från verandan.
     let n = 0, t = q.t;
+    if (!q.ut) {
+      t -= this.klattra(h, i, q.fran, t);
+      if (t < 0) return;
+    }
+    const vag: P3[] = q.ut ? [q.fran, this.steget(sist - 1), this.steget(sist - 2), [this.d.x + dx, 0, this.d.z + dz]] : this.d.upp.map((_, k) => this.steget(k));
+    const ben = vag.length - 1, inne = (k: number) => !q.ut || k < 2, tid = (k: number) => (q.ut && k === ben - 1 ? I.hoppUt : I.steg);
     while (n < ben && t >= tid(n)) (t -= tid(n)), n++;
     if (n >= ben) {
       this.kliver = null;
@@ -161,10 +166,22 @@ export class Landaren {
       if (!q.ut && this.lage === 'sover') (this.lage = 'soker'), (this.t = 0), bygg.framsteg();
       return;
     }
-    const f = t / tid(n), gar = inne(n), [x, y, z] = skutt(vag[n], vag[n + 1], gar ? f : mjuk(f) * 0.4 + f * 0.6, gar ? 0 : n === ben - 1 && q.ut ? 1.7 : 0.42);
-    if (!gar && t < DT * 1.01 && n) bygg.hand('rymd:trappa', x, y, z, i, n);
+    const f = t / tid(n), gar = inne(n), [x, y, z] = skutt(vag[n], vag[n + 1], gar ? f : mjuk(f) * 0.4 + f * 0.6, gar ? 0 : 1.7);
     Object.assign(h, { x, y, z, vx: (x - forr[0]) / DT, vz: (z - forr[2]) / DT, vy: gar ? 0 : (y - forr[1]) / DT, paMarken: gar, knuffar: false });
     h.vinkel += vrid(h.vinkel, Math.atan2(vag[n + 1][0] - vag[n][0], vag[n + 1][2] - vag[n][2])) * Math.min(1, DT * 12);
+  }
+  /** Uppför stegen med magen mot pinnarna, ett tag i taget, och över kanten till verandan. Svaret är hur länge det tar. */
+  private klattra(h: HundLage, i: H, fran: P3, t: number) {
+    const { v, bygg } = this.r, [a, b] = this.d.pinnar, halv = v.typer[i].kropp.hojd / 2, w = b.map((q, k) => q - a[k]) as P3, L = Math.hypot(...w), ut = Math.hypot(w[0], w[2]), brant = Math.asin(w[1] / L) / 1.5;
+    // Pinnarna är en halv kroppshöjd framför magen. Stegen lutar lite, och det gör hunden också.
+    const pa = (s: number): P3 => [this.d.x + a[0] + (w[0] * s) / L - (w[0] / ut) * (w[1] / L) * halv, a[1] + (w[1] * s) / L + (ut / L) * halv - halv, this.d.z + a[2] + (w[2] * s) / L - (w[2] / ut) * (w[1] / L) * halv];
+    const s0 = I.stege.fran, s1 = L - I.stege.kvar, { hopp, fart, over } = I.stege, tar = (s1 - s0) / fart, allt = hopp + tar + over, f1 = t / hopp, f2 = (t - hopp) / tar, f3 = (t - hopp - tar) / over;
+    if (t >= allt) return allt;
+    const [x, y, z] = f1 < 1 ? skutt(fran, pa(s0), f1, 0.3) : f2 < 1 ? pa(s0 + (s1 - s0) * f2) : skutt(pa(s1), this.steget(0), mjuk(f3), 0.14);
+    Object.assign(h, { x, y, z, vx: 0, vz: 0, vy: 0, paMarken: f1 >= 1, knuffar: false, klattrar: brant * (f1 < 1 ? mjuk((f1 - 0.3) / 0.7) : f2 < 1 ? 1 : 1 - mjuk(f3)) });
+    h.vinkel += vrid(h.vinkel, Math.atan2(w[0], w[2])) * Math.min(1, DT * 14);
+    [0, 0.33, 0.66, 1].forEach((q, n) => { if (f2 >= q && f2 - DT / tar < q) bygg.hand('rymd:trappa', x, y + 0.6, z, i, n + 1); });
+    return allt;
   }
   steg() {
     const { v, bygg, echo } = this.r;

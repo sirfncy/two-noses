@@ -87,7 +87,7 @@ function platta(b: number, h: number, t: number, f: string, rund = 5): G {
 }
 
 /** Allt runt kroppen: benen, stegen, verandan, kragarna, luckan, styrraketerna och antennen. */
-function utanpa(steg: P3[]): G[] {
+function utanpa([ner, topp]: [P3, P3]): G[] {
   const alla: G[] = [], till = (g: G, k = 1) => alla.push(kantad(g, k)), { stegen: s, fonster: f } = LANDAREN;
   BENEN.forEach((v) => {
     till(ror([kring(v, 1.9, 2.02), kring(v, 2.7, 1.28), kring(v, FOTEN, 0.24)], 0.1, STAL, 14, 10));
@@ -98,9 +98,10 @@ function utanpa(steg: P3[]): G[] {
     till(dammig(pa(svarv([[0, -0.08], [0.34, -0.06], [0.58, 0.05], [0.66, 0.2], [0.61, 0.25], [0.36, 0.15], [0, 0.13]], GULD, 26), ...kring(v, FOTEN, 0))));
     till(boll(0.17, STAL, 12).translate(...kring(v, FOTEN, 0.22)));
   });
-  // Stegen längs det främre benet, med breda pinnar som en tass får plats på.
-  for (const q of [-1, 1]) till(ror([kring(s, 3.98, 0.2, q * 0.46), kring(s, 3.62, 0.62, q * 0.46), kring(s, 2.95, 1.7, q * 0.46), kring(s, 2.5, 2.42, q * 0.46)], 0.055, STAL, 14, 8), 0.8);
-  steg.slice(0, 3).forEach((p) => till(dammig(pa(piller(0.07, 0.86, KRAM), p[0], p[1] - 0.075, p[2], [0, s, PI / 2], [1, 1, 2.1]), 0.5)));
+  // Den branta stegen från det främre benets fot upp till verandan. Pinnarna sitter så tätt att en liten tass alltid når nästa.
+  const langs = (f: number, in_ = 0): P3 => [ner[0] + (topp[0] - ner[0]) * f - sin(s) * in_, ner[1] + (topp[1] - ner[1]) * f, ner[2] + (topp[2] - ner[2]) * f - cos(s) * in_], sidled = (p: P3, q: number): P3 => [p[0] + cos(s) * q, p[1], p[2] - sin(s) * q];
+  for (const q of [-0.46, 0.46]) till(ror([sidled(langs(-0.02, 0.06), q), sidled(langs(0.5, 0.06), q), sidled(langs(1, 0.06), q), kring(s, 2.84, 2.53, q), kring(s, 2.7, 2.44, q)], 0.055, STAL, 20, 8), 0.8);
+  for (let k = 0; k < 7; k++) till(dammig(pa(piller(0.05, 0.86, KRAM), ...langs(0.1 + k * 0.133, 0.06), [0, s, PI / 2]), 0.5));
   till(dammig(pa(cyl(0.66, 0.62, 0.1, KRAM, 30), ...kring(s, 2.36, 2.4), [0, s, 0], [1.12, 1, 0.82]), 0.6));
   for (const q of [-1, 1]) till(ror([kring(s, 2.18, 2.42, q * 0.68), kring(s, 2.24, 2.94, q * 0.72), kring(s, 2.62, 3, q * 0.7), kring(s, 2.78, 2.42, q * 0.5)], 0.04, KORALL, 16, 7), 0.7);
   // Kragen runt fönstret och bågen med fem lampor över det.
@@ -217,7 +218,7 @@ export function landaren(m: Man) {
   const { vy, r, gnistor, stoft, mark } = m, l = r.landaren, { d } = l, inne = l.lage === 'klar' || l.lage === 'vaknar';
   const damm = { value: inne ? 0.5 : 1 }, varm = { value: inne ? 1 : 0 }, puls = { value: 0 }, lyser = { value: inne ? 1 : 0 };
   const g = new THREE.Group(), jamn = new Jamn(r, () => [l.a, l.mal]);
-  g.add(kroppen(damm), magen(damm), insidan(varm), sak(ihop(utanpa(d.upp)), 0.05));
+  g.add(kroppen(damm), magen(damm), insidan(varm), sak(ihop(utanpa(d.pinnar)), 0.05));
   // Glaset: bara några sneda strimmor av ljus.
   const glas = new THREE.Mesh(new THREE.CircleGeometry(FONSTER.r, 40), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { dn: dimma.nara, dl: dimma.langt }, vertexShader: 'varying vec2 vU;varying float vD;void main(){vU=uv*2.-1.;vec4 mv=modelViewMatrix*vec4(position,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}',

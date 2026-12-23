@@ -78,7 +78,7 @@ const rymd: Rymddata = {
   landare: {
     id: 'landaren', x: LANDAREN.x, z: LANDAREN.z, r: LANDAREN.r, mast: LANDAREN.mast, arm: LANDAREN.arm, fran: 1.15,
     // Uppför stegen till verandan, in genom luckan och fram till fönstret.
-    stege: kring(LANDAREN.stegen, 4.75, 0), upp: [...[[3.62, 0.66], [3.2, 1.3], [2.8, 1.92], [2.42, 2.45], [1.15, 2.47]].map(([ut, y]) => kring(LANDAREN.stegen, ut, y)), kring(LANDAREN.fonster, 0.98, 2.47)], ut: [1, 6.2],
+    stege: kring(LANDAREN.stegen, 4.75, 0), pinnar: [kring(LANDAREN.stegen, 3.46, 0.22), kring(LANDAREN.stegen, 2.96, 2.45)], upp: [...[[2.42, 2.45], [1.15, 2.47]].map(([ut, y]) => kring(LANDAREN.stegen, ut, y)), kring(LANDAREN.fonster, 0.98, 2.47)], ut: [1, 6.2],
     // Först jorden, som hänger still. Sedan den lilla satelliten, som far fram och tillbaka allt fortare.
     sok: [[JORDEN, 0, 0], [0.16, 0.34, 0.8], [0.02, 0.5, 1.25]],
   },
