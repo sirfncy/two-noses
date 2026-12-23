@@ -14,6 +14,7 @@ import { boll, cyl, farga, ihop, kantad, kontur, konturform, pa, piller, prick, 
 import { klotfalt, nat, type P3 } from './mjuk';
 import { VEMFARG } from './ringar';
 import { tvapil } from './tvapil';
+import { paSno } from './fjalltecken';
 import type { Varldsvy } from './varldsvy';
 
 type G = THREE.BufferGeometry;
@@ -167,7 +168,7 @@ export class Snovy {
     this.gubbe = { g, kropp: kr, huvud: hu, bar: ba, svans: sv, hog: hogen };
 
     this.ripor = f.ripor.map(() => { const q = { ...ripa(), hopp: 0 }; vy.rot.add(q.g); return q; });
-    this.ringar = { gran: vy.ring(1.9, 'skall', 'klick', r.gran[0], r.gran[1] + 0.05, r.gran[2]), pale: vy.ring(1.15, 'klibb', 'hall', mx, my + 0.06, mz), gubbe: vy.ring(1.7, 'alla', 'flera', s.x, s.y + 0.05, s.z, s.tag * 2) };
+    this.ringar = { gran: paSno(vy.ring(1.9, 'skall', 'klick', r.gran[0], r.gran[1] + 0.05, r.gran[2])), pale: paSno(vy.ring(1.15, 'klibb', 'hall', mx, my + 0.06, mz)), gubbe: paSno(vy.ring(1.7, 'alla', 'flera', s.x, s.y + 0.05, s.z, s.tag * 2)) };
     vy.lagg(this.pil.g, 0, 0, slunga.as[2]);
     vy.bitar.at(-1)!.d = 14;
   }

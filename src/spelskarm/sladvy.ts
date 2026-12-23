@@ -46,7 +46,8 @@ const snoton = (u: number, w: number) => {
   const s = Math.abs(u - 0.5) * 2, spar = Math.exp(-(((Math.abs(u - 0.5) - 0.13) / 0.035) ** 2));
   return new THREE.Color(SNO.ljus).lerp(new THREE.Color(SNO.skugga), mjukt((s - 0.5) * 1.8) * 0.75).lerp(new THREE.Color('#8fb0e6'), spar * 0.5 * mjukt(w * 5));
 };
-const tvasidig = (() => { const m = snofarg.clone(); m.onBeforeCompile = snofarg.onBeforeCompile; m.customProgramCacheKey = () => 'fjallsno2'; m.side = THREE.DoubleSide; return m; })();
+/** Snö som syns från båda hållen. */
+export const tvasidig = (() => { const m = snofarg.clone(); m.onBeforeCompile = snofarg.onBeforeCompile; m.customProgramCacheKey = () => 'fjallsno2'; m.side = THREE.DoubleSide; return m; })();
 
 /** Spåren efter medarna: två band som bleknar bakåt. */
 class Medspar {

@@ -15,7 +15,7 @@ const klam = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mjukt = (
 export const storm = { value: 0 };
 
 /** Vinden viker av runt den stora: `hund` är platsen och hur mycket den tar emot. Bakom den blir det ett lugnt spår. */
-const VIKER = 'uniform vec4 hund;float bakom(float z,float y){return hund.w*smoothstep(hund.z-2.2,hund.z+.1,z)*(1.-smoothstep(1.5,3.2,y-hund.y));}';
+const VIKER = 'uniform vec4 hund;float bakom(float z,float y){float b=hund.w*smoothstep(hund.z-3.6,hund.z+.5,z)*(1.-.35*smoothstep(3.,10.,z-hund.z))*(1.-smoothstep(1.5,3.4,y-hund.y));return b*b;}';
 const uniformer = { tid: tiden, kraft: storm, hund: { value: new THREE.Vector4(0, 0, 0, 0) }, df: dimma.farg, dn: dimma.nara, dl: dimma.langt };
 
 /** Vita streck som far med vinden. Vissa slår en kullerbytta på vägen, vänd mot kameran så att man ser hela slingan. */
