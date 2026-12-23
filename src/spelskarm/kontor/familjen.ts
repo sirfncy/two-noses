@@ -7,6 +7,7 @@ import { blanda, mjuk, type P3 } from '../kameravag';
 import { Docka, iEtt, lattare, RAK, stallning, type Andring, type Handsteg, type Stallning } from './dockor';
 import { P, type G } from './form';
 import { HEM } from './hemlamning';
+import { REM, remhand } from './remmen';
 import { HUSSES, SAK } from './sakerna';
 import { SEGER } from './segern';
 
@@ -68,7 +69,7 @@ const MATTE_GOR: A = [
   [4.02, 0.4, { sned: 0, nick: 0.05, luta: 0, titt: -0.15, fram: 0 }], [4.12, 0.22, { mun: 0.9 }],
   [4.95, 0.7, { x: -1.6, z: -9.25, y: -0.75, h0: 1.45, h1: 1.45, kjol: 0.55, vidd: 1.25, fram: 0.12, vrid: 0.4, titt: 0 }],
   [6.45, 0.4, { fram: -0.16, nick: -0.28, titt: -0.2 }], [6.95, 0.4, { x: -1.72, vrid: 1.05, fram: -0.12, nick: 0.02, titt: 0 }, true], [7.5, 0.5, { sned: -0.16, blund: 0.9, fram: 0.02, mun: 0.6 }], [9.5, 0.8, { mun: 0, blund: 1, nick: 0.2 }],
-  [11.05, 0.5, { blund: 0, nick: 0.02, sned: 0, fram: 0, x: -1.95, vrid: 0.6, titt: -0.2, mun: 0.2 }], [HEM.in + 0.3, 0.5, { mun: 0.8, titt: 0 }], [HEM.framme - 0.2, 0.4, { nick: 0.16 }], [HEM.tar + 0.4, 0.5, { titt: 0.85, sned: 0.16, mun: 0, nick: 0 }],
+  [11.05, 0.5, { blund: 0, nick: 0.1, sned: 0, fram: 0, x: -1.95, vrid: 0.6, titt: 0, mun: 0.2 }], [REM.haller - 0.1, 0.2, { nick: 0.26, mun: 0.5 }], [REM.over - 0.2, 0.2, { nick: 0.16 }], [REM.slapp - 0.1, 0.24, { nick: -0.04 }], [REM.klar - 0.04, 0.24, { nick: 0.26, mun: 0.7 }], [HEM.in + 0.62, 0.35, { mun: 0.8, nick: 0.02 }], [HEM.framme - 0.2, 0.4, { nick: 0.16 }], [HEM.tar + 0.4, 0.5, { titt: 0.85, sned: 0.16, mun: 0, nick: 0 }],
   [HEM.i - 0.1, 0.35, { titt: 0.05, sned: 0, nick: 0.16, mun: 0.75 }], [HEM.kast.stovel[0] + 0.2, 0.35, { titt: 0.75, nick: 0 }], [HEM.kast.paraply[0] + 0.05, 0.28, { titt: 0.05, nick: -0.2, mun: 0.6 }], [HEM.fall, 0.2, { mun: 1, nick: -0.1 }], [HEM.torr - 0.22, 0.16, { blund: 1, mun: 0.3, nick: 0.12 }],
   [HEM.torr + 0.32, 0.35, { blund: 0, mun: 0.9, titt: 0.5, nick: -0.05 }], [HEM.tittar + 0.15, 0.4, { titt: 0.02, nick: 0.12, sned: -0.1 }],
 ];
@@ -167,8 +168,8 @@ export class Familjen {
       [HEM.tar + 0.3, 0.45, { rum: () => f.kada([0.0, 0.8, 1.02]) }], [HEM.pahand - 0.05, 0.4, vila(0.1, 0.72, 0.52)], [HEM.kast.stovel[0] - 0.1, 0.35, vila(0.36, 0.4, 0.5)], [HEM.kast.mugg[0] - 0.05, 0.35, vila(0.3, 0.95, 0.72)], [HEM.kast.mugg[1] + 0.05, 0.35, vila(0.2, 0.78, 0.6)]] as Handsteg[], t, vagn);
     // ---------- Mattes: hon vrider ur håret ----------
     const vrid = sin(t * 5) * 0.05;
-    matte.nar(0, [[0, 0, vila(-0.46, 0.66 + vrid, 0.2)], [4.1, 0.4, vila(-0.5, 0.25, 0.35)], [5, 0.6, vila(-0.72, 0.5, 0.5)], [6.88, 0.2, { rum: () => f.echo([0.2, 0.62, -0.05]) }], [11.15, 0.45, vila(-0.3, 0, 0.42)], [HEM.kast.paraply[0] + 0.1, 0.35, vila(-0.35, 0.62, 0.62)], [HEM.fall + 0.1, 0.4, vila(-0.3, 0.05, 0.42)], [S0 + 0.35, 0.3, vila(-0.34, 0.5, 0.52)], ...upp(-0.8, 1.45, 0.3)] as Handsteg[], t, vagn);
-    matte.nar(1, [[0, 0, vila(-0.34, 0.36 - vrid, 0.3)], [4.1, 0.4, vila(0.5, 0.25, 0.35)], [5, 0.6, vila(0.72, 0.5, 0.5)], [6.88, 0.2, { rum: () => f.echo([-0.12, 0.42, -0.3]) }], [11.15, 0.45, vila(0.3, 0, 0.42)], [HEM.kast.paraply[0], 0.35, vila(0.42, 0.72, 0.6)], [HEM.fall - 0.15, 0.2, vila(0.5, 0.86, 0.5)]] as Handsteg[], t, vagn);
+    matte.nar(0, [[0, 0, vila(-0.46, 0.66 + vrid, 0.2)], [4.1, 0.4, vila(-0.5, 0.25, 0.35)], [5, 0.6, vila(-0.72, 0.5, 0.5)], [6.88, 0.2, { rum: () => f.echo([0.2, 0.62, -0.05]) }], [REM.tar - 0.18, 0.2, { kropp: remhand(0, t) }], [REM.slapp, 0.4, vila(-0.3, 0, 0.42)], [HEM.kast.paraply[0] + 0.1, 0.35, vila(-0.35, 0.62, 0.62)], [HEM.fall + 0.1, 0.4, vila(-0.3, 0.05, 0.42)], [S0 + 0.35, 0.3, vila(-0.34, 0.5, 0.52)], ...upp(-0.8, 1.45, 0.3)] as Handsteg[], t, vagn);
+    matte.nar(1, [[0, 0, vila(-0.34, 0.36 - vrid, 0.3)], [4.1, 0.4, vila(0.5, 0.25, 0.35)], [5, 0.6, vila(0.72, 0.5, 0.5)], [6.88, 0.2, { rum: () => f.echo([-0.12, 0.42, -0.3]) }], [REM.tar - 0.18, 0.2, { kropp: remhand(1, t) }], [REM.slapp, 0.4, vila(0.3, 0, 0.42)], [HEM.kast.paraply[0], 0.35, vila(0.42, 0.72, 0.6)], [HEM.fall - 0.15, 0.2, vila(0.5, 0.86, 0.5)]] as Handsteg[], t, vagn);
     // ---------- Barnets: ritar, jublar och kramar ----------
     const isar = 0.045 + 0.13 * abs(sin(t * 9.5)), klapp = (s: 1 | -1) => vila(s * isar, 0.24, 0.27);
     const rit = new V(0.16 + sin(t * 6.3) * 0.09, 0.2, -8.32 + cos(t * 4.1) * 0.05), ritar = 1 - mjuk(t, 3.9, 4.3);

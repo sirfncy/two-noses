@@ -8,6 +8,7 @@ import { bilensX, HEMFARD } from './hemresan';
 import { ackord, knack, sinus } from './kontorsljud';
 import { IN } from './krympningen';
 import { PLATS } from './platserna';
+import { REM } from './remmen';
 
 /**
  * Ljuden i slutet: rummet bakom den sista dörren, hemresan och den sista morgonen. Allt som händer har ett eget ljud, och tonerna går i F-dur som musiken.
@@ -57,9 +58,10 @@ export const RUMMET: Ljudet[] = [
   // De slickar alla i ansiktet, och svansarna dunkar i golvet.
   ...[7.85, 8.2, 8.55, 8.95, 9.35].map((t, i): Ljudet => [t, i % 2 ? 0.35 : -0.35, { in: [['klunk', 0.16, 0, { fart: 1.45, langd: 0.16 }], ['tra-duns', 0.1, 0.12, { fart: 1.5 }], ['tra-duns', 0.08, 0.3, { fart: 1.45 }]], annars: () => brus(0.07, 1700, 0.1) }]),
   [MOTET.lugn - 0.1, -0.2, { in: [['snus', 0.2, 0, { fart: 0.7, langd: 0.42 }]], ton: () => (sinus(349, 262, 0.7, 0.08), sinus(440, 330, 0.7, 0.06, 0.05)) }],
-  // Mattes passerkort byter hals.
-  [10.2, -0.35, { in: [['svep', 0.22, 0, { fart: 1.4 }], ['papper', 0.16, 0.1, { langd: 0.2 }]], ton: () => sinus(440, 700, 0.3, 0.08) }],
-  [10.95, -0.35, { in: [['klick', 0.18]], annars: () => ljud.klick(), ton: () => ackord([F[2], F[3]], 0, 0.08, 0.09) }],
+  // Mattes passerkort byter hals: av honom, över håret och på plats.
+  [REM.tar + 0.14, -0.35, { in: [['svep', 0.16, 0, { fart: 1.7 }]], ton: () => sinus(440, 587, 0.24, 0.05) }],
+  [REM.over - 0.2, -0.35, { in: [['svep', 0.22, 0, { fart: 1.4 }], ['papper', 0.16, 0.1, { langd: 0.2 }]], ton: () => sinus(440, 700, 0.3, 0.08) }],
+  [REM.klar - 0.12, -0.35, { in: [['klick', 0.18]], annars: () => ljud.klick(), ton: () => ackord([F[2], F[3]], 0, 0.08, 0.09) }],
 
   // Kåda hämtar kassen. Den är tung och släpar över golvet.
   [HEM.ut + 0.05, 0.3, { ton: () => ljud.skall(false, 0, 0.8) }],

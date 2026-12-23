@@ -178,6 +178,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Scenen dit är `stjarnbron.ts` (månen, bron och molnen) och `landning.ts` (staden och trottoaren, i kapitlets egen värld).
 - Kapitlet har ingen `nasta`. När sista dörren går upp lämnar `slut` i `kapitelvy.ts` scenen `slutet.ts`: rummet, segerskärmen (`segern.ts`), hemresan (`hemresan.ts`) och nästa morgon (`morgonen.ts`). Sedan är man tillbaka på startskärmen. `forbered` gör i ordning scenerna redan när kapitlet byggs.
 - Medan hundarna springer in krymper världen till vanlig storlek. Bild, kamera och test läser samma mått och tider i `krympningen.ts`.
+- Mattes passerkort byter hals i `remmen.ts`. Samma tabell (`OGLAN`) styr remmen och hennes händer, så att de alltid möts, och tiderna i `REM` styr också hennes min och ljuden. Remmen får aldrig gå in i något huvud och paraplyet aldrig skymma något ansikte, det testas.
 - Segerskärmen räknar godiset ur `hamtaSkatten()`. Är allt godis i hela spelet hittat får hundarna gyllene halsband (`guldbandet.ts`).
 - Varje händelse `kontor:…` har en rad i `LJUD` i `kontorsljud.ts`, och slutets ljud ligger i listorna i `slutljud.ts`. Det testas. Bakgrunden byts från rum till rum, därför finns ingen rad i `BAKGRUND`.
 - Kör `tester/kontoret.test.ts` när banan eller reglerna ändras, `tester/stjarnbron.test.ts` när scenen dit eller starten ändras och `tester/slutet.test.ts` när något efter sista dörren ändras.

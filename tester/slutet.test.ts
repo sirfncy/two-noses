@@ -20,6 +20,8 @@ const { ENSAMMA, MORGONEN, VILA } = await import('../src/spelskarm/kontor/morgon
 const { SEGER, skatten } = await import('../src/spelskarm/kontor/segern');
 const { ENSAMLJUD, HEMAT, MORGONLJUD, RUMMET } = await import('../src/spelskarm/kontor/slutljud');
 const { KAPITLETS } = await import('../src/spelskarm/inspelat');
+const { passerkort } = await import('../src/spelskarm/kontor/entre');
+const { REM } = await import('../src/spelskarm/kontor/remmen');
 
 const V = THREE.Vector3, p = new V(), liten = HUNDAR.findIndex((k) => k.storlek === 'liten'), stor = 1 - liten;
 type Figur = ReturnType<typeof figur>;
@@ -134,6 +136,59 @@ test('i rummet går ingen in i någon annan, i kassen eller i golvet', async () 
     }
   }
   expect(v.over(lagom)).toEqual([]);
+}, 60000);
+
+/** Hur långt en punkt är från en yta, i världens mått. Minus när den är innanför. */
+function fran(m: THREE.Mesh, punkt: THREE.Vector3) {
+  const { position: a, normal: n } = m.geometry.attributes, q = m.worldToLocal(punkt.clone());
+  let basta = Infinity, i = 0;
+  for (let k = 0; k < a.count; k++) { const d = (a.getX(k) - q.x) ** 2 + (a.getY(k) - q.y) ** 2 + (a.getZ(k) - q.z) ** 2; if (d < basta) [basta, i] = [d, k]; }
+  return Math.sqrt(basta) * m.matrixWorld.getMaxScaleOnAxis() * (q.sub(p.fromBufferAttribute(a, i)).dot(p.fromBufferAttribute(n, i)) < 0 ? -1 : 1);
+}
+
+test('mattes passerkort byter hals, och remmen går aldrig in i något huvud', async () => {
+  const { r, hundar, vy, steg } = await scenen(), { matte } = r.familjen, { punkter } = r.remmen, v = new Varst(), kvart = (punkter.length - 1) / 4, i = new V();
+  passerkort.nu = { kort: new THREE.Object3D(), rem: new THREE.Object3D() };
+  // Håret når långt ner på ryggen. Det största av resten är själva huvudet, med nosen.
+  const ytor = klumpar(matte.p.huvud, []), storst = (l: Klump[]) => l.reduce((x, y) => (y.halv.length() > x.halv.length() ? y : x)).m, lang = (k: Klump) => k.halv.y > 0.6, hy = storst(ytor.filter((k) => !lang(k))), har = storst(ytor.filter(lang)), echo = klumpar(hundar[liten].f.huvud, []).map(({ m }) => m);
+  for (let n = 0; r.t < HEM.in + 1; n++) {
+    steg();
+    const { t } = r, s = r.rum.g.scale.x;
+    if (t < 7.2 || n % (t < REM.tar - 0.1 ? 20 : 3)) continue;
+    vy.rot.updateMatrixWorld(true);
+    hundar.forEach((h) => h.f.g.updateMatrixWorld(true));
+    punkter.forEach((x, k) => {
+      if (k % 2) return;
+      // Hela vägen ner går den gott och väl framför nosen. I nacken får den ligga an.
+      v.mat('remmen i mattes ansikte', (t < REM.slapp ? 0.1 : 0) - fran(hy, x) / s, t);
+      if (t < REM.slapp) v.mat('remmen i mattes hår', 0.02 - fran(har, x) / s, t);
+      for (const m of echo) v.mat('remmen i Echos huvud', 0.02 - fran(m, x) / s, t);
+    });
+    // Remmen hänger i hennes händer, och inte i luften.
+    if (t > REM.tar + 0.05 && t < REM.slapp) for (const h of [0, 1] as const) v.mat(`remmen från hand ${h}`, r.rum.g.localToWorld(matte.hand(h, r.rum.g, i)).distanceTo(punkter[h ? kvart : 3 * kvart]) / s - 0.06, t);
+  }
+  passerkort.nu = null;
+  expect(v.over(() => 0)).toEqual([]);
+}, 60000);
+
+test('paraplyet skymmer ingens ansikte, varken i kassen eller i luften', async () => {
+  const { r, vy, bild, steg } = await scenen(), { husse, matte, barnet } = r.familjen, v = new Varst(), blick = new THREE.Raycaster();
+  // Delarna ligger på ett eget lager, för allt ritas i ett enda anrop.
+  blick.layers.enableAll();
+  // Munnen, nosen, ögonen, kinderna och pannan, räknat från munnen.
+  const ANSIKTET = [[0, 0, 0.03], [0, 0.1, 0.05], [-0.13, 0.18, 0.02], [0.13, 0.18, 0.02], [-0.2, 0.06, -0.06], [0.2, 0.06, -0.06], [0, 0.32, 0]] as const;
+  for (let n = 0; r.t < HEM.fall; n++) {
+    steg();
+    if (r.t < HEM.framme || n % 3) continue;
+    vy.rot.updateMatrixWorld(true);
+    for (const [namn, { p: q }] of Object.entries({ husse, matte, barnet })) for (const punkt of ANSIKTET) {
+      const riktning = q.huvud.localToWorld(new V(...punkt).add(q.mun.position)).sub(bild.kam.position);
+      blick.far = riktning.length() - 0.05;
+      blick.set(bild.kam.position, riktning.normalize());
+      if (blick.intersectObject(r.hem.saker.paraply).length) v.mat(namn, 1, r.t);
+    }
+  }
+  expect(v.over(() => 0)).toEqual([]);
 }, 60000);
 
 test('i bilen och i hallen ligger och står hundarna intill varandra, men inte i varandra', async () => {
