@@ -169,6 +169,11 @@ body:has(#slut:not([hidden])) #skatt { visibility: hidden; }
 /* Lika bred från början, så att skylten inte växer medan benen räknas. */
 #slut .tal span { display: inline-block; text-align: right; }
 #slut .tal small { font-size: calc(var(--e) * 5); color: var(--text-ljus); }
+/* Segerskärmen efter det sista kapitlet: skylten faller ner och hänger högst upp, så att skålen med godiset syns under den. */
+#slut:has(.segern) { place-content: start center; }
+#slut > .segern { grid-template-columns: auto; justify-content: center; margin: calc(var(--e) * 2.6) 0 0; padding: calc(var(--e) * 2.8) calc(var(--e) * 7) calc(var(--e) * 2.4); animation-name: landa; }
+#slut .segern h2 { margin-bottom: calc(var(--e) * 1.2); font-size: calc(var(--e) * 8); }
+#slut .segern .tal { font-size: calc(var(--e) * 11.5); }
 #slut .guld { display: flex; gap: calc(var(--e) * 1.5); }
 #slut .guld svg { display: block; width: calc(var(--e) * 11); height: calc(var(--e) * 11); }
 #slut .tom { filter: grayscale(1); opacity: 0.35; }

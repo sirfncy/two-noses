@@ -1,0 +1,183 @@
+import { FLAKT } from '../../regler/kontor/flakten';
+import { klam, mjuk } from '../../regler/kontor/grund';
+import { UPP } from '../../regler/kontor/hissen';
+import { kontoret } from '../../regler/kontoret';
+import { INST } from '../../installningar';
+import type { Handelse, Varld } from '../../regler/varld';
+import { type Later, type Rad, spelaLater } from '../handelseljud';
+import { runt, spela } from '../inspelat';
+import { brus, ljud, tonen } from '../ljud';
+import type { Varldsvy } from '../varldsvy';
+
+/** Ljuden på kontoret: det som låter när något händer, och det som går runt så länge något rör sig. */
+const sinus = (fran: number, till: number, langd: number, styrka = 0.2, om = 0) => tonen(fran, till, langd, { typ: 'sine', styrka, om });
+/** Kontorets egen ton, som när man knackar på en penna mot en kopp: rund och kort. */
+const knack = (hz: number, om = 0, styrka = 0.18) => (sinus(hz, hz * 0.997, 0.36, styrka, om), sinus(hz * 3.93, hz * 3.9, 0.06, styrka * 0.32, om));
+const ackord = (toner: number[], om = 0, mellan = 0.085, styrka = 0.15) => toner.forEach((q, i) => knack(q, om + i * mellan, styrka));
+/** Ett steg i en skala där allt låter bra ihop. */
+const skala = (n: number, bas = 523) => bas * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19][Math.max(0, n) % 9] / 12);
+const nekad = () => (tonen(247, 233, 0.12, { typ: 'square', styrka: 0.04 }), tonen(208, 196, 0.18, { typ: 'square', styrka: 0.04, om: 0.13 }));
+/** När lamporna i den sista korridoren tänds, i sekunder efter ylet. Bilden räknar ut samma sak i `dorrvy.ts`. */
+const TANDS = [1.87, 2.12, 2.37, 2.6, 2.81];
+/** Varje plats som man ser från hissen låter svagt på håll: fågeln, fåret, ugglan, valen, ångan, bjällrorna och stjärnorna. */
+const PLATSER: Rad[] = [['fagel', 0.22], ['far', 0.13], ['uggla', 0.24], ['val', 0.24], ['anga', 0.12, 0, { langd: 0.9 }], ['bjallror', 0.16], ['glitter', 0.24]];
+
+/** Inspelningarna ger ytan: papperet, boken som dunsar och låset. Tonerna ovanpå hörs alltid. */
+export const LJUD: Record<string, (h: Pick<Handelse, 'nr' | 'z'>, liten: boolean) => Later> = {
+  // ---------- Entrén ----------
+  fack: (_, liten) => ({ in: [['lucka', 0.2, 0, { langd: 0.3, fart: 1.2 }]], ton: () => knack(liten ? 523 : 392, 0, 0.16) }),
+  dorr: () => ({ in: [['svep', 0.34, 0, { fart: 0.55 }], ['lucka', 0.26, 0, { fart: 0.8 }]], annars: () => brus(0.5, 700, 0.3), ton: () => ackord([392, 523], 0, 0.1) }),
+  // En ensam får dörren att ge efter och gnissla, sedan står den emot.
+  knarr: () => ({ in: [['gnissel', 0.2, 0, { fart: 0.75, langd: 0.6 }]], annars: () => tonen(170, 140, 0.4, { typ: 'sawtooth', styrka: 0.06 }), ton: () => sinus(160, 128, 0.3, 0.14) }),
+  dorrklar: () => ({ in: [['glitter', 0.16]], ton: () => ackord([523, 659, 784]) }),
+  kort: () => ({ in: [['papper', 0.34, 0, { fart: 1.25, langd: 0.3 }]], annars: () => brus(0.1, 3000, 0.16), ton: () => ackord([784, 1047], 0, 0.07) }),
+  pip: () => ({ ton: () => [0, 0.11].forEach((om) => tonen(1319, 1319, 0.075, { typ: 'square', styrka: 0.045, om })) }),
+  knapp: (h) => ({ in: [['klick', 0.5], ['lucka', 0.16, 0, { fart: 1.4, langd: 0.25 }]], ton: () => (h.nr ? knack(659) : nekad()) }),
+  sparr: () => ({ in: [['ding', 0.36, 0, { nr: 0 }], ['lucka', 0.5, 0.05], ['svep', 0.4, 0.1, { fart: 0.75 }]], annars: () => brus(0.35, 1200, 0.3), ton: () => ackord([523, 659, 784, 1047], 0.05) }),
+  // Upp på kontorsstolen, hålslagaren eller kopiatorn.
+  upp: (h, liten) => ({ in: h.z > -90 ? [['studs', 0.26, 0, { fart: 1.25 }], ['gnissel', 0.08, 0.05, { fart: 1.6, langd: 0.25 }]] : [['tra-duns', 0.36, 0, { fart: liten ? 1.2 : 0.95 }]], ton: () => sinus(liten ? 330 : 240, liten ? 520 : 380, 0.2, 0.15) }),
+  // Stolarna slår i varandra, hårdare ju fortare de far.
+  stolduns: (h) => { const s = klam((h.nr ?? 4) / 10, 0, 1); return { in: [['tra-duns', 0.14 + 0.42 * s, 0, { fart: 1.18, slump: 0.12 }], ['studs', 0.06 + 0.22 * s, 0, { fart: 1.45, slump: 0.12 }]], annars: () => ljud.duns(0.12 + 0.3 * s) }; },
+  docka: () => ({ in: [['lucka', 0.5], ['klick', 0.5, 0.07]], annars: () => ljud.klick(), ton: () => ackord([392, 523, 659], 0.05) }),
+  glasdorr: () => ({ in: [['ding', 0.32, 0, { nr: 0 }], ['svep', 0.46, 0.08, { fart: 0.5 }]], annars: () => brus(0.7, 1100, 0.3), ton: () => ackord([523, 659, 784, 1047], 0.08) }),
+
+  // ---------- Hålslagaren ----------
+  halvslag: () => ({ in: [['studs', 0.24, 0, { fart: 1.3 }]], ton: () => (tonen(190, 150, 0.12, { styrka: 0.16 }), tonen(150, 210, 0.16, { styrka: 0.1, om: 0.12 })) }),
+  // Båda på en gång: stansen smäller genom papperet.
+  hal: (h) => ({ in: [['haft', 0.95, 0, { fart: 0.62 }], ['sten-duns', 0.55], ['papper', 0.3, 0.06, { langd: 0.3 }]], annars: () => (brus(0.05, 2600, 0.8), brus(0.16, 700, 0.8, 0.02)), ton: () => (ljud.duns(0.5, 'tra-duns'), ackord([skala(h.nr ?? 0, 392), skala((h.nr ?? 0) + 2, 392)], 0.1, 0.07, 0.17)) }),
+  rullar: () => ({ in: [['tra-duns', 0.24]], annars: () => ljud.duns(0.2) }),
+  framme: () => ({ in: [['klick', 0.4], ['tra-duns', 0.26]], annars: () => ljud.klick() }),
+  kast: () => ({ in: [['svep', 0.4, 0, { fart: 1.15 }]], annars: () => brus(0.22, 1800, 0.3), ton: () => (sinus(300, 940, 0.3, 0.2), sinus(940, 620, 0.3, 0.1, 0.3)) }),
+  lutar: () => ({ in: [['tra-knak', 0.7], ['gnissel', 0.2, 0.2, { fart: 0.6, langd: 1 }]], annars: () => [0, 0.12, 0.4].forEach((om) => brus(0.05, 1900, 0.3, om)), ton: () => sinus(330, 140, 0.9, 0.12) }),
+  tavla: () => ({ in: [['tra-duns', 0.8], ['papper', 0.6, 0.03], ['svep', 0.4, 0, { fart: 0.5 }]], annars: () => brus(0.35, 800, 0.8), ton: () => (ljud.duns(0.75, 'bok'), ackord([392, 523, 659], 0.22)) }),
+
+  // ---------- Lamporna ----------
+  lampa: (h) => ({ ton: () => ljud.lampa([1, 1.189, 1.498][h.nr ?? 0] ?? 1) }),
+  somnar: () => ({ in: [['klick', 0.2, 0, { fart: 0.8 }]], ton: () => sinus(392, 247, 0.45, 0.12) }),
+  lampvaken: () => ({ in: [['gnissel', 0.12, 0, { fart: 1.3, langd: 0.5 }], ['glitter', 0.14, 0.1]], ton: () => ackord([392, 494, 587], 0.1) }),
+  lampkar: () => ({ in: [['gnissel', 0.12, 0, { fart: 1.4, langd: 0.5 }], ['glitter', 0.18, 0.1]], ton: () => ackord([440, 554, 659, 880], 0.1) }),
+  // ---------- Bubblorna ----------
+  blaser: () => ({ in: [['bubblor', 0.36, 0, { fart: 0.8 }]], ton: () => sinus(170, 390, 0.85, 0.13) }),
+  lyfter: () => ({ in: [['plopp', 0.5, 0, { fart: 0.62 }], ['bubblor', 0.3, 0.05], ['svep', 0.24, 0.05, { fart: 0.8 }]], ton: () => sinus(260, 780, 0.55, 0.2) }),
+  plopp: () => ({ in: [['plopp', 0.8, 0, { fart: 0.9 }], ['plums-liten', 0.3, 0.03]], annars: () => brus(0.12, 2600, 0.3), ton: () => (sinus(880, 1500, 0.07, 0.18), ackord([659, 880], 0.08, 0.07)) }),
+
+  // ---------- Skrivaren ----------
+  // I karamellhavet och i trädkronorna: mjukt och mycket på en gång.
+  bollhav: (h) => ({
+    in: h.z < -195 ? [['tass-lov', 0.7], ['tass-lov', 0.6, 0.1], ['svep', 0.3]] : [0, 0.05, 0.12, 0.21].map((om, i): Rad => ['plopp', 0.42, om, { fart: [0.7, 1, 0.85, 1.2][i] }]),
+    annars: () => brus(0.3, 1500, 0.35), ton: () => (sinus(420, 130, 0.26, 0.2), sinus(150, 520, 0.32, 0.2, 0.3)),
+  }),
+  matar: () => ({ ton: () => ackord([659, 784], 0, 0.06, 0.1) }),
+  halls: () => ({ in: [['papper', 0.4, 0, { fart: 0.9 }]], annars: () => brus(0.2, 3000, 0.2), ton: () => knack(440) }),
+  gem: () => ({ in: [['haft', 0.8, 0, { fart: 0.8 }], ['papper', 0.3, 0.05]], annars: () => ljud.klick(), ton: () => ackord([523, 659, 784], 0.08) }),
+  // ---------- Fläkten ----------
+  tar: () => ({ in: [['klafs', 0.2]], ton: () => tonen(196, 294, 0.18, { styrka: 0.15 }) }),
+  blasibort: (_, liten) => ({ in: [['svep', 0.5, 0, { fart: 0.8 }]], annars: () => brus(0.4, 1500, 0.35), ton: () => sinus(liten ? 900 : 560, liten ? 520 : 320, 0.34, 0.12) }),
+  flaktav: () => ({ in: [['klick', 0.7]], annars: () => ljud.klick(), ton: () => (tonen(294, 74, 1.7, { styrka: 0.1 }), ackord([523, 659, 784], 0.7)) }),
+  // ---------- Ballongerna: gummit gnyr när någon drar ----------
+  drar: () => ({ in: [['gnissel', 0.1, 0, { fart: 1.7, langd: 0.3 }]], ton: () => (sinus(620, 940, 0.13, 0.12), sinus(940, 760, 0.12, 0.09, 0.13)) }),
+  svavar: () => ({ in: [['plopp', 0.6, 0, { fart: 0.7 }], ['svep', 0.5, 0.05, { fart: 0.5 }], ['glitter', 0.24, 0.1]], ton: () => ackord([392, 523, 659, 784, 1047], 0.08, 0.12) }),
+  landar: () => ({ in: [['plopp', 0.4], ['plopp', 0.4, 0.13, { fart: 1.2 }], ['plopp', 0.36, 0.3, { fart: 0.8 }]], ton: () => ljud.duns(0.35) }),
+
+  // ---------- Papperskorgen, persiennen och pärmtraven ----------
+  korgstuds: () => ({ in: [['skal-duns', 0.4, 0, { fart: 1.15 }]], annars: () => ljud.duns(0.3), ton: () => tonen(210, 260, 0.14, { styrka: 0.12 }) }),
+  korgvalter: () => ({ in: [['gnissel', 0.16, 0, { fart: 0.8, langd: 0.6 }], ['svep', 0.3, 0.2, { fart: 0.8 }]], annars: () => brus(0.4, 900, 0.3) }),
+  korgduns: () => ({ in: [['skal-duns', 0.9, 0, { fart: 0.85 }], ['papper', 0.55, 0.05], ['papper', 0.45, 0.28]], annars: () => brus(0.3, 1600, 0.4), ton: () => (ljud.duns(0.5, 'tra-duns'), ackord([523, 659], 0.15)) }),
+  persienn: (h) => ({ in: [['persienn', 0.5, 0, { fart: h.nr ? 1.08 : 0.92 }]], annars: () => [0, 0.05, 0.1, 0.15, 0.2, 0.25].forEach((om) => brus(0.03, 2800, 0.25, om)), ton: () => (h.nr ? sinus(330, 494, 0.3, 0.12) : sinus(440, 294, 0.3, 0.1)) }),
+  parmut: (h) => ({ in: [['svep', 0.3, 0, { fart: 0.6 }], ['bok', 0.55, 0.12, { fart: h.nr ? 0.8 : 0.9 }]], annars: () => ljud.duns(0.35), ton: () => (h.nr ? sinus(262, 392, 0.24, 0.13) : sinus(330, 247, 0.24, 0.1)) }),
+  // ---------- Hyssen ----------
+  pling: () => ({ in: [['ding', 0.85, 0, { nr: 1, fart: 0.78, slump: 0.01 }]], annars: () => sinus(820, 818, 1.2, 0.2), ton: () => (sinus(1640, 1636, 0.9, 0.05), sinus(410, 409, 1.1, 0.08)) }),
+  nix: () => ({ in: [['klick', 0.3]], ton: nekad }),
+  // Ljuset sveper fram och tillbaka under glaset, och så kommer kopian ut.
+  kopierar: () => ({ in: [['klick', 0.4], ['skrivare', 0.46, 0.12, { nr: 1 }], ['papper', 0.34, 1.7]], annars: () => brus(1.2, 900, 0.2, 0.1), ton: () => (tonen(180, 420, 0.8, { typ: 'sawtooth', styrka: 0.025, om: 0.1 }), tonen(420, 180, 0.7, { typ: 'sawtooth', styrka: 0.025, om: 0.9 }), ackord([784, 1047], 1.75)) }),
+  dammduns: () => ({ in: [['lucka', 0.2, 0, { fart: 1.3, langd: 0.25 }]], ton: () => (tonen(988, 988, 0.06, { typ: 'square', styrka: 0.03 }), tonen(740, 740, 0.09, { typ: 'square', styrka: 0.03, om: 0.09 })) }),
+  dammpa: () => ({ ton: () => [784, 988, 1175].forEach((q, i) => tonen(q, q, 0.07, { typ: 'square', styrka: 0.035, om: i * 0.07 })) }),
+
+  // ---------- Glashissen: ett pling för varje plats, i en melodi som stiger ----------
+  platta: (_, liten) => ({ in: [['klick', 0.45], ['lucka', 0.14, 0, { fart: 0.8, langd: 0.3 }]], annars: () => ljud.klick(), ton: () => knack(liten ? 659 : 440) }),
+  hiss: () => ({ in: [['svep', 0.36, 0.25, { fart: 0.5 }], ['lucka', 0.4, 0.85, { fart: 0.8 }]], annars: () => brus(0.8, 900, 0.25, 0.2), ton: () => sinus(110, 165, 1.6, 0.12, 0.9) }),
+  vaning: (h) => { const n = h.nr ?? 0, hz = [392, 440, 523, 587, 659, 784, 1047][n] ?? 523, [namn, styrka, , o] = PLATSER[n] ?? PLATSER[0]; return { in: [['hissping', 0.2, 0, { fart: hz / 1047, langd: 1.6, slump: 0 }], [namn, styrka, 0.5, { ...o, dovt: 3400 }]], ton: () => (knack(hz, 0, 0.2), knack(hz * 1.5, 0.16, 0.09), sinus(hz / 2, hz / 2, 1.5, 0.07)) }; },
+  hissframme: () => ({ in: [['hissping', 0.42, 0, { slump: 0, langd: 1.9 }], ['svep', 0.36, 0.3, { fart: 0.55 }]], annars: () => brus(0.6, 900, 0.25, 0.25), ton: () => ackord([523, 659, 784], 0.1, 0.12) }),
+
+  // ---------- Dominon: varje pärm är en ton högre än den förra ----------
+  domino: (h) => {
+    const n = h.nr ?? 0;
+    if (n < 0) return { in: [['tra-knak', 0.34, 0, { fart: 0.8 }], ['svep', 0.3, 0.05, { fart: 0.5 }]], annars: () => ljud.duns(0.3), ton: () => sinus(196, 147, 0.4, 0.14) };
+    if (n > 7) return { in: [['tra-duns', 0.8, 0, { fart: 0.85 }], ['tra-knak', 0.3, 0.05]], annars: () => brus(0.2, 700, 0.8), ton: () => (ljud.duns(0.6), ackord([523, 659, 784, 1047], 0.12, 0.1)) };
+    return { in: [['bok', 0.66, 0, { fart: 1 - n * 0.035, slump: 0.02 }], ['sten-duns', 0.1 + n * 0.03]], annars: () => brus(0.14, 700, 0.5), ton: () => (sinus(120, 48, 0.2, 0.2 + n * 0.015), knack(skala(n, 262), 0.01, 0.17)) };
+  },
+
+  // ---------- Den sista dörren ----------
+  ensamyl: (_, liten) => ({ in: [[liten ? 'yl-liten' : 'yl-stor', 0.14, 1.1, { dovt: 900 }]], ton: () => ljud.yl(liten ? 620 : 410) }),
+  // Tillsammans når ylet hela vägen. Efter ett andetag kommer visslingen genom dörren, ett litet skratt, och lamporna tänds en efter en fram till den.
+  yl: () => ({
+    in: [['yl-liten', 0.14, 0.95, { dovt: 900 }], ['yl-stor', 0.14, 1.1, { dovt: 700 }], ['skratt', 0.2, 2.15, { nr: 0, dovt: 620, langd: 1.1 }], ...TANDS.map((om): Rad => ['klick', 0.34, om]), ['glitter', 0.24, 3]],
+    ton: () => (ljud.yl(620), ljud.yl(410, 0.12), ljud.vissling(1.15, 1.7), TANDS.forEach((om, i) => knack(skala(i, 392), om, 0.17)), [523, 659, 784, 1047].forEach((q, i) => tonen(q, q, 1.6, { styrka: 0.08, om: 3.1 + i * 0.07 }))),
+  }),
+  vickar: () => ({ in: [['tra-knak', 0.34, 0, { fart: 1.2 }], ['bok', 0.2, 0.14, { fart: 1.2 }]], annars: () => brus(0.06, 1700, 0.3), ton: () => (sinus(294, 262, 0.14, 0.12), sinus(262, 294, 0.16, 0.1, 0.16)) }),
+  parmar: () => ({ in: [['tra-knak', 0.42], ['svep', 0.4, 0.1, { fart: 0.7 }], ['papper', 0.36, 0.2]], annars: () => brus(0.5, 1000, 0.3, 0.05), ton: () => sinus(660, 220, 0.6, 0.12, 0.05) }),
+  bocker: () => ({ in: [['papper', 0.5, 0.05], ['svep', 0.46, 0.12, { fart: 0.6 }], ['papper', 0.4, 0.4]], annars: () => brus(0.6, 1300, 0.3, 0.05), ton: () => sinus(780, 240, 0.7, 0.12, 0.1) }),
+  // Trappan växer, och varje steg som landar är en ton högre.
+  steget: (h) => ({ in: [['bok', 1, 0, { fart: 0.7 + (h.nr ?? 0) * 0.03 }], ['sten-duns', 0.34]], annars: () => brus(0.2, 600, 0.8), ton: () => (sinus(110, 44, 0.26, 0.5), knack(skala(h.nr ?? 0, 392), 0.02, 0.24)) }),
+  vagninne: () => ({ in: [['tra-duns', 0.8], ['lucka', 0.3, 0.05]], annars: () => ljud.duns(0.5), ton: () => ackord([392, 494], 0.03, 0.08, 0.2) }),
+  vagnrullar: () => ({ in: [['tra-knak', 0.22]], ton: () => sinus(294, 220, 0.24, 0.1) }),
+  // Handtaget: mässing som ger efter lite till för varje gång.
+  handtag: (_, liten) => ({ in: [['lucka', 0.4, 0, { fart: 0.75, langd: 0.4 }], ['gnissel', 0.12, 0.04, { fart: 0.8, langd: 0.4 }]], annars: () => brus(0.06, 1500, 0.4), ton: () => knack(liten ? 587 : 440, 0, 0.16) }),
+  tag: (h) => { const n = klam((h.nr ?? 1) - 1, 0, 2); return { in: [['lucka', 0.75, 0, { fart: 0.62 }], ['tra-knak', 0.45, 0.02, { fart: 0.7 }], ['gnissel', 0.26, 0.06, { fart: 0.62 + n * 0.06, langd: 0.9 }]], annars: () => brus(0.3, 600, 0.8), ton: () => (ljud.duns(0.6, 'tra-duns'), ackord([[392, 494, 587], [440, 554, 659], [523, 659, 784, 1047]][n], 0.12, 0.08, 0.18)) }; },
+  fjadrar: (_, liten) => ({ in: [['studs', 0.46, 0, { fart: liten ? 1.2 : 0.9 }]], ton: () => sinus(190, liten ? 640 : 480, 0.26, 0.2) }),
+  // Låset, det tunga gångjärnet och ett ackord som breder ut sig med ljuset.
+  dorroppen: () => ({
+    in: [['las', 1, 0, { fart: 0.55 }], ['dorr', 0.9, 0.1, { fart: 0.62 }], ['gnissel', 0.3, 0.3, { fart: 0.42, langd: 3 }], ['glitter', 0.3, 0.8], ['glitter', 0.24, 1.9]],
+    annars: () => (brus(0.4, 500, 0.9), tonen(150, 95, 1.6, { typ: 'sawtooth', styrka: 0.05, om: 0.3 })),
+    ton: () => [131, 262, 330, 392, 523, 659, 784, 1047].forEach((q, i) => tonen(q, q, 3.2 - i * 0.12, { typ: i < 2 ? 'sine' : 'triangle', styrka: i ? 0.075 : 0.16, om: 0.35 + i * 0.1 })),
+  }),
+};
+export function spelaKontoret(v: Varld, h: Handelse, liten: boolean): boolean {
+  const f = h.typ.startsWith('kontor:') && LJUD[h.typ.slice(7)], [a, b] = v.hundar, bort = Math.abs(h.z - (a.z + b.z) / 2);
+  // Dammsugaren kör runt hela tiden. Den hörs bara när man är där.
+  if (f && !(h.typ === 'kontor:dammduns' && (bort > 13 || kontoret(v).hiss.aker))) spelaLater(f(h, liten), (h.x - (a.x + b.x) / 2) / 12);
+  return !!f;
+}
+
+/** 1 så länge något är närmare än `full`, och 0 bortom `tyst`. */
+const nar = (z: number, mal: number, full: number, tyst: number) => klam((tyst - Math.abs(z - mal)) / (tyst - full), 0, 1);
+let steg = -1, stilla = 0, skriver = 0, bubblar = 0, ringer = 9, knappar = 4, forrLyft = 0;
+/** Det som går runt: staden utanför, sorlet inne, hjulen, fläkten, vattnet och hissen. Anropas i varje bild. */
+export function slingorna(vy: Varldsvy, dt: number) {
+  const v = vy.v, k = kontoret(v), z = (v.hundar[0].z + v.hundar[1].z) / 2;
+  // Står reglerna stilla är det paus. Då ska inget nytt börja låta.
+  stilla = v.stegNr === steg ? stilla + dt : 0;
+  steg = v.stegNr;
+  const lever = stilla < 0.2, H = k.hiss, hojd = H.lyft / (UPP.utsikt + UPP.vaning), ute = klam((z + 16) / 13, 0, 1), skymning = klam((-238 - z) / 24, 0, 1), i_hissen = H.aker ? mjuk(Math.min(H.tid, INST.kontor.hiss.tid - H.tid) / 1.2) : 0;
+  runt('miljo-stad', 0.2 * ute + 0.05 * nar(z, -217, 14, 24) * (1 - i_hissen) + 0.1 * i_hissen * (1 - hojd), 1, 0.8);
+  runt('miljo-kontor', 0.12 * (1 - ute) * (1 - 0.75 * nar(z, -217, 10, 24)) * (1 - i_hissen) * (1 - skymning), 1, 0.9);
+  runt('miljo-vind', 0.13 * i_hissen * hojd, 0.9, 0.9);
+  // Hjulen under stolarna, hålslagaren, vagnen och dörren som går runt.
+  const stol = Math.max(...k.stolar.stolar.map((q) => Math.hypot(q.vx, q.vz))) * nar(z, -62, 24, 32), vagn = Math.abs(k.final.vagn.vx) * nar(z, -311, 20, 30), slag = k.halslag.gang > 0 && k.halslag.gang < 1 ? 0.55 : 0, dorr = Math.abs(k.dorr.fart) * 0.2 * nar(z, -13, 10, 18), rull = Math.max(klam(stol / 8, 0, 1), klam(vagn / 3.6, 0, 1), slag, dorr);
+  runt('hjul', rull > 0.03 ? 0.08 + 0.3 * rull : 0, 0.72 + rull * 0.5, 0.08);
+  runt('flakt', 0.25 * k.flakt.fart * nar(z, FLAKT.z, 9, 34), 0.55 + 0.5 * k.flakt.fart, 0.12);
+  // Motorn i dammsugaren och i hissen är samma sorts surr.
+  const far = lever && dt > 0 ? klam(Math.abs(H.lyft - forrLyft) / dt / 3.2, 0, 1) : 0;
+  forrLyft = H.lyft;
+  if (H.aker) runt('surr', 0.03 + 0.1 * far, 0.5 + 0.25 * far, 0.2);
+  else runt('surr', 0.12 * nar(z, k.hyss.damm.z, 5, 17), k.hyss.damm.pa.some(Boolean) ? 1.5 : 1.25, 0.2);
+  runt('porla', 0.13 * nar(z, -99.5, 7, 19), 1, 0.5);
+  if (!lever) return;
+  // Skrivaren matar så länge knappen är nere, och munstycket bubblar.
+  skriver = k.papper.matar ? skriver - dt : 0;
+  if (k.papper.matar && skriver <= 0) (skriver = 1.45), spela('skrivare', { styrka: 0.5 });
+  bubblar = k.bubblor.blaser ? bubblar - dt : 0.35;
+  if (k.bubblor.blaser && bubblar <= 0) (bubblar = 0.3), spela('bubblor', { styrka: 0.26, fart: 0.85 + k.bubblor.fyllt * 0.5 });
+  // Någon annan jobbar en bit bort: tangenter, och en telefon som ringer ibland.
+  const folk = klam((-18 - z) / 10, 0, 1) * klam((z + 196) / 12, 0, 1);
+  if ((knappar -= dt) < 0) (knappar = 7 + Math.random() * 9), folk > 0.1 && spela('tangenter', { styrka: 0.13 * folk, dovt: 2600, pan: Math.random() * 1.2 - 0.6 });
+  if ((ringer -= dt) < 0) (ringer = 26 + Math.random() * 20), folk > 0.1 && spela('telefon', { styrka: 0.1 * folk, dovt: 1500, pan: Math.random() < 0.5 ? -0.6 : 0.6 });
+}
+
+/** Musiken: svagare i hissen, tyst som en väntan i mörkret, och tillbaka i full styrka när svaret har kommit. */
+export function musiken(v: Varld): number {
+  const k = kontoret(v), q = k.final, z = (v.hundar[0].z + v.hundar[1].z) / 2;
+  if (k.hiss.aker) return 0.5;
+  if (q.ylat) return q.sedanYl < 1.9 ? 0.08 : q.sedanYl < 3 ? 0.55 : 1;
+  return 1 - 0.85 * klam((-263 - z) / 13, 0, 1);
+}

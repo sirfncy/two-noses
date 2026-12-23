@@ -6,10 +6,11 @@ import { fjallvy } from './fjallvy';
 import { havsvy } from './havsvy';
 import type { Hund } from './hund';
 import { manvyn } from './manen';
+import { kontorvy } from './kontorvy';
 import { skogsvyn } from './skogsvy';
 import type { Underlag } from './underlag';
 import type { Pensel, Varldsvy } from './varldsvy';
-import type { Vy } from './vy';
+import type { Resa, Vy } from './vy';
 
 /** Det som bilden ritas med: scenen, kameran, solen, ljuset från luften och hundarna. */
 export interface Bilden { scen: THREE.Scene; kam: THREE.PerspectiveCamera; sol: THREE.DirectionalLight; luft: THREE.HemisphereLight; hundar: readonly Hund[] }
@@ -34,7 +35,7 @@ export interface Kapitelvy {
   /** Sekunder från det sista ylet tills slutskylten kommer, när kapitlet har mer att visa först. */
   slutEfter?: number;
   /** Vart bilden tittar och hur långt bort, när kapitlet vill något annat än att följa hundarna. Det som saknas blir som vanligt. */
-  kamera?(v: Varld): { x?: number; y?: number; z?: number; bort?: number; titt?: number; /** Hur högt över hundarna kameran står, räknat i avståndet till dem. 0,68 är som vanligt. */ hojd?: number } | null;
+  kamera?(v: Varld): { x?: number; y?: number; z?: number; bort?: number; titt?: number; /** Hur högt över hundarna kameran står, räknat i avståndet till dem. 0,68 är som vanligt. */ hojd?: number; /** Hur många meter längre bort det syns, i en lång korridor till exempel. */ mer?: number } | null;
   /** Hur stark musiken är just nu, från 0 till 1. */
   musik?(v: Varld): number;
   /** Varje bild, när hundarna och kameran står på sin plats. Här kan kapitlet ge hundarna något på sig och ändra ljuset och diset. */
@@ -45,6 +46,8 @@ export interface Kapitelvy {
   tass?(v: Varld, i: number): { mot?: Underlag; styrka: number };
   /** Kapitlet har sin egen luft: inga fjärilar och inget pollen. */
   egenLuft?: boolean;
+  /** Scenen efter kapitlet, i stället för slutskärmen. Den tar vid precis där hundarna står när kapitlet är klart, och leder till startskärmen. */
+  slut?(vy: Vy): Resa;
 }
 export const KAPITELVYER: Partial<Record<Bana['miljo'], Kapitelvy>> = {
   skog: skogsvyn,
@@ -52,4 +55,5 @@ export const KAPITELVYER: Partial<Record<Bana['miljo'], Kapitelvy>> = {
   fabrik: fabrikvy,
   fjall: fjallvy,
   rymd: manvyn,
+  kontor: kontorvy,
 };

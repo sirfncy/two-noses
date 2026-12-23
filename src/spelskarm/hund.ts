@@ -12,7 +12,7 @@ interface Lem { g: THREE.BufferGeometry; plats: P3; sida: number; fram: number }
 interface Delar { kropp: THREE.BufferGeometry; huvud: THREE.BufferGeometry; svans: THREE.BufferGeometry; gap: THREE.BufferGeometry; ogon: THREE.BufferGeometry; ben: Lem[]; oron: Lem[] }
 const byggda = new Map<string, Delar>();
 /** Halsbandet följer kroppens yta runt halsen, så att det syns hela vägen fram till brickan. */
-function halsband(k: Karaktar, yta: Falt) {
+export function halsband(k: Karaktar, yta: Falt) {
   const { y, z, lutning } = k.figur.halsband, N = 44, M = 8, P = Math.PI, axel = new THREE.Vector3(0, Math.cos(lutning), Math.sin(lutning)), fram = new THREE.Vector3(0, -axel.z, axel.y);
   const hall = Array.from({ length: N }, (_, i) => { const a = (i / N) * 2 * P; return new THREE.Vector3(Math.sin(a), 0, 0).addScaledVector(fram, Math.cos(a)); });
   const ut = hall.map((d) => { let r = 0.1; while (r < 0.8 && yta(d.x * r, y + d.y * r, z + d.z * r) < 0) r += 0.004; return r; });

@@ -178,7 +178,7 @@ export interface Moment {
 export interface Bana {
   id: string;
   /** Vad världen är målad som. */
-  miljo: 'tradgard' | 'aker' | 'skog' | 'hav' | 'fabrik' | 'fjall' | 'rymd';
+  miljo: 'tradgard' | 'aker' | 'skog' | 'hav' | 'fabrik' | 'fjall' | 'rymd' | 'kontor';
   namn: string;
   nr: string;
   /** Kapitlet efter det här. Skylten landar i slutet av resan dit. */

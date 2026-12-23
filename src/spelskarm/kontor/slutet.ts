@@ -1,0 +1,325 @@
+import * as THREE from 'three';
+import { HUNDAR } from '../../karaktarer';
+import type { HundLage } from '../../regler/varld';
+import type { Bilden } from '../kapitelvy';
+import { akning, blanda, klam, mjuk, type Nyckel, type P3 } from '../kameravag';
+import { dimma } from '../former';
+import type { Varldsvy } from '../varldsvy';
+import type { Framkomst, Resa, Utsikt, Vy } from '../vy';
+import { dorrbild, HANGE } from './dorrvy';
+import { passerkort } from './entre';
+import { Langsvans } from '../svans';
+import { Familjen, MOTET } from './familjen';
+import { HEM, Hemlamning, hundens, iKassen } from './hemlamning';
+import { HEMFARD, Hemresan, KVALLSLJUS } from './hemresan';
+import { MORGONEN, Morgonen } from './morgonen';
+import { film, type Filmen } from './film';
+import { HEMMA, IN, iVarlden, laget, STOR, TROSKEL } from './krympningen';
+import { resSig, sitt } from './pose';
+import { pahals } from './guldbandet';
+import { Segern } from './segern';
+import { slutrummet, type Slutrummet } from './slutrum';
+
+/**
+ * Slutet på spelet. Den sista dörren svänger upp med hundarna på handtaget, ljuset väller ut, och medan de springer in krymper världen till vanlig storlek.
+ * Först spelas allt i kapitlets egen värld, utan klipp. Sedan kommer segerskärmen, hemresan och nästa morgon.
+ */
+const V = THREE.Vector3, P = Math.PI, { sin, cos, max, min, exp } = Math;
+/** Dörrens vinkel: tung i början, och när hundarna sparkar ifrån går den vidare tills den dunsar mot väggen. */
+const duns = (t: number) => (t < 0 ? 0 : exp(-5 * t) * Math.abs(sin(t * 11)));
+export const dorren = (t: number) => 1.42 * mjuk(t, IN.gar, 2.5) ** 1.15 + 0.66 * mjuk(t, 2.25, 3.55) - 0.09 * duns(t - 3.55);
+/** En punkt på dörrbladet, räknad från gångjärnet, när dörren har vinkeln v. */
+const pabladet = ([x, y, z]: P3, v: number): P3 => [HANGE.x + x * cos(v) + z * sin(v), y, HANGE.z - x * sin(v) + z * cos(v)];
+/** Var de landar på golvet, i rummets mått. */
+const NER: P3[] = [[-0.44, 0, -2.3], [0.44, 0, -2.7]];
+/** Var de hamnar i famnen, i rummets mått: Echo hos matte och Kåda hos husse, som ramlar baklänges. `a` är hur mycket de reser sig. */
+const FAMN = [{ p: [-1.46, 0.36, -9.08] as P3, vinkel: P + 1.05, a: 0.98, fram: 0.75 }, { p: [1.42, 0, -8.98] as P3, vinkel: P / 2 - 0.1, a: 0.8, fram: 0.72 }];
+
+/** Kameran, i rummets mått från tröskeln men räknat i den stora skalan: från spelets plats, ner genom dörren och bakom hundarna. Sedan följer den dem. */
+const DIT: Nyckel[] = [[0, [0.28, 4.66, 5.94], [0.34, 3.2, -0.44]], [1.1, [0.24, 4.1, 5.2], [0.16, 2.75, -3]], [2.4, [0.18, 2.1, 2.3], [0, 1.9, -6]], [3.4, [0.1, 0.44, -0.62], [0, 1.02, -5.4]], [4.2, [0.05, 0.4, -0.72], [0, 1.0, -5.6]]];
+/** När allt har blivit vanligt stort: kramkalaset, och sedan sakerna som kommer hem. */
+const HEMMAKAM: Nyckel[] = [[8.4, [0.05, 1.95, -3.35], [0, 1.32, -9.4]], [10.7, [0.1, 1.85, -3.95], [0.05, 1.36, -9.4]], [12.3, [-0.1, 2.3, -2.6], [0, 1.08, -8.9]], [13.8, [-0.1, 2.3, -2.6], [0, 1.08, -8.9]], [14.9, [0.35, 2.05, -3.3], [0.6, 1.16, -8.9]], [16, [-0.1, 2.25, -2.75], [0, 1.16, -8.9]], [20.7, [0.05, 2.2, -2.85], [0, 1.18, -8.9]], [22.4, [0, 2.05, -3.2], [0, 1.2, -9]]];
+const FOV = 36;
+/** När matte tar tillbaka sitt passerkort. */
+const KORTET = [10.2, 10.95] as const;
+
+/** Slutets delar i ordning. Rummet spelas i kapitlets värld, och segerskärmen visas ovanpå det. Hemresan och morgonen har egna scener. */
+type Del = 'rummet' | 'segern' | 'hemat' | 'morgonen';
+export class Slutet implements Resa, Framkomst, Filmen {
+  /** Tiden i rummet. */
+  t = 0;
+  del: Del = 'rummet';
+  /** Tiden i den del som spelas nu. */
+  u = 0;
+  private over = false;
+  fore: HundLage[] = [];
+  readonly rum: Slutrummet;
+  readonly hem = new Hemlamning();
+  readonly familjen = new Familjen([this.hem.rigg]);
+  readonly hemresan = new Hemresan([HUNDAR[0], HUNDAR[1]]);
+  readonly morgonen = new Morgonen([HUNDAR[0], HUNDAR[1]]);
+  readonly segern: Segern;
+  private svans!: Langsvans;
+  private v!: Varldsvy;
+  private start: HundLage[] = [];
+  private liten: 0 | 1 = 0;
+  private stor: 0 | 1 = 1;
+  private bladet: P3[] = [];
+  private forst = true;
+  private guld = false;
+  /** Den som har bett om mindre rörelse slipper bilfärden. */
+  private stilla = false;
+
+  /** Allt byggs redan när kapitlet byggs, så att inget hackar när dörren går upp. */
+  constructor(private varld: Varldsvy) {
+    this.rum = slutrummet();
+    this.rum.g.visible = false;
+    this.rum.g.position.set(...TROSKEL);
+    this.rum.g.scale.setScalar(STOR);
+    this.segern = new Segern(varld);
+    this.rum.g.add(this.familjen.rigg, this.hem.rigg, this.segern.g);
+    this.familjen.skinn.visible = false;
+    varld.rot.add(this.rum.g, this.familjen.skinn);
+  }
+
+  borja(_: Vy): this {
+    this.v = this.varld;
+    const { v } = this.varld;
+    this.liten = v.med('skall') as 0 | 1;
+    this.stor = v.med('klibb') as 0 | 1;
+    this.start = v.hundar.map((h) => ({ ...h }));
+    this.fore = this.start.map((h) => ({ ...h }));
+    this.bladet = this.start.map((h) => [h.x - HANGE.x, h.y, h.z - HANGE.z]);
+    this.rum.g.visible = this.familjen.skinn.visible = true;
+    this.svans = new Langsvans(HUNDAR.find((k) => k.formaga === 'klibb')!);
+    this.varld.rot.add(this.svans.g);
+    this.varld.film = true;
+    film.nu = this;
+    return this;
+  }
+
+  get ankomst(): Framkomst | null { return this.del === 'rummet' || this.del === 'segern' ? this : null; }
+  get scen() { return this.del === 'morgonen' ? this.morgonen.o.scen : this.hemresan.scen; }
+  get kam() { return this.del === 'morgonen' ? this.morgonen.o.kam : this.hemresan.kam; }
+  get ljus() { return this.del === 'morgonen' ? this.morgonen.o.ljus : undefined; }
+  readonly skylt = false;
+  readonly kor = false;
+  get slut() { return this.over; }
+  get musik() { return 0.25 + 0.75 * mjuk(this.t, IN.sprang[0], IN.famn[0]); }
+  /** Med lugna rörelser börjar scenen i kramkalaset, och från segerskärmen går det direkt till nästa morgon. */
+  get lugn() { return this.del !== 'rummet' || this.t >= MOTET.lugn - 1.5; }
+  /** På segerskärmen häller varje tryck en skvätt godis till. Den går inte att hoppa över av misstag. */
+  tryck() {
+    if (this.del !== 'segern') return false;
+    this.segern.tryck();
+    return true;
+  }
+  /** Förbi det som visas nu: först till segerskärmen, sedan hem och till sist till startskärmen. */
+  hoppa(helt = false) {
+    this.stilla = helt;
+    if (this.del === 'rummet' && helt && !this.lugn) this.t = MOTET.lugn - 1.5;
+    else if (this.del === 'rummet') this.t = max(this.t, HEM.slut), this.byt('segern');
+    else if (this.del === 'segern') this.byt('hemat');
+    else this.over = true;
+  }
+  stang() {
+    this.segern.stang();
+    if (film.nu === this) film.nu = null;
+  }
+  private byt(del: Del) {
+    if (del === 'hemat' && this.stilla) del = 'morgonen';
+    this.del = del;
+    this.u = 0;
+    if (del === 'segern') return this.segern.borja();
+    if (this.del !== 'rummet') this.segern.stang();
+    // Halsbanden sitter kvar hela vägen hem, och nästa morgon.
+    if (this.segern.alla && !this.guld) (this.guld = true), HUNDAR.forEach((k, i) => (pahals(this.hemresan.hundar[i].f, k), pahals(this.morgonen.o.hundar[i].f, k)));
+    if (del === 'hemat') this.hemresan.borja(this.familjen, this.hem), (this.rum.g.visible = this.svans.g.visible = false);
+  }
+  /** Till en bestämd tid, för tester och bilder. Segerskärmen räknas inte med. */
+  till(t: number) {
+    if (t <= HEM.slut) { this.t = t; return; }
+    this.t = HEM.slut;
+    const u = t - HEM.slut, del = u < HEMFARD.in ? 'hemat' : 'morgonen';
+    if (this.del !== del) this.byt(del);
+    this.u = u - (del === 'hemat' ? 0 : HEMFARD.in);
+  }
+
+  steg(dt: number, bredd = innerWidth, hojd = innerHeight) {
+    this.u += dt;
+    if (this.del === 'rummet' || this.del === 'segern') {
+      if (this.del === 'segern') this.segern.steg(dt), (this.familjen.jubel = this.segern.klar < 0 ? Infinity : this.t - this.segern.klar);
+      this.rummet(dt);
+      if (this.del === 'rummet' && this.t >= HEM.slut) this.byt('segern');
+      else if (this.del === 'segern' && this.segern.framme) this.byt('hemat');
+    }
+    if (this.del === 'hemat') {
+      this.hemresan.rita(this.u, dt, bredd, hojd);
+      if (this.u >= HEMFARD.in) this.byt('morgonen');
+    } else if (this.del === 'morgonen') {
+      this.morgonen.rita(this.u, dt, bredd, hojd);
+      if (this.u >= MORGONEN) this.over = true;
+    }
+  }
+  private rummet(dt: number) {
+    const t = (this.t += dt), l = laget(t), H = this.v.v.hundar;
+    this.fore = H.map((h) => ({ ...h }));
+    H.forEach((h, i) => {
+      const stor = i === this.stor, nr = stor ? 1 : 0, hopp = IN.hopp[nr], ner = iVarlden({ s: STOR, x: TROSKEL[0], z: TROSKEL[2] }, NER[nr]);
+      const lage: Partial<HundLage> = { ombord: '', paMarken: true, vx: 0, vy: 0, vz: 0, y: 0 };
+      if (this.del === 'segern') {
+        // Fram till skålen, var och en till sin sida.
+        const q = this.segern.hunden(nr), [x, y, z] = iVarlden(l, [q.x, q.y, q.z]);
+        Object.assign(lage, { ombord: 'film', x, y, z, vinkel: q.vinkel });
+      } else if (t >= 10.95) {
+        // Kassen hämtas och packas upp.
+        const q = hundens(t, stor), [x, y, z] = iVarlden(l, [q.x, q.y, q.z]);
+        Object.assign(lage, { ombord: 'film', x, y, z, vinkel: q.v });
+      } else if (t < hopp) {
+        // De åker med på handtaget, och vänder sig in mot rummet medan dörren svänger.
+        const a = dorren(t), [x, y, z] = pabladet(this.bladet[i], a);
+        Object.assign(lage, { ombord: 'film', x, y, z, vinkel: blanda(this.start[i].vinkel + a, P + (stor ? 0.1 : -0.1), mjuk(t, 0.8, 1.9)) });
+      } else if (t < hopp + IN.luft) {
+        const [x0, y0, z0] = pabladet(this.bladet[i], dorren(hopp)), T = IN.luft, f = (t - hopp) / T, v0 = 2.4, g = (2 * (y0 + v0 * T)) / T ** 2;
+        Object.assign(lage, { paMarken: false, x: blanda(x0, ner[0], f), z: blanda(z0, ner[2], f), y: y0 + v0 * f * T - (g * (f * T) ** 2) / 2, vy: v0 - g * f * T, vx: (ner[0] - x0) / T, vz: (ner[2] - z0) / T, vinkel: P });
+      } else {
+        // De springer med lika långt mellan sig medan rummet krymper kring dem.
+        const isar = blanda(1, 0.62, mjuk(t, 5, 7)), x = l.mitt.x + (ner[0] - TROSKEL[0]) * isar, z = l.mitt.z + (ner[2] - (TROSKEL[2] - 2.5 * STOR)) * isar;
+        const S = IN.sprang.findLast((q) => t >= q + (stor ? 0.07 : 0)), f = S === undefined ? 1 : (t - S - (stor ? 0.07 : 0)) / IN.iLuften, topp = stor ? 0.85 : 1.0, far = mjuk(t, IN.spring, IN.spring + 0.3) * (1 - mjuk(t, IN.famn[nr] - 0.2, IN.famn[nr]));
+        Object.assign(lage, { x, z, vz: -6 * far, vinkel: P });
+        if (f < 1) Object.assign(lage, { paMarken: false, y: 4 * topp * f * (1 - f), vy: (4 * topp * (1 - 2 * f)) / IN.iLuften });
+        // Det sista språnget går rakt in i famnen.
+        const sista = IN.sprang.at(-1)! + (stor ? 0.07 : 0), q = klam((t - sista) / (IN.famn[nr] - sista));
+        if (q > 0) {
+          const { p, vinkel } = FAMN[nr], [mx, my, mz] = iVarlden(l, p);
+          Object.assign(lage, { x: blanda(x, mx, q), z: blanda(z, mz, q), y: my * q + 4 * topp * q * (1 - q), vy: q < 1 ? (4 * topp * (1 - 2 * q)) / IN.iLuften : 0, paMarken: q >= 1, vz: 0, vinkel: blanda(P, vinkel, mjuk(q, 0.25, 1)), ombord: q >= 1 ? 'film' : '' });
+        }
+      }
+      Object.assign(h, lage);
+    });
+  }
+
+  flyg(kam: THREE.PerspectiveCamera): Utsikt {
+    const { t } = this, l = laget(t), start = kam.position.clone(), framat = new V(0, 0, -1).applyQuaternion(kam.quaternion), smal = max(1, 1.5 / kam.aspect);
+    if (this.forst) {
+      // Åkningen börjar exakt där spelets kamera står.
+      this.forst = false;
+      const q = start.clone().sub(new V(...TROSKEL)).divideScalar(STOR), m = q.clone().addScaledVector(framat, 6.4);
+      DIT[0] = [0, [q.x, q.y, q.z], [m.x, m.y, m.z]];
+    }
+    const [p0, m0] = akning(DIT, min(t, 4.2)), stora = { s: STOR, x: TROSKEL[0], z: TROSKEL[2] }, m42 = laget(4.2).mitt, p = new V(...iVarlden(stora, p0)), m = new V(...iVarlden(stora, m0));
+    // Efter dem, alltid lika långt bakom: då är det världen som krymper och inte de som växer.
+    if (t > 4.2) (p.x += l.mitt.x - m42.x), (p.z += l.mitt.z - m42.z), (m.x += l.mitt.x - m42.x), (m.z += l.mitt.z - m42.z);
+    const hem = mjuk(t, 5.4, 8.4), p1 = new V(...iVarlden(HEMMA, [0.05, 1.95, -3.35])), m1 = new V(...iVarlden(HEMMA, [0, 1.32, -9.4]));
+    p.lerp(p1, hem);
+    m.lerp(m1, hem);
+    if (t > 8.4) { const [a, b] = akning(HEMMAKAM, t); p.set(...iVarlden(HEMMA, a)); m.set(...iVarlden(HEMMA, b)); }
+    const seger = this.del === 'segern' ? this.segern.kamera() : null;
+    if (seger) (p.set(...iVarlden(HEMMA, seger.p)), m.set(...iVarlden(HEMMA, seger.m)));
+    kam.position.copy(m).lerp(p, smal);
+    kam.lookAt(m);
+    kam.fov = seger?.fov ?? blanda(FOV, 41, mjuk(t, 1.6, 3.4)) - 4 * mjuk(t, 5.4, 8.4);
+    kam.updateMatrixWorld();
+    return { x: l.mitt.x, z: min(kam.position.z - 8, l.mitt.z), riktning: -1, mer: 60, hem: 0 };
+  }
+
+  efter(vy: Varldsvy, bild: Bilden, tid: number, dt: number) {
+    const { t } = this, l = laget(t), d = dorrbild.nu!, inne = this.kameranInne(bild);
+    this.rum.g.position.set(l.x, 0, l.z);
+    this.rum.g.scale.setScalar(l.s);
+    // Dörren hör till rummet och krymper med det.
+    const k = l.s / STOR, krymper = k < 0.999;
+    d.blad.position.set(l.x + HANGE.x * k, 0, l.z);
+    d.blad.scale.setScalar(k);
+    d.blad.rotation.y = dorren(t);
+    d.handtag.rotation.z *= 1 - mjuk(t, 2.45, 2.7);
+    d.golvljus.oppen.value = mjuk(t, IN.gar, 1.8);
+    d.golvljus.styrka.value = 1.5 * (1 - mjuk(t, 2.6, 4));
+    d.springa.visible = t < 0.4;
+    // Korridoren finns kvar bakom kameran, men ingen ser den.
+    if (inne || krymper) for (const q of vy.bitar) if (q.g !== d.blad) q.g.visible = false;
+    d.blad.visible = !krymper || t < 5;
+    this.ljuset(bild, t);
+    this.hundarna(bild, tid);
+    const kada = this.fast(bild, this.stor);
+    this.familjen.rita(t, { echo: this.fast(bild, this.liten), kada });
+    this.hem.rita(t, this.familjen, kada);
+    this.kortet(t);
+    this.svansen(bild, tid, dt);
+    if (this.del === 'segern') this.segern.rita(vy, this.paren(bild), tid, dt, KVALLSLJUS);
+  }
+  private paren(bild: Bilden) { return bild.hundar.map((h, i) => ({ h, nr: (i === this.stor ? 1 : 0) as 0 | 1 })); }
+  /** Mattes passerkort har hängt på Echo genom hela kapitlet. Medan han ligger i hennes famn hänger hon det om sin egen hals igen. */
+  private kortet(t: number) {
+    const q = passerkort.nu, f = mjuk(t, KORTET[0], KORTET[1]);
+    if (!q || f <= 0) return;
+    const { over } = this.familjen.matte.p, p = new V(), v = new THREE.Quaternion(), s = new V();
+    over.updateWorldMatrix(true, false);
+    for (const [o, plats, vrid, skala] of [[q.kort, [0.02, 0.36, 0.42], [-0.16, 0, 0.03], [0.36, 0.36, 0.36]], [q.rem, [0, 0.68, 0.14], [-0.55, 0, 0], [0.8, 1.2, 0.9]]] as [THREE.Object3D, P3, P3, P3][]) {
+      new THREE.Matrix4().compose(new V(...plats), new THREE.Quaternion().setFromEuler(new THREE.Euler(...vrid)), new V(...skala)).premultiply(over.matrixWorld).decompose(p, v, s);
+      o.position.lerp(p, f).y += 0.75 * sin(f * P);
+      o.quaternion.slerp(v, f);
+      o.scale.lerp(s, f);
+    }
+  }
+  /** En punkt på en hund, i rummets mått. */
+  private fast(bild: Bilden, i: number) {
+    const { g } = bild.hundar[i].f;
+    g.updateWorldMatrix(true, false);
+    this.rum.g.updateWorldMatrix(true, false);
+    return (p: P3) => this.rum.g.worldToLocal(g.localToWorld(new V(...p)));
+  }
+  private svansen(bild: Bilden, tid: number, dt: number) {
+    const { f } = bild.hundar[this.stor], { t } = this, drar = t > HEM.in - 0.05 && t < HEM.framme + 0.1, q = this.hem.grepp();
+    f.g.updateWorldMatrix(true, true);
+    const p = this.rum.g.localToWorld(new V(...q.p));
+    f.svans.visible = !this.svans.rita(f.svans.getWorldPosition(new V()), new V(0, 0.3, -1).applyQuaternion(f.g.quaternion), drar ? { ...q, p: [p.x, p.y, p.z] } : null, tid, dt);
+  }
+  private hundarna(bild: Bilden, tid: number) {
+    const { t } = this;
+    if (this.del === 'segern') {
+      for (const h of bild.hundar) h.m.visible = false;
+      return this.segern.hundarna(this.paren(bild), tid);
+    }
+    bild.hundar.forEach((h, i) => {
+      const stor = i === this.stor, nr = stor ? 1 : 0, { a, fram } = FAMN[nr], f = h.f, uppe = mjuk(t, IN.famn[nr] - 0.24, IN.famn[nr] + 0.04);
+      h.m.visible = false;
+      if (t >= 10.95) {
+        const q = hundens(t, stor), s = HEMMA.s;
+        h.hallning = { fart: q.gang, titta: { sida: q.titt, upp: 0.12 - q.nick } };
+        resSig(h, q.res, fram);
+        sitt(h, q.sitt);
+        if (!stor) iKassen(h, t, q.dyk, s);
+        return;
+      }
+      const ser = mjuk(t, IN.blick - 0.1, IN.blick + 0.2) * (1 - uppe);
+      h.hallning = { titta: uppe > 0.5 ? { sida: 0, upp: 0.1 } : ser > 0.1 ? { sida: stor ? 0.12 : -0.12, upp: 0.42 * (1 - mjuk(t, 4.4, 6.6)) } : null };
+      if (uppe <= 0) return;
+      const glad = 1 - 0.65 * mjuk(t, MOTET.lugn - 0.4, MOTET.lugn + 0.4);
+      resSig(h, a * uppe + 0.05 * glad * sin(tid * 9 + i), fram);
+      f.svans.rotation.y += sin(tid * 17 + i) * 0.55 * glad;
+      f.kropp.rotation.y += sin(tid * 17 + i + 0.7) * 0.07 * glad;
+      f.huvud.rotation.x += 0.12 * sin(tid * 11 + i * 2) * glad;
+    });
+  }
+  private kameranInne(bild: Bilden) { return bild.kam.position.z < TROSKEL[2] - 0.6; }
+
+  /** Ljuset väller ut: först är rummet bara ett varmt sken med stora skuggor i, sedan klarnar det. */
+  private ljuset(bild: Bilden, t: number) {
+    const fog = bild.scen.fog as THREE.Fog, ut = mjuk(t, IN.gar, 1.1), klart = mjuk(t, 1.4, 3.9), kz = bild.kam.position.z - TROSKEL[2];
+    const sken = new THREE.Color('#ffe9ba'), dis = new THREE.Color('#ffd9a0');
+    fog.color.lerp(sken, ut).lerp(dis, klart);
+    dimma.farg.value.copy(fog.color);
+    (bild.scen.background as THREE.Color).copy(fog.color);
+    // Korridoren mellan kameran och dörren är alltid klar.
+    const nara = blanda(blanda(21, max(4, kz + 1), ut), 40, klart), langt = blanda(blanda(50, max(18, kz + 24), ut), 130, klart);
+    fog.near = dimma.nara.value = nara;
+    fog.far = dimma.langt.value = langt;
+    bild.luft.color.lerp(new THREE.Color('#ffeeda'), klart);
+    bild.luft.groundColor.lerp(new THREE.Color('#b98a72'), klart);
+    bild.luft.intensity = blanda(bild.luft.intensity, 1.42, klart);
+    bild.sol.color.lerp(new THREE.Color('#ffe0b0'), klart);
+    bild.sol.intensity = blanda(bild.sol.intensity, 1.75, klart);
+    this.rum.sol.value = klam(ut);
+  }
+}

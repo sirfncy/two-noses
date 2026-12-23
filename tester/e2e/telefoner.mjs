@@ -10,7 +10,7 @@ mkdirSync(bilder, { recursive: true });
 const DEL = process.argv[2];
 let bas = process.argv[3], server;
 if (!bas) {
-  server = await preview({ preview: { port: +(process.env.PORTAR ?? 4190) + 1 + ['styrning', 'avbrott', 'reserv', 'matning', 'tidig', 'dator', 'oppning', 'varld1', 'varld2', 'varld3', 'varld4', 'varld5', 'varld6', 'varld7'].indexOf(DEL), strictPort: true, host: '127.0.0.1' } });
+  server = await preview({ preview: { port: +(process.env.PORTAR ?? 4190) + 1 + ['styrning', 'avbrott', 'reserv', 'matning', 'tidig', 'dator', 'oppning', 'varld1', 'varld2', 'varld3', 'varld4', 'varld5', 'varld6', 'varld7', 'varld8'].indexOf(DEL), strictPort: true, host: '127.0.0.1' } });
   bas = server.resolvedUrls.local[0];
 }
 const chrome = await chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=user-gesture-required'] });
@@ -130,6 +130,15 @@ async function helaKapitlet(nr) {
   await s.keyboard.press('ArrowLeft');
   const r = await spelaKapitel(s, bild, 300);
   kolla(`datorn och en spelare klarar hela kapitel ${nr}`, r.klar, r.text());
+  if (nr === 8) {
+    // Sista kapitlet slutar med en egen scen: dörren går upp, segerskärmen räknar allt godis, och sedan bär det hem.
+    kolla('segerskärmen visas', (await tills(() => s.locator('#slut .segern').isVisible(), 60000)) !== null);
+    await vanta(9000);
+    await s.screenshot({ path: `${bilder}${bild + 1}-segern.png` });
+    kolla('segerskärmen räknar godiset', (await tills(async () => +(await s.locator('#slut .tal span').textContent().catch(() => '0')) > 20, 20000)) !== null);
+    kolla('spelet kommer tillbaka till startskärmen', (await tills(() => s.locator('#nytt').isVisible().catch(() => false), 90000)) !== null && !(await s.locator('#fortsatt').isVisible()));
+    return kolla('bilden är lätt nog att rita', r.flest <= 200 && r.tungast <= 800000, r.text());
+  }
   // På månen drar stjärnan ut bron först.
   kolla('slutskärmen visas', (await tills(() => s.locator('#slut').isVisible(), nr === 7 ? 12000 : 6000)) !== null);
   await vanta(5200);
@@ -459,6 +468,7 @@ const DELAR = {
   varld5: () => helaKapitlet(5),
   varld6: () => helaKapitlet(6),
   varld7: () => helaKapitlet(7),
+  varld8: () => helaKapitlet(8),
 
   // Telefonen skannar innan spelskärmen är framme, till exempel medan datorn laddar om sidan.
   async tidig() {
