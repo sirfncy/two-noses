@@ -172,7 +172,7 @@ function sipporna(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel) {
 const TRADAR = 13, PER = 9, FRIA = 10;
 /** En halv nattfjäril. Den andra vingen är samma form vänd ett halvt varv. */
 function vingform(): G {
-  const c = new THREE.Color(), kant = new THREE.Color('#5a5378'), bas = new THREE.Color('#7f93d6'), ljus = new THREE.Color('#c9c4f2'), ytter: P3[] = [], N = 11;
+  const c = new THREE.Color(), kant = new THREE.Color('#5a5378'), bas = new THREE.Color('#7f93d6'), ljus = new THREE.Color('#c9c4f2'), ytter: P3[] = [], N = 8;
   // Ytterkanten: framvingen är spetsig och bakvingen rund, med ett hack emellan.
   const kontur_: [number, number][] = [[-1.4, 0.13], [-1.12, 0.36], [-0.8, 0.53], [-0.5, 0.52], [-0.15, 0.4], [0.2, 0.29], [0.5, 0.34], [0.85, 0.42], [1.18, 0.4], [1.5, 0.2]];
   for (let i = 0; i <= N; i++) { const a = -1.4 + (i / N) * 2.9, k = kontur_.findIndex(([v], n) => n && v >= a - 1e-6), [a0, r0] = kontur_[k - 1], [a1, r1] = kontur_[k], r = r0 + (r1 - r0) * mjukt((a - a0) / (a1 - a0)); ytter.push([Math.cos(a) * r + 0.015, 0, Math.sin(a) * r]); }
@@ -182,7 +182,7 @@ function vingform(): G {
   const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.computeVertexNormals();
   const vinge = fargaMed(g, (x, _y, zz) => { const r = Math.hypot(x, zz), a = Math.atan2(zz, x), yttre = a < 0.2 ? 0.44 : 0.33; return r > yttre * 0.96 ? kant : r > yttre * 0.62 ? c.copy(ljus) : c.copy(bas).lerp(ljus, klam(0.9 - r * 4)); });
-  return ihopLys([lys(vinge, 0.8), pa(boll(0.06, '#6b6384', 5), 0, 0, -0.02, [0, 0, 0], [0.9, 0.9, 3.4])]);
+  return ihopLys([lys(vinge, 0.8), pa(boll(0.062, '#6b6384', 4), 0, 0, -0.02, [0, 0, 0], [0.9, 0.9, 3.4])]);
 }
 /** Porten av nattfjärilar: de sover på trådarna och ser ut som löv, tills lyktorna tänds. Utan dem är trådarna lätta och rullar ihop sig. */
 function fjarilsporten(vy: Varldsvy, ljus: Sken, { stort }: Pensel) {

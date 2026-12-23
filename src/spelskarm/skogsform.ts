@@ -53,7 +53,7 @@ export function nattstam(h: number, r: number, n: number, { fin = 1, ljus = 0, r
   }); })), (x, y, z, _nx, ny) => bark(x, y, z, ny, n, ton, klam(0.62 - y * 0.24, 0.1), sken(x, y)));
   const ben = Array.from({ length: rotter }, (_, k) => {
     const a = (k / rotter) * 2 * P + slump(n, k) * 0.8, l = (r * (1.7 + slump(n, k + 4) * 1.9) + 0.4) * rot, v = (slump(n, k + 8) - 0.5) * 1.3;
-    return rotform([0.25, 0.8, 1.5, 2.2, 2.8].map((u, i): P3 => { const d = r * 0.4 + (u / 2.8) * l, w = a + v * (i / 4) ** 2; return [Math.sin(w) * d, [0.75, 0.42 * rot, 0.2 * rot, 0.08, -0.2][i] * Math.min(1, r), Math.cos(w) * d]; }), (t) => r * (0.24 - 0.17 * t), { n: Math.round(8 * fin), sidor: fin < 0.8 ? 5 : 7, fro: n + k, mossa: 0.5, sken });
+    return rotform([0.25, 0.8, 1.5, 2.2, 2.8].map((u, i): P3 => { const d = r * 0.4 + (u / 2.8) * l, w = a + v * (i / 4) ** 2; return [Math.sin(w) * d, [0.75, 0.42 * rot, 0.2 * rot, 0.08, -0.2][i] * Math.min(1, r), Math.cos(w) * d]; }), (t) => r * (0.24 - 0.17 * t), { n: fin < 1 ? 4 : Math.round(7 * fin), sidor: fin < 1 ? 5 : 7, fro: n + k, mossa: 0.5, sken });
   });
   return [yta, ...ben];
 }
@@ -108,12 +108,14 @@ export function braken(l: number, n: number, { par = 12, boj = 1.5, start = 0.15
     const punkt = (u: number, b: number, h: number): P3 => { const f = u * fram + b, y = h - u * u * hang / ut; return [p[0] + s * u, p[1] + Math.cos(v) * f + Math.sin(v) * y, p[2] + Math.sin(v) * f - Math.cos(v) * y]; };
     const tjock = br * 0.3, [a, k, spets] = [0, ut * 0.45, ut], rygg = [punkt(a, 0, tjock), punkt(k, 0, tjock), punkt(spets, 0, 0)], under = [punkt(a, 0, -tjock), punkt(k, 0, -tjock)], fr = [punkt(a, br * 0.5, 0), punkt(k, br, 0)], bak = [punkt(a, -br * 0.5, 0), punkt(k, -br, 0)];
     c.copy(mork).lerp(mitt, klam(t * 2)).lerp(ljus, klam(t * 1.5 - 0.5));
-    const morkare = c.clone().multiplyScalar(0.76), yta = (q: P3[], kant: P3[], vand: boolean, f: THREE.Color) => { const tt = (x: P3, y: P3, z: P3) => (vand ? tri(x, z, y, f) : tri(x, y, z, f)); if (enkel) tt(q[0], q[1], kant[1]); else tt(q[0], q[1], kant[0]), tt(kant[0], q[1], kant[1]); tt(q[1], rygg[2], kant[1]); };
+    const morkare = c.clone().multiplyScalar(0.76), yta = (q: P3[], kant: P3[], vand: boolean, f: THREE.Color) => { const tt = (x: P3, y: P3, z: P3) => (vand ? tri(x, z, y, f) : tri(x, y, z, f)); if (enkel) return tt(q[0], rygg[2], kant[1]); tt(q[0], q[1], kant[0]), tt(kant[0], q[1], kant[1]), tt(q[1], rygg[2], kant[1]); };
     yta(rygg, fr, s > 0, c), yta(rygg, bak, s < 0, morkare), yta(under, fr, s < 0, morkare), yta(under, bak, s > 0, morkare);
   }
   const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.computeVertexNormals();
-  const skaft = rotform([0, 0.25, 0.5, 0.75, 1].map((t) => vid(t).p), (t) => l * (0.022 - 0.016 * t), { n: enkel ? 4 : 8, sidor: enkel ? 3 : 5, ton: farg[1], mossa: 0, fro: n });
+  // Många små har ett platt skaft, som syns från båda håll.
+  if (enkel) { for (let i = 0; i < 4; i++) { const a = vid(i / 4).p, b = vid((i + 1) / 4).p, w = l * (0.028 - 0.005 * i), q: P3[] = [[a[0] - w, a[1], a[2]], [a[0] + w, a[1], a[2]], [b[0] - w, b[1], b[2]], [b[0] + w, b[1], b[2]]]; tri(q[0], q[1], q[2], mitt), tri(q[2], q[1], q[3], mitt), tri(q[1], q[0], q[2], mitt), tri(q[1], q[2], q[3], mitt); } const h = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); h.computeVertexNormals(); return h; }
+  const skaft = rotform([0, 0.25, 0.5, 0.75, 1].map((t) => vid(t).p), (t) => l * (0.022 - 0.016 * t), { n: 8, sidor: 5, ton: farg[1], mossa: 0, fro: n });
   const ut = new THREE.BufferGeometry();
   for (const namn of ['position', 'normal', 'color']) { const a = g.attributes[namn].array, b = skaft.attributes[namn].array, m = new Float32Array(a.length + b.length); m.set(a), m.set(b, a.length); ut.setAttribute(namn, new THREE.BufferAttribute(m, 3)); }
   return ut;

@@ -62,8 +62,8 @@ function fruktform() {
 
 /** Allt ljus som hundarna bär med sig, och mörkret runt det. Svarar med det som ska ritas när hundarna står på sin plats i bilden. */
 export function skogsmorkret(vy: Varldsvy, ljus: Sken) {
-  const s = iSkogen(vy.v), { ljuset } = s, kl = vy.v.med('klibb'), grader = new Map(ljuset.partier.map((p) => [p.id, p.nu() ? 1 : 0]));
-  let nu = 0;
+  const s = iSkogen(vy.v), { ljuset, uggla: ugglan } = s, kl = vy.v.med('klibb'), grader = new Map(ljuset.partier.map((p) => [p.id, p.nu() ? 1 : 0]));
+  let nu = 0, glanta = 0;
   natten.vaken = (x, z) => { const m = hurMorkt(z); return m < 0.01 ? 1 : 1 - m + m * ljuset.skalljus(x, z); };
   // ---------- Lyktorna ----------
   const alla = ljuset.lyktor, platser: Plats[] = alla.map((q) => ({ x: q.x, y: q.y, z: q.z, s: 1, vaken: q.tand })), frukter = new Klunga(vy, fruktform(), platser, 0.045, { skugga: true });
@@ -81,7 +81,12 @@ export function skogsmorkret(vy: Varldsvy, ljus: Sken) {
       if (grader.get(p.id)! > 0 && (!narmast || d < narmast.d)) narmast = { p, d };
     }
     if (narmast && narmast.d < 60) Object.assign(morkret, { fran: narmast.p.fran, till: narmast.p.till, grad: mjuk(grader.get(narmast.p.id)!) });
-    else morkret.grad = 0;
+    else {
+      // När ugglan rör på sig håller hela gläntan andan: allt som lyser tonar ner, och blicken syns desto tydligare.
+      const { lage } = ugglan;
+      glanta += ((lage === 'varnar' ? 0.5 : lage === 'tittar' ? 0.62 : lage === 'hoar' ? 0.66 : 0) - glanta) * Math.min(1, dt * (lage === 'sover' ? 2.2 : 5));
+      Object.assign(morkret, glanta > 0.01 ? { fran: ugglan.u.zon + 3, till: ugglan.u.z - 12, grad: glanta } : { grad: 0 });
+    }
     nu = blanda(nu, hurMorkt(z - 1), Math.min(1, dt * 2.4));
     // Skallets vågor, den senaste först.
     vagor.value.forEach((q, i) => { const w = ljuset.vagor.at(-1 - i); w ? q.set(w.x, w.z, w.t, 0.16 + 0.84 * hurMorkt(w.z)) : q.set(0, 0, 99, 0); });
@@ -132,7 +137,7 @@ export function skogsmorkret(vy: Varldsvy, ljus: Sken) {
     lyktor.slut.value = morkret.till;
     lyktor.mjuk.value = 2.2;
     const lyser = [...alla].filter((q) => q.tand > 0).sort((u, w) => avstand(u, h) - avstand(w, h))[0];
-    lyser ? lyktor.ljus.value[0].set(lyser.x, lyser.z, lyser.r * 1.22, mjuk(lyser.tand)) : lyktor.ljus.value[0].set(0, 0, 0.01, 0);
+    lyser ? lyktor.ljus.value[0].set(lyser.x, lyser.z, lyser.r * 1.22, mjuk(lyser.tand)) : lyktor.ljus.value[0].set(ugglan.u.x, ugglan.u.z + 3, 13, glanta > 0.01 ? 0.8 : 0);
     bild.hundar.forEach((q, i) => {
       const { x, y, z } = q.f.g.position, m = hurMorkt(z), radd = ljuset.radd[i as 0 | 1];
       // Så länge svamparna i pälsen lyser går de med ett eget ljus in i mörkret.
@@ -142,7 +147,10 @@ export function skogsmorkret(vy: Varldsvy, ljus: Sken) {
       (band[i].material as THREE.MeshBasicMaterial).opacity = m;
       band[i].visible = m > 0.02;
       // Den som har gått ut i mörkret darrar.
+      // Den som ugglan har sett stelnar till, och den som har landat i löven ruskar på sig.
       if (radd > 0.28 && radd < 0.95) q.hallning.skakar = 0.22;
+      else if (ugglan.lage === 'hoar' && ugglan.med[i] && ugglan.t < INST.skog.uggla.stot) q.hallning.skakar = 0.2;
+      else if (ugglan.yr > 0.35 && ugglan.yr < 1 && ugglan.med[i]) q.hallning.skakar = 1;
       else delete q.hallning.skakar;
     });
     // Diset och ljuset från himlen följer med ner i mörkret.

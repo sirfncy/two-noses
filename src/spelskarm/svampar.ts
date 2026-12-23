@@ -43,7 +43,7 @@ export function svampform(r: number, { kupol = 0.32, platt = 3.4, langd = 1.7, s
   const del = [kantad(g)];
   for (let i = 0; i < prickar; i++) {
     const a = (i / prickar) * 2 * P + slump(fro, i) * 0.7, x = i % 3 ? 0.56 + slump(fro, i + 4) * 0.28 : 0.2 + slump(fro, i + 9) * 0.18, e = 0.01, lut = (topp(x + e) - topp(x - e)) / (2 * e);
-    del.push(lys(kantad(prick(new THREE.Vector3(Math.sin(a) * x * r, topp(x) * r, Math.cos(a) * x * r), new THREE.Vector3(-Math.sin(a) * lut, 1, -Math.cos(a) * lut).normalize(), r * (0.07 + slump(fro, i + 2) * 0.055), prickton, enkel ? 5 : 9), 0), 1.15));
+    del.push(lys(kantad(prick(new THREE.Vector3(Math.sin(a) * x * r, topp(x) * r, Math.cos(a) * x * r), new THREE.Vector3(-Math.sin(a) * lut, 1, -Math.cos(a) * lut).normalize(), r * (0.07 + slump(fro, i + 2) * 0.055), prickton, enkel ? 4 : 9), 0), 1.15));
   }
   return ihopLys(del);
 }
@@ -300,7 +300,7 @@ export function hisstecknet(vy: Varldsvy) {
 // ---------- De små ----------
 /** Klungor av små svampar längs stigen och vid stammarna. Några lyser alltid svagt, och alla vaknar av ett skall och av ljuset i pälsen. */
 export function smasvampar(vy: Varldsvy, ljus: Sken, platser: [x: number, z: number, s: number][]) {
-  const s = iSkogen(vy.v), form = ihopLys(([[0, 0, 0.19, 2.1, 0.85], [0.27, 0.1, 0.13, 1.7, 0.7], [-0.22, 0.13, 0.145, 2.3, 0.95], [0.06, 0.3, 0.09, 1.5, 0.8]] as const).map(([x, z, r, langd, kupol], i) => svampform(r, { kupol, platt: 2.1, langd, stam: [0.2, 0.28], prickar: i ? 2 : 4, varv: 10, fro: i * 2 + 1, boj: x * 0.4, enkel: true }).translate(x, r * langd - 0.02, z)));
+  const s = iSkogen(vy.v), form = ihopLys(([[0, 0, 0.19, 2.1, 0.85], [0.27, 0.1, 0.13, 1.7, 0.7], [-0.22, 0.13, 0.145, 2.3, 0.95], [0.06, 0.3, 0.09, 1.5, 0.8]] as const).map(([x, z, r, langd, kupol], i) => svampform(r, { kupol, platt: 2.1, langd, stam: [0.2, 0.28], prickar: i ? 2 : 4, varv: i ? 8 : 10, fro: i * 2 + 1, boj: x * 0.4, enkel: true }).translate(x, r * langd - 0.02, z)));
   const alla: Plats[] = platser.map(([x, z, st], i) => ({ x, y: 0, z, s: st, vrid: (i * 2.3) % 1.6 - 0.8, vaken: 0 })), klunga = new Klunga(vy, form, alla, 0.03);
   const kallor = alla.map((q) => ljus.ny({ x: q.x, y: 0.42 * q.s, z: q.z + 0.1, golv: 0, r: 1.1 * q.s, gloria: 0.62 * q.s, farg: LJUS.svamp })), bas = alla.map((_, i) => (slump(i, 3) < 0.55 ? 0.34 + slump(i, 4) * 0.2 : 0.07)), v = alla.map((_, i) => bas[i]);
   const skall = vy.v.med('skall'), klibb = vy.v.med('klibb');

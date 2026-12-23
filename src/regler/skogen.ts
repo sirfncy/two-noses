@@ -5,6 +5,8 @@ import { LovLage, type Lovhog } from './lovhogar';
 import { BojLage, BokLage, RotLage, type Bojtrad, type Bok, type Rotvag } from './skogsbroar';
 import { bort, Ljuset, NattgangLage, type Lyktdata, type LyktLage, type Nattgang } from './skogsmorker';
 import { Vagnat, type Sten } from './skogsvag';
+import { GREN, langsVagen, UgglaLage, type Uggla } from './ugglan';
+export { GREN, langsVagen, UgglaLage, type Uggla } from './ugglan';
 import type { Styrning } from './styrning';
 import type { Byggare, Egna, Kroppen, Tillagg } from './tillagg';
 import type { Handling, HundLage, Varld } from './varld';
@@ -202,59 +204,6 @@ export class ParLage {
   }
 }
 const n0 = (id: string) => Number(id.replace(/\D/g, '')) || 0;
-
-// ---------- Ugglan ----------
-/** Ugglan sover mitt i vägen. Framför henne ligger grenen som hon lyfter hundarna med. */
-export interface Uggla {
-  x: number;
-  z: number;
-  r: number;
-  /** Härifrån måste hundarna smyga. */
-  zon: number;
-  /** Märkena i marken, i turordning. De två sista är platserna på grenen. */
-  spar: [x: number, z: number, vem: 'skall' | 'klibb'][];
-  gren: [x: number, z: number];
-  /** Flygturen: sekunder och var grenen är då. */
-  flyg: [t: number, x: number, y: number, z: number][];
-}
-/** Så högt ligger grenens ovansida, och så lång är linan den hänger i under flygturen. */
-export const GREN = { topp: 0.3, plats: 1.3, lina: 3.8 } as const;
-export class UgglaLage {
-  lage: 'sover' | 'tittar' | 'vaknar' | 'flyger' | 'hemma' = 'sover';
-  t = 0;
-  /** Hur nära hon är att titta upp, från 0 till 1. */
-  oro = 0;
-  /** Märket som står på tur. */
-  tur = 0;
-  /** Grenens mitt, på marken eller i luften. */
-  x: number;
-  y = 0;
-  z: number;
-  /** Gungans vinklar, åt sidan och framåt, och hur fort de ändras. */
-  gung = { a: 0, b: 0, va: 0, vb: 0 };
-  /** Det förra märket för var och en, och platsen dit den får backa när hon tittar upp. */
-  trygg: [[number, number], [number, number]];
-  bak: [[number, number], [number, number]];
-  constructor(readonly u: Uggla) {
-    [this.x, this.z] = u.gren;
-    this.trygg = this.bak = [[-2, u.zon + 1], [2, u.zon + 1]];
-  }
-  /** Platsen på grenen, medan den hänger och gungar. sida är -1 eller 1. */
-  plats(sida: number): [number, number, number] {
-    const { a, b } = this.gung, L = GREN.lina, s = sida * GREN.plats;
-    return [this.x + Math.sin(a) * L + Math.cos(a) * s, this.y + GREN.topp + L * (1 - Math.cos(a) * Math.cos(b)) + Math.sin(a) * s, this.z + Math.sin(b) * L];
-  }
-}
-/** Mjuk väg genom nyckellägen med egna tider. */
-export function langsVagen(n: readonly (readonly [number, number, number, number])[], t: number): [number, number, number] {
-  let k = 0;
-  while (k < n.length - 2 && n[k + 1][0] <= t) k++;
-  const a = n[k], b = n[k + 1], fore = n[k - 1] ?? a, efter = n[k + 2] ?? b, d = b[0] - a[0], f = klam((t - a[0]) / d), f2 = f * f, f3 = f2 * f;
-  return [1, 2, 3].map((q) => {
-    const m0 = fore === a ? 0 : ((b[q] - fore[q]) / (b[0] - fore[0])) * d, m1 = efter === b ? 0 : ((efter[q] - a[q]) / (efter[0] - a[0])) * d;
-    return (2 * f3 - 3 * f2 + 1) * a[q] + (f3 - 2 * f2 + f) * m0 + (3 * f2 - 2 * f3) * b[q] + (f3 - f2) * m1;
-  }) as [number, number, number];
-}
 
 // ---------- Hyss ----------
 /** En svamp som låter när någon landar på den. ton är hur många steg upp i skalan. */
@@ -462,6 +411,8 @@ export class Skogen implements Tillagg {
     const u = this.uggla;
     h.smyg = 0;
     if (u.lage === 'vaknar' || u.lage === 'flyger') return this.aker(h, i);
+    if (u.lage === 'hoar' && u.blaser(h, i)) return true;
+    if (u.yr > 0 && u.med[i]) return u.skakar(h, this.v.hundar[i ? 0 : 1]);
     if (h.bubbla > 0) {
       for (const g of this.gangar) g.pa[i] && g.av(h, i, 0, 0);
       return this.bars(h, i);
@@ -489,9 +440,7 @@ export class Skogen implements Tillagg {
       Object.assign(h, { x: h.x + h.vx * DT, y: upp, z: h.z + h.vz * DT, vy: 0, paMarken: true });
       return true;
     }
-    if (!this.smyger(h)) return false;
-    if (u.lage === 'tittar') return this.backar(h, i);
-    h.smyg = 1;
+    if (this.smyger(h)) h.smyg = 1;
     return false;
   }
 
@@ -564,9 +513,7 @@ export class Skogen implements Tillagg {
     if (nara(gx, gz) && this.igelkott.boll <= 0) (this.igelkott.mot = this.igelkott.mot ? 0 : 1), (this.igelkott.boll = Math.hypot(g.till[0] - g.fran[0], g.till[1] - g.fran[1]) / 2.4 + 0.9), this.bygg.hand('skog:igelkott', gx, 0.3, gz, i);
     if (this.uggla.lage !== 'sover' || !this.smyger(h)) return;
     if (this.redoAttVacka()) return this.vacker(i);
-    // Ett skall för tidigt får henne bara att rycka till. Rör sig båda samtidigt tittar hon upp av det.
-    this.uggla.oro += S.uggla.skall;
-    if (this.uggla.oro >= 1) this.tittaUpp();
+    this.uggla.skall(this.v, this.bygg);
   }
   /** Var igelkotten är just nu. */
   igelkotten(): [number, number] {
@@ -637,18 +584,11 @@ export class Skogen implements Tillagg {
   // ---------- Ugglan ----------
   /** Inne i ugglans glänta, så länge hon sover. */
   smyger(h: HundLage) {
-    const { lage, u } = this.uggla;
-    return (lage === 'sover' || lage === 'tittar') && h.z < u.zon && h.z > u.z - 4;
+    const { vilar, u } = this.uggla;
+    return vilar && h.z < u.zon && h.z > u.z - 4;
   }
   redoAttVacka() {
-    const { tur, u } = this.uggla;
-    return tur >= u.spar.length && [this.sk, this.kl].every((i, n) => { const [x, z] = u.spar.at(n - 2)!, h = this.v.hundar[i]; return Math.hypot(h.x - x, h.z - z) < 1.5; });
-  }
-  private tittaUpp() {
-    const u = this.uggla;
-    const bak = u.trygg.map(([x, z], i) => { const h = this.v.hundar[i], f = Math.min(1, S.uggla.hogst / (Math.hypot(x - h.x, z - h.z) || 1)); return [h.x + (x - h.x) * f, h.z + (z - h.z) * f]; });
-    Object.assign(u, { lage: 'tittar', t: 0, oro: 1, bak });
-    this.bygg.hand('skog:tittar', u.u.x, 5, u.u.z);
+    return this.uggla.redo(this.v, [this.sk, this.kl]);
   }
   private vacker(i: H) {
     const u = this.uggla;
@@ -656,14 +596,6 @@ export class Skogen implements Tillagg {
     this.uggleForm.form.setEnabled(false);
     this.bygg.framsteg();
     this.bygg.hand('skog:vacker', u.u.x, 5, u.u.z, i);
-  }
-  /** Tassar baklänges några steg mot det förra märket, med blicken på ugglan. */
-  private backar(h: HundLage, i: H) {
-    const u = this.uggla, [x, z] = u.bak[i], dx = x - h.x, dz = z - h.z, d = Math.hypot(dx, dz), f = u.t > 0.45 && d > 0.15 ? Math.min(S.uggla.backar, d / DT) / d : 0;
-    vridTill(h, Math.atan2(u.u.x - h.x, u.u.z - h.z));
-    const m = this.bygg.glid(i, dx * f * DT, 0, dz * f * DT);
-    Object.assign(h, { x: h.x + m.x, y: h.y + m.y, z: h.z + m.z, vx: dx * f, vz: dz * f, vy: 0, paMarken: true, smyg: 0.6 });
-    return true;
   }
   /** Hundarna står på grenen: först medan hon vaknar, och sedan i luften. */
   private aker(h: HundLage, i: H) {
@@ -680,22 +612,10 @@ export class Skogen implements Tillagg {
     this.grenForm[1].form.setEnabled(true);
   }
   private ugglan(styr: readonly [Styrning, Styrning]) {
-    const u = this.uggla, { spar, flyg } = u.u, { hundar } = this.v;
+    const u = this.uggla, { flyg } = u.u, { hundar } = this.v;
+    if (u.vilar || u.lage === 'hoar') return u.steg(this.v, this.bygg, hundar.map((h) => this.smyger(h)), [this.sk, this.kl]);
     u.t += DT;
-    if (u.lage === 'tittar' && u.t > S.uggla.tittar) Object.assign(u, { lage: 'sover', t: 0, oro: 0 });
-    if (u.lage === 'sover') {
-      const ror = hundar.every((h) => this.smyger(h) && fart(h) > S.uggla.ror && !h.bubbla);
-      u.oro = klam(u.oro + (ror ? DT / S.uggla.retad : -DT / S.uggla.lugnar));
-      if (u.oro >= 1) return this.tittaUpp();
-      while (u.tur < spar.length) {
-        const [x, z, vem] = spar[u.tur], i = this.v.med(vem), h = hundar[i];
-        // Den som redan är förbi sitt märke behöver inte gå tillbaka.
-        if (h.bubbla || !(Math.hypot(h.x - x, h.z - z) < 0.75 || (h.z < z - 0.3 && u.tur < spar.length - 2))) break;
-        u.trygg[i] = [x, z];
-        this.bygg.framsteg();
-        this.bygg.hand('skog:tass', x, 0.1, z, i, u.tur++);
-      }
-    } else if (u.lage === 'vaknar' && u.t > S.uggla.vaknar) {
+    if (u.lage === 'vaknar' && u.t > S.uggla.vaknar) {
       Object.assign(u, { lage: 'flyger', t: 0 });
       this.grenForm[0].form.setEnabled(false);
       this.bygg.hand('skog:lyfter', u.x, 1, u.z);

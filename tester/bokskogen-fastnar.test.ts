@@ -134,16 +134,17 @@ test('den som står högst upp på den ihåliga boken får stå där, och den so
   expect([h.bubbla, !!bok.gang.pa[STOR]]).toEqual([0, true]);
 });
 
-test('datorns hund smyger lite i taget fast spelaren aldrig står still, och ugglan sover vidare', async () => {
+test('datorns hund smyger lite i taget fast spelaren springer fram och tillbaka så länge ugglan sover, och hon ser dem aldrig', async () => {
   for (const dator of [LITEN, STOR]) {
     const { v } = await vid('smyga', 3), u = iSkogen(v).uggla, jag = dator ? LITEN : STOR, k = new Kompis();
-    // Spelaren har gått förbi sina märken och springer fram och tillbaka.
-    stall(v, jag, jag ? 3 : -3, -305);
+    // Spelaren har gått förbi sina märken och springer fram och tillbaka. Den stannar bara när hon rör på sig.
+    stall(v, jag, jag ? 3 : -3, -302.2);
     stall(v, dator, dator ? 2.4 : -2.4, -278.6);
-    let tittar = false;
-    const klar = () => ((tittar ||= u.lage === 'tittar'), v.hundar[dator].z < -303);
-    const s = kor(v, klar, () => { const a = [STILLA, STILLA] as [Styrning, Styrning]; a[dator] = k.las(v, dator); a[jag] = { ...STILLA, x: Math.floor(v.stegNr / 50) % 2 ? 1 : -1 }; return a; }, 60);
-    expect({ dator, klar: s.klar, tittar }).toEqual({ dator, klar: true, tittar: false });
+    let sedd = false;
+    // Hela den mittersta biten, där hon hör om båda rör sig samtidigt.
+    const klar = () => ((sedd ||= u.lage === 'hoar'), u.tur >= SKOGEN.uggla.delar[1]);
+    const s = kor(v, klar, () => { const a = [STILLA, STILLA] as [Styrning, Styrning]; a[dator] = k.las(v, dator); a[jag] = u.lage === 'sover' ? { ...STILLA, x: Math.floor(v.stegNr / 50) % 2 ? 1 : -1 } : STILLA; return a; }, 60);
+    expect({ dator, klar: s.klar, sedd }).toEqual({ dator, klar: true, sedd: false });
   }
 });
 

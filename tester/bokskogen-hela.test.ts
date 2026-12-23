@@ -12,7 +12,7 @@ const { skapa, vidSkal, spela } = spelare(bokskogen);
 const skal = (n: number) => vidSkal(n, lostaFore(bokskogen, n));
 const [LITEN, STOR] = [0, 1] as const;
 
-test('två hundar klarar hela kapitlet utan att ugglan behöver titta upp', async () => {
+test('två hundar klarar hela kapitlet utan att ugglan ser dem', async () => {
   const tider: Record<string, number> = {}, hande: Record<string, number> = {};
   let sist = '';
   const r = await spela({ varje: (v) => {
@@ -22,7 +22,7 @@ test('två hundar klarar hela kapitlet utan att ugglan behöver titta upp', asyn
   } });
   console.log(tider);
   expect({ klar: r.v.klar, moment: r.moment, lage: r.lage }).toMatchObject({ klar: true });
-  expect(hande['skog:tittar'] ?? 0).toBe(0);
+  expect(hande['skog:sedd'] ?? 0).toBe(0);
   expect([hande['skog:lianen'], hande['skog:ljus'], hande['skog:kronan'], hande['skog:haller'], hande['skog:knutloss'], hande['skog:port'], hande['skog:ormbunke'], hande['skog:landat']]).toEqual([1, 1, 1, 1, 3, 2, 1, 1]);
   // Ingen ramlar i på vägen.
   expect(hande.plums ?? 0).toBe(0);

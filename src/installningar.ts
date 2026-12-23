@@ -99,8 +99,18 @@ export const INST = {
     svarm: { nara: 4.2, fart: 6.4, hem: 2.4, trottnar: 2.5, vila: 0.9, lykta: 4, dras: 3.4 },
     port: 1.8, // s för en port att öppna sig, och för ormbunken att rulla ut sig
     paraply: 2, // så många gånger måste båda studsa ihop
-    /** Ugglan: hur stor del av farten hundarna smyger i, så länge båda får röra sig innan hon tittar upp, och så länge hon tittar. skall är hur orolig ett skall för tidigt gör henne: vid 1 tittar hon upp. backar är farten bakåt och hogst hur många meter det blir som mest. */
-    uggla: { smyger: 0.44, ror: 0.8, retad: 0.6, lugnar: 0.9, skall: 0.5, tittar: 2.8, backar: 3.2, hogst: 3, vaknar: 5, gunga: 1.3 },
+    /** Ugglan. smyger är delen av farten när man smyger, och ror hur fort man får gå utan att det räknas. Rör sig båda i retad sekunder vaknar hon till, och lugnar och minns är hur fort hon glömmer det, mitt på vägen och bland kvistarna. skall är hur mycket ett skall stör. */
+    uggla: {
+      smyger: 0.48, ror: 0.8, retad: 0.6, lugnar: 0.9, minns: 3.2, skall: 0.5, vaknar: 5, gunga: 1.3,
+      /** Varningen: s från att snarkningen tystnar tills hon ser, längst i början. nad är hur länge man får röra sig efteråt, ser hur länge man rör sig i ljuset innan hon märker det, och lugnare hur mycket allt förlängs för den som har blivit sedd två gånger. */
+      varnar: 1.05, lar: 1.35, nad: 0.2, ser: 0.12, lugnare: 1.4, vackt: 1.6,
+      /** Ljuskäglan: halva bredden närmast henne och hur mycket den växer per meter, och hur långt ut åt sidorna ett svep når. */
+      kagla: [1.5, 0.075], svep: 5,
+      /** Kvistarna: så långt går den stora mellan varje knak, och så mycket stör det henne. */
+      steg: 0.6, knak: 0.36,
+      /** Vindstöten: s innan den kommer, hur länge de flyger, hur högt, och så länge skakar de på sig. */
+      stot: 1.15, blaser: 1.5, hojd: 3.6, yr: 1.15,
+    },
     /** Mörkret: så länge går den som lämnar ljuset innan den blir rädd, så länge darrar den, i den farten går den tillbaka (som spaken) och så länge väntar den innan en bubbla hämtar den. skall är vågen av ljus: farten, hur långt den når och hur länge allt som kan glöda svarar. */
     mork: { radd: 0.28, darrar: 0.5, hem: 0.62, hamtas: 4, skall: { fart: 16, r: 9, kvar: 3.6 } },
     /** Den stora lyktan: hur långt den lyser när den bärs eller hänger och när den står på marken, hur stor del av farten den som bär har kvar, så nära tas den och hängs den på en krok, och var den hänger bakom hunden. */

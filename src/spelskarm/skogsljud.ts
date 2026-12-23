@@ -86,8 +86,23 @@ const LJUD: Partial<Record<Handelse['typ'], (h: Handelse) => Later>> = {
   // Ormbunken gäspar, men det är för mörkt för att gå upp.
   'skog:gaspar': () => ({ in: [['svep', 0.2, 0.05, { fart: 0.55 }]], annars: () => brus(0.6, 800, 0.16), ton: () => (tonen(196, 294, 0.42, { styrka: 0.12 }), tonen(294, 165, 0.7, { styrka: 0.11, om: 0.4 })) }),
   // Ett litet steg i en melodi som blir färdig framme vid ugglan.
-  'skog:tass': (h) => ({ in: [['tass-lov', 0.12]], ton: () => tra([5, 7, 8, 7, 9, 8, 10, 9, 10, 12][h.nr ?? 0], 0, 0.13) }),
-  'skog:tittar': () => ({ ton: () => (hoar(2, 0.62, 0.72, 0.6), hoar(1, 1.02, 0.88, 0.6)) }),
+  'skog:tass': (h) => ({ in: [['tass-lov', 0.12]], ton: () => tra([5, 7, 8, 9, 8, 10, 10, 12][h.nr ?? 0], 0, 0.13) }),
+  // Snarkningen tystnar mitt i ett andetag, och en låg ton håller andan med dem.
+  'skog:varnar': () => ({ in: [['snus', 0.34, 0, { fart: 0.5 }], ['tass-lov', 0.12, 0.3, { fart: 0.8 }]], annars: () => brus(0.3, 420, 0.3), ton: () => (tonen(98, 98, 1.1, { styrka: 0.13, ren: true }), tonen(147, 147, 0.8, { styrka: 0.07, ren: true, om: 0.35 })) }),
+  // Hon mumlar bara och somnar om.
+  'skog:fint': () => ({ in: [['snus', 0.3, 0, { fart: 0.55 }], ['snus', 0.2, 0.9, { fart: 0.5 }]], annars: () => brus(0.3, 420, 0.24), ton: () => (tonen(98, 98, 0.5, { styrka: 0.11, ren: true }), hoar(2, 0.5, 0.62, 0.22, 900), rad([5, 3], 0.2, 1, 0.08)) }),
+  // Ögat slås upp. Tonen säger vilket: lågt för vänster, högt för höger, båda när båda tittar och en glidning när hon sveper.
+  'skog:blick': (h) => { const n = h.nr ?? 2; return { in: [['plopp', 0.32, 0, { fart: 0.6 }]], annars: () => tonen(240, 120, 0.12, { typ: 'sine', styrka: 0.2 }), ton: () => (n === 3 ? tonen(196, 330, 2.2, { styrka: 0.1, ren: true }) : n === 4 ? (tra(5, 0, 0.16), tra(3, 0.22, 0.12)) : [[3], [7], [3, 7]][n]?.forEach((q) => tra(q, 0, 0.22))) }; },
+  // Någon blev sedd: ett litet pip av skräck.
+  'skog:sedd': (h) => ({ in: [['snus', 0.4, 0, { fart: h.hund ? 1 : 1.5 }]], ton: () => (tonen(h.hund ? 520 : 880, h.hund ? 900 : 1500, 0.12, { typ: 'sine', styrka: 0.17 }), rad([12, 9, 7, 4, 2], 0.05, 0.05, 0.13)) }),
+  // Två rungande hoanden, så starka att bilden gungar.
+  'skog:hoar': () => ({ in: [['svep', 0.4, 0.05, { fart: 0.6 }]], annars: () => brus(0.4, 700, 0.4), ton: () => (hoar(2, 0.16, 0.46, 1), hoar(1, 0.78, 0.4, 1), ljud.duns(0.5), tonen(73, 65, 0.5, { styrka: 0.2, om: 0.16 }), tonen(65, 55, 0.7, { styrka: 0.22, om: 0.78 })) }),
+  // Vindstöten med alla löven.
+  'skog:vindstot': () => ({ in: [['vingar', 0.9, 0, { fart: 0.38 }], ['svep', 0.7, 0.04, { fart: 0.42 }], ['svep', 0.55, 0.3, { fart: 0.5 }], ['svep', 0.4, 0.62, { fart: 0.62 }], ['vingar', 0.6, 0.5, { fart: 0.42 }], ['tass-lov', 0.6, 0.1], ['tass-lov', 0.5, 0.34, { fart: 0.8 }], ['tass-lov', 0.4, 0.66], ['tass-lov', 0.3, 1, { fart: 1.2 }]], annars: () => (brus(1.5, 620, 0.9), brus(1.2, 1600, 0.4, 0.15)), ton: () => tonen(330, 98, 1.3, { typ: 'sine', styrka: 0.14, om: 0.05 }) }),
+  // En torr kvist knäcks. Bara den stora är så tung.
+  'skog:knak': () => ({ in: [['tra-knak', 0.42, 0, { fart: 1.35 }], ['tass-lov', 0.4, 0.02]], annars: () => (brus(0.05, 2600, 0.5), brus(0.06, 1500, 0.35, 0.05)) }),
+  // Mossan tänds, en ton högre för varje tuva.
+  'skog:tuva': (h) => ({ in: [['glitter', 0.1, 0.02, { fart: 1.2 }]], ton: () => glas(4 + (h.nr ?? 0), 0, 0.13) }),
   // Hon blinkar, hoar två gånger, ruskar på sig och ler.
   'skog:vacker': () => ({ in: [['svep', 0.3, 2.62, { fart: 0.8 }], ['svep', 0.3, 2.8, { fart: 0.9 }]], annars: () => brus(0.5, 1900, 0.35, 2.65), ton: () => (hoar(2, 1.92, 0.62, 0.8), hoar(1, 2.42, 0.56, 0.85), rad([3, 5, 7, 8, 10], 0.12, 2.9)) }),
   'skog:lyfter': () => ({ in: [['vingar', 0.8, 0, { fart: 0.42 }], ['svep', 0.4, 0, { fart: 0.5 }], ['tass-lov', 0.5, 0.05], ['tass-lov', 0.4, 0.25]], annars: () => brus(0.9, 520, 0.6), ton: () => (tonen(110, 230, 1, { styrka: 0.16 }), rad([5, 7, 8, 10, 12], 0.14, 0.2)) }),
@@ -115,7 +130,8 @@ export function skogshandelse(vy: Vy, h: Handelse) {
   if (m) vy.varld?.puff(h.x, h.y + 0.3, h.z, ...m);
   if (h.typ === 'skog:ton') vy.varld?.puff(h.x, h.y + 0.5, h.z, TONFARG[(h.nr ?? 0) % 6], 6, 3);
   if (h.typ === 'skog:ackord') TONFARG.forEach((f) => vy.varld?.puff(h.x, h.y + 0.6, h.z, f, 5, 5));
-  if (h.typ === 'skog:lyfter' || h.typ === 'skog:landat') vy.stot(0.5);
+  if (h.typ === 'skog:lyfter' || h.typ === 'skog:landat' || h.typ === 'skog:vindstot') vy.stot(0.5);
+  if (h.typ === 'skog:hoar') setTimeout(() => vy.stot(0.9), 160), setTimeout(() => vy.stot(1), 780);
 }
 
 /** Natten runt omkring: en uggla långt borta som kommer närmare, vattenfallet, snarkningarna, vingslagen och till sist havet. Syrsorna går runt i `BAKGRUND`. */

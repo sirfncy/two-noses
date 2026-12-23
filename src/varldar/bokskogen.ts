@@ -128,7 +128,7 @@ const ROTGANG: Gang = {
 /** Lövhögarna längs vägen: små att springa rakt igenom, stora att hoppa i, och tre som är så djupa att den lilla försvinner. Den stora landar också i en när den hoppar ner från något. */
 const LOVHOGAR: Lovhog[] = ([
   [-6.4, -7, 1.3], [9.4, -26, 1.8], [-1.4, -62.3, 1.7], [7.5, -100, 2.4, 1], [BOJ.skjuts[0], BOJ.skjuts[2], 1.4], [...LOVBOKEN], [-10.8, -153.6, 1.4], [ROTGANG.av![0], ROTGANG.av![2], 1.7], [-7.5, -183, 1.9],
-  [9.2, -198, 1.7], [8.4, -224.5, 2.4, 1], [-7.6, -257.6, 1.6], [-9, -296, 1.7],
+  [9.2, -198, 1.7], [8.4, -224.5, 2.4, 1], [-7.6, -257.6, 1.6], [0, -277.8, 2.5, 1], [-9, -296, 1.7],
 ] as const).map(([x, z, r, djup = 0.25]) => ({ x, z, r, djup }));
 /** Stocken: en stor torr stam som hänger i tre lianer under roten. */
 const STOCKGANG: Gang = { id: 'stocken', halv: 0.22, ramlar: true, linje: [[2.34, 0.03, -161.1], [2.95, 0.42, -162.3], [4.6, 0.56, -165.6], [6.15, 0.6, -168.6], [7.7, 0.55, -171.7], [9.2, 0.42, -174.7], [9.8, 0.03, -175.9]] };
@@ -183,8 +183,19 @@ const HALL: Block = rundel(8.9, -232.6, 1.5, 3.6, 'sten');
 const UGGLA: Uggla = {
   x: 0, z: -320.4, r: 4.1, zon: -280, gren: [0, -313.6],
   spar: [
-    [-3.2, -284, 'skall'], [3.4, -286.5, 'klibb'], [-3.8, -290.5, 'skall'], [2.6, -293.5, 'klibb'], [-2.4, -297.5, 'skall'], [4, -300, 'klibb'], [-3.4, -303.8, 'skall'], [2.9, -306.4, 'klibb'],
-    [-GREN.plats, -313.6, 'skall'], [GREN.plats, -313.6, 'klibb'],
+    // Först smyger de ihop.
+    [-3, -289, 'skall', 0], [3, -289.6, 'klibb', 0],
+    // Sedan var sin gång.
+    [-2.6, -293.6, 'skall', 1], [3.7, -295, 'klibb', 2], [-3.6, -298.6, 'skall', 3], [2.4, -301.2, 'klibb', 4],
+    [-GREN.plats, -313.6, 'skall', 5], [GREN.plats, -313.6, 'klibb', 5],
+  ],
+  start: [[-1.15, -277.4], [1.05, -278]], delar: [1, 5],
+  // Mossan ligger så tätt att den stora går från tuva till tuva.
+  kvistar: { fran: -302.6, till: -312.5, tuvor: ([[2.6, -303.2], [3.6, -304.3], [3.3, -305.7], [2, -306.4], [0.6, -306.7], [-0.8, -307.2], [-1.6, -308.4], [-1, -309.7], [0.4, -310.2], [1.6, -310.9], [1.9, -312.2]] as const).map(([x, z]) => [x, z, 0.84]) },
+  blickar: [
+    [{ typ: 'vanster', vila: 1.6, tid: 1.7 }, { typ: 'bada', vila: 2.3, tid: 1.5 }, { typ: 'fint', vila: 2.6, tid: 0 }, { typ: 'hoger', vila: 1.9, tid: 1.6 }],
+    [{ typ: 'fint', vila: 1.8, tid: 0 }, { typ: 'hoger', vila: 1.5, tid: 1.4 }, { typ: 'bakat', vila: 1.7, tid: 3 }, { typ: 'svep', vila: 2.7, tid: 2.9 }, { typ: 'bada', vila: 2.4, tid: 1.3 }, { typ: 'vanster', vila: 1.4, tid: 1.2 }],
+    [{ typ: 'bada', vila: 2.6, tid: 1.3 }, { typ: 'fint', vila: 2.1, tid: 0 }, { typ: 'svep', vila: 1.6, tid: 2.6 }, { typ: 'vanster', vila: 2.6, tid: 1.2 }, { typ: 'hoger', vila: 1.7, tid: 1.2 }, { typ: 'bakat', vila: 2.4, tid: 2.4 }],
   ],
   flyg: [[0, 0, 0, -313.6], [1.5, 0, 1.6, -313.9], [3.4, 0.2, 6.4, -317], [5.8, 1.6, 13, -327.5], [8.2, 3, 16.6, -341.5], [10.8, 1.8, 16.2, -358.5], [13.6, -1.6, 12.2, -377], [16, -2.2, 6.8, -392.5], [18, -0.8, 2.2, -404.5], [19.6, 0, 0, -411]],
 };
@@ -410,18 +421,27 @@ function morkret(): Moment {
 function smyga(): Moment {
   const gor = (min: Klass, sida: number) => (v: Varld, i: H): Mal | null => {
     const s = iSkogen(v), u = s.uggla, h = v.hundar[i], van = v.hundar[i ? 0 : 1], jag = { x: h.x, z: h.z }, start = { x: sida * 2.4, z: UGGLA.zon + 1.2, nara: 0.5 }, inne = s.smyger(h);
-    if (u.lage !== 'sover') return u.lage === 'tittar' ? jag : null;
-    const [x, z, vem] = UGGLA.spar[u.tur] ?? [];
-    // Rör sig vännen hela tiden tar datorns hund några steg i taget. Så kort stund bryr hon sig inte om, och snart är det vännens tur igen.
-    const tassar = v.auto[i] && v.stegNr % 72 < 18;
+    if (!u.vilar) return u.lage === 'hoar' ? jag : null;
+    // Så fort hon rör på sig står den still.
+    if (inne && u.lage !== 'sover' && !u.fritt) return jag;
     if (s.redoAttVacka()) return min === 'skall' ? { ...jag, gor: 'skall' } : jag;
-    // Någon har lämnat sin plats på grenen: gå tillbaka dit, en i taget.
-    const eget = UGGLA.spar.at(min === 'skall' ? -2 : -1)!;
-    if (x === undefined) return nara(h, eget[0], eget[1]) > 1 && (stilla(van) || tassar) ? { x: eget[0], z: eget[1], nara: 0.35 } : jag;
-    if (vem !== min) return inne ? jag : start;
-    return !stilla(van) && !tassar && (s.smyger(van) || van.z > UGGLA.zon + 3) ? (inne ? jag : start) : { x, z: z!, nara: 0.3 };
+    const n = UGGLA.spar.findIndex((q, k) => q[2] === min && u.aktiv(k)), [x, z] = UGGLA.spar[n] ?? [], ga = (x: number, z: number, nara = 0.3) => ({ x, z, nara }), vantar = inne ? jag : start;
+    // Någon har lämnat sin plats på grenen: gå tillbaka dit.
+    if (u.tur >= u.grupper) { const eget = UGGLA.spar.at(min === 'skall' ? -2 : -1)!; return nara(h, eget[0], eget[1]) > 1 ? ga(eget[0], eget[1], 0.35) : jag; }
+    if (u.tur >= UGGLA.delar[1]) {
+      // Bland kvistarna går den lilla före och tänder mossan, och den stora kommer efter.
+      const { tuvor } = UGGLA.kvistar, nasta = u.tuvor.indexOf(false), tand = nasta < 0 ? tuvor.length : nasta, stor = v.hundar[v.med('klibb')], vid = stor.z > UGGLA.kvistar.fran + 0.6 ? -1 : tuvor.reduce((b, [tx, tz], k) => (nara(stor, tx, tz) < nara(stor, tuvor[b][0], tuvor[b][1]) ? k : b), 0);
+      if (min === 'skall') return tand < tuvor.length ? (tand <= vid + 3 ? ga(tuvor[tand][0], tuvor[tand][1]) : jag) : n >= 0 ? ga(x!, z!) : jag;
+      if (vid >= tuvor.length - 1) return n >= 0 ? ga(x!, z!) : jag;
+      return tand > vid + 1 ? ga(tuvor[vid + 1][0], tuvor[vid + 1][1], 0.2) : jag;
+    }
+    if (n < 0) return vantar;
+    // I början smyger de ihop, och den går aldrig långt före sin vän.
+    if (!u.tur) return !s.smyger(van) && van.z > UGGLA.zon + 3 ? vantar : ga(x!, Math.max(z!, van.z - 1.3));
+    // Rör sig vännen hela tiden tar datorns hund några steg i taget. Så kort stund bryr hon sig inte om, och snart är det vännens tur igen.
+    return !stilla(van) && !(v.auto[i] && v.stegNr % 72 < 18) && s.smyger(van) ? vantar : ga(x!, z!);
   };
-  // Från första steget in i gläntan smyger datorns hund bara när det är dess tur. Följde den efter spelaren skulle båda röra sig samtidigt.
+  // Från första steget in i gläntan smyger datorns hund bara när den får. Följde den efter spelaren skulle de väcka henne.
   return { id: 'smyga', scen: 3, z: -297, nara: 20, direkt: true, klar: (v) => ['vaknar', 'flyger', 'hemma'].includes(iSkogen(v).uggla.lage), skall: gor('skall', -1), klibb: gor('klibb', 1) };
 }
 const UTRULLAD: Bro = { fran: [BACK.x, 0.1, BACK.fran + 0.4], till: [BACK.x, 0.1, BACK.till - 0.4], b: 2.2 };

@@ -21,6 +21,7 @@ import { skogsmorkret } from './skogsmorkret';
 import { skogsmarken, tillStigen, type Upptaget } from './skogsmark';
 import { hisstecknet, palsen, paraplyet, roksvampar, smasvampar, stigarna, tonsvampar } from './svampar';
 import { jatteugglan } from './uggla';
+import { uggleglantan } from './uggleglantan';
 import { vattenfallet } from './vattenfall';
 
 /** Bilden av Lysande bokskogen. Varje del har sin egen fil, och den här kopplar ihop dem. */
@@ -92,6 +93,7 @@ export const skogsvyn: Kapitelvy = {
     const loven = lovhogarna(vy, pensel);
     igelkotten(vy);
     const ugglan = jatteugglan(vy, ljus, pensel);
+    uggleglantan(vy, ljus, pensel, ugglan);
     kronorna = ravinen(vy, ljus, ugglan.nu);
     himlen(vy);
     const natten = nattljud(vy, ugglan);

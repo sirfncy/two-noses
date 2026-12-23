@@ -345,7 +345,7 @@ export function skogsmarken(vy: Varldsvy, b: Bana, pensel: Pensel, upptaget: Upp
   // Breda blad och små vita klockor som lyser svagt i mörkret.
   const klockan = ror([[0, 0, 0], [0.03, 0.42, 0.04], [0.02, 0.74, 0.16], [0, 0.84, 0.36]], 0.018, '#8fd6a0', 5, 4).toNonIndexed() as G;
   const linje = (g: G, hur: number) => kantad(g, hur).toNonIndexed() as G;
-  const liljan = ihopLys([...[0.2, 2.3, 4.3].map((v, k) => lys(linje(tjocktlov(0.92 - k * 0.12, ['#5cc096', '#78d3a4', '#4bab88'][k], 0.3, 0.3, 4).rotateX(-1.12 + k * 0.1).translate(0, 0.02, 0.05).rotateY(v), 0), 0.12)), lys(linje(klockan, 0), 0.1), ...n5.map((k) => { const t = 0.42 + k * 0.13; return lys(linje(boll(0.078 - k * 0.007, '#ffffff', 5).scale(1, 1.05, 1), 0.9), 0.85).translate(0.01 + (k % 2 ? 0.03 : -0.03), 0.36 + t * 0.5 - (t > 0.8 ? (t - 0.8) * 0.3 : 0), 0.06 + t ** 2.2 * 0.34); })]);
+  const liljan = ihopLys([...[0.2, 2.3, 4.3].map((v, k) => lys(linje(tjocktlov(0.92 - k * 0.12, ['#5cc096', '#78d3a4', '#4bab88'][k], 0.3, 0.3, 4).rotateX(-1.12 + k * 0.1).translate(0, 0.02, 0.05).rotateY(v), 0), 0.12)), lys(linje(klockan, 0), 0.1), ...n5.map((k) => { const t = 0.42 + k * 0.13; return lys(linje(boll(0.08 - k * 0.007, '#ffffff', 4).scale(1, 1.05, 1), 0.9), 0.85).translate(0.01 + (k % 2 ? 0.03 : -0.03), 0.36 + t * 0.5 - (t > 0.8 ? (t - 0.8) * 0.3 : 0), 0.06 + t ** 2.2 * 0.34); })]);
   const klungor = [new Klunga(vy, lys(ormbunken, 0.3), ormbunkar, 0), new Klunga(vy, liljan, liljor, 0.012)];
   // De är vakna så snart svamparna runt dem har tänts.
   vy.uppdatera.push(() => klungor.forEach((k) => { for (const q of k.alla) q.vaken = vaket(q.x, q.z); k.rita((vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, {}, 44, 14); }));

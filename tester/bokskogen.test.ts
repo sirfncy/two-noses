@@ -225,27 +225,7 @@ test('en lykta i taget räcker inte, och svärmen följer bara den som rör sig'
 });
 
 // ---------- 4. Jätteugglan ----------
-test('rör sig båda samtidigt tittar ugglan upp, och de får backa några steg utan att förlora något', async () => {
-  const v = await skapa(skal(3)), u = iSkogen(v).uggla;
-  stall(v, LITEN, -2.4, -285);
-  stall(v, STOR, 3.4, -285);
-  kor(v, 0.4, { z: -1 }, {});
-  kor(v, 0.4, {}, { z: -1 });
-  expect([u.lage, u.oro < 0.3]).toEqual(['sover', true]);
-  const tur = u.tur, djupast = v.hundar.map((h) => h.z);
-  kor(v, 1.3, { z: -1 }, { z: -1 });
-  expect(u.lage).toBe('tittar');
-  const framme = v.hundar.map((h) => h.z);
-  kor(v, 2, { z: -1 }, { z: -1 });
-  v.hundar.forEach((h, i) => expect({ i, backat: h.z > djupast[i] - 1.2, kvar: h.z < SKOGEN.uggla.zon + 2, lagom: h.z < framme[i] + INST.skog.uggla.hogst + 0.5 }).toEqual({ i, backat: true, kvar: true, lagom: true }));
-  expect(u.tur).toBeGreaterThanOrEqual(tur);
-  // Sedan somnar hon om, och det går att smyga vidare.
-  kor(v, 2, {}, {});
-  expect(u.lage).toBe('sover');
-  const k = [new Kompis(true), new Kompis(true)];
-  for (let n = 0; n < 60 * 40 && u.lage !== 'flyger'; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
-  expect(u.lage).toBe('flyger');
-});
+// Smygandet och hennes blickar testas i bokskogen-ugglan.test.ts.
 test('ett skall för tidigt får henne bara att rycka till, och hon vaknar först när båda står på grenen', async () => {
   const v = await skapa(skal(3)), u = iSkogen(v).uggla;
   stall(v, LITEN, -3, -288);
@@ -254,7 +234,7 @@ test('ett skall för tidigt får henne bara att rycka till, och hon vaknar förs
   expect([u.lage, u.oro > 0.3]).toEqual(['sover', true]);
   kor(v, 1, {}, {});
   expect([u.lage, u.oro]).toEqual(['sover', 0]);
-  u.tur = SKOGEN.uggla.spar.length;
+  u.tur = u.grupper;
   stall(v, LITEN, -GREN.plats, SKOGEN.uggla.gren[1], GREN.topp);
   stall(v, STOR, GREN.plats, SKOGEN.uggla.gren[1] + 3);
   skall(v);
@@ -269,7 +249,7 @@ test('ett skall för tidigt får henne bara att rycka till, och hon vaknar förs
 test('flygturen bär båda hela vägen över ravinen, hur de än gungar', async () => {
   for (const [a, b] of [[{}, {}], [{ x: 1 }, { x: 1 }], [{ x: 1, z: 1 }, { x: -1, z: -1 }]] as [Partial<Styrning>, Partial<Styrning>][]) {
     const v = await skapa(skal(3)), u = iSkogen(v).uggla;
-    u.tur = SKOGEN.uggla.spar.length;
+    u.tur = u.grupper;
     stall(v, LITEN, -GREN.plats, SKOGEN.uggla.gren[1], GREN.topp);
     stall(v, STOR, GREN.plats, SKOGEN.uggla.gren[1], GREN.topp);
     kor(v, 0.4, {}, {});

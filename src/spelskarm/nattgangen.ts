@@ -20,17 +20,17 @@ export function rotvall([ax, az]: readonly [number, number], [bx, bz]: readonly 
   const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, del: G[] = [], plats = (u: number, y: number, w: number): P3 => [ax + ux * u - uz * w, y, az + uz * u + ux * w];
   // En kärna av mossa, så att det inte går att se igenom.
   const N = Math.max(2, Math.round(L / 0.95));
-  for (let i = 0; i < N; i++) { const [x, , z] = plats(((i + 0.5) / N) * L, 0, 0), hh = h * (0.76 + slump(n, i) * 0.16); del.push(lys(pa(boll(1, (_x, y) => (y > 0.5 ? MOSSA[1] : y > 0 ? MOSSA[0] : MOSSA[2]), 12), x, hh * 0.42, z, [0, i + Math.atan2(-uz, ux), 0], [L / N * 0.8, hh * 0.52, tjock * 0.86]), (_x, y) => klam((y - 0.7) * 1.4) * 0.16)); }
+  for (let i = 0; i < N; i++) { const [x, , z] = plats(((i + 0.5) / N) * L, 0, 0), hh = h * (0.76 + slump(n, i) * 0.16); del.push(lys(pa(boll(1, (_x, y) => (y > 0.5 ? MOSSA[1] : y > 0 ? MOSSA[0] : MOSSA[2]), 10), x, hh * 0.42, z, [0, i + Math.atan2(-uz, ux), 0], [L / N * 0.8, hh * 0.52, tjock * 0.86]), (_x, y) => klam((y - 0.7) * 1.4) * 0.16)); }
   // Tjocka rötter som slingrar sig om varandra längs vallen.
   for (let i = 0; i < L / 0.62; i++) {
     const u0 = (i + slump(n, i + 9) * 0.6) * 0.62, l = 1.7 + slump(n, i + 5) * 1.8, s = slump(n, i + 3) < 0.5 ? -1 : 1, u1 = klam(u0 + (i % 2 ? l : -l), 0.1, L - 0.1), topp = h * (0.82 + slump(n, i + 7) * 0.24), w = tjock * 0.72;
     if (u0 > L - 0.05) continue;
-    del.push(lys(rotform([plats(u0, -0.25, s * w), plats(blanda(u0, u1, 0.1), topp * 0.55, s * w), plats(blanda(u0, u1, 0.35), topp, s * w * 0.35), plats(blanda(u0, u1, 0.7), topp * 0.86, -s * w * 0.4), plats(blanda(u0, u1, 0.94), topp * 0.4, -s * w * 0.95), plats(u1, -0.25, -s * w)], (t) => (0.2 - 0.08 * t) * (0.7 + slump(n, i) * 0.55), { n: 12, sidor: 6, fro: n + i, mossa: 0.3, ton: i % 3 ? '#94a19f' : '#a2a0b0' }), 0.1));
+    del.push(lys(rotform([plats(u0, -0.25, s * w), plats(blanda(u0, u1, 0.1), topp * 0.55, s * w), plats(blanda(u0, u1, 0.35), topp, s * w * 0.35), plats(blanda(u0, u1, 0.7), topp * 0.86, -s * w * 0.4), plats(blanda(u0, u1, 0.94), topp * 0.4, -s * w * 0.95), plats(u1, -0.25, -s * w)], (t) => (0.2 - 0.08 * t) * (0.7 + slump(n, i) * 0.55), { n: 9, sidor: 5, fro: n + i, mossa: 0.3, ton: i % 3 ? '#94a19f' : '#a2a0b0' }), 0.1));
   }
   // Ådrorna: smala rötter som lyser upp när vågen kommer.
   for (let i = 0; i < L / 1.15; i++) {
     const u0 = slump(n, i + 60) * (L - 0.4) + 0.2, u1 = klam(u0 + (slump(n, i + 61) - 0.5) * 4.5, 0.15, L - 0.15), s = slump(n, i + 62) < 0.72 ? 1 : -1, w = tjock * (0.86 + slump(n, i + 63) * 0.2) * s, topp = h * (0.5 + slump(n, i + 64) * 0.5);
-    del.push(lys(rotform([plats(u0, -0.1, w), plats(blanda(u0, u1, 0.2), topp * 0.6, w), plats(blanda(u0, u1, 0.55), topp, w * 0.8), plats(blanda(u0, u1, 0.85), topp * 0.7, w * 0.9), plats(u1, topp * 0.3, w)], (t) => 0.062 - 0.03 * t, { n: 12, sidor: 5, fro: n + i + 70, ton: '#9fc9c4', mossa: 0 }), 0.95));
+    del.push(lys(rotform([plats(u0, -0.1, w), plats(blanda(u0, u1, 0.2), topp * 0.6, w), plats(blanda(u0, u1, 0.55), topp, w * 0.8), plats(blanda(u0, u1, 0.85), topp * 0.7, w * 0.9), plats(u1, topp * 0.3, w)], (t) => 0.066 - 0.032 * t, { n: 9, sidor: 3, fro: n + i + 70, ton: '#9fc9c4', mossa: 0 }), 0.95));
   }
   // Några breda löv i klykorna.
   for (let i = 0; i < L * 0.7; i++) { const [x, y, z] = plats(slump(n, i + 30) * L, h * (0.72 + slump(n, i + 31) * 0.25), (slump(n, i + 32) - 0.35) * tjock); del.push(lys(pa(tjocktlov(0.46 + slump(n, i + 33) * 0.2, i % 2 ? '#3b8f74' : '#2f7a68', 0.2, 0.34), x, y, z, [0.4 + slump(n, i + 34) * 0.5, slump(n, i + 35) * 6.3, 0]), 0.22)); }
