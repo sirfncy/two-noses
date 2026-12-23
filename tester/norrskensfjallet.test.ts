@@ -8,7 +8,7 @@ import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Sparat, Varld } from '../src/regler/varld';
 import { LJUD } from '../src/spelskarm/fjallljud';
 import ljudkoden from '../src/spelskarm/fjallljud.ts?raw';
-import { FJALL, HOJD, norrskensfjallet, TOPPDRIVAN } from '../src/varldar/norrskensfjallet';
+import { FJALL, GRANAR, HOJD, norrskensfjallet, TOPPDRIVAN } from '../src/varldar/norrskensfjallet';
 import { medKompis, spelare, stall } from './spela';
 
 const { skapa, vidSkal, spela } = spelare(norrskensfjallet), bana = norrskensfjallet;
@@ -184,7 +184,7 @@ test('datorns hund går runt isblocket och den höga drivan, och bubblan släppe
     expect(tid(v, () => f(v).halsduk.loss > 0, [new Kompis(true), new Kompis(true)]), `hund ${i} från håll ${n}`).toBeLessThan(10);
   }
   // Platsen bredvid vännen är mitt i granens stam. Då kommer bubblan ner hos vännen i stället.
-  const v = await skapa(vidSkal(0, [...lostaFore(bana, 0), 'snobron'])), h = v.hundar[1], gran = FJALL.ras[0].gran;
+  const v = await skapa(vidSkal(0, [...lostaFore(bana, 0), 'snobron'])), h = v.hundar[1], gran = GRANAR[3];
   stall(v, 1, 10.5, -20, 1.9), stall(v, 0, gran[0] - 1.8, gran[2], HOJD.A);
   for (let q = 0; q < 6 / INST.steg; q++) v.steg([STILLA, STILLA]);
   expect({ hos: Math.hypot(h.x - v.hundar[0].x, h.z - v.hundar[0].z) < 2, fritt: Math.hypot(h.x - gran[0], h.z - gran[2]) > 1.3 }).toEqual({ hos: true, fritt: true });
@@ -339,7 +339,7 @@ test('hyssen: snögubben byggs bara av båda, ripan flyger vidare av ett skall o
     expect(narmast).toBeGreaterThan(g.r * 0.7);
   }
   // Snögubben tar knappen när man står vid den. Där får inget annat behöva den.
-  for (const [x, , z] of [...FJALL.repplatser.map((r) => r.stolpe), ...FJALL.ras.map((r) => r.gran), ...ripor.flat(), ...klockor]) expect(Math.hypot(x - g.x, z - g.z)).toBeGreaterThan(g.r + 3);
+  for (const [x, , z] of [...FJALL.repplatser.map((r) => r.stolpe), FJALL.driva.fot, FJALL.driva.skall, ...ripor.flat(), ...klockor]) expect(Math.hypot(x - g.x, z - g.z)).toBeGreaterThan(g.r + 3);
   const v = await skapa(), liten = v.med('skall'), q = f(v).ripor[0];
   for (let n = 0; n < ripor[0].length - 1; n++) {
     const [x, y, z] = ripor[0][n];

@@ -17,6 +17,7 @@ import type { Marken } from './fjallmark';
 import { Norrskensvy } from './norrskensvy';
 import { Repvy } from './repvy';
 import { Sladvy } from './sladvy';
+import { Snodrivvy } from './snodrivvy';
 import { Snofall } from './snofall';
 import { Toppvy } from './halsduk';
 import { Toppdriva } from './toppdriva';
@@ -27,7 +28,7 @@ import type { Varldsvy } from './varldsvy';
 /** Norrskensfjället i bild. */
 export const reglerna = (vy: Varldsvy) => vy.v.egna as Fjallet;
 export let marken: Marken;
-let rep: Repvy, hundarna: Fjallhundar, klumpar: Klumpar, sno: Snovy, isar: Isvy, skenet: Norrskensvy, kameran: Fjallkamera, molnen: Barmoln, slade: Sladvy, molnhavet: Mesh, toppen: Toppvy, snofall: Snofall, slingor: Fjallslingor, drivan: Toppdriva, blasten: Blastvy, flackarna: Isflackvy, vinschen: Vinschvy, doljMarken: (kamera: number) => void;
+let rep: Repvy, hundarna: Fjallhundar, klumpar: Klumpar, sno: Snovy, isar: Isvy, skenet: Norrskensvy, kameran: Fjallkamera, molnen: Barmoln, slade: Sladvy, molnhavet: Mesh, toppen: Toppvy, snofall: Snofall, slingor: Fjallslingor, drivan: Toppdriva, snodrivan: Snodrivvy, blasten: Blastvy, flackarna: Isflackvy, vinschen: Vinschvy, doljMarken: (kamera: number) => void;
 /** Första bilden i ett nytt bygge. */
 let forsta = true;
 /** Guldbenen lyser lite av sig själva. Annars blir de bruna i månskenet, som kommer bakifrån. */
@@ -46,6 +47,7 @@ export const fjallvy: Kapitelvy = {
     vinschen = new Vinschvy(vy, kall, klumpar, hundarna);
     rep = new Repvy(vy, kall, vinschen);
     sno = new Snovy(vy, kall, klumpar, hundarna.rok);
+    snodrivan = new Snodrivvy(vy, klumpar, hundarna);
     isar = new Isvy(vy, kall, klumpar, hundarna.rok);
     flackarna = new Isflackvy(vy, (x, z) => m.yta(x, z), kall, hundarna.rok);
     skenet = new Norrskensvy(vy, kall);
@@ -65,10 +67,11 @@ export const fjallvy: Kapitelvy = {
     if (h.typ === 'fjall:snohund' && h.hund !== undefined) hundarna.snoa(h.hund);
     if (h.typ === 'fjall:mjukt' && h.hund !== undefined) hundarna.mjukt(h.hund);
     if (vy.varld) fjallljud(vy.varld, h);
-    if (vy.varld) for (const q of [vinschen, sno, isar, flackarna, skenet, slade, toppen, drivan, blasten]) q.handelse(h);
+    if (vy.varld) for (const q of [vinschen, snodrivan, sno, isar, flackarna, skenet, slade, toppen, drivan, blasten]) q.handelse(h);
     if (h.typ === 'fjall:propp') vy.stot(1.5);
-    if (h.typ === 'fjall:slag') vy.stot(0.6);
-    if (h.typ === 'fjall:kil' || h.typ === 'fjall:krock' || h.typ === 'fjall:snobro') vy.stot(0.7);
+    if (h.typ === 'fjall:slag' || h.typ === 'fjall:rasar') vy.stot(0.6);
+    if (h.typ === 'fjall:kil' || h.typ === 'fjall:krock') vy.stot(0.7);
+    if (h.typ === 'fjall:snobro') vy.stot(1.1);
     if (h.typ === 'fjall:spricker' || h.typ === 'fjall:snoduns' || h.typ === 'fjall:poff' || h.typ === 'fjall:lavin' || h.typ === 'fjall:loss') vy.stot(0.4);
     if (h.typ === 'fjall:duns' || h.typ === 'fjall:dopp') vy.stot(0.8);
     if (h.typ === 'fjall:toppen') vy.stot(1.6);
@@ -97,6 +100,7 @@ export const fjallvy: Kapitelvy = {
     hundarna.rita(hundar, t, dt);
     rep.rita(hundar, t, dt);
     sno.rita(t, dt);
+    snodrivan.rita(t, dt);
     isar.rita(t, dt);
     flackarna.rita(dt);
     skenet.rita(t, dt);

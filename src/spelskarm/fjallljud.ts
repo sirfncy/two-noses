@@ -44,6 +44,12 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, lit
   bollen: () => ({ in: [['snoras', 0.4, 0, { fart: 1.15, langd: 0.7 }], ['svep', 0.3, 0.1, { fart: 0.6 }]], annars: () => brus(0.4, 700, 0.3), ton: () => sinus(392, 130, 0.45, 0.18) }),
   snoduns: () => ({ in: [['snoras', 0.75, 0, { fart: 0.85 }], ['sten-duns', 0.35, 0, { fart: 0.7, dovt: 600 }]], annars: () => brus(0.5, 600, 0.6), ton: () => (pomf(1.5), klart(0.22)) }),
   snohund: () => ({ in: [['tass-sno', 0.6, 0, { fart: 0.7 }], ['skaka', 0.42, 0.75, { fart: 1.1 }]], annars: () => brus(0.2, 800, 0.4), ton: () => (pomf(1.2), sinus(520, 780, 0.09, 0.1, 0.28), sinus(620, 930, 0.1, 0.1, 0.42)) }),
+  // Drivan över klyftan: grenen knakar när den dras undan, drivan svarar, och sedan är det dags att skälla.
+  grenen: () => ({ in: [['tra-knak', 0.46, 0.25, { fart: 0.8 }], ['tass-sno', 0.3, 0.1, { fart: 0.7 }]], annars: () => tonen(120, 170, 0.4, { typ: 'sawtooth', styrka: 0.05, om: 0.2 }), ton: () => sinus(147, 196, 0.6, 0.12, 0.2) }),
+  knakar: () => ({ in: [['is-knak', 0.4, 0, { fart: 0.7 }], ['snoras', 0.34, 0.06, { fart: 1.3, langd: 0.9 }]], annars: () => (brus(0.08, 1300, 0.4), brus(0.4, 800, 0.25, 0.1)), ton: () => (ljud.mullra(0.7, 0.32), klang(skala(-2), 0.4, { styrka: 0.12, om: 0.04 }), klang(skala(0), 0.5, { styrka: 0.12, om: 0.17 })) }),
+  smasno: () => ({ in: [['snoras', 0.36, 0, { fart: 1.45, langd: 0.7 }]], annars: () => brus(0.35, 900, 0.3), ton: () => sinus(349, 262, 0.22, 0.12, 0.05) }),
+  fjadrar: () => ({ in: [['tra-duns', 0.42, 0, { fart: 1.1 }], ['tra-knak', 0.3, 0.02, { fart: 1.4, langd: 0.4 }], ['snoras', 0.26, 0.05, { fart: 1.4, langd: 0.5 }]], annars: () => brus(0.12, 900, 0.4), ton: () => sinus(392, 147, 0.26, 0.16) }),
+  rasar: () => ({ in: [['tra-brak', 0.42, 0, { fart: 1.1 }], ['snoras', 0.8, 0, { fart: 0.78 }], ['snoras', 0.6, 0.32, { fart: 0.66 }]], annars: () => (brus(0.08, 1400, 0.6), brus(1.1, 480, 0.6, 0.05)), ton: () => (ljud.mullra(1.3, 0.6), sinus(262, 98, 1, 0.16, 0.05)) }),
   // Granarna och bron.
   ras: (h) => ({ in: [['snoras', 0.62, 0.05, { fart: slumpa(0.92, 1.12) }], ['tass-lov', 0.2, 0, { fart: 0.7 }]], annars: () => brus(0.7, 720, 0.5), ton: () => (sinus(190, 80, 0.5, 0.16, 0.1), isklang(h.nr ?? 0, 0.05, 0.05)) }),
   snobro: () => ({ in: [['snoras', 0.8, 0, { fart: 0.8 }], ['sten-duns', 0.3, 0.05, { fart: 0.65, dovt: 500 }]], annars: () => brus(0.6, 520, 0.7), ton: () => (pomf(1.6), klart(0.3)) }),

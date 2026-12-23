@@ -109,7 +109,11 @@ export const FJALL: Fjallplan = {
     tungor: [{ at: -1, spets: 0.95, rot: 3.7, under: 6.6, over: 7.3, fram: -70.15 }, { at: 1, spets: 1.2, rot: -1.7, under: 9.2, over: 9.85, fram: -70.45 }],
     topp: 10.9, till: [0.7, T, -74.4],
   },
-  ras: [{ id: 'snobron', gran: [-7.8, A, -37.7], bro: flak(-8.4, -4.6, -27.6, -33.9, A, 4) }],
+  driva: {
+    id: 'snobron', x: [-10.1, -4.4], lapp: -30.4, kant: -33.5, kron: -34.6, bak: -38.6, y: A, h: 3.6, under: A + 2.35,
+    fot: [-8.2, A, -26.8], stod: [-7, A + 2.24, -30.85], tar: [-8.5, A, -25.6], drar: [-9, A, -24.5], skall: [-3.5, A, -35.3],
+    bro: flak(-8.4, -4.6, -27.6, -33.9, A, 4), biten: { p: [-10.6, A, -25.7], vrid: 0.4, l: 2.1 },
+  },
   snogubbe: { x: 8, y: A, z: -9, r: 1.15, tag: 3 },
   ripor: [[[-9.5, A, -9], [-10.5, A, -40], [-10, T, -79], [9.6, R2, -109.4], [-9.4, R3, -150], [5.4, R3, -183], [7, S, -260]], [[-4.6, TOPP, -574]]],
   kanor: [{ id: 'iskanan', vag: [[11.4, 6.3, -43.3], [12.5, 5.9, -41.4], [12, 5.1, -38.8], [9.4, 4.5, -36.7], [6.2, A, -36.2]], bredd: 0.35, r: 1.05, fart: 7 }],
@@ -150,8 +154,8 @@ export const FJALL: Fjallplan = {
     { id: 'bage4', knut: [-1.8, KRON, -227.6], bredd: 3.4, stjarna: [1.7, KRON, -227.4], vagar: [KANAN], kana: { id: 'skenkanan', vag: KANAN, bredd: 1, r: 1.3, fart: 8.2 } },
   ],
   slade: SLADEN,
-  // Granen vid snöbron, isbågens två ben och stammen som lutar ut över kanten.
-  hinder: [TOPPDRIVAN, { x: 0, y: A, z: -44.2, r: 0.35, h: 1.6 }, { x: -7.8, y: A, z: -37.7, r: 1.3, h: 3 }, { x: -3.3, y: A, z: -27, r: 0.55, h: 3 }, { x: 6.7, y: A, z: -27.6, r: 0.55, h: 3 },
+  // Isbågens två ben, iskroken och stammen som lutar ut över kanten.
+  hinder: [TOPPDRIVAN, { x: 0, y: A, z: -44.2, r: 0.35, h: 1.6 }, { x: -3.3, y: A, z: -27, r: 0.55, h: 3 }, { x: 6.7, y: A, z: -27.6, r: 0.55, h: 3 },
     { x: KROKAR.rep2[0], y: T, z: KROKAR.rep2[1], r: 0.6, h: 3 }, { x: KROKAR.rep3[0], y: T, z: KROKAR.rep3[1], r: 0.35, h: 3 }, { x: -6.2, y: A, z: -24.6, r: 0.16, h: 1 }, { x: -6.4, y: A, z: -70.4, r: 0.16, h: 1 }, { x: 2.6, y: T, z: -75.4, r: 0.16, h: 1 }, { x: ELDEN[0], y: ELDEN[1], z: ELDEN[2], r: 0.55, h: 0.9 },
     ...LYKTOR.map(([x, y, z]) => ({ x, y, z, r: 0.16, h: 2.2 })), ...GRANAR.map(([x, y, z]) => ({ x, y, z, r: 0.45, h: 3 })), ...STENAR.map(([x, y, z, r]) => ({ x, y, z, r: r * 0.85, h: r * 1.1 }))],
   // Bakom den höga drivan på toppen.
@@ -246,12 +250,13 @@ const runtVannen = (f: Moment['skall']): Moment['skall'] => (v, i) => {
 };
 const moment: Moment[] = [
   // ---------- Scen 1: Isväggen ----------
-  { id: 'svingen', scen: 0, z: -25, x: -3, klar: (v) => f(v).ras[0].f > 0 || paB(liten(v)),
+  { id: 'svingen', scen: 0, z: -25, x: -3, klar: (v) => f(v).driva.f > 0 || paB(liten(v)),
     skall: (v, i) => upp(v.hundar[i]) ?? { x: -3.2, z: -25, gor: f(v).rep.gor === 'redo' ? 'knuffa' : undefined, mot: [1, 0], nara: 0.8 },
     klibb: (v, i) => upp(v.hundar[i]) ?? { x: -5.4, z: -23.6, gor: 'hall', nara: 1 } },
-  { id: 'snobron', scen: 0, z: -34, x: -2, klar: (v) => f(v).ras[0].f >= 1, fel: iGropen, direkt: true, nara: LANGT,
-    skall: (_v, i) => (_v.hundar[i].z > -34.4 && _v.hundar[i].x > 3 ? { x: 5.6, z: -35.2, nara: 0.5 } : { x: -3, z: -36.4, gor: 'skall', nara: 1 }),
-    klibb: (v, i) => upp(v.hundar[i]) ?? { x: -6.4, z: -26.4, nara: 0.6 } },
+  // Drivan: den stora drar undan grenen som håller emot, och när drivan knakar skäller den lilla. Då rasar allt, och snön blir en bro.
+  { id: 'snobron', scen: 0, z: -34, x: -2, klar: (v) => f(v).driva.f >= 1, fel: iGropen, direkt: true, nara: LANGT,
+    skall: (v, i) => { const h = v.hundar[i], [x, , z] = FJALL.driva.skall; return h.z > -34.4 && h.x > 3 ? { x: 5.6, z: -35.2, nara: 0.5 } : upp(h) ?? { x, z, gor: f(v).driva.redo() ? 'skall' : undefined, nara: 0.7 }; },
+    klibb: (v, i) => { const { tar: [x, , z], skall } = FJALL.driva; return upp(v.hundar[i]) ?? { x, z, gor: framme(liten(v), skall[0], skall[2], 3.4) ? 'hall' : undefined, nara: 0.7 }; } },
   { id: 'over1', scen: 0, z: -35, klar: (v) => over(v, -34), fel: iGropen, direkt: true, nara: LANGT, skall: (v, i) => overBron(v, i, -4), klibb: (v, i) => overBron(v, i, -6.5) },
   // Slungan: den stora håller i pålen och den lilla far runt på isen, tills repet släpper och den flyger upp på åsen.
   { id: 'slungan', scen: 0, z: -44, x: -2, klar: (v) => f(v).slunga.uppe(liten(v)) || f(v).slunga.boll.klar, fel: iGropen,

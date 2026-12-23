@@ -99,8 +99,8 @@ export const INST = {
     rep: { tyngd: 34, driv: 0.62, hjalp: 0.3, trog: 0.16, ut: 0.6, spann: 6, landa: 0.42, dra: 0.6, ryck: 9.8 },
     /** Vinschen vid isväggen: hur fort repet vevas in (m/s), och samma sak på den sista tunga biten utan och med hjälp av den som hänger. driv är hur mycket spaken ger i pendeln (m/s²), mothall hur mycket som blir kvar av det åt fel håll och trog hur snabbt den stannar av. kropp och halv är höjden och halva bredden på den som hänger. En smäll i isen kostar slinter meter och veven står still i vila sekunder. Från andra smällen går lossnar meter av spetsen, som mest hogst, och efter vantar sekunder utan framgång också. glid är farten nerför repet för den som släpper knappen, och hakar tiden det tar att få fast repet på trumman. */
     vinsch: { fart: 0.78, sist: [0.22, 0.42], driv: 1.7, mothall: 0.4, trog: 0.5, kropp: 1.35, halv: 0.45, slinter: 0.5, vila: 0.5, lossnar: 0.25, hogst: 0.95, vantar: 6, glid: 1.5, hakar: 0.45 },
-    /** Så lång tid tar det för snön att rasa från en gran, och så djupt sjunker man i den mjuka snön. */
-    ras: 1.15,
+    /** Drivan över klyftan: sekunder för den stora att ta tag i grenen, att dra undan den och för grenen att fjädra tillbaka. Sedan hur fort drivan sjunker och reser sig, hur långt ner den måste vara för ett skall (och efter två missar), hur långt skallet når och hur länge den rasar. */
+    driva: { fram: 0.3, drar: 0.7, fjadrar: 0.2, sjunker: 0.95, reser: 0.5, reserSakta: 1.6, redo: 0.6, lattare: 0.3, radie: 5, ras: 1.2 },
     /** Isen: hur bra tassarna får fäste när spaken är släppt, när hunden tar fart och när den bromsar. Sedan hur snabbt blocken glider, hur länge man knuffar innan de släpper, hur länge isbiten smälter och hur länge ett block står fel innan det glider hem. */
     is: { fotfaste: [0.12, 0.2, 0.42], fart: 6.6, knuff: 0.16, smalt: 2.6, hem: 1.1 },
     /** Isfläckarna i snön: hur bra tassarna får fäste, hur mycket fortare än vanligt det går (m/s) och hur länge den som tar stopp mot något står still. */

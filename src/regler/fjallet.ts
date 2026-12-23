@@ -1,7 +1,7 @@
 import { INST } from '../installningar';
-import type { Block, Yta } from './bana';
+import type { Yta } from './bana';
 import { Blasten, type Blastplats } from './blasten';
-import { inom, Kanor, klam, kurva, Skuttare, type Kana, type P3 } from './fjallvagar';
+import { inom, Kanor, kurva, Skuttare, type Kana, type P3 } from './fjallvagar';
 import { Isen, type Isbit } from './isblock';
 import { Isflackar, type Isflack } from './isflackar';
 import { Isproppen, type Propp } from './isproppen';
@@ -9,6 +9,7 @@ import { Sken, type Bage } from './norrsken';
 import { Repet, type Repplats } from './repet';
 import { Sladen, type Sladbana } from './slade';
 import { Slungan, type Slungplats } from './slungan';
+import { Snodrivan, type Drivplats } from './snodrivan';
 import { STILLA, type Styrning } from './styrning';
 import { Halsduken } from './toppen';
 import type { Byggare, Egna, Kroppen, Tillagg } from './tillagg';
@@ -17,8 +18,6 @@ import { Vinschen, type Vinschplats } from './vinschen';
 
 const DT = INST.steg, N = INST.fjall;
 
-/** En snötyngd gran. När den lilla skäller rasar snön ner i klyftan bredvid och blir en bro. */
-export interface Ras { id: string; gran: P3; bro: Block }
 /** Snögubben byggs av båda: den ena rullar upp snö från vänster och den andra från höger, så här många tag var. */
 export interface Snogubbe { x: number; y: number; z: number; r: number; tag: number }
 /** Fjällripan sitter still tills någon skäller, och flyger då till nästa plats. */
@@ -27,7 +26,7 @@ export type Ripa = P3[];
 export interface Fjallplan {
   repplatser: Repplats[];
   vinsch: Vinschplats;
-  ras: Ras[];
+  driva: Drivplats;
   snogubbe: Snogubbe;
   ripor: Ripa[];
   kanor: Kana[];
@@ -63,11 +62,10 @@ export class Fjallet implements Tillagg {
   readonly slunga: Slungan;
   readonly halsduk: Halsduken;
   readonly blast: Blasten;
+  readonly driva: Snodrivan;
   /** Sekunder sedan varje istapp klingade. */
   readonly klang: number[];
   private spelar = 0;
-  /** Hur mycket av snön som har rasat, från 0 till 1. */
-  readonly ras: { r: Ras; f: number; faller: boolean }[];
   /** Tagen på snögubben, ett tal för varje hund, och hur länge den har stått klar. */
   readonly gubbe = { tag: [0, 0] as [number, number], klar: 0 };
   /** Vilken plats varje ripa sitter på, och hur långt den har flugit från den förra. */
@@ -75,7 +73,6 @@ export class Fjallet implements Tillagg {
   /** Molnet som bär den som ramlade, och platsen hunden senast stod säkert på. */
   readonly moln: ({ fran: P3; till: P3; f: number } | null)[] = [null, null];
   private trygg: P3[] = [];
-  private broar: Kroppen[];
   private gubbKropp: Kroppen;
   private vila = [0, 0];
   /** Steget då datorns hund skällde senast. Svaret är detsamma hur många gånger man än frågar i samma steg. */
@@ -93,11 +90,10 @@ export class Fjallet implements Tillagg {
     this.propp = new Isproppen(v, bygg, plan.propp, this.skutt);
     this.slunga = new Slungan(v, bygg, plan.slunga, this.skutt);
     this.blast = new Blasten(v, bygg, plan.blast, this.skutt);
+    this.driva = new Snodrivan(v, bygg, plan.driva, this.skutt);
     const { sak } = v.bana;
     this.halsduk = new Halsduken(v, bygg, [sak!.x, sak!.y ?? 0, sak!.z], this.skutt);
     this.klang = plan.klockor.map(() => 99);
-    this.ras = plan.ras.map((r) => ({ r, f: bygg.lost(r.id) ? 1 : 0, faller: false }));
-    this.broar = this.ras.map(({ r, f }) => { const k = bygg.block(r.bro); k.form.setEnabled(f >= 1); return k; });
     for (const q of plan.hinder) bygg.rund(q.x, q.y + q.h, q.z, q.r, q.h, true);
     const g = plan.snogubbe;
     bygg.rund(g.x, g.y + 0.62, g.z, g.r * 0.8, 1.2, true);
@@ -108,7 +104,7 @@ export class Fjallet implements Tillagg {
   // ---------- Så flyttar kapitlet hundarna ----------
   styr(h: HundLage, i: 0 | 1, s: Styrning): boolean {
     this.vila[i] -= DT;
-    const egen = this.buren(h, i, s) || this.skutt.steg(h, i) || this.kanor.steg(h, i, s) || this.vinsch.styr(h, i, s) || this.rep.styr(h, i, s) || this.slade.styr(h, i, s) || this.slunga.styr(h, i, s) || this.halsduk.styr(h, i, s) || this.blast.styr(h, i, s);
+    const egen = this.buren(h, i, s) || this.skutt.steg(h, i) || this.kanor.steg(h, i, s) || this.vinsch.styr(h, i, s) || this.driva.styr(h, i, s) || this.rep.styr(h, i, s) || this.slade.styr(h, i, s) || this.slunga.styr(h, i, s) || this.halsduk.styr(h, i, s) || this.blast.styr(h, i, s);
     if (egen) return true;
     this.sken.styr(h, i, s);
     if (h.paMarken) {
@@ -158,14 +154,9 @@ export class Fjallet implements Tillagg {
     this.sken.skall(h, i);
     this.propp.skall(h, i);
     this.blast.skall(h, i);
+    this.driva.skall(h, i);
     if (!this.spelar && this.plan.klockor.some(([x, , z]) => Math.hypot(x - h.x, z - h.z) < INST.forma.radie)) this.spelar = DT;
     const nara = (p: P3, r = N.sken.radie) => Math.hypot(p[0] - h.x, p[2] - h.z) < r && Math.abs(p[1] - h.y) < 5;
-    for (const q of this.ras)
-      if (!q.faller && q.f < 1 && nara(q.r.gran)) {
-        q.faller = true;
-        this.bygg.hand('fjall:ras', ...q.r.gran, i);
-        this.bygg.framsteg();
-      }
     this.ripor.forEach((q, n) => {
       if (q.flyger < 1 || q.plats >= q.p.length - 1 || !nara(q.p[q.plats])) return;
       q.plats++;
@@ -198,7 +189,8 @@ export class Fjallet implements Tillagg {
     this.bygg.hand('fjall:snogubbe', g.x, g.y + 1, g.z, i);
   }
   grepp() {
-    return [...this.rep.grepp(), ...this.vinsch.grepp(), ...this.sken.grepp(), ...this.propp.grepp(), ...this.slunga.grepp()];
+    // Har den lilla kommit över första klyftan är det grenen som gäller, inte stolpen bredvid.
+    return [...this.rep.grepp().filter((q) => q.id !== 'rep1' || !this.driva.repetKlart()), ...this.driva.grepp(), ...this.vinsch.grepp(), ...this.sken.grepp(), ...this.propp.grepp(), ...this.slunga.grepp()];
   }
   /** Till den höga stjärnan går bara ljuset som den stora håller i. Hämtades den dit skulle ingen av dem komma ner. */
   utanfor(i: 0 | 1, p: { x: number; y: number; z: number }): [number, number, number] | null {
@@ -229,22 +221,10 @@ export class Fjallet implements Tillagg {
     this.slunga.steg(styr);
     this.halsduk.steg();
     this.blast.steg();
+    this.driva.steg();
     this.istapparna();
     if (this.gubbe.klar) this.gubbe.klar += DT;
     for (const q of this.ripor) q.flyger = Math.min(1, q.flyger + DT / 1.6);
-    this.ras.forEach((q, n) => {
-      if (!q.faller) return;
-      const fore = q.f, b = q.r.bro;
-      q.f = Math.min(1, q.f + DT / N.ras);
-      if (fore < 0.7 && q.f >= 0.7) {
-        this.broar[n].form.setEnabled(true);
-        // Den som står där snön landar poppar upp ur den.
-        this.v.hundar.forEach((h, i) => inom([b.x - b.b / 2 - 0.3, b.x + b.b / 2 + 0.3, b.z - b.d / 2, b.z + b.d / 2], h) && h.y < b.topp - 0.2 && this.skutt.ivag(h, i as 0 | 1, [klam(h.x, b.x - b.b / 2 + 0.6, b.x + b.b / 2 - 0.6), b.topp, h.z], 0.6, 1.1));
-      }
-      if (q.f < 1) return;
-      q.faller = false;
-      this.bygg.hand('fjall:snobro', b.x, b.topp, b.z);
-    });
   }
   sakFramme() {
     return this.halsduk.loss > 0.9;
@@ -272,14 +252,14 @@ export class Fjallet implements Tillagg {
     if (this.moln[i] || this.skutt.nu[i] || this.kanor.nu[i]) return s;
     const vila = () => { const n = this.v.stegNr, nu = n === this.skallde[i] || n - this.skallde[i] > 54; if (nu) this.skallde[i] = n; return nu; };
     if (this.v.hundar[i].ombord === 'slade') return this.slade.kompis(i, s, vila);
-    return this.blast.kompis(i, s, vila) ?? this.vinsch.kompis(i, s) ?? this.rep.kompis(i, s) ?? this.sken.kompis(i, s) ?? this.propp.kompis(i, s) ?? this.slunga.kompis(i, s);
+    return this.blast.kompis(i, s, vila) ?? this.vinsch.kompis(i, s) ?? this.driva.kompis(i, s) ?? this.rep.kompis(i, s) ?? this.sken.kompis(i, s) ?? this.propp.kompis(i, s) ?? this.slunga.kompis(i, s);
   }
   losta() {
-    return [...this.ras.filter((q) => q.f >= 1).map((q) => q.r.id), ...this.isen.losta(), ...this.sken.losta(), ...this.slade.losta(), ...this.propp.losta(), ...this.slunga.losta(), ...this.blast.losta()];
+    return [...this.driva.losta(), ...this.isen.losta(), ...this.sken.losta(), ...this.slade.losta(), ...this.propp.losta(), ...this.slunga.losta(), ...this.blast.losta()];
   }
   runt(): [number, number, number][] {
     const g = this.plan.snogubbe;
-    return [[g.x, g.z, g.r], ...this.vinsch.runt(), ...this.slade.runt(), ...this.isen.runt(), ...this.plan.stup, ...this.plan.hinder.map((q): [number, number, number] => [q.x, q.z, q.r])];
+    return [[g.x, g.z, g.r], ...this.vinsch.runt(), ...this.driva.runt(), ...this.slade.runt(), ...this.isen.runt(), ...this.plan.stup, ...this.plan.hinder.map((q): [number, number, number] => [q.x, q.z, q.r])];
   }
 }
 

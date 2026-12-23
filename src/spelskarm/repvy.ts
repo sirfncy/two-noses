@@ -332,7 +332,7 @@ export class Repvy {
   /** Används stolpen just nu? */
   private behovs(p: Repplats) {
     const { hundar } = this.vy.v, v = this.vy.v, uppe = (h: (typeof hundar)[number]) => h.y > HOJD.T - 0.6;
-    if (p.id === 'rep1') return this.f.ras[0].f < 1 && !hundar.every((h) => h.z < -33);
+    if (p.id === 'rep1') return !this.f.driva.repetKlart() && !hundar.every((h) => h.z < -33);
     if (p.id === 'rep2') return !uppe(hundar[v.med('klibb')]);
     return hundar[v.med('klibb')].z < -72 && (!uppe(hundar[v.med('skall')]) || !v.ben.has(0)) && hundar.some((h) => h.z > -80);
   }
