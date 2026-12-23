@@ -163,7 +163,7 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
   const manljus = ljus.ny({ x: UX, y: 7.5, z: UZ + 6.5, r: 0, gloria: 0, farg: '#ffe3b4', lampa: 12 }), blickar = [-1, 1].map(() => ljus.ny({ x: 0, y: 0, z: 0, r: 0, gloria: 1.7, farg: '#ffc53a' }));
   const TASS = { skall: '#2f8fe0', klibb: '#f2a91e' } as const, marken = spar.map(([x, z, vem], i) => ({ m: vy.lagg(new THREE.Mesh(vaken(lys(tassmarke(vem, 1.75), 0.9), 0), lysmalat), x, i < spar.length - 2 ? 0.045 : GREN.topp + 0.03, z), f: 0, syns: 0 })), ringar = { skall: vy.ring(1.05, 'skall', 'hall', 0, 0.05, 0), klibb: vy.ring(1.2, 'klibb', 'hall', 0, 0.05, 0) }, skenen = { skall: ljus.ny({ x: 0, y: 1, z: 0, golv: 0.01, r: 2.1, gloria: 0, farg: TASS.skall }), klibb: ljus.ny({ x: 0, y: 1, z: 0, golv: 0.01, r: 2.1, gloria: 0, farg: TASS.klibb }) };
 
-  const nu = { oppen: 0, tofs: 0, yaw: 0, nick: 0, sned: 0, gap: 0, glad: 0, vinge: 0, fas: 0, slag: 0, oy: 0, op: 0, vid: 1 }, h = new THREE.Vector3(), C = new THREE.Vector3(), R = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), ansiktet = new THREE.Vector3(UX, 6.6, UZ + 2.6);
+  const nu = { oro: 0, kikar: 0, oppen: 0, tofs: 0, yaw: 0, nick: 0, sned: 0, gap: 0, glad: 0, vinge: 0, fas: 0, slag: 0, oy: 0, op: 0, vid: 1 }, h = new THREE.Vector3(), C = new THREE.Vector3(), R = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), ansiktet = new THREE.Vector3(UX, 6.6, UZ + 2.6);
   const vag = (t: number, tider: number[], varden: number[]) => { let k = 0; while (k < tider.length - 2 && t > tider[k + 1]) k++; return blanda(varden[k], varden[k + 1], mjukt(klam((t - tider[k]) / (tider[k + 1] - tider[k])))); };
 
   vy.uppdatera.push((t, dt) => {
@@ -196,7 +196,11 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
     C.copy(MITT);
     if (lage === 'sover') {
       // Ju oroligare hon är, desto mer glipar ena ögat och desto rakare står tofsarna.
-      (lock = u.oro > 0.15 ? 0.12 + 0.3 * u.oro : 0), (tofs = u.oro), (sned += 0.12 * u.oro), (nick -= 0.14 * u.oro);
+      // Ett skall gör henne orolig på en gång. Då kikar hon en stund, så att det hinner synas innan hon somnar om.
+      nu.kikar = u.oro - nu.oro > 0.3 ? 1 : Math.max(0, nu.kikar - dt / 1.3);
+      nu.oro = u.oro;
+      const oro = Math.max(u.oro, 0.7 * mjukt(klam(nu.kikar * 2.2)));
+      (lock = oro > 0.15 ? 0.12 + 0.3 * oro : 0), (tofs = oro), (sned += 0.12 * oro), (nick -= 0.14 * oro);
     } else if (lage === 'tittar') {
       const k = u.t;
       (lock = k < 2.2 ? 1 : vag(k, [2.2, 2.5, 2.6, 2.8], [1, 0.5, 0.6, 0])), (tofs = k < 2.2 ? 1 : 0.2), (nick = 0.12);

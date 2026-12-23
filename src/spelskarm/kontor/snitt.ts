@@ -1,0 +1,80 @@
+import * as THREE from 'three';
+import { BRUS, dimma, ihop, konturform, malatMaterial, sak, tiden, BLACK } from '../former';
+import type { Varldsvy } from '../varldsvy';
+import type { G } from './form';
+import { klippt } from './klipp';
+
+/**
+ * Titthål. Väggar och bordsskivor får inte gömma hundarna, så det som står mellan kameran och en hund rivs upp i en rund öppning med pappersvit kant, som ett hål i ett papper.
+ * Öppningen följer hunden. `iris` är en större öppning som går att öppna helt, till exempel när de går in under ett bord.
+ */
+const s0 = { value: new THREE.Vector3(0, -99, 0) }, s1 = { value: new THREE.Vector3(0, -99, 0) };
+const HUVUD = 'uniform vec3 s0,s1;uniform vec4 iris;varying vec3 vV;\n';
+// Bara det som är högre än hundens tassar kan skymma den. Lådan den står på ska inte få något hål.
+const HAL = `float hal(vec3 D,float R,float b){if(vV.y<D.y-R*.34)return 9.;vec3 a=D-cameraPosition,q=vV-cameraPosition;float t=dot(q,a)/dot(a,a);return t>.965?9.:length(q-a*t)/(R*(.5+.5*t))+b;}
+`;
+const OPPET = `float rivet=(n3(vV*1.6)-.5)*.26+(n3(vV*5.)-.5)*.1,oppet=min(hal(s0,1.45,rivet),hal(s1,1.75,rivet));if(iris.w>.01)oppet=min(oppet,hal(iris.xyz,iris.w,rivet*.35));
+if(oppet<1.)discard;
+`;
+/** Samma titthål i ett eget genomskinligt material, som vattnet i ett akvarium. `vV` är platsen i världen. */
+export const titthal = { huvud: `${BRUS}${HUVUD}${HAL}`, oppet: OPPET, uniformer: () => ({ s0, s1, iris: { value: new THREE.Vector4() } }) };
+/** Hur nära en punkt är att skymma någon av hundarna, sett från kameran: 0 mitt framför, 1 och uppåt helt fri. */
+const [sa, sq] = [new THREE.Vector3(), new THREE.Vector3()];
+export function skymmer(p: THREE.Vector3, kam: THREE.Vector3): number {
+  let m = 9;
+  for (const [s, r] of [[s0, 1.45], [s1, 1.75]] as const) { sa.copy(s.value).sub(kam); sq.copy(p).sub(kam); const t = sq.dot(sa) / sa.lengthSq(); if (t < 0.965) m = Math.min(m, sq.addScaledVector(sa, -t).length() / (r * (0.5 + 0.5 * t))); }
+  return m;
+}
+export interface Snitt { material: THREE.Material; kontur: (bredd: number) => THREE.Material; iris: { value: THREE.Vector4 } }
+/** Ett eget par av material, med en egen stor öppning. De flesta väggar delar på `VAGG`. */
+export function snitt(extra = '', namn = 'snitt'): Snitt {
+  const iris = { value: new THREE.Vector4() }, linjer = new Map<number, THREE.Material>();
+  const material = malatMaterial(namn, `${extra}
+${OPPET}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.985,.94),1.-smoothstep(1.03,1.09,oppet));`, { huvud: HUVUD + HAL, uniformer: { s0, s1, iris }, horn: ['varying vec3 vV;\n', '\n#ifdef USE_SKINNING\nvV=(boneMatX*vec4(position,1.)).xyz;\n#else\nvV=(modelMatrix*vec4(position,1.)).xyz;\n#endif\n'] });
+  // Insidan syns i hålet.
+  material.side = THREE.DoubleSide;
+  return { material, iris, kontur: (bredd) => {
+    let m = linjer.get(bredd);
+    if (!m) linjer.set(bredd, (m = new THREE.ShaderMaterial({
+      side: THREE.BackSide, shadowSide: THREE.BackSide,
+      uniforms: { tid: tiden, df: dimma.farg, dn: dimma.nara, dl: dimma.langt, s0, s1, iris, kbredd: { value: bredd }, kfarg: { value: new THREE.Color(BLACK) } },
+      vertexShader: `${BRUS}
+#include <skinning_pars_vertex>
+uniform float kbredd;attribute vec3 kontur;varying float vD;varying vec3 vV;
+void main(){vec4 p=vec4(position+kontur*kbredd*(.45+1.1*n3(position*4.)),1.);
+#ifdef USE_SKINNING
+vV=(getBoneMatrix(skinIndex.x)*p).xyz;
+#else
+vV=(modelMatrix*p).xyz;
+#endif
+vec4 mv=viewMatrix*vec4(vV,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
+      fragmentShader: `${BRUS}uniform vec3 df,kfarg;uniform float dn,dl;varying float vD;${HUVUD}${HAL}
+void main(){${OPPET}gl_FragColor=vec4(mix(kfarg,df,smoothstep(dn,dl,vD)),1.);
+#include <colorspace_fragment>
+}`,
+    })));
+    return m;
+  } };
+}
+export const VAGG = snitt();
+/** En vägg eller något annat stort som hundarna kan hamna bakom. */
+export function skarm(vy: Varldsvy, z: number, d: number, delar: G[], kant = 0.05, q: Snitt = VAGG): THREE.Group {
+  const g = snittsak(ihop(delar), kant, q);
+  vy.rot.add(g);
+  vy.bitar.push({ g, z, d, klipp: klippt(g.children[0] as THREE.Mesh, z, d) });
+  return g;
+}
+export function snittsak(form: G, kant = 0.05, q: Snitt = VAGG): THREE.Group {
+  const g = sak(form, 0, q.material);
+  if (kant) {
+    const k = new THREE.Mesh(konturform(form), q.kontur(kant));
+    k.userData.kontur = true;
+    g.add(k);
+  }
+  return g;
+}
+/** Var hundarna är just nu, mitt på kroppen. */
+export function titta(a: THREE.Vector3, b: THREE.Vector3) {
+  s0.value.copy(a);
+  s1.value.copy(b);
+}

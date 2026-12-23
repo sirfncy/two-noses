@@ -60,3 +60,16 @@ test('en sparning från tiden med tio skålar hamnar på rätt ö', async () => 
   // Snigeln fanns inte då. Skålen ligger på andra sidan muren, så den räknas som klar.
   expect([snigel.klar, snigel.snigel!.sjunk, snigel.x, snigel.z]).toEqual([true, 1, ...snigel.t.plats!]);
 });
+
+test('spelet går att spela även när webbläsaren har spärrat lagringen', () => {
+  const vanlig = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get: () => { throw new Error('spärrad'); } });
+  try {
+    expect(hamta()).toBeNull();
+    expect(() => spara(s(1))).not.toThrow();
+    expect(hamtaSkatten()).toEqual({});
+  } finally {
+    if (vanlig) Object.defineProperty(globalThis, 'localStorage', vanlig);
+    else Reflect.deleteProperty(globalThis, 'localStorage');
+  }
+});

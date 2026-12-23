@@ -1,0 +1,59 @@
+import * as THREE from 'three';
+import { kontoret } from '../regler/kontoret';
+import type { Kapitelvy } from './kapitelvy';
+import { ballongerna } from './kontor/ballongvy';
+import { bubblorna } from './kontor/bubbelvy';
+import type { Del, Scen } from './kontor/del';
+import { dammen } from './kontor/dammen';
+import { dominon } from './kontor/dominovy';
+import { sistaDorren } from './kontor/dorrvy';
+import { entren } from './kontor/entre';
+import { film } from './kontor/film';
+import { flakten } from './kontor/flaktvy';
+import { garden } from './kontor/gardvy';
+import { halslagaren } from './kontor/halslagsvy';
+import { hissen } from './kontor/hissvy';
+import { musiken, slingorna, spelaKontoret } from './kontor/kontorsljud';
+import { lamporna } from './kontor/lampvy';
+import { pappret } from './kontor/pappersvy';
+import { rummet } from './kontor/rum';
+import { Slutet } from './kontor/slutet';
+import { kameran, ljuset, sikten } from './kontor/stamning';
+import { titta } from './kontor/snitt';
+import { trappan } from './kontor/trappvy';
+
+/** Kapitel 8 i bild och ljud: entrén, kontorslandskapet, glashissen och den sista dörren. Delarna ligger i `src/spelskarm/kontor/`. */
+let delar: Del[] = [], slutet: Slutet | null = null;
+const [a, b] = [new THREE.Vector3(), new THREE.Vector3()];
+
+export const kontorvy: Kapitelvy = {
+  egenLuft: true,
+  forbered: () => slutet!.scener(),
+  bygg(vy, bana, pensel) {
+    const s: Scen = { vy, pensel, k: kontoret(vy.v), liten: vy.v.med('skall') as 0 | 1, stor: vy.v.med('klibb') as 0 | 1 };
+    rummet(vy, bana, pensel);
+    delar = [...entren(s), dammen(s), halslagaren(s), lamporna(s), bubblorna(s), pappret(s), flakten(s), ballongerna(s), garden(s), hissen(s), dominon(s), trappan(s), sistaDorren(s)];
+    slutet = new Slutet(vy);
+  },
+  // Allt ritas av kapitlets egna filer. Blocken är bara kroppar.
+  block: () => true,
+  handelse(vy, h, liten) {
+    delar.forEach((d) => d.handelse?.(vy, h));
+    return !!vy.varld && spelaKontoret(vy.varld.v, h, liten);
+  },
+  // I rummet bakom den sista dörren är golvet av trä.
+  underlag: () => (film.nu instanceof Slutet ? 'tra' : null),
+  musik: musiken,
+  kamera: kameran,
+  sikt: sikten,
+  slut: (vy) => slutet!.borja(vy),
+  rita(vy, bild, t, dt) {
+    ljuset(vy, bild, dt);
+    slingorna(vy, dt);
+    const [x, y] = bild.hundar.map((h) => h.f.g.position);
+    titta(a.copy(x).setY(x.y + 0.45), b.copy(y).setY(y.y + 0.65));
+    for (const h of bild.hundar) h.hallning = {};
+    delar.forEach((d) => d.rita?.(bild, t, dt));
+    film.nu?.efter(vy, bild, t, dt);
+  },
+};

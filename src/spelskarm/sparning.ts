@@ -2,6 +2,8 @@ import type { Sparat } from '../regler/varld';
 
 const NYCKEL = 'tva-nosar-spar', FORRA = 'tva-nosar-spar-forra', SKATT = 'tva-nosar-skatt';
 type Lager = Pick<Storage, 'getItem' | 'setItem'>;
+/** Har någon spärrat lagringen i webbläsaren går det inte ens att fråga efter den. Hämta den därför alltid inne i ett `try`. */
+const lagret = (l?: Lager): Lager => l ?? localStorage;
 
 /** I den första versionen hade trädgården tio vattenskålar. Här är den skål som ligger på samma ö nu. */
 const GAMLA_SKALAR = [0, 1, 2, 2, 3, 3, 4, 4, 4, 5];
@@ -18,15 +20,17 @@ export function lasSparat(text: string | null): Sparat | null {
   }
 }
 /** Den förra sparningen ligger alltid kvar som reserv, om den nya skulle vara skadad. */
-export function hamta(l: Lager = localStorage): Sparat | null {
+export function hamta(fran?: Lager): Sparat | null {
   try {
+    const l = lagret(fran);
     return lasSparat(l.getItem(NYCKEL)) ?? lasSparat(l.getItem(FORRA));
   } catch {
     return null;
   }
 }
-export function spara(s: Sparat, l: Lager = localStorage) {
+export function spara(s: Sparat, till?: Lager) {
   try {
+    const l = lagret(till);
     const nu = l.getItem(NYCKEL);
     if (lasSparat(nu)) l.setItem(FORRA, nu!);
     l.setItem(NYCKEL, JSON.stringify(s));
@@ -37,9 +41,9 @@ export function spara(s: Sparat, l: Lager = localStorage) {
   }
 }
 /** Det mesta godiset ni har samlat i varje kapitel, till finalen. Det ligger kvar även när man börjar om. */
-export function hamtaSkatten(l: Lager = localStorage): Record<string, number> {
+export function hamtaSkatten(fran?: Lager): Record<string, number> {
   try {
-    const s = JSON.parse(l.getItem(SKATT) ?? '{}');
+    const s = JSON.parse(lagret(fran).getItem(SKATT) ?? '{}');
     return Object.fromEntries(Object.entries(s ?? {}).filter((q): q is [string, number] => Number.isInteger(q[1]) && (q[1] as number) >= 0));
   } catch {
     return {};

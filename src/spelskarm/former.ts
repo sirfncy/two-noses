@@ -15,7 +15,8 @@ float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
 `;
 /** En färg som tal i skuggspråket. */
 export const glsl = (f: string) => `vec3(${new THREE.Color(f).toArray().map((v) => v.toFixed(4)).join(',')})`;
-const STRECK = (1.05 / Math.min(2, globalThis.devicePixelRatio || 1)).toFixed(3);
+/** Hur många bildpunkter som ritas för varje punkt på skärmen, i sidled. Det som räknas i bildpunkter, som strecken i skuggorna, läser värdet här (se `skarpa.ts`). */
+export const tathet = { value: Math.min(2, globalThis.devicePixelRatio || 1) };
 
 export const tiden = { value: 0 };
 /** Draget från humlans vingar: x, z och styrka. Gräset viker sig bort från den. */
@@ -29,6 +30,8 @@ return vaj*k*(5.+2.5*sin(tid*31.+p.x*2.+p.z*3.))*vec3(ifran.x/d,-.25,ifran.y/d)+
 export const kvall = { morkt: { value: 0 }, dorr: { value: 0 } };
 /** Mörkret inne i traktorns lada: mitten i sidled, dörrens z, halva bredden och hur mörkt det är. Styrkan är 0 överallt annars. */
 export const ladan = { value: new THREE.Vector4() };
+/** Mörkret kan ta slut igen längre bort, vid `slut` (z), och lyktor lyser upp det: x, z, radie och styrka. `mjuk` är hur långsamt det mörknar, där 1 är en skarp kant. */
+export const lyktor = { slut: { value: -1e5 }, mjuk: { value: 1 }, ljus: { value: [0, 1, 2].map(() => new THREE.Vector4()) } };
 /** Eget skuggspråk till ett material: deklarationer för bildpunkterna, värden utifrån, och deklarationer och kod för hörnen. */
 interface Tillagg { huvud?: string; uniformer?: Record<string, { value: unknown }>; horn?: [deklarationer: string, kod: string] }
 /** Färgen ligger i hörnen, så att mycket kan slås ihop till ett ritanrop. Akvarellen och de streckade skuggorna läggs på här. */
@@ -36,24 +39,30 @@ export function malatMaterial(namn = 'malat', extra = '', { huvud = '', uniforme
   const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp });
   m.onBeforeCompile = (s) => {
     s.uniforms.tid = tiden;
+    s.uniforms.tathet = tathet;
     s.uniforms.drag = vinddrag;
     s.uniforms.morkt = kvall.morkt;
     s.uniforms.dorr = kvall.dorr;
     s.uniforms.ladan = ladan;
+    s.uniforms.morkslut = lyktor.slut;
+    s.uniforms.morkmjuk = lyktor.mjuk;
+    s.uniforms.lyktor = lyktor.ljus;
     Object.assign(s.uniforms, uniformer);
-    s.vertexShader = VIND + 'varying vec3 vQ;varying vec2 vRum;\n' + horn[0] + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + horn[1] + 'transformed+=vind(position);vQ=position;vRum=(modelMatrix*vec4(position,1.)).xz;');
-    s.fragmentShader = BRUS + 'uniform float tid,morkt,dorr;uniform vec4 ladan;varying vec3 vQ;varying vec2 vRum;\n' + huvud + s.fragmentShader
+    s.vertexShader = VIND + 'varying vec3 vQ;varying vec2 vRum;\n' + horn[0] + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + horn[1] + 'transformed+=vind(position);vQ=position;\n#ifdef USE_SKINNING\nvRum=(boneMatX*vec4(position,1.)).xz;\n#else\nvRum=(modelMatrix*vec4(position,1.)).xz;\n#endif\n');
+    s.fragmentShader = BRUS + 'uniform float tid,tathet,morkt,dorr,morkslut,morkmjuk;uniform vec4 ladan,lyktor[3];varying vec3 vQ;varying vec2 vRum;\n' + huvud + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
 ${extra}
 float akv=n3(vQ*2.3)*.6+n3(vQ*7.)*.4;
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.93,.78),(.1+.16*akv)*smoothstep(-.05,.45,dot(diffuseColor.rgb,vec3(.333))));
 diffuseColor.rgb*=.84+.3*akv;`)
       .replace('#include <opaque_fragment>', `float lit=dot(reflectedLight.directDiffuse,vec3(.333))/max(dot(diffuseColor.rgb,vec3(.333)),.02);
-float streck=sin((gl_FragCoord.x+gl_FragCoord.y+n3(vQ*4.)*9.)*${STRECK});
+float streck=sin((gl_FragCoord.x+gl_FragCoord.y+n3(vQ*4.)*9.)*1.05/tathet);
 outgoingLight=mix(outgoingLight,outgoingLight*vec3(.62,.6,.8),(1.-smoothstep(.3,.42,lit))*smoothstep(.1,.6,streck));
 ${namn === 'malat' ? 'float rand=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.)*smoothstep(-.1,.7,normal.y);outgoingLight+=(outgoingLight*.55+vec3(.05,.045,.02))*rand;' : ''}
 outgoingLight*=mix(vec3(1.),vec3(.5,.47,.7),morkt*smoothstep(-4.9,-4.1,vRum.y)*(1.-.85*dorr*(1.-smoothstep(.8,5.5,length(vRum-vec2(0.,-3.9))))));
-outgoingLight*=mix(vec3(1.),vec3(.06,.045,.11),ladan.w*(1.-smoothstep(ladan.y-.7,ladan.y+.9,vRum.y))*(1.-step(ladan.z,abs(vRum.x-ladan.x))));
+if(ladan.w>.001){float sv=ladan.w*(1.-smoothstep(ladan.y-.7*morkmjuk,ladan.y+.9*morkmjuk,vRum.y))*(1.-step(ladan.z,abs(vRum.x-ladan.x)))*smoothstep(morkslut-.9,morkslut+.7,vRum.y),ly=0.;
+for(int i=0;i<3;i++)ly=max(ly,lyktor[i].w*(1.-smoothstep(.3,1.,length(vRum-lyktor[i].xy)/max(lyktor[i].z,.01))));
+outgoingLight*=mix(mix(vec3(1.),vec3(.06,.045,.11),sv),vec3(1.2,1.04,.78),ly*smoothstep(0.,.2,sv));}
 #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => namn;
@@ -126,12 +135,19 @@ export function kontur(bredd: number, farg: string = BLACK) {
       side: THREE.BackSide,
       shadowSide: THREE.BackSide,
       uniforms: { tid: tiden, drag: vinddrag, df: dimma.farg, dn: dimma.nara, dl: dimma.langt, kbredd: { value: bredd }, kfarg: { value: new THREE.Color(farg) } },
-      vertexShader: `${BRUS}${VIND}uniform float kbredd;attribute vec3 kontur;varying float vD;
+      vertexShader: `${BRUS}${VIND}
+#include <skinning_pars_vertex>
+uniform float kbredd;attribute vec3 kontur;varying float vD;
 void main(){vec4 p=vec4(position+kontur*kbredd*(.45+1.1*n3(position*4.))+vind(position),1.);
 #ifdef USE_INSTANCING
 p=instanceMatrix*p;
 #endif
-vec4 mv=modelViewMatrix*p;vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
+#ifdef USE_SKINNING
+vec4 mv=viewMatrix*(getBoneMatrix(skinIndex.x)*p);
+#else
+vec4 mv=modelViewMatrix*p;
+#endif
+vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
       fragmentShader: `uniform vec3 df,kfarg;uniform float dn,dl;varying float vD;
 void main(){gl_FragColor=vec4(mix(kfarg,df,smoothstep(dn,dl,vD)),1.);
 #include <colorspace_fragment>
@@ -144,21 +160,21 @@ void main(){gl_FragColor=vec4(mix(kfarg,df,smoothstep(dn,dl,vD)),1.);
 /** Samma riktning i hörn som delas, så att konturen inte spricker. */
 export function konturform(g: G) {
   if (g.attributes.kontur) return g;
-  const p = g.attributes.position, n = g.attributes.normal, summa = new Map<number, [number, number, number]>(), a = new Float32Array(p.count * 3);
+  const p = g.attributes.position, n = g.attributes.normal, antal = p.count, platser = new Map<number, number>(), vilken = new Int32Array(antal), summa = new Float64Array(antal * 3), a = new Float32Array(antal * 3);
   const h = (v: number, plus: number) => Math.round(v * 400) + plus;
-  const nyckel = (i: number) => (h(p.getX(i), 4e4) * 3e5 + h(p.getZ(i), 15e4)) * 4e4 + h(p.getY(i), 1e4);
-  const nycklar = Array.from({ length: p.count }, (_, i) => nyckel(i));
-  nycklar.forEach((k, i) => {
-    const s = summa.get(k) ?? [0, 0, 0];
-    s[0] += n.getX(i);
-    s[1] += n.getY(i);
-    s[2] += n.getZ(i);
-    summa.set(k, s);
-  });
-  nycklar.forEach((k, i) => {
-    const s = summa.get(k)!, l = Math.hypot(...s) || 1;
-    a.set([s[0] / l, s[1] / l, s[2] / l], i * 3);
-  });
+  for (let i = 0; i < antal; i++) {
+    const nyckel = (h(p.getX(i), 4e4) * 3e5 + h(p.getZ(i), 15e4)) * 4e4 + h(p.getY(i), 1e4);
+    let s = platser.get(nyckel);
+    if (s === undefined) platser.set(nyckel, (s = platser.size * 3));
+    vilken[i] = s;
+    summa[s] += n.getX(i);
+    summa[s + 1] += n.getY(i);
+    summa[s + 2] += n.getZ(i);
+  }
+  for (let i = 0; i < antal; i++) {
+    const s = vilken[i], l = Math.hypot(summa[s], summa[s + 1], summa[s + 2]) || 1;
+    for (let k = 0; k < 3; k++) a[i * 3 + k] = summa[s + k] / l;
+  }
   return g.setAttribute('kontur', new THREE.BufferAttribute(a, 3));
 }
 
@@ -180,10 +196,16 @@ export function farga(g: G, farg: Farg): G {
   const u = g.index ? g.toNonIndexed() : g;
   u.deleteAttribute('uv');
   const p = u.attributes.position, c = new THREE.Color(), a = new Float32Array(p.count * 3);
+  let sist: string | THREE.Color = '';
   if (typeof farg === 'string') c.set(farg);
-  for (let i = 0; i < p.count; i++) {
-    if (typeof farg !== 'string') c.set(farg(p.getX(i), p.getY(i), p.getZ(i)));
-    c.toArray(a, i * 3);
+  for (let i = 0; i < a.length; i += 3) {
+    if (typeof farg !== 'string') {
+      const q = farg(p.getX(i / 3), p.getY(i / 3), p.getZ(i / 3));
+      if (q !== sist || typeof q !== 'string') c.set((sist = q));
+    }
+    a[i] = c.r;
+    a[i + 1] = c.g;
+    a[i + 2] = c.b;
   }
   return u.setAttribute('color', new THREE.BufferAttribute(a, 3));
 }

@@ -17,8 +17,10 @@ export interface Band {
   till: [z: number, y: number];
   /** En bom tvärs över bandet, vid det här z. Den står stilla medan bandet går under den. */
   bom?: number;
-  /** Den vars väg det är. När den hunden har kommit över går bandet framåt för alltid, så att ingen kan bli kvar. Rutschkanan har ingen, den går alltid. */
+  /** Den vars väg det är. När den hunden har kommit över går bandet framåt för alltid, så att ingen kan bli kvar. */
   vem?: 'liten' | 'stor';
+  /** Rutschkanan är för båda. Den går neråt först när båda är uppe där den börjar, eller har kommit förbi det här z. Annars rinner den uppåt, så att ingen åker ifrån en vän som inte kan komma efter. */
+  samlas?: number;
 }
 /** Farten är positiv när bandet går framåt, bort från kameran. gatt är hur långt det har rullat. */
 export interface BandLage { b: Band; fart: number; gatt: number; klar: boolean }
@@ -27,8 +29,6 @@ const F = INST.fabrik, DT = INST.steg;
 /** Banden: de går mot hundarna, fortare än de springer, tills vännen vänder dem. */
 export class Banden implements Tillagg {
   readonly lage: BandLage[];
-  /** Bandet som var och en stod på senast. */
-  private senast = ['', ''];
   constructor(private rum: Rum, data: Band[]) {
     this.lage = data.map((b) => {
       const [z0, y0] = b.fran, [z1, y1] = b.till, L = Math.hypot(z0 - z1, y1 - y0), a = Math.atan2(y1 - y0, z0 - z1), h = 0.5;
@@ -37,8 +37,8 @@ export class Banden implements Tillagg {
       q.form.setRotation({ x: Math.sin(a / 2), y: 0, z: 0, w: Math.cos(a / 2) });
       q.form.setTranslation({ x: b.x, y: (y0 + y1) / 2 - (h / 2) * Math.cos(a), z: (z0 + z1) / 2 - (h / 2) * Math.sin(a) });
       if (b.bom !== undefined) rum.bygg.block({ x: b.x, topp: 5, z: b.bom, b: b.b, h: 5, d: 0.6, typ: 'mur' });
-      const klar = !b.vem || rum.bygg.lost(b.grupp ?? b.id);
-      return { b, klar, fart: !b.vem ? F.band.rutsch : klar || b.fram ? F.band.med : -F.band.mot, gatt: 0 };
+      const klar = rum.bygg.lost(b.grupp ?? b.id);
+      return { b, klar, fart: klar || b.fram ? F.band.med : -F.band.mot, gatt: 0 };
     });
   }
   /** Bandets höjd vid z. */
@@ -52,22 +52,37 @@ export class Banden implements Tillagg {
   id(id: string) {
     return this.lage.find((q) => q.b.id === id)!;
   }
+  /** Har den som står på marken kommit till andra sidan av bandet? Golvets kant buktar ut bredvid det. */
+  over({ fran, till }: Band, h: { z: number }) {
+    return h.z < (fran[0] + till[0]) / 2;
+  }
+  /** Är båda uppe vid rutschkanan, eller redan förbi? */
+  private samlade({ samlas = 0, fran }: Band) {
+    return this.rum.v.hundar.every((h) => h.z < samlas || (h.z < samlas + 14 && h.y > fran[1] - 0.5));
+  }
   steg() {
     const { med, mot, vand, rutsch } = F.band, { v, bygg } = this.rum;
-    v.hundar.forEach((h, i) => {
-      if (h.ombord || h.bubbla || this.rum.flyger(i as 0 | 1)) return;
-      const q = this.pa(h), s = this.lage.find((k) => k.b.id === this.senast[i]);
-      if (q) {
-        this.senast[i] = q.b.id;
-        bygg.skjuts(i as 0 | 1, 0, -q.fart);
-      } else if (s && !s.klar && h.paMarken && h.z < s.b.till[0] && v.typer[i].storlek === s.b.vem) {
+    v.hundar.forEach((h, n) => {
+      const i = n as 0 | 1, { storlek } = v.typer[i];
+      if (h.ombord || h.bubbla || this.rum.flyger(i)) return;
+      const q = this.pa(h);
+      if (q && q.b.vem === 'liten' && storlek === 'stor' && h.y < this.yta(q.b, h.z) + 0.4) {
+        // Bara den lilla får plats på sitt band. Den stora som har skuttat in bredvid bågen studsar ut igen.
+        bygg.hand('fabrik:boing', h.x, h.y + 0.5, h.z, i);
+        return this.rum.tillbaka(i, { hojd: 1.5, tid: 0.6 });
+      }
+      if (q) return bygg.skjuts(i, 0, -q.fart);
+      // Den som står på marken på andra sidan sitt band är över, hur den än kom dit.
+      if (h.paMarken && this.rum.hemma(i)) for (const s of this.lage) {
+        if (s.klar || s.b.vem !== storlek || !this.over(s.b, h)) continue;
         for (const k of this.lage) if ((k.b.grupp ?? k.b.id) === (s.b.grupp ?? s.b.id)) k.klar = true;
-        bygg.hand('fabrik:over', s.b.x, s.b.till[1], s.b.till[0], i);
+        bygg.hand('fabrik:over', h.x, s.b.till[1], s.b.till[0], i);
         bygg.framsteg();
       }
     });
     for (const q of this.lage) {
-      const mal = !q.b.vem ? rutsch : q.klar || this.rum.drivs(q.b.grupp ?? q.b.id) !== !!q.b.fram ? med : -mot, forr = q.fart, max = ((med + mot) / vand) * DT;
+      const fram = q.b.vem ? q.klar || this.rum.drivs(q.b.grupp ?? q.b.id) !== !!q.b.fram : this.samlade(q.b);
+      const mal = !fram ? -mot : q.b.vem ? med : rutsch, forr = q.fart, max = ((med + mot) / vand) * DT;
       q.fart += Math.max(-max, Math.min(max, mal - q.fart));
       q.gatt += q.fart * DT;
       if (forr < 0 !== q.fart < 0) bygg.hand('fabrik:vand', q.b.x, this.yta(q.b, (q.b.fran[0] + q.b.till[0]) / 2), (q.b.fran[0] + q.b.till[0]) / 2, undefined, +(q.fart > 0));
@@ -188,8 +203,6 @@ export class Lopbandet implements Tillagg {
   /** Hur högt korgen hänger, och vem som sitter i den. */
   y = 0;
   vem: 0 | 1 | null = null;
-  /** Har någon åkt hela vägen upp? */
-  klar = false;
   constructor(private rum: Rum, readonly d: Lopdata) {
     // En båge längst fram, så att ingen springer av bandet.
     rum.bygg.block({ x: d.x, topp: 5, z: d.z - d.l / 2 - 0.1, b: d.b + 0.4, h: 5, d: 0.3, typ: 'mur' });
@@ -210,14 +223,22 @@ export class Lopbandet implements Tillagg {
     if (this.vem === null || this.y < d.korg.topp) return;
     const n = this.vem;
     this.vem = null;
-    this.klar = true;
     rum.kasta(n, d.korg.ut, { hojd: 0.8, tid: 0.45 });
     bygg.hand('fabrik:korgupp', d.korg.x, d.korg.topp, d.korg.z, n);
     bygg.framsteg();
   }
+  /** Är den lilla uppe på våningen? Hoppar den ner igen är det bara att åka en gång till, tills muggarna går upp för alltid. */
+  get uppe() {
+    const h = this.rum.v.hundar[this.rum.v.med('skall')], { korg } = this.d;
+    return !h.ombord && h.y > korg.topp - 0.5 && h.z < korg.z - 1;
+  }
+  /** Behövs korgen? */
+  get behovs() {
+    return !this.uppe && !this.rum.klart('skopor');
+  }
   handling(h: HundLage, i: 0 | 1) {
     const { korg } = this.d;
-    return this.vem === null && this.y < 0.5 && h.y < 1 && this.rum.v.typer[i].storlek === 'liten' && Math.hypot(h.x - korg.x, h.z - korg.z) < 2.2 ? ({ typ: 'egen', id: 'korgen' } as const) : null;
+    return this.behovs && this.vem === null && this.y < 0.5 && h.y < 1 && this.rum.v.typer[i].storlek === 'liten' && Math.hypot(h.x - korg.x, h.z - korg.z) < 2.2 ? ({ typ: 'egen', id: 'korgen' } as const) : null;
   }
   gor(_h: HundLage, i: 0 | 1, id: string) {
     if (id !== 'korgen') return;

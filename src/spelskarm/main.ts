@@ -22,6 +22,7 @@ import { Raketresan } from './manresa';
 import { Oppning } from './oppning';
 import { Resan } from './resan';
 import { Skogsresan } from './skogsresan';
+import { Stjarnbron } from './kontor/stjarnbron';
 import { hamta, spara } from './sparning';
 import { Tangentbord, TANGENTHUND } from './tangentbord';
 import { Vy, type Resa } from './vy';
@@ -146,13 +147,14 @@ const RESOR: Record<string, new (k: typeof HUNDAR, varld: Varld, vy: Vy) => Resa
   'Kapitel 5': Fabriksresan,
   'Kapitel 6': Linbaneresan,
   'Kapitel 7': Raketresan,
+  'Kapitel 8': Stjarnbron,
 };
 type Lage = 'start' | 'oppning' | 'spel' | 'resa';
 let lage: Lage = provyta ? 'spel' : 'start';
 /** Fortsätt leder mitt in i ett kapitel, eller till nästa när det förra är klart. */
 const forra = provyta ? null : hamta(), mittI = forra && !forra.klar ? kapitel(forra.bana) : undefined, efter = forra?.klar ? nastaKapitel(forra.bana) : undefined;
 let bana: Bana = provyta ? yta : mittI ?? KAPITEL[0], sparat: Sparat | null = mittI ? forra : null;
-let varld: Varld, fore: HundLage[] = [], rest = 0, oppning: Oppning | null = null, resa: Resa | null = null, resaOm = 0, rubrikTid = 0, slutTid = 0, laddar = false, framme = false;
+let varld: Varld, fore: HundLage[] = [], rest = 0, oppning: Oppning | null = null, resa: Resa | null = null, resaOm = 0, rubrikTid = 0, slutTid = 0, laddar = false, framme = false, avslutat = false;
 let sist = performance.now();
 const kopia = () => varld.hundar.map((h): HundLage => ({ ...h }));
 
@@ -168,6 +170,7 @@ async function bytVarld(b: Bana, s: Sparat | null) {
   rest = 0;
   skattVisad = '';
   slutTid = resaOm = 0;
+  avslutat = varld.klar;
   el('slut').hidden = true;
   byggScener();
   laddar = forut;
@@ -251,7 +254,8 @@ async function hoppaOverResan() {
 }
 function resansGang(r: Resa, dt: number, t: number, paus: boolean, tryck: boolean) {
   // Kameraåkningen in i kapitlet hoppas över för den som har bett datorn om mindre rörelse.
-  if ((tryck && r.t > 3 && !r.skylt) || (r.ankomst && lugnt.matches && !r.skylt)) return void hoppaOverResan();
+  if (tryck && r.knapp?.()) tryck = false;
+  if ((tryck && r.t > 3 && !r.skylt) || (r.ankomst && lugnt.matches && !r.skylt && !r.lugn)) return void hoppaOverResan();
   if (paus) ljud.motor(0, 0);
   else r.steg(dt, innerWidth, innerHeight);
   if (r.ankomst) vy.rita(varld, r.ankomst.fore, 1, t / 1000, paus ? 0 : dt, r.ankomst);
@@ -261,7 +265,8 @@ function resansGang(r: Resa, dt: number, t: number, paus: boolean, tryck: boolea
     rubriken();
   }
   if (!paus) rubrikensGang(dt);
-  if (r.slut) resanKlar();
+  // Efter det sista kapitlet leder scenen till startskärmen. Alla andra slutar där spelet börjar.
+  if (r.slut) varld.klar ? void tillStart(1.4) : resanKlar();
 }
 /** Scenen slutar i kapitlet, med kameran bakom hundarna. Då är det bara att spela vidare. */
 function resanKlar() {
@@ -404,7 +409,14 @@ function handelser() {
       resaOm = KAPITELVYER[varld.bana.miljo]?.slutEfter ?? (varld.bana.vissling ? 3.4 : 2.4);
     }
   }
-  if (ska && lage === 'spel' && !provyta) spara((sparat = varld.sparning()));
+  const klart = varld.klar && !avslutat;
+  if ((ska || klart) && lage === 'spel' && !provyta) spara((sparat = varld.sparning()));
+  if (klart) {
+    avslutat = true;
+    // Sista kapitlet slutar med en egen scen, utan klipp, i stället för slutskärmen.
+    const slutscen = KAPITELVYER[varld.bana.miljo]?.slut?.(vy);
+    if (slutscen && lage === 'spel') (resa = slutscen), (lage = 'resa'), tangenter.glom();
+  }
 }
 
 /** Efter 45 sekunder utan framsteg syns ett doftspår en kort stund då och då, och efter 90 en stor bild på rätt telefon. */
@@ -428,13 +440,15 @@ const gick = performance.now();
 await new Promise((ja) => setTimeout(ja, 120));
 await bytVarld(bana, sparat);
 const lugnt = matchMedia('(prefers-reduced-motion: reduce)');
-let bilder = 0, fps = 0, fpsTid = sist;
+let bilder = 0, fps = 0, fpsTid = sist, bildTid = sist;
 
 function varv(t: number) {
   requestAnimationFrame(varv);
   if (laddar) return;
   const dt = Math.min(0.1, Math.max(0, (t - sist) / 1000));
   sist = t;
+  if (framme) vy.skarpa.bild(performance.now() - bildTid);
+  bildTid = performance.now();
   fordela();
   const status = HUND.map((i): Status => (i === dator ? 'dator' : vard.status(i)));
   vaktaKontakten(status, dt);

@@ -31,11 +31,14 @@ export interface Havsplan {
   /** Porten av korall. Den öppnas när alla pärlor är på plats. */
   port?: Block;
   maneter: Manetplats[];
-  strom?: { z0: number; z1: number; fart: number; ring: { x: number; z: number }; ben: number };
+  /** lugnt är där strömmen har ebbat ut: vid det första x är den som starkast, och vid det andra är den borta. */
+  strom?: { z0: number; z1: number; fart: number; lugnt: [number, number]; ring: { x: number; z: number }; ben: number };
   spel?: { x: number; z: number; r: number; port: Block };
   /** Blåsfisken som bär hundarna över kammen. topp är hur högt den stiger och till var den pyser ihop. */
   ballong?: { x: number; y: number; z: number; topp: number; till: number };
   hyss?: Hyssplan;
+  /** Murarna tvärs över botten, som z. Över dem kommer man bara på det sätt som pusslet ger. */
+  murar?: number[];
 }
 /** vrid är hållet gapet vetter åt, som en hunds vinkel. hall är där svansen tar tag i skalet. */
 export interface Snackplats { id: string; x: number; y: number; z: number; vrid: number; hall: { x: number; z: number } }
@@ -91,7 +94,7 @@ export class Propp {
   constructor(readonly p: NonNullable<Havsplan['propp']>, private r: Revet) {
     this.borta = r.bygg.lost('proppen');
     if (this.borta) this.tid = 99;
-    this.krok = { id: 'proppen', x: p.x, z: p.z, y: [0.2, 1.7], kant: true, r: p.r, kan: () => !this.borta };
+    this.krok = { id: 'proppen', x: p.x, z: p.z, y: [0.2, 1.7], kant: true, upp: true, fram: Infinity, r: p.r, kan: () => !this.borta };
     this.kropp = r.bygg.rund(p.x, 2.2, p.z, p.r, 2.4, !this.borta);
     r.simning.vatten.push((h) => this.bubblor(h));
   }
@@ -105,13 +108,14 @@ export class Propp {
     this.r.bygg.hand('hav:propp', this.p.x, 1.2, this.p.z);
     this.r.bygg.framsteg();
   }
-  /** Bubblorna bär uppåt, och högst upp för de hundarna framåt över muren. */
+  /** Bubblorna bär uppåt, och högst upp för de hundarna framåt över muren. Den som är för låg för kanten lyfts lite mer, så att ingen blir hängande under den. */
   private bubblor(h: HundLage): P3 | null {
     if (!this.borta) return null;
     const { x, z, pelare: q } = this.p, k = Math.min(1, this.tid / 0.8), over = mjuk((h.y - q.topp + 2.2) / 1.6);
     const inne = mjuk((q.r - Math.hypot(h.x - x, h.z - z)) / 0.8) * (1 - mjuk((h.y - q.topp) / 1.2));
     const bort = over * mjuk((z + q.r - h.z) / 1) * mjuk((h.z - (z - q.fram)) / 1.5) * mjuk((q.r + 1.5 - Math.abs(h.x - x)) / 1) * (1 - mjuk((h.y - q.topp - 1.5) / 1));
-    return inne + bort <= 0 ? null : [0, (inne * P.pelare + bort * 1.6) * k, -bort * P.pelareFram * k];
+    const lyft = 1.6 + 2.4 * (1 - mjuk((h.y - q.topp + 0.2) / 1.2));
+    return inne + bort <= 0 ? null : [0, (inne * P.pelare + bort * lyft) * k, -bort * P.pelareFram * k];
   }
 }
 
@@ -130,7 +134,7 @@ export class Ankare {
     this.z = this.los ? p.till : p.z;
     if (this.los) this.tid = 99;
     const jag = this;
-    this.krok = { id: 'ankaret', x: p.x, get z() { return jag.z; }, y: [0.2, 2.1], kant: true, r: 0.24, kan: () => !this.los };
+    this.krok = { id: 'ankaret', x: p.x, get z() { return jag.z; }, y: [0.2, 2.1], kant: true, fram: Infinity, r: 0.24, kan: () => !this.los };
     this.kropp = r.bygg.rund(p.x, 2.4, this.z, 0.4, 2.6, !this.los);
     this.padda = r.bygg.rund(p.padda.x, 6.4, p.padda.z, p.padda.r, 6.6, !this.los);
   }
@@ -162,7 +166,7 @@ export class Jattemussla {
   oppen = 0;
   drar = 0;
   constructor(readonly p: NonNullable<Havsplan['jatte']>, private r: Revet) {
-    this.krok = { id: 'jattemusslan', x: p.x, z: p.z + p.r * 0.72, y: [0.2, 1.9], kant: true, r: 0.5, kan: () => !this.tom };
+    this.krok = { id: 'jattemusslan', x: p.x, z: p.z + p.r * 0.72, y: [0.2, 1.9], kant: true, upp: true, fram: 2, r: 0.5, kan: () => !this.tom };
     r.bygg.rund(p.x, 1.35, p.z, p.r, 1.6, true);
   }
   get tom() {
@@ -268,12 +272,15 @@ export class Manet {
   }
 }
 
-/** Strömmen ur hålet i revet. Den stora står stadigt på botten, och håller den i ringen täpper den till hålet med kroppen. */
+/**
+ * Strömmen ur hålet i revet. Den stora står stadigt på botten, och håller den i ringen täpper den till hålet med kroppen.
+ * Den är starkare än simtagen, så den ebbar ut innan den når kanten. Annars trycks man fast bakom en sten där och kommer aldrig loss.
+ */
 export class Strom {
   dampad = 0;
   constructor(readonly p: NonNullable<Havsplan['strom']>, private r: Revet) {
     r.simning.vatten.push((h) => {
-      const f = mjuk((p.z0 - h.z) / 1.6) * mjuk((h.z - p.z1) / 1.6) * (1 - mjuk(this.dampad));
+      const [stark, lugn] = p.lugnt, f = mjuk((p.z0 - h.z) / 1.6) * mjuk((h.z - p.z1) / 1.6) * mjuk((h.x - lugn) / (stark - lugn)) * (1 - mjuk(this.dampad));
       return f > 0.01 ? [-p.fart * f, 0, 0] : null;
     });
   }
@@ -301,7 +308,7 @@ export class Spel {
   constructor(readonly p: NonNullable<Havsplan['spel']>, private r: Revet) {
     this.klar = r.bygg.lost('spelet');
     if (this.klar) (this.hissat = 1), (this.tid = 99);
-    this.krok = { id: 'spelet', x: p.x, z: p.z, y: [0.2, 2.6], kant: true, r: p.r, kan: () => !this.klar };
+    this.krok = { id: 'spelet', x: p.x, z: p.z, y: [0.2, 2.6], kant: true, fram: 2, r: p.r, kan: () => !this.klar };
     r.bygg.rund(p.x, 3.1, p.z, p.r * 0.92, 3.3, true);
     this.port = r.bygg.block(p.port);
     this.port.form.setEnabled(!this.klar);
@@ -433,6 +440,7 @@ export class Revet {
     if (plan.ballong) this.ballong = new Ballong(plan.ballong, this);
     if (plan.hyss) this.hyss = new Havshyss(plan.hyss, v, bygg, simning);
     simning.grepp = () => this.grepp();
+    simning.murar = plan.murar ?? [];
     // Runt gångspelet går det tungt.
     simning.trogt = () => (this.spel && simning.krok === this.spel.krok ? P.spelTrogt : this.ankare && simning.krok === this.ankare.krok ? 0.8 : 1);
   }

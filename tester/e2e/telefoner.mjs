@@ -10,7 +10,7 @@ mkdirSync(bilder, { recursive: true });
 const DEL = process.argv[2];
 let bas = process.argv[3], server;
 if (!bas) {
-  server = await preview({ preview: { port: +(process.env.PORTAR ?? 4190) + 1 + ['styrning', 'avbrott', 'reserv', 'matning', 'tidig', 'dator', 'oppning', 'varld1', 'varld2', 'varld3', 'varld4', 'varld5', 'varld6', 'varld7'].indexOf(DEL), strictPort: true, host: '127.0.0.1' } });
+  server = await preview({ preview: { port: +(process.env.PORTAR ?? 4190) + 1 + ['styrning', 'avbrott', 'reserv', 'matning', 'tidig', 'dator', 'oppning', 'varld1', 'varld2', 'varld3', 'varld4', 'varld5', 'varld6', 'varld7', 'varld8'].indexOf(DEL), strictPort: true, host: '127.0.0.1' } });
   bas = server.resolvedUrls.local[0];
 }
 const chrome = await chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=user-gesture-required'] });
@@ -130,6 +130,7 @@ async function helaKapitlet(nr) {
   await s.keyboard.press('ArrowLeft');
   const r = await spelaKapitel(s, bild, 300);
   kolla(`datorn och en spelare klarar hela kapitel ${nr}`, r.klar, r.text());
+  if (nr === 8) return slutet(s, bild, r);
   // På månen drar stjärnan ut bron först.
   kolla('slutskärmen visas', (await tills(() => s.locator('#slut').isVisible(), nr === 7 ? 12000 : 6000)) !== null);
   await vanta(5200);
@@ -138,6 +139,30 @@ async function helaKapitlet(nr) {
   const vidare = (await s.locator('#slut .matare').getAttribute('aria-label')).startsWith('Nästa');
   if (vidare) kolla('scenen till nästa kapitel börjar', (await tills(() => s.evaluate(() => window.tvaNosar.resa?.t > 1), 15000)) !== null);
   else kolla('spelet kommer tillbaka till startskärmen', (await tills(() => s.locator('#nytt').isVisible().catch(() => false), 25000)) !== null && !(await s.locator('#fortsatt').isVisible()));
+  kolla('bilden är lätt nog att rita', r.flest <= 200 && r.tungast <= 800000, r.text());
+}
+/** Finalen slutar inte på den vanliga skärmen. Bakom den sista dörren spelas slutet, segerskärmen räknar godiset från alla kapitel, och sedan bär det av hem. */
+async function slutet(s, bild, r) {
+  const resa = () => s.evaluate(() => { const { resa: q, info } = window.tvaNosar; return { ...info(), del: q?.del, t: q?.t, antal: q?.segern?.antal, landade: q?.segern?.landade }; });
+  const i = async (del, ms) => (await tills(async () => { const q = await resa(); r.rakna(q); return q.del === del; }, ms)) !== null, bilden = (n, namn) => s.screenshot({ path: `${bilder}${bild + n}-${namn}.png` });
+  await s.evaluate(() => localStorage.setItem('tva-nosar-skatt', JSON.stringify({ ...JSON.parse(localStorage.getItem('tva-nosar-skatt') ?? '{}'), tradgarden: 80, storbygget: 60 })));
+  kolla('slutet börjar när den sista dörren går upp', await i('rummet', 8000));
+  await tills(async () => { const q = await resa(); r.rakna(q); return q.t > 8.6; }, 15000);
+  await bilden(1, 'kramen');
+  await s.keyboard.press('Space');
+  kolla('segerskärmen kommer', await i('segern', 3000));
+  await vanta(2600);
+  for (let n = 0; n < 8; n++) await s.keyboard.press('Space');
+  await bilden(2, 'godisregnet');
+  kolla('allt godis från alla kapitel räknas', (await tills(async () => { const q = await resa(); r.rakna(q); return q.antal > 140 && q.landade === q.antal && +(await s.locator('.segern .tal span').textContent()) === q.antal; }, 15000)) !== null, `${(await resa()).antal} ben`);
+  await bilden(3, 'segern');
+  kolla('sedan åker de hem', await i('hemat', 12000));
+  await vanta(4500);
+  await bilden(4, 'hemresan');
+  kolla('och det blir morgon', await i('morgonen', 20000));
+  await vanta(16500);
+  await bilden(5, 'morgonen');
+  kolla('spelet kommer tillbaka till startskärmen', (await tills(() => s.locator('#nytt').isVisible().catch(() => false), 25000)) !== null && !(await s.locator('#fortsatt').isVisible()));
   kolla('bilden är lätt nog att rita', r.flest <= 200 && r.tungast <= 800000, r.text());
 }
 const DELAR = {
@@ -459,6 +484,7 @@ const DELAR = {
   varld5: () => helaKapitlet(5),
   varld6: () => helaKapitlet(6),
   varld7: () => helaKapitlet(7),
+  varld8: () => helaKapitlet(8),
 
   // Telefonen skannar innan spelskärmen är framme, till exempel medan datorn laddar om sidan.
   async tidig() {

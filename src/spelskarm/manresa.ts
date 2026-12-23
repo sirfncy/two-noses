@@ -190,7 +190,7 @@ export class Raketresan implements Resa {
     if (this.topp.g.visible) this.topp.rita(t, dt, mjuk(t, q.ras[0], q.ras[1]) * 0.35 + 0.65 * klam((t - q.ras[0]) / (q.ras[1] - q.ras[0])), q.klumpar as [number, number], mjuk(t - BILD.start, T.start.tand, T.start.lyft + 0.5), mjuk(t, q.lampa, q.lampa + 0.25));
     if (this.kabin.g.visible) {
       const s = t - BILD.kabin;
-      this.kabin.rita(t, { tryck: inne ? this.tryck(s) : 1, lampor: k.lampor.map((l) => (inne ? mjuk(s, k.tryck, k.tryck + 0.12) * (1 - mjuk(s, l, l + 0.08)) : 0)), svav: svavar ? 1 : 0, skak: inne ? this.skak(t) : 0 });
+      this.kabin.rita(t, { tryck: inne ? this.nedtryckt(s) : 1, lampor: k.lampor.map((l) => (inne ? mjuk(s, k.tryck, k.tryck + 0.12) * (1 - mjuk(s, l, l + 0.08)) : 0)), svav: svavar ? 1 : 0, skak: inne ? this.skak(t) : 0 });
     }
     this.hundarna(t, dt, klipp);
     this.smatt(t, dt);
@@ -202,7 +202,7 @@ export class Raketresan implements Resa {
 
   // ---------- Raketen ----------
   /** Hur långt ner knappen är, med en liten studs. */
-  private tryck(s: number) {
+  private nedtryckt(s: number) {
     const q = s - T.kabin.tryck;
     return q < 0 ? 0 : 1 - exp(-q * 26) * cos(q * 34);
   }
@@ -310,7 +310,7 @@ export class Raketresan implements Resa {
     return { p, v: inat + sprattlar * 0.09 * sin(s * 10.5), luft: h < 1, ligger: blanda(mjuk(h, 0.2, 0.5), 0.6, mjuk(h, 0.85, 1)), dyk: mjuk(h, 0.1, 0.4), spark: mjuk(h, 0.75, 1) * (1 - in_), stig: 0.22 * mellan(h, -0.2, 0.5, 0.25) - 0.05 * mjuk(h, 0.8, 1) + 0.4 * mjuk(in_, 0.6, 1), dold: s > stangs[1] };
   }
   private iKabinen(i: 0 | 1, s: number): Pose {
-    const k = KNAPPEN, { tryck, lampor } = T.kabin, ner = this.tryck(s) * k.ner, [a, b, c] = lampor, lampa = V3(s < a + 0.2 ? -0.68 : s < b + 0.2 ? 0 : 0.68, 3.2, -2.2), skak = mjuk(s, c, c + 0.4), mote = s > c + 0.22;
+    const k = KNAPPEN, { tryck, lampor } = T.kabin, ner = this.nedtryckt(s) * k.ner, [a, b, c] = lampor, lampa = V3(s < a + 0.2 ? -0.68 : s < b + 0.2 ? 0 : 0.68, 3.2, -2.2), skak = mjuk(s, c, c + 0.4), mote = s > c + 0.22;
     if (i) {
       const q = SATEN[1], h = klam((s - 0.08) / 0.4), p = V3(blanda(2.15, q.x, min(1, h * 1.2)), blanda(0, q.topp + 0.03, h) + 0.6 * 4 * h * (1 - h), blanda(2.1, q.z + 0.06, h) + 0.1 * mellan(s, 0.3, 0.6, 0.12));
       // Den tittar på den lilla, länge, och sedan på lamporna. När allt skakar tittar de på varandra.

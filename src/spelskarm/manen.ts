@@ -131,7 +131,7 @@ function block(vy: Varldsvy, q: Block, _nr: number, _pensel: Pensel) {
 }
 
 /** Bilden ligger lägre än vanligt, så att himlen syns och höjden på hoppen märks. */
-type Lage = NonNullable<ReturnType<NonNullable<Kapitelvy['kamera']>>>;
+type Lage = Omit<NonNullable<ReturnType<NonNullable<Kapitelvy['kamera']>>>, 'mer'>;
 /** Vad kameran ska titta på just nu, med ett namn på läget. */
 function utsikten(v: Varld): [vad: string, lage: Lage] {
   const r = v.egna as Rymd, { planet: p } = r;

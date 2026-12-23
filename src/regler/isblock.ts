@@ -82,6 +82,10 @@ export class Isen {
   hitta(id: string) {
     return this.block.find((q) => q.d.id === id)!;
   }
+  /** De som inte är framme går man runt. De andra har blivit trappsteg och broar. */
+  runt(): [number, number, number][] {
+    return this.block.filter((q) => !q.klar).map((q) => [q.x, q.z, q.d.b * 0.62]);
+  }
   private flytta(n: number) {
     const q = this.block[n], { form } = this.kroppar[n];
     form.setTranslation({ x: q.x, y: q.d.y + q.d.h / 2 - q.sjunkit, z: q.z });

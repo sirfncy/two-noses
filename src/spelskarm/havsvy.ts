@@ -20,7 +20,7 @@ import { strommen } from './strom';
 import { ballongfisken } from './ballongvy';
 import { batform, roddbaten } from './batvy';
 import { Fard } from './fard';
-import { sak } from './former';
+import { sak, tathet } from './former';
 import { fonster, Havspensel, ihav } from './havsfarg';
 import type { Bilden, Kapitelvy } from './kapitelvy';
 import { revblock, vaxtlighet } from './korall';
@@ -151,7 +151,7 @@ export const havsvy: Kapitelvy = {
     }
     q.fard?.rita(kam, hundar, q.slang, t, dt);
     // Var i bilden hundarna är. Det som står i vägen bleknar.
-    const p = new THREE.Vector3((hundar[0].f.g.position.x + hundar[1].f.g.position.x) / 2, (hundar[0].f.g.position.y + hundar[1].f.g.position.y) / 2 + 0.6, (hundar[0].f.g.position.z + hundar[1].f.g.position.z) / 2), s = Math.min(2, devicePixelRatio);
+    const p = new THREE.Vector3((hundar[0].f.g.position.x + hundar[1].f.g.position.x) / 2, (hundar[0].f.g.position.y + hundar[1].f.g.position.y) / 2 + 0.6, (hundar[0].f.g.position.z + hundar[1].f.g.position.z) / 2), s = tathet.value;
     fonster.bilden.value.set(innerWidth * s, innerHeight * s);
     kam.updateMatrixWorld();
     const djup = -p.clone().applyMatrix4(kam.matrixWorldInverse).z;

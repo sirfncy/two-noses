@@ -102,6 +102,8 @@ export class Valen {
   /** Hur långt bak på kroppen ring nummer i sitter, från nosen till stjärten. */
   private static langs = (i: number) => (i / (VAL - 1)) ** 1.55;
   readonly g = new THREE.Group();
+  /** Sekunder sedan ubåten kom ut ur vraket. */
+  private tid = 0;
   private kropp: Knippe;
   private oga: THREE.Object3D;
   private lock: THREE.Object3D;
@@ -132,8 +134,11 @@ export class Valen {
     this.g.visible = false;
     rot.add(this.g);
   }
-  rita(t: number) {
-    const { u, led, g } = this, T = u.fas === 'upp' ? u.tid : -1, f = (T - 1.2) / 12.5;
+  rita(t: number, dt: number, ovan: boolean) {
+    const { u, led, g } = this;
+    // Kommer ubåten upp tidigare simmar valen vidare tills bilden är ovanför ytan.
+    this.tid = !ovan && (u.fas === 'upp' || (u.fas === 'ytan' && this.tid > 0)) ? this.tid + dt : 0;
+    const f = (this.tid - 1.1) / 11.2;
     g.visible = f > 0 && f < 1;
     if (!g.visible) return;
     const N = led.length, L = 16, x0 = 27 - f * 66, y0 = 8 + f * 13 + sin(f * P) * 1.6, z0 = -279.4 - sin(f * P) * 1.1, vag = (s: number) => sin(t * 1.25 - s * 3.4) * (0.12 + 1.15 * s * s);
