@@ -108,7 +108,7 @@ export class Landningen implements Framkomst {
     if (t < MARK) runt('raket', 0.3, 0.8) || this.en('broms', 0.05, () => (brus(1.4, 620, 0.42), ljud.mullra(1.3, 0.7)));
     this.en('gnissel', LUCKA[0], () => (spela('anga', { styrka: 0.2, fart: 0.9, dovt: 2200 }), spela('gnissel', { styrka: 0.34, fart: 0.85, dovt: 1500 })));
     this.en('lucka', LUCKA[1], () => (ljud.duns(0.32), brus(0.2, 500, 0.2)));
-    UT.forEach((s, i) => (this.en(`ut${i}`, s, () => tonen(i ? 262 : 392, i ? 494 : 740, 0.7, { typ: 'sine', styrka: 0.1 })), this.en(`ner${i}`, s + SVAV[i], () => (ljud.duns(i ? 0.24 : 0.16), brus(0.3, 460, 0.16)))));
+    UT.forEach((s, i) => (this.en(`ut${i}`, s, () => (spela('svep', { styrka: 0.2, fart: i ? 0.55 : 0.75, dovt: 2000 }), tonen(i ? 262 : 392, i ? 494 : 740, 0.7, { typ: 'sine', styrka: 0.1 }))), this.en(`ner${i}`, s + SVAV[i], () => (ljud.duns(i ? 0.24 : 0.16), brus(0.3, 460, 0.16)))));
   }
   /** Hur mycket en hund hukar och sträcker ut sig, 0–1. */
   hukar(i: number) {
