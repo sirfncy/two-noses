@@ -8,7 +8,7 @@ import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Sparat, Varld } from '../src/regler/varld';
 import { LJUD } from '../src/spelskarm/fjallljud';
 import ljudkoden from '../src/spelskarm/fjallljud.ts?raw';
-import { FJALL, norrskensfjallet, TOPPDRIVAN } from '../src/varldar/norrskensfjallet';
+import { FJALL, HOJD, norrskensfjallet, TOPPDRIVAN } from '../src/varldar/norrskensfjallet';
 import { medKompis, spelare, stall } from './spela';
 
 const { skapa, vidSkal, spela } = spelare(norrskensfjallet), bana = norrskensfjallet;
@@ -72,6 +72,8 @@ test('den som ramlar ner i ett hål kommer alltid upp och vidare', async () => {
   const hal: [number, string[], [number, number, number], ...[number, number, number][]][] = [
     [0, [], [-4, 4, -20], [1, 0.2, -31], [3.4, 0.2, -32.5], [7, 0.2, -18]],
     [0, ['snobron', 'slungan'], [-4, 4, -62], [-1.9, 0.2, -71], [9, 0.2, -66], [3.4, 0.2, -65]],
+    // Bakom åsen innan snöbollen har rullat ner. Där är väggen i vägen om man går rakt mot bollen.
+    [0, ['snobron'], [-3, 4, -48], [2.6, 0.2, -65], [9, 0.2, -70]],
     [1, is, [0, 12.8, -117], [-10, 8, -123.5], [2, 8, -123.5]],
     [2, [], [0, 16.1, -160], [-9, 12.5, -171], [12, 12.5, -175.3]],
     [2, ['bage1'], [0, 16.1, -182], [2, 12.5, -174], [-11, 12, -183], [2, 12, -195]],
@@ -110,6 +112,103 @@ test.each([0, 1, 2, 3])('slumpade tryck kan aldrig låsa något (från vattensk�
   }
   expect(fel).toEqual([]);
 }, 60000);
+test('den som har hamnat på fel sida hämtas till vännen av en bubbla, men aldrig den som kan ta sig dit själv', async () => {
+  const { A, T, R2, R3 } = HOJD, liten = 0, stor = 1, bada = [liten, stor];
+  // Skålen, det som är löst, vem som står fel, var den står, var vännen står och om en bubbla ska komma.
+  const fall: [number, string[], number[], number[], number[], boolean][] = [
+    // Nere i den första klyftan, så långt från vännen att den inte kommer upp för backen.
+    [0, ['snobron'], bada, [10.5, 1.9, -20], [-5, A, -37.5], true],
+    // Och i den andra, medan vännen väntar vid isen före åsen.
+    [0, ['snobron'], bada, [3, 0.1, -66], [0, A, -44.6], true],
+    // Under isväggen, när motvikten redan är uppe. Den lilla dras däremot upp med repet, om vännen kan gå fram till det.
+    [1, [], [stor], [-5, A, -68], [0, T, -78], true], [1, [], [liten], [0, 0.1, -70], [3, T, -78], false], [1, [], [liten], [0, 0.1, -70], [0, T, -98], true],
+    // Bakom isproppen och uppe i nästa tunnel, efter ett hopp från vännens rygg.
+    [1, [], bada, [5, T, -98], [0, T, -88], true], [1, ['proppen'], bada, [3, R2, -108], [0, T, -98], true],
+    // I snögropen under den första bågen, med vännen längst fram på ön. Är den nära går det att gå upp för backen.
+    [2, ['bage1'], bada, [9, 13.9, -169.2], [0.6, R3, -189.4], true], [2, ['bage1'], bada, [9, 13.9, -169.2], [0.6, R3, -179], false],
+    // Och i samma grop, medan vännen är kvar nedanför trappsteget före blåsten.
+    [1, ['proppen', 'stoppet', 'kroken', 'stora', 'lilla'], bada, [-10.9, 12.4, -167.2], [-10.6, R2, -144.1], true],
+  ];
+  for (const [n, losta, vilka, [x, y, z], [vx, vy, vz], ska] of fall) for (const i of vilka as (0 | 1)[]) {
+    const v = await skapa(vidSkal(n, [...lostaFore(bana, n), ...losta])), h = v.hundar[i], van = v.hundar[i ? 0 : 1];
+    stall(v, i, x, z, y), stall(v, i ? 0 : 1, vx, vz, vy);
+    // Den hoppar på stället, för bubblan får gärna komma mitt i ett hopp.
+    for (let k = 0; k < 8 / INST.steg; k++) { const s: Styrning = { ...STILLA, hopp: h.z === z && k % 25 === 0 ? 1 : 0 }; v.steg(i ? [STILLA, s] : [s, STILLA]); }
+    const bubbla = v.handelser.some((q) => q.typ === 'bubbla' && q.hund === i), hos = Math.hypot(h.x - van.x, h.z - van.z) < 3 && Math.abs(h.y - van.y) < 0.2;
+    expect({ n, i, fran: [x, y, z], bubbla, hos }).toEqual({ n, i, fran: [x, y, z], bubbla: ska, hos: ska });
+  }
+}, 20000);
+test('båda kommer upp på släden, var de än börjar runt den', async () => {
+  const S = FJALL.slade, fel: string[] = [];
+  for (const i of [0, 1] as const) for (let n = 0; n < 12; n++) {
+    const a = (n / 12) * 2 * Math.PI, v = await skapa(vidSkal(3, lostaFore(bana, 3))), k = [new Kompis(true), new Kompis(true)];
+    // Den ena sitter redan. Den andra står tätt intill, även på fel sida och i skarven mitt på släden.
+    stall(v, i ? 0 : 1, S.x, S.z + 1.6, S.y), v.steg([STILLA, STILLA]);
+    f(v).slade.stigPa(v.hundar[i ? 0 : 1], i ? 0 : 1);
+    for (let q = 0; q < 60; q++) v.steg([STILLA, STILLA]);
+    stall(v, i, S.x + Math.sin(a) * 1.15, S.z + Math.cos(a) * 1.9, S.y);
+    for (let q = 0; q < 8 / INST.steg && f(v).slade.lage === 'vantar'; q++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+    if (f(v).slade.lage === 'vantar') fel.push(`hund ${i} från håll ${n}: ${[v.hundar[i].x, v.hundar[i].z].map((q) => q.toFixed(1))}`);
+  }
+  // Den som redan har klättrat upp på medarna själv sätter sig när den trycker.
+  const v = await skapa(vidSkal(3, lostaFore(bana, 3)));
+  stall(v, 0, S.x, S.z - 0.85, S.y + 1);
+  for (let q = 0; q < 30; q++) v.steg([STILLA, STILLA]);
+  expect(v.hundar[0].y).toBeGreaterThan(S.y + 0.6);
+  v.steg([{ ...STILLA, formaga: 1 }, STILLA]);
+  for (let q = 0; q < 60; q++) v.steg([STILLA, STILLA]);
+  expect({ fel, uppe: v.hundar[0].ombord }).toEqual({ fel: [], uppe: 'slade' });
+}, 20000);
+test('datorns hund går runt isblocket och den höga drivan, och bubblan släpper aldrig någon i en stam', async () => {
+  const { R2 } = HOJD, tid = (v: Varld, klar: () => boolean, k: Kompis[], hogst = 15) => { let t = 0; for (; t < hogst && !klar(); t += INST.steg) v.steg([k[0].las(v, 0), k[1].las(v, 1)]); return t; };
+  // Båda står bakom isblocket som ska skjutas, så den stora måste runt det för att kunna ta emot.
+  for (const dator of [0, 1]) {
+    const v = await skapa(vidSkal(1, [...lostaFore(bana, 1), 'proppen', 'stoppet'])), k = [new Kompis(dator !== 0), new Kompis(dator !== 1)];
+    stall(v, 0, 8.4, -115, R2), stall(v, 1, 8.5, -114.1, R2);
+    expect(tid(v, () => f(v).isen.hitta('kroken').klar, k), `isblocket, datorn är hund ${dator}`).toBeLessThan(15);
+  }
+  // Blocket i sprickan är smalt. Den som står längst ut på det hittar ändå över.
+  for (const i of [0, 1] as const) for (const [x, z] of [[-1.3, -124.3], [1.3, -123], [1.2, -124.6]]) {
+    const v = await skapa(vidSkal(1, [...lostaFore(bana, 1), 'proppen', 'stoppet', 'kroken']));
+    stall(v, i, x, z, R2 + 0.02), stall(v, i ? 0 : 1, 0, -127.2, R2);
+    expect(tid(v, () => v.hundar.every((h) => h.z < -126.4), [new Kompis(true), new Kompis(true)]), `hund ${i} på blocket vid ${x}, ${z}`).toBeLessThan(10);
+  }
+  // Bakom drivan är det smalt ut mot kanten. Där går ingen, oavsett vilken sida den kommer ifrån.
+  for (const i of [0, 1] as const) for (let n = 0; n < 8; n++) {
+    const a = (n / 8) * 2 * Math.PI, x = TOPPDRIVAN.x + Math.sin(a) * 2.2, z = TOPPDRIVAN.z + Math.cos(a) * 2.2;
+    if (Math.hypot(x, z + 567) > 13) continue;
+    const v = await skapa(skal(4));
+    stall(v, i, x, z, TOPPDRIVAN.y), stall(v, i ? 0 : 1, 0, -574, TOPPDRIVAN.y);
+    expect(tid(v, () => f(v).halsduk.loss > 0, [new Kompis(true), new Kompis(true)]), `hund ${i} från håll ${n}`).toBeLessThan(10);
+  }
+  // Platsen bredvid vännen är mitt i granens stam. Då kommer bubblan ner hos vännen i stället.
+  const v = await skapa(vidSkal(0, [...lostaFore(bana, 0), 'snobron'])), h = v.hundar[1], gran = FJALL.ras[0].gran;
+  stall(v, 1, 10.5, -20, 1.9), stall(v, 0, gran[0] - 1.8, gran[2], HOJD.A);
+  for (let q = 0; q < 6 / INST.steg; q++) v.steg([STILLA, STILLA]);
+  expect({ hos: Math.hypot(h.x - v.hundar[0].x, h.z - v.hundar[0].z) < 2, fritt: Math.hypot(h.x - gran[0], h.z - gran[2]) > 1.3 }).toEqual({ hos: true, fritt: true });
+}, 20000);
+test('på bågen som den stora bär kostar varken ett tappat tag eller ett snedsteg hela vägen', async () => {
+  const borja = async () => ({ v: await skapa(vidSkal(2, [...lostaFore(bana, 2), 'bage1', 'bage2'])), k: [new Kompis(true), new Kompis(true)] }), [, y, z] = FJALL.bagar[2].knut;
+  for (const vad of ['tappar taget', 'liten ramlar', 'stor ramlar'] as const) {
+    const { v, k } = await borja(), q = f(v).sken.hitta('bage3'), i = vad === 'liten ramlar' ? 0 : 1, h = v.hundar[i];
+    stall(v, 0, 4.4, z, y), stall(v, 1, 3.4, z + 1, y);
+    let sedan = 0, bit = -1, moln = 0, lagst = 1, tid = 0;
+    for (let n = 0; n < 40 / INST.steg && !q.klar; n++, tid += INST.steg) {
+      const pa = f(v).sken.pa[i]?.[2] ?? -1, s = [k[0].las(v, 0), k[1].las(v, 1)] as [Styrning, Styrning];
+      if (bit < 0 && pa === 8) {
+        bit = pa;
+        // En bit nedanför kanten, för långt ner för att hoppa upp, eller två sekunder utan att hålla i, tre bitar längre fram.
+        if (vad !== 'tappar taget') stall(v, i, h.x + 4, h.z, h.y - 2.5);
+      }
+      if (bit >= 0 && (sedan += INST.steg) < 2 && vad === 'tappar taget') { const [mx, , mz] = q.bitar[0][bit + 3].b, d = Math.hypot(mx - h.x, mz - h.z); s[1] = d > 0.4 ? { ...STILLA, x: (mx - h.x) / d, z: (mz - h.z) / d } : STILLA; }
+      v.steg(s);
+      for (const e of v.handelser.splice(0)) if (e.typ === 'fjall:moln') moln++;
+      // Det tas igen där det hände, aldrig från början.
+      if (bit >= 0 && f(v).sken.pa[i]) lagst = Math.min(lagst, f(v).sken.pa[i]![2] - bit);
+    }
+    expect({ vad, klar: q.klar, moln, kvar: lagst >= -2, snabbt: tid < 25 }).toEqual({ vad, klar: true, moln: vad === 'tappar taget' ? 0 : 1, kvar: true, snabbt: true });
+  }
+}, 20000);
 test('släpper den stora taget mitt i en sving landar den lilla mjukt, kommer upp och kommer över', async () => {
   const utfall: unknown[] = [], efter = [0.2, 0.4, 0.6, 0.7];
   // Svingen över varje klyfta i den första scenen: det som redan är löst och var den lilla ska landa. Den stora släpper olika sent.

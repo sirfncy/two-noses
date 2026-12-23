@@ -58,8 +58,11 @@ export class Sken {
   private kroppar: Kroppen[][][];
   /** Biten som varje hund står på: bågen, vägen och bitens nummer. */
   readonly pa: ([number, number, number] | null)[] = [null, null];
-  /** Biten som varje hund gick på senast, sedan den lämnade marken. */
+  /** Biten som varje hund gick på senast. Den glöms först på riktig mark, inte ute på kanten av ljuset. */
   private gick: ([number, number, number] | null)[] = [null, null];
+  paMark(i: number) {
+    this.gick[i] = null;
+  }
 
   constructor(private v: Varld, private bygg: Byggare, delar: Bage[]) {
     this.bagar = delar.map((d) => new BageLage(d, bygg.lost(d.id)));
@@ -192,7 +195,7 @@ export class Sken {
         if (!andan && ut < narmast && h.y - y < 1.8 && h.y - y > -0.5) (nu = [n, m, k]), (narmast = ut);
       })));
     this.pa[i] = nu;
-    if (h.paMarken) this.gick[i] = nu;
+    if (h.paMarken && nu) this.gick[i] = nu;
     if (nu && h.paMarken && (!fore || fore[2] !== nu[2] || fore[0] !== nu[0])) this.bygg.hand('fjall:ton', h.x, h.y, h.z, i, nu[2]);
   }
   losta() {
