@@ -49,12 +49,16 @@ export interface HundLage {
   snurr: number;
   /** Smyger med magen nära marken, från 0 till 1. */
   smyg?: number;
+  /** Vriden i bildens plan runt tassarna, i radianer. För den som går på något runt eller gungar. */
+  lutar?: number;
+  /** Så högt över det runda är tassarna, när `lutar` används. */
+  over?: number;
   /** Så länge den har druckit ur en vattenskål, i sekunder, eller noll. */
   dricker: number;
   /** Numret på skålen den dricker ur eller nyss drack ur, eller -1 när den har gått därifrån. */
   skal: number;
 }
-export type Handelse = { typ: 'klunk' | 'skall' | 'klibb' | 'blomma' | 'plums' | 'torrt' | 'bubbla' | 'plask' | 'knuffklar' | 'port' | 'morot' | 'godis' | 'ben' | 'skal' | 'studs' | 'groda' | 'valter' | 'brister' | 'pol' | 'grav' | 'fynd' | 'rulla' | 'ombord' | 'duns' | 'landat' | 'avfard' | 'sak' | 'yl' | 'kross' | 'avstigning' | 'spricker' | 'svep' | 'small' | 'sats' | 'lyfter' | 'skakar' | 'kastas' | 'kullerbytta' | 'snigelin' | 'skalduns' | 'snigelut' | 'snigelhaller' | 'skalnere' | 'undan' | 'rullar' | 'kantar' | 'stenplask' | 'stenbotten' | 'skott' | 'vaknar' | 'storstuds' | 'bro' | 'paplats' | 'vipp' | 'vippkast' | MaskinHandelse | VallHandelse | `${'skog' | 'hav' | 'fabrik' | 'fjall'}:${string}`; x: number; y: number; z: number; hund?: number; /** Vilken i ordningen, när det finns flera likadana. */ nr?: number };
+export type Handelse = { typ: 'klunk' | 'skall' | 'klibb' | 'blomma' | 'plums' | 'torrt' | 'bubbla' | 'plask' | 'knuffklar' | 'port' | 'morot' | 'godis' | 'ben' | 'skal' | 'studs' | 'groda' | 'valter' | 'brister' | 'pol' | 'grav' | 'fynd' | 'rulla' | 'ombord' | 'duns' | 'landat' | 'avfard' | 'sak' | 'yl' | 'kross' | 'avstigning' | 'spricker' | 'svep' | 'small' | 'sats' | 'lyfter' | 'skakar' | 'kastas' | 'kullerbytta' | 'snigelin' | 'skalduns' | 'snigelut' | 'snigelhaller' | 'skalnere' | 'undan' | 'rullar' | 'kantar' | 'stenplask' | 'stenbotten' | 'skott' | 'vaknar' | 'storstuds' | 'bro' | 'paplats' | 'vipp' | 'vippkast' | MaskinHandelse | VallHandelse | `${'skog' | 'hav' | 'fabrik' | 'fjall' | 'rymd'}:${string}`; x: number; y: number; z: number; hund?: number; /** Vilken i ordningen, när det finns flera likadana. */ nr?: number };
 
 /** Det som räknas som att spelarna har kommit vidare. Då dröjer det innan hjälpen kommer. */
 /** Hur djupt jättepumpan ligger i jorden, räknat i dess egen radie. Bara en tredjedel sticker upp, tills traktorn drar loss den. */
@@ -75,9 +79,6 @@ export interface Sparat {
 const { rorelse: R, steg: DT, forma: F } = INST;
 /** Luft mellan hunden och marken som Rapier behöver för att räkna stabilt. */
 const GLIPA = 0.05;
-// Alla hopp tar lika lång tid. Hundens hopphöjd ger farten uppåt och hur tungt den faller.
-const luftTid = R.hopplangd / R.fart;
-const tyngd = (hopphojd: number) => (8 * hopphojd) / luftTid ** 2;
 /** Så högt över vattnet ligger en sten eller båtens däck, räknat från marken. */
 const BATDACK = 0.25;
 const DJUP = -2.2; // så långt ner i vattnet innan bubblan kommer
@@ -150,6 +151,8 @@ export class Varld {
   /** Sekunder sedan något löstes. */
   utanFramsteg = 0;
 
+  /** Alla hopp tar lika lång tid. Hundens hopphöjd ger farten uppåt och hur tungt den faller. Banan kan göra dem högre och längre. */
+  private readonly luftTid: number;
   private varld: RAPIER.World;
   private styrning: RAPIER.KinematicCharacterController;
   private inre: { kropp: RAPIER.RigidBody; form: RAPIER.Collider; mitt: number; buffert: number; kant: number; vila: number; trygg: [number, number, number]; fastVal: boolean; upptagen: number; mal: [number, number, number] | null; ylTid: number; kvarILuft: number; tak: number; hang: number; slog: number; /** Riktningen hunden knuffar åt och en punkt mitt bakom saken. */ knuff: [number, number, number, number, number] | null; /** En sten som rullar puttar hunden framför sig. */ skjuts: [number, number]; /** Hur tungt hunden faller, under ett kast från en hoppsvamp. */ latt: number; /** Farten uppåt när gungbrädan kastade i väg hunden. Då slår den en volt på vägen. */ volt: number; /** Hoppet upp på en maskin eller ner från den: var det började, var det slutar och hur långt det är kommet. */ sprang: { fran: [number, number, number]; till: [number, number, number] | null; f: number; hojd?: number; tid?: number; varv?: number } | null }[];
@@ -184,6 +187,8 @@ export class Varld {
   }
 
   private constructor(readonly typer: readonly [HundTyp, HundTyp], readonly bana: Bana, sparat: Sparat | null) {
+    this.luftTid = (R.hopplangd / R.fart) * (bana.tyngd?.tid ?? 1);
+    if (bana.tyngd) this.typer = [0, 1].map((i) => ({ ...typer[i], hopphojd: typer[i].hopphojd * bana.tyngd!.hojd })) as [HundTyp, HundTyp];
     const v = (this.varld = new RAPIER.World({ x: 0, y: 0, z: 0 }));
     v.timestep = DT;
     const lada = (x: number, y: number, z: number, a: number, b: number, c: number) => ({ form: v.createCollider(RAPIER.ColliderDesc.cuboid(a, b, c).setTranslation(x, y, z)) });
@@ -317,6 +322,9 @@ export class Varld {
     v.step();
   }
 
+  private tyngd(hopphojd: number) {
+    return (8 * hopphojd) / this.luftTid ** 2;
+  }
   /** Hunden med en viss förmåga. Banorna frågar efter förmåga, aldrig efter namn. */
   med(formaga: 'skall' | 'klibb'): 0 | 1 {
     return this.typer[0].formaga === formaga ? 0 : 1;
@@ -599,10 +607,10 @@ export class Varld {
     const nara = hojd(0.4);
     if (nara !== null && nara > h.y - 0.5) return null; // marken fortsätter
     const nerstigning = nara !== null && nara > -0.5;
-    for (let d = 0.6; d <= 3.3; d += 0.1) {
+    for (let d = 0.6; d <= 3.3 * (this.bana.tyngd?.tid ?? 1); d += 0.1) {
       const y = hojd(d);
       if (y === null || y < -0.5 || y > topp || (nerstigning && y < h.y - 0.4)) continue;
-      const kvar = (luftTid / 2) * (1 + Math.sqrt(Math.max(0, 1 - (y - h.y) / hopphojd)));
+      const kvar = (this.luftTid / 2) * (1 + Math.sqrt(Math.max(0, 1 - (y - h.y) / hopphojd)));
       const inat = hojd(d + 0.45);
       const mal = inat !== null && Math.abs(inat - y) < 0.3 ? d + 0.45 : d + 0.15;
       if (mal > R.fart * 1.1 * kvar) continue;
@@ -642,7 +650,7 @@ export class Varld {
   }
 
   private flytta(h: HundLage, i: number, s: Styrning) {
-    const q = this.inre[i], annan = this.hundar[i ? 0 : 1], g = tyngd(this.typer[i].hopphojd) * q.latt;
+    const q = this.inre[i], annan = this.hundar[i ? 0 : 1], g = this.tyngd(this.typer[i].hopphojd) * q.latt * (this.egna.latt?.(h, i as 0 | 1, s) ?? 1);
     this.formaga(h, i, s);
     const fore = h.fast;
     h.fast = h.hallerFormaga && h.paMarken && this.typer[i].formaga === 'klibb' ? this.fastbart(h) : '';
@@ -715,7 +723,7 @@ export class Varld {
     q.kant = h.paMarken ? R.kantTid : q.kant - DT;
     q.buffert = hopp > 0 ? R.hoppBuffert : q.buffert - DT;
     if (q.buffert > 0 && q.kant > 0 && !h.fast) {
-      h.vy = (4 * this.typer[i].hopphojd) / luftTid;
+      h.vy = (4 * this.typer[i].hopphojd) / this.luftTid;
       h.antalHopp++;
       q.tak = h.y + this.typer[i].hopphojd + 0.02;
       h.paMarken = false;
@@ -1074,7 +1082,7 @@ export class Varld {
   }
   private kasta(i: number, q: VippLage) {
     const h = this.hundar[i], inre = this.inre[i], { kast } = INST.vipp;
-    h.vy = inre.volt = Math.sqrt(2 * tyngd(this.typer[i].hopphojd) * LATT * kast);
+    h.vy = inre.volt = Math.sqrt(2 * this.tyngd(this.typer[i].hopphojd) * LATT * kast);
     Object.assign(h, { paMarken: false, fast: '' });
     // Från änden bredvid tornet landar hunden alltid på toppen. Från den andra styr man själv.
     Object.assign(inre, { tak: Infinity, latt: LATT, mal: -q.mot === q.v.sida ? [...q.v.till] : null });
@@ -1111,7 +1119,7 @@ export class Varld {
       // Skjuter den upp under tassarna blir det ett skutt.
       this.satt(h, i, h.x, topp + 0.02, h.z);
       this.inre[i].tak = Infinity;
-      if (topp - forr > 0.6) (h.vy = Math.sqrt(2 * tyngd(this.typer[i].hopphojd) * 1.1)), (h.paMarken = false);
+      if (topp - forr > 0.6) (h.vy = Math.sqrt(2 * this.tyngd(this.typer[i].hopphojd) * 1.1)), (h.paMarken = false);
     });
     if (till >= 1) this.hand(q.m.hur === 'grav' ? 'skott' : 'morot', q.m.x, q.m.topp, q.m.z);
   }
@@ -1440,13 +1448,13 @@ export class Varld {
         return;
       }
       this.avslojat[n] = Math.max(0, this.avslojat[n] - DT);
-      if (this.godis.has(n) || (g.dold && !this.avslojat[n]) || (g.under && !this.tung(g.under).klar) || !this.finns('godis', n)) return;
+      if (this.godis.has(n) || g.egen || (g.dold && !this.avslojat[n]) || (g.under && !this.tung(g.under).klar) || !this.finns('godis', n)) return;
       if (g.plog ? !skar || Math.hypot(skar[0] - g.x, skar[1] - g.z) > 1.3 : !nara(g.x, g.y, g.z, 1.15)) return;
       this.godis.add(n);
       this.hand('godis', g.x, g.y, g.z);
     });
     this.bana.ben.forEach((g, n) => {
-      if (this.ben.has(n) || (g.under && !this.tung(g.under).klar) || (g.i && !this.blomma(g.i).haller) || !this.finns('ben', n)) return;
+      if (this.ben.has(n) || g.egen || (g.under && !this.tung(g.under).klar) || (g.i && !this.blomma(g.i).haller) || !this.finns('ben', n)) return;
       if (g.med === 'plog' ? !plog?.plojerUpp(g.x, g.z) : g.med === 'skopa' ? !skopa || Math.hypot(skopa.nos()[0] - g.x, skopa.nos()[1] - g.z) > 2 : !nara(g.x, g.y, g.z, 1.25)) return;
       this.ben.add(n);
       this.hand('ben', g.x, g.y, g.z);
@@ -1466,7 +1474,7 @@ export class Varld {
           const hogt = s.hopp && this.vakna.has(n);
           this.inre[i].tak = Infinity;
           this.inre[i].latt = s.hopp ? LATT : 1;
-          h.vy = Math.sqrt(2 * tyngd(this.typer[i].hopphojd) * (s.hopp ? LATT * s.hopp[hogt ? 1 : 0] : bada ? 6 : 3));
+          h.vy = Math.sqrt(2 * this.tyngd(this.typer[i].hopphojd) * (s.hopp ? LATT * s.hopp[hogt ? 1 : 0] : bada ? 6 : 3));
           h.paMarken = false;
           this.hand(hogt ? 'storstuds' : 'studs', h.x, h.y, h.z, i);
         }
@@ -1481,8 +1489,8 @@ export class Varld {
         this.inre.forEach((q) => (q.ylTid = -99));
       }
       if (this.sakHittad && !this.klar && this.inre.every((q) => nu - q.ylTid < INST.samtidigt)) {
-        this.klar = true;
-        this.hand('yl', sak.x, (sak.y ?? 0) + 1, sak.z);
+        if (this.egna.yl?.() === false) this.inre.forEach((q) => (q.ylTid = -99));
+        else (this.klar = true), this.hand('yl', sak.x, (sak.y ?? 0) + 1, sak.z);
       }
     }
     const m = this.moment(), nr = m ? this.bana.moment.indexOf(m) : -2;

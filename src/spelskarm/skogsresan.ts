@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Karaktar } from '../karaktarer';
 import type { Varld } from '../regler/varld';
 import { notform } from './ankomst';
-import { angsblomma, boll, BRUS, farga, glsl, ihop, malat, malatMaterial, pa, sak, slump, stra, tiden, utanSkugga } from './former';
+import { angsblomma, boll, BRUS, farga, glsl, ihop, malat, malatMaterial, pa, sak, slapp, slump, stra, tiden, utanSkugga } from './former';
 import { figur, Rorelse } from './hund';
 import { spela } from './inspelat';
 import { akning, blanda, blanda3, klam, mellan, mjuk, type Nyckel, type P3 } from './kameravag';
@@ -64,7 +64,7 @@ const VAGAR: [Bit[], Bit[]] = [
 /** Himlen från guld till natt: solen som sjunker bakom åsarna, moln i långa penseldrag och de första stjärnorna. */
 function himmel(u: { kv: { value: number }; sol: { value: THREE.Vector3 } }) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(180, 48, 30), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, uniforms: { ...u, tid: tiden }, vertexShader: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    side: THREE.BackSide, depthWrite: false, uniforms: { ...u, tid: tiden }, vertexShader: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}',
     fragmentShader: `${BRUS}uniform float kv,tid;uniform vec3 sol;varying vec3 vP;
 vec3 tre(vec3 a,vec3 b,vec3 c){return mix(mix(a,b,smoothstep(0.,1.,kv)),c,smoothstep(1.,2.,kv));}
 void main(){vec3 d=normalize(vP);float pensel=n3(d*vec3(5.,17.,5.))-.5,az=atan(d.x,d.z),h=d.y+pensel*.035,mot=smoothstep(-.5,.9,d.z);
@@ -92,7 +92,7 @@ gl_FragColor=vec4(f,1.);
 #include <colorspace_fragment>
 }`,
   }));
-  m.renderOrder = -2;
+  m.renderOrder = 5; // Efter allt som är tätt, så att bara det som syns målas.
   m.frustumCulled = false;
   return m;
 }
@@ -416,17 +416,18 @@ export class Skogsresan implements Resa {
     this.en('upp', UPP, () => plopp(330));
     this.en('upp2', UPP + 0.12, () => plopp(210));
     this.en('andas', NYSER - 0.6, () => [0, 0.2, 0.36].forEach((om) => ljud.snus(om)));
-    this.en('nyser', NYSER, () => (liten.ror.skall(), brus(0.2, 5200, 0.5), tonen(980, 420, 0.16, { typ: 'sawtooth', styrka: 0.09 }), tonen(700, 1500, 0.4, { typ: 'sine', styrka: 0.05, om: 0.06 })));
+    this.en('nyser', NYSER, () => (liten.ror.skall(), spela('snus', { styrka: 0.55, fart: 1.7 }), brus(0.2, 5200, 0.5), tonen(980, 420, 0.16, { typ: 'sawtooth', styrka: 0.09 }), tonen(700, 1500, 0.4, { typ: 'sine', styrka: 0.05, om: 0.06 })));
     this.en('landar', LANDAR, () => (plopp(420), tonen(180, 90, 0.12, { typ: 'sine', styrka: 0.26 })));
     this.en('voff', 4.3, () => (ljud.skall(true, 0, 0.5), liten.ror.skall()));
-    this.en('nere', NERE - 1.4, () => [196, 247, 294].forEach((h, i) => tonen(h, h, 2.2, { typ: 'sine', styrka: 0.05, om: i * 0.25, ren: true })));
+    // Kvällens sista fågel sjunger när solen går ner.
+    this.en('nere', NERE - 1.4, () => (spela('fagel', { styrka: 0.14, fart: 0.8, pan: 0.4, dovt: 2600 }), [196, 247, 294].forEach((h, i) => tonen(h, h, 2.2, { typ: 'sine', styrka: 0.05, om: i * 0.25, ren: true }))));
     this.en('vissling', VISSLAR, () => ljud.vissling(0, 1.1));
     TAPPAR.forEach((s, i) => this.en(`tapp${i}`, s + 0.5, () => ljud.steg('gras', 0.16)));
     this.en('voff2', 8.55, () => (ljud.skall(false, 0, 0.35), stor.ror.skall()));
   }
   stang() {
     this.fram?.stang();
-    this.scen.traverse((o) => o instanceof THREE.Mesh && o.geometry.dispose());
+    slapp(this.scen);
     this.rok.m.dispose();
   }
 }

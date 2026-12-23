@@ -114,9 +114,10 @@ function voff(liten: boolean, om = 0, styrka = 1) {
 }
 /** Musikens styrka mot allt annat, och skallens. */
 const MUSIK = 1.75, SKALL = 0.55, INSPELAT_SKALL = 0.95;
-/** Musiken börjar på startskärmen och spelar hela vägen. dov: den hörs inifrån huset, som genom en stängd dörr. */
+/** Musiken börjar på startskärmen och spelar hela vägen. dov: den hörs inifrån huset, som genom en stängd dörr. Ett tal är hur ljus den får vara, i Hz. */
 let musiken: { ljud: HTMLAudioElement; niva: GainNode; ton: BiquadFilterNode } | null = null;
-const lat = { styrka: 0, dov: false }, OPPEN = 19000, DOV = 520;
+const OPPEN = 19000, DOV = 520, lat: { styrka: number; dov: boolean | number } = { styrka: 0, dov: false };
+const ljusast = () => (lat.dov === true ? DOV : lat.dov || OPPEN);
 function spelaMusiken() {
   if (!ctx || (!musiken && !lat.styrka)) return;
   if (!musiken) {
@@ -124,7 +125,7 @@ function spelaMusiken() {
     a.loop = true;
     niva.gain.value = 0;
     ton.type = 'lowpass';
-    ton.frequency.value = lat.dov ? DOV : OPPEN;
+    ton.frequency.value = ljusast();
     ctx.createMediaElementSource(a).connect(ton).connect(niva).connect(ctx.destination);
     musiken = { ljud: a, niva, ton };
     stallMusiken();
@@ -134,9 +135,9 @@ function spelaMusiken() {
 function stallMusiken() {
   if (!ctx || !musiken) return;
   musiken.niva.gain.setTargetAtTime(lat.styrka * MUSIK, ctx.currentTime, 0.8);
-  musiken.ton.frequency.setTargetAtTime(lat.dov ? DOV : OPPEN, ctx.currentTime, lat.dov ? 0.25 : 0.7);
+  musiken.ton.frequency.setTargetAtTime(ljusast(), ctx.currentTime, lat.dov ? 0.25 : 0.7);
 }
-function musik(styrka: number, dov = false) {
+function musik(styrka: number, dov: boolean | number = false) {
   if (lat.styrka !== styrka || lat.dov !== dov) {
     Object.assign(lat, { styrka, dov });
     stallMusiken();
@@ -218,7 +219,10 @@ const BAKGRUND: Record<string, { namn: string; styrka: number; djur?: string; of
   tradgard: { namn: 'miljo-tradgard', styrka: 0.13, djur: 'fagel', ofta: 9, vatten: 0.16 },
   aker: { namn: 'miljo-aker', styrka: 0.15, djur: 'fagel', ofta: 13, vatten: 0.16 },
   skog: { namn: 'miljo-natt', styrka: 0.16, vatten: 0.1 },
+  fabrik: { namn: 'miljo-fabrik', styrka: 0.13 },
+  vik: { namn: 'vagor', styrka: 0.17, djur: 'mas', ofta: 5 },
   fjall: { namn: 'miljo-vind', styrka: 0.13 },
+  rymd: { namn: 'miljo-vind', styrka: 0.1 },
 };
 let platsen: (typeof BAKGRUND)[string] | undefined, djurTid = 0;
 
@@ -227,12 +231,12 @@ export const ljud = {
   /** Försöker utan tryck. Det går i webbläsare som redan litar på sidan, till exempel när man kommer tillbaka till startskärmen. */
   prova: vackLjudet,
   motor,
-  /** Fåglar, vind och annat som hör till platsen, svagt bakom musiken. Anropas i varje bild. hors är falskt i menyer och paus, och då tystnar allt som går runt. */
-  miljo: (miljo: string, hors: boolean) => {
+  /** Fåglar, vind och annat som hör till platsen, svagt bakom musiken. Anropas i varje bild. hors är falskt i menyer och paus, och då tystnar allt som går runt. plats är en annan plats än kapitlets, i scenen före det. */
+  miljo: (miljo: string, hors: boolean, plats = miljo) => {
     forbered(miljo);
     slingorna(hors ? 1 : 0);
     if (!hors) return;
-    const q = (platsen = BAKGRUND[miljo]), t = ctx?.currentTime ?? 0;
+    const q = (platsen = BAKGRUND[plats]), t = ctx?.currentTime ?? 0;
     if (!q) return;
     runt(q.namn, q.styrka, 1, 1.4);
     if (!q.djur || t < djurTid) return;

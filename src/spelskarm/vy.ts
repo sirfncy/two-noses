@@ -11,6 +11,7 @@ import type { Oppning } from './oppning';
 import { Doftspar } from './spar';
 import { underlag } from './underlag';
 import { Varldsvy } from './varldsvy';
+import { varmUpp } from './varmt';
 
 const mix = (a: number, b: number, f: number) => a + (b - a) * f;
 
@@ -46,6 +47,10 @@ export interface Resa extends Scenbild {
   readonly slut: boolean;
   /** Då tar musiken fart igen. */
   readonly kor: boolean;
+  /** Hur starkt musiken spelar innan dess. Annars 0,3. */
+  readonly musik?: number;
+  /** Platsen som hörs i bakgrunden, om det är en annan än kapitlets: en rad i `BAKGRUND` i `ljud.ts`. */
+  readonly plats?: string;
   steg(dt: number, bredd: number, hojd: number): void;
   /** Går direkt till slutet, strax före skylten, eller ända till när spelet börjar. */
   hoppa(helt?: boolean): void;
@@ -92,7 +97,10 @@ export class Vy {
     this.sol.shadow.normalBias = 0.06;
     this.scen.add(this.sol, this.sol.target);
     this.hundar = karaktarer.map((k, i) => new Hund(this.scen, k, i));
-    this.hundar.forEach((h, i) => (h.tass = (styrka) => this.regler && ljud.tass(underlag(this.regler, i, h.sank), karaktarer[i].storlek === 'liten', styrka)));
+    this.hundar.forEach((h, i) => (h.tass = (styrka) => {
+      const v = this.regler, egen = v && KAPITELVYER[v.bana.miljo]?.tass?.(v, i);
+      if (v && egen?.styrka !== 0) ljud.tass(egen?.mot ?? underlag(v, i, h.sank), karaktarer[i].storlek === 'liten', styrka * (egen?.styrka ?? 1));
+    }));
     this.spar = new Doftspar(karaktarer);
     this.scen.add(this.spar.g);
   }
@@ -118,6 +126,8 @@ export class Vy {
   }
   private gungar = 0;
   private titt = 0;
+  /** Hur högt kameran står, räknat i avståndet till hundarna. */
+  private hojd = 0.68;
   private fart = 0;
 
   /** Skylten för ett klart kapitel ligger mitt i bilden. Då lutar kameran uppåt, så att hundarna syns under den. */
@@ -150,7 +160,7 @@ export class Vy {
       Object.assign(this.sol.shadow.camera, { left: -26, right: 26, top: 24, bottom: -24, near: 1, far: 80 });
     }
     this.sol.shadow.camera.updateProjectionMatrix();
-    if (KAPITELVYER[v.bana.miljo]?.forbered) this.r.compile(this.scen, this.kam);
+    this.varma.delete(this.scen);
   }
 
   private byggYta() {
@@ -194,12 +204,25 @@ export class Vy {
       KAPITELVYER[v.bana.miljo]?.rita?.(this.varld, { scen: this.scen, kam: this.kam, sol: this.sol, luft: this.luft, hundar: this.hundar }, t, dt);
     } else this.passaYta();
     if (hall?.stangd) return this.hallen(hall);
-    this.r.render(this.scen, this.kam);
+    this.mala(this.scen, this.kam);
     if (!hall?.inne) return;
     this.r.autoClear = false;
     this.r.clearDepth();
     this.hallen(hall);
     this.r.autoClear = true;
+  }
+
+  /** Världar och scener som har ritats förut. */
+  private varma = new WeakSet<THREE.Scene>();
+  private mala(scen: THREE.Scene, kam: THREE.Camera) {
+    if (!this.varma.has(scen)) {
+      this.varma.add(scen);
+      const svalna = varmUpp(scen, kam);
+      // Två gånger, för skuggorna: ritaren vet inte hur många ljus som finns förrän efter en bild.
+      for (let i = 0; i < 2; i++) this.r.render(scen, kam);
+      svalna();
+    }
+    this.r.render(scen, kam);
   }
 
   /** En berättad scen. Materialen delas med trädgården, så dess ljus och dimma gäller bara medan den ritas. */
@@ -213,7 +236,7 @@ export class Vy {
       dimma.nara.value = fog.near;
       dimma.langt.value = fog.far;
     }
-    this.r.render(o.scen, o.kam);
+    this.mala(o.scen, o.kam);
     kvall.morkt.value = kvall.dorr.value = ladan.value.w = 0;
     dimma.farg.value.copy(forr.farg);
     dimma.nara.value = forr.nara;
@@ -263,13 +286,14 @@ export class Vy {
     const egen = KAPITELVYER[v.bana.miljo]?.kamera?.(v);
     if (egen) (mal.x = egen.x ?? mal.x), (mal.y = egen.y ?? mal.y), (mal.z = egen.z ?? mal.z), (bort = egen.bort ?? bort);
     this.titt += ((krocken ? 2.6 : egen?.titt ?? 0) - this.titt) * Math.min(1, dt * 2.4);
+    this.hojd += ((egen?.hojd ?? 0.68) - this.hojd) * (this.nyss ? 1 : Math.min(1, dt * 2.4));
     const avst = (12.5 + bort + Math.max(0, isar - 6) * 0.75) * smal, f = this.nyss ? 1 : Math.min(1, dt * (maskin ? 2.6 : 4));
     this.nyss = false;
     this.mitt.lerp(mal, f);
     this.avst += (avst - this.avst) * f * 0.7 + (f === 1 ? (avst - this.avst) * 0.3 : 0);
     const { x, y, z } = this.mitt, a = this.avst;
     this.kam.aspect = innerWidth / innerHeight;
-    this.kam.position.set(x * 0.85, y + a * (0.68 - luft * 0.42), z + a);
+    this.kam.position.set(x * 0.85, y + a * (this.hojd - luft * 0.42), z + a);
     if (this.glid < 1) {
       this.glid = Math.min(1, this.glid + dt / 2.4);
       const g = 1 - this.glid, nara = g * g * (3 - 2 * g);

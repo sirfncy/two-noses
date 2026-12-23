@@ -77,7 +77,7 @@ export const skogsvyn: Kapitelvy = {
     lovhogarna(vy, pensel);
     igelkotten(vy);
     const ugglan = jatteugglan(vy, ljus, pensel);
-    ravinen(vy, ljus);
+    ravinen(vy, ljus, ugglan.nu);
     himlen(vy);
     const natten = nattljud(vy, ugglan);
     paHundarna = [palsen(vy, ljus), (_bild, t) => natten(t)];

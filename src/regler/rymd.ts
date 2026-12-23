@@ -1,0 +1,488 @@
+import { INST } from '../installningar';
+import { Doften, type Doftdata } from './doften';
+import { Ljusstenar, type Ljusstendata } from './ljussten';
+import { Planet, type Planetdata } from './planet';
+import { klam, mjuk, mot, vrid, type H, type P3 } from './rymdtal';
+import { Skallbro, type Brodata } from './skallbro';
+import { Stjarnan, type Stjarndata } from './stjarnan';
+import { Stjarnsvans, type Svansdata } from './stjarnsvans';
+import { STILLA, type Styrning } from './styrning';
+import { Svavsten, type Stendata } from './svavsten';
+import { Tefat, type Tefatdata } from './tefat';
+import type { Byggare, Egna, Tillagg } from './tillagg';
+import type { HundLage, Varld } from './varld';
+
+/**
+ * Reglerna som bara månen har: att singla ner och bäras upp igen, blåset ur månvarelsernas hål och skallet som syns som en ring av ljus.
+ * Stenarna som svävar, svansen av stjärnstoff, bron av skall, planeten, stjärnan och doften av hemma har egna filer. Den här håller ihop dem.
+ */
+const { rymd: I, steg: DT } = INST;
+/** En lykta med ett litet sovande stjärnbarn. vand är åt vilket håll det tittar: då måste ljuset komma därifrån. */
+export interface Lyktdata { id: string; x: number; y: number; z: number; r: number; vand?: number }
+export interface Rymddata {
+  stenar: Stendata[];
+  lyktor: Lyktdata[];
+  svansar: Svansdata[];
+  bro: Brodata;
+  planet: Planetdata;
+  tefat: Tefatdata;
+  stjarna: Stjarndata;
+  ljusstenar: Ljusstendata;
+  doft: Doftdata;
+  /** Hålet som det blåser ur när en månvarelse dyker ner i sitt. */
+  blas: { varelse: number; x: number; z: number; r: number; topp: number };
+  ost: { x: number; z: number; r: number };
+  boll: { x: number; z: number; yta: [x0: number, x1: number, z0: number, z1: number] };
+  varelser: [x: number, z: number][];
+  /** Runda saker som skallet studsar mot och hundarna går runt: raketen och kullarna. */
+  runda: [x: number, z: number, r: number][];
+  /** Svävande öar där man är trygg, som mitt på marken. */
+  oar: [x: number, topp: number, z: number, r: number][];
+  /** Guldbenet som hänger under en ballong: numret på benet, stenen och hur långt under den det hänger. */
+  hangben: { nr: number; sten: string; ner: number };
+}
+
+/** En ring av ljus som svävar iväg åt det håll Echo tittar. */
+export interface Skallring { nr: number; x: number; y: number; z: number; d: P3; t: number; studs: number; /** Glider längs kraterns vägg, medurs eller moturs. */ langs: number; /** Tonar bort i förtid. */ slut: boolean; /** Den senaste saken den studsade mot. */ sist: string }
+/** Hunden singlar ner i en krater, landar mjukt och bärs upp av en virvel. */
+export interface Virvel { t: number; fran: P3; ner: [number, number]; till: P3 }
+
+export class Rymd implements Tillagg {
+  readonly stenar: Svavsten[];
+  readonly svansar: Stjarnsvans[];
+  readonly ringar: Skallring[] = [];
+  /** Lyktorna som har vaknat. */
+  readonly vakna = new Set<string>();
+  readonly virvel: [Virvel | null, Virvel | null] = [null, null];
+  /** Simmar med tassarna i luften just nu. */
+  readonly simmar: [boolean, boolean] = [false, false];
+  readonly bro: Skallbro;
+  readonly planet: Planet;
+  readonly tefat: Tefat;
+  readonly stjarnan: Stjarnan;
+  readonly ljusstenar: Ljusstenar;
+  readonly doften: Doften;
+  /** Osten: hur många tuggor var och en har tagit. */
+  readonly ost = { bett: [0, 0] as [number, number], klar: false };
+  readonly boll: { x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number };
+  /** Månvarelserna: sekunder kvar som de gömmer sig. */
+  readonly radda: number[];
+  /** Sekunder kvar som det blåser ur hålet, och hundarna som bärs av det. */
+  blaser = 0;
+  readonly bars: [boolean, boolean] = [false, false];
+  readonly echo: H;
+  readonly kada: H;
+  /** Antal steg sedan start, så att bilden kan räkna ut mellanlägena. */
+  antal = 0;
+  private simkvar: [number, number] = [0, 0];
+  private trygg: [P3, P3] = [[0, 0, 0], [0, 0, 0]];
+  private ringNr = 0;
+
+  constructor(readonly v: Varld, readonly bygg: Byggare, readonly d: Rymddata) {
+    this.echo = v.med('skall');
+    this.kada = v.med('klibb');
+    this.stenar = d.stenar.map((s) => { const h = s.hiss ?? s.r; return new Svavsten(s, bygg.rund(s.x, Svavsten.hojd(s) + h, s.z, s.r, h * 2, !s.ballong)); });
+    this.svansar = d.svansar.map((s) => new Stjarnsvans(s));
+    for (const l of d.lyktor) if (bygg.lost(l.id)) this.vakna.add(l.id);
+    for (const q of this.stenar) if (q.s.bort && this.vakna.has(q.s.bort.lykta)) q.undan(true);
+    for (const q of this.svansar) if (bygg.lost(q.s.id)) (q.klar = true), (q.nu = q.s.stopp.length - 1), (q.hall = -1);
+    this.bro = new Skallbro(this, d.bro);
+    this.planet = new Planet(this, d.planet);
+    this.tefat = new Tefat(this, d.tefat);
+    this.stjarnan = new Stjarnan(this, d.stjarna);
+    this.ljusstenar = new Ljusstenar(this, d.ljusstenar);
+    this.doften = new Doften(this, d.doft);
+    this.boll = { x: d.boll.x, y: 0.5, z: d.boll.z, vx: 0, vy: 0, vz: 0, r: 0.5 };
+    this.radda = d.varelser.map(() => 0);
+  }
+  sten(id: string) {
+    return this.stenar.find((q) => q.s.id === id)!;
+  }
+  svans(id: string) {
+    return this.svansar.find((q) => q.s.id === id)!;
+  }
+  /** Går den att använda? Svansen kommer fram när dess lykta har vaknat. */
+  framme(q: Stjarnsvans) {
+    return !q.s.lykta || this.vakna.has(q.s.lykta);
+  }
+  losta() {
+    return [...this.vakna, ...this.svansar.filter((q) => q.klar && !q.s.extra).map((q) => q.s.id), ...(this.bro.lage === 'klar' ? [this.bro.d.id] : []), ...this.planet.losta(), ...this.tefat.losta(), ...this.stjarnan.losta(), ...this.ljusstenar.losta()];
+  }
+
+  // ---------- Hundarna ----------
+  styr(h: HundLage, i: H, s: Styrning) {
+    if (h.lutar !== undefined && !this.planet.pa[i] && !h.ombord) h.lutar = h.over = undefined;
+    if (this.virvel[i]) return this.singla(h, i), true;
+    if (this.bars[i]) return this.blas(h, i, s), true;
+    const svans = this.svansar.find((q) => q.s.id === h.ombord);
+    if (svans) return svans.styr(this.v, h, i, s, this.bygg.hand), true;
+    if (this.bro.styr(h) || this.planet.styr(h, i, s) || this.tefat.styr(h, i, s) || this.stjarnan.styr(h, i, s) || this.doften.styr(h, i, s)) return true;
+    if (h.fast && this.stenar.some((q) => q.s.id === h.fast)) return this.dra(h, i, s), true;
+    if (h.paMarken) {
+      const hiss = this.stenar.find((q) => Math.abs(q.vy) > 0.03 && q.under(h));
+      if (hiss && !s.hopp) return this.aker(h, i, s, hiss), true;
+      if (h.y > -0.1) this.minns(h, i);
+    } else if (h.y < I.fall.fran && this.djupt(h.x, h.z)) this.borjaSingla(h, i);
+    return !!this.virvel[i];
+  }
+  /** Den senaste trygga platsen, en bit in från kanten. Dit bärs den som har singlat ner. */
+  private minns(h: HundLage, i: H) {
+    const b = this.v.bana.block.find((q) => q.typ === 'mark' && Math.abs(h.y - q.topp) < 0.3 && Math.abs(h.x - q.x) < q.b / 2 - 0.5 && Math.abs(h.z - q.z) < q.d / 2 - 0.8);
+    const o = this.d.oar.find(([x, topp, z, r]) => Math.abs(h.y - topp) < 0.6 && Math.hypot(h.x - x, h.z - z) < r - 0.5);
+    if (b) this.trygg[i] = [h.x, b.topp, h.z];
+    else if (o) this.trygg[i] = [h.x, o[1], h.z];
+  }
+  private djupt(x: number, z: number) {
+    const y = this.bygg.golv(x, 0.5, z);
+    return y === null || y < -2;
+  }
+  private borjaSingla(h: HundLage, i: H) {
+    const sakta = (v: number) => klam(v, -7, 7) * I.fall.ner * 0.35, till: [number, number] = [h.x + sakta(h.vx), h.z + sakta(h.vz)];
+    this.virvel[i] = { t: 0, fran: [h.x, h.y, h.z], ner: this.djupt(...till) ? till : [h.x, h.z], till: this.trygg[i] };
+    Object.assign(h, { fast: '', knuffar: false, paMarken: false });
+    this.bygg.hand('rymd:singlar', h.x, h.y, h.z, i);
+  }
+  private singla(h: HundLage, i: H) {
+    const q = this.virvel[i]!, F = I.fall, fore = q.t, forr = h.y;
+    q.t += DT;
+    const f = q.t / F.ner, upp = (q.t - F.ner - F.vila) / F.upp;
+    if (f < 1) {
+      const s = 1 - (1 - f) * (1 - f);
+      Object.assign(h, { x: q.fran[0] + (q.ner[0] - q.fran[0]) * s, z: q.fran[2] + (q.ner[1] - q.fran[2]) * s, y: q.fran[1] + (-F.djup - q.fran[1]) * mjuk(f * 0.92 + 0.08) });
+    } else if (upp < 1) {
+      if (fore < F.ner) this.bygg.hand('rymd:stoft', h.x, -F.djup, h.z, i);
+      if (upp > 0 && fore - F.ner - F.vila <= 0) this.bygg.hand('rymd:virvel', h.x, -F.djup, h.z, i);
+      const s = mjuk(upp), y = mjuk(Math.min(1, upp * 1.35));
+      Object.assign(h, { x: q.ner[0] + (q.till[0] - q.ner[0]) * s, z: q.ner[1] + (q.till[2] - q.ner[1]) * s, y: -F.djup + (q.till[1] + F.djup) * y + Math.sin(klam(upp, 0, 1) * Math.PI) * 0.9 });
+    } else {
+      this.virvel[i] = null;
+      Object.assign(h, { x: q.till[0], y: q.till[1], z: q.till[2], paMarken: true, vx: 0, vy: 0, vz: 0 });
+      return this.bygg.hand('rymd:uppe', h.x, h.y, h.z, i);
+    }
+    Object.assign(h, { vx: 0, vz: 0, vy: ((h.y - forr) / DT) * 0.6, paMarken: false });
+  }
+  latt(h: HundLage, i: H, s: Styrning) {
+    if (h.paMarken) this.simkvar[i] = I.sim.tid;
+    const nu = !!s.hallerHopp && !this.v.auto[i] && !h.paMarken && h.vy < I.sim.fran && this.simkvar[i] > 0;
+    if (nu) this.simkvar[i] -= DT;
+    this.simmar[i] = nu;
+    return nu ? I.sim.latt : 1;
+  }
+  /** Går i egen fart, och aldrig ut över en kant. */
+  private ga(h: HundLage, i: H, mx: number, mz: number) {
+    const f = Math.min(1, DT * 12), r = this.v.typer[i].kropp.radie;
+    h.vx += (mx - h.vx) * f;
+    h.vz += (mz - h.vz) * f;
+    const fram = Math.hypot(h.vx, h.vz) || 1, kant = this.bygg.golv(h.x + (h.vx / fram) * r, h.y + 0.4, h.z + (h.vz / fram) * r);
+    if (kant === null || kant < h.y - 0.6) h.vx = h.vz = 0;
+    const m = this.bygg.glid(i, h.vx * DT, 0, h.vz * DT);
+    (h.x += m.x), (h.z += m.z), (h.y += m.y);
+    h.paMarken = true;
+  }
+  /** Kåda går med stenen på släp. Står han stilla vänder han rumpan mot den. */
+  private dra(h: HundLage, i: H, s: Styrning) {
+    const q = this.sten(h.fast);
+    this.bygg.knapp(i, s);
+    if (!h.hallerFormaga) {
+      h.fast = '';
+      return this.bygg.slapp(i);
+    }
+    const l = Math.hypot(s.x, s.z), k = l > 1 ? 1 / l : 1, dx = h.x - q.x, dz = h.z - q.z, d = Math.hypot(dx, dz) || 1;
+    let mx = s.x * k * I.sten.fart, mz = s.z * k * I.sten.fart;
+    // En ballong går inte att dra med sig, och svansen räcker inte hur långt som helst.
+    const langst = q.s.ballong ? 4.5 : INST.forma.radie - 0.3, ut = (mx * dx + mz * dz) / d;
+    if (d > langst && ut > 0) (mx -= (dx / d) * ut), (mz -= (dz / d) * ut);
+    this.ga(h, i, mx, mz);
+    // Stenen som glider på plats knuffar honom mjukt åt sidan i stället för att gå igenom honom.
+    const trangt = q.s.ballong ? 0 : q.s.r + this.v.typer[i].kropp.radie + 0.12 - Math.hypot(h.x - q.x, h.z - q.z);
+    if (trangt > 0) {
+      const p = this.bygg.glid(i, (dx / d) * Math.min(trangt, 6 * DT), 0, (dz / d) * Math.min(trangt, 6 * DT));
+      (h.x += p.x), (h.z += p.z);
+    }
+    h.vinkel += vrid(h.vinkel, l > 0.15 ? Math.atan2(s.x, s.z) : Math.atan2(dx, dz)) * Math.min(1, DT * 10);
+  }
+  /** Ovanpå en sten som stiger eller sjunker. Den bär hunden med sig. */
+  private aker(h: HundLage, i: H, s: Styrning, q: Svavsten) {
+    this.bygg.knapp(i, s);
+    const l = Math.max(1, Math.hypot(s.x, s.z)), x = h.x + (s.x / l) * 4 * DT, z = h.z + (s.z / l) * 4 * DT;
+    // Av går det bara när man är uppe eller nere.
+    const kan = Math.hypot(x - q.x, z - q.z) < q.s.r - 0.1;
+    Object.assign(h, { x: kan ? x : h.x, z: kan ? z : h.z, y: q.topp, vx: kan ? (s.x / l) * 4 : 0, vz: kan ? (s.z / l) * 4 : 0, vy: 0, paMarken: true });
+    if (l > 0.2 && Math.hypot(s.x, s.z) > 0.15) h.vinkel += vrid(h.vinkel, Math.atan2(s.x, s.z)) * Math.min(1, DT * 12);
+  }
+
+  // ---------- Månvarelserna och blåset ----------
+  private skram(n: number, nara: boolean) {
+    const [x, z] = this.d.varelser[n], { blas } = this.d;
+    if (this.radda[n] > 0) return;
+    this.radda[n] = I.hyss.dyker;
+    this.bygg.hand('rymd:dyker', x, 0.4, z, undefined, n);
+    // Den som blir riktigt skrämd dyker så djupt att det pyser ur hålet bredvid.
+    if (n === blas.varelse && nara) (this.blaser = I.blas.tid), this.bygg.hand('rymd:blas', blas.x, 0.2, blas.z);
+  }
+  private blaset() {
+    const { x, z, r, topp } = this.d.blas;
+    if (this.blaser <= 0) return;
+    this.blaser -= DT;
+    this.v.hundar.forEach((h, n) => {
+      const i = n as H;
+      if (this.bars[i] || h.ombord || h.fast || Math.hypot(h.x - x, h.z - z) > r || h.y > topp) return;
+      this.bars[i] = true;
+      Object.assign(h, { paMarken: false, vy: 0, knuffar: false });
+      this.bygg.hand('rymd:lyfts', h.x, h.y, h.z, i);
+    });
+  }
+  /** Mitt i blåset: upp som en fjäder, och fri så fort man är över kanten. */
+  private blas(h: HundLage, i: H, s: Styrning) {
+    const { x, z, r, topp } = this.d.blas, upp = topp + 1.3 - h.y;
+    h.vy += (klam(upp * 5, 0, I.blas.fart) - h.vy) * Math.min(1, DT * 9);
+    const over = h.y > topp + 0.15, l = Math.max(1, Math.hypot(s.x, s.z)), mx = (s.x / l) * (over ? 7 : 3), mz = (s.z / l) * (over ? 7 : 3), f = Math.min(1, DT * 8);
+    h.vx += (mx + (over ? 0 : (x - h.x) * 3) - h.vx) * f;
+    h.vz += (mz + (over ? 0 : (z - h.z) * 3) - h.vz) * f;
+    const m = this.bygg.glid(i, h.vx * DT, h.vy * DT, h.vz * DT);
+    (h.x += m.x), (h.y += m.y), (h.z += m.z);
+    h.paMarken = false;
+    if (Math.hypot(s.x, s.z) > 0.15) h.vinkel += vrid(h.vinkel, Math.atan2(s.x, s.z)) * Math.min(1, DT * 10);
+    if (upp < 0.12 || Math.hypot(h.x - x, h.z - z) > r + 0.9 || (this.blaser <= 0 && h.vy < 0.6)) (this.bars[i] = false), (h.vy = Math.min(h.vy, 1.5));
+  }
+
+  // ---------- Handlingsknappen ----------
+  handling(h: HundLage, i: H) {
+    const egen = this.planet.handling(h, i) ?? this.tefat.handling(h, i) ?? this.stjarnan.handling(h, i) ?? this.doften.handling(h, i);
+    if (egen) return { typ: 'egen' as const, id: egen };
+    for (const q of this.svansar) {
+      const [x, y, z] = q.plats(i);
+      if (this.framme(q) && q.f < 0 && !q.tag[i] && Math.abs(h.y - y) < 0.7 && Math.hypot(h.x - x, h.z - z) < 1.5) return { typ: 'egen' as const, id: q.s.id };
+    }
+    const { x, z, r } = this.d.ost;
+    if (!this.ost.klar && this.ost.bett[i] < I.hyss.ost && h.y < 0.6 && Math.hypot(h.x - x, h.z - z) < r + 1) return { typ: 'egen' as const, id: 'osten' };
+    return null;
+  }
+  gor(h: HundLage, i: H, id: string) {
+    const svans = this.svansar.find((q) => q.s.id === id);
+    if (svans) {
+      svans.ta(h, i);
+      return this.bygg.hand('rymd:tar', h.x, h.y + 0.8, h.z, i);
+    }
+    if (id === 'osten') {
+      const { x, z } = this.d.ost;
+      this.ost.bett[i]++;
+      h.vinkel = Math.atan2(x - h.x, z - h.z);
+      h.antalGrav++;
+      this.bygg.hand('rymd:nafs', x, 0.8, z, i, this.ost.bett[0] + this.ost.bett[1]);
+      if (this.ost.bett.every((n) => n >= I.hyss.ost)) (this.ost.klar = true), this.bygg.hand('rymd:manskara', x, 1.4, z);
+      return;
+    }
+    this.planet.gor(h, i, id) || this.tefat.gor(h, i, id) || this.stjarnan.gor(h, i, id) || this.doften.gor(h, i, id);
+  }
+  grepp() {
+    return [...this.stenar.filter((q) => this.gar(q)).map((q) => ({ id: q.s.id, x: q.x, z: q.z, r: q.s.r * 0.6 })), ...this.bro.grepp()];
+  }
+  /** Går stenen att ta tag i? De i kratern väntar på sin tur. */
+  gar(q: Svavsten) {
+    return !q.fardig && (q.s.nar === undefined || (this.stjarnan.vaken === q.s.nar && this.stjarnan.redo));
+  }
+
+  // ---------- Skallet som syns ----------
+  formaga(h: HundLage, i: H, vad: 'skall' | 'klibb') {
+    if (vad !== 'skall' || this.planet.pa[i]) return;
+    this.ringar.push(this.nyRing(h));
+    this.bygg.hand('rymd:ring', h.x + Math.sin(h.vinkel) * 0.6, h.y + I.ring.hojd, h.z + Math.cos(h.vinkel) * 0.6, i);
+    this.d.varelser.forEach(([x, z], k) => Math.hypot(x - h.x, z - h.z) < INST.forma.radie && this.skram(k, true));
+    if (h.ombord === this.tefat.d.id) this.tefat.skall();
+  }
+  /** En ring rakt fram från hunden. Siktar man nästan rätt hjälper den till med det sista. */
+  nyRing(h: HundLage): Skallring {
+    const y = h.y + I.ring.hojd, mal = this.siktmal(h).map((p) => ({ p, v: Math.abs(vrid(h.vinkel, Math.atan2(p[0] - h.x, p[2] - h.z))) })).filter((q) => q.v < I.ring.sikta).sort((a, b) => a.v - b.v)[0];
+    const d: P3 = mal ? mot([h.x, y, h.z], mal.p) : [Math.sin(h.vinkel), 0, Math.cos(h.vinkel)];
+    return { nr: this.ringNr++, x: h.x + d[0] * 0.55, y: y + d[1] * 0.55, z: h.z + d[2] * 0.55, d, t: 0, studs: 0, langs: 0, slut: false, sist: '' };
+  }
+  /** Vägen som ett skall skulle ta just nu, för prickarna som visar den. */
+  spa(h: HundLage): P3[] {
+    const nr = this.ringNr, q = this.nyRing(h), ut: P3[] = [];
+    this.ringNr = nr;
+    for (let n = 0; n < 330 && !q.slut && q.t < I.ring.tid; n++) {
+      this.flyttaRing(q, false);
+      if (n % 5 === 4) ut.push([q.x, q.y, q.z]);
+    }
+    return ut;
+  }
+  /** Det som skallet gärna träffar, sett från hunden. */
+  private siktmal(h: HundLage): P3[] {
+    const ut = [...this.stjarnan.siktmal(h)], kada = this.v.hundar[this.kada];
+    for (const l of this.d.lyktor) if (!this.vakna.has(l.id) && l.vand === undefined && Math.abs(l.y - h.y) < 3 && Math.hypot(l.x - h.x, l.z - h.z) < 12) ut.push([l.x, l.y, l.z]);
+    for (const q of this.stenar) if (q.s.nar === undefined && q.s.mot && q.halls && Math.hypot(q.x - h.x, q.z - h.z) < 14) ut.push([q.x, q.y, q.z]);
+    if (this.bro.beredd && Math.hypot(kada.x - h.x, kada.z - h.z) < 12) ut.push([kada.x, h.y + I.ring.hojd, kada.z]);
+    return ut;
+  }
+  /** Ett steg för en ring. Samma väg räknas ut i förväg för prickarna. Då är `pa` falskt, och inget händer på riktigt. */
+  flyttaRing(q: Skallring, pa: boolean) {
+    const R = I.ring;
+    q.t += DT;
+    if (this.stjarnan.langsVaggen(q, pa)) return;
+    (q.x += q.d[0] * R.fart * DT), (q.y += q.d[1] * R.fart * DT), (q.z += q.d[2] * R.fart * DT);
+    if (q.slut || this.bro.fanga(q, pa)) return;
+    for (const l of this.d.lyktor)
+      if (Math.abs(q.y - l.y) < 1.6 && Math.hypot(q.x - l.x, q.z - l.z) < l.r + R.r && q.sist !== l.id) {
+        // Ett stjärnbarn som tittar bort märker inget bakifrån.
+        if (this.vakna.has(l.id) || (l.vand !== undefined && Math.abs(vrid(l.vand, Math.atan2(-q.d[0], -q.d[2]))) > 0.6)) {
+          this.studsa(q, l.x, l.z, l.id, pa);
+          return;
+        }
+        q.slut = true;
+        if (pa) this.vack(l);
+        return;
+      }
+    for (const s of this.stenar) {
+      if (q.sist === s.s.id || Math.abs(q.y - s.y) > (s.s.hiss ?? s.s.r) + R.r || Math.hypot(q.x - s.x, q.z - s.z) > s.s.r + R.r * 0.6 || q.d[0] * (s.x - q.x) + q.d[2] * (s.z - q.z) < 0) continue;
+      this.studsa(q, s.x, s.z, s.s.id, pa);
+      if (s.stilla && s.s.mot) (q.d = mot([q.x, q.y, q.z], s.s.mot)), (q.t = Math.min(q.t, R.tid * 0.25));
+      else if (pa && !s.s.fjadrar && !s.s.gungar && !s.s.ballong) (s.vx -= q.d[0] * 1.6), (s.vz -= q.d[2] * 1.6);
+      if (pa) s.stot = 0.5;
+      return;
+    }
+    for (const [x, z, r] of this.d.runda)
+      if (Math.hypot(q.x - x, q.z - z) < r + R.r * 0.5 && q.sist !== `${x}`) return this.studsa(q, x, z, `${x}`, pa);
+    // En klippa tvärs över vägen stoppar den.
+    if (pa && q.t > 0.05 && (this.bygg.golv(q.x, q.y + 4, q.z) ?? -9) > q.y + 0.6 && this.v.bana.block.some((b) => b.typ === 'mark' && b.topp > q.y && Math.abs(q.z - b.z) < b.d / 2)) return void (q.slut = true);
+    this.stjarnan.traffar(q, pa);
+  }
+  private vack(l: Lyktdata) {
+    this.vakna.add(l.id);
+    this.bygg.hand('rymd:lykta', l.x, l.y, l.z);
+    this.bygg.framsteg();
+    // Spegeln som behövdes glider hem igen, och den som skymde glider undan.
+    for (const q of this.stenar) if ((q.s.nar === undefined && q.s.mot && q.halls) || q.s.bort?.lykta === l.id) {
+      q.undan();
+      if (q.halls) (this.v.hundar[this.kada].fast = ''), this.bygg.slapp(this.kada);
+    }
+  }
+  /** Mot något runt: ut igen åt andra hållet, som ljus mot en kula. */
+  studsa(q: Skallring, x: number, z: number, id: string, pa: boolean) {
+    const nx = q.x - x, nz = q.z - z, l = Math.hypot(nx, nz) || 1, k = (2 * (q.d[0] * nx + q.d[2] * nz)) / (l * l);
+    if (k < 0) q.d = [q.d[0] - k * nx, 0, q.d[2] - k * nz];
+    const s = Math.hypot(...q.d) || 1;
+    q.d = [q.d[0] / s, q.d[1] / s, q.d[2] / s];
+    q.sist = id;
+    q.studs++;
+    if (pa) this.bygg.hand('rymd:studs', q.x, q.y, q.z, undefined, q.studs);
+  }
+
+  steg(styr: readonly [Styrning, Styrning]) {
+    const { hand, framsteg } = this.bygg;
+    this.antal++;
+    this.blaset();
+    for (const q of this.stenar) q.steg(this.v, this.kada, q.s.nar === undefined ? null : this.stjarnan.inne);
+    for (const q of this.svansar) q.steg(this.v, hand, framsteg);
+    for (const q of this.ringar) this.flyttaRing(q, true);
+    for (const q of this.ringar) if (q.slut) q.t = Math.max(q.t, I.ring.tid);
+    for (let n = this.ringar.length; n--; ) if (this.ringar[n].t > I.ring.tid + I.ring.bort) this.ringar.splice(n, 1);
+    this.bro.steg();
+    this.planet.steg(styr);
+    this.tefat.steg(styr);
+    this.stjarnan.steg(styr);
+    this.ljusstenar.steg();
+    this.doften.steg(styr);
+    this.bollen();
+    this.taHangben();
+    this.radda.forEach((_, n) => {
+      this.radda[n] = Math.max(0, this.radda[n] - DT);
+      const [x, z] = this.d.varelser[n];
+      if (this.ringar.some((q) => Math.hypot(q.x - x, q.z - z) < 1.3) || this.v.hundar.some((h) => h.y < 1.5 && Math.hypot(h.x - x, h.z - z) < 1.1)) this.skram(n, false);
+    });
+  }
+  private bollen() {
+    const b = this.boll, [x0, x1, z0, z1] = this.d.boll.yta;
+    this.v.hundar.forEach((h, i) => {
+      const dx = b.x - h.x, dz = b.z - h.z, l = Math.hypot(dx, dz) || 1;
+      if (l > b.r + this.v.typer[i].kropp.radie + 0.12 || b.y - b.r > h.y + this.v.typer[i].kropp.hojd || h.ombord) return;
+      const f = Math.max(2.5, Math.hypot(h.vx, h.vz) * 0.95);
+      Object.assign(b, { vx: (dx / l) * f, vz: (dz / l) * f, vy: 3.2 });
+      this.bygg.hand('rymd:boll', b.x, b.y, b.z, i);
+    });
+    for (const q of this.ringar) if (Math.hypot(q.x - b.x, q.z - b.z) < b.r + 0.5 && q.sist !== 'bollen' && !q.slut) (b.vx = q.d[0] * 5), (b.vz = q.d[2] * 5), (b.vy = 3.6), (q.sist = 'bollen');
+    b.vy -= I.hyss.boll * DT;
+    (b.x += b.vx * DT), (b.y += b.vy * DT), (b.z += b.vz * DT);
+    if (b.y < b.r) {
+      b.y = b.r;
+      if (b.vy < -0.7) this.bygg.hand('rymd:bollduns', b.x, 0, b.z);
+      b.vy = b.vy < -0.7 ? -b.vy * 0.72 : 0;
+      (b.vx *= 0.985), (b.vz *= 0.985);
+    }
+    if (b.x < x0 || b.x > x1) (b.vx = -b.vx * 0.8), (b.x = klam(b.x, x0, x1));
+    if (b.z < z0 || b.z > z1) (b.vz = -b.vz * 0.8), (b.z = klam(b.z, z0, z1));
+  }
+  /** Var guldbenet under ballongen hänger just nu. */
+  hangbenet(): P3 {
+    const { sten, ner } = this.d.hangben, q = this.sten(sten);
+    return [q.x, q.y - q.s.r - ner, q.z];
+  }
+  private taHangben() {
+    const { nr } = this.d.hangben, [x, y, z] = this.hangbenet();
+    if (this.v.ben.has(nr) || !this.v.hundar.some((h) => Math.hypot(h.x - x, h.z - z) < 1.25 && Math.abs(h.y + 0.6 - y) < 1.25)) return;
+    this.v.ben.add(nr);
+    this.bygg.hand('ben', x, y, z);
+  }
+
+  yl() {
+    return this.doften.yl();
+  }
+  runt(): [number, number, number][] {
+    return [...this.d.runda, ...this.stenar.filter((q) => !q.s.ballong && !q.halls).map((q): [number, number, number] => [q.x, q.z, q.s.r]), ...this.stjarnan.runt()];
+  }
+
+  // ---------- Datorns hund ----------
+  kompis(i: H, s: Styrning, ledare: boolean, tarExtra: boolean): Styrning | null {
+    const h = this.v.hundar[i], van = i ? 0 : 1;
+    if (this.virvel[i] || h.ombord === this.bro.d.id) return i === this.kada ? { ...s, hallerFormaga: true } : s;
+    if (this.bars[i]) return { ...s, z: -1 };
+    const svans = this.svansar.find((q) => q.s.id === h.ombord);
+    if (svans) {
+      // Den hoppar strax efter vännen. Är den ledare börjar den själv när båda håller i.
+      const { hoppade, tag } = svans, lange = i === this.echo ? 0.6 : 1;
+      if (svans.f < 0 && hoppade[i] > 1 && ((hoppade[van] > 0.12 && hoppade[van] < 0.8) || (ledare && Math.min(...tag) > lange))) return { ...s, hopp: 1 };
+      return s;
+    }
+    const egen = this.planet.kompis(i, s, ledare, tarExtra) ?? this.tefat.kompis(i, s) ?? this.ljusstenar.kompis(i, s, ledare) ?? this.stjarnan.kompis(i, s, ledare) ?? this.doften.kompis(i, s, ledare);
+    if (egen) return egen;
+    const q = h.fast ? this.stenar.find((n) => n.s.id === h.fast) : undefined;
+    if (q) return this.slapa(h, q, s);
+    const ben = this.hangbenet();
+    if (i === this.echo && h.paMarken && !this.v.ben.has(this.d.hangben.nr) && this.sten(this.d.hangben.sten).halls && ben[1] < 4.1 && Math.hypot(ben[0] - h.x, ben[2] - h.z) < 0.7) return { ...s, hopp: 1 };
+    const mal = i === this.echo && h.paMarken ? this.skallmal(h) : null;
+    return mal && this.skallMot(h, s, mal);
+  }
+  /** Det datorns Echo ska skälla på, när vägen dit är fri. */
+  private skallmal(h: HundLage): P3 | null {
+    const l = this.d.lyktor.find((q) => q.vand === undefined && !this.vakna.has(q.id) && Math.abs(q.y - h.y) < 3 && Math.hypot(q.x - h.x, q.z - h.z) < 11), kada = this.v.hundar[this.kada];
+    if (l && this.fri(h, [l.x, 0, l.z])) return [l.x, l.y, l.z];
+    const q = this.stenar.find((n) => n.s.nar === undefined && n.s.mot && n.stilla && Math.hypot(n.x - h.x, n.z - h.z) < 10.5);
+    if (q) return [q.x, q.y, q.z];
+    return this.bro.beredd && h.z > kada.z + 2.5 && Math.hypot(kada.x - h.x, kada.z - h.z) < 8 ? [kada.x, 1, kada.z] : null;
+  }
+  /** Vänd dig mot en punkt och skäll när den förra ringen är borta. */
+  skallMot(h: HundLage, s: Styrning, [x, , z]: P3): Styrning {
+    const v = Math.atan2(x - h.x, z - h.z);
+    if (Math.abs(vrid(h.vinkel, v)) > 0.3) return { ...s, x: Math.sin(v) * 0.22, z: Math.cos(v) * 0.22 };
+    return { ...s, formaga: this.ringar.some((q) => !q.slut) ? 0 : 1 };
+  }
+  /** Är det fritt mellan hunden och en punkt, eller hänger en sten i vägen? */
+  fri(h: HundLage, [x, , z]: P3) {
+    const dx = x - h.x, dz = z - h.z, l2 = dx * dx + dz * dz || 1;
+    return this.stenar.every((q) => { const f = klam(((q.x - h.x) * dx + (q.z - h.z) * dz) / l2, 0, 1); return Math.abs(q.y - h.y - I.ring.hojd) > 1.6 || Math.hypot(h.x + dx * f - q.x, h.z + dz * f - q.z) > q.s.r + I.ring.r + 0.12; });
+  }
+  /** Datorn drar stenen dit den ska och står sedan still och håller i. */
+  private slapa(h: HundLage, q: Svavsten, s: Styrning): Styrning {
+    const ut = { ...s, hallerFormaga: true }, echo = this.v.hundar[this.echo];
+    if (!this.gar(q) || (q.s.fjadrar && this.vakna.size > 0) || (q.s.id === this.d.hangben.sten && this.v.ben.has(this.d.hangben.nr))) return { ...STILLA };
+    // Hissen släpper han när vännen står på den, eller redan är uppe.
+    if (q.s.hiss && (q.under(echo) || (echo.paMarken && echo.y > 2))) return { ...STILLA };
+    const mal = q.s.ballong || q.sitter ? null : q.s.sta;
+    if (!mal) return ut;
+    const dx = mal[0] - h.x, dz = mal[1] - h.z, d = Math.hypot(dx, dz);
+    if (d < 0.25) return ut;
+    const f = Math.min(1, 0.3 + d / 1.5);
+    return { ...ut, x: (dx / d) * f, z: (dz / d) * f };
+  }
+}
+export const rymden = (d: Rymddata, pussel: Egna['pussel']): Egna => ({ skapa: (v, bygg) => new Rymd(v, bygg, d), pussel });

@@ -1,5 +1,5 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
-import type { Block } from './bana';
+import type { Block, Mal } from './bana';
 import type { Styrning } from './styrning';
 import type { Handelse, Handling, HundLage, Varld } from './varld';
 
@@ -29,8 +29,14 @@ export interface Tillagg {
   fotfaste?(h: HundLage, i: 0 | 1): number;
   /** Det som är löst just nu. Det sparas vid nästa skål. */
   losta?(): string[];
+  /** Nästa ställe på vägen till ett mål dit det inte går att gå rakt, som över en bro eller uppför en trappa. null: gå rakt. Datorns hund och tassarna på marken läser samma svar. */
+  vag?(i: 0 | 1, mal: { x: number; z: number }): Mal | null;
   /** Vad datorns hund trycker på medan kapitlet flyttar den. null: som vanligt, mot momentets mål. */
   kompis?(i: 0 | 1, s: Styrning, ledare: boolean, tarExtra: boolean): Styrning | null;
+  /** Hur tungt hunden faller i det här steget: 1 är som vanligt, och mindre än så är att sväva. */
+  latt?(h: HundLage, i: 0 | 1, s: Styrning): number;
+  /** Hundarna ylade ihop vid den hittade saken. Falskt när kapitlet inte är slut än. */
+  yl?(): boolean;
 }
 /** Banans egna regler, och vilka pussel de har. z säger vilka som är lösta när man börjar vid en skål. */
 export interface Egna {

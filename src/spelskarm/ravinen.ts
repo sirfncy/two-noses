@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { kant } from '../regler/bana';
-import { iSkogen } from '../regler/skogen';
+import { iSkogen, mjukt } from '../regler/skogen';
 import { BRUS, dimma, farga, glsl, hud, malatMaterial, markkontur, slump, tiden, utanSkugga, sak, vattenmaterial } from './former';
 import { lovtuva } from './skog';
 import type { P3 } from './skogsform';
@@ -9,6 +9,7 @@ import { gryning, HAVSON, onsMark, STAMMARNA, UGGLEON } from './skogsmark';
 import { HAVSYTA } from './skogshimmel';
 import { bakom, dimlatt } from './skogskamera';
 import { svampform } from './svampar';
+import type { Ugglan } from './uggla';
 import type { Varldsvy } from './varldsvy';
 
 /** Ravinen som ugglan flyger över: klipporna med lysande hyllor, floden långt där nere, dimman och alla trädkronorna. */
@@ -67,7 +68,7 @@ gl_FragColor=vec4(mix(mix(${glsl('#8fdbe4')},df,.35),${glsl('#ffc9b4')},gry*.8),
 }`,
 });
 
-export function ravinen(vy: Varldsvy, ljus: Sken) {
+export function ravinen(vy: Varldsvy, ljus: Sken, vingar: Ugglan['nu']) {
   // Öarna: vid bäcken en vanlig strand, och mot ravinen och havet berg.
   onsMark(vy, { kanten: UGGLEON.kanten, strander: [UGGLEON.strander[0]] });
   onsMark(vy, { kanten: HAVSON.kanten, strander: [] });
@@ -84,13 +85,23 @@ export function ravinen(vy: Varldsvy, ljus: Sken) {
   const FARG = ['#ffffff', '#e2f4ea', '#c9e6e4', '#b4d9d6'].map((f) => new THREE.Color(f)), kronor: Plats[] = [], langtUt: Plats[] = [], krona = (till: Plats[], x: number, y: number, z: number, r: number, n: number) => till.push({ x, y, z, s: r, vrid: slump(n, 5) * 6, hojd: 0.72 + slump(n, 6) * 0.2, farg: FARG[n % 4], vaken: 0 });
   let n = 0;
   // En krona på varje stam, och skogen fortsätter långt ut åt sidorna.
-  for (const q of STAMMARNA) if (q.z < -272) krona(kronor, q.x + Math.sign(q.x) * 0.6, 12.6 + slump(n, 2) * 1.6 - (q.z < -424 ? 1.2 : 0), q.z, 2.5 + q.r * 0.9 + slump(n, 4) * 1.1, n++);
+  for (const { z, krona: q } of STAMMARNA) if (q) krona(kronor, q.x, q.y, z, q.r, n++);
   for (const [z0, z1] of [[-284, -329], [-408, -434]]) for (let z = z0; z > z1; z -= 7.5) for (const s of [-1, 1]) for (let rad = 0; rad < 8; rad++) { const k = n++; krona(langtUt, s * (33 + rad * 9.5 + slump(k, 1) * 5), 11 + slump(k, 2) * 3, z - slump(k, 3) * 6, 5.4 + slump(k, 4) * 2.2, k); }
   const nere: Plats[] = [];
   for (let i = 0; i < 190; i++) {
     const k = n++, x = (slump(k, 1) - 0.5) * 2 * 100, z = -338 - slump(k, 2) * 60, d = Math.abs(z - floden(x));
     if (d > 9.5) nere.push({ x, y: -10.5 + Math.min(7, (d - 9) * 0.36) + slump(k, 3) * 2.4, z, s: 3.8 + slump(k, 4) * 2.8, vrid: k, hojd: 0.72 + slump(k, 6) * 0.2, farg: FARG[k % 4], vaken: 0 });
   }
+  // Stammen vid havet står för sig själv på banan.
+  for (const q of vy.v.bana.runda) if (q.typ === 'bok' && q.z < -405) krona(kronor, q.x + 0.4, 12.6, q.z, 3.3, n++);
+  const platsen = kronor.map(({ x, z }) => [x, z]);
+  /** Vinddraget från vingarna trycker undan kronorna när hon lyfter och landar. */
+  const blas = (x: number, z: number, styrka: number) => kronor.forEach((q, i) => {
+    const [kx, kz] = platsen[i], dx = kx - x, dz = kz - z, d = Math.hypot(dx, dz) || 1, k = (styrka * mjukt(Math.max(0, Math.min(1, (26 - d) / 10))) * (0.5 + 0.28 * Math.sin(vingar.fas - d * 0.2))) / d;
+    q.x = kx + dx * k;
+    q.z = kz + dz * k;
+  });
+
   const vit = ['#ffffff', '#ffffff', '#ffffff'], hur = { material: lovverket, linje: jamnkontur(0.0032) }, [kron, sidor] = [kronor, langtUt].map((q, i) => new Klunga(vy, lovtuva(1, 3, vit, 1, 3 - i), q, 0, hur)), dal = new Klunga(vy, lovtuva(1, 7, vit, 1, 2), nere, 0, hur);
 
   // Svampar på hyllorna, två och två, som lyktor längs klipporna.
@@ -106,6 +117,7 @@ export function ravinen(vy: Varldsvy, ljus: Sken) {
     // Djupet syns först när dimman lättar.
     grupp.visible = uppe || z < -400;
     for (const k of [kron, sidor, dal, hylla]) k.g.visible = false;
+    blas(u.x, u.z, vingar.slag * (u.lage === 'hemma' ? Math.max(0, 1 - u.t / 3) : 1));
     if (uppe || z < -245) kron.rita(z, {}, uppe ? 130 : 46, uppe ? bak : 16);
     // Skenen tänds med svamparna. Annars sticker de upp som halvmånar över kanten när man går i skogen.
     for (const k of skenen) k.styrka = u.lage === 'flyger' ? 0.75 * Math.max(0, Math.min(1, (u.t - 2) / 1.5)) : 0;

@@ -7,7 +7,7 @@ import { himlen, himmel, molnhav } from './fjallhimmel';
 import { type Ljus, mellanljus, NATT, sattLjus, SKYMNING } from './fjalljus';
 import { isklang, klart, pomf, skenklang } from './fjallljud';
 import { molntussar } from './fjallmoln';
-import { ror, sak, slump, tiden, utanSkugga } from './former';
+import { ror, sak, slapp, slump, tiden, utanSkugga } from './former';
 import { figur, Rorelse } from './hund';
 import { runt, spela } from './inspelat';
 import { akning, blanda, blanda3, klam, mellan, mjuk, type Nyckel, type P3 } from './kameravag';
@@ -97,7 +97,7 @@ export class Linbaneresan implements Resa {
   private noter = [0, 1, 2].map(() => utanSkugga(notform()));
   private gjort = new Set<string>();
   /** Hundarnas platser i korgen just nu, för repet. */
-  private plats: Plats[] = [{ x: 0, y: G, z: 0, vinkel: 0 }, { x: 0, y: G, z: 0, vinkel: 0 }];
+  private platser: Plats[] = [{ x: 0, y: G, z: 0, vinkel: 0 }, { x: 0, y: G, z: 0, vinkel: 0 }];
   private forrFart = 0;
   private fram: Linbaneankomst | null = null;
 
@@ -272,7 +272,7 @@ export class Linbaneresan implements Resa {
       // Kinden plattas ut mot rutan när de slungas dit.
       const platt = mjuk(t, FAST - 0.06, FAST + 0.05) * (1 - mjuk(t, BILD.sken, BILD.sken + 0.4));
       f.huvud.scale.set(1 + platt * 0.1, 1 - platt * 0.03, 1 - platt * 0.16);
-      this.plats[i] = { x: f.g.position.x, y: f.g.position.y, z: f.g.position.z, vinkel: d.vinkel };
+      this.platser[i] = { x: f.g.position.x, y: f.g.position.y, z: f.g.position.z, vinkel: d.vinkel };
     });
     // Andedräkten på rutan, i takt med att de andas.
     const [e, k] = this.hundar, vidRutan = (a: number) => mjuk(t, a, a + 0.8) * (1 - mjuk(t, RYCK - 0.2, RYCK + 0.6)), igen = mjuk(t, FAST + 0.02, FAST + 0.5);
@@ -306,7 +306,7 @@ export class Linbaneresan implements Resa {
     const hanger = nystan.ring([KROKEN[0] - drar * 0.03, KROKEN[1] - drar * 0.05, KROKEN[2] + 0.1], { r: 0.25, slut: ande });
     if (t < RYCK + 0.3) return nystan.satt(hanger);
     // Så långt repet är hoplindat. Sista varvet drar det åt så att det sitter.
-    const f = mjuk(t, SNURR, FAST), los = 1 - mjuk(t, SNURR + 0.1, FAST), lag = nystan.runt(this.plats, { varv: 1.15 + 2.05 * f, vidd: 0.17 * los, ner: 0.3 * los, rum: (y) => vidd(klam(y, G, 1.2), GONDOL.r - 0.09) - 0.1, fas: -VARV * 2 * P * f + VARV * 2 * P * mjuk(t, SNURR, FAST - 0.05) + P });
+    const f = mjuk(t, SNURR, FAST), los = 1 - mjuk(t, SNURR + 0.1, FAST), lag = nystan.runt(this.platser, { varv: 1.15 + 2.05 * f, vidd: 0.17 * los, ner: 0.3 * los, rum: (y) => vidd(klam(y, G, 1.2), GONDOL.r - 0.09) - 0.1, fas: -VARV * 2 * P * f + VARV * 2 * P * mjuk(t, SNURR, FAST - 0.05) + P });
     nystan.satt(hanger, lag, mjuk(t, RYCK + 0.3, NER + 0.22), 0.5, 0.12);
   }
 
@@ -383,6 +383,6 @@ export class Linbaneresan implements Resa {
     imma.forEach((q) => q.set(0, 0, 0, 0));
     himmel.utslag.value.set(0, 9);
     himmel.dolj.value = 0;
-    this.scen.traverse((o) => o instanceof THREE.Mesh && o.geometry.dispose());
+    slapp(this.scen);
   }
 }

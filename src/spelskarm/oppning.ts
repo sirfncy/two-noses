@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Karaktar } from '../karaktarer';
-import { boll, cyl, ihop, lada, pa, piller, ring, sak } from './former';
+import { boll, cyl, ihop, lada, pa, piller, ring, sak, slapp } from './former';
 import { figur, Rorelse } from './hund';
 import { ljud } from './ljud';
 import { barn, husse, matte, type Person } from './manniskor';
@@ -302,6 +302,6 @@ export class Oppning {
     if (this.sving.v > 0.3) this.en('ut', AKER[0] + 0.3 + EFTER, ljud.lucka);
   }
   stang() {
-    this.scen.traverse((o) => o instanceof THREE.Mesh && o.geometry.dispose());
+    slapp(this.scen);
   }
 }
