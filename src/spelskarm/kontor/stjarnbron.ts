@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Karaktar } from '../../karaktarer';
 import type { Varld } from '../../regler/varld';
 import { notform } from '../ankomst';
-import { tiden, utanSkugga } from '../former';
+import { slapp, tiden, utanSkugga } from '../former';
 import { figur, Rorelse } from '../hund';
 import { runt, spela } from '../inspelat';
 import { skenet } from '../rymdform';
@@ -152,7 +152,8 @@ export class Stjarnbron implements Resa {
     solhornet(null);
     this.fram?.stang();
     this.stjarnor.stang();
-    this.scen.traverse((o) => o instanceof THREE.Mesh && o.geometry.dispose());
+    this.scen.traverse((o) => o instanceof THREE.Points && o.geometry.dispose());
+    slapp(this.scen);
   }
 
   steg(dt: number, bredd: number, hojd: number) {

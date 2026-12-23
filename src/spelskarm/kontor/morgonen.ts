@@ -3,6 +3,7 @@ import type { Karaktar } from '../../karaktarer/typ';
 import { blanda, klam, mellan, mjuk } from '../kameravag';
 import { ljud } from '../ljud';
 import { Oppning } from '../oppning';
+import { iEtt } from './dockor';
 import { P } from './form';
 import { Dis, MORGONLJUS } from './overgang';
 import { ENSAMLJUD, MORGONLJUD, spelaMellan } from './slutljud';
@@ -46,13 +47,16 @@ export class Morgonen {
   readonly o: Oppning;
   readonly dis = new Dis();
   private strimma: THREE.Mesh;
+  private familjen: THREE.Object3D;
   private gjort = new Set<string>();
   private readonly ensamljud = ENSAMLJUD(VILA);
   constructor(karaktarer: readonly [Karaktar, Karaktar]) {
     this.o = new Oppning(karaktarer);
     this.o.t = FRAN;
-    // Bilen utanför syns aldrig genom dörren här, och det allra minsta behöver ingen skugga.
-    for (const p of [this.o.husse, this.o.matte, this.o.barn]) p.g.traverse((m) => { if (!(m instanceof THREE.Mesh) || !m.castShadow) return; m.geometry.computeBoundingSphere(); if (m.geometry.boundingSphere!.radius < 0.2) m.castShadow = false; });
+    // Familjen ritas ihop i ett enda anrop, precis som i kramkalaset.
+    this.o.scen.updateMatrixWorld(true);
+    this.familjen = iEtt([this.o.husse.g, this.o.matte.g, this.o.barn.g], 0.03, (m, n) => (n > 30000 ? 0.022 : n > 9000 ? 0.014 : 0) / m.getWorldScale(new THREE.Vector3()).x);
+    this.o.scen.add(this.familjen);
     // Dagsljuset under luckan, som en strimma över golvet.
     const g = new THREE.PlaneGeometry(1, 1, 1, 8).rotateX(-P / 2), q = g.attributes.position;
     for (let i = 0; i < q.count; i++) { const f = q.getZ(i) + 0.5; q.setXYZ(i, q.getX(i) * (1.6 + 1.1 * f), 0.075, -3.8 + f * 4.1); }
@@ -84,7 +88,7 @@ export class Morgonen {
     this.strimma.visible = vind > 0;
     s.langd.value = klam(max(0, lucka) * 3.4);
     s.styrka.value = 0.42 * mjuk(lucka, 0.01, 0.14);
-    o.husse.g.visible = o.matte.g.visible = o.barn.g.visible = false;
+    this.familjen.visible = false;
     const lagen = [echos(v), kadas(v)];
     o.hundar.forEach(({ f, ror }, i) => {
       const p = lagen[i], vv = lagen[i ? 0 : 1], nara = i ? mjuk(v, 1.6, 2.2) : mjuk(v, VILA.ser, VILA.ser + 0.35), slumrar = mjuk(v, ...VILA.huvud);

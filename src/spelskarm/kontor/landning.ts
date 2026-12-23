@@ -4,7 +4,7 @@ import type { HundLage, Varld } from '../../regler/varld';
 import type { Bilden } from '../kapitelvy';
 import { akning, blanda, blanda3, klam, mjuk, type Nyckel } from '../kameravag';
 import { runt, spela } from '../inspelat';
-import { dimma } from '../former';
+import { dimma, slapp } from '../former';
 import { ljud, tonen } from '../ljud';
 import { Langsvans } from '../svans';
 import type { Varldsvy } from '../varldsvy';
@@ -105,7 +105,7 @@ export class Landning implements Framkomst, Filmen {
     this.v.hundar.forEach((h, i) => Object.assign(h, this.start[i]));
     this.staden.stang();
     this.stjarnor.stang();
-    for (const o of [this.kassen, this.duva.g, this.svans.g, this.sloja.m]) o.removeFromParent();
+    for (const o of [this.kassen, this.duva.g, this.svans.g, this.sloja.m]) (o.removeFromParent(), slapp(o));
     if (this.sol && this.skugga) {
       const { normalBias, ...ruta } = this.skugga;
       this.sol.shadow.normalBias = normalBias;
