@@ -15,6 +15,7 @@ import { maneterna } from './maneter';
 import { Sandmoln } from './sandmoln';
 import { ankaret } from './skoldpadda';
 import { musselporten } from './musselport';
+import { Parlband } from './parlband';
 import { jattemusslan, snackorna } from './snackor';
 import { strommen } from './strom';
 import { ballongfisken } from './ballongvy';
@@ -38,7 +39,7 @@ import { paraplyet, Ytan } from './ytan';
 
 /** En scen som spelas i kapitlets egen värld. Den får sista ordet om bilden. */
 export interface Havsscen { rita(bild: Bilden, hav: Hav, dt: number): void }
-export interface Hav { ringar: Simring[]; brus: Havsbrus; bubblor: Bubblor; moln: Sandmoln; slang: Slangvy | null; fard: Fard | null; ytan: Ytan | null; djupet: { visible: boolean } | null; oga: THREE.Vector3; havet: { visa(v: boolean): void }; scen: Havsscen | null }
+export interface Hav { ringar: Simring[]; brus: Havsbrus; bubblor: Bubblor; moln: Sandmoln; slang: Slangvy | null; parlor: Parlband; fard: Fard | null; ytan: Ytan | null; djupet: { visible: boolean } | null; oga: THREE.Vector3; havet: { visa(v: boolean): void }; scen: Havsscen | null }
 const alla = new WeakMap<Varldsvy, Hav>();
 /** Allt som rör sig i kapitlets bild, för scenen som leder dit. */
 export const havsbild = (vy: Varldsvy) => alla.get(vy);
@@ -80,7 +81,8 @@ export const havsvy: Kapitelvy = {
     vy.uppdatera.push((_, dt) => moln.steg(dt));
     korken(vy, hav, bubblor, moln);
     ankaret(vy, hav, bubblor, moln);
-    snackorna(vy, hav, bubblor);
+    const parlor = new Parlband(hav, snackorna(vy, hav, bubblor, moln), bubblor);
+    vy.rot.add(parlor.g);
     musselporten(vy, hav, bubblor, moln);
     const jatte = jattemusslan(vy, hav, bubblor, moln);
     maneterna(vy, hav, bubblor, DRIVER);
@@ -107,7 +109,7 @@ export const havsvy: Kapitelvy = {
     bat.position.set(-6.8, YTAN, BANK.z0 + 3.4);
     bat.rotation.order = 'YXZ';
     bat.rotation.y = 0.38;
-    alla.set(vy, { ringar: [], brus: new Havsbrus(), bubblor, moln, slang: null, fard, ytan: hav.ubat ? new Ytan(vy, hav, bat) : null, djupet: hav.ubat ? djupet(vy) : null, oga, havet: ljus, scen: null });
+    alla.set(vy, { ringar: [], brus: new Havsbrus(), bubblor, moln, slang: null, parlor, fard, ytan: hav.ubat ? new Ytan(vy, hav, bat) : null, djupet: hav.ubat ? djupet(vy) : null, oga, havet: ljus, scen: null });
   },
   block: () => true,
   // Sand sprätter som sand, och paraplyet är orange.
@@ -159,6 +161,7 @@ export const havsvy: Kapitelvy = {
     q.fard?.rita(kam, hundar, q.slang, t, dt);
     sol.shadow.intensity = 1 - 0.62 * (q.fard?.snitt ?? 0);
     q.slang.rita(hav.simning, t, dt);
+    q.parlor.rita(q.slang, q.fard, t, dt);
     q.bubblor.rita(dt);
     q.ytan?.rita(bild, t, dt);
     const uppe = !!q.ytan?.ovan;

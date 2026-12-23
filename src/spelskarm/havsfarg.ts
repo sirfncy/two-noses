@@ -8,6 +8,12 @@ type G = THREE.BufferGeometry;
 export const LJUSNAT = `float nat(vec3 q){vec2 p=q.xz+q.y*.35;float a=n3(vec3(p*.42+vec2(tid*.16,tid*.07),tid*.12)),b=n3(vec3(p*.5-vec2(tid*.09,-tid*.13)+7.,tid*.14+4.));
 float r=1.-abs(a*2.-1.),s=1.-abs(b*2.-1.),k=max(pow(r,7.),pow(s,7.))*.55+pow(r*s,3.)*.9;return clamp(k,0.,1.4);}
 `;
+/** Ljuset från pärlorna som hundarna bär: var det är, och hur starkt. Det är ett enda ljus för alla tre, och det lyser upp allt målat runt om. */
+export const parlljus = { parl: { value: new THREE.Vector4(0, -99, 0, 0) } };
+/** Pärlornas sken på en punkt i världen, och mörkret nere i ravinen, som skenet lyser upp. */
+const SKENET = `uniform float djupt;uniform vec4 parl;float parlsken(vec3 q){float d=max(0.,1.-length(q-parl.xyz)/7.5);return parl.w*d*sqrt(d);}
+vec3 idjupet(float p){return mix(vec3(1.),vec3(.4,.52,.8),djupt*(1.-min(1.,p*1.5)))+vec3(1.,.74,.68)*p*(.42+.5*djupt);}
+`;
 /** Vattnet runt bilden. under är 1 under ytan och 0 ovanför, och djupt är hur mörkt och blått det är: 0 i lagunen och 1 nere i ravinen. */
 export const vattnet = { under: { value: 1 }, djupt: { value: 0 } };
 /** Ubåtens lampa: var ljuset kommer ifrån, riktningen och styrkan. sken är det mjuka ljuset runt båten, och morker hur mörkt det är i vraket. */
@@ -30,11 +36,11 @@ function mjuktMaterial(...a: Parameters<typeof malatMaterial>) {
 }
 /** Allt målat under vattnet: som vanligt, men med ljusnätet ovanpå. */
 export const havsmaterial = (namn: string, extra: string, huvud = '', egna: Record<string, { value: unknown }> = {}, horn: [string, string] = ['', '']) => mjuktMaterial(namn, extra, {
-  huvud: `uniform float under;varying vec3 vVarld;${LJUSNAT}${huvud}\n`, uniformer: { under: vattnet.under, ...egna },
+  huvud: `uniform float under;varying vec3 vVarld;${LJUSNAT}${SKENET}${huvud}\n`, uniformer: { under: vattnet.under, djupt: vattnet.djupt, ...parlljus, ...egna },
   horn: [`varying vec3 vVarld;\n${horn[0]}\n`, `vec4 hv=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nhv=instanceMatrix*hv;\n#endif\nvVarld=(modelMatrix*hv).xyz;${horn[1]}`],
 });
-/** Ljusnätet, som sista rad i ett eget material. */
-export const LJUS = 'diffuseColor.rgb*=mix(1.,.94+.4*nat(vVarld),under);';
+/** Ljusnätet, mörkret och pärlornas sken, som sista rad i ett eget material. */
+export const LJUS = 'diffuseColor.rgb*=mix(vec3(1.),(.94+.4*nat(vVarld)*(1.-.6*djupt))*idjupet(parlsken(vVarld)),under);';
 export const havsfarg = havsmaterial('hav', LJUS);
 /**
  * Sanden: breda penseldrag i varmt guld, en ljusare väg i mitten som viker av lite hit och dit, och låga åsar efter dyningen.
@@ -147,4 +153,4 @@ sand=mix(sand,${glsl('#5fa39a')},smoothstep(12.5,24.,abs(vQ.x)+(n3(vQ*.3)-.5)*5.
 float ner=smoothstep(-.3,-9.,vQ.y+n3(vQ*.6)*2.4);
 sand=mix(sand,${glsl('#2f7f9c')},smoothstep(-.1,-2.6,vQ.y+n3(vQ*.8)*1.6-.8)*.8);
 sand=mix(sand,${glsl('#0f3f66')},ner);
-diffuseColor.rgb=sand*vColor.rgb*mix(1.,.88+.44*nat(vQ)*(1.-ner),under)*mix(vec3(1.),vec3(.5,.66,.8),morker);`, { huvud: 'uniform float under,morker;' + LJUSNAT + SANDEN, uniformer: { under: vattnet.under, morker: lampljus.morker } });
+diffuseColor.rgb=sand*vColor.rgb*mix(vec3(1.),(.88+.44*nat(vQ)*(1.-ner)*(1.-.6*djupt))*idjupet(parlsken(vQ)),under)*mix(vec3(1.),vec3(.5,.66,.8),morker);`, { huvud: 'uniform float under,morker;' + LJUSNAT + SKENET + SANDEN, uniformer: { under: vattnet.under, djupt: vattnet.djupt, ...parlljus, morker: lampljus.morker } });

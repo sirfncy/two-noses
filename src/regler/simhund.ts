@@ -71,11 +71,18 @@ export class Simhund {
 
   /** Vill vännen åt sitt håll, men slangen är spänd för att den här vill åt ett annat? Då ger den sig, annars drar de åt var sitt håll i all evighet. */
   private gerSig() {
+    // Hos den kittliga ska de dra åt var sitt håll.
+    if (this.kittlar) return void (this.kamp = this.med = 0);
     const { hav: { v, simning: s }, i } = this, j = i ? 0 : 1, van = v.hundar[j], fran = s.krok ?? v.hundar[i], [x, z] = s.sim[j].vill, dx = van.x - fran.x, dz = van.z - fran.z, vill = Math.hypot(x, z);
     const drar = s.spand > 0.97 && vill > 0.4 && x * dx + z * dz > 0.3 * Math.hypot(dx, dz) && Math.hypot(van.vx, van.vz) < H.fart * vill * 0.35;
     this.kamp = drar ? this.kamp + DT : Math.max(0, this.kamp - DT);
     if (this.kamp > (H.kompis.gerSig * s.haller(j)) / H.glidAv) (this.kamp = 0), (this.med = H.kompis.foljer), (this.pagar = ''), (this.vantat = 0);
     return (this.med -= DT) > 0;
+  }
+  /** Ligger slangen under hakan på den kittliga snäckan? */
+  private get kittlar() {
+    const { simning: { krok }, revet } = this.hav;
+    return !!krok && krok === revet.kittlig?.krok;
   }
   /** Simmar runt kroken åt det håll som lindar av slangen. */
   private lindaAv(k: Krok, s: Styrning): Styrning {
@@ -100,12 +107,20 @@ export class Simhund {
     return { x: bast[0], z: bast[1], y: s.y, nara: 0.1 };
   }
 
+  private arSnacka(m: Moment) {
+    return this.hav.revet.snackor.some((q) => q.p.id === m.id);
+  }
   private valj(ledare: boolean, tarExtra: boolean): Moment | null {
     const { hav: { v }, i } = this, van = v.hundar[i ? 0 : 1], nu = v.moment();
     for (const m of v.bana.moment) {
       if (!m.extra || m.klar(v)) continue;
       const nara = Math.hypot(van.x - (m.x ?? 0), van.z - m.z) < 5.5;
       if (ledare ? tarExtra && nu !== null && Math.abs(nu.z - m.z) < 24 && nu.z < m.z + 5 : nara) return m;
+    }
+    // Pärlorna går att ta i vilken ordning som helst. Då är det den som vännen är vid som gäller.
+    if (!ledare && nu && this.arSnacka(nu)) {
+      const langt = (m: Moment) => Math.hypot(van.x - m.x!, van.z - m.z), [m] = v.bana.moment.filter((m) => this.arSnacka(m) && !m.klar(v)).sort((a, b) => langt(a) - langt(b));
+      if (m && langt(m) < 7.5) return m;
     }
     return nu;
   }
@@ -116,7 +131,8 @@ export class Simhund {
     // Den som simmar framåt är inte på väg bort, även om platsen redan ligger bakom. Men det som är valfritt får man alltid simma ifrån.
     const bort = avst > (m.extra ? 2 : 3) && (m.extra || vill[1] > -0.2) && (vill[0] * dx + vill[1] * dz) / avst < -0.3;
     this.ovilja = bort ? this.ovilja + DT : Math.max(0, this.ovilja - DT);
-    if (this.ovilja > 0.6) (this.pagar = ''), (this.vantat = 0);
+    // Den som drar ut slangen hos den kittliga simmar inte sin väg, om den inte håller på länge.
+    if (this.ovilja > (this.kittlar ? 3 : 0.6)) (this.pagar = ''), (this.vantat = 0);
     if (this.pagar !== m.id && !bort) {
       this.vantat = avst < K.borjaNara ? this.vantat + DT * (m.direkt ? 99 : 1) : 0;
       if (this.vantat > H.kompis.borjaEfter) (this.pagar = m.id), (this.vantat = 0);

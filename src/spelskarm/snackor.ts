@@ -2,20 +2,22 @@ import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
 import type { Havet } from '../regler/havet';
 import type { Bubblor } from './bubblor';
+import { Kittlig, Rymling, Tung } from '../regler/snackorna';
 import { boll, farga, glsl, hud, ihop, pa, sak } from './former';
 import { Flock, ihav } from './havsfarg';
 import type { Sandmoln } from './sandmoln';
-import { ogat } from './musselport';
 import { PARLOR } from './parlfarg';
+import { kudden, skalhalva } from './skalform';
+import { kittligen, rymlingen } from './snackfigurer';
 import { Krokmarken } from './vagvisare';
 import type { Varldsvy } from './varldsvy';
 
-type G = THREE.BufferGeometry;
 type P3 = [number, number, number];
 const P = Math.PI, { sin, cos } = Math;
-const klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mjuk = (v: number) => { const q = klam(v); return q * q * (3 - 2 * q); };
+/** Var en snäcka har sin mun, i världen. Svaret är hur öppen den är. */
+export type Munnen = (ut: THREE.Vector3) => number;
 /** Ett sken som alltid är vänt mot kameran. Det tonar bort nära kameran, annars blir hela bilden vit när man åker igenom det. */
-export function skenet(farg: string, s: number) {
+function skenet(farg: string, s: number) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { styrka: { value: 1 } },
     vertexShader: 'varying vec2 vU;varying float vN;void main(){vU=position.xy;vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);float s=length(modelMatrix[0].xyz);vN=smoothstep(4.,9.,-mv.z);mv.xy+=position.xy*s;gl_Position=projectionMatrix*mv;}',
@@ -29,42 +31,19 @@ export function skenet(farg: string, s: number) {
   return { m, styrka: (v: number) => ((m.material as THREE.ShaderMaterial).uniforms.styrka.value = v, void (m.visible = v > 0.01)) };
 }
 
-/**
- * Ett musselskal med räfflor från gångjärnet, som ligger i origo med gapet mot +z. Längden är 2 r.
- * upp = 1 är locket och -1 är den undre halvan. Skalet är tjockt, så att insidan också syns, och det buktar ner till gångjärnet runt hela baksidan, så att det är helt när det står öppet.
- */
-function skalhalva(r: number, upp: 1 | -1, hojd: number, rafflor: number, djup: number, ute: (f: number, rho: number) => string, inne: string, [runt, ut] = [22, 7]): G {
-  const punkt = (f: number, rho: number, in_: number): P3 => {
-    const R = 2 * r * cos(f) ** 0.8, kam = cos(f * rafflor), d = rho * R * (1 + 0.045 * kam * rho), bak = Math.sqrt(Math.max(0, 1 - (Math.abs(f) / 1.31) ** 4)), h = hojd * sin(P * Math.min(1, rho) ** 0.56) ** 0.8;
-    return [sin(f) * d * 1.12 * (1 - in_ * 0.05), upp * Math.max(0, (h * (1 - in_ * 0.16) + kam * djup * Math.sqrt(rho)) * bak - in_ * 0.05) + (rho > 0.99 ? upp * djup * kam * 0.6 : 0), cos(f) * d * (1 - in_ * 0.03)];
-  };
-  const rader: P3[][] = Array.from({ length: runt + 1 }, (_, i) => {
-    const f = (0.5 - i / runt) * 2.62 * upp;
-    return [...Array.from({ length: ut + 1 }, (_, k) => punkt(f, k / ut, 0)), ...Array.from({ length: ut }, (_, k) => punkt(f, 0.985 * (1 - k / (ut - 1)), 1))];
-  });
-  const g = hud(rader, false, false), p = g.attributes.position, c = new Map<string, THREE.Color>(), farg = (f: string) => c.get(f) ?? (c.set(f, new THREE.Color(f)), c.get(f)!), a = new Float32Array(p.count * 3), n = 2 * ut + 1;
-  for (let i = 0; i < p.count; i++) {
-    const rad = Math.floor(i / n), k = i % n, f = (rad / runt - 0.5) * 2.62;
-    farg(k <= ut ? ute(f, k / ut) : inne).toArray(a, i * 3);
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-  return g.toNonIndexed();
-}
 /** Snäckans två halvor, vita och ljusa: varje snäcka får sin egen färg. */
 const RAFFLOR = 11, ute = (f: number, rho: number) => (rho < 0.12 ? '#c9b3c4' : cos(f * RAFFLOR) > 0.35 ? '#ffffff' : Math.floor(rho * 5) % 2 ? '#d9c4d2' : '#c7aebf');
 
 /** Så högt över botten gångjärnet sitter, för en snäcka i storlek 1. */
 const LYFT = 0.29;
-/** Den mjuka kudden som pärlan ligger på. */
-const kudden = () => pa(boll(0.5, (x, y, z) => new THREE.Color(brus(x * 5, y * 5, z * 5) > 0.55 ? '#ffd3c9' : '#ffe9e0'), 11), 0, -0.06, 1.02, [0, 0, 0], [1.35, 0.42, 1.2]).toNonIndexed().deleteAttribute('uv') as G;
 
-/** Alla snäckor som liknar varandra: de tre med pärlor, de som bara rapar och de små som gömmer godis. Fyra ritanrop. */
-export function snackorna(vy: Varldsvy, hav: Havet, bubblor: Bubblor) {
+/** Snäckorna. De som liknar varandra ritas i fyra anrop: den tunga, de som bara rapar och de små som gömmer godis. Den kittliga och rymlingen har egna figurer. Svaret är var munnen är på dem som har en pärla. */
+export function snackorna(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sandmoln): Munnen[] {
   const { revet } = hav, { v } = vy, R = 1, lock = skalhalva(R, 1, 0.72, RAFFLOR, 0.07, ute, '#fff6ef'), botten = ihop([skalhalva(R, -1, 0.26, RAFFLOR, 0.05, ute, '#fff0ea'), kudden()]);
   const godis = v.bana.godis.flatMap((g, i) => (g.dold ? [{ g, i }] : []));
   interface En { x: number; y: number; z: number; vrid: number; s: number; farg: string; gap: () => number; skak: () => number }
   const alla: En[] = [
-    ...revet.snackor.map((q, i): En => ({ ...q.p, s: 1.25, farg: PARLOR[i], gap: () => q.glipa, skak: () => (q.vaken > 0 && !q.haller && !q.tagen ? 1 : 0) })),
+    ...revet.snackor.flatMap((q, i): En[] => (q instanceof Tung ? [{ ...q.p, s: q.p.r, farg: PARLOR[i], gap: () => q.glipa, skak: () => (q.vaken > 0 && !q.haller && !q.tagen ? 1 : 0) }] : [])),
     ...revet.plan.lockbeten.map(([x, y, z], i): En => ({ x, y, z, vrid: 0.35 * sin(i * 2.4), s: 1.12 + 0.06 * sin(i * 5), farg: ['#8fb7d9', '#9ec9c0', '#a8a6d6', '#8fc3d9'][i % 4], gap: () => { const t = revet.rap[i]; return t < 0.9 ? sin(Math.min(1, t / 0.9) * P) * 0.75 : 0; }, skak: () => Math.max(0, 1 - revet.rap[i] / 1.4) * 2 })),
     ...godis.map(({ g, i }, n): En => ({ x: g.x, y: g.y - 0.62, z: g.z + 0.1, vrid: 0.5 * sin(n * 3.1), s: 0.46, farg: ['#ffd84d', '#7fe0c4', '#ff9a8a'][n % 3], gap: () => (v.avslojat[i] > 0 || v.godis.has(i) ? 1 : 0.04 + 0.05 * Math.max(0, sin(v.stegNr / 60 * 1.3 + n * 2)) ** 6), skak: () => 0 })),
   ];
@@ -100,46 +79,30 @@ export function snackorna(vy: Varldsvy, hav: Havet, bubblor: Bubblor) {
     for (const q of [upp, ner]) q.m.instanceColor!.needsUpdate = true;
   });
 
-  // Ringarna och pärlorna.
-  const parla = sak(ihop([boll(0.27, '#fff', 16)]), 0.03);
-  revet.snackor.forEach((q, i) => {
-    const { p } = q, blick = vy.ring(1.95, 'skall', 'klick', p.x, p.y + 0.05, p.z), hall = vy.ring(0.72, 'klibb', 'hall', p.hall.x, p.y + 0.05, p.hall.z), g = vy.lagg(new THREE.Group(), p.x, p.y, p.z), kula = ihav(parla.clone(), 0.03), sken = skenet(PARLOR[i], 1.5);
-    (kula.children[0] as THREE.Mesh).geometry = ihop([boll(0.27, (_x, y) => new THREE.Color(PARLOR[i]).lerp(new THREE.Color('#fffaf4'), y > 0.16 ? 0.8 : y > 0.02 ? 0.28 : 0), 16)]);
-    vy.rot.add(kula, sken.m);
-    // Handtaget: en knopp på kanten av locket, där svansen tar tag.
-    const knopp = ihav(sak(ihop([pa(boll(0.17, '#ffe9c4', 10), 0, 0, 0, [0, 0, 0], [1, 1.25, 1]), pa(boll(0.1, '#f2a91e', 8), 0, 0.2, 0)]), 0.03), 0.03), bas = new THREE.Vector3(), nu = new THREE.Vector3();
-    vy.rot.add(knopp);
-    const sida = Math.atan2(p.hall.x - p.x, p.hall.z - p.z) - p.vrid;
-    vy.grepp.set(p.id, () => ({ p: nu.toArray(), r: 0.15, ut: 0.4 }));
-    let svar = 9, sett = q.vaken;
-    vy.uppdatera.push((t, dt) => {
-      const nara = Math.abs(v.hundar[0].z - p.z) < 60, vaken = q.vaken > 0 && !q.tagen;
-      svar = q.vaken > sett + 1 ? 0 : svar + dt;
-      sett = q.vaken;
-      const [lilla, stora] = [v.hundar[v.med('skall')], v.hundar[v.med('klibb')]];
-      blick.rita(t, dt, { visa: !q.tagen && !vaken && Math.hypot(lilla.x - p.x, lilla.z - p.z) < 9, nara: Math.hypot(lilla.x - p.x, lilla.z - p.z) < 5.6 });
-      hall.rita(t, dt, { visa: vaken, nara: Math.hypot(stora.x - p.hall.x, stora.z - p.hall.z) < 2.6, haller: q.haller });
-      g.visible = nara;
-      knopp.visible = !q.tagen && nara;
-      // Knoppen sitter på lockets kant och följer med uppåt.
-      const a = -oppna[i] * 1.12, bak = 1.25, z = bak + cos(sida) * 1.02, x = sin(sida) * 1.12, y = 0.2;
-      bas.set(x, y * cos(a) - z * sin(a) + LYFT * 1.25, y * sin(a) + z * cos(a) - bak).applyAxisAngle(new THREE.Vector3(0, 1, 0), p.vrid);
-      nu.set(p.x + bas.x, p.y + bas.y, p.z + bas.z);
-      knopp.position.copy(nu);
-      knopp.rotation.set(a, p.vrid, -sin(sida) * 0.5);
-      // Pärlan lyser genom glipan. När den lilla har tagit den flyter den i en bubbla till sin plats i porten.
-      const mal = ogat(revet.plan.port!, i), f = q.tagen ? klam(q.tid / 2.2) : 0, e = mjuk(f);
-      kula.visible = nara && (oppna[i] > 0.12 || q.tagen) && !(q.tagen && q.tid > 90 && !nara);
-      kula.position.set(p.x + (mal[0] - p.x) * e, p.y + 0.56 + (mal[1] - p.y - 0.56) * e + sin(f * P) * 3.2 + (f > 0 && f < 1 ? sin(t * 5) * 0.12 : 0), p.z + (mal[2] - p.z) * e);
-      kula.scale.setScalar(1.12 + 0.05 * sin(t * 3 + i) + 0.35 * sin(f * P));
-      sken.m.position.copy(kula.position);
-      sken.styrka(q.tagen ? 0.6 + 0.4 * sin(f * P) + 0.12 * sin(t * 2 + i) : vaken ? 0.55 + 0.7 * Math.exp(-svar * 2.4) + 0.12 * sin(t * 4) : 0);
-      sken.m.visible &&= nara;
-      sken.m.scale.setScalar(1.5 + (vaken ? 1.4 * Math.exp(-svar * 3) : 0) + 0.8 * sin(f * P));
-      if (q.tagen && f < 1 && Math.random() < 0.35) bubblor.ny(kula.position.x, kula.position.y, kula.position.z, 0.05 + Math.random() * 0.06, 0.4);
-    });
+  let tung = 0;
+  return revet.snackor.map((q) => (q instanceof Kittlig ? kittligen(vy, q, bubblor) : q instanceof Rymling ? rymlingen(vy, q, bubblor, moln) : tungan(vy, q as Tung, oppna, tung++)));
+}
+
+/** Ringarna runt den tunga snäckan, och knoppen på kanten av locket där svansen tar tag. n är vilken av dem det är i `oppna`. */
+function tungan(vy: Varldsvy, q: Tung, oppna: readonly number[], n: number): Munnen {
+  const { v } = vy, { p } = q, hall_ = p.hall!, blick = vy.ring(1.95, 'skall', 'klick', p.x, p.y + 0.05, p.z), hall = vy.ring(0.72, 'klibb', 'hall', hall_.x, p.y + 0.05, hall_.z);
+  const knopp = ihav(sak(ihop([pa(boll(0.17, '#ffe9c4', 10), 0, 0, 0, [0, 0, 0], [1, 1.25, 1]), pa(boll(0.1, '#f2a91e', 8), 0, 0.2, 0)]), 0.03), 0.03), bas = new THREE.Vector3(), nu = new THREE.Vector3(), UPP = new THREE.Vector3(0, 1, 0);
+  vy.rot.add(knopp);
+  const sida = Math.atan2(hall_.x - p.x, hall_.z - p.z) - p.vrid;
+  vy.grepp.set(p.id, () => ({ p: nu.toArray(), r: 0.15, ut: 0.4 }));
+  vy.uppdatera.push((t, dt) => {
+    const nara = Math.abs(v.hundar[0].z - p.z) < 60, vaken = q.vaken > 0 && !q.tagen, lilla = v.hundar[v.med('skall')], stora = v.hundar[v.med('klibb')], till = Math.hypot(lilla.x - p.x, lilla.z - p.z);
+    blick.rita(t, dt, { visa: !q.tagen && !vaken && till < 9, nara: till < 5.6 });
+    hall.rita(t, dt, { visa: vaken, nara: Math.hypot(stora.x - hall_.x, stora.z - hall_.z) < 2.6, haller: q.haller });
+    knopp.visible = !q.tagen && nara;
+    // Knoppen följer med lockets kant uppåt.
+    const a = -oppna[n] * 1.12, z = p.r + cos(sida) * 1.02, y = 0.2;
+    bas.set(sin(sida) * 1.12, y * cos(a) - z * sin(a) + LYFT * p.r, y * sin(a) + z * cos(a) - p.r).applyAxisAngle(UPP, p.vrid);
+    nu.set(p.x + bas.x, p.y + bas.y, p.z + bas.z);
+    knopp.position.copy(nu);
+    knopp.rotation.set(a, p.vrid, -sin(sida) * 0.5);
   });
-  return { oppna };
+  return (ut) => (ut.set(p.x, p.y + 0.56, p.z), oppna[n]);
 }
 
 /** Jättemusslan med guldbenet. Slangen ligger under läppen, och hon gapar när båda simmar uppåt. */

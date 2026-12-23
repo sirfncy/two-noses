@@ -194,7 +194,11 @@ export const INST = {
       proppTid: 1.7, pelare: 7, pelareFram: 4.2, // korken, och hur fort bubblorna bär uppåt och framåt
       ankarFart: 1.5, paddaBort: 1.5, // hur fort ankaret släpar, och när sköldpaddan är ur vägen
       musslaTid: 1.6,
-      nara: 0, snackR: 1.25, vaken: 12, spott: 7, parlaTid: 2.2, // snäckorna: radien, hur länge de är vakna, och pärlans väg till porten
+      nara: 0, snackR: 1.25, vaken: 12, spott: 7, // den tunga snäckan: hur länge den är vaken och hur hårt den spottar, och radien på dem som bara rapar
+      kittlaDrag: 0.9, kittlaAntal: 6, kittlaEmot: 0.72, kittlaMinns: 3, skrattTid: 0.75, // den kittliga: hur långt ett drag är i meter, hur många som behövs, hur starkt den drar som inte har turen, och hur länge den fnissar
+      skuttTid: 0.42, skuttLangd: 2.6, skuttVila: 0.5, skuttTrott: 0.13, skuttMycket: 7, radd: 2.9, // rymlingen: skutten, vilan mellan dem och hur mycket längre den blir för varje skutt
+      fangst: 2.5, fangstPlats: 1.8, fangstTid: 0.8, // … och hur nära hundarna ska vara för att stänga in den, och hur länge
+      parlaTid: 0.95, portSer: 14, portNara: 9.5, ogaVila: 0.45, portTid: 2.6, // pärlans väg till slangen, och porten som ser ljuset långt bort, slår upp ett öga i taget och öppnar sig när det är nära
       spelFart: 1.45, spelVarv: 1.4, spelTrogt: 0.62, bryggFall: 0.55, // gångspelet: radianer per sekund, antal varv, hur tungt det går och hur länge bryggan faller den sista biten
       ballongKrymp: 3.4, ballongUpp: 2.3, ballongFram: 2.5, ballongUnder: 1.7, ballongHem: 2.6, // blåsfisken: hur fort den krymper, stiger och för framåt, och hur långt under den hunden hänger
       batPustar: 4, batVila: 0.3, batSkillnad: 0.5, batRinner: 0.6, batFri: 3.4, // roddbåten: antal pustar per ände, hur snett den får fyllas och hur högt den ska upp innan öppningen är fri
@@ -203,7 +207,8 @@ export const INST = {
     /** Ubåten: meter per sekund och sekunder. sjalv är farten när ingen styr, och flykt när vraket glider ner i djupet. */
     ubat: {
       fart: 2.3, sjalv: 1.2, tar: 2.4, flykt: 7.5, uppFart: 1.35, lyktTid: 0.7, lyktRad: 6.5, uppSida: 3.4, lacker: 0.6,
-      nara: 3.4, inTid: 0.75, avTid: 0.85, startTid: 2.6, landTid: 2.8,
+      nara: 3.4, inTid: 0.75, avTid: 0.85, startTid: 3.5, landTid: 2.8,
+      parlorna: { fran: 0.45, mellan: 0.3, tid: 0.8 }, lampTid: 2.15, // pärlorna rullar in i lyktan en i taget när båda sitter, och sedan tänds den
       karm: { fram: 0.3, bredvid: 0.9, fart: 1.9, tar: 10 }, // är karmen så här nära framför den, och öppningen högst så här långt bredvid, leds den mjukt in
       ekolod: 7.5, luckTid: 0.8, stimTid: 1.1, blackTid: 1.5, lackTid: 8,
       glommer: 0.05, // så mycket av ljuset glömmer fiskarna per sekund, så att det räcker att svepa över dem några gånger

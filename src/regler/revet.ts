@@ -2,6 +2,7 @@ import { INST } from '../installningar';
 import type { Block } from './bana';
 import { Havshyss, type Hyssplan } from './havshyss';
 import { Roddbat, type Batplan } from './roddbat';
+import { Kittlig, nySnacka, Tung, type Snacka, type Snackplats } from './snackorna';
 import type { H2, Handtag, Krok, P3, Simning } from './simning';
 import type { Byggare, Kroppen } from './tillagg';
 import type { HundLage, Varld } from './varld';
@@ -28,7 +29,7 @@ export interface Havsplan {
   snackor: Snackplats[];
   /** Snäckor som ser likadana ut men bara rapar. */
   lockbeten: P3[];
-  /** Porten, en jättemussla på högkant. Den vaknar när alla pärlor är där, och skalen är där den står när den har slagit upp sig. */
+  /** Porten, en jättemussla på högkant. Den öppnar sig för ljuset från pärlorna, och skalen är där den står när den har slagit upp sig. */
   port?: Block;
   skalen?: Block[];
   maneter: Manetplats[];
@@ -42,8 +43,6 @@ export interface Havsplan {
   /** Murarna tvärs över botten, som z. Över dem kommer man bara på det sätt som pusslet ger. */
   murar?: number[];
 }
-/** vrid är hållet gapet vetter åt, som en hunds vinkel. hall är där svansen tar tag i skalet. */
-export interface Snackplats { id: string; x: number; y: number; z: number; vrid: number; hall: { x: number; z: number } }
 /** kraft är farten uppåt för den lilla och den stora. */
 export interface Manetplats { x: number; y: number; z: number; r: number; kraft: [liten: number, stor: number] }
 
@@ -181,67 +180,6 @@ export class Jattemussla {
     this.r.v.ben.add(this.p.ben);
     this.r.bygg.hand('ben', this.p.x, 1.4, this.p.z + 0.6);
     this.r.bygg.framsteg();
-  }
-}
-
-/** En snäcka med en pärla. Skallet väcker den, den stora håller upp skalet och den lilla simmar in. */
-export class Snacka {
-  /** Sekunder som den är vaken, och sover igen sedan. */
-  vaken = 0;
-  /** 0 = stängd, 1 = helt öppen. */
-  glipa = 0;
-  haller = false;
-  tagen: boolean;
-  /** Sekunder sedan pärlan togs. */
-  tid = 0;
-  private lock: Kroppen;
-  constructor(readonly p: Snackplats, readonly nr: number, private r: Revet) {
-    this.tagen = r.bygg.lost(p.id);
-    if (this.tagen) (this.tid = 99), (this.glipa = 1);
-    r.bygg.rund(p.x, p.y + 0.24, p.z, P.snackR, 0.8, true);
-    this.lock = r.bygg.rund(p.x, p.y + 1.5, p.z, P.snackR * 0.92, 1.3, !this.tagen);
-  }
-  /** Mitt i gapet, en bit framför skalet. */
-  fore(d: number): [number, number] {
-    return [this.p.x + Math.sin(this.p.vrid) * d, this.p.z + Math.cos(this.p.vrid) * d];
-  }
-  skall(h: HundLage) {
-    const { x, y, z } = this.p;
-    if (this.tagen || Math.hypot(h.x - x, h.z - z) > INST.forma.radie + P.snackR || Math.abs(h.y - y) > 4) return;
-    if (this.vaken <= 0) this.r.bygg.framsteg();
-    this.vaken = P.vaken;
-    this.r.bygg.hand('hav:svar', x, y + 1, z, undefined, this.nr);
-  }
-  steg() {
-    const { v, bygg } = this.r, { x, y, z } = this.p;
-    if (this.tagen) {
-      this.tid += DT;
-      this.glipa = narma(this.glipa, 0.75, 1);
-      return;
-    }
-    const stor = v.hundar[v.med('klibb')], liten = v.hundar[v.med('skall')], inne = Math.hypot(liten.x - x, liten.z - z) < P.snackR + 0.25 && Math.abs(liten.y - y - 0.4) < 1.5, fore = this.haller;
-    this.haller = stor.fast === this.p.id;
-    // Så länge någon håller i den somnar den inte.
-    this.vaken = this.haller ? Math.max(this.vaken, 1.5) : Math.max(0, this.vaken - DT);
-    if (this.haller && !fore) bygg.hand('hav:knarr', x, y + 1, z, undefined, this.nr);
-    this.glipa = narma(this.glipa, this.haller ? 1 : this.vaken > 0 ? 0.2 : 0, 1.7, 2.4);
-    this.lock.form.setEnabled(this.glipa < 0.7 && !inne);
-    if (this.glipa > 0.7) {
-      if (Math.hypot(liten.x - x, liten.z - z) > 0.85 || Math.abs(liten.y - y - 0.4) > 1.3) return;
-      this.tagen = true;
-      this.lock.form.setEnabled(false);
-      bygg.hand('hav:parla', x, y + 0.8, z, undefined, this.nr);
-      bygg.framsteg();
-    } else if (inne && !this.haller) {
-      // Skalet smäller igen: den som var på väg in spottas ut med en massa bubblor.
-      const ut = [Math.sin(this.p.vrid), Math.cos(this.p.vrid)];
-      if (this.glipa < 0.6 && liten.vx * ut[0] + liten.vz * ut[1] < 3) {
-        liten.vx = ut[0] * P.spott;
-        liten.vz = ut[1] * P.spott;
-        liten.vy = 2.5;
-        if (fore || this.glipa > 0.3) bygg.hand('hav:spott', x, y + 0.8, z, v.med('skall'), this.nr);
-      }
-    }
   }
 }
 
@@ -422,8 +360,9 @@ export class Revet {
   readonly snackor: Snacka[];
   /** Sekunder sedan varje lockbete rapade. */
   readonly rap: number[];
-  /** Porten av korall: hur öppen den är. En tredjedel för varje pärla som är framme. */
+  /** Porten: hur öppen den är, och vilka av ögonen som har sett ljuset från sin pärla. */
   oppen = 0;
+  readonly ogon: boolean[];
   readonly maneter: Manet[];
   readonly strom?: Strom;
   readonly spel?: Spel;
@@ -432,6 +371,8 @@ export class Revet {
   private portkropp?: Kroppen;
   /** Skalen när de står öppna, längs väggarna. */
   private skalen: Kroppen[] = [];
+  /** Sekunder sedan porten senast slog upp ett öga. */
+  private blick = 9;
 
   constructor(readonly plan: Havsplan, readonly v: Varld, readonly bygg: Byggare, readonly simning: Simning) {
     this.spon = plan.spon.map((p, i) => new Spo(p, i, this));
@@ -439,25 +380,33 @@ export class Revet {
     if (plan.ankare) this.ankare = new Ankare(plan.ankare, this);
     if (plan.jatte) this.jatte = new Jattemussla(plan.jatte, this);
     if (plan.bat) this.bat = new Roddbat(plan.bat, v, bygg);
-    this.snackor = plan.snackor.map((p, i) => new Snacka(p, i, this));
+    this.snackor = plan.snackor.map((p, i) => nySnacka(p, i, this));
+    this.ogon = this.snackor.map(() => this.snackor.every((q) => q.tagen));
     this.rap = plan.lockbeten.map(([x, y, z]) => (bygg.rund(x, y + 1.5, z, P.snackR * 0.92, 1.8, true), 99));
     this.maneter = plan.maneter.map((p, i) => new Manet(p, i, this));
     if (plan.strom) this.strom = new Strom(plan.strom, this);
     if (plan.spel) this.spel = new Spel(plan.spel, this);
     if (plan.port) {
       this.portkropp = bygg.block(plan.port);
-      this.oppen = this.parlor() / Math.max(1, this.snackor.length);
+      this.oppen = +this.snackor.every((q) => q.tagen);
       this.portkropp.form.setEnabled(this.oppen < 1);
       this.skalen = (plan.skalen ?? []).map((q) => bygg.block(q));
       for (const q of this.skalen) q.form.setEnabled(this.oppen >= 1);
     }
-    simning.krokar.push(...[...this.spon, this.propp, this.ankare, this.jatte, this.spel].flatMap((q) => (q ? [q.krok] : [])));
+    simning.krokar.push(...[...this.spon, this.propp, this.ankare, this.jatte, this.spel, this.kittlig].flatMap((q) => (q ? [q.krok] : [])));
     if (plan.ballong) this.ballong = new Ballong(plan.ballong, this);
     if (plan.hyss) this.hyss = new Havshyss(plan.hyss, v, bygg, simning);
     simning.grepp = () => this.grepp();
     simning.murar = plan.murar ?? [];
-    // Runt gångspelet går det tungt.
-    simning.trogt = () => (this.spel && simning.krok === this.spel.krok ? P.spelTrogt : this.ankare && simning.krok === this.ankare.krok ? 0.8 : 1);
+    // Runt gångspelet går det tungt. Hos den kittliga drar den vars tur det är lite starkare, så att slangen glider även om ingen släpper efter.
+    simning.trogt = (i) => {
+      const { krok } = simning, { spel, ankare, kittlig } = this;
+      return !krok ? 1 : krok === spel?.krok ? P.spelTrogt : krok === ankare?.krok ? 0.8 : krok === kittlig?.krok && kittlig.tur !== i ? P.kittlaEmot : 1;
+    };
+  }
+  /** Snäckan som skrattar, om banan har någon. */
+  get kittlig() {
+    return this.snackor.find((q): q is Kittlig => q instanceof Kittlig);
   }
 
   /** Hur många hundar som drar åt det hållet i det slangen ligger runt. */
@@ -470,7 +419,7 @@ export class Revet {
     this.v.godis.add(n);
     this.bygg.hand('godis', x, y, z);
   }
-  /** Pärlorna som har hunnit fram till porten. */
+  /** Pärlorna som hundarna bär på slangen, och som lyser. */
   parlor() {
     return this.snackor.filter((q) => q.tagen && q.tid > P.parlaTid).length;
   }
@@ -478,10 +427,24 @@ export class Revet {
   steg() {
     for (const q of [...this.spon, this.propp, this.ankare, this.jatte, this.bat, ...this.snackor, ...this.maneter, this.strom, this.spel, this.ballong, this.hyss]) q?.steg();
     for (let i = 0; i < this.rap.length; i++) this.rap[i] += DT;
-    if (!this.portkropp || this.oppen >= 1) return;
-    const n = this.parlor() / this.snackor.length, fore = this.oppen;
-    this.oppen = narma(fore, n, 0.5);
-    if (Math.floor(fore * 3 + 0.02) < Math.floor(this.oppen * 3 + 0.02)) this.bygg.hand('hav:port', this.plan.port!.x, 3, this.plan.port!.z, undefined, Math.round(this.oppen * 3));
+    this.portsteg();
+  }
+  /** Porten är en mussla som sover tills hon ser ljus. Varje pärla väcker sitt öga när hundarna kommer med den, och ser hon alla tre på nära håll slår hon upp sig. */
+  private portsteg() {
+    const { port } = this.plan;
+    if (!port || !this.portkropp || this.oppen >= 1) return;
+    const langt = Math.max(...this.v.hundar.map((h) => h.z)) - port.z, i = this.ogon.findIndex((sett, n) => !sett && this.snackor[n].tagen && this.snackor[n].tid > P.parlaTid);
+    this.blick += DT;
+    // Ett öga i taget, även när de kommer med flera pärlor på en gång.
+    if (i >= 0 && langt < P.portSer && this.blick > P.ogaVila) {
+      this.ogon[i] = true;
+      this.blick = 0;
+      this.bygg.hand('hav:oga', port.x, 4, port.z, undefined, i);
+      this.bygg.framsteg();
+    }
+    if (!this.oppen && (langt > P.portNara || !this.ogon.every(Boolean) || this.blick < P.ogaVila)) return;
+    if (!this.oppen) this.bygg.hand('hav:port', port.x, 3, port.z);
+    this.oppen = Math.min(1, this.oppen + DT / P.portTid);
     if (this.oppen < 1) return;
     this.portkropp.form.setEnabled(false);
     for (const q of this.skalen) q.form.setEnabled(true);
@@ -500,7 +463,7 @@ export class Revet {
   grepp(): Handtag[] {
     const { strom, ballong: b } = this;
     return [
-      ...this.snackor.filter((q) => !q.tagen && q.vaken > 0).map((q) => ({ id: q.p.id, x: q.p.hall.x, z: q.p.hall.z, r: P.nara, y: q.p.y })),
+      ...this.snackor.flatMap((q) => (q instanceof Tung && !q.tagen && q.vaken > 0 ? [{ id: q.p.id, ...q.p.hall!, r: P.nara, y: q.p.y }] : [])),
       ...(strom ? [{ id: 'ringen', x: strom.p.ring.x, z: strom.p.ring.z, r: P.nara, y: 0 }] : []),
       // Svansen når upp till fisken: hunden hänger en bit under den.
       ...(b?.hemma ? [{ id: 'ballongen', x: b.x, z: b.z, r: P.nara, y: b.y - P.ballongUnder, fart: b.fart }] : []),
@@ -514,7 +477,7 @@ export class Revet {
       ...(ankare && !ankare.los ? [[ankare.p.x, ankare.z, 0.5, 2.6], [ankare.p.padda.x, ankare.p.padda.z, ankare.p.padda.r, 9]] as [number, number, number, number][] : []),
       ...(jatte ? [[jatte.p.x, jatte.p.z, jatte.p.r, 2.4] as [number, number, number, number]] : []),
       ...(spel ? [[spel.p.x, spel.p.z, spel.p.r, 3.1] as [number, number, number, number]] : []),
-      ...this.snackor.map((q): [number, number, number, number] => [q.p.x, q.p.z, P.snackR, q.p.y + 1.5]),
+      ...this.snackor.map((q): [number, number, number, number] => [q.x, q.z, q.p.r, q.p.y + 1.5]),
       ...this.plan.lockbeten.map(([x, y, z]): [number, number, number, number] => [x, z, P.snackR * 0.92, y + 1.5]),
     ];
   }

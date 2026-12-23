@@ -210,42 +210,6 @@ test('roddbåten tippar om bara ena änden fylls, och flyter upp när båda är 
     expect(vidare(v, 12, () => q.fri)).toBeLessThan(12);
   }
 });
-test('snäckan väcks av den lilla, hålls av den stora och spottar ut den som är kvar när den stängs', async () => {
-  const v = await skapa(vidSkal(1, [...lostaFore(b, 1), 'baten'])), r = hav(v).revet, s = r.snackor[0], [liten, stor] = [v.med('skall'), v.med('klibb')] as H2[], par = (a: Tryck, c: Tryck): [Tryck, Tryck] => (liten ? [c, a] : [a, c]);
-  const [fx, fz] = s.fore(2.3), hem = () => (stall(v, liten, fx, fz), stall(v, stor, s.p.hall.x, s.p.hall.z));
-  // Den som sover går det inte att få tag i.
-  hem();
-  styr(v, ...par({}, { hallerFormaga: true }), 1);
-  expect([v.hundar[stor].fast, s.glipa]).toEqual(['', 0]);
-  hem();
-  styr(v, ...par({ formaga: 1 }, {}), 1 / 60);
-  styr(v, ...par({}, {}), 0.6);
-  expect([s.vaken > 5, s.glipa]).toEqual([true, expect.closeTo(0.2)]);
-  styr(v, ...par({}, { hallerFormaga: true }), 0.8);
-  expect([v.hundar[stor].fast, s.glipa]).toEqual([s.p.id, 1]);
-  // Den lilla är halvvägs in när den stora släpper.
-  styr(v, ...par(mot(v, liten, s.p.x, s.p.z), { hallerFormaga: true }), 2, () => Math.hypot(v.hundar[liten].x - s.p.x, v.hundar[liten].z - s.p.z) < H.pussel.snackR + 0.1);
-  styr(v, {}, {}, 1.2);
-  expect([s.tagen, typer(v).includes('hav:spott')]).toEqual([false, true]);
-  expect(Math.hypot(v.hundar[liten].x - s.p.x, v.hundar[liten].z - s.p.z)).toBeGreaterThan(H.pussel.snackR);
-  expect(vidare(v, 20, () => s.tagen)).toBeLessThan(20);
-});
-test('pärlorna kan tas i vilken ordning som helst, och porten öppnas först vid den tredje', async () => {
-  for (const forst of [[], [2], [1], [1, 2], [0, 2], [0, 1]]) {
-    const v = await skapa(vidSkal(1, [...lostaFore(b, 1), 'baten', ...forst.map((n) => `snacka${n}`)])), r = hav(v).revet;
-    stall(v, 0, -1.5, -111), stall(v, 1, 1.5, -111);
-    styr(v, {}, {}, 3);
-    expect(r.oppen).toBeCloseTo(forst.length / 3, 1);
-    const tid = vidare(v, 90, () => v.skal === 2);
-    expect({ forst, skal: v.skal, snabbt: tid < 90 }).toEqual({ forst, skal: 2, snabbt: true });
-  }
-});
-test('lockbetena rapar men öppnar sig aldrig', async () => {
-  const v = await skapa(vidSkal(1, [...lostaFore(b, 1), 'baten'])), r = hav(v).revet, [x, , z] = r.plan.lockbeten[0], liten = v.med('skall') as H2, stor = liten ? 0 : 1;
-  stall(v, liten, x + 2.2, z + 1.4), stall(v, stor, x + 0.6, z + 2.3);
-  styr(v, (n) => ({ formaga: !liten && n === 3 ? 1 : 0, hallerFormaga: !stor }), (n) => ({ formaga: liten && n === 3 ? 1 : 0, hallerFormaga: !!stor }), 1.5);
-  expect([typer(v).includes('hav:rap'), v.hundar[stor].fast.startsWith('snacka')]).toEqual([true, false]);
-});
 test('den stora maneten kastar den lilla över muren, och slangen drar upp den stora', async () => {
   const v = await skapa(skal(2)), m = hav(v).plan.maneter.at(-1)!, liten = v.med('skall') as H2, stor = (1 - liten) as H2;
   stall(v, stor, m.x + 3.4, m.z + 1.5), stall(v, liten, m.x, m.z, m.y + 0.5);

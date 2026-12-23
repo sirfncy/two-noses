@@ -87,7 +87,7 @@ export function musselporten(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: S
   const lock = new Flock(farga(new THREE.SphereGeometry(1.13, 22, 12, 0, 2 * P, 0, P / 2).rotateX(P / 2), (x, y, z) => (z < 0.16 ? '#8f5a92' : brus(x * 3, y * 3, z * 3) > 0.55 ? '#ffc6cf' : '#f3a9bd')), OGON.length, 0.05);
   vy.lagg(lock.g, 0, 0, 0);
   vy.bitar[vy.bitar.length - 1].z = q.z;
-  const oppna = OGON.map((_, i) => (revet.snackor[i]?.tagen ? 1 : 0)), fart = OGON.map(() => 0), o = new THREE.Object3D(), inne = new THREE.Object3D();
+  const oppna = OGON.map((_, i) => (revet.ogon[i] ? 1 : 0)), fart = OGON.map(() => 0), o = new THREE.Object3D(), inne = new THREE.Object3D();
   o.add(inne);
   let vinkel = revet.oppen >= 1 ? 1 : 0, vfart = 0, slog = revet.oppen >= 1, blas = 1;
   vy.uppdatera.push((t, dt) => {
@@ -99,7 +99,7 @@ export function musselporten(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: S
     const vaken = revet.oppen > 0 && revet.oppen < 1 ? 1 : 0, sover = revet.oppen > 0 ? 0 : 1, andas = 0.012 * sover * (1 + sin(t * 1.1)) + 0.012 * vaken * sin(t * 26);
     for (const { s, led } of dorrar) led.rotation.y = -s * (PORT.vid * vinkel + andas);
     OGON.forEach((q_, i) => {
-      const vaknat = revet.snackor[i]?.tagen && revet.snackor[i].tid > 0.6 ? 1 : 0, blink = vaknat && sin(t * 0.83 + i * 2.1) > 0.985 ? 1 : 0;
+      const vaknat = revet.ogon[i] ? 1 : 0, blink = vaknat && sin(t * 0.83 + i * 2.1) > 0.985 ? 1 : 0;
       fart[i] += ((vaknat * (1 - blink) - oppna[i]) * 120 - fart[i] * 13) * h;
       oppna[i] += fart[i] * h;
       const d = dorrar[q_.s < 0 ? 0 : 1], z = d.vid(ute(q_.s, q_.x), q_.y) + 0.12;
@@ -116,5 +116,3 @@ export function musselporten(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: S
     if (vinkel > 0.93 && !slog) (slog = true), [-1, 1].forEach((s) => moln.runt(q.x + s * 3, 0.2, q.z - 2.6, 7, 1.3, 0.6)), bubblor.moln(q.x, 3, q.z - 1, 26, 0.2, 2.4, 1.4);
   });
 }
-/** Mitt i ögat som hör till en pärla, i världen. */
-export const ogat = (port: { x: number; z: number }, i: number): P3 => [port.x + OGON[i].x, OGON[i].y, port.z + 1.3];

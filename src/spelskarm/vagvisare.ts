@@ -9,7 +9,7 @@ import type { Varldsvy } from './varldsvy';
 const VEM = ['skall', 'klibb'] as const;
 /**
  * Hur slangen ska användas: en tass i varje hunds färg på var sin sida, lite förbi saken, så att slangen lägger sig runt den.
- * När den sitter pekar pilarna dit båda ska dra: uppåt, framåt eller runt.
+ * När den sitter pekar pilarna dit båda ska dra: uppåt, framåt eller runt. Ska de dra som en såg pekar bara pilen hos den som har turen, rakt utåt.
  */
 export class Krokmarken {
   private tassar;
@@ -17,7 +17,7 @@ export class Krokmarken {
   private platta;
   private syns = [0, 0];
   private drar = [0, 0];
-  constructor(private vy: Varldsvy, private k: Krok, private hall: 'upp' | 'fram' | 'runt') {
+  constructor(private vy: Varldsvy, private k: Krok, private hall: 'upp' | 'fram' | 'runt' | 'sag', private tur = (_i: 0 | 1) => true) {
     this.tassar = VEM.map((f) => new THREE.Mesh(tassmarke(f, 1.35), malat));
     this.upp = VEM.map((f) => new Visare(f));
     this.platta = VEM.map((f) => new THREE.Mesh(pilform(f, 1.25), malat));
@@ -33,6 +33,11 @@ export class Krokmarken {
       tass.position.set(x, 0.05, z);
       tass.scale.setScalar(this.syns[i] * (framme ? 1.12 : 1 + Math.max(0, Math.sin(t * 3.6)) * 0.08));
       const pekar = visa && !vy.film && sitter;
+      if (this.hall === 'sag') {
+        this.upp[n].g.position.set(h.x + van[i] * 1.5, h.y + (typer[i].storlek === 'liten' ? 0.9 : 1.2), h.z + 0.3);
+        this.upp[n].rita(t, dt, pekar && this.tur(i as 0 | 1), (-van[i] * Math.PI) / 2);
+        return;
+      }
       this.drar[i] += ((pekar && this.hall !== 'upp' ? 1 : 0) - this.drar[i]) * Math.min(1, dt * 7);
       // En på var sin sida, så att de aldrig hamnar framför varandra.
       this.upp[n].g.position.set(h.x + van[i] * 0.8, h.y + (typer[i].storlek === 'liten' ? 2.5 : 3), h.z);

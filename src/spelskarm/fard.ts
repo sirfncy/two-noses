@@ -202,11 +202,13 @@ export class Fard {
   private fore = 0;
   private morker = 0;
   private bubbel = 0;
+  /** Sekunder sedan lampan tändes. Då vaknar ubåten med ett litet skutt. */
+  private vaknade = 9;
 
   constructor(private vy: Varldsvy, private hav: Havet, private bubblor: Bubblor, private moln: Sandmoln) {
     const u = hav.ubat!, { rot } = vy;
     this.vrak = new Vrakvy(rot, u);
-    this.form = new Ubatsform(rot);
+    this.form = new Ubatsform(rot, ihav, true);
     this.form.tak = YTAN;
     this.radda = new Radda(this.vrak.inne, u);
     this.muranan = new Muranan(this.vrak.inne, u);
@@ -245,6 +247,7 @@ export class Fard {
     const u = this.hav.ubat!, [px, py, pz] = [u.pos.x, u.pos.y, u.pos.z];
     if (typ === 'skall' && hund !== undefined && u.ombord(hund as 0 | 1) && u.fas !== 'vantar') this.ekotid = 0;
     if (typ === 'hav:dunk') (this.skak = 1), this.bubblor.moln(px + u.fart.u * 0.6, py, pz + 1, 12, 0.12, 2);
+    if (typ === 'hav:lampan') (this.vaknade = 0), this.bubblor.moln(px - 2.6, py, pz + 0.4, 16, 0.14, 1.8);
     if (typ === 'hav:inne') this.bubblor.moln(x, y + 0.4, pz, 14, 0.14, 1.6);
     if (typ === 'hav:lossa') this.bubblor.moln(px, py + 1.4, pz, 26, 0.18, 1.8);
     if (typ === 'hav:lucka') (this.skak = 0.35), this.bubblor.moln(x, y, pz + 0.6, 22, 0.17, 2.4), this.moln.runt(x, y - 1.6, pz, 6, 1.4, 0.6);
@@ -294,11 +297,11 @@ export class Fard {
     // Kupolerna: öppna tills båda sitter, och öppna igen vid stranden.
     const oppna = !startad || u.fas === 'strand' || start < 0.7 ? 1 : 0;
     this.kupol = this.kupol.map((k, i) => k + ((u.framme ? 0 : oppna) - k) * Math.min(1, dt * (oppna ? 9 : 7 - i * 1.4))) as [number, number];
-    const darr = this.skak * sin(t * 46) * 0.09, gung = u.fas === 'vantar' ? 0 : 1, yta = u.fas === 'ytan' || u.fas === 'strand' || u.fas === 'klar';
-    form.g.position.set(u.pos.x + darr, u.pos.y + sin(t * 1.7) * 0.05 * gung + (yta ? sin(t * 1.25) * 0.1 : 0) + darr * 0.6, u.pos.z);
+    const skutt = (this.vaknade += dt) < 0.7 ? sin((this.vaknade / 0.7) * P) * 0.34 : 0, darr = this.skak * sin(t * 46) * 0.09, gung = u.fas === 'vantar' ? 0 : 1, yta = u.fas === 'ytan' || u.fas === 'strand' || u.fas === 'klar';
+    form.g.position.set(u.pos.x + darr, u.pos.y + skutt + sin(t * 1.7) * 0.05 * gung + (yta ? sin(t * 1.25) * 0.1 : 0) + darr * 0.6, u.pos.z);
     form.g.rotation.y = u.kurs;
-    form.g.rotation.z = u.fas === 'vantar' ? 0 : yta ? sin(t * 1.05) * 0.06 : sin(t * 1.3) * 0.03;
-    form.rita(t, dt, { fart: start < 1.2 ? 0 : u.fas === 'klar' || u.fas === 'strand' ? 0 : 0.6 + Math.hypot(u.fart.u, u.fart.v, u.fart.z), lutning: u.lutning + (u.fas === 'vantar' ? -u.rull * 0.6 : 0) + (yta ? sin(t * 0.9) * 0.05 : 0), lampa: start > 1.5 && aker ? u.lampa : null, styrka: this.styrka * (1 - mjuk((u.pos.y - YTAN + 3.2) / 1.5)), oppen: this.kupol });
+    form.g.rotation.z = u.fas === 'vantar' || !u.tand ? 0 : yta ? sin(t * 1.05) * 0.06 : sin(t * 1.3) * 0.03;
+    form.rita(t, dt, { fart: start < 1.2 ? 0 : u.fas === 'klar' || u.fas === 'strand' ? 0 : 0.6 + Math.hypot(u.fart.u, u.fart.v, u.fart.z), lutning: u.lutning + (u.fas === 'vantar' ? -u.rull * 0.6 : 0) + (yta ? sin(t * 0.9) * 0.05 : 0), lampa: u.tand ? u.lampa : null, styrka: this.styrka * (1 - mjuk((u.pos.y - YTAN + 3.2) / 1.5)), oppen: this.kupol });
     // Hundarna sitter där ubåten är i bilden, och lutar med den.
     hundar.forEach((h, i) => {
       if (!u.ombord(i as 0 | 1) || (u.fas !== 'vantar' && u.fas !== 'strand' ? false : v.hundar[i].snurr > 0)) return;
@@ -323,10 +326,10 @@ export class Fard {
     for (; this.bubbel > 1; this.bubbel--) this.bubblor.ny(bak.x, bak.y, bak.z, 0.04 + Math.random() * 0.1, 0.5, 0.6);
 
     // Ljuset i vraket.
-    this.morker += ((u.fas === 'vraket' ? 0.92 : u.fas === 'start' ? mjuk((start - 1) / 1.4) * 0.92 : u.fas === 'vantar' ? 0.35 : 0.2) - this.morker) * Math.min(1, dt * 4);
+    this.morker += ((u.fas === 'vraket' ? 0.92 : u.fas === 'start' ? mjuk((start - 0.3) / 1.3) * 0.92 : u.fas === 'vantar' ? 0.35 : 0.2) - this.morker) * Math.min(1, dt * 4);
     lampljus.morker.value = this.morker;
-    lampljus.sken.value.set(u.pos.x, u.pos.y, u.fas === 'vantar' ? 0.5 : 1);
-    lampljus.lampan.value.set(form.ljus.x, form.ljus.y, u.lampa, start > 1.5 && aker ? 1 : 0);
+    lampljus.sken.value.set(u.pos.x, u.pos.y, 0.5 + 0.5 * form.ljusstyrka);
+    lampljus.lampan.value.set(form.ljus.x, form.ljus.y, u.lampa, form.ljusstyrka);
 
     this.stiga.forEach((s, i) => { const h = v.hundar[i], [x, z] = u.plan.ombord[i]; s.rita(t, dt, u.fas === 'vantar' && !h.ombord && h.z < VRAK.z + 11 ? [x, z] : null, u.kanOmbord(h, i as 0 | 1)); });
     this.visaVagen(t, dt);
@@ -384,6 +387,12 @@ export class Fard {
     const se = u.glid.t > 0 && u.glid.t < 50 ? mjuk((u.glid.t - 1.1) / 1.3) * (1 - mjuk((u.glid.t - 4.6) / 2.2)) : 0;
     fran.add(new THREE.Vector3(4.2 * se, -0.6 * se, 7.5 * se));
     till.add(new THREE.Vector3(4.6 * se, -2.4 * se, 0));
+    // Medan pärlorna rullar in i lyktan är kameran nära, så att man ser dem landa. När den tänds backar den igen.
+    if (u.fas === 'start') {
+      const n = mjuk((u.tid - 0.3) / 0.9) * (1 - mjuk((u.tid - U.lampTid - 0.25) / 1));
+      fran.add(new THREE.Vector3(1.9 * n, 0.2 * n, -6.6 * n));
+      till.add(new THREE.Vector3(1.5 * n, 0.1 * n, 0));
+    }
     const titt = new THREE.Vector3(0, 0, -1).applyQuaternion(kam.quaternion).multiplyScalar(14).add(kam.position);
     kam.position.lerp(fran, k).add(new THREE.Vector3(sin(t * 41) * skak, cos(t * 37) * skak, 0));
     kam.lookAt(titt.lerp(till, k));
