@@ -83,10 +83,15 @@ export const INST = {
     foljer: 8.5, // m: så långt efter får vännen vara innan svamparna bakom sjunker
     ljusKvar: 1.3, // s som den är vaken efter att ljuset har gått vidare
     bars: 6, // m, så långt från svampen den stod på får en vaken svamp ligga för att bubblan ska bära dit den som har ramlat i
-    /** Bärnstensstammarna: farten uppför och hur många gånger fortare den går dit hunden redan har varit, hoppet upp och ner, och så länge hunden drar i kådproppen. */
-    klattra: { fart: 1.9, igen: 2, hopp: 0.42, glid: 8, drar: 0.75, tryck: 0.4 },
-    /** Kådan: så länge den rinner nerför stammen, hur fort den når över och hur snart den bär. */
-    kada: { ner: 1, fart: 4.6, stelnar: 0.6 },
+    /** Att klättra: farten uppför och hur många gånger fortare den går dit hunden redan har varit, hoppet upp, farten ner, så länge ett enda tryck räcker och så lång tid det tar att häva sig över kanten. */
+    klattra: { fart: 1.9, igen: 2, hopp: 0.42, glid: 8, tryck: 0.4, hav: 0.85 },
+    /** Att gå ovanpå något smalt: farten, hur fort man kommer igång, så länge man håller spaken rakt åt sidan innan man kliver av, hur stor del av det vanliga hoppet, och hur fort man faller i språnget ner. */
+    gang: { fart: 4.6, acc: 26, ramlar: 0.6, hopp: 0.62, fall: 26 },
+    /** Det smala trädet: så mycket gungar det till när den stora tar tag, så långt ut börjar det böja sig, hur styvt och trögt det är, så länge taget får vara löst, farten ner igen, så länge rötterna är vakna och tar på sig att sno sig runt kronan, så länge den stora ligger kvar sedan och skjutsen tillbaka till stranden. */
+    boj: { ruska: 0.55, borjar: 2.4, styv: 15, daempar: 4.2, slapper: 0.4, glider: 7.5, vakna: 6, griper: 1.5, kvar: 1.3, kast: 0.95 },
+    /** Roten: så nära lianens fäste måste den stora landa, stöten när den gör det, tyngden när den står, hur styv och trög roten är, så länge lianen är slak och hur mycket längre efter två missar, så nära en knut eller ett blad måste skallet vara, och hur fort stocken faller. */
+    rot: { ute: 1.5, small: 5.6, vikt: 0.2, styv: 46, daempar: 5.2, slak: 0.95, lugnt: 0.55, under: 2.3, fall: 17 },
+    bok: { ljus: 3.4 }, // s som knoppen på kanten är öppen efter ett skall inne i boken
     fall: 4.5, // s som vattenfallet lyser efter ett skall
     /** Eldflugorna: så nära märker de en hund som rör sig, så fort följer de, så snart tröttnar de på en som står still och så länge väntar de i en lykta. */
     svarm: { nara: 4.2, fart: 6.4, hem: 2.4, trottnar: 2.5, vila: 0.9, lykta: 4, dras: 3.4 },

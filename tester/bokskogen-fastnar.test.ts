@@ -115,7 +115,7 @@ test('datorns Kåda hoppar ner ur den ihåliga boken när spelaren har gått vid
 });
 
 test('den som har glidit ner klättrar fortare upp dit den redan har varit', async () => {
-  const { v } = await vid('stam2', 1), q = iSkogen(v).stam('stam2'), dra = { ...STILLA, hallerFormaga: true };
+  const { v } = await vid('stam1', 1), q = iSkogen(v).stam('stam1'), dra = { ...STILLA, hallerFormaga: true };
   stall(v, STOR, ...q.s.fot);
   stall(v, LITEN, ...q.s.under[0]);
   q.tanda = 4;
@@ -125,8 +125,13 @@ test('den som har glidit ner klättrar fortare upp dit den redan har varit', asy
   expect(kor(v, () => !q.fas, () => [STILLA, STILLA])).toMatchObject({ klar: true });
   v.steg([STILLA, { ...STILLA, formaga: 1 }]);
   expect(upp()).toBeLessThan(forst * 0.65);
-  // Därifrån är det nytt igen.
-  expect([q.pa, q.hogst]).toEqual([3, 3]);
+});
+test('den som står högst upp på den ihåliga boken får stå där, och den som har kört fast nere i den hämtas', async () => {
+  const { v } = await vid('stam2', 1), { bok } = iSkogen(v), h = v.hundar[STOR];
+  stall(v, STOR, ...SKOGEN.boken.stam.ned);
+  bok.gang.stall(STOR, 1);
+  kor(v, () => h.bubbla > 0, () => [STILLA, STILLA], 8);
+  expect([h.bubbla, !!bok.gang.pa[STOR]]).toEqual([0, true]);
 });
 
 test('datorns hund smyger lite i taget fast spelaren aldrig står still, och ugglan sover vidare', async () => {

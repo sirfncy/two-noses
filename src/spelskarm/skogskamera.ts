@@ -20,9 +20,9 @@ export const bakom = (u: UgglaLage) => (u.lage === 'flyger' && u.t > 7 && u.t < 
 
 /** Avvikelsen från spelets vanliga kamera. */
 export function skogskameran(v: Varld) {
-  const s = iSkogen(v), u = s.uggla, [a, b] = v.hundar, z = (a.z + b.z) / 2, y = Math.max(0, Math.min(a.y, b.y)), stam = s.stammar.find((q) => q.fas), kl = v.hundar[v.med('klibb')];
-  // Den som klättrar och den som lyser nerifrån ska båda synas.
-  if (stam) return { y: Math.min(1.6, kl.y * 0.24), bort: 1 + kl.y * 0.42, titt: 0.3 + kl.y * 0.2 };
+  const s = iSkogen(v), u = s.uggla, [a, b] = v.hundar, z = (a.z + b.z) / 2, y = Math.max(0, Math.min(a.y, b.y)), kl = v.hundar[v.med('klibb')];
+  // Den som är högt uppe och den som lyser nerifrån ska båda synas.
+  if (kl.y > 0.05 && (s.stammar.some((q) => q.fas) || s.gangar.some((g) => g.pa[v.med('klibb')]))) return { y: Math.min(1.6, kl.y * 0.24), bort: kl.y * 0.42, titt: kl.y * 0.2 };
   // Vid havet ligger kameran lågt, så att gryningen syns vid horisonten.
   if (u.lage === 'hemma' || u.lage === 'flyger') return { y: y - 4.2, bort: 1.5, titt: 5.4 };
   // I mörkret ser den lite mer rakt ner, så att vallarna aldrig skymmer stigen.

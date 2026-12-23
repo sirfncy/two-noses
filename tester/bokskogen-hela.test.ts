@@ -23,7 +23,7 @@ test('två hundar klarar hela kapitlet utan att ugglan behöver titta upp', asyn
   console.log(tider);
   expect({ klar: r.v.klar, moment: r.moment, lage: r.lage }).toMatchObject({ klar: true });
   expect(hande['skog:tittar'] ?? 0).toBe(0);
-  expect([hande['skog:lianen'], hande['skog:ljus'], hande['skog:propp'], hande['skog:port'], hande['skog:ormbunke'], hande['skog:landat']]).toEqual([1, 1, 2, 2, 1, 1]);
+  expect([hande['skog:lianen'], hande['skog:ljus'], hande['skog:kronan'], hande['skog:haller'], hande['skog:knutloss'], hande['skog:port'], hande['skog:ormbunke'], hande['skog:landat']]).toEqual([1, 1, 1, 1, 3, 2, 1, 1]);
   // Ingen ramlar i på vägen.
   expect(hande.plums ?? 0).toBe(0);
 });

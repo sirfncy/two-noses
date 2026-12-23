@@ -186,7 +186,7 @@ export function vaxtlighet(b: Bana, { stort, smatt }: Pensel, upptaget: Upptaget
   const lagg = (vart: typeof stort, x: number, z: number, y: number, ...g: G[]) => vart(z, ...g.map((q) => q.translate(x, y, z)));
   // Stammarna på banan har en kropp i reglerna. Den synliga stammen är lite smalare, för rötterna breder ut sig.
   b.runda.filter((q) => q.typ === 'bok').forEach((q, i) => {
-    if (Math.abs(q.z - SKOGEN.STAM1.grepp[0][2]) < 3 || Math.abs(q.z - SKOGEN.STAM2.grepp[0][2]) < 3) return;
+    if (q.x === SKOGEN.ROTSTAM.x && q.z === SKOGEN.ROTSTAM.z) return;
     // Bredvid ugglan ligger två flyttblock i stället, så att vingarna får plats när hon lyfter.
     if (Math.abs(q.z - SKOGEN.uggla.z) < 3 && Math.abs(q.x) < 10) return lagg(stort, q.x, q.z, 0, flyttblock(q.r * 2, q.r * 1.9, 3.1 + (i % 2) * 0.5, i + 4));
     lagg(stort, q.x, q.z, 0, ...nattstam(q.r > 2 ? 15 : 12.5, q.r * 0.76, i * 3 + 5, { ljus: 0.8, fin: q.r > 2 ? 1.4 : 1, rot: 0.6 }), ...(i % 2 ? barkoga(0.1, 2.6 + slump(i) * 1.4, q.r * 0.72, 0.2) : []));

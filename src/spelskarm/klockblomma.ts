@@ -16,18 +16,20 @@ function klockform() {
   const skal = (inut: number) => fargaMed(hud(Array.from({ length: V }, (_, i) => { const a = -(i / V) * 2 * P * (inut < 1 ? -1 : 1), flik = Math.cos(a * 6); return prof.map(([r, y], k): P3 => { const u = r * inut * (1 + 0.05 * flik + (k > 4 ? 0.1 * flik * (k - 4) : 0)); return [Math.sin(a) * u, y - (k > 4 ? 0.05 * flik * (k - 4) : 0) + (inut < 1 ? 0.01 : 0), Math.cos(a) * u]; }); })), (_x, y) => c.copy(mitt).lerp(topp, klam((y + 0.3) * 2.6)).lerp(kant, klam((-y - 0.6) * 3)));
   return ihopLys([lys(skal(1), 1), lys(skal(0.93), 1.05), lys(pa(boll(0.09, '#ffe08a', 10), 0, -0.6, 0, [0, 0, 0], [1, 1.5, 1]), 1.25), ...[0, 1, 2, 3].map((k) => pa(tjocktlov(0.26, '#4fa27a', 0.2, 0.4), Math.sin(k * 1.57) * 0.1, 0.02, Math.cos(k * 1.57) * 0.1, [0.7, k * 1.57, 0]))]);
 }
-export interface Klocka { x: number; z: number; /** Hur öppen den är, från 0 till 1. */ oppen: () => number; /** Väntar den på ett skall nu? */ vantar: () => boolean; /** Åt vilket håll den lutar sig, och hur nära den lilla ska vara. */ mot?: number; nara?: number }
+export interface Klocka { x: number; z: number; /** Hur öppen den är, från 0 till 1. */ oppen: () => number; /** Väntar den på ett skall nu? */ vantar: () => boolean; /** Åt vilket håll den lutar sig, och hur nära den lilla ska vara. */ mot?: number; nara?: number; /** Den hänger i något ovanför och har ingen egen stjälk i marken. Då är mot hur långt åt sidan om märket den hänger, i meter. */ hanger?: boolean }
 /** Alla klockblommor på en gång: klockorna i ett ritanrop, och stjälkarna i ett till. */
 export function klockblommor(vy: Varldsvy, ljus: Sken, alla: Klocka[]) {
   const H = 1.62, UT = 0.5, delar: G[] = [];
+  const at = (q: Klocka) => (q.hanger ? (q.mot ?? 0) : (q.mot ?? (q.x > 0 ? -1 : 1)) * UT);
   alla.forEach((q, i) => {
+    if (q.hanger) return;
     const s = q.mot ?? (q.x > 0 ? -1 : 1);
     delar.push(lys(rotform([[q.x - s * 0.14, -0.1, q.z], [q.x - s * 0.24, 0.6, q.z - 0.04], [q.x - s * 0.2, 1.3, q.z - 0.03], [q.x + s * 0.06, 1.85, q.z], [q.x + s * UT * 0.8, 1.86, q.z + 0.02], [q.x + s * UT, H, q.z + 0.03]], (t) => 0.075 - 0.035 * t, { n: 20, sidor: 7, ton: '#5f9d80', mossa: 0, fro: i }), 0.35));
     for (let k = 0; k < 5; k++) delar.push(lys(pa(tjocktlov(0.72 - (k % 2) * 0.14, k % 2 ? '#3f8f72' : '#4fa27a', 0.24, 0.26), q.x - s * 0.14 + Math.sin(k * 1.3 + i) * 0.3, 0.14, q.z + Math.cos(k * 1.3 + i) * 0.3, [-0.5, k * 1.3 + i, 0]), 0.2));
   });
   const zs = alla.map((q) => q.z);
-  if (alla.length) svarande(vy, delar, (Math.min(...zs) + Math.max(...zs)) / 2, Math.max(...zs) - Math.min(...zs) + 4, 0.035);
-  const platser: Plats[] = alla.map((q) => ({ x: q.x + (q.mot ?? (q.x > 0 ? -1 : 1)) * UT, y: H, z: q.z + 0.03, s: 1, vaken: 0 })), klockor = new Klunga(vy, klockform(), platser, 0.035, { skugga: true });
+  if (delar.length) svarande(vy, delar, (Math.min(...zs) + Math.max(...zs)) / 2, Math.max(...zs) - Math.min(...zs) + 4, 0.035);
+  const platser: Plats[] = alla.map((q) => ({ x: q.x + at(q), y: H, z: q.z + 0.03, s: 1, vaken: 0 })), klockor = new Klunga(vy, klockform(), platser, 0.035, { skugga: true });
   const kallor = alla.map((q, i) => ljus.ny({ x: platser[i].x, y: H - 0.5, z: q.z, golv: 0.02, r: 2.6, gloria: 1.2, bak: true, farg: BLA, lampa: 6, fri: true })), ringar = alla.map((q) => vy.ring(0.9, 'skall', 'klick', q.x, 0.05, q.z)), upp = alla.map((q) => q.oppen());
   vy.uppdatera.push((t, dt) => {
     const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2;

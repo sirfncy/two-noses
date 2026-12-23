@@ -36,12 +36,28 @@ const LJUD: Partial<Record<Handelse['typ'], (h: Handelse) => Later>> = {
   'skog:fast': () => ({ in: [['klafs', 0.36, 0.04]], annars: () => brus(0.08, 900, 0.22), ton: () => (tonen(190, 430, 0.12, { typ: 'sine', styrka: 0.18 }), tonen(390, 170, 0.1, { typ: 'sine', styrka: 0.12, om: 0.1 })) }),
   // En droppe tänds, och varje nytt grepp är en ton högre än det förra.
   'skog:grepp': (h) => ({ in: [['plopp', 0.16, 0.06, { fart: 1.8 }]], ton: () => glas(4 + Math.min(8, h.nr ?? 0), 0.12, 0.16) }),
-  // Proppen flyger ur, och kådan börjar klucka fram.
-  'skog:propp': () => ({
-    in: [['plopp', 1, 0, { fart: 0.66 }], ['klafs', 0.4, 0.3, { fart: 0.75 }], ['klafs', 0.32, 0.9, { fart: 0.7 }], ['klafs', 0.26, 1.6, { fart: 0.66 }]], annars: () => brus(0.12, 1400, 0.45),
-    ton: () => (tonen(140, 920, 0.14, { typ: 'sine', styrka: 0.3 }), [0.35, 0.6, 0.86, 1.15, 1.46, 1.8, 2.2].forEach((om, i) => tonen(165 + (i % 3) * 22, 255 + (i % 3) * 26, 0.13, { typ: 'sine', styrka: 0.14, om }))),
-  }),
-  'skog:stelnat': () => ({ in: [['klick', 0.3], ['klick', 0.22, 0.09, { fart: 1.3 }]], annars: () => (brus(0.05, 3200, 0.35), brus(0.04, 2600, 0.25, 0.08)), ton: () => rad([5, 7, 8, 10, 12], 0.05, 0.05) }),
+  // Trädet böjer sig: ett knak för varje bit, lägre och lägre. Allra längst ut kommer ett långt gnissel.
+  'skog:knakar': (h) => ({ in: h.nr === 9 ? [['gnissel', 0.16, 0, { fart: 0.55, langd: 0.9 }], ['tra-knak', 0.4, 0.05, { fart: 0.6 }]] : [['tra-knak', 0.24 + 0.05 * (h.nr ?? 0), 0, { fart: 1.15 - 0.1 * (h.nr ?? 0) }]], annars: () => brus(0.16, 900 - 90 * Math.min(4, h.nr ?? 0), 0.3), ton: () => h.nr === 9 || tonen(392 - 44 * (h.nr ?? 0), 330 - 44 * (h.nr ?? 0), 0.4, { styrka: 0.09 }) }),
+  // Kronan landar i mossan med ett stort prassel.
+  'skog:kronan': () => ({ in: [['svep', 0.5, 0, { fart: 0.6 }], ['tass-lov', 0.6], ['tass-lov', 0.5, 0.12], ['tass-lov', 0.4, 0.26], ['tra-knak', 0.34, 0.08, { fart: 0.7 }]], annars: () => (brus(0.6, 1900, 0.42), brus(0.3, 500, 0.4)), ton: () => (ljud.duns(0.4), rad([0, 3, 5], 0.1, 0.1, 0.13)) }),
+  // Den tappar taget, och trädet fjädrar upp igen: ett glidande wooop.
+  'skog:reser': () => ({ in: [['svep', 0.46, 0, { fart: 0.8 }], ['gnissel', 0.08, 0, { fart: 1.2, langd: 0.5 }]], annars: () => brus(0.5, 1500, 0.35), ton: () => tonen(165, 587, 0.55, { typ: 'sine', styrka: 0.2 }) }),
+  'skog:kastas': () => ({ in: [['svep', 0.4, 0.05, { fart: 1.2 }]], annars: () => brus(0.3, 2000, 0.3), ton: () => tonen(330, 784, 0.5, { typ: 'sine', styrka: 0.16 }) }),
+  // Rötterna vaknar och sträcker på sig, och griper sedan om kronan.
+  'skog:rotter': (h) => ({ in: [['tra-knak', 0.28, 0.04, { fart: 1.1 }], ['tass-lov', 0.34, 0.12], ...(h.nr ? [['tra-knak', 0.3, 0.5, { fart: 0.85 }], ['tass-lov', 0.3, 0.8]] as Rad[] : [])], annars: () => brus(0.4, 900, 0.3), ton: () => rad(h.nr ? [0, 2, 3, 5, 7] : [3, 2], h.nr ? 0.2 : 0.14, 0.05, 0.12) }),
+  'skog:haller': () => ({ in: [['tra-knak', 0.46, 0, { fart: 0.75 }], ['klick', 0.3, 0.04]], annars: () => brus(0.2, 700, 0.4), ton: () => rad([5, 7, 8, 10, 12], 0.08, 0.05, 0.14) }),
+  // Bladen över roten gäspar och fäller undan sig.
+  'skog:blad': (h) => ({ in: [['svep', 0.3, 0, { fart: 0.7 }], ['tass-lov', 0.3, 0.12]], annars: () => brus(0.4, 1400, 0.26), ton: () => (tra(5 + 2 * (h.nr ?? 0), 0, 0.2), tra(7 + 2 * (h.nr ?? 0), 0.1, 0.2), glas(8 + 2 * (h.nr ?? 0), 0.2, 0.1)) }),
+  'skog:bladigen': () => ({ in: [['tass-lov', 0.3]], annars: () => brus(0.2, 900, 0.22), ton: () => tonen(330, 247, 0.3, { typ: 'sine', styrka: 0.1 }) }),
+  // Roten gungar när den stora landar. Landar den mitt för lianen svarar det med en ton till.
+  'skog:gungar': (h) => ({ in: [['studs', 0.4, 0, { fart: 0.7 }], ['rep-knak', 0.3, 0.04, { fart: 0.9 }], ['tass-lov', 0.26, 0.05]], annars: () => brus(0.14, 600, 0.4), ton: () => (tonen(131, 98, 0.3, { typ: 'sine', styrka: 0.24 }), h.nr && tonen(262, 330, 0.24, { typ: 'sine', styrka: 0.14, om: 0.05 })) }),
+  // Knuten sover hårt så länge lianen är spänd.
+  'skog:sovknut': () => ({ in: [], ton: () => tonen(294, 262, 0.22, { typ: 'sine', styrka: 0.1 }) }),
+  'skog:knutloss': (h) => ({ in: [['svep', 0.4, 0, { fart: 1.3 }], ['klick', 0.3], ['tass-lov', 0.24, 0.1]], annars: () => brus(0.24, 2400, 0.32), ton: () => rad([3, 5, 7].map((n) => n + 2 * (h.nr ?? 0)), 0.07, 0, 0.16) }),
+  // Stocken slår i marken: först den ena änden, sedan den andra.
+  'skog:stocken': (h) => ({ in: [['tra-duns', 0.8, 0, { fart: 0.8 }], ['tra-knak', 0.46, 0.02, { fart: 0.65 }], ['tass-lov', 0.4, 0.08]], annars: () => brus(0.3, 400, 0.55), ton: () => (ljud.duns(0.7), h.nr && rad([0, 3, 5, 7, 8, 10], 0.09, 0.12, 0.14)) }),
+  // Knoppen på boken slår ut.
+  'skog:knopp': () => ({ in: [['svep', 0.22, 0.05, { fart: 0.6 }], ['glitter', 0.14, 0.2]], annars: () => brus(0.4, 1300, 0.2), ton: () => rad([5, 7, 9, 10, 12], 0.09, 0.05, 0.13) }),
   // Skallet studsar runt inne i den ihåliga boken.
   'skog:ihalig': () => ({ in: [['eko', 0.7, 0.16, { fran: 0.3 }]], annars: () => (ljud.skall(true, 0.2, 0.42), ljud.skall(true, 0.42, 0.22), ljud.skall(true, 0.66, 0.1)) }),
   'skog:fall': () => ({ in: [['glitter', 0.16, 0.05]], ton: () => rad([12, 10, 8, 7, 5], 0.08, 0, 0.1) }),
@@ -85,7 +101,7 @@ const LJUD: Partial<Record<Handelse['typ'], (h: Handelse) => Later>> = {
 };
 /** Små moln där något händer: färgen, hur många och hur hårt. */
 const MOLN: Partial<Record<Handelse['typ'], [string, number, number]>> = {
-  'skog:vaknar': ['#8ffbe9', 6, 2.6], 'skog:ljus': ['#8ffbe9', 16, 4], 'skog:knut': ['#7cc48a', 18, 4.5], 'skog:fast': ['#ffb93b', 5, 2.2], 'skog:propp': ['#ffb93b', 14, 4.5], 'skog:stelnat': ['#ffe08a', 12, 3], 'skog:delas': ['#d6fff8', 18, 5],
+  'skog:vaknar': ['#8ffbe9', 6, 2.6], 'skog:ljus': ['#8ffbe9', 16, 4], 'skog:knut': ['#7cc48a', 18, 4.5], 'skog:fast': ['#ffb93b', 5, 2.2], 'skog:kronan': ['#7cc48a', 20, 4], 'skog:haller': ['#8fb9a0', 14, 3.4], 'skog:blad': ['#8fe0b8', 8, 2.6], 'skog:gungar': ['#9fd8b8', 6, 2.4], 'skog:knutloss': ['#8cc4ff', 12, 3.4], 'skog:stocken': ['#b9d8b0', 18, 4], 'skog:knopp': ['#ffd9a0', 12, 3], 'skog:delas': ['#d6fff8', 18, 5],
   'skog:lykta': ['#ffe58a', 14, 3], 'skog:tands': ['#ffd680', 16, 3.4], 'skog:hanger': ['#ffd680', 12, 3], 'skog:staller': ['#d6b98a', 6, 1.8], 'skog:rotport': ['#8fb9a0', 16, 4], 'skog:port': ['#ffffff', 18, 5], 'skog:ormbunke': ['#a6e3a8', 14, 4], 'skog:igelkott': ['#d6b98a', 6, 2.4], 'skog:slarupp': ['#ffd0b4', 20, 5], 'skog:lov': ['#ff9a45', 2, 3], 'skog:lyfter': ['#d8c8a4', 28, 7], 'skog:landat': ['#e8d2b0', 22, 5],
 };
 export function skogshandelse(vy: Vy, h: Handelse) {

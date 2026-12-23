@@ -1,6 +1,7 @@
 import type { Bana } from '../regler/bana';
 import { SKOGEN } from '../varldar/bokskogen';
 import { barnstenen } from './barnsten';
+import { klyftorna } from './broarna';
 import { eldflugorna } from './eldflugor';
 import { slump } from './former';
 import type { Bilden, Kapitelvy } from './kapitelvy';
@@ -25,10 +26,12 @@ import { vattenfallet } from './vattenfall';
 
 /** Allt som behövs i spelet har luft omkring sig: där växer det inget. */
 function upptagna(b: Bana): Upptaget {
-  const { stigar, stammar, fall, paraply, par, uggla, lov, puffar, igelkott: { fran, till }, toner, BOKEN, HIDET, HALL, VALLAR, BACK, RAMP, ROTTER, PORT, DAMM } = SKOGEN, u: Upptaget = [];
+  const { stigar, boj, rot, boken, fall, paraply, par, uggla, lov, puffar, igelkott: { fran, till }, toner, BOKEN, HIDET, HALL, VALLAR, BACK, RAMP, ROTTER, PORT, DAMM } = SKOGEN, u: Upptaget = [];
   const linje = (x0: number, z0: number, x1: number, z1: number, r: number) => { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0)); for (let i = 0; i <= n; i++) u.push([x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n, r]); };
   for (const q of stigar) u.push(...(q.klocka ? [[...q.klocka, 1.9] as [number, number, number]] : []), ...(q.badd ? [q.badd] : []), ...q.hattar.map((h): [number, number, number] => [h.x, h.z, h.r + 0.2]));
-  for (const q of stammar) u.push([...q.fot, 1.3], [...q.ned, 1], ...q.under.map((p): [number, number, number] => [...p, 0.8]), ...(q.bro ? [q.bro.fran, q.bro.till].map((p): [number, number, number] => [p[0], p[2], 1.7]) : []));
+  for (const q of [boj, rot.stam, boken.stam]) u.push([...q.fot, 1.3], [...q.ned, 1], ...q.under.map((p): [number, number, number] => [...p, 0.8]));
+  u.push(...klyftorna, ...[...rot.hinder, ...rot.lianer].flatMap((q) => (q.under ? [[...q.under, 0.9] as [number, number, number]] : [])));
+  for (const [x, , z] of [rot.stock.linje[0], rot.stock.linje.at(-1)!]) u.push([x, z, 1.6]);
   for (const q of par) for (const l of q.lyktor) u.push([l.x, l.z, 1.4]);
   for (const z of [PORT.z, ...par.map((q) => q.port.z), VALLAR.a, VALLAR.b]) linje(-14, z, 14, z, 1.1);
   linje(VALLAR.stang, VALLAR.b, VALLAR.stang, BACK.fran, 0.9);
