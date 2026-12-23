@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { SAKERNA } from '../regler/doften';
 import { INST } from '../installningar';
-import { glsl, ihop, kantad, malat, pa, ror, sak, tiden } from './former';
+import { glsl, ihop, kantad, malat, ror, sak, tiden } from './former';
 import type { Hund } from './hund';
 import { Ring, tassmarke } from './ringar';
 import { Band, BLATT, CITRON, GULT, Jamn, klam, kurvan, mellan, mjuk, mot, skenet, tick, VITT, type Man, type P3 } from './rymdform';
@@ -191,19 +191,27 @@ const HUSET: { p: [number, number]; f: THREE.Color; s: number }[] = (() => {
 })();
 
 // ---------- Allt tillsammans ----------
-/** Var varje sak sitter i kassen: plats, storlek och vad som är upp. */
+/** Var varje sak sitter i kassen: plats, storlek och vad som är upp. Paraplyet är för sig, se `rakt`. */
 const I_KASSEN = {
-  handske: { p: V(-0.27, 0.92, 0.04), s: 0.5, q: Q().setFromUnitVectors(V(sin(PI + 0.5), 0, cos(PI + 0.5)), V(-0.22, 1, 0.12).normalize()) },
-  stovel: { p: V(0.23, 0.72, -0.03), s: 0.55, q: Q().setFromEuler(new THREE.Euler(0.06, 0.3, -0.2)) },
-  mossa: { p: V(-0.02, 0.84, 0.1), s: 0.5, q: Q().setFromEuler(new THREE.Euler(0.3, 0.2, 0.1)) },
-  // Paraplyet står uppfällt i kassen, så att den kan segla ner under det.
-  paraply: { p: V(0.05, 1.62, -0.06), s: 1, q: Q().setFromEuler(new THREE.Euler(0, 0, 0.14)).multiply(Q().setFromEuler(new THREE.Euler(0, -0.5, 0)).multiply(Q().setFromEuler(new THREE.Euler(0.98, 0, 0))).invert()) },
-} as const;
+  handske: { p: V(-0.26, 0.88, 0.02), s: 0.5, q: Q().setFromUnitVectors(V(sin(PI + 0.5), 0, cos(PI + 0.5)), V(-0.22, 1, 0.12).normalize()) },
+  stovel: { p: V(0.21, 0.7, -0.02), s: 0.55, q: Q().setFromEuler(new THREE.Euler(0.06, 0.3, -0.2)) },
+  mossa: { p: V(-0.05, 0.8, 0.09), s: 0.5, q: Q().setFromEuler(new THREE.Euler(0.3, 0.2, 0.1)) },
+};
+type Ikassen = { p: THREE.Vector3; s: number; q: THREE.Quaternion };
+/** Paraplyet ligger ner i sin egen form. Här vrids det så att skaftet står i kassen och duken är rakt ovanför, så att den kan segla ner under det. */
+function rakt(g: THREE.Object3D): Ikassen {
+  const m = new THREE.Matrix4(), p = V(), q = Q();
+  for (let n = g; n.children.length === 1; ) (n = n.children[0]).updateMatrix(), m.multiply(n.matrix);
+  m.decompose(p, q, V());
+  q.invert().premultiply(Q().setFromEuler(new THREE.Euler(0, 0, 0.14)));
+  return { p: V(0.02, 1.84, -0.04).sub(p.applyQuaternion(q)), s: 1, q };
+}
 /** Halsduken knuten om kassen, med två ändar som hänger. */
 function knuten() {
-  const runt = Array.from({ length: 40 }, (_, i): P3 => { const a = (i / 39) * 2 * PI; return [sin(a) * 0.55, 0.68 + 0.05 * sin(a * 2), cos(a) * 0.34]; }), del: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 13; i++) del.push(kantad(ror(runt.slice(i * 3, i * 3 + 4), 0.075, i % 2 ? HUSSE.bla : HUSSE.vit, 6, 10), 0.8));
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const v = (y: number): P3 => [s * (0.05 + y * 0.2) + 0.1, 0.66 - y, 0.37 + 0.05 * sin(y * 5)]; del.push(kantad(pa(ror([v(i * 0.12), v(i * 0.12 + 0.06), v(i * 0.12 + 0.125)], 0.075, i % 2 ? HUSSE.vit : HUSSE.bla, 4, 10), 0, 0, 0), 0.8)); }
+  // Den följer kassens rundade sidor hela vägen runt.
+  const runt = Array.from({ length: 40 }, (_, i): P3 => { const a = (i / 39) * 2 * PI, k = (abs(sin(a)) ** 3.2 + abs(cos(a)) ** 3.2) ** (-1 / 3.2); return [sin(a) * k * 0.5, 0.64 + 0.05 * sin(a * 2), cos(a) * k * 0.305]; }), del: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 13; i++) del.push(kantad(ror(runt.slice(i * 3, i * 3 + 4), 0.07, i % 2 ? HUSSE.bla : HUSSE.vit, 6, 10), 0.8));
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const v = (y: number): P3 => [s * (0.05 + y * 0.2) + 0.1, 0.62 - y, 0.36 + 0.05 * sin(y * 5)]; del.push(kantad(ror([v(i * 0.12), v(i * 0.12 + 0.06), v(i * 0.12 + 0.125)], 0.07, i % 2 ? HUSSE.vit : HUSSE.bla, 4, 10), 0.8)); }
   return sak(ihop(del), 0.03);
 }
 
@@ -213,9 +221,8 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
   let dunkel = 0;
   form.scale.setScalar(MUGG);
   vy.rot.add(morker.m);
-  const [kx, kz] = d.kasse, tingen = SAKERNA.map((namn) => { const g = new THREE.Group(); g.add(FORMER[namn]()); g.visible = false; vy.rot.add(g); return g; }), kassen = tingen[4], knut = knuten();
+  const [kx, kz] = d.kasse, tingen = SAKERNA.map((namn) => { const g = new THREE.Group(); g.add(FORMER[namn]()); g.visible = false; vy.rot.add(g); return g; }), kassen = tingen[4], knut = knuten(), sitterI: Record<number, Ikassen> = { 0: I_KASSEN.handske, 1: I_KASSEN.stovel, 2: I_KASSEN.mossa, 3: rakt(tingen[3]) };
   kassen.children[0].add(knut);
-  knut.scale.setScalar(0.95);
   knut.rotation.y = -0.35;
   const barn = [0.5, 0.42].map((s, i) => { const b = new Stjarnbarn(s, 40 + i, true); b.g.visible = false; vy.rot.add(b.g); return b; }), tradar = [0, 1].map(() => { const b = new Band(14, 0.8); b.m.visible = false; vy.rot.add(b.m); return b; });
   // Platsen intill den stora, och den plats där nästa sak ska ligga.
@@ -239,9 +246,9 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
   const knapphojd = [2.35, 2.35], tassvaxt = [0, 0], ylplats = [0, 1].map(() => Array.from({ length: 4 }, () => ({ x: 0, y: 0, z: 0, v: 0 })));
   /** Där saken sitter i kassen just nu. */
   const iKassen = (n: number) => {
-    const k = I_KASSEN[SAKERNA[n] as keyof typeof I_KASSEN];
+    const k = sitterI[n];
     if (!k) return null;
-    return { p: a.copy(k.p).multiplyScalar(0.95).applyAxisAngle(UPP, -0.35).multiply(kassen.scale).applyQuaternion(kassen.quaternion).add(kassen.position).clone(), q: kassen.quaternion.clone().multiply(k.q), s: k.s * min(1, kassen.scale.x) };
+    return { p: a.copy(k.p).multiply(kassen.scale).applyQuaternion(kassen.quaternion).add(kassen.position).clone(), q: kassen.quaternion.clone().multiply(k.q), s: k.s * min(1, kassen.scale.x) };
   };
   m.efter.push(({ hundar, kam }, t, dt) => {
     const h = r.v.hundar, { lage, nr, ur, lagd } = q, nara = min(...h.map((n) => abs(n.z - d.z))) < 44, klar = r.v.klar, borjat = lage !== 'fore', saker = lage === 'saker' || lage === 'mugg' || lage === 'doft';
@@ -339,7 +346,7 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
       n.g.rotation.set(0, klam(-n.g.position.x * 0.12, -0.6, 0.6), sin(t * 2 + i) * 0.13 - s * 0.1 * (1 - slappt));
       n.g.position.y += n.rita(t, dt, true) * 0;
       if (tradar[i].m.visible) {
-        const topp = a.set(s * 0.72, 1.86, 0).applyQuaternion(kassen.quaternion).add(kassen.position), mitt = topp.clone().lerp(n.g.position, 0.5).add(V(0, -0.12, 0));
+        const topp = a.set(s * 0.86, 1.86 + s * 0.12, -0.04).applyQuaternion(kassen.quaternion).add(kassen.position), mitt = topp.clone().lerp(n.g.position, 0.5).add(V(0, -0.12, 0));
         tradar[i].satt(kurvan([n.g.position.clone(), mitt, topp.clone()], 14), () => 0.075, () => [CITRON, 0.9], kam.position);
         gnistor.skicka([n.g.position.x, n.g.position.y - 0.3, n.g.position.z], [0, -0.3, 0], 0.24, CITRON, 1);
       }
@@ -351,7 +358,7 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
     // Knuten på kassen lossnar, och halsduken växer ur den.
     const lossar = !saker ? 0 : nr > 5 || lagd[5] >= 0 ? 1 : nr === 5 ? mjuk(ur / 0.3) : 0;
     knut.visible = lossar < 1;
-    knut.scale.setScalar(0.95 * (1 - 0.85 * lossar));
+    knut.scale.setScalar(1 - 0.85 * lossar);
     tingen.forEach((g, n) => {
       const la = lagd[n], nu = lage === 'saker' && nr === n, [px, pz] = q.plats(n), egen = farger[n % 2];
       if (n !== 4) g.visible = kasseMed && (n < 4 || la >= 0 || (nu && ur > 0));

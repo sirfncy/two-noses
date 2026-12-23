@@ -115,7 +115,7 @@ export class Kabin {
   private glod = skenet('#ff5a4c', 2.2, 0);
   private lampor: { m: THREE.Mesh<G, THREE.MeshBasicMaterial>; sken: THREE.Mesh }[] = [];
   private spakar: THREE.Group[] = [];
-  private kasse = new THREE.Group();
+  readonly kasse = new THREE.Group();
   constructor(himmel: Natthimmel) {
     const k = KNAPPEN, f = FONSTRET;
     this.knapp = sak(svarv([[0, k.topp - 0.02], [0.14, k.topp], [0.28, k.topp - 0.025], [k.r - 0.06, k.topp - 0.09], [k.r, k.topp - 0.2], [k.r, 0.02]].reverse() as [number, number][], (x, y, z) => (y > k.topp - 0.12 && hypot(x + 0.13, z - 0.1) < 0.12 ? '#ff9a94' : y < k.topp - 0.19 ? '#c12f47' : ROD), 40), 0.035);
@@ -146,7 +146,6 @@ c=mix(c,vec3(1.),(smoothstep(.34,.36,s)*(1.-smoothstep(.62,.64,s))+smoothstep(.7
     const kasse = FORMER.kasse();
     kasse.position.y = -1.02;
     this.kasse.add(kasse);
-    this.kasse.position.set(2.34, 2.06, 0.1);
     this.kasse.rotation.y = -PI / 2 + 0.55;
     this.rum.add(rummet(), this.knapp, this.glod, ruta, this.kasse);
     this.g.add(this.rum);
@@ -160,6 +159,7 @@ c=mix(c,vec3(1.),(smoothstep(.34,.36,s)*(1.-smoothstep(.62,.64,s))+smoothstep(.7
     });
     this.spakar.forEach((s, i) => s.rotation.set(mellan(-0.4, 0.42, mjuk(tryck * 2 - i * 0.3)) + sin(t * 37 + i * 2) * 0.1 * skak, 0, sin(t * 31 + i) * 0.08 * skak));
     // Kassen gungar i sina handtag, och svävar uppåt när ingenting väger något.
+    this.kasse.position.set(2.26 - 0.12 * svav, 2.06 + 0.2 * svav, 0.1);
     this.kasse.rotation.x = sin(t * 23) * 0.05 * skak + svav * (2.15 + sin(t * 0.9) * 0.16);
     this.kasse.rotation.z = sin(t * 19 + 1) * 0.05 * skak + sin(t * 0.7 + 1) * 0.12 * svav;
     this.rum.position.set(sin(t * 67) * 0.014 * skak, sin(t * 83) * 0.018 * skak, 0);

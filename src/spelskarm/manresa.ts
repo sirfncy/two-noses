@@ -344,7 +344,7 @@ export class Raketresan implements Resa {
     };
     // Den stora välter långsamt upp och ner medan den simmar.
     return {
-      p: vag([[0, [1.35, 1.15, 0.2]], [1.2, [1.32, 1.72, 0.55]], [2.2, [1.1, 1.76, 0.85]], [krock, [0.8, 1.62, 0.9]], [4, [1.5, 1.86, 0.3]]]),
+      p: vag([[0, [1.35, 1.15, 0.2]], [1.2, [1.32, 1.72, 0.55]], [2.2, [1.1, 1.76, 0.85]], [krock, [0.8, 1.62, 0.9]], [4, [1.16, 1.74, 0.5]]]),
       v: -PI / 2 + 0.3 + 0.3 * stot, stig: 0.1 + 0.16 * sin(s * 1.3 + 3), roll: 0.2 + 2.5 * mjuk(s, 0.1, 2.0) + 0.9 * stot, svav: 1, bar: mellan(s, nafs - 0.3, nafs + 0.02, 0.12) > 0.4, mal: s < krock ? this.benet(s) : V3(0, 1.9, -5),
     };
   }

@@ -35,6 +35,8 @@ function genomSkalet(q: THREE.Vector3, genomLuckan: () => void): number {
 
 test('hundarna skär inte i raketen, kabinen, snön eller varandra', () => {
   const r = new Raketresan(HUNDAR), fel = new Map<string, number>(), nar = new Map<string, number>(), p = new THREE.Vector3(), q = new THREE.Vector3(), inne = [false, false];
+  let kassen: THREE.Object3D = r.kabin.kasse;
+  while (kassen.children.length === 1) kassen = kassen.children[0];
   for (; r.t < BILD.ned - 0.05; ) {
     r.steg(1 / 30, 1920, 1080);
     r.scen.updateMatrixWorld(true);
@@ -63,6 +65,7 @@ test('hundarna skär inte i raketen, kabinen, snön eller varandra', () => {
             notera('väggen', p.z < 0 ? Math.hypot(p.x, p.z) - 2.64 : Math.abs(p.x) - 2.64);
             SATEN.forEach((_, nr) => notera(`säte ${nr + 1}`, -tillSatet(nr, p.x, p.y, p.z)));
             if (Math.hypot(p.x - KNAPPEN.x, p.z - KNAPPEN.z) < KNAPPEN.r - 0.06) notera('knappen', KNAPPEN.topp - 0.03 + r.kabin.nere - p.y);
+            notera('kassen', djupet(kassen, p));
             notera('pulpeten', Math.min(1.5 - Math.abs(p.x), 0.86 - p.y, -1.42 - 0.14 * p.x * p.x - p.z));
           }
         }
