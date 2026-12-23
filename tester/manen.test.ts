@@ -5,6 +5,9 @@ import type { Rymd } from '../src/regler/rymd';
 import { STILLA } from '../src/regler/styrning';
 import type { Sparat, Varld } from '../src/regler/varld';
 import { LJUSSTENAR, manen, PLANET } from '../src/varldar/manen';
+import landningskod from '../src/spelskarm/manlandning.ts?raw';
+import resekod from '../src/spelskarm/manresa.ts?raw';
+import ljudkod from '../src/spelskarm/rymdljud.ts?raw';
 import { medKompis, spelare } from './spela';
 
 const { skapa, vidSkal, spela } = spelare(manen);
@@ -98,4 +101,18 @@ test('godiset i luften ligger där man flyger', async () => {
   const r = await spela(), i = (a: number, b: number) => manen.godis.filter((g, n) => r.v.godis.has(n) && g.y > a && g.y < b).length;
   expect(r.v.godis.size).toBeGreaterThan(33);
   expect(i(1.3, 20)).toBeGreaterThan(9);
+});
+
+test('varje händelse på månen har ett eget ljud, och varje inspelning finns och hämtas till kapitlet', async () => {
+  const { KAPITLETS } = await import('../src/spelskarm/inspelat'), regler = Object.values(import.meta.glob('../src/regler/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>).join('\n');
+  const handelser = [...new Set([...regler.matchAll(/'(rymd:[a-z]+)'/g)].map((m) => m[1]))], rader = new Map([...ljudkod.matchAll(/\n {2}'(rymd:[a-z]+)': ([^]*?)(?=\n {2}(?:\/\/|')|\n};)/g)].map((m) => [m[1], m[2]]));
+  expect(handelser.length).toBeGreaterThan(40);
+  // Melodin hem är musik, så den är bara toner. Den mjuka dunsen är grus.
+  expect(handelser.filter((h) => h !== 'rymd:ton' && !/\bin: |mjukduns\(/.test(rader.get(h) ?? ''))).toEqual([]);
+  const filer = new Set(Object.keys(import.meta.glob('../src/ljud/effekter/*.m4a', { query: '?url' })).map((f) => f.replace(/^.*\/|(-\d+)?\.m4a$/g, ''))), andras = new Set(Object.entries(KAPITLETS).flatMap(([k, n]) => (k === 'rymd' ? [] : n)));
+  const bett = new Set([...[...ljudkod.matchAll(/\['([a-z-]+)', [\d.]/g)], ...[ljudkod, resekod, landningskod].join('\n').matchAll(/(?:spela|runt)\('([a-z-]+)'/g)].map((m) => m[1]));
+  expect(bett.size).toBeGreaterThan(20);
+  expect([...bett].filter((n) => !filer.has(n) || (andras.has(n) && !KAPITLETS.rymd.includes(n)))).toEqual([]);
+  // Inget hämtas i onödan.
+  expect(KAPITLETS.rymd.filter((n) => !bett.has(n) && !andras.has(n))).toEqual([]);
 });
