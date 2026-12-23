@@ -711,3 +711,19 @@ test('är vännen redan över den sista kratern kommer den andra efter, var den 
     expect({ kvar, x, hamtad, snabbt: tid < 16 }).toEqual({ kvar, x, hamtad: false, snabbt: true });
   }
 });
+test('har Kåda tagit stenen från fel håll går han runt stjärnan med den, eller in genom öppningen', async () => {
+  // Var stenen hänger och var Kåda står, räknat från kraterns mitt: bakom och bredvid stjärnan, tätt mot väggen och utanför öppningen.
+  for (const [vaken, sten, x, z, kx, kz] of [
+    [0, 'spegeln', -3.3, -3, -4.8, -2.8], [0, 'spegeln', -3, -9, -4.4, -9.6], [0, 'spegeln', -7, -7, -6.1, -8.2],
+    [1, 'proppen', -4.2, -9.4, -3.8, -10.9], [1, 'proppen', 3.4, -3.1, 3.1, -1.4], [1, 'proppen', -1, 7, -0.6, 8.6],
+  ] as [number, string, number, number, number, number][]) for (const dator of [undefined, 1]) {
+    const v = await borja('stjarnan', 2), q = R(v).sten(sten);
+    R(v).stjarnan.vaken = vaken;
+    stall(v, 0, 0.5, KRATERN.z + 7);
+    stall(v, 1, KRATERN.x + kx, KRATERN.z + kz);
+    Object.assign(q, { x: KRATERN.x + x, z: KRATERN.z + z });
+    kor(v, 0.3, undefined, () => haller);
+    expect(v.hundar[1].fast).toBe(sten);
+    expect({ sten, x, z, dator, snabbt: spelaTill(v, `vackning${vaken + 1}`, 30, dator) < 14 }).toEqual({ sten, x, z, dator, snabbt: true });
+  }
+});

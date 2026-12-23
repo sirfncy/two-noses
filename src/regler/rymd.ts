@@ -3,7 +3,7 @@ import type { Mal } from './bana';
 import { Doften, type Doftdata } from './doften';
 import { Ljusstenar, type Ljusstendata } from './ljussten';
 import { Planet, type Planetdata } from './planet';
-import { klam, mjuk, mot, vrid, type H, type P3 } from './rymdtal';
+import { klam, mjuk, mot, vrid, type H, type P2, type P3 } from './rymdtal';
 import { Skallbro, type Brodata } from './skallbro';
 import { Stjarnan, type Stjarndata } from './stjarnan';
 import { Stjarnsvans, type Svansdata } from './stjarnsvans';
@@ -552,9 +552,9 @@ export class Rymd implements Tillagg {
     if (ballong || !sta) return ut;
     // Han drar stenen rakt över sin plats, från vilket håll den än kommer. När den sitter ställer han sig bredvid.
     const px = plats && !q.sitter ? plats[0] - q.x : 0, pz = plats && !q.sitter ? plats[1] - q.z : 0, l = Math.hypot(px, pz);
-    const mal = (q.s.nar !== undefined && this.stjarnan.ingang(h)) || (l ? [plats![0] + (px / l) * 1.2, plats![1] + (pz / l) * 1.2] : sta), dx = mal[0] - h.x, dz = mal[1] - h.z, d = Math.hypot(dx, dz);
-    if (d < 0.25) return ut;
-    const f = Math.min(1, 0.3 + d / 1.5);
+    const dit: P2 = l ? [plats![0] + (px / l) * 1.2, plats![1] + (pz / l) * 1.2] : sta, kvar = Math.hypot(dit[0] - h.x, dit[1] - h.z);
+    if (kvar < 0.25) return ut;
+    const [x, z] = q.s.nar === undefined ? dit : this.stjarnan.vagen(h, dit, [...this.runt(), [q.x, q.z, q.s.r]]), dx = x - h.x, dz = z - h.z, d = Math.hypot(dx, dz) || 1, f = Math.min(1, 0.3 + kvar / 1.5);
     return { ...ut, x: (dx / d) * f, z: (dz / d) * f };
   }
 }
