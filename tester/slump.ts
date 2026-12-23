@@ -66,7 +66,7 @@ export function kaos(id: string, fron: number[], dator?: 0 | 1, sekunder = 35) {
       v.steg([g[0](), g[1]()]);
       if (!v.hundar.every((h) => [h.x, h.y, h.z, h.vinkel].every(Number.isFinite) && h.y > -60 && h.y < 60)) expect.fail(`En hund försvann efter ${t.toFixed(1)} s vid ${plats(v)}.`);
     }
-  }, () => [new Kompis(dator !== 0), new Kompis(dator !== 1)]);
+  }, () => [dator === 0 ? new Kompis() : new Kunnig(), dator === 1 ? new Kompis() : new Kunnig()]);
 }
 /** Två som försöker ta sig förbi allt genom att hoppa på varandras huvuden. Hälften av tiden spelar de som vanligt, så att de kommer fram till nästa hinder. */
 export function klattring(id: string, fron: number[], sekunder = 50) {
