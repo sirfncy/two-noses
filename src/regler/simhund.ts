@@ -45,12 +45,16 @@ export class Simhund {
   /** Hur länge vännen har varit nära en vattenskål som ingen har druckit ur, och hur länge till den här är sugen på att dricka med vännen. */
   private vidSkal = 0;
   private torst = 0;
+  /** Hur länge vännen har dragit åt sitt håll utan att komma någonstans, och hur länge till den här följer med i stället för att göra sitt. */
+  private kamp = 0;
+  private med = 0;
 
   constructor(private hav: Havet, private i: H2) {}
 
   las(s: Styrning, ledare: boolean, tarExtra: boolean): Styrning {
     const { hav: { v }, i } = this;
     this.vila--;
+    if (!ledare && this.gerSig()) return this.folj(s);
     const skal = this.torstig(ledare);
     if (skal) {
       this.lugn = 0;
@@ -63,6 +67,22 @@ export class Simhund {
       return mal.runt ? this.varvet(mal.runt, s, ledare) : this.gor(mal, s);
     }
     return ledare ? s : this.folj(s);
+  }
+
+  /** Vill vännen åt sitt håll, men slangen är spänd för att den här vill åt ett annat? Då ger den sig, annars drar de åt var sitt håll i all evighet. */
+  private gerSig() {
+    const { hav: { v, simning: s }, i } = this, j = i ? 0 : 1, van = v.hundar[j], fran = s.krok ?? v.hundar[i], [x, z] = s.sim[j].vill, dx = van.x - fran.x, dz = van.z - fran.z, vill = Math.hypot(x, z);
+    const drar = s.spand > 0.97 && vill > 0.4 && x * dx + z * dz > 0.3 * Math.hypot(dx, dz) && Math.hypot(van.vx, van.vz) < H.fart * vill * 0.35;
+    this.kamp = drar ? this.kamp + DT : Math.max(0, this.kamp - DT);
+    if (this.kamp > (H.kompis.gerSig * s.haller(j)) / H.glidAv) (this.kamp = 0), (this.med = H.kompis.foljer), (this.pagar = ''), (this.vantat = 0);
+    return (this.med -= DT) > 0;
+  }
+  /** Simmar runt kroken åt det håll som lindar av slangen. */
+  private lindaAv(k: Krok, s: Styrning): Styrning {
+    const { hav: { v, simning }, i } = this, h = v.hundar[i], dx = h.x - k.x, dz = h.z - k.z, l = Math.hypot(dx, dz) || 1, hall = Math.sign(simning.varv) * (i ? -1 : 1), in_ = (k.r + 1.4 - l) * 0.6;
+    s.x = (-hall * dz + dx * in_) / l;
+    s.z = (hall * dx + dz * in_) / l;
+    return s;
   }
 
   /** Till vattenskålen. Den som leder tar nästa på vägen när allt före den är gjort. Kompisen kommer när vännen dricker, eller har varit nära den en stund. */
@@ -93,8 +113,8 @@ export class Simhund {
   /** Spelaren ska hinna se vad som finns att göra. Simmar den bort från det slutar datorns hund och följer med. */
   private redo(m: Moment) {
     const { hav: { v, simning }, i } = this, van = v.hundar[i ? 0 : 1], vill = simning.sim[i ? 0 : 1].vill, dx = (m.x ?? van.x) - van.x, dz = m.z - van.z, avst = Math.hypot(dx, dz);
-    // Den som simmar framåt är inte på väg bort, även om platsen redan ligger bakom.
-    const bort = avst > 3 && vill[1] > -0.2 && (vill[0] * dx + vill[1] * dz) / avst < -0.3;
+    // Den som simmar framåt är inte på väg bort, även om platsen redan ligger bakom. Men det som är valfritt får man alltid simma ifrån.
+    const bort = avst > (m.extra ? 2 : 3) && (m.extra || vill[1] > -0.2) && (vill[0] * dx + vill[1] * dz) / avst < -0.3;
     this.ovilja = bort ? this.ovilja + DT : Math.max(0, this.ovilja - DT);
     if (this.ovilja > 0.6) (this.pagar = ''), (this.vantat = 0);
     if (this.pagar !== m.id && !bort) {
@@ -172,6 +192,7 @@ export class Simhund {
     const simmar = Math.hypot(...q.vill) > 0.1;
     this.lugn = simmar || !q.botten || q.tag < 0.8 ? 0 : this.lugn + DT;
     if (simning.krok) {
+      if (this.med > 0 && Math.abs(simning.varv) < 1.5 * Math.PI) return this.lindaAv(simning.krok, s);
       // Slangen ligger runt något: dra åt samma håll som vännen.
       if (simning.drar(j, 'upp') && simning.sim[i].tag > 0.42) s.hopp = 1;
       (s.x = q.vill[0]), (s.z = q.vill[1]);

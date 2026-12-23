@@ -184,6 +184,8 @@ export class Knippe {
 }
 
 const STAM = 96, GR = 46, HOGT = 26;
+/** När slangen släpper något den låg runt: sekunder upp till kanten, sekunder över den, och hur långt ovanför och utanför den går. */
+const AV = { upp: 0.3, over: 0.4, hojd: 0.75, ut: 0.25 };
 /** Delningen: en rund kula av mässing där stammen och grenarna möts, så att inga öppna ändar syns, och en krage. Hur långt från mitten varje ring ligger, och hur tjock den är. */
 const KULA = Array.from({ length: 9 }, (_, i) => (i < 6 ? [-Math.cos(0.12 + i * 0.5) * 0.19, Math.sin(0.12 + i * 0.5) * 0.19] : [0.21 + (i - 6) * 0.06, 0.125]));
 /** Stammen, räknat från delningen: `vid` ger punkten på den så långt bort. Slangen är räfflad, så varannan ring är ljusare. */
@@ -215,6 +217,8 @@ export class Slangvy {
   private grenar = [0, 1].map(() => Array.from({ length: GR }, () => new THREE.Vector3()));
   private val = [ingen(), ingen()];
   private forsta = true;
+  /** Det slangen ligger runt, eller just nu glider av. lindad är hur långt upp den måste för att komma loss, och t sekunderna sedan den släppte. */
+  private runt: { x: number; z: number; y: [number, number]; r: number; varv: number; lindad: number; t: number } | null = null;
   private andas = [0.4, 1.5];
   /** Sekunder sedan hjälmarna ploppade av och for upp med slangen. -1 är på hundarna. */
   av = -1;
@@ -286,22 +290,28 @@ export class Slangvy {
     }
     this.hundar.forEach((h) => h.f.g.updateMatrixWorld(true));
     this.glaset(t, dt);
-    const f = [this.faste(0), this.faste(1)], isar = f[0].distanceTo(f[1]), krok = s?.krok ?? null, mal = new THREE.Vector3();
-    let vinklar: [number, number, number] | null = null;
-    if (krok) {
-      const a = Math.atan2(this.hundar[0].f.g.position.z - krok.z, this.hundar[0].f.g.position.x - krok.x), mitt = a + s!.varv / 2;
-      vinklar = [a, mitt, a + s!.varv];
-      mal.set(krok.x + Math.cos(mitt) * (krok.r + 0.1), (krok.y[0] + krok.y[1]) / 2, krok.z + Math.sin(mitt) * (krok.r + 0.1));
-    } else {
-      // Grenarna är lika långa hela tiden: ju längre isär, desto lägre hänger delningen.
-      mal.lerpVectors(f[0], f[1], 0.5).y += Math.max(0.35, Math.sqrt(Math.max(0, GREN ** 2 - (isar / 2) ** 2)) * 0.8);
-      mal.x += Math.sin(t * 0.9) * 0.08;
-      mal.y += Math.sin(t * 1.3) * 0.06;
-      mal.z += this.fram * 3.4;
+    const f = [this.faste(0), this.faste(1)], isar = f[0].distanceTo(f[1]), krok = s?.krok, mal = new THREE.Vector3();
+    // Grenarna är lika långa hela tiden: ju längre isär, desto lägre hänger delningen.
+    mal.lerpVectors(f[0], f[1], 0.5).y += Math.max(0.35, Math.sqrt(Math.max(0, GREN ** 2 - (isar / 2) ** 2)) * 0.8);
+    mal.x += Math.sin(t * 0.9) * 0.08;
+    mal.y += Math.sin(t * 1.3) * 0.06;
+    mal.z += this.fram * 3.4;
+    // Ligger slangen runt något går den dit i stället. Släpper den glider den först upp längs kanten och sedan över den, aldrig rakt igenom.
+    if (krok) this.runt = { x: krok.x, z: krok.z, y: krok.y, r: krok.r, varv: s.varv, lindad: klam(s.runt / 0.6), t: 0 };
+    else if (this.runt && (this.runt.t += dt) > AV.upp + AV.over) this.runt = null;
+    const K = this.runt, upp = K ? mjuk(K.t / AV.upp) * K.lindad : 0, av = K ? mjuk((K.t - AV.upp * K.lindad) / AV.over) : 1, vinkel = [0, 0];
+    /** En punkt på slangen runt kroken. */
+    const vid = (v: number, y = 0) => { const { x, z, r, y: [y0, y1] } = K!, ut = r + 0.1 + AV.ut * upp; return new THREE.Vector3(x + Math.cos(v) * ut, (y0 + y1) / 2 + ((y1 - y0) / 2 + AV.hojd) * upp + y, z + Math.sin(v) * ut); };
+    if (K) {
+      this.hundar.forEach(({ f: { g } }, i) => (vinkel[i] = Math.atan2(g.position.z - K.z, g.position.x - K.x)));
+      const nu = vinkel[1] - vinkel[0], skillnad = nu - K.varv;
+      K.varv += Math.atan2(Math.sin(skillnad), Math.cos(skillnad));
+      vinkel[1] = vinkel[0] + K.varv;
+      mal.lerp(vid(vinkel[0] + K.varv / 2), 1 - av);
     }
     if (this.forsta) (this.delning.copy(mal), this.fart.set(0, 0, 0));
     for (let kvar = Math.min(dt, 0.1); kvar > 0; kvar -= 1 / 120) {
-      const h = Math.min(kvar, 1 / 120), k = krok ? 260 : 60, broms = krok ? 26 : 9;
+      const h = Math.min(kvar, 1 / 120), k = K ? 260 : 60, broms = K ? 26 : 9;
       this.fart.addScaledVector(mal.clone().sub(this.delning), k * h).multiplyScalar(Math.exp(-broms * h));
       this.delning.addScaledVector(this.fart, h);
     }
@@ -326,16 +336,15 @@ export class Slangvy {
     const q = new THREE.Vector3();
     delningen(this.ut, (d) => kurva.getPoint(Math.min(langd, d / HOGT), q));
     this.knippe.satt(0, this.ut, (i) => stamtjock(i, 0.078, 0.014), RUND);
-    const stolpe = krok && { a: new THREE.Vector3(krok.x, krok.y[0], krok.z), b: new THREE.Vector3(krok.x, krok.y[1], krok.z), ra: krok.r, rb: krok.r };
+    const tjock = K ? K.r - (K.r + 0.08) * av : 0, stolpe = K && { a: new THREE.Vector3(K.x, K.y[0], K.z), b: new THREE.Vector3(K.x, K.y[1], K.z), ra: tjock, rb: tjock };
     const hinder = this.av < 0 ? this.hundar.flatMap((h, i) => hindren(h, this.karaktarer[i], this.hjalmar[i])) : [];
     f.forEach((till, i) => {
-      const rad = this.grenar[i], p: THREE.Vector3[] = [D.clone()];
-      if (krok && vinklar) {
-        const [a, mitt, b] = vinklar, sida = Math.sign(b - a), egen = i ? b : a, d = Math.hypot(this.hundar[i].f.g.position.x - krok.x, this.hundar[i].f.g.position.z - krok.z), rakt = egen + (i ? -1 : 1) * sida * Math.acos(Math.min(1, krok.r / Math.max(krok.r, d)));
+      const rad = this.grenar[i], p: THREE.Vector3[] = [D.clone()], ner = D.clone().lerp(till, 0.3).add(new THREE.Vector3((till.x - D.x) * 0.16, -0.12, (till.z - D.z) * 0.16));
+      if (K) {
         // Runt kroken tills slangen går rakt mot hunden.
-        const n = 7, y = (krok.y[0] + krok.y[1]) / 2;
-        if ((i ? rakt - mitt : mitt - rakt) * sida > 0) for (let q = 1; q <= n; q++) { const v = mitt + ((rakt - mitt) * q) / n; p.push(new THREE.Vector3(krok.x + Math.cos(v) * (krok.r + 0.09), y + (q / n) * 0.03, krok.z + Math.sin(v) * (krok.r + 0.09))); }
-      } else p.push(D.clone().lerp(till, 0.3).add(new THREE.Vector3((till.x - D.x) * 0.16, -0.12, (till.z - D.z) * 0.16)));
+        const { g } = this.hundar[i].f, n = 7, mitt = vinkel[0] + K.varv / 2, hall = (i ? 1 : -1) * Math.sign(K.varv), rakt = vinkel[i] - hall * Math.acos(Math.min(1, K.r / Math.max(K.r, Math.hypot(g.position.x - K.x, g.position.z - K.z)))), langs = Math.max(0, (rakt - mitt) * hall) * hall;
+        if (langs || av) for (let q = 1; q <= n; q++) p.push(vid(mitt + (langs * q) / n, (q / n) * 0.03).lerp(D.clone().lerp(ner, q / n), av));
+      } else p.push(ner);
       inTill(this.hjalmar[i], p, tvaren(this.hundar[i].f.g.rotation.y), this.val[i], dt);
       const c = new THREE.CatmullRomCurve3(p, false, 'centripetal');
       c.arcLengthDivisions = 60;
@@ -354,6 +363,7 @@ export class Slangvy {
   /** Hundarna har flyttats. Då följer slangen med på en gång. */
   nollstall() {
     this.forsta = true;
+    this.runt = null;
     this.val = [ingen(), ingen()];
   }
   /** Släpper bubblor ur hjälmen: vid simtag och skall. */

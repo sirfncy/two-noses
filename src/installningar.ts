@@ -138,13 +138,14 @@ export const INST = {
     tak: [3.4, 5.6], tungre: 0.55,
     /** Slangen mellan hundarna: slak hit, och så här långt räcker den. */
     slapp: 3.4, langd: 5,
-    /** Den som sitter fast bakom något när slangen är spänd lyfts över. */
-    lyftEfter: 0.35, lyft: 2.8,
+    /** Den som sitter fast bakom något när slangen är spänd lyfts över. lyftUt är hur länge till den lyfts när den har kommit loss, i sekunder. Så här nära en mur (vidMur) måste vännen vara högre upp eller på andra sidan. */
+    lyftEfter: 0.35, lyft: 2.8, lyftUt: 0.3, vidMur: 5,
+    glidAv: 0.8, // s som båda måste dra åt samma håll innan slangen glider av det den ligger runt
     rackvidd: 2.6, // m som svansen når
     mellan: 0.22, // m luft mellan hundarna
     /** Luftbubblan runt varje vattenskål: radien, mittens höjd, hur fort hunden faller i luften där, och hur snabbt den kommer i väg när den har druckit. */
     luft: { r: 1.95, y: 0.82, fall: 5, pigg: 22 },
-    kompis: { borjaEfter: 1.4 }, // s som datorns hund väntar vid ett pussel, så att spelaren hinner se det
+    kompis: { borjaEfter: 1.4, gerSig: 0.5, foljer: 2.5 }, // s som datorns hund väntar vid ett pussel, så att spelaren hinner se det, och hur snart den ger sig i en dragkamp och hur länge den följer med sedan
     /** Pusslen på revet. Tiderna är hur länge båda måste dra, i sekunder. */
     pussel: {
       spoBoj: 1.5, spoSlapp: 0.14, // hur långt ett spö böjer sig, och hur länge det är spänt innan slangen glider av
