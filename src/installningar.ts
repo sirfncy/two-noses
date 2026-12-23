@@ -90,14 +90,14 @@ export const INST = {
   },
   /** Kapitel 6, Norrskensfjället. */
   fjall: {
-    /** Repet. tyngd är hur snabbt den som hänger svingar, driv hur mycket spaken ger och hjalp hur mycket ankarets spak ger. ut är farten ut över kanten. hiss är hur snabbt motvikten drar upp vännen, och efter dra sekunder rycks den som står nedanför upp. */
-    rep: { tyngd: 34, driv: 0.62, hjalp: 0.3, trog: 0.16, ut: 0.35, spann: 6, landa: 0.42, hiss: 0.44, tungt: 3.6, dra: 0.6, ryck: 1.15 },
+    /** Repet. tyngd är hur snabbt den som hänger svingar, driv hur mycket spaken ger och hjalp hur mycket ankarets spak ger. ut är farten när repet har fångat den. hiss är hur snabbt motvikten drar upp vännen. Efter dra sekunder rycks den som står nedanför upp, i farten ryck (m/s). */
+    rep: { tyngd: 34, driv: 0.62, hjalp: 0.3, trog: 0.16, ut: 0.6, spann: 6, landa: 0.42, hiss: 0.44, tungt: 3.6, dra: 0.6, ryck: 9.8 },
     /** Så lång tid tar det för snön att rasa från en gran, och så djupt sjunker man i den mjuka snön. */
     ras: 1.15,
     /** Isen: hur bra tassarna får fäste när spaken är släppt, när hunden tar fart och när den bromsar. Sedan hur snabbt blocken glider, hur länge man knuffar innan de släpper, hur länge isbiten smälter och hur länge ett block står fel innan det glider hem. */
     is: { fotfaste: [0.12, 0.2, 0.42], fart: 6.6, knuff: 0.16, smalt: 2.6, hem: 1.1 },
-    /** Norrskenet: sekunder för bågen att sänka sig och att lyfta igen, så långt ett skall lyser upp den, hur snabbt den svänger mellan två mål, och hur mycket långsammare den går som bär den. */
-    sken: { ner: 0.9, upp: 3, radie: 6, sikta: 1.5, rutsch: 8.2, tungt: 0.42 },
+    /** Norrskenet: sekunder för bågen att sänka sig och att lyfta igen, hur lång tid det tar när den stora bär den och kanske bara tappade taget, så långt ett skall lyser upp den, hur snabbt den svänger mellan två mål, och hur mycket långsammare den går som bär den. */
+    sken: { ner: 0.9, upp: 3, uppBuren: 5, radie: 6, sikta: 1.5, rutsch: 8.2, tungt: 0.42 },
     /** Släden: farten, hur fort den går i sidled, farten nere i en spricka, hur långt skallet når framåt och så nära lavinen kommer. */
     slade: { fart: 8.6, sidled: 6.2, spricka: 5, skall: 19, lavin: 5, vicka: 6.5 },
     /** Slungan: hur snabbt den lilla får fart runt pålen, hur mycket vännen hjälper till, farten när repet släpper (radianer per sekund), och snöbollens storlek före och efter den har rullat och hur länge den faller. */

@@ -92,6 +92,10 @@ export const driva = (b: number, h: number, d: number, nr: number): G => {
   g.computeVertexNormals();
   return farga(g, (_x, y) => bland(SNO.mellan, '#ffffff', (y / h) * 1.3 - 0.1));
 };
+/** Mjuka drivor i botten av klyftorna, där den som tappar taget landar: x, z, bredd, höjd, djup och formens nummer. */
+export const MJUKA: [number, number, number, number, number, number][] = [[1.5, -23.5, 2.9, 0.32, 2.2, 1], [-0.6, -29.8, 2, 0.3, 1.6, 2], [3.2, -20.1, 1.5, 0.24, 1.1, 3], [2.2, -70.6, 2.6, 0.3, 2, 4], [10.4, -66, 2, 0.4, 1.7, 5], [-11.5, -31.4, 1.8, 0.5, 1.3, 6]];
+/** Så högt når de mjuka drivorna här. */
+export const mjukhojd = (x: number, z: number) => Math.max(0, ...MJUKA.map(([dx, dz, b, h, d]) => h * 1.16 * Math.sqrt(Math.max(0, 1 - ((x - dx) / b) ** 2 - ((z - dz) / d) ** 2))));
 /** En lykta på en krokig stolpe. Glaset lyser varmt och ritas för sig. Lyktan hänger i `LYKTA` från stolpens fot. */
 export const LYKTA: V = [0.52, 1.72, 0.06];
 export function lyktstolpe(nr: number): G[] {

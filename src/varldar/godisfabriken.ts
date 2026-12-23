@@ -51,7 +51,7 @@ const prylar: Pryl[] = [
 
 /** Bommarna på de två banden som går åt var sitt håll. */
 const BOM = [-58.6, -53.2];
-const data: Fabriksdata = {
+export const data: Fabriksdata = {
   prylar,
   passager: [
     { fran: -14, till: -25, x: 0, b: 4.4, efter: 'band1' }, { fran: -36, till: -46, x: 6, b: 3.4, efter: 'upp1', vem: 'liten' }, { fran: -36, till: -45, x: -6, b: 4, efter: 'ner1', vem: 'stor' },

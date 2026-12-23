@@ -28,6 +28,7 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, lit
   sving: () => ({ in: [['svep', 0.3, 0.05, { fart: 0.8 }], ['rep-knak', 0.3]], annars: () => brus(0.24, 1300, 0.2), ton: () => sinus(262, 440, 0.24, 0.16) }),
   vander: () => ({ in: [['rep-knak', 0.24, 0, { fart: 1.15 }], ['svep', 0.14, 0.12, { fart: 0.7 }]], annars: () => tonen(170, 150, 0.12, { typ: 'sawtooth', styrka: 0.04 }) }),
   slapp: () => ({ in: [['svep', 0.36]], annars: () => brus(0.18, 1700, 0.2), ton: () => sinus(330, 760, 0.3, 0.18) }),
+  mjukt: (_, liten) => ({ in: [['snoras', 0.42, 0, { fart: liten ? 1.4 : 1.15, langd: 0.8 }], ['tass-sno', 0.6, 0, { fart: liten ? 0.72 : 0.6 }], ['skaka', 0.4, 1.4, { fart: liten ? 1.2 : 0.95 }]], annars: () => brus(0.22, 700, 0.45), ton: () => pomf(liten ? 1 : 1.3) }),
   landar: (_, liten) => ({ in: [['tass-sno', 0.55, 0, { fart: liten ? 0.95 : 0.78 }], ['snoras', 0.14, 0, { fart: 1.4, langd: 0.45 }]], annars: () => brus(0.12, 900, 0.3), ton: () => pomf(liten ? 0.6 : 1) }),
   ryck: () => ({ in: [['rep-knak', 0.55, 0, { fart: 0.9 }], ['svep', 0.4, 0.06]], annars: () => brus(0.25, 1500, 0.3), ton: () => (sinus(220, 900, 0.36, 0.24), sinus(110, 180, 0.2, 0.2)) }),
   // Den tunga stiger medan den lätta springer: repet knarrar i takt med stegen.

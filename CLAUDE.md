@@ -152,9 +152,12 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 
 - Reglerna samlas i `src/regler/fjallet.ts` (läs dem med `v.egna as Fjallet`), en fil per idé: `repet.ts`, `slungan.ts`, `isproppen.ts`, `isblock.ts`, `blasten.ts`, `norrsken.ts`, `slade.ts` och `toppen.ts`. Tiderna ligger i `INST.fjall` och höjderna i `HOJD` i banfilen.
 - `fjallvy.ts` håller ihop bilden. Marken är osynliga block i banan och ritas av `fjallmark.ts`, fråga `yta(x, z)` hur hög den är. Snö och is målas med `kallt` i `fjallfarg.ts`.
-- `fjallkamera.ts` tar över kameran på norrskensvägen, släden och toppen, och `fjalljus.ts` byter ljus längs vägen (`VAGEN`).
+- `fjallkamera.ts` tar över kameran på norrskensvägen, släden och toppen, och `fjalljus.ts` byter ljus längs vägen (`VAGEN`). Ett nytt kameraläge får en tid i `BYTE`, så att bytet blir mjukt.
 - I blåsten är det lä bakom den stora. Den som bara håller spaken framåt stannar i läet, och blåser den lilla bort rullar den in i spåret. `storm` i `blastvy.ts` styr kameran, diset, snöfallet och vinden som hörs.
+- Den som har hamnat där den inte kommer vidare hämtas av en bubbla (`fel` på momentet i banfilen). `iGropen` gäller groparna: är vännen för långt bort får hunden inte gå omvägen till backen. `stup` i banfilen är platser som datorns hund aldrig letar väg förbi, och isblock som inte är framme går den runt.
+- Den som ramlar från norrskenet bärs tillbaka av ett moln dit den gick senast, så länge det lyser där (`plats` i `norrsken.ts`), annars till marken. Bandet väntar så länge molnet är på väg.
 - På toppen står en hög driva med något under (`toppdriva.ts`, platsen är `TOPPDRIVAN` i banfilen). Lite av snön rasar när hundarna ylar.
+- Scenen dit börjar på kajen där kapitel 5 slutar. `lastporten.ts` bygger den av Godisfabrikens egna former (`portform`, `kajform`, `kassen`), så ändras kajen där ändras den också här. Kör då `tester/linbaneresan.test.ts`.
 - Allt som klingar går i skalan F, G, A, C, D.
 - Kör `tester/norrskensfjallet.test.ts` när banan eller reglerna ändras och `tester/linbaneresan.test.ts` när scenen eller starten ändras.
 

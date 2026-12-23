@@ -820,7 +820,8 @@ export class Varld {
   private bubblan(h: HundLage, i: number) {
     h.bubbla = INST.bubbla.spricker;
     Object.assign(h, { vx: 0, vy: 0, vz: 0, fast: '', knuffar: false, paMarken: false });
-    Object.assign(this.inre[i], { mal: null, latt: 1, volt: 0 });
+    // Taket från det senaste hoppet får inte följa med: släpps hunden högre upp än så faller den rakt igenom marken.
+    Object.assign(this.inre[i], { mal: null, latt: 1, volt: 0, tak: Infinity });
     h.snurr = 0;
   }
 
@@ -841,13 +842,19 @@ export class Varld {
   private hamtaTill(h: HundLage, i: number): boolean {
     const van = this.hundar[i ? 0 : 1], [x, y, z] = this.inre[i ? 0 : 1].trygg;
     if (h.ombord || van.ombord || h.bubbla || van.bubbla || Math.hypot(x - h.x, z - h.z) < 3 || Math.hypot(x - van.x, z - van.z) > 3) return false;
-    // Bredvid vännen, inåt mitten av banan.
+    // Bredvid vännen, inåt mitten av banan. Är det något där blir det på samma ställe som vännen.
     const bredvid = x - (Math.sign(x) || 1) * 1.4;
-    this.inre[i].trygg = [this.fastMark(bredvid, z) ? bredvid : x, y, z];
+    this.inre[i].trygg = [this.fastMark(bredvid, z) && this.fritt(i, bredvid, y, z) ? bredvid : x, y, z];
     this.hamtas[i] = true;
     this.hand('bubbla', h.x, h.y + 0.4, h.z, i);
     this.bubblan(h, i);
     return true;
+  }
+
+  /** Får hunden plats här, utan att hamna inne i något? */
+  private fritt(i: number, x: number, y: number, z: number) {
+    const { form, mitt } = this.inre[i], van = this.inre[i ? 0 : 1].form.handle, liten = this.typer[i].storlek === 'liten';
+    return !this.varld.intersectionWithShape({ x, y: y + mitt + 0.02, z }, { x: 0, y: 0, z: 0, w: 1 }, form.shape, undefined, undefined, form, undefined, (c) => c.handle !== van && !(liten && this.baraStor.has(c.handle)));
   }
 
   private svava(h: HundLage, i: number) {
@@ -856,7 +863,8 @@ export class Varld {
     // Den som hämtas flyger i en båge, över det som är i vägen.
     const f = Math.min(1, DT * (lyft ? 1.9 : 4)), upp = lyft ? INST.bubbla.hojd * Math.min(1, Math.hypot(h.x - x, h.z - z) / 3) : 0;
     this.satt(h, i, h.x + (x - h.x) * f, h.y + (y + 1.1 + upp - h.y) * (lyft ? Math.min(1, DT * 5) : f), h.z + (z - h.z) * f);
-    const framme = Math.hypot(h.x - x, h.z - z) < 0.6;
+    // Den spricker aldrig inne i något på vägen, utan svävar vidare ända fram.
+    const kvar = Math.hypot(h.x - x, h.z - z), framme = kvar < 0.6 && (kvar < 0.1 || this.fritt(i, h.x, y, h.z));
     if (framme && (h.bubbla <= 0 || (!a.bubbla && Math.hypot(a.x - h.x, a.z - h.z) < INST.bubbla.nudda && INST.bubbla.spricker - h.bubbla > 0.8))) {
       h.bubbla = 0;
       this.hamtas[i] = false;

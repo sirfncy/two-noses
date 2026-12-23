@@ -7,6 +7,8 @@ export const IS = { ljus: '#dff5ff', mellan: '#8fd3f2', mork: '#4b9bd8', djup: '
 /** Norrskenets färger, två och två: nederkanten och toppen av varje band. */
 export const NORR: [string, string][] = [['#5dffa8', '#4fd6ff'], ['#8dffcf', '#b48cff'], ['#5dffa8', '#7f8bff'], ['#6effc0', '#ff9be0']];
 export const KONTUR = '#3f5f9c';
+/** Och kring det som växer och ligger i snön: granar, stenar och drivor. Mörkare, men lika blå. */
+export const KANT = '#2c3f78';
 /** Hur starkt norrskenet lyser på himlen, snön och isen: 0 är nästan ingenting och 1 är hela himlen. */
 export const styrka = { value: 0.55 };
 /** Molnhavets färg långt bort. */
