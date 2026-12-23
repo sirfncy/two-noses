@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { BLACK, boll, cyl, farga, glsl, ihop, malatMaterial, pa, ring, ror, sak, utanSkugga } from './former';
+import { BLACK, boll, cyl, farga, glsl, ihop, malatMaterial, pa, ring, ror, sak, svarv, utanSkugga } from './former';
 import { glaset, P, type G, type P3 } from './fabriksform';
 import { mala, nat, smalt } from './mjuk';
 
 /**
- * En enkel ubåt till scenen före Godisfabriken: fem meter lång, med två glaskupoler på rad och fören åt +z.
- * Allt som scenen behöver står i `Ubat`, så att den riktiga ubåten kan ta dess plats när den finns.
+ * Ubåten från Korallrevet (`ubat.ts`) när den ligger vid ytan: samma färger, fönster och lampa, men med urgröpta öppningar som hundarna kan hoppa ner i.
+ * Rälsen som lampan åker på ligger ner som en reling. Fören är åt +z.
  */
 export interface Ubat {
   /** Vattenlinjen ligger i y = 0. */
@@ -22,7 +22,9 @@ export interface Ubat {
 export const SKROV = { b: 1.2, h: 1, l: 2.5, y: 0.5, platt: 0.86 } as const;
 /** Kupolerna: bredd och höjd. De är högre än en halv boll, så att ett huvud med öron får plats. */
 export const KUPOL = { r: 0.7, h: 1.02 } as const;
-const GUL = '#ffc933', ORANGE = '#e8782a', VIT = '#fff6dc';
+const GUL = '#ffc933', ORANGE = '#e0701c', VIT = '#fff6dc', MASSING = '#d98f1f';
+/** Relingen: halva bredden, halva längden och höjden över vattnet. */
+const RALS = { b: 1.46, l: 2.8, y: 0.36 };
 /** Lacken: orange köl, en vit rand längs vattnet och tunna fogar mellan plåtarna. */
 const skrovfarg = malatMaterial('ubatens-skrov', `
 diffuseColor.rgb=mix(mix(${glsl(ORANGE)},${glsl(VIT)},smoothstep(.12,.135,vQ.y)),diffuseColor.rgb,smoothstep(.255,.27,vQ.y));
@@ -45,12 +47,17 @@ export function byggUbat(): Ubat {
   const falt = (x: number, y: number, z: number) => luckor.reduce((d, q) => Math.max(d, -Math.max(Math.hypot(x, z - q) - 0.65, 1 - y)), skrovet(x, y, z));
   g.add(sak(mala(nat(falt, [[-1.4, -0.75, -2.8], [1.4, 1.7, 2.8]], 0.088), () => GUL), 0.05, skrovfarg));
   const delar: G[] = luckor.map((z) => pa(ring(0.72, 0.09, ORANGE, 2 * P, [10, 40]), 0, kant - 0.02, z, [P / 2, 0, 0]));
-  // Två runda fönster på var sida, en lykta i fören och fenorna baktill.
+  // Tre runda fönster med mässing om på var sida, och fenorna baktill.
   for (const s of [-1, 1]) {
-    for (const z of [-0.05, 1.62]) { const x = s * (z > 0 ? 0.985 : 1.17), v: P3 = [0, s * (z > 0 ? 1.16 : P / 2), 0]; delar.push(pa(ring(z > 0 ? 0.18 : 0.24, 0.055, ORANGE), x, 0.7, z, v), pa(cyl(1, 1, 0.06, '#8fdcf0', 20).rotateX(P / 2), x, 0.7, z, v, z > 0 ? [0.17, 0.17, 1] : [0.23, 0.23, 1])); }
+    for (const [x, z, v] of [[0.983, 1.55, 1.233], [1.17, 0.2, 1.55], [1.036, -1.15, 1.81]] as const) delar.push(pa(ring(0.21, 0.06, '#ffe08a'), s * x, 0.7, z, [0, s * v, 0]), pa(cyl(0.2, 0.2, 0.06, '#143a52', 20).rotateX(P / 2), s * x, 0.7, z, [0, s * v, 0]));
     delar.push(pa(boll(0.5, ORANGE, 14), s * 0.88, 0.46, -1.76, [0, s * 0.5, 0], [1, 0.12, 0.6]));
   }
-  delar.push(pa(boll(0.5, ORANGE, 14), 0, 1.06, -2.12, [0.35, 0, 0], [0.13, 0.95, 0.6]), pa(cyl(0.24, 0.3, 0.2, ORANGE, 18), 0, 0.6, 2.42, [P / 2, 0, 0]), pa(boll(0.21, '#fff3b8', 14), 0, 0.6, 2.5, [0, 0, 0], [1, 1, 0.7]), pa(ring(0.5, 0.065, ORANGE), 0, SKROV.y, -2.62), ...[0, P / 2].map((v) => pa(cyl(0.035, 0.035, 0.98, ORANGE, 6), 0, SKROV.y, -2.62, [0, 0, v])));
+  delar.push(pa(boll(0.5, ORANGE, 14), 0, 1.06, -2.12, [0.35, 0, 0], [0.13, 0.95, 0.6]), pa(ring(0.5, 0.065, ORANGE), 0, SKROV.y, -2.62), ...[0, P / 2].map((v) => pa(cyl(0.035, 0.035, 0.98, ORANGE, 6), 0, SKROV.y, -2.62, [0, 0, v])));
+  // Relingen med sina fästen, och lampan i fören.
+  const reling = (a: number): P3 => [Math.sin(a) * RALS.b, RALS.y, Math.cos(a) * RALS.l];
+  delar.push(farga(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 40 }, (_, i) => new THREE.Vector3(...reling((i / 40) * 2 * P))), true), 80, 0.05, 8, true), MASSING));
+  for (const s of [-1, 1]) for (const [a, x, z] of [[0.9, 0.86, 1.5], [P / 2, 1.12, 0.05], [2.2, 0.9, -1.42]]) delar.push(ror([reling(s * a), [(reling(s * a)[0] + s * x) / 2, RALS.y + 0.05, (reling(a)[2] + z) / 2], [s * x, RALS.y + 0.08, z]], 0.045, MASSING, 4, 6));
+  delar.push(ror([reling(0), [0, RALS.y + 0.06, 2.55], [0, RALS.y + 0.1, 2.3]], 0.045, MASSING, 4, 6), pa(svarv([[0, -0.22], [0.11, -0.21], [0.17, -0.1], [0.25, 0.14], [0.27, 0.2]], (_x, y) => new THREE.Color(y > 0.1 ? VIT : ORANGE), 18), 0, RALS.y + 0.02, RALS.l + 0.16, [P / 2, 0, 0]), pa(boll(0.235, '#fff3b8', 14), 0, RALS.y + 0.02, RALS.l + 0.35, [0, 0, 0], [1, 1, 0.42]));
   g.add(sak(ihop(delar), 0.05));
   // Mörkret nere i båten. Det ligger strax under kanten, så att hundarna sticker upp ur det.
   for (const z of luckor) g.add(new THREE.Mesh(farga(new THREE.CircleGeometry(0.7, 28).rotateX(-P / 2).translate(0, 1.3, z), '#3a2430'), new THREE.MeshBasicMaterial({ vertexColors: true })));
