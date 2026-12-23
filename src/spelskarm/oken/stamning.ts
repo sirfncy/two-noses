@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { INST } from '../../installningar';
 import { iOknen } from '../../regler/oknen';
 import type { Varld } from '../../regler/varld';
 import { AVSATS, OKEN, PYRAMID } from '../../varldar/oknen';
@@ -29,7 +30,6 @@ export const stund = { z: 0, inne: 0, mork: 0 };
 
 export function himlen(vy: Varldsvy) {
   himmel = new Okenhimmel();
-  for (const o of vy.fjarran.children) o.visible = false;
   vy.fjarran.add(himmel.g);
   nu = 1e9;
 }
@@ -45,6 +45,8 @@ const HOGT = new THREE.Vector3(-0.42, 1.05, 0.5).normalize(), INNE = new THREE.V
 
 export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
   const v = vy.v, o = iOknen(v), mal = platsen(v);
+  // Spelets vanliga kullar och moln läggs till efteråt. Öknen har sina egna, målade på himlen.
+  for (const q of vy.fjarran.children) q.visible = q === himmel.g;
   // Efter en teleport, som när man börjar vid en vattenskål, gäller det nya ljuset direkt.
   nu = Math.abs(nu - mal) > 16 ? mal : nu + (mal - nu) * Math.min(1, dt * 3);
   let i = 0;
@@ -89,7 +91,7 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
 type Lage = [z: number, hojd: number, titt: number, bort: number, mer: number];
 const LAGEN: Lage[] = [
   [12, 0.44, 2.3, 0.5, 34], [3, 0.5, 1.7, 0.8, 30], [-6, 0.74, 0.3, 3.2, 20], [-38, 0.74, 0.3, 3.2, 20], [-43, 0.36, 4, 3, 26], [-49, 0.36, 4, 3, 26], [-55, 0.5, 1.8, 1.5, 30], [-86, 0.52, 1.6, 1.5, 34], [-98, 0.62, 0.9, 1.5, 26],
-  [-136, 0.62, 0.9, 1.5, 26], [-152, 0.6, 1.2, 2, 26], [-161, 0.78, 0.2, 3.6, 22], [-181, 0.78, 0.2, 3.6, 22], [-187, 0.52, 3, 5.5, 26], [-193, 0.52, 3, 5.5, 26], [-204, 0.56, 2.2, 1, 22], [-216, 0.66, 0.6, 0, 8], [-231, 0.6, 2, 3.5, 8], [-247, 0.6, 1.4, 1, 6], [-256, 0.66, 0.6, 0, 4], [-308, 0.66, 0.6, 0, 4],
+  [-136, 0.62, 0.9, 1.5, 26], [-152, 0.6, 1.2, 2, 26], [-161, 0.78, 0.2, 3.6, 22], [-181, 0.78, 0.2, 3.6, 22], [-187, 0.52, 3, 5.5, 26], [-193, 0.52, 3, 5.5, 26], [-204, 0.56, 2.2, 1, 22], [-216, 0.66, 0.6, 0, 8], [-231, 0.6, 2, 3.5, 8], [-247, 0.6, 1.4, 1, 6], [-256, 0.66, 0.6, 0, 4], [-263, 0.6, 1.2, 1.5, 8], [-271, 0.44, 4.4, 6, 16], [-277, 0.44, 4.4, 6, 16], [-284, 0.6, 1.2, 1.5, 6], [-308, 0.66, 0.6, 0, 4],
 ];
 function laget(z: number) {
   let i = 0;
@@ -97,11 +99,23 @@ function laget(z: number) {
   const [a, b] = [LAGEN[i], LAGEN[i + 1]], f = klam((a[0] - z) / (a[0] - b[0]));
   return (n: 1 | 2 | 3 | 4) => a[n] + (b[n] - a[n]) * f;
 }
-let langsamt = 0;
+/** Hur långt bilden har kommit i sina långsamma åkningar. De följer reglernas steg, så att farten är densamma på alla skärmar. */
+let langsamt = 0, iGlaset = 0, runt = 0, sist = 0;
 export function kameran(v: Varld) {
   const [p, q] = v.hundar, m = laget((p.z + q.z) / 2);
   // Ormen reser sig högre för varje vers, och då backar kameran så att hela visan får plats.
   const orm = iOknen(v).orm, hog = orm.uppe ? 1 - klam(orm.tid / 2) : orm.lage === 'sover' ? 0 : 0.25 + Math.min(1, orm.rest), k = p.z < -183 && q.z < -183 ? hog : 0;
-  langsamt += (k - langsamt) * 0.03;
-  return { hojd: m(1), titt: m(2) + langsamt * 2.1, bort: m(3) + langsamt * 3.6, mer: m(4) + langsamt * 3 };
+  const dt = klam((v.stegNr - sist) * INST.steg, 0, 0.1), mot = (nu: number, mal: number, fart: number) => nu + (mal - nu) * Math.min(1, dt * fart);
+  sist = v.stegNr;
+  langsamt = mot(langsamt, k, 1.8);
+  const ut = { hojd: m(1), titt: m(2) + langsamt * 2.1, bort: m(3) + langsamt * 3.6, mer: m(4) + langsamt * 3 };
+  // I timglaset står kameran rakt framför, så att båda kamrarna alltid syns. När det vänder backar den så att hela hjulet får plats.
+  const { lage, rullat } = iOknen(v).glas, inne = lage === 'klattrar' || lage === 'vander' || lage === 'haller' || (lage === 'klart' && rullat < 21), snurrar = lage === 'vander' || lage === 'haller';
+  iGlaset = mot(iGlaset, inne ? 1 : 0, 2.1);
+  runt = mot(runt, snurrar ? 1 : 0, 2.7);
+  if (iGlaset < 0.01) return ut;
+  const g = mjuk(iGlaset, 0.02, 0.98), r = mjuk(runt, 0.02, 0.98), till = (a: number, b: number) => a + (b - a) * g;
+  // På en surfplatta är bilden smalare, och då står kameran längre bort så att hela bredden får plats.
+  const smal = typeof innerWidth === 'number' ? Math.max(1, (1.66 * innerHeight) / innerWidth) : 1;
+  return { x: (p.x + q.x) / 2 * 0.8 * (1 - g), z: till((p.z + q.z) / 2, OKEN.glas.z), hojd: till(ut.hojd, 0.24), titt: till(ut.titt, 2.7 + r * 6.6), bort: till(ut.bort, (20.3 + r * 12.5) * smal - 12.5), mer: till(ut.mer, 14 + r * 14) };
 }

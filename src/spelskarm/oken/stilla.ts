@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { kantad, kontur, malat, remsa } from '../former';
-import { skarm as rena, type Snitt } from '../kontor/snitt';
+import { ihop, kantad, kontur, malat, remsa, utanSkugga } from '../former';
+import { klippt } from '../kontor/klipp';
+import { snittsak, type Snitt } from '../kontor/snitt';
 import type { Varldsvy } from '../varldsvy';
 import { guldfarg } from './farg';
 import type { G, V3 } from './form';
@@ -23,7 +24,9 @@ export class Stilla {
   private delar: { z: number; g: G }[] = [];
   constructor(private material: THREE.Material = malat, private kant = 0.05, private skugga = true) {}
   lagg(g: G, x: number, y: number, z: number, vrid: number | V3 = 0, s: number | V3 = 1): this {
-    this.delar.push({ z, g: flytta(kantad(g), x, y, z, vrid, s) });
+    // `remsa` läser hörnen i ordning, tre och tre. En form där flera trianglar delar på samma hörn får därför egna.
+    const egna = g.index && g.index.count !== g.attributes.position.count ? kantad(g).toNonIndexed() : g;
+    this.delar.push({ z, g: flytta(kantad(egna), x, y, z, vrid, s) });
     return this;
   }
   bygg(vy: Varldsvy) {
@@ -39,7 +42,19 @@ export class Stilla {
     }
   }
 }
-/** En skärm med titthål, som i `snitt.ts`. Delarna får blanda form med och utan egna linjer. */
-export const skarm = (vy: Varldsvy, z: number, d: number, delar: G[], kant = 0.05, q?: Snitt) => rena(vy, z, d, delar.map((g) => kantad(g)), kant, q);
+/** En skärm med titthål, som i `snitt.ts`. Delarna får blanda form med och utan egna linjer. Pyramidens höga väggar kastar ingen skugga, för den skulle lägga sig som ett streck tvärs över golvet. */
+export function skarm(vy: Varldsvy, z: number, d: number, delar: G[], kant = 0.05, q?: Snitt, skugga = true) {
+  const g = snittsak(ihop(delar.map((f) => kantad(f))), kant, q);
+  if (!skugga) utanSkugga(g);
+  vy.rot.add(g);
+  vy.bitar.push({ g, z, d, klipp: klippt(g.children[0] as THREE.Mesh, z, d) });
+  return g;
+}
+/** Det senast byggda stycket kastar ingen skugga, som målningarna på en vägg. */
+export function skugglos(vy: Varldsvy) {
+  const b = vy.bitar[vy.bitar.length - 1];
+  utanSkugga(b.g);
+  b.klipp = undefined;
+}
 /** Guldet som rör sig, till en `Samling`. */
 export const GULDSNITT: Snitt = { material: guldfarg, kontur: (b) => kontur(b), iris: { value: new THREE.Vector4() } };

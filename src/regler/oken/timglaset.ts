@@ -186,9 +186,11 @@ export class Timglaset {
     return this.vaning ? this.d.vaningar[this.vaning - 1] - (sida ? 0 : 0.5) : this.d.start;
   }
   private iHjulet(q: Inne, h: HundLage, s: Styrning) {
-    const R = this.d.r - 0.5, f = this.lage === 'haller' ? 1 : mjuk(klam(this.tid / 1.2, 0, 1));
+    const R = this.d.r - 0.14, van = this.inne[h === this.v.hundar[0] ? 1 : 0], isar = van ? q.a - van.a : 9, f = this.lage === 'haller' ? 1 : mjuk(klam(this.tid / 1.2, 0, 1));
     // Glaset snurrar medurs, så golvet far åt vänster. Den som springer åt höger håller sig kvar längst ner.
     q.a += (s.x * 1.1 - this.snurr * 0.34 - Math.sin(q.a) * 1.6) * DT;
+    // De springer bredvid varandra, aldrig i varandra.
+    if (Math.abs(isar) < 0.12) q.a += (isar < 0 || (!isar && h === this.v.hundar[0]) ? -1 : 1) * (0.12 - Math.abs(isar)) * 9 * DT;
     q.a = klam(q.a, -0.75, 0.75);
     const x = Math.sin(q.a) * R, y = this.d.y - Math.cos(q.a) * R;
     q.x = q.fran[0] + (x - q.fran[0]) * f;

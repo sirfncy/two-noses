@@ -61,6 +61,14 @@ const G = PYRAMID.golv;
 /** Taket på toppen, dit mattan flyger. */
 export const TAK = { z0: -328, z1: -353.4, staty: [0, -347.6, 1.05] } as const;
 
+/** Eldfaten längs pyramidens väggar, som tänds när någon går förbi, och statyerna på var sida om porten. */
+export const FYRFAT: [x: number, z: number][] = [[-13.1, -218], [13.1, -218], [-13.1, -242.5], [13.1, -242.5], [-13.1, -253], [13.1, -256], [13.1, -270], [-13.1, -270], [-13.1, -288], [13.1, -288], [13.1, -301], [-13.1, -299]];
+/** Det som står längs sidorna i mumiens gång: två stående kistor med målade hundar på, en hög med guld och ett par krukor. */
+export const GRAVKISTOR: [x: number, z: number, vrid: number][] = [[12.7, -252.1, -0.9], [12.7, -260.4, -1.15]];
+export const GULDHOG = { x: -12.6, z: -257.6, r: 1.5, h: 0.95 } as const;
+export const GRAVKRUKOR: [x: number, z: number, r: number, h: number][] = [[13.3, -264.6, 0.66, 1.5], [12.2, -265.1, 0.5, 1.05], [-13.4, -260.3, 0.6, 1.3]];
+export const STATYER = { x: 8.7, z: -207.6, b: 3.4, d: 5.2, h: 6.4, sockel: 1.1 } as const;
+
 export const OKEN: Okenplan = {
   hetta: {
     falt: [[-H - 1, DAMM.x0 + 1.2, SAND.v1, SAND.v0], [DAMM.x1, H + 1, SAND.h1, SAND.h0], [-H - 1, H + 1, SAND.natt1, SAND.natt0]],
@@ -95,21 +103,23 @@ export const OKEN: Okenplan = {
   },
   matta: {
     plats: [0, G, -295.6], tofsar: [[-1.75, -293.4], [1.75, -293.4]],
-    horn: [[0, 10.4, -295.6], [0, 11.2, -314], [26, 13, -314], [26, 17.5, -366], [-22, 21.5, -366], [-22, 25.5, -318], [22, 29, -318], [22, 33, -362], [0, 34.8, -362], [0, 36, -344]], runt: 4.5,
-    krokar: [1, 2, 3, 4, 5, 6, 7],
+    // Runt, runt uppåt inne i pyramiden. Sista biten går rakt fram, så att det bär upp ur toppen med solnedgången framför nosen.
+    horn: [[0, 10.4, -295.6], [0, 13, -314], [24, 14.8, -314], [24, 18.4, -360], [-20, 21.6, -360], [-20, 24.8, -319], [20, 27.8, -319], [20, 30.6, -354], [-12, 33, -354], [-12, 35, -323.5], [0, 35.6, -323.5], [0, 36.4, -336]], runt: 4.5,
+    krokar: [1, 2, 3, 4, 5, 6, 7, 9],
     hinder: [
-      { ben: 0, m: 9, sida: 0, typ: 'kruka' }, { ben: 1, m: 10, sida: -0.8, typ: 'kruka' },
-      { ben: 2, m: 11, sida: 1.3, typ: 'pelare' }, { ben: 2, m: 22, sida: -1.3, typ: 'pelare' }, { ben: 2, m: 33, sida: 1.3, typ: 'pelare' },
-      { ben: 3, m: 13, sida: 0, typ: 'lucka' }, { ben: 3, m: 29, sida: 0, typ: 'lucka' },
-      { ben: 5, m: 8, sida: -1.3, typ: 'pelare' }, { ben: 5, m: 17, sida: 0, typ: 'lucka' }, { ben: 5, m: 27, sida: 1.3, typ: 'pelare' },
-      { ben: 6, m: 24, sida: 0.6, typ: 'kruka' }, { ben: 6, m: 31, sida: -1.3, typ: 'pelare' },
-      { ben: 7, m: 8, sida: 0, typ: 'lucka' },
+      { ben: 0, m: 12.6, sida: 0, typ: 'kruka' }, { ben: 1, m: 9, sida: -0.8, typ: 'kruka' },
+      { ben: 2, m: 9, sida: 1.3, typ: 'pelare' }, { ben: 2, m: 19, sida: -1.3, typ: 'pelare' }, { ben: 2, m: 29, sida: 1.3, typ: 'pelare' },
+      { ben: 3, m: 11, sida: 0, typ: 'lucka' }, { ben: 3, m: 26, sida: 0, typ: 'lucka' },
+      { ben: 5, m: 7, sida: -1.3, typ: 'pelare' }, { ben: 5, m: 15.5, sida: 0, typ: 'lucka' }, { ben: 5, m: 24.5, sida: 1.3, typ: 'pelare' },
+      { ben: 6, m: 21, sida: 0.6, typ: 'kruka' }, { ben: 7, m: 6, sida: -0.4, typ: 'kruka' }, { ben: 7, m: 17, sida: -1.3, typ: 'pelare' },
+      { ben: 8, m: 9, sida: 0, typ: 'lucka' },
     ],
-    trangt: [[4, 6, 32], [6, 4, 20]],
-    upp: [[0, 38.4, -339.6], [0, 42, -338], [0, 47.5, -338], [0, 54.5, -338.5], [-6, 57.5, -345], [-3, 55.5, -355.5], [6.5, 52.5, -355], [9, 49, -342], [4.5, 46.6, -332.6], [0.4, 45.1, -333], [0, PYRAMID.tak + 0.3, -338]],
+    trangt: [[4, 5, 27], [6, 3, 16]],
+    upp: [[0, 38.6, -340.4], [0, 42, -341.6], [0, 47.5, -341.6], [0, 54.2, -341.2], [-5.6, 57.6, -347.5], [-3, 56, -356.5], [6.4, 53, -356], [9.2, 49.4, -344], [4.6, 46.8, -333.6], [0.6, 45.2, -332.8], [0, PYRAMID.tak + 0.3, -338]],
     av: [[-2.3, PYRAMID.tak, -341.6], [2.3, PYRAMID.tak, -341.6]], tak: PYRAMID.tak,
   },
-  hinder: [...PALMER.map(([x, z, h]) => ({ x, y: 0, z, r: 0.3, h })), ...TALT.map(([x, z]) => ({ x, y: 0, z, ...TALTET })), { x: VISARE.x, y: 0, z: VISARE.z, r: 0.95, h: 1.5 }, { x: LYSSNAREN[0], y: -1.7, z: LYSSNAREN[2], r: 0.5, h: 3.6 }, { x: TAK.staty[0], y: PYRAMID.tak, z: TAK.staty[1], r: TAK.staty[2], h: 2.6 }],
+  hinder: [...PALMER.map(([x, z, h]) => ({ x, y: 0, z, r: 0.3, h })), ...TALT.map(([x, z]) => ({ x, y: 0, z, ...TALTET })), { x: VISARE.x, y: 0, z: VISARE.z, r: 0.95, h: 1.5 }, { x: LYSSNAREN[0], y: -1.7, z: LYSSNAREN[2], r: 0.5, h: 3.6 }, { x: TAK.staty[0], y: PYRAMID.tak, z: TAK.staty[1], r: TAK.staty[2], h: 2.6 }, ...FYRFAT.map(([x, z]) => ({ x, y: G, z, r: 0.5, h: 1.5 })),
+    ...GRAVKISTOR.map(([x, z]) => ({ x, y: G, z, r: 1.05, h: 3.5 })), { x: GULDHOG.x, y: G, z: GULDHOG.z, r: GULDHOG.r * 0.8, h: GULDHOG.h }, ...GRAVKRUKOR.map(([x, z, r, h]) => ({ x, y: G, z, r, h }))],
 };
 
 /** En vägg inne i pyramiden, från golvet och uppåt. */
@@ -140,7 +150,8 @@ block.push(
   { x: 9.4, topp: 8.4, z: -201.35, b: 8.2, h: 8.4, d: 1.3, typ: 'osynlig' },
   // Pyramiden: golvet från trappans hylla till kammaren, och väggarna tvärs över.
   flak(-H, H, AVSATS.z, -212, G), skalmark(-212, -221, G), flak(-H, H, -221, -281, G), skalmark(-281, -290, G), flak(-H, H, -290, PYRAMID.kammare, G),
-  ...tvars(PYRAMID.port, 12, PYRAMID.portb / 2), ...tvars(PYRAMID.dorr, 12, 2.5), vagg(-H, 1.6, PYRAMID.bildvagg, 9), ...tvars(PYRAMID.glas, 21, 4.5), vagg(-H, H, PYRAMID.kammare, 12),
+  ...[-1, 1].map((s): Block => ({ x: s * STATYER.x, topp: G + STATYER.h, z: STATYER.z, b: STATYER.b, h: STATYER.h + 0.2, d: STATYER.d, typ: 'osynlig' })),
+  ...tvars(PYRAMID.port, 12, PYRAMID.portb / 2), ...tvars(PYRAMID.dorr, 12, 2.5), vagg(-H, 1.6, PYRAMID.bildvagg, 9), ...tvars(PYRAMID.glas - 1.9, 21, 4.5), vagg(-H, H, PYRAMID.kammare, 12),
   // Taket på toppen, med en låg kant runt om.
   flak(-H, H, TAK.z0, -331, PYRAMID.tak, 3), skalmark(-331, -351, PYRAMID.tak, H), flak(-H, H, -351, TAK.z1, PYRAMID.tak, 3),
   ...[TAK.z0 + 0.4, TAK.z1 - 0.4].map((z): Block => ({ x: 0, topp: PYRAMID.tak + 6, z, b: BREDD, h: 7, d: 0.8, typ: 'osynlig' })),
@@ -174,7 +185,7 @@ const godis: Godis[] = [
   vid(2, -12.4, G + 0.7, -226, D), vid(2, 12.4, G + 0.7, -245, D), vid(2, 12.4, G + 0.7, -273, D),
   // Mattan
   vid(3, 2.6, G + 0.7, -287.6), vid(3, -4.4, G + 0.7, -292.4), vid(3, 5.4, G + 0.7, -298),
-  ...paVagen([1, 5, 0], [2, 11, -1.1], [2, 22, 1.1], [2, 33, -1.1], [3, 21, 0], [4, 22, 0], [5, 8, 1.1], [5, 27, -1.1], [6, 12, 0], [6, 31, 1.1], [7, 12, 0], [8, 8, 0]),
+  ...paVagen([1, 4, 0], [2, 9, -1.1], [2, 19, 1.1], [2, 29, -1.1], [3, 18.5, 0], [4, 16, 0], [5, 7, 1.1], [5, 24.5, -1.1], [6, 10, 0], [7, 17, 1.1], [8, 14, 0], [10, 4, 0]),
   ...iLuften(0.46, 0.62, 0.78), vid(3, -5, PYRAMID.tak + 0.7, -335.6),
   vid(3, -12.4, G + 0.7, -302.6, D), vid(3, 12.4, G + 0.7, -284, D), vid(3, -12, PYRAMID.tak + 0.7, -350.6, D),
 ];
