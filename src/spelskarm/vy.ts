@@ -151,6 +151,7 @@ export class Vy {
     this.skarpa.nyVarld();
     this.varld?.stang();
     this.varld = null;
+    for (const h of this.hundar) h.klaAv();
     this.nyss = true;
     this.skylt = false;
     this.lutar = 0;

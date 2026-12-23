@@ -372,6 +372,8 @@ export function slapp(rot: THREE.Object3D) {
   rot.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
     o.geometry.dispose();
+    // Platserna för allt som är likadant ligger i egna listor på grafikkortet.
+    if (o instanceof THREE.InstancedMesh) o.dispose();
     o.geometry = TOM;
     // En lång remsa minns hela sin form här.
     o.onBeforeRender = o.onAfterRender = o.onBeforeShadow = o.onAfterShadow = () => {};
