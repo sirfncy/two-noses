@@ -226,32 +226,34 @@ export const INST = {
   /** Kontoret, kapitel 8. Meter, sekunder och meter per sekund om inget annat står. */
   kontor: {
     /** Svängdörren: radianer per sekund när båda går, och hur mycket den ger efter för en ensam. */
-    dorr: { fart: 1.55, ger: 0.14 },
+    dorr: { fart: 1.25, ger: 0.14 },
     /** Kontorsstolarna: sitsens höjd, hur mycket fortare än hunden de far iväg, hur de studsar och bromsar, farten med någon på, och hur mycket den som sitter kan snurra och styra. */
-    stol: { sits: 0.95, stot: 1.25, studs: 0.82, broms: 1.5, last: 4.8, snurr: 9, styr: 0.9, /** Så mycket de rullar inåt från väggarna, i m/s². */ kant: 3, /** Så rätt måste man knuffa för att pallen ska sikta in sig själv: cosinus för vinkeln, här 40 grader. */ siktar: 0.77 },
+    stol: { sits: 0.95, stot: 1.25, studs: 0.82, broms: 1.5, last: 4.4, snurr: 9, styr: 0.9, /** Så mycket de rullar inåt från väggarna, i m/s². */ kant: 3, /** Så rätt måste man knuffa för att pallen ska sikta in sig själv: cosinus för vinkeln, här 40 grader. */ siktar: 0.77 },
     /** Så lång tid tar det för hålslagaren att rulla fram till nästa papper. */
-    halslag: { rulla: 0.85 },
-    /** Så länge en lampa är vaken efter ett skall, och hur lång tid den tar på sig att sträcka på sig när vägen öppnas. */
-    lampa: { vaken: 2.6, stracker: 1.1 },
+    halslag: { rulla: 1.15 },
+    /** Så lång tid tar det för ljuset att rinna från kortläsaren till knappen, i sekunder. Först då går den att trycka på. */
+    kort: { ljus: 0.9 },
+    /** Så länge en lampa är vaken efter ett skall, hur många skall den första vill ha, hur länge de två sista måste lysa på varandra, och hur lång tid de tar på sig att sträcka på sig när vägen öppnas. */
+    lampa: { vaken: 2.6, skall: 3, moter: 1.5, stracker: 1.2 },
     /** Så lång tid tar det att fylla bubblan och att sväva över. */
-    bubbla: { fyll: 0.9, fard: 2.3 },
+    bubbla: { fyll: 1, fard: 2.8 },
     /** Så lång tid tar det för pappret att matas ut och dras in, och så länge väntar det först. */
-    papper: { ut: 1.7, in: 1.7, vantar: 0.45 },
+    papper: { ut: 2.3, in: 1.7, vantar: 0.45 },
     /** Hur hårt fläkten blåser, hur fort den stora drar sig fram längs sladden, och hur länge den snurrar efteråt. */
-    flakt: { vind: 9, drar: 2.6, stannar: 1.8, /** När foten börjar rulla åt sidan och när den står still, i sekunder efter att den stängdes av. */ rullar: [0.5, 2.3] },
+    flakt: { vind: 9, drar: 2.6, stannar: 1.8, /** Byarna: så långt är det mellan dem, så länge varar de, så länge drar fläkten in luft innan, och så mycket av farten längs sladden är kvar då. */ by: { var: 2.3, langd: 0.9, andas: 0.5, kvar: 0.12 }, /** När foten börjar rulla åt sidan och när den står still, i sekunder efter att den stängdes av. */ rullar: [0.5, 2.3] },
     /** Så länge båda drar innan knuten går upp, och hur fort ballongerna flyger framåt och åt sidan. */
-    ballong: { knyter: 0.7, fart: 2.7, sida: 3.4 },
+    ballong: { knyter: 0.8, fart: 2.3, sida: 3.2 },
     /** Så långt lutar papperskorgen när bara en knuffar. 1 är över. */
     gomt: { ensam: 0.34 },
     /** Hela resan, och hur mycket av den som går åt till att stänga och öppna dörrarna. */
     /** Hissen: när dörrarna har stängts, när den är uppe vid utsikten, när den åker sista biten upp till våningen, och när varje plats i landskapet tänds. */
     hiss: { tid: 22, stanger: 1.1, utsikt: 15, dockar: [17.4, 20.8], plingar: [3, 5.6, 7.8, 9.8, 11.8, 13.6, 15.4] },
     /** Dominon: sekunder mellan brickorna, hur länge var och en faller, hur länge brädan faller, och hur mycket den första lutar när bara en knuffar. */
-    domino: { mellan: 0.2, faller: 0.42, bradan: 0.75, ensam: 0.36 },
+    domino: { mellan: 0.23, faller: 0.5, bradan: 0.9, ensam: 0.36 },
     /** Handtaget: så många gånger ska de hoppa ihop på det. */
     handtag: { ganger: 3 },
     /** När pärmarna och böckerna landar efter skallet, hur fort vagnen rullar, och hur länge den står kvar innan den rullar ut igen. */
-    trappa: { /** När varje steg landar, i sekunder efter skallet. */ faller: { parmar: [0.7, 1.05], bocker: [0.8], overst: [0.95, 1.35] }, vagnFart: 3.6, vantar: 2.6, /** Så länge lamporna tänds efter ylet. */ tands: 3.6 },
+    trappa: { /** När varje steg landar, i sekunder efter skallet. */ faller: { parmar: [0.7, 1.05], bocker: [0.8], overst: [0.95, 1.35] }, vagnFart: 3.2, vantar: 2.6, /** Så länge lamporna tänds efter ylet. */ tands: 3.6 },
     /** Hur fort man vrider sig på kopiatorn, och hur fort robotdammsugaren kör. */
     hyss: { vrid: 3, damm: 1.7 },
   },

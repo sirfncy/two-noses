@@ -12,6 +12,8 @@ const till = (q: Hinder, x: number, z: number) => {
 };
 /** Hur mycket luft hunden helst vill ha omkring sig, det minsta som fysiken kräver (`GLIPA` i varld.ts), och så hög den får stå för att räknas som på golvet. */
 const LUFT = 0.2, MINST = 0.045, GOLV = 0.95;
+/** Så långt från en strandkant håller sig vägen, i meter. Alldeles intill stannar hunden av sig själv för att inte ramla i. */
+const STRAND = 0.3;
 /** Så här letar den, i tur och ordning: rutornas sida, luften omkring den, och så långt utanför hunden och målet den letar. I trånga fickor behövs små rutor. */
 const SOK = [{ ruta: 0.45, luft: LUFT, ut: 9 }, { ruta: 0.45, luft: MINST, ut: 9 }, { ruta: 0.18, luft: MINST, ut: 4 }];
 
@@ -28,8 +30,8 @@ export class Vagvisaren {
   private vaggar: number[];
   private minne: [{ mal: { x: number; z: number }; punkter: P2[]; om: number } | null, { mal: { x: number; z: number }; punkter: P2[]; om: number } | null] = [null, null];
 
-  /** rorliga: det som kan flytta på sig eller falla, som det är just nu. */
-  constructor(private r: Rum, private rorliga: () => Lada[]) {
+  /** rorliga: det som kan flytta på sig eller falla, som det är just nu. broar: det som går att gå på mellan två golv. */
+  constructor(private r: Rum, private rorliga: () => Lada[], private broar: () => Lada[]) {
     const { bana, typer } = r.v;
     this.vaggar = [...new Set(bana.block.filter((b) => b.typ === 'mur').map((b) => b.z))];
     this.fasta = [0, 1].map((i) => bana.block
@@ -47,9 +49,10 @@ export class Vagvisaren {
     const { v } = this.r, h = v.hundar[i], van = v.hundar[i ? 0 : 1], golv = this.golv.find(([a, b]) => mal.z <= a && mal.z >= b), kropp = v.typer[i].kropp.radie;
     if (!golv || h.y > GOLV || h.ombord || h.bubbla) return null;
     if (h.z > golv[0] || h.z < golv[1]) {
-      // Stranden buktar. Ute på en udde är det vatten åt sidorna, så då går den först rakt inåt land.
-      const [kant, in_] = h.z > golv[0] ? [golv[0], -0.4] : [golv[1], 0.4];
-      return h.paMarken && Math.abs(h.y) < 0.06 && Math.abs(h.z - kant) < 1.3 ? { x: h.x, z: kant + in_, nara: 0.1 } : null;
+      const at = h.z > golv[0] ? 1 : -1, kant = at > 0 ? golv[0] : golv[1], bro = this.broar().find((b) => Math.abs(b.z - kant) < b.d / 2);
+      if (bro) return this.overBron(i, bro, kant, at, kropp);
+      // Stranden buktar. Ute på en udde är det vatten åt sidorna, så då går den först rakt inåt land. Även den som hänger i kanten.
+      return h.paMarken && h.y > -0.7 && h.y < 0.06 && Math.abs(h.z - kant) < 1.9 ? { x: h.x, z: kant - at * 0.4, nara: 0.1 } : null;
     }
     // Ända ut till ytterväggen, så att den hittar ut även ur en springa längs den.
     const kant = v.bana.bredd / 2 - kropp - MINST;
@@ -79,7 +82,7 @@ export class Vagvisaren {
       let punkter: P2[] = [];
       for (const o of SOK) {
         const hin = nu(o.luft);
-        punkter = this.sok(h, mal, kant, o.ruta, Math.max(golv[1], Math.min(h.z, mal.z) - o.ut), Math.min(golv[0], Math.max(h.z, mal.z) + o.ut), (x, z) => hin.every((p) => ledig(p, x, z)));
+        punkter = this.sok(h, mal, kant, o.ruta, Math.max(golv[1] + STRAND, Math.min(h.z, mal.z) - o.ut), Math.min(golv[0] - STRAND, Math.max(h.z, mal.z) + o.ut), (x, z) => hin.every((p) => ledig(p, x, z)));
         if (punkter.length) break;
       }
       if (!punkter.length) punkter = this.rymligare(h, hinder.map((p) => p.q), kant, kropp + 0.1);
@@ -88,9 +91,17 @@ export class Vagvisaren {
     if (!q.punkter.length) return null;
     let n = q.punkter.length - 1;
     while (n > 0 && !fri(h.x, h.z, ...q.punkter[n])) n--;
-    // Står en vägg alldeles intill visar den bara nästa steg. Annars tror hunden att den ska igenom väggen och går till öppningen.
-    const dx = q.punkter[n][0] - h.x, dz = q.punkter[n][1] - h.z, l = Math.hypot(dx, dz) || 1, k = this.vaggar.some((z) => Math.abs(z - h.z) < 0.95) ? Math.min(1, 0.85 / l) : 1;
+    // Är en vägg emellan visar den bara vägen fram till den, och alldeles intill bara nästa steg. Annars tror hunden att den ska igenom väggen och går till närmaste hörnet av öppningen, och där kan två hundar stå och trycka mot varandra.
+    const dx = q.punkter[n][0] - h.x, dz = q.punkter[n][1] - h.z, l = Math.hypot(dx, dz) || 1, k = Math.min(1, ...this.vaggar.map((z) => { const kvar = Math.abs(z - h.z); return kvar < 0.95 ? 0.85 / l : (z - h.z) * (h.z + dz - z) >= 0 ? (kvar - 0.1) / Math.abs(dz) : 1; }));
     return { x: h.x + dx * k, z: h.z + dz * k, nara: 0.08 };
+  }
+
+  /** Till golvet på andra sidan en bro: först till hitre änden, och sedan rakt över utan att komma för nära sidorna. */
+  private overBron(i: I, bro: Lada, kant: number, at: number, kropp: number): Mal {
+    const h = this.r.v.hundar[i], halv = bro.b / 2 - kropp - LUFT, x = klam(h.x, bro.x - halv, bro.x + halv), hit = bro.z + (at * bro.d) / 2;
+    if (Math.abs(h.x - bro.x) < bro.b / 2 && (hit - h.z) * at > -0.2) return { x, z: kant - at * 0.5, nara: 0.1 };
+    const start = { x, z: hit + at * 0.1 };
+    return this.vag(i, start) ?? { ...start, nara: 0.1 };
   }
 
   /** Klämd mellan två saker som nästan möts, som två brickor i dominon: ut åt det håll där det blir rymligare. */

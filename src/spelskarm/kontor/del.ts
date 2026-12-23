@@ -45,21 +45,21 @@ export class Tassplats {
   private m;
   private ring;
   private syns = 0;
-  constructor(vy: Varldsvy, vem: Vem, x: number, y: number, z: number, hur: Tryck | null = null, r = 0.92, s = 1.3) {
+  constructor(vy: Varldsvy, vem: Vem, x: number, y: number, z: number, hur: Tryck | null = null, r = 0.92, s = 1.3, delar = 1) {
     this.m = new THREE.Mesh(tassmarke(vem, s), malat);
     this.m.receiveShadow = true;
     this.g.add(this.m);
-    this.ring = hur ? new Ring(r, vem, hur) : null;
+    this.ring = hur ? new Ring(r, vem, hur, delar) : null;
     if (this.ring) this.g.add(this.ring.g);
     this.g.position.set(x, y + 0.03, z);
     vy.rot.add(this.g);
     vy.bitar.push({ g: this.g, z });
   }
-  rita(t: number, dt: number, visa: boolean, framme = false, haller = false) {
+  rita(t: number, dt: number, visa: boolean, framme = false, haller = false, fyllt = 0) {
     this.syns = mot(this.syns, +visa, 8, dt);
     this.m.visible = this.syns > 0.03;
     this.m.scale.setScalar(this.syns * (framme ? 1 : 1 + Math.sin(t * 5) * 0.06));
-    this.ring?.rita(t, dt, { visa, nara: framme, haller });
+    this.ring?.rita(t, dt, { visa, nara: framme, haller, fyllt });
   }
 }
 /** Knappen med tassen, svävande över en sak: tryck nu. */

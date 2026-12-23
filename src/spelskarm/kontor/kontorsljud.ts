@@ -52,7 +52,8 @@ export const LJUD: Record<string, (h: Pick<Handelse, 'nr' | 'z'>, liten: boolean
   tavla: () => ({ in: [['tra-duns', 0.8], ['papper', 0.6, 0.03], ['svep', 0.4, 0, { fart: 0.5 }]], annars: () => brus(0.35, 800, 0.8), ton: () => (ljud.duns(0.75, 'bok'), ackord([392, 523, 659], 0.22)) }),
 
   // ---------- Lamporna ----------
-  lampa: (h) => ({ ton: () => ljud.lampa([1, 1.189, 1.498][h.nr ?? 0] ?? 1) }),
+  // De två sista har var sin ton, och den första klättrar ett steg för varje skall.
+  lampa: (h) => ({ ton: () => ljud.lampa([1, 1.189, 1.334, 0.794, 0.891, 1.06][h.nr ?? 0] ?? 1) }),
   somnar: () => ({ in: [['klick', 0.2, 0, { fart: 0.8 }]], ton: () => sinus(392, 247, 0.45, 0.12) }),
   lampvaken: () => ({ in: [['gnissel', 0.12, 0, { fart: 1.3, langd: 0.5 }], ['glitter', 0.14, 0.1]], ton: () => ackord([392, 494, 587], 0.1) }),
   lampkar: () => ({ in: [['gnissel', 0.12, 0, { fart: 1.4, langd: 0.5 }], ['glitter', 0.18, 0.1]], ton: () => ackord([440, 554, 659, 880], 0.1) }),
@@ -73,6 +74,7 @@ export const LJUD: Record<string, (h: Pick<Handelse, 'nr' | 'z'>, liten: boolean
   // ---------- Fläkten ----------
   tar: () => ({ in: [['klafs', 0.2]], ton: () => tonen(196, 294, 0.18, { styrka: 0.15 }) }),
   blasibort: (_, liten) => ({ in: [['svep', 0.5, 0, { fart: 0.8 }]], annars: () => brus(0.4, 1500, 0.35), ton: () => sinus(liten ? 900 : 560, liten ? 520 : 320, 0.34, 0.12) }),
+  by: () => ({ in: [['svep', 0.5, 0, { fart: 0.55 }]], annars: () => brus(0.9, 900, 0.3), ton: () => sinus(262, 175, 0.8, 0.07) }),
   flaktav: () => ({ in: [['klick', 0.7]], annars: () => ljud.klick(), ton: () => (tonen(294, 74, 1.7, { styrka: 0.1 }), ackord([523, 659, 784], 0.7)) }),
   // ---------- Ballongerna: gummit gnyr när någon drar ----------
   drar: () => ({ in: [['gnissel', 0.1, 0, { fart: 1.7, langd: 0.3 }]], ton: () => (sinus(620, 940, 0.13, 0.12), sinus(940, 760, 0.12, 0.09, 0.13)) }),
@@ -155,7 +157,7 @@ export function slingorna(vy: Varldsvy, dt: number) {
   // Hjulen under stolarna, hålslagaren, vagnen och dörren som går runt.
   const stol = Math.max(...k.stolar.stolar.map((q) => Math.hypot(q.vx, q.vz))) * nar(z, -62, 24, 32), vagn = Math.abs(k.final.vagn.vx) * nar(z, -311, 20, 30), slag = k.halslag.gang > 0 && k.halslag.gang < 1 ? 0.55 : 0, dorr = Math.abs(k.dorr.fart) * 0.2 * nar(z, -13, 10, 18), rull = Math.max(klam(stol / 8, 0, 1), klam(vagn / 3.6, 0, 1), slag, dorr);
   runt('hjul', rull > 0.03 ? 0.08 + 0.3 * rull : 0, 0.72 + rull * 0.5, 0.08);
-  runt('flakt', 0.25 * k.flakt.fart * nar(z, FLAKT.z, 9, 34), 0.55 + 0.5 * k.flakt.fart, 0.12);
+  runt('flakt', 0.25 * k.flakt.fart * (1 + 0.45 * k.flakt.by) * nar(z, FLAKT.z, 9, 34), 0.55 + 0.5 * k.flakt.fart + 0.22 * k.flakt.by - 0.16 * k.flakt.andas, 0.12);
   // Motorn i dammsugaren och i hissen är samma sorts surr.
   const far = lever && dt > 0 ? klam(Math.abs(H.lyft - forrLyft) / dt / 3.2, 0, 1) : 0;
   forrLyft = H.lyft;
