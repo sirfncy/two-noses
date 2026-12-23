@@ -14,7 +14,7 @@ const grad = (v: number) => (v * PI) / 180;
 /** Vraket ligger tvärs över bilden, som ett dockhus i genomskärning. Rummen räknas i vrakets egna mått: u åt höger och v uppåt från kölen. */
 export const VRAK = {
   /** Kölens mitt i världen, runt den rullar vraket. */
-  x: 0, y: 1.2, z: -262,
+  x: 0, y: 1.2, z: -309,
   /** Skrovets halva längd, golven och taken. */
   halv: 16, golv: [0.4, 6], tak: [5.6, 11.2],
   /** Mellanväggarna, och hålet i däcket. */
@@ -458,7 +458,8 @@ export class Ubat {
       this.bygg.framsteg();
       if (g.n >= 0) this.ge(g.n, g.x, g.y, g.z);
     });
-    if (pos.y < yta - 0.35 && kvar > 0) return;
+    // Så snart rälsen når ytan bryter den igenom.
+    if (pos.y < yta - 1.6 && kvar > 0) return;
     this.byt('ytan');
     this.bygg.hand('hav:yta', pos.x, yta, pos.z);
   }

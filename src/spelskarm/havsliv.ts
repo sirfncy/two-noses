@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import { skalX } from '../regler/bana';
 import { boll, BRUS, dimma, farga, pa, slump, tiden } from './former';
-import { Flock, samman } from './havsfarg';
+import { Flock, havsmaterial, samman } from './havsfarg';
 import type { Varldsvy } from './varldsvy';
 
 /** Livet i vattnet: fiskstim, ljusstrålar från ytan, det som svävar i vattnet och luftbubblorna runt vattenskålarna. */
@@ -21,40 +21,52 @@ export function fiskform(rander: number): G {
     ...[-1, 1].flatMap((s) => [pa(boll(0.085, '#fffdf4', 7), s * 0.145, 0.07, 0.3, [0, 0, 0], [0.6, 1, 1]), pa(boll(0.052, '#15131a', 6), s * 0.185, 0.07, 0.315, [0, 0, 0], [0.6, 1, 1])]),
   ]);
 }
+/** Småfiskarna är klara i färgen även när solen lyser bakifrån, annars blir de bruna. */
+const fiskfarg = havsmaterial('smafisk', 'diffuseColor.rgb*=1.4;');
 /** Ett stim som kretsar runt en plats: x, höjd, z, hur stort varvet är, antal, storlek och färg. */
 export type Stim = readonly [x: number, y: number, z: number, varv: number, antal: number, s: number, farg: string];
-/** Alla småfiskar. De simmar i stim, väjer när en hund kommer nära och samlas igen. Två ritanrop per sort. */
+/** Var fisk nummer i i stimmet är just då. */
+export function stimplats([x, y, z, r, , s]: Stim, i: number, t: number, ut: THREE.Vector3) {
+  const a = t * (1.5 / (r + 1.4)) + z, k = i * 2.4, b = s * 1.5 * Math.sqrt(i + 0.6);
+  return ut.set(x + cos(a) * r + cos(k) * b * 0.55 + sin(t * 0.7 + i) * 0.14, y + sin(a * 2) * 0.5 + sin(k) * b * 0.34 + sin(t * 1.1 + i * 1.7) * 0.09, z + sin(a) * r * 0.8 + sin(k * 1.3) * b * 0.55);
+}
+/** Alla småfiskar. De simmar i stim, väjer när en hund kommer nära och samlas igen. De håller sig också undan från blicken mellan kameran, `oga`, och hundarna, så att de aldrig skymmer något. Två ritanrop per sort. */
 export function fiskstim(vy: Varldsvy, stim: readonly Stim[]) {
+  const oga = new THREE.Vector3(0, 99, 99);
   for (const rander of [0, 3]) {
     const mina = stim.filter((_, i) => (i % 2 ? 3 : 0) === rander), antal = Math.max(...mina.map((_, k) => mina.slice(k, k + 3).reduce((a, q) => a + q[4], 0)));
-    const flock = new Flock(fiskform(rander), antal, 0.028, undefined, undefined, true), o = new THREE.Object3D(), f = new THREE.Color(), undan = mina.map((q) => Array.from({ length: q[4] }, () => new THREE.Vector3())), nu = new THREE.Vector3(), sen = new THREE.Vector3();
+    const flock = new Flock(fiskform(rander), antal, 0.028, undefined, fiskfarg), o = new THREE.Object3D(), f = new THREE.Color(), undan = mina.map((q) => Array.from({ length: q[4] }, () => new THREE.Vector3())), nu = new THREE.Vector3(), sen = new THREE.Vector3(), ut = new THREE.Vector3(), blick = new THREE.Vector3();
     o.rotation.order = 'YXZ';
     // Skuggorna ser bara ut som fläckar i sanden.
     flock.m.castShadow = false;
     vy.rot.add(flock.g);
-    const vid = (q: Stim, i: number, t: number, ut: THREE.Vector3) => {
-      const [x, y, z, r] = q, a = t * (1.5 / (r + 1.4)) + z, k = i * 2.4, s = q[5] * 1.5 * Math.sqrt(i + 0.6);
-      return ut.set(x + cos(a) * r + cos(k) * s * 0.55 + sin(t * 0.7 + i) * 0.14, y + sin(a * 2) * 0.5 + sin(k) * s * 0.34 + sin(t * 1.1 + i * 1.7) * 0.09, z + sin(a) * r * 0.8 + sin(k * 1.3) * s * 0.55);
-    };
     vy.uppdatera.push((t, dt) => {
       const mitt = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2;
       let n = 0;
       mina.forEach((q, k) => {
         if (q[2] > mitt + 16 || q[2] < mitt - 46) return;
         for (let i = 0; i < q[4] && n < antal; i++) {
-          vid(q, i, t, nu);
-          vid(q, i, t + 0.12, sen);
+          stimplats(q, i, t, nu);
+          stimplats(q, i, t + 0.12, sen);
           const u = undan[k][i];
           for (const h of vy.v.hundar) {
             const dx = nu.x + u.x - h.x, dy = nu.y + u.y - h.y - 0.7, dz = nu.z + u.z - h.z, d = Math.hypot(dx, dy, dz) || 1;
-            if (d < 2.6) u.addScaledVector(sen.clone().set(dx / d, (dy / d) * 0.5 + 0.2, dz / d), (2.6 - d) * dt * 7);
+            if (d < 2.6) u.addScaledVector(ut.set(dx / d, (dy / d) * 0.5 + 0.2, dz / d), (2.6 - d) * dt * 7);
+            // Står den i vägen för blicken simmar den åt sidan.
+            blick.set(h.x - oga.x, h.y + 0.6 - oga.y, h.z - oga.z);
+            const f = ut.set(nu.x + u.x - oga.x, nu.y + u.y - oga.y, nu.z + u.z - oga.z).dot(blick) / blick.lengthSq();
+            if (f < 0.1 || f > 1) continue;
+            const bort = Math.hypot(ut.addScaledVector(blick, -f).x, ut.y) || 1;
+            if (bort < 1.9) u.x += (ut.x < 0 ? -1 : 1) * (1.9 - bort) * dt * 9, (u.y += (ut.y / bort) * (1.9 - bort) * dt * 3);
           }
           u.multiplyScalar(Math.exp(-dt * 0.9));
           const radd = Math.min(1, u.length()), vx = sen.x - nu.x + u.x * 0.1, vy_ = sen.y - nu.y + u.y * 0.05, vz = sen.z - nu.z + u.z * 0.1;
           o.position.copy(nu).add(u);
           o.position.y = Math.max(0.3, o.position.y);
           o.rotation.set(-Math.atan2(vy_, Math.hypot(vx, vz)) * 0.7, Math.atan2(vx, vz) + sin(t * (11 + radd * 12) + i * 1.9) * (0.16 + radd * 0.15), 0);
-          o.scale.setScalar(q[5] * (0.86 + slump(i, k) * 0.3));
+          // Alldeles framför kameran blir de aldrig stora.
+          const nara = Math.max(0, Math.min(1, (o.position.distanceTo(oga) - 6) / 3));
+          o.scale.setScalar(q[5] * (0.86 + slump(i, k) * 0.3) * nara * nara * (3 - 2 * nara));
           o.updateMatrix();
           flock.m.setMatrixAt(n, o.matrix);
           flock.m.setColorAt(n++, f.set(q[6]));
@@ -64,6 +76,7 @@ export function fiskstim(vy: Varldsvy, stim: readonly Stim[]) {
       if (flock.m.instanceColor) flock.m.instanceColor.needsUpdate = true;
     });
   }
+  return oga;
 }
 
 /** Solstrålarna från ytan och det lilla som svävar i vattnet. Båda följer med kameran i en slinga, så att de aldrig tar slut. */

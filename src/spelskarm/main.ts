@@ -530,7 +530,7 @@ function hjalpen(t: number) {
     const hit = m && utan > 0 ? (HUNDAR[i].formaga === 'skall' ? m.skall : m.klibb)(varld, i) : null, mal = hit && (varld.egna.vag?.(i, hit) ?? hit);
     vard.sattHjalp(i, !!mal?.gor && varld.utanFramsteg > H.bildEfter);
     const h = varld.hundar[i];
-    return spar && mal && Math.hypot(mal.x - h.x, mal.z - h.z) > 1.2 ? { fran: [h.x, Math.max(0, h.y), h.z] as [number, number, number], till: [mal.x, mal.z] as [number, number] } : null;
+    return spar && mal && Math.hypot(mal.x - h.x, mal.z - h.z) > 1.2 ? { fran: [h.x, varld.under(i) ?? Math.max(0, h.y), h.z] as [number, number, number], till: [mal.x, mal.z] as [number, number] } : null;
   });
   vy.spar.rita(linjer, t);
 }

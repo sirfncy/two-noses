@@ -195,7 +195,7 @@ export const INST = {
       ankarFart: 1.5, paddaBort: 1.5, // hur fort ankaret släpar, och när sköldpaddan är ur vägen
       musslaTid: 1.6,
       nara: 0, snackR: 1.25, vaken: 12, spott: 7, parlaTid: 2.2, // snäckorna: radien, hur länge de är vakna, och pärlans väg till porten
-      spelFart: 1.45, spelVarv: 1.4, spelTrogt: 0.62, // gångspelet: radianer per sekund, antal varv och hur tungt det går
+      spelFart: 1.45, spelVarv: 1.4, spelTrogt: 0.62, bryggFall: 0.55, // gångspelet: radianer per sekund, antal varv, hur tungt det går och hur länge bryggan faller den sista biten
       ballongKrymp: 3.4, ballongUpp: 2.3, ballongFram: 2.5, ballongUnder: 1.7, ballongHem: 2.6, // blåsfisken: hur fort den krymper, stiger och för framåt, och hur långt under den hunden hänger
       batPustar: 4, batVila: 0.3, batSkillnad: 0.5, batRinner: 0.6, batFri: 3.4, // roddbåten: antal pustar per ände, hur snett den får fyllas och hur högt den ska upp innan öppningen är fri
     },

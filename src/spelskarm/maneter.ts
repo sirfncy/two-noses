@@ -10,7 +10,7 @@ const P = Math.PI, { sin, cos } = Math;
 const FARG = ['#ff9fd2', '#b9a0ff', '#ffc4a0', '#8fe6e0'];
 
 /** En manet med klockan 1 i radie och toppen i origo. arm säger hur långt ut på en tråd punkten sitter, och 0 är klockan. */
-function manetform() {
+export function manetform() {
   const lage: number[] = [], normal: number[] = [], arm: number[] = [], index: number[] = [];
   const V = 26, prof: [number, number, number, number][] = [
     [0, 0, 0, 1], [0.3, -0.035, 0.16, 0.98], [0.58, -0.13, 0.4, 0.9], [0.8, -0.27, 0.7, 0.7], [0.94, -0.43, 0.95, 0.3], [1, -0.56, 1, -0.05], [0.95, -0.63, 0.5, -0.85],
@@ -43,19 +43,16 @@ vec4 w=modelMatrix*instanceMatrix*vec4(p,1.);
 // Trådarna lägger sig på sanden i stället för att gå igenom den.
 if(arm>0.&&w.y<.06){float u=.06-w.y;w.xz+=normalize(p.xz+vec2(.001,.002))*u*.5;w.y=.06+.03*sin(u*5.+tid*1.5);}`;
 
-/** Alla maneter i ett ritanrop: de man studsar på och de som driver förbi uppe i vattnet. De pulserar, och den som blir landad på plattas till och lyser upp. */
-export function maneterna(vy: Varldsvy, hav: Havet, bubblor: Bubblor, driver: readonly (readonly [number, number, number, number])[]) {
-  const { maneter } = hav.revet, n = maneter.length + driver.length, form = manetform(), liv = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
-  form.setAttribute('liv', liv);
-  const m = new THREE.InstancedMesh(form, new THREE.ShaderMaterial({
-    transparent: true, side: THREE.DoubleSide, uniforms: { tid: tiden, dn: dimma.nara, dl: dimma.langt, df: dimma.farg },
-    vertexShader: `uniform float tid;attribute float arm;attribute vec4 liv;varying vec3 vN,vV,vL,vF,vQ;varying float vA,vD,vG;
-void main(){${RORELSE}
+/** Genomskinligt gelé med blad, prickar och en mörk linje ytterst. Alla maneter i kapitlet målas med det. glod är hur tända de är inifrån, från 0 till 1. */
+export const manetmaterial = () => new THREE.ShaderMaterial({
+  transparent: true, side: THREE.DoubleSide, uniforms: { tid: tiden, dn: dimma.nara, dl: dimma.langt, df: dimma.farg },
+  vertexShader: `uniform float tid;attribute float arm;attribute vec4 liv;attribute float glod;varying vec3 vN,vV,vL,vF,vQ;varying float vA,vD,vG,vO;
+void main(){${RORELSE}vO=glod;
 vec4 mv=viewMatrix*w;vN=normalize(normalMatrix*mat3(instanceMatrix)*normal);vV=normalize(-mv.xyz);vD=-mv.z;vL=position;vQ=w.xyz;vA=arm;vF=instanceColor;vG=liv.z*exp(-liv.y*2.2);gl_Position=projectionMatrix*mv;}`,
-    fragmentShader: `${BRUS}uniform float tid,dn,dl;uniform vec3 df;varying vec3 vN,vV,vL,vF,vQ;varying float vA,vD,vG;
+  fragmentShader: `${BRUS}uniform float tid,dn,dl;uniform vec3 df;varying vec3 vN,vV,vL,vF,vQ;varying float vA,vD,vG,vO;
 ${LJUSNAT}
 void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;float k=1.-abs(dot(n,normalize(vV))),r=length(vL.xz),v=atan(vL.z,vL.x);
-vec3 ljus=mix(vF,vec3(1.,.98,.95),.62),mork=vF*vF*vec3(.72,.66,.82),f=mix(mork,vF,smoothstep(-.5,.35,n.y+.25));float a=.74;
+vec3 ljus=mix(vF,vec3(1.,.98,.95),.62),mork=vF*vF*vec3(.72,.66,.82),f=mix(mork,vF,smoothstep(-.5,.35,n.y+.25));float a=.74,linje=0.;
 if(vA<=0.){
   f=mix(f,ljus,smoothstep(.35,.95,n.y)*.35);
   // Fyra blad mitt på klockan, strålar mot kanten och en rad ljusa prickar.
@@ -65,14 +62,22 @@ if(vA<=0.){
   f=mix(f,ljus,smoothstep(.9,.93,r)*.8);
   a=mix(.7,.96,smoothstep(.3,.8,k));
   // Samma mörka linje ytterst som på allt annat.
-  float linje=smoothstep(.8,.87,k)*step(.2,r);f=mix(f,vec3(.14,.06,.16),linje);a=mix(a,.95,linje);
+  linje=smoothstep(.8,.87,k)*step(.2,r);f=mix(f,vec3(.14,.06,.16),linje);a=mix(a,.95,linje);
 }else{f=mix(vF,ljus,vA);a=.8*(1.-vA*.45);f=mix(f,vec3(.2,.1,.24),smoothstep(.72,.95,k)*.5);}
 f*=.95+.35*nat(vQ);f+=(ljus*.55+.1)*vG;
+// Tänd inifrån: varmast mitt i klockan, och ljus ut i trådarna.
+float inne=vA<=0.?1.-smoothstep(.1,1.05,r)*.55:.75-vA*.45;f=mix(f,f*.45+vec3(1.,.86,.52)*inne*1.05,vO*.8*(1.-linje));a=mix(a,min(1.,a*1.12),vO);
 float bort=smoothstep(dn,dl,vD);f=mix(f,df,bort);
 gl_FragColor=vec4(f,a*(1.-bort*.85)*smoothstep(3.,6.5,vD));
 #include <colorspace_fragment>
 }`,
-  }), n);
+});
+
+/** Alla maneter i ett ritanrop: de man studsar på och de som driver förbi uppe i vattnet. De pulserar, och den som blir landad på plattas till och lyser upp. */
+export function maneterna(vy: Varldsvy, hav: Havet, bubblor: Bubblor, driver: readonly (readonly [number, number, number, number])[]) {
+  const { maneter } = hav.revet, n = maneter.length + driver.length, form = manetform(), liv = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
+  form.setAttribute('liv', liv).setAttribute('glod', new THREE.InstancedBufferAttribute(new Float32Array(n), 1));
+  const m = new THREE.InstancedMesh(form, manetmaterial(), n);
   m.frustumCulled = false;
   m.castShadow = true;
   m.renderOrder = 2;

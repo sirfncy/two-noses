@@ -28,12 +28,14 @@ export interface Havsplan {
   snackor: Snackplats[];
   /** Snäckor som ser likadana ut men bara rapar. */
   lockbeten: P3[];
-  /** Porten av korall. Den öppnas när alla pärlor är på plats. */
+  /** Porten, en jättemussla på högkant. Den vaknar när alla pärlor är där, och skalen är där den står när den har slagit upp sig. */
   port?: Block;
+  skalen?: Block[];
   maneter: Manetplats[];
-  /** lugnt är där strömmen har ebbat ut: vid det första x är den som starkast, och vid det andra är den borta. */
-  strom?: { z0: number; z1: number; fart: number; lugnt: [number, number]; ring: { x: number; z: number }; ben: number };
-  spel?: { x: number; z: number; r: number; port: Block };
+  /** hal är var hålet i revet är. lugnt är där strömmen har ebbat ut: vid det första x är den som starkast, och vid det andra är den borta. */
+  strom?: { hal: number; z0: number; z1: number; fart: number; lugnt: [number, number]; ring: { x: number; z: number }; ben: number };
+  /** Gångspelet. port är vindbryggan när den står upp i kanjonen, och bro när den ligger ner och går att springa på. */
+  spel?: { x: number; z: number; r: number; port: Block; bro: Block };
   /** Blåsfisken som bär hundarna över kammen. topp är hur högt den stiger och till var den pyser ihop. */
   ballong?: { x: number; y: number; z: number; topp: number; till: number };
   hyss?: Hyssplan;
@@ -294,24 +296,27 @@ export class Strom {
   }
 }
 
-/** Gångspelet: slangen ligger runt pelaren, och simmar båda runt åt samma håll vrider den sig och hissar upp porten. */
+/** Gångspelet: slangen ligger runt pelaren, och simmar båda runt åt samma håll vrider den sig och drar ner vindbryggan i öppningen. Den sista biten faller den av sig själv. */
 export class Spel {
   readonly krok: Krok;
   vrid = 0;
-  /** 0 till 1. Spärren gör att den aldrig går tillbaka. */
-  hissat = 0;
+  /** Hur långt ner bryggan är dragen, 0 till 1. Spärren gör att den aldrig går tillbaka. */
+  dragen = 0;
   klar: boolean;
   tid = 0;
   fart = 0;
   private klick = 0;
   private port: Kroppen;
+  private bro: Kroppen;
   constructor(readonly p: NonNullable<Havsplan['spel']>, private r: Revet) {
     this.klar = r.bygg.lost('spelet');
-    if (this.klar) (this.hissat = 1), (this.tid = 99);
+    if (this.klar) (this.dragen = 1), (this.tid = 99);
     this.krok = { id: 'spelet', x: p.x, z: p.z, y: [0.2, 2.6], kant: true, fram: 2, r: p.r, kan: () => !this.klar };
     r.bygg.rund(p.x, 3.1, p.z, p.r * 0.92, 3.3, true);
     this.port = r.bygg.block(p.port);
     this.port.form.setEnabled(!this.klar);
+    this.bro = r.bygg.block(p.bro);
+    this.bro.form.setEnabled(this.klar);
   }
   /** Åt vilket håll en hund simmar runt pelaren: plus är motsols sett uppifrån, och 0 är inte alls. */
   runt(i: H2) {
@@ -319,19 +324,25 @@ export class Spel {
     return (x * dz - z * dx) / l;
   }
   steg() {
-    if (this.klar) return void (this.tid += DT);
+    if (this.klar) {
+      const fore = this.tid;
+      this.tid += DT;
+      if (fore < P.bryggFall && this.tid >= P.bryggFall) this.r.bygg.hand('hav:brygga', this.p.bro.x, 0.4, this.p.bro.z);
+      return;
+    }
     const om = this.r.simning.krok === this.krok, a = this.runt(0), b = this.runt(1), ihop = om && a * b > 0 && Math.min(Math.abs(a), Math.abs(b)) > 0.3;
     this.fart = narma(this.fart, ihop ? Math.sign(a) * P.spelFart : 0, 4, 6);
     this.vrid += this.fart * DT;
-    this.hissat = Math.min(1, this.hissat + (Math.abs(this.fart) * DT) / (2 * Math.PI * P.spelVarv));
-    if (Math.floor(this.hissat * 14) > this.klick) {
-      this.klick = Math.floor(this.hissat * 14);
+    this.dragen = Math.min(1, this.dragen + (Math.abs(this.fart) * DT) / (2 * Math.PI * P.spelVarv));
+    if (Math.floor(this.dragen * 14) > this.klick) {
+      this.klick = Math.floor(this.dragen * 14);
       this.r.bygg.hand('hav:spak', this.p.x, 2, this.p.z, undefined, this.klick);
       this.r.bygg.framsteg();
     }
-    if (this.hissat < 1) return;
+    if (this.dragen < 1) return;
     this.klar = true;
     this.port.form.setEnabled(false);
+    this.bro.form.setEnabled(true);
     this.r.bygg.hand('hav:spel', this.p.port.x, 3, this.p.port.z);
   }
 }
@@ -419,6 +430,8 @@ export class Revet {
   readonly ballong?: Ballong;
   readonly hyss?: Havshyss;
   private portkropp?: Kroppen;
+  /** Skalen när de står öppna, längs väggarna. */
+  private skalen: Kroppen[] = [];
 
   constructor(readonly plan: Havsplan, readonly v: Varld, readonly bygg: Byggare, readonly simning: Simning) {
     this.spon = plan.spon.map((p, i) => new Spo(p, i, this));
@@ -435,6 +448,8 @@ export class Revet {
       this.portkropp = bygg.block(plan.port);
       this.oppen = this.parlor() / Math.max(1, this.snackor.length);
       this.portkropp.form.setEnabled(this.oppen < 1);
+      this.skalen = (plan.skalen ?? []).map((q) => bygg.block(q));
+      for (const q of this.skalen) q.form.setEnabled(this.oppen >= 1);
     }
     simning.krokar.push(...[...this.spon, this.propp, this.ankare, this.jatte, this.spel].flatMap((q) => (q ? [q.krok] : [])));
     if (plan.ballong) this.ballong = new Ballong(plan.ballong, this);
@@ -469,6 +484,7 @@ export class Revet {
     if (Math.floor(fore * 3 + 0.02) < Math.floor(this.oppen * 3 + 0.02)) this.bygg.hand('hav:port', this.plan.port!.x, 3, this.plan.port!.z, undefined, Math.round(this.oppen * 3));
     if (this.oppen < 1) return;
     this.portkropp.form.setEnabled(false);
+    for (const q of this.skalen) q.form.setEnabled(true);
     this.bygg.framsteg();
   }
   skall(h: HundLage) {

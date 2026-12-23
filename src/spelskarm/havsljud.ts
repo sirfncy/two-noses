@@ -1,5 +1,6 @@
 import type { Havet } from '../regler/havet';
 import type { Handelse } from '../regler/varld';
+import { VRAK } from '../regler/vraket';
 import { type Later, type Rad, spelaLater } from './handelseljud';
 import { runt, type Sa, spela } from './inspelat';
 import { brus, ljud, tonen } from './ljud';
@@ -77,6 +78,8 @@ export const HAVSLATER: Record<string, (h: Handelse, liten: boolean) => Later> =
     const n = h.nr ?? 0;
     return { in: [dovt('klick', 0.36, 0, { fart: 0.6 + n * 0.008, dovt: 2600 }), ...(n % 4 === 0 ? [dovt('rep-knak', 0.17, 0.02, { fart: 0.72, langd: 0.5 })] : [])], annars: () => (brus(0.03, 2600, 0.4), n % 4 === 0 && knarr(84, 0, 0.035)), ton: () => tonen(300 + n * 11, 240, 0.05, { typ: 'square', styrka: 0.03 }) };
   },
+  // Vindbryggan slår i botten: tungt trä mot sand, och allt vatten som pressas undan.
+  brygga: () => ({ in: [dovt('tra-duns', 0.95, 0, { fart: 0.62 }), dovt('plums-stor', 0.6, 0.02, { fart: 0.8 }), dovt('sten-duns', 0.4, 0.09, { fart: 0.8 }), ...porl(6, 0.36, 0.12, 0.8)], annars: () => (brus(0.5, 240, 0.8), bubblor(12, 300, 0.1, 0.1)), ton: () => tonen(98, 49, 0.4, { styrka: 0.16 }) }),
   spel: () => ({ in: [dovt('skopa', 0.56, 0, { fart: 0.8 }), dovt('lucka', 0.5, 0.05), ...porl(4, 0.36, 0.1, 0.6)], annars: () => brus(0.8, 320, 0.8), ton: () => (klocka(196, 0, 0.22, 1.2), toner([392, 523.25, 659.26, 783.99], 0.5, 0.15, 0.2, 0.11, 'triangle')) }),
   // Ballongfisken blir större för varje skall, och till sist far all luft ut på en gång.
   ballong: (h) => ({ in: [['rep-knak', 0.36, 0, { nr: 0, fart: 0.9 + h.y * 0.03, langd: 0.42 }]], annars: () => brus(0.24, 1800, 0.12), ton: () => tonen(230 + h.y * 12, 420 + h.y * 34, 0.32, { styrka: 0.17 }) }),
@@ -177,7 +180,7 @@ export class Havsbrus {
       if (igen('putt', 0.3 - fart * 0.17, 0.32 - fart * 0.17)) tonen(74 + fart * 46, 52, 0.09, { typ: 'sine', styrka: 0.09 + fart * 0.06 }), Math.random() < 0.3 && spela('bubblor', { styrka: 0.07, fart: slump(1.2, 1.8) });
     }
     // Skrovet stönar.
-    if (u.fas !== 'upp' && mitt < -236 && igen('knarr', 3.4, 6.5) && !(Math.random() < 0.6 ? spela('gnissel', { styrka: ombord ? 0.17 : 0.08, fart: slump(0.3, 0.42), langd: 2.2, dovt: 900 }) : spela('tra-knak', { styrka: ombord ? 0.2 : 0.1, fart: slump(0.5, 0.65), dovt: 1000 }))) knarr(slump(54, 88), 0, ombord ? 0.05 : 0.025);
+    if (u.fas !== 'upp' && mitt < VRAK.z + 26 && igen('knarr', 3.4, 6.5) && !(Math.random() < 0.6 ? spela('gnissel', { styrka: ombord ? 0.17 : 0.08, fart: slump(0.3, 0.42), langd: 2.2, dovt: 900 }) : spela('tra-knak', { styrka: ombord ? 0.2 : 0.1, fart: slump(0.5, 0.65), dovt: 1000 }))) knarr(slump(54, 88), 0, ombord ? 0.05 : 0.025);
     // Valen hörs långt bortifrån då och då, och sjunger på riktigt när den glider förbi.
     if (u.fas === 'upp' && u.tid > 2.4 && !this.sjong) {
       this.sjong = true;

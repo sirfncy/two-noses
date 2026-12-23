@@ -1,48 +1,29 @@
 import * as THREE from 'three';
-import type { Ubat } from '../regler/vraket';
+import { VRAK, type Ubat } from '../regler/vraket';
 import { YTAN } from '../varldar/korallrevet';
-import { boll, farga, kantad, pa, sak, slump, svarv } from './former';
-import { Flock, havsfarg, havskontur, ihav, samman } from './havsfarg';
+import { boll, farga, kantad, pa, sak, slump } from './former';
+import { havsfarg, havskontur, ihav, samman } from './havsfarg';
+import { manetform, manetmaterial } from './maneter';
 import { Knippe } from './slangvy';
 import type { Varldsvy } from './varldsvy';
 
-const P = Math.PI, { sin, cos } = Math;
+const P = Math.PI, { sin } = Math;
 const mjuk = (v: number) => { const q = Math.max(0, Math.min(1, v)); return q * q * (3 - 2 * q); };
-
-/** En svarvad kant utan hörn: punkterna ligger på en mjuk kurva. */
-const mjukt = (p: [number, number][], n: number) => new THREE.CatmullRomCurve3(p.map(([x, y]) => new THREE.Vector3(x, y, 0)), false, 'catmullrom', 0.5).getPoints(n).map((q): [number, number] => [Math.max(0, q.x), q.y]);
-/** En arm som smalnar av till en rund spets. Normalerna följer med runt spetsen, så att konturen sluter tätt. */
-function arm(p: [number, number, number][], r = 0.06, n = 16, m = 7): THREE.BufferGeometry {
-  const k = new THREE.CatmullRomCurve3(p.map((v) => new THREE.Vector3(...v))), g = new THREE.TubeGeometry(k, n, r, m), q = g.attributes.position, nr = g.attributes.normal, a = new THREE.Vector3(), b = new THREE.Vector3(), l = k.getLength();
-  for (let i = 0; i <= n; i++) {
-    // De sista ringarna ligger tätt, som halva en boll.
-    const v = Math.max(0, i - n + 4) / 4 * (P / 2), f = i <= n - 4 ? (i / (n - 4)) * (1 - (r * 0.6) / l) : 1 - ((1 - sin(v)) * r * 0.6) / l, c = k.getPointAt(Math.min(1, f)), fram = k.getTangentAt(Math.min(1, f)), s = (1 - 0.4 * f) * cos(v);
-    for (let j = 0; j <= m; j++) {
-      const o = i * (m + 1) + j;
-      a.fromBufferAttribute(nr, o).addScaledVector(fram, -a.dot(fram)).normalize();
-      b.copy(c).addScaledVector(a, r * s);
-      q.setXYZ(o, b.x, b.y, b.z);
-      a.multiplyScalar(cos(v)).addScaledVector(fram, sin(v));
-      nr.setXYZ(o, a.x, a.y, a.z);
-    }
-  }
-  return farga(g, '#fff3ea');
-}
 
 /** Lyktmaneterna på vägen upp. De är mörka och håller om sitt godis. När lampan har lyst på dem en stund tänds de, släpper det och stiger. */
 export class Lyktmaneter {
-  private klocka: Flock;
+  private m: THREE.InstancedMesh;
+  private liv: THREE.InstancedBufferAttribute;
+  private glod: THREE.InstancedBufferAttribute;
   private sken: THREE.InstancedMesh;
   private tand: number[];
   private upp: number[];
   constructor(vy: Varldsvy, private u: Ubat) {
-    const { luftgodis } = u.plan, n = luftgodis.length, c = new THREE.Color();
-    const klocka = svarv(mjukt([[0, 0.4], [0.36, 0.35], [0.55, 0.12], [0.6, -0.1], [0.68, -0.17], [0.73, -0.05], [0.66, 0.28], [0.44, 0.55], [0.18, 0.67], [0, 0.69]], 20), (x, y, z) => {
-      const a = Math.atan2(z, x), r = Math.hypot(x, z);
-      return c.set(y > 0.16 && r < 0.56 && y < 0.42 ? '#ffe9d2' : r > 0.6 && y < 0.02 ? '#ffffff' : Math.abs(sin(a * 4)) > 0.86 ? '#ffffff' : '#fbeaf0');
-    }, 32);
-    const armar = Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * 2 * P, x = cos(a) * 0.62, z = sin(a) * 0.62, l = 0.5 + (i % 2) * 0.35; return kantad(arm([[x, -0.1, z], [x * 1.12, -0.12 - l * 0.4, z * 1.12], [x * 0.9, -0.12 - l * 0.8, z * 0.9], [x * 1.15, -0.12 - l * 1.15, z * 1.15]]), 0.7); });
-    this.klocka = new Flock(samman([klocka, ...armar]), n, 0.035, ['#ffffff']);
+    const n = u.plan.luftgodis.length, c = new THREE.Color(), form = manetform();
+    this.liv = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
+    this.glod = new THREE.InstancedBufferAttribute(new Float32Array(n), 1);
+    form.setAttribute('liv', this.liv).setAttribute('glod', this.glod);
+    this.m = new THREE.InstancedMesh(form, manetmaterial(), n);
     this.sken = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: 'varying vec2 vU;varying vec3 vF;void main(){vU=position.xy;vF=instanceColor;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
@@ -50,20 +31,23 @@ export class Lyktmaneter {
 #include <colorspace_fragment>
 }`,
     }), n);
-    this.sken.frustumCulled = false;
+    for (const m of [this.m, this.sken]) {
+      m.frustumCulled = false;
+      for (let i = 0; i < n; i++) m.setColorAt(i, c.setScalar(0));
+      // Gömda tills ubåten är på väg upp.
+      m.visible = false;
+    }
+    this.m.renderOrder = 4;
     this.sken.renderOrder = 3;
-    for (let i = 0; i < n; i++) this.sken.setColorAt(i, c.setScalar(0));
-    // Gömda tills ubåten är på väg upp.
-    this.klocka.g.visible = this.sken.visible = false;
-    vy.rot.add(this.klocka.g, this.sken);
+    vy.rot.add(this.m, this.sken);
     this.tand = u.lyktor.map((q) => +(q >= 1));
     this.upp = u.lyktor.map((q) => (q >= 1 ? 99 : 0));
   }
   rita(t: number, dt: number, ovan: boolean) {
-    const { u } = this, syns = !ovan && (u.fas === 'upp' || (u.fas === 'vraket' && u.punkt > 12) || u.fas === 'ytan');
-    this.klocka.g.visible = this.sken.visible = syns;
+    const { u, m, sken } = this, syns = !ovan && (u.fas === 'upp' || (u.fas === 'vraket' && u.punkt > 12) || u.fas === 'ytan');
+    m.visible = sken.visible = syns;
     if (!syns) return;
-    const o = new THREE.Object3D(), dov = new THREE.Color('#5a68b4'), ljus = new THREE.Color('#ffd27a').multiplyScalar(2.1), c = new THREE.Color();
+    const o = new THREE.Object3D(), dov = new THREE.Color('#8f8cf0'), ljus = new THREE.Color('#ffc45e'), c = new THREE.Color();
     let n = 0;
     u.plan.luftgodis.forEach((g, k) => {
       if (!g.lykta) return;
@@ -71,27 +55,26 @@ export class Lyktmaneter {
       if (klar) this.upp[k] += dt;
       const f = this.upp[k], puls = sin(t * (2 + q * 2) + k * 2), lyft = mjuk(f / 0.5) * 0.7 + Math.max(0, f - 0.4) * 1.15;
       // De samlas strax under ytan, som lyktor i ett tak.
-      o.position.set(g.x + sin(t * 0.7 + k) * 0.12 + sin(f * 2) * 0.3 * mjuk(f), Math.min(YTAN - 1.5 + sin(t * 1.3 + k) * 0.15, g.y + 0.2 + sin(t * 1.1 + k * 2) * 0.12 + lyft), g.z);
+      o.position.set(g.x + sin(t * 0.7 + k) * 0.12 + sin(f * 2) * 0.3 * mjuk(f), Math.min(YTAN - 1.1 + sin(t * 1.3 + k) * 0.15, g.y + 0.72 + sin(t * 1.1 + k * 2) * 0.12 + lyft), g.z);
       o.rotation.set(0.12 + sin(t * 0.9 + k) * 0.08, t * 0.3 + f * 1.5, sin(t * 0.8 + k * 3) * 0.12);
       // Mörk: ihopfälld runt godiset. Tänd: öppen som ett paraply.
-      o.scale.set(0.84 + q * 0.34 - puls * 0.05, 1.12 - q * 0.14 + puls * 0.07, 0.84 + q * 0.34 - puls * 0.05).multiplyScalar(1.12);
+      o.scale.set(0.78 + q * 0.4 - puls * 0.03, 1.12 - q * 0.12 + puls * 0.05, 0.78 + q * 0.4 - puls * 0.03);
       o.updateMatrix();
-      this.klocka.m.setMatrixAt(n, o.matrix);
-      this.klocka.m.setColorAt(n, c.copy(dov).lerp(ljus, q));
+      m.setMatrixAt(n, o.matrix);
+      m.setColorAt(n, c.copy(dov).lerp(ljus, q));
+      this.liv.setXYZW(n, k * 2.1, 9, 0, sin(t * 0.5 + k) * 0.25);
+      this.glod.setX(n, q);
       // Skenet ligger bakom klockan, så att det aldrig skär i den.
-      o.position.y += 0.1;
+      o.position.y -= 0.35;
       o.position.z -= 1.1;
       o.rotation.set(0, 0, 0);
       o.scale.setScalar(2 + q * 1.8 + puls * 0.15);
       o.updateMatrix();
-      this.sken.setMatrixAt(n, o.matrix);
-      this.sken.setColorAt(n++, c.set('#ff9c2e').multiplyScalar((0.05 + q * 0.4) * (1 - 0.85 * mjuk((o.position.y - 12) / 9))));
+      sken.setMatrixAt(n, o.matrix);
+      sken.setColorAt(n++, c.set('#ff9c2e').multiplyScalar((0.05 + q * 0.4) * (1 - 0.85 * mjuk((o.position.y - 12) / 9))));
     });
-    this.klocka.klar(n);
-    this.sken.count = n;
-    this.sken.instanceMatrix.needsUpdate = true;
-    if (this.sken.instanceColor) this.sken.instanceColor.needsUpdate = true;
-    if (this.klocka.m.instanceColor) this.klocka.m.instanceColor.needsUpdate = true;
+    m.count = sken.count = n;
+    for (const a of [m.instanceMatrix, m.instanceColor!, sken.instanceMatrix, sken.instanceColor!, this.liv, this.glod]) a.needsUpdate = true;
   }
 }
 
@@ -141,7 +124,7 @@ export class Valen {
     const f = (this.tid - 1.1) / 11.2;
     g.visible = f > 0 && f < 1;
     if (!g.visible) return;
-    const N = led.length, L = 16, x0 = 27 - f * 66, y0 = 8 + f * 13 + sin(f * P) * 1.6, z0 = -279.4 - sin(f * P) * 1.1, vag = (s: number) => sin(t * 1.25 - s * 3.4) * (0.12 + 1.15 * s * s);
+    const N = led.length, L = 16, x0 = 27 - f * 66, y0 = 8 + f * 13 + sin(f * P) * 1.6, z0 = VRAK.z - 17.4 - sin(f * P) * 1.1, vag = (s: number) => sin(t * 1.25 - s * 3.4) * (0.12 + 1.15 * s * s);
     led.forEach((p, i) => { const s = Valen.langs(i); p.set(x0 + s * L, y0 - s * L * 0.2 + vag(s), z0 + sin(f * P * 2 + s) * 0.5); });
     const r = (s: number) => 2.35 * Math.sqrt(Math.max(0, 1 - ((0.3 - Math.min(0.3, s)) / 0.3) ** 2.4)) * (1 - 0.86 * mjuk((s - 0.28) / 0.72));
     this.kropp.satt(0, led, (i) => Math.max(0.002, r(Valen.langs(i)) * (i === N - 1 ? 0 : 1)));

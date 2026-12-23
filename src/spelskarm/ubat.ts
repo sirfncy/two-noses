@@ -30,11 +30,12 @@ f=mix(f,vec3(1.),max(g,h));a=max(a,max(g,h)*.9);gl_FragColor=vec4(f,a);
 /** Ljuskäglan från lampan: en mjuk solfjäder med strimmor och damm i. */
 const KAGLA = { langd: 9.5, halv: 0.3 };
 const ljuset = () => new THREE.ShaderMaterial({
-  transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { tid: tiden, styrka: { value: 1 } },
-  vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `${BRUS}uniform float tid,styrka;varying vec2 vU;void main(){float r=vU.x,k=abs(vU.y*2.-1.);
+  transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { tid: tiden, styrka: { value: 1 }, tak: { value: 1e3 } },
+  // Under vattnet tonar ljuset ut strax före ytan, `tak`, så att det aldrig slutar i ett rakt streck.
+  vertexShader: 'uniform float tak;varying vec2 vU;varying float vT;void main(){vU=uv;vT=tak-(modelMatrix*vec4(position,1.)).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `${BRUS}uniform float tid,styrka;varying vec2 vU;varying float vT;void main(){float r=vU.x,k=abs(vU.y*2.-1.);
 float a=(1.-smoothstep(.45,1.,k))*pow(1.-r,1.15)*(.8+.35*n3(vec3(vU.y*9.,tid*.3,2.)))+pow(n3(vec3(r*26.-tid*.5,vU.y*17.,tid*.25)),7.)*.9*(1.-k)*(1.-r);
-gl_FragColor=vec4(vec3(1.,.93,.62)*a*.62*styrka*smoothstep(0.,.05,r),1.);
+gl_FragColor=vec4(vec3(1.,.93,.62)*a*.62*styrka*smoothstep(0.,.05,r)*smoothstep(.1,3.2,vT),1.);
 #include <colorspace_fragment>
 }`,
 });
@@ -111,6 +112,10 @@ export class Ubatsform {
     this.g.rotation.order = 'YXZ';
     this.g.add(this.kropp);
     rot.add(this.g, this.lykta, this.kagla);
+  }
+  /** Höjden där vattnet tar slut. */
+  set tak(y: number) {
+    (this.kagla.material as THREE.ShaderMaterial).uniforms.tak.value = y;
   }
   visa(v: boolean) {
     this.g.visible = this.lykta.visible = v;

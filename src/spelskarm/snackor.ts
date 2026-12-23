@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
 import type { Havet } from '../regler/havet';
 import type { Bubblor } from './bubblor';
-import { boll, farga, glsl, hud, ihop, pa, ror, sak, slump, svarv } from './former';
-import { Flock, havsfarg, havskontur, ihav } from './havsfarg';
-import { grenkorall, hjarnkorall, solfjader } from './korall';
+import { boll, farga, glsl, hud, ihop, pa, sak } from './former';
+import { Flock, ihav } from './havsfarg';
 import type { Sandmoln } from './sandmoln';
-import { Knippe } from './slangvy';
+import { ogat } from './musselport';
+import { PARLOR } from './parlfarg';
 import { Krokmarken } from './vagvisare';
 import type { Varldsvy } from './varldsvy';
 
@@ -14,9 +14,6 @@ type G = THREE.BufferGeometry;
 type P3 = [number, number, number];
 const P = Math.PI, { sin, cos } = Math;
 const klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mjuk = (v: number) => { const q = klam(v); return q * q * (3 - 2 * q); };
-/** Färgen på varje pärla, och på snäckan den ligger i. */
-export const PARLOR = ['#ff8fc0', '#ffb03b', '#b48cf2'];
-
 /** Ett sken som alltid är vänt mot kameran. Det tonar bort nära kameran, annars blir hela bilden vit när man åker igenom det. */
 export function skenet(farg: string, s: number) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
@@ -131,7 +128,7 @@ export function snackorna(vy: Varldsvy, hav: Havet, bubblor: Bubblor) {
       knopp.position.copy(nu);
       knopp.rotation.set(a, p.vrid, -sin(sida) * 0.5);
       // Pärlan lyser genom glipan. När den lilla har tagit den flyter den i en bubbla till sin plats i porten.
-      const mal = portplats(revet.plan.port!, i), f = q.tagen ? klam(q.tid / 2.2) : 0, e = mjuk(f);
+      const mal = ogat(revet.plan.port!, i), f = q.tagen ? klam(q.tid / 2.2) : 0, e = mjuk(f);
       kula.visible = nara && (oppna[i] > 0.12 || q.tagen) && !(q.tagen && q.tid > 90 && !nara);
       kula.position.set(p.x + (mal[0] - p.x) * e, p.y + 0.56 + (mal[1] - p.y - 0.56) * e + sin(f * P) * 3.2 + (f > 0 && f < 1 ? sin(t * 5) * 0.12 : 0), p.z + (mal[2] - p.z) * e);
       kula.scale.setScalar(1.12 + 0.05 * sin(t * 3 + i) + 0.35 * sin(f * P));
@@ -143,47 +140,6 @@ export function snackorna(vy: Varldsvy, hav: Havet, bubblor: Bubblor) {
     });
   });
   return { oppna };
-}
-
-/** Skålarna för pärlorna i valvet över porten. */
-const portplats = (port: { x: number; z: number }, i: number): P3 => { const x = (i - 1) * 1.75; return [port.x + x, 7.12 - Math.abs(x) * 0.42, port.z + 0.75]; };
-
-/** Porten: ett valv av korall med tre skålar, och armar som griper in i varandra. För varje pärla rullar en tredjedel ihop sig. */
-export function korallporten(vy: Varldsvy, hav: Havet) {
-  const { revet } = hav, q = revet.plan.port;
-  if (!q) return;
-  const B = q.b / 2 + 0.35, L = 16, ARMAR = 15, korall = (x: number, y: number, z: number) => (brus(x * 1.6, y * 1.6, z * 1.6) > 0.56 ? '#ffb39c' : '#ff7d73');
-  // Valvet från sida till sida, med koraller på ryggen.
-  vy.lagg(ihav(sak(ihop([
-    ror([[-B - 0.5, 2.2, 0.2], [-B - 0.1, 4.6, 0.3], [-B + 1.1, 6.2, 0.35], [0, 6.85, 0.4], [B - 1.1, 6.2, 0.35], [B + 0.1, 4.6, 0.3], [B + 0.5, 2.2, 0.2]], 0.5, korall, 26, 10),
-    ...[0, 1, 2].map((i) => { const [x, y] = portplats({ x: 0, z: 0 }, i); return pa(svarv([[0, -0.34], [0.2, -0.32], [0.42, -0.12], [0.5, 0.06], [0.44, 0.07], [0.3, -0.08], [0, -0.14]], (a, b, c) => (Math.hypot(a, c) < 0.43 && b > -0.15 ? '#fff0dc' : PARLOR[i]), 16), x, y - 0.12, 0.72); }),
-    ...[-2.9, -0.9, 0.95, 2.8].map((x, k) => pa((k % 2 ? solfjader : grenkorall)(0.8 + slump(k, 2) * 0.4, ['#ffd84d', '#b48cf2', '#7fe0c4', '#ff8fc0'][k], k + 2), x, 7.2 - Math.abs(x) * 0.42, 0.2, [0, 0, -x * 0.14])),
-    ...[-1, 1].flatMap((s) => [pa(hjarnkorall(0.6, '#ffb03b', s + 3), s * (B + 0.2), 1.2, 0.8), pa(hjarnkorall(0.42, '#ff8fc0', s + 5), s * (B + 0.1), 2.6, 0.75)]),
-  ]), 0.05)), q.x, 0, q.z);
-  const ton = [0, 1, 2].map((k) => new THREE.Color(['#ff7d73', '#ff9a6b', '#ff8fc0'][k])), ljus = ton.map((c) => c.clone().lerp(new THREE.Color('#fff4e6'), 0.55));
-  const armar = new Knippe(Array.from({ length: ARMAR }, () => L), 7, (ror_, i) => (i > L - 3 ? ljus[ror_ % 3] : i % 3 === 2 ? ljus[ror_ % 3].clone().lerp(ton[ror_ % 3], 0.6) : ton[ror_ % 3]), havsfarg, havskontur(0.045));
-  vy.lagg(armar.g, 0, 0, 0);
-  vy.bitar[vy.bitar.length - 1].z = q.z;
-  const mitt = Array.from({ length: L }, () => new THREE.Vector3()), rulle = Array.from({ length: ARMAR }, () => (revet.oppen >= 1 ? 1 : 0)), fart = rulle.map(() => 0);
-  vy.uppdatera.push((t, dt) => {
-    if (!armar.g.visible) return;
-    for (let k = 0; k < ARMAR; k++) {
-      // Var tredje arm hör till samma pärla. De rullar ihop sig nerifrån och upp, med en liten översläng.
-      const mal = mjuk(revet.oppen * 3 - (k % 3) - (k / ARMAR) * 0.12), h = Math.min(dt, 0.04);
-      fart[k] += ((mal - rulle[k]) * 70 - fart[k] * 9) * h;
-      rulle[k] += fart[k] * h;
-      const s = k % 2 ? 1 : -1, y0 = 0.45 + (k / (ARMAR - 1)) * 5.1, r = klam(rulle[k], -0.1, 1.15), steg = (5.7 - 2.3 * r) / (L - 1);
-      let x = q.x + s * (B + 0.15), y = y0, a = 0;
-      for (let i = 0; i < L; i++) {
-        const f = i / (L - 1);
-        mitt[i].set(x, y, q.z + 0.32 * sin(k * 1.9) + 0.18 * sin(f * 5 + k) + r * 0.35 * f);
-        a = (1 - r) * (0.32 * sin(f * 7 + k * 2 + t * 0.9) - 0.1) + r * (0.5 + f * f * 9.5 + 0.05 * sin(t * 1.4 + k));
-        x -= s * cos(a) * steg;
-        y += sin(a) * steg * (1 - r * 0.12);
-      }
-      armar.satt(k, mitt, (i) => (i === L - 1 ? 0.05 : i === L - 2 ? 0.2 : 0.25 - 0.09 * (i / L)));
-    }
-  });
 }
 
 /** Jättemusslan med guldbenet. Slangen ligger under läppen, och hon gapar när båda simmar uppåt. */
