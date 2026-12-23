@@ -15,6 +15,7 @@ import { Dyket } from './dyket';
 import { Fabriksresan } from './fabriksresan';
 import { KAPITELVYER } from './kapitelvy';
 import { spelaHandelse } from './handelseljud';
+import { Linbaneresan } from './linbaneresan';
 import { ljud } from './ljud';
 import { loggahundar } from './logga';
 import { Oppning } from './oppning';
@@ -142,6 +143,7 @@ const RESOR: Record<string, new (k: typeof HUNDAR, varld: Varld, vy: Vy) => Resa
   'Kapitel 3': Skogsresan,
   'Kapitel 4': Dyket,
   'Kapitel 5': Fabriksresan,
+  'Kapitel 6': Linbaneresan,
 };
 type Lage = 'start' | 'oppning' | 'spel' | 'resa';
 let lage: Lage = provyta ? 'spel' : 'start';

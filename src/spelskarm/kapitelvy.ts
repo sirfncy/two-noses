@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import type { Bana, Block, Hyss } from '../regler/bana';
 import type { Handelse, Varld } from '../regler/varld';
 import { fabrikvy } from './fabrikvy';
+import { fjallvy } from './fjallvy';
 import { havsvy } from './havsvy';
 import type { Hund } from './hund';
 import { skogsvyn } from './skogsvy';
@@ -44,4 +45,5 @@ export const KAPITELVYER: Partial<Record<Bana['miljo'], Kapitelvy>> = {
   skog: skogsvyn,
   hav: havsvy,
   fabrik: fabrikvy,
+  fjall: fjallvy,
 };
