@@ -10,7 +10,7 @@ import type { Varldsvy } from './varldsvy';
 const P = Math.PI, { sin, cos } = Math, N = 64;
 
 /**
- * Strömmen ur hålet i revet: ljusa strimmor som far förbi från höger till vänster.
+ * Strömmen ur hålet i revet: ljusa strimmor som far förbi från höger till vänster och tynar bort där vattnet är lugnt.
  * Kåda håller i ringen, och då dras kulan i andra änden av kedjan in i hålet som en propp, och strimmorna tynar bort.
  */
 export function strommen(vy: Varldsvy, hav: Havet, bubblor: Bubblor) {
@@ -22,7 +22,7 @@ export function strommen(vy: Varldsvy, hav: Havet, bubblor: Bubblor) {
   const kraft = { value: 1 }, strimmor = new THREE.InstancedMesh(form, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { tid: tiden, kraft, dn: dimma.nara, dl: dimma.langt },
     vertexShader: `uniform float tid,kraft;attribute vec4 s;varying float vA,vD;varying vec3 vN;
-void main(){float f=fract(s.x+tid*(.36+s.w*.2)),x=13.6-f*28.,l=1.+s.y*1.7;
+void main(){float f=fract(s.x+tid*(.36+s.w*.2)),x=13.6-f*${(13.6 - p.lugnt[1]).toFixed(1)},l=1.+s.y*1.7;
 // Strimmorna sprider sig som en solfjäder ur hålet.
 float ut=smoothstep(0.,.22,f),zz=${z.toFixed(1)}+(s.z-.5)*(2.2+ut*${(bredd - 3).toFixed(1)}),yy=1.1+(s.y-.4)*(1.6+ut*2.6)+sin(tid*2.+s.x*30.+x*.5)*.12;
 vec3 p=vec3(x+position.x*l*2.6,max(.12,yy)+position.y*.07+sin(position.x*3.+tid*6.+s.x*9.)*.05,zz+position.z*.07);

@@ -20,6 +20,10 @@ export interface Krok {
   /** Här nere och här uppe tar slangen i. Över den översta höjden glider den av, om det inte finns en kant som håller kvar den. */
   y: [number, number];
   kant?: boolean;
+  /** Vill båda därifrån glider slangen av efter en stund. Så här många sekunder håller den emot när de vill framåt, för det är dit man drar först. */
+  fram?: number;
+  /** Den ger efter när båda simmar uppåt, och då glider slangen inte av. */
+  upp?: boolean;
   r: number;
   /** Går den att haka i just nu? */
   kan(): boolean;
@@ -58,7 +62,12 @@ export class Simning {
   runt = 0;
   /** Vinkeln runt kroken från den första hunden till den andra, längs slangen. */
   varv = 0;
+  /** Hur länge båda har velat därifrån, i sekunder, och var de var då. */
+  private villBort = 0;
+  private fran = [0, 0];
   readonly krokar: Krok[] = [];
+  /** Murarna tvärs över botten, som z. Ingen lyfts över en mur som vännen också är framför. */
+  murar: readonly number[] = [];
   private vinkel = new Map<string, number>();
   /** Strömmar och bubblor: så här rör sig vattnet hos en hund. Alla läggs ihop. */
   readonly vatten: ((h: HundLage, i: H2) => P3 | null)[] = [];
@@ -146,8 +155,9 @@ export class Simning {
     if (h.vy > 0.3 && r.y < h.vy * DT * 0.3) h.vy = 0;
     // En pytteliten rörelse uppåt, som när slangen drar, räknas också som botten. Annars trycks hunden ner igen i nästa steg och tvärstannar.
     q.botten = r.mark && h.vy <= 0.05;
-    // Sitter den fast bakom något när slangen är spänd lyfts den över.
-    q.fastnat = this.spand > 0.8 && vill > 0.04 && gick < vill * 0.35 && !grepp ? q.fastnat + DT : Math.max(0, q.fastnat - DT * 0.7);
+    // Sitter den fast bakom något när slangen är spänd lyfts den över kanten, och bara dit. Framför en mur slutar det så snart den är i höjd med vännen.
+    const over = this.drasOver(h, van);
+    q.fastnat = over && this.spand > 0.8 && vill > 0.04 && gick < vill * 0.35 && !grepp && this.harKant(h, i, vx - r.x / DT, vz - r.z / DT) ? Math.min(H.lyftEfter + H.lyftUt, q.fastnat + DT) : Math.max(0, Math.min(q.fastnat, over ? 9 : H.lyftEfter) - DT);
     if (q.fastnat > H.lyftEfter) h.vy = Math.max(h.vy, H.lyft);
     h.paMarken = true;
 
@@ -190,6 +200,17 @@ export class Simning {
     });
   }
 
+  /** Har det som hunden trycks mot en kant att komma över? Banans kanter och den osynliga väggen vid vraket har ingen, och längs dem skulle slangen lyfta hur högt som helst. */
+  private harKant(h: HundLage, i: H2, x: number, z: number) {
+    const r = this.v.typer[i].kropp.radie, v = Math.atan2(z, x);
+    return [0, -0.7, 0.7].some((a) => [r + 0.35, r + 1.1].some((d) => { const y = this.bygg.golv(h.x + Math.cos(v + a) * d, H.kant, h.z + Math.sin(v + a) * d); return y !== null && y > h.y + 0.1 && y < H.kant; }));
+  }
+
+  /** Drar slangen uppåt eller över till andra sidan? Vid en mur som båda är framför gör den inte det, för då kom de över utan att lösa pusslet. */
+  private drasOver(h: HundLage, van: HundLage) {
+    return van.y > h.y + 0.5 || !this.murar.some((z) => Math.abs(h.z - z) < H.vidMur && (h.z - z) * (van.z - z) > 0);
+  }
+
   /** Slangen drar. Ju längre den sträcks desto mindre kan hundarna simma isär, och till sist drar den ihop dem. Den ena halvan av ändringen är hundens egen. */
   private dra(h: HundLage, van: HundLage, haller: boolean) {
     const K = this.krok, [px, py, pz] = K ? [K.x, klam(h.y, ...K.y), K.z] : [van.x, van.y, van.z];
@@ -228,13 +249,30 @@ export class Simning {
       // Slangen kan bara lägga sig runt den när den är på rätt höjd. Annars går den över eller under.
       if (Math.abs(v) > Math.PI && ((!haller && (this.krok || hojd < k.y[0] || hojd > k.y[1])) || (haller && !k.kant && hojd > k.y[1] + 0.9))) v = kortast(nu);
       this.vinkel.set(k.id, v);
-      const om = Math.abs(v) > Math.PI;
+      // Den släpper lite senare än den tar, annars fladdrar den av och på när slangen är precis rak.
+      const om = Math.abs(v) > Math.PI - (haller ? 0.25 : 0);
       if (om && !haller) {
         this.krok = k;
         this.bygg.hand('hav:hakar', k.x, k.y[0], k.z);
       } else if (!om && haller) this.slapp();
-      if (om) (this.runt = Math.min(PI2, Math.abs(v) - Math.PI)), (this.varv = v);
+      if (om) (this.runt = klam(Math.abs(v) - Math.PI, 0, PI2)), (this.varv = v);
     }
+    this.glidAv();
+  }
+  /** Vill båda åt samma håll men kommer ingenstans, glider slangen av kroken efter en stund. Annars satt de fast där tills någon simmade tillbaka runt. */
+  private glidAv() {
+    const k = this.krok, [p, q] = this.sim, [a, b] = this.v.hundar, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2, vp = Math.hypot(...p.vill), vq = Math.hypot(...q.vill);
+    const bort = k && this.spand > 0.9 && Math.min(vp, vq) > 0.4 && p.vill[0] * q.vill[0] + p.vill[1] * q.vill[1] > 0.5 * vp * vq && !(k.upp && p.tag < 0.7 && q.tag < 0.7);
+    this.villBort = Math.max(0, this.villBort + (bort ? DT : -DT));
+    if (!k || !this.villBort || Math.hypot(x - this.fran[0], z - this.fran[1]) > 1) return void ((this.villBort = 0), (this.fran = [x, z]));
+    if (this.villBort < this.haller(0)) return;
+    this.vinkel.set(k.id, kortast(this.varv));
+    this.slapp();
+  }
+  /** Så länge håller kroken emot åt det håll som hunden vill, i sekunder. */
+  haller(i: H2) {
+    const [x, z] = this.sim[i].vill;
+    return (z < -0.5 * Math.hypot(x, z) && this.krok?.fram) || H.glidAv;
   }
   private slapp() {
     if (this.krok) this.bygg.hand('hav:slapper', this.krok.x, this.krok.y[0], this.krok.z);

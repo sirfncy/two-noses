@@ -169,13 +169,15 @@ export const INST = {
     tak: [3.4, 5.6], tungre: 0.55,
     /** Slangen mellan hundarna: slak hit, och så här långt räcker den. */
     slapp: 3.4, langd: 5,
-    /** Den som sitter fast bakom något när slangen är spänd lyfts över. */
-    lyftEfter: 0.35, lyft: 2.8,
+    /** Den som sitter fast bakom något när slangen är spänd lyfts över. lyftUt är hur länge till den lyfts när den har kommit loss, i sekunder. Så här nära en mur (vidMur) måste vännen vara högre upp eller på andra sidan. */
+    lyftEfter: 0.35, lyft: 2.8, lyftUt: 0.3, vidMur: 5,
+    kant: 9.6, // m, högre än så är det en vägg och ingen kant att lyftas över
+    glidAv: 0.8, // s som båda måste dra åt samma håll innan slangen glider av det den ligger runt
     rackvidd: 2.6, // m som svansen når
     mellan: 0.22, // m luft mellan hundarna
     /** Luftbubblan runt varje vattenskål: radien, mittens höjd, hur fort hunden faller i luften där, och hur snabbt den kommer i väg när den har druckit. */
     luft: { r: 1.95, y: 0.82, fall: 5, pigg: 22 },
-    kompis: { borjaEfter: 1.4 }, // s som datorns hund väntar vid ett pussel, så att spelaren hinner se det
+    kompis: { borjaEfter: 1.4, gerSig: 0.5, foljer: 2.5 }, // s som datorns hund väntar vid ett pussel, så att spelaren hinner se det, och hur snart den ger sig i en dragkamp och hur länge den följer med sedan
     /** Pusslen på revet. Tiderna är hur länge båda måste dra, i sekunder. */
     pussel: {
       spoBoj: 1.5, spoSlapp: 0.14, // hur långt ett spö böjer sig, och hur länge det är spänt innan slangen glider av
@@ -190,9 +192,11 @@ export const INST = {
     hyss: { blasPaus: 6, krabbTid: 11, krabbHem: 4, perukTid: 9 },
     /** Ubåten: meter per sekund och sekunder. sjalv är farten när ingen styr, och flykt när vraket glider ner i djupet. */
     ubat: {
-      fart: 2.2, sjalv: 0.8, tar: 2.4, flykt: 7.5, uppFart: 1.2, lyktTid: 0.7, lyktRad: 6.5, uppSida: 3.4, lacker: 0.6,
+      fart: 2.3, sjalv: 1.2, tar: 2.4, flykt: 7.5, uppFart: 1.35, lyktTid: 0.7, lyktRad: 6.5, uppSida: 3.4, lacker: 0.6,
       nara: 3.4, inTid: 0.75, avTid: 0.85, startTid: 2.6, landTid: 2.8,
-      ekolod: 7.5, luckTid: 0.8, stimTid: 1.3, blackTid: 1.5, lackTid: 8,
+      karm: { fram: 0.3, bredvid: 0.9, fart: 1.9, tar: 10 }, // är karmen så här nära framför den, och öppningen högst så här långt bredvid, leds den mjukt in
+      ekolod: 7.5, luckTid: 0.8, stimTid: 1.1, blackTid: 1.5, lackTid: 8,
+      glommer: 0.05, // så mycket av ljuset glömmer fiskarna per sekund, så att det räcker att svepa över dem några gånger
       kistDrag: 9, kistBroms: 0.7, kistR: 1.25, // kistan som glider när vraket rullar: hur fort, hur trögt och hur bred den är
       muranaIn: 0.45, muranaUt: 0.9, muranaVantar: 1.1, // muränan: hur fort den drar in huvudet i ljuset, kommer ut igen, och hur länge den väntar med det
       gung: 5, // grader som vraket vaggar när ubåten har kommit upp på det övre däcket
