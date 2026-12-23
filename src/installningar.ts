@@ -246,8 +246,8 @@ export const INST = {
     halslag: { rulla: 1.15 },
     /** Så lång tid tar det för ljuset att rinna från kortläsaren till knappen, i sekunder. Först då går den att trycka på. */
     kort: { ljus: 0.9, slocknar: 1.3 },
-    /** Så länge en lampa är vaken efter ett skall, hur många skall den första vill ha, hur länge de två sista måste lysa på varandra, och hur lång tid de tar på sig att sträcka på sig när vägen öppnas. */
-    lampa: { vaken: 2.6, skall: 3, moter: 1.5, stracker: 1.2 },
+    /** Så länge en lampa är vaken efter ett rop, hur många rop den första vill ha av båda ihop, hur länge de två sista måste lysa på varandra, och hur lång tid de tar på sig att sträcka på sig när vägen öppnas. */
+    lampa: { vaken: 2.6, rop: 4, moter: 1.5, stracker: 1.2 },
     /** Så lång tid tar det att fylla bubblan och att sväva över. */
     bubbla: { fyll: 1, sjunker: 2.5, fard: 2.8 },
     /** Så lång tid tar det för pappret att matas ut och dras in, och så länge väntar det först. */
@@ -260,7 +260,8 @@ export const INST = {
     gomt: { ensam: 0.34 },
     /** Hela resan, och hur mycket av den som går åt till att stänga och öppna dörrarna. */
     /** Hissen: när dörrarna har stängts, när den är uppe vid utsikten, när den åker sista biten upp till våningen, och när varje plats i landskapet tänds. */
-    hiss: { tid: 22, stanger: 1.1, utsikt: 15, dockar: [17.4, 20.8], plingar: [3, 5.6, 7.8, 9.8, 11.8, 13.6, 15.4] },
+    /** Platserna tänds av hundarna: hur mycket fortare det går efter ett tryck, hur långt i förväg hissen bromsar in, hur länge den väntar innan platsen tänds av sig själv, och så länge väntar månen på den andra hundens tryck. */
+    hiss: { tid: 22, stanger: 1.1, utsikt: 15, dockar: [17.4, 20.8], plingar: [3, 5.6, 7.8, 9.8, 11.8, 13.6, 15.4], skynda: 1.6, bromsar: 0.9, sjalv: 5, ihop: 5 },
     /** Dominon: sekunder mellan brickorna, hur länge var och en faller, hur länge brädan faller, och hur mycket den första lutar när bara en knuffar. */
     domino: { mellan: 0.23, faller: 0.5, bradan: 0.9, ensam: 0.36 },
     /** Handtaget: så många gånger ska de hoppa ihop på det. */

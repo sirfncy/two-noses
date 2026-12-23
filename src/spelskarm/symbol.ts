@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { farga, ihop, type Farg } from './former';
+import { farga, ihop, ogat, type Farg } from './former';
 import { pulsen, VEMFARG } from './ringar';
 
 type P2 = [number, number];
@@ -38,7 +38,8 @@ export class Handlingsknapp {
   private syns = 0;
   private nara = 0;
 
-  constructor(vem: Vem, r = 0.86) {
+  /** `langst` är hur långt från kameran knappen syns, i meter. */
+  constructor(vem: Vem, r = 0.86, private langst = 40) {
     const c = new THREE.Color(VEMFARG[vem]), ljus = new THREE.Color(TOPP[vem]), mork = c.clone().multiplyScalar(0.56), ut = new THREE.Color(), inre = new THREE.Group();
     const material = () => new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthTest: false, transparent: true });
     // Kanten under syns när knappen är uppe.
@@ -54,6 +55,9 @@ export class Handlingsknapp {
   }
   /** nara: hunden är på plats och ska trycka nu. Annars gungar knappen, så att man ser vart man ska. */
   rita(t: number, dt: number, visa: boolean, nara = true) {
+    // Den målas framför allt, även dimman. Därför växer den fram först när hundarna är på väg dit.
+    const e = this.g.matrixWorld.elements;
+    visa &&= Math.hypot(e[12] - ogat.x, e[13] - ogat.y, e[14] - ogat.z) < this.langst;
     this.syns += ((visa ? 1 : 0) - this.syns) * Math.min(1, dt * 10);
     this.g.visible = this.syns > 0.03;
     if (!this.g.visible) return;

@@ -19,6 +19,8 @@ export const glsl = (f: string) => `vec3(${new THREE.Color(f).toArray().map((v) 
 export const tathet = { value: Math.min(2, globalThis.devicePixelRatio || 1) };
 
 export const tiden = { value: 0 };
+/** Var kameran är. Det som målas framför allt annat göms inte av dimman, utan får själv se efter hur långt bort det är. */
+export const ogat = new THREE.Vector3();
 /** Draget från humlans vingar: x, z och styrka. Gräset viker sig bort från den. */
 export const vinddrag = { value: new THREE.Vector3() };
 /** Vinden: `vaj` säger hur många meter varje hörn får gunga. Det som saknar värdet står stilla. */

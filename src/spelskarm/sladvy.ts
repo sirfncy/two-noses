@@ -153,7 +153,7 @@ export class Sladvy {
       ...traden.map(({ n, k, x, z }) => ({ p: [x * 0.86, yta(x, z) + 5.2, z] as P3, f: () => S.ras[n][k], nar: () => S.nar([x, z], 0.4) })),
       { p: [d.hopp.alle[0][0] * 0.8, yta(...d.hopp.alle[0]) + 5, d.hopp.alle[0][1]] as P3, f: () => S.allen, nar: () => S.nar(d.hopp.alle[0], 0.4) },
       { p: [0, banhojd(d, d.ridan) + 3.4, d.ridan + 1.4] as P3, f: () => S.ridan, nar: () => S.nar([0, d.ridan], 0.4) },
-    ].map((q) => { const k = new Handlingsknapp('skall', 1.15); vy.rot.add(k.g); return { ...q, k }; });
+    ].map((q) => { const k = new Handlingsknapp('skall', 1.15, 64); vy.rot.add(k.g); return { ...q, k }; });
     this.port = new Isport(vy, klumpar, hundarna);
     // På kanten får den lilla prova sitt skall i lugn och ro.
     this.ivag = new Handlingsknapp('skall', 0.95);

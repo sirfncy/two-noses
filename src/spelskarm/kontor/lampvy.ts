@@ -137,9 +137,9 @@ export function lamporna({ vy, pensel, k, liten, stor }: Scen): Del {
   vy.bitar.push({ g: snore.g, z: DRAGSNORE.z, d: 4 }, { g: kula, z: DRAGSNORE.z });
   const kulan = new THREE.Vector3(DRAGSNORE.x, 1.15, DRAGSNORE.z), sv = new THREE.Vector2();
   vy.grepp.set('lampsnoret', () => ({ p: kulan.toArray(), r: 0.3, ut: 0.55 }));
-  const tassK = new Tassplats(vy, 'klibb', DRAGSNORE.x - 0.35, 0, DRAGSNORE.z + 1.5, 'hall', 1), overK = knappover(vy, 'klibb', DRAGSNORE.x, 2.6, DRAGSNORE.z), over = [knappover(vy, 'skall', 0, 0, 0), knappover(vy, 'skall', 0, 0, 0)];
-  // Den morgontrötta vill ha tre skall: en bit av ringen för varje.
-  const skallen = new Tassplats(vy, 'skall', GLIPOR[0].x, 0, GLIPOR[0].z + 2.7, 'flera', 1.05, 1.3, INST.kontor.lampa.skall);
+  const tassK = new Tassplats(vy, 'klibb', DRAGSNORE.x - 0.35, 0, DRAGSNORE.z + 1.5, 'hall', 1), overK = knappover(vy, 'klibb', DRAGSNORE.x, 2.6, DRAGSNORE.z), over = [knappover(vy, 'skall', 0, 0, 0), knappover(vy, 'skall', 0, 0, 0)], overK0 = knappover(vy, 'klibb', 0, 0, 0);
+  // Den morgontrötta väcks varannan gång: var sin halva av ringen, med en bit för varje rop.
+  const ropen = new Tassplats(vy, 'alla', GLIPOR[0].x, 0, GLIPOR[0].z + 2.7, 'flera', 1.05, 1.3, INST.kontor.lampa.rop);
   // En hjärtform mellan de två förälskade lamporna, av små ljuspunkter.
   const hjarta = new THREE.Group(), HJ = 26, punkter = manga(vy, boll(0.075, '#ffb3c8', 8), HJ, 0);
   punkter.m.frustumCulled = false;
@@ -190,8 +190,11 @@ export function lamporna({ vy, pensel, k, liten, stor }: Scen): Del {
     tassK.rita(t, dt, !q.oppna[1] && q.oppna[0], vidSnoret, drar);
     overK.g.position.y = kulan.y + 1.35;
     overK.rita(t, dt, !q.oppna[1] && q.oppna[0] && !drar, vidSnoret);
-    over.forEach((e, n) => { const l = lampor[n], redo = !q.oppna[LAMPOR[n].glipa] && (n === 0 || (!q.lampor[n].lyser && q.oppna[0])), nar = Math.hypot(v.hundar[liten].x - GLIPOR[LAMPOR[n].glipa].x, v.hundar[liten].z - LAMPOR[n].z) < 6; e.g.position.set(l.plats.x, l.plats.y + 1.7, l.plats.z + 0.6); e.rita(t, dt, redo && Math.abs(v.hundar[liten].z - LAMPOR[n].z) < 13, nar && (n === 0 || q.lampor[2].lyser)); });
-    skallen.rita(t, dt, !q.oppna[0], Math.hypot(v.hundar[liten].x - GLIPOR[0].x, v.hundar[liten].z - GLIPOR[0].z) < INST.forma.radie, false, q.vackt);
+    over.forEach((e, n) => { const l = lampor[n], redo = !q.oppna[LAMPOR[n].glipa] && (n ? !q.lampor[n].lyser && q.oppna[0] : q.tur === liten), nar = Math.hypot(v.hundar[liten].x - GLIPOR[LAMPOR[n].glipa].x, v.hundar[liten].z - LAMPOR[n].z) < 6; e.g.position.set(l.plats.x, l.plats.y + 1.7, l.plats.z + 0.6); e.rita(t, dt, redo && Math.abs(v.hundar[liten].z - LAMPOR[n].z) < 13, nar && (n === 0 || q.lampor[2].lyser)); });
+    const vid = (i: 0 | 1) => Math.hypot(v.hundar[i].x - GLIPOR[0].x, v.hundar[i].z - GLIPOR[0].z) < INST.forma.radie;
+    overK0.g.position.copy(over[0].g.position);
+    overK0.rita(t, dt, !q.oppna[0] && q.tur === stor, vid(stor));
+    ropen.rita(t, dt, !q.oppna[0], vid(q.tur), false, [Math.ceil(q.vackt / 2), Math.floor(q.vackt / 2)]);
     // Hjärtat ritas fram punkt för punkt och svävar sedan bort.
     const hs = q.oppna[1] ? q.sedan[1] - 0.9 : -1, syns = klam(hs * 1.4) * klam((5.5 - hs) / 1.2);
     hjarta.visible = syns > 0.02;

@@ -262,6 +262,42 @@ test('hissen väntar på båda, och ingen kan bli kvar utanför', async () => {
   expect(hiss.klar).toBe(true);
   v.hundar.forEach((h) => expect(Math.abs(h.x) < HISS.b && Math.abs(h.z - HISS.z) < HISS.d).toBe(true));
 });
+test('på väg upp i hissen tänder hundarna platserna varannan gång var, och månen tänder de ihop', async () => {
+  const v = await skapa(fore('hissen', 3)), { hiss } = laget(v), platser = INST.kontor.hiss.plingar.length, liten = v.med('skall'), stor = v.med('klibb');
+  const tryck = (i: 0 | 1) => ensam(v, i, { ...STILLA, formaga: 1 }), vanta = (sek: number, till = () => false) => { for (let t = 0; t < sek && !till(); t += DT) v.steg([STILLA, STILLA]); };
+  HUND.forEach((i) => stall(v, i, ...(hiss.platta(i) as [number, number])));
+  for (let n = 0; n < platser - 1; n++) {
+    const vem = n % 2 ? stor : liten, van = n % 2 ? liten : stor;
+    vanta(4, () => hiss.tur(vem));
+    expect({ n, vem: hiss.tur(vem), van: hiss.tur(van), tanda: hiss.tanda }).toEqual({ n, vem: true, van: false, tanda: n });
+    // Vännens tryck tänder inget, och hissen väntar.
+    tryck(van);
+    vanta(1.5);
+    expect(hiss.tanda).toBe(n);
+    expect(hiss.tid).toBeLessThan(INST.kontor.hiss.plingar[n]);
+    tryck(vem);
+    expect(hiss.tanda).toBe(n + 1);
+  }
+  vanta(4, () => hiss.tur(liten));
+  expect([hiss.tur(0), hiss.tur(1)]).toEqual([true, true]);
+  vanta(INST.skallPaus);
+  tryck(stor);
+  vanta(1.5);
+  expect([hiss.tanda, hiss.tur(stor), hiss.tur(liten)]).toEqual([platser - 1, false, true]);
+  tryck(liten);
+  expect(hiss.tanda).toBe(platser);
+  vanta(10, () => hiss.klar);
+  expect(hiss.klar).toBe(true);
+});
+test('hissen kommer upp även om ingen trycker, och två som trycker i takt är framme snabbt', async () => {
+  const v = await skapa(fore('hissen', 3)), { hiss } = laget(v), w = await skapa(fore('hissen', 3)), hissen = laget(w).hiss;
+  HUND.forEach((i) => (stall(v, i, ...(hiss.platta(i) as [number, number])), stall(w, i, ...(hissen.platta(i) as [number, number]))));
+  let t = 0;
+  for (; t < 80 && !hiss.klar; t += DT) v.steg([STILLA, STILLA]);
+  expect(hiss.klar).toBe(true);
+  expect(t).toBeLessThan(65);
+  expect(kor(w, 60, () => hissen.klar)).toBeLessThan(23);
+});
 test('vagnen rullar ut igen om ingen håller i den, och går att knuffa tillbaka varifrån som helst', async () => {
   const v = await skapa(vidSkal(5, [...lostaFore(kontoret, 5), 'parmarna'])), f = laget(v).final;
   Object.assign(f.vagn, { x: TRAPPAN[2].x, inne: true });
@@ -359,17 +395,23 @@ test('knappen vid spärrarna fungerar först när ljuset från läsaren har runn
   expect(K.oppen).toBe(true);
   expect(t).toBeGreaterThan(INST.kontor.kort.ljus - 0.05);
 });
-test('lamporna: den första vill ha tre skall och somnar om steg för steg, och de två sista måste lysa på varandra en stund', async () => {
+test('lamporna: den första väcks varannan gång av hundarna och somnar om steg för steg, och de två sista måste lysa på varandra en stund', async () => {
   const v = await skapa(fore('lampa0', 1)), L = laget(v).lampor;
   const vanta = (sek: number, haller = false) => { for (let t = 0; t < sek; t += DT) v.steg([STILLA, { ...STILLA, hallerFormaga: haller }]); };
   const skall = (haller = false) => v.steg([{ ...STILLA, formaga: 1 }, { ...STILLA, hallerFormaga: haller }]);
-  stall(v, 0, GLIPOR[0].x, GLIPOR[0].z + 2.6), stall(v, 1, GLIPOR[0].x + 4.6, GLIPOR[0].z + 3.4);
-  for (const n of [1, 2]) skall(), vanta(1.1), expect(L.vackt).toBe(n);
+  const rop = (i: 0 | 1) => (ensam(v, i, { ...STILLA, formaga: 1 }), vanta(1));
+  stall(v, 0, GLIPOR[0].x - 1.1, GLIPOR[0].z + 2.7), stall(v, 1, GLIPOR[0].x + 1.1, GLIPOR[0].z + 2.7);
+  // Den ena kommer ingenstans på egen hand, hur många gånger den än ropar.
+  rop(1), expect(L.vackt).toBe(0);
+  for (let n = 0; n < 5; n++) rop(0), expect(L.vackt).toBe(1);
+  rop(1), expect(L.vackt).toBe(2);
+  rop(1), expect(L.vackt).toBe(2);
   // Får den vara i fred sjunker den ihop igen, men aldrig hela vägen på en gång.
   vanta(INST.kontor.lampa.vaken), expect(L.vackt).toBe(1);
   vanta(INST.kontor.lampa.vaken), expect({ vackt: L.vackt, oppen: L.oppna[0] }).toEqual({ vackt: 0, oppen: false });
-  for (let n = 0; n < INST.kontor.lampa.skall; n++) skall(), vanta(1.1);
-  expect(L.oppna[0]).toBe(true);
+  // Ropar de nästan samtidigt räknas båda.
+  rop(0), ensam(v, 1, { ...STILLA, formaga: 1 }), vanta(0.1), ensam(v, 0, { ...STILLA, formaga: 1 }), vanta(0.4), expect(L.vackt).toBe(3);
+  vanta(INST.skallPaus), rop(1), expect(L.oppna[0]).toBe(true);
   stall(v, 0, GLIPOR[1].x - 0.8, GLIPOR[1].z + 2.6), stall(v, 1, DRAGSNORE.x - 0.4, DRAGSNORE.z + 1.5);
   // Bara den ena, eller båda i en kort stund, räcker inte.
   vanta(3, true), expect(L.oppna[1]).toBe(false);

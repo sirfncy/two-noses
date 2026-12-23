@@ -22,6 +22,8 @@ const TANDS = [1.87, 2.12, 2.37, 2.6, 2.81];
 /** Varje plats som man ser från hissen låter svagt på håll: fågeln, fåret, ugglan, valen, ångan, bjällrorna och stjärnorna. */
 const PLATSER: Rad[] = [['fagel', 0.22], ['far', 0.13], ['uggla', 0.24], ['val', 0.24], ['anga', 0.12, 0, { langd: 0.9 }], ['bjallror', 0.16], ['glitter', 0.24]];
 
+const VANING = [392, 440, 523, 587, 659, 784, 1047];
+
 /** Inspelningarna ger ytan: papperet, boken som dunsar och låset. Tonerna ovanpå hörs alltid. */
 export const LJUD: Record<string, (h: Pick<Handelse, 'nr' | 'z'>, liten: boolean) => Later> = {
   // ---------- Entrén ----------
@@ -52,8 +54,8 @@ export const LJUD: Record<string, (h: Pick<Handelse, 'nr' | 'z'>, liten: boolean
   tavla: () => ({ in: [['tra-duns', 0.8], ['papper', 0.6, 0.03], ['svep', 0.4, 0, { fart: 0.5 }]], annars: () => brus(0.35, 800, 0.8), ton: () => (ljud.duns(0.75, 'bok'), ackord([392, 523, 659], 0.22)) }),
 
   // ---------- Lamporna ----------
-  // De två sista har var sin ton, och den första klättrar ett steg för varje skall.
-  lampa: (h) => ({ ton: () => ljud.lampa([1, 1.189, 1.334, 0.794, 0.891, 1.06][h.nr ?? 0] ?? 1) }),
+  // De två sista har var sin ton, och den första klättrar ett steg för varje rop.
+  lampa: (h) => ({ ton: () => ljud.lampa([1, 1.189, 1.334, 0.794, 0.891, 1, 1.189][h.nr ?? 0] ?? 1) }),
   somnar: () => ({ in: [['klick', 0.2, 0, { fart: 0.8 }]], ton: () => sinus(392, 247, 0.45, 0.12) }),
   lampvaken: () => ({ in: [['gnissel', 0.12, 0, { fart: 1.3, langd: 0.5 }], ['glitter', 0.14, 0.1]], ton: () => ackord([392, 494, 587], 0.1) }),
   lampkar: () => ({ in: [['gnissel', 0.12, 0, { fart: 1.4, langd: 0.5 }], ['glitter', 0.18, 0.1]], ton: () => ackord([440, 554, 659, 880], 0.1) }),
@@ -97,10 +99,11 @@ export const LJUD: Record<string, (h: Pick<Handelse, 'nr' | 'z'>, liten: boolean
   dammduns: () => ({ in: [['lucka', 0.2, 0, { fart: 1.3, langd: 0.25 }]], ton: () => (tonen(988, 988, 0.06, { typ: 'square', styrka: 0.03 }), tonen(740, 740, 0.09, { typ: 'square', styrka: 0.03, om: 0.09 })) }),
   dammpa: () => ({ ton: () => [784, 988, 1175].forEach((q, i) => tonen(q, q, 0.07, { typ: 'square', styrka: 0.035, om: i * 0.07 })) }),
 
-  // ---------- Glashissen: ett pling för varje plats, i en melodi som stiger ----------
+  // ---------- Glashissen: ett pling för varje plats, i en melodi som stiger. Trycket som tänder den är samma ton en oktav ner ----------
+  tand: (h) => ({ in: [['glitter', 0.12]], ton: () => knack((VANING[h.nr ?? 0] ?? 523) / 2, 0.04, 0.15) }),
   platta: (_, liten) => ({ in: [['klick', 0.45], ['lucka', 0.14, 0, { fart: 0.8, langd: 0.3 }]], annars: () => ljud.klick(), ton: () => knack(liten ? 659 : 440) }),
   hiss: () => ({ in: [['svep', 0.36, 0.25, { fart: 0.5 }], ['lucka', 0.4, 0.85, { fart: 0.8 }]], annars: () => brus(0.8, 900, 0.25, 0.2), ton: () => sinus(110, 165, 1.6, 0.12, 0.9) }),
-  vaning: (h) => { const n = h.nr ?? 0, hz = [392, 440, 523, 587, 659, 784, 1047][n] ?? 523, [namn, styrka, , o] = PLATSER[n] ?? PLATSER[0]; return { in: [['hissping', 0.2, 0, { fart: hz / 1047, langd: 1.6, slump: 0 }], [namn, styrka, 0.5, { ...o, dovt: 3400 }]], ton: () => (knack(hz, 0, 0.2), knack(hz * 1.5, 0.16, 0.09), sinus(hz / 2, hz / 2, 1.5, 0.07)) }; },
+  vaning: (h) => { const n = h.nr ?? 0, hz = VANING[n] ?? 523, [namn, styrka, , o] = PLATSER[n] ?? PLATSER[0]; return { in: [['hissping', 0.2, 0, { fart: hz / 1047, langd: 1.6, slump: 0 }], [namn, styrka, 0.5, { ...o, dovt: 3400 }]], ton: () => (knack(hz, 0, 0.2), knack(hz * 1.5, 0.16, 0.09), sinus(hz / 2, hz / 2, 1.5, 0.07)) }; },
   hissframme: () => ({ in: [['hissping', 0.42, 0, { slump: 0, langd: 1.9 }], ['svep', 0.36, 0.3, { fart: 0.55 }]], annars: () => brus(0.6, 900, 0.25, 0.25), ton: () => ackord([523, 659, 784], 0.1, 0.12) }),
 
   // ---------- Dominon: varje pärm är en ton högre än den förra ----------

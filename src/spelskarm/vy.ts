@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import type { Karaktar } from '../karaktarer';
 import type { HundLage, Varld } from '../regler/varld';
-import { BLACK, dimma, kvall, ladan, tathet, ton } from './former';
+import { BLACK, dimma, kvall, ladan, ogat, tathet, ton } from './former';
 import { Hund } from './hund';
 import { KAPITELVYER } from './kapitelvy';
 import { LANDSKAP } from './landskap';
@@ -248,6 +248,7 @@ export class Vy {
       svalna();
     }
     this.r.render(scen, kam);
+    ogat.setFromMatrixPosition(kam.matrixWorld);
   }
 
   /** En berättad scen. Materialen delas med trädgården, så dess ljus och dimma gäller bara medan den ritas. */

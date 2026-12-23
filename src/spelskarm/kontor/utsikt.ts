@@ -183,7 +183,7 @@ gl_FragColor=vec4(f,1.);
   return m;
 }
 
-export interface Utsikt { g: THREE.Group; /** Hur vaken varje plats är, och hur långt kvällen, månen och ljusen längs vägen har kommit. */ rita(t: number, dt: number, l: { vaken: number[]; kvall: number; mane: number; ljus: number; vag: number; upp: number; /** Falskt nerifrån ljusgården, där bara trädgården syns. */ hela: boolean }): void }
+export interface Utsikt { g: THREE.Group; /** Hur vaken varje plats är, och hur långt kvällen, månen och ljusen längs vägen har kommit. */ rita(t: number, dt: number, l: { vaken: number[]; kvall: number; mane: number; ljus: number; vag: number; /** Färgen på den hund som skickade iväg vågen av ljus. */ vagfarg: THREE.Color; upp: number; /** Falskt nerifrån ljusgården, där bara trädgården syns. */ hela: boolean }): void }
 
 export function utsikten(): Utsikt {
   const g = new THREE.Group(), { land, vaken } = landskapet(), himmel = himlen(vaken), hav = havet(vaken, himmel.mane);
@@ -253,12 +253,12 @@ gl_FragColor=vec4(luften(${glsl('#ffe6bd')}*mix(1.,.86,kvall),s/a,a*.8,v),1.);
   grans.push(0, forsta(74), forsta(140), forsta(196), forsta(214), forsta(252), N, N + M);
   const topp = new THREE.Vector3(lp[(N - 1) * 3], lp[(N - 1) * 3 + 1], lp[(N - 1) * 3 + 2]);
   for (let i = 1; i <= M; i++) { const f = i / (M + 1), a = 1500; const x0 = topp.x / -topp.z, y0 = (topp.y - 27) / -topp.z, x = x0 + (MANX - x0) * f, y = y0 + (0.135 - y0) * f + sin(f * P) * 0.055, r = 300 + (a - 300) * f; lp.push(x * r, y * r + 27, -r); lt.push(N + i - 1); }
-  const lg = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)).setAttribute('nr', new THREE.Float32BufferAttribute(lt, 1)), ljusU = { ljus: { value: 0 }, vag: { value: -99 }, tathet: { value: 1 } };
+  const lg = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)).setAttribute('nr', new THREE.Float32BufferAttribute(lt, 1)), ljusU = { ljus: { value: 0 }, vag: { value: -99 }, vagfarg: { value: new THREE.Color('#fff7da') }, tathet: { value: 1 } };
   const ljusen = new THREE.Points(lg, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { ...uni, ...ljusU },
-    vertexShader: `attribute float nr;uniform float ljus,vag,tathet,tid;varying float vA;varying float vS;void main(){vec4 p=viewMatrix*modelMatrix*vec4(position,1.);float a=-p.z;vA=smoothstep(0.,2.5,ljus-nr);vS=step(${(N - 0.5).toFixed(1)},nr);float v=exp(-pow((nr-vag)*.22,2.));gl_Position=projectionMatrix*p;gl_PointSize=tathet*(mix(27.,17.,smoothstep(40.,300.,a))+vS*8.+v*15.)*(.6+.4*vA);}`,
-    fragmentShader: `varying float vA;varying float vS;void main(){vec2 q=gl_PointCoord-.5;float r=length(q)*2.,karna=1.-smoothstep(.3,.42,r),sken=pow(max(0.,1.-r),1.7);if(vS>.5){float v=atan(q.y,q.x);karna=1.-smoothstep(.0,.08,r-.4*(1.+.42*cos(v*5.+1.57)));}
-gl_FragColor=vec4(mix(${glsl('#ffb84a')},${glsl('#fff7da')},karna),max(karna,sken*.75)*vA);
+    vertexShader: `attribute float nr;uniform float ljus,vag,tathet,tid;varying float vA;varying float vS;varying float vG;void main(){vec4 p=viewMatrix*modelMatrix*vec4(position,1.);float a=-p.z;vA=smoothstep(0.,2.5,ljus-nr);vS=step(${(N - 0.5).toFixed(1)},nr);float v=exp(-pow((nr-vag)*.22,2.));vG=v;gl_Position=projectionMatrix*p;gl_PointSize=tathet*(mix(27.,17.,smoothstep(40.,300.,a))+vS*8.+v*15.)*(.6+.4*vA);}`,
+    fragmentShader: `uniform vec3 vagfarg;varying float vA;varying float vS;varying float vG;void main(){vec2 q=gl_PointCoord-.5;float r=length(q)*2.,karna=1.-smoothstep(.3,.42,r),sken=pow(max(0.,1.-r),1.7);if(vS>.5){float v=atan(q.y,q.x);karna=1.-smoothstep(.0,.08,r-.4*(1.+.42*cos(v*5.+1.57)));}
+gl_FragColor=vec4(mix(mix(${glsl('#ffb84a')},vagfarg,vG),${glsl('#fff7da')},karna),max(karna,sken*(.75+.25*vG))*vA);
 #include <colorspace_fragment>
 }`,
   }));
@@ -290,6 +290,7 @@ gl_FragColor=vec4(mix(${glsl('#ffb84a')},${glsl('#fff7da')},karna),max(karna,ske
     const i = min(6, Math.floor(l.ljus)), f = l.ljus - i;
     ljusU.ljus.value = l.ljus >= 7 ? N + M + 4 : grans[i] + (grans[i + 1] - grans[i]) * f;
     ljusU.vag.value = l.vag < 0 ? -99 : l.vag * (N + M);
+    ljusU.vagfarg.value.copy(l.vagfarg);
     ljusU.tathet.value = innerHeight / 1080 * tathet.value;
     ubat.g.position.y = 1 + sin(t * 0.8) * 0.35;
     ubat.g.rotation.set(sin(t * 0.6 + 1) * 0.035, -0.9, sin(t * 0.7) * 0.03);

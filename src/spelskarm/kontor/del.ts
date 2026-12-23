@@ -55,7 +55,7 @@ export class Tassplats {
     vy.rot.add(this.g);
     vy.bitar.push({ g: this.g, z });
   }
-  rita(t: number, dt: number, visa: boolean, framme = false, haller = false, fyllt = 0) {
+  rita(t: number, dt: number, visa: boolean, framme = false, haller = false, fyllt: number | [number, number] = 0) {
     this.syns = mot(this.syns, +visa, 8, dt);
     this.m.visible = this.syns > 0.03;
     this.m.scale.setScalar(this.syns * (framme ? 1 : 1 + Math.sin(t * 5) * 0.06));
