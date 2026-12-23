@@ -51,6 +51,15 @@ const BILDER = {
       };
     },
   },
+  // På var sin kontorsstol, i full fart mot kameran.
+  kontoret: {
+    skal: 1, losta: ['svangdorren', 'sparrarna', 'glasdorrarna'], hundar: [[-1.3, 0.95, -83.4, 0.14], [1.0, 0.95, -84.2, 0]], kam: [0.1, 1.9, -76.9], mot: [-0.02, 1.52, -85], fov: 31,
+    gor: (v) => {
+      const { stolar } = v.egna.stolar;
+      [[4, 0.32], [1, -0.18]].forEach(([nr, vinkel], i) => Object.assign(stolar[nr], { x: v.hundar[i].x, z: v.hundar[i].z, vinkel }));
+      v.hundar.forEach((h) => (h.ombord = 'stolen'));
+    },
+  },
 };
 const ut = new URL('../../src/spelskarm/kapitel/', import.meta.url).pathname, valda = process.argv.slice(2).filter((a) => a in BILDER);
 mkdirSync(ut, { recursive: true });
