@@ -166,8 +166,8 @@ export type Upptaget = [x: number, z: number, r: number][];
 const mosskudde = (r: number, n: number) => pa(boll(r, (_x, y) => (y > r * 0.35 ? MOSSA[1] : y > 0 ? MOSSA[0] : MOSSA[2]), 10), 0, 0, 0, [0, n, 0], [1.3, 0.55, 1]);
 const strat = (h: number, b: number, n: number) => stra(h, b, ['#3c8a70', '#4fa586', '#2f7560'][n % 3], 0.05 + h * 0.03, new THREE.Color('#a8ecca'), [4, 3]);
 
-/** Stammarna vid sidan av banan: plats, höjd och tjocklek. Där man ser dem uppifrån får de kronor. */
-export const STAMMARNA: { x: number; z: number; r: number }[] = [];
+/** Stammarna vid sidan av banan: plats och tjocklek. Runt ugglan och ravinen ser man dem uppifrån, och där har de en riktig krona. Den ritas i `ravinen.ts`. */
+export const STAMMARNA: { x: number; z: number; r: number; /** Kronans mitt och storlek. */ krona?: { x: number; y: number; r: number } }[] = [];
 /** Rader av stammar, ormbunkar, stenar och löv längs hela banan. */
 export function vaxtlighet(b: Bana, { stort, smatt }: Pensel, upptaget: Upptaget) {
   const ormbunkar: Plats[] = [], liljor: Plats[] = [], TON = ['#ffffff', '#d6f2e4', '#eafff0', '#bfe3dc'].map((f) => new THREE.Color(f));
@@ -181,17 +181,19 @@ export function vaxtlighet(b: Bana, { stort, smatt }: Pensel, upptaget: Upptaget
     if (Math.abs(q.z - SKOGEN.uggla.z) < 3 && Math.abs(q.x) < 10) return lagg(stort, q.x, q.z, 0, flyttblock(q.r * 2, q.r * 1.9, 3.1 + (i % 2) * 0.5, i + 4));
     lagg(stort, q.x, q.z, 0, ...nattstam(q.r > 2 ? 15 : 12.5, q.r * 0.76, i * 3 + 5, { ljus: 0.8, fin: q.r > 2 ? 1.4 : 1, rot: 0.6 }), ...(i % 2 ? barkoga(0.1, 2.6 + slump(i) * 1.4, q.r * 0.72, 0.2) : []));
   });
-  let nr = 0;
+  let nr = 0, hoga = 0;
   STAMMARNA.length = 0;
   for (const [z0, z1] of land) for (let z = z0 - 0.9; z > z1 + 0.6; z -= 3.3) for (const s of [-1, 1]) for (const rad of [0, 1, 2]) {
     const n = nr++, r = 0.55 + slump(n, 1) * 0.6 + (rad ? 0.15 : 0), x = s * ([15.6, 19.4, 24.6][rad] + slump(n, 2) * [1.5, 3, 5][rad]), pz = Math.min(z0 - 0.7, z - slump(n, 3) * 2.2 - rad * 1.1);
     if (pz < z1 + 0.7 || (z1 === DAMM.z2 && s > 0 && pz < DAMM.z0 + 0.8 && pz > DAMM.z1 - 0.8) || slump(n, 4) < 0.12) continue;
     // Framför ugglan och havet är det öppet, så att de syns.
     if (pz < -436) continue;
-    STAMMARNA.push({ x, z: pz, r });
+    const i = hoga, topp = pz < -272 ? { x: x + s * 0.6, y: 12.6 + slump(i, 2) * 1.6 - (pz < -424 ? 1.2 : 0), r: 2.5 + r * 0.9 + slump(i, 4) * 1.1 } : undefined;
+    if (topp) hoga++;
+    STAMMARNA.push({ x, z: pz, r, krona: topp });
     lagg(rad ? smatt : stort, x, pz, 0, ...nattstam(13, r, n, { fin: [0.85, 0.55, 0.45][rad], ljus: rad ? 0.35 : 0.7, rotter: rad ? 0 : 5 }));
-    // Kronan till vänster skuggar gläntan. Där skuggan av stammen slutar blir den till fläckar.
-    if (!rad && s < 0 && slump(n, 10) < 0.7) stort(pz, krona(3.4, n, 11).translate(x + 0.4, 0, pz));
+    // Bladen till vänster skuggar gläntan. Där skuggan av stammen slutar blir den till fläckar. De är platta, så i en riktig krona ligger de gömda inuti.
+    if (!rad && s < 0 && slump(n, 10) < 0.7) stort(pz, topp ? krona(3.4, n, 0).scale(topp.r * 0.115, 0.5, topp.r * 0.115).translate(topp.x, topp.y, pz) : krona(3.4, n, 11).translate(x + 0.4, 0, pz));
     if (!rad && slump(n, 5) < 0.5) lagg(smatt, x, pz, 0, ...barkoga(0, 2.2 + slump(n, 6) * 2.6, r * 0.96, 0.16));
     // Lövruskor som hänger in i bilden.
     if (!rad && slump(n, 7) < 0.45) smatt(pz, lovruska(2.6 + slump(n, 8), n).rotateY(s > 0 ? P + 0.4 : -0.4).translate(x - s * r * 0.6, 4.7 + slump(n, 9) * 1.3, pz));
