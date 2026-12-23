@@ -333,7 +333,11 @@ const DELAR = {
     await anslut(t, await s.evaluate(() => window.tvaNosar.adress), 0, 'stor');
     kolla('en telefon går före datorn', (await tills(async () => (await s.evaluate(() => window.tvaNosar.dator)) === null && (await hund(s, 0)).status === 'ansluten')) !== null);
     // En ensam telefon kopplas på skärmen före spelet. Datorn tar den andra hunden, och spelet börjar utan att vänta på fler.
-    const s2 = await skarm(undefined, '', async (s) => {
+    // Räknar låsen som håller skärmen vaken: den som styr med telefonen rör aldrig spelskärmen.
+    const s2 = await skarm((s) => s.addInitScript(() => {
+      window.vakna = 0;
+      Object.defineProperty(navigator, 'wakeLock', { value: { request: async () => (window.vakna++, { released: false, release: async () => window.vakna-- }) } });
+    }), '', async (s) => {
       const text = (i) => s.locator('#koppla .en p').nth(i).textContent();
       await s.waitForTimeout(900);
       await s.screenshot({ path: `${bilder}13-koppla-utan.png` });
@@ -343,8 +347,9 @@ const DELAR = {
       kolla('skärmen visar vem som har en telefon', (await tills(async () => (await text(1)) === 'Telefon kopplad')) !== null && (await text(0)) === 'Ingen telefon');
       await s.waitForTimeout(1200);
       await s.screenshot({ path: `${bilder}14-koppla-en.png` });
-      kolla('inget börjar förrän någon trycker på Fortsätt', (await s.evaluate(() => window.tvaNosar.lage)) === 'start');
+      kolla('inget börjar förrän någon trycker på Fortsätt', (await s.evaluate(() => window.tvaNosar.lage)) === 'start' && (await s.evaluate(() => window.vakna)) === 0);
     });
+    kolla('skärmen hålls vaken när spelet har börjat', (await tills(() => s2.evaluate(() => window.vakna === 1))) !== null);
     kolla('datorn tar den lediga hunden', (await tills(() => s2.evaluate(() => window.tvaNosar.dator === 0))) !== null);
     kolla('öppningen börjar efter Fortsätt', (await tills(() => s2.evaluate(() => window.tvaNosar.oppning?.t > 1))) !== null);
     await s2.keyboard.press('Space');
@@ -408,6 +413,16 @@ const DELAR = {
     const stod = (await steg()) === n0;
     await s.keyboard.press('Escape');
     kolla('Esc pausar spelet, och Esc igen spelar vidare', stod && (await tills(async () => (await ruta.isHidden()) && (await steg()) > n0, 3000)) !== null);
+    // Utan tangentbord: den som rör skärmen får fram bakåtknappen en stund.
+    const knapp = s.locator('#ut'), dold = await knapp.isHidden();
+    await s.mouse.click(900, 500);
+    await knapp.click();
+    await ruta.waitFor({ timeout: 3000 });
+    await s.click('#stanna');
+    await s.keyboard.press('Space');
+    const vidare = await ruta.isHidden();
+    await s.mouse.move(700, 400);
+    kolla('den som rör skärmen får fram bakåtknappen, och den försvinner igen', dold && vidare && (await knapp.isVisible()) && (await tills(() => knapp.isHidden(), 6000)) !== null);
     await s.keyboard.press('Escape');
     await s.keyboard.press('ArrowRight');
     await s.keyboard.press('Enter');

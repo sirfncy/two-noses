@@ -9,6 +9,7 @@ import { Kompis } from '../regler/kompis';
 import { Platser, type HundNr } from '../regler/platser';
 import { slaIhop, STILLA, type Styrning } from '../regler/styrning';
 import { Varld, type HundLage, type Sparat } from '../regler/varld';
+import { hallVaken } from '../vaken';
 import { KAPITEL, kapitel, nastaKapitel, TITLAR } from '../varldar';
 import { yta } from '../varldar/yta';
 import { Dyket } from './dyket';
@@ -319,17 +320,32 @@ function byggScener() {
   }));
 }
 
-// ---------- Esc: spelet pausar och frågar om ni vill avsluta ----------
+// ---------- Esc eller bakåtknappen: spelet pausar och frågar om ni vill avsluta ----------
 const fraga = el<HTMLDialogElement>('avsluta');
+function vagenUt() {
+  fraga.querySelector('p')!.hidden = !sparat || lage !== 'spel';
+  fraga.showModal();
+}
 addEventListener('keydown', (e) => {
   if (e.code !== 'Escape' || e.repeat || fraga.open) return;
   // Annars stänger samma tryck rutan direkt igen.
   e.preventDefault();
   // Innan spelet har börjat finns inget att förlora.
-  if (!framme) return el('tillbaka').hidden ? undefined : el('tillbaka').click();
-  fraga.querySelector('p')!.hidden = !sparat || lage !== 'spel';
-  fraga.showModal();
+  if (framme) vagenUt();
+  else if (!el('tillbaka').hidden) el('tillbaka').click();
 });
+// En surfplatta har ingen Esc. Den som rör skärmen eller musen får fram bakåtknappen en stund, och sedan är bilden ren igen.
+let rordes = 0;
+function rorSkarmen() {
+  clearTimeout(rordes);
+  document.body.classList.remove('stilla');
+  el('ut').classList.toggle('fram', framme);
+  if (framme) rordes = window.setTimeout(() => (el('ut').classList.remove('fram'), document.body.classList.add('stilla')), INST.skarm.knappTid * 1000);
+}
+addEventListener('pointerdown', rorSkarmen);
+addEventListener('pointermove', (e) => { if (e.movementX || e.movementY) rorSkarmen(); });
+// Utan blur skulle mellanslag trycka på knappen igen.
+el('ut').onclick = () => (el('ut').blur(), vagenUt());
 // Rutan tar hand om sina egna tangenter, så att ingen hund rör sig under tiden. Esc en gång till stänger den.
 fraga.onkeydown = (e) => {
   e.stopPropagation();
@@ -440,7 +456,7 @@ const gick = performance.now();
 await new Promise((ja) => setTimeout(ja, 120));
 await bytVarld(bana, sparat);
 const lugnt = matchMedia('(prefers-reduced-motion: reduce)');
-let bilder = 0, fps = 0, fpsTid = sist, bildTid = sist;
+let bilder = 0, fps = 0, fpsTid = sist, bildTid = sist, rort = 0, vaken = false;
 
 function varv(t: number) {
   requestAnimationFrame(varv);
@@ -456,7 +472,13 @@ function varv(t: number) {
   tomTid = framme && lage === 'spel' && !tangenter.anvands && !platser.platser.some(Boolean) ? tomTid + dt : 0;
   uppdatera(status);
   vard.sattPausad(framme && paus);
-  const las = () => HUND.map((i): Styrning => slaIhop(platser.platser[i] ? vard.mottagare[i].las(performance.now() / 1000) : STILLA, tangenter.las(i)));
+  const las = () => {
+    const s = HUND.map((i): Styrning => slaIhop(platser.platser[i] ? vard.mottagare[i].las(performance.now() / 1000) : STILLA, tangenter.las(i)));
+    if (s.some((q) => q.x || q.z || q.hopp || q.formaga || q.hallerFormaga)) rort = t;
+    return s;
+  };
+  // Den som styr med telefonen rör aldrig spelskärmen. Utan det här släcks en surfplatta mitt i spelet.
+  if (vaken !== (framme && t - rort < INST.skarm.slackEfter * 1000)) void hallVaken((vaken = !vaken));
 
   if (!provyta) {
     // Inne i hallen hörs musiken dovt, och den slår ut i full styrka när kameran flyger genom luckan. Den sänks när resan börjar och tar fart igen när traktorn gör det.
@@ -541,6 +563,8 @@ void (async () => {
   /** Ett kapitel börjar med sin scen. Utan kapitel tar spelet vid där det sparades. */
   const borja = (b?: Namn) => {
     framme = true;
+    rort = performance.now();
+    void hallVaken((vaken = true));
     tangenter.glom();
     // Med eller utan telefon: den som inte har hittat tillbaka efter en omladdning ska inte hålla kvar sin hund.
     if (performance.now() > INST.nat.hinnaTillbaka * 1000) HUND.forEach((i) => vard.status(i) === 'borta' && vard.slapp(i));

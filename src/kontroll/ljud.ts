@@ -23,15 +23,3 @@ export function blipp(hz: number, uppat: boolean) {
   o.start(t);
   o.stop(t + 0.16);
 }
-
-let las: WakeLockSentinel | null = null;
-/** Håller skärmen vaken där det stöds. Låset släpps av webbläsaren när sidan döljs. */
-export async function hallVaken() {
-  if (!('wakeLock' in navigator) || document.visibilityState !== 'visible' || (las && !las.released)) return;
-  try {
-    las = await navigator.wakeLock.request('screen');
-  } catch {
-    /* Lågt batteri eller saknat stöd. Spelet fungerar ändå. */
-  }
-}
-document.addEventListener('visibilitychange', () => void hallVaken());

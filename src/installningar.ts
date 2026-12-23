@@ -270,6 +270,10 @@ export const INST = {
   },
   yta: { bredd: 20, djup: 12 }, // m
   spak: { radie: 56, dodzon: 0.14 }, // radie i css-pixlar
+  skarm: {
+    slackEfter: 600, // s utan att någon rör något innan spelskärmen får släckas
+    knappTid: 3.5, // s som bakåtknappen syns när någon rör skärmen under spelet
+  },
   nat: {
     visaKodEfter: 8, // s utan någon som spelar innan QR-koden visas i spelet
     hinnaTillbaka: 12, // s efter en omladdning som en telefon har på sig att hitta tillbaka själv

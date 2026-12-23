@@ -4,7 +4,8 @@ import type { Karaktar } from '../karaktarer';
 import type { Klient } from '../natverk/klient';
 import type { Ikon } from '../natverk/protokoll';
 import type { Niva } from '../regler/platser';
-import { blipp, hallVaken, vackLjud } from './ljud';
+import { hallVaken } from '../vaken';
+import { blipp, vackLjud } from './ljud';
 
 /** Själva kontrollen: spak till vänster, två lika stora knappar till höger (en på Liten tass). Inget annat, så att den går att använda utan att titta. */
 export function byggPlatta(vy: HTMLElement, k: Karaktar, niva: Niva, klient: Klient) {

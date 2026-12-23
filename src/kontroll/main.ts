@@ -4,7 +4,8 @@ import { Klient, type KlientLage } from '../natverk/klient';
 import type { Ikon } from '../natverk/protokoll';
 import { arRumskod, slumpkod } from '../natverk/rum';
 import type { HundNr, Niva } from '../regler/platser';
-import { hallVaken, vackLjud } from './ljud';
+import { hallVaken } from '../vaken';
+import { vackLjud } from './ljud';
 import { byggPlatta } from './plattan';
 
 const vy = document.getElementById('vy')!;

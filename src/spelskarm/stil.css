@@ -2,7 +2,10 @@
 /* --e är 1 % av höjden på en 16:9-bild som ryms i fönstret, så att inget krockar i smala fönster.
    --text är 40 px vid 1080p. All text på tv:n är minst så stor. */
 :root { --e: min(1vh, 0.5625vw); --text: max(18px, calc(var(--e) * 3.71)); --k: calc(var(--e) * 0.55); }
-body { font-size: var(--text); line-height: 1.15; }
+/* Den som nyper eller trycker två gånger på en surfplatta ska inte zooma bort halva spelet. */
+body { font-size: var(--text); line-height: 1.15; touch-action: none; }
+/* Muspekaren ligger inte kvar mitt i bilden. */
+body.stilla { cursor: none; }
 #duk { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 /* Papperets struktur, svagt över hela bilden. */
 /* Solljuset i hundluckan: öppningen åker ut i det och spelet tonas fram ur det. */
@@ -28,7 +31,10 @@ body { font-size: var(--text); line-height: 1.15; }
 #kapitel { position: absolute; inset: 0; margin: auto; width: min(100%, calc(var(--e) * 177.8)); height: calc(var(--e) * 100); padding: calc(var(--e) * 3.2) calc(var(--e) * 4) calc(var(--e) * 4.2); display: grid; grid-template-rows: auto 1fr; gap: calc(var(--e) * 4.4); }
 #kapitel h2 { height: calc(var(--e) * 9); display: grid; place-items: center; font-size: calc(var(--e) * 7.4); line-height: 1; }
 /* Uppe till vänster på varje skärm i menyn utom den första. */
-#start #tillbaka { position: absolute; left: calc(var(--e) * 4); top: calc(var(--e) * 3.2); width: calc(var(--e) * 9); height: calc(var(--e) * 9); padding: calc(var(--e) * 1.2); border-radius: 50%; }
+#start #tillbaka, #ut { position: absolute; left: calc(var(--e) * 4); top: calc(var(--e) * 3.2); width: calc(var(--e) * 9); height: calc(var(--e) * 9); padding: calc(var(--e) * 1.2); border-radius: 50%; }
+/* I spelet syns den bara en stund när någon rör skärmen eller musen. En surfplatta har ingen Esc. */
+#ut { z-index: 3; opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s; }
+#ut.fram { opacity: 1; visibility: visible; }
 .kort { display: grid; grid-template: repeat(2, 1fr) / repeat(4, 1fr); gap: calc(var(--e) * 3.2); }
 #start .kort > * { position: relative; display: block; padding: 0; overflow: hidden; border-radius: calc(var(--e) * 3.4); font-size: var(--text); line-height: 1.1; animation: fram 0.35s calc(var(--i) * 0.035s) cubic-bezier(0.3, 0, 0.5, 1.4) backwards; transition: transform 0.16s; }
 /* Den ljusa kantlinjen ligger ovanpå bilden. */

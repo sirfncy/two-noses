@@ -105,13 +105,16 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Kapitelskärmen (`#kapitel`) har ett kort för varje kapitel (`TITLAR` i `src/varldar/index.ts`, åtta), med bild ur spelet, titel och playknapp. Kapitel som inte är byggda har titel och hänglås. Varje kapitel börjar med sin scen. Under bygget är alla byggda kapitel öppna. När spelet är klart ska ett kapitel öppnas först när man har klarat det en gång.
 - Bilden på kortet är `src/spelskarm/kapitel/<id>.jpg`. `npm run kapitelbilder` tar den i spelet. Nya kapitel skrivs in i `BILDER` i `tester/e2e/kapitelbilder.mjs`.
 - Varje steg i menyn har en bakåtknapp (`#tillbaka`) uppe till vänster. Den och Esc går ett steg åt gången (`gatt` i `main.ts`).
-- Esc under spelet pausar och frågar om ni vill avsluta (`#avsluta`, en `<dialog>`). Esc igen spelar vidare.
+- Esc under spelet pausar och frågar om ni vill avsluta (`#avsluta`, en `<dialog>`). Esc igen spelar vidare. En surfplatta har ingen Esc: den som rör skärmen eller musen får fram bakåtknappen (`#ut`) i några sekunder (`INST.skarm`), och sedan är bilden ren igen.
+- Ikonen för hemskärmen (`src/spelskarm/ikon.png`) är hundarna från startskärmen. Därifrån öppnas spelet utan flikar.
 - Telefonen används bara liggande. Den ber först om att vridas. En telefon som redan har en hund går direkt till kontrollen.
 - Tappar en telefon kontakten flyttas `#koppla` till `#avbrott` och visas igen, med röd skylt och utropstecken. Vilken telefon som helst får ta över en tappad hund. Fortsätt utan telefon ger hunden till datorn.
 - Startskärmen: Starta nytt (Start, om det inte finns någon sparning) leder till kapitelskärmen, Fortsätt hoppar över den. Båda går via skärmen `#koppla`, med QR-koden och hundarna, där man går vidare med eller utan telefon. Fortsätt visas bara när det finns en sparning som inte är klar.
 - Musiken börjar på startskärmen, men ljud kräver ett tryck på spelskärmen först, det är webbläsarens regel. På pekskärmar räknas trycket när fingret lyfts, och musiken måste starta i samma tryck (`vackLjudet` i `ljud.ts`). Döljs sidan tystnar allt.
 - Ljud som går runt, som motorn, bäcken och fåglarna (`runt` i `inspelat.ts`), måste begäras i varje bild. Slutar någon be om dem tonar de ut av sig själva, och i menyer och paus är de tysta.
 - Nya ljud måste vara CC0 eller public domain och skrivs in med källa i `LICENSER.md`, det testas. Ljuden ligger under musiken: puttrande och porlande minst 3 dB lägre, och bara det som är viktigt i spelet lika starkt som musikens toppar.
+- `src/vaken.ts` håller skärmen vaken, både på telefonen och på spelskärmen. Den som styr med telefonen rör aldrig spelskärmen, så annars släcks en surfplatta mitt i spelet. Har ingen rört något på tio minuter (`slackEfter`) får den släckas.
+- Former som bara är till för att slås ihop ska släppas efteråt (`delar.length = 0`). Något som ritas minns annars hela listan, och då tar världen dubbelt så mycket minne.
 - iPhone saknar vibration och helskärm. Svara med ljud och blink.
 
 ## Kapitel 3, Lysande bokskogen
