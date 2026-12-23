@@ -3,11 +3,12 @@ import { boll, ihop, kantad, pa, piller, sak } from '../former';
 import { barn, husse, matte, type Person } from '../manniskor';
 import { klotfalt, mala, nat, ruta } from '../mjuk';
 import type { Klot } from '../../karaktarer/typ';
-import { mjuk, type P3 } from '../kameravag';
+import { blanda, mjuk, type P3 } from '../kameravag';
 import { Docka, iEtt, lattare, RAK, stallning, type Andring, type Handsteg, type Stallning } from './dockor';
 import { P, type G } from './form';
 import { HEM } from './hemlamning';
 import { HUSSES, SAK } from './sakerna';
+import { SEGER } from './segern';
 
 /**
  * Familjen i rummet bakom den sista dörren: husse utan mössa och med bara en stövel, matte blöt om håret och barnet som sitter på golvet och ritar.
@@ -48,7 +49,7 @@ function blott(torrt: THREE.Mesh): THREE.Object3D {
 }
 
 // ---------- Ställningarna ----------
-type A = readonly Andring<Stallning>[];
+type A = Andring<Stallning>[];
 const HUSSE: Stallning = { ...RAK, x: 1.75, z: -10.1, vrid: 2.6, luta: 0.03, nick: -0.06, h0: -0.04, h1: 0.05 };
 const HUSSE_GOR: A = [
   [4.15, 0.75, { vrid: -0.3, nick: 0.16, titt: -0.12, luta: 0 }], [4.3, 0.22, { mun: 0.95 }],
@@ -81,14 +82,27 @@ const BARNET_GOR: A = [
 ];
 /** Barnet klappar händerna: när mössan har knuffats upp, när paraplyet far upp och när Echo tittar upp ur kassen. */
 const klappar = (t: number) => max(...[[HEM.knuff + 0.1, 0.9], [HEM.fall + 0.05, 1.1], [HEM.klapp, 2.4]].map(([a, l]) => mjuk(t, a, a + 0.2) * (1 - mjuk(t, a + l, a + l + 0.3))));
+// ---------- Segerskärmen: alla tittar upp, studsar till när skålen dunsar ner och följer regnet ----------
+const S0 = HEM.slut, SMALL = S0 + SEGER.duns, REGN = S0 + SEGER.regn;
+HUSSE_GOR.push([S0 + 0.35, 0.3, { nick: -0.5, titt: 0.34, mun: 0.7, sned: 0, blund: 0 }], [SMALL, 0.1, { y: -0.74, mun: 1 }], [SMALL + 0.1, 0.3, { y: -0.91 }, true], [SMALL + 0.35, 0.35, { nick: 0.02, mun: 0.85 }]);
+MATTE_GOR.push([S0 + 0.3, 0.3, { nick: -0.45, titt: -0.12, mun: 0.6, sned: 0 }], [SMALL, 0.1, { y: -0.56, mun: 1 }], [SMALL + 0.1, 0.3, { y: -0.75 }, true], [SMALL + 0.4, 0.35, { nick: 0, mun: 0.8 }]);
+BARNET_GOR.push([S0 + 0.25, 0.25, { nick: -0.6, titt: 0.1, mun: 0.9 }], [SMALL, 0.12, { y: 0.34 }], [SMALL + 0.12, 0.2, { y: 0 }], [SMALL + 0.4, 0.3, { nick: -0.05, mun: 1 }]);
+/** Medan det regnar följer de godiset med blicken och skrattar mot varandra. `fas` gör dem olika. */
+const foljer = (s: Stallning, t: number, fas: number): Stallning => {
+  const f = mjuk(t, REGN, REGN + 0.7);
+  return f <= 0 ? s : { ...s, nick: s.nick + f * (-0.16 + 0.2 * sin(t * 1.7 + fas)), titt: s.titt + f * 0.3 * sin(t * 0.83 + fas * 2), sned: s.sned + f * 0.09 * sin(t * 1.3 + fas), mun: blanda(s.mun, 0.6 + 0.3 * sin(t * 4.3 + fas), f), luta: s.luta + f * 0.035 * sin(t * 2.6 + fas) };
+};
+/** När allt är räknat jublar de: `t` är sekunder sedan dess. */
+const jublar = (t: number) => (t < 0 ? 0 : mjuk(t, 0, 0.25) * (1 - mjuk(t, 2.6, 3.2)));
+
 export const stallningen = {
-  husse: (t: number): Stallning => { const s = stallning(HUSSE, HUSSE_GOR, t), skratt = mjuk(t, 7.5, 7.8) * (1 - mjuk(t, 9.2, 9.8)); return { ...s, mun: max(0, s.mun + skratt * 0.22 * sin(t * 19)), fram: s.fram + skratt * 0.03 * sin(t * 19) }; },
-  matte: (t: number): Stallning => { const s = stallning(MATTE, MATTE_GOR, t), skratt = mjuk(t, 7.3, 7.7) * (1 - mjuk(t, 9, 9.6)); const torkar = mjuk(t, HEM.torr - 0.25, HEM.torr - 0.12) * (1 - mjuk(t, HEM.torr + 0.2, HEM.torr + 0.4)); return { ...s, mun: max(0, s.mun + skratt * 0.2 * sin(t * 16 + 1)), titt: s.titt + torkar * 0.75 * sin(t * 27), sned: s.sned + torkar * 0.2 * sin(t * 27 + 0.8) }; },
+  husse: (t: number): Stallning => { const s = stallning(HUSSE, HUSSE_GOR, t), skratt = mjuk(t, 7.5, 7.8) * (1 - mjuk(t, 9.2, 9.8)); return foljer({ ...s, mun: max(0, s.mun + skratt * 0.22 * sin(t * 19)), fram: s.fram + skratt * 0.03 * sin(t * 19) }, t, 0); },
+  matte: (t: number): Stallning => { const s = stallning(MATTE, MATTE_GOR, t), skratt = mjuk(t, 7.3, 7.7) * (1 - mjuk(t, 9, 9.6)); const torkar = mjuk(t, HEM.torr - 0.25, HEM.torr - 0.12) * (1 - mjuk(t, HEM.torr + 0.2, HEM.torr + 0.4)); return foljer({ ...s, mun: max(0, s.mun + skratt * 0.2 * sin(t * 16 + 1)), titt: s.titt + torkar * 0.75 * sin(t * 27), sned: s.sned + torkar * 0.2 * sin(t * 27 + 0.8) }, t, 2); },
   barnet: (t: number): Stallning => {
     const s = stallning(BARNET, BARNET_GOR, t), glad = mjuk(t, 4.75, 4.95) * (1 - mjuk(t, 6.4, 6.6));
     // Hoppar av glädje på stället, och springer sedan runt till Kåda.
-    const hopp = glad * abs(sin((t - 4.8) * 7.4)) * 0.34 + mjuk(t, HEM.framme - 0.5, HEM.framme - 0.4) * (1 - mjuk(t, HEM.framme + 0.45, HEM.framme + 0.5)) * abs(sin((t - HEM.framme) * 7.4)) * 0.24 + klappar(t) * abs(sin(t * 7.5)) * 0.07, spring = mjuk(t, 6.5, 6.65) * (1 - mjuk(t, 7, 7.15));
-    return { ...s, y: s.y + hopp + spring * abs(sin(t * 13)) * 0.08, h0: s.h0 + spring * sin(t * 13) * 0.7, h1: s.h1 - spring * sin(t * 13) * 0.7, mun: max(0.05, s.mun + 0.15 * sin(t * 15) * mjuk(t, 7.4, 7.8) * (1 - mjuk(t, 9.4, 9.8))) };
+    const hopp = glad * abs(sin((t - 4.8) * 7.4)) * 0.34 + mjuk(t, HEM.framme - 0.5, HEM.framme - 0.4) * (1 - mjuk(t, HEM.framme + 0.45, HEM.framme + 0.5)) * abs(sin((t - HEM.framme) * 7.4)) * 0.24 + klappar(t) * abs(sin(t * 7.5)) * 0.07 + mjuk(t, REGN, REGN + 0.3) * abs(sin(t * 5.3)) * 0.22, spring = mjuk(t, 6.5, 6.65) * (1 - mjuk(t, 7, 7.15));
+    return foljer({ ...s, y: s.y + hopp + spring * abs(sin(t * 13)) * 0.08, h0: s.h0 + spring * sin(t * 13) * 0.7, h1: s.h1 - spring * sin(t * 13) * 0.7, mun: max(0.05, s.mun + 0.15 * sin(t * 15) * mjuk(t, 7.4, 7.8) * (1 - mjuk(t, 9.4, 9.8))) }, t, 4);
   },
 };
 
@@ -104,6 +118,8 @@ export class Familjen {
   readonly barnet: Docka;
   readonly h: { lugg: THREE.Object3D; strumpa: THREE.Object3D };
   readonly m: { blott: THREE.Object3D; torrt: THREE.Object3D };
+  /** När allt godis var räknat, i samma tid som resten. */
+  jubel = Infinity;
   private krita: THREE.Object3D;
   private droppar: THREE.Object3D[];
 
@@ -137,21 +153,24 @@ export class Familjen {
     husse.stall(stallningen.husse(t), t);
     matte.stall(stallningen.matte(t), t);
     barnet.stall(stallningen.barnet(t), t);
+    // Armarna i vädret när allt är räknat. Barnet har dem uppe hela tiden medan det regnar.
+    const jubel = jublar(t - this.jubel), viftar = 0.09 * sin(t * 12), vila = (x: number, y: number, z: number) => ({ kropp: [x, y, z] as [number, number, number] });
+    if (jubel) (husse.p.g.position.y += jubel * 0.1 * abs(sin(t * 7))), (matte.p.g.position.y += jubel * 0.1 * abs(sin(t * 7 + 1)));
+    const upp = (x: number, y: number, z: number): Handsteg[] => [[this.jubel, 0.28, vila(x, y + viftar, z)], [this.jubel + 2.6, 0.5, vila(x * 0.8, 0.1, 0.5)]];
     // ---------- Husses händer ----------
-    const vila = (x: number, y: number, z: number) => ({ kropp: [x, y, z] as P3 });
     husse.nar(0, [[0, 0, vila(-0.56, 0.02, 0.12)], [4.3, 0.4, vila(-0.72, 0.5, 0.3)], [5, 0.6, vila(-0.95, 0.75, 0.62)], [7, 0.22, { rum: () => f.kada([0.36, 0.95, -0.05]) }], [10.95, 0.5, vila(-0.5, 0.12, 0.5)],
-      [HEM.knuff - 0.22, 0.26, vila(-0.3, 1.98 + 0.16 * mjuk(t, HEM.knuff, HEM.knuff + 0.25), 0.42)], [HEM.knuff + 0.45, 0.4, vila(-0.5, 0.12, 0.5)]] as Handsteg[], t, vagn);
+      [HEM.knuff - 0.22, 0.26, vila(-0.3, 1.98 + 0.16 * mjuk(t, HEM.knuff, HEM.knuff + 0.25), 0.42)], [HEM.knuff + 0.45, 0.4, vila(-0.5, 0.12, 0.5)], ...upp(-0.95, 1.95, 0.35)] as Handsteg[], t, vagn);
     husse.nar(1, [[0, 0, vila(0.1, 1.67, 0.5)], [4.25, 0.35, vila(0.74, 0.55, 0.3)], [5, 0.6, vila(0.95, 0.75, 0.62)], [7, 0.22, { rum: () => f.kada([-0.34, 0.8, -0.25]) }], [10.95, 0.5, vila(0.62, -0.02, 0.45)],
       [HEM.tar + 0.3, 0.45, { rum: () => f.kada([0.0, 0.8, 1.02]) }], [HEM.pahand - 0.05, 0.4, vila(0.1, 0.72, 0.52)], [HEM.kast.stovel[0] - 0.1, 0.35, vila(0.36, 0.4, 0.5)], [HEM.kast.mugg[0] - 0.05, 0.35, vila(0.3, 0.95, 0.72)], [HEM.kast.mugg[1] + 0.05, 0.35, vila(0.2, 0.78, 0.6)]] as Handsteg[], t, vagn);
     // ---------- Mattes: hon vrider ur håret ----------
     const vrid = sin(t * 5) * 0.05;
-    matte.nar(0, [[0, 0, vila(-0.46, 0.66 + vrid, 0.2)], [4.1, 0.4, vila(-0.5, 0.25, 0.35)], [5, 0.6, vila(-0.72, 0.5, 0.5)], [6.88, 0.2, { rum: () => f.echo([0.2, 0.62, -0.05]) }], [11.15, 0.45, vila(-0.3, 0, 0.42)], [HEM.kast.paraply[0] + 0.1, 0.35, vila(-0.35, 0.62, 0.62)], [HEM.fall + 0.1, 0.4, vila(-0.3, 0.05, 0.42)]] as Handsteg[], t, vagn);
+    matte.nar(0, [[0, 0, vila(-0.46, 0.66 + vrid, 0.2)], [4.1, 0.4, vila(-0.5, 0.25, 0.35)], [5, 0.6, vila(-0.72, 0.5, 0.5)], [6.88, 0.2, { rum: () => f.echo([0.2, 0.62, -0.05]) }], [11.15, 0.45, vila(-0.3, 0, 0.42)], [HEM.kast.paraply[0] + 0.1, 0.35, vila(-0.35, 0.62, 0.62)], [HEM.fall + 0.1, 0.4, vila(-0.3, 0.05, 0.42)], [S0 + 0.35, 0.3, vila(-0.34, 0.5, 0.52)], ...upp(-0.8, 1.45, 0.3)] as Handsteg[], t, vagn);
     matte.nar(1, [[0, 0, vila(-0.34, 0.36 - vrid, 0.3)], [4.1, 0.4, vila(0.5, 0.25, 0.35)], [5, 0.6, vila(0.72, 0.5, 0.5)], [6.88, 0.2, { rum: () => f.echo([-0.12, 0.42, -0.3]) }], [11.15, 0.45, vila(0.3, 0, 0.42)], [HEM.kast.paraply[0], 0.35, vila(0.42, 0.72, 0.6)], [HEM.fall - 0.15, 0.2, vila(0.5, 0.86, 0.5)]] as Handsteg[], t, vagn);
     // ---------- Barnets: ritar, jublar och kramar ----------
     const isar = 0.045 + 0.13 * abs(sin(t * 9.5)), klapp = (s: 1 | -1) => vila(s * isar, 0.24, 0.27);
     const rit = new V(0.16 + sin(t * 6.3) * 0.09, 0.2, -8.32 + cos(t * 4.1) * 0.05), ritar = 1 - mjuk(t, 3.9, 4.3);
-    barnet.nar(1, [[0, 0, { rum: () => rit }], [4.3, 0.4, vila(0.3, 0.72, 0.1)], [6.6, 0.3, vila(0.3, 0.1, 0.25)], [7.25, 0.3, { rum: () => f.kada([-0.1, 1.06, -0.3]) }], [10.95, 0.4, vila(0.27, -0.08, 0.16)], [HEM.knuff, 0.15, klapp(1)], [HEM.kast.paraply[0] + 0.05, 0.3, vila(0.27, -0.05, 0.18)], [HEM.fall, 0.15, klapp(1)], [HEM.kast.mugg[0], 0.3, vila(0.27, -0.05, 0.18)], [HEM.klapp - 0.05, 0.15, klapp(1)], [HEM.klapp + 2.5, 0.4, vila(0.27, -0.05, 0.18)]] as Handsteg[], t, vagn);
-    barnet.nar(0, [[0, 0, vila(-0.34, -0.12, 0.22)], [4.3, 0.4, vila(-0.3, 0.72, 0.1)], [6.6, 0.3, vila(-0.3, 0.1, 0.25)], [7.25, 0.3, { rum: () => f.kada([0.05, 1.1, 0.12]) }], [10.95, 0.4, vila(-0.27, -0.08, 0.16)], [HEM.knuff, 0.15, klapp(-1)], [HEM.kast.paraply[0] + 0.05, 0.3, vila(-0.27, -0.05, 0.18)], [HEM.fall, 0.15, klapp(-1)], [HEM.kast.mugg[0], 0.3, vila(-0.27, -0.05, 0.18)], [HEM.klapp - 0.05, 0.15, klapp(-1)], [HEM.klapp + 2.5, 0.4, vila(-0.27, -0.05, 0.18)]] as Handsteg[], t, vagn);
+    barnet.nar(1, [[0, 0, { rum: () => rit }], [4.3, 0.4, vila(0.3, 0.72, 0.1)], [6.6, 0.3, vila(0.3, 0.1, 0.25)], [7.25, 0.3, { rum: () => f.kada([-0.1, 1.06, -0.3]) }], [10.95, 0.4, vila(0.27, -0.08, 0.16)], [HEM.knuff, 0.15, klapp(1)], [HEM.kast.paraply[0] + 0.05, 0.3, vila(0.27, -0.05, 0.18)], [HEM.fall, 0.15, klapp(1)], [HEM.kast.mugg[0], 0.3, vila(0.27, -0.05, 0.18)], [HEM.klapp - 0.05, 0.15, klapp(1)], [S0 + 0.1, 0.25, vila(0.27, 0.1, 0.24)], [REGN - 0.1, 0.3, vila(0.36, 0.78 + 0.1 * sin(t * 10.6), 0.12)]] as Handsteg[], t, vagn);
+    barnet.nar(0, [[0, 0, vila(-0.34, -0.12, 0.22)], [4.3, 0.4, vila(-0.3, 0.72, 0.1)], [6.6, 0.3, vila(-0.3, 0.1, 0.25)], [7.25, 0.3, { rum: () => f.kada([0.05, 1.1, 0.12]) }], [10.95, 0.4, vila(-0.27, -0.08, 0.16)], [HEM.knuff, 0.15, klapp(-1)], [HEM.kast.paraply[0] + 0.05, 0.3, vila(-0.27, -0.05, 0.18)], [HEM.fall, 0.15, klapp(-1)], [HEM.kast.mugg[0], 0.3, vila(-0.27, -0.05, 0.18)], [HEM.klapp - 0.05, 0.15, klapp(-1)], [S0 + 0.1, 0.25, vila(-0.27, 0.1, 0.24)], [REGN - 0.1, 0.3, vila(-0.36, 0.78 + 0.1 * sin(t * 10.6 + 1.5), 0.12)]] as Handsteg[], t, vagn);
     // Kritan följer med handen tills den blir släppt och faller.
     const hand = barnet.hand(1, vagn), slapp = mjuk(t, 4.05, 4.4);
     this.krita.position.copy(ritar > 0.5 ? hand.add(new V(-0.02, -0.02, 0.05)) : new V(0.34, 0.1, -8.3)).y -= 0.02 * slapp;

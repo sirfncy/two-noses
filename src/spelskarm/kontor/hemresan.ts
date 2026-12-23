@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import type { Karaktar } from '../../karaktarer/typ';
-import { dimma, farga, malat, utanSkugga } from '../former';
+import { dimma, farga } from '../former';
 import { figur, Rorelse } from '../hund';
 import { akning, blanda, klam, mjuk, type Nyckel, type P3 } from '../kameravag';
 import { bilen, type Bilen } from './bil';
 import type { Familjen } from './familjen';
 import type { Hemlamning } from './hemlamning';
 import { P } from './form';
-import { HEMDORR, landet, markhojd, PLATS, PUFFAR, RUTAN, VAGBREDD, type Landet } from './platserna';
+import { HEMDORR, landet, markhojd, PLATS, PUFFAR, RUTAN, type Landet } from './platserna';
 import { Dis, MORGONLJUS } from './overgang';
 import { himlen } from './utsikt';
 
@@ -15,7 +15,7 @@ import { himlen } from './utsikt';
  * Hemresan: bilen från öppningen kör hem i kvällsljuset med två hundhuvuden i vinden, förbi platserna ur spelet i omvänd ordning.
  * Den stannar vid huset där allt började. Kvällen blir natt och natten blir morgon, och kameran åker in genom det runda fönstret i dörren.
  */
-const V = THREE.Vector3, { sin, cos, abs, max, min } = Math;
+const V = THREE.Vector3, { sin, abs, max, min } = Math;
 /** Allt i sekunder från det att bilden klarnar: bromsen, stoppet, natten, morgonen och när kameran är framme vid rutan. */
 export const HEMFARD = { fart: 15, fran: 3, bromsar: 9.5, stannar: 11.7, natt: [11.6, 12.9], morgon: [13, 14.1], in: 14.9 } as const;
 /** Bilen är större här än i spelet, så att familjen får plats. */
@@ -218,4 +218,3 @@ export class Hemresan {
   }
   stang() { this.scen.traverse((o) => o instanceof THREE.Mesh && o.geometry.dispose()); }
 }
-void malat; void utanSkugga; void VAGBREDD; void cos;

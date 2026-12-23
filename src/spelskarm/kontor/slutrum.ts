@@ -76,26 +76,41 @@ export interface Slutrummet {
   /** Solen på golvet, och hur starkt den lyser. */
   sol: { value: number };
 }
+/** Taket och väggarna är vända bort från solen, men rummet är fullt av kvällsljus. De får ljuset rakt på sig, och färgen säger i stället vilken yta det är. */
+const MOT_SOLEN = new THREE.Vector3(-14, 34, 20).normalize();
+function ljusa(g: G): G {
+  const n = g.attributes.normal, p = g.attributes.position, c = g.attributes.color;
+  for (let i = 0; i < n.count; i++) {
+    const [x, y, z] = [n.getX(i), n.getY(i), n.getZ(i)], in_ = Math.min(1, max(0, -p.getZ(i) / RUM.djup)), upp = Math.min(1, max(0, p.getY(i) / RUM.h));
+    // Varmast längst in, vid fönstren, och lite djupare upp mot taket.
+    const k = (y < -0.5 ? 0.9 : x > 0.5 ? 0.9 : x < -0.5 ? 0.97 : z > 0.5 ? 0.92 : 0.95) * (0.9 + 0.12 * in_) * (1.03 - 0.1 * upp * upp);
+    c.setXYZ(i, c.getX(i) * k, c.getY(i) * k * (0.975 + 0.02 * in_), c.getZ(i) * k * (0.93 + 0.04 * (1 - in_)));
+    n.setXYZ(i, MOT_SOLEN.x, MOT_SOLEN.y, MOT_SOLEN.z);
+  }
+  return g;
+}
 export function slutrummet(): Slutrummet {
   const g = new THREE.Group(), { halv: B, djup: D, h: H, dorr: [db, dh] } = RUM;
   // ---------- Golvet, väggarna och taket ----------
-  const VAGG = '#f0dcc0', PANEL = '#8fb0cc', skal: G[] = [], BR = 0.46;
+  const VAGG = '#f0dcc0', PANEL = '#8fb0cc', golvet: G[] = [], skal: G[] = [], BR = 0.46;
   for (let i = 0; i < Math.ceil((2 * B) / BR); i++) for (let k = -1; k < 6; k++) {
     const l = 3.1, z = 0.4 - k * l - (i % 3) * 1.03, z0 = Math.min(0.02, z), z1 = max(-D, z - l);
-    if (z1 < z0 - 0.02) skal.push(pa(brada(BR - 0.025, 0.08, z0 - z1 - 0.025, ['#d9a469', '#cf9759', '#e2b27a', '#d6a066'][Math.floor(slump(i + 2, k + 3) * 4)]), -B + (i + 0.5) * BR, -0.04, (z0 + z1) / 2));
+    if (z1 < z0 - 0.02) golvet.push(pa(brada(BR - 0.025, 0.08, z0 - z1 - 0.025, ['#d9a469', '#cf9759', '#e2b27a', '#d6a066'][Math.floor(slump(i + 2, k + 3) * 4)]), -B + (i + 0.5) * BR, -0.04, (z0 + z1) / 2));
   }
-  skal.push(pa(brada(2 * B, 0.04, D, '#a86f3c'), 0, -0.075, -D / 2));
+  golvet.push(pa(brada(2 * B, 0.04, D, '#a86f3c'), 0, -0.075, -D / 2));
   skal.push(pa(vaggform(2 * B + 0.6, H, FONSTREN, (_x, y) => (y < 0.62 ? PANEL : VAGG)), 0, 0, -D), pa(vaggform(2 * B + 0.6, H, [], VAGG), 0, 0, 0, [0, P, 0]));
   for (const s of [-1, 1]) skal.push(pa(brada(0.3, H, D, VAGG), s * (B + 0.15), H / 2, -D / 2), pa(brada(0.34, 0.62, D, PANEL), s * (B + 0.15), 0.31, -D / 2));
   skal.push(pa(brada(2 * B + 0.6, 0.3, D + 0.4, '#fbf1df'), 0, H + 0.15, -D / 2));
   // Dörrhålet: väggen mot korridoren är bara en ram runt öppningen.
   skal.splice(skal.length - 6, 1, ...[-1, 1].map((s) => pa(brada(B - db / 2 + 0.3, H, 0.24, VAGG), s * (B / 2 + db / 4 + 0.15), H / 2, -0.12)), pa(brada(db, H - dh, 0.24, VAGG), 0, (H + dh) / 2, -0.12));
-  const ytor = new THREE.Mesh(ihop(skal.map((q) => q.index ? q.toNonIndexed() : q)), malat);
-  ytor.receiveShadow = true;
+  const golv = new THREE.Mesh(ihop(golvet.map((q) => q.index ? q.toNonIndexed() : q)), malat), vaggar = new THREE.Mesh(ljusa(ihop(skal.map((q) => q.index ? q.toNonIndexed() : q))), malat);
+  golv.receiveShadow = true;
   // ---------- Listerna, fönstren och möblerna ----------
   const fasta: G[] = [...FONSTREN.map((q) => pa(karm(q), 0, 0, -D)), pa(kloss(2 * B, 0.16, 0.12, K.vit, 0.04), 0, 0.08, -D + 0.05), pa(kloss(2 * B, 0.06, 0.08, K.vit, 0.03), 0, 0.64, -D + 0.04)];
   for (const s of [-1, 1]) fasta.push(pa(kloss(0.12, 0.16, D, K.vit, 0.04), s * (B - 0.05), 0.08, -D / 2), pa(kloss(0.08, 0.06, D, K.vit, 0.03), s * (B - 0.04), 0.64, -D / 2), pa(kloss(0.26, dh + 0.1, 0.4, K.vit, 0.06), s * (db / 2 + 0.14), dh / 2, -0.1));
   fasta.push(pa(kloss(db + 0.8, 0.32, 0.44, K.vit, 0.06), 0, dh + 0.18, -0.1));
+  // Taklisten, så att man ser var väggarna slutar.
+  fasta.push(pa(kloss(2 * B, 0.2, 0.18, K.vit, 0.05), 0, H - 0.08, -D + 0.08), ...[-1, 1].map((s) => pa(kloss(0.18, 0.2, D, K.vit, 0.05), s * (B - 0.08), H - 0.08, -D / 2)));
   const mobler: G[] = [
     // Vänster: ett skrivbord med skärm, lampa, pärmar och hurts. Höger: ett bord med böcker, växt och en hylla.
     stall(ihop([bord(3.5, 1.55), stall(skarm(1.35, 0.85), -0.5, 1.55, -0.3, 0.2), stall(bordslampa(K.gul), 0.85, 1.55, -0.25, -0.5), pa(lada(0.95, 0.05, 0.34, K.vit, 0.04), -0.45, 1.59, 0.35), jatte(mugg(0.42, 0.75, '#3f7fe0'), 0.35, 1.55, 0.35), stall(hurts(1.9 * S, 4.2 * S, 3.6 * S), 1.15, 0, 0.1), ...[0, 1, 2, 3].map((i) => jatte(parm(0.95, 3, 2.2, PARMFARG[i]), 1.18 + i * 0.135 - 0.2, 1.55, -0.38, 0, 0.42 / S * 0.7 * S * 1.05))]), -5.1, 0, -8.6, 0.42),
@@ -114,7 +129,7 @@ export function slutrummet(): Slutrummet {
   const krita = (x: number, z: number, v: number, f: string) => pa(ihop([pa(cyl(0.05, 0.05, 0.34, f, 10), 0, 0, 0, [0, 0, P / 2]), pa(cyl(0.052, 0.052, 0.2, K.vit, 10), -0.02, 0, 0, [0, 0, P / 2]), pa(cyl(0.012, 0.045, 0.09, f, 10), 0.21, 0, 0, [0, 0, -P / 2])]), x, 0.05, z, [0, v, 0]);
   for (const [i, [x, z, v]] of ([[-1.05, -3.3, 0.5], [1.15, -4.15, -0.7], [-1.35, -5.0, 1.2], [1.9, -6.15, 0.3], [-1.95, -6.25, -0.4], [0.35, -7.0, 0.9], [-0.95, -7.35, 0.2]] as const).entries()) smatt.push(krita(x, z, v, KRITA[i]));
   smatt.push(
-    jatte(penna(3.4, 0.2, K.gul), 1.5, 0.2 * S, -2.7, 0.35), jatte(tejprulle(1.05, 0.95), -1.75, 1.05 * S, -4.25, 0.5), jatte(mugg(0.8, 1.5, K.rosa, '#7a4a2b', K.vit), 1.75, 0, -5.05, -0.6), jatte(gem(1.1, K.metall), -0.75, 0.02, -4.4, 0.8), jatte(gem(1.1, K.rosa), 0.95, 0.02, -5.7, -0.4),
+    jatte(penna(3.4, 0.2, K.gul), 1.5, 0.2 * S, -2.7, 0.35), jatte(tejprulle(1.05, 0.95), -1.72, 1.05 * S, -2.8, 0.5), jatte(mugg(0.8, 1.5, K.rosa, '#7a4a2b', K.vit), 1.75, 0, -5.05, -0.6), jatte(gem(1.1, K.metall), -0.75, 0.02, -4.4, 0.8), jatte(gem(1.1, K.rosa), 0.95, 0.02, -5.7, -0.4),
     pa(pappersboll(0.2, 4), 0.95, 0.19, -3.35), pa(pappersboll(0.16, 7), -1.5, 0.15, -5.75), jatte(bulle(1.15), 2.35, 0.05, -4.2), pa(skiva(0.5, 0.05, K.vit, 26), 2.35, 0, -4.2), jatte(kartong(2.6, 1.9, 2.1, 1), -2.85, 0, -2.6, 0.5),
   );
   const saker = sak(ihop([...fasta, ...mobler, ...matta, ...smatt].map((q) => kantad(q))), 0.03);
@@ -142,7 +157,7 @@ float a=smoothstep(2.02,1.86,u)*smoothstep(.06,.12,u)*(1.-smoothstep(.72,1.,f))*
 }`,
   }));
   flack.renderOrder = 2;
-  g.add(ytor, saker, ark, skymd, glod, flack, kvallen());
+  g.add(golv, vaggar, saker, ark, skymd, glod, flack, kvallen());
   return { g, sol };
 }
 /** Några papper i en hög på en hylla. */

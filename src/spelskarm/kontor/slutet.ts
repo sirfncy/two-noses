@@ -7,14 +7,17 @@ import { dimma } from '../former';
 import type { Varldsvy } from '../varldsvy';
 import type { Framkomst, Resa, Utsikt, Vy } from '../vy';
 import { dorrbild, HANGE } from './dorrvy';
+import { passerkort } from './entre';
 import { Langsvans } from '../svans';
 import { Familjen, MOTET } from './familjen';
 import { HEM, Hemlamning, hundens, iKassen } from './hemlamning';
-import { HEMFARD, Hemresan } from './hemresan';
+import { HEMFARD, Hemresan, KVALLSLJUS } from './hemresan';
 import { MORGONEN, Morgonen } from './morgonen';
 import { film, type Filmen } from './film';
 import { HEMMA, IN, iVarlden, laget, STOR, TROSKEL } from './krympningen';
 import { resSig, sitt } from './pose';
+import { pahals } from './guldbandet';
+import { Segern } from './segern';
 import { slutrummet, type Slutrummet } from './slutrum';
 
 /**
@@ -37,6 +40,8 @@ const DIT: Nyckel[] = [[0, [0.28, 4.66, 5.94], [0.34, 3.2, -0.44]], [1.1, [0.24,
 /** När allt har blivit vanligt stort: kramkalaset, och sedan sakerna som kommer hem. */
 const HEMMAKAM: Nyckel[] = [[8.4, [0.05, 1.95, -3.35], [0, 1.32, -9.4]], [10.7, [0.1, 1.85, -3.95], [0.05, 1.36, -9.4]], [12.3, [-0.1, 2.3, -2.6], [0, 1.08, -8.9]], [13.8, [-0.1, 2.3, -2.6], [0, 1.08, -8.9]], [14.9, [0.35, 2.05, -3.3], [0.6, 1.16, -8.9]], [16, [-0.1, 2.25, -2.75], [0, 1.16, -8.9]], [20.7, [0.05, 2.2, -2.85], [0, 1.18, -8.9]], [22.4, [0, 2.05, -3.2], [0, 1.2, -9]]];
 const FOV = 36;
+/** När matte tar tillbaka sitt passerkort. */
+const KORTET = [10.2, 10.95] as const;
 
 /** Slutets delar i ordning. Rummet spelas i kapitlets värld, och segerskärmen visas ovanpå det. Hemresan och morgonen har egna scener. */
 type Del = 'rummet' | 'segern' | 'hemat' | 'morgonen';
@@ -53,6 +58,7 @@ export class Slutet implements Resa, Framkomst, Filmen {
   readonly familjen = new Familjen([this.hem.rigg]);
   readonly hemresan = new Hemresan([HUNDAR[0], HUNDAR[1]]);
   readonly morgonen = new Morgonen([HUNDAR[0], HUNDAR[1]]);
+  readonly segern: Segern;
   private svans!: Langsvans;
   private v!: Varldsvy;
   private start: HundLage[] = [];
@@ -60,6 +66,9 @@ export class Slutet implements Resa, Framkomst, Filmen {
   private stor: 0 | 1 = 1;
   private bladet: P3[] = [];
   private forst = true;
+  private guld = false;
+  /** Den som har bett om mindre rörelse slipper bilfärden. */
+  private stilla = false;
 
   /** Allt byggs redan när kapitlet byggs, så att inget hackar när dörren går upp. */
   constructor(private varld: Varldsvy) {
@@ -67,7 +76,8 @@ export class Slutet implements Resa, Framkomst, Filmen {
     this.rum.g.visible = false;
     this.rum.g.position.set(...TROSKEL);
     this.rum.g.scale.setScalar(STOR);
-    this.rum.g.add(this.familjen.rigg, this.hem.rigg);
+    this.segern = new Segern(varld);
+    this.rum.g.add(this.familjen.rigg, this.hem.rigg, this.segern.g);
     this.familjen.skinn.visible = false;
     varld.rot.add(this.rum.g, this.familjen.skinn);
   }
@@ -96,16 +106,34 @@ export class Slutet implements Resa, Framkomst, Filmen {
   readonly kor = true;
   get slut() { return this.over; }
   get musik() { return 0.25 + 0.75 * mjuk(this.t, IN.sprang[0], IN.famn[0]); }
+  /** Med lugna rörelser börjar scenen i kramkalaset, och från segerskärmen går det direkt till nästa morgon. */
+  get lugn() { return this.del !== 'rummet' || this.t >= MOTET.lugn - 1.5; }
+  /** På segerskärmen häller varje tryck en skvätt godis till. Den går inte att hoppa över av misstag. */
+  tryck() {
+    if (this.del !== 'segern') return false;
+    this.segern.tryck();
+    return true;
+  }
   /** Förbi det som visas nu: först till segerskärmen, sedan hem och till sist till startskärmen. */
-  hoppa() {
-    if (this.del === 'rummet') this.t = max(this.t, HEM.slut), this.byt('segern');
+  hoppa(helt = false) {
+    this.stilla = helt;
+    if (this.del === 'rummet' && helt && !this.lugn) this.t = MOTET.lugn - 1.5;
+    else if (this.del === 'rummet') this.t = max(this.t, HEM.slut), this.byt('segern');
     else if (this.del === 'segern') this.byt('hemat');
     else this.over = true;
   }
-  stang() { if (film.nu === this) film.nu = null; }
+  stang() {
+    this.segern.stang();
+    if (film.nu === this) film.nu = null;
+  }
   private byt(del: Del) {
+    if (del === 'hemat' && this.stilla) del = 'morgonen';
     this.del = del;
     this.u = 0;
+    if (del === 'segern') return this.segern.borja();
+    if (this.del !== 'rummet') this.segern.stang();
+    // Halsbanden sitter kvar hela vägen hem, och nästa morgon.
+    if (this.segern.alla && !this.guld) (this.guld = true), HUNDAR.forEach((k, i) => (pahals(this.hemresan.hundar[i].f, k), pahals(this.morgonen.o.hundar[i].f, k)));
     if (del === 'hemat') this.hemresan.borja(this.familjen, this.hem), (this.rum.g.visible = this.svans.g.visible = false);
   }
   /** Till en bestämd tid, för tester och bilder. Segerskärmen räknas inte med. */
@@ -120,9 +148,10 @@ export class Slutet implements Resa, Framkomst, Filmen {
   steg(dt: number, bredd = innerWidth, hojd = innerHeight) {
     this.u += dt;
     if (this.del === 'rummet' || this.del === 'segern') {
+      if (this.del === 'segern') this.segern.steg(dt), (this.familjen.jubel = this.segern.klar < 0 ? Infinity : this.t - this.segern.klar);
       this.rummet(dt);
       if (this.del === 'rummet' && this.t >= HEM.slut) this.byt('segern');
-      else if (this.del === 'segern' && this.u > 1) this.byt('hemat');
+      else if (this.del === 'segern' && this.segern.framme) this.byt('hemat');
     }
     if (this.del === 'hemat') {
       this.hemresan.rita(this.u, dt, bredd, hojd);
@@ -138,7 +167,11 @@ export class Slutet implements Resa, Framkomst, Filmen {
     H.forEach((h, i) => {
       const stor = i === this.stor, nr = stor ? 1 : 0, hopp = IN.hopp[nr], ner = iVarlden({ s: STOR, x: TROSKEL[0], z: TROSKEL[2] }, NER[nr]);
       const lage: Partial<HundLage> = { ombord: '', paMarken: true, vx: 0, vy: 0, vz: 0, y: 0 };
-      if (t >= 10.95) {
+      if (this.del === 'segern') {
+        // Fram till skålen, var och en till sin sida.
+        const q = this.segern.hunden(nr), [x, y, z] = iVarlden(l, [q.x, q.y, q.z]);
+        Object.assign(lage, { ombord: 'film', x, y, z, vinkel: q.vinkel });
+      } else if (t >= 10.95) {
         // Kassen hämtas och packas upp.
         const q = hundens(t, stor), [x, y, z] = iVarlden(l, [q.x, q.y, q.z]);
         Object.assign(lage, { ombord: 'film', x, y, z, vinkel: q.v });
@@ -181,9 +214,11 @@ export class Slutet implements Resa, Framkomst, Filmen {
     p.lerp(p1, hem);
     m.lerp(m1, hem);
     if (t > 8.4) { const [a, b] = akning(HEMMAKAM, t); p.set(...iVarlden(HEMMA, a)); m.set(...iVarlden(HEMMA, b)); }
+    const seger = this.del === 'segern' ? this.segern.kamera() : null;
+    if (seger) (p.set(...iVarlden(HEMMA, seger.p)), m.set(...iVarlden(HEMMA, seger.m)));
     kam.position.copy(m).lerp(p, smal);
     kam.lookAt(m);
-    kam.fov = blanda(FOV, 41, mjuk(t, 1.6, 3.4)) - 4 * mjuk(t, 5.4, 8.4);
+    kam.fov = seger?.fov ?? blanda(FOV, 41, mjuk(t, 1.6, 3.4)) - 4 * mjuk(t, 5.4, 8.4);
     kam.updateMatrixWorld();
     return { x: l.mitt.x, z: min(kam.position.z - 8, l.mitt.z), riktning: -1, mer: 60, hem: 0 };
   }
@@ -209,7 +244,23 @@ export class Slutet implements Resa, Framkomst, Filmen {
     const kada = this.fast(bild, this.stor);
     this.familjen.rita(t, { echo: this.fast(bild, this.liten), kada });
     this.hem.rita(t, this.familjen, kada);
+    this.kortet(t);
     this.svansen(bild, tid, dt);
+    if (this.del === 'segern') this.segern.rita(vy, this.paren(bild), tid, dt, KVALLSLJUS);
+  }
+  private paren(bild: Bilden) { return bild.hundar.map((h, i) => ({ h, nr: (i === this.stor ? 1 : 0) as 0 | 1 })); }
+  /** Mattes passerkort har hängt på Echo genom hela kapitlet. Medan han ligger i hennes famn hänger hon det om sin egen hals igen. */
+  private kortet(t: number) {
+    const q = passerkort.nu, f = mjuk(t, KORTET[0], KORTET[1]);
+    if (!q || f <= 0) return;
+    const { over } = this.familjen.matte.p, p = new V(), v = new THREE.Quaternion(), s = new V();
+    over.updateWorldMatrix(true, false);
+    for (const [o, plats, vrid, skala] of [[q.kort, [0.02, 0.36, 0.42], [-0.16, 0, 0.03], [0.36, 0.36, 0.36]], [q.rem, [0, 0.68, 0.14], [-0.55, 0, 0], [0.8, 1.2, 0.9]]] as [THREE.Object3D, P3, P3, P3][]) {
+      new THREE.Matrix4().compose(new V(...plats), new THREE.Quaternion().setFromEuler(new THREE.Euler(...vrid)), new V(...skala)).premultiply(over.matrixWorld).decompose(p, v, s);
+      o.position.lerp(p, f).y += 0.75 * sin(f * P);
+      o.quaternion.slerp(v, f);
+      o.scale.lerp(s, f);
+    }
   }
   /** En punkt på en hund, i rummets mått. */
   private fast(bild: Bilden, i: number) {
@@ -226,6 +277,10 @@ export class Slutet implements Resa, Framkomst, Filmen {
   }
   private hundarna(bild: Bilden, tid: number) {
     const { t } = this;
+    if (this.del === 'segern') {
+      for (const h of bild.hundar) h.m.visible = false;
+      return this.segern.hundarna(this.paren(bild), tid);
+    }
     bild.hundar.forEach((h, i) => {
       const stor = i === this.stor, nr = stor ? 1 : 0, { a, fram } = FAMN[nr], f = h.f, uppe = mjuk(t, IN.famn[nr] - 0.24, IN.famn[nr] + 0.04);
       h.m.visible = false;

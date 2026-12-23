@@ -211,10 +211,13 @@ export function kortform(): THREE.Group {
   return sak(ihop([pa(lada(1, 0.66, 0.06, '#ff8a3c', 0.1), 0, 0, 0), ...prickar.filter(([x]) => x < 0.45).flatMap(([x, y, z]) => [1, -1].map((s) => pa(cyl(0.062, 0.062, 0.012, '#fffaf0', 14), x, y, s * z, [P / 2, 0, 0]))), pa(lada(0.24, 0.1, 0.08, K.metall, 0.03), 0, 0.37, 0)]), 0.035);
 }
 
+/** Kortet och bandet det hänger i, så att matte kan få tillbaka det i slutet. */
+export const passerkort: { nu: { kort: THREE.Object3D; rem: THREE.Object3D } | null } = { nu: null };
 /** Soffan, kortet, läsaren, ljuset i golvet, knappen och spärrarna. */
 function sparrarna({ vy, pensel, k, liten }: Scen): Del {
   const z = SPARR.z, kort = kortform(), rem = sak(ring(0.3, 0.035, '#2f6fb0', P * 2, [6, 24]), 0.02);
   vy.rot.add(kort, rem);
+  passerkort.nu = { kort, rem };
   const ringKort = vy.ring(0.95, 'skall', 'klick', KORT.x, 0.045, KORT.z + 0.35);
   // Läsaren: en stolpe med ett snett huvud, och kortets egna färger på skylten.
   const huvud = lagg(vy, ihop([pa(cyl(0.3, 0.38, 1.05, K.vit, 20), 0, 0.52, 0), pa(skiva(0.62, 0.16, K.bla), 0, 0, 0), pa(lada(1.24, 0.95, 0.34, K.mork, 0.16), 0, 1.3, 0.02, [-0.5, 0, 0]), ...[-0.24, 0, 0.24].flatMap((x) => [0.12, -0.12].map((y, j) => pa(cyl(0.055, 0.055, 0.03, '#fffaf0', 12), x + (j ? 0.12 : 0), 1.32 + y * 0.88, 0.235 - y * -0.48 * -1, [P / 2 - 0.5, 0, 0])))]), LASARE.x, 0, LASARE.z - 0.35, { kant: 0.045 });
