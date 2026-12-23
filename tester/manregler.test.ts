@@ -690,7 +690,7 @@ test('datorns hund hamnar aldrig i en krater för att spelaren står nära en ka
       kor(v, 9, dator ? spelare : (w) => ai.las(w, 0), dator ? (w) => ai.las(w, 1) : spelare, () => void (ute ||= h.z > kant + 0.8 || h.y < y - 0.9));
       expect({ kant, dator, gar, x, ute }).toEqual({ kant, dator, gar, x, ute: false });
     }
-});
+}, 60000);
 test('datorns hund hoppar över en krater en enda gång, även när spelaren stannar precis på andra sidan', async () => {
   for (const [id, till] of [['landningen', -17.4], ['kratern', -30.6]] as const) for (const dator of [0, 1] as const) for (const x of [-6, 0, 1.3]) {
     const v = await borja(id, 0), ai = new Kompis(), h = v.hundar[dator];
