@@ -229,6 +229,6 @@ export const tradgarden = tomBana({
     { x: 0, y: 0, z: 3, scen: 0 }, { x: 2.5, y: 0, z: -26, scen: 0 }, { x: 2.5, y: 0, z: -53, scen: 0 }, { x: -2.5, y: 0, z: -91, scen: 1 }, { x: 2.5, y: 0, z: -139, scen: 2 }, { x: 2.5, y: 0, z: -319, scen: 3 },
   ],
   hyss: [{ typ: 'svamp', x: -6, z: -7, r: 1.2 }, { typ: 'pol', x: -9, z: -1.5, r: 2.2 }, { typ: 'groda', x: 7.8, z: -91.6, r: 1 }, { typ: 'svamp', x: 10.3, z: -103.8, r: 1.2 }, { typ: 'pol', x: 7, z: -151.5, r: 2.4 }, { typ: 'groda', x: -7, z: -321, r: 1 }, { typ: 'svamp', ...SVAMP, r: 1.5, hopp: [2.4, 6.2] }],
-  sak: HANDSKEN, runda: fyndkropp('handske', HANDSKEN), staket: -340.8,
+  sak: HANDSKEN, runda: [...fyndkropp('handske', HANDSKEN), { x: 6.5, z: -90.4, r: 0.66, h: 0.5, typ: 'kropp' }, { x: -2.4, z: -76.4, r: 0.26, h: 1.3, typ: 'kropp' }], staket: -340.8,
   moment,
 });

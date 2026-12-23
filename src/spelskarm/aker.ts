@@ -131,8 +131,9 @@ export function vetetuva() {
 const vetestra = (h: number, boj: number, n: number): G => ihop([stra(h, boj, HALM[n % 3], 0.09, GUL, [4, 3]), vajande(pa(farga(new THREE.OctahedronGeometry(0.15).scale(1, 2.5, 1), n % 2 ? '#f5cd5c' : '#ffdc7a'), boj, h * (1 - Math.abs(boj / h) * 0.25), 0, [0, 0, -boj / h]), h)]);
 /** En majsplanta: stjälk, långa böjda blad, kolvar och en vippa i toppen. */
 export function majs(h: number, n: number): G {
-  const del: G[] = [cyl(0.05, 0.08, h * 0.92, '#7ea33e', 5).translate(0, h * 0.46, 0)], kolv = (i: number) => farga(new THREE.CapsuleGeometry(0.1, h * 0.09, 2, 7), i ? '#ffd75c' : '#ffcf45');
-  for (let i = 0; i < 6; i++) del.push(pa(stra(h * (0.5 - i * 0.03), h * 0.34, MAJSBLAD[(i + n) % 3], 0.13, undefined, [3, 4]), 0, h * (0.1 + i * 0.13), 0, [0, i * 2.4 + n, 0.25]));
+  // Det står många, så varje planta får bara de trianglar som syns.
+  const del: G[] = [cyl(0.05, 0.08, h * 0.92, '#7ea33e', 5).translate(0, h * 0.46, 0)], kolv = (i: number) => farga(new THREE.CapsuleGeometry(0.1, h * 0.1, 1, 6), i ? '#ffd75c' : '#ffcf45');
+  for (let i = 0; i < 6; i++) del.push(pa(stra(h * (0.5 - i * 0.03), h * 0.34, MAJSBLAD[(i + n) % 3], 0.13, undefined, [3, 3]), 0, h * (0.1 + i * 0.13), 0, [0, i * 2.4 + n, 0.25]));
   for (let i = 0; i < 2; i++) del.push(pa(kolv(i), 0.13 * Math.cos(i * 2.6 + n), h * (0.42 + i * 0.14), 0.13 * Math.sin(i * 2.6 + n), [0, -(i * 2.6 + n), -0.35]), pa(stra(h * 0.16, 0.06, '#a9cc62', 0.1, undefined, [4, 2]), 0.1 * Math.cos(i * 2.6 + n), h * (0.34 + i * 0.14), 0.1 * Math.sin(i * 2.6 + n), [0, -(i * 2.6 + n), 0]));
   for (const k of [-1, 0, 1]) del.push(pa(stra(h * 0.18, k * 0.16, '#e0b458', 0.03, GUL, [3, 2]), 0, h * 0.88, 0, [0, n, 0]));
   return vajande(ihop(del.map((g) => (g.deleteAttribute('vaj'), g))), h, 0.03);

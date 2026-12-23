@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { INST } from '../installningar';
 import { BO, type Bana, type Block } from '../regler/bana';
-import { FALL, type PortLage, type TungLage, type Varld } from '../regler/varld';
+import { FALL, type TungLage, type Varld } from '../regler/varld';
 import { aker } from './aker';
 import { AVSATS } from './avsatser';
 import { benet, benhogarna } from './benhogar';
@@ -10,6 +10,7 @@ import { bondgarden } from './bondgard';
 import { bygget } from './bygget';
 import { byggBat, byggFisk, byggNackrosor, byggSlip, Sjosattning } from './bat';
 import { byggGroda, byggHumla, fjarilar } from './djur';
+import { dorrarna } from './dorrar';
 import { myrorna } from './myror';
 import { nyckelpigan } from './nyckelpigan';
 import { byggHandske } from './handske';
@@ -35,9 +36,9 @@ import { puttsak } from './stenvy';
 import type { Grepp } from './svans';
 import { grasmattan, tradgardsmark } from './tradgard';
 import { vallningen } from './vallvy';
-import { platta, vattning } from './vattning';
+import { vattning } from './vattning';
 import { gungbrada } from './vippvy';
-import { benform, BRUS, boll, cyl, dimma, farga, glsl, ihop, type Klipp, kontur, konturform, lada, malat, pa, piller, remsa, ring, ror, sak, slapp, slump, storblad, stra, tiden, vattenfarg, vinddrag } from './former';
+import { benform, BRUS, boll, cyl, dimma, farga, glsl, ihop, type Klipp, kontur, konturform, malat, pa, piller, remsa, ring, ror, sak, slapp, slump, storblad, stra, tiden, vattenfarg, vinddrag } from './former';
 
 type G = THREE.BufferGeometry;
 const P = Math.PI, BIT = 40;
@@ -257,43 +258,7 @@ gl_FragColor=vec4(f,1.);
       this.lagg(heltStaket(16), 0, 0, z);
       this.lagg(aker, 0, 0, z);
     }
-    this.v.portar.forEach((q) => this.dorr(q));
-  }
-
-  /** En dörr med två halvor mellan stolpar. Den svänger upp när någon står på plattan, och öppen står den kvar längs sidorna. */
-  private dorr(q: PortLage) {
-    const { block: k, knapp } = q.p, H = k.topp < 3 ? k.topp : 3.3, B = k.b / 2, g = this.lagg(new THREE.Group(), k.x, 0, k.z);
-    this.bitar.at(-1)!.d = 6;
-    const halvor = [-1, 1].map((s) => {
-      const blad = new THREE.Group(), n = H > 2 ? 3 : 2, br = B / n;
-      // Plankorna är högst mot mitten, med två tvärbrädor och ett runt guldhandtag.
-      blad.add(sak(ihop([
-        ...Array.from({ length: n }, (_, i) => pa(lada(br - 0.05, H * (0.84 + (0.16 * (i + 1)) / n), 0.16, i % 2 ? '#d9774a' : '#e58d5f', 0.06), -s * (i + 0.5) * br, (H * (0.84 + (0.16 * (i + 1)) / n)) / 2 + 0.06, 0)),
-        ...[0.24, 0.66].flatMap((y) => [-1, 1].map((f) => pa(lada(B - 0.12, 0.2, 0.08, '#b75f38', 0.03), (-s * B) / 2, H * y, f * 0.11))),
-        ...(H > 2 ? [-1, 1].map((f) => pa(boll(0.14, GULD, 10), -s * (B - 0.24), H * 0.46, f * 0.2)) : []),
-      ]), 0.045));
-      blad.position.x = s * B;
-      g.add(blad);
-      return { blad, s };
-    });
-    if (H > 2) {
-      // Stolparna står kvar, med gräs som växer tätt intill dem.
-      const vid = [-1, 1].flatMap((s) => [
-        pa(cyl(0.2, 0.24, H + 0.35, '#8a5a34', 12), s * (B + 0.16), (H + 0.35) / 2, 0), pa(boll(0.3, GULD, 14), s * (B + 0.16), H + 0.5, 0),
-        ...Array.from({ length: 9 }, (_, i) => pa(stra(1.3 + slump(i, s + k.x) * 1.5, s * (0.15 + slump(i, 3) * 0.6), STRAN[i % 3], 0.2), s * (B + 0.42 + (i % 3) * 0.34), -0.1, 0.5 - i * 0.13)),
-      ]);
-      g.add(sak(ihop(vid), 0.05));
-    }
-    const skiva = this.lagg(platta(knapp.r, knapp.vem), knapp.x, 0.1, knapp.z);
-    let oppen = q.oppen ? 1 : 0, fart = 0;
-    this.uppdatera.push((_, dt) => {
-      // Den slår upp med lite fjädring.
-      fart += ((q.oppen ? 1 : 0) - oppen) * 90 * dt;
-      fart *= Math.exp(-dt * 11);
-      oppen += fart * dt;
-      for (const { blad, s } of halvor) blad.rotation.y = -s * oppen * 1.75;
-      skiva.position.y += ((q.tryckt ? 0 : 0.1) - skiva.position.y) * Math.min(1, dt * 15);
-    });
+    dorrarna(this);
   }
 
   // ---------- Blommorna ----------

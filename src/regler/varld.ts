@@ -281,7 +281,7 @@ export class Varld {
     this.proppForm = bana.maskiner.map((m) => (m.propp ? [1, 2, 3, 4].map((k) => rund(m.propp![0], 0.29 * k, m.propp![1], PROPP.r * (1.1 - 0.24 * k), 0.29, true)) : []));
     this.maskiner.forEach((_, n) => (this.flyttaKropp(n), this.proppen(n)));
     this.hogar = maskinhogar(bana, this.maskiner).map((q) => ({
-      q, lage: -1, former: q.lagen.map(([bredd, hojd]) => (hojd < 0.1 ? null : { form: v.createCollider(RAPIER.ColliderDesc.convexHull(hoghorn(q, bredd, hojd))!.setTranslation(q.x, 0, q.z)) })),
+      q, lage: -1, former: q.lagen.map(([bredd, hojd]) => (hojd < 0.1 ? null : { form: v.createCollider(RAPIER.ColliderDesc.convexHull(q.horn?.(bredd, hojd) ?? hoghorn(q, bredd, hojd))!.setTranslation(q.x, 0, q.z)) })),
     }));
     this.hogarna();
     this.vallningar = bana.vallningar.map((q) => new Vallning(q, losta.has(q.id) || forbi(q.grind.z)));

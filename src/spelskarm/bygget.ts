@@ -1,11 +1,10 @@
 import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
 import type { Bana } from '../regler/bana';
-import { bukt, GRUS as GRUSET, hogprofil, RORHOG } from '../regler/hogar';
+import { bukt, GRUS as GRUSET, hogprofil } from '../regler/hogar';
 import type { MaskinLage } from '../regler/maskiner';
 import { majs } from './aker';
 import { angsblomma, benform, boll, cyl, farga, glsl, hud, ihop, lada, malat, malatMaterial, pa, piller, ring, ror, sak, slump, stra, type Farg } from './former';
-import { manga } from './gardsdjur';
 import { sten } from './klippor';
 import type { Pensel, Varldsvy } from './varldsvy';
 
@@ -45,7 +44,6 @@ export function bygget(vy: Varldsvy, pensel: Pensel) {
   for (const q of v.maskiner) {
     if (!q.m.sjalv && q.m.delar.some((d) => d.gor === 'lasta')) grushogen(vy, q);
     if (!q.m.sjalv && q.m.delar.some((d) => d.gor === 'tippa')) grusbron(vy, q);
-    if (q.m.delar.some((d) => d.gor === 'ta')) roren(vy, q);
   }
   for (const s of b.runda) if (s.typ === 'silo') silon(vy, s.x, s.z, s.r, s.h);
   vallen(vy, pensel);
@@ -155,75 +153,12 @@ function silon(vy: Varldsvy, x: number, z: number, r: number, h: number) {
   });
 }
 
-// ---------- Vallen och rören ----------
-const RORET = { r: 0.8, inre: 0.66, l: 3.1 };
-/** Ett ljust betongrör längs z med mitten i origo. */
-const rorform = (): G => ihop([
-  pa(farga(new THREE.CylinderGeometry(RORET.r, RORET.r, RORET.l, 36, 1, true), '#b4bac4'), 0, 0, 0, [P / 2, 0, 0]), pa(farga(new THREE.CylinderGeometry(RORET.inre, RORET.inre, RORET.l, 36, 1, true).scale(-1, 1, 1), '#5a5466'), 0, 0, 0, [P / 2, 0, 0]),
-  ...[-1, 1].map((s) => pa(ring((RORET.r + RORET.inre) / 2, 0.095, '#d3d8df'), 0, 0, (s * RORET.l) / 2)), ...[-0.32, 0.32].map((s) => pa(ring(RORET.r + 0.01, 0.05, '#8f97a4'), 0, 0, s * RORET.l)),
-]);
-/** Rören ligger halvt nergrävda tills grävaren tar upp dem, hänger i skopan och läggs på plats i vallen. */
-function roren(vy: Varldsvy, q: MaskinLage) {
-  const par = q.m.delar.flatMap((d, i) => (d.gor === 'ta' ? [{ ta: d, i, lagg: q.m.delar[i + 1] }] : []));
-  if (!par.length) return;
-  // Alla rör är samma form och ritas ihop, likaså högarna och groparna.
-  const n = par.length, hog = ihop(RORHOG.bitar.map(([x, z, r], k) => hogform(r, r * RORHOG.hojd, k + 1, (_x, y) => (y > r * 0.32 ? '#a8713f' : '#7a4c2b')).translate(x, 0, z)));
-  const ror = manga(vy, rorform(), n, 0.045), hogar = manga(vy, hog, n, 0.045), gropar = new THREE.InstancedMesh(farga(new THREE.CircleGeometry(1.35, 30).rotateX(-P / 2), '#4a2c1b'), malat, n), alla = new THREE.Group(), o = new THREE.Object3D();
-  alla.add(ror.m, ror.k, hogar.m, hogar.k, gropar);
-  for (const m of alla.children) m.frustumCulled = false;
-  vy.rot.add(alla);
-  const zz = par.flatMap(({ ta, lagg }) => [ta.z, lagg.gor === 'lagg' ? lagg.z : ta.z]);
-  vy.bitar.push({ g: alla, z: (Math.min(...zz) + Math.max(...zz)) / 2, d: Math.max(...zz) - Math.min(...zz) + 8 });
-  par.forEach(({ ta, i, lagg }, nr) => {
-    if (lagg.gor !== 'lagg') return;
-    const skevt = 0.5 + slump(i, 3) * 0.5, satt = (m: THREE.InstancedMesh, x: number, y: number, z: number, r: [number, number, number], sk: [number, number, number] = [1, 1, 1]) => {
-      o.position.set(x, y, z);
-      o.rotation.set(...r);
-      o.scale.set(...sk);
-      o.updateMatrix();
-      m.setMatrixAt(nr, o.matrix);
-      m.instanceMatrix.needsUpdate = true;
-    };
-    satt(gropar, ta.x, 0.03, ta.z, [0, skevt, 0], [0.95, 1, 1.55]);
-    const plats = new THREE.Vector3(ta.x, 0.12, ta.z), mal = new THREE.Vector3();
-    let vinkel = skevt, f = q.del > i + 1 || q.klar ? 1 : 0, y = 0.12, fart = 0;
-    vy.uppdatera.push((t, dt) => {
-      const uppe = q.del === i + 1 && !q.klar, lagd = q.klar || q.del > i + 1;
-      f = mot(f, lagd ? 1 : 0, dt * 7);
-      let till = skevt;
-      if (lagd) {
-        mal.set(lagg.x, RORET.r + 0.02, lagg.z);
-        till = 0;
-      } else if (uppe) {
-        const [x, z] = q.nos(q.rack), a = mjuk(klam(q.arm));
-        mal.set(x, 0.55 + 3.05 * a - 1.25, z);
-        // Det hänger i skopan och vrids rätt på väg till vallen.
-        till = Math.sin(t * 1.6) * 0.1 + skevt * klam((Math.hypot(x - lagg.x, z - lagg.z) - 2) / 8);
-      } else mal.set(ta.x, 0.12, ta.z);
-      if (lagd) {
-        // Det faller sista biten och studsar till.
-        fart -= 26 * dt;
-        y += fart * dt;
-        if (y < mal.y) (y = mal.y), (fart = fart < -2 ? -fart * 0.24 : 0);
-        plats.x = mot(plats.x, mal.x, dt * 9);
-        plats.z = mot(plats.z, mal.z, dt * 9);
-      } else {
-        fart = 0;
-        y = mot(y, mal.y, dt * 16);
-        plats.x = mot(plats.x, mal.x, dt * 18);
-        plats.z = mot(plats.z, mal.z, dt * 18);
-      }
-      vinkel = mot(vinkel, till, dt * 6);
-      satt(ror.m, plats.x, y, plats.z, [uppe ? Math.sin(t * 2.1) * 0.05 : lagd ? 0 : -0.16, vinkel, 0]);
-      satt(hogar.m, ta.x, 0, ta.z, [0, nr * RORHOG.vrid, 0], [1, uppe || lagd ? RORHOG.kvar : 1, 1]);
-    });
-  });
-}
+// ---------- Vallen ----------
 /** Jordvallen tvärs över trädan, med en smal lucka där rören ska ligga och grinden bredvid. */
 function vallen(vy: Varldsvy, { stort, smatt }: Pensel) {
   const b = vy.v.bana, hal = b.block.find((q) => q.typ === 'hal' && q.d > 3), port = b.portar.find((q) => q.block.topp > 3 && hal && Math.abs(q.block.z - hal.z) < 1);
   if (!hal || !port) return;
-  const z = hal.z, D = hal.d, c = new THREE.Color(), lucka = 1.12, dorr = port.block.b / 2 + 0.12;
+  const z = hal.z, D = hal.d, c = new THREE.Color(), lucka = 1.42, dorr = port.block.b / 2 + 0.12;
   const bitar: [number, number][] = [[-36, hal.x - lucka], [hal.x + lucka, port.block.x - dorr], [port.block.x + dorr, 36]];
   // Tvärsnittet: brant fram mot hundarna, rundad och gräsbevuxen upptill.
   const snitt: [number, number][] = [[D / 2 + 0.3, -0.1], [D / 2 + 0.12, 0.3], [D / 2 - 0.25, 1.2], [D / 2 - 0.6, 1.95], [D / 2 - 1.15, 2.4], [D / 2 - 2, 2.55], [0, 2.62], [-D / 2 + 2, 2.55], [-D / 2 + 1.1, 2.35], [-D / 2 + 0.5, 1.9], [-D / 2 + 0.1, 0.9], [-D / 2 - 0.3, -0.1]];
