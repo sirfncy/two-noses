@@ -3,7 +3,7 @@ import { brus } from '../karaktarer/pals';
 import type { Bana } from '../regler/bana';
 import { banhojd } from '../regler/slade';
 import { ELDEN, FJALL, GRANAR, HOJD, LYKTOR, STENAR } from '../varldar/norrskensfjallet';
-import { kallt, KONTUR, marksno, snofarg, styrka } from './fjallfarg';
+import { kallt, KANT, KONTUR, marksno, snofarg, styrka } from './fjallfarg';
 import { himlen, himmel, molnhav, NORRSKEN } from './fjallhimmel';
 import { molntussar } from './fjallmoln';
 import { bakkant, Marken, markbitar, type Slag } from './fjallmark';
@@ -101,6 +101,7 @@ export class Kallpensel {
   klar(vy: Varldsvy, kant = 0.045, skugga = true) {
     this.bitar.forEach((delar, n) => {
       const r = remsa(delar.sort((a, b) => b.z - a.z), (n + 1) * this.LANGD, kant, snofarg);
+      (r.g.children[1] as THREE.Mesh).material = kontur(kant, KANT);
       if (!skugga) utanSkugga(r.g);
       vy.rot.add(r.g);
       vy.bitar.push({ ...r, z: (n + 0.5) * this.LANGD, d: this.LANGD });

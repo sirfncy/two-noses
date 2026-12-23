@@ -157,8 +157,12 @@ export class Klon implements Tillagg {
     const k = this.rum.v.hundar[this.bar], nasta = this.d.golv[this.kula.nr + 1];
     return this.kula.nr < 2 && !this.klo.har && k.paMarken && k.z < nasta.fran;
   }
+  /** Går det att hoppa in? Inte förrän båda har kommit upp på våningen, för den som sitter i kulan kan inte hjälpa vännen upp. */
+  get oppen() {
+    return !this.kula.inne && !this.klar && this.rum.klart('skopor');
+  }
   handling(h: HundLage, i: 0 | 1) {
-    if (this.kula.inne || this.klar || this.rum.v.typer[i].storlek !== 'liten') return null;
+    if (!this.oppen || this.rum.v.typer[i].storlek !== 'liten') return null;
     const [x, y, z] = this.plats;
     return Math.abs(h.y - y) < 1 && Math.hypot(h.x - x, h.z - z) < this.d.r + 1.5 ? ({ typ: 'egen', id: 'klon' } as const) : null;
   }
@@ -400,7 +404,8 @@ export class Spritsen implements Tillagg {
         if (!h.ombord && d < q.r + v.typer[i].kropp.radie && h.y < q.topp * this.fyllt[n] - 0.1) bygg.skjuts(i as 0 | 1, (dx / d) * 5, (dz / d) * 5);
       });
     });
-    if (this.inne && this.hiss < 1 && (this.hiss > 0 || this.rum.drivs('hissen'))) {
+    // Hissen går först när trappan är klar. Annars blir vännen kvar nere.
+    if (this.inne && this.hiss < 1 && (this.hiss > 0 || (this.nr >= klickar.length && this.rum.drivs('hissen')))) {
       if (this.hiss === 0) bygg.hand('fabrik:hiss', kula.x, 0, kula.z);
       this.hiss = Math.min(1, this.hiss + DT / F.sprits.hiss);
       this.kulform.form.setTranslation({ x: kula.x, y: 1.5 + this.hiss * topp, z: kula.z });
@@ -419,7 +424,10 @@ export class Spritsen implements Tillagg {
     return s;
   }
   runt(): [number, number, number][] {
-    return [[this.d.kula.x, this.d.kula.z, this.d.kula.r]];
+    const { kula, klickar } = this.d, runda: [number, number, number][] = [[kula.x, kula.z, kula.r]];
+    // Från golvet är klickarna i vägen. För den som är på väg uppför dem är de en trappa.
+    if (this.rum.v.hundar.some((h) => !h.ombord && h.y > 0.4 && klickar.some((q) => Math.hypot(h.x - q.x, h.z - q.z) < 1.8))) return runda;
+    return [...runda, ...klickar.filter((_, n) => this.fyllt[n] > 0.25).map((q): [number, number, number] => [q.x, q.z, q.r])];
   }
   losta() {
     return this.klar ? ['spritsen'] : [];

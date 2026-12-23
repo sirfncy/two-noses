@@ -64,10 +64,11 @@ const PLAN: Havsplan = {
     { x: -3.4, y: 1.7, z: -166, r: 1.15, kraft: [7.6, 6] }, { x: 3, y: 1.9, z: -169.5, r: 1.25, kraft: [8.2, 6.4] }, { x: -1.6, y: 1.8, z: -173.4, r: 1.2, kraft: [8.2, 6.4] }, { x: 7.2, y: 2.1, z: -174.6, r: 1.05, kraft: [8.6, 6.8] },
     { x: 0, y: 2.1, z: -181, r: 2.3, kraft: [13.2, 8.6] },
   ],
-  strom: { z0: -197, z1: -211, fart: 5.4, ring: { x: 9.4, z: -204 }, ben: 1 },
+  strom: { z0: -197, z1: -211, fart: 5.4, lugnt: [-5, -9.6], ring: { x: 9.4, z: -204 }, ben: 1 },
   spel: { x: 0, z: -219.5, r: 0.85, port: { x: 0, topp: 9, z: PLATS.grind, b: 6, h: 9.5, d: 1, typ: 'port' } },
   ballong: { x: 0, y: 1.9, z: -245.6, topp: 9.4, till: -252.2 },
   hyss: { blasfiskar: [[-9.4, 2.3, -24.5], [10.2, 2.4, -112], [-9.8, 2.2, -215]], krabbor: [{ x: 2.6, z: -112 }], tang: [{ x: 4.4, z: -51.6 }, { x: -6.4, z: -193 }] },
+  murar: [PLATS.mur1, PLATS.padda, PLATS.bat, PLATS.port, PLATS.mur2, PLATS.grind, PLATS.kam],
 };
 
 /** Ytan, och sandbanken i viken där ubåten lägger till. */
@@ -90,16 +91,18 @@ export const UBATEN: Ubatsplan & { z: number } = {
 const dra = (krok: (v: Varld) => Krok, hall: 'upp' | 'fram') => (v: Varld, i: H2): HavsMal => {
   const k = krok(v), { simning } = havet(v)!, h = v.hundar[i];
   if (simning.krok !== k) return forbiKroken(v, i, k);
-  // Slangen ligger runt den. Håll dig på din sida och dra.
-  const s = Math.sign(h.x - k.x) || (i ? 1 : -1);
-  return hall === 'upp' ? { x: k.x + s * (k.r + 1.5), z: k.z - 0.9, nara: 1.6, upp: true } : { x: h.x, z: h.z, drag: [(k.x + s * 1.3 - h.x) * 0.5, -1] };
+  // Slangen ligger runt den. Håll dig på din sida och dra. Den som har kommit längst fram tar det lugnare, annars dras den andra bakåt genom slangen.
+  const s = Math.sign(h.x - k.x) || (i ? 1 : -1), fore = v.hundar[i ? 0 : 1].z - h.z;
+  return hall === 'upp' ? { x: k.x + s * (k.r + 1.5), z: k.z - 0.9, nara: 1.6, upp: true } : { x: h.x, z: h.z, drag: [Math.max(-0.25, Math.min(0.25, (k.x + s * 1.3 - h.x) * 0.5)), -1 + Math.max(0, Math.min(0.5, fore * 0.8))] };
 };
 const revet = (v: Varld) => havet(v)!.revet;
+/** Är båda förbi muren är det som skulle öppna den löst, hur de än kom dit. Annars skulle de skickas tillbaka till ett pussel som de inte längre når. */
+const FORBI = { mur1: PLATS.mur1 - 3.4, padda: PLATS.padda - 3.4, bat: PLATS.bat - 2.4, port: PLATS.port - 3, mur2: PLATS.mur2 - 3.2, grind: PLATS.grind - 2.6, kam: PLATS.kam - 2.6 };
 /** Den stora håller upp skalet, och den lilla väcker snäckan med ett skall och simmar in efter pärlan. */
 function snackan(nr: number, scen: number): Moment {
   const p = SNACKOR[nr], q = (v: Varld) => revet(v).snackor[nr];
   return {
-    id: p.id, scen, x: p.x, z: p.z, klar: (v) => q(v).tagen,
+    id: p.id, scen, x: p.x, z: p.z, klar: (v) => q(v).tagen || over(v, FORBI.port),
     skall: (v): HavsMal => {
       const s = q(v), [fx, fz] = s.fore(2.6);
       if (s.haller && s.glipa > 0.7) return { x: p.x, z: p.z, y: p.y + 0.1, nara: 0.1 };
@@ -113,19 +116,19 @@ const vidare = (id: string, scen: number, z: number, vid: number, mal: (v: Varld
 const sid = (i: H2) => (i ? 1 : -1);
 
 const moment: Moment[] = [
-  { id: 'proppen', scen: 0, x: 0, z: PLAN.propp!.z, klar: (v) => revet(v).propp!.borta, skall: dra((v) => revet(v).propp!.krok, 'upp'), klibb: dra((v) => revet(v).propp!.krok, 'upp') },
-  vidare('muren', 0, PLATS.mur1 - 3.4, PLAN.propp!.z, (v, i) => (v.hundar[i].z > PLATS.mur1 + 3 && v.hundar[i].y < 6.4 ? { x: sid(i) * 0.9, z: PLAN.propp!.z - 0.4, nara: 0.3 } : { x: sid(i), z: PLATS.mur1 - 6 })),
-  { id: 'ankaret', scen: 0, x: 0, z: PLAN.ankare!.z, klar: (v) => revet(v).ankare!.los, skall: dra((v) => revet(v).ankare!.krok, 'fram'), klibb: dra((v) => revet(v).ankare!.krok, 'fram') },
-  vidare('paddan', 0, PLATS.padda - 3.4, PLATS.padda, (v, i) => (revet(v).ankare!.tid > 1.6 ? { x: sid(i), z: PLATS.padda - 6 } : { x: sid(i) * 1.6, z: PLATS.padda + 5.4 })),
+  { id: 'proppen', scen: 0, x: 0, z: PLAN.propp!.z, klar: (v) => revet(v).propp!.borta || over(v, FORBI.mur1), skall: dra((v) => revet(v).propp!.krok, 'upp'), klibb: dra((v) => revet(v).propp!.krok, 'upp') },
+  vidare('muren', 0, FORBI.mur1, PLAN.propp!.z, (v, i) => (v.hundar[i].z > PLATS.mur1 + (v.hundar[i ? 0 : 1].z < PLATS.mur1 ? 3 : 0.5) && v.hundar[i].y < 6.4 ? { x: sid(i) * 0.9, z: PLAN.propp!.z - 0.4, nara: 0.3 } : { x: sid(i), z: PLATS.mur1 - 6 })),
+  { id: 'ankaret', scen: 0, x: 0, z: PLAN.ankare!.z, klar: (v) => revet(v).ankare!.los || over(v, FORBI.padda), skall: dra((v) => revet(v).ankare!.krok, 'fram'), klibb: dra((v) => revet(v).ankare!.krok, 'fram') },
+  vidare('paddan', 0, FORBI.padda, PLATS.padda, (v, i) => (revet(v).ankare!.tid > 1.6 ? { x: sid(i), z: PLATS.padda - 6 } : { x: sid(i) * 1.6, z: PLATS.padda + 5.4 })),
   { id: 'jattemusslan', scen: 1, x: PLAN.jatte!.x, z: PLAN.jatte!.z, extra: true, klar: (v) => v.ben.has(PLAN.jatte!.ben), skall: dra((v) => revet(v).jatte!.krok, 'upp'), klibb: dra((v) => revet(v).jatte!.krok, 'upp') },
   (() => {
     const mal = (v: Varld, i: H2): HavsMal => { const b = revet(v).bat!, [x, z] = b.plats(i); return { x, z, nara: 0.4, gor: b.luft[b.ande(i)] < 1 ? 'skall' : undefined }; };
-    return { id: 'baten', scen: 1, x: 0, z: PLATS.bat + 1.7, klar: (v: Varld) => revet(v).bat!.loss, skall: mal, klibb: mal };
+    return { id: 'baten', scen: 1, x: 0, z: PLATS.bat + 1.7, klar: (v: Varld) => revet(v).bat!.loss || over(v, FORBI.bat), skall: mal, klibb: mal };
   })(),
-  vidare('natet', 1, PLATS.bat - 2.4, PLATS.bat, (v, i) => (revet(v).bat!.fri ? { x: sid(i), z: PLATS.bat - 6 } : { x: sid(i) * 1.7, z: PLATS.bat + 4 })),
+  vidare('natet', 1, FORBI.bat, PLATS.bat, (v, i) => (revet(v).bat!.fri ? { x: sid(i), z: PLATS.bat - 6 } : { x: sid(i) * 1.7, z: PLATS.bat + 4 })),
   snackan(0, 1), snackan(1, 1), snackan(2, 1),
-  vidare('porten', 1, PLATS.port - 3, PLATS.port, (v, i) => (revet(v).oppen >= 1 ? { x: sid(i), z: PLATS.port - 6 } : { x: sid(i) * 1.5, z: PLATS.port + 4 })),
-  vidare('maneten', 2, PLATS.mur2 - 3.2, PLAN.maneter[4].z, (v, i) => {
+  vidare('porten', 1, FORBI.port, PLATS.port, (v, i) => (revet(v).oppen >= 1 ? { x: sid(i), z: PLATS.port - 6 } : { x: sid(i) * 1.5, z: PLATS.port + 4 })),
+  vidare('maneten', 2, FORBI.mur2, PLAN.maneter[4].z, (v, i) => {
     const h = v.hundar[i], m = PLAN.maneter[4];
     if (h.y > 6 || h.z < PLATS.mur2 + 2) return { x: sid(i), z: PLATS.mur2 - 6 };
     // Den stora hänger i slangen vid kanten när den lilla redan är uppe.
@@ -142,13 +145,13 @@ const moment: Moment[] = [
       const q = k(v), h = v.hundar[i];
       return havet(v)!.simning.krok === q.krok ? { x: h.x, z: h.z, runt: { x: q.p.x, z: q.p.z, r: 2.4 } } : forbiKroken(v, i, q.krok);
     };
-    return { id: 'spelet', scen: 2, x: 0, z: PLAN.spel!.z, klar: (v: Varld) => k(v).klar, skall: mal, klibb: mal };
+    return { id: 'spelet', scen: 2, x: 0, z: PLAN.spel!.z, klar: (v: Varld) => k(v).klar || over(v, FORBI.grind), skall: mal, klibb: mal };
   })(),
-  vidare('grinden', 2, PLATS.grind - 2.6, PLATS.grind, (v, i) => (revet(v).spel!.tid > 1.2 ? { x: sid(i), z: PLATS.grind - 6 } : { x: sid(i) * 1.6, z: PLATS.grind + 4 })),
+  vidare('grinden', 2, FORBI.grind, PLATS.grind, (v, i) => (revet(v).spel!.tid > 1.2 ? { x: sid(i), z: PLATS.grind - 6 } : { x: sid(i) * 1.6, z: PLATS.grind + 4 })),
   (() => {
     const b = (v: Varld) => revet(v).ballong!, p = PLAN.ballong!, forbi = (v: Varld, i: H2): HavsMal | null => (v.hundar.some((h) => h.z < PLATS.kam - 1.8) || (v.hundar[i].y > 6.6 && !b(v).haller) ? { x: sid(i) * 1.2 - 2, z: PLATS.kam - 6 } : null);
     return {
-      id: 'ballongen', scen: 3, x: p.x, z: p.z, klar: (v: Varld) => over(v, PLATS.kam - 2.6),
+      id: 'ballongen', scen: 3, x: p.x, z: p.z, klar: (v: Varld) => over(v, FORBI.kam),
       klibb: (v: Varld, i: H2): HavsMal => forbi(v, i) ?? (b(v).haller ? { x: v.hundar[i].x, z: v.hundar[i].z, nara: 9, gor: 'hall' } : { x: p.x + 0.5, z: p.z + 0.8, nara: 0.4, gor: b(v).hemma ? 'hall' : undefined }),
       skall: (v: Varld, i: H2): HavsMal => forbi(v, i) ?? { x: b(v).x - 1.5, z: b(v).z + 0.9, nara: b(v).y > 3 ? 9 : 0.8, gor: b(v).haller && b(v).stor < 0.62 ? 'skall' : undefined },
     };

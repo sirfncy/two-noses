@@ -38,6 +38,8 @@ export interface Fjallplan {
   blast: Blastplats;
   /** Stammar och annat runt som står i vägen: hundarna kan inte gå igenom, och datorns hund går runt. */
   hinder: { x: number; y: number; z: number; r: number; h: number }[];
+  /** Där marken tar slut alldeles bakom något. Datorns hund letar aldrig efter en väg den vägen. */
+  stup: [x: number, z: number, r: number][];
   /** Istappar som klingar när någon springer under dem. Ett skall får dem att spela allihop. */
   klockor: P3[];
 }
@@ -104,9 +106,12 @@ export class Fjallet implements Tillagg {
       this.isen.trycker(h, i, s);
       const kana = this.plan.kanor.find((k) => Math.hypot(h.x - k.vag[0][0], h.z - k.vag[0][2]) < k.r && Math.abs(h.y - k.vag[0][1]) < 0.6) ?? this.sken.kana(h);
       if (kana) return this.kanor.ivag(h, i, kana), true;
-      if (this.fastMark(h)) this.trygg[i] = [h.x, h.y, h.z];
-    } else if (h.vy < -4 && this.trygg[i] && h.y < this.trygg[i][1] - 1.4 && this.bygg.golv(h.x, h.y + 0.3, h.z) === null) {
-      this.moln[i] = { fran: [h.x, h.y, h.z], till: this.trygg[i], f: 0 };
+      if (this.fastMark(h)) (this.trygg[i] = [h.x, h.y, h.z]), this.sken.paMark(i);
+    } else if (h.vy < -4 && this.trygg[i]) {
+      // Den som ramlade från ett ljus som fortfarande lyser kommer tillbaka dit, annars till marken där den stod senast.
+      const till = this.sken.plats(i) ?? this.trygg[i];
+      if (h.y > till[1] - 1.4 || this.bygg.golv(h.x, h.y + 0.3, h.z) !== null) return false;
+      this.moln[i] = { fran: [h.x, h.y, h.z], till, f: 0 };
       this.bygg.hand('fjall:moln', h.x, h.y, h.z, i);
     }
     return false;
@@ -253,7 +258,7 @@ export class Fjallet implements Tillagg {
   }
   runt(): [number, number, number][] {
     const g = this.plan.snogubbe;
-    return [[g.x, g.z, g.r], ...this.plan.hinder.map((q): [number, number, number] => [q.x, q.z, q.r])];
+    return [[g.x, g.z, g.r], ...this.slade.runt(), ...this.isen.runt(), ...this.plan.stup, ...this.plan.hinder.map((q): [number, number, number] => [q.x, q.z, q.r])];
   }
 }
 

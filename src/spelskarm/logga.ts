@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Karaktar } from '../karaktarer';
 import { figur, Rorelse } from './hund';
+import { utanSlingor } from './utskrivet';
 
 const P = Math.PI;
 const mjuk = (f: number) => { const q = Math.max(0, Math.min(1, f)) - 1; return 1 + q * q * (2.4 * q + 1.4); };
@@ -60,6 +61,7 @@ function delaUpp(h1: HTMLElement) {
 /** Hundarna i logotypen är de riktiga figurerna: de tittar fram bakom skylten, blinkar och följer muspekaren. På nästa skärm sitter de bakom var sin skylt. */
 export function loggahundar(ruta: HTMLElement, karaktarer: readonly Karaktar[]) {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }), scen = new THREE.Scene(), kam = new THREE.PerspectiveCamera(9.6, 1, 1, 30);
+  utanSlingor(r.getContext());
   ruta.append(r.domElement);
   const sol = new THREE.DirectionalLight('#fff0d6', 2.1);
   sol.position.set(2.5, 5, 6);

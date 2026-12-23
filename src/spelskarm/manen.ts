@@ -223,7 +223,7 @@ function rita(vy: Varldsvy, bild: Bilden, t: number, dt: number) {
 /** Allt som händer hörs på månens sätt, och det tunga känns i bilden. */
 const handelse: NonNullable<Kapitelvy['handelse']> = (vy, h, liten) => {
   const { hundar: [a, b] } = vy.varld!.v;
-  if (h.typ === 'rymd:stiger') vy.stot(0.9);
+  if (h.typ === 'rymd:stiger') vy.stot(0.35);
   if (h.typ === 'rymd:landar') vy.stot(0.25);
   return rymdljud(h, liten, (h.x - (a.x + b.x) / 2) / 12);
 };

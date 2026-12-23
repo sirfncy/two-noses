@@ -25,7 +25,7 @@ export const NATT: Ljus = { dis: '#6b88d4', topp: '#0d1c4e', glod: '#ff9fb4', kv
 /** Vid kanten ner mot dalen ligger molnen tätt, så att det som är långt borta bleknar i dem. */
 const KANTEN: Ljus = { ...NATT, dis: '#7d9ae0', norrsken: 0.9 };
 const DAL: Ljus = { ...NATT, dis: '#4868b4', topp: '#122560', kvall: 0, luft: ['#c6d8ff', '#5268bc', 1.3], sol: ['#eef0ff', 1.55], norrsken: 0.8, berg: ['#34509a', '#b4c9f4'], hav: ['#7f9ce0', 0], sjunk: 0 };
-const TOPPEN: Ljus = { ...NATT, dis: '#33509e', topp: '#0a1642', kvall: 0, luft: ['#bdd0ff', '#4a5fb6', 1.2], sol: ['#fff3d6', 1.6], norrsken: 0.7, hav: ['#7c98dc', 1], sjunk: 0.12 };
+export const TOPPEN: Ljus = { ...NATT, dis: '#33509e', topp: '#0a1642', kvall: 0, luft: ['#bdd0ff', '#4a5fb6', 1.2], sol: ['#fff3d6', 1.6], norrsken: 0.7, hav: ['#7c98dc', 1], sjunk: 0.12 };
 /** Vid varje z gäller ett ljus, och däremellan tonar det. */
 const VAGEN: [number, Ljus][] = [[-60, SKYMNING], [-92, TUNNEL], [-140, TUNNEL], [-158, NATT], [-240, NATT], [-256, KANTEN], [-272, KANTEN], [-292, DAL], [-500, DAL], [-536, TOPPEN]];
 

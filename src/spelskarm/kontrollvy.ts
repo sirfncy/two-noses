@@ -70,7 +70,7 @@ function klovy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   const spak = utanSkugga(sak(ihop([pa(cyl(0.05, 0.05, 0.42, TON.plommon, 8), 0, 0.2, 0), pa(boll(0.15, VEMFARG.skall, 12), 0, 0.46, 0)]), 0.03));
   spak.position.set(-0.62, 1.03, -0.95);
   kapsel.g.add(spak);
-  hoppain(vy, 'skall', a[1], a[2], 'klon', () => (K.kula.inne || K.klar ? null : K.dorr), 6);
+  hoppain(vy, 'skall', a[1], a[2], 'klon', () => (K.oppen ? K.dorr : null), 6);
 
   // Armen är en lång polkagris, och klon hänger i ett lakritsrep.
   const rod = new THREE.Color(TON.rod), vit = new THREE.Color(TON.gradde), N = 34, arm = new Slang(N, 10, (i, j) => (((i * 0.55 + j / 5) % 2) + 2) % 2 < 1 ? rod : vit, 0.05), lina = new THREE.Mesh(cyl(0.05, 0.05, 1, TON.lakrits, 7).translate(0, -0.5, 0), malat);
@@ -97,7 +97,8 @@ function klovy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     for (const q of delar) q.z = pz;
     if (!synsVid(vy, pz, 50, 24)) return;
     kapsel.g.position.set(px, py + Math.sin(t * 20) * 0.012 * klam(K.kula.fart / 3), pz);
-    kapsel.steg(dt, K.kula.inne && !vy.v.hundar[echo].snurr && vy.v.hundar[echo].ombord === 'klon');
+    // Locket går upp när båda är uppe på våningen, och ner när någon har satt sig.
+    kapsel.steg(dt, !K.oppen && !K.klar && (!K.kula.inne || (!vy.v.hundar[echo].snurr && vy.v.hundar[echo].ombord === 'klon')));
     joy = [joy[0] + (klam(klo.vx / 6, -1, 1) - joy[0]) * Math.min(1, dt * 14), joy[1] + (klam(klo.vz / 6, -1, 1) - joy[1]) * Math.min(1, dt * 14)];
     spak.rotation.set(joy[1] * 0.6, 0, -joy[0] * 0.6);
     // Vid den sista hållplatsen fälls armen ihop på utsidan, ur vägen.

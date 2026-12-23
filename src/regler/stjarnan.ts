@@ -66,6 +66,8 @@ export class Stjarnan {
   /** Hur mycket var och en lutar sig just nu. */
   readonly lutar: [number, number] = [0, 0];
   private fran: [P3, P3] = [[0, 0, 0], [0, 0, 0]];
+  /** Datorns Echo står på sin plats och vänder sig mot det den ska skälla på. */
+  private siktar = false;
   private kropp: Kroppen;
 
   constructor(private r: Rymd, readonly d: Stjarndata) {
@@ -104,6 +106,16 @@ export class Stjarnan {
     const dx = x - this.x, dz = z - this.z, d = Math.hypot(dx, dz) || 1, minst = S.r + r + 0.15;
     return this.lage === 'ligger' && d < minst ? [this.x + (dx / d) * minst, this.z + (dz / d) * minst] : [x, z];
   };
+  /** Den som står utanför går in genom öppningen först, annars fastnar den mot vallen. */
+  ingang(h: { x: number; z: number }): [number, number] | null {
+    const { krater: k } = this.d;
+    return h.z > k.z + Math.cos(k.oppning) * k.r - 1.2 ? [klam(h.x, k.x - 4, k.x + 4), k.z + k.r * 0.6] : null;
+  }
+  /** Där Kåda ställer sig för att ta stenen: helst åt det hållet, men aldrig i stjärnan eller i väggen. */
+  bredvid(q: { x: number; z: number; s: { r: number } }, helst: number): [number, number] {
+    const platser = Array.from({ length: 12 }, (_, n): [number, number] => { const v = helst + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 0.55; return [q.x + Math.sin(v) * (q.s.r + 1.05), q.z + Math.cos(v) * (q.s.r + 1.05)]; });
+    return platser.find(([x, z]) => { const [a, b] = this.inne(x, z, 0.5); return Math.hypot(a - x, b - z) < 0.01; }) ?? platser[0];
+  }
   runt(): [number, number, number][] {
     return this.lage === 'ligger' || this.lage === 'lyser' ? [[this.d.plats[0], this.d.plats[2], S.r]] : [];
   }
@@ -180,6 +192,8 @@ export class Stjarnan {
     if (pa) (this.trumpen = 0), this.r.bygg.hand('rymd:hmpf', this.x, this.y, this.z);
   }
   private vakna() {
+    // Stenen som behövdes stannar på sin plats. Annars kan den dras i vägen för nästa skall.
+    this.r.undan(this.stenen!);
     this.vaken++;
     this.vackt = 0;
     this.r.bygg.framsteg();
@@ -281,7 +295,8 @@ export class Stjarnan {
   }
   /** Lutar sig båda åt samma håll gungar de långt ut. Ensam kommer man bara en liten bit. */
   private pendeln() {
-    if (this.lage !== 'flyger' && this.lage !== 'satter') return void (this.phi = this.om = 0);
+    // Efter färden stannar gungningen mjukt.
+    if (this.lage !== 'flyger' && this.lage !== 'satter') return void ((this.phi *= 0.95), (this.om = 0));
     const [a, b] = this.lutar, ihop = a * b > 0.04 ? (a + b) / 2 : (a + b) * S.ensam, kraft = this.lage === 'flyger' && this.fart > 1 ? ihop * S.driv : 0;
     this.om += (-S.sving * S.sving * Math.sin(this.phi) + kraft * Math.cos(this.phi) - (this.lage === 'satter' ? 3 : S.trog) * this.om) * DT;
     this.phi += this.om * DT;
@@ -300,7 +315,9 @@ export class Stjarnan {
     }
     if (i !== echo || !this.redo || this.lokalt(h.x, h.z)[0] > this.d.krater.r) return null;
     const q = this.stenen!, [x, z] = this.d.echo[this.vaken];
-    if (!q.stilla || Math.hypot(h.x - x, h.z - z) > 0.7) return null;
+    // Den tar ett par steg när den vänder sig. Då får den inte börja om med att gå till sin plats.
+    this.siktar = q.stilla && Math.hypot(h.x - x, h.z - z) < (this.siktar ? 1.2 : 0.5);
+    if (!this.siktar) return null;
     const [mal] = this.siktmal(h);
     return mal ? this.r.skallMot(h, s, mal) : s;
   }

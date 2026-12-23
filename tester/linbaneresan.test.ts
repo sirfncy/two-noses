@@ -9,7 +9,7 @@ import { norrskensfjallet } from '../src/varldar/norrskensfjallet';
 globalThis.addEventListener ??= (() => {}) as typeof addEventListener;
 const { HOPP, Linbaneresan } = await import('../src/spelskarm/linbaneresan');
 const { GONDOL, vidd } = await import('../src/spelskarm/linbana');
-const { KAJ, KROK } = await import('../src/spelskarm/lastporten');
+const { HINDER, KASSE } = await import('../src/spelskarm/lastporten');
 
 const V3 = THREE.Vector3;
 /** Alla hörn på hunden som syns, vart fjärde räcker. */
@@ -20,7 +20,7 @@ function* hornen(g: THREE.Object3D) {
 }
 const kortad = (m: Map<string, number>) => Object.fromEntries([...m].map(([k, v]) => [k, +v.toFixed(2)]));
 
-test('hundarna skär varken i lastporten, gondolen eller varandra, och repet håller sig inne i gondolen', () => {
+test('hundarna skär varken i sakerna på kajen, gondolen eller varandra, och repet håller sig inne i gondolen', () => {
   const r = new Linbaneresan(HUNDAR), fel = new Map<string, number>(), q = new V3(), { korg } = r.bana.gondol;
   /** Hur långt in i något ett hörn får komma. Pälsen är mjuk. */
   const MAN = 0.09;
@@ -35,8 +35,8 @@ test('hundarna skär varken i lastporten, gondolen eller varandra, och repet hå
       for (const p of hornen(f.g)) {
         if (!inne) {
           notera(`${namn} i kajen`, -p.y);
-          if (Math.abs(p.z - KAJ.port) < 0.4) notera(`${namn} i porten`, Math.max(Math.abs(p.x) - KAJ.halv, p.y - KAJ.hojd));
-          notera(`${namn} i kroken`, 0.3 - Math.hypot(p.x - KROK[0], p.z - KROK[2]));
+          for (const h of HINDER) notera(`${namn} i ${h.namn}`, h.r - Math.hypot(p.x - h.plats[0], p.z - h.plats[1]));
+          if (p.y < KASSE.h) notera(`${namn} i kassen`, Math.min(KASSE.b - Math.abs(p.x - KASSE.x), KASSE.d - Math.abs(p.z - KASSE.z)));
         }
         korg.worldToLocal(q.copy(p));
         const ut = Math.hypot(q.x, q.z), vagg = vidd(Math.min(Math.max(q.y, -1), 1), GONDOL.r) - 0.07;

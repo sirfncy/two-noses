@@ -11,9 +11,9 @@ const P = Math.PI, GRON = ['#4da63a', '#6fc045', '#3f9a3c'], BLOM = ['#5aa9f0', 
 /** En rundad fyrkant uppifrån: avståndet ut till kanten åt hållet a. */
 const rundad = (b: number, d: number, a: number, p = 4) => (Math.abs(Math.cos(a) / b) ** p + Math.abs(Math.sin(a) / d) ** p) ** (-1 / p);
 
-/** En knölig sten. */
+/** En knölig sten. De stora får fler ytor, annars blir de kantiga. */
 export function sten(r: number, n: number, f = '#b9b3a6'): G {
-  const g = new THREE.IcosahedronGeometry(r, 1), p = g.attributes.position, mork = new THREE.Color(f).multiplyScalar(0.82), ljus = new THREE.Color(f), c = new THREE.Color();
+  const g = new THREE.IcosahedronGeometry(r, r > 0.65 ? 3 : 1), p = g.attributes.position, mork = new THREE.Color(f).multiplyScalar(0.82), ljus = new THREE.Color(f), c = new THREE.Color();
   for (let i = 0; i < p.count; i++) {
     const [x, y, z] = [p.getX(i) / r, p.getY(i) / r, p.getZ(i) / r], s = 0.78 + 0.5 * brus(x * 1.6 + n * 3, y * 1.6 + 9, z * 1.6 + n);
     p.setXYZ(i, p.getX(i) * s, p.getY(i) * s, p.getZ(i) * s);

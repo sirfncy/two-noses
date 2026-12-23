@@ -178,13 +178,13 @@ export class Kompis {
     };
     if (fri(jag.x, jag.z, mal.x, mal.z)) return (this.vag = null), mal;
     let q = this.vag;
-    if (!q || q.om-- <= 0 || Math.hypot(q.mal.x - mal.x, q.mal.z - mal.z) > 0.8) q = this.vag = { mal: { x: mal.x, z: mal.z }, punkter: this.sokVag(v, jag, mal, hinder), om: 30 };
+    if (!q || q.om-- <= 0 || Math.hypot(q.mal.x - mal.x, q.mal.z - mal.z) > 0.8) q = this.vag = { mal: { x: mal.x, z: mal.z }, punkter: this.sokVag(v, i, mal, hinder), om: 30 };
     const nasta = [...q.punkter].reverse().find(([x, z]) => fri(jag.x, jag.z, x, z)) ?? q.punkter[0];
     return nasta ? { x: nasta[0], z: nasta[1], nara: 0.05 } : mal;
   }
   /** Vågor på ett rutnät, från målet och utåt tills de når hunden. */
-  private sokVag(v: Varld, jag: { x: number; z: number }, mal: { x: number; z: number }, hinder: [number, number, number][]): [number, number][] {
-    const R = 0.6, kant = v.bana.bredd / 2 - 0.7, x0 = Math.max(-kant, Math.min(jag.x, mal.x) - 8), z0 = Math.min(jag.z, mal.z) - 8;
+  private sokVag(v: Varld, i: 0 | 1, mal: { x: number; z: number }, hinder: [number, number, number][]): [number, number][] {
+    const jag = v.hundar[i], R = 0.6, kant = v.bana.bredd / 2 - 0.7, x0 = Math.max(-kant, Math.min(jag.x, mal.x) - 8), z0 = Math.min(jag.z, mal.z) - 8;
     const nx = Math.ceil((Math.min(kant, Math.max(jag.x, mal.x) + 8) - x0) / R) + 1, nz = Math.ceil((Math.max(jag.z, mal.z) + 8 - z0) / R) + 1;
     const ruta = (x: number, z: number) => Math.max(0, Math.min(nx - 1, Math.round((x - x0) / R))) + nx * Math.max(0, Math.min(nz - 1, Math.round((z - z0) / R)));
     const plats = (n: number): [number, number] => [x0 + (n % nx) * R, z0 + Math.floor(n / nx) * R], slut = ruta(jag.x, jag.z), start = ruta(mal.x, mal.z);
@@ -196,7 +196,7 @@ export class Kompis {
         const m = n + a + b * nx;
         if (c + a < 0 || c + a >= nx || r + b < 0 || r + b >= nz || fran[m] >= 0) continue;
         const [x, z] = plats(m);
-        if (m !== slut && hinder.some(([hx, hz, h]) => Math.hypot(x - hx, z - hz) < h)) continue;
+        if (m !== slut && (hinder.some(([hx, hz, h]) => Math.hypot(x - hx, z - hz) < h) || v.egna.vagg?.(i, x, z))) continue;
         fran[m] = n;
         ko.push(m);
       }

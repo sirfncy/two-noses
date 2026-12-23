@@ -15,17 +15,18 @@ import type { Varldsvy } from './varldsvy';
 type G = THREE.BufferGeometry;
 const klam = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mjukt = (x: number) => { const t = klam(x); return t * t * (3 - 2 * t); }, mot = (a: number, b: number, f: number) => a + (b - a) * f;
 /** Drivan från spetsen till foten: radien och höjden. */
-const PROFIL = new THREE.SplineCurve([[0, 4.84], [0.13, 4.76], [0.29, 4.42], [0.54, 3.94], [0.82, 3.42], [1.0, 2.88], [1.09, 2.36], [1.14, 1.86], [1.2, 1.38], [1.29, 0.92], [1.45, 0.52], [1.74, 0.2], [2.06, 0.03], [2.4, -0.12]].map(([r, y]) => new THREE.Vector2(r, y))).getPoints(58);
+export const PROFIL = new THREE.SplineCurve([[0, 4.84], [0.13, 4.76], [0.29, 4.42], [0.54, 3.94], [0.82, 3.42], [1.0, 2.88], [1.09, 2.36], [1.14, 1.86], [1.2, 1.38], [1.29, 0.92], [1.45, 0.52], [1.74, 0.2], [2.06, 0.03], [2.4, -0.12]].map(([r, y]) => new THREE.Vector2(r, y))).getPoints(58);
 const KOL = 96, RAD = PROFIL.length;
 /** Fönstret sitter rakt fram, och fenan sticker ut åt höger. Åt två håll till buktar snön, som om det satt fenor också där. */
-const FONSTER = { x: 0.1, y: 2.56, z: 0.685, r: 0.42 }, FENA = Math.PI / 3, BUKTER = [-Math.PI / 3, Math.PI];
+const FONSTER = { x: 0.1, y: 2.56, z: 0.685, r: 0.42 };
+export const FENA = Math.PI / 3, BUKTER = [-Math.PI / 3, Math.PI];
 /** Skalet under snön: radien på varje höjd. */
 const SKAL: [number, number][] = [[0.73, 0.75], [0.87, 1.15], [0.95, 1.65], [0.945, 2.15], [0.885, 2.65], [0.775, 3.1], [0.5, 3.6]];
 const GUL = '#ffc933', ROD = '#e63f52';
 const kring = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), puckel = (x: number, bred: number) => Math.exp(-((x / bred) ** 2));
 
 /** Snön i drivan. Den lyser lite av sig själv, och längs kanterna faller månens varma ljus, för månen står bakom. */
-const drivfarg = kallt('fjalldriva', `
+export const drivfarg = kallt('fjalldriva', `
 vec3 Nv=normalize(vNv),sikt=normalize(cameraPosition-vP_);
 float sv=n3(vec3(vQ.x*.8+vQ.y*.35,vQ.y*.5,vQ.z*.8))*.65+n3(vec3(vQ.x*2.1,vQ.y*1.1+5.,vQ.z*2.1))*.35;
 diffuseColor.rgb*=mix(vec3(.82,.9,1.02),vec3(1.,1.01,1.02),smoothstep(.3,.62,sv));

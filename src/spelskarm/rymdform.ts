@@ -258,9 +258,13 @@ totalEmissiveRadiance+=tand*ljus*ljus*.42;`, { huvud: 'uniform float ljus,stor,d
 }
 
 export type Min = 'trumpen' | 'glad' | 'gapar' | 'lugn';
+let ansikten = 0;
 /** Ansiktet på en stjärna: ögon som öppnas ett i taget, kinder och en mun som ändrar sig. */
 export class Ansikte {
   readonly g = new THREE.Group();
+  /** Var och en blinkar i sin egen takt. */
+  private fas = (ansikten++ * 0.37) % 1;
+  private blick = [0, 0];
   private ogon: { oga: THREE.Group; lock: THREE.Object3D; brun: THREE.Object3D; nu: number }[] = [];
   private munnar = new Map<Min, THREE.Object3D>();
   private kinder: THREE.Mesh;
@@ -291,7 +295,8 @@ export class Ansikte {
   }
   /** oppna är hur öppna ögonen är, vänster först. sur sänker ögonbrynen mot mitten. */
   rita(t: number, dt: number, oppna: readonly [number, number], min_: Min, { ljus = 0, sur = 0, blick = [0, 0] as readonly [number, number] } = {}) {
-    const blink = (t * 0.23) % 1 < 0.03 ? 0.1 : 1;
+    const blink = klam((abs(((t * (0.21 + 0.04 * this.fas) + this.fas) % 1) - 0.5) * 4.4 - 0.05) / 0.06);
+    this.blick.forEach((nu, i) => (this.blick[i] = mot(nu, blick[i], dt, 9)));
     this.ogon.forEach((q, i) => {
       const sida = i ? 1 : -1;
       q.nu = mot(q.nu, oppna[i], dt, 9);
@@ -300,8 +305,8 @@ export class Ansikte {
       q.oga.scale.y = max(0.1, o);
       q.lock.visible = !q.oga.visible;
       (q.oga.userData.x ??= q.oga.position.x), (q.oga.userData.y ??= q.oga.position.y);
-      q.oga.position.x = q.oga.userData.x + blick[0];
-      q.oga.position.y = q.oga.userData.y + blick[1];
+      q.oga.position.x = q.oga.userData.x + this.blick[0];
+      q.oga.position.y = q.oga.userData.y + this.blick[1];
       q.brun.rotation.z = sida * (0.1 + sur * 0.36);
       q.brun.position.y = (q.brun.userData.y ??= q.brun.position.y) - sur * 0.05 * abs(q.brun.userData.y);
     });

@@ -65,8 +65,8 @@ float korn=n3(vec3(vQ.xz*7.,1.).xzy);
 m=mix(m,${glsl('#a79a88')},smoothstep(.7,.76,korn)*bygg*.6);
 // Hur långt det är till vägens kant.
 float d=(vQ.x-vg.x)*vg.y,da=abs(d)-(n3(vec3(vQ.xz*.9,1.).xzy)-.5)*.8;
-// Gräs i dikeskanterna, fram till vägen, och under vetet.
-float kantgras=smoothstep(.35,.62,(1.-smoothstep(.2,3.2,vg.a+(drag-.5)*2.4)))*smoothstep(.1,.7,da-vg.z+(dutt-.5)*1.1);
+// Gräs i dikeskanterna, fram till vägen, och under vetet. Det sticker ut i tungor och fläckar, så att det aldrig blir en rak kant.
+float kantgras=smoothstep(.3,.66,(1.-smoothstep(.2,3.4,vg.a+(drag-.5)*2.4+(n3(vec3(vQ.x*.42,11.,vQ.z*.3))-.5)*4.2+(dutt-.5)*1.5)))*smoothstep(.1,.7,da-vg.z+(dutt-.5)*1.1);
 m=mix(m,mix(${glsl('#8fae48')},${glsl('#b8c866')},stor),max(kantgras,smoothstep(12.2,14.6,ax+(drag-.5)*2.4)*.8*(1.-land))*.85);
 // Vägen: ljust grus med två mörkare hjulspår och lite gräs i mitten.
 float vag=1.-smoothstep(-.3,.35,da-vg.z);

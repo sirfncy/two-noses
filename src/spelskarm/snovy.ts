@@ -185,6 +185,10 @@ export class Snovy {
       for (let k = 0; k < 16; k++) { const a = (k / 16) * 2 * P; rok.puff([h.x + Math.sin(a) * 1.2, h.y - 0.7, h.z + Math.cos(a) * 1.2], [Math.sin(a) * 3.4, 0.7 + slump(k, 1), Math.cos(a) * 3.4], 0.55, 1 + slump(k, 2) * 0.4, 0.8, 2.3); }
       vy.puff(h.x, h.y, h.z, '#ffffff', 22, 5);
     }
+    if (h.typ === 'fjall:mjukt') {
+      for (let k = 0; k < 15; k++) { const a = (k / 15) * 2 * P + slump(k, 1); rok.puff([h.x + Math.sin(a) * 0.5, h.y + 0.25, h.z + Math.cos(a) * 0.5], [Math.sin(a) * 2.6, 0.9 + slump(k, 2) * 1.2, Math.cos(a) * 2.6], 0.34, 0.9 + slump(k, 3) * 0.5, 0.75, 2.4); }
+      for (let k = 0; k < 9; k++) { const a = k * 2.4, l = 1.1 + slump(k, 4) * 1.3; this.klumpar.kasta([h.x, h.y + 0.3, h.z], [h.x + Math.sin(a) * l, h.y + 0.05, h.z + Math.cos(a) * l], 0.7 + slump(k, 5) * 0.8, 0.45 + slump(k, 6) * 0.25, 0.08 + slump(k, 7) * 0.09); }
+    }
     if (h.typ === 'fjall:snoboll') {
       const g = FJALL.snogubbe;
       for (let k = 0; k < 7; k++) this.klumpar.kasta([h.x + (slump(k, 1) - 0.5) * 0.8, h.y, h.z + (slump(k, 2) - 0.5) * 0.8], [g.x + (slump(k, 3) - 0.5) * 0.7, g.y + 0.8 + slump(k, 4) * 0.6, g.z + 0.2], 0.8 + slump(k, 5) * 0.6, 0.4 + k * 0.03, 0.12 + slump(k, 6) * 0.12, k * 0.02);

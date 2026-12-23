@@ -28,17 +28,18 @@ export const himmel = {
  */
 export const NORRSKEN = `
 vec3 banden_(float az,float el){
-  vec3 s=vec3(0.);
+  vec3 s=vec3(0.);float kvar=utslag.y-abs(az-utslag.x)*.36-max(0.,el)*.5;
+  if(kvar<=0.||skenstyrka<=0.)return s;
   for(int i=0;i<3;i++){
     float f=float(i),v=az*(1.2+f*.3)+f*2.3+tid*.014*(f-1.);
     float kant=.105+f*.12+.07*sin(v*1.9+tid*.13+f*1.7)+.032*sin(v*5.3-tid*.2+f*3.)+.03*(n3(vec3(v*3.,tid*.1,f*5.))-.5),u=el-kant;
+    if(u<-.004)continue;
     float r1=n3(vec3((az+el*.1*(f-1.))*21.+f*9.+sin(v*3.)*1.6,tid*.22+f,1.5)),r2=n3(vec3(az*64.+f*3.,tid*.42,f*3.));
     float stral=.2+.95*r1*r1+.3*r2*r1,lang=.3+.7*smoothstep(.25,.6,n3(vec3(v*1.1+tid*.04,f*7.,tid*.05))),hojd=.1+.26*n3(vec3(az*9.+f*4.,tid*.16,2.));
     float band=smoothstep(-.004,.016,u)*(exp(-max(0.,u)/hojd)*stral+exp(-max(0.,u)*42.)*.3)*lang;
     vec3 nere=i==0?${glsl(NORR[0][0])}:i==1?${glsl(NORR[1][0])}:${glsl(NORR[3][0])},uppe=i==0?${glsl(NORR[0][1])}:i==1?${glsl(NORR[1][1])}:${glsl(NORR[2][1])};
     s+=mix(nere,uppe,smoothstep(.0,1.1,u/hojd))*band*(1.1-f*.16);
   }
-  float kvar=utslag.y-abs(az-utslag.x)*.36-max(0.,el)*.5;
   return s*skenstyrka*smoothstep(0.,.3,kvar)*(1.+1.4*smoothstep(.3,.08,kvar));
 }
 vec3 sken_(vec3 d){
@@ -50,13 +51,14 @@ vec3 sken_(vec3 d){
 /** Ett lager toppar: varje fjäll har en ljus och en mörk sida och snö som rinner ner i flikar. Alfa är hur mycket av fjället som täcker punkten. */
 const TOPPAR = `
 vec4 berg_(float az,float el,float bredd,float hojd,float fro,float dis_){
+  if(el>hojd*1.12)return vec4(0.);
   // Bergen räcker precis ett varv runt, så att de möts bakåt.
   float varv=2.*floor(3.1415927/bredd+.5);vec2 r_=vec2(sin(az),cos(az))*varv/6.2831853;
   float x=az*varv/6.2831853+fro*3.7,c0=floor(x),ojamn=(n3(vec3(r_*3.1,fro+1.))-.5)*.16+(n3(vec3(r_*9.,fro+4.))-.5)*.06;
-  vec4 ut=vec4(0.);
-  // Vartannat berg står framför de andra, så att sluttningarna löper ner bakom varandra.
-  for(int p=0;p<2;p++)for(int i=-2;i<=2;i++){
-    float c=c0+float(i);if(mod(c,2.)!=float(p))continue;
+  vec3 ut=vec3(0.);float tat=0.,kvar=1.;
+  // Vartannat berg står framför de andra, så att sluttningarna löper ner bakom varandra. Det främsta räknas först, för bakom det syns inget.
+  for(int p=1;p>=0;p--)for(int i=2;i>=-2;i--){
+    float c=c0+float(i);if(kvar<=0.||mod(c,2.)!=float(p))continue;
     float c_=mod(c,varv),h=.5+.5*h3(vec3(c_,fro,1.)),m=c+.5+(h3(vec3(c_,fro,2.))-.5)*.5,b=.82+.34*h3(vec3(c_,fro,3.)),t=(x-m)/b;
     float y=hojd*h*(1.-pow(abs(t),.86)*1.05+ojamn*smoothstep(0.,.3,abs(t))),a=smoothstep(-.0012,.0012,y-el);
     if(a<=0.)continue;
@@ -66,9 +68,9 @@ vec4 berg_(float az,float el,float bredd,float hojd,float fro,float dis_){
     vec3 vit=mix(mix(berg,snon,.42),snon,ljus);
     vec3 f=mix(klippa,vit,sno);
     f=mix(f,df,clamp(dis_+smoothstep(.25,1.1,ner)*.75,0.,1.));
-    ut=vec4(mix(ut.rgb,f,ut.a>0.?a:1.),max(ut.a,a));
+    ut+=f*a*kvar;tat=max(tat,a);kvar*=1.-a;
   }
-  return ut;
+  return vec4(ut/max(1.-kvar,1e-4),tat);
 }\n`;
 /** Månen: stor och krämvit, med mjuka kratrar och ett dis av ljus runt sig. */
 const MANE = `
@@ -76,8 +78,9 @@ vec3 mane_(vec3 c,vec3 d){
   if(mane.w<.001)return c;
   vec3 m=normalize(mane.xyz),h=normalize(cross(vec3(0.,1.,0.),m)),u=cross(m,h);
   vec2 p=vec2(dot(d,h),dot(d,u))/sin(mane.w);if(dot(d,m)<0.)return c;
-  float r=length(p);
+  float r=length(p);if(r>5.)return c;
   c+=vec3(.62,.6,.42)*exp(-max(0.,r-1.)*2.6)*.5*smoothstep(0.,.12,mane.w);
+  if(r>1.006)return c;
   vec3 yta=mix(${glsl('#fff6d8')},${glsl('#f1dfae')},smoothstep(-.6,.9,p.x*.5-p.y*.6+(n3(vec3(p*2.2,3.))-.5)*.9));
   for(int i=0;i<9;i++){
     float f=float(i);vec2 k=vec2(h3(vec3(f,1.,4.)),h3(vec3(f,2.,9.)))*1.5-.75;float kr=.07+.17*h3(vec3(f,5.,2.)),q=length(p-k)/kr;
@@ -86,43 +89,44 @@ vec3 mane_(vec3 c,vec3 d){
   return mix(c,yta,smoothstep(1.006,.994,r));
 }\n`;
 
-/** Himlen bakom allt, i en enda målning: kvällsljuset, stjärnorna, månen, norrskenet, topparna och molnhavet långt bort. */
+/** Himlen bakom allt, i en enda målning: kvällsljuset, stjärnorna, månen, norrskenet, topparna och molnhavet långt bort. Den räknas framifrån och bakåt, för där ett berg står i vägen syns inget annat. */
 export function himlen(vy: Pick<Varldsvy, 'fjarran'>) {
   const m = new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { tid: tiden, skenstyrka: styrka, df: dimma.farg, ...himmel },
-    vertexShader: 'varying vec3 vD;void main(){vD=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    side: THREE.BackSide, depthWrite: false, uniforms: { tid: tiden, skenstyrka: styrka, df: dimma.farg, ...himmel },
+    vertexShader: 'varying vec3 vD;void main(){vD=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}',
     fragmentShader: `${BRUS}uniform float tid,skenstyrka,kvall,sjunk,hav,dolj;uniform vec2 utslag;uniform vec3 df,topp,glod,berg,snon,havfarg;uniform vec4 mane;varying vec3 vD;${NORRSKEN}${TOPPAR}${MANE}
-void main(){
-  vec3 d=normalize(vD);float az=atan(d.x,-d.z),el=asin(clamp(d.y,-1.,1.)),pensel=n3(d*vec3(5.,17.,5.))-.5;
+vec3 fram;float kvar;
+void lagg(vec3 f,float a){fram+=f*a*kvar;kvar*=1.-a;}
+vec3 luften_(vec3 d,float az,float el){
+  float pensel=n3(d*vec3(5.,17.,5.))-.5,natt=1.-kvall;
   vec3 c=mix(df,topp,smoothstep(-.02,.5,el+pensel*.08));
   c=mix(c,glod,kvall*smoothstep(.34,.02,abs(el-.03)+pensel*.05)*smoothstep(1.5,.1,abs(az+.5)));
-  vec3 q=d*62.,i=floor(q);float h=h3(i),r=length(fract(q)-vec3(.3+.4*h3(i+3.),.3+.4*h3(i+5.),.3+.4*h3(i+9.)));
-  float natt=1.-kvall;
-  c+=vec3(.86,.94,1.)*step(.92-.05*natt,h)*(1.-smoothstep(.04,.17*h3(i+2.)+.05,r))*(.75+.25*sin(tid*(.5+h3(i+1.))+h*60.))*smoothstep(.02,.24,el)*(.5+.5*natt);
+  vec3 q=d*62.,i=floor(q);float h=h3(i);
+  if(el>.02&&h>=.92-.05*natt)c+=vec3(.86,.94,1.)*(1.-smoothstep(.04,.17*h3(i+2.)+.05,length(fract(q)-vec3(.3+.4*h3(i+3.),.3+.4*h3(i+5.),.3+.4*h3(i+9.)))))*(.75+.25*sin(tid*(.5+h3(i+1.))+h*60.))*smoothstep(.02,.24,el)*(.5+.5*natt);
   vec3 sk=sken_(d);
-  c=c*(1.-min(.55,max(sk.g,sk.b)*.4))+sk;
-  c=mane_(c,d);
-  float e=el+sjunk;
-  if(el>-.2&&el<.5){
-    vec4 b=berg_(az,e,.36,.27,1.,.42);c=mix(c,b.rgb,b.a);
-    b=berg_(az,e+.012,.27,.19,2.,.2);c=mix(c,b.rgb,b.a);
-    b=berg_(az,e+.03,.2,.12,3.,.0);c=mix(c,b.rgb,b.a);
-  }
+  return mane_(c*(1.-min(.55,max(sk.g,sk.b)*.4))+sk,d);
+}
+void main(){
+  vec3 d=normalize(vD);float az=atan(d.x,-d.z),el=asin(clamp(d.y,-1.,1.)),e=el+sjunk;
+  fram=vec3(0.);kvar=1.;
+  // Inne i ett moln syns ingenting. Bergens fötter försvinner i diset när det inte finns något molnhav framför dem.
+  lagg(df,smoothstep(0.,.8,dolj));
+  lagg(df,(1.-hav)*smoothstep(-.02,-.12,el));
   // Molnen långt borta ligger som rygg bakom rygg upp mot horisonten.
-  if(hav>.001&&el<.03){
-    for(int k=0;k<3;k++){float f=float(k),b=.004-f*.026+.016*n3(vec3(az*(9.+f*5.)+f*7.+tid*.01,f,2.))+.006*n3(vec3(az*41.,f,6.));c=mix(c,havfarg*(1.04-f*.05+.16*smoothstep(.02,.0,b-el)),hav*smoothstep(-.002,.003,b-el));}
+  if(hav>.001&&el<.03)for(int k=2;k>=0;k--)if(kvar>.002){float f=float(k),b=.004-f*.026+.016*n3(vec3(az*(9.+f*5.)+f*7.+tid*.01,f,2.))+.006*n3(vec3(az*41.,f,6.));lagg(havfarg*(1.04-f*.05+.16*smoothstep(.02,.0,b-el)),hav*smoothstep(-.002,.003,b-el));}
+  if(el>-.2&&el<.5){
+    if(kvar>.002){vec4 b=berg_(az,e+.03,.2,.12,3.,.0);lagg(b.rgb,b.a);}
+    if(kvar>.002){vec4 b=berg_(az,e+.012,.27,.19,2.,.2);lagg(b.rgb,b.a);}
+    if(kvar>.002){vec4 b=berg_(az,e,.36,.27,1.,.42);lagg(b.rgb,b.a);}
   }
-  // Bergens fötter försvinner i diset när det inte finns något molnhav framför dem.
-  c=mix(c,df,(1.-hav)*smoothstep(-.02,-.12,el));
-  c=mix(c,df,smoothstep(0.,.8,dolj));
-  gl_FragColor=vec4(c,1.);
+  if(kvar>.002)lagg(luften_(d,az,el),1.);
+  gl_FragColor=vec4(fram,1.);
   #include <colorspace_fragment>
 }`,
   });
   const g = new THREE.Mesh(new THREE.SphereGeometry(160, 40, 24), m);
   g.frustumCulled = false;
-  // Målas först av allt. Allt annat hamnar framför.
-  g.renderOrder = -10;
+  g.renderOrder = 5; // Efter allt som är tätt, så att bara det som syns målas.
   vy.fjarran.add(g);
 }
 

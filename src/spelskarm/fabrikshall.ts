@@ -52,7 +52,7 @@ diffuseColor.rgb=skum;`, { huvud: KUDDAR });
 const SKARV = { kontroll: -77.5, deg: -170, maskin: -301, kaj: -347 };
 /** Här slutar lastkajen, i en karamellröd kant ut mot snön. */
 export const KAJKANT = -386;
-const golvfarg = malatMaterial('fabriksgolv', `
+export const golvfarg = malatMaterial('fabriksgolv', `
 vec2 p=vQ.xz;vec3 f;
 float fint=n3(vec3(p*.5,3.));
 if(vQ.z>${SKARV.kontroll.toFixed(1)}){
@@ -135,7 +135,7 @@ function kanten({ x, z, b, d }: Block, tat: number, hornet = 0.7, dropp = 0) {
 }
 const TARTA = ['#f7d296', '#fff3dc', '#f3c787', '#ffc9d3'];
 /** Ett golv: ovansidan, glasyren som rinner över kanten och tårtbottnarna under. `platt` är där något ansluter till kanten, så att glasyren inte sticker upp. */
-function golvbit(q: Block, platt: (x: number, z: number) => boolean) {
+export function golvbit(q: Block, platt: (x: number, z: number) => boolean) {
   const { topp } = q, runt = kanten(q, 0.19, 0.7, topp > 1 ? 1.05 : 0.62), [glas, blank] = GLASYR[scenen(q.z)];
   const glasyr = hud(runt.map((k): P3[] => {
     const { l } = k, inat = 0.34 + 0.13 * Math.sin(k.s * 1.7 + q.z) + 0.07 * Math.sin(k.s * 4.1), slat = platt(k.x, k.z), u = slat ? -0.02 : 1, p = (ut: number, y: number): P3 => [k.x + k.nx * ut, topp + y, k.z + k.nz * ut];
@@ -164,7 +164,7 @@ const sackform = (r: number, h: number): G[] => [
   farga(new THREE.LatheGeometry([[0, 0], [r * 0.92, 0], [r * 1.05, h * 0.16], [r, h * 0.45], [r * 0.7, h * 0.72], [r * 0.34, h * 0.8], [r * 0.5, h * 0.92], [r * 0.62, h], [r * 0.3, h * 0.95]].map(([x, y]) => new THREE.Vector2(x, y)), 18), (_x, y) => (y > h * 0.78 ? '#fff6e6' : '#f6ead6')),
   pa(ring(r * 0.36, 0.06, TON.rod), 0, h * 0.8, 0, [P / 2, 0, 0]), pa(virvel(r * 0.42, 0.08, { rander: 3 }), 0, h * 0.42, r * 0.92, [-0.22, 0, 0]),
 ];
-function pryl(sort: Pryl['sort'], r: number, h: number, nr: number): { stort: G[]; smatt: G[] } {
+export function pryl(sort: Pryl['sort'], r: number, h: number, nr: number): { stort: G[]; smatt: G[] } {
   if (sort === 'burk') return burkform(r, h, nr);
   if (sort === 'sack') return { stort: sackform(r, h), smatt: [] };
   if (sort === 'gele') return { stort: [gele(r, h, GELE[nr % 5], 22), pa(gele(r * 0.5, h * 0.45, GELE[(nr + 2) % 5]), r * 1.05, 0, r * 0.35)], smatt: Array.from({ length: 12 }, (_, i) => { const a = i * 2.4, y = 0.2 + slump(i, nr) * 0.6; return pa(boll(0.035, '#ffffff', 4), Math.cos(a) * r * (1.01 - y * 0.32), h * y, Math.sin(a) * r * (1.01 - y * 0.32)); }) };
@@ -176,7 +176,7 @@ function pryl(sort: Pryl['sort'], r: number, h: number, nr: number): { stort: G[
 }
 
 /** En lykta vid golvets kant: en polkagriskäpp med en rund lampa. Käppen böjer sig in mot vägen. */
-const lykta = (sida: number, H = 3.7): G[] => [svarv([[0, 0], [0.42, 0], [0.44, 0.1], [0.28, 0.24], [0, 0.26]], TON.gradde, 16), polkaror([[0, 0.1, 0], [0, H * 0.5, 0], [0, H - 0.5, 0], [-sida * 0.18, H - 0.06, 0], [-sida * 0.62, H + 0.12, 0], [-sida * 1.02, H - 0.1, 0], [-sida * 1.14, H - 0.46, 0]], 0.13, { sidor: 10, steg: 0.26 }), pa(cyl(0.12, 0.2, 0.14, TON.rod, 12), -sida * 1.14, H - 0.62, 0), pa(boll(0.3, '#fff3c0', 14), -sida * 1.14, H - 0.92, 0)];
+export const lykta = (sida: number, H = 3.7): G[] => [svarv([[0, 0], [0.42, 0], [0.44, 0.1], [0.28, 0.24], [0, 0.26]], TON.gradde, 16), polkaror([[0, 0.1, 0], [0, H * 0.5, 0], [0, H - 0.5, 0], [-sida * 0.18, H - 0.06, 0], [-sida * 0.62, H + 0.12, 0], [-sida * 1.02, H - 0.1, 0], [-sida * 1.14, H - 0.46, 0]], 0.13, { sidor: 10, steg: 0.26 }), pa(cyl(0.12, 0.2, 0.14, TON.rod, 12), -sida * 1.14, H - 0.62, 0), pa(boll(0.3, '#fff3c0', 14), -sida * 1.14, H - 0.92, 0)];
 
 /** Stora maskiner som står i skumgodiset utanför golvet. Bara för ögat. */
 export const silo = (r: number, h: number, f: string, ljus: string, nr: number): G[] => [

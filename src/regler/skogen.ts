@@ -10,7 +10,7 @@ import type { Handling, HundLage, Varld } from './varld';
  */
 export type P3 = readonly [x: number, y: number, z: number];
 type H = 0 | 1;
-const { steg: DT, skog: S, forma: F, rorelse: R } = INST;
+const { steg: DT, skog: S, forma: F, rorelse: R, bubbla: B } = INST;
 const klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 /** Mjuk start och mjukt slut, från 0 till 1. */
 export const mjukt = (t: number) => { const k = klam(t); return k * k * (3 - 2 * k); };
@@ -126,6 +126,8 @@ export class StamLage {
   /** Greppet hunden sitter vid, och hur långt den har kommit mot nästa. */
   pa = 0;
   f = 0;
+  /** Det högsta greppet den har suttit vid. Den som har glidit ner kan vägen och är snart där igen. */
+  hogst = 0;
   /** Klättrar just nu, och sekunder kvar av ett tryck. */
   ror = false;
   tryck = 0;
@@ -331,11 +333,12 @@ export class UgglaLage {
   z: number;
   /** Gungans vinklar, åt sidan och framåt, och hur fort de ändras. */
   gung = { a: 0, b: 0, va: 0, vb: 0 };
-  /** Dit var och en får backa. */
+  /** Det förra märket för var och en, och platsen dit den får backa när hon tittar upp. */
   trygg: [[number, number], [number, number]];
+  bak: [[number, number], [number, number]];
   constructor(readonly u: Uggla) {
     [this.x, this.z] = u.gren;
-    this.trygg = [[-2, u.zon + 1], [2, u.zon + 1]];
+    this.trygg = this.bak = [[-2, u.zon + 1], [2, u.zon + 1]];
   }
   /** Platsen på grenen, medan den hänger och gungar. sida är -1 eller 1. */
   plats(sida: number): [number, number, number] {
@@ -407,6 +410,12 @@ export class Skogen implements Tillagg {
   /** Ovansidan på svampen som lyfter hunden just nu. */
   private lyft: [number | null, number | null] = [null, null];
   private tonNu: [number, number] = [-1, -1];
+  /** Svamparna som ligger under vattnet när de sover. */
+  private readonly iMossen: HattLage[];
+  /** Den av dem som var och en stod på senast, eller null på land. Dit bärs den som ramlar i. */
+  private senast: [HattLage | null, HattLage | null] = [null, null];
+  /** I en bubbla, eller på väg ner ur den. */
+  private faller: [boolean, boolean] = [false, false];
   private fallForm: Kroppen;
   private paraplyForm: Kroppen;
   private grenForm: [Kroppen, Kroppen];
@@ -416,6 +425,7 @@ export class Skogen implements Tillagg {
     this.sk = v.med('skall');
     this.kl = v.med('klibb');
     this.stigar = d.stigar.map((s) => new StigLage(s, bygg));
+    this.iMossen = this.stigar.flatMap((q) => q.hattar.filter((k) => k.iVatten));
     this.lian = new LianLage(d.lian, d.stigar[d.lian.stig].hattar[d.lian.hatt], bygg);
     this.stammar = d.stammar.map((s) => new StamLage(s, bygg));
     this.par = d.par.map((p) => new ParLage(p, bygg));
@@ -486,7 +496,10 @@ export class Skogen implements Tillagg {
     const u = this.uggla;
     h.smyg = 0;
     if (u.lage === 'vaknar' || u.lage === 'flyger') return this.aker(h, i);
-    if (h.bubbla > 0) return false;
+    if (h.bubbla > 0) return this.bars(h, i);
+    // Den som släpps ur bubblan landar först och går sedan. Med spaken framåt far den annars rakt ut i vattnet igen, om och om igen.
+    if (h.paMarken) this.faller[i] = false;
+    if (this.faller[i]) s.x = s.z = 0;
     if (i === this.kl) {
       if (this.rullar > 0) {
         const fore = this.rullar;
@@ -516,6 +529,31 @@ export class Skogen implements Tillagg {
     return false;
   }
 
+  /** Lyser svamparna i pälsen just nu? Den som ramlar i från stigen lyser genom bubblan, så att vännen inte också sjunker. */
+  get lyser() {
+    return this.ljus && (!this.v.hundar[this.kl].bubbla || !!this.senast[this.kl]);
+  }
+  private belyst(k: HattLage) {
+    const h = this.v.hundar[this.kl];
+    return this.lyser && Math.hypot(h.x - k.h.x, h.z - k.h.z) < S.ljus;
+  }
+  /** Den som ramlar i mossen bärs till svampen den stod på senast, så länge ljuset håller någon vaken där. Annars får den börja om från stranden, som vanligt. */
+  private bars(h: HundLage, i: H) {
+    // Den som hämtas till vännen ska inte tillbaka till svampen.
+    if (!this.faller[i] && h.y > -1.5) this.senast[i] = null;
+    this.faller[i] = true;
+    const sist = this.senast[i]?.h, van = this.v.hundar[i ? 0 : 1];
+    if (!sist) return false;
+    const bort = (q: HattLage) => Math.hypot(q.h.x - sist.x, q.h.z - sist.z), k = this.iMossen.filter((q) => q.niva > 0.9 && this.belyst(q) && bort(q) < S.bars).sort((a, b) => bort(a) - bort(b))[0];
+    if (!k) return false;
+    // Står vännen på den stannar bubblan på andra sidan, så att båda får plats.
+    const vx = k.h.x - van.x, vz = k.h.z - van.z, l = Math.hypot(vx, vz), ut = l < k.h.r ? 0.5 : 0, x = k.h.x + (l > 0.05 ? vx / l : 1) * ut, z = k.h.z + (l > 0.05 ? vz / l : 0) * ut, f = Math.min(1, DT * 4);
+    Object.assign(h, { x: h.x + (x - h.x) * f, y: h.y + (k.y + 1.1 - h.y) * f, z: h.z + (z - h.z) * f, bubbla: h.bubbla - DT });
+    if (Math.hypot(h.x - x, h.z - z) < 0.6 && (h.bubbla <= 0 || (!van.bubbla && Math.hypot(van.x - h.x, van.z - h.z) < B.nudda && B.spricker - h.bubbla > 0.8))) (h.bubbla = 0), this.bygg.hand('bubbla', h.x, h.y, h.z, i);
+    else h.bubbla = Math.max(DT, h.bubbla);
+    return true;
+  }
+
   formaga(h: HundLage, i: H, vad: 'skall' | 'klibb') {
     if (vad !== 'skall') return;
     const nara = (x: number, z: number, r = F.radie) => Math.hypot(x - h.x, z - h.z) < r, { fall, igelkott: g } = this.d;
@@ -542,8 +580,10 @@ export class Skogen implements Tillagg {
     const [gx, gz] = this.igelkotten();
     if (nara(gx, gz) && this.igelkott.boll <= 0) (this.igelkott.mot = this.igelkott.mot ? 0 : 1), (this.igelkott.boll = Math.hypot(g.till[0] - g.fran[0], g.till[1] - g.fran[1]) / 2.4 + 0.9), this.bygg.hand('skog:igelkott', gx, 0.3, gz, i);
     if (this.uggla.lage !== 'sover' || !this.smyger(h)) return;
-    if (this.redoAttVacka()) this.vacker(i);
-    else this.tittaUpp();
+    if (this.redoAttVacka()) return this.vacker(i);
+    // Ett skall för tidigt får henne bara att rycka till. Rör sig båda samtidigt tittar hon upp av det.
+    this.uggla.oro += S.uggla.skall;
+    if (this.uggla.oro >= 1) this.tittaUpp();
   }
   /** Var igelkotten är just nu. */
   igelkotten(): [number, number] {
@@ -559,9 +599,9 @@ export class Skogen implements Tillagg {
     if (this.uggla.lage === 'vaknar' || this.uggla.lage === 'flyger') return { ...s, x: Math.sin(this.uggla.t * 2) * 0.5 };
     if (i !== this.kl) return null;
     if (this.rullar > 0 || (this.lian.tid >= 0 && !this.lian.klar)) return s;
-    const q = this.stammar.find((k) => k.fas);
-    // Uppe i den ihåliga boken räcker det att ha varit där.
-    return q ? { ...s, hallerFormaga: true, hopp: q.s.inne && q.fas === 'sitter' && q.pa === q.s.grepp.length - 1 && q.tid > 0.5 ? 1 : 0 } : null;
+    const q = this.stammar.find((k) => k.fas), inne = q?.s.inne;
+    // Uppe i den ihåliga boken räcker det att ha varit där, och har spelaren gått sin väg hoppar den ner och följer efter.
+    return q ? { ...s, hallerFormaga: true, hopp: inne && q.fas === 'sitter' && (q.pa === q.s.grepp.length - 1 || Math.hypot(van.x - inne[0], van.z - inne[1]) > 7) && q.tid > 0.5 ? 1 : 0 } : null;
   }
 
   // ---------- Att hänga i svansen ----------
@@ -597,9 +637,9 @@ export class Skogen implements Tillagg {
     } else if (q.fas === 'sitter') {
       if (vill && q.pa < sist && (q.f > 0 || q.lyst(q.pa + 1))) {
         q.ror = true;
-        q.f += (DT * K.fart) / langd(q.s.grepp[q.pa], q.s.grepp[q.pa + 1]);
+        q.f += (DT * K.fart * (q.pa < q.hogst ? K.igen : 1)) / langd(q.s.grepp[q.pa], q.s.grepp[q.pa + 1]);
         if (q.f >= 1) {
-          Object.assign(q, { f: 0, pa: q.pa + 1, tid: 0 });
+          Object.assign(q, { f: 0, pa: q.pa + 1, hogst: Math.max(q.hogst, q.pa + 1), tid: 0 });
           this.bygg.framsteg();
           this.bygg.hand('skog:fast', ...q.s.grepp[q.pa], i);
           if (q.pa === sist && q.s.bro) q.fas = 'drar';
@@ -619,7 +659,7 @@ export class Skogen implements Tillagg {
     }
     const [x, y, z] = q.plats(), rest = q.fas === 'upp' ? klam(q.tid / K.hopp) : q.fas === 'ner' ? 1 - mjukt((q.tid * K.glid) / Math.max(2, langd(q.fran, q.till)) - 0.3) : 1;
     // Farten syns bara i benen. Magen är mot barken och nosen uppåt.
-    Object.assign(h, { x, y, z, vx: 0, vz: q.ror ? -3.6 : 0, vy: 0, paMarken: true, knuffar: false, snurr: -1.42 * rest });
+    Object.assign(h, { x, y, z, vx: 0, vz: q.ror ? (q.pa < q.hogst ? -5.4 : -3.6) : 0, vy: 0, paMarken: true, knuffar: false, snurr: -1.42 * rest });
     vridTill(h, q.s.vinkel);
     return true;
   }
@@ -639,7 +679,8 @@ export class Skogen implements Tillagg {
   }
   private tittaUpp() {
     const u = this.uggla;
-    Object.assign(u, { lage: 'tittar', t: 0, oro: 1 });
+    const bak = u.trygg.map(([x, z], i) => { const h = this.v.hundar[i], f = Math.min(1, S.uggla.hogst / (Math.hypot(x - h.x, z - h.z) || 1)); return [h.x + (x - h.x) * f, h.z + (z - h.z) * f]; });
+    Object.assign(u, { lage: 'tittar', t: 0, oro: 1, bak });
     this.bygg.hand('skog:tittar', u.u.x, 5, u.u.z);
   }
   private vacker(i: H) {
@@ -649,9 +690,9 @@ export class Skogen implements Tillagg {
     this.bygg.framsteg();
     this.bygg.hand('skog:vacker', u.u.x, 5, u.u.z, i);
   }
-  /** Tassar baklänges till det förra märket, med blicken på ugglan. */
+  /** Tassar baklänges några steg mot det förra märket, med blicken på ugglan. */
   private backar(h: HundLage, i: H) {
-    const u = this.uggla, [x, z] = u.trygg[i], dx = x - h.x, dz = z - h.z, d = Math.hypot(dx, dz), f = u.t > 0.45 && d > 0.15 ? Math.min(S.uggla.backar, d / DT) / d : 0;
+    const u = this.uggla, [x, z] = u.bak[i], dx = x - h.x, dz = z - h.z, d = Math.hypot(dx, dz), f = u.t > 0.45 && d > 0.15 ? Math.min(S.uggla.backar, d / DT) / d : 0;
     vridTill(h, Math.atan2(u.u.x - h.x, u.u.z - h.z));
     const m = this.bygg.glid(i, dx * f * DT, 0, dz * f * DT);
     Object.assign(h, { x: h.x + m.x, y: h.y + m.y, z: h.z + m.z, vx: dx * f, vz: dz * f, vy: 0, paMarken: true, smyg: 0.6 });
@@ -716,17 +757,22 @@ export class Skogen implements Tillagg {
 
   // ---------- Varje steg ----------
   steg(styr: readonly [Styrning, Styrning]) {
-    const { hundar, typer } = this.v, kl = hundar[this.kl];
+    const { hundar, typer } = this.v;
     for (const q of this.stigar) {
       q.kvar = Math.max(0, q.kvar - DT);
       for (const k of q.hattar) {
         const fore = k.y;
-        k.steg(this.ljus && !kl.bubbla && Math.hypot(kl.x - k.h.x, kl.z - k.h.z) < S.ljus);
+        k.steg(this.belyst(k));
         if (k.y <= fore || k.iVatten) continue;
         // En svamp som reser sig lyfter den som står på den.
         hundar.forEach((h, i) => { if (Math.hypot(h.x - k.h.x, h.z - k.h.z) < k.h.r + typer[i].kropp.radie * 0.7 && h.y > fore - 0.4 && h.y < k.y + 0.02) this.lyft[i] = k.y; });
       }
     }
+    hundar.forEach((h, i) => {
+      if (h.bubbla > 0 || !h.paMarken) return;
+      const pa = this.iMossen.find((k) => Math.hypot(h.x - k.h.x, h.z - k.h.z) < k.h.r + 0.3 && Math.abs(h.y - k.y) < 0.2);
+      if (pa || Math.abs(h.y) < 0.03) this.senast[i] = pa ?? null;
+    });
     this.lianens();
     for (const q of this.stammar) this.kadan(q);
     const forsta = this.par.findIndex((q) => !q.klar);

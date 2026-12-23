@@ -8,7 +8,7 @@ import { manen, RAKET } from '../src/varldar/manen';
 
 // Ljudet lyssnar på fönstret, som inte finns här.
 globalThis.addEventListener ??= (() => {}) as typeof addEventListener;
-const { BILD, Raketresan } = await import('../src/spelskarm/manresa');
+const { BILD, Raketresan, T } = await import('../src/spelskarm/manresa');
 const { dyker } = await import('../src/spelskarm/manlandning');
 const { FONSTER, LUCKA, radie } = await import('../src/spelskarm/raket');
 const { KNAPPEN, SATEN, tillSatet } = await import('../src/spelskarm/raketkabin');
@@ -76,6 +76,33 @@ test('hundarna skär inte i raketen, kabinen, snön eller varandra', () => {
   expect(inne).toEqual([true, true]);
   expect(FONSTER.y).toBeGreaterThan(LUCKA.y + LUCKA.h);
 }, 60000);
+
+test('halsduken faller av den stora, följer med in genom luckan, hänger ut när den stängs och sugs sedan in', () => {
+  const r = new Raketresan(HUNDAR), { duk, kragar } = r, q = new THREE.Vector3(), ute = (i: number) => { const p = r.raket.kropp.worldToLocal(q.copy(duk.p[i])); return Math.hypot(p.x, p.z) - radie(Math.max(0.6, p.y)); }, N = duk.p.length;
+  const langd = () => duk.p.reduce((s, p, i) => s + (i ? p.distanceTo(duk.p[i - 1]) : 0), 0);
+  let fel = 0, genom = false, vanlig = 0, langst = 0;
+  while (r.t < BILD.kabin - 0.02) {
+    r.steg(1 / 60, 1920, 1080);
+    r.scen.updateMatrixWorld(true);
+    const s = r.t - BILD.lucka;
+    if (r.t < 0.9) {
+      vanlig = langd();
+      // Båda har den om halsen från början.
+      for (const [i, p] of [duk.p[0], duk.p[N - 1]].entries()) expect(p.distanceTo(kragar[i].mitten)).toBeLessThan(0.8);
+    }
+    if (r.t > T.topp.skakar[1] + 0.2 && s < 0) expect(kragar.map((k) => k.g.visible)).toEqual([true, false]);
+    // Den är av ylle och inte gummi. Bara när den sugs in får den töja sig.
+    if (s < T.lucka.stangs[1]) langst = Math.max(langst, langd());
+    if (s < 0 || !duk.g.visible) continue;
+    // Den enda vägen in är luckan.
+    for (const p of duk.p) fel = Math.max(fel, genomSkalet(r.raket.kropp.worldToLocal(q.copy(p)), () => (genom = true)));
+    if (s > T.lucka.fast && s < T.lucka.stangs[1]) expect(ute(N - 1)).toBeGreaterThan(0.1), expect(ute(0)).toBeLessThan(0);
+  }
+  expect(genom).toBe(true);
+  expect(fel).toBeLessThan(MAN);
+  expect(langst / vanlig).toBeLessThan(1.3);
+  expect(duk.g.visible).toBe(false);
+});
 
 const allt = (v: Varld) => JSON.stringify({ hundar: v.hundar, simmar: (v.egna as unknown as { simmar: boolean[] }).simmar });
 /** Kapitlet som resan slutar i, och det lilla av bilden som landningen använder. */

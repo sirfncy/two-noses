@@ -322,7 +322,7 @@ export function lopbandvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   const tass = grupp(vy, x, 0.19, z + 0.2, 3), mark = new THREE.Mesh(tassmarke('klibb', 1.7), malat);
   tass.add(mark);
   const klibb = vy.v.med('klibb');
-  hoppain(vy, 'skall', 0, korg.z, 'korgen', () => (f.lopband.klar || f.skopor.klar || f.lopband.vem !== null || f.lopband.y > 0.5 || vy.v.hundar[vy.v.med('skall')].y > 1.5 ? null : [korg.x - 0.5, korg.z + 1.75]));
+  hoppain(vy, 'skall', 0, korg.z, 'korgen', () => (!f.lopband.behovs || f.lopband.vem !== null || f.lopband.y > 0.5 || vy.v.hundar[vy.v.med('skall')].y > 1.5 ? null : [korg.x - 0.5, korg.z + 1.75]));
   let y = 0, fart = 0, sving = 0, svingfart = 0, syns = 0;
   vy.uppdatera.push((t, dt) => {
     if (!g.visible && !tass.visible) return;
@@ -339,8 +339,7 @@ export function lopbandvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     linan.scale.y = Math.max(0.1, H - y - 2.2);
     ben.rotation.x = Math.sin(t * 2.6) * 0.1 - Math.min(0.5, L.fart * 0.05);
     ben.rotation.z = Math.sin(t * 3.4 + 1) * (0.06 + L.fart * 0.02);
-    const klart = L.klar || f.skopor.klar, pa = L.pa(vy.v.hundar[klibb]);
-    syns += ((klart || pa || vy.film ? 0 : 1) - syns) * Math.min(1, dt * 7);
+    syns += ((!L.behovs || L.pa(vy.v.hundar[klibb]) || vy.film ? 0 : 1) - syns) * Math.min(1, dt * 7);
     tass.visible = syns > 0.03;
     mark.scale.setScalar(syns * (1 + Math.sin(t * 5) * 0.09));
   });

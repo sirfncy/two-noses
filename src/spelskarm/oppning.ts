@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Karaktar } from '../karaktarer';
-import { boll, cyl, ihop, lada, pa, piller, ring, sak, slapp } from './former';
+import { boll, cyl, ihop, lada, pa, ring, sak, slapp } from './former';
+import { hallen } from './hallen';
 import { figur, Rorelse } from './hund';
 import { ljud } from './ljud';
 import { barn, husse, matte, type Person } from './manniskor';
@@ -82,25 +83,8 @@ export class Oppning {
     sol.shadow.bias = -0.001;
     Object.assign(sol.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 30 });
     s.add(sol);
-    // Hallen: smörgula väggar, tegelröd matta, turkos list. Dörröppningen är 2,4 bred och 4,6 hög.
-    const vagg = '#ffe08f', list = '#1f7f8c';
-    const hall = sak(ihop([
-      pa(lada(18, 0.3, 12, '#c98f56'), 0, -0.15, 1.6), ...Array.from({ length: 11 }, (_, i) => pa(lada(18, 0.02, 0.05, '#a5703c'), 0, 0.005, -3.4 + i)),
-      pa(lada(7.8, 8, 0.3, vagg), -5.1, 4, -4), pa(lada(7.8, 8, 0.3, vagg), 5.1, 4, -4), pa(lada(2.4, 3.4, 0.3, vagg), 0, 6.3, -4),
-      pa(lada(0.3, 8, 11, '#fbd273'), -8.6, 4, 1.4), pa(lada(0.3, 8, 11, '#fbd273'), 8.6, 4, 1.4),
-      pa(lada(7.8, 0.4, 0.1, list), -5.1, 0.2, -3.8), pa(lada(7.8, 0.4, 0.1, list), 5.1, 0.2, -3.8),
-      ...[-1.32, 1.32].map((x) => pa(lada(0.24, 4.8, 0.5, list), x, 2.4, -3.95)), pa(lada(2.9, 0.26, 0.5, list), 0, 4.7, -3.95),
-      pa(cyl(2.5, 2.5, 0.04, '#d8452f', 40), 0, 0.03, 1, [0, 0, 0], [1.3, 1, 0.8]), pa(cyl(2, 2, 0.05, '#f0745b', 40), 0, 0.03, 1, [0, 0, 0], [1.3, 1, 0.8]),
-    ]), 0);
-    // Väggarna kastar ingen skugga: hallen ska vara ljus och solen ska nå trädgården utanför.
-    hall.children[0].castShadow = false;
-    s.add(hall, sak(ihop([
-      // Bänken, krokarna, en tavla med ett hundben och ett fönster
-      pa(lada(3, 0.2, 1.1, '#a5763f'), 4.8, 1.15, -2.9), ...[3.6, 6].map((x) => pa(lada(0.2, 1.1, 0.9, '#8a5f30'), x, 0.55, -2.9)),
-      pa(lada(2.6, 0.18, 0.1, '#8a5f30'), -4.4, 3.7, -3.78), ...[-5.3, -4.4, -3.5].map((x) => pa(boll(0.13, '#ffc933', 8), x, 3.6, -3.65)),
-      pa(piller(0.35, 1.1, '#1f7f8c'), -5.3, 2.8, -3.6, [0, 0, 0], [1, 1, 0.4]),
-      pa(lada(1.9, 1.5, 0.1, '#8a5f30'), 5, 3.9, -3.8), pa(lada(1.6, 1.2, 0.1, '#fffaf0'), 5, 3.9, -3.76), pa(piller(0.12, 0.6, '#f2a91e'), 5, 3.9, -3.68, [0, 0, P / 2]), ...[[-0.38, 0.13], [-0.38, -0.13], [0.38, 0.13], [0.38, -0.13]].map(([x, y]) => pa(boll(0.17, '#f2a91e', 8), 5 + x, 3.9 + y, -3.68)),
-    ]), 0.03));
+    // Dörröppningen är 2,4 bred och 4,6 hög.
+    s.add(hallen());
     // Trädgården och bilen utanför
     s.add(this.ute);
     this.ute.add(sak(ihop([pa(lada(70, 0.2, 40, '#98d65c'), 0, -0.25, -24.2), pa(lada(3, 0.05, 20, '#ecd9ad'), 0, -0.12, -14), ...Array.from({ length: 12 }, (_, i) => pa(boll(2.6, i % 2 ? '#6fc045' : '#4da63a', 10), -22 + i * 4, 1, -34 - (i % 3) * 2))]), 0));
@@ -110,7 +94,7 @@ export class Oppning {
     this.dorr.position.set(-1.2, 0, -3.95);
     this.dorr.add(sak(ihop([
       pa(lada(2.4, 4.6 - LUCKA.h, 0.16, '#d8452f'), 1.2, (4.6 + LUCKA.h) / 2, 0), ...[0, 1].map((k) => pa(lada(1.2 - LUCKA.b / 2, LUCKA.h + 0.1, 0.16, '#d8452f'), k ? 1.8 + LUCKA.b / 4 : 0.6 - LUCKA.b / 4, LUCKA.h / 2, 0)),
-      pa(lada(1.3, 0.62, 0.2, '#f0745b'), 1.2, 2.6, 0), pa(cyl(0.45, 0.45, 0.22, '#d6f7ff', 24), 1.2, 3.65, 0, [P / 2, 0, 0]), pa(ring(0.47, 0.07, '#ffc933'), 1.2, 3.65, 0.1), pa(boll(0.14, '#ffc933', 10), 2.15, 2.3, 0.16),
+      pa(lada(1.02, 0.36, 0.22, '#ffc933'), 1.2, 2.72, 0), pa(lada(0.76, 0.1, 0.25, '#7a4b1e'), 1.2, 2.72, 0), pa(cyl(0.45, 0.45, 0.22, '#d6f7ff', 24), 1.2, 3.65, 0, [P / 2, 0, 0]), pa(ring(0.47, 0.07, '#ffc933'), 1.2, 3.65, 0.1), pa(boll(0.14, '#ffc933', 10), 2.15, 2.3, 0.16),
     ]), 0.03));
     this.lucka = new THREE.Group();
     // En tass på luckan visar vems dörr det är.
@@ -122,6 +106,12 @@ export class Oppning {
     this.matte = matte();
     this.barn = barn();
     s.add(this.husse.g, this.matte.g, this.barn.g);
+    // Det allra minsta, som händer och öron, behöver ingen egen skugga.
+    for (const p of [this.husse, this.matte, this.barn]) p.g.traverse((m) => {
+      if (!(m instanceof THREE.Mesh) || !m.castShadow) return;
+      m.geometry.computeBoundingSphere();
+      m.castShadow = m.geometry.boundingSphere!.radius >= 0.2;
+    });
     this.hundar = karaktarer.map((k, i) => {
       const f = figur(k);
       f.g.scale.setScalar(1.15);
