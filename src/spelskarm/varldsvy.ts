@@ -62,6 +62,9 @@ const sken = (() => {
 })();
 const klam = (v: number, m: number) => Math.max(-m, Math.min(m, v));
 
+/** Hur en hylla ser ut, om den inte är en klippa. */
+const ATT_KLIVA_PA: Partial<Record<NonNullable<Block['form']>, (b: number, topp: number, n: number) => Delar>> = { stubbe: avsagad, sten: rundsten, torn: stentorn, ...AVSATS };
+
 /** Dit banorna lägger det som står still. Det slås ihop i bitar om 40 meter: `stort` med kontur, `smatt` utan. */
 export interface Pensel { stort: (z: number, ...g: G[]) => void; smatt: (z: number, ...g: G[]) => void; vaxt: (z: number, d: Delar) => void }
 
@@ -174,7 +177,7 @@ export class Varldsvy {
       jattepumpan(this, pensel);
       bondgarden(this, pensel);
       vallningen(this, pensel);
-      if (b.sak) skogskanten(pensel, b.sak.z + 17, b.sak.z, b.bredd / 2, b.rull && { halv: b.rull.r, stopp: b.rull.vila[1] - b.rull.r - 1.3, sol: [b.sak.x, b.sak.z] });
+      skogskanten(pensel, b);
     }
     const kapitel = KAPITELVYER[b.miljo];
     kapitel?.bygg(this, b, pensel);
@@ -183,7 +186,7 @@ export class Varldsvy {
       if (q.typ === 'mark') {
         if (b.miljo === 'tradgard') tradgardsmark(this, b, q, i, pensel);
       } else if (q.form === 'stenmur' || q.form === 'slant') mur(this, q, pensel);
-      else if (q.typ === 'hylla') vaxt(q.z, flytta(q.form ? { stubbe: avsagad, sten: rundsten, torn: stentorn, ...AVSATS }[q.form](q.b, q.topp, i) : klippa(q.b, q.d, q.topp, i), q.x, q.z, q.vrid));
+      else if (q.typ === 'hylla') vaxt(q.z, flytta(q.form ? ATT_KLIVA_PA[q.form]!(q.b, q.topp, i) : klippa(q.b, q.d, q.topp, i), q.x, q.z, q.vrid));
       else if (q.topp < 3) {
         if (q.typ === 'hal' && q.d < 1) vaxt(q.z, flytta(stubbe(i), q.x, q.z - BO.r));
       } else if (b.miljo === 'tradgard' && (q.typ === 'mur' || q.typ === 'hal')) {

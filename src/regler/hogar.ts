@@ -62,8 +62,12 @@ export function maskinhogar(bana: Bana, maskiner: readonly MaskinLage[]): Hog[] 
     if (sjalv && delar.every((d) => d.gor === 'grav')) ut.push({ ...gravhogen(q), ...TIPPAD, fro: 8, lagen: [BORTA, ...delar.map((_, n) => { const k = (n + 1) / delar.length; return [k, k] as const; })], nu: () => gjorda('grav') });
   }
   if (bana.rull) ut.push(...kransen(bana.rull));
+  for (const q of bana.vallningar) for (const [x, z, r, h, fro] of HOTAPP) { const [hx, hz] = hoplats(q.hem); ut.push({ x: hx + x, z: hz + z, r, h, fro, lagen: [HEL], nu: () => 0 }); }
   return ut;
 }
+/** Höet som fåren står och äter av: en stor tapp och en liten bredvid. Var mitten är, radien, höjden och formen. */
+export const HOTAPP = [[0, 0, 1.25, 0.62, 2], [-1.15, 0.5, 0.6, 0.3, 5]] as const;
+export const hoplats = (hem: readonly (readonly [number, number, ...number[]])[]): [number, number] => [0, hem.reduce((s, h) => s + h[1], 0) / hem.length + 0.1];
 /** Där grävmaskinen lägger jorden den har grävt upp. */
 export const gravhogen = (q: MaskinLage): Plats => ({ x: q.m.x - 3.4, z: q.m.z + 3.8 });
 /** Den låga jordvallen runt gropen där pumpan sitter. Mot kameran är den öppen. */

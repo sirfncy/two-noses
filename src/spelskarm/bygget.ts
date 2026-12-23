@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
+import type { Bana } from '../regler/bana';
 import { bukt, GRUS as GRUSET, hogprofil, RORHOG } from '../regler/hogar';
 import type { MaskinLage } from '../regler/maskiner';
 import { majs } from './aker';
@@ -49,7 +50,7 @@ export function bygget(vy: Varldsvy, pensel: Pensel) {
   for (const s of b.runda) if (s.typ === 'silo') silon(vy, s.x, s.z, s.r, s.h);
   vallen(vy, pensel);
   hackarna(vy);
-  smasaker(pensel);
+  smasaker(pensel, b);
 }
 
 // ---------- Gruset ----------
@@ -299,13 +300,11 @@ const skramma = (): G => ihop([
   pa(boll(0.4, '#e9c98c', 18), 0, 2.98, 0, [0, 0, 0], [1, 1.05, 0.95]), ...[-1, 1].map((s) => pa(cyl(0.065, 0.065, 0.04, '#3a2230', 12), s * 0.15, 3.05, 0.37, [P / 2, 0, 0])), ror([[-0.16, 2.86, 0.36], [0, 2.79, 0.39], [0.16, 2.86, 0.36]], 0.022, '#8a3a2a', 8), pa(farga(new THREE.ConeGeometry(0.07, 0.3, 8), '#ff8a2a'), 0, 2.95, 0.48, [P / 2, 0, 0]),
   pa(cyl(0.78, 0.82, 0.07, '#e3b149', 24), 0, 3.24, 0, [0.06, 0, 0.05]), pa(cyl(0.34, 0.44, 0.42, '#eec15a', 20), 0, 3.45, 0, [0.06, 0, 0.05]), pa(ring(0.44, 0.05, '#2a62a8'), 0, 3.3, 0, [P / 2 + 0.06, 0.05, 0]),
 ]);
-function smasaker({ stort, smatt }: Pensel) {
+function smasaker({ stort, smatt }: Pensel, { runda, block }: Bana) {
   const lagg = (g: G, x: number, z: number, v = 0) => stort(z, pa((g.deleteAttribute('vaj'), g), x, 0, z, [0, v, 0]));
   lagg(skramma(), -15.6, -45.5, 0.6);
-  for (const [x, z] of [[6.2, -106.3], [7.9, -106.6], [-6.4, -106.4], [-8, -106.8], [-12.4, -87.5], [-12.6, -90.5]]) lagg(kon(1.35), x, z, x);
-  lagg(rortrave(), 12.4, -161.5, -0.12);
-  lagg(karra(), 12.2, -88.5, -2.3);
-  lagg(kon(1.35), 12.4, -153.5);
-  lagg(kon(1.35), 9.8, -168);
+  // Var de står läses ur banan, för där har de sin kropp.
+  for (const { typ, x, z } of runda) if (typ === 'kon') lagg(kon(1.35), x, z, x);
+  for (const { form, x, z, vrid } of block) if (form === 'karra' || form === 'rortrave') lagg(form === 'karra' ? karra() : rortrave(), x, z, vrid);
   for (let k = 0; k < 26; k++) smatt(-81, pa(boll(0.07 + slump(k, 2) * 0.1, k % 2 ? '#b8ac98' : '#8f8a96', 7), 8 + (slump(k, 3) - 0.5) * 11, 0.02, -81 + (slump(k, 4) - 0.5) * 9, [0, k, 0], [1.2, 0.7, 1]));
 }

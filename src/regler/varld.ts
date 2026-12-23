@@ -3,6 +3,7 @@ import { INST } from '../installningar';
 import { yta } from '../varldar/yta';
 import { bon, fullt, iBoet, JORD, SKAL, skalX, kant, kanter, lostaFore, sparatGodis, type Bana, type Block, type Blomma, type Moment, type Morot, type Port, type Skal, type Tung } from './bana';
 import { Fallet, Rullmark, type Lada, type Rundel } from './bumling';
+import { holmkroppar } from './fotstenar';
 import { hoghorn, maskinhogar, type Hog } from './hogar';
 import { MaskinLage, PROPP, SLAG, type MaskinHandelse } from './maskiner';
 import { SnigelLage } from './snigel';
@@ -209,7 +210,8 @@ export class Varld {
       form.setEnabled(pa);
       return { form };
     };
-    for (const b of bana.block) {
+    for (const [n, b] of bana.block.entries()) {
+      for (const q of holmkroppar(b, n)) rund(q.x, q.topp, q.z, q.r, q.topp + 0.2, true);
       const f = b.rund ? rund(b.x, b.topp, b.z, b.b / 2, b.h, true) : block(b);
       if (b.typ === 'hal') this.baraStor.add(f.form.handle);
       if (b.typ !== 'mark') continue;
@@ -273,7 +275,7 @@ export class Varld {
     if (losta.has('humla') && bana.humla) Object.assign(this.humla, { framme: true, x: 4, y: 0.4, z: bana.humla.slut - 2 });
 
     this.maskiner = bana.maskiner.map((m) => new MaskinLage(m, this.med(m.kor), losta.has(m.id)));
-    this.maskinForm = this.maskiner.map((q) => q.kropp().map(([x, z, r]) => rund(x, 3, z, r, 3, true)));
+    this.maskinForm = this.maskiner.map((q) => q.kropp().map(([x, z, r, h]) => rund(x, h, z, r, h, true)));
     this.maskinBro = bana.maskiner.map((m, n) => { const f = m.bro ? block(m.bro) : null; f?.form.setEnabled(this.maskiner[n].klar); return f; });
     this.maskinStang = bana.maskiner.map((m, n) => { const f = m.stang ? block(m.stang) : null; f?.form.setEnabled(!this.maskiner[n].klar); return f; });
     this.proppForm = bana.maskiner.map((m) => (m.propp ? [1, 2, 3, 4].map((k) => rund(m.propp![0], 0.29 * k, m.propp![1], PROPP.r * (1.1 - 0.24 * k), 0.29, true)) : []));
@@ -353,7 +355,7 @@ export class Varld {
     const b = this.bana.rull;
     return [
       ...this.bana.runda.map((q): [number, number, number] => [q.x, q.z, q.r]),
-      ...this.maskiner.flatMap((q) => [...q.kropp(), ...(q.m.hinder ?? []).map((h): [number, number, number] => [h.x, h.z, h.r])]),
+      ...this.maskiner.flatMap((q) => [...q.kropp().map(([x, z, r]): [number, number, number] => [x, z, r]), ...(q.m.hinder ?? []).map((h): [number, number, number] => [h.x, h.z, h.r])]),
       ...this.vallningar.flatMap((q) => q.runt),
       ...(b && !this.rull.rullar ? [[this.rull.x, this.rull.z, b.r * 0.8] as [number, number, number]] : []),
       ...(this.bana.kanna ? [[this.bana.kanna.x, this.bana.kanna.z, this.bana.kanna.r] as [number, number, number]] : []),
@@ -1338,9 +1340,9 @@ export class Varld {
   }
   private flyttaKropp(n: number) {
     const q = this.maskiner[n], fri = this.hundar?.some((h) => h.ombord === q.m.id) ?? false;
-    q.kropp().forEach(([x, z], k) => {
+    q.kropp().forEach(([x, z, , h], k) => {
       const f = this.maskinForm[n][k].form;
-      f.setTranslation({ x, y: 1.5, z });
+      f.setTranslation({ x, y: h / 2, z });
       if (f.isEnabled() === fri) f.setEnabled(!fri);
     });
   }

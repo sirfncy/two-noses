@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { kant, kanter, type Bana } from '../regler/bana';
+import { vagen } from '../regler/skogskant';
 import { angsblomma, blomform, boll, cyl, farga, glsl, ihop, kontur, malat, malatMaterial, markkontur, pa, sak, skumfarg, skummaterial, slump, stra, utanSkugga, vajande, vattenfarg, vattenmaterial, type Farg } from './former';
 import { DIKE, kanalkarta, KARTAN, UTLOPP, utlopp } from './kanal';
 import { sten } from './klippor';
@@ -14,17 +15,6 @@ const BRETT = 70;
 const FRAN = 42, LANGD = 512, PUNKTER = 1024;
 
 // ---------- Vägen ----------
-/** Grusvägens mitt längs banan. Den går fram till vattentanken och börjar igen på andra sidan diket. Däremellan är det bara åker. */
-const VAG: [z: number, x: number][] = [
-  [45, 0], [8, 0], [3, -0.7], [-1, -2.4], [-5, -5.2], [-9, -8.2], [-12, -9.4], [-54, -3], [-66, -3],
-  [-78, -1], [-90, 1.5], [-104, 0], [-120, 0], [-131, 1.8], [-144, 0], [-157, 2.6], [-166, 4.5], [-179, 4.5], [-190, 0.6], [-205, 0], [-216, -1.4], [-228, 0], [-246, 0], [-274, 0], [-368, 0], [-390, 0], [-399, -0.8], [-407, -4.2], [-416, -7.2], [-440, -10], [-470, -12],
-];
-/** Vägens mitt och hur mycket den lutar åt sidan, x per meter z. */
-export function vagen(z: number): [mitt: number, lut: number] {
-  const n = Math.max(0, Math.min(VAG.length - 2, VAG.findIndex(([q]) => q <= z) - 1)), lut = (i: number) => { const a = VAG[Math.max(0, i - 1)], b = VAG[Math.min(VAG.length - 1, i + 1)]; return (b[1] - a[1]) / (b[0] - a[0]); };
-  const [z0, x0] = VAG[n], [z1, x1] = VAG[n + 1], h = z1 - z0, t = Math.max(0, Math.min(1, (z - z0) / h)), m0 = lut(n) * h, m1 = lut(n + 1) * h;
-  return [(2 * t ** 3 - 3 * t * t + 1) * x0 + (t ** 3 - 2 * t * t + t) * m0 + (3 * t * t - 2 * t ** 3) * x1 + (t ** 3 - t * t) * m1, ((6 * t * t - 6 * t) * x0 + (3 * t * t - 4 * t + 1) * m0 + (6 * t - 6 * t * t) * x1 + (3 * t * t - 2 * t) * m1) / h];
-}
 /** Där maskinerna står är vägen en gårdsplan. */
 const PLANER: [z: number, bredd: number][] = [[-80, 3], [-101, 2.4], [-163, 3.4], [-252, 4]];
 const AKERN = [-9.5, -58] as const;

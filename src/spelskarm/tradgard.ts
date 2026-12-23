@@ -77,7 +77,7 @@ export function tradgardsmark(vy: Varldsvy, b: Bana, q: Block, i: number, { stor
     if (z > z0 || !torrt(z) || vax(x, z)) continue;
     if (n % 3 < 2) for (let k = 0; k < 5; k++) in_(z, pa(storblad(1.5 + slump(n, k + 52) * 1.1, 0.55, BUSK[(n + k) % 3]), x, q.topp - 0.1, z, [0, k * 1.26 + n, 0]));
     else for (let k = 0; k < 3; k++) {
-      const h = 0.7 + slump(n, k + 60) * 0.9, xk = x - s * (k - 1) * 0.55, zk = z + (k - 1) * 0.6;
+      const h = 0.7 + slump(n, k + 60) * 0.9, xk = s * (q.b / 2 + h * 0.52 + k * 0.42), zk = z + (k - 1) * 0.6;
       in_(z, pa(cyl(h * 0.13, h * 0.2, h, '#fbeed6', 10), xk, q.topp + h / 2 - 0.05, zk), pa(boll(h * 0.55, (_x, y) => (y > 0 ? '#f0b46a' : '#fff1d8'), 14), xk, q.topp + h * 0.92, zk, [0, 0, 0], [1, 0.6, 1]));
     }
   }

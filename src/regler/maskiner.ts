@@ -129,6 +129,10 @@ export const SLAG = { sats: 0.75, traff: 1.02, klar: 2.7 };
 export const LADA: Record<Maskin['typ'], [fram: number, bak: number, halv: number]> = { traktor: [3, 2.7, 1.85], lastare: [5, 2.9, 1.7], gravare: [2.3, 2.3, 1.9] };
 /** Kroppen är två runda bitar: framåt och radie. Bakom traktorn hänger plogen i sin led. */
 const KROPP: Record<Maskin['typ'], [fram: number, r: number][]> = { traktor: [[0, 1.9], [-1.4, 1.6]], lastare: [[-0.8, 1.8], [1.5, 1.6]], gravare: [[0, 2.1], [0.4, 2]] }, PLOG = { bak: 1.35, r: 1.15 };
+/** Hjulen och larvbanden i hörnen: framåt, åt sidorna och radien. Allt ligger innanför måtten i LADA. */
+const HORN: Record<Maskin['typ'], [fram: number, sida: number, r: number][]> = { traktor: [[-1.95, 1.12, 0.72], [2.3, 0.92, 0.7]], lastare: [[-2.1, 1.02, 0.7], [1.95, 1.02, 0.68]], gravare: [[-1.55, 1.24, 0.66], [1.55, 1.24, 0.66]] };
+/** Skopan som vilar på marken framför grävmaskinen: så långt närmare än `rack`, radien och höjden. */
+const VILAR = { nara: 0.45, r: 0.62, h: 1 };
 
 export type MaskinHandelse = 'motor' | 'byt' | 'nekad' | 'skop' | 'lass' | 'tipp' | 'rortag' | 'rorlagt' | 'fara' | 'ryck' | 'jordtipp' | 'tuta' | 'maskinklar' | 'flotte';
 
@@ -251,10 +255,14 @@ export class MaskinLage {
     const [x, z] = this.nos(-LED);
     return [x - Math.sin(this.plogvinkel) * d, z - Math.cos(this.plogvinkel) * d];
   }
-  /** Allt som är för hårt att gå igenom, uppifrån: x, z och radie. */
-  kropp(): [x: number, z: number, r: number][] {
-    const [fram, bak] = KROPP[this.m.typ];
-    return [[...this.nos(fram[0]), fram[1]], this.plog ? [...this.bakom(PLOG.bak), PLOG.r] : [...this.nos(bak[0]), bak[1]]];
+  /** Allt som är för hårt att gå igenom, uppifrån: x, z, radie och höjd. */
+  kropp(): [x: number, z: number, r: number, h: number][] {
+    const [fram, bak] = KROPP[this.m.typ], s = Math.sin(this.vinkel), c = Math.cos(this.vinkel);
+    return [
+      [...this.nos(fram[0]), fram[1], 3], this.plog ? [...this.bakom(PLOG.bak), PLOG.r, 3] : [...this.nos(bak[0]), bak[1], 3],
+      ...HORN[this.m.typ].flatMap(([f, sida, r]) => [-1, 1].map((k): [number, number, number, number] => [this.x + s * f + c * sida * k, this.z + c * f - s * sida * k, r, 3])),
+      ...(this.m.typ === 'gravare' ? [[...this.nos(this.igang ? 0 : this.rack - VILAR.nara), VILAR.r, VILAR.h] as [number, number, number, number]] : []),
+    ];
   }
   /** Har traktorn kört ur spåret? */
   private urSpar() {
