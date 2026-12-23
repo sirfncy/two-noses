@@ -31,6 +31,27 @@ export class Kompis {
   constructor(private ledare = false, private tarExtra = false) {}
 
   las(v: Varld, i: 0 | 1): Styrning {
+    const s = this.tank(v, i);
+    if (!this.ledare && this.fastnat(v, i, s)) s.hamtas = true;
+    return s;
+  }
+
+  /** Var den var när den började trampa på samma ställe, och hur många steg det har hållit på. */
+  private ankare = { x: 0, z: 0 };
+  private trampat = 0;
+  /** Vill framåt men kommer ingen vart, till exempel för att vattnet eller en häck är i vägen. Ingen spelare ska behöva vänta på den. */
+  private fastnat(v: Varld, i: 0 | 1, s: Styrning): boolean {
+    const jag = v.hundar[i], van = v.hundar[i ? 0 : 1];
+    if (jag.ombord || jag.bubbla || jag.fast || jag.knuffar || jag.dricker || Math.hypot(jag.x - this.ankare.x, jag.z - this.ankare.z) > K.fastnatInom) {
+      this.ankare = { x: jag.x, z: jag.z };
+      this.trampat = 0;
+    } else if (Math.hypot(s.x, s.z) > 0.3) this.trampat++;
+    if (this.trampat < steg(K.fastnatEfter) || Math.hypot(van.x - jag.x, van.z - jag.z) < 3) return false;
+    this.trampat = 0;
+    return true;
+  }
+
+  private tank(v: Varld, i: 0 | 1): Styrning {
     const jag = v.hundar[i], van = v.hundar[i ? 0 : 1];
     const s: Styrning = { x: 0, z: 0, hopp: 0, formaga: 0, hallerFormaga: false };
     this.vila--;
@@ -63,7 +84,8 @@ export class Kompis {
     const jag = v.hundar[i], van = v.hundar[i ? 0 : 1], pa = (b: { x: number; z: number; b: number; d: number }, q: { x: number; z: number }) => Math.abs(q.x - b.x) < b.b / 2 && Math.abs(q.z - b.z) < b.d / 2;
     if (jag.dricker) this.druckit = jag.skal;
     this.torst = jag.dricker || van.skal === this.druckit ? 0 : van.dricker && jag.skal !== van.skal ? steg(K.torstig) : this.torst - 1;
-    const n = jag.ombord || jag.bubbla ? -1 : v.bana.skalar.findIndex((s, n) => (n > v.skal || (this.torst > 0 && van.skal === n)) && jag.skal !== n && Math.abs(jag.y - s.y) < 1.2 && v.bana.block.some((b) => b.typ === 'mark' && pa(b, jag) && pa(b, { x: skalX(s), z: s.z })));
+    // Den som redan har kommit långt förbi en skål vänder inte tillbaka, för då kan det ha hunnit bli en häck emellan.
+    const n = jag.ombord || jag.bubbla ? -1 : v.bana.skalar.findIndex((s, n) => s.z < jag.z + K.skalLangst && (n > v.skal || (this.torst > 0 && van.skal === n)) && jag.skal !== n && Math.abs(jag.y - s.y) < 1.2 && v.bana.block.some((b) => b.typ === 'mark' && pa(b, jag) && pa(b, { x: skalX(s), z: s.z })));
     if (n < 0) return (this.vidSkal = 0), null;
     const s = v.bana.skalar[n], x = skalX(s), avst = (q: { x: number; z: number }) => Math.hypot(q.x - x, q.z - s.z), r = v.typer[i].kropp.radie;
     this.vidSkal = avst(van) < K.skalNara ? this.vidSkal + 1 : 0;

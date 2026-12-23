@@ -22,7 +22,8 @@ export const INST = {
     rankan: [0.15, 0.2], // s innan den första blomman på en ranka öppnas, och sedan mellan varje
   },
   samtidigt: 1, // s, värld 1–5
-  bubbla: { spricker: 4, nudda: 1.7 }, // s och m
+  /** spricker och hamtar är sekunder, nudda och hojd meter. Den som har hamnat på fel sida om något hämtas till vännen efter hamtar, i en båge så här högt. */
+  bubbla: { spricker: 4, nudda: 1.7, hamtar: 3, hojd: 4.4 },
   isarMax: 22, // m mellan hundarna
   /** satsTid är hur länge den tar sats, kastTid hur länge den skakar innan hundarna flyger av. */
   humla: { fart: 5, sidled: 5.5, hojdled: 4.5, hjalpEfter: 8, satsTid: 0.95, kastTid: 0.7 },
@@ -220,6 +221,8 @@ export const INST = {
     skalNara: 5, // m, så nära en vattenskål spelaren ska vara en stund innan datorns hund går dit och dricker
     skalLangst: 9, // m, längre än så springer den inte för att dricka med vännen …
     torstig: 3, // … och så många sekunder efteråt vill den fortfarande
+    fastnatEfter: 5, // s som den trampar på samma ställe utan att komma fram innan en bubbla hämtar den till spelaren …
+    fastnatInom: 1.2, // … och så långt räknas som samma ställe, i meter
   },
   yta: { bredd: 20, djup: 12 }, // m
   spak: { radie: 56, dodzon: 0.14 }, // radie i css-pixlar
