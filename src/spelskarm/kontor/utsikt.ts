@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { boll, brada, BRUS, cyl, farga, glsl, ihop, lada, pa, piller, ring, slump, svarv, tiden } from '../former';
 import { VEMFARG } from '../ringar';
 import { klam, mjuk } from './del';
+import { KUPOL } from '../ubat';
 import { P, type G } from './form';
+import { fabriksform, PIPAN, ubatsform } from './riktiga';
 
 /**
  * Utsikten från glashissen: hela resan i kvällsljus. Närmast trädgården med huset, sedan åkern, skogen, havet, fabriken, fjället och till sist månen som går upp.
@@ -14,12 +16,14 @@ const { sin, cos, max, min, hypot, exp } = Math;
 const kust = (d: number) => 40 + 20 * sin(d * 0.03 - 2.6) + max(0, 165 - d) * 1.5;
 const bula = (x: number, d: number, x0: number, d0: number, rx: number, rd: number, h: number) => h * exp(-(((x - x0) / rx) ** 2 + ((d - d0) / rd) ** 2));
 const TOPPAR: [x: number, d: number, h: number, r: number][] = [[-48, 348, 92, 80], [-128, 376, 108, 98], [-206, 356, 84, 92], [22, 392, 62, 66], [-276, 390, 100, 104], [-88, 322, 46, 52]];
+/** Godisfabriken: var den står och hur stor den är. */
+const FABRIK = { x: -6, d: 250, s: 1 } as const;
 /** Marken i landskapet. */
 function marken(x: number, d: number) {
   // Gräset går fram till hissen på båda sidor om den.
   if (d < 0) return 0.06 - 1.3 * (1 - mjuk(Math.abs(x), 4.8, 5.3));
   let y = (0.7 * sin(x * 0.07 + d * 0.05) + 0.5 * sin(d * 0.11 - x * 0.03)) * mjuk(d, 10, 60);
-  y += bula(x, d, 16, 114, 50, 32, 7.5) + bula(x, d, -86, 174, 54, 42, 21) + bula(x, d, -10, 240, 36, 30, 12) + bula(x, d, 128, 118, 60, 40, 11) + bula(x, d, -110, 80, 50, 40, 9);
+  y += bula(x, d, 16, 114, 50, 32, 7.5) + bula(x, d, -86, 174, 54, 42, 21) + 11 * (1 - mjuk(hypot((x - FABRIK.x) / 1.45, d - FABRIK.d), 17, 40)) + bula(x, d, 128, 118, 60, 40, 11) + bula(x, d, -110, 80, 50, 40, 9);
   for (const [px, pd, h, r] of TOPPAR) {
     const dx = x - px, dd = (d - pd) * 1.1, q = hypot(dx, dd) / r;
     if (q < 1) y += h * (1 - q) ** 1.3 * (1 + 0.13 * sin(Math.atan2(dd, dx) * 6 + px) * min(1, q * 3));
@@ -214,13 +218,12 @@ export function utsikten(): Utsikt {
   const brygga: G[] = [];
   for (let i = 0; i < 9; i++) brygga.push(pa(lada(4.2, 0.4, 2.7, i % 2 ? '#c99a6c' : '#b98a5e', 0.08), 36 + i * 3.7, 1.7, -205 - i * 1.1, [0, 0.29, 0]), ...(i % 2 ? [-1, 1].map((s) => pa(cyl(0.24, 0.24, 3.4, '#7f5c4c', 7), 36 + i * 3.7, 0.4, -205 - i * 1.1 + s * 1.5)) : []));
   const strand = plats([...brygga, pa(korall('#ff8f8a', 1), 58, -0.6, -186), pa(korall('#ffb35c', 3), 84, -0.8, -196), pa(korall('#ff9fd0', 5), 47, -0.6, -230), pa(korall('#ff8f8a', 2), 112, -0.8, -232), ...[[52, 184, 2.4], [90, 200, 3], [44, 236, 2.2], [120, 226, 3.4]].map(([x, d, r]) => pa(boll(r, '#a893b8', 10), x, -0.3, -d, [0, x, 0], [1.4, 0.6, 1]))], [pa(boll(0.6, '#ffe9a8', 10), 67, 3.6, -214.4), pa(boll(0.6, '#ffe9a8', 10), 36, 3.6, -205)]);
-  const ubat = plats([pa(boll(4, '#ffc933', 22), 0, 0.6, 0, [0, 0, 0], [1.75, 0.95, 0.95]), pa(lada(4.4, 2.9, 2.6, '#ffc933', 0.8), 0.3, 4.6, 0), pa(cyl(2.5, 2.5, 0.4, '#e0701c', 20), 0.3, 6, 0, [0, 0, 0], [1, 1, 0.62]), pa(cyl(0.2, 0.2, 2.6, '#e0701c', 8), 1.2, 7.2, 0), pa(lada(1.2, 0.5, 0.5, '#e0701c', 0.15), 0.8, 8.4, 0), ...[-3.4, 0, 3.4].map((x) => pa(ring(0.95, 0.24, '#e0701c', P * 2, [7, 20]), x, 1.2, 3.6)), pa(ring(1.5, 0.3, '#e0701c', P * 2, [7, 20]), -7.2, 0.6, 0, [0, P / 2, 0])], [-3.4, 0, 3.4].map((x) => pa(cyl(0.8, 0.8, 0.3, '#fff0b0', 18), x, 1.2, 3.5, [P / 2, 0, 0])));
+  const bat = ubatsform(0.16), ubat = plats([bat.fast], KUPOL.map((q) => pa(farga(new THREE.SphereGeometry(q.r, 20, 9, 0, 2 * P, 0, P / 2), '#ffe2a6'), 0, q.y, q.z)));
   ubat.g.position.set(50, 0, -258);
-  ubat.g.scale.setScalar(1.5);
-  // 4. Godisfabriken med randiga skorstenar.
-  const skorsten = (h: number): G => ihop(Array.from({ length: Math.round(h / 1.6) }, (_, i) => pa(cyl(1.35 - i * 0.03, 1.38 - i * 0.03, 1.62, i % 2 ? '#fffaf0' : '#ee5a78', 16), 0, i * 1.6 + 0.8, 0))), fy = 6;
-  const fabrik = plats(sta(-8, 240, pa(lada(27, 11, 12, '#ffb3c8', 0.9), 0, 5.5, 0), pa(lada(28.6, 1.6, 13.4, '#fffaf0', 0.7), 0, 11.2, 0), ...Array.from({ length: 11 }, (_, i) => pa(boll(1.25, '#fffaf0', 10), -13 + i * 2.6, 10.5 - (i % 3) * 0.5, fy + 0.5, [0, 0, 0], [1, 1.2, 0.6])), pa(skorsten(17), -9, 11, -2), pa(skorsten(22), -3.6, 11, -2.6), pa(skorsten(14), 2, 11, -2), pa(boll(5.6, '#8fe0c4', 20), 9, 11.6, 0, [0, 0, 0], [1, 1, 0.9]), pa(ring(5.7, 0.36, '#fffaf0', P * 2, [7, 30]), 9, 12.4, 0, [P / 2, 0, 0]), pa(boll(0.9, '#ee5a78', 12), 9, 17.6, 0), pa(cyl(0.36, 0.36, 12, '#fffaf0', 8), 18, 6, 4), pa(cyl(3.1, 3.1, 0.8, '#ff7f9e', 26), 18, 13.6, 4, [P / 2, 0, 0]), pa(ring(1.9, 0.36, '#fffaf0', P * 1.6, [7, 24]), 18, 13.6, 4.4), pa(ring(0.8, 0.32, '#fffaf0', P * 1.5, [7, 18]), 18, 13.6, 4.4, [0, 0, 2]), ...[-10, -5, 0, 5, 10].map((x) => pa(lada(3.6, 5.6, 0.4, '#fffaf0', 0.5), x, 5, fy + 0.1))),
-    sta(-8, 240, ...[-10, -5, 0, 5, 10].map((x) => pa(lada(2.8, 4.8, 0.5, '#ffdf8a', 0.5), x, 5, fy + 0.2)), ...Array.from({ length: 9 }, (_, i) => pa(boll(0.42, ['#ffe45c', '#7ff0e4', '#ffffff'][i % 3], 8), 9 + sin(i * 0.7) * 5.75, 12.4, cos(i * 0.7) * 5.75))));
+  ubat.g.scale.setScalar(4.2);
+  // 4. Godisfabriken på sin kulle.
+  const former = fabriksform(0.5), pahojden = (q: G): G[] => sta(FABRIK.x, FABRIK.d, pa(q, 0, 0, 0, [0, 0, 0], [FABRIK.s, FABRIK.s, FABRIK.s]));
+  const fabrik = plats(pahojden(former.fast), pahojden(former.lyser));
   const puff = new THREE.InstancedMesh(farga(new THREE.IcosahedronGeometry(1, 2), '#ffffff'), new THREE.ShaderMaterial({ uniforms: { ...uni, vaken: fabrik.vaken }, vertexShader: 'varying vec3 vV,vN,vL;void main(){vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);vV=p.xyz;vL=position;vN=normal;gl_Position=projectionMatrix*viewMatrix*p;}', fragmentShader: `${BRUS}${LJUS}uniform float vaken;varying vec3 vV,vN,vL;void main(){vec3 s=vV-cameraPosition;float a=length(s);gl_FragColor=vec4(luften(malaljus(${glsl('#ffc6da')},normalize(vN),vL,1.4),s/a,a*.8,vaken),1.);
 #include <colorspace_fragment>
 }` }), 24);
@@ -288,9 +291,9 @@ gl_FragColor=vec4(mix(${glsl('#ffb84a')},${glsl('#fff7da')},karna),max(karna,ske
     ljusU.ljus.value = l.ljus >= 7 ? N + M + 4 : grans[i] + (grans[i + 1] - grans[i]) * f;
     ljusU.vag.value = l.vag < 0 ? -99 : l.vag * (N + M);
     ljusU.tathet.value = innerHeight / 1080 * min(2, devicePixelRatio);
-    ubat.g.position.y = sin(t * 0.8) * 0.35;
-    ubat.g.rotation.set(sin(t * 0.7) * 0.03, -0.3, sin(t * 0.6 + 1) * 0.035);
-    for (let n = 0; n < 24; n++) { const s = n % 3, u = (t * 0.055 + slump(n, 1) * 0.12 + Math.floor(n / 3) / 8) % 1, h = [28, 33.2, 25][s], y0 = marken(-8, 240); o.position.set(-8 + [-9, -3.6, 2][s] + u * 17 + sin(u * 5 + n) * 0.8, y0 + h + u * 21, -242 - u * 5); o.rotation.set(n, n * 2, 0); o.scale.setScalar((0.9 + u * 3.4) * mjuk(u, 0, 0.08) * (1 - mjuk(u, 0.72, 1))); o.updateMatrix(); puff.setMatrixAt(n, o.matrix); }
+    ubat.g.position.y = 1 + sin(t * 0.8) * 0.35;
+    ubat.g.rotation.set(sin(t * 0.6 + 1) * 0.035, -0.9, sin(t * 0.7) * 0.03);
+    for (let n = 0; n < 24; n++) { const s = n % 3, u = (t * 0.055 + slump(n, 1) * 0.12 + Math.floor(n / 3) / 8) % 1, y0 = marken(FABRIK.x, FABRIK.d); o.position.set(FABRIK.x + PIPAN[0] * FABRIK.s + u * 17 + sin(u * 5 + s * 2.1) * 1.4, y0 + PIPAN[1] * FABRIK.s + u * 24, -FABRIK.d + PIPAN[2] - u * 5); o.rotation.set(n, n * 2, 0); o.scale.setScalar((0.9 + u * 3.4) * mjuk(u, 0, 0.08) * (1 - mjuk(u, 0.72, 1))); o.updateMatrix(); puff.setMatrixAt(n, o.matrix); }
     puff.instanceMatrix.needsUpdate = true;
     // Två flockar: en på låg höjd åt höger, och en högre upp åt vänster.
     for (let n = 0; n < F; n++) { const a = n < 6, k = a ? n : n - 6, u = a ? (t * 0.032 + 0.2) % 1 : (t * 0.026 + 0.65) % 1, s = a ? 1 : -1, rad = (k % 2 ? 1 : -1) * Math.ceil(k / 2); o.position.set(s * (-66 + u * 132) - s * Math.abs(rad) * 2.4, (a ? 17 : 32) + sin(t * 0.7 + k) * 0.6 + rad * 0.5, -(a ? 62 : 92) - rad * 2); o.rotation.set(0, s * -1.2, 0); o.scale.set(1.3, 1.3 * sin(t * 6.2 + k * 1.3), 1.3); o.updateMatrix(); faglar.setMatrixAt(n, o.matrix); }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { boll, brada, cyl, farga, ihop, kantad, kontur, lada, malat, pa, piller, ring, ror, sak, slump, stra, svarv, glsl, tiden, utanSkugga, vattenmaterial } from '../former';
+import { boll, brada, cyl, farga, ihop, kantad, kontur, malat, pa, piller, ring, ror, sak, slump, stra, svarv, glsl, tiden, utanSkugga, vattenmaterial } from '../former';
 import { appeltrad } from '../bondgard';
 import { byggTraktor } from '../fordon';
 import { far } from '../gardsdjur';
@@ -8,6 +8,8 @@ import { VEMFARG } from '../ringar';
 import { lovtuva } from '../skog';
 import { svampform } from '../svampar';
 import { kloss, P, type G } from './form';
+import { polkapinne, virvel } from '../fabriksform';
+import { fabriksform, gondolform, PIPAN, ubatsform } from './riktiga';
 import { iEnForm } from './vaskan';
 
 /**
@@ -116,6 +118,10 @@ function toppen(r: number, h: number, n: number): G {
   g.computeVertexNormals();
   return farga(g, (x, y, z) => (y > h * (0.46 + 0.13 * sin(Math.atan2(z, x) * 6 + n) + 0.05 * sin(Math.atan2(z, x) * 13)) ? '#ffffff' : (y * 0.5 + x * 0.2) % 3 > 1.6 ? '#8583b8' : '#9a98c9'));
 }
+/** Linan från stolpen vid vägen till fjällets topp, som sackar lite. 0 är nere och 1 är uppe. */
+const LINAN: [P3, P3] = [[PLATS.fjall + 15, 9.4, -9.6], [PLATS.fjall - 6, 33, -66]], KORGAR = 6;
+const langsLinan = (f: number): P3 => { const [a, b] = LINAN; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f - 3 * f * (1 - f), a[2] + (b[2] - a[2]) * f]; };
+const LINVINKEL = Math.atan2(LINAN[0][0] - LINAN[1][0], LINAN[0][2] - LINAN[1][2]);
 function fjallet(): Plats {
   const X = PLATS.fjall, fast: G[] = [pa(toppen(25, 40, 1), X - 5, -2, -68), pa(toppen(20, 29, 4), X + 17, -2, -62), pa(toppen(18, 25, 7), X - 24, -2, -60)], lyser: G[] = [], glans: Plats['glans'] = [];
   for (let i = 0; i < 17; i++) { const x = X + 17 - i * 2.1 + (slump(i, 1) - 0.5) * 2, z = -11.5 - slump(i, 2) * 17, h = 5.4 + slump(i, 3) * 4; if (hypot(x - X + 2, z + 17) > 7) fast.push(...flytt(gran(h, i % 4 !== 1), x, z)); }
@@ -124,24 +130,21 @@ function fjallet(): Plats {
   // Snögubben vinkar vid vägen.
   fast.push(...flytt([pa(boll(1.05, '#ffffff', 16), 0, 0.8, 0), pa(boll(0.78, '#ffffff', 16), 0, 2.15, 0), pa(boll(0.55, '#ffffff', 16), 0, 3.18, 0), pa(farga(new THREE.ConeGeometry(0.1, 0.55, 8), '#ff8a3c'), 0, 3.15, 0.75, [P / 2, 0, 0]), ...[-1, 1].flatMap((s) => [pa(boll(0.07, '#2b1c29', 8), s * 0.2, 3.35, 0.49), pa(ror([[s * 0.6, 2.3, 0], [s * 1.2, 2.7, 0.1], [s * 1.6, 3.2, 0.15]], 0.05, '#7a5a4e', 6, 5)  , 0, 0, 0)]), ...[2, 2.35].map((y) => pa(boll(0.08, '#2b1c29', 8), 0, y, 0.76))], X - 12.5, -8.2, 0, 0.3));
   for (const x of [-2.4, 2.4]) lyser.push(...flytt([pa(brada(1.3, 1.2, 0.05, LAMPA), x, 2.3, 2.83)], X - 2, -17));
+  // Linbanans stolpe är en polkagris, precis som i kapitlet.
+  const [[lx, ly, lz]] = LINAN;
+  fast.push(ror(rad(9, (i) => [...langsLinan(i / 8)] as [number, number, number]), 0.07, '#4a3b57', 24, 6), pa(polkapinne(ly + 1.6, 0.26, { sidor: 10, steg: 0.6 }), lx, -0.6, lz), pa(virvel(1.5, 0.4, { n: 6 }), lx, ly + 0.3, lz, [P / 2, 0, 0]), pa(boll(0.42, '#fff3c0', 12), lx, ly + 1, lz));
   glans.push([[X - 4.4, markhojd(X - 2, -17) + 2.3, -14], 4, '#ffb85a'], [[X + 0.4, markhojd(X - 2, -17) + 2.3, -14], 4, '#ffb85a']);
   return { x: X, halv: 40, fast, lyser, glans };
 }
 
+/** Hur stor fabriken är, var det stora huset står och var skorstenen slutar. */
+const FABRIK = { s: 0.68, x: PLATS.fabrik + 2.5, z: -19.5 } as const;
+export const FABRIKSPIPA: P3 = [FABRIK.x + PIPAN[0] * FABRIK.s, PIPAN[1] * FABRIK.s, FABRIK.z + PIPAN[2] * FABRIK.s];
 function fabriken(): Plats {
-  const X = PLATS.fabrik, Z = -20, lyser: G[] = [], glans: Plats['glans'] = [];
-  const pipa = (h: number): G[] => rad(floor(h / 1.15), (i) => pa(cyl(0.98 - i * 0.022, 1 - i * 0.022, 1.17, i % 2 ? '#fffaf0' : '#ee5a78', 16), 0, i * 1.15 + 0.58, 0));
-  const klubba = (h: number, r: number, f: string): G[] => [pa(cyl(0.13, 0.13, h, '#fffaf0', 8), 0, h / 2, 0), pa(cyl(r, r, 0.42, f, 26), 0, h + r * 0.8, 0, [P / 2, 0, 0]), ...[0.66, 0.3].map((q, i) => pa(ring(r * q, r * 0.1, '#fffaf0', P * 1.7, [6, 22]), 0, h + r * 0.8, 0.2, [0, 0, i * 2]))];
-  const hus: G[] = [pa(kloss(19, 8.4, 8, '#ffb3c8', 0.7), 0, 4.2, 0), pa(kloss(20.4, 1.3, 9.2, '#fffaf0', 0.5), 0, 8.7, 0), ...rad(11, (i) => pa(boll(1, '#fffaf0', 10), -9.2 + i * 1.84, 8 - (i % 3) * 0.42, 4.2, [0, 0, 0], [0.98, 1.25, 0.5])), ...pipa(12.6).map((q) => pa(q, -6.5, 8.8, -1.6)), ...pipa(16).map((q) => pa(q, -3.2, 8.8, -2)), ...pipa(10.4).map((q) => pa(q, 0.1, 8.8, -1.4)), pa(boll(3.9, '#8fe0c4', 20), 5.8, 9, 0, [0, 0, 0], [1, 0.98, 0.9]), pa(ring(3.95, 0.26, '#fffaf0', P * 2, [7, 30]), 5.8, 9.5, 0, [P / 2, 0, 0]), pa(boll(0.65, '#ee5a78', 12), 5.8, 13.2, 0),
-    ...[-7.2, -3.6, 0, 3.6, 7.2].map((x) => pa(kloss(2.5, 3.9, 0.3, '#fffaf0', 0.4), x, 3.6, 4))];
-  const fast: G[] = [...flytt(hus, X, Z), ...flytt(klubba(6.4, 1.9, '#ff7f9e'), X + 13.4, -13), ...flytt(klubba(4.4, 1.35, '#8accff'), X - 13, -11), ...flytt(klubba(5.2, 1.5, '#ffd257'), X - 16.4, -14.5),
-    // Geléhallon och marshmallows längs vägen.
-    ...rad(9, (i) => flytt([pa(svarv([[0.8, 0], [0.86, 0.2], [0.6, 0.95], [0.25, 1.25], [0, 1.3]], ['#ff7f9e', '#8fe0c4', '#ffd257', '#c9a2f5'][i % 4], 14), 0, 0, 0)], X + 15 - i * 3.6, -7.4 - slump(i, 3) * 2.4, 0, 0, 0.8 + slump(i, 4) * 0.5)).flat()];
-  for (const x of [-7.2, -3.6, 0, 3.6, 7.2]) lyser.push(...flytt([pa(kloss(1.9, 3.3, 0.1, LAMPA, 0.3), x, 3.6, 4.14)], X, Z));
-  const y = markhojd(X, Z);
-  for (let i = 0; i < 9; i++) lyser.push(pa(boll(0.3, ['#ffe45c', '#b8fff0', '#ffffff'][i % 3], 8), X + 5.8 + sin(i * 0.7) * 4, y + 9.5, Z + cos(i * 0.7) * 4));
-  glans.push([[X, y + 3.8, Z + 4.6], 11, '#ff9f8a']);
-  return { x: X, halv: 26, fast, lyser, glans };
+  const X = PLATS.fabrik, { s, x, z } = FABRIK, hus = fabriksform(0.3), y = markhojd(x, z) - 0.2, satt = (g: G) => pa(g, x, y, z, [0, 0, 0], [s, s, s]);
+  // Geléhallon och marshmallows längs vägen.
+  const fast: G[] = [satt(hus.fast), ...rad(9, (i) => flytt([pa(svarv([[0.8, 0], [0.86, 0.2], [0.6, 0.95], [0.25, 1.25], [0, 1.3]], ['#ff7f9e', '#8fe0c4', '#ffd257', '#c9a2f5'][i % 4], 14), 0, 0, 0)], X + 15 - i * 3.6, -7.4 - slump(i, 3) * 2.4, 0, 0, 0.8 + slump(i, 4) * 0.5)).flat()];
+  return { x: X, halv: 26, fast, lyser: [satt(hus.lyser)], glans: [[[x, y + 3.4, z + 6.4], 8, '#ff9f8a'], [[x - 8.3, y + 4.6, z + 5.4], 4.4, '#ff9f8a'], [[x + 7.9, y + 3.2, z + 5.8], 4, '#ff9f8a']] };
 }
 
 function havet(): Plats {
@@ -262,7 +265,14 @@ export function landet(): Landet {
   hav.position.set(PLATS.hav, -0.75, -62);
   g.add(hav);
   // Den gula ubåten vinkar med periskopet.
-  const ubat = sak(ihop([pa(boll(2.1, '#ffc933', 22), 0, 0.3, 0, [0, 0, 0], [1.75, 0.95, 0.95]), pa(lada(2.3, 1.5, 1.4, '#ffc933', 0.4), 0.15, 2.4, 0), pa(cyl(1.3, 1.3, 0.22, '#e0701c', 20), 0.15, 3.15, 0, [0, 0, 0], [1, 1, 0.62]), pa(cyl(0.11, 0.11, 1.4, '#e0701c', 8), 0.6, 3.8, 0), pa(kloss(0.62, 0.27, 0.27, '#e0701c', 0.08), 0.4, 4.42, 0), ...[-1.8, 0, 1.8].flatMap((x) => [pa(ring(0.5, 0.13, '#e0701c', P * 2, [7, 20]), x, 0.65, 1.9 - abs(x) * 0.12), pa(cyl(0.44, 0.44, 0.1, '#fff0b0', 18), x, 0.65, 1.86 - abs(x) * 0.12, [P / 2, 0, 0])]), pa(ring(0.8, 0.16, '#e0701c', P * 2, [7, 20]), 3.8, 0.3, 0, [0, P / 2, 0])]), 0.055);
+  const bat = ubatsform(0.06), ubat = sak(bat.fast, 0.035) as THREE.Group;
+  ubat.add(...bat.glas);
+  ubat.scale.setScalar(1.5);
+  // Linbanan upp till fjällets topp. Gondolerna glider uppåt hela tiden.
+  const korg = gondolform(0.13), korgar = [new THREE.InstancedMesh(korg, malat, KORGAR), new THREE.InstancedMesh(korg, kontur(0.05), KORGAR)];
+  korgar[1].instanceMatrix = korgar[0].instanceMatrix;
+  korgar.forEach((m) => (m.frustumCulled = false));
+  g.add(...korgar);
   g.add(ubat);
   // Fåren hoppar till när bilen tutar förbi.
   const F = 5, art = far(), form = medKant([art.kropp, pa(art.huvud!, ...art.nacke!)]), flock = [new THREE.InstancedMesh(form, malat, F), new THREE.InstancedMesh(form, kontur(0.04), F)];
@@ -299,8 +309,17 @@ export function landet(): Landet {
     rita(t, x) {
       for (const p of platser) p.q.visible = abs(p.x - x) < p.halv + 21;
       hav.visible = ubat.visible = abs(PLATS.hav - x) < 48;
-      ubat.position.set(PLATS.hav - 1.5, -0.55 + 0.14 * sin(t * 1.7), -17.5);
-      ubat.rotation.set(0.04 * sin(t * 1.3), 0.12, 0.05 * sin(t * 1.5 + 1));
+      ubat.position.set(PLATS.hav - 1.5, -0.2 + 0.14 * sin(t * 1.7), -16.5);
+      ubat.rotation.set(0.05 * sin(t * 1.5 + 1), -0.95, 0.04 * sin(t * 1.3));
+      const uppe = abs(PLATS.fjall - x) < 58;
+      korgar.forEach((m) => (m.visible = uppe));
+      if (uppe) {
+        for (let i = 0; i < KORGAR; i++) {
+          const f = (i + t * 0.16) / KORGAR % 1, [px, py, pz] = langsLinan(f);
+          o.position.set(px, py, pz); o.rotation.set(0.05 * sin(t * 1.4 + i * 2), LINVINKEL, 0.05 * sin(t * 1.7 + i)); o.scale.setScalar(1.05); o.updateMatrix(); korgar[0].setMatrixAt(i, o.matrix);
+        }
+        korgar[0].instanceMatrix.needsUpdate = true;
+      }
       const syns = abs(PLATS.aker - x) < 44;
       flock.forEach((m) => (m.visible = syns));
       if (syns) for (let i = 0; i < F; i++) {

@@ -7,7 +7,7 @@ import { bilen, type Bilen } from './bil';
 import type { Familjen } from './familjen';
 import type { Hemlamning } from './hemlamning';
 import { P } from './form';
-import { HEMDORR, landet, markhojd, PLATS, PUFFAR, RUTAN, type Landet } from './platserna';
+import { FABRIKSPIPA, HEMDORR, landet, markhojd, PLATS, PUFFAR, RUTAN, type Landet } from './platserna';
 import { Dis, MORGONLJUS } from './overgang';
 import { himlen } from './utsikt';
 
@@ -158,10 +158,9 @@ export class Hemresan {
     land.rita(t, x - 3);
     // Damm bakom hjulen, och rök ur skorstenarna: rosa ur fabriken och vit ur stugan och huset.
     for (let i = 0; i < 16; i++) { const eget = (i * 0.618) % 1, u = (t * (1.3 + eget * 0.9) + eget * 7) % 1, s = i % 2 ? 1 : -1; land.puff(i, x + 3.7 + u * (3.5 + eget * 4) * f, 0.15 + u * (0.5 + eget * 1.1), s * 1.6 + 1.1 * sin(i * 2.4) * u, (0.2 + 0.42 * eget) * f * sin(min(1, u * 3) * P * 0.5) * (1 - u * u)); }
-    const PIPOR: P3[] = [[PLATS.fabrik - 6.5, 21.6, -21.6], [PLATS.fabrik - 3.2, 25, -22], [PLATS.fabrik + 0.1, 19.4, -21.4]];
     const hemma = abs(PLATS.hemma - x) < 60, stuga = abs(PLATS.fjall - x) < 45;
     for (let i = 16; i < PUFFAR; i++) {
-      const n = i - 16, u = (t * 0.28 + n * 0.137) % 1, fab = abs(PLATS.fabrik - x) < 46, [px, py, pz] = fab ? PIPOR[n % 3] : stuga ? [PLATS.fjall, 13.4, -17.6] : [HEMDORR[0] + 5.2, 13.6, HEMDORR[2] - 5.6];
+      const n = i - 16, u = (t * 0.28 + n * 0.137) % 1, fab = abs(PLATS.fabrik - x) < 46, [px, py, pz] = fab ? FABRIKSPIPA : stuga ? [PLATS.fjall, 13.4, -17.6] : [HEMDORR[0] + 5.2, 13.6, HEMDORR[2] - 5.6];
       land.puff(i, px + u * 4.4 + sin(u * 6 + n) * 0.4, py + markhojd(px, pz) * (fab ? 1 : 0) + u * 7, pz, fab || ((hemma || stuga) && n % 3 === 0) ? (0.45 + u * 1.5) * mjuk(u, 0, 0.1) * (1 - mjuk(u, 0.7, 1)) : 0);
     }
     if (land.puffar.instanceColor === null) for (let i = 0; i < PUFFAR; i++) land.puffar.setColorAt(i, new THREE.Color(i < 16 ? '#f3dfbb' : '#ffd9e6'));
