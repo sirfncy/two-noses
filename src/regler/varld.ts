@@ -838,13 +838,18 @@ export class Varld {
       if (this.vilse[i] >= INST.bubbla.hamtar && this.hamtaTill(h, i)) this.vilse[i] = 0;
     });
   }
-  /** En bubbla hämtar hunden till vännen. Bara om vännen är på fast mark, en bit bort. */
+  /** En bubbla hämtar hunden till vännen, en bit bort. Är vännen inte på fast mark bärs den tillbaka till land i stället. */
   private hamtaTill(h: HundLage, i: number): boolean {
-    const van = this.hundar[i ? 0 : 1], [x, y, z] = this.inre[i ? 0 : 1].trygg;
-    if (h.ombord || van.ombord || h.bubbla || van.bubbla || Math.hypot(x - h.x, z - h.z) < 3 || Math.hypot(x - van.x, z - van.z) > 3) return false;
-    // Bredvid vännen, inåt mitten av banan. Är det något där blir det på samma ställe som vännen.
-    const bredvid = x - (Math.sign(x) || 1) * 1.4;
-    this.inre[i].trygg = [this.fastMark(bredvid, z) && this.fritt(i, bredvid, y, z) ? bredvid : x, y, z];
+    const van = this.hundar[i ? 0 : 1], [x, y, z] = this.inre[i ? 0 : 1].trygg, [ex, , ez] = this.inre[i].trygg;
+    if (h.ombord || van.ombord || h.bubbla || van.bubbla) return false;
+    if (Math.hypot(x - van.x, z - van.z) > 3) {
+      if (Math.hypot(ex - h.x, ez - h.z) < 2) return false;
+    } else {
+      if (Math.hypot(x - h.x, z - h.z) < 3) return false;
+      // Bredvid vännen, inåt mitten av banan. Är det något där blir det på samma ställe som vännen.
+      const bredvid = x - (Math.sign(x) || 1) * 1.4;
+      this.inre[i].trygg = [this.fastMark(bredvid, z) && this.fritt(i, bredvid, y, z) ? bredvid : x, y, z];
+    }
     this.hamtas[i] = true;
     this.hand('bubbla', h.x, h.y + 0.4, h.z, i);
     this.bubblan(h, i);
