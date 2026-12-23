@@ -121,7 +121,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Bilden börjar i `src/spelskarm/havsvy.ts`. Allt under vattnet går genom `ihav()` i `havsfarg.ts`, som ger ljusnätet från ytan.
 - Ljuden ligger i `havsljud.ts`: `HAVSLATER` säger vilka inspelningar som hör till varje händelse, med toner i C-dur ovanpå, som musiken. `Havsbrus` sköter bakgrunden, som byts när ubåten bryter ytan. Tassarna är tysta när hunden simmar (`tass` i `havsvy.ts`).
 - Runt varje skål är det luft på riktigt (`INST.hav.luft`). Där faller hunden ner till skålen, glaset i hjälmen lyfter av sig självt och hänger i slangen (`glaset` i `slangvy.ts`), och det sätter sig på plats när hunden simmar ut.
-- Det som är mellan kameran och hundarna eller nära kameran blir genomskinligt (`fonster` i `havsfarg.ts`): kortet släcker en del av bildens fyra prov per bildpunkt. Konturen är alltid helt borta innan ytan börjar blekna. Ställ därför aldrig en egen kamera närmare än 7 m.
+- Det som står framför hundarna på banan eller nära kameran blir genomskinligt (`fonster` i `havsfarg.ts`): kortet släcker en del av bildens fyra prov per bildpunkt. Linjen smalnar av och är alltid helt borta innan ytan börjar blekna, och varje sten i reven bleknar i ett stycke. Ställ därför aldrig en egen kamera närmare än 7 m.
 - Ubåten ritas i `ubat.ts`, som andra scener kan använda. Färden i bild är `fard.ts`, och då syns vraket i genomskärning.
 - Godis och guldben med `egen` delas ut av kapitlets regler, och `vy.egenplats` säger var de syns.
 - Scenen dit är `dyket.ts`, med bryggan och skogskanten i `gryning.ts`. Den spelas i kapitlets egen värld, ovanför ytan (`YTAN`). `tester/dyket.test.ts` mäter att inget skär i något annat.
