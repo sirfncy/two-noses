@@ -50,12 +50,15 @@ export function bron(m: Man) {
   m.efter.push(({ hundar }, t, dt) => {
     const k = r.v.hundar[r.kada], langt = min(abs(k.z - nara), abs(k.z - bort));
     const { lage } = b, flyger = lage === 'flyger';
-    band.visible = lage !== 'tom' && langt < 52;
+    // Får de göra om det bleknar det gamla bandet bort.
+    if (lage === 'tom') u.tat.value = tat = mot(tat, 0, dt, 6);
+    band.visible = (lage !== 'tom' || tat > 0.03) && langt < 52;
     tass.visible = tass.visible && lage === 'tom';
     har.rita(t, dt, { visa: lage === 'tom' && !vy.film && k.z < nara + 13 && k.z > nara - 1, nara: hypot(k.x - tx, k.z - tz) < 1.5, haller: b.beredd });
     dar.rita(t, dt, { visa: lage === 'slak', nara: hypot(k.x - x, k.z - bort) < INST.forma.radie, haller: b.haller });
     ogla.visible = sken.visible = band.visible;
-    if (!band.visible) return void ringar.klart();
+    ogla.scale.setScalar(lage === 'tom' ? tat : 1);
+    if (!band.visible || lage === 'tom') return void ringar.klart();
     tid = flyger ? tid + dt : 0;
     // Under flykten sitter bandet fast i svansen. Sedan hänger det i öglan på andra sidan.
     const mjukt = 1 - exp(-dt * 13);

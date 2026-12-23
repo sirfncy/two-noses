@@ -75,7 +75,9 @@ export class Skallbro {
     return true;
   }
   steg() {
-    const mal = this.lage === 'klar' || (this.lage === 'slak' && this.haller) ? 1 : 0, liten = this.r.v.hundar[this.r.echo];
+    const mal = this.lage === 'klar' || (this.lage === 'slak' && this.haller) ? 1 : 0, liten = this.r.v.hundar[this.r.echo], kada = this.r.v.hundar[this.r.kada];
+    // Har han hamnat på den nära sidan igen, till exempel i en bubbla, får de göra om det.
+    if (this.lage === 'slak' && kada.paMarken && kada.z > (this.d.z[0] + this.d.z[1]) / 2 && liten.z > this.d.z[1]) (this.lage = 'tom'), (this.spand = 0), this.kropp.form.setEnabled(false);
     if (this.lage === 'slak' || this.lage === 'klar') this.spand += klam(mal - this.spand, -2.4 * DT, 4 * DT);
     const bar = this.spand > 0.6;
     if (this.kropp.form.isEnabled() !== bar) {

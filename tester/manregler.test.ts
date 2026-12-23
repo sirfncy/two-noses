@@ -640,3 +640,39 @@ test('Echo trampar inte fram och tillbaka bakom Kåda vid bron, utan skäller', 
     expect({ dator, z, snabbt: spelaTill(v, 'bron', 40, dator) < 15 }).toEqual({ dator, z, snabbt: true });
   }
 });
+test('den som redan är över den sista kratern väntar där på spelaren, i stället för att hoppa ner igen', async () => {
+  for (const dator of [0, 1] as const) for (const z of [-419, -411]) {
+    const v = await borja('stenarna', 3), ai = new Kompis(), h = v.hundar[dator];
+    stall(v, dator ? 0 : 1, -3, z);
+    stall(v, dator, 1, -446);
+    let lagst = 0, langst = 0;
+    kor(v, 15, (w) => (dator ? STILLA : ai.las(w, 0)), (w) => (dator ? ai.las(w, 1) : STILLA), () => { lagst = Math.min(lagst, h.y); langst = Math.max(langst, Math.abs(h.z + 446)); });
+    expect({ dator, z, still: lagst > -0.1 && langst < 2 }).toEqual({ dator, z, still: true });
+    // Den tittar på vännen.
+    expect(Math.cos(h.vinkel - Math.atan2(v.hundar[dator ? 0 : 1].x - h.x, v.hundar[dator ? 0 : 1].z - h.z))).toBeGreaterThan(0.8);
+  }
+});
+test('hamnar Kåda på den nära sidan av bron igen får de göra om den', async () => {
+  for (const dator of PAR) {
+    const v = await borja('bron', 1), k = [new Kompis(true), new Kompis(true)];
+    kor(v, 30, (w) => k[0].las(w, 0), (w) => k[1].las(w, 1), () => R(v).bro.lage === 'slak');
+    expect(R(v).bro.lage).toBe('slak');
+    stall(v, 1, 2, -114);
+    kor(v, 0.2);
+    expect(R(v).bro.lage).toBe('tom');
+    expect({ dator, klar: spelaTill(v, 'bron', 40, dator) < 25 }).toEqual({ dator, klar: true });
+  }
+});
+test('den som ramlar direkt efter en åktur bärs upp på samma sida som vännen', async () => {
+  for (const [id, till, skal] of [['svansen', 'svansen', 0], ['planeten', 'planeten', 1], ['tefatet', 'tefatet', 2], ['stjarnan', 'farden', 2]] as const) for (const i of [0, 1] as const) {
+    const v = await borja(id, skal), van = v.hundar[i ? 0 : 1], h = v.hundar[i];
+    if (id === 'stjarnan') stall(v, 0, -1.5, -281), stall(v, 1, 1.5, -281);
+    expect(spelaTill(v, till, 90)).toBeLessThan(90);
+    kor(v, 0.05);
+    v.auto[0] = v.auto[1] = false;
+    const bak = () => ({ ...STILLA, z: 1 });
+    let foll = false;
+    kor(v, 9, i ? undefined : () => (foll ? STILLA : bak()), i ? () => (foll ? STILLA : bak()) : undefined, () => { foll ||= h.y < -1; return foll && h.paMarken; });
+    expect({ id, i, foll, nara: Math.hypot(h.x - van.x, h.z - van.z) < 12 }).toEqual({ id, i, foll: true, nara: true });
+  }
+});
