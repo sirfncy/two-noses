@@ -38,7 +38,7 @@ export function bevattning(vy: Varldsvy, q: MaskinLage) {
   // Vallarna reser sig bakom plogen, och rännan sjunker ner. Det som inte är grävt ligger gömt under marken.
   const jord = new THREE.Mesh(rannan(vid, SLUT, strandz), malatMaterial('fara', 'float penna=n3(vec3(vBit*.9,vQ.y*9.,3.))*.6+n3(vec3(vBit*4.,vQ.y*22.,1.))*.4;diffuseColor.rgb*=.76+.46*penna;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.36,.17),smoothstep(.62,.7,penna)*smoothstep(.12,.2,vQ.y)*.55);', {
     huvud: 'varying float vBit;\n', uniformer: { fram: kanal.fram, kslut: kanal.slut },
-    horn: horn('float grav=smoothstep(0.,1.2,fram-bit),halt=oppen(bit);grav=grav*(2.-grav);transformed.y=position.y>.03?mix(-.4,position.y,grav):position.y>0.?mix(-.06,position.y,step(.03,halt)):position.y*halt-.012;'),
+    horn: horn('float ut=bit+spets(kanalbredd(bit),bit),grav=smoothstep(0.,1.2,fram-ut),halt=oppen(bit);grav=grav*(2.-grav);transformed.y=position.y>.03?position.y*grav-.13*(1.-grav):position.y>0.?mix(-.06,position.y,step(.02,oppen(ut))):position.y*halt-.012;'),
   }));
   jord.receiveShadow = true;
 

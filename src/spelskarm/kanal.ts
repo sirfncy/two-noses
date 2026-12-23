@@ -31,11 +31,14 @@ export const kanalbredd = (s: number) => HALV + DAMM * (1 - mjuk(0.4, 1.8, s)) +
 const lut = (s: number) => mjuk(kanal.slut.value - 3.4, kanal.slut.value - 1, s);
 export const kanalyta = (s: number) => YTA + (DIKE.fullt - 0.02 - YTA) * lut(s);
 export const kanalbotten = (s: number) => BOTTEN - 0.5 * lut(s);
+/** Kanalen slutar i en rundad spets: ju längre ut åt sidan, desto tidigare tar den slut. Rundast är den innan plogen har kommit i gång. */
+const spets = (r: number, s: number) => (0.75 - 0.35 * mjuk(2.4, 4, kanal.fram.value)) * (r / kanalbredd(s)) ** 2;
 /** Hur öppen kanalen är på ett ställe, från 0 till 1. Dammen vid röret finns från början. */
 const oppen = (s: number) => Math.max(mjuk(0, 1.2, kanal.fram.value - s), 1 - mjuk(0.5, 1.2, s));
 export const OPPEN = `uniform float fram,kslut;
 float oppen(float s){return max(smoothstep(0.,1.2,fram-s),1.-smoothstep(.5,1.2,s));}
 float kanalbredd(float s){float v=clamp((s-kslut)/${VIKEN.toFixed(2)}+1.,0.,1.);return ${HALV.toFixed(3)}+${DAMM.toFixed(3)}*(1.-smoothstep(.4,1.8,s))+${VIDGAS.toFixed(3)}*v*v;}
+float spets(float r,float s){float t=r/kanalbredd(s);return (.75-.35*smoothstep(2.4,4.,fram))*t*t;}
 `;
 /** Kartan i skuggspråket: avståndet till kanalens mitt, hur långt in på vägen det är och hur långt ut i diket. */
 export const KARTAN = `uniform sampler2D kanalkarta;uniform vec4 kanalruta;${OPPEN}
@@ -69,6 +72,12 @@ export function ritaKanal(vid: (s: number) => P2, strand: number, strandz: (x: n
       if (d < avst[p]) (avst[p] = d), (langs[p] = s);
     }
   }
+  // Stegen längs vägen är sex centimeter. Lägg till biten emellan, annars blir spetsen hackig.
+  for (let p = 0; p < avst.length; p++) {
+    if (avst[p] > RUNT || !langs[p]) continue;
+    const s = langs[p], [x, z] = vid(s), [ax, az] = vid(s - 0.05), [bx, bz] = vid(s + 0.05), l = Math.hypot(bx - ax, bz - az) || 1;
+    langs[p] = s + klam(((x0 + ((p % bred) + 0.5) / TAT - x) * (bx - ax) + (z0 + (Math.floor(p / bred) + 0.5) / TAT - z) * (bz - az)) / l, -0.05, 0.05);
+  }
   const d = new Uint16Array(bred * hog * 4), h = THREE.DataUtils.toHalfFloat;
   for (let p = 0; p < avst.length; p++) d.set([h(avst[p]), h(langs[p]), h(klam(strandz(x0 + ((p % bred) + 0.5) / TAT) - (z0 + (Math.floor(p / bred) + 0.5) / TAT), -9, 9)), 0], p * 4);
   const t = new THREE.DataTexture(d, bred, hog, THREE.RGBAFormat, THREE.HalfFloatType);
@@ -83,7 +92,7 @@ export function kanaldjup(x: number, z: number): { djup: number; s: number } {
   const { x: x0, y: z0 } = kanal.ruta.value, i = Math.floor((x - x0) * TAT), k = Math.floor((z - z0) * TAT);
   if (i < 0 || k < 0 || i >= bred || k >= hog) return { djup: 0, s: 0 };
   const p = k * bred + i, s = langs[p], b = kanalbredd(s);
-  return { djup: -kanalbotten(s) * oppen(s) * (1 - mjuk(b - 0.35, b + 0.12, avst[p])), s };
+  return { djup: -kanalbotten(s) * oppen(s + spets(avst[p], s)) * (1 - mjuk(b - 0.35, b + 0.12, avst[p])), s };
 }
 /** Marken släpps när banan byts, så att nästa värld inte får ett hål i sig. */
 export const glomKanal = () => (kanal.ruta.value.set(1e6, 1e6, 1, 1), (bred = hog = 0));

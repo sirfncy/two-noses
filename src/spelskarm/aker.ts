@@ -83,9 +83,11 @@ m=mix(m,${glsl('#8f6533')},kantlinje*(.5+.35*drag)*(1.-land*.5));
 float brant=1.-smoothstep(.45,.8,abs(normalize(cross(dFdx(vQ),dFdy(vQ))).y));
 m=mix(m,mix(mix(${glsl('#86a441')},${glsl('#a9bb58')},stor),${glsl('#d9c194')},1.-smoothstep(-.5,.3,abs(d)-vg.z)),brant*.9);
 // Kanalen: marken öppnar sig där det är grävt, och jorden runt den är mörk och uppvänd.
-vec3 ka=kanalen(vQ.xz);float kb=kanalbredd(ka.g);
-if(ka.r<kb&&oppen(ka.g)>.02)discard;
+vec3 ka=kanalen(vQ.xz);float kb=kanalbredd(ka.g),ks=ka.g+spets(ka.r,ka.g);
+if(ka.r<kb&&oppen(ks)>.02)discard;
 m=mix(m,mix(${glsl('#7a4c2b')},${glsl('#9a6a40')},drag),(1.-smoothstep(kb+.35,kb+.95,ka.r+(drag-.5)*.5+smoothstep(-3.,-.6,ka.g-kslut)*.9))*smoothstep(0.,1.2,fram-ka.g)*.85);
+// Spetsen har samma mörka linje som kanalens sidor.
+if(ka.r<kb+.05&&oppen(ks)<.02&&oppen(ks-.09)>.02)m=${glsl('#3a2115')};
 diffuseColor.rgb=m;
 float moln=smoothstep(.46,.66,n3(vec3(vQ.x*.06+tid*.03,8.,vQ.z*.06+tid*.018))*.8+n3(vec3(vQ.x*.21+tid*.03,3.,vQ.z*.21))*.2);
 diffuseColor.rgb*=mix(vec3(1.06,1.04,.98),vec3(.88,.87,.92),moln);`, { huvud: `uniform sampler2D vagbild;${KARTAN}`, uniformer: { vagbild: vagbilden, ...kanalkarta } });
