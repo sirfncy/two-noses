@@ -67,7 +67,7 @@ const rymd: Rymddata = {
     { id: 'svansen2', lykta: 'lyktan', extra: true, stopp: [[4.4, KLIPPAN.topp, -50.6], [KULLAR[0][0], KULLAR[0][1], KULLAR[0][2]], [KULLAR[1][0], KULLAR[1][1], KULLAR[1][2]]], hojd: [1.5, 2.6] },
   ],
   bro: { id: 'bron', x: 0, z: [-123, -136.5], b: 1.9 },
-  planet: { id: 'planeten', lykta: 'lyktan2', ...PLANET, pa: [[-1.9, -156.2], [1.9, -156.2]], av: [[-1.5, 0, -225], [1.5, 0, -225]], tappar: [-0.52, 0.36, 0], lampa: 1.06, start: [-0.2, Math.PI], knappar: [-1.08, Math.PI + 1] },
+  planet: { id: 'planeten', lykta: 'lyktan2', ...PLANET, pa: [[-1.9, -156.2], [3.3, -156.2]], av: [[-4.3, 0, -225], [4.4, 0, -225]], tappar: [-0.52, 0.36, 0], lampa: 1.06, start: [-0.2, Math.PI], knappar: [-1.08, Math.PI + 1] },
   tefat: { id: 'tefatet', x: 0, z: [-238.9, -261.1], pa: [[-1.9, -235.4], [1.9, -235.4]], av: [[-1.5, 0, -265.2], [1.5, 0, -265.2]], stenar: [[0, -249.6, 1.4]] },
   stjarna: {
     id: 'stjarnan', krater: KRATERN, plats: [0, 1.95, KRATERN.z - 2.5],

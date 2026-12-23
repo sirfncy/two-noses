@@ -136,6 +136,9 @@ type Lage = Omit<NonNullable<ReturnType<NonNullable<Kapitelvy['kamera']>>>, 'mer
 function utsikten(v: Varld): [vad: string, lage: Lage] {
   const r = v.egna as Rymd, { planet: p } = r;
   // På planeten syns den rakt från sidan, med båda hundarna i bild.
+  // Redan när de går fram till den ligger kameran rätt, så att hela hoppet syns.
+  const vid = v.hundar.every((h) => h.z < p.d.pa[0][1] + 5.5 && h.z > p.z);
+  if ((p.nr === 0 && p.kom >= 1 && (vid || p.sprang.some(Boolean) || p.pa.some(Boolean))) || (p.nr === 1 && p.resa < 0.25)) return ['hoppet', { x: 0.6, y: 1.2, z: p.d.z[0] + 0.6, bort: 5.6, hojd: 0.17, titt: 1.15 }];
   if (p.pa.some(Boolean) || p.sprang.some(Boolean)) return [p.pussel === 0 ? 'planet' : 'planet2', { x: p.x, y: p.pussel === 0 ? 1.5 : 2, z: p.z, bort: 5.4, hojd: 0.13, titt: p.pussel === 0 ? 0.3 : 0.8 }];
   const { stjarnan: q } = r, k = q.d.krater, [a, b] = v.hundar, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
   // Trillar någon ner i en krater lutar sig kameran fram och tittar efter den.
@@ -190,7 +193,9 @@ function rita(vy: Varldsvy, bild: Bilden, t: number, dt: number) {
   // Den som flyger med svansen i bandet av ljus sträcker ut benen, med rumpan före.
   bild.hundar.forEach((h, i) => {
     const l = m.r.v.hundar[i], hanger = l.ombord === 'stjarna';
-    h.hallning = l.ombord === m.r.bro.d.id ? { luft: true, vy: 2.4 } : hanger ? { luft: true, vy: 0.4 } : {};
+    const skutt = m.r.planet.sprang[i];
+    // Inför hoppet upp på planeten kryper den ihop.
+    h.hallning = l.ombord === m.r.bro.d.id ? { luft: true, vy: 2.4 } : hanger ? { luft: true, vy: 0.4 } : skutt?.del === 'sats' ? { ligger: 0.62 * sin(klam(skutt.t / INST.rymd.planet.skutt.sats) * Math.PI * 0.62), fart: 0 } : {};
     // Den som simmar i luften eller hänger under stjärnan trampar med tassarna.
     if (hanger || m.r.simmar[i as 0 | 1]) for (const { m: ben, fram, sida } of h.f.ben) ben.rotation.x = sin(t * (hanger ? 6.5 : 15) + (sida * fram > 0 ? 0 : Math.PI) + i) * (hanger ? 0.5 : 0.85) - fram * 0.25;
     // Öronen och svansen flyter efter. De lyfter sakta i luften och sjunker först en stund efter landningen.

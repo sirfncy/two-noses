@@ -221,6 +221,47 @@ test('på planeten pekar spaken åt det håll hunden går i bilden, även upp oc
   expect(v.hundar[1].y).toBeLessThan(e.planet.y);
   expect(spelaTill(v, 'planeten')).toBeLessThan(40);
 });
+test('hoppet upp på planeten och ner igen är en mjuk båge: aldrig ett ryck, aldrig genom planeten, och Kåda landar på sidan och springer runt kanten', async () => {
+  const v = await borja('planeten', 1), { planet: p } = R(v), forr = v.hundar.map((h) => ({ ...h })), sidan = [false, false], hopp = [0, 0];
+  v.hundar.forEach((_, i) => stall(v, i as 0 | 1, p.d.pa[i][0], p.d.pa[i][1]));
+  v.hundar.forEach((h, i) => (forr[i] = { ...h }));
+  const k = [new Kompis(true), new Kompis(true)];
+  let ryck = 0, vridning = 0, inne = 9, uppe = 0;
+  kor(v, 40, (w) => k[0].las(w, 0), (w) => k[1].las(w, 1), () => {
+    v.hundar.forEach((h, i) => {
+      const f = forr[i], iLuften = p.sprang[i]?.del === 'luft';
+      if (p.sprang[i] || p.loper[i] !== null) {
+        ryck = Math.max(ryck, Math.hypot(h.x - f.x, h.y - f.y, h.z - f.z));
+        if (h.lutar !== undefined && f.lutar !== undefined) vridning = Math.max(vridning, Math.abs(Math.atan2(Math.sin(h.lutar - f.lutar), Math.cos(h.lutar - f.lutar))));
+      }
+      if (iLuften) {
+        hopp[i]++;
+        // I höjd med planeten är tassarna och kroppen alltid utanför den.
+        const m = v.typer[i].kropp.hojd, ut = [0, 0.5, 1].map((q) => Math.hypot(h.x - Math.sin(h.lutar!) * m * q - p.x, h.y + Math.cos(h.lutar!) * m * q - p.y));
+        if (Math.abs(h.z - p.z) < 0.4) inne = Math.min(inne, ...ut);
+        if (i === 0) uppe = Math.max(uppe, h.y);
+      }
+      if (i === 1 && p.pa[1] && !p.sprang[1] && Math.abs(p.hund[1].v - 1.9) < 0.15) sidan[p.nr ? 1 : 0] = true;
+      forr[i] = { ...h };
+    });
+    return p.nr > 4;
+  });
+  expect(p.nr).toBe(5);
+  // Båda är i luften i över två sekunder, upp och ner sammanlagt.
+  for (const n of hopp) expect(n * INST.steg).toBeGreaterThan(2);
+  expect(ryck).toBeLessThan(0.25);
+  expect({ vridning: vridning < 0.09, utanfor: inne > I.planet.r - 0.02, over: uppe > p.d.y + I.planet.r + 0.4 }).toEqual({ vridning: true, utanfor: true, over: true });
+  expect(sidan).toEqual([true, true]);
+  // Nere på marken står de upp igen.
+  kor(v, 0.5);
+  for (const h of v.hundar) expect({ y: Math.round(h.y * 10) / 10, lutar: h.lutar }).toEqual({ y: 0, lutar: undefined });
+});
+test('stenen som skymde stjärnbarnet glider undan när det har vaknat, så att den inte skymmer planeten', async () => {
+  const v = await borja('lyktan2', 1), s = R(v).sten('vandaren');
+  spelaTill(v, 'lyktan2');
+  kor(v, 5);
+  expect(Math.hypot(s.x - s.s.bort!.x, s.z - s.s.bort!.z)).toBeLessThan(0.3);
+});
 test('tefatet står still utan den ena, och glider hem om Kåda släpper', async () => {
   const v = await borja('tefatet', 2), t = R(v).tefat, [z0, z1] = t.d.z;
   const stig = (i: 0 | 1) => { stall(v, i, ...t.d.pa[i]); let n = 0; kor(v, 1.4, () => (i === 0 && !n++ ? tryck() : STILLA), () => (i === 1 && !n++ ? tryck() : STILLA)); };
