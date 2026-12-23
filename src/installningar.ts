@@ -30,6 +30,7 @@ export const INST = {
   slut: { rakna: [0.6, 2.8], matare: 3.3, klar: 8.6 }, // s på slutskärmen: godiset räknas, sedan kommer mätaren fram, och när den är full börjar nästa kapitel
   benEfter: [30, 60, 90], // ben som ger ett, två och tre guldben på slutskärmen
   guldben: 5, // så många ben är ett av de stora guldbenen värt
+  fullt: 100, // fler ben än så ger inget kapitel, hur mycket man än hittar
   tillbaka: { upp: 0.6, ner: 0.75, paus: 2 }, // s som hundarna svävar upp i var sin bubbla och ner vid skålen, och så länge efteråt som knappen vilar
   batTid: 6.5, // s som båten tar på sig över vattnet
   grodhopp: 0.6, // s mellan grodans hopp när någon har skällt på den
@@ -62,6 +63,8 @@ export const INST = {
     /** Lakritssnodden: halva bredden mellan stolparna, så långt den går att dra och hur många sekunder det tar, hur spänd den måste vara för att räcka över, och hur fort mattan rullas ut. */
     snodd: { bredd: 1.5, drag: 2.7, tid: 1.25, racker: 0.6, matta: 1.5 },
     deg: { skall: 0.26, sjunker: 0.18, stiger: 2.4 },
+    /** Grytan med godis: skuttet in över kanten, hur länge den lilla rotar runt, när den hittar benet och skuttet ut igen, i sekunder. */
+    gryta: { in: 0.62, rota: 1.25, ben: 0.72, ut: 0.7 },
     /** Degmaskinen: hur länge degen sitter kvar på stolpen, hur länge man håller för att den ska stelna, och hur ofta den hickar. */
     maskin: { kladd: 5.5, haller: 1.2, hicka: 4.4, flyger: 1.45, traff: 1.15, vit: 2.6, mullrar: 2, rapar: 3, regn: 2.9 },
   },

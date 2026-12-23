@@ -4,7 +4,7 @@ import { INST } from '../installningar';
 import { HUNDAR } from '../karaktarer';
 import { arRumskod, kontrollAdress, slumpkod } from '../natverk/rum';
 import { Vard, type Status as TelefonStatus } from '../natverk/vard';
-import { lostaFore, type Bana } from '../regler/bana';
+import { fullt, lostaFore, type Bana } from '../regler/bana';
 import { Kompis } from '../regler/kompis';
 import { Platser, type HundNr } from '../regler/platser';
 import { slaIhop, STILLA, type Styrning } from '../regler/styrning';
@@ -417,7 +417,7 @@ el('lamna').onclick = () => (fraga.close(), void tillStart(0.4));
 let skattVisad = '';
 /** Ben som är på väg genom luften till räknaren. De räknas när de är framme. */
 let iLuften = 0, raknat = 0;
-/** Ett stort guldben spricker upp i tio små. De flyger till räknaren, och siffran växer med ett för vart och ett som kommer fram. */
+/** Ett stort guldben spricker upp i flera små. De flyger till räknaren, och siffran växer med ett för vart och ett som kommer fram. */
 function benregn(x: number, y: number, z: number, antal: number) {
   if (lugnt.matches || antal < 2) return;
   const v = varld, [fx, fy] = vy.iBild(x, y + 0.8, z), m = el('skatt').getBoundingClientRect(), e = Math.min(innerHeight, innerWidth * 0.5625) / 100;
@@ -451,7 +451,7 @@ function visaSkatt() {
 function visaSlut() {
   const vidare = bana.nasta && bana.nasta.nr in RESOR ? 'Nästa kapitel...' : 'Till startsidan...';
   el('slut').innerHTML = `<div class="tra"><h2>${bana.nr} är klart!</h2>
-    <div class="tal"><span style="min-width:${String(varld.samlat).length}ch">0</span> <small>av ${bana.godis.length}</small></div>
+    <div class="tal"><span style="min-width:${String(varld.samlat).length}ch">0</span> <small>av ${fullt(bana)}</small></div>
     <div class="guld">${INST.benEfter.map(() => `<div class="tom">${benBild}</div>`).join('')}</div><div class="vidare"><div class="matare" role="progressbar" aria-label="${vidare}"><span>${vidare}</span><i>${vidare}</i></div></div></div>`;
   el('slut').hidden = false;
   vy.skylt = true;

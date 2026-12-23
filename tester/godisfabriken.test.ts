@@ -338,15 +338,35 @@ test('de tre guldbenen är inlåsta tills båda har gjort sitt', async () => {
     kor(v, 3, () => [STILLA, HALL]);
     expect([...v.ben]).toEqual([1]);
   }
-  // Locket: går inte att lyfta förrän maskinen har lugnat sig, och benet går bara att ta medan vännen håller.
-  for (const klar of [false, true]) {
-    const { v, f } = await vid(3, 'arm0', 'arm1', 'arm2', 'arm3', ...(klar ? ['rapen'] : [])), { x, z, topp } = f.locket.d;
+});
+test('grytan: den lilla kommer bara i när vännen håller upp locket, hittar benet och hoppar ut igen av sig själv, aldrig genom väggen', async () => {
+  for (const klar of [false, true]) for (const hur of ['knappen', 'hoppet'] as const) {
+    const { v, f } = await vid(3, 'arm0', 'arm1', 'arm2', 'arm3', ...(klar ? ['rapen'] : [])), { x, z, r, h: kant } = f.locket.d, [fx, fz] = f.locket.framfor, trycker = hur === 'knappen' ? SKALL : tryck({ hopp: 1, z: -1 });
     stall(v, K, x + 2.2, z + 1);
-    stall(v, E, x, z, topp * 2);
-    kor(v, 1.5);
+    stall(v, E, fx, fz);
+    // Locket är stängt: den studsar bara mot sidan.
+    kor(v, 2, (n) => [n % 40 ? STILLA : trycker, STILLA]);
     expect(v.ben.size).toBe(0);
-    kor(v, 1.5, () => [STILLA, HALL]);
-    expect({ klar, ben: v.ben.size }).toEqual({ klar, ben: +klar });
+    expect(Math.hypot(v.hundar[E].x - x, v.hundar[E].z - z)).toBeGreaterThan(r + 0.2);
+    stall(v, E, fx, fz);
+    let inne = 0, hogst = 0, genom = 0;
+    kor(v, 5, (n) => {
+      const h = v.hundar[E], d = Math.hypot(h.x - x, h.z - z);
+      inne += +(d < 0.1);
+      hogst = Math.max(hogst, h.y);
+      // I höjd med väggen får den aldrig vara mitt i den.
+      if (Math.abs(d - r) < 0.25 && h.y < kant) genom++;
+      // Vännen släpper mitt i. Locket ligger ändå kvar uppe tills den lilla är ute.
+      return [n % 40 ? STILLA : trycker, f.locket.vem === null ? HALL : STILLA];
+    });
+    expect({ klar, hur, ben: v.ben.size, inne: inne > 60, genom }).toEqual({ klar, hur, ben: +klar, inne: klar, genom: 0 });
+    if (!klar) continue;
+    expect(hogst).toBeGreaterThan(kant);
+    kor(v, 1);
+    const h = v.hundar[E];
+    expect({ vem: f.locket.vem, ombord: h.ombord, mark: h.paMarken, y: +h.y.toFixed(1), snurr: h.snurr }).toEqual({ vem: null, ombord: '', mark: true, y: 0, snurr: 0 });
+    expect(Math.hypot(h.x - x, h.z - z)).toBeGreaterThan(r + 1);
+    expect(f.locket.oppet).toBe(0);
   }
 });
 test('lastporten går upp ett ryck för varje skall medan vännen drar, och glider ner när den släpper', async () => {

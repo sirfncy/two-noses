@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { INST } from '../installningar';
 import { yta } from '../varldar/yta';
-import { bon, iBoet, JORD, SKAL, skalX, kant, kanter, lostaFore, type Bana, type Block, type Blomma, type Moment, type Morot, type Port, type Skal, type Tung } from './bana';
+import { bon, fullt, iBoet, JORD, SKAL, skalX, kant, kanter, lostaFore, sparatGodis, type Bana, type Block, type Blomma, type Moment, type Morot, type Port, type Skal, type Tung } from './bana';
 import { Fallet, Rullmark, type Lada, type Rundel } from './bumling';
 import { hoghorn, maskinhogar, type Hog } from './hogar';
 import { MaskinLage, PROPP, SLAG, type MaskinHandelse } from './maskiner';
@@ -75,6 +75,8 @@ export interface Sparat {
   godis: number[];
   ben: number[];
   klar: boolean;
+  /** Så många små ben låg i banan när det sparades. Saknas det var de hundra. */
+  antal?: number;
 }
 
 const { rorelse: R, steg: DT, forma: F } = INST;
@@ -261,7 +263,7 @@ export class Varld {
     this.morotForm = this.morotter.map((q) => rund(q.m.x, this.morottopp(q), q.m.z, q.m.r, q.m.topp, q.vuxen >= 1 || q.m.hur === 'grav'));
     if (bana.humla) Object.assign(this.humla, { x: bana.humla.x, y: bana.humla.y, z: bana.humla.z });
     this.avslojat = bana.godis.map(() => 0);
-    sparat?.godis.forEach((g) => g < bana.godis.length && this.godis.add(g));
+    if (sparat) sparatGodis(bana, sparat).forEach((g) => this.godis.add(g));
     sparat?.ben.forEach((g) => g < bana.ben.length && this.ben.add(g));
     // Ett ben som redan är taget har lämnat ett hål efter sig.
     this.jord = bana.godis.flatMap((g, n) => (g.jord ? [{ godis: n, x: g.x, z: g.z, tag: [0, 0], tid: 0, klar: this.godis.has(n) }] : []));
@@ -390,11 +392,11 @@ export class Varld {
   /** Godis och guldben sparas direkt. Pusslen sparas som de var vid den senaste vattenskålen. */
   sparning(): Sparat {
     const tal = (s: Set<number>) => [...s].sort((a, b) => a - b);
-    return { v: 2, bana: this.bana.id, skal: this.skal, losta: this.lostVidSkal, godis: tal(this.godis), ben: tal(this.ben), klar: this.klar };
+    return { v: 2, bana: this.bana.id, skal: this.skal, losta: this.lostVidSkal, godis: tal(this.godis), ben: tal(this.ben), klar: this.klar, antal: this.bana.godis.length };
   }
   /** Så många ben har de samlat ihop. Ett stort guldben är värt flera, men det blir aldrig fler än det finns i kapitlet. */
   get samlat() {
-    return Math.min(this.bana.godis.length, this.godis.size + this.ben.size * INST.guldben);
+    return Math.min(fullt(this.bana), this.godis.size + this.ben.size * INST.guldben);
   }
   /** Ligger godiset eller guldbenet framme, eller håller kapitlets egna regler inne det än så länge? */
   finns(vad: 'godis' | 'ben', nr: number) {

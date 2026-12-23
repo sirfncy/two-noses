@@ -1,7 +1,8 @@
+import { INST } from '../installningar';
 import type { Maskin, Rull } from './maskiner';
 import type { Egna } from './tillagg';
 import type { Vall } from './vallning';
-import type { Varld } from './varld';
+import type { Sparat, Varld } from './varld';
 
 /** En värld är bara data. Reglerna, grafiken, hjälpen och kompisen läser samma beskrivning. Spelet går mot -z. */
 export interface Block {
@@ -231,6 +232,19 @@ export const tomBana = (o: Partial<Bana> & Pick<Bana, 'id' | 'namn' | 'nr' | 'br
 });
 
 /** Allt som måste vara löst för att stå vid en viss vattenskål. Används av menyn som hoppar mellan scener. */
+/** Så många ben är hela kapitlet värt: de små, och de stora som är värda flera var. */
+export const fullt = (b: Bana) => Math.min(INST.fullt, b.godis.length + b.ben.length * INST.guldben);
+/**
+ * Godiset i en sparning pekas ut med nummer. Har kapitlet fått en ny lista sedan det sparades pekar numren fel.
+ * Då får man igen lika stor del av godiset, och det är det första på vägen fram till skålen som räknas som taget.
+ */
+export function sparatGodis(b: Bana, s: Pick<Sparat, 'godis' | 'skal' | 'antal'>): number[] {
+  const antal = s.antal ?? 100;
+  if (antal === b.godis.length) return s.godis.filter((n) => n < antal);
+  const z = b.skalar[Math.min(s.skal, b.skalar.length - 1)]?.z ?? -Infinity;
+  const vagen = b.godis.flatMap((g, n) => (g.jord || g.egen || g.z < z ? [] : [n])).sort((p, q) => b.godis[q].z - b.godis[p].z);
+  return vagen.slice(0, Math.round((s.godis.length * b.godis.length) / antal));
+}
 export function lostaFore(b: Bana, skal: number): string[] {
   const z = b.skalar[skal].z;
   return [

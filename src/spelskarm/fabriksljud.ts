@@ -123,6 +123,10 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr'>, fasta: numbe
   benut: () => ({ in: [['plopp', 0.9, 0, { fart: 0.7 }], ['glitter', 0.22, 0.14]], annars: () => brus(0.2, 1500, 0.4), ton: () => (sinus(180, 900, 0.14, 0.34), ackord([784, 988, 1319], 0.12)) }),
   krok: () => ({ in: [['spak', 0.3, 0, { langd: 0.5 }]], annars: () => brus(0.05, 1900, 0.35), ton: () => (tonen(230, 160, 0.5, { styrka: 0.14 }), tonen(180, 235, 0.3, { styrka: 0.08, om: 0.4 })) }),
   lock: () => ({ in: [['skal-duns', 0.34, 0, { fart: 1.3 }]], annars: () => brus(0.05, 3100, 0.5), ton: () => (kling(410, 0, 0.18), kling(610, 0.04, 0.1)) }),
+  // Grytan med godis: ett skutt över kanten, tassar som gräver bland karamellerna, och ett skutt ut igen.
+  grytan: () => ({ in: [['svep', 0.3, 0, { fart: 1.1 }]], annars: () => brus(0.12, 1700, 0.2), ton: () => sinus(300, 620, 0.2, 0.18) }),
+  rotar: () => ({ in: [['grus', 0.4, 0, { fart: 1.35 }], ...rad('klick', 0.2, [0.08, 0.2, 0.31, 0.45, 0.6], (i) => 1.2 + (i % 3) * 0.2), ['skaka', 0.3, 0.1]], annars: () => [0, 0.08, 0.17, 0.27, 0.36, 0.47, 0.58].forEach((om, i) => brus(0.05, 2600 + (i % 3) * 900, 0.3, om)), ton: () => [0, 0.14, 0.29, 0.45].forEach((om, i) => kling(skala(i + 2, 784), om, 0.05)) }),
+  urgrytan: () => ({ in: [['studs', 0.36, 0, { fart: 1.15 }], ['svep', 0.26, 0.05]], annars: () => plopp(0.8, 0, 0.2), ton: () => sinus(260, 880, 0.3, 0.2) }),
   ton: (h) => ({ in: [['klick', 0.2]], ton: () => { const q = [262, 294, 330, 392, 440, 523, 587][(h.nr ?? 0) % 7]; for (const [k, s] of [[1, 0.12], [2, 0.07], [3, 0.035]]) tonen(q * k, q * k, 0.75, { typ: k === 1 ? 'triangle' : 'sine', styrka: s * 1.6 }); } }),
   bubbla: () => ({ in: [['plopp', 1, 0, { fart: 0.75 }], ['klafs', 0.5, 0.05]], annars: () => (brus(0.05, 3600, 0.9), klafs(0.8, 0.05)), ton: () => sinus(520, 90, 0.18, 0.42) }),
   snoluft: () => ({ in: [['svep', 0.26, 0, { fart: 0.45 }], ['svep', 0.22, 0.6, { fart: 0.4 }], ['is-klirr', 0.26, 0.8]], ton: () => (brus(2.6, 620, 0.5), brus(1.8, 1500, 0.22, 0.5), sinus(420, 640, 1.2, 0.03, 0.2), ackord([1047, 1319, 1568, 2093], 0.6, 0.2, 0.08)) }),
@@ -154,7 +158,7 @@ const MOLN: Partial<Record<string, readonly [farg: string, antal: number, kraft:
   press: ['#ffe3ea', 22, 5], iporten: ['#ffd257', 16, 5], boing: ['#ffffff', 6, 3], portner: ['#ffd257', 26, 6], kloslapp: ['#ffffff', 6, 2.5], gradde: ['#fffaf0', 14, 4], kranframme: ['#ffd257', 10, 4],
   kexskutt: ['#e2aa66', 7, 2.6], kexstannar: ['#e2aa66', 16, 4], kexframme: ['#e2aa66', 24, 5], kexisar: ['#e2aa66', 18, 4.5], strike: ['#ffffff', 20, 6], mjukduns: ['#ffffff', 5, 2], flottplask: ['#8a5537', 22, 6], krasch: ['#e2aa66', 30, 7],
   sked: ['#ffffff', 6, 2.5], snodd: ['#ffd9e2', 14, 6], mattan: ['#ffd257', 14, 4], degpuff: ['#fff0cf', 10, 3], degplask: ['#fff0cf', 9, 3.4], traff: ['#fff6dd', 18, 5], skakar: ['#fff6dd', 20, 6], miss: ['#fff0cf', 16, 5], splat: ['#fff0cf', 18, 5], snord: ['#fff0cf', 14, 4],
-  lossnar: ['#fff0cf', 8, 3], fast: ['#ffd257', 22, 6], redo: ['#ffd257', 26, 7], super: ['#fff2b8', 20, 6], benut: ['#ffd257', 14, 5], bubbla: ['#ff8fb4', 26, 7], snoluft: ['#ffffff', 26, 6], lock: ['#ffd257', 8, 3],
+  lossnar: ['#fff0cf', 8, 3], fast: ['#ffd257', 22, 6], redo: ['#ffd257', 26, 7], super: ['#fff2b8', 20, 6], benut: ['#ffd257', 14, 5], bubbla: ['#ff8fb4', 26, 7], rotar: ['#ffd257', 12, 4], urgrytan: ['#ff8fab', 12, 4], snoluft: ['#ffffff', 26, 6], lock: ['#ffd257', 8, 3],
 };
 /** Så mycket skakar kameran. */
 const STOT: Partial<Record<string, number>> = { press: 0.8, krasch: 1.2, super: 0.45, miss: 0.7, splat: 0.4, hick: 0.3, rap: 1.6, redo: 0.4, kexframme: 0.5, strike: 0.35 };

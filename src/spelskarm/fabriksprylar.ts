@@ -4,6 +4,7 @@ import type { Bana, Hyss } from '../regler/bana';
 import type { Fabriken } from '../regler/fabriken';
 import { benform, boll, cyl, farga, ihop, pa, ring, ror, sak, slump, svarv, utanSkugga } from './former';
 import { gele, glaset, glasklot, grupp, karamell, klam, kragror, mjuk, P, polkapinne, polkaror, Skara, skumform, synsVid, TON, v3, virvel, type G, type P3 } from './fabriksform';
+import { hoppain } from './fabriksband';
 import { VEMFARG } from './ringar';
 import { Slang } from './slang';
 import type { Pensel, Varldsvy } from './varldsvy';
@@ -116,25 +117,49 @@ function krokvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
 }
 
 // ---------- Grytan vid degmaskinen ----------
+/** En gryta full med godis. När den stora lyfter på locket hoppar den lilla i, rotar runt med svansen i vädret och hoppar ut igen med benet. */
 function lockvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
-  const L = f.locket, { x, z, r, topp } = L.d, H = topp * 2;
-  pensel.stort(z, pa(svarv([[0, 0.24], [r * 0.7, 0.24], [r * 0.98, 0.5], [r * 1.02, 0.95], [r * 0.97, H - 0.18], [r * 1.05, H - 0.1], [r * 1.05, H + 0.02], [r * 0.9, H + 0.02], [r * 0.86, H - 0.24], [0, H - 0.5]], (px, y, pz) => (Math.hypot(px, pz) < r * 0.9 && y > 1 && y < H - 0.05 ? '#6b2438' : y > H - 0.14 ? TON.gradde : y > 0.86 && y < 1.12 ? '#ff7f8e' : TON.rod), 30), x, 0, z),
-    ...[0.5, 2.6, 4.7].map((a) => pa(boll(0.2, TON.gradde, 12), x + Math.sin(a) * r * 0.74, 0.16, z + Math.cos(a) * r * 0.74)), ...[-1, 1].map((s) => pa(ring(0.24, 0.09, TON.gradde), x + s * (r * 1.02 + 0.12), 1.25, z)),
-    // Röret från maskinen, som håller grytan varm.
-    kragror([[x - 0.3, 0.7, z - r * 0.9], [x - 0.6, 0.75, z - r - 0.9], [x - 0.9, 0.7, z - r - 2.4], [x - 0.9, 0.5, z - r - 3.2]], 0.24, '#7fd257', '#5aa83c', { var_: 1.1, sidor: 10 }));
-  const g = vy.lagg(new THREE.Group(), x, H, z), lock = sak(ihop([svarv([[0, -0.04], [r * 0.95, -0.04], [r * 1.04, 0.04], [r * 1, 0.12], [r * 0.8, 0.34], [r * 0.4, 0.52], [0, 0.56]], (px, y, pz) => (y < 0.1 ? TON.gradde : Math.hypot(px, pz) < r * 0.45 ? '#ff7f8e' : TON.rod), 30), pa(cyl(0.12, 0.17, 0.2, GUL, 12), 0, 0.62, 0), pa(boll(0.24, GUL, 14), 0, 0.84, 0), pa(boll(0.09, '#ffe2a0', 8), -0.08, 0.94, 0.14)]), 0.045), V = new THREE.Vector3();
+  const L = f.locket, { x, z, r, h: H, godis } = L.d, FARGER = ['#ff8fab', '#ffd257', '#7fd257', '#6fc7dd', '#b48cf2', '#fff6e6'];
+  // Röret från maskinen, som håller grytan varm.
+  pensel.stort(z, kragror([[x - 0.3, 0.7, z - r * 0.9], [x - 0.6, 0.75, z - r - 0.9], [x - 0.9, 0.7, z - r - 2.4], [x - 0.9, 0.5, z - r - 3.2]], 0.24, '#7fd257', '#5aa83c', { var_: 1.1, sidor: 10 }));
+  const gryta = sak(ihop([
+    svarv([[0, 0.24], [r * 0.7, 0.24], [r * 0.98, 0.5], [r * 1.02, 0.95], [r * 0.97, H - 0.18], [r * 1.05, H - 0.1], [r * 1.05, H + 0.02], [r * 0.9, H + 0.02], [r * 0.87, H - 0.2], [r * 0.86, godis - 0.12]], (px, y, pz) => (Math.hypot(px, pz) < r * 0.9 && y > 1 && y < H - 0.05 ? '#a8304a' : y > H - 0.14 ? TON.gradde : y > 0.86 && y < 1.12 ? '#ff7f8e' : TON.rod), 30),
+    // Godiset: en mjuk kulle av strössel med karameller och gelébitar ovanpå.
+    svarv([[r * 0.88, godis - 0.14], [r * 0.7, godis - 0.04], [r * 0.36, godis + 0.03], [0, godis + 0.05]], (px, _y, pz) => FARGER[Math.floor(slump(Math.round(px * 9), Math.round(pz * 9)) * 6)], 22),
+    ...Array.from({ length: 22 }, (_, i) => { const a = i * 2.4, q = r * 0.76 * Math.sqrt((i + 0.7) / 22), y = godis - 0.1 * (q / r) ** 2; return i % 3 ? pa(gele(0.13, 0.17, FARGER[i % 5], 9), Math.cos(a) * q, y - 0.03, Math.sin(a) * q, [slump(i, 1) - 0.5, a, slump(i, 2) - 0.5]) : pa(boll(0.11, FARGER[(i * 2) % 6], 9), Math.cos(a) * q, y + 0.05, Math.sin(a) * q); }),
+    ...[0.5, 2.6, 4.7].map((a) => pa(boll(0.2, TON.gradde, 12), Math.sin(a) * r * 0.74, 0.16, Math.cos(a) * r * 0.74)), ...[-1, 1].map((s) => pa(ring(0.24, 0.09, TON.gradde), s * (r * 1.02 + 0.12), 1.25, 0)),
+  ]), 0.05), stomme = vy.lagg(new THREE.Group(), x, 0, z);
+  const g = new THREE.Group(), lock = sak(ihop([svarv([[0, -0.04], [r * 0.95, -0.04], [r * 1.04, 0.04], [r * 1, 0.12], [r * 0.8, 0.34], [r * 0.4, 0.52], [0, 0.56]], (px, y, pz) => (y < 0.1 ? TON.gradde : Math.hypot(px, pz) < r * 0.45 ? '#ff7f8e' : TON.rod), 30), pa(cyl(0.12, 0.17, 0.2, GUL, 12), 0, 0.62, 0), pa(boll(0.24, GUL, 14), 0, 0.84, 0), pa(boll(0.09, '#ffe2a0', 8), -0.08, 0.94, 0.14)]), 0.045);
   // Locket fälls upp bakåt, runt kanten längst bort.
   lock.position.set(0, 0.04, r);
   g.add(lock);
-  g.position.z = z - r;
+  g.position.set(0, H, -r);
+  stomme.add(gryta, g);
   const krets = vy.ring(r + 0.75, 'klibb', 'hall', x, 0.05, z);
-  let skrammel = 0;
+  hoppain(vy, 'skall', 0, L.framfor[1], 'grytan', () => (L.vem === null && L.oppet > 0.6 && !vy.v.ben.has(L.d.ben) ? L.framfor : null), 6);
+  const V = new THREE.Vector3();
+  let skrammel = 0, sank = 0, tryck = 0, fart = 0, inne = false, nasta = 0;
   vy.grepp.set('lock', () => { lock.localToWorld(V.set(0, 0.84, 0)); return { p: V.toArray() as P3, r: 0.26, ut: 0.5 }; });
+  vy.egenplats = (vad, n) => (vad === 'ben' && n === L.d.ben && (L.oppet > 0.05 || vy.v.ben.has(n)) ? [x, godis - 0.7 * (1 - mjuk(L.oppet)) - sank, z] : null);
   vy.uppdatera.push((t, dt) => {
     if (!synsVid(vy, z)) return;
-    const lugn = f.maskin.lugn, klar = vy.v.ben.has(L.d.ben), nara = lugn && !klar && vy.lockar(x, z, 4, (k) => k.formaga === 'klibb');
+    const lugn = f.maskin.lugn, klar = vy.v.ben.has(L.d.ben), nara = lugn && !klar && vy.lockar(x, z, 4, (k) => k.formaga === 'klibb'), rotar = L.vem !== null && L.tid > 0;
     skrammel += ((nara || !lugn ? 1 : 0) - skrammel) * Math.min(1, dt * 4);
     g.rotation.x = -mjuk(L.oppet) * 1.25 - (L.oppet > 0 ? 0 : Math.max(0, Math.sin(t * 9) * Math.sin(t * 1.7)) * 0.07 * skrammel);
+    // Grytan trycks ihop när någon landar i den eller tar sats, och gungar medan den rotar.
+    if (rotar !== inne) (inne = rotar), (fart -= rotar ? 2.6 : 2);
+    fart += (-tryck * 260 - fart * 9) * dt;
+    tryck += fart * dt;
+    const gung = rotar ? Math.sin(L.tid * 24) * 0.022 : 0;
+    stomme.scale.set(1 - tryck * 0.5, 1 + tryck, 1 - tryck * 0.5);
+    stomme.rotation.z = gung;
+    sank += ((rotar && !klar ? 0.9 : 0) - sank) * Math.min(1, dt * (klar ? 30 : 16));
+    // Godiset sprutar bakåt mellan tassarna.
+    if (rotar && L.tid < INST.fabrik.gryta.ben && (nasta -= dt) < 0) {
+      nasta = 0.045;
+      const a = Math.random() * 7, k = 1.2 + Math.random() * 1.6;
+      vy.kasta(x + Math.cos(a) * 0.3, H - 0.05, z + Math.sin(a) * 0.3, Math.cos(a) * k, 3.4 + Math.random() * 2.2, Math.sin(a) * k + 0.8, FARGER[Math.floor(Math.random() * 6)], 0.75 + Math.random() * 0.4);
+    }
     krets.rita(t, dt, { visa: lugn && !klar && !vy.film, nara, haller: vy.v.hundar[vy.v.med('klibb')].fast === 'lock' });
   });
 }

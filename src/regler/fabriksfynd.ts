@@ -1,17 +1,18 @@
 import { INST } from '../installningar';
 import type { P3, Rum } from './fabriken';
+import type { Styrning } from './styrning';
 import type { Tillagg } from './tillagg';
 import type { HundLage } from './varld';
 
 /** Småsakerna i fabriken: gömställena för de tre guldbenen, två hyss och lastporten där det blåser in snö. */
-const DT = INST.steg;
+const DT = INST.steg, G = INST.fabrik.gryta, mjukt = (f: number) => { const q = Math.max(0, Math.min(1, f)); return q * q * (3 - 2 * q); };
 export interface Fynddata {
   /** Röret: benet rullar ner till den gula kranen, vidare till den blå och ut. */
   ror: { gul: P3; bla: P3; ut: [x: number, z: number]; ben: number };
   /** Kroken: hänger högt upp i sin kran tills någon håller i repet. */
   krok: { x: number; z: number; upp: number; ner: number; rep: [x: number, z: number]; kran: [x: number, z: number]; ben: number };
-  /** Grytan med lock. */
-  lock: { x: number; z: number; r: number; topp: number; ben: number };
+  /** Grytan med lock: kanten ligger på höjden h, och så högt upp ligger godiset i den. */
+  lock: { x: number; z: number; r: number; h: number; godis: number; ben: number };
   orgel: { x: number; z: number; antal: number };
   bubbla: { x: number; z: number; spak: [x: number, z: number] };
 }
@@ -86,22 +87,73 @@ export class Kroken implements Tillagg {
   }
 }
 
+/**
+ * Grytan full med godis: den stora håller upp locket, och den lilla hoppar i över kanten, dyker ner, hittar benet och hoppar ut igen av sig själv.
+ * Kanten är för hög för att ta sig över på något annat sätt.
+ */
 export class Locket implements Tillagg {
   /** Hur öppet locket är, 0–1. */
   oppet = 0;
+  /** Hunden som är nere i grytan, och hur länge den har letat. */
+  vem: 0 | 1 | null = null;
+  tid = 0;
+  /** Så länge till väntar locket med att falla igen, tills den lilla är ute med svansen och allt. */
+  private vantar = 0;
   constructor(private rum: Rum, readonly d: Fynddata['lock'], private fritt: () => boolean) {
-    rum.bygg.rund(d.x, d.topp, d.z, d.r, d.topp, true);
+    rum.bygg.rund(d.x, d.h, d.z, d.r * 1.05, d.h, true);
+  }
+  /** Här ställer den lilla sig för att hoppa i. */
+  get framfor(): [x: number, z: number] {
+    return [this.d.x - 0.35, this.d.z + this.d.r + 1.15];
   }
   steg() {
-    const drar = klibbar(this.rum, 'lock'), forr = this.oppet;
+    // Så länge någon är nere i grytan ligger locket kvar uppfällt, även om vännen släpper.
+    this.vantar = this.vem !== null ? G.ut * 0.8 : Math.max(0, this.vantar - DT);
+    const drar = klibbar(this.rum, 'lock') || this.vantar > 0, forr = this.oppet;
     this.oppet = Math.max(0, Math.min(1, this.oppet + (drar ? 2.6 : -1.6) * DT));
-    if (forr > 0 && this.oppet === 0) this.rum.bygg.hand('fabrik:lock', this.d.x, this.d.topp, this.d.z);
+    if (forr > 0 && this.oppet === 0) this.rum.bygg.hand('fabrik:lock', this.d.x, this.d.h, this.d.z);
+  }
+  handling(h: HundLage, i: 0 | 1) {
+    const [x, z] = this.framfor;
+    return this.vem === null && this.oppet > 0.6 && !this.rum.v.ben.has(this.d.ben) && this.rum.v.typer[i].storlek === 'liten' && h.y < 1 && Math.hypot(h.x - x, h.z - z) < 2 ? ({ typ: 'egen', id: 'grytan' } as const) : null;
+  }
+  gor(_h: HundLage, i: 0 | 1, id: string) {
+    if (id !== 'grytan') return;
+    const { x, z, h, godis } = this.d;
+    this.vem = i;
+    this.tid = 0;
+    this.rum.kasta(i, [x, godis - 0.1, z], { hojd: h - 0.05, tid: G.in });
+    this.rum.bygg.hand('fabrik:grytan', x, h, z, i);
+  }
+  styr(h: HundLage, i: 0 | 1, s: Styrning) {
+    // Den som hoppar mot grytan när den är öppen kommer också i.
+    if (this.vem !== i) return s.hopp > 0 && h.paMarken && !!this.handling(h, i) && (this.gor(h, i, 'grytan'), true);
+    const { x, z, godis, ben } = this.d, forr = this.tid, { bygg, v } = this.rum;
+    this.tid += DT;
+    if (!forr) bygg.hand('fabrik:rotar', x, godis, z, i);
+    // Huvudet ner bland godiset och svansen i vädret. Sist upp igen med nosen mot kameran.
+    const dyker = mjukt(this.tid / 0.2) - mjukt((this.tid - G.ben) / 0.22), upp = mjukt((this.tid - G.ben) / 0.3);
+    Object.assign(h, { x, z, y: godis - 0.1 + dyker * (0.2 + Math.sin(this.tid * 24) * 0.05) + upp * 0.12, vx: 0, vz: 0, vy: 0, ombord: 'grytan', paMarken: false, snurr: dyker * (1.2 + Math.sin(this.tid * 24) * 0.13) });
+    h.vinkel += Math.atan2(Math.sin(-h.vinkel), Math.cos(-h.vinkel)) * Math.min(1, DT * (upp > 0 ? 16 : 0));
+    if (forr < G.ben && this.tid >= G.ben && !v.ben.has(ben)) {
+      v.ben.add(ben);
+      bygg.hand('ben', x, godis + 0.9, z);
+    }
+    if (this.tid < G.rota) return true;
+    this.vem = null;
+    h.snurr = 0;
+    const [ut] = [0, -0.5, 0.5, -1, 1].map((a): [number, number] => [x + Math.sin(a) * (this.d.r + 1.6), z + Math.cos(a) * (this.d.r + 1.6)]).sort((a, b) => +this.upptaget(i, a) - +this.upptaget(i, b));
+    this.rum.kasta(i, [ut[0], 0, ut[1]], { hojd: this.d.h - 0.2, tid: G.ut, varv: 1 });
+    bygg.hand('fabrik:urgrytan', x, this.d.h, z, i);
+    return true;
+  }
+  /** Står vännen där? */
+  private upptaget(i: 0 | 1, [x, z]: [number, number]) {
+    const van = this.rum.v.hundar[i ? 0 : 1];
+    return Math.hypot(van.x - x, van.z - z) < 1.3;
   }
   grepp() {
     return this.fritt() && !this.rum.v.ben.has(this.d.ben) ? [{ id: 'lock', x: this.d.x, z: this.d.z, r: this.d.r }] : [];
-  }
-  finns(vad: 'godis' | 'ben', nr: number) {
-    return vad !== 'ben' || nr !== this.d.ben || this.oppet > 0.75;
   }
   runt(): [number, number, number][] {
     return [[this.d.x, this.d.z, this.d.r]];
