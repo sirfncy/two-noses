@@ -20,11 +20,11 @@ const skalmark = (z0: number, z1: number, topp: number, halv = H - 0.5) => flak(
 // ---------- 1. Soluret ----------
 /** Den spegelblanka dammen mitt i, sanden på var sin sida om den och platsen framför solporten. */
 export const DAMM = { x0: -2.2, x1: 5, z0: -13.4, z1: -37.2 } as const;
-const SAND = { v0: -11, v1: -35, h0: -13, h1: -38, natt0: -54, natt1: -84.2 } as const;
+const SAND = { v0: -10.4, v1: -35, h0: -13, h1: -38, natt0: -54, natt1: -84.2 } as const;
 /** Obelisken, vars skugga är vägen till ön. */
-export const OBELISK: Stolpe = { id: 'obelisk', x: -4.5, z: -20.4, h: 7, r: 0.95, topp: 1.5 };
+export const OBELISK: Stolpe = { id: 'obelisk', x: -4.5, z: -20.4, h: 8, r: 0.95, topp: 1.5 };
 const VISARE = { x: 3, z: -9, r: 2.5, fran: -0.17, till: -3.32 };
-const O: [number, number, number] = [-3.06, -28.6, 2.2];
+const O: [number, number, number] = [-2.9, -29.75, 2.2];
 /** Skuggorna tvärs över den högra vägen. Pelarna i dammen pekar åt höger och de bortom vägen åt vänster. */
 const RAD: Okenplan['solur']['rad'] = [{ id: 'skugga1', z: -16.55, timme: 0 }, { id: 'skugga2', z: -21.55, timme: 1 }, { id: 'skugga3', z: -27.05, timme: 0 }, { id: 'skugga4', z: -33.05, timme: 1 }];
 const PELARE: Stolpe[] = RAD.map(({ id, z, timme }) => ({ id, x: timme ? 4.1 : 14.9, z, h: 7.2, r: 0.95, topp: 1.1 }));
@@ -54,7 +54,7 @@ export const TAK = { z0: -300, z1: -325.4, staty: [0, -319.6, 1.05] } as const;
 
 export const OKEN: Okenplan = {
   hetta: {
-    falt: [[-H - 1, DAMM.x0, SAND.v1, SAND.v0], [DAMM.x1, H + 1, SAND.h1, SAND.h0], [-H - 1, H + 1, SAND.natt1, SAND.natt0]],
+    falt: [[-H - 1, DAMM.x0 + 1.2, SAND.v1, SAND.v0], [DAMM.x1, H + 1, SAND.h1, SAND.h0], [-H - 1, H + 1, SAND.natt1, SAND.natt0]],
     stenar: [O, ...VILSTENAR],
     stolpar: [OBELISK, ...PELARE],
     socklar: [[OBELISK.x, OBELISK.z, 2.2, 1.9]],
@@ -213,7 +213,7 @@ const moment: Moment[] = [
     },
   },
   // Skuggan som den stora just gick i pekar rakt på en liten dyn. Bakifrån är den nära nog att nå.
-  { id: 'dynen', scen: 0, x: OKEN.dyn.x, z: OKEN.dyn.z - 1.2, extra: true, direkt: true, klar: (v) => v.ben.has(0), skall: (v, i) => tillDynen(v, i, -0.75), klibb: (v, i) => tillDynen(v, i, 0.75) },
+  { id: 'dynen', scen: 0, x: OKEN.dyn.x, z: OKEN.dyn.z - 2.2, extra: true, direkt: true, klar: (v) => v.ben.has(0), skall: (v, i) => tillDynen(v, i, -0.75), klibb: (v, i) => tillDynen(v, i, 0.75) },
   {
     id: 'solporten', scen: 0, z: -46.6, klar: (v) => o(v).port.oppen > 0,
     // Den lilla skäller upp sin halva tre hack, och det sista när vännens halva är på väg in.

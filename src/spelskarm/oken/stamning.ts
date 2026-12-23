@@ -1,0 +1,96 @@
+import * as THREE from 'three';
+import { iOknen } from '../../regler/oknen';
+import type { Varld } from '../../regler/varld';
+import { AVSATS, PYRAMID } from '../../varldar/oknen';
+import { dimma } from '../former';
+import type { Bilden } from '../kapitelvy';
+import type { Varldsvy } from '../varldsvy';
+import { klam, mjuk } from './del';
+import { sol } from './farg';
+import { Okenhimmel } from './himmel';
+
+/**
+ * Ljuset genom kapitlet: ljus morgon vid soluret, vit middag i oasen, guldmörker i pyramiden och solnedgång på toppen.
+ * Solen i bilden är samma sol som i reglerna, så att skuggorna som syns är precis de som är svala.
+ * Allt glider med hundarna. På mattan räknas platsen längs vägen i stället, från -400 i kammaren till -500 på taket.
+ */
+interface Stund { z: number; topp: string; dis: string; glod: string; upp: string; ner: string; luft: number; solf: string; sol: number; /** Hur högt solen ritas på himlen, i radianer. */ hojd: number; /** 1 när allt långt bort är gömt. */ inne: number }
+const MORGON = { topp: '#74bfe8', dis: '#ffdcb4', glod: '#fff3cd', upp: '#cfdcff', ner: '#e9a988', luft: 1.42, solf: '#ffe2b2', sol: 2.75, hojd: 0.2, inne: 0 }, MIDDAG = { topp: '#3fabe4', dis: '#fdeccb', glod: '#fffbe6', upp: '#d9ebff', ner: '#f0bf8c', luft: 1.5, solf: '#fff0cd', sol: 2.75, hojd: 0.42, inne: 0 };
+const GULD = { topp: '#170f2b', dis: '#1c1232', glod: '#3a2348', upp: '#9c8fe0', ner: '#8a5a3c', luft: 1.05, solf: '#ffd58a', sol: 1.15, hojd: 0.5, inne: 1 }, KVALL = { topp: '#5a63b8', dis: '#ff9f6b', glod: '#ffe08a', upp: '#c3b4ff', ner: '#ff9a78', luft: 1.3, solf: '#ffb469', sol: 2.7, hojd: 0.075, inne: 0 };
+const STUNDER: Stund[] = [
+  { z: -46, ...MORGON }, { z: -96, ...MIDDAG }, { z: -150, ...MIDDAG }, { z: -168, ...MIDDAG, sol: 2.6 }, { z: PYRAMID.port + 1, ...MIDDAG, sol: 2.3, luft: 1.35 }, { z: PYRAMID.port - 7, ...GULD, luft: 1.15 }, { z: PYRAMID.sal - 4, ...GULD },
+  { z: -245, ...GULD }, { z: -256, ...GULD, luft: 1.12, sol: 1.25 }, { z: -400, ...GULD, luft: 1.12, sol: 1.25 }, { z: -470, ...GULD, luft: 1.12, sol: 1.25 }, { z: -484, ...KVALL }, { z: -500, ...KVALL },
+];
+const [c0, c1] = [new THREE.Color(), new THREE.Color()], [NATTTOPP, NATTDIS, NATTUPP, NATTNER, NATTSOL] = ['#1b1c55', '#c0637e', '#7484e6', '#6a4f9c', '#9fb2ff'].map((f) => new THREE.Color(f));
+let nu = 1e9;
+export let himmel: Okenhimmel;
+/** Var i kapitlet ljuset är, och hur mörkt det är just nu. Andra delar läser det. */
+export const stund = { z: 0, inne: 0, mork: 0 };
+
+export function himlen(vy: Varldsvy) {
+  himmel = new Okenhimmel();
+  for (const o of vy.fjarran.children) o.visible = false;
+  vy.fjarran.add(himmel.g);
+  nu = 1e9;
+}
+/** Platsen i kapitlet. Uppe på taket och under flygturen är det inte hur långt in de har gått som räknas. */
+function platsen(v: Varld) {
+  const H = v.hundar, M = iOknen(v).matta, m = (H[0].z + H[1].z) / 2;
+  if (M.lage === 'framme' || H.every((h) => h.y > PYRAMID.tak - 2 && !h.ombord)) return -500;
+  if (M.lage === 'flyger') return -400 - 100 * klam((M.s / M.vag.langd - 0.05) / 0.95);
+  return Math.max(m, PYRAMID.kammare - 2);
+}
+/** Middagssolen står högt, snett bakom kameran. Inne i pyramiden kommer ljuset uppifrån och på taket lågt från vänster. */
+const HOGT = new THREE.Vector3(-0.42, 1.05, 0.5).normalize(), INNE = new THREE.Vector3(0.12, 1, 0.34).normalize(), LAGT = new THREE.Vector3(-0.72, 0.42, -0.52).normalize(), riktning = new THREE.Vector3();
+
+export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
+  const v = vy.v, o = iOknen(v), mal = platsen(v);
+  // Efter en teleport, som när man börjar vid en vattenskål, gäller det nya ljuset direkt.
+  nu = Math.abs(nu - mal) > 16 ? mal : nu + (mal - nu) * Math.min(1, dt * 3);
+  let i = 0;
+  while (i < STUNDER.length - 2 && nu < STUNDER[i + 1].z) i++;
+  const [a, b] = [STUNDER[i], STUNDER[i + 1]], f = klam((a.z - nu) / (a.z - b.z)), M = o.sol.mork, morkt = M * M * (3 - 2 * M);
+  const m = (q: 'luft' | 'sol' | 'hojd' | 'inne') => a[q] + (b[q] - a[q]) * f, farg = (q: 'topp' | 'dis' | 'glod' | 'upp' | 'ner' | 'solf', natt?: THREE.Color) => { c0.set(a[q]).lerp(c1.set(b[q]), f); return natt ? c0.lerp(natt, morkt) : c0; };
+  Object.assign(stund, { z: nu, inne: m('inne'), mork: morkt });
+  sol.mork.value = morkt;
+  bild.luft.color.copy(farg('upp', NATTUPP));
+  bild.luft.groundColor.copy(farg('ner', NATTNER));
+  bild.luft.intensity = m('luft') * (1 - 0.12 * morkt);
+  bild.sol.color.copy(farg('solf', NATTSOL));
+  bild.sol.intensity = m('sol') * (1 - 0.62 * morkt);
+  // Åt vilket håll solen lyser: reglernas sol fram till oasen, sedan den som hör till platsen.
+  riktning.set(...o.sol.dir).lerp(HOGT, mjuk(nu, -84, -96)).lerp(INNE, m('inne') > 0 ? klam(m('inne')) : 0).lerp(LAGT, mjuk(nu, -470, -484)).normalize();
+  sol.dir.value.copy(riktning);
+  bild.sol.position.copy(bild.sol.target.position).addScaledVector(riktning, 42);
+  // Himlen och diset.
+  const u = himmel.u;
+  u.topp.value.copy(farg('topp', NATTTOPP));
+  u.glod.value.copy(farg('glod'));
+  const dis = farg('dis', NATTDIS), fog = bild.scen.fog as THREE.Fog;
+  u.dis.value.copy(dis);
+  u.storm.value = m('inne');
+  himmel.stall([riktning.x, 0, riktning.z], m('hojd') + 0.05 * morkt, morkt, nu > -92 && nu > -90 ? 1 : 0);
+  // Pyramiden växer ju närmare man kommer. Från dess egen topp syns den inte.
+  const bort = Math.max(26, nu + 236);
+  u.pyr.value.set(nu < AVSATS.z ? 0 : Math.atan(46 / bort), Math.atan(74 / bort), 0);
+  dimma.farg.value.copy(dis);
+  fog.color.copy(dis);
+  (bild.scen.background as THREE.Color).copy(dis);
+}
+
+/** Kameran i de olika delarna: [z, hojd, titt, bort, mer]. */
+type Lage = [z: number, hojd: number, titt: number, bort: number, mer: number];
+const LAGEN: Lage[] = [
+  [12, 0.44, 2.3, 0.5, 34], [3, 0.5, 1.7, 0.8, 30], [-6, 0.74, 0.3, 3.2, 20], [-38, 0.74, 0.3, 3.2, 20], [-43, 0.42, 3.4, 4, 26], [-49, 0.42, 3.2, 4, 26], [-54, 0.5, 1.8, 1.5, 30], [-86, 0.52, 1.6, 1.5, 34], [-98, 0.62, 0.9, 1.5, 26],
+  [-136, 0.62, 0.9, 1.5, 26], [-152, 0.6, 1.2, 2, 26], [-159, 0.52, 3, 5.5, 26], [-165, 0.52, 3, 5.5, 26], [-176, 0.56, 2.2, 1, 22], [-188, 0.66, 0.6, 0, 8], [-203, 0.6, 2, 3.5, 8], [-219, 0.6, 1.4, 1, 6], [-228, 0.66, 0.6, 0, 4], [-280, 0.66, 0.6, 0, 4],
+];
+function laget(z: number) {
+  let i = 0;
+  while (i < LAGEN.length - 2 && z < LAGEN[i + 1][0]) i++;
+  const [a, b] = [LAGEN[i], LAGEN[i + 1]], f = klam((a[0] - z) / (a[0] - b[0]));
+  return (n: 1 | 2 | 3 | 4) => a[n] + (b[n] - a[n]) * f;
+}
+export function kameran(v: Varld) {
+  const [p, q] = v.hundar, m = laget((p.z + q.z) / 2);
+  return { hojd: m(1), titt: m(2), bort: m(3), mer: m(4) };
+}

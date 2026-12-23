@@ -6,8 +6,8 @@ import type { HundLage, Varld } from '../varld';
 import { solvektor, type Solen } from './solen';
 
 const DT = INST.steg, N = INST.oken.visare, S = INST.oken.sol;
-/** Solen framför porten, och mitt på dagen vid oasen. */
-const PORTEN = solvektor(Math.PI - 0.42, 0.82), MITT = solvektor(Math.PI - 0.5, 1.12);
+/** Vid porten står solen rakt fram, så att den syns mitt i portens ring. Vid oasen är det mitt på dagen. */
+const PORTEN = solvektor(0.1, 0.82), MITT = solvektor(Math.PI - 0.5, 1.12);
 
 export interface Solurplan {
   /** Det stora soluret: mitten, hur långt ut handtaget sitter, och vinklarna som visaren går mellan. Skuggorna pekar alltid åt samma håll som visaren. */

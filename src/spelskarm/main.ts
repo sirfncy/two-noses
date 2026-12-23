@@ -160,7 +160,7 @@ const RESOR: Record<string, new (k: typeof HUNDAR, varld: Varld, vy: Vy) => Resa
   'Kapitel 5': Fabriksresan,
   'Kapitel 6': Linbaneresan,
   'Kapitel 7': Raketresan,
-  'Kapitel 8': Stjarnbron,
+  'Kapitel 10': Stjarnbron,
 };
 type Lage = 'start' | 'oppning' | 'spel' | 'resa';
 let lage: Lage = provyta ? 'spel' : 'start';

@@ -71,6 +71,11 @@ export class Solen {
       const f = l2 ? klam(((x - ax) * dx + (z - az) * dz) / l2, 0, 1) : 0;
       if (Math.hypot(x - ax - dx * f, z - az - dz * f) < q.r) return [q.id, f];
     }
+    // Den runda sockeln har en egen, bredare skugga närmast foten. Den räknas till det höga som står på den.
+    for (const [sx, sz, r, h] of this.d.socklar) {
+      const k = h / Math.max(0.12, this.dir[1]), dx = -this.dir[0] * k, dz = -this.dir[2] * k, l2 = dx * dx + dz * dz || 1, f = klam(((x - sx) * dx + (z - sz) * dz) / l2, 0, 1), q = this.d.stolpar.find((p) => p.x === sx && p.z === sz);
+      if (q && Math.hypot(x - sx - dx * f, z - sz - dz * f) < r - 0.1) return [q.id, Math.max(0.35, (f * h) / q.h)];
+    }
     return null;
   }
   /** Vad som gör det svalt här: 'mark', en sten, en skugga eller mörkret. null: solen gassar. */

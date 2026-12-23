@@ -15,12 +15,12 @@ const { skapa } = spelare(oken), o = iOknen;
  * Varje ruta minns hur het hunden som minst måste ha blivit för att komma dit. `solen` flyttar solen medan den springer.
  */
 const R = 0.25, X0 = -13.6, Z0 = -44, NX = 110, NZ = 152, minnet = new WeakMap<Varld, Uint8Array>();
-/** Rutorna i sanden där det finns mark att springa på. */
+/** Rutorna i sanden där det finns mark att springa på. Närmare en sockel än så här får ingen hund plats. */
 function golvet(v: Varld) {
   let ut = minnet.get(v);
   if (!ut) {
     const ner = (x: number, z: number) => (v as unknown as { stralNer(i: number, x: number, z: number, y: number): number | null }).stralNer(0, x, z, 3);
-    minnet.set(v, (ut = Uint8Array.from({ length: NX * NZ }, (_, n) => { const y = ner(X0 + (n % NX) * R, Z0 + Math.floor(n / NX) * R); return +(y !== null && y > -0.3 && y < 0.6); })));
+    minnet.set(v, (ut = Uint8Array.from({ length: NX * NZ }, (_, n) => { const y = ner(X0 + (n % NX) * R, Z0 + Math.floor(n / NX) * R); return +(y !== null && y > -0.3 && y < 0.6 && !OKEN.hetta.socklar.some(([a, b, r]) => Math.hypot(X0 + (n % NX) * R - a, Z0 + Math.floor(n / NX) * R - b) < r + 0.3)); })));
   }
   return ut;
 }
