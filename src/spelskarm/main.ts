@@ -452,11 +452,14 @@ function visaSkatt() {
 /** Kapitlet är klart: benen räknas upp och guldbenen tänds ett i taget. Sedan växer rutan nedåt och mätaren rullar tills nästa kapitel börjar. */
 function visaSlut() {
   const vidare = bana.nasta && bana.nasta.nr in RESOR ? 'Nästa kapitel...' : 'Till startsidan...';
-  el('slut').innerHTML = `<div class="tra"><h2>${bana.nr} är klart!</h2>
+  el('slut').innerHTML = `<div class="tra hela"><h2>${bana.nr} är klart!</h2>
     <div class="tal"><span style="min-width:${String(varld.samlat).length}ch">0</span> <small>av ${fullt(bana)}</small></div>
     <div class="guld">${INST.benEfter.map(() => `<div class="tom">${benBild}</div>`).join('')}</div><div class="vidare"><div class="matare" role="progressbar" aria-label="${vidare}"><span>${vidare}</span><i>${vidare}</i></div></div></div>`;
   el('slut').hidden = false;
-  vy.skylt = true;
+  // Skylten mäts när den är som störst, så att hundarna syns under den hela tiden.
+  const skylt = el('slut').firstElementChild as HTMLElement;
+  vy.skylt = 0.5 + skylt.offsetHeight / 2 / innerHeight;
+  skylt.classList.remove('hela');
   slutTid = INST.slut.klar;
 }
 function slutetsGang(dt: number) {
