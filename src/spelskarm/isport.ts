@@ -16,9 +16,11 @@ export class Isport {
   private flock: Narflock;
   private mitt = 0;
 
-  constructor(private vy: Varldsvy, yta: (x: number, z: number) => number, private klumpar: Klumpar, private hundarna: Fjallhundar) {
-    const { d } = (vy.v.egna as Fjallet).slade, z = d.ridan, y = banhojd(d, z), under = (x: number) => 4.9 - 0.026 * x * x - 0.0009 * x ** 4, fot = (x: number) => Math.min(2.6, yta(x, z) - y - 0.8);
-    const valv = isen(isform(kedja([[-10.4, fot(-10.4), 0.5, 1.7], [-8.8, 2.9, 0.2, 1.3], [-6.4, 4.75, -0.1, 0.86], [-3.2, 5.45, 0.1, 0.62], [0, 5.62, -0.1, 0.66], [3, 5.5, 0.1, 0.6], [6.2, 4.8, 0, 0.84], [8.7, 3.1, 0.3, 1.35], [10.5, fot(10.5), 0.4, 1.8]]), [[-12.6, -2.4, -2.4], [12.8, 7, 2.6]], 0.24), 0.055);
+  constructor(private vy: Varldsvy, private klumpar: Klumpar, private hundarna: Fjallhundar) {
+    const { d } = (vy.v.egna as Fjallet).slade, z = d.ridan, y = banhojd(d, z), under = (x: number) => 4.9 - 0.026 * x * x - 0.0009 * x ** 4;
+    // Benen lutar framåt och står på marken framför slänten, med foten en bit ner i snön.
+    const ben = (s: number): [number, number, number, number][] => [[s * 6.2, 4.8, 0.05, 0.84], [s * 7.35, 3.95, 1.2, 0.98], [s * 7.75, 2.5, 2.9, 1.1], [s * 7.9, 0.9, 4.2, 1.35]];
+    const valv = isen(isform(kedja([...ben(-1).reverse(), [-3.2, 5.45, 0.1, 0.62], [0, 5.62, -0.1, 0.66], [3, 5.5, 0.1, 0.6], ...ben(1)]), [[-10.6, -2.4, -1.6], [10.6, 7, 6]], 0.24), 0.055);
     vy.lagg(valv, 0, y, z);
     this.tappar = Array.from({ length: 15 }, (_, n) => {
       const x = (n - 7) * 0.76 + (slump(n, 1) - 0.5) * 0.24, golv = BOJ * x * x, topp = under(x) + 0.35, spets = golv + 1.05 + slump(n, 2) * 0.75;

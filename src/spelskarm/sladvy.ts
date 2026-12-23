@@ -154,14 +154,15 @@ export class Sladvy {
       { p: [d.hopp.alle[0][0] * 0.8, yta(...d.hopp.alle[0]) + 5, d.hopp.alle[0][1]] as P3, f: () => S.allen, nar: () => S.nar(d.hopp.alle[0], 0.4) },
       { p: [0, banhojd(d, d.ridan) + 3.4, d.ridan + 1.4] as P3, f: () => S.ridan, nar: () => S.nar([0, d.ridan], 0.4) },
     ].map((q) => { const k = new Handlingsknapp('skall', 1.15); vy.rot.add(k.g); return { ...q, k }; });
-    this.port = new Isport(vy, yta, klumpar, hundarna);
+    this.port = new Isport(vy, klumpar, hundarna);
     // På kanten får den lilla prova sitt skall i lugn och ro.
     this.ivag = new Handlingsknapp('skall', 0.95);
     vy.rot.add(this.ivag.g);
 
     // ---------- Snögubbarna och isen ----------
     this.gubbar = new Narflock(vy, [{ g: gubbform(), kant: 0.035 }], d.gubbar.length);
-    this.is([d.ranna[0] + 1.5, d.ranna[1] - 1.5], () => 7.2);
+    // Isen i rännan börjar och slutar som en rund tunga.
+    this.is([d.ranna[0] + 2.6, d.ranna[1] - 2.6], (z) => 7.4 * Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - Math.min(d.ranna[0] + 2.6 - z, z - d.ranna[1] + 2.6) / 6.5) ** 2)) + 0.3);
     this.is([d.sjo[0] + 1.6, d.sjo[1] - 1.6], (z) => { const t = (z - (d.sjo[0] + d.sjo[1]) / 2) / ((d.sjo[0] - d.sjo[1]) / 2 + 1.6); return 11.4 * Math.sqrt(Math.max(0, 1 - t ** 4)) + 0.4; });
 
     // ---------- Hoppbacken ----------
@@ -181,7 +182,7 @@ export class Sladvy {
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const z = z0 + ((z1 - z0) * j) / (nz - 1), h = halv(z), x = ((i / (nx - 1)) * 2 - 1) * (h + 0.8);
       Q.push(x, this.yta(x, z) + 0.035, z);
-      K.push(Math.min(h - Math.abs(x) + (slump(i, 3) - 0.5) * 0.3, (z0 - z) * 0.8 - 0.4 + Math.sin(x * 1.3) * 0.5, (z - z1) * 0.8 - 0.4 + Math.sin(x * 1.1 + 2) * 0.5));
+      K.push(Math.min(h - Math.abs(x) + (brus(x * 0.8, 3, z * 0.45) - 0.5) * 2.2 - 0.2, (z0 - z) * 0.8 - 0.4 + Math.sin(x * 1.3) * 0.5, (z - z1) * 0.8 - 0.4 + Math.sin(x * 1.1 + 2) * 0.5));
       if (i && j) { const a = j * nx + i; I.push(a - nx - 1, a - nx, a - 1, a - 1, a - nx, a); }
     }
     const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)).setAttribute('kant', new THREE.Float32BufferAttribute(K, 1)).setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(Q.length).fill(1), 3)).setIndex(I);

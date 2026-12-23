@@ -40,7 +40,7 @@ export class Marken {
   private backar: Skiva[] = [];
   private hal: [Yta4, y0: number, y1: number][] = [];
   private slade: Sladbana;
-  private rad = { z: NaN, y: 0, sp: undefined as Spricka | undefined, r: 0, s: 0, h: 0 };
+  private rad = { z: NaN, y: 0, sp: undefined as Spricka | undefined, r: 0, lang: 0, s: 0, h: 0 };
 
   constructor(block: Block[], slade: Sladbana) {
     this.slade = slade;
@@ -142,11 +142,11 @@ export class Marken {
     const b = this.slade, q = this.rad;
     if (q.z !== z) {
       const hopp = mjukt(-490, -496, z);
-      Object.assign(q, { z, y: banhojd(b, Math.max(z, -491)), sp: b.sprickor.find((k) => Math.abs(k.z - z) < k.d / 2 + 1), r: rannan(b, z), s: mjukt(-417, -423, z) * mjukt(-458, -452, z), h: mjukt(-270, -292, z) * (1 - hopp * 0.75) });
+      Object.assign(q, { z, y: banhojd(b, Math.max(z, -491)), sp: b.sprickor.find((k) => Math.abs(k.z - z) < k.d / 2 + 1), r: rannan(b, z), lang: mjukt(0, 17, Math.min(b.ranna[0] + 9 - z, z - b.ranna[1] + 9)), s: mjukt(-417, -423, z) * mjukt(-458, -452, z), h: mjukt(-270, -292, z) * (1 - hopp * 0.75) });
     }
     const u = Math.abs(x), start = 6.7 + q.s * 5.5, ut = Math.max(0, u - start);
     const vall = mjukt(0, 7, ut) * (3.4 + brus(z * 0.11, 2, Math.sign(x) * 5) * 2.6) + ut * 0.12 + mjukt(0.5, 3, ut) * (brus(x * 0.3, 6, z * 0.3) - 0.5) * 1.4;
-    return q.y + (q.sp ? this.sprickan(q.sp, x, z) : 0) * (1 - mjukt(8, 13, u)) + BOJ * Math.min(u, 7.4) ** 2 * q.r + vall * q.h - (1 - q.h) * mjukt(9, 26, u) * 3.2 * mjukt(-268, -272, z);
+    return q.y + (q.sp ? this.sprickan(q.sp, x, z) : 0) * (1 - mjukt(8, 13, u)) + BOJ * smalt(u, 7.4 + (brus(z * 0.17, 4, Math.sign(x) * 3) - 0.5) * 1.8, 1.4) ** 2 * (q.r + (q.lang - q.r) * mjukt(6.6, 9.5, u)) + vall * q.h - (1 - q.h) * mjukt(9, 26, u) * 3.2 * mjukt(-268, -272, z);
   }
   /** Sprickorna ringlar sig som bäckar, men är raka mitt för ramperna. Längst ner är de smala och djupa. */
   private sprickan(q: Spricka, x: number, z: number) {
