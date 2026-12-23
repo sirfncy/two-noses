@@ -1,0 +1,204 @@
+import { INST } from '../installningar';
+import type { Handelse } from '../regler/varld';
+import type { Fjallet } from '../regler/fjallet';
+import { ELDEN, HOJD } from '../varldar/norrskensfjallet';
+import { storm } from './blastvy';
+import { type Later, type Rad, spelaLater } from './handelseljud';
+import { runt, spela } from './inspelat';
+import { brus, klang, ljud, tonen } from './ljud';
+import type { Varldsvy } from './varldsvy';
+
+/** Ljuden på Norrskensfjället. Allt som klingar går i femtonsskalan F, G, A, C, D, och det gör musiken också. */
+const skala = (n: number, bas = 698.46) => bas * 2 ** (Math.floor(n / 5) + [0, 2, 4, 7, 9][((n % 5) + 5) % 5] / 12);
+/** En istapp eller en isbit som klingar. */
+export const isklang = (n: number, styrka = 0.09, om = 0, langd = 0.9) => klang(skala(n, 1396.9), langd, { styrka, om, over: 2.76 });
+/** Norrsken: en mjuk klang som tonar in. */
+export const skenklang = (n: number, styrka = 0.06, om = 0, langd = 1.8, in_ = 0.2) => klang(skala(n), langd, { styrka, om, in: in_ });
+const sinus = (fran: number, till: number, langd: number, styrka = 0.2, om = 0) => tonen(fran, till, langd, { typ: 'sine', styrka, om });
+/** Det gick bra: tre isklangar uppåt. */
+export const klart = (om = 0, n = 0, styrka = 0.1) => [0, 2, 4].forEach((k, i) => (isklang(n + k - 2, styrka, om + i * 0.09), klang(skala(n + k - 5), 0.5, { styrka: styrka * 0.8, om: om + i * 0.09 })));
+/** Snö som ger efter: dovt och mjukt, utan smäll. */
+export const pomf = (styrka = 1, om = 0) => (sinus(135, 58, 0.2, 0.3 * styrka, om), brus(0.16, 620, 0.4 * styrka, om));
+const slumpa = (a: number, b: number) => a + Math.random() * (b - a);
+
+/** Inspelningarna ger ytan: knarret, kraset och raset. Klangerna ovanpå hörs alltid. */
+export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, liten: boolean) => Later>> = {
+  // Repet.
+  spant: (_, liten) => ({ in: [['rep-knak', 0.4]], annars: () => tonen(150, 185, 0.2, { typ: 'sawtooth', styrka: 0.05 }), ton: () => tonen(liten ? 262 : 196, liten ? 254 : 190, 0.22, { styrka: 0.13 }) }),
+  sving: () => ({ in: [['svep', 0.3, 0.05, { fart: 0.8 }], ['rep-knak', 0.3]], annars: () => brus(0.24, 1300, 0.2), ton: () => sinus(262, 440, 0.24, 0.16) }),
+  vander: () => ({ in: [['rep-knak', 0.24, 0, { fart: 1.15 }], ['svep', 0.14, 0.12, { fart: 0.7 }]], annars: () => tonen(170, 150, 0.12, { typ: 'sawtooth', styrka: 0.04 }) }),
+  slapp: () => ({ in: [['svep', 0.36]], annars: () => brus(0.18, 1700, 0.2), ton: () => sinus(330, 760, 0.3, 0.18) }),
+  landar: (_, liten) => ({ in: [['tass-sno', 0.55, 0, { fart: liten ? 0.95 : 0.78 }], ['snoras', 0.14, 0, { fart: 1.4, langd: 0.45 }]], annars: () => brus(0.12, 900, 0.3), ton: () => pomf(liten ? 0.6 : 1) }),
+  ryck: () => ({ in: [['rep-knak', 0.55, 0, { fart: 0.9 }], ['svep', 0.4, 0.06]], annars: () => brus(0.25, 1500, 0.3), ton: () => (sinus(220, 900, 0.36, 0.24), sinus(110, 180, 0.2, 0.2)) }),
+  // Den tunga stiger medan den lätta springer: repet knarrar i takt med stegen.
+  hissar: () => ({ in: [0, 0.42, 0.82, 1.2, 1.56].map((om, i): Rad => ['rep-knak', 0.34, om, { fart: 0.85 + i * 0.07 }]), annars: () => [0, 0.4, 0.8, 1.2].forEach((om) => tonen(140, 170, 0.16, { typ: 'sawtooth', styrka: 0.04, om })), ton: () => [0, 0.3, 0.6, 0.9, 1.2, 1.5].forEach((om, i) => klang(skala(i - 5), 0.28, { styrka: 0.07, om })) }),
+  uppe: () => ({ in: [['tass-sno', 0.7, 0, { fart: 0.8 }]], annars: () => brus(0.12, 900, 0.3), ton: () => (pomf(), klart(0.06)) }),
+  // Den runda isen och snöbollen.
+  snurrar: () => ({ in: [['svep', 0.3, 0, { fart: 0.75 }], ['rep-knak', 0.26, 0.1]], annars: () => brus(0.3, 1500, 0.2), ton: () => sinus(294, 392, 0.3, 0.12) }),
+  kastas: () => ({ in: [['svep', 0.6, 0, { fart: 0.7 }]], annars: () => brus(0.4, 1500, 0.35), ton: () => (sinus(262, 1175, 0.55, 0.24), [0, 1, 2, 3].forEach((k) => isklang(k, 0.05, 0.1 + k * 0.08))) }),
+  bollen: () => ({ in: [['snoras', 0.4, 0, { fart: 1.15, langd: 0.7 }], ['svep', 0.3, 0.1, { fart: 0.6 }]], annars: () => brus(0.4, 700, 0.3), ton: () => sinus(392, 130, 0.45, 0.18) }),
+  snoduns: () => ({ in: [['snoras', 0.75, 0, { fart: 0.85 }], ['sten-duns', 0.35, 0, { fart: 0.7, dovt: 600 }]], annars: () => brus(0.5, 600, 0.6), ton: () => (pomf(1.5), klart(0.22)) }),
+  snohund: () => ({ in: [['tass-sno', 0.6, 0, { fart: 0.7 }], ['skaka', 0.42, 0.75, { fart: 1.1 }]], annars: () => brus(0.2, 800, 0.4), ton: () => (pomf(1.2), sinus(520, 780, 0.09, 0.1, 0.28), sinus(620, 930, 0.1, 0.1, 0.42)) }),
+  // Granarna och bron.
+  ras: (h) => ({ in: [['snoras', 0.62, 0.05, { fart: slumpa(0.92, 1.12) }], ['tass-lov', 0.2, 0, { fart: 0.7 }]], annars: () => brus(0.7, 720, 0.5), ton: () => (sinus(190, 80, 0.5, 0.16, 0.1), isklang(h.nr ?? 0, 0.05, 0.05)) }),
+  snobro: () => ({ in: [['snoras', 0.8, 0, { fart: 0.8 }], ['sten-duns', 0.3, 0.05, { fart: 0.65, dovt: 500 }]], annars: () => brus(0.6, 520, 0.7), ton: () => (pomf(1.6), klart(0.3)) }),
+  // Isproppen: tre sprickor, var och en ljusare än den förra. Sedan far den ut som korken ur en flaska.
+  darrar: () => ({ in: [['is-knak', 0.24, 0, { fart: 1.3 }]], annars: () => brus(0.05, 3200, 0.3), ton: () => isklang(-4, 0.04) }),
+  spricker: (h) => ({ in: [['is-knak', 0.62, 0, { fart: 0.88 + (h.nr ?? 1) * 0.1 }], ['is-klirr', 0.1, 0.05, { fart: 1.3, langd: 0.3 }]], annars: () => (brus(0.05, 3600, 0.6), brus(0.12, 1500, 0.3, 0.04)), ton: () => isklang((h.nr ?? 1) * 2 - 4, 0.12, 0.03) }),
+  propp: () => ({ in: [['is-klirr', 0.62, 0, { fart: 0.8 }], ['plopp', 0.85, 0, { fart: 0.55 }], ['snoras', 0.5, 0.1]], annars: () => (brus(0.3, 3400, 0.5), brus(0.5, 700, 0.5, 0.05)), ton: () => (sinus(110, 620, 0.14, 0.42), pomf(1.4, 0.12), klart(0.25, 1)) }),
+  // Isblocken.
+  knuff: () => ({ in: [['tass-sten', 0.34, 0, { fart: 0.9 }]], annars: () => brus(0.04, 1700, 0.24), ton: () => sinus(175, 150, 0.08, 0.14) }),
+  glider: () => ({ in: [['svep', 0.22, 0, { fart: 0.7 }]], ton: () => isklang(-3, 0.05) }),
+  stopp: () => ({ in: [['studs', 0.34, 0, { fart: 0.9 }], ['tass-sno', 0.3]], annars: () => brus(0.1, 800, 0.35), ton: () => (pomf(0.8), isklang(0, 0.08, 0.04), isklang(2, 0.08, 0.14)) }),
+  studs: () => ({ in: [['sten-duns', 0.4, 0, { fart: 1.15 }], ['is-klirr', 0.09, 0, { langd: 0.25, fart: 1.4 }]], annars: () => brus(0.09, 1500, 0.4), ton: () => sinus(150, 84, 0.13, 0.22) }),
+  fast: () => ({ in: [['sten-duns', 0.5, 0, { fart: 0.9 }], ['is-klirr', 0.14, 0.02, { langd: 0.4 }]], annars: () => brus(0.12, 900, 0.5), ton: () => (sinus(120, 50, 0.22, 0.32), klart(0.08)) }),
+  krock: () => ({ in: [['sten-duns', 0.7, 0, { fart: 0.8 }], ['is-knak', 0.55, 0.02, { fart: 0.85 }]], annars: () => (brus(0.16, 700, 0.7), brus(0.05, 3400, 0.4)), ton: () => (sinus(110, 42, 0.3, 0.42), klart(0.16, 1)) }),
+  kil: () => ({ in: [['sten-duns', 0.75, 0, { fart: 0.75 }], ['is-knak', 0.5, 0.04, { fart: 0.8 }]], annars: () => (brus(0.2, 600, 0.8), brus(0.05, 3000, 0.4)), ton: () => (sinus(105, 40, 0.3, 0.42), klart(0.2)) }),
+  smalt: () => ({ in: [['anga', 0.42, 0, { fart: 0.9 }], ['plask', 0.26, 0.25, { fart: 1.2 }], ['plopp', 0.3, 0.6]], annars: () => (brus(0.7, 3000, 0.25), sinus(420, 700, 0.09, 0.14, 0.4)), ton: () => klart(0.55, 2, 0.08) }),
+  // Norrskenet. Bandet sänker sig med en öppen kvint, och varje bit som tänds är en egen ton.
+  band: (h) => ({ in: [['svep', 0.16, 0.1, { fart: 0.5 }]], ton: () => [0, 3, 5, 7].forEach((k, i) => skenklang(k - 5 + (h.nr ?? 0), 0.09, i * 0.16, 2.6, 0.45)) }),
+  lyfter: (h) => ({ ton: () => [5, 3, 0].forEach((k, i) => skenklang(k - 5 + (h.nr ?? 0), 0.06, i * 0.12, 1.2, 0.1)) }),
+  siktar: (h) => ({ ton: () => (skenklang((h.nr ?? 0) - 1, 0.09, 0, 0.8, 0.05), skenklang((h.nr ?? 0) + 2, 0.08, 0.1, 0.9, 0.05)) }),
+  ljus: (h) => ({ in: [['glitter', 0.14, 0.05]], ton: () => { for (let k = 0; k < Math.min(7, h.nr ?? 1); k++) skenklang(k, 0.13, k * 0.075, 1.1, 0.012); } }),
+  stjarna: (h) => ({ in: [['glitter', 0.34]], ton: () => [0, 2, 3, 5, 7].forEach((k, i) => (skenklang(k + (h.nr ?? 0), 0.11, i * 0.085, 1.6, 0.01), isklang(k, 0.04, 0.04 + i * 0.085))) }),
+  ton: (h, liten) => ({ ton: () => skenklang((h.nr ?? 0) % 8 - (liten ? 0 : 5), liten ? 0.075 : 0.12, 0, 1.3, 0.012) }),
+  // Blåsten: snön packas ihop runt den stora och far av i ett skall. Kommer ingen nyser den till slut loss sig själv.
+  insnoad: () => ({ in: [['tass-sno', 0.6, 0, { fart: 0.55 }], ['snoras', 0.2, 0.02, { fart: 1.3, langd: 0.5 }]], annars: () => brus(0.2, 620, 0.4), ton: () => (pomf(1.1), sinus(262, 175, 0.3, 0.1, 0.05)) }),
+  loss: (h) => ({ in: [['snoras', 0.55, 0, { fart: 1.35 }], ['svep', 0.4, 0, { fart: 0.7 }]], annars: () => brus(0.4, 1100, 0.5), ton: () => (h.nr ? (brus(0.17, 4400, 0.4), tonen(440, 175, 0.22, { typ: 'triangle', styrka: 0.24 })) : [0, 2, 4].forEach((k, i) => klang(skala(k - 5), 0.4, { styrka: 0.13, om: i * 0.07 }))) }),
+  blasibort: () => ({ in: [['svep', 0.5, 0, { fart: 0.55 }], ['snoras', 0.2, 0.05, { fart: 1.5, langd: 0.5 }]], annars: () => brus(0.5, 900, 0.4), ton: () => sinus(698, 262, 0.55, 0.15) }),
+  mojnar: () => ({ in: [['glitter', 0.2, 0.5]], ton: () => [-5, -3, 0, 2, 4, 5].forEach((k, i) => skenklang(k, 0.08, 0.2 + i * 0.32, 2.6, 0.3)) }),
+  // Släden.
+  pa: (_, liten) => ({ in: [['tra-duns', liten ? 0.36 : 0.55, 0, { fart: liten ? 1.15 : 0.9 }], ['bjallror', 0.28, 0.03]], annars: () => brus(0.08, 1200, 0.3), ton: () => ljud.duns(liten ? 0.16 : 0.28, 'tra-duns') }),
+  avfard: () => ({ in: [['bjallror', 0.36], ['slade', 0.22, 0.05, { langd: 1.1, fart: 0.7 }]], annars: () => brus(0.9, 900, 0.14) }),
+  // På kanten: träet knarrar varje gång den tippar framåt, och så ljuder starten när Echo har skällt.
+  vickar: () => ({ in: [['tra-knak', 0.3, 0, { fart: 0.8, langd: 0.5 }], ['bjallror', 0.12, 0.1, { langd: 0.6 }]], annars: () => tonen(150, 110, 0.2, { typ: 'sawtooth', styrka: 0.05 }), ton: () => sinus(330, 262, 0.22, 0.07) }),
+  ivag: () => ({ in: [['bjallror', 0.42], ['snoras', 0.34, 0, { fart: 1.2 }], ['svep', 0.4, 0.15, { fart: 0.6 }]], annars: () => brus(0.5, 900, 0.4), ton: () => [0, 2, 3, 5].forEach((k, i) => klang(skala(k - 5), 0.5, { styrka: 0.13, om: i * 0.11 })) }),
+  // Ridån av istappar: en harpa från mitten och ut. Körde de in i den blir det ett enda klirr, och ett litet pling för var sin istapp i pannan.
+  ridan: (h) => (h.nr
+    ? { in: [['is-klirr', 0.6, 0, { fart: 0.95 }], ['is-knak', 0.5, 0.02], ['is-klirr', 0.3, 0.16, { fart: 1.25 }]], annars: () => (brus(0.3, 4200, 0.5), brus(0.1, 1500, 0.4)), ton: () => (isklang(1, 0.14, 0.55), isklang(-3, 0.14, 0.72)) }
+    : { in: [0.05, 0.2, 0.36, 0.5].map((om, i): Rad => ['is-klirr', 0.42 - i * 0.07, om, { fart: 0.9 + i * 0.1 }]), annars: () => brus(0.6, 4400, 0.3), ton: () => [9, 7, 8, 6, 7, 5, 6, 4, 3, 2].forEach((k, i) => isklang(k - 4, 0.1, 0.05 + i * 0.062, 1.1)) }),
+  allen: (h) => ({ in: [['snoras', 0.4, 0.04, { fart: 0.9 + (h.nr ?? 0) * 0.05 }]], annars: () => brus(0.5, 760, 0.4), ton: () => (klang(skala((h.nr ?? 0) - 3), 0.7, { styrka: 0.13 }), isklang((h.nr ?? 0) - 1, 0.06, 0.03)) }),
+  ramp: () => ({ in: [['svep', 0.46, 0, { fart: 0.75 }], ['bjallror', 0.22]], annars: () => brus(0.35, 1500, 0.3), ton: () => sinus(262, 784, 0.42, 0.2) }),
+  dopp: () => ({ in: [['snoras', 0.5, 0.12], ['svep', 0.24, 0, { fart: 0.6 }]], annars: () => brus(0.5, 620, 0.5), ton: () => (sinus(520, 165, 0.34, 0.18), sinus(165, 392, 0.3, 0.16, 0.42)) }),
+  duns: () => ({ in: [['tra-duns', 0.66, 0, { fart: 0.8 }], ['bjallror', 0.36, 0.02], ['snoras', 0.26, 0, { fart: 1.25, langd: 0.6 }]], annars: () => brus(0.2, 700, 0.6), ton: () => sinus(120, 46, 0.26, 0.44) }),
+  sjon: () => ({ in: [['is-knak', 0.26, 0.1, { fart: 0.75 }]], annars: () => brus(0.05, 3000, 0.2, 0.1), ton: () => [0, 1, 2, 3].forEach((k) => isklang(k - 2, 0.045, k * 0.11, 1.2)) }),
+  poff: () => ({ in: [['snoras', 0.62, 0, { fart: 1.2 }], ['plopp', 0.5, 0, { fart: 0.7 }]], annars: () => brus(0.3, 900, 0.6), ton: () => (pomf(1.3), sinus(480, 980, 0.12, 0.16, 0.08), sinus(980, 620, 0.14, 0.12, 0.2)) }),
+  lavin: () => ({ in: [['snoras', 0.7, 0, { fart: 0.6 }], ['snoras', 0.6, 0.5, { fart: 0.7 }]], annars: () => brus(1.2, 420, 0.6), ton: () => ljud.mullra(2.2, 0.8) }),
+  // Hoppet: ett enda långt sus uppåt, och sedan blir allt tyst och vackert.
+  hoppet: () => ({ in: [['svep', 0.85, 0, { fart: 0.5 }], ['bjallror', 0.3, 0.1]], annars: () => brus(0.8, 1400, 0.5), ton: () => {
+    sinus(196, 1047, 1, 0.24);
+    [-5, -2, 0, 2, 4].forEach((k, i) => skenklang(k, 0.06, 0.7 + i * 0.22, 3, 0.8));
+    [5, 7, 6, 8, 9, 7, 10].forEach((k, i) => isklang(k - 5, 0.035, 1.5 + i * 0.32, 1.4));
+  } }),
+  toppen: () => ({ in: [['snoras', 0.95, 0, { fart: 0.75 }], ['snoras', 0.5, 0.35], ['bjallror', 0.3, 0.05], ['tass-sno', 0.8, 0, { fart: 0.6 }]], annars: () => brus(0.9, 520, 0.8), ton: () => (pomf(2), klart(1.1, -1, 0.08)) }),
+  // Halsduken.
+  biter: (_, liten) => ({ in: [['klafs', 0.2, 0, { fart: 1.3 }], ['tass-lov', 0.26, 0.04, { fart: 0.7 }]], annars: () => brus(0.06, 1300, 0.24), ton: () => klang(skala(liten ? 0 : -5), 0.4, { styrka: 0.12 }) }),
+  // Tre ryck i halsduken, vart och ett längre upp än det förra. Emellan fjädrar den tillbaka.
+  drar: () => ({ in: [0, 0.35, 1.12, 1.5, 2.27, 2.6, 2.9].map((om, i): Rad => ['rep-knak', 0.3, om, { fart: 0.86 + i * 0.06 }]), annars: () => [0, 1.12, 2.27].forEach((om) => tonen(120, 210, 0.7, { typ: 'sawtooth', styrka: 0.04, om })), ton: () => [[0, 147, 262, 0.75], [1.12, 175, 349, 0.78], [2.27, 196, 523, 0.92]].forEach(([om, a, b, l]) => sinus(a, b, l, 0.13, om)) }),
+  tillbaka: () => ({ in: [['studs', 0.36, 0, { fart: 0.8 }], ['tass-sno', 0.4, 0.05]], annars: () => brus(0.1, 900, 0.3), ton: () => sinus(392, 147, 0.26, 0.18) }),
+  halsduk: () => ({ in: [['plopp', 0.7, 0, { fart: 0.6 }], ['svep', 0.5, 0.05, { fart: 0.6 }], ['snoras', 0.34, 0.02, { fart: 1.2 }]], annars: () => brus(0.4, 1000, 0.5), ton: () => [0, 2, 3, 5].forEach((k, i) => klang(skala(k - 5), 0.7, { styrka: 0.13, om: 0.08 + i * 0.1 })) }),
+  // Sådant som bara är roligt.
+  klocka: (h) => ({ ton: () => isklang((h.nr ?? 0) - 1, 0.15, 0, 1.5) }),
+  ripa: () => ({ in: [['vingar', 0.5], ['vingar', 0.4, 0.3, { fart: 1.15 }], ['vingar', 0.28, 0.6, { fart: 1.2 }], ['tass-sno', 0.4, 0, { fart: 1.3 }]], annars: () => [0, 0.09, 0.18, 0.27, 0.36, 0.45].forEach((om) => brus(0.05, 1300, 0.26, om)), ton: ripan }),
+  snoboll: () => ({ in: [['tass-sno', 0.42, 0, { fart: 1.1 }], ['svep', 0.26, 0.04]], annars: () => brus(0.12, 900, 0.3), ton: () => sinus(330, 520, 0.1, 0.1) }),
+  snogubbe: () => ({ in: [['snoras', 0.6, 0, { fart: 1.1 }], ['plopp', 0.5, 0.05, { fart: 0.8 }]], annars: () => brus(0.4, 800, 0.5), ton: () => (pomf(1.2), [0, 2, 1, 3, 5].forEach((k, i) => klang(skala(k - 5), 0.26, { styrka: 0.13, om: 0.15 + i * 0.11 }))) }),
+  moln: () => ({ in: [['svep', 0.2, 0, { fart: 0.55 }]], ton: () => [0, 1, 2, 4, 5].forEach((k, i) => skenklang(k - 4, 0.06, i * 0.24, 0.8, 0.1)) }),
+  kana: () => ({ in: [['svep', 0.36, 0, { fart: 0.8 }]], annars: () => brus(0.3, 1500, 0.24), ton: () => (sinus(392, 880, 0.26, 0.16), sinus(880, 494, 0.5, 0.1, 0.26)) }),
+};
+/** Fjällripan skrattar när den flyger: ett skrovligt läte som går fortare och fortare. */
+function ripan() {
+  for (let i = 0, om = 0.1; i < 9; i++) {
+    tonen(560 - i * 16, 420 - i * 12, 0.055, { typ: 'sawtooth', styrka: 0.045, om });
+    om += 0.13 - i * 0.009;
+  }
+}
+
+/** Ett av ljuden, när det är bilden och inte reglerna som säger till. `pan` är åt vilket sida det hörs, från -1 till 1. */
+export const lat = (namn: string, pan = 0, nr?: number) => { const later = LJUD[namn]; if (later) spelaLater(later({ nr }, false), pan); };
+
+/** Ett av fjällets ljud. Ljuden följer hundarna: det som händer till höger hörs till höger. */
+export function fjallljud(vy: Varldsvy, h: Handelse) {
+  const later = h.typ.startsWith('fjall:') ? LJUD[h.typ.slice(6)] : undefined;
+  if (!later) return;
+  const [a, o] = vy.v.hundar;
+  spelaLater(later(h, h.hund !== undefined && h.hund === vy.v.med('skall')), (h.x - (a.x + o.x) / 2) / 12);
+}
+
+/** Det som hörs hela tiden: medar mot snön, is som glider, lavinen, elden, dropparna i tunneln och norrskenet över molnen. */
+export class Fjallslingor {
+  private steg = -1;
+  private stilla = 9;
+  private tid = 0;
+  private nasta: Record<string, number> = {};
+  private varv = 0;
+  /** Sant högst en gång per så många sekunder. */
+  private dags(vad: string, fran: number, till: number) {
+    if (this.tid < (this.nasta[vad] ?? 0)) return false;
+    this.nasta[vad] = this.tid + slumpa(fran, till);
+    return true;
+  }
+  rita(vy: Varldsvy, dt: number) {
+    const { v } = vy, f = v.egna as Fjallet, S = f.slade;
+    // Står reglerna still är spelet pausat, och då är det tyst.
+    this.stilla = v.stegNr === this.steg ? this.stilla + dt : 0;
+    this.steg = v.stegNr;
+    if (this.stilla > 0.15 || vy.film) return;
+    this.tid += dt;
+    const [a, o] = v.hundar, z = (a.z + o.z) / 2, N = INST.fjall;
+
+    // Allt som glider delar på samma sus. Det som går fortast hörs.
+    let sus = 0, fart = 1;
+    const glider = (styrka: number, gang: number) => void (styrka > sus && ([sus, fart] = [styrka, gang]));
+    if (S.lage === 'aker' && S.over <= 0) {
+      const k = Math.min(1.3, S.fart / N.slade.fart), is = S.z < S.d.sjo[0] && S.z > S.d.sjo[1];
+      glider(0.08 + k * (is ? 0.12 : 0.22), (is ? 1.35 : 0.72) + k * 0.35);
+    }
+    for (const q of f.kanor.nu) if (q) glider(0.16, 0.95 + q.fart * 0.03);
+    for (const q of f.isen.block) glider(Math.min(1, Math.hypot(q.vx, q.vz) / N.is.fart) * 0.17, 1.5);
+    if (f.slunga.snurrar) glider(0.1 + (f.slunga.fart / N.slunga.max) * 0.18, 0.95 + (f.slunga.fart / N.slunga.max) * 0.55);
+    glider(Math.min(1, Math.hypot(f.slunga.boll.vx, f.slunga.boll.vz) / 3) * 0.2, 0.55);
+    runt('slade', sus, fart, 0.12);
+
+    // Repet susar en gång för varje varv runt pålen.
+    const varv = Math.floor(f.slunga.runt / (2 * Math.PI));
+    if (f.slunga.snurrar && varv > this.varv) spela('svep', { styrka: 0.14 + 0.08 * varv, fart: 0.62 + varv * 0.1 }), klang(skala(varv - 4), 0.5, { styrka: 0.08 });
+    this.varv = f.slunga.snurrar ? varv : 0;
+
+    if (S.lage === 'aker') {
+      if (S.over <= 0 && this.dags('bjallror', 0.9, 1.5)) spela('bjallror', { styrka: 0.1 + 0.08 * (S.fart / N.slade.fart), slump: 0.08 });
+      // Lavinen mullrar och studsar. Ju närmare den är, desto mer hörs den.
+      const nara = 1 - Math.min(1, Math.max(0, (S.lavin - 3) / 14));
+      if (nara > 0) {
+        runt('fors', 0.1 + nara * 0.2, 0.42, 0.3);
+        if (this.dags('lavin', 0.34, 0.7)) spela('sten-rullar', { styrka: 0.08 + nara * 0.14, fart: slumpa(0.5, 0.8), dovt: 900, pan: slumpa(-0.6, 0.6) });
+      }
+    }
+
+    // Vinden tar i och ger efter, som om den andades.
+    if (storm.value > 0.01) runt('miljo-vind', 0.13 + storm.value * (0.14 + 0.035 * Math.sin(this.tid * 1.9)), 1 + storm.value * (0.16 + 0.1 * Math.sin(this.tid * 1.3)), 0.35);
+    // I byarna visslar den, två toner upp och ner.
+    if (storm.value > 0.5 && this.dags('by', 1.7, 2.9)) {
+      const [lag, hog] = [[-5, -3], [-3, -2], [-4, -2]][Math.floor(slumpa(0, 3))].map((k) => skala(k)), pan = slumpa(-0.5, 0.5);
+      spela('svep', { styrka: 0.13, fart: 0.42, pan });
+      sinus(lag, hog, 0.6, 0.028 * storm.value, 0.1);
+      sinus(hog, lag, 0.8, 0.022 * storm.value, 0.7);
+    }
+
+    // Elden sprakar.
+    const eld = 1 - Math.min(1, Math.hypot((a.x + o.x) / 2 - ELDEN[0], z - ELDEN[2]) / 13);
+    if (eld > 0 && this.dags('eld', 0.04, 0.24)) brus(slumpa(0.008, 0.03), slumpa(1500, 4600), 0.22 * eld);
+    // Det droppar i tunneln, och varje droppe får ett eko.
+    if (z < -92 && z > -146 && this.dags('droppe', 1.2, 4)) {
+      const hz = slumpa(900, 1500), pan = slumpa(-0.6, 0.6);
+      for (const [om, s] of [[0, 1], [0.2, 0.4], [0.42, 0.16]]) if (!spela('plopp', { styrka: 0.1 * s, om, fart: hz / 700, pan, dovt: 2600 })) sinus(hz, hz * 1.5, 0.05, 0.05 * s, om);
+    }
+    // Norrskenet sjunger långsamt, två och två. Håller någon i det sjunger det tätare.
+    const uppe = z < -152 && z > -262 && storm.value < 0.4 && Math.min(a.y, o.y) > HOJD.R3 - 5, hallen = f.sken.bagar.some((q) => q.haller);
+    if (uppe && this.dags('sken', hallen ? 1.3 : 2.6, hallen ? 1.7 : 3.6)) {
+      const [k1, k2] = [[-10, -7], [-8, -5], [-6, -3], [-7, -4]][Math.floor(slumpa(0, 4))];
+      skenklang(k1, hallen ? 0.05 : 0.034, 0, 3, 1.1);
+      skenklang(k2, hallen ? 0.045 : 0.03, 0.3, 3, 1.2);
+      if (hallen) skenklang(k2 + 5, 0.018, 0.6, 1.6, 0.5);
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import type { Bana } from '../regler/bana';
 import { SKOGEN } from '../varldar/bokskogen';
 import { barnstenen } from './barnsten';
@@ -17,6 +18,7 @@ import { nattljud, skogshandelse } from './skogsljud';
 import { skogsmarken, tillStigen, type Upptaget } from './skogsmark';
 import { hisstecknet, palsen, paraplyet, roksvampar, smasvampar, stigarna, tonsvampar } from './svampar';
 import { jatteugglan } from './uggla';
+import type { Varldsvy } from './varldsvy';
 import { vattenfallet } from './vattenfall';
 
 /** Bilden av Lysande bokskogen. Varje del har sin egen fil, och den här kopplar ihop dem. */
@@ -56,13 +58,41 @@ function smaPlatser(b: Bana, upptaget: Upptaget) {
   return ut;
 }
 
+/**
+ * Ett prov av varje material, ugglan och allt som syns under flygturen ritas en gång när skogen är ny, så litet att det inte märks. Då ligger det redan
+ * i grafikkortet när det behövs, och bilden stannar inte till när hon vaknar och dimman lättar. Det sker medan ljuset ändå täcker bygget.
+ */
+function varmUpp({ rot, bitar }: Varldsvy, { scen, kam }: Bilden) {
+  const allt = new THREE.Group(), syns = new Set<THREE.Object3D>(), langsVagen = new Set<THREE.Object3D>(), prov = new Set<string>();
+  scen.traverseVisible((o) => syns.add(o));
+  // Skogen fram till ugglan kommer en bit i taget medan man går.
+  for (const q of bitar) if (q.z > -290) q.g.traverse((o) => langsVagen.add(o));
+  scen.traverse((o) => {
+    if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite) || (syns.has(o) && !o.frustumCulled)) return;
+    const flera = o instanceof THREE.InstancedMesh, sort = `${(o.material as THREE.Material).uuid} ${flera}`;
+    if (langsVagen.has(o) && prov.has(sort)) return;
+    prov.add(sort);
+    const q = o instanceof THREE.Sprite ? new THREE.Sprite(o.material) : flera ? new THREE.InstancedMesh(o.geometry, o.material, 1) : new THREE.Mesh(o.geometry, o.material);
+    if (flera) Object.assign(q, { instanceMatrix: o.instanceMatrix, instanceColor: o.instanceColor });
+    q.receiveShadow = o.receiveShadow;
+    q.frustumCulled = false;
+    allt.add(q);
+  });
+  kam.getWorldDirection(allt.position).multiplyScalar(20).add(kam.position);
+  allt.scale.setScalar(1e-5);
+  rot.add(allt);
+  return () => void rot.remove(allt);
+}
+
 /** Det som ritas när hundarna redan står på sin plats i bilden. */
+let kall = false, svalna: (() => void) | null = null;
 let paHundarna: ((bild: Bilden, t: number) => void)[] = [];
 export const skogsvyn: Kapitelvy = {
   egenLuft: true,
   // Gräsgrönt lyser i natten. Här är det mossa som yr.
   moln: { duns: ['#7db8ad', 8, 3] },
   bygg(vy, b, pensel) {
+    kall = true;
     const ljus = new Sken(vy), upptaget = upptagna(b);
     smasvampar(vy, ljus, smaPlatser(b, upptaget));
     skogsmarken(vy, b, pensel, upptaget);
@@ -77,8 +107,10 @@ export const skogsvyn: Kapitelvy = {
     lovhogarna(vy, pensel);
     igelkotten(vy);
     const ugglan = jatteugglan(vy, ljus, pensel);
-    ravinen(vy, ljus);
+    ravinen(vy, ljus, ugglan.nu);
     himlen(vy);
+    // Ljuset ur vattenskålen byggs annars först vid första klunken. Här tänds det djupt under marken, där ingen ser det.
+    vy.strale(0, -60, 0);
     const natten = nattljud(vy, ugglan);
     paHundarna = [palsen(vy, ljus), (_bild, t) => natten(t)];
   },
@@ -92,5 +124,8 @@ export const skogsvyn: Kapitelvy = {
     bild.sol.intensity = LANDSKAP.skog.sol[1] * (1 - 0.34 * ljusfront.skumt);
     bild.luft.intensity = LANDSKAP.skog.luft[2] * (1 - 0.26 * ljusfront.skumt);
     skogsfilmen(vy, bild);
+    svalna?.();
+    svalna = kall ? varmUpp(vy, bild) : null;
+    kall = false;
   },
 };

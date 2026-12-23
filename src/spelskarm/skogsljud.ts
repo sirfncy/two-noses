@@ -24,8 +24,8 @@ export const hoar = (nr: number, om: number, fart: number, styrka: number, dovt?
 let varv = 0;
 /** Inspelningarna, det som låter om de saknas, och tonerna som alltid hörs. Samma ordning som i `handelseljud.ts`. */
 const LJUD: Partial<Record<Handelse['typ'], (h: Handelse) => Later>> = {
-  // Svamparna tänds en efter en, aldrig med exakt samma melodi två gånger i rad.
-  'skog:vaknar': () => ({ ton: () => rad([[5, 7, 8, 10], [7, 8, 9, 12], [3, 5, 7, 9]][varv++ % 3], 0.055, 0.04, 0.1) }),
+  // Svamparna ploppar upp en efter en, aldrig med exakt samma melodi två gånger i rad.
+  'skog:vaknar': () => ({ in: [['plopp', 0.2, 0.05, { fart: 1.5 }], ['plopp', 0.16, 0.13, { fart: 1.9 }], ['plopp', 0.12, 0.2, { fart: 2.3 }]], ton: () => rad([[5, 7, 8, 10], [7, 8, 9, 12], [3, 5, 7, 9]][varv++ % 3], 0.055, 0.04, 0.1) }),
   // Runt i svamparna: löven rasslar och de små hattarna ploppar fast i pälsen.
   'skog:rullar': () => ({ in: [['tass-lov', 0.5], ['klafs', 0.2, 0.12], ['tass-lov', 0.45, 0.3], ['tass-lov', 0.35, 0.5]], annars: () => (brus(0.4, 1500, 0.3), brus(0.35, 900, 0.3, 0.3)), ton: () => [0.1, 0.24, 0.4, 0.52].forEach((om, i) => tonen(300 + i * 90, 620 + i * 120, 0.07, { typ: 'sine', styrka: 0.12, om })) }),
   'skog:ljus': () => ({ in: [['glitter', 0.14, 0.1]], ton: () => (tonen(196, 262, 0.8, { styrka: 0.12 }), rad([3, 5, 7, 8, 10], 0.07)) }),
@@ -34,8 +34,8 @@ const LJUD: Partial<Record<Handelse['typ'], (h: Handelse) => Later>> = {
   'skog:knut': () => ({ in: [['tra-knak', 0.5], ['svep', 0.4, 0.05, { fart: 0.7 }], ['tass-lov', 0.5, 0.12], ['tass-lov', 0.5, 0.34], ['tass-lov', 0.4, 0.6], ['tass-lov', 0.3, 0.9]], annars: () => (brus(1.1, 2300, 0.4), brus(0.6, 900, 0.4, 0.25)), ton: () => (tonen(170, 330, 0.8, { styrka: 0.12 }), rad([3, 5, 7, 8, 10], 0.1, 0.2)) }),
   'skog:hoppar': () => ({ in: [['svep', 0.24, 0, { fart: 1.2 }]], annars: () => brus(0.1, 1900, 0.3, 0.3), ton: () => tonen(180, 430, 0.2, { typ: 'sine', styrka: 0.2 }) }),
   'skog:fast': () => ({ in: [['klafs', 0.36, 0.04]], annars: () => brus(0.08, 900, 0.22), ton: () => (tonen(190, 430, 0.12, { typ: 'sine', styrka: 0.18 }), tonen(390, 170, 0.1, { typ: 'sine', styrka: 0.12, om: 0.1 })) }),
-  // Varje nytt grepp är en ton högre än det förra.
-  'skog:grepp': (h) => ({ ton: () => glas(4 + Math.min(8, h.nr ?? 0), 0.12, 0.16) }),
+  // En droppe tänds, och varje nytt grepp är en ton högre än det förra.
+  'skog:grepp': (h) => ({ in: [['plopp', 0.16, 0.06, { fart: 1.8 }]], ton: () => glas(4 + Math.min(8, h.nr ?? 0), 0.12, 0.16) }),
   // Proppen flyger ur, och kådan börjar klucka fram.
   'skog:propp': () => ({
     in: [['plopp', 1, 0, { fart: 0.66 }], ['klafs', 0.4, 0.3, { fart: 0.75 }], ['klafs', 0.32, 0.9, { fart: 0.7 }], ['klafs', 0.26, 1.6, { fart: 0.66 }]], annars: () => brus(0.12, 1400, 0.45),
@@ -44,13 +44,13 @@ const LJUD: Partial<Record<Handelse['typ'], (h: Handelse) => Later>> = {
   'skog:stelnat': () => ({ in: [['klick', 0.3], ['klick', 0.22, 0.09, { fart: 1.3 }]], annars: () => (brus(0.05, 3200, 0.35), brus(0.04, 2600, 0.25, 0.08)), ton: () => rad([5, 7, 8, 10, 12], 0.05, 0.05) }),
   // Skallet studsar runt inne i den ihåliga boken.
   'skog:ihalig': () => ({ in: [['eko', 0.7, 0.16, { fran: 0.3 }]], annars: () => (ljud.skall(true, 0.2, 0.42), ljud.skall(true, 0.42, 0.22), ljud.skall(true, 0.66, 0.1)) }),
-  'skog:fall': () => ({ ton: () => rad([12, 10, 8, 7, 5], 0.08, 0, 0.1) }),
+  'skog:fall': () => ({ in: [['glitter', 0.16, 0.05]], ton: () => rad([12, 10, 8, 7, 5], 0.08, 0, 0.1) }),
   'skog:delas': () => ({ in: [['plask', 0.42, 0, { fart: 0.8 }], ['svep', 0.3, 0.1, { fart: 0.6 }]], annars: () => brus(1, 1300, 0.55), ton: () => (tonen(280, 620, 0.6, { typ: 'sine', styrka: 0.16 }), rad([5, 8, 10], 0.1, 0.3)) }),
   // Den nyser, och så prasslar den i väg genom löven.
   'skog:igelkott': () => ({ in: [['snus', 0.3, 0.02, { fart: 1.5 }], ...[0.24, 0.36, 0.48, 0.6, 0.72].map((om): Rad => ['tass-lov', 0.2, om, { fart: 1.5 }])], annars: () => [0.24, 0.36, 0.48, 0.6, 0.72].forEach((om) => brus(0.05, 1700, 0.2, om)), ton: () => (tonen(1300, 1780, 0.09, { typ: 'sine', styrka: 0.09 }), tonen(1700, 1200, 0.08, { typ: 'sine', styrka: 0.07, om: 0.1 })) }),
-  'skog:foljer': () => ({ ton: () => [0, 1, 2, 3, 4].forEach((i) => glas(10 + ((i * 3 + varv++) % 5), i * 0.055, 0.035, 0.3)) }),
+  'skog:foljer': () => ({ in: [['glitter', 0.08, 0, { fart: 1.5 }]], ton: () => [0, 1, 2, 3, 4].forEach((i) => glas(10 + ((i * 3 + varv++) % 5), i * 0.055, 0.035, 0.3)) }),
   'skog:lykta': () => ({ in: [['klick', 0.16]], ton: () => (tonen(196, 196, 0.7, { styrka: 0.1, ren: true }), glas(8, 0, 0.14), glas(10, 0.11, 0.14)) }),
-  'skog:slocknar': () => ({ ton: () => (tonen(523, 330, 0.5, { typ: 'sine', styrka: 0.09 }), tonen(392, 262, 0.5, { typ: 'sine', styrka: 0.07, om: 0.13 })) }),
+  'skog:slocknar': () => ({ in: [['svep', 0.14, 0, { fart: 0.6 }]], ton: () => (tonen(523, 330, 0.5, { typ: 'sine', styrka: 0.09 }), tonen(392, 262, 0.5, { typ: 'sine', styrka: 0.07, om: 0.13 })) }),
   // Sipporna slår ut med ett ackord som växer. Fjärilarna lyfter med ett sus av vingar.
   'skog:port': (h) => ({
     in: h.nr === 2 ? [0, 1, 2, 3, 4, 5, 6].map((i): Rad => ['vingar', 0.2 - i * 0.02, i * 0.11, { fart: 2.1 + (i % 3) * 0.25 }]) : [0, 0.28, 0.6].map((om): Rad => ['svep', 0.14, om, { fart: 0.45 }]),
@@ -68,7 +68,7 @@ const LJUD: Partial<Record<Handelse['typ'], (h: Handelse) => Later>> = {
   'skog:slarupp': () => ({ in: [['studs', 0.75, 0, { fart: 0.7 }], ['svep', 0.4, 0.06, { fart: 0.8 }]], annars: () => brus(0.3, 700, 0.65), ton: () => (tonen(90, 720, 0.42, { typ: 'sine', styrka: 0.34 }), rad([5, 7, 8, 10, 12], 0.08, 0.2, 0.14)) }),
   'skog:lov': () => ({ in: [['tass-lov', 0.42]], annars: () => (brus(0.09, 3600, 0.26), brus(0.07, 2000, 0.18, 0.05)) }),
   'skog:puff': () => ({ in: [['plopp', 0.4, 0, { fart: 0.62 }]], annars: () => tonen(270, 140, 0.16, { typ: 'sine', styrka: 0.22 }), ton: () => (brus(0.4, 900, 0.36), glas(10 + (varv++ % 4), 0.12, 0.05, 0.4)) }),
-  'skog:ton': (h) => ({ ton: () => (tra(5 + (h.nr ?? 0), 0, 0.34), glas(5 + (h.nr ?? 0), 0, 0.1)) }),
+  'skog:ton': (h) => ({ in: [['studs', 0.2, 0, { fart: 1.3 }]], ton: () => (tra(5 + (h.nr ?? 0), 0, 0.34), glas(5 + (h.nr ?? 0), 0, 0.1)) }),
   'skog:ackord': () => ({ in: [['glitter', 0.2, 0.3]], ton: () => ([0, 5, 7, 8, 10].forEach((n) => tra(n, 0.02 * n, 0.2)), rad([10, 11, 12, 13], 0.09, 0.3, 0.09)) }),
 };
 /** Små moln där något händer: färgen, hur många och hur hårt. */

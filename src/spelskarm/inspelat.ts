@@ -35,9 +35,9 @@ export const VARV: Record<string, number> = {
 /** Ljud som bara hörs i ett kapitel, eller i scenen före det. De hämtas först när det kapitlet byggs, så att spelet startar lika fort hur många kapitel det än har. */
 export const KAPITLETS: Record<string, string[]> = {
   skog: ['uggla', 'vingar', 'snark', 'eko', 'vagor', 'mas'],
-  hav: ['ekolod', 'plums-liten', 'tass-sand', 'mas', 'vagor', 'val'],
-  fabrik: ['band', 'press', 'hicka', 'rap', 'kex', 'skaka', 'anga', 'ding', 'kugg'],
-  fjall: ['tass-sno', 'slade', 'is-knak', 'is-klirr', 'snoras', 'rep-knak', 'bjallror'],
+  hav: ['ekolod', 'plums-liten', 'tass-sand', 'mas', 'vagor', 'val', 'rep-knak', 'rap', 'anga', 'ding', 'snark', 'vingar', 'bjallror', 'is-klirr', 'surr'],
+  fabrik: ['band', 'press', 'hicka', 'rap', 'kex', 'skaka', 'anga', 'ding', 'kugg', 'vagor', 'mas', 'tass-sand', 'tass-sno', 'is-klirr'],
+  fjall: ['tass-sno', 'slade', 'is-knak', 'is-klirr', 'snoras', 'rep-knak', 'bjallror', 'vingar', 'anga', 'skaka'],
   rymd: ['tass-sand', 'raket-start', 'raket', 'surr'],
   kontor: ['hjul', 'flakt', 'skrivare', 'haft', 'tangenter', 'hissping', 'papper', 'persienn', 'bok', 'telefon', 'skratt', 'ding', 'surr', 'plums-liten', 'uggla', 'val', 'anga', 'bjallror', 'vingar'],
 };

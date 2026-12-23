@@ -38,6 +38,30 @@ export const INST = {
   rull: { fart: [3, 4.6, 6.6], /** m/s åt sidan när båda styr åt samma håll, och hur stor del av det en ensam klarar. */ sidled: 6, ensam: 0.28, /** Så nära ett ben måste den rulla för att få med det. */ tar: 3, hjalpEfter: 6, undan: 2.9, /** Farten som grävmaskinens slag ger, och hur många sekunder den varar. */ small: 5, smallTid: 1.8 },
   /** Fåren: farten när de springer och går, så länge ett skall skrämmer dem, hur snart de går tillbaka och hur nära grinden de följer efter varandra. */
   vall: { fart: 5, ga: 1.6, radd: 1.35, lugn: 3.2, sjalv: 3.4, vrid: 9, r: 0.6, skygg: 1.1, hopp: 0.85, hojd: 0.26, mellan: 0.46, grind: 0.35, vantar: 0.9 },
+  /** Godisfabriken: meter, sekunder och meter per sekund. */
+  fabrik: {
+    /** Banden går fortare mot en hund än den springer. `vand` är hur lång tid det tar för dem att byta håll, och `tid` hur länge ett skall i tratten räcker. */
+    band: { mot: 8.4, med: 3.6, vand: 0.7, tid: 6.5, rutsch: 6 },
+    /** Skumgodiset under banden: så djupt sjunker hunden, och så högt studsar den på väg tillbaka. */
+    skum: { sjunk: 0.2, tid: 0.95, hojd: 2.7, varv: 1 },
+    /** Löpbandet: hur mycket korgen stiger för varje meter hunden springer, och hur fort den sjunker när den stannar. */
+    lopband: { upp: 0.13, ner: 0.7 },
+    skopor: { upp: 2.4, ner: 1.5, avst: 2.3, tid: 9 },
+    /** Gripklon: farten åt sidan, ner och upp, hur nära vännen den tar tag, hur högt den hänger över kulans golv, och kulans fart på skenan. */
+    klo: { fart: 7.5, ner: 9, upp: 5.5, tar: 2.6, tak: 5.4, skena: 6.5, hang: 1.95 },
+    /** Pressen: hur många formar i sekunden bordet snurrar förbi, och hur lång tid figuren är i luften. */
+    press: { varv: 1.15, flyger: 0.8 },
+    /** Spritsen: sekunder för att fylla en klick, munstyckets fart till nästa och sekunder för hissen upp. */
+    sprits: { klick: 1.15, flytt: 7, hiss: 2.6 },
+    /** Kexet: hoppet när någon bara skäller på det, och farten när vännen håller fast det samtidigt. */
+    kex: { skutt: 3.2, skjut: 17 },
+    flotte: { hojd: 1.5, sista: 5 },
+    /** Lakritssnodden: halva bredden mellan stolparna, så långt den går att dra och hur många sekunder det tar, hur spänd den måste vara för att räcka över, och hur fort mattan rullas ut. */
+    snodd: { bredd: 1.5, drag: 2.7, tid: 1.25, racker: 0.6, matta: 1.5 },
+    deg: { skall: 0.26, sjunker: 0.18, stiger: 2.4 },
+    /** Degmaskinen: hur länge degen sitter kvar på stolpen, hur länge man håller för att den ska stelna, och hur ofta den hickar. */
+    maskin: { kladd: 5.5, haller: 1.2, hicka: 4.4, flyger: 1.45, traff: 1.15, vit: 2.6, mullrar: 2, rapar: 3, regn: 2.9 },
+  },
   /** Jättesnigeln: sekunder för att krypa in i skalet, hur länge den stannar där när ingen är nära, och för att titta ut igen. Så nära skalet räknas som nära, och så lång tid tar det för skalet att sjunka ner. */
   snigel: { in: 0.8, inne: 6, ut: 1.5, nara: 1.4, sjunker: 1.15 },
   vaxtTid: 2.5, // s vatten per morot
@@ -62,6 +86,31 @@ export const INST = {
     /** Ugglan: hur stor del av farten hundarna smyger i, så länge båda får röra sig innan hon tittar upp, och så länge hon tittar. */
     uggla: { smyger: 0.44, ror: 0.8, retad: 0.6, lugnar: 0.9, tittar: 2.8, backar: 3.2, vaknar: 5, gunga: 1.3 },
   },
+  /** Kapitel 6, Norrskensfjället. */
+  fjall: {
+    /** Repet. tyngd är hur snabbt den som hänger svingar, driv hur mycket spaken ger och hjalp hur mycket ankarets spak ger. ut är farten ut över kanten. hiss är hur snabbt motvikten drar upp vännen, och efter dra sekunder rycks den som står nedanför upp. */
+    rep: { tyngd: 34, driv: 0.62, hjalp: 0.3, trog: 0.16, ut: 0.35, spann: 6, landa: 0.42, hiss: 0.44, tungt: 3.6, dra: 0.6, ryck: 1.15 },
+    /** Så lång tid tar det för snön att rasa från en gran, och så djupt sjunker man i den mjuka snön. */
+    ras: 1.15,
+    /** Isen: hur bra tassarna får fäste när spaken är släppt, när hunden tar fart och när den bromsar. Sedan hur snabbt blocken glider, hur länge man knuffar innan de släpper, hur länge isbiten smälter och hur länge ett block står fel innan det glider hem. */
+    is: { fotfaste: [0.12, 0.2, 0.42], fart: 6.6, knuff: 0.16, smalt: 2.6, hem: 1.1 },
+    /** Norrskenet: sekunder för bågen att sänka sig och att lyfta igen, så långt ett skall lyser upp den, hur snabbt den svänger mellan två mål, och hur mycket långsammare den går som bär den. */
+    sken: { ner: 0.9, upp: 3, radie: 6, sikta: 1.5, rutsch: 8.2, tungt: 0.42 },
+    /** Släden: farten, hur fort den går i sidled, farten nere i en spricka, hur långt skallet når framåt och så nära lavinen kommer. */
+    slade: { fart: 8.6, sidled: 6.2, spricka: 5, skall: 19, lavin: 5, vicka: 6.5 },
+    /** Slungan: hur snabbt den lilla får fart runt pålen, hur mycket vännen hjälper till, farten när repet släpper (radianer per sekund), och snöbollens storlek före och efter den har rullat och hur länge den faller. */
+    slunga: { driv: 0.95, hjalp: 0.35, max: 4.6, liten: 0.72, stor: 1.3, fall: 0.62 },
+    /** Isproppen i tunnelns mynning: hur snabbt repet spänns. */
+    propp: { spann: 2.4 },
+    /** Blåsten i skaret: farten bakåt för den lilla när den står still och när den springer emot, den storas fart framåt, hur brett det är lä bakom den, hur många meter den går innan den är insnöad, hur länge den står så innan den nyser loss sig själv, hur länge den lilla orkar emot innan den rullar iväg, hur länge det tar för blåsten att mojna, och hur länge den blåser på en ensam som är kvar. */
+    blast: { liten: [3.2, 8.6], stor: 2, la: 1.05, snoar: 3.3, nyser: 4.5, orkar: 1.1, mojnar: 2.6, ensam: 7 },
+    /** Halsduken på toppen: hur långt från mitten de biter, hur långt de backar och hur lång tid det tar. */
+    halsduk: { kort: 1.25, lang: 3.3, tid: 3.2 },
+    /** Drivan på toppen: när i ylet snön släpper, och när hundarna tittar dit och bort igen. */
+    toppdriva: { ras: 1.15, ser: [2.1, 4.6] },
+    /** Det lilla molnet som fångar den som ramlar ner bland molnen, i sekunder. */
+    moln: 2,
+  },
   /** Vattenskålen: så nära skålens fot måste hunden gå, i meter. Då dricker den av sig själv, så här länge och med så många klunkar. Den dricker igen först när den har varit så här långt därifrån. */
   skal: { nara: 0.5, tid: 0.5, klunkar: 3, igen: 4 },
   /** Sekunder utan framsteg. Tassarna som visar vägen syns bara en kort stund åt gången. */
@@ -78,6 +127,48 @@ export const INST = {
     fyndTid: 0.55, // s som fyndet flyger upp innan det går att ta
   },
   skallPaus: 0.8, // s mellan två användningar av förmågan
+  /** Under vattnet i kapitel 4: hopp blir simtag, och hundarna sitter ihop i en slang. Meter och sekunder. */
+  hav: {
+    fart: 4.6,
+    /** Hur fort hunden kommer upp i fart och glider ut igen, i vattnet och med tassarna i botten. Högre är tvärare. */
+    tar: 5, glid: 2.4, tarBotten: 8, glidBotten: 9, vrid: 9,
+    /** Ett simtag ger farten uppåt. Sedan bromsar vattnet, och hunden sjunker sakta. */
+    simtag: 4.7, simtagVila: 0.24, simtagBuffert: 0.16, sjunk: 1.25, trog: 1.7,
+    /** Från den första höjden över botten tar simtagen allt sämre, och vid den andra lyfter de inte mer. */
+    tak: [3.4, 5.6], tungre: 0.55,
+    /** Slangen mellan hundarna: slak hit, och så här långt räcker den. */
+    slapp: 3.4, langd: 5,
+    /** Den som sitter fast bakom något när slangen är spänd lyfts över. */
+    lyftEfter: 0.35, lyft: 2.8,
+    rackvidd: 2.6, // m som svansen når
+    mellan: 0.22, // m luft mellan hundarna
+    /** Luftbubblan runt varje vattenskål: radien, mittens höjd, hur fort hunden faller i luften där, och hur snabbt den kommer i väg när den har druckit. */
+    luft: { r: 1.95, y: 0.82, fall: 5, pigg: 22 },
+    kompis: { borjaEfter: 1.4 }, // s som datorns hund väntar vid ett pussel, så att spelaren hinner se det
+    /** Pusslen på revet. Tiderna är hur länge båda måste dra, i sekunder. */
+    pussel: {
+      spoBoj: 1.5, spoSlapp: 0.14, // hur långt ett spö böjer sig, och hur länge det är spänt innan slangen glider av
+      proppTid: 1.7, pelare: 7, pelareFram: 4.2, // korken, och hur fort bubblorna bär uppåt och framåt
+      ankarFart: 1.5, paddaBort: 1.5, // hur fort ankaret släpar, och när sköldpaddan är ur vägen
+      musslaTid: 1.6,
+      nara: 0, snackR: 1.25, vaken: 12, spott: 7, parlaTid: 2.2, // snäckorna: radien, hur länge de är vakna, och pärlans väg till porten
+      spelFart: 1.45, spelVarv: 1.4, spelTrogt: 0.62, // gångspelet: radianer per sekund, antal varv och hur tungt det går
+      ballongKrymp: 3.4, ballongUpp: 2.3, ballongFram: 2.5, ballongUnder: 1.7, ballongHem: 2.6, // blåsfisken: hur fort den krymper, stiger och för framåt, och hur långt under den hunden hänger
+      batPustar: 4, batVila: 0.3, batSkillnad: 0.5, batRinner: 0.6, batFri: 3.4, // roddbåten: antal pustar per ände, hur snett den får fyllas och hur högt den ska upp innan öppningen är fri
+    },
+    hyss: { blasPaus: 6, krabbTid: 11, krabbHem: 4, perukTid: 9 },
+    /** Ubåten: meter per sekund och sekunder. sjalv är farten när ingen styr, och flykt när vraket glider ner i djupet. */
+    ubat: {
+      fart: 2.2, sjalv: 0.8, tar: 2.4, flykt: 7.5, uppFart: 1.2, lyktTid: 0.7, lyktRad: 6.5, uppSida: 3.4, lacker: 0.6,
+      nara: 3.4, inTid: 0.75, avTid: 0.85, startTid: 2.6, landTid: 2.8,
+      ekolod: 7.5, luckTid: 0.8, stimTid: 1.3, blackTid: 1.5, lackTid: 8,
+      kistDrag: 9, kistBroms: 0.7, kistR: 1.25, // kistan som glider när vraket rullar: hur fort, hur trögt och hur bred den är
+      muranaIn: 0.45, muranaUt: 0.9, muranaVantar: 1.1, // muränan: hur fort den drar in huvudet i ljuset, kommer ut igen, och hur länge den väntar med det
+      gung: 5, // grader som vraket vaggar när ubåten har kommit upp på det övre däcket
+      tar_: 2, // m från ubåtens mitt som den når godiset
+      sits: [[1.12, 0.34], [-0.52, 0.1]], // m framför och bakom mitten sitter den lilla och den stora
+    },
+  },
   /** Den datorstyrda medspelaren. Meter och sekunder. */
   kompis: {
     foljFran: 3.2,

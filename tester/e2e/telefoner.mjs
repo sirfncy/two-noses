@@ -10,7 +10,7 @@ mkdirSync(bilder, { recursive: true });
 const DEL = process.argv[2];
 let bas = process.argv[3], server;
 if (!bas) {
-  server = await preview({ preview: { port: +(process.env.PORTAR ?? 4190) + 1 + ['styrning', 'avbrott', 'reserv', 'matning', 'tidig', 'dator', 'oppning', 'varld1', 'varld2', 'varld3', 'varld4', 'varld5'].indexOf(DEL), strictPort: true, host: '127.0.0.1' } });
+  server = await preview({ preview: { port: +(process.env.PORTAR ?? 4190) + 1 + ['styrning', 'avbrott', 'reserv', 'matning', 'tidig', 'dator', 'oppning', 'varld1', 'varld2', 'varld3', 'varld4', 'varld5', 'varld6'].indexOf(DEL), strictPort: true, host: '127.0.0.1' } });
   bas = server.resolvedUrls.local[0];
 }
 const chrome = await chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=user-gesture-required'] });
@@ -37,7 +37,7 @@ async function tryckStart(s, knapp = '#nytt', koppla, kapitel = 0) {
   s.fortsattSyntes = await s.locator('#fortsatt').isVisible();
   await s.click(knapp);
   await s.waitForSelector('#kapitel:visible, #vidare:visible');
-  if (await s.locator('#kapitel').isVisible()) await s.locator('#kapitel .kort button').nth(kapitel).click();
+  if (await s.locator('#kapitel').isVisible()) await s.locator('#kapitel .kort > *').nth(kapitel).click();
   await s.waitForSelector('#vidare:visible');
   await koppla?.();
   await s.click('#vidare');
@@ -454,6 +454,9 @@ const DELAR = {
   // Hela kapitlet från kortet: scenen först, sedan allt fram till slutskärmen.
   varld2: () => helaKapitlet(2),
   varld3: () => helaKapitlet(3),
+  varld4: () => helaKapitlet(4),
+  varld5: () => helaKapitlet(5),
+  varld6: () => helaKapitlet(6),
 
   // Telefonen skannar innan spelskärmen är framme, till exempel medan datorn laddar om sidan.
   async tidig() {

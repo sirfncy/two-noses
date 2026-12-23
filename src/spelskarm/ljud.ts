@@ -57,6 +57,25 @@ export function brus(langd: number, hz: number, styrka = 0.3, om = 0) {
   s.connect(f).connect(g).connect(ut);
   s.start(t);
 }
+/** En ren klang som tonar in på `in` sekunder och dör ut på `langd`. Den stämmer alltid med de andra. `over` är övertonen: 2 är mjuk som en flöjt, 2,76 spröd som is. */
+export function klang(hz: number, langd: number, o: { styrka?: number; om?: number; in?: number; over?: number } = {}) {
+  if (ctx?.state !== 'running') return;
+  const t = ctx.currentTime + (o.om ?? 0), fram = t + (o.in ?? 0.008), g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(o.styrka ?? 0.1, fram);
+  g.gain.exponentialRampToValueAtTime(0.0001, fram + langd);
+  g.connect(ut);
+  for (const [gang, del] of [[1, 1], [o.over ?? 2, 0.2]]) {
+    const q = ctx.createOscillator(), d = ctx.createGain();
+    q.frequency.value = hz * gang;
+    d.gain.setValueAtTime(del, t);
+    // Övertonen dör fortare än tonen.
+    if (gang !== 1) d.gain.setTargetAtTime(0, fram, langd * 0.12);
+    q.connect(d).connect(g);
+    q.start(t);
+    q.stop(fram + langd + 0.02);
+  }
+}
 /** Ett riktigt litet "voff": en röst som far upp och ner genom ett hundgap, med ett andetag först. */
 function voff(liten: boolean, om = 0, styrka = 1) {
   if (ctx?.state !== 'running') return;
@@ -95,9 +114,10 @@ function voff(liten: boolean, om = 0, styrka = 1) {
 }
 /** Musikens styrka mot allt annat, och skallens. */
 const MUSIK = 1.75, SKALL = 0.55, INSPELAT_SKALL = 0.95;
-/** Musiken börjar på startskärmen och spelar hela vägen. dov: den hörs inifrån huset, som genom en stängd dörr. */
+/** Musiken börjar på startskärmen och spelar hela vägen. dov: den hörs inifrån huset, som genom en stängd dörr. Ett tal är hur ljus den får vara, i Hz. */
 let musiken: { ljud: HTMLAudioElement; niva: GainNode; ton: BiquadFilterNode } | null = null;
-const lat = { styrka: 0, dov: false }, OPPEN = 19000, DOV = 520;
+const OPPEN = 19000, DOV = 520, lat: { styrka: number; dov: boolean | number } = { styrka: 0, dov: false };
+const ljusast = () => (lat.dov === true ? DOV : lat.dov || OPPEN);
 function spelaMusiken() {
   if (!ctx || (!musiken && !lat.styrka)) return;
   if (!musiken) {
@@ -105,7 +125,7 @@ function spelaMusiken() {
     a.loop = true;
     niva.gain.value = 0;
     ton.type = 'lowpass';
-    ton.frequency.value = lat.dov ? DOV : OPPEN;
+    ton.frequency.value = ljusast();
     ctx.createMediaElementSource(a).connect(ton).connect(niva).connect(ctx.destination);
     musiken = { ljud: a, niva, ton };
     stallMusiken();
@@ -115,9 +135,9 @@ function spelaMusiken() {
 function stallMusiken() {
   if (!ctx || !musiken) return;
   musiken.niva.gain.setTargetAtTime(lat.styrka * MUSIK, ctx.currentTime, 0.8);
-  musiken.ton.frequency.setTargetAtTime(lat.dov ? DOV : OPPEN, ctx.currentTime, lat.dov ? 0.25 : 0.7);
+  musiken.ton.frequency.setTargetAtTime(ljusast(), ctx.currentTime, lat.dov ? 0.25 : 0.7);
 }
-function musik(styrka: number, dov = false) {
+function musik(styrka: number, dov: boolean | number = false) {
   if (lat.styrka !== styrka || lat.dov !== dov) {
     Object.assign(lat, { styrka, dov });
     stallMusiken();
@@ -199,6 +219,9 @@ const BAKGRUND: Record<string, { namn: string; styrka: number; djur?: string; of
   tradgard: { namn: 'miljo-tradgard', styrka: 0.13, djur: 'fagel', ofta: 9, vatten: 0.16 },
   aker: { namn: 'miljo-aker', styrka: 0.15, djur: 'fagel', ofta: 13, vatten: 0.16 },
   skog: { namn: 'miljo-natt', styrka: 0.16, vatten: 0.1 },
+  fabrik: { namn: 'miljo-fabrik', styrka: 0.13 },
+  vik: { namn: 'vagor', styrka: 0.17, djur: 'mas', ofta: 5 },
+  fjall: { namn: 'miljo-vind', styrka: 0.13 },
 };
 let platsen: (typeof BAKGRUND)[string] | undefined, djurTid = 0;
 
@@ -207,12 +230,12 @@ export const ljud = {
   /** Försöker utan tryck. Det går i webbläsare som redan litar på sidan, till exempel när man kommer tillbaka till startskärmen. */
   prova: vackLjudet,
   motor,
-  /** Fåglar, vind och annat som hör till platsen, svagt bakom musiken. Anropas i varje bild. hors är falskt i menyer och paus, och då tystnar allt som går runt. */
-  miljo: (miljo: string, hors: boolean) => {
+  /** Fåglar, vind och annat som hör till platsen, svagt bakom musiken. Anropas i varje bild. hors är falskt i menyer och paus, och då tystnar allt som går runt. plats är en annan plats än kapitlets, i scenen före det. */
+  miljo: (miljo: string, hors: boolean, plats = miljo) => {
     forbered(miljo);
     slingorna(hors ? 1 : 0);
     if (!hors) return;
-    const q = (platsen = BAKGRUND[miljo]), t = ctx?.currentTime ?? 0;
+    const q = (platsen = BAKGRUND[plats]), t = ctx?.currentTime ?? 0;
     if (!q) return;
     runt(q.namn, q.styrka, 1, 1.4);
     if (!q.djur || t < djurTid) return;

@@ -26,6 +26,31 @@ const BILDER = {
       v.under = () => -9;
     },
   },
+  // Framför sköldpaddan som sitter fast i ankaret. Kameran står långt bort, för det som är nära bleknar under vattnet.
+  korallrevet: {
+    skal: 0, losta: ['proppen'], hundar: [[-3.1, 1.85, -61.6, 0.5], [-0.5, 2.3, -61.9, 0.1]], kam: [0.2, 4.2, -50.6], mot: [-1.2, 3.8, -64], fov: 24.5, vanta: 3000,
+    gor: (v) => v.egna.simning.sim.forEach((q) => (q.botten = false)),
+  },
+  godisfabriken: {
+    skal: 3, losta: ['band1', 'upp1', 'ner1', 'upp2', 'ner2', 'skopor', 'klon', 'pressen', 'spritsen', 'kexet0', 'kexet1', 'flotten', 'snodden', 'degen'],
+    hundar: [[-2.6, 0, -322.6, 0.42], [-0.5, 0, -323.3, 0.12]], kam: [1.7, 1.5, -315.6], mot: [0.4, 3.35, -336], fov: 37, vanta: 1500,
+  },
+  // På bron av norrsken, med hela himlen bakom sig.
+  norrskensfjallet: {
+    skal: 2, losta: ['snobron', 'slungan', 'proppen', 'stoppet', 'kroken', 'stora', 'lilla', 'blasten', 'bage1'], hundar: [[-0.92, 17.03, -170, -0.3], [0.5, 17.06, -170.6, 0.12]], kam: [0.3, 17.42, -165.3], mot: [0.1, 18.02, -172], fov: 32,
+    gor: () => {
+      // Lite varmare ljus framifrån än i spelet, så att ansiktena syns på det lilla kortet.
+      const { scen } = window.tvaNosar.vy, sol = scen.children.find((o) => o.isDirectionalLight), luft = scen.children.find((o) => o.isHemisphereLight);
+      scen.onBeforeRender = () => {
+        sol.position.set(-6, 29, -154);
+        sol.target.position.set(0, 17, -171);
+        [sol, sol.target].forEach((o) => o.updateMatrixWorld());
+        sol.color.set('#fff0dc');
+        sol.intensity = 2.3;
+        luft.intensity = 1.45;
+      };
+    },
+  },
 };
 const ut = new URL('../../src/spelskarm/kapitel/', import.meta.url).pathname, valda = process.argv.slice(2).filter((a) => a in BILDER);
 mkdirSync(ut, { recursive: true });

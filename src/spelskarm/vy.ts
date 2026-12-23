@@ -46,6 +46,8 @@ export interface Resa extends Scenbild {
   readonly slut: boolean;
   /** Då tar musiken fart igen. */
   readonly kor: boolean;
+  /** Platsen som hörs i bakgrunden, om det är en annan än kapitlets: en rad i `BAKGRUND` i `ljud.ts`. */
+  readonly plats?: string;
   /** Hur stark musiken är, i en scen som själv bestämmer det. */
   readonly musik?: number;
   /** Kameran står nästan stilla. Då visas scenen också för den som har bett datorn om mindre rörelse. */
@@ -98,7 +100,10 @@ export class Vy {
     this.sol.shadow.normalBias = 0.06;
     this.scen.add(this.sol, this.sol.target);
     this.hundar = karaktarer.map((k, i) => new Hund(this.scen, k, i));
-    this.hundar.forEach((h, i) => (h.tass = (styrka) => this.regler && ljud.tass(underlag(this.regler, i, h.sank), karaktarer[i].storlek === 'liten', styrka)));
+    this.hundar.forEach((h, i) => (h.tass = (styrka) => {
+      const v = this.regler, egen = v && KAPITELVYER[v.bana.miljo]?.tass?.(v, i);
+      if (v && egen?.styrka !== 0) ljud.tass(egen?.mot ?? underlag(v, i, h.sank), karaktarer[i].storlek === 'liten', styrka * (egen?.styrka ?? 1));
+    }));
     this.spar = new Doftspar(karaktarer);
     this.scen.add(this.spar.g);
   }
@@ -159,6 +164,7 @@ export class Vy {
       Object.assign(this.sol.shadow.camera, { left: -26, right: 26, top: 24, bottom: -24, near: 1, far: 80 });
     }
     this.sol.shadow.camera.updateProjectionMatrix();
+    if (KAPITELVYER[v.bana.miljo]?.forbered) this.r.compile(this.scen, this.kam);
   }
 
   private byggYta() {
