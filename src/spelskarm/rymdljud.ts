@@ -99,6 +99,33 @@ const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> = {
   'rymd:bilslut': () => ({ in: [['sten-duns', 0.5, 0, { dovt: 560 }], ['skaka', 0.3, 0, { langd: 0.8, dovt: 1800 }], ['gnissel', 0.12, 0.5, { fart: 0.8, dovt: 1800 }]], ton: () => (mjukduns(0.34), tonen(330, 247, 0.5, { typ: 'triangle', styrka: 0.1, om: 0.55 })) }),
   'rymd:ramlar': (liten) => ({ in: [['svep', 0.24, 0, { fart: liten ? 1.1 : 0.8, dovt: 2000 }]], ton: () => glid(liten ? 622 : 415, liten ? 311 : 208, 0.6, 0.1) }),
 
+  // Stenregnet till fots: taket, ungarna och jättestenen. Taket klingar högre för varje unge som är i säkerhet.
+  'rymd:lyfterlock': () => ({ in: [['skal-duns', 0.24, 0, { fart: 1.3 }], ['svep', 0.4, 0.12, { fart: 0.55 }], ['lucka', 0.2, 0.66, { fart: 1.4, dovt: 2200 }]], ton: () => glid(131, 330, 0.8, 0.14) }),
+  'rymd:lockuppe': () => ({ in: [['klick', 0.2, 0, { fart: 0.8 }], ['studs', 0.16, 0.03, { fart: 0.8, dovt: 1200 }]], ton: () => klockor([392, 523.3, 659.3], 0.14, 0, 0.08, 0.9) }),
+  'rymd:gong': (_, nr) => ({ in: [['skal-duns', nr > 2 ? 0.62 : 0.4, 0, { fart: nr > 2 ? 0.55 : 0.85 }], ['studs', nr > 2 ? 0.4 : 0.26, 0.02, { fart: nr > 2 ? 0.55 : 0.8, dovt: 1200 }]], ton: () => {
+    const hz = [196, 220, 261.6, 293.7, 329.6, 392][Math.min(5, Math.max(0, nr))], stort = nr > 2;
+    klocka(hz, 0.24, 0, stort ? 2.2 : 1.3);
+    klocka(hz * 2.01, 0.1, 0, stort ? 1.4 : 0.8);
+    glid(hz / 2, hz / 2.6, stort ? 0.9 : 0.4, stort ? 0.34 : 0.2);
+    if (stort) glid(147, 587, 0.5, 0.15, 0.3);
+  } }),
+  'rymd:platt': () => ({ in: [['skal-duns', 0.46, 0, { fart: 0.62, dovt: 1300 }], ['gnissel', 0.16, 0.1, { fart: 0.7, dovt: 1500 }]], ton: () => (glid(196, 82, 0.42, 0.24), tonen(147, 196, 0.5, { typ: 'triangle', styrka: 0.1, om: 0.75 })) }),
+  'rymd:tarimot': () => ({ in: [['sten-duns', 0.2, 0, { fart: 1.3, dovt: 1300 }]], ton: () => klocka(294, 0.07, 0, 0.3) }),
+  'rymd:studsmatta': () => ({ in: [['studs', 0.42, 0, { fart: 0.8 }]], ton: () => (glid(196, 523, 0.26, 0.17), klocka(784, 0.08, 0.05, 0.5)) }),
+  'rymd:bonk': () => ({ in: [['studs', 0.2, 0, { fart: 1.3, dovt: 1500 }]], ton: () => klocka(440, 0.1, 0, 0.25) }),
+  'rymd:gravfram': (_, nr) => ({ in: [['grus', 0.3, 0, { fart: 1 + nr * 0.1, dovt: 1800, langd: 0.22 }], ['sten-duns', 0.14, 0.03, { fart: 1.5, dovt: 1500 }]], annars: () => brus(0.16, 900, 0.18), ton: () => klocka([392, 440, 523.3][Math.min(2, Math.max(0, nr - 1))], 0.08, 0, 0.3) }),
+  'rymd:unge': (_, nr) => ({ in: [['plopp', 0.3, 0, { fart: 1.3 }]], ton: () => rost([[659 + nr * 60, 988 + nr * 60, 0.12], [988 + nr * 60, 880 + nr * 60, 0.14]], 0.13) }),
+  'rymd:raddad': (_, nr) => ({ in: [['glitter', 0.26]], ton: () => (klockor([[523.3, 659.3, 784], [587.3, 784, 880], [659.3, 784, 1046.5, 1318.5]][Math.min(2, Math.max(0, nr - 1))], 0.17, 0, 0.09, 1.1), rost([[880, 1175, 0.14]], 0.09, 0.2)) }),
+  'rymd:ungeflyr': () => ({ in: [['studs', 0.22, 0, { fart: 1.3 }], ['studs', 0.16, 0.5, { fart: 1.4 }]], ton: () => rost([[1175, 660, 0.3], [660, 880, 0.14]], 0.12) }),
+  'rymd:kastas': (liten) => ({ in: [['svep', 0.4, 0, { fart: liten ? 0.9 : 0.65 }]], ton: () => (glid(liten ? 392 : 262, liten ? 988 : 659, 0.5, 0.13), glid(liten ? 988 : 659, liten ? 330 : 220, 0.55, 0.09, 0.5)) }),
+  'rymd:rumpan': () => ({ in: [['tass-sand', 0.3, 0, { fart: 0.7, dovt: 1100 }]], ton: () => (mjukduns(0.3), klockor([784, 659.3, 784, 587.3], 0.05, 0.12, 0.11, 0.3)) }),
+  'rymd:jattekommer': () => ({ in: [['jordras', 0.24, 0, { fart: 0.7, dovt: 700 }], ['svep', 0.3, 0.4, { fart: 0.3, dovt: 900 }]], annars: () => brus(1.8, 240, 0.4), ton: () => (glid(880, 98, 2.9, 0.09), glid(65, 49, 2.6, 0.22), ljud.mullra(2.6, 0.3)) }),
+  'rymd:ivag': (_, nr) => ({ in: [['svep', 0.6, 0, { fart: 0.6 }], ['sten-duns', 0.24, 0, { dovt: 1100 }]], ton: () => (glid(196, 784, 0.42, 0.18), klocka([523.3, 587.3, 659.3][Math.min(2, Math.max(0, nr))], 0.16, 0, 0.7)) }),
+  'rymd:felhall': () => ({ in: [['svep', 0.3, 0, { fart: 0.9, dovt: 1800 }], ['studs', 0.2, 0.1, { fart: 0.6, dovt: 900 }]], ton: () => (glid(392, 262, 0.3, 0.12), glid(262, 233, 0.24, 0.1, 0.26)) }),
+  'rymd:spricka': (_, nr) => ({ in: [['sten-duns', 0.8, 0, { fart: 0.55, dovt: 760 }], ['is-knak', 0.34, 0.04, { fart: 0.6, dovt: 1500 }], ['sten-rullar', 0.24, 0.2, { fart: 0.8, dovt: 1000, langd: 1.1 }]], annars: () => brus(0.7, 300, 0.5), ton: () => (glid(98, 36, 0.8, 0.42), ljud.mullra(1.1, 0.5), klockor([[392, 523.3], [440, 587.3, 698.5], [523.3, 659.3, 784]][Math.min(2, Math.max(0, nr - 1))], 0.13, 0.2, 0.1, 1.2)) }),
+  'rymd:jatteduns': () => ({ in: [['sten-duns', 0.7, 0, { fart: 0.5, dovt: 640 }]], annars: () => brus(0.6, 260, 0.5), ton: () => (glid(90, 36, 0.8, 0.42), ljud.mullra(0.9, 0.4)) }),
+  'rymd:klyvs': () => ({ in: [['sten-duns', 0.95, 0, { fart: 0.45, dovt: 700 }], ['is-knak', 0.5, 0.02, { fart: 0.5, dovt: 1700 }], ['jordras', 0.6, 0.08, { fart: 0.75, dovt: 1500 }], ['glitter', 0.3, 0.7]], annars: () => brus(1.6, 280, 0.6), ton: () => (glid(82, 30, 1.4, 0.5), ljud.mullra(2.2, 0.75), klockor([261.6, 392, 523.3, 659.3, 784, 1046.5], 0.15, 0.7, 0.11, 1.8)) }),
+
   // ---------- Den lilla planeten ----------
   'rymd:kliver': () => ({ in: [['svep', 0.22, 0, { fart: 0.9, dovt: 1800 }]], ton: () => glid(294, 494, 0.36, 0.08) }),
   'rymd:pa': (liten) => ({ in: [['sten-duns', 0.24, 0, { dovt: 620 }]], ton: () => klocka(liten ? 659.3 : 440, 0.09, 0.02, 0.5) }),

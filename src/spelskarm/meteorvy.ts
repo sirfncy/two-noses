@@ -1,12 +1,15 @@
 import * as THREE from 'three';
-import { BLACK, BRUS, dimma, glsl, malatMaterial, tiden } from './former';
-import { klam, manssten, mjuk, type P3 } from './rymdform';
+import { BLACK, BRUS, dimma, glsl, malatMaterial, slump, tiden } from './former';
+import { manga } from './gardsdjur';
+import { nat } from './mjuk';
+import { klam, malad, manssten, manton, mjuk, type P3 } from './rymdform';
+import type { Varldsvy } from './varldsvy';
 
 /**
  * Stenarna från himlen: runda och glödande, med en svans av ljus.
  * På marken syns alltid i god tid var de slår ner: en mörk skugga som växer, och en ljus ring som drar ihop sig tills den är lika stor som stenen.
  */
-const { max } = Math;
+const { max, min, abs, sin, cos, hypot } = Math;
 
 /** Konturen är lika tjock hur stor stenen än är. */
 const stenkontur = (tjock: number) => new THREE.ShaderMaterial({
@@ -33,7 +36,7 @@ export class Meteorer {
   private o = new THREE.Object3D();
   private d = new THREE.Vector3();
   constructor(private antal: number) {
-    const form = manssten(1, 71, { grovt: 0.1 });
+    const form = manssten(1, 71, { grovt: 0.14 });
     this.het = new THREE.InstancedBufferAttribute(new Float32Array(antal), 1);
     form.setAttribute('het', this.het);
     // Skorpan är mörk och sprucken. Ju hetare den är, desto mer glöder det i sprickorna.
@@ -54,7 +57,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb*mix(vec3(1.),vec3(.52,.4,.44),min(1.,vHet*
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { tid: tiden },
       vertexShader: `${BRUS}uniform float tid;attribute float glans;varying float vF,vG;varying vec3 vN,vV,vP;void main(){vG=glans;vF=position.z;vec3 p=position;p.xy*=1.+(n3(vec3(position.xy*1.7,position.z*7.-tid*9.))-.4)*.75*smoothstep(.02,.4,position.z);vP=p;vec4 mv=modelViewMatrix*instanceMatrix*vec4(p,1.);vN=normalize(mat3(modelViewMatrix)*mat3(instanceMatrix)*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
       fragmentShader: `${BRUS}uniform float tid;varying float vF,vG;varying vec3 vN,vV,vP;void main(){float k=abs(dot(normalize(vN),normalize(vV))),n=n3(vec3(vP.xy*2.4,vF*9.-tid*11.));vec3 f=mix(${glsl('#fff2c4')},${glsl('#ffab3d')},smoothstep(.0,.22,vF));f=mix(f,${glsl('#ef5a2a')},smoothstep(.16,.62,vF));f=mix(f,${glsl('#7a3f9e')},smoothstep(.55,1.,vF));
-float a=vG*smoothstep(.0,.62,k)*(1.-smoothstep(.25,1.,vF+(n-.5)*.3))*(.55+.5*n);if(a<.004)discard;gl_FragColor=vec4(f,a);
+float a=vG*smoothstep(.0,.62,k)*smoothstep(0.,.08,vF)*(1.-smoothstep(.25,1.,vF+(n-.5)*.3))*(.55+.5*n);if(a<.004)discard;gl_FragColor=vec4(f,a);
 #include <colorspace_fragment>
 }`,
     }), antal);
@@ -122,3 +125,48 @@ export function fallet(x: number, y: number, z: number, f: number, sida: number,
 }
 /** Hur varm en sten är så lång tid efter att den slog ner. */
 export const svalnar = (tid: number) => max(0.12, 1 - 0.88 * mjuk(tid / 6));
+
+/** Småstenarna som kastas upp när något slår ner. De singlar långsamt ner igen, studsar till och krymper bort. Allihop i ett ritanrop. */
+export class Skrap {
+  readonly g = new THREE.Group();
+  private alla: { p: THREE.Vector3; v: THREE.Vector3; t: number; s: number; vrid: number }[];
+  private bitar;
+  private o = new THREE.Object3D();
+  private nr = 0;
+  constructor(vy: Varldsvy, antal: number, private golvet: (x: number, z: number) => number) {
+    this.alla = Array.from({ length: antal }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), t: 9, s: 0, vrid: 0 }));
+    const form = nat((x, y, z) => hypot(x, y * 1.2, z) - 0.8 - 0.12 * sin(x * 4 + 1) - 0.1 * sin(y * 5 + z * 3), [[-1.2, -1.2, -1.2], [1.2, 1.2, 1.2]], 0.36);
+    this.bitar = manga(vy, malad(form, (x, y, z) => manton(0.4 - y * 0.6, x, y, z, new THREE.Color())), antal, 0.12);
+    // Så små stenar behöver ingen skugga.
+    this.bitar.m.castShadow = false;
+    for (const q of [this.bitar.m, this.bitar.k]) (q.frustumCulled = false), this.g.add(q);
+  }
+  kasta(x: number, y: number, z: number, antal: number, kraft: number, s: number) {
+    for (let i = 0; i < antal; i++) {
+      const k = this.nr++, q = this.alla[k % this.alla.length], a = i * 2.4 + z;
+      q.p.set(x + sin(a) * s * 2, y + 0.2, z + cos(a) * s * 2);
+      q.v.set(sin(a) * kraft * (0.4 + slump(k, 1) * 0.6), kraft * (0.8 + slump(k, 2) * 0.7), cos(a) * kraft * (0.4 + slump(k, 3) * 0.6));
+      Object.assign(q, { t: 0, s: s * (0.5 + slump(k, 4) * 0.8), vrid: a });
+    }
+  }
+  rita(dt: number) {
+    const { o, bitar: { m, k } } = this;
+    m.visible = k.visible = this.alla.some((q) => q.t < 5);
+    if (!m.visible) return;
+    this.alla.forEach((q, i) => {
+      if (q.t < 5) {
+        q.t += dt;
+        q.v.y -= 3.4 * dt;
+        q.p.addScaledVector(q.v, dt);
+        const golv = this.golvet(q.p.x, q.p.z) + q.s * 0.4;
+        if (q.p.y < golv) (q.p.y = golv), (q.v.y = abs(q.v.y) * 0.32), (q.v.x *= 0.55), (q.v.z *= 0.55), (q.v.y < 0.4 && (q.v.y = 0));
+      }
+      o.position.copy(q.p);
+      o.rotation.set(q.vrid + q.t * min(3, q.v.length()), q.vrid, q.t * 1.3);
+      o.scale.setScalar(max(0.0001, q.t < 5 ? q.s * klam((5 - q.t) / 0.8) : 0));
+      o.updateMatrix();
+      m.setMatrixAt(i, o.matrix);
+    });
+    m.instanceMatrix.needsUpdate = true;
+  }
+}

@@ -160,7 +160,13 @@ export class Meteorerna {
   // ---------- Hundarna ----------
   styr(h: HundLage, i: H, s: Styrning) {
     if (this.kast[i]) return this.far(h, i), true;
-    if (i === this.r.echo) return this.studsaPa(h, i), false;
+    if (i === this.r.echo) {
+      this.studsaPa(h, i);
+      // Han vänder sig mot jättestenen när han skäller på den.
+      const p = this.r.ringar.some((q) => q.jakt && !q.slut) ? this.jattens() : null;
+      if (p && Math.hypot(s.x, s.z) < 0.3) h.vinkel += vrid(h.vinkel, Math.atan2(p[0] - h.x, p[2] - h.z)) * Math.min(1, DT * 16);
+      return false;
+    }
     if (this.lage === 'lyfter') return this.lyfter(h), true;
     if (!this.uppe) return false;
     // Han bär taket med svansen runt fjädern. Håller han knappen inne står han stadigt och tar emot.
@@ -170,8 +176,8 @@ export class Meteorerna {
     let mx = s.x * k, mz = s.z * k;
     const ax = h.x - e.x, az = h.z - e.z, isar = Math.hypot(ax, az), ut = (mx * ax + mz * az) / (isar || 1);
     if (isar > INST.isarMax && ut > 0) (mx -= (ax / isar) * ut), (mz -= (az / isar) * ut);
-    // Med taket på ryggen går han aldrig in under berget.
-    if (h.z + mz * DT < this.d.berg.fram + I.tak + 0.5) mz = Math.max(0, mz);
+    // Med taket på ryggen går han aldrig så nära berget att jättestenen kan slå i det på vägen dit.
+    if (h.z + mz * DT < this.d.berg.fram + I.tak + 2.5) mz = Math.max(0, mz);
     this.r.ga(h, i, mx, mz);
     for (const [x, z, r] of this.d.hoga) {
       const dx = h.x - x, dz = h.z - z, d = Math.hypot(dx, dz) || 1, trangt = r + I.tak + 0.06 - d;
@@ -206,21 +212,22 @@ export class Meteorerna {
     this.r.bygg.hand('rymd:bonk', h.x, I.hojd, h.z, i);
     return 1 + h.vy / (g * DT);
   }
-  /** En lång mjuk båge bakåt, och så ner på baken. */
+  /** En lång mjuk båge bakåt med en kullerbytta, och så ner på baken med nosen mot kameran. */
   private far(h: HundLage, i: H) {
     const q = this.kast[i]!, K = I.kast, { bygg } = this.r;
     q.t += DT;
+    h.vinkel += vrid(h.vinkel, Math.atan2(q.vx, q.vz)) * Math.min(1, DT * 11);
     if (q.satt > 0) {
-      Object.assign(h, { vx: 0, vy: 0, vz: 0, paMarken: true });
+      Object.assign(h, { vx: 0, vy: 0, vz: 0, paMarken: true, snurr: 0 });
       if ((q.satt -= DT) <= 0) this.kast[i] = null;
       return;
     }
     h.vy -= ((8 * K.hojd) / (K.tid * K.tid)) * DT;
     const m = bygg.glid(i, q.vx * DT, h.vy * DT, q.vz * DT);
     (h.x += m.x), (h.y += m.y), (h.z += m.z);
-    Object.assign(h, { vx: q.vx, vz: q.vz, paMarken: false });
+    Object.assign(h, { vx: q.vx, vz: q.vz, paMarken: false, snurr: mjuk((q.t / K.tid - 0.08) / 0.8) * 2 * Math.PI });
     if ((m.mark && h.vy < 0 && q.t > 0.2) || q.t > K.tid * 1.8) {
-      q.satt = K.satt;
+      (q.satt = K.satt), (h.snurr = 0);
       bygg.hand('rymd:rumpan', h.x, h.y, h.z, i);
     }
   }
@@ -352,7 +359,8 @@ export class Meteorerna {
     const q = this.jatte, J = I.jatte;
     if (!q || q.del === 'faller') return null;
     const f = klam(q.t / q.tid, 0, 1), [x0, y0, z0] = q.fran, [x1, y1, z1] = q.till;
-    if (q.del === 'upp') return [x0, y0 + (y1 - y0) * (1 - (1 - f) ** 2), z0];
+    // Först följer den med taket ner, och sedan slungar fjädern upp den.
+    if (q.del === 'upp') return [x0, f < J.trycker ? y0 - J.djup * Math.sin((f / J.trycker) * Math.PI) : y0 + (y1 - y0) * (1 - ((1 - f) / (1 - J.trycker)) ** 2), z0];
     if (q.del === 'hanger') return [x0, y0 + Math.sin(q.t * 3) * 0.12, z0];
     if (q.del === 'ner') return [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f * f, z0 + (z1 - z0) * f];
     if (q.del === 'mot' || q.del === 'in') return [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f + 4 * f * (1 - f) * 0.5, z0 + (z1 - z0) * f];
@@ -360,8 +368,8 @@ export class Meteorerna {
   }
   /** Det som Echo siktar på: stenen högt över taket, så länge den går att nå. Under taket ser han den inte. */
   siktmal(h: HundLage): P3[] {
-    const q = this.jatte, p = this.jattens();
-    return p && q && (q.del === 'hanger' || (q.del === 'upp' && q.t > q.tid * 0.35)) && !this.skyddad(h) && Math.hypot(p[0] - h.x, p[2] - h.z) < 12 ? [p] : [];
+    const q = this.jatte, p = this.jattens(), J = I.jatte;
+    return p && q && (q.del === 'hanger' || (q.del === 'upp' && q.t > q.tid * J.trycker)) && !this.skyddad(h) && Math.hypot(p[0] - h.x, p[2] - h.z) < 12 ? [p] : [];
   }
   /** En ring som är på väg mot stenen följer den ända fram. Sant när den har träffat. */
   ringen(q: Skallring) {
@@ -371,10 +379,15 @@ export class Meteorerna {
     this.puttad(q.d, p);
     return true;
   }
+  /** Var på berget stenen slår i om den knuffas åt det hållet från p, och om det är sprickan. Null om den aldrig når dit. */
+  traffen(dx: number, dz: number, [x, , z]: P3) {
+    const b = this.d.berg, l = Math.hypot(dx, dz) || 1, fram = -dz / l, traff = x + (dx / l / Math.max(0.2, fram)) * (z - b.fram);
+    return fram < 0.25 ? null : { x: traff, ratt: Math.abs(traff - b.x) <= I.jatte.bred * this.snall ** 2 };
+  }
   /** Skallet knuffar iväg den åt samma håll som ringen flög. Bara den som står bakom får den att träffa sprickan. */
   private puttad([dx, , dz]: P3, [x, y, z]: P3) {
-    const b = this.d.berg, l = Math.hypot(dx, dz) || 1, fram = -dz / l, traff = x + (dx / l / Math.max(0.2, fram)) * (z - b.fram), J = I.jatte;
-    if (fram < 0.25 || Math.abs(traff - b.x) > J.bred * this.snall * this.snall) {
+    const b = this.d.berg, J = I.jatte;
+    if (!this.traffen(dx, dz, [x, y, z])?.ratt) {
       this.missar++;
       this.jatte = { del: 'ner', t: 0, tid: J.ner, fran: [x, y, z], till: this.paLocket(this.slaget) };
       return this.r.bygg.hand('rymd:felhall', x, y, z);
@@ -418,6 +431,9 @@ export class Meteorerna {
       this.stenar.length = 0;
       this.lock = this.d.undan;
       k.fast = '';
+      // Den som har sprungit fram till berget blåser med bakåt en bit.
+      v.hundar.forEach((h, i) => h !== k && h.z < this.d.berg.fram + 3.2 && this.kasta(h, i as H, x));
+      this.missar = 0;
       bygg.framsteg();
       bygg.hand('rymd:klyvs', x, q.till[1], z);
     } else {

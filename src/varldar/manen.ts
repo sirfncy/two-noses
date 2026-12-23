@@ -42,7 +42,7 @@ export const HOGA: [x: number, z: number, r: number, h: number][] = [
   [-4.9, -0.9, 0.7, 3], [-5.4, 3.9, 0.85, 2.7], [-9.9, 4.5, 0.75, 2.4], [-11.6, 0.7, 0.9, 3.6], [-8.6, -2.3, 0.8, 4],
 ];
 /** Berget som spärrar vägen, med en spricka mitt i. Fram- och baksidan buktar, och hålet blir `hal` brett åt varje håll. */
-export const BERGET = { fram: -8.6, bak: -15.4, x: 0, y: 3.5, topp: 6.2, hal: 2.5 };
+export const BERGET = { fram: -8.6, bak: -13.2, x: 0, y: 3.5, topp: 6.2, hal: 7 };
 export const bergfram = (x: number) => BERGET.fram + 0.45 * Math.sin(x * 0.62 + 0.9) + 0.3 * Math.sin(x * 1.37 + 2), bergbak = (x: number) => BERGET.bak + 0.5 * Math.sin(x * 0.5 + 2.4) - 0.25 * Math.sin(x * 1.2);
 /** Kratrarna som går tvärs över vägen: fram- och bakkanten. */
 export const KRATRAR: [number, number][] = [[START - 13, START - 17.4], [DALEN.fram, DALEN.bak], [-25, -30.6], [-70, -106], [-123, -136.5], [-158, -222], [-237, -263], [-308, -408], [-422, -445]];
@@ -245,8 +245,8 @@ const moment: Moment[] = [
   {
     // Kåda bär solcellen som ett tak över fältet där det regnar stenar. Echo springer ut mellan slagen och hämtar ungarna, och sist får de jättestenen att klyva berget.
     id: 'meteorerna', scen: 1, x: LOCKET.x, z: LOCKET.z, nara: 48, direkt: true, klar: (v) => regler(v).regnet.lage === 'klar',
-    skall: (v) => { const { regnet: q } = regler(v), n = q.nasta(); return q.lage === 'bar' && n >= 0 && q.bars < 0 ? { x: q.d.ungar[n].x, z: q.d.ungar[n].z, gor: 'skall', nara: 1 } : q.uppe ? { x: v.hundar[KADA].x + 1, z: v.hundar[KADA].z + 0.5, nara: 0.4 } : { x: LOCKET.x + 2.8, z: LOCKET.z + 1.4, nara: 0.5 }; },
-    klibb: (v) => { const { regnet: q } = regler(v), n = q.nasta(), [x, z] = q.lage === 'final' ? q.slaget : n >= 0 ? q.d.ungar[n].sta : [v.hundar[KADA].x, v.hundar[KADA].z]; return q.uppe ? { x, z, nara: 0.5 } : { x: LOCKET.x, z: LOCKET.z + 1.9, nara: 0.5, gor: v.hundar[ECHO].z < LOCKET.z + 7 ? 'skall' : undefined }; },
+    skall: (v) => { const { regnet: q } = regler(v), n = q.nasta(); return q.lage === 'klyvs' ? { x: v.hundar[ECHO].x, z: v.hundar[ECHO].z } : q.lage === 'bar' && n >= 0 && q.bars < 0 ? { x: q.d.ungar[n].x, z: q.d.ungar[n].z, gor: 'skall', nara: 1 } : q.uppe ? { x: v.hundar[KADA].x + 1, z: v.hundar[KADA].z + 0.5, nara: 0.4 } : { x: LOCKET.x + 2.8, z: LOCKET.z + 1.4, nara: 0.5 }; },
+    klibb: (v) => { const { regnet: q } = regler(v), n = q.nasta(), [x, z] = q.lage === 'final' ? q.slaget : n >= 0 ? q.d.ungar[n].sta : [v.hundar[KADA].x, v.hundar[KADA].z]; return q.uppe || q.lage === 'klyvs' ? { x, z, nara: 0.5 } : { x: LOCKET.x, z: LOCKET.z + 1.9, nara: 0.5, gor: v.hundar[ECHO].z < LOCKET.z + 7 ? 'skall' : undefined }; },
   },
   vidare('kratern', 1),
   {
@@ -322,7 +322,7 @@ export const manen = tomBana({
     ...KULLAR.map(([x, topp, z, r]) => rund(x, topp, z, r, topp - KLIPPAN.topp + 0.5)),
     ...HOGA.map(([x, z, r, h]) => osynlig(x, h, z, r)),
     // Bergets sidor. Biten i mitten finns bara tills det klyvs.
-    ...[-1, 1].flatMap((s) => Array.from({ length: 12 }, (_, k): Block => { const x = s * (BERGET.hal + 0.5 + k), fram = bergfram(x), bak = bergbak(x); return { x, topp: BERGET.topp, z: (fram + bak) / 2, b: 1.02, h: BERGET.topp + 1, d: fram - bak, typ: 'osynlig' }; })),
+    ...[-1, 1].flatMap((s) => Array.from({ length: 7 }, (_, k): Block => { const x = s * (BERGET.hal + 0.5 + k), fram = bergfram(x), bak = bergbak(x); return { x, topp: BERGET.topp, z: (fram + bak) / 2, b: 1.02, h: BERGET.topp + 1, d: fram - bak, typ: 'osynlig' }; })),
     ...vaggar(KRATERN.x, KRATERN.z, KRATERN.r + 0.25, KRATERN.oppning, 18),
   ],
   godis,

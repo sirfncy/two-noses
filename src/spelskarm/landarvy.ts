@@ -271,6 +271,8 @@ vec3 ljus=${glsl('#8af0d2')};diffuseColor.rgb=mix(diffuseColor.rgb,ljus,clamp(ga
   // Tecknen: stegen för Echo, armen för Kåda och knappen när alla lampor lyser.
   const stegen = new Uppstig(vy.rot, 'skall'), knapp = new Handlingsknapp('skall', 1.1, 60), hall = new Ring(0.95, 'klibb', 'hall'), tass = new THREE.Mesh(tassmarke('klibb', 1.5), malat), pil = new Visare('klibb');
   tass.receiveShadow = true;
+  // Den som börjar längre fram har inget här att göra.
+  tass.visible = hall.g.visible = false;
   vy.rot.add(knapp.g, hall.g, tass, pil.g);
   vy.grepp.set('parabolen', () => { const [x, z] = l.pa(d.arm - 0.12); return { p: [x, 0.735, z], r: 0.13, ut: 0.5 }; });
   const [fx, , fz] = kring(LANDAREN.fonster, 1, 0), p = V(), ut = V();

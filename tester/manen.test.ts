@@ -21,15 +21,15 @@ test('två hundar klarar hela kapitlet, lika långt som de andra', async () => {
   console.log(tider);
   expect({ klar: r.v.klar, moment: r.moment, lage: r.lage }).toMatchObject({ klar: true, moment: undefined });
   expect(r.tid).toBeGreaterThan(205);
-  expect(r.tid).toBeLessThan(235);
+  expect(r.tid).toBeLessThan(290);
 });
 test('två hundar hittar alla tre guldbenen', async () => {
   const r = await spela({ extra: true });
   expect({ klar: r.v.klar, moment: r.moment, ben: [...r.v.ben].sort() }).toEqual({ klar: true, moment: undefined, ben: [0, 1, 2] });
 });
 test('en hund ensam klarar ingen av öarna', async () => {
-  // Den första går att hoppa sig igenom fram till landaren, och den andra fram till klippan. Sedan behövs båda överallt.
-  await Promise.all([[0, 380], [1, -46], [2, -124], [3, -238], [4, -424]].flatMap(([n, slut]) => ([0, 1] as const).map(async (bara) => {
+  // Den första går att hoppa sig igenom fram till landaren, och på den andra stannar man vid berget som ingen kan klyva själv. Sedan behövs båda överallt.
+  await Promise.all([[0, 380], [1, -6], [2, -124], [3, -238], [4, -424]].flatMap(([n, slut]) => ([0, 1] as const).map(async (bara) => {
     const r = await spela({ bara, sparat: skal(n), sekunder: 40 });
     expect({ n, bara, kvar: r.v.hundar[bara].z > slut - 4, klar: r.v.klar }).toEqual({ n, bara, kvar: true, klar: false });
   })));

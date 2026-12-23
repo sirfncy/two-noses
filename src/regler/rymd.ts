@@ -324,9 +324,9 @@ export class Rymd implements Tillagg {
     this.d.varelser.forEach(([x, z], k) => Math.hypot(x - h.x, z - h.z) < INST.forma.radie && this.skram(k, true));
     if (h.ombord === this.tefat.d.id) this.tefat.skall();
   }
-  /** En ring rakt fram från hunden. Siktar man nästan rätt hjälper den till med det sista. */
+  /** En ring rakt fram från hunden. Siktar man nästan rätt hjälper den till med det sista. Mot jättestenen är det bara platsen som avgör, inte vart han tittar. */
   nyRing(h: HundLage): Skallring {
-    const y = h.y + I.ring.hojd, jatten = this.regnet.siktmal(h), mal = [...this.siktmal(h), ...jatten].map((p) => ({ p, v: Math.abs(vrid(h.vinkel, Math.atan2(p[0] - h.x, p[2] - h.z))) })).filter((q) => q.v < I.ring.sikta).sort((a, b) => a.v - b.v)[0];
+    const y = h.y + I.ring.hojd, jatten = this.regnet.siktmal(h), mal = jatten.length ? { p: jatten[0] } : this.siktmal(h).map((p) => ({ p, v: Math.abs(vrid(h.vinkel, Math.atan2(p[0] - h.x, p[2] - h.z))) })).filter((q) => q.v < I.ring.sikta).sort((a, b) => a.v - b.v)[0];
     const d: P3 = mal ? mot([h.x, y, h.z], mal.p) : [Math.sin(h.vinkel), 0, Math.cos(h.vinkel)];
     return { nr: this.ringNr++, x: h.x + d[0] * 0.55, y: y + d[1] * 0.55, z: h.z + d[2] * 0.55, d, t: 0, studs: 0, langs: 0, slut: false, sist: '', jakt: !!mal && jatten.includes(mal.p) };
   }

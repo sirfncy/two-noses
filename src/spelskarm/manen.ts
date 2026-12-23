@@ -6,6 +6,7 @@ import { INST } from '../installningar';
 import { DALEN, KLIPPAN, KRATERN, MELLAN, RAKET, RINGEN, START } from '../varldar/manen';
 import { ihop, kantad, pa, sak, slump } from './former';
 import { doften, type Doftvyn } from './doftvy';
+import { berget, hogstenarna } from './bergvy';
 import { Solcell } from './bilform';
 import { dalen } from './dalvy';
 import type { Bilden, Kapitelvy } from './kapitelvy';
@@ -19,12 +20,14 @@ import { nat, smalt, type Falt } from './mjuk';
 import { bron, ljusstenarna, tefatet } from './overfart';
 import { planeten } from './planetvy';
 import { Raket } from './raket';
+import { regnet } from './regnvy';
 import { Gnistor, klam, Lampa, malad, manssten, manton, mellan, mjuk, mot, utanFot, type Man } from './rymdform';
 import { Jorden, stjarnor, stjarnstraket } from './rymdhimmel';
 import { bilsurr, flykten, manstass, rymdljud, snark } from './rymdljud';
 import { stjarnan } from './stjarnvy';
 import { Avtryck, Stoft } from './stoft';
 import { skallringarna, stenarna, stjarnbarnen, svansarna } from './svavvy';
+import { ungarna } from './ungvy';
 import { virvlarna } from './virveln';
 import type { Pensel, Varldsvy } from './varldsvy';
 
@@ -105,6 +108,10 @@ function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
   dalen(m, bitar);
   manbilen(m);
   locket(m);
+  hogstenarna(m, pensel);
+  berget(m);
+  ungarna(m, pensel);
+  regnet(m);
   virvlarna(m);
   bron(m);
   tefatet(m);
@@ -166,6 +173,11 @@ function utsikten(v: Varld): [vad: string, lage: Lage] {
     return ['bilen', { x: c.x * 0.8, y: golv + (c.y - golv) * mellan(0.42, 0.74, stort), z: c.z - c.u * 0.25 + 0.4 - 2.6 * stort, bort: 2.4 + 4.6 * stort, hojd: mellan(0.47, 0.4, max(regn * 0.6, stort)), titt: 2.5 + 0.7 * regn - 0.6 * stort }];
   }
   if (c.lage === 'stannar' || (c.lage === 'klar' && c.t < 0.9)) return ['bilen stannar', { x: c.d.slut.x * 0.45, y: 0, z: c.d.slut.z + 2.4, bort: 2.6, hojd: 0.42, titt: 2 }];
+  // Stenregnet till fots: himlen syns högt över taket, och sist både jättestenen och sprickan i berget. Efteråt går kameran med in genom öppningen.
+  const { regnet: w } = r, { berg: B } = w.d;
+  if (w.lage === 'final' || w.lage === 'klyvs' || (w.lage === 'klar' && w.t < 1.4)) return ['jättestenen', { x: mellan(mx, w.slaget[0], 0.4) * 0.7, y: 0, z: max(w.slaget[1] + 2.4, mz + 0.6), bort: 6.4, hojd: 0.34, titt: 3.5 }];
+  if (w.lage === 'lyfter' || w.lage === 'bar') return ['stenregnet', { x: mx * 0.85, bort: 4.2, hojd: 0.47, titt: 2.1 }];
+  if (w.lage === 'klar' && mz < B.fram + 3 && mz > B.bak - 15) return ['öppningen', { x: mx * 0.4, bort: -1.4, hojd: 0.6, titt: 0.9 }];
   // Trillar någon ner i en krater lutar sig kameran fram och tittar efter den.
   const nere = v.hundar.find((h) => !h.ombord && h.y < -0.6);
   if (nere) { const f = klam((-0.6 - nere.y) / 2); return ['nere', { y: -1.5 * f, z: mellan(mz, nere.z, 0.5) + 1.5 * f, bort: 2 + f, hojd: mellan(0.44, 0.75, f), titt: mellan(1.9, 0.6, f) }]; }
@@ -183,8 +195,8 @@ function utsikten(v: Varld): [vad: string, lage: Lage] {
 }
 /** Byter kameran läge glider den dit i stället för att rycka till. */
 const kameror = new WeakMap<Varld, { vad: string; fran: Required<Lage>; nu: Required<Lage>; sen: number }>();
-/** Så mycket längre bort än vanligt det syns. Den gamla landaren ska synas redan från raketen. */
-const sikten = (z: number) => 24 * mjuk((z - DALEN.bak + 8) / 14);
+/** Så mycket längre bort än vanligt det syns. Den gamla landaren ska synas redan från raketen, och berget som spärrar vägen från fältets början. */
+const sikten = (z: number) => 24 * mjuk((z - DALEN.bak + 8) / 14) + 18 * mjuk((DALEN.bak + 4 - z) / 10) * mjuk((z + 6) / 12);
 function kamera(v: Varld): Lage & { mer: number } {
   const [vad, mal] = utsikten(v), { antal } = v.egna as Rymd, [a, b] = v.hundar;
   const hel = { x: (a.x + b.x) * 0.4, y: max(0, min(a.y, b.y)), z: (a.z + b.z) / 2, bort: 0, hojd: 0.68, titt: 0, ...mal }, q = kameror.get(v) ?? { vad, fran: hel, nu: hel, sen: -1e3 };
@@ -263,7 +275,10 @@ const handelse: NonNullable<Kapitelvy['handelse']> = (vy, h, liten) => {
   if (h.typ === 'rymd:bilduns') vy.stot(h.nr ? 0.14 : 0.36);
   if (h.typ === 'rymd:bilgrop' || h.typ === 'rymd:nedslag') vy.stot(0.3);
   if (h.typ === 'rymd:bilkrock' || h.typ === 'rymd:rampupp') vy.stot(0.5);
-  if (h.typ === 'rymd:jatten') vy.stot(1.2);
+  if (h.typ === 'rymd:jatten' || h.typ === 'rymd:klyvs') vy.stot(1.2);
+  if (h.typ === 'rymd:gong') vy.stot((h.nr ?? 0) > 2 ? 0.55 : 0.2);
+  if (h.typ === 'rymd:platt' || h.typ === 'rymd:spricka') vy.stot(0.45);
+  if (h.typ === 'rymd:jatteduns') vy.stot(0.8);
   return rymdljud(h, liten, (h.x - (a.x + b.x) / 2) / 12);
 };
 

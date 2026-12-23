@@ -146,14 +146,14 @@ export const INST = {
      * Stenregnet till fots. `tak` är lockets radie, `hojd` hur högt det sitter, `fart` hur fort Kåda går med det, `lyft` hur länge han lyfter det, `nar` hur nära han måste stå och `ligger` lockets kropp på marken (radien och höjden).
      * `takt` är sekunderna mellan slagen vid varje unge och `forst` före det första. Så många sekunder före slaget syns stenarna (`syns`), den som siktar på en hund (`siktar`) och datorns Kåda håller emot (`dator`). Efter två missar i rad blir allt `snall` gånger lugnare.
      * `nere` är hur länge Kåda är nedtryckt. `kast` är bågen som den som blir träffad far i, och hur länge den sitter på baken.
-     * Jättestenen: radien, hur högt den studsar, tiden för varje del av vägen, hur nära Kåda måste stå (`fangar`), hur långt bort den som står utanför far iväg (`vid`), var Echo ställer sig (`sta`) och hur fel han får sikta (`bred`).
+     * Jättestenen: radien, hur högt den studsar, tiden för varje del av vägen, hur nära Kåda måste stå (`fangar`), hur långt bort den som står utanför far iväg (`vid`), var Echo ställer sig (`sta`) och hur fel han får sikta (`bred`). Den första delen av vägen upp (`trycker`) följer den med taket ner så långt som `djup`.
      */
     regn: {
       tak: 1.94, hojd: 2.02, fart: 3.5, lyft: 1, nar: 2.4, ligger: [1.3, 0.28], studs: 5.4,
       takt: [4.2, 3.9, 3.6], forst: 2.6, syns: 2.1, siktar: 1.2, dator: 0.5, snall: 1.2, antal: 5, r: 1.2, sikte: 1.15, nere: 1.2,
       unge: { nar: 1.35, tag: 0.26, hopp: 0.45, lamnar: 1.4, flyr: 0.9, hem: 3.4 },
       kast: { tid: 1.15, hojd: 1.9, langd: 4.4, satt: 0.8 },
-      jatte: { r: 2, hojd: 7.4, faller: 3.1, marginal: 1.7, upp: 0.7, hanger: 1.3, ner: 0.85, mot: 0.5, ater: 2.05, bage: 3.4, lagt: 1.4, litet: 1.1, fangar: 1.25, vid: 2.9, sta: 3.1, bred: 2.4 },
+      jatte: { r: 2, hojd: 7.4, faller: 3.1, marginal: 1.7, upp: 0.85, trycker: 0.4, djup: 0.42, hanger: 1.3, ner: 0.85, mot: 0.5, ater: 2.05, bage: 3.4, lagt: 1.4, litet: 1.1, fangar: 1.25, vid: 2.9, sta: 3.1, bred: 2.4 },
       klyvs: 1.5,
     },
     /** Bron av skall: hur länge Kåda flyger och hur högt. */

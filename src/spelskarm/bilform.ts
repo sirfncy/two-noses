@@ -171,6 +171,10 @@ diffuseColor.rgb=mix(under,ytan,ovan);diffuseColor.a=mix(1.,mix(.42,1.,max(rand,
     }
     this.m.instanceMatrix.needsUpdate = true;
   }
+  /** Som tak kastar den ingen skugga, för då skulle hundarna under den bli mörka. */
+  skugga(har: boolean) {
+    this.m.castShadow = har;
+  }
   /** Ställer fjädern under solcellen, så lång. */
   fjadra(langd: number) {
     if (!this.fjader) return;
