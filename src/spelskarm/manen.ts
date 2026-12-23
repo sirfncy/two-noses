@@ -79,8 +79,9 @@ function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
   const topp = (z: number) => b.block.find((q) => q.typ === 'mark' && abs(z - q.z) < q.d / 2)?.topp ?? 0;
   vy.sank = (i) => { const h = vy.v.hundar[i]; return h.ombord ? 0 : -mark.under(h.x, h.z) * klam(1 - (h.y - topp(h.z)) / 1.6); };
   // Himlen: stjärnstråket längst bort, stjärnorna och jorden till vänster.
-  const jord = new Jorden(7.6);
-  jord.g.position.set(-46, 10.5, -128);
+  // Jorden hänger bakom alla kullar, i en svacka mellan dem.
+  const jord = new Jorden(8.9);
+  jord.g.position.set(-54, 12.5, -150);
   vy.fjarran.add(stjarnstraket(166), stjarnor(900, 164, true), jord.g);
   stenarna(m);
   skallringarna(m);

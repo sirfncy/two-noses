@@ -61,10 +61,13 @@ export function stenarna(m: Man) {
       const z0 = b.z + b.d / 2, x = mellan(h.x, nu[0], klam((z0 - h.z) / (nu[2] - h.z || 1)));
       return [x, b.topp + 0.13, z0 + kant(z0, x) + 0.02];
     };
-    vy.grepp.set(s.id, () => ({ p: [nu[0], nu[1] + (s.hiss ? -0.02 : 0), nu[2]], r: s.r + 0.02, ut: s.r + 0.55, over: over() }));
+    // Svansen går runt från den sida där han stod när han tog i, så att den inte ligger framför det som hänger under stenen.
+    let vand = false;
+    vy.grepp.set(s.id, () => ({ p: [nu[0], nu[1] + (s.hiss ? -0.02 : 0), nu[2]], r: s.r + 0.02, ut: s.r + 0.55, over: over(), vand }));
     vy.uppdatera.push((t, dt) => {
       const [x, y, z] = jamn.lage(vy.andel), d = max(dt, 0.004), guppar = q.halls || s.hiss ? 0 : sin(t * 1.15 + nr * 1.9) * 0.05;
       nu = [x, y + guppar, z];
+      if (!q.halls) vand = (vy.v.hundar[kada].x - x) * (vy.v.hundar[kada].z - z) > 0;
       bit.z = z;
       g.position.set(...nu);
       // Den lutar efter när den dras, och snurrar sakta när ingen rör den.

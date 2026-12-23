@@ -3,8 +3,8 @@ import type { Karaktar } from '../karaktarer';
 import { Slang } from './slang';
 
 const N = 54, TIPP = 15;
-/** Det svansen håller i: en punkt mitt i saken, hur tjock den är där och hur långt ut den ljusa tofsen ska sticka fram. over är en kant som den ligger över på vägen dit. */
-export interface Grepp { p: readonly [number, number, number]; r: number; ut: number; over?: readonly [number, number, number] | null }
+/** Det svansen håller i: en punkt mitt i saken, hur tjock den är där och hur långt ut den ljusa tofsen ska sticka fram. over är en kant som den ligger över på vägen dit, och vand snor den åt andra hållet. */
+export interface Grepp { p: readonly [number, number, number]; r: number; ut: number; over?: readonly [number, number, number] | null; vand?: boolean }
 
 /**
  * Svansen när den håller i något. Den växer ut som ett rep, snor sig runt saken och rycks tillbaka när hunden släpper.
@@ -26,10 +26,10 @@ export class Langsvans {
   get g() { return this.slang.g; }
 
   /** Vägen från rumpan till saken och runt den. */
-  private vag(bas: THREE.Vector3, ur: THREE.Vector3, { p: [cx, cy, cz], r, ut, over }: Grepp, t: number) {
-    const kant = over && new THREE.Vector3(...over), dx = (kant ?? bas).x - cx, dz = (kant ?? bas).z - cz, D = Math.max(r + 0.25, Math.hypot(dx, dz)), R = r + 0.07, start = Math.atan2(dz, dx) + Math.acos(R / D);
+  private vag(bas: THREE.Vector3, ur: THREE.Vector3, { p: [cx, cy, cz], r, ut, over, vand }: Grepp, t: number) {
+    const kant = over && new THREE.Vector3(...over), dx = (kant ?? bas).x - cx, dz = (kant ?? bas).z - cz, D = Math.max(r + 0.25, Math.hypot(dx, dz)), R = r + 0.07, hall = vand ? -1 : 1, start = Math.atan2(dz, dx) + Math.acos(R / D) * hall;
     const runt = (v: number, R_: number, y: number) => new THREE.Vector3(cx + Math.cos(v) * R_, y, cz + Math.sin(v) * R_), nar = runt(start, R, cy - 0.08);
-    const drag = new THREE.Vector3(-Math.sin(start), 0, Math.cos(start)), l = bas.distanceTo(nar), punkter: THREE.Vector3[] = [];
+    const drag = new THREE.Vector3(-Math.sin(start) * hall, 0, Math.cos(start) * hall), l = bas.distanceTo(nar), punkter: THREE.Vector3[] = [];
     const rygg = bas.clone().addScaledVector(ur, Math.min(0.7, l * 0.4)), sist = nar.clone().addScaledVector(drag, -Math.min(0.9, l * 0.4));
     const kurva = kant ? new THREE.CatmullRomCurve3([bas, rygg, kant, sist, nar], false, 'centripetal') : new THREE.CubicBezierCurve3(bas, rygg, sist, nar);
     for (let i = 0; i <= 26; i++) {
@@ -39,7 +39,7 @@ export class Langsvans {
       punkter.push(x);
     }
     // Drygt ett varv runt. Tofsen slutar alltid framför saken, mot kameran, så att greppet syns.
-    const varv = 2 * Math.PI + ((((Math.PI / 2 - start) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI));
+    const varv = (2 * Math.PI + ((((Math.PI / 2 - start) * hall) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) * hall;
     for (let i = 1; i <= 40; i++) {
       const q = i / 40, k = Math.max(0, (q - 0.74) / 0.26), slapp = k * k * (3 - 2 * k);
       punkter.push(runt(start + q * varv, R + slapp * (ut - R), cy - 0.08 + q * 0.2 + slapp * 0.42));
