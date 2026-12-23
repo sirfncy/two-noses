@@ -54,13 +54,18 @@ const moment: Moment[] = [
       if (h.y > MUR.topp - 0.3 || h.z < MUR.bak) return { x: sida * 1.5, z: MUR.slut - 1 };
       if (pa(h)) return { x, z: MUR.bak + 0.5, nara: 0.2 };
       if (pa(van)) return { x: x + sida * 1.4, z: z + 3 };
-      return Math.abs(h.x - x) > 0.5 && h.z < z + 2.6 ? { x: x + Math.sign(h.x - x) * 0.3, z: z + 2.8, nara: 0.4 } : { x, z, nara: 0.3 };
+      return Math.abs(h.x - x) > 0.5 && h.z < z + 2.6 ? { x: x + Math.sign(h.x - x) * 0.3, z: z + 2.8, nara: 0.15 } : { x, z, nara: 0.3 };
     };
     return {
       id: 'snigeln', scen: 0, z: SNIGEL.z, klar: (v: Varld) => over(v, MUR.slut + 1.2),
+      // Med ett skutt från Echos huvud kommer Kåda över skalet, men tillbaka är det för högt. Hon behövs på andra sidan, för att putta.
+      fel: (v: Varld, i: H) => { const q = v.tung('snigel'), h = v.hundar[i]; return v.typer[i].storlek === 'stor' && q.z > SNIGEL.z - 3 && h.z < q.z - 0.6; },
       skall: (v: Varld, i: H): Mal => {
         const q = v.tung('snigel'), s = q.snigel!;
         if (s.sjunk >= 1) return upp(v, i, 1);
+        // Har den hoppat över skalet via Kådas huvud går det lika bra att skälla från andra sidan.
+        const bak = v.hundar[i].z < q.z - 0.6 && q.z > SNIGEL.z - 3;
+        if (bak) return s.radd ? { x: q.x + 4.5, z: SNIGEL.z - 2.4 } : { x: q.x + 2.6, z: q.z - 3, nara: 1, gor: 'skall' };
         // Skäll när snigeln är ute. Är den inne i skalet är det bara att hålla sig ur vägen.
         return s.radd ? { x: Math.min(11, q.x + 4), z: Math.max(q.z, SNIGEL.z) + 2.6 } : { x: Math.min(11, q.x + 3), z: q.z + 4.4, nara: 1.2, gor: 'skall' };
       },
