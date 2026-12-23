@@ -92,12 +92,13 @@ function visaKopplade(status: Status[]) {
   }
 }
 
-// ---------- En telefon tappar kontakten: samma skärm igen, tills den är tillbaka eller någon går vidare utan ----------
+// ---------- En telefon tappar kontakten: samma skärm igen, tills den är tillbaka eller någon går vidare utan. Aldrig i en scen, där ingen styr ----------
+const iScen = () => !!(oppning || resa);
 let avbrott = false, tillbakaTid = 0;
 function vaktaKontakten(status: Status[], dt: number) {
   const borta = status.includes('borta');
   // Skärmen ligger kvar i startskärmen tills den har tonat bort.
-  if (!avbrott && borta && framme && el('avbrott').contains(el('koppla'))) {
+  if (!avbrott && borta && framme && !iScen() && el('avbrott').contains(el('koppla'))) {
     avbrott = true;
     HUND.forEach((i) => (kopplade[i] = status[i] === 'ansluten'));
     el('avbrott').hidden = false;
@@ -165,6 +166,7 @@ type Lage = 'start' | 'oppning' | 'spel' | 'resa';
 let lage: Lage = provyta ? 'spel' : 'start';
 /** Fortsätt leder mitt in i ett kapitel, eller till nästa när det förra är klart. */
 const forra = provyta ? null : hamta(), mittI = forra && !forra.klar ? kapitel(forra.bana) : undefined, efter = forra?.klar ? nastaKapitel(forra.bana) : undefined;
+let svav: { hem: boolean; t: number; y: number[] } | null = null, vilar = 0;
 let bana: Bana = provyta ? yta : mittI ?? KAPITEL[0], sparat: Sparat | null = mittI ? forra : null;
 let varld: Varld, fore: HundLage[] = [], rest = 0, oppning: Oppning | null = null, resa: Resa | null = null, resaOm = 0, rubrikTid = 0, slutTid = 0, laddar = false, framme = false, avslutat = false;
 let sist = performance.now();
@@ -181,6 +183,8 @@ async function bytVarld(b: Bana, s: Sparat | null) {
   fore = kopia();
   rest = 0;
   skattVisad = '';
+  iLuften = 0;
+  raknat = varld.samlat;
   slutTid = resaOm = 0;
   avslutat = varld.klar;
   el('slut').hidden = true;
@@ -209,10 +213,17 @@ async function tackMedLjus(nasta: Lage) {
   const fran = lage;
   lage = nasta;
   laddar = true;
+  vard.sattBygger(true);
   el('ljus').classList.add('bygger');
   if (fran !== 'start') return tonaLjus(1, 0.5);
   el('ljus').style.opacity = '1';
   await new Promise((ja) => setTimeout(ja, 650));
+}
+/** Bygget är klart och den första bilden är ritad. Nu hinner spelskärmen svara telefonerna igen. */
+function byggt() {
+  laddar = false;
+  sist = performance.now();
+  vard.sattBygger(false);
 }
 /** Tillbaka till startskärmen. Rummet och platserna finns kvar, så telefonerna hittar tillbaka själva. */
 async function tillStart(sekunder = 0.8) {
@@ -225,7 +236,7 @@ function slappOppning() {
   oppning?.stang();
   oppning = null;
 }
-/** Efter kameraåkningen är spelet redan på plats. Den som hoppar över öppningen får en kort toning i stället. */
+/** Efter kameraåkningen är spelet redan på plats. Den som har bett datorn om mindre rörelse får en kort toning i stället. */
 function oppningenKlar() {
   slappOppning();
   lage = 'spel';
@@ -253,11 +264,10 @@ async function startaResa(till: Namn) {
   resa.steg(0, innerWidth, innerHeight);
   vy.ritaScen(resa);
   await new Promise((ja) => requestAnimationFrame(ja));
-  laddar = false;
-  sist = performance.now();
+  byggt();
   void tonaLjus(0, 0.7);
 }
-/** Vem som helst kan hoppa över, men inte av misstag direkt efter ylet. Då syns bara slutet. */
+/** Direkt till slutet av scenen. Ingen knapp gör det, bara den som har bett datorn om mindre rörelse kommer hit, och testerna. */
 async function hoppaOverResan() {
   laddar = true;
   await tonaLjus(1, 0.25);
@@ -266,9 +276,9 @@ async function hoppaOverResan() {
   void tonaLjus(0, 0.5);
 }
 function resansGang(r: Resa, dt: number, t: number, paus: boolean, tryck: boolean) {
+  if (tryck) r.knapp?.();
   // Kameraåkningen in i kapitlet hoppas över för den som har bett datorn om mindre rörelse.
-  if (tryck && r.knapp?.()) tryck = false;
-  if ((tryck && r.t > 3 && !r.skylt) || (r.ankomst && lugnt.matches && !r.skylt && !r.lugn)) return void hoppaOverResan();
+  if (r.ankomst && lugnt.matches && !r.skylt && !r.lugn) return void hoppaOverResan();
   if (paus) ljud.motor(0, 0);
   else r.steg(dt, innerWidth, innerHeight);
   if (r.ankomst) vy.rita(varld, r.ankomst.fore, 1, t / 1000, paus ? 0 : dt, r.ankomst);
@@ -310,8 +320,7 @@ async function startaOppning() {
   oppning.steg(0, innerWidth, innerHeight);
   vy.ritaScen(oppning);
   await new Promise((ja) => requestAnimationFrame(ja));
-  laddar = false;
-  sist = performance.now();
+  byggt();
   void tonaLjus(0, 2.4);
 }
 /** Varje kapitel börjar med sin egen scen. */
@@ -331,6 +340,45 @@ function byggScener() {
     return b;
   }));
 }
+
+// ---------- Knappen på telefonen när någon har kört fast: båda hundarna tillbaka till den senaste vattenskålen ----------
+/** Hundarna svävar upp i var sin bubbla, världen byggs om som den var vid skålen, och så landar de där. Då spelar det ingen roll hur de satt fast. Godiset och guldbenen har de kvar. */
+function tillbaka() {
+  if (lage !== 'spel' || !framme || laddar || svav || avbrott || fraga.open || rubrikTid > 0 || varld.klar || varld.sakHittad || performance.now() < vilar) return;
+  svav = { hem: false, t: 0, y: varld.hundar.map((h) => h.y) };
+  varld.hundar.forEach((h, i) => (Object.assign(h, { ombord: '', fast: '', knuffar: false, hallerFormaga: false }), varld.handelser.push({ typ: 'bubbla', x: h.x, y: h.y, z: h.z, hund: i })));
+  void tonaLjus(1, INST.tillbaka.upp);
+}
+async function flyttaHem() {
+  laddar = true;
+  vard.sattBygger(true);
+  el('ljus').classList.add('bygger');
+  await tonaLjus(1, 0);
+  await bytVarld(bana, varld.sparning());
+  kompis = new Kompis();
+  svav = { hem: true, t: 0, y: varld.hundar.map((h) => h.y) };
+  svavar(0, sist);
+  await new Promise((ja) => requestAnimationFrame(ja));
+  byggt();
+  void tonaLjus(0, INST.tillbaka.ner);
+}
+/** Reglerna står still så länge hundarna är i bubblorna. */
+function svavar(dt: number, t: number) {
+  const s = svav!, f = Math.min(1, (s.t += dt) / INST.tillbaka[s.hem ? 'ner' : 'upp']), hojd = s.hem ? 2.8 * (1 - f) ** 2 : 3.4 * f * f;
+  varld.hundar.forEach((h, i) => Object.assign(h, { y: s.y[i] + hojd, bubbla: 1, paMarken: false, vx: 0, vy: 0, vz: 0 }));
+  if (f >= 1 && s.hem) {
+    varld.hundar.forEach((h, i) => (Object.assign(h, { y: s.y[i], bubbla: 0, paMarken: true }), varld.handelser.push({ typ: 'bubbla', x: h.x, y: h.y, z: h.z, hund: i })));
+    svav = null;
+    vilar = performance.now() + INST.tillbaka.paus * 1000;
+  }
+  fore = kopia();
+  handelser();
+  visaSkatt();
+  vy.rita(varld, fore, 1, t / 1000, dt);
+  if (f >= 1 && !s.hem) void flyttaHem();
+}
+vard.onTillbaka = tillbaka;
+addEventListener('keydown', (e) => { if (e.code === 'Backspace' && !e.repeat) tillbaka(); });
 
 // ---------- Esc eller bakåtknappen: spelet pausar och frågar om ni vill avsluta ----------
 const fraga = el<HTMLDialogElement>('avsluta');
@@ -367,18 +415,43 @@ el('stanna').onclick = () => fraga.close();
 el('lamna').onclick = () => (fraga.close(), void tillStart(0.4));
 
 let skattVisad = '';
+/** Ben som är på väg genom luften till räknaren. De räknas när de är framme. */
+let iLuften = 0, raknat = 0;
+/** Ett stort guldben spricker upp i tio små. De flyger till räknaren, och siffran växer med ett för vart och ett som kommer fram. */
+function benregn(x: number, y: number, z: number, antal: number) {
+  if (lugnt.matches || antal < 2) return;
+  const v = varld, [fx, fy] = vy.iBild(x, y + 0.8, z), m = el('skatt').getBoundingClientRect(), e = Math.min(innerHeight, innerWidth * 0.5625) / 100;
+  iLuften += antal;
+  for (let i = 0; i < antal; i++) {
+    const d = document.createElement('div'), a = (i / antal) * Math.PI * 2, r = (11 + (i % 3) * 4) * e, plats = (x: number, y: number, s: number, v: number) => `translate(${x}px, ${y}px) scale(${s}) rotate(${v}deg)`;
+    d.className = 'flyger';
+    d.innerHTML = benBild;
+    document.body.append(d);
+    const klar = () => {
+      d.remove();
+      if (v !== varld) return;
+      iLuften--;
+      ljud.rakna(i);
+    };
+    d.animate([
+      { transform: plats(fx, fy, 0.2, 0), easing: 'cubic-bezier(0.1, 0.8, 0.4, 1)' },
+      { transform: plats(fx + Math.cos(a) * r, fy + Math.sin(a) * r, 1.05, 200), offset: 0.38, easing: 'cubic-bezier(0.6, 0, 0.8, 0.6)' },
+      { transform: plats(m.right - 6 * e, m.top + m.height / 2, 0.8, 360) },
+    ], { duration: 850 + i * 75, fill: 'both' }).finished.then(klar, klar);
+  }
+}
 function visaSkatt() {
-  const nyckel = lage === 'spel' && !provyta ? `${varld.godis.size}` : '';
+  const antal = varld.samlat - iLuften, nyckel = lage === 'spel' && !provyta ? `${antal}` : '';
   el('skatt').hidden = !nyckel;
   if (nyckel === skattVisad) return;
   skattVisad = nyckel;
-  el('skatt').innerHTML = `${varld.godis.size}<div class="nytt">${benBild}</div>`;
+  el('skatt').innerHTML = `${antal}<div class="nytt">${benBild}</div>`;
 }
-/** Kapitlet är klart: godiset räknas upp och benen tänds ett i taget. Sedan växer rutan nedåt och mätaren rullar tills nästa kapitel börjar. */
+/** Kapitlet är klart: benen räknas upp och guldbenen tänds ett i taget. Sedan växer rutan nedåt och mätaren rullar tills nästa kapitel börjar. */
 function visaSlut() {
   const vidare = bana.nasta && bana.nasta.nr in RESOR ? 'Nästa kapitel...' : 'Till startsidan...';
   el('slut').innerHTML = `<div class="tra"><h2>${bana.nr} är klart!</h2>
-    <div class="tal"><span style="min-width:${String(varld.godis.size).length}ch">0</span> <small>av ${bana.godis.length}</small></div>
+    <div class="tal"><span style="min-width:${String(varld.samlat).length}ch">0</span> <small>av ${bana.godis.length}</small></div>
     <div class="guld">${INST.benEfter.map(() => `<div class="tom">${benBild}</div>`).join('')}</div><div class="vidare"><div class="matare" role="progressbar" aria-label="${vidare}"><span>${vidare}</span><i>${vidare}</i></div></div></div>`;
   el('slut').hidden = false;
   vy.skylt = true;
@@ -387,7 +460,7 @@ function visaSlut() {
 function slutetsGang(dt: number) {
   if (slutTid <= 0) return;
   slutTid -= dt;
-  const { rakna: [a, b], matare, klar } = INST.slut, gatt = klar - slutTid, f = Math.min(1, Math.max(0, (gatt - a) / (b - a))), antal = Math.round(varld.godis.size * (1 - (1 - f) ** 2));
+  const { rakna: [a, b], matare, klar } = INST.slut, gatt = klar - slutTid, f = Math.min(1, Math.max(0, (gatt - a) / (b - a))), antal = Math.round(varld.samlat * (1 - (1 - f) ** 2));
   el('slut').querySelector('.tal span')!.textContent = String(antal);
   el('slut').querySelectorAll('.guld > div').forEach((ben, n) => {
     if (antal < INST.benEfter[n] || !ben.classList.contains('tom')) return;
@@ -420,6 +493,7 @@ function handelser() {
       vy.varld?.strale(h.x, h.y, h.z);
       vy.varld?.puff(h.x, h.y + 0.6, h.z, '#fff6da', 10, 5);
     }
+    if (h.typ === 'ben') benregn(h.x, h.y, h.z, varld.samlat - raknat);
     if (h.typ === 'klunk') vy.varld?.klunk(h.x, h.y, h.z);
     if (h.typ === 'plums') vy.varld?.plask(h.x, h.z, 0.75);
     if (h.typ === 'stenplask') (vy.varld?.plask(h.x, h.z, 1.5), vy.stot(1));
@@ -437,6 +511,7 @@ function handelser() {
       resaOm = KAPITELVYER[varld.bana.miljo]?.slutEfter ?? (varld.bana.vissling ? 3.4 : 2.4);
     }
   }
+  raknat = varld.samlat;
   const klart = varld.klar && !avslutat;
   if ((ska || klart) && lage === 'spel' && !provyta) spara((sparat = varld.sparning()));
   if (klart) {
@@ -465,8 +540,10 @@ function hjalpen(t: number) {
 await logga.framme;
 el('start').querySelector('.tassar')!.classList.add('gar');
 const gick = performance.now();
+vard.sattBygger(true);
 await new Promise((ja) => setTimeout(ja, 120));
 await bytVarld(bana, sparat);
+requestAnimationFrame(() => vard.sattBygger(false));
 const lugnt = matchMedia('(prefers-reduced-motion: reduce)');
 let bilder = 0, fps = 0, fpsTid = sist, bildTid = sist, rort = 0, vaken = false;
 
@@ -480,7 +557,7 @@ function varv(t: number) {
   fordela();
   const status = HUND.map((i): Status => (i === dator ? 'dator' : vard.status(i)));
   vaktaKontakten(status, dt);
-  const paus = avbrott || fraga.open || status.includes('borta');
+  const paus = avbrott || fraga.open || (status.includes('borta') && !iScen());
   tomTid = framme && lage === 'spel' && !tangenter.anvands && !platser.platser.some(Boolean) ? tomTid + dt : 0;
   borjaSjalv(status, dt);
   uppdatera(status, dt);
@@ -503,11 +580,10 @@ function varv(t: number) {
   if (!framme) las(); // tryck före start ska inte ligga kvar och vänta
   if (oppning || resa) (bilder = 0), (fpsTid = t); // mätvärdena gäller bara spelet
   if (oppning) {
-    // Vem som helst kan hoppa över med vilken knapp som helst.
-    const tryck = las().some((s) => s.hopp + s.formaga > 0) && !paus;
+    las(); // ingen hoppar över en scen med en knapp, och trycken ska inte ligga kvar när spelet börjar
     if (!paus) oppning.steg(dt, innerWidth, innerHeight);
     // Kameraåkningen hoppas över för den som har bett datorn om mindre rörelse.
-    if ((tryck && oppning.t > 0.8) || (oppning.flyger && lugnt.matches)) return void hoppaOver();
+    if (oppning.flyger && lugnt.matches) return void hoppaOver();
     if (oppning.flyger) vy.rita(varld, fore, 1, t / 1000, dt, oppning);
     else vy.ritaScen(oppning);
     // Skylten landar medan kameran glider fram till sin plats.
@@ -522,6 +598,7 @@ function varv(t: number) {
     visaSkatt();
     return;
   }
+  if (svav) return las(), void (paus || laddar || svavar(dt, t));
   if (resaOm > 0 && !paus && (resaOm -= dt) <= 0) visaSlut();
   if (!paus) slutetsGang(dt);
   if (laddar) return;
@@ -598,7 +675,7 @@ void (async () => {
   type Skarm = 'start' | 'kapitel' | 'koppla';
   const gatt: Skarm[] = ['start'];
   const byt = (till: Skarm) => {
-    start.querySelectorAll<HTMLElement>('.logga, .under, .av').forEach((e) => (e.hidden = till !== 'start'));
+    start.querySelectorAll<HTMLElement>('.logga, .under').forEach((e) => (e.hidden = till !== 'start'));
     for (const s of ['kapitel', 'koppla']) el(s).hidden = till !== s;
     el('tillbaka').hidden = till === 'start';
     if (till !== gatt.at(-1)) gatt.push(till);
@@ -611,6 +688,8 @@ void (async () => {
   };
   /** Först kopplas telefonerna, den som vill. */
   const koppla = (b?: Namn) => {
+    // Har båda redan sin telefon med sig finns det inget att koppla.
+    if (!provyta && HUND.every((i) => vard.status(i) === 'ansluten')) return borja(b);
     byt('koppla');
     logga.flytta(el('koppla').querySelector<HTMLElement>('.tre')!, rutor);
     const vidare = el<HTMLButtonElement>('vidare');
@@ -641,4 +720,4 @@ void (async () => {
 })();
 
 // För automatiska tester och felsökning.
-Object.defineProperty(window, 'tvaNosar', { value: { get varld() { return varld; }, get lage() { return lage; }, vy, get bana() { return bana; }, get dator() { return dator; }, get oppning() { return oppning; }, get resa() { return resa; }, info: () => ({ fps, ...vy.info() }), vard, platser, adress, Kompis, get vyScen() { return vy.allt; } } });
+Object.defineProperty(window, 'tvaNosar', { value: { get varld() { return varld; }, get lage() { return lage; }, vy, get bana() { return bana; }, get dator() { return dator; }, get oppning() { return oppning; }, get resa() { return resa; }, /** Till slutet av scenen. */ hoppaOver: () => void (oppning ? hoppaOver() : resa && hoppaOverResan()), tillbaka, info: () => ({ fps, ...vy.info() }), vard, platser, adress, Kompis, get vyScen() { return vy.allt; } } });

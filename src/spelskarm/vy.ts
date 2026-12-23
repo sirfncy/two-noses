@@ -56,8 +56,8 @@ export interface Resa extends Scenbild {
   readonly plats?: string;
   /** Kameran står nästan stilla. Då visas scenen också för den som har bett datorn om mindre rörelse. */
   readonly lugn?: boolean;
-  /** Någon tryckte på en knapp. Sant när scenen själv använder trycket. Annars hoppar man över den. */
-  knapp?(): boolean;
+  /** Någon tryckte på en knapp. Ingen scen går att hoppa över, men den får använda trycket till något, som godisregnet på segerskärmen. */
+  knapp?(): void;
   steg(dt: number, bredd: number, hojd: number): void;
   /** Går direkt till slutet, strax före skylten, eller ända till när spelet börjar. */
   hoppa(helt?: boolean): void;
@@ -137,6 +137,12 @@ export class Vy {
   /** Hur många meter längre bort det syns än vanligt. */
   private langre = 0;
   private fart = 0;
+
+  /** Var i fönstret en plats i världen syns, i bildpunkter uppifrån och från vänster. */
+  iBild(x: number, y: number, z: number): [number, number] {
+    const p = new THREE.Vector3(x, y, z).project(this.kam);
+    return [((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * innerHeight];
+  }
 
   /** Skylten för ett klart kapitel ligger mitt i bilden. Då lutar kameran uppåt, så att hundarna syns under den. */
   skylt = false;

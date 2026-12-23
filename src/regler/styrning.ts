@@ -90,5 +90,5 @@ export class StyrMottagare {
 /** Slår ihop telefon och tangentbord. Den som gör störst utslag styr. */
 export function slaIhop(a: Styrning, b: Styrning): Styrning {
   const s = Math.hypot(b.x, b.z) > Math.hypot(a.x, a.z) ? b : a;
-  return { x: s.x, z: s.z, hopp: a.hopp + b.hopp, formaga: a.formaga + b.formaga, hallerFormaga: a.hallerFormaga || b.hallerFormaga, hallerHopp: a.hallerHopp || b.hallerHopp };
+  return { x: s.x, z: s.z, hopp: a.hopp + b.hopp, formaga: a.formaga + b.formaga, hallerFormaga: a.hallerFormaga || b.hallerFormaga, hallerHopp: a.hallerHopp || b.hallerHopp, hamtas: a.hamtas || b.hamtas };
 }

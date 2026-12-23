@@ -15,8 +15,12 @@ export class Hyssen implements Del {
   readonly tryckt: [number, number] = [99, 99];
   /** Vem som ligger på glaset, eller −1, sekunder sedan den kopierade, och bilderna som har kommit ut. */
   pagglas: -1 | I = -1;
+  /** Vem som är i luften på väg upp. Glaset är upptaget redan från trycket, annars kan båda hamna där och den ena bli kvar för gott. */
+  private paVag: -1 | I = -1;
   /** Så länge den har legat där, i sekunder. */
   private legat = 0;
+  /** Så länge spaken har hållits åt sidan där uppe. Lite vrider bara hunden, men den som drar vill ner. */
+  private drar = 0;
   kopierar = 99;
   readonly kopior: I[] = [];
   readonly damm: { x: number; z: number; vinkel: number; snurr: number; pa: [boolean, boolean]; vander: number } = { x: DAMMSUGARE.x, z: DAMMSUGARE.z, vinkel: 0.7, snurr: 0, pa: [false, false], vander: 0 };
@@ -28,7 +32,7 @@ export class Hyssen implements Del {
     if (h.y > 0.7) return null;
     if (avst(h, RINGKLOCKA.x, RINGKLOCKA.z + 1.2) < 1.2) return { typ: 'egen' as const, id: 'klockan' };
     if (this.pagglas !== i && avst(h, ...KOPIATOR.knapp) < 1.1) return { typ: 'egen' as const, id: 'kopiera' };
-    return this.pagglas < 0 && avst(h, ...KOPIATOR.upp) < 1.2 ? { typ: 'egen' as const, id: 'glaset' } : null;
+    return this.pagglas < 0 && this.paVag < 0 && avst(h, ...KOPIATOR.upp) < 1.2 ? { typ: 'egen' as const, id: 'glaset' } : null;
   }
   gor(h: HundLage, i: I, id: string) {
     const { bygg, bagar } = this.r;
@@ -41,7 +45,8 @@ export class Hyssen implements Del {
     }
     if (id === 'glaset') {
       bygg.hand('kontor:upp', h.x, 1, h.z, i);
-      bagar.starta(i, KOPIATOR.glas, 0.36, 0.7, { vinkel: 0.6, klart: () => { this.pagglas = i; this.r.v.hundar[i].ombord = 'kopiatorn'; } });
+      this.paVag = i;
+      bagar.starta(i, KOPIATOR.glas, 0.36, 0.7, { vinkel: 0.6, klart: () => { this.pagglas = i; this.drar = 0; this.r.v.hundar[i].ombord = 'kopiatorn'; } });
     }
     if (id === 'kopiera') {
       const vem = this.pagglas;
@@ -54,10 +59,11 @@ export class Hyssen implements Del {
   }
   styr(h: HundLage, i: I, s: Styrning): boolean {
     if (this.pagglas !== i) return false;
-    const [x, y, z] = KOPIATOR.glas;
+    const [x, y, z] = KOPIATOR.glas, sida = Math.abs(s.x) > 0.5;
     Object.assign(h, { x, y, z, vx: 0, vy: 0, vz: 0, paMarken: true, ombord: 'kopiatorn', knuffar: false, fast: '' });
     h.vinkel += s.x * Y.vrid * DT;
-    if (s.hopp > 0 || s.formaga > 0 || s.z > 0.7) (this.pagglas = -1), (h.ombord = ''), this.r.bagar.starta(i, [KOPIATOR.upp[0], 0, KOPIATOR.upp[1] + 0.4], 0.3, 0.4);
+    this.drar = sida ? this.drar + DT : 0;
+    if (s.hopp > 0 || s.formaga > 0 || Math.abs(s.z) > 0.6 || this.drar > Y.drar) (this.pagglas = -1), (h.ombord = ''), this.r.bagar.starta(i, [KOPIATOR.upp[0], 0, KOPIATOR.upp[1] + 0.4], 0.3, 0.4);
     return true;
   }
   /** Går dit, och runt det som står i vägen. */
@@ -85,6 +91,7 @@ export class Hyssen implements Del {
     this.tryckt[1] += DT;
     this.kopierar += DT;
     this.legat = this.pagglas < 0 ? 0 : this.legat + DT;
+    if (this.paVag >= 0 && !this.r.bagar.pa[this.paVag as I]) this.paVag = -1;
     this.dammsug();
   }
   /** Den kör rakt fram tills den stöter i något, vänder på stället och kör vidare. Hundarna kan stå på den och åka med. */

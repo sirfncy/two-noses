@@ -109,7 +109,7 @@ export class Fabriken implements Tillagg {
     this.vaggar = v.bana.block.filter((b) => b.topp > 1).map((b) => ({ b, ...(b.typ === 'mark' ? kanter(v.bana, b) : { fram: false, bak: false }) }));
     this.reglage = data.reglage.map((r) => ({ r, pa: false, kvar: 0 }));
     for (const { r } of this.reglage) bygg.rund(r.x, r.y + 1, r.z, 0.34, 1, true);
-    for (const q of data.prylar) bygg.rund(q.x, q.y + q.h / 2, q.z, q.sort === 'lykta' ? 0.32 : q.r, q.h / 2, true);
+    for (const q of data.prylar) bygg.rund(q.x, q.y + q.h, q.z, q.sort === 'lykta' ? 0.32 : q.r, q.h, true);
     const rum: Rum = {
       v, bygg,
       drivs: (id) => this.reglage.some((q) => q.r.till === id && q.pa),
@@ -251,6 +251,11 @@ export class Fabriken implements Tillagg {
       // Den som håller i något står still, så vännen går runt den.
       ...v.hundar.flatMap((h, i): [number, number, number][] => (h.fast ? [[h.x, h.z, v.typer[i].kropp.radie]] : [])),
     ];
+  }
+  /** På löpbandet springer hunden på stället med flit, och på ett band håller den emot tills vännen vänder det. */
+  trampar(i: 0 | 1) {
+    const h = this.v.hundar[i];
+    return this.lopband.pa(h) || Math.abs(this.band.pa(h)?.fart ?? 0) > 0.3;
   }
   /** Framsidan på en våning, öarna, räckena och bågen: allt som är för högt för att kliva upp på. Våningarnas väggar buktar lika mycket som deras kant. */
   vagg(i: 0 | 1, x: number, z: number) {

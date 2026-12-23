@@ -61,6 +61,12 @@ body { position: fixed; inset: 0; font-size: 20px; line-height: 1.2; touch-actio
 .spak .platta { position: absolute; inset: 0; border-radius: 50%; }
 .spak .platta svg { position: absolute; inset: 0; }
 .spak .kula { position: absolute; inset: 23%; padding: 5px; border-radius: 50%; background: var(--ljus); }
+/* Den lilla knappen tillbaka till vattenskålen. Den är tillräckligt stor för en tumme, men ligger där ingen tumme vilar. */
+.hem { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 12px); width: 58px; height: 58px; margin-left: -29px; padding: 9px; border-radius: 50%; display: grid; }
+.hem[hidden] { display: none; }
+.hem svg { width: 100%; height: 100%; }
+.hem:active { background: #fff3d6; transform: translateY(3px) scale(0.95); }
+.hem:disabled { opacity: 0.45; }
 .paus { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 12px); width: 68px; height: 68px; margin-left: -34px; padding: 13px; border-radius: 20px; pointer-events: none; }
 /* Hjälpen när det tar stopp: handlingsknappen, stor och tydlig. */
 .paus.hjalp { --b: min(60vw, 60dvh); top: 50%; width: var(--b); height: var(--b); margin: calc(var(--b) / -2); padding: 26px; border-radius: 34px; background: linear-gradient(#ffe07a, #f7b52a 60%); animation: puls 1.6s ease-in-out infinite; }

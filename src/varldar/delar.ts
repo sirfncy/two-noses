@@ -64,8 +64,8 @@ export function blomvag(id: string, scen: number, fran: number, till: number, bl
     if (h.z < land && van.z < land) return null;
     if (h.z > fran + 1.6) return { x: sida * 1.4, z: fran + 0.8, nara: 0.45 };
     const n = nasta(h.z), m = nasta(van.z), jag = { x: h.x, z: h.z };
-    // Längre bort på stranden är det vatten mellan hunden och den första blomman. Gå dit först, annars står den och trampar vid kanten.
-    if (!n && h.z > fran - 1 && Math.abs(h.x - alla[0].b.x) > alla[0].b.r + 1) return { x: alla[0].b.x + sida * 0.7, z: fran + 0.7, nara: 0.4 };
+    // Längre bort på stranden är det vatten mellan hunden och den första blomman. Gå dit först, annars står den och trampar vid kanten. Stranden buktar ut, så den kan stå långt fram.
+    if (!n && Math.abs(h.x - alla[0].b.x) > alla[0].b.r + 1) return { x: alla[0].b.x + sida * 0.7, z: fran + 0.7, nara: 0.4 };
     // Är vännen kvar långt bakom och behöver mig går jag tillbaka, så långt att skallet når.
     const pa = h.z < till ? n - 1 : n - 2, bak = m < n && alla[m] && (alla[m].b.vackare ?? 'skall') === min && alla[m].kvar < tid * 0.6;
     const sover = [n, m, n - 1, m - 1, ...(bak ? [pa] : [])].map((k) => alla[k]).filter((q) => q && (q.b.vackare ?? 'skall') === min && q.kvar < tid * 0.6 && !(q.b.blockas && !v.tung(q.b.blockas).klar));
@@ -157,7 +157,7 @@ export function grind(id: string, scen: number, port: number, hal: number, z: nu
       if (h.z > fore + 0.3 && Math.abs(h.x - hal) > 0.3) return { x: hal, z: fore + 1.4, nara: 0.25 };
       return h.z > efter - 0.6 ? { x: hal, z: efter - 1.4, nara: 0.4 } : { x: knapp.x, z: knapp.z, nara: 0.5 };
     },
-    klibb: (v, i) => { const { block } = v.bana.portar[port]; return v.portar[port].oppen || v.hundar[i].z < z - djup / 2 ? { x: block.x, z: z - djup / 2 - 3 } : { x: block.x, z: z + djup / 2 + 1.6 }; },
+    klibb: (v, i) => { const { block } = v.bana.portar[port]; return v.portar[port].oppen || v.hundar[i].z < z - 0.3 ? { x: block.x, z: z - djup / 2 - 3 } : { x: block.x, z: z + djup / 2 + 1.6 }; },
   };
 }
 /** Den hittade saken i slutet: gå dit, och yla ihop. */

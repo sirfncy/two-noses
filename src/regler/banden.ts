@@ -61,7 +61,7 @@ export class Banden implements Tillagg {
     return this.rum.v.hundar.every((h) => h.z < samlas || (h.z < samlas + 14 && h.y > fran[1] - 0.5));
   }
   steg() {
-    const { med, mot, vand, rutsch } = F.band, { v, bygg } = this.rum;
+    const { med, mot, vand, rutsch, trots } = F.band, { v, bygg } = this.rum;
     v.hundar.forEach((h, n) => {
       const i = n as 0 | 1, { storlek } = v.typer[i];
       if (h.ombord || h.bubbla || this.rum.flyger(i)) return;
@@ -71,7 +71,8 @@ export class Banden implements Tillagg {
         bygg.hand('fabrik:boing', h.x, h.y + 0.5, h.z, i);
         return this.rum.tillbaka(i, { hojd: 1.5, tid: 0.6 });
       }
-      if (q) return bygg.skjuts(i, 0, -q.fart);
+      // Går pilarna framåt åker hunden alltid med framåt, hur fort den än springer åt andra hållet.
+      if (q) return bygg.skjuts(i, 0, -q.fart - (q.fart > 0 ? Math.max(0, h.vz - q.fart * (1 - trots)) : 0));
       // Den som står på marken på andra sidan sitt band är över, hur den än kom dit.
       if (h.paMarken && this.rum.hemma(i)) for (const s of this.lage) {
         if (s.klar || s.b.vem !== storlek || !this.over(s.b, h)) continue;

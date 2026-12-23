@@ -228,21 +228,27 @@ function lage(f: Fabriken, till: string): { klart: boolean; nu: boolean } {
   if (till === 'mattan') return { klart: f.snodden.klar, nu: f.snodden.sedan > 0 };
   return { klart: f.sprits.klar, nu: f.sprits.fyllt.every((q) => q >= 1) };
 }
-/** Vägen från ett reglage till det som det driver. */
+/** Vägen från ett reglage ända in i det som det driver. Sista punkten är kontakten, som sitter fast i kanten på bandet, rälsen, hissen eller mattan. */
 const VAG: Record<string, P3[]> = {
-  's-band1': [[4.2, 0.1, -11.4], [3.6, 0.1, -13.2], [2.6, 0.02, -14.4], [2.42, -0.3, -15.2]], 't-band1': [[-4.2, 0.1, -28], [-3.4, 0.1, -26], [-2.6, 0.02, -24.7], [-2.42, -0.3, -23.8]],
-  's-upp1': [[-1, 0.1, -33.4], [2.2, 0.1, -34.4], [3.6, 0.08, -35.6], [4.12, -0.2, -36.6]], 't-ner1': [[8.1, 2.7, -49.4], [5.6, 2.7, -48.6], [2.9, 2.62, -47.6], [0.8, 1.5, -46.4], [-1.8, 0.2, -45.4], [-3.8, -0.25, -44.4]],
-  's-upp2': [[-8.1, 0.1, -48.4], [-4.8, 0.1, -47.4], [-2.9, 0.05, -47.6], [-0.4, 0.9, -49], [2.4, 2.1, -51.4], [4.2, 2.35, -52]], 't-ner2': [[8.1, 2.7, -64.4], [5.4, 2.7, -64.8], [2.9, 2.62, -64.6], [0.6, 1.6, -64.2], [-1.4, 0.2, -64.8], [-2.85, -0.25, -65]],
-  't-skopor': [[3.6, 3.1, -80.4], [2.6, 3.1, -79.2], [1.5, 3.05, -78.4]], 's-kran1': [[-3.2, 1.6, -107.9], [-1.4, 1.6, -108.3], [1.2, 1.6, -107.7], [2.2, 1.5, -107], [2.5, 0.2, -106.8], [2.5, -1.4, -106.7]],
-  's-kran2': [[2.6, 0.1, -121.6], [4.4, 0.1, -120.9], [6.4, 0.1, -120.2]], 't-mattan': [[3.4, 0.1, -292], [2.9, 0.1, -291.2], [2.2, 0.08, -290.7]], 't-hissen': [[4.4, 3.1, -160.4], [1.5, 3.1, -158.7], [-2.4, 3.1, -157.8], [-5.2, 3.05, -157.2], [-6.3, 2.4, -156.6]],
+  's-band1': [[4.2, 0.1, -11.4], [3.75, 0.11, -12.6], [3.1, 0.11, -13.3], [2.36, 0.1, -13.72]], 't-band1': [[-4.2, 0.1, -28], [-3.75, 0.11, -26.6], [-3.1, 0.11, -25.8], [-2.36, 0.1, -25.3]],
+  's-upp1': [[-1, 0.1, -33.4], [2.2, 0.1, -34.2], [3.3, 0.11, -35], [3.95, 0.14, -35.75]], 't-ner1': [[8.1, 2.7, -49.4], [5.6, 2.7, -48.6], [2.9, 2.72, -47.6], [0.8, 1.5, -46.4], [-1.8, 0.2, -45.3], [-3.72, -0.05, -44.7]],
+  's-upp2': [[-8.1, 0.1, -48.4], [-4.8, 0.1, -47.4], [-2.9, 0.12, -47.6], [-0.4, 0.9, -49], [2.4, 2.1, -51.4], [4.02, 2.5, -52]], 't-ner2': [[8.1, 2.7, -64.4], [5.4, 2.7, -64.8], [2.9, 2.72, -64.6], [0.6, 1.6, -64.2], [-1.4, 0.2, -64.8], [-2.72, -0.05, -65]],
+  't-skopor': [[3.6, 3.1, -80.4], [3, 3.1, -79.8], [2.3, 3.14, -79.4], [1.72, 3.24, -79.25]], 's-kran1': [[-3.2, 1.6, -107.9], [-1.4, 1.6, -108.4], [1, 1.6, -108.1], [2.05, 1.62, -108.1], [3.5, 0.86, -108.4], [5.2, 0.62, -108.8], [6.6, 0.9, -109.1], [7.62, 1.22, -109.3]],
+  's-kran2': [[2.6, 0.1, -121.6], [4, 0.1, -120.3], [5.4, 0.1, -118.8], [6.6, 0.14, -117.9], [7.6, 0.3, -117.5]], 't-mattan': [[3.4, 0.1, -292], [3.1, 0.1, -291.3], [2.6, 0.12, -290.8], [2.08, 0.16, -290.5]],
+  't-hissen': [[4.4, 3.1, -160.4], [1.5, 3.1, -159], [-2.4, 3.1, -158.2], [-4.9, 3.12, -157.7], [-5.6, 3.16, -157.1], [-5.8, 2.9, -156.62], [-5.86, 1.7, -156.55], [-5.95, 0.42, -156.4], [-6.25, 0.1, -155.4], [-6.9, 0.1, -153.2], [-7.3, 0.12, -151.2]],
+};
+/** Kontakten i änden av en ledning: en ljus propp med en ring i hundens färg, vänd längs ledningens sista bit. */
+const kontakt = (vag: P3[], farg: string): G[] => {
+  const slut = new THREE.Vector3(...vag.at(-1)!), hit = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), slut.clone().sub(new THREE.Vector3(...vag.at(-2)!)).normalize());
+  return [svarv([[0.12, -0.3], [0.2, -0.3], [0.25, -0.24], [0.25, 0.04], [0.32, 0.08], [0.32, 0.26], [0.24, 0.3], [0, 0.3]], TON.gradde, 18), pa(ring(0.26, 0.055, farg), 0, -0.1, 0, [P / 2, 0, 0])].map((g) => g.applyQuaternion(hit).translate(slut.x, slut.y, slut.z));
 };
 
 export function reglagevy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   const spakar = f.reglage.filter((q) => q.r.typ === 'spak'), trattar = f.reglage.filter((q) => q.r.typ === 'tratt'), pa_ = { pa: { value: new Array<number>(16).fill(0) } };
-  const ledningar = new THREE.Mesh(ihop(f.reglage.map(({ r }, i) => ledning(VAG[r.id], i, r.typ === 'spak' ? GUL : BLA))), rorfarg(pa_));
-  ledningar.receiveShadow = true;
-  ledningar.frustumCulled = false;
+  const ledningar = sak(ihop(f.reglage.map(({ r }, i) => ledning(VAG[r.id], i, r.typ === 'spak' ? GUL : BLA))), 0.035, rorfarg(pa_));
+  ledningar.traverse((g) => (g.frustumCulled = false));
   vy.rot.add(ledningar);
+  for (const { r } of f.reglage) pensel.stort(VAG[r.id].at(-1)![2], ...kontakt(VAG[r.id], r.typ === 'spak' ? GUL : BLA));
   for (const { r } of f.reglage) pensel.stort(r.z, ...fot(r.typ === 'spak' ? GUL : BLA, r.typ === 'spak' ? '#ffd277' : '#7dbdf5').map((g) => g.translate(r.x, r.y, r.z)));
   const pinnar = new Skara(vy, handtag(), spakar.length), klockor = new Skara(vy, trattform(), trattar.length, { farger: true });
   const nu = f.reglage.map((q) => ({ q, lut: -0.42, fart: 0, res: 0, lust: 0, krets: vy.ring(1.12, q.r.typ === 'spak' ? 'klibb' : 'skall', q.r.typ === 'spak' ? 'hall' : 'klick', q.r.x, q.r.y + 0.05, q.r.z) }));

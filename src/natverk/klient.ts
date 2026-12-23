@@ -26,6 +26,8 @@ export class Klient {
   private timers: number[] = [];
   private hord = 0;
   private senastPing = 0;
+  /** Fram till dess väntar telefonen fast det är tyst: spelskärmen bygger ett kapitel och hinner inte svara. */
+  private talamod = 0;
   private snabbReserv = false;
 
   constructor(
@@ -109,6 +111,10 @@ export class Klient {
     this.sakert({ t: 'val', hund, niva: FORRA, session: this.session });
   }
 
+  /** Båda hundarna hoppar tillbaka till den senaste vattenskålen. */
+  tillbaka() {
+    this.sakert({ t: 'tillbaka' });
+  }
 
   private sakert(m: FranTelefon) {
     this.lank?.sakert(m);
@@ -132,13 +138,14 @@ export class Klient {
     if (m.t === 'plats' && arHund(m.hund)) this.onLage({ typ: 'spel', hund: m.hund });
     else if (m.t === 'valj' && Array.isArray(m.lediga)) this.onLage({ typ: 'valj', lediga: [m.lediga[0] === true, m.lediga[1] === true] });
     else if (m.t === 'fullt' || m.t === 'slappt') this.onLage({ typ: m.t });
+    else if (m.t === 'bygger') this.talamod = m.pagar === true ? performance.now() + INST.nat.byggerMs : 0;
     else if (m.t === 'lage' && (m.ikon === 'spel' || m.ikon === 'paus' || m.ikon === 'hjalp')) this.onIkon(m.ikon, String(m.farg));
   }
 
   private vakta() {
     if (!this.lank || document.visibilityState === 'hidden') return;
     const t = performance.now();
-    if (t - this.hord > INST.nat.klientTystMs) this.forsok();
+    if (t - this.hord > INST.nat.klientTystMs && t > this.talamod) this.forsok();
     else if (t - this.senastPing > 1000) {
       this.senastPing = t;
       this.lank.snabbt(['ping', t]);

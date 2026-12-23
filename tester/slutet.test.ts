@@ -245,15 +245,18 @@ test('delarna kommer i ordning, och kameran åker utan klipp i var och en', asyn
   expect(film.nu).toBeNull();
 }, 60000);
 
-test('slutet går att hoppa i från varje del, och lugna rörelser slipper springet och bilfärden', async () => {
+test('ingen knapp hoppar över något i slutet, och lugna rörelser slipper springet och bilfärden', async () => {
   const { r, steg } = await scenen();
   for (let t = 0; t < 3.2; t += 1 / 60) steg();
-  expect(r.knapp()).toBe(false);
+  r.knapp();
+  steg();
+  expect(r.del).toBe('rummet');
   r.hoppa();
   steg();
   expect(r.del).toBe('segern');
   // På segerskärmen häller ett tryck mer godis. Det hoppar aldrig förbi den.
-  expect(r.knapp()).toBe(true);
+  r.knapp();
+  steg();
   expect(r.del).toBe('segern');
   r.hoppa();
   steg();

@@ -1,3 +1,4 @@
+import { INST } from '../installningar';
 import type { Sparat } from '../regler/varld';
 
 const NYCKEL = 'tva-nosar-spar', FORRA = 'tva-nosar-spar-forra', SKATT = 'tva-nosar-skatt';
@@ -34,13 +35,13 @@ export function spara(s: Sparat, till?: Lager) {
     const nu = l.getItem(NYCKEL);
     if (lasSparat(nu)) l.setItem(FORRA, nu!);
     l.setItem(NYCKEL, JSON.stringify(s));
-    const skatt = hamtaSkatten(l);
-    if (s.godis.length > (skatt[s.bana] ?? 0)) l.setItem(SKATT, JSON.stringify({ ...skatt, [s.bana]: s.godis.length }));
+    const skatt = hamtaSkatten(l), antal = s.godis.length + s.ben.length * INST.guldben;
+    if (antal > (skatt[s.bana] ?? 0)) l.setItem(SKATT, JSON.stringify({ ...skatt, [s.bana]: antal }));
   } catch {
     /* Privat läge eller fullt: spelet går att spela ändå. */
   }
 }
-/** Det mesta godiset ni har samlat i varje kapitel, till finalen. Det ligger kvar även när man börjar om. */
+/** De flesta benen ni har samlat i varje kapitel, till finalen, med de stora guldbenen inräknade. Finalen räknar aldrig fler än det finns i kapitlet. De ligger kvar även när man börjar om. */
 export function hamtaSkatten(fran?: Lager): Record<string, number> {
   try {
     const s = JSON.parse(lagret(fran).getItem(SKATT) ?? '{}');

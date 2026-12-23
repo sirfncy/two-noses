@@ -287,6 +287,8 @@ export const ljud = {
   kvack: (n = 1) => { for (let i = 0; i < n; i++) riktigt('anka', { styrka: 0.4, om: i * 0.3, fart: 1.05 - i * 0.04 }, () => konst.kvack(i * 0.19, i)); },
   /** En krispig tugga sallad. */
   mums: () => riktigt('mums', { styrka: 0.34 }, () => [0, 0.05, 0.11].forEach((om, i) => brus(0.045, 3400 - i * 700, 0.16, om))),
+  /** Ett ben landar i räknaren. Tonerna går uppåt och passar i alla kapitel. */
+  rakna: (n: number) => { const hz = [523.25, 587.33, 698.46, 783.99, 880, 1046.5, 1174.66, 1396.91, 1567.98, 1760][n % 10]; tonen(hz, hz * 1.01, 0.16, { typ: 'triangle', styrka: 0.1 }); },
   /** Ett par tassar slår i marken. */
   tass: (u: Underlag, liten: boolean, styrka: number) => void spela(`tass-${u}`, { styrka: (liten ? 0.11 : 0.16) * styrka, fart: liten ? 1.14 : 0.94, slump: 0.1 }),
   /** Tassar i vatten. */

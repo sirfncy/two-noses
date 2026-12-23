@@ -26,6 +26,11 @@ export class Kompis {
   /** Momentet kompisen har satt igång med, och hur länge spelaren har varit framme vid nästa. */
   private pagar = '';
   private vantat = 0;
+  /** Momentet den gjorde något i senast, hur länge det höll på, och hur länge den står kvar nu när det är vännens tur. */
+  private gjorde = '';
+  private harMal = 0;
+  private star = 0;
+  private paus = 0;
 
   /** ledare: går vidare på egen hand. Bara för testerna, som låter två kompisar spela igenom världen. */
   constructor(private ledare = false, private tarExtra = false) {}
@@ -39,10 +44,13 @@ export class Kompis {
   /** Var den var när den började trampa på samma ställe, och hur många steg det har hållit på. */
   private ankare = { x: 0, z: 0 };
   private trampat = 0;
+  /** Vägen runt det som är i vägen, när den har kört fast, och hur länge den har följt den. */
+  private omvag: [number, number][] = [];
+  private omvagTid = 0;
   /** Vill framåt men kommer ingen vart, till exempel för att vattnet eller en häck är i vägen. Ingen spelare ska behöva vänta på den. */
   protected fastnat(v: Varld, i: 0 | 1, s: Styrning): boolean {
     const jag = v.hundar[i], van = v.hundar[i ? 0 : 1];
-    if (jag.ombord || jag.bubbla || jag.fast || jag.knuffar || jag.dricker || Math.hypot(jag.x - this.ankare.x, jag.z - this.ankare.z) > K.fastnatInom) {
+    if (jag.ombord || jag.bubbla || jag.fast || jag.knuffar || jag.dricker || v.egna.trampar?.(i) || Math.hypot(jag.x - this.ankare.x, jag.z - this.ankare.z) > K.fastnatInom) {
       this.ankare = { x: jag.x, z: jag.z };
       this.trampat = 0;
     } else if (Math.hypot(s.x, s.z) > 0.3) this.trampat++;
@@ -69,9 +77,22 @@ export class Kompis {
     if (mal && (this.ledare || this.redo(m, !!van.ombord, Math.min(Math.hypot(van.x - mal.x, van.z - mal.z), Math.hypot(van.x - (m.x ?? 0), van.z - m.z))))) {
       this.settHopp = null;
       this.lugn = 0;
+      this.harMal++;
+      this.gjorde = m.id;
       return this.gor(v, i, this.ledare ? mal : this.sist(v, i, mal), s);
     }
-    return this.ledare ? s : this.folj(v, i, s);
+    if (this.ledare || this.starKvar(m)) return s;
+    return this.folj(v, i, s);
+  }
+
+  /** Klar med sin del, och nu är det vännens tur. Gick den direkt tillbaka till vännen skulle den fara fram och tillbaka över gränsen till sin plats, så den står kvar en stund. Händer det igen väntar den längre. */
+  private starKvar(m: Moment | null) {
+    if (this.harMal) {
+      this.paus = this.harMal < steg(0.8) ? Math.min(Math.max(this.paus, steg(K.starKvar)) * 2, steg(K.starKvar * 8)) : steg(K.starKvar);
+      this.star = this.paus;
+      this.harMal = 0;
+    }
+    return this.star-- > 0 && m?.id === this.gjorde;
   }
 
   /** Hur länge spelaren har varit nära en skål som ingen har druckit ur, och hur länge till kompisen är sugen på att dricka med vännen. */
@@ -213,8 +234,18 @@ export class Kompis {
     return nu;
   }
 
+  /** Har den trampat en stund på samma ställe letar den efter en väg som faktiskt går, och följer den. Den som leder i testerna klarar sig utan. */
+  private runtHindret(v: Varld, i: 0 | 1, hit: Mal): Mal | null {
+    const jag = v.hundar[i];
+    if (this.ledare) return null;
+    if (this.trampat === steg(K.letarEfter) || this.trampat === steg(K.letarEfter * 3)) (this.omvag = v.omvag(i, hit) ?? []), (this.omvagTid = steg(4));
+    while (this.omvag.length && Math.hypot(this.omvag[0][0] - jag.x, this.omvag[0][1] - jag.z) < 0.3) this.omvag.shift();
+    if (this.omvagTid-- <= 0 || jag.ombord || jag.bubbla) this.omvag = [];
+    return this.omvag.length ? { x: this.omvag[0][0], z: this.omvag[0][1], nara: 0.05 } : null;
+  }
+
   private gor(v: Varld, i: 0 | 1, hit: Mal, s: Styrning): Styrning {
-    const mal: Mal = this.forbi(v, i, this.genomHalet(v, i, this.runt(v, i, v.egna.vag?.(i, hit) ?? hit))), jag = v.hundar[i], dx = mal.x - jag.x, dz = mal.z - jag.z, d = Math.hypot(dx, dz);
+    const mal: Mal = this.runtHindret(v, i, hit) ?? this.forbi(v, i, this.genomHalet(v, i, this.runt(v, i, v.egna.vag?.(i, hit) ?? hit))), jag = v.hundar[i], dx = mal.x - jag.x, dz = mal.z - jag.z, d = Math.hypot(dx, dz);
     const framme = d < (mal.nara ?? 0.8);
     if (mal.gor === 'knuffa' && framme && mal.mot) {
       // Tryck framåt och håll dig mitt bakom.
@@ -230,6 +261,9 @@ export class Kompis {
       this.vila = steg(v.handling(i).typ === 'grav' ? K.gravPaus : INST.skallPaus + 0.3);
     }
     if (framme && mal.gor === 'hall') s.hallerFormaga = true;
+    // Så långt ifrån vännen som de får vara står den still och väntar, i stället för att springa på stället.
+    const van = v.hundar[i ? 0 : 1], ux = jag.x - van.x, uz = jag.z - van.z;
+    if (!this.ledare && !van.ombord && !jag.ombord && Math.hypot(ux, uz) > INST.isarMax - 0.6 && s.x * ux + s.z * uz > 0.75 * Math.hypot(s.x, s.z) * Math.hypot(ux, uz)) s.x = s.z = 0;
     return s;
   }
 

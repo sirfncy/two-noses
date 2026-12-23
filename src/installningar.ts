@@ -28,7 +28,9 @@ export const INST = {
   /** satsTid är hur länge den tar sats, kastTid hur länge den skakar innan hundarna flyger av. */
   humla: { fart: 5, sidled: 5.5, hojdled: 4.5, hjalpEfter: 8, satsTid: 0.95, kastTid: 0.7 },
   slut: { rakna: [0.6, 2.8], matare: 3.3, klar: 8.6 }, // s på slutskärmen: godiset räknas, sedan kommer mätaren fram, och när den är full börjar nästa kapitel
-  benEfter: [30, 60, 90], // godis som ger ett, två och tre ben på slutskärmen
+  benEfter: [30, 60, 90], // ben som ger ett, två och tre guldben på slutskärmen
+  guldben: 5, // så många ben är ett av de stora guldbenen värt
+  tillbaka: { upp: 0.6, ner: 0.75, paus: 2 }, // s som hundarna svävar upp i var sin bubbla och ner vid skålen, och så länge efteråt som knappen vilar
   batTid: 6.5, // s som båten tar på sig över vattnet
   grodhopp: 0.6, // s mellan grodans hopp när någon har skällt på den
   /** Gungbrädan: sekunder för att slå över, och hur högt den kastar. */
@@ -42,7 +44,7 @@ export const INST = {
   /** Godisfabriken: meter, sekunder och meter per sekund. */
   fabrik: {
     /** Banden går fortare mot en hund än den springer. `vand` är hur lång tid det tar för dem att byta håll, och `tid` hur länge ett skall i tratten räcker. */
-    band: { mot: 8.4, med: 3.6, vand: 0.7, tid: 6.5, rutsch: 6 },
+    band: { mot: 8.4, med: 3.6, vand: 0.7, tid: 6.5, rutsch: 6, /** Så stor del av bandets fart framåt som blir kvar för den som springer mot pilarna. */ trots: 0.4 },
     /** Skumgodiset under banden: så djupt sjunker hunden, och så högt studsar den på väg tillbaka. */
     skum: { sjunk: 0.2, tid: 0.95, hojd: 2.7, varv: 1 },
     /** Löpbandet: hur mycket korgen stiger för varje meter hunden springer, och hur fort den sjunker när den stannar. */
@@ -231,8 +233,10 @@ export const INST = {
     skalNara: 5, // m, så nära en vattenskål spelaren ska vara en stund innan datorns hund går dit och dricker
     skalLangst: 9, // m, längre än så springer den inte för att dricka med vännen …
     torstig: 3, // … och så många sekunder efteråt vill den fortfarande
-    fastnatEfter: 5, // s som den trampar på samma ställe utan att komma fram innan en bubbla hämtar den till spelaren …
+    letarEfter: 0.9, // s som den trampar på samma ställe innan den letar efter en annan väg …
+    fastnatEfter: 5, // … och innan en bubbla hämtar den till spelaren …
     fastnatInom: 1.2, // … och så långt räknas som samma ställe, i meter
+    starKvar: 1.2, // s som den står kvar när den är klar med sin del, innan den går tillbaka till vännen
   },
   /** Kontoret, kapitel 8. Meter, sekunder och meter per sekund om inget annat står. */
   kontor: {
@@ -266,9 +270,8 @@ export const INST = {
     handtag: { ganger: 3 },
     /** När pärmarna och böckerna landar efter skallet, hur fort vagnen rullar, och hur länge den står kvar innan den rullar ut igen. */
     trappa: { /** När varje steg landar, i sekunder efter skallet. */ faller: { parmar: [0.7, 1.05], bocker: [0.8], overst: [0.95, 1.35] }, vagnFart: 3.2, vantar: 2.6, /** Så länge lamporna tänds efter ylet. */ tands: 3.6 },
-    /** Hur fort man vrider sig på kopiatorn, och hur fort robotdammsugaren kör. */
-    /** Hur fort den på glaset vrider sig, dammsugarens fart, och så länge väntar ringklockan på den andra hundens tryck, i sekunder. */
-    hyss: { vrid: 3, damm: 1.7, klocka: 5 },
+    /** Hur fort den på glaset vrider sig, så länge den kan dra spaken åt sidan innan den hoppar ner, dammsugarens fart, och så länge väntar ringklockan på den andra hundens tryck, i sekunder. */
+    hyss: { vrid: 3, drar: 0.9, damm: 1.7, klocka: 5 },
   },
   yta: { bredd: 20, djup: 12 }, // m
   spak: { radie: 56, dodzon: 0.14 }, // radie i css-pixlar
@@ -287,6 +290,8 @@ export const INST = {
     slappValjare: 6, // s utan paket: den som inte valt hund släpper sin plats
     pulsMs: 200, // spelskärmens livstecken till telefonen
     klientTystMs: 2000, // telefonen ansluter på nytt efter så här lång tystnad
+    byggerMs: 30000, // så länge väntar den i stället medan spelskärmen bygger ett kapitel
+    hogstMellan: 0.4, // s: står spelskärmen still längre än så räknas inte resten som tystnad
     reservEfterMs: 8000, // PeerJS får så här lång tid innan Trystero provas
     radEfterMs: 15000, // därefter visas råd om wifi
     nyttForsokMs: 25000, // allt börjar om

@@ -2,7 +2,7 @@
 
 Samarbetsspel i 3D för två. Spelskärmen är en dator eller tv, telefonerna är kontroller. Allt på svenska, även koden (utan å, ä, ö i namn).
 
-`MANUS.md` är facit och `skisser/` visar stilen. **Båda är privata, ignoreras av Git och får aldrig checkas in.** Repot är publikt: inga namn, adresser, foton eller nycklar. Enda undantaget är raden "Ett spel av Emil Seres" nere till vänster på startskärmen (`.av`), som Emil själv har bett om. Titeln är Två Nosar. "Strax tillbaka" är bara husses och mattes replik.
+`MANUS.md` är facit och `skisser/` visar stilen. **Båda är privata, ignoreras av Git och får aldrig checkas in.** Repot är publikt: inga namn, adresser, foton eller nycklar. Titeln är Två Nosar. "Strax tillbaka" är bara husses och mattes replik.
 
 ## Regler som alltid gäller (MANUS: "Regler som alltid gäller")
 

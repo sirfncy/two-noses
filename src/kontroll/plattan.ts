@@ -1,4 +1,4 @@
-import { ansikte, handlingBild, hoppBild, pausBild, spakBild } from '../bilder';
+import { ansikte, handlingBild, hoppBild, pausBild, spakBild, tillbakaBild } from '../bilder';
 import { INST } from '../installningar';
 import type { Karaktar } from '../karaktarer';
 import type { Klient } from '../natverk/klient';
@@ -6,7 +6,7 @@ import type { Ikon } from '../natverk/protokoll';
 import { hallVaken } from '../vaken';
 import { blipp, vackLjud } from './ljud';
 
-/** Själva kontrollen: spak till vänster, två lika stora knappar till höger. Inget annat, så att den går att använda utan att titta. */
+/** Själva kontrollen: spak till vänster, två lika stora knappar till höger. Uppe i mitten, dit ingen tumme når av misstag, sitter en liten knapp för den som har kört fast: då hoppar båda hundarna tillbaka till den senaste vattenskålen. */
 export function byggPlatta(vy: HTMLElement, k: Karaktar, klient: Klient) {
   const s = klient.styr;
   Object.assign(s, { x: 0, z: 0, haller: false, hallerHopp: false });
@@ -14,7 +14,7 @@ export function byggPlatta(vy: HTMLElement, k: Karaktar, klient: Klient) {
   vy.innerHTML = `<div class="kontroll" style="--farg:${k.farg};--ljus:${k.ljusFarg}">
     <div class="halva vanster"><div class="spak"><div class="platta tra">${spakBild}</div><div class="kula bricka">${ansikte(k)}</div></div></div>
     <div class="halva hoger"><div class="knappar"><div class="platta tra"></div>${falt('formaga', handlingBild, 'Handling')}${falt('hopp', hoppBild, 'Hopp')}</div></div>
-    <div class="paus bricka" hidden>${pausBild}</div></div>`;
+    <button class="hem bricka" aria-label="Tillbaka till vattenskålen">${tillbakaBild}</button><div class="paus bricka" hidden>${pausBild}</div></div>`;
   const hitta = <T extends HTMLElement>(q: string) => vy.querySelector<T>(q)!;
   const spak = hitta('.spak'), knopp = hitta('.kula');
 
@@ -94,8 +94,19 @@ export function byggPlatta(vy: HTMLElement, k: Karaktar, klient: Klient) {
     klient.skicka();
   };
 
+  const hem = hitta<HTMLButtonElement>('.hem');
+  hem.onclick = () => {
+    ner();
+    blipp(k.ton * 0.75, false);
+    klient.tillbaka();
+    // Ett tryck räcker. Knappen vilar medan hundarna är på väg.
+    hem.disabled = true;
+    setTimeout(() => (hem.disabled = false), (INST.tillbaka.upp + INST.tillbaka.ner + INST.tillbaka.paus) * 1000);
+  };
+
   return {
     ikon(i: Ikon) {
+      hem.hidden = i === 'paus';
       const p = hitta('.paus');
       p.hidden = i === 'spel';
       p.classList.toggle('hjalp', i === 'hjalp');

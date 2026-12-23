@@ -135,7 +135,7 @@ export class Finalen implements Del {
   }
   /** Flyttlådan på sin vagn. Den stora knuffar den till sin plats i trappan. Golvet sluttar lite, så släpper hon rullar den ut igen. */
   private rulla() {
-    const { v, bygg, stor } = this.r, q = this.vagn, S = v.hundar[stor], x0 = q.x;
+    const { v, bygg, bagar, stor } = this.r, q = this.vagn, S = v.hundar[stor], x0 = q.x;
     q.halls = S.fast === 'vagnen';
     if (this.bocker > T.faller.bocker[0]) (q.vx = 0), (q.x = PLATS.x), (q.inne = true);
     else if (this.ylat) {
@@ -166,6 +166,8 @@ export class Finalen implements Del {
     if (q.x !== x0) for (const i of HUND) {
       const h = v.hundar[i], r = v.typer[i].kropp.radie;
       if (Math.abs(h.z - q.z) > PLATS.d / 2 + r * 0.7 || Math.abs(h.x - q.x) > PLATS.b / 2 + r + 0.05) continue;
+      // Den som blir klämd mellan lådan och trappan skuttar upp på lådan i stället för att bli kvar där inne.
+      if (h.y < PLATS.topp - 0.3 && !h.ombord && Math.abs(h.x - q.x) < PLATS.b / 2 + r * 0.4 && Math.abs(h.z - q.z) < PLATS.d / 2 + r * 0.3) { if (!bagar.pa[i]) bagar.starta(i, [klam(h.x, q.x - PLATS.b / 2 + 0.6, q.x + PLATS.b / 2 - 0.6), PLATS.topp, q.z], 0.5, 1); continue; }
       if (h.paMarken && Math.abs(h.y - PLATS.topp) < 0.15) bygg.skjuts(i, (q.x - x0) / DT, 0);
       else if (h.y < PLATS.topp - 0.3 && Math.sign(h.x - q.x) === Math.sign(q.x - x0)) bygg.skjuts(i, ((q.x - x0) / DT) * 1.2, 0);
     }

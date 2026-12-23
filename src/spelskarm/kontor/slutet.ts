@@ -122,11 +122,9 @@ export class Slutet implements Resa, Framkomst, Filmen {
   get musik() { return 0.25 + 0.75 * mjuk(this.t, IN.sprang[0], IN.famn[0]); }
   /** Med lugna rörelser börjar scenen i kramkalaset, och från segerskärmen går det direkt till nästa morgon. */
   get lugn() { return this.del !== 'rummet' || this.t >= MOTET.lugn - 1.5; }
-  /** På segerskärmen häller varje tryck en skvätt godis till. Den går inte att hoppa över av misstag. */
+  /** På segerskärmen häller varje tryck en skvätt godis till. */
   knapp() {
-    if (this.del !== 'segern') return false;
-    this.segern.tryck();
-    return true;
+    if (this.del === 'segern') this.segern.tryck();
   }
   /** Förbi det som visas nu: först till segerskärmen, sedan hem och till sist till startskärmen. */
   hoppa(helt = false) {

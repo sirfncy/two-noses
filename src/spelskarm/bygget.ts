@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
+import { bukt, GRUS as GRUSET, hogprofil, RORHOG } from '../regler/hogar';
 import type { MaskinLage } from '../regler/maskiner';
 import { majs } from './aker';
 import { angsblomma, benform, boll, cyl, farga, glsl, hud, ihop, lada, malat, malatMaterial, pa, piller, ring, ror, sak, slump, stra, type Farg } from './former';
@@ -56,8 +57,8 @@ export function bygget(vy: Varldsvy, pensel: Pensel) {
 export function hogform(R: number, h: number, n: number, farg: Farg = '#fff'): G {
   // Stora högar är finare formade än små.
   const V = R > 2.5 ? 40 : 30, N = R > 2.5 ? 11 : 8, rader = Array.from({ length: V }, (_, i) => {
-    const a = (i / V) * 2 * P, ut = 1 + 0.1 * Math.sin(a * 2 + n) + 0.06 * Math.sin(a * 5 + n * 2);
-    return [...Array.from({ length: N }, (_, k): P3 => { const u = k / N, r = R * ut * (1 - u) * (1 + 0.05 * (slump(i, k + n) - 0.5)); return [Math.sin(a) * r, h * (1 - (1 - u) ** 1.7) * (0.96 + 0.08 * brus(Math.sin(a) * 3 + n, u * 5, Math.cos(a) * 3)) - 0.04, Math.cos(a) * r]; }), [0, h, 0] as P3];
+    const a = (i / V) * 2 * P, ut = bukt(a, n);
+    return [...Array.from({ length: N }, (_, k): P3 => { const u = k / N, r = R * ut * (1 - u) * (1 + 0.05 * (slump(i, k + n) - 0.5)); return [Math.sin(a) * r, h * hogprofil(1 - u) * (0.96 + 0.08 * brus(Math.sin(a) * 3 + n, u * 5, Math.cos(a) * 3)) - 0.04, Math.cos(a) * r]; }), [0, h, 0] as P3];
   });
   return farga(hud(rader), farg);
 }
@@ -66,10 +67,10 @@ function grushogen(vy: Varldsvy, q: MaskinLage) {
   const d = q.m.delar.find((k) => k.gor === 'lasta')!;
   if (d.gor !== 'lasta') return;
   const g = vy.lagg(new THREE.Group(), d.x, 0, d.z);
-  g.add(sak(hogform(3.1, 2.5, 1), 0.05, grusfarg), sak(ihop(Array.from({ length: 13 }, (_, i) => { const a = slump(i, 4) * 2 * P, r = 2.9 + slump(i, 6) * 0.7; return pa(sten(0.12 + slump(i, 2) * 0.14, i, i % 2 ? '#b8ac98' : '#9b948b'), Math.cos(a) * r, 0.06, Math.sin(a) * r); })), 0.03));
+  g.add(sak(hogform(GRUSET.r, GRUSET.h, GRUSET.fro), 0.05, grusfarg), sak(ihop(Array.from({ length: 13 }, (_, i) => { const a = slump(i, 4) * 2 * P, r = 2.9 + slump(i, 6) * 0.7; return pa(sten(0.12 + slump(i, 2) * 0.14, i, i % 2 ? '#b8ac98' : '#9b948b'), Math.cos(a) * r, 0.06, Math.sin(a) * r); })), 0.03));
   let kvar = 1;
   vy.uppdatera.push((_, dt) => {
-    const tagna = q.klar ? 3 : q.m.delar.slice(0, q.del).filter((k) => k.gor === 'lasta').length, mal = 1 - tagna * 0.13;
+    const tagna = q.klar ? 3 : q.m.delar.slice(0, q.del).filter((k) => k.gor === 'lasta').length, mal = 1 - tagna * GRUSET.lass;
     kvar = mot(kvar, mal, dt * 5);
     g.scale.set(kvar, kvar ** 1.8, kvar);
   });
@@ -165,7 +166,7 @@ function roren(vy: Varldsvy, q: MaskinLage) {
   const par = q.m.delar.flatMap((d, i) => (d.gor === 'ta' ? [{ ta: d, i, lagg: q.m.delar[i + 1] }] : []));
   if (!par.length) return;
   // Alla rör är samma form och ritas ihop, likaså högarna och groparna.
-  const n = par.length, hog = ihop([[-1.1, 0.5, 1.15], [1.05, -0.2, 1.25], [-0.1, -1.7, 1], [0.35, 1.75, 0.95]].map(([x, z, r], k) => hogform(r, r * 0.52, k + 1, (_x, y) => (y > r * 0.32 ? '#a8713f' : '#7a4c2b')).translate(x, 0, z)));
+  const n = par.length, hog = ihop(RORHOG.bitar.map(([x, z, r], k) => hogform(r, r * RORHOG.hojd, k + 1, (_x, y) => (y > r * 0.32 ? '#a8713f' : '#7a4c2b')).translate(x, 0, z)));
   const ror = manga(vy, rorform(), n, 0.045), hogar = manga(vy, hog, n, 0.045), gropar = new THREE.InstancedMesh(farga(new THREE.CircleGeometry(1.35, 30).rotateX(-P / 2), '#4a2c1b'), malat, n), alla = new THREE.Group(), o = new THREE.Object3D();
   alla.add(ror.m, ror.k, hogar.m, hogar.k, gropar);
   for (const m of alla.children) m.frustumCulled = false;
@@ -213,7 +214,7 @@ function roren(vy: Varldsvy, q: MaskinLage) {
       }
       vinkel = mot(vinkel, till, dt * 6);
       satt(ror.m, plats.x, y, plats.z, [uppe ? Math.sin(t * 2.1) * 0.05 : lagd ? 0 : -0.16, vinkel, 0]);
-      satt(hogar.m, ta.x, 0, ta.z, [0, nr * 1.9, 0], [1, uppe || lagd ? 0.55 : 1, 1]);
+      satt(hogar.m, ta.x, 0, ta.z, [0, nr * RORHOG.vrid, 0], [1, uppe || lagd ? RORHOG.kvar : 1, 1]);
     });
   });
 }

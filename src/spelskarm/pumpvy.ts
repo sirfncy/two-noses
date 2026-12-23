@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
+import { gravhogen, JORDEN, kransen, TIPPAD } from '../regler/hogar';
 import type { MaskinLage } from '../regler/maskiner';
 import { hogform } from './bygget';
 import { pumpa } from './avsatser';
@@ -219,14 +220,14 @@ function gropen(vy: Varldsvy, drag: MaskinLage) {
   const b = vy.v.bana.rull!, [x, z] = b.grop, lyft = drag.m.efter ? vy.v.maskin(drag.m.efter) : null, gravare = lyft?.m.efter ? vy.v.maskin(lyft.m.efter) : null;
   if (!lyft || !gravare) return;
   const jord = (_x: number, y: number, r = 1) => (y > r * 0.3 ? '#a8713f' : '#7a4c2b'), g = vy.lagg(new THREE.Group(), x, 0, z), fasta: G[] = [];
-  for (let i = 0; i < 13; i++) { const a = (i / 13) * 2 * P, s = 1.5 + slump(i, 1) * 0.8; if (Math.cos(a) < 0.35) fasta.push(hogform(s, s * 0.62, i, (px, y) => jord(px, y, s)).translate(Math.sin(a) * (b.r + 0.4), -0.05, Math.cos(a) * (b.r + 0.2))); }
+  for (const q of kransen(b)) fasta.push(hogform(q.r, q.h, q.fro, (px, y) => jord(px, y, q.r)).translate(q.x - x, -0.05, q.z - z));
   for (let i = 0; i < 9; i++) { const a = slump(i, 5) * 2 * P; fasta.push(pa(sten(0.2 + slump(i, 6) * 0.25, i, '#a99a86'), Math.sin(a) * (b.r + 1.7), 0.1, Math.cos(a) * (b.r + 1.4))); }
   g.add(sak(ihop(fasta), 0.055), new THREE.Mesh(pa(farga(new THREE.CircleGeometry(b.r + 1.1, 44).rotateX(-P / 2), '#4a2c1b'), 0, 0.03, 0), malat));
   vy.bitar.at(-1)!.d = 16;
   // Jorden som täcker pumpan: en hög för varje tag med grävmaskinen och hjullastaren. För varje hög som försvinner syns mer av den.
   for (const q of [gravare, lyft]) q.m.delar.forEach((d, i) => {
     if (d.gor !== 'grav' && d.gor !== 'lasta') return;
-    const h = vy.lagg(sak(hogform(2.7, 2.5, i + 3 + (q === lyft ? 6 : 0), (px, y) => jord(px, y, 2.4)), 0.055), d.x, -0.04, d.z), hal = vy.lagg(new THREE.Mesh(farga(new THREE.CircleGeometry(1.8, 34).rotateX(-P / 2), '#4a2c1b'), malat), d.x, 0.035, d.z), kvar = () => (q.klar || q.del > i ? 0 : 1);
+    const h = vy.lagg(sak(hogform(JORDEN.r, JORDEN.h, i + 3 + (q === lyft ? 6 : 0), (px, y) => jord(px, y, 2.4)), 0.055), d.x, -0.04, d.z), hal = vy.lagg(new THREE.Mesh(farga(new THREE.CircleGeometry(1.8, 34).rotateX(-P / 2), '#4a2c1b'), malat), d.x, 0.035, d.z), kvar = () => (q.klar || q.del > i ? 0 : 1);
     let s = kvar();
     vy.uppdatera.push((_, dt) => {
       s = mot(s, kvar(), dt * 5);
@@ -236,9 +237,9 @@ function gropen(vy: Varldsvy, drag: MaskinLage) {
     });
   });
   // Jorden hamnar i två högar vid sidan om: grävmaskinens växer medan den gräver, och hjullastarens när den tippar.
-  const tipp = lyft.m.delar.find((d) => d.gor === 'tippa') as { x: number; z: number }, hogar = [{ q: gravare, x: gravare.x - 3.4, z: gravare.z + 3.8 }, { q: lyft, x: tipp.x, z: tipp.z }];
+  const tipp = lyft.m.delar.find((d) => d.gor === 'tippa') as { x: number; z: number }, hogar = [{ q: gravare, ...gravhogen(gravare) }, { q: lyft, x: tipp.x, z: tipp.z }];
   hogar.forEach(({ q, x: hx, z: hz }, n) => {
-    const over = vy.lagg(sak(hogform(2.1, 1.5, 8 + n, (px, y) => jord(px, y, 1.6)), 0.055), hx, -0.05, hz), mal = () => (q.klar ? 1 : n ? 0 : q.del / q.m.delar.length);
+    const over = vy.lagg(sak(hogform(TIPPAD.r, TIPPAD.h, 8 + n, (px, y) => jord(px, y, 1.6)), 0.055), hx, -0.05, hz), mal = () => (q.klar ? 1 : n ? 0 : q.del / q.m.delar.length);
     let s = mal();
     vy.uppdatera.push((_, dt) => {
       s = mot(s, mal(), dt * 3);

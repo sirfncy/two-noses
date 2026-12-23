@@ -15,7 +15,6 @@ interface Telefon {
   dold: boolean;
 }
 export type Status = 'ledig' | 'ansluten' | 'borta';
-const nu = () => performance.now() / 1000;
 
 /** Spelskärmens ände av nätet: släpper in två telefoner och tar emot deras styrning. */
 export class Vard {
@@ -26,6 +25,12 @@ export class Vard {
   private pausad = false;
   private hjalp = [false, false];
   private bortaNyss = '';
+  private bygger = false;
+  /** Sekunder som sidan har varit vaken, och när den senast tittade på klockan. */
+  private vaken = 0;
+  private slog = performance.now();
+  /** Någon tryckte på knappen som för båda hundarna tillbaka till den senaste vattenskålen. */
+  onTillbaka: () => void = () => {};
 
   constructor(
     private kod: string,
@@ -34,6 +39,20 @@ export class Vard {
   ) {
     this.starta(peerjsVard);
     setInterval(() => this.puls(), INST.nat.pulsMs);
+  }
+
+  /** Medan ett kapitel byggs står hela sidan still, och då hörs ingen telefon. Den tiden räknas inte. Annars ser det ut som om båda har tappat kontakten. */
+  private nu() {
+    const t = performance.now();
+    this.vaken += Math.min(INST.nat.hogstMellan, (t - this.slog) / 1000);
+    this.slog = t;
+    return this.vaken;
+  }
+  /** Spelskärmen står snart still en stund, eller är klar med det. Telefonerna väntar så länge, i stället för att börja leta efter den på nytt. */
+  sattBygger(bygger: boolean) {
+    if (bygger === this.bygger) return;
+    this.bygger = bygger;
+    for (const t of this.telefoner) this.sag(t, { t: 'bygger', pagar: bygger });
   }
 
   private get harReserv() {
@@ -45,11 +64,12 @@ export class Vard {
   }
 
   private nyLank(lank: Lank) {
-    const tel: Telefon = { lank, nyckel: '', session: '', hord: nu(), dold: false };
+    const tel: Telefon = { lank, nyckel: '', session: '', hord: this.nu(), dold: false };
     this.telefoner.add(tel);
     lank.onMeddelande = (m) => this.ta(tel, m);
     lank.onStangd = () => this.bort(tel);
     this.sag(tel, { t: 'vard' });
+    if (this.bygger) this.sag(tel, { t: 'bygger', pagar: true });
   }
 
   private sag(tel: Telefon, m: FranSkarm) {
@@ -68,12 +88,12 @@ export class Vard {
 
   private ta(tel: Telefon, m: unknown) {
     if (!this.telefoner.has(tel)) return;
-    tel.hord = nu();
+    tel.hord = this.nu();
     if (Array.isArray(m)) {
       if (m[0] === 'ping') tel.lank.snabbt(['pong', m[1]]);
       else if (arStyrPaket(m)) {
         const hund = this.platser.hundFor(tel.nyckel);
-        if (hund !== null) this.mottagare[hund].ta(m, nu());
+        if (hund !== null) this.mottagare[hund].ta(m, performance.now() / 1000);
       }
       return;
     }
@@ -95,6 +115,7 @@ export class Vard {
       if (tel.nyckel && this.platser.valj(tel.nyckel, m.hund)) this.meddelaLediga();
       this.slappIn(tel);
     } else if (m.t === 'dold') tel.dold = m.dold === true;
+    else if (m.t === 'tillbaka' && this.platser.hundFor(tel.nyckel) !== null) this.onTillbaka();
     this.onAndring();
   }
 
@@ -155,7 +176,7 @@ export class Vard {
     const plats = this.platser.platser[hund];
     if (!plats) return 'ledig';
     const tel = this.telefonFor(plats.nyckel);
-    return tel && !tel.dold && nu() - tel.hord < INST.nat.pausaEfter ? 'ansluten' : 'borta';
+    return tel && !tel.dold && this.nu() - tel.hord < INST.nat.pausaEfter ? 'ansluten' : 'borta';
   }
 
   info(hund: HundNr) {
@@ -167,7 +188,7 @@ export class Vard {
   private puls() {
     for (const t of this.telefoner) {
       t.lank.snabbt(['puls']);
-      const tyst = nu() - t.hord;
+      const tyst = this.nu() - t.hord;
       if (tyst > INST.nat.slappValjare && this.platser.hundFor(t.nyckel) === null) {
         t.lank.stang();
         this.bort(t);

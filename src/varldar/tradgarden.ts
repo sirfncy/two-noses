@@ -110,7 +110,7 @@ const moment: Moment[] = [
       const h = v.hundar[i];
       if (h.ombord) return null;
       if (v.tung('kruka').over >= 1) return { x: sida, z: -138 };
-      return h.z > -113.2 && Math.abs(h.x) > 0.9 ? { x: sida * 0.55, z: -113, nara: 0.3 } : { x: sida * 0.55, z: -116, nara: 0.2 };
+      return h.y < 0.12 && Math.abs(h.x) > 0.9 ? { x: sida * 0.55, z: h.z < -113.4 && Math.abs(h.x) > 2 ? -112.4 : -113, nara: 0.3 } : { x: sida * 0.55, z: -116, nara: 0.2 };
     };
     return { id: 'baten', scen: 1, z: -114, direkt: true, klar: (v: Varld) => over(v, -136.4), skall: ombord(-1), klibb: ombord(1) };
   })(),

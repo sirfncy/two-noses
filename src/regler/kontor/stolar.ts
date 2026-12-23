@@ -24,6 +24,8 @@ export class Stolar implements Del {
   readonly stolar: Stol[] = STOLAR.map(([x, z], nr) => ({ x, z, vx: 0, vz: 0, vinkel: nr * 1.7, snurr: 0, r: nr ? 1 : 0.95, nr, rullat: 0 }));
   /** Stolen som varje hund sitter på, eller −1. */
   readonly pa: [number, number] = [-1, -1];
+  /** Stolen som var och en hoppade mot senast. */
+  private dit: [number, number] = [-1, -1];
   /** Pallen står på sin plats under knappen. */
   dockad = false;
   oppen: boolean;
@@ -44,7 +46,9 @@ export class Stolar implements Del {
   /** Stolen hunden står vid. Pallen går före. */
   private vid(h: HundLage, i: I) {
     if (h.y > 0.6) return -1;
-    return this.stolar.findIndex((q) => avst(h, q.x, q.z) < q.r + this.inom(i) + 0.4 && !this.pa.includes(q.nr));
+    // En stol är upptagen redan när vännen är i luften på väg upp på den.
+    const van = i ? 0 : 1, dit = this.r.bagar.pa[van] ? this.dit[van] : -1;
+    return this.stolar.findIndex((q) => avst(h, q.x, q.z) < q.r + this.inom(i) + 0.4 && !this.pa.includes(q.nr) && q.nr !== dit);
   }
   /** Når den lilla upp till knappen? */
   vidKnappen(i: I) { return i === this.r.liten && this.pa[i] === 0 && this.dockad && !this.oppen; }
@@ -54,6 +58,7 @@ export class Stolar implements Del {
     if (n < 0) return;
     const q = this.stolar[n];
     this.r.bygg.hand('kontor:upp', q.x, 1, q.z, i, n);
+    this.dit[i] = n;
     this.r.bagar.starta(i, [q.x, S.sits, q.z], 0.3, 0.55, { klart: () => { this.pa[i] = n; h.ombord = 'stolen'; } });
   }
   styr(h: HundLage, i: I, s: Styrning): boolean {

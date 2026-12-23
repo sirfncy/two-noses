@@ -77,7 +77,8 @@ export class Ljusstenar {
    */
   kompis(i: H, s: Styrning, ledare: boolean): Styrning | null {
     const { v } = this.r, h = v.hundar[i], van = v.hundar[i ? 0 : 1], { stenar, z: [nara, bort] } = this.d;
-    if (!h.ombord && h.paMarken && h.z < bort - 0.3 && h.z > bort - 9 && van.z > bort) return this.vantar(h, van, s);
+    if (!h.ombord && h.paMarken && h.z < bort - 0.3 && h.z > bort - 9 && van.z > bort) return this.vantar(h, van, s, i);
+    this.framme[i] = false;
     if (h.ombord || h.z < bort - 0.3 || h.z > nara + 2.6 || (!ledare && van.z > nara + 9)) return void (this.hopptid[i] = 0), null;
     if (!h.paMarken) {
       this.hopptid[i] += DT;
@@ -104,12 +105,15 @@ export class Ljusstenar {
     return { ...this.fart(h, s, till[1], I.luft), hopp: 1 };
   }
   /** Den som redan är över väntar på andra sidan och tittar på vännen, i stället för att hoppa ner igen. Så långt ifrån varandra som de får vara går den inte längre bort. */
-  private vantar(h: HundLage, van: HundLage, s: Styrning): Styrning {
+  private vantar(h: HundLage, van: HundLage, s: Styrning, i: H): Styrning {
     const dz = this.d.z[1] - 2 - h.z, v = Math.atan2(van.x - h.x, van.z - h.z);
-    if (dz < -0.3 && Math.hypot(van.x - h.x, van.z - h.z) < INST.isarMax - 2) return { ...s, z: Math.max(-1, dz * 0.6) };
+    // Har den ställt sig går den inte i väg igen för den lilla bit den rör sig när den vänder sig om.
+    if (dz < (this.framme[i] ? -1.2 : -0.3) && Math.hypot(van.x - h.x, van.z - h.z) < INST.isarMax - 2) return { ...s, z: Math.max(-1, dz * 0.6) };
+    this.framme[i] = true;
     return Math.abs(vrid(h.vinkel, v)) > 0.5 ? { ...s, x: Math.sin(v) * 0.16, z: Math.cos(v) * 0.16 } : { ...s };
   }
   private vantat: [number, number] = [0, 0];
+  private framme: [boolean, boolean] = [false, false];
   private siktar: [[number, number], [number, number]] = [[0, 0], [0, 0]];
   private fart(h: HundLage, s: Styrning, [x, z]: [number, number], tid: number): Styrning {
     const full = INST.rorelse.fart, mx = (x - h.x) / tid / full, mz = (z - h.z) / tid / full, l = Math.max(1, Math.hypot(mx, mz));
