@@ -14,8 +14,8 @@ const { skapa, vidSkal } = spelare(bokskogen);
 const [LITEN, STOR] = [0, 1] as const, S = INST.skog, { VAGEN, LED, STRAND, ROTEN } = SKOGEN;
 /** Allt är löst fram till momentet, och hundarna börjar vid skålen. bron: kådan har redan runnit och stelnat. */
 async function vid(id: string, skal: number, bron = false) {
-  const p = bokskogen.egna!.pussel, m = bokskogen.moment.find((q) => q.id === id)!, n = p.findIndex((q) => q.id === id);
-  const gjort = p.slice(0, bron ? n + 1 : n).map((q) => q.id);
+  const p = bokskogen.egna!.pussel, m = bokskogen.moment.find((q) => q.id === id)!, nr = (q: string) => bokskogen.moment.findIndex((k) => k.id === q);
+  const gjort = p.map((q) => q.id).filter((q) => (nr(q) < 0 ? p.find((k) => k.id === q)!.z > m.z : nr(q) < nr(id) || (bron && q === id)));
   return { v: await skapa(vidSkal(skal, [...new Set([...lostaFore(bokskogen, skal), ...gjort])])), m };
 }
 /** Kör tills det är klart. Svaret är hur många sekunder det tog och hur många gånger någon ramlade i. */

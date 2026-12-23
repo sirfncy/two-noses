@@ -378,10 +378,9 @@ export class Skogen implements Tillagg {
   readonly natt: NattgangLage;
   /** Det som alltid står på samma plats, sett uppifrån. */
   private readonly fast: Sten[];
-  /** Den klibbiga hunden har lysande svampar i pälsen. */
-  ljus: boolean;
+  private rullat = false;
   /** Så många svampar i pälsen lyser. De somnar en efter en när hon går in i det första mörkret. */
-  palsen: number;
+  palsen = 0;
   private palstid = 0;
   /** Sekunder kvar av rullningen i bädden. */
   rullar = 0;
@@ -429,7 +428,7 @@ export class Skogen implements Tillagg {
     this.ljuset.vagen = (x, z, mal) => this.natt.nat.inne(x, z) ? this.natt.nat.nasta(x, z, mal) : mal;
     this.ljuset.krokFri = (q, k) => q === this.natt.lykta && k === this.natt.krok && this.natt.vaken;
     this.ljus = bygg.lost('stigen');
-    this.palsen = this.ljus && !bygg.lost('morkret') ? S.pals.antal : 0;
+    if (bygg.lost('morkret')) this.palsen = 0;
     this.puffar = d.puffar.map(() => 99);
     this.toner = d.toner.map(() => 99);
     d.toner.forEach((q) => bygg.rund(q.x, 0.45, q.z, q.r, 0.6, true));
@@ -527,7 +526,7 @@ export class Skogen implements Tillagg {
         this.rullar -= DT;
         h.vx = h.vz = 0;
         // Halvvägs, när ryggen är full av svampar, tänds de.
-        if (fore > 0.75 && this.rullar <= 0.75) (this.ljus = true), (this.palsen = S.pals.antal), this.bygg.framsteg(), this.bygg.hand('skog:ljus', h.x, h.y + 1, h.z, i);
+        if (fore > 0.75 && this.rullar <= 0.75) (this.ljus = true), this.bygg.framsteg(), this.bygg.hand('skog:ljus', h.x, h.y + 1, h.z, i);
         return true;
       }
       if (this.lian.tid >= 0 && !this.lian.klar) return this.hanger(h, i);
@@ -550,6 +549,14 @@ export class Skogen implements Tillagg {
     return false;
   }
 
+  /** Den klibbiga hunden har rullat sig i bädden och har svampar i pälsen. */
+  get ljus() {
+    return this.rullat;
+  }
+  set ljus(v: boolean) {
+    this.rullat = v;
+    this.palsen = v ? S.pals.antal : 0;
+  }
   /** Lyser svamparna i pälsen just nu? Den som ramlar i från stigen lyser genom bubblan, så att vännen inte också sjunker. */
   get lyser() {
     return this.palsen > 0 && (!this.v.hundar[this.kl].bubbla || !!this.senast[this.kl]);
