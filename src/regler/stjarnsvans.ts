@@ -45,6 +45,10 @@ export class Stjarnsvans {
   get mal(): P3 | undefined {
     return this.s.stopp[this.nu + this.hall];
   }
+  /** Är de framme vid det sista stoppet? Åker de tillbaka är de inte det längre. */
+  get over() {
+    return !this.s.stopp[this.nu + 1];
+  }
   get tid() {
     const a = this.s.stopp[this.nu], b = this.mal!;
     return Math.max(S.minst, Math.hypot(a[0] - b[0], a[2] - b[2]) / S.fart);
@@ -76,10 +80,14 @@ export class Stjarnsvans {
     Object.assign(h, { x: x0 + (a[0] - x0) * kom, z: z0 + (a[2] - z0) * kom, y: y0 + (a[1] - y0) * kom + upp + Math.sin(kom * Math.PI) * 0.3, vy: q < 1 ? (1 - 2 * q) * 4 : 0, paMarken: kom >= 1 && q >= 1, vx: 0, vz: 0 });
     if (nasta) h.vinkel += vrid(h.vinkel, Math.atan2(nasta[0] - this.s.stopp[this.nu][0], nasta[2] - this.s.stopp[this.nu][2])) * Math.min(1, DT * 8);
     if (kom < 1) return;
-    // Hoppet: knappen, eller på Liten tass spaken åt det hållet.
-    const dx = nasta ? nasta[0] - a[0] : 0, dz = nasta ? nasta[2] - a[2] : 0, l = Math.hypot(dx, dz) || 1, dit = (s.x * dx + s.z * dz) / l, vill = s.hopp > 0 || (v.auto[i] && dit > 0.4);
+    const at = (p?: P3) => { const dx = p ? p[0] - a[0] : 0, dz = p ? p[2] - a[2] : 0; return (s.x * dx + s.z * dz) / (Math.hypot(dx, dz) || 1); };
+    // Går det att åka åt två håll väljer spaken vilket. Den som hoppar först bestämmer.
+    const bak = this.s.stopp[this.nu - this.hall], framat = at(nasta), andra = !!bak && at(bak) > Math.max(0.5, framat + 0.3) && this.hoppade[van] > INST.samtidigt;
     // Den som i stället går åt sidan eller tillbaka släpper, som när man går ifrån vad som helst.
-    this.ifran[i] = Math.hypot(s.x, s.z) > 0.5 && dit < 0.2 ? this.ifran[i] + DT : 0;
+    this.ifran[i] = Math.hypot(s.x, s.z) > 0.5 && (framat < 0.2 || andra) ? this.ifran[i] + DT : 0;
+    if (andra && q >= 1 && (s.hopp > 0 || this.ifran[i] > S.slapper)) (this.hall = this.hall === 1 ? -1 : 1), (this.ifran[i] = 0);
+    // Hoppet: knappen, eller på Liten tass spaken åt det hållet.
+    const vill = s.hopp > 0 || (v.auto[i] && !andra && framat > 0.4);
     if (vill && q >= 1) {
       this.hoppade[i] = 0;
       h.antalHopp++;
