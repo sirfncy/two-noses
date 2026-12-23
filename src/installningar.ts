@@ -128,7 +128,7 @@ export const INST = {
     /** Skallet som syns: ringens fart, hur länge den lever, hur stor den är och hur mycket snett man får sikta. */
     ring: { fart: 12, tid: 2.6, bort: 0.45, r: 0.45, sikta: 0.62, hojd: 0.85 },
     /** Stenarna som svävar: hur långt efter Kåda de hänger, hur fort han drar dem, hur nära sin plats de glider dit själva och hur högt över ett huvud hissen stannar. */
-    sten: { band: 2, fart: 4.6, suger: 2.4, slapper: 5.2, huvud: 0.22 },
+    sten: { band: 2, fart: 4.6, suger: 2.4, slapper: 5.2, huvud: 0.3 },
     /** Svansen av stjärnstoff: avståndet mellan hundarna, det lilla hoppet när bara en hoppar, hur fort de flyger ihop och hur länge man styr åt ett annat håll innan man släpper. */
     svans: { isar: 1.2, ensam: 0.8, ensamHojd: 0.9, fart: 7.6, minst: 1.5, slapper: 0.4 },
     /** Planeten: radien, farten på den, hoppen och resan mellan pusslen. */

@@ -257,7 +257,7 @@ export function stjarnbarnen(m: Man) {
       inre.rotation.z = sin(t * 1.3 + nr) * 0.05;
       inre.position.y = l.y - golv + hopp + barn.ljus * (0.16 + 0.07 * sin(t * 1.8));
       if (avst < 16) m.lampa.vid([l.x, l.y + 0.3, l.z + 0.9], barn.ljus * 0.34);
-      krets.rita(t, dt, { visa: !vaken && !vy.film && avst < 15 && abs(e.y - golv) < 2.5, nara: avst < 11 && l.vand === undefined && r.fri(e, [l.x, 0, l.z]) });
+      krets.rita(t, dt, { visa: !vaken && !vy.film && avst < 15 && abs(e.y - golv) < 2.5, nara: avst < 11 && l.vand === undefined && r.fri(e, l, true) });
       if (vaken && tick(t, dt) && slump(floor(t * 60), nr) > 0.93) gnistor.skicka([l.x + (slump(floor(t * 60), 3) - 0.5) * 1.3, l.y + hopp, l.z + 0.3], [(slump(floor(t * 60), 4) - 0.5) * 0.6, 0.35, 0.2], 0.24, CITRON, 1.8);
     });
   });

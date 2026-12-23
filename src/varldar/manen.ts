@@ -82,6 +82,7 @@ const rymd: Rymddata = {
   boll: { x: -6.5, z: -115.5, yta: [-13, 13, -122, -107.4] },
   varelser: [[-7.2, -40.4], [-8.6, -8.4], [-9.4, -21.6], [10.4, -10.4], [9.5, -113], [-9.6, -118.6], [8.8, -231.6], [11, -225.6], [-10.2, -417.4], [9.8, -418.6]],
   runda: [[RAKET.x, RAKET.z, RAKET.r], [FLAGGAN.x, FLAGGAN.z, 0.2], ...KULLAR.map(([x, , z, r]): [number, number, number] => [x, z, r])],
+  kratrar: [[-13, -17.4], [-25, -30.6]],
   oar: [[MELLAN.x, MELLAN.topp, MELLAN.z, MELLAN.r]],
   hangben: { nr: 2, sten: 'gommer', ner: 0.75 },
 };
@@ -118,10 +119,10 @@ const godis: Godis[] = [
 // ---------- Momenten ----------
 const regler = (v: Varld) => v.egna as Rymd;
 const [ECHO, KADA] = [0, 1] as const;
-/** Gå vidare över en krater som går att hoppa över. Den som står långt ut åt sidan går rakt över, för på snedden når ingen. */
-const vidare = (id: string, scen: number, z: number, till: number): Moment => {
-  const mal = (v: Varld, h: H): Mal => { const q = v.hundar[h]; return { x: q.z < z + 3 && q.z > till ? q.x : h ? 1.2 : -1.2, z: till - 0.6 }; };
-  return { id, scen, z, klar: (v) => over(v, till + 0.4), skall: mal, klibb: mal };
+/** Gå vidare över en krater som går att hoppa över. */
+const vidare = (id: string, nr: number): Moment => {
+  const [z, till] = rymd.kratrar[nr];
+  return { id, scen: 0, z, klar: (v) => over(v, till + 0.4), skall: () => ({ x: -1.2, z: till - 0.6 }), klibb: () => ({ x: 1.2, z: till - 0.6 }) };
 };
 /** Ta tag i svansen. Resten gör de ihop. */
 const svans = (id: string, scen: number, o: Partial<Moment> = {}): Moment => {
@@ -131,11 +132,11 @@ const svans = (id: string, scen: number, o: Partial<Moment> = {}): Moment => {
 };
 /** Håll i det som Kåda redan har, eller gå till platsen och ta tag. */
 const hall = (id: string, x: number, z: number, nara = 0.6) => (v: Varld): Mal => { const h = v.hundar[KADA]; return h.fast === id ? { x: h.x, z: h.z, gor: 'hall' } : { x, z, gor: 'hall', nara }; };
-/** En av stjärnans tre väckningar. Echo ställer sig på sin plats, och Kåda hämtar stenen. */
+/** En av stjärnans tre väckningar. Echo ställer sig på sin plats, och Kåda hämtar stenen. Datorns hund hjälper till var spelaren än står i kratern. */
 const vackning = (n: 0 | 1 | 2): Moment => {
   const s = rymd.stenar.find((q) => q.nar === n)!, [x, z] = rymd.stjarna.echo[n];
   return {
-    id: `vackning${n + 1}`, scen: 2, x: KRATERN.x, z: KRATERN.z, direkt: n > 0, klar: (v) => regler(v).stjarnan.vaken > n,
+    id: `vackning${n + 1}`, scen: 2, x: KRATERN.x, z: KRATERN.z, nara: KRATERN.r + 1, direkt: n > 0, klar: (v) => regler(v).stjarnan.vaken > n,
     skall: () => ({ x, z, nara: 0.35 }), klibb: (v) => hall(s.id, ...regler(v).stjarnan.bredvid(regler(v).sten(s.id), n === 1 ? 2.15 : 0.2), 0.5)(v),
   };
 };
@@ -155,7 +156,7 @@ const HISS = rymd.stenar[0];
 const overBron = (v: Varld, h: H): Mal => { const { x, z } = v.hundar[h], [nara, bort] = rymd.bro.z, ut = Math.abs(x - rymd.bro.x); return (z > nara - 0.3 && ut > 0.5) || (z > nara - 2 && ut > 2) ? { x: rymd.bro.x, z: nara + 1.2, nara: 0.4 } : { x: rymd.bro.x + (z < bort ? h * 1.4 : 0), z: bort - 2.9 }; };
 
 const moment: Moment[] = [
-  vidare('landningen', 0, -13, -17.4), vidare('kratern', 0, -25, -30.6),
+  vidare('landningen', 0), vidare('kratern', 1),
   {
     // Echo skrämmer varelsen så att det blåser upp Kåda på klippan. Han drar ner hissen till Echo och släpper den när han står på den.
     // Det går lika bra tvärtom: Kåda drar ner hissen nerifrån, och Echo skrämmer varelsen från kanten.

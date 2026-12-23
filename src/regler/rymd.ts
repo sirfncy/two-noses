@@ -1,4 +1,5 @@
 import { INST } from '../installningar';
+import type { Mal } from './bana';
 import { Doften, type Doftdata } from './doften';
 import { Ljusstenar, type Ljusstendata } from './ljussten';
 import { Planet, type Planetdata } from './planet';
@@ -36,6 +37,8 @@ export interface Rymddata {
   varelser: [x: number, z: number][];
   /** Runda saker som skallet studsar mot och hundarna går runt: raketen och kullarna. */
   runda: [x: number, z: number, r: number][];
+  /** Kratrarna som man hoppar över, från kant till kant. */
+  kratrar: [fram: number, bak: number][];
   /** Svävande öar där man är trygg, som mitt på marken. */
   oar: [x: number, topp: number, z: number, r: number][];
   /** Guldbenet som hänger under en ballong: numret på benet, stenen och hur långt under den det hänger. */
@@ -362,10 +365,12 @@ export class Rymd implements Tillagg {
     this.bygg.hand('rymd:lykta', l.x, l.y, l.z);
     this.bygg.framsteg();
     // Spegeln som behövdes glider hem igen, och den som skymde glider undan.
-    for (const q of this.stenar) if ((q.s.nar === undefined && q.s.mot && q.halls) || q.s.bort?.lykta === l.id) {
-      q.undan();
-      if (q.halls) (this.v.hundar[this.kada].fast = ''), this.bygg.slapp(this.kada);
-    }
+    for (const q of this.stenar) if ((q.s.nar === undefined && q.s.mot && q.halls) || q.s.bort?.lykta === l.id) this.undan(q);
+  }
+  /** Stenen har gjort sitt. Då släpper Kåda den, och den går inte att ta igen. */
+  undan(q: Svavsten) {
+    q.undan();
+    if (q.halls) (this.v.hundar[this.kada].fast = ''), this.bygg.slapp(this.kada);
   }
   /** Mot något runt: ut igen åt andra hållet, som ljus mot en kula. */
   studsa(q: Skallring, x: number, z: number, id: string, pa: boolean) {
@@ -450,6 +455,8 @@ export class Rymd implements Tillagg {
     if (q.s.bort && this.vakna.has(q.s.bort.lykta)) return false;
     // Hissen håller han bara uppifrån, tills vännen står på den eller redan är uppe.
     if (q.s.hiss) return kada.y > this.d.blas.topp - 0.4 && !q.under(echo) && !(echo.paMarken && echo.y > 2);
+    // Stenen uppe på klippan väntar tills vännen också är där. Har den ramlat ner får den hjälp upp först.
+    if (q.s.mark && echo.y < q.s.mark - 1) return false;
     // Aldrig den som han själv står på.
     if (kada.y > q.y && Math.hypot(kada.x - q.x, kada.z - q.z) < q.s.r + 0.5) return false;
     // Stenen med guldbenet håller han bara så länge vännen är där och kan ta det.
@@ -484,13 +491,22 @@ export class Rymd implements Tillagg {
     const [x, y, z] = q.plats(van), v = this.v.hundar[van], nara = Math.hypot(v.x - x, v.z - z) < 9 && Math.abs(v.y - y) < 4;
     return q.s.extra ? !!q.tag[van] || (ledare ? tarExtra : nara) : this.v.moment()?.id === q.s.id && (ledare || !!q.tag[van] || nara);
   }
+  /** Rakt över en krater, aldrig på snedden: så långt räcker inte hoppet. Och aldrig tätt längs kanten på banan. */
+  vag(i: H, mal: { x: number; z: number }): Mal | null {
+    const h = this.v.hundar[i], fram = mal.z < h.z;
+    const q = this.d.kratrar.find(([nara, bort]) => (fram ? h.z < nara + 3 && h.z > bort && mal.z < bort : h.z > bort - 3 && h.z < nara && mal.z > nara));
+    return q && !h.ombord ? { x: klam(h.x, -12.5, 12.5), z: fram ? q[1] - 0.6 : q[0] + 0.6, nara: 0.1 } : null;
+  }
+  /** Det datorns Echo siktar på. Den tar små steg när den vänder sig, och får inte ändra sig för det. */
+  private siktar = '';
   /** Det datorns Echo ska skälla på, när vägen dit är fri. */
   private skallmal(h: HundLage): P3 | null {
-    const l = this.d.lyktor.find((q) => q.vand === undefined && !this.vakna.has(q.id) && Math.abs(q.y - h.y) < 3 && Math.hypot(q.x - h.x, q.z - h.z) < 11), kada = this.v.hundar[this.kada];
-    if (l && this.fri(h, [l.x, 0, l.z])) return [l.x, l.y, l.z];
-    const q = this.stenar.find((n) => n.s.nar === undefined && n.s.mot && n.stilla && Math.hypot(n.x - h.x, n.z - h.z) < 10.5);
-    if (q) return [q.x, q.y, q.z];
-    return this.bro.beredd && h.z > kada.z + 2.5 && Math.hypot(kada.x - h.x, kada.z - h.z) < 8 ? [kada.x, 1, kada.z] : null;
+    const kada = this.v.hundar[this.kada], redan = (id: string) => this.siktar === id, avst = (q: { x: number; z: number }) => Math.hypot(q.x - h.x, q.z - h.z);
+    const lykta = this.d.lyktor.find((q) => q.vand === undefined && !this.vakna.has(q.id) && Math.abs(q.y - h.y) < 3 && avst(q) < (redan(q.id) ? 12 : 11) && this.fri(h, q, redan(q.id)));
+    const sten = this.stenar.find((q) => q.s.nar === undefined && q.s.mot && q.stilla && avst(q) < (redan(q.s.id) ? 11.5 : 10.5) && this.fri(h, { id: q.s.id, x: q.x, z: q.z }, redan(q.s.id)));
+    const bro = this.bro.beredd && h.z > kada.z + (redan('bro') ? 1.5 : 2.5) && avst(kada) < (redan('bro') ? 9 : 8);
+    this.siktar = lykta?.id ?? sten?.s.id ?? (bro ? 'bro' : '');
+    return lykta ? [lykta.x, lykta.y, lykta.z] : sten ? [sten.x, sten.y, sten.z] : bro ? [kada.x, 1, kada.z] : null;
   }
   /** Vänd dig mot en punkt och skäll när den förra ringen är borta. */
   skallMot(h: HundLage, s: Styrning, [x, , z]: P3): Styrning {
@@ -498,10 +514,11 @@ export class Rymd implements Tillagg {
     if (Math.abs(vrid(h.vinkel, v)) > 0.3) return { ...s, x: Math.sin(v) * 0.22, z: Math.cos(v) * 0.22 };
     return { ...s, formaga: this.ringar.some((q) => !q.slut) ? 0 : 1 };
   }
-  /** Är det fritt mellan hunden och en punkt, eller hänger en sten i vägen? */
-  fri(h: HundLage, [x, , z]: P3) {
-    const dx = x - h.x, dz = z - h.z, l2 = dx * dx + dz * dz || 1;
-    return this.stenar.every((q) => { const f = klam(((q.x - h.x) * dx + (q.z - h.z) * dz) / l2, 0, 1); return Math.abs(q.y - h.y - I.ring.hojd) > 1.6 || Math.hypot(h.x + dx * f - q.x, h.z + dz * f - q.z) > q.s.r + I.ring.r + 0.12; });
+  /** Är det fritt fram till målet, eller studsar skallet mot en sten eller en lykta som tittar bort? Den som redan siktar nöjer sig med mindre luft. */
+  fri(h: HundLage, mal: { id: string; x: number; z: number }, redan = false) {
+    const dx = mal.x - h.x, dz = mal.z - h.z, l2 = dx * dx + dz * dz || 1, luft = I.ring.r + (redan ? 0 : 0.35);
+    const hinder = [...this.stenar.map((q) => ({ id: q.s.id, x: q.x, y: q.y, z: q.z, r: q.s.r })), ...this.d.lyktor.filter((l) => l.vand !== undefined || this.vakna.has(l.id))];
+    return hinder.every((q) => { const f = klam(((q.x - h.x) * dx + (q.z - h.z) * dz) / l2, 0, 1); return q.id === mal.id || Math.abs(q.y - h.y - I.ring.hojd) > 1.6 || Math.hypot(h.x + dx * f - q.x, h.z + dz * f - q.z) > q.r + luft; });
   }
   /** Datorn drar stenen dit den ska och står sedan still och håller i. */
   private slapa(h: HundLage, q: Svavsten, s: Styrning): Styrning {
@@ -511,7 +528,7 @@ export class Rymd implements Tillagg {
     if (ballong || !sta) return ut;
     // Han drar stenen rakt över sin plats, från vilket håll den än kommer. När den sitter ställer han sig bredvid.
     const px = plats && !q.sitter ? plats[0] - q.x : 0, pz = plats && !q.sitter ? plats[1] - q.z : 0, l = Math.hypot(px, pz);
-    const mal = l ? [plats![0] + (px / l) * 1.2, plats![1] + (pz / l) * 1.2] : sta, dx = mal[0] - h.x, dz = mal[1] - h.z, d = Math.hypot(dx, dz);
+    const mal = (q.s.nar !== undefined && this.stjarnan.ingang(h)) || (l ? [plats![0] + (px / l) * 1.2, plats![1] + (pz / l) * 1.2] : sta), dx = mal[0] - h.x, dz = mal[1] - h.z, d = Math.hypot(dx, dz);
     if (d < 0.25) return ut;
     const f = Math.min(1, 0.3 + d / 1.5);
     return { ...ut, x: (dx / d) * f, z: (dz / d) * f };
