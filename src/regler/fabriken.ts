@@ -5,6 +5,7 @@ import { Degen, type Degdata, Flotten, type Flottdata, Kexet, type Kexdata } fro
 import { Degmaskinen, type Maskindata } from './degmaskinen';
 import { Bubblan, Kroken, Lastporten, Locket, Orgeln, Roret, type Fynddata, type Portdata } from './fabriksfynd';
 import { Klibbet, type Klibbdata } from './klibbet';
+import { Sockret, type Sockerdata } from './sockret';
 import { Klon, type Klodata, Pressen, type Pressdata, Spritsen, type Spritsdata } from './kontrollrum';
 import { Snodden, type Snoddata } from './snodden';
 import type { Block, Mal } from './bana';
@@ -59,6 +60,7 @@ export interface Fabriksdata {
   klo: Klodata;
   press: Pressdata;
   sprits: Spritsdata;
+  socker: Sockerdata;
   kex: Kexdata;
   flotte: Flottdata;
   snodd: Snoddata;
@@ -89,6 +91,7 @@ export class Fabriken implements Tillagg {
   readonly press: Pressen;
   readonly klo: Klon;
   readonly sprits: Spritsen;
+  readonly sockret: Sockret;
   readonly kex: Kexet;
   readonly flotte: Flotten;
   readonly snodden: Snodden;
@@ -134,6 +137,7 @@ export class Fabriken implements Tillagg {
       (this.press = new Pressen(rum, data.press)),
       (this.klo = new Klon(rum, data.klo, this.press)),
       (this.sprits = new Spritsen(rum, data.sprits)),
+      (this.sockret = new Sockret(rum, data.socker, this.band, this.klibbet)),
       (this.kex = new Kexet(rum, data.kex)),
       (this.flotte = new Flotten(rum, data.flotte)),
       (this.snodden = new Snodden(rum, data.snodd)),

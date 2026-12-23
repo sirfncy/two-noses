@@ -145,6 +145,23 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr'>, fasta: numbe
   smalter: () => ({ in: [['bubblor', 0.36, 0, { fart: 0.75 }], ['klafs', 0.3, 0.12, { fart: 0.8 }]], annars: () => (klafs(0.7), brus(0.5, 500, 0.3, 0.05)), ton: () => sinus(260, 120, 0.4, 0.22) }),
   // Hela floden stelnar, från den ena sidan till den andra.
   stelnar: () => ({ in: [['is-knak', 0.6, 0, { fart: 0.85 }], ['is-knak', 0.36, 0.4, { fart: 1.2, langd: 0.5 }], ['is-klirr', 0.42, 0.3], ['glitter', 0.3, 0.55]], annars: () => { for (let i = 0; i < 14; i++) brus(0.03, slumpa(2600, 7000), 0.4, i * 0.05); }, ton: () => ackord([523, 659, 784, 1047, 1319], 0.15, 0.1, 0.15) }),
+  // Sockerruset: repet knarrar när karamellen hissas, och sedan slår den ner så att sockret stänker.
+  hissas: () => ({ in: [['rep-knak', 0.36, 0, { fart: 0.9, langd: 0.8 }], ['spak', 0.2, 0, { langd: 0.3, fart: 0.9 }]], annars: () => [0, 0.16, 0.31, 0.45, 0.58, 0.7].forEach((om) => brus(0.03, 1500, 0.24, om)), ton: () => tonen(120, 290, 0.85, { typ: 'sawtooth', styrka: 0.05 }) }),
+  hammaren: (h) => ({ in: [['sten-duns', h.nr ? 0.8 : 0.66, 0, { fart: h.nr ? 0.85 : 1 }], ['tra-duns', 0.5, 0.01]], annars: () => (brus(0.18, 480, 0.9), ljud.duns(0.4)), ton: () => sinus(h.nr ? 105 : 130, 44, 0.26, 0.6) }),
+  // Sprickorna är en fråga, två toner uppåt, och skallet är svaret.
+  krack: () => ({ in: [['is-knak', 0.6, 0.03, { fart: 1.15, langd: 0.6 }]], annars: () => { for (let i = 0; i < 6; i++) brus(0.03, slumpa(2600, 5200), 0.45, 0.03 + i * 0.03); }, ton: () => (kling(659, 0.1, 0.2), kling(988, 0.28, 0.24)) }),
+  krossas: (h) => ({ in: [['is-klirr', 0.46, 0.02], ['grus', h.nr ? 0.46 : 0.34, 0.03, { fart: 1.5, langd: 0.7 }], ['glitter', 0.24, 0.12]], annars: () => { for (let i = 0; i < 10; i++) brus(0.03, slumpa(3000, 7000), 0.4, i * 0.03); }, ton: () => ackord(h.nr ? [784, 988, 1175, 1568] : [784, 1175], 0.06, 0.06, 0.14) }),
+  fatet: () => ({ in: [['skal-duns', 0.26, 0, { fart: 1.5 }]], annars: () => brus(0.03, 3400, 0.4), ton: () => (kling(1319, 0, 0.13), kling(1319, 0.11, 0.06)) }),
+  mums: () => ({ in: [['mums', 0.7, 0, { fart: 1.1 }], ['kex', 0.2, 0, { fart: 1.4, langd: 0.3 }]], annars: () => (kras(3), kras(2, 0.2)) }),
+  // Nu bär det av: en skala i full fart uppåt. När ruset är slut går luften ur.
+  rus: () => ({ in: [['svep', 0.5, 0, { fart: 1.2 }], ['glitter', 0.34, 0.04]], annars: () => brus(0.4, 2600, 0.3), ton: () => [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568].forEach((q, i) => tonen(q, q * 1.04, 0.09, { typ: 'square', styrka: 0.045, om: i * 0.045 })) }),
+  pust: () => ({ in: [['svep', 0.2, 0, { fart: 0.6 }]], annars: () => brus(0.4, 900, 0.2), ton: () => tonen(720, 250, 0.45, { styrka: 0.13 }) }),
+  dropp: () => ({ in: [['klafs', 0.2, 0, { fart: 1.25, slump: 0.1 }]], annars: () => klafs(0.4), ton: () => sinus(420, 170, 0.12, 0.13) }),
+  // Bron knakar till när den första tassen kommer, och sedan far rånen ner ett efter ett.
+  knakar: () => ({ in: [['tra-knak', 0.5, 0, { fart: 1.1 }], ['kex', 0.3, 0.1, { fart: 0.85 }]], annars: () => kras(4), ton: () => tonen(240, 330, 0.3, { styrka: 0.12 }) }),
+  ran: (h) => ({ in: [['kex', 0.4, 0, { fart: 0.95 + ((h.nr ?? 0) % 3) * 0.12, langd: 0.35 }], ['plopp', 0.26, 0.3, { fart: 0.7 }]], annars: () => (kras(3), plopp(0.6, 0.3, 0.12)), ton: () => sinus(skala(8 - ((h.nr ?? 0) % 9), 262), skala(8 - ((h.nr ?? 0) % 9), 131), 0.2, 0.14) }),
+  ranlagg: (h) => ({ in: [['tra-duns', 0.14, 0, { fart: 1.5 }]], annars: () => brus(0.03, 1800, 0.2), ton: () => kling(skala(h.nr ?? 0, 392), 0, 0.07) }),
+  ranklar: () => ({ in: [['glitter', 0.32]], ton: () => ackord([523, 659, 784, 1047, 1319], 0, 0.08, 0.17) }),
   // Benens gömställen, hyssen och lastporten.
   klonk: () => ({ in: [['skopa', 0.3, 0, { fart: 1.35, langd: 0.4 }]], annars: () => brus(0.04, 1700, 0.4), ton: () => (tonen(270, 250, 0.16, { styrka: 0.24 }), tonen(540, 520, 0.1, { styrka: 0.1, om: 0.02 })) }),
   kran: () => ({ in: [['gnissel', 0.16, 0, { fart: 1.3, langd: 0.35 }], ['anga', 0.3, 0.2, { fart: 1.15 }]], annars: () => brus(0.5, 2600, 0.2, 0.1), ton: () => (tonen(620, 840, 0.14, { styrka: 0.06 }), tonen(720, 940, 0.12, { styrka: 0.05, om: 0.16 })) }),
@@ -189,12 +206,13 @@ const MOLN: Partial<Record<string, readonly [farg: string, antal: number, kraft:
   press: ['#ffe3ea', 22, 5], iporten: ['#ffd257', 16, 5], boing: ['#ffffff', 6, 3], portner: ['#ffd257', 26, 6], kloslapp: ['#ffffff', 6, 2.5], gradde: ['#fffaf0', 14, 4], kranframme: ['#ffd257', 10, 4],
   kexskutt: ['#e2aa66', 7, 2.6], kexstannar: ['#e2aa66', 16, 4], kexframme: ['#e2aa66', 24, 5], kexisar: ['#e2aa66', 18, 4.5], strike: ['#ffffff', 20, 6], mjukduns: ['#ffffff', 5, 2], flottplask: ['#8a5537', 22, 6], krasch: ['#e2aa66', 30, 7],
   sked: ['#ffffff', 6, 2.5], snodd: ['#ffd9e2', 14, 6], mattan: ['#ffd257', 14, 4], degpuff: ['#fff0cf', 10, 3], degplask: ['#fff0cf', 9, 3.4], traff: ['#fff6dd', 18, 5], skakar: ['#fff6dd', 20, 6], miss: ['#fff0cf', 16, 5], splat: ['#fff0cf', 18, 5], snord: ['#fff0cf', 14, 4],
+  hammaren: ['#fff6ea', 8, 4], krack: ['#ffd257', 8, 4], krossas: ['#ffffff', 20, 6], fatet: ['#ffffff', 4, 2], mums: ['#ffffff', 5, 1.8], pust: ['#ffffff', 6, 2], dropp: ['#ff86b6', 4, 2], ran: ['#e2aa66', 7, 3], ranlagg: ['#e2aa66', 3, 2], ranklar: ['#ffd257', 22, 6],
   fastnar: ['#ff86b6', 6, 2.6], karamell: ['#ffd9e8', 9, 4], slapper: ['#ff86b6', 14, 5], smalter: ['#ff86b6', 12, 3], stelnar: ['#ffe9f2', 26, 6],
   kanplask: ['#6b3a20', 18, 5], taget: ['#fff3d6', 6, 2.5], lucka: ['#e2aa66', 8, 3], luckfall: ['#6b3a20', 8, 3], kanstuds: ['#ffd9e2', 10, 3.5], sjoplums: ['#6b3a20', 24, 5.5], proppen: ['#6b3a20', 18, 5], poff: ['#8a5537', 30, 8],
   lossnar: ['#fff0cf', 8, 3], fast: ['#ffd257', 22, 6], redo: ['#ffd257', 26, 7], super: ['#fff2b8', 20, 6], benut: ['#ffd257', 14, 5], bubbla: ['#ff8fb4', 26, 7], rotar: ['#ffd257', 12, 4], urgrytan: ['#ff8fab', 12, 4], snoluft: ['#ffffff', 26, 6], lock: ['#ffd257', 8, 3],
 };
 /** Så mycket skakar kameran. */
-const STOT: Partial<Record<string, number>> = { press: 0.8, krasch: 1.2, super: 0.45, miss: 0.7, splat: 0.4, hick: 0.3, rap: 1.6, redo: 0.4, kexframme: 0.5, strike: 0.35, sprack: 0.25, sjoplums: 0.25, proppen: 0.5, poff: 1.3, stelnar: 0.3, slapper: 0.15 };
+const STOT: Partial<Record<string, number>> = { press: 0.8, krasch: 1.2, super: 0.45, miss: 0.7, splat: 0.4, hick: 0.3, rap: 1.6, redo: 0.4, kexframme: 0.5, strike: 0.35, sprack: 0.25, sjoplums: 0.25, proppen: 0.5, poff: 1.3, stelnar: 0.3, slapper: 0.15, hammaren: 0.4, krossas: 0.25 };
 
 /** Körs för varje händelse i fabriken. ring är supertrickets ring, den som byggs med banan. */
 export function fabrikshandelse(vy: Vy, h: Handelse, ring: Superring | null) {

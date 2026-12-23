@@ -19,7 +19,7 @@ export interface Klibbdata {
   /** Floden tvärs över golvet, från det som är närmast kameran. */
   flod: { fran: number; till: number; b: number };
 }
-/** En fläck som någon annan del lägger ut, som på ett band. `vz` är farten den åker med. */
+/** En klick som någon annan del lägger ut, som på ett band. Där sitter man fast på en gång. `vz` är farten den åker med. */
 export interface Flack { x: number; z: number; r: number; vz: number }
 /** Hur en hund sitter i klibbet. */
 export interface Fast {
@@ -40,8 +40,10 @@ export interface Fast {
   inne: boolean;
   /** Sekunder i luften. Den som landar mitt i sitter fast på en gång. */
   luft: number;
+  /** Farten som klicken åker med, när den ligger på ett band. */
+  bar: number;
 }
-const tom = (): Fast => ({ seg: 0, fast: false, t: 0, x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 0, vx: 0, vy: 0, vz: 0, drag: 0, skor: 0, inne: false, luft: 0 });
+const tom = (): Fast => ({ seg: 0, fast: false, t: 0, x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 0, vx: 0, vy: 0, vz: 0, drag: 0, skor: 0, inne: false, luft: 0, bar: 0 });
 
 export class Klibbet implements Tillagg {
   readonly hund: [Fast, Fast] = [tom(), tom()];
@@ -60,14 +62,14 @@ export class Klibbet implements Tillagg {
   }
   private stor = (i: 0 | 1) => this.rum.v.typer[i].formaga === 'klibb';
   /** Det klibbiga som finns på en plats, eller null. */
-  vid(x: number, z: number, y = 0): { r: number; vz: number; pol: Klibbdata['polar'][number] | null } | null {
+  vid(x: number, z: number, y = 0): { vz: number; pol: Klibbdata['polar'][number] | null; klick?: true } | null {
     const { polar, flod } = this.d;
     if (Math.abs(y) > 0.3) return null;
     const pol = polar.find((q) => Math.hypot(x - q.x, z - q.z) < q.r);
-    if (pol) return { r: pol.r, vz: 0, pol };
-    if (!this.klar && z < flod.fran && z > flod.till) return { r: 9, vz: 0, pol: null };
+    if (pol) return { vz: 0, pol };
+    if (!this.klar && z < flod.fran && z > flod.till) return { vz: 0, pol: null };
     const flack = this.flackar.find((q) => Math.hypot(x - q.x, z - q.z) < q.r);
-    return flack ? { r: flack.r, vz: flack.vz, pol: null } : null;
+    return flack ? { vz: flack.vz, pol: null, klick: true } : null;
   }
   /** Sitter någon fast i en pöl? */
   get iPolen() {
@@ -99,7 +101,8 @@ export class Klibbet implements Tillagg {
     q.dz += q.vz * DT;
     q.dy += q.vy * DT;
     if (q.dy < 0) (q.dy = 0), (q.vy = Math.max(0, q.vy));
-    q.z += (this.vid(q.x, q.z, q.y)?.vz ?? 0) * DT;
+    q.bar = this.vid(q.x, q.z, q.y)?.vz ?? q.bar;
+    q.z += q.bar * DT;
     Object.assign(h, { x: q.x + q.dx, y: q.y + q.dy, z: q.z + q.dz, vx: 0, vy: 0, vz: 0, snurr: 0, paMarken: true, knuffar: false, fast: '' });
     // Drar vännen vänder den nosen dit, annars åt spakens håll.
     if (q.drag > 0 || l > 0.2) { const d = (q.drag > 0 ? Math.atan2(ax, az) : Math.atan2(s.x, s.z)) - h.vinkel; h.vinkel += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, DT * (q.drag > 0 ? 12 : 5)); }
@@ -124,9 +127,10 @@ export class Klibbet implements Tillagg {
       if (q.fast) return this.sitter(i, q);
       const landar = !uppe && q.luft > 0.12;
       q.luft = uppe ? q.luft + DT : 0;
-      q.inne = !uppe && !!this.vid(h.x, h.z, h.y);
+      const har = uppe ? null : this.vid(h.x, h.z, h.y);
+      q.inne = !!har;
       if (!q.inne) q.seg = uppe ? 0 : Math.max(0, q.seg - DT / 0.35);
-      else if (q.skor <= 0) q.seg = landar ? 1 : Math.min(1, q.seg + Math.min(vag, 0.3) / (this.stor(i) ? F.langd.stor : F.langd.liten) + (this.stor(i) ? DT * F.sjunker : 0));
+      else if (q.skor <= 0) q.seg = landar ? 1 : har?.klick ? Math.min(1, q.seg + DT / F.klick) : Math.min(1, q.seg + Math.min(vag, 0.3) / (this.stor(i) ? F.langd.stor : F.langd.liten) + (this.stor(i) ? DT * F.sjunker : 0));
       if (q.seg < 1 || !q.inne) return;
       Object.assign(q, { fast: true, t: 0, drag: 0, x: h.x, y: h.y, z: h.z, dx: 0, dy: 0, dz: 0, vx: h.vx * 0.4, vy: 0, vz: h.vz * 0.4 });
       bygg.hand('fabrik:fastnar', h.x, h.y, h.z, i, +landar);
@@ -134,6 +138,11 @@ export class Klibbet implements Tillagg {
   }
   private sitter(i: 0 | 1, q: Fast) {
     const { v } = this.rum, j = i ? 0 : 1, van = v.hundar[j], p = this.hund[j];
+    if (q.bar && !this.vid(q.x, q.z, q.y)) {
+      // Klicken har åkt med bandet till änden, och valsen skrapar av den.
+      this.rum.bygg.hand('fabrik:smalter', q.x, q.y + 0.2, q.z, i);
+      return this.loss(i, [q.x, q.y, q.z + Math.sign(q.bar) * F.vals], F.tillbaka);
+    }
     if (!this.stor(i) && van.fast === 'klibb') {
       if (!q.drag) this.rum.bygg.hand('fabrik:stracks', q.x, q.y + 0.4, q.z, i);
       q.drag += DT / F.drag;

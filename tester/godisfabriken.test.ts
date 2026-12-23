@@ -26,7 +26,7 @@ test('två hundar hittar alla tre guldbenen', async () => {
   expect({ klar: r.v.klar, moment: r.moment, ben: [...r.v.ben].sort() }).toEqual({ klar: true, moment: undefined, ben: [0, 1, 2] });
 });
 test('en hund ensam kommer inte vidare någonstans', async () => {
-  for (const [n, slut] of [[0, -26], [1, -118], [2, -248], [3, -355], [4, -381]]) for (const bara of [0, 1] as const) {
+  for (const [n, slut] of [[0, -26], [1, -118], [2, -200], [3, -355], [4, -381]]) for (const bara of [0, 1] as const) {
     const r = await spela({ bara, sparat: skal(n), sekunder: 45 });
     expect({ n, bara, kvar: r.v.hundar[bara].z > slut - 4, klar: r.v.klar }).toEqual({ n, bara, kvar: true, klar: false });
   }
@@ -187,10 +187,10 @@ test('pressen: fel form studsar av porten, och porten går ner när alla tre hå
   kor(v, 0.1);
   // Blomman passar inte i något av hålen.
   p.varv = p.d.former.indexOf('blomma');
-  const fel = v.handelser.length;
+  v.handelser.splice(0);
   kor(v, 3, (n) => [n ? STILLA : SKALL, STILLA]);
   expect(p.fyllt).toEqual([false, false, false]);
-  expect(v.handelser.slice(fel - 1).map((q) => q.typ)).toContain('fabrik:boing');
+  expect(v.handelser.map((q) => q.typ)).toContain('fabrik:boing');
   // Bordet snurrar bara medan vännen håller i det, och stannar alltid med en form rätt under pressen.
   const forr = p.varv;
   kor(v, 0.6, () => [STILLA, HALL]);
@@ -409,7 +409,7 @@ test('allt godis går att nå: det ligger på golv, band och grädde, eller i v�
     const golv = [
       ...bana.block.filter((k) => (k.typ === 'mark' || k.typ === 'osynlig') && Math.abs(q.x - k.x) < k.b / 2 - 0.2 && Math.abs(q.z - k.z) < k.d / 2 - 0.2).map((k) => k.topp),
       ...data.band.filter((b) => Math.abs(q.x - b.x) < b.b / 2 && q.z < b.fran[0] && q.z > b.till[0]).map((b) => f.band.yta(b, q.z)),
-      ...data.sprits.klickar.filter((k) => Math.hypot(k.x - q.x, k.z - q.z) < k.r).map((k) => k.topp), ...(Math.abs(q.x - data.deg.x) < data.deg.b / 2 && q.z < data.deg.fran && q.z > data.deg.till ? [0] : []), ...(q.z < data.klibb.flod.fran && q.z > data.klibb.flod.till ? [0] : []),
+      ...data.sprits.klickar.filter((k) => Math.hypot(k.x - q.x, k.z - q.z) < k.r).map((k) => k.topp), ...(Math.abs(q.x - data.deg.x) < data.deg.b / 2 && q.z < data.deg.fran && q.z > data.deg.till ? [0] : []), ...(q.z < data.klibb.flod.fran && q.z > data.klibb.flod.till ? [0] : []), ...(Math.abs(q.x - data.socker.bro.x) < data.socker.bro.b / 2 && q.z < data.socker.bro.fran && q.z > data.socker.bro.till ? [0] : []),
     ], topp = Math.max(-9, ...golv);
     // Benen i chokladkanan provas i `chokladkanan.test.ts`.
     if (q.z < data.kanan.z && q.z > data.kanan.sjo.z) return;
@@ -459,23 +459,21 @@ test('ingen väntar mer än tio sekunder på den andra', async () => {
   console.log(langst.map((t) => +t.toFixed(1)), var_);
   for (const t of langst) expect(t).toBeLessThan(10);
 });
-test('inget låser sig: hur hundarna än har irrat runt går det att klara resten', async () => {
-  for (const n of [0, 1, 2, 3]) {
-    let fro = 7919 * (n + 3);
-    const slump = () => (fro = (fro * 1103515245 + 12345) % 2147483648) / 2147483648;
-    const v = await skapa(skal(n)), k = dator(v), q = [0, 1].map(() => ({ x: 0, z: 0, till: 0, haller: false, sjalv: false }));
-    // Halva tiden spelar de som vanligt, och halva tiden trycker de på måfå.
-    kor(v, 40, (nr) => {
-      const s = k();
-      q.forEach((p, i) => {
-        if (nr >= p.till) Object.assign(p, { sjalv: slump() < 0.55, x: slump() * 2 - 1, z: slump() * 2 - 1.25, till: nr + 20 + slump() * 130, haller: slump() < 0.35 });
-        if (!p.sjalv) s[i] = { ...s[i], x: p.x, z: p.z, hopp: +(slump() < 0.03), formaga: +(slump() < 0.05), hallerFormaga: p.haller };
-      });
-      return s;
-    }, () => v.klar);
-    kor(v, 230, dator(v), () => v.klar);
-    expect({ n, klar: v.klar, moment: v.moment()?.id, lage: v.klar ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map(Math.round).join()) }).toEqual({ n, klar: true, moment: undefined, lage: 0 });
-  }
+test.each([0, 1, 2, 3])('inget låser sig: hur hundarna än har irrat runt efter skål %i går det att klara resten', async (n) => {
+  let fro = 7919 * (n + 3);
+  const slump = () => (fro = (fro * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const v = await skapa(skal(n)), k = dator(v), q = [0, 1].map(() => ({ x: 0, z: 0, till: 0, haller: false, sjalv: false }));
+  // Halva tiden spelar de som vanligt, och halva tiden trycker de på måfå.
+  kor(v, 40, (nr) => {
+    const s = k();
+    q.forEach((p, i) => {
+      if (nr >= p.till) Object.assign(p, { sjalv: slump() < 0.55, x: slump() * 2 - 1, z: slump() * 2 - 1.25, till: nr + 20 + slump() * 130, haller: slump() < 0.35 });
+      if (!p.sjalv) s[i] = { ...s[i], x: p.x, z: p.z, hopp: +(slump() < 0.03), formaga: +(slump() < 0.05), hallerFormaga: p.haller };
+    });
+    return s;
+  }, () => v.klar);
+  kor(v, 230, dator(v), () => v.klar);
+  expect({ klar: v.klar, moment: v.moment()?.id, lage: v.klar ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map(Math.round).join()) }).toEqual({ klar: true, moment: undefined, lage: 0 });
 }, 60000);
 
 // ---------- Ingen fastnar ----------

@@ -1,5 +1,6 @@
 import { tomBana, type Block, type Godis, type Mal, type Moment } from '../regler/bana';
 import { rannorna, type Kandata } from '../regler/chokladkanan';
+import { handtaget } from '../regler/sockret';
 import { fabrik, fabriken, type Fabriksdata, type Pryl } from '../regler/fabriken';
 import { INST } from '../installningar';
 import type { Varld } from '../regler/varld';
@@ -18,11 +19,13 @@ const o = (x: number, z0: number, z1: number, topp = 0, b = 6): Block => ({ x, t
 const M = { x: 0, z: -355 } as const, PORT = -570, KASSE = { x: 0, z: PORT - 9 };
 /** Floden av sockerklibb, där rutschkanan slutar. */
 const FLOD = { fran: -182, till: -189.4, b: BREDD };
+/** Bandet som är för fort för den som inte har ätit socker, och bron av rån som rasar. */
+const RUS = { fran: -200, till: -214 }, BRO = { fran: -220, till: -240 };
 /** Golvet slutar här, och nästa tar vid där: mellan dem ligger banden, gapet, floderna och degen. */
 const GOLV: Block[] = [
   mark(12, -14), mark(-25, -36), o(6, -46, -51, U), o(-6, -45, -50), o(6, -61, -66, U), mark(-66, -78),
   mark(-78, -96, V), o(-1, -103, -109, V / 2), mark(-117, -157), mark(-157, -168, V),
-  mark(-180, FLOD.fran), mark(FLOD.till, -252), mark(-284, -294), mark(-306, -314),
+  mark(-180, FLOD.fran), mark(FLOD.till, RUS.fran), mark(RUS.till, BRO.fran), mark(BRO.till, -252), mark(-284, -294), mark(-306, -314),
   mark(-323, -364), mark(-364, -381), mark(-554, PORT), mark(PORT, PORT - 15),
 ];
 /** Räcken tvärs över banan, med en glugg i mitten. */
@@ -70,7 +73,8 @@ export const data: Fabriksdata = {
     // Från det ena bandet till det andra, mitt emellan bommarna.
     { fran: -51, till: -61, x: 6, b: 3.4, efter: 'upp2', vem: 'liten' }, { fran: -50, till: (BOM[0] + BOM[1]) / 2, x: -7.4, b: 2.8, efter: 'ner2', vem: 'stor' }, { fran: (BOM[0] + BOM[1]) / 2, till: -66, x: -4.4, b: 2.8, efter: 'ner2', vem: 'stor' },
     { fran: -78, till: -78, x: 0, b: 3, efter: 'skopor', upp: 'skopor' }, { fran: -157, till: -157, x: 0, b: 6, efter: 'spritsen', upp: 'spritsen' }, { fran: -168, till: -180, x: 0, b: 6, bara: 'fram' },
-    { fran: FLOD.fran, till: FLOD.till, x: 0, b: FLOD.b }, { fran: -294, till: -306, x: 0, b: 4, efter: 'snodden' }, { fran: -314, till: -323, x: 0, b: 13, efter: 'degen' },
+    { fran: FLOD.fran, till: FLOD.till, x: 0, b: FLOD.b }, { fran: RUS.fran, till: RUS.till, x: 0, b: 4.4, efter: 'rus' }, { fran: BRO.fran, till: BRO.till, x: 0, b: 4.4, efter: 'ranbron' },
+    { fran: -294, till: -306, x: 0, b: 4, efter: 'snodden' }, { fran: -314, till: -323, x: 0, b: 13, efter: 'degen' },
   ],
   delat: { fran: -40, till: -66 },
   reglage: [
@@ -79,7 +83,7 @@ export const data: Fabriksdata = {
     { id: 's-upp2', typ: 'spak', x: -8.1, y: 0, z: -48.4, till: 'upp2' }, { id: 't-ner2', typ: 'tratt', x: 8.1, y: U, z: -64.4, till: 'ner2' },
     { id: 't-skopor', typ: 'tratt', x: 3.6, y: V, z: -80.4, till: 'skopor', tid: INST.fabrik.skopor.tid },
     { id: 's-kran1', typ: 'spak', x: -3.2, y: V / 2, z: -107.9, till: 'kran1' }, { id: 's-kran2', typ: 'spak', x: 2.6, y: 0, z: -121.6, till: 'kran2' },
-    { id: 't-mattan', typ: 'tratt', x: 3.4, y: 0, z: -309, till: 'mattan' }, { id: 't-hissen', typ: 'tratt', x: 4.4, y: V, z: -160.4, till: 'hissen' },
+    { id: 't-rus', typ: 'tratt', x: -3.6, y: 0, z: -216.4, till: 'rus' }, { id: 't-mattan', typ: 'tratt', x: 3.4, y: 0, z: -309, till: 'mattan' }, { id: 't-hissen', typ: 'tratt', x: 4.4, y: V, z: -160.4, till: 'hissen' },
   ],
   band: [
     { id: 'band1', x: 0, b: 4.4, fran: [-14, 0], till: [-25, 0], vem: 'stor' },
@@ -87,6 +91,7 @@ export const data: Fabriksdata = {
     { id: 'upp2', x: 6, b: 3.4, fran: [-51, U], till: [-61, U], vem: 'liten' }, 
     // Två band sida vid sida som alltid går åt var sitt håll, med en bom på vart och ett. Man måste byta band på vägen, och då måste vännen vända dem.
     { id: 'ner2', x: -7.4, b: 2.8, fran: [-50, 0], till: [-66, 0], vem: 'stor', fram: true, bom: BOM[0] }, { id: 'ner2b', grupp: 'ner2', x: -4.4, b: 2.8, fran: [-50, 0], till: [-66, 0], vem: 'stor', bom: BOM[1] },
+    { id: 'rus', x: 0, b: 4.4, fran: [RUS.fran, 0], till: [RUS.till, 0], vem: 'stor' },
     // Så länge någon är kvar på golvet nedanför rinner såsen uppåt.
     { id: 'rutschen', x: 0, b: 6, fran: [-168, V], till: [-180, 0], samlas: -157 },
   ],
@@ -100,6 +105,13 @@ export const data: Fabriksdata = {
   sprits: {
     kula: { x: -7.6, z: -149.4, r: 1.9 }, topp: V, ut: [-4, V, -160.4],
     klickar: ([[-2.2, -146.8, 0.75], [0.7, -148.2, 1.35], [3.3, -150.2, 1.95], [2.2, -153.1, 2.5], [-0.7, -154.5, 2.95]] as const).map(([x, z, topp]) => ({ x, z, topp, r: 1.2 })),
+  },
+  socker: {
+    hammare: [
+      { id: 'hammare1', x: -5.7, z: -196.3, r: 1.05, h: 4.5, rep: -3.1, fat: [{ x: 3, z: -198.7, vem: 'liten' }], stor: false },
+      { id: 'hammare2', x: 7, z: -216.9, r: 1.35, h: 5.4, rep: 4.2, fat: [{ x: -3, z: -219, vem: 'liten' }, { x: 3, z: -219, vem: 'stor' }], stor: true },
+    ],
+    dropp: { band: 'rus', z: -210.9, tunna: { x: -6.6, z: -215.1, r: 1.05, h: 2.3 } }, bro: { x: 0, b: 4.4, fran: BRO.fran, till: BRO.till, antal: 10 },
   },
   klibb: { polar: [{ x: 4.6, z: -123.4, r: 1.75 }], tunnor: [{ x: 7.4, z: -124.6, r: 1, h: 1.6, vrid: -1.15 }, { x: -8.6, z: -186.3, r: 1.5, h: 2.3, vrid: 1.15 }], flod: FLOD },
   kex: { r: 1.3, stopp: [[0, -245.2], [1.35, -254.4]], kant: -252, hogar: [{ x: 0, z: -249, antal: 4, bort: 4.4 }] },
@@ -202,6 +214,11 @@ const fanga = (sida: number) => (v: Varld, i: H): Mal => {
   const h = v.hundar[i], q = iRegnet(v).filter((g) => (g.x < 0 ? -1 : 1) === sida || Math.abs(g.x) < 2).sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z))[0];
   return q ? { x: q.x, z: q.z, nara: 0.3 } : har(v, i);
 };
+/** Till sitt eget fat vid bron och sedan över. När datorns hund äter bestämmer `Sockret.kompis`. */
+const tillFatet = (fore: Mal) => (v: Varld, i: H): Mal => {
+  const S = F(v).sockret, h = v.hundar[i], { hog, fat } = S.hammare[1], { d } = fat.find((f) => f.d.vem === v.typer[i].storlek)!;
+  return S.overBron(h) ? har(v, i) : S.rus[i] > 0 ? { x: h.x, z: BRO.till - 2 } : hog ? { x: d.x * 0.72, z: d.z + 0.5, nara: 0.4 } : fore;
+};
 const moment: Moment[] = [
   {
     // Först i lugn och ro på ett enda band: den ena över med spaken, den andra med tratten.
@@ -265,6 +282,24 @@ const moment: Moment[] = [
     skall: (v, i) => { const { z } = v.hundar[i ? 0 : 1]; return z < FLOD.till ? { x: v.hundar[i].x, z: FLOD.till - 1, nara: 0.3 } : { x: v.hundar[i].x, z: Math.min(FLOD.fran + 0.8, z + 5), nara: 0.2 }; },
   },
   {
+    // Bandet går för fort. Den stora slår loss en sockerbit åt vännen, som springer över med rus i benen och vänder bandet åt henne.
+    id: 'rus', scen: 2, z: RUS.fran, nara: 17, direkt: true, klar: (v) => F(v).sockret.bandet.klar,
+    klibb: (v, i) => {
+      const S = F(v).sockret, j = i ? 0 : 1, [{ fat: [fat], d }] = S.hammare, [x, z] = handtaget(d);
+      return S.overBandet(v.hundar[j]) ? aka('rus')(v, i) : { x: x + 0.6, z: z + 1.3, nara: 0.4, gor: fat.lage === 'tomt' && !S.rus[j] && !S.ater[j] ? 'hall' : undefined };
+    },
+    skall: (v, i) => {
+      const S = F(v).sockret, [{ lage, d }] = S.faten, h = v.hundar[i];
+      return S.overBandet(h) ? vidR('t-rus', 1.3, 0.6)() : S.rus[i] > 0 ? { x: h.x, z: RUS.till - 2 } : { x: d.x - 0.9, z: d.z + 0.5, nara: 0.4, gor: lage === 'ligger' ? 'skall' : undefined };
+    },
+  },
+  {
+    // Den stora toppen spricker bara av slaget, och skallet tar resten. Sedan äter de samtidigt och springer sida vid sida.
+    id: 'ranbron', scen: 2, z: BRO.fran, nara: 17, direkt: true, klar: (v) => F(v).sockret.klar,
+    klibb: tillFatet({ x: 3.6, z: -216.3, nara: 0.4, gor: 'hall' }),
+    skall: (v, i) => tillFatet({ x: 1.6, z: -217, nara: 0.6, gor: F(v).sockret.hammare[1].spricka > 0 ? 'skall' : undefined })(v, i),
+  },
+  {
     // Supertricket i litet: ett ensamt kex. Skäller man på det hoppar det till, och hålls det fast far det iväg.
     id: 'kexet', scen: 2, z: data.kex.stopp[0][1], klar: (v) => F(v).kex.nr > 0 && F(v).kex.bitar[0][0].t > 0.9,
     klibb: (v, i) => { const { nr, still, kex } = F(v).kex; return nr > 0 || !still ? har(v, i) : { x: kex.x - 2.6, z: kex.z + 0.8, nara: 0.5, gor: 'hall' }; },
@@ -306,7 +341,7 @@ const moment: Moment[] = [
 
 /** Pusslen i fabriken och var de ligger, så att man kan fortsätta från en skål. */
 const pussel = [
-  ...data.band.filter((b) => b.vem && !b.grupp).map((b) => ({ id: b.id, z: b.fran[0] })), { id: 'skopor', z: -78 }, { id: 'klon', z: -96 }, { id: 'pressen', z: -134 }, { id: 'spritsen', z: -148 }, { id: 'klibbet', z: (FLOD.fran + FLOD.till) / 2 }, ...data.kex.hogar.map(({ z }, n) => ({ id: `kexet${n}`, z })), { id: 'flotten', z: data.flotte.strand }, { id: 'snodden', z: data.snodd.z }, { id: 'degen', z: data.deg.fran },
+  ...data.band.filter((b) => b.vem && !b.grupp).map((b) => ({ id: b.id, z: b.fran[0] })), { id: 'skopor', z: -78 }, { id: 'klon', z: -96 }, { id: 'pressen', z: -134 }, { id: 'spritsen', z: -148 }, { id: 'klibbet', z: (FLOD.fran + FLOD.till) / 2 }, { id: 'ranbron', z: (BRO.fran + BRO.till) / 2 }, ...data.kex.hogar.map(({ z }, n) => ({ id: `kexet${n}`, z })), { id: 'flotten', z: data.flotte.strand }, { id: 'snodden', z: data.snodd.z }, { id: 'degen', z: data.deg.fran },
   ...data.maskin.armar.map((a, n) => ({ id: `arm${n}`, z: a.z })), { id: 'rapen', z: M.z }, { id: 'kanan', z: kanan.z }, { id: 'porten', z: PORT },
 ];
 /** Bara den lilla får plats under bågen in till det övre bandet. */

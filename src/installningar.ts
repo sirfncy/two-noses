@@ -66,6 +66,22 @@ export const INST = {
       toj: 0.4, drar: 0.55, drag: 0.55, bage: { hojd: 1.6, tid: 0.62, varv: 1 },
       /** Hjälper ingen släpper det av sig självt: när båda sitter (långt ifrån varandra och nära), och när bara den ena gör det. */
       tva: [2.5, 3.5], ensam: 6, tillbaka: { hojd: 1, tid: 0.55 }, smetar: 2.4,
+      /** Klickarna på bandet är så sega att man fastnar på en gång, och så långt från valsen landar den som skrapas av. */
+      klick: 0.08, vals: 1.9,
+    },
+    /** Sockerruset: sekunder för att dra upp den tunga vikten, för den att falla och för nästa tag. Släpps den över `racker` slår den ändå. */
+    socker: {
+      lyft: 0.9, faller: 0.16, sjunker: 0.8, vilar: 0.35, racker: 0.65,
+      /** Så länge är en stor topp sprucken, och så fort växer en ny upp. Bitens tid i luften, hur nära fatet man äter, hur länge man tuggar och hur länge ett tomt fat väntar på nästa bit. */
+      sprucken: 1.15, ny: 0.9, flyger: 0.6, nar: 1.45, ater: 0.45, fyller: 1.3,
+      /** Sekunder med rus i benen, och hur många gånger fortare det går. */
+      rus: 4.2, fart: 2,
+      /** Klibbet på bandet: sekunder mellan klickarna, hur långt åt sidan de hamnar, radien och tiden i luften. */
+      dropp: { mellan: 1.75, sida: 0.95, r: 0.9, faller: 0.4 },
+      /** Bron av rån: sekunder från första tassen tills den rasar, och hur fort det går. Utan rus hinner ingen över. Springer båda faller den så här nära bakom den sista. Sedan sekunder tills nya rån kommer, och för att lägga dem. */
+      bro: { vantar: 1, fart: 14, halar: 1.4, ny: 1.1, laggs: 0.8 },
+      /** Efter två missar: sekunder till med rus, glesare med klibb, och en bro som väntar längre. */
+      latt: { rus: 0.9, mellan: 2, vantar: 1.3, fart: 16 },
     },
     /** Kexet: hoppet när någon bara skäller på det, och farten när vännen håller fast det samtidigt. */
     kex: { skutt: 3.2, skjut: 17 },

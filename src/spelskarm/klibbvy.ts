@@ -128,6 +128,8 @@ export function klibbvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
   plats(flodz, flod.fran - flod.till + 1, [flodform(flod), ...valta.filter(({ q }) => iFloden(q.z)).map((q) => q.tunga)]);
   for (const q of polar) plats(q.z, q.r * 2 + 3, [polform(q.x, q.z, q.r, 0), ...valta.filter(({ q: k }) => Math.hypot(k.x - q.x, k.z - q.z) < q.r + 4).map((k) => k.tunga)]);
 
+  // Klickarna som åker med bandet, och plattas till när valsen skrapar av dem.
+  const klickar = new Skara(vy, polform(0, 0, INST.fabrik.socker.dropp.r, 2, 34, 0.09), 5, { kant: 0.03, skugga: false, material: segt }), { fran: [valsen] } = f.sockret.bandet.b;
   const trad = new Skara(vy, tradform(), 40, { kant: 0.014, skugga: false, farger: true }), klump = new Skara(vy, boll(1, '#ffffff', 12), 18, { kant: 0.025, skugga: false, farger: true });
   // Karamellskorna är kantiga, så att det syns att de är hårda.
   const sko = new Skara(vy, farga(new THREE.IcosahedronGeometry(1, 0), (x, y, z) => (Math.sin(x * 5 + z * 3) + y > 0.2 ? '#ffe3ee' : '#ffbcd6')), 4, { kant: 0.03 });
@@ -151,6 +153,9 @@ export function klibbvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
 
   vy.uppdatera.push((t, dt) => {
     if (!K.klar) u.rinn.value += dt * 0.11;
+    klickar.borja();
+    for (const q of K.flackar) { const s = klam((valsen - q.z) / q.r, 0.05); klickar.satt(q.x, 0.02, q.z - (1 - s) * 0.3, [0, q.x > 0 ? 0 : P, 0], [1 + (1 - s) * 0.2, 1, s]); }
+    klickar.klar();
     u.stelt.value.z = K.klar ? K.stelnad * 11 - 0.4 : -9;
     for (const { i, q } of ringar) {
       const { fast, x, y, z } = K.hund[i], van = i ? 0 : 1, h = vy.v.hundar[van], stor = vy.v.typer[i].formaga === 'klibb', kan = stor || !K.hund[van].fast;

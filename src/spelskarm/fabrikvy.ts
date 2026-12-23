@@ -16,6 +16,7 @@ import { prylvy, trampolin } from './fabriksprylar';
 import { kontrollvy } from './kontrollvy';
 import { kladdvy } from './kladdvy';
 import { klibbvy } from './klibbvy';
+import { sockervy } from './sockervy';
 import type { Pensel, Varldsvy } from './varldsvy';
 
 /** Ringen som slår ut när ett skall träffar något som vännen håller fast. */
@@ -26,6 +27,8 @@ let kanan: { kamera: Chokladkamera; hundar: Chokladhundar } | null = null;
 let kladd: ReturnType<typeof kladdvy> | null = null;
 /** Tassarna och trådarna när någon sitter i sockerklibbet. */
 let klibb: ReturnType<typeof klibbvy> | null = null;
+/** Strösslet runt den som har rus i benen. */
+let socker: ReturnType<typeof sockervy> | null = null;
 /** Godisfabriken i bild: hallen, banden, kontrollrummen, degrummet, degmaskinen och chokladkanan. */
 export const fabrikvy: Kapitelvy = {
   egenLuft: true,
@@ -44,6 +47,7 @@ export const fabrikvy: Kapitelvy = {
     prylvy(vy, b, f, pensel);
     kajvy(vy, f, pensel);
     klibb = klibbvy(vy, f, pensel);
+    socker = sockervy(vy, f, pensel);
     kladd = kladdvy(vy, f);
     intagsvy(vy);
     slingor(vy, f);
@@ -61,6 +65,7 @@ export const fabrikvy: Kapitelvy = {
     kanan?.hundar.rita(vy, hundar, t, dt);
     klibb?.(hundar, t, dt);
     kladd?.(hundar, t);
+    socker?.(hundar, t, dt, kam);
     kanan?.kamera.rita(vy, kam, dt);
   },
 };
