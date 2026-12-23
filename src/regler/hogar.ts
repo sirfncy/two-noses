@@ -14,14 +14,25 @@ export interface Hog {
   lagen: (readonly [bredd: number, hojd: number])[];
   /** Vilket läge den har just nu. */
   nu: () => number;
+  /** Hörnen, om den inte är rund. */
+  horn?: (bredd: number, hojd: number) => Float32Array;
 }
 type Plats = { x: number; z: number };
 /** Gruset som skopan hämtar, och hur mycket smalare högen blir för varje lass. */
 export const GRUS = { r: 3.1, h: 2.5, fro: 1, lass: 0.13 };
 /** Jorden över jättepumpan som maskinerna tar bort, och högarna som de lägger den i. */
 export const JORDEN = { r: 2.7, h: 2.5 }, TIPPAD = { r: 2.1, h: 1.5 };
-/** De små högarna runt ett rör som ligger halvt nergrävt: x, z och radie. De sjunker ihop när röret är borta. */
-export const RORHOG = { bitar: [[-1.1, 0.5, 1.15], [1.05, -0.2, 1.25], [-0.1, -1.7, 1], [0.35, 1.75, 0.95]] as const, hojd: 0.52, kvar: 0.55, vrid: 1.9 };
+/** Ett rör som ligger halvt nergrävt: radien, insidan, längden, hur högt mitten ligger och hur mycket den ena änden sticker upp. */
+export const RORET = { r: 0.8, inre: 0.66, l: 3.1, y: 0.12, lut: 0.16 };
+/** Åt vilket håll det ligger. i är numret bland maskinens delar. */
+export const rorvinkel = (i: number) => 0.5 + tal(i, 3) * 0.5;
+/** Runt röret ligger en vall av uppgrävd jord. När röret är borta sjunker den ihop till så här mycket. */
+export const RORVALL = { bitar: 14, kvar: 0.6 };
+/** Vallens tvärsnitt: så långt utanför gropens kant, och så högt jämfört med krönet. */
+const VALLSNITT = [[0, 0], [0.1, 0.72], [0.34, 1], [0.7, 0.66], [1.15, 0]] as const;
+/** Gropens kant och vallens krön åt hållet a, där 0 är rörets ena mynning. Där är vallen låg, så att man ser in i röret. */
+export const gropkant = (a: number) => (Math.abs(Math.sin(a) / 0.76) ** 3 + Math.abs(Math.cos(a) / 1.52) ** 3) ** (-1 / 3);
+export const vallkron = (a: number) => (0.5 + 0.09 * Math.sin(3 * a + 1) + 0.06 * Math.sin(5 * a + 2.2)) * (1 - 0.6 * Math.max(0, Math.cos(a)) ** 4);
 
 /** Kanten är aldrig helt rund. */
 export const bukt = (a: number, fro: number) => 1 + 0.1 * Math.sin(a * 2 + fro) + 0.06 * Math.sin(a * 5 + fro * 2);
@@ -52,8 +63,13 @@ export function maskinhogar(bana: Bana, maskiner: readonly MaskinLage[]): Hog[] 
     delar.forEach((d, i) => {
       const undan = () => +(q.klar || q.del > i);
       if (d.gor === 'ta') {
-        const nr = delar.slice(0, i).filter((k) => k.gor === 'ta').length, [c, s] = [Math.cos(nr * RORHOG.vrid), Math.sin(nr * RORHOG.vrid)];
-        RORHOG.bitar.forEach(([x, z, r], k) => ut.push({ x: d.x + x * c + z * s, z: d.z - x * s + z * c, r, h: r * RORHOG.hojd, fro: k + 1, lagen: [HEL, [1, RORHOG.kvar]], nu: undan }));
+        const v = rorvinkel(i);
+        for (let k = 0; k < RORVALL.bitar; k++) {
+          const a = [k, k + 1].map((n) => (n / RORVALL.bitar) * 2 * Math.PI), m = (a[0] + a[1]) / 2, x = Math.sin(m + v) * (gropkant(m) + 0.34), z = Math.cos(m + v) * (gropkant(m) + 0.34);
+          const horn = (_: number, hojd: number) => new Float32Array(a.flatMap((q) => VALLSNITT.flatMap(([u, h]) => [Math.sin(q + v) * (gropkant(q) + u) - x, h * vallkron(q) * hojd, Math.cos(q + v) * (gropkant(q) + u) - z])));
+          ut.push({ x: d.x + x, z: d.z + z, r: 0.5, h: Math.min(...a.map(vallkron)), fro: 0, lagen: [HEL, [1, RORVALL.kvar]], nu: undan, horn });
+        }
+        ut.push({ x: d.x, z: d.z, r: RORET.r, h: RORET.y + RORET.r, fro: 0, lagen: [HEL, BORTA], nu: undan, horn: () => rorhorn(v) });
       }
       // Runt jättepumpan: jorden försvinner därifrån och hamnar i en ny hög bredvid.
       if (sjalv && (d.gor === 'grav' || d.gor === 'lasta')) ut.push({ x: d.x, z: d.z, ...JORDEN, fro: i + 3 + (d.gor === 'lasta' ? 6 : 0), lagen: [HEL, BORTA], nu: undan });
@@ -62,8 +78,21 @@ export function maskinhogar(bana: Bana, maskiner: readonly MaskinLage[]): Hog[] 
     if (sjalv && delar.every((d) => d.gor === 'grav')) ut.push({ ...gravhogen(q), ...TIPPAD, fro: 8, lagen: [BORTA, ...delar.map((_, n) => { const k = (n + 1) / delar.length; return [k, k] as const; })], nu: () => gjorda('grav') });
   }
   if (bana.rull) ut.push(...kransen(bana.rull));
+  for (const q of bana.vallningar) for (const [x, z, r, h, fro] of HOTAPP) { const [hx, hz] = hoplats(q.hem); ut.push({ x: hx + x, z: hz + z, r, h, fro, lagen: [HEL], nu: () => 0 }); }
   return ut;
 }
+/** Hörnen i det nergrävda röret, vridet v. */
+function rorhorn(v: number) {
+  const ut: number[] = [], { r, l, y, lut } = RORET;
+  for (const e of [-l / 2, l / 2]) for (let k = 0; k < 8; k++) {
+    const a = ((k + 0.5) / 8) * 2 * Math.PI, R = r / Math.cos(Math.PI / 8), x = Math.sin(a) * R, h = Math.cos(a) * R, z = e * Math.cos(lut) - h * Math.sin(lut);
+    ut.push(x * Math.cos(v) + z * Math.sin(v), y + h * Math.cos(lut) + e * Math.sin(lut), -x * Math.sin(v) + z * Math.cos(v));
+  }
+  return new Float32Array(ut);
+}
+/** Höet som fåren står och äter av: en stor tapp och en liten bredvid. Var mitten är, radien, höjden och formen. */
+export const HOTAPP = [[0, 0, 1.25, 0.62, 2], [-1.15, 0.5, 0.6, 0.3, 5]] as const;
+export const hoplats = (hem: readonly (readonly [number, number, ...number[]])[]): [number, number] => [0, hem.reduce((s, h) => s + h[1], 0) / hem.length + 0.1];
 /** Där grävmaskinen lägger jorden den har grävt upp. */
 export const gravhogen = (q: MaskinLage): Plats => ({ x: q.m.x - 3.4, z: q.m.z + 3.8 });
 /** Den låga jordvallen runt gropen där pumpan sitter. Mot kameran är den öppen. */

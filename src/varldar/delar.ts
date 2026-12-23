@@ -1,5 +1,5 @@
 import { INST } from '../installningar';
-import { BO, type Block, type Blomma, type Godis, type Mal, type Moment } from '../regler/bana';
+import { BO, type Block, type Blomma, type Godis, type Mal, type Moment, type Rund } from '../regler/bana';
 import type { Vall } from '../regler/vallning';
 import type { Varld } from '../regler/varld';
 
@@ -161,6 +161,12 @@ export function grind(id: string, scen: number, port: number, hal: number, z: nu
   };
 }
 /** Den hittade saken i slutet: gå dit, och yla ihop. */
+/** Kroppen på det som ligger och väntar i slutet av banan, bit för bit: förskjutningen från platsen, radien och höjden. Hundarna får hoppa upp på handsken, men ingen springer rakt igenom den. */
+const FYNDKROPP = {
+  handske: [[0, 0, 0.56, 0.58], [0.36, -0.76, 0.62, 0.64], [0.84, -1.75, 0.62, 0.52], [1.2, -0.55, 0.28, 0.44]],
+  stovel: [[-0.67, -0.32, 0.72, 2.9], [0.06, 0.03, 0.6, 1.02], [0.92, 0.44, 0.6, 0.92]],
+} as const;
+export const fyndkropp = (vad: keyof typeof FYNDKROPP, { x, z }: { x: number; z: number }): Rund[] => FYNDKROPP[vad].map(([dx, dz, r, h]) => ({ typ: 'kropp', x: x + dx, z: z + dz, r, h }));
 export const fynd = (id: string, scen: number, z: number, x = 0): Moment[] => [
   { id, scen, z, klar: (v) => v.sakHittad, skall: () => ({ x: x - 1.6, z: z + 1.5 }), klibb: () => ({ x: x + 1.6, z: z + 1.5 }) },
   { id: 'ylet', scen, z, klar: (v) => v.klar, skall: () => ({ x: x - 1.6, z: z + 1.5, gor: 'skall', nara: 2.5 }), klibb: () => ({ x: x + 1.6, z: z + 1.5, gor: 'skall', nara: 2.5 }) },

@@ -4,6 +4,7 @@ import type { Karaktar } from '../karaktarer';
 import type { Klot } from '../karaktarer/typ';
 import type { HundLage } from '../regler/varld';
 import { boll, BRUS, cyl, farga, hud, ihop, kantad, kontur, konturform, malat, pa, ring, slapp } from './former';
+import { Klatter } from './klatter';
 import { klotfalt, mala, nat, ruta, yttersta, type Falt, type P3 } from './mjuk';
 import { Langsvans, type Grepp } from './svans';
 import { Vagring } from './vagring';
@@ -372,6 +373,7 @@ export class Hund {
   nosar = false;
   private nos = 0;
   private smyger = 0;
+  private readonly klatter = new Klatter();
 
   constructor(scen: THREE.Scene, private k: Karaktar, nr: number) {
     this.f = figur(k, true);
@@ -401,6 +403,11 @@ export class Hund {
   /** Vad som ska låta när tassarna slår i marken. */
   set tass(f: (styrka: number) => void) {
     this.ror.tass = f;
+  }
+
+  /** En tass tar tag i barken när hunden klättrar. */
+  set tag(f: NonNullable<Klatter['tag']>) {
+    this.klatter.tag = f;
   }
 
   /** Munnen öppnas i ett skall, utan vågen på marken. */
@@ -464,15 +471,17 @@ export class Hund {
       f.g.position.y += (1 - Math.cos(rull.v)) * c - Math.sin(rull.v / 2) ** 2 * c * 0.12;
       f.g.rotation.z = rull.v + Math.sin(t * 9 + 0.6) * 0.16 * rull.rygg + Math.sin(t * 46) * 0.13 * rull.skakar;
     }
-    if (b.snurr) {
-      // En volt runt kroppens mitt.
-      const c = k.kropp.hojd * 0.5, v = a.snurr < b.snurr ? L(a.snurr, b.snurr) : b.snurr;
+    const klattrar = b.klattrar ? L(a.klattrar ?? b.klattrar, b.klattrar) : 0;
+    if (b.snurr || klattrar) {
+      // En volt runt kroppens mitt, eller nosen uppåt längs det den klättrar i.
+      const c = k.kropp.hojd * 0.5, v = klattrar ? -1.5 * klattrar : a.snurr < b.snurr ? L(a.snurr, b.snurr) : b.snurr;
       f.g.rotation.x = v;
       f.g.position.x -= Math.sin(nos) * Math.sin(v) * c;
       f.g.position.z -= Math.cos(nos) * Math.sin(v) * c;
       f.g.position.y += (1 - Math.cos(v)) * c;
     }
     f.g.scale.set(1 / Math.sqrt(strack), strack, 1 / Math.sqrt(strack));
+    this.klatter.rita(f, klattrar, b.famn, k.kropp.radie / 0.45, blick, t, dt);
     const under = golv ?? -1.1;
     this.m.visible = !b.ombord;
     this.m.position.set(f.g.position.x, under - this.sank + 0.04 + Math.abs(this.m.rotation.x) * 0.12, f.g.position.z);

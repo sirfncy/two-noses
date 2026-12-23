@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
+import { holmstenar } from '../regler/fotstenar';
 import { angsblomma, boll, cyl, farga, hud, ihop, kantad, lada, pa, ring, ror, slump, storblad, stra, vajande } from './former';
 import { band, fyrbal, liggande, losa, rundbal, snoren } from './halm';
-import { sten, type Delar } from './klippor';
+import { fotsten, type Delar } from './klippor';
 import { lovtuva } from './skog';
 
 /** Det man hoppar upp på eller kör runt i Traktoråkern: halmbalar, åkerholmar, kabeltrummor, trälådor, rör och pumpor. Ovansidan är plan på höjden `topp`, precis där hundarna landar. */
@@ -66,13 +67,13 @@ function ronn(y: number, n: number): Trad {
 /** En åkerholme: en gräskulle med stenar i kanten och ett träd mitt på. Den har bonden alltid plöjt runt. */
 const holme = (trad: (y: number, n: number) => Trad) => (b: number, topp: number, n: number): Delar => {
   const R = b / 2, c = new THREE.Color(), V = 54, ut = (a: number, y: number, k: number): P3 => { const r = R * k * (1 + 0.045 * Math.sin(a * 2 + n) + 0.03 * Math.sin(a * 5 + n * 2)); return [Math.cos(a) * r, y, Math.sin(a) * r]; };
-  const kulle = farga(hud(Array.from({ length: V }, (_, i) => { const a = (-i / V) * 2 * P; return [ut(a, -0.08, 1.14), ut(a, topp * 0.22, 1.06), ut(a, topp * 0.6, 1), ut(a, topp * 0.88, 0.95), ut(a, topp, 0.86), ut(a, topp + 0.012, 0.5), [0, topp + 0.015, 0] as P3]; })), (x, y, z) => {
+  const kulle = farga(hud(Array.from({ length: V }, (_, i) => { const a = (-i / V) * 2 * P; return [ut(a, -0.08, 1.07), ut(a, topp * 0.22, 1.02), ut(a, topp * 0.6, 0.99), ut(a, topp * 0.88, 0.95), ut(a, topp, 0.86), ut(a, topp + 0.012, 0.5), [0, topp + 0.015, 0] as P3]; })), (x, y, z) => {
     const f = brus(x * 1.5 + n, y * 2, z * 1.5);
     if (y > topp - 0.05) return c.set(f > 0.58 ? '#b5dc6c' : f < 0.4 ? '#83bd4b' : '#9bd05b');
     return c.set(y < 0.12 ? '#8a9a45' : f > 0.55 ? '#8bb84a' : '#6f9f3f');
   });
   // Stenarna som har plockats upp ur åkern i hundra år ligger runt kanten, de största nertill.
-  const stenar = Array.from({ length: 15 }, (_, k) => { const a = (k / 15) * 2 * P + (slump(n, k) - 0.5) * 0.3, r = 0.24 + slump(n, k + 20) ** 1.4 * 0.5, h = k % 3 ? r * 0.35 : topp * (0.35 + slump(k, n) * 0.4), [x, , z] = ut(a, 0, k % 3 ? 1.08 : 0.99); return pa(sten(r, n + k, ['#c3bbac', '#aca496', '#a7a9ad', '#cdbfa6'][k % 4]), x, h, z, [0, k, 0], [1.2, 0.85, 1]); });
+  const stenar = holmstenar(b, topp, n).map((q) => fotsten(q, n, ['#c3bbac', '#aca496', '#a7a9ad', '#cdbfa6'][q.nr % 4]));
   const t = trad(topp, n);
   return {
     stort: [kulle, ...stenar, ...t.stort],
