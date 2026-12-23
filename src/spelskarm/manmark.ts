@@ -87,7 +87,7 @@ export class Manmark {
     const rader: Rad[] = [], X = KOLUMNER, { oar } = this, sist = oar.length - 1;
     const rad = (f: (x: number) => { z: number; y: number; k: number; m: number }) => rader.push(X.map(f));
     oar.forEach((o, i) => {
-      const fram = (x: number) => (i ? this.kanten(i, 1, x) : 34), bak = (x: number) => (i === sist ? o.bak - 60 : this.kanten(i, -1, x));
+      const fram = (x: number) => (i ? this.kanten(i, 1, x) : o.fram + 24), bak = (x: number) => (i === sist ? o.bak - 60 : this.kanten(i, -1, x));
       // Kanten är rundad och aningen upphöjd. Sedan ligger raderna tätt ner till den andra kanten.
       const nara = [0, 0.1, 0.28, 0.6, 1.1], langd = fram(0) - bak(0), n = ceil((langd - 2.2) / 0.52);
       const steg: ((x: number) => [z: number, avst: number])[] = [

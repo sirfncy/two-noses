@@ -14,7 +14,7 @@ const { rymd: I, steg: DT } = INST, P = I.planet, PI = Math.PI;
 const STEGEN = 3;
 /** Här, strax under bältet på högra sidan, sätter Kåda tassarna när han hoppar på och av. Resten av vägen till undersidan springer han. */
 export const SIDAN = 1.9;
-/** Echo hoppar av från vänstra sidan. Hoppade hon rakt fram skulle hon vara gömd bakom planeten hela vägen. */
+/** Echo hoppar av från vänstra sidan. Hoppade han rakt fram skulle han vara gömd bakom planeten hela vägen. */
 const VANSTER = -1.05;
 export interface Planetdata {
   id: string;

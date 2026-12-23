@@ -60,6 +60,18 @@ const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> = {
   'rymd:boll': () => ({ in: [['studs', 0.3, 0, { fart: 0.9, dovt: 1400 }]], ton: () => glid(294, 494, 0.4, 0.12) }),
   'rymd:bollduns': () => ({ in: [['studs', 0.2, 0, { fart: 0.7, dovt: 700 }]], ton: () => glid(170, 88, 0.24, 0.24) }),
 
+  // ---------- Månlandaren ----------
+  'rymd:trappa': (_, nr) => ({ in: [['gnissel', 0.05, 0, { fart: 1.5, dovt: 2400, langd: 0.12 }], ['tass-jord', 0.24, 0, { dovt: 1500 }]], ton: () => klocka([392, 440, 523.3, 587.3][Math.min(3, nr - 1)], 0.05, 0, 0.35) }),
+  'rymd:inne': () => ({ in: [['tra-duns', 0.2, 0, { dovt: 900 }]], ton: () => (glid(98, 131, 0.9, 0.16), klockor([523.3, 659.3], 0.07, 0.12, 0.14, 0.7)) }),
+  // En ton för varje lampa, allt ljusare. När alla lyser klingar den femte.
+  'rymd:lampa': (_, nr) => ({ in: [['glitter', nr > 4 ? 0.16 : 0.05]], ton: () => klocka([392, 440, 523.3, 659.3, 784][Math.min(4, Math.max(0, nr - 1))], nr > 4 ? 0.15 : 0.09, 0, nr > 4 ? 1 : 0.45) }),
+  'rymd:blip': () => ({ in: [['studs', 0.12, 0, { fart: 0.7, dovt: 800 }]], ton: () => (tonen(330, 330, 0.12, { typ: 'triangle', styrka: 0.13 }), tonen(262, 247, 0.26, { typ: 'triangle', styrka: 0.13, om: 0.14 })) }),
+  // Svaret: signalen far iväg, och högt där ute svarar någon.
+  'rymd:kontakt': (_, nr) => ({ in: [['glitter', 0.24], ['svep', 0.3, 0, { fart: 0.7 }]], ton: () => (glid(523, 1046, 0.5, 0.09), klockor([[523.3, 659.3, 784], [587.3, 784, 880], [659.3, 784, 987.8, 1046.5]][Math.min(2, Math.max(0, nr - 1))], 0.15, 0.1, 0.13, 1.2), klockor([1046.5, 1318.5], 0.045, 0.95, 0.16, 0.7)) }),
+  'rymd:landarvaken': () => ({ in: [['anga', 0.3, 0, { fart: 0.7, dovt: 1600 }], ['motor-start', 0.16, 0.1, { fart: 0.7, dovt: 900 }]], annars: () => brus(0.6, 500, 0.2), ton: () => (glid(65, 131, 1.6, 0.22), klockor([261.6, 329.6, 392, 523.3, 659.3], 0.11, 0.2, 0.12, 1.4)) }),
+  'rymd:ramp': () => ({ in: [['gnissel', 0.2, 0, { fart: 0.6, dovt: 1600 }]], ton: () => glid(220, 110, 0.7, 0.08) }),
+  'rymd:rampduns': () => ({ in: [['sten-duns', 0.5, 0, { dovt: 640 }]], ton: () => mjukduns(0.3) }),
+
   // ---------- Den lilla planeten ----------
   'rymd:kliver': () => ({ in: [['svep', 0.22, 0, { fart: 0.9, dovt: 1800 }]], ton: () => glid(294, 494, 0.36, 0.08) }),
   'rymd:pa': (liten) => ({ in: [['sten-duns', 0.24, 0, { dovt: 620 }]], ton: () => klocka(liten ? 659.3 : 440, 0.09, 0.02, 0.5) }),

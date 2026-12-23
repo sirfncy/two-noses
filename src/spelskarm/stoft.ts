@@ -81,31 +81,44 @@ gl_FragColor=vec4(mix(mix(vT*vec3(.7,.69,.82),vT,ljus),df,smoothstep(dn,dl,vD)),
 }
 const PUNKT = new THREE.Vector3(), M = new THREE.Matrix4();
 
-const SPAR = 300;
-/** Avtrycken i stoftet. De ligger kvar, och de äldsta försvinner först när nya behöver plats. De är nedtryckta: skuggan ligger på solens sida och en ljus kant på den andra. */
+/** Så många avtryck får plats. Det räcker till hela kapitlet, så att de ligger kvar överallt: här finns inget väder som suddar ut dem. */
+const SPAR = 5200;
+/** Ett avtryck som fanns redan före hundarna: platsen, riktningen, halva längden och om det är en vänsterfot (−1) eller en högerfot (1). */
+export type Gammalt = [x: number, z: number, vinkel: number, s: number, sida: number];
+/** Avtrycken i stoftet, allihop i ett ritanrop. De är nedtryckta: skuggan ligger på solens sida och en ljus kant på den andra. */
 export class Avtryck {
   readonly m: THREE.InstancedMesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private n = 0;
+  private fasta: number;
+  /** Vad det är för avtryck: 0 är en tass, och −1 och 1 en vänster och en höger stövel. */
+  private typ = new THREE.InstancedBufferAttribute(new Float32Array(SPAR), 1);
   private hund = [0, 1].map(() => ({ x: 1e3, z: 1e3, sida: 1, luft: 0 }));
-  constructor(private mark: Pick<Manmark, 'yta'>, private stoft: Stoft) {
-    this.m = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2), new THREE.ShaderMaterial({
+  constructor(private mark: Pick<Manmark, 'yta'>, private stoft: Stoft, gamla: Gammalt[] = []) {
+    const form = new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2);
+    form.setAttribute('typ', this.typ);
+    this.m = new THREE.InstancedMesh(form, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { dn: dimma.nara, dl: dimma.langt },
-      vertexShader: `varying vec2 vP,vL;varying float vD;void main(){vP=vec2(position.x,-position.z);vec3 sol=vec3(-.78,0.,.62);vL=vec2(dot(sol,normalize(instanceMatrix[0].xyz)),-dot(sol,normalize(instanceMatrix[2].xyz)));
+      vertexShader: `attribute float typ;varying vec2 vP,vL;varying float vD,vT;void main(){vT=typ;vP=vec2(position.x,-position.z);vec3 sol=vec3(-.78,0.,.62);vL=vec2(dot(sol,normalize(instanceMatrix[0].xyz)),-dot(sol,normalize(instanceMatrix[2].xyz)));
 vec4 mv=modelViewMatrix*instanceMatrix*vec4(position,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
-      fragmentShader: `uniform float dn,dl;varying vec2 vP,vL;varying float vD;
+      fragmentShader: `uniform float dn,dl;varying vec2 vP,vL;varying float vD,vT;
 float oval(vec2 p,vec2 c,vec2 r,float v){p-=c;p=vec2(p.x*cos(v)+p.y*sin(v),p.y*cos(v)-p.x*sin(v));return (length(p/r)-1.)*min(r.x,r.y);}
 float tass(vec2 p){float x=abs(p.x);float d=oval(vec2(x,p.y),vec2(.13,-.36),vec2(.3,.27),-.5);d=min(d,oval(p,vec2(0.,-.24),vec2(.27,.25),0.));d=min(d,oval(vec2(x,p.y),vec2(.21,.5),vec2(.165,.235),-.12));return min(d,oval(vec2(x,p.y),vec2(.6,.14),vec2(.15,.22),-.45));}
-void main(){float d=tass(vP),inne=1.-smoothstep(-.03,.03,d),mot=1.-smoothstep(-.05,.05,tass(vP+vL*.12)),bort=1.-smoothstep(dn,dl,vD);
+float stovel(vec2 p){p.x*=vT;p.x-=.05*smoothstep(-.5,.6,p.y);float d=oval(p,vec2(0.,.33),vec2(.36,.56),-.08),e=oval(p,vec2(-.02,-.6),vec2(.29,.3),0.),h=clamp(.5+(e-d)/.36,0.,1.);return mix(e,d,h)-.09*h*(1.-h);}
+float form(vec2 p){return abs(vT)>.5?stovel(p):tass(p);}
+void main(){float d=form(vP),inne=1.-smoothstep(-.03,.03,d),mot=1.-smoothstep(-.05,.05,form(vP+vL*.12)),bort=1.-smoothstep(dn,dl,vD);
 float skugga=inne*(.36+.34*(1.-mot)),kant=(1.-inne)*mot;
+if(abs(vT)>.5){float rand=smoothstep(.2,.42,abs(fract(vP.y*4.6+.15)-.5))*smoothstep(-.03,-.12,d);skugga*=1.-.62*rand;kant=max(kant,inne*rand*.5);}
 gl_FragColor=vec4(vec3(.2,.19,.42)*skugga*.55+vec3(.5,.5,.56)*kant*.34,skugga)*bort;}`,
     }), SPAR);
     this.m.frustumCulled = false;
     this.m.renderOrder = 1;
     this.m.count = 0;
+    for (const [x, z, vinkel, s, sida] of gamla) this.tass(x, z, vinkel, s, sida);
+    this.fasta = this.n;
   }
-  /** Ett avtryck, vänt åt det håll hunden går. */
-  tass(x: number, z: number, vinkel: number, s: number) {
+  /** Ett avtryck, vänt åt det håll hunden går. De gamla skrivs aldrig över. */
+  tass(x: number, z: number, vinkel: number, s: number, typ = 0) {
     const { mark, m } = this, y = mark.yta(x, z), e = 0.16;
     if (y === null) return;
     const [a, b, c, d] = [mark.yta(x + e, z), mark.yta(x - e, z), mark.yta(x, z + e), mark.yta(x, z - e)];
@@ -114,9 +127,15 @@ gl_FragColor=vec4(vec3(.2,.19,.42)*skugga*.55+vec3(.5,.5,.56)*kant*.34,skugga)*b
     HOGER.crossVectors(UPP, BAK.set(-sin(vinkel), 0, -cos(vinkel))).normalize();
     BAK.crossVectors(HOGER, UPP);
     M.makeBasis(HOGER, UPP, BAK).scale(PUNKT.set(s, s, s)).setPosition(x, y + 0.012, z);
-    m.setMatrixAt(this.n++ % SPAR, M);
+    const nr = this.n < SPAR ? this.n : this.fasta + ((this.n - this.fasta) % (SPAR - this.fasta));
+    this.n++;
+    m.setMatrixAt(nr, M);
+    this.typ.setX(nr, typ);
     m.count = min(SPAR, this.n);
-    m.instanceMatrix.needsUpdate = true;
+    // Bara det nya avtrycket skickas till grafikkortet.
+    m.instanceMatrix.addUpdateRange(nr * 16, 16);
+    this.typ.addUpdateRange(nr, 1);
+    m.instanceMatrix.needsUpdate = this.typ.needsUpdate = true;
   }
   /** Följer hundarna i bilden: ett avtryck för varje steg, och fyra på en gång med en krans av stoft när någon landar. */
   rita(bild: Bilden, dt: number, pa: (i: number) => boolean, stor: (i: number) => boolean, fart: (i: number) => number) {

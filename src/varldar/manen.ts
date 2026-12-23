@@ -11,12 +11,20 @@ import { BREDD, mark, over, rad, vid, type H } from './delar';
  * Landningen med blåset, hissen och svansen av stjärnstoff. Bron av skall och den lilla planeten med två sidor. Den fallna stjärnan, och till sist doften av hemma.
  */
 const { rymd: I } = INST;
+/** Så långt fram ligger platsen där raketen landar. Allt där räknas härifrån. */
+export const START = 58;
 /** Raketen som de kom i. Den står kvar bredvid vägen. */
-export const RAKET = { x: -5.6, z: -2.4, r: 1.32, vinkel: 0.62 };
+export const RAKET = { x: -5.6, z: START - 2.4, r: 1.32, vinkel: 0.62 };
 /** Flaggan med tassen, på andra sidan vägen. */
-export const FLAGGAN = { x: 5.6, z: -7.2 };
+export const FLAGGAN = { x: 5.6, z: START - 7.2 };
+/** Den gamla månlandaren till höger om vägen, och masten med parabolen till vänster, där jorden hänger. Stegen sitter på det främre benet, fönstret vänder sig mot kameran och rampen mot vägen. Riktningarna räknas från kameran, och åt höger är plus. */
+export const LANDAREN = { x: 5.4, z: START - 33.4, r: 4.15, mast: [-4.5, START - 34.2] as [number, number], arm: 2.3, stegen: 0.66, fonster: -0.27, ramp: -1.66 };
+/** Flaggan som någon satte upp vid landaren för länge sedan. */
+export const LANDFLAGGAN = { x: LANDAREN.x + 4.6, z: LANDAREN.z + 1.5 };
+/** Landarens fyra ben: riktningen dit foten står, och hur långt ut. */
+export const BENEN = [0, 1, 2, 3].map((k) => LANDAREN.stegen + (k * Math.PI) / 2), FOTEN = 3.5;
 /** Kratrarna som går tvärs över vägen: fram- och bakkanten. */
-export const KRATRAR: [number, number][] = [[-13, -17.4], [-25, -30.6], [-70, -106], [-123, -136.5], [-158, -222], [-237, -263], [-308, -408], [-422, -445]];
+export const KRATRAR: [number, number][] = [[START - 13, START - 17.4], [-13, -17.4], [-25, -30.6], [-70, -106], [-123, -136.5], [-158, -222], [-237, -263], [-308, -408], [-422, -445]];
 /** Klippan tvärs över vägen, och platån ovanpå den. */
 export const KLIPPAN = { z: -45, slut: -70, topp: 4.4 };
 /** Stenen mitt i den breda kratern, där de mellanlandar. */
@@ -41,13 +49,30 @@ const vaggar = (x: number, z: number, r: number, oppning: number, n: number, top
   return [...bitar, ...[-1, 1].map((s): Block => ({ x: x + s * (px + ut / 2), topp, z: z + Math.cos(oppning) * r + fram / 2, b: Math.hypot(ut, fram) + 0.1, h: topp + 1, d: 0.5, typ: 'osynlig', vrid: -s * Math.atan2(fram, ut) }))];
 };
 const rund = (x: number, topp: number, z: number, r: number, h: number): Block => ({ x, topp, z, b: r * 2, h, d: r * 2, typ: 'hylla', rund: true });
+const osynlig = (x: number, topp: number, z: number, r: number): Block => ({ x, topp, z, b: r * 2, h: topp + 0.5, d: r * 2, typ: 'osynlig', rund: true });
+/** Landarens och parabolens kroppar: magen, benen med sina fötter och masten. */
+const landarens = (): Block[] => [
+  osynlig(LANDAREN.x, 8, LANDAREN.z, 2.35), osynlig(LANDAREN.mast[0], 8, LANDAREN.mast[1], 0.6), osynlig(LANDFLAGGAN.x, 3, LANDFLAGGAN.z, 0.12),
+  ...BENEN.flatMap((v) => [[FOTEN, 0.62], [FOTEN - 0.75, 0.4]].map(([ut, r]) => osynlig(LANDAREN.x + Math.sin(v) * ut, 8, LANDAREN.z + Math.cos(v) * ut, r))),
+];
+/** En plats runt landaren: riktningen, hur långt ut och hur högt. */
+const kring = (v: number, ut: number, y: number): P3 => [Math.sin(v) * ut, y, Math.cos(v) * ut];
 
 /** Den lilla planeten och de fem platserna där den stannar. */
 export const PLANET = { x: 0, y: 3.7, z: [-162.3, -176, -190, -204, -217.7] as [number, number, number, number, number] };
+/** Åt det här hållet hänger jorden, sett från månen. 0 är rakt in i bilden, och åt höger är plus. */
+export const JORDEN = -0.3456;
 const HANGER: [number, number] = [-8.8, -234.5];
 const [SPEGEL, PROPP, BALLONG] = [inne(4.2, 6.2), inne(-4.6, -8), inne(5.4, 4.8)];
 const HOGT: P3 = [0.6, 7.3, KRATERN.z - 1.4];
 const rymd: Rymddata = {
+  landare: {
+    id: 'landaren', x: LANDAREN.x, z: LANDAREN.z, r: LANDAREN.r, mast: LANDAREN.mast, arm: LANDAREN.arm, fran: 1.15,
+    // Uppför stegen till verandan, in genom luckan och fram till fönstret.
+    stege: kring(LANDAREN.stegen, 4.75, 0), upp: [...[[3.62, 0.66], [3.2, 1.3], [2.8, 1.92], [2.42, 2.45], [1.15, 2.47]].map(([ut, y]) => kring(LANDAREN.stegen, ut, y)), kring(LANDAREN.fonster, 0.98, 2.47)], ut: [1, 6.2],
+    // Först jorden, som hänger still. Sedan den lilla satelliten, som far fram och tillbaka allt fortare.
+    sok: [[JORDEN, 0, 0], [0.16, 0.34, 0.8], [0.02, 0.5, 1.25]],
+  },
   lyktor: [{ id: 'lyktan', x: 0, y: KLIPPAN.topp + 1.2, z: -69.1, r: 0.55 }, { id: 'lyktan2', x: 4.7, y: 1.2, z: -156.4, r: 0.55, vand: -2.4 }],
   stenar: [
     // Hissen upp på klippan, och stenen som skymmer lyktan där uppe.
@@ -80,9 +105,9 @@ const rymd: Rymddata = {
   blas: { varelse: 0, x: 4.2, z: -43, r: 1.3, topp: KLIPPAN.topp },
   ost: { x: 8.2, z: -21.2, r: 0.95 },
   boll: { x: -6.5, z: -115.5, yta: [-13, 13, -122, -107.4] },
-  varelser: [[-7.2, -40.4], [-8.6, -8.4], [-9.4, -21.6], [10.4, -10.4], [9.5, -113], [-9.6, -118.6], [8.8, -231.6], [11, -225.6], [-10.2, -417.4], [9.8, -418.6]],
+  varelser: [[-7.2, -40.4], [-8.6, START - 8.4], [-9.4, -21.6], [10.4, START - 10.4], [9.5, -113], [-9.6, -118.6], [8.8, -231.6], [11, -225.6], [-10.2, -417.4], [9.8, -418.6]],
   runda: [[RAKET.x, RAKET.z, RAKET.r], [FLAGGAN.x, FLAGGAN.z, 0.2], ...KULLAR.map(([x, , z, r]): [number, number, number] => [x, z, r])],
-  kratrar: KRATRAR.slice(0, 2),
+  kratrar: KRATRAR.slice(0, 3),
   kanter: [...KRATRAR.flatMap(([fram, bak]): [number, number, number][] => [[fram, 1, fram === KLIPPAN.slut ? KLIPPAN.topp : 0], [bak, -1, 0]]), [KLIPPAN.z, -1, KLIPPAN.topp]],
   oar: [[MELLAN.x, MELLAN.topp, MELLAN.z, MELLAN.r]],
   hangben: { nr: 2, sten: 'gommer', ner: 0.75 },
@@ -99,9 +124,9 @@ const pendel = (z: number, sida: number): Godis => { const [x, y] = pavagen(VAG,
 const P = KLIPPAN.topp, under = Math.PI;
 const godis: Godis[] = [
   // 1. Landningen
-  ...rad(0, 3, -4, -9.4, (k) => k - 1), ...bage(0, 5, -12.6, -17.8, 2), ...bage(0, 5, -24.6, -31, 2.1), vid(0, 5.4, 0.7, -21.6), vid(0, -5.5, 0.7, -22.4),
+  ...rad(0, 3, START - 4, START - 9.4, (k) => k - 1), ...bage(0, 5, START - 12.6, START - 17.8, 2), ...bage(0, 5, -24.6, -31, 2.1), vid(0, 5.4, 0.7, -21.6), vid(0, -5.5, 0.7, -22.4),
   vid(0, 3.6, 2.7, -43), vid(0, 3.6, 4.9, -43.4), vid(0, -4.6, P + 0.7, -50.6), vid(0, -1.1, P + 3, -74), vid(0, -1.9, P + 2.4, -80), vid(0, -0.6, 5.8, -97), vid(0, KULLAR[0][0], KULLAR[0][1] + 0.8, KULLAR[0][2]),
-  vid(0, 11, 0.7, -9, { dold: true }), vid(0, -12, 0.7, -22, { dold: true }), vid(0, 11.6, P + 0.7, -65.6, { dold: true }),
+  vid(0, 11, 0.7, START - 9, { dold: true }), vid(0, -12, 0.7, -22, { dold: true }), vid(0, 11.6, P + 0.7, -65.6, { dold: true }),
   // 2. Två sidor
   ...rad(1, 4, -113.4, -119.6, (k) => Math.sin(k * 1.6) * 1.6), vid(1, 11, 0.7, -118.6), vid(1, -11.6, 0.7, -110.4), ...rad(1, 3, -126.4, -133, () => 0, 1.5), vid(1, -4.6, 0.7, -141.6), vid(1, 9.6, 0.7, -143.4),
   klot(1, -0.8), klot(1, 0.08), klot(1, under + 0.1), klot(1, under + 0.7), klot(2, -0.95), klot(2, -0.35), klot(2, under - 0.6), klot(2, under + 0.85), klot(3, 0.75), klot(3, under - 0.75),
@@ -157,7 +182,14 @@ const HISS = rymd.stenar[0];
 const overBron = (v: Varld, h: H): Mal => { const { x, z } = v.hundar[h], [nara, bort] = rymd.bro.z, ut = Math.abs(x - rymd.bro.x); return (z > nara - 0.3 && ut > 0.5) || (z > nara - 2 && ut > 2) ? { x: rymd.bro.x, z: nara + 1.2, nara: 0.4 } : { x: rymd.bro.x + (z < bort ? h * 1.4 : 0), z: bort - 2.9 }; };
 
 const moment: Moment[] = [
-  vidare('landningen', 0), vidare('kratern', 1),
+  vidare('landningen', 0),
+  {
+    // Echo kryper in i landaren och trycker på knappen. Kåda håller i armen och vrider parabolen rätt.
+    id: 'landaren', scen: 0, x: 0, z: LANDAREN.z, nara: 14, direkt: true, klar: (v) => regler(v).landaren.lage === 'klar',
+    skall: (v, h) => regler(v).landaren.echosMal(h),
+    klibb: (v) => { const { landaren: l } = regler(v), [x, z] = l.vidArmen(); return l.lage === 'vaknar' ? { x: -1.6, z: LANDAREN.z + 4.4 } : hall('parabolen', x, z, 0.45)(v); },
+  },
+  vidare('klyftan', 1), vidare('kratern', 2),
   {
     // Echo skrämmer varelsen så att det blåser upp Kåda på klippan. Han drar ner hissen till Echo och släpper den när han står på den.
     // Det går lika bra tvärtom: Kåda drar ner hissen nerifrån, och Echo skrämmer varelsen från kanten.
@@ -220,12 +252,13 @@ const moment: Moment[] = [
 ];
 
 export const manen = tomBana({
-  id: 'manen', miljo: 'rymd', namn: 'Månen', nr: 'Kapitel 7', nasta: { nr: 'Kapitel 8', namn: 'Kontoret' }, bredd: BREDD, zMin: -476, zMax: 10, tyngd: { ...I.tyngd },
+  id: 'manen', miljo: 'rymd', namn: 'Månen', nr: 'Kapitel 7', nasta: { nr: 'Kapitel 8', namn: 'Kontoret' }, bredd: BREDD, zMin: -476, zMax: START + 10, tyngd: { ...I.tyngd },
   scener: ['Landningen', 'Två sidor', 'Den fallna stjärnan', 'Doften av hemma'],
   block: [
-    mark(10, -13), mark(-17.4, -25), mark(-30.6, -47), mark(KLIPPAN.z, KLIPPAN.slut, KLIPPAN.topp), mark(-106, -123), mark(-136.5, -158), mark(-222, -237), mark(-263, -308), mark(-408, -422), mark(-445, -476),
+    mark(START + 10, START - 13), mark(START - 17.4, -13), mark(-17.4, -25), mark(-30.6, -47), mark(KLIPPAN.z, KLIPPAN.slut, KLIPPAN.topp), mark(-106, -123), mark(-136.5, -158), mark(-222, -237), mark(-263, -308), mark(-408, -422), mark(-445, -476),
     { x: RAKET.x, topp: 5, z: RAKET.z, b: RAKET.r * 2, h: 5.5, d: RAKET.r * 2, typ: 'osynlig', rund: true },
     { ...FLAGGAN, topp: 3, b: 0.24, h: 3.5, d: 0.24, typ: 'osynlig', rund: true },
+    ...landarens(),
     rund(MELLAN.x, MELLAN.topp, MELLAN.z, MELLAN.r, 1.4),
     ...KULLAR.map(([x, topp, z, r]) => rund(x, topp, z, r, topp - KLIPPAN.topp + 0.5)),
     ...vaggar(KRATERN.x, KRATERN.z, KRATERN.r + 0.25, KRATERN.oppning, 18),
@@ -234,9 +267,9 @@ export const manen = tomBana({
   ben: [{ x: KULLAR[1][0], y: KULLAR[1][1] + 0.8, z: KULLAR[1][2] - 0.7 }, { x: PLANET.x, y: PLANET.y + 0.4, z: PLANET.z[1], egen: true }, { x: HANGER[0], y: 2.6, z: HANGER[1], egen: true }],
   skalar: [
     // En per ö.
-    { x: 0, y: 0, z: 3, scen: 0 }, { x: 2.5, y: 0, z: -111, scen: 1 }, { x: 2.5, y: 0, z: -228.5, scen: 2 }, { x: 2.5, y: 0, z: -414.6, scen: 3 }, { x: 2.5, y: 0, z: -449.6, scen: 3 },
+    { x: 0, y: 0, z: START + 3, scen: 0 }, { x: 2.5, y: 0, z: -111, scen: 1 }, { x: 2.5, y: 0, z: -228.5, scen: 2 }, { x: 2.5, y: 0, z: -414.6, scen: 3 }, { x: 2.5, y: 0, z: -449.6, scen: 3 },
   ],
   sak: { x: RINGEN.x, z: RINGEN.z, typ: 'termos' }, vissling: 4.5,
-  egna: rymden(rymd, [{ id: 'lyktan', z: -69 }, { id: 'svansen', z: -70 }, { id: 'bron', z: -124 }, { id: 'lyktan2', z: -158 }, { id: 'planeten', z: -176 }, { id: 'tefatet', z: -264 }, { id: 'stjarnan', z: -409 }, { id: 'stenarna', z: -446 }]),
+  egna: rymden(rymd, [{ id: 'landaren', z: LANDAREN.z - 6 }, { id: 'lyktan', z: -69 }, { id: 'svansen', z: -70 }, { id: 'bron', z: -124 }, { id: 'lyktan2', z: -158 }, { id: 'planeten', z: -176 }, { id: 'tefatet', z: -264 }, { id: 'stjarnan', z: -409 }, { id: 'stenarna', z: -446 }]),
   moment,
 });

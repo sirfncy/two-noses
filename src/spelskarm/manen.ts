@@ -3,10 +3,11 @@ import type { Bana, Block } from '../regler/bana';
 import type { Rymd } from '../regler/rymd';
 import type { Varld } from '../regler/varld';
 import { INST } from '../installningar';
-import { KLIPPAN, KRATERN, MELLAN, RAKET, RINGEN } from '../varldar/manen';
+import { KLIPPAN, KRATERN, LANDAREN, MELLAN, RAKET, RINGEN, START } from '../varldar/manen';
 import { ihop, kantad, pa, sak, slump } from './former';
 import { doften, type Doftvyn } from './doftvy';
 import type { Bilden, Kapitelvy } from './kapitelvy';
+import { landaren, stovelspar } from './landarvy';
 import { LANDSKAP } from './landskap';
 import { blaset, bollen, flaggan, osten, varelserna } from './manliv';
 import { manfarg, Manmark, type Krater } from './manmark';
@@ -31,7 +32,7 @@ const KRATRAR: Krater[] = [
   { x: KRATERN.x, z: KRATERN.z, r: KRATERN.r + 0.25, djup: 0, kant: 3.6, oppning: KRATERN.oppning },
   { x: RINGEN.x, z: RINGEN.z, r: 12.6, djup: 0, kant: 1.5, oppning: 0.95 },
   ...([
-    [7.4, -4.4, 2.6], [-11.6, 3.4, 2.4], [-5.2, -21, 1.9], [9.8, -36.4, 2.6], [-9.8, -34.6, 2],
+    [7.4, START - 4.4, 2.6], [-11.6, START + 3.4, 2.4], [-5.2, -21, 1.9], [9.8, -36.4, 2.6], [-9.8, -34.6, 2],
     [-7.6, -51, 2.4], [8.6, -65.8, 2.7], [-6.4, -67.2, 1.8],
     [-7.4, -109.6, 2], [6.6, -115.8, 2.3], [-7.8, -146.4, 3], [8.4, -140, 2.5], [9.6, -150.2, 2],
     [7.4, -224.4, 2.1], [-6.2, -226.6, 2.3], [-9.6, -267, 2.2], [9.4, -269.4, 2.8],
@@ -93,6 +94,7 @@ function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
   osten(m);
   bollen(m);
   flaggan(m);
+  landaren(m);
   bron(m);
   tefatet(m);
   ljusstenarna(m);
@@ -110,7 +112,7 @@ function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
   raket.g.rotation.y = RAKET.vinkel;
   raket.rita(0, { oppen: 1 });
   vy.lagg(raket.g, RAKET.x, 0, RAKET.z);
-  const spar = new Avtryck(mark, m.stoft);
+  const spar = new Avtryck(mark, m.stoft, stovelspar(mark));
   avtryck.set(vy, spar);
   // Det som i andra kapitel är små bollar som faller är här stoft och glitter som svävar iväg.
   vy.puff = (x, y, z, farg, n = 8, kraft = 3) => {
@@ -140,7 +142,9 @@ function utsikten(v: Varld): [vad: string, lage: Lage] {
   const vid = v.hundar.every((h) => h.z < p.d.pa[0][1] + 5.5 && h.z > p.z);
   if ((p.nr === 0 && p.kom >= 1 && (vid || p.sprang.some(Boolean) || p.pa.some(Boolean))) || (p.nr === 1 && p.resa < 0.25)) return ['hoppet', { x: 0.6, y: 1.2, z: p.d.z[0] + 0.6, bort: 5.6, hojd: 0.17, titt: 1.15 }];
   if (p.pa.some(Boolean) || p.sprang.some(Boolean)) return [p.pussel === 0 ? 'planet' : 'planet2', { x: p.x, y: p.pussel === 0 ? 1.5 : 2, z: p.z, bort: 5.4, hojd: 0.13, titt: p.pussel === 0 ? 0.3 : 0.8 }];
-  const { stjarnan: q } = r, k = q.d.krater, [a, b] = v.hundar, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+  const { stjarnan: q, landaren: l } = r, k = q.d.krater, [a, b] = v.hundar, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+  // Vid månlandaren syns både den, parabolen och himlen med jorden och satelliten.
+  if (l.lage !== 'klar' && max(a.z, b.z) < l.d.z + 9 && min(a.z, b.z) > l.d.z - 9) return ['landaren', { x: 0.4, y: 0, z: l.d.z + max(2.4, max(a.z, b.z) - l.d.z - 4.4), bort: 3, hojd: 0.31, titt: 2.45 }];
   // Trillar någon ner i en krater lutar sig kameran fram och tittar efter den.
   const nere = v.hundar.find((h) => !h.ombord && h.y < -0.6);
   if (nere) { const f = klam((-0.6 - nere.y) / 2); return ['nere', { y: -1.5 * f, z: mellan(mz, nere.z, 0.5) + 1.5 * f, bort: 2 + f, hojd: mellan(0.44, 0.75, f), titt: mellan(1.9, 0.6, f) }]; }
@@ -158,14 +162,16 @@ function utsikten(v: Varld): [vad: string, lage: Lage] {
 }
 /** Byter kameran läge glider den dit i stället för att rycka till. */
 const kameror = new WeakMap<Varld, { vad: string; fran: Required<Lage>; nu: Required<Lage>; sen: number }>();
-function kamera(v: Varld): Lage {
+/** Så mycket längre bort än vanligt det syns. Den gamla landaren ska synas redan från raketen. */
+const sikten = (z: number) => 24 * mjuk((z - LANDAREN.z + 20) / 14);
+function kamera(v: Varld): Lage & { mer: number } {
   const [vad, mal] = utsikten(v), { antal } = v.egna as Rymd, [a, b] = v.hundar;
   const hel = { x: (a.x + b.x) * 0.4, y: max(0, min(a.y, b.y)), z: (a.z + b.z) / 2, bort: 0, hojd: 0.68, titt: 0, ...mal }, q = kameror.get(v) ?? { vad, fran: hel, nu: hel, sen: -1e3 };
   if (q.vad !== vad) Object.assign(q, { vad, fran: q.nu, sen: antal });
   const f = mjuk((antal - q.sen) / 48), ut = (n: keyof Lage) => mellan(q.fran[n], hel[n], f);
   q.nu = f < 1 ? { x: ut('x'), y: ut('y'), z: ut('z'), bort: ut('bort'), hojd: ut('hojd'), titt: ut('titt') } : hel;
   kameror.set(v, q);
-  return f < 1 ? q.nu : mal;
+  return { ...(f < 1 ? q.nu : mal), mer: sikten((a.z + b.z) / 2) };
 }
 /** Musiken hörs knappt när ingen har svarat. Den växer med varje sak och slår ut när visslingen kommer. */
 function musik(v: Varld): number {
@@ -230,6 +236,7 @@ const handelse: NonNullable<Kapitelvy['handelse']> = (vy, h, liten) => {
   const { hundar: [a, b] } = vy.varld!.v;
   if (h.typ === 'rymd:stiger') vy.stot(0.35);
   if (h.typ === 'rymd:landar') vy.stot(0.25);
+  if (h.typ === 'rymd:rampduns') vy.stot(0.3);
   return rymdljud(h, liten, (h.x - (a.x + b.x) / 2) / 12);
 };
 
