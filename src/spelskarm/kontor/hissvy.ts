@@ -119,8 +119,8 @@ export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
     b.luft.intensity += (1.42 - kv * 0.2 - b.luft.intensity) * q;
   };
   return { rita(b, t, dt) {
-    const q = k.hiss, H = vy.v.hundar, mitt = (H[0].z + H[1].z) / 2, nara = mitt < -205 && mitt > -262, uppe = q.klar;
-    const lyft = q.aker ? q.lyft : 0, syns = nara && !uppe && mitt < -211;
+    const q = k.hiss, H = vy.v.hundar, mitt = (H[0].z + H[1].z) / 2, nara = mitt < -301 && mitt > -358, uppe = q.klar;
+    const lyft = q.aker ? q.lyft : 0, syns = nara && !uppe && mitt < -307;
     korg.visible = nara;
     vaning.visible = nara && (uppe || HELA - lyft < 11);
     utsikt.g.visible = syns;

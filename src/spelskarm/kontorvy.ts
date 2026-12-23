@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { kontoret } from '../regler/kontoret';
 import type { Kapitelvy } from './kapitelvy';
-import { ballongerna } from './kontor/ballongvy';
 import { bubblorna } from './kontor/bubbelvy';
 import type { Del, Scen } from './kontor/del';
 import { dammen } from './kontor/dammen';
@@ -11,11 +10,13 @@ import { entren } from './kontor/entre';
 import { film } from './kontor/film';
 import { flakten } from './kontor/flaktvy';
 import { garden } from './kontor/gardvy';
+import { hallen } from './kontor/hallvy';
 import { halslagaren } from './kontor/halslagsvy';
 import { hissen } from './kontor/hissvy';
 import { musiken, slingorna, spelaKontoret } from './kontor/kontorsljud';
 import { lamporna } from './kontor/lampvy';
 import { pappret } from './kontor/pappersvy';
+import { planet } from './kontor/planvy';
 import { rummet } from './kontor/rum';
 import { Slutet } from './kontor/slutet';
 import { kameran, ljuset, sikten } from './kontor/stamning';
@@ -32,7 +33,7 @@ export const kontorvy: Kapitelvy = {
   bygg(vy, bana, pensel) {
     const s: Scen = { vy, pensel, k: kontoret(vy.v), liten: vy.v.med('skall') as 0 | 1, stor: vy.v.med('klibb') as 0 | 1 };
     rummet(vy, bana, pensel);
-    delar = [...entren(s), dammen(s), halslagaren(s), lamporna(s), bubblorna(s), pappret(s), flakten(s), ballongerna(s), garden(s), hissen(s), dominon(s), trappan(s), sistaDorren(s)];
+    delar = [...entren(s), dammen(s), halslagaren(s), lamporna(s), bubblorna(s), pappret(s), flakten(s), planet(s), hallen(s), garden(s), hissen(s), dominon(s), trappan(s), sistaDorren(s)];
     slutet = new Slutet(vy);
   },
   // Allt ritas av kapitlets egna filer. Blocken är bara kroppar.

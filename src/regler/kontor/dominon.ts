@@ -9,7 +9,7 @@ export const BRICKA = { b: 2.7, h: 4.2, d: 0.55, mellan: 1.75 } as const;
 /** Raden svänger genom korridoren: varje bricka står på (x, z) och faller åt vinkeln, där π är rakt bortåt. */
 export const BRICKOR: { x: number; z: number; vinkel: number }[] = (() => {
   const ut: { x: number; z: number; vinkel: number }[] = [];
-  let x = 4.4, z = -250.6;
+  let x = 4.4, z = -346.6;
   for (let i = 0; i < 8; i++) {
     const vinkel = PI - 0.5 + i * 0.17;
     ut.push({ x, z, vinkel });
@@ -19,8 +19,8 @@ export const BRICKOR: { x: number; z: number; vinkel: number }[] = (() => {
   return ut;
 })();
 /** Muren av flyttlådor tvärs över korridoren, och den långa brädan som faller mot den och blir en backe upp. */
-export const LADMUR = { z: -271, d: 2.4, topp: 2.7, x: 4.6, b: 3.8 } as const;
-export const BRADA = { x: 4.6, z: -264.6, b: 2.8, langd: Math.hypot(LADMUR.z + LADMUR.d / 2 + 264.6, LADMUR.topp) } as const;
+export const LADMUR = { z: -367, d: 2.4, topp: 2.7, x: 4.6, b: 3.8 } as const;
+export const BRADA = { x: 4.6, z: -360.6, b: 2.8, langd: Math.hypot(LADMUR.z + LADMUR.d / 2 + 264.6, LADMUR.topp) } as const;
 
 /** Dominon: när båda knuffar den första pärmen samtidigt faller hela raden, och sist en lång bräda som blir vägen upp på muren. */
 export class Dominon implements Del {

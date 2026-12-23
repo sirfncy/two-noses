@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DORR } from '../../regler/kontor/dorren';
 import { FLAKT } from '../../regler/kontor/flakten';
+import { HALLEN } from '../../regler/kontor/flygning';
 import { HISS } from '../../regler/kontor/hissen';
 import { GLASDORR } from '../../regler/kontor/stolar';
 import { SISTA, YLPLATS } from '../../regler/kontor/trappan';
@@ -16,7 +17,7 @@ export const HALV = 14;
 export const dagen = { kvall: { value: 0 }, sol: { value: 1 } };
 /** Var fönstren sitter på den vänstra väggen: från, till och hur bred varje båge är. */
 const BAGE = 8;
-export const FONSTER: [fran: number, till: number][] = [[-14.5, -78.5], [-86.5, -118.5], [-140.5, -188.5], [-191.5, -231.5]];
+export const FONSTER: [fran: number, till: number][] = [[-14.5, -78.5], [-86.5, -118.5], [-140.5, -188.5], [-191.5, -327.5]];
 
 const flisor = (skala: number, storlek: number, fro: number) => `{vec2 q=p*${skala.toFixed(2)},c=floor(q),d=fract(q)-.5;float n=h3(vec3(c,${fro}.)),a=n*6.283;d-=(vec2(h3(vec3(c,${fro + 1}.)),h3(vec3(c,${fro + 2}.)))-.5)*.5;d=mat2(cos(a),-sin(a),sin(a),cos(a))*d;d.x*=1.+.9*n;
 float r=${storlek.toFixed(2)}*(.5+h3(vec3(c,${fro + 3}.))),m=1.-smoothstep(r-.035,r,length(d)+.016*sin(atan(d.y,d.x)*3.+n*9.)+.02*sin(atan(d.y,d.x)*2.+n*5.));
@@ -31,11 +32,11 @@ if(z>${DORR.z.toFixed(1)}){
   f=mix(${glsl('#e8e4dc')},${glsl('#f4efe6')},n3(vec3(p*.3,4.)));
   ${flisor(1.35, 0.26, 2)}${flisor(2.9, 0.22, 11)}
   vec2 e=abs(fract(p/7.+vec2(.5,.14))-.5)*7.;f=mix(f,${glsl('#d8b25a')},(1.-smoothstep(.025,.05,.5*7.-max(e.x,e.y)))*.0);
-}else if(z>${FLAKT.z.toFixed(1)}){
-  // Kontorslandskapet: en blå matta i stora mjuka vågor, med en ljusare väg som slingrar sig framåt.
+}else if(z>${(HALLEN.z0 - 1).toFixed(1)}){
+  // Kontorslandskapet: en blå matta i stora mjuka vågor, med en ljusare väg som slingrar sig framåt. Där pappret ska vikas är den slut, så att arket syns tydligt.
   float v=abs(x-sin(z*.115)*2.6),v1=n3(vec3(x*.13,2.,z*.13)),v2=n3(vec3(x*.3+4.,5.,z*.3));
   f=mix(${glsl('#6d93b9')},${glsl('#82a7c9')},smoothstep(.47,.52,v1));f=mix(f,${glsl('#5f84aa')},smoothstep(.62,.66,v2)*.75);
-  float k=v-2.35-(v2-.5)*.9,stig=1.-smoothstep(-.03,.05,k);f=mix(f,${glsl('#b4cee2')},stig);
+  float k=v-2.35-(v2-.5)*.9,stig=(1.-smoothstep(-.03,.05,k))*step(${(FLAKT.z - 1).toFixed(1)},z);f=mix(f,${glsl('#b4cee2')},stig);
   float som=(1.-smoothstep(.035,.06,abs(k+.22)))*step(.4,fract(z*.9));f=mix(f,${glsl('#ffe07a')},som);
   float lugg=n3(vec3(p*9.,3.));f*=.95+.1*lugg;
   // Små prickar i mattan, som konfetti.
@@ -51,7 +52,7 @@ if(z>${DORR.z.toFixed(1)}){
   float n0=floor(x/1.15),l=z+n0*3.7,m0=floor(l/6.2),n=h3(vec3(n0,m0,51.));
   f=mix(${glsl('#c58a55')},${glsl('#dba56c')},n);float adr=n3(vec3(x*7.+n*40.,3.,z*.55+n*9.));f=mix(f,${glsl('#b0743f')},smoothstep(.55,.75,adr)*.5);
   float s=min(abs(fract(x/1.15)-.5)*-1.15+.575,min(fract(l/6.2),1.-fract(l/6.2))*6.2);f=mix(f,${glsl('#7d4f30')},1.-smoothstep(.02,.055,s));
-  float k=abs(x)-2.75,g=1.-smoothstep(-.02,.03,k);g*=step(${(SISTA.z + 3.4).toFixed(1)},z)*step(z,-243.2);
+  float k=abs(x)-2.75,g=1.-smoothstep(-.02,.03,k);g*=step(${(SISTA.z + 3.4).toFixed(1)},z)*step(z,-339.2);
   vec3 r=mix(${glsl('#35649c')},${glsl('#3d72ae')},smoothstep(.4,.6,n3(vec3(p*.7,6.))));r=mix(r,${glsl('#ffd35c')},(1.-smoothstep(.1,.13,abs(k+.42)))+(1.-smoothstep(.03,.055,abs(k+.72))));
   vec2 u=vec2(x,mod(z,3.4)-1.7);float romb=abs(u.x)*.9+abs(u.y);r=mix(r,${glsl('#7fb0dd')},(1.-smoothstep(.06,.1,abs(romb-.95)))+(1.-smoothstep(.3,.34,romb)));
   f=mix(f,r*(.94+.12*n3(vec3(p*10.,3.))),g);
@@ -136,7 +137,7 @@ export function rummet(vy: Varldsvy, b: Bana, pensel: Pensel) {
   sidovagg(pensel, -1, FONSTER[0][1] - 0.6, FONSTER[1][0] + 0.6, 9.4, dag, false);
   sidovagg(pensel, -1, FONSTER[1][1] - 0.6, FONSTER[2][0] + 0.6, 9.4, dag, false);
   sidovagg(pensel, 1, DORR.z - 0.3, FLAKT.z - 0.5, 9.4, dag, false);
-  fonstren(pensel, 1, -191.5, -231.5);
+  fonstren(pensel, 1, -191.5, -327.5);
   for (const s of [-1, 1] as const) sidovagg(pensel, s, HISS.z - HISS.d, SISTA.z - 0.5, 19, varm, false);
   // Den sista korridoren har tapet: breda ränder, och små tassar och ben i varannan.
   for (const s of [-1, 1]) {
@@ -147,7 +148,7 @@ export function rummet(vy: Varldsvy, b: Bana, pensel: Pensel) {
     vy.bitar.push({ g, z: (z0 + z1) / 2, d: z0 - z1 });
   }
   const utsikt = stad();
-  for (const [s, z0, z1] of [[-1, -13, -233], [1, -190, -233]] as const) {
+  for (const [s, z0, z1] of [[-1, -13, -329], [1, -190, -329]] as const) {
     const g = new THREE.Mesh(new THREE.PlaneGeometry(z0 - z1, 26).rotateY(P / 2), utsikt);
     vy.rot.add(g);
     g.position.set(s * 19, 5, (z0 + z1) / 2);
