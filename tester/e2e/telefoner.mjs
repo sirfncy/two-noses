@@ -102,11 +102,14 @@ async function spelaKapitel(s, nr, hogst = 200) {
       steg([dator, q]);
     };
   });
-  const r = { sist: '', lagst: 999, flest: 0, tungast: 0 }, t0 = Date.now();
+  const r = { sist: '', lagst: 999, flest: 0, tungast: 0, vid: [0, 0] }, t0 = Date.now();
   let n = 0;
-  const rakna = (q) => ((r.flest = Math.max(r.flest, q.calls)), (r.tungast = Math.max(r.tungast, q.triangles)));
+  const rakna = (q) => {
+    if (q.calls > r.flest) (r.flest = q.calls), (r.vid[0] = q.z ?? 0);
+    if (q.triangles > r.tungast) (r.tungast = q.triangles), (r.vid[1] = q.z ?? 0);
+  };
   const klar = await tills(async () => {
-    const q = await s.evaluate(() => ({ m: window.tvaNosar.varld.moment()?.id, klar: window.tvaNosar.varld.klar, ...window.tvaNosar.info() }));
+    const q = await s.evaluate(() => ({ m: window.tvaNosar.varld.moment()?.id, klar: window.tvaNosar.varld.klar, z: Math.round(window.tvaNosar.varld.hundar[1].z), ...window.tvaNosar.info() }));
     if (q.fps) r.lagst = Math.min(r.lagst, q.fps);
     rakna(q);
     if (q.m && q.m !== r.sist) {
@@ -116,7 +119,7 @@ async function spelaKapitel(s, nr, hogst = 200) {
     }
     return q.klar;
   }, hogst * 1000);
-  return Object.assign(r, { klar: klar !== null, rakna, text: () => `${((Date.now() - t0) / 1000).toFixed(0)} s, sist ${r.sist}, lägst ${r.lagst} bilder/s, flest ${r.flest} ritanrop, tyngst ${r.tungast} trianglar` });
+  return Object.assign(r, { klar: klar !== null, rakna, text: () => `${((Date.now() - t0) / 1000).toFixed(0)} s, sist ${r.sist}, lägst ${r.lagst} bilder/s, flest ${r.flest} ritanrop (z ${r.vid[0]}), tyngst ${r.tungast} trianglar (z ${r.vid[1]})` });
 }
 /** Ingen knapp hoppar över en scen (beslutat 23 december 2026). Testet själv går vidare med spelets egen krok. */
 const hoppaOver = (s) => s.evaluate(() => window.tvaNosar.hoppaOver());
