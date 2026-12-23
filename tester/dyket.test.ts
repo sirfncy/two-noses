@@ -34,6 +34,7 @@ async function ritad() {
     q.r.steg(dt, 1920, 1080);
     hundar.forEach((h, i) => (h.rita(q.r.fore[i], q.v.hundar[i], 1, q.r.t, dt, null), simstil(h, HUNDAR[i], q.v.hundar[i], sim.sim[i], q.r.t, dt)));
     q.r.rita(bild, { slang, bubblor: { moln: () => {} }, moln: { runt: () => {} } } as unknown as Hav, dt);
+    if (!q.r.ovan) slang.rita(null, q.r.t, dt);
     scen.updateMatrixWorld(true);
   } };
 }
@@ -87,6 +88,44 @@ test('hundarna, hjälmarna och pumpen skär inte in i varandra på bryggan', asy
       });
       expect(Number.isFinite(v.hundar[i].x)).toBe(true);
     });
+  }
+  expect(Object.fromEntries(fel)).toEqual({});
+}, 60000);
+
+test('slangen går runt hundarna och hjälmarna när de snurrar, aldrig genom dem', async () => {
+  const { r, hundar, slang, steg } = await ritad(), fel = new Map<string, [number, number]>(), stral = new THREE.Raycaster(), fram = new THREE.Vector3(), glas = new THREE.Vector3();
+  /** Kroppen utan hjälmen. */
+  const kroppar = hundar.map(({ f }) => {
+    const alla: THREE.Mesh[] = [];
+    f.g.traverse((o) => {
+      if (!(o instanceof THREE.Mesh) || o.userData.kontur) return;
+      for (let q: THREE.Object3D | null = o; q && q !== f.g; q = q.parent) if (q === f.huvud.children.at(-1)) return;
+      alla.push(o);
+    });
+    return alla;
+  });
+  while (r.t < 6.7) steg(1 / 30);
+  while (!r.slut) {
+    steg(1 / 60);
+    const k = r.ovan ? r['knippe'] : slang['knippe'], { ringar, m, lage } = k as unknown as { ringar: number[]; m: number; lage: Float32Array };
+    for (const ror of [1, 2]) for (const i of [0, 1]) {
+      const bas = ringar.slice(0, ror).reduce((a, b) => a + b, 0), notera = (vad: string, djup: number) => {
+        const namn = `${HUNDAR[ror - 1].namn}s slang i ${HUNDAR[i].namn}s ${vad}`;
+        if (djup > (fel.get(namn)?.[0] ?? 0)) fel.set(namn, [+djup.toFixed(2), +r.t.toFixed(2)]);
+      };
+      const mitt = Array.from({ length: ringar[ror] }, (_, n) => { const p = new THREE.Vector3(); for (let j = 0; j < m; j++) p.add(fram.fromArray(lage, ((bas + n) * m + j) * 3)); return p.divideScalar(m); });
+      const h = r.ovan && r['hjalmar'][i].bar.visible ? r['hjalmar'][i] : slang.hjalmar[i];
+      h.kula.getWorldPosition(glas);
+      const radie = (h.kula.geometry as THREE.SphereGeometry).parameters.radius * HUNDAR[i].figur.skala;
+      mitt.forEach((p, n) => {
+        if (radie - p.distanceTo(glas) > 0.02) notera('hjälm', radie - p.distanceTo(glas));
+        if (!n) return;
+        const fore = mitt[n - 1];
+        stral.far = fram.subVectors(p, fore).length();
+        stral.set(fore, fram.normalize());
+        if (stral.intersectObjects(kroppar[i], false).length) notera('kropp', 1);
+      });
+    }
   }
   expect(Object.fromEntries(fel)).toEqual({});
 }, 60000);

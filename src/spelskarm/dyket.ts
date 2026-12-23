@@ -18,7 +18,7 @@ import { runt } from './inspelat';
 import type { Bilden } from './kapitelvy';
 import { brus, ljud, tonen } from './ljud';
 import { Rok } from './rok';
-import { glas, hjalm, Knippe, rand, type Slangvy } from './slangvy';
+import { delningen, glas, gren, grentjock, hindren, hjalm, ingen, inTill, Knippe, RUND, stamfarg, stamtjock, tvaren, undvik, type Slangvy } from './slangvy';
 import type { Varldsvy } from './varldsvy';
 import type { Framkomst, Resa, Utsikt, Vy } from './vy';
 import { Skolj } from './ytan';
@@ -117,7 +117,7 @@ class Droppar {
 }
 
 /** Slangens ringar längs stammen, och i varje gren till en hjälm. */
-const STAM = 190, GREN = 26;
+const STAM = 190, GREN = 46;
 
 /**
  * Vägen till Korallrevet, efter bokskogen. Det gryr där skogen möter havet, och hundarna springer ut på en gammal brygga. En bubbla kommer upp ur djupet, och i den hörs husses vissling.
@@ -153,6 +153,9 @@ export class Dyket implements Resa, Framkomst, Havsscen {
   private delning = v3(-0.9, DACK + 0.14, 13.6);
   private fart = v3(0, 0, 0);
   private topp = [v3(0, 0, 0), v3(0, 0, 0)];
+  /** Det som varje hjälm snurrar runt just nu. */
+  private axlar = [v3(1, 0, 0), v3(1, 0, 0)];
+  private val = [ingen(), ingen()];
   private blick = [0, 1].map(() => ({ sida: 0, upp: 0, vikt: 0 }));
   private gomda = new Set<THREE.Object3D>();
   private gjort = new Set<string>();
@@ -171,7 +174,7 @@ export class Dyket implements Resa, Framkomst, Havsscen {
     this.sim = this.hav.simning.sim.map((s) => ({ ...s, vill: [...s.vill], vatten: [...s.vatten] }));
     this.vagar = v.hundar.map((_, i) => this.vagen(i));
     this.hjalmar = k.map((q) => { const h = hjalm(q), bar = new THREE.Group(); bar.add(h.g); bar.scale.setScalar(h.skala); return { ...h, bar }; });
-    this.knippe = new Knippe([STAM, GREN, GREN], 8, (ror, i) => (!ror && i > STAM - 8 ? rand(i % 2, 9, false) : rand(i, ror ? GREN : STAM, !!ror)));
+    this.knippe = new Knippe([STAM, GREN, GREN], 12, (ror, i) => (ror ? gren(i, GREN) : stamfarg(i)));
     this.bubblan.renderOrder = 5;
     this.g.add(this.kuliss.g, this.rok.m, this.droppar.m, this.bubblan, this.knippe.g, ...this.hjalmar.map((h) => h.bar), ...this.noter, ...this.ringar.map((r) => r.m));
     this.vy.rot.add(this.g, this.skolj.m);
@@ -380,17 +383,20 @@ export class Dyket implements Resa, Framkomst, Havsscen {
   private hjalmarna(t: number, hundar: readonly Hund[], slang: Slangvy) {
     this.hjalmar.forEach((h, i) => {
       const n = this.nr(i), s = STALL[n], [upp, pa] = n ? [UPP2, PA2] : [UPP1, PA1], f = klam((t - upp) / (pa - upp)), { bar } = h;
+      this.axlar[i].copy(tvaren(hundar[i].f.g.rotation.y));
       bar.visible = t < pa;
       if (!bar.visible) return void bar.updateMatrixWorld(true);
       // Ringen ligger plant på röret, och glaset tittar ut mot havet. Den skallrar lite när luften är på väg.
-      const skaller = t > upp - 0.32 && t < upp ? sin(t * 70) * 0.05 : 0, q0 = new THREE.Quaternion().setFromEuler(new THREE.Euler(-h.lut + skaller, P, skaller, 'YXZ'));
+      const skaller = t > upp - 0.32 && t < upp ? sin(t * 70) * 0.05 : 0, q0 = new THREE.Quaternion().setFromEuler(new THREE.Euler(-h.lut + skaller, P, skaller, 'YXZ')), runt = v3(0.86, 0, 0.5).normalize();
       const fot = h.hals.clone().multiplyScalar(h.skala).applyQuaternion(q0), vila = v3(s.x, DACK + s.h + 0.03 + Math.abs(skaller) * 0.6, s.z).sub(fot);
       bar.quaternion.copy(q0);
       bar.position.copy(vila);
-      if (f > 0) {
+      if (!f) this.axlar[i].copy(runt).applyQuaternion(q0);
+      else {
         const huvud = hundar[i].f.huvud, slutP = huvud.getWorldPosition(v3(0, 0, 0)), slutQ = huvud.getWorldQuaternion(new THREE.Quaternion()), m = h.mitt.clone().multiplyScalar(h.skala), a = vila.clone().add(m.clone().applyQuaternion(q0)), b = slutP.clone().add(m.clone().applyQuaternion(slutQ));
-        const q = q0.clone().slerp(slutQ, mjuk(f, 0.1, 0.9)), axel = new THREE.Quaternion().setFromAxisAngle(v3(0.86, 0, 0.5), 2 * P * (n ? 2 : 1) * (1 - (1 - f) ** 1.5));
-        q.multiply(axel);
+        const q = q0.clone().slerp(slutQ, mjuk(f, 0.1, 0.9));
+        this.axlar[i].lerp(runt.clone().applyQuaternion(q), 1 - mjuk(f, 0.75, 1)).normalize();
+        q.multiply(new THREE.Quaternion().setFromAxisAngle(runt, 2 * P * (n ? 2 : 1) * (1 - (1 - f) ** 1.5)));
         const c = a.lerp(b, f);
         c.y += 4 * (n ? 1.7 : 1.95) * f * (1 - f);
         bar.quaternion.copy(q);
@@ -424,14 +430,21 @@ export class Dyket implements Resa, Framkomst, Havsscen {
     kurva.arcLengthDivisions = 260;
     // En bula av luft går genom slangen när någon hoppar på pumpen.
     const bula = (i: number, langd: number, fran: number, till: number) => [[PUMP1, UPP1, 0], [PUMP2, UPP2, 1]].reduce((s, [q, u]) => { const f = (t - q) / (u - q), hit = f >= fran - 0.1 && f <= till + 0.1 ? ((f - fran) / (till - fran)) * langd : -99; return Math.max(s, 0.1 * Math.exp(-(((i - hit) / 3.2) ** 2))); }, 0);
-    this.knippe.satt(0, kurva.getSpacedPoints(STAM - 1), (i) => (i > STAM - 7 ? [0.11, 0.15, 0.19, 0.19, 0.15, 0.03][i - STAM + 6] : 0.07 + (i % 2 ? 0.013 : 0) + bula(i, STAM, 0, 0.72)));
+    const hela = kurva.getLength(), vid = (d: number) => kurva.getPointAt(klam(1 - d / hela)), stam = Array.from({ length: STAM }, (_, i) => (i < 9 ? v3(0, 0, 0) : vid(0.4 + ((i - 9) / (STAM - 10)) * (hela - 0.4))));
+    delningen(stam, vid);
+    this.knippe.satt(0, stam, (i) => stamtjock(i, 0.07, 0.013) + (i < 9 ? 0 : bula(STAM - 1 - i, STAM, 0, 0.72)), RUND);
+    const satt = this.hjalmar.map((h, i) => (h.bar.visible ? h : slang.hjalmar[i])), hinder = hundar.flatMap((h, i) => hindren(h, this.k[i], satt[i]));
     this.topp.forEach((till, i) => {
-      const h = this.hjalmar[i].bar.visible ? this.hjalmar[i] : slang.hjalmar[i], mitt = h.g.localToWorld(h.mitt.clone().add(v3(...this.k[i].figur.nacke))), nacke = till.clone().sub(mitt).normalize(), d = D.distanceTo(till), slak = Math.max(0, (this.nr(i) ? 3.3 : 3) - d) * 0.5;
-      const hall = (p: V3) => ((p.y = Math.max(p.y, p.z > BRYGGA.z0 ? DACK + 0.08 : -99)), p), sidan = Math.sign(till.x - D.x) || 1;
-      const p = [D.clone(), hall(D.clone().lerp(till, 0.3).add(v3(sidan * slak * 0.6, -slak * 0.7, slak * 0.35))), hall(D.clone().lerp(till, 0.62).add(v3(sidan * slak * 0.75, -slak * 0.35, slak * 0.6))), till.clone().addScaledVector(nacke, 0.24), till];
+      const slak = Math.max(0, (this.nr(i) ? 3.3 : 3) - D.distanceTo(till)) * 0.5, hall = (p: V3) => ((p.y = Math.max(p.y, p.z > BRYGGA.z0 ? DACK + 0.08 : -99)), p), sidan = Math.sign(till.x - D.x) || 1;
+      const p = [D.clone(), hall(D.clone().lerp(till, 0.3).add(v3(sidan * slak * 0.25, -slak * 0.7, slak * 0.35))), hall(D.clone().lerp(till, 0.62).add(v3(sidan * slak * 0.2, -slak * 0.35, slak * 0.6)))];
+      // Slangen lägger sig på sidan strax innan hjälmen skjuter iväg, och när hunden slår en kullerbytta.
+      const [upp, pa] = this.nr(i) ? [UPP2, PA2] : [UPP1, PA1];
+      inTill(satt[i], p, this.axlar[i], this.val[i], dt, (t > upp - 0.35 && t < pa) || this.v.hundar[i].snurr ? 1 : 0);
       const c = new THREE.CatmullRomCurve3(p, false, 'centripetal'), n = this.nr(i);
       c.arcLengthDivisions = 60;
-      this.knippe.satt(i + 1, c.getSpacedPoints(GREN - 1), (k) => (k < 3 ? 0.12 - k * 0.012 : k > GREN - 4 ? 0.075 : 0.05 + (k % 2 ? 0.01 : 0) + ((n ? t > PUMP2 : t < PUMP2) ? bula(k, GREN, 0.72, 1) * 0.8 : 0)));
+      const rad = c.getSpacedPoints(GREN - 1);
+      undvik(rad, hinder);
+      this.knippe.satt(i + 1, rad, (k) => grentjock(k, GREN) * 0.9 + ((n ? t > PUMP2 : t < PUMP2) ? bula(k, GREN, 0.72, 1) * 0.8 : 0));
     });
   }
 

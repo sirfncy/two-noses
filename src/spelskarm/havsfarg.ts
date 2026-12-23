@@ -49,19 +49,29 @@ return min(1.,max(max(k*skymmer,s),${linje ? 'smoothstep(0.,.15,h)' : 'h'}));}
 const KVAR = `float kvar(float k){if(k<.004)return 1.;vec2 c=mod(floor(gl_FragCoord.xy),2.);float b=(2.*abs(c.x-c.y)+c.y+.5)/4.;
 return prov>1.?clamp(1.-k+(b-.5)/prov*min(1.,6.*min(k,1.-k)),0.,1.):step(b,1.-k);}
 `;
-const HEL = '#define HEL\nuniform float hel;\n', FRAM = '#define FRAM\n';
+const HEL = '#define HEL\nuniform float hel;\n', FRAM = '#define FRAM\n', EN = '#define EN\n';
+/** Hur mycket som är borta vid en punkt på saken, räknat i hörnen i stället för i varje bildpunkt. */
+const borta = (linje: boolean) => `uniform vec2 bilden;
+${bort(linje)}float borta(vec3 b){vec4 p=vec4(b,1.);
+#ifdef USE_INSTANCING
+p=instanceMatrix*p;
+#endif
+vec4 m=modelViewMatrix*p,c=projectionMatrix*m;return bort(-m.z,(modelMatrix*p).xyz,(c.xy/max(c.w,.01)*.5+.5)*bilden);}
+`;
 /** Kortet blandar proven av sig självt. Bildens egen genomskinlighet rörs aldrig, för då skulle sidan bakom lysa igenom. */
 const BLANDAS = { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } as const;
 const uniformer = { ruta: fonster.ruta, djup: fonster.djup, mitt: fonster.mitt, fot: fonster.fot, under: fonster.under, nara: fonster.nara, kammen: fonster.kammen, prov: fonster.prov };
 /** Allt målat under vattnet: som vanligt, men med ljusnätet ovanpå, och det bleknar bort i stället för att skymma hundarna. `sort` är det som skiljer sorterna åt i skuggaren. */
-export const havsmaterial = (namn: string, extra: string, huvud = '', egna: Record<string, { value: unknown }> = {}, sort = '') => Object.assign(malatMaterial(namn, `diffuseColor.a=kvar(bort(-vHav.z,vVarld,gl_FragCoord.xy));if(diffuseColor.a<.01)discard;${extra}`, {
-  huvud: `${sort}uniform float under;varying vec3 vHav,vVarld;\n${bort(false)}${KVAR}${LJUSNAT}${huvud}\n`, uniformer: { ...uniformer, ...egna },
-  horn: [`varying vec3 vHav,vVarld;\n${sort === FRAM ? 'attribute vec2 fram;varying vec2 vF;\n' : ''}`, `vec4 hv=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nhv=instanceMatrix*hv;\n#endif\nvHav=(modelViewMatrix*hv).xyz;vVarld=(modelMatrix*hv).xyz;${sort === FRAM ? 'vF=fram;' : ''}`],
+export const havsmaterial = (namn: string, extra: string, huvud = '', egna: Record<string, { value: unknown }> = {}, sort = '') => Object.assign(malatMaterial(namn, `diffuseColor.a=kvar(${sort === EN ? 'vBort' : 'bort(-vHav.z,vVarld,gl_FragCoord.xy)'});if(diffuseColor.a<.01)discard;${extra}`, {
+  huvud: `${sort}uniform float under;varying vec3 vHav,vVarld;${sort === EN ? 'varying float vBort;' : ''}\n${bort(false)}${KVAR}${LJUSNAT}${huvud}\n`, uniformer: { ...uniformer, bilden: fonster.bilden, ...egna },
+  horn: [`varying vec3 vHav,vVarld;\n${sort === FRAM ? 'attribute vec2 fram;varying vec2 vF;\n' : sort === EN ? `varying float vBort;${borta(false)}` : ''}`, `vec4 hv=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nhv=instanceMatrix*hv;\n#endif\nvHav=(modelViewMatrix*hv).xyz;vVarld=(modelMatrix*hv).xyz;${sort === FRAM ? 'vF=fram;' : sort === EN ? 'vBort=borta(vec3(0.));' : ''}`],
 }), BLANDAS);
 const LJUS = 'diffuseColor.rgb*=mix(1.,.94+.42*nat(vQ),under);';
 export const havsfarg = havsmaterial('hav', LJUS);
 /** Reven och korallerna i `Havspensel`: varje del bleknar i ett stycke. */
 const revfarg = havsmaterial('rev', LJUS, '', {}, FRAM);
+/** Fiskarna: var och en bleknar hel, efter var den är. */
+const fiskfarg = havsmaterial('fisk', LJUS, '', {}, EN);
 /** En sak som kan blekna i ett stycke. hel är hur mycket av den som är borta. */
 export const blekfarg = (namn: string, hel: { value: number }) => havsmaterial(namn, LJUS, '', { hel }, HEL);
 /** Så här långt innan diset tar allt är linjerna borta. Då behöver de inte ritas där. */
@@ -72,21 +82,17 @@ const linjer = new Map<string, THREE.ShaderMaterial>();
  * Därför bleknar den efter var framsidan är. Reven vet det själva, och för allt annat räknas det ut ur hur mycket ytan buktar (f är hur tjock saken är).
  * Medan den bleknar smalnar den också av, så att den aldrig blir en grå gloria.
  */
-export function havskontur(bredd: number, farg = BLACK, hel?: { value: number }, rev = false) {
-  const nyckel = bredd + farg + (hel ? 'hel' : '') + (rev ? 'rev' : '');
+export function havskontur(bredd: number, farg = BLACK, hel?: { value: number }, sorten: 'rev' | 'fisk' | '' = '') {
+  const nyckel = bredd + farg + (hel ? 'hel' : '') + sorten, rev = sorten === 'rev', fisk = sorten === 'fisk';
   let m = linjer.get(nyckel);
   if (!m) {
-    const k = kontur(bredd, farg), sort = hel ? HEL : rev ? FRAM : '', delat = 'varying vec3 vW,vN,vV;';
+    const k = kontur(bredd, farg), sort = hel ? HEL : rev ? FRAM : '', delat = `varying vec3 vW,vN,vV;${fisk ? 'varying float vBort;' : ''}`;
     m = new THREE.ShaderMaterial({
       side: k.side, shadowSide: k.shadowSide, uniforms: { ...k.uniforms, ...uniformer, linje: fonster.linje, bilden: fonster.bilden, ...(hel ? { hel } : {}) },
-      vertexShader: sort + k.vertexShader.replace('void main(){', `uniform float linje;uniform vec2 bilden;${rev ? 'attribute vec2 fram;' : ''}${delat}\n${bort(true)}float tunn(vec3 b){vec4 p=vec4(b,1.);
-#ifdef USE_INSTANCING
-p=instanceMatrix*p;
-#endif
-vec4 m=modelViewMatrix*p,c=projectionMatrix*m;return 1.-smoothstep(.1,.95,bort(-m.z,(modelMatrix*p).xyz,(c.xy/max(c.w,.01)*.5+.5)*bilden));}
-void main(){${rev ? 'vF=fram;' : ''}vec3 nn=kontur;\n#ifdef USE_INSTANCING\nnn=mat3(instanceMatrix)*nn;\n#endif\nvN=mat3(modelViewMatrix)*nn;`).replace('position+kontur*', 'position+kontur*tunn(position)*').replace('vD=-mv.z;', 'vD=-mv.z;vV=mv.xyz;vW=(modelMatrix*p).xyz;'),
-      fragmentShader: sort + k.fragmentShader.replace('void main(){', `uniform float linje;${delat}\n${bort(true)}${KVAR}void main(){${rev ? 'float f=0.;'
-        : 'vec3 n=normalize(vN+1e-5);float f=linje*clamp(2.6*length(fwidth(vV))/max(length(fwidth(n)),1e-4)*dot(n,normalize(vV)),0.,6.);'}float a=kvar(bort(vD-f,mix(vW,cameraPosition,clamp(f/vD,0.,1.)),gl_FragCoord.xy));if(a<.01)discard;`)
+      vertexShader: sort + k.vertexShader.replace('void main(){', `uniform float linje;${rev ? 'attribute vec2 fram;' : ''}${delat}\n${borta(true)}void main(){${rev ? 'vF=fram;' : ''}${fisk ? 'vBort=borta(vec3(0.));' : ''}vec3 nn=kontur;\n#ifdef USE_INSTANCING\nnn=mat3(instanceMatrix)*nn;\n#endif\nvN=mat3(modelViewMatrix)*nn;`)
+        .replace('position+kontur*', `position+kontur*(1.-smoothstep(.1,.95,${fisk ? 'vBort' : 'borta(position)'}))*`).replace('vD=-mv.z;', 'vD=-mv.z;vV=mv.xyz;vW=(modelMatrix*p).xyz;'),
+      fragmentShader: sort + k.fragmentShader.replace('void main(){', `uniform float linje;${delat}\n${bort(true)}${KVAR}void main(){${rev || fisk ? 'float f=0.;'
+        : 'vec3 n=normalize(vN+1e-5);float f=linje*clamp(2.6*length(fwidth(vV))/max(length(fwidth(n)),1e-4)*dot(n,normalize(vV)),0.,6.);'}float a=kvar(${fisk ? 'vBort' : 'bort(vD-f,mix(vW,cameraPosition,clamp(f/vD,0.,1.)),gl_FragCoord.xy)'});if(a<.01)discard;`)
         .replace('smoothstep(dn,dl,vD)', `smoothstep(dn,dl-${LINJESLUT}.,vD)`).replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\ngl_FragColor.a=a;'),
       ...BLANDAS,
     });
@@ -116,17 +122,18 @@ export function samman(g: G[]) {
   }));
 }
 
-/** Många likadana saker som rör sig var för sig, i två ritanrop. Sätt deras lägen i `m` och ropa sedan på `klar`. */
+/** Många likadana saker som rör sig var för sig, i två ritanrop. Sätt deras lägen i `m` och ropa sedan på `klar`. Med `fisk` bleknar var och en hel. */
 export class Flock {
   readonly g = new THREE.Group();
   readonly m: THREE.InstancedMesh;
-  constructor(form: G, readonly antal: number, kant = 0.04, farger?: readonly string[], farg: THREE.Material = havsfarg) {
+  constructor(form: G, readonly antal: number, kant = 0.04, farger?: readonly string[], farg: THREE.Material = havsfarg, fisk = false) {
+    if (fisk) farg = fiskfarg;
     this.m = new THREE.InstancedMesh(form, farg, antal);
     this.m.castShadow = true;
     this.m.frustumCulled = false;
     this.g.add(this.m);
     if (kant) {
-      const k = new THREE.InstancedMesh(konturform(form), havskontur(kant), antal);
+      const k = new THREE.InstancedMesh(konturform(form), havskontur(kant, undefined, undefined, fisk ? 'fisk' : ''), antal);
       k.instanceMatrix = this.m.instanceMatrix;
       k.frustumCulled = false;
       k.userData.kontur = true;
@@ -165,7 +172,7 @@ export class Havspensel {
   klar(vy: Varldsvy) {
     for (const [vart, kant] of [[this.stora, 0.05], [this.sma, 0]] as const) vart.forEach((delar, n) => {
       const r = remsa(delar, (n + 1) * BIT, kant, kant ? revfarg : havsfarg);
-      if (kant) (r.g.children[1] as THREE.Mesh).material = havskontur(kant, undefined, undefined, true);
+      if (kant) (r.g.children[1] as THREE.Mesh).material = havskontur(kant, undefined, undefined, 'rev');
       vy.rot.add(r.g);
       // Banornas konturer slutar sex meter före diset.
       vy.bitar.push({ ...r, klipp: (fran, till, kontur, skugga, syns) => r.klipp(fran, till, kontur + LINJESLUT - 6, skugga, syns), z: (n + 0.5) * BIT, d: BIT });
