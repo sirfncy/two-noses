@@ -41,6 +41,27 @@ export const INST = {
   /** Jättesnigeln: sekunder för att krypa in i skalet, hur länge den stannar där när ingen är nära, och för att titta ut igen. Så nära skalet räknas som nära, och så lång tid tar det för skalet att sjunka ner. */
   snigel: { in: 0.8, inne: 6, ut: 1.5, nara: 1.4, sjunker: 1.15 },
   vaxtTid: 2.5, // s vatten per morot
+  /** Lysande bokskogen, kapitel 3. Sekunder, meter och meter per sekund. */
+  skog: {
+    vaken: 4, // s som svamparna är vakna efter ett skall
+    ljusfart: 30, // m/s som ljuset rinner i trådarna från klocksvampen
+    res: 0.28, // s för en svamp att resa sig
+    sjunk: 0.5, // s för den att sjunka hela vägen
+    steg: [[1.2, 0.86], [0.6, 0.7]], // s kvar, och hur högt den står då: den sjunker i tre steg
+    ljus: 5, // m runt hunden med svampar i pälsen, där stigen är vaken
+    ljusKvar: 1.3, // s som den är vaken efter att ljuset har gått vidare
+    /** Bärnstensstammarna: farten uppför, hoppet upp och ner, och så länge hunden drar i kådproppen. */
+    klattra: { fart: 3, hopp: 0.42, glid: 8, drar: 0.75, tryck: 0.4 },
+    /** Kådan: så länge den rinner nerför stammen, hur fort den når över och hur snart den bär. */
+    kada: { ner: 1, fart: 4.6, stelnar: 0.6 },
+    fall: 4.5, // s som vattenfallet lyser efter ett skall
+    /** Eldflugorna: så nära märker de en hund som rör sig, så fort följer de, så snart tröttnar de på en som står still och så länge väntar de i en lykta. */
+    svarm: { nara: 4.2, fart: 6.4, hem: 2.4, trottnar: 2.5, vila: 0.9, lykta: 4, dras: 3.4 },
+    port: 1.8, // s för en port att öppna sig, och för ormbunken att rulla ut sig
+    paraply: 2, // så många gånger måste båda studsa ihop
+    /** Ugglan: hur stor del av farten hundarna smyger i, så länge båda får röra sig innan hon tittar upp, och så länge hon tittar. */
+    uggla: { smyger: 0.44, ror: 0.8, retad: 0.6, lugnar: 0.9, tittar: 2.8, backar: 3.2, vaknar: 5, gunga: 1.3 },
+  },
   /** Kapitel 6, Norrskensfjället. */
   fjall: {
     /** Repet. tyngd är hur snabbt den som hänger svingar, driv hur mycket spaken ger och hjalp hur mycket ankarets spak ger. ut är farten ut över kanten. hiss är hur snabbt motvikten drar upp vännen, och efter dra sekunder rycks den som står nedanför upp. */

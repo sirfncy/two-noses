@@ -17,6 +17,15 @@ const BILDER = {
       [[-0.24, 3.03, 1.42], [0, 2.86, -1.42]].forEach(([x, y, z], i) => Object.assign(v.hundar[i], { x: q.x + x * c + z * s, y, z: q.z - x * s + z * c, vinkel: 0.35, ombord: 'traktorn' }));
     },
   },
+  // På stigen av svampar över mossen, när alla är tända.
+  bokskogen: {
+    skal: 0, losta: ['lianen', 'stigen'], hundar: [[2.35, 0.08, -44, -0.42], [-0.45, 0.08, -44.6, 0.4]], kam: [1.7, 1.95, -38.3], mot: [1.35, 0.92, -45], fov: 34,
+    gor: (v) => {
+      v.egna.stigar[1].hattar.forEach((h) => Object.assign(h, { kvar: 4, niva: 0.66, y: 0.08 }));
+      // Utan ringarna under hundarna och skenet från den stora.
+      v.under = () => -9;
+    },
+  },
   // På bron av norrsken, med hela himlen bakom sig.
   norrskensfjallet: { skal: 2, losta: ['snobron', 'slungan', 'proppen', 'stoppet', 'kroken', 'stora', 'lilla', 'bage1'], hundar: [[-0.68, 17.02, -170, 0.32], [0.62, 17.06, -170.7, -0.12]], kam: [0.15, 17.5, -165], mot: [0.1, 18.15, -172], fov: 34 },
 };

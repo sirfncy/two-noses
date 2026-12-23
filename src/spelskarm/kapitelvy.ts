@@ -1,9 +1,10 @@
 import type * as THREE from 'three';
 import type { Bana, Block } from '../regler/bana';
 import type { Handelse, Varld } from '../regler/varld';
-import type { Underlag } from './underlag';
-import { fjallvy } from './fjallvy';
 import type { Hund } from './hund';
+import { fjallvy } from './fjallvy';
+import { skogsvyn } from './skogsvy';
+import type { Underlag } from './underlag';
 import type { Pensel, Varldsvy } from './varldsvy';
 import type { Vy } from './vy';
 
@@ -19,6 +20,8 @@ export interface Kapitelvy {
   underlag?(v: Varld, i: number): Underlag | null;
   /** Något hände i reglerna: ljud, moln och stötar. Gäller både kapitlets egna händelser och de vanliga. */
   handelse?(vy: Vy, h: Handelse, liten: boolean): void;
+  /** Egna moln när något händer, där marken har en annan färg: färg, antal och fart. Det som saknas blir som vanligt. */
+  moln?: Partial<Record<string, [string, number, number]>>;
   /** Saken som hundarna hittar sist i kapitlet, och åt vilket håll den är vänd. Den står med mitten i origo, på marken. */
   sak?(): { form: THREE.Object3D; vrid: number };
   /** Vart bilden tittar och hur långt bort, när kapitlet vill något annat än att följa hundarna. Det som saknas blir som vanligt. */
@@ -29,5 +32,6 @@ export interface Kapitelvy {
   egenLuft?: boolean;
 }
 export const KAPITELVYER: Partial<Record<Bana['miljo'], Kapitelvy>> = {
+  skog: skogsvyn,
   fjall: fjallvy,
 };
