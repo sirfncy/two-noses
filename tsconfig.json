@@ -6,5 +6,5 @@
     "noUncheckedIndexedAccess": false, "skipLibCheck": true, "noEmit": true,
     "isolatedModules": true, "verbatimModuleSyntax": true
   },
-  "include": ["src", "tester/**/*.ts", "vite.config.ts"]
+  "include": ["src", "tester/**/*.ts", "slumptester", "vite.config.ts"]
 }

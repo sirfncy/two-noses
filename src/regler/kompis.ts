@@ -40,7 +40,7 @@ export class Kompis {
   private ankare = { x: 0, z: 0 };
   private trampat = 0;
   /** Vill framåt men kommer ingen vart, till exempel för att vattnet eller en häck är i vägen. Ingen spelare ska behöva vänta på den. */
-  private fastnat(v: Varld, i: 0 | 1, s: Styrning): boolean {
+  protected fastnat(v: Varld, i: 0 | 1, s: Styrning): boolean {
     const jag = v.hundar[i], van = v.hundar[i ? 0 : 1];
     if (jag.ombord || jag.bubbla || jag.fast || jag.knuffar || jag.dricker || Math.hypot(jag.x - this.ankare.x, jag.z - this.ankare.z) > K.fastnatInom) {
       this.ankare = { x: jag.x, z: jag.z };
