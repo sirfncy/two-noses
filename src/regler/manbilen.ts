@@ -410,11 +410,12 @@ export class Manbilen {
     this.ljus = t < I.fonster[0] * k ? 4 : t < 0.55 ? 3 : t < 0.95 ? 2 : t < 1.4 ? 1 : 0;
     if (this.ljus > forr) this.r.bygg.hand('rymd:billjus', this.x, this.y + 1, q.lapp(this.x), undefined, this.ljus);
   }
-  /** En virvel av stoft bär upp bilen ur den djupa kratern och ställer den en bit före rampen. */
+  /** En virvel av stoft bär upp bilen ur den djupa kratern, högt över rampen, och ställer den en bit före den. */
   private upp() {
     const q = this.virvel!, { ramp, dal } = this.d, forr = this.y;
     q.t += DT;
-    const f = mjuk(q.t / I.virvel), [x, y, z] = skutt(q.fran, [0, this.mark(0, ramp.z + I.om) ?? dal.golv, ramp.z + I.om], f, 7 * (1 - f * 0.4));
+    const f = q.t / I.virvel, till = ramp.z + I.om, golv = this.mark(0, till) ?? dal.golv, over = dal.golv + ramp.hojd + 2.2, s = mjuk((f - 0.18) / 0.82), [x0, y0, z0] = q.fran;
+    const x = x0 * (1 - s), z = z0 + (till - z0) * s, y = f < 0.45 ? y0 + (over - y0) * mjuk(f / 0.45) : over + (golv - over) * mjuk((f - 0.45) / 0.55);
     Object.assign(this, { x, y, z, vx: 0, vlut: 0, lut: this.lut * 0.95, nick: this.nick * 0.95, vinkel: this.vinkel * 0.95, luft: true });
     this.vy = (y - forr) / DT;
     if (q.t < I.virvel) return;

@@ -25,6 +25,7 @@ import { bilsurr, flykten, manstass, rymdljud, snark } from './rymdljud';
 import { stjarnan } from './stjarnvy';
 import { Avtryck, Stoft } from './stoft';
 import { skallringarna, stenarna, stjarnbarnen, svansarna } from './svavvy';
+import { virvlarna } from './virveln';
 import type { Pensel, Varldsvy } from './varldsvy';
 
 /** Kapitel 7 i bild: marken, himlen och allt som svävar. Varje pussel ritas i en egen fil, och den här håller ihop dem. */
@@ -104,6 +105,7 @@ function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
   dalen(m, bitar);
   manbilen(m);
   locket(m);
+  virvlarna(m);
   bron(m);
   tefatet(m);
   ljusstenarna(m);
@@ -156,6 +158,9 @@ function utsikten(v: Varld): [vad: string, lage: Lage] {
   const { bilen: c } = r, D = c.d.dal, nar = v.hundar.some((h) => h.ombord === c.d.id) || max(hypot(a.x - c.x, a.z - c.z), hypot(b.x - c.x, b.z - c.z)) < 11;
   if (c.lage === 'vantar' && l.lage === 'klar' && nar) return ['vid bilen', { x: c.x + mx * 0.3, y: 0, z: c.z + 1.6, bort: 1.4, hojd: 0.4, titt: 2 }];
   if (c.lage === 'kor') {
+    // Faller den ner i den djupa kratern tittar kameran efter den, och följer med när virveln bär upp den.
+    const nere = (D.golv - c.y) / 5;
+    if (c.virvel || (!c.bage && c.mark(c.x, c.z) === null)) return ['bilen nere', { x: c.x * 0.8, y: c.y * 0.85, z: c.z + 0.6, bort: 4.4, hojd: mellan(0.5, 0.85, klam(nere)), titt: mellan(1.8, 0.7, klam(nere)) }];
     // Kameran släpar efter i farten, så den siktar en bit framför.
     const golv = max(D.golv, c.mark(c.x, c.z) ?? D.golv), stort = c.bage?.stor ? sin(klam(c.bage.f * 1.15) * Math.PI) : 0, regn = mjuk((222 - c.z) / 26) * mjuk((c.z - D.bak) / 20);
     return ['bilen', { x: c.x * 0.8, y: golv + (c.y - golv) * mellan(0.42, 0.74, stort), z: c.z - c.u * 0.25 + 0.4 - 2.6 * stort, bort: 2.4 + 4.6 * stort, hojd: mellan(0.47, 0.4, max(regn * 0.6, stort)), titt: 2.5 + 0.7 * regn - 0.6 * stort }];

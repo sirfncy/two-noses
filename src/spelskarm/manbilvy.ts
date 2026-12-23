@@ -11,6 +11,7 @@ import { Ring, VEMFARG } from './ringar';
 import { Jamn, klam, mellan, mjuk, mot, SKALLJUS, tick, VITT, type Man } from './rymdform';
 import { Slang } from './slang';
 import { Handlingsknapp } from './symbol';
+import { Virvel } from './virveln';
 
 /**
  * Månbilen i bild. Hjulen följer marken var för sig på sina armar, allt ovanpå gungar på fjädrarna, och hundarna lyfter ur sätena när den faller.
@@ -68,10 +69,11 @@ export function manbilen(m: Man) {
   vy.grepp.set(d.id, () => { const p = kropp.localToWorld(V(BIL.stolpe[0], 1.56, BIL.stolpe[1])); return { p: [p.x, p.y, p.z], r: 0.09, ut: 0.4 }; });
 
   const o = new THREE.Object3D(), hjul = [0, 1, 2, 3].map(() => ({ y: 0, varv: 0 })), nav = [0, 1, 2, 3].map(() => V()), p = V(), q = V(), slack = new THREE.Color('#9a93a6'), varm = new THREE.Color('#fff0c2');
-  const forrSpar = new THREE.Vector2(b.x, b.z);
+  const forrSpar = new THREE.Vector2(b.x, b.z), virveln = new Virvel(m);
+  vy.rot.add(virveln.g);
   let sjunk = 0, vsjunk = 0, svav = [0, 0], tand = b.lage === 'gomd' ? 0 : 1, lyser = 0, snurr = 0, forrSmall = 9, forrX = b.x, sistaSpar = b.z, styrs = 0, spolad = 9;
 
-  m.efter.push(({ hundar }, t, dt) => {
+  m.efter.push(({ hundar, kam }, t, dt) => {
     const h = r.v.hundar, langt = min(...h.map((k) => abs(k.z - b.z))), vaknar = r.landaren.lage === 'vaknar', { lage } = b;
     const syns = (lage !== 'gomd' || vaknar) && langt < 95;
     g.visible = lock.g.visible = syns;
@@ -200,6 +202,9 @@ export function manbilen(m: Man) {
     if (lyser > 0.05) { p.set(0, 0.7, 2.4).applyMatrix4(kropp.matrixWorld); m.lampa.vid([p.x, p.y, p.z], lyser * 0.7); }
     else if (kor) { p.set(0, 1.4, -5.5).applyMatrix4(g.matrixWorld); m.lampa.vid([p.x, p.y, p.z], 0.26); }
 
+    // Ur den djupa kratern bärs den av en virvel av stjärnstoft.
+    virveln.rita(t, dt, !!b.virvel && b.virvel.t < I.virvel * 0.93, [x, y + 0.2, z], 2.5, 4.4, kam.position);
+
     // Dammet yr bakom hjulen, och de lämnar spår i stoftet.
     const paMark = !iLuften && lage !== 'klar' && b.y < 0.5;
     if ((kor || lage === 'ut') && paMark) {
@@ -229,18 +234,18 @@ export function manbilen(m: Man) {
     function tecken(framme: boolean) {
       const vantar = framme && !vy.film && lage === 'vantar', K = h[r.kada], E = h[r.echo];
       upp.forEach((w, n) => { const i = n ? r.kada : r.echo, vill = vantar && !b.pa[i] && !b.sprang[i] && h[i].z < d.pa[i][1] + 11; w.rita(t, dt, vill ? d.pa[i] : null, hypot(h[i].x - d.pa[i][0], h[i].z - d.pa[i][1]) < 1.6); });
-      const kr = b.kanten, brant = kor && !iLuften && b.lutning(b.x, b.z - 0.6) < -0.05, ramp = kor && b.rampen > 0 && b.z < d.ramp.z + 5 && b.z > d.ramp.z - d.ramp.langd, vill = brant || ramp || (kor && !iLuften && !!kr && b.tillKanten(kr) < 0.95 && b.tillKanten(kr) > 0);
+      const fri = !b.virvel, kr = b.kanten, brant = kor && !iLuften && b.lutning(b.x, b.z - 0.6) < -0.05, ramp = kor && b.rampen > 0 && b.z < d.ramp.z + 5 && b.z > d.ramp.z - d.ramp.langd, vill = brant || ramp || (kor && !iLuften && !!kr && b.tillKanten(kr) < 0.95 && b.tillKanten(kr) > 0);
       hall.g.position.set(vikt * I.vikt, ply + 0.02, BIL.plattan[1]);
-      hall.rita(t, dt, { visa: vill, nara: true, haller: K.hallerFormaga });
+      hall.rita(t, dt, { visa: vill && fri, nara: true, haller: K.hallerFormaga });
       // Knappen över den som ska göra något just nu. Echos kommer när lamporna närmar sig mitten.
       knappar[0].g.position.set(E.x, E.y + 1.75, E.z);
-      knappar[0].rita(t, dt, kor && b.ljus >= 3 && !b.bage, b.ljus === 4);
+      knappar[0].rita(t, dt, kor && fri && b.ljus >= 3 && !b.bage, b.ljus === 4);
       knappar[1].g.position.set(K.x, K.y + 2.25, K.z);
-      knappar[1].rita(t, dt, (ramp || (brant && b.z > 318)) && !K.hallerFormaga);
+      knappar[1].rita(t, dt, fri && (ramp || (brant && b.z > 318)) && !K.hallerFormaga);
       // Pilen: åt det här hållet ska Kåda luta sig för att räta upp bilen.
       const S = Math.sign(lut) || 1;
       pil.g.position.set(x - S * 2.9, y + 1.9, z);
-      pil.rita(t, dt, kor && iLuften && abs(lut) > 0.24 && (!b.bage || b.bage.f > 0.12), S > 0 ? PI / 2 : -PI / 2);
+      pil.rita(t, dt, kor && fri && iLuften && abs(lut) > 0.24 && (!b.bage || b.bage.f > 0.12), S > 0 ? PI / 2 : -PI / 2);
     }
   });
 }
