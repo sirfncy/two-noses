@@ -18,7 +18,7 @@ import { lamporna } from './kontor/lampvy';
 import { pappret } from './kontor/pappersvy';
 import { rummet } from './kontor/rum';
 import { Slutet } from './kontor/slutet';
-import { kameran, ljuset } from './kontor/stamning';
+import { kameran, ljuset, sikten } from './kontor/stamning';
 import { titta } from './kontor/snitt';
 import { trappan } from './kontor/trappvy';
 
@@ -45,6 +45,7 @@ export const kontorvy: Kapitelvy = {
   underlag: () => (film.nu instanceof Slutet ? 'tra' : null),
   musik: musiken,
   kamera: kameran,
+  sikt: sikten,
   slut: (vy) => slutet!.borja(vy),
   rita(vy, bild, t, dt) {
     ljuset(vy, bild, dt);

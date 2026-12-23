@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import { fabrik } from '../regler/fabriken';
 import type { HundLage, Varld } from '../regler/varld';
-import { boll, cyl, farga, ihop, pa, ring, sak, slump, svarv } from './former';
+import { boll, cyl, farga, ihop, pa, ring, sak, slapp, slump, svarv } from './former';
 import { kexmur, kittel, silo } from './fabrikshall';
 import { INTAG, intaget, lampljus, luckport, Remsor } from './fabriksintag';
 import { fonster, gele, kragror, P, polkaror, Skara, TON, type G } from './fabriksform';
@@ -100,7 +100,7 @@ export class Fabriksankomst implements Framkomst {
     this.v.hundar.forEach((h, i) => Object.assign(h, this.start[i]));
     fabrik(this.v).kladd.forEach((k, i) => Object.assign(k, this.kladd[i]));
     this.kulisser.removeFromParent();
-    this.kulisser.traverse((o) => o instanceof THREE.Mesh && o.geometry.dispose());
+    slapp(this.kulisser);
     this.vy.film = false;
   }
 

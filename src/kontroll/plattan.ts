@@ -9,7 +9,7 @@ import { blipp, hallVaken, vackLjud } from './ljud';
 /** Själva kontrollen: spak till vänster, två lika stora knappar till höger (en på Liten tass). Inget annat, så att den går att använda utan att titta. */
 export function byggPlatta(vy: HTMLElement, k: Karaktar, niva: Niva, klient: Klient) {
   const s = klient.styr;
-  Object.assign(s, { x: 0, z: 0, haller: false });
+  Object.assign(s, { x: 0, z: 0, haller: false, hallerHopp: false });
   const falt = (typ: 'hopp' | 'formaga', bild: string, namn: string) => `<div class="falt bricka ${typ}" data-typ="${typ}" role="button" aria-label="${namn}">${bild}</div>`;
   vy.innerHTML = `<div class="kontroll" style="--farg:${k.farg};--ljus:${k.ljusFarg}">
     <div class="halva vanster"><div class="spak"><div class="platta tra">${spakBild}</div><div class="kula bricka">${ansikte(k)}</div></div></div>
@@ -72,8 +72,10 @@ export function byggPlatta(vy: HTMLElement, k: Karaktar, niva: Niva, klient: Kli
     const f = knappar.reduce((a, b) => (langt(b) < langt(a) ? b : a)), hopp = f.dataset.typ === 'hopp';
     hoger.setPointerCapture(e.pointerId);
     nere.set(e.pointerId, f);
-    if (hopp) s.hopp++;
-    else {
+    if (hopp) {
+      s.hopp++;
+      s.hallerHopp = true;
+    } else {
       s.formaga++;
       s.haller = true;
     }
@@ -87,7 +89,7 @@ export function byggPlatta(vy: HTMLElement, k: Karaktar, niva: Niva, klient: Kli
     if (!f) return;
     nere.delete(e.pointerId);
     if ([...nere.values()].includes(f)) return;
-    if (f.dataset.typ !== 'hopp') s.haller = false;
+    s[f.dataset.typ === 'hopp' ? 'hallerHopp' : 'haller'] = false;
     f.classList.remove('nere');
     klient.skicka();
   };

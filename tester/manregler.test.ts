@@ -1,0 +1,384 @@
+import { expect, test } from 'vitest';
+import { INST } from '../src/installningar';
+import { lostaFore } from '../src/regler/bana';
+import { Kompis } from '../src/regler/kompis';
+import type { Rymd } from '../src/regler/rymd';
+import { STILLA, type Styrning } from '../src/regler/styrning';
+import type { Varld } from '../src/regler/varld';
+import { KLIPPAN, KRATERN, LJUSSTENAR, manen, MELLAN } from '../src/varldar/manen';
+import { mot, spelare, stall } from './spela';
+
+/** Pusslen på månen, i fel ordning, baklänges och med fall mitt i. Ingen kan förlora, och inget kan låsa sig. */
+const { skapa, vidSkal } = spelare(manen), I = INST.rymd;
+const R = (v: Varld) => v.egna as Rymd;
+const alla = lostaFore(manen, manen.skalar.length - 1);
+/** Allt före ett pussel är löst. */
+const fore = (id: string) => { const n = alla.indexOf(id); return alla.slice(0, n < 0 ? undefined : n); };
+const borja = async (id: string, skal: number, utan = false) => { const v = await skapa(vidSkal(skal, fore(id))); if (utan) v.auto[0] = v.auto[1] = false; return v; };
+/** Kör ett antal sekunder med var sin styrning. */
+const kor = (v: Varld, sek: number, a: (v: Varld) => Styrning = () => STILLA, b: (v: Varld) => Styrning = () => STILLA, varje?: (v: Varld) => boolean | void) => {
+  for (let n = 0; n < sek / INST.steg; n++) { v.steg([a(v), b(v)]); if (varje?.(v)) return n * INST.steg; }
+  return sek;
+};
+const tryck = (n = 1): Styrning => ({ ...STILLA, formaga: n }), haller: Styrning = { ...STILLA, hallerFormaga: true };
+/** Två datorhundar spelar vidare härifrån tills momentet är löst. */
+const spelaTill = (v: Varld, id: string, sek = 60) => {
+  const k = [new Kompis(true), new Kompis(true)], nr = manen.moment.findIndex((m) => m.id === id);
+  return kor(v, sek, (w) => k[0].las(w, 0), (w) => k[1].las(w, 1), (w) => { const m = w.moment(); return !m || manen.moment.indexOf(m) > nr; });
+};
+
+test('hoppen är dubbelt så höga och långsamma, och den som simmar svävar längre', async () => {
+  const flyg = async (i: 0 | 1, simma: boolean) => {
+    const v = await borja('lyktan', 0, true);
+    let topp = 0, tid = 0, start = true;
+    kor(v, 3, ...([0, 1].map((n) => () => (n === i ? { ...STILLA, hopp: start ? 1 : 0, hallerHopp: simma } : STILLA)) as [() => Styrning, () => Styrning]), (w) => { start = false; topp = Math.max(topp, w.hundar[i].y); if (!w.hundar[i].paMarken) tid += INST.steg; });
+    return { topp, tid };
+  };
+  for (const i of [0, 1] as const) {
+    const vanligt = await flyg(i, false), simmar = await flyg(i, true), hojd = i ? 1.6 : 1.25;
+    expect(vanligt.topp / hojd).toBeGreaterThan(1.8);
+    expect(vanligt.topp / hojd).toBeLessThan(2.2);
+    expect(vanligt.tid).toBeGreaterThan(0.85);
+    expect(simmar.tid).toBeGreaterThan(vanligt.tid + 0.2);
+    // Men aldrig så högt att klippan går att hoppa upp på.
+    expect(simmar.topp).toBeLessThan(KLIPPAN.topp - 0.3);
+  }
+});
+test('den som missar singlar ner och är strax uppe igen, på samma sida', async () => {
+  const v = await borja('lyktan', 0);
+  for (const i of [0, 1] as const) {
+    stall(v, i, i ? 1.5 : -1.5, -12.4);
+    let lagst = 0;
+    // Rakt ut utan att hoppa. Med Liten tass av går det att gå ut över kanten.
+    v.auto[0] = v.auto[1] = false;
+    const ut = (n: number) => () => (n === i && lagst > -0.2 ? { ...STILLA, z: -1 } : STILLA);
+    const t = kor(v, 6, ut(0), ut(1), (w) => { lagst = Math.min(lagst, w.hundar[i].y); return lagst < -2 && w.hundar[i].paMarken; });
+    expect(lagst).toBeGreaterThan(-I.fall.djup - 0.1);
+    expect(t).toBeLessThan(3.5);
+    expect(v.hundar[i].z).toBeGreaterThan(-13);
+    expect(v.hundar[i].y).toBeCloseTo(0, 1);
+    expect(v.hundar[i].bubbla).toBe(0);
+  }
+});
+
+test('blåset lyfter Kåda men aldrig den som själv skäller', async () => {
+  const v = await borja('lyktan', 0), { blas, varelser } = R(v).d, [vx, vz] = varelser[blas.varelse];
+  // Echo skäller så nära hålet som det går och springer dit direkt.
+  stall(v, 0, vx + 5.8 * Math.cos(0.25), vz - 5.8 * Math.sin(0.25));
+  stall(v, 1, 0, -33);
+  let forst = true, hogst = 0;
+  kor(v, 4, (w) => (forst ? ((forst = false), tryck()) : mot(w, 0, blas.x, blas.z)), undefined, (w) => void (hogst = Math.max(hogst, w.hundar[0].y)));
+  expect(hogst).toBeLessThan(1);
+  // Står Kåda redan där flyger han upp på klippan.
+  stall(v, 1, blas.x, blas.z);
+  stall(v, 0, vx + 1.5, vz + 1.5);
+  kor(v, 2.5, undefined, undefined);
+  let n = 0;
+  kor(v, 2.5, () => (n++ ? STILLA : tryck()), (w) => (w.hundar[1].y > 1 ? { ...STILLA, z: -1 } : STILLA));
+  expect(v.hundar[1].y).toBeCloseTo(KLIPPAN.topp, 1);
+  expect(v.hundar[1].z).toBeLessThan(KLIPPAN.z);
+});
+test('hissen bär Echo upp först när Kåda har dragit ner den och släppt', async () => {
+  const v = await borja('lyktan', 0), q = R(v).sten('hissen');
+  stall(v, 1, 0.4, -46.7, KLIPPAN.topp);
+  stall(v, 0, q.x, q.z + 3.4);
+  // Utan Kåda är den för hög, hur mycket Echo än hoppar.
+  let hogst = 0;
+  kor(v, 4, (w) => ({ ...mot(w, 0, q.x, q.z, true), hallerHopp: true }), undefined, (w) => void (hogst = Math.max(hogst, w.hundar[0].y)));
+  expect(hogst).toBeLessThan(KLIPPAN.topp - 0.5);
+  stall(v, 0, q.x, q.z + 3.4);
+  kor(v, 1.6, undefined, () => haller);
+  expect(q.topp).toBeLessThan(1.1);
+  kor(v, 2, (w) => mot(w, 0, q.x, q.z, true), () => haller, (w) => q.under(w.hundar[0]) && w.hundar[0].paMarken);
+  expect(q.under(v.hundar[0])).toBe(true);
+  kor(v, 2);
+  expect(v.hundar[0].y).toBeCloseTo(KLIPPAN.topp, 1);
+  // Släpper han innan Echo är på far den bara upp igen, och går att dra ner på nytt.
+  stall(v, 0, 0, -33);
+  kor(v, 1.6, undefined, () => haller);
+  expect(q.topp).toBeLessThan(1.1);
+  kor(v, 2);
+  expect(q.topp).toBeCloseTo(KLIPPAN.topp, 1);
+});
+test('svansen bär bara den som hoppar ihop med vännen, och går att släppa när som helst', async () => {
+  const v = await borja('svansen', 0, true), q = R(v).svans('svansen'), [a, b] = [q.plats(0), q.plats(1)];
+  stall(v, 0, ...([a[0], a[2], a[1]] as [number, number, number]));
+  stall(v, 1, ...([b[0], b[2], b[1]] as [number, number, number]));
+  let n = 0;
+  const forst = (s: Styrning) => () => (n < 2 ? s : STILLA);
+  kor(v, 0.8, forst(tryck()), forst(tryck()), () => void n++);
+  expect(v.hundar.map((h) => h.ombord)).toEqual(['svansen', 'svansen']);
+  // Bara den ena hoppar: ett litet hopp på stället.
+  const ensam = (i: number, t: number) => { let k = 0; kor(v, t, () => (i === 0 && !k++ ? { ...STILLA, hopp: 1 } : STILLA), () => (i === 1 && !k++ ? { ...STILLA, hopp: 1 } : STILLA)); };
+  ensam(0, 1.6);
+  ensam(1, 1.6);
+  expect(q.f).toBe(-1);
+  expect(q.nu).toBe(0);
+  // Den ena släpper och tar tag igen.
+  let k = 0;
+  kor(v, 0.3, () => (k++ ? STILLA : tryck()));
+  expect(v.hundar[0].ombord).toBe('');
+  kor(v, 0.8);
+  k = 0;
+  kor(v, 0.8, () => (k++ ? STILLA : tryck()));
+  expect(v.hundar[0].ombord).toBe('svansen');
+  // Hoppar de inom en sekund flyger de till stenen i mitten.
+  ensam(0, 0.7);
+  ensam(1, 4.5);
+  expect(q.nu).toBe(1);
+  v.hundar.forEach((h) => expect(h.y).toBeGreaterThan(MELLAN.topp - 0.7));
+  // Där kan de släppa, gå runt lite och ta tag igen.
+  k = 0;
+  kor(v, 1, () => (k ? STILLA : tryck()), () => (k++ ? STILLA : tryck()));
+  expect(v.hundar.map((h) => h.ombord)).toEqual(['', '']);
+  v.hundar.forEach((h) => expect(h.y).toBeCloseTo(MELLAN.topp, 0));
+  v.auto[0] = v.auto[1] = true;
+  expect(spelaTill(v, 'svansen')).toBeLessThan(15);
+});
+test('ramlar en av dem ner från stenen i mitten kommer den upp på den igen', async () => {
+  const v = await borja('svansen', 0), q = R(v).svans('svansen');
+  spelaTill(v, 'svansen', 0.1);
+  const k = [new Kompis(true), new Kompis(true)];
+  kor(v, 14, (w) => k[0].las(w, 0), (w) => k[1].las(w, 1), () => q.nu === 1 && q.f < 0);
+  for (const i of [0, 1] as const) {
+    v.auto[i] = false;
+    if (v.hundar[i].ombord) q.slapp(v.hundar[i], i);
+    stall(v, i, MELLAN.x + (i ? 1.8 : -1.8), MELLAN.z, MELLAN.topp);
+    kor(v, 0.3);
+    let lagst = 9;
+    const ut = (n: number) => () => (n === i && lagst > 0 ? { ...STILLA, x: i ? 1 : -1 } : STILLA);
+    kor(v, 6, ut(0), ut(1), (w) => { lagst = Math.min(lagst, w.hundar[i].y); return lagst < -2 && w.hundar[i].paMarken; });
+    expect(lagst).toBeLessThan(-2);
+    expect(Math.hypot(v.hundar[i].x - MELLAN.x, v.hundar[i].z - MELLAN.z)).toBeLessThan(MELLAN.r);
+    v.auto[i] = true;
+  }
+  expect(spelaTill(v, 'svansen')).toBeLessThan(15);
+});
+
+test('bron av skall: släpper Kåda för tidigt singlar Echo bara ner, och de kan prova igen', async () => {
+  const v = await borja('bron', 1), b = R(v).bro, k = [new Kompis(true), new Kompis(true)];
+  kor(v, 20, (w) => k[0].las(w, 0), (w) => k[1].las(w, 1), () => b.lage === 'slak' && b.spand > 0.95 && v.hundar[0].z < -128);
+  expect(v.hundar[0].z).toBeLessThan(-127);
+  // Mitt på bron släpper han.
+  let ner = 0;
+  kor(v, 4, (w) => ({ ...STILLA, z: w.hundar[0].y > -0.3 && !ner ? -0.2 : 0 }), () => STILLA, (w) => { ner = Math.min(ner, w.hundar[0].y); return ner < -2 && w.hundar[0].paMarken; });
+  expect(ner).toBeLessThan(-2);
+  expect(v.hundar[0].z).toBeGreaterThan(-123.5);
+  expect(b.lage).toBe('slak');
+  v.auto[1] = true;
+  expect(spelaTill(v, 'bron')).toBeLessThan(12);
+  // Nu sitter den kvar utan att någon håller i den.
+  kor(v, 3);
+  expect(b.spand).toBeGreaterThan(0.95);
+});
+test('bron: skällen hjälper inte om Kåda inte står beredd, och Kåda kommer inte över utan skall', async () => {
+  const v = await borja('bron', 1), b = R(v).bro;
+  stall(v, 0, 0, -117.6);
+  stall(v, 1, 4, -121);
+  v.hundar[0].vinkel = Math.PI;
+  let n = 0;
+  kor(v, 3, () => (n++ % 60 ? STILLA : tryck()));
+  expect(b.lage).toBe('tom');
+  stall(v, 1, ...b.plats(false));
+  stall(v, 0, 8, -112);
+  kor(v, 3, undefined, () => haller);
+  expect(b.lage).toBe('tom');
+  expect(v.hundar[1].z).toBeGreaterThan(-123);
+});
+test('stjärnbarnet som tittar bort märker inget skall bakifrån', async () => {
+  const v = await borja('lyktan2', 1), l = R(v).d.lyktor[1];
+  stall(v, 1, 0, -140);
+  // Från alla håll på ön, rakt mot det.
+  for (const [x, z] of [[l.x, -150], [0, -153], [9, -153], [11, -156.8], [-3, -156.8]]) {
+    stall(v, 0, x, z);
+    v.hundar[0].vinkel = Math.atan2(l.x - x, l.z - z);
+    let n = 0;
+    kor(v, 2.4, () => (n++ ? STILLA : tryck()));
+    expect(R(v).vakna.has('lyktan2')).toBe(false);
+  }
+  stall(v, 0, -0.6, -152);
+  expect(spelaTill(v, 'lyktan2')).toBeLessThan(12);
+});
+
+test('på planeten pekar spaken åt det håll hunden går i bilden, även upp och ner', async () => {
+  const v = await borja('planeten', 2), e = R(v), k = [new Kompis(true), new Kompis(true)];
+  v.hundar.forEach((_, i) => stall(v, i as 0 | 1, e.d.planet.pa[i][0], e.d.planet.pa[i][1]));
+  e.vakna.add('lyktan2');
+  kor(v, 14, (w) => k[0].las(w, 0), (w) => k[1].las(w, 1), () => e.planet.pussel === 0);
+  expect(e.planet.pa).toEqual([true, true]);
+  for (const x of [1, -1]) {
+    const fore = v.hundar.map((h) => h.x);
+    kor(v, 0.25, () => ({ ...STILLA, x }), () => ({ ...STILLA, x }));
+    v.hundar.forEach((h, i) => expect({ i, x, rakt: Math.sign(h.x - fore[i]) }).toEqual({ i, x, rakt: x }));
+  }
+  // Echo är på ovansidan och Kåda på undersidan.
+  expect(v.hundar[0].y).toBeGreaterThan(e.planet.y);
+  expect(v.hundar[1].y).toBeLessThan(e.planet.y);
+  expect(Math.abs(v.hundar[1].lutar!)).toBeGreaterThan(2);
+  // Ingen kommer runt till den andras sida.
+  kor(v, 4, () => ({ ...STILLA, x: 1, z: 1 }), () => ({ ...STILLA, x: -1, z: 1 }));
+  expect(v.hundar[0].y).toBeGreaterThan(e.planet.y);
+  expect(v.hundar[1].y).toBeLessThan(e.planet.y);
+  expect(spelaTill(v, 'planeten')).toBeLessThan(40);
+});
+test('tefatet står still utan den ena, och glider hem om Kåda släpper', async () => {
+  const v = await borja('tefatet', 2), t = R(v).tefat, [z0, z1] = t.d.z;
+  const stig = (i: 0 | 1) => { stall(v, i, ...t.d.pa[i]); let n = 0; kor(v, 1.4, () => (i === 0 && !n++ ? tryck() : STILLA), () => (i === 1 && !n++ ? tryck() : STILLA)); };
+  stig(0);
+  expect(v.hundar[0].ombord).toBe('tefatet');
+  // Echo skäller ensam. Inget händer, och det går att hoppa av igen.
+  let n = 0;
+  kor(v, 3, () => (n++ % 60 ? STILLA : tryck()));
+  expect(t.z).toBe(z0);
+  n = 0;
+  kor(v, 1.2, () => (n++ ? STILLA : { ...STILLA, hopp: 1 }));
+  expect(v.hundar[0].ombord).toBe('');
+  stig(0);
+  stig(1);
+  expect(t.lage).toBe('seglar');
+  // Utan att någon håller i kommer de aldrig långt.
+  let langst = z0;
+  n = 0;
+  kor(v, 8, () => (n++ % 50 ? STILLA : tryck()), undefined, () => void (langst = Math.min(langst, t.z)));
+  expect(langst).toBeGreaterThan(z0 - 0.5);
+  // Med Kåda i svansen går det framåt. Släpper han halvvägs glider de hem igen.
+  n = 0;
+  kor(v, 3, () => (n++ % 60 ? STILLA : tryck()), () => haller);
+  expect(t.z).toBeLessThan(z0 - 6);
+  kor(v, 9);
+  expect(t.z).toBe(z0);
+  n = 0;
+  const tid = kor(v, 20, () => (n++ % 60 ? STILLA : tryck()), () => haller, () => t.lage === 'klar');
+  expect(tid).toBeLessThan(12);
+  expect(t.z).toBe(z1);
+  v.hundar.forEach((h) => expect(h.z).toBeLessThan(-263));
+});
+
+test('stjärnan grymtar bara om skallet kommer fel väg', async () => {
+  const v = await borja('stjarnan', 2), s = R(v).stjarnan, hande: string[] = [];
+  stall(v, 1, 0, -270);
+  for (let k = 0; k < 9; k++) {
+    const a = -0.55 + (k / 8) * 1.1 + (k % 2 ? 1.2 : 0), r = 8;
+    stall(v, 0, KRATERN.x + Math.sin(a) * r, KRATERN.z + Math.cos(a) * r);
+    v.hundar[0].vinkel = Math.atan2(s.x - v.hundar[0].x, s.z - v.hundar[0].z);
+    let n = 0;
+    kor(v, 1.6, () => (n++ ? STILLA : tryck()));
+    for (const h of v.handelser.splice(0)) hande.push(h.typ);
+  }
+  expect(s.vaken).toBe(0);
+  expect(hande.filter((h) => h === 'rymd:hmpf').length).toBeGreaterThan(4);
+});
+test('de tre väckningarna går att lösa från vilken plats som helst i kratern', async () => {
+  for (const [a, b] of [[[6, 6], [-6, 6]], [[-8, -3], [8, -4]], [[0, 9], [0, -8]]]) {
+    const v = await borja('stjarnan', 2);
+    stall(v, 0, KRATERN.x + a[0], KRATERN.z + a[1]);
+    stall(v, 1, KRATERN.x + b[0], KRATERN.z + b[1]);
+    for (const id of ['vackning1', 'vackning2', 'vackning3']) expect({ a, id, snabbt: spelaTill(v, id) < 22 }).toEqual({ a, id, snabbt: true });
+    expect(R(v).stjarnan.vaken).toBe(3);
+  }
+});
+test('släpper Kåda stenen mitt i en väckning går det att börja om', async () => {
+  for (const [id, sten] of [['vackning1', 'spegeln'], ['vackning2', 'proppen'], ['vackning3', 'ballongen']]) {
+    const v = await borja('stjarnan', 2), k = [new Kompis(true), new Kompis(true)], q = R(v).sten(sten);
+    stall(v, 0, 0, KRATERN.z + 9);
+    stall(v, 1, 1.5, KRATERN.z + 9);
+    kor(v, 60, (w) => k[0].las(w, 0), (w) => k[1].las(w, 1), (w) => w.moment()?.id === id && q.stilla);
+    expect(q.stilla).toBe(true);
+    kor(v, 2.5);
+    expect(q.halls).toBe(false);
+    expect({ id, snabbt: spelaTill(v, id) < 20 }).toEqual({ id, snabbt: true });
+  }
+});
+test('under stjärnan når bara den ut till godiset som gungar åt samma håll som vännen', async () => {
+  const langst = async (a: number, b: number) => {
+    const v = await borja('stjarnan', 2), s = R(v).stjarnan;
+    Object.assign(s, { lage: 'vantar', vaken: 3 });
+    [s.x, s.y, s.z] = s.d.vag[0];
+    v.hundar.forEach((h, i) => { stall(v, i as 0 | 1, ...s.d.tar[i]); s.gor(h, i as 0 | 1, 'stjarna'); });
+    let ut = 0;
+    const gunga = (kraft: number) => () => ({ ...STILLA, x: kraft * (s.om >= 0 ? 1 : -1) });
+    kor(v, 14, gunga(a), gunga(b), () => { ut = Math.max(ut, Math.abs(s.phi)); return s.lage !== 'flyger' && s.lage !== 'vantar'; });
+    return Math.sin(Math.min(ut, 1.5)) * I.stjarna.rep;
+  };
+  const [ihop, ensam, emot] = await Promise.all([langst(1, 1), langst(1, 0), langst(1, -1)]);
+  expect(ihop).toBeGreaterThan(3.4);
+  expect(ensam).toBeLessThan(1.9);
+  expect(emot).toBeLessThan(1);
+});
+test('stenarna som lyser väntar på vännen, och den som ramlar kommer ikapp', async () => {
+  const v = await borja('stenarna', 3), q = R(v).ljusstenar;
+  // Echo ensam kommer inte längre än till sin första.
+  stall(v, 0, LJUSSTENAR[0][0], LJUSSTENAR[0][1], 0.02);
+  stall(v, 1, 5, -414);
+  kor(v, 2);
+  expect(q.natt).toBe(0);
+  expect(q.upp[1]).toBe(1);
+  expect(q.upp[2]).toBe(0);
+  const k = [new Kompis(true), new Kompis(true)];
+  kor(v, 14, (w) => k[0].las(w, 0), (w) => k[1].las(w, 1), () => q.natt >= 3);
+  expect(q.natt).toBeGreaterThanOrEqual(3);
+  // Kåda ramlar mitt på vägen. De som redan lyser finns kvar.
+  stall(v, 1, 6, -430, -0.9);
+  expect(spelaTill(v, 'stenarna')).toBeLessThan(20);
+  expect(q.klar).toBe(true);
+  expect(q.upp.every((u) => u > 0)).toBe(true);
+});
+test('doften: de ylar två gånger, och sakerna läggs varannan gång var', async () => {
+  const v = await borja('slut', 4), d = R(v).doften, k = [new Kompis(true), new Kompis(true)], hande: string[] = [], turer: number[] = [];
+  kor(v, 60, (w) => k[0].las(w, 0), (w) => k[1].las(w, 1), (w) => {
+    for (const h of w.handelser.splice(0)) {
+      if (['rymd:ylar', 'rymd:tass', 'rymd:doften', 'yl'].includes(h.typ)) hande.push(h.typ);
+      if (h.typ === 'rymd:ton' && h.nr! < 6) turer.push(h.hund!);
+    }
+    return w.klar;
+  });
+  expect(v.klar).toBe(true);
+  expect(hande).toEqual(['rymd:ylar', 'rymd:tass', 'rymd:doften', 'yl']);
+  expect(turer).toEqual([0, 1, 0, 1, 0, 1]);
+  expect(d.lagd.every((t) => t > 0)).toBe(true);
+});
+test('doften: Kåda kan inte resa sig själv, men behöver bara vänta tills Echo kommer', async () => {
+  const v = await borja('slut', 4), d = R(v).doften, k = [new Kompis(true), new Kompis(true)];
+  kor(v, 30, (w) => (d.lage === 'fore' ? k[0].las(w, 0) : STILLA), (w) => k[1].las(w, 1), () => d.lage === 'ledsen' && d.ligger > 0.95);
+  stall(v, 0, 8, -455);
+  kor(v, 4, undefined, () => ({ ...STILLA, x: 1, formaga: 1 }));
+  expect(d.lage).toBe('ledsen');
+  expect(d.ligger).toBe(1);
+  kor(v, 4, (w) => mot(w, 0, ...d.d.ligger[1]), undefined, () => d.lage === 'trost');
+  expect(d.lage).toBe('trost');
+  kor(v, 4);
+  expect(d.lage).toBe('saker');
+  expect(d.ligger).toBe(0);
+});
+test('osten blir en månskära först när båda har ätit', async () => {
+  const v = await borja('lyktan', 0), e = R(v), { x, z } = e.d.ost;
+  stall(v, 0, x - 1.6, z);
+  stall(v, 1, x, z + 1.7);
+  let n = 0;
+  kor(v, 4, () => (n++ % 50 ? STILLA : tryck()));
+  expect(e.ost.bett).toEqual([I.hyss.ost, 0]);
+  expect(e.ost.klar).toBe(false);
+  n = 0;
+  kor(v, 4, undefined, () => (n++ % 50 ? STILLA : tryck()));
+  expect(e.ost.klar).toBe(true);
+});
+test('datorns hund hänger med den som vill ha guldbenen, även när den redan har hoppat på tefatet', async () => {
+  for (const dator of [0, 1] as const) for (const nr of [0, 1, 2]) {
+    const v = await skapa(vidSkal(nr, lostaFore(manen, nr))), jag = new Kompis(true, true), ai = new Kompis(), spelar = (i: 0 | 1) => (w: Varld) => (i === dator ? ai : jag).las(w, i);
+    if (nr === 2) {
+      // Spelaren går fram till tefatet först, så att datorns hund hoppar på, och ångrar sig sedan.
+      const jagvid = (w: Varld) => mot(w, dator ? 0 : 1, ...R(w).tefat.d.pa[dator ? 0 : 1]), a = dator ? jagvid : spelar(0), b = dator ? spelar(1) : jagvid;
+      expect(kor(v, 12, a, b, (w) => w.hundar[dator].ombord === 'tefatet')).toBeLessThan(11);
+    }
+    expect([dator, nr, kor(v, 60, spelar(0), spelar(1), (w) => w.ben.has(nr))]).toSatisfy((q: number[]) => q[2] < 45);
+  }
+});
+test('planeten stiger iväg när de har hoppat av, och är borta om man börjar vid skålen efter', async () => {
+  const v = await borja('planeten', 1), { planet } = R(v), y = planet.y;
+  spelaTill(v, 'planeten', 90);
+  kor(v, 0.5);
+  expect(planet.y).toBeGreaterThan(y + 2);
+  kor(v, 4);
+  expect(planet.borta).toBe(true);
+  expect(R(await skapa(vidSkal(2, lostaFore(manen, 2)))).planet.borta).toBe(true);
+});

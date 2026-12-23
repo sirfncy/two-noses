@@ -18,11 +18,11 @@ export const TRAPPAN: Pick<Block, 'x' | 'z' | 'topp' | 'b' | 'd'>[] = [
 ];
 /** Hyllorna på sidorna och var vagnen står från början. Den låga och den översta har ett band som den stora drar i. Det övre når man bara uppe från lådan. */
 export const PARMHYLLA = { x: -10.6, z: -306.2, band: [-6.6, -303.4] as P2, y: 4.6 } as const, BOKHYLLA = { x: 9.6, z: -315.4, y: 7.4 } as const, OVERHYLLA = { x: -9.8, z: -319.6, band: [-3.4, -312.4] as P2, y: 9 } as const, VAGN = { x: 8.6, z: -311.2, r: 1.75 } as const;
-const PLATS = TRAPPAN[2];
+const PLATS = TRAPPAN[2], OVERST = TRAPPAN[5].topp - 0.15;
 
 export class Finalen implements Del {
   /** När var och en ylade senast, i sekunder. */
-  private yl: [number, number] = [-9, -9];
+  private ylTid: [number, number] = [-9, -9];
   ylat: boolean;
   /** Sekunder sedan de ylade ihop. */
   sedanYl = 0;
@@ -42,6 +42,8 @@ export class Finalen implements Del {
   private luft: [number, number] = [1, 1];
   /** Hur länge var och en har stått där utan sin vän. */
   private allena: [number, number] = [0, 0];
+  /** Datorns hundar är på väg ut på handtaget. Då vänder ingen om på vägen. */
+  private pavag: [boolean, boolean] = [false, false];
   /** Sekunder sedan de senast hoppade ihop. */
   sedanTag = 99;
   oppen = false;
@@ -86,8 +88,8 @@ export class Finalen implements Del {
   formaga(h: HundLage, i: I, vad: 'skall' | 'klibb') {
     const { v, bygg, liten } = this.r, nu = v.stegNr * DT;
     if (!this.ylat && h.z < YLPLATS.z + 3.4) {
-      this.yl[i] = nu;
-      if (this.yl.every((t) => nu - t <= INST.samtidigt)) {
+      this.ylTid[i] = nu;
+      if (this.ylTid.every((t) => nu - t <= INST.samtidigt)) {
         this.ylat = true;
         bygg.hand('kontor:yl', 0, 1, YLPLATS.z);
         bygg.framsteg();
@@ -185,6 +187,8 @@ export class Finalen implements Del {
       if (this.pa[i] < 0) (this.pa[i] = 0), (this.landat[i] = 0), bygg.hand('kontor:handtag', v.hundar[i].x, y, z, i, this.tag);
       this.pa[i] += DT;
     }
+    const bada = HUND.every((i) => v.hundar[i].y > OVERST), redo = bada && HUND.every((i) => this.pa[i ? 0 : 1] >= 0 || avst(v.hundar[i], this.plats(i).x, this.plats(i).z) < 0.8);
+    for (const i of HUND) this.pavag[i] = bada && (this.pavag[i] || redo || this.pa[i ? 0 : 1] >= 0);
     // Det gungar i takt med hundarna och stannar lite längre ner för varje gång.
     const mal = this.tag * 0.22 + (uppe[0] && uppe[1] ? 0.1 : uppe[0] || uppe[1] ? 0.06 : 0) + (this.sedanTag < 0.16 ? 0.3 : 0);
     this.ner = klam(this.ner + (mal - this.ner) * Math.min(1, DT * 11), 0, 1);
@@ -206,6 +210,7 @@ export class Finalen implements Del {
       this.allena[i] = uppe[i] && this.pa[i ? 0 : 1] < 0 && v.hundar[i ? 0 : 1].paMarken ? this.allena[i] + DT : 0;
       if (this.allena[i] < INST.samtidigt) continue;
       this.pa[i] = this.landat[i] = -1;
+      this.pavag[i] = false;
       bygg.hand('kontor:fjadrar', v.hundar[i].x, y, z, i);
       const q = TRAPPAN[5];
       bagar.starta(i, [klam(v.hundar[i].x, q.x - 1.8, q.x + 1.8), q.topp, q.z + 0.2], 0.5, 0.9, { vinkel: PI });
@@ -249,12 +254,13 @@ export class Finalen implements Del {
       return h.y > 4 ? { x: TRAPPAN[3].x, z: TRAPPAN[3].z, nara: 0.7, gor: this.lutadOver > 0.8 ? 'skall' : undefined } : this.klattra(h, 3);
     }
     // Handtaget: båda väntar in varandra på översta steget och hoppar samtidigt.
-    const q = TRAPPAN[5], topp = q.topp - 0.15, x = SISTA.handtag.x + (stark ? 1 : -1) * 1.05, uppe = h.y > topp && van.y > topp, plats = { x, z: q.z + 0.4 };
-    if (h.y < topp) return this.klattra(h, 5);
-    if (this.pa[i] >= 0) return { x, z: SISTA.handtag.z, nara: 0.4 };
-    const redo = uppe && (this.pa[i ? 0 : 1] >= 0 || (avst(h, plats.x, plats.z) < 0.7 && avst(van, SISTA.handtag.x + (stark ? -1 : 1) * 1.05, plats.z) < 0.9) || h.z < q.z - 0.5);
-    return redo ? { x, z: SISTA.handtag.z, nara: 0.15 } : { ...plats, nara: 0.4 };
+    if (h.y < OVERST) return this.klattra(h, 5);
+    const plats = this.plats(i);
+    if (this.pa[i] >= 0) return { x: plats.x, z: SISTA.handtag.z, nara: 0.4 };
+    return this.pavag[i] ? { x: plats.x, z: SISTA.handtag.z, nara: 0.15 } : { ...plats, nara: 0.4 };
   }
+  /** Var datorns hund väntar på översta steget innan de hoppar. */
+  private plats = (i: I) => ({ x: SISTA.handtag.x + (i === this.r.stor ? 1 : -1) * 1.05, z: TRAPPAN[5].z + 0.4 });
   /** Nästa trappsteg upp, till och med steg `sista`. Den går mot mitten av varje steg och hoppar själv. */
   private klattra(h: HundLage, sista: number): Mal {
     const n = TRAPPAN.findIndex((q) => h.y < q.topp - 0.2), k = Math.min(sista, n < 0 ? sista : n), q = TRAPPAN[k];

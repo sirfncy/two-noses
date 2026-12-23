@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { YTAN } from '../varldar/korallrevet';
-import { boll, BRUS, cyl, farga, glsl, ihop, kantad, lada, malat, malatMaterial, pa, piller, ring, ror, sak, slump, stra, svarv, vattenmaterial } from './former';
+import { boll, BRUS, cyl, farga, glsl, ihop, kantad, lada, malat, malatMaterial, pa, piller, ring, ror, sak, slapp, slump, stra, svarv, vattenmaterial } from './former';
 import { samman } from './havsfarg';
 import { klam, mjuk as mjukt } from './kameravag';
 import { VEMFARG } from './ringar';
@@ -239,6 +239,6 @@ export class Gryning {
   }
   stang() {
     this.g.removeFromParent();
-    this.g.traverse((o) => o instanceof THREE.Mesh && o.geometry.dispose());
+    slapp(this.g);
   }
 }

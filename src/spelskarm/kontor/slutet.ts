@@ -108,7 +108,8 @@ export class Slutet implements Resa, Framkomst, Filmen {
   get kam() { return this.del === 'morgonen' ? this.morgonen.o.kam : this.hemresan.kam; }
   get ljus() { return this.del === 'morgonen' ? this.morgonen.o.ljus : undefined; }
   readonly skylt = false;
-  readonly kor = true;
+  /** Scenen bestämmer själv hur stark musiken är, ända till slutet. */
+  readonly kor = false;
   get slut() { return this.over; }
   /** På morgonen hörs trädgården utanför dörren. */
   get plats() { return this.del === 'morgonen' ? 'tradgard' : undefined; }
@@ -116,7 +117,7 @@ export class Slutet implements Resa, Framkomst, Filmen {
   /** Med lugna rörelser börjar scenen i kramkalaset, och från segerskärmen går det direkt till nästa morgon. */
   get lugn() { return this.del !== 'rummet' || this.t >= MOTET.lugn - 1.5; }
   /** På segerskärmen häller varje tryck en skvätt godis till. Den går inte att hoppa över av misstag. */
-  tryck() {
+  knapp() {
     if (this.del !== 'segern') return false;
     this.segern.tryck();
     return true;

@@ -11,6 +11,7 @@ import type { Oppning } from './oppning';
 import { Doftspar } from './spar';
 import { underlag } from './underlag';
 import { Varldsvy } from './varldsvy';
+import { varmUpp } from './varmt';
 
 const mix = (a: number, b: number, f: number) => a + (b - a) * f;
 
@@ -46,14 +47,14 @@ export interface Resa extends Scenbild {
   readonly slut: boolean;
   /** Då tar musiken fart igen. */
   readonly kor: boolean;
+  /** Hur starkt musiken spelar innan dess. Annars 0,3. */
+  readonly musik?: number;
   /** Platsen som hörs i bakgrunden, om det är en annan än kapitlets: en rad i `BAKGRUND` i `ljud.ts`. */
   readonly plats?: string;
-  /** Hur stark musiken är, i en scen som själv bestämmer det. */
-  readonly musik?: number;
   /** Kameran står nästan stilla. Då visas scenen också för den som har bett datorn om mindre rörelse. */
   readonly lugn?: boolean;
   /** Någon tryckte på en knapp. Sant när scenen själv använder trycket. Annars hoppar man över den. */
-  tryck?(): boolean;
+  knapp?(): boolean;
   steg(dt: number, bredd: number, hojd: number): void;
   /** Går direkt till slutet, strax före skylten, eller ända till när spelet börjar. */
   hoppa(helt?: boolean): void;
@@ -131,6 +132,7 @@ export class Vy {
   private titt = 0;
   /** Hur högt kameran står, räknat i avståndet till hundarna. */
   private hojd = 0.68;
+  /** Hur många meter längre bort det syns än vanligt. */
   private langre = 0;
   private fart = 0;
 
@@ -164,16 +166,14 @@ export class Vy {
       Object.assign(this.sol.shadow.camera, { left: -26, right: 26, top: 24, bottom: -24, near: 1, far: 80 });
     }
     this.sol.shadow.camera.updateProjectionMatrix();
-    const redo = KAPITELVYER[v.bana.miljo]?.forbered;
-    if (redo) this.r.compile(this.scen, this.kam);
-    if (typeof redo === 'function') redo().forEach((o) => this.provrita(o));
+    this.varma.delete(this.scen);
+    KAPITELVYER[v.bana.miljo]?.forbered?.().forEach((o) => this.provrita(o));
   }
 
   /** Ritar en scen en gång i förväg, i en enda bildpunkt, så att både materialen och formerna finns på grafikkortet när den börjar. */
   private provrita(o: Scenbild) {
     const { x, y } = this.r.getSize(new THREE.Vector2()), alla: THREE.Object3D[] = [];
     o.scen.traverse((q) => { if (q.frustumCulled) (q.frustumCulled = false), alla.push(q); });
-    this.r.compile(o.scen, o.kam);
     this.r.setScissorTest(true);
     this.r.setScissor(0, 0, 1, 1);
     this.r.setViewport(0, 0, 1, 1);
@@ -224,12 +224,25 @@ export class Vy {
       KAPITELVYER[v.bana.miljo]?.rita?.(this.varld, { scen: this.scen, kam: this.kam, sol: this.sol, luft: this.luft, hundar: this.hundar }, t, dt);
     } else this.passaYta();
     if (hall?.stangd) return this.hallen(hall);
-    this.r.render(this.scen, this.kam);
+    this.mala(this.scen, this.kam);
     if (!hall?.inne) return;
     this.r.autoClear = false;
     this.r.clearDepth();
     this.hallen(hall);
     this.r.autoClear = true;
+  }
+
+  /** Världar och scener som har ritats förut. */
+  private varma = new WeakSet<THREE.Scene>();
+  private mala(scen: THREE.Scene, kam: THREE.Camera) {
+    if (!this.varma.has(scen)) {
+      this.varma.add(scen);
+      const svalna = varmUpp(scen, kam);
+      // Två gånger, för skuggorna: ritaren vet inte hur många ljus som finns förrän efter en bild.
+      for (let i = 0; i < 2; i++) this.r.render(scen, kam);
+      svalna();
+    }
+    this.r.render(scen, kam);
   }
 
   /** En berättad scen. Materialen delas med trädgården, så dess ljus och dimma gäller bara medan den ritas. */
@@ -243,7 +256,7 @@ export class Vy {
       dimma.nara.value = fog.near;
       dimma.langt.value = fog.far;
     }
-    this.r.render(o.scen, o.kam);
+    this.mala(o.scen, o.kam);
     kvall.morkt.value = kvall.dorr.value = ladan.value.w = 0;
     dimma.farg.value.copy(forr.farg);
     dimma.nara.value = forr.nara;
@@ -294,7 +307,7 @@ export class Vy {
     if (egen) (mal.x = egen.x ?? mal.x), (mal.y = egen.y ?? mal.y), (mal.z = egen.z ?? mal.z), (bort = egen.bort ?? bort);
     this.titt += ((krocken ? 2.6 : egen?.titt ?? 0) - this.titt) * Math.min(1, dt * 2.4);
     this.hojd += ((egen?.hojd ?? 0.68) - this.hojd) * (this.nyss ? 1 : Math.min(1, dt * 2.4));
-    this.langre += ((egen?.mer ?? 0) - this.langre) * (this.nyss ? 1 : Math.min(1, dt * 1.6));
+    this.langre += ((KAPITELVYER[v.bana.miljo]?.sikt?.(v) ?? 0) - this.langre) * (this.nyss ? 1 : Math.min(1, dt * 1.6));
     const avst = (12.5 + bort + Math.max(0, isar - 6) * 0.75) * smal, f = this.nyss ? 1 : Math.min(1, dt * (maskin ? 2.6 : 4));
     this.nyss = false;
     this.mitt.lerp(mal, f);

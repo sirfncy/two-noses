@@ -51,6 +51,14 @@ const BILDER = {
       };
     },
   },
+  // Båda svävar i ett långsamt hopp, med raketen till höger och jorden till vänster. Vattenskålen ligger utanför bilden.
+  manen: {
+    skal: 0, losta: [], hundar: [[-8.1, 0.6, 5.8, 0.45], [-6.8, 1, 4.6, 0.05]], kam: [-6.1, 1.1, 13.4], mot: [-7.39, 1.66, 3.48], fov: 23,
+    gor: (v) => {
+      v.hundar.forEach((h) => Object.assign(h, { paMarken: false, vy: 2.6 }));
+      v.egna.simmar[0] = v.egna.simmar[1] = true;
+    },
+  },
   // På var sin kontorsstol, i full fart mot kameran.
   kontoret: {
     skal: 1, losta: ['svangdorren', 'sparrarna', 'glasdorrarna'], hundar: [[-1.3, 0.95, -83.4, 0.14], [1.0, 0.95, -84.2, 0]], kam: [0.1, 1.9, -76.9], mot: [-0.02, 1.52, -85], fov: 31,

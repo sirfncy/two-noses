@@ -500,7 +500,16 @@ export class Hund {
       this.tunga.scale.set(1, 0.2 + klunk, 1);
       this.tunga.rotation.x = -0.5 - klunk * 0.5;
     }
+    if (b.lutar !== undefined) {
+      // Den går på något runt, eller hänger och gungar: allt vrids runt tassarna, även ringen under den.
+      const v = (a.lutar ?? b.lutar) + Math.atan2(Math.sin(b.lutar - (a.lutar ?? b.lutar)), Math.cos(b.lutar - (a.lutar ?? b.lutar))) * andel, tass = new THREE.Vector3(L(a.x, b.x), y, L(a.z, b.z)), runt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), v);
+      f.g.position.sub(tass).applyQuaternion(runt).add(tass);
+      f.g.quaternion.premultiply(runt);
+      this.m.position.set(0, 0.04 - (b.over ?? 0), 0).applyQuaternion(runt).add(tass);
+      this.m.scale.setScalar(k.kropp.radie * 3.6 * (1 - Math.min(0.3, (b.over ?? 0) * 0.15)));
+      this.m.rotation.set(0, 0, v);
+    } else this.m.rotation.z = 0;
     // Svansen är lång så länge knappen hålls inne, och den vanliga göms under tiden.
-    if (this.svans) f.svans.visible = !this.svans.rita(f.svans.getWorldPosition(new THREE.Vector3()), new THREE.Vector3(-Math.sin(nos), 0.3, -Math.cos(nos)), fast, t, dt);
+    if (this.svans) f.svans.visible = !this.svans.rita(f.svans.getWorldPosition(new THREE.Vector3()), new THREE.Vector3(-Math.sin(nos), 0.3, -Math.cos(nos)).applyAxisAngle(new THREE.Vector3(0, 0, 1), b.lutar ?? 0), fast, t, dt);
   }
 }

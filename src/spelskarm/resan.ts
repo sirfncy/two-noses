@@ -3,7 +3,7 @@ import type { Karaktar } from '../karaktarer';
 import { LED, LYFT } from '../regler/maskiner';
 import type { Varld } from '../regler/varld';
 import { Ankomst, notform } from './ankomst';
-import { angsblomma, blomform, boll, cyl, farga, ihop, lada, malat, pa, ring, sak, slump, storblad, stra, tiden, vajande } from './former';
+import { angsblomma, blomform, boll, cyl, farga, ihop, lada, malat, pa, ring, sak, slapp, slump, storblad, stra, tiden, vajande } from './former';
 import { byggGravare, byggTraktor } from './fordon';
 import { byggHandske } from './handske';
 import { figur, Rorelse } from './hund';
@@ -443,7 +443,7 @@ export class Resan implements Resa {
   stang() {
     ljud.motor(0, 0);
     this.fram?.stang();
-    this.scen.traverse((o) => o instanceof THREE.Mesh && o.geometry.dispose());
+    slapp(this.scen);
     this.rok.m.dispose();
   }
 }

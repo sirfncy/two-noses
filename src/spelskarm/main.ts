@@ -18,6 +18,7 @@ import { spelaHandelse } from './handelseljud';
 import { Linbaneresan } from './linbaneresan';
 import { ljud } from './ljud';
 import { loggahundar } from './logga';
+import { Raketresan } from './manresa';
 import { Oppning } from './oppning';
 import { Resan } from './resan';
 import { Skogsresan } from './skogsresan';
@@ -145,6 +146,7 @@ const RESOR: Record<string, new (k: typeof HUNDAR, varld: Varld, vy: Vy) => Resa
   'Kapitel 4': Dyket,
   'Kapitel 5': Fabriksresan,
   'Kapitel 6': Linbaneresan,
+  'Kapitel 7': Raketresan,
   'Kapitel 8': Stjarnbron,
 };
 type Lage = 'start' | 'oppning' | 'spel' | 'resa';
@@ -252,7 +254,7 @@ async function hoppaOverResan() {
 }
 function resansGang(r: Resa, dt: number, t: number, paus: boolean, tryck: boolean) {
   // Kameraåkningen in i kapitlet hoppas över för den som har bett datorn om mindre rörelse.
-  if (tryck && r.tryck?.()) tryck = false;
+  if (tryck && r.knapp?.()) tryck = false;
   if ((tryck && r.t > 3 && !r.skylt) || (r.ankomst && lugnt.matches && !r.skylt && !r.lugn)) return void hoppaOverResan();
   if (paus) ljud.motor(0, 0);
   else r.steg(dt, innerWidth, innerHeight);
@@ -290,6 +292,7 @@ async function startaOppning() {
   await tackMedLjus('oppning');
   // Trädgården ska vara ny redan nu: den syns genom luckan i slutet av öppningen.
   if (sparat || bana !== KAPITEL[0]) await bytVarld(KAPITEL[0], null);
+  vy.rita(varld, fore, 1, sist / 1000, 0);
   oppning = new Oppning(HUNDAR);
   oppning.steg(0, innerWidth, innerHeight);
   vy.ritaScen(oppning);
@@ -403,7 +406,7 @@ function handelser() {
     if (h.typ === 'yl') {
       vy.yla();
       if (varld.bana.vissling) ljud.vissling(1.6, varld.bana.vissling);
-      resaOm = varld.bana.vissling ? 3.4 : 2.4;
+      resaOm = KAPITELVYER[varld.bana.miljo]?.slutEfter ?? (varld.bana.vissling ? 3.4 : 2.4);
     }
   }
   const klart = varld.klar && !avslutat;
@@ -456,7 +459,7 @@ function varv(t: number) {
   if (!provyta) {
     // Inne i hallen hörs musiken dovt, och den slår ut i full styrka när kameran flyger genom luckan. Den sänks när resan börjar och tar fart igen när traktorn gör det.
     const inne = lage === 'oppning' && !oppning?.flyger;
-    ljud.musik(!framme ? STARTMUSIK : inne ? 0.6 : paus || (resa && resa.musik === undefined && !resa.kor) ? 0.3 : resa?.musik ?? KAPITELVYER[varld.bana.miljo]?.musik?.(varld) ?? 1, framme && (inne || (KAPITELVYER[varld.bana.miljo]?.musikton?.(vy) ?? 0)));
+    ljud.musik(!framme ? STARTMUSIK : inne ? 0.6 : paus ? 0.3 : resa && !resa.kor ? resa.musik ?? 0.3 : KAPITELVYER[varld.bana.miljo]?.musik?.(varld) ?? 1, framme && (inne || (KAPITELVYER[varld.bana.miljo]?.musikton?.(vy) ?? 0)));
     ljud.miljo(bana.miljo, framme && !inne && !paus && !laddar, resa?.plats);
   }
 

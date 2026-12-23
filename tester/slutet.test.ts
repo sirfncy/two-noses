@@ -164,7 +164,7 @@ test('delarna kommer i ordning, och kameran åker utan klipp i var och en', asyn
     const del = r.del;
     steg();
     if (varit.at(-1) !== r.del) varit.push(r.del);
-    if (r.del === 'segern') r.tryck();
+    if (r.del === 'segern') r.knapp();
     if (r.del === 'hemat') hemma = r.u;
     if (r.del === 'morgonen') morgon = r.u;
     const kam = r.ankomst ? bild.kam : r.kam;
@@ -193,12 +193,12 @@ test('delarna kommer i ordning, och kameran åker utan klipp i var och en', asyn
 test('slutet går att hoppa i från varje del, och lugna rörelser slipper springet och bilfärden', async () => {
   const { r, steg } = await scenen();
   for (let t = 0; t < 3.2; t += 1 / 60) steg();
-  expect(r.tryck()).toBe(false);
+  expect(r.knapp()).toBe(false);
   r.hoppa();
   steg();
   expect(r.del).toBe('segern');
   // På segerskärmen häller ett tryck mer godis. Det hoppar aldrig förbi den.
-  expect(r.tryck()).toBe(true);
+  expect(r.knapp()).toBe(true);
   expect(r.del).toBe('segern');
   r.hoppa();
   steg();

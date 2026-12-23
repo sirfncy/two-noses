@@ -214,15 +214,18 @@ export class Snovy {
     this.ringar.pale.rita(t, dt, { visa: !film && nere && Math.abs(stor.y - slunga.d.mitt[1]) < 1, nara: Math.hypot(stor.x - slunga.d.mitt[0], stor.z - slunga.d.mitt[2]) < 2, haller: slunga.haller });
 
     // Snöbollen rullar, ramlar ner och plattas till ett trappsteg.
-    this.boll.visible = !q.klar;
-    this.boll.position.set(q.x, q.y + q.r * 0.95, q.z);
-    this.boll.scale.setScalar(q.r);
     this.boll.children.forEach((g) => g.quaternion.setFromEuler(new THREE.Euler(q.vrid[1], 0, -q.vrid[0], 'XYZ')));
     this.hogtid = q.klar ? this.hogtid + dt : 0;
+    // När bollen slår i plattas den till, och högen växer ut ur den.
+    const platt = 1 - (1 - klam(this.hogtid / 0.18)) ** 2, tryck = 1 - 0.74 * platt;
+    this.boll.visible = platt < 1;
+    this.boll.position.set(q.x, q.y + q.r * 0.95 * tryck, q.z);
+    this.boll.scale.set(q.r * (1 + 0.42 * platt), q.r * tryck, q.r * (1 + 0.42 * platt));
     this.hog.visible = q.klar;
     this.hog.position.x = q.x;
     const till = studs(this.hogtid, 15);
-    this.hog.scale.set(1.12 - 0.12 * till, 0.35 + 0.65 * till, 1.12 - 0.12 * till);
+    const vid = (0.4 + 0.6 * platt) * (1.12 - 0.12 * till);
+    this.hog.scale.set(vid, (0.35 + 0.65 * till) * (0.45 + 0.55 * platt), vid);
     const uppe = v.hundar.some((h) => slunga.uppe(h) && Math.abs(h.y - slunga.d.topp) < 0.5), stilla = Math.hypot(q.vx, q.vz) < 0.4;
     this.pil.g.position.set(q.x, q.y + q.r * 2 + 0.75, q.z + 0.2);
     this.pil.rita(t, dt, !film && uppe && !q.klar && !q.fall && stilla, P);

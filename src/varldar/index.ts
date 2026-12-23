@@ -4,6 +4,7 @@ import { korallrevet } from './korallrevet';
 import { godisfabriken } from './godisfabriken';
 import { norrskensfjallet } from './norrskensfjallet';
 import { kontoret } from './kontoret';
+import { manen } from './manen';
 import { storbygget } from './storbygget';
 import { tradgarden } from './tradgarden';
 
@@ -15,6 +16,7 @@ export const KAPITEL: Bana[] = [
   korallrevet,
   godisfabriken,
   norrskensfjallet,
+  manen,
   kontoret,
 ];
 /** Alla kapitel i ordning, även de som inte är byggda än. Skärmen där man väljer har plats för åtta. */
