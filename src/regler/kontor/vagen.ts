@@ -14,6 +14,8 @@ const till = (q: Hinder, x: number, z: number) => {
 const LUFT = 0.2, MINST = 0.045, GOLV = 0.95;
 /** Så långt från en strandkant håller sig vägen, i meter. Alldeles intill stannar hunden av sig själv för att inte ramla i. */
 const STRAND = 0.3;
+/** Så långt ut åt sidorna går den när den kliver upp på en strand. */
+const UTE = 13;
 /** Så här letar den, i tur och ordning: rutornas sida, luften omkring den, och så långt utanför hunden och målet den letar. I trånga fickor behövs små rutor. */
 const SOK = [{ ruta: 0.45, luft: LUFT, ut: 9 }, { ruta: 0.45, luft: MINST, ut: 9 }, { ruta: 0.18, luft: MINST, ut: 4 }];
 
@@ -56,8 +58,8 @@ export class Vagvisaren {
         // Bredvid bron, mellan golven: först upp på närmaste strand.
         [strand] = this.golv.flatMap(([a, b]): P2[] => [[a, a - 0.4], [b, b + 0.4]]).sort((p, q) => Math.abs(p[0] - h.z) - Math.abs(q[0] - h.z));
       }
-      // Stranden buktar. Ute på en udde är det vatten åt sidorna, så då går den först rakt inåt land. Även den som hänger i kanten.
-      return h.paMarken && h.y > -0.7 && h.y < 0.06 && Math.abs(h.z - strand[0]) < 1.9 ? { x: h.x, z: strand[1], nara: 0.1 } : null;
+      // Stranden buktar. Ute på en udde är det vatten åt sidorna, så då går den först rakt inåt land. Även den som hänger i kanten. Intill ytterväggen går den snett ut från den, annars tar den i.
+      return h.paMarken && h.y > -0.7 && h.y < 0.06 && Math.abs(h.z - strand[0]) < 1.9 ? { x: klam(h.x, -UTE, UTE), z: strand[1], nara: 0.1 } : null;
     }
     // Ända ut till ytterväggen, så att den hittar ut även ur en springa längs den.
     const kant = v.bana.bredd / 2 - kropp - MINST;
@@ -109,13 +111,13 @@ export class Vagvisaren {
     return this.vag(i, start) ?? { ...start, nara: 0.1 };
   }
 
-  /** Klämd mellan två saker som nästan möts, som två brickor i dominon: ut åt det håll där det blir rymligare. */
+  /** Klämd mellan två saker som nästan möts, som två brickor i dominon: ut åt det håll där det blir rymligare. Springan vidgas bara lite för varje steg, så den provar tätt mellan riktningarna. */
   private rymligare(h: { x: number; z: number }, hinder: Hinder[], kant: number, trangt: number): P2[] {
     const luft = (x: number, z: number) => (Math.abs(x) > kant ? 0 : Math.min(9, ...hinder.map((q) => till(q, x, z))));
     let bast = luft(h.x, h.z), ut: P2[] = [];
     if (bast > trangt) return ut;
-    for (let n = 0; n < 24; n++) {
-      const a = (n / 24) * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a), l = Math.min(...[0.2, 0.4, 0.6].map((d) => luft(h.x + dx * d, h.z + dz * d)));
+    for (let n = 0; n < 90; n++) {
+      const a = (n / 90) * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a), l = Math.min(...[0.2, 0.4, 0.6].map((d) => luft(h.x + dx * d, h.z + dz * d)));
       if (l > bast) (bast = l), (ut = [[h.x + dx * 0.6, h.z + dz * 0.6]]);
     }
     return ut;

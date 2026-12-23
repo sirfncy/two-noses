@@ -5,6 +5,7 @@ import { Kompis } from '../src/regler/kompis';
 import { kontoret as laget } from '../src/regler/kontoret';
 import { LJUSGARD } from '../src/regler/kontor/ballonger';
 import { MUR } from '../src/regler/kontor/bubblor';
+import { BRICKA, BRICKOR } from '../src/regler/kontor/dominon';
 import { DORR } from '../src/regler/kontor/dorren';
 import { FLAKT, SLADD } from '../src/regler/kontor/flakten';
 import { KORG, NISCH, TRAVE } from '../src/regler/kontor/gomt';
@@ -318,6 +319,7 @@ test('ingen fastnar i ett hörn, en springa eller ute på en udde', async () => 
     ['blommorna', 1, 0, [-12.6, -94.4]], ['blommorna', 1, 0, [-13.6, -87.9]], ['halslagaren', 1, 1, [-11.2, -105], [0, -107]], ['bubblorna', 2, 0, [5.4, -146.5]], ['pappret', 2, 1, [-4.4, -160.4, 1.4], [0, -157]],
     ['flakten', 2, 1, [-13.5, -177.2], [0, -174]], ['dominon', 4, 1, [4.85, -257.83]], ['dominon', 4, 0, [7.4, -266]], ['bockerna', 5, 1, [9.6, -311.2, 3.3]], ['overst', 5, 1, [-4.4, -311]],
     ['blommorna', 1, 1, [0.788, -93.492], [0.5, -92.6]], ['lampa1', 1, 0, [-1.9, -125.6], [-1.1, -125.7]],
+    ['dominon', 4, 1, [4.456, -259.342]], ['dominon', 4, 1, [-12.842, -260.84]], ['pappret', 2, 0, [-13.634, -162.772], [0, -159.4]],
   ];
   for (const [id, n, i, plats, van] of stallen) {
     const v = await skapa(id === 'blommorna' ? skal(n) : fore(id, n)), nr = kontoret.moment.findIndex((m) => m.id === id);
@@ -325,6 +327,24 @@ test('ingen fastnar i ett hörn, en springa eller ute på en udde', async () => 
     if (van) stall(v, i ? 0 : 1, ...van);
     const tid = kor(v, 30, (q) => !q.moment() || kontoret.moment.indexOf(q.moment()!) > nr);
     expect({ id, i, plats, snabbt: tid < 25 }).toEqual({ id, i, plats, snabbt: true });
+  }
+});
+test('vägvisaren leder ut den som står i den smala änden av en springa mellan två pärmar', async () => {
+  const v = await skapa(vidSkal(4, lostaFore(kontoret, 4))), vag = laget(v).vag!, h = v.hundar[1], mal = { x: BRICKOR[0].x - 1, z: BRICKOR[0].z + 0.4 };
+  stall(v, 0, 0, -246);
+  const till = (q: (typeof BRICKOR)[0], x: number, z: number) => { const dx = x - q.x, dz = z - q.z, c = Math.cos(q.vinkel), t = Math.sin(q.vinkel); return Math.hypot(Math.max(0, Math.abs(dx * c - dz * t) - BRICKA.b / 2), Math.max(0, Math.abs(dx * t + dz * c) - BRICKA.d / 2)); };
+  const trangst = (x: number, z: number) => Math.min(...BRICKOR.map((q) => till(q, x, z)));
+  for (let n = 0; n < BRICKOR.length - 1; n++) {
+    // Mitt emellan hörnen på den sida där pärmarna står närmast varandra.
+    const horn = (q: (typeof BRICKOR)[0], at: number): [number, number] => [q.x + Math.cos(q.vinkel) * (BRICKA.b / 2) + Math.sin(q.vinkel) * at, q.z - Math.sin(q.vinkel) * (BRICKA.b / 2) + Math.cos(q.vinkel) * at];
+    const [a, b] = [horn(BRICKOR[n], BRICKA.d / 2), horn(BRICKOR[n + 1], -BRICKA.d / 2)];
+    const mitt = (BRICKOR[n].vinkel + BRICKOR[n + 1].vinkel) / 2;
+    for (let inat = 0; inat < 0.5; inat += 0.03) {
+      Object.assign(h, { x: (a[0] + b[0]) / 2 - Math.cos(mitt) * inat, y: 0, z: (a[1] + b[1]) / 2 + Math.sin(mitt) * inat, paMarken: true });
+      expect(trangst(h.x, h.z)).toBeLessThan(0.55);
+      const q = vag(1, mal);
+      expect({ n, inat, svar: !!q, rymligare: !!q && trangst(q.x, q.z) > trangst(h.x, h.z) }).toEqual({ n, inat, svar: true, rymligare: true });
+    }
   }
 });
 test('knappen vid spärrarna fungerar först när ljuset från läsaren har runnit fram', async () => {
@@ -375,6 +395,19 @@ test('stormen kommer i byar: fläkten drar in luft, och sedan står den stora n�
   expect(Math.min(...lugnt)).toBeGreaterThan(1.5);
   // Den dras aldrig bakåt av vinden så länge den håller i sladden.
   expect(F.langs).toBeGreaterThan(forst + 3);
+});
+test('datorns Kåda går tillbaka längs sladden när Echo har hamnat utanför hennes lä', async () => {
+  // Precis där stormen börjar är vinden lika stark som han, så där står han stilla. Var hon än är på sladden måste hon då komma till honom.
+  for (const langs of [6.4, 6.6, 6.7, 6.8, 6.9, 7, 7.2, 7.6]) {
+    const v = await skapa(fore('flakten', 2)), F = laget(v).flakt, k = new Kompis(), fram = { ...STILLA, x: 0.4, z: -1, hallerFormaga: true };
+    stall(v, 1, SLADD[1][0] - 0.2, FLAKT.storm + 0.9), stall(v, 0, SLADD[1][0] - 0.2, FLAKT.storm + 2.6);
+    for (let t = 0; t < 8 && F.langs < langs; t += DT) v.steg([STILLA, fram]);
+    const [e, h] = v.hundar;
+    stall(v, 0, h.x, FLAKT.storm - 0.5);
+    let la = 0;
+    for (let t = 0; t < 6; t += DT) v.steg([{ ...STILLA, x: Math.max(-1, Math.min(1, h.x - e.x)), z: h.z + 1.15 < e.z ? -1 : 0 }, k.las(v, 1)]), (la = F.la ? la + DT : 0);
+    expect({ langs, la: la > 2 }).toEqual({ langs, la: true });
+  }
 });
 test('det finns ingen ficka på golvet där en hund blir inlåst', async () => {
   // Golvet i rutor på en decimeter, för var och en av hundarna. Alla rutor den får plats på ska hänga ihop med mitten av rummet. Det den kan hoppa över räknas inte.
