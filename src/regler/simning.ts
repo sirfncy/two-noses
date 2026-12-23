@@ -157,7 +157,7 @@ export class Simning {
     q.botten = r.mark && h.vy <= 0.05;
     // Sitter den fast bakom något när slangen är spänd lyfts den över kanten, och bara dit. Framför en mur slutar det så snart den är i höjd med vännen.
     const over = this.drasOver(h, van);
-    q.fastnat = over && this.spand > 0.8 && vill > 0.04 && gick < vill * 0.35 && !grepp ? Math.min(H.lyftEfter + H.lyftUt, q.fastnat + DT) : Math.max(0, Math.min(q.fastnat, over ? 9 : H.lyftEfter) - DT);
+    q.fastnat = over && this.spand > 0.8 && vill > 0.04 && gick < vill * 0.35 && !grepp && this.harKant(h, i, vx - r.x / DT, vz - r.z / DT) ? Math.min(H.lyftEfter + H.lyftUt, q.fastnat + DT) : Math.max(0, Math.min(q.fastnat, over ? 9 : H.lyftEfter) - DT);
     if (q.fastnat > H.lyftEfter) h.vy = Math.max(h.vy, H.lyft);
     h.paMarken = true;
 
@@ -198,6 +198,12 @@ export class Simning {
       const x = h.x + (sx / l) * d, z = h.z + (sz / l) * d, g = this.bygg.golv(x, this.tak[1] + 0.8, z);
       return g !== null && !this.v.bana.skalar.some((s) => Math.hypot(x - skalX(s), z - s.z) < SKAL.nere + 0.1) && g > h.y + 0.24 && g < this.tak[1] - 0.2;
     });
+  }
+
+  /** Har det som hunden trycks mot en kant att komma över? Banans kanter och den osynliga väggen vid vraket har ingen, och längs dem skulle slangen lyfta hur högt som helst. */
+  private harKant(h: HundLage, i: H2, x: number, z: number) {
+    const r = this.v.typer[i].kropp.radie, v = Math.atan2(z, x);
+    return [0, -0.7, 0.7].some((a) => [r + 0.35, r + 1.1].some((d) => { const y = this.bygg.golv(h.x + Math.cos(v + a) * d, H.kant, h.z + Math.sin(v + a) * d); return y !== null && y > h.y + 0.1 && y < H.kant; }));
   }
 
   /** Drar slangen uppåt eller över till andra sidan? Vid en mur som båda är framför gör den inte det, för då kom de över utan att lösa pusslet. */

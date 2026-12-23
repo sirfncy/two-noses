@@ -298,7 +298,7 @@ export class Fard {
     }
     this.vagg = klam(this.vagg + (mitt < -251.6 && u.fas !== 'upp' ? dt : -dt) * 1.1, 0, 1);
     this.lyktor.rita(t, dt, this.ovan);
-    this.valen.rita(t);
+    this.valen.rita(t, dt, this.ovan);
     const aker = u.fas === 'vraket' || u.fas === 'upp', startad = u.fas !== 'vantar', start = u.fas === 'start' ? u.tid : startad ? 9 : 0;
     this.vrak.g.visible = u.glid.y > -33 && !u.framme;
     this.vrak.linjen.visible = kam.position.z < VRAK.z + 1.7 + dimma.langt.value - LINJESLUT;
@@ -373,7 +373,7 @@ export class Fard {
     const [mu, mv] = u.mal(), [a, b] = u.ut(mu, mv), r = Math.atan2(b - y, a - x);
     this.pil[1].g.position.set(x + cos(r) * 4, y + sin(r) * 3 + 0.2, u.pos.z + 1.6);
     this.pil[1].rita(t, dt, i_ && u.stilla > 1.2, r - P / 2);
-    const q = i_ ? u.stangd() : null, { ring: lr, knapp, g } = this.lockring, visa = !!q && q.d < U.ekolod && !(q.nr === 3 && u.blackfisk < 1 && u.blackfisk > 0);
+    const q = i_ ? u.stangd() : null, { ring: lr, knapp, g } = this.lockring, visa = !!q && q.d < U.ekolod && !(q.nr === 3 && u.blackfisk < 1 && u.lyser(BLACKFISK.u, BLACKFISK.v, 0.42, 8));
     g.visible = true;
     if (q) { const l = LUCKOR[q.nr], [lx, ly] = u.ut(l.u, l.v); g.position.set(lx, ly, VRAK.z + 2.2); }
     lr.rita(t, dt, { visa, nara: visa });
