@@ -10,6 +10,7 @@ import { dorrbild, HANGE } from './dorrvy';
 import { Langsvans } from '../svans';
 import { Familjen, MOTET } from './familjen';
 import { HEM, Hemlamning, hundens, iKassen } from './hemlamning';
+import { HEMFARD, Hemresan } from './hemresan';
 import { film, type Filmen } from './film';
 import { HEMMA, IN, iVarlden, laget, STOR, TROSKEL } from './krympningen';
 import { resSig, sitt } from './pose';
@@ -36,14 +37,20 @@ const DIT: Nyckel[] = [[0, [0.28, 4.66, 5.94], [0.34, 3.2, -0.44]], [1.1, [0.24,
 const HEMMAKAM: Nyckel[] = [[8.4, [0.05, 1.95, -3.35], [0, 1.32, -9.4]], [10.7, [0.1, 1.85, -3.95], [0.05, 1.36, -9.4]], [12.3, [-0.1, 2.3, -2.6], [0, 1.08, -8.9]], [13.8, [-0.1, 2.3, -2.6], [0, 1.08, -8.9]], [14.9, [0.35, 2.05, -3.3], [0.6, 1.16, -8.9]], [16, [-0.1, 2.25, -2.75], [0, 1.16, -8.9]], [20.7, [0.05, 2.2, -2.85], [0, 1.18, -8.9]], [22.4, [0, 2.05, -3.2], [0, 1.2, -9]]];
 const FOV = 36;
 
+/** Slutets delar i ordning. Rummet spelas i kapitlets värld, och segerskärmen visas ovanpå det. Hemresan och morgonen har egna scener. */
+type Del = 'rummet' | 'segern' | 'hemat' | 'morgonen';
 export class Slutet implements Resa, Framkomst, Filmen {
-  readonly scen = new THREE.Scene();
-  readonly kam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 400);
+  /** Tiden i rummet. */
   t = 0;
+  del: Del = 'rummet';
+  /** Tiden i den del som spelas nu. */
+  u = 0;
+  private over = false;
   fore: HundLage[] = [];
   readonly rum: Slutrummet;
   readonly hem = new Hemlamning();
   readonly familjen = new Familjen([this.hem.rigg]);
+  readonly hemresan = new Hemresan([HUNDAR[0], HUNDAR[1]]);
   private svans!: Langsvans;
   private v!: Varldsvy;
   private start: HundLage[] = [];
@@ -79,15 +86,46 @@ export class Slutet implements Resa, Framkomst, Filmen {
     return this;
   }
 
-  get ankomst(): Framkomst | null { return this; }
+  get ankomst(): Framkomst | null { return this.del === 'rummet' || this.del === 'segern' ? this : null; }
+  get scen() { return this.hemresan.scen; }
+  get kam() { return this.hemresan.kam; }
   readonly skylt = false;
   readonly kor = true;
-  get slut() { return this.t > 26; }
+  get slut() { return this.over; }
   get musik() { return 0.25 + 0.75 * mjuk(this.t, IN.sprang[0], IN.famn[0]); }
-  hoppa() { this.t = max(this.t, IN.klar); this.steg(0); }
+  /** Förbi det som visas nu: först till segerskärmen, sedan hem och till sist till startskärmen. */
+  hoppa() {
+    if (this.del === 'rummet') this.t = max(this.t, HEM.slut), this.byt('segern');
+    else if (this.del === 'segern') this.byt('hemat');
+    else this.over = true;
+  }
   stang() { if (film.nu === this) film.nu = null; }
+  private byt(del: Del) {
+    this.del = del;
+    this.u = 0;
+    if (del === 'hemat') this.hemresan.borja(this.familjen, this.hem), (this.rum.g.visible = this.svans.g.visible = false);
+  }
+  /** Till en bestämd tid, för tester och bilder. Segerskärmen räknas inte med. */
+  till(t: number) {
+    if (t <= HEM.slut) { this.t = t; return; }
+    this.t = HEM.slut;
+    if (this.del !== 'hemat') this.byt('hemat');
+    this.u = t - HEM.slut;
+  }
 
-  steg(dt: number) {
+  steg(dt: number, bredd = innerWidth, hojd = innerHeight) {
+    this.u += dt;
+    if (this.del === 'rummet' || this.del === 'segern') {
+      this.rummet(dt);
+      if (this.del === 'rummet' && this.t >= HEM.slut) this.byt('segern');
+      else if (this.del === 'segern' && this.u > 1) this.byt('hemat');
+    }
+    if (this.del === 'hemat') {
+      this.hemresan.rita(this.u, dt, bredd, hojd);
+      if (this.u >= HEMFARD.in) this.over = true;
+    }
+  }
+  private rummet(dt: number) {
     const t = (this.t += dt), l = laget(t), H = this.v.v.hundar;
     this.fore = H.map((h) => ({ ...h }));
     H.forEach((h, i) => {

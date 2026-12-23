@@ -4,7 +4,7 @@ import { barn, husse, matte, type Person } from '../manniskor';
 import { klotfalt, mala, nat, ruta } from '../mjuk';
 import type { Klot } from '../../karaktarer/typ';
 import { mjuk, type P3 } from '../kameravag';
-import { Docka, iEtt, RAK, stallning, type Andring, type Handsteg, type Stallning } from './dockor';
+import { Docka, iEtt, lattare, RAK, stallning, type Andring, type Handsteg, type Stallning } from './dockor';
 import { P, type G } from './form';
 import { HEM } from './hemlamning';
 import { HUSSES, SAK } from './sakerna';
@@ -124,6 +124,8 @@ export class Familjen {
     this.krita = sak(ihop([pa(piller(0.028, 0.15, '#e63f52'), 0, 0, 0)]), 0.016);
     this.droppar = [0, 1, 2].map(() => sak(pa(boll(0.035, '#8fd0f0', 8), 0, 0, 0, [0, 0, 0], [0.8, 1.35, 0.8]), 0.012));
     this.rigg.add(h.g, m.g, b.g, this.krita, ...this.droppar);
+    // Benen och kjolen syns inte när de sitter i bilen.
+    for (const o of [...h.ben, ...m.ben, m.kjol, ...b.ben, b.kjol, this.h.lugg, this.m.blott, this.krita, ...this.droppar]) if (o) o.userData.goms = true;
     this.rigg.updateMatrixWorld(true);
     // Det som är smått och har många trianglar blir enklare: blommorna på kjolen, håret och tyget.
     this.skinn = iEtt([this.rigg, ...mer], 0.03, (m, n) => (m.userData.hel ? 0 : n > 30000 ? 0.047 : n > 9000 ? 0.042 : n > 4000 ? 0.03 : n > 1800 ? 0.025 : 0) / m.getWorldScale(new V()).x);
@@ -163,5 +165,23 @@ export class Familjen {
     });
     this.m.blott.visible = t < HEM.torr;
     this.m.torrt.visible = t >= HEM.torr;
+  }
+  /** På väg hem: husse kör, matte sitter bredvid och barnet sträcker upp armarna i baksätet. Benen göms av bilen. */
+  iBilen(t: number) {
+    lattare(this.skinn, true);
+    const { husse, matte, barnet, rigg } = this, vagn = rigg.parent ?? rigg, sitter = { h0: -1.5, h1: -1.5, k0: 1.2, k1: 1.2 }, gung = sin(t * 5.2), vila = (x: number, y: number, z: number) => ({ kropp: [x, y, z] as [number, number, number] });
+    husse.stall({ ...RAK, ...sitter, x: 0.24, y: -0.12, z: 0.98, vrid: -P / 2, fram: 0.05, sned: 0.07 * gung, titt: 0.35 * mjuk(sin(t * 0.7), 0.55, 0.95), nick: 0.03 * sin(t * 10.4), mun: 0.55 + 0.25 * sin(t * 5.2) }, t);
+    matte.stall({ ...RAK, ...sitter, x: -0.3, y: 0.28, z: -0.75, vrid: -P / 2 + 0.55, kjol: 0.5, luta: 0.04 * gung, titt: 0.55, sned: -0.08 * gung, mun: 0.6 + 0.2 * sin(t * 3.7), blund: mjuk(sin(t * 0.9 + 1), 0.7, 1) }, t);
+    barnet.stall({ ...RAK, ...sitter, x: 1.98, y: 1.95, z: 0.15, vrid: -P / 2 + 0.75, kjol: 0.6, luta: 0.09 * gung, sned: 0.1 * gung, titt: 0.3, mun: 0.95 }, t);
+    const ratt = (s: 1 | -1) => ({ rum: () => new V(-1.27, 2.86 + 0.05 * s * sin(t * 1.7), 1.02 + s * 0.38) });
+    husse.nar(0, [[0, 0, ratt(-1)]], t, vagn);
+    husse.nar(1, [[0, 0, ratt(1)]], t, vagn);
+    matte.nar(0, [[0, 0, vila(-0.3, 0.1, 0.4)]], t, vagn);
+    matte.nar(1, [[0, 0, vila(0.42, 0.9 + 0.12 * sin(t * 7), 0.5)]], t, vagn);
+    barnet.nar(0, [[0, 0, vila(-0.26, 0.78 + 0.05 * gung, 0.1)]], t, vagn);
+    barnet.nar(1, [[0, 0, vila(0.26, 0.78 - 0.05 * gung, 0.1)]], t, vagn);
+    this.krita.visible = this.m.blott.visible = this.h.lugg.visible = this.h.strumpa.visible = false;
+    this.m.torrt.visible = true;
+    for (const d of this.droppar) d.visible = false;
   }
 }

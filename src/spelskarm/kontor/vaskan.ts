@@ -37,8 +37,8 @@ export function glesare(g: G, ruta: number): G {
   for (const [namn, a] of Object.entries(n.attributes)) ut.setAttribute(namn, new THREE.BufferAttribute(new Float32Array(behall.flatMap((i) => (namn === 'position' ? (([x, y, z, m]) => [x / m, y / m, z / m])(celler.get(i0[i])!) : Array.from({ length: a.itemSize }, (_, j) => a.getComponent(i, j))))), a.itemSize));
   return ut;
 }
-/** Allt i ett föremål som en enda form, så att det blir två ritanrop i stället för många. `ruta` gör formen enklare. */
-export function hopslaget(o: THREE.Object3D, kant = 0.03, ruta = 0): THREE.Group {
+/** Allt i ett föremål som en enda form, på den plats där delarna står. `ruta` gör formen enklare. */
+export function iEnForm(o: THREE.Object3D, ruta = 0): G {
   const g: G[] = [];
   o.updateMatrixWorld(true);
   o.traverse((m) => {
@@ -51,8 +51,10 @@ export function hopslaget(o: THREE.Object3D, kant = 0.03, ruta = 0): THREE.Group
     n.applyMatrix4(m.matrixWorld);
     g.push(ruta ? glesare(n, ruta) : n);
   });
-  return sak(ihop(g), kant) as THREE.Group;
+  return ihop(g);
 }
+/** Föremålet som två ritanrop i stället för många. */
+export const hopslaget = (o: THREE.Object3D, kant = 0.03, ruta = 0): THREE.Group => sak(iEnForm(o, ruta), kant) as THREE.Group;
 /** Hela kassen färdigpackad. */
 export function packadKasse(): THREE.Group {
   const g = new THREE.Group();

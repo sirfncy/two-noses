@@ -124,7 +124,7 @@ const LEDLAGER = 9;
  * `ruta` svarar hur grov en form får bli, i meter, så att små blommor och tyg inte väger mer än de syns.
  */
 export function iEtt(rot: THREE.Object3D[], kant = 0.03, ruta: (m: THREE.Mesh, trianglar: number) => number = () => 0): THREE.Group {
-  const former: G[] = [], leder: THREE.Object3D[] = [];
+  const former: { g: G; sist: boolean }[] = [], leder: THREE.Object3D[] = [], goms = (o: THREE.Object3D | null): boolean => !!o && (!!o.userData.goms || goms(o.parent));
   for (const o of rot) o.traverse((m) => {
     if (!(m instanceof THREE.Mesh)) return;
     m.layers.set(LEDLAGER);
@@ -139,10 +139,13 @@ export function iEtt(rot: THREE.Object3D[], kant = 0.03, ruta: (m: THREE.Mesh, t
     const n = g.attributes.position.count, nr = leder.length;
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Uint16Array.from({ length: n * 4 }, (_, i) => (i % 4 ? 0 : nr)), 4));
     g.setAttribute('skinWeight', new THREE.Uint8BufferAttribute(Uint8Array.from({ length: n * 4 }, (_, i) => (i % 4 ? 0 : 255)), 4, true));
-    former.push(g);
+    former.push({ g, sist: goms(m) });
     leder.push(m);
   });
-  const form = ihop(former), skelett = new Leder(leder), ut = new THREE.Group();
+  // Det som är märkt med `goms` ligger sist i formen, så att `lattare()` kan låta bli att rita det.
+  former.sort((a, b) => +a.sist - +b.sist);
+  const form = ihop(former.map((q) => q.g)), skelett = new Leder(leder), ut = new THREE.Group();
+  ut.userData.syns = former.reduce((n, q) => n + (q.sist ? 0 : q.g.index!.count), 0);
   for (const m of [new THREE.SkinnedMesh(form, malat), new THREE.SkinnedMesh(form, kontur(kant))]) {
     m.bind(skelett, new THREE.Matrix4());
     m.frustumCulled = false;
@@ -152,6 +155,10 @@ export function iEtt(rot: THREE.Object3D[], kant = 0.03, ruta: (m: THREE.Mesh, t
   kropp.castShadow = true;
   linje.userData.kontur = true;
   return ut;
+}
+/** Ritar bara det som inte är märkt med `goms`, och utan skugga. För den som sitter i en bil där benen ändå inte syns. */
+export function lattare(skinn: THREE.Object3D, pa: boolean) {
+  for (const m of skinn.children as THREE.Mesh[]) m.geometry.setDrawRange(0, pa ? skinn.userData.syns : Infinity), (m.castShadow = !pa && !m.userData.kontur);
 }
 const antal = (g: THREE.BufferGeometry) => (g.index?.count ?? g.attributes.position.count) / 3;
 /** `kontur()` skriver in tjockleken i sitt skuggspråk. */

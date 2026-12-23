@@ -104,6 +104,8 @@ export class Hemlamning {
     this.paraply.oppna(0);
     // Duken har två sidor nära varandra och får inte göras enklare.
     this.paraply.g.traverse((q) => (q.userData.hel = true));
+    // Hemma i bilen syns bara mössan och halsduken.
+    for (const o of [this.kasse, ...(Object.keys(this.saker) as Packning[]).filter((n) => n !== 'mossa').map((n) => this.saker[n])]) o.userData.goms = true;
     this.rigg.add(this.kasse, this.paHalsen, ...Object.values(this.saker));
   }
   /** Var svansen håller i kassen, i rummets mått. */
@@ -167,6 +169,18 @@ export class Hemlamning {
     // Den som ännu inte har fått sin sak på plats har den gamla ställningen kvar.
     fam.h.strumpa.visible = t < HEM.kast.stovel[1];
     fam.h.lugg.visible = t < HEM.kast.mossa[1] - 0.04;
+  }
+  /** På väg hem har husse mössan och halsduken på sig. Resten ligger i bagaget. */
+  iBilen(fam: Familjen) {
+    const { rigg, saker, kasse, paHalsen } = this, rum = rigg.parent!, H = fam.husse.p;
+    rigg.visible = true;
+    kasse.visible = false;
+    for (const namn of Object.keys(saker) as Packning[]) saker[namn].visible = namn === 'mossa';
+    paHalsen.visible = true;
+    rum.updateWorldMatrix(true, false);
+    const hem = new M4().copy(rum.matrixWorld).invert(), pa = (o: THREE.Object3D, p: THREE.Object3D, m: THREE.Matrix4) => { p.updateWorldMatrix(true, false); new M4().multiplyMatrices(hem, p.matrixWorld).multiply(m).decompose(o.position, o.quaternion, o.scale); };
+    pa(saker.mossa, H.huvud, lokal([0, 0.44, -0.03], [-0.16, 0, 0]));
+    pa(paHalsen, H.over, lokal([0, 1.36, 0.05]));
   }
   /** Sakerna sjunker ner lite när Echo dyker, så att han får plats. */
   private packad(namn: Packning, t: number): Stalle {

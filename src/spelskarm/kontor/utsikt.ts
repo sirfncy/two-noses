@@ -40,6 +40,8 @@ vec3 skugga=f*mix(vec3(.66,.60,.80),vec3(.47,.44,.72),kvall),ljus=f*mix(vec3(1.1
 vec3 luften(vec3 f,vec3 s,float a,float vaken){float h=1.-exp(-max(0.,a-26.)*.0031);h=mix(min(1.,h*.75+.5),h,vaken);return mix(f,disfarg(s),h);}`;
 const HUVUD = 'varying vec3 vV,vN,vL;varying vec3 vF;varying float vLy;';
 const uni = { sol: { value: SOL }, kvall: { value: 0 }, tid: tiden };
+/** Himlens egna värden: hur stor månen är, och hur långt morgonen har kommit. */
+export interface Himlen { sol: { value: THREE.Vector3 }; kvall: { value: number }; tid: { value: number }; stor?: { value: number }; gry?: { value: number } }
 
 /** En plats i landskapet: allt som står där i en enda form, med lampor och fönster som tänds när platsen vaknar. */
 function plats(stilla: G[], lampor: G[]): { g: THREE.Group; vaken: { value: number } } {
@@ -119,11 +121,11 @@ gl_FragColor=vec4(f,1.);
 }
 
 /** Himlen med solnedgången, molnen, stjärnorna, norrskenet över fjället och månen med en liten raket på. */
-function himlen(vaken: { value: number[] }) {
+export function himlen(vaken: { value: number[] }, egna: Himlen = uni) {
   const mane = { value: new THREE.Vector2(MANX, -0.1) }, m = new THREE.Mesh(new THREE.SphereGeometry(2000, 24, 16), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, uniforms: { ...uni, mane, vaken },
+    side: THREE.BackSide, depthWrite: false, uniforms: { stor: { value: 1 }, gry: { value: 0 }, ...egna, mane, vaken },
     vertexShader: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `${BRUS}${LJUS}uniform vec2 mane;uniform float vaken[7];varying vec3 vP;
+    fragmentShader: `${BRUS}${LJUS}uniform vec2 mane;uniform float vaken[7],stor,gry;varying vec3 vP;
 float hav(vec2 q){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n3(vec3(q,float(i)*7.3));q=q*2.03+1.7;a*=.5;}return s;}
 void main(){vec3 s=normalize(vP);vec2 q=vec2(s.x,s.y)/max(.05,-s.z);float h=q.y,v=smoothstep(-.6,.6,q.x);
 vec3 ner=disfarg(s),mitt=mix(mix(${glsl('#ffb48c')},${glsl('#b48fd0')},v),mix(${glsl('#c96f96')},${glsl('#5a4c9c')},v),kvall),topp=mix(${glsl('#7f86d6')},${glsl('#26245f')},kvall);
@@ -136,7 +138,7 @@ vec2 r=q*46.,c=floor(r);float n=h3(vec3(c,3.));vec2 e=fract(r)-.5-(vec2(h3(vec3(
 float nx=q.x*2.6+.35*sin(q.x*5.+tid*.22)+.12*sin(q.x*13.-tid*.35),nb=.2+.045*sin(nx*2.1+tid*.17)+.02*sin(nx*5.3-tid*.3),nd=h-nb;float nr=smoothstep(0.,.018,nd)*exp(-max(0.,nd)*17.)*(.6+.4*n3(vec3(nx*9.,tid*.5,1.)))*smoothstep(.12,-.12,q.x)*smoothstep(-.75,-.45,q.x);
 f=mix(f,mix(${glsl('#7dffc8')},${glsl('#a99bff')},smoothstep(.0,.13,nd)),nr*.85*vaken[5]);
 // Månen: varm och stor, med kratrar, en ring av ljus och en liten raket som står kvar.
-vec2 mq=(q-mane)/.074;float ml=length(mq);f+=vec3(.5,.42,.3)*exp(-max(0.,ml-1.)*1.5)*.55*vaken[6];
+vec2 mq=(q-mane)/(.074*stor);float ml=length(mq);f+=vec3(.5,.42,.3)*exp(-max(0.,ml-1.)*1.5)*.55*vaken[6];
 float disk=1.-smoothstep(.985,1.01,ml);vec3 mf=mix(${glsl('#fff1c4')},${glsl('#ffe08e')},smoothstep(.2,.95,length(mq-vec2(-.3,.3))));
 float kr=0.;kr=max(kr,1.-smoothstep(.2,.23,length(mq-vec2(.3,.32))));kr=max(kr,1.-smoothstep(.13,.16,length(mq-vec2(-.4,.05))));kr=max(kr,1.-smoothstep(.17,.2,length(mq-vec2(.05,-.42))));kr=max(kr,1.-smoothstep(.08,.1,length(mq-vec2(.55,-.18))));kr=max(kr,1.-smoothstep(.07,.09,length(mq-vec2(-.18,.52))));
 mf=mix(mf,${glsl('#e9c274')},kr*.75);mf=mix(mf,${glsl('#5b4a70')},smoothstep(.93,.97,ml)*.85);f=mix(f,mf,disk);
@@ -144,6 +146,7 @@ vec2 rq=mat2(.82,.57,-.57,.82)*(mq-vec2(-.62,.86));rq.y-=.2;float kropp=1.-smoot
 vec3 rf=mix(${glsl('#f4f4fa')},${glsl('#e63f52')},step(.12,rq.y));rf=mix(rf,${glsl('#7fc4ea')},1.-step(.045,length(rq-vec2(0.,.03))));f=mix(f,${glsl('#e63f52')},fena*vaken[6]);f=mix(f,rf,kropp*vaken[6]);
 // Molnen: långa penseldrag som lyser underifrån.
 float mo=hav(vec2(q.x*2.1+tid*.004,h*11.+.35*sin(q.x*3.)));float mk=smoothstep(.5,.6,mo)*smoothstep(.02,.07,h)*(1.-smoothstep(.2,.36,h));vec3 mof=mix(mix(${glsl('#ffe0b8')},${glsl('#ffb0a8')},v),mix(${glsl('#ff9f86')},${glsl('#8a72b8')},v),kvall);f=mix(f,mof,mk*.72*(1.-disk*.55));
+if(gry>0.){vec3 m=mix(${glsl('#ffe9c2')},${glsl('#b9e6f4')},smoothstep(.0,.2,h));m=mix(m,${glsl('#6fbfe8')},smoothstep(.18,.6,h));m=mix(m,vec3(1.,.985,.95),mk*.8);f=mix(f,m,gry);}
 f*=.985+.03*n3(vec3(q*90.,2.));
 gl_FragColor=vec4(f,1.);
 #include <colorspace_fragment>
