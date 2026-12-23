@@ -3,7 +3,7 @@ import type { Mal } from './bana';
 import { Doften, type Doftdata } from './doften';
 import { Ljusstenar, type Ljusstendata } from './ljussten';
 import { Planet, type Planetdata } from './planet';
-import { klam, mjuk, mot, vrid, type H, type P3 } from './rymdtal';
+import { klam, mjuk, mot, vrid, type H, type P2, type P3 } from './rymdtal';
 import { Skallbro, type Brodata } from './skallbro';
 import { Stjarnan, type Stjarndata } from './stjarnan';
 import { Stjarnsvans, type Svansdata } from './stjarnsvans';
@@ -72,8 +72,10 @@ export class Rymd implements Tillagg {
   readonly boll: { x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number };
   /** Månvarelserna: sekunder kvar som de gömmer sig. */
   readonly radda: number[];
-  /** Sekunder kvar som det blåser ur hålet, och hundarna som bärs av det. */
+  /** Sekunder kvar som det blåser ur hålet, och tills varelsen har hämtat andan och kan göra det igen. */
   blaser = 0;
+  private andas = 0;
+  /** Hundarna som bärs av blåset. */
   readonly bars: [boolean, boolean] = [false, false];
   readonly echo: H;
   readonly kada: H;
@@ -226,14 +228,17 @@ export class Rymd implements Tillagg {
   // ---------- Månvarelserna och blåset ----------
   private skram(n: number, nara: boolean) {
     const [x, z] = this.d.varelser[n], { blas } = this.d;
-    if (this.radda[n] > 0) return;
+    // Den dyker redan när ringen flyger förbi. Skallet på nära håll räknas ändå, annars händer inget för den som skäller i jämn takt.
+    const blaser = nara && n === blas.varelse && this.andas <= 0;
+    if (this.radda[n] > 0 && !blaser) return;
     this.radda[n] = I.hyss.dyker;
     this.bygg.hand('rymd:dyker', x, 0.4, z, undefined, n);
     // Den som blir riktigt skrämd dyker så djupt att det pyser ur hålet bredvid.
-    if (n === blas.varelse && nara) (this.blaser = I.blas.tid), this.bygg.hand('rymd:blas', blas.x, 0.2, blas.z);
+    if (blaser) (this.andas = I.hyss.dyker), (this.blaser = I.blas.tid), this.bygg.hand('rymd:blas', blas.x, 0.2, blas.z);
   }
   private blaset() {
     const { x, z, r, topp } = this.d.blas;
+    this.andas -= DT;
     if (this.blaser <= 0) return;
     this.blaser -= DT;
     this.v.hundar.forEach((h, n) => {
@@ -552,9 +557,9 @@ export class Rymd implements Tillagg {
     if (ballong || !sta) return ut;
     // Han drar stenen rakt över sin plats, från vilket håll den än kommer. När den sitter ställer han sig bredvid.
     const px = plats && !q.sitter ? plats[0] - q.x : 0, pz = plats && !q.sitter ? plats[1] - q.z : 0, l = Math.hypot(px, pz);
-    const mal = (q.s.nar !== undefined && this.stjarnan.ingang(h)) || (l ? [plats![0] + (px / l) * 1.2, plats![1] + (pz / l) * 1.2] : sta), dx = mal[0] - h.x, dz = mal[1] - h.z, d = Math.hypot(dx, dz);
-    if (d < 0.25) return ut;
-    const f = Math.min(1, 0.3 + d / 1.5);
+    const dit: P2 = l ? [plats![0] + (px / l) * 1.2, plats![1] + (pz / l) * 1.2] : sta, kvar = Math.hypot(dit[0] - h.x, dit[1] - h.z);
+    if (kvar < 0.25) return ut;
+    const [x, z] = q.s.nar === undefined ? dit : this.stjarnan.vagen(h, dit, [...this.runt(), [q.x, q.z, q.s.r]]), dx = x - h.x, dz = z - h.z, d = Math.hypot(dx, dz) || 1, f = Math.min(1, 0.3 + kvar / 1.5);
     return { ...ut, x: (dx / d) * f, z: (dz / d) * f };
   }
 }

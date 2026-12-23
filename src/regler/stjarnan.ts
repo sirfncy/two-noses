@@ -1,6 +1,6 @@
 import { INST } from '../installningar';
 import type { Rymd, Skallring } from './rymd';
-import { klam, mjuk, mot, vrid, type H, type P3 } from './rymdtal';
+import { klam, mjuk, mot, runtom, vrid, type H, type P2, type P3 } from './rymdtal';
 import type { Styrning } from './styrning';
 import type { Kroppen } from './tillagg';
 import type { HundLage } from './varld';
@@ -106,10 +106,15 @@ export class Stjarnan {
     const dx = x - this.x, dz = z - this.z, d = Math.hypot(dx, dz) || 1, minst = S.r + r + 0.15;
     return this.lage === 'ligger' && d < minst ? [this.x + (dx / d) * minst, this.z + (dz / d) * minst] : [x, z];
   };
-  /** Den som står utanför går in genom öppningen först, annars fastnar den mot vallen. */
-  ingang(h: { x: number; z: number }): [number, number] | null {
-    const { krater: k } = this.d;
-    return h.z > k.z + Math.cos(k.oppning) * k.r - 1.2 ? [klam(h.x, k.x - 4, k.x + 4), k.z + k.r * 0.6] : null;
+  /** Kådas väg när han drar en sten: in genom öppningen, och runt stjärnan och stenarna. Ger nästa punkt att gå mot. */
+  vagen(h: { x: number; z: number }, mal: P2, runda: [x: number, z: number, r: number][]): P2 {
+    const { krater: k } = this.d, dorr = k.z + Math.cos(k.oppning) * k.r, halv = Math.sin(k.oppning) * k.r - 0.9;
+    return runtom(
+      [h.x, h.z], mal, runda.filter(([x, z]) => Math.hypot(x - k.x, z - k.z) < k.r + 3).map(([x, z, r]) => [x, z, r + 0.42]),
+      [-1, -0.5, 0, 0.5, 1].map((n) => [k.x + n * halv, dorr]),
+      ([x, z]) => (z < dorr ? Math.hypot(x - k.x, z - k.z) < k.r - 0.5 : Math.abs(x - k.x) <= halv),
+      ([x0, z0], [x1, z1]) => (z0 - dorr) * (z1 - dorr) >= 0 || Math.abs(x0 + ((x1 - x0) * (dorr - z0)) / (z1 - z0) - k.x) <= halv,
+    );
   }
   /** Där Kåda ställer sig för att ta stenen: helst åt det hållet, men aldrig i stjärnan eller i väggen. */
   bredvid(q: { x: number; z: number; s: { r: number } }, helst: number): [number, number] {

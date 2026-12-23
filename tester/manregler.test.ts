@@ -711,3 +711,33 @@ test('är vännen redan över den sista kratern kommer den andra efter, var den 
     expect({ kvar, x, hamtad, snabbt: tid < 16 }).toEqual({ kvar, x, hamtad: false, snabbt: true });
   }
 });
+test('har Kåda tagit stenen från fel håll går han runt stjärnan med den, eller in genom öppningen', async () => {
+  // Var stenen hänger och var Kåda står, räknat från kraterns mitt: bakom och bredvid stjärnan, tätt mot väggen och utanför öppningen.
+  for (const [vaken, sten, x, z, kx, kz] of [
+    [0, 'spegeln', -3.3, -3, -4.8, -2.8], [0, 'spegeln', -3, -9, -4.4, -9.6], [0, 'spegeln', -7, -7, -6.1, -8.2],
+    [1, 'proppen', -4.2, -9.4, -3.8, -10.9], [1, 'proppen', 3.4, -3.1, 3.1, -1.4], [1, 'proppen', -1, 7, -0.6, 8.6],
+  ] as [number, string, number, number, number, number][]) for (const dator of [undefined, 1]) {
+    const v = await borja('stjarnan', 2), q = R(v).sten(sten);
+    R(v).stjarnan.vaken = vaken;
+    stall(v, 0, 0.5, KRATERN.z + 7);
+    stall(v, 1, KRATERN.x + kx, KRATERN.z + kz);
+    Object.assign(q, { x: KRATERN.x + x, z: KRATERN.z + z });
+    kor(v, 0.3, undefined, () => haller);
+    expect(v.hundar[1].fast).toBe(sten);
+    expect({ sten, x, z, dator, snabbt: spelaTill(v, `vackning${vaken + 1}`, 30, dator) < 14 }).toEqual({ sten, x, z, dator, snabbt: true });
+  }
+});
+test('varelsen blåser upp Kåda i vilken takt Echo än skäller, fast ringen hinner skrämma den först', async () => {
+  // Från marken bredvid varelsen, och uppifrån kanten på klippan.
+  for (const [x, y, z, vinkel] of [[-4.8, 0, -38.9, -2.13], [-7.2, KLIPPAN.topp, -46.05, 0]]) for (const takt of [0.9, 1.1, 1.3]) for (const gomd of [0, 0.4, 0.8, 1.2, 1.6, 2]) {
+    const v = await borja('klippan', 0), r = R(v);
+    r.radda[0] = gomd;
+    let n = 0;
+    kor(v, 0.3);
+    stall(v, 0, x, z, y);
+    stall(v, 1, r.d.blas.x, r.d.blas.z);
+    v.hundar[0].vinkel = vinkel;
+    const tid = kor(v, 8, () => ({ ...STILLA, formaga: n++ % Math.round(takt / INST.steg) === 0 ? 1 : 0 }), undefined, () => r.bars[1]);
+    expect({ y, takt, gomd, snabbt: tid < 2.2 + takt }).toEqual({ y, takt, gomd, snabbt: true });
+  }
+});
