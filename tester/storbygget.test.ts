@@ -117,10 +117,10 @@ test('pumpan rullar ända fram till skogskanten', async () => {
   expect(v.klar).toBe(true);
 });
 
-test('100 godisar, 25 i varje scen, och alla går att nå', () => {
+test('85 godisar, lika många i varje scen, och alla går att nå', () => {
   const g = storbygget.godis, b = storbygget;
-  expect(g.length).toBe(100);
-  expect([0, 1, 2, 3].map((s) => g.filter((q) => q.scen === s).length)).toEqual([25, 25, 25, 25]);
+  expect(g.length).toBe(85);
+  expect([0, 1, 2, 3].map((s) => g.filter((q) => q.scen === s).length)).toEqual([21, 21, 21, 22]);
   expect(g.filter((q) => q.dold || q.under || q.jord).length).toBe(15);
   const fel: number[] = [], traktor = b.maskiner.find((m) => m.vatten)!, lera = b.rull!;
   g.forEach((q, i) => {

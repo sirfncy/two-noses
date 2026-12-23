@@ -13,7 +13,7 @@ async function vid(bana: Bana, id: string) {
   const { skapa, vidSkal } = spelare(bana), m = bana.moment.find((q) => q.id === id)!;
   // Allt som ska göras före momentet är redan gjort.
   const skal = bana.skalar.reduce((b, s, n) => (s.z > m.z ? n : b), 0), fore = (z: number) => z > m.z + 1;
-  const gjort = [...bana.tunga, ...bana.maskiner].filter((q) => fore(q.z)).map((q) => q.id), portar = bana.portar.flatMap((p, n) => (fore(p.block.z) ? [`port${n}`] : [])), far = bana.vallningar.filter((q) => fore(q.vag.z)).map((q) => q.id);
+  const gjort = [...bana.tunga, ...bana.maskiner, ...(bana.egna?.pussel ?? [])].filter((q) => fore(q.z)).map((q) => q.id), portar = bana.portar.flatMap((p, n) => (fore(p.block.z) ? [`port${n}`] : [])), far = bana.vallningar.filter((q) => fore(q.vag.z)).map((q) => q.id);
   return { v: await skapa(vidSkal(skal, [...new Set([...lostaFore(bana, skal), ...gjort, ...portar, ...far])])), m };
 }
 /** Två som vet vad de ska göra. Säger hur lång tid det tog och hur många gånger en bubbla hämtade någon. */

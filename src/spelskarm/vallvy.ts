@@ -21,9 +21,9 @@ const H = 2.15, RAD = [0.36, 0.84, 1.32, 1.8];
 /** Fårens grind: så hög är den, så högt lyfts den, och där sitter bjälken som den hänger i. */
 const HOG = 1.66, LYFT = 1.72, BALK = 4.05;
 
-const stolpe = (h: number, r: number, f: string, topp: string, n = 10): G[] => [cyl(r, r * 1.18, h, f, n).translate(0, h / 2 - 0.08, 0), pa(boll(r * 1.12, topp, n), 0, h - 0.07, 0, [0, 0, 0], [1, 0.55, 1])];
+export const stolpe = (h: number, r: number, f: string, topp: string, n = 10): G[] => [cyl(r, r * 1.18, h, f, n).translate(0, h / 2 - 0.08, 0), pa(boll(r * 1.12, topp, n), 0, h - 0.07, 0, [0, 0, 0], [1, 0.55, 1])];
 /** Ett brädstaket mellan två punkter. Brädorna sitter lite snett, som när någon har spikat för hand. */
-function staket([xa, za]: P2, [xb, zb]: P2, n: number, sist = true): G[] {
+export function staket([xa, za]: P2, [xb, zb]: P2, n: number, sist = true): G[] {
   const l = Math.hypot(xb - xa, zb - za), v = Math.atan2(za - zb, xb - xa), antal = Math.max(1, Math.round(l / 1.95)), d = l / antal, ut: G[] = [];
   for (let k = 0; k <= antal - (sist ? 0 : 1); k++) ut.push(...stolpe(H + slump(k, n) * 0.16, 0.12, TRA[(k + n) % 3], '#e7d6b6', 8).map((g) => pa(g, k * d, 0, 0, [0, 0, (slump(k, n + 1) - 0.5) * 0.05])));
   for (let k = 0; k < antal; k++) RAD.forEach((y, i) => ut.push(pa(brada(d + 0.14, 0.2, 0.07, TRA[(k * 2 + i + n) % 3]), (k + 0.5) * d, y + (slump(k * 4 + i, n) - 0.5) * 0.06, 0.13 + (k % 2) * 0.035, [0, 0, (slump(k * 4 + i, n + 2) - 0.5) * 0.045])));

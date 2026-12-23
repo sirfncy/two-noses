@@ -325,7 +325,7 @@ export function marke(k: Karaktar) {
 }
 
 /** Såpbubblan: nästan osynlig i mitten, med skimrande kant, två glansfläckar och en yta som darrar. */
-const bubbelyta = new THREE.ShaderMaterial({
+export const bubbelyta = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, uniforms: { t: { value: 0 } },
   vertexShader: `uniform float t;varying vec3 vN,vV,vP;
 void main(){vP=position;vec3 p=position*(1.+.022*sin(position.y*4.+t*3.1)+.018*sin(position.x*5.-t*2.3+position.z*3.));

@@ -72,6 +72,26 @@ export const INST = {
   /** Jättesnigeln: sekunder för att krypa in i skalet, hur länge den stannar där när ingen är nära, och för att titta ut igen. Så nära skalet räknas som nära, och så lång tid tar det för skalet att sjunka ner. */
   snigel: { in: 0.8, inne: 6, ut: 1.5, nara: 1.4, sjunker: 1.15 },
   vaxtTid: 2.5, // s vatten per morot
+  /** Äppelträdet och grisen på Traktoråkern. */
+  appel: {
+    antal: 5, // äpplen som ska i korgen
+    nara: 2.1, // m från stammen där den stora kan stöta till
+    stot: [0.2, 0.32, 0.62], // s: satsen, smällen och tillbaka
+    vila: 0.75, // s mellan två stötar
+    darrar: 0.5, // s som äpplet sitter kvar och darrar innan det faller
+    tatt: 0.45, // s mellan två som faller nästan samtidigt
+    tyngd: 5, // m/s² när de faller. Lite lättare än på riktigt, så att den lilla hinner
+    fall: 3.6, // m/s som mest
+    fangar: 1.05, // m från korgen som ett äpple får landa
+    korg: 0.55, // m över marken där korgen hänger
+    r: 0.2, // m, hur stort ett äpple är
+    vidTraget: 2.2, // m från tråget där korgen kan tömmas
+    haller: 0.3, // s tills äpplena trillar ur
+    tommer: 0.8, // s tills korgen är tom
+    vaknar: 1, // s som grisen sniffar och blinkar
+    reser: 0.55, // s tills den står
+    gar: 3.6, // m/s till tråget
+  },
   /** Vattenspridaren i Trädgården. */
   spridare: {
     nara: 1.05, // m från slangen räknas som att stå på den
