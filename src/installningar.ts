@@ -139,8 +139,8 @@ export const INST = {
     bil: {
       g: 5.4, tungt: 2.3, fart: 6.9, max: 11.5, motor: 1.2, rull: 0.13, nedfor: [1, 2.6], uppfor: [0.6, 2.2], sida: 4.8, bred: 5.2, fil: 3.5,
       lut: { kraft: 5.2, trog: 1.5, driv: 7, mest: 0.95 }, rakt: 0.24, snett: 0.52, kast: 1.15,
-      fonster: [0.3, 0.16], nos: 1.15, efter: 4, hojd: 2.6, fjader: [0.9, 2.5], litet: 2.1, stort: 8.5, storfart: 8, slir: 9,
-      ring: 1.75, vikt: 0.55, platta: 1.02, pall: 1.55, kommer: 1.95, ut: 2.7, falls: 1, ramlar: 0.85, glider: 2.3, stannar: 2.7, ligger: -1.3, djupt: -11, virvel: 2.4, om: 16,
+      fonster: [0.3, 0.16], nos: 1.32, efter: 4, hojd: 2.6, fjader: [0.9, 2.5], litet: 2.1, stort: 8.5, storfart: 8, slir: 9,
+      vikt: 0.55, platta: 1.3, pall: 1.85, kommer: 1.95, ut: 2.7, falls: 1, ramlar: 0.85, lossnar: 1.27, glider: 2.3, stannar: 2.7, ligger: -1.3, djupt: -11, virvel: 2.4, om: 16,
     },
     /** Bron av skall: hur länge Kåda flyger och hur högt. */
     bro: { tid: 1.9, hojd: 1.9 },

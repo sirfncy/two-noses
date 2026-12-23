@@ -26,12 +26,15 @@ export const LANDFLAGGAN = { x: LANDAREN.x + 4.6, z: LANDAREN.z + 1.5 };
 export const BENEN = [0, 1, 2, 3].map((k) => LANDAREN.stegen + (k * Math.PI) / 2), FOTEN = 3.5;
 /** Dalen som månbilen kör genom: tre kullar, en krater, tre till med ringar av stjärnor, och sedan stenregnet. Sist den djupa kratern, som bara går att flyga över. */
 export const DALEN: Daldata = {
-  fram: 372, slut: 76, bak: 50, golv: -3.6,
+  fram: 372, slut: 71, bak: 50, golv: -3.6,
   kullar: [[352, 1.3, 6.4], [339, 1.35, 6.2], [326, 1.3, 6.4], [288, 1.3, 6.6], [250, 1.35, 6.4], [212, 1.4, 6.4]],
   gropar: [{ z: 306.4, halv: 5.6, djup: 1.9, kant: 0.34 }, { z: 268, halv: 6, djup: 2, kant: 0.36 }, { z: 230.5, halv: 6.5, djup: 2.1, kant: 0.36 }, { z: 192.5, halv: 7.5, djup: 2.3, kant: 0.4 }],
+  nya: [{ z: 114, halv: 5.2, djup: 2, kant: 0.55, sten: 6 }],
 };
 /** Platsen där månbilen står när de hoppar på, och där den blir liggande. */
 export const BILEN = { x: 0, z: 383.6 }, VRAKET = { x: -4.4, z: 35.4, vinkel: 0.9 };
+/** Dit rullar bilens solcell, som Kåda sedan bär som ett tak. */
+export const LOCKET = { x: -1.5, z: 26.4 };
 /** Kratrarna som går tvärs över vägen: fram- och bakkanten. */
 export const KRATRAR: [number, number][] = [[START - 13, START - 17.4], [DALEN.fram, DALEN.bak], [-25, -30.6], [-70, -106], [-123, -136.5], [-158, -222], [-237, -263], [-308, -408], [-422, -445]];
 /** Klippan tvärs över vägen, och platån ovanpå den. */
@@ -86,13 +89,14 @@ const rymd: Rymddata = {
     id: 'bilen', dal: DALEN, pa: [[2.9, BILEN.z - 0.7], [-2.9, BILEN.z + 0.6]], landar: 44, slut: VRAKET, av: [[1.3, 0, 34.2], [-1.2, 0, 33.2]],
     ut: [kring(LANDAREN.ramp, 1.7, 1.12), kring(LANDAREN.ramp, 2.7, 0.98), kring(LANDAREN.ramp, 5.3, 0.06), [-6.9, 0, -1.3], [-6.3, 0, -4], [-5.4, 0, BILEN.z - LANDAREN.z]].map(([x, y, z]): P3 => [LANDAREN.x + x, y, LANDAREN.z + z]),
     // Ringarna hänger åt var sitt håll mitt över kratrarna, så att de måste glida åt sidan i luften.
-    ringar: [[-2.9, 3.5, 267.5], [3, 3.5, 230], [-3, 3.6, 191.5]],
+    // I det sista hoppet hänger tre stora i en båge mitt över den djupa kratern.
+    ringar: [[-2.9, 3.6, 267.5, 1.75], [3, 3.6, 230, 1.75], [-3, 3.7, 191.5, 1.75], [0, 12.6, 66, 2.7], [0, 13.4, 60.6, 2.7], [0, 11.6, 53, 2.7]],
     stenar: [
       ...([[167, 3.5, -3.5], [152, 0, 3.5], [133, -3.5, 0]] as const).flatMap(([z, a, b]) => [a, b].map((x, n) => ({ x, z: z - n * 1.6, r: 1.25, syns: 40, slar: 9 + n * 2 }))),
-      { x: 0.4, z: 114, r: 4.7, syns: 58, slar: 21, tvars: true },
-      { x: 0.6, z: 71.6, r: 4.4, syns: 66, slar: 31, jatte: true },
+      { x: 0.4, z: 114, r: 2.7, syns: 58, slar: 21, tvars: true },
+      { x: 0.6, z: 74.4, r: 4, syns: 64, slar: 28, jatte: true },
     ],
-    ramp: { z: 88, langd: 12, hojd: 3.7, bred: 4.6 },
+    ramp: { z: 88, langd: 12, hojd: 3.7, bred: 7 },
   },
   lyktor: [{ id: 'lyktan', x: 0, y: KLIPPAN.topp + 1.2, z: -69.1, r: 0.55 }, { id: 'lyktan2', x: 4.7, y: 1.2, z: -156.4, r: 0.55, vand: -2.4 }],
   stenar: [
@@ -148,7 +152,7 @@ const P = KLIPPAN.topp, under = Math.PI;
 const godis: Godis[] = [
   // 1. Landningen: fram till landaren, och sedan genom dalen. Där hänger de i ringarna, på krönen och sist högt uppe i det största hoppet.
   ...rad(0, 3, START - 4, START - 9.4, (k) => k - 1), ...bage(0, 3, START - 12.8, START - 17.6, 2),
-  dal(0, 2.9, 345.6), dal(0, 2.9, 332.4), ...rymd.bil.ringar.flatMap(([x, y, z]) => [dal(x - 0.5, y, z), dal(x + 0.5, y, z - 0.5)]), dal(0, 12, 62),
+  dal(0, 2.9, 345.6), dal(0, 2.9, 332.4), ...rymd.bil.ringar.slice(0, 3).flatMap(([x, y, z]) => [dal(x - 0.5, y, z), dal(x + 0.5, y, z - 0.5)]), dal(0, 12, 62),
   vid(0, 11, 0.7, START - 9, { dold: true }), vid(0, 10.8, 0.7, LANDAREN.z - 2.6, { dold: true }),
   // 2. Stenregnet, klippan och svansen
   ...rad(1, 3, 24, 4, (k) => [2.6, -2.6, 2.6][k]), vid(1, 5.4, 0.7, -21.6), vid(1, -5.5, 0.7, -22.4), ...bage(1, 3, -24.8, -30.8, 2.1),

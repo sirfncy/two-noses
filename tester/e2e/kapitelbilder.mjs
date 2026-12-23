@@ -53,7 +53,7 @@ const BILDER = {
   },
   // Båda svävar i ett långsamt hopp, med raketen till höger och jorden till vänster. Vattenskålen ligger utanför bilden.
   manen: {
-    skal: 0, losta: [], hundar: [[-8.1, 0.6, 5.8, 0.45], [-6.8, 1, 4.6, 0.05]], kam: [-6.1, 1.1, 13.4], mot: [-7.39, 1.66, 3.48], fov: 23,
+    skal: 0, losta: [], hundar: [[-8.1, 0.6, 421.8, 0.45], [-6.8, 1, 420.6, 0.05]], kam: [-6.1, 1.1, 429.4], mot: [-7.39, 1.66, 419.48], fov: 23,
     gor: (v) => {
       v.hundar.forEach((h) => Object.assign(h, { paMarken: false, vy: 2.6 }));
       v.egna.simmar[0] = v.egna.simmar[1] = true;

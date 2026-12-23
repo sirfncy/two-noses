@@ -16,7 +16,8 @@ import { Handlingsknapp } from './symbol';
  */
 type G = THREE.BufferGeometry;
 const { sin, cos, PI, abs, max, min, hypot, sqrt, floor } = Math, I = INST.rymd.landare;
-const KRAM = '#f3ecdd', KORALL = '#ee6b5b', GULD = '#efae38', STAL = '#8f93ad', MORK = '#4b4866', MINT = new THREE.Color('#8af0d2');
+export const KRAM = '#f3ecdd', KORALL = '#ee6b5b', GULD = '#efae38', STAL = '#8f93ad', MORK = '#4b4866';
+const MINT = new THREE.Color('#8af0d2');
 const V = () => new THREE.Vector3();
 /** En plats runt landaren: riktningen, hur långt ut och hur högt. Och en som är flyttad åt sidan, åt höger sett utifrån. */
 const kring = (v: number, ut: number, y: number, sida = 0): P3 => [sin(v) * ut + cos(v) * sida, y, cos(v) * ut - sin(v) * sida];

@@ -90,7 +90,7 @@ export class Avtryck {
   readonly m: THREE.InstancedMesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private n = 0;
   private fasta: number;
-  /** Vad det är för avtryck: 0 är en tass, och −1 och 1 en vänster och en höger stövel. */
+  /** Vad det är för avtryck: 0 är en tass, −1 och 1 en vänster och en höger stövel och 2 ett hjul. */
   private typ = new THREE.InstancedBufferAttribute(new Float32Array(SPAR), 1);
   private hund = [0, 1].map(() => ({ x: 1e3, z: 1e3, sida: 1, luft: 0 }));
   constructor(private mark: Pick<Manmark, 'yta'>, private stoft: Stoft, gamla: Gammalt[] = []) {
@@ -105,10 +105,13 @@ vec4 mv=modelViewMatrix*instanceMatrix*vec4(position,1.);vD=-mv.z;gl_Position=pr
 float oval(vec2 p,vec2 c,vec2 r,float v){p-=c;p=vec2(p.x*cos(v)+p.y*sin(v),p.y*cos(v)-p.x*sin(v));return (length(p/r)-1.)*min(r.x,r.y);}
 float tass(vec2 p){float x=abs(p.x);float d=oval(vec2(x,p.y),vec2(.13,-.36),vec2(.3,.27),-.5);d=min(d,oval(p,vec2(0.,-.24),vec2(.27,.25),0.));d=min(d,oval(vec2(x,p.y),vec2(.21,.5),vec2(.165,.235),-.12));return min(d,oval(vec2(x,p.y),vec2(.6,.14),vec2(.15,.22),-.45));}
 float stovel(vec2 p){p.x*=vT;p.x-=.05*smoothstep(-.5,.6,p.y);float d=oval(p,vec2(0.,.33),vec2(.36,.56),-.08),e=oval(p,vec2(-.02,-.6),vec2(.29,.3),0.),h=clamp(.5+(e-d)/.36,0.,1.);return mix(e,d,h)-.09*h*(1.-h);}
-float form(vec2 p){return abs(vT)>.5?stovel(p):tass(p);}
+// Hjulet rullar ett band med korslagda ribbor, lika långt som rutan så att bitarna hänger ihop.
+float hjul(vec2 p){float x=abs(p.x),k=abs(fract(p.y*2.+x*1.5)-.5)-.17;return max(max(x-.66,k*.42),abs(p.y)-1.);}
+float form(vec2 p){return vT>1.5?hjul(p):abs(vT)>.5?stovel(p):tass(p);}
 void main(){float d=form(vP),inne=1.-smoothstep(-.03,.03,d),mot=1.-smoothstep(-.05,.05,form(vP+vL*.12)),bort=1.-smoothstep(dn,dl,vD);
 float skugga=inne*(.36+.34*(1.-mot)),kant=(1.-inne)*mot;
-if(abs(vT)>.5){float rand=smoothstep(.2,.42,abs(fract(vP.y*4.6+.15)-.5))*smoothstep(-.03,-.12,d);skugga*=1.-.62*rand;kant=max(kant,inne*rand*.5);}
+if(vT>1.5){float ytter=1.-smoothstep(.6,.72,abs(vP.x));skugga=max(skugga*.8,ytter*.16);kant*=.8;}
+else if(abs(vT)>.5){float rand=smoothstep(.2,.42,abs(fract(vP.y*4.6+.15)-.5))*smoothstep(-.03,-.12,d);skugga*=1.-.62*rand;kant=max(kant,inne*rand*.5);}
 gl_FragColor=vec4(vec3(.2,.19,.42)*skugga*.55+vec3(.5,.5,.56)*kant*.34,skugga)*bort;}`,
     }), SPAR);
     this.m.frustumCulled = false;

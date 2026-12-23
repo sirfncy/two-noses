@@ -1,5 +1,5 @@
 import { INST } from '../installningar';
-import { daly, inat, lappen, type Daldata } from './dalen';
+import { daly, inat, lappen, type Daldata, type Grop } from './dalen';
 import type { Rymd } from './rymd';
 import { klam, mjuk, skutt, vrid, type H, type P2, type P3 } from './rymdtal';
 import type { Styrning } from './styrning';
@@ -13,6 +13,10 @@ import type { HundLage } from './varld';
  * I luften lutar bilen, och Kåda måste räta upp den så att den landar på alla hjulen. Sist faller en jättesten och slår upp en ramp, och där behövs båda på en gång.
  */
 const { rymd: { bil: I }, steg: DT } = INST;
+/** Hjulen, räknat från marken mitt under bilen: hur långt ut och fram de sitter, radien och bredden. */
+export const HJUL = { x: 1.55, z: [-I.nos, 1.28], r: 0.58, b: 0.38 } as const;
+/** När den ligger på sidan vilar den på hjulen, så mitten kommer upp en bit. */
+const lyft = (lut: number) => (HJUL.x + HJUL.b / 2) * Math.abs(Math.sin(lut)) - 0.08;
 export interface Meteordata {
   x: number;
   z: number;
@@ -31,8 +35,8 @@ export interface Bildata {
   /** Tassarna i marken där var och en hoppar på. */
   pa: [P2, P2];
   dal: Daldata;
-  /** Ringar av stjärnor att flyga igenom: plats och hur högt över golvet. */
-  ringar: P3[];
+  /** Ringar av stjärnor att flyga igenom: plats, hur högt över golvet och hur stora. */
+  ringar: [x: number, y: number, z: number, r: number][];
   stenar: Meteordata[];
   /** Rampen: var den börjar, hur lång, hög och bred den är. */
   ramp: { z: number; langd: number; hojd: number; bred: number };
@@ -108,23 +112,27 @@ export class Manbilen {
     this.slog = stenar.map(() => -1);
     [this.x, this.y, this.z] = d.ut[0];
     // Kanterna i ordning: kratrarna, de som stenarna slår upp och till sist rampen.
+    const over = (g: Grop, n: number, sten = -1): Hopp => ({ lapp: (x) => lappen(g, x), till: g.z - g.halv - I.efter, hojd: I.hojd, kast: n % 2 ? -1 : 1, sten, ramp: false });
     this.hopp = [
-      ...dal.gropar.map((g, n): Hopp => ({ lapp: (x) => lappen(g, x), till: g.z - g.halv - I.efter, hojd: I.hojd, kast: n % 2 ? -1 : 1, sten: -1, ramp: false })),
-      ...stenar.flatMap((q, n): Hopp[] => (q.tvars ? [{ lapp: (x) => q.z + Math.sqrt(Math.max(4, q.r ** 2 - (x - q.x) ** 2)) + 0.7, till: q.z - q.r - I.efter, hojd: I.hojd, kast: n % 2 ? -1 : 1, sten: n, ramp: false }] : [])),
+      ...dal.gropar.map((g, n) => over(g, n)), ...dal.nya.map((g, n) => over(g, n, g.sten)),
       { lapp: () => ramp.z - ramp.langd, till: d.landar, hojd: I.stort, kast: 1.35, sten: stenar.findIndex((q) => q.jatte), ramp: true },
     ].sort((a, b) => b.lapp(0) - a.lapp(0));
-    // Bilen är två runda kroppar, så att den går att gå runt men inte igenom.
-    this.kroppar = [1.05, 1.2].map((r2) => r.bygg.rund(0, 2, 0, r2, 2.4, false));
-    if (r.bygg.lost(d.id)) (this.lage = 'klar'), (this.t = 99), Object.assign(this, { x: d.slut.x, y: 0, z: d.slut.z, vinkel: d.slut.vinkel, lut: I.ligger });
+    // Bilen är några runda kroppar, så att den går att gå runt men inte igenom.
+    this.kroppar = Manbilen.runda('vantar').map(([, , r2]) => r.bygg.rund(0, 2, 0, r2, 2.4, false));
+    if (r.bygg.lost(d.id)) (this.lage = 'klar'), (this.t = 99), this.fall.fill(1), this.slog.fill(99), Object.assign(this, { x: d.slut.x, y: lyft(I.ligger), z: d.slut.z, vinkel: d.slut.vinkel, lut: I.ligger, rampen: 1 });
     else if (r.landaren.lage === 'klar') (this.lage = 'vantar'), ([this.x, this.y, this.z] = sist);
     this.kropparna();
   }
-  /** Går den att ta ut än? Så länge den kör finns inga kroppar. */
+  /** Kropparna i bilens egna mått: åt sidan, framåt och radien. När den ligger på sidan sticker sätena ut åt vänster. */
+  static runda(lage: 'vantar' | 'klar'): [number, number, number][] {
+    return lage === 'vantar' ? [[-1, -1.25, 1], [1, -1.25, 1], [-1, 1.2, 1], [1, 1.2, 1]] : [[-0.5, -1.25, 0.72], [-0.5, 1.25, 0.72], [-0.95, 0, 0.95], [-1.75, -0.85, 0.5]];
+  }
+  /** Så länge den kör finns inga kroppar. */
   private kropparna() {
-    const star = this.lage === 'vantar' || this.lage === 'klar', s = Math.sin(this.vinkel), c = Math.cos(this.vinkel);
+    const star = this.lage === 'vantar' || this.lage === 'klar', s = Math.sin(this.vinkel), c = Math.cos(this.vinkel), alla = Manbilen.runda(this.lage === 'klar' ? 'klar' : 'vantar');
     this.kroppar.forEach((q, n) => {
-      const ut = this.lage === 'klar' ? (n ? 0.7 : -0.7) : n ? 0.95 : -0.95;
-      q.form.setTranslation({ x: this.x + s * ut, y: 0.8, z: this.z + c * ut });
+      const [x, z] = alla[n];
+      q.form.setTranslation({ x: this.x + x * c + z * s, y: 0.8, z: this.z - x * s + z * c });
       q.form.setEnabled(star);
     });
   }
@@ -133,10 +141,10 @@ export class Manbilen {
     const { dal, ramp, stenar } = this.d;
     if (z >= dal.fram || z <= dal.bak) return 0;
     if (z < dal.slut) return null;
-    let y = daly(dal, x, z);
-    if (this.rampen && Math.abs(x) < ramp.bred && z < ramp.z) y = Math.max(y, dal.golv + this.rampen * ramp.hojd * ((ramp.z - z) / ramp.langd));
-    // Vallen runt en krater som en sten har slagit upp.
-    stenar.forEach((q, n) => { if (this.slog[n] >= 0 && !q.jatte) y += (q.tvars ? 1 : 0.6) * mjuk(this.slog[n] / 0.25) * Math.exp(-(((Math.hypot(x - q.x, z - q.z) - q.r) / (q.tvars ? 0.75 : 0.5)) ** 2)); });
+    let y = daly(dal, x, z, (n) => mjuk(this.slog[n] / 0.25));
+    if (this.rampen && Math.abs(x) < ramp.bred && z < ramp.z && z > ramp.z - ramp.langd) y = Math.max(y, dal.golv + this.rampen * ramp.hojd * ((ramp.z - z) / ramp.langd));
+    // Vallen runt en liten krater som en sten har slagit upp.
+    stenar.forEach((q, n) => { if (this.slog[n] >= 0 && !q.jatte && !q.tvars) y += 0.36 * mjuk(this.slog[n] / 0.25) * Math.exp(-(((Math.hypot(x - q.x, z - q.z) - q.r) / 0.4) ** 2)); });
     return y;
   }
   /** Hur det lutar framåt just där: minus är nedför. */
@@ -152,7 +160,7 @@ export class Manbilen {
   }
   /** Var tassarna är: Echo högt där fram och Kåda på plattan bak, där han flyttar sig dit han lutar. */
   sate(i: H): P3 {
-    return i === this.r.echo ? this.punkt(0, I.pall, -1.02) : this.punkt(this.vikt * I.vikt, I.platta - 0.16 * this.tryck, 0.78);
+    return i === this.r.echo ? this.punkt(0, I.pall, -1.02) : this.punkt(this.vikt * I.vikt, I.platta - 0.2 * this.tryck, 0.78);
   }
   /** Så långt åt sidan Kåda lutar sig just nu, −1 till 1. */
   vikt = 0;
@@ -173,6 +181,7 @@ export class Manbilen {
   }
   private av(h: HundLage, i: H, till: P3) {
     this.pa[i] = 0;
+    h.fast = '';
     this.sprang[i] = { fran: [h.x, h.y, h.z], till, av: true, f: 0 };
   }
   styr(h: HundLage, i: H, s: Styrning) {
@@ -195,6 +204,8 @@ export class Manbilen {
     bygg.knapp(i, s);
     const [x, y, z] = this.sate(i);
     Object.assign(h, { x, y, z, vx: 0, vz: 0, vy: 0, paMarken: true, knuffar: false, lutar: -this.lut * 0.85, over: 0 });
+    // Kåda spjärnar emot med svansen runt stolpen när han trycker ner plattan.
+    h.fast = i === this.r.kada && h.hallerFormaga && this.lage === 'kor' ? this.d.id : '';
     h.vinkel += vrid(h.vinkel, Math.PI + this.vinkel) * Math.min(1, DT * 10);
     return true;
   }
@@ -227,8 +238,7 @@ export class Manbilen {
     if (this.nu) return this.skjut();
     // Mitt på vägen ger raketerna bara ett litet skutt.
     this.raket = 0;
-    this.vy = Math.max(this.vy, 0) * 0.5 + (this.luft ? 0.9 : I.litet);
-    (this.luft = true), (this.iLuften = 0);
+    if (this.mark(this.x, this.z) !== null) (this.vy = Math.max(this.vy, 0) * 0.5 + (this.luft ? 0.9 : I.litet)), (this.luft = true), (this.iLuften = 0);
     hand('rymd:bilhopp', this.x, this.y + 0.5, this.z);
   }
   private skjut() {
@@ -289,7 +299,7 @@ export class Manbilen {
   private maka() {
     const { v, bygg } = this.r;
     v.hundar.forEach((h, i) => {
-      const dx = h.x - this.x, dz = h.z - this.z, d = Math.hypot(dx, dz) || 1, minst = v.typer[i].kropp.radie + (this.lage === 'vantar' ? 1.35 : 1.7);
+      const dx = h.x - this.x, dz = h.z - this.z, d = Math.hypot(dx, dz) || 1, minst = v.typer[i].kropp.radie + (this.lage === 'vantar' ? 2.05 : 1.9);
       if (!h.ombord && h.paMarken && this.y < 1.4 && d < minst) bygg.skjuts(i as H, (dx / d) * 5, (dz / d) * 5);
     });
   }
@@ -339,8 +349,8 @@ export class Manbilen {
     this.nick += (klam(Math.atan2(this.vy, this.u) * 0.7, -0.5, 0.5) - this.nick) * Math.min(1, DT * 3);
     const m = this.mark(this.x, this.z);
     if (m !== null && this.y <= m) return this.duns(m);
-    // Över kanten av den djupa kratern utan raketer.
-    if (this.y < I.djupt) this.virvel = { t: 0, fran: [this.x, this.y, this.z] }, this.missar++, this.r.bygg.hand('rymd:virvel', this.x, this.y, this.z);
+    // Över kanten av den djupa kratern utan det stora hoppet. Hur mycket Echo än skäller når de aldrig över på det sättet.
+    if (this.y < I.djupt || (m === null && this.z < this.d.dal.bak + 8)) this.virvel = { t: 0, fran: [this.x, this.y, this.z] }, this.missar++, this.r.bygg.hand('rymd:virvel', this.x, this.y, this.z);
   }
   private flyg(sx: number) {
     const q = this.bage!, forr = this.y;
@@ -351,8 +361,8 @@ export class Manbilen {
     this.y = q.fran[1] + (q.till[1] - q.fran[1]) * q.f + 4 * q.f * (1 - q.f) * q.hojd;
     this.vy = (this.y - forr) / DT;
     this.nick += (klam(Math.atan2(this.vy, this.u) * 0.75, -0.6, 0.6) - this.nick) * Math.min(1, DT * 5);
-    this.d.ringar.forEach(([x, y, z], n) => {
-      if (this.tagna.has(n) || Math.abs(this.z - z) > 0.4 || Math.hypot(this.x - x, this.y + 1 - y - this.d.dal.golv) > I.ring) return;
+    this.d.ringar.forEach(([x, y, z, stor], n) => {
+      if (this.tagna.has(n) || Math.abs(this.z - z) > 0.4 || Math.hypot(this.x - x, this.y + 1.3 - y - this.d.dal.golv) > stor) return;
       this.tagna.add(n);
       this.u = Math.min(I.max, this.u + 0.5);
       this.r.bygg.hand('rymd:stjarnring', x, y + this.d.dal.golv, z, undefined, this.tagna.size);
@@ -378,7 +388,7 @@ export class Manbilen {
     this.luft = upp > 0.75;
     this.iLuften = 0;
     this.vy = this.luft ? Math.min(3.4, this.u * s + upp) : this.u * s;
-    const nr = this.d.dal.gropar.findIndex((g) => inat(g, this.x, this.z) > 0.6);
+    const nr = [...this.d.dal.gropar, ...this.d.dal.nya].findIndex((g, n) => inat(g, this.x, this.z) > 0.6 && (n < this.d.dal.gropar.length || this.slog[this.d.dal.nya[n - this.d.dal.gropar.length].sten] >= 0));
     if (nr >= 0) this.dunsadeNer(nr);
   }
   private dunsadeNer(nr: number) {
@@ -464,15 +474,16 @@ export class Manbilen {
     this.y = [[0, 0.75, 1.25], [0.75, 0.55, 0.62], [1.3, 0.4, 0.26]].reduce((y, [fran, tid, h]) => { const q = (t - fran) / tid; return q > 0 && q < 1 ? 4 * q * (1 - q) * h : y; }, 0);
     this.vinkel = vinkel0 + (slut.vinkel - vinkel0) * mjuk((t - 0.25) / 1.5);
     this.lut = lut0 * Math.exp(-t * 5) + 0.25 * Math.sin(t * 9) * (1 - tippar) * Math.min(1, t) + I.ligger * tippar * (1 + 0.12 * Math.sin((t - 1.9) * 9) * Math.exp(-Math.max(0, t - 1.9) * 4) * (t > 1.9 ? 1 : 0));
+    this.y += Math.max(0, lyft(this.lut)) * tippar;
     this.nick = 0.12 * Math.sin(t * 7) * Math.exp(-t * 2);
     this.u = 8 * (1 - klam(t / I.glider, 0, 1));
     this.small += DT;
     if (nyss(0.75) || nyss(1.3)) (this.small = 0), bygg.hand('rymd:bilduns', this.x, 0, this.z, undefined, 1);
-    if (nyss(0.95)) bygg.hand('rymd:plattan', this.x, 1, this.z);
+    if (nyss(I.lossnar)) bygg.hand('rymd:plattan', this.x, 1, this.z);
     if (nyss(1.85)) bygg.hand('rymd:bilslut', this.x, 0.4, this.z);
     for (const [i, nar] of [[echo, 1.05], [kada, 1.2]] as const) if (nyss(nar)) this.av(v.hundar[i], i, av[i]), bygg.hand('rymd:ramlar', v.hundar[i].x, 1, v.hundar[i].z, i);
     if (t < I.stannar || v.hundar.some((h) => h.ombord === this.d.id)) return;
-    Object.assign(this, { lage: 'klar', t: 0, ...slut, y: 0, lut: I.ligger, nick: 0, u: 0 });
+    Object.assign(this, { lage: 'klar', t: 0, ...slut, y: lyft(I.ligger), lut: I.ligger, nick: 0, u: 0 });
     this.kropparna();
     bygg.framsteg();
   }
@@ -482,7 +493,7 @@ export class Manbilen {
     return this.lage === 'klar' ? [this.d.id] : [];
   }
   runt(): [number, number, number][] {
-    return this.lage === 'vantar' ? [[this.x, this.z, 1.95]] : this.lage === 'klar' ? [[this.x, this.z, 1.7]] : [];
+    return this.lage === 'vantar' ? [[this.x, this.z, 2.3]] : this.lage === 'klar' ? [[this.x - Math.cos(this.vinkel) * 0.8, this.z + Math.sin(this.vinkel) * 0.8, 1.9]] : [];
   }
 
   // ---------- Datorns hund ----------

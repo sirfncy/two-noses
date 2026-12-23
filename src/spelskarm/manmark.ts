@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { kant, type Bana, type Block } from '../regler/bana';
+import { daly, iGrop, type Daldata } from '../regler/dalen';
 import { glsl, malatMaterial, slump } from './former';
 
 /**
@@ -10,8 +11,10 @@ const { sin, cos, abs, max, min, hypot, sign, exp, sqrt, ceil } = Math;
 const klam = (v: number, a = 0, b = 1) => max(a, min(b, v)), mjuk = (v: number) => { const q = klam(v); return q * q * (3 - 2 * q); }, mellan = (a: number, b: number, f: number) => a + (b - a) * f;
 /** En rund krater i marken: plats, radie, djup, hur hög kanten är och en öppning mot kameran som saknar kant. */
 export interface Krater { x: number; z: number; r: number; djup: number; kant: number; oppning?: number }
-/** Djupet i kratrarna som går tvärs över vägen. */
-const DJUP = 4.6;
+/** Djupet i kratrarna som går tvärs över vägen, och i den djupa sist i dalen. */
+const DJUP = 4.6, AVGRUND = 13;
+/** En bit av marken. `sen` är hur den ser ut när en sten har slagit upp sin krater där. */
+export interface Markbit { g: THREE.BufferGeometry; z: number; d: number; sen?: { fran: Float32Array[]; till: Float32Array[]; sten: number } }
 /** Ojämnheterna på kratrarnas botten. */
 const bottnen = (x: number, z: number) => 0.35 * sin(x * 0.5 + z * 0.7) + 0.25 * sin(x * 0.23 - z * 0.31);
 
@@ -24,10 +27,14 @@ const KOLUMNER = (() => {
 })();
 
 export class Manmark {
-  private oar: { fram: number; bak: number; topp: number; dold: boolean }[];
-  constructor(b: Bana, private kratrar: Krater[]) {
+  private oar: { fram: number; bak: number; topp: number; dold: boolean; dal?: boolean }[];
+  /** Hur mycket av en ny krater i dalen som finns just nu. */
+  hur: (sten: number) => number = () => 1;
+  constructor(b: Bana, private kratrar: Krater[], private dal: Daldata | null = null) {
     const mark = b.block.filter((q: Block) => q.typ === 'mark').sort((p, q) => q.z - p.z);
     this.oar = mark.map((q, i) => { const n = mark[i + 1], bak = q.z - q.d / 2; return { fram: q.z + q.d / 2, bak, topp: q.topp, dold: !!n && n.z + n.d / 2 > bak }; });
+    // Dalen ligger mellan två öar. Den har inga kroppar, för där kör bara bilen.
+    if (dal) this.oar.splice(this.oar.findIndex((o) => o.fram <= dal.bak), 0, { fram: dal.fram, bak: dal.slut, topp: dal.golv, dold: false, dal: true });
   }
   /** Kullarna och bergen utanför vägen, och små vågor i stoftet. Längst ut sjunker marken undan bakom bergen, så att slutet aldrig syns. */
   private sida(x: number, z: number) {
@@ -53,25 +60,27 @@ export class Manmark {
   /** Relieften där en hund går, mjukt noll vid kanterna. */
   under(x: number, z: number) {
     const o = this.oar.find((q) => z <= q.fram && z >= q.bak);
-    return o ? this.relief(x, z) * this.fran(o, x, z) : 0;
+    return o && !o.dal ? this.relief(x, z) * this.fran(o, x, z) : 0;
   }
   /** Så högt marken ritas, eller null över en krater. */
   yta(x: number, z: number) {
     const o = this.oar.filter((q) => z <= q.fram && z >= q.bak).at(-1);
-    return o ? o.topp + this.relief(x, z) * this.fran(o, x, z) : null;
+    return o ? (o.dal ? daly(this.dal!, x, z, this.hur) + this.sida(x, z) : o.topp + this.relief(x, z) * this.fran(o, x, z)) : null;
   }
   /** Botten av kratern som ligger under en punkt, eller null över mark och nära kraterns väggar. */
   botten(x: number, z: number) {
     const i = this.oar.findIndex((o, n) => this.oar[n + 1] && !o.dold && z < o.bak + 1 && z > this.oar[n + 1].fram - 1);
     if (i < 0 || min(this.kanten(i, -1, x) - z, z - this.kanten(i + 1, 1, x)) < 0.9) return null;
-    return bottnen(x, z) - DJUP;
+    return bottnen(x, z) - (this.oar[i].dal ? AVGRUND : DJUP);
   }
   private fran(o: { fram: number; bak: number }, x: number, z: number) {
     const i = this.oar.indexOf(o as never), f = i ? this.kanten(i, 1, x) - z : 9, k = z - this.kanten(i, -1, x);
     return mjuk((min(f, i === this.oar.length - 1 ? 9 : k) - 0.1) / 1.3);
   }
   /** Var kanten går vid ett visst x. Långt ut möts kraterns två sidor i en rund ände. */
-  private kanten(i: number, s: 1 | -1, x: number) {
+  private kanten(i: number, s: 1 | -1, x: number): number {
+    // Dalens nära kant är öns bortre.
+    if (this.oar[i].dal && s > 0) return this.kanten(i - 1, -1, x);
     const o = this.oar[i], z0 = s > 0 ? o.fram : o.bak, granne = this.oar[i - s], a = abs(x);
     let z = z0 + s * kant(z0, klam(x, -14, 14));
     if (granne && a > 14 && !(s < 0 ? o.dold : granne.dold)) {
@@ -82,11 +91,13 @@ export class Manmark {
   }
 
   /** Hela ytan, delad i bitar längs vägen så att bara det som syns ritas. */
-  bygg(): { g: THREE.BufferGeometry; z: number; d: number }[] {
+  bygg(): Markbit[] {
     type Rad = { z: number; y: number; k: number; m: number }[];
-    const rader: Rad[] = [], X = KOLUMNER, { oar } = this, sist = oar.length - 1;
+    const rader: Rad[] = [], nya: Rad[] = [], X = KOLUMNER, { oar, dal } = this, sist = oar.length - 1;
     const rad = (f: (x: number) => { z: number; y: number; k: number; m: number }) => rader.push(X.map(f));
     oar.forEach((o, i) => {
+      if (o.dal) this.dalen(i, rad, (f) => (nya[rader.length] = X.map(f)));
+      else {
       const fram = (x: number) => (i ? this.kanten(i, 1, x) : o.fram + 24), bak = (x: number) => (i === sist ? o.bak - 60 : this.kanten(i, -1, x));
       // Kanten är rundad och aningen upphöjd. Sedan ligger raderna tätt ner till den andra kanten.
       const nara = [0, 0.1, 0.28, 0.6, 1.1], langd = fram(0) - bak(0), n = ceil((langd - 2.2) / 0.52);
@@ -97,8 +108,9 @@ export class Manmark {
       ];
       const upphojd = (d: number) => (d < 0.3 ? mellan(-0.13, 0.05, sqrt(klam(d / 0.3))) : 0.05 + 0.05 * exp(-(((d - 0.6) / 0.35) ** 2)) - 0.05 * mjuk((d - 0.7) / 0.9));
       for (const s of steg) rad((x) => { const [z, d] = s(x); return { z, k: -max(0, d), m: 0, y: o.topp + this.relief(x, z) * (abs(x) > 14 ? 1 : mjuk((d - 0.1) / 1.3)) + upphojd(d) }; });
-      const nasta = oar[i + 1];
-      if (!nasta) return;
+      }
+      const nasta = oar[i + 1], bak = (x: number) => this.kanten(i, -1, x);
+      if (!nasta || nasta.dal) return;
       if (o.dold) {
         // Klippan rakt upp till platån, med en liten rasbrant vid foten.
         const upp = nasta.topp - o.topp;
@@ -106,20 +118,50 @@ export class Manmark {
         return;
       }
       // Ner i kratern och upp på andra sidan.
-      const vagg: [number, number][] = [[0.05, 0.1], [0.14, 0.22], [0.32, 0.42], [0.62, 0.64], [1.1, 0.82], [1.8, 0.94]], bredd = bak(0) - this.kanten(i + 1, 1, 0), smal = min(1, bredd / 5.4), mitten = max(2, ceil((bredd - 3.6 * smal) / 1.1));
+      const vagg: [number, number][] = [[0.05, 0.1], [0.14, 0.22], [0.32, 0.42], [0.62, 0.64], [1.1, 0.82], [1.8, 0.94]], bredd = bak(0) - this.kanten(i + 1, 1, 0), smal = o.dal ? 2.4 : min(1, bredd / 5.4), DJUPT = o.dal ? AVGRUND : DJUP, mitten = max(2, ceil((bredd - 3.6 * smal) / 1.1));
       const inne = (fA: (w: number) => number, djup: number) => rad((x) => {
-        const a = bak(x), b = this.kanten(i + 1, 1, x), w = max(0, a - b), d = fA(w), z = a - d, f = w ? d / w : 0.5, hojd = mellan(o.topp + (abs(x) > 14 ? this.relief(x, a) : 0), nasta.topp + (abs(x) > 14 ? this.relief(x, b) : 0), mjuk(f)) - 0.13;
-        const botten = bottnen(x, z), hur = klam(w / (bredd * 0.5)) * djup, hel = hojd + DJUP * djup;
+        const a = bak(x), b = this.kanten(i + 1, 1, x), w = max(0, a - b), d = fA(w), z = a - d, f = w ? d / w : 0.5, hojd = mellan(o.dal ? daly(dal!, x, a) + this.sida(x, a) : o.topp + (abs(x) > 14 ? this.relief(x, a) : 0), nasta.topp + (abs(x) > 14 ? this.relief(x, b) : 0), mjuk(f)) - 0.13;
+        const botten = bottnen(x, z), hur = klam(w / (bredd * 0.5)) * djup, hel = hojd + DJUPT * djup;
         return { z, y: hojd - hel * hur * 0.999 + (djup > 0.9 ? botten * hur : 0), k: min(d, w - d) + 0.02, m: hur };
       });
       vagg.forEach(([d, h]) => inne((w) => min(w / 2, d * smal * klam(w / 2)), h));
       for (let k = 1; k < mitten; k++) inne((w) => { const s = min(w / 2, 1.8 * smal * klam(w / 2)); return mellan(s, w - s, k / mitten); }, 1);
       [...vagg].reverse().forEach(([d, h]) => inne((w) => w - min(w / 2, d * smal * klam(w / 2)), h));
     });
-    return this.dela(rader);
+    return this.dela(rader, nya);
+  }
+  /** Dalen: ner från kanten, över kullarna och genom kratrarna, fram till den djupa kratern. */
+  private dalen(i: number, rad: (f: (x: number) => { z: number; y: number; k: number; m: number }) => void, ny: (f: (x: number) => { z: number; y: number; k: number; m: number }) => void) {
+    const d = this.dal!, fram = (x: number) => this.kanten(i, 1, x), bak = (x: number) => this.kanten(i, -1, x), alla = [...d.gropar, ...d.nya];
+    const punkt = (x: number, z: number, medNya: boolean, avst = 9) => { const [q, djup] = iGrop(d, x, z, medNya); return { z, y: daly(d, x, z, () => +medNya) + this.sida(x, z), k: max(q, -avst), m: q > 0 ? min(0.55, djup * 0.26) * mjuk(q / 1.9) : 0 }; };
+    for (const [ut, h] of [[0.05, 0.1], [0.14, 0.22], [0.32, 0.42], [0.62, 0.64], [1.05, 0.84], [1.6, 0.97]]) rad((x) => { const a = fram(x), z = a - ut, topp = abs(x) > 14 ? this.relief(x, a) : 0, y = daly(d, x, z) + this.sida(x, z); return { z, y: mellan(topp - 0.13, y, h), k: 0.02 + ut * 0.2, m: 0.36 * klam((topp - y) / 2) * (1 - h) }; });
+    for (let z = d.fram - 2.2; z > d.slut + 1.3; ) {
+      const f = (medNya: boolean) => (x: number) => { const hit = fram(x), q = z > d.fram - 6 ? min(z, hit - 1.7) : z; return punkt(x, q, medNya, hit - q); };
+      if (d.nya.some((g) => abs(z - g.z) < g.halv + 5)) ny(f(true));
+      rad(f(false));
+      z -= alla.some((g) => abs(abs(z - g.z) - g.halv) < 1.3) ? 0.32 : 0.62;
+    }
+    for (const ut of [1.1, 0.6, 0.28, 0.1, 0]) rad((x) => { const q = punkt(x, bak(x) + ut, true); return { ...q, k: -ut, y: q.y - 0.13 * (1 - sqrt(klam(ut / 0.3))) }; });
   }
   /** Ytans riktning räknas på hela marken, så att inga skarvar syns mellan bitarna. */
-  private dela(rader: { z: number; y: number; k: number; m: number }[][]) {
+  private dela(rader: { z: number; y: number; k: number; m: number }[][], nya: { z: number; y: number; k: number; m: number }[][]): Markbit[] {
+    const X = KOLUMNER, n = X.length, R = rader.length, N = this.riktningar(rader), ut: Markbit[] = [], sedan = rader.map((q, r) => nya[r] ?? q), N2 = this.riktningar(sedan);
+    for (let r = 0; r < R - 1; ) {
+      const z0 = rader[r][n >> 1].z;
+      let s = r + 1;
+      while (s < R - 1 && z0 - rader[s][n >> 1].z < 26) s++;
+      const I: number[] = [];
+      for (let q = 0; q < s - r; q++) for (let c = 0; c < n - 1; c++) { const i = q * n + c; I.push(i, i + 1, i + n, i + n, i + 1, i + n + 1); }
+      const bild = (av: { z: number; y: number; k: number; m: number }[][], nor: Float32Array) => { const del = av.slice(r, s + 1); return [new Float32Array(del.flatMap((rad) => rad.flatMap((p, c) => [X[c], p.y, p.z]))), nor.slice(r * n * 3, (s + 1) * n * 3), new Float32Array(del.flatMap((rad) => rad.flatMap((p) => [p.k, p.m])))]; };
+      const [P, Q, M] = bild(rader, N), g = new THREE.BufferGeometry(), andras = nya.slice(r, s + 1).some(Boolean);
+      g.setAttribute('position', new THREE.BufferAttribute(P, 3)).setAttribute('normal', new THREE.BufferAttribute(Q, 3)).setAttribute('color', new THREE.BufferAttribute(new Float32Array(P.length).fill(1), 3)).setAttribute('man', new THREE.BufferAttribute(M, 2)).setIndex(I);
+      if (andras) for (const namn of ['position', 'normal', 'man']) (g.attributes[namn] as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
+      ut.push({ g, z: (z0 + rader[s][n >> 1].z) / 2, d: z0 - rader[s][n >> 1].z, ...(andras && { sen: { fran: [P, Q, M].map((q) => q.slice()), till: bild(sedan, N2), sten: this.dal!.nya[0].sten } }) });
+      r = s;
+    }
+    return ut;
+  }
+  private riktningar(rader: { z: number; y: number }[][]) {
     const X = KOLUMNER, n = X.length, R = rader.length, N = new Float32Array(R * n * 3), a = new THREE.Vector3(), b = new THREE.Vector3();
     for (let r = 0; r < R; r++) for (let c = 0; c < n; c++) {
       const c0 = max(0, c - 1), c1 = min(n - 1, c + 1), r0 = max(0, r - 1), r1 = min(R - 1, r + 1), p = rader[r];
@@ -129,24 +171,7 @@ export class Manmark {
       if (b.y < 0) b.negate();
       b.toArray(N, (r * n + c) * 3);
     }
-    const ut: { g: THREE.BufferGeometry; z: number; d: number }[] = [];
-    for (let r = 0; r < R - 1; ) {
-      const z0 = rader[r][n >> 1].z;
-      let s = r + 1;
-      while (s < R - 1 && z0 - rader[s][n >> 1].z < 26) s++;
-      const antal = (s - r + 1) * n, P = new Float32Array(antal * 3), M = new Float32Array(antal * 2), F = new Float32Array(antal * 3).fill(1), I: number[] = [];
-      for (let q = r; q <= s; q++) for (let c = 0; c < n; c++) {
-        const p = rader[q][c], i = (q - r) * n + c;
-        P.set([X[c], p.y, p.z], i * 3);
-        M.set([p.k, p.m], i * 2);
-        if (q < s && c < n - 1) I.push(i, i + 1, i + n, i + n, i + 1, i + n + 1);
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(P, 3)).setAttribute('normal', new THREE.BufferAttribute(N.slice(r * n * 3, (s + 1) * n * 3), 3)).setAttribute('color', new THREE.BufferAttribute(F, 3)).setAttribute('man', new THREE.BufferAttribute(M, 2)).setIndex(I);
-      ut.push({ g, z: (z0 + rader[s][n >> 1].z) / 2, d: z0 - rader[s][n >> 1].z });
-      r = s;
-    }
-    return ut;
+    return N;
   }
 }
 
