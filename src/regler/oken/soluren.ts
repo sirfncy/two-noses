@@ -142,6 +142,12 @@ export class Soluren {
     const [x, z, r] = this.d.o;
     return Math.hypot(h.x - x, h.z - z) < r;
   }
+  /** Bara den stora orkar dra visaren. Är hon på ön, eller förbi den medan den lilla är kvar, kommer ingen av dem vidare. Då är det här hon behövs. */
+  behovs(i: 0 | 1, p: { x: number; z: number }): [number, number, number] | null {
+    if (this.forbi || this.v.typer[i].formaga !== 'klibb') return null;
+    const { x, z, r } = this.d.visare, liten = this.v.hundar[this.v.med('skall')];
+    return this.pa(p) || (p === this.v.hundar[i] && p.z < this.d.bortom && p.z > this.d.vag.till - 12 && liten.z > this.d.fram) ? [x + r + 0.6, 0, z + r + 1] : null;
+  }
   /** Numret på den skugga i raden som hunden står vid eller har kommit förbi: -1 före den första. */
   nr(h: { z: number }) {
     return this.d.rad.filter((q) => h.z < q.z + 1.1).length - 1;

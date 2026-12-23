@@ -79,6 +79,14 @@ export class Solen {
     const n = this.d.stenar.findIndex(([a, b, r]) => Math.hypot(x - a, z - b) < r);
     return n >= 0 ? `sten${n}` : this.iSkugga(x, z)?.[0] ?? (this.mork > 0.5 ? 'mork' : null);
   }
+  /** Närmaste ställe som alltid är svalt, om platsen ligger på sand som blir het: en sten, eller marken utanför. */
+  narmast(x: number, z: number): P3 | null {
+    const p = { x, z }, falt = this.d.falt.find((y) => inom(y, p));
+    if (!falt || this.d.stenar.some(([a, b, r]) => Math.hypot(x - a, z - b) < r)) return null;
+    const vid = [...this.d.stenar.map(([a, b]) => [a, b]), [x, falt[3] + 1.2], [x, falt[2] - 1.2]].filter(([a, b]) => !this.d.falt.some((y) => inom(y, { x: a, z: b })) || this.d.stenar.some(([c, d]) => c === a && d === b));
+    const [a, b] = vid.reduce((m, q) => (Math.hypot(q[0] - x, q[1] - z) < Math.hypot(m[0] - x, m[1] - z) ? q : m));
+    return [klam(a, -11, 11), 0, b];
+  }
   /** Är det svalt en bit runt om också? Då räknas stället som en plats att komma tillbaka till. */
   private djupt(x: number, z: number, m: number) {
     return [[m, 0], [-m, 0], [0, m], [0, -m]].every(([a, b]) => { const s = this.svalt(x + a, z + b); return s && s !== 'mork'; });
@@ -133,6 +141,8 @@ export class Solen {
   private kann(h: HundLage, i: 0 | 1) {
     this.stilla[i] -= DT;
     if (this.skutt.nu[i]) this.gassar[i] = false;
+    // Den som har åkt bubbla börjar om där den landar.
+    if (h.bubbla) this.platser[i].length = 0;
     if (h.ombord || h.bubbla || this.skutt.nu[i] || h.y > 2.2) return;
     const vad = this.svalt(h.x, h.z);
     if (vad) {

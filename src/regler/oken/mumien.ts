@@ -47,7 +47,7 @@ export class Mumien {
       // Står någon i vägen väntar den artigt.
       const nasta = this.x + this.hall * fart;
       if (!this.v.hundar.some((h) => Math.abs(h.z - d.vag[2]) < 1.3 && (h.x - this.x) * this.hall > -0.2 && Math.abs(h.x - nasta) < 1.4)) this.x = nasta;
-      if (!this.sett && (this.x - vid) * this.hall > 0) (this.sett = true), byt('tittar'), this.bygg.hand('oken:mumietittar', this.x, d.golv + 1.6, d.vag[2]);
+      if (!this.sett && (this.x - vid) * this.hall > 0) (this.sett = true), byt('tittar'), this.v.hundar.some((h) => h.y > d.golv - 1 && Math.abs(h.z - d.vag[2]) < 16) && this.bygg.hand('oken:mumietittar', this.x, d.golv + 1.6, d.vag[2]);
       if (this.x > d.vag[1] || this.x < d.vag[0]) (this.hall = this.x > d.vag[1] ? -1 : 1), (this.x = klam(this.x, d.vag[0], d.vag[1])), (this.sett = false);
     } else if (this.lage === 'tittar') {
       if (this.somPaBilden() && this.tid > 0.35) byt('nickar'), this.bygg.hand('oken:mumienickar', this.x, d.golv + 1.6, d.vag[2]), this.bygg.framsteg();

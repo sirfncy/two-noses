@@ -125,6 +125,10 @@ export class Oknen implements Tillagg {
     this.glas.steg(styr);
     this.matta.steg();
   }
+  /** Bubblan lämnar aldrig någon på sand som blir het. Är vännen där ute landar hunden på närmaste ställe som alltid är svalt. */
+  utanfor(i: 0 | 1, p: { x: number; y: number; z: number }) {
+    return this.solur.behovs(i, p) ?? (p === this.v.hundar[i] || this.sol.mork > 0.5 ? null : this.sol.narmast(p.x, p.z));
+  }
   finns(vad: 'godis' | 'ben', nr: number) {
     if (vad === 'ben') return nr === 0 ? this.dyn.klar > INST.handling.fyndTid : nr === 1 ? this.boll.lage === 'framme' : this.mumie.oppen;
     // Där hägringen till sist löser upp sig ligger det ett ben på riktigt.
