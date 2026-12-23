@@ -129,7 +129,7 @@ test('varje vattenskål går att spara vid och fortsätta från', async () => {
 });
 test('den som ramlar ner från trappan kommer upp igen, var den än landar', async () => {
   const sista = pussel.map((q) => q.id).filter((id) => id !== 'handtaget'), q = TRAPPAN[5];
-  for (const [n, [x, z]] of ([[-3, -412], [4.5, -412], [-4.4, -405], [3.6, -405], [-4, -418], [6, -418], [0, -399], [7, -408]] as const).entries()) {
+  for (const [n, [x, z]] of ([[-3, -454], [4.5, -454], [-4.4, -447], [3.6, -447], [-4, -460], [6, -460], [0, -441], [7, -450]] as const).entries()) {
     const v = await skapa(vidSkal(5, sista)), i = (n % 2) as 0 | 1;
     stall(v, i ? 0 : 1, q.x, q.z, q.topp + 0.02);
     stall(v, i, x, z);
@@ -301,8 +301,8 @@ test('hissen kommer upp även om ingen trycker, och två som trycker i takt är 
 test('vagnen rullar ut igen om ingen håller i den, och går att knuffa tillbaka varifrån som helst', async () => {
   const v = await skapa(vidSkal(5, [...lostaFore(kontoret, 5), 'parmarna'])), f = laget(v).final;
   Object.assign(f.vagn, { x: TRAPPAN[2].x, inne: true });
-  stall(v, 0, -6, -395);
-  stall(v, 1, 6, -395);
+  stall(v, 0, -6, -437);
+  stall(v, 1, 6, -437);
   for (let t = 0; t < 9; t += DT) v.steg([STILLA, STILLA]);
   expect(f.vagn.x).toBeGreaterThan(TRAPPAN[2].x + 3);
   for (const x of [TRAPPAN[2].x + 0.6, 4, VAGN.x + 1.6]) {
@@ -339,7 +339,7 @@ test('ingen fastnar i ett hörn, en springa eller ute på en udde', async () => 
   const stallen: [id: string, skal: number, hund: 0 | 1, plats: [x: number, z: number, y?: number], van?: [x: number, z: number]][] = [
     ['svangdorren', 0, 1, [-13.5, -11.9]], ['sparrarna', 0, 1, [-13.5, -42.8]], ['sparrarna', 0, 1, [-12.7, -29.1]], ['glasdorrarna', 0, 0, [-10.3, -50.2]], ['glasdorrarna', 0, 1, [12.2, -76.2]],
     ['blommorna', 1, 0, [-12.6, -94.4]], ['blommorna', 1, 0, [-13.6, -87.9]], ['halslagaren', 1, 1, [-11.2, -105], [0, -107]], ['bubblorna', 2, 0, [5.4, -146.5]], ['pappret', 2, 1, [-4.4, -160.4, 1.4], [0, -157]],
-    ['flakten', 2, 1, [-13.5, -177.2], [0, -174]], ['dominon', 4, 1, [4.85, -353.83]], ['dominon', 4, 0, [7.4, -362]], ['bockerna', 5, 1, [9.6, -407.2, 3.3]], ['overst', 5, 1, [-4.4, -407]],
+    ['flakten', 2, 1, [-13.5, -177.2], [0, -174]], ['dominon', 4, 1, [4.85, -353.83]], ['dominon', 4, 0, [7.4, -362]], ['bockerna', 5, 1, [9.6, -449.2, 3.3]], ['overst', 5, 1, [-4.4, -449]],
     ['blommorna', 1, 1, [0.788, -93.492], [0.5, -92.6]], ['lampa1', 1, 0, [-1.9, -125.6], [-1.1, -125.7]],
     ['dominon', 4, 1, [4.456, -355.34]], ['dominon', 4, 1, [-12.842, -356.84]], ['pappret', 2, 0, [-13.634, -162.772], [0, -159.4]],
   ];

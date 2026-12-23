@@ -17,9 +17,9 @@ export const TRA = '#b8693f';
 /** Sängjärnet sitter till vänster, och handtaget vrids runt sitt fäste till höger. Måtten räknas från gångjärnet. */
 export const HANGE = { x: -D.b / 2, z: D.z } as const, FASTE = { x: 3, y: H.y - 0.22 } as const;
 /** Lamporna sitter i par. De bortre är släckta tills någon svarar på ylet. */
-const LAMPOR = [-340, -348, -356, -364, -372, -384, -392, -400, -408, -416] as const, LX = 13.5, LY = 4.7;
+const LAMPOR = [-340, -348, -356, -364, -372, -426, -434, -442, -450, -458] as const, LX = 13.5, LY = 4.7;
 /** Teckningarna på väggarna: hela resan i ordning, var och en med tejp i hörnen. */
-const TAVLOR: [Teckning, sida: 1 | -1, z: number][] = [['tradgard', -1, -344], ['aker', 1, -352], ['skog', -1, -360], ['hav', 1, -368], ['fabrik', -1, -380], ['fjall', 1, -388], ['mane', -1, -396]];
+const TAVLOR: [Teckning, sida: 1 | -1, z: number][] = [['tradgard', -1, -344], ['aker', 1, -352], ['skog', -1, -360], ['hav', 1, -368], ['fabrik', -1, -380], ['fjall', 1, -430], ['mane', -1, -438]];
 
 /** Dörren som bild. Slutscenen tar över den när den går upp. */
 export interface Dorrbild { blad: THREE.Group; handtag: THREE.Group; golvljus: { styrka: { value: number }; oppen: { value: number } }; springa: THREE.Mesh }

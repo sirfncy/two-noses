@@ -284,6 +284,18 @@ export const INST = {
     handtag: { ganger: 3 },
     /** När pärmarna och böckerna landar efter skallet, hur fort vagnen rullar, och hur länge den står kvar innan den rullar ut igen. */
     trappa: { /** När varje steg landar, i sekunder efter skallet. */ faller: { parmar: [0.7, 1.05], bocker: [0.8], overst: [0.95, 1.35] }, vagnFart: 3.2, vantar: 2.6, /** Så länge lamporna tänds efter ylet. */ tands: 3.6 },
+    /** Den stora städroboten. Meter, sekunder och meter per sekund. */
+    robot: {
+      /** Så lång tid efter ylet vaknar den, och så lång tid tar det att gräva sig smutsig. */ vaknar: 2, graver: 0.55,
+      /** Så långt är det mellan två tassavtryck, så långt räcker jorden på tassarna, så många avtryck minns den, så långt ser den en smutsig hund och så nära måste den komma för att suga upp ett avtryck. */
+      steg: 0.78, racker: 30, flest: 60, sikt: 6.5, under: 1,
+      /** Farten i de tre rummen, hur mycket fortare det går när den som smutsar ner är långt före, hur mycket av farten som är kvar i gången, farten hem och hur fort den svänger. */ fart: [2.7, 2.7, 3.7], ivrig: 0.7, gangen: 0.76, hem: 2.8, vander: 4.5,
+      /** Så länge stannar den och lyssnar när den lilla skäller, så länge letar den efter mer smuts innan den åker hem, och så länge tar tvätten. */ lyssnar: 2.6, letar: 1.6, tvatt: 1.1,
+      /** Så mycket av farten är kvar efter två tvättar i samma rum. */ lugnare: 0.64,
+      /** Jalusierna, hur nära trampan man måste stå, hur fort grindarna går upp och ner, så länge trycker den på en stängd grind, och hur fort den knuffar skåpet. */ jalusi: 1.1, trampa: 0.95, grind: [0.3, 0.5], trycker: 2.5, knuff: 2,
+      /** De som springer om varandra: så nära nosen måste man skära in, så länge snurrar den, så många byten tål den, så länge minns den dem, och så länge är den yr. */ nosen: 3.9, snurr: 0.85, stjarnor: 6, falnar: 4.5, yr: 6,
+      /** Farten när de åker på den, och hur långt i förväg datorns hund går. */ akfart: 6.2, forspang: 6.4,
+    },
     /** Hur fort den på glaset vrider sig, så länge den kan dra spaken åt sidan innan den hoppar ner, dammsugarens fart, och så länge väntar ringklockan på den andra hundens tryck, i sekunder. */
     hyss: { vrid: 3, drar: 0.9, damm: 1.7, klocka: 5 },
   },

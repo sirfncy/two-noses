@@ -8,16 +8,16 @@ const T = INST.kontor.trappa;
 /** Där hundarna ylar, och mörkret som ingen vågar gå in i förrän någon svarar. */
 export const YLPLATS = { z: -378, x: 1.7, kant: -382 } as const;
 /** Den sista dörren. Handtaget sitter så högt att det behövs en trappa. */
-export const SISTA = { x: 0, z: -423, b: 7.8, h: 14.8, handtag: { x: 1.1, y: 7.3, z: -421.2, b: 4.2, d: 1.3 } } as const;
+export const SISTA = { x: 0, z: -465, b: 7.8, h: 14.8, handtag: { x: 1.1, y: 7.3, z: -463.2, b: 4.2, d: 1.3 } } as const;
 /** Trappstegen, nerifrån och upp: två pärmar, flyttlådan på sin vagn, en tjock bok, och till sist två till från översta hyllan. */
 export const TRAPPAN: Pick<Block, 'x' | 'z' | 'topp' | 'b' | 'd'>[] = [
-  { x: -2.6, z: -400.6, topp: 1.1, b: 4, d: 3 }, { x: -1.7, z: -403.9, topp: 2.2, b: 3.8, d: 2.8 },
-  { x: -0.6, z: -407.2, topp: 3.3, b: 3.4, d: 2.9 },
-  { x: 0.4, z: -410.4, topp: 4.4, b: 3.8, d: 2.7 },
-  { x: 1.2, z: -413.5, topp: 5.4, b: 3.8, d: 2.7 }, { x: 1.4, z: -417, topp: 6.3, b: 5, d: 3.4 },
+  { x: -2.6, z: -442.6, topp: 1.1, b: 4, d: 3 }, { x: -1.7, z: -445.9, topp: 2.2, b: 3.8, d: 2.8 },
+  { x: -0.6, z: -449.2, topp: 3.3, b: 3.4, d: 2.9 },
+  { x: 0.4, z: -452.4, topp: 4.4, b: 3.8, d: 2.7 },
+  { x: 1.2, z: -455.5, topp: 5.4, b: 3.8, d: 2.7 }, { x: 1.4, z: -459, topp: 6.3, b: 5, d: 3.4 },
 ];
 /** Hyllorna på sidorna och var vagnen står från början. Den låga och den översta har ett band som den stora drar i. Det övre når man bara uppe från lådan. */
-export const PARMHYLLA = { x: -10.6, z: -402.2, band: [-6.6, -399.4] as P2, y: 4.6 } as const, BOKHYLLA = { x: 9.6, z: -411.4, y: 7.4 } as const, OVERHYLLA = { x: -9.8, z: -415.6, band: [-3.4, -408.4] as P2, y: 9 } as const, VAGN = { x: 8.6, z: -407.2, r: 1.75 } as const;
+export const PARMHYLLA = { x: -10.6, z: -444.2, band: [-6.6, -441.4] as P2, y: 4.6 } as const, BOKHYLLA = { x: 9.6, z: -453.4, y: 7.4 } as const, OVERHYLLA = { x: -9.8, z: -457.6, band: [-3.4, -450.4] as P2, y: 9 } as const, VAGN = { x: 8.6, z: -449.2, r: 1.75 } as const;
 const PLATS = TRAPPAN[2], OVERST = TRAPPAN[5].topp - 0.15;
 
 export class Finalen implements Del {
