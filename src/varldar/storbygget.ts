@@ -1,7 +1,8 @@
 import { tomBana, type Block, type Godis, type Mal, type Moment } from '../regler/bana';
+import { kantstammar } from '../regler/skogskant';
 import type { Varld } from '../regler/varld';
 import type { Vall } from '../regler/vallning';
-import { blomvag, bo, BREDD, farstaket, fynd, grind, hack, HYLLA, knuffa, mark, maskinen, over, rad, rundel, stapel, valla, uppPa, vid } from './delar';
+import { blomvag, bo, BREDD, farstaket, fynd, fyndkropp, grind, hack, HYLLA, knuffa, mark, maskinen, over, rad, rundel, stapel, valla, uppPa, vid } from './delar';
 
 /**
  * Kapitel 2: Traktoråkern, i manuset Storbygget. Den ena kör och den andra sköter redskapet.
@@ -38,6 +39,10 @@ const LERA = [-272, -370] as const;
 const SLUT = -376;
 /** Husses stövel står till vänster om vägen, så att pumpan kan rulla förbi. */
 const STOVEL = { x: -6.6, z: -390 };
+/** Konerna vid grusbron, längs vägen och vid rören. */
+const KONER: [number, number][] = [[6.2, -106.3], [7.9, -106.6], [-6.4, -106.4], [-8, -106.8], [-12.4, -87.5], [-12.6, -90.5], [13.2, -158.4], [9.6, -166.1]];
+/** Den delade pumpan ligger här, och boken som den körde in i står bakom. */
+const PUMPAN = { vila: [0, -400] as [number, number], r: 4.2 };
 /** Öppningarna mellan höbalarna: z och mitten. */
 const GLUGG: [number, number][] = [[-288, -3], [-306, 3], [-324, -2.5], [-342, 3], [-357, -1]];
 
@@ -61,7 +66,7 @@ const godis: Godis[] = [
   ...rad(3, 2, -224, -229, (i) => i * 2 - 1), vid(3, 0.6, 1, -234.5), vid(3, 0.4, 1, -241.3), vid(3, -12.5, 0.7, -249), vid(3, 12.5, 0.7, -262),
   // De flesta ligger långt ut åt var sitt håll mellan höbalarna, så man får med dem bara om båda styr åt samma håll.
   ...([[-6, -279.5], [-5, -285.5], [-8.4, -294], [1.2, -300], [5.2, -306], [8.4, -312.5], [-4.8, -320], [-8.4, -330.5], [0.6, -335.5], [0.6, -342], [7.6, -347.5], [1.4, -356.5], [-5.6, -362.5]] as const).map(([x, z]) => vid(3, x, 2, z)),
-  ...rad(3, 2, -387, -389.5, (i) => (i ? 5 : -5)), vid(3, -12, 0.7, -262, { dold: true }), vid(3, -12, 0.7, -394, { dold: true }), vid(3, 12, 0.7, -392, { dold: true }), vid(3, 7.5, 0.7, -384, { jord: true }),
+  ...rad(3, 2, -387, -389.5, (i) => (i ? 5 : -5)), vid(3, -12, 0.7, -262, { dold: true }), vid(3, -9.6, 0.7, -393.4, { dold: true }), vid(3, 12, 0.7, -392, { dold: true }), vid(3, 7.5, 0.7, -384, { jord: true }),
 ];
 
 // ---------- Momenten i ordning ----------
@@ -121,8 +126,12 @@ export const storbygget = tomBana({
     rundel(11, -4, HYLLA[0], 3, 'bal'), stapel(11, -7.2, HYLLA[1], 3, 'balar'), rundel(-11, -71, HYLLA[0], 3, 'trumma'), stapel(-11, -74.2, HYLLA[1], 3, 'lador'), rundel(11, -126, HYLLA[0], 2.9, 'sten'), rundel(11, -129.2, HYLLA[1], 2.9, 'torn'),
     stapel(-11, -145, HYLLA[0], 3, 'ror'), stapel(-11, -148.2, HYLLA[1], 3, 'lador'), rundel(11, -205, HYLLA[0], 3, 'pumpa'), rundel(11, -208.2, HYLLA[1], 3.1, 'pumpa'),
     ...bo(-10.5, -127), ...bo(11, -186), ...PA_AKERN,
+    { x: 12.2, topp: 1.15, z: -88.5, b: 1.15, h: 1.2, d: 2.6, typ: 'osynlig', vrid: -2.3, form: 'karra' }, { x: 12.4, topp: 1.2, z: -161.5, b: 2.5, h: 1.3, d: 3.5, typ: 'osynlig', vrid: -0.12, form: 'rortrave' }, { x: 12.4, topp: 2.26, z: -161.5, b: 1.2, h: 1.2, d: 3.5, typ: 'osynlig', vrid: -0.12 },
   ],
-  runda: [{ typ: 'silo', x: 11, z: -96, r: 2.3, h: 14 }],
+  runda: [
+    { typ: 'silo', x: 11, z: -96, r: 2.3, h: 14 }, ...KONER.map(([x, z]) => ({ typ: 'kon' as const, x, z, r: 0.34, h: 0.98 })),
+    ...kantstammar(STOVEL, PUMPAN, BREDD).filter((q) => q.z > -397.5 && Math.abs(q.x) < 15.5).map(({ x, z, r }) => ({ typ: 'kropp' as const, x, z, r: r * 1.75, h: 9 })), ...fyndkropp('stovel', STOVEL),
+  ],
   blommor: [
     { id: 'p1', x: 0.6, y: 0.1, z: -234.5, r: 1.05, tid: 7, vackare: 'klibb' }, { id: 'p2', x: -0.6, y: 0.1, z: -237.9, r: 1.05, tid: 7 }, { id: 'p3', x: 0.4, y: 0.1, z: -241.3, r: 1.05, tid: 7, vackare: 'klibb' },
   ],
@@ -160,7 +169,7 @@ export const storbygget = tomBana({
     },
   ],
   rull: {
-    grop: [0, -267.5], x: 0, z: -262, slut: SLUT, vila: [0, -400], r: 4.2, bredd: 9.5, efter: 'traktorn2', slar: 'gravaren2',
+    grop: [0, -267.5], x: 0, z: -262, slut: SLUT, ...PUMPAN, bredd: 9.5, efter: 'traktorn2', slar: 'gravaren2',
     hinder: [{ z: -268, x: 0, rx: 1 }, ...GLUGG.map(([z, x]) => ({ z, x, rx: 1.8 }))],
     kross: [[4, -280], [-9, -281], [6, -296], [-7, -300], [-3, -314], [8, -316], [-8, -332], [1, -333], [7, -350], [-6, -350], [5, -364], [-5, -366]],
   },

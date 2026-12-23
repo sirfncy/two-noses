@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { kontur, malat } from './former';
+import { farga, kontur, konturform, malat, utanSkugga } from './former';
 
 /** Ett runt rör som läggs om varje bild längs nya punkter: den långa svansen, rep och slangar. */
 export class Slang {
@@ -58,5 +58,42 @@ export class Rep {
   satt(a: THREE.Vector3, b: THREE.Vector3, hang: number) {
     this.mitt.forEach((p, i) => { const f = i / (this.mitt.length - 1); p.lerpVectors(a, b, f).y -= 4 * hang * f * (1 - f); });
     this.s.satt(this.mitt, () => this.r);
+  }
+}
+
+/** Många rep i samma ritanrop, hopsatta av korta raka bitar. I varje bild: `borja`, sedan `lagg` för varje rep och till sist `klar`. */
+export class Repen {
+  readonly g = new THREE.Group();
+  private m: THREE.InstancedMesh;
+  private nr = 0;
+  private o = new THREE.Object3D();
+  private a = new THREE.Vector3();
+  private b = new THREE.Vector3();
+  constructor(private flest: number, r = 0.07) {
+    const form = farga(new THREE.CylinderGeometry(r, r, 1, 7, 4, true), (x, y, z) => ((Math.round((Math.atan2(z, x) / (2 * Math.PI)) * 7) + Math.round(y * 4) + 14) % 3 ? '#ecd9a6' : '#cfae6e')).rotateX(Math.PI / 2).translate(0, 0, 0.5);
+    this.m = new THREE.InstancedMesh(form, malat, flest);
+    const k = new THREE.InstancedMesh(konturform(form), kontur(0.028), flest);
+    k.instanceMatrix = this.m.instanceMatrix;
+    this.m.frustumCulled = k.frustumCulled = false;
+    this.g.add(this.m, k);
+    utanSkugga(this.g);
+  }
+  borja() {
+    this.nr = 0;
+  }
+  /** hang är hur många meter mitten sjunker. */
+  lagg(fran: THREE.Vector3, till: THREE.Vector3, hang: number) {
+    const { o, a, b } = this, n = Math.max(1, Math.round(fran.distanceTo(till) / 0.55)), punkt = (p: THREE.Vector3, f: number) => { p.lerpVectors(fran, till, f).y -= 4 * hang * f * (1 - f); return p; };
+    for (let i = 0; i < n && this.nr < this.flest; i++) {
+      o.position.copy(punkt(a, i / n));
+      o.lookAt(punkt(b, (i + 1) / n));
+      o.scale.set(1, 1, a.distanceTo(b) * 1.04);
+      o.updateMatrix();
+      this.m.setMatrixAt(this.nr++, o.matrix);
+    }
+  }
+  klar() {
+    for (const m of this.g.children as THREE.InstancedMesh[]) m.count = this.nr;
+    this.m.instanceMatrix.needsUpdate = true;
   }
 }

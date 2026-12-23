@@ -107,6 +107,12 @@ export class Vy {
       const v = this.regler, egen = v && KAPITELVYER[v.bana.miljo]?.tass?.(v, i);
       if (v && egen?.styrka !== 0) ljud.tass(egen?.mot ?? underlag(v, i, h.sank), karaktarer[i].storlek === 'liten', styrka * (egen?.styrka ?? 1));
     }));
+    // Varje tag i barken hörs, och några flisor faller.
+    this.hundar.forEach((h, i) => (h.tag = (p, fram) => {
+      const v = this.regler, mot = (v && KAPITELVYER[v.bana.miljo]?.underlag?.(v, i)) ?? 'tra', farg = { sno: '#ffffff', sten: '#b9b4c4', sand: '#e8d3a2' }[mot as string] ?? '#a5907a';
+      if (fram) ljud.tass(mot, karaktarer[i].storlek === 'liten', 0.75);
+      this.varld?.puff(p.x, p.y, p.z, farg, fram ? 2 : 1, 1.3);
+    }));
     this.spar = new Doftspar(karaktarer);
     this.scen.add(this.spar.g);
   }

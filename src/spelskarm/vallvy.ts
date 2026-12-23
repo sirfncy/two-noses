@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { INST } from '../installningar';
+import { HOTAPP, hoplats } from '../regler/hogar';
 import type { Vallning } from '../regler/vallning';
 import { appeltrad, flack } from './bondgard';
 import { angsblomma, boll, brada, cyl, farga, ihop, kantad, kontur, konturform, lada, malat, markfarg, pa, ring, sak, slump, stra, utanSkugga } from './former';
@@ -50,7 +51,7 @@ export function vallningen(vy: Varldsvy, pensel: Pensel) {
 
 // ---------- Det som står still ----------
 function marken(vy: Varldsvy, { stort, smatt, vaxt }: Pensel, { v }: Vallning) {
-  const { vag, grind: g, hage: [x0, x1, z0, z1] } = v, B = vag.b / 2 + 0.15, [hx, hz] = [0, v.hem.reduce((s, h) => s + h[1], 0) / v.hem.length + 0.1];
+  const { vag, grind: g, hage: [x0, x1, z0, z1] } = v, B = vag.b / 2 + 0.15, [hx, hz] = hoplats(v.hem);
   // Tvärs över hela banan och ut i majsen på båda sidor, och runt hagen.
   stort(g.z, ...staket([-16.4, g.z], [vag.x - B, g.z], 1, false), ...staket([vag.x + B, g.z], [g.x - g.b / 2 - 0.1, g.z], 2, false).slice(2), ...staket([g.x + g.b / 2 + 0.1, g.z], [x1, g.z], 3).slice(2));
   stort((z0 + z1) / 2, ...staket([x0, z0], [x0, z1], 4, false).slice(2));
@@ -66,7 +67,7 @@ function marken(vy: Varldsvy, { stort, smatt, vaxt }: Pensel, { v }: Vallning) {
   }
   stort(z0 + 1.6, ...appeltrad().map((d) => pa(d, x1 - 6.4, 0, z0 + 1.6, [0, 1, 0])));
   // Höet på vägen som de står och äter av.
-  vaxt(hz, flytta({ stort: [], halm: [hohog(1.25, 0.62, 2), hohog(0.6, 0.3, 5).translate(-1.15, 0, 0.5)], smatt: [...losa(1.3, 0.5, 4, 46), ...losa(0.62, 0.2, 9, 16).map((g) => g.translate(-1.15, 0, 0.5)), ...losa(1.75, 0, 3, 24)] }, hx, hz));
+  vaxt(hz, flytta({ stort: [], halm: HOTAPP.map(([x, z, r, h, n]) => hohog(r, h, n).translate(x, 0, z)), smatt: [...losa(1.3, 0.5, 4, 46), ...losa(0.62, 0.2, 9, 16).map((g) => g.translate(-1.15, 0, 0.5)), ...losa(1.75, 0, 3, 24)] }, hx, hz));
 }
 
 // ---------- Grinden över vägen ----------

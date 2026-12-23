@@ -21,7 +21,7 @@ export interface Block {
   /** Ovansidan sluttar bortåt och slutar på den här höjden på bortre sidan. */
   slutt?: number;
   /** Vad en hylla är för något. Utan det är den en klippa. */
-  form?: 'stubbe' | 'sten' | 'torn' | 'stenmur' | 'slant' | 'bal' | 'balar' | 'rulle' | 'bjork' | 'ronn' | 'trumma' | 'lador' | 'ror' | 'pumpa';
+  form?: 'stubbe' | 'sten' | 'torn' | 'stenmur' | 'slant' | 'bal' | 'balar' | 'rulle' | 'bjork' | 'ronn' | 'trumma' | 'lador' | 'ror' | 'pumpa' | 'karra' | 'rortrave';
   /** Muren är ett staket av trä i stället för en häck. */
   staket?: boolean;
 }
@@ -52,7 +52,8 @@ export interface Blomma {
   /** En tulpan är ingen plattform, men kan ha ett guldben i sig. */
   tulpan?: boolean;
 }
-export interface Rund { typ: 'silo' | 'sten' | 'bok'; x: number; z: number; r: number; h: number }
+/** En 'kropp' är något som ritas på annat håll, till exempel en trädstam vid kanten. Här får den sin kropp, så att ingen kan stå inne i den. */
+export interface Rund { typ: 'silo' | 'sten' | 'bok' | 'kon' | 'kropp'; x: number; z: number; r: number; h: number }
 export interface Rot { id: string; x: number; z: number }
 export interface Tung {
   id: string;

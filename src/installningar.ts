@@ -99,7 +99,7 @@ export const INST = {
     ljusKvar: 1.3, // s som den är vaken efter att ljuset har gått vidare
     bars: 6, // m, så långt från svampen den stod på får en vaken svamp ligga för att bubblan ska bära dit den som har ramlat i
     /** Bärnstensstammarna: farten uppför och hur många gånger fortare den går dit hunden redan har varit, hoppet upp och ner, och så länge hunden drar i kådproppen. */
-    klattra: { fart: 3, igen: 2, hopp: 0.42, glid: 8, drar: 0.75, tryck: 0.4 },
+    klattra: { fart: 1.9, igen: 2, hopp: 0.42, glid: 8, drar: 0.75, tryck: 0.4 },
     /** Kådan: så länge den rinner nerför stammen, hur fort den når över och hur snart den bär. */
     kada: { ner: 1, fart: 4.6, stelnar: 0.6 },
     fall: 4.5, // s som vattenfallet lyser efter ett skall
@@ -303,7 +303,6 @@ export const INST = {
     badaTid: 1.3, // s som de gröna skyltarna syns innan spelet börjar av sig självt, när båda hundarna har en telefon
     nyssMed: 1.8, // s som rutan med QR-koden är grön när någon har hoppat in mitt i spelet
     visaKodEfter: 8, // s utan någon som spelar innan QR-koden i spelet blir stor
-    hinnaTillbaka: 12, // s efter en omladdning som en telefon har på sig att hitta tillbaka själv
     sandHz: 30,
     stannaEfter: 0.5, // s utan paket: hunden stannar
     pausaEfter: 1.5, // s utan paket: spelet pausar
