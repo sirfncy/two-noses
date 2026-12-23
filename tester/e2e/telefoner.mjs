@@ -187,7 +187,7 @@ const DELAR = {
     kolla('PeerJS är första vägen', tj.every((t) => t === 'PeerJS'));
     await vanta(1200);
     await Promise.all([s.screenshot({ path: `${bilder}3-spel.png` }), a.screenshot({ path: `${bilder}4-echo.png` }), b.screenshot({ path: `${bilder}5-kada.png` })]);
-    kolla('båda telefonerna har en hoppknapp och en handlingsknapp, och inget att välja', (await Promise.all([a, b].map(async (t) => (await t.locator('.falt.hopp').count()) === 1 && (await t.locator('.falt.formaga').count()) === 1 && !(await t.locator('button').count())))).every(Boolean));
+    kolla('båda telefonerna har en hoppknapp och en handlingsknapp, och en liten knapp tillbaka till vattenskålen', (await Promise.all([a, b].map(async (t) => (await t.locator('.falt.hopp').count()) === 1 && (await t.locator('.falt.formaga').count()) === 1 && (await t.locator('button').count()) === 1 && (await t.locator('button.hem').count()) === 1))).every(Boolean));
     const fa = await fingrar(a), fb = await fingrar(b);
     const x0 = (await hund(s, 0)).x, z0 = (await hund(s, 1)).z;
     await fa.ner(1, 150, 180);
