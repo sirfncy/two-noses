@@ -78,7 +78,9 @@ export const INST = {
     res: 0.28, // s för en svamp att resa sig
     sjunk: 0.5, // s för den att sjunka hela vägen
     steg: [[1.2, 0.86], [0.6, 0.7]], // s kvar, och hur högt den står då: den sjunker i tre steg
-    ljus: 5, // m runt hunden med svampar i pälsen, där stigen är vaken
+    ljus: 6.4, // m runt hunden med svampar i pälsen, där stigen är vaken
+    pals: { antal: 7, slocknar: 0.34 }, // så många svampar växer i pälsen, och s mellan dem när de somnar
+    foljer: 8.5, // m: så långt efter får vännen vara innan svamparna bakom sjunker
     ljusKvar: 1.3, // s som den är vaken efter att ljuset har gått vidare
     bars: 6, // m, så långt från svampen den stod på får en vaken svamp ligga för att bubblan ska bära dit den som har ramlat i
     /** Bärnstensstammarna: farten uppför och hur många gånger fortare den går dit hunden redan har varit, hoppet upp och ner, och så länge hunden drar i kådproppen. */

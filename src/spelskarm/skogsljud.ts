@@ -58,6 +58,7 @@ const LJUD: Partial<Record<Handelse['typ'], (h: Handelse) => Later>> = {
   }),
   'skog:ormbunke': () => ({ in: [['svep', 0.36, 0, { fart: 0.5 }], ['tass-lov', 0.4, 0.5], ['tass-lov', 0.5, 1]], annars: () => brus(1.3, 1100, 0.28), ton: () => [2, 3, 4, 5, 6, 7, 8, 9, 10].forEach((n, i) => tra(n, i * 0.1, 0.12)) }),
   // Lyktan: den tänds, lyfts av, hängs upp och ställs ner. Alltid i samma varma ackord.
+  'skog:somnar': (h) => ({ in: [], ton: () => glas(1 + Math.min(8, h.nr ?? 0), 0, 0.09, 0.6) }),
   'skog:tands': () => ({ in: [['glitter', 0.12, 0.05, { fart: 0.8 }]], ton: () => (tonen(131, 196, 0.9, { styrka: 0.13, ren: true }), rad([0, 3, 5, 8], 0.13, 0.1, 0.13)) }),
   'skog:lyktan': () => ({ in: [['tra-knak', 0.26, 0, { fart: 1.2 }], ['klick', 0.2, 0.1]], annars: () => brus(0.12, 1300, 0.25), ton: () => (tonen(131, 175, 0.4, { styrka: 0.12, ren: true }), rad([3, 5, 7], 0.08, 0.04, 0.12)) }),
   'skog:hanger': () => ({ in: [['klick', 0.34], ['tra-knak', 0.24, 0.05, { fart: 0.8 }]], annars: () => brus(0.06, 2600, 0.3), ton: () => rad([5, 8, 10, 12], 0.09, 0.08, 0.13) }),

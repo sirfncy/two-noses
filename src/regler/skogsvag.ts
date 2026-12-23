@@ -137,3 +137,38 @@ export class Vagnat {
     return !!this.fria[this.ruta_(x, z)];
   }
 }
+
+/** En stig att följa: en mjuk kurva genom några punkter. Säger hur långt fram på den något är, och var man är s meter fram. */
+export class Led {
+  readonly p: P2[] = [];
+  private l: number[] = [];
+  constructor(n: readonly P2[]) {
+    const q = (i: number) => n[Math.max(0, Math.min(n.length - 1, i))];
+    for (let i = 0; i < n.length - 1; i++) {
+      const [a, b, c, d] = [q(i - 1), q(i), q(i + 1), q(i + 2)], steg = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 0.3));
+      for (let k = i ? 1 : 0; k <= steg; k++) {
+        const t = k / steg, v = (j: 0 | 1) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t);
+        this.p.push([v(0), v(1)]);
+      }
+    }
+    this.p.forEach(([x, z], i) => this.l.push(i ? this.l[i - 1] + Math.hypot(x - this.p[i - 1][0], z - this.p[i - 1][1]) : 0));
+  }
+  get langd() {
+    return this.l.at(-1)!;
+  }
+  /** Så många meter från början är den närmaste platsen på stigen, och så långt är det dit. */
+  vid(x: number, z: number): [fram: number, bredvid: number] {
+    let basta: [number, number] = [0, Infinity];
+    for (let i = 1; i < this.p.length; i++) {
+      const [ax, az] = this.p[i - 1], dx = this.p[i][0] - ax, dz = this.p[i][1] - az, l2 = dx * dx + dz * dz || 1, f = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)), d = Math.hypot(x - ax - dx * f, z - az - dz * f);
+      if (d < basta[1]) basta = [this.l[i - 1] + (this.l[i] - this.l[i - 1]) * f, d];
+    }
+    return basta;
+  }
+  pa(s: number): P2 {
+    let i = 1;
+    while (i < this.p.length - 1 && this.l[i] < s) i++;
+    const f = Math.max(0, Math.min(1, (s - this.l[i - 1]) / (this.l[i] - this.l[i - 1] || 1))), [ax, az] = this.p[i - 1], [bx, bz] = this.p[i];
+    return [ax + (bx - ax) * f, az + (bz - az) * f];
+  }
+}

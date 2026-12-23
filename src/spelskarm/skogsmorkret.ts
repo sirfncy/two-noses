@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { INST } from '../installningar';
 import { HUNDAR } from '../karaktarer';
 import { iSkogen } from '../regler/skogen';
 import { mjuk, type LyktLage } from '../regler/skogsmorker';
@@ -134,7 +135,9 @@ export function skogsmorkret(vy: Varldsvy, ljus: Sken) {
     lyser ? lyktor.ljus.value[0].set(lyser.x, lyser.z, lyser.r * 1.22, mjuk(lyser.tand)) : lyktor.ljus.value[0].set(0, 0, 0.01, 0);
     bild.hundar.forEach((q, i) => {
       const { x, y, z } = q.f.g.position, m = hurMorkt(z), radd = ljuset.radd[i as 0 | 1];
-      lyktor.ljus.value[i + 1].set(x, z, 1.75, 0.6);
+      // Så länge svamparna i pälsen lyser går de med ett eget ljus in i mörkret.
+      const pals = i === kl ? s.palsen / INST.skog.pals.antal : 0;
+      lyktor.ljus.value[i + 1].set(x, z, 1.75 + 2.6 * pals, 0.6 + 0.4 * pals);
       Object.assign(egna[i], { x, y: y + vy.v.typer[i].kropp.hojd * 0.62, z, golv: y + 0.02, styrka: 0.4 * m });
       (band[i].material as THREE.MeshBasicMaterial).opacity = m;
       band[i].visible = m > 0.02;

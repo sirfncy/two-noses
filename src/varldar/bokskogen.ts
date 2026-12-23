@@ -1,6 +1,7 @@
 import { BO, tomBana, type Block, type Godis, type Mal, type Moment } from '../regler/bana';
 import { GREN, iSkogen, langsVagen, skogen, type Hatt, type Lyktor, type ParLage, type Skog, type Stam, type Uggla } from '../regler/skogen';
 import type { Nattgang } from '../regler/skogsmorker';
+import { Led, type P2 } from '../regler/skogsvag';
 import type { HundLage, Varld } from '../regler/varld';
 import { bo, BREDD, fynd, mark, over, rad, rundel, vid, type H } from './delar';
 
@@ -14,18 +15,53 @@ const nara = (h: HundLage, x: number, z: number) => Math.hypot(h.x - x, h.z - z)
 
 // ---------- 1. Stigen ----------
 const hiss = (x: number, z: number, r: number): Hatt => ({ x, z, r, topp: 1.25, sover: 0.1 });
-const tuva = ([x, z]: readonly [number, number], efter: number | undefined, r = 1.05): Hatt => ({ x, z, r, topp: 0.08, sover: -1, efter });
+/** Hattarnas storlek och höjd längs en stig, i tur och ordning. Ingen är lik den bredvid. */
+const STORLEK = [1.08, 0.9, 1.22, 0.96, 1.14, 0.86, 1.25, 1, 0.92, 1.18], LAGE = [0.06, 0.13, 0.08, 0.15, 0.1, 0.14, 0.07], SIDLED = [0, 0.15, -0.1, 0.12, -0.16, 0.05], OMLOTT = 0.36;
+/**
+ * En stig av svampar över mossen, från kant till kant. De står så tätt att hattarna går omlott, och man går på dem utan att hoppa.
+ * fran och till: var på leden den börjar och slutar. hojd: hur mycket högre den ligger s meter fram. efter: svampen som tråden av ljus kommer från, och nr är den första svampens nummer.
+ */
+function svampstig(led: Led, fro: number, { skala = 1, fran = -0.1, till = led.langd + 0.1, ojamn = 1, hojd = () => 0, efter, nr }: { skala?: number; fran?: number; till?: number; ojamn?: number; hojd?: (s: number) => number; efter?: number; nr?: number } = {}): Hatt[] {
+  const r: number[] = [], langd = () => r.reduce((a, b) => a + 2 * b, 0) - OMLOTT * (r.length - 1);
+  while (r.length < 2 || langd() < till - fran) r.push(STORLEK[(r.length * 3 + fro) % 10] * skala);
+  // Det som blir över delas lika, så att den sista precis når fram.
+  const omlott = OMLOTT + (langd() - (till - fran)) / (r.length - 1);
+  let s = fran + r[0];
+  return r.map((ri, i) => {
+    if (i) s += r[i - 1] + ri - omlott;
+    const [x, z] = led.pa(s), [ax, az] = led.pa(s - 0.2), [bx, bz] = led.pa(s + 0.2), l = Math.hypot(bx - ax, bz - az) || 1, ut = i && i < r.length - 1 ? SIDLED[(i + fro) % 6] * ojamn : 0;
+    return { x: x - ((bz - az) / l) * ut, z: z + ((bx - ax) / l) * ut, r: ri, topp: 0.05 + (LAGE[(i * 2 + fro) % 7] - 0.05) * ojamn + hojd(s), sover: -1, efter: i ? (nr === undefined ? undefined : nr + i - 1) : efter };
+  });
+}
 /** Porten av rötter i gläntan. Lianen den hänger i slutar mitt över den första svampen. */
 const PORT = { z: -20.6, b: 4.8 } as const;
 /** Stigen över mossen, från strand till strand. Den är för lång för att någon ska hinna över på ett enda skall. */
-const VAGEN: [number, number][] = [[2.2, -35.5], [4.7, -36.9], [6.9, -38.7], [7.4, -41.5], [5.3, -43.4], [2.5, -44], [-0.4, -44.5], [-3.1, -45.6], [-5.3, -47.5], [-5.4, -50.4], [-3.2, -52.3], [-0.6, -53.6], [1.3, -55.8]];
-const STRAND = { fran: [1.7, -33], till: [1.2, -59.7], kant: -34, over: -58 } as const;
-/** Den andra mossen: två led sida vid sida. Mitt i ligger en rot, som den stora hoppar upp på och den lilla springer under. Ljuset räcker precis mellan dem. */
-const LED: Record<Klass, [number, number][]> = {
-  klibb: [[1.5, -69.3], [2.2, -72], [1.4, -74.6], [1.9, -76.9], [2, -78.5], [2.1, -80.9], [1.2, -83.6], [2, -86.2], [1.4, -88.7]],
-  skall: [[-1.8, -69.2], [-2.6, -71.4], [-1.9, -73.8], [-2.6, -76.2], [-2.2, -78.5], [-2.7, -80.9], [-1.8, -83.2], [-2.6, -85.6], [-1.9, -88]],
+const STRAND = { fran: [2, -32.9], till: [1.2, -59.7], kant: -34, over: -58 } as const;
+const STIGEN = new Led([[2, STRAND.kant], [2.7, -35.6], [4.7, -36.9], [6.9, -38.7], [7.4, -41.5], [5.3, -43.4], [2.5, -44], [-0.4, -44.5], [-3.1, -45.6], [-5.3, -47.5], [-5.4, -50.4], [-3.2, -52.3], [-0.6, -53.6], [1.1, -55.6], [1.2, STRAND.over]]);
+const STIGHATTAR = svampstig(STIGEN, 0, { nr: 0 }), VAGEN: P2[] = STIGHATTAR.map((h) => [h.x, h.z]);
+/** Två avstickare till godiset vid sidan om, lika täta som stigen. */
+const avstickare = (mot: P2, vidare: P2[], fro: number, nr: number): Hatt[] => {
+  const n = STIGHATTAR.map((h, i): [number, number] => [Math.hypot(h.x - mot[0], h.z - mot[1]), i]).sort((a, b) => a[0] - b[0])[0][1], { x, z, r } = STIGHATTAR[n];
+  return svampstig(new Led([[x, z], ...vidare]), fro, { fran: r - OMLOTT, efter: n, nr });
 };
+const OSTER = avstickare([7.4, -41.5], [[9.7, -42.1], [12.3, -44.4]], 3, STIGHATTAR.length), VASTER = avstickare([-5.3, -47.5], [[-7.9, -46.9], [-10.7, -45.3]], 6, STIGHATTAR.length + OSTER.length);
+/**
+ * Den andra mossen: två led sida vid sida. Mitt i ligger en rot. Den storas svampar växer som en trappa upp på den och ner igen, och den lillas går rakt igenom hålet under.
+ * Ljuset räcker precis mellan leden.
+ */
 const ROTEN = { z: -78.5, topp: 1.42, d: 1, hal: [-3.05, -1.35], kant: -67, over: -90 } as const;
+const LED: Record<Klass, Led> = {
+  klibb: new Led([[1.6, ROTEN.kant], [2.2, -70.5], [1.6, -74], [2, -77.4], [2, -79.6], [1.5, -83], [2.1, -86.5], [1.6, ROTEN.over]]),
+  skall: new Led([[-2, ROTEN.kant], [-2.7, -70.5], [-2, -74], [-2.2, -77.2], [-2.2, -79.8], [-2.8, -83], [-2, -86.5], [-2.4, ROTEN.over]]),
+};
+const LEDHATTAR: Record<Klass, Hatt[]> = {
+  // Två halvor som möts vid roten, och var och en är en trappa på slutet.
+  klibb: [-1, 1].flatMap((sida) => {
+    const mot = LED.klibb.vid(2, ROTEN.z)[0], hojd = (s: number) => 1.2 * Math.max(0, Math.min(1, 1 - (Math.abs(s - mot) - 1.4) / 9.2));
+    return svampstig(LED.klibb, sida + 4, { ojamn: 0.3, hojd, ...(sida < 0 ? { till: mot - 0.45 } : { fran: mot + 0.45 }) });
+  }),
+  skall: svampstig(LED.skall, 7, { skala: 0.86 }).map((h) => (Math.abs(h.z - ROTEN.z) < 1.5 ? { ...h, x: -2.2, r: 0.8 } : h)),
+};
 
 // ---------- 2. Rotlabyrinten ----------
 /** Klippan runt vattenfallet, med en håla bakom. */
@@ -137,12 +173,11 @@ const foremal = (): [number, number, number, number][] => [
   [MOSSA.x, MOSSA.z, 1.2, 2.2],
 ];
 
-const led = (vem: Klass, r: number): Hatt[] => LED[vem].flatMap((p, i) => (vem === 'klibb' && i === 4 ? [] : [tuva(p, undefined, r)]));
 const SKOG: Skog = {
   stigar: [
     { id: 'glantan', klocka: KLOCKOR[0], hattar: [hiss(4.6, -15.4, 1.4), hiss(-7.8, -15.6, 1.25), hiss(1.2, -8.4, 1.3)] },
-    { id: 'stigen', klocka: KLOCKOR[1], badd: [-1.6, -28.6, 1.7], hattar: [...VAGEN.map((p, i) => tuva(p, i ? i - 1 : undefined)), tuva([10.2, -42.2], 3), tuva([12.2, -44.3], 13), tuva([-8.1, -46.8], 8), tuva([-10.6, -45.4], 15)] },
-    { id: 'leden', hattar: [...led('klibb', 1.05), ...led('skall', 0.92)] },
+    { id: 'stigen', klocka: KLOCKOR[1], badd: [-1.6, -28.6, 1.7], hattar: [...STIGHATTAR, ...OSTER, ...VASTER] },
+    { id: 'leden', hattar: [...LEDHATTAR.klibb, ...LEDHATTAR.skall] },
   ],
   lian: { id: 'lianen', stig: 0, hatt: 0, port: port(PORT.z), topp: 3.72 },
   stammar: [STAM1, STAM2, BOKSTAM],
@@ -162,12 +197,12 @@ const SKOG: Skog = {
 
 // ---------- Godis: 25 per scen ----------
 // Ordningen får inte ändras: sparningen pekar ut godiset med dess nummer.
-const paVagen = (n: number): Godis => vid(0, VAGEN[n][0], 0.8, VAGEN[n][1]);
+const paStigen = (s: number, x = STIGEN.pa(s)[0], z = STIGEN.pa(s)[1]): Godis => vid(0, x, 0.85, z);
 const godis: Godis[] = [
   // 1. Stigen
   ...rad(0, 4, -0.5, -6.4, (i) => Math.sin(i * 1.3) * 1.5), vid(0, -7.8, 3.5, -15.6), vid(0, 1.2, 3.5, -8.4), vid(0, -11.5, 0.7, -8), vid(0, 11.8, 0.7, -5.5), vid(0, 0, 0.7, -22.8), vid(0, -0.8, 0.7, -25), vid(0, 9.4, 0.7, -25.4),
-  vid(0, 2.2, 0.7, -30.4), vid(0, 1.8, 0.7, -32.4), paVagen(2), paVagen(5), paVagen(8), paVagen(10), vid(0, 12.2, 0.8, -44.3), vid(0, -10.6, 0.8, -45.4), vid(0, 2, 2.1, -78.5), vid(0, -2.2, 0.8, -78.5),
-  vid(0, -12.3, 0.7, -12.6, { dold: true }), vid(0, 12.4, 0.7, -17.4, { dold: true }), vid(0, 10.2, 0.8, -42.2, { dold: true }), vid(0, -12, 0.7, -31, { jord: true }),
+  vid(0, 2.2, 0.7, -30.4), vid(0, 1.8, 0.7, -32.4), paStigen(6.6), paStigen(14.5), paStigen(23), paStigen(29), vid(0, OSTER.at(-1)!.x, 0.85, OSTER.at(-1)!.z), vid(0, VASTER.at(-1)!.x, 0.85, VASTER.at(-1)!.z), vid(0, 2, 2.1, -78.5), vid(0, -2.2, 0.8, -78.5),
+  vid(0, -12.3, 0.7, -12.6, { dold: true }), vid(0, 12.4, 0.7, -17.4, { dold: true }), vid(0, 12.4, 0.7, -61.2, { dold: true }), vid(0, -12, 0.7, -31, { jord: true }),
   // 2. Rotlabyrinten
   ...rad(1, 3, -96.5, -102, (i) => 1.2 - i * 0.8), vid(1, 6.6, 0.7, -100.4), vid(1, 8.1, 0.7, -99.2), vid(1, 8.3, 0.7, -101.2), vid(1, 9.2, 1.55, -110.6), vid(1, 10.6, 2.2, -111.5), vid(1, 12, 2.9, -112.4), vid(1, 2.4, 0.7, -122.6), vid(1, 1.5, 0.7, -126.3),
   ...rad(1, 3, -131.5, -139.5, (i) => i - 1), vid(1, -11.8, 0.7, -139), vid(1, -12, 0.7, -153.6), ...[-0.6, 3.4, 7.4].map((x) => vid(1, x, 0.7, -160.3)), vid(1, 8.6, 0.7, -166.2), vid(1, 6.9, 0.7, -170.9),
@@ -192,15 +227,15 @@ function lianen(): Moment {
     klibb: (v) => { const s = iSkogen(v); return { x, z, nara: 0.4, gor: s.narLianen(v.hundar[v.med('klibb')]) ? 'skall' : undefined }; },
   };
 }
-/** Vilken svamp i ledet hunden är på: -1 på stranden före och lika många som ledet på stranden efter. Ytterst på kanten hänger tassarna över vattnet, men där är det fortfarande strand. */
-const plats = (h: HundLage, led: [number, number][], kant: number, land: number) => {
-  const [d, k] = led.map(([x, z], n) => [nara(h, x, z), n]).sort((a, b) => a[0] - b[0])[0], ut = d < 1.4 ? 0.1 : 1;
-  return h.z > kant - ut ? -1 : h.z < land - 0.7 + ut ? led.length : k;
-};
-/** Från plats jag till plats k i ledet. Från stranden går man ut där svamparna börjar, för längre bort är det bara vatten framför. */
-const iLedet = (h: HundLage, jag: number, n: number, plats: (k: number) => Mal) => (k: number): Mal => {
-  const strand = plats(jag < 0 ? -1 : n), mal = plats(k);
-  return (jag < 0 || jag >= n) && k !== jag && Math.abs(h.x - strand.x) > 1.3 && nara(h, mal.x, mal.z) > 1.3 ? strand : mal;
+/** Går längs en stig av svampar mot en plats s meter fram, i korta bitar så att den aldrig genar över vattnet. Från stranden går man först dit svamparna börjar, och är nästa svamp inte vaken än står den still. */
+const langs = (v: Varld, h: HundLage, led: Led, hattar: readonly Hatt[], s: number, kant: number, land: number): Mal => {
+  const [jag, ut] = led.vid(h.x, h.z), pa = (q: number, nara = 0.3): Mal => { const [x, z] = led.pa(q); return { x, z: q <= 0 ? z + 0.8 : q >= led.langd ? z - 1.3 : z, nara }; };
+  // Ytterst på en udde i strandkanten går den först rakt in på land.
+  if (ut > 1.1 && h.z > kant - 1.6 && h.z < kant + 0.1) return { x: h.x, z: kant + 0.9, nara: 0.2 };
+  if (ut > 1.1 && (h.z > kant || h.z < land + 0.6)) return pa(h.z > kant ? 0 : led.langd);
+  const nu = Math.max(jag - 1.6, Math.min(jag + 1.6, s)), fram = Math.sign(nu - jag), dit = led.pa(nu + fram * 0.6), { iMossen } = iSkogen(v);
+  const sover = iMossen.some((k) => k.niva < 0.75 && hattar.includes(k.h) && Math.hypot(k.h.x - dit[0], k.h.z - dit[1]) < k.h.r * 0.8 && Math.hypot(k.h.x - h.x, k.h.z - h.z) > k.h.r * 0.7);
+  return sover ? { x: h.x, z: h.z } : pa(nu);
 };
 /** Den som är först väntar in den andra vid en plats, så att linan mellan dem räcker när någon måste ta en omväg. */
 const vantaIn = (m: Moment, z: number, [x, dar]: [number, number]): Moment => {
@@ -209,49 +244,27 @@ const vantaIn = (m: Moment, z: number, [x, dar]: [number, number]): Moment => {
 };
 /** Klocksvampen, bädden och stigen: den ena väcker ljuset, den andra bär det, och så går de tätt ihop. */
 function stigen(nr: number): Moment {
-  const { fran, till, kant, over: land } = STRAND, n = VAGEN.length, { klocka, badd } = SKOG.stigar[nr], [kx, kz] = klocka!, [bx, bz] = badd!;
+  const { fran, kant, over: land } = STRAND, slut = STIGEN.langd, { klocka, badd } = SKOG.stigar[nr], [kx, kz] = klocka!, [bx, bz] = badd!;
   const gor = (min: Klass) => (v: Varld, i: H): Mal | null => {
-    const s = iSkogen(v), q = s.stigar[nr], van = v.hundar[i ? 0 : 1];
+    const s = iSkogen(v), q = s.stigar[nr], h = v.hundar[i], van = v.hundar[i ? 0 : 1];
     if (!s.ljus) return min === 'skall' ? { x: kx + 1.7, z: kz + 1.2, nara: 0.6, gor: q.kvar < 0.3 ? 'skall' : undefined } : { x: bx, z: bz, nara: 0.5, gor: q.kvar > 0.2 ? 'skall' : undefined };
-    const jag = plats(v.hundar[i], VAGEN, kant, land), hans = plats(van, VAGEN, kant, land), hatt = iLedet(v.hundar[i], jag, n, (k) => (k < 0 ? { x: fran[0], z: fran[1], nara: 0.4 } : k >= n ? { x: till[0], z: till[1], nara: 0.5 } : { x: VAGEN[k][0], z: VAGEN[k][1], nara: 0.35 }));
-    if (min === 'klibb') {
-      // Den som lyser går först, men aldrig längre än ett steg före. Har den andra ramlat i vänder den om.
-      if (jag === n) return hans < n - 3 ? hatt(n - 1) : { x: till[0] - 0.4, z: land - 0.9, nara: 0.4 };
-      return hans < jag - 2 ? hatt(jag - 1) : hans < jag - 1 || (jag < 0 && nara(van, fran[0], fran[1]) > 3) ? hatt(jag) : hatt(jag + 1);
-    }
-    if (jag === n) return hatt(n);
-    const nasta = q.hattar[jag + 1];
-    return (jag + 1 < hans || hans === n) && (jag + 1 === n || nasta.niva > 0.8) ? hatt(jag + 1) : jag < 0 ? { x: fran[0] - 0.5, z: fran[1], nara: 0.4 } : hatt(jag);
+    const jag = STIGEN.vid(h.x, h.z)[0], hans = STIGEN.vid(van.x, van.z)[0], ga = (till: number) => langs(v, h, STIGEN, STIGHATTAR, till, kant, land);
+    // Den som lyser går först och håller sig strax före. Är vännen långt efter vänder den om.
+    if (min === 'klibb') return h.z < land && hans > slut - 6 ? { x: 0.8, z: land - 2.4, nara: 0.4 } : hans < 1 && nara(van, fran[0], fran[1]) > 3.4 && h.z > kant ? { x: fran[0], z: fran[1], nara: 0.4 } : ga(hans < jag - 5.5 ? hans + 2.5 : Math.max(jag, Math.min(slut, hans + 3.4)));
+    return jag < 0.2 && nara(van, fran[0], fran[1]) > 1.6 && hans < 1.5 ? { x: fran[0] - 1.1, z: fran[1] + 0.7, nara: 0.4 } : ga(van.z < land ? slut : Math.max(jag, hans - 1.7));
   };
   return { id: 'stigen', scen: 0, x: -2, z: -29, klar: (v) => over(v, land), skall: gor('skall'), klibb: gor('klibb') };
 }
-/** Sida vid sida över den andra mossen: ingen går mer än ett steg före den andra. */
-function leden(nr: number): Moment {
-  const { kant, over: land } = ROTEN, n = LED.skall.length;
-  /** Raden där hunden är. fel: den har hamnat på den andras led. */
-  const iLed = (h: HundLage, eget: [number, number][], annat: [number, number][]) => {
-    const k = plats(h, eget, kant, land), fel = !!eget[k] && nara(h, ...eget[k]) > 1.2;
-    return { k: fel ? plats(h, annat, kant, land) : k, fel };
-  };
-  /** Här är det så nära mellan leden att man kommer rakt över. */
-  const smalt = (k: number) => !!LED.skall[k] && Math.hypot(LED.skall[k][0] - LED.klibb[k][0], LED.skall[k][1] - LED.klibb[k][1]) < 3.5;
-  /** Nästa rad för den som är fel: rakt över till det egna ledet, eller dit där det går, helst åt vännens håll. */
-  const hem = (rad: number, van: number) => { const mot = van > rad ? 1 : -1; return smalt(rad) ? rad : smalt(rad + mot) || !smalt(rad - mot) ? rad + mot : rad - mot; };
+/** Sida vid sida över den andra mossen: den stora lyser för båda, och den ena går över roten medan den andra går under. */
+function leden(): Moment {
+  const { kant, over: land } = ROTEN;
   const gor = (min: Klass) => (v: Varld, i: H): Mal => {
-    const h = v.hundar[i], mitt = LED[min], annat = LED[min === 'skall' ? 'klibb' : 'skall'], { k: jag, fel } = iLed(h, mitt, annat), van = iLed(v.hundar[i ? 0 : 1], annat, mitt);
-    const till = iLedet(h, jag, n, (k) => (k < 0 ? { x: mitt[0][0], z: kant + 0.9, nara: 0.4 } : k >= n ? { x: mitt[n - 1][0], z: land - 1.1, nara: 0.4 } : { x: mitt[k][0], z: mitt[k][1], nara: 0.35 }));
-    const vaken = (led: [number, number][], k: number) => !led[k] || (iSkogen(v).stigar[nr].hattar.find((q) => Math.hypot(q.h.x - led[k][0], q.h.z - led[k][1]) < 0.3)?.niva ?? 1) > 0.8;
-    const steg = (k: number) => till(vaken(mitt, k) ? k : jag);
-    if (fel) {
-      const k = hem(jag, van.k), led = k === jag ? mitt : annat;
-      return led[k] && vaken(led, k) ? { x: led[k][0], z: led[k][1], nara: 0.35 } : { x: h.x, z: h.z };
-    }
-    if (van.fel) {
-      // Håll dig en rad bortom svampen den ska till, och lite närmare den, så att ljuset räcker och ingen är i vägen.
-      const k = hem(van.k, jag), fram = jag < van.k ? -1 : 1, rad = (Math.sign(k - van.k) === fram ? k : van.k) + fram, dit = steg(jag + Math.sign(rad - jag)), [x, z] = (k === van.k ? annat : mitt)[k] ?? [dit.x, dit.z], l = Math.hypot(x - dit.x, z - dit.z) || 1;
-      return { x: dit.x + ((x - dit.x) / l) * 0.5, z: dit.z + ((z - dit.z) / l) * 0.5, nara: 0.2 };
-    }
-    return steg(min === 'klibb' ? (van.k < jag - 1 ? jag - 1 : van.k < jag ? jag : jag + 1) : jag <= van.k ? jag + 1 : jag);
+    const h = v.hundar[i], van = v.hundar[i ? 0 : 1], annan: Klass = min === 'skall' ? 'klibb' : 'skall', bredvid = (k: Klass) => LED[k].vid(h.x, h.z)[1], paFel = h.z < kant - 0.6 && h.z > land + 0.6 && bredvid(annan) < bredvid(min) && bredvid(min) > 1.2;
+    const vems = paFel ? annan : min, led = LED[vems], ga = (z: number) => langs(v, h, led, LEDHATTAR[vems], z > kant ? 0 : z < land ? led.langd : led.vid(led.pa(led.vid(h.x, z)[0])[0], z)[0], kant, land);
+    // Genom hålet i roten kommer bara den lilla. Står den stora på fel led framför den går hon tillbaka till stranden och byter.
+    if (paFel && min === 'klibb' && h.z > ROTEN.z) return ga(kant + 0.5);
+    if (min === 'skall') return ga(van.z < land + 1 ? land - 0.5 : Math.min(h.z + 0.2, van.z > kant ? kant - 0.2 : van.z + 0.3));
+    return ga(van.z > h.z + 5 ? van.z - 2.4 : Math.min(h.z, van.z < land + 1 ? land - 0.5 : Math.max(land - 0.5, van.z - 2.6)));
   };
   return { id: 'leden', scen: 0, x: 0, z: -68, klar: (v) => over(v, land), skall: gor('skall'), klibb: gor('klibb') };
 }
@@ -343,7 +356,7 @@ const ylar = (mal: Moment['skall']) => (v: Varld, i: H): Mal | null => (v.utanFr
 const moment: Moment[] = [
   lianen(),
   stigen(1),
-  leden(2),
+  leden(),
   benen[0],
   klattra('stam1', 1, -130.2, -112),
   benen[1],
@@ -390,4 +403,4 @@ export const bokskogen = tomBana({
   moment,
 });
 /** Måtten som bilden och testerna behöver. */
-export const SKOGEN = { ...SKOG, STENAR, LYKTFOT, PORT, STRAND, VAGEN, LED, ROTEN, KLIPPA, RAMP, BOKEN, BOKROT, ROTTER, BEN, DAMM, HIDET, HALL, VALLAR, BACK, STAM1, STAM2 };
+export const SKOGEN = { ...SKOG, STENAR, LYKTFOT, PORT, STRAND, STIGEN, VAGEN, LEDER: LED, LED: { klibb: LEDHATTAR.klibb.map((h): P2 => [h.x, h.z]), skall: LEDHATTAR.skall.map((h): P2 => [h.x, h.z]) }, ROTEN, KLIPPA, RAMP, BOKEN, BOKROT, ROTTER, BEN, DAMM, HIDET, HALL, VALLAR, BACK, STAM1, STAM2 };

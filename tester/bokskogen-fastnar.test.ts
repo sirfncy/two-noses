@@ -5,6 +5,7 @@ import { Kompis } from '../src/regler/kompis';
 import { iSkogen } from '../src/regler/skogen';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
+import type { P2 } from '../src/regler/skogsvag';
 import { bokskogen, SKOGEN } from '../src/varldar/bokskogen';
 import { spelare, stall } from './spela';
 
@@ -80,7 +81,7 @@ test.each([
 });
 
 // Roten går bara att komma förbi på sitt eget led, så den som står fel måste först tillbaka, och vännen måste lysa för den.
-test.each([['den lilla framför roten', [1.6, -77.6], [1.9, -81.1]], ['den lilla bakom roten', LED.klibb[5], LED.klibb[6]], ['den stora framför roten', LED.skall[4], LED.skall[3]], ['den stora bakom roten', LED.skall[4], LED.skall[5]]] as [string, [number, number], [number, number]][])('leden: %s på den andras svampar', async (_, a, b) => {
+test.each([['den lilla framför roten', LED.klibb[4], LED.klibb.find(([, z]) => z < -80)!], ['den lilla bakom roten', LED.klibb.find(([, z]) => z < -80)!, LED.klibb.find(([, z]) => z < -82)!], ['den stora framför roten', LED.skall.find(([, z]) => z < -77)!, LED.skall.find(([, z]) => z < -75)!], ['den stora bakom roten', LED.skall.find(([, z]) => z < -78)!, LED.skall.find(([, z]) => z < -81)!]] as [string, P2, P2][])('leden: %s på den andras svampar', async (_, a, b) => {
   const { v } = await vid('leden', 0);
   iSkogen(v).ljus = true;
   for (let n = 0; n < 80; n++) {

@@ -1,6 +1,6 @@
 import { INST } from '../installningar';
 import type { Block, Mal } from './bana';
-import { Ljuset, NattgangLage, type Lyktdata, type LyktLage, type Nattgang } from './skogsmorker';
+import { bort, Ljuset, NattgangLage, type Lyktdata, type LyktLage, type Nattgang } from './skogsmorker';
 import { Vagnat, type Sten } from './skogsvag';
 import type { Styrning } from './styrning';
 import type { Byggare, Egna, Kroppen, Tillagg } from './tillagg';
@@ -379,6 +379,9 @@ export class Skogen implements Tillagg {
   private readonly fast: Sten[];
   /** Den klibbiga hunden har lysande svampar i pälsen. */
   ljus: boolean;
+  /** Så många svampar i pälsen lyser. De somnar en efter en när hon går in i det första mörkret. */
+  palsen: number;
+  private palstid = 0;
   /** Sekunder kvar av rullningen i bädden. */
   rullar = 0;
   /** Vattenfallet: sekunder kvar som det syns, och hur mycket vattnet har delat sig. */
@@ -398,7 +401,7 @@ export class Skogen implements Tillagg {
   private lyft: [number | null, number | null] = [null, null];
   private tonNu: [number, number] = [-1, -1];
   /** Svamparna som ligger under vattnet när de sover. */
-  private readonly iMossen: HattLage[];
+  readonly iMossen: HattLage[];
   /** Den av dem som var och en stod på senast, eller null på land. Dit bärs den som ramlar i. */
   private senast: [HattLage | null, HattLage | null] = [null, null];
   /** I en bubbla, eller på väg ner ur den. */
@@ -425,6 +428,7 @@ export class Skogen implements Tillagg {
     this.ljuset.vagen = (x, z, mal) => this.natt.nat.inne(x, z) ? this.natt.nat.nasta(x, z, mal) : mal;
     this.ljuset.krokFri = (q, k) => q === this.natt.lykta && k === this.natt.krok && this.natt.vaken;
     this.ljus = bygg.lost('stigen');
+    this.palsen = this.ljus && !bygg.lost('morkret') ? S.pals.antal : 0;
     this.puffar = d.puffar.map(() => 99);
     this.toner = d.toner.map(() => 99);
     d.toner.forEach((q) => bygg.rund(q.x, 0.45, q.z, q.r, 0.6, true));
@@ -522,7 +526,7 @@ export class Skogen implements Tillagg {
         this.rullar -= DT;
         h.vx = h.vz = 0;
         // Halvvägs, när ryggen är full av svampar, tänds de.
-        if (fore > 0.75 && this.rullar <= 0.75) (this.ljus = true), this.bygg.framsteg(), this.bygg.hand('skog:ljus', h.x, h.y + 1, h.z, i);
+        if (fore > 0.75 && this.rullar <= 0.75) (this.ljus = true), (this.palsen = S.pals.antal), this.bygg.framsteg(), this.bygg.hand('skog:ljus', h.x, h.y + 1, h.z, i);
         return true;
       }
       if (this.lian.tid >= 0 && !this.lian.klar) return this.hanger(h, i);
@@ -547,11 +551,15 @@ export class Skogen implements Tillagg {
 
   /** Lyser svamparna i pälsen just nu? Den som ramlar i från stigen lyser genom bubblan, så att vännen inte också sjunker. */
   get lyser() {
-    return this.ljus && (!this.v.hundar[this.kl].bubbla || !!this.senast[this.kl]);
+    return this.palsen > 0 && (!this.v.hundar[this.kl].bubbla || !!this.senast[this.kl]);
   }
   private belyst(k: HattLage) {
-    const h = this.v.hundar[this.kl];
-    return this.lyser && Math.hypot(h.x - k.h.x, h.z - k.h.z) < S.ljus;
+    if (!this.lyser) return false;
+    const h = this.v.hundar[this.kl], van = this.v.hundar[this.sk], d = bort(h, k.h.x, k.h.z);
+    if (d < S.ljus) return true;
+    // Allt mellan dem är vaket, så länge vännen inte är för långt efter.
+    const isar = bort(h, van.x, van.z), hans = bort(van, k.h.x, k.h.z);
+    return isar < S.foljer && (hans < 2.4 || d + hans < isar + 2.6);
   }
   /** Den som ramlar i mossen bärs till svampen den stod på senast, så länge ljuset håller någon vaken där. Annars får den börja om från stranden, som vanligt. */
   private bars(h: HundLage, i: H) {
@@ -560,7 +568,7 @@ export class Skogen implements Tillagg {
     this.faller[i] = true;
     const sist = this.senast[i]?.h, van = this.v.hundar[i ? 0 : 1];
     if (!sist) return false;
-    const bort = (q: HattLage) => Math.hypot(q.h.x - sist.x, q.h.z - sist.z), k = this.iMossen.filter((q) => q.niva > 0.9 && this.belyst(q) && bort(q) < S.bars).sort((a, b) => bort(a) - bort(b))[0];
+    const dit = (q: HattLage) => bort(q.h, sist.x, sist.z), k = this.iMossen.filter((q) => q.niva > 0.9 && this.belyst(q) && dit(q) < S.bars).sort((a, b) => dit(a) - dit(b))[0];
     if (!k) return false;
     // Står vännen på den stannar bubblan på andra sidan, så att båda får plats.
     const vx = k.h.x - van.x, vz = k.h.z - van.z, l = Math.hypot(vx, vz), ut = l < k.h.r ? 0.5 : 0, x = k.h.x + (l > 0.05 ? vx / l : 1) * ut, z = k.h.z + (l > 0.05 ? vz / l : 0) * ut, f = Math.min(1, DT * 4);
@@ -792,6 +800,7 @@ export class Skogen implements Tillagg {
       const pa = this.iMossen.find((k) => Math.hypot(h.x - k.h.x, h.z - k.h.z) < k.h.r + 0.3 && Math.abs(h.y - k.y) < 0.2);
       if (pa || Math.abs(h.y) < 0.03) this.senast[i] = pa ?? null;
     });
+    this.somnar();
     this.lianens();
     for (const q of this.stammar) this.kadan(q);
     const forsta = this.par.findIndex((q) => !q.klar);
@@ -802,6 +811,14 @@ export class Skogen implements Tillagg {
     this.paraplyn();
     this.ugglan(styr);
     this.hyssen();
+  }
+  private somnar() {
+    const h = this.v.hundar[this.kl];
+    if (!this.palsen || (this.palsen === S.pals.antal && h.z > this.d.natt.fran)) return;
+    this.palstid += DT;
+    if (this.palstid < S.pals.slocknar) return;
+    this.palstid = 0;
+    this.bygg.hand('skog:somnar', h.x, h.y + 1.2, h.z, this.kl, --this.palsen);
   }
   private lianens() {
     const q = this.lian, fore = q.oppen;
