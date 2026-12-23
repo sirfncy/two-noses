@@ -135,13 +135,15 @@ export class Snodden implements Tillagg {
     rum.bygg.hand('fabrik:mattan', d.x, 0.1, d.matta.till);
     rum.bygg.framsteg();
   }
+  /** Den går att ta i när den har slutat svänga. */
   grepp() {
-    return [{ id: 'snodden', x: this.d.x, z: this.d.z + 1.15 }];
+    return this.rum.v.hundar.some((h) => h.fast === 'snodden') || Math.hypot(this.drag, this.fart / 20) < 0.05 ? [{ id: 'snodden', x: this.d.x, z: this.d.z + 1.15 }] : [];
   }
-  /** Datorns hund drar tills det är spänt och släpper sedan. */
+  /** Datorns hund drar tills det är spänt och släpper sedan. Fick den tag i den fast ingen sitter i skeden släpper den direkt, så att vännen kan sätta sig. Sitter den själv i skeden när mattan redan är ute kliver den ur och går över den. */
   kompis(i: 0 | 1, s: Styrning) {
+    if (this.vem === i && this.klar && !this.halls) return { ...s, hopp: +(this.rum.v.stegNr % 120 === 0) };
     if (!this.halls || i !== this.rum.v.med('klibb')) return null;
-    s.hallerFormaga = this.drag < 1;
+    s.hallerFormaga = this.vem !== null && this.drag < 1;
     s.z = 0.6;
     return s;
   }
