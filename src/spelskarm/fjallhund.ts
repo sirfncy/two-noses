@@ -104,7 +104,7 @@ gl_FragColor=vec4(f,(inne*.78+vall*.3)*vA);
 }
 
 /** Pälsen med snö på, mest uppifrån och från sidan där det blåser. `snon` är hur mycket, från 0 till 1. */
-export const snopalsen = (snon = { value: 0 }) => {
+const snopalsen = (snon = { value: 0 }) => {
   const m = malat.clone();
   m.onBeforeCompile = (s, r) => {
     malat.onBeforeCompile(s, r);
@@ -186,7 +186,11 @@ export class Fjallhundar {
   constructor(private vy: Varldsvy, private yta: (x: number, z: number) => number) {
     this.f = vy.v.egna as Fjallet;
     this.lage = vy.v.hundar.map((_, i) => ({ typ: '', w: 0, gick: 0, sida: 1, fore: new V3(), anda: 1 + i * 1.1, sno: 0, full: 1.9, mossa: null, pals: null, tapp: 0, horn: null }));
-    vy.rot.add(this.rok.m, this.spar.m, ...this.magar.map((q) => q.m));
+    // Den snöiga pälsen syns först i blåsten. Ett gömt prov av den gör att materialet är klart från början, se `varmUpp`.
+    const prov = new THREE.Mesh(new THREE.BoxGeometry(), snopalsen());
+    prov.visible = false;
+    prov.castShadow = prov.receiveShadow = true;
+    vy.rot.add(this.rok.m, this.spar.m, prov, ...this.magar.map((q) => q.m));
   }
   /** Rakt ner i den mjuka snön. Hela hunden lämnar ett avtryck och får en mössa av snö. */
   mjukt(i: number) {
