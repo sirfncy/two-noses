@@ -273,6 +273,18 @@ export const INST = {
     /** Hur fort den på glaset vrider sig, så länge den kan dra spaken åt sidan innan den hoppar ner, dammsugarens fart, och så länge väntar ringklockan på den andra hundens tryck, i sekunder. */
     hyss: { vrid: 3, drar: 0.9, damm: 1.7, klocka: 5 },
   },
+  /** Kapitel 8, Öknen. Meter, sekunder, radianer och meter per sekund. */
+  oken: {
+    samtidigt: 0.35, // s mellan två tryck som ska komma ihop
+    /** Den heta sanden: så länge går det att springa på den, hur fort tassarna svalnar igen, hur länge skuttet tillbaka tar (plus så mycket för varje meter) och hur högt det går, hur snabbt den hoppar på tå och hur länge den pustar ut. */
+    het: { tid: 1, svalnar: 3, skutt: [0.42, 0.034], hojd: 1.3, studs: 4.4, vila: 0.3 },
+    /** Solen: hur högt den står vid soluren, hur fort den far till nästa timme och hur lugnt den går till porten. Förbi `dag` är det mitt på dagen. */
+    sol: { hojd: 0.7, timme: 5.8, lugnt: 0.9, dag: -88 },
+    /** Visaren på det stora soluret: hur fort den stora orkar dra den, hur trög den är, och hur snart och hur fort den fjädrar tillbaka när ingen håller i. Går det saktare hinner den stora ut i skuggan själv. */
+    visare: { fart: 0.38, trog: 2.8, vantar: 0.5, hem: 1.7 },
+    /** Månens halvor i solporten: antal hack för den blå, hur nära snäckan man skäller, hur länge den stannar och hur lång tid det är mellan hacken ner. Den gula: hur länge den stora drar, hur länge hon orkar och hur fort den glider hem. Sist hur länge mörkret räcker, första gången och när det kallas tillbaka. */
+    mane: { hack: 4, hor: 3.4, star: 1.5, glider: 0.9, drar: 1.4, orkar: 2.4, hem: 0.9, tid: 6.8, igen: 5.6 },
+  },
   yta: { bredd: 20, djup: 12 }, // m
   spak: { radie: 56, dodzon: 0.14 }, // radie i css-pixlar
   skarm: {

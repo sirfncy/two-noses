@@ -56,6 +56,15 @@ export const LANDSKAP: Record<Bana['miljo'], Landskap> = {
       { farg: '#1f688f', z: -118, hojd: (x) => 2.6 + sin(x * 0.08 + 4) * 1.4 },
     ],
   },
+  // Gryning, middag och solnedgång: färgerna byts längs vägen i `oken/stamning.ts`.
+  oken: {
+    dis: '#ffd9b0', topp: '#8fc3e8', glod: '#fff1cf', luft: ['#ffeedd', '#d59a78', 1.35], sol: ['#ffe0b0', 2.5], moln: ['#fff6ea', '#f6cfc0'],
+    kullar: [
+      { farg: '#f0b79a', z: -124, hojd: (x) => 12 + sin(x * 0.04) * 5 + sin(x * 0.11 + 1) * 1.6 },
+      { farg: '#eaa283', z: -121, hojd: (x) => 7 + sin(x * 0.055 + 2) * 3.4 },
+      { farg: '#e39a6c', z: -118, hojd: (x) => 3 + sin(x * 0.08 + 4) * 1.8 },
+    ],
+  },
   fabrik: {
     dis: '#cdf5e3', topp: '#8fdcc0', glod: '#fffaf0', luft: ['#fff6f0', '#c98f86', 1.45], sol: ['#fff0dc', 2.2], moln: ['#ffffff', '#ffd9de'],
     kullar: [
