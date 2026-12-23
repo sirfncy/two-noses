@@ -34,7 +34,7 @@ export class Kompis {
     const jag = v.hundar[i], van = v.hundar[i ? 0 : 1];
     const s: Styrning = { x: 0, z: 0, hopp: 0, formaga: 0, hallerFormaga: false };
     this.vila--;
-    const egen = v.egna.kompis?.(i, s, this.ledare);
+    const egen = v.egna.kompis?.(i, s, this.ledare, this.tarExtra);
     if (egen) return egen;
     if (jag.ombord && v.humla.flyger) return this.flyg(v, i, s);
     if (jag.ombord && v.rull.rullar) return this.springOvanpa(v, i, s);
@@ -56,10 +56,13 @@ export class Kompis {
   /** Hur länge spelaren har varit nära en skål som ingen har druckit ur, och hur länge till kompisen är sugen på att dricka med vännen. */
   private vidSkal = 0;
   private torst = 0;
+  /** Skålen den själv drack ur senast. Den vänder inte tillbaka dit för att vännen dricker en gång till, annars lockar två kompisar tillbaka varandra om och om igen. */
+  private druckit = -1;
   /** Till vattenskålen på samma ö, när spelaren just har druckit ur den eller har varit nära den en stund. */
   private torstig(v: Varld, i: 0 | 1): Mal | null {
     const jag = v.hundar[i], van = v.hundar[i ? 0 : 1], pa = (b: { x: number; z: number; b: number; d: number }, q: { x: number; z: number }) => Math.abs(q.x - b.x) < b.b / 2 && Math.abs(q.z - b.z) < b.d / 2;
-    this.torst = jag.dricker ? 0 : van.dricker && jag.skal !== van.skal ? steg(K.torstig) : this.torst - 1;
+    if (jag.dricker) this.druckit = jag.skal;
+    this.torst = jag.dricker || van.skal === this.druckit ? 0 : van.dricker && jag.skal !== van.skal ? steg(K.torstig) : this.torst - 1;
     const n = jag.ombord || jag.bubbla ? -1 : v.bana.skalar.findIndex((s, n) => (n > v.skal || (this.torst > 0 && van.skal === n)) && jag.skal !== n && Math.abs(jag.y - s.y) < 1.2 && v.bana.block.some((b) => b.typ === 'mark' && pa(b, jag) && pa(b, { x: skalX(s), z: s.z })));
     if (n < 0) return (this.vidSkal = 0), null;
     const s = v.bana.skalar[n], x = skalX(s), avst = (q: { x: number; z: number }) => Math.hypot(q.x - x, q.z - s.z), r = v.typer[i].kropp.radie;
@@ -74,9 +77,9 @@ export class Kompis {
   /** Spelaren ska hinna se pusslet först, men sitter den redan på maskinen kommer kompisen efter direkt. Har de väl börjat får de vara längre ifrån varandra. */
   private redo(m: Moment, uppe: boolean, avst: number) {
     if (this.pagar === m.id) {
-      if (avst > K.narvaro) this.pagar = '';
+      if (avst > Math.max(K.narvaro, m.nara ?? 0)) this.pagar = '';
     } else {
-      this.vantat = avst < K.borjaNara ? this.vantat + (m.direkt || uppe ? steg(K.borjaEfter) + 1 : 1) : 0;
+      this.vantat = avst < (m.nara ?? K.borjaNara) ? this.vantat + (m.direkt || uppe ? steg(K.borjaEfter) + 1 : 1) : 0;
       if (this.vantat > steg(K.borjaEfter)) (this.pagar = m.id), (this.vantat = 0);
     }
     return this.pagar === m.id;
@@ -194,7 +197,7 @@ export class Kompis {
   }
 
   private gor(v: Varld, i: 0 | 1, hit: Mal, s: Styrning): Styrning {
-    const mal: Mal = this.forbi(v, i, this.genomHalet(v, i, this.runt(v, i, hit))), jag = v.hundar[i], dx = mal.x - jag.x, dz = mal.z - jag.z, d = Math.hypot(dx, dz);
+    const mal: Mal = this.forbi(v, i, this.genomHalet(v, i, this.runt(v, i, v.egna.vag?.(i, hit) ?? hit))), jag = v.hundar[i], dx = mal.x - jag.x, dz = mal.z - jag.z, d = Math.hypot(dx, dz);
     const framme = d < (mal.nara ?? 0.8);
     if (mal.gor === 'knuffa' && framme && mal.mot) {
       // Tryck framåt och håll dig mitt bakom.
@@ -288,6 +291,8 @@ export class Kompis {
     } else {
       if (d > K.foljFran) this.springer = true;
       if (d < K.stannaVid) this.springer = false;
+      const bro = this.springer && v.egna.vag?.(i, van);
+      if (bro) return this.gor(v, i, bro, s);
       const fart = this.springer ? Math.min(1, 0.35 + (d - K.stannaVid) / 2.5) : d < K.gorPlats ? -0.5 : 0;
       const dit = this.springer ? this.forbi(v, i, this.genomHalet(v, i, this.runt(v, i, van))) : van, tx = dit.x - jag.x, tz = dit.z - jag.z, l = Math.hypot(tx, tz) || 1;
       s.x = (tx / l) * fart;

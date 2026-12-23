@@ -17,8 +17,8 @@ const innan = (bana: (typeof KAPITEL)[number], n: number) => spelare(bana).skapa
 test('den som springer förbi en skål dricker inte, och då sparas inget', async () => {
   for (const { bana, s, n, x } of skalarna) for (const i of HUND) {
     const v = await innan(bana, n);
-    stall(v, i ? 0 : 1, 0, s.z - 7);
-    stall(v, i, 0, s.z + 1.6);
+    stall(v, i ? 0 : 1, 0, s.z - 7, s.y);
+    stall(v, i, 0, s.z + 1.6, s.y);
     let drack = 0, narmast = 9;
     for (let t = 0; t < 1 && v.hundar[i].z > s.z - 4; t += DT) {
       steg(v, i, mot(v, i, 0, s.z - 5));
@@ -33,8 +33,8 @@ test('den som går ända fram dricker av sig själv, snabbt, och det räcker att
   for (const { bana, s, n, x } of skalarna) for (const i of HUND) for (const sida of [-1.6, -0.6, 0.5, 1.5]) {
     // Minus är från stigen, plus är från kanten bakom skålen.
     const vinkel = sida * Math.sign(x), v = await innan(bana, n), h = v.hundar[i], r = SKAL.nere + v.typer[i].kropp.radie;
-    stall(v, i ? 0 : 1, x > 0 ? -5 : 5, s.z - 1);
-    stall(v, i, x + Math.sin(vinkel) * (r + 1), s.z + Math.cos(vinkel) * (r + 1));
+    stall(v, i ? 0 : 1, x > 0 ? -5 : 5, s.z - 1, s.y);
+    stall(v, i, x + Math.sin(vinkel) * (r + 1), s.z + Math.cos(vinkel) * (r + 1), s.y);
     v.handelser.length = 0;
     let tid = 0;
     for (let t = 0; t < 2 && !(tid && !h.dricker); t += DT) {
@@ -58,8 +58,8 @@ test('datorns hund kommer och dricker med spelaren, och springer inte tillbaka f
   for (const { bana, s, n, x } of skalarna) for (const i of HUND) {
     const v = await innan(bana, n), ai = new Kompis(), jag = i ? 0 : 1;
     v.ensam = jag;
-    stall(v, i, -0.6, s.z + 1.4);
-    stall(v, jag, 0.6, s.z + 1);
+    stall(v, i, -0.6, s.z + 1.4, s.y);
+    stall(v, jag, 0.6, s.z + 1, s.y);
     let ganger = 0, forr = 0, forst = 99;
     for (let t = 0; t < 9; t += DT) {
       // Spelaren går fram och dricker, står kvar en stund och går sedan till andra sidan av stigen.

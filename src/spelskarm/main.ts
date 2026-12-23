@@ -11,6 +11,8 @@ import { slaIhop, STILLA, type Styrning } from '../regler/styrning';
 import { Varld, type HundLage, type Sparat } from '../regler/varld';
 import { KAPITEL, kapitel, nastaKapitel, TITLAR } from '../varldar';
 import { yta } from '../varldar/yta';
+import { Dyket } from './dyket';
+import { Fabriksresan } from './fabriksresan';
 import { KAPITELVYER } from './kapitelvy';
 import { spelaHandelse } from './handelseljud';
 import { ljud } from './ljud';
@@ -138,6 +140,8 @@ type Namn = Pick<Bana, 'nr' | 'namn'>;
 const RESOR: Record<string, new (k: typeof HUNDAR, varld: Varld, vy: Vy) => Resa> = {
   'Kapitel 2': Resan,
   'Kapitel 3': Skogsresan,
+  'Kapitel 4': Dyket,
+  'Kapitel 5': Fabriksresan,
 };
 type Lage = 'start' | 'oppning' | 'spel' | 'resa';
 let lage: Lage = provyta ? 'spel' : 'start';
@@ -404,7 +408,7 @@ function hjalpen(t: number) {
   const m = lage === 'spel' && !varld.klar ? varld.moment() : null, H = INST.hjalp, utan = varld.utanFramsteg - H.sparEfter;
   const spar = utan > 0 && utan % (H.sparTid + H.sparPaus) < H.sparTid;
   const linjer = HUND.map((i) => {
-    const mal = m && utan > 0 ? (HUNDAR[i].formaga === 'skall' ? m.skall : m.klibb)(varld, i) : null;
+    const hit = m && utan > 0 ? (HUNDAR[i].formaga === 'skall' ? m.skall : m.klibb)(varld, i) : null, mal = hit && (varld.egna.vag?.(i, hit) ?? hit);
     vard.sattHjalp(i, !!mal?.gor && varld.utanFramsteg > H.bildEfter);
     const h = varld.hundar[i];
     return spar && mal && Math.hypot(mal.x - h.x, mal.z - h.z) > 1.2 ? { fran: [h.x, Math.max(0, h.y), h.z] as [number, number, number], till: [mal.x, mal.z] as [number, number] } : null;
@@ -439,8 +443,8 @@ function varv(t: number) {
   if (!provyta) {
     // Inne i hallen hörs musiken dovt, och den slår ut i full styrka när kameran flyger genom luckan. Den sänks när resan börjar och tar fart igen när traktorn gör det.
     const inne = lage === 'oppning' && !oppning?.flyger;
-    ljud.musik(!framme ? STARTMUSIK : inne ? 0.6 : paus || (resa && !resa.kor) ? 0.3 : 1, framme && inne);
-    ljud.miljo(bana.miljo, framme && !inne && !paus && !laddar);
+    ljud.musik(!framme ? STARTMUSIK : inne ? 0.6 : paus || (resa && !resa.kor) ? 0.3 : 1, framme && (inne || (KAPITELVYER[varld.bana.miljo]?.musikton?.(vy) ?? 0)));
+    ljud.miljo(bana.miljo, framme && !inne && !paus && !laddar, resa?.plats);
   }
 
   if (!framme) las(); // tryck före start ska inte ligga kvar och vänta
@@ -564,7 +568,7 @@ void (async () => {
   fortsatt.onclick = () => koppla(efter);
   // Ett kort med titel för varje kapitel. De som inte är byggda än har ett hänglås. Senare ska ett kapitel vara låst tills man har klarat det en gång.
   const kort = TITLAR.map((titel, i) => {
-    const k = KAPITEL[i] as Bana | undefined, q: HTMLElement = document.createElement(k ? 'button' : 'div');
+    const k = KAPITEL.find((b) => b.nr === `Kapitel ${i + 1}`), q: HTMLElement = document.createElement(k ? 'button' : 'div');
     q.className = k ? 'tra' : 'tra last';
     q.style.setProperty('--i', String(i));
     q.innerHTML = `${k ? `<img src="${KORT[`./kapitel/${k.id}.jpg`]}" alt="">` : lasBild}<span class="nr bricka">Kapitel ${i + 1}</span><b>${titel}</b>${k ? `<i class="spela">${spelaBild}</i>` : ''}`;
@@ -573,8 +577,8 @@ void (async () => {
     else q.role = 'group';
     return q;
   });
-  const oppna = kort.slice(0, KAPITEL.length), rutnat = el('kapitel').querySelector<HTMLElement>('.kort')!;
-  let senast = oppna[0];
+  const oppna = kort.filter((q) => q.matches('button')), rutnat = el('kapitel').querySelector<HTMLElement>('.kort')!;
+  let senast: HTMLElement = oppna[0];
   rutnat.append(...kort);
   // Pilarna går mellan korten, fyra i varje rad.
   rutnat.onkeydown = (e) => {

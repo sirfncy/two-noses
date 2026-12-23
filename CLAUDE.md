@@ -116,6 +116,30 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - `varmUpp` i `skogsvy.ts` ritar ett osynligt prov av varje material när skogen är ny, så att bilden inte stannar till mitt i spelet. Det hjälper bara för det som finns redan när världen byggs, så skapa inget material senare.
 - Kör `tester/bokskogen*.test.ts` när banan eller reglerna ändras och `tester/skogsresan.test.ts` när scenen eller starten ändras.
 
+## Korallrevet (kapitel 4)
+
+- Reglerna samlas i `src/regler/havet.ts`: `simning.ts` (simtagen och slangen som håller ihop hundarna), `revet.ts` (pusslen), `roddbat.ts`, `havshyss.ts`, `vraket.ts` (ubåten, vraket och färden upp) och `simhund.ts` (datorns hund). Allt som går att justera ligger i `INST.hav`.
+- Slangen drar aldrig med ett ryck. Den kan hakas fast i saker och lägger sig runt en stolpe (`krokar`) när hundarna simmar på var sin sida. Så fungerar alla pussel där båda drar.
+- Slangen i bild (`slangvy.ts`) går alltid runt hundarna och glaset, aldrig igenom: `inTill()` ger den sista biten in till hjälmen och `undvik()` rundar av böjarna. Scenen dit använder samma delar.
+- Bilden börjar i `src/spelskarm/havsvy.ts`. Allt under vattnet går genom `ihav()` i `havsfarg.ts`, som ger ljusnätet från ytan.
+- Ljuden ligger i `havsljud.ts`: `HAVSLATER` säger vilka inspelningar som hör till varje händelse, med toner i C-dur ovanpå, som musiken. `Havsbrus` sköter bakgrunden, som byts när ubåten bryter ytan. Tassarna är tysta när hunden simmar (`tass` i `havsvy.ts`).
+- Runt varje skål är det luft på riktigt (`INST.hav.luft`). Där faller hunden ner till skålen, glaset i hjälmen lyfter av sig självt och hänger i slangen (`glaset` i `slangvy.ts`), och det sätter sig på plats när hunden simmar ut.
+- Det som står framför hundarna på banan eller nära kameran blir genomskinligt (`fonster` i `havsfarg.ts`): kortet släcker en del av bildens fyra prov per bildpunkt. Linjen smalnar av och är alltid helt borta innan ytan börjar blekna, och varje sten i reven och varje fisk bleknar i ett stycke. Ställ därför aldrig en egen kamera närmare än 7 m.
+- Ubåten ritas i `ubat.ts`, som andra scener kan använda. Färden i bild är `fard.ts`, och då syns vraket i genomskärning.
+- Godis och guldben med `egen` delas ut av kapitlets regler, och `vy.egenplats` säger var de syns.
+- Scenen dit är `dyket.ts`, med bryggan och skogskanten i `gryning.ts`. Den spelas i kapitlets egen värld, ovanför ytan (`YTAN`). `tester/dyket.test.ts` mäter att inget skär i något annat.
+
+## Kapitel 5, Godisfabriken
+
+- Hundarna är ofta på olika platser och hjälper varandra på avstånd. Båda ska synas i samma bild, och det den ena gör ska synas direkt hos den andra.
+- `src/regler/fabriken.ts` håller ihop reglerna. Varje maskin är en egen del: `banden.ts`, `kontrollrum.ts` (klon, pressen och spritsen), `degrummet.ts` (kexet, flotten och degen), `snodden.ts`, `degmaskinen.ts` och `fabriksfynd.ts` (guldbenen, hyssen och lastporten). Tiderna ligger i `INST.fabrik` och platserna i `data` i banan. Bilden läser samma data, så flytta aldrig något bara i bilden.
+- `passager` i banan är alla band och broar. Därifrån får datorns hund och tassarna på marken sin väg (`vag` i `tillagg.ts`). `finns` gömmer godis och ben som är inlåsta, `skjuts` bär hunden som ett band gör, och `nara` på ett moment låter datorns hund börja fast spelaren är långt borta.
+- Bilden börjar i `fabrikvy.ts` och formerna ligger i `fabriksform.ts`. `Skara` ritar många likadana saker i ett anrop. En svarvad form skrivs nerifrån och upp längs utsidan, annars blir den svart. `forbered` i `kapitelvy.ts` gör i ordning alla material redan när kapitlet byggs, så att bilden inte stannar till när något nytt syns.
+- Varje händelse `fabrik:…` har en rad i `LJUD` i `fabriksljud.ts`, det testas. Det som går runt ligger i `slingor` i samma fil. `plats` på en scen ger den en annan bakgrund än kapitlets.
+- Lamporna på degmaskinens mössa tänds en i taget när armarna sitter fast. Bakom maskinen skymmer mössan golvet, därför ligger jättegodiset (`fastnat`) där.
+- Från sista skålen går dagen mot kväll (`fabriksskymning.ts`). Lastkajens mintgröna golv, den röda kanten och snön utanför är platsen där nästa scen börjar.
+- Scenen dit är `fabriksresan.ts` (stranden, ubåten och kajen) och `fabriksankomst.ts` (bandet in genom luckan). `tester/fabriksresan.test.ts` mäter att inget skär. Kör den när scenen eller början av banan ändras.
+
 ## Ett nytt kapitel
 
 Banan i `src/varldar/`, reglerna i `src/regler/` och bilden i `src/spelskarm/` får egna filer. I de gemensamma filerna läggs bara en rad till på varje ställe: `KAPITEL` i `src/varldar/index.ts`, `miljo` i `bana.ts`, `LANDSKAP` i `landskap.ts`, `KAPITELVYER` i `kapitelvy.ts`, `RESOR` i `main.ts`, `BILDER` i `tester/e2e/kapitelbilder.mjs`, `varld3` och så vidare i `tester/e2e/telefoner.mjs` och `kor.mjs`. Kapitlet före får rätt `nasta`. Ljuden: `KAPITLETS` i `inspelat.ts` (inspelningar som bara hörs i kapitlet, de hämtas när det byggs), `BAKGRUND` i `ljud.ts` och `MARKEN` i `underlag.ts`. En slinga behöver sin exakta längd i `VARV`.

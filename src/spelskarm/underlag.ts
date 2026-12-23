@@ -1,8 +1,9 @@
 import type { Bana, Block } from '../regler/bana';
 import type { Varld } from '../regler/varld';
+import { KAPITELVYER } from './kapitelvy';
 
 /** Vad en hund går på. Det avgör bara hur tassarna låter. */
-export type Underlag = 'gras' | 'jord' | 'tra' | 'sten' | 'vatten' | 'sand' | 'lov';
+export type Underlag = 'gras' | 'jord' | 'tra' | 'sten' | 'vatten' | 'sand' | 'lov' | 'sno';
 const MARKEN: Partial<Record<Bana['miljo'], Underlag>> = { tradgard: 'gras', aker: 'jord', skog: 'lov', hav: 'sand', fabrik: 'sten' };
 const FORMEN: Partial<Record<NonNullable<Block['form']>, Underlag>> = { stubbe: 'tra', bjork: 'tra', ronn: 'tra', lador: 'tra', slant: 'gras', bal: 'lov', balar: 'lov', rulle: 'lov' };
 const pa = (q: Block, x: number, z: number) => {
@@ -12,6 +13,8 @@ const pa = (q: Block, x: number, z: number) => {
 export function underlag(v: Varld, i: number, sank: number): Underlag {
   const h = v.hundar[i], marken = MARKEN[v.bana.miljo] ?? 'gras';
   if (sank > 0.05) return 'vatten';
+  const eget = KAPITELVYER[v.bana.miljo]?.underlag?.(v, i);
+  if (eget) return eget;
   // Det översta blocket precis under tassarna.
   let bast: Block | null = null;
   for (const q of v.bana.block) if (Math.abs(q.topp - h.y) < 0.35 && (!bast || q.topp > bast.topp) && pa(q, h.x, h.z)) bast = q;
