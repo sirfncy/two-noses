@@ -281,7 +281,8 @@ export class Stjarnan {
   }
   /** Lutar sig båda åt samma håll gungar de långt ut. Ensam kommer man bara en liten bit. */
   private pendeln() {
-    if (this.lage !== 'flyger' && this.lage !== 'satter') return void (this.phi = this.om = 0);
+    // Efter färden stannar gungningen mjukt.
+    if (this.lage !== 'flyger' && this.lage !== 'satter') return void ((this.phi *= 0.95), (this.om = 0));
     const [a, b] = this.lutar, ihop = a * b > 0.04 ? (a + b) / 2 : (a + b) * S.ensam, kraft = this.lage === 'flyger' && this.fart > 1 ? ihop * S.driv : 0;
     this.om += (-S.sving * S.sving * Math.sin(this.phi) + kraft * Math.cos(this.phi) - (this.lage === 'satter' ? 3 : S.trog) * this.om) * DT;
     this.phi += this.om * DT;

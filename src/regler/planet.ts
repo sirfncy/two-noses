@@ -72,6 +72,10 @@ export class Planet {
   get y() {
     return this.d.y + 2.3 * this.fri ** 2;
   }
+  /** Hur långt upp den har hunnit, 0–1. */
+  get stigit() {
+    return Math.min(1, this.fri / STEGEN);
+  }
   get borta() {
     return this.fri >= STEGEN;
   }
