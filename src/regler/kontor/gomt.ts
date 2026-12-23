@@ -7,8 +7,8 @@ const G = INST.kontor.gomt;
 export const KORG = { x: 11.4, z: -31.5, r: 0.95, h: 1.9, fri: [-1, 0] as P2, ben: [8.4, -31.5] as P2, runt: [[11.4, -34.1, 1.15], [11.3, -28.9, 1.05]] as [number, number, number][] } as const;
 /** Persiennen framför fönsternischen, och snöret som drar upp den. */
 export const NISCH = { x: -11.6, z: -221.5, b: 3.2, d: 3.4, topp: 0.95 } as const, SNORE = { x: -9.3, z: -217.4 } as const;
-/** Pärmarna som ligger på hög. Den understa går att dra ut i ringen och blir då ett trappsteg. */
-export const TRAVE = { x: -9.8, z: -262, b: 4.2, d: 3.2, steg: [1.1, 2.2, 3.3], ut: 2.3, ring: [-7.2, -258.6] as P2 } as const;
+/** Pärmarna som ligger på hög. Den understa är en kassett som går att dra ut i ringen och blir då ett trappsteg. Böckerna i den ligger kvar och håller uppe de andra (`stod`), så att ingen kan kila in sig under dem. */
+export const TRAVE = { x: -9.8, z: -262, b: 4.2, d: 3.2, steg: [1.1, 2.2, 3.3], ut: 2.3, ring: [-7.2, -258.6] as P2, stod: { x: -11.04, b: 2.82 } } as const;
 
 /** De tre guldbenen: i papperskorgen, bakom persiennen och på toppen av pärmarna. */
 export class Gomstallena implements Del {
@@ -32,6 +32,7 @@ export class Gomstallena implements Del {
     for (const [x, z, q] of KORG.runt) r.bygg.rund(x, 3, z, q, 3, true);
     this.slo = r.bygg.block({ x: NISCH.x + NISCH.b / 2 - 0.1, topp: 5, z: NISCH.z, b: 0.3, h: 5, d: NISCH.d, typ: 'osynlig' });
     TRAVE.steg.forEach((topp, n) => n && r.bygg.block({ x: TRAVE.x - n * 0.55, topp, z: TRAVE.z - (n - 1) * 0.35, b: TRAVE.b - (n - 1) * 0.5, h: 1.1, d: TRAVE.d - (n - 1) * 0.7, typ: 'hylla' }));
+    r.bygg.block({ x: TRAVE.stod.x, topp: TRAVE.steg[0], z: TRAVE.z, b: TRAVE.stod.b, h: 1.1, d: TRAVE.d, typ: 'hylla' });
     this.lada = r.bygg.block({ x: TRAVE.x, topp: TRAVE.steg[0], z: TRAVE.z, b: TRAVE.b, h: 1.1, d: TRAVE.d, typ: 'hylla' });
   }
   grepp() { return [{ id: 'persiennsnoret', ...SNORE, r: -1 }, { id: 'parmringen', x: TRAVE.ring[0] - 1.6 + this.utdragen * 0.6, z: TRAVE.ring[1] - 1.6, r: -2 }]; }
@@ -89,7 +90,7 @@ export class Gomstallena implements Del {
   losta() { return this.valt ? ['korgen'] : []; }
   runt(): [number, number, number][] { return [...(this.valt ? [] : [[KORG.x, KORG.z, KORG.r] as [number, number, number]]), ...KORG.runt.map((q): [number, number, number] => [...q])]; }
 
-  hinder(): Lada[] { return [TRAVE, { ...TRAVE, x: TRAVE.x + this.utdragen * TRAVE.ut }]; }
+  hinder(): Lada[] { return [{ ...TRAVE, ...TRAVE.stod }, TRAVE, { ...TRAVE, x: TRAVE.x + this.utdragen * TRAVE.ut }]; }
 
   mal(n: 0 | 1 | 2, i: I): Mal | null {
     const { v, stor } = this.r, h = v.hundar[i], stark = i === stor;

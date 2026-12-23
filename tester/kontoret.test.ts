@@ -7,7 +7,7 @@ import { LJUSGARD } from '../src/regler/kontor/ballonger';
 import { MUR } from '../src/regler/kontor/bubblor';
 import { DORR } from '../src/regler/kontor/dorren';
 import { FLAKT, SLADD } from '../src/regler/kontor/flakten';
-import { KORG, NISCH } from '../src/regler/kontor/gomt';
+import { KORG, NISCH, TRAVE } from '../src/regler/kontor/gomt';
 import { ARK, HALSLAG, PAPPER } from '../src/regler/kontor/halslag';
 import { HISS } from '../src/regler/kontor/hissen';
 import { DAMMSUGARE, KOPIATOR, RINGKLOCKA } from '../src/regler/kontor/hyss';
@@ -406,6 +406,27 @@ test('det finns ingen ficka på golvet där en hund blir inlåst', async () => {
     }
     expect({ i, fickor }).toEqual({ i, fickor: [] });
   }
+});
+test('inget hänger så lågt att en hund kan kila in sig mellan det och golvet', async () => {
+  type Form = { translation(): { x: number; y: number; z: number }; halfExtents?(): { x: number; y: number; z: number }; halfHeight(): number; radius(): number; shape: { type: number }; isEnabled(): boolean; containsPoint(p: { x: number; y: number; z: number }): boolean };
+  const overhang = (v: Varld) => {
+    const alla: Form[] = [], egna = (v as unknown as { inre: { form: Form }[] }).inre.map((q) => q.form), ut: string[] = [];
+    (v as unknown as { varld: { forEachCollider(f: (c: Form) => void): void } }).varld.forEachCollider((c) => { if (c.isEnabled() && !egna.some((e) => (e as unknown as { handle: number }).handle === (c as unknown as { handle: number }).handle)) alla.push(c); });
+    for (const c of alla) {
+      const lada = c.shape.type === 1, q = c.translation(), e = lada ? c.halfExtents!() : { x: c.radius(), y: c.halfHeight(), z: c.radius() }, under = q.y - e.y, r = Math.hypot(e.x, e.z);
+      if (under < 0.06 || under > 1.2) continue;
+      for (let x = q.x - r; x < q.x + r; x += 0.15) for (let z = q.z - r; z < q.z + r; z += 0.15) if (c.containsPoint({ x, y: under + 0.02, z }) && !alla.some((k) => k !== c && k.containsPoint({ x, y: under - 0.05, z }))) {
+        ut.push(`${under.toFixed(2)} m över golvet vid ${x.toFixed(1)}, ${z.toFixed(1)}`);
+        x = z = Infinity;
+      }
+    }
+    return ut;
+  };
+  const borjan = await skapa(), slutet = await skapa(vidSkal(5, kontoret.moment.map((m) => m.id))), trave = await skapa(vidSkal(4, lostaFore(kontoret, 4)));
+  stall(trave, 1, TRAVE.ring[0] + 0.6, TRAVE.ring[1] - 0.2);
+  for (let t = 0; t < 1.2; t += INST.steg) trave.steg([STILLA, { ...STILLA, formaga: t < 0.02 ? 1 : 0, hallerFormaga: true }]);
+  expect(laget(trave).gomt.utdragen).toBe(1);
+  expect([borjan, slutet, trave].map(overhang)).toEqual([[], [], []]);
 });
 test('vägvisaren svarar var hunden än är, även mitt emellan två golv', async () => {
   const golv = kontoret.block.filter((b) => b.typ === 'mark').map((b) => [b.z + b.d / 2, b.z - b.d / 2] as const).sort((a, b) => b[0] - a[0]);

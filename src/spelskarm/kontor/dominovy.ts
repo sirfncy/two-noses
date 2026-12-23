@@ -57,9 +57,11 @@ export function dominon({ vy, pensel, k, stor }: Scen): Del {
   // ---------- Allt som rör sig: brickorna, linjalen och traven ----------
   const ringen = [pa(cyl(0.2, 0.2, 0.06, '#2b2430', 16), 1.35, 0.6, T.d / 2 + 0.005, [P / 2, 0, 0]), pa(ring(0.4, 0.105, VEMFARG.klibb, P * 2, [8, 28]), 1.35, 0.4, T.d / 2 + 0.14, [0.14, 0, 0]), pa(piller(0.06, 0.3, K.metall), 1.35, 0.78, T.d / 2 + 0.1, [0.5, 0, 0]),
     ...Array.from({ length: 8 }, (_, i) => prick(new THREE.Vector3(1.35 + sin(i * 0.785) * 0.4, 0.4 + cos(i * 0.785) * 0.4, T.d / 2 + 0.245), new THREE.Vector3(0, 0, 1), 0.04, '#fff6e2'))];
+  // Böckerna i den understa. De ligger kvar när den dras ut, och de andra pärmarna vilar på dem.
+  const bocker = ([['#ffc933', 2.72, 0, 0.012], ['#5fc2a8', 2.6, 0.04, -0.02], ['#ff9fb8', 2.68, -0.02, 0.015]] as const).map(([f, b, x, v], n) => pa(bok(b, 0.36, 2.76, f), T.stod.x - T.x + 0.55 + x, n * 0.36 - 1.095, 0, [0, v, 0]));
   const alla = [
     ihop([bricka(0), ...band(0.72, VEMFARG.skall), ...band(1.24, VEMFARG.klibb)]), ...[1, 2, 3, 4, 5, 6, 7].map(bricka), linjal(),
-    liggparm(T.b, 1.1, T.d, '#3f7fc4', ringen), liggparm(T.b, 1.08, T.d, '#e8604c'), liggparm(T.b - 0.5, 1.08, T.d - 0.7, '#3f9a7a'),
+    liggparm(T.b, 1.1, T.d, '#3f7fc4', ringen), ihop([liggparm(T.b, 1.08, T.d, '#e8604c'), ...bocker]), liggparm(T.b - 0.5, 1.08, T.d - 0.7, '#3f9a7a'),
   ], stel = new Stel(vy, alla, (BRICKOR[0].z + BRADA.z) / 2 - 3, 26, 0.045, VAGG);
   T.steg.forEach((_, n) => stel.stall(9 + n, [T.x - n * 0.55, 1.1 * n, T.z - Math.max(0, n - 1) * 0.35], [0, [0, 0.035, -0.05][n], 0]));
   let ut = 0;
