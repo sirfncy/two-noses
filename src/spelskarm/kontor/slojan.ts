@@ -51,7 +51,7 @@ export class Molnen {
       transparent: true, uniforms: this.u,
       vertexShader: `${BRUS}varying vec3 vN,vV;varying float vD;void main(){vec4 w=modelMatrix*instanceMatrix*vec4(position*(1.+.12*n3(position*2.3+instanceMatrix[3].xyz)),1.);vN=normalize(mat3(instanceMatrix)*normal);vec4 mv=viewMatrix*w;vV=cameraPosition-w.xyz;vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
       // De löses upp när kameran är alldeles nära, så att man aldrig ser in i dem.
-      fragmentShader: `uniform vec3 upp,ner;uniform float syns;varying vec3 vN,vV;varying float vD;void main(){vec3 n=normalize(vN);float l=smoothstep(-.55,.75,n.y),k=abs(dot(n,normalize(vV)));vec3 f=mix(ner,upp,l);
+      fragmentShader: `uniform vec3 upp,ner;uniform float syns;varying vec3 vN,vV;varying float vD;void main(){vec3 n=normalize(vN);float l=smoothstep(-.55,.75,n.y),k=max(0.,dot(n,normalize(vV)));vec3 f=mix(ner,upp,l);
  gl_FragColor=vec4(f,smoothstep(.05,.5,k)*smoothstep(1.5,7.,vD)*syns);
  #include <colorspace_fragment>
 }`,
