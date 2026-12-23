@@ -13,7 +13,7 @@ import { Landning } from './landning';
 import { Himmel, Kedja, ljusring, manen, manmark } from './rymden';
 import { skuggflack } from './sakerna';
 import { Molnen, Sloja, tackt } from './slojan';
-import { akPa, Luftvag, riktad, Stjarnor, stjarnton, TJOCK, type Akare } from './stjarnvag';
+import { akPa, Luftvag, riktad, SLAP, Stjarnor, stjarnton, TJOCK, type Akare } from './stjarnvag';
 import { handtaget, Packandet, type Packning } from './vaskan';
 
 /**
@@ -51,8 +51,7 @@ export function akare(t: number, stor: boolean): Akare {
   const [[o, sida, hojd], [vrid, f, tipp]] = akning(stor ? KADA : ECHO, t);
   return { s: max(0, strackan(t) + o), sida, hojd, vrid, tipp, mage: stor ? 0 : f, rumpa: stor ? f : 0 };
 }
-/** Så långt bakom Kåda åker kassen. */
-export const SLAP = 2.5;
+
 const KASSEN: P3 = [2.45, 0, 1.55];
 /** Var sakerna ligger i ljusringen, och när var och en hoppar ner i kassen. */
 const RINGEN = 2.6, plats = (n: number): P3 => [sin((n * P) / 3) * RINGEN, 0, Math.cos((n * P) / 3) * RINGEN];
@@ -120,7 +119,7 @@ export class Stjarnbron implements Resa {
     this.flackar = karaktarer.map((k) => { const m = skuggflack(k.kropp.radie * 1.7, 0.3); s.add(m); return m; });
     this.svans = new Langsvans(karaktarer.find((k) => k.formaga === 'klibb')!);
     s.add(this.svans.g);
-    if (varld && vy) this.fram = new Landning(varld, vy.varld!, (i) => vy.skallar(i));
+    if (varld && vy) this.fram = new Landning(varld, vy.varld!, (i) => vy.skallar(i), karaktarer.find((k) => k.formaga === 'klibb')!, Math.ceil((strackan(TID.klipp) - FORSTA) / 2.3));
   }
 
   get kor() { return this.t >= TID.klipp; }
@@ -210,7 +209,7 @@ export class Stjarnbron implements Resa {
     this.himmel.rita(this.kam.position, lut, blanda(blanda(0.07, 0.24, mjuk(t, 4.5, 9) ** 1.4), 0.7, mjuk(t, 8.6, 12.6) ** 1.6), luft);
     const a = VAGEN.vid(blanda(FORSTA + 17, VAGEN.langd, mjuk(t, 5, 7.4)));
     this.kedja.rita(a.p, a.fram, this.himmel.staden(), this.kam.position, t, mjuk(t, 10.4, 11.6));
-    this.sloja.rita(tackt(t, TID.klipp), blandad('#ffe2c4', '#ffffff', mjuk(t, 11.9, 12.5)), blandad('#7d78b8', '#dfe9f6', mjuk(t, 11.7, 12.5)), form, t * 1.7);
+    this.sloja.rita(tackt(t, TID.klipp), blandad('#ffe6d0', '#ffffff', mjuk(t, 11.9, 12.5)), blandad('#a29cd2', '#dfe9f6', mjuk(t, 11.7, 12.5)), form, t * 1.7);
   }
 
   private ljuset(t: number) {
@@ -262,8 +261,8 @@ export class Stjarnbron implements Resa {
     runt('miljo-vind', 0.5 * mjuk(t, 6.6, 8.6), 1.25);
   }
 }
-const [f0, f1] = [new THREE.Color(), new THREE.Color()];
-export const blandad = (a: string, b: string, f: number) => f0.set(a).lerp(f1.set(b), f);
+const f1 = new THREE.Color();
+export const blandad = (a: string, b: string, f: number) => new THREE.Color(a).lerp(f1.set(b), f);
 
 /** Var kassen är när den hänger efter Kåda: bakom henne på bron, eller ute i en sväng när hon snurrar. */
 export function kassens(t: number, b: Akare): { p: THREE.Vector3; q: THREE.Quaternion } {

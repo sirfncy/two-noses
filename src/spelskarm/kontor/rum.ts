@@ -8,6 +8,7 @@ import type { Bana } from '../../regler/bana';
 import { BRUS, brada, farga, glsl, ihop, lada, malatMaterial, markkontur, pa, tiden } from '../former';
 import type { Pensel, Varldsvy } from '../varldsvy';
 import { kloss, K, P } from './form';
+import { STADSMARK } from './gatan';
 
 /** Rummet: golven, sidoväggarna med de stora fönstren, staden utanför och dagsljuset som faller in. */
 export const HALV = 14;
@@ -25,10 +26,8 @@ vec3 k=n<.24?${glsl('#5f97cf')}:n<.44?${glsl('#ffcf52')}:n<.6?${glsl('#ff9fb8')}
 const golvfarg = malatMaterial('kontorsgolv', `
 vec2 p=vRum;float x=p.x,z=p.y;vec3 f;
 if(z>${DORR.z.toFixed(1)}){
-  // Trottoaren: stora mjuka plattor i förband, och kantstenen mot gatan.
-  vec2 q=p*vec2(.42,.42);q.x+=.5*mod(floor(q.y),2.);vec2 c=floor(q),e=abs(fract(q)-.5);float n=h3(vec3(c,1.));
-  f=mix(${glsl('#d3d2d6')},${glsl('#ebe5da')},n);f=mix(f,${glsl('#c3cbd8')},step(.82,h3(vec3(c,7.)))*.8);
-  float e2=length(max(e-.40,0.))-.045;f=mix(f,${glsl('#a7a3b2')},smoothstep(-.012,.02,e2+.02*(n3(vec3(p*2.2,1.))-.5)));
+  // Trottoaren. Längre bak, som bara syns i scenen dit, börjar gatan.
+  f=z<10.4?plattor(p):stadsmark(p);
 }else if(z>${GLASDORR.z.toFixed(1)}){
   // Receptionen: ljus terrazzo med prickar i alla färger.
   f=mix(${glsl('#e8e4dc')},${glsl('#f4efe6')},n3(vec3(p*.3,4.)));
@@ -66,7 +65,7 @@ float i=smoothstep(.45,.75,h)*(1.-smoothstep(6.1,6.5,h));i*=smoothstep(.085,.105
 float s=0.;${FONSTER.map(([a, b]) => `s+=step(${b.toFixed(1)},zw)*step(zw,${a.toFixed(1)});`).join('')}
 float lov=smoothstep(.5,.62,n3(vec3(p.x*.55+sin(tid*.5+z)*.12,tid*.12,p.y*.55))*.6+n3(vec3(p*1.5+tid*.08,9.))*.4);
 diffuseColor.rgb*=1.+i*min(s,1.)*sol*(1.-lov*.72)*vec3(.34,.27,.1);
-diffuseColor.rgb*=mix(vec3(1.),vec3(.9,.93,1.02),(1.-i*min(s,1.))*step(z,${DORR.z.toFixed(1)})*.6);}`, { huvud: 'uniform float sol;\n', uniformer: { sol: dagen.sol } });
+diffuseColor.rgb*=mix(vec3(1.),vec3(.9,.93,1.02),(1.-i*min(s,1.))*step(z,${DORR.z.toFixed(1)})*.6);}`, { huvud: 'uniform float sol;\n' + STADSMARK, uniformer: { sol: dagen.sol } });
 
 /** Tapeten i den sista korridoren. `vQ` är platsen på väggen, så samma mönster går runt hörnet. */
 export const tapet = malatMaterial('kontorstapet', `

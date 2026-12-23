@@ -8,6 +8,7 @@ import { dammen } from './kontor/dammen';
 import { dominon } from './kontor/dominovy';
 import { sistaDorren } from './kontor/dorrvy';
 import { entren } from './kontor/entre';
+import { film } from './kontor/film';
 import { flakten } from './kontor/flaktvy';
 import { garden } from './kontor/gardvy';
 import { halslagaren } from './kontor/halslagsvy';
@@ -46,5 +47,6 @@ export const kontorvy: Kapitelvy = {
     titta(a.copy(x).setY(x.y + 0.45), b.copy(y).setY(y.y + 0.65));
     for (const h of bild.hundar) h.hallning = {};
     delar.forEach((d) => d.rita?.(bild, t, dt));
+    film.nu?.efter(vy, bild, t, dt);
   },
 };

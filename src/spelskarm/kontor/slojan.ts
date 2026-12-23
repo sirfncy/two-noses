@@ -13,13 +13,18 @@ export class Sloja {
     this.m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
       transparent: true, depthTest: false, depthWrite: false, uniforms: this.u,
       vertexShader: 'varying vec2 vP;void main(){vP=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
+      // Man flyger rakt in i molnen: tre lager av bulligt brus som växer från mitten av bilden och far förbi, vridna åt var sitt håll så att inga rutor syns.
       fragmentShader: `${BRUS}uniform float tid,tack,form,fart;uniform vec3 upp,ner;varying vec2 vP;
-void main(){vec2 q=vP*vec2(form,1.);float y=fart;
- // Runda bulliga moln i två storlekar som drar uppåt i bilden medan man faller.
- float a=n3(vec3(q*1.25-vec2(0.,y),tid*.12)),b=n3(vec3(q*2.9-vec2(1.7,y*1.7),tid*.2+4.)),m=a*.68+b*.32;
- float g=1.18-tack*1.5,k=smoothstep(g,g+.2,m+.16*(1.-length(vP)*.6));
- vec3 f=mix(ner,upp,clamp(.5+vP.y*.42+(b-.5)*.9,0.,1.));f=mix(f,vec3(1.),smoothstep(.5,.74,a)*.32);
- gl_FragColor=vec4(f,k);if(k<.004)discard;
+float bull(vec2 p,float z){float s=0.,a=.58;for(int i=0;i<4;i++){s+=a*(1.-pow(abs(2.*n3(vec3(p,z+float(i)*5.3))-1.),.8));p=mat2(1.55,1.18,-1.18,1.55)*p+vec2(3.7,1.9);a*=.46;}return s;}
+void main(){vec2 q=vP*vec2(form,1.)-vec2(0.,-.12);float m=0.,l=0.,sum=0.;
+ for(int i=0;i<3;i++){float a=fart*.3+float(i)/3.,f=fract(a),nr=floor(a)*3.+float(i),w=smoothstep(0.,.35,f)*(1.-smoothstep(.6,1.,f)),v=nr*2.4;
+  vec2 g=mat2(cos(v),sin(v),-sin(v),cos(v))*q*mix(2.5,.55,f*f*(1.5-.5*f))+vec2(nr*7.3,nr*4.1);vec2 upat=mat2(cos(v),sin(v),-sin(v),cos(v))*vec2(0.,.16);
+  float b=bull(g,nr),c=bull(g+upat,nr);m+=b*w;l+=clamp((b-c)*2.6,-1.,1.)*w;sum+=w;}
+ m/=sum;l/=sum;
+ // Slöjan stänger utifrån och in, så att hundarna syns längst.
+ float ut=clamp(length(vP*vec2(.8,1.))*.5,0.,.75),g=1.14-tack*1.5-ut*.42*(1.-tack),k=smoothstep(g,g+.36,m);
+ vec3 f=mix(ner,upp,clamp(.5+vP.y*.24+l*.5+(m-.55)*.5,0.,1.));
+ gl_FragColor=vec4(f,max(k,smoothstep(.84,1.,tack)));if(gl_FragColor.a<.004)discard;
  #include <colorspace_fragment>
 }`,
     }));

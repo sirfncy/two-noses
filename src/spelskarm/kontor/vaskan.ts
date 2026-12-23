@@ -24,8 +24,21 @@ const form: Record<Packning, () => THREE.Object3D> = {
 };
 const matris = ({ p, r, s }: Stalle) => new THREE.Matrix4().compose(new V(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new V(s, s, s));
 
-/** Allt i ett föremål som en enda form, så att det blir två ritanrop i stället för många. */
-export function hopslaget(o: THREE.Object3D, kant = 0.03): THREE.Group {
+/** En enklare version av en form: hörn som ligger i samma lilla ruta blir ett, och trianglar som blir till streck försvinner. */
+export function glesare(g: G, ruta: number): G {
+  const n = (g.index ? g.toNonIndexed() : g) as G, p = n.attributes.position, celler = new Map<string, number[]>(), i0: string[] = [], behall: number[] = [];
+  for (let i = 0; i < p.count; i++) {
+    const k = [p.getX(i), p.getY(i), p.getZ(i)], c = k.map((v) => Math.round(v / ruta)).join(), q = celler.get(c) ?? [0, 0, 0, 0];
+    celler.set(c, [q[0] + k[0], q[1] + k[1], q[2] + k[2], q[3] + 1]);
+    i0.push(c);
+  }
+  for (let i = 0; i < p.count; i += 3) if (i0[i] !== i0[i + 1] && i0[i + 1] !== i0[i + 2] && i0[i] !== i0[i + 2]) behall.push(i, i + 1, i + 2);
+  const ut = new THREE.BufferGeometry() as G;
+  for (const [namn, a] of Object.entries(n.attributes)) ut.setAttribute(namn, new THREE.BufferAttribute(new Float32Array(behall.flatMap((i) => (namn === 'position' ? (([x, y, z, m]) => [x / m, y / m, z / m])(celler.get(i0[i])!) : Array.from({ length: a.itemSize }, (_, j) => a.getComponent(i, j))))), a.itemSize));
+  return ut;
+}
+/** Allt i ett föremål som en enda form, så att det blir två ritanrop i stället för många. `ruta` gör formen enklare. */
+export function hopslaget(o: THREE.Object3D, kant = 0.03, ruta = 0): THREE.Group {
   const g: G[] = [];
   o.updateMatrixWorld(true);
   o.traverse((m) => {
@@ -35,7 +48,8 @@ export function hopslaget(o: THREE.Object3D, kant = 0.03): THREE.Group {
     // Konturens riktning vrids med formen. Dess längd är hur tjock linjen är.
     const k = n.attributes.kontur, v = new V(), nm = new THREE.Matrix3().getNormalMatrix(m.matrixWorld);
     for (let i = 0; i < k.count; i++) { v.fromBufferAttribute(k, i); const l = v.length(); v.applyMatrix3(nm).normalize().multiplyScalar(l); k.setXYZ(i, v.x, v.y, v.z); }
-    g.push(n.applyMatrix4(m.matrixWorld));
+    n.applyMatrix4(m.matrixWorld);
+    g.push(ruta ? glesare(n, ruta) : n);
   });
   return sak(ihop(g), kant) as THREE.Group;
 }
@@ -44,7 +58,7 @@ export function packadKasse(): THREE.Group {
   const g = new THREE.Group();
   g.add(kassen());
   for (const n of Object.keys(PACKAD) as Packning[]) { const o = new THREE.Group(); o.add(form[n]()); o.applyMatrix4(matris(PACKAD[n])); g.add(o); }
-  return hopslaget(g);
+  return hopslaget(g, 0.03, 0.042);
 }
 /** Där svansen håller: mitt i handtagen, i världens mått. */
 export function handtaget(g: THREE.Object3D): Grepp {

@@ -10,6 +10,7 @@ import { manga } from '../gardsdjur';
 import { pilform } from '../pilar';
 import { VEMFARG } from '../ringar';
 import { bilen } from './bil';
+import { film } from './film';
 import { blanda, darr, fjader, klam, knappover, lagg, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { kloss, bok, GLAS, glasram, K, knappform, P, pappersboll, prickband, rakband, skiva, stall, tejprulle, vaxt, type G, type V3 } from './form';
 import { HALV } from './rum';
@@ -21,10 +22,10 @@ const { sin, cos } = Math, SK = VEMFARG.skall, KL = VEMFARG.klibb;
 function fasaden({ vy, k }: Scen): Del {
   const z = DORR.z, nere = 7.6, W = 34, undre: G[] = [], ovre: G[] = [], hal = 3.15;
   const ruta = (x: number, y: number, b: number, h: number, till: G[], varm = false) => till.push(
-    pa(lada(b + 0.36, h + 0.36, 0.3, K.vit, 0.1), x, y, 0.3),
+    pa((till === ovre ? kloss : lada)(b + 0.36, h + 0.36, 0.3, K.vit, 0.1), x, y, 0.3),
     pa(farga(new THREE.PlaneGeometry(b, h, 1, 4), (_x, yy) => new THREE.Color(varm ? '#ffd76a' : '#8fc3e2').lerp(new THREE.Color(varm ? '#ffe9a8' : '#e4f3f8'), klam(yy / h + 0.5))), x, y, 0.47),
     ...(varm ? [] : [pa(brada(b * 0.13, h * 1.12, 0.02, '#f3fbff'), x - b * 0.16, y, 0.48, [0, 0, -0.42], [1, 0.82, 1])]),
-    pa(lada(0.13, h, 0.14, K.vit, 0.04), x, y, 0.5), pa(lada(b, 0.13, 0.14, K.vit, 0.04), x, y + h * 0.16, 0.5),
+    pa((till === ovre ? brada : lada)(0.13, h, 0.14, K.vit, 0.04), x, y, 0.5), pa((till === ovre ? brada : lada)(b, 0.13, 0.14, K.vit, 0.04), x, y + h * 0.16, 0.5),
   );
   // Nedervåningen: stora skyltfönster med randiga markiser mellan runda pelare.
   for (const s of [-1, 1]) {
@@ -55,7 +56,7 @@ function fasaden({ vy, k }: Scen): Del {
     sjunk = vy.film ? 0 : mot(sjunk, mal, 6, dt);
     ned.position.y = -(nere + 0.3) * sjunk;
     // Kameran går rakt igenom de övre våningarna. De syns aldrig i spelet.
-    upp.visible = vy.film && bild.kam.position.z > z;
+    upp.visible = (vy.film || !!film.nu) && bild.kam.position.z > z;
   } };
   return u;
 }

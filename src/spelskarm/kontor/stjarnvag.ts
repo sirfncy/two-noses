@@ -63,7 +63,15 @@ export function akPa(f: Figur, vag: Luftvag, a: Akare, t: number) {
   const skump = (a.mage + a.rumpa) * (a.hojd < 0.05 ? 1 : 0);
   f.g.position.addScaledVector(r.upp, Math.abs(sin(t * 19)) * 0.05 * skump);
   riktad(r, a.vrid, a.tipp, f.g.quaternion);
+  // En kullerbytta går runt kroppens mitt, inte runt tassarna.
+  if (a.tipp) f.g.position.addScaledVector(r.upp, 0.45).sub(new V(0, 0.45, 0).applyQuaternion(f.g.quaternion));
   tassarnaUpp(f, a.rumpa, t);
+}
+/** Så långt bakom Kåda åker kassen, och hur den hänger där: den vajar lite och skumpar på stjärnorna. */
+export const SLAP = 2.5;
+export function slapet(vag: Luftvag, b: Akare, t: number, gung = 1): { p: THREE.Vector3; q: THREE.Quaternion; ram: Ram } {
+  const ram = vag.vid(b.s - SLAP);
+  return { ram, p: ram.p.clone().addScaledVector(ram.sida, b.sida * 0.7 + sin(t * 2.3) * 0.16 * gung).addScaledVector(ram.upp, TJOCK / 2 + Math.abs(sin(t * 9.5)) * 0.1 * gung), q: riktad(ram, sin(t * 3.1) * 0.12) };
 }
 /** På rumpan med framtassarna i vädret, som i en berg- och dalbana. */
 export function tassarnaUpp(f: Figur, s: number, t: number) {
@@ -77,10 +85,10 @@ export function tassarnaUpp(f: Figur, s: number, t: number) {
 }
 
 /** En stjärna med runda uddar, som en pepparkaka: ljus i mitten och bärnstensgul i kanten. Den ligger platt med ovansidan uppåt. */
-export function stjarnform(r = 1, tjock = TJOCK, n = 40): THREE.BufferGeometry {
+export function stjarnform(r = 1, tjock = TJOCK, n = 30): THREE.BufferGeometry {
   const kant = (a: number) => r * (0.68 + 0.32 * (0.5 + 0.5 * cos(5 * a)) ** 1.2), T = tjock / 2;
   const rad = (k: number, y: number): P3[] => Array.from({ length: n }, (_, j) => { const a = (j / n) * 2 * P, q = kant(a) * k; return [sin(a) * q, y, cos(a) * q]; });
-  const g = farga(hud([rad(0.001, T * 1.16), rad(0.42, T * 1.12), rad(0.82, T), rad(0.96, T * 0.62), rad(1, 0), rad(0.97, -T * 0.5), rad(0.8, -T), rad(0.001, -T)].map((q) => q.map((p) => [...p] as [number, number, number])), true, false), (x, y, z) => {
+  const g = farga(hud([rad(0.001, T * 1.16), rad(0.42, T * 1.12), rad(0.84, T), rad(1, T * 0.1), rad(0.84, -T), rad(0.001, -T)].map((q) => q.map((p) => [...p] as [number, number, number])), true, false), (x, y, z) => {
     const q = Math.hypot(x, z) / kant(Math.atan2(x, z));
     return y > T * 0.9 ? (q < 0.3 ? '#fffbd8' : '#ffe968') : y > 0 ? '#ffcf45' : '#f0a92c';
   });
@@ -183,6 +191,7 @@ export class Stjarnor {
    */
   rita(t: number, dt: number, fram: number, bak: number, ton?: (nr: number, p: THREE.Vector3) => void) {
     const { o, c } = this, nya = this.s.filter((s, i) => this.rord[i] < 0 && fram >= s - 0.2).length, hopp = nya > 5;
+    let n = 0;
     this.s.forEach((s, i) => {
       const sist = i === this.s.length - 1, stor = sist ? this.storst : 1;
       if (this.rord[i] >= 0) this.rord[i] += dt;
@@ -198,16 +207,19 @@ export class Stjarnor {
       }
       // Den slocknar mjukt: först bärnsten, sedan mindre och mindre medan den faller.
       const f = this.rord[i], slut = klam(max(0, this.slocknar[i]) / 0.85), blixt = f < 0 ? 0 : Math.exp(-f * 4.5), y = this.sjunk(i) + 0.9 * slut * slut;
+      if (slut >= 1) return;
       const storlek = this.r * stor * (1 + 0.03 * sin(t * 2.4 + i * 1.3) + 0.1 * blixt) * (1 - mjuk(slut, 0.25, 1)) + 1e-4;
       o.position.copy(ram.p).addScaledVector(ram.upp, -y);
       riktad(ram, i * 0.63 + sin(t * 0.5 + i) * 0.25 + slut * 2.4, 0, o.quaternion);
       o.scale.set(storlek, storlek ** 0.5 * (stor > 1 ? 1.15 : 1), storlek);
       o.updateMatrix();
-      this.m.setMatrixAt(i, o.matrix);
+      this.m.setMatrixAt(n, o.matrix);
       const ljus = 0.94 + 0.05 * sin(t * 2 + i * 2.1) + 0.5 * blixt;
-      this.m.setColorAt(i, c.setRGB(ljus, ljus * (1 - 0.18 * slut), ljus * (1 - 0.5 * slut)));
-      this.sken.satt(i, o.position, storlek * (2.3 + 1.5 * blixt));
+      this.m.setColorAt(n, c.setRGB(ljus, ljus * (1 - 0.18 * slut), ljus * (1 - 0.5 * slut)));
+      this.sken.satt(n++, o.position, storlek * (2.3 + 1.5 * blixt));
     });
+    // Bara de som inte har slocknat ritas.
+    this.m.count = this.k.count = this.sken.m.count = n;
     this.m.instanceMatrix.needsUpdate = true;
     if (this.m.instanceColor) this.m.instanceColor.needsUpdate = true;
     this.glitter.rita(dt);
