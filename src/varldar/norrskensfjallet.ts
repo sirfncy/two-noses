@@ -86,11 +86,17 @@ export const KROKAR = { rep2: [-1.9, -75.6], rep3: [13.3, -73.9] } as const;
 export const ELDEN: P3 = [-2.6, R2, -135.4];
 /** Den höga, spetsiga drivan längst bort på toppen, och åt vilket håll det som skymtar i den vetter. */
 export const TOPPDRIVAN = { x: 4.6, y: TOPP, z: -577.9, r: 1.35, h: 4.4, vinkel: -0.02 };
+/** Hit upp drar repet den lilla innan den flyger in över kanten. */
+const UNDER_KROKEN: P3 = [7.6, T + 1.1, -71.2];
 export const FJALL: Fjallplan = {
   repplatser: [
-    { id: 'rep1', stolpe: [-6.2, A, -24.6], krok: [1.1, 10, -25], sving: { fran: [-2.6, A, -25], till: [5.6, A, -25], nog: 0.47 } },
-    { id: 'rep2', stolpe: [-6.4, A, -70.4], krok: [0.9, 13, -70.8], sving: { fran: [-3, A, -70.8], till: [6, 5.2, -70.8], nog: 0.47 }, hiss: { yta: NERFOR, x0: 6.3, x1: 12.6, vag: [[-2.9, 4.3, -70.8], [-0.4, 4.6, -70.8], [0.6, 6, -70.8], [0.9, 8.4, -70.8], [0.9, 10.9, -70.8]], till: [0.7, T, -74.4] } },
-    { id: 'rep3', stolpe: [2.6, T, -75.4], krok: [8.2, 12.4, -71.6], sving: { fran: [5, T, -74], till: [10.1, 6.9, -74.2], nog: 0.3 }, ryck: { ytor: [{ yta: [-2.6, 14, -73.2, -67.5], hogst: 6.4 }, { yta: [8.6, 11.8, -75.6, -73], hogst: 7.6 }], till: [6.6, T, -75] } },
+    { id: 'rep1', stolpe: [-6.2, A, -24.6], krok: [1.1, 10, -25], sving: { fran: [-2.6, A, -25], ut: [-1.7, A, -25], till: [5.6, A, -25], nog: 0.4, drar: 0.3 } },
+    { id: 'rep2', stolpe: [-6.4, A, -70.4], krok: [0.9, 13, -70.8], sving: { fran: [-3, A, -70.8], ut: [-2.1, A, -70.8], till: [6, 5.2, -70.8], nog: 0.42, drar: 0.9 }, hiss: { yta: NERFOR, x0: 6.3, x1: 12.6, vag: [[-2.9, 4.3, -70.8], [-0.4, 4.6, -70.8], [0.6, 6, -70.8], [0.9, 8.4, -70.8], [0.9, 10.9, -70.8]], till: [0.7, T, -74.4] } },
+    { id: 'rep3', stolpe: [2.6, T, -75.4], krok: [8.2, 12.4, -71.6], sving: { fran: [5, T, -74], ut: [5.2, T - 0.5, -72.3], till: [10.1, 6.9, -74.2], nog: 0.15, drar: -0.6 }, ryck: {
+      // Nerifrån klyftan, från backen och inifrån nischen.
+      ytor: [{ yta: [-2.6, 14, -73.2, -67.5], hogst: 2.9, runt: [[4.3, 6.6, -71], UNDER_KROKEN] }, { yta: [-2.6, 14, -73.2, -67.5], hogst: 6.4, runt: [UNDER_KROKEN] }, { yta: [8.6, 11.8, -75.6, -73], hogst: 7.6, runt: [[9.7, 7.9, -71.8], UNDER_KROKEN] }],
+      till: [6.6, T, -75],
+    } },
   ],
   ras: [{ id: 'snobron', gran: [-7.8, A, -37.7], bro: flak(-8.4, -4.6, -27.6, -33.9, A, 4) }],
   snogubbe: { x: 8, y: A, z: -9, r: 1.15, tag: 3 },
@@ -219,10 +225,9 @@ const moment: Moment[] = [
   { id: 'upp0', scen: 0, z: -53, direkt: true, nara: LANGT, klar: (v) => v.hundar.every((h) => f(v).slunga.uppe(h)),
     skall: (v, i) => uppBollen(v, i), klibb: (v, i) => uppBollen(v, i) },
   ISVAGGEN,
-  // Under snöhyllan ligger ett guldben. Den stora håller i repet, den lilla svingar sig in i nischen, och sedan dras den upp igen.
-  { id: 'snohyllan', scen: 0, z: -78.5, x: 5.6, extra: true, nara: 18, klar: (v) => v.ben.has(0) && v.hundar.every(uppe),
-    skall: (v, i) => { const h = v.hundar[i]; return nischen(h) ? null : !uppe(h) || !uppe(stor(v)) ? ISVAGGEN.skall(v, i) : v.ben.has(0) ? null : { x: 4.6, z: -74, gor: f(v).rep.gor === 'redo' ? 'knuffa' : undefined, mot: [1, 0], nara: 0.7 }; },
-    klibb: (v, i) => ISVAGGEN.klibb(v, i) },
+  // Under snöhyllan ligger ett guldben. Den stora håller i repet, den lilla svingar sig in i nischen, och sedan dras den upp igen som i väggen.
+  { id: 'snohyllan', scen: 0, z: -78.5, x: 5.6, extra: true, nara: 18, klar: (v) => v.ben.has(0) || !v.hundar.every(uppe),
+    skall: (v) => ({ x: 4.6, z: -74, gor: f(v).rep.gor === 'redo' ? 'knuffa' : undefined, mot: [1, 0], nara: 0.7 }), klibb: ISVAGGEN.klibb },
   // ---------- Scen 2: Istunnlarna ----------
   { id: 'proppen', scen: 1, z: -92, klar: (v) => f(v).propp.ut > 0,
     skall: (v) => ({ x: 2.4, z: -90.6, gor: f(v).propp.spant > 0.6 ? 'skall' : undefined, nara: 0.8 }), klibb: () => ({ x: -1.6, z: -86.8, gor: 'hall', nara: 0.7 }) },

@@ -15,9 +15,9 @@ const MOLNEN = 11.4;
 const FLYKT = 0.86, STOR = 0.21;
 
 /** Vilket läge kameran har, dess plats, vad den tittar på och hur snabbt den följer med. */
-interface Vinkel { namn: 'kanten' | 'aker' | 'hoppar' | 'toppen' | 'vaggen' | 'himlen' | 'gropen'; lage: P3; mal: P3; f: number; vikt: number; fov?: number }
+interface Vinkel { namn: 'kanten' | 'aker' | 'hoppar' | 'toppen' | 'vaggen' | 'himlen' | 'gropen' | 'djupet'; lage: P3; mal: P3; f: number; vikt: number; fov?: number }
 /** Så många sekunder tar det att gå över till ett läge. `spelet` är den vanliga kameran. */
-const BYTE = { spelet: 1.9, vaggen: 1.9, kanten: 1.3, aker: 1, hoppar: 1.25, toppen: 1.4, himlen: 1.3, gropen: 1.2 };
+const BYTE = { spelet: 1.9, vaggen: 1.9, kanten: 1.3, aker: 1, hoppar: 1.25, toppen: 1.4, himlen: 1.3, gropen: 1.2, djupet: 1.3 };
 type Namn = keyof typeof BYTE;
 /** Så långt framför kameran ligger punkten den tittar på när två lägen blandas. */
 const BLICK = 20;
@@ -93,7 +93,9 @@ export class Fjallkamera {
       return { namn: 'toppen', lage: [x * 0.7, S.d.slut[1] + 4.5, z + bort], mal: [x * 0.85, S.d.slut[1] + 2.9, z - 4], f: lugn, vikt: 1 };
     }
     // Den som har ramlat ner i någon av klyftorna syns hela vägen upp igen, fast kanten är hög.
-    const { rep } = v.egna as Fjallet, nere = v.hundar.find((h, i) => !h.ombord && (h.y < 3.2 || rep.faller[i] !== null) && h.y < 5 && KLYFTOR.some(([fram, bak]) => h.z < fram && h.z > bak));
+    const { rep } = v.egna as Fjallet, nere = v.hundar.find((h, i) => !h.ombord && (h.y < 2.6 || (h.y < 5 && (rep.faller[i] !== null || (h.z < -66 && h.x > -1.5 && h.x < 5.1)))) && KLYFTOR.some(([fram, bak]) => h.z < fram && h.z > bak));
+    // Står vännen högst uppe på isväggen måste hela höjden rymmas i bilden.
+    if (nere && Math.max(a.y, o.y) > 8) return { namn: 'djupet', lage: [x * 0.8, 17.5, -72 + 25.5 * smal], mal: [x * 0.86, 6.2, -72], f: 2.6, vikt: 1 };
     if (nere) return { namn: 'gropen', lage: [mot(x, nere.x, 0.5) * 0.85, 17.5 + isar * 0.3, nere.z + (10.5 + isar * 0.25) * smal], mal: [mot(x, nere.x, 0.5) * 0.92, 2, nere.z - 1.6], f: 2.6, vikt: 1 };
     // Vid isväggen backar kameran, så att man ser både golvet, hyllan och kanten högst upp.
     const kvar = this.namn === 'vaggen' ? 1.2 : 0;

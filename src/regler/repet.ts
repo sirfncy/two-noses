@@ -1,6 +1,6 @@
 import { INST } from '../installningar';
 import type { Yta } from './bana';
-import { inom, klam, langs, vand, type P3, type Skuttare } from './fjallvagar';
+import { inom, klam, langs, mjuk, vaglangd, vand, type P3, type Skuttare } from './fjallvagar';
 import type { Styrning } from './styrning';
 import type { Byggare } from './tillagg';
 import type { HundLage, Varld } from './varld';
@@ -14,12 +14,15 @@ export interface Repplats {
   id: string;
   stolpe: P3;
   krok: P3;
-  /** Den lilla springer ut över kanten vid `fran`, svingar i sidled och kliver av vid `till`. nog är hur långt ut den måste svinga, i radianer. */
-  sving?: { fran: P3; till: P3; nog: number };
+  /**
+   * Den lilla tar ett språng från `fran` till `ut`, en bit utanför kanten, där repet fångar den. Den svingar i sidled och kliver av vid `till`.
+   * nog är hur långt ut den måste svinga, i radianer. drar är hur mycket ankaret drar in repet på vägen upp, i meter, så att den kommer över kanten. Minus är att släppa efter.
+   */
+  sving?: { fran: P3; ut: P3; till: P3; nog: number; drar: number };
   /** Den lilla är motvikt: när den springer från x0 till x1 på `yta` lyfts den stora längs `vag` och kliver av vid `till`. */
   hiss?: { yta: Yta; x0: number; x1: number; vag: P3[]; till: P3 };
-  /** Den lilla står på `yta`, inte högre upp än `hogst`, och rycks upp till `till` som en kork. */
-  ryck?: { ytor: { yta: Yta; hogst: number }[]; till: P3 };
+  /** Den lilla står på `yta`, inte högre upp än `hogst`, och rycks upp till `till` som en kork. Repet drar den mot kroken, så den går genom `runt` på vägen och aldrig genom isen. */
+  ryck?: { ytor: { yta: Yta; hogst: number; runt: P3[] }[]; till: P3 };
 }
 /** Det röda repet mellan hundarna. Det är ett redskap: det hänger löst tills ankaret håller fast, och då gör det det som går just där. */
 export class Repet {
@@ -35,7 +38,6 @@ export class Repet {
   langd = 1;
   /** Så långt upp den stora har lyfts, från 0 till 1. */
   hissad = 0;
-  private forskjut: P3 = [0, 0, 0];
   private vantat = 0;
   private dit = 1;
   private spak: readonly [Styrning, Styrning] | null = null;
@@ -59,27 +61,26 @@ export class Repet {
   }
   /** Var den som hänger är vid en vinkel. */
   private punkt(p: Repplats, a: number): P3 {
-    return [p.krok[0] + Math.sin(a) * this.langd * this.dit, p.krok[1] - Math.cos(a) * this.langd, p.sving!.fran[2]];
+    const { ut, nog, drar } = p.sving!, l = this.langd - drar * mjuk(klam(a / nog, 0, 1));
+    return [p.krok[0] + Math.sin(a) * l * this.dit, p.krok[1] - Math.cos(a) * l, ut[2]];
   }
 
   styr(h: HundLage, i: 0 | 1, s: Styrning): boolean {
     if (i === this.v.med('klibb')) return this.gor === 'hiss' && this.hissas(h, i, s);
     if (this.gor === 'sving') return this.svinga(h, i, s);
     if (this.gor !== 'redo' || this.spant < 0.6 || !h.paMarken || !this.nu || this.mojligt(this.nu, h) !== 'sving') return false;
-    const { fran, till } = this.nu.sving!, d = Math.sign(till[0] - fran[0]);
+    const { fran, ut, till } = this.nu.sving!, d = Math.sign(till[0] - fran[0]);
     if (s.x * d < 0.35) return false;
-    // Ut över kanten. Repet är spänt, så hunden hamnar på cirkeln runt kroken.
+    // Ut över kanten. Där är repet spänt, så hunden hamnar på cirkeln runt kroken.
     this.dit = d;
-    const dx = (fran[0] - this.nu.krok[0]) * d, dy = this.nu.krok[1] - fran[1];
+    const dx = (ut[0] - this.nu.krok[0]) * d, dy = this.nu.krok[1] - ut[1];
     this.langd = Math.hypot(dx, dy);
     this.vinkel = Math.atan2(dx, dy);
     this.fart = R.ut;
-    const p = this.punkt(this.nu, this.vinkel);
-    this.forskjut = [h.x - p[0], h.y - p[1], h.z - p[2]];
     this.gor = 'sving';
     h.ombord = 'repet';
-    h.paMarken = false;
     this.bygg.hand('fjall:sving', h.x, h.y, h.z, i);
+    this.skutt.ivag(h, i, ut, 0.1 + Math.hypot(ut[0] - h.x, ut[2] - h.z) / 8.5, 0.35, 0, () => Object.assign(h, { ombord: 'repet', paMarken: false }));
     return true;
   }
 
@@ -101,21 +102,18 @@ export class Repet {
     this.fart += (-W * Math.sin(this.vinkel) + driv - R.trog * this.fart) * DT;
     this.vinkel = klam(this.vinkel + this.fart * DT, -1.15, 1.15);
     const [x, y, z] = this.punkt(p, this.vinkel);
-    this.forskjut = this.forskjut.map((q) => q * (1 - 7 * DT)) as P3;
-    h.vx = ((x + this.forskjut[0]) - h.x) / DT;
-    h.vy = ((y + this.forskjut[1]) - h.y) / DT;
-    Object.assign(h, { x: x + this.forskjut[0], y: y + this.forskjut[1], z: z + this.forskjut[2], vz: 0, paMarken: false });
+    Object.assign(h, { x, y, z, vx: (x - h.x) / DT, vy: (y - h.y) / DT, vz: 0, paMarken: false });
     vand(h, this.dit * hall > 0 ? Math.PI * 0.62 : -Math.PI * 0.62, 7);
     // Vid varje vändning viner det till, åt ena eller andra hållet.
     if (fore * this.fart < 0) this.bygg.hand('fjall:vander', h.x, h.y, h.z, i);
     if (this.fart > 0 && this.vinkel >= p.sving.nog) {
       this.slut(h);
-      this.skutt.ivag(h, i, p.sving.till, R.landa, 0.7, 0, () => this.bygg.hand('fjall:landar', h.x, h.y, h.z, i));
+      this.skutt.ivag(h, i, p.sving.till, R.landa, klam(p.sving.till[1] - h.y + 0.5, 0.25, 0.7), 0, () => this.bygg.hand('fjall:landar', h.x, h.y, h.z, i));
       this.bygg.framsteg();
-    } else if (this.fart < 0 && s.x * this.dit < -0.35 && this.vinkel < Math.atan2((p.sving.fran[0] - p.krok[0]) * this.dit, p.krok[1] - p.sving.fran[1]) * 0.86) {
+    } else if (this.fart < 0 && s.x * this.dit < -0.35 && this.vinkel < Math.atan2((p.sving.ut[0] - p.krok[0]) * this.dit, p.krok[1] - p.sving.ut[1]) * 0.86) {
       // Tillbaka till kanten den kom ifrån, för den som vill det.
       this.slut(h);
-      this.skutt.ivag(h, i, [p.sving.fran[0] - this.dit * 0.8, p.sving.fran[1], p.sving.fran[2]], R.landa, 0.5);
+      this.skutt.ivag(h, i, [p.sving.fran[0] - this.dit * 0.8, p.sving.fran[1], p.sving.fran[2]], R.landa, 0.8);
     }
     return true;
   }
@@ -195,8 +193,8 @@ export class Repet {
     this.gor = 'vila';
     jag.ombord = 'repet';
     this.bygg.hand('fjall:ryck', jag.x, jag.y, jag.z, liten);
-    const till = p.ryck!.till, upp = Math.max(1.6, 3.4 - (till[1] - jag.y) * 0.2);
-    this.skutt.ivag(jag, liten, till, R.ryck, upp, 1, () => this.bygg.hand('fjall:landar', ...till, liten));
+    const { ytor, till } = p.ryck!, { runt } = ytor.find((q) => inom(q.yta, jag) && jag.y < q.hogst)!;
+    this.skutt.ivag(jag, liten, till, vaglangd([[jag.x, jag.y, jag.z], ...runt, till]) / R.ryck, 0, 1, () => this.bygg.hand('fjall:landar', ...till, liten), runt);
     this.bygg.framsteg();
   }
   private motvikt(p: Repplats, jag: HundLage, liten: 0 | 1, ankare: HundLage) {

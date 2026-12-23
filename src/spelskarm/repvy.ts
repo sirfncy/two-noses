@@ -238,7 +238,7 @@ export class Repvy {
       q.tass.scale.setScalar(puls);
       let pil: [number, number, number, number] | null = null;
       if (r.nu === p && r.gor === 'redo' && r.spant > 0.5) pil = [liten.x + 0.2, liten.y + 1.75, liten.z, -d * (P / 2)];
-      if (r.nu === p && r.gor === 'sving') pil = [liten.x, liten.y + 1.7, liten.z + 0.3, -Math.sign(r.fart || 1) * d * (P / 2)];
+      if (r.nu === p && r.gor === 'sving') pil = [liten.x, liten.y + 2.35, liten.z + 0.3, -Math.sign(r.fart || 1) * d * (P / 2)];
       if (r.nu === p && r.gor === 'hiss') pil = [liten.x, liten.y + 1.75, liten.z, -P / 2];
       if (q.tass2) {
         const dar = nara && liten.x > 4.6 && liten.y > 2.4 && liten.y < 6.6 && r.gor !== 'hiss';

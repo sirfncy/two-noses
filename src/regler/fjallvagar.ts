@@ -6,7 +6,7 @@ import type { HundLage } from './varld';
 const DT = INST.steg;
 export type P3 = [x: number, y: number, z: number];
 /** Ett hopp som regeln styr hela vägen: varifrån, vart, hur högt och hur långt det har kommit. */
-export interface Skutt { fran: P3; till: P3; tid: number; hojd: number; varv: number; f: number; klart?: () => void }
+export interface Skutt { fran: P3; till: P3; tid: number; hojd: number; varv: number; f: number; klart?: () => void; /** Punkterna på vägen, om det inte går rakt på: när och var. */ bana?: [number, P3][] }
 
 export const inom = ([x0, x1, z0, z1]: Yta, h: { x: number; z: number }, extra = 0) => h.x > x0 - extra && h.x < x1 + extra && h.z > z0 - extra && h.z < z1 + extra;
 export const klam = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), mjuk = (f: number) => f * f * (3 - 2 * f);
@@ -19,8 +19,10 @@ export function langs(vag: P3[], f: number): P3 {
 /** Skutt som ett kapitel styr hela vägen, för båda hundarna: upp på en hylla, ner i mjuk snö eller en volt genom luften. */
 export class Skuttare {
   readonly nu: [Skutt | null, Skutt | null] = [null, null];
-  ivag(h: HundLage, i: 0 | 1, till: P3, tid: number, hojd: number, varv = 0, klart?: () => void) {
-    this.nu[i] = { fran: [h.x, h.y, h.z], till, tid, hojd, varv, f: 0, klart };
+  /** Med `runt` går det i en mjuk kurva genom de punkterna i stället för i en vanlig båge. */
+  ivag(h: HundLage, i: 0 | 1, till: P3, tid: number, hojd: number, varv = 0, klart?: () => void, runt?: P3[]) {
+    const fran: P3 = [h.x, h.y, h.z];
+    this.nu[i] = { fran, till, tid, hojd, varv, f: 0, klart, bana: runt && kastbana([fran, ...runt, till]) };
     h.paMarken = false;
     h.fast = '';
   }
@@ -34,9 +36,14 @@ export class Skuttare {
     const l = f * (1.25 - 0.25 * f);
     h.vx = (till[0] - fran[0]) / q.tid;
     h.vz = (till[2] - fran[2]) / q.tid;
-    h.x = fran[0] + (till[0] - fran[0]) * l;
-    h.z = fran[2] + (till[2] - fran[2]) * l;
-    h.y = fran[1] + (till[1] - fran[1]) * f + g;
+    if (q.bana) {
+      const k = Math.max(1, q.bana.findIndex(([t]) => t >= f)), [t0, a] = q.bana[k - 1], [t1, b] = q.bana[k], d = (f - t0) / (t1 - t0);
+      [h.x, h.y, h.z] = [0, 1, 2].map((n) => a[n] + (b[n] - a[n]) * d);
+    } else {
+      h.x = fran[0] + (till[0] - fran[0]) * l;
+      h.z = fran[2] + (till[2] - fran[2]) * l;
+      h.y = fran[1] + (till[1] - fran[1]) * f + g;
+    }
     h.vy = (h.y - y) / DT;
     h.snurr = q.varv ? mjuk(f) * q.varv * 2 * Math.PI : 0;
     if (Math.hypot(h.vx, h.vz) > 1) vand(h, Math.atan2(h.vx, h.vz), 10);
@@ -59,6 +66,12 @@ export function kurva(vag: P3[], f: number): P3 {
   const n = klam(f, 0, 1) * (vag.length - 1), i = Math.min(vag.length - 2, Math.floor(n)), t = n - i;
   const [a, b, c, d] = [vag[Math.max(0, i - 1)], vag[i], vag[i + 1], vag[Math.min(vag.length - 1, i + 2)]];
   return [0, 1, 2].map((k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t)) as P3;
+}
+/** Punkter längs en mjuk kurva med tiden från 0 till 1. Som allt som kastas går det fortast längst ner och saktast högst upp. */
+function kastbana(vag: P3[], n = 40): [number, P3][] {
+  const p = Array.from({ length: n + 1 }, (_, k) => kurva(vag, k / n)), topp = Math.max(...p.map((q) => q[1])), tid = [0];
+  for (let k = 1; k <= n; k++) tid.push(tid[k - 1] + Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1], p[k][2] - p[k - 1][2]) / Math.sqrt(1.5 + topp - p[k][1]));
+  return p.map((q, k) => [k === n ? 1 : tid[k] / tid[n], q]);
 }
 /** Vägens längd, räknad i små raka bitar. */
 export function vaglangd(vag: P3[], n = 40) {

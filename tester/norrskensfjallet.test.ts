@@ -127,6 +127,24 @@ test('släpper den stora taget mitt i en sving landar den lilla mjukt, kommer up
   }
   expect(utfall).toEqual([5.6, 6].flatMap((x) => efter.map((e) => ({ x, e, mjukt: 1, over: true }))));
 }, 30000);
+test('den som rycks upp för isväggen går aldrig genom isen, var den än står', async () => {
+  const fel: string[] = [], hojd = 0.8;
+  // Nere i klyftan, på backen och inne i nischen.
+  for (const [x, y, z] of [[-2, 0, -72.4], [0, 0, -70], [2, 0, -68], [3.4, 0, -72.6], [4.9, 0, -71], [4.9, 0, -68], [5.9, 5.2, -70.9], [8.5, 4.6, -71.2], [12.5, 3.5, -72.4], [9, 6.9, -73.8], [10.1, 6.9, -74.4], [11.3, 6.9, -73.6]] as [number, number, number][]) {
+    const v = await skapa(vidSkal(0, ['snobron', 'slungan'])), l = v.med('skall'), s = v.med('klibb'), h = v.hundar[l], [sx, sy, sz] = FJALL.repplatser[2].stolpe;
+    stall(v, l, x, z, y + 0.05), stall(v, s, sx + 0.6, sz - 0.6, sy);
+    const hall: Styrning = { ...STILLA, formaga: 1, hallerFormaga: true };
+    let ryckt = false, klar = false;
+    for (let n = 0; n < 6 / INST.steg && !klar; n++) {
+      v.steg(l === 0 ? [STILLA, hall] : [hall, STILLA]);
+      for (const q of v.handelser.splice(0)) (ryckt ||= q.typ === 'fjall:ryck'), (klar ||= q.typ === 'fjall:landar');
+      const i = ryckt && bana.block.find((b) => !b.vrid && Math.abs(h.x - b.x) < b.b / 2 + 0.2 && Math.abs(h.z - b.z) < b.d / 2 + 0.2 && h.y < b.topp - 0.25 && h.y + hojd > b.topp - (b.h ?? 99));
+      if (i) fel.push(`från ${x},${y},${z}: i isen vid ${[h.x, h.y, h.z].map((q) => q.toFixed(1))} (${i.typ} topp ${i.topp})`);
+    }
+    if (!klar || Math.abs(h.y - sy) > 0.1) fel.push(`från ${x},${y},${z}: kom inte upp`);
+  }
+  expect(fel).toEqual([]);
+}, 30000);
 test('i blåsten kommer den lilla bara fram i lä, och den stora blir en snögubbe tills någon skäller', async () => {
   const N = INST.fjall.blast, { yta: [, , z0, z1], y } = FJALL.blast, fram: Styrning = { ...STILLA, z: -1 };
   /** Den lilla och den stora på var sin plats, och en funktion som spelar en stund och säger vad som hände. */
