@@ -9,7 +9,7 @@ import { kontorvy } from './kontorvy';
 import { skogsvyn } from './skogsvy';
 import type { Underlag } from './underlag';
 import type { Pensel, Varldsvy } from './varldsvy';
-import type { Resa, Vy } from './vy';
+import type { Resa, Scenbild, Vy } from './vy';
 
 /** Det som bilden ritas med: scenen, kameran, solen, ljuset från luften och hundarna. */
 export interface Bilden { scen: THREE.Scene; kam: THREE.PerspectiveCamera; sol: THREE.DirectionalLight; luft: THREE.HemisphereLight; hundar: readonly Hund[] }
@@ -21,8 +21,8 @@ export interface Kapitelvy {
   block?(vy: Varldsvy, q: Block, nr: number, pensel: Pensel): boolean;
   /** Sant när kapitlet själv ritar hysset. */
   hyss?(vy: Varldsvy, h: Hyss, nr: number): boolean;
-  /** Gör i ordning alla material redan när världen byggs, även till det som syns först senare. Annars stannar bilden till första gången något nytt dyker upp. */
-  forbered?: boolean;
+  /** Gör i ordning alla material redan när världen byggs, även till det som syns först senare. Annars stannar bilden till första gången något nytt dyker upp. En funktion svarar med fler scener som också ska göras i ordning, som slutet. */
+  forbered?: boolean | (() => Scenbild[]);
   /** Vad hunden går på, när kapitlet vet bättre än blocken. null: som vanligt. */
   underlag?(v: Varld, i: number): Underlag | null;
   /** Något hände i reglerna: ljud, moln och stötar. Gäller både kapitlets egna händelser och de vanliga. Sant när kapitlet har ett eget ljud i stället för det vanliga. */

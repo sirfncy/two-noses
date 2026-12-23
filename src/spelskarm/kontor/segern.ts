@@ -200,7 +200,7 @@ export class Segern {
   }
   private jubel() {
     ljud.fanfar();
-    spela('skratt', { styrka: 0.7, om: 0.25, nr: 1 });
+    spela('skratt', { styrka: 0.48, om: 0.25, nr: 1 });
     spela('glitter', { styrka: 0.3 });
     if (this.antal) ljud.skall(true, 0.5), ljud.skall(false, 0.75);
     const span = this.tal?.closest('.tal');
@@ -215,10 +215,10 @@ export class Segern {
     const { u } = this;
     this.en('faller', SEGER.faller - 0.1, u, () => tonen(1250, 330, SEGER.duns - SEGER.faller + 0.08, { typ: 'sine', styrka: 0.12 }));
     this.en('duns', SEGER.duns, u, () => {
-      ljud.duns(1, 'tra-duns');
-      spela('skal-duns', { styrka: 0.8, fart: 0.7 });
+      ljud.duns(0.62, 'tra-duns');
+      spela('skal-duns', { styrka: 0.52, fart: 0.7 });
       // Plåten ringer till, och alla flämtar.
-      [392, 587, 988].forEach((h, i) => tonen(h, h * 0.995, 0.9 - i * 0.2, { typ: 'sine', styrka: 0.13 - i * 0.03 }));
+      [392, 587, 988].forEach((h, i) => tonen(h, h * 0.995, 0.9 - i * 0.2, { typ: 'sine', styrka: 0.1 - i * 0.02 }));
       [520, 700, 880].forEach((h, i) => tonen(h, h * 1.5, 0.16, { typ: 'triangle', styrka: 0.07, om: 0.1 + i * 0.05 }));
     });
     this.en('ur', UR.hopp, u, () => (spela('studs', { styrka: 0.35, fart: 1.2 }), spela('papper', { styrka: 0.3 })));

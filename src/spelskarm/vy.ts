@@ -164,7 +164,23 @@ export class Vy {
       Object.assign(this.sol.shadow.camera, { left: -26, right: 26, top: 24, bottom: -24, near: 1, far: 80 });
     }
     this.sol.shadow.camera.updateProjectionMatrix();
-    if (KAPITELVYER[v.bana.miljo]?.forbered) this.r.compile(this.scen, this.kam);
+    const redo = KAPITELVYER[v.bana.miljo]?.forbered;
+    if (redo) this.r.compile(this.scen, this.kam);
+    if (typeof redo === 'function') redo().forEach((o) => this.provrita(o));
+  }
+
+  /** Ritar en scen en gång i förväg, i en enda bildpunkt, så att både materialen och formerna finns på grafikkortet när den börjar. */
+  private provrita(o: Scenbild) {
+    const { x, y } = this.r.getSize(new THREE.Vector2()), alla: THREE.Object3D[] = [];
+    o.scen.traverse((q) => { if (q.frustumCulled) (q.frustumCulled = false), alla.push(q); });
+    this.r.compile(o.scen, o.kam);
+    this.r.setScissorTest(true);
+    this.r.setScissor(0, 0, 1, 1);
+    this.r.setViewport(0, 0, 1, 1);
+    this.hallen(o);
+    this.r.setScissorTest(false);
+    this.r.setViewport(0, 0, x, y);
+    alla.forEach((q) => (q.frustumCulled = true));
   }
 
   private byggYta() {

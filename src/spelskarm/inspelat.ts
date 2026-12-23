@@ -39,7 +39,7 @@ export const KAPITLETS: Record<string, string[]> = {
   fabrik: ['band', 'press', 'hicka', 'rap', 'kex', 'skaka', 'anga', 'ding', 'kugg', 'vagor', 'mas', 'tass-sand', 'tass-sno', 'is-klirr'],
   fjall: ['tass-sno', 'slade', 'is-knak', 'is-klirr', 'snoras', 'rep-knak', 'bjallror', 'vingar', 'anga', 'skaka'],
   rymd: ['tass-sand', 'raket-start', 'raket', 'surr'],
-  kontor: ['hjul', 'flakt', 'skrivare', 'haft', 'tangenter', 'hissping', 'papper', 'persienn', 'bok', 'telefon', 'skratt', 'ding', 'surr', 'plums-liten', 'uggla', 'val', 'anga', 'bjallror', 'vingar'],
+  kontor: ['hjul', 'flakt', 'skrivare', 'haft', 'tangenter', 'hissping', 'papper', 'persienn', 'bok', 'telefon', 'skratt', 'ding', 'surr', 'plums-liten', 'uggla', 'val', 'anga', 'bjallror', 'vingar', 'vagor', 'mas', 'ekolod', 'skaka'],
 };
 /** Filerna till varje ljud, i ordning. */
 const namnen = new Map<string, string[]>();

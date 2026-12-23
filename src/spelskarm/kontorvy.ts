@@ -28,6 +28,7 @@ const [a, b] = [new THREE.Vector3(), new THREE.Vector3()];
 
 export const kontorvy: Kapitelvy = {
   egenLuft: true,
+  forbered: () => slutet!.scener(),
   bygg(vy, bana, pensel) {
     const s: Scen = { vy, pensel, k: kontoret(vy.v), liten: vy.v.med('skall') as 0 | 1, stor: vy.v.med('klibb') as 0 | 1 };
     rummet(vy, bana, pensel);
@@ -40,6 +41,8 @@ export const kontorvy: Kapitelvy = {
     delar.forEach((d) => d.handelse?.(vy, h));
     return !!vy.varld && spelaKontoret(vy.varld.v, h, liten);
   },
+  // I rummet bakom den sista dörren är golvet av trä.
+  underlag: () => (film.nu instanceof Slutet ? 'tra' : null),
   musik: musiken,
   kamera: kameran,
   slut: (vy) => slutet!.borja(vy),

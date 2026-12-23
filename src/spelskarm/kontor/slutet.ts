@@ -5,7 +5,7 @@ import type { Bilden } from '../kapitelvy';
 import { akning, blanda, klam, mjuk, type Nyckel, type P3 } from '../kameravag';
 import { dimma } from '../former';
 import type { Varldsvy } from '../varldsvy';
-import type { Framkomst, Resa, Utsikt, Vy } from '../vy';
+import type { Framkomst, Resa, Scenbild, Utsikt, Vy } from '../vy';
 import { dorrbild, HANGE } from './dorrvy';
 import { passerkort } from './entre';
 import { Langsvans } from '../svans';
@@ -18,6 +18,7 @@ import { HEMMA, IN, iVarlden, laget, STOR, TROSKEL } from './krympningen';
 import { resSig, sitt } from './pose';
 import { pahals } from './guldbandet';
 import { Segern } from './segern';
+import { bilfarden, HEMAT, RUMMET, rummetsLuft, SKALLEN, spelaMellan } from './slutljud';
 import { slutrummet, type Slutrummet } from './slutrum';
 
 /**
@@ -66,6 +67,8 @@ export class Slutet implements Resa, Framkomst, Filmen {
   private stor: 0 | 1 = 1;
   private bladet: P3[] = [];
   private forst = true;
+  /** Tiden i den förra bilden. */
+  private visad = 0;
   private guld = false;
   /** Den som har bett om mindre rörelse slipper bilfärden. */
   private stilla = false;
@@ -98,6 +101,8 @@ export class Slutet implements Resa, Framkomst, Filmen {
     return this;
   }
 
+  /** Hemresan och morgonen har egna scener. De görs i ordning redan när kapitlet byggs. */
+  scener(): Scenbild[] { return [this.hemresan, this.morgonen.o]; }
   get ankomst(): Framkomst | null { return this.del === 'rummet' || this.del === 'segern' ? this : null; }
   get scen() { return this.del === 'morgonen' ? this.morgonen.o.scen : this.hemresan.scen; }
   get kam() { return this.del === 'morgonen' ? this.morgonen.o.kam : this.hemresan.kam; }
@@ -105,6 +110,8 @@ export class Slutet implements Resa, Framkomst, Filmen {
   readonly skylt = false;
   readonly kor = true;
   get slut() { return this.over; }
+  /** På morgonen hörs trädgården utanför dörren. */
+  get plats() { return this.del === 'morgonen' ? 'tradgard' : undefined; }
   get musik() { return 0.25 + 0.75 * mjuk(this.t, IN.sprang[0], IN.famn[0]); }
   /** Med lugna rörelser börjar scenen i kramkalaset, och från segerskärmen går det direkt till nästa morgon. */
   get lugn() { return this.del !== 'rummet' || this.t >= MOTET.lugn - 1.5; }
@@ -148,12 +155,17 @@ export class Slutet implements Resa, Framkomst, Filmen {
   steg(dt: number, bredd = innerWidth, hojd = innerHeight) {
     this.u += dt;
     if (this.del === 'rummet' || this.del === 'segern') {
+      spelaMellan(RUMMET, this.t, this.t + dt);
+      rummetsLuft(this.t);
       if (this.del === 'segern') this.segern.steg(dt), (this.familjen.jubel = this.segern.klar < 0 ? Infinity : this.t - this.segern.klar);
       this.rummet(dt);
       if (this.del === 'rummet' && this.t >= HEM.slut) this.byt('segern');
       else if (this.del === 'segern' && this.segern.framme) this.byt('hemat');
     }
     if (this.del === 'hemat') {
+      spelaMellan(HEMAT, this.u - dt, this.u);
+      bilfarden(this.u);
+      SKALLEN.forEach((s, i) => this.u >= s && this.u - dt < s && this.hemresan.hundar[i].ror.skall());
       this.hemresan.rita(this.u, dt, bredd, hojd);
       if (this.u >= HEMFARD.in) this.byt('morgonen');
     } else if (this.del === 'morgonen') {
@@ -240,6 +252,8 @@ export class Slutet implements Resa, Framkomst, Filmen {
     if (inne || krymper) for (const q of vy.bitar) if (q.g !== d.blad) q.g.visible = false;
     d.blad.visible = !krymper || t < 5;
     this.ljuset(bild, t);
+    for (const [s, i] of [[MOTET.skall, this.liten], [HEM.ut + 0.05, this.stor], [HEM.tittar + 0.42, this.liten]]) if (t >= s && this.visad < s && t - this.visad < 0.4) bild.hundar[i].skaller();
+    this.visad = t;
     this.hundarna(bild, tid);
     const kada = this.fast(bild, this.stor);
     this.familjen.rita(t, { echo: this.fast(bild, this.liten), kada });

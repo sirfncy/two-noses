@@ -5,6 +5,7 @@ import { ljud } from '../ljud';
 import { Oppning } from '../oppning';
 import { P } from './form';
 import { Dis, MORGONLJUS } from './overgang';
+import { ENSAMLJUD, MORGONLJUD, spelaMellan } from './slutljud';
 
 /**
  * Spelets sista bild: nästa morgon i hallen från öppningen. Allt börjar precis som första gången. Familjen klappar varsin nos och går.
@@ -46,6 +47,7 @@ export class Morgonen {
   readonly dis = new Dis();
   private strimma: THREE.Mesh;
   private gjort = new Set<string>();
+  private readonly ensamljud = ENSAMLJUD(VILA);
   constructor(karaktarer: readonly [Karaktar, Karaktar]) {
     this.o = new Oppning(karaktarer);
     this.o.t = FRAN;
@@ -65,6 +67,8 @@ export class Morgonen {
   rita(u: number, dt: number, bredd: number, hojd: number) {
     const { o } = this, mal = Math.min(OVER, FRAN + u * FART), v = u - ENSAMMA;
     if (o.t < OVER - 1e-4) o.steg(max(0, mal - o.t), bredd, hojd);
+    spelaMellan(MORGONLJUD, u - dt, u);
+    spelaMellan(this.ensamljud, v - dt, v);
     if (v > 0) this.ensamma(v, dt, bredd, hojd);
     this.dis.rita(1 - mjuk(u, 0.05, 1.3), MORGONLJUS, bredd / hojd);
   }
