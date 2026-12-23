@@ -254,7 +254,7 @@ async function hoppaOverResan() {
 }
 function resansGang(r: Resa, dt: number, t: number, paus: boolean, tryck: boolean) {
   // Kameraåkningen in i kapitlet hoppas över för den som har bett datorn om mindre rörelse.
-  if (tryck && r.tryck?.()) tryck = false;
+  if (tryck && r.knapp?.()) tryck = false;
   if ((tryck && r.t > 3 && !r.skylt) || (r.ankomst && lugnt.matches && !r.skylt && !r.lugn)) return void hoppaOverResan();
   if (paus) ljud.motor(0, 0);
   else r.steg(dt, innerWidth, innerHeight);

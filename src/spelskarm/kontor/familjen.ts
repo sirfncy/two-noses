@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { boll, ihop, kantad, pa, piller, sak } from '../former';
-import { barn, husse, matte, type Person } from '../manniskor';
+import type { Person } from '../manniskor';
 import { klotfalt, mala, nat, ruta } from '../mjuk';
 import type { Klot } from '../../karaktarer/typ';
 import { blanda, mjuk, type P3 } from '../kameravag';
@@ -54,20 +54,20 @@ const HUSSE: Stallning = { ...RAK, x: 1.75, z: -10.1, vrid: 2.6, luta: 0.03, nic
 const HUSSE_GOR: A = [
   [4.15, 0.75, { vrid: -0.3, nick: 0.16, titt: -0.12, luta: 0 }], [4.3, 0.22, { mun: 0.95 }],
   [4.95, 0.75, { x: 1.62, z: -9.35, y: -0.6, h0: 0, k0: P / 2, h1: -1.8, k1: 1.8, fram: 0.14, vrid: -0.42 }],
-  [7.05, 0.46, { x: 1.86, z: -9.2, y: -0.91, vrid: -1.22, h0: -1.42, k0: 0.12, h1: -1.92, k1: 1.02, isar: 0.4, fram: -0.3, nick: 0.1, titt: 0 }, true],
-  [7.55, 0.6, { fram: 0.02, nick: 0.04, sned: 0.1, blund: 0.85, mun: 0.75 }], [9.6, 0.8, { mun: 0, fram: 0.1, nick: 0.22, blund: 1 }],
+  [6.55, 0.4, { fram: -0.24, nick: -0.3, titt: 0.2 }], [7.05, 0.46, { x: 1.86, z: -9.2, y: -0.91, vrid: -1.22, h0: -1.42, k0: 0.12, h1: -1.92, k1: 1.02, isar: 0.4, fram: -0.3, nick: 0.1, titt: 0 }, true],
+  [7.55, 0.6, { fram: 0.02, nick: 0.04, sned: 0.1, blund: 0.85, mun: 0.75 }], [9.6, 0.8, { mun: 0, fram: -0.02, nick: 0.12, blund: 1 }],
   // Kåda springer iväg och kommer tillbaka med kassen.
   [10.95, 0.55, { blund: 0, nick: 0, vrid: -0.86, fram: -0.06, titt: 0.55, sned: 0, mun: 0.3 }], [HEM.in + 0.3, 0.5, { titt: 0.2, mun: 0.75, fram: 0.06 }], [HEM.framme - 0.3, 0.4, { titt: -0.16, nick: 0.12 }],
   [HEM.tar + 0.25, 0.45, { fram: 0.2, nick: 0.26, titt: -0.08, mun: 0.25 }], [HEM.pahand, 0.45, { fram: 0.02, nick: 0.34, blund: 0.85, mun: 0, titt: 0 }],
   [HEM.kast.stovel[0] - 0.05, 0.3, { blund: 0, nick: 0.02, mun: 0.7, h1: -1.4, k1: 0.1, titt: -0.1 }], [HEM.stamp - 0.2, 0.18, { h1: -2.05, k1: 0.95 }], [HEM.stamp, 0.1, { h1: -1.88, k1: 1.0 }],
   [HEM.kast.mossa[0] + 0.1, 0.3, { nick: -0.24, titt: -0.12 }], [HEM.kast.mossa[1], 0.12, { nick: 0.2, mun: 0.2 }], [HEM.knuff, 0.25, { nick: -0.04, mun: 0.8 }], [HEM.fall, 0.3, { titt: -0.5, mun: 0.6 }],
-  [HEM.kast.halsduk[0] + 0.1, 0.3, { titt: -0.1, nick: -0.12 }], [HEM.kast.halsduk[1], 0.16, { sno: 0.22, mun: 0.9 }], [HEM.kast.halsduk[1] + 0.2, 0.4, { sno: 0, nick: 0.05 }, true], [HEM.kast.mugg[1], 0.3, { nick: 0.22, titt: -0.12, mun: 0.3 }], [HEM.tittar + 0.15, 0.4, { nick: 0, titt: -0.2, mun: 0.75, sned: 0.08 }],
+  [HEM.kast.halsduk[0] + 0.1, 0.3, { titt: -0.1, nick: -0.12 }], [HEM.kast.halsduk[1], 0.16, { sno: 0.14, mun: 0.9 }], [HEM.kast.halsduk[1] + 0.2, 0.4, { sno: 0, nick: 0.05 }, true], [HEM.kast.mugg[1], 0.3, { nick: 0.22, titt: -0.12, mun: 0.3 }], [HEM.tittar + 0.15, 0.4, { nick: 0, titt: -0.2, mun: 0.75, sned: 0.08 }],
 ];
 const MATTE: Stallning = { ...RAK, x: -1.85, z: -9.9, vrid: 0.55, sned: 0.36, nick: 0.14, luta: 0.1, fram: 0.08 };
 const MATTE_GOR: A = [
   [4.02, 0.4, { sned: 0, nick: 0.05, luta: 0, titt: -0.15, fram: 0 }], [4.12, 0.22, { mun: 0.9 }],
   [4.95, 0.7, { x: -1.6, z: -9.25, y: -0.75, h0: 1.45, h1: 1.45, kjol: 0.55, vidd: 1.25, fram: 0.12, vrid: 0.4, titt: 0 }],
-  [6.95, 0.4, { x: -1.72, vrid: 1.05, fram: -0.12, nick: 0.02 }, true], [7.5, 0.5, { sned: -0.16, blund: 0.9, fram: 0.02, mun: 0.6 }], [9.5, 0.8, { mun: 0, blund: 1, nick: 0.2 }],
+  [6.45, 0.4, { fram: -0.16, nick: -0.28, titt: -0.2 }], [6.95, 0.4, { x: -1.72, vrid: 1.05, fram: -0.12, nick: 0.02, titt: 0 }, true], [7.5, 0.5, { sned: -0.16, blund: 0.9, fram: 0.02, mun: 0.6 }], [9.5, 0.8, { mun: 0, blund: 1, nick: 0.2 }],
   [11.05, 0.5, { blund: 0, nick: 0.02, sned: 0, fram: 0, x: -1.95, vrid: 0.6, titt: -0.2, mun: 0.2 }], [HEM.in + 0.3, 0.5, { mun: 0.8, titt: 0 }], [HEM.framme - 0.2, 0.4, { nick: 0.16 }], [HEM.tar + 0.4, 0.5, { titt: 0.85, sned: 0.16, mun: 0, nick: 0 }],
   [HEM.i - 0.1, 0.35, { titt: 0.05, sned: 0, nick: 0.16, mun: 0.75 }], [HEM.kast.stovel[0] + 0.2, 0.35, { titt: 0.75, nick: 0 }], [HEM.kast.paraply[0] + 0.05, 0.28, { titt: 0.05, nick: -0.2, mun: 0.6 }], [HEM.fall, 0.2, { mun: 1, nick: -0.1 }], [HEM.torr - 0.22, 0.16, { blund: 1, mun: 0.3, nick: 0.12 }],
   [HEM.torr + 0.32, 0.35, { blund: 0, mun: 0.9, titt: 0.5, nick: -0.05 }], [HEM.tittar + 0.15, 0.4, { titt: 0.02, nick: 0.12, sned: -0.1 }],
@@ -75,8 +75,8 @@ const MATTE_GOR: A = [
 const BARNET: Stallning = { ...RAK, x: -0.12, z: -8.95, y: -0.4, h0: -1.5, h1: -1.5, isar: 0.3, kjol: 0.55, vidd: 1.22, fram: 0.42, nick: 0.42, titt: 0.12, mun: 0.3 };
 const BARNET_GOR: A = [
   [3.86, 0.24, { nick: -0.42, titt: 0, fram: 0.12 }], [3.95, 0.2, { mun: 1 }],
-  [4.4, 0.42, { y: 0, h0: 0, h1: 0, isar: 0, kjol: 1, vidd: 1, fram: 0, nick: -0.12 }, true], [6.5, 0.6, { x: 0.62, z: -9.62, vrid: -0.1 }],
-  [7.3, 0.45, { fram: 0.5, nick: -0.3, sned: 0.3, blund: 0.95, z: -9.5 }], [9.7, 0.6, { mun: 0.45 }], [11, 0.5, { blund: 0, fram: 0.05, sned: 0, nick: 0, mun: 0.7, x: 0.06, z: -9.75 }],
+  [4.4, 0.42, { y: 0, h0: 0, h1: 0, isar: 0, kjol: 1, vidd: 1, fram: 0, nick: -0.12 }, true], [6.5, 0.6, { x: 0.38, z: -9.85, vrid: 0.35 }],
+  [7.3, 0.45, { fram: 0.42, nick: -0.26, sned: 0.24, blund: 0.95, z: -9.72 }], [9.7, 0.6, { mun: 0.45 }], [11, 0.5, { blund: 0, fram: 0.05, sned: 0, nick: 0, mun: 0.7, x: 0.06, z: -9.85, vrid: -0.1 }], [HEM.pahand - 0.2, 0.35, { x: -0.35, z: -10.5 }], [HEM.pahand + 1.15, 0.5, { x: 0.06, z: -9.85 }],
   [HEM.in + 0.35, 0.4, { mun: 1, titt: 0.25 }], [HEM.framme - 0.2, 0.4, { titt: -0.4, nick: 0.2 }], [HEM.tar + 0.4, 0.4, { titt: 0.8, nick: 0, mun: 0.5 }], [HEM.i - 0.1, 0.3, { titt: -0.45, nick: 0.15, mun: 1 }], [HEM.kast.stovel[0] + 0.3, 0.35, { titt: 0.75, nick: 0.1 }],
   [HEM.kast.paraply[0] + 0.15, 0.3, { titt: -0.75, nick: -0.1 }], [HEM.kast.halsduk[0] + 0.15, 0.3, { titt: 0.7, nick: 0 }], [HEM.tittar + 0.1, 0.25, { titt: -0.4, nick: 0.12, mun: 1 }],
 ];
@@ -124,8 +124,7 @@ export class Familjen {
   private droppar: THREE.Object3D[];
 
   /** `mer` är sådant som ska ritas ihop med familjen, som sakerna ur kassen. */
-  constructor(mer: THREE.Object3D[] = []) {
-    const h = husse(), m = matte(), b = barn();
+  constructor(mer: THREE.Object3D[], [h, m, b]: readonly [Person, Person, Person]) {
     // Husse: kepsen är borta, och sockan syns på den fot som saknar stövel.
     h.huvud.children.at(-1)!.removeFromParent();
     this.h = { lugg: lugg(), strumpa: strumpan() };
@@ -143,8 +142,10 @@ export class Familjen {
     // Benen och kjolen syns inte när de sitter i bilen.
     for (const o of [...h.ben, ...m.ben, m.kjol, ...b.ben, b.kjol, this.h.lugg, this.m.blott, this.krita, ...this.droppar]) if (o) o.userData.goms = true;
     this.rigg.updateMatrixWorld(true);
-    // Det som är smått och har många trianglar blir enklare: blommorna på kjolen, håret och tyget.
-    this.skinn = iEtt([this.rigg, ...mer], 0.03, (m, n) => (m.userData.hel ? 0 : n > 30000 ? 0.047 : n > 9000 ? 0.042 : n > 4000 ? 0.03 : n > 1800 ? 0.025 : 0) / m.getWorldScale(new V()).x);
+    // Det som är smått och har många trianglar blir enklare: blommorna på kjolen, håret och tyget. Husses skjorta och ansiktena syns stort och får behålla mer.
+    const [skjorta] = h.over.children.flatMap((q) => [q, ...q.children]).filter((q) => q instanceof THREE.Mesh);
+    skjorta.userData.fin = true;
+    this.skinn = iEtt([this.rigg, ...mer], 0.03, (m, n) => (m.userData.hel ? 0 : m.userData.fin ? 0.022 : n > 30000 ? 0.047 : n > 9000 ? 0.038 : n > 4000 ? 0.024 : n > 1800 ? 0.024 : 0) / m.getWorldScale(new V()).x);
   }
   get personer(): Person[] { return [this.husse.p, this.matte.p, this.barnet.p]; }
 
@@ -158,9 +159,11 @@ export class Familjen {
     if (jubel) (husse.p.g.position.y += jubel * 0.1 * abs(sin(t * 7))), (matte.p.g.position.y += jubel * 0.1 * abs(sin(t * 7 + 1)));
     const upp = (x: number, y: number, z: number): Handsteg[] => [[this.jubel, 0.28, vila(x, y + viftar, z)], [this.jubel + 2.6, 0.5, vila(x * 0.8, 0.1, 0.5)]];
     // ---------- Husses händer ----------
-    husse.nar(0, [[0, 0, vila(-0.56, 0.02, 0.12)], [4.3, 0.4, vila(-0.72, 0.5, 0.3)], [5, 0.6, vila(-0.95, 0.75, 0.62)], [7, 0.22, { rum: () => f.kada([0.36, 0.95, -0.05]) }], [10.95, 0.5, vila(-0.5, 0.12, 0.5)],
-      [HEM.knuff - 0.22, 0.26, vila(-0.3, 1.98 + 0.16 * mjuk(t, HEM.knuff, HEM.knuff + 0.25), 0.42)], [HEM.knuff + 0.45, 0.4, vila(-0.5, 0.12, 0.5)], ...upp(-0.95, 1.95, 0.35)] as Handsteg[], t, vagn);
-    husse.nar(1, [[0, 0, vila(0.1, 1.67, 0.5)], [4.25, 0.35, vila(0.74, 0.55, 0.3)], [5, 0.6, vila(0.95, 0.75, 0.62)], [7, 0.22, { rum: () => f.kada([-0.34, 0.8, -0.25]) }], [10.95, 0.5, vila(0.62, -0.02, 0.45)],
+    // Ena handen ligger på Kådas rygg när hon sitter bredvid.
+    const runt = { rum: () => f.kada([0.43, 0.72, -0.3]) };
+    husse.nar(0, [[0, 0, vila(-0.56, 0.02, 0.12)], [4.3, 0.4, vila(-0.72, 0.5, 0.3)], [5, 0.6, vila(-0.95, 0.75, 0.62)], [7, 0.22, { rum: () => f.kada([0.38, 0.8, -0.3]) }], [10.95, 0.5, vila(-0.5, 0.12, 0.5)], [HEM.pahand - 0.2, 0.3, vila(-0.75, 1.3, 0.15)], [HEM.pahand + 1, 0.45, runt],
+      [HEM.knuff - 0.22, 0.26, vila(-0.3, 1.98 + 0.16 * mjuk(t, HEM.knuff, HEM.knuff + 0.25), 0.42)], [HEM.knuff + 0.45, 0.4, runt], [S0 + 0.95, 0.35, vila(-0.5, 0.12, 0.5)], ...upp(-0.95, 1.95, 0.35)] as Handsteg[], t, vagn);
+    husse.nar(1, [[0, 0, vila(0.1, 1.67, 0.5)], [4.25, 0.35, vila(0.74, 0.55, 0.3)], [5, 0.6, vila(0.95, 0.75, 0.62)], [7, 0.22, { rum: () => f.kada([-0.45, 0.8, -0.25]) }], [10.95, 0.5, vila(0.62, -0.02, 0.45)],
       [HEM.tar + 0.3, 0.45, { rum: () => f.kada([0.0, 0.8, 1.02]) }], [HEM.pahand - 0.05, 0.4, vila(0.1, 0.72, 0.52)], [HEM.kast.stovel[0] - 0.1, 0.35, vila(0.36, 0.4, 0.5)], [HEM.kast.mugg[0] - 0.05, 0.35, vila(0.3, 0.95, 0.72)], [HEM.kast.mugg[1] + 0.05, 0.35, vila(0.2, 0.78, 0.6)]] as Handsteg[], t, vagn);
     // ---------- Mattes: hon vrider ur håret ----------
     const vrid = sin(t * 5) * 0.05;

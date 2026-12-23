@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Hund } from '../hund';
-import { klam, mjuk, type P3 } from '../kameravag';
+import { blanda, klam, mjuk, type P3 } from '../kameravag';
 import type { Grepp } from '../svans';
 import { stallning, type Andring } from './dockor';
 import type { Familjen } from './familjen';
@@ -25,24 +25,28 @@ export interface Hundlage { x: number; y: number; z: number; v: number; res: num
 const HAL: Hundlage = { x: 0, y: 0, z: 0, v: 0, res: 0, sitt: 0, dyk: 0, nick: 0, titt: 0 };
 type A = readonly Andring<Hundlage>[];
 /** Vägen Kåda drar kassen: in förbi kameran, i en båge och fram till familjen. */
-const SLAPVAG = new THREE.CatmullRomCurve3([[3.4, -2.6], [2.3, -4.6], [0.9, -6.5], [-0.65, -7.55], [-1.1, -8.55]].map(([x, z]) => new V(x, 0, z)), false, 'centripetal'), SLAP = 1.42;
-const L = SLAPVAG.getLength(), VRID = (s: number) => { const d = SLAPVAG.getTangentAt(klam(s / L)); return Math.atan2(d.x, d.z) + P / 2; };
+const SLAPVAG = new THREE.CatmullRomCurve3([[3.4, -2.6], [2.3, -4.6], [0.9, -6.5], [-0.65, -7.55], [-1.1, -8.55]].map(([x, z]) => new V(x, 0, z)), false, 'centripetal'), SLAP = 1.62;
+const L = SLAPVAG.getLength();
+/** Kassen vänder bredsidan mot den som drar, som när man håller i handtagen. När hon har släppt svänger den rätt. */
+const VRID = (s: number) => { const a = SLAPVAG.getPointAt(klam(s / L)), b = SLAPVAG.getPointAt(klam((s + SLAP) / L)); return Math.atan2(b.x - a.x, b.z - a.z) + P / 2; }, STAR = -0.1;
 /** Åt vilket håll kassens långsida pekar när den står stilla. Där får en liten hund plats på längden. */
-const LANGS = P / 2 - (VRID(L - SLAP) + 0.5);
+const LANGS = P / 2 - STAR;
 /** Var kassen står när den är framme. */
 export const KASSEN: P3 = (() => { const p = SLAPVAG.getPointAt((L - SLAP) / L); return [p.x, 0, p.z]; })();
 const slapet = (t: number) => { const f = mjuk(t, HEM.in, HEM.framme) * 0.55 + klam((t - HEM.in) / (HEM.framme - HEM.in)) * 0.45; return SLAP + (L - SLAP) * f; };
-const KADA: Hundlage = { ...HAL, x: 1.42, z: -8.98, v: P / 2 - 0.1, res: 0.8 };
+/** När Kåda skuttar över husses ben. */
+const SKUTT = [HEM.pahand + 0.05, HEM.pahand + 0.5] as const;
+const KADA: Hundlage = { ...HAL, x: 1.42, z: -8.87, v: P / 2 - 0.1, res: 0.95 };
 const KADA_GOR: A = [
   [10.95, 0.35, { res: 0, x: 1.05, z: -8.75 }], [HEM.ut + 0.1, 0.35, { v: 0.35 }], [HEM.ut + 0.2, 0.95, { x: 2.5, z: -3 }],
-  // Från det att hon är framme med kassen: hon vänder om, tar handsken och går till husse.
-  [HEM.framme + 0.02, 0.4, { x: 0.1, z: -8.05, v: 5.55 }], [HEM.tar - 0.2, 0.2, { nick: 0.35 }], [HEM.tar + 0.02, 0.2, { nick: -0.1 }], [HEM.tar + 0.08, 0.55, { v: 8.62, x: 0.32, z: -7.85 }], [HEM.ger - 0.25, 0.25, { nick: 0.12 }], [HEM.ger + 0.12, 0.3, { nick: -0.2 }],
-  // Sedan sätter hon sig bredvid husse, med nosen mot kassen.
-  [HEM.pahand + 0.05, 0.75, { x: 0.98, z: -9.55, v: 5.9 }], [HEM.pahand + 0.75, 0.3, { sitt: 1 }],
+  // Från det att hon är framme med kassen: hon vänder om (se `hundens`), tar handsken och går till husse.
+  [HEM.framme, 1e-3, { x: 0.35, z: -8.15, v: 5.71 }], [HEM.tar - 0.2, 0.2, { nick: 0.35 }], [HEM.tar + 0.02, 0.2, { nick: -0.1 }], [HEM.tar + 0.08, 0.55, { v: 8.05, x: 0.15, z: -8.65 }], [HEM.ger - 0.25, 0.25, { nick: 0.12 }], [HEM.ger + 0.12, 0.3, { nick: -0.2 }],
+  // Sedan skuttar hon över husses ben, vänder sig om och sätter sig bredvid honom med nosen mot kassen.
+  [SKUTT[0], SKUTT[1] - SKUTT[0], { x: 0.86, z: -9.95, v: 8.9 }], [SKUTT[1] - 0.06, 0.5, { v: 5.95 + 2 * P }], [SKUTT[1] + 0.36, 0.3, { sitt: 1 }],
 ];
 const ECHO: Hundlage = { ...HAL, x: -1.46, y: 0.36, z: -9.08, v: P + 1.05, res: 0.98 };
 const ECHO_GOR: A = [
-  [11.2, 0.4, { res: 0, y: 0, x: -1.0, z: -8.35, v: 6.75 }], [11.7, 0.4, { sitt: 1 }], [HEM.framme - 0.35, 0.3, { sitt: 0, x: -1.62, z: -8.1, v: 7.6 }],
+  [11.2, 0.4, { res: 0, y: 0, x: -1.0, z: -8.35, v: 6.75 }], [11.7, 0.4, { sitt: 1 }], [12.8, 0.4, { sitt: 0, x: -1.95, z: -7.6, v: 7.1 }], [HEM.framme + 0.3, 0.3, { v: 7.65 }],
   [HEM.dyk, HEM.i - HEM.dyk, { x: KASSEN[0], z: KASSEN[2], v: 2 * P + LANGS, dyk: 1 }], [HEM.tittar - 0.04, 0.2, { v: 2 * P + 0.12 }],
 ];
 /** Var hunden är och hur den står. `gang` är farten den springer i, för benen. */
@@ -53,13 +57,14 @@ export function hundens(t: number, stor: boolean): Hundlage & { gang: number } {
     if (stor && q >= HEM.framme) {
       // Därifrån hon stannade med kassen.
       const p = SLAPVAG.getPointAt(1), d = SLAPVAG.getTangentAt(1), v0 = Math.atan2(d.x, d.z) + 2 * P, f = mjuk(q, HEM.framme + 0.02, HEM.framme + 0.42);
-      if (f < 1) return { ...s, x: p.x + (s.x - p.x) * f, z: p.z + (s.z - p.z) * f, v: v0 + (s.v - v0) * f };
+      if (f < 1) return { ...s, x: p.x + (s.x - p.x) * f, z: p.z + (s.z - p.z) * f - 0.3 * sin(f * P), v: v0 + (s.v - v0) * f };
     }
     return s;
   };
   const a = vid(t), b = vid(t + 0.03);
   let y = a.y;
-  if (!stor) {
+  if (stor) { const f = klam((t - SKUTT[0]) / (SKUTT[1] - SKUTT[0])); y += 4 * 0.75 * f * (1 - f); }
+  else {
     // Skutten ner ur famnen och ner i kassen.
     const ner = klam((t - 11.2) / 0.4), dyk = klam((t - HEM.dyk) / (HEM.i - HEM.dyk));
     y += 0.9 * ner * (1 - ner) + 4 * 1.15 * dyk * (1 - dyk);
@@ -69,6 +74,8 @@ export function hundens(t: number, stor: boolean): Hundlage & { gang: number } {
 /** Hunden med huvudet nere i kassen: rumpan upp, bakbenen sparkar och svansen viftar. Till sist kommer han upp igen på rätt håll. */
 export function iKassen(h: Pick<Hund, 'f'>, t: number, dyk: number, skala: number) {
   const { f } = h, upp = mjuk(t, HEM.tittar, HEM.tittar + 0.22), ner = dyk * (1 - upp), gung = sin(t * 13) * 0.05;
+  // Öronen ligger ihopvikta så länge huvudet är där nere, annars går de genom tyget.
+  for (const { m } of f.oron) m.scale.setScalar(1 - 0.8 * ner);
   if (dyk <= 0.001) return;
   const v = f.g.rotation.y, langs = (0.35 * upp - 0.45 * ner) * skala;
   f.g.position.x += sin(v) * langs;
@@ -82,8 +89,9 @@ export function iKassen(h: Pick<Hund, 'f'>, t: number, dyk: number, skala: numbe
     return;
   }
   f.g.rotation.x = (1.45 + gung) * ner;
-  f.g.position.y += 0.98 * ner * skala;
-  for (const { m, fram, sida } of f.ben) m.rotation.x = fram > 0 ? 1.1 * ner : (0.5 + 0.55 * sin(t * 15 + sida * 1.6)) * ner;
+  f.g.position.y += 1.05 * ner * skala;
+  // Bakbenen sparkar uppåt, så att tassarna går fria från kanten.
+  for (const { m, fram, sida } of f.ben) m.rotation.x = fram > 0 ? 1.1 * ner : (1.05 + 0.5 * sin(t * 15 + sida * 1.6)) * ner;
   f.svans.rotation.y += sin(t * 20) * 0.7 * ner;
 }
 
@@ -119,8 +127,10 @@ export class Hemlamning {
     const s = slapet(min(t, HEM.framme)) - SLAP, p = SLAPVAG.getPointAt(klam(s / L)), fart = (slapet(t + 0.02) - slapet(t)) / 0.02;
     const landar = Object.values(HEM.kast).reduce((q, [a]) => q + stuka(t - a, 0.14), 0) + stuka(t - HEM.i, 0.24) + stuka(t - HEM.tittar, -0.12) + stuka(t - HEM.framme, 0.08), krafs = t > HEM.i && t < HEM.tittar ? sin(t * 17) * 0.035 : 0;
     kasse.position.set(p.x, abs(sin(s * 5)) * 0.03 * min(1, fart), p.z);
-    kasse.rotation.set(0, VRID(s) + 0.5 * mjuk(t, HEM.framme - 0.5, HEM.framme + 0.15), krafs + 0.06 * sin(s * 4) * min(1, fart * 0.5));
-    kasse.scale.set(1 + landar * 0.4, 1 - landar, 1 + landar * 0.4);
+    kasse.rotation.set(0, blanda(VRID(s), STAR, mjuk(t, HEM.framme + 0.12, HEM.framme + 0.6)), krafs + 0.06 * sin(s * 4) * min(1, fart * 0.5));
+    // Tyget buktar ut runt Echo när han är i.
+    const mage = mjuk(t, HEM.i - 0.16, HEM.i + 0.02);
+    kasse.scale.set(1 + landar * 0.4 + 0.05 * mage, 1 - landar, 1 + landar * 0.4 + 0.26 * mage);
     kasse.updateMatrix();
     rum.updateWorldMatrix(true, false);
     const hem = new M4().copy(rum.matrixWorld).invert(), till = (o: THREE.Object3D, m: THREE.Matrix4) => { o.updateWorldMatrix(true, false); return new M4().multiplyMatrices(hem, o.matrixWorld).multiply(m); };

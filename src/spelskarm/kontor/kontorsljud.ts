@@ -10,10 +10,10 @@ import { brus, ljud, tonen } from '../ljud';
 import type { Varldsvy } from '../varldsvy';
 
 /** Ljuden på kontoret: det som låter när något händer, och det som går runt så länge något rör sig. */
-const sinus = (fran: number, till: number, langd: number, styrka = 0.2, om = 0) => tonen(fran, till, langd, { typ: 'sine', styrka, om });
+export const sinus = (fran: number, till: number, langd: number, styrka = 0.2, om = 0) => tonen(fran, till, langd, { typ: 'sine', styrka, om });
 /** Kontorets egen ton, som när man knackar på en penna mot en kopp: rund och kort. */
-const knack = (hz: number, om = 0, styrka = 0.18) => (sinus(hz, hz * 0.997, 0.36, styrka, om), sinus(hz * 3.93, hz * 3.9, 0.06, styrka * 0.32, om));
-const ackord = (toner: number[], om = 0, mellan = 0.085, styrka = 0.15) => toner.forEach((q, i) => knack(q, om + i * mellan, styrka));
+export const knack = (hz: number, om = 0, styrka = 0.18) => (sinus(hz, hz * 0.997, 0.36, styrka, om), sinus(hz * 3.93, hz * 3.9, 0.06, styrka * 0.32, om));
+export const ackord = (toner: number[], om = 0, mellan = 0.085, styrka = 0.15) => toner.forEach((q, i) => knack(q, om + i * mellan, styrka));
 /** Ett steg i en skala där allt låter bra ihop. */
 const skala = (n: number, bas = 523) => bas * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19][Math.max(0, n) % 9] / 12);
 const nekad = () => (tonen(247, 233, 0.12, { typ: 'square', styrka: 0.04 }), tonen(208, 196, 0.18, { typ: 'square', styrka: 0.04, om: 0.13 }));

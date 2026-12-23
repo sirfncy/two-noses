@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { DORR } from '../../regler/kontor/dorren';
-import { boll, brada, cyl, farga, hud, ihop, kontur, konturform, malat, malatMaterial, pa, piller, ring, ror, sak, slump, svarv, utanSkugga } from '../former';
+import { boll, brada, cyl, farga, hud, ihop, kontur, konturform, malat, malatMaterial, pa, piller, ring, ror, sak, slapp, slump, svarv, utanSkugga } from '../former';
 import { klam, mjuk, type P3 } from '../kameravag';
 import type { Varldsvy } from '../varldsvy';
 import { kloss, K, P, type G } from './form';
@@ -234,7 +234,8 @@ export class Staden {
   }
   stang() {
     this.g.removeFromParent();
+    slapp(this.g);
+    // Kullarna delar form med dem som är kvar.
     this.kullar.forEach((q) => q.removeFromParent());
-    this.g.traverse((m) => { if (m instanceof THREE.Mesh) m.geometry.dispose(); });
   }
 }

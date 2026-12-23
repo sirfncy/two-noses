@@ -5,7 +5,7 @@ import { RINGKLOCKA } from '../../regler/kontor/hyss';
 import { KNAPP, KORT, LASARE, SPARR } from '../../regler/kontor/kortet';
 import { DOCKA, GLASDORR, SAL, STOLAR, STOLPE } from '../../regler/kontor/stolar';
 import { DISK, MOBLER, SOFFA } from '../../varldar/kontoret';
-import { benform, boll, brada, cyl, farga, glsl, ihop, lada, malat, pa, piller, ring, ror, sak, slump, storblad, svarv } from '../former';
+import { benform, boll, brada, cyl, farga, glsl, ihop, lada, malat, malatMaterial, pa, piller, ring, ror, sak, slump, storblad, svarv } from '../former';
 import { manga } from '../gardsdjur';
 import { pilform } from '../pilar';
 import { VEMFARG } from '../ringar';
@@ -15,6 +15,7 @@ import { blanda, darr, fjader, klam, knappover, lagg, mjuk, mot, nara, Tassplats
 import { kloss, bok, GLAS, glasram, K, knappform, P, pappersboll, prickband, rakband, skiva, stall, tejprulle, vaxt, type G, type V3 } from './form';
 import { HALV } from './rum';
 import { snittsak } from './snitt';
+import { packadKasse } from './vaskan';
 
 const { sin, cos } = Math, SK = VEMFARG.skall, KL = VEMFARG.klibb;
 
@@ -69,6 +70,13 @@ function gatan({ vy, pensel }: Scen): Del {
   b.g.rotation.y = -0.1;
   vy.rot.add(b.g);
   vy.bitar.push({ g: b.g, z: bil.z, d: 6 });
+  // Kassen står kvar vid trottoarkanten där bron satte ner dem. Medan scenen pågår är det scenens egen kasse som syns.
+  const kasse = packadKasse(), hylla = new THREE.Group();
+  kasse.position.set(0.18, 0.02, 11.42);
+  kasse.rotation.y = -3.07;
+  hylla.add(kasse);
+  vy.rot.add(hylla);
+  vy.bitar.push({ g: hylla, z: 11.4, d: 2 });
   // Rutan där bilen står.
   pensel.smatt(bil.z, ...[-1, 1].map((s) => pa(brada(0.2, 0.012, 5.2, '#fffaf0'), bil.x + s * 4, 0.012, bil.z)), pa(brada(8.2, 0.012, 0.2, '#fffaf0'), bil.x, 0.012, bil.z - 2.6));
   for (const [i, q] of [trad, tradV].entries()) {
@@ -89,6 +97,7 @@ function gatan({ vy, pensel }: Scen): Del {
   fagel.forEach((q, i) => ((q.mx = 6.5 + i * 0.85 + (i > 2 ? 2.6 : 0)), (q.mz = DORR.z + 1.25), (q.my = 4.98)));
   let skramd = false;
   return { rita(_b, t, dt) {
+    kasse.visible = !(film.nu && 'kassen' in film.nu);
     if (!g.visible) return;
     skramd ||= vy.v.hundar.some((h) => Math.hypot(h.x - 7.6, h.z + 7.4) < 4.2);
     fagel.forEach((q, i) => {
@@ -208,7 +217,10 @@ function receptionen({ vy, pensel, k }: Scen): Del {
 export function kortform(): THREE.Group {
   const prickar: V3[] = [];
   for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) prickar.push([-0.36 + i * 0.24 + (r % 2 ? 0.12 : 0), 0.2 - r * 0.2, 0.035]);
-  return sak(ihop([pa(lada(1, 0.66, 0.06, '#ff8a3c', 0.1), 0, 0, 0), ...prickar.filter(([x]) => x < 0.45).flatMap(([x, y, z]) => [1, -1].map((s) => pa(cyl(0.062, 0.062, 0.012, '#fffaf0', 14), x, y, s * z, [P / 2, 0, 0]))), pa(lada(0.24, 0.1, 0.08, K.metall, 0.03), 0, 0.37, 0)]), 0.035);
+  // Under soffan är det mörkt, så kortet lyser lite av sig självt.
+  const farg = malatMaterial('kortet');
+  farg.emissive.set('#b45014');
+  return sak(ihop([pa(lada(1, 0.66, 0.06, '#ff8a3c', 0.1), 0, 0, 0), ...prickar.filter(([x]) => x < 0.45).flatMap(([x, y, z]) => [1, -1].map((s) => pa(cyl(0.062, 0.062, 0.012, '#fffaf0', 14), x, y, s * z, [P / 2, 0, 0]))), pa(lada(0.24, 0.1, 0.08, K.metall, 0.03), 0, 0.37, 0)]), 0.035, farg);
 }
 
 /** Kortet och bandet det hänger i, så att matte kan få tillbaka det i slutet. */

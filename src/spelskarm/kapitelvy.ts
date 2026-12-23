@@ -10,7 +10,7 @@ import { kontorvy } from './kontorvy';
 import { skogsvyn } from './skogsvy';
 import type { Underlag } from './underlag';
 import type { Pensel, Varldsvy } from './varldsvy';
-import type { Resa, Vy } from './vy';
+import type { Resa, Scenbild, Vy } from './vy';
 
 /** Det som bilden ritas med: scenen, kameran, solen, ljuset från luften och hundarna. */
 export interface Bilden { scen: THREE.Scene; kam: THREE.PerspectiveCamera; sol: THREE.DirectionalLight; luft: THREE.HemisphereLight; hundar: readonly Hund[] }
@@ -22,6 +22,8 @@ export interface Kapitelvy {
   block?(vy: Varldsvy, q: Block, nr: number, pensel: Pensel): boolean;
   /** Sant när kapitlet själv ritar hysset. */
   hyss?(vy: Varldsvy, h: Hyss, nr: number): boolean;
+  /** Fler scener som hör till kapitlet, som slutet. De görs i ordning redan när kapitlet byggs, så att bilden inte stannar till när de börjar. */
+  forbered?(): Scenbild[];
   /** Vad hunden går på, när kapitlet vet bättre än blocken. null: som vanligt. */
   underlag?(v: Varld, i: number): Underlag | null;
   /** Något hände i reglerna: ljud, moln och stötar. Gäller både kapitlets egna händelser och de vanliga. Sant när kapitlet har ett eget ljud i stället för det vanliga. */
@@ -36,6 +38,8 @@ export interface Kapitelvy {
   slutEfter?: number;
   /** Vart bilden tittar och hur långt bort, när kapitlet vill något annat än att följa hundarna. Det som saknas blir som vanligt. */
   kamera?(v: Varld): { x?: number; y?: number; z?: number; bort?: number; titt?: number; /** Hur högt över hundarna kameran står, räknat i avståndet till dem. 0,68 är som vanligt. */ hojd?: number; /** Hur många meter längre bort det syns, i en lång korridor till exempel. */ mer?: number } | null;
+  /** Hur många meter längre bort det syns just nu, i en lång korridor till exempel. */
+  sikt?(v: Varld): number;
   /** Hur stark musiken är just nu, från 0 till 1. */
   musik?(v: Varld): number;
   /** Varje bild, när hundarna och kameran står på sin plats. Här kan kapitlet ge hundarna något på sig och ändra ljuset och diset. */

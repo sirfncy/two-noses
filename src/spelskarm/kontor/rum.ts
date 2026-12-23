@@ -5,7 +5,7 @@ import { HISS } from '../../regler/kontor/hissen';
 import { GLASDORR } from '../../regler/kontor/stolar';
 import { SISTA, YLPLATS } from '../../regler/kontor/trappan';
 import type { Bana } from '../../regler/bana';
-import { BRUS, brada, farga, glsl, ihop, lada, malatMaterial, markkontur, pa, tiden } from '../former';
+import { BRUS, brada, farga, glsl, lada, malatMaterial, markkontur, pa, tiden } from '../former';
 import type { Pensel, Varldsvy } from '../varldsvy';
 import { kloss, K, P } from './form';
 import { STADSMARK } from './gatan';
@@ -17,8 +17,6 @@ export const dagen = { kvall: { value: 0 }, sol: { value: 1 } };
 /** Var fönstren sitter på den vänstra väggen: från, till och hur bred varje båge är. */
 const BAGE = 8;
 export const FONSTER: [fran: number, till: number][] = [[-14.5, -78.5], [-86.5, -118.5], [-140.5, -188.5], [-191.5, -231.5]];
-/** Skrivbordet som de går under är så stort att det är mörkt där. */
-export const MORKT = { z0: -121.6, z1: -139.4 } as const;
 
 const flisor = (skala: number, storlek: number, fro: number) => `{vec2 q=p*${skala.toFixed(2)},c=floor(q),d=fract(q)-.5;float n=h3(vec3(c,${fro}.)),a=n*6.283;d-=(vec2(h3(vec3(c,${fro + 1}.)),h3(vec3(c,${fro + 2}.)))-.5)*.5;d=mat2(cos(a),-sin(a),sin(a),cos(a))*d;d.x*=1.+.9*n;
 float r=${storlek.toFixed(2)}*(.5+h3(vec3(c,${fro + 3}.))),m=1.-smoothstep(r-.035,r,length(d)+.016*sin(atan(d.y,d.x)*3.+n*9.)+.02*sin(atan(d.y,d.x)*2.+n*5.));
@@ -156,5 +154,3 @@ export function rummet(vy: Varldsvy, b: Bana, pensel: Pensel) {
     vy.bitar.push({ g, z: (z0 + z1) / 2, d: z0 - z1 });
   }
 }
-void farga;
-void ihop;

@@ -110,9 +110,25 @@ const MOTIV: Record<Teckning, (c: C) => void> = {
   hav(c) {
     fyll(c, mangh([0, 60], [R, 40], [R, R], [0, R]), '#5cb8dc', [0, 30, R, R], 13, 2);
     for (let i = 0; i < 3; i++) krita(c, Array.from({ length: 14 }, (_, k): P2 => [k * 40, 54 + i * 8 + Math.sin(k * 1.6) * 12]), '#eefaff', 7, i);
-    fyll(c, oval(270, 230, 130, 74), '#ffc933', [130, 150, 410, 310], 8, 3);
-    fyll(c, mangh([240, 100], [310, 100], [320, 170], [230, 170]), '#e0701c', [226, 94, 326, 176], 8, 4);
-    for (const x of [200, 280, 350]) (fyll(c, oval(x, 230, 28, 28), '#e8f8ff', [x - 30, 200, x + 30, 260], 6, x), krita(c, cirkel(x, 230, 30), '#e0701c', 8, x));
+    // Ubåten med en hund i varje kupol: gul med orange mage, lampa i nosen och periskop.
+    for (const [x, y, r, f, h] of [[196, 164, 44, '#8a5a3c', 17], [322, 156, 58, '#3a2d35', 24]] as const) {
+      fyll(c, oval(x, y, r, r), '#e3f6ff', [x - r, y - r, x + r, y + r], 7, x);
+      krita(c, cirkel(x, y, r), '#fffaf0', 7, x);
+      fyll(c, oval(x, y + 10, h * 1.15, h), f, [x - h * 1.2, y + 10 - h, x + h * 1.2, y + 10 + h], 5, x + 1);
+      fyll(c, oval(x - h * 0.3, y + 17, h * 0.6, h * 0.46), '#fff6e6', [x - h, y, x + h, y + 34], 4, x + 2);
+      for (const o of [-1, 1]) (krita(c, [[x + o * h * 0.9, y - 2], [x + o * h * 1.25, y + 12]], f, 9, x + o), (c.fillStyle = '#1b161c'), c.beginPath(), c.arc(x - h * 0.3 + o * h * 0.42, y + 5, 3.4, 0, 7), c.fill());
+      c.beginPath(); c.arc(x - h * 0.34, y + 13, 4, 0, 7); c.fill();
+    }
+    const mage = new Path2D();
+    mage.ellipse(262, 238, 146, 70, 0, 0.3, Math.PI - 0.3);
+    fyll(c, oval(262, 238, 146, 70), '#ffc933', [114, 166, 410, 310], 8, 3);
+    fyll(c, mage, '#e0701c', [114, 240, 410, 312], 8, 4);
+    krita(c, [[148, 206], [244, 204]], '#e0701c', 9, 5);
+    krita(c, [[258, 202], [386, 208]], '#e0701c', 9, 6);
+    krita(c, [[392, 204], [398, 138], [368, 132]], '#e0701c', 13, 7);
+    for (const x of [188, 262, 336]) (fyll(c, oval(x, 236, 19, 19), '#33405f', [x - 20, 216, x + 20, 256], 5, x), krita(c, cirkel(x, 236, 21), '#ffe9a8', 7, x));
+    fyll(c, oval(108, 232, 17, 23), '#fff3b0', [90, 208, 126, 256], 5, 8);
+    krita(c, [[404, 238], [438, 212], [438, 264], [404, 238]], '#e0701c', 10, 9);
     for (const [x, y, f] of [[90, 380, '#ff8f4d'], [420, 400, '#ff9fd0']] as const) (fyll(c, oval(x, y, 44, 24), f, [x - 46, y - 26, x + 46, y + 26], 6, x), fyll(c, mangh([x - 40, y], [x - 74, y - 24], [x - 74, y + 24]), f, [x - 76, y - 26, x - 36, y + 26], 6, y));
     for (let i = 0; i < 9; i++) krita(c, cirkel(440 + slump(i, 4) * 40, 300 - i * 28, 7 + slump(i, 5) * 9), '#eefaff', 4, i);
     hund(c, 200, 440, 0.8, false);
@@ -175,10 +191,12 @@ const MOTIV: Record<Teckning, (c: C) => void> = {
 };
 const P_ = Math.PI, K_VIT = '#fffaf0';
 
-let karta: THREE.CanvasTexture | null = null;
+let karta: THREE.Texture | null = null;
 /** Alla teckningarna i en enda bild, fyra i bredd och två rader. Ritas en gång. */
 export function teckningsbild() {
   if (karta) return karta;
+  // I testerna finns inget att rita på.
+  if (typeof document === 'undefined') return (karta = new THREE.Texture());
   const duk = document.createElement('canvas');
   duk.width = R * 4;
   duk.height = R * 2;

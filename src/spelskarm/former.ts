@@ -158,21 +158,21 @@ void main(){gl_FragColor=vec4(mix(kfarg,df,smoothstep(dn,dl,vD)),1.);
 /** Samma riktning i hörn som delas, så att konturen inte spricker. */
 export function konturform(g: G) {
   if (g.attributes.kontur) return g;
-  const p = g.attributes.position, n = g.attributes.normal, summa = new Map<number, [number, number, number]>(), a = new Float32Array(p.count * 3);
+  const p = g.attributes.position, n = g.attributes.normal, antal = p.count, platser = new Map<number, number>(), vilken = new Int32Array(antal), summa = new Float64Array(antal * 3), a = new Float32Array(antal * 3);
   const h = (v: number, plus: number) => Math.round(v * 400) + plus;
-  const nyckel = (i: number) => (h(p.getX(i), 4e4) * 3e5 + h(p.getZ(i), 15e4)) * 4e4 + h(p.getY(i), 1e4);
-  const nycklar = Array.from({ length: p.count }, (_, i) => nyckel(i));
-  nycklar.forEach((k, i) => {
-    const s = summa.get(k) ?? [0, 0, 0];
-    s[0] += n.getX(i);
-    s[1] += n.getY(i);
-    s[2] += n.getZ(i);
-    summa.set(k, s);
-  });
-  nycklar.forEach((k, i) => {
-    const s = summa.get(k)!, l = Math.hypot(...s) || 1;
-    a.set([s[0] / l, s[1] / l, s[2] / l], i * 3);
-  });
+  for (let i = 0; i < antal; i++) {
+    const nyckel = (h(p.getX(i), 4e4) * 3e5 + h(p.getZ(i), 15e4)) * 4e4 + h(p.getY(i), 1e4);
+    let s = platser.get(nyckel);
+    if (s === undefined) platser.set(nyckel, (s = platser.size * 3));
+    vilken[i] = s;
+    summa[s] += n.getX(i);
+    summa[s + 1] += n.getY(i);
+    summa[s + 2] += n.getZ(i);
+  }
+  for (let i = 0; i < antal; i++) {
+    const s = vilken[i], l = Math.hypot(summa[s], summa[s + 1], summa[s + 2]) || 1;
+    for (let k = 0; k < 3; k++) a[i * 3 + k] = summa[s + k] / l;
+  }
   return g.setAttribute('kontur', new THREE.BufferAttribute(a, 3));
 }
 
@@ -194,10 +194,16 @@ export function farga(g: G, farg: Farg): G {
   const u = g.index ? g.toNonIndexed() : g;
   u.deleteAttribute('uv');
   const p = u.attributes.position, c = new THREE.Color(), a = new Float32Array(p.count * 3);
+  let sist: string | THREE.Color = '';
   if (typeof farg === 'string') c.set(farg);
-  for (let i = 0; i < p.count; i++) {
-    if (typeof farg !== 'string') c.set(farg(p.getX(i), p.getY(i), p.getZ(i)));
-    c.toArray(a, i * 3);
+  for (let i = 0; i < a.length; i += 3) {
+    if (typeof farg !== 'string') {
+      const q = farg(p.getX(i / 3), p.getY(i / 3), p.getZ(i / 3));
+      if (q !== sist || typeof q !== 'string') c.set((sist = q));
+    }
+    a[i] = c.r;
+    a[i + 1] = c.g;
+    a[i + 2] = c.b;
   }
   return u.setAttribute('color', new THREE.BufferAttribute(a, 3));
 }

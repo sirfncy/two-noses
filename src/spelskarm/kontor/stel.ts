@@ -27,6 +27,8 @@ export class Stel {
     this.start.push(n);
     this.geo = ihop(delar);
     this.bas = NAMN.map((namn) => (this.geo.attributes[namn].array as Float32Array).slice());
+    // Hörnen räknas om under spelet, så de får inte slås ihop (se `packa.ts`).
+    for (const namn of NAMN) (this.geo.attributes[namn] as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
     const m = new THREE.Mesh(this.geo, q?.material ?? malat), k = new THREE.Mesh(this.geo, q ? q.kontur(kant) : kontur(kant));
     m.castShadow = m.receiveShadow = true;
     m.frustumCulled = k.frustumCulled = false;

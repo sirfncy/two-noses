@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import type { Karaktar } from '../../karaktarer/typ';
 import { blanda, klam, mellan, mjuk } from '../kameravag';
 import { ljud } from '../ljud';
 import { Oppning } from '../oppning';
+import { iEtt } from './dockor';
 import { P } from './form';
 import { Dis, MORGONLJUS } from './overgang';
+import { ENSAMLJUD, MORGONLJUD, spelaMellan } from './slutljud';
 
 /**
  * Spelets sista bild: nästa morgon i hallen från öppningen. Allt börjar precis som första gången. Familjen klappar varsin nos och går.
@@ -21,7 +22,7 @@ export const MORGONEN = ENSAMMA + VILA.ut[1];
 /** Där Kåda lägger sig, mitt på mattan, och där Echo hamnar: intill hennes sida, med nosen åt samma håll. */
 const KADA = { x: 0.42, z: 0.95, v: 5.33 }, FRAMAT = [sin(KADA.v), cos(KADA.v)] as const, UT = [FRAMAT[1], -FRAMAT[0]] as const;
 const intill = (ut: number, fram: number): [number, number] => [KADA.x + UT[0] * ut + FRAMAT[0] * fram, KADA.z + UT[1] * ut + FRAMAT[1] * fram];
-const HAN = intill(0.8, 0.3), VARV = intill(1.34, 0.12);
+const HAN = intill(0.91, 0.3), VARV = intill(1.34, 0.12);
 
 interface Pa { x: number; z: number; v: number; fart: number; ligger: number }
 /** Kåda går lugnt till mattan och lägger sig. */
@@ -42,15 +43,17 @@ export function echos(v: number): Pa {
 }
 
 export class Morgonen {
-  readonly o: Oppning;
   readonly dis = new Dis();
   private strimma: THREE.Mesh;
+  private familjen: THREE.Object3D;
   private gjort = new Set<string>();
-  constructor(karaktarer: readonly [Karaktar, Karaktar]) {
-    this.o = new Oppning(karaktarer);
+  private readonly ensamljud = ENSAMLJUD(VILA);
+  constructor(readonly o: Oppning) {
     this.o.t = FRAN;
-    // Bilen utanför syns aldrig genom dörren här, och det allra minsta behöver ingen skugga.
-    for (const p of [this.o.husse, this.o.matte, this.o.barn]) p.g.traverse((m) => { if (!(m instanceof THREE.Mesh) || !m.castShadow) return; m.geometry.computeBoundingSphere(); if (m.geometry.boundingSphere!.radius < 0.2) m.castShadow = false; });
+    // Familjen ritas ihop i ett enda anrop, precis som i kramkalaset.
+    this.o.scen.updateMatrixWorld(true);
+    this.familjen = iEtt([this.o.husse.g, this.o.matte.g, this.o.barn.g], 0.03, (m, n) => (n > 30000 ? 0.022 : n > 9000 ? 0.014 : 0) / m.getWorldScale(new THREE.Vector3()).x);
+    this.o.scen.add(this.familjen);
     // Dagsljuset under luckan, som en strimma över golvet.
     const g = new THREE.PlaneGeometry(1, 1, 1, 8).rotateX(-P / 2), q = g.attributes.position;
     for (let i = 0; i < q.count; i++) { const f = q.getZ(i) + 0.5; q.setXYZ(i, q.getX(i) * (1.6 + 1.1 * f), 0.075, -3.8 + f * 4.1); }
@@ -65,6 +68,8 @@ export class Morgonen {
   rita(u: number, dt: number, bredd: number, hojd: number) {
     const { o } = this, mal = Math.min(OVER, FRAN + u * FART), v = u - ENSAMMA;
     if (o.t < OVER - 1e-4) o.steg(max(0, mal - o.t), bredd, hojd);
+    spelaMellan(MORGONLJUD, u - dt, u);
+    spelaMellan(this.ensamljud, v - dt, v);
     if (v > 0) this.ensamma(v, dt, bredd, hojd);
     this.dis.rita(1 - mjuk(u, 0.05, 1.3), MORGONLJUS, bredd / hojd);
   }
@@ -80,7 +85,7 @@ export class Morgonen {
     this.strimma.visible = vind > 0;
     s.langd.value = klam(max(0, lucka) * 3.4);
     s.styrka.value = 0.42 * mjuk(lucka, 0.01, 0.14);
-    o.husse.g.visible = o.matte.g.visible = o.barn.g.visible = false;
+    this.familjen.visible = false;
     const lagen = [echos(v), kadas(v)];
     o.hundar.forEach(({ f, ror }, i) => {
       const p = lagen[i], vv = lagen[i ? 0 : 1], nara = i ? mjuk(v, 1.6, 2.2) : mjuk(v, VILA.ser, VILA.ser + 0.35), slumrar = mjuk(v, ...VILA.huvud);
@@ -88,7 +93,7 @@ export class Morgonen {
       f.g.rotation.y = p.v;
       const mot = (x: number, z: number) => { const q = atan2(x - p.x, z - p.z) - p.v; return atan2(sin(q), cos(q)); };
       // Först dörren, sedan varandra. När Echo har lagt sig tittar de rakt fram.
-      const sida = blanda(blanda(mot(0, -4), mot(vv.x, vv.z), nara), i ? blanda(0.1, 0.72, slumrar) : 0.05, mjuk(v, i ? 5.2 : 3.6, i ? 6 : 4.1));
+      const sida = blanda(blanda(mot(0, -4), mot(vv.x, vv.z), nara), i ? blanda(0.1, 0.46, slumrar) : 0.05, mjuk(v, i ? 5.2 : 3.6, i ? 6 : 4.1));
       ror.steg({ fart: p.fart, ligger: p.ligger, titta: { sida, upp: blanda(blanda(0.16, 0.02, nara), -0.05, slumrar) } }, dt);
       // Hakan ner: Echo på sina tassar och Kåda mot hans rygg. Sedan blundar de.
       f.huvud.rotation.x += slumrar * (i ? 0.2 : 0.34) + 0.02 * sin(v * 2.1 + i) * slumrar;

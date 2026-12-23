@@ -21,7 +21,7 @@ Samarbetsspel i 3D för två. Spelskärmen är en dator eller tv, telefonerna ä
 - `src/regler/vallning.ts` – fåren som ska vallas (`vallningar` i banan). Skallet får dem att springa bort från hunden men helst mot sin grind, och den som kan hålla fast drar i spaken så att den lyfts. Är den stängd tittar de på den, ångrar sig och går hem. När alla är inne öppnas grinden över vägen. Allt som går att justera ligger i `INST.vall`.
 - `src/regler/bumling.ts` – stenar som rullar fritt (`Rullmark`), och hur de tippar över kanten, plaskar i och lägger sig på botten där de syns och går att stå på (`Fallet`).
 - `src/regler/snigel.ts` – jättesnigeln i Trädgården (`snigel` på en tung sak). Ute håller den sig fast. Skallet får den att krypa in, och då går skalet att rulla. På sin `plats` sjunker det ner och blir ett trappsteg upp på muren. Alla tider ligger i `INST.snigel`.
-- `src/regler/tillagg.ts` – så kopplas reglerna in som bara ett kapitel har (`egna` i banan). De ligger i en egen fil per kapitel, till exempel `src/regler/skogen.ts`, och `varld.ts` känner inte till dem. Bilden och ljudet till dem kopplas in på samma sätt i `src/spelskarm/kapitelvy.ts`. Händelser som bara finns i ett kapitel heter `skog:…`, `hav:…`, `fabrik:…` eller `fjall:…`.
+- `src/regler/tillagg.ts` – så kopplas reglerna in som bara ett kapitel har (`egna` i banan). De ligger i en egen fil per kapitel, till exempel `src/regler/skogen.ts`, och `varld.ts` känner inte till dem. Bilden och ljudet till dem kopplas in på samma sätt i `src/spelskarm/kapitelvy.ts`. Händelser som bara finns i ett kapitel heter `skog:…`, `hav:…`, `fabrik:…`, `fjall:…` eller `kontor:…`.
 - `src/varldar/` – banorna som data. `index.ts` har kapitlen i ordning (`KAPITEL`, bara de färdiga) och `delar.ts` det som flera banor använder. Kapitel 2 heter Traktoråkern, men filen och id:t är `storbygget`, för sparningens skull. `?bana=yta` öppnar den tomma ytan från etapp 1, som flera webbläsartester använder.
 - `src/karaktarer/` – en datafil per karaktär, även utseendet (`figur`). Fråga efter förmåga eller storlek, aldrig efter namn.
 - `src/natverk/` – `lank.ts` är gränssnittet, `peerjs.ts` och `trystero.ts` tjänsterna, `vard.ts` spelskärmens ände, `klient.ts` telefonens.
@@ -161,9 +161,24 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Allt som klingar går i skalan F, G, A, C, D.
 - Kör `tester/norrskensfjallet.test.ts` när banan eller reglerna ändras och `tester/linbaneresan.test.ts` när scenen eller starten ändras.
 
+## Kapitel 8, Kontoret
+
+- Reglerna samlas i `src/regler/kontoret.ts` (läs dem med `kontoret(v)`), en fil per pussel i `src/regler/kontor/`. Tiderna ligger i `INST.kontor`. Platserna står som konstanter överst i varje regelfil, och banan, bilden och testerna läser dem därifrån.
+- Bilden börjar i `src/spelskarm/kontorvy.ts`, med en `Del` per pussel i `src/spelskarm/kontor/`. `form.ts` har färgerna (`K`) och sakerna längs väggarna, `rum.ts` golven och fönstren, `stamning.ts` ljuset från morgon till skymning.
+- Allt som kan komma mellan kameran och en hund byggs med `snittsak()` i `snitt.ts` och rivs upp i ett titthål runt hunden. Använd det aldrig på något som hundarna står på, då blir det hål i golvet.
+- `Samling` ritar allt stelt som rör sig i ett ritanrop, `Stel` många likadana saker och `iEtt` i `dockor.ts` hela familjen.
+- Glashissen står still i reglerna. I bild är det allt utanför som sjunker (`hissvy.ts`), och utsikten är hela resan på riktiga avstånd (`utsikt.ts`).
+- `riktiga.ts` hämtar fabriken, ubåten och gondolerna ur de andra kapitlen i grövre form, till utsikten och hemresan. Ser de annorlunda ut där ändras de här också.
+- Scenen dit är `stjarnbron.ts` (månen, bron och molnen) och `landning.ts` (staden och trottoaren, i kapitlets egen värld).
+- Kapitlet har ingen `nasta`. När sista dörren går upp lämnar `slut` i `kapitelvy.ts` scenen `slutet.ts`: rummet, segerskärmen (`segern.ts`), hemresan (`hemresan.ts`) och nästa morgon (`morgonen.ts`). Sedan är man tillbaka på startskärmen. `forbered` gör i ordning scenerna redan när kapitlet byggs.
+- Medan hundarna springer in krymper världen till vanlig storlek. Bild, kamera och test läser samma mått och tider i `krympningen.ts`.
+- Segerskärmen räknar godiset ur `hamtaSkatten()`. Är allt godis i hela spelet hittat får hundarna gyllene halsband (`guldbandet.ts`).
+- Varje händelse `kontor:…` har en rad i `LJUD` i `kontorsljud.ts`, och slutets ljud ligger i listorna i `slutljud.ts`. Det testas. Bakgrunden byts från rum till rum, därför finns ingen rad i `BAKGRUND`.
+- Kör `tester/kontoret.test.ts` när banan eller reglerna ändras, `tester/stjarnbron.test.ts` när scenen dit eller starten ändras och `tester/slutet.test.ts` när något efter sista dörren ändras.
+
 ## Ett nytt kapitel
 
-Banan i `src/varldar/`, reglerna i `src/regler/` och bilden i `src/spelskarm/` får egna filer. I de gemensamma filerna läggs bara en rad till på varje ställe: `KAPITEL` i `src/varldar/index.ts`, `miljo` i `bana.ts`, `LANDSKAP` i `landskap.ts`, `KAPITELVYER` i `kapitelvy.ts`, `RESOR` i `main.ts`, `BILDER` i `tester/e2e/kapitelbilder.mjs`, `varld3` och så vidare i `tester/e2e/telefoner.mjs` och `kor.mjs`. Kapitlet före får rätt `nasta`. Ljuden: `KAPITLETS` i `inspelat.ts` (inspelningar som bara hörs i kapitlet, de hämtas när det byggs), `BAKGRUND` i `ljud.ts` och `MARKEN` i `underlag.ts`. En slinga behöver sin exakta längd i `VARV`.
+Banan i `src/varldar/`, reglerna i `src/regler/` och bilden i `src/spelskarm/` får egna filer. I de gemensamma filerna läggs bara en rad till på varje ställe: `KAPITEL` i `src/varldar/index.ts`, `miljo` i `bana.ts`, `LANDSKAP` i `landskap.ts`, `KAPITELVYER` i `kapitelvy.ts`, `RESOR` i `main.ts`, `BILDER` i `tester/e2e/kapitelbilder.mjs`, `varld3` och så vidare i `tester/e2e/telefoner.mjs` och `kor.mjs`. Kapitlet före får rätt `nasta`. Ljuden: `KAPITLETS` i `inspelat.ts` (inspelningar som bara hörs i kapitlet, de hämtas när det byggs), `BAKGRUND` i `ljud.ts` och `MARKEN` i `underlag.ts`. En slinga behöver sin exakta längd i `VARV`. Har kapitlet fler scener än den dit skrivs de in i `forbered` i `kapitelvy.ts`.
 
 ## Kommandon
 

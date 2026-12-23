@@ -95,7 +95,7 @@ const underfarg = malatMaterial('under', 'vec3 ka=kanalen(vQ.xz);if(ka.r<kanalbr
 /** Markens svarta kant, med ett uppehåll där kanalen mynnar i diket. */
 const strandlinje = kontur(0.09).clone();
 strandlinje.uniforms = { ...kontur(0.09).uniforms, ...kanalkarta };
-strandlinje.vertexShader = strandlinje.vertexShader.replace('varying float vD;', 'varying float vD;varying vec2 vXZ;').replace('vec4 mv=', 'vXZ=(modelMatrix*p).xz;vec4 mv=');
+strandlinje.vertexShader = strandlinje.vertexShader.replace('varying float vD;', 'varying float vD;varying vec2 vXZ;').replaceAll('vec4 mv=', 'vXZ=(modelMatrix*p).xz;vec4 mv=');
 strandlinje.fragmentShader = `varying vec2 vXZ;${KARTAN}${strandlinje.fragmentShader.replace('void main(){', `void main(){
 vec3 ka=kanalen(vXZ);if(ka.r<kanalbredd(ka.g)+.02&&oppen(ka.g)>.3)discard;
 `)}`;

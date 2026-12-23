@@ -68,16 +68,23 @@ type Lage = [z: number, hojd: number, titt: number, bort: number, mer?: number];
 const BORD: Lage[] = [[-101, 0.68, 0, 0], [-109, 0.62, 0.7, 0], [-118, 0.5, 1.9, 0], [-124, 0.44, 1.6, 0], [-137, 0.44, 0.9, 0], [-145, 0.66, 0.2, 0], [-150, 0.68, 0, 0]];
 /** Den sista korridoren: tätt bakom dem när de tittar in i mörkret, och sedan längre bort och högre upp för varje trappsteg. */
 const KORRIDOR: Lage[] = [[-262, 0.68, 0, 0, 0], [-273.5, 0.66, 0.2, 0, 8], [-278, 0.5, 1, -2.2, 26], [-282, 0.37, 1.25, -3.2, 38], [-284, 0.38, 1.3, -2.8, 38], [-291, 0.55, 1.2, -0.2, 26], [-298, 0.62, 1.1, 1.5, 16], [-305, 0.62, 1.5, 3.4, 12], [-313, 0.58, 2, 4.4, 10], [-321, 0.5, 2.7, 4.8, 8], [-326, 0.48, 2.8, 4.8, 8]];
-export function kameran(v: Varld) {
-  const { hiss: H, final: F } = kontoret(v);
-  // I hissen: lågt bakom hundarna, med blicken ut genom glaset. När våningen kommer ner går den tillbaka.
-  if (H.aker) return H.tid < 19.6 ? { x: Math.sin(H.tid * 0.24) * 0.9, y: 0, z: HISS.z, hojd: 0.27, titt: 1.2, bort: -1.5 } : { x: 0, y: 0, z: HISS.z };
+/** Läget där hundarna är nu, mellan två rader. Null: som vanligt. */
+function laget(v: Varld) {
   const z = (v.hundar[0].z + v.hundar[1].z) / 2, K = z < KORRIDOR[0][0] ? KORRIDOR : BORD;
   if (K === BORD && (z > K[0][0] || z < K[K.length - 1][0])) return null;
   let i = 0;
   while (i < K.length - 2 && z < K[i + 1][0]) i++;
-  const [a, b] = [K[i], K[i + 1]], f = Math.max(0, Math.min(1, (a[0] - z) / (a[0] - b[0]))), m = (n: 1 | 2 | 3 | 4) => (a[n] ?? 0) + ((b[n] ?? 0) - (a[n] ?? 0)) * f;
-  // Medan böckerna ska ner från den höga hyllan tittar den uppåt och lite åt höger.
-  const upp = K === KORRIDOR && F.vagn.inne && F.bocker < 0;
-  return { hojd: m(1) - (upp ? 0.05 : 0), titt: m(2) + (upp ? 1.5 : 0), bort: m(3), mer: m(4), ...(upp ? { x: 1.6 } : {}) };
+  const [a, b] = [K[i], K[i + 1]], f = Math.max(0, Math.min(1, (a[0] - z) / (a[0] - b[0])));
+  return (n: 1 | 2 | 3 | 4) => (a[n] ?? 0) + ((b[n] ?? 0) - (a[n] ?? 0)) * f;
 }
+export function kameran(v: Varld) {
+  const { hiss: H, final: F } = kontoret(v);
+  // I hissen: lågt bakom hundarna, med blicken ut genom glaset. När våningen kommer ner går den tillbaka.
+  if (H.aker) return H.tid < 19.6 ? { x: Math.sin(H.tid * 0.24) * 0.9, y: 0, z: HISS.z, hojd: 0.27, titt: 1.2, bort: -1.5 } : { x: 0, y: 0, z: HISS.z };
+  const m = laget(v);
+  // Medan böckerna ska ner från den höga hyllan tittar den uppåt och lite åt höger.
+  const upp = F.vagn.inne && F.bocker < 0;
+  return m && { hojd: m(1) - (upp ? 0.05 : 0), titt: m(2) + (upp ? 1.5 : 0), bort: m(3), ...(upp ? { x: 1.6 } : {}) };
+}
+/** I den sista korridoren syns det längre bort, så att dörren finns där redan från början. */
+export const sikten = (v: Varld) => (kontoret(v).hiss.aker ? 0 : laget(v)?.(4) ?? 0);

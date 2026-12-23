@@ -56,7 +56,7 @@ export interface Resa extends Scenbild {
   /** Kameran står nästan stilla. Då visas scenen också för den som har bett datorn om mindre rörelse. */
   readonly lugn?: boolean;
   /** Någon tryckte på en knapp. Sant när scenen själv använder trycket. Annars hoppar man över den. */
-  tryck?(): boolean;
+  knapp?(): boolean;
   steg(dt: number, bredd: number, hojd: number): void;
   /** Går direkt till slutet, strax före skylten, eller ända till när spelet börjar. */
   hoppa(helt?: boolean): void;
@@ -135,6 +135,7 @@ export class Vy {
   private titt = 0;
   /** Hur högt kameran står, räknat i avståndet till hundarna. */
   private hojd = 0.68;
+  /** Hur många meter längre bort det syns än vanligt. */
   private langre = 0;
   private fart = 0;
 
@@ -169,6 +170,20 @@ export class Vy {
     }
     this.sol.shadow.camera.updateProjectionMatrix();
     this.varma.delete(this.scen);
+    KAPITELVYER[v.bana.miljo]?.forbered?.().forEach((o) => this.provrita(o));
+  }
+
+  /** Ritar en scen en gång i förväg, i en enda bildpunkt, så att både materialen och formerna finns på grafikkortet när den börjar. */
+  private provrita(o: Scenbild) {
+    const { x, y } = this.r.getSize(new THREE.Vector2()), alla: THREE.Object3D[] = [];
+    o.scen.traverse((q) => { if (q.frustumCulled) (q.frustumCulled = false), alla.push(q); });
+    this.r.setScissorTest(true);
+    this.r.setScissor(0, 0, 1, 1);
+    this.r.setViewport(0, 0, 1, 1);
+    this.hallen(o);
+    this.r.setScissorTest(false);
+    this.r.setViewport(0, 0, x, y);
+    alla.forEach((q) => (q.frustumCulled = true));
   }
 
   private byggYta() {
@@ -296,7 +311,7 @@ export class Vy {
     if (egen) (mal.x = egen.x ?? mal.x), (mal.y = egen.y ?? mal.y), (mal.z = egen.z ?? mal.z), (bort = egen.bort ?? bort);
     this.titt += ((krocken ? 2.6 : egen?.titt ?? 0) - this.titt) * Math.min(1, dt * 2.4);
     this.hojd += ((egen?.hojd ?? 0.68) - this.hojd) * (this.nyss ? 1 : Math.min(1, dt * 2.4));
-    this.langre += ((egen?.mer ?? 0) - this.langre) * (this.nyss ? 1 : Math.min(1, dt * 1.6));
+    this.langre += ((egen?.mer ?? 0) + (KAPITELVYER[v.bana.miljo]?.sikt?.(v) ?? 0) - this.langre) * (this.nyss ? 1 : Math.min(1, dt * 1.6));
     const avst = (12.5 + bort + Math.max(0, isar - 6) * 0.75) * smal, f = this.nyss ? 1 : Math.min(1, dt * (maskin ? 2.6 : 4));
     this.nyss = false;
     this.mitt.lerp(mal, f);
