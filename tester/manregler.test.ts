@@ -676,3 +676,38 @@ test('den som ramlar direkt efter en åktur bärs upp på samma sida som vännen
     expect({ id, i, foll, nara: Math.hypot(h.x - van.x, h.z - van.z) < 12 }).toEqual({ id, i, foll: true, nara: true });
   }
 });
+test('datorns hund hamnar aldrig i en krater för att spelaren står nära en kant', async () => {
+  const till = (id: string) => alla.slice(0, alla.indexOf(id));
+  // Kanten, hur högt marken ligger och vad som är löst. Marken fortsätter bort från kameran.
+  for (const [kant, y, losta, skal] of [[-17.4, 0, [], 0], [-30.6, 0, [], 0], [KLIPPAN.z, KLIPPAN.topp, [], 0], [-106, 0, till('bron'), 1], [-136.5, 0, till('lyktan2'), 1], [-222, 0, till('tefatet'), 2], [-263, 0, till('stjarnan'), 2], [-445, 0, alla, 3]] as [number, number, string[], number][])
+    for (const dator of [0, 1] as const) for (const gar of [false, true]) for (const x of [-9, 0.4]) {
+      const v = await skapa(vidSkal(skal, losta)), ai = new Kompis(), h = v.hundar[dator], jag = v.hundar[dator ? 0 : 1];
+      stall(v, dator, x, kant - 0.6, y);
+      stall(v, dator ? 0 : 1, x, kant - 1.5, y);
+      // Spelaren står still, länge nog för ett varv hyss, eller går rakt mot den.
+      const spelare = () => { const dx = h.x - jag.x, dz = h.z - jag.z, l = Math.hypot(dx, dz) || 1; return gar && l > 0.8 && jag.z < kant - 0.7 ? { ...STILLA, x: (dx / l) * 0.6, z: (dz / l) * 0.6 } : STILLA; };
+      let ute = false;
+      kor(v, 9, dator ? spelare : (w) => ai.las(w, 0), dator ? (w) => ai.las(w, 1) : spelare, () => void (ute ||= h.z > kant + 0.8 || h.y < y - 0.9));
+      expect({ kant, dator, gar, x, ute }).toEqual({ kant, dator, gar, x, ute: false });
+    }
+});
+test('datorns hund hoppar över en krater en enda gång, även när spelaren stannar precis på andra sidan', async () => {
+  for (const [id, till] of [['landningen', -17.4], ['kratern', -30.6]] as const) for (const dator of [0, 1] as const) for (const x of [-6, 0, 1.3]) {
+    const v = await borja(id, 0), ai = new Kompis(), h = v.hundar[dator];
+    stall(v, dator ? 0 : 1, x, till - 0.5);
+    stall(v, dator, x, till + 7);
+    let over = false, tillbaka = false;
+    kor(v, 12, dator ? undefined : (w) => ai.las(w, 0), dator ? (w) => ai.las(w, 1) : undefined, () => { over ||= h.paMarken && h.z < till + 0.4; tillbaka ||= over && h.z > till + 0.8; });
+    expect({ id, dator, x, over, tillbaka }).toEqual({ id, dator, x, over: true, tillbaka: false });
+  }
+});
+test('är vännen redan över den sista kratern kommer den andra efter, var den än står vid kanten', async () => {
+  for (const kvar of [0, 1] as const) for (const x of [-12, -5, -1, 1, 5, 12]) {
+    const v = await borja('stenarna', 3), ai = new Kompis();
+    stall(v, kvar ? 0 : 1, -0.5, -446.2);
+    stall(v, kvar, x, -420.8);
+    let hamtad = false;
+    const tid = kor(v, 25, kvar ? undefined : (w) => ai.las(w, 0), kvar ? (w) => ai.las(w, 1) : undefined, (w) => { hamtad ||= w.hundar[kvar].bubbla > 0; return w.hundar[kvar].paMarken && w.hundar[kvar].z < -445.2; });
+    expect({ kvar, x, hamtad, snabbt: tid < 16 }).toEqual({ kvar, x, hamtad: false, snabbt: true });
+  }
+});

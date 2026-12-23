@@ -82,7 +82,8 @@ const rymd: Rymddata = {
   boll: { x: -6.5, z: -115.5, yta: [-13, 13, -122, -107.4] },
   varelser: [[-7.2, -40.4], [-8.6, -8.4], [-9.4, -21.6], [10.4, -10.4], [9.5, -113], [-9.6, -118.6], [8.8, -231.6], [11, -225.6], [-10.2, -417.4], [9.8, -418.6]],
   runda: [[RAKET.x, RAKET.z, RAKET.r], [FLAGGAN.x, FLAGGAN.z, 0.2], ...KULLAR.map(([x, , z, r]): [number, number, number] => [x, z, r])],
-  kratrar: [[-13, -17.4], [-25, -30.6]],
+  kratrar: KRATRAR.slice(0, 2),
+  kanter: [...KRATRAR.flatMap(([fram, bak]): [number, number, number][] => [[fram, 1, fram === KLIPPAN.slut ? KLIPPAN.topp : 0], [bak, -1, 0]]), [KLIPPAN.z, -1, KLIPPAN.topp]],
   oar: [[MELLAN.x, MELLAN.topp, MELLAN.z, MELLAN.r]],
   hangben: { nr: 2, sten: 'gommer', ner: 0.75 },
 };

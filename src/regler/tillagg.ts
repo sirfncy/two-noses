@@ -33,6 +33,8 @@ export interface Tillagg {
   vag?(i: 0 | 1, mal: { x: number; z: number }): Mal | null;
   /** Vad datorns hund trycker på medan kapitlet flyttar den. null: som vanligt, mot momentets mål. */
   kompis?(i: 0 | 1, s: Styrning, ledare: boolean, tarExtra: boolean): Styrning | null;
+  /** Åt vilket håll datorns hund går medan den bara följer med spelaren, som spaken. null: som vanligt. Till exempel vid en kant, där den varken får backa eller springa varv. */
+  folj?(i: 0 | 1): [x: number, z: number] | null;
   /** Hur tungt hunden faller i det här steget: 1 är som vanligt, och mindre än så är att sväva. */
   latt?(h: HundLage, i: 0 | 1, s: Styrning): number;
   /** Hundarna ylade ihop vid den hittade saken. Falskt när kapitlet inte är slut än. */

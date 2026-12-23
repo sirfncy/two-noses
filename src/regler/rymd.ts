@@ -39,6 +39,8 @@ export interface Rymddata {
   runda: [x: number, z: number, r: number][];
   /** Kratrarna som man hoppar över, från kant till kant. */
   kratrar: [fram: number, bak: number][];
+  /** Alla kanter tvärs över banan där det går att ramla ner: åt vilket håll marken ligger, och hur högt. */
+  kanter: [z: number, mark: number, topp: number][];
   /** Svävande öar där man är trygg, som mitt på marken. */
   oar: [x: number, topp: number, z: number, r: number][];
   /** Guldbenet som hänger under en ballong: numret på benet, stenen och hur långt under den det hänger. */
@@ -491,11 +493,33 @@ export class Rymd implements Tillagg {
     const [x, y, z] = q.plats(van), v = this.v.hundar[van], nara = Math.hypot(v.x - x, v.z - z) < 9 && Math.abs(v.y - y) < 4;
     return q.s.extra ? !!q.tag[van] || (ledare ? tarExtra : nara) : this.v.moment()?.id === q.s.id && (ledare || !!q.tag[van] || nara);
   }
-  /** Rakt över en krater, aldrig på snedden: så långt räcker inte hoppet. Och aldrig tätt längs kanten på banan. */
+  /** Över en krater: bara lite på snedden, för längre räcker inte hoppet. Aldrig tätt längs kanten på banan, och aldrig rakt på vännen som står på andra sidan. */
   vag(i: H, mal: { x: number; z: number }): Mal | null {
-    const h = this.v.hundar[i], fram = mal.z < h.z;
+    const h = this.v.hundar[i], van = this.v.hundar[i ? 0 : 1], fram = mal.z < h.z;
     const q = this.d.kratrar.find(([nara, bort]) => (fram ? h.z < nara + 3 && h.z > bort && mal.z < bort : h.z > bort - 3 && h.z < nara && mal.z > nara));
-    return q && !h.ombord ? { x: klam(h.x, -12.5, 12.5), z: fram ? q[1] - 0.6 : q[0] + 0.6, nara: 0.1 } : null;
+    if (!q || h.ombord) return null;
+    const z = fram ? q[1] - 0.6 : q[0] + 0.6, snett = Math.abs(z - h.z) * 0.25;
+    let x = h.x + klam(mal.x - h.x, -snett, snett);
+    if (Math.abs(van.z - z) < 1.4 && Math.abs(van.x - x) < 1.2) x = van.x + (h.x < van.x ? -1.2 : 1.2);
+    return { x: klam(x, -12.5, 12.5), z, nara: 0.1 };
+  }
+  /** Vid en kant går datorns hund en bit in och gör plats åt sidan. Backade den eller sprang varv runt vännen skulle den hamna i kratern. */
+  folj(i: H): [number, number] | null {
+    const h = this.v.hundar[i], van = this.v.hundar[i ? 0 : 1], dx = h.x - van.x, d = Math.hypot(dx, h.z - van.z), { foljFran, gorPlats } = INST.kompis;
+    if (h.ombord || van.ombord || Math.abs(h.y - van.y) > 2.5) return null;
+    // Mitt i ett hopp över en krater styr den ända fram, även när vännen redan är nära.
+    const over = h.paMarken ? null : this.vag(i, van);
+    if (over) {
+      const [x, , z] = mot([h.x, 0, h.z], [over.x, 0, over.z]);
+      return [x, z];
+    }
+    const kant = d < foljFran ? this.d.kanter.find(([z, mark, topp]) => Math.abs(h.y - topp) < 2 && [h, van].every((q) => (q.z - z) * mark > -0.7) && (van.z - z) * mark < 3) : undefined;
+    if (!kant) return null;
+    const [z, mark] = kant, trangt = d < gorPlats + 0.1, ytterst = (h.z - z) * mark < 1.2, sida = Math.sign(dx) || (h.x > 0 ? -1 : 1);
+    if (!trangt && !ytterst) return [0, 0];
+    // Står vännen i vägen går den runt.
+    const ivagen = Math.abs(dx) < 1 && (van.z - h.z) * mark > 0, trang = Math.abs(h.x) > 12.6 && sida * h.x > 0;
+    return [(trangt || ivagen) && !trang ? sida * 0.6 : 0, ivagen && !trang ? 0 : mark * 0.5];
   }
   /** Det datorns Echo siktar på. Den tar små steg när den vänder sig, och får inte ändra sig för det. */
   private siktar = '';
