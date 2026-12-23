@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { kant, kanter, type Bana, type Block } from '../regler/bana';
 import { angsblomma, blomform, boll, cyl, farga, ihop, malat, markfarg, markkontur, pa, piller, sak, skumfarg, slump, storblad, stra, utanSkugga, vajande, type Farg } from './former';
+import { jordvagg } from './jordvagg';
 import { vaxplats } from './stenmur';
 import type { Pensel, Varldsvy } from './varldsvy';
 
@@ -45,6 +46,9 @@ export function tradgardsmark(vy: Varldsvy, b: Bana, q: Block, i: number, { stor
   g.add(utanSkugga(sak(matta, 0, markfarg)), markkontur(matta, 0.09), utanSkugga(sak(jord, 0)), skum);
   vy.rot.add(g);
   vy.bitar.push({ g, z: q.z, d: q.d });
+  // Ligger ön högre än den före syns jorden som en vägg.
+  const fore = b.block.find((p) => p.typ === 'mark' && p.topp < q.topp - 1 && Math.abs(p.z - p.d / 2 - z0) < 0.1);
+  if (fore) jordvagg(q, fore.topp, { stort: in_, smatt } as Pensel);
   // På muren och i den lösa jorden växer inget, och på gräsbanken står allt lite högre upp.
   const vax = vaxplats(b);
   // Vid stranden är hörnen rundade, så där växer inget längs sidan.
