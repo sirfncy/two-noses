@@ -1,9 +1,12 @@
 import type * as THREE from 'three';
-import type { Bana, Block } from '../regler/bana';
+import type { Bana, Block, Hyss } from '../regler/bana';
 import type { Handelse, Varld } from '../regler/varld';
+import { fabrikvy } from './fabrikvy';
+import { havsvy } from './havsvy';
 import type { Hund } from './hund';
 import { manvyn } from './manen';
 import { skogsvyn } from './skogsvy';
+import type { Underlag } from './underlag';
 import type { Pensel, Varldsvy } from './varldsvy';
 import type { Vy } from './vy';
 
@@ -15,6 +18,12 @@ export interface Kapitelvy {
   bygg(vy: Varldsvy, b: Bana, pensel: Pensel): void;
   /** Sant när kapitlet själv ritar blocket. Annars ritas det som vanligt. */
   block?(vy: Varldsvy, q: Block, nr: number, pensel: Pensel): boolean;
+  /** Sant när kapitlet själv ritar hysset. */
+  hyss?(vy: Varldsvy, h: Hyss, nr: number): boolean;
+  /** Gör i ordning alla material redan när världen byggs, även till det som syns först senare. Annars stannar bilden till första gången något nytt dyker upp. */
+  forbered?: boolean;
+  /** Vad hunden går på, när kapitlet vet bättre än blocken. null: som vanligt. */
+  underlag?(v: Varld, i: number): Underlag | null;
   /** Något hände i reglerna: ljud, moln och stötar. Gäller både kapitlets egna händelser och de vanliga. Sant när kapitlet har ett eget ljud i stället för det vanliga. */
   handelse?(vy: Vy, h: Handelse, liten: boolean): boolean | void;
   /** Egna moln när något händer, där marken har en annan färg: färg, antal och fart. Det som saknas blir som vanligt. */
@@ -31,12 +40,16 @@ export interface Kapitelvy {
   musik?(v: Varld): number;
   /** Varje bild, när hundarna och kameran står på sin plats. Här kan kapitlet ge hundarna något på sig och ändra ljuset och diset. */
   rita?(vy: Varldsvy, bild: Bilden, t: number, dt: number): void;
+  /** Hur ljus musiken får vara just nu, i Hz. 0 är som vanligt. Under vatten låter den dovt. */
+  musikton?(vy: Vy): number;
+  /** Vad tassarna låter som när det inte är marken som avgör, och hur starkt. Styrkan 0 är tyst, till exempel när hunden simmar. */
+  tass?(v: Varld, i: number): { mot?: Underlag; styrka: number };
   /** Kapitlet har sin egen luft: inga fjärilar och inget pollen. */
   egenLuft?: boolean;
-  /** Gör i ordning alla material redan när världen byggs, även till det som syns först senare. Annars stannar bilden till första gången något nytt dyker upp. */
-  forbered?: boolean;
 }
 export const KAPITELVYER: Partial<Record<Bana['miljo'], Kapitelvy>> = {
   skog: skogsvyn,
+  hav: havsvy,
+  fabrik: fabrikvy,
   rymd: manvyn,
 };

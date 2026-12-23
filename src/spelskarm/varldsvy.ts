@@ -609,7 +609,7 @@ gl_FragColor=vec4(f,1.);
         const q = pablomma[i];
         if (q) fram[i] += ((q.kvar > 0 ? 1 : 0) - fram[i]) * Math.min(1, dt * 7);
         const egen = g.egen ? this.egenplats('godis', i) : null, [x, y, z] = egen ?? [g.x, g.y, g.z];
-        const syns = fram[i] > 0.03 && z - zMitt < 18 && zMitt - z < 60 && tagen[i] < 1 && (!g.dold || this.v.avslojat[i] > 0) && !(g.under && !this.v.tung(g.under).klar) && (!g.egen || !!egen);
+        const syns = fram[i] > 0.03 && z - zMitt < 18 && zMitt - z < 60 && tagen[i] < 1 && (!g.dold || this.v.avslojat[i] > 0) && !(g.under && !this.v.tung(g.under).klar) && (!g.egen || !!egen) && (tagen[i] > 0 || this.v.finns('godis', i));
         d.position.set(x, y + Math.sin(t * 1.8 + i) * 0.1 + tagen[i] * 2, z);
         d.rotation.set(0, t * 1.1 + i, 0.5);
         const j = jord.get(i);
@@ -644,7 +644,7 @@ gl_FragColor=vec4(f,1.);
       this.uppdatera.push((t, dt) => {
         if (this.v.ben.has(i)) borta = Math.min(1, borta + dt * 1.5);
         // Gömda ben skymtar men går inte att ta än.
-        const last = !!(b.under && !this.v.tung(b.under).klar);
+        const last = !!(b.under && !this.v.tung(b.under).klar) || (!this.v.ben.has(i) && !this.v.finns('ben', i));
         const egen = b.egen ? this.egenplats('ben', i) : null;
         g.scale.setScalar(last || (b.egen && !egen) ? 0 : 2.6 * (1 - borta));
         if (egen) (g.position.x = egen[0]), (g.position.z = egen[2]);
@@ -713,6 +713,7 @@ gl_FragColor=vec4(f,1.);
   private smatt() {
     vattenskalar(this);
     this.v.bana.hyss.forEach((h, nr) => {
+      if (KAPITELVYER[this.v.bana.miljo]?.hyss?.(this, h, nr)) return;
       if (h.typ === 'pol') {
         // Våt lera: ojämn kant, mörk mitt och blänk, så att den inte liknar en jordhög.
         const flack = (r: number, y: number, f: string, n: number, x = 0, z = 0) => {
@@ -762,22 +763,23 @@ gl_FragColor=vec4(f,1.);
       if (!egen) h.rotation.set(stovel ? 0 : -0.12, 0, 0.06);
       g.add(h);
       g.scale.setScalar(1.35);
-      this.lagg(g, k.x, 0, k.z);
+      const y = k.y ?? 0;
+      this.lagg(g, k.x, y, k.z);
       let gladje = 0;
       // En tunn ring för var och en, i samma takt: tryck tillsammans. Den som nyss har tryckt lyser tills vännen också hinner.
-      const ringar = (['skall', 'klibb'] as const).map((f, i) => ({ q: this.ring(1.75 + i * 0.75, f, 'klick', k.x, 0.07 + i * 0.01, k.z - 0.1), hund: this.v.typer.findIndex((q) => q.formaga === f), farg: VEMFARG[f], sett: -1, lyser: 0 }));
+      const ringar = (['skall', 'klibb'] as const).map((f, i) => ({ q: this.ring(1.75 + i * 0.75, f, 'klick', k.x, y + 0.07 + i * 0.01, k.z - 0.1), hund: this.v.typer.findIndex((q) => q.formaga === f), farg: VEMFARG[f], sett: -1, lyser: 0 }));
       this.uppdatera.push((t, dt) => {
         // Den vinkar lite med fingrarna i vinden tills hundarna är där, och hoppar till när de hittar den.
         gladje = this.v.sakHittad ? gladje + dt : 0;
         const hopp = Math.max(0, Math.sin(Math.min(1, gladje / 0.55) * P));
-        g.position.y = hopp * 0.9 + (this.v.sakHittad ? 0 : Math.max(0, Math.sin(t * 2.4)) * 0.16);
+        g.position.y = y + hopp * 0.9 + (this.v.sakHittad ? 0 : Math.max(0, Math.sin(t * 2.4)) * 0.16);
         g.rotation.set(this.v.sakHittad ? 0 : Math.max(0, Math.sin(t * 2.4)) * 0.07, vrid + Math.sin(t * 1.1) * 0.03 + hopp * 0.4, 0);
         // Den trycks ihop i takt med ringarna.
         const visa = gladje > 0.7 && !this.v.klar && KAPITELVYER[this.v.bana.miljo]?.ylring?.(this.v) !== false, s = visa ? pulsen(t) * 0.09 : 0;
         g.scale.set(1.35 * (1 + s), 1.35 * (1 - s * 2.4), 1.35 * (1 + s));
         for (const r of ringar) {
           const antal = this.v.hundar[r.hund].antalFormaga;
-          if (antal !== r.sett && r.sett >= 0 && visa) (r.lyser = 1), this.puff(k.x, 0.9, k.z, r.farg, 8, 3);
+          if (antal !== r.sett && r.sett >= 0 && visa) (r.lyser = 1), this.puff(k.x, y + 0.9, k.z, r.farg, 8, 3);
           r.sett = antal;
           r.lyser = Math.max(0, r.lyser - dt / INST.samtidigt);
           r.q.rita(t, dt, { visa, nara: true, haller: r.lyser > 0 });

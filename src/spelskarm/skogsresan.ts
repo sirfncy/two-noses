@@ -64,7 +64,7 @@ const VAGAR: [Bit[], Bit[]] = [
 /** Himlen från guld till natt: solen som sjunker bakom åsarna, moln i långa penseldrag och de första stjärnorna. */
 function himmel(u: { kv: { value: number }; sol: { value: THREE.Vector3 } }) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(180, 48, 30), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, uniforms: { ...u, tid: tiden }, vertexShader: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    side: THREE.BackSide, depthWrite: false, uniforms: { ...u, tid: tiden }, vertexShader: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}',
     fragmentShader: `${BRUS}uniform float kv,tid;uniform vec3 sol;varying vec3 vP;
 vec3 tre(vec3 a,vec3 b,vec3 c){return mix(mix(a,b,smoothstep(0.,1.,kv)),c,smoothstep(1.,2.,kv));}
 void main(){vec3 d=normalize(vP);float pensel=n3(d*vec3(5.,17.,5.))-.5,az=atan(d.x,d.z),h=d.y+pensel*.035,mot=smoothstep(-.5,.9,d.z);
@@ -92,7 +92,7 @@ gl_FragColor=vec4(f,1.);
 #include <colorspace_fragment>
 }`,
   }));
-  m.renderOrder = -2;
+  m.renderOrder = 5; // Efter allt som är tätt, så att bara det som syns målas.
   m.frustumCulled = false;
   return m;
 }

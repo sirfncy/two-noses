@@ -96,7 +96,10 @@ export class Vy {
     this.sol.shadow.normalBias = 0.06;
     this.scen.add(this.sol, this.sol.target);
     this.hundar = karaktarer.map((k, i) => new Hund(this.scen, k, i));
-    this.hundar.forEach((h, i) => (h.tass = (styrka) => this.regler && ljud.tass(underlag(this.regler, i, h.sank), karaktarer[i].storlek === 'liten', styrka)));
+    this.hundar.forEach((h, i) => (h.tass = (styrka) => {
+      const v = this.regler, egen = v && KAPITELVYER[v.bana.miljo]?.tass?.(v, i);
+      if (v && egen?.styrka !== 0) ljud.tass(egen?.mot ?? underlag(v, i, h.sank), karaktarer[i].storlek === 'liten', styrka * (egen?.styrka ?? 1));
+    }));
     this.spar = new Doftspar(karaktarer);
     this.scen.add(this.spar.g);
   }
