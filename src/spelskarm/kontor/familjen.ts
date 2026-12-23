@@ -143,8 +143,10 @@ export class Familjen {
     // Benen och kjolen syns inte när de sitter i bilen.
     for (const o of [...h.ben, ...m.ben, m.kjol, ...b.ben, b.kjol, this.h.lugg, this.m.blott, this.krita, ...this.droppar]) if (o) o.userData.goms = true;
     this.rigg.updateMatrixWorld(true);
-    // Det som är smått och har många trianglar blir enklare: blommorna på kjolen, håret och tyget.
-    this.skinn = iEtt([this.rigg, ...mer], 0.03, (m, n) => (m.userData.hel ? 0 : n > 30000 ? 0.047 : n > 9000 ? 0.042 : n > 4000 ? 0.03 : n > 1800 ? 0.025 : 0) / m.getWorldScale(new V()).x);
+    // Det som är smått och har många trianglar blir enklare: blommorna på kjolen, håret och tyget. Husses skjorta och ansiktena syns stort och får behålla mer.
+    const [skjorta] = h.over.children.flatMap((q) => [q, ...q.children]).filter((q) => q instanceof THREE.Mesh);
+    skjorta.userData.fin = true;
+    this.skinn = iEtt([this.rigg, ...mer], 0.03, (m, n) => (m.userData.hel ? 0 : m.userData.fin ? 0.022 : n > 30000 ? 0.047 : n > 9000 ? 0.038 : n > 4000 ? 0.024 : n > 1800 ? 0.024 : 0) / m.getWorldScale(new V()).x);
   }
   get personer(): Person[] { return [this.husse.p, this.matte.p, this.barnet.p]; }
 

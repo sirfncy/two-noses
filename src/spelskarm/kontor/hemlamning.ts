@@ -74,6 +74,8 @@ export function hundens(t: number, stor: boolean): Hundlage & { gang: number } {
 /** Hunden med huvudet nere i kassen: rumpan upp, bakbenen sparkar och svansen viftar. Till sist kommer han upp igen på rätt håll. */
 export function iKassen(h: Pick<Hund, 'f'>, t: number, dyk: number, skala: number) {
   const { f } = h, upp = mjuk(t, HEM.tittar, HEM.tittar + 0.22), ner = dyk * (1 - upp), gung = sin(t * 13) * 0.05;
+  // Öronen ligger ihopvikta så länge huvudet är där nere, annars går de genom tyget.
+  for (const { m } of f.oron) m.scale.setScalar(1 - 0.8 * ner);
   if (dyk <= 0.001) return;
   const v = f.g.rotation.y, langs = (0.35 * upp - 0.45 * ner) * skala;
   f.g.position.x += sin(v) * langs;
@@ -87,8 +89,9 @@ export function iKassen(h: Pick<Hund, 'f'>, t: number, dyk: number, skala: numbe
     return;
   }
   f.g.rotation.x = (1.45 + gung) * ner;
-  f.g.position.y += 0.98 * ner * skala;
-  for (const { m, fram, sida } of f.ben) m.rotation.x = fram > 0 ? 1.1 * ner : (0.5 + 0.55 * sin(t * 15 + sida * 1.6)) * ner;
+  f.g.position.y += 1.05 * ner * skala;
+  // Bakbenen sparkar uppåt, så att tassarna går fria från kanten.
+  for (const { m, fram, sida } of f.ben) m.rotation.x = fram > 0 ? 1.1 * ner : (1.05 + 0.5 * sin(t * 15 + sida * 1.6)) * ner;
   f.svans.rotation.y += sin(t * 20) * 0.7 * ner;
 }
 
@@ -125,7 +128,9 @@ export class Hemlamning {
     const landar = Object.values(HEM.kast).reduce((q, [a]) => q + stuka(t - a, 0.14), 0) + stuka(t - HEM.i, 0.24) + stuka(t - HEM.tittar, -0.12) + stuka(t - HEM.framme, 0.08), krafs = t > HEM.i && t < HEM.tittar ? sin(t * 17) * 0.035 : 0;
     kasse.position.set(p.x, abs(sin(s * 5)) * 0.03 * min(1, fart), p.z);
     kasse.rotation.set(0, blanda(VRID(s), STAR, mjuk(t, HEM.framme + 0.12, HEM.framme + 0.6)), krafs + 0.06 * sin(s * 4) * min(1, fart * 0.5));
-    kasse.scale.set(1 + landar * 0.4, 1 - landar, 1 + landar * 0.4);
+    // Tyget buktar ut runt Echo när han är i.
+    const mage = mjuk(t, HEM.i - 0.16, HEM.i + 0.02);
+    kasse.scale.set(1 + landar * 0.4 + 0.05 * mage, 1 - landar, 1 + landar * 0.4 + 0.26 * mage);
     kasse.updateMatrix();
     rum.updateWorldMatrix(true, false);
     const hem = new M4().copy(rum.matrixWorld).invert(), till = (o: THREE.Object3D, m: THREE.Matrix4) => { o.updateWorldMatrix(true, false); return new M4().multiplyMatrices(hem, o.matrixWorld).multiply(m); };

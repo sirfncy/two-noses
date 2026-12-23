@@ -12,7 +12,7 @@ export interface Stalle { p: P3; r: P3; s: number }
 export const PACKAD: Record<'stovel' | 'paraply' | 'mugg' | 'handske' | 'halsduk' | 'mossa', Stalle> = {
   stovel: { p: [-0.3, 0.5, -0.04], r: [0, P / 2, 0.06], s: 1 },
   paraply: { p: [0.02, 0.62, -0.13], r: [0, 0, P + 0.62], s: 0.86 },
-  mugg: { p: [0.33, 0.62, 0.12], r: [0.1, 0.5, -0.1], s: 0.95 },
+  mugg: { p: [0.27, 0.66, 0.04], r: [0.1, 2.6, -0.08], s: 0.85 },
   handske: { p: [0.06, 0.82, 0.16], r: [0.12, 0.15, 0.1], s: 1 },
   halsduk: { p: [0.02, 1.0, 0.33], r: [1.35, 0, 0.3], s: 0.8 },
   mossa: { p: [-0.36, 1.27, 0.0], r: [0.1, 0, 0.16], s: 0.6 },
