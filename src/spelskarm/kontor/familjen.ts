@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { boll, ihop, kantad, pa, piller, sak } from '../former';
-import { barn, husse, matte, type Person } from '../manniskor';
+import type { Person } from '../manniskor';
 import { klotfalt, mala, nat, ruta } from '../mjuk';
 import type { Klot } from '../../karaktarer/typ';
 import { blanda, mjuk, type P3 } from '../kameravag';
@@ -124,8 +124,7 @@ export class Familjen {
   private droppar: THREE.Object3D[];
 
   /** `mer` är sådant som ska ritas ihop med familjen, som sakerna ur kassen. */
-  constructor(mer: THREE.Object3D[] = []) {
-    const h = husse(), m = matte(), b = barn();
+  constructor(mer: THREE.Object3D[], [h, m, b]: readonly [Person, Person, Person]) {
     // Husse: kepsen är borta, och sockan syns på den fot som saknar stövel.
     h.huvud.children.at(-1)!.removeFromParent();
     this.h = { lugg: lugg(), strumpa: strumpan() };

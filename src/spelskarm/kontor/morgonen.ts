@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import type { Karaktar } from '../../karaktarer/typ';
 import { blanda, klam, mellan, mjuk } from '../kameravag';
 import { ljud } from '../ljud';
 import { Oppning } from '../oppning';
@@ -44,14 +43,12 @@ export function echos(v: number): Pa {
 }
 
 export class Morgonen {
-  readonly o: Oppning;
   readonly dis = new Dis();
   private strimma: THREE.Mesh;
   private familjen: THREE.Object3D;
   private gjort = new Set<string>();
   private readonly ensamljud = ENSAMLJUD(VILA);
-  constructor(karaktarer: readonly [Karaktar, Karaktar]) {
-    this.o = new Oppning(karaktarer);
+  constructor(readonly o: Oppning) {
     this.o.t = FRAN;
     // Familjen ritas ihop i ett enda anrop, precis som i kramkalaset.
     this.o.scen.updateMatrixWorld(true);

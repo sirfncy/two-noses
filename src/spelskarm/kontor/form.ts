@@ -117,6 +117,15 @@ export function bulle(r: number): G {
 /** En sladd som ringlar längs golvet. */
 export const sladd = (p: V3[], r: number, f: string, n = p.length * 7): G => ror(p, r, f, n, 6);
 
+/** För saker som behövs på flera ställen: den första byggs, och resten blir kopior som delar på samma form. Originalet släpps när kapitlet är färdigbyggt. */
+export function delad(bygg: () => THREE.Object3D): () => THREE.Object3D {
+  let forst: THREE.Object3D | null = null;
+  return () => {
+    if (!forst) (forst = bygg()), setTimeout(() => (forst = null), 4000);
+    return forst.clone();
+  };
+}
+
 /** Bandet på det som går att putta: hundens färg med ljusa kanter och prickar, runt en rund sak med axeln rakt upp. */
 export const prickband = (r: number, y: number, h: number, f: string, prickar = 14): G[] => [
   svarv([[r - 0.03, y - h / 2 - 0.05], [r + 0.03, y - h / 2 - 0.05], [r + 0.03, y - h / 2], [r + 0.04, y - h / 2], [r + 0.04, y + h / 2], [r + 0.03, y + h / 2], [r + 0.03, y + h / 2 + 0.05], [r - 0.03, y + h / 2 + 0.05]], (_x, yy) => (Math.abs(yy - y) < h / 2 + 0.004 ? f : '#fff6e2'), 36),

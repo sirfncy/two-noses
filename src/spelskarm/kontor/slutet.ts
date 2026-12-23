@@ -8,7 +8,9 @@ import type { Varldsvy } from '../varldsvy';
 import type { Framkomst, Resa, Scenbild, Utsikt, Vy } from '../vy';
 import { dorrbild, HANGE } from './dorrvy';
 import { passerkort } from './entre';
+import { Oppning } from '../oppning';
 import { Langsvans } from '../svans';
+import { tvilling } from './dockor';
 import { Familjen, MOTET } from './familjen';
 import { HEM, Hemlamning, hundens, iKassen } from './hemlamning';
 import { HEMFARD, Hemresan, KVALLSLJUS } from './hemresan';
@@ -57,9 +59,11 @@ export class Slutet implements Resa, Framkomst, Filmen {
   fore: HundLage[] = [];
   readonly rum: Slutrummet;
   readonly hem = new Hemlamning();
-  readonly familjen = new Familjen([this.hem.rigg]);
+  /** Hallen från öppningen. Familjen i rummet är tvillingar till dem som står där, så att de bara behöver byggas en gång. */
+  private readonly hallen = new Oppning([HUNDAR[0], HUNDAR[1]]);
+  readonly familjen = new Familjen([this.hem.rigg], [tvilling(this.hallen.husse), tvilling(this.hallen.matte), tvilling(this.hallen.barn)]);
   readonly hemresan = new Hemresan([HUNDAR[0], HUNDAR[1]]);
-  readonly morgonen = new Morgonen([HUNDAR[0], HUNDAR[1]]);
+  readonly morgonen = new Morgonen(this.hallen);
   readonly segern: Segern;
   private flod = ljusfloden();
   private svans!: Langsvans;

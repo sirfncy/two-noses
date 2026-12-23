@@ -3,7 +3,7 @@ import { boll, cyl, hud, ihop, kantad, pa, piller, prick, ring, ror, sak, svarv 
 import { byggHandske } from '../handske';
 import { byggStovel } from '../stovel';
 import { blanda } from '../kameravag';
-import { P, type G, type V3 } from './form';
+import { delad, P, type G, type V3 } from './form';
 
 /**
  * Sakerna som familjen har tappat på vägen, en från varje kapitel. Husses är blå och vita, mattes är orange med vita prickar.
@@ -18,7 +18,7 @@ const randigt = (r: (f: number) => number, h: number, rander: number, y0 = 0): [
  * Mössan, i samma form som den som låg i skogen: stickad i sneda ränder, med toppen fallen åt sidan och en tofs av garn. Kanten vilar i y = 0 och passar runt husses huvud.
  * Den riktiga har ett eget material för maskorna. Här ritas den ihop med familjen, så ränderna ligger i hörnens färger.
  */
-export function mossan(): THREE.Object3D {
+export const mossan = delad((): THREE.Object3D => {
   const S = 0.57, BLA = '#2a6cc4', VIT = HUSSES.vit, MORK = '#1f4c86', V = 34, c = new THREE.Color(), a = new THREE.Vector3(), b = new THREE.Vector3(), sida = new THREE.Vector3(1, 0, 0);
   const stickat = (vag: V3[], ts: readonly (readonly [t: number, farg: string])[], r: (t: number, v: number) => number): G => {
     const k = new THREE.CatmullRomCurve3(vag.map((p) => new THREE.Vector3(...p))), f: number[] = [];
@@ -33,7 +33,7 @@ export function mossan(): THREE.Object3D {
   const kant = stickat([[0, 0.02, 0], [0, 0.16, 0], [0, 0.32, 0], [0, 0.47, 0]], [0, 0.12, 0.3, 0.5, 0.7, 0.88, 1].map((t) => [t, MORK] as const), (t, v) => (0.94 + 0.07 * Math.max(0, sin(t * P)) ** 0.5) * (1 + 0.02 * cos(v * 17)));
   const tofs = Array.from({ length: 46 }, (_, i) => { const y = 1 - (2 * (i + 0.5)) / 46, r = Math.sqrt(1 - y * y), v = i * 2.4, ut = new THREE.Vector3(cos(v) * r, y, sin(v) * r); return kantad(boll(0.062, i % 5 ? VIT : '#6f9bd6', 6).scale(1, 2.5, 1).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), ut)).translate(0.98 + ut.x * 0.27, 0.98 + ut.y * 0.27, 0.2 + ut.z * 0.27) as G, 0.8); });
   return sak(ihop([kulle, kant, ...tofs, kantad(pa(boll(0.27, '#dfe8f4', 10), 0.98, 0.98, 0.2), 0)].map((q) => q.scale(S, S, S))), 0.03);
-}
+});
 
 /** Paraplyet från stranden: orange med stora vita prickar och krok av trä. Toppen är i origo och skaftet går rakt ner. `oppna(0)` är hopfällt och `oppna(1)` uppfällt. */
 export class Paraply {
@@ -60,7 +60,7 @@ export class Paraply {
 
 /** Tygkassen: randig och mjuk, öppen upptill, med två handtag. Botten i y = 0. */
 export const KASSE = { b: 1.3, h: 1.12, d: 0.72, grepp: 1.62 } as const;
-export function kassen(): THREE.Object3D {
+export const kassen = delad((): THREE.Object3D => {
   const { b, h, d } = KASSE, N = 40, MORK = '#14253d', oval = (w: number, dj: number, y: number, bukt = 0): V3[] => Array.from({ length: N }, (_, i) => { const a = (i / N) * 2 * P, c = cos(a), s = sin(a), k = (Math.abs(c) ** 3 + Math.abs(s) ** 3) ** (-1 / 3); return [c * k * w, y + bukt * (c * c - 0.5), s * k * dj]; });
   const bredd = (f: number) => (b / 2) * (0.86 + 0.14 * sin(Math.min(1, f * 1.5) * P * 0.5)), djup = (f: number) => (d / 2) * (0.86 + 0.2 * sin(f * P) - 0.1 * f), rader: V3[][] = [oval(0.02, 0.02, 0.005), oval(b * 0.36, d * 0.36, 0.01)];
   const farger: string[] = [HUSSES.mork, HUSSES.mork], RANDER = 7;
@@ -73,7 +73,7 @@ export function kassen(): THREE.Object3D {
   // Vita knappar där handtagen sitter fast.
   const knappar = [-1, 1].flatMap((s) => [-0.32, 0.32].map((x) => kantad(pa(boll(0.062, HUSSES.vit, 9), x, h * 0.75, s * d * 0.51, [0, 0, 0], [1, 1, 0.5]), 0.7)));
   return sak(ihop([kantad(tyg), ...tag, ...knappar]), 0.034);
-}
+});
 
 /** Ett stickat band med ränder och fransar i ena änden, längs en väg. */
 function band(vag: V3[], halv: number, tjock: number, rander: number, upp: V3, frans = true): G[] {
@@ -92,22 +92,22 @@ export function halsduken(): THREE.Object3D {
   return sak(ihop([...band(varv, 0.1, 0.085, 11, [0.02, 1, 0.01], false), ...band([[0.06, 0, 0.3], [0.13, -0.18, 0.4], [0.17, -0.5, 0.43], [0.2, -0.86, 0.43]], 0.125, 0.045, 7, [0, 0.1, 1]), ...band([[0.02, 0, 0.31], [-0.07, -0.16, 0.41], [-0.1, -0.4, 0.44], [-0.13, -0.62, 0.45]], 0.125, 0.045, 5, [0, 0.1, 1])]), 0.026);
 }
 /** Halsduken hoprullad och slängd över kanten, som den ligger i kassen eller på marken. */
-export const halsdukLost = (): THREE.Object3D => sak(ihop([...band([[-0.5, 0.1, 0.22], [-0.2, 0.12, -0.24], [0.2, 0.13, -0.2], [0.34, 0.16, 0.14], [0, 0.22, 0.24], [-0.2, 0.26, 0], [0.1, 0.24, -0.12], [0.5, 0.12, 0.1], [0.72, 0.08, 0.4]], 0.15, 0.055, 15, [0, 1, 0.02])]), 0.026);
+export const halsdukLost = delad((): THREE.Object3D => sak(ihop([...band([[-0.5, 0.1, 0.22], [-0.2, 0.12, -0.24], [0.2, 0.13, -0.2], [0.34, 0.16, 0.14], [0, 0.22, 0.24], [-0.2, 0.26, 0], [0.1, 0.24, -0.12], [0.5, 0.12, 0.1], [0.72, 0.08, 0.4]], 0.15, 0.055, 15, [0, 1, 0.02])]), 0.026));
 
 /** Husses termosmugg, med lock, öra och ränder. Botten i y = 0. */
-export function muggen(): THREE.Object3D {
+export const muggen = delad((): THREE.Object3D => {
   const H = 0.62, r = (f: number) => 0.215 + 0.03 * f;
   const kropp = svarv([[0.19, 0], [0.215, 0.02], ...randigt(r, H - 0.08, 5, 0.04), [0.25, H - 0.03], [0.24, H], [0, H]], (_x, y) => (y < 0.04 || y > H - 0.04 ? HUSSES.mork : floor(((y - 0.04) / (H - 0.08)) * 5) % 2 ? HUSSES.vit : HUSSES.bla), 28);
   const lock = svarv([[0.265, H], [0.272, H + 0.03], [0.255, H + 0.08], [0.1, H + 0.115], [0, H + 0.12]], (_x, y) => (y > H + 0.09 ? '#2a5288' : HUSSES.mork), 28);
   return sak(ihop([kantad(kropp), kantad(lock), kantad(pa(boll(0.045, HUSSES.vit, 10), 0, H + 0.13, 0.03), 0.7), kantad(pa(piller(0.038, 0.06, HUSSES.vit), 0, H + 0.13, -0.12, [-0.3, 0, 0]), 0.7), kantad(ror([[0.22, H * 0.78, 0], [0.36, H * 0.8, 0], [0.43, H * 0.64, 0], [0.43, H * 0.42, 0], [0.34, H * 0.26, 0], [0.2, H * 0.28, 0]], 0.036, HUSSES.mork, 22, 9), 0.8)]), 0.026);
-}
+});
 
 /** En sak som är skalad till människornas storlek, med mitten eller foten i origo. */
 const lagom = (o: THREE.Object3D, s: number, p: V3 = [0, 0, 0], rot: V3 = [0, 0, 0]) => { const g = new THREE.Group(); o.scale.setScalar(s); o.position.set(...p); o.rotation.set(...rot); g.add(o); return g; };
 /** Husses handske med muddens kant i origo och fingrarna uppåt, och hans stövel med hälen i origo och tån åt +z. */
 export const SAK = {
-  handske: () => lagom(byggHandske(), 0.3, [0, 0, 0.066], [-P / 2, 0, 0]),
-  stovel: () => lagom(byggStovel(), 0.4),
+  handske: delad(() => lagom(byggHandske(), 0.3, [0, 0, 0.066], [-P / 2, 0, 0])),
+  stovel: delad(() => lagom(byggStovel(), 0.4)),
   mossa: () => lagom(mossan(), 1),
   halsduk: () => lagom(halsdukLost(), 1),
   mugg: () => lagom(muggen(), 1),

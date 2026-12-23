@@ -5,7 +5,7 @@ import { Gondol } from '../linbana';
 import { Ubatsform } from '../ubat';
 import type { P3 } from '../kameravag';
 import type { G } from './form';
-import { glesare, iEnForm } from './vaskan';
+import { glesare, iEnForm, valda } from './vaskan';
 
 /**
  * Sakerna ur de andra kapitlen precis som de ser ut där, men i en enda form med färre hörn, så att de går att ställa långt bort.
@@ -24,11 +24,7 @@ function utanGlas(rot: THREE.Object3D): THREE.Mesh[] {
 function dela(g: G, hur: (i: number) => number): [G, G] {
   const hogar: [number[], number[]] = [[], []];
   for (let i = 0; i < g.attributes.position.count; i += 3) hogar[hur(i)]?.push(i, i + 1, i + 2);
-  return hogar.map((h) => {
-    const ut = new THREE.BufferGeometry();
-    for (const [namn, a] of Object.entries(g.attributes)) ut.setAttribute(namn, new THREE.BufferAttribute(new Float32Array(h.flatMap((i) => Array.from({ length: a.itemSize }, (_, k) => a.getComponent(i, k)))), a.itemSize));
-    return ut;
-  }) as [G, G];
+  return hogar.map((h) => valda(g, h)) as [G, G];
 }
 
 /** Färre hörn, och bara det som alla målade former har. */
@@ -36,13 +32,21 @@ const enkel = (g: G, ruta: number): G => { const ut = glesare(g, ruta); ut.delet
 
 /** Där röken kommer ut, räknat från det stora husets fot. */
 export const PIPAN: P3 = [SKORSTEN[0], SKORSTEN[1] - KAJ.y, SKORSTEN[2] + 65.4];
-/** Godisfabriken utan sin kaj, med mitten av det stora huset i origo. Fönstren ligger för sig, så att det kan lysa i dem. */
-export function fabriksform(ruta: number): { fast: G; lyser: G } {
+/** Fabriken i full storlek. Den behövs två gånger när kapitlet byggs, och släpps så fort bygget är klart. */
+let hela: [G, G] | null = null;
+function helaFabriken(): [G, G] {
+  if (hela) return hela;
   const hel = iEnForm(fabriken()), p = hel.attributes.position, f = hel.attributes.color, ljus = [TON.varmt, '#fff6d0'].map((q) => new THREE.Color(q));
   const lyser = (i: number) => ljus.some((q) => Math.abs(f.getX(i) - q.r) + Math.abs(f.getY(i) - q.g) + Math.abs(f.getZ(i) - q.b) < 0.004);
-  const [fast, rutor] = dela(hel, (i) => (Math.max(p.getY(i), p.getY(i + 1), p.getY(i + 2)) < KAJ.y + 0.05 ? -1 : lyser(i) ? 1 : 0)).map((g) => g.translate(0, -KAJ.y, 65.4) as G);
-  rutor.deleteAttribute('kontur');
-  return { fast: enkel(fast, ruta), lyser: rutor };
+  hela = dela(hel, (i) => (Math.max(p.getY(i), p.getY(i + 1), p.getY(i + 2)) < KAJ.y + 0.05 ? -1 : lyser(i) ? 1 : 0)).map((g) => g.translate(0, -KAJ.y, 65.4)) as [G, G];
+  hela[1].deleteAttribute('kontur');
+  queueMicrotask(() => (hela = null));
+  return hela;
+}
+/** Godisfabriken utan sin kaj, med mitten av det stora huset i origo. Fönstren ligger för sig, så att det kan lysa i dem. */
+export function fabriksform(ruta: number): { fast: G; lyser: G } {
+  const [fast, rutor] = helaFabriken();
+  return { fast: enkel(fast, ruta), lyser: rutor.clone() as G };
 }
 
 /** Den gula ubåten med nosen åt +z, och kupolerna av glas för sig. */

@@ -248,7 +248,7 @@ export class Landning implements Framkomst, Filmen {
     this.en('vingar', 2.6, () => spela('vingar', { styrka: 0.5, fart: 1.25 }));
     this.en('skall', LAND.skall, () => (ljud.skall(true), this.skall(liten)));
     this.en('vingar2', 3.5, () => spela('vingar', { styrka: 0.4, fart: 1.4 }));
-    this.en('hopp', LAND.hopp, () => tonen(300, 760, 0.2, { typ: 'sine', styrka: 0.16 }));
+    this.en('hopp', LAND.hopp, () => (spela('svep', { styrka: 0.26, fart: 1.5 }), tonen(300, 760, 0.2, { typ: 'sine', styrka: 0.16 })));
     this.en('bock', LAND.bock, () => (spela('studs', { styrka: 0.5, fart: 1.1 }), tonen(240, 900, 0.32, { typ: 'sine', styrka: 0.16 })));
     this.en('framme', LAND.framme, () => (ljud.duns(0.22), ljud.skall(true, 0.1), this.skall(liten)));
     this.en('sitter', LAND.sitter, () => (spela('studs', { styrka: 0.2, fart: 1.5 }), tonen(420, 300, 0.22, { typ: 'triangle', styrka: 0.11 }), tonen(340, 270, 0.3, { typ: 'triangle', styrka: 0.1, om: 0.24 })));
