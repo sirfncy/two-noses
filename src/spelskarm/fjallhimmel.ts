@@ -89,12 +89,30 @@ vec3 mane_(vec3 c,vec3 d){
   return mix(c,yta,smoothstep(1.006,.994,r));
 }\n`;
 
+/**
+ * Molnhavet långt bort: rygg bakom rygg av runda moln, små vid horisonten och större närmare. Topparna är ljusa, och under månen lyser de varmt.
+ * `sida` är riktningen åt sidan, så många moln får plats på ett varv, och `fro` skiljer ryggarna åt.
+ */
+const RYGGAR = `
+float kulle_(float az,float antal,float driv,float fro){
+  float x=az/6.2831853*antal+driv,i=floor(x),h=0.;
+  for(int k=-1;k<=1;k++){float c=i+float(k),n=mod(c,antal),r=.6+.32*h3(vec3(n,fro,1.)),u=(x-c-.5-(h3(vec3(n,fro,2.))-.5)*.6)/r;h=max(h,sqrt(max(0.,1.-u*u))*(.5+.5*h3(vec3(n,fro,3.))));}
+  return h;
+}
+vec3 rygg_(vec3 c,float t,float f,float az,float el,float penna){
+  vec3 m=normalize(mane.xyz);float nara=az-atan(m.x,-m.z),man=smoothstep(0.,.12,mane.w)*exp(-nara*nara*5.),kant=1.-smoothstep(0.,.5,t);
+  c=mix(c*1.26+vec3(.03,.035,.045),c*.76,smoothstep(0.,1.25,t+penna*.45));
+  c+=vec3(.02,.13,.1)*skenstyrka*kant*(.35+penna)+vec3(.5,.44,.27)*man*kant*(.55+.45*smoothstep(-.3,.2,penna))+vec3(.1,.09,.05)*man;
+  // Långt bort flyter de ihop i diset. Utan måne är de lugna, så att öarna framför syns bäst.
+  return mix(c,havfarg*1.06,max(.62*exp(-f*.75),.72*(1.-smoothstep(0.,.12,mane.w))));
+}\n`;
+
 /** Himlen bakom allt, i en enda målning: kvällsljuset, stjärnorna, månen, norrskenet, topparna och molnhavet långt bort. Den räknas framifrån och bakåt, för där ett berg står i vägen syns inget annat. */
 export function himlen(vy: Pick<Varldsvy, 'fjarran'>) {
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: { tid: tiden, skenstyrka: styrka, df: dimma.farg, ...himmel },
     vertexShader: 'varying vec3 vD;void main(){vD=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}',
-    fragmentShader: `${BRUS}uniform float tid,skenstyrka,kvall,sjunk,hav,dolj;uniform vec2 utslag;uniform vec3 df,topp,glod,berg,snon,havfarg;uniform vec4 mane;varying vec3 vD;${NORRSKEN}${TOPPAR}${MANE}
+    fragmentShader: `${BRUS}uniform float tid,skenstyrka,kvall,sjunk,hav,dolj;uniform vec2 utslag;uniform vec3 df,topp,glod,berg,snon,havfarg;uniform vec4 mane;varying vec3 vD;${NORRSKEN}${TOPPAR}${MANE}${RYGGAR}
 vec3 fram;float kvar;
 void lagg(vec3 f,float a){fram+=f*a*kvar;kvar*=1.-a;}
 vec3 luften_(vec3 d,float az,float el){
@@ -112,8 +130,14 @@ void main(){
   // Inne i ett moln syns ingenting. Bergens fötter försvinner i diset när det inte finns något molnhav framför dem.
   lagg(df,smoothstep(0.,.8,dolj));
   lagg(df,(1.-hav)*smoothstep(-.02,-.12,el));
-  // Molnen långt borta ligger som rygg bakom rygg upp mot horisonten.
-  if(hav>.001&&el<.03)for(int k=2;k>=0;k--)if(kvar>.002){float f=float(k),b=.004-f*.026+.016*n3(vec3(az*(9.+f*5.)+f*7.+tid*.01,f,2.))+.006*n3(vec3(az*41.,f,6.));lagg(havfarg*(1.04-f*.05+.16*smoothstep(.02,.0,b-el)),hav*smoothstep(-.002,.003,b-el));}
+  // Molnhavet: den främsta ryggen räknas först, för bakom den syns inget.
+  if(hav>.001&&el<.035)for(int k=7;k>=0;k--){
+    float f=float(k),fot=.002-.019*f-.0056*f*f,luft_=.0246+.0112*f,hog=luft_*.62;
+    if(kvar<=.002||el>fot+hog*2.)continue;
+    // Varje rygg böljar långsamt, så att de skär varandra och inte ligger i rader.
+    float antal=floor(6.2831853/(hog*(2.3+.5*h3(vec3(f,2.,6.))))),vag=1.3*(n3(vec3(sin(az)*(5.5-f*.45),cos(az)*(5.5-f*.45)+f*3.,tid*.012+f))-.5),b=fot+hog*(vag+kulle_(az,antal,tid*.012+f*.37,f)+.34*kulle_(az,floor(antal*2.7),tid*.02+f*.7,f+9.));
+    lagg(rygg_(havfarg,(b-el)/luft_,f,az,el,n3(vec3(az*26.,el*70.,f+tid*.02))-.5),hav*smoothstep(-.0016,.0022,b-el));
+  }
   if(el>-.2&&el<.5){
     if(kvar>.002){vec4 b=berg_(az,e+.03,.2,.12,3.,.0);lagg(b.rgb,b.a);}
     if(kvar>.002){vec4 b=berg_(az,e+.012,.27,.19,2.,.2);lagg(b.rgb,b.a);}
