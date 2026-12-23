@@ -44,8 +44,6 @@ const T = {
   /** Raketen vänder fenorna mot månen, och bromsar. */
   mane: { vander: [0.45, 1.4], broms: 1.35 },
 };
-/** En bild ur varje klipp, när det mesta syns. */
-const PROV = [T.topp.ras[1], BILD.lucka + 1.2, BILD.kabin + 1.7, BILD.start + 1.2, BILD.sken + 0.6, BILD.sken + 1.6, BILD.rymd + 1.8, BILD.mane + 1.6];
 
 const DIT: P3 = [sin(PLATS.vinkel), 0, cos(PLATS.vinkel)];
 /** En plats framför luckan, så här långt från raketens mitt. */
@@ -116,7 +114,6 @@ export class Raketresan implements Resa {
   private gjort = new Set<string>();
   private bild = -1;
   private rok = 0;
-  private provar = false;
   /** Slutet i kapitlets egen värld. */
   private fram: Landningen | null = null;
 
@@ -142,16 +139,6 @@ export class Raketresan implements Resa {
     this.kragar = this.hundar.map(({ f }, i) => new Runthalsen(f, i as 0 | 1));
     s.add(...this.kragar.map((k) => k.g));
     if (varld && vy) this.fram = new Landningen(varld, vy.varld!, (kraft) => vy.stot(kraft));
-    if (vy?.ritaScen) this.prova(vy);
-  }
-  /** Ritar en bild ur varje klipp medan ljuset ännu är släckt. Då är alla material färdiga, och scenen stannar aldrig till. */
-  private prova(vy: Vy) {
-    this.provar = true;
-    for (const t of PROV) (this.t = t), this.steg(0, innerWidth, innerHeight), vy.ritaScen(this);
-    this.provar = false;
-    this.t = this.rok = 0;
-    this.bild = -1;
-    this.gjort.clear();
   }
 
   get ankomst() {
@@ -210,7 +197,7 @@ export class Raketresan implements Resa {
     this.kameran(t, bredd / hojden);
     if (this.fard.g.visible) this.fard.rita(t, t - BILD.sken, 1 - 0.94 * mjuk(t - BILD.sken, T.sken.tyst - 0.1, T.sken.tyst + 0.35));
     this.stoft.steg(dt);
-    if (!this.provar) this.ljuden(t);
+    this.ljuden(t);
   }
 
   // ---------- Raketen ----------
