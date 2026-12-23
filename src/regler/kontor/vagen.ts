@@ -111,13 +111,13 @@ export class Vagvisaren {
     return this.vag(i, start) ?? { ...start, nara: 0.1 };
   }
 
-  /** Klämd mellan två saker som nästan möts, som två brickor i dominon: ut åt det håll där det blir rymligare. */
+  /** Klämd mellan två saker som nästan möts, som två brickor i dominon: ut åt det håll där det blir rymligare. Springan vidgas bara lite för varje steg, så den provar tätt mellan riktningarna. */
   private rymligare(h: { x: number; z: number }, hinder: Hinder[], kant: number, trangt: number): P2[] {
     const luft = (x: number, z: number) => (Math.abs(x) > kant ? 0 : Math.min(9, ...hinder.map((q) => till(q, x, z))));
     let bast = luft(h.x, h.z), ut: P2[] = [];
     if (bast > trangt) return ut;
-    for (let n = 0; n < 24; n++) {
-      const a = (n / 24) * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a), l = Math.min(...[0.2, 0.4, 0.6].map((d) => luft(h.x + dx * d, h.z + dz * d)));
+    for (let n = 0; n < 90; n++) {
+      const a = (n / 90) * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a), l = Math.min(...[0.2, 0.4, 0.6].map((d) => luft(h.x + dx * d, h.z + dz * d)));
       if (l > bast) (bast = l), (ut = [[h.x + dx * 0.6, h.z + dz * 0.6]]);
     }
     return ut;
