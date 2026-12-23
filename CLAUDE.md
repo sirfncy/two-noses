@@ -73,6 +73,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - `rull` är jättepumpan. Den sitter djupt i jorden (`NERGRAVD`): grävmaskinen och hjullastaren tar bort jord, traktorn drar loss den, och när båda är uppe slår grävmaskinen iväg den (`slar`, `SLAG`), med fartränder så länge farten är hög. Den svänger bara ordentligt när båda styr åt samma håll (`INST.rull.ensam`), så benen ligger långt ut åt sidorna och går att missa. Fram kommer man alltid. Till sist kör den in i trädet i skogskanten och går itu (`krasch`, händelsen `spricker`, `Halvor` i `pumphalvor.ts`), och först då hittar hundarna stöveln.
 - Det som hör till gården (`gard`) ligger alltid utanför banan, det testas. Där går ingen in.
 - Den som knuffar hoppar aldrig av sig själv, och en kompis som redan står vid sitt mål går inte runt en häck.
+- Ingen kan fastna, det testas i `tester/fastnar.test.ts`. Går det att ta sig förbi ett hinder på egen hand behöver momentet `fel`, som svarar om en hund står på fel sida och inte kan ta sig tillbaka. Efter tre sekunder hämtar en bubbla den till vännen (`pavagen` i `varld.ts`, tiderna i `INST.bubbla`). Datorns hund ber själv om bubblan när den har kört fast (`hamtas` i `styrning.ts`).
 - Spelar någon ensam (`Varld.ensam`) styr den humlan åt alla håll. Är de två styr de var sitt håll.
 - Den som knuffar rakt nog hålls mitt bakom saken (`knuff` i `varld.ts`), annars glider man av den runda formen.
 - Skall och klibb når lika långt: `INST.forma.radie`. Vågen på marken visar exakt den räckvidden.
