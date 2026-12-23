@@ -47,12 +47,14 @@ function galning(fro: number) {
   };
 }
 /** Från varje skål, med varje frö: först `stokig` och sedan två som spelar som vanligt. De ska hinna till nästa skål. */
-function franSkalarna(id: string, vad: string, fron: number[], stokig: (v: Varld, fro: number, skal: number) => void, sedan: () => readonly [Kompis, Kompis]) {
+function franSkalarna(id: string, vad: string, fron: number[], stokig: (v: Varld, fro: number, skal: number) => void, sedan: () => readonly [Kompis, Kompis], dator?: 0 | 1) {
   const b = bana(id), { skapa, vidSkal } = spelare(b);
   test.each(b.skalar.flatMap((_, n) => fron.map((f) => [n, f] as const)))(`${id}: efter ${vad} från skål %i (frö %i) går det att spela vidare`, async (n, fro) => {
     const v = await skapa(vidSkal(n, lostaFore(b, n)));
     stokig(v, fro, n);
     const skal = v.skal, efter = plats(v), [a, c] = sedan();
+    // Spelar en ensam går den rakt igenom datorns hund, precis som i spelet.
+    if (dator !== undefined) v.ensam = dator ? 0 : 1;
     for (let t = 0; t < 260 && !v.klar && v.skal <= skal; t += INST.steg) v.steg([a.las(v, 0), c.las(v, 1)]);
     if (!v.klar && v.skal <= skal) expect.fail(`De sitter fast vid ${plats(v)}. Efter ${vad} var de vid ${efter}.`);
   }, 120000);
@@ -66,7 +68,7 @@ export function kaos(id: string, fron: number[], dator?: 0 | 1, sekunder = 35) {
       v.steg([g[0](), g[1]()]);
       if (!v.hundar.every((h) => [h.x, h.y, h.z, h.vinkel].every(Number.isFinite) && h.y > -60 && h.y < 60)) expect.fail(`En hund försvann efter ${t.toFixed(1)} s vid ${plats(v)}.`);
     }
-  }, () => [dator === 0 ? new Kompis() : new Kunnig(), dator === 1 ? new Kompis() : new Kunnig()]);
+  }, () => [dator === 0 ? new Kompis() : new Kunnig(), dator === 1 ? new Kompis() : new Kunnig()], dator);
 }
 /** Två som försöker ta sig förbi allt genom att hoppa på varandras huvuden. Hälften av tiden spelar de som vanligt, så att de kommer fram till nästa hinder. */
 export function klattring(id: string, fron: number[], sekunder = 50) {
@@ -93,6 +95,7 @@ export function slarv(id: string, fron: number[]) {
   test.each(([0, 1] as const).flatMap((d) => fron.map((f) => [d, f] as const)))(`${id}: en slarvig spelare klarar kapitlet med datorn som hund %i (frö %i)`, async (dator, fro) => {
     const v = await skapa(), jag = new Kunnig(), ai = new Kompis(), i = dator ? 0 : 1, g = galning(fro + 50), s = tarning(fro * 104729);
     let borta = 0;
+    v.ensam = i;
     for (let t = 0; t < 600 && !v.klar; t += INST.steg) {
       const las = ([0, 1] as const).map((q) => (q === dator ? ai : jag).las(v, q)), m = v.moment(), h = v.hundar[i];
       // Den som inte har något att göra går vidare framåt på egen hand.
