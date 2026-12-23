@@ -45,7 +45,7 @@ export class Kompis {
   private ankare = { x: 0, z: 0 };
   private trampat = 0;
   /** Vägen runt det som är i vägen, när den har kört fast, och hur länge den har följt den. */
-  private omvag: [number, number][] = [];
+  private omvag: [x: number, z: number, y?: number][] = [];
   private omvagTid = 0;
   /** Vill framåt men kommer ingen vart, till exempel för att vattnet eller en häck är i vägen. Ingen spelare ska behöva vänta på den. */
   protected fastnat(v: Varld, i: 0 | 1, s: Styrning): boolean {

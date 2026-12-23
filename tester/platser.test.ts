@@ -57,3 +57,32 @@ test('en ny telefon får ta över en hund som har tappat sin telefon, men ingen 
   expect(p.anmal('b')).toMatchObject({ typ: 'plats', hund: 1 });
   expect(p.anmal('c').typ).toBe('fullt');
 });
+
+test('en telefon som kommer tillbaka får samma hund igen om den är ledig, annars väljer den som alla andra', () => {
+  const p = new Platser();
+  for (const [n, h] of [['a', 0], ['b', 1]] as const) { p.anmal(n); p.valj(n, h); }
+  p.slapp(1);
+  expect(p.anmal('b')).toEqual({ typ: 'plats', hund: 1 });
+  // En annan hann före.
+  p.slapp(1);
+  p.anmal('c');
+  p.valj('c', 1);
+  expect(p.anmal('b').typ).toBe('fullt');
+  p.slapp(0);
+  expect(p.anmal('b').typ).toBe('valj');
+  expect(p.valj('b', 0)).toBe(true);
+});
+
+test('en hund som någon styr med tangenterna kan ingen telefon ta', () => {
+  const p = new Platser();
+  let tangenter = true;
+  p.upptagen = (i) => i === 1 && tangenter;
+  expect(p.lediga()).toEqual([true, false]);
+  expect(p.anmal('a').typ).toBe('valj');
+  expect(p.valj('a', 1)).toBe(false);
+  expect(p.valj('a', 0)).toBe(true);
+  expect(p.anmal('b').typ).toBe('fullt');
+  tangenter = false;
+  expect(p.anmal('b').typ).toBe('valj');
+  expect(p.valj('b', 1)).toBe(true);
+});
