@@ -22,7 +22,7 @@ import { kameran, ljuset, sikten } from './kontor/stamning';
 import { titta } from './kontor/snitt';
 import { trappan } from './kontor/trappvy';
 
-/** Kapitel 8 i bild och ljud: entrén, kontorslandskapet, glashissen och den sista dörren. Delarna ligger i `src/spelskarm/kontor/`. */
+/** Kapitel 10 i bild och ljud: entrén, kontorslandskapet, glashissen och den sista dörren. Delarna ligger i `src/spelskarm/kontor/`. */
 let delar: Del[] = [], slutet: Slutet | null = null;
 const [a, b] = [new THREE.Vector3(), new THREE.Vector3()];
 

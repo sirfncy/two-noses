@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { INST } from '../installningar';
 import { yta } from '../varldar/yta';
-import { bon, iBoet, JORD, SKAL, skalX, kant, kanter, lostaFore, type Bana, type Block, type Blomma, type Moment, type Morot, type Port, type Skal, type Tung } from './bana';
+import { allaBen, bon, iBoet, JORD, SKAL, skalX, kant, kanter, lostaFore, type Bana, type Block, type Blomma, type Moment, type Morot, type Port, type Skal, type Tung } from './bana';
 import { Fallet, Rullmark, type Lada, type Rundel } from './bumling';
 import { hoghorn, maskinhogar, type Hog } from './hogar';
 import { MaskinLage, PROPP, SLAG, type MaskinHandelse } from './maskiner';
@@ -394,7 +394,7 @@ export class Varld {
   }
   /** Så många ben har de samlat ihop. Ett stort guldben är värt flera, men det blir aldrig fler än det finns i kapitlet. */
   get samlat() {
-    return Math.min(this.bana.godis.length, this.godis.size + this.ben.size * INST.guldben);
+    return Math.min(allaBen(this.bana), this.godis.size + this.ben.size * INST.guldben);
   }
   /** Ligger godiset eller guldbenet framme, eller håller kapitlets egna regler inne det än så länge? */
   finns(vad: 'godis' | 'ben', nr: number) {

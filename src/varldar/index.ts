@@ -4,6 +4,7 @@ import { korallrevet } from './korallrevet';
 import { godisfabriken } from './godisfabriken';
 import { norrskensfjallet } from './norrskensfjallet';
 import { manen } from './manen';
+import { oken } from './oknen';
 import { kontoret } from './kontoret';
 import { storbygget } from './storbygget';
 import { tradgarden } from './tradgarden';
@@ -17,10 +18,11 @@ export const KAPITEL: Bana[] = [
   godisfabriken,
   norrskensfjallet,
   manen,
+  oken,
   kontoret,
 ];
-/** Alla kapitel i ordning, även de som inte är byggda än. Skärmen där man väljer har plats för åtta. */
-export const TITLAR = ['Trädgården', 'Traktoråkern', 'Lysande bokskogen', 'Korallrevet', 'Godisfabriken', 'Norrskensfjället', 'Månen', 'Kontoret'];
+/** Alla kapitel i ordning, även de som inte är byggda än. Skärmen där man väljer har plats för tio. */
+export const TITLAR = ['Trädgården', 'Traktoråkern', 'Lysande bokskogen', 'Korallrevet', 'Godisfabriken', 'Norrskensfjället', 'Månen', 'Öknen', 'Dinosauriedjungeln', 'Kontoret'];
 export const kapitel = (id: string) => KAPITEL.find((b) => b.id === id);
 /** Kapitlet efter, om det är byggt. */
 export const nastaKapitel = (id: string): Bana | undefined => KAPITEL.find((b) => b.nr === kapitel(id)?.nasta?.nr);

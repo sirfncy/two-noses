@@ -4,7 +4,7 @@ import { INST } from '../installningar';
 import { HUNDAR } from '../karaktarer';
 import { arRumskod, kontrollAdress, slumpkod } from '../natverk/rum';
 import { Vard, type Status as TelefonStatus } from '../natverk/vard';
-import { lostaFore, type Bana } from '../regler/bana';
+import { allaBen, lostaFore, type Bana } from '../regler/bana';
 import { Kompis } from '../regler/kompis';
 import { Platser, type HundNr } from '../regler/platser';
 import { slaIhop, STILLA, type Styrning } from '../regler/styrning';
@@ -451,7 +451,7 @@ function visaSkatt() {
 function visaSlut() {
   const vidare = bana.nasta && bana.nasta.nr in RESOR ? 'Nästa kapitel...' : 'Till startsidan...';
   el('slut').innerHTML = `<div class="tra"><h2>${bana.nr} är klart!</h2>
-    <div class="tal"><span style="min-width:${String(varld.samlat).length}ch">0</span> <small>av ${bana.godis.length}</small></div>
+    <div class="tal"><span style="min-width:${String(varld.samlat).length}ch">0</span> <small>av ${allaBen(bana)}</small></div>
     <div class="guld">${INST.benEfter.map(() => `<div class="tom">${benBild}</div>`).join('')}</div><div class="vidare"><div class="matare" role="progressbar" aria-label="${vidare}"><span>${vidare}</span><i>${vidare}</i></div></div></div>`;
   el('slut').hidden = false;
   vy.skylt = true;
@@ -711,9 +711,9 @@ void (async () => {
   const oppna = kort.filter((q) => q.matches('button')), rutnat = el('kapitel').querySelector<HTMLElement>('.kort')!;
   let senast: HTMLElement = oppna[0];
   rutnat.append(...kort);
-  // Pilarna går mellan korten, fyra i varje rad.
+  // Pilarna går mellan korten, fem i varje rad.
   rutnat.onkeydown = (e) => {
-    const steg = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 4, ArrowUp: -4 }[e.code], nu = oppna.findIndex((q) => q === document.activeElement);
+    const steg = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 5, ArrowUp: -5 }[e.code], nu = oppna.findIndex((q) => q === document.activeElement);
     if (steg) oppna[nu + steg]?.focus();
   };
   nytt.onclick = () => (provyta ? koppla() : (byt('kapitel'), oppna[0].focus()));

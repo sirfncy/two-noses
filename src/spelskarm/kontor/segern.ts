@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HUNDAR } from '../../karaktarer';
+import { allaBen } from '../../regler/bana';
 import { KAPITEL } from '../../varldar';
 import { farga, ihop, kantad, malat, pa, sak, slump, svarv } from '../former';
 import { manga } from '../gardsdjur';
@@ -31,7 +32,7 @@ const BEN = 200, SKVATT = 16;
 
 /** Det mesta ni har hittat i varje kapitel, hopräknat. Kapitel som ingen har spelat ger inget, men räknas med i det hela. */
 export function skatten(s: Record<string, number> = hamtaSkatten()) {
-  return { antal: KAPITEL.reduce((n, b) => n + min(b.godis.length, s[b.id] ?? 0), 0), av: KAPITEL.reduce((n, b) => n + b.godis.length, 0) };
+  return { antal: KAPITEL.reduce((n, b) => n + min(allaBen(b), s[b.id] ?? 0), 0), av: KAPITEL.reduce((n, b) => n + allaBen(b), 0) };
 }
 
 // ---------- Skålen ----------

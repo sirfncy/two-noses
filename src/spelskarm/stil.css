@@ -25,7 +25,7 @@ body.stilla { cursor: none; }
 #start .val[hidden] { display: none; }
 #start button, #koppla button { padding: calc(var(--e) * 1.8) calc(var(--e) * 6); font-size: calc(var(--e) * 6); line-height: 1.1; animation: fram 0.35s cubic-bezier(0.3, 0, 0.5, 1.6); }
 #fortsatt, #fortsatt[hidden] + #nytt, #vidare, #stanna { background: linear-gradient(#ffe07a, #f7b52a 60%); }
-/* Välj kapitel: ett kort för varje, med en bild ur spelet. Alla åtta får plats, fyra i varje rad. */
+/* Välj kapitel: ett kort för varje, med en bild ur spelet. Alla tio får plats, fem i varje rad. */
 #kapitel { position: absolute; inset: 0; margin: auto; width: min(100%, calc(var(--e) * 177.8)); height: calc(var(--e) * 100); padding: calc(var(--e) * 3.2) calc(var(--e) * 4) calc(var(--e) * 4.2); display: grid; grid-template-rows: auto 1fr; gap: calc(var(--e) * 4.4); }
 #kapitel h2 { height: calc(var(--e) * 9); display: grid; place-items: center; font-size: calc(var(--e) * 7.4); line-height: 1; }
 /* Uppe till vänster på varje skärm i menyn utom den första. */
@@ -33,7 +33,7 @@ body.stilla { cursor: none; }
 /* I spelet syns den bara en stund när någon rör skärmen eller musen. En surfplatta har ingen Esc. */
 #ut { z-index: 3; opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s; }
 #ut.fram { opacity: 1; visibility: visible; }
-.kort { display: grid; grid-template: repeat(2, 1fr) / repeat(4, 1fr); gap: calc(var(--e) * 3.2); }
+.kort { display: grid; grid-template: repeat(2, 1fr) / repeat(5, 1fr); gap: calc(var(--e) * 3.2) calc(var(--e) * 2.6); }
 #start .kort > * { position: relative; display: block; padding: 0; overflow: hidden; border-radius: calc(var(--e) * 3.4); font-size: var(--text); line-height: 1.1; animation: fram 0.35s calc(var(--i) * 0.035s) cubic-bezier(0.3, 0, 0.5, 1.4) backwards; transition: transform 0.16s; }
 /* Den ljusa kantlinjen ligger ovanpå bilden. */
 .kort > ::after, .kort > *::after { content: ''; position: absolute; inset: 0; border-radius: calc(var(--e) * 2.8); box-shadow: inset 0 0 0 calc(var(--k) * 0.6) var(--linje); pointer-events: none; }

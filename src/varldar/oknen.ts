@@ -1,6 +1,7 @@
 import { INST } from '../installningar';
 import { tomBana, type Block, type Godis, type Mal, type Moment } from '../regler/bana';
-import type { P3 } from '../regler/fjallvagar';
+import { kurva, type P3 } from '../regler/fjallvagar';
+import { Mattvag } from '../regler/oken/mattan';
 import { iOknen, oknen, type Okenplan } from '../regler/oknen';
 import type { Stolpe } from '../regler/oken/solen';
 import type { Varld } from '../regler/varld';
@@ -95,7 +96,7 @@ export const OKEN: Okenplan = {
       { ben: 7, m: 8, sida: 0, typ: 'lucka' },
     ],
     trangt: [[4, 6, 32], [6, 4, 20]],
-    upp: [[0, 38.4, -311.6], [0, 42, -310], [0, 47.5, -310], [0, 56, -310.5], [-6, 60, -317], [-3, 57, -327.5], [6.5, 52.5, -327], [9, 49, -314], [4.5, 46.6, -304.6], [0.4, 45.1, -305], [0, PYRAMID.tak + 0.3, -310]],
+    upp: [[0, 38.4, -311.6], [0, 42, -310], [0, 47.5, -310], [0, 54.5, -310.5], [-6, 57.5, -317], [-3, 55.5, -327.5], [6.5, 52.5, -327], [9, 49, -314], [4.5, 46.6, -304.6], [0.4, 45.1, -305], [0, PYRAMID.tak + 0.3, -310]],
     av: [[-2.3, PYRAMID.tak, -313.6], [2.3, PYRAMID.tak, -313.6]], tak: PYRAMID.tak,
   },
   hinder: [{ x: VISARE.x, y: 0, z: VISARE.z, r: 0.95, h: 1.5 }, { x: TAK.staty[0], y: PYRAMID.tak, z: TAK.staty[1], r: TAK.staty[2], h: 2.6 }],
@@ -134,9 +135,36 @@ block.push(
   ...[-H - 0.4, H + 0.4].map((x): Block => ({ x, topp: PYRAMID.tak + 6, z: (TAK.z0 + TAK.z1) / 2, b: 0.8, h: 7, d: TAK.z0 - TAK.z1, typ: 'osynlig' })),
 );
 
+// ---------- Godis: 21 i de tre första scenerna och 22 i den sista, 13 av dem gömda ----------
+const D = { dold: true }, flygvag = new Mattvag(OKEN.matta);
+/** På mattans väg: benet, meter in på det och hur långt åt höger. Det visar vägen förbi pelarna. */
+const paVagen = (...q: [ben: number, m: number, sida: number][]): Godis[] => q.map(([ben, m, sida]) => { const { p, vinkel } = flygvag.vid(flygvag.ben[ben] + m); return vid(3, p[0] - Math.cos(vinkel) * sida, p[1] + 0.9, p[2] + Math.sin(vinkel) * sida); });
+/** I varvet utanför pyramiden, räknat från 0 vid schaktet till 1 på taket. */
+const iLuften = (...f: number[]): Godis[] => f.map((q) => { const { p } = flygvag.vid(flygvag.upp + (flygvag.langd - flygvag.upp) * q); return vid(3, p[0], p[1] + 0.9, p[2]); });
+/** Uppför ormens kropp, från svansen till huvudet. */
+const paOrmen = (...f: number[]): Godis[] => f.map((q) => { const [x, y, z] = kurva(ORMVAG, q); return vid(1, x, y + 0.7, z); });
+/** På en avsats i timglaset, eller i den storas halva. */
+const iGlaset = (n: number, x?: number): Godis => { const { z, y, r, vaningar } = OKEN.glas, t = vaningar[n]; return vid(2, x ?? -Math.sqrt(r * r - (t - y) ** 2) + 1.3, t + 0.8, z); };
 const godis: Godis[] = [
-  ...rad(0, 4, 2, -5, (i) => -3 + i * 0.4), vid(0, 8, 0.7, -40), vid(0, -8, 0.7, -40, { dold: true }),
-  vid(1, ...((p) => [p[0], 0.7, p[1]] as [number, number, number])(OKEN.oas.hagring.at(-1)!)),
+  // Soluret
+  vid(0, -1.6, 0.7, 1.4), vid(0, -3.4, 0.7, -2.6), vid(0, 1.8, 0.7, 0.6), vid(0, 3, 0.7, -4), vid(0, O[0], 0.7, O[1] + 1.1), ...RAD.map(({ z }) => vid(0, OKEN.solur.vag.x, 0.7, z)),
+  vid(0, 0.6, 0.7, -40.4), vid(0, -9.4, 0.7, -42), ...rad(0, 4, -57, -80.5, (i) => [0, 0.7, 1.2, 0.8][i]), vid(0, VILSTENAR[0][0], 0.85, VILSTENAR[0][1]), vid(0, VILSTENAR[3][0], 0.85, VILSTENAR[3][1]), vid(0, 0, 0.7, -87),
+  vid(0, 12.4, 0.7, -5, D), vid(0, -12.4, 0.7, -47.6, D), vid(0, 12.4, 0.7, -48, D),
+  // Oasen
+  vid(1, 0, 0.7, -96.4), vid(1, 7.4, 0.7, -98.4), vid(1, SJO.x, 0.45, -114.6), vid(1, SJO.x + 1.6, 0.45, -121), vid(1, SJO.x - 1.2, 0.45, -127.4),
+  vid(1, -8.9, 1.9, -116), vid(1, -8.6, 1.9, -128), vid(1, 8.9, 1.9, -126.4), vid(1, 8.4, 1.9, -113.4), vid(1, 12, DRIVA.topp + 0.7, DRIVA.kron - 0.4), vid(1, ...((p) => [p[0], 0.7, p[1]] as [number, number, number])(OKEN.oas.hagring.at(-1)!)),
+  vid(1, -1.4, 0.7, -154.6), vid(1, 2.4, 0.7, -156.4), ...paOrmen(0.36, 0.58, 0.82), vid(1, 3.4, G + 0.7, -178.6),
+  vid(1, -12.6, 0.7, -106.6, D), vid(1, 12.6, 0.7, -117.6, D), vid(1, -12.6, 0.7, -138, D), vid(1, 11.8, 0.7, -158, D),
+  // Pyramiden
+  vid(2, 0.4, G + 0.7, -186.6), vid(2, -2.2, G + 0.7, -196), vid(2, 2.2, G + 0.7, -196), vid(2, 0, G + 0.7, -201), vid(2, -2.8, G + 0.7, -211.6), vid(2, 2.8, G + 0.7, -211.6), vid(2, 0, G + 0.7, -218.6),
+  vid(2, 4.4, G + 0.7, -226.4), vid(2, -10.6, G + 0.7, -227), vid(2, 9.4, G + 0.7, -233), vid(2, 5.6, G + 0.7, -240.4), vid(2, -4.4, G + 0.7, -243),
+  iGlaset(0), iGlaset(1, 7), iGlaset(2), iGlaset(3, 7), iGlaset(4), vid(2, -9.6, G + 0.7, -245.6),
+  vid(2, -12.4, G + 0.7, -198, D), vid(2, 12.4, G + 0.7, -217, D), vid(2, 12.4, G + 0.7, -245, D),
+  // Mattan
+  vid(3, 2.6, G + 0.7, -259.6), vid(3, -4.4, G + 0.7, -264.4), vid(3, 5.4, G + 0.7, -270),
+  ...paVagen([1, 5, 0], [2, 11, -1.1], [2, 22, 1.1], [2, 33, -1.1], [3, 21, 0], [4, 22, 0], [5, 8, 1.1], [5, 27, -1.1], [6, 12, 0], [6, 31, 1.1], [7, 12, 0], [8, 8, 0]),
+  ...iLuften(0.46, 0.62, 0.78), vid(3, -5, PYRAMID.tak + 0.7, -307.6),
+  vid(3, -12.4, G + 0.7, -274.6, D), vid(3, 12.4, G + 0.7, -256, D), vid(3, -12, PYRAMID.tak + 0.7, -322.6, D),
 ];
 
 const o = iOknen;
@@ -217,7 +245,7 @@ export const oken = tomBana({
   id: 'oken', miljo: 'oken', nr: 'Kapitel 8', namn: 'Öknen', nasta: { nr: 'Kapitel 9', namn: 'Dinosauriedjungeln' }, vissling: 5,
   start: [0, 0, 5], bredd: BREDD, zMin: TAK.z1, zMax: 12,
   scener: ['Soluret', 'Oasen', 'Pyramiden', 'Mattan'],
-  block, godis, ben: [{ x: 12.7, y: 0.9, z: -33.05 }, { x: OKEN.boll.x, y: OKEN.boll.r * 2 + 0.6, z: OKEN.boll.slut }, { x: OKEN.mumie.kista[0], y: G + 0.9, z: OKEN.mumie.kista[1] + 1.3 }], skalar: [{ x: -6.4, y: 0, z: 1.5, scen: 0 }, { x: 3.4, y: 0, z: -92.5, scen: 1 }, { x: -5.6, y: G, z: -188.5, scen: 2 }, { x: -6.4, y: G, z: -258, scen: 3 }, { x: 5.2, y: PYRAMID.tak, z: -312, scen: 3 }],
+  block, godis, ben: [{ x: 12.7, y: 0.9, z: -33.05 }, { x: OKEN.boll.x, y: OKEN.boll.r * 2 + 0.6, z: OKEN.boll.slut }, { x: OKEN.mumie.kista[0], y: G + 0.9, z: OKEN.mumie.kista[1] + 1.3 }], skalar: [{ x: -6.4, y: 0, z: 1.5, scen: 0 }, { x: 2.8, y: 0, z: -92.5, scen: 1 }, { x: -2.8, y: G, z: -188.5, scen: 2 }, { x: -2.8, y: G, z: -258.4, scen: 3 }, { x: 2.8, y: PYRAMID.tak, z: -308.4, scen: 3 }],
   sak: { x: TAK.staty[0], y: PYRAMID.tak + 2.2, z: TAK.staty[1] + 0.6, typ: 'solglasogon' },
   moment,
   egna: oknen(OKEN, [{ id: 'solporten', z: OKEN.port.z }, { id: 'ormen', z: -166 }, { id: 'solsalen', z: PYRAMID.dorr }, { id: 'timglaset', z: PYRAMID.glas }, { id: 'mattan', z: -270 }]),

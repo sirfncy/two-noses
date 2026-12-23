@@ -1,3 +1,4 @@
+import { INST } from '../installningar';
 import type { Maskin, Rull } from './maskiner';
 import type { Egna } from './tillagg';
 import type { Vall } from './vallning';
@@ -124,6 +125,8 @@ export interface Guldben { x: number; y: number; z: number; under?: string; i?: 
 export interface Skal { x: number; y: number; z: number; scen: number }
 /** Skålens form: bred nertill och smalare upptill, så att även den lilla hunden kan springa upp på den. */
 export const SKAL = { nere: 1.1, uppe: 0.84, hojd: 0.56 };
+/** Så många ben finns det att samla i kapitlet: de små, och de stora som är värda flera. Tillsammans är de aldrig fler än hundra. */
+export const allaBen = (b: Bana) => Math.min(100, b.godis.length + b.ben.length * INST.guldben);
 /** x är mitten där hundarna börjar. Står den mitt på stigen ställs själva skålen bredvid. */
 export const skalX = (s: Skal) => s.x || 3.2;
 /** En bra plats att dricka på: till vänster (-1) eller till höger (1) om skålen. Det går lika bra var som helst runt den. */
