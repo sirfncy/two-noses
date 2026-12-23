@@ -51,7 +51,7 @@ export const INST = {
     /** Gripklon: farten åt sidan, ner och upp, hur nära vännen den tar tag, hur högt den hänger över kulans golv, och kulans fart på skenan. */
     klo: { fart: 7.5, ner: 9, upp: 5.5, tar: 2.6, tak: 5.4, skena: 6.5, hang: 1.95 },
     /** Pressen: hur många formar i sekunden bordet snurrar förbi, och hur lång tid figuren är i luften. */
-    press: { varv: 1.15, flyger: 0.8 },
+    press: { varv: 1.3, stannar: 0.5, flyger: 0.8 },
     /** Spritsen: sekunder för att fylla en klick, munstyckets fart till nästa och sekunder för hissen upp. */
     sprits: { klick: 1.15, flytt: 7, hiss: 2.6 },
     /** Kexet: hoppet när någon bara skäller på det, och farten när vännen håller fast det samtidigt. */
@@ -160,6 +160,8 @@ export const INST = {
     fyndTid: 0.55, // s som fyndet flyger upp innan det går att ta
   },
   skallPaus: 0.8, // s mellan två användningar av förmågan
+  /** Ett tryck som fäster på Liten tass, i sekunder. Tätare tryck än `paus` räknas som ett, så att den som trycker och trycker håller i, fast högst så länge som `langst`. Efter trycket som släpper räknas inget nytt förrän efter `dubbel`. */
+  vaxel: { paus: 0.6, langst: 8, dubbel: 0.3 },
   /** Under vattnet i kapitel 4: hopp blir simtag, och hundarna sitter ihop i en slang. Meter och sekunder. */
   hav: {
     fart: 4.6,
@@ -239,11 +241,11 @@ export const INST = {
     /** Så lång tid tar det för hålslagaren att rulla fram till nästa papper. */
     halslag: { rulla: 1.15 },
     /** Så lång tid tar det för ljuset att rinna från kortläsaren till knappen, i sekunder. Först då går den att trycka på. */
-    kort: { ljus: 0.9 },
+    kort: { ljus: 0.9, slocknar: 1.3 },
     /** Så länge en lampa är vaken efter ett skall, hur många skall den första vill ha, hur länge de två sista måste lysa på varandra, och hur lång tid de tar på sig att sträcka på sig när vägen öppnas. */
     lampa: { vaken: 2.6, skall: 3, moter: 1.5, stracker: 1.2 },
     /** Så lång tid tar det att fylla bubblan och att sväva över. */
-    bubbla: { fyll: 1, fard: 2.8 },
+    bubbla: { fyll: 1, sjunker: 2.5, fard: 2.8 },
     /** Så lång tid tar det för pappret att matas ut och dras in, och så länge väntar det först. */
     papper: { ut: 2.3, in: 1.7, vantar: 0.45 },
     /** Hur hårt fläkten blåser, hur fort den stora drar sig fram längs sladden, och hur länge den snurrar efteråt. */

@@ -55,7 +55,7 @@ export class Passerkortet implements Del {
     const { v, bygg, liten } = this.r, forr = this.uppe;
     this.uppe = this.hall.las(liten, this.vid(v.hundar[liten], liten) === 'lasaren' ? 'lasaren' : '', styr[liten]);
     if (this.uppe && !forr) bygg.hand('kontor:pip', LASARE.x, 1.2, LASARE.z, liten);
-    this.ljus = this.oppen ? 1 : Math.max(0, Math.min(1, this.ljus + (this.uppe ? DT / INST.kontor.kort.ljus : -DT / 0.25)));
+    this.ljus = this.oppen ? 1 : Math.max(0, Math.min(1, this.ljus + (this.uppe ? DT / INST.kontor.kort.ljus : -DT / INST.kontor.kort.slocknar)));
     if (this.uppe && this.ljus >= 1 && this.tryckt > 0 && !this.oppen) {
       this.oppen = true;
       this.uppe = false;

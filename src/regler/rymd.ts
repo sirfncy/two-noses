@@ -399,7 +399,7 @@ export class Rymd implements Tillagg {
     for (const q of this.ringar) this.flyttaRing(q, true);
     for (const q of this.ringar) if (q.slut) q.t = Math.max(q.t, I.ring.tid);
     for (let n = this.ringar.length; n--; ) if (this.ringar[n].t > I.ring.tid + I.ring.bort) this.ringar.splice(n, 1);
-    this.bro.steg();
+    this.bro.steg(styr[this.kada]);
     this.planet.steg(styr);
     this.tefat.steg(styr);
     this.stjarnan.steg(styr);

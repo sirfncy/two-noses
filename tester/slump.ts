@@ -30,6 +30,35 @@ class Kunnig extends Kompis {
     return this.fastnat(v, i, s) ? { ...s, hamtas: true } : s;
   }
 }
+/**
+ * Någon med Liten tass: bara korta tryck. Ett fäster och nästa släpper. Den tror att hunden håller i tills den ser att den har släppt, eller tills det har gått `talamod` sekunder utan att något hände.
+ * Med `hamrar` trycker den om och om igen så länge den vill hålla i.
+ */
+class Litentass {
+  private k = new Kompis(true);
+  private nere = 0;
+  private vila = 0;
+  private tror = false;
+  private sett = false;
+  private borta = 0;
+  private tid = 0;
+  constructor(private talamod: number, private hamrar: boolean) {}
+  las(v: Varld, i: 0 | 1): Styrning {
+    const s = this.k.las(v, i), h = v.hundar[i], haller = h.hallerFormaga || !!h.fast, vill = s.hallerFormaga;
+    const tryck = (vantar: number) => ((this.vila = vantar), (this.nere = 7), { ...s, formaga: 1, hallerFormaga: true });
+    this.vila--;
+    if (this.nere > 0) this.nere--;
+    if (this.hamrar && vill) return this.vila < 0 ? ((this.tror = true), tryck(15)) : { ...s, formaga: 0, hallerFormaga: this.nere > 0 };
+    this.sett ||= haller;
+    this.tid = this.tror ? this.tid + INST.steg : 0;
+    this.borta = this.tror && this.sett && !haller ? this.borta + 1 : 0;
+    if (this.borta > 45 || (!this.sett && this.tid > this.talamod)) (this.tror = false), (this.borta = 0);
+    if (!this.tror && haller && this.vila < 0) this.tror = true;
+    if (vill !== this.tror && this.vila < 0) return (this.tror = vill), (this.sett = false), tryck(24);
+    if (!vill && s.formaga && !this.tror) return tryck(this.vila);
+    return { ...s, formaga: 0, hallerFormaga: this.nere > 0 };
+  }
+}
 /** Någon som drar och trycker lite hur som helst, men mest framåt. */
 function galning(fro: number) {
   const s = tarning(fro * 7919 + 17);
@@ -105,6 +134,23 @@ export function slarv(id: string, fron: number[]) {
     if (!v.klar) expect.fail(`De sitter fast vid ${plats(v)}.`);
   }, 240000);
 }
+/** Hela kapitlet på Liten tass, av två spelare eller en och datorn: med lugna tryck, med otåliga och av någon som trycker om och om igen. */
+export function litentass(id: string) {
+  const { skapa } = spelare(bana(id));
+  const satt = [['lugna tryck', 4, false], ['otåliga tryck', 0.8, false], ['tryck på tryck', 4, true]] as const;
+  test.each(satt.flatMap((q) => ([null, 0, 1] as const).map((d) => [q[0], d === null ? 'två spelare' : `datorn som hund ${d}`, q, d] as const)))(`${id}: på Liten tass går det med %s och %s`, async (_hur, _vilka, [, talamod, hamrar], dator) => {
+    const v = await skapa(), k = ([0, 1] as const).map((i) => (i === dator ? new Kompis() : new Litentass(talamod, hamrar)));
+    for (const i of [0, 1] as const) v.vaxla[i] = i !== dator;
+    if (dator !== null) v.ensam = dator ? 0 : 1;
+    for (let t = 0; t < 420 && !v.klar; t += INST.steg) {
+      const m = v.moment(), las = ([0, 1] as const).map((i) => k[i].las(v, i));
+      // Den som inte har något att göra går vidare framåt på egen hand.
+      if (dator !== null && m) { const i = dator ? 0 : 1, h = v.hundar[i]; if (!las[i].x && !las[i].z && !las[i].formaga && !las[i].hallerFormaga && !h.ombord && !h.fast && h.z > m.z + 6) las[i] = { ...las[i], z: -1, x: Math.max(-1, Math.min(1, -h.x * 0.4)) }; }
+      v.steg([las[0], las[1]]);
+    }
+    if (!v.klar) expect.fail(`De sitter fast vid ${plats(v)}.`);
+  }, 240000);
+}
 /** Allt på en gång, för `npm run slump`. */
 export function slumpa(id: string, fron = [1, 2, 3, 4, 5, 6]) {
   kaos(id, fron);
@@ -112,4 +158,5 @@ export function slumpa(id: string, fron = [1, 2, 3, 4, 5, 6]) {
   kaos(id, fron.slice(0, 3).map((f) => f + 10), 1);
   klattring(id, fron.slice(0, 4));
   slarv(id, fron);
+  litentass(id);
 }

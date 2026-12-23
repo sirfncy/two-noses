@@ -49,6 +49,9 @@ export class Pressen implements Tillagg {
   /** Porten sjunker ner i golvet när den är full. */
   sjunkit = 0;
   private form;
+  /** Sekunder kvar som bordet står still med en form under pressen, och hur länge någon har hållit i det. */
+  private star = 0;
+  hallit = 0;
   constructor(private rum: Rum, readonly d: Pressdata) {
     this.klar = rum.bygg.lost('pressen');
     this.sjunkit = +this.klar;
@@ -79,12 +82,18 @@ export class Pressen implements Tillagg {
   steg() {
     const { d, rum } = this;
     if (this.klar) return void (this.sjunkit = Math.min(1, this.sjunkit + DT / 1.1));
-    // Bordet går bara åt ett håll, och glider alltid vidare till nästa form när någon släpper.
+    // Bordet går bara åt ett håll. Det stannar till vid varje form, så att man hinner släppa, och glider alltid vidare till nästa när någon släpper däremellan.
+    this.hallit = this.snurrar ? this.hallit + DT : 0;
     if (this.lage === 'uppe' && this.y < 0.1) {
       const forr = Math.floor(this.varv + 0.001);
-      if (this.snurrar) this.varv += F.press.varv * DT;
+      if (this.star > 0) this.star -= DT;
+      else if (this.snurrar) this.varv += F.press.varv * DT;
       else if (this.varv - Math.floor(this.varv) > 0.02) this.varv = Math.min(Math.ceil(this.varv), this.varv + F.press.varv * DT);
-      if (Math.floor(this.varv + 0.001) > forr) rum.bygg.hand('fabrik:tick', d.bord.x, 0.8, d.bord.z);
+      if (Math.floor(this.varv + 0.001) > forr) {
+        this.varv = Math.floor(this.varv + 0.001);
+        this.star = F.press.stannar;
+        rum.bygg.hand('fabrik:tick', d.bord.x, 0.8, d.bord.z);
+      }
     }
     if (this.lage === 'ner' && (this.y = Math.min(1, this.y + DT / 0.16)) >= 1) {
       this.lage = 'upp';
@@ -284,7 +293,8 @@ export class Klon implements Tillagg {
     if (klo.har && i === this.bar) return s;
     if (!kula.inne || v.typer[i].storlek !== 'liten') return null;
     if (kula.nr > 1) {
-      if (this.press.passar && !this.press.snurrar && !this.press.flyger && v.stegNr % 20 === 0) s.formaga = 1;
+      // Den väntar tills vännen har släppt bordet. Släpper vännen aldrig trycker den ändå när rätt form ligger där.
+      if (this.press.passar && (!this.press.snurrar || this.press.hallit > 5) && !this.press.flyger && v.stegNr % 20 === 0) s.formaga = 1;
       return s;
     }
     if (this.over || klo.lage !== 'fri' || kula.f > 0) return s;

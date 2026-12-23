@@ -1,6 +1,6 @@
 import { INST } from '../../installningar';
 import type { Block } from '../bana';
-import type { Styrning } from '../styrning';
+import { Vaxel, type Styrning } from '../styrning';
 import type { Byggare, Tillagg } from '../tillagg';
 import type { HundLage, Varld } from '../varld';
 
@@ -63,12 +63,12 @@ export class Bagar {
 
 /** En knapp som ska hållas nere vid något. På Liten tass räcker ett tryck, och nästa släpper. */
 export class Hall {
-  private last: [string, string] = ['', ''];
+  private vid = ['', ''];
+  private vaxel = [new Vaxel(), new Vaxel()];
   constructor(private v: Varld) {}
   las(i: I, vid: string, s: Styrning): boolean {
-    if (!vid) return (this.last[i] = ''), false;
-    if (this.v.vaxla[i] && s.formaga % 2 === 1) this.last[i] = this.last[i] === vid ? '' : vid;
-    return s.hallerFormaga || this.last[i] === vid;
+    if (vid !== this.vid[i]) (this.vaxel[i].pa = false), (this.vid[i] = vid);
+    return !!vid && this.vaxel[i].las(this.v.vaxla[i], s);
   }
 }
 

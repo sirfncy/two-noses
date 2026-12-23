@@ -1,6 +1,7 @@
 import { INST } from '../installningar';
 import type { Rymd, Skallring } from './rymd';
 import { klam, vrid, type P3 } from './rymdtal';
+import { Vaxel, type Styrning } from './styrning';
 import type { Kroppen } from './tillagg';
 import type { HundLage } from './varld';
 
@@ -19,6 +20,7 @@ export class Skallbro {
   /** Hur spänt det är, från 0 till 1. Bilden låter det hänga. */
   spand = 0;
   private kropp: Kroppen;
+  private vaxel = new Vaxel();
   private fran: P3 = [0, 0, 0];
   constructor(private r: Rymd, readonly d: Brodata) {
     this.lage = r.bygg.lost(d.id) ? 'klar' : 'tom';
@@ -30,10 +32,13 @@ export class Skallbro {
   plats(bort = this.lage !== 'tom'): [number, number] {
     return [this.d.x, bort ? this.d.z[1] - 1.5 : this.d.z[0] + 1.1];
   }
+  private get vidKanten() {
+    const h = this.r.v.hundar[this.r.kada], [x, z] = this.plats(false);
+    return this.lage === 'tom' && h.paMarken && !h.ombord && Math.hypot(h.x - x, h.z - z) < 1.5;
+  }
   /** Är han beredd vid kanten, med svansen ut? */
   get beredd() {
-    const h = this.r.v.hundar[this.r.kada], [x, z] = this.plats(false);
-    return this.lage === 'tom' && h.hallerFormaga && h.paMarken && !h.ombord && Math.hypot(h.x - x, h.z - z) < 1.5;
+    return this.vidKanten && (this.vaxel.pa || this.r.v.hundar[this.r.kada].hallerFormaga);
   }
   get haller() {
     return this.lage === 'klar' || this.r.v.hundar[this.r.kada].fast === this.d.id;
@@ -74,7 +79,9 @@ export class Skallbro {
     this.r.bygg.hand('rymd:over', x, 0, z, this.r.kada);
     return true;
   }
-  steg() {
+  steg(s: Styrning) {
+    if (this.vidKanten) this.vaxel.las(this.r.v.vaxla[this.r.kada], s);
+    else this.vaxel.pa = false;
     const mal = this.lage === 'klar' || (this.lage === 'slak' && this.haller) ? 1 : 0, liten = this.r.v.hundar[this.r.echo], kada = this.r.v.hundar[this.r.kada];
     // Har han hamnat på den nära sidan igen, till exempel i en bubbla, får de göra om det.
     if (this.lage === 'slak' && kada.paMarken && kada.z > (this.d.z[0] + this.d.z[1]) / 2 && liten.z > this.d.z[1]) (this.lage = 'tom'), (this.spand = 0), this.kropp.form.setEnabled(false);

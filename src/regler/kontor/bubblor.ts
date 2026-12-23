@@ -60,8 +60,8 @@ export class Bubblorna implements Del {
     if (this.over[0] && this.over[1] && !this.klar) (this.klar = true), bygg.framsteg();
     const vem = HUND.find((i) => this.farden[i] < 0 && !v.hundar[i].ombord && v.hundar[i].y < 0.4 && avst(v.hundar[i], MUNSTYCKE.x, MUNSTYCKE.z) < MUNSTYCKE.r && !this.spak[i]);
     const upptagen = this.farden.some((f) => f >= 0 && f < 0.35);
-    // Bubblan växer runt den som står på munstycket. Slutar det blåsa sjunker den ihop igen.
-    this.fyllt = Math.max(0, Math.min(1, this.fyllt + (this.blaser && !upptagen ? DT / (vem === undefined ? 0.9 : B.fyll) : -DT / 0.5)));
+    // Bubblan växer runt den som står på munstycket. Slutar det blåsa sjunker den ihop igen, så sakta att även den som släpper och trycker om får iväg vännen.
+    this.fyllt = Math.max(0, Math.min(1, this.fyllt + (this.blaser && !upptagen ? DT / (vem === undefined ? 0.9 : B.fyll) : -DT / B.sjunker)));
     if (vem === undefined || !this.blaser) return void (this.fyllt = Math.min(this.fyllt, 0.62));
     if (this.fyllt < 1) return;
     this.fyllt = 0;

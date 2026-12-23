@@ -1,6 +1,6 @@
 import { INST } from '../installningar';
 import { klam, kurva, vaglangd, type Kana, type P3 } from './fjallvagar';
-import type { Styrning } from './styrning';
+import { Vaxel, type Styrning } from './styrning';
 import type { Byggare, Kroppen } from './tillagg';
 import type { HundLage, Varld } from './varld';
 
@@ -58,6 +58,8 @@ export class Sken {
   private kroppar: Kroppen[][][];
   /** Biten som varje hund står på: bågen, vägen och bitens nummer. */
   readonly pa: ([number, number, number] | null)[] = [null, null];
+  /** Knappen för den som bär ett band. */
+  private vaxel = new Vaxel();
   /** Biten som varje hund gick på senast. Den glöms först på riktig mark, inte ute på kanten av ljuset. */
   private gick: ([number, number, number] | null)[] = [null, null];
   paMark(i: number) {
@@ -129,8 +131,9 @@ export class Sken {
     if (this.v.typer[i].formaga !== 'klibb') return;
     this.bagar.forEach((q, n) => {
       if (!q.d.bar || q.klar || this.bagar.some((p, m) => m < n && !p.klar)) return;
-      const [x, y, z] = q.knut, hade = q.haller;
-      q.haller = s.hallerFormaga && !h.ombord && (hade || this.pa[i]?.[0] === n || (Math.hypot(h.x - x, h.z - z) < 2 && Math.abs(h.y - y) < 1.4));
+      const [x, y, z] = q.knut, hade = q.haller, nar = !h.ombord && (hade || this.pa[i]?.[0] === n || (Math.hypot(h.x - x, h.z - z) < 2 && Math.abs(h.y - y) < 1.4));
+      if (!nar) this.vaxel.pa = false;
+      q.haller = nar && this.vaxel.las(this.v.vaxla[i], s);
       if (q.haller && !hade) this.bygg.hand('fjall:band', h.x, h.y, h.z, i, n);
       if (!q.haller) return void (hade && this.bygg.hand('fjall:lyfter', h.x, h.y, h.z, i, n));
       this.bygg.slapp(i);

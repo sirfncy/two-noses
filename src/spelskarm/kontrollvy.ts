@@ -209,7 +209,7 @@ function pressvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     tass.visible = lysa > 0.03;
     mark.scale.setScalar(lysa * (1 + Math.sin(t * 5) * 0.08));
     knapp.g.position.y = 4.9;
-    knapp.rita(t, dt, kan && passar && !haller);
+    knapp.rita(t, dt, kan && passar);
     // Figuren som flyger: snurrar i en båge in i sitt hål, eller studsar av porten och smälter på golvet.
     const q = press.flyger;
     for (const vad of FORMER) figurer[vad].visible = q?.form === vad;

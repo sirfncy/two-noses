@@ -187,6 +187,9 @@ function snoddvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   skal.add(ogla);
   vy.grepp.set('snodden', () => { const [a, b, c] = S.sked; return { p: [a, b + 0.12, c + 1.06], r: 0.13, ut: 0.5 }; });
   hoppain(vy, 'skall', 0, z, 'skeden', () => (S.vem === null && !S.klar && S.drag < 0.05 && vy.v.hundar[vy.v.med('skall')].z > z - 6 ? [x + 1.35, z + 1.15] : null), 6);
+  // På Liten tass släpper ett tryck till. När snodden är spänd visar knappen över den stora att det är dags.
+  const slapp = new Handlingsknapp('klibb', 0.72), over = grupp(vy, x, 0, z, 9);
+  over.add(slapp.g);
   const krets = vy.ring(1.05, 'klibb', 'hall', x, 0.05, z + 1.95), punkter = Array.from({ length: N }, () => new THREE.Vector3()), parlor = new Skara(vy, boll(0.13, '#ffffff', 8), 16, { kant: 0.03, skugga: false, farger: true });
   let syns = 0;
   vy.uppdatera.push((t, dt) => {
@@ -200,6 +203,9 @@ function snoddvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
       // Ju mer den spänns, desto smalare blir den.
       snodd.satt(punkter, (i) => (i > 13 && i < 21 ? 0.1 : 0.1 - spand * 0.035));
       krets.rita(t, dt, { visa: S.vem !== null && !vy.film, nara: true, haller: vy.v.hundar[klibb].fast === 'snodden' });
+      const K = vy.v.hundar[klibb];
+      slapp.g.position.set(K.x - x, K.y + 2.15, K.z - z);
+      slapp.rita(t, dt, vy.v.vaxla[klibb] && S.vem !== null && spand > 0.97 && K.fast === 'snodden' && !vy.film);
       // Prickarna visar hur långt den som sitter i skålen kommer att fara.
       syns += ((S.vem !== null && spand > 0.08 ? 1 : 0) - syns) * Math.min(1, dt * 12);
       if (syns > 0.03) for (let i = 1; i <= 14; i++) {
