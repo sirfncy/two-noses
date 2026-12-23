@@ -37,8 +37,13 @@ function avtryck() {
   return t;
 }
 
-export interface Linje { fran: [number, number, number]; till: [number, number] }
-interface Gang { fran: [number, number, number]; till: [number, number]; n: number; nasta: number }
+/** Vägen som tassarna går: från hunden och sedan genom varje punkt, med höjden där. */
+export interface Linje { fran: [x: number, y: number, z: number]; vag: [x: number, z: number, y: number][] }
+/** Vägen räknas ut först när en ny rad tassar börjar gå. */
+type Linjen = (() => Linje) | null;
+/** Hur högt marken ligger under en punkt nära höjden y. null där tassarna inte kan gå, som över vatten. */
+export type Mark = (hund: number, x: number, z: number, y: number) => number | null;
+interface Gang { punkter: [x: number, z: number, y: number][]; n: number; nasta: number }
 
 /**
  * Doftspåret: tassar som trycks ner en i taget, vänster och höger, som om en osynlig hund gick före och visade vägen.
@@ -51,7 +56,7 @@ class Rad {
   private gang: Gang | null = null;
   private plats = 0;
 
-  constructor(k: Karaktar, tass: THREE.Texture) {
+  constructor(k: Karaktar, tass: THREE.Texture, private nr: number) {
     const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     g.setAttribute('data', this.data);
     this.mesh = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({
@@ -76,23 +81,33 @@ void main(){
     this.mesh.visible = false;
   }
 
-  rita(l: Linje | null, t: number) {
-    if (!l) this.gang = null;
-    else if (!this.gang || (this.gang.nasta < t && !Number.isFinite(this.gang.n))) this.gang = { fran: [...l.fran], till: [...l.till], n: 0, nasta: t };
+  rita(linjen: Linjen, t: number, mark: Mark) {
+    if (!linjen) this.gang = null;
+    else if (!this.gang || (this.gang.nasta < t && !Number.isFinite(this.gang.n))) {
+      const { fran: [x, y, z], vag } = linjen();
+      this.gang = { punkter: [[x, z, y], ...vag], n: 0, nasta: t };
+    }
     const g = this.gang;
     if (g && g.nasta <= t && Number.isFinite(g.n)) {
-      const dx = g.till[0] - g.fran[0], dz = g.till[1] - g.fran[2], langd = Math.min(LANGST, Math.hypot(dx, dz)), f = 0.75 + g.n * STEG, hel = Math.hypot(dx, dz) || 1;
-      if (f > langd) Object.assign(g, { n: Infinity, nasta: t + VILA });
+      // Så långt längs vägen är nästa tass, och åt vilket håll går det där?
+      const f = 0.75 + g.n * STEG;
+      let k = 1, kvar = f, bit = 0;
+      while (k < g.punkter.length && kvar > (bit = Math.hypot(g.punkter[k][0] - g.punkter[k - 1][0], g.punkter[k][1] - g.punkter[k - 1][1]))) (kvar -= bit), k++;
+      if (k >= g.punkter.length || f > LANGST) Object.assign(g, { n: Infinity, nasta: t + VILA });
       else {
-        const s = g.n % 2 ? 1 : -1, ux = dx / hel, uz = dz / hel, d = new THREE.Object3D();
-        d.position.set(g.fran[0] + ux * f - uz * s * 0.26, g.fran[1] + 0.05 + this.plats * 0.0005, g.fran[2] + uz * f + ux * s * 0.26);
-        d.rotation.y = Math.atan2(ux, uz) + Math.PI - s * 0.16;
-        d.scale.setScalar(0.82);
-        d.updateMatrix();
-        this.mesh.setMatrixAt(this.plats, d.matrix);
-        this.mesh.instanceMatrix.needsUpdate = true;
-        this.fodd[this.plats] = t;
-        this.plats = (this.plats + 1) % PER;
+        const [ax, az, ay] = g.punkter[k - 1], [bx, bz] = g.punkter[Math.min(g.punkter.length - 1, k + 1)], [cx, cz, cy] = g.punkter[k], hel = Math.hypot(bx - ax, bz - az) || 1;
+        const s = g.n % 2 ? 1 : -1, ux = (bx - ax) / hel, uz = (bz - az) / hel, d = new THREE.Object3D(), x = ax + ((cx - ax) * kvar) / bit - uz * s * 0.26, z = az + ((cz - az) * kvar) / bit + ux * s * 0.26, y = mark(this.nr, x, z, Math.max(ay, cy));
+        // Över vatten och hål syns ingen tass.
+        if (y !== null) {
+          d.position.set(x, y + 0.05 + this.plats * 0.0005, z);
+          d.rotation.y = Math.atan2(ux, uz) + Math.PI - s * 0.16;
+          d.scale.setScalar(0.82);
+          d.updateMatrix();
+          this.mesh.setMatrixAt(this.plats, d.matrix);
+          this.mesh.instanceMatrix.needsUpdate = true;
+          this.fodd[this.plats] = t;
+          this.plats = (this.plats + 1) % PER;
+        }
         g.n++;
         g.nasta = t + TAKT;
       }
@@ -112,10 +127,10 @@ export class Doftspar {
   private rader: Rad[];
   constructor(karaktarer: readonly Karaktar[]) {
     const tass = avtryck();
-    this.rader = karaktarer.map((k) => new Rad(k, tass));
+    this.rader = karaktarer.map((k, i) => new Rad(k, tass, i));
     this.g.add(...this.rader.map((r) => r.mesh));
   }
-  rita(linjer: (Linje | null)[], t: number) {
-    this.rader.forEach((r, i) => r.rita(linjer[i] ?? null, t));
+  rita(linjer: Linjen[], t: number, mark: Mark) {
+    this.rader.forEach((r, i) => r.rita(linjer[i] ?? null, t, mark));
   }
 }
