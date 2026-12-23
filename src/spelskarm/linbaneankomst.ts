@@ -227,7 +227,7 @@ export class Linbaneankomst implements Framkomst {
   }
   private ljuden(t: number) {
     const liten = this.v.typer.findIndex((k) => k.storlek === 'liten'), stor = liten ? 0 : 1, borta = mjuk(t, 4, 6.5);
-    runt('miljo-vind', 0.3);
+    runt('miljo-vind', 0.2);
     if (borta < 1) runt('surr', 0.07 * (1 - borta), 0.7);
     this.en('upp', 0.1, () => spela('svep', { styrka: 0.3, fart: 0.5 }));
     this.en('lucka', 1.4, () => spela('lucka', { styrka: 0.4 }) || ljud.duns(0.2, 'tra-duns'));
