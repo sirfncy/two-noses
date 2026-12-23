@@ -11,6 +11,8 @@ export interface Styrning {
   hallerFormaga: boolean;
   /** Hoppknappen hålls nere. */
   hallerHopp?: boolean;
+  /** Datorns hund har fastnat och vill hämtas till vännen av en bubbla. En spelare skickar aldrig det här. */
+  hamtas?: boolean;
 }
 export const STILLA: Styrning = { x: 0, z: 0, hopp: 0, formaga: 0, hallerFormaga: false };
 

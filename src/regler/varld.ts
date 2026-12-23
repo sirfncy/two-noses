@@ -408,7 +408,7 @@ export class Varld {
       }
       else if (h.ombord) this.korMaskin(h) || this.formaga(h, i, s);
       else if (h.bubbla > 0) this.svava(h, i);
-      else this.flytta(h, i, s);
+      else if (!s.hamtas || !this.hamtaTill(h, i)) this.flytta(h, i, s);
       if (h.paMarken && h.y > -0.1) q.kvarILuft = 0;
     });
     this.blommorna(styr);
@@ -421,6 +421,7 @@ export class Varld {
     this.valla();
     this.rulla(styr);
     this.egna.steg?.(styr);
+    this.pavagen();
     this.samla();
     this.varld.step();
   }
@@ -814,20 +815,51 @@ export class Varld {
     // Så länge diket är torrt dammar det i stället för att plaska.
     const torrt = this.maskiner.some(({ m, dike }) => m.vatten && dike < 0.5 && Math.abs(h.z - m.bro!.z) < 9);
     this.hand(torrt ? 'torrt' : 'plums', h.x, -1.2, h.z, i);
+    this.bubblan(h, i);
+  }
+  private bubblan(h: HundLage, i: number) {
     h.bubbla = INST.bubbla.spricker;
     Object.assign(h, { vx: 0, vy: 0, vz: 0, fast: '', knuffar: false, paMarken: false });
     Object.assign(this.inre[i], { mal: null, latt: 1, volt: 0 });
     h.snurr = 0;
   }
 
+  /** Hur länge var och en har varit på fel sida om något, och om en bubbla är på väg med den till vännen. */
+  private vilse = [0, 0];
+  private hamtas = [false, false];
+  /** Har någon hamnat där den inte kan ta sig tillbaka själv? Vad som är fel säger momentet. */
+  private pavagen() {
+    const VAR = 12;
+    if (this.stegNr % VAR) return;
+    const fel = this.moment()?.fel, ar = this.hundar.map((h, i) => !!fel && !h.ombord && !h.bubbla && fel(this, i as 0 | 1));
+    this.hundar.forEach((h, i) => {
+      this.vilse[i] = ar[i] && !ar[i ? 0 : 1] ? this.vilse[i] + DT * VAR : 0;
+      if (this.vilse[i] >= INST.bubbla.hamtar && this.hamtaTill(h, i)) this.vilse[i] = 0;
+    });
+  }
+  /** En bubbla hämtar hunden till vännen. Bara om vännen är på fast mark, en bit bort. */
+  private hamtaTill(h: HundLage, i: number): boolean {
+    const van = this.hundar[i ? 0 : 1], [x, y, z] = this.inre[i ? 0 : 1].trygg;
+    if (h.ombord || van.ombord || h.bubbla || van.bubbla || Math.hypot(x - h.x, z - h.z) < 3 || Math.hypot(x - van.x, z - van.z) > 3) return false;
+    // Bredvid vännen, inåt mitten av banan.
+    const bredvid = x - (Math.sign(x) || 1) * 1.4;
+    this.inre[i].trygg = [this.fastMark(bredvid, z) ? bredvid : x, y, z];
+    this.hamtas[i] = true;
+    this.hand('bubbla', h.x, h.y + 0.4, h.z, i);
+    this.bubblan(h, i);
+    return true;
+  }
+
   private svava(h: HundLage, i: number) {
-    const [x, y, z] = this.inre[i].trygg, a = this.hundar[i ? 0 : 1];
+    const [x, y, z] = this.inre[i].trygg, a = this.hundar[i ? 0 : 1], lyft = this.hamtas[i];
     h.bubbla -= DT;
-    const f = Math.min(1, DT * 4);
-    this.satt(h, i, h.x + (x - h.x) * f, h.y + (y + 1.1 - h.y) * f, h.z + (z - h.z) * f);
+    // Den som hämtas flyger i en båge, över det som är i vägen.
+    const f = Math.min(1, DT * (lyft ? 1.9 : 4)), upp = lyft ? INST.bubbla.hojd * Math.min(1, Math.hypot(h.x - x, h.z - z) / 3) : 0;
+    this.satt(h, i, h.x + (x - h.x) * f, h.y + (y + 1.1 + upp - h.y) * (lyft ? Math.min(1, DT * 5) : f), h.z + (z - h.z) * f);
     const framme = Math.hypot(h.x - x, h.z - z) < 0.6;
     if (framme && (h.bubbla <= 0 || (!a.bubbla && Math.hypot(a.x - h.x, a.z - h.z) < INST.bubbla.nudda && INST.bubbla.spricker - h.bubbla > 0.8))) {
       h.bubbla = 0;
+      this.hamtas[i] = false;
       this.hand('bubbla', h.x, h.y, h.z, i);
     } else h.bubbla = Math.max(DT, h.bubbla);
   }
