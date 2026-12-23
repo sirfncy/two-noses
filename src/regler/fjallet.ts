@@ -253,7 +253,7 @@ export class Fjallet implements Tillagg {
   }
   runt(): [number, number, number][] {
     const g = this.plan.snogubbe;
-    return [[g.x, g.z, g.r], ...this.plan.hinder.map((q): [number, number, number] => [q.x, q.z, q.r])];
+    return [[g.x, g.z, g.r], ...this.slade.runt(), ...this.plan.hinder.map((q): [number, number, number] => [q.x, q.z, q.r])];
   }
 }
 
