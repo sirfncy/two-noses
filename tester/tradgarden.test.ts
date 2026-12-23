@@ -6,6 +6,7 @@ import { stenradie } from '../src/regler/bumling';
 import { Kompis } from '../src/regler/kompis';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import { Varld, type Sparat } from '../src/regler/varld';
+import { PLATSER } from '../src/spelskarm/nyckelpigan';
 import { tradgarden } from '../src/varldar/tradgarden';
 import { stall } from './spela';
 
@@ -818,4 +819,20 @@ test('tassarna som visar vägen kommer först när ingen har kommit vidare på l
   for (let n = 0; n < 60; n++) v.steg([{ ...STILLA, z: 1 }, STILLA]);
   expect(v.utanFramsteg).toBeGreaterThan(0.9);
   expect(H.sparTid).toBeLessThan(H.sparPaus / 2);
+});
+
+// ---------- Det som bara är för ögat ----------
+test('nyckelpigan landar alltid fritt på marken, och alltid längre fram', () => {
+  const b = tradgarden, K = b.kanna!;
+  const saker: [number, number, number][] = [
+    ...b.godis.map((q): [number, number, number] => [q.x, q.z, 0.4]), ...b.ben.map((q): [number, number, number] => [q.x, q.z, 0.4]), ...b.skalar.map((q): [number, number, number] => [q.x, q.z, 0.8]),
+    ...[...b.hyss, ...b.tunga, ...K.plattor, ...K.morotter, ...b.portar.map((q) => q.knapp)].map((q): [number, number, number] => [q.x, q.z, q.r]),
+  ];
+  PLATSER.forEach(([x, y, z], i) => {
+    const mark = b.block.filter((q) => q.typ === 'mark' && Math.abs(q.z - z) < q.d / 2 - 1.4);
+    expect({ i, mark: mark.map((q) => q.topp) }).toEqual({ i, mark: [y] });
+    for (const q of b.block) if (q.typ !== 'mark') expect(Math.hypot(Math.max(0, Math.abs(x - q.x) - q.b / 2), Math.max(0, Math.abs(z - q.z) - q.d / 2))).toBeGreaterThan(0.95);
+    for (const [sx, sz, r] of saker) expect(Math.hypot(x - sx, z - sz) - r).toBeGreaterThan(0.95);
+    if (i) expect(z).toBeLessThan(PLATSER[i - 1][2]);
+  });
 });

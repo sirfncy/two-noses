@@ -247,6 +247,8 @@ export const ljud = {
   porla: (nara: number) => void runt('porla', nara * (platsen?.vatten ?? 0), 1, 0.4),
   /** Humlans vingar. varv 1 är full fart. */
   humla: (varv: number, styrka: number) => void runt('humla', styrka * 0.3, 0.72 + varv * 0.4, 0.1),
+  /** Nyckelpigans vingar: samma surr, fast ljusare och mycket svagare. */
+  nyckelpiga: (styrka: number) => void runt('humla', styrka * 0.07, 1.75, 0.07),
   /** Vatten som forsar fram. */
   fors: (styrka: number) => void runt('fors', styrka * 0.34, 1, 0.25),
   /** Nosen drar in luft. */

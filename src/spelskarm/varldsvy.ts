@@ -11,6 +11,7 @@ import { bygget } from './bygget';
 import { byggBat, byggFisk, byggNackrosor, byggSlip, Sjosattning } from './bat';
 import { byggGroda, byggHumla, fjarilar } from './djur';
 import { myrorna } from './myror';
+import { nyckelpigan } from './nyckelpigan';
 import { byggHandske } from './handske';
 import { jattepumpan } from './pumpvy';
 import { skogskanten } from './skog';
@@ -103,7 +104,7 @@ export class Varldsvy {
     this.humla();
     this.godis();
     this.jordhogar();
-    if (b.miljo === 'tradgard') grasmattan(this, b), myrorna(this);
+    if (b.miljo === 'tradgard') grasmattan(this, b), myrorna(this), nyckelpigan(this);
     if (!KAPITELVYER[b.miljo]?.egenLuft) this.luften();
     this.plask = plasken(this);
     porlet(this);
