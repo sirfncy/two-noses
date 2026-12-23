@@ -106,6 +106,7 @@ export class Kallpensel {
       vy.rot.add(r.g);
       vy.bitar.push({ ...r, z: (n + 0.5) * this.LANGD, d: this.LANGD });
     });
+    this.bitar.clear();
   }
 }
 /** Ett varmt sken runt en lykta eller en eld, alltid vänt mot kameran. */

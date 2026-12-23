@@ -206,7 +206,12 @@ export function enklareSkugga(m: THREE.Mesh, ruta: (horn: number) => readonly [s
   alla.set(ut, hela);
   g.setIndex(new THREE.BufferAttribute(alla, 1));
   g.setDrawRange(0, hela);
+  skuggspann(m, hela, ut.length);
+}
+/** Ligger för sig, så att skuggan inte minns allt som räknades ut ovanför. */
+function skuggspann(m: THREE.Mesh, hela: number, skugga: number) {
+  const g = m.geometry;
   let forr = hela;
-  m.onBeforeShadow = () => { forr = g.drawRange.count; g.setDrawRange(hela, ut.length); };
+  m.onBeforeShadow = () => { forr = g.drawRange.count; g.setDrawRange(hela, skugga); };
   m.onAfterShadow = () => g.setDrawRange(0, forr);
 }

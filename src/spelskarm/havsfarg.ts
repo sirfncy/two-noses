@@ -176,6 +176,7 @@ export class Havspensel {
       vy.rot.add(r.g);
       // Banornas konturer slutar sex meter före diset.
       vy.bitar.push({ ...r, klipp: (fran, till, kontur, skugga, syns) => r.klipp(fran, till, kontur + LINJESLUT - 6, skugga, syns), z: (n + 0.5) * BIT, d: BIT });
+      delar.length = 0;
     });
   }
 }

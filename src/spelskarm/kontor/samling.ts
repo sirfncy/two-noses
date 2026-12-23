@@ -44,7 +44,7 @@ export class Samling {
   }
   /** `z` och `d` är mitten och längden på stycket, som för allt annat i `vy.bitar`. */
   bygg(vy: Varldsvy, z: number, d: number, q: Snitt | null = null) {
-    const form = ihop(this.former), skelett = new Leder(this.leder, this.leder.map(() => new THREE.Matrix4())), g = new THREE.Group();
+    const form = ihop(this.former.splice(0)), skelett = new Leder(this.leder, this.leder.map(() => new THREE.Matrix4())), g = new THREE.Group();
     for (const m of [new THREE.SkinnedMesh(form, q?.material ?? malat), new THREE.SkinnedMesh(form, q ? q.kontur(this.kant) : kontur(this.kant))]) {
       m.bind(skelett, new THREE.Matrix4());
       m.frustumCulled = false;

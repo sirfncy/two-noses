@@ -198,6 +198,8 @@ export class Varldsvy {
       const r = remsa(delar, (n + 1) * BIT, kant, material);
       this.rot.add(r.g);
       this.bitar.push({ ...r, z: (n + 0.5) * BIT, d: BIT });
+      // Delarna behövs inte mer, och de väger lika mycket som allt som ritas.
+      delar.length = 0;
     });
     // Häcken lägger sig så fort någon har tagit sig igenom, så att det syns var man ska ställa sig på andra sidan.
     // Vid en dörr blir det kvar lite högre gräs, så att den inte står ensam.
