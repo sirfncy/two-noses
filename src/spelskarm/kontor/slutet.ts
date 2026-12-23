@@ -19,6 +19,7 @@ import { resSig, sitt } from './pose';
 import { pahals } from './guldbandet';
 import { Segern } from './segern';
 import { bilfarden, HEMAT, RUMMET, rummetsLuft, SKALLEN, spelaMellan } from './slutljud';
+import { ljusfloden } from './ljusflod';
 import { slutrummet, type Slutrummet } from './slutrum';
 
 /**
@@ -37,7 +38,7 @@ const NER: P3[] = [[-0.44, 0, -2.3], [0.44, 0, -2.7]];
 const FAMN = [{ p: [-1.46, 0.36, -9.08] as P3, vinkel: P + 1.05, a: 0.98, fram: 0.75, isar: 0.2 }, { p: [1.42, 0, -8.87] as P3, vinkel: P / 2 - 0.1, a: 0.95, fram: 1.5, isar: 0.5 }];
 
 /** Kameran, i rummets mått från tröskeln men räknat i den stora skalan: från spelets plats, ner genom dörren och bakom hundarna. Sedan följer den dem. */
-const DIT: Nyckel[] = [[0, [0.28, 4.66, 5.94], [0.34, 3.2, -0.44]], [1.1, [0.24, 4.1, 5.2], [0.16, 2.75, -3]], [2.4, [0.18, 2.1, 2.3], [0, 1.9, -6]], [3.4, [0.1, 0.44, -0.62], [0, 1.02, -5.4]], [4.2, [0.05, 0.4, -0.72], [0, 1.0, -5.6]]];
+const DIT: Nyckel[] = [[0, [0.28, 4.66, 5.94], [0.34, 3.2, -0.44]], [1.1, [0.24, 4.1, 5.0], [0.16, 2.75, -3]], [2.05, [0.2, 3.2, 2.6], [0.05, 2.3, -5]], [2.7, [0.15, 2.45, 0.95], [0, 1.7, -5.6]], [3.35, [0.1, 1.2, -0.35], [0, 1.15, -5.5]], [3.85, [0.07, 0.5, -0.66], [0, 1.02, -5.5]], [4.2, [0.05, 0.4, -0.72], [0, 1.0, -5.6]]];
 /** När allt har blivit vanligt stort: kramkalaset, och sedan sakerna som kommer hem. */
 const HEMMAKAM: Nyckel[] = [[8.4, [0.05, 1.95, -3.35], [0, 1.32, -9.4]], [10.7, [0.1, 1.85, -3.95], [0.05, 1.36, -9.4]], [12.3, [-0.1, 2.3, -2.6], [0, 1.08, -8.9]], [13.8, [-0.1, 2.3, -2.6], [0, 1.08, -8.9]], [14.9, [0.25, 2.1, -3.0], [0.4, 1.15, -8.9]], [16, [0.35, 2.25, -2.75], [0.08, 1.16, -8.9]], [20.7, [0.8, 2.2, -2.9], [0.06, 1.18, -8.9]], [22.4, [0.72, 2.08, -3.15], [0.04, 1.2, -9]]];
 const FOV = 36;
@@ -60,6 +61,7 @@ export class Slutet implements Resa, Framkomst, Filmen {
   readonly hemresan = new Hemresan([HUNDAR[0], HUNDAR[1]]);
   readonly morgonen = new Morgonen([HUNDAR[0], HUNDAR[1]]);
   readonly segern: Segern;
+  private flod = ljusfloden();
   private svans!: Langsvans;
   private v!: Varldsvy;
   private start: HundLage[] = [];
@@ -80,7 +82,7 @@ export class Slutet implements Resa, Framkomst, Filmen {
     this.rum.g.position.set(...TROSKEL);
     this.rum.g.scale.setScalar(STOR);
     this.segern = new Segern(varld);
-    this.rum.g.add(this.familjen.rigg, this.hem.rigg, this.segern.g);
+    this.rum.g.add(this.familjen.rigg, this.hem.rigg, this.segern.g, this.flod.g);
     this.familjen.skinn.visible = false;
     varld.rot.add(this.rum.g, this.familjen.skinn);
   }
@@ -323,7 +325,7 @@ export class Slutet implements Resa, Framkomst, Filmen {
   /** Ljuset väller ut: först är rummet bara ett varmt sken med stora skuggor i, sedan klarnar det. */
   private ljuset(bild: Bilden, t: number) {
     const fog = bild.scen.fog as THREE.Fog, ut = mjuk(t, IN.gar, 1.1), klart = mjuk(t, 1.4, 3.9), kz = bild.kam.position.z - TROSKEL[2];
-    const sken = new THREE.Color('#ffe9ba'), dis = new THREE.Color('#ffd9a0');
+    const sken = new THREE.Color('#ffe9b8'), dis = new THREE.Color('#ffd9a0');
     fog.color.lerp(sken, ut).lerp(dis, klart);
     dimma.farg.value.copy(fog.color);
     (bild.scen.background as THREE.Color).copy(fog.color);
@@ -337,5 +339,7 @@ export class Slutet implements Resa, Framkomst, Filmen {
     bild.sol.color.lerp(new THREE.Color('#ffe0b0'), klart);
     bild.sol.intensity = blanda(bild.sol.intensity, 1.75, klart);
     this.rum.sol.value = klam(ut);
+    this.rum.dis.value = 1 - mjuk(t, 1.7, 3.5);
+    this.flod.rita(dorren(t), mjuk(t, 0.25, 1) * (1 - mjuk(t, 2.0, 3.4)), mjuk(t, 0.25, 0.9) * (1 - mjuk(t, 1.35, 2.15)));
   }
 }

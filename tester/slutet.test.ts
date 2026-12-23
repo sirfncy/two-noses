@@ -263,6 +263,24 @@ test('segerskärmen räknar allt godis, och trycken häller fortare', async () =
   expect([r.del, saker()]).toEqual(['hemat', utan.map((n) => n + 1)]);
 }, 60000);
 
+test('familjen ritas med samma svarta linjer som allt annat, och deras skugga väger mycket mindre än det som syns', async () => {
+  const { r } = await scenen(), [kropp, linje] = r.familjen.skinn.children as THREE.Mesh[], { attributes: a, drawRange } = kropp.geometry, k = a.kontur;
+  let med = 0;
+  for (let i = 0; i < k.count; i++) if (Math.hypot(k.getX(i), k.getY(i), k.getZ(i)) > 0.3) med++;
+  // Ansiktena och mönstren på tyget har ingen linje, men allt annat.
+  expect(med / k.count).toBeGreaterThan(0.6);
+  expect(linje.geometry).toBe(kropp.geometry);
+  const hela = drawRange.count, skugga = (f: THREE.Object3D['onBeforeShadow']) => (f as () => void).call(kropp);
+  expect(hela).toBe(r.familjen.skinn.userData.hela);
+  skugga(kropp.onBeforeShadow);
+  const grov = kropp.geometry.drawRange;
+  expect([grov.start, grov.start + grov.count]).toEqual([hela, kropp.geometry.index!.count]);
+  expect(grov.count).toBeLessThan(hela * 0.25);
+  expect(grov.count).toBeGreaterThan(hela * 0.02);
+  skugga(kropp.onAfterShadow as THREE.Object3D['onBeforeShadow']);
+  expect([kropp.geometry.drawRange.start, kropp.geometry.drawRange.count]).toEqual([0, hela]);
+});
+
 test('allt som händer i slutet låter, och varje inspelning finns', () => {
   const finns = new Set(Object.keys(import.meta.glob('../src/ljud/effekter/*.m4a', { query: '?url' })).map((q) => q.replace(/^.*\/|(-\d+)?\.m4a$/g, '')));
   const andras = new Set(Object.entries(KAPITLETS).flatMap(([k, l]) => (k === 'kontor' ? [] : l))), egna = new Set(KAPITLETS.kontor);

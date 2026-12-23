@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BRUS, dimma, glsl, ihop, konturform, malatMaterial, sak, tiden, BLACK } from '../former';
+import { BRUS, dimma, ihop, konturform, malatMaterial, sak, tiden, BLACK } from '../former';
 import type { Varldsvy } from '../varldsvy';
 import type { G } from './form';
 import { klippt } from './klipp';
@@ -37,19 +37,19 @@ ${OPPET}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.985,.94),1.-smoothstep(1.
     let m = linjer.get(bredd);
     if (!m) linjer.set(bredd, (m = new THREE.ShaderMaterial({
       side: THREE.BackSide, shadowSide: THREE.BackSide,
-      uniforms: { tid: tiden, df: dimma.farg, dn: dimma.nara, dl: dimma.langt, s0, s1, iris },
+      uniforms: { tid: tiden, df: dimma.farg, dn: dimma.nara, dl: dimma.langt, s0, s1, iris, kbredd: { value: bredd }, kfarg: { value: new THREE.Color(BLACK) } },
       vertexShader: `${BRUS}
 #include <skinning_pars_vertex>
-attribute vec3 kontur;varying float vD;varying vec3 vV;
-void main(){vec4 p=vec4(position+kontur*${bredd.toFixed(4)}*(.45+1.1*n3(position*4.)),1.);
+uniform float kbredd;attribute vec3 kontur;varying float vD;varying vec3 vV;
+void main(){vec4 p=vec4(position+kontur*kbredd*(.45+1.1*n3(position*4.)),1.);
 #ifdef USE_SKINNING
 vV=(getBoneMatrix(skinIndex.x)*p).xyz;
 #else
 vV=(modelMatrix*p).xyz;
 #endif
 vec4 mv=viewMatrix*vec4(vV,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
-      fragmentShader: `${BRUS}uniform vec3 df;uniform float dn,dl;varying float vD;${HUVUD}${HAL}
-void main(){${OPPET}gl_FragColor=vec4(mix(${glsl(BLACK)},df,smoothstep(dn,dl,vD)),1.);
+      fragmentShader: `${BRUS}uniform vec3 df,kfarg;uniform float dn,dl;varying float vD;${HUVUD}${HAL}
+void main(){${OPPET}gl_FragColor=vec4(mix(kfarg,df,smoothstep(dn,dl,vD)),1.);
 #include <colorspace_fragment>
 }`,
     })));

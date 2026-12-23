@@ -119,17 +119,19 @@ class Leder extends THREE.Skeleton {
 }
 /** Sådant som ritas i den gemensamma formen ligger kvar i scenen som osynliga leder, på ett eget lager. */
 const LEDLAGER = 9;
+/** Så grov är människornas skugga, i meter. */
+const SKUGGRUTA = 0.09;
 /**
  * Slår ihop allt i `rot` till en enda form med en gemensam kontur. Delarna flyttas precis som förut, och grafikkortet ritar formen där de står.
  * `ruta` svarar hur grov en form får bli, i meter, så att små blommor och tyg inte väger mer än de syns.
  */
 export function iEtt(rot: THREE.Object3D[], kant = 0.03, ruta: (m: THREE.Mesh, trianglar: number) => number = () => 0): THREE.Group {
-  const former: { g: G; sist: boolean }[] = [], leder: THREE.Object3D[] = [], goms = (o: THREE.Object3D | null): boolean => !!o && (!!o.userData.goms || goms(o.parent));
+  const former: { g: G; sist: boolean; skala: number }[] = [], leder: THREE.Object3D[] = [], goms = (o: THREE.Object3D | null): boolean => !!o && (!!o.userData.goms || goms(o.parent));
   for (const o of rot) o.traverse((m) => {
     if (!(m instanceof THREE.Mesh)) return;
     m.layers.set(LEDLAGER);
     if (m.userData.kontur) return;
-    // Konturen ligger bredvid formen i samma grupp. Dess tjocklek läses ur skuggspråkets namn på materialet.
+    // Konturen ligger bredvid formen i samma grupp.
     const linje = [...(m.parent?.children ?? []), ...m.children].find((q) => q instanceof THREE.Mesh && (q.userData.kontur || q.material instanceof THREE.ShaderMaterial)) as THREE.Mesh | undefined;
     const tjock = linje ? tjocklek(linje) : 0, grov = ruta(m, antal(m.geometry));
     let g = konturform(m.geometry as G).clone() as G;
@@ -139,27 +141,52 @@ export function iEtt(rot: THREE.Object3D[], kant = 0.03, ruta: (m: THREE.Mesh, t
     const n = g.attributes.position.count, nr = leder.length;
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Uint16Array.from({ length: n * 4 }, (_, i) => (i % 4 ? 0 : nr)), 4));
     g.setAttribute('skinWeight', new THREE.Uint8BufferAttribute(Uint8Array.from({ length: n * 4 }, (_, i) => (i % 4 ? 0 : 255)), 4, true));
-    former.push({ g, sist: goms(m) });
+    former.push({ g, sist: goms(m), skala: m.getWorldScale(new V()).x });
     leder.push(m);
   });
   // Det som är märkt med `goms` ligger sist i formen, så att `lattare()` kan låta bli att rita det.
   former.sort((a, b) => +a.sist - +b.sist);
   const form = ihop(former.map((q) => q.g)), skelett = new Leder(leder), ut = new THREE.Group();
   ut.userData.syns = former.reduce((n, q) => n + (q.sist ? 0 : q.g.index!.count), 0);
+  ut.userData.hela = form.index!.count;
   for (const m of [new THREE.SkinnedMesh(form, malat), new THREE.SkinnedMesh(form, kontur(kant))]) {
     m.bind(skelett, new THREE.Matrix4());
     m.frustumCulled = false;
     ut.add(m);
   }
-  const [kropp, linje] = ut.children;
+  const [kropp, linje] = ut.children as THREE.Mesh[], del = form.attributes.skinIndex, skala = new Float32Array(leder.length);
+  for (const q of former) skala[q.g.attributes.skinIndex.getX(0)] = q.skala;
   kropp.castShadow = true;
+  enklareSkugga(kropp, (i) => [SKUGGRUTA / skala[del.getX(i)], del.getX(i)]);
   linje.userData.kontur = true;
   return ut;
 }
 /** Ritar bara det som inte är märkt med `goms`, och utan skugga. För den som sitter i en bil där benen ändå inte syns. */
 export function lattare(skinn: THREE.Object3D, pa: boolean) {
-  for (const m of skinn.children as THREE.Mesh[]) m.geometry.setDrawRange(0, pa ? skinn.userData.syns : Infinity), (m.castShadow = !pa && !m.userData.kontur);
+  for (const m of skinn.children as THREE.Mesh[]) m.geometry.setDrawRange(0, pa ? skinn.userData.syns : skinn.userData.hela), (m.castShadow = !pa && !m.userData.kontur);
 }
 const antal = (g: THREE.BufferGeometry) => (g.index?.count ?? g.attributes.position.count) / 3;
-/** `kontur()` skriver in tjockleken i sitt skuggspråk. */
-const tjocklek = (m: THREE.Mesh) => Number(/kontur\*([\d.]+)/.exec((m.material as THREE.ShaderMaterial).vertexShader ?? '')?.[1] ?? 0);
+/** Så tjock linje ritar `kontur()`. */
+const tjocklek = (m: THREE.Mesh) => ((m.material as THREE.ShaderMaterial).uniforms?.kbredd?.value as number | undefined) ?? 0;
+/**
+ * Skuggan behöver inte alla trianglar. Den får en egen, enklare uppsättning som ligger sist i samma form och är gjord av formens egna hörn: de som ligger i samma lilla ruta blir ett.
+ * `ruta` svarar hur stor rutan är kring ett hörn, och vilken del hörnet hör till.
+ */
+export function enklareSkugga(m: THREE.Mesh, ruta: (horn: number) => readonly [storlek: number, del: number]) {
+  const g = m.geometry, p = g.attributes.position, ix = g.index!, hela = ix.count, celler = new Map<string, number>(), ut: number[] = [], sett = new Set<string>();
+  const till = (i: number) => {
+    const [r, del] = ruta(i), nyckel = `${del} ${Math.round(p.getX(i) / r)} ${Math.round(p.getY(i) / r)} ${Math.round(p.getZ(i) / r)}`, q = celler.get(nyckel);
+    return q ?? (celler.set(nyckel, i), i);
+  };
+  for (let i = 0; i < hela; i += 3) {
+    const [a, b, c] = [till(ix.getX(i)), till(ix.getX(i + 1)), till(ix.getX(i + 2))], samma = [a, b, c].sort((x, y) => x - y).join();
+    if (a === b || b === c || a === c || sett.has(samma)) continue;
+    sett.add(samma);
+    ut.push(a, b, c);
+  }
+  g.setIndex(new THREE.BufferAttribute(Uint32Array.from([...ix.array, ...ut]), 1));
+  g.setDrawRange(0, hela);
+  let forr = hela;
+  m.onBeforeShadow = () => { forr = g.drawRange.count; g.setDrawRange(hela, ut.length); };
+  m.onAfterShadow = () => g.setDrawRange(0, forr);
+}

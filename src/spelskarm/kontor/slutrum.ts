@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { boll, brada, cyl, farga, glsl, ihop, kantad, lada, malat, pa, piller, ror, sak, slump, svarv, type Farg } from '../former';
+import { boll, brada, cyl, dimma, farga, glsl, ihop, kantad, lada, malat, pa, piller, ror, sak, slump, svarv, type Farg } from '../former';
 import { bok, bulle, gem, hurts, K, kartong, kloss, mugg, P, PARMFARG, pappersboll, pappershog, parm, penna, skiva, stall, tejprulle, vaxt, type G, type V3 } from './form';
 import { teckning, teckningsmaterial, type Teckning } from './teckningar';
 
@@ -52,8 +52,8 @@ function karm([x, y, b, h, r]: (typeof FONSTREN)[number]): G {
   return ihop([farga(new THREE.ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: false, curveSegments: 6 }), K.vit), pa(kloss(0.13, h - 0.05, 0.12, K.vit, 0.04), x, y + h / 2, 0.02), pa(kloss(b - 0.05, 0.11, 0.12, K.vit, 0.04), x, y + h * 0.64, 0.02), pa(lada(b + 0.55, 0.12, 0.5, K.vit, 0.05), x, y - 0.14, 0.16)]);
 }
 
-/** Kvällen utanför: solen på väg ner bakom taken, och ett moln i samma färg som en persika. Allt lyser av sig självt. */
-function kvallen(): THREE.Mesh {
+/** Kvällen utanför: solen på väg ner bakom taken, och ett moln i samma färg som en persika. Allt lyser av sig självt. `dis` är hur mycket av ljuset från dörren som ligger framför, från 0 till 1. */
+function kvallen(dis: { value: number }): THREE.Mesh {
   const NER = new THREE.Color('#ffd98f'), MITT = new THREE.Color('#ff9d78'), UPP = new THREE.Color('#9384c6'), c = new THREE.Color();
   const himmel = farga(new THREE.PlaneGeometry(44, 20, 1, 16), (_x, y) => { const f = (y + 10) / 20; return f < 0.46 ? c.copy(NER).lerp(MITT, max(0, (f - 0.24) / 0.22)) : c.copy(MITT).lerp(UPP, Math.min(1, (f - 0.46) / 0.34)); });
   const del: G[] = [pa(himmel, 0, 4, -9)];
@@ -66,7 +66,13 @@ function kvallen(): THREE.Mesh {
     if (slump(i, rad + 7) > 0.42) del.push(pa(farga(new THREE.CircleGeometry(b * 0.62, 3), f), x, h + b * 0.2, z, [0, 0, P / 2], [0.62, 0.95, 1]));
     if (rad) for (let k = 0; k < 5; k++) if (slump(i * 5 + k, 9) > 0.45) del.push(pa(brada(0.17, 0.24, 0.02, '#ffe08a'), x + ((k % 3) - 1) * b * 0.27, h - 0.45 - Math.floor(k / 3) * 0.55, z + 0.03));
   }
-  const m = new THREE.Mesh(ihop(del), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
+  const m = new THREE.Mesh(ihop(del), new THREE.ShaderMaterial({
+    uniforms: { dis, farg: dimma.farg },
+    vertexShader: 'attribute vec3 color;varying vec3 vF;void main(){vF=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `uniform vec3 farg;uniform float dis;varying vec3 vF;void main(){gl_FragColor=vec4(mix(vF,farg,dis),1.);
+#include <colorspace_fragment>
+}`,
+  }));
   m.position.z = -RUM.djup;
   return m;
 }
@@ -75,6 +81,8 @@ export interface Slutrummet {
   g: THREE.Group;
   /** Solen på golvet, och hur starkt den lyser. */
   sol: { value: number };
+  /** Hur mycket av kvällen utanför som göms av ljuset när dörren går upp. */
+  dis: { value: number };
 }
 /** Taket och väggarna är vända bort från solen, men rummet är fullt av kvällsljus. De får ljuset rakt på sig, och färgen säger i stället vilken yta det är. */
 const MOT_SOLEN = new THREE.Vector3(-14, 34, 20).normalize();
@@ -142,7 +150,7 @@ export function slutrummet(): Slutrummet {
   for (const [x, y, z] of lampor) lysande.push(pa(boll(0.24, '#fff6d8', 14), x, y + 0.06, z));
   const skymd = sak(ihop(skarmar), 0.03), glod = new THREE.Mesh(ihop(lysande), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
   skymd.traverse((q) => (q.castShadow = false));
-  const sol = { value: 1 };
+  const sol = { value: 1 }, dis = { value: 0 };
   const flack = new THREE.Mesh(ihop(FONSTREN.map(([, , b]) => farga(new THREE.PlaneGeometry(b - 0.2, 6.6, 1, 1).rotateX(-P / 2), '#ffffff')).map((q, i) => {
     // Ljuset från fönstren faller snett in över golvet.
     const a = q.attributes.position;
@@ -157,8 +165,8 @@ float a=smoothstep(2.02,1.86,u)*smoothstep(.06,.12,u)*(1.-smoothstep(.72,1.,f))*
 }`,
   }));
   flack.renderOrder = 2;
-  g.add(golv, vaggar, saker, ark, skymd, glod, flack, kvallen());
-  return { g, sol };
+  g.add(golv, vaggar, saker, ark, skymd, glod, flack, kvallen(dis));
+  return { g, sol, dis };
 }
 /** Några papper i en hög på en hylla. */
 const pappershogLiten = (x: number, y: number, z: number): G => jatte(pappershog(1.6, 0.5, 1.1, z), x, y, z, 0.1);
