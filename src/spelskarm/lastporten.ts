@@ -5,6 +5,7 @@ import { driva, gran, istapp, svarva } from './fjallvaxt';
 import { boll, cyl, farga, hud, ihop, kantad, lada, malat, pa, ring, ror, sak, slump } from './former';
 import { mjuk, type P3 } from './kameravag';
 import { GODIS, polkaror } from './linbana';
+import { avsno } from './snovy';
 
 /**
  * Platsen där scenen till Norrskensfjället börjar: lastporten på andra sidan Godisfabriken, en kvart innan det blir mörkt.
@@ -113,7 +114,7 @@ function dalen(): THREE.Object3D[] {
     g.push(...gran(3 + slump(i, 3) * 3, i + 3, 3, true).map((q) => pa(platt(q), x, y(x, z) - 0.15, z, [0, slump(i, 4) * 6, 0])));
   }
   for (let i = 0; i < 16; i++) { const x = -13 + i * 1.75 + slump(i, 5); sma.push(hog(1.3 + slump(i, 6), 0.7 + slump(i, 7) * 0.5, 1, i + 20, x, y(x, -0.7) - 0.1, -0.7 - slump(i, 8) * 0.8)); }
-  return [mark, sak(ihop(g), 0.05, snofarg), sak(ihop(sma.map(platt)), 0.04, snofarg)];
+  return [mark, avsno(ihop(g), 0.05), avsno(ihop(sma.map(platt)), 0.04)];
 }
 
 /** Hela platsen i ett. */
@@ -125,7 +126,7 @@ export class Lastport {
     golv.receiveShadow = true;
     const hogar: G[] = [];
     for (const [x, z, r, h] of [[-9.8, 5.2, 2.4, 0.8], [-6.7, 5.5, 1.3, 0.36], [7, 5.4, 1.5, 0.5], [10, 4.9, 2.6, 0.9], [-11.6, 1.6, 1.9, 0.5], [11.4, 1.2, 2, 0.6], [-3.6, 5.6, 0.8, 0.2], [6.2, 1.1, 0.9, 0.2], [-8.4, 1.5, 0.9, 0.28], [8.4, 1.5, 0.9, 0.3]]) hogar.push(hog(r, h, r * 0.72, Math.round(x * 3) + 40, x, 0, z));
-    this.g.add(golv, inne(), ...dalen(), sak(ihop([...vaggen(), ...[...stolpar, ...kroken()].map((g) => kantad(platt(g)))]), 0.05), sak(ihop(hogar.map(platt)), 0.04, snofarg));
+    this.g.add(golv, inne(), ...dalen(), sak(ihop([...vaggen(), ...[...stolpar, ...kroken()].map((g) => kantad(platt(g)))]), 0.05), avsno(ihop(hogar.map(platt)), 0.04));
     // En tunna och ett par lådor med karameller står och väntar på nästa gondol.
     const prylar: G[] = [];
     for (const [x, z, s, f] of [[6.7, 4.7, 0.95, GODIS.rosa], [5.7, 5.2, 0.7, GODIS.gul], [6.3, 4.85, 0.62, GODIS.mint]] as const) prylar.push(pa(lada(s, s, s, '#c98d55', 0.08), x, f === GODIS.mint ? 0.95 + s / 2 : s / 2, z, [0, x, 0]), pa(lada(s * 1.03, s * 0.24, s * 1.03, f, 0.05), x, (f === GODIS.mint ? 0.95 : 0) + s / 2, z, [0, x, 0]));

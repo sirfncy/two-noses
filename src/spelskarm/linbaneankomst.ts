@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import type { HundLage, Varld } from '../regler/varld';
 import { HOJD } from '../varldar/norrskensfjallet';
-import { snofarg } from './fjallfarg';
 import { molnhav, himmel } from './fjallhimmel';
 import { Snorok } from './fjallhund';
 import { tillagg } from './fjalljus';
@@ -17,6 +16,7 @@ import { GODIS, GONDOL, Linbana, polkaror } from './linbana';
 import { ljud } from './ljud';
 import { repfilm } from './repvy';
 import { type Midja, Nystan } from './repnystan';
+import { avsno } from './snovy';
 import type { Varldsvy } from './varldsvy';
 import type { Framkomst, Utsikt } from './vy';
 
@@ -64,14 +64,14 @@ export class Linbaneankomst implements Framkomst {
     this.nystan = new Nystan(midjor);
     // Drivan som de åker in i, och spåret efter magarna.
     const platt = (g: THREE.BufferGeometry) => { const u = g.index ? g.toNonIndexed() : g; u.deleteAttribute('uv'); return kantad(u, 1); };
-    this.hogen = sak(ihop([
+    this.hogen = avsno(ihop([
       driva(1.5, 0.5, 0.8, 3), pa(driva(0.86, 0.6, 0.62, 5), -0.62, 0.02, 0.12, [0, 0.5, 0]), pa(driva(0.95, 0.54, 0.6, 8), 0.58, 0.02, 0.06, [0, -0.4, 0]), pa(driva(0.7, 0.4, 0.5, 12), -1.2, 0, 0.42), pa(driva(0.74, 0.36, 0.5, 14), 1.18, 0, 0.46), pa(driva(0.6, 0.74, 0.5, 17), 0.05, 0, 0.1),
       ...[[-1.05, -0.62, 0.3], [-0.38, -0.98, 0.17], [0.3, -0.84, 0.36], [0.78, -1.2, 0.15], [1.2, -0.58, 0.24], [-0.8, -1.3, 0.13]].map(([x, z, b], i) => pa(klump(b * 1.15, b, b * 1.05, i + 3), x, 0, z)),
-    ].map(platt)), 0.036, snofarg);
-    this.sparet = sak(ihop([-1, 1].flatMap((s) => Array.from({ length: 9 }, (_, i) => pa(driva(0.34, 0.12 + slump(i, s + 2) * 0.05, 1.05, i + 11), s * (0.86 + slump(i, s) * 0.08), 0, -i * 0.92 - 0.3))).map(platt)), 0.03, snofarg);
+    ].map(platt)), 0.036);
+    this.sparet = avsno(ihop([-1, 1].flatMap((s) => Array.from({ length: 9 }, (_, i) => pa(driva(0.34, 0.12 + slump(i, s + 2) * 0.05, 1.05, i + 11), s * (0.86 + slump(i, s) * 0.08), 0, -i * 0.92 - 0.3))).map(platt)), 0.03);
     // En stolpe av polkagris med lykta vid kanten, och drivor runt om.
     const stolpar = [1].flatMap((s) => [polkaror([[s * 5.1, A, 16.2], [s * 5.1, A + 1.4, 16.2], [s * 5.1, A + 2.7, 16.2]], 0.2, { steg: 18, varv: 4, n: 12 }), pa(boll(0.3, '#fff3c0', 14), s * 5.1, A + 2.95, 16.2), pa(boll(0.32, GODIS.sno, 12), s * 5.1, A + 3.14, 16.2, [0, 0, 0], [1, 0.42, 1])]);
-    this.kulisser.add(this.bana.g, this.nystan.g, this.rok.m, this.hogen, this.sparet, sak(ihop(stolpar.map(platt)), 0.045), sak(ihop([[-5.1, 1.1, 0.4], [5.1, 1.2, 0.36], [-6.6, 1.5, 0.6], [6.8, 1.4, 0.5]].map(([x, b, h], i) => platt(pa(driva(b, h, b * 0.8, i + 30), x, A, 16.4 - (i > 1 ? 0.8 : 0))))), 0.04, snofarg));
+    this.kulisser.add(this.bana.g, this.nystan.g, this.rok.m, this.hogen, this.sparet, sak(ihop(stolpar.map(platt)), 0.045), avsno(ihop([[-5.1, 1.1, 0.4], [5.1, 1.2, 0.36], [-6.6, 1.5, 0.6], [6.8, 1.4, 0.5]].map(([x, b, h], i) => platt(pa(driva(b, h, b * 0.8, i + 30), x, A, 16.4 - (i > 1 ? 0.8 : 0))))), 0.04));
     // Molnhavet utanför hyllan, som gondolen kommer upp ur.
     const moln = { rot: this.kulisser, bitar: [] };
     molnhav(moln, 105, 17.6, -4.2);
