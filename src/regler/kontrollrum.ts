@@ -375,7 +375,7 @@ export class Spritsen implements Tillagg {
     Object.assign(h, { x: kula.x, y: 0.7 + this.hiss * topp, z: kula.z, vx: 0, vz: 0, vy: 0, ombord: 'spritsen', paMarken: false });
     const d = 2.45 - h.vinkel;
     h.vinkel += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, DT * 6);
-    const n = this.nr, tryck = this.rum.haller(i, s) && n < klickar.length, mal = this.overKlick(n), m = this.munstycke;
+    const n = this.nr, tryck = s.hallerFormaga && n < klickar.length, mal = this.overKlick(n), m = this.munstycke;
     const framme = Math.hypot(m.x - mal.x, m.z - mal.z) < 0.15, spruta = tryck && framme;
     h.hallerFormaga = tryck;
     // Munstycket flyttar sig själv till nästa plats så fort en klick är full.

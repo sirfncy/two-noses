@@ -334,20 +334,6 @@ test('ett handtag för två: den som hoppar ensam kommer mjukt tillbaka, och ino
   }
 });
 
-test('ett tryck på Liten tass håller kvar vid alla knappar och snören', async () => {
-  const v = await skapa(), k = datorer(), haller = [false, false];
-  v.vaxla[0] = v.vaxla[1] = true;
-  let n = 0;
-  for (; n < 260 / DT && !v.klar; n++) {
-    const s = HUND.map((i) => {
-      const q = k[i].las(v, i), byt = q.hallerFormaga !== haller[i];
-      haller[i] = q.hallerFormaga;
-      return { ...q, hallerFormaga: false, formaga: byt ? 1 : q.formaga };
-    });
-    v.steg([s[0], s[1]]);
-  }
-  expect({ klar: v.klar, moment: v.moment()?.id }).toEqual({ klar: true, moment: undefined });
-});
 test('ingen fastnar i ett hörn, en springa eller ute på en udde', async () => {
   // Alla ställen där någon har blivit stående under bygget. Sist var vännen står, annars vid skålen. Båda är datorstyrda.
   const stallen: [id: string, skal: number, hund: 0 | 1, plats: [x: number, z: number, y?: number], van?: [x: number, z: number]][] = [

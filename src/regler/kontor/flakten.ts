@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, blanda, DT, Hall, HUND, klam, mjuk, vrid, type Del, type I, type Lada, type P2, type Rum } from './grund';
+import { avst, blanda, DT, HUND, klam, mjuk, vrid, type Del, type I, type Lada, type P2, type Rum } from './grund';
 
 const F = INST.kontor.flakt;
 /** Så långt bakom den stora är det lä, i meter. */
@@ -50,11 +50,9 @@ export class Flakten implements Del {
   /** Var foten är just nu, och sekunder sedan den stängdes av. */
   readonly fot: { x: number; z: number } = { x: FOT.x, z: FOT.z };
   av = 0;
-  private hall;
   private kropp;
   private gnallt = 0;
   constructor(private r: Rum) {
-    this.hall = new Hall(r.v);
     this.klar = r.bygg.lost('flakten');
     this.fart = +!this.klar;
     if (this.klar) (this.av = 99), Object.assign(this.fot, FOT.till);
@@ -77,7 +75,7 @@ export class Flakten implements Del {
   styr(h: HundLage, i: I, s: Styrning): boolean {
     if (i !== this.r.stor) return false;
     const [plats, d] = narmast(h), vid = !this.klar && h.paMarken && h.y < 0.4 && d < 1.3 && h.z < FLAKT.storm + 1.6 && h.z > SLADD[SLADD.length - 1][1] - 0.6;
-    if (!this.hall.las(i, vid ? 'laddsladden' : '', s) || !vid) return (this.langs = -1), false;
+    if (!vid || !s.hallerFormaga) return (this.langs = -1), false;
     if (this.langs < 0) (this.langs = plats), this.r.bygg.hand('kontor:tar', h.x, 0.4, h.z, i);
     // Med svansen runt sladden drar hon sig fram, en bit i taget, åt det håll spaken pekar.
     const { rx, rz } = langsSladden(this.langs), vill = klam(s.x * rx + s.z * rz, -1, 1), gx = h.x, gz = h.z;

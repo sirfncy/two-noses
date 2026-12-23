@@ -149,7 +149,6 @@ export class Repet {
   }
   private slappHiss(h: HundLage, i: 0 | 1) {
     Object.assign(h, { ombord: '', fast: '', vx: 0, vz: 0 });
-    this.bygg.slapp(i);
     this.gor = 'vila';
     this.hissad = this.spant = 0;
     this.faller[i] = h.y;

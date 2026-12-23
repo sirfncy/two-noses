@@ -154,7 +154,7 @@ test('den som står still dras mjukt med när vännen simmar iväg', async () =>
     expect(isar(v)).toBeLessThan(H.langd + 0.6);
   }
 });
-test('liten tass simmar över reven med bara spaken', async () => {
+test('datorns hund tar simtagen själv och kommer över reven med bara spaken', async () => {
   const v = await skapa();
   stall(v, 0, -2.4, -11), stall(v, 1, 2.4, -11);
   styr(v, { z: -1 }, { z: -1 }, 9, () => v.hundar.every((h) => h.z < -20));

@@ -4,7 +4,7 @@ import type { HundNr, Platser } from '../regler/platser';
 import { arStyrPaket, StyrMottagare } from '../regler/styrning';
 import type { Lank, Tjanst } from './lank';
 import { peerjsVard } from './peerjs';
-import { arHund, arNiva, arObjekt, arText, type FranSkarm } from './protokoll';
+import { arHund, arObjekt, arText, FORRA, type FranSkarm } from './protokoll';
 import { trystero } from './trystero';
 
 interface Telefon {
@@ -88,11 +88,11 @@ export class Vard {
       tel.nyckel = m.nyckel;
       tel.session = m.session;
       this.slappIn(tel);
-    } else if (m.t === 'val' && arHund(m.hund) && arNiva(m.niva) && arText(m.session)) {
+    } else if (m.t === 'val' && arHund(m.hund) && arText(m.session)) {
       tel.session = m.session;
       // En annan telefon får ta över en hund som har tappat sin.
       if (tel.nyckel && this.platser.hundFor(tel.nyckel) === null && this.status(m.hund) === 'borta') this.slapp(m.hund);
-      if (tel.nyckel && this.platser.valj(tel.nyckel, m.hund, m.niva)) this.meddelaLediga();
+      if (tel.nyckel && this.platser.valj(tel.nyckel, m.hund)) this.meddelaLediga();
       this.slappIn(tel);
     } else if (m.t === 'dold') tel.dold = m.dold === true;
     this.onAndring();
@@ -103,7 +103,7 @@ export class Vard {
     const svar = this.platser.anmal(tel.nyckel, this.borta());
     if (svar.typ === 'plats') {
       this.mottagare[svar.hund].borja(tel.session);
-      this.sag(tel, { t: 'plats', hund: svar.hund, niva: svar.niva });
+      this.sag(tel, { t: 'plats', hund: svar.hund, niva: FORRA });
       this.sagLage(tel);
     } else if (svar.typ === 'valj') this.sag(tel, { t: 'valj', lediga: this.platser.lediga(this.borta()) });
     else this.sag(tel, { t: 'fullt' });

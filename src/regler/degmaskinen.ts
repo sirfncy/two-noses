@@ -147,7 +147,6 @@ export class Degmaskinen implements Tillagg {
       if (a.sort === 'lyfter' && holls) {
         q.steg = 0;
         this.lage(q, 'lyfter', 'fabrik:lyfter');
-        this.rum.grep(bar);
       }
       if (a.sort === 'slar' && q.steg > 0 && q.t > 7) q.steg = 0;
     } else if (q.lage === 'dyker') {
@@ -180,7 +179,7 @@ export class Degmaskinen implements Tillagg {
   styr(h: HundLage, i: 0 | 1, s: Styrning) {
     const q = this.armar.find((k) => k.lage === 'lyfter');
     if (!q || i !== this.rum.v.med('klibb')) return false;
-    if (!this.rum.haller(i, s)) {
+    if (!s.hallerFormaga) {
       this.lage(q, 'vajar', 'fabrik:lossnar');
       Object.assign(h, { vy: 0, paMarken: false, fast: '' });
       return false;

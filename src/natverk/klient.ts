@@ -1,9 +1,9 @@
 import { INST } from '../installningar';
-import type { HundNr, Niva } from '../regler/platser';
+import type { HundNr } from '../regler/platser';
 import type { StyrPaket } from '../regler/styrning';
 import type { Lank, StartaTjanst, Tjanst } from './lank';
 import { peerjsKlient } from './peerjs';
-import { arHund, arNiva, arObjekt, type FranTelefon, type Ikon } from './protokoll';
+import { arHund, arObjekt, FORRA, type FranTelefon, type Ikon } from './protokoll';
 import { slumpkod } from './rum';
 import { trystero } from './trystero';
 
@@ -12,7 +12,7 @@ export type KlientLage =
   | { typ: 'valj'; lediga: [boolean, boolean] }
   | { typ: 'fullt' }
   | { typ: 'slappt' }
-  | { typ: 'spel'; hund: HundNr; niva: Niva };
+  | { typ: 'spel'; hund: HundNr };
 
 /** Telefonens ände av nätet. Ansluter igen av sig själv tills det går. */
 export class Klient {
@@ -102,11 +102,11 @@ export class Klient {
     this.sakert({ t: 'hej', nyckel: this.nyckel, session: this.session });
   }
 
-  valj(hund: HundNr, niva: Niva) {
+  valj(hund: HundNr) {
     this.session = slumpkod(6);
     this.nr = 0;
     Object.assign(this.styr, { x: 0, z: 0, hopp: 0, formaga: 0, haller: false, hallerHopp: false });
-    this.sakert({ t: 'val', hund, niva, session: this.session });
+    this.sakert({ t: 'val', hund, niva: FORRA, session: this.session });
   }
 
 
@@ -129,7 +129,7 @@ export class Klient {
       return;
     }
     if (!arObjekt(m)) return;
-    if (m.t === 'plats' && arHund(m.hund) && arNiva(m.niva)) this.onLage({ typ: 'spel', hund: m.hund, niva: m.niva });
+    if (m.t === 'plats' && arHund(m.hund)) this.onLage({ typ: 'spel', hund: m.hund });
     else if (m.t === 'valj' && Array.isArray(m.lediga)) this.onLage({ typ: 'valj', lediga: [m.lediga[0] === true, m.lediga[1] === true] });
     else if (m.t === 'fullt' || m.t === 'slappt') this.onLage({ typ: m.t });
     else if (m.t === 'lage' && (m.ikon === 'spel' || m.ikon === 'paus' || m.ikon === 'hjalp')) this.onIkon(m.ikon, String(m.farg));

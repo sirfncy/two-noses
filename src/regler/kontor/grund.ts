@@ -1,6 +1,5 @@
 import { INST } from '../../installningar';
 import type { Block } from '../bana';
-import { Vaxel, type Styrning } from '../styrning';
 import type { Byggare, Tillagg } from '../tillagg';
 import type { HundLage, Varld } from '../varld';
 
@@ -58,17 +57,6 @@ export class Bagar {
   private y({ fran: a, till: b, hojd, t }: Bage) {
     const topp = Math.max(a[1], b[1]) + hojd, upp = Math.sqrt(topp - a[1]), ner = Math.sqrt(topp - b[1]), hogst = upp / (upp + ner || 1);
     return t < hogst ? topp - (topp - a[1]) * (1 - t / hogst) ** 2 : topp - (topp - b[1]) * ((t - hogst) / (1 - hogst)) ** 2;
-  }
-}
-
-/** En knapp som ska hållas nere vid något. På Liten tass räcker ett tryck, och nästa släpper. */
-export class Hall {
-  private vid = ['', ''];
-  private vaxel = [new Vaxel(), new Vaxel()];
-  constructor(private v: Varld) {}
-  las(i: I, vid: string, s: Styrning): boolean {
-    if (vid !== this.vid[i]) (this.vaxel[i].pa = false), (this.vid[i] = vid);
-    return !!vid && this.vaxel[i].las(this.v.vaxla[i], s);
   }
 }
 

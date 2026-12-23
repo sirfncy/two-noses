@@ -3,18 +3,17 @@ import { INST } from '../installningar';
 import type { Karaktar } from '../karaktarer';
 import type { Klient } from '../natverk/klient';
 import type { Ikon } from '../natverk/protokoll';
-import type { Niva } from '../regler/platser';
 import { hallVaken } from '../vaken';
 import { blipp, vackLjud } from './ljud';
 
-/** Själva kontrollen: spak till vänster, två lika stora knappar till höger (en på Liten tass). Inget annat, så att den går att använda utan att titta. */
-export function byggPlatta(vy: HTMLElement, k: Karaktar, niva: Niva, klient: Klient) {
+/** Själva kontrollen: spak till vänster, två lika stora knappar till höger. Inget annat, så att den går att använda utan att titta. */
+export function byggPlatta(vy: HTMLElement, k: Karaktar, klient: Klient) {
   const s = klient.styr;
   Object.assign(s, { x: 0, z: 0, haller: false, hallerHopp: false });
   const falt = (typ: 'hopp' | 'formaga', bild: string, namn: string) => `<div class="falt bricka ${typ}" data-typ="${typ}" role="button" aria-label="${namn}">${bild}</div>`;
   vy.innerHTML = `<div class="kontroll" style="--farg:${k.farg};--ljus:${k.ljusFarg}">
     <div class="halva vanster"><div class="spak"><div class="platta tra">${spakBild}</div><div class="kula bricka">${ansikte(k)}</div></div></div>
-    <div class="halva hoger"><div class="knappar ${niva}"><div class="platta tra"></div>${falt('formaga', handlingBild, 'Handling')}${niva === 'stor' ? falt('hopp', hoppBild, 'Hopp') : ''}</div></div>
+    <div class="halva hoger"><div class="knappar"><div class="platta tra"></div>${falt('formaga', handlingBild, 'Handling')}${falt('hopp', hoppBild, 'Hopp')}</div></div>
     <div class="paus bricka" hidden>${pausBild}</div></div>`;
   const hitta = <T extends HTMLElement>(q: string) => vy.querySelector<T>(q)!;
   const spak = hitta('.spak'), knopp = hitta('.kula');

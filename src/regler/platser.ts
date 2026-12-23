@@ -1,11 +1,9 @@
 /** Hund 0 och 1. Vilken karaktär som sitter på platsen bestäms i src/karaktarer. */
 export type HundNr = 0 | 1;
-export type Niva = 'liten' | 'stor';
 export interface Plats {
   nyckel: string;
-  niva: Niva;
 }
-export type Svar = { typ: 'plats'; hund: HundNr; niva: Niva } | { typ: 'valj' } | { typ: 'fullt' };
+export type Svar = { typ: 'plats'; hund: HundNr } | { typ: 'valj' } | { typ: 'fullt' };
 
 /** Håller reda på vilken telefon som har vilken hund. Bara två telefoner släpps in. */
 export class Platser {
@@ -20,7 +18,7 @@ export class Platser {
   /** borta: hundar vars telefon har tappat kontakten. En annan telefon får ta över dem. */
   anmal(nyckel: string, borta: readonly boolean[] = [false, false]): Svar {
     const hund = this.hundFor(nyckel);
-    if (hund !== null) return { typ: 'plats', hund, niva: this.platser[hund]!.niva };
+    if (hund !== null) return { typ: 'plats', hund };
     const tagna = this.platser.filter((p, i) => p && !borta[i]).length;
     if (tagna === 2) this.valjer.delete(nyckel);
     if (this.valjer.has(nyckel)) return { typ: 'valj' };
@@ -29,10 +27,10 @@ export class Platser {
     return { typ: 'valj' };
   }
 
-  valj(nyckel: string, hund: HundNr, niva: Niva): boolean {
+  valj(nyckel: string, hund: HundNr): boolean {
     if (!this.valjer.has(nyckel) || this.platser[hund]) return false;
     this.valjer.delete(nyckel);
-    this.platser[hund] = { nyckel, niva };
+    this.platser[hund] = { nyckel };
     return true;
   }
 
@@ -58,7 +56,7 @@ export class Platser {
       const p = JSON.parse(text ?? '');
       for (const i of [0, 1] as const) {
         const q = p[i];
-        if (q && typeof q.nyckel === 'string' && (q.niva === 'liten' || q.niva === 'stor')) this.platser[i] = { nyckel: q.nyckel, niva: q.niva };
+        if (q && typeof q.nyckel === 'string') this.platser[i] = { nyckel: q.nyckel };
       }
     } catch {
       /* Ingen eller skadad sparning: börja tomt. */

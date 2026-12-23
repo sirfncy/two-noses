@@ -131,7 +131,6 @@ export class StamLage {
   /** Klättrar just nu, och sekunder kvar av ett tryck. */
   ror = false;
   tryck = 0;
-  haller = false;
   /** Så många grepp lyser, räknat nerifrån. */
   tanda = 1;
   /** Sekunder kvar som greppen i den ihåliga stammen lyser. */
@@ -493,7 +492,7 @@ export class Skogen implements Tillagg {
       return this.bygg.hand('skog:lianen', h.x, h.y + 1, h.z, i);
     }
     const q = this.stam(id);
-    Object.assign(q, { fas: 'upp', tid: 0, pa: 0, f: 0, tryck: 0, haller: false, fran: [h.x, h.y, h.z], till: q.s.grepp[0] });
+    Object.assign(q, { fas: 'upp', tid: 0, pa: 0, f: 0, tryck: 0, fran: [h.x, h.y, h.z], till: q.s.grepp[0] });
     this.bygg.hand('skog:hoppar', h.x, h.y, h.z, i);
   }
 
@@ -633,10 +632,10 @@ export class Skogen implements Tillagg {
     const sist = q.s.grepp.length - 1, K = S.klattra;
     q.tid += DT;
     q.ror = false;
-    // Med ett tryck i taget kommer den också upp, fast i små bitar. Liten tass håller i tills nästa tryck.
-    if (s.formaga > 0) (q.tryck = K.tryck), (q.haller = !q.haller);
+    // Med ett tryck i taget kommer den också upp, fast i små bitar.
+    if (s.formaga > 0) q.tryck = K.tryck;
     q.tryck -= DT;
-    const vill = s.hallerFormaga || q.tryck > 0 || (this.v.vaxla[i] && q.haller);
+    const vill = s.hallerFormaga || q.tryck > 0;
     if (q.fas === 'upp') {
       if (q.tid >= K.hopp) (q.fas = 'sitter'), (q.tid = 0), this.bygg.hand('skog:fast', ...q.s.grepp[0], i);
     } else if (q.fas === 'sitter') {

@@ -72,8 +72,6 @@ export interface Byggare {
   glid(i: 0 | 1, dx: number, dy: number, dz: number): { x: number; y: number; z: number; mark: boolean };
   /** Läser av handlingsknappen som vanligt: skall, klibb, `handling` och `gor`. Anropas i `styr`, för den som flyttar hunden själv. */
   knapp(i: 0 | 1, s: Styrning): void;
-  /** Glömmer ett tryck på Liten tass, så att det inte ligger kvar och fäster klibbet senare. */
-  slapp(i: 0 | 1): void;
   /** Kapitlet har lyft hunden högre än den själv kan hoppa. Var den mitt i ett hopp gäller inte hoppets höjd längre. */
   lyft(i: 0 | 1): void;
   /** Höjden på det översta som finns under en punkt, om det finns något. Hundarna räknas inte. */

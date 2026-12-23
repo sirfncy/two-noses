@@ -96,7 +96,6 @@ export class Simning {
     this.nyssDruckit[i] -= DT;
     const grepp = typ.formaga === 'klibb' && h.hallerFormaga ? this.greppet(h) : undefined;
     h.fast = grepp?.id ?? '';
-    if (!grepp && typ.formaga === 'klibb') bygg.slapp(i);
     let [sx, sz] = grepp ? [0, 0] : [s.x, s.z];
     const l = Math.hypot(sx, sz), k = l > 1 ? 1 / l : 1;
     (sx *= k), (sz *= k);
@@ -111,7 +110,7 @@ export class Simning {
     h.vx += (w[0] + sx * fart - h.vx) * dra;
     h.vz += (w[2] + sz * fart - h.vz) * dra;
 
-    // Simtaget. Liten tass och datorn tar det själva när något är i vägen.
+    // Simtaget. Datorns hund tar det själv när något är i vägen.
     q.tag += DT;
     q.buffert = s.hopp > 0 || (v.auto[i] && simmar && this.maste(h, i, sx, sz)) ? H.simtagBuffert : q.buffert - DT;
     if (q.buffert > 0 && q.tag > H.simtagVila && !grepp) {

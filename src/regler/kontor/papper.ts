@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, DT, Hall, HUND, klam, type Del, type I, type Lada, type Rum } from './grund';
+import { avst, DT, HUND, klam, type Del, type I, type Lada, type Rum } from './grund';
 
 const K = INST.kontor.papper;
 /** Bollhavet som pappret går över, från hitre till bortre kanten. Skrivaren är låg och går att kliva över. */
@@ -19,10 +19,8 @@ export class Pappret implements Del {
   klar: boolean;
   /** Så hårt det drar tillbaka, i sekunder. */
   private slakt = 0;
-  private hall;
   private form;
   constructor(private r: Rum) {
-    this.hall = new Hall(r.v);
     this.klar = r.bygg.lost('pappret');
     this.form = r.bygg.block({ x: 0, topp: REMSA.y, z: HAVET.z0, b: REMSA.b, h: 0.3, d: 1, typ: 'osynlig' });
     if (this.klar) this.ut = 1;
@@ -47,7 +45,7 @@ export class Pappret implements Del {
   }
   steg(styr: readonly [Styrning, Styrning]) {
     const { v, bygg, liten, stor } = this.r, forr = this.matar, holl = this.halls;
-    this.matar = this.hall.las(liten, this.vidKnappen(v.hundar[liten], liten) ? 'matknappen' : '', styr[liten]);
+    this.matar = this.vidKnappen(v.hundar[liten], liten) && styr[liten].hallerFormaga;
     this.halls = v.hundar[stor].fast === 'pappret';
     if (this.klar) return;
     if (this.matar && !forr) bygg.hand('kontor:matar', SKRIVARE.x, 0.6, SKRIVARE.z);

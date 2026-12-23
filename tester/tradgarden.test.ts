@@ -123,7 +123,7 @@ test('den som ramlar i vattnet får en bubbla och kommer tillbaka', async () => 
   expect(v.hundar[0].z).toBeGreaterThan(-16);
 });
 
-test('Liten tass stannar vid vattnet i stället för att ramla i', async () => {
+test('datorns hund stannar vid vattnet i stället för att ramla i', async () => {
   const v = await skapa();
   for (let i = 0; i < 600; i++) {
     v.steg([{ ...STILLA, z: -1, x: Math.sin(i / 30) * 0.4 }, { ...STILLA, z: -1 }]);

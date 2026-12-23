@@ -6,7 +6,7 @@ import { Bubblan, Kroken, Lastporten, Locket, Orgeln, Roret, type Fynddata, type
 import { Klon, type Klodata, Pressen, type Pressdata, Spritsen, type Spritsdata } from './kontrollrum';
 import { Snodden, type Snoddata } from './snodden';
 import { kant, kanter, type Block, type Mal } from './bana';
-import { Vaxel, type Styrning } from './styrning';
+import type { Styrning } from './styrning';
 import type { Byggare, Egna, Tillagg } from './tillagg';
 import type { HundLage, Varld } from './varld';
 
@@ -45,10 +45,6 @@ export interface Rum {
   hemma(i: 0 | 1): boolean;
   /** Hunden studsar tillbaka dit den stod senast på fast mark. */
   tillbaka(i: 0 | 1, o?: { hojd?: number; tid?: number; varv?: number; sjunk?: number }): void;
-  /** Är knappen nere? Räknas en gång per steg, så att det också fungerar när ett tryck fäster och nästa släpper. */
-  haller(i: 0 | 1, s: Styrning): boolean;
-  /** Hunden höll redan i när den togs över, så räkna knappen som nere från början. */
-  grep(i: 0 | 1): void;
   /** Något fastnar på hunden en stund, tills den skakar av sig. */
   smeta(i: 0 | 1, vad: Kladd, tid: number): void;
 }
@@ -104,7 +100,6 @@ export class Fabriken implements Tillagg {
   private delar: Tillagg[];
   private flykt: [Flykt | null, Flykt | null] = [null, null];
   private trygg: [P3, P3] = [[0, 0, 0], [0, 0, 0]];
-  private vaxel = [new Vaxel(), new Vaxel()];
   /** Allt som en hund på golvet kan gå in i, och vilka av sidorna som buktar. */
   private vaggar: { b: Block; fram: boolean; bak: boolean }[];
 
@@ -123,8 +118,6 @@ export class Fabriken implements Tillagg {
       flyger: (i) => !!this.flykt[i],
       hemma: (i) => this.hemma(i),
       tillbaka: (i, o) => this.kasta(i, [...this.trygg[i]], o),
-      haller: (i, s) => this.vaxel[i].las(v.vaxla[i], s),
-      grep: (i) => this.vaxel[i].tag(v.vaxla[i]),
       smeta: (i, vad, tid) => Object.assign(this.kladd[i], { vad, kvar: tid, hela: tid }),
     };
     this.delar = [
@@ -152,7 +145,6 @@ export class Fabriken implements Tillagg {
   private kasta(i: 0 | 1, till: P3, { hojd = 1.2, tid = 0.5, varv = 0, sjunk = 0 }: { hojd?: number; tid?: number; varv?: number; sjunk?: number } = {}) {
     const h = this.v.hundar[i];
     this.flykt[i] = { fran: [h.x, h.y, h.z], till, t: -sjunk, tid, hojd, varv, sjunk };
-    this.vaxel[i].pa = false;
     Object.assign(h, { ombord: '', paMarken: false, fast: '', hallerFormaga: false, knuffar: false, vx: 0, vz: 0 });
   }
   private flyg(h: HundLage, i: 0 | 1, q: Flykt) {

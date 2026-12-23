@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, blanda, DT, Hall, HUND, mjuk, PI, vrid, type Del, type I, type Rum } from './grund';
+import { avst, blanda, DT, HUND, mjuk, PI, vrid, type Del, type I, type Rum } from './grund';
 
 const B = INST.kontor.bubbla;
 /** Arkivlådorna är en hög mur tvärs över. Munstycket blåser bubblor framför den, och det finns en spak på var sida. */
@@ -21,9 +21,7 @@ export class Bubblorna implements Del {
   /** Vems spak som är nertryckt. */
   readonly spak: [boolean, boolean] = [false, false];
   klar: boolean;
-  private hall;
   constructor(private r: Rum) {
-    this.hall = new Hall(r.v);
     this.klar = r.bygg.lost('bubblorna');
     if (this.klar) this.over[0] = this.over[1] = true;
   }
@@ -53,7 +51,7 @@ export class Bubblorna implements Del {
   steg(styr: readonly [Styrning, Styrning]) {
     const { v, bygg, liten, stor } = this.r, forr = this.blaser;
     this.spak[stor] = v.hundar[stor].fast === 'spaken';
-    this.spak[liten] = this.hall.las(liten, this.vidBortre(v.hundar[liten], liten) ? 'spaken' : '', styr[liten]);
+    this.spak[liten] = this.vidBortre(v.hundar[liten], liten) && styr[liten].hallerFormaga;
     this.blaser = this.spak[0] || this.spak[1];
     if (this.blaser && !forr) bygg.hand('kontor:blaser', MUNSTYCKE.x, 0.5, MUNSTYCKE.z);
     for (const i of HUND) if (v.hundar[i].z < MUR.z - MUR.d / 2 && !v.hundar[i].ombord) this.over[i] = true;

@@ -1,4 +1,7 @@
-import type { HundNr, Niva } from '../regler/platser';
+import type { HundNr } from '../regler/platser';
+
+/** Den förra versionen av sidan väntar på det här ordet. Den kan ligga kvar i en telefon eller på en spelskärm en stund efter en uppladdning. */
+export const FORRA = 'stor';
 
 /** hjalp: en stor bild på hundens förmåga när det tar stopp. */
 export type Ikon = 'spel' | 'paus' | 'hjalp';
@@ -9,13 +12,13 @@ export type FranSkarm =
   | { t: 'valj'; lediga: [boolean, boolean] }
   | { t: 'fullt' }
   | { t: 'slappt' }
-  | { t: 'plats'; hund: HundNr; niva: Niva }
+  | { t: 'plats'; hund: HundNr; niva: typeof FORRA }
   | { t: 'lage'; ikon: Ikon; farg: string };
 
 /** Säkra meddelanden från telefonen. */
 export type FranTelefon =
   | { t: 'hej'; nyckel: string; session: string }
-  | { t: 'val'; hund: HundNr; niva: Niva; session: string }
+  | { t: 'val'; hund: HundNr; niva: typeof FORRA; session: string }
   | { t: 'dold'; dold: boolean };
 
 /** På den snabba kanalen, vid sidan av styrpaketen: ['puls'], ['ping', tid], ['pong', tid]. */
@@ -23,5 +26,4 @@ export type Snabbt = ['puls'] | ['ping', number] | ['pong', number];
 
 export const arObjekt = (m: unknown): m is Record<string, unknown> => typeof m === 'object' && m !== null && !Array.isArray(m);
 export const arHund = (v: unknown): v is HundNr => v === 0 || v === 1;
-export const arNiva = (v: unknown): v is Niva => v === 'liten' || v === 'stor';
 export const arText = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 40;

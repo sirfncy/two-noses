@@ -1,7 +1,6 @@
 import { INST } from '../installningar';
 import type { Rymd, Skallring } from './rymd';
 import { klam, vrid, type P3 } from './rymdtal';
-import { Vaxel, type Styrning } from './styrning';
 import type { Kroppen } from './tillagg';
 import type { HundLage } from './varld';
 
@@ -20,7 +19,6 @@ export class Skallbro {
   /** Hur spänt det är, från 0 till 1. Bilden låter det hänga. */
   spand = 0;
   private kropp: Kroppen;
-  private vaxel = new Vaxel();
   private fran: P3 = [0, 0, 0];
   constructor(private r: Rymd, readonly d: Brodata) {
     this.lage = r.bygg.lost(d.id) ? 'klar' : 'tom';
@@ -38,7 +36,7 @@ export class Skallbro {
   }
   /** Är han beredd vid kanten, med svansen ut? */
   get beredd() {
-    return this.vidKanten && (this.vaxel.pa || this.r.v.hundar[this.r.kada].hallerFormaga);
+    return this.vidKanten && this.r.v.hundar[this.r.kada].hallerFormaga;
   }
   get haller() {
     return this.lage === 'klar' || this.r.v.hundar[this.r.kada].fast === this.d.id;
@@ -57,7 +55,6 @@ export class Skallbro {
     this.ut = 0;
     this.fran = [h.x, h.y, h.z];
     Object.assign(h, { ombord: this.d.id, paMarken: false, vx: 0, vy: 0, vz: 0 });
-    this.r.bygg.slapp(this.r.kada);
     this.r.bygg.hand('rymd:hakar', h.x, h.y + 0.8, h.z, this.r.kada);
     this.r.bygg.framsteg();
     return true;
@@ -74,14 +71,10 @@ export class Skallbro {
     if (f < 1) return true;
     this.lage = 'slak';
     Object.assign(h, { ombord: '', x, y: 0, z, vy: 0, paMarken: true });
-    // Den som håller knappen inne på Liten tass släpper den när han landar, så grips bandet på en gång.
-    if (this.r.v.vaxla[this.r.kada]) this.r.bygg.knapp(this.r.kada, { x: 0, z: 0, hopp: 0, formaga: 1, hallerFormaga: false });
     this.r.bygg.hand('rymd:over', x, 0, z, this.r.kada);
     return true;
   }
-  steg(s: Styrning) {
-    if (this.vidKanten) this.vaxel.las(this.r.v.vaxla[this.r.kada], s);
-    else this.vaxel.pa = false;
+  steg() {
     const mal = this.lage === 'klar' || (this.lage === 'slak' && this.haller) ? 1 : 0, liten = this.r.v.hundar[this.r.echo], kada = this.r.v.hundar[this.r.kada];
     // Har han hamnat på den nära sidan igen, till exempel i en bubbla, får de göra om det.
     if (this.lage === 'slak' && kada.paMarken && kada.z > (this.d.z[0] + this.d.z[1]) / 2 && liten.z > this.d.z[1]) (this.lage = 'tom'), (this.spand = 0), this.kropp.form.setEnabled(false);

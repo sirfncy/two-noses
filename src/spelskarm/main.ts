@@ -528,11 +528,7 @@ function varv(t: number) {
 
   if (!paus) rubrikensGang(dt);
   if (framme && !paus) {
-    HUND.forEach((i) => {
-      const liten = platser.platser[i]?.niva === 'liten';
-      varld.vaxla[i] = liten;
-      varld.auto[i] = liten || i === dator;
-    });
+    HUND.forEach((i) => (varld.auto[i] = i === dator));
     varld.ensam = dator === null ? null : dator ? 0 : 1;
     rest += dt;
     while (rest >= INST.steg) {

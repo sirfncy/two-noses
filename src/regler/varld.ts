@@ -5,7 +5,7 @@ import { bon, iBoet, JORD, SKAL, skalX, kant, kanter, lostaFore, type Bana, type
 import { Fallet, Rullmark, type Lada, type Rundel } from './bumling';
 import { MaskinLage, PROPP, SLAG, type MaskinHandelse } from './maskiner';
 import { SnigelLage } from './snigel';
-import { Vaxel, type Styrning } from './styrning';
+import type { Styrning } from './styrning';
 import type { Byggare, Tillagg } from './tillagg';
 import { Vallning, type VallHandelse } from './vallning';
 import { VippLage } from './vippa';
@@ -119,10 +119,8 @@ let motorn: Promise<void> | undefined;
 export class Varld {
   readonly hundar: [HundLage, HundLage];
   stegNr = 0;
-  /** Hoppar själv vid kanter och hinder (Liten tass och datorn). */
+  /** Hoppar själv vid kanter och hinder. Bara datorns hund gör det, spelarna hoppar själva. */
   readonly auto: [boolean, boolean] = [false, false];
-  /** Ett tryck fäster, nästa släpper (Liten tass). */
-  readonly vaxla: [boolean, boolean] = [false, false];
   handelser: Handelse[] = [];
 
   readonly blommor: BlommaLage[];
@@ -158,7 +156,7 @@ export class Varld {
   private readonly luftTid: number;
   private varld: RAPIER.World;
   private styrning: RAPIER.KinematicCharacterController;
-  private inre: { kropp: RAPIER.RigidBody; form: RAPIER.Collider; mitt: number; buffert: number; kant: number; vila: number; trygg: [number, number, number]; vaxel: Vaxel; upptagen: number; mal: [number, number, number] | null; ylTid: number; kvarILuft: number; tak: number; hang: number; slog: number; /** Riktningen hunden knuffar åt och en punkt mitt bakom saken. */ knuff: [number, number, number, number, number] | null; /** En sten som rullar puttar hunden framför sig. */ skjuts: [number, number]; /** Hur tungt hunden faller, under ett kast från en hoppsvamp. */ latt: number; /** Farten uppåt när gungbrädan kastade i väg hunden. Då slår den en volt på vägen. */ volt: number; /** Hoppet upp på en maskin eller ner från den: var det började, var det slutar och hur långt det är kommet. */ sprang: { fran: [number, number, number]; till: [number, number, number] | null; f: number; hojd?: number; tid?: number; varv?: number } | null }[];
+  private inre: { kropp: RAPIER.RigidBody; form: RAPIER.Collider; mitt: number; buffert: number; kant: number; vila: number; trygg: [number, number, number]; upptagen: number; mal: [number, number, number] | null; ylTid: number; kvarILuft: number; tak: number; hang: number; slog: number; /** Riktningen hunden knuffar åt och en punkt mitt bakom saken. */ knuff: [number, number, number, number, number] | null; /** En sten som rullar puttar hunden framför sig. */ skjuts: [number, number]; /** Hur tungt hunden faller, under ett kast från en hoppsvamp. */ latt: number; /** Farten uppåt när gungbrädan kastade i väg hunden. Då slår den en volt på vägen. */ volt: number; /** Hoppet upp på en maskin eller ner från den: var det började, var det slutar och hur långt det är kommet. */ sprang: { fran: [number, number, number]; till: [number, number, number] | null; f: number; hojd?: number; tid?: number; varv?: number } | null }[];
   private baraStor = new Set<number>();
   private blomForm: (Fast | null)[];
   private tungForm: Fast[];
@@ -298,7 +296,6 @@ export class Varld {
         return { ...this.styrning.computedMovement(), mark: this.styrning.computedGrounded() };
       },
       knapp: (i, s) => this.formaga(this.hundar[i], i, s),
-      slapp: (i) => (this.inre[i].vaxel.pa = false),
       lyft: (i) => (this.inre[i].tak = Infinity),
       golv: (x, y, z) => this.stralNer(0, x, z, y),
     };
@@ -321,7 +318,7 @@ export class Varld {
       const mitt = k.hojd / 2 + GLIPA;
       const kropp = v.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(lagen[i].x, sy + mitt, sz));
       const form = v.createCollider(RAPIER.ColliderDesc.capsule(Math.max(0.01, k.hojd / 2 - k.radie), k.radie), kropp);
-      return { kropp, form, mitt, buffert: 0, kant: 0, vila: 0, trygg: [lagen[i].x, sy, sz], vaxel: new Vaxel(), upptagen: 0, mal: null, ylTid: -99, kvarILuft: 0, tak: Infinity, hang: 0, slog: 0, knuff: null, skjuts: [0, 0], latt: 1, sprang: null, volt: 0 };
+      return { kropp, form, mitt, buffert: 0, kant: 0, vila: 0, trygg: [lagen[i].x, sy, sz], upptagen: 0, mal: null, ylTid: -99, kvarILuft: 0, tak: Infinity, hang: 0, slog: 0, knuff: null, skjuts: [0, 0], latt: 1, sprang: null, volt: 0 };
     });
     v.step();
   }
@@ -436,13 +433,12 @@ export class Varld {
     q.vila -= DT;
     q.upptagen -= DT;
     if (gor.typ !== 'formaga') {
-      // Samma knapp gör något annat här. Trycket ska inte ligga kvar och fästa klibbet efteråt.
-      q.vaxel.pa = h.hallerFormaga = false;
+      // Samma knapp gör något annat här.
+      h.hallerFormaga = false;
       if (s.formaga > 0 && q.upptagen <= 0) this.gorHandling(h, i, gor);
       return;
     }
-    // Den som skäller håller inte fast i något.
-    h.hallerFormaga = q.vaxel.las(this.vaxla[i] && this.typer[i].formaga === 'klibb', s);
+    h.hallerFormaga = s.hallerFormaga;
     if (s.formaga > 0 && q.vila <= 0) {
       h.antalFormaga++;
       q.vila = INST.skallPaus;
@@ -597,7 +593,7 @@ export class Varld {
     return t ? y - t.timeOfImpact : null;
   }
 
-  /** Liten tass: hoppar när något finns att landa på, och stannar vid kanten när det inte gör det. */
+  /** Datorns hund hoppar när något finns att landa på, och stannar vid kanten när det inte gör det. */
   private autohopp(h: HundLage, i: number, dx: number, dz: number): 'hoppa' | 'stanna' | null {
     const q = this.inre[i], r = this.typer[i].kropp.radie, hopphojd = this.typer[i].hopphojd, topp = h.y + hopphojd - 0.05;
     const hojd = (d: number) => this.stralNer(i, h.x + dx * d, h.z + dz * d, topp + 0.05);
@@ -661,11 +657,7 @@ export class Varld {
   private flytta(h: HundLage, i: number, s: Styrning) {
     const q = this.inre[i], annan = this.hundar[i ? 0 : 1], g = this.tyngd(this.typer[i].hopphojd) * q.latt * (this.egna.latt?.(h, i as 0 | 1, s) ?? 1);
     this.formaga(h, i, s);
-    const fore = h.fast;
     h.fast = h.hallerFormaga && h.paMarken && this.typer[i].formaga === 'klibb' ? this.fastbart(h) : '';
-    if (fore && !h.fast) q.vaxel.pa = false;
-    // Trycket ska inte ligga kvar och fästa senare någon annanstans.
-    if (this.vaxla[i] && !h.fast && this.typer[i].formaga === 'klibb') q.vaxel.pa = false;
 
     const skal = this.dricka(h, i), still = !!h.fast || q.upptagen > 0 || !!skal;
     let sx = still ? 0 : s.x, sz = still ? 0 : s.z, hopp = skal ? 0 : s.hopp;
@@ -1317,7 +1309,6 @@ export class Varld {
   }
   private stigPa(h: HundLage, i: number, id: string) {
     this.inre[i].sprang = { fran: [h.x, h.y, h.z], till: null, f: 0 };
-    this.inre[i].vaxel.pa = false;
     Object.assign(h, { ombord: id, vx: 0, vy: 0, vz: 0, paMarken: false, fast: '', knuffar: false, hallerFormaga: false });
     this.hand('ombord', h.x, h.y, h.z, i);
   }

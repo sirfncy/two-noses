@@ -14,37 +14,41 @@ test('två telefoner kan inte ta samma hund', () => {
   const p = new Platser();
   p.anmal('a');
   p.anmal('b');
-  expect(p.valj('a', 0, 'liten')).toBe(true);
-  expect(p.valj('b', 0, 'stor')).toBe(false);
-  expect(p.valj('b', 1, 'stor')).toBe(true);
-  expect(p.valj('c', 0, 'stor')).toBe(false);
+  expect(p.valj('a', 0)).toBe(true);
+  expect(p.valj('b', 0)).toBe(false);
+  expect(p.valj('b', 1)).toBe(true);
+  expect(p.valj('c', 0)).toBe(false);
 });
 
 test('en tappad telefon får tillbaka sin hund, också efter att spelskärmen laddats om', () => {
   const p = new Platser();
   p.anmal('a');
-  p.valj('a', 1, 'liten');
+  p.valj('a', 1);
   p.lamna('a');
-  expect(p.anmal('a')).toEqual({ typ: 'plats', hund: 1, niva: 'liten' });
+  expect(p.anmal('a')).toEqual({ typ: 'plats', hund: 1 });
   const q = new Platser();
   q.franText(p.tillText());
-  expect(q.anmal('a')).toEqual({ typ: 'plats', hund: 1, niva: 'liten' });
+  expect(q.anmal('a')).toEqual({ typ: 'plats', hund: 1 });
+  // En sparning från den tid då man valde nivå fungerar också.
+  const r = new Platser();
+  r.franText('[null,{"nyckel":"a","niva":"liten"}]');
+  expect(r.anmal('a')).toEqual({ typ: 'plats', hund: 1 });
   q.franText('{trasigt');
   expect(q.lediga()).toEqual([true, false]);
 });
 
 test('en släppt hund kan tas av en ny telefon', () => {
   const p = new Platser();
-  for (const [n, h] of [['a', 0], ['b', 1]] as const) { p.anmal(n); p.valj(n, h, 'stor'); }
+  for (const [n, h] of [['a', 0], ['b', 1]] as const) { p.anmal(n); p.valj(n, h); }
   expect(p.anmal('c').typ).toBe('fullt');
   p.slapp(0);
   expect(p.anmal('c').typ).toBe('valj');
-  expect(p.valj('c', 0, 'stor')).toBe(true);
+  expect(p.valj('c', 0)).toBe(true);
 });
 
 test('en ny telefon får ta över en hund som har tappat sin telefon, men ingen annan', () => {
   const p = new Platser();
-  for (const [n, h] of [['a', 0], ['b', 1]] as const) { p.anmal(n); p.valj(n, h, 'stor'); }
+  for (const [n, h] of [['a', 0], ['b', 1]] as const) { p.anmal(n); p.valj(n, h); }
   const borta = [false, true];
   expect(p.anmal('c', borta).typ).toBe('valj');
   expect(p.lediga(borta)).toEqual([false, true]);

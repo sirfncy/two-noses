@@ -20,7 +20,6 @@ body { position: fixed; inset: 0; font-size: 20px; line-height: 1.2; touch-actio
 .kort .bild svg { inset: 8%; width: 84%; height: 84%; }
 .kort .text { display: grid; align-content: center; gap: 3px; font-size: 27px; line-height: 1.1; }
 .kort small { font-size: 18px; line-height: 1.2; font-weight: 500; }
-.kort[data-niva='liten'] svg { scale: 0.56; }
 .kort:disabled { opacity: 0.6; }
 .kort:disabled .bild svg { filter: brightness(0); opacity: 0.3; }
 .par { display: flex; gap: 16px; width: 100%; max-width: 340px; flex: 0 1 160px; min-height: 0; }
@@ -51,7 +50,6 @@ body { position: fixed; inset: 0; font-size: 20px; line-height: 1.2; touch-actio
 .hoger { right: 0; display: grid; place-items: center; padding: env(safe-area-inset-top) calc(env(safe-area-inset-right) + 8px) env(safe-area-inset-bottom) 0; }
 /* Två lika stora knappar som överlappar lite, handlingen snett under hoppet. De ligger på en träplatta, precis som spaken. */
 .knappar { --d: min(23vw, 47dvh, 220px); --s: 0.62; --p: 15px; position: relative; width: calc(var(--d) * (1 + var(--s))); height: calc(var(--d) * (1 + var(--s))); }
-.knappar.liten { --d: min(34vw, 62dvh, 270px); --s: 0; }
 .knappar .platta { position: absolute; left: 50%; top: 50%; width: calc(var(--d) * (1 + var(--s) * 1.4142) + var(--p) * 2); height: calc(var(--d) + var(--p) * 2); border-radius: 999px; transform: translate(-50%, -50%) rotate(-45deg); background: var(--tra); box-shadow: inset 0 0 0 calc(var(--k) * 0.55) var(--linje), calc(var(--k) * -0.78) calc(var(--k) * 0.78) 0 rgb(58 34 13 / 0.35); }
 .falt { position: absolute; width: var(--d); height: var(--d); display: grid; place-items: center; border-radius: 50%; pointer-events: none; }
 .falt.formaga { left: 0; bottom: 0; background: linear-gradient(#ffe07a, #f7b52a 60%); }

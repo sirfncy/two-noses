@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, DT, Hall, HUND, klam, mjuk, PI, vrid, type Del, type I, type P2, type Rum } from './grund';
+import { avst, DT, HUND, klam, mjuk, PI, vrid, type Del, type I, type P2, type Rum } from './grund';
 
 const B = INST.kontor.ballong;
 /** Ljusgården som de svävar över, var ballongerna är knutna, och rosettens två ändar. Den blå är den lillas. */
@@ -22,9 +22,7 @@ export class Ballongerna implements Del {
   sida = 0;
   tid = 0;
   sluppna = 0;
-  private hall;
   constructor(private r: Rum) {
-    this.hall = new Hall(r.v);
     this.klar = r.bygg.lost('ballongerna');
     if (this.klar) this.sluppna = 99;
   }
@@ -78,7 +76,7 @@ export class Ballongerna implements Del {
     if (this.klar) return void (this.sluppna += DT);
     if (this.flyger) return;
     const forr = this.drar[0] || this.drar[1];
-    this.drar[liten] = this.hall.las(liten, this.vid(v.hundar[liten], liten) ? 'rosetten' : '', styr[liten]);
+    this.drar[liten] = !!this.vid(v.hundar[liten], liten) && styr[liten].hallerFormaga;
     this.drar[stor] = v.hundar[stor].fast === 'rosetten';
     if ((this.drar[0] || this.drar[1]) && !forr) bygg.hand('kontor:drar', KNUT.x, 0.8, KNUT.z);
     const bada = this.drar[0] && this.drar[1];

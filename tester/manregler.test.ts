@@ -49,7 +49,7 @@ test('den som missar singlar ner och är strax uppe igen, på samma sida', async
   for (const i of [0, 1] as const) {
     stall(v, i, i ? 1.5 : -1.5, -12.4);
     let lagst = 0;
-    // Rakt ut utan att hoppa. Med Liten tass av går det att gå ut över kanten.
+    // Rakt ut utan att hoppa. En spelare kan gå ut över kanten, det gör aldrig datorns hund.
     v.auto[0] = v.auto[1] = false;
     const ut = (n: number) => () => (n === i && lagst > -0.2 ? { ...STILLA, z: -1 } : STILLA);
     const t = kor(v, 6, ut(0), ut(1), (w) => { lagst = Math.min(lagst, w.hundar[i].y); return lagst < -2 && w.hundar[i].paMarken; });
@@ -522,18 +522,18 @@ test('datorns hund följer med hem från kullarna också, fast guldbenet redan �
   }
 });
 test('på stenen i mitten väljer spaken åt vilket håll svansen bär, och åt sidan släpper den', async () => {
-  for (const liten of [true, false]) {
+  for (const datorn of [true, false]) {
     const v = await borja('svansen', 0), q = R(v).svans('svansen'), k = [new Kompis(true), new Kompis(true)];
-    const tillMitten = () => { v.auto[0] = v.auto[1] = true; kor(v, 20, (w) => k[0].las(w, 0), (w) => k[1].las(w, 1), () => q.nu === 1 && q.f < 0); v.auto[0] = v.auto[1] = liten; kor(v, 0.5); };
-    // På Liten tass räcker spaken. Annars hoppar man själv.
-    const styr = (z: number) => { let t = 0; const s = (): Styrning => ({ ...STILLA, z, hopp: !liten && t > 60 && t < 63 ? 1 : 0 }); kor(v, 6, s, s, () => ++t > 90 && q.f < 0); };
+    const tillMitten = () => { v.auto[0] = v.auto[1] = true; kor(v, 20, (w) => k[0].las(w, 0), (w) => k[1].las(w, 1), () => q.nu === 1 && q.f < 0); v.auto[0] = v.auto[1] = datorn; kor(v, 0.5); };
+    // För datorns hund räcker spaken. En spelare hoppar själv.
+    const styr = (z: number) => { let t = 0; const s = (): Styrning => ({ ...STILLA, z, hopp: !datorn && t > 60 && t < 63 ? 1 : 0 }); kor(v, 6, s, s, () => ++t > 90 && q.f < 0); };
     tillMitten();
-    expect({ liten, nu: q.nu, hall: q.hall }).toEqual({ liten, nu: 1, hall: 1 });
+    expect({ datorn, nu: q.nu, hall: q.hall }).toEqual({ datorn, nu: 1, hall: 1 });
     styr(1);
-    expect({ liten, nu: q.nu }).toEqual({ liten, nu: 0 });
+    expect({ datorn, nu: q.nu }).toEqual({ datorn, nu: 0 });
     tillMitten();
     styr(-1);
-    expect({ liten, nu: q.nu, over: q.over }).toEqual({ liten, nu: 2, over: true });
+    expect({ datorn, nu: q.nu, over: q.over }).toEqual({ datorn, nu: 2, over: true });
   }
   const v = await borja('svansen', 0), q = R(v).svans('svansen'), k = [new Kompis(true), new Kompis(true)], at = (): Styrning => ({ ...STILLA, x: 1 });
   kor(v, 20, (w) => k[0].las(w, 0), (w) => k[1].las(w, 1), () => q.nu === 1 && q.f < 0);

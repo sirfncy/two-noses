@@ -9,7 +9,7 @@ import { spelare } from './spela';
 
 /**
  * Slumptester: hundarna far runt hur som helst en stund, och sedan ska det ändå gå att spela klart. Samma frö ger alltid samma lek, så ett fel går att göra om.
- * `npm test` prövar ett frö från varje skål. `npm run slump` prövar många, på alla sätt som finns här.
+ * `npm test` prövar ett frö från varje skål och hela kapitlet med två som hoppar själva. `npm run slump` prövar många frön, på alla sätt som finns här.
  */
 const bana = (id: string) => KAPITEL.find((b) => b.id === id)!;
 const plats = (v: Varld) => `${v.moment()?.id ?? 'klart'} [${v.hundar.map((h) => [h.x, h.y, h.z].map((t) => t.toFixed(1)).join(' ') + (h.ombord && ` på ${h.ombord}`)).join(' | ')}]`;
@@ -28,35 +28,6 @@ class Kunnig extends Kompis {
   override las(v: Varld, i: 0 | 1): Styrning {
     const s = super.las(v, i);
     return this.fastnat(v, i, s) ? { ...s, hamtas: true } : s;
-  }
-}
-/**
- * Någon med Liten tass: bara korta tryck. Ett fäster och nästa släpper. Den tror att hunden håller i tills den ser att den har släppt, eller tills det har gått `talamod` sekunder utan att något hände.
- * Med `hamrar` trycker den om och om igen så länge den vill hålla i.
- */
-class Litentass {
-  private k = new Kompis(true);
-  private nere = 0;
-  private vila = 0;
-  private tror = false;
-  private sett = false;
-  private borta = 0;
-  private tid = 0;
-  constructor(private talamod: number, private hamrar: boolean) {}
-  las(v: Varld, i: 0 | 1): Styrning {
-    const s = this.k.las(v, i), h = v.hundar[i], haller = h.hallerFormaga || !!h.fast, vill = s.hallerFormaga;
-    const tryck = (vantar: number) => ((this.vila = vantar), (this.nere = 7), { ...s, formaga: 1, hallerFormaga: true });
-    this.vila--;
-    if (this.nere > 0) this.nere--;
-    if (this.hamrar && vill) return this.vila < 0 ? ((this.tror = true), tryck(15)) : { ...s, formaga: 0, hallerFormaga: this.nere > 0 };
-    this.sett ||= haller;
-    this.tid = this.tror ? this.tid + INST.steg : 0;
-    this.borta = this.tror && this.sett && !haller ? this.borta + 1 : 0;
-    if (this.borta > 45 || (!this.sett && this.tid > this.talamod)) (this.tror = false), (this.borta = 0);
-    if (!this.tror && haller && this.vila < 0) this.tror = true;
-    if (vill !== this.tror && this.vila < 0) return (this.tror = vill), (this.sett = false), tryck(24);
-    if (!vill && s.formaga && !this.tror) return tryck(this.vila);
-    return { ...s, formaga: 0, hallerFormaga: this.nere > 0 };
   }
 }
 /** Någon som drar och trycker lite hur som helst, men mest framåt. */
@@ -134,27 +105,15 @@ export function slarv(id: string, fron: number[]) {
     if (!v.klar) expect.fail(`De sitter fast vid ${plats(v)}.`);
   }, 240000);
 }
-/** Hela kapitlet på Liten tass, av två spelare eller en och datorn: med lugna tryck, med otåliga och av någon som trycker om och om igen. */
-export function litentass(id: string) {
-  const { skapa } = spelare(bana(id));
-  const satt = [['lugna tryck', 4, false], ['otåliga tryck', 0.8, false], ['tryck på tryck', 4, true]] as const;
-  test.each(satt.flatMap((q) => ([null, 0, 1] as const).map((d) => [q[0], d === null ? 'två spelare' : `datorn som hund ${d}`, q, d] as const)))(`${id}: på Liten tass går det med %s och %s`, async (_hur, _vilka, [, talamod, hamrar], dator) => {
-    const v = await skapa(), k = ([0, 1] as const).map((i) => (i === dator ? new Kompis() : new Litentass(talamod, hamrar)));
-    for (const i of [0, 1] as const) v.vaxla[i] = i !== dator;
-    if (dator !== null) v.ensam = dator ? 0 : 1;
-    for (let t = 0; t < 420 && !v.klar; t += INST.steg) v.steg(medan(v, k, dator));
-    if (!v.klar) expect.fail(`De sitter fast vid ${plats(v)}.`);
-  }, 240000);
-}
-/** Någon med Stor tass: inget sköts av sig själv. Den hoppar en liten stund efter att den ser att det behövs, eller när den inte kommer vidare, och styr i luften dit den vill landa. */
-class Stortass {
+/** En riktig spelare: inget sköts av sig själv. Den hoppar en liten stund efter att den ser att det behövs, eller när den inte kommer vidare, och styr i luften dit den vill landa. */
+class Spelaren {
   private k = new Kompis(true);
   private om = -1;
   private fore = [0, 0];
   private still = 0;
   private vy = 0;
   private mal: [number, number, number] | null = null;
-  /** Skulle hunden ha hoppat av sig själv här, och vart? Svaret får inte ändra något i världen, för på Stor tass finns ingen hjälp att landa rätt. */
+  /** Skulle hunden ha hoppat av sig själv här, och vart? Svaret får inte ändra något i världen, för en spelare får ingen hjälp att landa rätt. */
   private ser(v: Varld, i: 0 | 1, x: number, z: number) {
     const w = v as unknown as { autohopp(h: HundLage, i: number, dx: number, dz: number): 'hoppa' | 'stanna' | null; inre: { mal: [number, number, number] | null }[] }, { mal } = w.inre[i], svar = w.autohopp(v.hundar[i], i, x, z), dit = w.inre[i].mal;
     w.inre[i].mal = mal;
@@ -184,11 +143,11 @@ class Stortass {
     return { ...s, hopp: 1 };
   }
 }
-/** Hela kapitlet på Stor tass, där man hoppar själv: två spelare, eller en och datorn. */
-export function stortass(id: string) {
+/** Hela kapitlet som man spelar det, med egna hopp: två spelare, eller en och datorn. */
+export function egnaHopp(id: string, satt = [null, 0, 1] as (0 | 1 | null)[]) {
   const { skapa } = spelare(bana(id));
-  test.each([['två spelare', null], ['datorn som hund 0', 0], ['datorn som hund 1', 1]] as const)(`${id}: på Stor tass går det med egna hopp och %s`, async (_vilka, dator) => {
-    const v = await skapa(), k = ([0, 1] as const).map((i) => (i === dator ? new Kompis() : new Stortass()));
+  test.each(satt.map((d) => [d === null ? 'två spelare' : `datorn som hund ${d}`, d] as const))(`${id}: det går med egna hopp och %s`, async (_vilka, dator) => {
+    const v = await skapa(), k = ([0, 1] as const).map((i) => (i === dator ? new Kompis() : new Spelaren()));
     for (const i of [0, 1] as const) v.auto[i] = i === dator;
     if (dator !== null) v.ensam = dator ? 0 : 1;
     for (let t = 0; t < 420 && !v.klar; t += INST.steg) v.steg(medan(v, k, dator));
@@ -211,6 +170,5 @@ export function slumpa(id: string, fron = [1, 2, 3, 4, 5, 6]) {
   kaos(id, fron.slice(0, 3).map((f) => f + 10), 1);
   klattring(id, fron.slice(0, 4));
   slarv(id, fron);
-  litentass(id);
-  stortass(id);
+  egnaHopp(id);
 }

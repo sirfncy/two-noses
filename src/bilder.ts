@@ -33,9 +33,6 @@ export const hoppBild = svg('0 0 100 100', `<path d="M50 12 24 40h14v26h24V40h14
 /** Handlingsknappen: en tass som gör något. Samma för båda hundarna, för den skäller, klibbar, gräver och rullar. */
 export const handlingBild = svg('0 0 100 100', `<path d="M27 72c0-13 11-22 23-22s23 9 23 22c0 11-9 14-23 14S27 83 27 72z" fill="#fffaf0" ${K}/>${[[23, 47, -20], [40, 32, -6], [60, 32, 6], [77, 47, 20]].map(([x, y, v]) => `<ellipse cx="${x}" cy="${y}" rx="8" ry="10.5" transform="rotate(${v} ${x} ${y})" fill="#fffaf0" ${K}/>`).join('')}<path d="M50 14V5M27 19l-5-8M73 19l5-8" fill="none" ${K}/>`);
 
-export const tass = svg('0 0 100 100', `<path d="M24 68c0-14 12-24 26-24s26 10 26 24c0 12-10 16-26 16S24 80 24 68z" fill="${BLACK}"/>${[[20, 40], [39, 24], [61, 24], [80, 40]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="9" ry="12" fill="${BLACK}"/>`).join('')}`);
-
-
 /** Styrspakens fyra pilar. Träplattan under är ritad i CSS, som allt annat trä. */
 export const spakBild = svg('0 0 200 200', [0, 90, 180, 270].map((v) => `<path transform="rotate(${v} 100 100)" d="M100 13 84 31q16-5 32 0z" fill="#cfa673" ${K}/>`).join(''));
 

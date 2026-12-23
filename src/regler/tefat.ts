@@ -106,7 +106,6 @@ export class Tefat {
   private av(h: HundLage, i: H, till: P3) {
     this.pa[i] = 0;
     h.fast = '';
-    this.r.bygg.slapp(i);
     this.sprang[i] = { fran: [h.x, h.y, h.z], till, av: true, f: 0 };
   }
   steg(styr: readonly [Styrning, Styrning]) {

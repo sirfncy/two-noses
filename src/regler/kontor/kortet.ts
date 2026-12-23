@@ -1,7 +1,7 @@
 import { INST } from '../../installningar';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, DT, Hall, type Del, type I, type Rum } from './grund';
+import { avst, DT, type Del, type I, type Rum } from './grund';
 
 /** Kortet ligger under soffans framkant. Läsaren och knappen står på var sin sida av spärrarna. */
 export const KORT = { x: -8.8, z: -27.6 } as const, LASARE = { x: -3.7, z: -42.2 } as const, KNAPP = { x: 3.7, z: -42.2 } as const, SPARR = { z: -44, bredd: 5 } as const;
@@ -19,11 +19,9 @@ export class Passerkortet implements Del {
   oppen: boolean;
   /** Hur öppna grindarna är, från 0 till 1. */
   glipa: number;
-  private hall;
   private grind;
 
   constructor(private r: Rum) {
-    this.hall = new Hall(r.v);
     this.oppen = r.bygg.lost('sparrarna');
     this.glipa = +this.oppen;
     if (this.oppen) this.bar = r.liten;
@@ -53,7 +51,7 @@ export class Passerkortet implements Del {
   }
   steg(styr: readonly [Styrning, Styrning]) {
     const { v, bygg, liten } = this.r, forr = this.uppe;
-    this.uppe = this.hall.las(liten, this.vid(v.hundar[liten], liten) === 'lasaren' ? 'lasaren' : '', styr[liten]);
+    this.uppe = this.vid(v.hundar[liten], liten) === 'lasaren' && styr[liten].hallerFormaga;
     if (this.uppe && !forr) bygg.hand('kontor:pip', LASARE.x, 1.2, LASARE.z, liten);
     this.ljus = this.oppen ? 1 : Math.max(0, Math.min(1, this.ljus + (this.uppe ? DT / INST.kontor.kort.ljus : -DT / INST.kontor.kort.slocknar)));
     if (this.uppe && this.ljus >= 1 && this.tryckt > 0 && !this.oppen) {

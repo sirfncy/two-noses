@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { INST } from '../src/installningar';
-import { STILLA, StyrMottagare, Vaxel, type StyrPaket } from '../src/regler/styrning';
+import { StyrMottagare, type StyrPaket } from '../src/regler/styrning';
 
 const paket = (nr: number, d: Partial<{ s: string; x: number; z: number; hopp: number; f: number; h: 0 | 1 }> = {}): StyrPaket => [d.s ?? 'a', nr, d.x ?? 0, d.z ?? 0, d.hopp ?? 0, d.f ?? 0, d.h ?? 0, 0];
 const ny = () => {
@@ -52,25 +52,4 @@ test('samma session fortsätter räkna efter återanslutning, en ny börjar frå
   expect(m.ta(paket(99, { s: 'a', hopp: 9 }), 10)).toBe(false);
   expect(m.ta(paket(1, { s: 'b', hopp: 1 }), 10)).toBe(true);
   expect(m.las(10).hopp).toBe(1);
-});
-
-test('på Liten tass fäster ett tryck och nästa släpper, och tryck som kommer tätt räknas som ett', () => {
-  const q = new Vaxel(), kor = (sekunder: number, tryck = false) => { let r = false; for (let n = 0; n < Math.round(sekunder / INST.steg); n++) r = q.las(true, { ...STILLA, formaga: tryck && !n ? 1 : 0 }); return r; };
-  const { paus, langst, dubbel } = INST.vaxel;
-  expect(kor(0.5)).toBe(false);
-  expect(kor(paus + 0.4, true)).toBe(true);
-  expect(kor(0.1, true)).toBe(false);
-  // Ett dubbeltryck som släpper tar inte tag igen.
-  expect(kor(dubbel, true)).toBe(false);
-  // Den som trycker om och om igen håller i hela tiden, men inte hur länge som helst.
-  expect(kor(0.2, true)).toBe(true);
-  let halls = 0;
-  while (kor(0.25, true) && halls < 60) halls += 0.25;
-  expect(halls).toBeGreaterThan(langst - 1);
-  expect(halls).toBeLessThan(langst + 1);
-});
-test('på Stor tass gäller bara om knappen är nere', () => {
-  const q = new Vaxel();
-  expect(q.las(false, { ...STILLA, formaga: 1, hallerFormaga: true })).toBe(true);
-  expect(q.las(false, STILLA)).toBe(false);
 });

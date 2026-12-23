@@ -133,7 +133,6 @@ export class Planet {
     if (h.antalFormaga > forr && i === this.r.echo) this.skall(q);
     const nara = this.pussel === 1 && this.langs(q.v, this.tappvinkel(1, i)) < 2.6;
     h.fast = i === this.r.kada && h.hallerFormaga && nara ? 'tappen' : '';
-    if (h.hallerFormaga && !nara && this.r.v.vaxla[i]) bygg.slapp(i);
     const still = last || !!h.fast;
     // Spaken pekar alltid åt det håll hunden går i bilden, även för den som är upp och ner.
     const vill = still ? 0 : klam(s.x * Math.cos(q.v) + s.z * Math.sin(q.v), -1, 1) * P.fart;
@@ -142,7 +141,7 @@ export class Planet {
     const mitt = i === this.r.echo ? 0 : PI, ny = mitt + klam(vrid(mitt, q.v + (q.fart * DT) / P.r), -1.42, 1.42), fram = this.golv(i, ny), nu = this.golv(i, q.v);
     if (fram > q.hojd + 0.3) {
       q.fart = 0;
-      // På Liten tass hoppar hunden själv upp på det den når.
+      // Datorns hund hoppar själv upp på det den når.
       if (this.r.v.auto[i] && q.hojd <= nu + 0.01 && Math.abs(vill) > 1 && fram - nu < P.hopp - 0.08) this.hoppa(h, q);
     } else q.v = ny;
     if (s.hopp > 0 && !still && q.hojd <= nu + 0.01) this.hoppa(h, q);

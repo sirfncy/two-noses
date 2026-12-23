@@ -80,10 +80,9 @@ export class Snodden implements Tillagg {
     if (!this.halls) {
       if (h.fast !== 'snodden') return false;
       this.halls = true;
-      rum.grep(i);
     }
     if (i !== rum.v.med('klibb')) return false;
-    if (!rum.haller(i, s)) {
+    if (!s.hallerFormaga) {
       this.slapp(i);
       h.fast = '';
       return false;

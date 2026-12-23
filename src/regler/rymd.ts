@@ -197,10 +197,7 @@ export class Rymd implements Tillagg {
     const q = this.sten(h.fast);
     this.bygg.knapp(i, s);
     // Stod han på den och den gled undan faller han ner, i stället för att bli hängande i luften.
-    if (!h.hallerFormaga || !this.star(h, i)) {
-      h.fast = '';
-      return this.bygg.slapp(i);
-    }
+    if (!h.hallerFormaga || !this.star(h, i)) return void (h.fast = '');
     const l = Math.hypot(s.x, s.z), k = l > 1 ? 1 / l : 1, dx = h.x - q.x, dz = h.z - q.z, d = Math.hypot(dx, dz) || 1;
     let mx = s.x * k * I.sten.fart, mz = s.z * k * I.sten.fart;
     // En ballong går inte att dra med sig, och svansen räcker inte hur långt som helst.
@@ -377,7 +374,7 @@ export class Rymd implements Tillagg {
   /** Stenen har gjort sitt. Då släpper Kåda den, och den går inte att ta igen. */
   undan(q: Svavsten) {
     q.undan();
-    if (q.halls) (this.v.hundar[this.kada].fast = ''), this.bygg.slapp(this.kada);
+    if (q.halls) this.v.hundar[this.kada].fast = '';
   }
   /** Mot något runt: ut igen åt andra hållet, som ljus mot en kula. */
   studsa(q: Skallring, x: number, z: number, id: string, pa: boolean) {
@@ -399,7 +396,7 @@ export class Rymd implements Tillagg {
     for (const q of this.ringar) this.flyttaRing(q, true);
     for (const q of this.ringar) if (q.slut) q.t = Math.max(q.t, I.ring.tid);
     for (let n = this.ringar.length; n--; ) if (this.ringar[n].t > I.ring.tid + I.ring.bort) this.ringar.splice(n, 1);
-    this.bro.steg(styr[this.kada]);
+    this.bro.steg();
     this.planet.steg(styr);
     this.tefat.steg(styr);
     this.stjarnan.steg(styr);

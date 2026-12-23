@@ -86,7 +86,7 @@ export class Stjarnsvans {
     // Den som i stället går åt sidan eller tillbaka släpper, som när man går ifrån vad som helst.
     this.ifran[i] = Math.hypot(s.x, s.z) > 0.5 && (framat < 0.2 || andra) ? this.ifran[i] + DT : 0;
     if (andra && q >= 1 && (s.hopp > 0 || this.ifran[i] > S.slapper)) (this.hall = this.hall === 1 ? -1 : 1), (this.ifran[i] = 0);
-    // Hoppet: knappen, eller på Liten tass spaken åt det hållet.
+    // Hoppet: knappen, eller för datorns hund spaken åt det hållet.
     const vill = s.hopp > 0 || (v.auto[i] && !andra && framat > 0.4);
     if (vill && q >= 1) {
       this.hoppade[i] = 0;

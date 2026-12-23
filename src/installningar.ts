@@ -163,8 +163,6 @@ export const INST = {
     fyndTid: 0.55, // s som fyndet flyger upp innan det går att ta
   },
   skallPaus: 0.8, // s mellan två användningar av förmågan
-  /** Ett tryck som fäster på Liten tass, i sekunder. Tätare tryck än `paus` räknas som ett, så att den som trycker och trycker håller i, fast högst så länge som `langst`. Efter trycket som släpper räknas inget nytt förrän efter `dubbel`. */
-  vaxel: { paus: 0.6, langst: 8, dubbel: 0.3 },
   /** Under vattnet i kapitel 4: hopp blir simtag, och hundarna sitter ihop i en slang. Meter och sekunder. */
   hav: {
     fart: 4.6,

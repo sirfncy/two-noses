@@ -60,10 +60,9 @@ async function telefon(forbered, liggande = true) {
   return s;
 }
 const hund = (s, i) => s.evaluate((i) => ({ ...window.tvaNosar.varld.hundar[i], status: window.tvaNosar.vard.status(i), info: window.tvaNosar.vard.info(i) }), i);
-async function anslut(t, adress, i, niva) {
+async function anslut(t, adress, i) {
   await t.goto(adress);
   await t.click(`[data-hund="${i}"]`, { timeout: 40000 });
-  await t.click(`[data-niva="${niva}"]`);
   await t.waitForSelector('.kontroll');
 }
 /** Riktiga fingertryck via DevTools, flera samtidigt. */
@@ -80,14 +79,14 @@ async function fingrar(t) {
   };
 }
 
-/** Skärm med två anslutna telefoner: A har Echo och Liten tass, B har Kåda och Stor tass. */
+/** Skärm med två anslutna telefoner: A har Echo och B har Kåda. */
 async function tva({ forA, forB, tatt = false } = {}) {
   const s = await skarm();
   const adress = await s.evaluate(() => window.tvaNosar.adress);
   if (!tatt) await vanta(1000);
   const a = await telefon(forA), b = await telefon(forB);
   const t0 = Date.now();
-  await Promise.all([anslut(a, adress, 0, 'liten'), anslut(b, adress, 1, 'stor')]);
+  await Promise.all([anslut(a, adress, 0), anslut(b, adress, 1)]);
   const ok = await tills(async () => (await hund(s, 0)).status === 'ansluten' && (await hund(s, 1)).status === 'ansluten');
   return { s, a, b, adress, ok, tid: (Date.now() - t0) / 1000 };
 }
@@ -178,7 +177,8 @@ const DELAR = {
     kolla('två telefoner ansluter på under 15 s', ok !== null && tid < 15, `${tid.toFixed(1)} s, ${tj.join(' och ')}`);
     kolla('PeerJS är första vägen', tj.every((t) => t === 'PeerJS'));
     await vanta(1200);
-    await Promise.all([s.screenshot({ path: `${bilder}3-spel.png` }), a.screenshot({ path: `${bilder}4-liten.png` }), b.screenshot({ path: `${bilder}5-stor.png` })]);
+    await Promise.all([s.screenshot({ path: `${bilder}3-spel.png` }), a.screenshot({ path: `${bilder}4-echo.png` }), b.screenshot({ path: `${bilder}5-kada.png` })]);
+    kolla('båda telefonerna har en hoppknapp och en handlingsknapp, och inget att välja', (await Promise.all([a, b].map(async (t) => (await t.locator('.falt.hopp').count()) === 1 && (await t.locator('.falt.formaga').count()) === 1 && !(await t.locator('button').count())))).every(Boolean));
     const fa = await fingrar(a), fb = await fingrar(b);
     const x0 = (await hund(s, 0)).x, z0 = (await hund(s, 1)).z;
     await fa.ner(1, 150, 180);
@@ -196,11 +196,11 @@ const DELAR = {
     // Två fingrar samtidigt på B. Samtidigt förmågan på A.
     await fb.ner(1, 150, 180);
     await fb.dra(1, 150, 120);
-    const hoppet = await b.locator('.falt.hopp').boundingBox();
+    const hoppet = await b.locator('.falt.hopp').boundingBox(), handling = await a.locator('.falt.formaga').boundingBox();
     const hopp0 = (await hund(s, 1)).antalHopp, f0 = (await hund(s, 0)).antalFormaga;
     await Promise.all([
       (async () => { for (let i = 0; i < 5; i++) { await fb.ner(2, hoppet.x + hoppet.width / 2, hoppet.y + hoppet.height / 2); await vanta(60); await fb.upp(2); await vanta(640); } })(),
-      (async () => { for (let i = 0; i < 5; i++) { await fa.ner(2, 560, 180); await vanta(50); await fa.upp(2); await vanta(900); } })(),
+      (async () => { for (let i = 0; i < 5; i++) { await fa.ner(2, handling.x + handling.width / 2, handling.y + handling.height / 2); await vanta(50); await fa.upp(2); await vanta(900); } })(),
     ]);
     const hopp = (await hund(s, 1)).antalHopp - hopp0, f = (await hund(s, 0)).antalFormaga - f0;
     kolla('fem hopptryck med spaken nere ger fem hopp', hopp === 5, `${hopp}`);
@@ -277,7 +277,6 @@ const DELAR = {
     await s.locator('#avbrott .tappad').waitFor({ timeout: 10000 });
     // Den tredje telefonen, som väntade, får nu välja den tappade hunden direkt.
     await c.click('[data-hund="1"]', { timeout: 20000 });
-    await c.click('[data-niva="stor"]');
     kolla('en ny telefon tar över den tappade hunden', (await tills(async () => (await hund(s, 1)).status === 'ansluten')) !== null);
     kolla('och spelet går vidare', (await tills(() => s.locator('#avbrott').isHidden(), 4000)) !== null);
     await b2cdp.send('Debugger.disable');

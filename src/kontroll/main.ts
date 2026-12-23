@@ -1,9 +1,9 @@
-import { ansikte, saknasBild, tass, vridBild } from '../bilder';
+import { ansikte, saknasBild, vridBild } from '../bilder';
 import { HUNDAR } from '../karaktarer';
 import { Klient, type KlientLage } from '../natverk/klient';
 import type { Ikon } from '../natverk/protokoll';
 import { arRumskod, slumpkod } from '../natverk/rum';
-import type { HundNr, Niva } from '../regler/platser';
+import type { HundNr } from '../regler/platser';
 import { hallVaken } from '../vaken';
 import { vackLjud } from './ljud';
 import { byggPlatta } from './plattan';
@@ -48,9 +48,8 @@ else borja();
 function borja() {
   let lage: KlientLage = { typ: 'soker', rad: false };
   const staende = matchMedia('(orientation: portrait)');
-  let hund: HundNr | null = null; // vald hund, väntar på nivå
   let platta: ReturnType<typeof byggPlatta> | null = null;
-  let plattaFor = '';
+  let plattaFor: HundNr | null = null;
   let ikon: Ikon = 'spel', klar = false;
 
   // Klienten hör av sig redan medan den skapas. Då är det för tidigt att rita, för sidan behöver klienten.
@@ -71,25 +70,17 @@ function borja() {
       return;
     }
     if (lage.typ === 'spel') {
-      const n = `${lage.hund}${lage.niva}`;
-      hund = null;
-      if (platta && plattaFor === n) return;
-      plattaFor = n;
-      const l = lage;
-      platta = byggPlatta(vy, HUNDAR[l.hund], l.niva, klient);
+      if (platta && plattaFor === lage.hund) return;
+      plattaFor = lage.hund;
+      platta = byggPlatta(vy, HUNDAR[lage.hund], klient);
       platta.ikon(ikon);
       return;
     }
     platta = null;
     if (lage.typ === 'valj') {
-      if (hund !== null && lage.lediga[hund]) return nivaval((n) => klient.valj(hund!, n));
-      hund = null;
       const lediga = lage.lediga;
       sida(`<h1>Vem är du?</h1><div class="val">${HUNDAR.map((k, i) => kort(`data-hund="${i}" ${lediga[i] ? '' : 'disabled'}`, ansikte(k), k.namn, lediga[i] ? '' : 'Upptagen')).join('')}</div>`);
-      tryck('[data-hund]', (b) => {
-        hund = Number(b.dataset.hund) as HundNr;
-        rita();
-      });
+      tryck('[data-hund]', (b) => klient.valj(Number(b.dataset.hund) as HundNr));
     } else if (lage.typ === 'fullt') sida(`<div class="par">${HUNDAR.map((k) => `<div class="bild">${ansikte(k)}</div>`).join('')}</div><h1>Båda hundarna är tagna</h1><p>Tappar någon kontakten kan den här telefonen ta över.</p>`);
     else if (lage.typ === 'slappt') {
       sida(`<div class="stor-bild bricka">${saknasBild}</div><h1>Hunden är ledig</h1><button class="ja">Var med igen</button>`);
@@ -103,11 +94,6 @@ function borja() {
     platta = null;
     Object.assign(klient.styr, { x: 0, z: 0, haller: false, hallerHopp: false });
     klient.skicka();
-  }
-  function nivaval(valt: (n: Niva) => void) {
-    slapp();
-    sida(`<h1>Liten eller stor tass?</h1><div class="val">${kort('data-niva="liten"', tass, 'Liten tass', 'En knapp')}${kort('data-niva="stor"', tass, 'Stor tass', 'Två knappar')}</div>`);
-    tryck('[data-niva]', (b) => valt(b.dataset.niva as Niva));
   }
   staende.addEventListener('change', rita);
   klar = true;

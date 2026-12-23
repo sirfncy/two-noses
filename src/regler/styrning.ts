@@ -17,37 +17,6 @@ export interface Styrning {
 export const STILLA: Styrning = { x: 0, z: 0, hopp: 0, formaga: 0, hallerFormaga: false };
 
 /**
- * Handlingsknappen när den ska hållas inne. På Liten tass räcker ett tryck: det fäster, och nästa släpper.
- * Tryck som kommer tätt räknas som ett, så att även den som trycker och trycker håller i. Allt som går att hålla i läser knappen härigenom.
- */
-export class Vaxel {
-  pa = false;
-  /** Sekunder sedan det senaste trycket, sedan den fäste och sedan den släpptes med ett tryck. */
-  private tryck = Infinity;
-  private fast = 0;
-  private slappt = Infinity;
-  /** Varje steg som det finns något att hålla i. Sant så länge hunden gör det. */
-  las(vaxla: boolean, s: Styrning) {
-    const { paus, langst, dubbel } = INST.vaxel;
-    this.tryck += INST.steg;
-    this.fast += INST.steg;
-    this.slappt += INST.steg;
-    if (!vaxla) this.pa = false;
-    else if (s.formaga > 0) {
-      if (this.pa && (this.tryck > paus || this.fast > langst)) (this.pa = false), (this.slappt = 0);
-      else if (!this.pa && this.slappt > dubbel) this.tag();
-      this.tryck = 0;
-    }
-    return s.hallerFormaga || this.pa;
-  }
-  /** Som ett tryck som fäster, när något annat gjorde att hunden tog tag. */
-  tag(pa = true) {
-    this.pa = pa;
-    this.tryck = this.fast = 0;
-  }
-}
-
-/**
  * Hela läget skickas varje gång: session, löpnummer, spak, antal tryck, vilka knappar som hålls in (1 är handlingsknappen, 2 är hopp och 3 är båda) och svarstid.
  * Trycken räknas, så ett tappat paket kan aldrig tappa ett tryck.
  */
