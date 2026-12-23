@@ -79,9 +79,9 @@ function grusbron(vy: Varldsvy, q: MaskinLage) {
   const bro = q.m.bro!, tippar = q.m.delar.flatMap((d, i) => (d.gor === 'tippa' ? [{ x: d.x - bro.x, i }] : [])), NX = 34, NZ = 26, B = bro.b + 3.4, D = bro.d + 1.8;
   const form = new THREE.PlaneGeometry(B, D, NX, NZ).rotateX(-P / 2), p = form.attributes.position, m = new THREE.Mesh(farga(form.clone(), '#fff'), brofarg), ut = m.geometry.attributes.position, index = form.index!;
   m.receiveShadow = true;
-  const stenar = Array.from({ length: 60 }, (_, i) => { const kant = i > 39, s = i % 2 ? 1 : -1; return { x: kant ? (slump(i, 1) - 0.5) * (bro.b + 0.6) : s * (2.2 + slump(i, 1) * (bro.b / 2 - 1.4)), z: kant ? s * (BROSLUT - 0.3 + slump(i, 2) * 0.9) : (slump(i, 2) - 0.5) * bro.d, s: (0.1 + slump(i, 3) ** 2 * 0.2) * (kant ? 0.7 : 1) }; }), inst = new THREE.InstancedMesh(sten(1, 3, '#c2b7a2'), malat, stenar.length), o = new THREE.Object3D();
+  const stenar = Array.from({ length: 60 }, (_, i) => { const kant = i > 39, s = i % 2 ? 1 : -1; return { x: kant ? (slump(i, 1) - 0.5) * (bro.b + 0.6) : s * (2.2 + slump(i, 1) * (bro.b / 2 - 1.4)), z: kant ? s * (BROSLUT - 0.3 + slump(i, 2) * 0.9) : (slump(i, 2) - 0.5) * bro.d, s: (0.1 + slump(i, 3) ** 2 * 0.2) * (kant ? 0.7 : 1) }; }), inst = new THREE.InstancedMesh(farga(new THREE.IcosahedronGeometry(1, 1), (_x, y) => (y > 0.2 ? '#cbc0ab' : y > -0.5 ? '#bdb29d' : '#9d927f')), malat, stenar.length), o = new THREE.Object3D();
   inst.castShadow = inst.receiveShadow = true;
-  inst.frustumCulled = false;
+  inst.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.hypot(B, D) / 2);
   const g = vy.lagg(new THREE.Group(), bro.x, 0, bro.z), mangd = tippar.map(() => 0), y = new Float32Array(p.count);
   vy.bitar.at(-1)!.d = D;
   g.add(m, inst);

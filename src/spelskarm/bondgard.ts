@@ -3,6 +3,7 @@ import type { Gard } from '../regler/bana';
 import { brus } from '../karaktarer/pals';
 import { angsblomma, blomform, boll, cyl, farga, ihop, lada, malat, markfarg, pa, ring, ror, sak, slump, stra, svarv, vattenfarg, type Farg } from './former';
 import { djuren, honsen, type Ruta } from './gardsdjur';
+import { katten } from './katten';
 import { ljud } from './ljud';
 import { bokstam, lovtuva } from './skog';
 import type { Pensel, Varldsvy } from './varldsvy';
@@ -25,6 +26,7 @@ export function bondgarden(vy: Varldsvy, pensel: Pensel) {
   for (let i = 0; i < 5; i++) pensel.stort(lz, pa(blomform(1.9 + slump(i, 1) * 0.9, 0.95, '#ffcf3f', '#5a3420', 13), lx + Math.sin(lv) * 5.9 + Math.cos(lv) * (i < 3 ? -4.1 + i * 0.75 : -0.4 + i * 1.05), 0, lz + Math.cos(lv) * 5.9 - Math.sin(lv) * (i < 3 ? -4.1 + i * 0.75 : -0.4 + i * 1.05), [0, lv * 0.6, 0]));
   for (let i = 0; i < 46; i++) pensel.smatt(z0 + slump(i, 1) * (z1 - z0), pa(raka(stra(0.3 + slump(i, 2) * 0.3, 0.05, HO[i % 3], 0.03)), x0 + 0.6 + slump(i, 3) * (x1 - x0 - 1), 0.03, z0 + 0.6 + slump(i, 4) * (z1 - z0 - 1.2), [P / 2, 0, slump(i, 5) * 6]));
   for (const h of b.hagar) hagen(vy, pensel, h);
+  katten(vy);
 }
 const raka = (g: G): G => (g.deleteAttribute('vaj'), g);
 

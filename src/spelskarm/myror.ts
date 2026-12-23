@@ -38,13 +38,14 @@ export function myrorna(vy: Varldsvy) {
   for (const m of [djur.m, djur.k, lov.m, lov.k, ...ben]) (m.frustumCulled = false), g.add(m);
   vy.rot.add(g);
   const o = new THREE.Object3D(), del = new THREE.Object3D(), jag = Array.from({ length: ANTAL }, () => ({ x: 0, z: 0, ut: [0, 0], v: 0, hopp: 9, ny: true }));
-  const klibb = vy.v.typer.map((k) => k.formaga === 'skall'), skall = vy.v.hundar.map((h) => h.antalFormaga);
+  const skallare = vy.v.hundar[vy.v.med('skall')];
   o.add(del);
-  let vilken = -1;
+  let vilken = -1, sett = skallare.antalFormaga;
   vy.uppdatera.push((t, dt) => {
     const { hundar, tunga } = vy.v, mitt = (hundar[0].z + hundar[1].z) / 2, n = stigar.findIndex((s) => Math.abs(s.z - mitt) < 34), S = stigar[n];
     g.visible = !!S;
-    const skaller = hundar.filter((h, i) => { const nu = klibb[i] && h.antalFormaga !== skall[i]; skall[i] = h.antalFormaga; return nu; });
+    const skall = skallare.antalFormaga !== sett;
+    sett = skallare.antalFormaga;
     if (!S) return;
     if (n !== vilken) jag.forEach((q) => (q.ny = true));
     vilken = n;
@@ -69,7 +70,9 @@ export function myrorna(vy: Varldsvy) {
       if (byt) q.v = till;
       else if (gick > dt * 0.2) q.v += Math.atan2(Math.sin(till - q.v), Math.cos(till - q.v)) * Math.min(1, dt * 10);
       Object.assign(q, { x: px, z: pz, ny: false });
-      for (const h of skaller) { const d = Math.hypot(h.x - px, h.z - pz); if (d < SKALL) q.hopp = -d / 14; }
+      // Ju längre bort de är, desto senare hoppar de, som en våg genom raden.
+      const fran = Math.hypot(skallare.x - px, skallare.z - pz);
+      if (skall && fran < SKALL) q.hopp = -fran / 14;
       q.hopp += dt;
       const h = q.hopp > 0 && q.hopp < 0.42 ? q.hopp / 0.42 : 0, upp = 4 * h * (1 - h), fas = t * (hem ? 15 : 19) + i * 1.9, ute = Math.min(1, s / 1.2, (S.l - s) / 1.2);
       o.position.set(px, upp * 0.6 + Math.abs(Math.sin(fas)) * 0.016, pz);
