@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { boll, cyl, farga, hud, ihop, kantad, pa, piller, prick, ring, ror, slump, svarv, vajande, type Farg } from '../former';
+import type { Klot } from '../../karaktarer/typ';
+import { klotfalt, mala, nat } from '../mjuk';
 import { F, STEN } from './farg';
 
 /** Öknens former: huggen sten, obelisker, pelare, palmer, krukor och de inhuggna tecknen. */
@@ -26,6 +28,13 @@ export function sten(b: number, h: number, d: number, fro = 0, [upp, ned]: reado
   skev(g, Math.min(0.035, Math.min(b, h, d) * 0.06), fro);
   const ton = 0.94 + slump(fro, 3) * 0.1;
   return pa(farga(g, (x, y) => c0.set(ned).lerp(c1.set(upp), klam(y / h + 0.55 + Math.sin(x * 1.7 + fro) * 0.08)).multiplyScalar(ton)), 0, h / 2, 0);
+}
+/** En mjuk kropp som är likadan på båda sidor. Rutnätet har alltid en hel ruta luft runt om, så att det aldrig blir något hål i sidan. */
+export function mjukdjur(lista: Klot[], steg: number, farg: (x: number, y: number, z: number) => string, speglad = true): G {
+  const f = klotfalt(lista), lo: V3 = [9, 9, 9], hi: V3 = [-9, -9, -9], luft = steg * 1.6 + 0.06;
+  for (const [a, b, r1, r2] of lista) for (const [p, r] of [[a, r1], [b, r2]] as const) for (let i = 0; i < 3; i++) (lo[i] = Math.min(lo[i], p[i] - r - luft)), (hi[i] = Math.max(hi[i], p[i] + r + luft));
+  if (speglad) lo[0] = -hi[0];
+  return mala(nat(speglad ? (x, y, z) => f(Math.abs(x), y, z) : f, [lo, hi], steg), farg);
 }
 /** Något som smalnar av uppåt: `topp` är hur stor del av bredden som är kvar. */
 export function smalna(g: G, h: number, topp: number): G {
@@ -93,7 +102,7 @@ function palmblad(l: number, ner: number, f: string): G {
     const t = i / n, x = l * (t - 0.12 * t * t), y = 0.55 * Math.sin(t * P * 0.62) - ner * t * t, flik = i % 2 ? 0.62 : 1, w = (0.1 + 0.42 * Math.sin(P * Math.min(1, t * 0.94 + 0.05))) * flik;
     rader.push([[x, y - 0.045, 0], [x, y - w * 0.32, w], [x, y + 0.045, w * 0.45], [x, y + 0.075, 0], [x, y + 0.045, -w * 0.45], [x, y - w * 0.32, -w]]);
   }
-  return farga(hud(rader, true), (x) => c0.set(F.bladmork).lerp(c1.set(f), klam(x / l * 1.3)));
+  return farga(hud(rader, true, false), (x) => c0.set(F.bladmork).lerp(c1.set(f), klam(x / l * 1.3)));
 }
 /** En rund tuva av spetsiga blad. */
 export function tuva(r: number, h: number, n: number, f: readonly [string, string] = [F.bladmork, F.bladljus], fro = 0): G {

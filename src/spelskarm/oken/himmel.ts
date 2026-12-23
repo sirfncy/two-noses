@@ -5,7 +5,7 @@ import { BRUS, tiden } from '../former';
  * Himlen över öknen, som en enda målning: solen, månen som glider framför den, stjärnorna i förmörkelsen, dynerna längst bort och pyramiden som växer när man kommer närmare.
  * Solen ritas lägre än den egentligen står, så att den syns i bilden. Åt vilket håll den står stämmer med skuggorna.
  */
-const HIMMEL = `uniform float tid,mork,storm;uniform vec3 topp,dis,glod,sold,pyr;uniform vec4 mane;varying vec3 vD;
+const HIMMEL = `uniform float tid,mork,storm,R;uniform vec3 topp,dis,glod,sold,pyr;uniform vec4 mane;varying vec3 vD;
 float kulle_(float az,float f,float h){return h*(.35+.65*n3(vec3(az*f,f,2.)))+h*.35*abs(fract(az*f*.31+n3(vec3(az*f*.6,3.,f))*.7)-.5);}
 void main(){vec3 d=normalize(vD);float el=asin(clamp(d.y,-1.,1.)),az=atan(d.x,-d.z),pensel=n3(d*vec3(5.,17.,5.))-.5;
 vec3 c=mix(dis,topp,smoothstep(-.02,.52,el+pensel*.09));
@@ -18,7 +18,6 @@ if(mork>.02){for(int k=0;k<2;k++){float gr=k==0?30.:62.;vec3 q=d*gr,i=floor(q);f
 float r=length(fract(q)-vec3(.3+.4*h3(i+3.),.3+.4*h3(i+5.),.3+.4*h3(i+9.)));
 c+=mix(vec3(.86,.92,1.),vec3(1.,.9,.66),step(.6,h3(i+13.)))*(1.-smoothstep(.03,.17*h3(i+2.)+.05,r))*(.7+.3*sin(tid*(.5+h3(i+1.))+h*60.))*smoothstep(.02,.2,el)*smoothstep(.3,.9,mork);}}
 // Solen. När månen täcker den syns bara kransen runt om.
-const float R=.062;
 vec3 hj=normalize(cross(vec3(0.,1.,0.),sold)),up=cross(sold,hj);vec2 s=vec2(dot(d,hj),dot(d,up));
 float vin=atan(s.y,s.x),stra=n3(vec3(cos(vin)*3.2,sin(vin)*3.2,tid*.12))*.65+n3(vec3(cos(vin)*9.,sin(vin)*9.,tid*.2+3.))*.35,krans=exp(-max(0.,ut-R)*(9.+17.*(1.-stra)));
 c+=mix(vec3(1.,.93,.78),vec3(.85,.92,1.),.5)*krans*smoothstep(.72,1.,mork)*1.15*step(-.2,dot(d,sold));
@@ -46,7 +45,7 @@ gl_FragColor=vec4(c,1.);
 
 export class Okenhimmel {
   readonly u = {
-    tid: tiden, mork: { value: 0 }, /** 1 när diset gömmer allt långt bort, som inne i pyramiden. */ storm: { value: 0 },
+    tid: tiden, mork: { value: 0 }, /** Hur stor solen är, i radianer. */ R: { value: 0.062 }, /** 1 när diset gömmer allt långt bort, som inne i pyramiden. */ storm: { value: 0 },
     topp: { value: new THREE.Color('#5fb4e6') }, dis: { value: new THREE.Color('#ffd9b0') }, glod: { value: new THREE.Color('#fff1c4') },
     sold: { value: new THREE.Vector3(0, 0.2, -1) }, /** Pyramiden: hur högt och hur brett den når, i radianer. */ pyr: { value: new THREE.Vector3(0.18, 0.3, 0) }, mane: { value: new THREE.Vector4(0.3, 0.3, -1, 1) },
   };

@@ -278,9 +278,9 @@ export class Lossanden {
   }
 
   // ---------- Datorns hund ----------
-  /** Går det att springa hit för den lilla utan hjälp? */
-  private kort(d: number) {
-    return d < N.liten.racker;
+  /** Räcker det för den lilla att springa så här långt utan hjälp? I virveln sjunker hon fortare. */
+  private kort(d: number, z: number) {
+    return d < N.liten.racker * (z < this.d.virvel ? N.virvel : 1);
   }
   kompis(i: 0 | 1, s: Styrning, ledare: boolean): Styrning | null {
     const h = this.v.hundar[i], j = i ? 0 : 1, van = this.v.hundar[j], q = this.nere[i], vq = this.nere[j], jag = this.stalle(h), min = this.plats[i], hennes = this.plats[j], liten = i === this.liten;
@@ -292,7 +292,7 @@ export class Lossanden {
     // På vännens huvud: vidare om det räcker, annars hoppar de ihop.
     if (liten && this.paHuvudet) {
       const nasta = Math.max(min, vq!.fran) + 1;
-      return this.kort(this.dit(nasta, h).d) ? ut(nasta) : { ...s, formaga: +this.trycker(i, j, ledare) };
+      return this.kort(this.dit(nasta, h).d, h.z) ? ut(nasta) : { ...s, formaga: +this.trycker(i, j, ledare) };
     }
     if (vq?.fast) {
       const d = Math.hypot(van.x - h.x, van.z - h.z);
@@ -300,21 +300,21 @@ export class Lossanden {
         if (!liten) return ut(min + 1);
         // Har hon redan sprungit över vännens huvud fortsätter hon, om det räcker.
         const nasta = Math.max(min, vq.fran) + 1, kvar = this.dit(nasta, h).d;
-        return kvar < this.dit(nasta, van).d - 0.3 && this.kort(kvar) ? ut(nasta) : ga(van.x, van.z, 0.1);
+        return kvar < this.dit(nasta, van).d - 0.3 && this.kort(kvar, h.z) ? ut(nasta) : ga(van.x, van.z, 0.1);
       }
       // Bakom den stora är hon något att hoppa på. Framför henne, eller om hon har hamnat snett, skäller den lilla upp henne.
-      const kvar = this.dit(vq.fran + 1, van).d, kliver = liten && jag === vq.fran && (vq.fran + 1 === this.sista || this.kort(kvar));
+      const kvar = this.dit(vq.fran + 1, van).d, kliver = liten && jag === vq.fran && (vq.fran + 1 === this.sista || this.kort(kvar, van.z));
       if (kliver) return ga(van.x, van.z, 0.1);
       if (d > INST.forma.radie - 0.15) return this.narmare(jag, van, ga);
       return liten ? { ...s, formaga: +(this.uppe(j) && vq.tid > 0.35) } : vq.tid > 0.45 ? { ...s, formaga: 1, hallerFormaga: true } : s;
     }
-    if (jag < 0) return liten && !this.kort(this.dit(min + 1, h).d + 1.2) && hennes === min && !vq ? ut(min) : ut(min + 1);
+    if (jag < 0) return liten && !this.kort(this.dit(min + 1, h).d + 1.2, h.z) && hennes === min && !vq ? ut(min) : ut(min + 1);
     if (this.skutt.nu[j] || (jag >= this.sista && hennes < jag)) return s;
     if (jag >= this.sista) return null;
     // På fast mark. Är spelaren kvar bakom väntar den in henne.
     const samma = hennes === jag && this.stalle(van) === jag && Math.hypot(van.x - h.x, van.z - h.z) < (jag ? 5 : 9);
     this.vantat[i] = samma || hennes > jag ? this.vantat[i] + DT : 0;
-    const vagen = this.dit(jag + 1, jag ? h : { x: this.d.pelare[0][0], z: this.d.z0 }).d, sjalv = this.kort(vagen);
+    const vagen = this.dit(jag + 1, jag ? h : { x: this.d.pelare[0][0], z: this.d.z0 }).d, sjalv = this.kort(vagen, h.z);
     // Den lilla springer över där det räcker, och den stora går ut när vännen är framme, eller när bara hon kan bli en sten att kliva på.
     const gar = liten ? samma && sjalv && this.vantat[i] > (ledare ? 0.1 : 0.7) : hennes > jag ? this.vantat[i] > 0.3 : samma && !sjalv && this.vantat[i] > (ledare ? 0.3 : 1.1);
     if (gar) return ut(jag + 1);

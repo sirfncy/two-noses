@@ -1,20 +1,35 @@
+import * as THREE from 'three';
 import { iOknen } from '../regler/oknen';
 import type { Kapitelvy } from './kapitelvy';
-import type { Del, Scen } from './oken/del';
+import { titta } from './kontor/snitt';
+import { malat } from './former';
+import { bollen } from './oken/bollen';
+import type { Del, Fast, Scen } from './oken/del';
+import { guldfarg, svalfarg } from './oken/farg';
+import { hettan } from './oken/hetta';
+import { kamelloppet } from './oken/kameler';
+import { lossand } from './oken/lossand';
 import { marken } from './oken/mark';
+import { oasen } from './oken/oasen';
+import { ormen } from './oken/ormen';
+import { solporten } from './oken/solporten';
+import { soluret } from './oken/soluret';
 import { himlen, kameran, ljuset } from './oken/stamning';
+import { Stilla } from './oken/stilla';
 
 /** Kapitel 8 i bild och ljud: soluret, oasen, pyramiden och den flygande mattan. Delarna ligger i `src/spelskarm/oken/`. */
 let delar: Del[] = [];
+const mitt = [new THREE.Vector3(), new THREE.Vector3()];
 
 export const oknvy: Kapitelvy = {
   egenLuft: true,
   bygg(vy, _bana, pensel) {
-    const s: Scen = { vy, pensel, o: iOknen(vy.v), liten: vy.v.med('skall') as 0 | 1, stor: vy.v.med('klibb') as 0 | 1 };
+    const fast: Fast = { sten: new Stilla(), guld: new Stilla(guldfarg, 0.04), sval: new Stilla(svalfarg), pynt: new Stilla(malat, 0.05, false) };
+    const s: Scen = { vy, pensel, o: iOknen(vy.v), liten: vy.v.med('skall') as 0 | 1, stor: vy.v.med('klibb') as 0 | 1, fast };
     himlen(vy);
     marken(vy);
-    delar = [];
-    void s;
+    delar = [hettan(s), soluret(s), solporten(s), kamelloppet(s), oasen(s), bollen(s), lossand(s), ormen(s)];
+    Object.values(fast).forEach((q) => q.bygg(vy));
   },
   // Allt ritas av kapitlets egna filer. Blocken är bara kroppar.
   block: () => true,
@@ -23,6 +38,8 @@ export const oknvy: Kapitelvy = {
   },
   kamera: kameran,
   rita(vy, bild, t, dt) {
+    const H = vy.v.hundar;
+    titta(mitt[0].set(H[0].x, H[0].y + 0.5, H[0].z), mitt[1].set(H[1].x, H[1].y + 0.7, H[1].z));
     ljuset(vy, bild, dt);
     delar.forEach((d) => d.rita?.(bild, t, dt));
   },

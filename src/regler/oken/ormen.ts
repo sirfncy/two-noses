@@ -44,7 +44,9 @@ export class Ormen {
   constructor(private v: Varld, private bygg: Byggare, readonly d: Ormplan, private skutt: Skuttare) {
     const [x, z, r, h] = d.korg;
     bygg.rund(x, h, z, r, h, true);
-    bygg.rund(d.strang[0], 2.4, d.strang[1], 0.34, 2.4, true);
+    // Instrumentet med strängen, och snäckan som den lilla skäller i.
+    bygg.rund(d.strang[0], 2.6, d.strang[1], 0.74, 2.6, true);
+    bygg.rund(d.liten[0], 1.9, d.liten[1] - 1.78, 0.62, 1.9, true);
     this.langd = vaglangd(d.vag, 120);
     if (bygg.lost('ormen')) (this.lage = 'uppe'), (this.vers = d.verser.length), (this.rest = 1), (this.tid = 9);
     this.klang = this.toner.map(() => 0);

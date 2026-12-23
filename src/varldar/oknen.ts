@@ -25,6 +25,8 @@ const SAND = { v0: -10.4, v1: -35, h0: -13, h1: -38, natt0: -54, natt1: -84.2 } 
 export const OBELISK: Stolpe = { id: 'obelisk', x: -4.5, z: -20.4, h: 8, r: 0.95, topp: 1.5 };
 const VISARE = { x: 3, z: -9, r: 2.5, fran: -0.17, till: -3.32 };
 const O: [number, number, number] = [-2.9, -29.75, 2.2];
+/** Det mindre soluret, som lyssnar efter skall. Det står i dammen bredvid ön: platsen, och hur högt tavlan sitter. */
+export const LYSSNAREN = [0.35, 1.05, -30.7] as const;
 /** Skuggorna tvärs över den högra vägen. Pelarna i dammen pekar åt höger och de bortom vägen åt vänster. */
 const RAD: Okenplan['solur']['rad'] = [{ id: 'skugga1', z: -16.55, timme: 0 }, { id: 'skugga2', z: -21.55, timme: 1 }, { id: 'skugga3', z: -27.05, timme: 0 }, { id: 'skugga4', z: -33.05, timme: 1 }];
 const PELARE: Stolpe[] = RAD.map(({ id, z, timme }) => ({ id, x: timme ? 4.1 : 14.9, z, h: 7.2, r: 0.95, topp: 1.1 }));
@@ -34,6 +36,11 @@ const VILSTENAR: [number, number, number][] = [[-5.2, -63.5, 1.45], [4.6, -63.8,
 // ---------- 2. Oasen ----------
 /** Sjön mitt i oasen. Den är grund, så att det går att springa och plaska i den. */
 export const SJO = { x: 0, z: -121, rx: 5.4, rz: 12.6, djup: 0.28 } as const;
+/** Palmerna som går att springa in i: platsen, höjden och hur långt toppen lutar åt sidan. De som står utanför banan finns bara i bilden. */
+export const PALMER: [x: number, z: number, h: number, lutar: number][] = [[-9.6, -104.2, 4.7, 1], [8.7, -105.2, 5.3, -1], [12.9, -111, 5.6, -0.9], [-12.9, -119.8, 5.2, 1], [12.8, -130, 4.9, -0.7], [-12.9, -133.4, 5.7, 0.8], [-7.2, -138.2, 5, 1], [5.6, -139.2, 4.5, -0.8]];
+/** Marknaden utan folk: runda stånd med randiga tak. Allt under taket är en enda kropp. */
+export const TALT: [x: number, z: number][] = [[-12.9, -91.4], [12.9, -92.8], [-12.9, -103.9], [12.9, -106.3]];
+export const TALTET = { r: 1.35, h: 3.3 } as const;
 /** Den gamla muren som sanden har blåst upp emot: en lång backe på framsidan och tvärt ner bakom. */
 export const DRIVA = { x0: 6.4, x1: H, kant: 2.6, fot: -143.4, kron: -153.6, topp: 3.4 } as const;
 /** Mellan oasen och ormen är sanden för lös. Två pelare har sjunkit så djupt att bara toppen sticker upp. */
@@ -102,7 +109,7 @@ export const OKEN: Okenplan = {
     upp: [[0, 38.4, -339.6], [0, 42, -338], [0, 47.5, -338], [0, 54.5, -338.5], [-6, 57.5, -345], [-3, 55.5, -355.5], [6.5, 52.5, -355], [9, 49, -342], [4.5, 46.6, -332.6], [0.4, 45.1, -333], [0, PYRAMID.tak + 0.3, -338]],
     av: [[-2.3, PYRAMID.tak, -341.6], [2.3, PYRAMID.tak, -341.6]], tak: PYRAMID.tak,
   },
-  hinder: [{ x: VISARE.x, y: 0, z: VISARE.z, r: 0.95, h: 1.5 }, { x: TAK.staty[0], y: PYRAMID.tak, z: TAK.staty[1], r: TAK.staty[2], h: 2.6 }],
+  hinder: [...PALMER.map(([x, z, h]) => ({ x, y: 0, z, r: 0.3, h })), ...TALT.map(([x, z]) => ({ x, y: 0, z, ...TALTET })), { x: VISARE.x, y: 0, z: VISARE.z, r: 0.95, h: 1.5 }, { x: LYSSNAREN[0], y: -1.7, z: LYSSNAREN[2], r: 0.5, h: 3.6 }, { x: TAK.staty[0], y: PYRAMID.tak, z: TAK.staty[1], r: TAK.staty[2], h: 2.6 }],
 };
 
 /** En vägg inne i pyramiden, från golvet och uppåt. */
@@ -129,6 +136,8 @@ const driva: Block[] = [[DRIVA.x0, DRIVA.x1, 1] as const, ...Array.from({ length
 block.push(
   flak(-H, H, -99, SJO.z + SJO.rz, 0), flak(SJO.x - SJO.rx - 1, SJO.x + SJO.rx + 1, SJO.z + SJO.rz, SJO.z - SJO.rz, -SJO.djup, 2), ...strand, flak(-H, H, SJO.z - SJO.rz, AVSATS.z, 0),
   ...driva, flak(DRIVA.x0 - 1.4, H, DRIVA.kron, DRIVA.kron - 0.8, DRIVA.topp),
+  // Locket till ormens korg, lutat mot pyramidens fot.
+  { x: 9.4, topp: 8.4, z: -201.35, b: 8.2, h: 8.4, d: 1.3, typ: 'osynlig' },
   // Pyramiden: golvet från trappans hylla till kammaren, och väggarna tvärs över.
   flak(-H, H, AVSATS.z, -212, G), skalmark(-212, -221, G), flak(-H, H, -221, -281, G), skalmark(-281, -290, G), flak(-H, H, -290, PYRAMID.kammare, G),
   ...tvars(PYRAMID.port, 12, PYRAMID.portb / 2), ...tvars(PYRAMID.dorr, 12, 2.5), vagg(-H, 1.6, PYRAMID.bildvagg, 9), ...tvars(PYRAMID.glas, 21, 4.5), vagg(-H, H, PYRAMID.kammare, 12),

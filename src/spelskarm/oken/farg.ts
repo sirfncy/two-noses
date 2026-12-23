@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { glsl, malatMaterial } from '../former';
 
 /** Öknens färger: sanden i aprikos och rosa, skuggorna i djupt blått, vattnet i turkos och guldet i pyramiden. */
-export const SAND = { ljus: '#ffe0ae', mellan: '#fbc78e', rosa: '#f3a88a', mork: '#dd8562' } as const;
+export const SAND = { ljus: '#fbd59a', mellan: '#f3b87c', rosa: '#ee9f7b', mork: '#d67d5c' } as const;
 export const STEN = { ljus: '#ffedcd', mellan: '#f2d2a4', mork: '#cf9f70', fog: '#9a6450', sval: '#a9b8dc', svalmork: '#7f8fc0' } as const;
 export const F = { guld: '#ffc53d', guldmork: '#d98a1f', guldljus: '#ffe58a', lapis: '#2f56b5', lapisljus: '#5f8ae0', turkos: '#33c5bd', turkosljus: '#8fe6dc', korall: '#f0704f', rod: '#d8404a', vit: '#fff8e8', blad: '#5fae4a', bladljus: '#a6d865', bladmork: '#3d8542', stam: '#b9814f', mork: '#3b2233', tyg: '#fff1d8', rosa: '#ff9fb0', lila: '#8d6bc4' } as const;
 /** Skuggans färg: det som inte får sol dras hit. */
@@ -40,8 +40,8 @@ outgoingLight=mix(outgoingLight,outgoingLight*${SKUGGA},(1.-solig)*(.72+.28*smoo
 }
 /** Guld: blankt, med ett varmt sken inifrån, så att det aldrig blir brunt i pyramidens mörker. */
 export const guldfarg = varmt('okenguld', `
-float gl_=n3(vQ*vec3(2.1,3.4,2.1));
-diffuseColor.rgb*=.9+.24*gl_;
+float gv=n3(vQ*vec3(2.1,3.4,2.1));
+diffuseColor.rgb*=.9+.24*gv;
 glod=diffuseColor.rgb*vec3(.34,.27,.12);`, {}, `
 vec3 hv=normalize(normalize(vViewPosition)+normalize(vec3(-.35,.8,.5)));
 outgoingLight+=vec3(1.,.86,.5)*pow(max(dot(normal,hv),0.),26.)*.55;`);
@@ -81,16 +81,16 @@ float korn=step(.972,gh)*(1.-smoothstep(.05,.14,gd))*smoothstep(.3,1.,sin(tid*(.
   huvud: 'varying vec4 vS;\n', horn: ['attribute vec4 slag;varying vec4 vS;\n', 'vS=slag;'],
 }, `
 outgoingLight+=vec3(1.,.9,.7)*korn*.5*(.25+.75*solig);
-float het=smoothstep(.45,.6,vS.x+(fi-.5)*.12)*eld*(1.-mork);
+float kn=n3(vec3(vQ.x*.8,3.,vQ.z*.8))-.5,het=smoothstep(.34,.6,vS.x+(kn*.8+(fi-.5)*.3)*step(.01,vS.x)*step(vS.x,.99))*eld*(1.-mork);
 if(het>.001){
-// Hettan stiger: ljusa slingor som kryper uppåt i bilden.
-float s1=n3(vec3(vQ.x*.55+sin(vQ.z*1.3+tid*1.1)*.35,tid*.32,vQ.z*.85+tid*.75)),s2=n3(vec3(vQ.x*1.7+sin(vQ.z*2.4-tid*1.7)*.3,4.+tid*.45,vQ.z*1.5+tid*1.3));
-vec3 glo=mix(${glsl('#ff8b2e')},${glsl('#ffb43c')},smoothstep(.3,.66,s1));
-glo=mix(glo,${glsl('#ffe679')},smoothstep(.56,.68,s1*.55+s2*.45));
-glo*=1.-.12*kr;
-outgoingLight=mix(outgoingLight,glo*1.06,het*solig*.86);
-// I skuggan är den sval: blå, med en ljus kant mot solen.
-outgoingLight=mix(outgoingLight,mix(${glsl('#5f77cf')},${glsl('#8ea4ea')},smoothstep(.2,.8,vd*.6+fi*.4)),het*(1.-solig)*.62);
+// Brännhet: orange i vågornas dalar, ljusgul på kammarna, och ett sken som sakta går genom sanden.
+float va=n3(vec3(vQ.x*.34,4.,vQ.z*.3)),rip=sin((vQ.z*2.3+vQ.x*.42+va*4.6)*3.1416),kam=smoothstep(-.35,.95,rip),sk=.5+.5*sin(vQ.z*.75+vQ.x*.3+va*5.-tid*1.5);
+vec3 glo=mix(${glsl('#ee7a2c')},${glsl('#ff9c38')},kam*.75+fi*.25);
+glo=mix(glo,${glsl('#ffc658')},smoothstep(.72,1.,kam)*(.45+.55*sk));
+glo*=1.+.09*sk-.05*st;
+outgoingLight=mix(outgoingLight,glo*1.04,het*solig*.9);
+// I skuggan är den sval: blå, med samma vågor.
+outgoingLight=mix(outgoingLight,mix(${glsl('#566fca')},${glsl('#8a9fe6')},smoothstep(.1,.9,kam*.6+vd*.4)),het*(1.-solig)*.66);
 }`, true);
 
 /** Sten som alltid är sval: blågrå, med ljusa drag. */

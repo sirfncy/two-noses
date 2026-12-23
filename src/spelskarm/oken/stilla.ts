@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { kantad, kontur, malat, remsa } from '../former';
-import type { Snitt } from '../kontor/snitt';
+import { skarm as rena, type Snitt } from '../kontor/snitt';
 import type { Varldsvy } from '../varldsvy';
 import { guldfarg } from './farg';
 import type { G, V3 } from './form';
@@ -39,5 +39,7 @@ export class Stilla {
     }
   }
 }
+/** En skärm med titthål, som i `snitt.ts`. Delarna får blanda form med och utan egna linjer. */
+export const skarm = (vy: Varldsvy, z: number, d: number, delar: G[], kant = 0.05, q?: Snitt) => rena(vy, z, d, delar.map((g) => kantad(g)), kant, q);
 /** Guldet som rör sig, till en `Samling`. */
 export const GULDSNITT: Snitt = { material: guldfarg, kontur: (b) => kontur(b), iris: { value: new THREE.Vector4() } };

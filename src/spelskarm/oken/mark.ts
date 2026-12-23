@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { brus } from '../../karaktarer/pals';
-import { AVSATS, DAMM, DRIVA, OKEN, SJO } from '../../varldar/oknen';
+import { AVSATS, DAMM, DRIVA, LOS, OKEN, SJO } from '../../varldar/oknen';
 import type { Varldsvy } from '../varldsvy';
 import { klam, mjuk } from './del';
 import { sandfarg } from './farg';
@@ -14,9 +14,11 @@ const KANT = 13.9, { x: VX, z: VZ } = OKEN.solur.visare, O = OKEN.solur.o, K = O
 const ruta = (x: number, z: number, x0: number, x1: number, z0: number, z1: number) => Math.max(x0 - x, x - x1, z0 - z, z - z1);
 /** En dynrygg: jämnt upp på ena sidan och brant på den andra. */
 const rygg = (n: number) => { const f = n - Math.floor(n); return f < 0.68 ? (f / 0.68) ** 1.4 : ((1 - f) / 0.32) ** 1.7; };
+/** Vid den lösa sanden går dynernas fot i vikar, så att den lösa sanden rinner in emellan dem. */
+const vik = (x: number, z: number) => mjuk(Math.min(LOS.z0 + 1.5 - z, z - LOS.z1 + 1.5), 0, 3.4) * (0.3 + 4.2 * brus(z * 0.17, Math.sign(x) * 3 + 9, 5));
 /** Dynerna på sidorna, som aldrig är likadana. */
 function dyner(x: number, z: number) {
-  const s = Math.sign(x), u = Math.abs(x) - KANT;
+  const s = Math.sign(x), u = Math.abs(x) - KANT - vik(x, z);
   if (u <= 0) return 0;
   const vag = brus(z * 0.045 + s * 7, 3, s * 5), stor = 2.6 + vag * 5.6, r = rygg(u * 0.055 + z * 0.021 * s + brus(z * 0.03, 8, s) * 1.7 + 0.2);
   // Vid pyramiden är det slätt, så att dess fot syns.
@@ -29,11 +31,13 @@ const bakom = (x: number, z: number) => mjuk(z, 15, 44) * (9 + 5 * brus(x * 0.06
 const isjon = (x: number, z: number) => 1 - mjuk(Math.hypot((x - SJO.x) / SJO.rx, (z - SJO.z) / SJO.rz), 0.9, 1.01);
 /** Drivan mot den gamla muren: 1 där den är som högst. */
 const drivan = (x: number, z: number) => (z > DRIVA.fot || z < DRIVA.kron - 0.8 ? 0 : (x > DRIVA.x0 ? 1 : x < DRIVA.kant ? 0 : (1 - Math.cos(((x - DRIVA.kant) / (DRIVA.x0 - DRIVA.kant)) * Math.PI)) / 2) * klam((DRIVA.fot - z) / (DRIVA.fot - DRIVA.kron)));
+/** Den lösa sanden ritas för sig, i `lossand.ts`. Där går den vanliga marken ner under den, i en ojämn kant. */
+const losa = (x: number, z: number) => { const n = (brus(x * 0.34, 4, z * 0.5) - 0.5) * 1.1 + (brus(x * 1.1, 7, 2) - 0.5) * 0.5; return mjuk(Math.min(LOS.z0 - z, z - LOS.z1) - 0.2 + n, -0.4, 0.4) * (1 - mjuk(Math.abs(x) - vik(x, z), 14.1, 14.7)); };
 /** Marken i en punkt. */
 export function yta(x: number, z: number) {
   if (ruta(x, z, DAMM.x0, DAMM.x1, DAMM.z1, DAMM.z0) < -0.004) return -1.7;
   const vagor = (brus(x * 0.5, 2, z * 0.6) - 0.5) * 0.05;
-  return dyner(x, z) + bakom(x, z) - isjon(x, z) * SJO.djup + drivan(x, z) * DRIVA.topp + (Math.abs(x) < KANT ? vagor * 0.6 : vagor * 3);
+  return dyner(x, z) + bakom(x, z) - isjon(x, z) * SJO.djup + drivan(x, z) * DRIVA.topp - losa(x, z) * 0.62 + (Math.abs(x) < KANT ? vagor * 0.6 : vagor * 3);
 }
 
 /** Hur varm, stenlagd och grön marken är, och hur djupt i skugga den ligger. Se `sandfarg`. */
