@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { INST } from '../installningar';
 import type { Karaktar } from '../karaktarer';
+import type { Klot } from '../karaktarer/typ';
 import type { Simning } from '../regler/simning';
 import type { Bubblor } from './bubblor';
 import { boll, BRUS, cyl, ihop, kontur, konturform, malat, pa, ring } from './former';
@@ -82,6 +83,63 @@ export function hjalm(k: Karaktar) {
   return { g, topp, mun, kula, lyft, luta, skala: k.figur.skala, mitt: fran(c), hals: fran(hals), lut };
 }
 export type Hjalm = ReturnType<typeof hjalm>;
+const klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mjuk = (v: number) => { const q = klam(v); return q * q * (3 - 2 * q); };
+/** Slangens omväg runt glaset: åt vilket håll (längs axeln, och bakåt) och hur mycket av den som syns. Under noll betyder att den inte har börjat. */
+export interface Omvag { x: number; y: number; hur: number }
+export const ingen = (): Omvag => ({ x: 0, y: 0, hur: -1 });
+/** Hundens axel från sida till sida, som den slår kullerbyttor runt. */
+export const tvaren = (vinkel: number) => new THREE.Vector3(Math.cos(vinkel), 0, -Math.sin(vinkel));
+/**
+ * Lägger till slangens sista bit in till hjälmen: rakt ut ur fästet och sedan i en båge åt det håll den kommer ifrån, så att den aldrig viks.
+ * Sitter fästet på andra sidan glaset flyttas vägen dit, så att slangen går runt i stället för rakt igenom: åt det håll den kommer ifrån, och helst längs axeln. Med `minst` 1 gör den det redan innan det behövs.
+ * `val` minns omvägen, så att den kommer mjukt.
+ */
+export function inTill(h: Hjalm, vag: THREE.Vector3[], axel: THREE.Vector3, val: Omvag, dt: number, minst = 0) {
+  const r = 0.2, rakt = 0.14;
+  const c = h.kula.getWorldPosition(new THREE.Vector3()), till = h.topp.getWorldPosition(new THREE.Vector3()), R = (h.kula.geometry as THREE.SphereGeometry).parameters.radius * h.skala;
+  const nacke = till.clone().sub(c).normalize(), ut = till.clone().addScaledVector(nacke, rakt), D = vag[0], sist = vag.length - 1;
+  const mal = Math.max(minst, 1 - mjuk((new THREE.Line3(ut, vag[sist]).closestPointToPoint(c, true, new THREE.Vector3()).distanceTo(c) - R * 0.8) / (R * 0.2 + 0.2)));
+  const d = D.clone().sub(c), bak = nacke.clone().cross(axel).normalize(), x = klam(axel.dot(d) / 0.6, -1, 1), y = Math.sqrt(1 - x * x) * klam(bak.dot(d) / 0.3, -1, 1), m = val.hur < 0 ? 1 : Math.min(1, dt * 14);
+  val.x += (x - val.x) * m;
+  val.y += (y - val.y) * m;
+  val.hur += (mal - val.hur) * m;
+  if (val.hur > 0.001) {
+    const langd = (R + 0.22) / Math.max(1e-3, Math.hypot(val.x, val.y)), bredvid = c.clone().addScaledVector(axel, val.x * langd).addScaledVector(bak, val.y * langd);
+    for (let k = 1; k <= sist; k++) vag[k].lerp(D.clone().lerp(bredvid, k / sist), val.hur);
+  }
+  // Punkterna i bågen ligger lika tätt hur mycket den än böjer sig.
+  const sida = vag[sist].clone().sub(ut).normalize(), langs = klam(sida.dot(nacke), -1, 1), hela = Math.acos(langs);
+  sida.addScaledVector(nacke, -langs).normalize();
+  const vid = (s: number) => { const v = Math.min(s / r, hela), kvar = s - r * v; return ut.clone().addScaledVector(nacke, r * Math.sin(v) + kvar * Math.cos(v)).addScaledVector(sida, r * (1 - Math.cos(v)) + kvar * Math.sin(v)); };
+  vag.push(vid(r * 2.4), vid(r * 1.6), vid(r * 0.8), ut, till);
+}
+export interface Kapsel { a: THREE.Vector3; b: THREE.Vector3; ra: number; rb: number }
+/** Svansen i sina egna mått, som den är formad i hund.ts. */
+const SVANS: Klot[] = [[[0, 0, 0], [0, 0.3, -0.26], 0.12, 0.19, 0], [[0, 0.3, -0.26], [0, 0.62, -0.2], 0.19, 0.07, 0]];
+/** Hundens kropp, svansen och glaset på huvudet, i världen. */
+export function hindren({ f }: Hund, { figur }: Karaktar, h: Hjalm): Kapsel[] {
+  const hoft = figur.framben[0][0][1], c = h.kula.getWorldPosition(new THREE.Vector3()), R = (h.kula.geometry as THREE.SphereGeometry).parameters.radius * h.skala;
+  const klot = (del: THREE.Object3D, [a, b, ra, rb]: Klot, s: number, upp: number, skala: number): Kapsel => {
+    const [p, q] = [a, b].map(([x, y, z]) => del.localToWorld(new THREE.Vector3(x * s, y - upp, z)));
+    return { a: p, b: q, ra: (ra + 0.03) * skala, rb: (rb + 0.03) * skala };
+  };
+  return [
+    ...figur.kropp.flatMap((q) => (q[0][0] ? [1, -1] : [1]).map((s) => klot(f.kropp, q, s, hoft, figur.skala))),
+    ...(f.svans.visible ? SVANS.map((q) => klot(f.svans, q, 1, 0, figur.skala * figur.svans.skala)) : []),
+    { a: c, b: c, ra: R, rb: R },
+  ];
+}
+/** Rundar av böjarna, så att slangen aldrig viks, och lägger det som har hamnat i en hund eller ett glas utanpå. */
+export function undvik(punkter: THREE.Vector3[], hinder: Kapsel[], tjock = 0.075) {
+  const q = new THREE.Vector3(), l = new THREE.Vector3();
+  for (let varv = 0; varv < 10; varv++) for (let i = 2; i < punkter.length - 4; i++) punkter[i].lerp(q.addVectors(punkter[i - 1], punkter[i + 1]).multiplyScalar(0.5), 0.6);
+  for (let varv = 0; varv < 2; varv++) for (let i = 3; i < punkter.length; i++) for (const { a, b, ra, rb } of hinder) {
+    const p = punkter[i], t = klam(q.subVectors(p, a).dot(l.subVectors(b, a)) / Math.max(1e-6, l.lengthSq())), R = ra + (rb - ra) * t + tjock;
+    q.copy(a).addScaledVector(l, t);
+    const d = q.distanceTo(p);
+    if (d < R) p.sub(q).multiplyScalar(R / Math.max(d, 1e-4)).add(q);
+  }
+}
 
 /** Flera rör i samma form, så att hela slangen är ett enda föremål. */
 export class Knippe {
@@ -106,25 +164,40 @@ export class Knippe {
     kropp.frustumCulled = linje.frustumCulled = false;
     this.g.add(kropp, linje);
   }
-  satt(ror: number, mitt: THREE.Vector3[], r: (i: number) => number) {
-    const { m } = this, bas = this.ringar.slice(0, ror).reduce((a, b) => a + b, 0), fram = new THREE.Vector3(), a = new THREE.Vector3(0.02, 0.01, 1), b = new THREE.Vector3(), q = new THREE.Vector3(), n = mitt.length;
+  /** De första ringarna, `rund` stycken, är en kula: där pekar normalerna även utåt längs röret, så att linjen går hela vägen runt. */
+  satt(ror: number, mitt: THREE.Vector3[], r: (i: number) => number, rund = 0) {
+    const { m } = this, bas = this.ringar.slice(0, ror).reduce((a, b) => a + b, 0), fram = new THREE.Vector3(), a = new THREE.Vector3(0.02, 0.01, 1), b = new THREE.Vector3(), q = new THREE.Vector3(), ut = new THREE.Vector3(), n = mitt.length;
     mitt.forEach((p, i) => {
       fram.subVectors(mitt[Math.min(n - 1, i + 1)], mitt[Math.max(0, i - 1)]).normalize();
       a.addScaledVector(fram, -a.dot(fram)).normalize();
       b.crossVectors(fram, a);
+      const lut = i < rund ? klam((r(i + 1) - r(Math.max(0, i - 1))) / Math.max(1e-4, mitt[i + 1].distanceTo(mitt[Math.max(0, i - 1)])), -4, 4) : 0;
       for (let j = 0; j < m; j++) {
         const v = (j / m) * 2 * P, o = ((bas + i) * m + j) * 3;
-        q.set(0, 0, 0).addScaledVector(a, Math.cos(v)).addScaledVector(b, Math.sin(v)).toArray(this.normal, o);
-        q.multiplyScalar(r(i)).add(p).toArray(this.lage, o);
+        ut.set(0, 0, 0).addScaledVector(a, Math.cos(v)).addScaledVector(b, Math.sin(v));
+        q.copy(p).addScaledVector(ut, r(i)).toArray(this.lage, o);
+        (lut ? ut.addScaledVector(fram, -lut).normalize() : ut).toArray(this.normal, o);
       }
     });
     for (const namn of ['position', 'normal']) this.geo.attributes[namn].needsUpdate = true;
   }
 }
 
-const STAM = 96, GR = 30, HOGT = 26;
-/** Runt räfflad slang: varannan ring är ljusare, och närmast fästena är den av mässing. */
-export const rand = (i: number, n: number, bada: boolean) => (i < 3 || (bada && i > n - 4) ? (i % 2 ? MASSING : MORK) : i % 2 ? LJUS : ROD);
+const STAM = 96, GR = 46, HOGT = 26;
+/** Delningen: en rund kula av mässing där stammen och grenarna möts, så att inga öppna ändar syns, och en krage. Hur långt från mitten varje ring ligger, och hur tjock den är. */
+const KULA = Array.from({ length: 9 }, (_, i) => (i < 6 ? [-Math.cos(0.12 + i * 0.5) * 0.19, Math.sin(0.12 + i * 0.5) * 0.19] : [0.21 + (i - 6) * 0.06, 0.125]));
+/** Stammen, räknat från delningen: `vid` ger punkten på den så långt bort. Slangen är räfflad, så varannan ring är ljusare. */
+export function delningen(punkter: THREE.Vector3[], vid: (langd: number) => THREE.Vector3) {
+  const D = vid(0).clone(), ut = vid(0.2).clone().sub(D).normalize();
+  KULA.forEach(([d], i) => (i < 6 ? punkter[i].copy(D).addScaledVector(ut, d) : punkter[i].copy(vid(d))));
+}
+export const RUND = 6;
+export const stamfarg = (i: number) => (i < 9 ? (i === 6 || i === 7 ? MORK : MASSING) : i % 2 ? LJUS : ROD);
+export const stamtjock = (i: number, r: number, ribba: number) => (i < 9 ? KULA[i][1] : r + (i % 2 ? ribba : 0));
+
+/** Grenen till en hjälm: tätare ringar än stammen, så att böjen blir rund, men lika breda ränder. Mässing i båda ändar. */
+export const gren = (i: number, n: number) => (i < 5 || i > n - 5 ? (i % 2 ? MASSING : MORK) : (i >> 1) % 2 ? LJUS : ROD);
+export const grentjock = (i: number, n: number) => (i < 5 ? 0.13 - i * 0.008 : i > n - 5 ? 0.085 : 0.056 + ((i >> 1) % 2 ? 0.012 : 0));
 
 /**
  * Luftslangen: från ytan ner till delningen av mässing strax ovanför hundarna, och därifrån en gren till varje hjälm.
@@ -140,6 +213,7 @@ export class Slangvy {
   private stam: THREE.Vector3[] = [];
   private ut = Array.from({ length: STAM }, () => new THREE.Vector3());
   private grenar = [0, 1].map(() => Array.from({ length: GR }, () => new THREE.Vector3()));
+  private val = [ingen(), ingen()];
   private forsta = true;
   private andas = [0.4, 1.5];
   /** Sekunder sedan hjälmarna ploppade av och for upp med slangen. -1 är på hundarna. */
@@ -154,9 +228,9 @@ export class Slangvy {
   private inne = [false, false];
   private lossat: { p: THREE.Vector3; q: THREE.Quaternion }[] = [];
 
-  constructor(private hundar: readonly Hund[], karaktarer: readonly Karaktar[], private bubblor: Bubblor) {
+  constructor(private hundar: readonly Hund[], private karaktarer: readonly Karaktar[], private bubblor: Bubblor) {
     this.hjalmar = [hjalm(karaktarer[0]), hjalm(karaktarer[1])];
-    this.knippe = new Knippe([STAM, GR, GR], 9, (ror, i) => (ror ? rand(i, GR, true) : i < 9 ? (i < 2 || i === 6 ? MORK : MASSING) : i % 2 ? LJUS : ROD));
+    this.knippe = new Knippe([STAM, GR, GR], 12, (ror, i) => (ror ? gren(i, GR) : stamfarg(i)));
     this.g.add(this.knippe.g);
     hundar.forEach((h, i) => h.f.huvud.add(this.hjalmar[i].g));
   }
@@ -249,20 +323,25 @@ export class Slangvy {
     // Tätare med ringar längst ner, där man ser den. Den tar slut strax ovanför ytan.
     const langd = Math.max(0.02, Math.min(1, (YTAN + 1.5 - D.y) / HOGT));
     this.ut.forEach((p, i) => kurva.getPoint(Math.min(langd, (i / (STAM - 1)) ** 1.75), p));
-    this.knippe.satt(0, this.ut, (i) => (i < 6 ? [0.03, 0.15, 0.19, 0.19, 0.15, 0.11][i] : i < 9 ? 0.125 : 0.078 + (i % 2 ? 0.014 : 0)));
+    const q = new THREE.Vector3();
+    delningen(this.ut, (d) => kurva.getPoint(Math.min(langd, d / HOGT), q));
+    this.knippe.satt(0, this.ut, (i) => stamtjock(i, 0.078, 0.014), RUND);
+    const stolpe = krok && { a: new THREE.Vector3(krok.x, krok.y[0], krok.z), b: new THREE.Vector3(krok.x, krok.y[1], krok.z), ra: krok.r, rb: krok.r };
+    const hinder = this.av < 0 ? this.hundar.flatMap((h, i) => hindren(h, this.karaktarer[i], this.hjalmar[i])) : [];
     f.forEach((till, i) => {
-      const rad = this.grenar[i], nacke = till.clone().sub(this.hjalmar[i].kula.getWorldPosition(new THREE.Vector3())).normalize(), p: THREE.Vector3[] = [D.clone()];
+      const rad = this.grenar[i], p: THREE.Vector3[] = [D.clone()];
       if (krok && vinklar) {
         const [a, mitt, b] = vinklar, sida = Math.sign(b - a), egen = i ? b : a, d = Math.hypot(this.hundar[i].f.g.position.x - krok.x, this.hundar[i].f.g.position.z - krok.z), rakt = egen + (i ? -1 : 1) * sida * Math.acos(Math.min(1, krok.r / Math.max(krok.r, d)));
         // Runt kroken tills slangen går rakt mot hunden.
         const n = 7, y = (krok.y[0] + krok.y[1]) / 2;
         if ((i ? rakt - mitt : mitt - rakt) * sida > 0) for (let q = 1; q <= n; q++) { const v = mitt + ((rakt - mitt) * q) / n; p.push(new THREE.Vector3(krok.x + Math.cos(v) * (krok.r + 0.09), y + (q / n) * 0.03, krok.z + Math.sin(v) * (krok.r + 0.09))); }
       } else p.push(D.clone().lerp(till, 0.3).add(new THREE.Vector3((till.x - D.x) * 0.16, -0.12, (till.z - D.z) * 0.16)));
-      p.push(till.clone().addScaledVector(nacke, 0.34), till);
+      inTill(this.hjalmar[i], p, tvaren(this.hundar[i].f.g.rotation.y), this.val[i], dt);
       const c = new THREE.CatmullRomCurve3(p, false, 'centripetal');
       c.arcLengthDivisions = 60;
       rad.forEach((q, k) => c.getPointAt(k / (GR - 1), q));
-      this.knippe.satt(i + 1, rad, (k) => (k < 3 ? 0.13 - k * 0.012 : k > GR - 4 ? 0.085 : 0.056 + (k % 2 ? 0.012 : 0)));
+      undvik(rad, stolpe ? [...hinder, stolpe] : hinder);
+      this.knippe.satt(i + 1, rad, (k) => grentjock(k, GR));
     });
     // De andas: då och då en klunga bubblor ur hjälmen.
     this.andas.forEach((q, i) => {
@@ -275,6 +354,7 @@ export class Slangvy {
   /** Hundarna har flyttats. Då följer slangen med på en gång. */
   nollstall() {
     this.forsta = true;
+    this.val = [ingen(), ingen()];
   }
   /** Släpper bubblor ur hjälmen: vid simtag och skall. */
   puffa(i: number, n: number, r = 0.1) {
