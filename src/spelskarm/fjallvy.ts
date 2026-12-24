@@ -1,5 +1,7 @@
 import { Group, Mesh } from 'three';
 import type { Fjallet } from '../regler/fjallet';
+import { Bjornvy } from './bjornvy';
+import { Gondolvy } from './gondolvy';
 import { Blastvy } from './blastvy';
 import { bygg } from './fjall';
 import { isfargen, kallt, skallsken } from './fjallfarg';
@@ -7,6 +9,7 @@ import { Klumpar, Narflock } from './fjallflock';
 import { Fjallhundar } from './fjallhund';
 import { Isflackvy } from './isflackvy';
 import { Isvy } from './isvy';
+import { Kulvy } from './kulvy';
 import { Fjallkamera } from './fjallkamera';
 import { Barmoln } from './fjallmoln';
 import { ljuset } from './fjalljus';
@@ -17,16 +20,18 @@ import type { Marken } from './fjallmark';
 import { Norrskensvy } from './norrskensvy';
 import { Repvy } from './repvy';
 import { Sladvy } from './sladvy';
+import { Snodrivvy } from './snodrivvy';
 import { Snofall } from './snofall';
 import { Toppvy } from './halsduk';
 import { Toppdriva } from './toppdriva';
+import { Vinschvy } from './vinschvy';
 import { Snovy } from './snovy';
 import type { Varldsvy } from './varldsvy';
 
 /** Norrskensfjället i bild. */
 export const reglerna = (vy: Varldsvy) => vy.v.egna as Fjallet;
 export let marken: Marken;
-let rep: Repvy, hundarna: Fjallhundar, klumpar: Klumpar, sno: Snovy, isar: Isvy, skenet: Norrskensvy, kameran: Fjallkamera, molnen: Barmoln, slade: Sladvy, molnhavet: Mesh, toppen: Toppvy, snofall: Snofall, slingor: Fjallslingor, drivan: Toppdriva, blasten: Blastvy, flackarna: Isflackvy;
+let rep: Repvy, hundarna: Fjallhundar, klumpar: Klumpar, sno: Snovy, isar: Isvy, skenet: Norrskensvy, kameran: Fjallkamera, molnen: Barmoln, slade: Sladvy, molnhavet: Mesh, toppen: Toppvy, snofall: Snofall, slingor: Fjallslingor, drivan: Toppdriva, bjornen: Bjornvy, gondolen: Gondolvy, snodrivan: Snodrivvy, blasten: Blastvy, flackarna: Isflackvy, vinschen: Vinschvy, kulan: Kulvy, doljMarken: (kamera: number) => void;
 /** Första bilden i ett nytt bygge. */
 let forsta = true;
 /** Guldbenen lyser lite av sig själva. Annars blir de bruna i månskenet, som kommer bakifrån. */
@@ -36,16 +41,22 @@ export const snoa = (i: number) => hundarna?.snoa(i);
 export const fjallvy: Kapitelvy = {
   egenLuft: true,
   bygg(vy, b) {
-    const { m, kall, toppmoln } = bygg(vy, b);
+    const { m, kall, toppmoln, dolj } = bygg(vy, b);
     molnhavet = toppmoln;
+    doljMarken = dolj;
     marken = m;
     hundarna = new Fjallhundar(vy, (x, z) => m.yta(x, z));
     klumpar = new Klumpar(vy, isfargen);
-    rep = new Repvy(vy, kall);
+    vinschen = new Vinschvy(vy, kall, klumpar, hundarna);
+    rep = new Repvy(vy, kall, vinschen);
+    kulan = new Kulvy(vy, kall, klumpar, hundarna.rok);
     sno = new Snovy(vy, kall, klumpar, hundarna.rok);
+    snodrivan = new Snodrivvy(vy, klumpar, hundarna);
     isar = new Isvy(vy, kall, klumpar, hundarna.rok);
     flackarna = new Isflackvy(vy, (x, z) => m.yta(x, z), kall, hundarna.rok);
     skenet = new Norrskensvy(vy, kall);
+    bjornen = new Bjornvy(vy, kall, klumpar, hundarna);
+    gondolen = new Gondolvy(vy, kall, klumpar, hundarna);
     kameran = new Fjallkamera();
     molnen = new Barmoln(vy);
     slade = new Sladvy(vy, (x, z) => m.yta(x, z), klumpar, hundarna);
@@ -62,12 +73,23 @@ export const fjallvy: Kapitelvy = {
     if (h.typ === 'fjall:snohund' && h.hund !== undefined) hundarna.snoa(h.hund);
     if (h.typ === 'fjall:mjukt' && h.hund !== undefined) hundarna.mjukt(h.hund);
     if (vy.varld) fjallljud(vy.varld, h);
-    if (vy.varld) for (const q of [sno, isar, flackarna, skenet, slade, toppen, drivan, blasten]) q.handelse(h);
+    if (vy.varld) for (const q of [kulan, vinschen, snodrivan, sno, isar, flackarna, skenet, bjornen, gondolen, slade, toppen, drivan, blasten]) q.handelse(h);
     if (h.typ === 'fjall:propp') vy.stot(1.5);
-    if (h.typ === 'fjall:kil' || h.typ === 'fjall:krock' || h.typ === 'fjall:snobro') vy.stot(0.7);
+    if (h.typ === 'fjall:traff') vy.stot(0.6);
+    if (h.typ === 'fjall:kulvander') vy.stot(0.12);
+    if (h.typ === 'fjall:hemma') vy.stot(0.5);
+    if (h.typ === 'fjall:slag' || h.typ === 'fjall:rasar') vy.stot(0.6);
+    if (h.typ === 'fjall:kil' || h.typ === 'fjall:krock') vy.stot(0.7);
+    if (h.typ === 'fjall:snobro') vy.stot(1.1);
     if (h.typ === 'fjall:spricker' || h.typ === 'fjall:snoduns' || h.typ === 'fjall:poff' || h.typ === 'fjall:lavin' || h.typ === 'fjall:loss') vy.stot(0.4);
     if (h.typ === 'fjall:duns' || h.typ === 'fjall:dopp') vy.stot(0.8);
     if (h.typ === 'fjall:toppen') vy.stot(1.6);
+    if (h.typ === 'fjall:ryter') vy.stot(h.nr === 1 ? 1.2 : 0.9);
+    if (h.typ === 'fjall:gren' || h.typ === 'fjall:hjulet') vy.stot(0.35);
+    if (h.typ === 'fjall:ombord') vy.stot(h.nr ? 0.5 : 0.15);
+    if (h.typ === 'fjall:trad') vy.stot(0.25);
+    if (h.typ === 'fjall:dunsar' || h.typ === 'fjall:tippar') vy.stot(1.1);
+    if (h.typ === 'fjall:galopp') vy.stot(0.12);
   },
   // Blank is knäpper mot klorna, annars är det snö överallt.
   underlag: (v, i) => ((v.egna as Fjallet).hal(v.hundar[i]) ? 'sten' : 'sno'),
@@ -80,6 +102,7 @@ export const fjallvy: Kapitelvy = {
     ljuset(bild, (a.z + o.z) / 2, dt);
     kameran.rita(vy, kam, slade.plats, dt);
     kameran.ljuset(bild.sol, bild.luft, bild.scen);
+    doljMarken(kam.position.z);
     // Nerifrån dalen syns bara molnväggen, inte havets kant.
     if (kam.position.y < 12.5) molnhavet.visible = false;
     vy.fjarran.position.copy(kam.position);
@@ -88,12 +111,17 @@ export const fjallvy: Kapitelvy = {
     Narflock.fram = kam.position.z + 3;
     Narflock.bak = kam.position.z - 64;
     skallsken.value.z += dt;
+    kulan.rita(t, dt);
+    vinschen.rita(t, dt);
     hundarna.rita(hundar, t, dt);
     rep.rita(hundar, t, dt);
     sno.rita(t, dt);
+    snodrivan.rita(t, dt);
     isar.rita(t, dt);
     flackarna.rita(dt);
     skenet.rita(t, dt);
+    bjornen.rita(t, dt);
+    gondolen.rita(t, dt);
     molnen.rita(hundar, t, dt);
     slade.rita(t, dt);
     toppen.rita(hundar, t, dt);

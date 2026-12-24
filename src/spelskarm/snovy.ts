@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { INST } from '../installningar';
 import { brus } from '../karaktarer/pals';
 import type { Fjallet } from '../regler/fjallet';
 import { kurva } from '../regler/fjallvagar';
@@ -112,11 +111,9 @@ function ripa() {
   return { g, kropp, huvud, vingar, ben };
 }
 
-/** Allt av snö som går att göra något med: granen som blir en bro, snöbollen som blir ett trappsteg, snöhunden och ripan. */
+/** Allt av snö som går att göra något med: snöbollen som blir ett trappsteg, snöhunden och ripan. */
 export class Snovy {
   private f: Fjallet;
-  private granar: Rasgranar;
-  private bro: THREE.Object3D;
   private boll: THREE.Group;
   private hog: THREE.Object3D;
   private hogtid;
@@ -126,17 +123,7 @@ export class Snovy {
   private pil = new Visare('skall');
 
   constructor(private vy: Varldsvy, kall: Kallpensel, private klumpar: Klumpar, private rok: Snorok) {
-    const f = (this.f = vy.v.egna as Fjallet), { slunga, snogubbe: s } = FJALL, r = FJALL.ras[0], b = r.bro, golv = b.topp - b.h;
-    this.granar = new Rasgranar(vy, [{ p: r.gran, h: 6.4, f: () => f.ras[0].f, mot: [b.x, b.topp - 1.5, b.z] }], klumpar, rok);
-    // Bron: en bred, mjuk rygg av snö som fyller klyftan från kant till kant.
-    const z0 = b.z + b.d / 2 + 0.8, z1 = b.z - b.d / 2 - 0.8, h = b.h, x = b.b / 2;
-    const ryggen = snonat([[[-x + 1.05, h - 1.06, z0 - b.z], [-x + 1.05, h - 1.06, z1 - b.z], 1.12, 1.12, 0.5], [[x - 1.05, h - 1.06, z0 - b.z], [x - 1.05, h - 1.06, z1 - b.z], 1.12, 1.12, 0.5], [[-0.5, h - 2.6, z0 - b.z - 0.4], [0.5, h - 2.6, z1 - b.z + 0.4], 2.2, 2.2, 1], [[-0.4, 0, z0 - b.z - 0.6], [0.4, 0, z1 - b.z + 0.6], 2.9, 2.9, 1]], [[-4, -0.5, z1 - b.z - 1.4], [4, h + 0.5, z0 - b.z + 1.4]], 0.2);
-    // Ovansidan ligger precis i höjd med marken på båda sidor.
-    ryggen.computeBoundingBox();
-    this.bro = avsno(ryggen.scale(1, (h + 0.03) / ryggen.boundingBox!.max.y, 1));
-    vy.lagg(this.bro, b.x, golv, b.z);
-    kall.lagg(r.gran[2], pa(driva(1.7, 0.45, 1.5, 31), ...r.gran));
-
+    const f = (this.f = vy.v.egna as Fjallet), { slunga, snogubbe: s } = FJALL;
     // Pålen mitt på isen: en frusen stam med snö på toppen och repet några varv runt.
     const [mx, my, mz] = slunga.mitt;
     kall.lagg(mz, farga(pa(cyl(0.25, 0.34, 1.5, '#8a5a3c', 16), mx, my + 0.72, mz), (px, y, pz) => bland('#6e4531', '#a8714c', 0.35 + 0.5 * Math.sin(Math.atan2(px - mx, pz - mz) * 11 + y * 2.4) + (y - my) * 0.2)), pa(svarva([[0.001, 0.26], [0.2, 0.22], [0.36, 0.06], [0.33, -0.06], [0.001, -0.05]], '#ffffff', 18), mx, my + 1.47, mz), pa(driva(0.95, 0.2, 0.9, 12), mx, my, mz), ...[0.42, 0.53].map((y) => pa(ring(0.33, 0.05, '#e63f52'), mx, my + y, mz, [P / 2, 0.05, 0])));
@@ -168,7 +155,7 @@ export class Snovy {
     this.gubbe = { g, kropp: kr, huvud: hu, bar: ba, svans: sv, hog: hogen };
 
     this.ripor = f.ripor.map(() => { const q = { ...ripa(), hopp: 0 }; vy.rot.add(q.g); return q; });
-    this.ringar = { gran: paSno(vy.ring(1.9, 'skall', 'klick', r.gran[0], r.gran[1] + 0.05, r.gran[2])), pale: paSno(vy.ring(1.15, 'klibb', 'hall', mx, my + 0.06, mz)), gubbe: paSno(vy.ring(1.7, 'alla', 'flera', s.x, s.y + 0.05, s.z, s.tag * 2)) };
+    this.ringar = { pale: paSno(vy.ring(1.15, 'klibb', 'hall', mx, my + 0.06, mz)), gubbe: paSno(vy.ring(1.7, 'alla', 'flera', s.x, s.y + 0.05, s.z, s.tag * 2)) };
     vy.lagg(this.pil.g, 0, 0, slunga.as[2]);
     vy.bitar.at(-1)!.d = 14;
   }
@@ -177,10 +164,6 @@ export class Snovy {
     const { rok, vy } = this;
     // Skallet får granarna runt omkring att tappa lite snö, när vågen har hunnit fram.
     if (h.typ === 'skall') GRANAR.forEach(([x, y, z, hojd], n) => { const d = Math.hypot(x - h.x, z - h.z); if (d < 7.5 && Math.abs(y - h.y) < 4) this.drossar.push({ t: d / 16, x, y, z, hojd, n }); });
-    if (h.typ === 'fjall:snobro') {
-      const b = FJALL.ras[0].bro;
-      for (let k = 0; k < 12; k++) rok.puff([b.x + (slump(k, 1) - 0.5) * 4.4, b.topp - 0.2, b.z + (slump(k, 2) - 0.5) * 6], [(slump(k, 3) - 0.5) * 3, 0.9 + slump(k, 4), 1.2], 0.6 + slump(k, 5) * 0.5, 1 + slump(k, 6) * 0.5, 0.75, 2.2);
-    }
     if (h.typ === 'fjall:snoduns') {
       for (let k = 0; k < 16; k++) { const a = (k / 16) * 2 * P; rok.puff([h.x + Math.sin(a) * 1.2, h.y - 0.7, h.z + Math.cos(a) * 1.2], [Math.sin(a) * 3.4, 0.7 + slump(k, 1), Math.cos(a) * 3.4], 0.55, 1 + slump(k, 2) * 0.4, 0.8, 2.3); }
       vy.puff(h.x, h.y, h.z, '#ffffff', 22, 5);
@@ -205,14 +188,6 @@ export class Snovy {
 
   rita(t: number, dt: number) {
     const { f, vy } = this, { v, film } = vy, L = v.med('skall'), S = v.med('klibb'), liten = v.hundar[L], stor = v.hundar[S], slunga = f.slunga, q = slunga.boll;
-    this.granar.rita(t, dt);
-    // Bron växer upp ur klyftan medan klumparna faller.
-    const vaxt = klam((f.ras[0].f - 0.3) / 0.55), upp = vaxt >= 1 ? 1 : mjukt(vaxt) * (1 + 0.06 * Math.sin(vaxt * P));
-    this.bro.visible = vaxt > 0;
-    this.bro.scale.set(0.7 + 0.3 * upp, Math.max(0.02, upp), 0.86 + 0.14 * upp);
-    const r = FJALL.ras[0], dg = Math.hypot(liten.x - r.gran[0], liten.z - r.gran[2]);
-    this.ringar.gran.rita(t, dt, { visa: !film && !f.ras[0].f && !f.ras[0].faller && liten.z < -31 && dg < 16, nara: dg < INST.fjall.sken.radie });
-
     // Pålen: håll här, tills vännen är uppe på åsen.
     const nere = !slunga.uppe(liten) && Math.abs(liten.z - slunga.d.mitt[2]) < 13;
     this.ringar.pale.rita(t, dt, { visa: !film && nere && Math.abs(stor.y - slunga.d.mitt[1]) < 1, nara: Math.hypot(stor.x - slunga.d.mitt[0], stor.z - slunga.d.mitt[2]) < 2, haller: slunga.haller });

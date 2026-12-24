@@ -1,6 +1,6 @@
 import { INST } from '../installningar';
 import type { Yta } from './bana';
-import { inom, klam, langs, mjuk, vaglangd, vand, type P3, type Skuttare } from './fjallvagar';
+import { inom, klam, mjuk, vaglangd, vand, type P3, type Skuttare } from './fjallvagar';
 import type { Styrning } from './styrning';
 import type { Byggare } from './tillagg';
 import type { HundLage, Varld } from './varld';
@@ -19,8 +19,6 @@ export interface Repplats {
    * nog är hur långt ut den måste svinga, i radianer. drar är hur mycket ankaret drar in repet på vägen upp, i meter, så att den kommer över kanten. Minus är att släppa efter.
    */
   sving?: { fran: P3; ut: P3; till: P3; nog: number; drar: number };
-  /** Den lilla är motvikt: när den springer från x0 till x1 på `yta` lyfts den stora längs `vag` och kliver av vid `till`. */
-  hiss?: { yta: Yta; x0: number; x1: number; vag: P3[]; till: P3 };
   /** Den lilla står på `yta`, inte högre upp än `hogst`, och rycks upp till `till` som en kork. Repet drar den mot kroken, så den går genom `runt` på vägen och aldrig genom isen. */
   ryck?: { ytor: { yta: Yta; hogst: number; runt: P3[] }[]; till: P3 };
 }
@@ -29,19 +27,16 @@ export class Repet {
   /** Platsen där ankaret håller fast just nu. */
   nu: Repplats | null = null;
   /** Vad repet gör. `redo` är spänt och väntar på att den lilla springer ut eller drar. */
-  gor: 'vila' | 'redo' | 'sving' | 'hiss' | 'ryck' = 'vila';
+  gor: 'vila' | 'redo' | 'sving' | 'ryck' = 'vila';
   /** Hur spänt det är, från 0 till 1. */
   spant = 0;
   /** Svingen: vinkeln från lodlinjen, plus åt det håll man ska, och farten. langd är repets längd ner till tassarna. */
   vinkel = 0;
   fart = 0;
   langd = 1;
-  /** Så långt upp den stora har lyfts, från 0 till 1. */
-  hissad = 0;
   private vantat = 0;
   private dit = 1;
   private spak: readonly [Styrning, Styrning] | null = null;
-  private fran: P3 = [0, 0, 0];
   /** Höjden där någon tappade taget, tills den har landat i den mjuka snön. */
   readonly faller: (number | null)[] = [null, null];
 
@@ -50,11 +45,10 @@ export class Repet {
   /** Stolparna som den stora når härifrån. De på en annan höjd räknas inte. */
   grepp() {
     const h = this.v.hundar[this.v.med('klibb')];
-    return this.platser.filter((p) => this.gor === 'hiss' ? p === this.nu : Math.abs(h.y - p.stolpe[1]) < 1.2).map((p) => ({ id: p.id, x: p.stolpe[0], z: p.stolpe[2], r: -1.4 }));
+    return this.platser.filter((p) => Math.abs(h.y - p.stolpe[1]) < 1.2).map((p) => ({ id: p.id, x: p.stolpe[0], z: p.stolpe[2], r: -1.4 }));
   }
   /** Vad repet gör för den som står här, om ankaret håller i `p`. */
-  mojligt(p: Repplats, h: HundLage): 'sving' | 'hiss' | 'ryck' | null {
-    if (p.hiss && inom(p.hiss.yta, h, 0.4) && h.y > 1.5 && h.y < p.hiss.till[1] - 2) return 'hiss';
+  mojligt(p: Repplats, h: HundLage): 'sving' | 'ryck' | null {
     if (p.ryck?.ytor.some((q) => inom(q.yta, h) && h.y < q.hogst)) return 'ryck';
     const s = p.sving, d = s ? Math.sign(s.till[0] - s.fran[0]) : 1;
     return s && Math.abs(h.y - s.fran[1]) < 0.7 && Math.abs(h.z - s.fran[2]) < 2.6 && (h.x - s.fran[0]) * d > -3 && (h.x - s.fran[0]) * d < 0.6 ? 'sving' : null;
@@ -66,7 +60,7 @@ export class Repet {
   }
 
   styr(h: HundLage, i: 0 | 1, s: Styrning): boolean {
-    if (i === this.v.med('klibb')) return this.gor === 'hiss' && this.hissas(h, i, s);
+    if (i === this.v.med('klibb')) return false;
     if (this.gor === 'sving') return this.svinga(h, i, s);
     if (this.gor !== 'redo' || this.spant < 0.6 || !h.paMarken || !this.nu || this.mojligt(this.nu, h) !== 'sving') return false;
     const { fran, ut, till } = this.nu.sving!, d = Math.sign(till[0] - fran[0]);
@@ -123,42 +117,10 @@ export class Repet {
     h.ombord = '';
   }
 
-  /** Den stora hänger i svansen och lyfts medan vännen springer nerför på andra sidan. */
-  private hissas(h: HundLage, i: 0 | 1, s: Styrning): boolean {
-    const p = this.nu!;
-    h.ombord = 'repet';
-    this.bygg.knapp(i, s);
-    if (!h.hallerFormaga) {
-      this.slappHiss(h, i);
-      return false;
-    }
-    const [x, y, z] = langs([this.fran, ...p.hiss!.vag], mjukstart(this.hissad)), ner = this.hissad < 0.22;
-    h.vx = (x - h.x) / DT;
-    h.vy = (y - h.y) / DT;
-    h.vz = (z - h.z) / DT;
-    Object.assign(h, { x, y, z, paMarken: false, fast: p.id });
-    // Först släpas den baklänges över snön, sedan snurrar den sakta i luften.
-    if (ner) vand(h, Math.atan2(this.fran[0] - p.krok[0], this.fran[2] - p.krok[2]), 8);
-    else h.vinkel += Math.min(3.4, 1.4 + Math.abs(h.vy) * 0.6) * DT;
-    if (this.hissad < 0.985) return true;
-    this.slut(h);
-    this.hissad = 0;
-    this.skutt.ivag(h, i, p.hiss!.till, 0.5, 0.8, 0, () => this.bygg.hand('fjall:uppe', h.x, h.y, h.z, i));
-    this.bygg.framsteg();
-    return true;
-  }
-  private slappHiss(h: HundLage, i: 0 | 1) {
-    Object.assign(h, { ombord: '', fast: '', vx: 0, vz: 0 });
-    this.gor = 'vila';
-    this.hissad = this.spant = 0;
-    this.faller[i] = h.y;
-    this.bygg.hand('fjall:slapp', h.x, h.y, h.z, i);
-  }
-
   /** Datorns hund i repet: den svingar med i takt, och den som håller fast släpper inte. */
   kompis(i: 0 | 1, s: Styrning): Styrning | null {
     const h = this.v.hundar[i];
-    if (i === this.v.med('klibb')) return this.gor === 'hiss' || (this.gor === 'sving' && h.fast) ? { ...s, x: this.gor === 'sving' ? Math.sign(this.fart) * this.dit : 0, hallerFormaga: true } : null;
+    if (i === this.v.med('klibb')) return this.gor === 'sving' && h.fast ? { ...s, x: Math.sign(this.fart) * this.dit, hallerFormaga: true } : null;
     return this.gor === 'sving' ? { ...s, x: Math.sign(this.fart) * this.dit } : h.ombord === 'repet' ? s : null;
   }
 
@@ -173,15 +135,15 @@ export class Repet {
     });
     const liten = this.v.med('skall'), stor = (1 - liten) as 0 | 1, jag = this.v.hundar[liten], ankare = this.v.hundar[stor];
     if (this.gor === 'sving') return void (this.spant = 1);
-    const p = this.platser.find((q) => q.id === ankare.fast) ?? null;
-    if (p !== this.nu && this.gor !== 'hiss') (this.nu = p), (this.vantat = 0);
+    // Den som själv hänger i repet är inget ankare.
+    const p = ankare.ombord ? null : (this.platser.find((q) => q.id === ankare.fast) ?? null);
+    if (p !== this.nu) (this.nu = p), (this.vantat = 0);
     if (!p) {
       this.gor = 'vila';
       this.spant = Math.max(0, this.spant - 3 * DT);
       return;
     }
     const kan = this.skutt.nu[liten] || jag.ombord ? null : this.mojligt(p, jag);
-    if (this.gor === 'hiss' || (kan === 'hiss' && jag.paMarken && this.spant > 0.8)) return this.motvikt(p, jag, liten, ankare);
     if (kan && this.gor === 'vila') this.bygg.hand('fjall:spant', ...p.krok, stor);
     this.gor = kan ? (kan === 'ryck' ? 'ryck' : 'redo') : 'vila';
     this.spant = klam(this.spant + (kan ? 1 : -1) * R.spann * DT, 0, 1);
@@ -196,25 +158,4 @@ export class Repet {
     this.skutt.ivag(jag, liten, till, vaglangd([[jag.x, jag.y, jag.z], ...runt, till]) / R.ryck, 0, 1, () => this.bygg.hand('fjall:landar', ...till, liten), runt);
     this.bygg.framsteg();
   }
-  private motvikt(p: Repplats, jag: HundLage, liten: 0 | 1, ankare: HundLage) {
-    const { yta, x0, x1 } = p.hiss!, pa = inom(yta, jag, 0.6) && jag.y > 1.5 && !this.skutt.nu[liten], hall = Math.sign(x1 - x0);
-    const mal = pa ? klam((jag.x - x0) / (x1 - x0), 0, 1) : 0;
-    if (this.gor !== 'hiss') {
-      if (mal < 0.04) return void (this.gor = 'redo');
-      this.gor = 'hiss';
-      this.fran = [ankare.x, ankare.y, ankare.z];
-      this.hissad = 0;
-      this.bygg.hand('fjall:hissar', ankare.x, ankare.y, ankare.z, 1 - liten);
-    }
-    this.spant = 1;
-    this.hissad = klam(this.hissad + klam(mal - this.hissad, -0.9 * DT, R.hiss * DT), 0, 1);
-    // Vännen väger. Den lilla får kämpa på, och står den still glider den sakta bakåt.
-    if (pa && jag.paMarken && mal > 0.02) this.bygg.skjuts(liten, -hall * (Math.abs(jag.vx) > 1 ? R.tungt : R.tungt * 0.4), 0);
-    if (this.hissad > 0 || mal > 0.04) return;
-    // Hela vägen tillbaka: då står den stora på marken igen.
-    this.gor = 'redo';
-    ankare.ombord = '';
-  }
 }
-/** Släpas långsamt i början och sedan i jämn fart. */
-const mjukstart = (f: number) => f * (0.72 + 0.28 * f);

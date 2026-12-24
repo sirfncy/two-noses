@@ -420,6 +420,10 @@ export class Hund {
     this.ylTid = 0;
   }
 
+  /** Ritar om den långa svansen när någon har flyttat hunden efter `rita`. `ur` är riktningen ut från rumpan. */
+  omSvansen(ur: THREE.Vector3, fast: Grepp | null, t: number) {
+    if (this.svans?.g.visible) this.svans.rita(this.f.svans.getWorldPosition(new THREE.Vector3()), ur, fast, t, 0);
+  }
   /** Så djupt har den gått ner i vattnet i kanalen, i meter. */
   sank = 0;
   /** Hur marken lutar under den, i radianer. Ringen på marken följer med. */
