@@ -15,8 +15,8 @@ import { Uppstig } from './pilar';
 const GUL = VEMFARG.klibb, BLA = VEMFARG.skall;
 
 // ---------- Banden ----------
-/** Så stor runda gör bandet i ändarna, och så långt är det mellan pilarna. */
-const RULLE = 0.24, PILAR = 2.2, MAX = 12;
+/** Så stor runda gör bandet i ändarna, och så långt är det mellan pilarna. Det går högst tre pilar förbi i sekunden, även när bandet går som fortast. */
+const RULLE = 0.24, PILAR = 3, MAX = 12;
 type Slag = 'band' | 'rutsch';
 interface Matta { x: number; b: number; fran: [number, number]; till: [number, number]; slag: Slag }
 /** Bandets yta, med hur långt in och hur långt åt sidan varje hörn ligger, så att mönstret kan rulla. */
@@ -46,9 +46,9 @@ function mattform({ x, b, fran: [z0, y0], till: [z1, y1], slag }: Matta, nr: num
 /** Allt som rullar delar på ett material. `gatt` är hur långt det har rullat och `hall` åt vilket håll pilarna pekar, från -1 till 1. */
 const rullfarg = (uniformer: Record<string, { value: number[] }>) => malatMaterial('fabriksband', `
 float s=vLangs.x-vRull.x,h=vRull.y,u=vLangs.y,halv=vLangs.z;
-float q0=s/${PILAR.toFixed(2)}+abs(u)*.46*h,aa=fwidth(q0)*1.2+.004,q=fract(q0);
-float pil=smoothstep(.1-aa,.1+aa,q)*(1.-smoothstep(.43-aa,.43+aa,q))*(1.-smoothstep(halv-.36,halv-.31,abs(u)));
-float rib=smoothstep(.32,.5,abs(fract(s*2.727)-.5));
+float q0=s/${PILAR.toFixed(2)}+abs(u)*.34*h,aa=fwidth(q0)*1.2+.004,q=fract(q0);
+float pil=smoothstep(.1-aa,.1+aa,q)*(1.-smoothstep(.342-aa,.342+aa,q))*(1.-smoothstep(halv-.36,halv-.31,abs(u)));
+float rib=smoothstep(.32,.5,abs(fract(s*${(8 / PILAR).toFixed(6)})-.5));
 vec3 band=mix(${glsl(TON.plommon)},${glsl('#5b5366')},rib);
 vec3 mot=mix(${glsl('#ff8fa6')},${glsl('#fff3dc')},smoothstep(-.5,-.05,h)),med=mix(${glsl('#fff3dc')},${glsl('#8df0bb')},smoothstep(.05,.5,h));
 band=mix(band,h<0.?mot:med,pil);
@@ -196,7 +196,7 @@ export function bandvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
 // ---------- Reglagen ----------
 /** Rören från reglagen: mörka när det är stilla, och med ljusa streck som springer fram till det de driver när det går. */
 const rorfarg = (uniformer: Record<string, { value: number[] }>) => malatMaterial('fabriksror', `
-float gar=vPa,s0=vLangs2*.62-tid*2.3,aa=fwidth(s0)+.004,s=fract(s0);
+float gar=vPa,s0=vLangs2*.48-tid*1.8,aa=fwidth(s0)+.004,s=fract(s0);
 float rusar=smoothstep(.12-aa,.12+aa,s)*(1.-smoothstep(.52-aa,.52+aa,s));
 diffuseColor.rgb=mix(diffuseColor.rgb*.78,diffuseColor.rgb*1.12,gar);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.98,.86),rusar*gar*.95);`, {

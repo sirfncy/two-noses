@@ -63,6 +63,8 @@ export type Fas = 'sover' | 'hickar' | 'redo' | 'mullrar' | 'rapar' | 'regnar' |
 export const STOLPE = 1.45, SKUTT = 4;
 /** Så länge ligger en fläck kvar på golvet. */
 export const FLACK = 5;
+/** Så bred är den blyga armens hand, som ligger på golvet. */
+const HAND = 0.6;
 /** Ett och ett halvt varv, så att den syns linda sig. */
 const VARVEN = Math.PI * 3;
 
@@ -83,16 +85,18 @@ export class Degmaskinen implements Tillagg {
   private vinkel = 0;
   private stor;
   private liten;
+  private hand;
   constructor(private rum: Rum, readonly d: Maskindata) {
     const klar = rum.bygg.lost('rapen');
     this.stor = rum.bygg.rund(d.x, 7, d.z, d.mage[0], 7, !klar);
     this.liten = rum.bygg.rund(d.x, 4, d.z, d.mage[1], 4, klar);
-    for (const [x, z, r] of [...d.fastnat, ...d.stod]) rum.bygg.rund(x, 1, z, r, 1, true);
+    for (const [x, z, r] of [...d.fastnat, ...d.stod]) rum.bygg.rund(x, 2.6, z, r, 2.6, true);
     this.armar = d.armar.map((a, n) => {
-      rum.bygg.rund(a.x, STOLPE + 0.4, a.z, 0.36, STOLPE + 0.4, true);
+      rum.bygg.rund(a.x, 4.2, a.z, 0.36, 4.2, true);
       const fast = klar || rum.bygg.lost(`arm${n}`);
       return { a, id: `arm${n}`, lage: fast ? 'fast' : 'vajar', t: 0, tip: { x: a.x, y: fast ? STOLPE : 3.6, z: a.z }, stelnar: +fast, varv: fast && a.sort === 'snor' ? VARVEN : 0, steg: 0, ryck: 0 };
     });
+    this.hand = rum.bygg.rund(d.x, 1.1, d.z, HAND, 1.1, false);
     if (klar) (this.fas = 'lugn'), (this.krympt = 1), (this.t = 99);
   }
   get lugn() {
@@ -175,6 +179,21 @@ export class Degmaskinen implements Tillagg {
     } else if (q.lage === 'lyfter') mot(a.x + Math.sin(t * 2.3) * 0.5, (q.steg ? 3 : 3.9) + Math.sin(t * 3.1) * 0.2, a.z + 0.3, 4.5);
     else mot(a.x, STOLPE, a.z, 20);
   }
+  /** Den blyga handen ligger på golvet, så ingen springer igenom den. Hoppar den dit där någon står knuffas den undan. */
+  private handen() {
+    const { v, bygg } = this.rum, q = this.armar.find((k) => k.a.sort === 'lockas');
+    if (!q) return;
+    const ligger = q.lage === 'vajar' && q.ryck < 0.15 && this.krympt === 0;
+    let fritt = ligger;
+    v.hundar.forEach((h, i) => {
+      const dx = h.x - q.tip.x, dz = h.z - q.tip.z, l = Math.hypot(dx, dz) || 1;
+      if (!ligger || h.ombord || h.y > 1.1 || l > HAND + v.typer[i].kropp.radie - 0.03) return;
+      fritt = false;
+      bygg.skjuts(i as 0 | 1, (dx / l) * 4, (dz / l) * 4);
+    });
+    this.hand.form.setTranslation({ x: q.tip.x, y: 0.55, z: q.tip.z });
+    this.hand.form.setEnabled(fritt);
+  }
   /** Den som hänger i den fjärde armen. */
   styr(h: HundLage, i: 0 | 1, s: Styrning) {
     const q = this.armar.find((k) => k.lage === 'lyfter');
@@ -243,6 +262,7 @@ export class Degmaskinen implements Tillagg {
     this.hick = Math.max(0, this.hick - DT * 2.4);
     if (this.fas === 'sover' && v.hundar.some((h) => h.z < d.vaknar)) (this.fas = 'hickar'), (this.t = 0);
     this.armar.forEach((q, n) => this.arm(q, n, t));
+    this.handen();
     this.huv = Math.max(0, Math.min(1, this.huv + (v.hundar[v.med('klibb')].fast === 'huven' ? 3.5 : this.fas === 'mullrar' ? 0 : -2.5) * DT));
     if (this.fas === 'hickar' || this.fas === 'redo') {
       this.nasta -= DT;
@@ -284,7 +304,7 @@ export class Degmaskinen implements Tillagg {
     return j < 0 || this.rapT > this.fall(j)[1];
   }
   runt(): [number, number, number][] {
-    return [[this.d.x, this.d.z, this.d.mage[+(this.krympt >= 1)]], ...this.d.fastnat, ...this.d.stod, ...this.armar.map((q): [number, number, number] => [q.a.x, q.a.z, 0.4])];
+    return [[this.d.x, this.d.z, this.d.mage[+(this.krympt >= 1)]], ...this.d.fastnat, ...this.d.stod, ...this.armar.map((q): [number, number, number] => [q.a.x, q.a.z, 0.4]), ...this.armar.filter((q) => q.a.sort === 'lockas' && q.lage === 'vajar' && this.fas !== 'lugn').map((q): [number, number, number] => [q.tip.x, q.tip.z, HAND])];
   }
   losta() {
     return [...this.armar.filter((q) => q.lage === 'fast').map((q) => q.id), ...(this.lugn ? ['rapen'] : [])];

@@ -140,6 +140,7 @@ export class Klon implements Tillagg {
   readonly kula = { nr: 0, f: 0, inne: false, fart: 0 };
   klar = false;
   private form;
+  private lock = 0;
   private paus = 0;
   constructor(private rum: Rum, readonly d: Klodata, private press: Pressen) {
     this.klar = rum.bygg.lost('klon');
@@ -147,6 +148,8 @@ export class Klon implements Tillagg {
     const [x, y, z] = this.plats;
     this.klo = { x: x - 6, z: z - 5, y: y + F.klo.tak, vx: 0, vz: 0, lage: 'fri' as 'fri' | 'ner' | 'upp', har: false, /** Hur mycket det som hänger i klon svänger. */ gx: 0, gz: 0, sx: 0, sz: 0, /** 0 är öppen och 1 är stängd. */ grip: 0 };
     this.form = rum.bygg.rund(x, y + 3, z, d.r, 3, true);
+    // Där skenan når golvet går den att kliva över.
+    for (const [z0, z1, topp] of [[-117, -117.9, 0.5], [-117.9, -118.8, 0.4], [-118.8, -121.9, 0.24]]) rum.bygg.block({ x: d.stopp[2][0], topp, z: (z0 + z1) / 2, b: 1.9, h: topp, d: z0 - z1, typ: 'hylla' });
   }
   get plats(): P3 {
     const { nr, f } = this.kula, a = this.d.stopp[nr], b = this.d.stopp[Math.min(2, nr + 1)], q = mjuk(f, 0, 1);
@@ -197,7 +200,8 @@ export class Klon implements Tillagg {
       this.styrKlon(s);
       // Vid den sista hållplatsen är klon hopfälld, och samma knapp trycker ner pressen i stället.
       if (kula.nr >= 2 && s.formaga > 0) this.press.tryck();
-      if (kula.nr >= 2 && this.press.klar) {
+      // Locket går upp först, och sedan hoppar den ut.
+      if (kula.nr >= 2 && this.press.klar && (this.lock += DT) >= F.lock) {
         kula.inne = false;
         this.klar = true;
         this.rum.kasta(i, this.d.ut, { hojd: 1.4, tid: 0.55 });
@@ -333,6 +337,7 @@ export class Spritsen implements Tillagg {
   hiss = 0;
   sprutar = false;
   private former;
+  private lock = 0;
   private kulform;
   constructor(private rum: Rum, readonly d: Spritsdata) {
     this.klar = rum.bygg.lost('spritsen');
@@ -373,7 +378,7 @@ export class Spritsen implements Tillagg {
     const { v, bygg } = this.rum, { kula, klickar, topp } = this.d;
     if (!this.inne || v.typer[i].storlek !== 'stor') return false;
     Object.assign(h, { x: kula.x, y: 0.7 + this.hiss * topp, z: kula.z, vx: 0, vz: 0, vy: 0, ombord: 'spritsen', paMarken: false });
-    const d = 2.45 - h.vinkel;
+    const d = 1.86 - h.vinkel;
     h.vinkel += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, DT * 6);
     const n = this.nr, tryck = s.hallerFormaga && n < klickar.length, mal = this.overKlick(n), m = this.munstycke;
     const framme = Math.hypot(m.x - mal.x, m.z - mal.z) < 0.15, spruta = tryck && framme;
@@ -395,10 +400,10 @@ export class Spritsen implements Tillagg {
         bygg.framsteg();
       }
     }
-    if (this.hiss >= 1) {
+    if (this.hiss >= 1 && (this.lock += DT) >= F.lock) {
       this.inne = false;
       this.klar = true;
-      this.rum.kasta(i, this.d.ut, { hojd: 1.2, tid: 0.5 });
+      this.rum.kasta(i, this.d.ut, { hojd: 2.2, tid: 0.75 });
       bygg.hand('fabrik:podframme', kula.x, topp, kula.z, i);
       bygg.framsteg();
     }

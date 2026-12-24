@@ -172,7 +172,7 @@ export function degmaskinsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   const { maskin: D, kanan } = f, { x: MX, z: MZ, armar: data, regn } = D.d, skall = vy.v.med('skall'), klibb = vy.v.med('klibb'), LANGD = 76;
   // Muren på var sin sida, och de fyra stolparna med ett klibbigt band av kola där armen ska sitta.
   pensel.stort(MZ, ...kexmur(-13.6, -6.95, MZ, 2.1, 11), ...kexmur(6.95, 13.6, MZ, 2.1, 17));
-  for (const a of data) pensel.stort(a.z, polkapinne(3.5, 0.33, { sidor: 14 }).translate(a.x, 0, a.z), pa(gele(0.72, 0.42, '#ff8fab', 20), a.x, 0, a.z), pa(virvel(0.52, 0.42, { rander: 4 }), a.x, 3.75, a.z), pa(ring(0.36, 0.13, '#f2a91e'), a.x, STOLPE + 0.1, a.z, [P / 2, 0, 0], [1, 1, 1.7]), ...[0.4, 2.4, 4.3].map((v, i) => pa(boll(0.12, '#f2a91e', 9), a.x + Math.sin(v) * 0.37, STOLPE - 0.2 - i * 0.08, a.z + Math.cos(v) * 0.37, [0, 0, 0], [1, 2, 1])));
+  for (const a of data) pensel.stort(a.z, polkapinne(3.5, 0.33, { sidor: 14 }).translate(a.x, 0, a.z), pa(gele(0.54, 0.28, '#ff8fab', 20), a.x, 0, a.z), pa(virvel(0.52, 0.42, { rander: 4 }), a.x, 3.75, a.z), pa(ring(0.36, 0.13, '#f2a91e'), a.x, STOLPE + 0.1, a.z, [P / 2, 0, 0], [1, 1, 1.7]), ...[0.4, 2.4, 4.3].map((v, i) => pa(boll(0.12, '#f2a91e', 9), a.x + Math.sin(v) * 0.37, STOLPE - 0.2 - i * 0.08, a.z + Math.cos(v) * 0.37, [0, 0, 0], [1, 2, 1])));
 
   const allt = vitt(vy, MZ, LANGD), kropp = new THREE.Group(), mage = new Mage(), ansikte = new Ansikte();
   kropp.position.set(MX, 0, MZ);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Fabriken, Fabriksdata } from '../regler/fabriken';
+import { DRIVPROFIL, type Fabriken, type Fabriksdata } from '../regler/fabriken';
 import type { Portdata } from '../regler/fabriksfynd';
 import { boll, cyl, farga, hud, ihop, pa, ring, ror, sak, slump, svarv } from './former';
 import { kexmur } from './fabrikshall';
@@ -99,19 +99,18 @@ function portvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
 // ---------- Kajen ----------
 const snofarg = (h: number) => { const c = new THREE.Color(), ner = new THREE.Color('#c3dcf3'), upp = new THREE.Color('#ffffff'); return (_x: number, y: number) => c.copy(ner).lerp(upp, mjuk(y / h, 0, 0.5)); };
 /** En driva: låg och mjuk, i ett stycke. */
-const driva = (r: number, h: number, nr: number): G => svarv([[0, -0.1], [r, -0.1], [r * 0.96, h * 0.2], [r * 0.7, h * 0.72], [r * 0.34, h * 0.97], [0, h]], snofarg(h), 22).rotateY(nr);
+const driva = (r: number, h: number, nr: number): G => svarv([[0, -0.1], [r, -0.1], ...DRIVPROFIL.slice(1).map(([x, y]): [number, number] => [r * x, h * y])], snofarg(h), 22).rotateY(nr);
 /** En gran med snö på varje våning, långt bort på andra sidan. */
 const gran = (h: number): G[] => [cyl(0.2, 0.28, 1, '#8a5a3c', 8).translate(0, 0.3, 0), svarv([[0, 0.7], ...[0, 1, 2, 3].flatMap((i): [number, number][] => { const r = (h * 0.3) * (1 - i * 0.22), y = 0.7 + i * h * 0.21; return [[r, y], [r * 0.98, y + 0.12], [r * 0.45, y + h * 0.24]]; }), [0, h + 0.5]], (x, y, z) => { const r = Math.hypot(x, z), i = Math.floor((y - 0.7) / (h * 0.21) + 0.01), kant = h * 0.3 * (1 - i * 0.22); return r > kant * 0.8 ? '#7fb5a6' : '#ffffff'; }, 14)];
 
 /** Det som står still ute på kajen: drivorna, snön på sakerna och kroken där kassen hänger. */
-export function kajform({ prylar, port: { z: PORT, krok: [hx, hz] } }: Fabriksdata, kasse: { x: number; z: number }): G[] {
-  const hogar: [number, number, number, number][] = [[-12.2, -2.4, 2.6, 0.7], [12.4, -2.2, 2.4, 0.62], [-5.4, -1.9, 1.7, 0.26], [6, -1.8, 1.9, 0.28], [-13.2, -8.8, 2.2, 0.6], [13.3, -7.8, 2, 0.55], [12.2, -14, 2, 0.5], [-8.4, -14.2, 1.9, 0.3]];
-  return [...hogar.map(([x, z, r, h], i) => driva(r, h, i).translate(x, 0, PORT + z)),
+export function kajform({ prylar, drivor, port: { z: PORT, krok: [hx, hz] } }: Fabriksdata, kasse: { x: number; z: number }): G[] {
+  return [...drivor.map(({ x, z, r, h }, i) => driva(r, h, i).translate(x, 0, z)),
     // Mössor av snö på allt som står ute.
     ...prylar.filter((q) => q.z < PORT).map((q) => (q.sort === 'lykta' ? pa(boll(0.3, '#ffffff', 10), q.x - Math.sign(q.x) * 0.62, 3.98, q.z, [0, 0, 0], [1.5, 0.5, 0.8]) : pa(driva(q.r * 0.86, 0.34, q.x), q.x, q.h - 0.06, q.z))),
     // Kroken där kassen hänger: en polkagris med en varm lykta.
     polkaror([[hx, 0, hz], [hx, 2.7, hz], [hx - 0.12, 3.7, hz + 0.1], [hx - 0.8, 4.4, hz + 0.45], [hx - 1.7, 4.35, hz + 0.95], [kasse.x + 0.05, 3.72, kasse.z]], 0.21, { sidor: 13 }), ror([[kasse.x + 0.05, 3.7, kasse.z], [kasse.x + 0.02, 3.4, kasse.z], [kasse.x - 0.1, 3.16, kasse.z], [kasse.x + 0.02, 3.05, kasse.z], [kasse.x + 0.16, 3.16, kasse.z]], 0.06, TON.himmelmork, 14, 8), pa(boll(0.24, TON.gradde, 12), kasse.x + 0.05, 3.72, kasse.z),
-    driva(1.1, 0.36, 1).translate(hx + 0.2, 0, hz - 0.1), pa(boll(0.42, '#ffffff', 12), hx - 1.15, 4.66, hz + 0.66, [0, 0.45, 0.1], [1.7, 0.36, 0.8]),
+    pa(boll(0.42, '#ffffff', 12), hx - 1.15, 4.66, hz + 0.66, [0, 0.45, 0.1], [1.7, 0.36, 0.8]),
     ror([[hx + 0.1, 2.9, hz + 0.1], [hx + 0.55, 3.06, hz + 0.24], [hx + 0.9, 2.86, hz + 0.32]], 0.06, TON.rod, 8, 8), pa(boll(0.32, '#ffe9a0', 14), hx + 0.92, 2.44, hz + 0.33), pa(cyl(0.12, 0.26, 0.16, TON.rod, 12), hx + 0.92, 2.76, hz + 0.33)];
 }
 function kajen(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
