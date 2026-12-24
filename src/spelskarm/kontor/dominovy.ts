@@ -94,7 +94,7 @@ export function dominon({ vy, pensel, k, stor }: Scen): Del {
 
   return {
     rita(_bild, t, dt) {
-      if (!nara(vy, -246, -272, 34, 14)) return;
+      if (!nara(vy, -342, -368, 34, 14)) return;
       const tid = q.tid;
       BRICKOR.forEach((b, n) => {
         const f = q.fallit(n), sedan = tid < 0 || tid > 90 ? -1 : tid - (n * D.mellan + D.faller), lut = n ? 0 : q.lut * 0.15;

@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { HINDER, REMSOR, type Flygturen } from '../../regler/kontor/flygning';
+import { klam } from '../../regler/kontor/grund';
 import { HISS } from '../../regler/kontor/hissen';
 import { BORDET } from '../../regler/kontor/lampor';
 import { kontoret } from '../../regler/kontoret';
@@ -18,11 +20,11 @@ const STUNDER: Stund[] = [
   { z: -145, dis: '#d3e3ef', upp: '#f4f8ff', ner: '#b3b9c6', luft: 1.45, solf: '#fff0d2', sol: 2.15, kvall: 0.1, flack: 1 },
   { z: -186, dis: '#dbe6ee', upp: '#f6f6fa', ner: '#b9b7c2', luft: 1.42, solf: '#ffe9c2', sol: 2.15, kvall: 0.2, flack: 1 },
   { z: -200, dis: '#f1dcc4', upp: '#fff0dc', ner: '#c4a9a4', luft: 1.35, solf: '#ffd193', sol: 2.3, kvall: 0.45, flack: 1.35 },
-  { z: -229, dis: '#eec7a8', upp: '#ffe6cf', ner: '#b797a4', luft: 1.3, solf: '#ffc27c', sol: 2.3, kvall: 0.62, flack: 1.5 },
-  { z: -240, dis: '#c79aa8', upp: '#e6cfe0', ner: '#8a7396', luft: 1.2, solf: '#ffb380', sol: 1.5, kvall: 0.9, flack: 0.6 },
-  { z: -252, dis: '#8a7fae', upp: '#cdc6f0', ner: '#6d5f8a', luft: 1.12, solf: '#ffcf9a', sol: 1.05, kvall: 1, flack: 0 },
-  { z: -266, dis: '#5f5688', upp: '#c2b9ea', ner: '#5d5080', luft: 1.05, solf: '#ffcf9a', sol: 0.95, kvall: 1, flack: 0 },
-  { z: -278, dis: '#1d1834', upp: '#aaa3da', ner: '#433a68', luft: 0.98, solf: '#ffcf9a', sol: 0.85, kvall: 1, flack: 0 },
+  { z: -325, dis: '#eec7a8', upp: '#ffe6cf', ner: '#b797a4', luft: 1.3, solf: '#ffc27c', sol: 2.3, kvall: 0.62, flack: 1.5 },
+  { z: -336, dis: '#c79aa8', upp: '#e6cfe0', ner: '#8a7396', luft: 1.2, solf: '#ffb380', sol: 1.5, kvall: 0.9, flack: 0.6 },
+  { z: -348, dis: '#8a7fae', upp: '#cdc6f0', ner: '#6d5f8a', luft: 1.12, solf: '#ffcf9a', sol: 1.05, kvall: 1, flack: 0 },
+  { z: -362, dis: '#5f5688', upp: '#c2b9ea', ner: '#5d5080', luft: 1.05, solf: '#ffcf9a', sol: 0.95, kvall: 1, flack: 0 },
+  { z: -374, dis: '#1d1834', upp: '#aaa3da', ner: '#433a68', luft: 0.98, solf: '#ffcf9a', sol: 0.85, kvall: 1, flack: 0 },
 ];
 const [c0, c1] = [new THREE.Color(), new THREE.Color()];
 let nu = -1e9;
@@ -67,7 +69,7 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
 type Lage = [z: number, hojd: number, titt: number, bort: number, mer?: number];
 const BORD: Lage[] = [[-101, 0.68, 0, 0], [-109, 0.62, 0.7, 0], [-118, 0.5, 1.9, 0], [-124, 0.44, 1.6, 0], [-137, 0.44, 0.9, 0], [-145, 0.66, 0.2, 0], [-150, 0.68, 0, 0]];
 /** Den sista korridoren: tätt bakom dem när de tittar in i mörkret, och sedan längre bort och högre upp för varje trappsteg. */
-const KORRIDOR: Lage[] = [[-262, 0.68, 0, 0, 0], [-273.5, 0.66, 0.2, 0, 8], [-278, 0.5, 1, -2.2, 26], [-282, 0.37, 1.25, -3.2, 38], [-284, 0.38, 1.3, -2.8, 38], [-291, 0.55, 1.2, -0.2, 26], [-298, 0.62, 1.1, 1.5, 16], [-305, 0.62, 1.5, 3.4, 12], [-313, 0.58, 2, 4.4, 10], [-321, 0.5, 2.7, 4.8, 8], [-326, 0.48, 2.8, 4.8, 8]];
+const KORRIDOR: Lage[] = [[-358, 0.68, 0, 0, 0], [-369.5, 0.66, 0.2, 0, 8], [-374, 0.5, 1, -2.2, 26], [-378, 0.37, 1.25, -3.2, 38], [-380, 0.38, 1.3, -2.8, 38], [-384, 0.6, 0.5, 0.4, 24], [-389, 0.72, 0, 1.6, 14], [-397, 0.76, -0.1, 2.2, 12], [-407, 0.74, -0.1, 2, 12], [-414, 0.76, 0, 3, 12], [-421, 0.7, 0.2, 1.6, 16], [-429, 0.55, 1.2, -0.2, 26], [-436, 0.62, 1.1, 1.5, 16], [-443, 0.62, 1.5, 3.4, 12], [-451, 0.58, 2, 4.4, 10], [-459, 0.5, 2.7, 4.8, 8], [-464, 0.48, 2.8, 4.8, 8]];
 /** Läget där hundarna är nu, mellan två rader. Null: som vanligt. */
 function laget(v: Varld) {
   const z = (v.hundar[0].z + v.hundar[1].z) / 2, K = z < KORRIDOR[0][0] ? KORRIDOR : BORD;
@@ -77,14 +79,31 @@ function laget(v: Varld) {
   const [a, b] = [K[i], K[i + 1]], f = Math.max(0, Math.min(1, (a[0] - z) / (a[0] - b[0])));
   return (n: 1 | 2 | 3 | 4) => (a[n] ?? 0) + ((b[n] ?? 0) - (a[n] ?? 0)) * f;
 }
+/** Flygturen: hur lågt och hur högt kameran får vara där den är, så att den följer med under bjälkarna, in under skrivbordet, genom tejprullen och över häcken. */
+const HOJDEN: [z: number, lagst: number, hogst: number][] = [[-206, 3, 11], [-228, 3, 9.5], [-236, 2, 3.5], [-251, 2, 3.5], [-255.5, 3.2, 6], [-264, 3.2, 6], [-271, 5.6, 9.6], [-275, 6.3, 11], [-281, 6.3, 11], [-306, 3.4, 11]];
+const RULLE = HINDER.find((h) => h.typ === 'rulle')!;
+function flygkameran(f: Flygturen) {
+  // Den ligger lite efter i sina rörelser, så den siktar en bit framåt. När de har landat står den still.
+  const nere = f.fas === 'fast', fz = nere ? REMSOR.z + 1.4 : f.z, fy = nere ? 0.4 : f.y, bort = f.fas === 'flyger' ? 0.4 : 1.2, a = 12.5 + bort, kz = fz + a - 2.4, n = Math.max(0, HOJDEN.findIndex((_, i) => i === HOJDEN.length - 2 || kz > HOJDEN[i + 1][0])), [p, q] = [HOJDEN[n], HOJDEN[n + 1]], t = klam((p[0] - kz) / (p[0] - q[0]), 0, 1);
+  const y = klam(fy + a * 0.5, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t), inne = klam(4 - Math.abs(kz - RULLE.z), 0, 1);
+  // Där den måste ligga lågt går den lite åt sidan, så att den lilla på nosen syns bredvid den stora.
+  const lag = klam((fy + a * 0.5 - y) / 3, 0, 1), x = klam(f.x - 1.7 * lag, -4.6, 4.6), rx = RULLE.typ === 'rulle' ? RULLE.x / 0.85 : 0;
+  return { x: x + (klam(x, rx - 1.7, rx + 1.7) - x) * inne, y: fy, z: fz, hojd: (y - fy) / a, titt: 0.35, bort };
+}
 export function kameran(v: Varld) {
-  const { hiss: H, final: F } = kontoret(v);
+  const { hiss: H, final: F, flyg, vikning, las } = kontoret(v);
+  if (flyg.fas === 'flyger' || flyg.fas === 'dyker' || flyg.fas === 'fast') return flygkameran(flyg);
+  // Lite högre upp när de viker, så att hela strecket syns, och när fläkten rullar fram bakom planet.
+  if (flyg.fas === 'andas') return { x: 0, z: -200.2, hojd: 0.92, titt: -0.3, bort: 1.6 };
+  if (vikning.ligger || (vikning.klar && !flyg.klar && v.hundar.every((h) => h.z < -192))) return { hojd: 0.86, titt: 0, bort: 0.4 };
   // I hissen: lågt bakom hundarna, med blicken ut genom glaset. När våningen kommer ner går den tillbaka.
   if (H.aker) return H.tid < 19.6 ? { x: Math.sin(H.tid * 0.24) * 0.9, y: 0, z: HISS.z, hojd: 0.27, titt: 1.2, bort: -1.5 } : { x: 0, y: 0, z: HISS.z };
+  // Vid låset: lågt och rakt framifrån, så att hela urverket syns ovanför den stora.
+  if (las.inne || (las.del === 0 && v.hundar.every((h) => h.y > 6))) return { x: 0.1, y: 6.3, z: -461.4, hojd: 0.26, titt: 2.45, bort: -1.25 };
   const m = laget(v);
   // Medan böckerna ska ner från den höga hyllan tittar den uppåt och lite åt höger.
   const upp = F.vagn.inne && F.bocker < 0;
   return m && { hojd: m(1) - (upp ? 0.05 : 0), titt: m(2) + (upp ? 1.5 : 0), bort: m(3), ...(upp ? { x: 1.6 } : {}) };
 }
 /** I den sista korridoren syns det längre bort, så att dörren finns där redan från början. */
-export const sikten = (v: Varld) => (kontoret(v).hiss.aker ? 0 : laget(v)?.(4) ?? 0);
+export const sikten = (v: Varld) => { const { hiss, flyg } = kontoret(v); return hiss.aker ? 0 : flyg.fas === 'flyger' ? 14 : laget(v)?.(4) ?? 0; };

@@ -60,6 +60,53 @@ export class Bagar {
   }
 }
 
+const S = INST.kontor.ihop;
+/**
+ * Två tryck i samma ögonblick. Den som trycker först väntar på vännen så länge fönstret är öppet. Hinner vännen inte är det en miss, och då får båda försöka igen.
+ * Efter två missar i rad blir fönstret större, utan att det syns.
+ */
+export class Ihop {
+  /** Sekunder sedan var och en tryckte, så länge trycket väntar på vännens. 99 är inget tryck. */
+  readonly sedan: [number, number] = [99, 99];
+  missar = 0;
+  /** Sekunder kvar som ett tryck kommer för sent. Det hör till missen som just var och räknas inte som en till. */
+  private sent: [number, number] = [0, 0];
+  /** Hur mycket lugnare allt går just nu: 1 är som vanligt. */
+  get lugn() { return this.missar >= S.efter ? S.lugnare : 1; }
+  get fonster() { return S.fonster * this.lugn; }
+  /** En hund tryckte. Sant när vännens tryck kom nyss. */
+  tryck(i: I): boolean {
+    if (this.sent[i] > 0) return false;
+    const ihop = this.sedan[i ? 0 : 1] <= this.fonster;
+    this.sedan[i] = 0;
+    if (ihop) this.klart();
+    return ihop;
+  }
+  /** Ett steg. Svarar med den som tryckte utan att få svar, annars null. */
+  steg(): I | null {
+    for (const i of HUND) {
+      this.sent[i] -= DT;
+      if (this.sedan[i] > 90) continue;
+      this.sedan[i] += DT;
+      if (this.sedan[i] <= this.fonster) continue;
+      this.sedan[i] = 99;
+      this.sent[i ? 0 : 1] = S.sent;
+      this.missar++;
+      return i;
+    }
+    return null;
+  }
+  klart() {
+    this.sedan.fill(99);
+    this.missar = 0;
+  }
+  /** Ska datorns hund trycka nu? Den svarar strax efter spelaren, aldrig före. Två datorer trycker när båda har varit redo en stund. */
+  dator(i: I, ledare: boolean, redo: number): boolean {
+    const van = this.sedan[i ? 0 : 1];
+    return this.sedan[i] > 90 && (ledare ? redo > S.datorer : van > S.svarar && van < 90);
+  }
+}
+
 /** Slår ihop delarna till kapitlets regler. Den första som svarar får bestämma. */
 export function samman(delar: Del[]): Tillagg {
   const forst = <T>(f: (d: Del) => T | null | undefined | false) => { for (const d of delar) { const r = f(d); if (r) return r; } return null; };

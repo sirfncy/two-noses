@@ -23,6 +23,7 @@ const { ENSAMLJUD, HEMAT, MORGONLJUD, RUMMET } = await import('../src/spelskarm/
 const { KAPITLETS } = await import('../src/spelskarm/inspelat');
 const { passerkort } = await import('../src/spelskarm/kontor/entre');
 const { REM } = await import('../src/spelskarm/kontor/remmen');
+const { TROSKEL: [, , DORREN] } = await import('../src/spelskarm/kontor/krympningen');
 
 const V = THREE.Vector3, p = new V(), liten = HUNDAR.findIndex((k) => k.storlek === 'liten'), stor = 1 - liten;
 type Figur = ReturnType<typeof figur>;
@@ -30,7 +31,7 @@ type Figur = ReturnType<typeof figur>;
 /** Kapitlet precis när den sista dörren släpper, och det av bilden som slutet använder. Hundarna har sina riktiga former. */
 async function scenen() {
   const v = await Varld.skapa(HUNDAR, kontoret);
-  [[0.05, liten], [2.15, stor]].forEach(([x, i]) => Object.assign(v.hundar[i], { x, y: 6.6, z: -325.2, vx: 0, vy: 0, vz: 0, vinkel: Math.PI, paMarken: true }));
+  [[0.05, liten], [2.15, stor]].forEach(([x, i]) => Object.assign(v.hundar[i], { x, y: 6.6, z: DORREN + 1.8, vx: 0, vy: 0, vz: 0, vinkel: Math.PI, paMarken: true }));
   const vy = { film: false, v, rot: new THREE.Group(), uppdatera: [], bitar: [], puff: () => {} } as unknown as Varldsvy;
   dorrbild.nu = { blad: new THREE.Group(), handtag: new THREE.Group(), golvljus: { styrka: { value: 1 }, oppen: { value: 0 } }, springa: new THREE.Mesh() };
   const hundar = HUNDAR.map((k, i) => { const f = figur(k), ror = new Rorelse(f, k.ansikte.oron === 'hangande', i); return { f, m: new THREE.Object3D(), ror, hallning: {}, skaller: () => ror.skall() }; });
@@ -52,8 +53,8 @@ async function scenen() {
       f.g.rotation.set(0, h.vinkel, 0, 'YXZ');
       ror.steg({ fart: h.ombord ? 0 : Math.min(1, Math.hypot(h.vx, h.vz) / 6), vy: h.vy, luft: !h.paMarken, ...hallning }, dt);
     });
-    bild.kam.position.set(0.9, 14.9, -308);
-    bild.kam.lookAt(1.1, 10, -328);
+    bild.kam.position.set(0.9, 14.9, DORREN + 19);
+    bild.kam.lookAt(1.1, 10, DORREN - 1);
     bild.kam.updateMatrixWorld();
     r.flyg(bild.kam);
     for (const h of hundar) h.hallning = {};

@@ -368,6 +368,8 @@ export const INST = {
   },
   /** Kontoret, kapitel 8. Meter, sekunder och meter per sekund om inget annat står. */
   kontor: {
+    /** Två tryck är samtidiga när de kommer så här nära varandra. Efter så många missar i rad går allt så många gånger lugnare. Ett tryck som kommer så här långt efter en miss hör till den. Datorns hund svarar så lång tid efter spelaren, och två datorer trycker när båda har varit redo så länge. */
+    ihop: { fonster: 0.35, efter: 2, lugnare: 1.6, sent: 0.5, svarar: 0.12, datorer: 0.45 },
     /** Svängdörren: radianer per sekund när båda går, och hur mycket den ger efter för en ensam. */
     dorr: { fart: 1.25, ger: 0.14 },
     /** Kontorsstolarna: sitsens höjd, hur mycket fortare än hunden de far iväg, hur de studsar och bromsar, farten med någon på, och hur mycket den som sitter kan snurra och styra. */
@@ -384,8 +386,17 @@ export const INST = {
     papper: { ut: 2.3, in: 1.7, vantar: 0.45 },
     /** Hur hårt fläkten blåser, hur fort den stora drar sig fram längs sladden, och hur länge den snurrar efteråt. */
     flakt: { vind: 9, drar: 2.6, stannar: 1.8, /** Byarna: så långt är det mellan dem, så länge varar de, så länge drar fläkten in luft innan, och så mycket av farten längs sladden är kvar då. */ by: { var: 2.3, langd: 0.9, andas: 0.5, kvar: 0.12 }, /** När foten börjar rulla åt sidan och när den står still, i sekunder efter att den stängdes av. */ rullar: [0.5, 2.3] },
-    /** Så länge båda drar innan knuten går upp, och hur fort ballongerna flyger framåt och åt sidan. */
-    ballong: { knyter: 0.8, fart: 2.3, sida: 3.2 },
+    /** Pappersflygplanet viks: så lång tid efter att fläkten stängdes av släpper arket från den, så länge singlar det ner, så långt från strecket får den lilla springa, så lång tid har han på sig vid det andra vecket innan pappret fjädrar tillbaka, så länge håller de upp vingarna, och så lång tid tar det för planet att resa sig. */
+    vika: { slapper: 0.4, singlar: 1.7, vidd: 1.2, loper: 1.7, vingar: 1.2, reser: 0.9, fjadrar: 3 },
+    /** Pappersflygplanet flyger. Meter per sekund om inget annat står. */
+    plan: {
+      /** Så länge rullar fläkten fram bakom planet, och så länge drar den sedan in luft innan den nyser. */
+      rullar: 1.2, andas: 1, /** Farten när den nyser och farten sedan, och hur fort den ena övergår i den andra. */ start: 11, fart: 4.7, broms: 1.5,
+      /** Så fort går det åt sidan och uppåt, och så fort sjunker planet när ingen styr. */ sida: 5, upp: 4.2, sjunker: 0.5,
+      /** Så hårt studsar det tillbaka när det tar i något, och så fort leds det mot öppningen efteråt. */ studs: 3.2, leds: 2.2,
+      /** Vindpusten: så långt framför stannar planet, så fort blåser det bakåt när bara en håller emot, och så fort far det igenom. */ pust: { fore: 4, bak: 12, genom: 9 },
+      /** Nosdykningen, och så länge sitter de fast med nosarna i pappersremsorna. */ dyk: 1.5, fast: 1.3,
+    },
     /** Så långt lutar papperskorgen när bara en knuffar. 1 är över. */
     gomt: { ensam: 0.34 },
     /** Hela resan, och hur mycket av den som går åt till att stänga och öppna dörrarna. */
@@ -398,6 +409,28 @@ export const INST = {
     handtag: { ganger: 3 },
     /** När pärmarna och böckerna landar efter skallet, hur fort vagnen rullar, och hur länge den står kvar innan den rullar ut igen. */
     trappa: { /** När varje steg landar, i sekunder efter skallet. */ faller: { parmar: [0.7, 1.05], bocker: [0.8], overst: [0.95, 1.35] }, vagnFart: 3.2, vantar: 2.6, /** Så länge lamporna tänds efter ylet. */ tands: 3.6 },
+    /** Låset i den sista dörren. Sekunder och meter per sekund. */
+    las: {
+      /** Den lillas fart i gången och uppför kuggstången, skuttet mellan kugghjulen, och så länge tar det att få igång maskineriet. */ fart: 4.4, klattrar: 1.9, skutt: 0.38, start: 0.7,
+      /** Så länge orkar den stora hålla emot fjädern: i gången och när kugghjulen går. Sedan vilar svansen en stund. */ haller: [1.5, 1.25], trott: 0.45,
+      /** Så fort far en kolv upp när hon drar och ner när fjädern vinner, och så högt måste den vara för att han ska komma under. */ upp: 0.2, ner: 0.2, oppen: 0.8,
+      /** Så länge sitter han fast under en kolv, och så länge står den sista haken öppen. */ klamd: 1, hake: 1.9,
+      /** Varvet för axeln som pumpar kolvarna, vid varje kugghjul och sedan efter varje hack, hur högt den lyfter dem, och hur högt en kolv måste vara för att knoppen ska gå att nå. Ett tryck räknas så här långt i förväg. */ varv: [1.7, 1.5, 1.3, 1.1, 0.95], lyfter: 0.62, nar: 0.38, buffert: 0.22,
+      /** Regeln: sekunder mellan oronas slag, så länge varar ett ryck, och så långt efter det kastar rekylen tillbaka den lilla. */ takt: [1.4, 1.1, 0.8], ryck: 0.4, rekyl: 0.24,
+      /** När han far ut: allt skallrar, han faller, han flyger, och låset stängs. */ ut: { skallrar: 0.75, faller: 0.36, flyger: 0.68, stangs: 0.9 },
+    },
+    /** Den stora städroboten. Meter, sekunder och meter per sekund. */
+    robot: {
+      /** Så lång tid efter ylet vaknar den, och så lång tid tar det att gräva sig smutsig. */ vaknar: 2, graver: 0.55,
+      /** Så långt är det mellan två tassavtryck, så långt räcker jorden på tassarna, så många avtryck minns den, så långt ser den en smutsig hund och så nära måste den komma för att suga upp ett avtryck. */
+      steg: 0.78, racker: 30, flest: 60, sikt: 6.5, under: 1,
+      /** Farten i de tre rummen, hur mycket fortare det går när den som smutsar ner är långt före, hur mycket av farten som är kvar i gången, farten hem och hur fort den svänger. */ fart: [2.7, 2.7, 3.7], ivrig: 0.7, gangen: 0.76, hem: 2.8, vander: 4.5,
+      /** Så länge stannar den och lyssnar när den lilla skäller, så länge letar den efter mer smuts innan den åker hem, och så länge tar tvätten. */ lyssnar: 2.6, letar: 1.6, tvatt: 1.1,
+      /** Så mycket av farten är kvar efter två tvättar i samma rum. */ lugnare: 0.64,
+      /** Jalusierna, hur nära trampan man måste stå, hur fort grindarna går upp och ner, så länge trycker den på en stängd grind, och hur fort den knuffar skåpet. */ jalusi: 1.1, trampa: 0.95, grind: [0.3, 0.5], trycker: 2.5, knuff: 2,
+      /** De som springer om varandra: så nära nosen måste man skära in, så länge snurrar den, så fort kanar den när den gör det, så länge jagar den innan den kan luras igen, så många byten tål den, så länge minns den dem, och så länge är den yr. */ nosen: 3.9, snurr: 0.85, kanar: 5, innan: 0.45, stjarnor: 6, falnar: 4.5, yr: 6,
+      /** Farten när de åker på den, och hur långt i förväg datorns hund går. */ akfart: 6.2, forspang: 6.4,
+    },
     /** Hur fort den på glaset vrider sig, så länge den kan dra spaken åt sidan innan den hoppar ner, dammsugarens fart, och så länge väntar ringklockan på den andra hundens tryck, i sekunder. */
     hyss: { vrid: 3, drar: 0.9, damm: 1.7, klocka: 5 },
   },
