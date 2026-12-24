@@ -1,18 +1,16 @@
 import * as THREE from 'three';
 import { PALMER, SJO, TALT, OKEN } from '../../varldar/oknen';
 import { BRUS, boll, cyl, dimma, farga, glsl, ihop, kantad, pa, piller, ror, slump, svarv, tiden } from '../former';
-import { Samling } from '../kontor/samling';
 import { snitt } from '../kontor/snitt';
-import { darr, klam, knappover, mjuk, mot, nara, type Del, type Scen } from './del';
+import { knappover, mot, nara, type Del, type Scen } from './del';
 import { F } from './farg';
 import { kaktus, kruka, palm, P, stenar, tona, tuva, type G, type V3 } from './form';
 import { fez, FEZAR, Hatten, krans } from './hattar';
-import { kamelen, posera } from './kameler';
 import { yta } from './mark';
 import { okenvatten } from './soluret';
 import { flytta, skarm } from './stilla';
 
-/** Oasen mitt på dagen: sjön, palmerna, marknaden utan folk, kamelen som vill bli kliad och skålen som inte finns. */
+/** Oasen mitt på dagen: sjön, palmerna, marknaden utan folk och skålen som inte finns. */
 const { sin, cos } = Math, STRIPOR: [string, string][] = [[F.turkos, '#fff6e2'], [F.korall, '#fff6e2'], [F.lapisljus, F.guldljus], [F.rosa, '#fff6e2']];
 /** Något runt med ränder: `prof` är utsidan nerifrån och upp, och varje rand är ett eget stycke så att kanten blir skarp. */
 const randig = (prof: [number, number][], n: number, [a, b]: [string, string], t = 0.7): G[] => Array.from({ length: n }, (_, i) => kantad(farga(new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x, y)), 2, (i / n) * P * 2, (P * 2) / n), i % 2 ? b : a), t));
@@ -142,13 +140,6 @@ export function oasen(s: Scen): Del {
   skarm(vy, sz, 4, hattar.map((g) => flytta(g, sx, 0, sz, 0.75)), 0.045, LUFT);
   const hatt = [liten, stor].map((_, n) => new Hatten(!!n)), knapp = (x: number, y: number, z: number) => [knappover(vy, 'skall', x, y, z, 0.66), knappover(vy, 'klibb', x, y, z, 0.66)], tahatt = knapp(sx, 4.15, sz + 0.2);
 
-  // ---------- Kamelen som kliar ----------
-  const [kx, kz] = OKEN.oas.kamel, djur = new Samling(0.045), kam = kamelen(djur, 2, 1.04), klia = knapp(kx, 2.75, kz);
-  kam.g.position.set(kx, 0, kz);
-  kam.g.rotation.y = -P / 2;
-  vy.rot.add(kam.g);
-  djur.bygg(vy, kz, 6);
-  let blick = 0, nojd = 0;
   const hagring = new Hagring(s), steg = [0, 0];
   let nasta = 0;
 
@@ -166,24 +157,14 @@ export function oasen(s: Scen): Del {
         vagor[(nasta = (nasta + 1) % 6)].set(h.x, h.z, 0, 0);
         if (Math.hypot(h.vx, h.vz) > 3) vy.puff(h.x, 0.05, h.z, '#dff8fb', 5, 2.6);
       });
-      // Hattarna och kamelen har en knapp i färgen på den som står där.
+      // Hattarna har en knapp i färgen på den som står där.
       const narmast = (x: number, z: number, r: number) => { const a = [liten, stor].map((i) => (H[i].y < 1.6 && !H[i].ombord ? Math.hypot(H[i].x - x, H[i].z - z) : 99)); const n = a[0] <= a[1] ? 0 : 1; return a[n] < r ? n : -1; };
-      const a = narmast(sx, sz, 4.2), b = narmast(kx, kz, 4.2);
+      const a = narmast(sx, sz, 4.2);
       tahatt.forEach((k, n) => k.rita(t, dt, a === n, Math.hypot(H[n ? stor : liten].x - sx, H[n ? stor : liten].z - sz) < 2.5));
-      klia.forEach((k, n) => k.rita(t, dt, b === n && q.rap > 2, Math.hypot(H[n ? stor : liten].x - kx, H[n ? stor : liten].z - kz) < 2.3));
-      // Den tuggar, tittar upp när någon kommer och sparkar med benet när det kliar skönt.
-      blick = mot(blick, b >= 0 ? 1 : 0, 3, dt);
-      nojd = mot(nojd, q.kliar < 1.6 ? 1 : 0, 6, dt);
-      const rap = klam(q.rap / 0.18) * (1 - mjuk(q.rap, 0.75, 1.2));
-      posera(kam, { ligg: 1, tugg: t * (1 + nojd * 0.3) + 5, lock: 0.8 - blick * 0.55 + nojd * 0.5 - rap, nick: 0.1 - blick * 0.12 - nojd * 0.25 - rap * 0.35, kliar: Math.exp(-q.kliar * 2.4), rap });
-      kam.ben[1].under.rotation.x -= Math.abs(sin(t * 17)) * 0.9 * nojd * (q.kliar < 0.9 ? 1 : 0);
-      kam.g.scale.setScalar(1.04 * (1 + darr(q.rap, 16, 4) * 0.05));
       hagring.rita(o, dt);
     },
-    handelse(v, h) {
+    handelse(_v, h) {
       if (h.typ === 'oken:hatt') vy.puff(h.x, h.y + 0.6, h.z, h.hund === liten ? '#8ec5ff' : '#ffd97a', 10, 3);
-      if (h.typ === 'oken:kliar') vy.puff(h.x - 0.4, 1.1, h.z + 0.4, '#e8b98c', 6, 2.4);
-      if (h.typ === 'oken:rapar') { const f = ([-1, 0, 1] as const).map((k) => k * 0.25); for (const k of f) vy.puff(h.x - 2, 1.75, h.z + k, '#b9d27c', 7, 3.4); void v; }
       if (h.typ === 'oken:hagring') vy.puff(h.x, 0.5, h.z, '#fff0d0', 16, 3);
     },
   };

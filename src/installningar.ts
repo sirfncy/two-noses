@@ -316,6 +316,12 @@ export const INST = {
     },
     /** Kamelloppet: hur länge de reser sig, farten, hur mycket mer man kan trycka fram, vad varje slag i takt ger och hur fort det försvinner. Sekunder mellan slagen och marginalen. Medvinden: som mest, och så mycket för varje meter efter. Farten upp i ett hopp och hur länge ett snubbel varar. */
     kamel: { reser: 1.5, fart: 6.2, extra: 2.6, knuff: 0.85, avtar: 0.9, takt: 0.56, marginal: 0.17, medvind: [0.35, 0.05], hopp: 6.8, snubbel: 0.7 },
+    /** Kameler att stå på: farten på ryggen, hur mycket man glider när den lutar, hur långt under ryggen man ändå får tag, hur länge man trycker utåt innan man kliver av, fjädringen när någon landar, och hur halsen lutar (radianer) som brygga och när den duckar. */
+    rygg: { fart: 4.4, glider: 2.4, under: 0.42, av: 0.28, fjader: [130, 10], hals: 0.85, duck: 1.3 },
+    /** De vilande kamelerna: hur länge de reser sig och lägger sig, hur mycket längre under den som är tung, hur länge de står efter dadlarna och efter ett skall, hur långt skallet når, hur långt från korgen man tar dadlarna, och antal skall innan den spottar. */
+    vila: { reser: 1.3, lagger: 1.5, tung: 1.6, star: 3.5, skall: 6.5, hor: 4.6, korg: 2.5, spott: 4 },
+    /** Karavanen: farten i sin egen slinga och efter dadlarna, hur snävt den svänger (m), hur långt från dadlarna den stannar, hur länge den tuggar och innan det finns nya dadlar, och hur fort den stora går med dem. */
+    karavan: { gang: 1.35, foljer: 2.7, svang: 2.6, stannar: 4.1, mumsar: 1.7, nya: 1.3, bar: 4.1, tar: 2.4 },
     /** Ormens visa: sekunder mellan tonerna i varje vers, slag i inräkningen, hur länge ormen svarar och gäspar, och marginalen. Så långt reser den sig för varje vers, så mycket gungar den högst upp, och så fort springer man uppför den. */
     orm: { takt: [1.1, 1, 0.85], inrakning: 2, svar: 1.3, gasp: 1.5, marginal: 0.3, varv: 0.3, gung: 0.8, fart: 6.2 },
     /**

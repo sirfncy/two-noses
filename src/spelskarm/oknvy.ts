@@ -9,6 +9,7 @@ import { guldfarg, svalfarg } from './oken/farg';
 import { grottan } from './oken/grottan';
 import { hettan } from './oken/hetta';
 import { kamelloppet } from './oken/kameler';
+import { karavanen } from './oken/karavan';
 import { lossand } from './oken/lossand';
 import { marken } from './oken/mark';
 import { mumien } from './oken/mumien';
@@ -21,6 +22,7 @@ import { soluret } from './oken/soluret';
 import { himlen, kameran, ljuset } from './oken/stamning';
 import { Stilla } from './oken/stilla';
 import { timglaset } from './oken/timglaset';
+import { vilkamelerna } from './oken/vilkameler';
 
 /** Kapitel 8 i bild och ljud: soluret, oasen, pyramiden och den flygande mattan. Delarna ligger i `src/spelskarm/oken/`. */
 let delar: Del[] = [];
@@ -33,7 +35,7 @@ export const oknvy: Kapitelvy = {
     const s: Scen = { vy, pensel, o: iOknen(vy.v), liten: vy.v.med('skall') as 0 | 1, stor: vy.v.med('klibb') as 0 | 1, fast };
     himlen(vy);
     marken(vy);
-    delar = [hettan(s), soluret(s), solporten(s), grottan(s), kamelloppet(s), oasen(s), bollen(s), lossand(s), ormen(s), pyramiden(s), solsalen(s), mumien(s), timglaset(s)];
+    delar = [hettan(s), soluret(s), solporten(s), grottan(s), kamelloppet(s), oasen(s), vilkamelerna(s), karavanen(s), bollen(s), lossand(s), ormen(s), pyramiden(s), solsalen(s), mumien(s), timglaset(s)];
     Object.values(fast).forEach((q) => q.bygg(vy));
   },
   // Allt ritas av kapitlets egna filer. Blocken är bara kroppar.

@@ -208,7 +208,7 @@ export function ormen(s: Scen): Del {
   const AN = 158, rad = (l: number, langd: number) => { const k = klam((l - (langd - 17)) / 17); return (0.62 + 0.24 * mjuk(l / 2.6)) * (1 - 0.93 * Math.pow(k, 1.7)); };
   const tr = trappan(AN, rad), ds = tr.langd / (AN - 1), kropp = new Kropp(AN, 18, tr.langd);
   vy.rot.add(kropp.g);
-  vy.bitar.push({ g: kropp.g, z: KZ, d: 20 });
+  vy.bitar.push({ g: kropp.g, z: KZ - 2, d: 12 });
   const mitt = Array.from({ length: AN }, () => v3()), rygg = Array.from({ length: AN }, () => v3(0, 1, 0)), bred = new Float32Array(AN), tjock = new Float32Array(AN);
   const huv = huvudet(saker), bag = baggen(saker), bubbla = saker.sak(kantad(boll(0.4, '#dff4ff', 16), 0.6)), not = [saker.sak(noten(VEMFARG.skall)), saker.sak(noten(VEMFARG.klibb))], sang = Array.from({ length: 5 }, (_, i) => saker.sak(noten([HY.rosa, '#fff3c4', '#c9b2ff', '#bdf0e6', HY.rosa][i])));
   vy.rot.add(huv.g, bag.g, bubbla, ...not, ...sang);
@@ -223,7 +223,8 @@ export function ormen(s: Scen): Del {
   vy.grepp.set('strangen', () => ({ p: [D.strang[0], 1.12, SZ], r: 0.05, ut: 0.05 }));
   // Tonerna: åtta platser, och på varje plats en knapp för varje sort, släckt och tänd.
   const SORT: Ton[] = ['bla', 'gul', 'bada'], toner = Array.from({ length: 8 }, () => { const g = new THREE.Group(), k = SORT.map((v) => [saker.sak(tonknapp(v, false)), saker.sak(tonknapp(v, true))]); k.flat().forEach((b) => g.add(b)); vy.rot.add(g); return { g, k, stor: 0, fart: 0, sedan: 9 }; });
-  saker.bygg(vy, KZ, 22);
+  // Det lilla runt korgen ritas först när man är så nära att det inte är helt i diset.
+  saker.bygg(vy, KZ - 4, 10);
   const takt = SORT.map((v) => [0, 1].map(() => { const r = new Taktring(0.6, v === 'bla' ? 'skall' : v === 'gul' ? 'klibb' : 'alla'), g = new THREE.Group(); r.g.rotation.x = P / 2; g.add(r.g); vy.rot.add(g); return { r, g }; }));
   const mark = ([[liten, D.liten, 'skall'], [stor, D.stor, 'klibb']] as const).map(([i, [x, z], vem]) => { const r = new Taktring(1.05, vem); vy.lagg(r.g, x, 0.07, z); return { i, r, tass: new Tassplats(vy, vem, x, 0.03, z), vem }; });
   const pilar = [new Visare('skall'), new Visare('klibb')];

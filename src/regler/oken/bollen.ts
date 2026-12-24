@@ -16,6 +16,8 @@ export interface Bollplan {
   kron: number;
   topp: number;
   slut: number;
+  /** Benen uppe på den, när den ligger på andra sidan. */
+  ben: [x: number, y: number, z: number][];
 }
 export class Bollen {
   z: number;
@@ -35,11 +37,16 @@ export class Bollen {
 
   constructor(private v: Varld, private bygg: Byggare, readonly d: Bollplan) {
     this.z = d.z;
-    if (v.ben.has(1)) (this.z = d.slut), (this.lage = 'framme');
+    // Är benen redan tagna ligger den kvar där den landade.
+    if (this.tagna) (this.z = d.slut), (this.lage = 'framme');
     this.y = this.mark(this.z);
     this.kropp = bygg.rund(d.x, this.y + d.r * 1.62, this.z, d.r * 0.9, d.r * 1.62, true);
     this.toppen = bygg.rund(d.x, this.y + d.r * 2, this.z, d.r * 0.56, d.r * 1.2, true);
     this.stall();
+  }
+  get tagna() {
+    const { godis } = this.v.bana;
+    return this.d.ben.every(([x, , z]) => this.v.godis.has(godis.findIndex((g) => g.x === x && g.z === z)));
   }
   /** Markens höjd under bollen. */
   mark(z: number) {

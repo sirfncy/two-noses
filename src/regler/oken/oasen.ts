@@ -27,15 +27,14 @@ export class Oasen {
   synts = 9;
 
   constructor(private v: Varld, private bygg: Byggare, readonly d: Oasplan) {
-    const [x, z] = d.stand, [kx, kz] = d.kamel;
-    bygg.rund(x, 1.1, z, 1.1, 1.4, true);
-    for (const l of [-0.7, 0.7]) bygg.rund(kx + l, 1.3, kz, 0.66, 1.6, true);
+    bygg.rund(d.stand[0], 1.1, d.stand[1], 1.1, 1.4, true);
   }
-  handling(h: HundLage): Extract<Handling, { typ: 'egen' }> | null {
+  /** `kliar` säger om kamelen ligger still och vill bli kliad. */
+  handling(h: HundLage, kliar: boolean): Extract<Handling, { typ: 'egen' }> | null {
     const [x, z] = this.d.stand, [kx, kz] = this.d.kamel;
     if (h.y > 1.6) return null;
     if (Math.hypot(h.x - x, h.z - z) < 2.5) return { typ: 'egen', id: 'hatt' };
-    return Math.hypot(h.x - kx, h.z - kz) < 2.3 ? { typ: 'egen', id: 'klia' } : null;
+    return kliar && Math.hypot(h.x - kx, h.z - kz) < 2.1 ? { typ: 'egen', id: 'klia' } : null;
   }
   gor(h: HundLage, i: 0 | 1, id: string) {
     if (id === 'hatt') {
@@ -71,7 +70,6 @@ export class Oasen {
     this.bygg.hand('oken:hagring', x, 0.5, z, i, this.plats);
   }
   runt(): [number, number, number][] {
-    const [x, z] = this.d.stand, [kx, kz] = this.d.kamel;
-    return [[x, z, 1.1], [kx - 0.7, kz, 0.66], [kx + 0.7, kz, 0.66]];
+    return [[...this.d.stand, 1.1]];
   }
 }
