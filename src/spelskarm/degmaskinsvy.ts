@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { INST } from '../installningar';
+import { SKAL, skalX } from '../regler/bana';
 import { FLACK, STOLPE } from '../regler/degmaskinen';
 import type { Fabriken } from '../regler/fabriken';
 import { benform, boll, cyl, farga, hud, ihop, kontur, malat, pa, ring, ror, sak, slump, svarv, utanSkugga } from './former';
@@ -230,6 +231,15 @@ export function degmaskinsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   const ben = new Skara(vy, benform('#ffc21f'), Math.max(1, regn.length), { kant: 0.022 }), KULOR = 96, FARG = ['#ff5f8d', '#7fd257', '#ffd257', '#b48cf2', '#6fc7dd', '#ff9a4d'], kulform = new Skara(vy, boll(0.2, '#ffffff', 12), KULOR, { kant: 0.03, farger: true }), rok = new Rok();
   // De flesta är små, men var sjunde är en stor tuggummikula.
   const kulor = Array.from({ length: KULOR }, (_, i) => ({ s: i % 7 === 3 ? 1.9 + slump(i, 5) * 0.9 : 0.8 + slump(i, 5) * 0.5, p: new THREE.Vector3((slump(i, 1) * 2 - 1) * 12, 0.2, MZ + 7 + slump(i, 2) * 23), v: new THREE.Vector3(), start: 0.1 + (i / KULOR) * (F.rapar - 0.5), ute: D.lugn }));
+  // De rullar runt allt som står på golvet: stolparna, skålen, grytan, sakerna längs kanterna och benen.
+  const { lock } = f.data.fynd, runtom = [
+    ...data.map((a) => [a.x, a.z, 0.6]), ...vy.v.bana.skalar.map((q) => [skalX(q), q.z, SKAL.nere]), [lock.x, lock.z, lock.r + 0.1],
+    ...f.data.prylar.map((q) => [q.x, q.z, q.sort === 'lykta' ? 0.32 : q.r]), ...vy.v.bana.godis.map((g) => [g.x, g.z, 0.36]),
+  ].filter(([, z]) => z > MZ && z < MZ + 32), undan = (p: THREE.Vector3, kr: number) => runtom.forEach(([x, z, r]) => {
+    const ax = p.x - x, az = p.z - z, d = Math.hypot(ax, az) || 1;
+    if (d < r + kr) (p.x = x + (ax / d) * (r + kr)), (p.z = z + (az / d) * (r + kr));
+  });
+  kulor.forEach((q) => undan(q.p, 0.2 * q.s));
   allt.add(rok.m);
 
   // Slangarna från muren in i sidorna.
@@ -435,7 +445,13 @@ export function degmaskinsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
           q.v.x *= br;
           q.v.z *= br;
           vy.v.hundar.forEach((h, k) => { const ax = q.p.x - h.x, az = q.p.z - h.z, d = Math.hypot(ax, az) || 1, r = vy.v.typer[k].kropp.radie + kr + 0.04; if (d < r && h.y < 0.5) { q.p.x += (ax / d) * (r - d); q.p.z += (az / d) * (r - d); q.v.x = (ax / d) * 3.4 + h.vx * 0.55; q.v.z = (az / d) * 3.4 + h.vz * 0.55; q.v.y = 1.6; } });
-          for (const { x, z } of data) { const ax = q.p.x - x, az = q.p.z - z, d = Math.hypot(ax, az) || 1, r = 0.6 + kr; if (d < r) (q.p.x = x + (ax / d) * r), (q.p.z = z + (az / d) * r); }
+          undan(q.p, kr);
+          // Och de knuffar undan varandra.
+          for (let j = 0; j < i; j++) {
+            const o = kulor[j], bx = q.p.x - o.p.x, bz = q.p.z - o.p.z, l = Math.hypot(bx, bz) || 1, over = kr + 0.2 * o.s - l;
+            if (!o.ute || over <= 0 || o.p.y > kr + 0.2 * o.s) continue;
+            q.p.x += (bx / l) * over * 0.5; q.p.z += (bz / l) * over * 0.5; o.p.x -= (bx / l) * over * 0.5; o.p.z -= (bz / l) * over * 0.5;
+          }
           const ax = q.p.x - MX, az = q.p.z - MZ, d = Math.hypot(ax, az), R = mage.punkt(0.1, 0).z + 0.1 + kr;
           if (d < R) (q.p.x = MX + (ax / d) * R), (q.p.z = MZ + (az / d) * R);
           q.p.x = klam(q.p.x, -13.2, 13.2);

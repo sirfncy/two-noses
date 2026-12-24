@@ -50,6 +50,16 @@ test('varje vattenskål går att spara vid och fortsätta från', async () => {
     expect({ skal: s.skal, klar: r.v.klar, moment: r.moment }).toEqual({ skal: s.skal, klar: true, moment: undefined });
   }
 });
+test('en sparning från före ombyggnaden går att öppna vid varje skål, och de nya momenten som ligger bakom den räknas som lösta', async () => {
+  // Så här såg de ut: kexet sköts två gånger, och sockret, klibbet och chokladkanan fanns inte.
+  const gamla = ['band1', 'upp1', 'ner1', 'upp2', 'ner2', 'skopor', 'klon', 'pressen', 'spritsen', 'kexet0', 'kexet1', 'flotten', 'snodden', 'degen', 'arm0', 'arm1', 'arm2', 'arm3', 'rapen'];
+  for (const [n, antal] of [[1, 6], [2, 9], [2, 11], [3, 14], [3, 16], [4, 19]]) {
+    const sparat = { ...vidSkal(n, gamla.slice(0, antal)), godis: Array.from({ length: 60 }, (_, k) => k), ben: [0] }, forst: string[] = [];
+    const { v } = await spela({ sparat, sekunder: 90, till: (w) => w.skal > n, varje: (w) => { const m = w.moment()?.id; if (m && !forst.length) forst.push(m); } });
+    expect({ n, antal, vidare: v.klar || v.skal > n, forst }).toEqual({ n, antal, vidare: true, forst: [{ 1: 'klon', 2: 'rus', 3: antal > 14 ? 'armen som är blyg' : 'armen som slår', 4: 'kanan' }[n]] });
+    expect(lostaFore(bana, v.skal).filter((id) => !v.sparning().losta.includes(id))).toEqual([]);
+  }
+});
 test('en vattenskål i början av varje scen och en före slutet, aldrig fler än en per ö', () => {
   const oar = bana.block.filter((b) => b.typ === 'mark').map((b) => bana.skalar.filter((s) => Math.abs(s.z - b.z) < b.d / 2 && Math.abs(s.x - b.x) < b.b / 2).length);
   expect(Math.max(...oar)).toBe(1);

@@ -35,9 +35,9 @@ export interface Pressdata {
   /** Hålen i porten, från vänster till höger. */
   port: { x: number; z: number; b: number; hal: Form[] };
 }
-/** Pressen: den stora vrider fram rätt form på golvet och den lilla trycker till uppe i kulan. Geléfiguren flyger iväg till sitt hål i porten, och när alla sitter går den upp. */
 /** Så högt upp ligger skivan på bordet vid pressen. */
 const SKIVA = 1.18;
+/** Pressen: den stora vrider fram rätt form på golvet och den lilla trycker till uppe i kulan. Geléfiguren flyger iväg till sitt hål i porten, och när alla sitter går den upp. */
 export class Pressen implements Tillagg {
   /** Hur långt bordet har snurrat, i antal formar. Ett helt tal betyder att en form ligger rätt under pressen. */
   varv = 0;

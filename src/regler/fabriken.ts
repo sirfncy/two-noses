@@ -8,7 +8,7 @@ import { Klibbet, type Klibbdata } from './klibbet';
 import { Sockret, type Sockerdata } from './sockret';
 import { Klon, type Klodata, Pressen, type Pressdata, Spritsen, type Spritsdata } from './kontrollrum';
 import { Snodden, type Snoddata } from './snodden';
-import type { Block, Mal } from './bana';
+import { lostaFore, type Block, type Mal } from './bana';
 import type { Styrning } from './styrning';
 import type { Byggare, Egna, Tillagg } from './tillagg';
 import type { HundLage, Varld } from './varld';
@@ -132,8 +132,10 @@ export class Fabriken implements Tillagg {
     for (const q of data.prylar) bygg.rund(q.x, q.y + q.h, q.z, q.sort === 'lykta' ? 0.32 : q.r, q.h, true);
     // Drivorna är låga trappsteg, så att hundarna springer upp på dem utan att hoppa.
     for (const q of data.drivor) for (let y = 0.08; y < q.h; y += 0.08) bygg.rund(q.x, y, q.z, drivbredd(q, y), 0.3, true);
+    // En sparning från tiden innan ett pussel fanns är förbi det, om skålen ligger på andra sidan.
+    const forbi = new Set(lostaFore(v.bana, v.skal));
     const rum: Rum = {
-      v, bygg,
+      v, bygg: { ...bygg, lost: (id) => forbi.has(id) || bygg.lost(id) },
       drivs: (id) => this.reglage.some((q) => q.r.till === id && q.pa),
       klart: (id) => this.delar.some((d) => d.losta?.().includes(id)),
       kasta: (i, till, o) => this.kasta(i, till, o),
