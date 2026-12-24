@@ -3,10 +3,12 @@ import { INST } from '../../installningar';
 import { DORR } from '../../regler/kontor/dorren';
 import { KORG } from '../../regler/kontor/gomt';
 import { RINGKLOCKA } from '../../regler/kontor/hyss';
-import { KNAPP, KORT, LASARE, SPARR } from '../../regler/kontor/kortet';
+import { KNAPP, LASARE, SPARR } from '../../regler/kontor/kortet';
+import { KORTPLATS } from '../../regler/kontor/musen';
+import { muskort } from './musvy';
 import { SAL, STOLAR } from '../../regler/kontor/stolar';
 import { BANKAR, DISK, MOBLER, SOFFA } from '../../varldar/kontoret';
-import { benform, boll, brada, cyl, farga, glsl, ihop, lada, malat, malatMaterial, pa, piller, ring, ror, sak, slump, storblad, svarv } from '../former';
+import { benform, boll, brada, cyl, farga, glsl, ihop, lada, malat, malatMaterial, pa, piller, ring, ror, sak, slump, svarv } from '../former';
 import { manga } from '../gardsdjur';
 import { pilform } from '../pilar';
 import { VEMFARG } from '../ringar';
@@ -173,17 +175,17 @@ function receptionen({ vy, pensel, k }: Scen): Del {
     pa(lada(1, 0.16, 0.76, '#fffaf0', 0.04), x - 0.1, topp + 0.1, z + 0.4, [0, 0.16, 0]), pa(lada(0.96, 0.14, 0.74, '#e7eef4', 0.04), x - 0.08, topp + 0.24, z + 0.42, [0, -0.12, 0]),
   );
   pensel.smatt(z, pa(lada(1.68, 1.02, 0.03, '#9fdcf5', 0.03), x + 1.72, topp + 1.03, z - 0.105, [0.08, -0.24, 0]), ...Array.from({ length: 7 }, (_, i) => { const a = i * 0.9; return pa(ihop([pa(cyl(0.02, 0.02, 0.8, '#4da06a', 5), 0, 0.4, 0), pa(boll(0.16, i % 3 ? '#ffd23f' : '#fff3b8', 8), 0, 0.82, 0, [0, 0, 0], [1, 0.7, 1]), pa(boll(0.07, '#d8772b', 6), 0, 0.9, 0.05)]), x + 3 + sin(a) * 0.06, topp + 0.7, z + 0.5 + cos(a) * 0.05, [cos(a) * 0.35, 0, -sin(a) * 0.4]); }));
-  // Soffan på höga runda ben. Den lilla får plats under den.
-  const S = SOFFA, tyg = '#ffcf52', tyg2 = '#f6b93a';
-  pensel.stort(S.z,
+  // Soffan på höga runda ben, med ryggen mot fönstren. Den lilla får plats under den. Den byggs med framsidan åt +z och vrids sedan.
+  const S = { ...SOFFA, x: 0, z: 0, b: SOFFA.d, d: SOFFA.b }, tyg = '#ffcf52', tyg2 = '#f6b93a';
+  pensel.stort(SOFFA.z, stall(ihop([
     ...[[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([a, c]) => pa(cyl(0.16, 0.1, S.under, '#8a5f30', 12), S.x + a * (S.b / 2 - 0.4), S.under / 2, S.z + c * (S.d / 2 - 0.35))),
     pa(lada(S.b, 0.42, S.d, tyg2, 0.18), S.x, S.under + 0.24, S.z), ...[-1, 1].map((a) => pa(lada(S.b / 2 - 0.42, 0.5, S.d - 0.9, tyg, 0.24), S.x + a * (S.b / 4 - 0.16), S.under + 0.62, S.z + 0.3)),
     pa(lada(S.b, S.topp - S.under + 0.1, 0.75, tyg2, 0.34), S.x, (S.topp + S.under) / 2 + 0.1, S.z - S.d / 2 + 0.36), ...[-1, 1].map((a) => pa(lada(0.7, 1.05, S.d, tyg2, 0.32), S.x + a * (S.b / 2 - 0.32), S.under + 0.62, S.z)),
     pa(lada(1.15, 0.95, 0.4, K.bla, 0.2), S.x - 1.9, S.under + 1.2, S.z - 0.35, [-0.28, 0.2, 0.12]), pa(lada(1, 0.86, 0.38, '#ff9fb8', 0.2), S.x + 2, S.under + 1.15, S.z - 0.35, [-0.28, -0.24, -0.16]),
-  );
-  // En rund matta framför, ett lågt bord med tidningar och en golvlampa.
-  const [mx, mz] = [-8.2, -23.6];
-  pensel.smatt(mz, ...([[4.3, '#ff9f8a', 0.02], [3.7, '#ffe3cf', 0.028], [2.9, '#ffb59f', 0.036], [2, '#ffe3cf', 0.044], [1.1, '#ff9f8a', 0.052]] as const).map(([r, f, y]) => pa(cyl(r, r, 0.02, f, 44), mx, y, mz)));
+  ]), SOFFA.x, 0, SOFFA.z, P / 2));
+  // En rund matta framför och en golvlampa.
+  const [mx, mz] = [-10.4, -26.2];
+  pensel.smatt(mz, ...([[2.9, '#5fb9a4', 0.02], [2.5, '#fff1dc', 0.028], [2.1, '#8fd3c0', 0.036], [1.3, '#fff1dc', 0.044]] as const).map(([r, f, y]) => pa(cyl(r, r, 0.02, f, 44), mx, y, mz)));
   const L = MOBLER.lampa;
   pensel.stort(L.z, pa(skiva(0.72, 0.2, K.mork), L.x, 0, L.z), pa(ror([[0, 0.1, 0], [0, 3.4, 0], [0.24, 4.4, 0.1], [0.9, 4.7, 0.3]], 0.08, K.mork, 22), L.x, 0, L.z), pa(svarv([[0.24, 0.56], [0.86, 0], [0.95, 0], [0.3, 0.66], [0.12, 0.7]], K.gul, 28), L.x + 0.98, 4.0, L.z + 0.33));
   pensel.smatt(L.z, pa(boll(0.32, '#fff6cf', 14), L.x + 0.98, 4.1, L.z + 0.33));
@@ -234,7 +236,7 @@ function sparrarna({ vy, pensel, k, liten }: Scen): Del {
   const z = SPARR.z, kort = kortform(), rem = sak(ring(0.3, 0.035, '#2f6fb0', P * 2, [6, 24]), 0.02);
   vy.rot.add(kort, rem);
   passerkort.nu = { kort, rem };
-  const ringKort = vy.ring(0.95, 'skall', 'klick', KORT.x, 0.045, KORT.z + 0.35);
+  const ringKort = vy.ring(0.95, 'skall', 'klick', KORTPLATS[0], 0.045, KORTPLATS[1]);
   // Läsaren: en stolpe med ett snett huvud, och kortets egna färger på skylten.
   const huvud = lagg(vy, ihop([pa(cyl(0.3, 0.38, 1.05, K.vit, 20), 0, 0.52, 0), pa(skiva(0.62, 0.16, K.bla), 0, 0, 0), pa(lada(1.24, 0.95, 0.34, K.mork, 0.16), 0, 1.3, 0.02, [-0.5, 0, 0]), ...[-0.24, 0, 0.24].flatMap((x) => [0.12, -0.12].map((y, j) => pa(cyl(0.055, 0.055, 0.03, '#fffaf0', 12), x + (j ? 0.12 : 0), 1.32 + y * 0.88, 0.235 - y * -0.48 * -1, [P / 2 - 0.5, 0, 0])))]), LASARE.x, 0, LASARE.z - 0.35, { kant: 0.045 });
   const skylt = new THREE.Mesh(farga(new THREE.PlaneGeometry(1, 0.7), '#ff8a3c'), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85 }));
@@ -284,24 +286,24 @@ float pil=step(.5,fract(vU.x*16.-t*1.6-k*.35));vec3 c=mix(mork,mix(ljus,vec3(1.)
     const q = lagg(vy, ruta, mx, 0, z, { kant: 0, skugga: false, material: GLAS });
     q.renderOrder = 2;
   }
-  for (const q of [MOBLER.ladaV, MOBLER.ladaH]) pensel.stort(q.z, pa(lada(q.b, 0.95, q.d, '#c98f5a', 0.12), q.x, 0.48, q.z), pa(lada(q.b - 0.3, 0.1, q.d - 0.3, '#6b4a34', 0.04), q.x, 0.95, q.z), ...Array.from({ length: Math.round(q.b * 2.1) }, (_, i) => pa(storblad(0.95 + slump(i, 3) * 0.5, 0.3, ['#4da06a', '#6cb877', '#3f8f6a'][i % 3], [7, 5]), q.x - q.b / 2 + 0.35 + i * 0.47, 0.9, q.z + (slump(i, 1) - 0.5) * 0.5, [0.15, slump(i, 2) * 6, 0])));
 
   const v = new THREE.Vector3(), hals = new THREE.Vector3(), ljusK = new THREE.Color(), O = new THREE.Vector3(1, 1, 1);
   let tagen = k.kort.bar < 0 ? -1 : 9, uppe = 0, tryck = 0, glad = 0;
   return { rita(bild, t, dt) {
     const { kort: q } = k, hund = bild.hundar[liten], f = hund.f;
-    // Kortet ligger och glimmar under soffkanten, tills den lilla tar det i munnen.
+    // Musen har kortet tills den lilla tar det i munnen. Bandet hänger i kortets överkant.
     if (q.bar < 0) {
-      const lust = vy.lockar(KORT.x, KORT.z, 4, (e) => e.formaga === 'skall') ? 1 : 0;
-      kort.position.set(KORT.x, 0.13 + Math.max(0, sin(t * 5)) * 0.05 * lust, KORT.z + 0.34);
-      kort.rotation.set(-1.05, 0.28 + sin(t * 2) * 0.05 * lust, 0.1);
-      kort.scale.setScalar(1.05);
-      rem.position.set(KORT.x + 0.5, 0.06, KORT.z + 0.05);
-      rem.rotation.set(P / 2, 0, 0);
-      rem.scale.set(1.5, 1, 1);
+      kort.visible = rem.visible = muskort.s > 0.01;
+      kort.position.copy(muskort.p);
+      kort.rotation.copy(muskort.v);
+      kort.scale.setScalar(muskort.s || 1);
+      rem.position.copy(v.set(0, 0.62, 0).applyEuler(muskort.v).multiplyScalar(muskort.s)).add(muskort.p).y += 0.03;
+      rem.rotation.copy(muskort.v);
+      rem.scale.set(0.8, 0.95, 1).multiplyScalar(muskort.s || 1);
       tagen = -1;
     } else {
       tagen = tagen < 0 ? 0 : tagen + dt;
+      kort.visible = rem.visible = true;
       uppe = mot(uppe, +q.uppe, 9, dt);
       // Först i munnen, sedan på plats runt halsen. När hunden håller upp det sitter det i munnen igen.
       const munnen = Math.max(1 - mjuk(tagen, 0.5, 1), uppe), s = f.g.scale.y * f.kropp.parent!.scale.y;
@@ -319,8 +321,8 @@ float pil=step(.5,fract(vU.x*16.-t*1.6-k*.35));vec3 c=mix(mork,mix(ljus,vec3(1.)
       hund.hallning = uppe > 0.05 ? { ...hund.hallning, titta: { sida: 0, upp: 0.55 * uppe } } : hund.hallning;
     }
     if (!nara(vy, -14, z)) return;
-    const narK = vy.lockar(KORT.x, KORT.z, 1.05, (e) => e.formaga === 'skall');
-    ringKort.rita(t, dt, { visa: q.bar < 0, nara: narK });
+    const narK = vy.lockar(KORTPLATS[0], KORTPLATS[1], 1.15, (e) => e.formaga === 'skall');
+    ringKort.rita(t, dt, { visa: q.bar < 0 && k.mus.del === 4, nara: narK });
     tassL.rita(t, dt, q.bar >= 0 && !q.oppen, vy.lockar(LASARE.x, LASARE.z, 1.35, (e) => e.formaga === 'skall'), q.uppe);
     const redoK = q.uppe && q.ljus > 0.95 && !q.oppen;
     tassK.rita(t, dt, q.bar >= 0 && !q.oppen, redoK && vy.lockar(KNAPP.x, KNAPP.z, 1.55, (e) => e.formaga === 'klibb'));

@@ -193,7 +193,8 @@ export class Laset implements Del {
   /** Han springer på stället och kugghjulet snurrar under tassarna. Hoppknappen tar honom till nästa, om kolven emellan är uppe. */
   private kuggarna(h: HundLage, s: Styrning) {
     const { bygg, bagar, liten } = this.r, g = this.hjul, k = 2 - g, ror = Math.hypot(s.x, s.z), kor = ror > 0.3 && this.yr <= 0, hall = s.x < -0.3 ? -1 : 1;
-    this.drift = klam(this.drift + (kor ? DT / T.start : -DT / 0.35), 0, 1);
+    // Klonken bromsar bara lite. Den som trycker på hopp hela tiden ska också få upp farten.
+    if (this.yr <= 0) this.drift = klam(this.drift + (kor ? DT / T.start : -DT / 0.35), 0, 1);
     h.x += (KUGGAR[g] - h.x) * Math.min(1, DT * 10);
     h.y = LAS.hjul;
     h.vx = kor ? hall * 5.5 * this.drift : 0;
@@ -202,8 +203,8 @@ export class Laset implements Del {
     if (this.lyft[k] >= T.oppen) return this.skutta();
     // Är kolven på väg ner hamnar han under den. Är den nere stöter han bara i den.
     if (this.lyft[k] > 0.25) return this.fastna(h, k);
-    this.yr = 0.45;
-    this.drift = 0;
+    this.yr = 0.3;
+    this.drift *= 0.8;
     bygg.hand('kontor:klonk', KOLVAR[k], h.y + 0.5, h.z, liten);
     bagar.starta(liten, [KUGGAR[g], LAS.hjul, LAS.z], 0.3, 0.16, { vinkel: PI / 2 });
   }

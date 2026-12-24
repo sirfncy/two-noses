@@ -46,6 +46,22 @@ export const LJUD: Record<string, (h: Pick<Handelse, 'nr' | 'z'>, liten: boolean
   upp: (h, liten) => ({ in: h.z > -90 ? [['studs', 0.26, 0, { fart: 1.25 }], ['gnissel', 0.08, 0.05, { fart: 1.6, langd: 0.25 }]] : [['tra-duns', 0.36, 0, { fart: liten ? 1.2 : 0.95 }]], ton: () => sinus(liten ? 330 : 240, liten ? 520 : 380, 0.2, 0.15) }),
   // Stolarna slår i varandra, hårdare ju fortare de far.
   stolduns: (h) => { const s = klam((h.nr ?? 4) / 10, 0, 1); return { in: [['tra-duns', 0.14 + 0.42 * s, 0, { fart: 1.18, slump: 0.12 }], ['studs', 0.06 + 0.22 * s, 0, { fart: 1.45, slump: 0.12 }]], annars: () => ljud.duns(0.12 + 0.3 * s) }; },
+  // ---------- Musen ----------
+  // Den pratar i små snabba toner: uppåt när den är kaxig och neråt när det går illa.
+  snor: () => ({ in: [['svep', 0.34, 0, { fart: 1.7, langd: 0.3 }], ['papper', 0.2, 0.03, { fart: 1.5, langd: 0.2 }]], annars: () => brus(0.12, 2600, 0.2), ton: () => (sinus(1319, 1976, 0.07, 0.12), sinus(1568, 2349, 0.08, 0.12, 0.09)) }),
+  inihal: () => ({ in: [['lucka', 0.16, 0, { fart: 1.7, langd: 0.2 }]], ton: () => sinus(660, 330, 0.12, 0.13) }),
+  tittar: () => ({ ton: () => (sinus(1568, 1760, 0.05, 0.08), sinus(1760, 2093, 0.06, 0.08, 0.08)) }),
+  satter: () => ({ in: [['studs', 0.24, 0, { fart: 0.8 }]], annars: () => ljud.duns(0.2), ton: () => sinus(220, 165, 0.14, 0.16) }),
+  retas: () => ({ in: [['skratt', 0.2, 0, { fart: 1.9, langd: 0.7 }]], ton: () => [0, 1, 2, 3].forEach((i) => sinus(1760 - i * 110, 2093 - i * 120, 0.07, 0.1, i * 0.1)) }),
+  blad: () => ({ in: [['tass-lov', 0.6, 0, { fart: 1.2 }], ['plopp', 0.4]], annars: () => brus(0.25, 1800, 0.3), ton: () => sinus(392, 1175, 0.22, 0.16) }),
+  undertyget: () => ({ in: [['svep', 0.3, 0, { fart: 1.3, langd: 0.3 }]], ton: () => sinus(988, 494, 0.14, 0.1) }),
+  undermattan: () => ({ in: [['svep', 0.3, 0, { fart: 0.8, langd: 0.4 }], ['papper', 0.1, 0, { fart: 0.6, langd: 0.3 }]], annars: () => brus(0.25, 700, 0.2) }),
+  // Stopp vid vecket: en boing, högre upp andra gången.
+  stopp: (h) => ({ in: [['studs', 0.44, 0, { fart: 1.15 }]], annars: () => ljud.duns(0.25), ton: () => (sinus((h.nr ?? 1) > 1 ? 392 : 330, 196, 0.24, 0.18), knack((h.nr ?? 1) > 1 ? 988 : 784, 0.05)) }),
+  fangad: () => ({ in: [['glitter', 0.14, 0.1]], ton: () => (sinus(1760, 1175, 0.16, 0.12), ackord([523, 659, 784, 1047], 0.18)) }),
+  // Kupan lyfts med ett klirr, och kommer ner med en duns.
+  kupan: (h) => (h.nr ? { in: [['ding', 0.2, 0, { nr: 0 }]], ton: () => ackord([784, 1047], 0, 0.1, 0.11) } : { in: [['tra-duns', 0.34, 0, { fart: 1.2 }]], annars: () => ljud.duns(0.25), ton: () => knack(523, 0, 0.1) }),
+  ostbyte: () => ({ in: [['papper', 0.22, 0, { fart: 1.3, langd: 0.25 }], ['plopp', 0.24, 0.1, { fart: 1.4 }]], ton: () => (ackord([659, 988], 0, 0.08), sinus(1319, 1976, 0.09, 0.1, 0.24)) }),
   // ---------- Papegojan ----------
   // Skallet far ner i luren och genom rören.
   luren: () => ({ in: [['svep', 0.2, 0, { fart: 1.9, langd: 0.25 }]], ton: () => (knack(392, 0.02, 0.12), knack(587, 0.12, 0.12)) }),
