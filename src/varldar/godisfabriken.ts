@@ -133,7 +133,7 @@ export const data: Fabriksdata = {
     ror: { gul: [8.4, 0, -28], bla: [11.8, 0, -32.6], ut: [9.4, -34], ben: 0 },
     krok: { x: -10.4, z: -142.4, upp: 4.7, ner: 0.7, rep: [-6.6, -138.4], kran: [-12.9, -142.9], ben: 1 },
     lock: { x: -11.4, z: -350.4, r: 1.2, h: 1.9, godis: 1.45, ben: 2 },
-    orgel: { x: 10.2, z: -143.6, antal: 7 },
+    orgel: { x: 10.2, z: -155.6, antal: 7 },
     bubbla: { x: 9.6, z: -194.4, spak: [6.6, -193.8] },
   },
   kanan,
@@ -163,8 +163,8 @@ const fore: Godis[] = [
   // 4. Degmaskinen
   vid(3, -2.4, 0.7, -328.6), vid(3, 2.4, 0.7, -330.4),
 ];
-/** De som kommer med regnet när degmaskinen rapar. */
-const regnet = ([[-9.4, -330], [2.8, -333.4], [9.6, -329.4], [-5.4, -338.6], [5, -339.4], [-1.6, -341.4], [-9.6, -345.4], [9.4, -346.6]] as const).map(([x, z]) => vid(3, x, 0.7, z));
+/** De som kommer med regnet när degmaskinen rapar. De ligger så nära mitten att båda hundarna syns bra medan de samlar. */
+const regnet = ([[-4.2, -331], [2.4, -333.6], [6.6, -330.4], [-3.6, -337.6], [4, -339], [-1, -342], [-5.6, -345.4], [5.6, -346.8]] as const).map(([x, z]) => vid(3, x, 0.7, z));
 const godis: Godis[] = [
   ...fore, ...regnet,
   // Chokladkanan: ytterst i rännorna, så att det lönar sig att styra.
@@ -253,7 +253,7 @@ const moment: Moment[] = [
     skall: (v, i) => { const { korg } = data.lopband, h = v.hundar[i]; return h.ombord ? har(v, i) : h.z > -66 && h.y > 1 ? { x: 6, z: -68.4 } : { x: korg.x - 1, z: korg.z + 1.3, nara: 0.6, gor: 'skall' }; },
   },
   {
-    id: 'skopor', scen: 0, z: -78, nara: 17, direkt: true, klar: (v) => F(v).skopor.klar, skall: vidR('t-skopor', 0.4, -1.5),
+    id: 'skopor', scen: 0, z: -78, nara: 17, direkt: true, klar: (v) => F(v).skopor.klar, skall: vidR('t-skopor', 1.7, 0.6),
     klibb: (v, i) => { const [x, z] = F(v).skopor.plats; return v.hundar[i].y > V - 0.5 ? { x: -1.4, z: -84 } : { x, z, nara: 0.5, gor: 'skall' }; },
   },
   {

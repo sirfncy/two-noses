@@ -60,6 +60,32 @@ test('trampolinerna syns på samma höjd som man landar på', () => {
     expect(Math.abs(bredd(former, 0.2, 0.6) - h.r)).toBeLessThan(0.16);
   });
 });
+test('på bordet vid pressen står man ovanpå skivan, åker runt med den och far iväg när pressen kommer', async () => {
+  const { v, f } = await vid(1, 'klon'), { x, z, r } = data.press.bord, P = f.press;
+  for (const y of [0.02, 0.6, 1]) expect({ y, plats: plats(v, x, y, z) }).toEqual({ y, plats: false });
+  stall(v, E, x - 1.3, z, 1.2);
+  stall(v, K, x, z + r + 0.9);
+  kor(v, 0.4);
+  expect(Math.abs(v.hundar[E].y - 1.18)).toBeLessThan(0.05);
+  // Vännen håller i bordet från golvet, och då åker den lilla karusell.
+  const HALL = { ...STILLA, hallerFormaga: true }, vinkel = () => Math.atan2(v.hundar[E].x - x, v.hundar[E].z - z), fore = vinkel();
+  let runt = 0, sist = fore;
+  kor(v, 2.4, () => { const w = vinkel(); runt += Math.atan2(Math.sin(w - sist), Math.cos(w - sist)); sist = w; return [STILLA, HALL]; });
+  expect(P.varv).toBeGreaterThan(1.5);
+  expect({ runt: Math.abs(runt - (P.varv * 2 * Math.PI) / data.press.former.length) < 0.35, kvar: Math.abs(v.hundar[E].y - 1.18) < 0.05 }, `${runt.toFixed(2)} rad, bordet ${P.varv.toFixed(2)}`).toEqual({ runt: true, kvar: true });
+  // Rätt under pressen kastas den undan och landar på golvet bredvid.
+  kor(v, 1.2);
+  stall(v, E, x + r * 0.62, z, 1.2);
+  kor(v, 0.2);
+  P.tryck();
+  kor(v, 0.9);
+  const h = v.hundar[E];
+  expect({ golvet: h.y < 0.1, bredvid: Math.hypot(h.x - x, h.z - z) > r + 0.3 }, `${h.x.toFixed(2)} ${h.y.toFixed(2)} ${h.z.toFixed(2)}`).toEqual({ golvet: true, bredvid: true });
+  // Står den stora själv uppe på bordet får den inte tag i det.
+  stall(v, K, x, z + 0.4, 1.2);
+  kor(v, 0.5, () => [STILLA, HALL]);
+  expect(P.snurrar).toBe(false);
+});
 test('hundarna springer upp på snödrivorna utanför porten och står på snön', async () => {
   for (const [nr, q] of data.drivor.entries()) for (const i of [E, K]) {
     const { v } = await vid(4, 'kanan', 'porten'), ut = q.x > 0 ? -1 : 1;
