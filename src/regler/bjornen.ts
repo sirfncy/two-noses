@@ -13,6 +13,8 @@ import type { HundLage, Varld } from './varld';
  * Den som blir upptäckt blåses tillbaka ett steg som en snöboll. Allt är en ren funktion av läget, utan slump.
  */
 const DT = INST.steg, B = INST.fjall.bjorn;
+/** Så långt framför björnen, i meter, är den första hunden när hon börjar gå. */
+const VAKNAR = 50;
 type Par<T> = [liten: T, stor: T];
 type XZ = [x: number, z: number];
 export interface Bjornplats {
@@ -194,6 +196,8 @@ export class Bjornen {
 
   steg() {
     const { d } = this;
+    // Hon börjar gå först när någon är på väg. Längre bort än så varken syns eller hörs hon.
+    if (this.v.hundar.every((h) => h.z > d.hem[1] + VAKNAR)) return;
     this.klocka += DT;
     this.tid += DT;
     this.snon();
