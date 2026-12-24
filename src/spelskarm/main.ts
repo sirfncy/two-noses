@@ -179,7 +179,13 @@ async function bytVarld(b: Bana, s: Sparat | null) {
   laddar = true;
   bana = b;
   sparat = s;
-  varld = await Varld.skapa(HUNDAR, bana, s);
+  // Passar en gammal sparning inte ihop med kapitlet längre börjar det från början, i stället för att spelet stannar.
+  varld = await Varld.skapa(HUNDAR, bana, s).catch((fel) => {
+    if (!s) throw fel;
+    console.error(fel);
+    sparat = null;
+    return Varld.skapa(HUNDAR, bana, null);
+  });
   gammal?.frigor();
   vy.visa(varld);
   fore = kopia();

@@ -599,8 +599,8 @@ export class Rymd implements Tillagg {
 export const rymden = (d: Rymddata, pussel: Egna['pussel']): Egna => ({
   skapa: (v, bygg) => {
     // Allt som ligger före skålen är gjort. En äldre sparning känner inte till de första pusslen. Då har skålarna flyttat på sig sedan dess, och det som ligger efter skålen får de göra igen.
-    const z = v.bana.skalar[v.skal].z, forbi = new Set(pussel.filter((q) => q.z > z).map((q) => q.id)), gammal = v.skal > 0 && !bygg.lost(pussel[0].id);
-    return new Rymd(v, { ...bygg, lost: (id) => forbi.has(id) || (!gammal && bygg.lost(id)) }, d);
+    const z = v.bana.skalar[v.skal].z, forbi = new Set(pussel.filter((q) => q.z > z).map((q) => q.id));
+    return new Rymd(v, { ...bygg, lost: (id) => forbi.has(id) || (!bygg.gammal && bygg.lost(id)) }, d);
   },
   pussel,
 });

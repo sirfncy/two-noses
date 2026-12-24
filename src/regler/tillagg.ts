@@ -66,6 +66,8 @@ export interface Byggare {
   rund(x: number, topp: number, z: number, r: number, h: number, pa: boolean): Kroppen;
   /** Var pusslet löst när spelet sparades? */
   lost(id: string): boolean;
+  /** Är sparningen från tiden innan kapitlet byggdes om? Då kan det som ligger efter skålen ha flyttat på sig, även om det räknas som löst. */
+  readonly gammal: boolean;
   /** Berättar att något hände, så att det blir ljud och bild. */
   hand(typ: Handelse['typ'], x: number, y: number, z: number, hund?: number, nr?: number): void;
   /** Spelarna kom en bit på väg. Då väntar hjälpen. */

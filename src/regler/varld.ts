@@ -246,7 +246,9 @@ export class Varld {
       rund(skalX(s), s.y + SKAL.hojd, s.z, SKAL.uppe, SKAL.hojd, true);
     }
 
-    const losta = new Set(sparat?.losta);
+    // Allt före skålen är gjort. Känner sparningen inte till allt som ligger där är den från tiden innan kapitlet byggdes om.
+    const fore = sparat && bana.skalar.length ? lostaFore(bana, klam(sparat.skal, 0, bana.skalar.length - 1)) : [], gammal = fore.some((id) => !sparat!.losta.includes(id));
+    const losta = new Set([...(sparat?.losta ?? []), ...fore]);
     this.blommor = bana.blommor.map((b) => ({ b, kvar: 0, haller: false, dx: 0, dragen: 0 }));
     this.blomForm = bana.blommor.map((b) => (b.tulpan ? null : rund(b.x, b.y, b.z, b.r, 0.4, false)));
     this.rullmark = new Rullmark(bana);
@@ -306,6 +308,7 @@ export class Varld {
       block,
       rund,
       lost: (id) => losta.has(id),
+      gammal,
       hand: (...h) => this.hand(...h),
       framsteg: () => (this.framsteg = true),
       skjuts: (i, vx, vz) => ((this.inre[i].skjuts[0] += vx), (this.inre[i].skjuts[1] += vz)),

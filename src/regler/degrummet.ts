@@ -46,7 +46,8 @@ export class Kexet implements Tillagg {
   private form;
   private sparr;
   constructor(private rum: Rum, readonly d: Kexdata) {
-    while (rum.bygg.lost(`kexet${this.nr}`)) this.nr++;
+    // En gammal sparning kan ha fler stopp än det finns nu.
+    while (this.nr < d.stopp.length - 1 && rum.bygg.lost(`kexet${this.nr}`)) this.nr++;
     const [x, z] = d.stopp[this.nr];
     this.kex = { x, z, y: this.framme ? FLYTER : 0, vy: 0, fart: 0, snurr: 0, f: 0 };
     this.form = rum.bygg.rund(x, 0.3, z, d.r, 0.3, !this.framme);
