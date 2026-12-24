@@ -224,6 +224,33 @@ export const INST = {
     sim: { tid: 0.7, latt: 0.3, fran: 2 },
     /** Blåset ur månvarelsernas hål: hur länge det fångar den som står där, och hur fort det bär uppåt. Så kort att den som skäller inte själv hinner dit. */
     blas: { tid: 0.5, fart: 7.5 },
+    /** Månlandaren. Parabolen: hur fort den vrids (radianer per sekund), hur trög den är, hur långt den går, hur rätt den ska peka för att alla lamporna ska lysa och hur mycket fel varje lampa till är värd. Sedan sekunder: hur länge alla ska ha lyst innan ett tryck gäller, pausen efter en träff och efter en miss, när datorns hund trycker, varje steg upp till luckan, hoppet ut, och när Echo hoppar ut, landaren vaknar, rampen börjar falla, hur länge den faller och när allt är klart. */
+    landare: { vrid: 0.85, trog: 3.2, langst: 1.3, tal: 0.13, lampa: 0.17, fonster: 0.1, paus: 1.9, vila: 0.5, dator: 0.25, /** Stegen: skuttet upp, farten, över kanten, och hur långt från nederkanten och överkanten magen är som lägst och högst. */ stege: { hopp: 0.36, fart: 1.9, over: 0.46, fran: 0.36, kvar: 0.3 }, steg: 0.36, hoppUt: 1.1, ut: 0.9, vaken: 0.35, ramp: 1.1, fall: 0.75, klar: 4.6 },
+    /**
+     * Månbilen. Farterna är i m/s. `tungt` är hur mycket tyngre den blir när Kåda trycker, `nedfor` och `uppfor` hur mycket backarna gör utan och med hans tyngd.
+     * `lut`: hur fort den lutar i luften, hur trögt, hur mycket den glider åt sidan då och hur mycket den lutar som mest. Under `rakt` landar den på alla hjulen, och över `snett` vinglar den.
+     * `fonster` är hur långt före och efter kanten Echo får skälla, i sekunder. `hojd` och `stort` är flykternas höjd, och `fjader` hur mycket högre och längre det går när Kåda trycker.
+     */
+    bil: {
+      g: 5.4, tungt: 2.3, fart: 6.9, max: 11.5, motor: 1.2, rull: 0.13, nedfor: [1, 2.6], uppfor: [0.6, 2.2], sida: 4.8, bred: 5.2, fil: 3.5,
+      lut: { kraft: 5.2, trog: 1.5, driv: 7, mest: 0.95 }, rakt: 0.24, snett: 0.52, kast: 1.15,
+      fonster: [0.3, 0.16], nos: 1.32, efter: 4, hojd: 2.6, fjader: [0.9, 2.5], litet: 2.1, stort: 8.5, storfart: 8, slir: 9,
+      vikt: 0.55, platta: 1.3, pall: 1.85, kommer: 1.95, ut: 2.7, falls: 1, ramlar: 0.85, lossnar: 1.27, glider: 2.3, stannar: 2.7, ligger: -1.3, djupt: -11, virvel: 2.4, om: 16,
+    },
+    /**
+     * Stenregnet till fots. `tak` är lockets radie, `hojd` hur högt det sitter, `fart` hur fort Kåda går med det, `lyft` hur länge han lyfter det, `nar` hur nära han måste stå och `ligger` lockets kropp på marken (radien och höjden).
+     * `takt` är sekunderna mellan slagen vid varje unge och `forst` före det första. Så många sekunder före slaget syns stenarna (`syns`), den som siktar på en hund (`siktar`) och datorns Kåda håller emot (`dator`). Efter två missar i rad blir allt `snall` gånger lugnare.
+     * `nere` är hur länge Kåda är nedtryckt. `kast` är bågen som den som blir träffad far i, och hur länge den sitter på baken.
+     * Jättestenen: radien, hur högt den studsar, tiden för varje del av vägen, hur nära Kåda måste stå (`fangar`), hur långt bort den som står utanför far iväg (`vid`), var Echo ställer sig (`sta`) och hur fel han får sikta (`bred`). Den första delen av vägen upp (`trycker`) följer den med taket ner så långt som `djup`.
+     */
+    regn: {
+      tak: 1.94, hojd: 2.02, fart: 3.5, lyft: 1, nar: 2.4, ligger: [1.3, 0.28], studs: 5.4,
+      takt: [4.2, 3.9, 3.6], forst: 2.6, syns: 2.1, siktar: 1.2, dator: 0.5, snall: 1.2, antal: 5, r: 1.2, sikte: 1.15, nere: 1.2,
+      unge: { nar: 1.35, tag: 0.26, hopp: 0.45, lamnar: 1.4, flyr: 0.9, hem: 3.4 },
+      kast: { tid: 1.15, hojd: 1.9, langd: 4.4, satt: 0.8 },
+      jatte: { r: 2, hojd: 7.4, faller: 3.1, marginal: 1.7, upp: 0.85, trycker: 0.4, djup: 0.42, hanger: 1.3, ner: 0.85, mot: 0.5, ater: 2.05, bage: 3.4, lagt: 1.4, litet: 1.1, fangar: 1.25, vid: 2.9, sta: 3.1, bred: 2.4 },
+      klyvs: 1.5,
+    },
     /** Bron av skall: hur länge Kåda flyger och hur högt. */
     bro: { tid: 1.9, hojd: 1.9 },
     /** Den som missar singlar ner, landar mjukt och bärs upp igen av en virvel av stoft. */
@@ -234,8 +261,11 @@ export const INST = {
     sten: { band: 2, fart: 4.6, suger: 2.4, slapper: 5.2, huvud: 0.3 },
     /** Svansen av stjärnstoff: avståndet mellan hundarna, det lilla hoppet när bara en hoppar, hur fort de flyger ihop och hur länge man styr åt ett annat håll innan man släpper. */
     svans: { isar: 1.2, ensam: 0.8, ensamHojd: 0.9, fart: 7.6, minst: 1.5, slapper: 0.4 },
-    /** Planeten: radien, farten på den, hoppen och resan mellan pusslen. */
-    planet: { r: 3.2, fart: 4.9, hopp: 1.35, hoppTid: 0.8, resa: 2.8, tapp: 0.8, lyft: 1.65, stig: 0.55, vrid: 1.5, visar: 2.1, langt: 15, lockas: 3 },
+    /** Planeten: radien, farten på den, hoppen och resan mellan pusslen. `skutt` är hoppet på och av, först Echos tal och sedan Kådas: satsen, tiden i luften, bågens höjd på väg upp och ner, hur långt ut åt sidan Kåda tar i, hur planeten gungar till, och hur långt resan ska ha gått när han springer upp till sidan igen. */
+    planet: {
+      r: 3.2, fart: 4.9, lop: 5.4, hopp: 1.35, hoppTid: 0.8, resa: 2.8, tapp: 0.8, lyft: 1.65, stig: 0.55, vrid: 1.5, visar: 2.1, langt: 15, lockas: 3,
+      skutt: { sats: 0.26, tid: [1.45, 1.35], hojd: [3, 2.6], ner: [2.6, 1.6], ut: 0.9, stot: [1.1, 3], framme: 0.68 },
+    },
     /** Tefatet: storleken, hur högt det svävar, knuffen av varje skall och hur fort det glider hem när ingen håller i. */
     tefat: { r: 1.7, topp: 0.35, hojd: 0.45, knuff: 4.2, max: 7.5, broms: 0.9, hem: 3, hemfart: 3.4, sida: 3.4, bred: 3.6 },
     /** Stenarna som lyser: hur länge nästa väntar på vännen och hur fort de stiger och sjunker. Datorns hund: tiden i luften, hur långt den hoppar och hur länge den väntar på fel sten. */

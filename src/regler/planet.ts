@@ -12,6 +12,10 @@ import type { HundLage } from './varld';
 const { rymd: I, steg: DT } = INST, P = I.planet, PI = Math.PI;
 /** Så många sekunder syns den på väg upp, när hundarna har hoppat av. */
 const STEGEN = 3;
+/** Här, strax under bältet på högra sidan, sätter Kåda tassarna när han hoppar på och av. Resten av vägen till undersidan springer han. */
+export const SIDAN = 1.9;
+/** Echo hoppar av från vänstra sidan. Hoppade han rakt fram skulle han vara gömd bakom planeten hela vägen. */
+const VANSTER = -1.05;
 export interface Planetdata {
   id: string;
   /** Lyktan som lockar fram den till kanten. */
@@ -32,6 +36,8 @@ export interface Planetdata {
   /** Echos och Kådas knappar som vänder på planeten, så att baksidan syns. */
   knappar: [number, number];
 }
+/** Hoppet upp på planeten eller ner från den: först satsen, sedan en båge genom luften. `v` är vinkeln där hunden landar på den eller lämnar den, och `t` sekunderna i den del som pågår. */
+export interface Skutt { del: 'sats' | 'luft'; av: boolean; v: number; t: number; fran: P3; vinkel: number }
 /** v är vinkeln, hojd hur långt från ytan tassarna är och fart hur fort hunden går längs ytan. */
 export interface Vandrare { v: number; hojd: number; upp: number; fart: number; hall: 1 | -1 }
 
@@ -40,8 +46,12 @@ export class Planet {
   kom = 0;
   readonly pa: [boolean, boolean] = [false, false];
   readonly hund: [Vandrare, Vandrare];
-  /** På väg upp på planeten eller ner från den: varifrån, vart och hur långt den har kommit. */
-  readonly sprang: [{ fran: P3; v: number; av: boolean; f: number } | null, { fran: P3; v: number; av: boolean; f: number } | null] = [null, null];
+  /** På väg upp på planeten eller ner från den. */
+  readonly sprang: [Skutt | null, Skutt | null] = [null, null];
+  /** Dit hunden springer längs kanten av sig själv, precis efter hoppet på eller före hoppet av. */
+  readonly loper: [number | null, number | null] = [null, null];
+  /** Hela planeten gungar till när någon landar på den: läget och farten i sidled och i höjdled. */
+  private readonly gung = [0, 0, 0, 0];
   /** 0 är vid kanten, 1–3 är pusslen, 4 är framme och 5 när båda har klivit av. */
   nr = 0;
   /** Resan till nästa plats, från 0 till 1. */
@@ -66,11 +76,11 @@ export class Planet {
     this.baksidan = r.v.ben.has(1);
   }
   get x() {
-    return this.d.x;
+    return this.d.x + this.gung[0];
   }
   /** När de har hoppat av blir den lätt och stiger som en ballong. */
   get y() {
-    return this.d.y + 2.3 * this.fri ** 2;
+    return this.d.y + 2.3 * this.fri ** 2 + this.gung[1];
   }
   /** Hur långt upp den har hunnit, 0–1. */
   get stigit() {
@@ -115,8 +125,7 @@ export class Planet {
   }
   gor(h: HundLage, i: H, id: string) {
     if (id !== this.d.id) return false;
-    this.sprang[i] = { fran: [h.x, h.y, h.z], v: this.hund[i].v, av: false, f: 0 };
-    this.r.bygg.hand('rymd:kliver', h.x, h.y + 0.5, h.z, i);
+    this.sprang[i] = { del: 'sats', av: false, v: i === this.r.kada ? SIDAN : this.d.start[i], t: 0, fran: [h.x, h.y, h.z], vinkel: h.vinkel };
     return true;
   }
   /** Var tassarna är, på en viss höjd över ytan. */
@@ -128,14 +137,14 @@ export class Planet {
     const hopp = this.sprang[i], q = this.hund[i];
     if (hopp) return this.hoppar(h, i, hopp), true;
     if (!this.pa[i]) return false;
-    const { bygg } = this.r, last = this.vander > 0 || this.nr > 3, forr = h.antalFormaga;
+    const { bygg } = this.r, dit = this.loper[i], last = this.vander > 0 || this.nr > 3 || dit !== null, forr = h.antalFormaga;
     bygg.knapp(i, last ? { ...s, formaga: 0, hallerFormaga: false } : s);
     if (h.antalFormaga > forr && i === this.r.echo) this.skall(q);
     const nara = this.pussel === 1 && this.langs(q.v, this.tappvinkel(1, i)) < 2.6;
     h.fast = i === this.r.kada && h.hallerFormaga && nara ? 'tappen' : '';
     const still = last || !!h.fast;
     // Spaken pekar alltid åt det håll hunden går i bilden, även för den som är upp och ner.
-    const vill = still ? 0 : klam(s.x * Math.cos(q.v) + s.z * Math.sin(q.v), -1, 1) * P.fart;
+    const kvar = dit === null ? 0 : vrid(q.v, dit) * P.r, vill = dit !== null ? Math.sign(kvar) * Math.min(P.lop, 1.2 + Math.abs(kvar) * 5) : still ? 0 : klam(s.x * Math.cos(q.v) + s.z * Math.sin(q.v), -1, 1) * P.fart;
     q.fart += klam(vill - q.fart, -60 * DT, 60 * DT);
     if (Math.abs(vill) > 0.3) q.hall = vill > 0 ? 1 : -1;
     const mitt = i === this.r.echo ? 0 : PI, ny = mitt + klam(vrid(mitt, q.v + (q.fart * DT) / P.r), -1.42, 1.42), fram = this.golv(i, ny), nu = this.golv(i, q.v);
@@ -154,6 +163,7 @@ export class Planet {
     // Den som drar har rumpan mot tappen.
     const at = h.fast ? (vrid(this.tappvinkel(1, i), q.v) >= 0 ? 1 : -1) : q.hall;
     h.vinkel += vrid(h.vinkel, at * (Math.abs(q.fart) > 0.5 || h.fast ? PI / 2 : 1.05)) * Math.min(1, DT * 11);
+    if (dit !== null && Math.abs(vrid(q.v, dit)) * P.r < 0.12) (this.loper[i] = null), (q.fart *= 0.3), this.redo();
     return true;
   }
   private hoppa(h: HundLage, q: Vandrare) {
@@ -165,29 +175,52 @@ export class Planet {
     const q = this.hund[i], [x, y, z] = this.punkt(q.v, q.hojd);
     Object.assign(h, { x, y, z, lutar: -q.v, over: q.hojd - golv, vx: q.fart, vz: 0, vy: luft ? q.upp : 0, paMarken: !luft, ombord: '', knuffar: false });
   }
-  /** Skuttet upp på planeten, eller ner från den. Den som ska till undersidan slår runt på vägen. */
-  private hoppar(h: HundLage, i: H, q: { fran: P3; v: number; av: boolean; f: number }) {
-    q.f = Math.min(1, q.f + DT / (q.av ? 1.25 : 1.15));
-    const f = mjuk(q.f), mal = q.av ? this.d.av[i] : this.punkt(q.v, 0), b = Math.sin(f * PI), under = i === this.r.kada ? 1 : 0;
-    // Den som ska till undersidan hoppar över kanten först och dyker sedan ner, så att den kommer underifrån. På vägen tillbaka tvärtom.
-    const dyk = Math.sin(f * 2 * PI) * (q.av ? -0.9 : 0.9), vand = q.av ? 1 - f : f, runt = -vrid(0, q.v) * vand;
-    Object.assign(h, {
-      x: q.fran[0] + (mal[0] - q.fran[0]) * f + b * (under ? 2.4 : 0), z: q.fran[2] + (mal[2] - q.fran[2]) * f, y: q.fran[1] + (mal[1] - q.fran[1]) * f + (under ? dyk : b * 2.2),
-      vx: 0, vz: 0, vy: (0.5 - q.f) * 5, paMarken: false, lutar: under && Math.abs(q.v) > 3 ? -PI * vand : runt, over: 0,
-    });
-    h.vinkel += vrid(h.vinkel, q.av ? PI : this.hund[i].hall * 1.05) * Math.min(1, DT * 6);
-    if (q.f < 1) return;
+  /** Från tassarna till kroppens mitt. Runt den vrider sig hunden i luften. */
+  private mitt(i: H) {
+    return this.r.v.typer[i].kropp.hojd * 0.46;
+  }
+  /**
+   * Hoppet på eller av. Hunden kryper ihop, seglar i en båge och vrider sig så att tassarna kommer först.
+   * Echo landar ovanpå. Kåda landar på sidan, får grepp och springer runt kanten till undersidan, och av kommer han på samma sätt åt andra hållet.
+   */
+  private hoppar(h: HundLage, i: H, q: Skutt) {
+    const S = P.skutt, m = this.mitt(i), under = i === this.r.kada, { hand } = this.r.bygg, mal = this.d.av[i];
+    q.t += DT;
+    h.vx = h.vz = 0;
+    if (q.del === 'sats') {
+      h.vinkel += vrid(h.vinkel, PI) * Math.min(1, DT * 12);
+      if (q.av) this.stall(h, i, false, 0);
+      if (q.t < S.sats) return;
+      Object.assign(q, { del: 'luft', t: 0, fran: q.av ? this.punkt(q.v, m) : [h.x, h.y + m, h.z], vinkel: h.vinkel });
+      h.antalHopp++;
+      hand('rymd:kliver', h.x, h.y + 0.5, h.z, i);
+    }
+    // Kroppens mitt följer en båge. Tassarna hänger i den, och vrids mot planeten på vägen dit och mot marken på vägen ner.
+    const f = Math.min(1, q.t / S.tid[+under]), till: P3 = q.av ? [mal[0], mal[1] + m, mal[2]] : this.punkt(q.v, m), b = 4 * f * (1 - f), hojd = (q.av ? S.ner : S.hojd)[+under];
+    const x = q.fran[0] + (till[0] - q.fran[0]) * f + (under ? 1 : q.av ? -1 : 0) * S.ut * Math.sin(f * PI), y = q.fran[1] + (till[1] - q.fran[1]) * f + b * hojd, z = q.fran[2] + (till[2] - q.fran[2]) * f;
+    const runt = q.v * (q.av ? 1 - mjuk((f - 0.08) / 0.62) : mjuk((f - 0.16) / 0.72));
+    Object.assign(h, { x: x - Math.sin(runt) * m, y: y - Math.cos(runt) * m, z, vy: ((till[1] - q.fran[1] + 4 * (1 - 2 * f) * hojd) / S.tid[+under]) * 0.55, paMarken: false, lutar: -runt, over: 0 });
+    h.vinkel += vrid(h.vinkel, PI) * Math.min(1, DT * 6);
+    if (f < 1) return;
     this.sprang[i] = null;
     if (q.av) {
       this.pa[i] = false;
       Object.assign(h, { x: mal[0], y: mal[1], z: mal[2], paMarken: true, lutar: undefined, over: undefined, vy: 0 });
+      hand('rymd:landar', h.x, h.y, h.z, i);
       if (!this.pa.some(Boolean) && !this.sprang.some(Boolean)) this.nr = 5;
       return;
     }
     this.pa[i] = true;
     Object.assign(this.hund[i], { v: q.v, hojd: 0, upp: 0, fart: 0 });
-    this.r.bygg.hand('rymd:pa', ...this.punkt(q.v, 0), i);
-    if (this.pa.every(Boolean)) this.vidare();
+    // Den som är tung får hela planeten att gunga till.
+    (this.gung[2] -= Math.sin(q.v) * S.stot[+under]), (this.gung[3] -= Math.cos(q.v) * S.stot[+under]);
+    hand('rymd:pa', ...this.punkt(q.v, 0), i);
+    if (under) this.loper[i] = this.d.start[i];
+    this.redo();
+  }
+  /** När båda är på plats svävar den iväg. */
+  private redo() {
+    if (this.nr === 0 && this.pa.every(Boolean) && this.loper.every((q) => q === null)) this.vidare();
   }
   private vidare() {
     this.nr++;
@@ -204,12 +237,15 @@ export class Planet {
   steg(styr: readonly [Styrning, Styrning]) {
     void styr;
     this.tand += DT;
-    if (this.nr > 4 || this.sprang.some((q) => q?.av)) this.fri = Math.min(STEGEN, this.fri + DT);
+    for (const k of [0, 1]) (this.gung[k + 2] -= (this.gung[k] * 70 + this.gung[k + 2] * 5.5) * DT), (this.gung[k] += this.gung[k + 2] * DT);
+    if (this.nr > 4 || (this.nr === 4 && this.resa === 1 && !this.pa.some((p, i) => p && !(this.sprang[i]?.del === 'luft')))) this.fri = Math.min(STEGEN, this.fri + DT);
     if (this.r.vakna.has(this.d.lykta)) this.kom = Math.min(1, this.kom + DT / P.lockas);
     if (this.resa < 1) {
       this.resa = Math.min(1, this.resa + DT / P.resa);
-      if (this.resa === 1 && this.nr === 4) this.klivAv();
+      // Strax innan de är framme springer de ut till var sin sida.
+      if (this.nr === 4 && this.resa > P.skutt.framme) for (const i of [0, 1] as const) { const ut = i === this.r.kada ? SIDAN : VANSTER; if (this.pa[i] && this.loper[i] === null && this.langs(this.hund[i].v, ut) > 0.2) this.loper[i] = ut; }
     }
+    if (this.nr === 4 && this.resa === 1) this.klivAv();
     const n = this.pussel, { echo, kada } = this.r;
     this.vantat = n < 0 ? 0 : this.vantat + DT;
     // Vad varje tapp vill just nu: hur långt den sticker ut upptill och nertill.
@@ -273,9 +309,12 @@ export class Planet {
   get kanVanda() {
     return !this.baksidan && this.pussel >= 0;
   }
+  /** Framme: var och en hoppar av så fort den är ute vid sin sida. */
   private klivAv() {
-    this.r.v.hundar.forEach((h, i) => (this.sprang[i as H] = { fran: [h.x, h.y, h.z], v: this.hund[i].v, av: true, f: 0 }));
-    this.r.bygg.hand('rymd:landar', this.x, 0, this.d.av[0][2]);
+    this.r.v.hundar.forEach((h, n) => {
+      const i = n as H;
+      if (this.pa[i] && !this.sprang[i] && this.loper[i] === null) this.sprang[i] = { del: 'sats', av: true, v: this.hund[i].v, t: 0, fran: [h.x, h.y, h.z], vinkel: h.vinkel };
+    });
   }
   /** Godiset runt planeten tas av den som är nära, även upp och ner. */
   private samla() {
@@ -291,7 +330,7 @@ export class Planet {
 
   /** Datorns hund på planeten. Den väntar en stund på varje nytt pussel, så att spelaren hinner se det. */
   kompis(i: H, s: Styrning, ledare: boolean, tarExtra: boolean): Styrning | null {
-    if (this.sprang[i]) return s;
+    if (this.sprang[i] || this.loper[i] !== null) return s;
     if (!this.pa[i]) return null;
     const n = this.pussel, q = this.hund[i], echo = i === this.r.echo, van = (i ? 0 : 1) as H;
     if (n < 0 || this.vander || this.vantat < (ledare ? 0.7 : 1.4)) return s;

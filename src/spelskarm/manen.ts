@@ -3,10 +3,16 @@ import type { Bana, Block } from '../regler/bana';
 import type { Rymd } from '../regler/rymd';
 import type { Varld } from '../regler/varld';
 import { INST } from '../installningar';
-import { KLIPPAN, KRATERN, MELLAN, RAKET, RINGEN } from '../varldar/manen';
+import { DALEN, KLIPPAN, KRATERN, MELLAN, RAKET, RINGEN, START } from '../varldar/manen';
 import { ihop, kantad, pa, sak, slump } from './former';
 import { doften, type Doftvyn } from './doftvy';
+import { berget, hogstenarna } from './bergvy';
+import { Solcell } from './bilform';
+import { dalen } from './dalvy';
 import type { Bilden, Kapitelvy } from './kapitelvy';
+import { locket } from './lockvy';
+import { manbilen } from './manbilvy';
+import { landaren, stovelspar } from './landarvy';
 import { LANDSKAP } from './landskap';
 import { blaset, bollen, flaggan, osten, varelserna } from './manliv';
 import { manfarg, Manmark, type Krater } from './manmark';
@@ -14,12 +20,15 @@ import { nat, smalt, type Falt } from './mjuk';
 import { bron, ljusstenarna, tefatet } from './overfart';
 import { planeten } from './planetvy';
 import { Raket } from './raket';
+import { regnet } from './regnvy';
 import { Gnistor, klam, Lampa, malad, manssten, manton, mellan, mjuk, mot, utanFot, type Man } from './rymdform';
 import { Jorden, stjarnor, stjarnstraket } from './rymdhimmel';
-import { flykten, manstass, rymdljud, snark } from './rymdljud';
+import { bilsurr, flykten, manstass, rymdljud, snark } from './rymdljud';
 import { stjarnan } from './stjarnvy';
 import { Avtryck, Stoft } from './stoft';
 import { skallringarna, stenarna, stjarnbarnen, svansarna } from './svavvy';
+import { ungarna } from './ungvy';
+import { virvlarna } from './virveln';
 import type { Pensel, Varldsvy } from './varldsvy';
 
 /** Kapitel 7 i bild: marken, himlen och allt som svävar. Varje pussel ritas i en egen fil, och den här håller ihop dem. */
@@ -31,7 +40,7 @@ const KRATRAR: Krater[] = [
   { x: KRATERN.x, z: KRATERN.z, r: KRATERN.r + 0.25, djup: 0, kant: 3.6, oppning: KRATERN.oppning },
   { x: RINGEN.x, z: RINGEN.z, r: 12.6, djup: 0, kant: 1.5, oppning: 0.95 },
   ...([
-    [7.4, -4.4, 2.6], [-11.6, 3.4, 2.4], [-5.2, -21, 1.9], [9.8, -36.4, 2.6], [-9.8, -34.6, 2],
+    [7.4, START - 4.4, 2.6], [-11.6, START + 3.4, 2.4], [-5.2, -21, 1.9], [9.8, -36.4, 2.6], [-9.8, -34.6, 2],
     [-7.6, -51, 2.4], [8.6, -65.8, 2.7], [-6.4, -67.2, 1.8],
     [-7.4, -109.6, 2], [6.6, -115.8, 2.3], [-7.8, -146.4, 3], [8.4, -140, 2.5], [9.6, -150.2, 2],
     [7.4, -224.4, 2.1], [-6.2, -226.6, 2.3], [-9.6, -267, 2.2], [9.4, -269.4, 2.8],
@@ -61,7 +70,7 @@ function kulle(r: number, h: number, nr: number): G {
   return utanFot(malad(nat(falt, [[-r * 1.75, -h - 0.6, -r * 1.75], [r * 1.75, 0.4, r * 1.75]], 0.15), (x, y, z) => { const a = hypot(x, z) / r; return manton(y > -0.2 ? (a > 0.66 ? -0.6 : 1.1) : -0.1 - (y / h) * 1.05, x, y, z, new THREE.Color()); }), -h + 0.1, -h + 1.5);
 }
 
-const vyer = new WeakMap<Varldsvy, Man>(), dofter = new WeakMap<Varldsvy, Doftvyn>(), avtryck = new WeakMap<Varldsvy, Avtryck>(), raketer = new WeakMap<Varldsvy, Raket>(), steg = new WeakMap<Varldsvy, number>(), flyter = new WeakMap<Varldsvy, [number, number]>();
+const vyer = new WeakMap<Varldsvy, Man>(), dofter = new WeakMap<Varldsvy, Doftvyn>(), raketer = new WeakMap<Varldsvy, Raket>(), steg = new WeakMap<Varldsvy, number>(), flyter = new WeakMap<Varldsvy, [number, number]>();
 /** Muggen i den värld som byggdes senast. Den hämtas av `sak`, strax efter att marken är klar. */
 let muggen: THREE.Object3D;
 export const manen = (vy: Varldsvy) => vyer.get(vy)!;
@@ -69,9 +78,11 @@ export const manen = (vy: Varldsvy) => vyer.get(vy)!;
 export const raketen = (vy: Varldsvy) => raketer.get(vy)!;
 
 function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
-  const r = vy.v.egna as Rymd, mark = new Manmark(b, KRATRAR), m: Man = { vy, r, mark, gnistor: new Gnistor(), stoft: new Stoft(), lampa: new Lampa(), efter: [] };
+  const r = vy.v.egna as Rymd, mark = new Manmark(b, KRATRAR, r.d.bil.dal), stoft = new Stoft(170), m: Man = { vy, r, mark, gnistor: new Gnistor(), stoft, spar: new Avtryck(mark, stoft, stovelspar(mark)), lampa: new Lampa(), lock: new Solcell(), efter: [] };
   vyer.set(vy, m);
-  for (const { g, z, d } of mark.bygg()) {
+  mark.hur = (sten) => mjuk(r.bilen.slog[sten] / 0.25);
+  const bitar = mark.bygg();
+  for (const { g, z, d } of bitar) {
     const yta = new THREE.Mesh(g, manfarg);
     yta.receiveShadow = true;
     vy.rot.add(yta);
@@ -93,6 +104,15 @@ function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
   osten(m);
   bollen(m);
   flaggan(m);
+  landaren(m);
+  dalen(m, bitar);
+  manbilen(m);
+  locket(m);
+  hogstenarna(m, pensel);
+  berget(m);
+  ungarna(m, pensel);
+  regnet(m);
+  virvlarna(m);
   bron(m);
   tefatet(m);
   ljusstenarna(m);
@@ -110,15 +130,13 @@ function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
   raket.g.rotation.y = RAKET.vinkel;
   raket.rita(0, { oppen: 1 });
   vy.lagg(raket.g, RAKET.x, 0, RAKET.z);
-  const spar = new Avtryck(mark, m.stoft);
-  avtryck.set(vy, spar);
   // Det som i andra kapitel är små bollar som faller är här stoft och glitter som svävar iväg.
   vy.puff = (x, y, z, farg, n = 8, kraft = 3) => {
     const f = new THREE.Color(farg);
     if (min(f.r, f.g, f.b) > 0.6) for (let i = 0; i < min(n, 9); i++) m.stoft.puff(new THREE.Vector3(x, y, z), [sin(i * 2.4) * kraft * 0.4, kraft * (0.1 + slump(i, n) * 0.25), cos(i * 2.4) * kraft * 0.4], 0.2 + slump(i, 4) * 0.14, 0.9, '#e6e9f6');
     else m.gnistor.skur([x, y, z], n * 2, kraft * 0.8, 0.34, f, 1.3);
   };
-  vy.rot.add(spar.m, m.gnistor.m, m.stoft.m, m.lampa.m);
+  vy.rot.add(m.spar.m, m.gnistor.m, m.stoft.m, m.lampa.m, m.lock.g);
 }
 
 function block(vy: Varldsvy, q: Block, _nr: number, _pensel: Pensel) {
@@ -136,8 +154,30 @@ type Lage = Omit<NonNullable<ReturnType<NonNullable<Kapitelvy['kamera']>>>, 'mer
 function utsikten(v: Varld): [vad: string, lage: Lage] {
   const r = v.egna as Rymd, { planet: p } = r;
   // På planeten syns den rakt från sidan, med båda hundarna i bild.
+  // Redan när de går fram till den ligger kameran rätt, så att hela hoppet syns.
+  const vid = v.hundar.every((h) => h.z < p.d.pa[0][1] + 5.5 && h.z > p.z);
+  if ((p.nr === 0 && p.kom >= 1 && (vid || p.sprang.some(Boolean) || p.pa.some(Boolean))) || (p.nr === 1 && p.resa < 0.25)) return ['hoppet', { x: 0.6, y: 1.2, z: p.d.z[0] + 0.6, bort: 5.6, hojd: 0.17, titt: 1.15 }];
   if (p.pa.some(Boolean) || p.sprang.some(Boolean)) return [p.pussel === 0 ? 'planet' : 'planet2', { x: p.x, y: p.pussel === 0 ? 1.5 : 2, z: p.z, bort: 5.4, hojd: 0.13, titt: p.pussel === 0 ? 0.3 : 0.8 }];
-  const { stjarnan: q } = r, k = q.d.krater, [a, b] = v.hundar, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+  const { stjarnan: q, landaren: l } = r, k = q.d.krater, [a, b] = v.hundar, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+  // Vid månlandaren syns både den, parabolen och himlen med jorden och satelliten.
+  if (l.lage !== 'klar' && max(a.z, b.z) < l.d.z + 9 && min(a.z, b.z) > l.d.z - 9) return ['landaren', { x: 0.4, y: 0, z: l.d.z + max(2.4, max(a.z, b.z) - l.d.z - 4.4), bort: 3, hojd: 0.31, titt: 2.45 }];
+  // Månbilen: kameran ligger så högt att Echo syns över Kåda, och långt fram syns kratrarna och stenarna som faller.
+  const { bilen: c } = r, D = c.d.dal, nar = v.hundar.some((h) => h.ombord === c.d.id) || max(hypot(a.x - c.x, a.z - c.z), hypot(b.x - c.x, b.z - c.z)) < 11;
+  if (c.lage === 'vantar' && l.lage === 'klar' && nar) return ['vid bilen', { x: c.x + mx * 0.3, y: 0, z: c.z + 1.6, bort: 1.4, hojd: 0.4, titt: 2 }];
+  if (c.lage === 'kor') {
+    // Faller den ner i den djupa kratern tittar kameran efter den, och följer med när virveln bär upp den.
+    const nere = (D.golv - c.y) / 5;
+    if (c.virvel || (!c.bage && c.mark(c.x, c.z) === null)) return ['bilen nere', { x: c.x * 0.8, y: c.y * 0.85, z: c.z + 0.6, bort: 4.4, hojd: mellan(0.5, 0.85, klam(nere)), titt: mellan(1.8, 0.7, klam(nere)) }];
+    // Kameran släpar efter i farten, så den siktar en bit framför.
+    const golv = max(D.golv, c.mark(c.x, c.z) ?? D.golv), stort = c.bage?.stor ? sin(klam(c.bage.f * 1.15) * Math.PI) : 0, regn = mjuk((222 - c.z) / 26) * mjuk((c.z - D.bak) / 20);
+    return ['bilen', { x: c.x * 0.8, y: golv + (c.y - golv) * mellan(0.42, 0.74, stort), z: c.z - c.u * 0.25 + 0.4 - 2.6 * stort, bort: 2.4 + 4.6 * stort, hojd: mellan(0.47, 0.4, max(regn * 0.6, stort)), titt: 2.5 + 0.7 * regn - 0.6 * stort }];
+  }
+  if (c.lage === 'stannar' || (c.lage === 'klar' && c.t < 0.9)) return ['bilen stannar', { x: c.d.slut.x * 0.45, y: 0, z: c.d.slut.z + 2.4, bort: 2.6, hojd: 0.42, titt: 2 }];
+  // Stenregnet till fots: himlen syns högt över taket, och sist både jättestenen och sprickan i berget. Efteråt går kameran med in genom öppningen.
+  const { regnet: w } = r, { berg: B } = w.d;
+  if (w.lage === 'final' || w.lage === 'klyvs' || (w.lage === 'klar' && w.t < 1.4)) return ['jättestenen', { x: mellan(mx, w.slaget[0], 0.4) * 0.7, y: 0, z: max(w.slaget[1] + 2.4, mz + 0.6), bort: 6.4, hojd: 0.34, titt: 3.5 }];
+  if (w.lage === 'lyfter' || w.lage === 'bar') return ['stenregnet', { x: mx * 0.85, bort: 4.2, hojd: 0.47, titt: 2.1 }];
+  if (w.lage === 'klar' && mz < B.fram + 3 && mz > B.bak - 15) return ['öppningen', { x: mx * 0.4, bort: -1.4, hojd: 0.6, titt: 0.9 }];
   // Trillar någon ner i en krater lutar sig kameran fram och tittar efter den.
   const nere = v.hundar.find((h) => !h.ombord && h.y < -0.6);
   if (nere) { const f = klam((-0.6 - nere.y) / 2); return ['nere', { y: -1.5 * f, z: mellan(mz, nere.z, 0.5) + 1.5 * f, bort: 2 + f, hojd: mellan(0.44, 0.75, f), titt: mellan(1.9, 0.6, f) }]; }
@@ -155,14 +195,16 @@ function utsikten(v: Varld): [vad: string, lage: Lage] {
 }
 /** Byter kameran läge glider den dit i stället för att rycka till. */
 const kameror = new WeakMap<Varld, { vad: string; fran: Required<Lage>; nu: Required<Lage>; sen: number }>();
-function kamera(v: Varld): Lage {
+/** Så mycket längre bort än vanligt det syns. Den gamla landaren ska synas redan från raketen, och berget som spärrar vägen från fältets början. */
+const sikten = (z: number) => 24 * mjuk((z - DALEN.bak + 8) / 14) + 18 * mjuk((DALEN.bak + 4 - z) / 10) * mjuk((z + 6) / 12);
+function kamera(v: Varld): Lage & { mer: number } {
   const [vad, mal] = utsikten(v), { antal } = v.egna as Rymd, [a, b] = v.hundar;
   const hel = { x: (a.x + b.x) * 0.4, y: max(0, min(a.y, b.y)), z: (a.z + b.z) / 2, bort: 0, hojd: 0.68, titt: 0, ...mal }, q = kameror.get(v) ?? { vad, fran: hel, nu: hel, sen: -1e3 };
   if (q.vad !== vad) Object.assign(q, { vad, fran: q.nu, sen: antal });
   const f = mjuk((antal - q.sen) / 48), ut = (n: keyof Lage) => mellan(q.fran[n], hel[n], f);
   q.nu = f < 1 ? { x: ut('x'), y: ut('y'), z: ut('z'), bort: ut('bort'), hojd: ut('hojd'), titt: ut('titt') } : hel;
   kameror.set(v, q);
-  return f < 1 ? q.nu : mal;
+  return { ...(f < 1 ? q.nu : mal), mer: sikten((a.z + b.z) / 2) };
 }
 /** Musiken hörs knappt när ingen har svarat. Den växer med varje sak och slår ut när visslingen kommer. */
 function musik(v: Varld): number {
@@ -190,7 +232,9 @@ function rita(vy: Varldsvy, bild: Bilden, t: number, dt: number) {
   // Den som flyger med svansen i bandet av ljus sträcker ut benen, med rumpan före.
   bild.hundar.forEach((h, i) => {
     const l = m.r.v.hundar[i], hanger = l.ombord === 'stjarna';
-    h.hallning = l.ombord === m.r.bro.d.id ? { luft: true, vy: 2.4 } : hanger ? { luft: true, vy: 0.4 } : {};
+    const skutt = m.r.planet.sprang[i];
+    // Inför hoppet upp på planeten kryper den ihop.
+    h.hallning = l.ombord === m.r.bro.d.id ? { luft: true, vy: 2.4 } : hanger ? { luft: true, vy: 0.4 } : skutt?.del === 'sats' ? { ligger: 0.62 * sin(klam(skutt.t / INST.rymd.planet.skutt.sats) * Math.PI * 0.62), fart: 0 } : {};
     // Den som simmar i luften eller hänger under stjärnan trampar med tassarna.
     if (hanger || m.r.simmar[i as 0 | 1]) for (const { m: ben, fram, sida } of h.f.ben) ben.rotation.x = sin(t * (hanger ? 6.5 : 15) + (sida * fram > 0 ? 0 : Math.PI) + i) * (hanger ? 0.5 : 0.85) - fram * 0.25;
     // Öronen och svansen flyter efter. De lyfter sakta i luften och sjunker först en stund efter landningen.
@@ -212,8 +256,10 @@ function rita(vy: Varldsvy, bild: Bilden, t: number, dt: number) {
   if (!steg.has(vy)) bild.hundar.forEach((h, i) => (h.tass = (styrka) => manstass(v.typer[i].storlek === 'liten', styrka)));
   steg.set(vy, antal);
   if (q.lage === 'flyger' && tid) flykten(tid, q.phi, q.om);
+  const { bilen: bil } = m.r;
+  if (tid && ['ut', 'kor', 'stannar'].includes(bil.lage)) bilsurr(klam(bil.u / INST.rymd.bil.max), bil.luft || !!bil.bage);
   snark(tid, q.lage === 'ligger' && !q.vaken ? klam(1.4 - hypot(q.x - v.hundar[0].x, q.z - v.hundar[0].z) / 24) : 0);
-  avtryck.get(vy)!.rita(bild, dt, (i) => { const h = v.hundar[i]; return h.paMarken && !h.ombord && !m.r.planet.pa[i] && h.y < (h.z < KLIPPAN.z && h.z > KLIPPAN.slut ? KLIPPAN.topp : 0) + 0.07; }, (i) => v.typer[i].storlek === 'stor', (i) => hypot(v.hundar[i].vx, v.hundar[i].vz));
+  m.spar.rita(bild, dt, (i) => { const h = v.hundar[i]; return h.paMarken && !h.ombord && !m.r.planet.pa[i] && h.y < (h.z < KLIPPAN.z && h.z > KLIPPAN.slut ? KLIPPAN.topp : 0) + 0.07; }, (i) => v.typer[i].storlek === 'stor', (i) => hypot(v.hundar[i].vx, v.hundar[i].vz));
   for (const f of m.efter) f(bild, t, dt);
   m.stoft.steg(dt);
   m.lampa.klart(dt);
@@ -225,6 +271,14 @@ const handelse: NonNullable<Kapitelvy['handelse']> = (vy, h, liten) => {
   const { hundar: [a, b] } = vy.varld!.v;
   if (h.typ === 'rymd:stiger') vy.stot(0.35);
   if (h.typ === 'rymd:landar') vy.stot(0.25);
+  if (h.typ === 'rymd:rampduns') vy.stot(0.3);
+  if (h.typ === 'rymd:bilduns') vy.stot(h.nr ? 0.14 : 0.36);
+  if (h.typ === 'rymd:bilgrop' || h.typ === 'rymd:nedslag') vy.stot(0.3);
+  if (h.typ === 'rymd:bilkrock' || h.typ === 'rymd:rampupp') vy.stot(0.5);
+  if (h.typ === 'rymd:jatten' || h.typ === 'rymd:klyvs') vy.stot(1.2);
+  if (h.typ === 'rymd:gong') vy.stot((h.nr ?? 0) > 2 ? 0.55 : 0.2);
+  if (h.typ === 'rymd:platt' || h.typ === 'rymd:spricka') vy.stot(0.45);
+  if (h.typ === 'rymd:jatteduns') vy.stot(0.8);
   return rymdljud(h, liten, (h.x - (a.x + b.x) / 2) / 12);
 };
 
