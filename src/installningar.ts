@@ -204,6 +204,21 @@ export const INST = {
       batPustar: 4, batVila: 0.3, batSkillnad: 0.5, batRinner: 0.6, batFri: 3.4, // roddbåten: antal pustar per ände, hur snett den får fyllas och hur högt den ska upp innan öppningen är fri
     },
     hyss: { blasPaus: 6, krabbTid: 11, krabbHem: 4, perukTid: 9 },
+    /** Hajen i ravinen. Sekunder, meter och meter per sekund. */
+    haj: {
+      tak: [1.4, 2.6], hojd: 2.2, // så högt kommer hundarna nere i ravinen, och så högt simmar hajen
+      tat: 0.5, oppnas: 0.45, inne: 2.5, // tången dras för och går upp igen på så här lång tid, och så nära mitten är man gömd
+      ser: 13, vinkel: 0.5, synTid: 0.95, lugn: 0.35, nad: 2.4, // hajens blick: hur långt och brett den ser, hur länge man får synas, och hur mycket snällare den blir för varje gång den har sett dem
+      nosar: 6.5, vridfart: 2.6, lockfart: 10.5, lockad: 1.9, lur: 1.5, // hur länge den luktar vid dungen, hur fort den vänder och far till luren, och hur länge den har nosen i tratten
+      hugg: { sats: 0.35, svep: 0.85, landar: 1.5, slut: 2 },
+      /** Jakten: hur långt efter den börjar och hur länge den tar sats. Den håller farten när den är lage meter efter. Närmare än så blir den lite långsammare för varje meter, och längre bort mycket fortare (ikapp). Under tar har den tagit någon, och lugnare är hur mycket den saktar ner för varje gång efter den första. */
+      jakt: { start: 7, andas: 0.8, fart: 4.7, lage: 5.2, drag: 0.5, ikapp: 1.5, minst: 1.9, mest: 17, tar: 0.5, lugnare: 0.12 },
+      simtag: 2.6, simtagVila: 0.38, samtidigt: 0.3, takt: 1.7, // ett simtag framåt, och hur mycket fortare det går när båda tar det inom så här många sekunder
+      ryck: [0.6, 0.85], smack: 1, bonk: 1.7, fisk: 3.6, laddad: 1.2, // hur länge den stora drar i varje gren, hur länge hajen är yr, och hur nära fisken man skäller
+      slukar: { svalj: 0.35, grimas: 0.8, rapar: 1.45, om: 2, klar: 2.7 },
+      klams: { tid: 4.4, mer: 1.2, sparkar: 3, in: 0.45, samtidigt: 0.38, takt: 0.8 }, // springan: så länge har de på sig, och så många sparkar tillsammans behövs
+      ut: { hugg: 0.22, flyger: 0.8, langt: 4.6, klapp: [0.5, 0.95, 1.5, 2.1], stjarna: 1.5, nyser: 3.05, tittar: 3.4 }, // efter springan: hajen hugger och fastnar, sjöstjärnan sätter sig på nosen, och när den har nyst får hundarna simma själva igen
+    },
     /** Ubåten: meter per sekund och sekunder. sjalv är farten när ingen styr, och flykt när vraket glider ner i djupet. */
     ubat: {
       fart: 2.3, sjalv: 1.2, tar: 2.4, flykt: 7.5, uppFart: 1.35, lyktTid: 0.7, lyktRad: 6.5, uppSida: 3.4, lacker: 0.6,

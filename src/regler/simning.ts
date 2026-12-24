@@ -77,6 +77,8 @@ export class Simning {
   tak = H.tak;
   /** Här får svansen tag. */
   grepp: () => Handtag[] = () => [];
+  /** Jagas de av något? Då ger simtaget fart framåt i stället för uppåt. */
+  framat = false;
   /** Hur lätt det går för en hund att simma: 1 är som vanligt, och mindre när slangen drar i något tungt. */
   trogt: (i: H2) => number = () => 1;
 
@@ -114,10 +116,13 @@ export class Simning {
 
     // Simtaget. Datorns hund tar det själv när något är i vägen.
     q.tag += DT;
-    q.buffert = s.hopp > 0 || (v.auto[i] && simmar && this.maste(h, i, sx, sz)) ? H.simtagBuffert : q.buffert - DT;
-    if (q.buffert > 0 && q.tag > H.simtagVila && !grepp) {
+    q.buffert = s.hopp > 0 || (v.auto[i] && simmar && !this.framat && this.maste(h, i, sx, sz)) ? H.simtagBuffert : q.buffert - DT;
+    if (q.buffert > 0 && q.tag > (this.framat ? H.haj.simtagVila : H.simtagVila) && !grepp) {
       const kraft = klam((this.tak[1] - h.y) / (this.tak[1] - this.tak[0]), 0, 1);
-      h.vy = Math.max(h.vy, Math.max(0, h.vy) * 0.3 + H.simtag * kraft, Math.min(0, h.vy) * 0.2);
+      if (this.framat) {
+        const [fx, fz] = simmar ? [sx / (l * k), sz / (l * k)] : [Math.sin(h.vinkel), Math.cos(h.vinkel)];
+        (h.vx += fx * H.haj.simtag), (h.vz += fz * H.haj.simtag), (h.vy = Math.max(h.vy, 1.6 * kraft));
+      } else h.vy = Math.max(h.vy, Math.max(0, h.vy) * 0.3 + H.simtag * kraft, Math.min(0, h.vy) * 0.2);
       h.antalHopp++;
       q.antal++;
       q.tag = q.buffert = 0;

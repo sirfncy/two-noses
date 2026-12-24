@@ -1,0 +1,255 @@
+import { expect, test } from 'vitest';
+import { lostaFore } from '../src/regler/bana';
+import { rorvag, type Hajen } from '../src/regler/hajen';
+import { havet } from '../src/regler/havet';
+import { Kompis } from '../src/regler/kompis';
+import type { H2 } from '../src/regler/simning';
+import { STILLA, type Styrning } from '../src/regler/styrning';
+import type { Varld } from '../src/regler/varld';
+import { korallrevet as b, PLATS } from '../src/varldar/korallrevet';
+import { mot, spelare, stall } from './spela';
+
+const { skapa, vidSkal, spela } = spelare(b), FORE = [...lostaFore(b, 2), 'maneten', 'natet', 'strommen', 'spelet', 'grinden', 'ballongen'].filter((id) => b.moment.some((m) => m.id === id));
+const haj = (v: Varld): Hajen => havet(v)!.hajen!, typer = (v: Varld) => v.handelser.map((h) => h.typ as string);
+const LITEN = 0 as H2, STOR = 1 as H2;
+/** Ovanför ravinen, med allt före hajen löst. */
+async function vidRavinen(...losta: string[]) {
+  const v = await skapa(vidSkal(2, [...FORE, ...losta]));
+  for (const i of [0, 1] as const) stall(v, i, i ? 1 : -1, -289);
+  return v;
+}
+/** Mitt i jaktens början. */
+async function iJakten() {
+  const v = await vidRavinen(), H = haj(v);
+  for (const i of [0, 1] as const) stall(v, i, i ? 1 : -1, H.p.start - 1.5);
+  H.z = H.p.start + 6, H.x = 0;
+  for (let n = 0; n < 60 && H.fas !== 'jagar'; n++) v.steg([STILLA, STILLA]);
+  expect(H.fas).toBe('jagar');
+  v.handelser.length = 0;
+  return v;
+}
+/** Två datorhundar, eller en spelare med datorns hund, spelar vidare från läget som det är. */
+function vidare(v: Varld, sek: number, till: () => boolean, dator: readonly H2[] = [0, 1], varje?: () => void) {
+  const k = ([0, 1] as const).map((i) => new Kompis(dator.length === 2 || !dator.includes(i)));
+  let n = 0;
+  for (; n < sek * 60 && !till(); n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]), varje?.();
+  return n / 60;
+}
+
+test('två hundar tar sig förbi hajen på 35 till 50 sekunder, utan att den får syn på dem eller tar dem', async () => {
+  const v = await vidRavinen(), H = haj(v), alla: string[] = [];
+  const tid = vidare(v, 70, () => H.klar, [0, 1], () => alla.push(...v.handelser.splice(0).map((h) => h.typ as string)));
+  expect({ klar: H.klar, sedda: H.sedda, tagna: H.tagna }).toEqual({ klar: true, sedda: 0, tagna: 0 });
+  expect(tid).toBeGreaterThan(35);
+  expect(tid).toBeLessThan(50);
+  // Allt har hänt: gardinerna, lurarna, båda grenarna, båda fiskarna och hajens nos i springan.
+  for (const [typ, n] of [['hav:gardin', 3], ['hav:lur', 2], ['hav:gren', 2], ['hav:smack', 2], ['hav:blaser', 2], ['hav:bonk', 2], ['hav:spark', 3], ['hav:plopp', 1]] as const) expect([typ, alla.filter((t) => t === typ).length]).toEqual([typ, n]);
+});
+
+test('datorns hund klarar båda rollerna, och är aldrig den som blir tagen', async () => {
+  for (const dator of [0, 1] as const) {
+    const v = await vidRavinen(), H = haj(v);
+    v.auto[dator ? 0 : 1] = false;
+    v.ensam = dator ? 0 : 1;
+    const tid = vidare(v, 90, () => H.klar, [dator]);
+    expect({ dator, klar: H.klar, tagna: H.tagna }).toEqual({ dator, klar: true, tagna: 0 });
+    expect(tid).toBeLessThan(65);
+    // Stannar spelaren mitt i jakten är det spelaren som blir tagen, även om datorns hund är närmast.
+    const w = await iJakten(), G = haj(w), jag = dator ? 0 : 1;
+    w.ensam = jag;
+    stall(w, jag, 0, G.p.start - 4);
+    const k = new Kompis();
+    for (let n = 0; n < 900 && G.fas === 'jagar'; n++) { const s = k.las(w, dator); w.steg(dator ? [STILLA, s] : [s, STILLA]); }
+    expect([G.fas, G.bytet]).toEqual(['slukar', jag]);
+  }
+});
+
+test('en hund ensam kommer inte förbi hajen', async () => {
+  for (const bara of [0, 1] as const) {
+    const v = await vidRavinen(), k = new Kompis(true);
+    for (let n = 0; n < 45 * 60; n++) { const s = k.las(v, bara); v.steg(bara ? [STILLA, s] : [s, STILLA]); }
+    // Den kan dra med sig vännen i slangen en bit, men den hajen får syn på åker tillbaka. Längre än till den andra dungen går det aldrig.
+    expect({ bara, moment: ['tang0', 'tang1'].includes(v.moment()!.id), langst: Math.min(...v.hundar.map((h) => h.z)) > haj(v).p.dungar[2].z }).toEqual({ bara, moment: true, langst: true });
+  }
+});
+
+test('den som simmar öppet blir sedd och svept tillbaka ett steg, aldrig mer', async () => {
+  const v = await vidRavinen(), H = haj(v), [A, B] = H.p.dungar;
+  // De simmar rakt förbi den första dungen och mot nästa, utan att gömma sig.
+  const ut = (i: H2) => ({ ...mot(v, i, i ? 1 : -1, B.z - 1) });
+  for (let n = 0; n < 60 * 25 && !H.sedda; n++) v.steg([ut(0), ut(1)]);
+  expect(H.sedda).toBe(1);
+  expect(typer(v)).toContain('hav:sag');
+  for (let n = 0; n < 60 * 2.2; n++) v.steg([STILLA, STILLA]);
+  expect(H.fas).toBe('smyger');
+  expect(typer(v)).toContain('hav:hugger');
+  // Tillbaka vid ravinens mynning eller den första dungen, och ingen är i en bubbla.
+  for (const h of v.hundar) expect([h.z <= H.p.mynning + 3.5, h.z >= A.z - 2.6, h.bubbla <= 0]).toEqual([true, true, true]);
+  // Sedan hinner de gömma sig innan den ser något igen.
+  expect(vidare(v, 70, () => H.klar)).toBeLessThan(70);
+});
+
+test('luren lockar hajen dit den låter, och då ser den ingenting', async () => {
+  const v = await vidRavinen('tang0'), H = haj(v), D = H.p.dungar[1], L = H.p.lurar.find((q) => q.dunge === 1)!;
+  let ute = 99, lockad = 0;
+  vidare(v, 60, () => H.forbi(1), [0, 1], () => {
+    if (H.lockad < 0) return;
+    lockad++;
+    if (H.iTratten) ute = Math.min(ute, Math.hypot(H.nos[0] - L.tratt.x, H.nos[2] - L.tratt.z));
+  });
+  expect(lockad).toBeGreaterThan(60);
+  expect(ute).toBeLessThan(1.4);
+  expect(H.sedda).toBe(0);
+  // Bara den som skäller får luren att låta, och bara när den är nära munstycket.
+  const w = await vidRavinen(), G = haj(w);
+  stall(w, LITEN, L.mun[0] - 3, D.z);
+  stall(w, STOR, L.mun[0] - 4, D.z);
+  w.handelser.length = 0;
+  w.steg([{ ...STILLA, formaga: 1 }, STILLA]);
+  expect(typer(w)).not.toContain('hav:lur');
+  stall(w, STOR, L.mun[0], L.mun[1] + 0.9);
+  stall(w, LITEN, L.mun[0] - 3, D.z);
+  for (let n = 0; n < 60; n++) w.steg([STILLA, { ...STILLA, hallerFormaga: n > 5 }]);
+  expect(typer(w)).not.toContain('hav:lur');
+  stall(w, LITEN, L.mun[0], L.mun[1] + 0.9);
+  stall(w, STOR, L.mun[0] - 2, L.mun[1] + 1);
+  for (let n = 0; n < 20; n++) w.steg([{ ...STILLA, formaga: n === 5 ? 1 : 0 }, STILLA]);
+  expect(typer(w)).toContain('hav:lur');
+  expect(G.lockad).toBe(H.p.lurar.indexOf(L));
+});
+
+test('den som blir tagen spottas ut, och jakten börjar om från början på två till tre sekunder', async () => {
+  const v = await iJakten(), H = haj(v);
+  // Grenen har redan lossnat och fisken har blåst upp sig.
+  H.grenar[0].los = true;
+  H.grenar[0].kropp.form.setEnabled(false);
+  H.fiskar[0].blast = 1;
+  let n = 0;
+  for (; n < 900 && H.fas === 'jagar'; n++) v.steg([STILLA, STILLA]);
+  expect([H.fas, H.tagna]).toEqual(['slukar', 1]);
+  // Den hinner inte fram på en gång, men den som står still får inte vänta länge.
+  expect(n / 60).toBeGreaterThan(1.2);
+  expect(n / 60).toBeLessThan(5);
+  let m = 0;
+  for (; m < 600 && H.fas === 'slukar'; m++) v.steg([STILLA, STILLA]);
+  expect(m / 60).toBeGreaterThan(2);
+  expect(m / 60).toBeLessThan(3);
+  expect(typer(v).filter((t) => ['hav:sluk', 'hav:gulp', 'hav:kurrar', 'hav:rapar'].includes(t))).toEqual(['hav:sluk', 'hav:gulp', 'hav:gulp', 'hav:kurrar', 'hav:rapar']);
+  expect([H.fas, H.grenar.map((q) => q.los), H.fiskar.map((q) => q.blast)]).toEqual(['jagar', [false, false], [-1, -1]]);
+  for (const h of v.hundar) expect([Math.abs(h.z - (H.p.start - 1.5)) < 0.5, h.bubbla]).toEqual([true, 0]);
+  expect(H.nos[2] - v.hundar[0].z).toBeGreaterThan(5);
+  // Och därifrån går den att klara.
+  expect(vidare(v, 30, () => H.klar)).toBeLessThan(30);
+  expect(H.tagna).toBe(1);
+});
+
+test('den som har blivit tagen två gånger får en lite långsammare haj', async () => {
+  const fart = async (tagna: number) => {
+    const v = await iJakten(), H = haj(v);
+    H.tagna = tagna;
+    let n = 0;
+    for (; n < 900 && H.fas === 'jagar'; n++) v.steg([STILLA, STILLA]);
+    return n / 60;
+  };
+  const [ny, en, tva, manga] = [await fart(0), await fart(1), await fart(2), await fart(9)];
+  expect(en).toBe(ny);
+  expect(tva).toBeGreaterThan(ny);
+  expect(manga).toBeGreaterThan(tva);
+});
+
+test('den som är sen på knapparna klarar det till slut', async () => {
+  for (const jag of [[0], [1], [0, 1]] as H2[][]) for (const sen of [0.25, 0.6]) {
+    const v = await vidRavinen(), H = haj(v), ko: Styrning[][] = [[], []], k = ([0, 1] as const).map((i) => new Kompis(jag.includes(i))), langd = Math.round(sen * 60);
+    if (jag.length === 1) v.ensam = jag[0];
+    for (const i of jag) v.auto[i] = false;
+    let n = 0;
+    for (; n < 120 * 60 && !H.klar; n++) {
+      const s = ([0, 1] as const).map((i): Styrning => {
+        const nu = k[i].las(v, i);
+        if (!jag.includes(i)) return nu;
+        // Den hinner inte med simtagen i takt, men i springan trycker den för allt vad den är värd.
+        ko[i].push({ ...nu, hopp: H.fas === 'klams' ? nu.hopp : 0 });
+        const l = H.fas === 'jagar' || H.fas === 'klams' ? langd : 6;
+        while (ko[i].length > l + 1) ko[i].shift();
+        return ko[i].length > l ? ko[i].shift()! : STILLA;
+      });
+      v.steg([s[0], s[1]]);
+    }
+    expect({ jag, sen, klar: H.klar, manga: H.tagna > 6 }).toEqual({ jag, sen, klar: true, manga: false });
+  }
+});
+
+test('från varje vattenskål går det att komma förbi hajen, hur långt man än hade kommit', async () => {
+  for (const losta of [[], ['tang0'], ['tang0', 'tang1', 'tang2'], ['tang0', 'tang1', 'tang2', 'jakten'], ['tang0', 'tang1', 'tang2', 'jakten', 'springan']]) {
+    const v = await vidRavinen(...losta), H = haj(v);
+    expect({ losta: losta.length, klar: vidare(v, 80, () => H.klar) < 80, tagna: H.tagna }).toEqual({ losta: losta.length, klar: true, tagna: 0 });
+  }
+  // Vid skålen efter hajen sitter den fast redan från början, och ingen kan simma tillbaka till den.
+  const v = await skapa(vidSkal(3, lostaFore(b, 3))), H = haj(v);
+  expect([H.fas, Math.abs(H.nos[2] - (PLATS.springa - 1.3)) < 1]).toEqual(['fast', true]);
+  for (const i of [0, 1] as const) stall(v, i, i ? 0.6 : -0.6, PLATS.springa - 6);
+  for (let n = 0; n < 300; n++) v.steg([{ ...STILLA, z: 1, hopp: n % 30 ? 0 : 1 }, { ...STILLA, z: 1, hopp: n % 30 ? 0 : 1 }]);
+  for (const h of v.hundar) expect(h.z).toBeLessThan(PLATS.springa - 0.6);
+});
+
+test('ingen kommer förbi en gren som sitter kvar, över en rygg eller genom springan på egen hand', async () => {
+  const v = await iJakten(), H = haj(v);
+  for (const x of [-6, -3, 0, 3, 6]) for (const [n, z] of [...PLATS.ryggar.entries()].filter(([n]) => H.p.hinder[n].gren)) {
+    for (const i of [0, 1] as const) stall(v, i, x + (i ? 0.7 : -0.7), z + 5);
+    for (let k = 0; k < 60 * 6; k++) { H.z = z + 30; H.tid = 0; v.steg([0, 1].map(() => ({ ...STILLA, z: -1, x: -Math.sign(x) * 0.6 * +(k > 200), hopp: k % 20 ? 0 : 1 })) as [Styrning, Styrning]); }
+    expect({ x, n, forbi: v.hundar.map((h) => h.z < z - 1) }).toEqual({ x, n, forbi: [false, false] });
+  }
+  for (const bara of [0, 1] as const) {
+    stall(v, bara, 0, PLATS.springa + 4.6);
+    stall(v, bara ? 0 : 1, 0, PLATS.springa + 7);
+    for (let k = 0; k < 60 * 5; k++) { H.z = PLATS.springa + 30; H.tid = 0; const s = { ...STILLA, z: -1, hopp: k % 20 ? 0 : 1 }; v.steg(bara ? [STILLA, s] : [s, STILLA]); }
+    expect({ bara, z: v.hundar[bara].z < PLATS.springa - 0.5, fas: H.fas }).toEqual({ bara, z: false, fas: 'jagar' });
+  }
+});
+
+test('rören och trattarna går att stå på precis där de syns', async () => {
+  const v = await vidRavinen(), H = haj(v);
+  for (const L of H.p.lurar) {
+    const vag = rorvag(L);
+    // Vägen går från munstycket till tratten, utan språng.
+    expect(Math.hypot(vag[0][0] - L.mun[0], vag[0][2] - L.mun[1])).toBeLessThan(0.4);
+    expect(Math.hypot(vag.at(-1)![0] - L.tratt.x, vag.at(-1)![2] - L.tratt.z)).toBeLessThan(1.5);
+    for (let i = 1; i < vag.length; i++) expect(Math.hypot(vag[i][0] - vag[i - 1][0], vag[i][2] - vag[i - 1][2])).toBeLessThan(0.9);
+  }
+  // Den som landar på röret står på det, och tratten går det inte att simma igenom.
+  for (const L of H.p.lurar) {
+    const vag = rorvag(L).filter((p) => p[1] < 0.1), [x, , z] = vag[Math.floor(vag.length / 2)];
+    stall(v, STOR, x, z, 0.8);
+    stall(v, LITEN, x * 0.6, z);
+    for (let n = 0; n < 90; n++) v.steg([STILLA, STILLA]);
+    expect(v.hundar[STOR].y).toBeGreaterThan(0.1);
+    const fram = [Math.sin(L.tratt.vrid), Math.cos(L.tratt.vrid)];
+    stall(v, STOR, L.tratt.x + fram[0] * 2.6, L.tratt.z + fram[1] * 2.6);
+    stall(v, LITEN, L.tratt.x + fram[0] * 4, L.tratt.z + fram[1] * 4);
+    for (let n = 0; n < 120; n++) v.steg([STILLA, { ...STILLA, x: -fram[0], z: -fram[1] }]);
+    expect(Math.hypot(v.hundar[STOR].x - L.tratt.x, v.hundar[STOR].z - L.tratt.z)).toBeGreaterThan(0.6);
+  }
+});
+
+test('hajen gör exakt likadant varje gång', async () => {
+  const bild = async () => { const v = await vidRavinen(), H = haj(v); vidare(v, 44, () => false); return JSON.stringify([v.hundar, H.x, H.y, H.z, H.kurs, H.gap, H.fas, H.sparkar, H.takt]); };
+  expect(await bild()).toBe(await bild());
+});
+
+test('två datorhundar simmar i takt i jakten, och då går det fortare', async () => {
+  const tid = async (takt: boolean) => {
+    const v = await iJakten(), H = haj(v), k = [new Kompis(true), new Kompis(true)];
+    let n = 0;
+    for (; n < 60 * 30 && !H.klar && H.fas === 'jagar'; n++) { const s = [k[0].las(v, 0), k[1].las(v, 1)] as [Styrning, Styrning]; if (!takt) s[0].hopp = s[1].hopp = 0; v.steg(s); }
+    return [n / 60, typer(v).filter((t) => t === 'hav:takt').length];
+  };
+  const [[i, taktI], [u, taktU]] = [await tid(true), await tid(false)];
+  expect(taktI).toBeGreaterThan(5);
+  expect(taktU).toBe(0);
+  expect(i).toBeLessThan(u);
+});
+
+test('hela kapitlet från skålen före hajen till skålen efter', async () => {
+  const r = await spela({ sparat: vidSkal(2, lostaFore(b, 2)), sekunder: 150, till: (v) => v.skal === 3 });
+  expect({ skal: r.v.skal, tagna: haj(r.v).tagna }).toEqual({ skal: 3, tagna: 0 });
+});

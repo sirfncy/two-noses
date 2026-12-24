@@ -1,5 +1,6 @@
 import { INST } from '../installningar';
 import type { Block } from './bana';
+import type { Hajplan } from './hajen';
 import { Havshyss, type Hyssplan } from './havshyss';
 import { Roddbat, type Batplan } from './roddbat';
 import { Kittlig, nySnacka, Tung, type Snacka, type Snackplats } from './snackorna';
@@ -39,6 +40,8 @@ export interface Havsplan {
   spel?: { x: number; z: number; r: number; port: Block; bro: Block };
   /** Blåsfisken som bär hundarna över kammen. topp är hur högt den stiger och till var den pyser ihop. */
   ballong?: { x: number; y: number; z: number; topp: number; till: number };
+  /** Hajen i ravinen: var man kan gömma sig, och vägen som den jagar dem. */
+  haj?: Hajplan;
   hyss?: Hyssplan;
   /** Murarna tvärs över botten, som z. Över dem kommer man bara på det sätt som pusslet ger. */
   murar?: number[];
@@ -396,7 +399,6 @@ export class Revet {
     simning.krokar.push(...[...this.spon, this.propp, this.ankare, this.jatte, this.spel, this.kittlig].flatMap((q) => (q ? [q.krok] : [])));
     if (plan.ballong) this.ballong = new Ballong(plan.ballong, this);
     if (plan.hyss) this.hyss = new Havshyss(plan.hyss, v, bygg, simning);
-    simning.grepp = () => this.grepp();
     simning.murar = plan.murar ?? [];
     // Runt gångspelet går det tungt. Hos den kittliga drar den vars tur det är lite starkare, så att slangen glider även om ingen släpper efter.
     simning.trogt = (i) => {

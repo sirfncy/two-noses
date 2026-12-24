@@ -23,16 +23,20 @@ const bage = (scen: number, n: number, [x0, y0, z0]: [number, number, number], [
 
 // ---------- Platserna ----------
 /** Där murarna, bubblorna och de andra sakerna finns, längs vägen. Bilden och testerna läser samma platser. */
-export const PLATS = { mur1: -45, padda: -74, bat: -111.5, port: -156, mur2: -200, grind: -250, kam: -276, avsats: { x: 8.4, z: -137.4, r: 3.1, topp: 3.2 } };
+export const PLATS = { mur1: -45, padda: -74, bat: -111.5, port: -156, mur2: -200, grind: -250, kam: -276, ryggar: [-344, -355, -365.5], springa: -378, avsats: { x: 8.4, z: -137.4, r: 3.1, topp: 3.2 } } as const;
 /** Halva bredden på kanjonerna genom murarna. */
 export const KANJON = 3.6;
+/** … genom ryggarna i ravinen, där hajen precis får plats, och i den sista springan, där den inte gör det. */
+const GLIPAN = 1.6, SPRINGAN = 1.05;
 /** Murarna i ordning. Bakom krönet sluttar de ner som en bank, och där det går en kanjon är den öppen uppåt hela vägen. */
 export const VALLAR: readonly Vall[] = [
   vallen('mur1', PLATS.mur1, 7), vallen('padda', PLATS.padda, 7, KANJON), vallen('bat', PLATS.bat, 7, KANJON), vallen('port', PLATS.port, 7.2, KANJON),
   vallen('mur2', PLATS.mur2, 7.2), vallen('grind', PLATS.grind, 7.2, KANJON), vallen('kam', PLATS.kam, 7.2),
+  // Nere i ravinen kommer ingen högt upp, så där räcker låga ryggar. Kameran är högre upp, och då får de vara branta även bakom.
+  ...PLATS.ryggar.map((z, i) => ({ ...vallen(`rygg${i}`, z, 3.4, GLIPAN, 0.9), knolar: 0.62 })), { ...vallen('springa', PLATS.springa, 6.4, 2.9), knolar: 0.7 },
 ];
 /** Klipporna längs sidorna hela vägen till vraket, och viken där strömmen kommer ut. */
-export const SIDOR: Sidor = { fran: 6, till: VRAK.z + 13, vikar: [{ sida: 1, z: -223, halv: 1.7 }] };
+export const SIDOR: Sidor = { fran: 6, till: VRAK.z + 13, ravin: [-291, -382], vikar: [{ sida: 1, z: -223, halv: 1.7 }] };
 /** Hur högt botten är: sanden, och bankerna bakom murarna. */
 export const botten = (x: number, z: number) => revhojd(VALLAR, x, z);
 /** De tre pärlorna: en som är kittlig, en som är tung och en som rymmer. */
@@ -60,6 +64,17 @@ const PLAN: Havsplan = {
   // Vindbryggan står upp i kanjonen och fälls ner mot gångspelet.
   spel: { x: 0, z: -238.5, r: 0.85, port: { x: 0, topp: 9, z: PLATS.grind + 0.3, b: KANJON * 2, h: 9.5, d: 1, typ: 'port' }, bro: { x: 0, topp: 0.24, z: PLATS.grind + 3.75, b: 6.9, h: 0.8, d: 7.3, typ: 'port' } },
   ballong: { x: 0, y: 1.9, z: PLATS.kam + 4.4, topp: 9.4, till: PLATS.kam - 2.2 },
+  // Dungarna ligger om varandra. Från den andra går en lur bort till en tratt bakom hundarna, och till den tredje får den lilla smita ut.
+  haj: {
+    mynning: -292, start: -332,
+    dungar: [{ x: -3.4, z: -300, hall: [-3.9, -301.5], kura: [-2.5, -300.1] }, { x: 3.2, z: -309.5, hall: [2.7, -311], kura: [4.1, -309.6] }, { x: -2.6, z: -319, hall: [-3.1, -320.5], kura: [-1.7, -319.1] }],
+    lurar: [
+      { dunge: 1, mun: [5, -309.9], tratt: { x: 5.7, y: 1.5, z: -298.5, vrid: -Math.PI / 2 - 0.5 }, ror: [[5, -309.9], [6.5, -308.2], [6.8, -303.5], [6.3, -299.6], [5.7, -298.5]] },
+      { dunge: 2, mun: [1.2, -317], tratt: { x: -5.9, y: 1.5, z: -306.5, vrid: Math.PI / 2 + 0.5 }, ror: [[1.2, -317], [0, -314.8], [-3.4, -313.4], [-6.3, -311.4], [-6.6, -308.4], [-5.9, -306.5]] },
+    ],
+    hinder: [{ z: PLATS.ryggar[0], halv: GLIPAN, gren: 1 }, { z: PLATS.ryggar[1], halv: GLIPAN, fisk: -1 }, { z: PLATS.ryggar[2], halv: GLIPAN, gren: -1, fisk: 1 }],
+    springa: { z: PLATS.springa, halv: SPRINGAN },
+  },
   hyss: { blasfiskar: [[-9.4, 2.3, -24.5], [9.8, 2.4, -128.4], [-9.6, 2.2, -234]], krabbor: [{ x: 2.6, z: -128 }], tang: [{ x: 4.4, z: -61.6 }, { x: -6.4, z: -216.4 }] },
   murar: VALLAR.map((q) => q.z),
 };
@@ -89,7 +104,7 @@ const dra = (krok: (v: Varld) => Krok, hall: 'upp' | 'fram') => (v: Varld, i: H2
 };
 const revet = (v: Varld) => havet(v)!.revet;
 /** Är båda förbi muren är det som skulle öppna den löst, hur de än kom dit. Annars skulle de skickas tillbaka till ett pussel som de inte längre når. */
-const FORBI = { mur1: PLATS.mur1 - 3.4, padda: PLATS.padda - 3.4, bat: PLATS.bat - 2.4, port: PLATS.port - 3, mur2: PLATS.mur2 - 3.2, grind: PLATS.grind - 2.6, kam: PLATS.kam - 2.6 };
+const FORBI = { mur1: PLATS.mur1 - 3.4, padda: PLATS.padda - 3.4, bat: PLATS.bat - 2.4, port: PLATS.port - 3, mur2: PLATS.mur2 - 3.2, grind: PLATS.grind - 2.6, kam: PLATS.kam - 2.6, springa: PLATS.springa - 3 };
 /** Stå kvar och titta. */
 const kvar = (v: Varld, i: H2): HavsMal => ({ x: v.hundar[i].x, z: v.hundar[i].z, nara: 9 });
 /** En snäcka med en pärla. mal är vad varje hund ska göra med just den. */
@@ -112,6 +127,7 @@ const snackorna: Moment[] = [
 /** Simma vidare förbi z. Den här delen går av sig själv, men båda ska med. vid är där det händer. */
 const vidare = (id: string, scen: number, z: number, vid: number, mal: (v: Varld, i: H2) => HavsMal | null): Moment => ({ id, scen, z: vid, direkt: true, klar: (v) => over(v, z), skall: mal, klibb: mal });
 const sid = (i: H2) => (i ? 1 : -1);
+const hajen = (v: Varld) => havet(v)!.hajen!, hajmal = (v: Varld, i: H2): HavsMal => hajen(v).mal(i);
 
 const moment: Moment[] = [
   { id: 'proppen', scen: 0, x: 0, z: PLAN.propp!.z, klar: (v) => revet(v).propp!.borta || over(v, FORBI.mur1), skall: dra((v) => revet(v).propp!.krok, 'upp'), klibb: dra((v) => revet(v).propp!.krok, 'upp') },
@@ -154,6 +170,10 @@ const moment: Moment[] = [
       skall: (v: Varld, i: H2): HavsMal => forbi(v, i) ?? { x: b(v).x - 1.5, z: b(v).z + 0.9, nara: b(v).y > 3 ? 9 : 0.8, gor: b(v).haller && b(v).stor < 0.62 ? 'skall' : undefined },
     };
   })(),
+  // Hajen: från dunge till dunge, jakten och springan. Tar den dem är de tillbaka vid jaktens början.
+  ...PLAN.haj!.dungar.map((d, n): Moment => ({ id: `tang${n}`, scen: 3, x: d.x, z: d.z, direkt: true, klar: (v) => hajen(v).forbi(n), skall: hajmal, klibb: hajmal })),
+  { id: 'jakten', scen: 3, x: 0, z: PLATS.springa, direkt: true, klar: (v) => ['klams', 'fast'].includes(hajen(v).fas), skall: hajmal, klibb: hajmal },
+  { id: 'springan', scen: 3, x: 0, z: PLATS.springa, direkt: true, klar: (v) => hajen(v).klar && over(v, FORBI.springa), skall: hajmal, klibb: hajmal },
   (() => {
     const mal = (v: Varld, i: H2): HavsMal | null => { const [x, z] = UBATEN.ombord[i]; return v.hundar[i].ombord ? null : { x, z, nara: 0.6, gor: 'skall' }; };
     return { id: 'ubaten', scen: 3, x: -10.4, z: UBATEN.z + 1, klar: (v: Varld) => havet(v)!.ubat!.framme, skall: mal, klibb: mal };
@@ -184,21 +204,24 @@ const godis: Godis[] = [
   vid(3, 0.3, 8.8, PLATS.kam), vid(3, -3.6, BANK.topp + 0.7, BANK.z0 - 8.6), nere(3, 10.4, -268.6, { dold: true }), nere(3, -10.2, -270.6, { dold: true }), vid(3, 7.4, BANK.topp + 0.6, BANK.z0 - 15.4, { dold: true }),
 ];
 
-const skalar: Bana['skalar'] = [{ x: 0, y: 0, z: 0, scen: 0 }, { x: 2.9, y: 0, z: -91, scen: 1 }, { x: -2.9, y: 0, z: -172.5, scen: 2 }, { x: 2.9, y: 0, z: -266.5, scen: 3 }, { x: -2.9, y: BANK.topp, z: BANK.z0 - 5.5, scen: 3 }];
+const skalar: Bana['skalar'] = [{ x: 0, y: 0, z: 0, scen: 0 }, { x: 2.9, y: 0, z: -91, scen: 1 }, { x: -2.9, y: 0, z: -172.5, scen: 2 }, { x: 2.9, y: 0, z: -395, scen: 3 }, { x: -2.9, y: BANK.topp, z: BANK.z0 - 5.5, scen: 3 }];
 /** De fristående stenarna: ett lågt rev tvärs över, och terrasser upp och ner före båten. Snäckan sitter på en bordskorall. */
 const STENAR: Rev[] = [
   ...([[-10.4, -17.2, 2.6, 2.9], [-6.2, -15.9, 2.1, 2.6], [-2, -17, 1.7, 2.5], [2.4, -16.2, 2.2, 2.7], [6.9, -17.4, 1.7, 2.6], [10.8, -16.4, 2.6, 2.8]] as const).map(([x, z, t, r]) => sten(x, z, t, r)),
   ...([[4.6, -96.4, 1.3, 2.5], [8.2, -98.4, 2.5, 2.4], [0.4, -99.6, 1.9, 2.3], [4.2, -102.6, 3.1, 2.6], [-3.6, -97.2, 1.1, 2]] as const).map(([x, z, t, r]) => sten(x, z, t, r)),
   sten(PLATS.avsats.x, PLATS.avsats.z, PLATS.avsats.topp, PLATS.avsats.r, 'bord'),
+  // De två stora stenarna som har kilat fast i klippan. Mellan dem är springan.
+  ...[-1, 1].map((s) => sten(s * (SPRINGAN + 2.1), PLATS.springa, 5.4, 2.1)),
 ];
 /** Där sanden ska vara tom: runt allt som går att göra något med, runt godiset som ligger på botten och där hundarna går. */
 const FRI: [x: number, z: number, r: number][] = [
   ...PLAN.spon.map((q): [number, number, number] => [q.x, q.z, 1.2]), ...PLAN.snackor.map((q): [number, number, number] => [q.x, q.z, q.hage ? q.hage.r + 2.2 : 3.4]), ...PLAN.lockbeten.map(([x, , z]): [number, number, number] => [x, z, 1.8]),
   ...skalar.map((s): [number, number, number] => [s.x, s.z, 2.4]), ...godis.filter((g) => g.y < 1.6).map((g): [number, number, number] => [g.x, g.z, 1]), [PLAN.jatte!.x, PLAN.jatte!.z, 3.8], [12.6, PLAN.strom!.ring.z, 3], [PLAN.propp!.x, PLAN.propp!.z, 4],
   ...[-1, 1].map((s): [number, number, number] => [s * PLAN.bat!.ut, PLAN.bat!.z + 1.7, 2]), [0, PLAN.bat!.z, 3], [PLAN.ballong!.x, PLAN.ballong!.z, 3.6], [PLAN.spel!.x, PLAN.spel!.z, 4.2], [0, PLAN.spel!.bro.z, 5], [0, PLAN.ankare!.z, 3], [0, PLAN.ankare!.till, 3],
+  ...PLAN.haj!.dungar.map((d): [number, number, number] => [d.x, d.z, 3.4]), ...PLAN.haj!.lurar.flatMap((l) => l.ror.map(([x, z]): [number, number, number] => [x, z, 1.7])),
   ...PLAN.hyss!.krabbor.map((q): [number, number, number] => [q.x, q.z, 1.6]), ...PLAN.hyss!.tang.map((q): [number, number, number] => [q.x, q.z, 1.4]), ...STENAR.map((q): [number, number, number] => [q.x, q.z, q.b / 2 + 0.2]),
 ];
-export const fritt = (x: number, z: number, m = 0) => FRI.some(([a, c, r]) => Math.hypot(a - x, c - z) < r + m) || (z < PLAN.strom!.z0 + 1 && z > PLAN.strom!.z1 - 1 && x > 5) || z < VRAK.z + 6;
+export const fritt = (x: number, z: number, m = 0) => FRI.some(([a, c, r]) => Math.hypot(a - x, c - z) < r + m) || (z < PLAN.strom!.z0 + 1 && z > PLAN.strom!.z1 - 1 && x > 5) || z < VRAK.z + (x < -5.4 ? 6.5 : 3.5);
 const BUKETTER: Bukett[] = buketter(VALLAR, SIDOR, (x, z) => Math.abs(x) < 5.4 || fritt(x, z, 0.6));
 
 export const korallrevet: Bana = tomBana({

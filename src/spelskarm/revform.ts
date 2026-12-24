@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
-import { framkant, iRavinen, kanjonkant, mjuk, RUNDNING, sidhojd, sidkant, UTLOPP, type Sidor, type Vall } from '../varldar/revvallar';
+import { framkant, iRavinen, kanjonkant, mjuk, RUNDNING, sidhojd, sidkant, type Sidor, type Vall } from '../varldar/revvallar';
 import { bottenhojd } from './havsbotten';
 import { slump } from './former';
 
@@ -74,10 +74,10 @@ class Hog {
   yta: number[] = [];
   farg: number[] = [];
   linje: number[] = [];
-  /** Ett nät av rader. Alla rader är lika långa. Med `varv` möter den sista raden den första. `linje` är hur tjock konturen är. */
-  nat(rader: P3[][], farg: (p: P3) => THREE.Color, yta: (p: P3) => number, vand: boolean, varv = false, linje = 1) {
+  /** Ett nät av rader. Alla rader är lika långa. Med `varv` möter den sista raden den första. `linje` är hur tjock konturen är, rad för rad. */
+  nat(rader: P3[][], farg: (p: P3) => THREE.Color, yta: (p: P3) => number, vand: boolean, varv = false, linje: number | ((rad: number) => number) = 1) {
     const F = rader.map((r) => r.map((p) => farg(p).toArray())), Y = rader.map((r) => r.map(yta)), R = rader.length;
-    const hor = (i: number, k: number) => (this.lage.push(...rader[i][k]), this.farg.push(...F[i][k]), this.yta.push(Y[i][k]), this.linje.push(linje));
+    const hor = (i: number, k: number) => (this.lage.push(...rader[i][k]), this.farg.push(...F[i][k]), this.yta.push(Y[i][k]), this.linje.push(typeof linje === 'number' ? linje : linje(i)));
     for (let i = 0; i < (varv ? R : R - 1); i++) for (let k = 0; k < rader[0].length - 1; k++) {
       const j = (i + 1) % R, [p, q] = vand ? [j, i] : [i, j];
       hor(p, k), hor(q, k), hor(p, k + 1);
@@ -86,6 +86,8 @@ class Hog {
   }
   klar = () => jamn(this.lage, this.yta, this.farg, this.linje);
 }
+/** Där väggen är nästan slut tunnas linjen av. Annars trängs alla skikten på några centimeter, och linjen blir taggar. */
+const tunnas = (topp: number) => mjuk((topp - 0.25) / 1.1);
 /** Väggen under kanten, nerifrån och upp. `djup` är hur mycket den får gå in i fickor. */
 function brant(ut: Hog, kant: Kant[], djup: number, varv = false, fot = -0.3) {
   const hogst = Math.max(...kant.map((k) => k.topp)), lager = Math.max(1, Math.ceil(hogst / LAG)), L = hogst / lager;
@@ -101,18 +103,19 @@ function brant(ut: Hog, kant: Kant[], djup: number, varv = false, fot = -0.3) {
     return rad;
   });
   const skara = (x: number, y: number, z: number) => { const s = Math.round(y / L); return s <= 0 || s >= lager ? 1 : Math.abs(y - grans({ x, z, ut: [0, 0], topp: 0 }, s)); };
-  ut.nat(rader, ([x, y, z]) => bergfarg(x, y, z).multiplyScalar((0.58 + 0.42 * mjuk((y + 0.4) / 2.6)) * (0.62 + 0.38 * mjuk(skara(x, y, z) / 0.34))), () => BERGET, false, varv);
+  ut.nat(rader, ([x, y, z]) => bergfarg(x, y, z).multiplyScalar((0.58 + 0.42 * mjuk((y + 0.4) / 2.6)) * (0.62 + 0.38 * mjuk(skara(x, y, z) / 0.34))), () => BERGET, false, varv, (i) => tunnas(kant[i].topp));
 }
 /** Kanten av mattan som hänger ner över väggen i runda flikar. Den är tätare än väggen, men följer den, så att ingen glipa syns. Sista raden är där mattan börjar. */
 function flikar(ut: Hog, kant: Kant[], djup: number, varv = false) {
   const flik = (x: number, z: number, topp: number) => Math.min(topp * 0.55, Math.max(0.14, 0.4 + 0.2 * sin(x * 1.7 + z * 1.5) + 0.19 * sin(x * 3.1 - z * 2.7 + 1) + 0.09 * sin(x * 5.3 + z * 4.7)));
-  const rader: P3[][] = [], n = kant.length, DELAR = 3;
+  const rader: P3[][] = [], tjock: number[] = [], n = kant.length, DELAR = 3;
   for (let i = 0; i < (varv ? n : n - 1); i++) for (let d_ = 0; d_ < (varv || i < n - 2 ? DELAR : DELAR + 1); d_++) {
     const a = kant[i], b = kant[(i + 1) % n], v = d_ / DELAR, bl = (p: number, q: number) => p + (q - p) * v, fa = ficka(a, djup), fb = ficka(b, djup), ux = bl(a.ut[0], b.ut[0]), uz = bl(a.ut[1], b.ut[1]), topp = bl(a.topp, b.topp);
     const x = bl(a.x - a.ut[0] * fa, b.x - b.ut[0] * fb), z = bl(a.z - a.ut[1] * fa, b.z - b.ut[1] * fb), l = flik(x, z, topp), q = (in_: number, y: number): P3 => [x - ux * in_, y, z - uz * in_];
+    tjock.push(tunnas(topp));
     rader.push([q(0.12, topp - l + 0.1), q(-0.03, topp - l), q(-0.065, topp - l * 0.55), q(-0.02, topp - 0.09), q(0.1, topp + 0.015)]);
   }
-  ut.nat(rader, ([x, , z]) => algfarg(x, z, 0.34).multiplyScalar(0.93), () => MATTAN, false, varv);
+  ut.nat(rader, ([x, , z]) => algfarg(x, z, 0.34).multiplyScalar(0.93), () => MATTAN, false, varv, (i) => tjock[i]);
 }
 /** Knölar i mattan: låga tuvor, aldrig högre än att tassarna sjunker ner i dem. */
 const tuva = (x: number, z: number) => 0.015 + 0.13 * mjuk((brus(x * 0.8, 9, z * 0.8) - 0.42) * 2.4);
@@ -144,17 +147,19 @@ export function vallform(q: Vall): G {
     }), false);
     return ut.klar();
   }
+  // Ryggarna i ravinen har ett knöligt krön. De är för höga för hundarna, så bara bilden är knölig.
+  const over = (x: number, z: number) => hojd(z) + (q.knolar ?? 0) * 2.3 * (brus(x * 0.5 + 9, 5, z * 0.42) - 0.46) * mjuk(hojd(z) / q.topp);
   for (const s of [-1, 1] as const) {
-    const KOL = 26, djup = [0, 0.05, 0.16, 0.34, 0.6, 0.95, RUNDNING], zrad = [...djup.map((v) => q.fram - v), (q.fram - RUNDNING + q.kron) / 2, q.kron, ...steg(q.kron, q.slut + UTLOPP.langd, 18).slice(1), ...[13, 26, 38, 49, 59, 68, 76, 82].map((a) => q.slut + UTLOPP.langd * (1 - sin((a / 180) * P)))];
+    const KOL = 26, djup = [0, 0.05, 0.16, 0.34, 0.6, 0.95, RUNDNING], zrad = [...djup.map((v) => q.fram - v), (q.fram - RUNDNING + q.kron) / 2, q.kron, ...steg(q.kron, q.slut + q.utlopp.langd, 18).slice(1), ...[13, 26, 38, 49, 59, 68, 76, 82].map((a) => q.slut + q.utlopp.langd * (1 - sin((a / 180) * P)))];
     // Hörnet är tätt mellan raderna och resten av framsidan följer sin våg.
-    const yttre = [...steg(q.hal + RUNDNING, YTTER, KOL), ...UTANFOR], linje: [number, number, number][] = [...yttre.slice(1).reverse().map((x): [number, number, number] => [s * x, framkant(q, s * x), q.topp]), ...zrad.map((z): [number, number, number] => [s * kanjonkant(q, z), z, Math.max(0.06, hojd(z))])];
+    const yttre = [...steg(q.hal + RUNDNING, YTTER, KOL), ...UTANFOR], linje: [number, number, number][] = [...yttre.slice(1).reverse().map((x): [number, number, number] => [s * x, framkant(q, s * x), over(s * x, framkant(q, s * x))]), ...zrad.map((z): [number, number, number] => [s * kanjonkant(q, z), z, Math.max(0.06, over(s * kanjonkant(q, z), z))])];
     // Reven ska ligga till vänster om linjen: för den högra halvan går den åt andra hållet.
     const kant = utat(s < 0 ? linje : [...linje].reverse());
     brant(ut, kant, D), flikar(ut, kant, D);
     // Mattan: rad för rad bakåt. Närmast kanterna följer den fickorna i väggen.
     const punkt = (x: number, z: number, fram: boolean): P3 => {
       const inne = Math.abs(x) - kanjonkant(q, z), mot = kant.reduce((a, k) => (Math.hypot(k.x - x, k.z - z) < Math.hypot(a.x - x, a.z - z) ? k : a)), l = Math.hypot(mot.x - x, mot.z - z), f = (ficka(mot, D) + 0.1) * Math.max(0, 1 - l / 1.5) ** 1.5;
-      return [x - mot.ut[0] * f, hojd(z) + (fram || inne < 0.02 ? 0.015 : tuva(x, z)), z - mot.ut[1] * f];
+      return [x - mot.ut[0] * f, over(x, z) + (fram || inne < 0.02 ? 0.015 : tuva(x, z)), z - mot.ut[1] * f];
     };
     // Framsidans rader går från hörnet och utåt, resten längs kanjonen.
     const X = (z: number) => [...steg(kanjonkant(q, z), YTTER, KOL), ...UTANFOR];

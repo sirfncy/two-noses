@@ -31,20 +31,20 @@ const typer = (v: Varld) => v.handelser.map((h) => h.typ as string);
 const vidare = (v: Varld, sek: number, till: () => boolean) => { const k = [new Kompis(true), new Kompis(true)]; let n = 0; for (; n < sek * 60 && !till(); n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]); return n / 60; };
 
 // ---------- Hela kapitlet ----------
-test('två hundar klarar hela kapitlet på två och en halv till tre minuter', async () => {
+test('två hundar klarar hela kapitlet på tre och en halv minut', async () => {
   const tider: Record<string, number> = {};
   const r = await spela({ varje: (v) => { const m = v.moment()?.id ?? 'slut'; tider[m] ??= Math.round(v.stegNr * INST.steg); } });
   console.log(tider, Math.round(r.tid));
   expect({ klar: r.v.klar, moment: r.moment, lage: r.lage }).toMatchObject({ klar: true, moment: undefined });
-  expect(r.tid).toBeGreaterThan(148);
-  expect(r.tid).toBeLessThan(195);
+  expect(r.tid).toBeGreaterThan(200);
+  expect(r.tid).toBeLessThan(230);
 });
 test('två hundar hittar alla tre guldbenen', async () => {
   const r = await spela({ extra: true });
   expect({ klar: r.v.klar, moment: r.moment, ben: [...r.v.ben].sort() }).toEqual({ klar: true, moment: undefined, ben: [0, 1, 2] });
 });
 test('en hund ensam klarar ingen av scenerna', async () => {
-  for (const [n, moment] of ['proppen', 'baten', 'maneten', 'ballongen'].entries()) for (const bara of [0, 1] as const) {
+  for (const [n, moment] of ['proppen', 'baten', 'maneten', 'ubaten'].entries()) for (const bara of [0, 1] as const) {
     const r = await spela({ bara, sparat: skal(n), sekunder: 45 });
     expect({ n, bara, moment: r.moment, skal: r.v.skal }).toEqual({ n, bara, moment, skal: n });
   }
@@ -655,7 +655,7 @@ test('allt som händer i havet hörs', async () => {
 
 test('inspelningarna i havet finns, och de hämtas när kapitlet byggs', async () => {
   const { KAPITLETS } = await import('../src/spelskarm/inspelat'), filer = new Set(Object.keys(import.meta.glob('../src/ljud/effekter/*.m4a', { query: '?url' })).map((f) => f.replace(/^.*\/|(-\d+)?\.m4a$/g, '')));
-  const koden = Object.values(import.meta.glob(['../src/spelskarm/havsljud.ts', '../src/spelskarm/dyket.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>).join('\n');
+  const koden = Object.values(import.meta.glob(['../src/spelskarm/havsljud.ts', '../src/spelskarm/hajljud.ts', '../src/spelskarm/dyket.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>).join('\n');
   const namn = [...new Set([...koden.matchAll(/(?:\[|dovt\(|spela\(|runt\()'([a-z-]+)', (?:[\d.({]|styrka|slump)/g)].map((m) => m[1]))], andras = new Set(Object.entries(KAPITLETS).filter(([m]) => m !== 'hav').flatMap(([, n]) => n));
   expect(namn.length).toBeGreaterThan(30);
   expect(namn.filter((n) => !filer.has(n))).toEqual([]);

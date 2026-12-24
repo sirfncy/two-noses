@@ -3,9 +3,14 @@ import { HUNDAR } from '../karaktarer';
 import { INST } from '../installningar';
 import { skalX } from '../regler/bana';
 import { havet } from '../regler/havet';
+import { Bubbelrida } from './bubbelrida';
 import { Bubblor } from './bubblor';
-import { havsbotten } from './havsbotten';
+import { avgrund, havsbotten } from './havsbotten';
 import { gangspelet } from './gangspel';
+import { hajmusik, Hjartslag } from './hajljud';
+import { Ravinen } from './hajravin';
+import { Hajvy } from './hajvy';
+import { Djupljus, Hajkamera, ravinkamera } from './havskamera';
 import { BRYGGA } from './gryning';
 import { fiskstim, ljusivattnet, skalbubblor, type Stim } from './havsliv';
 import { glaslyft, Havsbrus, havsljud } from './havsljud';
@@ -39,7 +44,7 @@ import { paraplyet, Ytan } from './ytan';
 
 /** En scen som spelas i kapitlets egen värld. Den får sista ordet om bilden. */
 export interface Havsscen { rita(bild: Bilden, hav: Hav, dt: number): void }
-export interface Hav { ringar: Simring[]; brus: Havsbrus; bubblor: Bubblor; moln: Sandmoln; slang: Slangvy | null; parlor: Parlband; fard: Fard | null; ytan: Ytan | null; djupet: { visible: boolean } | null; oga: THREE.Vector3; havet: { visa(v: boolean): void }; scen: Havsscen | null }
+export interface Hav { ringar: Simring[]; brus: Havsbrus; bubblor: Bubblor; moln: Sandmoln; slang: Slangvy | null; parlor: Parlband; fard: Fard | null; ytan: Ytan | null; djupet: { visible: boolean } | null; oga: THREE.Vector3; havet: { visa(v: boolean): void }; scen: Havsscen | null; hajen: { vy: Hajvy; ravin: Ravinen; kam: Hajkamera; ljus: Djupljus; hjarta: Hjartslag } | null }
 const alla = new WeakMap<Varldsvy, Hav>();
 /** Allt som rör sig i kapitlets bild, för scenen som leder dit. */
 export const havsbild = (vy: Varldsvy) => alla.get(vy);
@@ -60,6 +65,8 @@ export const STIM: readonly Stim[] = [
 export const havsvy: Kapitelvy = {
   egenLuft: true,
   bygg(vy, b) {
+    // Den som slutade mitt i ravinen ska inte ha kvar mörkret.
+    vattnet.djupt.value = 0;
     const bubblor = new Bubblor();
     bubblor.tak = YTAN - 0.1;
     vy.rot.add(bubblor.g, havsbotten(b, b.zMax + 20, b.zMin - 50));
@@ -68,8 +75,10 @@ export const havsvy: Kapitelvy = {
     for (const g of [...VALLAR.map(vallform), ...([-1, 1] as const).map((s) => sidform(SIDOR, s, halv))]) for (const d of skivor(g)) pensel.stort(d.z, d.g);
     b.block.forEach((q, n) => 'slag' in q && revblock(q as Rev, 'n' in q ? (q.n as number) : n, pensel));
     if (hav.plan.strom) pensel.stort(hav.plan.strom.ring.z, nosform(hav.plan.strom.hal + 0.1, 1.45, hav.plan.strom.ring.z, 1.5));
-    vaxtlighet(pensel, b.zMax + 8, VRAK.z + 13, halv, (x, z) => {
+    vaxtlighet(pensel, b.zMax + 8, VRAK.z + 3, halv, (x, z) => {
       const sida = x < 0 ? -1 : 1, mur = botten(x, z);
+      // Framför vraket slutar klipporna, och botten är platt ända fram till avgrunden.
+      if (z < SIDOR.till) return Math.abs(x) > halv - 1 || avgrund(x, z) > 0.01 || b.skalar.some((s) => Math.hypot(skalX(s) - x, s.z - z) < 2.6) ? null : 0;
       if (Math.abs(x) > halv) return Math.max(sidyta(SIDOR, x, z, halv), mur);
       // Inte i en vägg eller en sten, och inte tätt intill dem.
       return Math.abs(x) > sidkant(SIDOR, sida, z) - 0.4 || [[0.5, 0], [-0.5, 0], [0, 0.6], [0, -0.6]].some(([dx, dz]) => Math.abs(botten(x + dx, z + dz) - mur) > 0.6) || b.block.some((q) => 'slag' in q && Math.hypot(q.x - x, q.z - z) < q.b / 2 + 0.35) ? null : mur;
@@ -89,7 +98,10 @@ export const havsvy: Kapitelvy = {
     strommen(vy, hav, bubblor);
     gangspelet(vy, hav, bubblor, moln);
     hyssen(vy, hav, bubblor, moln, () => alla.get(vy)?.slang ?? null);
-    const oga = fiskstim(vy, STIM);
+    // Hajen, ravinen där den bor och bubblorna som täcker bilden när den rapar.
+    const rida = new Bubbelrida(), haj = hav.hajen && { vy: new Hajvy(vy, hav.hajen, bubblor, moln, rida), ravin: new Ravinen(vy, hav.hajen, bubblor, moln), kam: new Hajkamera(rida), ljus: new Djupljus(vy), hjarta: new Hjartslag() };
+    if (haj) vy.rot.add(rida.m);
+    const oga = fiskstim(vy, STIM, haj?.vy.skramd);
     const ljus = ljusivattnet(vy, YTAN - 1);
     roddbaten(vy, hav, bubblor, moln);
     ballongfisken(vy, hav, bubblor);
@@ -109,7 +121,7 @@ export const havsvy: Kapitelvy = {
     bat.position.set(-6.8, YTAN, BANK.z0 + 3.4);
     bat.rotation.order = 'YXZ';
     bat.rotation.y = 0.38;
-    alla.set(vy, { ringar: [], brus: new Havsbrus(), bubblor, moln, slang: null, parlor, fard, ytan: hav.ubat ? new Ytan(vy, hav, bat) : null, djupet: hav.ubat ? djupet(vy) : null, oga, havet: ljus, scen: null });
+    alla.set(vy, { ringar: [], brus: new Havsbrus(), bubblor, moln, slang: null, parlor, fard, ytan: hav.ubat ? new Ytan(vy, hav, bat) : null, djupet: hav.ubat ? djupet(vy) : null, oga, havet: ljus, scen: null, hajen: haj ?? null });
   },
   block: () => true,
   // Sand sprätter som sand, och paraplyet är orange.
@@ -118,6 +130,8 @@ export const havsvy: Kapitelvy = {
   sak: () => { const form = paraplyet(); form.scale.setScalar(1.45); return { form, vrid: -0.62 }; },
   kamera(v) {
     const [a, b] = v.hundar, hav = havet(v), bat = hav?.revet.bat, z = (a.z + b.z) / 2;
+    const ravinen = hav?.hajen && ravinkamera(v, hav.hajen);
+    if (ravinen) return ravinen;
     // På sandbanken är allt som på land.
     const fas = hav?.ubat?.fas;
     // Uppe i viken ligger kameran lågt, så att fabriken på andra sidan syns ovanför hundarna.
@@ -129,6 +143,7 @@ export const havsvy: Kapitelvy = {
     return { titt: 1.1 + 1.3 * vid, y: bas - 0.9 - 1.5 * vid };
   },
   // Under vattnet hörs musiken dovt. När ubåten bryter ytan slår den ut i full styrka.
+  musik: (v) => { const haj = havet(v)?.hajen; return haj ? hajmusik(v, haj) : 1; },
   musikton: () => (vattnet.under.value > 0.5 ? 1500 : 0),
   handelse(vy, h, liten) {
     const q = vy.varld && alla.get(vy.varld);
@@ -137,6 +152,8 @@ export const havsvy: Kapitelvy = {
     havsljud(h, liten, !q.ytan?.ovan, (h.x - (a.x + b.x) / 2) / 12);
     if (h.typ === 'hav:simtag' && h.hund !== undefined) q.slang?.puffa(h.hund, 3, 0.085);
     if (h.typ === 'skall' && h.hund !== undefined) q.slang?.puffa(h.hund, 6, 0.12);
+    q.hajen?.vy.handelse(h);
+    if (h.typ === 'hav:hugg' || h.typ === 'hav:klams' || h.typ === 'hav:hugger') vy.stot(h.typ === 'hav:hugg' ? 1.6 : 0.8);
     q.fard?.handelse(h.typ, h.hund, h.x, h.y);
   },
   // Bara den som går på botten hörs, och lite svagare än på land. På bryggan i scenen är det trä, och före den skogens mark.
@@ -150,7 +167,7 @@ export const havsvy: Kapitelvy = {
     const q = alla.get(vy), hav = havet(vy.v);
     if (!q || !hav) return;
     // Hundarna först: ubåten flyttar dem till sina platser.
-    hundar.forEach((h, i) => (q.ringar[i] ??= new Simring(h, HUNDAR[i])).rita(simstil(h, HUNDAR[i], vy.v.hundar[i], hav.simning.sim[i], t, dt)));
+    hundar.forEach((h, i) => (q.ringar[i] ??= new Simring(h, HUNDAR[i])).rita(simstil(h, HUNDAR[i], vy.v.hundar[i], hav.simning.sim[i], t, dt) * +(hav.hajen?.fas !== 'slukar')));
     if (!q.slang) {
       vy.rot.add((q.slang = new Slangvy(hundar, HUNDAR, q.bubblor)).g);
       q.slang.vidLyft = (_, upp) => glaslyft(upp);
@@ -159,6 +176,8 @@ export const havsvy: Kapitelvy = {
       vy.fjarran.children.at(-1)!.visible = false;
     }
     q.fard?.rita(kam, hundar, q.slang, t, dt);
+    // Hajen före slangen: den som är i magen har slangen ut genom gapet.
+    if (q.hajen) q.hajen.vy.rita(t, dt, hundar), q.hajen.vy.rider(), q.hajen.ravin.rita(t, dt);
     sol.shadow.intensity = 1 - 0.62 * (q.fard?.snitt ?? 0);
     q.slang.rita(hav.simning, t, dt);
     q.parlor.rita(q.slang, q.fard, t, dt);
@@ -167,7 +186,9 @@ export const havsvy: Kapitelvy = {
     const uppe = !!q.ytan?.ovan;
     if (q.fard) q.fard.ovan = uppe;
     q.brus.rita(hav, uppe, dt);
+    if (hav.hajen) q.hajen?.hjarta.rita(vy.v, hav.hajen, dt);
     q.havet.visa(!uppe);
+    if (q.hajen && hav.hajen) q.hajen.kam.rita(vy, kam, hav.hajen, q.hajen.vy.plats, t, dt), q.hajen.ljus.rita(bild, hav.hajen, (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, uppe, dt);
     q.oga.copy(kam.position);
     if (q.djupet) q.djupet.visible = !uppe && kam.position.z < VRAK.z + 34;
     vy.fjarran.visible = q.bubblor.g.visible = !uppe;
