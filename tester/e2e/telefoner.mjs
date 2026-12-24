@@ -1,13 +1,13 @@
 // Riktig Chrome, riktiga tjänster: en spelskärm och telefoner som ansluter på samma sätt som i vardagsrummet.
 // Oberoende delar. npm run test:e2e kör dem, se kor.mjs. En del för sig: node tester/e2e/telefoner.mjs styrning [adress]
-// Miljövariabeln PORTAR flyttar alla portar, så att flera arbetskopior kan testas samtidigt.
+// Miljövariabeln PORTAR flyttar alla portar, så att flera arbetskopior kan testas samtidigt. TALAMOD=5 gör alla väntetider fem gånger längre, för en dator som går på sparlåga.
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { mkdirSync } from 'node:fs';
 
 const bilder = new URL('./bilder/', import.meta.url).pathname;
 mkdirSync(bilder, { recursive: true });
-const DEL = process.argv[2];
+const DEL = process.argv[2], TALAMOD = +(process.env.TALAMOD ?? 1);
 let bas = process.argv[3], server;
 if (!bas) {
   server = await preview({ preview: { port: +(process.env.PORTAR ?? 4190) + 1 + ['styrning', 'avbrott', 'reserv', 'matning', 'tidig', 'dator', 'oppning', 'varld1', 'varld2', 'varld3', 'varld4', 'varld5', 'varld6', 'varld7', 'varld8'].indexOf(DEL), strictPort: true, host: '127.0.0.1' } });
@@ -22,7 +22,7 @@ const kolla = (namn, ok, extra = '') => {
 const vanta = (ms) => new Promise((r) => setTimeout(r, ms));
 async function tills(f, ms = 20000) {
   const t = Date.now();
-  while (Date.now() - t < ms) {
+  while (Date.now() - t < ms * TALAMOD) {
     if (await f()) return Date.now() - t;
     await vanta(50);
   }
@@ -41,10 +41,11 @@ async function tryckStart(s, knapp = '#nytt', koppla, kapitel = 0, sjalv = false
   await s.waitForSelector('#vidare:visible');
   await koppla?.();
   if (!sjalv) await s.click('#vidare');
-  await s.waitForFunction(() => !document.querySelector('#start'), undefined, { timeout: 8000 });
+  await s.waitForFunction(() => !document.querySelector('#start'), undefined, { timeout: 8000 * TALAMOD });
 }
 async function skarm(forbered, sok = '?bana=yta', koppla, kapitel) {
   const c = await chrome.newContext({ viewport: { width: 1920, height: 1080 } });
+  c.setDefaultTimeout(30000 * TALAMOD);
   const s = await c.newPage();
   lyssna(s, 'skärm');
   await forbered?.(s);
@@ -124,11 +125,12 @@ async function spelaKapitel(s, nr, hogst = 200) {
 /** Ingen knapp hoppar över en scen (beslutat 23 december 2026). Testet själv går vidare med spelets egen krok. */
 const hoppaOver = (s) => s.evaluate(() => window.tvaNosar.hoppaOver());
 async function ingenKnappHoppar(s, vad) {
-  const tid = () => s.evaluate(() => (window.tvaNosar.resa ?? window.tvaNosar.oppning)?.t ?? null), t0 = await tid();
+  // Scenen får gå så långt som klockan har gått, men inte mer.
+  const tid = () => s.evaluate(() => [(window.tvaNosar.resa ?? window.tvaNosar.oppning)?.t ?? null, performance.now() / 1000]), [t0, k0] = await tid();
   for (const k of ['Space', 'Enter', 'KeyE', 'ArrowUp', 'Backspace']) await s.keyboard.press(k);
   await vanta(600);
-  const t1 = await tid();
-  kolla(`ingen knapp hoppar över ${vad}`, t0 !== null && t1 !== null && t1 > t0 && t1 < t0 + 3, `${t0?.toFixed(1)} s och sedan ${t1?.toFixed(1)} s`);
+  const [t1, k1] = await tid();
+  kolla(`ingen knapp hoppar över ${vad}`, t0 !== null && t1 !== null && t1 > t0 && t1 < t0 + (k1 - k0) + 1, `${t0?.toFixed(1)} s och sedan ${t1?.toFixed(1)} s`);
 }
 /** Kapitlet från kortet till slutskärmen, med en spelare och datorn. Bilderna börjar på 40 i kapitel 2, 50 i kapitel 3 och så vidare. */
 async function helaKapitlet(nr) {
