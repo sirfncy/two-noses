@@ -77,6 +77,7 @@ await server.listen();
 const chrome = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--ignore-gpu-blocklist', '--enable-gpu'] });
 const tagna = await Promise.all((valda.length ? valda : Object.keys(BILDER)).map(async (bana) => {
   const b = BILDER[bana], s = await (await chrome.newContext({ viewport: { width: 880, height: 400 }, deviceScaleFactor: 2 })).newPage();
+  s.setDefaultTimeout(30000 * TALAMOD);
   await s.addInitScript(([bana, { skal, losta }]) => localStorage.setItem('tva-nosar-spar', JSON.stringify({ v: 2, bana, skal, losta, godis: Array.from({ length: 100 }, (_, i) => i), ben: [], klar: false })), [bana, b]);
   await s.goto(`http://127.0.0.1:${PORT}/`);
   await s.waitForSelector('#fortsatt:visible', { timeout: 30000 * TALAMOD });
