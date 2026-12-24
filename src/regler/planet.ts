@@ -341,6 +341,8 @@ export class Planet {
     // Vill spelaren se baksidan? Då ställer sig datorn på sin egen knapp.
     if (this.kanVanda && (this.paKnapp(van) || (tarExtra && n === 0))) return ga(this.d.knappar[i]);
     const mal = this.tappvinkel(n, i);
+    // Står vännen redan på sin ände är tappen för hög att komma upp på. Då väntar Kåda intill den tills den sjunker.
+    if (n === 0 && !echo && !this.star(i, 0) && this.tapp[0][1] > P.hopp - 0.08) return this.langs(q.v, mal) < 0.8 ? s : ga(mal + Math.sign(vrid(mal, q.v)) * 0.22);
     if (n === 0) return echo ? (this.star(van, 0) ? ga(mal) : ga(mal + 0.42)) : ga(mal);
     if (n === 2) return ga(mal);
     if (!echo) return this.langs(q.v, mal + 0.32) < 0.35 ? { ...s, hallerFormaga: true } : ga(mal + 0.32);

@@ -159,10 +159,10 @@ export class Hoppbanan {
   losta() {
     return this.klar ? [this.d.id] : [];
   }
-  /** När banan är klar står vagnen på andra sidan. Är Kåda ändå kvar på den nära hämtas han hit över. */
+  /** När banan är klar står vagnen på andra sidan. Är båda ändå kvar på den nära hämtas Kåda hit över. Är Echo längre fram hämtas han till honom i stället. */
   utanfor(i: H, { z }: { z: number }): P3 | null {
     const [nara, bort] = this.d.kant;
-    return this.klar && i === this.r.kada && z > nara - 0.5 && z < nara + 14 ? [2.2, 0, bort - 3.5] : null;
+    return this.klar && i === this.r.kada && z > nara - 0.5 && z < nara + 14 && this.r.v.hundar[this.r.echo].z > bort - 0.5 ? [2.2, 0, bort - 3.5] : null;
   }
   runt(): [number, number, number][] {
     return [...this.pinnar(), ...(this.vidLand() ? [[this.vagn.x, this.vagn.z, I.vagn.r] as [number, number, number]] : [])];
