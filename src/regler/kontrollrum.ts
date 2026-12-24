@@ -148,6 +148,8 @@ export class Klon implements Tillagg {
     const [x, y, z] = this.plats;
     this.klo = { x: x - 6, z: z - 5, y: y + F.klo.tak, vx: 0, vz: 0, lage: 'fri' as 'fri' | 'ner' | 'upp', har: false, /** Hur mycket det som hänger i klon svänger. */ gx: 0, gz: 0, sx: 0, sz: 0, /** 0 är öppen och 1 är stängd. */ grip: 0 };
     this.form = rum.bygg.rund(x, y + 3, z, d.r, 3, true);
+    // Där skenan når golvet går den att kliva över.
+    for (const [z0, z1, topp] of [[-117, -117.9, 0.5], [-117.9, -118.8, 0.4], [-118.8, -121.9, 0.24]]) rum.bygg.block({ x: d.stopp[2][0], topp, z: (z0 + z1) / 2, b: 1.9, h: topp, d: z0 - z1, typ: 'hylla' });
   }
   get plats(): P3 {
     const { nr, f } = this.kula, a = this.d.stopp[nr], b = this.d.stopp[Math.min(2, nr + 1)], q = mjuk(f, 0, 1);

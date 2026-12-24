@@ -33,6 +33,16 @@ export interface Pryl { sort: 'lykta' | 'burk' | 'sack' | 'gele' | 'kexstapel' |
  */
 export interface Passage { fran: number; till: number; x: number; b: number; efter?: string; vem?: 'liten' | 'stor'; upp?: 'skopor' | 'spritsen'; bara?: 'fram' }
 
+/** En snödriva på kajen. Hundarna springer upp på den. */
+export interface Driva { x: number; z: number; r: number; h: number }
+/** Hur en driva är formad, från kanten och in: radien och höjden, som andelar. Bilden och kroppen läser samma. */
+export const DRIVPROFIL = [[1, 0], [0.96, 0.2], [0.7, 0.72], [0.34, 0.97], [0, 1]] as const;
+/** Så långt ut från mitten når drivan på höjden y. */
+export function drivbredd({ r, h }: Driva, y: number) {
+  const i = Math.max(1, DRIVPROFIL.findIndex(([, b]) => b * h >= y)), [r0, y0] = DRIVPROFIL[i - 1], [r1, y1] = DRIVPROFIL[i];
+  return r * (r0 + ((r1 - r0) * (y / h - y0)) / (y1 - y0));
+}
+
 /** Det som fabrikens delar delar på. */
 export interface Rum {
   readonly v: Varld;
@@ -71,6 +81,7 @@ export interface Fabriksdata {
   port: Portdata;
   /** Det som står på golvet och har en kropp. */
   prylar: Pryl[];
+  drivor: Driva[];
   passager: Passage[];
   /** Mellan de här går de var sin väg: den lilla till höger, uppe på öarna, och den stora till vänster. */
   delat: { fran: number; till: number };
@@ -119,6 +130,8 @@ export class Fabriken implements Tillagg {
     this.reglage = data.reglage.map((r) => ({ r, pa: false, kvar: 0 }));
     for (const { r } of this.reglage) bygg.rund(r.x, r.y + 1, r.z, 0.34, 1, true);
     for (const q of data.prylar) bygg.rund(q.x, q.y + q.h, q.z, q.sort === 'lykta' ? 0.32 : q.r, q.h, true);
+    // Drivorna är låga trappsteg, så att hundarna springer upp på dem utan att hoppa.
+    for (const q of data.drivor) for (let y = 0.08; y < q.h; y += 0.08) bygg.rund(q.x, y, q.z, drivbredd(q, y), 0.3, true);
     const rum: Rum = {
       v, bygg,
       drivs: (id) => this.reglage.some((q) => q.r.till === id && q.pa),

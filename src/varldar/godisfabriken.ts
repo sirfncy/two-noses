@@ -33,21 +33,23 @@ const racke = (z: number, glugg: number): Block[] => [-1, 1].map((sida) => ({ x:
 
 /** Lyktor längs kanterna och prylar i hörnen. De gömda godisbitarna ligger bakom prylarna. */
 const pryl = (sort: Pryl['sort'], x: number, y: number, z: number, r: number, h: number, nr = 0, vrid = 0): Pryl => ({ sort, x, y, z, r, h, nr, vrid });
+/** Ett geléberg med en liten klump bredvid. */
+const gelen = (x: number, z: number, nr: number): Pryl[] => [pryl('gele', x, 0, z, 1.1, 1.3, nr), pryl('gele', x + 1.16, 0, z + 0.38, 0.55, 0.58, nr + 2)];
 const lyktor = (y: number, ...z: number[]) => z.flatMap((q) => [-1, 1].map((s) => pryl('lykta', s * 13.1, y, q, 0.32, 3.7)));
 const prylar: Pryl[] = [
   ...lyktor(0, 1, -12.6, -35, -67.4, -118.4, -181, -199, -215, -241, -251, -285.4, -307.4, -324.4, -363, -374, -557, PORT - 3.6, PORT - 13.4), ...lyktor(V, -79.4, -94.6, -158.4),
   // Banden
-  pryl('burk', -10.6, 0, -2.6, 1.2, 2.3, 0), pryl('klubbor', 11.2, 0, -7.6, 0.9, 2.6, 1), pryl('sack', -8.9, 0, -9.4, 1, 1.9, 2, 0.3), pryl('gele', 9.4, 0, -1.2, 1.1, 1.3, 3), pryl('karameller', -11.2, 0, -31.2, 1.1, 1.5, 1), pryl('tunna', -8.2, 0, -28.2, 0.85, 1.7, 0),
-  pryl('kexstapel', -10.4, 0, -69.4, 1.1, 1.8, 2), pryl('klubbor', 11.6, 0, -69.2, 0.9, 2.6, 0), pryl('gele', -10.8, 0, -75.2, 1.1, 1.3, 1),
+  pryl('burk', -10.6, 0, -2.6, 1.2, 2.3, 0), pryl('klubbor', 11.2, 0, -7.6, 0.9, 2.6, 1), pryl('sack', -8.9, 0, -9.4, 1, 1.9, 2, 0.3), ...gelen(9.4, -1.2, 3), pryl('karameller', -11.2, 0, -31.2, 1.1, 1.5, 1), pryl('tunna', -8.2, 0, -28.2, 0.85, 1.7, 0),
+  pryl('kexstapel', -10.4, 0, -69.4, 1.1, 1.8, 2), pryl('klubbor', 11.6, 0, -69.2, 0.9, 2.6, 0), ...gelen(-10.8, -75.2, 1),
   // Kontrollrummen
   pryl('sack', -11, V, -85.4, 1, 1.9, 1, 0.4), pryl('burk', -7.6, V, -81, 1.1, 2.1, 2), pryl('tunna', 11.6, V, -86, 0.85, 1.7, 1), pryl('klubbor', -11.2, 0, -123.2, 0.9, 2.6, 2), pryl('kexstapel', -11.6, 0, -130.4, 1.1, 1.5, 4),
-  pryl('gele', 11, 0, -131, 1.1, 1.3, 2), pryl('karameller', 11.4, 0, -150.2, 1.1, 1.5, 3), pryl('burk', 10.8, V, -162.4, 1.1, 2.1, 4), pryl('sack', -11.4, V, -165.4, 1, 1.9, 0, 0.3),
+  ...gelen(11, -131, 2), pryl('karameller', 11.4, 0, -150.2, 1.1, 1.5, 3), pryl('burk', 10.8, V, -162.4, 1.1, 2.1, 4), pryl('sack', -11.4, V, -165.4, 1, 1.9, 0, 0.3),
   // Degrummet
   pryl('sack', -10.8, 0, -196.8, 1.1, 2, 3, 0.5), pryl('tunna', 11.6, 0, -198.2, 0.85, 1.7, 0), pryl('burk', 11.4, 0, -216, 1.1, 2.1, 0), pryl('kexstapel', 11, 0, -243, 1.1, 2.1, 1), pryl('sack', -9.6, 0, -247.4, 1.1, 2, 0, 0.3), pryl('tunna', 11.2, 0, -249.8, 0.85, 1.7, 0), pryl('klubbor', 9.2, 0, -246.6, 0.9, 2.6, 3),
-  pryl('gele', -10.8, 0, -288.8, 1.1, 1.3, 4), pryl('burk', 9.4, 0, -287.6, 1.1, 2.1, 1), pryl('sack', 8.6, 0, -310.6, 1.1, 2, 2, -0.4), pryl('tunna', -9.6, 0, -308.6, 0.85, 1.7, 0),
+  ...gelen(-10.8, -288.8, 4), pryl('burk', 9.4, 0, -287.6, 1.1, 2.1, 1), pryl('sack', 8.6, 0, -310.6, 1.1, 2, 2, -0.4), pryl('tunna', -9.6, 0, -308.6, 0.85, 1.7, 0),
   // Degmaskinen och kajen
   pryl('sack', 11.6, 0, -325.6, 1, 1.9, 1, -0.4), pryl('tunna', -11.8, 0, -326, 0.85, 1.7, 0), pryl('burk', 10.8, 0, -358.2, 1.1, 2.1, 3), pryl('karameller', -10.8, 0, -360, 1.1, 1.5, 2),
-  pryl('sack', -10.4, 0, -377.6, 1, 1.9, 0, 0.4), pryl('karameller', 11, 0, -370.6, 1.1, 1.5, 0), pryl('tunna', 9.6, 0, PORT + 6.6, 0.85, 1.7, 1), pryl('gele', -10.6, 0, PORT + 7.4, 1.1, 1.3, 2),
+  pryl('sack', -10.4, 0, -377.6, 1, 1.9, 0, 0.4), pryl('karameller', 11, 0, -370.6, 1.1, 1.5, 0), pryl('tunna', 9.6, 0, PORT + 6.6, 0.85, 1.7, 1), ...gelen(-10.6, PORT + 7.4, 2),
   // Ute på kajen står allt till vänster. Golvet till höger om porten är fritt.
   pryl('lada', -9.6, 0, PORT - 6.6, 1.2, 2.2, 0, 0.3), pryl('tunna', -11.6, 0, PORT - 12.6, 0.85, 1.7, 1), pryl('sack', -9, 0, PORT - 10.2, 1, 1.9, 1, 0.3), pryl('lada', -8.2, 0, PORT - 13.4, 1.2, 1.1, 1, 0.4),
 ];
@@ -68,6 +70,8 @@ const RANNOR = rannorna(kanan);
 const BOM = [-58.6, -53.2];
 export const data: Fabriksdata = {
   prylar,
+  // Snön på kajen. Den sista ligger runt stolpen där kassen hänger.
+  drivor: ([[-12.2, -2.4, 2.6, 0.7], [12.4, -2.2, 2.4, 0.62], [-5.4, -1.9, 1.7, 0.26], [6, -1.8, 1.9, 0.28], [-13.2, -8.8, 2.2, 0.6], [13.3, -7.8, 2, 0.55], [12.2, -14, 2, 0.5], [-8.4, -14.2, 1.9, 0.3], [2.8, KASSE.z - 1.6 - PORT, 1.1, 0.36]] as const).map(([x, z, r, h]) => ({ x, z: PORT + z, r, h })),
   passager: [
     { fran: -14, till: -25, x: 0, b: 4.4, efter: 'band1' }, { fran: -36, till: -46, x: 6, b: 3.4, efter: 'upp1', vem: 'liten' }, { fran: -36, till: -45, x: -6, b: 4, efter: 'ner1', vem: 'stor' },
     // Från det ena bandet till det andra, mitt emellan bommarna.
@@ -321,7 +325,7 @@ const moment: Moment[] = [
   },
   arm(0, 'armen som slår', (v) => ({ x: data.maskin.armar[0].x - 0.6, z: data.maskin.armar[0].z + 2.4, nara: 0.6, gor: F(v).maskin.armar[0].lage === 'vajar' ? 'skall' : undefined })),
   arm(1, 'armen som lindar sig', runtStolpen(1)),
-  arm(2, 'armen som är blyg', (v) => ({ x: data.maskin.armar[2].x + 1.4, z: data.maskin.armar[2].z - 1.6, nara: 0.6, gor: F(v).maskin.armar[2].lage === 'vajar' ? 'skall' : undefined }), () => ({ x: data.maskin.armar[2].x + 0.4, z: data.maskin.armar[2].z + 1.9, nara: 0.5, gor: 'hall' })),
+  arm(2, 'armen som är blyg', (v) => ({ x: data.maskin.armar[2].x + 2.6, z: data.maskin.armar[2].z - 0.2, nara: 0.6, gor: F(v).maskin.armar[2].lage === 'vajar' ? 'skall' : undefined }), () => ({ x: data.maskin.armar[2].x + 0.4, z: data.maskin.armar[2].z + 1.9, nara: 0.5, gor: 'hall' })),
   arm(3, 'armen som lyfter', (v) => ({ x: data.maskin.armar[3].x - 2.6, z: data.maskin.armar[3].z + 1.6, nara: 0.6, gor: F(v).maskin.armar[3].lage === 'lyfter' ? 'skall' : undefined }), (v, i) => ({ ...(F(v).maskin.armar[3].lage === 'lyfter' ? har(v, i) : { x: data.maskin.armar[3].x - 1.7, z: data.maskin.armar[3].z + 0.6 }), nara: 0.5, gor: 'hall' })),
   { id: 'rapen', scen: 3, z: M.z + 8, klar: (v) => F(v).maskin.lugn, skall: (v) => ({ x: -1.2, z: M.z + 9.4, nara: 0.6, gor: F(v).maskin.huv > 0.6 ? 'skall' : undefined }), klibb: (v) => ({ x: 1.9, z: M.z + 7.8, nara: 0.5, gor: F(v).maskin.redo ? 'hall' : undefined }) },
   // Godiset regnar. Datorns hund springer runt och fångar det, på sin egen sida.
