@@ -52,7 +52,7 @@ function kugghjul(R: number, n: number, tjock: number, fas: number, ekrar: numbe
   return farga(g, (x, y) => farg(Math.hypot(x, y), Math.atan2(y, x)));
 }
 /** En stock mellan två punkter, med runda ändar. */
-function stock(a: P3, b: P3, r: number, farg = TRA): G {
+export function stock(a: P3, b: P3, r: number, farg = TRA): G {
   const A = new V3(...a), B = new V3(...b), l = A.distanceTo(B), q = new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), B.clone().sub(A).normalize());
   return farga(piller(r, l, farg), (x, y, z) => (Math.sin(Math.atan2(x, z) * 5 + y * 3 + l * 9) > 0.72 ? MORK : Math.abs(y) > l / 2 ? LJUS : farg)).applyMatrix4(new THREE.Matrix4().compose(A.add(B).multiplyScalar(0.5), q, new V3(1, 1, 1)));
 }

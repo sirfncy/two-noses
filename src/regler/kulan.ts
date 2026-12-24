@@ -81,7 +81,7 @@ export class Kulan {
 
   constructor(private v: Varld, private bygg: Byggare, readonly d: Kulbana, private skutt: Skuttare) {
     const { is, z, y, kropp, driva } = d;
-    this.lost = bygg.lost(d.id) || v.bana.skalar[v.skal].z < d.bort;
+    this.lost = bygg.lost(d.id);
     this.hem = this.lost ? 99 : 0;
     this.hemfran = rullar(d, this.tid);
     // Vallarna, där de är för branta för tassarna.

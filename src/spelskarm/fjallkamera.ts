@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Fjallet } from '../regler/fjallet';
+import { GONDOLMATT } from '../regler/gondolen';
 import { banhojd } from '../regler/slade';
 import type { P3 } from './mjuk';
 import { storm } from './blastvy';
@@ -15,9 +16,9 @@ const MOLNEN = 11.4;
 const FLYKT = 0.86, STOR = 0.21;
 
 /** Vilket läge kameran har, dess plats, vad den tittar på och hur snabbt den följer med. */
-interface Vinkel { namn: 'gubben' | 'kanten' | 'aker' | 'hoppar' | 'toppen' | 'vaggen' | 'vinschen' | 'himlen' | 'gropen' | 'djupet'; lage: P3; mal: P3; f: number; vikt: number; fov?: number }
+interface Vinkel { namn: 'gubben' | 'kanten' | 'aker' | 'hoppar' | 'toppen' | 'vaggen' | 'vinschen' | 'himlen' | 'gropen' | 'djupet' | 'bjornen' | 'gondolen' | 'krasch'; lage: P3; mal: P3; f: number; vikt: number; fov?: number }
 /** Så många sekunder tar det att gå över till ett läge. `spelet` är den vanliga kameran. */
-const BYTE = { spelet: 1.9, gubben: 1.1, vaggen: 1.9, vinschen: 1.5, kanten: 1.3, aker: 1, hoppar: 1.25, toppen: 1.4, himlen: 1.3, gropen: 1.2, djupet: 1.3 };
+const BYTE = { spelet: 1.9, gubben: 1.1, vaggen: 1.9, vinschen: 1.5, kanten: 1.3, aker: 1, hoppar: 1.25, toppen: 1.4, himlen: 1.3, gropen: 1.2, djupet: 1.3, bjornen: 1.7, gondolen: 1.5, krasch: 1.1 };
 type Namn = keyof typeof BYTE;
 /** Så långt framför kameran ligger punkten den tittar på när två lägen blandas. */
 const BLICK = 20;
@@ -113,6 +114,21 @@ export class Fjallkamera {
     if (vidVaggen) {
       const bort = (19.5 + Math.max(0, isar - 9) * 0.6) * smal;
       return { namn: 'vaggen', lage: [x * 0.6, 13, -72 + bort], mal: [x * 0.72, 7.1, -73.4], f: 2.2, vikt: 1 };
+    }
+    // Gondolen ses snett bakifrån, så att man ser båda hundarna, isen på vajern och hur djupt det är under dem.
+    const { gondolen, bjornen } = v.egna as Fjallet, { lage: G, pose, forr } = gondolen;
+    if (G === 'rullar' || G === 'drar' || G === 'faller') {
+      const [gx, gy, gz] = gondolen.punkt(gondolen.gatt), y = gy - GONDOLMATT.lina;
+      return { namn: 'gondolen', lage: [gx + 5.4, y + 3.7, gz + 9.8 * smal], mal: [gx + 0.15, y + 2.35, gz - 2.4], f: 3.2, vikt: 1 };
+    }
+    if (G === 'aker' || G === 'tippar') {
+      const [gx, gy, gz] = pose.p.map((q, k) => mot(forr.p[k], q, vy.andel));
+      return { namn: 'krasch', lage: [gx * 0.7 + 2.4, gy + 7.6, gz + 11.5 * smal], mal: [gx * 0.9 + 0.2, gy + 0.8, gz - 1], f: 4, vikt: 1 };
+    }
+    // Hos björnen ligger den högt, så att ljuset och skuggorna bakom isblocken syns. När hon jagar är den längre bak, med henne mellan sig och hundarna.
+    if (!bjornen.lost && z < -202.5 && z > -240 && Math.max(a.z, o.z) < -198) {
+      const jagar = bjornen.forbi(), bred = Math.abs(a.x - o.x) / 2 + 2, bort = Math.max(jagar ? 17.5 : 15.5, bred / (0.325 * aspect)), bak = Math.max(a.z, o.z), y = bjornen.d.y;
+      return { namn: 'bjornen', lage: [x * 0.55, y + (jagar ? 8.4 : 10.4), Math.max(z + bort, bak + 11)], mal: [x * 0.62, y + 0.7, z - (jagar ? 3 : 5.2)], f: 2.6, vikt: 1 };
     }
     // I blåsten ser den ner på hundarna. När det mojnar sänker den sig, och himlen kommer fram.
     const vikt = mjukt((-151 - z) / 9) * (1 - mjukt((-240 - z) / 9)) * (1 - mjukt(storm.value * 1.1));

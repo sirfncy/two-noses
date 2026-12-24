@@ -112,7 +112,10 @@ const snopalsen = (snon = { value: 0 }) => {
     s.vertexShader = 'varying vec3 vNv;\n' + s.vertexShader.replace('vQ=position;', 'vQ=position;vNv=normalize(mat3(modelMatrix)*normal);');
     s.fragmentShader = 'uniform float snon;varying vec3 vNv;\n' + s.fragmentShader.replace('diffuseColor.rgb*=.84+.3*akv;', `diffuseColor.rgb*=.84+.3*akv;
 float vt=max(dot(vNv,vec3(0.,.3,-.95)),vNv.y),tackt=vt*.55+n3(vQ*6.5)*.42+n3(vQ*17.)*.14-1.12+snon*1.42;
-diffuseColor.rgb=mix(diffuseColor.rgb,mix(${glsl(SNO.skugga)},vec3(.97,.985,1.),smoothstep(.0,.3,tackt)),smoothstep(-.015,.04,tackt)*step(.01,snon));`);
+diffuseColor.rgb=mix(diffuseColor.rgb,mix(${glsl(SNO.skugga)},vec3(.97,.985,1.),smoothstep(.0,.3,tackt)),smoothstep(-.015,.04,tackt)*step(.01,snon));
+float snovit=smoothstep(-.015,.04,tackt)*step(.01,snon);`)
+      // Vit päls lyser svagt av sig själv, som snön, och får inga hårda streck i skuggan.
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(.17,.2,.25)*snovit;').replace('smoothstep(.1,.6,streck)', 'smoothstep(.1,.6,streck)*(1.-.8*snovit)');
   };
   m.customProgramCacheKey = () => 'malat-snopals';
   return m;
@@ -404,7 +407,8 @@ export class Fjallhundar {
         d.huvud.rotation.y = mot(d.huvud.rotation.y, sida, ser);
         d.huvud.rotation.x = mot(d.huvud.rotation.x, -0.16, ser);
       }
-      const insnoad = stor && !f.blast.mojnar ? f.blast.sno : 0;
+      // I blåsten yr den stora in, och den som har rullat sig hos björnen är vit så länge snön sitter kvar.
+      const insnoad = Math.max(stor && !f.blast.mojnar ? f.blast.sno : 0, mjukt(f.bjornen.vit[i] * 1.6));
       if (insnoad || q.pals) (q.pals ??= new Snopals(hund)).rita(insnoad);
       this.snon(hund, q, t, dt, klam(insnoad * 4 - 3));
       this.horn(hund, q, i, dt);

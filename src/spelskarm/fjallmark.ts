@@ -29,7 +29,7 @@ interface Skiva {
   kon?: number;
 }
 /** Så långt ut åt sidorna marken fortsätter, utanför det som går att nå. */
-const VIDD = 40, KANT = 13.9;
+const VIDD = 40, KANT = 13.9, HOGT = 19;
 const rutavstand = ([x0, x1, z0, z1]: Yta4, x: number, z: number, r = 0) => {
   const u = Math.max(x0 - x, x - x1) + r, w = Math.max(z0 - z, z - z1) + r;
   return (u > 0 && w > 0 ? Math.hypot(u, w) : Math.max(u, w)) - r;
@@ -73,7 +73,14 @@ export class Marken {
       // Där släden väntar breder fjället ut sig åt sidorna, med en ojämn kant mot molnen.
       if (q.z < -245 && q.z > -270 && q.b > 20) {
         const kant = (x: number) => mjukt(12.8, 24, Math.abs(x)) * (4.5 + brus(x * 0.23, 2, 1) * 6);
-        this.lagg({ rutor: [[-VIDD, VIDD, r[2], r[3]]], d: (x, z) => smaltupp(smaltupp(z - r[3] + kant(x), r[2] - z, 1), Math.abs(x) - 22.5 - brus(z * 0.24, 4, Math.sign(x)) * 5, 3), topp: (x, z) => { const u = Math.abs(x) - 13.1; return q.topp + (u > 0 ? mjukt(0, 10, u) * (2.4 + brus(z * 0.16, 9, Math.sign(x) * 3) * 3.4) + mjukt(0.6, 3, u) * (brus(x * 0.35, 5, z * 0.35) - 0.5) * 1.2 : 0); }, ut: 0.5, tjock: 1.2, rund: 0.6, kon: 0.22 });
+        // Krönet mot norrskensvägen är en bergsrygg: en rund topp åt höger, en axel åt vänster, och sedan sluttar den ner i molnen.
+        const kron = q.topp > HOGT, sidan = (x: number, z: number) => {
+          const u = Math.abs(x) - (kron ? 11.6 : 13.1), s = Math.sign(x), n = brus(x * 0.35, 5, z * 0.35) - 0.5;
+          if (u <= 0) return 0;
+          return kron ? (s > 0 ? mjukt(0, 6.5, u) * 3.1 - mjukt(5, 14, u) * 10 : mjukt(0, 3.6, u) * 1.3 - mjukt(2.4, 12, u) * 9) + mjukt(0.5, 3, u) * n * 1.5
+            : mjukt(0, 7, u) * (2 + brus(z * 0.16, 9, s * 3) * 2.6) - mjukt(6.5, 15, u) * 7 + mjukt(0.6, 3, u) * n * 1.2;
+        };
+        this.lagg({ rutor: [[-VIDD, VIDD, r[2], r[3]]], d: (x, z) => smaltupp(smaltupp(z - r[3] + kant(x), r[2] - z, 1), Math.abs(x) - 24.5 - brus(z * 0.24, 4, Math.sign(x)) * 5, 3), topp: (x, z) => q.topp + sidan(x, z), ut: 0.5, tjock: 1.2, rund: 0.6, kon: 0.22 });
         continue;
       }
       const nyckel = Math.round(q.topp * 100);
@@ -222,7 +229,7 @@ export type Slag = (x: number, y: number, z: number, ny: number) => [number, num
 /**
  * Bygger ytan mellan z0 (närmast) och z1 i bitar på `langd` meter. Grannbitarna räknas med lite överlapp, så att hörnen och riktningarna blir exakt desamma på båda sidor om en skarv.
  */
-/** En bit av marken. `kanter` är bara det som lutar: platt mark syns varken i konturen eller i skuggan. */
+/** En bit av marken. `kanter` är bara det som lutar ordentligt: platta och mjukt kuperade bitar syns varken i konturen eller i skuggan. */
 export interface Markbit { g: THREE.BufferGeometry; kanter: THREE.BufferGeometry; z: number; d: number }
 export function markbitar(m: Marken, z0: number, z1: number, y0: number, langd: number, slag: Slag, ruta = RUTA): Markbit[] {
   const X = kolumner(), nx = X.length, ut: Markbit[] = [], alla = Math.round((z0 - z1) / ruta), per = Math.round(langd / ruta);
@@ -304,7 +311,7 @@ export function markbitar(m: Marken, z0: number, z1: number, y0: number, langd: 
     g.setAttribute('slag', new THREE.Float32BufferAttribute(slagen, 4));
     g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length).fill(1), 3));
     g.setIndex(index);
-    const kanter = new THREE.BufferGeometry(), brant = (q: number) => nor[index[q] * 3 + 1] < 0.985;
+    const kanter = new THREE.BufferGeometry(), brant = (q: number) => nor[index[q] * 3 + 1] < 0.945;
     kanter.setAttribute('position', g.attributes.position).setAttribute('normal', g.attributes.normal).setAttribute('kontur', g.attributes.normal);
     kanter.setIndex(index.filter((_, q) => { const f = q - (q % 3); return brant(f) || brant(f + 1) || brant(f + 2); }));
     ut.push({ g, kanter, z: z0 - ((fran + till) / 2) * ruta, d: (till - fran) * ruta });
