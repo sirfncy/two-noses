@@ -140,6 +140,7 @@ export class Klon implements Tillagg {
   readonly kula = { nr: 0, f: 0, inne: false, fart: 0 };
   klar = false;
   private form;
+  private lock = 0;
   private paus = 0;
   constructor(private rum: Rum, readonly d: Klodata, private press: Pressen) {
     this.klar = rum.bygg.lost('klon');
@@ -197,7 +198,8 @@ export class Klon implements Tillagg {
       this.styrKlon(s);
       // Vid den sista hållplatsen är klon hopfälld, och samma knapp trycker ner pressen i stället.
       if (kula.nr >= 2 && s.formaga > 0) this.press.tryck();
-      if (kula.nr >= 2 && this.press.klar) {
+      // Locket går upp först, och sedan hoppar den ut.
+      if (kula.nr >= 2 && this.press.klar && (this.lock += DT) >= F.lock) {
         kula.inne = false;
         this.klar = true;
         this.rum.kasta(i, this.d.ut, { hojd: 1.4, tid: 0.55 });
@@ -333,6 +335,7 @@ export class Spritsen implements Tillagg {
   hiss = 0;
   sprutar = false;
   private former;
+  private lock = 0;
   private kulform;
   constructor(private rum: Rum, readonly d: Spritsdata) {
     this.klar = rum.bygg.lost('spritsen');
@@ -373,7 +376,7 @@ export class Spritsen implements Tillagg {
     const { v, bygg } = this.rum, { kula, klickar, topp } = this.d;
     if (!this.inne || v.typer[i].storlek !== 'stor') return false;
     Object.assign(h, { x: kula.x, y: 0.7 + this.hiss * topp, z: kula.z, vx: 0, vz: 0, vy: 0, ombord: 'spritsen', paMarken: false });
-    const d = 2.45 - h.vinkel;
+    const d = 1.86 - h.vinkel;
     h.vinkel += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, DT * 6);
     const n = this.nr, tryck = s.hallerFormaga && n < klickar.length, mal = this.overKlick(n), m = this.munstycke;
     const framme = Math.hypot(m.x - mal.x, m.z - mal.z) < 0.15, spruta = tryck && framme;
@@ -395,10 +398,10 @@ export class Spritsen implements Tillagg {
         bygg.framsteg();
       }
     }
-    if (this.hiss >= 1) {
+    if (this.hiss >= 1 && (this.lock += DT) >= F.lock) {
       this.inne = false;
       this.klar = true;
-      this.rum.kasta(i, this.d.ut, { hojd: 1.2, tid: 0.5 });
+      this.rum.kasta(i, this.d.ut, { hojd: 2.2, tid: 0.75 });
       bygg.hand('fabrik:podframme', kula.x, topp, kula.z, i);
       bygg.framsteg();
     }

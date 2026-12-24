@@ -103,7 +103,7 @@ export const data: Fabriksdata = {
   },
   press: { bord: { x: -4.6, z: -126.6, r: 2.3 }, former: ['stjarna', 'blomma', 'ben', 'hjarta'], port: { x: 0, z: -134.6, b: 2.4, hal: ['ben', 'stjarna', 'hjarta'] } },
   sprits: {
-    kula: { x: -7.6, z: -149.4, r: 1.9 }, topp: V, ut: [-4, V, -160.4],
+    kula: { x: -7.6, z: -149.4, r: 1.9 }, topp: V, ut: [-5.2, V, -158.6],
     klickar: ([[-2.2, -146.8, 0.75], [0.7, -148.2, 1.35], [3.3, -150.2, 1.95], [2.2, -153.1, 2.5], [-0.7, -154.5, 2.95]] as const).map(([x, z, topp]) => ({ x, z, topp, r: 1.2 })),
   },
   socker: {
