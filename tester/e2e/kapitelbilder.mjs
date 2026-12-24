@@ -71,7 +71,7 @@ const BILDER = {
 };
 const ut = new URL('../../src/spelskarm/kapitel/', import.meta.url).pathname, valda = process.argv.slice(2).filter((a) => a in BILDER);
 mkdirSync(ut, { recursive: true });
-const PORT = +(process.env.PORTAR ?? 4190);
+const PORT = +(process.env.PORTAR ?? 4190), TALAMOD = +(process.env.TALAMOD ?? 1);
 const server = await createServer({ server: { port: PORT, strictPort: true, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
 const chrome = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--ignore-gpu-blocklist', '--enable-gpu'] });
@@ -79,10 +79,10 @@ const tagna = await Promise.all((valda.length ? valda : Object.keys(BILDER)).map
   const b = BILDER[bana], s = await (await chrome.newContext({ viewport: { width: 880, height: 400 }, deviceScaleFactor: 2 })).newPage();
   await s.addInitScript(([bana, { skal, losta }]) => localStorage.setItem('tva-nosar-spar', JSON.stringify({ v: 2, bana, skal, losta, godis: Array.from({ length: 100 }, (_, i) => i), ben: [], klar: false })), [bana, b]);
   await s.goto(`http://127.0.0.1:${PORT}/`);
-  await s.waitForSelector('#fortsatt:visible', { timeout: 30000 });
+  await s.waitForSelector('#fortsatt:visible', { timeout: 30000 * TALAMOD });
   await s.click('#fortsatt');
   await s.click('#vidare');
-  await s.waitForFunction(() => document.getElementById('rubrik').hidden && !document.getElementById('start') && window.tvaNosar.lage === 'spel', undefined, { timeout: 30000 });
+  await s.waitForFunction(() => document.getElementById('rubrik').hidden && !document.getElementById('start') && window.tvaNosar.lage === 'spel', undefined, { timeout: 30000 * TALAMOD });
   await s.addStyleTag({ content: 'body > :not(#duk):not(#papper):not(#stamning) { visibility: hidden !important; }' });
   await s.evaluate(({ gor, ...b }) => {
     const { varld: v, vy } = window.tvaNosar, rita = vy.r.render.bind(vy.r);
