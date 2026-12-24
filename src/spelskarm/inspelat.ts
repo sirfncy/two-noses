@@ -36,7 +36,7 @@ export const VARV: Record<string, number> = {
 export const KAPITLETS: Record<string, string[]> = {
   tradgard: ['skaka'],
   aker: ['snark'],
-  skog: ['uggla', 'vingar', 'snark', 'eko', 'vagor', 'mas'],
+  skog: ['uggla', 'vingar', 'snark', 'eko', 'vagor', 'mas', 'rep-knak'],
   hav: ['ekolod', 'plums-liten', 'tass-sand', 'mas', 'vagor', 'val', 'rep-knak', 'rap', 'anga', 'ding', 'snark', 'vingar', 'bjallror', 'is-klirr', 'surr', 'skratt'],
   fabrik: ['band', 'press', 'hicka', 'rap', 'kex', 'skaka', 'anga', 'ding', 'kugg', 'vagor', 'mas', 'tass-sand', 'tass-sno', 'is-klirr', 'is-knak', 'plums-liten', 'rep-knak'],
   fjall: ['tass-sno', 'slade', 'is-knak', 'is-klirr', 'snoras', 'rep-knak', 'bjallror', 'vingar', 'anga', 'skaka', 'snark'],

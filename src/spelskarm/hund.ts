@@ -475,7 +475,7 @@ export class Hund {
     const klattrar = b.klattrar ? L(a.klattrar ?? b.klattrar, b.klattrar) : 0;
     if (b.snurr || klattrar) {
       // En volt runt kroppens mitt, eller nosen uppåt längs det den klättrar i.
-      const c = k.kropp.hojd * 0.5, v = klattrar ? -1.5 * klattrar : a.snurr < b.snurr ? L(a.snurr, b.snurr) : b.snurr;
+      const c = k.kropp.hojd * 0.5, v = klattrar ? L(a.snurr, b.snurr) - 1.5 * klattrar : a.snurr < b.snurr ? L(a.snurr, b.snurr) : b.snurr;
       f.g.rotation.x = v;
       f.g.position.x -= Math.sin(nos) * Math.sin(v) * c;
       f.g.position.z -= Math.cos(nos) * Math.sin(v) * c;

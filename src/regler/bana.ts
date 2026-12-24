@@ -27,9 +27,9 @@ export interface Block {
 }
 /** Boet är en ring av väggar: radien till väggens mitt och hur tjock den är. Hålet vetter mot kameran. */
 export const BO = { r: 2.05, tjock: 0.5 } as const;
-/** Hålen in till banans bon, dit bara den lilla kommer in, och om en plats är inne i ett av dem. */
+/** Hålen in till banans bon, dit bara den lilla kommer in, och om en plats är inne i ett av dem. Den som står ovanpå är inte inne. */
 export const bon = (b: Bana) => b.block.filter((q) => q.typ === 'hal' && q.topp < 4 && q.d < 1);
-export const iBoet = (p: { x: number; z: number }, hal: { x: number; z: number }) => Math.hypot(p.x - hal.x, p.z - hal.z + BO.r) < BO.r + 0.05;
+export const iBoet = (p: { x: number; z: number; y?: number }, hal: { x: number; z: number }) => (p.y ?? 0) < 2.4 && Math.hypot(p.x - hal.x, p.z - hal.z + BO.r) < BO.r + 0.05;
 /** Blockets ytterkanter uppifrån, även när det är vridet: vänster, höger, längst bort och närmast. */
 export function kanterna({ x, z, b, d, vrid = 0 }: Block): [number, number, number, number] {
   const c = Math.abs(Math.cos(vrid)), s = Math.abs(Math.sin(vrid)), bx = (c * b + s * d) / 2, bz = (s * b + c * d) / 2;

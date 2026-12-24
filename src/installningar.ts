@@ -158,20 +158,43 @@ export const INST = {
     res: 0.28, // s för en svamp att resa sig
     sjunk: 0.5, // s för den att sjunka hela vägen
     steg: [[1.2, 0.86], [0.6, 0.7]], // s kvar, och hur högt den står då: den sjunker i tre steg
-    ljus: 5, // m runt hunden med svampar i pälsen, där stigen är vaken
+    ljus: 6.4, // m runt hunden med svampar i pälsen, där stigen är vaken
+    pals: { antal: 7, slocknar: 0.34 }, // så många svampar växer i pälsen, och s mellan dem när de somnar
+    foljer: 8.5, // m: så långt efter får vännen vara innan svamparna bakom sjunker
     ljusKvar: 1.3, // s som den är vaken efter att ljuset har gått vidare
     bars: 6, // m, så långt från svampen den stod på får en vaken svamp ligga för att bubblan ska bära dit den som har ramlat i
-    /** Bärnstensstammarna: farten uppför och hur många gånger fortare den går dit hunden redan har varit, hoppet upp och ner, och så länge hunden drar i kådproppen. */
-    klattra: { fart: 1.9, igen: 2, hopp: 0.42, glid: 8, drar: 0.75, tryck: 0.4 },
-    /** Kådan: så länge den rinner nerför stammen, hur fort den når över och hur snart den bär. */
-    kada: { ner: 1, fart: 4.6, stelnar: 0.6 },
+    /** Att klättra: farten uppför och hur många gånger fortare den går dit hunden redan har varit, hoppet upp, farten ner, så länge ett enda tryck räcker och så lång tid det tar att häva sig över kanten. */
+    klattra: { fart: 1.9, igen: 2, hopp: 0.42, glid: 8, tryck: 0.4, hav: 0.85 },
+    /** Att gå ovanpå något smalt: farten, hur fort man kommer igång, så länge man håller spaken rakt åt sidan innan man kliver av, hur stor del av det vanliga hoppet, och hur fort man faller i språnget ner. */
+    gang: { fart: 4.6, acc: 26, ramlar: 0.6, hopp: 0.62, fall: 26 },
+    /** Det smala trädet: så mycket gungar det till när den stora tar tag, så långt ut börjar det böja sig, hur styvt och trögt det är, så länge taget får vara löst, farten ner igen, så länge rötterna är vakna och tar på sig att sno sig runt kronan, så länge den stora ligger kvar sedan och skjutsen tillbaka till stranden. */
+    boj: { ruska: 0.55, borjar: 2.4, styv: 15, daempar: 4.2, slapper: 0.4, glider: 7.5, vakna: 6, griper: 1.5, kvar: 1.3, kast: 0.95 },
+    /** Roten: så nära lianens fäste måste den stora landa, stöten när den gör det, tyngden när den står, hur styv och trög roten är, så länge lianen är slak och hur mycket längre efter två missar, så nära en knut eller ett blad måste skallet vara, och hur fort stocken faller. */
+    rot: { ute: 1.5, small: 5.6, vikt: 0.2, styv: 46, daempar: 5.2, slak: 0.95, lugnt: 0.55, under: 2.3, fall: 17 },
+    bok: { ljus: 3.4 }, // s som knoppen på kanten är öppen efter ett skall inne i boken
     fall: 4.5, // s som vattenfallet lyser efter ett skall
+    /** Lövhögarna: så högt måste man falla för att det ska spruta, så långt springer man innan det som är gömt syns, så nära i tid landar två för att det ska virvla, och så länge virvlar det. */
+    lov: { fall: 0.45, yr: 1.6, ihop: 0.75, virvel: 2.8 },
     /** Eldflugorna: så nära märker de en hund som rör sig, så fort följer de, så snart tröttnar de på en som står still och så länge väntar de i en lykta. */
     svarm: { nara: 4.2, fart: 6.4, hem: 2.4, trottnar: 2.5, vila: 0.9, lykta: 4, dras: 3.4 },
     port: 1.8, // s för en port att öppna sig, och för ormbunken att rulla ut sig
     paraply: 2, // så många gånger måste båda studsa ihop
-    /** Ugglan: hur stor del av farten hundarna smyger i, så länge båda får röra sig innan hon tittar upp, och så länge hon tittar. skall är hur orolig ett skall för tidigt gör henne: vid 1 tittar hon upp. backar är farten bakåt och hogst hur många meter det blir som mest. */
-    uggla: { smyger: 0.44, ror: 0.8, retad: 0.6, lugnar: 0.9, skall: 0.5, tittar: 2.8, backar: 3.2, hogst: 3, vaknar: 5, gunga: 1.3 },
+    /** Ugglan. smyger är delen av farten när man smyger, och ror hur fort man får gå utan att det räknas. Rör sig båda i retad sekunder vaknar hon till, och lugnar och minns är hur fort hon glömmer det, mitt på vägen och bland kvistarna. skall är hur mycket ett skall stör. */
+    uggla: {
+      smyger: 0.48, ror: 0.8, retad: 0.6, lugnar: 0.9, minns: 3.2, skall: 0.5, vaknar: 5, gunga: 1.3,
+      /** Varningen: s från att snarkningen tystnar tills hon ser, längst i början. nad är hur länge man får röra sig efteråt, ser hur länge man rör sig i ljuset innan hon märker det, och lugnare hur mycket allt förlängs för den som har blivit sedd två gånger. */
+      varnar: 1.05, lar: 1.35, nad: 0.2, ser: 0.12, lugnare: 1.4, vackt: 1.6,
+      /** Ljuskäglan: halva bredden närmast henne och hur mycket den växer per meter, och hur långt ut åt sidorna ett svep når. */
+      kagla: [1.5, 0.075], svep: 5,
+      /** Kvistarna: så långt går den stora mellan varje knak, och så mycket stör det henne. */
+      steg: 0.6, knak: 0.36,
+      /** Vindstöten: s innan den kommer, hur länge de flyger, hur högt, och så länge skakar de på sig. */
+      stot: 1.15, blaser: 1.5, hojd: 3.6, yr: 1.15,
+    },
+    /** Mörkret: så länge går den som lämnar ljuset innan den blir rädd, så länge darrar den, i den farten går den tillbaka (som spaken) och så länge väntar den innan en bubbla hämtar den. skall är vågen av ljus: farten, hur långt den når och hur länge allt som kan glöda svarar. */
+    mork: { radd: 0.28, darrar: 0.5, hem: 0.62, hamtas: 4, skall: { fart: 16, r: 9, kvar: 3.6 } },
+    /** Den stora lyktan: hur långt den lyser när den bärs eller hänger och när den står på marken, hur stor del av farten den som bär har kvar, så nära tas den och hängs den på en krok, och var den hänger bakom hunden. */
+    lykta: { bars: 5.6, star: 4.8, tungt: 0.66, tag: 2.2, krok: 2.3, bak: 1, svans: 0.68, hojd: 0.46 },
   },
   /** Kapitel 6, Norrskensfjället. */
   fjall: {
