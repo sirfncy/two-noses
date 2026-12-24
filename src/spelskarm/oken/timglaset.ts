@@ -239,11 +239,11 @@ export function timglaset({ vy, o, liten, stor, fast }: Scen): Del {
       }
       korn.klart();
       // Ljuset följer med dem uppåt.
-      if (mz < -266 && mz > -282) lys(0, 0, Math.max(12, (H[0].y + H[1].y) / 2 + 2), CZ + 3.4, 1.05, 15);
+      if (mz < -388 && mz > -404) lys(0, 0, Math.max(12, (H[0].y + H[1].y) / 2 + 2), CZ + 3.4, 1.05, 15);
 
       // ---------- Så här gör man ----------
-      platser.forEach((p, n) => { const h = H[nr[n]], [x, , z] = D.in[n], nar = Math.hypot(h.x - x, h.z - z) < 1.7; p.rita(t, dt, ute && !Q.inne[nr[n]] && mz < -262, nar); });
-      inringar.forEach(({ q, g }, n) => { g.visible = true; g.position.set(HAL[n][0], CY + HAL[n][1], CZ + 1.24); q.rita(t, dt, { visa: ute && !Q.inne[nr[n]] && mz < -262, nara: Q.vid(H[nr[n]], nr[n]) }); });
+      platser.forEach((p, n) => { const h = H[nr[n]], [x, , z] = D.in[n], nar = Math.hypot(h.x - x, h.z - z) < 1.7; p.rita(t, dt, ute && !Q.inne[nr[n]] && mz < -384, nar); });
+      inringar.forEach(({ q, g }, n) => { g.visible = true; g.position.set(HAL[n][0], CY + HAL[n][1], CZ + 1.24); q.rita(t, dt, { visa: ute && !Q.inne[nr[n]] && mz < -384, nara: Q.vid(H[nr[n]], nr[n]) }); });
       knappar.forEach((p, n) => p.rita(t, dt, ute && Q.vid(H[nr[n]], nr[n]), true));
       const klattrar = Q.lage === 'klattrar' && !Q.uppe, av = avsats[Math.min(Q.vaning, avsats.length - 1)], uppe = !!q0 && klattrar && q0.y > av.y + CY - 0.25 && q0.x < av.b + 0.6, snart = !!q0 && klattrar && Q.niva[0] > av.y + CY - 1.25;
       gongring.g.visible = repring.g.visible = true;

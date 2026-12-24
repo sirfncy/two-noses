@@ -147,7 +147,7 @@ export function mumien({ vy, o, stor, fast }: Scen): Del {
   lock.add(s.sak([kantad(pa(halv, 0, 0, 0.5, [0, 0, 0], [1, 0.62, 1])), ...[-0.5, 0, 0.5].map((x) => kantad(pa(farga(new THREE.CylinderGeometry(0.525, 0.525, 0.13, 20, 1, false, -P / 2, P).rotateZ(P / 2), F.lapis), x, 0, 0.5, [0, 0, 0], [1, 0.63, 1]), 0.6)), kantad(pa(cyl(0.12, 0.12, 0.08, F.guldljus, 14), 0, 0.02, 1.03, [P / 2, 0, 0]), 0.7)]));
   lock.position.set(kx, G0 + 0.52, kz - 0.5);
   vy.rot.add(lock);
-  s.bygg(vy, -260, 14, GULDSNITT);
+  s.bygg(vy, -382, 14, GULDSNITT);
 
   // ---------- Det som står längs sidorna ----------
   GRAVKISTOR.forEach(([x, z, vrid], i) => fast.guld.lagg(gravkista(i ? F.turkos : F.lapisljus, i ? F.korall : F.turkos), x, G0, z, vrid));
@@ -158,7 +158,7 @@ export function mumien({ vy, o, stor, fast }: Scen): Del {
   const lp = new THREE.Vector3(), vak = [0, 0];
   return {
     rita(_b, t, dt) {
-      const syns = nara(vy, -250, Z, 30, 14);
+      const syns = nara(vy, -372, Z, 30, 14);
       sken.visible = kistsken.visible = false;
       lyktsken.visible = syns;
       if (!syns) return;
@@ -192,7 +192,7 @@ export function mumien({ vy, o, stor, fast }: Scen): Del {
       lp.set(0, -0.5, 0).applyMatrix4(lyktan.matrixWorld);
       lyktsken.position.copy(lp);
       lyktsken.scale.setScalar(0.95 + 0.07 * sin(t * 6.3));
-      if (mz < -250.6 && mz > -268) lys(0, lp.x, lp.y + 0.3, lp.z + 0.5, 0.85 + 0.05 * sin(t * 7), 7.4);
+      if (mz < -372.6 && mz > -390) lys(0, lp.x, lp.y + 0.3, lp.z + 0.5, 0.85 + 0.05 * sin(t * 7), 7.4);
 
       // ---------- Bilden och kistan ----------
       const b = H[stor], [mx, mrz, mr] = D.marke, vid = Math.hypot(b.x - mx, b.z - mrz) < mr, pa_ = M.somPaBilden(), klart = nick || lage === 'dit' || lage === 'oppnar' || nojd;
@@ -208,7 +208,7 @@ export function mumien({ vy, o, stor, fast }: Scen): Del {
         // Den lilla på bilden följer med när den stora går.
         f.g.position.y = FOT + 1.24 * 0.96 + (klart ? Math.abs(sin(t * 5)) * 0.05 : 0) + (v ? Math.exp(-vak[0] * 3) * Math.abs(sin(vak[0] * 9)) * 0.3 : 0);
       });
-      const gl = klart ? 1 : pa_ ? 0.75 : vid ? 0.35 : ser ? 0.22 : 0, d = mjuk(mz, -249, -252) * (1 - mjuk(-mz, 266, 268));
+      const gl = klart ? 1 : pa_ ? 0.75 : vid ? 0.35 : ser ? 0.22 : 0, d = mjuk(mz, -371, -374) * (1 - mjuk(-mz, 388, 390));
       sken.visible = gl * d > 0.01;
       sken.scale.setScalar(0.6 + 0.4 * mot(sken.scale.x, gl, 6, dt));
       const narmar = H.some((q) => Math.hypot(q.x - mx, q.z - mrz) < 9);

@@ -304,6 +304,16 @@ export const INST = {
     visare: { fart: 0.38, trog: 2.8, vantar: 0.5, hem: 1.7 },
     /** Månens halvor i solporten: antal hack för den blå, hur nära snäckan man skäller, hur länge den stannar och hur lång tid det är mellan hacken ner. Den gula: hur länge den stora drar, hur länge hon orkar och hur fort den glider hem. Sist hur länge mörkret räcker, första gången och när det kallas tillbaka. */
     mane: { hack: 4, hor: 3.4, star: 1.5, glider: 0.9, drar: 1.4, orkar: 2.4, hem: 0.9, tid: 6.8, igen: 5.6 },
+    /**
+     * Grottan. Facklan: sekunder från varje eldfat, hur långt den lyser när den nästan är slut och när den är ny, hur mycket längre när hon lyfter den och hur mycket fortare den brinner då. Så långt utanför skenet vågar de gå.
+     * Eldfaten: hur långt de lyser, hur långt och hur länge elden slår upp när de tänds, och hur nära det sker. Slocknar den: sekunder i mörkret innan de är tillbaka och innan den tänds igen, och så mycket längre den brinner för varje gång från tredje försöket, som mest.
+     * Bakom gallret faller ljuset in så här brett, när facklan är så här nära. Tag i varje hög, bett i repet, och sekunder som bron faller.
+     * Fladdermössen: sekunder mellan gångerna de flyger tätt, hur tätt de måste vara, hur långt skallet når, när de vaknar, hur långt bort facklan lockar dem, hur länge en av dem flyger mot lågan och hur många sekunder den kostar.
+     */
+    grotta: {
+      tid: [16, 16, 14, 12], ljus: [3, 9], lyft: 4, fort: 2, mod: 1.2, fat: 5.5, upp: [12, 2], tander: 2.6, mork: [1.1, 1.7], mer: 0.25, mest: 0.75,
+      strimma: 2.2, vidGaller: 3.4, hog: 5, gnag: 3, faller: 1.1, mus: { takt: 1.7, tatt: 0.55, hor: 6.5, vaknar: 7.5, lockas: 6.5, dit: 0.9, kostar: 1.1 },
+    },
     /** Kamelloppet: hur länge de reser sig, farten, hur mycket mer man kan trycka fram, vad varje slag i takt ger och hur fort det försvinner. Sekunder mellan slagen och marginalen. Medvinden: som mest, och så mycket för varje meter efter. Farten upp i ett hopp och hur länge ett snubbel varar. */
     kamel: { reser: 1.5, fart: 6.2, extra: 2.6, knuff: 0.85, avtar: 0.9, takt: 0.56, marginal: 0.17, medvind: [0.35, 0.05], hopp: 6.8, snubbel: 0.7 },
     /** Ormens visa: sekunder mellan tonerna i varje vers, slag i inräkningen, hur länge ormen svarar och gäspar, och marginalen. Så långt reser den sig för varje vers, så mycket gungar den högst upp, och så fort springer man uppför den. */

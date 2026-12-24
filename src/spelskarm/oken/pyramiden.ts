@@ -113,7 +113,7 @@ export function pyramiden({ vy, o, fast }: Scen): Del {
     inne.lagg(kantad(block(VAGGX * 2 + 0.4, 0.02, l), 0), 0, G0 - 0.02, m);
     for (const s of [-1, 1]) inne.lagg(kantad(block(0.6, 14, l), 0), s * (VAGGX + 0.3), G0, m);
   }
-  for (const [i, z] of [-214.6, -222.5, -230.4, -238.3, -246.2, -254.6, -262.4, -272, -285, -293, -301].entries()) for (const s of [-1, 1]) fast.sten.lagg(tempelpelare(11.6, 0.95, [[F.lapis, F.turkos, F.korall], [F.turkos, F.lapis, F.guldmork]][i % 2] as [string, string, string]), s * (VAGGX + 0.85), G0, z);
+  for (const [i, z] of [-336.6, -344.5, -352.4, -360.3, -368.2, -376.6, -384.4, -394, -407, -415, -423].entries()) for (const s of [-1, 1]) fast.sten.lagg(tempelpelare(11.6, 0.95, [[F.lapis, F.turkos, F.korall], [F.turkos, F.lapis, F.guldmork]][i % 2] as [string, string, string]), s * (VAGGX + 0.85), G0, z);
   // Bakväggen i mattans kammare.
   const slutvagg: G[] = [pa(block(VAGGX * 2, 14, 1.2), 0, G0, PYRAMID.kammare)];
   skarm(vy, PYRAMID.kammare, 3, slutvagg, 0.05, tempelvagg(), false);
@@ -134,9 +134,9 @@ export function pyramiden({ vy, o, fast }: Scen): Del {
       const mz = (H[0].z + H[1].z) / 2, uppe = H.every((h) => h.y > PYRAMID.tak - 2 && !h.ombord), flyger = o.matta.lage === 'flyger', ut = flyger && o.matta.s > o.matta.vag.upp - 2;
       uteluft = mot(uteluft, uppe || ut || o.matta.lage === 'framme' ? 1 : 0, 2, dt);
       // Mörkret börjar vid porten. När solbollen har smält dörren är det lite ljusare, för då är det soligt i salen.
-      const syns = mz < -170;
-      MORKPORT.uniforms.syns.value = mjuk(mz, -208.5, -201.5);
-      svart.visible = MORKPORT.uniforms.syns.value > 0.01 && mz < -140;
+      const syns = mz < -292;
+      MORKPORT.uniforms.syns.value = mjuk(mz, -330.5, -323.5);
+      svart.visible = MORKPORT.uniforms.syns.value > 0.01 && mz < -232;
       morker(syns ? 0.56 * (1 - uteluft) : 0, portz + 0.2, -9e4);
       // Väggarna öppnas när båda är igenom.
       const bak = Math.max(H[0].z, H[1].z), igenom = (z: number) => mjuk(z - bak, 0.2, 2.6);

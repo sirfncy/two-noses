@@ -113,7 +113,7 @@ export function kamelloppet({ vy, o, liten, stor, fast }: Scen): Del {
 
   return {
     rita(bild, t, dt) {
-      if (!nara(vy, -88, -146, 30, 12)) { ringar.forEach((r) => (r.g.visible = false)); return; }
+      if (!nara(vy, -180, -238, 30, 12)) { ringar.forEach((r) => (r.g.visible = false)); return; }
       const N = INST.oken.kamel;
       [liten, stor].forEach((i, n) => {
         const k = q.k[i], d = DJUR[n], { x, z, vinkel } = q.plats(i, vy.andel < 1 ? k.forr.s + (k.s - k.forr.s) * vy.andel : k.s), y = k.forr.y + (k.y - k.forr.y) * vy.andel, spring = q.lage === 'lopp';

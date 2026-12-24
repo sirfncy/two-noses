@@ -53,8 +53,8 @@ export function lossand(s: Scen): Del {
 
   // Allt som har sjunkit hit genom åren. Kommer någon nära trycks det ner och guppar upp igen.
   const LIGGER: { g: G; p: V3; v: V3; u: number }[] = [
-    { g: obelisk(3.4, 0.62, 3), p: [11.2, -1.3, -165.4], v: [0.12, 0.5, -0.34], u: 2.6 }, { g: hjul(), p: [-11.4, 0.15, -172.4], v: [-0.5, 0.6, 0.35], u: 1.7 }, { g: kruka(0.5, 1.15, F.korall, F.vit, 'vag'), p: [1.2, -0.35, -164.2], v: [0.2, 0, 0.35], u: 1.5 },
-    { g: kruka(0.42, 0.95, F.lapisljus, F.guldljus, 'prick'), p: [-10.6, -0.3, -179.6], v: [-0.3, 1, 0.3], u: 1.4 }, { g: kruka(0.46, 1, F.turkos, F.vit, 'tand'), p: [10.6, -0.35, -178.2], v: [0.15, 2, -0.4], u: 1.4 },
+    { g: obelisk(3.4, 0.62, 3), p: [11.2, -1.3, -287.4], v: [0.12, 0.5, -0.34], u: 2.6 }, { g: hjul(), p: [-11.4, 0.15, -294.4], v: [-0.5, 0.6, 0.35], u: 1.7 }, { g: kruka(0.5, 1.15, F.korall, F.vit, 'vag'), p: [1.2, -0.35, -286.2], v: [0.2, 0, 0.35], u: 1.5 },
+    { g: kruka(0.42, 0.95, F.lapisljus, F.guldljus, 'prick'), p: [-10.6, -0.3, -301.6], v: [-0.3, 1, 0.3], u: 1.4 }, { g: kruka(0.46, 1, F.turkos, F.vit, 'tand'), p: [10.6, -0.35, -300.2], v: [0.15, 2, -0.4], u: 1.4 },
   ];
   const sjunkna = LIGGER.map((d) => ({ ...d, led: saker.lagg(vy, d.g, ...d.p), nere: 0, fart: 0 }));
   // Luft som pyser upp här och var.

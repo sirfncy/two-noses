@@ -172,7 +172,7 @@ export function solsalen(s: Scen): Del {
     vy.lagg(sken, x, y, z + 0.1);
     return { g, av, pa_, sken, r, tand: 0, i };
   });
-  guld.bygg(vy, -240, 34, GULDSNITT);
+  guld.bygg(vy, -362, 34, GULDSNITT);
   const ray = strale(17, 1.5, 3.4), damm = new Korn(34), svans = new Korn(26), sikt = new Korn(16, false);
   vy.lagg(ray.g, D.oga[0], G0, D.oga[2] - 0.6);
   const flack = glans('#ffcf7a', 3.4, 0.34);
@@ -235,7 +235,7 @@ export function solsalen(s: Scen): Del {
         sp.hallring.rita(t, dt, { visa: haller || (n === 1 && q.del === 1 && q.lage === 'flyger' && q.sida === 0), nara: true, haller: haller && H[stor].fast === 'spegeln' });
         sp.knapp.rita(t, dt, !klar && vid[n] && ((till && kvar < 0.75) || haller || (q.lage === 'stiger' && q.tid > N.stiger)), true);
         const d = Math.hypot(H[nr[n]].x - D.platser[n][0], H[nr[n]].z - D.platser[n][1]);
-        sp.plats.rita(t, dt, !klar && d > 1.1 && mz < -214, false);
+        sp.plats.rita(t, dt, !klar && d > 1.1 && mz < -336, false);
       });
       // Den storas sikte: en rad prickar från spegeln mot lampan som hon pekar på.
       const [sx, sy, sz] = D.speglar[1];

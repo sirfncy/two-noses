@@ -85,7 +85,7 @@ function trappan(n: number, rad: (s: number, langd: number) => number) {
   const fram: V3[] = [[5.1, 11.5, KZ - 5.5], [4.9, 10.2, KZ - 5.65], [4.1, 9.35, KZ - 5.7], [2.9, 9.1, KZ - 5.7], [1.6, 9.08, KZ - 5.6]], grov: { p: THREE.Vector3; f: number }[] = [];
   for (let k = 0; k < 40; k++) grov.push({ p: v3(...kurva([...fram, kurva(D.vag, 0.955)], k / 40)), f: 1 });
   for (let k = 0; k <= 260; k++) { const f = 0.955 * (1 - k / 260); grov.push({ p: v3(...kurva(D.vag, f)), f }); }
-  grov.push({ p: v3(-6.75, -0.12, -184.9), f: 0 }, { p: v3(-7.1, -0.4, -184.1), f: 0 });
+  grov.push({ p: v3(-6.75, -0.12, -306.9), f: 0 }, { p: v3(-7.1, -0.4, -306.1), f: 0 });
   const langs = [0];
   for (let k = 1; k < grov.length; k++) langs.push(langs[k - 1] + grov[k].p.distanceTo(grov[k - 1].p));
   const langd = langs.at(-1)!, p: THREE.Vector3[] = [], f: number[] = [], upp: THREE.Vector3[] = [];
@@ -395,7 +395,7 @@ export function ormen(s: Scen): Del {
       // Klart: svansen ligger där de ska gå upp.
       const nere = q.uppe && q.tid > 1.2 && H.every((h) => h.y < 1.2);
       pilar.forEach((p) => { p.g.visible = true; p.rita(t, dt, nere, 0); });
-      if (!klar && slut && kl > 1.05) { klar = true; if (q.tid < 5) for (const [x, y, z] of [[-6.4, 0.2, -186.4], [-4.4, 1.6, -190.2], [-7, 0.1, -185]]) vy.puff(x, y, z, '#f6cf98', 9, 3); }
+      if (!klar && slut && kl > 1.05) { klar = true; if (q.tid < 5) for (const [x, y, z] of [[-6.4, 0.2, -308.4], [-4.4, 1.6, -312.2], [-7, 0.1, -307]]) vy.puff(x, y, z, '#f6cf98', 9, 3); }
     },
     handelse(_v, h) {
       if (h.typ === 'oken:strang') strang = 0;
