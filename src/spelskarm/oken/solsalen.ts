@@ -219,9 +219,9 @@ export function solsalen(s: Scen): Del {
       damm.klart();
       // Ljuset i salen följer bollen. När dörren har smält lyser lamporna upp hela salen.
       const antal = q.tanda.filter(Boolean).length, i_ = klar ? borta : 0;
-      if (mz > D.dorr.z + 1) lys(0, x * (1 - i_), y * (1 - i_) + 16.5 * i_, z * (1 - i_) - 237 * i_, (0.5 + storlek * 0.95) * (1 - i_) + i_ * 1.25 + Math.exp(-traff * 6) * 0.5, 5.5 + storlek * 8 + i_ * 9);
+      if (mz > D.dorr.z + 1) lys(0, x * (1 - i_), y * (1 - i_) + 16.5 * i_, z * (1 - i_) - 359 * i_, (0.5 + storlek * 0.95) * (1 - i_) + i_ * 1.25 + Math.exp(-traff * 6) * 0.5, 5.5 + storlek * 8 + i_ * 9);
       // Runt var och en av hundarna är det alltid lite ljusare, så att de syns tydligt.
-      if (!klar) for (const n of [0, 1]) { const h = H[nr[n]]; lys(n + 1, h.x, h.y + 1.7, h.z + 0.5, (0.36 + 0.08 * antal) * mjuk(-h.z, 211, 218), 5.4); }
+      if (!klar) for (const n of [0, 1]) { const h = H[nr[n]]; lys(n + 1, h.x, h.y + 1.7, h.z + 0.5, (0.36 + 0.08 * antal) * mjuk(-h.z, 333, 340), 5.4); }
 
       // ---------- Speglarna ----------
       const vid = [q.vid(0, 3.2), q.vid(1, 3.2)], halls = q.lage === 'halls';

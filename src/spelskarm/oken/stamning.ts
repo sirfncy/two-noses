@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../../installningar';
 import { iOknen } from '../../regler/oknen';
 import type { Varld } from '../../regler/varld';
-import { AVSATS, OKEN, PYRAMID } from '../../varldar/oknen';
+import { AVSATS, GROTTA, OKEN, PYRAMID } from '../../varldar/oknen';
 import { dimma } from '../former';
 import type { Bilden } from '../kapitelvy';
 import type { Varldsvy } from '../varldsvy';
@@ -11,15 +11,16 @@ import { sol } from './farg';
 import { Okenhimmel } from './himmel';
 
 /**
- * Ljuset genom kapitlet: ljus morgon vid soluret, vit middag i oasen, guldmörker i pyramiden och solnedgång på toppen.
+ * Ljuset genom kapitlet: ljus morgon vid soluret, svart i grottan, vit middag i oasen, guldmörker i pyramiden och solnedgång på toppen.
  * Solen i bilden är samma sol som i reglerna, så att skuggorna som syns är precis de som är svala.
  * Allt glider med hundarna. På mattan räknas platsen längs vägen i stället, från -522 i kammaren till -622 på taket.
  */
 interface Stund { z: number; topp: string; dis: string; glod: string; upp: string; ner: string; luft: number; solf: string; sol: number; /** Hur högt solen ritas på himlen, i radianer. */ hojd: number; /** 1 när allt långt bort är gömt. */ inne: number }
 const MORGON = { topp: '#74bfe8', dis: '#ffdcb4', glod: '#fff3cd', upp: '#cfdcff', ner: '#e9a988', luft: 1.42, solf: '#ffe2b2', sol: 2.75, hojd: 0.2, inne: 0 }, MIDDAG = { topp: '#3fabe4', dis: '#fdeccb', glod: '#fffbe6', upp: '#d9ebff', ner: '#f0bf8c', luft: 1.5, solf: '#fff0cd', sol: 2.75, hojd: 0.42, inne: 0 };
+const GROTT = { topp: '#0b0716', dis: '#0b0716', glod: '#1a1026', upp: '#b9aee0', ner: '#a9765c', luft: 1.5, solf: '#ffd9a4', sol: 1.05, hojd: 0.3, inne: 1 };
 const GULD = { topp: '#170f2b', dis: '#1c1232', glod: '#3a2348', upp: '#9c8fe0', ner: '#8a5a3c', luft: 1.05, solf: '#ffd58a', sol: 1.15, hojd: 0.5, inne: 1 }, KVALL = { topp: '#5a63b8', dis: '#ff9f6b', glod: '#ffe08a', upp: '#c3b4ff', ner: '#ff9a78', luft: 1.3, solf: '#ffb469', sol: 2.7, hojd: 0.075, inne: 0 };
 const STUNDER: Stund[] = [
-  { z: -34, ...MORGON }, { z: -42, ...MORGON, luft: 2.05 }, { z: -50, ...MORGON, luft: 2.05 }, { z: -58, ...MORGON }, { z: -188, ...MIDDAG }, { z: -272, ...MIDDAG }, { z: -318, ...MIDDAG, sol: 2.6 }, { z: PYRAMID.port + 1, ...MIDDAG, sol: 2.3, luft: 1.35 }, { z: PYRAMID.port - 7, ...GULD, luft: 1.15 }, { z: PYRAMID.sal - 4, ...GULD },
+  { z: -34, ...MORGON }, { z: -42, ...MORGON, luft: 2.05 }, { z: -50, ...MORGON, luft: 2.05 }, { z: -58, ...MORGON }, { z: GROTTA.z0 + 5, ...MORGON }, { z: GROTTA.z0 - 3.4, ...GROTT }, { z: GROTTA.z1 + 1.6, ...GROTT }, { z: GROTTA.z1 - 2.4, ...MIDDAG, luft: 1.85 }, { z: GROTTA.z1 - 12, ...MIDDAG }, { z: -272, ...MIDDAG }, { z: -318, ...MIDDAG, sol: 2.6 }, { z: PYRAMID.port + 1, ...MIDDAG, sol: 2.3, luft: 1.35 }, { z: PYRAMID.port - 7, ...GULD, luft: 1.15 }, { z: PYRAMID.sal - 4, ...GULD },
   { z: -395, ...GULD }, { z: -406, ...GULD, luft: 1.12, sol: 1.25 }, { z: -522, ...GULD, luft: 1.12, sol: 1.25 }, { z: -592, ...GULD, luft: 1.12, sol: 1.25 }, { z: -606, ...KVALL }, { z: -622, ...KVALL },
 ];
 const [c0, c1] = [new THREE.Color(), new THREE.Color()], [NATTTOPP, NATTDIS, NATTUPP, NATTNER, NATTSOL] = ['#1b1c55', '#c0637e', '#7484e6', '#6a4f9c', '#9fb2ff'].map((f) => new THREE.Color(f));
@@ -28,6 +29,9 @@ export let himmel: Okenhimmel;
 /** Var i kapitlet ljuset är, och hur mörkt det är just nu. Andra delar läser det. */
 export const stund = { z: 0, inne: 0, mork: 0 };
 
+/** Nästa bild får det nya ljuset direkt, i stället för att glida dit. */
+export const bytljus = () => { nu = 1e9; };
+
 export function himlen(vy: Varldsvy) {
   himmel = new Okenhimmel();
   vy.fjarran.add(himmel.g);
@@ -35,9 +39,11 @@ export function himlen(vy: Varldsvy) {
 }
 /** Platsen i kapitlet. Uppe på taket och under flygturen är det inte hur långt in de har gått som räknas. */
 function platsen(v: Varld) {
-  const H = v.hundar, M = iOknen(v).matta, m = (H[0].z + H[1].z) / 2;
+  const { matta: M, grotta } = iOknen(v), H = v.hundar, m = (H[0].z + H[1].z) / 2, forst = Math.min(H[0].z, H[1].z);
   if (M.lage === 'framme' || H.every((h) => h.y > PYRAMID.tak - 2 && !h.ombord)) return -622;
   if (M.lage === 'flyger') return -522 - 100 * klam((M.s / M.vag.langd - 0.05) / 0.95);
+  // Ut ur grottan kommer solen med den som är först.
+  if (grotta.klar && m > GROTTA.z1 - 3 && forst < GROTTA.z1 - 0.2) return GROTTA.z1 - 3;
   return Math.max(m, PYRAMID.kammare - 2);
 }
 /** Middagssolen står högt, snett bakom kameran. Inne i pyramiden kommer ljuset uppifrån och på taket lågt från vänster. */
@@ -61,7 +67,7 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
   bild.sol.color.copy(farg('solf', NATTSOL));
   bild.sol.intensity = m('sol') * (1 - 0.62 * morkt);
   // Åt vilket håll solen lyser: reglernas sol fram till oasen, sedan den som hör till platsen.
-  riktning.set(...o.sol.dir).lerp(HOGT, mjuk(nu, -84, -188)).lerp(INNE, m('inne') > 0 ? klam(m('inne')) : 0).lerp(LAGT, mjuk(nu, -592, -606)).normalize();
+  riktning.set(...o.sol.dir).lerp(HOGT, mjuk(nu, -110, -160)).lerp(INNE, m('inne') > 0 ? klam(m('inne')) : 0).lerp(LAGT, mjuk(nu, -592, -606)).normalize();
   sol.dir.value.copy(riktning);
   bild.sol.position.copy(bild.sol.target.position).addScaledVector(riktning, 42);
   // Himlen och diset.
@@ -71,16 +77,16 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
   const dis = farg('dis', NATTDIS), fog = bild.scen.fog as THREE.Fog;
   u.dis.value.copy(dis);
   u.storm.value = m('inne');
-  himmel.stall([riktning.x, 0, riktning.z], m('hojd') + 0.05 * morkt, morkt, nu > -184 && nu > -182 ? 1 : 0);
+  himmel.stall([riktning.x, 0, riktning.z], m('hojd') + 0.05 * morkt, morkt, nu > -140 ? 1 : 0);
   // Vid solporten står solen mitt i ringen, var kameran än är, och sedan rakt fram över fältet.
-  const port = mjuk(nu, -36, -44) * (1 - mjuk(nu, -86, -187));
+  const port = mjuk(nu, -36, -44) * (1 - mjuk(nu, -104, -112));
   if (port > 0) {
     const [sx, sy] = OKEN.port.sol, k = bild.kam.position, genom = mjuk(nu, -55, -50);
     ringen.set(sx - k.x, sy - k.y, OKEN.port.z - k.z).normalize().lerp(RAKT, 1 - genom).normalize();
     u.sold.value.lerp(ringen, port).normalize();
   }
   // Pyramiden växer ju närmare man kommer. Från dess egen topp syns den inte.
-  const bort = Math.max(26, nu + 264);
+  const bort = Math.max(26, nu + 386);
   u.pyr.value.set(nu < AVSATS.z ? 0 : Math.atan(46 / bort), Math.atan(74 / bort), 0);
   dimma.farg.value.copy(dis);
   fog.color.copy(dis);
@@ -90,7 +96,7 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
 /** Kameran i de olika delarna: [z, hojd, titt, bort, mer]. */
 type Lage = [z: number, hojd: number, titt: number, bort: number, mer: number];
 const LAGEN: Lage[] = [
-  [12, 0.44, 2.3, 0.5, 34], [3, 0.5, 1.7, 0.8, 30], [-6, 0.74, 0.3, 3.2, 20], [-38, 0.74, 0.3, 3.2, 20], [-43, 0.36, 4, 3, 26], [-49, 0.36, 4, 3, 26], [-55, 0.5, 1.8, 1.5, 30], [-86, 0.52, 1.6, 1.5, 34], [-190, 0.62, 0.9, 1.5, 26],
+  [12, 0.44, 2.3, 0.5, 34], [3, 0.5, 1.7, 0.8, 30], [-6, 0.74, 0.3, 3.2, 20], [-38, 0.74, 0.3, 3.2, 20], [-43, 0.36, 4, 3, 26], [-49, 0.36, 4, 3, 26], [-55, 0.5, 1.8, 1.5, 30], [-78, 0.52, 1.6, 1.5, 32], [-86, 0.38, 3.8, 2.5, 30], [-95, 0.4, 3.4, 2, 24], [-101.5, 0.66, 0.6, 0.6, 12], [-170, 0.66, 0.6, 0.6, 12], [-181, 0.52, 1.8, 1.5, 28], [-190, 0.62, 0.9, 1.5, 26],
   [-228, 0.62, 0.9, 1.5, 26], [-274, 0.6, 1.2, 2, 26], [-283, 0.78, 0.2, 3.6, 22], [-303, 0.78, 0.2, 3.6, 22], [-309, 0.52, 3, 5.5, 26], [-315, 0.52, 3, 5.5, 26], [-326, 0.56, 2.2, 1, 22], [-338, 0.66, 0.6, 0, 8], [-353, 0.6, 2, 3.5, 8], [-369, 0.6, 1.4, 1, 6], [-378, 0.66, 0.6, 0, 4], [-385, 0.6, 1.2, 1.5, 8], [-393, 0.44, 4.4, 6, 16], [-399, 0.44, 4.4, 6, 16], [-406, 0.6, 1.2, 1.5, 6], [-430, 0.66, 0.6, 0, 4],
 ];
 function laget(z: number) {
@@ -100,7 +106,7 @@ function laget(z: number) {
   return (n: 1 | 2 | 3 | 4) => a[n] + (b[n] - a[n]) * f;
 }
 /** Hur långt bilden har kommit i sina långsamma åkningar. De följer reglernas steg, så att farten är densamma på alla skärmar. */
-let langsamt = 0, iGlaset = 0, runt = 0, sist = 0;
+let langsamt = 0, iGlaset = 0, runt = 0, vidGallret = 0, sist = 0;
 export function kameran(v: Varld) {
   const [p, q] = v.hundar, m = laget((p.z + q.z) / 2);
   // Ormen reser sig högre för varje vers, och då backar kameran så att hela visan får plats.
@@ -113,7 +119,14 @@ export function kameran(v: Varld) {
   const { lage, rullat } = iOknen(v).glas, inne = lage === 'klattrar' || lage === 'vander' || lage === 'haller' || (lage === 'klart' && rullat < 21), snurrar = lage === 'vander' || lage === 'haller';
   iGlaset = mot(iGlaset, inne ? 1 : 0, 2.1);
   runt = mot(runt, snurrar ? 1 : 0, 2.7);
-  if (iGlaset < 0.01) return ut;
+  // Vid gallret i grottan står kameran mitt för stolparna, så att man ser in på båda sidorna.
+  const { grotta } = iOknen(v), liten = v.hundar[v.med('skall')];
+  vidGallret = mot(vidGallret, grotta.iGallret(liten) && !grotta.slocknat ? 1 : 0, 1.7);
+  if (iGlaset < 0.01) {
+    if (vidGallret < 0.01) return ut;
+    const w = mjuk(vidGallret, 0.02, 0.98), x = ((p.x + q.x) / 2) * 0.8;
+    return { ...ut, x: x + (GROTTA.galler.x - 0.7 - x) * w, bort: ut.bort + 1.2 * w };
+  }
   const g = mjuk(iGlaset, 0.02, 0.98), r = mjuk(runt, 0.02, 0.98), till = (a: number, b: number) => a + (b - a) * g;
   // På en surfplatta är bilden smalare, och då står kameran längre bort så att hela bredden får plats.
   const smal = typeof innerWidth === 'number' ? Math.max(1, (1.66 * innerHeight) / innerWidth) : 1;

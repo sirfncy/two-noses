@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { brus } from '../../karaktarer/pals';
-import { AVSATS, DAMM, DRIVA, LOS, OKEN, SJO } from '../../varldar/oknen';
+import { AVSATS, DAMM, DRIVA, GROTTA, LOS, OKEN, SJO } from '../../varldar/oknen';
 import type { Varldsvy } from '../varldsvy';
 import { klam, mjuk } from './del';
 import { sandfarg } from './farg';
@@ -49,7 +49,7 @@ function slag(x: number, z: number): [number, number, number, number] {
   het *= 1 - mjuk(Math.abs(x), 14.5, 19);
   // Stenläggningen: runt soluret, vid solporten, runt ormens korg och vid pyramidens fot.
   const plats = (d: number, mjukt = 0.9) => 1 - mjuk(d + n * 1.4, -mjukt, mjukt);
-  let sten = Math.max(plats(r(VX, VZ) - 5.6), plats(ruta(x, z, -1.6, 1.8, -9, 10) + (z > 6 ? (z - 6) * 0.5 : 0)), plats(ruta(x, z, -8.4, 8.4, -50.2, -40.6)), plats(ruta(x, z, -2.6, 2.6, -180, -50)) * (z < -53 ? 0 : 1), plats(r(KORG[0], KORG[1]) - 8.4), plats(ruta(x, z, -14, 14, AVSATS.z - 1, -318)));
+  let sten = Math.max(plats(r(VX, VZ) - 5.6), plats(ruta(x, z, -1.6, 1.8, -9, 10) + (z > 6 ? (z - 6) * 0.5 : 0)), plats(ruta(x, z, -8.4, 8.4, -50.2, -40.6)), plats(ruta(x, z, -2.6, 2.6, -180, -50)) * (z < -53 ? 0 : 1), plats(r(KORG[0], KORG[1]) - 8.4), plats(ruta(x, z, -2.1, 2.1, GROTTA.z0 - 2, GROTTA.z0 + 9.5) + (z > GROTTA.z0 + 5 ? (z - GROTTA.z0 - 5) * 0.4 : 0)), plats(ruta(x, z, -2.2, 2.2, GROTTA.z1 - 7, GROTTA.z1 + 2) + (z < GROTTA.z1 - 4 ? (GROTTA.z1 - 4 - z) * 0.4 : 0)), plats(ruta(x, z, -14, 14, AVSATS.z - 1, -318)));
   sten = Math.max(sten, plats(r(O[0], O[1]) - 2.6, 0.4) * 0);
   // Gräset: tätt runt sjön och glest vid palmerna.
   const e = Math.hypot((x - SJO.x) / (SJO.rx + 1.5), (z - SJO.z) / (SJO.rz + 1.5)), bana = Math.hypot((x - K.mitt[0]) / K.rx, (z - K.mitt[1]) / K.rz);
@@ -91,8 +91,9 @@ function stycke(z0: number, z1: number) {
 }
 /** Hela markens yta, i stycken som bara ritas där de syns. Sanden kastar aldrig skugga: skuggorna i kapitlet är vägen, och de ska bara komma från det som reglerna vet om. */
 export function marken(vy: Varldsvy) {
-  for (let z = 48; z > AVSATS.z - 9; z -= BIT) {
-    const z1 = Math.max(z - BIT, AVSATS.z - 9), m = new THREE.Mesh(stycke(z1, z), sandfarg);
+  // Bergsryggen och grottan har sin egen sten, så där finns ingen sand.
+  for (const [fran, till] of [[48, GROTTA.z0 - 0.7], [GROTTA.z1 + 0.9, AVSATS.z - 9]]) for (let z = fran; z > till; z -= BIT) {
+    const z1 = Math.max(z - BIT, till), m = new THREE.Mesh(stycke(z1, z), sandfarg);
     m.receiveShadow = true;
     vy.rot.add(m);
     vy.bitar.push({ g: m, z: (z + z1) / 2, d: z - z1 });

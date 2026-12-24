@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { AVSATS, FYRFAT, OKEN, PYRAMID, STATYER } from '../../varldar/oknen';
-import { boll, brada, BRUS, cyl, farga, ihop, kantad, pa, ring, ror, svarv, tiden } from '../former';
+import { boll, brada, cyl, farga, ihop, kantad, pa, ring, ror, svarv, tiden } from '../former';
 import { glans } from '../kontor/guldbandet';
 import { klam, mjuk, mot, nara, type Del, type Scen } from './del';
 import { F, STEN } from './farg';
 import { P, sten, tona, type G } from './form';
+import { Lagor } from './lagor';
 import { Solboll } from './solboll';
 import { hundstaty, paSockel } from './statyer';
 import { flytta, skarm, Stilla } from './stilla';
@@ -21,39 +22,6 @@ export const fasad = tempelvagg(true), dorrvagg = tempelvagg(), bildvagg = tempe
 /** Gnistorna: platsen, och hur starkt de lyser. Andra delar kan låna dem. */
 export const gnistor = [0, 1].map(() => ({ p: new THREE.Vector3(0, -50, 0), ljus: 0, hem: null as THREE.Vector3 | null }));
 
-/** En liten låga i tre toner, som fladdrar i sin skuggare. */
-const LAGA = new THREE.ShaderMaterial({
-  transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { tid: tiden },
-  vertexShader: `uniform float tid;attribute vec4 plats;varying vec2 vU;varying float vS,vF;
-void main(){vU=position.xy;vS=plats.w;vF=plats.x*3.1+plats.z;vec4 mv=viewMatrix*vec4(plats.xyz,1.);mv.xy+=position.xy*vec2(.62,1.1)*(.4+.6*vS);gl_Position=projectionMatrix*mv;}`,
-  fragmentShader: `${BRUS}uniform float tid;varying vec2 vU;varying float vS,vF;
-void main(){vec2 p=vec2(vU.x,vU.y);float f=n3(vec3(p.x*2.4+vF,p.y*2.6-tid*3.4,vF))-.5;p.x+=f*.5*smoothstep(-.6,.9,p.y);float h=.5+.5*p.y,b=.62*sqrt(max(0.,h))*pow(max(0.,1.-h),.62)*1.9,d=abs(p.x)/max(b,.001);
-if(vS<.02||h<=0.||d>1.)discard;
-vec3 c=mix(vec3(1.,.97,.78),vec3(1.,.78,.28),smoothstep(.2,.55,d+h*.35));c=mix(c,vec3(.98,.5,.16),smoothstep(.62,.95,d+h*.22));
-gl_FragColor=vec4(c,smoothstep(1.,.86,d)*smoothstep(0.,.2,vS));
-#include <colorspace_fragment>
-}`,
-});
-/** Alla lågor i ett ritanrop, vända mot kameran. */
-class Lagor {
-  readonly g: THREE.Mesh;
-  private a: THREE.InstancedBufferAttribute;
-  constructor(platser: [number, number, number][]) {
-    const g = new THREE.InstancedBufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)).setIndex([0, 1, 2, 0, 2, 3]);
-    this.a = new THREE.InstancedBufferAttribute(Float32Array.from(platser.flatMap((p) => [...p, 0])), 4).setUsage(THREE.DynamicDrawUsage);
-    g.setAttribute('plats', this.a);
-    g.instanceCount = platser.length;
-    this.g = new THREE.Mesh(g, LAGA);
-    this.g.frustumCulled = false;
-    this.g.renderOrder = 7;
-  }
-  satt(i: number, styrka: number) {
-    if (this.a.getW(i) === styrka) return;
-    this.a.setW(i, styrka);
-    this.a.needsUpdate = true;
-  }
-}
 /** Porten sedd utifrån: mörker med en strimma guld i. */
 const MORKPORT = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, uniforms: { tid: tiden, syns: { value: 1 } }, vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -137,7 +105,7 @@ export function pyramiden({ vy, o, fast }: Scen): Del {
       const syns = mz < -292;
       MORKPORT.uniforms.syns.value = mjuk(mz, -330.5, -323.5);
       svart.visible = MORKPORT.uniforms.syns.value > 0.01 && mz < -232;
-      morker(syns ? 0.56 * (1 - uteluft) : 0, portz + 0.2, -9e4);
+      if (syns) morker(0.56 * (1 - uteluft), portz + 0.2, -9e4);
       // Väggarna öppnas när båda är igenom.
       const bak = Math.max(H[0].z, H[1].z), igenom = (z: number) => mjuk(z - bak, 0.2, 2.6);
       oppna(fasad, igenom(portz - 0.6), 0, G0 + 4, bak, 24);

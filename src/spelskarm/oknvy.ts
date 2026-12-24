@@ -6,6 +6,7 @@ import { malat } from './former';
 import { bollen } from './oken/bollen';
 import type { Del, Fast, Scen } from './oken/del';
 import { guldfarg, svalfarg } from './oken/farg';
+import { grottan } from './oken/grottan';
 import { hettan } from './oken/hetta';
 import { kamelloppet } from './oken/kameler';
 import { lossand } from './oken/lossand';
@@ -32,7 +33,7 @@ export const oknvy: Kapitelvy = {
     const s: Scen = { vy, pensel, o: iOknen(vy.v), liten: vy.v.med('skall') as 0 | 1, stor: vy.v.med('klibb') as 0 | 1, fast };
     himlen(vy);
     marken(vy);
-    delar = [hettan(s), soluret(s), solporten(s), kamelloppet(s), oasen(s), bollen(s), lossand(s), ormen(s), pyramiden(s), solsalen(s), mumien(s), timglaset(s)];
+    delar = [hettan(s), soluret(s), solporten(s), grottan(s), kamelloppet(s), oasen(s), bollen(s), lossand(s), ormen(s), pyramiden(s), solsalen(s), mumien(s), timglaset(s)];
     Object.values(fast).forEach((q) => q.bygg(vy));
   },
   // Allt ritas av kapitlets egna filer. Blocken är bara kroppar.
@@ -43,6 +44,7 @@ export const oknvy: Kapitelvy = {
   kamera: kameran,
   rita(vy, bild, t, dt) {
     const H = vy.v.hundar;
+    for (const h of bild.hundar) h.hallning = {};
     titta(mitt[0].set(H[0].x, H[0].y + 0.5, H[0].z), mitt[1].set(H[1].x, H[1].y + 0.7, H[1].z));
     ljuset(vy, bild, dt);
     delar.forEach((d) => d.rita?.(bild, t, dt));
