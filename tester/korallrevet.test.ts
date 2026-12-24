@@ -81,11 +81,11 @@ test('kompisen spelar sin del med en spelare som bara gör sin egen', async () =
 }, 60000);
 
 // ---------- Godiset ----------
-test('100 godisar, 25 i varje scen, och alla går att nå', async () => {
+test('85 små ben, som med de tre stora blir hundra, och alla går att nå', async () => {
   const g = b.godis, plan = hav(await skapa()).plan;
-  expect(g.length).toBe(100);
-  expect([0, 1, 2, 3].map((s) => g.filter((q) => q.scen === s).length)).toEqual([25, 25, 25, 25]);
-  expect(g.filter((q) => q.dold || q.under || q.jord).length).toBe(15);
+  expect(g.length + b.ben.length * INST.guldben).toBe(100);
+  expect([0, 1, 2, 3].map((s) => g.filter((q) => q.scen === s).length)).toEqual([20, 20, 20, 25]);
+  expect(g.filter((q) => q.dold || q.under || q.jord).length).toBe(13);
   const fel: unknown[] = [];
   g.forEach((q, i) => {
     if (q.egen) return;
@@ -165,12 +165,27 @@ test('datorns hund tar simtagen själv och kommer över reven med bara spaken', 
 });
 
 // ---------- Pusslen ----------
-test('korken lossnar bara när båda drar, och sedan bär bubblorna över muren', async () => {
-  const v = (await spela({ till: (v) => hav(v).simning.krok?.id === 'proppen', sekunder: 60 })).v, q = hav(v).revet.propp!;
-  const tag = (n: number) => ({ hopp: n % 26 === 0 ? 1 : 0 });
-  styr(v, tag, {}, 4);
-  expect([q.borta, q.lyft < 0.4]).toEqual([false, true]);
-  vidare(v, 20, () => q.borta);
+test('korken snörs bara åt när den stora håller emot och den lilla simmar varv, och sedan bär bubblorna över muren', async () => {
+  const v = await skapa(), q = hav(v).revet.propp!, liten = v.med('skall') as H2, stor = (1 - liten) as H2, { ring, x, z } = q.p, par = (a: Tryck, c: Tryck): [Tryck, Tryck] => (liten ? [c, a] : [a, c]);
+  const varv = (hall = 1): Tryck => { const h = v.hundar[liten], dx = h.x - x, dz = h.z - z, l = Math.hypot(dx, dz), in_ = (1.8 - l) * 0.5; return { x: (hall * dz + dx * in_) / l, z: (-hall * dx + dz * in_) / l }; };
+  const hem = () => (stall(v, stor, ring.x + 1.2, ring.z), stall(v, liten, x, z + 1.8));
+  const simma = (sek: number, haller: boolean, hall = 1, till?: () => boolean) => { let n = 0; for (; n < sek * 60 && !till?.(); n++) { const [a, c] = par(varv(hall), { hallerFormaga: haller }); v.steg([{ ...STILLA, ...a }, { ...STILLA, ...c }]); } return n / 60; };
+  // Ingen håller emot: slangen glider bara runt, hur många varv det än blir.
+  hem();
+  simma(5, false);
+  expect([q.borta, q.snord]).toEqual([false, 0]);
+  // Den stora håller emot, men den lilla simmar inte.
+  hem();
+  styr(v, ...par({}, { hallerFormaga: true }), 3);
+  expect([v.hundar[stor].fast, q.borta, q.snord]).toEqual(['proppen', false, 0]);
+  // Ett varv snör åt den en bit. Släpper den stora glider det av igen, men börjar de om går det lika bra åt andra hållet.
+  hem();
+  simma(6, true, 1, () => q.snord > 0.5);
+  expect([q.borta, q.snord > 0.5]).toEqual([false, true]);
+  styr(v, {}, {}, 1.5);
+  expect([q.borta, q.snord]).toEqual([false, 0]);
+  hem();
+  expect(simma(16, true, -1, () => q.borta)).toBeLessThan(13);
   expect(q.borta).toBe(true);
   // Den som bara ligger i bubblorna åker med upp och fram över muren.
   for (const i of [0, 1] as const) {
@@ -178,6 +193,31 @@ test('korken lossnar bara när båda drar, och sedan bär bubblorna över muren'
     styr(v, {}, {}, 9, () => v.hundar[i].z < PLATS.mur1 - 1);
     expect({ i, over: v.hundar[i].z < PLATS.mur1 - 1 }).toEqual({ i, over: true });
   }
+});
+test('jättemusslan öppnar sig bara när den stora håller emot och bubblan bär upp den lilla', async () => {
+  const borja = async () => {
+    const v = await skapa(skal(1)), q = hav(v).revet.jatte!, liten = v.med('skall') as H2, stor = (1 - liten) as H2, { ring, svamp } = q.p;
+    // De kommer söderifrån, på var sin sida, så att slangen lägger sig under läppen.
+    stall(v, stor, ring.x - 1.4, ring.z + 3.4), stall(v, liten, svamp.x + 1, svamp.z + 3.4);
+    for (let n = 0; n < 130; n++) { const s: [Styrning, Styrning] = [STILLA, STILLA]; s[stor] = mot(v, stor, ring.x - 1.25, ring.z); s[liten] = mot(v, liten, svamp.x + 0.3, svamp.z + 0.8); v.steg(s); }
+    return { v, q, liten, stor, par: (a: Tryck, c: Tryck): [Tryck, Tryck] => (liten ? [c, a] : [a, c]) };
+  };
+  // Den lilla åker upp, men ingen håller emot: slangen glider bara igenom.
+  const ett = await borja();
+  expect(hav(ett.v).simning.krok).toBe(ett.q.krok);
+  let hogst = 0;
+  styr(ett.v, {}, {}, 7, () => ((hogst = Math.max(hogst, ett.q.oppen)), false));
+  expect([hogst < 0.2, ett.q.tom]).toEqual([true, false]);
+  // Den stora är för tung för en bubbla.
+  const { v, q, liten, stor } = ett, { svamp } = q.p;
+  stall(v, stor, svamp.x + 0.3, svamp.z + 0.8), stall(v, liten, svamp.x + 1, svamp.z + 4);
+  v.handelser.length = 0;
+  styr(v, {}, {}, 5);
+  expect([typer(v).includes('hav:lyfter'), typer(v).includes('hav:spricker')]).toEqual([false, true]);
+  // Ihop öppnar de den, och sedan hittar datorns hundar vidare.
+  const tva = await borja();
+  expect(styr(tva.v, ...tva.par({}, { hallerFormaga: true }), 9, () => tva.q.tom)).toBeLessThan(9);
+  expect(vidare(tva.v, 40, () => hav(tva.v).revet.bat!.loss)).toBeLessThan(40);
 });
 test('ankaret släpar bara när båda simmar framåt, och sköldpaddan lämnar öppningen', async () => {
   const v = (await spela({ till: (v) => hav(v).simning.krok?.id === 'ankaret', sekunder: 90 })).v, q = hav(v).revet.ankare!, z = q.z;
@@ -599,15 +639,13 @@ test('vill båda åt samma håll glider slangen av det den ligger runt, men den 
     styr(v, { x }, { x }, 3);
     expect({ k: k.id, x, av: tid < 2.5, bort: (mitt() - fore) * x > 2.5 }).toEqual({ k: k.id, x, av: true, bort: true });
   }
-  // Framåt håller korken emot hur länge som helst, för där ska de komma på att simma uppåt. Musslan får man simma ifrån.
-  for (const [bygg, haller] of [[korken, true], [musslan, false], [spelet, false]] as const) {
-    const { v, k, simning } = await bygg();
-    styr(v, { z: -1 }, { z: -1 }, 5, () => simning.krok !== k);
-    expect({ k: k.id, haller: simning.krok === k }).toEqual({ k: k.id, haller });
+  // Framåt håller ankaret emot hur länge som helst, för dit ska de dra. De andra får man simma ifrån. Bakom musslan står svampen i vägen, så där är det åt sidan som gäller.
+  const ankaret = () => hakad(0, ['proppen'], (r) => r.ankare!.krok);
+  for (const [bygg, haller] of [[ankaret, true], [korken, false], [spelet, false]] as const) {
+    const { v, k, simning } = await bygg(), a = hav(v).revet.ankare!;
+    styr(v, { z: -1 }, { z: -1 }, 9, () => simning.krok !== k || (k === a.krok && a.los));
+    expect({ k: k.id, haller: simning.krok === k || (k === a.krok && a.los) }).toEqual({ k: k.id, haller });
   }
-  // Simmar båda uppåt öppnas musslan, även om de håller spaken framåt.
-  const { v } = await musslan(), tag = (n: number) => ({ z: -1, hopp: n % 26 === 0 ? 1 : 0 });
-  expect(styr(v, tag, tag, 5, () => v.ben.has(0))).toBeLessThan(5);
 });
 test('slangen fladdrar inte av och på när den ligger precis an', async () => {
   const { v, k, simning } = await hakad(2, [], (r) => r.spel!.krok);

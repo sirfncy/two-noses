@@ -128,6 +128,12 @@ export const HAVSLATER: Record<string, (h: Handelse, liten: boolean) => Later> =
   // Klorna klapprar.
   krabba: () => ({ in: [0, 0.09, 0.3, 0.39, 0.6, 0.69].map((om, i): Rad => ['klick', 0.36, om, { fart: i % 2 ? 0.9 : 0.74, dovt: 3400 }]), annars: () => [0, 0.09, 0.3, 0.39, 0.6, 0.69].forEach((om) => brus(0.03, 3400, 0.5, om)), ton: () => [0, 0.09, 0.3, 0.39, 0.6, 0.69].forEach((om, i) => tonen(i % 2 ? 1500 : 1250, 700, 0.035, { typ: 'square', styrka: 0.035, om })) }),
   peruk: () => ({ in: [['klafs', 0.44], ['bubblor', 0.22, 0.24]], annars: () => (brus(0.24, 900, 0.4), bubbla(300, 0.3)), ton: () => tonen(620, 150, 0.26, { typ: 'sine', styrka: 0.2 }) }),
+  // Slangen snörs åt runt korken: gummi mot kork, och en ton högre för varje halvt varv.
+  snor: (h) => { const n = h.nr ?? 0; return { in: [['rep-knak', 0.4, 0, { nr: 0, fart: 0.85 + 0.14 * n, langd: 0.45, dovt: 2600 }], ['bubblor', 0.14 + 0.05 * n, 0.08]], annars: () => knarr(150 + 40 * n, 0, 0.09), ton: () => (ren(SKALA[Math.min(7, 1 + n)], 0.3, 0.13), ren(SKALA[Math.min(7, 1 + n)] / 2, 0.36, 0.1)) }; },
+  slinter: () => ({ in: [dovt('svep', 0.3, 0, { fart: 1.4 }), ['rep-knak', 0.22, 0.02, { nr: 0, fart: 1.5, langd: 0.3 }]], annars: () => brus(0.3, 1200, 0.25), ton: () => tonen(392, 196, 0.32, { typ: 'triangle', styrka: 0.12 }) }),
+  // Bubblan tar med sig den lilla, och till sist spricker den.
+  lyfter: () => ({ in: [['plopp', 0.55, 0, { fart: 0.7 }], ...porl(3, 0.26, 0.1, 0.5)], annars: () => bubbla(260, 0, 0.2), ton: () => (tonen(261.63, 392, 0.4, { typ: 'sine', styrka: 0.16 }), ren(523.25, 0.4, 0.07, 0.3)) }),
+  spricker: () => ({ in: [['plopp', 0.6, 0, { fart: 1.25 }], ...porl(5, 0.34, 0.03, 0.5)], annars: () => bubblor(8, 500, 0.02, 0.1), ton: () => tonen(784, 1318, 0.07, { typ: 'sine', styrka: 0.14 }) }),
   ...HAJLATER,
 };
 

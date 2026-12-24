@@ -3,13 +3,14 @@ import { brus } from '../karaktarer/pals';
 import type { Havet } from '../regler/havet';
 import type { Bubblor } from './bubblor';
 import { Kittlig, Rymling, Tung } from '../regler/snackorna';
-import { boll, farga, glsl, hud, ihop, pa, sak } from './former';
+import { Forankring } from './forankring';
+import { boll, farga, glsl, hud, ihop, malat, pa, sak, svarv } from './former';
 import { Flock, ihav } from './havsfarg';
 import type { Sandmoln } from './sandmoln';
 import { PARLOR } from './parlfarg';
 import { kudden, skalhalva } from './skalform';
 import { kittligen, rymlingen } from './snackfigurer';
-import { Krokmarken } from './vagvisare';
+import { tassmarke } from './ringar';
 import type { Varldsvy } from './varldsvy';
 
 type P3 = [number, number, number];
@@ -105,7 +106,7 @@ function tungan(vy: Varldsvy, q: Tung, oppna: readonly number[], n: number): Mun
   return (ut) => (ut.set(p.x, p.y + 0.56, p.z), oppna[n]);
 }
 
-/** Jättemusslan med guldbenet. Slangen ligger under läppen, och hon gapar när båda simmar uppåt. */
+/** Jättemusslan med guldbenet. Slangen ligger under läppen: den stora håller i järnringen, och svampen bredvid blåser en bubbla som bär upp den lilla. Då dras locket upp. */
 export function jattemusslan(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sandmoln) {
   const { jatte: q } = hav.revet;
   if (!q) return { ben: () => null as P3 | null };
@@ -123,18 +124,40 @@ export function jattemusslan(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: S
   botten.add(ihav(sak(lapp(-1), 0.03), 0.03));
   lock.position.set(0, 0.76, -R);
   botten.position.set(0, 0.74, -R);
-  const sken = skenet('#ffc84a', 2.2), marken = new Krokmarken(vy, q.krok, 'upp');
+  const sken = skenet('#ffc84a', 2.2), fast = new Forankring(vy, 'jattemusslan', p.ring.x, p.ring.z, q.krok);
+  // Svampen som blåser bubblor, med ungar runt om, och tassen där den lilla ska stå.
+  const S = p.svamp, ror_ = (h: number, r: number, farg: string) => svarv([[0, 0], [r * 0.9, 0], [r * 1.05, h * 0.35], [r * 0.82, h * 0.8], [r, h], [r * 0.8, h * 1.03], [r * 0.6, h * 0.8], [r * 0.5, h * 0.45], [0, h * 0.4]], (_x, y) => (y > h * 0.9 ? '#ffd9c2' : farg), 18);
+  const svamp = vy.lagg(ihav(sak(ihop([ror_(S.h, 0.4, '#ff9a7a'), pa(ror_(S.h * 0.62, 0.17, '#ffb08c'), 0.5, 0, 0.16, [0, 0, -0.2]), pa(ror_(S.h * 0.5, 0.14, '#f2785f'), -0.44, 0, 0.26, [0, 0, 0.22]), pa(ror_(S.h * 0.56, 0.15, '#ffb08c'), -0.1, 0, -0.48, [-0.2, 0, 0])]), 0.04), 0.04), S.x, -0.02, S.z);
+  const bubblan = new THREE.InstancedMesh(bubblor.g.geometry, bubblor.g.material, 1), M4 = new THREE.Matrix4(), tass = new THREE.Mesh(tassmarke('skall', 1.3), malat);
+  bubblan.frustumCulled = false;
+  bubblan.renderOrder = 4;
+  tass.position.set(S.x + 0.2, 0.05, S.z + 0.85);
+  tass.visible = false;
+  vy.rot.add(bubblan, tass);
+  let syns = 0;
   sken.m.position.set(0, 1.1, 0.3);
   botten.add(ihav(sak(pa(boll(1, (x, y, z) => new THREE.Color(brus(x * 2.4, y * 2.4, z * 2.4) > 0.55 ? '#ffc7c0' : '#ffe2da'), 16), 0, 0.02, R * 1.05, [0, 0, 0], [R * 0.72, 0.36, R * 0.66]), 0.03), 0.03));
   g.add(lock, botten, sken.m);
   let gap = q.tom ? 0.7 : 0, sett = q.tom, rysning = 0;
   vy.uppdatera.push((t, dt) => {
-    marken.rita(t, dt, !q.tom);
+    const { v } = vy, h = v.hundar[v.med('skall')], nara = Math.hypot(h.x - p.x, h.z - p.z), k = q.stor;
+    fast.rita(t, dt, !q.tom);
+    syns += (+(!q.tom && !vy.film && nara < 9 && !q.bar) - syns) * Math.min(1, dt * 8);
+    tass.visible = syns > 0.03;
+    tass.scale.setScalar(Math.max(0.01, syns) * (1 + Math.max(0, sin(t * 3.6)) * 0.08));
+    // Bubblan växer ur svampen, dallrar och stiger. Med en hund i sig spänns den ut på höjden.
+    bubblan.visible = g.visible && k > 0.02;
+    if (bubblan.visible) {
+      const r = 0.82 * k, d = 0.05 * sin(t * 7) + (q.bar ? 0.06 : 0);
+      bubblan.setMatrixAt(0, M4.makeScale(r * (1 - d), r * (1 + d), r * (1 - d)).setPosition(S.x + 0.04 * sin(t * 2.2), q.y, S.z));
+      bubblan.instanceMatrix.needsUpdate = true;
+    }
+    svamp.scale.set(1 + 0.1 * k * +(q.lage === 'vaxer'), 1 - 0.1 * k * +(q.lage === 'vaxer'), 1 + 0.1 * k * +(q.lage === 'vaxer'));
     if (!g.visible) return;
     // Hon andas: då och då gläntar hon, och det skiner guld där inne.
     const glant = q.tom ? 0.35 + 0.05 * sin(t) : 0.05 + 0.13 * Math.max(0, sin(t * 0.9)) ** 5;
     gap += (Math.max(glant, q.oppen) - gap) * Math.min(1, dt * 9);
-    if (q.drar) rysning = 1;
+    if (q.bar && q.haller) rysning = 1;
     rysning = Math.max(0, rysning - dt * 3);
     lock.rotation.x = -gap * 0.95;
     g.rotation.z = sin(t * 33) * 0.008 * rysning;

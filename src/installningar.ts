@@ -191,9 +191,9 @@ export const INST = {
     /** Pusslen på revet. Tiderna är hur länge båda måste dra, i sekunder. */
     pussel: {
       spoBoj: 1.5, spoSlapp: 0.14, // hur långt ett spö böjer sig, och hur länge det är spänt innan slangen glider av
-      proppTid: 1.7, pelare: 7, pelareFram: 4.2, // korken, och hur fort bubblorna bär uppåt och framåt
+      snorVarv: 2, snorNara: 3.4, snorGlider: 7, pelare: 7, pelareFram: 4.2, // korken: antal varv, hur nära den lilla ska simma och hur fort slangen glider av när ingen håller emot, och hur fort bubblorna bär uppåt och framåt
       ankarFart: 1.5, paddaBort: 1.5, // hur fort ankaret släpar, och när sköldpaddan är ur vägen
-      musslaTid: 1.6,
+      musslaTid: 0.8, bubblaVaxer: 1.4, bubblaVila: 0.8, bubblaFart: 1.5, bubblaTopp: 4.4, // jättemusslan: hur lång tid locket tar på sig, och bubblan som växer, stiger och spricker
       nara: 0, snackR: 1.25, vaken: 12, spott: 7, // den tunga snäckan: hur länge den är vaken och hur hårt den spottar, och radien på dem som bara rapar
       kittlaDrag: 0.9, kittlaAntal: 6, kittlaEmot: 0.72, kittlaMinns: 3, skrattTid: 0.75, // den kittliga: hur långt ett drag är i meter, hur många som behövs, hur starkt den drar som inte har turen, och hur länge den fnissar
       skuttTid: 0.42, skuttLangd: 2.6, skuttVila: 0.5, skuttTrott: 0.13, skuttMycket: 7, radd: 2.9, // rymlingen: skutten, vilan mellan dem och hur mycket längre den blir för varje skutt

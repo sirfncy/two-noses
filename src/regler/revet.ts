@@ -2,6 +2,8 @@ import { INST } from '../installningar';
 import type { Block } from './bana';
 import type { Hajplan } from './hajen';
 import { Havshyss, type Hyssplan } from './havshyss';
+import { Jattemussla, type Musselplats } from './jattemusslan';
+import { Propp, type Korkplats } from './korken';
 import { Roddbat, type Batplan } from './roddbat';
 import { Kittlig, nySnacka, Tung, type Snacka, type Snackplats } from './snackorna';
 import type { H2, Handtag, Krok, P3, Simning } from './simning';
@@ -19,12 +21,10 @@ const BADA = [0, 1] as const;
 export interface Havsplan {
   /** Böjliga spön med en klocka i toppen. Slangen fastnar, böjer dem och släpper: pling. Godiset ligger i klockan. */
   spon: { x: number; z: number; h: number; godis?: number }[];
-  /** Korken i botten. Under den väntar en pelare av bubblor, som bär hundarna över muren. fram är hur långt bakåt den för dem högst upp. */
-  propp?: { x: number; z: number; r: number; pelare: { r: number; topp: number; fram: number } };
+  propp?: Korkplats;
   /** Ankaret som sitter fast i sanden, och sköldpaddan som är bunden till det och täpper till öppningen. */
   ankare?: { x: number; z: number; till: number; padda: { x: number; z: number; r: number } };
-  /** Jättemusslan med ett guldben: slangen lyfter locket. */
-  jatte?: { x: number; z: number; r: number; ben: number };
+  jatte?: Musselplats;
   /** Roddbåten som håller fast nätet i öppningen. */
   bat?: Batplan;
   snackor: Snackplats[];
@@ -84,45 +84,6 @@ export class Spo {
   }
 }
 
-/** Korken: båda simmar uppåt med slangen under huvudet, och så säger det plopp. */
-export class Propp {
-  readonly krok: Krok;
-  /** 0 = nere, 1 = den lossnar. */
-  lyft = 0;
-  borta: boolean;
-  /** Sekunder sedan den for i väg. */
-  tid = 0;
-  /** Hur många som drar just nu. */
-  drar = 0;
-  private kropp: Kroppen;
-  constructor(readonly p: NonNullable<Havsplan['propp']>, private r: Revet) {
-    this.borta = r.bygg.lost('proppen');
-    if (this.borta) this.tid = 99;
-    this.krok = { id: 'proppen', x: p.x, z: p.z, y: [0.2, 1.7], kant: true, upp: true, fram: Infinity, r: p.r, kan: () => !this.borta };
-    this.kropp = r.bygg.rund(p.x, 2.2, p.z, p.r, 2.4, !this.borta);
-    r.simning.vatten.push((h) => this.bubblor(h));
-  }
-  steg() {
-    if (this.borta) return void (this.tid += DT);
-    this.drar = this.r.drar(this.krok, 'upp');
-    this.lyft = narma(this.lyft, this.drar === 2 ? 1 : this.drar * 0.25, 1 / P.proppTid, 0.5);
-    if (this.lyft < 0.999) return;
-    this.borta = true;
-    this.kropp.form.setEnabled(false);
-    this.r.bygg.hand('hav:propp', this.p.x, 1.2, this.p.z);
-    this.r.bygg.framsteg();
-  }
-  /** Bubblorna bär uppåt, och högst upp för de hundarna framåt över muren. Den som är för låg för kanten lyfts lite mer, så att ingen blir hängande under den. */
-  private bubblor(h: HundLage): P3 | null {
-    if (!this.borta) return null;
-    const { x, z, pelare: q } = this.p, k = Math.min(1, this.tid / 0.8), over = mjuk((h.y - q.topp + 2.2) / 1.6);
-    const inne = mjuk((q.r - Math.hypot(h.x - x, h.z - z)) / 0.8) * (1 - mjuk((h.y - q.topp) / 1.2));
-    const bort = over * mjuk((z + q.r - h.z) / 1) * mjuk((h.z - (z - q.fram)) / 1.5) * mjuk((q.r + 1.5 - Math.abs(h.x - x)) / 1) * (1 - mjuk((h.y - q.topp - 1.5) / 1));
-    const lyft = 1.6 + 2.4 * (1 - mjuk((h.y - q.topp + 0.2) / 1.2));
-    return inne + bort <= 0 ? null : [0, (inne * P.pelare + bort * lyft) * k, -bort * P.pelareFram * k];
-  }
-}
-
 /** Ankaret håller kvar sköldpaddan. Dras det loss ur sanden stiger hon och simmar sin väg, och öppningen är fri. */
 export class Ankare {
   readonly krok: Krok;
@@ -160,28 +121,6 @@ export class Ankare {
     this.los = true;
     this.kropp.form.setEnabled(false);
     this.r.bygg.hand('hav:ankare', this.p.x, 0.5, this.z);
-    this.r.bygg.framsteg();
-  }
-}
-
-/** Jättemusslan: slangen ligger under läppen, och när båda simmar uppåt gapar hon och släpper ett guldben. */
-export class Jattemussla {
-  readonly krok: Krok;
-  oppen = 0;
-  drar = 0;
-  constructor(readonly p: NonNullable<Havsplan['jatte']>, private r: Revet) {
-    this.krok = { id: 'jattemusslan', x: p.x, z: p.z + p.r * 0.72, y: [0.2, 1.9], kant: true, upp: true, fram: 2, r: 0.5, kan: () => !this.tom };
-    r.bygg.rund(p.x, 1.35, p.z, p.r, 1.6, true);
-  }
-  get tom() {
-    return this.r.v.ben.has(this.p.ben);
-  }
-  steg() {
-    this.drar = this.r.drar(this.krok, 'upp');
-    this.oppen = narma(this.oppen, this.drar === 2 ? 1 : this.drar * 0.2, 1 / P.musslaTid, 0.6);
-    if (this.oppen < 0.999 || this.tom) return;
-    this.r.v.ben.add(this.p.ben);
-    this.r.bygg.hand('ben', this.p.x, 1.4, this.p.z + 0.6);
     this.r.bygg.framsteg();
   }
 }
@@ -465,6 +404,7 @@ export class Revet {
   grepp(): Handtag[] {
     const { strom, ballong: b } = this;
     return [
+      ...(this.propp?.grepp() ?? []), ...(this.jatte?.grepp() ?? []),
       ...this.snackor.flatMap((q) => (q instanceof Tung && !q.tagen && q.vaken > 0 ? [{ id: q.p.id, ...q.p.hall!, r: P.nara, y: q.p.y }] : [])),
       ...(strom ? [{ id: 'ringen', x: strom.p.ring.x, z: strom.p.ring.z, r: P.nara, y: 0 }] : []),
       // Svansen når upp till fisken: hunden hänger en bit under den.

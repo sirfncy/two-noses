@@ -22,8 +22,10 @@ export interface Krok {
   kant?: boolean;
   /** Vill båda därifrån glider slangen av efter en stund. Så här många sekunder håller den emot när de vill framåt, för det är dit man drar först. */
   fram?: number;
-  /** Den ger efter när båda simmar uppåt, och då glider slangen inte av. */
-  upp?: boolean;
+  /** Slangen kan lindas runt den varv på varv, och det kostar ingen längd: den tänjs ut. */
+  lindas?: boolean;
+  /** Så mycket längre får slangen bli här, i meter. */
+  langre?: number;
   r: number;
   /** Så högt ligger slangen i bild. Annars mitt emellan den lägsta och den högsta höjden. */
   ligger?: number;
@@ -162,8 +164,9 @@ export class Simning {
     // En pytteliten rörelse uppåt, som när slangen drar, räknas också som botten. Annars trycks hunden ner igen i nästa steg och tvärstannar.
     q.botten = r.mark && h.vy <= 0.05;
     // Sitter den fast bakom något när slangen är spänd lyfts den över kanten, och bara dit. Framför en mur slutar det så snart den är i höjd med vännen.
-    const over = this.drasOver(h, van);
-    q.fastnat = over && this.spand > 0.8 && vill > 0.04 && gick < vill * 0.35 && !grepp && this.harKant(h, i, vx - r.x / DT, vz - r.z / DT) ? Math.min(H.lyftEfter + H.lyftUt, q.fastnat + DT) : Math.max(0, Math.min(q.fastnat, over ? 9 : H.lyftEfter) - DT);
+    // Det som räknas är hur mycket närmare den kommer det som slangen drar mot. Glider den utmed väggen sitter den fast ändå.
+    const over = this.drasOver(h, van), till = this.krok ?? van, tx = till.x - h.x, tz = till.z - h.z, tl = Math.hypot(tx, tz) || 1, dras = (vx * tx + vz * tz) / tl, kom = (r.x * tx + r.z * tz) / (tl * DT);
+    q.fastnat = over && this.spand > 0.8 && dras > 0.04 && kom < dras * 0.35 && !grepp && this.harKant(h, i, vx - r.x / DT, vz - r.z / DT) ? Math.min(H.lyftEfter + H.lyftUt, q.fastnat + DT) : Math.max(0, Math.min(q.fastnat, over ? 9 : H.lyftEfter) - DT);
     if (q.fastnat > H.lyftEfter) h.vy = Math.max(h.vy, H.lyft);
     h.paMarken = true;
 
@@ -224,7 +227,7 @@ export class Simning {
     let langd = n, ut = (h.vx * nx + h.vy * ny + h.vz * nz) / n;
     if (K) {
       const wx = van.x - px, wy = van.y - klam(van.y, ...K.y), wz = van.z - pz, w = Math.hypot(wx, wy, wz) || 1;
-      langd += w + this.runt * K.r;
+      langd += w + (K.lindas ? 0 : this.runt * K.r) - (K.langre ?? 0);
       ut += (van.vx * wx + van.vy * wy + van.vz * wz) / w;
     } else ut -= (van.vx * nx + van.vy * ny + van.vz * nz) / n;
     const spand = (langd - H.slapp) / (H.langd - H.slapp);
@@ -254,6 +257,8 @@ export class Simning {
       const hojd = (a.y * db + b.y * da) / (da + db || 1) + 0.7, haller = this.krok === k;
       // Slangen kan bara lägga sig runt den när den är på rätt höjd. Annars går den över eller under.
       if (Math.abs(v) > Math.PI && ((!haller && (this.krok || hojd < k.y[0] || hojd > k.y[1])) || (haller && !k.kant && hojd > k.y[1] + 0.9))) v = kortast(nu);
+      // Det som är lindat längre än så räknar saken själv.
+      if (k.lindas && Math.abs(v) > 3 * Math.PI) v -= Math.sign(v) * PI2;
       this.vinkel.set(k.id, v);
       // Den släpper lite senare än den tar, annars fladdrar den av och på när slangen är precis rak.
       const om = Math.abs(v) > Math.PI - (haller ? 0.25 : 0);
@@ -268,7 +273,7 @@ export class Simning {
   /** Vill båda åt samma håll men kommer ingenstans, glider slangen av kroken efter en stund. Annars satt de fast där tills någon simmade tillbaka runt. */
   private glidAv() {
     const k = this.krok, [p, q] = this.sim, [a, b] = this.v.hundar, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2, vp = Math.hypot(...p.vill), vq = Math.hypot(...q.vill);
-    const bort = k && this.spand > 0.9 && Math.min(vp, vq) > 0.4 && p.vill[0] * q.vill[0] + p.vill[1] * q.vill[1] > 0.5 * vp * vq && !(k.upp && p.tag < 0.7 && q.tag < 0.7);
+    const bort = k && this.spand > 0.9 && Math.min(vp, vq) > 0.4 && p.vill[0] * q.vill[0] + p.vill[1] * q.vill[1] > 0.5 * vp * vq;
     this.villBort = Math.max(0, this.villBort + (bort ? DT : -DT));
     if (!k || !this.villBort || Math.hypot(x - this.fran[0], z - this.fran[1]) > 1) return void ((this.villBort = 0), (this.fran = [x, z]));
     if (this.villBort < this.haller(0)) return;
