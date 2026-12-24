@@ -51,7 +51,7 @@ const BILDER = {
       };
     },
   },
-  // Båda svävar i ett långsamt hopp framför den gamla månlandaren, med jorden och den stora bågen av månsten bakom.
+  // Båda svävar i ett långsamt hopp framför den gamla månlandaren, med parabolen och jorden till vänster.
   manen: {
     skal: 0, losta: [], hundar: [[-1.9, 0.75, 450.8, 0.35], [-0.2, 1.15, 449.6, -0.1]], kam: [-1.3, 1, 458.4], mot: [-0.75, 2.05, 448], fov: 30,
     gor: (v) => {
