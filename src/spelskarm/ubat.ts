@@ -30,11 +30,12 @@ f=mix(f,vec3(1.),max(g,h));a=max(a,max(g,h)*.9);gl_FragColor=vec4(f,a);
 /** Ljuskäglan från lampan: en mjuk solfjäder med strimmor och damm i. */
 const KAGLA = { langd: 9.5, halv: 0.3 };
 const ljuset = () => new THREE.ShaderMaterial({
-  transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { tid: tiden, styrka: { value: 1 } },
-  vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `${BRUS}uniform float tid,styrka;varying vec2 vU;void main(){float r=vU.x,k=abs(vU.y*2.-1.);
+  transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { tid: tiden, styrka: { value: 1 }, tak: { value: 1e3 } },
+  // Under vattnet tonar ljuset ut strax före ytan, `tak`, så att det aldrig slutar i ett rakt streck.
+  vertexShader: 'uniform float tak;varying vec2 vU;varying float vT;void main(){vU=uv;vT=tak-(modelMatrix*vec4(position,1.)).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `${BRUS}uniform float tid,styrka;varying vec2 vU;varying float vT;void main(){float r=vU.x,k=abs(vU.y*2.-1.);
 float a=(1.-smoothstep(.45,1.,k))*pow(1.-r,1.15)*(.8+.35*n3(vec3(vU.y*9.,tid*.3,2.)))+pow(n3(vec3(r*26.-tid*.5,vU.y*17.,tid*.25)),7.)*.9*(1.-k)*(1.-r);
-gl_FragColor=vec4(vec3(1.,.93,.62)*a*.62*styrka*smoothstep(0.,.05,r),1.);
+gl_FragColor=vec4(vec3(1.,.93,.62)*a*.62*styrka*smoothstep(0.,.05,r)*smoothstep(.1,3.2,vT),1.);
 #include <colorspace_fragment>
 }`,
 });
@@ -92,8 +93,8 @@ export class Ubatsform {
   private plats = 0;
   private tand = 0;
 
-  /** kla gör föremålen klara för världen de ska vara i. Under vattnet får de ljusnätet. */
-  constructor(private rot: THREE.Object3D, kla: (g: THREE.Group, bredd: number) => THREE.Group = ihav) {
+  /** kla gör föremålen klara för världen de ska vara i. Under vattnet får de ljusnätet. tom är en lykta utan ljus: ett mörkt hål bakom glas, där pärlorna får plats. */
+  constructor(private rot: THREE.Object3D, kla: (g: THREE.Group, bredd: number) => THREE.Group = ihav, tom = false) {
     const c = new THREE.Color(), del = (g: G, x: number, y: number, z: number, bredd = 0.035) => { const h = new THREE.Group(); h.add(kla(sak(g, bredd) as THREE.Group, bredd)); h.position.set(x, y, z); this.kropp.add(h); return h; };
     this.kropp.add(kla(sak(skrov(), 0.045) as THREE.Group, 0.045));
     this.propeller = del(samman([boll(0.17, KRAM, 12), pa(cyl(0.12, 0.2, 0.3, ORANGE, 12), 0, 0, 0.16, [P / 2, 0, 0]), ...[0, 1, 2].map((i) => pa(farga(new THREE.SphereGeometry(0.5, 11, 7).scale(0.34, 0.78, 0.09).translate(0, 0.46, 0).rotateY(0.6), (_x, y) => c.set(y > 0.62 ? KRAM : ORANGE)), 0, 0, 0, [0, 0, (i * 2 * P) / 3]))]), 0, 0, -2.56);
@@ -104,13 +105,28 @@ export class Ubatsform {
     // Lampan: en hink av mässing med varmt glas, på en liten vagn som håller i rälsen.
     this.lykta = new THREE.Group();
     this.lykta.add(kla(sak(samman([
-      pa(svarv([[0, -0.26], [0.13, -0.25], [0.2, -0.12], [0.29, 0.16], [0.31, 0.24]], (_x, y) => c.set(y > 0.12 ? KRAM : ORANGE), 18), 0.22, 0, 0, [0, 0, -P / 2]), kantad(pa(boll(0.27, '#fff7c4', 12), 0.44, 0, 0, [0, 0, 0], [0.35, 1, 1]), 0), pa(ring(0.12, 0.05, '#8593b0'), -0.02, 0, 0, [0, 0, 0]),
+      pa(svarv([[0, -0.26], [0.13, -0.25], [0.2, -0.12], [0.29, 0.16], [0.31, 0.24]], (_x, y) => c.set(y > 0.12 ? KRAM : ORANGE), 18), 0.22, 0, 0, [0, 0, -P / 2]), kantad(pa(boll(tom ? 0.3 : 0.27, tom ? '#1c3550' : '#fff7c4', 12), tom ? 0.3 : 0.44, 0, 0, [0, 0, 0], [0.35, 1, 1]), 0), pa(ring(0.12, 0.05, '#8593b0'), -0.02, 0, 0, [0, 0, 0]),
     ]), 0.035) as THREE.Group, 0.035));
+    if (tom) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.31, 22, 10, 0, 2 * P, 0, P * 0.5).rotateZ(-P / 2), glas); m.position.x = 0.44; m.renderOrder = 6; this.lykta.add(m); this.lykta.scale.setScalar(1.35); }
     this.kagla.renderOrder = 4;
     this.kagla.frustumCulled = false;
     this.g.rotation.order = 'YXZ';
     this.g.add(this.kropp);
     rot.add(this.g, this.lykta, this.kagla);
+  }
+  /** Hur starkt lampan lyser just nu, 0 till 1. */
+  get ljusstyrka() {
+    return this.tand;
+  }
+  /** En pärlas plats i lyktan, i världen. */
+  iLyktan(n: number, ut: THREE.Vector3) {
+    const a = (n / 3) * 2 * P + 0.5;
+    this.lykta.updateWorldMatrix(true, false);
+    return this.lykta.localToWorld(ut.set(0.47, sin(a) * 0.135, cos(a) * 0.135));
+  }
+  /** Höjden där vattnet tar slut. */
+  set tak(y: number) {
+    (this.kagla.material as THREE.ShaderMaterial).uniforms.tak.value = y;
   }
   visa(v: boolean) {
     this.g.visible = this.lykta.visible = v;
@@ -132,7 +148,7 @@ export class Ubatsform {
     this.lykta.position.copy(this.kropp.localToWorld(new THREE.Vector3(0, RALS.y + sin(this.plats) * RALS.h, cos(this.plats) * RALS.l)));
     this.rot.worldToLocal(this.lykta.position);
     this.lykta.rotation.z = a;
-    this.ljus.copy(this.lykta.position).add(new THREE.Vector3(cos(a) * 0.5, sin(a) * 0.5, 0));
+    this.ljus.copy(this.lykta.position).add(new THREE.Vector3(cos(a) * 0.5, sin(a) * 0.5, 0).multiplyScalar(this.lykta.scale.x));
     this.kagla.position.copy(this.ljus);
     this.kagla.rotation.z = a;
     (this.kagla.material as THREE.ShaderMaterial).uniforms.styrka.value = this.tand * (q.styrka ?? 1);

@@ -25,6 +25,8 @@ export interface Krok {
   /** Den ger efter när båda simmar uppåt, och då glider slangen inte av. */
   upp?: boolean;
   r: number;
+  /** Så högt ligger slangen i bild. Annars mitt emellan den lägsta och den högsta höjden. */
+  ligger?: number;
   /** Går den att haka i just nu? */
   kan(): boolean;
 }
@@ -75,8 +77,8 @@ export class Simning {
   tak = H.tak;
   /** Här får svansen tag. */
   grepp: () => Handtag[] = () => [];
-  /** Hur lätt det går att simma: 1 är som vanligt, och mindre när slangen drar i något tungt. */
-  trogt: () => number = () => 1;
+  /** Hur lätt det går för en hund att simma: 1 är som vanligt, och mindre när slangen drar i något tungt. */
+  trogt: (i: H2) => number = () => 1;
 
   /** Så länge till kommer hunden i väg fortare än vanligt, i sekunder. */
   private nyssDruckit = [0, 0];
@@ -106,7 +108,7 @@ export class Simning {
     for (const f of this.vatten) f(h, i)?.forEach((n, j) => (w[j] += n));
     if (q.botten && typ.storlek === 'stor') (w[0] *= 0.12), (w[2] *= 0.12);
     q.vatten = w;
-    const fart = H.fart * this.trogt(), simmar = l > 0.05, dra = mot(simmar && this.nyssDruckit[i] > 0 ? H.luft.pigg : q.botten ? (simmar ? H.tarBotten : H.glidBotten) : simmar ? H.tar : H.glid);
+    const fart = H.fart * this.trogt(i), simmar = l > 0.05, dra = mot(simmar && this.nyssDruckit[i] > 0 ? H.luft.pigg : q.botten ? (simmar ? H.tarBotten : H.glidBotten) : simmar ? H.tar : H.glid);
     h.vx += (w[0] + sx * fart - h.vx) * dra;
     h.vz += (w[2] + sz * fart - h.vz) * dra;
 

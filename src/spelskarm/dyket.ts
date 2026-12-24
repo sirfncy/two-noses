@@ -8,7 +8,7 @@ import { YTAN } from '../varldar/korallrevet';
 import { notform } from './ankomst';
 import { boll, dimma, malat, utanSkugga } from './former';
 import { BRYGGA, DACK, Gryning, markhojd, PUMP, STALL } from './gryning';
-import { fonster } from './havsfarg';
+import { vattnet } from './havsfarg';
 import { havsbild, type Hav, type Havsscen } from './havsvy';
 import type { Hund } from './hund';
 import { akning, blanda, blanda3, klam, mjuk, type Nyckel, type P3 } from './kameravag';
@@ -174,7 +174,8 @@ export class Dyket implements Resa, Framkomst, Havsscen {
     this.sim = this.hav.simning.sim.map((s) => ({ ...s, vill: [...s.vill], vatten: [...s.vatten] }));
     this.vagar = v.hundar.map((_, i) => this.vagen(i));
     this.hjalmar = k.map((q) => { const h = hjalm(q), bar = new THREE.Group(); bar.add(h.g); bar.scale.setScalar(h.skala); return { ...h, bar }; });
-    this.knippe = new Knippe([STAM, GREN, GREN], 12, (ror, i) => (ror ? gren(i, GREN) : stamfarg(i)));
+    const grenar = k.map((q) => gren(q, GREN));
+    this.knippe = new Knippe([STAM, GREN, GREN], 12, (ror, i) => (ror ? grenar[ror - 1](i) : stamfarg(i)));
     this.bubblan.renderOrder = 5;
     this.g.add(this.kuliss.g, this.rok.m, this.droppar.m, this.bubblan, this.knippe.g, ...this.hjalmar.map((h) => h.bar), ...this.noter, ...this.ringar.map((r) => r.m));
     this.vy.rot.add(this.g, this.skolj.m);
@@ -342,7 +343,7 @@ export class Dyket implements Resa, Framkomst, Havsscen {
     });
     this.hjalmarna(t, hundar, slang);
     this.slangen(t, dt, hundar, slang);
-    fonster.under.value = 0;
+    vattnet.under.value = 0;
     const dis = scen.fog as THREE.Fog;
     this.dis ??= { fog: dis, farg: dis.color.clone() };
     dimma.nara.value = dis.near = 70;
