@@ -3,7 +3,7 @@ import { DORR } from '../../regler/kontor/dorren';
 import { FLAKT } from '../../regler/kontor/flakten';
 import { HALLEN } from '../../regler/kontor/flygning';
 import { HISS } from '../../regler/kontor/hissen';
-import { GLASDORR } from '../../regler/kontor/stolar';
+import { GLASDORR } from '../../regler/kontor/papegojan';
 import { SISTA, YLPLATS } from '../../regler/kontor/trappan';
 import type { Bana } from '../../regler/bana';
 import { BRUS, brada, farga, glsl, lada, malatMaterial, markkontur, pa, tiden } from '../former';

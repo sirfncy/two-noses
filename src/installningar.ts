@@ -248,7 +248,9 @@ export const INST = {
     /** Svängdörren: radianer per sekund när båda går, och hur mycket den ger efter för en ensam. */
     dorr: { fart: 1.25, ger: 0.14 },
     /** Kontorsstolarna: sitsens höjd, hur mycket fortare än hunden de far iväg, hur de studsar och bromsar, farten med någon på, och hur mycket den som sitter kan snurra och styra. */
-    stol: { sits: 0.95, stot: 1.25, studs: 0.82, broms: 1.5, last: 4.4, snurr: 9, styr: 0.9, /** Så mycket de rullar inåt från väggarna, i m/s². */ kant: 3, /** Så rätt måste man knuffa för att pallen ska sikta in sig själv: cosinus för vinkeln, här 40 grader. */ siktar: 0.77 },
+    stol: { sits: 0.95, stot: 1.25, studs: 0.82, broms: 1.5, last: 4.4, snurr: 9, styr: 0.9, /** Så mycket de rullar inåt från väggarna, i m/s². */ kant: 3 },
+    /** Papegojan: så länge efter ett skall den härmar det, så länge efter att duken har åkt av den säger det den hörde i drömmen (och hur mycket längre den gäspar när det har gått fel två gånger), hur fort ett skall går genom rören, hur fort duken går på och av, hur fort dörrarna går upp och igen, och hur hårt de puttar undan den som står i vägen. */
+    papegoja: { eko: 1.3, vaknar: 0.72, gaspar: 1.6, ror: 0.18, duk: [0.35, 0.5], dorr: [0.4, 0.35], putt: 5 },
     /** Så lång tid tar det för hålslagaren att rulla fram till nästa papper. */
     halslag: { rulla: 1.15 },
     /** Så lång tid tar det för ljuset att rinna från kortläsaren till knappen, i sekunder. Först då går den att trycka på. */

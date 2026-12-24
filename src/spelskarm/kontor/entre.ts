@@ -4,8 +4,8 @@ import { DORR } from '../../regler/kontor/dorren';
 import { KORG } from '../../regler/kontor/gomt';
 import { RINGKLOCKA } from '../../regler/kontor/hyss';
 import { KNAPP, KORT, LASARE, SPARR } from '../../regler/kontor/kortet';
-import { DOCKA, GLASDORR, SAL, STOLAR, STOLPE } from '../../regler/kontor/stolar';
-import { DISK, MOBLER, SOFFA } from '../../varldar/kontoret';
+import { SAL, STOLAR } from '../../regler/kontor/stolar';
+import { BANKAR, DISK, MOBLER, SOFFA } from '../../varldar/kontoret';
 import { benform, boll, brada, cyl, farga, glsl, ihop, lada, malat, malatMaterial, pa, piller, ring, ror, sak, slump, storblad, svarv } from '../former';
 import { manga } from '../gardsdjur';
 import { pilform } from '../pilar';
@@ -377,104 +377,48 @@ function korgen({ vy, k }: Scen): Del {
   } };
 }
 
-/** Stolarna på hjul, golvet som visar vägen, knappen högt upp och glasdörrarna. */
-function stolarna({ vy, pensel, k, liten }: Scen): Del {
+/** Stolarna på hjul som far runt hos papegojan, och de låga bänkarna längs väggarna i salen. */
+function stolarna({ vy, pensel, k }: Scen): Del {
   const farger = ['#2f6fb0', '#ffc933', '#ff8a5c', '#5fc09a', '#ff9fb8', '#8f7fd0'], N = STOLAR.length;
-  // Foten med fem hjul, och sitsen med ett runt ryggstöd. Pallen har inget ryggstöd utan två puttband.
+  // Foten med fem hjul, och sitsen med ett runt ryggstöd.
   const fot = (r: number) => ihop([...Array.from({ length: 5 }, (_, i) => { const a = (i / 5) * P * 2; return ihop([pa(piller(0.075, r * 0.72, K.mork), sin(a) * r * 0.44, 0.27, cos(a) * r * 0.44, [P / 2, a, 0, ] as V3), pa(boll(0.15, '#231a26', 10), sin(a) * r * 0.86, 0.15, cos(a) * r * 0.86), pa(cyl(0.05, 0.05, 0.2, K.metall, 7), sin(a) * r * 0.86, 0.26, cos(a) * r * 0.86)]); }), pa(cyl(0.12, 0.16, 0.42, K.metall, 14), 0, 0.46, 0), pa(cyl(0.3, 0.2, 0.12, K.mork, 16), 0, 0.68, 0)]);
   const dyna = (r: number, f: string) => svarv([[0, 0.7], [r * 0.82, 0.7], [r * 0.97, 0.76], [r, 0.85], [r * 0.93, 0.94], [r * 0.7, 0.975], [0, 0.955]], f, 34);
   const rygg = ihop([dyna(0.98, '#ffffff'), pa(ror([[0, 0.75, -0.7], [0, 1.1, -1.02], [0, 1.6, -1]], 0.085, K.mork, 10), 0, 0, 0), pa(lada(1.4, 1.15, 0.3, '#ffffff', 0.28), 0, 1.86, -0.9, [0.1, 0, 0]), ...[-1, 1].map((s) => pa(ror([[s * 0.72, 0.86, -0.2], [s * 1.02, 1.2, -0.1], [s * 1, 1.34, 0.2], [s * 0.98, 1.34, 0.44]], 0.075, K.mork, 14), 0, 0, 0))]);
-  const fotter = manga(vy, fot(0.95), N, 0.035), ryggar = manga(vy, rygg, N - 1, 0.045, farger.slice(1)), g = new THREE.Group();
+  const fotter = manga(vy, fot(0.95), N, 0.035), ryggar = manga(vy, rygg, N, 0.045, farger), g = new THREE.Group();
   for (const q of [fotter, ryggar]) (q.m.frustumCulled = q.k.frustumCulled = false), g.add(q.m, q.k);
-  const pall = sak(ihop([dyna(0.93, '#4f97dd'), pa(skiva(0.62, 0.03, '#7fb8ec', 34), 0, 0.955, 0), ...prickband(0.94, 0.84, 0.17, KL, 15)]), 0.045);
-  g.add(pall);
   vy.rot.add(g);
   vy.bitar.push({ g, z: (SAL.z0 + SAL.z1) / 2, d: SAL.z0 - SAL.z1 + 4 });
-  const ringPall = new Tassplats(vy, 'skall', 0, 0, 0, 'klick', 1.45, 0.01), overPall = knappover(vy, 'skall', 0, 0, 0), overKnapp = knappover(vy, 'skall', STOLPE.x, 3.75, STOLPE.z + 0.4);
-  // Banan av tejp: från pallen, i en stor sväng, fram till ringen under knappen.
-  const p0 = new THREE.Vector3(STOLAR[0][0], 0, STOLAR[0][1] - 1.9), vag = new THREE.CatmullRomCurve3([p0, new THREE.Vector3(-5.6, 0, -60.5), new THREE.Vector3(-1.4, 0, -68), new THREE.Vector3(3.4, 0, -72.4), new THREE.Vector3(DOCKA.x, 0, DOCKA.z + 1.95)]), L = vag.getLength(), n = Math.floor(L / 1.15), tejp: G[] = [];
-  for (let i = 0; i < n; i++) { const p = vag.getPointAt((i + 0.5) / n), q = vag.getTangentAt((i + 0.5) / n), a = Math.atan2(q.x, q.z); for (const s of [-1, 1]) tejp.push(pa(brada(0.16, 0.012, 0.72, s > 0 ? KL : SK), p.x + q.z * s * 1.15, 0.014, p.z - q.x * s * 1.15, [0, a, 0])); if (i % 4 === 2) tejp.push(pa(ihop([pa(brada(0.17, 0.012, 0.9, K.vit), 0.29, 0, -0.1, [0, -0.72, 0]), pa(brada(0.17, 0.012, 0.9, K.vit), -0.29, 0, -0.1, [0, 0.72, 0])]), p.x, 0.013, p.z, [0, a, 0])); }
-  pensel.smatt(-66, ...tejp);
-  // Ringen där pallen ska stå, med fem urtag för hjulen, stolpen och knappen.
-  pensel.stort(DOCKA.z, pa(svarv([[1.02, 0], [1.04, 0.09], [1.3, 0.09], [1.36, 0]], '#4f97dd', 44), DOCKA.x, 0, DOCKA.z), pa(cyl(0.34, 0.4, STOLPE.y, K.vit, 22), STOLPE.x, STOLPE.y / 2, STOLPE.z), pa(skiva(0.75, 0.2, K.bla), STOLPE.x, 0, STOLPE.z), pa(cyl(0.7, 0.56, 0.3, K.mork, 28), STOLPE.x, STOLPE.y + 0.1, STOLPE.z + 0.08, [0.62, 0, 0]));
-  pensel.smatt(DOCKA.z, pa(cyl(1.02, 1.02, 0.02, '#cfe3f3', 40), DOCKA.x, 0.012, DOCKA.z), ...Array.from({ length: 5 }, (_, i) => { const a = (i / 5) * P * 2; return pa(cyl(0.2, 0.2, 0.02, '#8fb5d6', 14), DOCKA.x + sin(a) * 0.8, 0.022, DOCKA.z + cos(a) * 0.8); }));
-  const lock = sak(knappform(0.56, '#ffffff'), 0.035, new THREE.MeshToonMaterial({ vertexColors: true })), lockfarg = (lock.children[0] as THREE.Mesh).material as THREE.MeshToonMaterial;
-  lock.position.set(STOLPE.x, STOLPE.y + 0.22, STOLPE.z + 0.17);
-  lock.rotation.x = 0.62;
-  vy.rot.add(lock);
-  vy.bitar.push({ g: lock, z: STOLPE.z });
-  const pil = new THREE.Mesh(pilform('klibb', 1.1), malat);
-  vy.rot.add(pil);
-  // De låga bänkarna längs väggarna, som stolarna studsar mot: kuddar vid fönstren och lådor på andra sidan.
+  // Bänkarna: kuddar vid fönstren och lådor på andra sidan, med växter, böcker och pennor ovanpå.
   const dyn = [K.gul, '#5fc09a', '#ff9f8a', '#7fb8ec'];
-  for (let i = 0; i < 7; i++) {
-    const z = -49.6 - i * 4.45;
-    pensel.stort(z, pa(lada(1.5, 0.72, 4.35, '#f3ead9', 0.1), -13.3, 0.36, z), pa(lada(1.42, 0.3, 4.1, dyn[i % 4], 0.16), -13.3, 0.86, z), pa(lada(1.5, 1.35, 4.35, i % 2 ? '#e9eff3' : '#dde7ee', 0.12), 13.3, 0.68, z), ...[-1, 1].flatMap((s) => [pa(lada(0.1, 1.02, 1.9, i % 2 ? '#8cbce8' : '#ffd98a', 0.06), 12.55, 0.68, z + s * 1.02), pa(boll(0.09, K.mork, 8), 12.46, 0.8, z + s * 0.28)]));
-    if (i % 2) pensel.stort(z, stall(vaxt(0.42, 1.5, 8, dyn[(i + 1) % 4], undefined, i), 13.3, 1.35, z + 0.9), stall(bok(0.9, 0.26, 0.7, K.rod), 13.3, 1.35, z - 1, 0.3), stall(bok(0.8, 0.22, 0.66, K.bla), 13.3, 1.61, z - 1, -0.1));
-    else pensel.stort(z, stall(tejprulle(0.4, 0.34), 13.3, 1.35, z - 0.8, 0.6), pa(cyl(0.34, 0.3, 0.75, '#ff9f8a', 18), 13.3, 1.72, z + 0.7), ...[0, 1, 2, 3].map((j) => pa(cyl(0.05, 0.05, 1.05, [K.gul, K.gron, K.bla, K.rod][j], 6), 13.3 + sin(j * 1.7) * 0.14, 2.2, z + 0.7 + cos(j * 1.7) * 0.14, [cos(j * 1.7) * 0.2, 0, -sin(j * 1.7) * 0.2])));
+  let nr = 0;
+  for (const q of BANKAR) for (let i = 0; i < q.n; i++) {
+    const l = (q.z0 - q.z1) / q.n, z = q.z0 - (i + 0.5) * l, x = q.s * 13.3, j = nr++;
+    if (q.s < 0) {
+      pensel.stort(z, pa(lada(1.5, 0.72, l - 0.08, '#f3ead9', 0.1), x, 0.36, z), pa(lada(1.42, 0.3, l - 0.24, dyn[j % 4], 0.16), x, 0.86, z));
+      continue;
+    }
+    pensel.stort(z, pa(lada(1.5, 1.35, l - 0.08, j % 2 ? '#e9eff3' : '#dde7ee', 0.12), x, 0.68, z), ...[-1, 1].flatMap((s) => [pa(lada(0.1, 1.02, l * 0.43, j % 2 ? '#8cbce8' : '#ffd98a', 0.06), 12.55, 0.68, z + s * l * 0.23), pa(boll(0.09, K.mork, 8), 12.46, 0.8, z + s * 0.28)]));
+    if (j % 2) pensel.stort(z, stall(vaxt(0.42, 1.5, 8, dyn[(j + 1) % 4], undefined, j), x, 1.35, z + 0.9), stall(bok(0.9, 0.26, 0.7, K.rod), x, 1.35, z - 1, 0.3), stall(bok(0.8, 0.22, 0.66, K.bla), x, 1.61, z - 1, -0.1));
+    else pensel.stort(z, stall(tejprulle(0.4, 0.34), x, 1.35, z - 0.8, 0.6), pa(cyl(0.34, 0.3, 0.75, '#ff9f8a', 18), x, 1.72, z + 0.7), ...[0, 1, 2, 3].map((n) => pa(cyl(0.05, 0.05, 1.05, [K.gul, K.gron, K.bla, K.rod][n], 6), x + sin(n * 1.7) * 0.14, 2.2, z + 0.7 + cos(n * 1.7) * 0.14, [cos(n * 1.7) * 0.2, 0, -sin(n * 1.7) * 0.2])));
   }
-  // Glasväggen med skjutdörrarna.
-  const zg = GLASDORR.z, B = HALV - GLASDORR.bredd / 2 - 0.2;
-  for (const s of [-1, 1]) {
-    const mx = s * (GLASDORR.bredd / 2 + 0.2 + B / 2), { ram, ruta } = glasram(B, 3.3, 3, 0.2);
-    pensel.stort(zg, stall(ram, mx, 0, zg - 0.15), pa(lada(0.42, 3.75, 0.55, K.bla, 0.14), s * (GLASDORR.bredd / 2 + 0.2), 1.87, zg), pa(lada(0.7, 0.3, 0.7, K.gul, 0.1), s * (GLASDORR.bredd / 2 + 0.2), 3.75, zg));
-    lagg(vy, ruta, mx, 0, zg - 0.15, { kant: 0, skugga: false, material: GLAS }).children[0].renderOrder = 2;
-  }
-  const dorrar = [-1, 1].map((s) => {
-    const { ram, ruta } = glasram(GLASDORR.bredd / 2, 3.3, 1, 0.2), d = new THREE.Group(), rm = new THREE.Mesh(ruta, GLAS), band = [K.bla, K.gul].flatMap((f, i) => Array.from({ length: 5 }, (_, j) => pa(cyl(0.13, 0.13, 0.03, f, 14), (j - 2) * 0.46 + (i ? 0.23 : 0), 1.35 + i * 0.34, 0.03, [P / 2, 0, 0])));
-    rm.renderOrder = 2;
-    d.add(sak(ihop([ram, ...band]), 0.045), rm);
-    vy.rot.add(d);
-    vy.bitar.push({ g: d, z: zg });
-    return { d, s };
-  });
-  const o = new THREE.Object3D(), c = new THREE.Color();
-  let tryck = +k.stolar.oppen, dunk = 9, rorelse = 0;
-  return { rita(_b, t, dt) {
+  const o = new THREE.Object3D(), rull = new THREE.Vector3(), upp = new THREE.Vector3(0, 1, 0), vrid = new THREE.Quaternion();
+  return { rita() {
     if (!nara(vy, SAL.z0, SAL.z1)) return;
     const q = k.stolar;
-    dunk += dt;
     q.stolar.forEach((e, i) => {
-      const fart = Math.hypot(e.vx, e.vz), luta = klam(fart * 0.016, 0, 0.09), a = Math.atan2(e.vx, e.vz), upptagen = q.pa.includes(i) ? 0.06 : 0;
+      const fart = Math.hypot(e.vx, e.vz), luta = klam(fart * 0.016, 0, 0.09), a = Math.atan2(e.vx, e.vz);
       o.position.set(e.x, 0, e.z);
       o.rotation.set(0, e.vinkel * 0.25 + e.rullat * 0.12, 0, 'YXZ');
-      o.scale.setScalar(1);
       o.updateMatrix();
       fotter.m.setMatrixAt(i, o.matrix);
-      o.position.y = -upptagen;
-      o.quaternion.setFromAxisAngle(new THREE.Vector3(cos(a), 0, -sin(a)), -luta).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), e.vinkel));
+      o.position.y = q.pa.includes(i) ? -0.06 : 0;
+      o.quaternion.setFromAxisAngle(rull.set(cos(a), 0, -sin(a)), -luta).multiply(vrid.setFromAxisAngle(upp, e.vinkel));
       o.updateMatrix();
-      if (i) ryggar.m.setMatrixAt(i - 1, o.matrix);
-      else (pall.position.copy(o.position), pall.quaternion.copy(o.quaternion));
+      ryggar.m.setMatrixAt(i, o.matrix);
     });
     fotter.m.instanceMatrix.needsUpdate = ryggar.m.instanceMatrix.needsUpdate = true;
-    const e = q.stolar[0], sitter = q.pa[liten] === 0, litenVid = vy.lockar(e.x, e.z, 1.75, (f) => f.formaga === 'skall'), steget = !q.oppen && !sitter;
-    ringPall.g.position.set(e.x, 0.05, e.z);
-    ringPall.rita(t, dt, steget, litenVid);
-    overPall.g.position.set(e.x, 2.7, e.z);
-    overPall.rita(t, dt, steget && vy.lockar(e.x, e.z, 7, (f) => f.formaga === 'skall'), litenVid);
-    // Pilen visar åt vilket håll den stora ska putta, från pallen mot ringen.
-    const visaPil = sitter && !q.dockad && !q.oppen;
-    rorelse = mot(rorelse, +visaPil, 7, dt);
-    pil.visible = rorelse > 0.03 && g.visible;
-    if (pil.visible) {
-      let bast = 0, minst = 1e9;
-      for (let i = 0; i <= 40; i++) { const p = vag.getPointAt(i / 40), d = Math.hypot(p.x - e.x, p.z - e.z); if (d < minst) (minst = d), (bast = i / 40); }
-      const m = vag.getPointAt(Math.min(1, bast + 0.16)), v = Math.atan2(m.x - e.x, m.z - e.z), ut = 1.9 + Math.abs(sin(t * 3.2)) * 0.35;
-      pil.position.set(e.x + sin(v) * ut, 0.06, e.z + cos(v) * ut);
-      pil.rotation.y = v - P;
-      pil.scale.setScalar(rorelse);
-    }
-    const redo = q.vidKnappen(liten);
-    overKnapp.rita(t, dt, redo, true);
-    tryck = mot(tryck, q.oppen ? 1 : 0, 14, dt);
-    lock.position.y = STOLPE.y + 0.22 - tryck * 0.1;
-    lockfarg.color.copy(c.set('#ff7a5c').lerp(new THREE.Color('#7fd06a'), q.glipa));
-    lockfarg.emissive.set(q.oppen ? '#2f8f3a' : '#a02a10').multiplyScalar(redo ? 0.35 + 0.2 * sin(t * 6) : 0.12);
-    for (const { d, s } of dorrar) d.position.set(s * (GLASDORR.bredd / 4 + mjuk(q.glipa) * (GLASDORR.bredd / 2 - 0.12)), 0, zg + 0.12);
   }, handelse(vy_, h) {
     if (h.typ === 'kontor:stolduns' && (h.nr ?? 0) > 2.4) vy_.varld?.puff(h.x, 0.5, h.z, '#ffffff', 5, 2.4);
-    if (h.typ === 'kontor:docka') vy_.varld?.puff(h.x, 0.3, h.z, '#8fc9ff', 14, 3.4);
   } };
 }
 
