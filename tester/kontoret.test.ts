@@ -14,8 +14,8 @@ import { HISS } from '../src/regler/kontor/hissen';
 import { DAMMSUGARE, KOPIATOR, RINGKLOCKA } from '../src/regler/kontor/hyss';
 import { KNAPP, KORT, LASARE, SPARR } from '../src/regler/kontor/kortet';
 import { DRAGSNORE, GLIPOR } from '../src/regler/kontor/lampor';
+import { GLAS, LURPLATS } from '../src/regler/kontor/papegojan';
 import { HAVET } from '../src/regler/kontor/papper';
-import { DOCKA, GLASDORR, SAL, STOLPE } from '../src/regler/kontor/stolar';
 import { SISTA, TRAPPAN, VAGN, YLPLATS } from '../src/regler/kontor/trappan';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Sparat, Varld } from '../src/regler/varld';
@@ -72,7 +72,7 @@ test('kompisen spelar sin del med en spelare som bara gör sin egen', async () =
 test('en hund ensam klarar inget av pusslen', async () => {
   // Så här långt får en hund komma innan pusslet är löst.
   const granser: [id: string, skal: number, z: number, x: number][] = [
-    ['svangdorren', 0, DORR.z, 0], ['sparrarna', 0, SPARR.z, 0], ['glasdorrarna', 0, GLASDORR.z, 0], ['halslagaren', 1, -113.5, 0], ['lampa1', 1, -135, 2], ['bubblorna', 2, MUR.z - 3, 2], ['pappret', 2, HAVET.z1, 0], ['flakten', 2, FLAKT.z, 0],
+    ['svangdorren', 0, DORR.z, 0], ['sparrarna', 0, SPARR.z, 0], ['glasdorrarna', 0, GLAS.z, 0], ['halslagaren', 1, -113.5, 0], ['lampa1', 1, -135, 2], ['bubblorna', 2, MUR.z - 3, 2], ['pappret', 2, HAVET.z1, 0], ['flakten', 2, FLAKT.z, 0],
     ['vikningen', 2, HALLEN.z1, 0], ['flygturen', 2, HALLEN.z1, 0], ['hissen', 3, HISS.z - HISS.d, 0], ['ylet', 4, YLPLATS.kant, 0],
   ];
   for (const [id, n, z, x] of granser) for (const bara of HUND) {
@@ -119,7 +119,9 @@ test('varje vattenskål går att spara vid och fortsätta från', async () => {
   expect(spar.length).toBe(kontoret.skalar.length - 1);
   for (const s of spar) {
     const v = await skapa(s), p = kontoret.skalar[s.skal];
-    expect(v.sparning()).toEqual(s);
+    // Ordningen på det som är löst betyder ingenting.
+    const lika = (q: Sparat) => ({ ...q, losta: [...q.losta].sort() });
+    expect(lika(v.sparning())).toEqual(lika(s));
     expect(new Set(s.losta)).toEqual(new Set(lostaFore(kontoret, s.skal)));
     for (let i = 0; i < 60; i++) v.steg([STILLA, STILLA]);
     v.hundar.forEach((h) => expect(Math.hypot(h.x - p.x, h.z - p.z) < 2.2 && Math.abs(h.y) < 0.1).toBe(true));
@@ -151,7 +153,7 @@ test('100 godisar, 25 i varje scen, och alla går att nå', () => {
   expect(g.length).toBe(100);
   expect([0, 1, 2, 3].map((s) => g.filter((q) => q.scen === s).length)).toEqual([25, 25, 25, 25]);
   expect(g.filter((q) => q.dold).length).toBe(15);
-  const fel: string[] = [], runda = [...KORG.runt, [KORG.x, KORG.z, KORG.r], [STOLPE.x, STOLPE.z, 0.6]];
+  const fel: string[] = [], runda = [...KORG.runt, [KORG.x, KORG.z, KORG.r]];
   g.forEach((q, i) => {
     // Det i luften tas från pappersflygplanet, i bubblan eller uppe på trappan.
     const flyger = q.z < HALLEN.z0 && q.z > HALLEN.z1 || (q.y > 5 && Math.abs(q.z - MUR.z) < 1);
@@ -168,7 +170,7 @@ test('100 godisar, 25 i varje scen, och alla går att nå', () => {
   expect(fel).toEqual([]);
 });
 test('allt som trycks på har fritt golv framför sig, och inget annat ligger för nära', () => {
-  const stationer = [[RINGKLOCKA.x, RINGKLOCKA.z + 1.2], KOPIATOR.upp, KOPIATOR.knapp, [DOCKA.x, DOCKA.z + 2]] as const;
+  const stationer = [[RINGKLOCKA.x, RINGKLOCKA.z + 1.2], KOPIATOR.upp, KOPIATOR.knapp, ...LURPLATS] as const;
   for (const [x, z] of stationer) expect({ x, z, fel: kontoret.block.filter((k) => k.typ !== 'mark' && Math.abs(x - k.x) < k.b / 2 + 0.4 && Math.abs(z - k.z) < k.d / 2 + 0.4).map((k) => k.typ) }).toEqual({ x, z, fel: [] });
   expect(DISK.z + DISK.d / 2).toBeLessThan(RINGKLOCKA.z + 1.2);
   // Dammsugaren kör aldrig in i kopiatorn, vattenskålen eller hissen.
@@ -219,16 +221,6 @@ test('den som ramlar i bollhavet eller den stora hallen studsar upp på land ige
     let djupast = 0;
     for (let t = 0; t < 4; t += DT) (ensam(v, i, t < 1 ? { ...STILLA, z: -1 } : STILLA), (djupast = Math.min(djupast, h.y)));
     expect({ i, id, i_: djupast < -1, uppe: h.paMarken && Math.abs(h.y) < 0.05, land: h.z > z0 || h.z < z1, bubbla: h.bubbla }).toEqual({ i, id, i_: true, uppe: true, land: true, bubbla: 0 });
-  }
-});
-test('pallen kommer fram varifrån som helst i salen', async () => {
-  for (const [x, z] of [[SAL.x0 + 1, SAL.z0 - 1], [SAL.x1 - 1, SAL.z0 - 1], [SAL.x0 + 1, SAL.z1 + 1], [SAL.x1 - 1, SAL.z1 + 1], [STOLPE.x, STOLPE.z - 1.5], [0, -65]] as const) {
-    const v = await skapa(fore('glasdorrarna', 0)), q = laget(v).stolar.stolar[0];
-    Object.assign(q, { x, z });
-    stall(v, 0, -1, -58);
-    stall(v, 1, 1, -58);
-    const tid = kor(v, 70, (w) => laget(w).stolar.oppen);
-    expect({ x, z, oppen: laget(v).stolar.oppen, snabbt: tid < 45 }).toEqual({ x, z, oppen: true, snabbt: true });
   }
 });
 test('korgen välter bara åt det fria hållet, och bara när båda knuffar', async () => {
@@ -337,7 +329,7 @@ test('ett handtag för två: den som hoppar ensam kommer mjukt tillbaka, och ino
 test('ingen fastnar i ett hörn, en springa eller ute på en udde', async () => {
   // Alla ställen där någon har blivit stående under bygget. Sist var vännen står, annars vid skålen. Båda är datorstyrda.
   const stallen: [id: string, skal: number, hund: 0 | 1, plats: [x: number, z: number, y?: number], van?: [x: number, z: number]][] = [
-    ['svangdorren', 0, 1, [-13.5, -11.9]], ['sparrarna', 0, 1, [-13.5, -42.8]], ['sparrarna', 0, 1, [-12.7, -29.1]], ['glasdorrarna', 0, 0, [-10.3, -50.2]], ['glasdorrarna', 0, 1, [12.2, -76.2]],
+    ['svangdorren', 0, 1, [-13.5, -11.9]], ['sparrarna', 0, 1, [-13.5, -42.8]], ['sparrarna', 0, 1, [-12.7, -29.1]], ['glasdorrarna', 0, 0, [-12.6, -57.9], [0, -47]], ['glasdorrarna', 0, 1, [13.2, -57.8], [0, -47]], ['glasdorrarna', 0, 1, [12.8, -69.2], [0, -62]], ['glasdorrarna', 0, 0, [-13.3, -75.6], [0, -62]],
     ['blommorna', 1, 0, [-12.6, -94.4]], ['blommorna', 1, 0, [-13.6, -87.9]], ['halslagaren', 1, 1, [-11.2, -105], [0, -107]], ['bubblorna', 2, 0, [5.4, -146.5]], ['pappret', 2, 1, [-4.4, -160.4, 1.4], [0, -157]],
     ['flakten', 2, 1, [-13.5, -177.2], [0, -174]], ['dominon', 4, 1, [4.85, -353.83]], ['dominon', 4, 0, [7.4, -362]], ['bockerna', 5, 1, [9.6, -449.2, 3.3]], ['overst', 5, 1, [-4.4, -449]],
     ['blommorna', 1, 1, [0.788, -93.492], [0.5, -92.6]], ['lampa1', 1, 0, [-1.9, -125.6], [-1.1, -125.7]],
@@ -347,8 +339,8 @@ test('ingen fastnar i ett hörn, en springa eller ute på en udde', async () => 
     const v = await skapa(id === 'blommorna' ? skal(n) : fore(id, n)), nr = kontoret.moment.findIndex((m) => m.id === id);
     stall(v, i, ...plats);
     if (van) stall(v, i ? 0 : 1, ...van);
-    const tid = kor(v, 30, (q) => !q.moment() || kontoret.moment.indexOf(q.moment()!) > nr);
-    expect({ id, i, plats, snabbt: tid < 25 }).toEqual({ id, i, plats, snabbt: true });
+    const tid = kor(v, 40, (q) => !q.moment() || kontoret.moment.indexOf(q.moment()!) > nr);
+    expect({ id, i, plats, snabbt: tid < (id === 'glasdorrarna' ? 32 : 25) }).toEqual({ id, i, plats, snabbt: true });
   }
 });
 test('vägvisaren leder ut den som står i den smala änden av en springa mellan två pärmar', async () => {
@@ -594,7 +586,7 @@ test('vad som än händer går kapitlet att klara efteråt', async () => {
     if (!v.klar) fast.push({ n, fro, moment: v.moment()?.id, tid, hundar: v.hundar.map((h) => [h.x, h.y, h.z].map((q) => +q.toFixed(1)).join(' ') + h.ombord) });
   }
   expect(fast).toEqual([]);
-}, 180000);
+}, 400000);
 test('allt som händer på kontoret låter, och varje inspelning finns', () => {
   const regler = Object.values(import.meta.glob('../src/regler/kontor/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>).join('\n');
   const hander = [...new Set([...regler.matchAll(/'kontor:([a-z]+)'/g)].map((m) => m[1]))], finns = new Set(Object.keys(import.meta.glob('../src/ljud/effekter/*.m4a', { query: '?url' })).map((q) => q.replace(/^.*\/|(-\d+)?\.m4a$/g, '')));

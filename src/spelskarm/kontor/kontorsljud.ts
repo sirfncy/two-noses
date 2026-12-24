@@ -46,7 +46,16 @@ export const LJUD: Record<string, (h: Pick<Handelse, 'nr' | 'z'>, liten: boolean
   upp: (h, liten) => ({ in: h.z > -90 ? [['studs', 0.26, 0, { fart: 1.25 }], ['gnissel', 0.08, 0.05, { fart: 1.6, langd: 0.25 }]] : [['tra-duns', 0.36, 0, { fart: liten ? 1.2 : 0.95 }]], ton: () => sinus(liten ? 330 : 240, liten ? 520 : 380, 0.2, 0.15) }),
   // Stolarna slår i varandra, hårdare ju fortare de far.
   stolduns: (h) => { const s = klam((h.nr ?? 4) / 10, 0, 1); return { in: [['tra-duns', 0.14 + 0.42 * s, 0, { fart: 1.18, slump: 0.12 }], ['studs', 0.06 + 0.22 * s, 0, { fart: 1.45, slump: 0.12 }]], annars: () => ljud.duns(0.12 + 0.3 * s) }; },
-  docka: () => ({ in: [['lucka', 0.5], ['klick', 0.5, 0.07]], annars: () => ljud.klick(), ton: () => ackord([392, 523, 659], 0.05) }),
+  // ---------- Papegojan ----------
+  // Skallet far ner i luren och genom rören.
+  luren: () => ({ in: [['svep', 0.2, 0, { fart: 1.9, langd: 0.25 }]], ton: () => (knack(392, 0.02, 0.12), knack(587, 0.12, 0.12)) }),
+  // Den låter precis som den lilla, bara lite gällare och med ett krax på slutet.
+  papegoja: () => ({ in: [['skall-liten', 0.85, 0, { fart: 1.26 }], ['svep', 0.16, 0.04, { fart: 1.9, langd: 0.25 }]], ton: () => (tonen(1180, 760, 0.11, { typ: 'sawtooth', styrka: 0.03, om: 0.16 }), knack(587, 0.04, 0.1), knack(392, 0.14, 0.1)) }),
+  duk: () => ({ in: [['svep', 0.4, 0, { fart: 0.8 }], ['papper', 0.12, 0.05, { fart: 0.7, langd: 0.4 }]], annars: () => brus(0.3, 900, 0.25), ton: () => sinus(520, 260, 0.4, 0.12) }),
+  dukav: () => ({ in: [['svep', 0.44, 0, { fart: 1.35 }]], annars: () => brus(0.2, 1500, 0.25), ton: () => sinus(260, 620, 0.26, 0.12) }),
+  blundar: () => ({ ton: () => [0, 0.3].forEach((om, i) => (sinus(196 - i * 22, 233 - i * 22, 0.2, 0.09, om), sinus(233 - i * 22, 165, 0.26, 0.08, om + 0.2))) }),
+  skjuts: (h) => ({ in: [['svep', 0.4, 0, { fart: 0.75 }], ['ding', 0.24, 0, { nr: 0 }]], annars: () => brus(0.4, 1100, 0.25), ton: () => ackord([[523, 784], [440, 659], [523, 659, 784]][h.nr ?? 0], 0.04, 0.09, 0.12) }),
+  stangs: () => ({ in: [['svep', 0.36, 0, { fart: 0.95 }], ['lucka', 0.36, 0.26]], annars: () => brus(0.3, 900, 0.3), ton: () => (sinus(440, 330, 0.16, 0.12), sinus(330, 247, 0.22, 0.12, 0.16)) }),
   glasdorr: () => ({ in: [['ding', 0.32, 0, { nr: 0 }], ['svep', 0.46, 0.08, { fart: 0.5 }]], annars: () => brus(0.7, 1100, 0.3), ton: () => ackord([523, 659, 784, 1047], 0.08) }),
 
   // ---------- Hålslagaren ----------

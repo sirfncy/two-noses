@@ -10,9 +10,9 @@ import { ARK, PAPPER } from '../regler/kontor/halslag';
 import { HISS } from '../regler/kontor/hissen';
 import { SPARR } from '../regler/kontor/kortet';
 import { GLIPOR } from '../regler/kontor/lampor';
+import { BUREN, GLAS, GLASDORR, LURAR, RABATTER, SLUSS } from '../regler/kontor/papegojan';
 import { HAVET, SKRIVARE } from '../regler/kontor/papper';
 import { GANGEN, JORDEN, LADDARE, VAGEN, VAGGAR } from '../regler/kontor/roboten';
-import { GLASDORR } from '../regler/kontor/stolar';
 import { SISTA, YLPLATS } from '../regler/kontor/trappan';
 import type { HundLage, Varld } from '../regler/varld';
 import { blomvag, BREDD, mark, over, rad, vid } from './delar';
@@ -41,7 +41,7 @@ const mobel = (x: number, z: number, b: number, d: number, topp: number): Block 
 export const MOBLER = {
   bil: mobel(-10.2, 1.4, 6.8, 3.4, 3.1), trad: rund(11.7, -6.6, 2.1, 4), tradV: rund(-11.6, -11.6, 2.1, 4),
   vaxt1: rund(-12.7, -18.3, 1.9), vaxt2: rund(12.7, -18.6, 1.8), vaxt3: rund(-12.3, -36.2, 1.9), vaxt4: rund(12.9, -38.8, 1.7), lampa: rund(-13, -30.2, 1.3, 4), ladaV: mobel(-9.2, -43.05, 7.6, 1.2, 1.4), ladaH: mobel(9.2, -43.05, 7.6, 1.2, 1.4),
-  bankV: mobel(-13.3, -62.2, 1.5, 29.6, 1), bankH: mobel(13.3, -62.2, 1.5, 29.6, 1.35), vaxt5: rund(12.7, -78.9, 1.6), vaxt6: rund(-12.7, -79, 1.7),
+  lur0: rund(LURAR[0].x, LURAR[0].z, 1.7, 2.6), lur1: rund(LURAR[1].x, LURAR[1].z, 1.7, 2.6), lur2: rund(LURAR[2].x, LURAR[2].z, 1.7, 2.6),
   tavla: mobel(9.2, -91.2, 5.6, 0.5, 5), vaxt7: rund(-12.3, -88.2, 2), vaxt8: rund(12.9, -86.4, 1.7), vaxt9: rund(-12.6, -107.6, 1.9), vaxt10: rund(12.9, -106.9, 1.6),
   skrivareV: mobel(-4.05, -161.2, 2.7, 1.7, 1.35), skrivareH: mobel(3.65, -161.2, 1.9, 1.7, 1.35), fikabord: rund(11.3, -159.4, 3.6, 1.2), godisautomat: mobel(-12, -159.6, 3, 2.4, 5), stall: rund(6.6, -160.7, 0.9, 1),
   snogubbe: rund(-9.6, -182.6, 2.3), topp1: rund(-12.5, -174.3, 2.5), topp2: rund(12.3, -180.6, 2.7), topp3: rund(12.6, -174, 2.1), remsor: { ...rund(REMSOR.x, REMSOR.z, REMSOR.r * 2, REMSOR.topp), typ: 'osynlig' }, forstorare: mobel(-5.8, -308.8, 2.8, 2.2, 3.4),
@@ -50,6 +50,8 @@ export const MOBLER = {
   automat: mobel(-7.4, -148.7, 2.5, 2.2, 5), spak: rund(SPAKAR.nara.x, SPAKAR.nara.z, 0.8, 1),
   traveV: mobel(-9, -115.8, 10, 4.6, 3.4), traveH: mobel(9, -115.8, 10, 4.6, 2.7),
 } satisfies Record<string, Block>;
+/** De låga bänkarna längs väggarna i salen, på var sin sida om glasväggen: sidan, var de börjar och slutar, och antalet delar. */
+export const BANKAR = [{ s: -1, z0: -47.4, z1: -58.7, n: 3 }, { s: 1, z0: -47.4, z1: -58.7, n: 3 }, { s: -1, z0: -59.3, z1: -76.3, n: 4 }, { s: 1, z0: -59.3, z1: -70.05, n: 3 }] as const;
 /** Dammen i ljusgården, med krukorna mitt i. */
 export const DAMM = { z0: -93.5, z1: -105.3 } as const;
 
@@ -62,7 +64,12 @@ const block: Block[] = [
   osynlig(DISK.x, DISK.z, DISK.b, DISK.d, DISK.topp),
   { x: SOFFA.x, topp: SOFFA.under, z: SOFFA.z, b: SOFFA.b, h: SOFFA.under + 0.5, d: SOFFA.d, typ: 'hal' }, { x: SOFFA.x, topp: SOFFA.topp, z: SOFFA.z, b: SOFFA.b, h: SOFFA.topp - SOFFA.under, d: SOFFA.d, typ: 'osynlig' },
   ...vagg(SPARR.z, 0.5, [-SPARR.bredd / 2, SPARR.bredd / 2]),
-  ...vagg(GLASDORR.z, 0.5, [-GLASDORR.bredd / 2, GLASDORR.bredd / 2]),
+  ...vagg(GLAS.z, 0.4, [GLAS.x - GLAS.b / 2, GLAS.x + GLAS.b / 2]), ...vagg(GLASDORR.z, 0.5, [-GLASDORR.bredd / 2, GLASDORR.bredd / 2]),
+  ...BANKAR.map((q) => osynlig(q.s * 13.3, (q.z0 + q.z1) / 2, 1.5, q.z0 - q.z1, q.s < 0 ? 1 : 1.35)),
+  // Slussen av glas, rabatterna på båda sidor om den, och buren som sticker ut över kanten.
+  ...[-1, 1].map((s) => osynlig(s * (SLUSS.b / 2 + 0.15), (SLUSS.z0 + SLUSS.z1) / 2, 0.3, SLUSS.z0 - SLUSS.z1)), ...RABATTER.map((q) => osynlig((q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2, q.x1 - q.x0, q.z0 - q.z1, 2.4)),
+  ...[[-SLUSS.b / 2, SLUSS.x - SLUSS.dorr / 2], [SLUSS.x + SLUSS.dorr / 2, SLUSS.b / 2]].map(([a, b]) => osynlig((a + b) / 2, SLUSS.z0, b - a, 0.4)),
+  { x: BUREN.x, topp: BUREN.y + BUREN.h, z: BUREN.z, b: BUREN.r * 2, h: BUREN.h, d: BUREN.r * 2, typ: 'osynlig', rund: true },
   // 2. Pappren, hurtsarna under bordet, arkivlådorna, skrivaren och väggen med fläkten.
   ...ARK.z.flatMap((z) => vagg(z, 0.4, [-ARK.b / 2, ARK.b / 2])), ...vagg(PAPPER.z, 0.5, [-PAPPER.b / 2, PAPPER.b / 2]),
   ...GLIPOR.flatMap((q) => vagg(q.z, 1.6, [q.x - q.b / 2, q.x + q.b / 2])),
@@ -88,7 +95,7 @@ const godis: Godis[] = [
   // 1. Entrén och receptionen
   ...rad(0, 4, -1.5, -8, (i) => Math.sin(i * 1.5) * 1.5), vid(0, -11.6, 0.7, -8.5), vid(0, 11.8, 0.7, -8.6, { dold: true }),
   ...rad(0, 3, -18.5, -23.5, (i) => (i - 1) * -1.6), vid(0, -10.6, 0.6, -27.6), vid(0, -7, 0.6, -27.6), vid(0, 5, 0.7, -29.5), vid(0, 8, 0.7, -36.5), vid(0, -12.4, 0.7, -38, { dold: true }),
-  ...rad(0, 3, -45.8, -50.2), vid(0, -11, 0.7, -56), vid(0, 11.6, 0.7, -55), vid(0, 5, 0.7, -66), vid(0, -11.4, 0.7, -68), vid(0, 11.8, 0.7, -70), vid(0, -9, 0.7, -78.6), vid(0, 12.6, 0.7, -80.7, { dold: true }), vid(0, 0, 0.7, -84.2),
+  ...rad(0, 3, -45.8, -50.2), vid(0, -11, 0.7, -56), vid(0, 11.6, 0.7, -55), vid(0, -4.4, 0.7, -66), vid(0, -11.4, 0.7, -69), vid(0, 11.2, 0.7, -61.4), vid(0, -10.8, 0.7, -75.2), vid(0, 11.4, 0.7, -83.4, { dold: true }), vid(0, 0, 0.7, -84.2),
   // 2. Kontorslandskapet
   ...rad(1, 2, -87.5, -91.5), vid(1, -1.2, 0.9, -96), vid(1, 1.2, 0.9, -99.4), vid(1, -0.6, 0.9, -102.8), vid(1, -11.8, 0.7, -90.5, { dold: true }),
   vid(1, -7.6, 0.7, -109), vid(1, 8, 0.7, -110.6), vid(1, 12.4, 0.7, -108.4, { dold: true }), vid(1, -2.1, 0.8, -119.4), vid(1, 2.1, 0.8, -119.4),
@@ -130,7 +137,7 @@ const moment: Moment[] = [
   m('svangdorren', 0, DORR.z, (v) => laget(v).dorr.klar && over(v, DORR.z - 2), (v, i) => laget(v).dorr.mal(i)),
   m('korgen', 0, KORG.z, (v) => v.ben.has(0), (v, i) => laget(v).gomt.mal(0, i), { extra: true, x: KORG.x }),
   m('sparrarna', 0, -36, (v) => laget(v).kort.oppen, (v, i) => laget(v).kort.mal(i), { nara: 16 }),
-  m('glasdorrarna', 0, -64, (v) => laget(v).stolar.oppen, (v, i) => laget(v).stolar.mal(i), { nara: 16 }),
+  m('glasdorrarna', 0, -62, (v) => laget(v).fagel.klar, (v, i) => laget(v).fagel.mal(i), { nara: 18 }),
   overDammen,
   m('halslagaren', 1, -112, (v) => laget(v).halslag.klar && over(v, PAPPER.z - 0.4), (v, i) => laget(v).halslag.mal(i)),
   m('lampa0', 1, GLIPOR[0].z, (v) => laget(v).lampor.oppna[0] && laget(v).lampor.sedan[0] > 0.8, (v, i) => laget(v).lampor.mal(0, i)),

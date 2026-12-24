@@ -65,9 +65,9 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
   lyktor.mjuk.value = 1;
 }
 
-/** Kameran: låg och nära golvet när de går in under skrivbordet, som annars skulle skymma dem. */
+/** Kameran: lägre hos papegojan, så att den syns från båda sidor om glaset, och nära golvet när de går in under skrivbordet, som annars skulle skymma dem. */
 type Lage = [z: number, hojd: number, titt: number, bort: number, mer?: number];
-const BORD: Lage[] = [[-101, 0.68, 0, 0], [-109, 0.62, 0.7, 0], [-118, 0.5, 1.9, 0], [-124, 0.44, 1.6, 0], [-137, 0.44, 0.9, 0], [-145, 0.66, 0.2, 0], [-150, 0.68, 0, 0]];
+const BORD: Lage[] = [[-43, 0.68, 0, 0], [-49, 0.55, 1.1, -0.6], [-57, 0.55, 1.1, -0.6], [-63, 0.58, 0.9, -1.2], [-69, 0.6, 0.7, -1.2], [-75, 0.56, 0.8, 0.6], [-83, 0.58, 0.6, 1], [-90, 0.68, 0, 0], [-101, 0.68, 0, 0], [-109, 0.62, 0.7, 0], [-118, 0.5, 1.9, 0], [-124, 0.44, 1.6, 0], [-137, 0.44, 0.9, 0], [-145, 0.66, 0.2, 0], [-150, 0.68, 0, 0]];
 /** Den sista korridoren: tätt bakom dem när de tittar in i mörkret, och sedan längre bort och högre upp för varje trappsteg. */
 const KORRIDOR: Lage[] = [[-358, 0.68, 0, 0, 0], [-369.5, 0.66, 0.2, 0, 8], [-374, 0.5, 1, -2.2, 26], [-378, 0.37, 1.25, -3.2, 38], [-380, 0.38, 1.3, -2.8, 38], [-384, 0.6, 0.5, 0.4, 24], [-389, 0.72, 0, 1.6, 14], [-397, 0.76, -0.1, 2.2, 12], [-407, 0.74, -0.1, 2, 12], [-414, 0.76, 0, 3, 12], [-421, 0.7, 0.2, 1.6, 16], [-429, 0.55, 1.2, -0.2, 26], [-436, 0.62, 1.1, 1.5, 16], [-443, 0.62, 1.5, 3.4, 12], [-451, 0.58, 2, 4.4, 10], [-459, 0.5, 2.7, 4.8, 8], [-464, 0.48, 2.8, 4.8, 8]];
 /** Läget där hundarna är nu, mellan två rader. Null: som vanligt. */
@@ -91,7 +91,7 @@ function flygkameran(f: Flygturen) {
   return { x: x + (klam(x, rx - 1.7, rx + 1.7) - x) * inne, y: fy, z: fz, hojd: (y - fy) / a, titt: 0.35, bort };
 }
 export function kameran(v: Varld) {
-  const { hiss: H, final: F, flyg, vikning, las } = kontoret(v);
+  const { hiss: H, final: F, flyg, vikning, las, fagel } = kontoret(v);
   if (flyg.fas === 'flyger' || flyg.fas === 'dyker' || flyg.fas === 'fast') return flygkameran(flyg);
   // Lite högre upp när de viker, så att hela strecket syns, och när fläkten rullar fram bakom planet.
   if (flyg.fas === 'andas') return { x: 0, z: -200.2, hojd: 0.92, titt: -0.3, bort: 1.6 };
@@ -102,8 +102,10 @@ export function kameran(v: Varld) {
   if (las.inne || (las.del === 0 && v.hundar.every((h) => h.y > 6))) return { x: 0.1, y: 6.3, z: -461.4, hojd: 0.26, titt: 2.45, bort: -1.25 };
   const m = laget(v);
   // Medan böckerna ska ner från den höga hyllan tittar den uppåt och lite åt höger.
-  const upp = F.vagn.inne && F.bocker < 0;
-  return m && { hojd: m(1) - (upp ? 0.05 : 0), titt: m(2) + (upp ? 1.5 : 0), bort: m(3), ...(upp ? { x: 1.6 } : {}) };
+  const upp = F.vagn.inne && F.bocker < 0, [a, b] = v.hundar;
+  // Hos papegojan flyttar den sig lite åt höger, så att buren är med även på en gammal tv.
+  const hoger = fagel.del === 1 ? klam(((a.z + b.z) / -2 - 60) / 10, 0, 1) * 1.3 : 0;
+  return m && { hojd: m(1) - (upp ? 0.05 : 0), titt: m(2) + (upp ? 1.5 : 0), bort: m(3), ...(upp ? { x: 1.6 } : hoger ? { x: (a.x + b.x) * 0.4 + hoger } : {}) };
 }
 /** I den sista korridoren syns det längre bort, så att dörren finns där redan från början. */
 export const sikten = (v: Varld) => { const { hiss, flyg } = kontoret(v); return hiss.aker ? 0 : flyg.fas === 'flyger' ? 14 : laget(v)?.(4) ?? 0; };
