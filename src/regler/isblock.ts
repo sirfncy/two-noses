@@ -1,15 +1,17 @@
 import { INST } from '../installningar';
-import type { P3 } from './fjallvagar';
+import type { P3, Skuttare } from './fjallvagar';
+import { HogLage, TappLage, type Snohog, type Tapp } from './isstopp';
 import type { Styrning } from './styrning';
 import type { Byggare, Kroppen } from './tillagg';
 import type { HundLage, Varld } from './varld';
 
-const DT = INST.steg, N = INST.fjall.is;
+const DT = INST.steg, N = INST.fjall.is, N_TAPP = INST.fjall.isstopp.tapp.r;
 /** En ränna i isen som blocket glider i: åt vilket håll, var den ligger i den andra ledden och hur långt den går. */
 export interface Ranna { axel: 'x' | 'z'; vid: number; fran: number; till: number }
 /**
  * Ett isblock på blank is. Den som knuffar sätter fart på det, och sedan glider det tills något stoppar det.
- * Stoppar vännen det på sin plats sitter det fast. Annars studsar det mot snövallen och glider hem igen, så att man alltid kan försöka på nytt.
+ * Stannar det på sin plats sitter det fast. Annars studsar det mot snövallen och glider hem igen, så att man alltid kan försöka på nytt.
+ * Ett stort block orkar bara den stora knuffa. Den lilla är för lätt för att stoppa det: hinner blocket ikapp skuttar den upp på det och åker med.
  */
 export interface Isbit {
   id: string;
@@ -28,6 +30,12 @@ export interface Isbit {
   blir: 'steg' | 'kil' | 'krock' | 'smalter';
   /** Blocket som det ska krocka med. */
   med?: string;
+  /** Hur fort det glider, om det inte är som vanligt. */
+  fart?: number;
+  /** Istappen som den lilla skäller ner för att stoppa det. */
+  tapp?: Tapp;
+  /** Snöhögarna i rännan. Ett sådant block står kvar där det fastnar. */
+  hogar?: Snohog[];
 }
 /** Hörnet där ett block ska stanna innan det knuffas vidare åt ett nytt håll. */
 const RIKT: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -45,6 +53,10 @@ export class IsbitLage {
   vilat = 0;
   /** Hur långt det har sjunkit ner i sprickan eller smält, från 0 till 1. */
   f = 0;
+  /** Så många gånger det har fastnat i en hög som drevet lade dit. */
+  missar = 0;
+  /** Så länge någon har tryckt på det förgäves. */
+  bankar = 0;
   /** Skakar till när det stannar mot något: räknar ner från 1. */
   skak = 0;
   /** Så mycket det buktar åt sidan när någon knuffar mot vallen. */
@@ -72,19 +84,33 @@ export class IsbitLage {
 /** Alla isblock i tunnlarna. */
 export class Isen {
   readonly block: IsbitLage[];
+  /** Istappen och snöhögarna till varje block, i samma ordning som blocken. */
+  readonly tappar: (TappLage | null)[];
+  readonly hogar: HogLage[][];
   private kroppar: Kroppen[];
 
-  constructor(private v: Varld, private bygg: Byggare, delar: Isbit[]) {
+  constructor(private v: Varld, private bygg: Byggare, delar: Isbit[], private skutt: Skuttare) {
     this.block = delar.map((d) => new IsbitLage(d, bygg.lost(d.id)));
+    this.tappar = this.block.map(({ d, klar }) => (d.tapp ? new TappLage(v, bygg, d.tapp, klar) : null));
+    this.hogar = this.block.map(({ d, klar }) => (d.hogar ?? []).map((h, nr) => new HogLage(v, bygg, h, d.y, nr, klar)));
     this.kroppar = this.block.map((q) => bygg.block({ x: q.x, topp: q.d.y + q.d.h, z: q.z, b: q.d.b, h: q.d.h, d: q.d.b, typ: 'osynlig' }));
     this.block.forEach((_, n) => this.flytta(n));
   }
   hitta(id: string) {
     return this.block.find((q) => q.d.id === id)!;
   }
+  tapp(q: IsbitLage) {
+    return this.tappar[this.block.indexOf(q)];
+  }
+  hogarna(q: IsbitLage) {
+    return this.hogar[this.block.indexOf(q)];
+  }
+  skall(h: HundLage, i: 0 | 1) {
+    for (const q of this.tappar) q?.skall(h, i);
+  }
   /** De som inte är framme går man runt. De andra har blivit trappsteg och broar. */
   runt(): [number, number, number][] {
-    return this.block.filter((q) => !q.klar).map((q) => [q.x, q.z, q.d.b * 0.62]);
+    return [...this.block.filter((q) => !q.klar).map((q): [number, number, number] => [q.x, q.z, q.d.b * 0.62]), ...this.tappar.flatMap((q): [number, number, number][] => (q?.star ? [[q.d.x, q.d.z, N_TAPP]] : []))];
   }
   private flytta(n: number) {
     const q = this.block[n], { form } = this.kroppar[n];
@@ -102,6 +128,8 @@ export class Isen {
       q.forr = { x: q.x, z: q.z, f: q.f };
       q.skak = Math.max(0, q.skak - 2.4 * DT);
       q.bukt = [q.bukt[0] * (1 - 9 * DT), q.bukt[1] * (1 - 9 * DT)];
+      this.tappar[n]?.steg(q);
+      for (const h of this.hogar[n]) h.steg(q, q.missar >= 2);
       if (q.klar) this.fardig(q);
       else if (q.ror) this.glid(q);
       else {
@@ -161,6 +189,16 @@ export class Isen {
     if (q.tryck.tid < N.knuff) return;
     q.tryck.tid = 0;
     const [x, z] = RIKT[nu], r = this.ranna(q, nu), h = this.v.hundar[vem];
+    // Ligger det snö eller en istapp i vägen rubbas det inte. I samma stund som vägen är fri far det iväg.
+    if (this.framfor(q, x, z).plats < 0.06) {
+      q.tryck.tid = N.knuff;
+      q.bankar -= DT;
+      if (q.bankar > 0) return;
+      q.bankar = 0.7;
+      q.bukt = [x * 0.1, z * 0.1];
+      return this.bygg.hand('fjall:knuff', h.x, q.d.y + 0.4, h.z, vem);
+    }
+    q.bankar = 0;
     this.bygg.hand('fjall:knuff', h.x, q.d.y + 0.4, h.z, vem);
     if (!r || Math.abs((r.axel === 'x' ? q.x : q.z) - (x + z > 0 ? Math.max(r.fran, r.till) : Math.min(r.fran, r.till))) < 0.2) {
       // Åt det hållet ligger snövallen tätt intill. Den fjädrar, och blocket med.
@@ -168,18 +206,30 @@ export class Isen {
       q.skak = 0.5;
       return;
     }
-    q.vx = x * N.fart;
-    q.vz = z * N.fart;
+    q.vx = x * (q.d.fart ?? N.fart);
+    q.vz = z * (q.d.fart ?? N.fart);
     q.hem = false;
     if (r.axel === 'x') q.z = r.vid;
     else q.x = r.vid;
     this.bygg.hand('fjall:glider', q.x, q.d.y, q.z, vem);
   }
 
+  /** Istappen eller snöhögen som är närmast framför blocket, och hur långt dit det är. */
+  private framfor(q: IsbitLage, x: number, z: number) {
+    const halv = q.d.b / 2, tapp = this.tapp(q), ut: { plats: number; tapp?: TappLage; hog?: HogLage } = { plats: Infinity };
+    const mat = (px: number, pz: number, r: number, vad: { tapp?: TappLage; hog?: HogLage }) => {
+      const dx = px - q.x, dz = pz - q.z, fram = dx * x + dz * z, plats = Math.max(0, fram - halv - r);
+      if (fram > halv * 0.7 && plats < ut.plats && Math.abs(dx * z - dz * x) < halv) Object.assign(ut, { plats, tapp: undefined, hog: undefined }, vad);
+    };
+    if (tapp?.star) mat(tapp.d.x, tapp.d.z, N_TAPP, { tapp });
+    for (const hog of this.hogarna(q)) if (hog.stoppar) mat(hog.d.x, hog.d.z, hog.d.r * 0.3, { hog });
+    return ut;
+  }
+
   /** Ett block som blev stående mitt i rännan glider hem av sig själv efter en stund, så att det alltid går att börja om. I kröken får det stå kvar. */
   private hemat(q: IsbitLage) {
     const dx = q.d.x - q.x, dz = q.d.z - q.z, r = this.ranna(q, dx > 0 ? 0 : 1);
-    if (q.ror || q.tryck.hall >= 0 || Math.abs(dx) < 0.25 || Math.abs(dz) > 0.5 || !r || q.d.rannor.some((w) => w.axel === 'z' && Math.abs(q.x - w.vid) < 0.3)) return void (q.vilat = 0);
+    if (q.d.hogar || q.ror || q.tryck.hall >= 0 || Math.abs(dx) < 0.25 || Math.abs(dz) > 0.5 || !r || q.d.rannor.some((w) => w.axel === 'z' && Math.abs(q.x - w.vid) < 0.3)) return void (q.vilat = 0);
     const x = Math.sign(dx), halv = q.d.b / 2;
     q.vilat += DT;
     if (q.vilat < (q.hem ? N.hem : N.hem * 3)) return;
@@ -192,15 +242,18 @@ export class Isen {
   }
   private glid(q: IsbitLage) {
     const hall = RIKT.findIndex(([x, z]) => x * q.vx + z * q.vz > 0), [x, z] = RIKT[hall], r = this.ranna(q, hall), halv = q.d.b / 2;
-    let kvar = Math.hypot(q.vx, q.vz) * DT, mot = '' as '' | 'hund' | 'vall' | 'block', vem = -1, van: IsbitLage | null = null;
+    const liten = this.v.med('skall'), ivag = this.framfor(q, x, z);
+    let kvar = Math.hypot(q.vx, q.vz) * DT, mot = '' as '' | 'hund' | 'vall' | 'block' | 'tapp' | 'hog', vem = -1, van: IsbitLage | null = null;
     const langs = q.x * x + q.z * z, slut = r ? (r.axel === 'x' ? (x > 0 ? Math.max(r.fran, r.till) : -Math.min(r.fran, r.till)) : z > 0 ? Math.max(r.fran, r.till) : -Math.min(r.fran, r.till)) : langs;
     // Hemma igen: där stannar det mjukt av sig själv.
     const hemma = q.d.x * x + q.d.z * z, stopp = q.hem && hemma > langs - 0.01 ? Math.min(slut, hemma) : slut;
     if (stopp - langs <= kvar) (kvar = Math.max(0, stopp - langs)), (mot = 'vall');
+    if (ivag.plats < kvar) (kvar = ivag.plats), (mot = ivag.tapp ? 'tapp' : 'hog');
     this.v.hundar.forEach((h, i) => {
       const rad = this.v.typer[i].kropp.radie, dx = h.x - q.x, dz = h.z - q.z, fram = dx * x + dz * z, sida = Math.abs(dx * z - dz * x);
       if (h.ombord || h.bubbla || h.y > q.d.y + q.d.h - 0.15 || h.y < q.d.y - 1 || fram < 0 || sida > halv + rad - 0.12) return;
       const plats = fram - halv - rad;
+      if (i === liten && q.d.vem === 'klibb') return void (plats < kvar + 0.1 && this.tarMed(q, h, i as 0 | 1));
       if (plats < kvar) (kvar = Math.max(0, plats)), (mot = 'hund'), (vem = i);
     });
     for (const p of this.block) {
@@ -219,23 +272,44 @@ export class Isen {
     q.vx = q.vz = 0;
     q.skak = 1;
     if (van) return this.krock(q, van, x, z);
+    if (mot === 'tapp') {
+      ivag.tapp!.slog(framme && !q.hem);
+      if (framme && !q.hem) return this.fast(q);
+      return void (q.vilat = 0);
+    }
+    if (mot === 'hog') {
+      if (ivag.hog!.d.drev) q.missar++;
+      return ivag.hog!.fastnar();
+    }
     if (mot === 'hund') {
       this.bygg.hand('fjall:stopp', q.x + x * halv, q.d.y + 0.4, q.z + z * halv, vem);
       this.bygg.skjuts(vem as 0 | 1, x * 22, z * 22);
-      // I hörnet hugger det tag i rännan som går vidare, och på sin plats sitter det fast.
-      if (framme && q.d.blir !== 'kil' && q.d.blir !== 'krock') return this.fast(q);
-      const ny = q.d.rannor.find((w) => (w.axel === 'z') === !!x && Math.abs((x ? q.x : q.z) - w.vid) < 0.9);
-      if (ny && x) q.x = ny.vid;
-      else if (ny) q.z = ny.vid;
+      // På sin plats sitter det fast.
+      if (framme && q.d.blir !== 'kil' && q.d.blir !== 'krock') this.fast(q);
       return;
     }
     if (framme) return this.fast(q);
     if (q.hem) return void (q.skak = 0.3);
+    // I hörnet stannar det mot stubben av is, och där börjar nästa ränna.
+    const ny = q.d.rannor.find((w) => (w.axel === 'z') === !!x && Math.abs((x ? q.x : q.z) - w.vid) < 0.3);
+    if (ny) {
+      if (x) q.x = ny.vid;
+      else q.z = ny.vid;
+      this.bygg.framsteg();
+      return this.bygg.hand('fjall:horn', q.x + x * halv, q.d.y + 0.4, q.z + z * halv);
+    }
     // Studsen mot snövallen skickar hem det igen.
     this.bygg.hand('fjall:studs', q.x + x * halv, q.d.y + 0.4, q.z + z * halv);
     q.hem = true;
     q.vx = -x * fart * 0.8;
     q.vz = -z * fart * 0.8;
+  }
+  /** Den lilla är för lätt för att stoppa ett stort block. Den skuttar upp på det och åker med. */
+  private tarMed(q: IsbitLage, h: HundLage, i: 0 | 1) {
+    if (this.skutt.nu[i]) return;
+    const tid = 0.3;
+    this.skutt.ivag(h, i, [q.x + q.vx * tid, q.d.y + q.d.h, q.z + q.vz * tid], tid, 0.5);
+    this.bygg.hand('fjall:hoppsan', h.x, h.y, h.z, i);
   }
   private fast(q: IsbitLage) {
     Object.assign(q, { klar: true, skak: 1 });

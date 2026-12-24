@@ -63,6 +63,19 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, lit
   darrar: () => ({ in: [['is-knak', 0.24, 0, { fart: 1.3 }]], annars: () => brus(0.05, 3200, 0.3), ton: () => isklang(-4, 0.04) }),
   spricker: (h) => ({ in: [['is-knak', 0.62, 0, { fart: 0.88 + (h.nr ?? 1) * 0.1 }], ['is-klirr', 0.1, 0.05, { fart: 1.3, langd: 0.3 }]], annars: () => (brus(0.05, 3600, 0.6), brus(0.12, 1500, 0.3, 0.04)), ton: () => isklang((h.nr ?? 1) * 2 - 4, 0.12, 0.03) }),
   propp: () => ({ in: [['is-klirr', 0.62, 0, { fart: 0.8 }], ['plopp', 0.85, 0, { fart: 0.55 }], ['snoras', 0.5, 0.1]], annars: () => (brus(0.3, 3400, 0.5), brus(0.5, 700, 0.5, 0.05)), ton: () => (sinus(110, 620, 0.14, 0.42), pomf(1.4, 0.12), klart(0.25, 1)) }),
+  // Istappen som skälls ner: den släpper, hugger fast i isen och står emot blocket. Eller så välter den, går i bitar och växer ut igen.
+  tappen: () => ({ in: [['is-knak', 0.42, 0, { fart: 1.25 }], ['svep', 0.26, 0.02, { fart: 1.1 }]], annars: () => brus(0.06, 3200, 0.4), ton: () => (isklang(5, 0.08), sinus(520, 190, 0.28, 0.1)) }),
+  tappstar: () => ({ in: [['is-knak', 0.6, 0, { fart: 0.8 }], ['sten-duns', 0.55, 0, { fart: 0.95 }]], annars: () => (brus(0.12, 900, 0.6), brus(0.05, 3400, 0.4)), ton: () => (sinus(150, 56, 0.24, 0.26), isklang(0, 0.1, 0.02), isklang(4, 0.07, 0.1)) }),
+  tappslag: () => ({ in: [['sten-duns', 0.55, 0, { fart: 0.82 }], ['is-klirr', 0.2, 0.02, { langd: 0.5 }]], annars: () => brus(0.12, 900, 0.5), ton: () => (sinus(128, 52, 0.24, 0.26), isklang(2, 0.1, 0.03)) }),
+  tappvalter: () => ({ in: [['is-knak', 0.34, 0, { fart: 1.1 }], ['svep', 0.24, 0.1, { fart: 0.7 }]], annars: () => brus(0.08, 2600, 0.3), ton: () => sinus(330, 150, 0.45, 0.12) }),
+  tappkross: () => ({ in: [['is-klirr', 0.42, 0, { fart: 0.95 }], ['is-knak', 0.4, 0, { fart: 1 }]], annars: () => (brus(0.18, 3400, 0.4), brus(0.1, 1200, 0.3)), ton: () => (isklang(1, 0.06), isklang(-2, 0.06, 0.07), isklang(-4, 0.05, 0.15)) }),
+  tappklar: () => ({ in: [['is-klirr', 0.07, 0, { fart: 1.5, langd: 0.3 }]], ton: () => isklang(6, 0.05) }),
+  // Snön i rännan: den lilla sprätter undan den, den stora trampar ihop den och blocket kör fast i den.
+  hogen: (h) => ({ in: [['snoras', 0.3, 0, { fart: 1.5, langd: 0.5 }], ['tass-sno', 0.5, 0, { fart: 0.85 }]], annars: () => brus(0.16, 1100, 0.4), ton: () => (pomf(0.5), klang(skala(h.nr ?? 0), 0.5, { styrka: 0.12, om: 0.03 })) }),
+  trampar: () => ({ in: [['tass-sno', 0.55, 0, { fart: 0.55 }]], annars: () => brus(0.14, 500, 0.35), ton: () => pomf(0.7) }),
+  plums: () => ({ in: [['snoras', 0.36, 0, { fart: 1.05, langd: 0.7 }], ['tass-sno', 0.6, 0, { fart: 0.5 }]], annars: () => brus(0.2, 600, 0.5), ton: () => (pomf(1.2), sinus(220, 131, 0.28, 0.14)) }),
+  horn: () => ({ in: [['sten-duns', 0.55, 0, { fart: 0.88 }], ['is-klirr', 0.12, 0.02, { langd: 0.4 }]], annars: () => brus(0.12, 900, 0.5), ton: () => (sinus(130, 56, 0.22, 0.26), isklang(2, 0.08, 0.04), isklang(4, 0.08, 0.14)) }),
+  hoppsan: () => ({ in: [['svep', 0.3, 0, { fart: 1.35 }]], annars: () => brus(0.1, 1800, 0.2), ton: () => sinus(349, 784, 0.24, 0.14) }),
   // Isblocken.
   knuff: () => ({ in: [['tass-sten', 0.34, 0, { fart: 0.9 }]], annars: () => brus(0.04, 1700, 0.24), ton: () => sinus(175, 150, 0.08, 0.14) }),
   glider: () => ({ in: [['svep', 0.22, 0, { fart: 0.7 }]], ton: () => isklang(-3, 0.05) }),
