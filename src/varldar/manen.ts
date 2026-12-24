@@ -329,7 +329,7 @@ export const manen = tomBana({
   ben: [{ x: KULLAR[1][0], y: KULLAR[1][1] + 0.8, z: KULLAR[1][2] - 0.7 }, { x: PLANET.x, y: PLANET.y + 0.4, z: PLANET.z[1], egen: true }, { x: HANGER[0], y: 2.6, z: HANGER[1], egen: true }],
   skalar: [
     // En per ö.
-    { x: 0, y: 0, z: START + 3, scen: 0 }, { x: 3.4, y: 0, z: 31, scen: 1 }, { x: 2.5, y: 0, z: -111, scen: 2 }, { x: 2.5, y: 0, z: -228.5, scen: 3 }, { x: 2.5, y: 0, z: -414.6, scen: 4 },
+    { x: 0, y: 0, z: START + 3, scen: 0 }, { x: 3, y: 0, z: 31, scen: 1 }, { x: 2.5, y: 0, z: -111, scen: 2 }, { x: 2.5, y: 0, z: -228.5, scen: 3 }, { x: 2.5, y: 0, z: -414.6, scen: 4 },
   ],
   sak: { x: RINGEN.x, z: RINGEN.z, typ: 'termos' }, vissling: 4.5,
   egna: rymden(rymd, [{ id: 'landaren', z: LANDAREN.z - 6 }, { id: 'bilen', z: VRAKET.z }, { id: 'meteorerna', z: 0 }, { id: 'lyktan', z: -69 }, { id: 'svansen', z: -70 }, { id: 'bron', z: -124 }, { id: 'lyktan2', z: -158 }, { id: 'planeten', z: -176 }, { id: 'tefatet', z: -264 }, { id: 'stjarnan', z: -409 }, { id: 'stenarna', z: -446 }]),
