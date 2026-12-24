@@ -154,7 +154,9 @@ function baksidan(): THREE.Group {
 
 /** Stenar som driver förbi på resan, så att det märks hur fort det går. */
 function stenbaltet(m: Man) {
-  const { vy, r } = m, n = 34, { m: stenar, k } = manga(vy, manssten(1, 31, { grovt: 0.13 }), n, 0.05), o = new THREE.Object3D(), z0 = r.planet.d.z[0];
+  const { vy, r } = m, n = 34, { m: stenar, k } = manga(vy, manssten(1, 31, { grovt: 0.19 }), n, 0.05), o = new THREE.Object3D(), z0 = r.planet.d.z[0];
+  // De svävar så högt att deras skuggor inte hör hemma någonstans.
+  stenar.castShadow = false;
   stenar.frustumCulled = k.frustumCulled = false;
   vy.rot.add(stenar, k);
   const lage = Array.from({ length: n }, (_, i) => { const sida = i % 2 ? 1 : -1, s = 0.2 + slump(i, 4) ** 2 * 1.05; return { x: sida * (6.6 + s + slump(i, 1) * 9), y: -3.5 + slump(i, 2) * 13, z: z0 - 3 - i * 1.62, s }; });

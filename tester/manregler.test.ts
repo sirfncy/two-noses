@@ -1,11 +1,11 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { INST } from '../src/installningar';
 import { lostaFore } from '../src/regler/bana';
 import { Kompis } from '../src/regler/kompis';
 import type { Rymd } from '../src/regler/rymd';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
-import { KLIPPAN, KRATERN, LJUSSTENAR, manen, MELLAN, RAVINEN, START, STIGEN } from '../src/varldar/manen';
+import { KLIPPAN, KRATERN, KULLAR, LJUSSTENAR, manen, MELLAN, RAVINEN, RINGEN, START, STIGEN } from '../src/varldar/manen';
 import { mot, spelare, stall } from './spela';
 
 /** Pusslen på månen, i fel ordning, baklänges och med fall mitt i. Ingen kan förlora, och inget kan låsa sig. */
@@ -519,6 +519,52 @@ test('doften: Kåda kan inte resa sig själv, men behöver bara vänta tills Ech
   kor(v, 4);
   expect(d.lage).toBe('saker');
   expect(d.ligger).toBe(0);
+});
+describe('det som syns går att stöta emot', () => {
+  /** Går rakt mot mitten från fyra håll och ger hur nära den kom. */
+  const narmast = async (i: 0 | 1, x: number, z: number, start: number, v: Varld) => {
+    let bast = 99;
+    v.auto[0] = v.auto[1] = false;
+    for (const a of [0, 1, 2, 3]) {
+      const h = v.hundar[i], fran: [number, number] = [x + Math.sin(a * 1.57 + 0.4) * start, z + Math.cos(a * 1.57 + 0.4) * start];
+      stall(v, i ? 0 : 1, x > 0 ? -11 : 11, z + 6);
+      stall(v, i, ...fran);
+      kor(v, 1.6, i ? undefined : (w) => mot(w, 0, x, z), i ? (w) => mot(w, 1, x, z) : undefined);
+      bast = Math.min(bast, Math.hypot(h.x - x, h.z - z));
+    }
+    return bast;
+  };
+  test.each([['osten', 1], ['muggen', 4]] as const)('%s', async (vad, skal) => {
+    for (const i of [0, 1] as const) {
+      const v = await skapa(vidSkal(skal, lostaFore(manen, skal))), r = R(v), { x, z, r: rad } = vad === 'osten' ? r.d.ost : { ...r.d.doft, r: 0.55 }, bred = v.typer[i].kropp.radie;
+      expect(await narmast(i, x, z, 2.4, v)).toBeGreaterThan(rad * 0.92 + bred - 0.12);
+    }
+  });
+  test('kullarna uppe på klippan och vallen runt den sista kratern', async () => {
+    const v = await skapa(vidSkal(2, lostaFore(manen, 2))), w = await skapa(vidSkal(4, lostaFore(manen, 4)));
+    for (const [x, z, r] of [KULLAR[0], KULLAR[1]].map(([x, , z, r]) => [x, z, r])) for (const i of [0, 1] as const) {
+      stall(v, i, x > 0 ? x - 4 : x + 4, z, KLIPPAN.topp);
+      kor(v, 2, i ? undefined : (q) => mot(q, 0, x, z), i ? (q) => mot(q, 1, x, z) : undefined);
+      expect(Math.hypot(v.hundar[i].x - x, v.hundar[i].z - z)).toBeGreaterThan(r + v.typer[i].kropp.radie - 0.15);
+    }
+    for (const a of [1.4, 2.2, 3.1, -2.4, -1.5]) {
+      stall(w, 0, RINGEN.x + Math.sin(a) * 9, RINGEN.z + Math.cos(a) * 9);
+      kor(w, 2.5, (q) => mot(q, 0, RINGEN.x + Math.sin(a) * 18, RINGEN.z + Math.cos(a) * 18));
+      expect(Math.hypot(w.hundar[0].x - RINGEN.x, w.hundar[0].z - RINGEN.z)).toBeLessThan(12.8);
+    }
+  });
+  test('sakerna i ringen får sin kropp när de har landat och platsen är fri', async () => {
+    const v = await borja('slut', 4), d = R(v).doften, k = [new Kompis(true), new Kompis(true)];
+    kor(v, 60, (w) => k[0].las(w, 0), (w) => k[1].las(w, 1), () => d.lage === 'doft' && d.t > 1);
+    v.auto[0] = v.auto[1] = false;
+    for (let n = 0; n < 6; n++) {
+      const [x, z] = d.plats(n), ut = 1.7, l = Math.hypot(x - RINGEN.x, z - RINGEN.z), fran: [number, number] = [x + ((x - RINGEN.x) / l) * ut, z + ((z - RINGEN.z) / l) * ut];
+      stall(v, 1, 9, RINGEN.z + 6);
+      stall(v, 0, ...fran);
+      kor(v, 1.2, (w) => mot(w, 0, x, z));
+      expect({ n, stopp: Math.hypot(v.hundar[0].x - x, v.hundar[0].z - z) > 0.6 }).toEqual({ n, stopp: true });
+    }
+  });
 });
 test('osten blir en månskära först när båda har ätit', async () => {
   const v = await borja('lyktan', 1), e = R(v), { x, z } = e.d.ost;

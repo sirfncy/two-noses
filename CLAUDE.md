@@ -171,6 +171,25 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Allt som klingar går i skalan F, G, A, C, D.
 - Kör `tester/norrskensfjallet.test.ts` när banan eller reglerna ändras och `tester/linbaneresan.test.ts` när scenen eller starten ändras.
 
+## Kapitel 7, Månen
+
+- Reglerna samlas i `src/regler/rymd.ts` (läs dem med `v.egna as Rymd`), en fil per idé: `landaren.ts`, `dalen.ts` och `manbilen.ts`, `meteorerna.ts`, `svavsten.ts`, `stjarnsvans.ts`, `hoppbanan.ts`, `skallbro.ts`, `planet.ts`, `tefat.ts`, `stjarnan.ts`, `ljussten.ts` och `doften.ts`. Räknehjälpen ligger i `rymdtal.ts`. Allt som går att justera ligger i `INST.rymd`, och platserna är konstanter överst i banfilen (`START`, `DALEN`, `HOPP`, `RINGEN` och så vidare). Bilden och testerna läser dem därifrån.
+- Hoppen är dubbelt så höga och tar dubbelt så lång tid (`tyngd`). Den som håller hoppet inne simmar en bit till i luften. Skallet syns som en ring (`Skallring`) som studsar mot stenar som Kåda håller.
+- Den som missar bärs alltid upp igen av en virvel av stjärnstoft (`fanga` i `rymd.ts`, `virveln.ts` i bilden). `till` säger vart, och platsen får röra sig under tiden.
+- Kapitlets hundar åker ofta med något. Då är `ombord` sakens id och `styr` i sakens fil flyttar hunden i varje steg.
+- Landaren: Echo klättrar in och vrider på knappen, Kåda riktar parabolen med svansen. Lamporna runt fönstret visar hur rätt den pekar.
+- Månbilen kör av sig själv genom dalen, som inte har några kroppar: fråga `bilen.mark(x, z)` hur hög marken är. Kåda styr med sin tyngd och trycker ner fjädrarna, Echo skäller igång raketerna precis före kanten (`fonster`). Ringarna i luften är värda ben. Stenarna som faller syns alltid som en ring på marken först.
+- Stenregnet till fots: Kåda bär bilens solcell som tak, Echo hämtar ungarna mellan slagen, och sist får de jättestenen att klyva berget. Efter två missar i rad blir takten lugnare (`snall`).
+- Hoppbanan: Echo hoppar och Kåda åker i vagnen, de byter aldrig roller. En sten tänds när Echo landar, ljuset går i kabeln, vagnen rullar ett steg (`station`) och då vaknar nästa sten. Kåda håller fast dem som snurrar och driver. Allt före den ligger `RAVINEN.langre` meter längre fram än förut, och `manmark.ts` drar ut sidorna lika mycket.
+- Färden under stjärnan: lutar sig båda åt samma håll svingar de igenom ringarna (`ringar`), och varje ring ger mer fart. Missar man dem kommer man ändå fram.
+- Slutet är två moment vid samma ring, `muggen` och `ylet`. Först ylar de utan svar, sedan lägger var och en sina tre saker bara genom att gå till sina platser, och muggen öppnar sig själv när ringen är hel. Kratern runt `RINGEN` är platsen där nästa scen börjar: ser den annorlunda ut ändras den också där.
+- Bilden börjar i `src/spelskarm/manen.ts`, som håller ihop allt och har kamerans lägen (`utsikten`). Varje läge har ett namn, och bytet mellan två glider. `sikten` säger var man ska se längre än vanligt. `rymdform.ts` har det gemensamma: `Man`, `Jamn` (mjuka mellanlägen), `Gnistor`, `Stoft`, stenar och färger. Det som måste komma efter hundarnas ställning läggs i `m.efter`.
+- Marken är en enda yta (`manmark.ts`) med kratrar, dalen och de djupa sprickorna. Fråga `mark.relief`, `mark.yta` och `mark.botten`.
+- Solen står lägre än i andra kapitel (`SOLEN` i `spelskarm/manen.ts`), så att skuggorna blir långa. Månen har inga moln.
+- Varje händelse `rymd:…` har en rad i `LATER` i `rymdljud.ts`, det testas. Alla toner går i C-dur, så att det som låter ihop stämmer. `MELODI` är melodin hem.
+- Scenen dit är `manresa.ts`, med raketen (`raket.ts`), kabinen (`raketkabin.ts`), himlen (`natthimmel.ts`) och landningen i kapitlets egen värld (`manlandning.ts`). Månen får inte synas före `BILD.glimt`, det testas.
+- Kör `tester/man*.test.ts` när banan eller reglerna ändras, `tester/manresan.test.ts` när scenen eller starten ändras och `tester/stjarnbron.test.ts` när kratern i slutet ändras.
+
 ## Kapitel 8, Kontoret
 
 - Reglerna samlas i `src/regler/kontoret.ts` (läs dem med `kontoret(v)`), en fil per pussel i `src/regler/kontor/`. Tiderna ligger i `INST.kontor`. Platserna står som konstanter överst i varje regelfil, och banan, bilden och testerna läser dem därifrån.

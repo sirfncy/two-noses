@@ -64,7 +64,7 @@ const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> = {
   'rymd:bollduns': () => ({ in: [['studs', 0.2, 0, { fart: 0.7, dovt: 700 }]], ton: () => glid(170, 88, 0.24, 0.24) }),
 
   // ---------- Månlandaren ----------
-  'rymd:trappa': (_, nr) => ({ in: [['gnissel', 0.05, 0, { fart: 1.5, dovt: 2400, langd: 0.12 }], ['tass-jord', 0.24, 0, { dovt: 1500 }]], ton: () => klocka([392, 440, 523.3, 587.3][Math.min(3, nr - 1)], 0.05, 0, 0.35) }),
+  'rymd:trappa': (_, nr) => ({ in: [['gnissel', 0.05, 0, { fart: 1.5, dovt: 2400, langd: 0.12 }], ['tass-jord', 0.24, 0, { dovt: 1500 }]], ton: () => klocka([392, 440, 523.3, 587.3][Math.min(3, Math.max(0, nr - 1))], 0.05, 0, 0.35) }),
   'rymd:inne': () => ({ in: [['tra-duns', 0.2, 0, { dovt: 900 }]], ton: () => (glid(98, 131, 0.9, 0.16), klockor([523.3, 659.3], 0.07, 0.12, 0.14, 0.7)) }),
   // En ton för varje lampa, allt ljusare. När alla lyser klingar den femte.
   'rymd:lampa': (_, nr) => ({ in: [['glitter', nr > 4 ? 0.16 : 0.05]], ton: () => klocka([392, 440, 523.3, 659.3, 784][Math.min(4, Math.max(0, nr - 1))], nr > 4 ? 0.15 : 0.09, 0, nr > 4 ? 1 : 0.45) }),

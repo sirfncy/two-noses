@@ -14,7 +14,7 @@ import { Stjarnsvans, type Svansdata } from './stjarnsvans';
 import { STILLA, type Styrning } from './styrning';
 import { Svavsten, type Stendata } from './svavsten';
 import { Tefat, type Tefatdata } from './tefat';
-import type { Byggare, Egna, Tillagg } from './tillagg';
+import type { Byggare, Egna, Kroppen, Tillagg } from './tillagg';
 import type { HundLage, Varld } from './varld';
 
 /**
@@ -83,6 +83,7 @@ export class Rymd implements Tillagg {
   readonly doften: Doften;
   /** Osten: hur många tuggor var och en har tagit. */
   readonly ost = { bett: [0, 0] as [number, number], klar: false };
+  private ostkropp: Kroppen;
   readonly boll: { x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number };
   /** Månvarelserna: sekunder kvar som de gömmer sig. */
   readonly radda: number[];
@@ -117,6 +118,7 @@ export class Rymd implements Tillagg {
     this.stjarnan = new Stjarnan(this, d.stjarna);
     this.ljusstenar = new Ljusstenar(this, d.ljusstenar);
     this.doften = new Doften(this, d.doft);
+    this.ostkropp = bygg.rund(d.ost.x, d.ost.r * 1.9, d.ost.z, d.ost.r * 0.92, d.ost.r * 1.9, true);
     this.boll = { x: d.boll.x, y: 0.5, z: d.boll.z, vx: 0, vy: 0, vz: 0, r: 0.5 };
     this.radda = d.varelser.map(() => 0);
   }
@@ -312,7 +314,7 @@ export class Rymd implements Tillagg {
       h.vinkel = Math.atan2(x - h.x, z - h.z);
       h.antalGrav++;
       this.bygg.hand('rymd:nafs', x, 0.8, z, i, this.ost.bett[0] + this.ost.bett[1]);
-      if (this.ost.bett.every((n) => n >= I.hyss.ost)) (this.ost.klar = true), this.bygg.hand('rymd:manskara', x, 1.4, z);
+      if (this.ost.bett.every((n) => n >= I.hyss.ost)) (this.ost.klar = true), this.ostkropp.form.setEnabled(false), this.bygg.hand('rymd:manskara', x, 1.4, z);
       return;
     }
     this.landaren.gor(h, i, id) || this.bilen.gor(h, i, id) || this.regnet.gor(h, i, id) || this.hopp.gor(h, i, id) || this.planet.gor(h, i, id) || this.tefat.gor(h, i, id) || this.stjarnan.gor(h, i, id);
@@ -486,7 +488,7 @@ export class Rymd implements Tillagg {
     return this.hopp.utanfor(i, p);
   }
   runt(): [number, number, number][] {
-    return [...this.d.runda, ...this.landaren.runt(), ...this.bilen.runt(), ...this.regnet.runt(), ...this.hopp.runt(), ...this.stenar.filter((q) => !q.s.ballong && !q.halls).map((q): [number, number, number] => [q.x, q.z, q.s.r]), ...this.stjarnan.runt()];
+    return [...this.d.runda, ...this.landaren.runt(), ...this.bilen.runt(), ...this.regnet.runt(), ...this.hopp.runt(), ...this.stenar.filter((q) => !q.s.ballong && !q.halls).map((q): [number, number, number] => [q.x, q.z, q.s.r]), ...this.stjarnan.runt(), ...this.doften.runt(), ...(this.ost.klar ? [] : [[this.d.ost.x, this.d.ost.z, this.d.ost.r] as [number, number, number]])];
   }
 
   // ---------- Datorns hund ----------

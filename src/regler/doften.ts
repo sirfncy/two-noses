@@ -2,6 +2,7 @@ import { INST } from '../installningar';
 import type { Rymd } from './rymd';
 import { klam, vrid, type H, type P3 } from './rymdtal';
 import type { Styrning } from './styrning';
+import type { Kroppen } from './tillagg';
 import type { HundLage } from './varld';
 
 /**
@@ -42,7 +43,14 @@ export class Doften {
   tass = -1;
   /** Den som lägger något vänder sig dit, om den står stilla. */
   private readonly vander: [mot: number, kvar: number][] = [[0, 0], [0, 0]];
-  constructor(private r: Rymd, readonly d: Doftdata) {}
+  /** Det som ligger i ringen går att stöta emot. */
+  private readonly kroppar: Kroppen[];
+  constructor(private r: Rymd, readonly d: Doftdata) {
+    this.kroppar = SAKERNA.map((_, n) => { const [x, z] = this.plats(n); return r.bygg.rund(x, 0.75, z, I.kropp, 0.75, false); });
+  }
+  runt(): [number, number, number][] {
+    return SAKERNA.flatMap((_, n): [number, number, number][] => (this.lagd[n] >= 0 ? [[...this.plats(n), I.kropp]] : []));
+  }
   /** Vem som ska lägga saken. */
   vems(nr: number): H {
     return nr % 2 ? this.r.kada : this.r.echo;
@@ -144,7 +152,13 @@ export class Doften {
     const framme = Math.hypot(stor.x - lx, stor.z - lz) < 0.12;
     const ner = (this.lage === 'tyst' && this.t > 1.7 && framme) || this.lage === 'ledsen' || (this.lage === 'trost' && this.tass < I.trost - 0.7);
     this.ligger = klam(this.ligger + (ner ? DT / 0.9 : -DT / 0.6), 0, 1);
-    this.lagd.forEach((q, n) => q >= 0 && (this.lagd[n] = q + DT));
+    this.lagd.forEach((q, n) => {
+      if (q < 0) return;
+      this.lagd[n] = q + DT;
+      // Står någon just där när saken landar får den sin kropp först när platsen är fri.
+      const [x, z] = this.plats(n);
+      if (q > I.lagg) this.kroppar[n].form.setEnabled(this.kroppar[n].form.isEnabled() || v.hundar.every((h, i) => Math.hypot(h.x - x, h.z - z) > I.kropp + v.typer[i].kropp.radie + 0.05));
+    });
     if (this.lage === 'tyst' && this.t > I.tyst && framme) this.byt('ledsen'), this.mitt('rymd:suck', stor.x, 0.4, stor.z, kada);
     else if (this.lage === 'ledsen' && this.t > 1.3 && this.ligger > 0.9 && Math.hypot(liten.x - ex, liten.z - ez) < 1.35 && liten.paMarken) {
       this.byt('trost');

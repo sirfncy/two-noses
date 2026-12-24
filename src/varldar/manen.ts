@@ -240,7 +240,7 @@ const doft = (v: Varld) => regler(v).doften;
 const tillRingen = (v: Varld, h: H): Mal | null => {
   const d = doft(v), n = d.nasta(h);
   if (d.lage === 'doft' || n < 0) return vidMuggen(d.lage === 'doft' ? 'skall' : undefined)(v, h);
-  const [x, z] = d.plats(n), ut = 1 + 0.7 / RINGEN.r;
+  const [x, z] = d.plats(n), ut = 1 + 0.95 / RINGEN.r;
   return { x: RINGEN.x + (x - RINGEN.x) * ut, z: RINGEN.z + (z - RINGEN.z) * ut, nara: 0.4 };
 };
 /** På var sin sida om muggen, i luckan mellan två platser, så att ingen står på sakerna. */
@@ -353,7 +353,11 @@ export const manen = tomBana({
     // Bergets sidor. Biten i mitten finns bara tills det klyvs.
     ...[-1, 1].flatMap((s) => Array.from({ length: 7 }, (_, k): Block => { const x = s * (BERGET.hal + 0.5 + k), fram = bergfram(x), bak = bergbak(x); return { x, topp: BERGET.topp, z: (fram + bak) / 2, b: 1.02, h: BERGET.topp + 1, d: fram - bak, typ: 'osynlig' }; })),
     ...vaggar(KRATERN.x, KRATERN.z, KRATERN.r + 0.25, KRATERN.oppning, 18),
+    // Den låga kratervallen runt platsen där kapitlet slutar.
+    ...vaggar(RINGEN.x, RINGEN.z, 12.85, 0.95, 16),
   ],
+  // Muggen.
+  runda: [{ typ: 'kropp', x: RINGEN.x, z: RINGEN.z, r: 0.55, h: 1.3 }],
   godis,
   ben: [{ x: KULLAR[1][0], y: KULLAR[1][1] + 0.8, z: KULLAR[1][2] - 0.7 }, { x: PLANET.x, y: PLANET.y + 0.4, z: PLANET.z[1], egen: true }, { x: HANGER[0], y: 2.6, z: HANGER[1], egen: true }],
   skalar: [

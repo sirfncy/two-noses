@@ -41,7 +41,7 @@ const KRATRAR: Krater[] = [
   { x: KRATERN.x, z: KRATERN.z, r: KRATERN.r + 0.25, djup: 0, kant: 3.6, oppning: KRATERN.oppning },
   { x: RINGEN.x, z: RINGEN.z, r: 12.6, djup: 0, kant: 1.5, oppning: 0.95 },
   ...([
-    [7.4, START - 4.4, 2.6], [-11.6, START + 3.4, 2.4], [-5.2, 33, 1.9], [9.8, 17.6, 2.6], [-9.8, 19.4, 2],
+    [7.4, START - 4.4, 2.6], [-11.6, START + 3.4, 2.4], [-11.2, START - 25, 3.6], [12, START - 24, 2.7], [-11.8, START - 43, 2.9], [-5.2, 33, 1.9], [9.8, 17.6, 2.6], [-9.8, 19.4, 2],
     [-7.6, 3, 2.4], [8.6, -11.8, 2.7], [-6.4, -13.2, 1.8],
     [-7.4, -55.6, 2], [6.6, -61.8, 2.3], [-8.4, -115.4, 2.4], [8.8, -118.4, 1.8], [-7.8, -146.4, 3], [8.4, -140, 2.5], [9.6, -150.2, 2],
     [7.4, -224.4, 2.1], [-6.2, -226.6, 2.3], [-9.6, -267, 2.2], [9.4, -269.4, 2.8],
@@ -57,11 +57,11 @@ function svavo(r: number, djup: number, nr: number): G {
   };
   return malad(nat(falt, [[-r - 0.4, -djup - 0.3, -r - 0.4], [r + 0.4, 0.3, r + 0.4]], 0.15), (x, y, z) => manton(y > -0.14 ? (hypot(x, z) > r * 0.86 ? -0.5 : 0.12) : 0.45 - (y / djup) * 1.5, x, y, z, new THREE.Color()));
 }
-/** En brant, knölig kulle med en krater högst upp. Knölarna växer ihop med den, så att inget är rakt. */
+/** En brant, knölig kulle med en krater högst upp. Midjan är smalare än toppen, som på en sten som har nötts av stoft, och knölarna växer ihop med den. Foten är inte bredare än kroppen i reglerna, så att ingen går in i den. */
 function kulle(r: number, h: number, nr: number): G {
-  const knolar = Array.from({ length: 9 }, (_, i) => { const a = i * 2.4 + nr, f = 0.28 + slump(i, nr) * 0.62; return [cos(a) * r * (0.98 + f * 0.24), -h * f, sin(a) * r * (0.98 + f * 0.24), r * (0.2 + slump(i, nr + 3) * 0.2)] as const; });
+  const knolar = Array.from({ length: 14 }, (_, i) => { const a = i * 2.4 + nr, f = 0.12 + ((i * 5) % 14) / 14 * 0.86, s = 0.17 + slump(i, nr + 3) * 0.16, ut = 1.02 - s - 0.1 * sin(f * 3.1); return [cos(a) * r * ut, -h * f, sin(a) * r * ut, r * s] as const; });
   const falt: Falt = (x, y, z) => {
-    const a = hypot(x, z), v = atan2(z, x), f = klam(-y / h), R = r * (1.02 + 0.1 * sin(f * 5.5 + nr) * f + 0.5 * f ** 2.6) + 0.12 * sin(v * 3 + nr + y * 0.5) * f;
+    const a = hypot(x, z), v = atan2(z, x), f = klam(-y / h), R = r * (1 - 0.2 * sin(min(1, f * 1.12) * Math.PI) ** 1.3 + 0.05 * sin(v * 3 + nr + f * 2) * mjuk(f * 5) + 0.035 * sin(v * 5 - f * 7 + nr * 2) * mjuk(f * 5) - 0.03);
     // Överkanten är rund, och mitten sjunker in en aning.
     const over = max(0, y + 0.42);
     let d = max(a - R + 0.42 - sqrt(max(0, 0.1764 - over * over)), y - 0.06 * mjuk((a / r - 0.5) / 0.2) + 0.05);
@@ -69,6 +69,27 @@ function kulle(r: number, h: number, nr: number): G {
     return max(d, -y - h - 0.4);
   };
   return utanFot(malad(nat(falt, [[-r * 1.75, -h - 0.6, -r * 1.75], [r * 1.75, 0.4, r * 1.75]], 0.15), (x, y, z) => { const a = hypot(x, z) / r; return manton(y > -0.2 ? (a > 0.66 ? -0.6 : 1.1) : -0.1 - (y / h) * 1.05, x, y, z, new THREE.Color()); }), -h + 0.1, -h + 1.5);
+}
+
+/** Porten ner till dalen: en stor båge av månsten som vädret aldrig har rört. Benen står utanför bilens väg, och under bågen är det högt i tak. */
+const PORTEN = { z: DALEN.fram - 9.5, halv: 12.8, hojd: 12.4 };
+function porten(): G {
+  const led = Array.from({ length: 27 }, (_, i) => {
+    const v = -0.32 + (i / 26) * (Math.PI + 0.64), c = cos(v), h = sin(v);
+    return { x: -c * PORTEN.halv * (1 + 0.05 * sin(i * 1.3)), y: h * PORTEN.hojd + 0.5 * sin(i * 0.9), z: 1.1 * sin(i * 0.55 + 0.6), r: 1.55 + 1.5 * abs(c) ** 2.4 + 0.24 * sin(i * 2.1) };
+  });
+  // Några block hänger kvar där bågen är som tunnast, och små stenar har rasat ner vid fötterna.
+  const block = Array.from({ length: 12 }, (_, i) => { const q = led[2 + ((i * 7) % 23)], a = i * 2.4; return { x: q.x + cos(a) * q.r * 0.75, y: q.y + sin(a * 1.7) * q.r * 0.6, z: q.z + sin(a) * q.r * 0.8, r: 0.55 + slump(i, 91) * 0.6 }; });
+  const falt: Falt = (x, y, z) => {
+    let d = 99;
+    for (let i = 0; i < led.length - 1; i++) {
+      const p = led[i], q = led[i + 1], bx = q.x - p.x, by = q.y - p.y, bz = q.z - p.z, f = klam(((x - p.x) * bx + (y - p.y) * by + (z - p.z) * bz) / (bx * bx + by * by + bz * bz));
+      d = min(d, hypot(x - p.x - bx * f, y - p.y - by * f, (z - p.z - bz * f) * 1.12) - mellan(p.r, q.r, f));
+    }
+    for (const b of block) d = smalt(d, hypot(x - b.x, y - b.y, z - b.z) - b.r, 0.8);
+    return d + 0.13 * sin(x * 1.3 + y * 0.7) * sin(y * 1.1 - z * 1.4) + 0.05 * sin(x * 3.1 - y * 2.3 + z * 2);
+  };
+  return malad(nat(falt, [[-18, -5.5, -5], [18, 16, 5]], 0.5), (x, y, z) => manton(0.55 - (y / PORTEN.hojd) * 0.85 + 0.22 * sin(x * 0.5 + z), x * 0.5, y * 0.5, z * 0.5, new THREE.Color()));
 }
 
 const vyer = new WeakMap<Varldsvy, Man>(), dofter = new WeakMap<Varldsvy, Doftvyn>(), raketer = new WeakMap<Varldsvy, Raket>(), steg = new WeakMap<Varldsvy, number>(), flyter = new WeakMap<Varldsvy, [number, number]>();
@@ -93,8 +114,8 @@ function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
   vy.sank = (i) => { const h = vy.v.hundar[i]; return h.ombord ? 0 : -mark.under(h.x, h.z) * klam(1 - (h.y - topp(h.z)) / 1.6); };
   // Himlen: stjärnstråket längst bort, stjärnorna och jorden till vänster.
   // Jorden hänger bakom alla kullar, i en svacka mellan dem.
-  const jord = new Jorden(8.9);
-  jord.g.position.set(-54, 12.5, -150);
+  const jord = new Jorden(10.6);
+  jord.g.position.set(-54, 11.6, -150);
   vy.fjarran.add(stjarnstraket(166), stjarnor(900, 164, true), jord.g);
   stenarna(m);
   skallringarna(m);
@@ -132,6 +153,7 @@ function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
   raket.g.rotation.y = RAKET.vinkel;
   raket.rita(0, { oppen: 1 });
   vy.lagg(raket.g, RAKET.x, 0, RAKET.z);
+  vy.lagg(sak(porten(), 0.07), 0, DALEN.golv, PORTEN.z);
   // Det som i andra kapitel är små bollar som faller är här stoft och glitter som svävar iväg.
   vy.puff = (x, y, z, farg, n = 8, kraft = 3) => {
     const f = new THREE.Color(farg);
@@ -221,7 +243,7 @@ function musik(v: Varld): number {
   return { tyst: mellan(1, INST.rymd.doft.tystMusik, mjuk(q.t / 1.3)), ledsen: INST.rymd.doft.tystMusik, trost: 0.14, saker: 0.2 + q.antal * 0.05 + (q.hel >= 0 ? 0.08 : 0), doft: 0.6 }[q.lage];
 }
 
-const VARMSOL = new THREE.Color('#ffc98a'), VARMLUFT = new THREE.Color('#ffdcb8');
+const VARMSOL = new THREE.Color('#ffc98a'), VARMLUFT = new THREE.Color('#ffdcb8'), SOLEN = new THREE.Vector3(-21, 24, 12);
 /** På månens mörka sida är himlen svagare, och när det doftar hemma blir ljuset varmt. Solen får aldrig bli mycket svagare, för då läggs skuggans penselstreck överallt. */
 function ljuset(vy: Varldsvy, { sol, luft }: Bilden) {
   const { luft: [upp, , styrka], sol: [farg, sken] } = LANDSKAP.rymd, { varme } = dofter.get(vy)!, z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, morkt = mjuk((-404 - z) / 36);
@@ -229,6 +251,8 @@ function ljuset(vy: Varldsvy, { sol, luft }: Bilden) {
   sol.color.set(farg).lerp(VARMSOL, varme * 0.6);
   luft.intensity = styrka * (1 - 0.42 * morkt) * (1 + 0.4 * varme);
   luft.color.set(upp).lerp(VARMLUFT, varme * 0.5);
+  // Solen står lägre än på jorden, så att allt får långa, hårda skuggor.
+  sol.position.copy(sol.target.position).add(SOLEN);
 }
 function rita(vy: Varldsvy, bild: Bilden, t: number, dt: number) {
   const m = manen(vy);
@@ -292,6 +316,8 @@ const handelse: NonNullable<Kapitelvy['handelse']> = (vy, h, liten) => {
 
 export const manvyn: Kapitelvy = {
   egenLuft: true, slutEfter: 8.4, bygg, block, kamera, rita, musik, handelse,
+  // Stegen på månlandaren är av metall, och under tassarna yr det grått stoft.
+  underlag: () => 'sten',
   sak: () => ({ form: muggen, vrid: 0.5 }),
   ylring: (v) => ['fore', 'doft'].includes((v.egna as Rymd).doften.lage),
 };
