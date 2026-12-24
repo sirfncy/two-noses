@@ -38,7 +38,7 @@ export const KAPITLETS: Record<string, string[]> = {
   aker: ['snark'],
   skog: ['uggla', 'vingar', 'snark', 'eko', 'vagor', 'mas'],
   hav: ['ekolod', 'plums-liten', 'tass-sand', 'mas', 'vagor', 'val', 'rep-knak', 'rap', 'anga', 'ding', 'snark', 'vingar', 'bjallror', 'is-klirr', 'surr'],
-  fabrik: ['band', 'press', 'hicka', 'rap', 'kex', 'skaka', 'anga', 'ding', 'kugg', 'vagor', 'mas', 'tass-sand', 'tass-sno', 'is-klirr'],
+  fabrik: ['band', 'press', 'hicka', 'rap', 'kex', 'skaka', 'anga', 'ding', 'kugg', 'vagor', 'mas', 'tass-sand', 'tass-sno', 'is-klirr', 'is-knak', 'plums-liten', 'rep-knak'],
   fjall: ['tass-sno', 'slade', 'is-knak', 'is-klirr', 'snoras', 'rep-knak', 'bjallror', 'vingar', 'anga', 'skaka'],
   rymd: ['tass-sand', 'raket-start', 'raket', 'surr', 'snoras', 'tass-sno', 'is-knak', 'skaka', 'anga', 'snark', 'rep-knak'],
   kontor: ['hjul', 'flakt', 'skrivare', 'haft', 'tangenter', 'hissping', 'papper', 'persienn', 'bok', 'telefon', 'skratt', 'ding', 'surr', 'plums-liten', 'uggla', 'val', 'anga', 'bjallror', 'vingar', 'vagor', 'mas', 'ekolod', 'skaka', 'tass-sand'],

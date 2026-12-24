@@ -105,8 +105,8 @@ const gran = (h: number): G[] => [cyl(0.2, 0.28, 1, '#8a5a3c', 8).translate(0, 0
 
 /** Det som står still ute på kajen: drivorna, snön på sakerna och kroken där kassen hänger. */
 export function kajform({ prylar, port: { z: PORT, krok: [hx, hz] } }: Fabriksdata, kasse: { x: number; z: number }): G[] {
-  const hogar: [number, number, number, number][] = [[-12.2, -373.4, 2.6, 0.7], [12.4, -373.2, 2.4, 0.62], [-5.4, -372.9, 1.7, 0.26], [6, -372.8, 1.9, 0.28], [-13.2, -379.8, 2.2, 0.6], [13.3, -378.8, 2, 0.55], [12.2, -385, 2, 0.5], [-8.4, -385.2, 1.9, 0.3]];
-  return [...hogar.map(([x, z, r, h], i) => driva(r, h, i).translate(x, 0, z)),
+  const hogar: [number, number, number, number][] = [[-12.2, -2.4, 2.6, 0.7], [12.4, -2.2, 2.4, 0.62], [-5.4, -1.9, 1.7, 0.26], [6, -1.8, 1.9, 0.28], [-13.2, -8.8, 2.2, 0.6], [13.3, -7.8, 2, 0.55], [12.2, -14, 2, 0.5], [-8.4, -14.2, 1.9, 0.3]];
+  return [...hogar.map(([x, z, r, h], i) => driva(r, h, i).translate(x, 0, PORT + z)),
     // Mössor av snö på allt som står ute.
     ...prylar.filter((q) => q.z < PORT).map((q) => (q.sort === 'lykta' ? pa(boll(0.3, '#ffffff', 10), q.x - Math.sign(q.x) * 0.62, 3.98, q.z, [0, 0, 0], [1.5, 0.5, 0.8]) : pa(driva(q.r * 0.86, 0.34, q.x), q.x, q.h - 0.06, q.z))),
     // Kroken där kassen hänger: en polkagris med en varm lykta.
@@ -118,7 +118,7 @@ function kajen(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   const { x: X, z: PORT } = f.porten.d;
   pensel.stort(PORT - 10, ...kajform(f.data, vy.v.bana.sak!));
   // På andra sidan snöfältet: vita kullar och granar som försvinner i diset.
-  pensel.stort(PORT - 34, ...([[-19, -404, 9, 3.2], [-4, -409, 11, 3.6], [15, -405, 10, 3], [28, -398, 8, 3.4], [-31, -396, 8, 3.6]] as const).map(([x, z, r, h], i) => driva(r, h + 1.2, i).translate(x, -1.2, z)), ...([[-22, -400, 5.4], [-15.4, -402, 4.2], [-8.6, -404.6, 5], [-1.4, -406, 3.8], [8.4, -402.6, 4.6], [13, -400.4, 5.8], [19.4, -402, 4.4], [25, -395, 5.2]] as const).flatMap(([x, z, h], i) => gran(h).map((q) => q.rotateY(i).translate(x, 0.9, z))));
+  pensel.stort(PORT - 34, ...([[-19, -33, 9, 3.2], [-4, -38, 11, 3.6], [15, -34, 10, 3], [28, -27, 8, 3.4], [-31, -25, 8, 3.6]] as const).map(([x, z, r, h], i) => driva(r, h + 1.2, i).translate(x, -1.2, PORT + z)), ...([[-22, -29, 5.4], [-15.4, -31, 4.2], [-8.6, -33.6, 5], [-1.4, -35, 3.8], [8.4, -31.6, 4.6], [13, -29.4, 5.8], [19.4, -31, 4.4], [25, -24, 5.2]] as const).flatMap(([x, z, h], i) => gran(h).map((q) => q.rotateY(i).translate(x, 0.9, PORT + z))));
   // Snön singlar ner ute, och blåser in genom porten när den öppnas.
   const N = 130, INNE = 46, flingor = new Skara(vy, boll(0.07, '#ffffff', 7), N + INNE, { kant: 0, skugga: false, material: new THREE.MeshBasicMaterial({ color: '#ffffff' }) }), RUND = (v: number, l: number) => ((v % l) + l) % l;
   let oppen = f.porten.oppen;

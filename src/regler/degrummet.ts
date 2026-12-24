@@ -16,8 +16,8 @@ export interface Kexdata {
   r: number;
   /** Där kexet stannar, i ordning: där det ligger från början, där det blir liggande efter första skottet, och intill kexet som redan guppar vid kajen. */
   stopp: [x: number, z: number][];
-  /** Skumgodiset som står staplat i vägen, en hög för varje skott: mitten och hur många bitar det är i botten. */
-  hogar: { x: number; z: number; antal: number }[];
+  /** Skumgodiset som står staplat i vägen, en hög för varje skott: mitten och hur många bitar det är i botten. `bort` är hur långt bakom högen chokladen börjar, om bitarna ska hamna i den. */
+  hogar: { x: number; z: number; antal: number; bort?: number }[];
   /** Där golvet tar slut och kexet plumsar i chokladen. */
   kant: number;
 }
@@ -27,12 +27,12 @@ export const SKUMBIT = { r: 0.52, h: 0.78, mellan: 1.12 };
 export const FLYTER = -1.2;
 export interface Bit { fran: P3; till: P3; t: number; tid: number; hojd: number; /** Hamnar den i chokladen? */ i: boolean }
 
-/** En hög med skumgodis som far åt sidorna när något slår i den. y är marken den står på, och i säger om bitarna hamnar i chokladen. */
-export const hog = (q: { x: number; z: number; antal: number }, fro: number, y: number, i: boolean, borta: boolean): Bit[] =>
+/** En hög med skumgodis som far åt sidorna när något slår i den. y är marken den står på, och i säger hur långt bakom den bitarna hamnar i choklad. Står högen på golvet blir några liggande kvar där. */
+export const hog = (q: { x: number; z: number; antal: number }, fro: number, y: number, i: number | null, borta: boolean): Bit[] =>
   Array.from({ length: q.antal }, (_, k) => q.antal - k).flatMap((antal, rad) => Array.from({ length: antal }, (_, k): Bit => {
-    const nr = fro + rad * 7 + k, sida = k * 2 + 1 === antal ? (rad % 2 ? 1 : -1) : k * 2 < antal ? -1 : 1;
-    const till: P3 = i ? [q.x + sida * (4.2 + slumpen(nr) * 6), -0.95, q.z - 1.6 - slumpen(nr + 40) * 5.5] : [q.x + sida * (4.4 + slumpen(nr) * 5), 0, q.z - 2 - slumpen(nr + 40) * 4];
-    return { fran: [q.x + (k - (antal - 1) / 2) * SKUMBIT.mellan, y + rad * SKUMBIT.h, q.z], till, t: borta ? 9 : -1, tid: 0.75 + rad * 0.12 + slumpen(nr + 80) * 0.25, hojd: 1.6 + rad * 0.7 + slumpen(nr + 9), i };
+    const nr = fro + rad * 7 + k, sida = k * 2 + 1 === antal ? (rad % 2 ? 1 : -1) : k * 2 < antal ? -1 : 1, plums = i !== null && (y < 0 || slumpen(nr + 21) < 0.6);
+    const till: P3 = plums ? [q.x + sida * (4.2 + slumpen(nr) * 6), -0.95, q.z - i - slumpen(nr + 40) * 5.5] : i !== null ? [q.x + sida * (4.4 + slumpen(nr) * 5), 0, q.z - 1.1 - slumpen(nr + 40) * (i - 3)] : [q.x + sida * (4.4 + slumpen(nr) * 5), 0, q.z - 2 - slumpen(nr + 40) * 4];
+    return { fran: [q.x + (k - (antal - 1) / 2) * SKUMBIT.mellan, y + rad * SKUMBIT.h, q.z], till, t: borta ? 9 : -1, tid: 0.75 + rad * 0.12 + slumpen(nr + 80) * 0.25, hojd: 1.6 + rad * 0.7 + slumpen(nr + 9), i: plums };
   }));
 export class Kexet implements Tillagg {
   readonly kex;
@@ -56,7 +56,7 @@ export class Kexet implements Tillagg {
       return f;
     });
     // Som burkar på ett tivoli: en rad i botten och en färre för varje rad uppåt.
-    this.bitar = d.hogar.map((q, n) => hog(q, n * 31, 0, n > 0, n < this.nr));
+    this.bitar = d.hogar.map((q, n) => hog(q, n * 31, 0, q.bort ?? null, n < this.nr));
   }
   get framme() {
     return this.nr >= this.d.hogar.length && this.still;
@@ -162,7 +162,7 @@ export class Flotten implements Tillagg {
   constructor(private rum: Rum, readonly d: Flottdata) {
     this.klar = rum.bygg.lost('flotten');
     this.z = this.klar ? d.till : d.fran;
-    this.bitar = hog({ x: d.x, z: this.sparrZ, antal: d.sparr.antal }, 90, -0.95, true, this.klar);
+    this.bitar = hog({ x: d.x, z: this.sparrZ, antal: d.sparr.antal }, 90, -0.95, 1.6, this.klar);
   }
   private get steget() {
     return (this.d.fran - this.d.till) / F.flotte.sista;

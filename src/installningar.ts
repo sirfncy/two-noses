@@ -58,6 +58,32 @@ export const INST = {
     press: { varv: 1.3, stannar: 0.5, flyger: 0.8 },
     /** Spritsen: sekunder för att fylla en klick, munstyckets fart till nästa och sekunder för hissen upp. */
     sprits: { klick: 1.15, flytt: 7, hiss: 2.6 },
+    /** Sockerklibbet: hur många meter den lilla och den stora kommer innan de sitter fast, hur snabbt den stora sjunker i när hon står still, och hur stor del av farten som är kvar till slut. */
+    klibb: {
+      langd: { liten: 2.6, stor: 0.9 }, sjunker: 0.3, fart: 0.28,
+      /** Karamellskalen på tassarna efter ett skall: sekunder, och farten i dem. */
+      skor: { tid: 1.3, fart: 0.52 },
+      /** Hur långt trådarna sträcks av spaken och av vännens svans, och sekunderna tills det släpper. */
+      toj: 0.4, drar: 0.55, drag: 0.55, bage: { hojd: 1.6, tid: 0.62, varv: 1 },
+      /** Hjälper ingen släpper det av sig självt: när båda sitter (långt ifrån varandra och nära), och när bara den ena gör det. */
+      tva: [2.5, 3.5], ensam: 6, tillbaka: { hojd: 1, tid: 0.55 }, smetar: 2.4,
+      /** Klickarna på bandet är så sega att man fastnar på en gång, och så långt från valsen landar den som skrapas av. */
+      klick: 0.08, vals: 1.9,
+    },
+    /** Sockerruset: sekunder för att dra upp den tunga vikten, för den att falla och för nästa tag. Släpps den över `racker` slår den ändå. */
+    socker: {
+      lyft: 0.9, faller: 0.16, sjunker: 0.8, vilar: 0.35, racker: 0.65,
+      /** Så länge är en stor topp sprucken, och så fort växer en ny upp. Bitens tid i luften, hur nära fatet man äter, hur länge man tuggar och hur länge ett tomt fat väntar på nästa bit. */
+      sprucken: 1.15, ny: 0.9, flyger: 0.6, nar: 1.45, ater: 0.45, fyller: 1.3,
+      /** Sekunder med rus i benen, och hur många gånger fortare det går. */
+      rus: 4.2, fart: 2,
+      /** Klibbet på bandet: sekunder mellan klickarna, hur långt åt sidan de hamnar, radien och tiden i luften. */
+      dropp: { mellan: 1.75, sida: 0.95, r: 0.9, faller: 0.4 },
+      /** Bron av rån: sekunder från första tassen tills den rasar, och hur fort det går. Utan rus hinner ingen över. Springer båda faller den så här nära bakom den sista. Sedan sekunder tills nya rån kommer, och för att lägga dem. */
+      bro: { vantar: 1, fart: 14, halar: 1.4, ny: 1.1, laggs: 0.8 },
+      /** Efter två missar: sekunder till med rus, glesare med klibb, och en bro som väntar längre. */
+      latt: { rus: 0.9, mellan: 2, vantar: 1.3, fart: 16 },
+    },
     /** Kexet: hoppet när någon bara skäller på det, och farten när vännen håller fast det samtidigt. */
     kex: { skutt: 3.2, skjut: 17 },
     flotte: { hojd: 1.5, sista: 5 },
@@ -68,6 +94,23 @@ export const INST = {
     gryta: { in: 0.62, rota: 1.25, ben: 0.72, ut: 0.7 },
     /** Degmaskinen: hur länge degen sitter kvar på stolpen, hur länge man håller för att den ska stelna, och hur ofta den hickar. */
     maskin: { kladd: 5.5, haller: 1.2, hicka: 4.4, flyger: 1.45, traff: 1.15, vit: 2.6, mullrar: 2, rapar: 3, regn: 2.9 },
+    /** Chokladkanan, kapitlets final. */
+    kanan: {
+      /** Maskinens händer: radien, sekunder upp, skuttet ner i rännan och hur långt ner i den man landar. Chokladen rinner fram i m/s. */
+      hand: 1.25, lyft: 3, skutt: 0.62, start: 1.4, rinner: 16,
+      /** Farten på det flata och som mest, hur mycket fortare det går i en backe, hur snabbt det tar fart, och farten med repet i svansen. Så många meter före räknas som lika, och så många får den ena vara. */
+      fart: [6.6, 11], lut: 18, trog: 1.8, dra: 4.2, lika: 2, fore: 7,
+      /** Åt sidan: spakens kraft, hur mycket kurvorna trycker utåt och hur långt ut man kommer. Farten uppåt i ett skutt. */
+      styr: 9, utat: 0.7, brett: 1, hopp: 4.2,
+      /** Repet går från och till, räknat i meter från luckan, och så långt kommer den stora utan att ha tagit tag. Tratten står strax före proppen, och så långt förbi den kommer den lilla utan att ha skällt. */
+      rep: [-9, 1.6], sista: -2.4, tratt: -1.5, skallsist: 4.2,
+      /** Sekunder för kexluckan att gå upp och falla ner, och tills en stängd lucka öppnar sig själv. */
+      upp: 0.4, faller: 0.9, sjalv: 3.5,
+      /** Virveln: skuttet i, farten runt i radianer per sekund, hur långt från mitten, hur nära sin sak man måste vara i radianer, och hur nära varandra de måste göra sitt i sekunder. */
+      plums: 0.55, virvel: 1.5, rho: 5.2, fonster: 0.6, samtidigt: 0.6,
+      /** Ut genom hålet: sekunder dit, sekunder i luften och hur högt. Sedan höjden där de slår i grädden, och sekunder i den. */
+      sug: 0.9, flyger: 1.9, hogt: 4.2, igradden: 0.95, graddtid: 1.45,
+    },
   },
   /** Jättesnigeln: sekunder för att krypa in i skalet, hur länge den stannar där när ingen är nära, och för att titta ut igen. Så nära skalet räknas som nära, och så lång tid tar det för skalet att sjunka ner. */
   snigel: { in: 0.8, inne: 6, ut: 1.5, nara: 1.4, sjunker: 1.15 },
