@@ -28,7 +28,7 @@ const BILDER = {
   },
   // Framför sköldpaddan som sitter fast i ankaret. Kameran står långt bort, för det som är nära bleknar under vattnet.
   korallrevet: {
-    skal: 0, losta: ['proppen'], hundar: [[-3.1, 1.85, -61.6, 0.5], [-0.5, 2.3, -61.9, 0.1]], kam: [0.2, 4.2, -50.6], mot: [-1.2, 3.8, -64], fov: 24.5, vanta: 3000,
+    skal: 0, losta: ['proppen'], hundar: [[-3.1, 1.85, -61.6, 0.5], [-0.5, 2.3, -61.9, 0.1]], kam: [0.2, 5.6, -54], mot: [-1.1, 3.5, -64], fov: 31, vanta: 3000,
     gor: (v) => v.egna.simning.sim.forEach((q) => (q.botten = false)),
   },
   godisfabriken: {
@@ -53,7 +53,7 @@ const BILDER = {
   },
   // Båda svävar i ett långsamt hopp, med raketen till höger och jorden till vänster. Vattenskålen ligger utanför bilden.
   manen: {
-    skal: 0, losta: [], hundar: [[-8.1, 0.6, 421.8, 0.45], [-6.8, 1, 420.6, 0.05]], kam: [-6.1, 1.1, 429.4], mot: [-7.39, 1.66, 419.48], fov: 23,
+    skal: 0, losta: [], hundar: [[-9.9, 0.6, 421.8, 0.45], [-8.5, 1, 420.6, 0.05]], kam: [-7, 1.1, 430.4], mot: [-8.1, 1.75, 419.48], fov: 24,
     gor: (v) => {
       v.hundar.forEach((h) => Object.assign(h, { paMarken: false, vy: 2.6 }));
       v.egna.simmar[0] = v.egna.simmar[1] = true;
@@ -78,7 +78,7 @@ const chrome = await chromium.launch({ channel: 'chrome', args: ['--use-angle=me
 const tagna = await Promise.all((valda.length ? valda : Object.keys(BILDER)).map(async (bana) => {
   const b = BILDER[bana], s = await (await chrome.newContext({ viewport: { width: 880, height: 400 }, deviceScaleFactor: 2 })).newPage();
   s.setDefaultTimeout(30000 * TALAMOD);
-  await s.addInitScript(([bana, { skal, losta }]) => localStorage.setItem('tva-nosar-spar', JSON.stringify({ v: 2, bana, skal, losta, godis: Array.from({ length: 100 }, (_, i) => i), ben: [], klar: false })), [bana, b]);
+  await s.addInitScript(([bana, { skal, losta }]) => localStorage.setItem('tva-nosar-spar', JSON.stringify({ v: 2, bana, skal, losta, godis: Array.from({ length: 100 }, (_, i) => i), ben: [0, 1, 2], klar: false })), [bana, b]);
   await s.goto(`http://127.0.0.1:${PORT}/`);
   await s.waitForSelector('#fortsatt:visible', { timeout: 30000 * TALAMOD });
   await s.click('#fortsatt');

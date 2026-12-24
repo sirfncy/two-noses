@@ -331,6 +331,8 @@ export class Vy {
       // Medan grävmaskinen tar sats syns hela svepet.
       if (!v.rull.rullar && !v.rull.framme) (mal.x -= 2.4), (mal.z += 2.6), (bort = 11.5);
     }
+    // Står bara den ena uppe på pumpan syns båda: den där uppe och den som är kvar på marken.
+    if (!rullar && v.hundar.some((h) => h.ombord === 'rullen')) (mal.y = 2.6), (mal.z += 1.5), (bort = 9.5);
     // Rullar pumpan vidare själv följer bilden med en bit och lyfter blicken, så att krocken med trädet syns.
     const krocken = v.rull.framme && v.rull.krasch < 1.8;
     if (krocken) (mal.z -= 3), (bort = 6);
