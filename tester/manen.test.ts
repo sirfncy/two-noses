@@ -4,7 +4,7 @@ import { kanterna, lostaFore, skalX } from '../src/regler/bana';
 import type { Rymd } from '../src/regler/rymd';
 import { STILLA } from '../src/regler/styrning';
 import type { Sparat, Varld } from '../src/regler/varld';
-import { DALEN, LJUSSTENAR, manen, PLANET, RAVINEN } from '../src/varldar/manen';
+import { DALEN, LJUSSTENAR, manen, PLANET, RAVINEN, STIGEN } from '../src/varldar/manen';
 import landningskod from '../src/spelskarm/manlandning.ts?raw';
 import resekod from '../src/spelskarm/manresa.ts?raw';
 import ljudkod from '../src/spelskarm/rymdljud.ts?raw';
@@ -29,7 +29,7 @@ test('två hundar hittar alla tre guldbenen', async () => {
 });
 test('en hund ensam klarar ingen av öarna', async () => {
   // Den första går att hoppa sig igenom fram till landaren, och på den andra stannar man vid berget som ingen kan klyva själv. Sedan behövs båda överallt.
-  await Promise.all([[0, 434], [1, 48], [2, RAVINEN.bak], [3, -238], [4, -424]].flatMap(([n, slut]) => ([0, 1] as const).map(async (bara) => {
+  await Promise.all([[0, 434], [1, 48], [2, RAVINEN.bak], [3, -238], [4, STIGEN[0] - 2]].flatMap(([n, slut]) => ([0, 1] as const).map(async (bara) => {
     const r = await spela({ bara, sparat: skal(n), sekunder: 40 });
     expect({ n, bara, kvar: r.v.hundar[bara].z > slut - 4, klar: r.v.klar }).toEqual({ n, bara, kvar: true, klar: false });
   })));

@@ -290,7 +290,7 @@ export class Rymd implements Tillagg {
   handling(h: HundLage, i: H) {
     // Med taket på ryggen håller han bara emot.
     if (i === this.kada && this.regnet.uppe) return null;
-    const egen = this.landaren.handling(h, i) ?? this.bilen.handling(h, i) ?? this.regnet.handling(h, i) ?? this.hopp.handling(h, i) ?? this.planet.handling(h, i) ?? this.tefat.handling(h, i) ?? this.stjarnan.handling(h, i) ?? this.doften.handling(h, i);
+    const egen = this.landaren.handling(h, i) ?? this.bilen.handling(h, i) ?? this.regnet.handling(h, i) ?? this.hopp.handling(h, i) ?? this.planet.handling(h, i) ?? this.tefat.handling(h, i) ?? this.stjarnan.handling(h, i);
     if (egen) return { typ: 'egen' as const, id: egen };
     for (const q of this.svansar) {
       const [x, y, z] = q.plats(i);
@@ -315,7 +315,7 @@ export class Rymd implements Tillagg {
       if (this.ost.bett.every((n) => n >= I.hyss.ost)) (this.ost.klar = true), this.bygg.hand('rymd:manskara', x, 1.4, z);
       return;
     }
-    this.landaren.gor(h, i, id) || this.bilen.gor(h, i, id) || this.regnet.gor(h, i, id) || this.hopp.gor(h, i, id) || this.planet.gor(h, i, id) || this.tefat.gor(h, i, id) || this.stjarnan.gor(h, i, id) || this.doften.gor(h, i, id);
+    this.landaren.gor(h, i, id) || this.bilen.gor(h, i, id) || this.regnet.gor(h, i, id) || this.hopp.gor(h, i, id) || this.planet.gor(h, i, id) || this.tefat.gor(h, i, id) || this.stjarnan.gor(h, i, id);
   }
   grepp() {
     // Datorns Kåda härmar gärna vännens tryck. Då ska han inte råka ta tag i en sten som han inte behöver.

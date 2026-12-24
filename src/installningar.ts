@@ -192,10 +192,13 @@ export const INST = {
       rals: { tjock: 0.13, buffert: 1.5, lykta: 1.28 },
       dator: { langst: 6.3, vantar: 0.25, igen: 1.1 },
     },
-    /** Stjärnan: storleken, hur fort den vänder sig bort, resan under den och pendeln. */
-    stjarna: { r: 2.2, vander: 2.6, vaknar: 2.2, stiger: 2.2, fart: 5.4, rep: 4.6, sving: 1.55, driv: 2.3, ensam: 0.075, trog: 0.3, max: 1.05, tar: 1.75, satter: 1.5 },
-    /** Doften av hemma: tystnaden efter ylet, hur länge tassen ligger kvar, sakernas väg ur kassen och hur starkt musiken hörs då. */
-    doft: { tyst: 3.2, trost: 2.7, ur: 1.3, lagg: 0.55, tystMusik: 0.05 },
+    /** Stjärnan: storleken, hur fort den vänder sig bort, resan under den och pendeln. Varje ring de gungar igenom ger så mycket mer fart (`ringfart`), och missar de två i rad blir nästa så mycket större (`vidare`). */
+    stjarna: { r: 2.2, vander: 2.6, vaknar: 2.2, stiger: 2.2, fart: 5, ringfart: 0.95, vidare: 0.3, rep: 4.6, sving: 1.55, driv: 2.3, ensam: 0.075, trog: 0.9, max: 1.05, tar: 1.75, satter: 1.5 },
+    /**
+     * Doften av hemma: tystnaden efter ylet och hur länge tassen ligger kvar. Sakerna lämnar kassen efter var sin tid (`ur`), flyger så länge och väntar så högt över sin plats (`svavar`) tills rätt hund är så nära (`nara`).
+     * `lagg` är vägen ner, `hel` pausen från att ringen är hel tills muggen öppnar sig, och `tystMusik` hur starkt musiken hörs när ingen har svarat.
+     */
+    doft: { tyst: 2.8, trost: 2.5, ur: [0.25, 0.5, 0.75, 1, 1.5, 1.25], flyger: 0.95, svavar: 2.35, nara: 1.2, lagg: 0.6, hel: 1.1, tystMusik: 0.05 },
     hyss: { ost: 2, dyker: 2, boll: 3.4 },
   },
   /** Sekunder utan framsteg. Tassarna som visar vägen syns bara en kort stund åt gången. */

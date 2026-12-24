@@ -176,6 +176,8 @@ const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> = {
   }),
   'rymd:stiger': () => ({ in: [['glitter', 0.3, 0.2], ['glitter', 0.26, 0.9], ['svep', 0.55, 0.1, { fart: 0.42 }]], ton: () => (ljud.mullra(1.5, 0.42), glid(131, 523, 1.9, 0.15), glid(196, 784, 1.9, 0.06), rost([[330, 494, 0.4], [494, 659, 0.6]], 0.1, 0.5)) }),
   'rymd:lyfter': () => ({ in: [['svep', 0.6, 0, { fart: 0.5 }]], ton: () => (rost([[392, 659, 0.3], [659, 587, 0.5]], 0.11), klockor([392, 523.3, 659.3, 784, 1046.5], 0.12, 0.05, 0.09, 1)) }),
+  // Ringarna under stjärnan klättrar uppåt i skalan, en för varje, och den sista är ett helt ackord.
+  'rymd:fardring': (_, nr) => ({ in: [['glitter', nr > 4 ? 0.3 : 0.2], ['svep', 0.22, 0, { fart: 0.7 + nr * 0.06, dovt: 2400 }]], ton: () => { const hz = [523.3, 587.3, 659.3, 784, 880, 1046.5][Math.min(5, Math.max(0, nr))]; klocka(hz, 0.18, 0, 1.1); klocka(hz * 1.5, 0.06, 0.05, 0.8); if (nr > 4) klockor([523.3, 659.3, 784, 1046.5], 0.11, 0.08, 0.07, 1.4); } }),
   'rymd:stenupp': () => ({ in: [['sten-rullar', 0.22, 0, { fart: 0.7, dovt: 620, langd: 0.6 }]], ton: () => (glid(165, 330, 0.6, 0.1), klocka(1046.5, 0.035, 0.3, 0.5)) }),
 
   // ---------- Doften av hemma ----------
@@ -186,6 +188,8 @@ const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> = {
   'rymd:upp': () => ({ in: [['plopp', 0.32, 0, { fart: 0.75 }]], ton: () => glid(330, 523, 0.4, 0.06, 0.04) }),
   // Varje sak tänder sin plats med en ton, och under den ligger en lägre som gör den varm.
   'rymd:ton': (_, nr) => ({ ton: () => { const hz = MELODI[nr % 7]; klocka(hz, 0.24, 0, 1.6); tonen(hz / 2, hz / 2, 1.3, { typ: 'triangle', styrka: 0.1, ren: true }); if (nr % 7 === 6) klockor([261.6, 329.6, 392], 0.1, 0, 0.04, 2); } }),
+  // Den som har lagt alla sina saker har fyllt sin halva av mitten.
+  'rymd:halvan': (liten) => ({ in: [['glitter', 0.14, 0, { fart: liten ? 1.1 : 0.85 }]], ton: () => klockor(liten ? [659.3, 880, 1046.5] : [392, 523.3, 659.3], 0.1, 0, 0.09, 1.1) }),
   'rymd:doften': () => ({ in: [['glitter', 0.2, 0.1]], ton: () => [261.6, 329.6, 392, 523.3, 659.3].forEach((hz, i) => (tonen(hz, hz, 2.6, { typ: 'sine', styrka: 0.09, om: i * 0.12, ren: true }), tonen(hz, hz * 1.004, 2.4, { typ: 'triangle', styrka: 0.035, om: i * 0.12, ren: true }))) }),
 };
 

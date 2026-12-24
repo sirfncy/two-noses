@@ -5,7 +5,7 @@ import { Kompis } from '../src/regler/kompis';
 import type { Rymd } from '../src/regler/rymd';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
-import { KLIPPAN, KRATERN, LJUSSTENAR, manen, MELLAN, RAVINEN, START } from '../src/varldar/manen';
+import { KLIPPAN, KRATERN, LJUSSTENAR, manen, MELLAN, RAVINEN, START, STIGEN } from '../src/varldar/manen';
 import { mot, spelare, stall } from './spela';
 
 /** Pusslen på månen, i fel ordning, baklänges och med fall mitt i. Ingen kan förlora, och inget kan låsa sig. */
@@ -430,7 +430,7 @@ test('stenarna som lyser väntar på vännen, och den som ramlar kommer ikapp', 
   const v = await borja('stenarna', 4), q = R(v).ljusstenar;
   // Echo ensam kommer inte längre än till sin första.
   stall(v, 0, LJUSSTENAR[0][0], LJUSSTENAR[0][1], 0.02);
-  stall(v, 1, 5, -414);
+  stall(v, 1, 5, -417);
   kor(v, 2);
   expect(q.natt).toBe(0);
   expect(q.upp[1]).toBe(1);
@@ -439,24 +439,73 @@ test('stenarna som lyser väntar på vännen, och den som ramlar kommer ikapp', 
   kor(v, 14, (w) => k[0].las(w, 0), (w) => k[1].las(w, 1), () => q.natt >= 3);
   expect(q.natt).toBeGreaterThanOrEqual(3);
   // Kåda ramlar mitt på vägen. De som redan lyser finns kvar.
-  stall(v, 1, 6, -430, -0.9);
+  stall(v, 1, 6, -433, -0.9);
   expect(spelaTill(v, 'stenarna')).toBeLessThan(20);
   expect(q.klar).toBe(true);
   expect(q.upp.every((u) => u > 0)).toBe(true);
 });
-test('doften: de ylar två gånger, och sakerna läggs varannan gång var', async () => {
-  const v = await borja('slut', 4), d = R(v).doften, k = [new Kompis(true), new Kompis(true)], hande: string[] = [], turer: number[] = [];
-  kor(v, 60, (w) => k[0].las(w, 0), (w) => k[1].las(w, 1), (w) => {
+test('färden: den som svingar sig igenom ringarna ihop kommer fram fortare, och ingen kan missa så att det tar stopp', async () => {
+  const fard = async (a: (k: Kompis, w: Varld) => Styrning, b: (k: Kompis, w: Varld) => Styrning) => {
+    const v = await borja('stjarnan', 3), s = R(v).stjarnan, k = [new Kompis(true), new Kompis(true)];
+    Object.assign(s, { lage: 'vantar', vaken: 3 });
+    [s.x, s.y, s.z] = s.d.vag[0];
+    v.hundar.forEach((h, i) => { stall(v, i as 0 | 1, ...s.d.tar[i]); s.gor(h, i as 0 | 1, 'stjarna'); });
+    const tid = kor(v, 40, (w) => a(k[0], w), (w) => b(k[1], w), () => s.lage === 'klar');
+    return { tid, ringar: s.tagna, godis: v.godis.size };
+  };
+  const van = (i: 0 | 1) => (k: Kompis, w: Varld) => k.las(w, i), ihop = await fard(van(0), van(1)), inget = await fard(() => STILLA, () => STILLA), antal = I.stjarna, ringar = R(await borja('stjarnan', 3)).stjarnan.d.ringar.length;
+  expect(antal.ringfart).toBeGreaterThan(0);
+  expect(ihop.ringar).toBe(ringar);
+  expect(ihop.tid).toBeLessThan(22);
+  expect(ihop.godis).toBeGreaterThanOrEqual(ringar);
+  // Den sista ringen hänger mitt i vägen och är så stor att alla kommer igenom.
+  expect(inget.ringar).toBe(1);
+  expect(inget.tid).toBeLessThan(30);
+  expect(inget.tid).toBeGreaterThan(ihop.tid + 5);
+  for (const ensam of [await fard(van(0), () => STILLA), await fard(() => STILLA, van(1))]) expect(ensam.ringar).toBe(1);
+});
+test('färden: den som reagerar sent och ibland åt fel håll kommer ändå igenom de flesta ringarna', async () => {
+  const v = await borja('stjarnan', 3), s = R(v).stjarnan, sen: Styrning[][] = [[], []], k = [new Kompis(true), new Kompis(true)];
+  Object.assign(s, { lage: 'vantar', vaken: 3 });
+  [s.x, s.y, s.z] = s.d.vag[0];
+  v.hundar.forEach((h, i) => { stall(v, i as 0 | 1, ...s.d.tar[i]); s.gor(h, i as 0 | 1, 'stjarna'); });
+  // Båda är en halv sekund efter, var och en på sitt sätt.
+  const trog = (i: 0 | 1) => (w: Varld) => { sen[i].push(k[i].las(w, i)); return sen[i].length > 24 + i * 12 ? sen[i].shift()! : STILLA; };
+  kor(v, 40, trog(0), trog(1), () => s.lage === 'klar');
+  expect(s.tagna).toBeGreaterThanOrEqual(4);
+});
+test('doften: de ylar två gånger, och var och en lägger sina tre saker i ringen', async () => {
+  const v = await borja('slut', 4), d = R(v).doften, k = [new Kompis(true), new Kompis(true)], hande: string[] = [], lagda: number[][] = [[], []];
+  let borjan = 0;
+  const tid = kor(v, 60, (w) => k[0].las(w, 0), (w) => k[1].las(w, 1), (w) => {
     for (const h of w.handelser.splice(0)) {
-      if (['rymd:ylar', 'rymd:tass', 'rymd:doften', 'yl'].includes(h.typ)) hande.push(h.typ);
-      if (h.typ === 'rymd:ton' && h.nr! < 6 && d.lage !== 'fore') turer.push(h.hund!);
+      if (h.typ === 'rymd:ylar') borjan = w.stegNr * INST.steg;
+      if (['rymd:ylar', 'rymd:tass', 'rymd:kassen', 'rymd:doften', 'yl'].includes(h.typ)) hande.push(h.typ);
+      if (h.typ === 'rymd:ton' && d.lage === 'saker') lagda[h.hund!].push(h.nr!);
     }
     return w.klar;
   });
   expect(v.klar).toBe(true);
-  expect(hande).toEqual(['rymd:ylar', 'rymd:tass', 'rymd:doften', 'yl']);
-  expect(turer).toEqual([0, 1, 0, 1, 0, 1]);
+  expect(hande).toEqual(['rymd:ylar', 'rymd:tass', 'rymd:kassen', 'rymd:doften', 'yl']);
+  // Tre var, och tonerna stiger hur de än turas om.
+  expect(lagda.map((q) => q.length)).toEqual([3, 3]);
+  expect(lagda.flat().sort()).toEqual([0, 1, 2, 3, 4, 5]);
   expect(d.lagd.every((t) => t > 0)).toBe(true);
+  // Från det första ylet till det andra.
+  expect(tid - borjan).toBeLessThan(16);
+});
+test('doften: ingen kan lägga vännens saker, och muggen öppnar sig först när ringen är hel', async () => {
+  for (const jag of [0, 1] as const) {
+    const v = await borja('slut', 4), d = R(v).doften, k = [new Kompis(true), new Kompis(true)], van = jag ? 0 : 1;
+    kor(v, 30, (w) => k[0].las(w, 0), (w) => k[1].las(w, 1), () => d.lage === 'saker');
+    // Den ena går hela varvet runt, på alla sex platserna. Vännen sitter kvar långt bort.
+    stall(v, van, 8, -455);
+    for (let varv = 0; varv < 2; varv++) for (let n = 0; n < 6; n++) { const [x, z] = d.plats(n); stall(v, jag, x, z); kor(v, 0.5); }
+    expect(d.lagd.map((t, n) => (t >= 0 ? d.vems(n) : -1)).filter((q) => q >= 0)).toEqual([jag, jag, jag]);
+    expect([d.lage, d.mugg[jag], d.mugg[van]]).toEqual(['saker', true, false]);
+    kor(v, 8, van ? undefined : (w) => k[0].las(w, 0), van ? (w) => k[1].las(w, 1) : undefined, () => d.lage === 'doft');
+    expect(d.lage).toBe('doft');
+  }
 });
 test('doften: Kåda kan inte resa sig själv, men behöver bara vänta tills Echo kommer', async () => {
   const v = await borja('slut', 4), d = R(v).doften, k = [new Kompis(true), new Kompis(true)];
@@ -562,14 +611,14 @@ test('stenen i en väckning hamnar på sin plats, från vilket håll Kåda än d
     expect({ id, n, snabbt: spelaTill(v, id, 40) < 25 }).toEqual({ id, n, snabbt: true });
   }
 });
-const [S0, S1, , S3] = LJUSSTENAR;
+const [S0, S1, , S3] = LJUSSTENAR, [KANT, BORT] = STIGEN;
 test.each([
-  ['långt ut på stranden', [13.6, -423.3, 0], [9.2, -417.3, 0], -1],
-  ['Echo måste förbi Kåda vid kanten', [2.7, -421.6, 0], [2.1, -421.1, 0], -1],
-  ['Kåda på Echos sten', [-1.6, -420.9, 0], [...S0, 0], -1],
+  ['långt ut på stranden', [13.6, KANT - 1.3, 0], [9.2, KANT + 4.7, 0], -1],
+  ['Echo måste förbi Kåda vid kanten', [2.7, KANT + 0.4, 0], [2.1, KANT + 0.9, 0], -1],
+  ['Kåda på Echos sten', [-1.6, KANT + 1.1, 0], [...S0, 0], -1],
   ['Echo på Kådas huvud ovanför stenen', [...S0, 1.25], [...S0, 0], -1],
   ['Echo på Kådas sten', [...S3, 0], [...S1, 0], 1],
-  ['Kåda för långt fram', [-1.6, -420.9, 0], [...S3, 0], 1],
+  ['Kåda för långt fram', [-1.6, KANT + 1.1, 0], [...S3, 0], 1],
 ] as [string, [number, number, number], [number, number, number], number][])('stenarna som lyser: %s', async (_, echo, kada, natt) => {
   for (const dator of PAR) {
     const v = await borja('stenarna', 4), q = R(v).ljusstenar;
@@ -584,8 +633,8 @@ test.each([
 test('stenarna som lyser: är en av dem över tänds alla, så att den andra kommer efter', async () => {
   for (const over of [0, 1] as const) {
     const v = await borja('stenarna', 4), q = R(v).ljusstenar;
-    stall(v, over, 0, -447);
-    stall(v, over ? 0 : 1, 2, -418);
+    stall(v, over, 0, BORT - 2);
+    stall(v, over ? 0 : 1, 2, KANT + 4);
     kor(v, 1);
     expect(q.upp.every((u) => u === 1)).toBe(true);
     expect(spelaTill(v, 'stenarna')).toBeLessThan(15);
@@ -893,10 +942,10 @@ test('datorns hund hoppar över en krater en enda gång, även när spelaren sta
 test('är vännen redan över den sista kratern kommer den andra efter, var den än står vid kanten', async () => {
   for (const kvar of [0, 1] as const) for (const x of [-12, -5, -1, 1, 5, 12]) {
     const v = await borja('stenarna', 4), ai = new Kompis();
-    stall(v, kvar ? 0 : 1, -0.5, -446.2);
-    stall(v, kvar, x, -420.8);
+    stall(v, kvar ? 0 : 1, -0.5, BORT - 1.2);
+    stall(v, kvar, x, KANT + 1.2);
     let hamtad = false;
-    const tid = kor(v, 25, kvar ? undefined : (w) => ai.las(w, 0), kvar ? (w) => ai.las(w, 1) : undefined, (w) => { hamtad ||= w.hundar[kvar].bubbla > 0; return w.hundar[kvar].paMarken && w.hundar[kvar].z < -445.2; });
+    const tid = kor(v, 25, kvar ? undefined : (w) => ai.las(w, 0), kvar ? (w) => ai.las(w, 1) : undefined, (w) => { hamtad ||= w.hundar[kvar].bubbla > 0; return w.hundar[kvar].paMarken && w.hundar[kvar].z < BORT - 0.2; });
     expect({ kvar, x, hamtad, snabbt: tid < 16 }).toEqual({ kvar, x, hamtad: false, snabbt: true });
   }
 });

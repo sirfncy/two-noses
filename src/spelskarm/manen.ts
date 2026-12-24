@@ -192,12 +192,12 @@ function utsikten(v: Varld): [vad: string, lage: Lage] {
   // I kratern syns hela stjärnan och stenen högt över den.
   if (q.lage !== 'klar' && q.lage !== 'flyger' && q.lage !== 'satter' && min(hypot(a.x - k.x, a.z - k.z), hypot(b.x - k.x, b.z - k.z)) < k.r + 0.5) return ['krater', { x: mx * 0.5, y: 0, z: max(k.z + 3, min(k.z + 6.5, mz)), bort: 4.6, hojd: 0.5, titt: 2.5 }];
   // Under resan genom rymden syns stjärnan, hundarna under den och bergen långt där nere.
-  if (q.lage === 'flyger' || q.lage === 'satter') return ['flykten', { x: q.x * 0.9, y: max(0, q.y - 3.9), z: q.z + 0.6, bort: 5, hojd: 0.3, titt: 1.5 }];
+  if (q.lage === 'flyger' || q.lage === 'satter') return ['flykten', { x: q.x * 0.9, y: max(0, q.y - 3.9), z: q.z + 0.6 - q.fart * 0.12, bort: 5 + 0.22 * q.fart, hojd: 0.3, titt: 1.5 }];
   // Den lugna stunden ses på nära håll. Sedan syns hela ringen, och till sist himlen med jorden.
   const { doften: { lage } } = r, stor = v.hundar[r.kada], liten = v.hundar[r.echo];
   if (v.klar) return ['himlen', { x: -1.4, y: 0, z: RINGEN.z + 0.6, bort: 3, hojd: 0.3, titt: 3 }];
   if (lage === 'tyst' || lage === 'ledsen' || lage === 'trost') return ['lugnt', { x: mellan(stor.x, liten.x, 0.42), y: 0, z: mellan(stor.z, max(stor.z - 4, liten.z), 0.3) - 0.4, bort: -4.6, hojd: 0.3, titt: 0.1 }];
-  if (lage === 'saker' || lage === 'mugg') return ['ringen', { x: 0.6, y: 0, z: RINGEN.z + 1.3, bort: -0.5, hojd: 0.5, titt: 0.6 }];
+  if (lage === 'saker') return ['ringen', { x: 0.6, y: 0, z: RINGEN.z + 1.3, bort: -0.5, hojd: 0.5, titt: 0.6 }];
   if (lage === 'doft') return ['doften', { x: 0, y: 0, z: RINGEN.z + 1.2, bort: -1.6, hojd: 0.33, titt: 1.7 }];
   return ['', { bort: 2, hojd: 0.44, titt: 1.9 }];
 }
@@ -218,7 +218,7 @@ function kamera(v: Varld): Lage & { mer: number } {
 function musik(v: Varld): number {
   const { doften: q } = v.egna as Rymd;
   if (v.klar || q.lage === 'fore') return 1;
-  return { tyst: mellan(1, INST.rymd.doft.tystMusik, mjuk(q.t / 1.3)), ledsen: INST.rymd.doft.tystMusik, trost: 0.14, saker: 0.2 + q.nr * 0.05, mugg: 0.5, doft: 0.6 }[q.lage];
+  return { tyst: mellan(1, INST.rymd.doft.tystMusik, mjuk(q.t / 1.3)), ledsen: INST.rymd.doft.tystMusik, trost: 0.14, saker: 0.2 + q.antal * 0.05 + (q.hel >= 0 ? 0.08 : 0), doft: 0.6 }[q.lage];
 }
 
 const VARMSOL = new THREE.Color('#ffc98a'), VARMLUFT = new THREE.Color('#ffdcb8');
