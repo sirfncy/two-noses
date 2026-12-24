@@ -94,7 +94,7 @@ function hansbok({ stort, smatt }: Pensel) {
 }
 const BLA = ['#5aa9f0', '#2f8fe0', '#8cc4ff'];
 /** En liten blå blomma mot en vägg som är vänd åt hållet a. */
-function blomma(smatt: Pensel['smatt'], z0: number, x: number, y: number, z: number, r: number, n: number, a: number) {
+export function blomma(smatt: Pensel['smatt'], z0: number, x: number, y: number, z: number, r: number, n: number, a: number) {
   const g = [...Array.from({ length: 5 }, (_, k) => { const v = (k / 5) * 2 * P + n; return pa(boll(r * 0.6, BLA[n % 3], 6), Math.cos(v) * r * 0.75, Math.sin(v) * r * 0.75, 0, [0, 0, v], [1.1, 0.8, 0.45]); }), pa(boll(r * 0.4, '#ffe06a', 6), 0, 0, r * 0.3)];
   smatt(z0, ...g.map((q) => q.rotateY(a).translate(x, y, z)));
 }

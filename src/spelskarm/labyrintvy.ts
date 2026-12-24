@@ -9,8 +9,8 @@ import { klockblommor, ledningar, loper } from './klockblomma';
 import { nattdjur } from './nattdjur';
 import { rotkrok, rotportar } from './nattgangen';
 import { tassmarke } from './ringar';
-import { fargaMed, type G, type P3 } from './skogsform';
-import { LJUS, lys, lysmalat, vaken, type Kalla, type Sken } from './skogsljus';
+import { fargaMed, tjocktlov, type G, type P3 } from './skogsform';
+import { ihopLys, Klunga, LJUS, lys, lysmalat, vaken, type Kalla, type Plats, type Sken } from './skogsljus';
 import { rotljus, svarande } from './skogsmorkret';
 import { mjukVag, Strangar } from './strangar';
 import { svarssvampar } from './svampar';
@@ -33,12 +33,48 @@ function stubben(R: number): G[] {
   ];
 }
 
+/** En liten blomma sedd uppifrån: fem blad runt ett ljust öga, på en kort stjälk med två löv. */
+function blomman(): G {
+  const c = new THREE.Color(), krona = hud([[0.02, 0.5], [0.1, 0.5], [0.24, 0.5], [0.4, 0.56]].map(([r, y], n) => Array.from({ length: 15 }, (_, k): P3 => { const a = -(k / 15) * 2 * P, q = n === 3 ? r * [1, 0.92, 0.42][k % 3] : r; return [Math.sin(a) * q, y, Math.cos(a) * q]; })), true, false);
+  return ihopLys([lys(fargaMed(krona, (x, _y, z) => c.set(Math.hypot(x, z) < 0.13 ? '#ffcf4a' : '#ffffff')), 0.8), lys(tjocktlov(0.62, '#4fae6a', 0.2, 0.3, 2).translate(0, 0.12, 0), 0.2)]);
+}
+/** När häckarna har sjunkit slår de ut i blom, i hundarnas färger och några till. */
+function blomrabatten(vy: Varldsvy, s: ReturnType<typeof iSkogen>, sankt: (x: number, z: number) => number) {
+  const { d } = s.lab, TON = ['#7db8ff', '#ffc94f', '#fff1dc', '#ff9fc4', '#7db8ff', '#ffc94f'].map((f) => new THREE.Color(f)), alla: Plats[] = [];
+  for (const { a, b } of [...d.fasta, ...d.levande]) {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), N = Math.max(1, Math.round(L / 0.95));
+    for (let i = 0; i <= N; i++) { const u = i / N, k = alla.length, w = (slump(k, 91) - 0.5) * 0.8; alla.push({ x: a[0] + (b[0] - a[0]) * u - ((b[1] - a[1]) / L) * w, y: 0.12, z: a[1] + (b[1] - a[1]) * u + ((b[0] - a[0]) / L) * w, s: 0, vrid: slump(k, 92) * 6, luta: (slump(k, 93) - 0.5) * 0.4, farg: TON[Math.floor(slump(k, 94) * 5.99)], vaken: 1 }); }
+  }
+  const klunga = new Klunga(vy, blomman(), alla, 0.028), stor = alla.map((_, k) => 1.1 + slump(k, 95) * 0.7);
+  vy.uppdatera.push(() => {
+    if (s.trad.fas !== 'vaknar') return void (klunga.g.visible = false);
+    alla.forEach((q, k) => { const f = klam(sankt(q.x, q.z) * 1.7 - 0.7); q.s = stor[k] * f * (1 + 0.35 * Math.sin(Math.min(1, f) * P)); });
+    klunga.rita((vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, {}, 62, 90);
+  });
+}
+/** Där gick vi: hundarnas egna spår genom labyrinten lyser en stund när man ser den uppifrån. */
+function sparen(vy: Varldsvy, ljus: Sken, s: ReturnType<typeof iSkogen>) {
+  const { d } = s.lab, N = 44, gick: P3[][] = [[], []], prickar = [0, 1].map((i) => Array.from({ length: N }, () => ljus.ny({ x: 0, y: 0.3, z: 0, golv: 0.05, r: 1.15, gloria: 0.5, farg: FARG[i], fri: true })));
+  vy.uppdatera.push((t) => {
+    if (s.trad.fas === 'sover') { vy.v.hundar.forEach((h, i) => { const p = gick[i], sist = p.at(-1); if (h.z < d.fran - 1 && h.z > d.till && (!sist || Math.hypot(h.x - sist[0], h.z - sist[2]) > 0.7)) p.push([h.x, 0.3, h.z]); }); return; }
+    const f = s.trad.fas === 'vaknar' ? s.trad.t : 99;
+    prickar.forEach((rad, i) => rad.forEach((q, k) => {
+      const p = gick[i], u = k / (N - 1), a = p[Math.floor(u * (p.length - 1))];
+      if (!a || f > 9.4) return void (q.styrka = 0);
+      // Ljuset springer samma väg som de gick.
+      Object.assign(q, { x: a[0], z: a[2], styrka: 0.85 * klam((f - 2.6 - u * 1.9) * 4) * klam((9.2 - f) / 1.2) * (0.85 + 0.15 * Math.sin(t * 3 + k)) });
+    }));
+  });
+}
+
 export function labyrinten(vy: Varldsvy, ljus: Sken) {
   const s = iSkogen(vy.v), { lab } = s, { d } = lab, { gangar: g, skiva: S } = d, [sk, kl] = [vy.v.med('skall'), vy.v.med('klibb')], mitten = () => (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, nara = () => { const z = mitten(); return z < d.fran + 50 && z > d.till - 30; };
-  /** Sekunder sedan trädet vaknade. Häckarna sjunker i en våg bort från det. */
+  /** Sekunder sedan trädet vaknade. Häckarna sjunker i en våg bort från det, men först när kameran har hunnit upp så att man ser alltihop. */
   let vaknat = s.vaknat ? 99 : 0;
   vy.uppdatera.push((_, dt) => { vaknat = s.vaknat ? vaknat + dt : 0; });
-  const sankt = (x: number, z: number) => (vaknat ? mjuk((vaknat * 14 - Math.hypot(x, z - d.till) - 4) / 9) : 0), hackar = hackarna(vy, lab, sankt, () => s.uggla.lage === 'flyger');
+  const sankt = (x: number, z: number) => (vaknat > 4.1 ? mjuk(((vaknat - 4.1) * 24 - Math.hypot(x, z - d.till) + 6) / 12) : 0), hackar = hackarna(vy, lab, sankt, () => s.uggla.lage === 'flyger' || s.trad.fas === 'vaknar', (x, z) => (vaknat ? klam((3 + vaknat * 13 - Math.hypot(x, z - d.till + 8)) / 8) : 0));
+  blomrabatten(vy, s, sankt);
+  sparen(vy, ljus, s);
 
   // ---------- Portarna, blommorna och rötterna mellan dem ----------
   rotportar(vy, Object.values(d.portar).map((b) => { const q = Object.values(lab.port).find((p) => p.block === b)!; return { x: b.x, z: b.z, b: b.b - 0.3, oppen: () => q.oppen, darrar: () => Math.max(0, 1 - q.ryck / 0.6), sankt: () => sankt(b.x, b.z) }; }), 5);

@@ -259,6 +259,10 @@ test('ingen kan hoppa över en häck eller gå runt labyrinten', async () => {
 test('när trädet har vaknat är häckarna borta och det går att gå var som helst', async () => {
   const { v, lab } = await ny();
   tills(v, () => lab.klar, 60);
+  // Så länge trädet sover står de kvar.
+  kor(v, 1);
+  expect(lab.sjunkna).toBe(false);
+  Object.assign(iSkogen(v).trad, { fas: 'klar', t: 99 });
   kor(v, L.sjunker + 0.5);
   expect([lab.sjunkna, lab.vaggar().length]).toEqual([true, 0]);
   stall(v, LITEN, -4.4, r2 + 1);

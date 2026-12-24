@@ -100,7 +100,7 @@ test('var spelaren än står och väntar kommer datorns hund igång med sin del'
       const mal = (jag ? m.klibb : m.skall)(v, jag);
       if (mal) stall(v, jag, mal.x, mal.z), stall(v, dator, m.id === 'leden' ? 0 : mal.x + (mal.x > 0 ? -1.4 : 1.4), m.id === 'leden' ? ROTEN.kant + 1.5 : mal.z + 0.9);
     }
-    expect({ id: m.id, dator, ...kor(v, () => m.klar(v), medDatorn(v, dator)) }).toMatchObject({ id: m.id, dator, klar: true });
+    expect({ id: m.id, dator, ...kor(v, () => m.klar(v), medDatorn(v, dator), 60) }).toMatchObject({ id: m.id, dator, klar: true });
   }
 }, 120000);
 

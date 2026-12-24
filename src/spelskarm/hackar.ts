@@ -47,16 +47,18 @@ function lovverk(): [G, G] {
     m.makeBasis(s, n, d).setPosition(u * BIT + d.x * l * 0.34, y + d.y * l * 0.34 + n.y * 0.02, z + d.z * l * 0.34 + n.z * 0.02);
     del.push(lys(tjocktlov(l, TON[(i * 5 + (y > 1.1 ? 2 : 0)) % 6], 0.16, 0.36, 3).applyMatrix4(m), 0.35 + 0.6 * slump(i, 4)));
   }
-  const hel = konturform(ihopLys(del)), halva = (under: boolean) => {
-    const g = new THREE.BufferGeometry();
-    for (const namn in hel.attributes) {
-      const a = hel.attributes[namn] as THREE.BufferAttribute, n_ = a.itemSize * 3, ut: number[] = [];
-      for (let t = 0; t < a.count / 3; t++) if (((t >> 1) % 2 === 0) === under) for (let k = 0; k < n_; k++) ut.push(a.array[t * n_ + k]);
-      g.setAttribute(namn, new THREE.Float32BufferAttribute(ut, a.itemSize));
-    }
-    return g;
-  };
-  return [halva(false), halva(true)];
+  const hel = konturform(ihopLys(del));
+  return [halva(hel, false), halva(hel, true)];
+}
+/** Bara ovansidorna eller bara undersidorna av löven i en form av `tjocktlov`. */
+export function halva(hel: G, under: boolean): G {
+  const g = new THREE.BufferGeometry();
+  for (const namn in hel.attributes) {
+    const a = hel.attributes[namn] as THREE.BufferAttribute, n = a.itemSize * 3, ut: number[] = [];
+    for (let t = 0; t < a.count / 3; t++) if (((t >> 1) % 2 === 0) === under) for (let k = 0; k < n; k++) ut.push(a.array[t * n + k]);
+    g.setAttribute(namn, new THREE.Float32BufferAttribute(ut, a.itemSize));
+  }
+  return g;
 }
 /** `vaken` i varje bit säger hur mycket den lever. Den som sover är blågrå, och skallet rinner över kanterna på löven. */
 const hackljus = medLjus(malatMaterial('hackljus', 'diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.52,.66,.8)+vec3(.004,.014,.028),diffuseColor.rgb*1.12,clamp(.3+vVak,0.,1.));', {
@@ -67,7 +69,7 @@ const hackljus = medLjus(malatMaterial('hackljus', 'diffuseColor.rgb=mix(diffuse
 interface Bit { x: number; z: number; v: number; /** Hur utdragen den är, och hur hög. */ l: number; h: number; hack?: HackLage; /** Var längs häcken den sitter, från 0 till 1. */ u: number; ring?: number; n: number; vak: number }
 
 /** `sankt` svarar hur långt häckarna har sjunkit på en plats när trädet har vaknat, från 0 till 1. */
-export function hackarna(vy: Varldsvy, lab: LabyrintLage, sankt: (x: number, z: number) => number, uppifran: () => boolean) {
+export function hackarna(vy: Varldsvy, lab: LabyrintLage, sankt: (x: number, z: number) => number, uppifran: () => boolean, guld: (x: number, z: number) => number) {
   const { d } = lab, bitar: Bit[] = [];
   const dela = ({ a, b }: Hack, hack?: HackLage) => {
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ut = L + 0.5, N = Math.max(1, Math.round(ut / BIT)), v = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
@@ -130,16 +132,20 @@ export function hackarna(vy: Varldsvy, lab: LabyrintLage, sankt: (x: number, z: 
       runt.center.set(x, 0.75, pz);
       if (pz < z - bort || !syns.intersectsSphere(runt)) continue;
       q.vak += (vill - q.vak) * Math.min(1, dt * 7);
+      // Kvar blir en låg rabatt av löv, som blommorna står i.
       const s = sankt(x, pz);
-      if (s >= 1) continue;
-      o.position.set(x, y - s * 1.62, pz);
+      o.position.set(x, y - s * 1.24, pz);
       o.rotation.set(0, v, rull);
       o.scale.set(q.l, hojd, 1);
       o.updateMatrix();
       alla[0].setMatrixAt(n, o.matrix);
-      vak.setX(n++, Math.max(q.vak, Math.min(1, s * 3)));
+      vak.setX(n++, Math.max(q.vak, 0.8 * guld(x, pz), Math.min(1, s * 3)));
     }
+    // Högt uppifrån räcker löven själva, utan kanter och skuggor.
+    const hogt = kam.position.y > 22;
     for (const m of alla) m.count = n;
+    alla[3].visible = !hogt;
+    alla[0].castShadow = !hogt;
     g.visible = n > 0;
     plats!.needsUpdate = vak.needsUpdate = true;
   };

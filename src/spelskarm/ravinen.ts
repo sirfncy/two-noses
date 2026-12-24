@@ -124,10 +124,10 @@ export function ravinen(vy: Varldsvy, ljus: Sken, vingar: Ugglan['nu']) {
   });
   /** Kronorna och svamparna på hyllorna. Ritas när kameran står på sin plats, så att bara det som syns kostar något. */
   return (kam: THREE.Camera) => {
-    const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, u = iSkogen(vy.v).uggla, uppe = dimlatt(u) > 0, bak = bakom(u);
+    const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, u = iSkogen(vy.v).uggla, vaknar = iSkogen(vy.v).trad.fas === 'vaknar', uppe = vaknar || dimlatt(u) > 0, bak = vaknar ? 84 : bakom(u);
     kam.updateMatrixWorld();
-    if (uppe || z < -245) kron.rita(z, {}, uppe ? 130 : z < -268 ? 66 : 46, uppe ? bak : 16, kam);
-    if (uppe || z < -395) sidor.rita(z, {}, uppe ? 130 : 46, uppe ? bak : 30, kam);
-    if (uppe) dal.rita(z, {}, 130, 110, kam), hylla.rita(z, {}, 130, 90, kam);
+    if (uppe || z < -245) kron.rita(z, {}, vaknar ? 44 : uppe ? 130 : z < -268 ? 66 : 46, uppe ? bak : 16, kam);
+    if (uppe || z < -395) sidor.rita(z, {}, vaknar ? 44 : uppe ? 130 : 46, uppe ? bak : 30, kam);
+    if (uppe && !vaknar) dal.rita(z, {}, 130, 110, kam), hylla.rita(z, {}, 130, 90, kam);
   };
 }

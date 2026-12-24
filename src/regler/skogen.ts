@@ -3,6 +3,7 @@ import type { Block, Mal } from './bana';
 import { type GangLage, mjukt, type P3, type Stam, StamLage, tyngden, vridTill } from './klattring';
 import { LovLage, type Lovhog } from './lovhogar';
 import { BojLage, BokLage, RotLage, type Bojtrad, type Bok, type Rotvag } from './skogsbroar';
+import { TradLage, type Jattetrad } from './jattetradet';
 import { LabyrintLage, type Labyrint } from './labyrinten';
 import { bort, Ljuset, NattgangLage, type Lyktdata, type LyktLage, type Nattgang } from './skogsmorker';
 import { Vagnat, type Sten } from './skogsvag';
@@ -235,8 +236,9 @@ export interface Skog {
   /** Lyktorna den stora bär, och den första mörka biten av skogen. */
   lyktor: Lyktdata[];
   natt: Nattgang;
-  /** Labyrinten runt jätteträdet. */
+  /** Labyrinten runt jätteträdet, och trädet självt. */
   lab: Labyrint;
+  trad: Jattetrad;
 }
 
 export class Skogen implements Tillagg {
@@ -254,6 +256,7 @@ export class Skogen implements Tillagg {
   readonly ljuset: Ljuset;
   readonly natt: NattgangLage;
   readonly lab: LabyrintLage;
+  readonly trad: TradLage;
   /** Det som alltid står på samma plats, sett uppifrån. */
   private readonly fast: Sten[];
   private rullat = false;
@@ -305,14 +308,16 @@ export class Skogen implements Tillagg {
     this.uggla = new UgglaLage(d.uggla);
     this.fast = [...v.bana.block.filter((b) => b.typ !== 'mark' && b.topp > 0.35 && b.topp - b.h < 1), ...v.bana.runda, ...d.foremal.filter((q) => q[3] > 0.3).map(([x, z, r]) => ({ x, z, r }))];
     const porten = () => this.par[1].oppen >= 0.6;
-    this.ljuset = new Ljuset(v, bygg, d.lyktor, [{ id: 'morkret', fran: d.natt.fran, till: d.natt.till, nu: () => !this.natt.klar }, { id: 'labyrinten', fran: d.lab.fran, till: d.lab.till, nu: () => !this.vaknat }], this.kl);
+    this.ljuset = new Ljuset(v, bygg, d.lyktor, [{ id: 'morkret', fran: d.natt.fran, till: d.natt.till, nu: () => !this.natt.klar }, { id: 'labyrinten', fran: d.lab.fran, till: d.trad.till, nu: () => !this.vaknat }], this.kl);
     this.natt = new NattgangLage(d.natt, v, bygg, this.ljuset, new Vagnat(-13, 13, d.natt.fran + 8, d.natt.till, () => [...this.nara(-249, 17), ...(this.natt.oppen < 0.55 ? [d.natt.port] : [])], () => `${this.natt.oppen < 0.55}`), this.sk, this.kl, porten);
-    const { fran, till } = d.lab;
-    if (bygg.lost('labyrinten')) this.vaketi = 99;
+    const { fran } = d.lab, { till } = d.trad;
     this.lab = new LabyrintLage(d.lab, v, bygg, this.ljuset, this.sk, this.kl, () => this.fast.filter((q) => q.z < fran + 6 && q.z > till - 6), () => this.uggla.lage === 'hemma');
+    this.trad = new TradLage(d.trad, v, bygg, this.ljuset, d.lab.lykta, this.lab.nat, this.sk, this.kl, () => this.lab.klar);
+    if (this.vaknat) this.lab.sjunk();
+    this.ljuset.modig = (h) => this.trad.inne(h);
     this.ljuset.hinder = (z) => (z < fran + 4 ? [...this.nara(z, 4), ...this.lab.vaggar()] : this.nara(z, 4));
     this.ljuset.vagen = (x, z, mal) => { const q = this.nat(x, z); return q ? q.nasta(x, z, mal) : mal; };
-    this.ljuset.krokFri = (q, k) => (q === this.natt.lykta ? k === this.natt.krok && this.natt.vaken : this.lab.krokFri(q.d.krokar.indexOf(k)));
+    this.ljuset.krokFri = (q, k) => (q === this.natt.lykta ? k === this.natt.krok && this.natt.vaken : k.id === 'hjartat' ? this.trad.krokFri() : this.lab.krokFri(q.d.krokar.indexOf(k)));
     this.ljus = bygg.lost('stigen');
     if (bygg.lost('morkret')) this.palsen = 0;
     this.puffar = d.puffar.map(() => 99);
@@ -331,14 +336,16 @@ export class Skogen implements Tillagg {
 
   /** Väntar den här lyktan på att någon ska bära den vidare? Då har den en ring. */
   behover(q: LyktLage) {
-    return q === this.natt.lykta ? !this.natt.klar && !this.natt.hanger : this.lab.behover;
+    return q === this.natt.lykta ? !this.natt.klar && !this.natt.hanger : this.lab.klar ? this.trad.behover : this.lab.behover;
   }
   /** Har jätteträdet vaknat? Då är det slut på mörkret. */
   get vaknat() {
-    return this.lab.klar;
+    return this.trad.fas !== 'sover';
   }
   /** Sekunder sedan trädet vaknade. */
-  vaketi = 0;
+  get vaketi() {
+    return this.trad.vaket;
+  }
   /** Vägarna genom mörkret och labyrinten, där det inte går att gå rakt. */
   private nat(x: number, z: number) {
     return [this.natt.nat, this.lab.nat].find((q) => q.inne(x, z));
@@ -357,13 +364,13 @@ export class Skogen implements Tillagg {
     return this.stammar.find((q) => q.s.id === id)!;
   }
   losta() {
-    return [...(this.lian.klar ? [this.d.lian.id] : []), ...(this.ljus ? ['stigen'] : []), ...[this.boj, this.rot.klatt].filter((q) => q.klar).map((q) => q.s.id), ...this.par.filter((q) => q.klar).map((q) => q.p.id), ...(this.natt.klar ? ['morkret'] : []), ...(this.uggla.lage === 'hemma' ? ['ugglan'] : []), ...(this.lab.klar ? ['labyrinten'] : [])];
+    return [...(this.lian.klar ? [this.d.lian.id] : []), ...(this.ljus ? ['stigen'] : []), ...[this.boj, this.rot.klatt].filter((q) => q.klar).map((q) => q.s.id), ...this.par.filter((q) => q.klar).map((q) => q.p.id), ...(this.natt.klar ? ['morkret'] : []), ...(this.uggla.lage === 'hemma' ? ['ugglan'] : []), ...(this.lab.klar ? ['labyrinten'] : []), ...(this.trad.fas === 'klar' ? ['tradet'] : [])];
   }
   grepp() {
-    return [this.d.fall.gren, ...this.lab.grepp()];
+    return [this.d.fall.gren, ...this.lab.grepp(), ...this.trad.grepp()];
   }
-  utanfor(i: H, p: { x: number; z: number }) {
-    return this.lab.utanfor(i, p);
+  utanfor(i: H, p: { x: number; y: number; z: number }) {
+    return this.lab.utanfor(i, p) ?? this.trad.utanfor(i, p);
   }
   /** Guldbenet i knoppen på bokens kant syns och går att ta först när den har öppnat sig. */
   finns(vad: 'godis' | 'ben', nr: number) {
@@ -380,7 +387,7 @@ export class Skogen implements Tillagg {
 
   // ---------- Hundarna ----------
   handling(h: HundLage, i: H): Extract<Handling, { typ: 'egen' }> | null {
-    if (i !== this.kl || this.lab.vidGrepp(h)) return null;
+    if (i !== this.kl || this.lab.vidGrepp(h) || this.trad.hanger) return null;
     if (this.ljuset.vid(h, i)) return { typ: 'egen', id: 'lykta' };
     const badd = this.stigar.find((q) => q.s.badd && q.kvar > 0 && Math.hypot(q.s.badd[0] - h.x, q.s.badd[1] - h.z) < q.s.badd[2] + 0.4);
     if (badd && !this.ljus) return { typ: 'egen', id: 'badd' };
@@ -439,6 +446,7 @@ export class Skogen implements Tillagg {
       for (const g of this.gangar) g.pa[i] && g.av(h, i, 0, 0);
       return this.bars(h, i);
     }
+    if (this.trad.styr(h, i, s)) return true;
     if (h.paMarken) this.faller[i] = false;
     if (this.boj.kast?.i === i) return true;
     if (i === this.kl) {
@@ -508,6 +516,7 @@ export class Skogen implements Tillagg {
     this.ljuset.skall(h);
     this.natt.skall(h, i);
     this.lab.skall(h, i);
+    this.trad.skall(h, i);
     const nara = (x: number, z: number, r = F.radie) => Math.hypot(x - h.x, z - h.z) < r, { fall, igelkott: g } = this.d;
     this.stigar.forEach((q, n) => {
       if (!q.s.klocka || !nara(...q.s.klocka)) return;
@@ -546,7 +555,7 @@ export class Skogen implements Tillagg {
 
   /** Vad datorns hund trycker på medan den sitter på stammen: håller i så länge det finns ett ljus att klättra mot. Den hittar också ut ur grottan, och genom mörkret. */
   kompis(i: H, s: Styrning, ledare = false) {
-    const natt = this.natt.kompis(i, s, ledare) ?? this.lab.kompis(i, s, ledare);
+    const natt = this.natt.kompis(i, s, ledare) ?? this.lab.kompis(i, s, ledare) ?? this.trad.kompis(i, s, ledare);
     if (natt) return natt;
     const h = this.v.hundar[i], van = this.v.hundar[i ? 0 : 1], { fall } = this.d, ut = (x: number, z: number) => { const l = Math.hypot(x - h.x, z - h.z) || 1; return { ...s, x: (x - h.x) / l, z: (z - h.z) / l }; };
     if (!h.ombord && Math.abs(h.x - fall.x) < fall.b / 2 + 0.3 && h.z < fall.z + 0.6 && h.z > fall.z - fall.djup - 1 && (this.v.ben.has(fall.ben) || !this.fall.syns)) return ut(fall.x, fall.z + 2);
@@ -694,7 +703,8 @@ export class Skogen implements Tillagg {
     this.ljuset.steg();
     this.natt.steg();
     this.lab.steg();
-    if (this.vaknat && (this.vaketi += DT) > S.labyrint.sjunker && !this.lab.sjunkna) this.lab.sjunk();
+    this.trad.steg();
+    if (this.vaketi > S.labyrint.sjunker && !this.lab.sjunkna) this.lab.sjunk();
     this.vattenfallet();
     this.paraplyn();
     this.ugglan(styr);

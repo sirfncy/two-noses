@@ -14,7 +14,7 @@ import type { HundLage, Varld } from './varld';
  * 2. Rotporten, som den stora håller uppe medan den lilla springer igenom och väcker blomman. Sedan den runda skivan, som vrider sig när båda står rätt.
  * 3. En häck växer upp mellan dem. De öppnar vägen för varandra i tur och ordning, och till sist ihop.
  */
-const { steg: DT, skog: { labyrint: L } } = INST;
+const { steg: DT, skog: { labyrint: L, lykta: { hojd: LYKTHOJD } } } = INST;
 
 // ---------- Banan ----------
 /** En häck från a till b. Den som har ett namn lever. undan är hur långt den är från sin plats när den är öppen, och utan det sjunker den ner i jorden. */
@@ -258,15 +258,18 @@ export class LabyrintLage {
     this.port = Object.fromEntries(Object.entries(d.portar).map(([namn, b]) => [namn, new RotportLage(b, namn as Portnamn, bygg)])) as Record<Portnamn, RotportLage>;
     this.skiva = new SkivLage(d.skiva, bygg);
     this.ratta = d.svampar.map(() => false);
-    this.nat = new Vagnat(-12.5, 12.5, d.fran + 4, d.till + 1, () => this.hinder(), () => this.nyckel());
+    this.nat = new Vagnat(-12.5, 12.5, d.fran + 4, d.till, () => this.hinder(), () => this.nyckel());
     if (bygg.lost('labyrinten')) this.oppna();
   }
   /** Allt är löst, och häckarna har sjunkit ner. */
   private oppna() {
     this.klar = true;
     this.skiva.satt(Math.PI, 2);
+    this.skiva.bort();
     for (const q of Object.values(this.hack)) q.satt(0);
-    this.sjunk();
+    for (const q of Object.values(this.port)) q.satt();
+    const { slut } = this.d.gangar;
+    Object.assign(this.lykta, { vack: true, tand: 1, lage: 'star', krok: -1, star: [1.4, LYKTHOJD, slut - 2.6], fran: [1.4, LYKTHOJD, slut - 2.6] });
   }
   /** Trädet har vaknat. Häckarna är blomrabatter nu, och det går att gå var som helst. */
   sjunk() {

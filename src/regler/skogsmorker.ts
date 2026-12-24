@@ -69,6 +69,8 @@ export class Ljuset {
   /** Vägen dit i närheten av hunden, och om en plats är fri att ställa lyktan på. */
   vagen: (x: number, z: number, mal: P2) => P2 | null = (_x, _z, mal) => mal;
   hinder: (z: number) => Sten[] = () => [];
+  /** Är hunden någonstans där den aldrig blir rädd, även om det är mörkt? */
+  modig: (h: HundLage) => boolean = () => false;
   /** Får lyktan hänga på den här kroken nu? */
   krokFri: (q: LyktLage, k: Krok) => boolean = () => true;
 
@@ -141,7 +143,7 @@ export class Ljuset {
   /** Den som har gått ut i mörkret stannar, darrar och går tillbaka i sina egna spår. Ett skall lyser upp, och då vågar den igen. */
   private modet(h: HundLage, i: H, s: Styrning): Styrning {
     const spar = this.spar[i];
-    if (!this.parti(h.z)) return (spar.length = 0), (this.radd[i] = 0), s;
+    if (!this.parti(h.z) || this.modig(h)) return (spar.length = 0), (this.radd[i] = 0), s;
     if (!h.paMarken) return s;
     if (this.upplyst(h.x, h.z) > 0.08) {
       const sist = spar.at(-1);
@@ -177,7 +179,9 @@ export class Ljuset {
       q.tand = klam(q.tand + (q.vack ? DT / 0.9 : 0));
       if (q.lage === 'bars') {
         // Den hänger i svansen, svänger ut lite i svängarna och går aldrig in i något.
-        let x = h.x - Math.sin(h.vinkel) * L.bak, z = h.z - Math.cos(h.vinkel) * L.bak;
+        // Klättrar den hänger lyktan bredvid, så att den aldrig skymmer hunden.
+        const vid = h.klattrar ? 0.95 : 0;
+        let x = h.x - Math.sin(h.vinkel) * L.bak * (vid ? 0.4 : 1) + vid, z = h.z - Math.cos(h.vinkel) * L.bak * (vid ? 0.4 : 1);
         for (const k of this.hinder(h.z)) {
           const d = till(k, x, z);
           if (d >= 0.4) continue;

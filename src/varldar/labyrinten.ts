@@ -2,6 +2,7 @@ import type { Block, Godis } from '../regler/bana';
 import { type Hack, type Labyrint } from '../regler/labyrinten';
 import type { P2 } from '../regler/skogsvag';
 import { vid } from './delar';
+import { HJARTKROK } from './jattetradet';
 
 /**
  * Labyrinten runt det sovande jätteträdet, sist i Lysande bokskogen. Måtten står här, och reglerna i `src/regler/labyrinten.ts`.
@@ -41,6 +42,8 @@ export const LAB: Labyrint = {
     tvars(-GANG.vagg, -1.7, -449.9), tvars(1.7, GANG.vagg, -449.9), langs(-449.9, GANG.slut, -GANG.vagg), langs(-449.9, GANG.slut, GANG.vagg),
     // Runt gläntan, och ut mot kanten så att ingen går bredvid.
     { a: [-GANG.vagg, GANG.slut], b: [-GLANTAN.x, GLANTAN.z0] }, { a: [GANG.vagg, GANG.slut], b: [GLANTAN.x, GLANTAN.z0] }, langs(GLANTAN.z0, GLANTAN.z1, -GLANTAN.x), langs(GLANTAN.z0, GLANTAN.z1, GLANTAN.x),
+    // Från gläntans kanter in till trädet. Först när det vaknar går det att komma förbi.
+    tvars(-GLANTAN.x, -7.2, GLANTAN.z1), tvars(7.2, GLANTAN.x, GLANTAN.z1),
   ],
   levande: [
     tvars(X[2], X[3], R[0], { id: 'bakom', undan: [-4.4, 0], oppen: true, knuff: [0, -1] }),
@@ -65,8 +68,8 @@ export const LABSAKER: [x: number, z: number, r: number, h: number][] = [
   ...LAB.grepp.flatMap(({ x, z }) => [[-0.5, 0.08, 0.16], [0, 0, 0.3], [0.5, -0.08, 0.16]].map(([dx, dz, r]): [number, number, number, number] => [x + dx, z + dz, r, 1])),
 ];
 /** Lyktan som växer vid ingången, och krokarna där den stora hänger den när svansen behövs till annat. */
-export const LABLYKTA = { krokar: [{ id: 'ingangen', x: 3.2, y: 1.85, z: -421 }, { id: 'rotporten', x: -1.25, y: 1.85, z: -434.5 }, { id: 'gang1', x: 1.5, y: 1.85, z: -455.5 }, { id: 'gang2', x: 1.5, y: 1.85, z: -464.2 }] };
+export const LABLYKTA = { krokar: [{ id: 'ingangen', x: 3.2, y: 1.85, z: -421 }, { id: 'rotporten', x: -1.25, y: 1.85, z: -434.5 }, { id: 'gang1', x: 1.5, y: 1.85, z: -455.5 }, { id: 'gang2', x: 1.5, y: 1.85, z: -464.2 }, HJARTKROK] };
 /** Godiset ligger mest där det tar stopp, så att det lönar sig att gå vilse. */
-export const LABGODIS: Godis[] = [[-9.2, -429.4], [9, -424.8], [-9.2, -434.3], [9.2, -429.4], [8.6, -434.2], [7.3, -445.2], [-2.7, -455.6], [2.8, -460.4]].map(([x, z]) => vid(3, x, 0.6, z));
+export const LABGODIS: Godis[] = [[-9.2, -429.4], [9, -424.8], [-9.2, -434.3], [9.2, -429.4], [8.6, -434.2], [7.3, -445.2]].map(([x, z]) => vid(3, x, 0.6, z));
 /** Löv som har blåst in i två av återvändsgränderna: x, z och radie. */
 export const LABLOV: [x: number, z: number, r: number][] = [[-9, -429.6, 1.35], [8.9, -425, 1.3]];
