@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { INST } from '../installningar';
+import { virveltal } from '../regler/rymd';
 import { slump } from './former';
 import { Band, klam, mjuk, mot, SKALLJUS, tick, VITT, type Man } from './rymdform';
 
@@ -37,7 +38,7 @@ export function virvlarna(m: Man) {
   const alla = [0, 1].map(() => new Virvel(m));
   m.vy.rot.add(...alla.map((q) => q.g));
   m.efter.push(({ hundar, kam }, t, dt) => alla.forEach((q, i) => {
-    const w = m.r.virvel[i], { x, y, z } = hundar[i].f.g.position, upp = w ? w.t - F.ner - F.vila : -1;
-    q.rita(t, dt, !!w && upp > -0.1 && upp < F.upp * 0.86, [x, y, z], m.r.v.typer[i].kropp.radie * 2.1, min(2.4, y + F.djup), kam.position);
+    const w = m.r.virvel[i], { x, y, z } = hundar[i].f.g.position, { upp, djup } = w ? virveltal(w) : { upp: -1, djup: 0 };
+    q.rita(t, dt, !!w && upp > -0.1 && upp < F.upp * 0.86, [x, y, z], m.r.v.typer[i].kropp.radie * 2.1, min(2.4, y + djup), kam.position);
   }));
 }

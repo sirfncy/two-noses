@@ -5,7 +5,7 @@ import { Kompis } from '../src/regler/kompis';
 import type { Rymd } from '../src/regler/rymd';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
-import { KLIPPAN, KRATERN, LJUSSTENAR, manen, MELLAN, START } from '../src/varldar/manen';
+import { KLIPPAN, KRATERN, LJUSSTENAR, manen, MELLAN, RAVINEN, START } from '../src/varldar/manen';
 import { mot, spelare, stall } from './spela';
 
 /** Pusslen på månen, i fel ordning, baklänges och med fall mitt i. Ingen kan förlora, och inget kan låsa sig. */
@@ -14,7 +14,13 @@ const R = (v: Varld) => v.egna as Rymd;
 const alla = lostaFore(manen, manen.skalar.length - 1);
 /** Allt före ett pussel är löst. */
 const fore = (id: string) => { const n = alla.indexOf(id); return alla.slice(0, n < 0 ? undefined : n); };
-const borja = async (id: string, skal: number, utan = false) => { const v = await skapa(vidSkal(skal, fore(id))); if (utan) v.auto[0] = v.auto[1] = false; return v; };
+const borja = async (id: string, skal: number, utan = false) => {
+  const v = await skapa(vidSkal(skal, fore(id)));
+  if (utan) v.auto[0] = v.auto[1] = false;
+  // Är hoppbanan löst står de på andra sidan sprickan.
+  if (skal === 2 && fore(id).includes('hoppbanan')) stall(v, 0, -1.2, RAVINEN.bak - 2.6), stall(v, 1, 1.2, RAVINEN.bak - 2.6);
+  return v;
+};
 /** Kör ett antal sekunder med var sin styrning. */
 const kor = (v: Varld, sek: number, a: (v: Varld) => Styrning = () => STILLA, b: (v: Varld) => Styrning = () => STILLA, varje?: (v: Varld) => boolean | void) => {
   for (let n = 0; n < sek / INST.steg; n++) { v.steg([a(v), b(v)]); if (varje?.(v)) return n * INST.steg; }
@@ -139,7 +145,7 @@ test('blåset lyfter Kåda men aldrig den som själv skäller', async () => {
   const v = await borja('lyktan', 1), { blas, varelser } = R(v).d, [vx, vz] = varelser[blas.varelse];
   // Echo skäller så nära hålet som det går och springer dit direkt.
   stall(v, 0, vx + 5.8 * Math.cos(0.25), vz - 5.8 * Math.sin(0.25));
-  stall(v, 1, 0, -33);
+  stall(v, 1, 0, 21);
   let forst = true, hogst = 0;
   kor(v, 4, (w) => (forst ? ((forst = false), tryck()) : mot(w, 0, blas.x, blas.z)), undefined, (w) => void (hogst = Math.max(hogst, w.hundar[0].y)));
   expect(hogst).toBeLessThan(1);
@@ -154,7 +160,7 @@ test('blåset lyfter Kåda men aldrig den som själv skäller', async () => {
 });
 test('hissen bär Echo upp först när Kåda har dragit ner den och släppt', async () => {
   const v = await borja('lyktan', 1), q = R(v).sten('hissen');
-  stall(v, 1, 0.4, -46.7, KLIPPAN.topp);
+  stall(v, 1, 0.4, 7.3, KLIPPAN.topp);
   stall(v, 0, q.x, q.z + 3.4);
   // Utan Kåda är den för hög, hur mycket Echo än hoppar.
   let hogst = 0;
@@ -168,7 +174,7 @@ test('hissen bär Echo upp först när Kåda har dragit ner den och släppt', as
   kor(v, 2);
   expect(v.hundar[0].y).toBeCloseTo(KLIPPAN.topp, 1);
   // Släpper han innan Echo är på far den bara upp igen, och går att dra ner på nytt.
-  stall(v, 0, 0, -33);
+  stall(v, 0, 0, 21);
   kor(v, 1.6, undefined, () => haller);
   expect(q.topp).toBeLessThan(1.1);
   kor(v, 2);
@@ -485,7 +491,8 @@ test('datorns hund hänger med den som vill ha guldbenen, även när den redan h
       const jagvid = (w: Varld) => mot(w, dator ? 0 : 1, ...R(w).tefat.d.pa[dator ? 0 : 1]), a = dator ? jagvid : spelar(0), b = dator ? spelar(1) : jagvid;
       expect(kor(v, 12, a, b, (w) => w.hundar[dator].ombord === 'tefatet')).toBeLessThan(11);
     }
-    expect([dator, nr, kor(v, 70, spelar(0), spelar(1), (w) => w.ben.has(nr))]).toSatisfy((q: number[]) => q[2] < (nr ? 45 : 60));
+    // Det andra ligger på planeten, och dit går vägen över hoppbanan.
+    expect([dator, nr, kor(v, 90, spelar(0), spelar(1), (w) => w.ben.has(nr))]).toSatisfy((q: number[]) => q[2] < [60, 75, 45][nr]);
   }
 });
 test('planeten stiger iväg när de har hoppat av, och är borta om man börjar vid skålen efter', async () => {
@@ -502,18 +509,18 @@ test('planeten stiger iväg när de har hoppat av, och är borta om man börjar 
 // Varje test ställer hundarna där det en gång har gått snett. Två spelare, och en spelare med datorns hund, ska alltid komma vidare.
 const PAR = [undefined, 0, 1];
 test('den som står långt ut åt sidan kommer också över kratrarna och bron', async () => {
-  for (const [id, skal, z] of [['landningen', 0, START - 13], ['kratern', 1, -25], ['bron', 2, -123]] as const) for (const x of [-13.4, -10.5, -7, 6.5, 9, 13]) for (const i of [0, 1] as const) {
+  for (const [id, skal, z] of [['landningen', 0, START - 13], ['kratern', 1, 29], ['hoppbanan', 2, RAVINEN.fram], ['bron', 2, -123]] as const) for (const x of [-13.4, -10.5, -7, 6.5, 9, 13]) for (const i of [0, 1] as const) {
     // Så långt ut mot kanten som marken bär, med vännen redan på väg.
     const v = await borja(id, skal);
     stall(v, i, x, z + 0.6);
     kor(v, 1.2, ...([0, 1].map((n) => () => (n === i ? { ...STILLA, z: -0.5 } : STILLA)) as [() => Styrning, () => Styrning]));
     stall(v, i ? 0 : 1, 0, z + 3);
-    expect({ id, x, i, snabbt: spelaTill(v, id, 40) < 22 }).toEqual({ id, x, i, snabbt: true });
+    expect({ id, x, i, snabbt: spelaTill(v, id, 60) < (id === 'hoppbanan' ? 45 : 22) }).toEqual({ id, x, i, snabbt: true });
   }
 });
 test('den som står under hissen när den dras ner kan alltid gå därifrån', async () => {
   const v = await borja('lyktan', 1, true), q = R(v).sten('hissen');
-  stall(v, 1, 0.4, -46.7, KLIPPAN.topp);
+  stall(v, 1, 0.4, 7.3, KLIPPAN.topp);
   stall(v, 0, q.x, q.z);
   kor(v, 2.5, undefined, () => haller);
   expect(q.halls).toBe(true);
@@ -523,15 +530,15 @@ test('den som står under hissen när den dras ner kan alltid gå därifrån', a
 test.each([['Kåda', 1], ['Echo', 0]] as const)('klippan: kommer %s upp först får den upp vännen', async (_, forst) => {
   for (const dator of PAR) {
     const v = await borja('lyktan', 1);
-    stall(v, forst, 1, -47.5, KLIPPAN.topp);
-    stall(v, forst ? 0 : 1, 0, -36);
+    stall(v, forst, 1, 6.5, KLIPPAN.topp);
+    stall(v, forst ? 0 : 1, 0, 18);
     expect({ dator, snabbt: spelaTill(v, 'klippan', 40, dator) < 20 }).toEqual({ dator, snabbt: true });
   }
 });
 test('datorns Kåda tar inte tag i hissen nerifrån bara för att vännen trycker', async () => {
   const v = await borja('lyktan', 1), q = R(v).sten('hissen'), ai = new Kompis();
   stall(v, 1, q.x + 1, q.z + 1.6);
-  stall(v, 0, 3, -40);
+  stall(v, 0, 3, 14);
   let n = 0, tog = false;
   kor(v, 3, () => (n++ === 20 ? tryck() : STILLA), (w) => ai.las(w, 1), (w) => void (tog ||= !!w.hundar[1].fast));
   expect(v.hundar[1].antalFormaga).toBeGreaterThan(0);
@@ -597,9 +604,9 @@ test('den som går åt ett annat håll släpper svansen, och datorns hund släpp
     expect(v.hundar[i].ombord).toBe('');
   }
   // Framme på andra sidan råkar datorns hund ta tag i den igen.
-  const w = await borja('bron', 2), sist = R(w).svans('svansen'), [x, y, z] = sist.plats(0), ai = new Kompis();
+  const w = await borja('hoppbanan', 2), sist = R(w).svans('svansen'), [x, y, z] = sist.plats(0), ai = new Kompis();
   stall(w, 0, x, z, y);
-  stall(w, 1, 1, -114);
+  stall(w, 1, 1, -60);
   let n = 0;
   kor(w, 0.5, () => (n++ ? STILLA : tryck()));
   expect(w.hundar[0].ombord).toBe('svansen');
@@ -609,11 +616,11 @@ test('den som går åt ett annat håll släpper svansen, och datorns hund släpp
 const medDatorn = (dator: 0 | 1, f: (v: Varld) => Styrning) => { const ai = new Kompis(); return [0, 1].map((i) => (v: Varld) => (i === dator ? ai.las(v, dator) : f(v))) as [(v: Varld) => Styrning, (v: Varld) => Styrning]; };
 test('åker spelaren hem igen med svansen följer datorns hund med, och de kommer över en gång till', async () => {
   for (const dator of [0, 1] as const) {
-    const v = await borja('bron', 2), q = R(v).svans('svansen'), jag = dator ? 0 : 1, [x, , z] = q.plats(jag);
-    expect(v.moment()?.id).toBe('bron');
+    const v = await borja('hoppbanan', 2), q = R(v).svans('svansen'), jag = dator ? 0 : 1, [x, , z] = q.plats(jag);
+    expect(v.moment()?.id).toBe('hoppbanan');
     stall(v, jag, x, z);
-    // Datorns hund har redan gått vidare till bron.
-    stall(v, dator, 0.6, -120);
+    // Datorns hund har redan gått vidare till sprickan.
+    stall(v, dator, 0.6, -66);
     let n = 0;
     const hem = kor(v, 20, ...medDatorn(dator, () => (n++ ? { ...STILLA, z: 1 } : tryck())), () => q.nu === 0 && q.f < 0);
     expect({ dator, snabbt: hem < 14, uppe: v.hundar.every((h) => h.y > KLIPPAN.topp - 0.1) }).toEqual({ dator, snabbt: true, uppe: true });
@@ -621,7 +628,7 @@ test('åker spelaren hem igen med svansen följer datorns hund med, och de komme
     kor(v, 0.2);
     expect(v.moment()?.id).toBe('svansen');
     expect(spelaTill(v, 'svansen', 40, dator)).toBeLessThan(20);
-    expect({ dator, snabbt: spelaTill(v, 'bron', 60, dator) < 35 }).toEqual({ dator, snabbt: true });
+    expect({ dator, snabbt: spelaTill(v, 'hoppbanan', 80, dator) < 50 }).toEqual({ dator, snabbt: true });
   }
 });
 test('datorns hund följer med hem från kullarna också, fast guldbenet redan är taget', async () => {
@@ -663,7 +670,7 @@ test('allt godis på svansens väg går att ta när man åker med den', async ()
   expect(langs.filter((n) => !v.godis.has(n))).toEqual([]);
 });
 test('går spelaren sin väg från svansen, planeten, tefatet eller stjärnan väntar datorns hund, och de kommer vidare sedan', async () => {
-  for (const [id, skal, x, z] of [['svansen', 1, 6, -55], ['planeten', 2, 9, -141], ['tefatet', 3, 8, -227], ['farden', 3, 9, -272]] as [string, number, number, number][]) for (const dator of [0, 1] as const) {
+  for (const [id, skal, x, z] of [['svansen', 1, 6, -1], ['planeten', 2, 9, -141], ['tefatet', 3, 8, -227], ['farden', 3, 9, -272]] as [string, number, number, number][]) for (const dator of [0, 1] as const) {
     const v = await skapa(vidSkal(skal, lostaFore(manen, skal))), jag = dator ? 0 : 1, vet = new Kompis(true);
     kor(v, 90, ...medDatorn(dator, (w) => vet.las(w, jag)), (w) => w.moment()?.id === id);
     expect(v.moment()?.id).toBe(id);
@@ -675,7 +682,7 @@ test('går spelaren sin väg från svansen, planeten, tefatet eller stjärnan v�
 test('den som redan är mitt i ett hopp när det blåser kommer också upp på klippan', async () => {
   for (const i of [0, 1] as const) {
     const v = await borja('lyktan', 1, true), { x, z } = R(v).d.blas, spak = (s: Partial<Styrning>) => [0, 1].map((n) => () => (n === i ? { ...STILLA, ...s } : STILLA)) as [() => Styrning, () => Styrning];
-    stall(v, i ? 0 : 1, -3, -36);
+    stall(v, i ? 0 : 1, -3, 18);
     stall(v, i, x, z + 2.2);
     kor(v, 0.05, ...spak({ z: -1 }));
     kor(v, 1, ...spak({ z: -1, hopp: 1 }), (w) => w.hundar[i].z < z + 0.9);
@@ -767,11 +774,11 @@ test('datorns hund hjälper till i kratern var spelaren än står och väntar', 
 test('ramlar Echo ner från klippan släpper Kåda stenen vid lyktan och hjälper den upp igen', async () => {
   for (const dator of PAR) {
     const v = await borja('lyktan', 1);
-    stall(v, 1, 2.6, -62, KLIPPAN.topp);
-    stall(v, 0, 0, -58, KLIPPAN.topp);
+    stall(v, 1, 2.6, -8, KLIPPAN.topp);
+    stall(v, 0, 0, -4, KLIPPAN.topp);
     kor(v, 1, undefined, () => haller);
     expect(v.hundar[1].fast).toBe('skymmer');
-    stall(v, 0, -2, -40);
+    stall(v, 0, -2, 14);
     expect({ dator, snabbt: spelaTill(v, 'lyktan', 60, dator) < 30 }).toEqual({ dator, snabbt: true });
   }
 });
@@ -806,7 +813,7 @@ test('stenen som har väckt stjärnan stannar på sin plats, så att ingen kan d
   }
 });
 test('datorns hund hoppar rakt över en krater, fast spelaren väntar långt ut åt sidan på andra sidan', async () => {
-  for (const [id, z, till, skal] of [['landningen', START - 13, START - 17.4, 0], ['kratern', -25, -30.6, 1]] as const) for (const dator of [0, 1] as const) for (const x of [13.4, -13.4]) {
+  for (const [id, z, till, skal] of [['landningen', START - 13, START - 17.4, 0], ['kratern', 29, 23.4, 1]] as const) for (const dator of [0, 1] as const) for (const x of [13.4, -13.4]) {
     const v = await borja(id, skal), ai = new Kompis(), jag = dator ? 0 : 1;
     stall(v, jag, x, till - 0.4);
     stall(v, dator, -x * 0.2, z + 1.5);
@@ -861,7 +868,7 @@ test('den som ramlar direkt efter en åktur bärs upp på samma sida som vännen
 test('datorns hund hamnar aldrig i en krater för att spelaren står nära en kant', async () => {
   const till = (id: string) => alla.slice(0, alla.indexOf(id));
   // Kanten, hur högt marken ligger och vad som är löst. Marken fortsätter bort från kameran.
-  for (const [kant, y, losta, skal] of [[START - 17.4, 0, [], 0], [-30.6, 0, till('lyktan'), 1], [KLIPPAN.z, KLIPPAN.topp, till('lyktan'), 1], [-106, 0, till('bron'), 2], [-136.5, 0, till('lyktan2'), 2], [-222, 0, till('tefatet'), 3], [-263, 0, till('stjarnan'), 3], [-445, 0, alla, 4]] as [number, number, string[], number][])
+  for (const [kant, y, losta, skal] of [[START - 17.4, 0, [], 0], [23.4, 0, till('lyktan'), 1], [KLIPPAN.z, KLIPPAN.topp, till('lyktan'), 1], [-52, 0, till('hoppbanan'), 2], [RAVINEN.bak, 0, till('bron'), 2], [-136.5, 0, till('lyktan2'), 2], [-222, 0, till('tefatet'), 3], [-263, 0, till('stjarnan'), 3], [-445, 0, alla, 4]] as [number, number, string[], number][])
     for (const dator of [0, 1] as const) for (const gar of [false, true]) for (const x of [-9, 0.4]) {
       const v = await skapa(vidSkal(skal, losta)), ai = new Kompis(), h = v.hundar[dator], jag = v.hundar[dator ? 0 : 1];
       stall(v, dator, x, kant - 0.6, y);
@@ -874,7 +881,7 @@ test('datorns hund hamnar aldrig i en krater för att spelaren står nära en ka
     }
 }, 60000);
 test('datorns hund hoppar över en krater en enda gång, även när spelaren stannar precis på andra sidan', async () => {
-  for (const [id, till, skal] of [['landningen', START - 17.4, 0], ['kratern', -30.6, 1]] as const) for (const dator of [0, 1] as const) for (const x of [-6, 0, 1.3]) {
+  for (const [id, till, skal] of [['landningen', START - 17.4, 0], ['kratern', 23.4, 1]] as const) for (const dator of [0, 1] as const) for (const x of [-6, 0, 1.3]) {
     const v = await borja(id, skal), ai = new Kompis(), h = v.hundar[dator];
     stall(v, dator ? 0 : 1, x, till - 0.5);
     stall(v, dator, x, till + 7);
@@ -911,7 +918,7 @@ test('har Kåda tagit stenen från fel håll går han runt stjärnan med den, el
 });
 test('varelsen blåser upp Kåda i vilken takt Echo än skäller, fast ringen hinner skrämma den först', async () => {
   // Från marken bredvid varelsen, och uppifrån kanten på klippan.
-  for (const [x, y, z, vinkel] of [[-4.8, 0, -38.9, -2.13], [-7.2, KLIPPAN.topp, -46.05, 0]]) for (const takt of [0.9, 1.1, 1.3]) for (const gomd of [0, 0.4, 0.8, 1.2, 1.6, 2]) {
+  for (const [x, y, z, vinkel] of [[-4.8, 0, 15.1, -2.13], [-7.2, KLIPPAN.topp, 7.95, 0]]) for (const takt of [0.9, 1.1, 1.3]) for (const gomd of [0, 0.4, 0.8, 1.2, 1.6, 2]) {
     const v = await borja('klippan', 1), r = R(v);
     r.radda[0] = gomd;
     let n = 0;

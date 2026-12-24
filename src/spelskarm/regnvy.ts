@@ -39,7 +39,7 @@ export function regnet(m: Man) {
   const satt = [0, 0];
 
   m.efter.push(({ hundar }, t, dt) => {
-    const h = r.v.hundar, mitt = (h[0].z + h[1].z) / 2, nara = mitt < 64 && mitt > -34;
+    const h = r.v.hundar, mitt = (h[0].z + h[1].z) / 2, nara = mitt < w.d.falt[0] + 41.5 && mitt > w.d.berg.bak - 21;
     regn.g.visible = skrap.g.visible = nara;
     if (!nara) return void [knapp, hallknapp, skall].forEach((k) => k.rita(t, dt, false));
     const sen = (1 - vy.andel) * DT, kada = hundar[r.kada].f.g.position, e = h[r.echo], k = h[r.kada], final = w.lage === 'final';

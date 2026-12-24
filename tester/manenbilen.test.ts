@@ -83,7 +83,7 @@ describe('det som går fel kostar bara lite', () => {
     'Kåda trycker hela tiden': { kada: (s) => ({ ...s, hallerFormaga: true }) },
     'Kåda lutar sig aldrig': { kada: (s) => ({ ...s, x: 0 }) },
     'Kåda lutar sig åt fel håll': { kada: (s) => ({ ...s, x: -s.x }) },
-    'Kåda trycker först när de har glidit ner från rampen': { kada: (s, b) => ({ ...s, hallerFormaga: b.rampen > 0 && b.z < 86 }) },
+    'Kåda trycker först när de har glidit ner från rampen': { kada: (s, b) => ({ ...s, hallerFormaga: b.rampen > 0 && b.z < 140 }) },
   };
   test.each(Object.entries(missar))('%s: fram kommer de ändå', async (_, o) => {
     const v = await vidBilen(), r = kor(v, o);
@@ -111,7 +111,7 @@ test('efter två missar i rad är det lättare att träffa rätt, och lamporna v
     for (let t = 1; t > -1; t -= 0.01) { b.z = b.kanten!.lapp(b.x) + I.nos + t * 6; b.u = 6; if (b.nu) n++; }
     return n * 0.01;
   };
-  kor(v, { sek: 12, varje: () => b.lage === 'kor' && b.z < 330 });
+  kor(v, { sek: 12, varje: () => b.lage === 'kor' && b.z < 384 });
   expect(b.lage).toBe('kor');
   const [forst, sedan] = [fonster(0), fonster(2)];
   expect(forst).toBeGreaterThan(0.4);

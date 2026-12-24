@@ -85,7 +85,7 @@ describe('ingen klarar det ensam', () => {
     for (const i of [0, 1] as const) for (const x of [-12, -8, -4, 0, 4, 8, 12]) {
       const v = await skapa(vidSkal(1)), h = v.hundar[i];
       stall(v, i, x, BERGET.fram + 2.2);
-      let langst = 9;
+      let langst = Infinity;
       for (let n = 0; n < 5 / INST.steg; n++) {
         const s = { ...STILLA, z: -1, x: Math.sin(n / 40) * 0.6, hopp: Math.floor(n / 22) };
         v.steg(i ? [STILLA, s] : [s, STILLA]);
@@ -153,14 +153,14 @@ test('man ser alltid i god tid var en sten slår ner, och ingen faller på en un
 });
 test('efteråt är vägen öppen, taket ligger vid sidan och ungarna är hemma', async () => {
   const r = await kor(), { v, q } = r;
-  for (let n = 0; n < 6 / INST.steg; n++) v.steg([mot(v, 0, 1, -18), mot(v, 1, -1, -18)]);
+  for (let n = 0; n < 6 / INST.steg; n++) v.steg([mot(v, 0, 1, 36), mot(v, 1, -1, 36)]);
   v.hundar.forEach((h) => expect(h.z).toBeLessThan(BERGET.bak));
   expect(q.ungar.map((u) => u.del)).toEqual(['hemma', 'hemma', 'hemma']);
   expect(q.lock).toEqual(q.d.undan);
   expect(v.hundar[1].fast).toBe('');
   // Den som öppnar en sparning längre fram har berget öppet redan.
   const senare = await skapa(vidSkal(2, lostaFore(manen, 2)));
-  stall(senare, 0, 0, -4);
-  for (let n = 0; n < 3 / INST.steg; n++) senare.steg([mot(senare, 0, 0, -18), STILLA]);
+  stall(senare, 0, 0, 50);
+  for (let n = 0; n < 3 / INST.steg; n++) senare.steg([mot(senare, 0, 0, 36), STILLA]);
   expect(senare.hundar[0].z).toBeLessThan(BERGET.bak);
 });

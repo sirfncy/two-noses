@@ -37,11 +37,13 @@ export function hogstenarna(m: Man, pensel: Pensel) {
 }
 
 // ---------- Berget ----------
+/** Mitten av berget längs vägen. Allt här räknas därifrån, och formen är densamma var det än står. */
+const MITT = (BERGET.fram + BERGET.bak) / 2, brusz = (z: number) => z - MITT - 10.9;
 /** Hur hög åsen är. Mitt i är det ett hack, och långt ut på sidorna sjunker den ner i kullarna. */
 const hojden = (x: number) => (5.3 + 0.75 * sin(x * 0.5 + 1) + 0.45 * sin(x * 1.3 + 0.4) - 0.8 * exp(-((x / 1.1) ** 2))) * (1 - 0.94 * mjuk((abs(x) - 13.5) / 12));
 /** Hela åsen, innan den spricker. Vid marken är den lika bred som kroppen i reglerna, och högre upp knölar den sig och lutar inåt. */
 const asen: Falt = (x, y, z) => {
-  const h = hojden(x), f = klam(y / max(1, h)) ** 1.4, stort = brus(x * 0.36 + 3, y * 0.42, z * 0.36) - 0.5, smatt = brus(x * 0.95, y * 1.3 + 7, z * 0.95) - 0.5, fint = brus(x * 2.3 + 1, y * 3 + 2, z * 2.3) - 0.5;
+  const h = hojden(x), f = klam(y / max(1, h)) ** 1.4, w = brusz(z), stort = brus(x * 0.36 + 3, y * 0.42, w * 0.36) - 0.5, smatt = brus(x * 0.95, y * 1.3 + 7, w * 0.95) - 0.5, fint = brus(x * 2.3 + 1, y * 3 + 2, w * 2.3) - 0.5;
   return smax(smax(z - bergfram(x) + 2.1 * f, bergbak(x) + 1.6 * f - z, 0.3), y - h, 0.7) + (stort * 2.1 + smatt * 0.9 + fint * 0.34) * mellan(0.12, 1, mjuk((y - 0.5) / 1.9));
 };
 /** Blocken i mitten: var i väggen vart och ett sitter, stora och små om vartannat. De första sex krossas när berget klyvs, och de andra flyger åt sidorna. */
@@ -55,7 +57,7 @@ const KROSSAS = 6;
 const KVAR: [number, number][] = [-1, 1].flatMap((s) => [[8.1, 0.9], [8.7, 3.3], [7.6, 5.7]].map(([x, y]): [number, number] => [s * x, y]));
 /** Varje block är det som ligger närmast sin egen mitt. Mellan två block är det en springa, och den i mitten är bredast. */
 const cellerna = (() => {
-  const fron = [...BLOCK, ...KVAR].map(([x, y], i): P3 => [x, y, -10.9 + (slump(i, 3) - 0.5) * 1.7]);
+  const fron = [...BLOCK, ...KVAR].map(([x, y], i): P3 => [x, y, MITT + (slump(i, 3) - 0.5) * 1.7]);
   return BLOCK.map((_, i) => fron.flatMap((b, j) => {
     if (j === i) return [];
     const a = fron[i], [dx, dy, dz] = [b[0] - a[0], b[1] - a[1], (a[0] < 0) !== (b[0] < 0) ? 0 : b[2] - a[2]], l = hypot(dx, dy, dz);
@@ -72,19 +74,19 @@ const VARMT = new THREE.Color('#ffb35c'), NYTT = new THREE.Color('#a9a6d2');
 /** Linjen är tunnare längs brottytorna, så att sprickorna är streck och inte fogar. */
 const tunnare = (g: G, hur: (x: number, y: number, z: number) => number) => { const k = g.attributes.kontur, p = g.attributes.position; for (let i = 0; i < p.count; i++) { const f = 1 - 0.75 * hur(p.getX(i), p.getY(i), p.getZ(i)); k.setXYZ(i, k.getX(i) * f, k.getY(i) * f, k.getZ(i) * f); } return g; };
 const brott = (x: number, y: number, z: number) => mjuk((-asen(x, y, z) - 0.1) / 0.22);
-const malat = (x: number, y: number, z: number, inne: number) => manton(0.62 - (y / 6) * 0.7 + (brus(x * 0.95, y * 1.3 + 7, z * 0.95) - 0.5) * 1.1, x, y, z, new THREE.Color()).lerp(NYTT, inne * 0.75);
+const malat = (x: number, y: number, z: number, inne: number) => manton(0.62 - (y / 6) * 0.7 + (brus(x * 0.95, y * 1.3 + 7, brusz(z) * 0.95) - 0.5) * 1.1, x, y, brusz(z), new THREE.Color()).lerp(NYTT, inne * 0.75);
 /** Ett klippblock runt sin egen mitt. `glod` är hur nära ytan är ljuset inne i sprickan. */
 function blocket(i: number): G {
   const [bx, by] = BLOCK[i], falt: Falt = (x, y, z) => { const c = cell(i, x, y, z, 0.07); return c > 0.7 ? c : max(smax(asen(x, y, z), c, 0.07), -y - 0.35); };
-  const g = nat(falt, [[bx - 2.9, max(-0.6, by - 2.8), -14.4], [bx + 2.9, by + 2.8, -7.2]], 0.25), p = g.attributes.position, glod = new Float32Array(p.count);
+  const g = nat(falt, [[bx - 2.9, max(-0.6, by - 2.8), MITT - 3.5], [bx + 2.9, by + 2.8, MITT + 3.7]], 0.25), p = g.attributes.position, glod = new Float32Array(p.count);
   for (let k = 0; k < p.count; k++) { const [x, y, z] = [p.getX(k), p.getY(k), p.getZ(k)]; glod[k] = klam(1 - sidan(bx > 0, x, y, z) / 0.6) * mjuk((-asen(x, y, z) + 0.05) / 0.5); }
   tunnare(malad(g, (x, y, z) => malat(x, y, z, brott(x, y, z))), brott).setAttribute('glod', new THREE.BufferAttribute(glod, 1));
-  return utanFot(g, 0, 0.7).translate(-bx, -by, 10.9);
+  return utanFot(g, 0, 0.7).translate(-bx, -by, -MITT);
 }
 /** Det som står kvar på ena sidan. */
 function kvar(s: number): G {
   const falt: Falt = (x, y, z) => { const a = asen(x, y, z); if (abs(x) > 9.8 || a > 0.7) return max(a, -y - 0.5); let c = 9; for (let i = 0; i < BLOCK.length; i++) c = min(c, cell(i, x, y, z)); return max(smax(a, 0.02 - c, 0.07), -y - 0.5); }, inne = (x: number, y: number, z: number) => (abs(x) < 9.8 ? brott(x, y, z) : 0);
-  const g = nat(falt, [s < 0 ? [-27, -0.75, -15.6] : [5.4, -0.75, -15.6], s < 0 ? [-5.4, 7.6, -6.4] : [27, 7.6, -6.4]], 0.34);
+  const g = nat(falt, [s < 0 ? [-27, -0.75, MITT - 4.7] : [5.4, -0.75, MITT - 4.7], s < 0 ? [-5.4, 7.6, MITT + 4.5] : [27, 7.6, MITT + 4.5]], 0.34);
   return utanFot(tunnare(malad(g, (x, y, z) => malat(x, y, z, inne(x, y, z))), inne), 0, 0.7);
 }
 
@@ -99,23 +101,23 @@ export function berget(m: Man) {
   });
 
   // Blocken på sina platser, och var de hamnar: ovanpå sidorna och ute bland kullarna, där ingen går.
-  const SLUT: [number, number, number][] = [[-17.4, -6.4, 0.3], [-10.4, -11, 0.5], [-14.4, -10.6, 0.5], [17.6, -6.2, 0.3], [9.8, -10.9, 0.5], [13.4, -11.4, 0.5], [18.8, -15.6, 0.3]];
-  const block = BLOCK.map(([x, y], i) => ({ x, y, led: samling.lagg(vy, blocket(i), x, y, -10.9) }));
-  const flygande = block.slice(KROSSAS).map(({ x, y, led }, k) => { const [tx, tz, lyft] = SLUT[k]; return flyger(led, [x, y, -10.9], [tx, tz], lyft, new THREE.Euler((slump(k, 5) - 0.5) * 1.1, slump(k, 6) * 6, (slump(k, 7) - 0.5) * 1.1), k, 1.3, 1.5 + slump(k, 8) * 0.7, 2.2 + slump(k, 9) * 1.8, y < 2 ? 0 : 0.05 * k); });
+  const SLUT: [number, number, number][] = [[-17.4, 4.5, 0.3], [-10.4, -0.1, 0.5], [-14.4, 0.3, 0.5], [17.6, 4.7, 0.3], [9.8, 0, 0.5], [13.4, -0.5, 0.5], [18.8, -4.7, 0.3]];
+  const block = BLOCK.map(([x, y], i) => ({ x, y, led: samling.lagg(vy, blocket(i), x, y, MITT) }));
+  const flygande = block.slice(KROSSAS).map(({ x, y, led }, k) => { const [tx, tz, lyft] = SLUT[k]; return flyger(led, [x, y, MITT], [tx, MITT + tz], lyft, new THREE.Euler((slump(k, 5) - 0.5) * 1.1, slump(k, 6) * 6, (slump(k, 7) - 0.5) * 1.1), k, 1.3, 1.5 + slump(k, 8) * 0.7, 2.2 + slump(k, 9) * 1.8, y < 2 ? 0 : 0.05 * k); });
   // Det som blir kvar på marken av blocken som krossades: platta stenar som hundarna springer över, och några större utanför vägen.
   const smul = Array.from({ length: 18 }, (_, i) => {
-    const stor = i > 13, r0 = stor ? 0.55 + slump(i, 11) * 0.35 : 0.17 + slump(i, 11) * 0.14, platt = stor ? 0.75 : 0.32, s = i % 2 ? 1 : -1, x = stor ? s * (14.8 + slump(i, 12) * 3) : s * (0.9 + slump(i, 12) * 6), z = stor ? -7.4 - slump(i, 13) * 7 : -5.6 - slump(i, 13) * 12;
+    const stor = i > 13, r0 = stor ? 0.55 + slump(i, 11) * 0.35 : 0.17 + slump(i, 11) * 0.14, platt = stor ? 0.75 : 0.32, s = i % 2 ? 1 : -1, x = stor ? s * (14.8 + slump(i, 12) * 3) : s * (0.9 + slump(i, 12) * 6), z = MITT + (stor ? 3.5 - slump(i, 13) * 7 : 5.3 - slump(i, 13) * 12);
     const g = manssten(r0, i + 60, { platt, grovt: 0.2 });
     g.setAttribute('glod', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
-    return flyger(samling.lagg(vy, g, 0, 0, 0, 0.045), [(slump(i, 14) - 0.5) * 4, 0.8 + slump(i, 15) * 4.6, -9 - slump(i, 16) * 3], [x, z], stor ? 0.1 : 0.02, new THREE.Euler(0, slump(i, 17) * 6, 0), i + 30, r0, 1.2 + slump(i, 18) * 1.1, 1.4 + slump(i, 19) * 2.6);
+    return flyger(samling.lagg(vy, g, 0, 0, 0, 0.045), [(slump(i, 14) - 0.5) * 4, 0.8 + slump(i, 15) * 4.6, MITT + 1.9 - slump(i, 16) * 3], [x, z], stor ? 0.1 : 0.02, new THREE.Euler(0, slump(i, 17) * 6, 0), i + 30, r0, 1.2 + slump(i, 18) * 1.1, 1.4 + slump(i, 19) * 2.6);
   });
   // Ljuset inne i berget: en skiva mitt i, som bara syns genom sprickan. Den lyser själv och får aldrig någon skugga.
   const karna = nat((x, y, z) => hypot(x / 1.35, (y - 2.2) / 2.7, z / 0.3) * 0.3 - 0.3, [[-1.7, -0.8, -0.5], [1.7, 5.2, 0.5]], 0.24);
   const lagan = new THREE.Mesh(mala(karna, (x, y) => { const f = hypot(x / 1.35, (y - 2.2) / 2.7) + (brus(x * 2, y * 2, 1) - 0.5) * 0.5; return f < 0.45 ? '#fff4c8' : f < 0.75 ? '#ffd984' : '#ffa850'; }), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
-  lagan.position.z = -11;
+  lagan.position.z = MITT - 0.1;
   vy.rot.add(lagan);
   const sken = skenet('#ffb35c', 1, 0.3);
-  sken.position.set(0, 2.7, -7.7);
+  sken.position.set(0, 2.7, MITT + 3.2);
   vy.rot.add(sken);
   samling.bygg(vy, BERGET.fram - 3, 9, { material, kontur, iris: { value: new THREE.Vector4() } });
 
@@ -137,8 +139,9 @@ export function berget(m: Man) {
   for (const f of [...flygande, ...smul]) f.landat = smallt;
   m.efter.push(({ hundar: [e, k] }, t, dt) => {
     const mitt = (r.v.hundar[0].z + r.v.hundar[1].z) / 2;
-    sken.visible = lagan.visible = mitt < 62 && mitt > -50 && q.lage !== 'klar';
-    if (mitt > 62 || mitt < -50) return;
+    const nara = mitt < MITT + 73 && mitt > MITT - 39;
+    sken.visible = lagan.visible = nara && q.lage !== 'klar';
+    if (!nara) return;
     titta(a.copy(e.f.g.position).add(upp.set(0, 0.5, 0)), b.copy(k.f.g.position).add(upp.set(0, 0.75, 0)));
     const [tid, krasch] = jamn.lage(vy.andel), klyvt = tid >= 0;
     isar = mot(isar, klyvt ? 3 : q.spricka, dt, krasch < 0.5 ? 30 : 8);
@@ -152,7 +155,7 @@ export function berget(m: Man) {
       if (klyvt && i >= KROSSAS) return;
       led.visible = !klyvt || tid < 0.09;
       const s = x < 0 ? -1 : 1, nara = klam(1 - (abs(x) - 1) / 7), ut = isar * 0.15 * nara * (0.8 + 0.1 * y);
-      led.position.set(x + s * ut + skakar * nara, y + skakar * 0.5 * nara * cos(i * 2), -10.9 - isar * 0.03 * nara);
+      led.position.set(x + s * ut + skakar * nara, y + skakar * 0.5 * nara * cos(i * 2), MITT - isar * 0.03 * nara);
       led.rotation.set(0, 0, -s * isar * 0.014 * nara * y * 0.4);
     });
     for (const f of smul) f.led.visible = klyvt;
@@ -160,15 +163,15 @@ export function berget(m: Man) {
     if (klyvt && !smallt) {
       smallt = true;
       // Damm och ljus väller ut åt alla håll.
-      for (let i = 0; i < 16; i++) stoft.puff(a.set((slump(i, 1) - 0.5) * 9, 0.6 + slump(i, 2) * 5, -8.6 - slump(i, 3) * 3), [(slump(i, 4) - 0.5) * 9, 0.6 + slump(i, 5) * 2.4, 1.2 + slump(i, 6) * 4.5], 0.9 + slump(i, 7) * 0.8, 1.7 + slump(i, 8) * 0.9, i % 3 ? '#d5d6e6' : '#f0e2d6');
-      stoft.krans(0, 0.2, -8.2, 16, 2.4, 5.2, 0.95, 2.1, '#d9daea');
-      gnistor.skur([0, BERGET.y, -9], 60, 11, 0.75, VARMT, 2);
+      for (let i = 0; i < 16; i++) stoft.puff(a.set((slump(i, 1) - 0.5) * 9, 0.6 + slump(i, 2) * 5, MITT + 2.3 - slump(i, 3) * 3), [(slump(i, 4) - 0.5) * 9, 0.6 + slump(i, 5) * 2.4, 1.2 + slump(i, 6) * 4.5], 0.9 + slump(i, 7) * 0.8, 1.7 + slump(i, 8) * 0.9, i % 3 ? '#d5d6e6' : '#f0e2d6');
+      stoft.krans(0, 0.2, MITT + 2.7, 16, 2.4, 5.2, 0.95, 2.1, '#d9daea');
+      gnistor.skur([0, BERGET.y, MITT + 1.9], 60, 11, 0.75, VARMT, 2);
     }
     // Småsten och damm rasar när den slår i utan att klyva berget.
     if (!klyvt && krasch < 0.36 && tick(t, dt) && Math.floor(t * 60) % 2) { const n = Math.floor(t * 60); stoft.puff(a.set((slump(n, 1) - 0.5) * 6, 1 + slump(n, 2) * 4.4, bergfram(0) - 0.4), [(slump(n, 3) - 0.5) * 2, 0.4, 1.4 + slump(n, 4) * 1.6], 0.32 + slump(n, 5) * 0.36, 0.9, '#e6e4ee'); }
-    if (!klyvt && forr < 0 && tick(t, dt) && Math.floor(t * 60) % 9 === 0) gnistor.skicka([(slump(Math.floor(t * 60), 9) - 0.5) * 0.4, 0.6 + slump(Math.floor(t * 60), 10) * 4, -8.4], [0, 0.35, 0.5], 0.24, VARMT, 1.5);
+    if (!klyvt && forr < 0 && tick(t, dt) && Math.floor(t * 60) % 9 === 0) gnistor.skicka([(slump(Math.floor(t * 60), 9) - 0.5) * 0.4, 0.6 + slump(Math.floor(t * 60), 10) * 4, MITT + 2.5], [0, 0.35, 0.5], 0.24, VARMT, 1.5);
     forr = tid;
-    if (!klyvt) m.lampa.vid([0, 2.8, -6.6], 0.22 + 0.07 * isar + 0.7 * exp(-krasch * 3));
-    else if (tid < 1.2) m.lampa.vid([0, 3.4, -7], 1.5 * (1 - tid / 1.2));
+    if (!klyvt) m.lampa.vid([0, 2.8, MITT + 4.3], 0.22 + 0.07 * isar + 0.7 * exp(-krasch * 3));
+    else if (tid < 1.2) m.lampa.vid([0, 3.4, MITT + 3.9], 1.5 * (1 - tid / 1.2));
   });
 }
