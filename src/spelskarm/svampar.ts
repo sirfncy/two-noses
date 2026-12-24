@@ -338,7 +338,7 @@ export function svarssvampar(vy: Varldsvy, ljus: Sken, platser: { x: number; z: 
       q.hojd = 0.8 + 0.25 * q.vaken + (q.vaken > 0.4 ? 0.03 * Math.sin(t * 7 + i) : 0);
       kallor[i].styrka = q.vaken * 0.42;
     });
-    klunga.rita(z);
+    klunga.rita(z, {}, 36, 12);
   });
 }
 

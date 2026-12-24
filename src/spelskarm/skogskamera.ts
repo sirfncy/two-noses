@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import { iSkogen, langsVagen, mjukt, type UgglaLage } from '../regler/skogen';
 import type { Varld } from '../regler/varld';
+import { SLUT } from '../varldar/bokskogen';
 import { dimma } from './former';
 import type { Bilden } from './kapitelvy';
 import { LANDSKAP } from './landskap';
@@ -23,8 +24,11 @@ export function skogskameran(v: Varld) {
   const s = iSkogen(v), u = s.uggla, [a, b] = v.hundar, z = (a.z + b.z) / 2, y = Math.max(0, Math.min(a.y, b.y)), kl = v.hundar[v.med('klibb')];
   // Den som är högt uppe och den som lyser nerifrån ska båda synas.
   if (kl.y > 0.05 && (s.stammar.some((q) => q.fas) || s.gangar.some((g) => g.pa[v.med('klibb')]))) return { y: Math.min(1.6, kl.y * 0.24), bort: kl.y * 0.42, titt: kl.y * 0.2 };
-  // Vid havet ligger kameran lågt, så att gryningen syns vid horisonten.
-  if (u.lage === 'hemma' || u.lage === 'flyger') return { y: y - 4.2, bort: 1.5, titt: 5.4 };
+  // Vid havet ligger kameran lågt, så att gryningen syns vid horisonten. I labyrinten ser den ner i gångarna.
+  if (u.lage === 'hemma' || u.lage === 'flyger') {
+    const havet = mjukt(klam((-492 - z) / 9)), lab = mjukt(klam((-416 - z) / 6)) * (1 - mjukt(klam((-470 - z) / 6)));
+    return { y: y - 4.2 * havet, bort: 1.5 * havet - 1.8 * lab, titt: 5.4 * havet, hojd: 0.68 + 0.62 * lab, mer: -5 * lab };
+  }
   // I mörkret ser den lite mer rakt ner, så att vallarna aldrig skymmer stigen.
   const natt = mjukt(klam((-241.5 - z) / 3.5)) * (1 - mjukt(klam((-259 - z) / 5)));
   if (natt > 0) return { bort: -1.2 * natt, hojd: 0.68 + 0.24 * natt, mer: -6 * natt };
@@ -70,10 +74,10 @@ export function skogsfilmen(vy: Varldsvy, bild: Bilden) {
   const { scen, kam, sol, luft } = bild;
   const u = iSkogen(vy.v).uggla, z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, T = u.lage === 'vaknar' ? u.t - VAKNAR : u.lage === 'flyger' ? u.t : LANDAR + u.t;
   const styr = u.lage === 'vaknar' ? mjukt(klam(u.t / 1.5)) : u.lage === 'flyger' ? 1 : u.lage === 'hemma' ? 1 - mjukt(klam(u.t / 3)) : 0;
-  // Gryningen kommer när havet syns, och är kvar när de har landat.
-  const g = u.lage === 'hemma' ? 1 : u.lage === 'flyger' ? mjukt(klam((u.t - 10.5) / 7.5)) : 0;
+  // Gryningen kommer när jätteträdet har vaknat, och är kvar sedan.
+  const g = mjukt(klam((iSkogen(vy.v).vaketi - 0.6) / 5));
   gryning.value = g;
-  sjunken.value = u.lage === 'flyger' ? mjukt(klam((u.t - 1.5) / 5)) * (1 - 0.6 * mjukt(klam((u.t - 15) / 4))) : u.lage === 'hemma' ? 0.4 : 0;
+  sjunken.value = u.lage === 'flyger' ? mjukt(klam((u.t - 1.5) / 5)) * (1 - mjukt(klam((u.t - 15) / 4))) : u.lage === 'hemma' ? 0.4 * g : 0;
   sol.color.lerpColors(SOL[0], SOL[1], g);
   luft.color.lerpColors(LUFT[0], LUFT[1], g);
   luft.groundColor.lerpColors(MARK[0], MARK[1], g);
@@ -96,5 +100,5 @@ export function skogsfilmen(vy: Varldsvy, bild: Bilden) {
   // Uppe i luften ser man långt. Allt som står nära ravinen ritas, även det som ligger bakom.
   const uppe = dimlatt(u);
   lattare(scen, uppe);
-  if (uppe > 0) for (const q of vy.bitar) if (q.z > -445 && q.z - z < bakom(u) && z - q.z < 132) (q.g.visible = true), q.klipp?.(z + 46, z - 134, z - 64, z - 27, z + 46);
+  if (uppe > 0) for (const q of vy.bitar) if (q.z > SLUT - 8 && q.z - z < bakom(u) && z - q.z < 132) (q.g.visible = true), q.klipp?.(z + 46, z - 134, z - 64, z - 27, z + 46);
 }

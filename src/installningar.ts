@@ -115,6 +115,8 @@ export const INST = {
     mork: { radd: 0.28, darrar: 0.5, hem: 0.62, hamtas: 4, skall: { fart: 16, r: 9, kvar: 3.6 } },
     /** Den stora lyktan: hur långt den lyser när den bärs eller hänger och när den står på marken, hur stor del av farten den som bär har kvar, så nära tas den och hängs den på en krok, och var den hänger bakom hunden. */
     lykta: { bars: 5.6, star: 4.8, tungt: 0.66, tag: 2.2, krok: 2.3, bak: 1, svans: 0.68, hojd: 0.46 },
+    /** Labyrinten: s som en häck darrar innan den rör sig och tar på sig, farten den knuffar undan en hund med, s för en rotport att öppnas och stängas, så nära blomman måste skallet komma, s som den stora har på sig genom porten i sin gång och hur mycket längre efter två missar. Efter visar sekunder utan framsteg flyger eldflugorna före, och efter genvag öppnar sig en genväg. sjunker sekunder efter att trädet har vaknat är häckarna borta. */
+    labyrint: { sjunker: 1.5, darrar: 1, ror: 0.85, knuff: 3.2, port: 0.75, stanger: 0.7, hor: 3.4, oppen: 4.5, lugnare: 1.6, visar: 20, genvag: 40, skiva: { still: 0.4, darrar: 0.7, vrider: 2.1 } },
   },
   /** Kapitel 6, Norrskensfjället. */
   fjall: {

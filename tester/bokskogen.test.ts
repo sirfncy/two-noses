@@ -32,11 +32,12 @@ const kor = (v: Varld, sek: number, a: Partial<Styrning> | (() => Styrning), b: 
 const ramlaI = (v: Varld, i: 0 | 1, x: number, z: number) => { const q = (v as unknown as { inre: { trygg: number[] }[] }).inre[i], trygg = [...q.trygg]; stall(v, i, x, z, 0.5); q.trygg = trygg; };
 const skall = (v: Varld, i: 0 | 1 = LITEN) => { const s = [STILLA, STILLA]; s[i] = { ...STILLA, formaga: 1 }; v.steg([s[0], s[1]]); };
 
-test('100 godisar, 25 i varje scen, och alla går att nå', () => {
+test('85 små ben, lika många i varje scen, och alla går att nå', () => {
   const g = bokskogen.godis, b = bokskogen, { stigar, uggla, toner, boj, rot } = SKOGEN, gangar = [bojgang(boj), rot.gang, rot.stock].map((q) => new GangLage(q));
-  expect(g.length).toBe(100);
-  expect([0, 1, 2, 3].map((s) => g.filter((q) => q.scen === s).length)).toEqual([25, 25, 25, 25]);
-  expect(g.filter((q) => q.dold || q.under || q.jord).length).toBe(15);
+  // Med de tre stora, som är värda fem var, blir det precis hundra.
+  expect(g.length + b.ben.length * INST.guldben).toBe(100);
+  expect([0, 1, 2, 3].map((s) => g.filter((q) => q.scen === s).length)).toEqual([21, 21, 21, 22]);
+  expect(g.filter((q) => q.dold || q.under || q.jord).length).toBe(14);
   const fel: string[] = [];
   g.forEach((q, i) => {
     // I luften samlas det som ligger vid ugglans väg.

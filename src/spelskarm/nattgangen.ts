@@ -47,15 +47,15 @@ export function rotkrok(fran: P3, [x, y, z]: readonly [number, number, number], 
 
 const R = 26;
 /** En rotport: rötter från båda sidor som håller om varandra. När den vaknar rullar de ihop sig åt var sitt håll. */
-export function rotportar(vy: Varldsvy, alla: { x: number; z: number; b: number; /** Öppningen går längs x, eller längs z. */ langsZ?: boolean; oppen: () => number; darrar?: () => number }[]) {
-  const PER = 9, brun = ['#94a19f', '#7f8f92', '#a9b7b8'].map((f) => new THREE.Color(f)), mossig = new THREE.Color('#4f9c80'), rotter = new Strangar(vy, alla.length * PER, R, 7, (k, i, j) => ((i * 3 + j * 5 + k) % 11 < 3 && i < R * 0.7 ? mossig : brun[(k + (i >> 3)) % 3]), { kant: 0.035, material: rotljus, egna: { glod: (k) => (k % 3 === 1 ? 0.8 : 0.16) } });
+export function rotportar(vy: Varldsvy, alla: { x: number; z: number; b: number; /** Öppningen går längs x, eller längs z. */ langsZ?: boolean; oppen: () => number; darrar?: () => number; /** Hur långt den har sjunkit ner i jorden, från 0 till 1. */ sankt?: () => number }[], sidor = 7) {
+  const PER = 9, brun = ['#94a19f', '#7f8f92', '#a9b7b8'].map((f) => new THREE.Color(f)), mossig = new THREE.Color('#4f9c80'), rotter = new Strangar(vy, alla.length * PER, R, sidor, (k, i, j) => ((i * 3 + j * 5 + k) % 11 < 3 && i < R * 0.7 ? mossig : brun[(k + (i >> 3)) % 3]), { kant: 0.035, material: rotljus, egna: { glod: (k) => (k % 3 === 1 ? 0.8 : 0.16) } });
   const ritat = alla.map(() => -9);
   vy.uppdatera.push((t) => {
     const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2;
     let ny = false;
     alla.forEach((q, a) => {
       if (Math.abs(q.z - z) > 60) return;
-      const o = mjuk(q.oppen()), d = q.darrar?.() ?? 0, nu = o >= 1 ? 99 : o + (Math.sin(t * 1.1 + a) * 0.5 + 0.5) * 0.004 + d * Math.sin(t * 15) * 0.02;
+      const o = mjuk(q.oppen()), d = q.darrar?.() ?? 0, ner = q.sankt?.() ?? 0, nu = o >= 1 ? 99 + ner : o + (Math.sin(t * 1.1 + a) * 0.5 + 0.5) * 0.004 + d * Math.sin(t * 15) * 0.02;
       if (nu === ritat[a]) return;
       ritat[a] = nu;
       ny = true;
@@ -70,7 +70,8 @@ export function rotportar(vy: Varldsvy, alla: { x: number; z: number; b: number;
           u += Math.cos(vinkel) * s * inat * smal;
           y += Math.sin(vinkel) * inat * smal;
           const ww = w + Math.sin(v * 7 + k * 2) * 0.1 * (1 - f) + v * 0.16 * f;
-          p.push(q.langsZ ? [q.x + ww, Math.max(0.05, y), q.z + u] : [q.x + u, Math.max(0.05, y), q.z + ww]);
+          const yy = Math.max(0.05, y) - ner * 2.2;
+          p.push(q.langsZ ? [q.x + ww, yy, q.z + u] : [q.x + u, yy, q.z + ww]);
         }
         rotter.satt(a * PER + k, p, (i) => (0.15 - 0.095 * (i / R)) * (k % 3 === 1 ? 0.75 : 1.1));
       }
