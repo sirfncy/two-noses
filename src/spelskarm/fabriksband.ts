@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import type { Fabriken, ReglageLage } from '../regler/fabriken';
 import type { Band } from '../regler/banden';
-import { benform, boll, cyl, farga, glsl, hud, ihop, konturform, malat, malatMaterial, pa, ring, ror, sak, slump, svarv, utanSkugga } from './former';
+import { benform, boll, brada, cyl, farga, glsl, hud, ihop, konturform, lada, malat, malatMaterial, pa, ring, ror, sak, slump, svarv, utanSkugga } from './former';
 import { fonster, gele, geleform, grupp, karamell, klam, kragror, P, polkapinne, polkaror, Skara, synsVid, TON, virvel, type G, type P3 } from './fabriksform';
 import { tassmarke, VEMFARG } from './ringar';
 import type { Pensel, Varldsvy } from './varldsvy';
@@ -308,18 +308,24 @@ export function lopbandvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     ...[-1, 1].flatMap((s) => [ror([[x + s * (b / 2 + 0.02), 0.1, z + l / 2], [x + s * (b / 2 + 0.02), 0.1, fram]], 0.16, TON.rod, 2, 10), pa(boll(0.17, TON.rod, 10), x + s * (b / 2 + 0.02), 0.1, z + l / 2)]),
     polkaror([[x - b / 2 - 0.05, 0, fram - 0.1], [x - b / 2 - 0.05, 1.5, fram - 0.1], [x - b / 2 + 0.3, 2.35, fram - 0.1], [x, 2.62, fram - 0.1], [x + b / 2 - 0.3, 2.35, fram - 0.1], [x + b / 2 + 0.05, 1.5, fram - 0.1], [x + b / 2 + 0.05, 0, fram - 0.1]], 0.15, { sidor: 12 }),
     ...[0.62, 1.05].map((y) => pa(cyl(0.07, 0.07, b, TON.gradde, 8), x, y, fram - 0.1, [0, 0, P / 2])),
-    pa(cyl(0.2, 0.28, 0.9, TON.mint, 14), x + b / 2 + 0.5, 0.2, fram + 0.55),
+    // Stödet för repets hjul.
+    pa(svarv([[0, 0], [0.26, 0], [0.24, 0.1], [0.14, 0.24], [0.13, 0.74], [0, 0.78]], TON.mint, 16), x + b / 2 + 0.86, 0, fram + 0.55),
   );
-  // Repet går från hjulet, över två trissor längs väggen och ner till korgen.
-  const H = korg.topp + 3.2, vagg = f.data.skopor.z + 0.34, trissor: P3[] = [[x + b / 2 + 0.5, 4.5, vagg], [korg.x, H, korg.z]], rep = ror([[x + b / 2 + 0.5, 0.5, fram + 0.55], [x + b / 2 + 0.5, 4.5, vagg + 0.1]], 0.05, TON.lakrits, 2, 7);
-  pensel.stort(vagg, rep, ror([trissor[0], [(trissor[0][0] + korg.x) / 2, 4.9, vagg], [korg.x, H, korg.z]], 0.05, TON.lakrits, 14, 7),
-    polkaror([[trissor[0][0], 2.6, vagg - 0.5], [trissor[0][0], 4, vagg - 0.4], [trissor[0][0], 4.5, vagg - 0.1]], 0.13), pa(boll(0.3, TON.gradde, 14), trissor[0][0], 4.5, vagg),
+  // Bandets rulle drar runt ett hjul med en kedja. Hjulet lindar upp repet, som går över en trissa vid väggen och en ovanför korgen.
+  const H = korg.topp + 3.2, vagg = f.data.skopor.z + 0.34, RT = 0.36, bort: P3 = [0, 0.64, 0.77], nav: P3 = [x + b / 2 + 0.52, 0.62, fram + 0.55], hornet: P3 = [nav[0] + RT, 5.4, vagg + 0.2], over: P3 = [korg.x - RT, H, korg.z];
+  const runt = (v: number): P3 => { const [cx, cy, cz] = hornet; return [cx - Math.cos(v) * RT, cy + Math.sin(v) * RT * bort[2], cz - Math.sin(v) * RT * bort[1]]; };
+  const kedja = (n: number): P3 => { const a = (n / 16) * 2 * P + 0.77, bak = n >= 8, [r, y, z1] = bak ? [0.14, 0.14, fram + 0.06] : [0.17, nav[1], nav[2]]; return [x + b / 2 + 0.24, y + Math.sin(a + (bak ? -P / 16 : P / 16)) * r, z1 + Math.cos(a + (bak ? -P / 16 : P / 16)) * r]; };
+  pensel.stort(z, pa(cyl(0.06, 0.06, 0.8, TON.gradde, 8), x + b / 2 + 0.46, nav[1], nav[2], [0, 0, P / 2]), ror([...Array.from({ length: 16 }, (_, n) => kedja(n)), kedja(0)], 0.035, TON.lakrits, 48, 6));
+  pensel.stort(vagg, ror([[nav[0], nav[1] + 0.05, nav[2] - RT], runt(0)], 0.05, TON.lakrits, 2, 7), ror([0, 0.4, 0.8, 1.2, P / 2].map(runt), 0.05, TON.lakrits, 8, 7),
+    ror([runt(P / 2), [over[0], H + RT, korg.z]], 0.05, TON.lakrits, 2, 7), ror([0, 0.4, 0.8, 1.2, P / 2].map((v): P3 => [over[0] + Math.sin(v) * RT, H + Math.cos(v) * RT, korg.z]), 0.05, TON.lakrits, 8, 7),
+    polkaror([[hornet[0], 2.6, vagg - 0.5], [hornet[0], 4.7, vagg - 0.46], [hornet[0], hornet[1], hornet[2]]], 0.13),
     // Kranarmen som håller korgen är en böjd polkagris från våningen ovanför.
-    polkaror([[korg.x + 1.1, korg.topp - 0.4, korg.z - 2.4], [korg.x + 1.1, korg.topp + 1.9, korg.z - 2.4], [korg.x + 0.8, H - 0.15, korg.z - 1.6], [korg.x + 0.2, H + 0.16, korg.z - 0.5], [korg.x, H, korg.z]], 0.2, { sidor: 13 }), pa(virvel(0.36, 0.24), korg.x, H, korg.z, [0, P / 2, 0]));
+    polkaror([[korg.x + 1.1, korg.topp - 0.4, korg.z - 2.4], [korg.x + 1.1, korg.topp + 1.9, korg.z - 2.4], [korg.x + 0.8, H - 0.15, korg.z - 1.6], [korg.x, H + 0.12, korg.z - 0.6], over], 0.2, { sidor: 13 }));
   const rad = 0.98, form = konturform(ihop([
     // Korgen är en muffinsform med en kudde av skumgodis i botten.
     farga(hud([0, 1, 2, 3, 4].map((k): P3[] => { const N = 30, y = [0, 0.62, 0.68, 0.6, 0.1][k], ro = [0.62, 0.95, 0.93, 0.88, 0.6][k]; return Array.from({ length: N }, (_, i) => { const a = (i / N) * 2 * P, q = ro * (1 + (i % 2 ? 0.045 : -0.045)); return [Math.cos(a) * q * rad, y, Math.sin(a) * q * rad]; }); }), true, false), (_a, y) => (y > 0.55 ? '#fff3dc' : '#8fdcc0')),
-    pa(boll(0.66, '#ffd3dc', 16), 0, 0.12, 0, [0, 0, 0], [1, 0.42, 1]), ...[0, 1, 2].map((i) => { const a = i * 2.094 + 0.52; return ror([[Math.cos(a) * 0.86, 0.6, Math.sin(a) * 0.86], [Math.cos(a) * 0.4, 1.5, Math.sin(a) * 0.4], [0, 2.05, 0]], 0.035, TON.lakrits, 10, 6); }), pa(ring(0.12, 0.04, TON.gradde), 0, 2.12, 0),
+    pa(boll(0.66, '#ffd3dc', 16), 0, 0.12, 0, [0, 0, 0], [1, 0.42, 1]), // Handtaget går från sida till sida, så att det är fritt både där den lilla hoppar i och där den hoppar ur.
+    ror([[-0.88, 0.56, 0], [-0.8, 1.1, 0], [-0.44, 1.75, 0], [0, 2.02, 0], [0.44, 1.75, 0], [0.8, 1.1, 0], [0.88, 0.56, 0]], 0.045, TON.lakrits, 26, 7), pa(ring(0.12, 0.04, TON.gradde), 0, 2.12, 0),
   ])), g = grupp(vy, korg.x, 0, korg.z, 4), skal = sak(form, 0.035), linan = new THREE.Mesh(cyl(0.05, 0.05, 1, TON.lakrits, 7).translate(0, 0.5, 0), malat);
   g.add(skal, linan);
   // Ett hundkex hänger framför nosen på den som springer.
@@ -331,7 +337,13 @@ export function lopbandvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   const klibb = vy.v.med('klibb');
   hoppain(vy, 'skall', 0, korg.z, 'korgen', () => (!f.lopband.behovs || f.lopband.vem !== null || f.lopband.y > 0.5 || vy.v.hundar[vy.v.med('skall')].y > 1.5 ? null : [korg.x - 0.5, korg.z + 1.75]));
   let y = 0, fart = 0, sving = 0, svingfart = 0, syns = 0;
+  // Hjulen snurrar precis så långt som repet går.
+  const hjulen = new Skara(vy, virvel(RT - 0.02, 0.2, { rander: 3 }), 3, { kant: 0.035 }), M = new THREE.Matrix4(), Z = new THREE.Vector3(0, 0, 1), EN = new THREE.Vector3(1, 1, 1), snurr = new THREE.Quaternion();
+  const satta = [[nav, [1, 0, 0], -1], [hornet, bort, 1], [over, [0, 0, 1], 1]].map(([p, n, s]) => ({ p: new THREE.Vector3(...(p as P3)), q: new THREE.Quaternion().setFromUnitVectors(Z, new THREE.Vector3(...(n as P3)).normalize()), s: s as number }));
   vy.uppdatera.push((t, dt) => {
+    hjulen.borja();
+    if (synsVid(vy, vagg)) for (const { p, q, s } of satta) hjulen.matris(M.compose(p, snurr.setFromAxisAngle(Z, (s * f.lopband.y) / RT).premultiply(q), EN));
+    hjulen.klar();
     if (!g.visible && !tass.visible) return;
     const L = f.lopband, forr = y;
     y = L.y;
@@ -359,7 +371,7 @@ const mugg = () => ihop([
   pa(ring(0.24, 0.075, TON.rod, 2 * P, [8, 18]), 0.92, 0.36, 0, [0, 0, 0], [0.9, 1, 1]), pa(boll(0.5, '#ffd9e2', 14), 0, 0.12, 0, [0, 0, 0], [1.1, 0.35, 1.1]),
 ]);
 export function skopvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
-  const { skopor } = f, { x, z, topp, antal } = f.data.skopor, R = 0.684, FRAM = z + 0.98, MITT = FRAM - R, B = 1.28, NER = -0.5, UPP = 3.1, tak = UPP + R + 1.05;
+  const { skopor } = f, { x, z, topp, antal } = f.data.skopor, R = 0.684, FRAM = z + 0.98, MITT = FRAM - R, B = 1.28, NER = -0.5, UPP = 3.1, HOG = UPP + R + 0.7, BAK = MITT - R - 0.86;
   // Vägen runt: upp på framsidan, över hjulet, ner bakom väggen och runt igen.
   const RAK = UPP - NER, L = skopor.langd;
   const plats = (s: number): [y: number, z: number] => {
@@ -371,14 +383,14 @@ export function skopvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     const a = ((q - 2 * RAK - bage) / bage) * P;
     return [NER - Math.sin(a) * r, MITT - Math.cos(a) * r];
   };
-  // Tornet: två polkagrisstolpar, en vägg av kakel bakom och ett rundat tak som en brevlåda.
-  const takform = (r: number, br: number, f1: string): G => pa(farga(new THREE.CylinderGeometry(r, r, br, 26, 1, false, P / 2, P), f1), 0, 0, 0, [0, 0, P / 2]);
+  // Tornet: två polkagrisstolpar som bär hjulen. Upptill är det öppet, så att den som sitter i en mugg kan hoppa över hjulet. Bakom det går muggarna ner i ett schakt med en låg kant runt om.
+  const S = B + 0.16, kant = topp + 0.62, runtom: P3[] = [[x - S, kant, z - 0.12], [x - S, kant, BAK + 0.16], [x - S + 0.16, kant, BAK], [x + S - 0.16, kant, BAK], [x + S, kant, BAK + 0.16], [x + S, kant, z - 0.12]];
   pensel.stort(z,
-    ...[-1, 1].flatMap((s) => [polkapinne(tak + 0.5, 0.17, { sidor: 12 }).translate(x + s * B, -1, FRAM + 0.28), pa(boll(0.32, TON.gradde, 16), x + s * B, tak - 0.35, FRAM + 0.28), pa(cyl(0.62, 0.62, 0.12, TON.mint, 26), x + s * (B - 0.2), UPP, MITT, [0, 0, P / 2]), pa(cyl(0.62, 0.62, 0.12, TON.mint, 26), x + s * (B - 0.2), NER, MITT, [0, 0, P / 2])]),
-    pa(takform(R + 0.62, B * 2 + 0.5, TON.rod), x, UPP + 0.38, MITT - 0.3), pa(takform(R + 0.7, 0.24, TON.gradde), x - B - 0.18, UPP + 0.38, MITT - 0.3), pa(takform(R + 0.7, 0.24, TON.gradde), x + B + 0.18, UPP + 0.38, MITT - 0.3),
-    pa(virvel(0.42, 0.2), x, UPP + 0.38 + R + 0.66, MITT + 0.2, [-0.5, 0, 0]),
-    // Baksidan av taket, ner till golvet där uppe.
-    pa(cyl(1, 1, 1, TON.rod, 4).rotateY(P / 4), x, (topp + UPP + 0.4) / 2, MITT - R - 0.86, [0, 0, 0], [(B * 2 + 0.4) * 0.7071, UPP + 0.42 - topp, 0.12]),
+    ...[-1, 1].flatMap((s) => [
+      polkapinne(HOG + 1, 0.17, { sidor: 12 }).translate(x + s * B, -1, FRAM + 0.28), pa(boll(0.32, TON.gradde, 16), x + s * B, HOG, FRAM + 0.28), ...[UPP, NER].map((y) => pa(cyl(0.62, 0.62, 0.12, TON.mint, 26), x + s * (B - 0.2), y, MITT, [0, 0, P / 2])),
+      ror([[x + s * B, UPP, FRAM + 0.28], [x + s * B, UPP, MITT]], 0.09, TON.gradde, 2, 8), pa(lada(0.2, 0.7, z - 0.12 - BAK, TON.rosa, 0.05), x + s * S, topp + 0.27, (z - 0.12 + BAK) / 2), pa(boll(0.13, TON.rod, 10), x + s * S, kant, z - 0.12),
+    ]),
+    pa(lada(S * 2, 0.7, 0.2, TON.rosa, 0.05), x, topp + 0.27, BAK), ror(runtom, 0.13, TON.rod, 40, 10), pa(brada(S * 2 - 0.1, 0.03, z - BAK, '#3b2f42'), x, topp + 0.02, (z + BAK) / 2),
   );
   const muggar = new Skara(vy, mugg(), antal, { kant: 0.04 }), nav = new Skara(vy, virvel(0.4, 0.16, { rander: 3 }).rotateY(P / 2), 4, { kant: 0.03 });
   const klar = () => skopor.klar;

@@ -1,7 +1,7 @@
 import { INST } from '../installningar';
 import type { P3, Rum } from './fabriken';
 import type { Styrning } from './styrning';
-import type { Tillagg } from './tillagg';
+import type { Kroppen, Tillagg } from './tillagg';
 import type { HundLage } from './varld';
 
 /** Ett löpande band längs banan, från det som är närmast kameran till det som är längst bort. Det kan luta. */
@@ -110,7 +110,7 @@ export class Skopverk implements Tillagg {
     this.klar = rum.bygg.lost(d.id);
     if (this.klar) this.fart = F.skopor.upp;
     // Ingen går in under muggarna. De som ska upp hoppar i framifrån. Tornet sticker upp en bit in på våningen ovanför.
-    rum.bygg.block({ x: d.x, topp: d.topp + 2, z: d.z + 0.2, b: 2.8, h: d.topp + 4, d: 3.4, typ: 'mur' });
+    rum.bygg.block({ x: d.x, topp: d.topp + 2, z: d.z + 0.2, b: 3.1, h: d.topp + 4, d: 3.4, typ: 'mur' });
   }
   get langd() {
     return this.d.antal * F.skopor.avst;
@@ -183,7 +183,8 @@ export class Skopverk implements Tillagg {
     const sida = i ? 0.95 : -0.95;
     if (f >= 1 && y >= d.topp - 0.15) {
       this.rid[i] = null;
-      this.rum.kasta(i, [d.x + sida, d.topp, d.z - 2.6], { hojd: 0.9, tid: 0.5 });
+      // Högt över hjulet och schaktet, där muggarna går ner igen.
+      this.rum.kasta(i, [d.x + sida, d.topp, d.z - 2.6], { hojd: 1.75, tid: 0.62 });
       this.rum.bygg.hand('fabrik:avskopa', h.x, h.y, h.z, i);
     } else if (f >= 1 && this.fart < 0 && y < 0.35) {
       this.rid[i] = null;
@@ -204,10 +205,14 @@ export class Lopbandet implements Tillagg {
   /** Hur högt korgen hänger, och vem som sitter i den. */
   y = 0;
   vem: 0 | 1 | null = null;
+  private korgen: Kroppen;
   constructor(private rum: Rum, readonly d: Lopdata) {
     // En båge längst fram, så att ingen springer av bandet.
     rum.bygg.block({ x: d.x, topp: 5, z: d.z - d.l / 2 - 0.1, b: d.b + 0.4, h: 5, d: 0.3, typ: 'mur' });
     rum.bygg.block({ x: d.x, topp: 0.14, z: d.z, b: d.b, h: 0.14, d: d.l, typ: 'hylla' });
+    // Hjulet som lindar upp repet, och korgen när den står på golvet.
+    rum.bygg.rund(d.x + d.b / 2 + 0.6, 1.1, d.z - d.l / 2 + 0.55, 0.42, 1.1, true);
+    this.korgen = rum.bygg.rund(d.korg.x, 0.8, d.korg.z, 0.92, 0.8, true);
   }
   pa(h: { x: number; y: number; z: number }) {
     return Math.abs(h.x - this.d.x) < this.d.b / 2 + 0.1 && Math.abs(h.z - this.d.z) < this.d.l / 2 + 0.1 && h.y < 1.2;
@@ -221,6 +226,9 @@ export class Lopbandet implements Tillagg {
     if (forr < 1.5 && this.fart >= 1.5) bygg.hand('fabrik:lopband', d.x, 0.2, d.z, i, 1);
     this.y = Math.max(0, Math.min(d.korg.topp, y + (this.fart > 1 ? this.fart * F.lopband.upp : -F.lopband.ner) * DT));
     if (y > 0 && this.y === 0 && this.vem !== null) bygg.hand('fabrik:korgner', d.korg.x, 0.2, d.korg.z);
+    // Den kommer inte ner på någon som står under den.
+    if (this.y > 0.4) this.korgen.form.setEnabled(false);
+    else if (!v.hundar.some((q) => !q.ombord && q.y < 1.2 && Math.hypot(q.x - d.korg.x, q.z - d.korg.z) < 1.45)) this.korgen.form.setEnabled(true);
     if (this.vem === null || this.y < d.korg.topp) return;
     const n = this.vem;
     this.vem = null;
