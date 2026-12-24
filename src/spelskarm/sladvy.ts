@@ -229,8 +229,9 @@ export class Sladvy {
     this.g.updateMatrixWorld();
     const o = new THREE.Matrix4(), l = new V3(...SLADLYKTA).applyMatrix4(this.g.matrixWorld), stort = nara ? 3.2 + Math.sin(t * 9) * 0.1 : 1e-4;
     this.sken.setMatrixAt(0, o.makeScale(stort, stort, stort).setPosition(l));
-    // Ljuset faller på snön framför.
-    this.sken.setMatrixAt(1, o.makeScale(stort * 1.7, stort * 1.7, stort * 1.7).setPosition(l.x - Math.sin(this.g.rotation.y) * 1.4, y + 0.3, l.z - 1.2));
+    // Ljuset faller på snön framför. I det stora hoppet finns ingen snö att lysa på.
+    const snon = stort * 1.7 * (S.lage === 'hoppar' ? klam(1 - S.tid / 0.35, 1e-4) : S.lage === 'landar' ? klam(S.tid / 0.3, 1e-4) : 1);
+    this.sken.setMatrixAt(1, o.makeScale(snon, snon, snon).setPosition(l.x - Math.sin(this.g.rotation.y) * 1.4, y + 0.3, l.z - 1.2));
     this.sken.instanceMatrix.needsUpdate = true;
 
     // Tass och knapp där man ställer sig.

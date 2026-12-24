@@ -76,19 +76,25 @@ glod=vec3(.09,.11,.13);`, { huvud: 'varying vec3 vP_;', horn: ['varying vec3 vP_
 reporna.transparent = true;
 reporna.depthWrite = false;
 
+/** Vallens krona ligger så här långt från mitten. */
+const kronan = (d: Kulbana) => d.platt + K.vall * Math.sin(1.36);
+/** Så högt ligger snön i en vall, räknat från isen. `x` är avståndet från mitten, `w` hur långt från huvudets väg det är och `s` vilken sida. */
+function vallsno(d: Kulbana, s: number, x: number, w: number) {
+  const krona = kronan(d), inne = vallhojd(d, x, d.z + w), ute = klam((x - krona) / 3.4), falloff = 1 - mjukt((Math.abs(w) - 3.6) / 2.6), oj = (brus(x * 0.5 + 7, 2, w * 0.45 + s * 3) - 0.5) * 0.9 + (brus(x * 1.4, 6, w * 1.2) - 0.5) * 0.24;
+  // Där huvudet rullar är det slätt. Runt om är kronan ojämn.
+  const lugn = klam((Math.abs(w) - 1.7) / 1.6) * klam((x - d.platt) / 2.4);
+  const topp = x > krona ? mot(vallhojd(d, krona, d.z + w), 1.5 * falloff, mjukt(ute)) + 0.34 * Math.sin(Math.min(1, ute * 3) * P) * falloff : inne;
+  return topp + oj * falloff * Math.max(lugn, klam(ute * 3));
+}
+/** Snön som renarna springer på när de tar vägen över en vall. Utanför vallarna är svaret långt under marken. */
+export const vallyta = (d: Kulbana, x: number, z: number) => (Math.abs(x) < d.platt + 0.4 || Math.abs(x) > 14.5 || Math.abs(z - d.z) > 6.4 ? -99 : d.y + vallsno(d, Math.sign(x), Math.abs(x), z - d.z));
+
 /** En snövall: rullad som insidan av ett rör, med en mjuk krona och en lång sluttning ut mot fjällväggen. */
 function vall(d: Kulbana, s: number): G {
-  const NX = 40, NZ = 34, x0 = d.platt + 0.2, x1 = 14.6, halv = 6.6, T: number[] = [], I: number[] = [], C: number[] = [], krona = d.platt + K.vall * Math.sin(1.36);
-  const hojd = (x: number, w: number) => {
-    const inne = vallhojd(d, x, d.z + w), ute = klam((x - krona) / 3.4), falloff = 1 - mjukt((Math.abs(w) - 3.6) / 2.6), oj = (brus(x * 0.5 + 7, 2, w * 0.45 + s * 3) - 0.5) * 0.9 + (brus(x * 1.4, 6, w * 1.2) - 0.5) * 0.24;
-    // Där huvudet rullar är det slätt. Runt om är kronan ojämn.
-    const lugn = klam((Math.abs(w) - 1.7) / 1.6) * klam((x - d.platt) / 2.4);
-    const topp = x > krona ? mot(vallhojd(d, krona, d.z + w), 1.5 * falloff, mjukt(ute)) + 0.34 * Math.sin(Math.min(1, ute * 3) * P) * falloff : inne;
-    return topp + oj * falloff * Math.max(lugn, klam(ute * 3));
-  };
+  const NX = 40, NZ = 34, x0 = d.platt + 0.2, x1 = 14.6, halv = 6.6, T: number[] = [], I: number[] = [], C: number[] = [], krona = kronan(d);
   for (let i = 0; i <= NX; i++) for (let k = 0; k <= NZ; k++) {
     // Tätare där det svänger som mest.
-    const f = i / NX, x = x0 + (x1 - x0) * (f < 0.62 ? (f / 0.62) * 0.46 : 0.46 + ((f - 0.62) / 0.38) * 0.54), w = -halv + (2 * halv * k) / NZ, h = hojd(x, w), kant = Math.min(1, (halv - Math.abs(w)) / 0.7, (x - x0) / 0.35);
+    const f = i / NX, x = x0 + (x1 - x0) * (f < 0.62 ? (f / 0.62) * 0.46 : 0.46 + ((f - 0.62) / 0.38) * 0.54), w = -halv + (2 * halv * k) / NZ, h = vallsno(d, s, x, w), kant = Math.min(1, (halv - Math.abs(w)) / 0.7, (x - x0) / 0.35);
     // Kanten ner mot isen buktar, så att den inte blir ett streck.
     const bukt = (0.04 + 0.2 * brus(2.5, 4 + s, w * 0.75)) * (1 - klam((x - d.platt - 0.3) / 1.9));
     T.push(s * x, d.y + h - bukt - 0.12 * (1 - mjukt(kant)) - (h < 0.03 ? 0.05 : 0), d.z + w);

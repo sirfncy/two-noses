@@ -76,13 +76,16 @@ const SLADEN: Sladbana = {
   ranna: [-343, -371], ridan: -347.5,
   sjo: [-423, -452],
   gubbar: [[1.6, -314], [-2.6, -368], [2.4, -396.5], [-1.8, -475]],
-  hopp: { fran: [0, 8.2, -508], hogst: [0, 33.5, -536], till: [0, TOPP + 0.1, -557.4], tid: 4.6, alle: [[-7.4, -484], [7.4, -487], [-7, -490.5], [7, -494], [-6.6, -497.5], [6.6, -501]] },
+  hopp: { fran: [0, 8.2, -508], hogst: [0, 33.5, -536], till: [0, TOPP + 0.1, -557.4], tid: 5.2, alle: [[-7.4, -484], [7.4, -487], [-7, -490.5], [7, -494], [-6.6, -497.5], [6.6, -501]] },
   slut: [6.9, TOPP, -563.6], av: [[-1.5, TOPP, -560], [1.5, TOPP, -560.6]],
 };
 /** Lyktor med varmt ljus, granar och stenar som står där man kan gå: x, höjden på marken, z och för granarna hur höga de är. Allt har en kropp. */
 export const LYKTOR: P3[] = [[5.6, A, 1.4], [-7.4, A, -21.9], [-9.2, A, -66.4], [5.6, T, -84.6], [-6.4, T, -91.2], [-5.4, R3, -155.4], [5.2, S, -254.6]];
 export const GRANAR: [...P3, number][] = [[-12, A, -0.4, 4.4], [12.4, A, -0.8, 3.6], [-12.9, A, -23, 5], [12.4, A, -49.4, 4.2], [-12.4, A, -47.6, 5.2], [-12.6, A, -68.6, 4.6], [11.8, T, -80.6, 4.4], [-12.4, T, -82.6, 5], [12.3, R3, -152.4, 3.8], [-12.2, R3, -160.6, 4.4], [-11.8, S, -259.6, 4.2], [11.9, S, -255.4, 3.6]];
 export const STENAR: [...P3, number][] = [[10.2, A, 1.2, 0.9], [-12.7, A, -15.2, 0.7], [-10.4, A, -39.4, 0.9], [11.6, A, -56.2 + 4, 0.8], [9.8, 0, -66.4, 0.9], [9.4, T, -89, 0.8], [-10.6, R3, -152, 0.9], [9.8, R3, -161.6, 0.8], [8.8, S, -260.4, 0.7]];
+/** Älgen som står mellan granarna uppe på väggen och tuggar. Den står på samma ställe hela tiden, så den har en kropp: bakdelen och bogen. */
+export const ALGEN = { x: 11.7, y: T, z: -84.1, vinkel: -1.22 };
+const algkropp = [-0.62, 0.56].map((fram) => ({ x: ALGEN.x + Math.sin(ALGEN.vinkel) * fram, y: ALGEN.y, z: ALGEN.z + Math.cos(ALGEN.vinkel) * fram, r: 0.6, h: 1.15 }));
 /** Där iskroken och den lutande granen har sina rötter. De bär trissorna på väggen. */
 /** Kluvna pinnar i snön, där repets ögla hänger och väntar på den lilla: vid vilken stolpe och var. */
 export const KLYKOR: Partial<Record<string, P3>> = { rep1: [-3.2, A, -25.85], rep2: [-3.75, A, -70.65] };
@@ -176,7 +179,7 @@ export const FJALL: Fjallplan = {
   // Isbågens två ben, iskroken, stammen som lutar ut över kanten och linbanans två stolpar med sina stag.
   hinder: [TOPPDRIVAN, { x: -0.65, y: I2, z: -231.9, r: 0.2, h: 3 }, { x: 3.9, y: S, z: -250, r: 0.24, h: 5 }, { x: 5.9, y: S, z: -252.2, r: 0.14, h: 1.6 }, { x: 0, y: A, z: -44.2, r: 0.35, h: 1.6 }, { x: -3.3, y: A, z: -27, r: 0.55, h: 3 }, { x: 6.7, y: A, z: -27.6, r: 0.55, h: 3 },
     { x: KROKAR.rep2[0], y: T, z: KROKAR.rep2[1], r: 0.6, h: 3 }, { x: KROKAR.rep3[0], y: T, z: KROKAR.rep3[1], r: 0.35, h: 3 }, { x: -6.2, y: A, z: -24.6, r: 0.16, h: 1 }, { x: -6.4, y: A, z: -70.4, r: 0.16, h: 1 }, { x: 2.6, y: T, z: -75.4, r: 0.16, h: 1 }, { x: ELDEN[0], y: ELDEN[1], z: ELDEN[2], r: 0.55, h: 0.9 },
-    ...LYKTOR.map(([x, y, z]) => ({ x, y, z, r: 0.16, h: 2.2 })), ...GRANAR.map(([x, y, z]) => ({ x, y, z, r: 0.45, h: 3 })), ...STENAR.map(([x, y, z, r]) => ({ x, y, z, r: r * 0.85, h: r * 1.1 }))],
+    ...algkropp, ...LYKTOR.map(([x, y, z]) => ({ x, y, z, r: 0.16, h: 2.2 })), ...GRANAR.map(([x, y, z]) => ({ x, y, z, r: 0.45, h: 3 })), ...STENAR.map(([x, y, z, r]) => ({ x, y, z, r: r * 0.85, h: r * 1.1 }))],
   // Bakom den höga drivan på toppen.
   stup: [[5.4, -579.8, 0.6]],
   // Skaret mellan tunnlarna och norrskenet, där det blåser rakt emot.
@@ -445,7 +448,7 @@ const paBanan = (x: number, z: number): Godis => vid(3, x, banhojd(SLADEN, z) + 
 /** På en båge av norrsken. */
 const paBagen = (nr: number, vag: number, ...f: number[]): Godis[] => f.map((q) => { const [x, y, z] = kurva(FJALL.bagar[nr].vagar[vag], q); return vid(2, x, y + 0.8, z); });
 const paKanan = (...f: number[]): Godis[] => f.map((q) => { const [x, y, z] = kurva(FJALL.kanor[0].vag, q); return vid(0, x, y + 0.7, z); });
-/** I det stora hoppet, förbi månen. */
+/** I det stora hoppet, högt över molnen. */
 const iHoppet = (...t: number[]): Godis[] => t.map((q) => { const [x, y, z] = flygvag(SLADEN.hopp, SLADEN.hopp.fran, q); return vid(3, x, y + 1.2, z); });
 /** Där den lilla svingar förbi, räknat från krokens vinkel. */
 const iSvingen = (nr: number, ...vinklar: number[]): Godis[] => vinklar.map((v) => { const { krok: [x, y], sving } = FJALL.repplatser[nr], l = Math.hypot(sving!.fran[0] - x, sving!.fran[1] - y); return vid(0, x + Math.sin(v) * l, y - Math.cos(v) * l + 0.6, sving!.ut[2]); });

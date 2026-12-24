@@ -127,11 +127,13 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, lit
   sjon: () => ({ in: [['is-knak', 0.26, 0.1, { fart: 0.75 }]], annars: () => brus(0.05, 3000, 0.2, 0.1), ton: () => [0, 1, 2, 3].forEach((k) => isklang(k - 2, 0.045, k * 0.11, 1.2)) }),
   poff: () => ({ in: [['snoras', 0.62, 0, { fart: 1.2 }], ['plopp', 0.5, 0, { fart: 0.7 }]], annars: () => brus(0.3, 900, 0.6), ton: () => (pomf(1.3), sinus(480, 980, 0.12, 0.16, 0.08), sinus(980, 620, 0.14, 0.12, 0.2)) }),
   lavin: () => ({ in: [['snoras', 0.7, 0, { fart: 0.6 }], ['snoras', 0.6, 0.5, { fart: 0.7 }]], annars: () => brus(1.2, 420, 0.6), ton: () => ljud.mullra(2.2, 0.8) }),
-  // Hoppet: ett enda långt sus uppåt, och sedan blir allt tyst och vackert.
-  hoppet: () => ({ in: [['svep', 0.85, 0, { fart: 0.5 }], ['bjallror', 0.3, 0.1]], annars: () => brus(0.8, 1400, 0.5), ton: () => {
-    sinus(196, 1047, 1, 0.24);
-    [-5, -2, 0, 2, 4].forEach((k, i) => skenklang(k, 0.06, 0.7 + i * 0.22, 3, 0.8));
-    [5, 7, 6, 8, 9, 7, 10].forEach((k, i) => isklang(k - 5, 0.035, 1.5 + i * 0.32, 1.4));
+  // Hoppet: ett enda långt sus uppåt, och sedan blir allt tyst.
+  hoppet: () => ({ in: [['svep', 0.85, 0, { fart: 0.5 }], ['bjallror', 0.3, 0.1]], annars: () => brus(0.8, 1400, 0.5), ton: () => sinus(196, 1047, 1, 0.24) }),
+  // Högst upp flammar norrskenet upp: himlen drar efter andan, och så slår ett ackord ut nerifrån och upp, med gnistor av is efter sig.
+  flammar: () => ({ in: [['svep', 0.55, 0, { fart: 0.4 }], ['is-klirr', 0.14, 0.12, { fart: 0.8 }]], annars: () => brus(0.9, 900, 0.3), ton: () => {
+    sinus(87, 175, 1.2, 0.2);
+    [-10, -7, -5, -2, 0, 2, 4].forEach((k, i) => skenklang(k, 0.07 - i * 0.004, i * 0.08, 3.4, 0.3));
+    [5, 7, 6, 8, 9, 7, 10].forEach((k, i) => isklang(k - 5, 0.04, 0.5 + i * 0.27, 1.4));
   } }),
   toppen: () => ({ in: [['snoras', 0.95, 0, { fart: 0.75 }], ['snoras', 0.5, 0.35], ['bjallror', 0.3, 0.05], ['tass-sno', 0.8, 0, { fart: 0.6 }]], annars: () => brus(0.9, 520, 0.8), ton: () => (pomf(2), klart(1.1, -1, 0.08)) }),
   // Halsduken.

@@ -22,9 +22,9 @@ const klam = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mjukt = (
 /** Så många rader längs ett band och punkter tvärs över. De första raderna går från knuten till kanten. */
 const RADER = 84, TVARS = 9, FORE = 8;
 const SVEP = 'uniform vec3 df,f1,f2;uniform float tid,dn,dl,syns,lang;varying vec2 vB;varying vec2 vL;varying float vZ;\n';
-export const HORN = 'attribute vec2 band,ljus;varying vec2 vB,vL;varying float vZ;void main(){vB=band;vL=ljus;vec4 m=modelViewMatrix*vec4(position,1.);vZ=-m.z;gl_Position=projectionMatrix*m;}';
+const HORN = 'attribute vec2 band,ljus;varying vec2 vB,vL;varying float vZ;void main(){vB=band;vL=ljus;vec4 m=modelViewMatrix*vec4(position,1.);vZ=-m.z;gl_Position=projectionMatrix*m;}';
 /** Bandet: genomskinligt och böljande tills det lyser fast, och då en väg av ljus med vita kanter. */
-export const VAGEN = `${BRUS}${SVEP}
+const VAGEN = `${BRUS}${SVEP}
 void main(){
   // Längst bort är vägen rund.
   float e_=clamp((lang-vB.x)/1.2,0.,1.),v=abs(vB.y)/max(.02,sqrt(1.-(1.-e_)*(1.-e_))),stral=n3(vec3(vB.x*1.7,vB.y*1.2,tid*.32)),flod=n3(vec3(vB.x*.75-tid*.9,vB.y*2.2,3.));
@@ -251,6 +251,7 @@ export class Norrskensvy {
       vy.puff(h.x, h.y + 0.12, h.z, NORR[n % NORR.length][(h.nr ?? 0) % 2], 3, 1.7);
     }
     if (h.typ === 'fjall:ljus') for (const [n, f] of ['#8dffcf', '#ffffff', '#9fe0ff'].entries()) vy.puff(h.x, h.y + 0.3, h.z - 1 - n, f, 8, 4);
+    if (h.typ === 'fjall:flammar' || h.typ === 'yl') this.flamma = 1;
     if (h.typ === 'fjall:band') this.flamma = Math.max(this.flamma, 0.35);
     if (h.typ === 'fjall:stjarna') {
       this.flamma = 1;
@@ -261,8 +262,9 @@ export class Norrskensvy {
   rita(t: number, dt: number) {
     const { vy, f } = this, { v, film } = vy, { bagar } = f.sken, i = v.med('skall'), j = v.med('klibb'), liten = v.hundar[i], stor = v.hundar[j], nasta = bagar.findIndex((q) => !q.klar);
     this.flamma = Math.max(0, this.flamma - dt / 3.4);
-    // Himlen flammar till när en båge sitter.
-    styrka.value += (skenet * (1 + mjukt(this.flamma) * 0.9) - styrka.value) * Math.min(1, dt * 1.4);
+    // Himlen flammar till när en båge sitter, i hoppet och när de ylar: fort upp och långsamt ner.
+    const vill = skenet * (1 + mjukt(this.flamma) * 0.9);
+    styrka.value += (vill - styrka.value) * Math.min(1, dt * (vill > styrka.value + 0.3 ? 4 : 1.4));
 
     bagar.forEach((q, n) => {
       const b = this.band[n], { g, hall, pil } = this.knutar[n], [kx, ky, kz] = q.d.knut, syns = kz < Narflock.fram + 4 && kz > Narflock.bak;

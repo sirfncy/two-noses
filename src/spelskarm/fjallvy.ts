@@ -9,10 +9,12 @@ import { Klumpar, Narflock } from './fjallflock';
 import { Fjallhundar } from './fjallhund';
 import { Isflackvy } from './isflackvy';
 import { Isvy } from './isvy';
-import { Kulvy } from './kulvy';
+import { Kulvy, vallyta } from './kulvy';
+import { Fjalldjur } from './fjalldjur';
 import { Fjallkamera } from './fjallkamera';
 import { Barmoln } from './fjallmoln';
 import { ljuset } from './fjalljus';
+import { Kronan } from './kronan';
 import { fjallljud, Fjallslingor } from './fjallljud';
 import { malat } from './former';
 import type { Kapitelvy } from './kapitelvy';
@@ -31,17 +33,17 @@ import type { Varldsvy } from './varldsvy';
 /** Norrskensfjället i bild. */
 export const reglerna = (vy: Varldsvy) => vy.v.egna as Fjallet;
 export let marken: Marken;
-let rep: Repvy, hundarna: Fjallhundar, klumpar: Klumpar, sno: Snovy, isar: Isvy, skenet: Norrskensvy, kameran: Fjallkamera, molnen: Barmoln, slade: Sladvy, molnhavet: Mesh, toppen: Toppvy, snofall: Snofall, slingor: Fjallslingor, drivan: Toppdriva, bjornen: Bjornvy, gondolen: Gondolvy, snodrivan: Snodrivvy, blasten: Blastvy, flackarna: Isflackvy, vinschen: Vinschvy, kulan: Kulvy, doljMarken: (kamera: number) => void;
+let rep: Repvy, hundarna: Fjallhundar, klumpar: Klumpar, sno: Snovy, isar: Isvy, skenet: Norrskensvy, kameran: Fjallkamera, kronan: Kronan, molnen: Barmoln, slade: Sladvy, molnhavet: Mesh, toppen: Toppvy, snofall: Snofall, slingor: Fjallslingor, drivan: Toppdriva, bjornen: Bjornvy, djuren: Fjalldjur, gondolen: Gondolvy, snodrivan: Snodrivvy, blasten: Blastvy, flackarna: Isflackvy, vinschen: Vinschvy, kulan: Kulvy, doljMarken: (kamera: number) => void;
 /** Första bilden i ett nytt bygge. */
 let forsta = true;
-/** Guldbenen lyser lite av sig själva. Annars blir de bruna i månskenet, som kommer bakifrån. */
+/** Guldbenen lyser lite av sig själva. Annars blir de bruna på natten, när ljuset kommer bakifrån. */
 const guldfarg = kallt('fjallguld', 'diffuseColor.rgb*=vec3(1.,.86,.45);glod=vec3(.6,.36,.03);');
 /** Hunden får snö över sig, även i scenen dit. */
 export const snoa = (i: number) => hundarna?.snoa(i);
 export const fjallvy: Kapitelvy = {
   egenLuft: true,
   bygg(vy, b) {
-    const { m, kall, toppmoln, dolj } = bygg(vy, b);
+    const { m, kall, toppmoln, dolj, stammar } = bygg(vy, b);
     molnhavet = toppmoln;
     doljMarken = dolj;
     marken = m;
@@ -58,11 +60,13 @@ export const fjallvy: Kapitelvy = {
     bjornen = new Bjornvy(vy, kall, klumpar, hundarna);
     gondolen = new Gondolvy(vy, kall, klumpar, hundarna);
     kameran = new Fjallkamera();
+    kronan = new Kronan();
     molnen = new Barmoln(vy);
     slade = new Sladvy(vy, (x, z) => m.yta(x, z), klumpar, hundarna);
     toppen = new Toppvy(vy, klumpar, hundarna);
     drivan = new Toppdriva(vy, (x, z) => m.yta(x, z), klumpar, hundarna);
     blasten = new Blastvy(vy, (x, z) => m.yta(x, z), klumpar, hundarna);
+    djuren = new Fjalldjur(vy, (x, z) => Math.max(m.yta(x, z), vallyta(reglerna(vy).kulan.d, x, z)), stammar, klumpar, hundarna);
     snofall = new Snofall(vy);
     slingor = new Fjallslingor();
     kall.klar(vy);
@@ -73,7 +77,8 @@ export const fjallvy: Kapitelvy = {
     if (h.typ === 'fjall:snohund' && h.hund !== undefined) hundarna.snoa(h.hund);
     if (h.typ === 'fjall:mjukt' && h.hund !== undefined) hundarna.mjukt(h.hund);
     if (vy.varld) fjallljud(vy.varld, h);
-    if (vy.varld) for (const q of [kulan, vinschen, snodrivan, sno, isar, flackarna, skenet, bjornen, gondolen, slade, toppen, drivan, blasten]) q.handelse(h);
+    if (vy.varld) for (const q of [kulan, vinschen, snodrivan, sno, isar, flackarna, skenet, bjornen, gondolen, slade, toppen, drivan, blasten, djuren]) q.handelse(h);
+    if (h.typ === 'fjall:flammar' || h.typ === 'yl') kameran.sla(kronan, h.typ === 'yl');
     if (h.typ === 'fjall:propp') vy.stot(1.5);
     if (h.typ === 'fjall:traff') vy.stot(0.6);
     if (h.typ === 'fjall:kulvander') vy.stot(0.12);
@@ -100,7 +105,8 @@ export const fjallvy: Kapitelvy = {
   rita(vy, bild, t, dt) {
     const { kam, hundar } = bild, [a, o] = vy.v.hundar;
     ljuset(bild, (a.z + o.z) / 2, dt);
-    kameran.rita(vy, kam, slade.plats, dt);
+    kronan.rita(dt);
+    kameran.rita(vy, kam, slade.plats, kronan, dt);
     kameran.ljuset(bild.sol, bild.luft, bild.scen);
     doljMarken(kam.position.z);
     // Nerifrån dalen syns bara molnväggen, inte havets kant.
@@ -122,6 +128,7 @@ export const fjallvy: Kapitelvy = {
     skenet.rita(t, dt);
     bjornen.rita(t, dt);
     gondolen.rita(t, dt);
+    djuren.rita(t, dt);
     molnen.rita(hundar, t, dt);
     slade.rita(t, dt);
     toppen.rita(hundar, t, dt);
