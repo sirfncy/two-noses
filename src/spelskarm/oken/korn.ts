@@ -58,7 +58,8 @@ export class Stralar {
   readonly g: THREE.Mesh;
   private a: THREE.InstancedBufferAttribute;
   private b: THREE.InstancedBufferAttribute;
-  constructor(antal: number) {
+  /** `ton` gör sanden mörkare där det är mörkt runt om. */
+  constructor(antal: number, ton = 1) {
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)).setIndex([0, 1, 2, 0, 2, 3]);
     this.a = new THREE.InstancedBufferAttribute(new Float32Array(antal * 4), 4).setUsage(THREE.DynamicDrawUsage);
@@ -71,7 +72,7 @@ export class Stralar {
       fragmentShader: `${BRUS}uniform float tid;varying vec3 vU;varying vec3 vB;void main(){if(vB.x<.01)discard;float n=n3(vec3(vU.x*3.2,vU.y*1.1+tid*8.,vU.z))*.6+n3(vec3(vU.x*8.,vU.y*2.6+tid*13.,vU.z+4.))*.4,k=1.-abs(vU.x),a=smoothstep(.0,.34,k+(n-.5)*.42);
 // Ett draperi är glesare och löses upp i båda ändar.
 a*=mix(1.,smoothstep(.36,.62,n3(vec3(vU.x*2.4+vU.z,vU.y*.55+tid*4.4,vU.z))+.28*k)*smoothstep(1.,.72,vB.z)*smoothstep(0.,.12,vB.z),vB.y);
-vec3 c=mix(vec3(.9,.55,.18),vec3(1.,.83,.45),n);c=mix(c,vec3(1.,.95,.72),smoothstep(.62,.8,n)*.7);gl_FragColor=vec4(c,a*min(1.,vB.x)*.94);
+vec3 c=mix(vec3(.9,.55,.18),vec3(1.,.83,.45),n);c=mix(c,vec3(1.,.95,.72),smoothstep(.62,.8,n)*.7);gl_FragColor=vec4(c*${ton.toFixed(2)},a*min(1.,vB.x)*.94);
 #include <colorspace_fragment>
 }`,
     }));

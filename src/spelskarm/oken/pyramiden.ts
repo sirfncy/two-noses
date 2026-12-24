@@ -22,6 +22,9 @@ export const fasad = tempelvagg(true), dorrvagg = tempelvagg(), bildvagg = tempe
 /** Gnistorna: platsen, och hur starkt de lyser. Andra delar kan låna dem. */
 export const gnistor = [0, 1].map(() => ({ p: new THREE.Vector3(0, -50, 0), ljus: 0, hem: null as THREE.Vector3 | null }));
 
+/** Det runda hålet i kammarens bakvägg. */
+export const HAL = { y: 12.63, r: 3.2 };
+
 /** Porten sedd utifrån: mörker med en strimma guld i. */
 const MORKPORT = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, uniforms: { tid: tiden, syns: { value: 1 } }, vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -82,8 +85,11 @@ export function pyramiden({ vy, o, fast }: Scen): Del {
     for (const s of [-1, 1]) inne.lagg(kantad(block(0.6, 14, l), 0), s * (VAGGX + 0.3), G0, m);
   }
   for (const [i, z] of [-336.6, -344.5, -352.4, -360.3, -368.2, -376.6, -384.4, -394, -407, -415, -423].entries()) for (const s of [-1, 1]) fast.sten.lagg(tempelpelare(11.6, 0.95, [[F.lapis, F.turkos, F.korall], [F.turkos, F.lapis, F.guldmork]][i % 2] as [string, string, string]), s * (VAGGX + 0.85), G0, z);
-  // Bakväggen i mattans kammare.
-  const slutvagg: G[] = [pa(block(VAGGX * 2, 14, 1.2), 0, G0, PYRAMID.kammare)];
+  // Bakväggen i mattans kammare, med det runda hålet som mattan flyger ut genom.
+  const sida = new THREE.Shape().moveTo(-VAGGX, 0).lineTo(VAGGX, 0).lineTo(VAGGX, 14).lineTo(-VAGGX, 14).lineTo(-VAGGX, 0);
+  sida.holes.push(new THREE.Path().absarc(0, HAL.y - G0, HAL.r, 0, P * 2, true));
+  const slutvagg: G[] = [pa(farga(new THREE.ExtrudeGeometry(sida, { depth: 1.2, bevelEnabled: false, curveSegments: 28 }).translate(0, 0, -0.6), '#ffffff'), 0, G0, PYRAMID.kammare)];
+  fast.guld.lagg(kantad(ring(HAL.r + 0.06, 0.17, F.guld, P * 2, [8, 60])), 0, HAL.y, PYRAMID.kammare + 0.62).lagg(kantad(ring(HAL.r + 0.5, 0.07, F.guldmork, P * 2, [6, 60]), 0.7), 0, HAL.y, PYRAMID.kammare + 0.62);
   skarm(vy, PYRAMID.kammare, 3, slutvagg, 0.05, tempelvagg(), false);
   ute.bygg(vy);
   inne.bygg(vy);

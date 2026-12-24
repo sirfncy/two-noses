@@ -47,14 +47,14 @@ tf=mix(tf,mix(${glsl(ute ? '#efb67d' : '#c98f5c')},${glsl(ute ? '#fbd59a' : '#e8
 }
 diffuseColor.rgb*=tf;`;
 /** Ljuset från solbollen och gnistorna. På det blanka golvet syns det också som en spegling. */
-const LJUS = (W: string) => `
+export const LJUS = (W: string) => `
 {vec3 lj=vec3(0.);for(int i=0;i<5;i++){vec3 d=sken[i].xyz-${W};float r=dot(d,d);lj+=vec3(1.,.76,.36)*sken[i].w*(1./(1.+r*.09))*(.35+.65*max(0.,dot(normalize(d+vec3(0.,.001,0.)),Nn)));
 vec3 s=reflect(normalize(${W}-cameraPosition),Nn);lj+=vec3(1.,.86,.5)*blank*sken[i].w*pow(max(0.,dot(s,normalize(d))),38.)*.9;}
 outgoingLight+=lj*(diffuseColor.rgb*.8+.1);}`;
-const HUVUD = 'uniform vec4 sken[5];';
+export const LJUSHUVUD = 'uniform vec4 sken[5];';
 
 /** Golv och sidoväggar, som aldrig skymmer någon. */
-export const tempelfarg = varmt('okentempel', sten(false, 'vQ'), { huvud: HUVUD, uniformer: { sken: sken.ljus } }, LJUS('vQ'));
+export const tempelfarg = varmt('okentempel', sten(false, 'vQ'), { huvud: LJUSHUVUD, uniformer: { sken: sken.ljus } }, LJUS('vQ'));
 /** Samma sten ute i solen. */
 export const terrassfarg = varmt('okenterrass', sten(true, 'vQ'));
 /** En vägg med titthål. `ute` är den ljusa stenen i solen. */
@@ -63,7 +63,7 @@ export function tempelvagg(ute = false): Snitt {
   m.onBeforeCompile = (s, r) => {
     fore.call(m, s, r);
     s.uniforms.sken = sken.ljus;
-    s.fragmentShader = s.fragmentShader.replace('void main() {', `${HUVUD}\nvoid main() {`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=glod;').replace('#include <opaque_fragment>', `${ute ? '' : LJUS('vV')}\n#include <opaque_fragment>`);
+    s.fragmentShader = s.fragmentShader.replace('void main() {', `${LJUSHUVUD}\nvoid main() {`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=glod;').replace('#include <opaque_fragment>', `${ute ? '' : LJUS('vV')}\n#include <opaque_fragment>`);
   };
   return q;
 }

@@ -337,8 +337,10 @@ export const INST = {
     mumie: { fart: 1.5, tittar: 2.4 },
     /** Timglaset: hur fort sanden stiger och läcker, sekunder som gonggongen håller luckan öppen, hur länge man kan stå still utan att begravas, hur nära repet den stora måste stå och hur fort glaset snurrar. */
     glas: { fyller: 1.4, lacker: 0.45, gong: 2.2, begravs: 1.3, rep: 2.4, snurr: 1.75 },
-    /** Mattan: hur många gånger de drar innan den vaknar, och hur länge den skakar av sig dammet. Farten, farten upp genom toppen, extra fart efter en krok, sidledes fart, hur mycket den som lutar ensam räcker, hur långt ut från mitten den kan komma och hur brett den tar i. Så långt fram når skallet, och så långt före ett hörn går kroken att nå. */
-    matta: { drag: 4, skakar: 1.5, fart: 9.2, uppat: 13, slung: 3, sidled: 5.2, ensam: 0.35, halv: 2.4, traff: 1.35, skall: 15, krok: 6.5 },
+    /** Mattan: hur många gånger de drar innan den vaknar, och hur länge den skakar av sig dammet. Farten, farten upp genom toppen, extra fart efter en krok, sidledes fart, hur mycket den som lutar ensam räcker, hur långt ut från mitten den kan komma och hur brett den tar i. Framkanten är `nos` meter före mitten, vid en pelare viker den undan `viker` meter i förväg med farten `knuff`, och så långt som `hal` säger håller den sig nära mitten för att komma ut genom hålet i kammaren. Så långt fram når skallet, och så långt före ett hörn går kroken att nå. */
+    matta: { drag: 4, skakar: 1.5, fart: 9.2, uppat: 13, slung: 3, sidled: 5.2, ensam: 0.35, halv: 2.4, traff: 1.35, nos: 1.7, viker: 2.7, knuff: 7, hal: [12, 1.2], skall: 15, krok: 6.5 },
+    /** Tidsmaskinen på toppen, i sekunder efter att de ylade: solstrålen, den första timmen som tänds och tiden mellan dem, när taket skakar, när kabinen börjar stiga, när den är uppe och när dörren öppnas. */
+    maskin: { strale: 0.7, timmar: 1.3, timme: 0.11, skalv: 2.7, stiger: 3.35, uppe: 5.3, dorr: 5.7 },
   },
   yta: { bredd: 20, djup: 12 }, // m
   spak: { radie: 56, dodzon: 0.14 }, // radie i css-pixlar

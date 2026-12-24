@@ -83,7 +83,7 @@ const ORMVAG: P3[] = [
 export const PYRAMID = { golv: 9, port: -333, portb: 5.4, sal: -344, dorr: -372, bildvagg: -388, glas: -400, kammare: -427, tak: 44 } as const;
 const G = PYRAMID.golv;
 /** Taket på toppen, dit mattan flyger. */
-export const TAK = { z0: -450, z1: -475.4, staty: [0, -469.6, 1.05] } as const;
+export const TAK = { z0: -450, z1: -475.4, staty: [0, -470.4, 1.05] } as const;
 
 /** Eldfaten längs pyramidens väggar, som tänds när någon går förbi, och statyerna på var sida om porten. */
 export const FYRFAT: [x: number, z: number][] = [[-13.1, -340], [13.1, -340], [-13.1, -364.5], [13.1, -364.5], [-13.1, -375], [13.1, -378], [13.1, -392], [-13.1, -392], [-13.1, -410], [13.1, -410], [13.1, -423], [-13.1, -421]];
@@ -149,8 +149,10 @@ export const OKEN: Okenplan = {
     ],
     trangt: [[4, 5, 27], [6, 3, 16]],
     upp: [[0, 38.6, -462.4], [0, 42, -463.6], [0, 47.5, -463.6], [0, 54.2, -463.2], [-5.6, 57.6, -469.5], [-3, 56, -478.5], [6.4, 53, -478], [9.2, 49.4, -466], [4.6, 46.8, -455.6], [0.6, 45.2, -454.8], [0, PYRAMID.tak + 0.3, -460]],
+    vila: [-6.8, -457.6, Math.PI - 0.5],
     av: [[-2.3, PYRAMID.tak, -463.6], [2.3, PYRAMID.tak, -463.6]], tak: PYRAMID.tak,
   },
+  maskin: { x: TAK.staty[0], y: PYRAMID.tak, z: TAK.staty[1], fram: [[-1.7, PYRAMID.tak, TAK.staty[1] + 5.1], [1.7, PYRAMID.tak, TAK.staty[1] + 5.1]] },
   hinder: [{ x: BRUNN.x, y: 0, z: BRUNN.z, r: BRUNN.r, h: BRUNN.h }, { x: STOLPE[0], y: 0, z: STOLPE[1], r: 0.2, h: 2.2 }, { x: MUR.pelare[0], y: MUR.topp, z: MUR.pelare[1], r: 0.34, h: 2.8 }, { x: MUR.klase[0], y: MUR.topp, z: MUR.klase[1], r: 0.36, h: 0.62 },
     ...PALMER.map(([x, z, h]) => ({ x, y: 0, z, r: 0.3, h })), ...TALT.map(([x, z]) => ({ x, y: 0, z, ...TALTET })), { x: VISARE.x, y: 0, z: VISARE.z, r: 0.95, h: 1.5 }, { x: LYSSNAREN[0], y: -1.7, z: LYSSNAREN[2], r: 0.5, h: 3.6 }, { x: TAK.staty[0], y: PYRAMID.tak, z: TAK.staty[1], r: TAK.staty[2], h: 2.6 }, ...FYRFAT.map(([x, z]) => ({ x, y: G, z, r: 0.5, h: 1.5 })),
     ...GRAVKISTOR.map(([x, z]) => ({ x, y: G, z, r: 1.05, h: 3.5 })), { x: GULDHOG.x, y: G, z: GULDHOG.z, r: GULDHOG.r * 0.8, h: GULDHOG.h }, ...GRAVKRUKOR.map(([x, z, r, h]) => ({ x, y: G, z, r, h }))],
@@ -354,7 +356,7 @@ const moment: Moment[] = [
   { id: 'bilden', scen: 3, x: OKEN.mumie.marke[0], z: OKEN.mumie.marke[1], extra: true, klar: (v) => v.ben.has(2), skall: (v) => vidKistan(v, -1), klibb: (v) => vidKistan(v, 1) },
   { id: 'timglaset', scen: 3, z: -393, klar: (v) => o(v).glas.klart, skall: () => utanfor(0), klibb: () => utanfor(1) },
   { id: 'mattan', scen: 4, z: -416, klar: (v) => o(v).matta.framme, skall: () => tofsen(0), klibb: () => tofsen(1) },
-  ...fynd('fyndet', 4, TAK.staty[1] + 0.6),
+  ...fynd('fyndet', 4, TAK.staty[1] + 0.8),
 ];
 
 export const oken = tomBana({
@@ -362,7 +364,7 @@ export const oken = tomBana({
   start: [0, 0, 5], bredd: BREDD, zMin: TAK.z1, zMax: 12,
   scener: ['Soluret', 'Grottan', 'Oasen', 'Pyramiden', 'Mattan'],
   block, godis, ben: [{ x: 12.7, y: 0.9, z: -33.05 }, { x: MUR.pelare[0], y: MUR.topp + 3.32, z: MUR.pelare[1] }, { x: OKEN.mumie.kista[0], y: G + 0.9, z: OKEN.mumie.kista[1] + 1.3 }], skalar: [{ x: -6.4, y: 0, z: 1.5, scen: 0 }, { x: -2.8, y: 0, z: -89.5, scen: 1 }, { x: 2.8, y: 0, z: -184.5, scen: 2 }, { x: -2.8, y: G, z: -338.5, scen: 3 }, { x: -2.8, y: G, z: -408.4, scen: 4 }, { x: 2.8, y: PYRAMID.tak, z: -458.4, scen: 4 }],
-  sak: { x: TAK.staty[0], y: PYRAMID.tak + 2.2, z: TAK.staty[1] + 0.6, typ: 'solglasogon' },
+  sak: { x: TAK.staty[0], y: PYRAMID.tak + 2.2, z: TAK.staty[1] + 0.8, typ: 'solglasogon' },
   moment,
   egna: oknen(OKEN, [{ id: 'solporten', z: OKEN.port.z }, { id: 'grottan', z: inn(77) }, { id: 'ormen', z: -316 }, { id: 'solsalen', z: PYRAMID.dorr }, { id: 'timglaset', z: PYRAMID.glas }, { id: 'mattan', z: -420 }]),
 });

@@ -15,6 +15,7 @@ import { Ryggarna } from './oken/rygg';
 import { Solbollen, type Solsal } from './oken/solbollen';
 import { Solen, type Hetta } from './oken/solen';
 import { Soluren, type Solurplan } from './oken/soluren';
+import { Tidsmaskin, type Tidsplan } from './oken/tidsmaskin';
 import { Timglaset, type Glasplan } from './oken/timglaset';
 import { Vilkamelerna, type Vilplan } from './oken/vilkameler';
 import { ga } from './samspel';
@@ -42,6 +43,7 @@ export interface Okenplan {
   mumie: Mumieplan;
   glas: Glasplan;
   matta: Mattplan;
+  maskin: Tidsplan;
   /** Runt som står i vägen: hundarna kan inte gå igenom, och datorns hund går runt. */
   hinder: { x: number; y: number; z: number; r: number; h: number }[];
 }
@@ -67,6 +69,7 @@ export class Oknen implements Tillagg {
   readonly mumie: Mumien;
   readonly glas: Timglaset;
   readonly matta: Mattan;
+  readonly maskin: Tidsmaskin;
   private vila = [0, 0];
   /** Steget då datorns hund skällde senast. Svaret är detsamma hur många gånger man än frågar i samma steg. */
   private skallde = [-99, -99];
@@ -89,6 +92,7 @@ export class Oknen implements Tillagg {
     this.mumie = new Mumien(v, bygg, plan.mumie);
     this.glas = new Timglaset(v, bygg, plan.glas, this.skutt);
     this.matta = new Mattan(v, bygg, plan.matta, this.skutt);
+    this.maskin = new Tidsmaskin(v, bygg, plan.maskin, this.skutt);
     for (const q of plan.hinder) bygg.rund(q.x, q.y + q.h, q.z, q.r, q.h, true);
   }
 
@@ -158,6 +162,7 @@ export class Oknen implements Tillagg {
     this.mumie.steg();
     this.glas.steg(styr);
     this.matta.steg();
+    this.maskin.steg();
   }
   /** Varje kamel i karavanen har ett ben på sadeln. Det går med, och den som kommer upp får det. */
   ryggben(): [godis: number, kamel: number][] {

@@ -13,15 +13,17 @@ import { Okenhimmel } from './himmel';
 /**
  * Ljuset genom kapitlet: ljus morgon vid soluret, svart i grottan, vit middag i oasen, guldmörker i pyramiden och solnedgång på toppen.
  * Solen i bilden är samma sol som i reglerna, så att skuggorna som syns är precis de som är svala.
- * Allt glider med hundarna. På mattan räknas platsen längs vägen i stället, från -522 i kammaren till -622 på taket.
+ * Allt glider med hundarna. På mattan räknas platsen längs vägen i stället, från -522 i kammaren till -622 på taket. Därefter går solen ner.
  */
 interface Stund { z: number; topp: string; dis: string; glod: string; upp: string; ner: string; luft: number; solf: string; sol: number; /** Hur högt solen ritas på himlen, i radianer. */ hojd: number; /** 1 när allt långt bort är gömt. */ inne: number }
 const MORGON = { topp: '#74bfe8', dis: '#ffdcb4', glod: '#fff3cd', upp: '#cfdcff', ner: '#e9a988', luft: 1.42, solf: '#ffe2b2', sol: 2.75, hojd: 0.2, inne: 0 }, MIDDAG = { topp: '#3fabe4', dis: '#fdeccb', glod: '#fffbe6', upp: '#d9ebff', ner: '#f0bf8c', luft: 1.5, solf: '#fff0cd', sol: 2.75, hojd: 0.42, inne: 0 };
 const GROTT = { topp: '#0b0716', dis: '#0b0716', glod: '#1a1026', upp: '#b9aee0', ner: '#a9765c', luft: 1.5, solf: '#ffd9a4', sol: 1.05, hojd: 0.3, inne: 1 };
 const GULD = { topp: '#170f2b', dis: '#1c1232', glod: '#3a2348', upp: '#9c8fe0', ner: '#8a5a3c', luft: 1.05, solf: '#ffd58a', sol: 1.15, hojd: 0.5, inne: 1 }, KVALL = { topp: '#5a63b8', dis: '#ff9f6b', glod: '#ffe08a', upp: '#c3b4ff', ner: '#ff9a78', luft: 1.3, solf: '#ffb469', sol: 2.7, hojd: 0.075, inne: 0 };
+/** Solen går ner medan tidsmaskinen kommer upp. */
+const SKYMNING = { topp: '#2a2f7e', dis: '#d9767c', glod: '#ffb074', upp: '#a7a2f2', ner: '#c87d8e', luft: 1.22, solf: '#d7a6ff', sol: 1.35, hojd: -0.05, inne: 0 };
 const STUNDER: Stund[] = [
   { z: -34, ...MORGON }, { z: -42, ...MORGON, luft: 2.05 }, { z: -50, ...MORGON, luft: 2.05 }, { z: -58, ...MORGON }, { z: GROTTA.z0 + 5, ...MORGON }, { z: GROTTA.z0 - 3.4, ...GROTT }, { z: GROTTA.z1 + 1.6, ...GROTT }, { z: GROTTA.z1 - 2.4, ...MIDDAG, luft: 1.85 }, { z: GROTTA.z1 - 12, ...MIDDAG }, { z: -272, ...MIDDAG }, { z: -318, ...MIDDAG, sol: 2.6 }, { z: PYRAMID.port + 1, ...MIDDAG, sol: 2.3, luft: 1.35 }, { z: PYRAMID.port - 7, ...GULD, luft: 1.15 }, { z: PYRAMID.sal - 4, ...GULD },
-  { z: -395, ...GULD }, { z: -406, ...GULD, luft: 1.12, sol: 1.25 }, { z: -522, ...GULD, luft: 1.12, sol: 1.25 }, { z: -592, ...GULD, luft: 1.12, sol: 1.25 }, { z: -606, ...KVALL }, { z: -622, ...KVALL },
+  { z: -395, ...GULD }, { z: -406, ...GULD, luft: 1.12, sol: 1.25 }, { z: -522, ...GULD, luft: 1.12, sol: 1.25 }, { z: -592, ...GULD, luft: 1.12, sol: 1.25 }, { z: -606, ...KVALL }, { z: -622, ...KVALL }, { z: -640, ...SKYMNING },
 ];
 const [c0, c1] = [new THREE.Color(), new THREE.Color()], [NATTTOPP, NATTDIS, NATTUPP, NATTNER, NATTSOL] = ['#1b1c55', '#c0637e', '#7484e6', '#6a4f9c', '#9fb2ff'].map((f) => new THREE.Color(f));
 let nu = 1e9;
@@ -39,22 +41,26 @@ export function himlen(vy: Varldsvy) {
 }
 /** Platsen i kapitlet. Uppe på taket och under flygturen är det inte hur långt in de har gått som räknas. */
 function platsen(v: Varld) {
-  const { matta: M, grotta } = iOknen(v), H = v.hundar, m = (H[0].z + H[1].z) / 2, forst = Math.min(H[0].z, H[1].z);
-  if (M.lage === 'framme' || H.every((h) => h.y > PYRAMID.tak - 2 && !h.ombord)) return -622;
-  if (M.lage === 'flyger') return -522 - 100 * klam((M.s / M.vag.langd - 0.05) / 0.95);
+  const { matta: M, grotta, maskin } = iOknen(v), H = v.hundar, m = (H[0].z + H[1].z) / 2, forst = Math.min(H[0].z, H[1].z);
+  if (M.lage === 'framme' || H.every((h) => h.y > PYRAMID.tak - 2 && !h.ombord)) return -622 - 18 * mjuk(maskin.tid, 1.2, 5.4);
+  // Inne i gångarna är det guldmörker hela vägen, och kvällen tar över just när mattan far ut genom toppen.
+  if (M.lage === 'flyger') { const u = M.vag.upp + 4; return M.s < u ? -522 - (70 * M.s) / u : -592 - 14 * klam((M.s - u) / 8) - 16 * klam((M.s - u - 8) / 60); }
   // Ut ur grottan kommer solen med den som är först.
   if (grotta.klar && m > GROTTA.z1 - 3 && forst < GROTTA.z1 - 0.2) return GROTTA.z1 - 3;
   return Math.max(m, PYRAMID.kammare - 2);
 }
 /** Middagssolen står högt, snett bakom kameran. Inne i pyramiden kommer ljuset uppifrån och på taket lågt från vänster. */
-const HOGT = new THREE.Vector3(-0.42, 1.05, 0.5).normalize(), INNE = new THREE.Vector3(0.12, 1, 0.34).normalize(), LAGT = new THREE.Vector3(-0.72, 0.42, -0.52).normalize(), RAKT = new THREE.Vector3(0, 0.17, -1).normalize(), riktning = new THREE.Vector3(), ringen = new THREE.Vector3();
+const HOGT = new THREE.Vector3(-0.42, 1.05, 0.5).normalize(), INNE = new THREE.Vector3(0.12, 1, 0.34).normalize(), LAGT = new THREE.Vector3(-0.56, 0.42, -0.71).normalize(), RAKT = new THREE.Vector3(0, 0.17, -1).normalize(), riktning = new THREE.Vector3(), ringen = new THREE.Vector3();
+
+/** Åt vilket håll solen går ner, sett från toppen: lite till vänster om rakt fram. */
+export const KVALLSAZ = -0.19;
 
 export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
   const v = vy.v, o = iOknen(v), mal = platsen(v);
   // Spelets vanliga kullar och moln läggs till efteråt. Öknen har sina egna, målade på himlen.
   for (const q of vy.fjarran.children) q.visible = q === himmel.g;
   // Efter en teleport, som när man börjar vid en vattenskål, gäller det nya ljuset direkt.
-  nu = Math.abs(nu - mal) > 16 ? mal : nu + (mal - nu) * Math.min(1, dt * 3);
+  nu = Math.abs(nu - mal) > 19 ? mal : nu + (mal - nu) * Math.min(1, dt * 3);
   let i = 0;
   while (i < STUNDER.length - 2 && nu < STUNDER[i + 1].z) i++;
   const [a, b] = [STUNDER[i], STUNDER[i + 1]], f = klam((a.z - nu) / (a.z - b.z)), M = o.sol.mork, morkt = M * M * (3 - 2 * M);
@@ -85,6 +91,11 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
     ringen.set(sx - k.x, sy - k.y, OKEN.port.z - k.z).normalize().lerp(RAKT, 1 - genom).normalize();
     u.sold.value.lerp(ringen, port).normalize();
   }
+  // På toppen går solen ner snett bakom statyn, och marken syns långt där nere. Skuggorna faller lite mer från sidan, så att allt som är nära syns tydligt.
+  const uppe = mjuk(nu, -592, -604);
+  u.hogt.value = uppe;
+  u.kvall.value = mjuk(nu, -627, -640);
+  if (uppe > 0) { const h = m('hojd'); u.sold.value.lerp(ringen.set(Math.sin(KVALLSAZ) * Math.cos(h), Math.sin(h), -Math.cos(KVALLSAZ) * Math.cos(h)), uppe).normalize(); }
   // Pyramiden växer ju närmare man kommer. Från dess egen topp syns den inte.
   const bort = Math.max(26, nu + 386);
   u.pyr.value.set(nu < AVSATS.z ? 0 : Math.atan(46 / bort), Math.atan(74 / bort), 0);
@@ -97,7 +108,7 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
 type Lage = [z: number, hojd: number, titt: number, bort: number, mer: number];
 const LAGEN: Lage[] = [
   [12, 0.44, 2.3, 0.5, 34], [3, 0.5, 1.7, 0.8, 30], [-6, 0.74, 0.3, 3.2, 20], [-38, 0.74, 0.3, 3.2, 20], [-43, 0.36, 4, 3, 26], [-49, 0.36, 4, 3, 26], [-55, 0.5, 1.8, 1.5, 30], [-78, 0.52, 1.6, 1.5, 32], [-86, 0.38, 3.8, 2.5, 30], [-95, 0.4, 3.4, 2, 24], [-101.5, 0.66, 0.6, 0.6, 12], [-170, 0.66, 0.6, 0.6, 12], [-181, 0.52, 1.8, 1.5, 28], [-190, 0.62, 0.9, 1.5, 26],
-  [-228, 0.62, 0.9, 1.5, 24], [-240, 0.64, 0.9, 1.9, 14], [-258, 0.64, 0.9, 1.9, 14], [-274, 0.6, 1.2, 2, 26], [-283, 0.78, 0.2, 3.6, 22], [-303, 0.78, 0.2, 3.6, 22], [-309, 0.52, 3, 5.5, 26], [-315, 0.52, 3, 5.5, 26], [-326, 0.56, 2.2, 1, 22], [-338, 0.66, 0.6, 0, 8], [-353, 0.6, 2, 3.5, 8], [-369, 0.6, 1.4, 1, 6], [-378, 0.66, 0.6, 0, 4], [-385, 0.6, 1.2, 1.5, 8], [-393, 0.44, 4.4, 6, 16], [-399, 0.44, 4.4, 6, 16], [-406, 0.6, 1.2, 1.5, 6], [-430, 0.66, 0.6, 0, 4],
+  [-228, 0.62, 0.9, 1.5, 24], [-240, 0.64, 0.9, 1.9, 14], [-258, 0.64, 0.9, 1.9, 14], [-274, 0.6, 1.2, 2, 26], [-283, 0.78, 0.2, 3.6, 22], [-303, 0.78, 0.2, 3.6, 22], [-309, 0.52, 3, 5.5, 26], [-315, 0.52, 3, 5.5, 26], [-326, 0.56, 2.2, 1, 22], [-338, 0.66, 0.6, 0, 8], [-353, 0.6, 2, 3.5, 8], [-369, 0.6, 1.4, 1, 6], [-378, 0.66, 0.6, 0, 4], [-385, 0.6, 1.2, 1.5, 8], [-393, 0.44, 4.4, 6, 16], [-399, 0.44, 4.4, 6, 16], [-406, 0.6, 1.2, 1.5, 6], [-430, 0.66, 0.6, 0, 4], [-442, 0.66, 0.6, 0, 4], [-450, 0.36, 2.6, 2, 40],
 ];
 function laget(z: number) {
   let i = 0;

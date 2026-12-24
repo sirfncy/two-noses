@@ -24,11 +24,20 @@ export interface Mattplan {
   trangt: [ben: number, fran: number, till: number][];
   /** Rakt upp ur toppen, ett varv i luften och ner på taket. */
   upp: P3[];
+  /** Där den lägger sig och vilar på taket, och åt vilket håll. */
+  vila: [x: number, z: number, vinkel: number];
   av: [P3, P3];
   tak: number;
 }
-/** Sätena: den lilla sitter längst fram och den stora längst bak, så att svansen når krokarna. */
-export const MATTSITS: Record<'skall' | 'klibb', [sida: number, fram: number]> = { skall: [-0.12, 0.95], klibb: [0.12, -0.85] };
+/** Sätena: den lilla sitter längst fram till vänster och den stora längst bak till höger. Då når svansen krokarna, och ingen skymmer den andra. */
+export const MATTSITS: Record<'skall' | 'klibb', [sida: number, fram: number]> = { skall: [-0.52, 0.72], klibb: [0.46, -0.72] };
+
+/** Så mycket av mattan är utrullad när den vilar på taket. */
+export const VILAR = 0.56;
+/** Mattan när den ligger på golvet, i meter: hur lång, bred och tjock den är, och kärnan i rullen. */
+export const MATTMATT = { l: 3.6, b: 2.3, tjock: 0.1, karna: 0.14 };
+/** Rullen när mattan är utrullad så mycket, från 0 till 1: hur tjock den är, och var den ligger räknat från mattans mitt. Den bakre kanten ligger still och rullen rullar bort från hundarna. */
+export const rullen = (ut: number) => ({ r: Math.sqrt(MATTMATT.karna ** 2 + ((1 - ut) * MATTMATT.l * MATTMATT.tjock) / Math.PI), z: MATTMATT.l * (0.5 - ut) });
 
 /** Vägen som punkter med jämna mellanrum. Allt som ligger på den har en plats i meter från början. */
 export class Mattvag {
@@ -107,6 +116,11 @@ export class Mattan {
   /** Höjden i ett skutt på mattan, för var och en. */
   readonly hopp: [[y: number, vy: number], [y: number, vy: number]] = [[0, 0], [0, 0]];
   forr = { s: 0, sida: 0, lut: 0, vikt: 0 };
+  /** Rullen går att stå bakom och hoppa upp på, så länge den sover. */
+  private kropp;
+  /** Den halva rullen när den vilar på taket. */
+  private vilkropp;
+  private ligger = false;
 
   constructor(private v: Varld, private bygg: Byggare, readonly d: Mattplan, private skutt: Skuttare) {
     this.vag = new Mattvag(d);
@@ -114,6 +128,12 @@ export class Mattan {
     this.trangt = d.trangt.map(([b, f, t]) => [this.vag.ben[b] + f, this.vag.ben[b] + t]);
     this.sonder = d.hinder.map(() => 0);
     this.krokad = this.vag.hornen.map(() => 0);
+    const { r, z } = rullen(0);
+    this.kropp = bygg.block({ x: d.plats[0], topp: d.plats[1] + 2 * r, z: d.plats[2] + z, b: MATTMATT.b, h: 2 * r, d: 2 * r, typ: 'osynlig' });
+    const [vx, vz, vv] = d.vila, halv = rullen(VILAR);
+    this.vilkropp = bygg.block({ x: vx - Math.sin(vv) * halv.z, topp: d.tak + 2 * halv.r, z: vz - Math.cos(vv) * halv.z, b: MATTMATT.b, h: 2 * halv.r, d: 2 * halv.r, typ: 'osynlig', vrid: vv });
+    this.ligger = bygg.lost('mattan');
+    (this.ligger ? this.kropp : this.vilkropp).form.setEnabled(false);
     if (bygg.lost('mattan')) (this.lage = 'framme'), (this.rull = 1), (this.s = this.vag.langd), (this.tid = 9);
   }
   get framme() {
@@ -153,6 +173,7 @@ export class Mattan {
     if (this.drag < N.drag) return;
     this.lage = 'skakar';
     this.tid = 0;
+    this.kropp.form.setEnabled(false);
     this.bygg.hand('oken:vaknar', this.d.plats[0], this.d.plats[1] + 0.6, this.d.plats[2]);
   }
 
@@ -172,14 +193,14 @@ export class Mattan {
     const [x, y, z] = this.sits(i), { vinkel, stig } = this.nu();
     h.fast = sidan && this.i >= 0 ? 'krok' + this.i : '';
     Object.assign(h, { vx: (x - h.x) / DT, vy: q[1], vz: (z - h.z) / DT, x, y, z, paMarken: false });
-    // Den stora vänder sig om när hon håller i kroken. Rakt upp tittar båda dit de är på väg.
+    // Rakt uppåt finns det inget håll att vända sig åt.
     if (stig < 1.3) vand(h, vinkel, 14);
     return true;
   }
   /** Skallet når långt fram i gången och tar det närmaste blå. */
   skall() {
     if (!this.flyger) return;
-    const k = this.hinder.findIndex((h, n) => h.typ !== 'pelare' && !this.sonder[n] && h.s > this.s + 0.5 && h.s < this.s + N.skall);
+    const k = this.hinder.findIndex((h, n) => h.typ !== 'pelare' && !this.sonder[n] && h.s > this.s + N.nos && h.s < this.s + N.skall);
     if (k < 0) return;
     this.sonder[k] = DT;
     const { p } = this.nu(this.hinder[k].s, this.hinder[k].sida);
@@ -214,6 +235,10 @@ export class Mattan {
     this.sonder.forEach((t, n) => t && (this.sonder[n] += DT));
     this.krokad.forEach((t, n) => t && (this.krokad[n] += DT));
     this.rull += klam((this.lage === 'rullad' ? (this.drag / N.drag) * 0.85 : 1) - this.rull, 0, 1.6 * DT);
+    if (this.lage === 'rullad') {
+      const { r, z } = rullen(this.rull), [x, y, mitt] = this.d.plats;
+      this.kropp.form.setTranslation({ x, y: y + 2 * r - rullen(0).r, z: mitt + z });
+    }
     if (this.lage === 'skakar' && this.tid > N.skakar && !this.skutt.nu[0] && !this.skutt.nu[1] && this.v.hundar[0].ombord !== 'matta') {
       // Den glider in under dem och tar dem med sig.
       this.v.hundar.forEach((h, i) => this.skutt.ivag(h, i as 0 | 1, this.sits(i as 0 | 1), 0.6, 1.1, 0, () => {
@@ -226,14 +251,17 @@ export class Mattan {
       }));
     }
     if (this.lage === 'flyger') this.flyg();
+    // På taket rullar den ihop sig till hälften. Den blir fast först när ingen står där.
+    const [vx, vz] = this.d.vila;
+    if (this.framme && !this.ligger && this.tid > 4.6 && this.v.hundar.every((h) => Math.hypot(h.x - vx, h.z - vz) > 2.3)) (this.ligger = true), this.vilkropp.form.setEnabled(true);
   }
   private flyg() {
     const [a, b] = this.spak.map((s) => klam(s.x, -1, 1)), ihop = a * b > 0 || (!a && !b), horn = this.hornet(), uppe = this.s > this.vag.upp;
     // Den svänger bara ordentligt när båda lutar åt samma håll.
     const vill = uppe ? 0 : ((a + b) / 2) * (ihop ? 1 : N.ensam);
     this.knuff *= 1 - 3.2 * DT;
-    const trangt = this.trangt.findIndex(([f, t]) => this.s > f && this.s < t);
-    const halv = trangt >= 0 ? 0.5 : N.halv;
+    // Den dras in mot mitten en bit före det trånga, så att nosen aldrig går in i väggen, och ut genom kammarens runda hål.
+    const trangt = this.trangt.findIndex(([f, t]) => this.s > f - 3 && this.s < t), halv = trangt >= 0 ? 0.5 : this.s < N.hal[0] ? N.hal[1] : N.halv;
     this.sida += (vill * N.sidled + this.knuff - (uppe ? this.sida * 3 : 0)) * DT;
     if (Math.abs(this.sida) > halv) this.sida += (klam(this.sida, -halv, halv) - this.sida) * Math.min(1, 9 * DT);
     const sving = horn >= 0 ? this.vag.hornen[horn].hall * (this.krokad[horn] ? 0.85 : 0.35) : 0;
@@ -247,13 +275,14 @@ export class Mattan {
     const fore = this.s;
     this.s = Math.min(this.vag.langd, this.s + this.fart * DT);
     this.sand = Math.min(16, this.sand + 0.5 * DT);
-    // Det man inte skällde sönder brakar mattan rakt igenom, och pelarna studsar den mjukt på.
+    // Det man inte skällde sönder brakar mattan rakt igenom. Pelarna studsar den mjukt på, och den viker undan innan den som sitter längst fram är framme.
     this.hinder.forEach((h, n) => {
-      if (this.sonder[n] || h.s < fore || h.s >= this.s || (h.typ === 'lucka' ? false : Math.abs(h.sida - this.sida) > N.traff)) return;
+      const nos = h.typ === 'pelare' ? N.viker : N.nos;
+      if (this.sonder[n] || h.s < fore + nos || h.s >= this.s + nos || (h.typ !== 'lucka' && Math.abs(h.sida - this.sida) > N.traff)) return;
       this.sonder[n] = DT;
       const { p } = this.nu(h.s, h.sida);
       this.small(h.typ === 'pelare' ? 0.7 : 0.5, p[0], p[1] + 0.4, p[2]);
-      if (h.typ === 'pelare') this.knuff = (this.sida >= h.sida ? 1 : -1) * 5.5;
+      if (h.typ === 'pelare') this.knuff = (this.sida >= h.sida ? 1 : -1) * N.knuff;
     });
     for (const [n, q] of this.vag.hornen.entries()) {
       // Utan krok bär det ut i draperierna i ytterkanten.
