@@ -20,11 +20,14 @@ const kolla = (namn, ok, extra = '') => {
   if (!ok) fel++;
 };
 const vanta = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Väntar tills f svarar ja. Somnar datorn mitt i räknas inte den tiden. */
 async function tills(f, ms = 20000) {
   const t = Date.now();
-  while (Date.now() - t < ms * TALAMOD) {
+  for (let kvar = ms * TALAMOD, sist = t; kvar > 0; ) {
     if (await f()) return Date.now() - t;
     await vanta(50);
+    kvar -= Math.min(2000, Date.now() - sist);
+    sist = Date.now();
   }
   return null;
 }
