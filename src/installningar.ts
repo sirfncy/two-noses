@@ -178,7 +178,7 @@ export const INST = {
     /** Från den första höjden över botten tar simtagen allt sämre, och vid den andra lyfter de inte mer. */
     tak: [3.4, 5.6], tungre: 0.55,
     /** Slangen mellan hundarna: slak hit, och så här långt räcker den. */
-    slapp: 3.4, langd: 5,
+    slapp: 3.4, langd: 5, lindat: 2, // lindat: så mycket av det som ligger runt något räknas till längden, i radianer
     /** Den som sitter fast bakom något när slangen är spänd lyfts över. lyftUt är hur länge till den lyfts när den har kommit loss, i sekunder. Så här nära en mur (vidMur) måste vännen vara högre upp eller på andra sidan. */
     lyftEfter: 0.35, lyft: 2.8, lyftUt: 0.3, vidMur: 5,
     kant: 9.6, // m, högre än så är det en vägg och ingen kant att lyftas över
@@ -191,7 +191,7 @@ export const INST = {
     /** Pusslen på revet. Tiderna är hur länge båda måste dra, i sekunder. */
     pussel: {
       spoBoj: 1.5, spoSlapp: 0.14, // hur långt ett spö böjer sig, och hur länge det är spänt innan slangen glider av
-      snorVarv: 2, snorNara: 3.4, snorGlider: 7, pelare: 7, pelareFram: 4.2, // korken: antal varv, hur nära den lilla ska simma och hur fort slangen glider av när ingen håller emot, och hur fort bubblorna bär uppåt och framåt
+      snorVarv: 2, snorNara: 3.4, snorGlider: 1, pelare: 7, pelareFram: 4.2, // korken: antal varv, hur nära den lilla ska simma och hur fort slangen glider av när ingen håller emot, och hur fort bubblorna bär uppåt och framåt
       ankarFart: 1.5, paddaBort: 1.5, // hur fort ankaret släpar, och när sköldpaddan är ur vägen
       musslaTid: 0.8, bubblaVaxer: 1.4, bubblaVila: 0.8, bubblaFart: 1.5, bubblaTopp: 4.4, // jättemusslan: hur lång tid locket tar på sig, och bubblan som växer, stiger och spricker
       nara: 0, snackR: 1.25, vaken: 12, spott: 7, // den tunga snäckan: hur länge den är vaken och hur hårt den spottar, och radien på dem som bara rapar

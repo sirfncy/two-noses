@@ -118,6 +118,33 @@ test('luren lockar hajen dit den låter, och då ser den ingenting', async () =>
   expect(G.lockad).toBe(H.p.lurar.indexOf(L));
 });
 
+test('var den stora än håller i tången når den lilla ut till luren', async () => {
+  for (const n of [1, 2]) for (const [dx, dz] of [[-2.2, 0.4], [0, 2.2], [1.6, -1.2], [-1.4, -1.6]]) {
+    const v = await vidRavinen(...['tang0', 'tang1'].slice(0, n)), H = haj(v), d = H.p.dungar[n], L = H.p.lurar.find((q) => q.dunge === n)!;
+    stall(v, STOR, d.hall[0] + dx, d.hall[1] + dz), stall(v, LITEN, ...d.kura);
+    H.z = d.z - 40;
+    let lat = false;
+    for (let k = 0; k < 240 && !lat; k++) {
+      H.syn = 0;
+      v.steg([{ ...mot(v, LITEN, ...L.mun), formaga: k === 170 ? 1 : 0 }, { ...STILLA, hallerFormaga: true }]);
+      lat = typer(v).includes('hav:lur');
+      if (k === 160) v.handelser.length = 0;
+    }
+    expect({ n, dx, dz, lat, haller: v.hundar[STOR].fast }).toEqual({ n, dx, dz, lat: true, haller: `tang${n}` });
+  }
+});
+
+test('hajen tar den som spelar ensam, även när datorns hund är alldeles bredvid', async () => {
+  for (const jag of [0, 1] as const) {
+    const v = await iJakten(), H = haj(v);
+    v.ensam = jag;
+    stall(v, jag, 0.4, -340), stall(v, jag ? 0 : 1, -0.5, -340.3);
+    let n = 0;
+    for (; n < 900 && H.fas === 'jagar'; n++) v.steg([STILLA, STILLA]);
+    expect({ jag, fas: H.fas, bytet: H.bytet }).toEqual({ jag, fas: 'slukar', bytet: jag });
+  }
+});
+
 test('den som blir tagen spottas ut, och jakten börjar om från början på två till tre sekunder', async () => {
   const v = await iJakten(), H = haj(v);
   // Grenen har redan lossnat och fisken har blåst upp sig.

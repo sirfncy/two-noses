@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { INST } from '../src/installningar';
 import { kanterna, lostaFore, skalX } from '../src/regler/bana';
 import { havet, type Havet } from '../src/regler/havet';
+import { stenplats } from '../src/regler/korken';
 import { Kompis } from '../src/regler/kompis';
 import type { H2, Krok } from '../src/regler/simning';
 import { STILLA, type Styrning } from '../src/regler/styrning';
@@ -182,7 +183,11 @@ test('korken snörs bara åt när den stora håller emot och den lilla simmar va
   hem();
   simma(6, true, 1, () => q.snord > 0.5);
   expect([q.borta, q.snord > 0.5]).toEqual([false, true]);
-  styr(v, {}, {}, 1.5);
+  const kvar = q.snord;
+  styr(v, {}, {}, 0.5);
+  // Ett kort släpp kostar bara lite, och efter en stund är allt borta.
+  expect(kvar - q.snord).toBeLessThan(0.15);
+  styr(v, {}, {}, 14);
   expect([q.borta, q.snord]).toEqual([false, 0]);
   hem();
   expect(simma(16, true, -1, () => q.borta)).toBeLessThan(13);
@@ -683,6 +688,31 @@ test('datorns hund följer med när spelaren simmar åt fel håll, och kommer ti
 });
 
 // ---------- Ljudet ----------
+test('det som står på botten går inte att stå i: kropparna är där sakerna syns', async () => {
+  const v = await skapa(skal(1)), p = hav(v).plan, H_ = p.haj!, L = lostaFore(b, 3);
+  // Plats, och hur högt det syns där. Den lilla släpps uppifrån och ska bli liggande på saken, inte i den.
+  const saker = (o: 'fore' | 'efter'): [string, number, number, number][] => o === 'fore' ? [
+    ['musslan', p.jatte!.x, p.jatte!.z, 1.3], ['svampen', p.jatte!.svamp.x, p.jatte!.svamp.z, 0.45], ...[p.jatte!].map((q): [string, number, number, number] => { const [x, z] = stenplats(q.ring, q); return ['musslans sten', x, z, 0.5]; }),
+    ...p.snackor.filter((q) => q.slag !== 'rymling').map((q): [string, number, number, number] => [q.id, q.x, q.z, q.y + 0.8]), ...p.lockbeten.map(([x, y, z], i): [string, number, number, number] => [`lockbete ${i}`, x, z, y + 0.8]),
+  ] : [
+    ...H_.lurar.flatMap((q, i): [string, number, number, number][] => [[`tratt ${i}`, q.tratt.x - Math.sin(q.tratt.vrid) * 0.35, q.tratt.z - Math.cos(q.tratt.vrid) * 0.35, 1.8], [`munstycke ${i}`, q.mun[0], q.mun[1], 0.6]]),
+    ...p.skalen!.map((q, i): [string, number, number, number] => [`portens skal ${i}`, q.x, q.z, 5]),
+  ];
+  const fel: unknown[] = [];
+  for (const o of ['fore', 'efter'] as const) {
+    const w = o === 'fore' ? v : await skapa(vidSkal(2, L));
+    // Nere i ravinen kommer ingen högre än en bit över botten, men här släpps de.
+    for (const [namn, x, z, topp] of saker(o)) {
+      stall(w, 0, x, z, topp + 0.5), stall(w, 1, x + 1.2, z, topp + 0.5);
+      let lagst = 99;
+      for (let n = 0; n < 40; n++) w.steg([STILLA, STILLA]), (lagst = Math.min(lagst, Math.hypot(w.hundar[0].x - x, w.hundar[0].z - z) < 0.2 ? w.hundar[0].y : 99));
+      if (lagst < topp - 0.12) fel.push([namn, topp, +lagst.toFixed(2)]);
+    }
+  }
+  expect(fel).toEqual([]);
+  // Stenarna och korallerna är block i banan med samma mått som bilden läser, och inget av dem står i vägen för en vattenskål.
+  for (const q of b.block.filter((q) => 'slag' in q)) for (const s of b.skalar) expect(Math.hypot(q.x - skalX(s), q.z - s.z)).toBeGreaterThan(q.b / 2 + 1.2);
+});
 test('allt som händer i havet hörs', async () => {
   const regler = import.meta.glob('../src/regler/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>, { havsljud, HAVSLJUD } = await import('../src/spelskarm/havsljud');
   const alla = new Set(Object.values(regler).flatMap((kod) => [...kod.matchAll(/hand\('hav:([a-z]+)'/g)].map((m) => m[1])));

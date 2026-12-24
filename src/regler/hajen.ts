@@ -307,8 +307,9 @@ export class Hajen {
     // Långt efter simmar den fortare, och tätt bakom lite långsammare. Då är den alltid nära, men den hinner bara i kapp den som stannar.
     let fart = this.tid < G.andas ? 0 : klam(G.fart + (avst - G.lage) * (avst > G.lage ? G.ikapp : G.drag), G.minst, G.mest) * lugn;
     if ((this.yr -= DT) > 0) fart = -1.2 * klam(this.yr - 0.5);
-    // Datorns hund simmar den aldrig in i.
-    if (ensam !== null && nos - hundar[ensam ? 0 : 1].z < 1.2) fart = Math.min(fart, 0);
+    // Datorns hund simmar den aldrig in i, om den är sist.
+    const van = ensam === null ? null : hundar[ensam ? 0 : 1];
+    if (van && van.z > h.z + 0.3 && nos - van.z < 1.2) fart = Math.min(fart, 0);
     this.fart = narma(this.fart, fart, 22, 60);
     this.z -= this.fart * DT;
     const vid = this.p.hinder.some((q) => Math.abs(this.z - q.z) < 4.4), over = this.fiskar.some((q) => q.bonk >= 0 && this.z - NOS > q.h.z - 2.8);
@@ -563,7 +564,8 @@ export class Hajen {
     for (const q of this.fiskar) if (q.blast < 0 && Math.hypot(h.x, h.z - q.h.z) < J.fisk) q.laddad = J.laddad;
   }
   grepp(): Handtag[] {
-    if (this.fas === 'smyger') return this.p.dungar.map((d, n) => ({ id: `tang${n}`, x: d.hall[0], z: d.hall[1], y: 0 }));
+    // Den som håller i tången glider in till den, så att slangen räcker till för vännen som ska ut till luren.
+    if (this.fas === 'smyger') return this.p.dungar.map((d, n) => ({ id: `tang${n}`, x: d.hall[0], z: d.hall[1], y: 0, fart: [0, 0, 0] }));
     return this.fas === 'jagar' ? this.grenar.flatMap((q, n) => (q.los ? [] : [{ id: `gren${n}`, x: q.h.gren! * (q.h.halv - 0.5), z: q.h.z + 0.55, y: 1 }])) : [];
   }
 

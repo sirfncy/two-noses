@@ -55,7 +55,7 @@ const PLAN: Havsplan = {
   // De som bara rapar står runt platsen där rymlingen skuttar.
   lockbeten: [[-9.7, 0, -144.2], [0.8, 0, -149.8], [-9.3, 0, -150.2], [-1.4, 0, -141.6]],
   port: { x: 0, topp: 9, z: PLATS.port, b: KANJON * 2, h: 9.5, d: 1.6, typ: 'port' },
-  skalen: [-1, 1].map((s): Block => ({ x: s * 3.4, topp: 7.4, z: PLATS.port - 1.8, b: 1, h: 7.8, d: 3.6, typ: 'port' })),
+  skalen: [-1, 1].map((s): Block => ({ x: s * 3.2, topp: 7.4, z: PLATS.port - 1.8, b: 1.4, h: 7.8, d: 3.6, typ: 'port' })),
   maneter: [
     { x: -3.4, y: 1.7, z: -178.5, r: 1.15, kraft: [7.6, 6] }, { x: 3, y: 1.9, z: -182, r: 1.25, kraft: [8.2, 6.4] }, { x: -1.6, y: 1.8, z: -185.9, r: 1.2, kraft: [8.2, 6.4] }, { x: 7.2, y: 2.1, z: -187.1, r: 1.05, kraft: [8.6, 6.8] },
     { x: 0, y: 2.1, z: -194, r: 2.3, kraft: [13.2, 8.6] },
@@ -70,7 +70,7 @@ const PLAN: Havsplan = {
     dungar: [{ x: -3.4, z: -300, hall: [-3.9, -301.5], kura: [-2.5, -300.1] }, { x: 3.2, z: -309.5, hall: [2.7, -311], kura: [4.1, -309.6] }, { x: -2.6, z: -319, hall: [-3.1, -320.5], kura: [-1.7, -319.1] }],
     lurar: [
       { dunge: 1, mun: [5, -309.9], tratt: { x: 5.7, y: 1.5, z: -298.5, vrid: -Math.PI / 2 - 0.5 }, ror: [[5, -309.9], [6.5, -308.2], [6.8, -303.5], [6.3, -299.6], [5.7, -298.5]] },
-      { dunge: 2, mun: [1.2, -317], tratt: { x: -5.9, y: 1.5, z: -306.5, vrid: Math.PI / 2 + 0.5 }, ror: [[1.2, -317], [0, -314.8], [-3.4, -313.4], [-6.3, -311.4], [-6.6, -308.4], [-5.9, -306.5]] },
+      { dunge: 2, mun: [0.4, -317.1], tratt: { x: -5.9, y: 1.5, z: -306.5, vrid: Math.PI / 2 + 0.5 }, ror: [[0.4, -317.1], [-0.6, -314.9], [-3.4, -313.4], [-6.3, -311.4], [-6.6, -308.4], [-5.9, -306.5]] },
     ],
     hinder: [{ z: PLATS.ryggar[0], halv: GLIPAN, gren: 1 }, { z: PLATS.ryggar[1], halv: GLIPAN, fisk: -1 }, { z: PLATS.ryggar[2], halv: GLIPAN, gren: -1, fisk: 1 }],
     springa: { z: PLATS.springa, halv: SPRINGAN },
@@ -94,7 +94,7 @@ const REVGODIS: Godis[] = [
   // 2. Korallporten: uppför terrasserna, ett simtag till bordet där den andra snäckan står, och ett till hem igen.
   ...[[-3.6, 1.8, -97.2], [4.6, 2, -96.4], [8.2, 3.2, -98.4], [4.2, 3.8, -102.6]].map(([x, y, z]) => vid(1, x, y, z)), ...[-1.8, 1.8].map((x) => nere(1, x, -117)),
   ...bage(1, 4, [-3.6, 0.8, -132.4], [4.4, 3.6, -136], 1.7), vid(1, 10.2, 3.9, -139), ...bage(1, 3, [5.2, 1.6, -141], [1.8, 1, -143.4], 2), nere(1, 0, -152.6), nere(1, 0, -161),
-  nere(1, -10, -94, { dold: true }), nere(1, 10.4, -107, { dold: true }), nere(1, -10.2, -123.5, { dold: true }), nere(1, 9.8, -148.4, { dold: true }),
+  nere(1, -10, -94, { dold: true }), nere(1, 10.4, -107, { dold: true }), nere(1, -10.2, -127.8, { dold: true }), nere(1, 9.8, -148.4, { dold: true }),
   // 3. Manetfältet: ett där varje studs är som högst, två över muren, tre i strömmen och resten runt gångspelet.
   nere(2, 0, -174.3), ...PLAN.maneter.slice(0, 4).map((m) => vid(2, m.x, 5, m.z - 2.2)), vid(2, 0, 7.4, -197), vid(2, 0, 8.4, -200.4),
   ...[-3.4, 0, 3.4].map((x, i) => nere(2, x, -207 - i * 1.6)), ...[[-6, -219.4], [-1, -223], [4, -226.6]].map(([x, z]) => nere(2, x, z)), ...[-4.6, 4.6].map((x) => nere(2, x, -234.4)), ...[-2.4, 2.4].map((x) => nere(2, x, -258)),
@@ -257,7 +257,7 @@ export const korallrevet: Bana = tomBana({
     // Hålet där strömmen kommer ut, och korallerna vid portens gångjärn.
     { x: PLAN.strom!.hal + 1.4, z: PLAN.strom!.ring.z, topp: 4.4, h: 5, b: 3.2, d: 4.4, typ: 'hylla' }, ...[-1, 1].map((s): Block => ({ x: s * 3.3, z: PLATS.port + 0.62, topp: 0.95, h: 1.6, b: 1.2, d: 1.2, typ: 'hylla', rund: true })),
     // Vraket går det inte att simma in i, och från sandbanken går det inte att gå ut i vattnet.
-    { x: 0, topp: 15, z: VRAK.z + 0.6, b: BREDD, h: 16, d: 1, typ: 'osynlig' }, { x: 0, topp: 30, z: BANK.z0 + 0.4, b: BREDD, h: 6, d: 0.8, typ: 'osynlig' },
+    { x: 0, topp: 15, z: VRAK.z + 0.3, b: BREDD, h: 16, d: 3, typ: 'osynlig' }, { x: -12.7, z: SIDOR.till + 2.2, topp: 8, h: 8.6, b: 2.6, d: 2.6, typ: 'hylla', rund: true }, { x: 0, topp: 30, z: BANK.z0 + 0.4, b: BREDD, h: 6, d: 0.8, typ: 'osynlig' },
   ],
   godis,
   ben: [{ x: PLAN.jatte!.x, y: 1, z: PLAN.jatte!.z, egen: true }, { x: 12.6, y: 1, z: PLAN.strom!.ring.z }, { x: -12, y: 8, z: VRAK.z, egen: true }],

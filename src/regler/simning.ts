@@ -227,7 +227,8 @@ export class Simning {
     let langd = n, ut = (h.vx * nx + h.vy * ny + h.vz * nz) / n;
     if (K) {
       const wx = van.x - px, wy = van.y - klam(van.y, ...K.y), wz = van.z - pz, w = Math.hypot(wx, wy, wz) || 1;
-      langd += w + (K.lindas ? 0 : this.runt * K.r) - (K.langre ?? 0);
+      // Det som är lindat mer än ett halvt varv kostar ingen längd. Annars kunde den som simmar runt, runt linda in sig så hårt att ingen kommer därifrån.
+      langd += w + (K.lindas ? 0 : Math.min(this.runt, H.lindat) * K.r) - (K.langre ?? 0);
       ut += (van.vx * wx + van.vy * wy + van.vz * wz) / w;
     } else ut -= (van.vx * nx + van.vy * ny + van.vz * nz) / n;
     const spand = (langd - H.slapp) / (H.langd - H.slapp);

@@ -65,7 +65,7 @@ export class Propp {
     } else {
       if (this.lindat > 0.8 && !this.haller && this.halva) bygg.hand('hav:slinter', this.p.x, 1, this.p.z);
       if (!this.haller) this.halva = 0;
-      this.lindat = Math.max(0, this.lindat - P.snorGlider * DT);
+      this.lindat = Math.max(0, this.lindat - (this.haller ? 0.3 : 1) * P.snorGlider * DT);
     }
     const halva = Math.floor(this.lindat / Math.PI);
     if (halva > this.halva && this.snord < 1) bygg.hand('hav:snor', this.p.x, 1, this.p.z, i, halva - 1), bygg.framsteg();

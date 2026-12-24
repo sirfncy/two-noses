@@ -4,8 +4,8 @@ import type { Havet } from '../regler/havet';
 import type { Bubblor } from './bubblor';
 import { Kittlig, Rymling, Tung } from '../regler/snackorna';
 import { Forankring } from './forankring';
-import { boll, farga, glsl, hud, ihop, malat, pa, sak, svarv } from './former';
-import { Flock, ihav } from './havsfarg';
+import { boll, farga, glsl, hud, ihop, kantad, malat, pa, sak, svarv } from './former';
+import { Flock, ihav, samman } from './havsfarg';
 import type { Sandmoln } from './sandmoln';
 import { PARLOR } from './parlfarg';
 import { kudden, skalhalva } from './skalform';
@@ -111,7 +111,7 @@ export function jattemusslan(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: S
   const { jatte: q } = hav.revet;
   if (!q) return { ben: () => null as P3 | null };
   const { p } = q, R = p.r, uteJ = (f: number, rho: number) => (cos(f * 6) > 0.1 ? (Math.floor(rho * 7) % 2 ? '#e9ddf5' : '#d6c4ea') : '#a58fc4');
-  const g = vy.lagg(new THREE.Group(), p.x, 0, p.z), lock = ihav(sak(skalhalva(R, 1, 1.0, 6, 0.3, uteJ, '#fff3ea', [36, 8]), 0.045), 0.045), botten = ihav(sak(skalhalva(R, -1, 0.6, 6, 0.24, uteJ, '#fff3ea', [36, 8]), 0.045), 0.045);
+  const g = vy.lagg(new THREE.Group(), p.x, 0, p.z);
   // Den blå manteln: en vågig läpp med prickar längs gapet.
   const lapp = (s: number) => {
     const n = 40, rad = Array.from({ length: n + 1 }, (_, i): P3[] => {
@@ -120,8 +120,8 @@ export function jattemusslan(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: S
     });
     return farga(hud(rad, true, false), (x, _y, z) => { const ut = Math.hypot(x, z) / (2 * R * cos(Math.atan2(x, z)) ** 0.8), a = Math.atan2(x, z); return ut > 0.95 ? '#1f8fb0' : Math.abs(sin(a * 19)) > 0.8 && ut > 0.8 ? '#c9fff2' : ut > 0.84 ? '#35c4cc' : '#2a9fc4'; });
   };
-  lock.add(ihav(sak(lapp(1), 0.03), 0.03));
-  botten.add(ihav(sak(lapp(-1), 0.03), 0.03));
+  const kudde = pa(boll(1, (x, y, z) => new THREE.Color(brus(x * 2.4, y * 2.4, z * 2.4) > 0.55 ? '#ffc7c0' : '#ffe2da'), 16), 0, 0.02, R * 1.05, [0, 0, 0], [R * 0.72, 0.36, R * 0.66]);
+  const lock = ihav(sak(samman([skalhalva(R, 1, 1.0, 6, 0.3, uteJ, '#fff3ea', [36, 8]), kantad(lapp(1), 0.67)]), 0.045), 0.045), botten = ihav(sak(samman([skalhalva(R, -1, 0.6, 6, 0.24, uteJ, '#fff3ea', [36, 8]), kantad(lapp(-1), 0.67), kantad(kudde, 0.67)]), 0.045), 0.045);
   lock.position.set(0, 0.76, -R);
   botten.position.set(0, 0.74, -R);
   const sken = skenet('#ffc84a', 2.2), fast = new Forankring(vy, 'jattemusslan', p.ring.x, p.ring.z, q.krok);
@@ -136,7 +136,6 @@ export function jattemusslan(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: S
   vy.rot.add(bubblan, tass);
   let syns = 0;
   sken.m.position.set(0, 1.1, 0.3);
-  botten.add(ihav(sak(pa(boll(1, (x, y, z) => new THREE.Color(brus(x * 2.4, y * 2.4, z * 2.4) > 0.55 ? '#ffc7c0' : '#ffe2da'), 16), 0, 0.02, R * 1.05, [0, 0, 0], [R * 0.72, 0.36, R * 0.66]), 0.03), 0.03));
   g.add(lock, botten, sken.m);
   let gap = q.tom ? 0.7 : 0, sett = q.tom, rysning = 0;
   vy.uppdatera.push((t, dt) => {
