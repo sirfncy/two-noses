@@ -120,7 +120,7 @@ export const data: Fabriksdata = {
   klibb: { polar: [{ x: 4.6, z: -123.4, r: 1.75 }], tunnor: [{ x: 7.4, z: -124.6, r: 1, h: 1.6, vrid: -1.15 }, { x: -8.6, z: -186.3, r: 1.5, h: 2.3, vrid: 1.15 }], flod: FLOD },
   kex: { r: 1.3, stopp: [[0, -245.2], [1.35, -254.4]], kant: -252, hogar: [{ x: 0, z: -249, antal: 4, bort: 4.4 }] },
   flotte: { x: 0, fran: -254.4, till: -282.4, r: 1.3, strand: -252, sparr: { efter: 2, antal: 4 } },
-  snodd: { x: 0, z: -291, till: [0, 0, -307.8], matta: { b: 4, fran: -307.4, till: -293.6 } },
+  snodd: { x: 0, z: -291, till: [0, 0, -309.4], matta: { b: 4, fran: -307.4, till: -293.6 } },
   deg: { x: 0, b: 13, fran: -314, till: -323, flik: [-3.6, -313.6] },
   maskin: {
     ...M, mage: [6.4, 2.9], fastnat: [[-2.2, M.z - 4.6, 1.5], [2.2, M.z - 4.6, 1.5], [-1.3, M.z - 6.9, 1.3], [1.35, M.z - 6.9, 1.25], [0, M.z - 4.1, 1.05]], stod: [[-4.2, M.z - 0.38, 0.3], [4.2, M.z - 0.38, 0.3]],
@@ -138,7 +138,8 @@ export const data: Fabriksdata = {
   },
   kanan,
   port: { x: 0, z: PORT, b: 2.6, kedja: [-4.3, PORT + 1.05], krok: [2.6, KASSE.z - 1.5] },
-  bad: [{ vad: 'choklad', fran: -199, till: -307 }, { vad: 'deg', fran: -313, till: -324 }, { vad: 'choklad', fran: -380, till: -555 }],
+  // Gränsen mellan två sorter vajar några meter åt båda håll, så den går alltid mitt under ett golv.
+  bad: [{ vad: 'choklad', fran: -195, till: -310 }, { vad: 'deg', fran: -310, till: -328 }, { vad: 'choklad', fran: -376, till: -559 }],
 };
 
 // ---------- Godis: 85 bitar, 21 per scen och 22 i den sista. 15 är gömda ----------
