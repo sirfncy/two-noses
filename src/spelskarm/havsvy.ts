@@ -6,7 +6,6 @@ import { havet } from '../regler/havet';
 import { Bubbelrida } from './bubbelrida';
 import { Bubblor } from './bubblor';
 import { avgrund, havsbotten } from './havsbotten';
-import { gangspelet } from './gangspel';
 import { hajmusik, Hjartslag } from './hajljud';
 import { Ravinen } from './hajravin';
 import { Hajvy } from './hajvy';
@@ -22,8 +21,8 @@ import { ankaret } from './skoldpadda';
 import { musselporten } from './musselport';
 import { Parlband } from './parlband';
 import { jattemusslan, snackorna } from './snackor';
+import { dalen, rockan } from './rockvy';
 import { rannan, strommen } from './strom';
-import { ballongfisken } from './ballongvy';
 import { batform, roddbaten } from './batvy';
 import { djupet } from './djupet';
 import { Fard } from './fard';
@@ -75,6 +74,7 @@ export const havsvy: Kapitelvy = {
     for (const g of [...VALLAR.map(vallform), ...([-1, 1] as const).map((s) => sidform(SIDOR, s, halv))]) for (const d of skivor(g)) pensel.stort(d.z, d.g);
     b.block.forEach((q, n) => 'slag' in q && revblock(q as Rev, 'n' in q ? (q.n as number) : n, pensel));
     if (hav.plan.fors) rannan(pensel, hav.plan.fors);
+    if (hav.plan.rocka) dalen(pensel, hav.plan.rocka);
     vaxtlighet(pensel, b.zMax + 8, VRAK.z + 3, halv, (x, z) => {
       const sida = x < 0 ? -1 : 1, mur = botten(x, z);
       // Framför vraket slutar klipporna, och botten är platt ända fram till avgrunden.
@@ -96,7 +96,7 @@ export const havsvy: Kapitelvy = {
     const jatte = jattemusslan(vy, hav, bubblor, moln);
     maneterna(vy, hav, bubblor, DRIVER);
     const strom = strommen(vy, hav, bubblor);
-    gangspelet(vy, hav, bubblor, moln);
+    rockan(vy, hav, bubblor, moln);
     hyssen(vy, hav, bubblor, moln, () => alla.get(vy)?.slang ?? null);
     // Hajen, ravinen där den bor och bubblorna som täcker bilden när den rapar.
     const rida = new Bubbelrida(), haj = hav.hajen && { vy: new Hajvy(vy, hav.hajen, bubblor, moln, rida), ravin: new Ravinen(vy, hav.hajen, bubblor, moln), kam: new Hajkamera(rida), ljus: new Djupljus(vy), hjarta: new Hjartslag() };
@@ -104,7 +104,6 @@ export const havsvy: Kapitelvy = {
     const oga = fiskstim(vy, STIM, haj?.vy.skramd);
     const ljus = ljusivattnet(vy, YTAN - 1);
     roddbaten(vy, hav, bubblor, moln);
-    ballongfisken(vy, hav, bubblor);
     skalbubblor(vy, YTAN - 2);
     const fard = hav.ubat ? new Fard(vy, hav, bubblor, moln) : null, plan = hav.ubat?.plan;
     // Godiset och benen som kapitlet självt delar ut: i klockorna, i musslan, i vraket och på vägen upp.
@@ -135,6 +134,12 @@ export const havsvy: Kapitelvy = {
     // I strömmen ligger kameran lågt bakom dem och ser långt fram, så att man hinner styra.
     const fors = hav?.revet.fors;
     if (fors?.fas === 'aker') return { x: fors.mitt.x * 0.55, y: 0.4, z: fors.mitt.z - 1.6, titt: 0.7, hojd: 0.52, bort: -3 + 1.5 * (fors.fart / INST.hav.fors.mest), mer: 20 };
+    // Efter rockan: nära i dalen, underifrån på väg mot ljuset och högt över vågorna i hoppet.
+    const rocka = hav?.revet.rockan;
+    if (rocka?.fas === 'simmar') {
+      const mot = mjuk((rocka.d - rocka.p.hopp[0] + 26) / 12) * (1 - mjuk((rocka.d - rocka.p.hopp[1]) / 12)), upp = rocka.hoppar;
+      return { x: rocka.x * 0.6, y: upp ? Math.max(rocka.p.yta + 1.6, rocka.y - 2.2) : rocka.y + 0.4 - 2.4 * mot + rocka.vy * 0.2, z: rocka.z - 1.5, titt: 0.6 + 2 * mot, hojd: 0.5 - 0.3 * mot, bort: 2, mer: 14 };
+    }
     // På sandbanken är allt som på land.
     const fas = hav?.ubat?.fas;
     // Uppe i viken ligger kameran lågt, så att fabriken på andra sidan syns ovanför hundarna.
@@ -186,6 +191,9 @@ export const havsvy: Kapitelvy = {
     sol.shadow.intensity = 1 - 0.62 * (q.fard?.snitt ?? 0);
     const { fors } = hav.revet;
     q.slang.over = fors?.fas === 'aker' ? fors.delad() : 0;
+    // I hoppet släpar slangen efter dem ner i vattnet.
+    const { rockan: ro } = hav.revet;
+    q.slang.slap += ((ro?.hoppar ? 1 : 0) - q.slang.slap) * Math.min(1, dt * 9);
     q.slang.rita(hav.simning, t, dt);
     q.parlor.rita(q.slang, q.fard, t, dt);
     q.bubblor.rita(dt);

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
 import { KISTA, LUCKOR, VRAK, type Ubat } from '../regler/vraket';
 import { boll, cyl, farga, kantad, lada, pa, piller, ring, ror, sak, slump, svarv, vajande } from './former';
-import { bjalke, MASSING, MORKMASSING, TRA } from './gangspel';
+import { bjalke, MASSING, MORKMASSING, TRA } from './virke';
 import { Flock, havsmaterial, ihav, lampljus, samman } from './havsfarg';
 import { anemon, KORALL, rorsvamp, sjogras } from './korall';
 
