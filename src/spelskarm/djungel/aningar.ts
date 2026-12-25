@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { SKAL, skalX } from '../../regler/bana';
-import { kantad, pa, farga, ihop, slump, utanSkugga } from '../former';
+import { farga, ihop, kantad, pa, ror, slump, utanSkugga } from '../former';
 import { Samling } from '../kontor/samling';
 import { darr, klam, mjuk, mot, type Del, type Scen } from './del';
 import { knaket, rexsteg, vingarna } from './djungelljud';
-import { JORD } from './farg';
+import { F, JORD } from './farg';
 import { Flygare } from './flygarna';
 import { skalv } from './jaktvy';
 import { yta } from './mark';
-import { jattetrad, lov, P, type G } from './vaxter';
+import { lov, P, type G } from './vaxter';
 
 /**
  * Aningarna: långt innan tyrannosaurien syns hörs den gå. Träden knakar och böjer sig där den går, fåglar lyfter, marken skakar lite och vattnet i skålen får ringar.
@@ -65,12 +65,18 @@ function fotspar(): G {
 export function aningar(s: Scen): Del {
   const { vy, d, fast } = s, H = vy.v.hundar, form = fotspar();
   for (const [x, z, v] of SPAR) fast.pynt.lagg(form.clone(), x, yta(x, z), z, v, SPARSKALA);
-  // Tre höga träd som flyttas med till nästa ställe när ingen ser dem, och fåglarna som sitter i dem.
-  const sam = new Samling(0.05), trad = [0, 1, 2].map((n) => { const g = sam.sak([jattetrad(17, 1.1, n * 3 + 2), pa(lov(4.4, n * 3 + 1, 0.55), 0, 16, 0), pa(lov(2.6, n * 3 + 2, 0.6), 2.2, 12.6, 0.6)]); vy.rot.add(g); return g; });
-  sam.bygg(vy, -230, 520);
+  // Vid varje ställe står två träd en bit fram längs vägen, där de syns hela. Stammen är smal, så att den svajar när något stort går förbi.
+  const sam = new Samling(0.05), trad = ANINGAR.map((a, k) => [0, 1].map((n) => {
+    const h = 5.4 + n * 1.2, z = a.z - 27 - n * 6.5;
+    let x = a.sida * (15.5 + n * 2.4);
+    while (yta(x, z) < -0.3 && Math.abs(x) < 30) x += a.sida;
+    const g = sam.lagg(vy, [kantad(ror([[0, -0.4, 0], [a.sida * 0.3, h * 0.5, 0], [0, h, 0]], 0.42, F.bark, 4, 7)), pa(lov(2.3, k * 3 + n, 0.6, undefined, 1), 0, h, 0), pa(lov(1.5, k * 5 + n, 0.6, undefined, 1), -a.sida * 1.4, h - 1.7, 0.4)], x, yta(x, z), z);
+    return { g, h };
+  }));
+  sam.bygg(vy, -270, 520);
   const tradens = utanSkugga(vy.bitar.at(-1)!.g), flock = new Flygare(vy, 7, -230, 520), iSkal = new Stegringar(0.78), iSpar = new Stegringar(0.7 * SPARSKALA);
   vy.rot.add(iSkal.g, iSpar.g);
-  const vantar = { nr: 0, steg: 0, om: 0, tid: 9, lyft: -1, oro: 0, vila: 0 };
+  const vantar = { nr: 0, steg: 0, om: 0, tid: 9, lyft: -1, oro: 0, rort: false };
   // Den som börjar en bit in i banan ska inte få alla på en gång.
   const mitt = () => (H[0].z + H[1].z) / 2;
   while (vantar.nr < ANINGAR.length && mitt() < ANINGAR[vantar.nr].z - 6) vantar.nr++;
@@ -98,7 +104,9 @@ export function aningar(s: Scen): Del {
       if (!aktiv) return;
       const nu = Math.min(v.nr, ANINGAR.length - 1), a = ANINGAR[nu];
       // Stegen kommer ett i taget. De börjar när hundarna kommer dit, men aldrig mitt i ett hopp eller en ritt.
-      if (v.nr < ANINGAR.length && z < a.z + 3 && (v.om -= dt) <= 0) {
+      // Den som börjar vid skålen ser dem också: inget händer bakom kapitelskylten, innan hundarna har rört sig.
+      v.rort ||= H.some((h) => Math.hypot(h.vx, h.vz) > 0.8);
+      if (v.rort && v.nr < ANINGAR.length && z < a.z + 3 && (v.om -= dt) <= 0) {
         if (v.steg < a.steg) {
           steget(a.nara * (0.8 + 0.2 * (v.steg / a.steg)), a.sida);
           v.steg++;
@@ -107,22 +115,22 @@ export function aningar(s: Scen): Del {
           if (v.steg === 2) (v.lyft = 0), vingarna(0.3 + 0.6 * a.nara, a.sida * 0.5);
         } else if (z < a.z - 22 || (z < a.z - 8 && v.tid > 6)) (v.nr++), (v.steg = 0), (v.om = 0), (v.lyft = -1);
       }
-      // Träden står en bit in i skogen, dit den går. Varje steg får dem att luta och svänga tillbaka.
-      trad.forEach((g, n) => {
-        const x = a.sida * (23 + n * 4.5 - a.nara * 2), tz = a.z - 15 - n * 5, sv = Math.max(-1, darr(Math.max(0, v.tid - n * 0.12), 5.5, 1.5)) * (0.03 + 0.07 * a.nara);
-        g.position.set(x, yta(x, tz) - 0.2, tz);
-        g.rotation.set(sv * 0.5, n * 2.1, -a.sida * sv);
+      // Varje steg får träden där den går att luta och svänga tillbaka.
+      trad[nu].forEach(({ g }, n) => {
+        const sv = Math.max(-1, darr(Math.max(0, v.tid - n * 0.14), 5.5, 1.3)) * (0.08 + 0.1 * a.nara);
+        g.rotation.set(sv * 0.3, 0, -a.sida * sv);
       });
+      // Fåglarna lyfter ur träden och flyger lågt tvärs över vägen, mitt i bild, bort från det som kommer.
       flock.djur.forEach((_q, n) => {
-        const g = trad[n % 3], e = Math.max(0, v.lyft - n * 0.07), x = g.position.x + (slump(n, 2) - 0.5) * 4, y = g.position.y + 18.4 + slump(n, 4) * 0.5, gz = g.position.z + 1.5 + slump(n, 6) * 2;
-        if (v.lyft < 0 || !e) flock.stall(n, x, y, gz, slump(n, 7) * 6, 0, v.tid, 1.7);
-        else flock.stall(n, x - a.sida * e * (4 + n * 0.6), y + e * 2.6 + Math.sin(e * 3 + n) * 0.4, gz - e * (1.5 - n * 0.5), a.sida * -P * 0.55, 1, v.tid + n, 1.7);
+        const { g, h } = trad[nu][n % 2], e = Math.max(0, v.lyft - n * 0.09), x = g.position.x + (slump(n, 2) - 0.5) * 2.6, y = g.position.y + h + 1.3 + slump(n, 4) * 0.3, gz = g.position.z + 0.6 + slump(n, 6) * 1.2;
+        if (v.lyft < 0 || !e) flock.stall(n, x, y, gz, slump(n, 7) * 6, 0, v.tid, 1.5);
+        else flock.stall(n, x - a.sida * e * (7.5 + n * 0.5), y + Math.sin(e * 2.4 + n) * 0.5 - mjuk(e, 0, 0.6) * (h - 3.4) + Math.max(0, e - 1.9) ** 2 * 1.5, gz + e * (1.2 - n * 0.5), a.sida * -P * 0.5, 1, v.tid + n, 1.5);
       });
       // Hundarna stannar upp, spetsar öronen och tittar dit.
       const oro = mjuk(klam(v.oro));
       if (oro > 0.2 && v.nr < ANINGAR.length) H.forEach((h, i) => {
         if (h.ombord || !h.paMarken || Math.hypot(h.vx, h.vz) > 0.8 || h.dricker) return;
-        const m = trad[1].position, sida = Math.atan2(m.x - h.x, m.z - h.z) - h.vinkel, s2 = Math.atan2(Math.sin(sida), Math.cos(sida));
+        const m = trad[nu][0].g.position, sida = Math.atan2(m.x - h.x, m.z - h.z) - h.vinkel, s2 = Math.atan2(Math.sin(sida), Math.cos(sida));
         bild.hundar[i].hallning = { ...bild.hundar[i].hallning, titta: { sida: klam(s2, -1.2, 1.2) * oro, upp: 0.35 * oro } };
       });
     },
