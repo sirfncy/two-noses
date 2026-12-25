@@ -120,7 +120,12 @@ export class Kaffet implements Del {
     // Strålen rör om i sjön, så att den andra biten driver. När kranen är stängd stannar den där den är.
     this.driv += (this.rinner * DT * K.driver) / this.lugn;
     for (const [n, q] of this.bitar.entries()) {
-      if (n) q.x = Math.sin(this.driv) * K.ut;
+      if (n) {
+        // Driver biten förbi ett helt varv utan att någon håller i kranen är det en miss, för då har hon inte hunnit med.
+        const forrx = q.x;
+        q.x = Math.sin(this.driv) * K.ut;
+        if (forrx < 0 && q.x >= 0 && !haller && this.natt && this.krafter.kaffe[liten] > 0 && L.paMarken && avst(L, KEXET.x, KEXET.z) < KEXET.r + 0.3) this.missar++;
+      }
       const pa = L.paMarken && L.y > 0.05 && L.y < 0.5 && avst(L, q.x, BITAR[n].z) < BIT.r + 0.3;
       if (pa && !q.pa) bygg.hand('kontor:sockerbit', q.x, 0.3, BITAR[n].z, liten, n);
       q.pa = pa;

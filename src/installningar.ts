@@ -606,15 +606,15 @@ export const INST = {
       /** Så långt är det mellan två tassavtryck, så långt räcker jorden på tassarna, så många avtryck minns den, så långt ser den en smutsig hund, så långt bort får den vara innan den tappas och så nära måste den komma för att suga upp ett avtryck. */
       steg: 0.78, racker: 30, flest: 60, sikt: 6.5, minns: 16, under: 1,
       /** Farten i de tre rummen, hur mycket fortare det går när den som smutsar ner är långt före, hur mycket av farten som är kvar i gången, farten hem och hur fort den svänger. */ fart: [2.7, 2.7, 3.7], ivrig: 0.7, gangen: 0.76, hem: 2.8, vander: 4.5,
-      /** Så länge stannar den och lyssnar när den lilla skäller, så länge letar den efter mer smuts innan den åker hem, och så länge tar tvätten. */ lyssnar: 2.6, letar: 1.6, tvatt: 1.1,
+      /** Så länge stannar den och lyssnar när den lilla skäller, så länge letar den efter mer smuts innan den åker hem, och så länge tar tvätten. */ lyssnar: 2.6, /** Kommer skallet när den just har rullat av vågen backar den dit igen när det har hänt förut, så här mycket längre för varje gång, och så här fort. */ backar: [0.5, 1.6], letar: 1.6, tvatt: 1.1,
       /** Så mycket av farten är kvar efter två tvättar i samma rum. */ lugnare: 0.64,
       /** Så länge får den som har grävt springa undan, från början och efter två tvättar, och efter så många tvättar i samma rum tvättar den ingen mer. */ nad: [0.6, 2], snall: 3,
       /** Jalusierna, hur nära trampan man måste stå, hur fort grindarna går upp och ner, så länge trycker den på en stängd grind, så länge kan den vanka av och an innan den tar nästa avtryck, så länge struntar den i en hund som den inte kommer åt, och hur fort den knuffar skåpet. */ jalusi: 1.1, trampa: 0.95, grind: [0.3, 0.5], trycker: 2.5, vankar: 1.5, struntar: 5, knuff: 2,
       /** De som springer om varandra: så nära nosen måste man skära in, så länge snurrar den, så fort kanar den när den gör det, så länge jagar den innan den kan luras igen, så många byten tål den, så länge minns den dem, och så länge är den yr. */ nosen: 3.9, snurr: 0.85, kanar: 5, innan: 0.45, stjarnor: 6, falnar: 4.5, yr: 6,
       /** Farten när de åker på den, och hur långt i förväg datorns hund går. */ akfart: 6.2, forspang: 6.4,
     },
-    /** Hur fort den på glaset vrider sig, så länge den kan dra spaken åt sidan innan den hoppar ner, dammsugarens fart, och så länge väntar ringklockan på den andra hundens tryck, i sekunder. */
-    hyss: { vrid: 3, drar: 0.9, damm: 1.7, klocka: 5 },
+    /** Hur fort den på glaset vrider sig, så länge den kan dra spaken åt sidan innan den hoppar ner, dammsugarens fart, och så länge väntar ringklockan på den andra hundens tryck, i sekunder. Så länge gör handlingsknappen ingenting för den som nyss har kommit upp (nyss). */
+    hyss: { vrid: 3, drar: 0.9, nyss: 0.6, damm: 1.7, klocka: 5 },
     /** Kopiatorn som byter storlek på hundarna, och kassaskåpet. Sekunder, gånger, meter och meter per sekund. */
     kopian: { tid: 16, stor: 1.6, liten: 0.62, efter: 0.9, racker: 5, bom: 0.35, vilar: 1.3, lossnar: 2, fart: 1.3, sjalv: 1.8, lugnare: 1.6 },
   },

@@ -63,7 +63,9 @@ export class Hyssen implements Del {
     Object.assign(h, { x, y, z, vx: 0, vy: 0, vz: 0, paMarken: true, ombord: 'kopiatorn', knuffar: false, fast: '' });
     h.vinkel += s.x * Y.vrid * DT;
     this.drar = sida ? this.drar + DT : 0;
-    if (s.hopp > 0 || s.formaga > 0 || Math.abs(s.z) > 0.6 || this.drar > Y.drar) (this.pagglas = -1), (h.ombord = ''), this.r.bagar.starta(i, [KOPIATOR.upp[0], 0, KOPIATOR.upp[1] + 0.4], 0.3, 0.4);
+    // Den som trycker en gång till precis när den har kommit upp åker inte ner igen, och medan ljuset sveper ligger den kvar.
+    const lyser = this.kopierar < this.legat && this.kopierar < INST.kontor.kopian.efter + 0.1, ner = s.hopp > 0 || (s.formaga > 0 && this.legat > Y.nyss) || Math.abs(s.z) > 0.6 || this.drar > Y.drar;
+    if (ner && !lyser) (this.pagglas = -1), (h.ombord = ''), this.r.bagar.starta(i, [KOPIATOR.upp[0], 0, KOPIATOR.upp[1] + 0.4], 0.3, 0.4);
     return true;
   }
   /** Går dit, och runt det som står i vägen. */
