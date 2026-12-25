@@ -29,7 +29,7 @@ export function frukterna(b: Varldsvy) {
     const g = b.lagg(new THREE.Group(), f.x, f.y ?? 0, f.z), bar = f.sort === 'lysbar' ? sak(vaken(lys(form(), 1.15), 1), 0.05, lysmalat) : sak(form()), tuva = utanSkugga(sak(vajande(ihop([pa(boll(0.5, '#7a5232', 14).scale(1, 0.22, 1), 0, 0.02, 0), ...blad(8, 0.7, 0.6, '#4f9e38')]), 0, 0.5)));
     g.add(tuva, bar);
     b.uppdatera.push((t) => {
-      const z = (b.v.hundar[0].z + b.v.hundar[1].z) / 2;
+      const z = (b.hundpa[0].z + b.hundpa[1].z) / 2;
       // Långt bort är de små och växer när man kommer närmare, så att inget dyker upp.
       const nara = Math.min(1, (24 - (z - f.z)) / 6);
       if (!(g.visible = f.z < z + 9 && nara > 0.02)) return;
