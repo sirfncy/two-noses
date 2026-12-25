@@ -249,7 +249,7 @@ export class Agget extends Del {
     if (!this.haller[n]) return null;
     if (!this.bars || this.lage !== 'bars') return s;
     const S = this.d.stockar, tjuv = this.tjuvar.some((t) => t.lage === 'drar' || (t.lage === 'kommer' && t.t > 0.6)), knapp = n ? { hallerFormaga: tjuv } : { formaga: +(tjuv && this.v.stegNr % 60 === 0) };
-    if (this.vidHopp) return { ...s, ...knapp, hopp: +(ledare ? this.v.stegNr % 60 === 0 : this.ihop.svara(i)) };
+    if (this.vidHopp) return { ...s, ...knapp, z: ledare ? -1 : 0, hopp: +(ledare ? this.v.stegNr % 60 === 0 : this.ihop.svara(i)) };
     // Mitten av vägen, med vännen bredvid sig. Den som ligger före väntar in den andra.
     const mz = (h.z + van.z) / 2, mal = this.d.vag.find(([, z]) => z < mz - 0.6) ?? this.d.bo, mx = mal[0] + (n ? 1.4 : -1.4), fore = van.z - h.z, dz = mz < this.d.bo[1] + 1.2 ? klam((this.d.bo[1] - mz) * 2, -1, 1) * 0.6 : ledare ? -1 : klam((van.vz / FART) * 1.05, -1, 1), dx = klam((mx - h.x) * 0.9, -1, 1);
     const l = Math.max(1, Math.abs(mx - h.x) / Math.max(1, h.z - mal[1]));

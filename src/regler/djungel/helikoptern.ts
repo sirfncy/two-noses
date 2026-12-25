@@ -42,6 +42,8 @@ export class Helikoptern extends Del {
   lava = 0;
   readonly ihop = new Ihop(INST.dino.samtidigt + 0.15);
   readonly lugnet = new Lugnet();
+  /** Efter varje skall i otakt håller den stora lianen spänd lite längre. Så många gånger har det hänt. */
+  private snett = 0;
   readonly ombord = [false, false];
   readonly p: P3;
   private kropp: Kroppen;
@@ -63,7 +65,7 @@ export class Helikoptern extends Del {
     if (Math.hypot(h.x - this.p[0], h.z - this.p[2]) > INST.forma.radie + 1) return;
     if (this.lage === 'fast' && this.drar) {
       const [x, z] = this.d.lianer[this.loss];
-      if (this.spand < 1 - (1 - N.spand) * this.lugnet.marginal) return this.lugnet.miss(), this.bygg.hand('dino:svajar', x, this.p[1] + 1, z, i);
+      if (this.spand < 1 - (1 - N.spand) * this.lugnet.marginal) return (this.snett = Math.min(3, this.snett + 1)), this.lugnet.miss(), this.bygg.hand('dino:svajar', x, this.p[1] + 1, z, i);
       this.v.hundar[this.stor].fast = '';
       this.lugnet.traff();
       this.loss++;
@@ -107,9 +109,11 @@ export class Helikoptern extends Del {
     const { d, v } = this;
     if (this.lage === 'fast') {
       if (this.drar) {
-        const fore = this.spand, hel = N.spanns[this.loss] * this.lugnet.tid;
-        this.drog += DT;
-        this.spand = 0.5 - 0.5 * Math.cos((this.drog / hel) * 2 * Math.PI);
+        const fore = this.spand, hel = N.spanns[this.loss] * this.lugnet.tid, haller = N.haller * this.snett;
+        this.drog = (this.drog + DT) % (hel + haller);
+        // Upp, kvar en stund om det har blivit fel, och ner igen.
+        const t = this.drog < hel / 2 ? this.drog : Math.max(hel / 2, this.drog - haller);
+        this.spand = 0.5 - 0.5 * Math.cos((t / hel) * 2 * Math.PI);
         if (fore <= 0.9 && this.spand > 0.9) this.bygg.hand('dino:knakar', d.lianer[this.loss][0], this.p[1] + 1, d.lianer[this.loss][1], this.stor);
       } else (this.drog = 0), (this.spand = Math.max(0, this.spand - 3 * DT));
       return;
@@ -174,6 +178,6 @@ export class Helikoptern extends Del {
     if (this.lage !== 'redo') return s;
     const x = d.plats[0] + (liten ? -1.6 : 1.6), z = d.plats[2] + 2.8;
     if (Math.hypot(h.x - x, h.z - z) > 0.6) return ga(s, h, x, z, 0.4);
-    return { ...s, hopp: +(ledare ? this.tid > 1.5 && this.v.stegNr % 60 === 0 : this.ihop.svara(i)) };
+    return { ...s, z: ledare ? -0.15 : 0, hopp: +(ledare ? this.tid > 1.5 && this.v.stegNr % 60 === 0 : this.ihop.svara(i)) };
   }
 }

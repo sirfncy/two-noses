@@ -166,7 +166,9 @@ export class Kranen extends Del {
     if (this.ar(i, 'liten')) {
       if (h.ombord === 'hals') {
         if (!ledare) return { ...s, hopp: +(Math.abs(this.huvud - this.vinkel) < 0.03 && (Math.abs(this.huvud - vk) < 0.06 || (Math.abs(this.huvud - vs) < 0.06 && !this.v.ben.has(0)))) };
-        return { ...s, hopp: +(Math.abs(this.huvud - (this.vill === 'sida' ? vs : vk)) < 0.06) };
+        // Den som leder håller spaken dit den vill, precis som en spelare gör.
+        const sida = this.vill === 'sida';
+        return { ...s, x: +sida, z: sida ? 0 : -1, hopp: +(Math.abs(this.huvud - (sida ? vs : vk)) < 0.06) };
       }
       // På sidohyllan: ta benet och hoppa ner igen.
       if (h.y > 2 && h.x > d.sida[0] - 2.5 && h.z > d.klyka[1]) return this.v.ben.has(0) ? { ...s, x: -1 } : ga(s, h, d.sida[0] + 0.2, d.sida[2] + 1.2, 0.2);

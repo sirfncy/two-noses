@@ -679,8 +679,8 @@ export const INST = {
     lava: { haller: [3.4, 3.1, 2.8, 2.6, 2.4], stelnar: 0.35, fyller: 1.2, studs: [0.95, 3.4], tippar: 0.16, seg: 2.2, glider: 0.2, fart: 2.1 },
     /** Hoppbönorna: hur länge de räcker, hur högt den lilla och den stora hoppar, och lavan som stiger efter dem: så långt under dem är den som närmast. */
     bonor: { tid: 4.2, hopp: [2.75, 2.2], tonar: 0.5, lava: 2.7, stiger: 1.5 },
-    /** Helikoptern: sekunder för varje gång lianen spänns, hur spänd den måste vara, hur långt startsnöret dras ut och när gnistan tänder. Färden upp och hatten som kastas. */
-    heli: { spanns: [1.5, 1.3, 1.15, 1], spand: 0.72, snore: 1.05, gnista: [0.78, 1.25], hostar: 1.2, lyfter: 3.6, hatt: 1.3, kokar: 5 },
+    /** Helikoptern: sekunder för varje gång lianen spänns, hur mycket längre den hålls spänd efter varje skall i otakt, hur spänd den måste vara, hur långt startsnöret dras ut och när gnistan tänder. Färden upp och hatten som kastas. */
+    heli: { spanns: [1.5, 1.3, 1.15, 1], haller: 0.25, spand: 0.72, snore: 1.05, gnista: [0.78, 1.25], hostar: 1.2, lyfter: 3.6, hatt: 1.3, kokar: 5 },
   },
   yta: { bredd: 20, djup: 12 }, // m
   spak: { radie: 56, dodzon: 0.14 }, // radie i css-pixlar

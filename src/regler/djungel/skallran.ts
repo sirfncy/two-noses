@@ -36,6 +36,8 @@ export class Skallran extends Del {
   /** Rätta skall i frukten som är på tur. De sista två vill ha två var. */
   traffar = 0;
   readonly lugnet = new Lugnet();
+  /** Skall i otakt på sistone. Varje sådant gör nästa lite lättare, så att den som alltid är sen också kommer fram. */
+  private snett = 0;
   private doppad = 9;
   klar = false;
 
@@ -85,11 +87,12 @@ export class Skallran extends Del {
     const n = this.frukt, [x, y, z] = this.d.frukter[n];
     if (h.ombord || this.klar || Math.hypot(h.x - x, h.z - z) > 3.6) return;
     this.skallrade[n] = 0;
-    const ratt = this.ifran < 0.26 * this.lugnet.marginal;
+    const ratt = this.ifran < 0.26 * this.lugnet.marginal + 0.1 * this.snett;
     this.bra = ratt ? 1 : 0;
     this.bygg.hand(ratt ? 'dino:skallra' : 'dino:skramlar', x, y, z, i, n);
     if (this.pa === null || this.v.hundar[this.pa].ombord !== 'hals') return;
     this.y = Math.min(N.hogst + 1.9, this.y + (ratt ? N.lyft : N.lyft * 0.25));
+    this.snett = klam(this.snett + (ratt ? -0.5 : 1), 0, 3);
     if (ratt && ++this.traffar >= (n < 2 ? 1 : 2) && !this.sist) (this.traffar = 0), this.nr++, this.bygg.framsteg();
   }
   steg() {
@@ -123,7 +126,7 @@ export class Skallran extends Del {
   override kompis(i: H, s: Styrning, ledare: boolean): Styrning | null {
     const h = this.v.hundar[i], stor = this.v.hundar[this.stor];
     if (this.klar) return null;
-    if (this.ar(i, 'stor')) return h.ombord !== 'hals' || this.pa !== i ? null : { ...s, hopp: +(this.sist && this.y > this.d.nar + 0.1 && Math.abs(this.z - this.d.platser[this.nr][2]) < 0.8) };
+    if (this.ar(i, 'stor')) return h.ombord !== 'hals' || this.pa !== i ? null : { ...s, z: this.sist ? -1 : 0, hopp: +(this.sist && this.y > this.d.nar + 0.1 && Math.abs(this.z - this.d.platser[this.nr][2]) < 0.8) };
     if (stor.ombord !== 'hals' || this.pa === null) return null;
     const n = this.frukt, [sx, sy] = this.d.stock, z = this.d.frukter[n][2];
     if (h.y < sy - 1.2) return null;
