@@ -19,11 +19,12 @@ const BILDER = {
   },
   // På stigen av svampar över mossen, när alla är tända.
   bokskogen: {
-    skal: 0, losta: ['lianen', 'stigen'], hundar: [[2.35, 0.08, -44, -0.42], [-0.45, 0.08, -44.6, 0.4]], kam: [1.7, 1.95, -38.3], mot: [1.35, 0.92, -45], fov: 34,
+    skal: 0, losta: ['lianen', 'stigen'], hundar: [[2.15, 0.08, -44, -0.32], [0.1, 0.08, -44.5, 0.3]], kam: [1.5, 1.75, -39.4], mot: [1.3, 1.02, -45], fov: 34,
     gor: (v) => {
       v.egna.stigar[1].hattar.forEach((h) => Object.assign(h, { kvar: 4, niva: 0.66, y: 0.08 }));
-      // Utan ringarna under hundarna och skenet från den stora.
+      // Utan ringarna under hundarna, skenet från den stora och benen som svävar i vägen.
       v.under = () => -9;
+      v.bana.godis.forEach((q, n) => q.z > -62 && q.z < -36 && v.godis.add(n));
     },
   },
   // Framför sköldpaddan som sitter fast i ankaret. Kameran står långt bort, för det som är nära bleknar under vattnet.
