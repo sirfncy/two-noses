@@ -88,16 +88,16 @@ export function pelare(h: number, r: number, fro = 0, f: readonly [string, strin
 /** En palm med böjd stam och stora blad som vajar. `lutar` är hur långt toppen hamnar åt sidan. */
 export function palm(h: number, lutar = 1, fro = 0): { stam: G; blad: G } {
   const vag = (f: number): V3 => [lutar * f * f, h * f, Math.sin(f * 2.4 + fro) * 0.18], ut: G[] = [], n = Math.round(h * 2.3);
-  ut.push(kantad(ror([0, 0.25, 0.5, 0.75, 1].map(vag), 0.2, tona('#96603c', '#d29c63', 0, h * 0.8), 14, 9)));
-  for (let i = 0; i < n; i++) { const [x, y, z] = vag((i + 0.4) / n), k = 1.28 - (i / n) * 0.38; ut.push(kantad(pa(cyl(0.25, 0.185, h / n * 0.86, i % 2 ? '#c08a55' : '#a9713f', 9), x, y, z, [0, i, -Math.atan2(2 * lutar * (i / n), h)], [k, 1, k]), 0.45)); }
+  ut.push(kantad(ror([0, 0.25, 0.5, 0.75, 1].map(vag), 0.2, tona('#96603c', '#d29c63', 0, h * 0.8), 9, 7)));
+  for (let i = 0; i < n; i++) { const [x, y, z] = vag((i + 0.4) / n), k = 1.28 - (i / n) * 0.38; ut.push(kantad(pa(cyl(0.25, 0.185, h / n * 0.86, i % 2 ? '#c08a55' : '#a9713f', 7), x, y, z, [0, i, -Math.atan2(2 * lutar * (i / n), h)], [k, 1, k]), 0.45)); }
   const [tx, ty, tz] = vag(1), blad: G[] = [];
   for (let i = 0; i < 9; i++) blad.push(pa(palmblad(1.9 + slump(i, fro) * 0.7, 0.8 + slump(i, fro + 5) * 0.8, i % 2 ? F.blad : F.bladljus), tx, ty + 0.05, tz, [0, (i / 9) * P * 2 + slump(i, 7) * 0.4, 0]));
-  for (let i = 0; i < 4; i++) ut.push(kantad(pa(boll(0.17, i % 2 ? '#8a5230' : '#a96a3c', 9), tx + Math.sin(i * 1.7) * 0.24, ty - 0.16, tz + Math.cos(i * 1.7) * 0.24), 0.6));
+  for (let i = 0; i < 4; i++) ut.push(kantad(pa(boll(0.17, i % 2 ? '#8a5230' : '#a96a3c', 6), tx + Math.sin(i * 1.7) * 0.24, ty - 0.16, tz + Math.cos(i * 1.7) * 0.24), 0.6));
   return { stam: ihop(ut), blad: ihop(blad.map((g) => kantad(vajande(g, ty + 1, 0.05), 0.55))) };
 }
 /** Ett palmblad som böjer sig ut och ner, med flikar på båda sidor. */
 function palmblad(l: number, ner: number, f: string): G {
-  const rader: V3[][] = [], n = 10;
+  const rader: V3[][] = [], n = 8;
   for (let i = 0; i <= n; i++) {
     const t = i / n, x = l * (t - 0.12 * t * t), y = 0.55 * Math.sin(t * P * 0.62) - ner * t * t, flik = i % 2 ? 0.62 : 1, w = (0.1 + 0.42 * Math.sin(P * Math.min(1, t * 0.94 + 0.05))) * flik;
     rader.push([[x, y - 0.045, 0], [x, y - w * 0.32, w], [x, y + 0.045, w * 0.45], [x, y + 0.075, 0], [x, y + 0.045, -w * 0.45], [x, y - w * 0.32, -w]]);
