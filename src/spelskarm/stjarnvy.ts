@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { INST } from '../installningar';
 import { pavagen } from '../regler/stjarnan';
-import { boll, BRUS, dimma, glsl, ihop, kantad, kontur, malat, pa, sak, slump, svarv, tiden } from './former';
+import { boll, BRUS, dimma, glsl, ihop, kantad, kontur, malat, malatMaterial, pa, sak, slump, svarv, tiden } from './former';
+import { stjarnform } from './dalvy';
 import { manga } from './gardsdjur';
 import { nat, type Falt } from './mjuk';
 import { Uppstig } from './pilar';
@@ -131,6 +132,31 @@ gl_FragColor=vec4(mix(c,df,smoothstep(dn+6.,dl+6.,vD)),1.);
   });
 }
 
+// ---------- Ringarna under färden ----------
+/** Ringar av små sovande stjärnor. När hundarna svingar sig igenom en vaknar stjärnorna, far utåt och lyser upp den stora. */
+function fardringarna(m: Man) {
+  const { vy, r, gnistor } = m, q = r.stjarnan, { ringar } = q.d, alla = ringar.flatMap(([, , , R], n) => { const antal = R > 2 ? 22 : 14; return Array.from({ length: antal }, (_, i) => ({ n, a: (i / antal) * 2 * PI, s: (R > 2 ? 0.36 : 0.28) * (i % 2 ? 0.72 : 1) })); });
+  const st = manga(vy, stjarnform(1), alla.length, 0.16), o = new THREE.Object3D(), sett = q.tand.map((t) => t >= 0), mitten = (ringar[0][2] + ringar[ringar.length - 1][2]) / 2, halv = (ringar[0][2] - ringar[ringar.length - 1][2]) / 2;
+  st.m.material = malatMaterial('ringstjarna', `diffuseColor.rgb=mix(${glsl('#ffc233')},${glsl('#fff3a0')},smoothstep(-.7,.7,vQ.y+vQ.z));totalEmissiveRadiance+=diffuseColor.rgb*.42;`);
+  for (const n of [st.m, st.k]) (n.frustumCulled = n.castShadow = false), vy.rot.add(n);
+  m.efter.push((_bild, t) => {
+    const nara = q.lage !== 'klar' && abs(q.z - mitten) < halv + 34 && q.vaken > 2;
+    st.m.visible = st.k.visible = nara;
+    if (!nara) return;
+    q.tand.forEach((f, n) => { if (f >= 0 && !sett[n]) { sett[n] = true; const [x, y, z, R] = ringar[n]; gnistor.skur([x, y, z], R > 2 ? 70 : 36, 6, 0.5, CITRON, 1.5); } });
+    alla.forEach(({ n, a, s }, i) => {
+      const [x, y, z, R] = ringar[n], f = q.tand[n], v = a + t * 0.32, ut = R * (f < 0 ? 1 + 0.03 * sin(t * 2 + n) : 1 + 0.9 * (1 - exp(-f * 4))), syns = f < 0 ? klam((46 - (q.z - z)) / 9) * klam((z - q.z < 0 ? 9 : 9 - (z - q.z)) / 3) : klam(1 - f / 0.6);
+      o.position.set(x + sin(v) * ut, y + cos(v) * ut, z);
+      o.rotation.set(0, 0.3 * sin(t * 1.7 + i), -v * 0.5 + 0.2 * sin(t * 1.3 + i * 2));
+      o.scale.setScalar(max(0.0001, s * syns * (1 + 0.1 * sin(t * 4 + i * 1.7))));
+      o.updateMatrix();
+      st.m.setMatrixAt(i, o.matrix);
+      if (syns > 0.5 && f < 0 && i % 2 === 0) gnistor.lagg(o.position.x, o.position.y, z + 0.12, s * 3, CITRON, 0.35 + 0.2 * sin(t * 3 + i));
+    });
+    st.m.instanceMatrix.needsUpdate = true;
+  });
+}
+
 // ---------- Stjärnan ----------
 export function stjarnan(m: Man): Stjarnvyn {
   const { vy, r, gnistor, stoft } = m, q = r.stjarnan, { d } = q, { echo } = r, ut: Stjarnvyn = { styr: null, g: new THREE.Group() }, { g } = ut;
@@ -143,6 +169,7 @@ export function stjarnan(m: Man): Stjarnvyn {
   const v = vaggen(m);
   hogsten(m);
   bergen(m);
+  fardringarna(m);
   // Gropen den slog upp när den föll, med en vall av stoft och några stenar som flög ut.
   const vall = malad(svarv([[4.1, -0.1], [3.6, 0.12], [3.1, 0.3], [2.75, 0.26], [2.3, 0.06], [1.6, 0.02], [0, 0.02]], '#ffffff', 48), (x, y, z) => manton(hypot(x, z) < 2.4 ? 1.05 : 0.3 - y * 2.2, x, y, z, new THREE.Color()));
   vy.lagg(sak(ihop([kantad(vall, 0), ...Array.from({ length: 9 }, (_, i) => { const a = i * 2.4 + 0.3, l = 3.3 + slump(i, 31) * 1.6; return kantad(pa(manssten(0.14 + slump(i, 32) * 0.2, i + 80, { grovt: 0.14 }), sin(a) * l, 0.12, cos(a) * l)); })]), 0.05), d.plats[0], 0, d.plats[2]);
@@ -193,10 +220,12 @@ export function stjarnan(m: Man): Stjarnvyn {
       for (let i = 0; i < 10; i++) { const n = (i / 10) * 2 * PI; stoft.puff(a.set(x + cos(n) * 1.9, 0.25, z + sin(n) * 1.9), [cos(n) * 2.2, 0.5, sin(n) * 2.2], 0.42, 1.7, '#dcdfee'); }
     }
     // ---- Hur den mår ----
+    // För varje ring de svingar sig igenom flammar den till.
+    const flamma = flyger ? max(0, ...q.tand.map((n) => (n >= 0 ? exp(-n * 2.6) * klam(n / 0.06) : 0))) : 0;
     const pigg = exp(-vackt * 3.4) * klam(vackt / 0.14), klar = vaken === 3, mutter = lage === 'ligger' ? klam(1 - trumpen / 1.1) : 0, gaspar = !klar && vaken > 0 && vackt > 0.5 && vackt < 1.7, sover = !vaken;
     ljus = mot(ljus, [0, 0.34, 0.66, 1][vaken], dt, 5);
     slok = mot(slok, [0.62, 0.42, 0.2, 0][vaken] * (1 - pigg), dt, 7);
-    const glad = lage === 'lyser' ? mjuk(q.t / 0.3) : 0, hog = flyger ? klam(abs(phi) / 0.8) : 0, humor: Humor = { slok: slok * (1 - mutter * 0.7), strack: (stracks = mot(stracks, max(pigg * 0.8, mutter * 0.9, glad * (0.5 + 0.5 * sin(q.t * 9)), hog * 0.5), dt, 13)), andas: sin(t * (sover ? 1 : klar ? 2.2 : 1.4)) + (gaspar ? 1.4 * sin(klam((vackt - 0.5) / 1.2) * PI) : 0), vinkar: (vinks = mot(vinks, klar ? (lage === 'lyser' || lage === 'vantar' ? 0.8 : 0.35 + 0.5 * hog) : 0, dt, 7)), ...st?.humor };
+    const glad = lage === 'lyser' ? mjuk(q.t / 0.3) : 0, hog = flyger ? klam(abs(phi) / 0.8) : 0, humor: Humor = { slok: slok * (1 - mutter * 0.7), strack: (stracks = mot(stracks, max(pigg * 0.8, flamma * 0.7, mutter * 0.9, glad * (0.5 + 0.5 * sin(q.t * 9)), hog * 0.5), dt, 13)), andas: sin(t * (sover ? 1 : klar ? 2.2 : 1.4)) + (gaspar ? 1.4 * sin(klam((vackt - 0.5) / 1.2) * PI) : 0), vinkar: (vinks = mot(vinks, klar ? (lage === 'lyser' || lage === 'vantar' ? 0.8 : 0.35 + 0.5 * hog) : 0, dt, 7)), ...st?.humor };
     kudde.ljus.value = min(1, ljus * (0.92 + 0.08 * sin(t * 2.3)) + pigg * 0.4);
     // På långt håll växer den fram ur mörkret.
     kudde.dis.value = lage === 'ligger' ? mjuk(klam((nara - 38) / 17)) : 0;
@@ -216,7 +245,7 @@ export function stjarnan(m: Man): Stjarnvyn {
     gungar = mot(gungar, +klar, dt, 2.5);
     inre.position.y = -0.1 - slok * 0.12 - uppat * 0.36 + hopp + sin(t * 1.5) * 0.14 * vantar;
     inre.rotation.set(-uppat * 0.72 + 0.1 * iLuften, 0, sin(t * 34) * 0.045 * mutter + sin(q.t * 25) * 0.16 * skakar - phi * 0.32 + sin(t * 1.6) * 0.06 * gungar);
-    glodu.value = (st ? 0.75 : ljus * ljus * 0.62) * (0.94 + 0.06 * sin(t * 2.3)) + pigg * 0.3;
+    glodu.value = (st ? 0.75 : ljus * ljus * 0.62) * (0.94 + 0.06 * sin(t * 2.3)) + pigg * 0.3 + flamma * 0.4;
     m.lampa.vid([x, y, z], (ljus * (klar ? 1 : 0.55) + pigg * 0.4) * hel);
     if (skakar > 0.3 && tick(t, dt)) for (let i = 0; i < 2; i++) { const n = slump(floor(t * 60), i) * 2 * PI; stoft.puff(a.set(x + cos(n) * 1.7, y + sin(n) * 1.5, z + 0.7), [cos(n) * 2.4, sin(n) * 1.5 + 0.4, 1.1], 0.26, 1.1, '#cfd2e3'); }
     // Snarkar den andas den ut lite stoft, och muttrar den fnyser den.

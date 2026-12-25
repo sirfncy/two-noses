@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { boll, cyl, farga, ihop, kantad, lada, pa, prick, ror, sak, slump, svarv } from './former';
+import { boll, cyl, farga, ihop, kantad, konturform, lada, pa, prick, ror, sak, slump, svarv } from './former';
 
 const ROD = '#e4513f', VIT = '#fff6e2', TRA = '#d9a566', MORK = '#a8713f';
 /** Så långt bak aktern är. Längre bak än så sticker den som puttar in huvudet i den. */
@@ -96,18 +96,51 @@ export function byggSlip(langd: number) {
     ...[-0.85, 0.85].map((x) => pa(lada(0.36, 0.14, 1.3, '#b07a48', 0.04), x, -0.5, -langd - 0.3, [-1.12, 0, 0])), pa(cyl(0.15, 0.15, 2.5, '#96623a', 12), 0, 0.04, -langd, [0, 0, Math.PI / 2]),
     ...[-0.85, 0.85].map((x) => pa(lada(0.36, 0.14, langd, '#c08a52', 0.04), x, 0.05, -langd / 2)), ...Array.from({ length: Math.ceil(langd / 1.35) }, (_, i) => pa(cyl(0.13, 0.13, 2.5, i % 2 ? '#a8713f' : '#96623a', 12), 0, 0.09, -0.4 - i * 1.35, [0, 0, Math.PI / 2]))]), 0.035);
 }
-/** Näckrosor på båda sidor om båtens väg. */
-export function byggNackrosor(fran: number, till: number) {
-  const g: THREE.BufferGeometry[] = [];
-  for (let n = 0, z = fran - 1.5; z > till + 1.5; n++, z -= 1.7) {
-    const s = n % 2 ? 1 : -1, x = s * (2.9 + slump(n, 3) * 3.4), r = 0.7 + slump(n, 4) * 0.5, a = slump(n, 5) * 6;
-    // Bladet är en låg skål med ett jack.
-    g.push(pa(farga(new THREE.CylinderGeometry(r, r * 0.94, 0.09, 22, 1, false, 0.25, Math.PI * 2 - 0.5), n % 3 ? '#5cb548' : '#79c95a'), x, -1.08, z, [0, a, 0]));
-    if (n % 2) g.push(pa(farga(new THREE.CylinderGeometry(r * 0.6, r * 0.56, 0.08, 18, 1, false, 0.25, Math.PI * 2 - 0.5), '#4da63a'), x + s * r * 1.35, -1.09, z + 0.5, [0, a + 2, 0]));
-    if (n % 3 === 1) for (const [antal, l, lut] of [[8, 0.42, 1.05], [6, 0.34, 0.6]] as const) for (let i = 0; i < antal; i++) g.push(pa(boll(l * 0.5, i % 2 ? '#ffc2d8' : '#ff9fc2', 9), x + Math.cos((i / antal) * 6.283) * l * 0.55 * Math.sin(lut), -0.9 + l * 0.35 * Math.cos(lut), z + Math.sin((i / antal) * 6.283) * l * 0.55 * Math.sin(lut), [0, -(i / antal) * 6.283, Math.PI / 2 - lut], [1.15, 0.28, 0.6]));
-    if (n % 3 === 1) g.push(pa(boll(0.13, '#ffd257', 9), x, -0.78, z, [0, 0, 0], [1, 0.7, 1]));
+/** Näckrosorna i vattnet där båten åker. De knuffas undan mjukt när den kommer och flyter sakta tillbaka. */
+export class Nackrosor {
+  readonly g: THREE.Group;
+  private blad: { x: number; z: number; r: number; fran: number; till: number; dx: number; dz: number; sx: number; sz: number }[] = [];
+  private bas: Float32Array;
+  private lage: THREE.BufferAttribute;
+
+  constructor(fran: number, till: number) {
+    const alla: THREE.BufferGeometry[] = [];
+    let antal = 0;
+    for (let n = 0, z = fran - 1.5; z > till + 1.5; n++, z -= 1.7) {
+      const s = n % 2 ? 1 : -1, x = s * (2.9 + slump(n, 3) * 3.4), r = 0.7 + slump(n, 4) * 0.5, a = slump(n, 5) * 6, g: THREE.BufferGeometry[] = [];
+      // Bladet är en låg skål med ett jack.
+      g.push(pa(farga(new THREE.CylinderGeometry(r, r * 0.94, 0.09, 22, 1, false, 0.25, Math.PI * 2 - 0.5), n % 3 ? '#5cb548' : '#79c95a'), x, -1.08, z, [0, a, 0]));
+      if (n % 2) g.push(pa(farga(new THREE.CylinderGeometry(r * 0.6, r * 0.56, 0.08, 18, 1, false, 0.25, Math.PI * 2 - 0.5), '#4da63a'), x + s * r * 1.35, -1.09, z + 0.5, [0, a + 2, 0]));
+      if (n % 3 === 1) for (const [antal, l, lut] of [[8, 0.42, 1.05], [6, 0.34, 0.6]] as const) for (let i = 0; i < antal; i++) g.push(pa(boll(l * 0.5, i % 2 ? '#ffc2d8' : '#ff9fc2', 9), x + Math.cos((i / antal) * 6.283) * l * 0.55 * Math.sin(lut), -0.9 + l * 0.35 * Math.cos(lut), z + Math.sin((i / antal) * 6.283) * l * 0.55 * Math.sin(lut), [0, -(i / antal) * 6.283, Math.PI / 2 - lut], [1.15, 0.28, 0.6]));
+      if (n % 3 === 1) g.push(pa(boll(0.13, '#ffd257', 9), x, -0.78, z, [0, 0, 0], [1, 0.7, 1]));
+      const form = konturform(ihop(g)), hela = form.attributes.position.count;
+      this.blad.push({ x: n % 2 ? x + s * r * 0.5 : x, z, r: n % 2 ? r * 1.5 : r, fran: antal, till: (antal += hela), dx: 0, dz: 0, sx: 0, sz: 0 });
+      alla.push(form);
+    }
+    const form = ihop(alla);
+    alla.length = 0;
+    this.lage = form.attributes.position as THREE.BufferAttribute;
+    this.lage.setUsage(THREE.DynamicDrawUsage);
+    this.bas = Float32Array.from(this.lage.array);
+    this.g = sak(form, 0.03);
   }
-  return sak(ihop(g), 0.03);
+  /** Båten är vid x, z och har radien r. */
+  rita(x: number, z: number, r: number, dt: number) {
+    let andrat = false;
+    for (const b of this.blad) {
+      const ux = b.x + b.dx - x, uz = b.z + b.dz - z, d = Math.hypot(ux, uz) || 1, in_ = r + b.r + 0.15 - d;
+      // Knuffen ger fart åt sidan, vattnet bromsar och bladet dras hem igen.
+      if (in_ > 0) (b.sx += (ux / d) * in_ * 22 * dt), (b.sz += (uz / d) * in_ * 9 * dt);
+      b.sx += (-b.dx * 0.9 - b.sx * 2.2) * dt;
+      b.sz += (-b.dz * 0.9 - b.sz * 2.2) * dt;
+      if (Math.abs(b.sx) + Math.abs(b.sz) + Math.abs(b.dx) + Math.abs(b.dz) < 0.004) continue;
+      b.dx += b.sx * dt;
+      b.dz += b.sz * dt;
+      andrat = true;
+      for (let i = b.fran; i < b.till; i++) this.lage.setX(i, this.bas[i * 3] + b.dx), this.lage.setZ(i, this.bas[i * 3 + 2] + b.dz);
+    }
+    if (andrat) this.lage.needsUpdate = true;
+  }
 }
 /** En liten fisk som hoppar. Nosen pekar åt +z. */
 export const byggFisk = (farg: string) => sak(ihop([

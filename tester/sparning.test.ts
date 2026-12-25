@@ -26,9 +26,10 @@ test('sparningen kommer tillbaka, och den förra används om den nya är skadad'
 
 test('ett kapitel ger aldrig fler än hundra ben, och de stora är värda fem var', async () => {
   for (const b of KAPITEL) expect({ id: b.id, fullt: fullt(b) }).toEqual({ id: b.id, fullt: INST.fullt });
-  const v = await Varld.skapa(HUNDAR, tradgarden, { ...s(0, [3, 4]), ben: [0, 1] });
+  const v = await Varld.skapa(HUNDAR, tradgarden, { ...s(0, [3, 4]), antal: tradgarden.godis.length, ben: [0, 1] });
   expect(v.samlat).toBe(2 + 2 * INST.guldben);
   tradgarden.godis.forEach((_, n) => v.godis.add(n));
+  v.ben.add(2);
   expect(v.samlat).toBe(INST.fullt);
 });
 

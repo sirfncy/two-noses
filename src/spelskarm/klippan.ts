@@ -53,9 +53,7 @@ export function klippan(pensel: Havspensel) {
     farger.push(c.clone().lerp(djup, mjuk(12, -10, y) * 0.8));
   }
   const nyckel = new Map(farger.map((f, j) => [`${lage[j * 3].toFixed(3)},${lage[j * 3 + 1].toFixed(3)},${lage[j * 3 + 2].toFixed(3)}`, f]));
-  const form = farga(g, (x, y, z) => nyckel.get(`${x.toFixed(3)},${y.toFixed(3)},${z.toFixed(3)}`) ?? bas[0]), q = form.attributes.position;
-  // Den är så stor att den inte kan blekna i ett stycke. Varje punkt är sin egen framsida.
-  form.setAttribute('fram', new THREE.BufferAttribute(Float32Array.from({ length: q.count * 2 }, (_, i) => (i % 2 ? q.getY(i >> 1) : q.getZ(i >> 1))), 2));
+  const form = farga(g, (x, y, z) => nyckel.get(`${x.toFixed(3)},${y.toFixed(3)},${z.toFixed(3)}`) ?? bas[0]);
   pensel.stort(BANK.z0, form);
   // Koraller, störst högst upp där ljuset når. De växer utåt och uppåt.
   const upp = new THREE.Vector3(0, 1, 0);

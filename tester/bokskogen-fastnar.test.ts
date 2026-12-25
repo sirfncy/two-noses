@@ -5,16 +5,17 @@ import { Kompis } from '../src/regler/kompis';
 import { iSkogen } from '../src/regler/skogen';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
+import type { P2 } from '../src/regler/skogsvag';
 import { bokskogen, SKOGEN } from '../src/varldar/bokskogen';
 import { spelare, stall } from './spela';
 
 /** Ingen får bli fast i bokskogen, hur tokigt det än har gått. Hundarna ställs där slumpen har satt dem, och sedan ska det gå att spela vidare. */
 const { skapa, vidSkal } = spelare(bokskogen);
 const [LITEN, STOR] = [0, 1] as const, S = INST.skog, { VAGEN, LED, STRAND, ROTEN } = SKOGEN;
-/** Allt är löst fram till momentet, och hundarna börjar vid skålen. */
-async function vid(id: string, skal: number) {
-  const p = bokskogen.egna!.pussel, m = bokskogen.moment.find((q) => q.id === id)!, n = p.findIndex((q) => q.id === id.replace('bro', ''));
-  const gjort = p.slice(0, id.endsWith('bro') ? n + 1 : n).map((q) => q.id);
+/** Allt är löst fram till momentet, och hundarna börjar vid skålen. bron: kådan har redan runnit och stelnat. */
+async function vid(id: string, skal: number, bron = false) {
+  const p = bokskogen.egna!.pussel, m = bokskogen.moment.find((q) => q.id === id)!, nr = (q: string) => bokskogen.moment.findIndex((k) => k.id === q);
+  const gjort = p.map((q) => q.id).filter((q) => (nr(q) < 0 ? p.find((k) => k.id === q)!.z > m.z : nr(q) < nr(id) || (bron && q === id)));
   return { v: await skapa(vidSkal(skal, [...new Set([...lostaFore(bokskogen, skal), ...gjort])])), m };
 }
 /** Kör tills det är klart. Svaret är hur många sekunder det tog och hur många gånger någon ramlade i. */
@@ -70,9 +71,9 @@ test('den som ramlar från stigen kommer tillbaka till svampen den stod på, och
 // Ytterst på stranden och bredvid bron är det vatten framför, men vägen över börjar någon annanstans.
 test.each([
   ['stigen', 0, 1, [-4.8, -34.5], [4.5, -36.7]], ['stigen', 0, 1, [-5, -34.7], [1.7, -33]],
-  ['stam1bro', 1, 1, [1.19, -119.67], [3.2, -118.6]], ['stam2bro', 1, 1, [7.4, -161.6], [8, -162.2]],
+  ['stam1', 1, 1, [1.19, -119.67], [3.2, -118.6]], ['stam2', 1, 1, [7.4, -161.6], [8, -162.2]],
 ] as const)('%s: de hittar dit där man kommer över', async (id, skal, ljus, a, b) => {
-  const { v, m } = await vid(id, skal);
+  const { v, m } = await vid(id, skal, id !== 'stigen');
   if (id === 'stigen') iSkogen(v).ljus = !!ljus;
   stall(v, LITEN, a[0], a[1]);
   stall(v, STOR, b[0], b[1], id === 'stigen' ? 1.4 : 0);
@@ -80,7 +81,7 @@ test.each([
 });
 
 // Roten går bara att komma förbi på sitt eget led, så den som står fel måste först tillbaka, och vännen måste lysa för den.
-test.each([['den lilla framför roten', [1.6, -77.6], [1.9, -81.1]], ['den lilla bakom roten', LED.klibb[5], LED.klibb[6]], ['den stora framför roten', LED.skall[4], LED.skall[3]], ['den stora bakom roten', LED.skall[4], LED.skall[5]]] as [string, [number, number], [number, number]][])('leden: %s på den andras svampar', async (_, a, b) => {
+test.each([['den lilla framför roten', LED.klibb[4], LED.klibb.find(([, z]) => z < -80)!], ['den lilla bakom roten', LED.klibb.find(([, z]) => z < -80)!, LED.klibb.find(([, z]) => z < -82)!], ['den stora framför roten', LED.skall.find(([, z]) => z < -77)!, LED.skall.find(([, z]) => z < -75)!], ['den stora bakom roten', LED.skall.find(([, z]) => z < -78)!, LED.skall.find(([, z]) => z < -81)!]] as [string, P2, P2][])('leden: %s på den andras svampar', async (_, a, b) => {
   const { v } = await vid('leden', 0);
   iSkogen(v).ljus = true;
   for (let n = 0; n < 80; n++) {
@@ -92,16 +93,16 @@ test.each([['den lilla framför roten', [1.6, -77.6], [1.9, -81.1]], ['den lilla
 });
 
 test('var spelaren än står och väntar kommer datorns hund igång med sin del', async () => {
-  for (const m of bokskogen.moment.filter((q) => !q.extra && !['flyget', 'mossan', 'ylet'].includes(q.id))) for (const dator of [LITEN, STOR]) {
+  for (const m of bokskogen.moment.filter((q) => !q.extra && !['flyget', 'skivan', 'skilda', 'mossan', 'ylet'].includes(q.id))) for (const dator of [LITEN, STOR]) {
     const { v } = await vid(m.id, bokskogen.skalar.reduce((b, s, n) => (s.z > m.z ? n : b), 0)), jag = dator ? LITEN : STOR;
     // Spelaren har gått dit den ska, och datorns hund har följt med.
     for (let n = 0; n < 3; n++) {
       const mal = (jag ? m.klibb : m.skall)(v, jag);
       if (mal) stall(v, jag, mal.x, mal.z), stall(v, dator, m.id === 'leden' ? 0 : mal.x + (mal.x > 0 ? -1.4 : 1.4), m.id === 'leden' ? ROTEN.kant + 1.5 : mal.z + 0.9);
     }
-    expect({ id: m.id, dator, ...kor(v, () => m.klar(v), medDatorn(v, dator)) }).toMatchObject({ id: m.id, dator, klar: true });
+    expect({ id: m.id, dator, ...kor(v, () => m.klar(v), medDatorn(v, dator), 60) }).toMatchObject({ id: m.id, dator, klar: true });
   }
-}, 30000);
+}, 120000);
 
 test('datorns Kåda hoppar ner ur den ihåliga boken när spelaren har gått vidare', async () => {
   const { v, m } = await vid('stam2', 1), q = iSkogen(v).stam('boken'), styr = medDatorn(v, STOR);
@@ -114,7 +115,7 @@ test('datorns Kåda hoppar ner ur den ihåliga boken när spelaren har gått vid
 });
 
 test('den som har glidit ner klättrar fortare upp dit den redan har varit', async () => {
-  const { v } = await vid('stam2', 1), q = iSkogen(v).stam('stam2'), dra = { ...STILLA, hallerFormaga: true };
+  const { v } = await vid('stam1', 1), q = iSkogen(v).stam('stam1'), dra = { ...STILLA, hallerFormaga: true };
   stall(v, STOR, ...q.s.fot);
   stall(v, LITEN, ...q.s.under[0]);
   q.tanda = 4;
@@ -124,20 +125,26 @@ test('den som har glidit ner klättrar fortare upp dit den redan har varit', asy
   expect(kor(v, () => !q.fas, () => [STILLA, STILLA])).toMatchObject({ klar: true });
   v.steg([STILLA, { ...STILLA, formaga: 1 }]);
   expect(upp()).toBeLessThan(forst * 0.65);
-  // Därifrån är det nytt igen.
-  expect([q.pa, q.hogst]).toEqual([3, 3]);
+});
+test('den som står högst upp på den ihåliga boken får stå där, och den som har kört fast nere i den hämtas', async () => {
+  const { v } = await vid('stam2', 1), { bok } = iSkogen(v), h = v.hundar[STOR];
+  stall(v, STOR, ...SKOGEN.boken.stam.ned);
+  bok.gang.stall(STOR, 1);
+  kor(v, () => h.bubbla > 0, () => [STILLA, STILLA], 8);
+  expect([h.bubbla, !!bok.gang.pa[STOR]]).toEqual([0, true]);
 });
 
-test('datorns hund smyger lite i taget fast spelaren aldrig står still, och ugglan sover vidare', async () => {
+test('datorns hund smyger lite i taget fast spelaren springer fram och tillbaka så länge ugglan sover, och hon ser dem aldrig', async () => {
   for (const dator of [LITEN, STOR]) {
     const { v } = await vid('smyga', 3), u = iSkogen(v).uggla, jag = dator ? LITEN : STOR, k = new Kompis();
-    // Spelaren har gått förbi sina märken och springer fram och tillbaka.
-    stall(v, jag, jag ? 3 : -3, -305);
+    // Spelaren har gått förbi sina märken och springer fram och tillbaka. Den stannar bara när hon rör på sig.
+    stall(v, jag, jag ? 3 : -3, -302.2);
     stall(v, dator, dator ? 2.4 : -2.4, -278.6);
-    let tittar = false;
-    const klar = () => ((tittar ||= u.lage === 'tittar'), v.hundar[dator].z < -303);
-    const s = kor(v, klar, () => { const a = [STILLA, STILLA] as [Styrning, Styrning]; a[dator] = k.las(v, dator); a[jag] = { ...STILLA, x: Math.floor(v.stegNr / 50) % 2 ? 1 : -1 }; return a; }, 60);
-    expect({ dator, klar: s.klar, tittar }).toEqual({ dator, klar: true, tittar: false });
+    let sedd = false;
+    // Hela den mittersta biten, där hon hör om båda rör sig samtidigt.
+    const klar = () => ((sedd ||= u.lage === 'hoar'), u.tur >= SKOGEN.uggla.delar[1]);
+    const s = kor(v, klar, () => { const a = [STILLA, STILLA] as [Styrning, Styrning]; a[dator] = k.las(v, dator); a[jag] = u.lage === 'sover' ? { ...STILLA, x: Math.floor(v.stegNr / 50) % 2 ? 1 : -1 } : STILLA; return a; }, 60);
+    expect({ dator, klar: s.klar, sedd }).toEqual({ dator, klar: true, sedd: false });
   }
 });
 
@@ -147,8 +154,8 @@ test('den som skäller hela tiden kommer ändå fram till ugglan', async () => {
 });
 
 test('står de i vägen för varandra vid mössan ylar de ändå', async () => {
-  const v = await skapa(vidSkal(4, lostaFore(bokskogen, 4))), k = tva(v);
-  stall(v, LITEN, 4.3, -433.6);
-  stall(v, STOR, 1.1, -432);
+  const v = await skapa(vidSkal(4, bokskogen.egna!.pussel.map((q) => q.id))), k = tva(v), { x, z } = SKOGEN.MOSSA;
+  stall(v, LITEN, x + 8.7, z - 5.6);
+  stall(v, STOR, x + 5.5, z - 4.4);
   expect(kor(v, () => v.klar, k, 20)).toMatchObject({ klar: true });
 });

@@ -15,39 +15,44 @@ import type { Pensel, Varldsvy } from './varldsvy';
 const F = INST.fabrik, UPP = new THREE.Vector3(0, 1, 0);
 
 // ---------- Glaskulan ----------
-/** En kula av glas att sitta i. Locket står öppet tills någon sitter där, och fälls ner med en liten studs. */
+/**
+ * En kula av glas att sitta i. Locket står öppet tills någon sitter där, och fälls ner med en liten studs.
+ * Gångjärnet sitter på den sida där ingen hoppar in eller ut (-1 är vänster och 1 höger). Bakom kulan står en mast, och från den går armen eller slangen.
+ */
 class Kapsel {
   readonly g;
   private lock = new THREE.Group();
   private oppen = 1;
   private fart = 0;
-  constructor(vy: Varldsvy, vem: 'skall' | 'klibb', [x, y, z]: P3, readonly r: number, inuti: G[] = []) {
-    const farg = VEMFARG[vem], ljus = vem === 'skall' ? '#8cc5f7' : '#ffd277', H = r * 0.62;
+  /** Mastens topp, räknat från kulans mitt. */
+  readonly mast: P3;
+  constructor(vy: Varldsvy, vem: 'skall' | 'klibb', [x, y, z]: P3, readonly r: number, private sida: -1 | 1, mastx: number, inuti: G[] = []) {
+    const farg = VEMFARG[vem], ljus = vem === 'skall' ? '#8cc5f7' : '#ffd277', H = r * 0.62, mz = -Math.sqrt((r + 0.36) ** 2 - mastx ** 2);
+    this.mast = [mastx, 0.45 + 11.6 * 0.29, mz];
     this.g = grupp(vy, x, y, z, 6);
     // Skålen under är randig som en karamell, med en kudde att sitta på.
     this.g.add(sak(ihop([
       randsvarv(avrunda([[0, 0.02], [r * 0.5, 0.02], [r * 0.62, 0.12], [r * 0.9, H * 0.5], [r, H], [r, H + 0.04]], 2), { rander: 7 }),
       svarv(avrunda([[r * 0.98, H - 0.02], [r * 1.06, H + 0.02], [r * 1.07, H + 0.2], [r * 0.95, H + 0.24], [r * 0.9, H + 0.02], [r * 0.6, 0.5], [0, 0.44]], 1), (a, b, c) => (b > H - 0.03 && Math.hypot(a, c) > r * 0.88 ? TON.gradde : '#ffd9e2'), 42),
       pa(boll(r * 0.55, farg, 18), 0, 0.46, 0, [0, 0, 0], [1, 0.26, 1]), pa(boll(r * 0.4, ljus, 16), 0, 0.55, 0, [0, 0, 0], [1, 0.24, 1]), ...inuti,
+      // Gångjärnet, och masten som sitter fast i skålen med två fästen.
+      pa(cyl(0.15, 0.15, 0.9, TON.gradde, 12), sida * r * 1.06, H + 0.12, 0, [P / 2, 0, 0]), ...[[0.62, 0.86], [H + 0.1, 1]].map(([h, k]) => ror([[mastx * k, h, -r * k], [mastx, h, mz]], 0.1, TON.gradde, 2, 8)),
+      ...Array.from({ length: 12 }, (_, i) => pa(cyl(0.17, 0.17, 0.29, i % 2 ? TON.gradde : vem === 'skall' ? TON.rod : farg, 12), mastx, 0.45 + i * 0.29, mz)), pa(boll(0.27, TON.gradde, 14), mastx, 0.45 + 11.6 * 0.29, mz),
     ]), 0.045));
     const glas = new THREE.Mesh(farga(new THREE.SphereGeometry(r, 30, 16, 0, 2 * P, 0, P * 0.6).translate(0, H + r * 0.3, 0), '#dff5ff'), glaset);
     glas.renderOrder = 3;
     const ram = utanSkugga(sak(ihop([pa(ring(r * 0.97, 0.075, farg), 0, H + 0.16, 0, [P / 2, 0, 0]), pa(cyl(r * 0.2, r * 0.26, 0.14, farg, 18), 0, H + r * 1.3, 0), ...[2.2, 4.08].map((v) => ror(Array.from({ length: 9 }, (_, i): P3 => { const u = 0.16 + (i / 8) * 1.72; return [Math.sin(u) * Math.sin(v) * r * 1.005, H + r * 0.3 + Math.cos(u) * r * 1.005, Math.sin(u) * Math.cos(v) * r * 1.005]; }), 0.045, farg, 14, 6)), pa(boll(0.16, TON.gradde, 10), 0, H + r * 1.3 + 0.16, 0)]), 0.035));
-    // Gångjärnet sitter bak.
-    this.lock.position.set(0, H, -r);
-    glas.position.set(0, -H, r);
-    ram.position.set(0, -H, r);
+    this.lock.position.set(sida * r, H, 0);
+    glas.position.set(-sida * r, -H, 0);
+    ram.position.set(-sida * r, -H, 0);
     this.lock.add(glas, ram);
     this.g.add(this.lock);
-  }
-  get topp() {
-    return this.r * 1.92 + 0.12;
   }
   steg(dt: number, stangd: boolean) {
     this.fart += ((stangd ? 0 : 1) - this.oppen) * 80 * dt;
     this.fart *= Math.exp(-dt * 9);
     this.oppen = Math.max(-0.02, this.oppen + this.fart * dt);
-    this.lock.rotation.x = -this.oppen * 1.25;
+    this.lock.rotation.z = -this.sida * this.oppen * 1.25;
   }
 }
 
@@ -66,9 +71,9 @@ function klovy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   for (const z of [z0, z1]) pensel.stort(z, ...[-1, 1].map((s) => pa(boll(0.3, TON.rod, 14), x + s * 0.72, hojd(z) + 0.2, z)));
 
   // Styrspaken i kulan lutar åt samma håll som den lilla styr.
-  const kapsel = new Kapsel(vy, 'skall', a, r, [pa(cyl(0.5, 0.62, 0.5, TON.gradde, 18), -0.62, 0.75, -0.95), pa(cyl(0.44, 0.44, 0.06, '#ffd3dc', 18), -0.62, 1.02, -0.95)]), bit = vy.bitar.at(-1)!;
+  const SPAK: P3 = [0.74, 1.03, -0.8], kapsel = new Kapsel(vy, 'skall', a, r, 1, 0.35, [pa(cyl(0.5, 0.62, 0.5, TON.gradde, 18), SPAK[0], 0.75, SPAK[2]), pa(cyl(0.44, 0.44, 0.06, '#ffd3dc', 18), SPAK[0], 1.02, SPAK[2])]), bit = vy.bitar.at(-1)!;
   const spak = utanSkugga(sak(ihop([pa(cyl(0.05, 0.05, 0.42, TON.plommon, 8), 0, 0.2, 0), pa(boll(0.15, VEMFARG.skall, 12), 0, 0.46, 0)]), 0.03));
-  spak.position.set(-0.62, 1.03, -0.95);
+  spak.position.set(...SPAK);
   kapsel.g.add(spak);
   hoppain(vy, 'skall', a[1], a[2], 'klon', () => (K.oppen ? K.dorr : null), 6);
 
@@ -97,18 +102,18 @@ function klovy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     for (const q of delar) q.z = pz;
     if (!synsVid(vy, pz, 50, 24)) return;
     kapsel.g.position.set(px, py + Math.sin(t * 20) * 0.012 * klam(K.kula.fart / 3), pz);
-    // Locket går upp när båda är uppe på våningen, och ner när någon har satt sig.
-    kapsel.steg(dt, !K.oppen && !K.klar && (!K.kula.inne || (!vy.v.hundar[echo].snurr && vy.v.hundar[echo].ombord === 'klon')));
+    // Locket går upp när båda är uppe på våningen, och ner när någon har satt sig. Till sist går det upp strax innan den hoppar ut.
+    kapsel.steg(dt, !K.oppen && !K.klar && !(K.kula.nr > 1 && f.press.klar) && (!K.kula.inne || (!vy.v.hundar[echo].snurr && vy.v.hundar[echo].ombord === 'klon')));
     joy = [joy[0] + (klam(klo.vx / 6, -1, 1) - joy[0]) * Math.min(1, dt * 14), joy[1] + (klam(klo.vz / 6, -1, 1) - joy[1]) * Math.min(1, dt * 14)];
     spak.rotation.set(joy[1] * 0.6, 0, -joy[0] * 0.6);
-    // Vid den sista hållplatsen fälls armen ihop på utsidan, ur vägen.
-    const mal = hopfalld ? { x: px + 2.7, y: py + 3.3, z: pz - 1.2 } : klo;
+    // Vid den sista hållplatsen fälls armen ihop bakom kulan, ur vägen för den som ska ut.
+    const mal = hopfalld ? { x: px + 1.7, y: py + 4.4, z: pz - 4.4 } : klo;
     nu.x += (mal.x - nu.x) * mj;
     nu.y += (mal.y - nu.y) * mj;
     nu.z += (mal.z - nu.z) * mj;
     const H = py + F.klo.tak + 1.15;
     topp.set(nu.x, hopfalld ? Math.max(nu.y + 1.1, 0) : H, nu.z);
-    fot.set(px + 0.25, py + kapsel.topp - 0.1, pz - 0.2);
+    fot.set(px + kapsel.mast[0], py + kapsel.mast[1], pz + kapsel.mast[2]);
     const l = Math.hypot(topp.x - fot.x, topp.z - fot.z);
     kurva.v0.copy(fot);
     kurva.v1.set(fot.x, fot.y + 2.2 + l * 0.06, fot.z);
@@ -246,10 +251,10 @@ const varvet = (R: number, h: number): G => {
   });
 };
 function spritsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
-  const { sprits } = f, { kula, klickar, topp } = sprits.d, LAGER = 0.37, kapsel = new Kapsel(vy, 'klibb', [kula.x, 0, kula.z], kula.r, [pa(cyl(0.5, 0.62, 0.46, TON.gradde, 18), 0.72, 0.75, 0.86)]);
+  const { sprits } = f, { kula, klickar, topp } = sprits.d, LAGER = 0.37, KOLV = [1, -0.3], kapsel = new Kapsel(vy, 'klibb', [kula.x, 0, kula.z], kula.r, -1, -0.75, [pa(cyl(0.5, 0.62, 0.46, TON.gradde, 18), KOLV[0], 0.75, KOLV[1])]);
   // Kolven som den stora trycker ner, och hissen under kulan.
   const kolv = utanSkugga(sak(ihop([pa(cyl(0.09, 0.09, 0.7, TON.plommonljus, 10), 0, 0.1, 0), pa(cyl(0.36, 0.36, 0.13, VEMFARG.klibb, 20), 0, 0.5, 0)]), 0.03)), pelare = grupp(vy, kula.x, 0, kula.z, 4), hiss = sak(polkaror([[0, 0, 0], [0, 1, 0]], 0.62, { sidor: 20, varv: 0.3, andar: false }), 0.04);
-  kolv.position.set(0.72, 1.0, 0.86);
+  kolv.position.set(KOLV[0], 1, KOLV[1]);
   kapsel.g.add(kolv);
   pelare.add(hiss);
   pensel.stort(kula.z, svarv([[0, 0], [1.5, 0], [1.54, 0.05], [1.2, 0.1], [0, 0.1]], TON.rod, 32).translate(kula.x, 0, kula.z));
@@ -271,7 +276,7 @@ function spritsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     if (!synsVid(vy, kula.z, 46, 24)) return void (klick.g.visible = stross.g.visible = false);
     const { munstycke: m, fyllt, hiss: upp } = sprits, y = upp * topp, over = sprits.nr >= klickar.length, sitter = sprits.inne && vy.v.hundar[vy.v.med('klibb')].ombord === 'spritsen';
     kapsel.g.position.y = y + (upp > 0 && upp < 1 ? Math.sin(t * 34) * 0.015 : 0);
-    kapsel.steg(dt, sitter);
+    kapsel.steg(dt, sitter && upp < 1);
     hiss.scale.y = Math.max(0.01, y + 0.05);
     pelare.visible &&= y > 0.02;
     tryck += (sprits.tryck - tryck) * Math.min(1, dt * 16);
@@ -287,7 +292,7 @@ function spritsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     // Den kläms ihop när den stora trycker, och sväller igen när den släpper.
     const kl = tryck * 0.24 + (sprits.sprutar ? Math.sin(t * 19) * 0.02 : 0);
     tyg.scale.set(1 - kl, 1 - kl * 0.35, 1 - kl);
-    kurva.v0.set(kula.x + 0.2, y + kapsel.topp - 0.1, kula.z);
+    kurva.v0.set(kula.x + kapsel.mast[0], y + kapsel.mast[1], kula.z + kapsel.mast[2]);
     kurva.v3.set(nu.x + darr, nu.y + 2.74 - kl * 0.8, nu.z);
     const l = kurva.v0.distanceTo(kurva.v3);
     kurva.v1.copy(kurva.v0).addScaledVector(UPP, 1.5 + l * 0.16);

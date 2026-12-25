@@ -93,7 +93,7 @@ export class Svavsten {
         else (this.vx += (dx / d) * drag * 46 * DT), (this.vz += (dz / d) * drag * 46 * DT);
         this.broms(suger ? 13 : 5);
       } else {
-        if (s.gungar) (this.sitter = false), this.fjadra(s.x + Math.sin(this.t * 0.95) * s.gungar, s.z, 9);
+        if (s.gungar && !this.fardig) (this.sitter = false), this.fjadra(s.x + Math.sin(this.t * 0.95) * s.gungar, s.z, 9);
         else if (s.fjadrar || this.fardig) { const { x, z } = (this.fardig && (s.bort ?? (plats && { x: plats[0], z: plats[1] }))) || s; (this.sitter = false), this.fjadra(x, z, this.fardig ? 7 : 16); }
         else if (this.sitter) this.fjadra(plats![0], plats![1], 20);
         this.broms(s.fjadrar || s.gungar || this.sitter || this.fardig ? 6 : 1.6);

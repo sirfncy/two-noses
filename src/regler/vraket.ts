@@ -14,7 +14,7 @@ const grad = (v: number) => (v * PI) / 180;
 /** Vraket ligger tvärs över bilden, som ett dockhus i genomskärning. Rummen räknas i vrakets egna mått: u åt höger och v uppåt från kölen. */
 export const VRAK = {
   /** Kölens mitt i världen, runt den rullar vraket. */
-  x: 0, y: 1.2, z: -262,
+  x: 0, y: 1.2, z: -413,
   /** Skrovets halva längd, golven och taken. */
   halv: 16, golv: [0.4, 6], tak: [5.6, 11.2],
   /** Mellanväggarna, och hålet i däcket. */
@@ -156,6 +156,15 @@ export class Ubat {
     this.bygg.framsteg();
   }
 
+  /** Så många sekunder in i starten ligger pärlan på plats i lyktan. */
+  parlan(n: number) {
+    return U.parlorna.fran + n * U.parlorna.mellan + U.parlorna.tid;
+  }
+  /** Lyser lampan? Det gör den så snart alla pärlorna ligger i lyktan. */
+  get tand() {
+    return this.fas === 'vraket' || this.fas === 'upp' || (this.fas === 'start' && this.tid >= U.lampTid);
+  }
+
   /** Flyttar en hund som sitter i ubåten eller är på väg ner i den eller upp ur den. */
   styr(h: HundLage, i: H2, s: Styrning) {
     const q = this.hopp[i], plats = this.plats(i);
@@ -206,9 +215,12 @@ export class Ubat {
         bygg.hand('hav:lossa', pos.x, pos.y + 1, pos.z);
       }
     } else if (this.fas === 'start') {
-      // Kupolerna stängs, slangen släpper och motorn går igång.
+      // Kupolerna stängs, slangen släpper och pärlorna rullar in i lyktan. Då tänds den, och motorn går igång.
       this.rulla(VAG[0].rull);
       this.iVarlden();
+      const fore = this.tid - DT, nu = (t: number) => fore < t && this.tid >= t;
+      for (let n = 0; n < 3; n++) if (nu(this.parlan(n))) bygg.hand('hav:lyktan', pos.x + 2.7, pos.y, pos.z, undefined, n);
+      if (nu(U.lampTid)) bygg.hand('hav:lampan', pos.x + 2.7, pos.y, pos.z);
       if (this.tid > U.startTid) this.byt('vraket');
     } else if (this.fas === 'vraket') this.iVraket(styr[kor], styr[lyser]);
     else if (this.fas === 'upp') this.uppat(styr[kor], styr[lyser]);
@@ -458,7 +470,8 @@ export class Ubat {
       this.bygg.framsteg();
       if (g.n >= 0) this.ge(g.n, g.x, g.y, g.z);
     });
-    if (pos.y < yta - 0.35 && kvar > 0) return;
+    // Så snart rälsen når ytan bryter den igenom.
+    if (pos.y < yta - 1.6 && kvar > 0) return;
     this.byt('ytan');
     this.bygg.hand('hav:yta', pos.x, yta, pos.z);
   }
@@ -497,7 +510,7 @@ export class Ubat {
       if (g) (s.x = Math.cos(Math.atan2(g.y - this.pos.y, g.x - this.pos.x))), (s.z = -Math.sin(Math.atan2(g.y - this.pos.y, g.x - this.pos.x)));
     }
     // Bläckfisken får vara klar innan det sista fönstret öppnas.
-    if (q && q.d < U.ekolod * 0.7 && this.skallTid > 1 + vanta && !(q.nr === 3 && this.blackfisk < 1)) s.formaga = this.w.stegNr % 30 === 0 ? 1 : s.formaga;
+    if (this.fas === 'vraket' && q && q.d < U.ekolod * 0.7 && this.skallTid > 1 + vanta && !(q.nr === 3 && this.blackfisk < 1)) s.formaga = this.w.stegNr % 30 === 0 ? 1 : s.formaga;
     return s;
   }
 }

@@ -11,14 +11,14 @@ const klam = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 /** Vart en hund ska i vattnet: som på land, men också hur högt upp, och åt vilket håll den ska dra i slangen. */
 export interface HavsMal extends Mal {
   y?: number;
-  /** Simma uppåt, tag efter tag. */
-  upp?: boolean;
   /** Simma åt det här hållet, även när slangen håller emot. */
   drag?: [number, number];
   /** Slangen ska lägga sig runt den här: simma förbi den på var sin sida, nära botten. */
   krok?: Krok;
-  /** Simma runt mitten, åt samma håll som vännen. */
-  runt?: { x: number; z: number; r: number };
+  /** Simma förbi kroken på den här sidan: -1 är till vänster. Annars tar den som är längst till vänster den. */
+  sida?: number;
+  /** Simma runt mitten, åt samma håll som vännen. `hall` är åt vilket håll när det redan är bestämt, och 0 är åt det vanliga. */
+  runt?: { x: number; z: number; r: number; hall?: number };
 }
 
 /** Vilken sida om kroken en hund ska simma förbi på: den som är längst till vänster tar vänster. */
@@ -71,11 +71,18 @@ export class Simhund {
 
   /** Vill vännen åt sitt håll, men slangen är spänd för att den här vill åt ett annat? Då ger den sig, annars drar de åt var sitt håll i all evighet. */
   private gerSig() {
+    // Hos den kittliga ska de dra åt var sitt håll.
+    if (this.kittlar) return void (this.kamp = this.med = 0);
     const { hav: { v, simning: s }, i } = this, j = i ? 0 : 1, van = v.hundar[j], fran = s.krok ?? v.hundar[i], [x, z] = s.sim[j].vill, dx = van.x - fran.x, dz = van.z - fran.z, vill = Math.hypot(x, z);
     const drar = s.spand > 0.97 && vill > 0.4 && x * dx + z * dz > 0.3 * Math.hypot(dx, dz) && Math.hypot(van.vx, van.vz) < H.fart * vill * 0.35;
     this.kamp = drar ? this.kamp + DT : Math.max(0, this.kamp - DT);
     if (this.kamp > (H.kompis.gerSig * s.haller(j)) / H.glidAv) (this.kamp = 0), (this.med = H.kompis.foljer), (this.pagar = ''), (this.vantat = 0);
     return (this.med -= DT) > 0;
+  }
+  /** Ligger slangen under hakan på den kittliga snäckan? */
+  private get kittlar() {
+    const { simning: { krok }, revet } = this.hav;
+    return !!krok && krok === revet.kittlig?.krok;
   }
   /** Simmar runt kroken åt det håll som lindar av slangen. */
   private lindaAv(k: Krok, s: Styrning): Styrning {
@@ -100,12 +107,20 @@ export class Simhund {
     return { x: bast[0], z: bast[1], y: s.y, nara: 0.1 };
   }
 
+  private arSnacka(m: Moment) {
+    return this.hav.revet.snackor.some((q) => q.p.id === m.id);
+  }
   private valj(ledare: boolean, tarExtra: boolean): Moment | null {
     const { hav: { v }, i } = this, van = v.hundar[i ? 0 : 1], nu = v.moment();
     for (const m of v.bana.moment) {
       if (!m.extra || m.klar(v)) continue;
       const nara = Math.hypot(van.x - (m.x ?? 0), van.z - m.z) < 5.5;
       if (ledare ? tarExtra && nu !== null && Math.abs(nu.z - m.z) < 24 && nu.z < m.z + 5 : nara) return m;
+    }
+    // Pärlorna går att ta i vilken ordning som helst. Då är det den som vännen är vid som gäller.
+    if (!ledare && nu && this.arSnacka(nu)) {
+      const langt = (m: Moment) => Math.hypot(van.x - m.x!, van.z - m.z), [m] = v.bana.moment.filter((m) => this.arSnacka(m) && !m.klar(v)).sort((a, b) => langt(a) - langt(b));
+      if (m && langt(m) < 7.5) return m;
     }
     return nu;
   }
@@ -116,7 +131,8 @@ export class Simhund {
     // Den som simmar framåt är inte på väg bort, även om platsen redan ligger bakom. Men det som är valfritt får man alltid simma ifrån.
     const bort = avst > (m.extra ? 2 : 3) && (m.extra || vill[1] > -0.2) && (vill[0] * dx + vill[1] * dz) / avst < -0.3;
     this.ovilja = bort ? this.ovilja + DT : Math.max(0, this.ovilja - DT);
-    if (this.ovilja > 0.6) (this.pagar = ''), (this.vantat = 0);
+    // Den som drar ut slangen hos den kittliga simmar inte sin väg, om den inte håller på länge.
+    if (this.ovilja > (this.kittlar ? 3 : 0.6)) (this.pagar = ''), (this.vantat = 0);
     if (this.pagar !== m.id && !bort) {
       this.vantat = avst < K.borjaNara ? this.vantat + DT * (m.direkt ? 99 : 1) : 0;
       if (this.vantat > H.kompis.borjaEfter) (this.pagar = m.id), (this.vantat = 0);
@@ -146,7 +162,7 @@ export class Simhund {
 
   /** Vägen förbi en krok. Först samlas de framför den, sedan simmar de förbi på var sin sida. Gick slangen över eller bredvid börjar de om. */
   private kroken(mal: HavsMal, k: Krok): HavsMal {
-    const { v } = this.hav, h = v.hundar[this.i], s = sidan(v, this.i), sida = k.x + s * (k.r + 1.6), fel = Math.sign(h.x - k.x) !== s;
+    const { v } = this.hav, h = v.hundar[this.i], s = mal.sida ?? sidan(v, this.i), sida = k.x + s * (k.r + 1.6), fel = Math.sign(h.x - k.x) !== s;
     if (v.hundar.every((q) => q.z < k.z - 0.7) || (h.z < k.z + 0.6 && fel)) this.om = true;
     if (h.z > k.z + 1.2) this.om = false;
     if (this.om) return { x: fel ? k.x - s * (k.r + 1.6) : sida, z: k.z + 2, nara: 0.2 };
@@ -155,9 +171,10 @@ export class Simhund {
   }
 
   /** Runt gångspelet: åt det håll som vännen simmar, annars motsols. */
-  private varvet(q: { x: number; z: number; r: number }, s: Styrning, ledare: boolean): Styrning {
-    const { v, revet } = this.hav, h = v.hundar[this.i], van = revet.spel!.runt(this.i ? 0 : 1), dx = h.x - q.x, dz = h.z - q.z, l = Math.hypot(dx, dz) || 1, in_ = (q.r - l) * 0.5;
-    if (!ledare) this.hall = Math.abs(van) > 0.3 ? Math.sign(van) : this.hall;
+  private varvet(q: NonNullable<HavsMal['runt']>, s: Styrning, ledare: boolean): Styrning {
+    const { v, revet } = this.hav, h = v.hundar[this.i], van = q.hall === undefined ? revet.spel!.runt(this.i ? 0 : 1) : 0, dx = h.x - q.x, dz = h.z - q.z, l = Math.hypot(dx, dz) || 1, in_ = (q.r - l) * 0.5;
+    if (q.hall !== undefined) this.hall = q.hall || 1;
+    else if (!ledare) this.hall = Math.abs(van) > 0.3 ? Math.sign(van) : this.hall;
     s.x = (this.hall * dz + dx * in_) / l;
     s.z = (-this.hall * dx + dz * in_) / l;
     return s;
@@ -173,9 +190,7 @@ export class Simhund {
       s.x = (dx / d) * f;
       s.z = (dz / d) * f;
     }
-    if (mal.upp && framme) {
-      if (this.hav.simning.sim[i].tag > 0.42) s.hopp = 1;
-    } else if (mal.y !== undefined) this.hojd(s, mal.y);
+    if (mal.y !== undefined) this.hojd(s, mal.y);
     if (framme && mal.gor === 'skall' && this.vila <= 0) {
       s.formaga = 1;
       this.vila = Math.round((INST.skallPaus + 0.3) / DT);

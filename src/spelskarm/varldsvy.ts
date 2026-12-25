@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { INST } from '../installningar';
 import { BO, type Bana, type Block } from '../regler/bana';
+import { Spridaren } from '../regler/spridaren';
 import { FALL, type TungLage, type Varld } from '../regler/varld';
 import { aker } from './aker';
 import { AVSATS } from './avsatser';
@@ -8,7 +9,7 @@ import { benet, benhogarna } from './benhogar';
 import { bevattning } from './bevattning';
 import { bondgarden } from './bondgard';
 import { bygget } from './bygget';
-import { byggBat, byggFisk, byggNackrosor, byggSlip, Sjosattning } from './bat';
+import { byggBat, byggFisk, byggSlip, Nackrosor, Sjosattning } from './bat';
 import { byggGroda, byggHumla, fjarilar } from './djur';
 import { dorrarna } from './dorrar';
 import { myrorna } from './myror';
@@ -36,6 +37,7 @@ import { puttsak } from './stenvy';
 import type { Grepp } from './svans';
 import { grasmattan, tradgardsmark } from './tradgard';
 import { vallningen } from './vallvy';
+import { spridaren } from './spridarvy';
 import { vattning } from './vattning';
 import { gungbrada } from './vippvy';
 import { benform, BRUS, boll, cyl, dimma, farga, glsl, ihop, type Klipp, kontur, konturform, malat, pa, piller, remsa, ring, ror, sak, slapp, slump, storblad, stra, tiden, vattenfarg, vinddrag } from './former';
@@ -103,6 +105,7 @@ export class Varldsvy {
     this.tungt();
     v.vippor.forEach((q) => gungbrada(this, q));
     vattning(this);
+    if (v.egna instanceof Spridaren) spridaren(this);
     maskinerna(this);
     v.maskiner.forEach((q) => q.m.vatten && bevattning(this, q));
     this.humla();
@@ -400,7 +403,8 @@ gl_FragColor=vec4(f,1.);
   /** Båten guppar i vattnet. Medan den väntar pulserar platserna på däcket, och när den åker skummar det bakom den. */
   private gupp(q: TungLage, g: THREE.Object3D, platser: THREE.Mesh[], t: number, dt: number) {
     const aker = q.over > 0 && q.over < 1, k = aker ? 2 : 1;
-    g.rotation.set(Math.sin(t * 1.3) * 0.02 * k, 0, Math.sin(t * 1.7) * 0.03 * k);
+    // Den lutar och vrider sig åt det håll hundarna lutar sig.
+    g.rotation.set(Math.sin(t * 1.3) * 0.02 * k, -q.bat.lut * 0.3, Math.sin(t * 1.7) * 0.03 * k - q.bat.lut * INST.bat.luta);
     platser.forEach((m, i) => {
       const h = this.v.hundar[i];
       m.visible = !q.over && !(h.y > 0.1 && Math.hypot(h.x - q.x, h.z - q.z) < q.t.r + 0.1);
@@ -409,19 +413,20 @@ gl_FragColor=vec4(f,1.);
     this.skumTid -= dt;
     if (!aker || this.skumTid > 0) return;
     this.skumTid = 0.12;
-    for (const s of [-1, 1]) this.puff(q.x + s * 0.8, -0.95, q.z + 1.7, '#e4f9fd', 1, 1.6);
+    for (const s of [-1, 1]) this.puff(q.x + s * 0.8 - q.bat.lut * 0.4, -0.95, q.z + 1.7, '#e4f9fd', s * q.bat.lut < -0.4 ? 3 : 1, 1.6);
   }
   private skumTid = 0;
   /** Näckrosor längs båtens väg, och tre fiskar som skuttar bredvid medan den åker. */
   private vattenliv(q: TungLage) {
     const [x, z] = q.t.till, till = q.t.farja![1];
-    this.lagg(byggNackrosor(z, till), x, 0, 0);
+    const rosor = new Nackrosor(z, till), blad = this.lagg(rosor.g, x, 0, 0);
     Object.assign(this.bitar.at(-1)!, { z: (z + till) / 2, d: z - till });
-    const fiskar = ['#ff8f4d', '#ffc23d', '#ff7a6b'].map((f, i) => ({ g: this.lagg(byggFisk(f), x, -9, z), fran: 0.12 + i * 0.24, s: i % 2 ? 1 : -1, uppe: false }));
+    const fiskar = ['#ff8f4d', '#ffc23d', '#ff7a6b'].map((f, i) => ({ g: this.lagg(byggFisk(f), x, -9, z), fran: 0.12 + i * 0.24, s: i % 2 ? 1 : -1, uppe: false, bredvid: 0 }));
     fiskar.forEach((_, i) => Object.assign(this.bitar.at(-1 - i)!, { z: (z + till) / 2, d: z - till }));
-    this.uppdatera.push(() => {
+    this.uppdatera.push((_, dt) => {
+      if (blad.visible) rosor.rita(q.x - x, q.klar ? q.z : 99, q.t.r, dt);
       for (const f of fiskar) {
-        const k = q.over > 0 && q.over < 1 ? (q.over - f.fran) / 0.17 : -1, uppe = k > 0 && k < 1, fx = q.t.till[0] + f.s * (2.1 + k * 0.9), fz = z + (till - z) * (f.fran + 0.1) - 1.5 - k * 2.6;
+        const k = q.over > 0 && q.over < 1 ? (q.over - f.fran) / 0.17 : -1, uppe = k > 0 && k < 1, fx = (uppe && !f.uppe ? (f.bredvid = q.x) : f.bredvid) + f.s * (2.1 + k * 0.9), fz = z + (till - z) * (f.fran + 0.1) - 1.5 - k * 2.6;
         if (uppe !== f.uppe) this.puff(fx, -0.95, fz, '#e4f9fd', 7, 3);
         f.uppe = uppe;
         f.g.visible = uppe;

@@ -35,7 +35,7 @@ export class Rullmark {
       ...bana.blommor.filter((b) => b.tulpan).map((b): Rundel => [b.x, b.z, 1]),
       ...bana.portar.map(({ knapp: q }): Rundel => [q.x, q.z, q.r + 0.2]),
       ...bana.skalar.map((s): Rundel => [skalX(s), s.z, SKAL.nere + 0.2]),
-      ...bana.godis.filter((g) => g.jord).map((g): Rundel => [g.x, g.z, JORD.r]),
+      ...bana.godis.filter((g) => g.jord).map((g): Rundel => [g.x, g.z, JORD.r]), ...(bana.egna?.fritt ?? []),
       ...(k ? [...k.plattor, ...k.morotter].map((q): Rundel => [q.x, q.z, q.r + 0.3]) : []),
       ...(bana.sak ? [[bana.sak.x, bana.sak.z, 2.2] as Rundel] : []),
     ];

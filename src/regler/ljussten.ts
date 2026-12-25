@@ -79,6 +79,11 @@ export class Ljusstenar {
     const { v } = this.r, h = v.hundar[i], van = v.hundar[i ? 0 : 1], { stenar, z: [nara, bort] } = this.d;
     if (!h.ombord && h.paMarken && h.z < bort - 0.3 && h.z > bort - 9 && van.z > bort) return this.vantar(h, van, s, i);
     this.framme[i] = false;
+    // Den som har hoppat härifrån styr ända fram, även när den redan är över kanten på andra sidan.
+    if (!h.ombord && !h.paMarken && this.hopptid[i] > 0) {
+      this.hopptid[i] += DT;
+      return this.fart(h, s, this.siktar[i], Math.max(0.1, I.luft - this.hopptid[i]));
+    }
     if (h.ombord || h.z < bort - 0.3 || h.z > nara + 2.6 || (!ledare && van.z > nara + 9)) return void (this.hopptid[i] = 0), null;
     if (!h.paMarken) {
       this.hopptid[i] += DT;
@@ -102,6 +107,7 @@ export class Ljusstenar {
     const till = bast ?? (this.vantat[i] > I.vantar ? val.find(([k]) => k === mal) ?? val[0] : null);
     if (!till || till[0] === har) return har >= 0 || till ? this.till(h, s, har >= 0 ? stenar[har] : till![1], 0.3) : { ...s };
     this.siktar[i] = till[1];
+    this.hopptid[i] = DT;
     return { ...this.fart(h, s, till[1], I.luft), hopp: 1 };
   }
   /** Den som redan är över väntar på andra sidan och tittar på vännen, i stället för att hoppa ner igen. Så långt ifrån varandra som de får vara går den inte längre bort. */
