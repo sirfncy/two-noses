@@ -5,7 +5,7 @@ import { bokradie, SKOGEN } from '../varldar/bokskogen';
 import { broarna } from './broarna';
 import { benform, boll, hud, sak, slump } from './former';
 import { Handlingsknapp } from './symbol';
-import { tassmarke } from './ringar';
+import { Ring, tassmarke } from './ringar';
 import { ihopLys, Klunga, LJUS, lys, lysmalat, vaken, type Plats, type Sken } from './skogsljus';
 import { fargaMed, rotform, tjocktlov, type P3 } from './skogsform';
 import type { Pensel, Varldsvy } from './varldsvy';
@@ -63,10 +63,10 @@ export function barnstenen(vy: Varldsvy, ljus: Sken, pensel: Pensel) {
   broarna(vy, ljus, pensel, form);
   knoppen(vy, ljus, pensel);
   const marken = s.stammar.map((q) => {
-    const [fx, fz] = q.s.fot, inne = q.s.inne, knapp = new Handlingsknapp('klibb', 0.8), skall = new Handlingsknapp('skall', 0.7), tass = vy.lagg(new THREE.Mesh(vaken(lys(tassmarke('skall', 1.6), 0), 0), lysmalat), 0, 0, 0), [ux, uz] = inne ?? q.s.under[0] ?? [fx, fz];
+    const [fx, fz] = q.s.fot, inne = q.s.inne, knapp = new Handlingsknapp('klibb', 0.8), skall = new Handlingsknapp('skall', 0.7), tass = new THREE.Mesh(vaken(lys(tassmarke('skall', 1.6), 0), 0), lysmalat), under = new Ring(0.85, 'skall', 'klick'), [ux, uz] = inne ?? q.s.under[0] ?? [fx, fz];
     vy.lagg(knapp.g, fx, 2.1, fz + 0.3);
-    vy.lagg(skall.g, 0, 1.7, 0);
-    return { q, inne, fot: vy.ring(0.95, 'klibb', 'hall', fx, 0.05, fz), under: vy.ring(0.85, 'skall', 'klick', 0, 0.05, 0), knapp, skall, tass, x: ux, z: uz };
+    vy.rot.add(skall.g, tass, under.g);
+    return { q, inne, fot: vy.ring(0.95, 'klibb', 'hall', fx, 0.05, fz), under, knapp, skall, tass, x: ux, z: uz };
   });
   vy.uppdatera.push((t, dt) => {
     const [e, k] = [vy.v.hundar[vy.v.med('skall')], vy.v.hundar[vy.v.med('klibb')]], z = (e.z + k.z) / 2;
@@ -87,7 +87,7 @@ export function barnstenen(vy: Varldsvy, ljus: Sken, pensel: Pensel) {
       const kant = m.inne ? s.bok.gang.pa[vy.v.med('klibb')] : null, ropar = vantar || (!!kant && !kant.sprang && s.bok.oppen < 0.3 && !vy.v.ben.has(s.bok.d.ben));
       m.x = ux;
       m.z = uz;
-      m.under.g.parent!.position.set(m.x, 0.05, m.z);
+      m.under.g.position.set(m.x, 0.05, m.z);
       m.tass.position.set(m.x, 0.06, m.z);
       m.under.rita(t, dt, { visa: ropar && !(m.inne && framme), nara: framme });
       m.tass.visible = ropar && !(m.inne && framme);

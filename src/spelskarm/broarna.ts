@@ -116,7 +116,8 @@ function bojtradet(vy: Varldsvy, ljus: Sken, s: Skogen, klump: G, { stort, smatt
     }));
   }
   const kalla = ljus.ny({ x: d.rotter[0], y: 0.7, z: d.rotter[1], golv: 0.01, r: 2.4, gloria: 1.3, bak: true, farg: BLA, lampa: 3 }), ring = vy.ring(0.95, 'skall', 'klick', d.rotter[0] - 1.7, 0.05, d.rotter[1] + 0.35), hall = new Handlingsknapp('klibb', 0.7);
-  vy.lagg(hall.g, 0, 0, 0);
+  // Det som flyttar sig läggs aldrig med `lagg`: då tror bilden att det står där det lades, och visar det när hundarna är där.
+  vy.rot.add(hall.g);
 
   let sist = -9, vink = 0, tag = +boj.klar, vind = 0;
   vy.uppdatera.push((t, dt) => {
@@ -251,8 +252,7 @@ function rotvagen(vy: Varldsvy, ljus: Sken, s: Skogen, { stort }: Pensel) {
   const RING = 34, KNUT = 11, H = new THREE.Vector3(-dz, 0, dx).multiplyScalar(-dz > 0 ? 1 : -1), liana = [new THREE.Color('#6fae7c'), new THREE.Color('#4f8f6a')], repen = new Strangar(vy, d.lianer.length, RING, 6, (_k, i, j) => liana[(i + (j >> 1)) % 3 ? 0 : 1], { kant: 0.026 });
   const lianer = d.lianer.map((q, n) => ({ ...q, rot: ramen(stilla, rot.fasten[n]), form: rot.form(rot.fasten[n]), slapp: rot.loss[n] ? 9 : 0, spann: 0 })), kplatser: Plats[] = lianer.map(() => ({ x: 0, y: 0, z: z0, s: 1, vaken: 0 })), knutar = new Klunga(vy, knutform(), kplatser, 0.03, { skugga: true });
   const kkallor = lianer.map(() => ljus.ny({ x: 0, y: 0, z: z0, r: 1, gloria: 1, farg: BLA, lampa: 2 })), kring = vy.ring(0.95, 'skall', 'klick', 0, 0.05, z0), skall = new Handlingsknapp('skall', 0.7), hopp = new Handlingsknapp('klibb', 0.7), tass = vy.lagg(new THREE.Mesh(vaken(lys(tassmarke('klibb', 1.35), 0.9), 1), lysmalat), 0, 0, z0), blatass = vy.lagg(new THREE.Mesh(vaken(lys(tassmarke('skall', 1.6), 0.9), 1), lysmalat), 0, 0, z0);
-  vy.lagg(skall.g, 0, 0, z0);
-  vy.lagg(hopp.g, 0, 0, z0);
+  vy.rot.add(skall.g, hopp.g);
   // Lövhögen och marken där den stora landar hör till lövhögarna. Under stockens ändar ligger det mossa.
   for (const [x, z] of [[x0, z0], [x1, z1]] as const) for (let i = 0; i < 3; i++) stort(z, pa(boll(0.3 + slump(i, x) * 0.12, (_x, y) => (y > 0.1 ? '#7cc4a2' : MOSSA[1]), 10), x + H.x * (i - 1) * 0.75, 0.02, z + H.z * (i - 1) * 0.75 + (z === z0 ? 0.35 : -0.35), [0, i, 0], [1.4, 0.45, 1.1]));
 

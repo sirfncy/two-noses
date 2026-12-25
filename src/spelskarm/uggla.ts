@@ -1,16 +1,17 @@
 import * as THREE from 'three';
 import type { Klot } from '../karaktarer/typ';
-import { GREN, iSkogen, mjukt } from '../regler/skogen';
+import { KORG, iSkogen, mjukt } from '../regler/skogen';
 import { SKOGEN } from '../varldar/bokskogen';
-import { boll, glsl, ihop, kantad, malatMaterial, pa, ring, sak, slump, utanSkugga } from './former';
+import { boll, glsl, ihop, malatMaterial, pa, ring, sak, slump, utanSkugga } from './former';
+import { HANDTAG, korgen } from './korgen';
 import { klotfalt, mala, nat, ruta } from './mjuk';
 import { tassmarke } from './ringar';
 import { ihopLys, Klunga, lys, lysmalat, vaken, type Plats, type Sken } from './skogsljus';
-import { boklov, LOV, rotform, tvasidig, type G, type P3 } from './skogsform';
+import { boklov, rotform, tvasidig, type G, type P3 } from './skogsform';
 import { mjukVag, Strangar } from './strangar';
 import type { Pensel, Varldsvy } from './varldsvy';
 
-/** Jätteugglan. Hon sover mitt i vägen, sneglar när det prasslar, och lyfter till sist hundarna i en gren under sig. */
+/** Jätteugglan. Hon sover mitt i vägen, sneglar när det prasslar, och lyfter till sist hundarna i en korg under sig. */
 const P = Math.PI, klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), blanda = (a: number, b: number, f: number) => a + (b - a) * f;
 /** Farten mot ett mål, oberoende av hur ofta det ritas. */
 const mot = (nu: number, mal: number, takt: number, dt: number) => nu + (mal - nu) * (1 - Math.exp(-takt * dt));
@@ -105,7 +106,7 @@ function pennor(): Penna[] {
 }
 
 /** nu.fas och nu.slag är vingarnas takt och kraft, så att ljudet kan följa dem, och ogon är var ögonen sitter, det vänstra i bilden först. */
-export interface Ugglan { grenen: THREE.Object3D; ansiktet: THREE.Vector3; ogon: THREE.Vector3[]; nu: { readonly fas: number; readonly slag: number } }
+export interface Ugglan { korg: THREE.Object3D; ansiktet: THREE.Vector3; ogon: THREE.Vector3[]; nu: { readonly fas: number; readonly slag: number } }
 export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel): Ugglan {
   const s = iSkogen(vy.v), u = s.uggla, { x: UX, z: UZ, spar } = u.u, C0 = new THREE.Vector3(0, 3.6, 0), MITT = new THREE.Vector3(UX, 3.6, UZ);
   // Boet: en krans av kvistar och löv som hon sitter i.
@@ -157,22 +158,22 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
   const alla = pennor(), STJART = 9, penna = (f: string): Plats => ({ x: 0, y: 0, z: UZ, s: 1, vaken: 0, q: new THREE.Quaternion(), farg: new THREE.Color(f) }), fjadrar = alla.map((q) => penna(['#f0d9b4', '#ead0aa', '#ffffff', '#f2e2cc'][q.rad])), stjart = Array.from({ length: STJART }, () => penna('#ffffff')), klunga = new Klunga(vy, lys(fjader(), 0), fjadrar, 0.05, { skugga: true }), stjarten = new Klunga(vy, lys(fjader(), 0), stjart, 0.05), arm = new Strangar(vy, 2, 14, 9, () => new THREE.Color(BRUN), { kant: 0.06, skugga: false });
   const fotter = [-1, 1].map(() => { const g = utanSkugga(sak(klofot(), 0.05)); vy.rot.add(g); return g; });
 
-  // Grenen som hundarna åker på, med lianerna som hon tar i.
-  const grenen = new THREE.Group();
-  grenen.add(sak(ihop([kantad(rotform([[-2.5, 0.05, 0.1], [-1.4, -0.02, -0.04], [0, -0.03, 0.05], [1.4, -0.02, -0.05], [2.45, 0.08, 0.06]], (t) => 0.25 - 0.05 * Math.abs(t - 0.5), { n: 18, sidor: 9, fro: 9, mossa: 0.5, ton: '#a08e7c' })), ...[[-2.35, 0.35], [2.3, -0.5], [0.05, 0.2]].flatMap(([x, v], i) => [-1, 0, 1].map((k) => kantad(tvasidig(boklov(0.6, LOV[(k + i + 3) % 3], 0.18)).rotateX(-0.3).rotateY(v + k * 0.9).translate(x + k * 0.18, 0.24, 0.12), 0)))]), 0.05));
-  vy.rot.add(grenen);
+  // Korgen som hundarna åker i, med lianerna som hon tar i.
+  const korg = new THREE.Group();
+  korg.add(sak(korgen(), 0.045));
+  vy.rot.add(korg);
   const lianer = new Strangar(vy, 2, 26, 6, (_k, i, j) => new THREE.Color(['#5d8f7c', '#79ad8f'][(i + j) % 5 ? 0 : 1]), { kant: 0.035, skugga: false });
 
   // Ljuset: månen på henne, glöden i ögonen, och märkena i hundarnas färger.
-  const manljus = ljus.ny({ x: UX, y: 7.5, z: UZ + 6.5, r: 0, gloria: 0, farg: '#ffe3b4', lampa: 12 }), blickar = [-1, 1].map(() => ljus.ny({ x: 0, y: 0, z: 0, r: 0, gloria: 1.7, farg: '#ffc53a' }));
-  const TASS = { skall: '#2f8fe0', klibb: '#f2a91e' } as const, marken = spar.map(([x, z, vem], i) => ({ m: vy.lagg(new THREE.Mesh(vaken(lys(tassmarke(vem, 1.75), 0.9), 0), lysmalat), x, i < spar.length - 2 ? 0.045 : GREN.topp + 0.03, z), f: 0, syns: 0 })), ringar = { skall: vy.ring(1.05, 'skall', 'hall', 0, 0.05, 0), klibb: vy.ring(1.2, 'klibb', 'hall', 0, 0.05, 0) }, skenen = { skall: ljus.ny({ x: 0, y: 1, z: 0, golv: 0.01, r: 2.1, gloria: 0, farg: TASS.skall }), klibb: ljus.ny({ x: 0, y: 1, z: 0, golv: 0.01, r: 2.1, gloria: 0, farg: TASS.klibb }) };
+  const korgljus = ljus.ny({ x: UX, y: 0, z: UZ, r: 0, gloria: 0, farg: '#ffe3b4', lampa: 9 }), manljus = ljus.ny({ x: UX, y: 7.5, z: UZ + 6.5, r: 0, gloria: 0, farg: '#ffe3b4', lampa: 12 }), blickar = [-1, 1].map(() => ljus.ny({ x: 0, y: 0, z: 0, r: 0, gloria: 1.7, farg: '#ffc53a' }));
+  const TASS = { skall: '#2f8fe0', klibb: '#f2a91e' } as const, marken = spar.map(([x, z, vem], i) => ({ m: vy.lagg(new THREE.Mesh(vaken(lys(tassmarke(vem, 1.75), 0.9), 0), lysmalat), x, i < spar.length - 2 ? 0.045 : KORG.topp + 0.03, z), f: 0, syns: 0 })), skenen = { skall: ljus.ny({ x: 0, y: 1, z: 0, golv: 0.01, r: 2.1, gloria: 0, farg: TASS.skall }), klibb: ljus.ny({ x: 0, y: 1, z: 0, golv: 0.01, r: 2.1, gloria: 0, farg: TASS.klibb }) };
 
   const nu = { oro: 0, kikar: 0, oga: [0, 0], burr: 0, arg: 0, tofs: 0, yaw: 0, nick: 0, sned: 0, gap: 0, glad: 0, vinge: 0, fas: 0, slag: 0, oy: [0, 0], op: [0, 0], vid: 1 }, varlden = [new THREE.Vector3(UX - 1.2, 6.6, UZ + 3), new THREE.Vector3(UX + 1.2, 6.6, UZ + 3)], brynhojd = bryn[0].position.y, C = new THREE.Vector3(), R = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), ansiktet = new THREE.Vector3(UX, 6.6, UZ + 2.6);
   const vag = (t: number, tider: number[], varden: number[]) => { let k = 0; while (k < tider.length - 2 && t > tider[k + 1]) k++; return blanda(varden[k], varden[k + 1], mjukt(klam((t - tider[k]) / (tider[k + 1] - tider[k])))); };
 
   vy.uppdatera.push((t, dt) => {
     const [a, b] = vy.v.hundar, mz = (a.z + b.z) / 2, { lage } = u, syns = Math.abs(mz - UZ) < 95 || (lage === 'hemma' && u.t < 12 && mz < -380);
-    for (const g of [hel, ...fotter, arm.g, grenen, lianer.g]) g.visible = syns && !(lage === 'hemma' && u.t > 12 && g !== grenen);
+    for (const g of [hel, ...fotter, arm.g, korg, lianer.g]) g.visible = syns && !(lage === 'hemma' && u.t > 12 && g !== korg);
     const nasta = { skall: -1, klibb: -1 }, sista = u.grupper - 1;
     marken.forEach((m, i) => {
       // Den som står på tur ser sitt märke lysa. De andra märkena anas bara.
@@ -189,13 +190,13 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
     // Turen går över mjukt: det gamla skenet tonar ut där det är medan det nya tänds.
     for (const k of ['skall', 'klibb'] as const) {
       const n = nasta[k], min = n >= 0 && mz < u.u.zon + 22 && !vy.film;
-      if (min) ringar[k].g.parent!.position.set(spar[n][0], spar[n][3] === sista ? GREN.topp + 0.03 : 0.05, spar[n][1]), Object.assign(skenen[k], { x: spar[n][0], z: spar[n][1] });
-      ringar[k].rita(t, dt, { visa: min, nara: true });
+      if (min) Object.assign(skenen[k], { x: spar[n][0], z: spar[n][1] });
       skenen[k].styrka = mot(skenen[k].styrka, min ? 0.75 + 0.1 * Math.sin(t * 4) : 0, 7, dt);
     }
     if (!syns) return void (klunga.g.visible = stjarten.g.visible = false);
 
     // ---- Vad hon gör just nu ----
+    const nar = u.nar(vy.andel);
     let lock = 0, lockV = -1, lockH = -1, burr = 0, arg = 0, vrider = 7, tofs = 0, yaw = 0, nick = 0.16 + 0.035 * Math.sin(t * 1.5), sned = 0.05 * Math.sin(t * 0.4), gapar = 0, glad = 0, vinge = 0, slag = 0, takt = 0, pitch = 0, vrid = 0, rulla = 0;
     const titta = lage === 'vaknar' ? a : lage === 'hoar' ? (u.sedd ? b : a) : a.z < b.z ? a : b, andas = lage === 'varnar' || lage === 'tittar' ? 0.7 : Math.sin(t * (lage === 'sover' ? 1.5 : 2.2)), kaglor = u.kaglorna();
     C.copy(MITT);
@@ -231,7 +232,7 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
       C.y += 0.75 * burr;
       rulla = k > 0.3 && k < 1.6 ? 0.02 * Math.sin(k * 44) : 0;
     } else if (lage === 'vaknar') {
-      const k = u.t;
+      const k = nar.t;
       lock = vag(k, [0, 0.35, 0.8, 1.1, 1.25, 1.4, 1.55, 1.7, 5], [0, 0.35, 0.3, 1.1, 1.1, 0, 0, 1, 1]);
       (tofs = klam(k * 2)), (nick = vag(k, [0, 0.8, 2.6, 3.4, 5], [0.16, 0.24, 0.2, -0.22, 0.1])), (yaw = Math.atan2(-1.3, 7) * vag(k, [0, 0.8, 2.6, 3], [0, 1, 1, 0]));
       sned = vag(k, [0.9, 1.3, 1.9, 2.3, 2.9, 3.2], [0, 0.4, 0.4, -0.34, -0.34, 0]);
@@ -240,26 +241,26 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
       vinge = mjukt(klam((k - 2.95) / 0.75));
       (slag = vag(k, [3.6, 4, 5], [0.1, 0.55, 0.8])), (takt = k > 3.75 ? 1.5 : 0);
       const upp = mjukt(klam((k - 3.95) / 1.05));
-      C.set(blanda(UX, u.x, upp), blanda(3.6, GREN.lina + 0.3 + 3.3, upp) + 1.2 * Math.sin(upp * P) * 0.5, blanda(UZ, u.z, upp));
+      C.set(blanda(UX, nar.x, upp), blanda(3.6, KORG.lina + 0.3 + 3.3, upp) + 1.2 * Math.sin(upp * P) * 0.5, blanda(UZ, nar.z, upp));
       pitch = 0.4 * upp;
       rulla = k > 2.6 && k < 3 ? 0.035 * Math.sin(k * 60) : 0;
     } else {
-      const k = lage === 'flyger' ? u.t : u.t + 19.6;
+      const k = lage === 'flyger' ? nar.t : nar.t + 19.6;
       (lock = 0.94), (tofs = 0.55), (glad = 0.55), (vinge = 1);
       // Hon tar i när hon lyfter och landar, och glidflyger däremellan.
-      const sjunker = klam((u.z + 341) / -18) * klam((k - 11) / 2) * klam((17 - k) / 2);
+      const sjunker = klam((nar.z + 341) / -18) * klam((k - 11) / 2) * klam((17 - k) / 2);
       (takt = vag(k, [0, 4, 6.5, 8.5, 10.5, 16, 17.2, 22], [1.45, 1.2, 0.85, 0.6, 0.35, 0.35, 1.3, 1.1])), (slag = vag(k, [0, 4, 7, 9, 10.5, 16, 17.2, 22], [0.85, 0.72, 0.5, 0.34, 0.06, 0.08, 0.75, 0.6]));
       vrid = P * mjukt(klam((k - 0.5) / 2.1));
       pitch = vag(k, [0, 1, 3, 16.6, 18.8, 19.6, 21], [0.4, 0.35, 1.12, 1.12, 0.35, 0.35, 1.1]) + sjunker * 0.12;
-      rulla = -u.gung.a * 0.5 * klam(k / 3);
-      C.set(u.x, u.y + 0.3 + GREN.lina + 3.3, u.z);
+      rulla = -nar.gung.a * 0.5 * klam(k / 3);
+      C.set(nar.x, nar.y + 0.3 + KORG.lina + 3.3, nar.z);
       if (lage === 'hemma') {
-        // Hon släpper grenen, tar i och flyger rakt ut över havet, tills hon bara är en liten skugga i gryningen.
-        const p = mjukVagen(klam((u.t - 0.25) / 9.5)), q = mjukVagen(klam((u.t + 0.05) / 9.5));
+        // Hon släpper korgen, tar i och flyger rakt ut över havet, tills hon bara är en liten skugga i gryningen.
+        const p = mjukVagen(klam((nar.t - 0.25) / 9.5)), q = mjukVagen(klam((nar.t + 0.05) / 9.5));
         C.set(p[0], p[1], p[2]);
-        vrid = blanda(P, Math.atan2(q[0] - p[0], q[2] - p[2]), mjukt(klam(u.t / 1.4)));
+        vrid = blanda(P, Math.atan2(q[0] - p[0], q[2] - p[2]), mjukt(klam(nar.t / 1.4)));
         if (vrid < 0) vrid += 2 * P;
-        rulla = -0.3 * mjukt(klam((u.t - 2) / 2));
+        rulla = -0.3 * mjukt(klam((nar.t - 2) / 2));
       }
       nick = -pitch * 0.86;
       yaw = lage === 'flyger' ? 0.4 * Math.sin(k * 0.5) * klam(k - 2.4) : 0;
@@ -312,7 +313,7 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
       bryn[i].rotation.z = (i ? 1 : -1) * (0.16 * nu.tofs - 0.06 - 0.1 * (1 - klam(glipa)) + 0.34 * nu.arg);
       bryn[i].position.y = brynhojd - 0.1 * nu.arg;
       q.klot.visible = glipa > 0.05;
-      tofsar[i].rotation.set(-0.5 * (1 - nu.tofs), 0, (i ? -1 : 1) * (0.95 - 0.85 * nu.tofs) + 0.05 * Math.sin(t * 1.1 + i) + (lage === 'sover' ? 0.12 * Math.max(0, Math.sin(t * 0.7 + i * 2) - 0.85) * Math.sin(t * 22) : lage === 'varnar' ? 0.1 * Math.exp(-u.t * 3) * Math.sin(t * 24) : 0));
+      tofsar[i].rotation.set(-0.5 * (1 - nu.tofs), 0, (i ? -1 : 1) * (0.95 - 0.85 * nu.tofs) + 0.05 * Math.sin(t * 1.1 + i) + (lage === 'sover' ? 0.12 * Math.max(0, Math.sin(t * 0.7 + i * 2) - 0.85) * Math.sin(t * 22) : lage === 'varnar' ? 0.1 * Math.exp(-nar.t * 3) * Math.sin(t * 24) : 0));
       varlden[i].set(0, 0, 0.95);
       q.g.localToWorld(varlden[i]);
       Object.assign(blickar[i], { x: varlden[i].x, y: varlden[i].y, z: varlden[i].z, gloria: 1.7 + 1.1 * nu.arg, styrka: (0.4 + 0.22 * nu.arg) * klam(glipa * 1.2) });
@@ -355,12 +356,14 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
     arm.klart();
     for (const k of [klunga, stjarten]) k.rita(C.z, {}, 40, 40);
 
-    // ---- Fötterna, lianerna och grenen ----
-    const L = u.vilar || lage === 'hoar', tagit = lage === 'vaknar' ? mjukt(klam((u.t - 4) / 0.9)) : L ? 0 : 1, slappt = lage === 'hemma' ? mjukt(klam(u.t / 0.5)) : 0;
-    const v = u.plats(-1), o = u.plats(1), hund = lage === 'hemma';
-    grenen.position.set((v[0] + o[0]) / 2, (v[1] + o[1]) / 2 - GREN.topp + 0.07, (v[2] + o[2]) / 2);
-    if (hund) grenen.position.set(u.u.flyg.at(-1)![1], 0.07, u.u.flyg.at(-1)![3]);
-    grenen.rotation.set(0, 0, hund ? 0 : u.gung.a);
+    // ---- Fötterna, lianerna och korgen ----
+    const L = u.vilar || lage === 'hoar', tagit = lage === 'vaknar' ? mjukt(klam((nar.t - 4) / 0.9)) : L ? 0 : 1, slappt = lage === 'hemma' ? mjukt(klam(nar.t / 0.5)) : 0;
+    const v = u.plats(-1, nar), o = u.plats(1, nar), landat = lage === 'hemma', lutar = landat ? 0 : nar.gung.a, slut = u.u.flyg.at(-1)!;
+    // Golvet är alltid precis under tassarna.
+    landat ? korg.position.set(slut[1], KORG.topp, slut[3]) : korg.position.set((v[0] + o[0]) / 2, (v[1] + o[1]) / 2, (v[2] + o[2]) / 2);
+    korg.rotation.set(0, 0, lutar);
+    // I luften lyser månen på dem i korgen, så att de syns var hon än är.
+    Object.assign(korgljus, { x: korg.position.x, y: korg.position.y + 1.3, z: korg.position.z + 1.6, styrka: lage === 'flyger' ? mjukt(klam(nar.t / 2)) * 0.8 : lage === 'hemma' ? 0.8 * (1 - mjukt(klam(nar.t / 2))) : 0 });
     fotter.forEach((g, i) => {
       const sida = i ? 1 : -1;
       // När hon sitter står fötterna på marken, och i luften håller de i lianerna.
@@ -370,8 +373,8 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
       g.position.lerpVectors(v2, v1, iLuft);
       if (iLuft > 0) g.quaternion.setFromEuler(new THREE.Euler(0.5 * iLuft, vrid, 0, 'YXZ'));
       else g.quaternion.setFromEuler(new THREE.Euler(0, sida * 0.2, 0));
-      const fast: P3 = [grenen.position.x + Math.cos(u.gung.a) * sida * 2.05, grenen.position.y + 0.12 + Math.sin(u.gung.a) * sida * 2.05, grenen.position.z];
-      const klo: P3 = [g.position.x, g.position.y + 0.1, g.position.z + (vrid > 1.5 ? -0.25 : 0.25)], slak: P3 = L || lage === 'vaknar' ? [UX + sida * 1.4, 0.16, UZ + 4.3] : [fast[0] + sida * 0.7, 0.1, fast[2] + 1.8], ande: P3 = [0, 1, 2].map((k) => blanda(slak[k], klo[k], tagit * (1 - slappt))) as P3, str = tagit * (1 - slappt), hang = (1 - str) * 0.05;
+      const fast: P3 = [korg.position.x + Math.cos(lutar) * sida * HANDTAG.x - Math.sin(lutar) * HANDTAG.y, korg.position.y + Math.sin(lutar) * sida * HANDTAG.x + Math.cos(lutar) * HANDTAG.y, korg.position.z];
+      const klo: P3 = [g.position.x, g.position.y + 0.1, g.position.z + (vrid > 1.5 ? -0.25 : 0.25)], slak: P3 = L || lage === 'vaknar' ? [UX + sida * 1.4, 0.16, UZ + 4.3] : [fast[0] + sida * 0.7, 0.1, fast[2] + 1.8], ande: P3 = [0, 1, 2].map((k) => blanda(slak[k], klo[k], tagit * (1 - slappt))) as P3, str = tagit * (1 - slappt), hang = (1 - str) * 0.28;
       lianer.satt(i, mjukVag([fast, [blanda(fast[0], ande[0], 0.33) + sida * 0.35 * (1 - str), Math.max(0.09, blanda(fast[1], ande[1], 0.33) - hang), blanda(fast[2], ande[2], 0.33)], [blanda(fast[0], ande[0], 0.66) - sida * 0.25 * (1 - str), Math.max(0.09, blanda(fast[1], ande[1], 0.66) - hang), blanda(fast[2], ande[2], 0.66)], ande], 26), () => 0.075);
     });
     lianer.klart();
@@ -381,7 +384,7 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
     const p = hemvag.getPoint(k);
     return [p.x, p.y, p.z];
   }
-  return { grenen, ansiktet, ogon: varlden, nu };
+  return { korg, ansiktet, ogon: varlden, nu };
 }
 const [, HX, , HZ] = SKOGEN.uggla.flyg.at(-1)!;
-const hemvag = new THREE.CatmullRomCurve3([[0, 0, 0], [1.4, 0.7, 10], [5.5, 0.6, 32], [11, 1.4, 58], [20, 3, 86], [33, 4.8, 112], [53, 6.4, 134], [80, 7.4, 148], [110, 8, 154]].map(([x, y, z]) => [HX + x, GREN.lina + 3.6 + y, HZ - z]).map((p) => new THREE.Vector3(...(p as P3))), false, 'centripetal');
+const hemvag = new THREE.CatmullRomCurve3([[0, 0, 0], [1.4, 0.7, 10], [5.5, 0.6, 32], [11, 1.4, 58], [20, 3, 86], [33, 4.8, 112], [53, 6.4, 134], [80, 7.4, 148], [110, 8, 154]].map(([x, y, z]) => [HX + x, KORG.lina + 3.6 + y, HZ - z]).map((p) => new THREE.Vector3(...(p as P3))), false, 'centripetal');
