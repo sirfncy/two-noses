@@ -171,7 +171,7 @@ export class Varld {
   private readonly luftTid: number;
   private varld: RAPIER.World;
   private styrning: RAPIER.KinematicCharacterController;
-  private inre: { kropp: RAPIER.RigidBody; form: RAPIER.Collider; mitt: number; buffert: number; kant: number; vila: number; trygg: [number, number, number]; upptagen: number; mal: [number, number, number] | null; ylTid: number; kvarILuft: number; tak: number; hang: number; slog: number; /** Riktningen hunden knuffar åt och en punkt mitt bakom saken. */ knuff: [number, number, number, number, number] | null; /** En sten som rullar puttar hunden framför sig. */ skjuts: [number, number]; /** Hur tungt hunden faller, under ett kast från en hoppsvamp. */ latt: number; /** Farten uppåt när gungbrädan kastade i väg hunden. Då slår den en volt på vägen. */ volt: number; /** Hoppet upp på en maskin eller ner från den: var det började, var det slutar och hur långt det är kommet. */ sprang: { fran: [number, number, number]; till: [number, number, number] | null; f: number; hojd?: number; tid?: number; varv?: number } | null; /** Har nyss släppts ur bubblan, och spaken har hållits sedan dess. */ blot: boolean }[];
+  private inre: { kropp: RAPIER.RigidBody; form: RAPIER.Collider; mitt: number; buffert: number; kant: number; vila: number; trygg: [number, number, number]; upptagen: number; mal: [number, number, number] | null; ylTid: number; kvarILuft: number; tak: number; hang: number; slog: number; /** Riktningen hunden knuffar åt och en punkt mitt bakom saken. */ knuff: [number, number, number, number, number] | null; /** En sten som rullar puttar hunden framför sig. */ skjuts: [number, number]; /** Hur tungt hunden faller, under ett kast från en hoppsvamp. */ latt: number; /** Farten uppåt när gungbrädan kastade i väg hunden. Då slår den en volt på vägen. */ volt: number; /** Hoppet upp på en maskin eller ner från den: var det började, var det slutar och hur långt det är kommet. */ sprang: { fran: [number, number, number]; till: [number, number, number] | null; f: number; hojd?: number; tid?: number; varv?: number } | null; /** Har nyss släppts ur bubblan, och spaken har hållits sedan dess. */ blot: boolean | [number, number] }[];
   private baraStor = new Set<number>();
   private blomForm: (Fast | null)[];
   private tungForm: Fast[];
@@ -763,9 +763,10 @@ export class Varld {
     const skal = this.dricka(h, i), still = !!h.fast || q.upptagen > 0 || !!skal;
     let sx = still ? 0 : s.x, sz = still ? 0 : s.z, hopp = skal ? 0 : s.hopp;
     const langd = Math.hypot(sx, sz);
-    if (q.blot) {
-      // Den som släpps ur bubblan landar först, och går inte rakt ut i vattnet igen med spaken kvar framåt. Den får släppa spaken eller hoppa först.
-      if (langd < 0.2 || s.hopp > 0 || (this.auto[i] && h.paMarken)) q.blot = false;
+    if (q.blot !== false) {
+      // Den som släpps ur bubblan landar först, och går inte rakt ut i vattnet igen med spaken kvar framåt. Den får släppa spaken, vända den åt ett annat håll eller hoppa först.
+      if (q.blot === true && langd >= 0.2) q.blot = [sx / langd, sz / langd];
+      if (langd < 0.2 || s.hopp > 0 || (q.blot !== true && (q.blot[0] * sx + q.blot[1] * sz) / langd < 0.5) || (this.auto[i] && h.paMarken)) q.blot = false;
       else if (!h.paMarken) sx = sz = 0;
       else if ((this.stralNer(i, h.x + (sx / langd) * 0.4, h.z + (sz / langd) * 0.4, h.y + 0.5) ?? -99) < Math.min(h.y - 0.5, -0.9)) h.vx = h.vz = sx = sz = 0;
     }
