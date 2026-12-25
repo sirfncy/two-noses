@@ -98,6 +98,9 @@ export class Hoppbanan {
   readonly flyger: [{ t: number; tid: number; volt: boolean } | null, { t: number; tid: number; volt: boolean } | null] = [null, null];
   /** Där vagnen stannar: på stranden, efter varje sten och på andra sidan. */
   readonly stopp: number[];
+  /** Missar i rad på nästa ställe, och dit virveln bär honom i stället när de har blivit för många: en sten, `antal` för andra sidan eller -1. */
+  forsok = 0;
+  private vidare = -1;
   private rel: [P2, P2] = [[0, 0], [0, 0]];
   private kropp: Kroppen;
   /** Stenen som bär tillbaka Kåda. */
@@ -226,13 +229,19 @@ export class Hoppbanan {
     h.vinkel += varv;
     if (hypot(s.x, s.z) > 0.12) h.vinkel += vrid(h.vinkel, atan2(s.x, s.z)) * min(1, DT * R.vridfart);
   }
+  /** Så mycket mer hjälp fram till nästa sten när man har missat den gång på gång. Den som missar bärs tillbaka till samma läge, så utan den kan någon missa likadant hur länge som helst. */
+  mer(k: number) {
+    return k === this.natt + 1 ? I.mer * max(0, this.forsok - 2) : 0;
+  }
   /** Den som nästan når fram får lite hjälp det sista. */
   private hjalp(h: HundLage, i: H) {
     if (h.vy >= 0 || i !== this.r.echo) return;
-    const q = this.stenar.find((n) => n.upp > 0.9 && h.y > n.y - 0.15 && h.y < n.y + 1.5 && hypot(h.x - n.x, h.z - n.z) < n.s.r + I.hjalp && hypot(h.x - n.x, h.z - n.z) > n.s.r * 0.7);
+    // Nästa sten går före den som han hoppade ifrån, annars drar den honom tillbaka.
+    const nasta = this.natt + 1, mer = this.mer(nasta), q = (mer && nasta < this.antal ? [this.stenar[nasta], ...this.stenar] : this.stenar).find((n, k) => n.upp > 0.9 && h.y > n.y - 0.15 && h.y < n.y + 1.5 && hypot(h.x - n.x, h.z - n.z) < n.s.r + I.hjalp + (k ? 0 : mer) && hypot(h.x - n.x, h.z - n.z) > n.s.r * 0.7);
     if (!q) return;
     const dx = q.x - h.x, dz = q.z - h.z, d = hypot(dx, dz) || 1;
-    this.r.bygg.skjuts(i, (dx / d) * I.sug, (dz / d) * I.sug);
+    const sug = I.sug * (1 + (q === this.stenar[nasta] ? mer : 0));
+    this.r.bygg.skjuts(i, (dx / d) * sug, (dz / d) * sug);
   }
   /** Rälsen är rund och hal, och i vagnen är det fullt. Den som kommer dit studsar tillbaka mot stenarna. */
   private studsar(h: HundLage, i: H) {
@@ -261,11 +270,15 @@ export class Hoppbanan {
       const till = this.stenar[min(this.natt + 1, this.antal - 1)];
       till.missar++;
       if (hem && hem !== till) hem.missar++;
+      // Efter för många försök bär virveln honom vidare, så att ingen blir kvar. Stenar som Kåda ska hålla måste hon hålla då också.
+      const k = this.natt + 1;
+      this.vidare = ++this.forsok >= I.vidare && k <= this.antal && (k === this.antal || (this.stenar[k].upp > 0.9 && (!this.behover(k) || this.haller === k))) ? k : -1;
     }
+    const mal = i === this.r.echo ? this.vidare : -1;
     this.flyger[i] = null;
     this.pa[i] = -1;
     h.snurr = 0;
-    this.r.fanga(h, i, { fart, ...I.fall }, hem ? () => [hem.x, hem.y, hem.z] : undefined);
+    this.r.fanga(h, i, { fart, ...I.fall }, mal === this.antal ? () => [0, 0, this.d.kant[1] - 1.4] : mal >= 0 || hem ? () => { const q = mal >= 0 ? this.stenar[mal] : hem!; return [q.x, q.y, q.z]; } : undefined);
   }
   /** Stenen orkar inte bära Kåda. Den sjunker mjukt, glider in till land med honom och sätter av honom där. */
   private barsHem(h: HundLage, i: H) {
@@ -364,6 +377,7 @@ export class Hoppbanan {
     // Den som bärs upp igen landar på en sten som väntar lugnt.
     const w = r.virvel[r.echo];
     if (w && !this.klar && this.natt >= 0) this.stenar[min(this.natt, antal - 1)].lugn = I.lugn;
+    if (w && !this.klar && this.vidare >= 0 && this.vidare < antal) this.stenar[this.vidare].lugn = I.lugn;
     this.stenar.forEach((q, k) => this.flytta(q, k));
     const k = this.pa[r.echo];
     if (k === this.natt + 1 && k < antal && this.stadig(k)) this.tander(k);
@@ -393,6 +407,8 @@ export class Hoppbanan {
   }
   private tander(k: number) {
     this.natt = k;
+    this.forsok = 0;
+    this.vidare = -1;
     this.tand[k] = 0;
     const { bygg, v, echo } = this.r, q = k < this.antal ? this.stenar[k] : v.hundar[echo];
     bygg.framsteg();

@@ -91,6 +91,8 @@ export class Manbilen {
   natt = 0;
   ljus = 0;
   missar = 0;
+  /** Så många gånger de har missat det stora hoppet. */
+  private varv = 0;
   /** Stenarna: hur långt de har fallit, 0 till 1, och sekunder sedan de slog i. */
   readonly fall: number[];
   readonly slog: number[];
@@ -224,12 +226,17 @@ export class Manbilen {
   private get snall() {
     return 1 + 0.5 * klam(this.missar - 1, 0, 1);
   }
+  /** Så långt före och efter kanten går det att skälla, i sekunder. Vid rampen får den som missar gång på gång mer och mer tid efter kanten, så att ingen blir kvar. */
+  private fonster(q: Hopp): [number, number] {
+    const k = this.snall * (q.ramp ? 1.3 : 1);
+    return [I.fonster[0] * k, I.fonster[1] * k + (q.ramp ? Math.min(I.sent[1], I.sent[0] * Math.max(0, this.varv - 1)) : 0)];
+  }
   /** Är det dags att skälla? */
   get nu() {
     const q = this.kanten;
     if (!q || this.lage !== 'kor' || this.bage || this.virvel) return false;
-    const t = this.tillKanten(q), k = this.snall * (q.ramp ? 1.3 : 1);
-    return t < I.fonster[0] * k && t > -I.fonster[1] * k;
+    const t = this.tillKanten(q), [fore, efter] = this.fonster(q);
+    return t < fore && t > -efter;
   }
   skall() {
     const { hand } = this.r.bygg;
@@ -350,7 +357,7 @@ export class Manbilen {
     const m = this.mark(this.x, this.z);
     if (m !== null && this.y <= m) return this.duns(m);
     // Över kanten av den djupa kratern utan det stora hoppet. Hur mycket Echo än skäller når de aldrig över på det sättet.
-    if (this.y < I.djupt || (m === null && this.z < this.d.dal.bak + 8)) this.virvel = { t: 0, fran: [this.x, this.y, this.z] }, this.missar++, this.r.bygg.hand('rymd:virvel', this.x, this.y, this.z);
+    if (this.y < I.djupt || (m === null && this.z < this.d.dal.bak + 8)) this.virvel = { t: 0, fran: [this.x, this.y, this.z] }, this.missar++, this.varv++, this.r.bygg.hand('rymd:virvel', this.x, this.y, this.z);
   }
   private flyg(sx: number) {
     const q = this.bage!, forr = this.y;
@@ -401,13 +408,13 @@ export class Manbilen {
   private lampor() {
     const q = this.kanten;
     if (!q) return void (this.ljus = 0);
-    const t = this.tillKanten(q), k = this.snall * (q.ramp ? 1.3 : 1), forr = this.ljus;
-    if (t < -I.fonster[1] * k) {
+    const t = this.tillKanten(q), [fore, efter] = this.fonster(q), forr = this.ljus;
+    if (t < -efter) {
       // För sent: ner i kratern. Rampen får de försöka på igen.
       if (!q.ramp) this.natt++, this.missar++;
       return void (this.ljus = 0);
     }
-    this.ljus = t < I.fonster[0] * k ? 4 : t < 0.55 ? 3 : t < 0.95 ? 2 : t < 1.4 ? 1 : 0;
+    this.ljus = t < fore ? 4 : t < 0.55 ? 3 : t < 0.95 ? 2 : t < 1.4 ? 1 : 0;
     if (this.ljus > forr) this.r.bygg.hand('rymd:billjus', this.x, this.y + 1, q.lapp(this.x), undefined, this.ljus);
   }
   /** En virvel av stoft bär upp bilen ur den djupa kratern, högt över rampen, och ställer den en bit före den. */
