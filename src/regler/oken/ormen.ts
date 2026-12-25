@@ -39,7 +39,7 @@ export class Ormen {
   private hollNyss = false;
   readonly langd: number;
   /** Hur långt upp på ormen var och en är, från 0 till 1, och farten. */
-  readonly pa: ({ f: number; fart: number; y: number; vy: number } | null)[] = [null, null];
+  readonly pa: ({ f: number; fart: number; y: number; vy: number; fran: P3; kvar: number } | null)[] = [null, null];
 
   constructor(private v: Varld, private bygg: Byggare, readonly d: Ormplan, private skutt: Skuttare) {
     const [x, z, r, h] = d.korg;
@@ -150,7 +150,8 @@ export class Ormen {
       // Från marken vid svansen, eller tillbaka ner från hyllan.
       const fran = [0, 1].find((f) => { const [x, y, z] = this.punkt(f); return Math.hypot(h.x - x, h.z - z) < 1.15 && Math.abs(h.y - y) < 0.7; });
       if (fran === undefined || (fran ? s.z < 0.3 : s.z > -0.2 && Math.hypot(s.x, s.z) < 0.3)) return false;
-      this.pa[i] = { f: fran ? 0.985 : 0.01, fart: 0, y: 0, vy: 0 };
+      // Den kliver upp från där den står, så att den inte byter plats på en gång.
+      this.pa[i] = { f: fran ? 0.985 : 0.01, fart: 0, y: 0, vy: 0, fran: [h.x, h.y, h.z], kvar: 1 };
       h.ombord = 'orm';
       this.bygg.hand('oken:paorm', h.x, h.y, h.z, i);
       return true;
@@ -163,8 +164,10 @@ export class Ormen {
     q.f = klam(q.f + (q.fart * DT) / this.langd, 0, 1);
     if (s.hopp > 0 && !q.y) (q.vy = 5.4), h.antalHopp++;
     if (q.y || q.vy) (q.y = Math.max(0, q.y + q.vy * DT)), (q.vy = q.y ? q.vy - 20 * DT : 0);
-    const sida = this.v.typer[i].formaga === 'skall' ? -0.34 : 0.34, x = a[0] - (dz / l) * sida, z = a[2] + (dx / l) * sida;
-    Object.assign(h, { vx: (x - h.x) / DT, vy: 0, vz: (z - h.z) / DT, x, y: a[1] + q.y, z, paMarken: !q.y, fast: '' });
+    const sida = this.v.typer[i].formaga === 'skall' ? -0.34 : 0.34, m = mjuk(q.kvar);
+    q.kvar = Math.max(0, q.kvar - DT / 0.3);
+    const x = (a[0] - (dz / l) * sida) * (1 - m) + q.fran[0] * m, y = a[1] * (1 - m) + q.fran[1] * m, z = (a[2] + (dx / l) * sida) * (1 - m) + q.fran[2] * m;
+    Object.assign(h, { vx: (x - h.x) / DT, vy: 0, vz: (z - h.z) / DT, x, y: y + q.y, z, paMarken: !q.y, fast: '' });
     if (Math.abs(q.fart) > 0.4) vand(h, Math.atan2(dx * Math.sign(q.fart), dz * Math.sign(q.fart)), 12);
     if ((q.f < 1 || vill < 0) && (q.f > 0 || vill > -0.1)) return true;
     this.pa[i] = null;

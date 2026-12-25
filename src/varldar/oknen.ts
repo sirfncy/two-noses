@@ -355,7 +355,8 @@ const moment: Moment[] = [
     id: 'visan', scen: 2, z: -307.6, klar: (v) => o(v).orm.vers >= OKEN.orm.verser.length,
     skall: () => ({ x: OKEN.orm.liten[0], z: OKEN.orm.liten[1], nara: 0.4 }), klibb: () => ({ x: OKEN.orm.stor[0], z: OKEN.orm.stor[1], nara: 0.4 }),
   },
-  { id: 'trappan', scen: 2, x: ORMVAG[0][0], z: ORMVAG[0][2], direkt: true, klar: (v) => v.hundar.every((h) => h.z < AVSATS.z && h.y > AVSATS.topp - 0.5), skall: uppfor, klibb: uppfor },
+  // Den som redan står uppe på hyllan är långt från svansen. Datorns hund ska komma efter ändå, uppför ormen.
+  { id: 'trappan', scen: 2, x: ORMVAG[0][0], z: ORMVAG[0][2], nara: 30, direkt: true, klar: (v) => v.hundar.every((h) => h.z < AVSATS.z && h.y > AVSATS.topp - 0.5), skall: uppfor, klibb: uppfor },
   {
     id: 'salen', scen: 3, z: -354.6, klar: (v) => o(v).ping.klar && o(v).ping.tid > INST.oken.ping.smalter,
     skall: () => ({ x: OKEN.sal.platser[0][0], z: OKEN.sal.platser[0][1], nara: 0.4 }), klibb: () => ({ x: OKEN.sal.platser[1][0], z: OKEN.sal.platser[1][1], nara: 0.4 }),

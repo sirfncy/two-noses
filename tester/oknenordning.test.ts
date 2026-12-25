@@ -110,3 +110,21 @@ test('dammen: den som ramlar i hämtas av en bubbla, var i vattnet det än är',
     v.hundar[0].bubbla = 0;
   }
 }, 60000);
+
+test.each([['vid svansen', -3.1, -303.6], ['under hyllan', 0.9, -323.4]])('trappan: Echo är %s när spelaren står på hyllan, och kommer mjukt uppför ormen', async (_, ex, ez) => {
+  const v = await skapa(vidSkal(2, lostaFore(oken, 2).concat('skaraben', 'lossanden'))), O = iOknen(v).orm, [e, k] = [new Kompis(), new Kompis(true)];
+  Object.assign(O, { lage: 'uppe', vers: O.d.verser.length, rest: 1, tid: 9 });
+  const [x, , z] = O.d.vag[0];
+  stall(v, 0, ex, ez);
+  stall(v, 1, x + 0.2, z + 0.9);
+  let ryck = 0, uppe = 0;
+  for (let n = 0; n < steg(60) && !uppe; n++) {
+    const fore = v.hundar.map((h) => ({ ...h }));
+    // Kåda är spelaren. Hon springer upp först och ställer sig på hyllan.
+    v.steg([n < steg(8) ? STILLA : e.las(v, 0), v.moment()?.id === 'trappan' && v.hundar[1].y > 8.5 && !v.hundar[1].ombord ? STILLA : k.las(v, 1)]);
+    v.hundar.forEach((h, i) => { if (h.ombord === 'orm' || fore[i].ombord === 'orm') ryck = Math.max(ryck, Math.hypot(h.x - fore[i].x, h.y - fore[i].y, h.z - fore[i].z)); });
+    if (v.hundar[0].y > 8.5 && !v.hundar[0].ombord) uppe = n;
+  }
+  expect(uppe).toBeGreaterThan(0);
+  expect(ryck).toBeLessThan(0.3);
+}, 60000);
