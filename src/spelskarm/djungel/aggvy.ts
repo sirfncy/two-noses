@@ -3,6 +3,7 @@ import { INST } from '../../installningar';
 import { brus } from '../../karaktarer/pals';
 import { boll, cyl, farga, ihop, kantad, pa, ror, slump, svarv } from '../former';
 import { Samling } from '../kontor/samling';
+import { skarm } from '../kontor/snitt';
 import { blanda, klam, knappover, mjuk, nara, type Del, type Scen } from './del';
 import { SKINN, smadino, stallben } from './dinos';
 import { F } from './farg';
@@ -68,9 +69,8 @@ function skoldpadda(s: Samling, n: number) {
 /** Ägget på bladet, snåren, stockarna och sköldpaddorna över floden, tjuvarna och boet. */
 export function agget(s: Scen): Del {
   const { vy, d, liten, stor, fast } = s, { agg } = d, A = agg.d, H = vy.v.hundar, [bx, bz] = A.bo;
-  // Snåren gör en krök. Högre än hundarna, men man ser över dem.
-  fast.stort.lagg(snar(20, 3, 3), -8, 0, -300);
-  fast.stort.lagg(snar(20, 3, 8), 8, 0, -309);
+  // Snåren gör en krök. Den som hamnar bakom ett snår syns i ett titthål.
+  for (const [x, z, fro] of [[-8, -300, 3], [8, -309, 8]]) skarm(vy, z, 4, [snar(20, 3, fro).translate(x, 0, z)], 0.055);
   [-1, 1].forEach((q) => fast.stort.lagg(pa(stocken(0.72, 13.4, q + 3), 0, 0, 0), q * A.stockar.ut, -0.62, (A.stockar.z0 + A.stockar.z1) / 2));
   fast.stort.lagg(boet(), bx, 0, bz);
   for (const [x, z, r] of [[-2.6, 1.2, 1.3], [2.7, 0.9, 1.1], [2.2, -1.9, 1.4], [-2, -2, 1.2]] as const) fast.pynt.lagg(ormbunke(r, Math.round(x * 7), 7), bx + x * 1.2, 0, bz + z);
