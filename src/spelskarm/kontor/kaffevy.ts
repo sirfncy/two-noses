@@ -146,4 +146,4 @@ diffuseColor.rgb=f;}`, { huvud: 'uniform float tomd,oro;\n', uniformer: u }));
   } };
 }
 /** En liten espressokopp på fat med en skvätt kvar. */
-const koppen = (f: string): G => ihop([svarv([[0, 0], [0.42, 0], [0.62, 0.08], [0.64, 0.12], [0.4, 0.08], [0, 0.08]], '#fffaf0', 28), pa(mugg(0.34, 0.4, f), 0, 0.07, 0)]);
+export const koppen = (f: string): G => ihop([svarv([[0, 0], [0.42, 0], [0.62, 0.08], [0.64, 0.12], [0.4, 0.08], [0, 0.08]], '#fffaf0', 28), pa(mugg(0.34, 0.4, f), 0, 0.07, 0)]);

@@ -102,6 +102,18 @@ export const LJUD: Record<string, (h: Pick<Handelse, 'nr' | 'z'>, liten: boolean
   krymper: () => ({ in: [['glitter', 0.5, 0, { fart: 1.4 }]], ton: () => (sinus(1047, 330, 0.5, 0.13), ackord([1047, 1319], 0.35)) }),
   bomupp: () => ({ in: [['kugg', 0.4, 0, { langd: 0.5 }], ['klick', 0.4, 0.3]], ton: () => ackord([392, 523]) }),
   bomner: () => ({ in: [['tra-duns', 0.45]], ton: () => knack(262) }),
+  // Finalen: plattorna, bläcket med stämplarna, och jalusin i slutet av godsbandet.
+  svep: () => ({ in: [['skrivare', 0.4, 0, { langd: 0.8 }]], annars: () => brus(0.6, 3000, 0.2), ton: () => ackord([392, 587], 0.1) }),
+  uppryggen: () => ({ in: [['svep', 0.3], ['studs', 0.3, 0.3]], ton: () => ackord([523, 659, 784], 0, 0.07) }),
+  dunk: (h) => ({ in: [['tra-duns', 0.5, 0, { fart: 0.62 + 0.09 * (h.nr ?? 0) }], ['klafs', 0.3, 0.02]], annars: () => brus(0.15, 300, 0.4) }),
+  hakskall: () => ({ in: [['klick', 0.5]], ton: () => knack(784) }),
+  hakdrag: () => ({ in: [['kugg', 0.4, 0, { langd: 0.3 }]], ton: () => knack(523) }),
+  stampelfast: (h) => ({ in: [['las', 0.6], ['svep', 0.4, 0.05, { fart: 0.8 }]], ton: () => ackord([[392, 523, 659], [440, 587, 740], [523, 659, 784, 1047]][h.nr ?? 0], 0.08) }),
+  blackplums: () => ({ in: [['plums-liten', 0.7, 0, { fart: 0.85 }], ['bubblor', 0.3, 0.25]] }),
+  jalusiupp: () => ({ in: [['kugg', 0.5, 0, { langd: 0.5 }], ['svep', 0.3]], ton: () => sinus(330, 660, 0.25, 0.1) }),
+  jalusiner: () => ({ in: [['lucka', 0.5, 0.05, { fart: 0.8 }], ['tra-duns', 0.4, 0.2]] }),
+  jalusiduns: () => ({ in: [['lucka', 0.6], ['studs', 0.5]], ton: nekad }),
+  sparren: () => ({ in: [['las', 0.6], ['kugg', 0.4, 0.05]], ton: () => ackord([392, 523, 659, 784, 1047], 0.09) }),
   kassarullar: () => ({ in: [['gnissel', 0.45, 0, { fart: 0.6, langd: 1.6 }], ['kugg', 0.3, 0.2, { fart: 0.6 }]] }),
   kassatrog: () => ({ in: [['sten-duns', 0.4, 0, { fart: 0.8 }], ['gnissel', 0.18, 0.05, { fart: 0.7, langd: 0.3 }]], ton: nekad }),
   kassaframme: () => ({ in: [['sten-duns', 0.7, 0, { fart: 0.7 }], ['las', 0.5, 0.1]], ton: () => ackord([392, 523, 659, 784], 0.1) }),
@@ -285,7 +297,7 @@ export function slingorna(vy: Varldsvy, dt: number) {
   const P = k.flyg, vin = P.fas === 'flyger' || P.fas === 'dyker' ? klam(P.tid, 0, 1) * (P.i_pusten ? 0.34 : 0.13 + 0.012 * klam(P.fart, 0, 10)) : 0;
   runt('miljo-vind', Math.max(0.13 * i_hissen * hojd, vin), P.i_pusten ? 1.25 : 0.9, vin ? 0.25 : 0.9);
   // Hjulen under stolarna, hålslagaren, vagnen och dörren som går runt.
-  const stol = Math.max(...k.stolar.stolar.map((q) => Math.hypot(q.vx, q.vz))) * nar(z, -62, 24, 32), vagn = Math.abs(k.final.vagn.vx) * nar(z, -487, 20, 30), slag = k.halslag.gang > 0 && k.halslag.gang < 1 ? 0.55 : 0, dorr = Math.abs(k.dorr.fart) * 0.2 * nar(z, -13, 10, 18), rull = Math.max(klam(stol / 8, 0, 1), klam(vagn / 3.6, 0, 1), slag, dorr, k.las.del === 2 ? 0.2 + 0.4 * k.las.drift : k.las.inne ? 0.08 : 0);
+  const stol = Math.max(...k.stolar.stolar.map((q) => Math.hypot(q.vx, q.vz))) * nar(z, -62, 24, 32), vagn = Math.abs(k.final.vagn.vx) * nar(z, -531, 20, 30), slag = k.halslag.gang > 0 && k.halslag.gang < 1 ? 0.55 : 0, dorr = Math.abs(k.dorr.fart) * 0.2 * nar(z, -13, 10, 18), rull = Math.max(klam(stol / 8, 0, 1), klam(vagn / 3.6, 0, 1), slag, dorr, k.las.del === 2 ? 0.2 + 0.4 * k.las.drift : k.las.inne ? 0.08 : 0);
   runt('hjul', rull > 0.03 ? 0.08 + 0.3 * rull : 0, 0.72 + rull * 0.5, 0.08);
   const vaken = k.flakt.vackt >= 0 && (P.fas === 'andas' || (P.fas === 'flyger' && P.tid < 1.5)) ? 0.75 : 0, snurr = Math.max(k.flakt.fart, vaken);
   runt('flakt', 0.25 * snurr * (1 + 0.45 * k.flakt.by) * nar(z, FLAKT.z, 14, 34), 0.55 + 0.5 * snurr + 0.22 * k.flakt.by - 0.16 * k.flakt.andas, 0.12);

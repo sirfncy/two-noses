@@ -2,6 +2,8 @@ import { tomBana, type Block, type Godis, type Mal, type Moment } from '../regle
 import { kontoret as laget, kontoretsRegler } from '../regler/kontoret';
 import { MUR, SPAKAR } from '../regler/kontor/bubblor';
 import { BRADA, LADMUR } from '../regler/kontor/dominon';
+import { BLACK } from '../regler/kontor/blacket';
+import { BAND, JALUSI } from '../regler/kontor/jalusin';
 import { ARKIV, KASSAN, LUCKAN } from '../regler/kontor/kopian';
 import { DORR } from '../regler/kontor/dorren';
 import { FLAKT } from '../regler/kontor/flakten';
@@ -49,7 +51,7 @@ export const MOBLER = {
   skrivareV: mobel(-4.05, -185.2, 2.7, 1.7, 1.35), skrivareH: mobel(3.65, -185.2, 1.9, 1.7, 1.35), fikabord: rund(11.3, -183.4, 3.6, 1.2), godisautomat: mobel(-12, -183.6, 3, 2.4, 5), stall: rund(6.6, -184.7, 0.9, 1),
   snogubbe: rund(-9.6, -206.6, 2.3), topp1: rund(-12.5, -198.3, 2.5), topp2: rund(12.3, -204.6, 2.7), topp3: rund(12.6, -198, 2.1), remsor: { ...rund(REMSOR.x, REMSOR.z, REMSOR.r * 2, REMSOR.topp), typ: 'osynlig' }, forstorare: mobel(-5.8, -332.8, 2.8, 2.2, 3.4),
   kruka1: rund(-12.2, -347.1, 2.1), kruka2: rund(12.5, -336.9, 2.1),
-  bokstapel: rund(10.6, -379.1, 2.6, 2.1), glob: rund(-11.6, -467.5, 2.3, 3), lador: mobel(12.2, -479.7, 2.8, 2.2, 2.6), palm: rund(-11.4, -489.4, 2, 1.4),
+  bokstapel: rund(10.6, -379.1, 2.6, 2.1), glob: rund(-11.6, -467.5, 2.3, 3), lador: mobel(12.2, -523.7, 2.8, 2.2, 2.6), palm: rund(-11.4, -533.4, 2, 1.4),
   kaffemaskin: mobel(MASKINEN.x, MASKINEN.z, MASKINEN.b, MASKINEN.d, MASKINEN.h), kopp: rund(KOPPAR[0].x, KOPPAR[0].z, 1, 0.5), kranfot: rund(KRANEN.x, KRANEN.z, 0.7, 1.5),
   automat: mobel(-7.4, -172.7, 2.5, 2.2, 5), spak: rund(SPAKAR.nara.x, SPAKAR.nara.z, 0.8, 1),
   traveV: mobel(-9, -115.8, 10, 4.6, 3.4), traveH: mobel(9, -115.8, 10, 4.6, 2.7),
@@ -61,7 +63,7 @@ export const DAMM = { z0: -93.5, z1: -105.3 } as const;
 
 const block: Block[] = [
   // En vattenskål per stycke mark, och inget pussel mellan skålen och början av stycket.
-  mark(10, GLASDORR.z), mark(GLASDORR.z, DAMM.z0), mark(DAMM.z1, -139.6), mark(-139.6, SJON.z0), mark(SJON.z1, HAVET.z0), mark(HAVET.z1, HALLEN.z0), mark(HALLEN.z1, HISS.z - HISS.d), mark(HISS.z - HISS.d, YLPLATS.kant), mark(YLPLATS.kant, VAGGAR[2].z), mark(VAGGAR[2].z, SISTA.z - 6),
+  mark(10, GLASDORR.z), mark(GLASDORR.z, DAMM.z0), mark(DAMM.z1, -139.6), mark(-139.6, SJON.z0), mark(SJON.z1, HAVET.z0), mark(HAVET.z1, HALLEN.z0), mark(HALLEN.z1, HISS.z - HISS.d), mark(HISS.z - HISS.d, YLPLATS.kant), mark(YLPLATS.kant, VAGGAR[2].z), mark(VAGGAR[2].z, BLACK.z0), mark(BLACK.z1, SISTA.z - 6),
   ...Object.values(MOBLER),
   // 1. Fasaden, disken, soffan, spärrarna och glasväggen.
   ...vagg(DORR.z, 0.6, [-2.95, 2.95]),
@@ -94,6 +96,8 @@ const block: Block[] = [
   // Städrobotens tre rum: väggarna mellan dem, glaset framför gången, laddarna och krukan som har vält.
   ...VAGGAR.flatMap((q) => vagg(q.z, 0.5, [q.x - q.b / 2, q.x + q.b / 2])), osynlig((GANGEN.fran + GANGEN.till) / 2, GANGEN.z + GANGEN.halv + 0.1, GANGEN.fran - GANGEN.till, 0.3),
   ...LADDARE.map((q) => osynlig(q.x, q.z, 0.9, 1.7, 1.5)), rund(...JORDEN.kruka, 2.9, 1.5),
+  // Finalen: bänkarna på var sin sida om bläcket, och disken, godset och väggen på var sin sida om bandet.
+  ...[-1, 1].flatMap((s) => [osynlig(s * (BREDD / 4 + 2.1), (BLACK.z0 + BLACK.z1) / 2, BREDD / 2 - 4.2, BLACK.z0 - BLACK.z1 - 0.1), osynlig(s * (BREDD / 4 + BAND.b / 4), (BAND.z0 + 0.6 + JALUSI.z - 0.2) / 2, BREDD / 2 - BAND.b / 2, BAND.z0 - JALUSI.z + 0.8)]),
   osynlig(0, SISTA.z, BREDD, 1, 20),
 ];
 
@@ -119,8 +123,8 @@ const godis: Godis[] = [
   // 4. Den sista dörren
   ...rad(3, 3, -383, -389.5, (i) => Math.sin(i * 1.3) * 1.8), vid(3, 11.4, 0.7, -392), vid(3, 11.4, 0.7, -402), vid(3, TRAVE.x - 0.6, TRAVE.steg[0] + 0.7, TRAVE.z + 1.1), vid(3, LADMUR.x, LADMUR.topp + 0.7, LADMUR.z), ...rad(3, 2, -409.4, -411.6, (i) => 2.6 - i * 1.6),
   vid(3, -8.5, 0.7, -425), vid(3, -9.5, 0.7, -434.4), vid(3, 6.6, 0.7, -450.4),
-  ...rad(3, 3, -469.4, -476.2, (i) => (i - 1) * 1.4), vid(3, 9.6, 0.7, -475),
-  vid(3, -2.6, 1.8, -480.6), vid(3, -1.7, 2.9, -483.9), vid(3, 0.4, 5.1, -490.4), vid(3, 1.2, 6.1, -493.5), vid(3, 0.9, 7, -496.4), vid(3, -8.4, 0.7, -498.6),
+  vid(3, -1.4, 0.7, -469.8), vid(3, 0, 1.1, -484.6), vid(3, 0, 0.7, -507), vid(3, 9.6, 0.7, -519),
+  vid(3, -2.6, 1.8, -524.6), vid(3, -1.7, 2.9, -527.9), vid(3, 0.4, 5.1, -534.4), vid(3, 1.2, 6.1, -537.5), vid(3, 0.9, 7, -540.4), vid(3, -8.4, 0.7, -542.6),
 ];
 
 // ---------- Momenten: det som ska göras, i ordning ----------
@@ -169,11 +173,13 @@ const moment: Moment[] = [
   m('vagen', 3, VAGEN.z, (v) => laget(v).robot.oppna[0], (v, i) => laget(v).robot.mal('vagen', i), { nara: 14 }),
   m('slussen', 3, GANGEN.z, (v) => laget(v).robot.oppna[1], (v, i) => laget(v).robot.mal('slussen', i), { nara: 16 }),
   m('yrsel', 3, -452.5, (v) => laget(v).robot.lage === 'klar', (v, i) => laget(v).robot.mal('yrsel', i), { nara: 16 }),
-  m('parmarna', 3, -481, (v) => laget(v).final.parmar > 1.2, (v, i) => laget(v).final.mal('parmarna', i), { nara: 14 }),
-  m('bockerna', 3, -488, (v) => laget(v).final.bocker > 1.1, (v, i) => laget(v).final.mal('bockerna', i), { nara: 14 }),
-  m('overst', 3, -490, (v) => laget(v).final.overst > 1.5, (v, i) => laget(v).final.mal('overst', i), { nara: 14 }),
-  m('laset', 3, -497.8, (v) => laget(v).las.klart, (v, i) => laget(v).las.mal(i), { nara: 14 }),
-  m('handtaget', 3, -498, (v) => v.klar, (v, i) => laget(v).final.mal('handtaget', i)),
+  m('blacket', 3, BLACK.z1, (v) => laget(v).blacket.klar, (v, i) => laget(v).blacket.mal(i), { nara: 20 }),
+  m('jalusin', 3, JALUSI.z - 1, (v) => laget(v).jalusin.klar && over(v, JALUSI.z - 1), (v, i) => laget(v).jalusin.mal(i), { nara: 18 }),
+  m('parmarna', 3, -525, (v) => laget(v).final.parmar > 1.2, (v, i) => laget(v).final.mal('parmarna', i), { nara: 14 }),
+  m('bockerna', 3, -532, (v) => laget(v).final.bocker > 1.1, (v, i) => laget(v).final.mal('bockerna', i), { nara: 14 }),
+  m('overst', 3, -534, (v) => laget(v).final.overst > 1.5, (v, i) => laget(v).final.mal('overst', i), { nara: 14 }),
+  m('laset', 3, -541.8, (v) => laget(v).las.klart, (v, i) => laget(v).las.mal(i), { nara: 14 }),
+  m('handtaget', 3, -542, (v) => v.klar, (v, i) => laget(v).final.mal('handtaget', i)),
 ];
 
 export const kontoret = tomBana({
@@ -193,7 +199,7 @@ export const kontoret = tomBana({
     skapa: kontoretsRegler,
     pussel: [
       { id: 'svangdorren', z: DORR.z }, { id: 'korgen', z: KORG.z }, { id: 'sparrarna', z: SPARR.z }, { id: 'glasdorrarna', z: GLASDORR.z }, { id: 'halslagaren', z: PAPPER.z }, { id: 'lampa0', z: GLIPOR[0].z }, { id: 'lampa1', z: GLIPOR[1].z },
-      { id: 'kaffet', z: SJON.z1 }, { id: 'bubblorna', z: MUR.z }, { id: 'pappret', z: HAVET.z1 }, { id: 'flakten', z: FLAKT.z }, { id: 'vikningen', z: HALLEN.z0 + 1 }, { id: 'flygturen', z: HALLEN.z0 }, { id: 'kopian', z: ARKIV.z - 1 }, { id: 'hissen', z: HISS.z }, { id: 'dominon', z: BRADA.z }, { id: 'ylet', z: YLPLATS.z }, { id: 'vagen', z: VAGGAR[0].z }, { id: 'slussen', z: VAGGAR[1].z }, { id: 'yrsel', z: VAGGAR[2].z }, { id: 'parmarna', z: -481 }, { id: 'bockerna', z: -490 }, { id: 'overst', z: -492 }, { id: 'laset', z: -498 },
+      { id: 'kaffet', z: SJON.z1 }, { id: 'bubblorna', z: MUR.z }, { id: 'pappret', z: HAVET.z1 }, { id: 'flakten', z: FLAKT.z }, { id: 'vikningen', z: HALLEN.z0 + 1 }, { id: 'flygturen', z: HALLEN.z0 }, { id: 'kopian', z: ARKIV.z - 1 }, { id: 'hissen', z: HISS.z }, { id: 'dominon', z: BRADA.z }, { id: 'ylet', z: YLPLATS.z }, { id: 'vagen', z: VAGGAR[0].z }, { id: 'slussen', z: VAGGAR[1].z }, { id: 'yrsel', z: VAGGAR[2].z }, { id: 'blacket', z: BLACK.z1 }, { id: 'jalusin', z: JALUSI.z - 1 }, { id: 'parmarna', z: -525 }, { id: 'bockerna', z: -534 }, { id: 'overst', z: -536 }, { id: 'laset', z: -542 },
     ],
   },
 });
