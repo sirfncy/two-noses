@@ -9,16 +9,16 @@ const T = INST.kontor.trappa;
 /** Där hundarna ylar, och mörkret som ingen vågar gå in i förrän någon svarar. */
 export const YLPLATS = { z: -416, x: 1.7, kant: -420 } as const;
 /** Den sista dörren. Handtaget sitter så högt att det behövs en trappa. `bok` är den översta boken, där den stora står när hon drar i låsets linor. */
-export const SISTA = { x: 0, z: -503, b: 7.8, h: 14.8, handtag: { x: 1.1, y: 7.3, z: -501.2, b: 4.2, d: 1.3 }, bok: { x: 0.4, z: -497.4, topp: 6.3, b: 7, d: 3.4 } } as const;
+export const SISTA = { x: 0, z: -547, b: 7.8, h: 14.8, handtag: { x: 1.1, y: 7.3, z: -545.2, b: 4.2, d: 1.3 }, bok: { x: 0.4, z: -541.4, topp: 6.3, b: 7, d: 3.4 } } as const;
 /** Trappstegen, nerifrån och upp: två pärmar, flyttlådan på sin vagn, en tjock bok, och till sist två till från översta hyllan. */
 export const TRAPPAN: Pick<Block, 'x' | 'z' | 'topp' | 'b' | 'd'>[] = [
-  { x: -2.6, z: -480.6, topp: 1.1, b: 4, d: 3 }, { x: -1.7, z: -483.9, topp: 2.2, b: 3.8, d: 2.8 },
-  { x: -0.6, z: -487.2, topp: 3.3, b: 3.4, d: 2.9 },
-  { x: 0.4, z: -490.4, topp: 4.4, b: 3.8, d: 2.7 },
-  { x: 1.2, z: -493.5, topp: 5.4, b: 3.8, d: 2.7 }, SISTA.bok,
+  { x: -2.6, z: -524.6, topp: 1.1, b: 4, d: 3 }, { x: -1.7, z: -527.9, topp: 2.2, b: 3.8, d: 2.8 },
+  { x: -0.6, z: -531.2, topp: 3.3, b: 3.4, d: 2.9 },
+  { x: 0.4, z: -534.4, topp: 4.4, b: 3.8, d: 2.7 },
+  { x: 1.2, z: -537.5, topp: 5.4, b: 3.8, d: 2.7 }, SISTA.bok,
 ];
 /** Hyllorna på sidorna och var vagnen står från början. Den låga har ett band som den stora drar i. På den översta står de två sista böckerna, och de ramlar först när båda landar ihop på trappan. */
-export const PARMHYLLA = { x: -10.6, z: -482.2, band: [-6.6, -479.4] as P2, y: 4.6 } as const, BOKHYLLA = { x: 9.6, z: -491.4, y: 7.4 } as const, OVERHYLLA = { x: -9.8, z: -495.6, y: 9 } as const, VAGN = { x: 5.4, z: -487.2, r: 1.75 } as const;
+export const PARMHYLLA = { x: -10.6, z: -526.2, band: [-6.6, -523.4] as P2, y: 4.6 } as const, BOKHYLLA = { x: 9.6, z: -535.4, y: 7.4 } as const, OVERHYLLA = { x: -9.8, z: -539.6, y: 9 } as const, VAGN = { x: 5.4, z: -531.2, r: 1.75 } as const;
 const PLATS = TRAPPAN[2], TJOCK = TRAPPAN[3];
 /** Så högt är man när man har kommit upp på den översta boken. */
 export const OVERST = SISTA.bok.topp - 0.15;

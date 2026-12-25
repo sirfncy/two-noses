@@ -21,7 +21,7 @@ const skap = (b: number, n: number): G[] => {
   })];
 };
 /** En hund i siluett för skylten: en prick med öron, liten eller stor. */
-const hundprick = (r: number, f: string): G[] => [pa(cyl(r, r, 0.05, f, 26), 0, 0, 0, [P / 2, 0, 0]), ...[-1, 1].map((s) => pa(cyl(r * 0.42, r * 0.3, 0.05, f, 16), s * r * 0.82, r * 0.72, -0.004, [P / 2, 0, 0])), ...[-1, 1].map((s) => pa(cyl(r * 0.12, r * 0.12, 0.05, K.mork, 10), s * r * 0.36, r * 0.12, 0.012, [P / 2, 0, 0])), pa(cyl(r * 0.19, r * 0.19, 0.05, K.mork, 12), 0, -r * 0.26, 0.012, [P / 2, 0, 0])];
+export const hundprick = (r: number, f: string): G[] => [pa(cyl(r, r, 0.05, f, 26), 0, 0, 0, [P / 2, 0, 0]), ...[-1, 1].map((s) => pa(cyl(r * 0.42, r * 0.3, 0.05, f, 16), s * r * 0.82, r * 0.72, -0.004, [P / 2, 0, 0])), ...[-1, 1].map((s) => pa(cyl(r * 0.12, r * 0.12, 0.05, K.mork, 10), s * r * 0.36, r * 0.12, 0.012, [P / 2, 0, 0])), pa(cyl(r * 0.19, r * 0.19, 0.05, K.mork, 12), 0, -r * 0.26, 0.012, [P / 2, 0, 0])];
 
 export function kopian({ vy, pensel, k, liten, stor }: Scen): Del {
   const q = k.kopian, zv = ARKIV.z;

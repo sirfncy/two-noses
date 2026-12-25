@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BLACK } from '../../regler/kontor/blacket';
 import { DORR } from '../../regler/kontor/dorren';
 import { FLAKT } from '../../regler/kontor/flakten';
 import { HALLEN } from '../../regler/kontor/flygning';
@@ -122,8 +123,9 @@ export function rummet(vy: Varldsvy, b: Bana, pensel: Pensel) {
   // Golven, ett per stycke mark. Kanterna mot dammen, bollhavet och ljusgården är runda och tjocka.
   for (const q of b.block) if (q.typ === 'mark') {
     // Den sista korridoren är två stycken i reglerna, för skålarnas skull, men ett enda golv i bild.
-    if (Math.abs(q.z + q.d / 2 - YLPLATS.kant) < 0.01) continue;
-    const ute = q.z + q.d / 2 > 5, z0 = q.z + q.d / 2 + (ute ? 12 : 0), z1 = Math.abs(q.z - q.d / 2 - YLPLATS.kant) < 0.01 ? SISTA.z - 6 : q.z - q.d / 2, bredd = ute ? 64 : HALV * 2 + 1.5, g = lada(bredd, 1.4, z0 - z1, '#e8e4dc', 0.12), grupp = new THREE.Group(), m = new THREE.Mesh(g, golvfarg);
+    const borjar = q.z + q.d / 2;
+    if (borjar < YLPLATS.kant + 0.01 && borjar > BLACK.z0) continue;
+    const ute = q.z + q.d / 2 > 5, z0 = q.z + q.d / 2 + (ute ? 12 : 0), z1 = Math.abs(q.z - q.d / 2 - YLPLATS.kant) < 0.01 ? BLACK.z0 : q.z - q.d / 2, bredd = ute ? 64 : HALV * 2 + 1.5, g = lada(bredd, 1.4, z0 - z1, '#e8e4dc', 0.12), grupp = new THREE.Group(), m = new THREE.Mesh(g, golvfarg);
     m.receiveShadow = true;
     grupp.add(m, markkontur(g, 0.05));
     grupp.position.set(0, -0.7, (z0 + z1) / 2);
