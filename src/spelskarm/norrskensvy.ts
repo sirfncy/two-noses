@@ -22,9 +22,9 @@ const klam = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mjukt = (
 /** Så många rader längs ett band och punkter tvärs över. De första raderna går från knuten till kanten. */
 const RADER = 84, TVARS = 9, FORE = 8;
 const SVEP = 'uniform vec3 df,f1,f2;uniform float tid,dn,dl,syns,lang;varying vec2 vB;varying vec2 vL;varying float vZ;\n';
-export const HORN = 'attribute vec2 band,ljus;varying vec2 vB,vL;varying float vZ;void main(){vB=band;vL=ljus;vec4 m=modelViewMatrix*vec4(position,1.);vZ=-m.z;gl_Position=projectionMatrix*m;}';
+const HORN = 'attribute vec2 band,ljus;varying vec2 vB,vL;varying float vZ;void main(){vB=band;vL=ljus;vec4 m=modelViewMatrix*vec4(position,1.);vZ=-m.z;gl_Position=projectionMatrix*m;}';
 /** Bandet: genomskinligt och böljande tills det lyser fast, och då en väg av ljus med vita kanter. */
-export const VAGEN = `${BRUS}${SVEP}
+const VAGEN = `${BRUS}${SVEP}
 void main(){
   // Längst bort är vägen rund.
   float e_=clamp((lang-vB.x)/1.2,0.,1.),v=abs(vB.y)/max(.02,sqrt(1.-(1.-e_)*(1.-e_))),stral=n3(vec3(vB.x*1.7,vB.y*1.2,tid*.32)),flod=n3(vec3(vB.x*.75-tid*.9,vB.y*2.2,3.));
@@ -80,7 +80,6 @@ class Band {
   private ljus: Float32Array;
   private puls: Float32Array;
   private ner: number;
-  private rullat = 0;
   readonly fram: THREE.Vector3[] = Array.from({ length: RADER }, () => new V3());
   constructor(private vy: Varldsvy, readonly q: BageLage, private nr: number) {
     const [f1, f2] = NORR[nr % NORR.length], geo = (rader: number, tvars: number) => {
@@ -128,16 +127,13 @@ class Band {
       ljus[k] += ((b.fast > 0 ? blekt : 0) - ljus[k]) * Math.min(1, (dt * (b.fast > 0 ? 26 : 7)) / (1 + (q.klar ? 0.4 : 0.55) * l));
       puls[k] = Math.max(0, puls[k] - dt * 2.1);
     });
-    // Den som bär änden med sig: bandet börjar vid svansen, och resten bakom har rullat ihop sig.
-    const vid = d.bar && !q.klar && q.haller ? (this.vy.v.egna as Fjallet).sken.pa[this.vy.v.med('klibb')]?.[2] ?? 0 : 0;
-    this.rullat += (vid / n - this.rullat) * Math.min(1, dt * 8);
-    const K = new V3(q.knut[0], q.knut[1] + 0.62, q.knut[2]), bort = new V3(slut[0] - a0[0], 0, slut[2] - a0[2]), L = bort.length(), h0 = bort.clone().normalize(), tvar0 = new V3(-h0.z, 0, h0.x);
+    const K = new V3(a0[0], a0[1] + 0.62, a0[2]), bort = new V3(slut[0] - a0[0], 0, slut[2] - a0[2]), L = bort.length(), h0 = bort.clone().normalize(), tvar0 = new V3(-h0.z, 0, h0.x);
     this.u.lang.value = L;
     const c = new V3(), w = new V3(), ny = new V3(), S = new V3(), W = new V3(), pv = vag.geometry.attributes.position as THREE.BufferAttribute, bv = vag.geometry.attributes.band as THREE.BufferAttribute, lv = vag.geometry.attributes.ljus as THREE.BufferAttribute, pr = rida.geometry.attributes.position as THREE.BufferAttribute, br = rida.geometry.attributes.band as THREE.BufferAttribute, lr = rida.geometry.attributes.ljus as THREE.BufferAttribute;
     const vagen = (f: number, ut: THREE.Vector3) => { const a = kurva(d.vagar[0], f); if (d.vagar[1] && sikte > 0) { const b = kurva(d.vagar[1], f); return ut.set(mot(a[0], b[0], sikte), mot(a[1], b[1], sikte), mot(a[2], b[2], sikte)); } return ut.set(...a); };
-    const start = vagen(this.rullat, new V3()), nasta = vagen(Math.min(1, this.rullat + 0.02), new V3()).sub(start).setY(0).normalize();
+    const start = vagen(0, new V3()), nasta = vagen(0.02, new V3()).sub(start).setY(0).normalize();
     for (let i = 0; i < RADER; i++) {
-      const g = (i - FORE) / (RADER - 1 - FORE), f = Math.max(0, this.rullat + g * (1 - this.rullat)), e = mjukt(this.ner * 1.55 - Math.max(0, g) * 0.55);
+      const g = (i - FORE) / (RADER - 1 - FORE), f = Math.max(0, g), e = mjukt(this.ner * 1.55 - Math.max(0, g) * 0.55);
       let halv = d.bredd / 2;
       if (g < 0) {
         // Från knuten ut till kanten, smalt först.
@@ -168,8 +164,7 @@ class Band {
       this.fram[i].copy(c);
       for (let j = 0; j < TVARS; j++) {
         const v = (j / (TVARS - 1)) * 2 - 1, m = i * TVARS + j;
-        // Rutschkanan är uppböjd i kanterna.
-        pv.setXYZ(m, c.x + w.x * v * halv, c.y + w.y * v * halv + (d.kana ? v * v * 0.5 * e * (g < 0 ? 0 : 1) : 0), c.z + w.z * v * halv);
+        pv.setXYZ(m, c.x + w.x * v * halv, c.y + w.y * v * halv, c.z + w.z * v * halv);
         bv.setXY(m, u * L, v);
         lv.setXY(m, lj, pu);
       }
@@ -181,7 +176,7 @@ class Band {
         lr.setXY(m, lj, pu);
         for (const sida of [-1, 1]) {
           const m = (i + RADER * (sida < 0 ? 1 : 2)) * 3 + j, upp = (0.75 + 0.25 * Math.sin(u * 40 + t * 1.7 + sida)) * e * mjukt(g * 12), ut = halv * 0.97 + j * 0.1;
-          pr.setXYZ(m, c.x + w.x * ut * sida, c.y + w.y * ut * sida + (d.kana ? 0.5 * e : 0) + (upp * j) / 2, c.z + w.z * ut * sida);
+          pr.setXYZ(m, c.x + w.x * ut * sida, c.y + w.y * ut * sida + (upp * j) / 2, c.z + w.z * ut * sida);
           br.setXY(m, u * L, -j / 2 - 0.0002);
           lr.setXY(m, lj, pu);
         }
@@ -256,6 +251,7 @@ export class Norrskensvy {
       vy.puff(h.x, h.y + 0.12, h.z, NORR[n % NORR.length][(h.nr ?? 0) % 2], 3, 1.7);
     }
     if (h.typ === 'fjall:ljus') for (const [n, f] of ['#8dffcf', '#ffffff', '#9fe0ff'].entries()) vy.puff(h.x, h.y + 0.3, h.z - 1 - n, f, 8, 4);
+    if (h.typ === 'fjall:flammar' || h.typ === 'yl') this.flamma = 1;
     if (h.typ === 'fjall:band') this.flamma = Math.max(this.flamma, 0.35);
     if (h.typ === 'fjall:stjarna') {
       this.flamma = 1;
@@ -266,19 +262,19 @@ export class Norrskensvy {
   rita(t: number, dt: number) {
     const { vy, f } = this, { v, film } = vy, { bagar } = f.sken, i = v.med('skall'), j = v.med('klibb'), liten = v.hundar[i], stor = v.hundar[j], nasta = bagar.findIndex((q) => !q.klar);
     this.flamma = Math.max(0, this.flamma - dt / 3.4);
-    // Himlen flammar till när en båge sitter.
-    styrka.value += (skenet * (1 + mjukt(this.flamma) * 0.9) - styrka.value) * Math.min(1, dt * 1.4);
+    // Himlen flammar till när en båge sitter, i hoppet och när de ylar: fort upp och långsamt ner.
+    const vill = skenet * (1 + mjukt(this.flamma) * 0.9);
+    styrka.value += (vill - styrka.value) * Math.min(1, dt * (vill > styrka.value + 0.3 ? 4 : 1.4));
 
     bagar.forEach((q, n) => {
-      const b = this.band[n], { g, hall, pil } = this.knutar[n], [kx, ky, kz] = q.knut, syns = kz < Narflock.fram + 4 && kz > Narflock.bak;
+      const b = this.band[n], { g, hall, pil } = this.knutar[n], [kx, ky, kz] = q.d.knut, syns = kz < Narflock.fram + 4 && kz > Narflock.bak;
       b.rita(t, dt, n === nasta);
       g.visible = syns;
-      const buren = q.d.bar && q.haller;
-      g.position.set(kx, ky + (buren ? 0.95 : 0.62) + Math.sin(t * 1.7 + n) * 0.03, kz);
+      g.position.set(kx, ky + 0.62 + Math.sin(t * 1.7 + n) * 0.03, kz);
       g.rotation.set(0.5, t * 0.7, 0.2);
       g.scale.setScalar(n === nasta || q.klar ? 1 + 0.07 * Math.sin(t * 3) * +(n === nasta) : 0.8);
       const mig = Math.hypot(stor.x - kx, stor.z - kz);
-      hall.rita(t, dt, { visa: !film && syns && n === nasta && !buren && mig < 14 && Math.abs(stor.y - ky) < 1.6, nara: mig < 2, haller: q.haller });
+      hall.rita(t, dt, { visa: !film && syns && n === nasta && mig < 14 && Math.abs(stor.y - ky) < 1.6, nara: mig < 2, haller: q.haller });
       if (!pil) return;
       // Bandet når två platser. Pilen visar åt vilket håll det går att svänga.
       const till = q.d.vagar.map((w) => w.at(-1)![0]), andra = Math.round(q.sikte) ? 0 : 1, hoger = till[andra] > till[1 - andra];
@@ -291,7 +287,7 @@ export class Norrskensvy {
     let ring: P3 | null = null;
     if (q && q.nere > 0.6 && q.vag >= 0) {
       const bitar = q.bitar[q.vag], pa_ = f.sken.pa[i]?.[2] ?? -1, mork = bitar.findIndex((b, k) => k > pa_ && b.fast <= 0), slut = bitar.at(-1)!.b, framme = Math.hypot(liten.x - slut[0], liten.z - slut[2]) < 7 && liten.z < slut[2] + 0.6;
-      if (framme && !q.vag && !q.d.bar) ring = [q.d.stjarna[0], q.d.stjarna[1], q.d.stjarna[2]];
+      if (framme && !q.vag) ring = [q.d.stjarna[0], q.d.stjarna[1], q.d.stjarna[2]];
       else if (mork >= 0) ring = pa_ < 0 ? [bitar[0].a[0], bitar[0].a[1], bitar[0].a[2] + 1] : [bitar[Math.max(0, mork - 1)].a[0], bitar[Math.max(0, mork - 1)].a[1], bitar[Math.max(0, mork - 1)].a[2]];
     }
     if (ring) this.skall.g.position.set(ring[0], ring[1] + 0.07, ring[2]);

@@ -62,6 +62,8 @@ vec3 f=mix(vec3(.55,.86,1.),vec3(1.),smoothstep(.3,.8,k));float a=.4+.5*smoothst
 
 /** Nätet som är spänt över öppningen: rutor av rep. Båten sitter fast i det och drar upp det som en gardin. */
 const ROR = 9, RAD = 14, TOPP = 7.1, MITT = 2.5;
+/** Kantrepet längs varje sida, och märlorna i berget som det är knutet i: på vilken rad, och hur många ringar varje knut har. */
+const FASTA = [2, 6, 10], KNUT = 7;
 
 /** Roddbåten som ligger upp och ner och håller fast nätet i öppningen. */
 export function roddbaten(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sandmoln) {
@@ -76,8 +78,13 @@ export function roddbaten(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sand
   // En repögla runt varje ände håller den fast i nätet.
   for (const e of [-1, 1]) lut.add(ihav(sak(samman([pa(ring(1.16, 0.06, '#d8b98a', 2 * P, [6, 26]), e * 1.15, 0.12, -0.25, [0, P / 2, 0], [1, 0.82, 1]), pa(boll(0.13, '#c9a26b', 8), e * 1.15, 1.02, -0.6)]), 0.035), 0.035));
   const fickor = [-1, 1].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), luften()); m.renderOrder = 3; m.scale.setScalar(0.001); lut.add(m); return m; });
-  const nat = new Knippe(Array.from({ length: ROR }, () => RAD), 5, (_, i) => new THREE.Color(i % 2 ? '#e2c597' : '#cfae7c'), havsfarg, havskontur(0.026));
+  const nat = new Knippe([...Array.from({ length: ROR + 2 }, () => RAD), ...Array.from({ length: 2 * FASTA.length }, () => KNUT)], 5, (_, i) => new THREE.Color(i % 2 ? '#e2c597' : '#cfae7c'), havsfarg, havskontur(0.026));
   vy.lagg(nat.g, 0, 0, 0);
+  vy.bitar[vy.bitar.length - 1].z = z;
+  const kant = [0, 1].map(() => Array.from({ length: RAD }, () => new THREE.Vector3())), knutar = Array.from({ length: 2 * FASTA.length }, () => Array.from({ length: KNUT }, () => new THREE.Vector3())), v2 = new THREE.Vector3();
+  // Märlorna av järn sitter i klippan på var sida om öppningen.
+  const marlor = [-1, 1].flatMap((s) => FASTA.map((j) => new THREE.Vector3(x + s * 3.82, (j / (RAD - 1)) * TOPP + 0.12, z - 0.42)));
+  vy.lagg(ihav(sak(samman(marlor.map((m) => pa(ring(0.15, 0.045, '#ffc933'), m.x, m.y, m.z, [0, 0.5, 0]))), 0.03), 0.03), 0, 0, 0);
   vy.bitar[vy.bitar.length - 1].z = z;
   const punkter = Array.from({ length: ROR }, () => Array.from({ length: RAD }, () => new THREE.Vector3())), korkar = new Flock(boll(0.24, '#ffffff', 12), 14, 0.035, ['#ffffff']), o = new THREE.Object3D(), c = new THREE.Color();
   vy.lagg(korkar.g, 0, 0, 0);
@@ -97,10 +104,20 @@ export function roddbaten(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sand
     const by = MITT + q.y, s0 = MITT / TOPP;
     for (let i = 0; i < ROR; i++) for (let j = 0; j < RAD; j++) {
       const s = j / (RAD - 1), y = s < s0 ? Math.max(s * TOPP, by - (s0 - s) * TOPP * 1.03) : by + ((s - s0) / (1 - s0)) * Math.max(0.35, TOPP - by), hop = Math.max(0, 1 - (TOPP - by) / (TOPP - MITT)), a = s > s0 ? hop : 0, los = Math.max(0, y - s * TOPP);
-      const smal = 1 - 0.55 * mjuk(Math.max(los - 0.6, by > TOPP ? 2 : 0) / 5), dx = 6.7 / (ROR - 1);
+      const smal = 1 - 0.55 * mjuk(Math.max(los - 0.6, by > TOPP ? 2 : 0) / 5), dx = 6 / (ROR - 1);
       punkter[i][j].set(x + ((i - (ROR - 1) / 2) * dx + ((i + j) % 2 ? 0.5 : -0.5) * dx * 0.98) * smal, y + 0.03, z - 0.75 + sin(s * P) * 0.35 + sin(t * 1.1 + i * 0.8 + s * 4) * 0.07 + (j % 2 ? 1 : -1) * 0.34 * a + 0.1 * los * sin(t * 2.2 + i));
     }
     punkter.forEach((p, i) => nat.satt(i, p, () => 0.055));
+    // Kantrepet går genom de yttersta maskorna, och knutarna binder det vid märlorna i berget. När båten river loss nätet hänger de kvar.
+    [-1, 1].forEach((s, n) => {
+      kant[n].forEach((p, j) => { const a = punkter[s < 0 ? 0 : ROR - 1][j], b = punkter[s < 0 ? 1 : ROR - 2][j], ute = (s < 0) === (j % 2 === 0) ? 0.5 : 1.5; p.copy(a).x += (a.x - b.x) * (ute - 0.5) * 0.98; });
+      nat.satt(ROR + n, kant[n], () => 0.075);
+      FASTA.forEach((j, k) => {
+        const m = marlor[n * FASTA.length + k], rep = knutar[n * FASTA.length + k], slapp = mjuk(kant[n][j].distanceTo(m) - 1.4), y = m.y - 0.75;
+        rep.forEach((p, i) => { const f = i / (KNUT - 1); p.lerpVectors(m, kant[n][j], f).lerp(v2.set(m.x - s * 0.12 * sin(f * 3 + t * 1.4 + k), m.y + (y - m.y) * f, m.z + 0.12), slapp); });
+        nat.satt(ROR + 2 + n * FASTA.length + k, rep, () => 0.06);
+      });
+    });
     for (let k = 0; k < 14; k++) {
       const upp = k < 7, i = upp ? k + 1 : k - 6, p = punkter[i][upp ? RAD - 1 : 0];
       o.position.copy(p);

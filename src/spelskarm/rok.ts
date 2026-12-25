@@ -1,11 +1,15 @@
 import * as THREE from 'three';
+import { farga, ihop } from './former';
 
-const N = 60;
-/** Rök och damm: mjuka bollar som växer och krymper bort. Ett enda ritanrop. */
+const N = 60, ljust = new THREE.Color('#ffffff'), morkt = new THREE.Color('#b9adc0');
+/** En puff är flera bollar i varandra, ljusa upptill och mörkare under, som ett målat moln. */
+const puffen = () => farga(ihop([[0, 0, 0, 0.74], [0.5, 0.05, 0.14, 0.5], [-0.46, -0.06, 0.2, 0.52], [0.05, 0.42, -0.1, 0.55], [-0.08, -0.14, -0.5, 0.48]].map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 1).translate(x, y, z))), (_x, y) => morkt.clone().lerp(ljust, THREE.MathUtils.smoothstep(y, -0.55, 0.3)));
+/** Rök och damm: mjuka moln som växer och krymper bort. Ett enda ritanrop. */
 export class Rok {
-  readonly m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshToonMaterial(), N);
+  readonly m = new THREE.InstancedMesh(puffen(), new THREE.MeshToonMaterial({ vertexColors: true }), N);
   private alla: { p: THREE.Vector3; v: THREE.Vector3; t: number; liv: number; s: number }[] = [];
   private n = 0;
+  private storlek = new THREE.Vector3();
   constructor() {
     this.m.frustumCulled = false;
     for (let i = 0; i < N; i++) {
@@ -22,7 +26,7 @@ export class Rok {
     this.m.instanceColor!.needsUpdate = true;
   }
   steg(dt: number) {
-    const o = new THREE.Matrix4();
+    const o = new THREE.Matrix4(), vrid = new THREE.Quaternion(), lutning = new THREE.Euler();
     this.m.visible = this.alla.some((q) => q.t < q.liv);
     if (!this.m.visible) return;
     this.alla.forEach((q, i) => {
@@ -30,7 +34,9 @@ export class Rok {
       q.p.addScaledVector(q.v, dt);
       q.v.multiplyScalar(1 - Math.min(1, dt * 1.6));
       const f = Math.min(1, q.t / q.liv), s = q.s * Math.sin(Math.sqrt(f) * Math.PI) + 1e-4;
-      this.m.setMatrixAt(i, o.makeScale(s, s * 0.92, s).setPosition(q.p));
+      // Ingen puff är vänd likadant, och de rullar sakta medan de driver.
+      vrid.setFromEuler(lutning.set(0, i * 2.4 + q.t * 0.7, Math.sin(i * 1.7) * 0.45));
+      this.m.setMatrixAt(i, o.compose(q.p, vrid, this.storlek.set(s, s * 0.92, s)));
     });
     this.m.instanceMatrix.needsUpdate = true;
   }

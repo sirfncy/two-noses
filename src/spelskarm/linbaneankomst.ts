@@ -14,6 +14,7 @@ import { runt, spela } from './inspelat';
 import { akning, blanda, blanda3, klam, mjuk, type Nyckel, type P3 } from './kameravag';
 import { GODIS, GONDOL, Linbana, polkaror } from './linbana';
 import { ljud } from './ljud';
+import { kulfilm } from './kulvy';
 import { repfilm } from './repvy';
 import { type Midja, Nystan } from './repnystan';
 import { avsno } from './snovy';
@@ -108,12 +109,17 @@ export class Linbaneankomst implements Framkomst {
     himmel.utslag.value.set(0, 9);
     himmel.dolj.value = 0;
     repfilm.kvar = 1;
+    kulfilm.tid = null;
     this.vy.film = false;
   }
 
   steg(dt: number) {
     const t = (this.t += dt), { bana } = this, { gondol } = bana, nu = linfart(t), okar = dt ? (nu - this.forrFart) / dt : 0;
     this.forrFart = nu;
+    // Snögubbens huvud vickar när de kör in i drivan, och ramlar av precis så att det är där det ska vara när kapitlet börjar.
+    kulfilm.tid = INST.fjall.kula.borjar - (SLUT - t);
+    // När kameran har vänt sig om ligger linbanan och molnhavet bakom den, och ritas inte längre.
+    this.kulisser.children.forEach((g) => { if (g !== this.nystan.g && g !== this.rok.m && g !== this.hogen && g !== this.sparet) g.visible = t < HEM + 1.15; });
     // Molnen syns vid horisonten så länge kameran tittar bakåt.
     const bak = 1 - mjuk(t, HEM + 0.3, HEM + 1.5);
     Object.assign(tillagg, { norrsken: 0.75 * bak, hav: bak });

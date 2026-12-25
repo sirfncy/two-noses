@@ -9,7 +9,7 @@ import { nat, mala, type Falt } from './mjuk';
 import { Visare } from './pilar';
 import { Ring, tassmarke, VEMFARG } from './ringar';
 import { Handlingsknapp } from './symbol';
-import { Ansikte, Band, BLATT, CITRON, GULT, Jamn, klam, Kudde, kurvan, MAN, manssten, mellan, mjuk, mot, skenet, SKALLJUS, stenband, tick, trestegs, VITT, type Man } from './rymdform';
+import { Ansikte, Band, BLATT, CITRON, GULT, Jamn, klam, Kudde, kurvan, MAN, manssten, mellan, mjuk, mot, skenet, SKALLJUS, stenband, tick, trestegs, VITT, type Man, type P3 } from './rymdform';
 
 /** Det som svävar på månen: stenarna, ringarna av ljus som är Echos skall, stjärnbarnen och svansarna av stjärnstoff. */
 type G = THREE.BufferGeometry;
@@ -167,14 +167,41 @@ export function skallringarna(m: Man) {
   });
 }
 
-/** Prickar av ljus som visar vägen ett skall skulle ta, när Kåda håller något stilla och Echo kan skälla på det. */
+/** En rad prickar av ljus. Ljuset springer längs den, så att det syns åt vilket håll det går. */
+export class Prickrad {
+  readonly g = new THREE.Group();
+  private prickar: THREE.InstancedMesh;
+  private kant: THREE.InstancedMesh;
+  private o = new THREE.Object3D();
+  constructor(private N = 66) {
+    const form = konturform(boll(0.085, '#ffffff', 8));
+    this.prickar = new THREE.InstancedMesh(form, new THREE.MeshBasicMaterial({ color: '#eaf6ff' }), N);
+    this.kant = new THREE.InstancedMesh(form, kontur(0.045, VEMFARG.skall), N);
+    this.kant.instanceMatrix = this.prickar.instanceMatrix;
+    this.prickar.frustumCulled = this.kant.frustumCulled = false;
+    this.g.add(this.prickar, this.kant);
+  }
+  /** Prickarna i ordning från den som skäller, och hur mycket de syns. */
+  rita(t: number, vag: P3[], syns: number, stora = 1) {
+    this.g.visible = syns > 0.03 && vag.length > 0;
+    if (!this.g.visible) return;
+    let n = 0;
+    for (const [i, [x, y, z]] of vag.entries()) {
+      if (n >= this.N) break;
+      const v = 0.62 + 0.5 * max(0, sin(i * 0.5 - t * 7)) ** 3;
+      this.o.position.set(x, y, z);
+      this.o.scale.setScalar(syns * stora * v * min(1, 0.35 + i * 0.2) * (1 - 0.5 * (i / vag.length)));
+      this.o.updateMatrix();
+      this.prickar.setMatrixAt(n++, this.o.matrix);
+    }
+    this.prickar.count = this.kant.count = n;
+    this.prickar.instanceMatrix.needsUpdate = true;
+  }
+}
+/** Prickarna visar vägen ett skall skulle ta, när Kåda håller något stilla och Echo kan skälla på det. */
 function spaprickar(m: Man, echo: 0 | 1) {
-  const { r, vy } = m, N = 66, form = konturform(boll(0.085, '#ffffff', 8)), prickar = new THREE.InstancedMesh(form, new THREE.MeshBasicMaterial({ color: '#eaf6ff' }), N), kant = new THREE.InstancedMesh(form, kontur(0.045, VEMFARG.skall), N);
-  kant.instanceMatrix = prickar.instanceMatrix;
-  prickar.frustumCulled = kant.frustumCulled = false;
-  const knapp = new Handlingsknapp('skall', 0.7);
-  vy.rot.add(prickar, kant, knapp.g);
-  const o = new THREE.Object3D();
+  const { r, vy } = m, rad = new Prickrad(), knapp = new Handlingsknapp('skall', 0.7);
+  vy.rot.add(rad.g, knapp.g);
   let syns = 0;
   vy.uppdatera.push((t, dt) => {
     const h = vy.v.hundar[echo], kadas = vy.v.hundar[r.kada];
@@ -182,21 +209,7 @@ function spaprickar(m: Man, echo: 0 | 1) {
     syns = mot(syns, redo && !r.ringar.some((q) => !q.slut && q.t < I.ring.tid) ? 1 : 0, dt, 9);
     knapp.g.position.set(h.x, h.y + 1.95, h.z);
     knapp.rita(t, dt, syns > 0.5);
-    prickar.visible = kant.visible = syns > 0.03;
-    if (!prickar.visible) return;
-    const vag = r.spa(h);
-    let n = 0;
-    for (const [i, [x, y, z]] of vag.entries()) {
-      if (n >= N) break;
-      // Ljuset springer längs vägen, så att det syns åt vilket håll det går.
-      const v = 0.62 + 0.5 * max(0, sin(i * 0.5 - t * 7)) ** 3;
-      o.position.set(x, y, z);
-      o.scale.setScalar(syns * v * min(1, 0.35 + i * 0.2) * (1 - 0.5 * (i / vag.length)));
-      o.updateMatrix();
-      prickar.setMatrixAt(n++, o.matrix);
-    }
-    prickar.count = kant.count = n;
-    prickar.instanceMatrix.needsUpdate = true;
+    rad.rita(t, syns > 0.03 ? r.spa(h) : [], syns);
   });
 }
 

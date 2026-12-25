@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { PortLage } from '../regler/varld';
 import { boll, cyl, ihop, lada, pa, ring, sak, slump, stra, utanSkugga } from './former';
+import { manga } from './gardsdjur';
 import { Repen } from './slang';
 import { platta } from './vattning';
 import type { Varldsvy } from './varldsvy';
@@ -65,18 +66,14 @@ function fjader(q: PortLage, styv: number) {
 function dorren(vy: Varldsvy, q: PortLage): Lina {
   const { block: k, knapp } = q.p, H = 3.3, B = k.b / 2, X = B + 0.16, ARM = 1.95, g = vy.lagg(new THREE.Group(), k.x, 0, k.z), n = 3, br = B / n;
   vy.bitar.at(-1)!.d = 8;
-  const halvor = [-1, 1].map((s) => {
-    const blad = new THREE.Group();
-    // Plankorna är högst mot mitten, med två tvärbrädor och ett runt guldhandtag. Överst sitter öglan för repet.
-    blad.add(sak(ihop([
-      ...Array.from({ length: n }, (_, i) => { const h = H * (0.84 + (0.16 * (i + 1)) / n); return pa(lada(br - 0.05, h, 0.16, PLANK[i % 2], 0.06), -s * (i + 0.5) * br, h / 2 + 0.06, 0); }),
-      ...[0.24, 0.66].flatMap((y) => [-1, 1].map((f) => pa(lada(B - 0.12, 0.2, 0.08, BRADA, 0.03), (-s * B) / 2, H * y, f * 0.11))),
-      ...[-1, 1].map((f) => pa(boll(0.14, GULD, 10), -s * (B - 0.24), H * 0.46, f * 0.2)), pa(ring(0.1, 0.035, GULD), -s * (B - 0.2), H - 0.14, -0.14, [0, P / 2, 0]),
-    ]), 0.045));
-    blad.position.x = s * B;
-    g.add(blad);
-    return { blad, s };
-  });
+  // Båda halvorna är samma form, den högra vänd ett halvt varv. Plankorna är högst mot mitten, med två tvärbrädor och ett runt guldhandtag. Överst sitter öglan för repet.
+  const blad = manga(vy, ihop([
+    ...Array.from({ length: n }, (_, i) => { const h = H * (0.84 + (0.16 * (i + 1)) / n); return pa(lada(br - 0.05, h, 0.16, PLANK[i % 2], 0.06), (i + 0.5) * br, h / 2 + 0.06, 0); }),
+    ...[0.24, 0.66].flatMap((y) => [-1, 1].map((f) => pa(lada(B - 0.12, 0.2, 0.08, BRADA, 0.03), B / 2, H * y, f * 0.11))),
+    ...[-1, 1].flatMap((f) => [pa(boll(0.14, GULD, 10), B - 0.24, H * 0.46, f * 0.2), pa(ring(0.1, 0.035, GULD), B - 0.2, H - 0.14, f * 0.14, [0, P / 2, 0])]),
+  ]), 2, 0.045), o = new THREE.Object3D();
+  blad.m.frustumCulled = blad.k.frustumCulled = false;
+  g.add(blad.m, blad.k);
   // Stolparna står kvar, med gräs som växer tätt intill dem.
   g.add(sak(ihop([-1, 1].flatMap((s) => [
     pa(cyl(0.2, 0.24, H + 0.35, STOLPE, 12), s * X, (H + 0.35) / 2, 0), pa(boll(0.3, GULD, 14), s * X, H + 0.5, 0),
@@ -87,10 +84,15 @@ function dorren(vy: Varldsvy, q: PortLage): Lina {
   const horn = [v3(0, 0, 0), v3(0, 0, 0)];
   vy.uppdatera.push((_, dt) => {
     const oppen = oppna(dt);
-    halvor.forEach(({ blad, s }, i) => {
-      const a = (blad.rotation.y = -s * oppen * 1.75), ut = -s * (B - 0.2);
+    [-1, 1].forEach((s, i) => {
+      const a = -s * oppen * 1.75, ut = -s * (B - 0.2);
+      o.position.x = s * B;
+      o.rotation.y = a + (s > 0 ? P : 0);
+      o.updateMatrix();
+      blad.m.setMatrixAt(i, o.matrix);
       horn[i].set(k.x + s * B + Math.cos(a) * ut - Math.sin(a) * 0.14, H - 0.14, k.z - Math.sin(a) * ut - Math.cos(a) * 0.14);
     });
+    blad.m.instanceMatrix.needsUpdate = true;
   });
   return { fast, q, slak: q.oppen ? 0.02 : 0.42, vag: () => [[trissor[nara], horn[nara]], [trissor[nara], trissor[1 - nara], horn[1 - nara]]] };
 }

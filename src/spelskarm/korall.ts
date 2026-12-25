@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
-import type { Block } from '../regler/bana';
 import type { Rev } from '../varldar/korallrevet';
 import { boll, farga, hud, ihop, pa, ror, slump, stra, vajande } from './former';
 import type { Havspensel } from './havsfarg';
-import { bottenhojd } from './havsbotten';
+import { stenform } from './revform';
 
 /** Revet: stenarna med sina koraller, svampdjuren, tången och allt annat som växer på botten. Inget är det andra likt. */
 type G = THREE.BufferGeometry;
@@ -19,7 +18,7 @@ const mjuk = (a: number, b: number, v: number) => { const q = Math.max(0, Math.m
 // ---------- Korallerna, h höga och med foten i origo ----------
 /** Grenkorall: tjocka grenar som delar sig, med runda ljusa toppar. */
 export function grenkorall(h: number, f: string, n: number): G {
-  const ljus = new THREE.Color(f).lerp(new THREE.Color('#fff6e8'), 0.55), bas = new THREE.Color(f), c = new THREE.Color(), delar: G[] = [], ton = (_x: number, y: number) => c.copy(bas).multiplyScalar(0.72 + 0.28 * Math.min(1, y / (h * 0.5))).lerp(ljus, mjuk(h * 0.55, h, y) * 0.5);
+  const ljus = new THREE.Color(f).lerp(new THREE.Color('#fff0c8'), 0.42), bas = new THREE.Color(f), c = new THREE.Color(), delar: G[] = [], ton = (_x: number, y: number) => c.copy(bas).multiplyScalar(0.72 + 0.28 * Math.min(1, y / (h * 0.5))).lerp(ljus, mjuk(h * 0.55, h, y) * 0.5);
   const gren = (fran: P3, a: number, ut: number, l: number, r: number, djup: number) => {
     const till: P3 = [fran[0] + cos(a) * ut * l, fran[1] + l * (1 - ut * 0.35), fran[2] + sin(a) * ut * l], mitt: P3 = [(fran[0] + till[0]) / 2 + cos(a) * l * 0.1, (fran[1] + till[1]) / 2 - l * 0.05, (fran[2] + till[2]) / 2 + sin(a) * l * 0.1];
     delar.push(ror([fran, mitt, till], r, ton, 3, 5), pa(boll(r * (djup ? 1.08 : 1.5), djup ? ton : () => ljus, djup ? 5 : 6), ...till));
@@ -45,17 +44,15 @@ export function rorsvamp(h: number, f: string, n: number): G {
     return pa(g, cos(a) * ut, 0, sin(a) * ut, [sin(a) * 0.22 * (k ? 1 : 0), 0, -cos(a) * 0.22 * (k ? 1 : 0)]);
   }));
 }
-/** Solfjäderskorall: en tunn bred skiva med ådror, som vajar i dyningen. */
+/** Solfjäderskorall: en bred skiva med ådror och flikig kant, som vajar i dyningen. */
 export function solfjader(h: number, f: string, n: number): G {
-  const g = new THREE.SphereGeometry(0.5, 16, 8), p = g.attributes.position, bas = new THREE.Color(f), adra = bas.clone().multiplyScalar(0.6), ljus = bas.clone().lerp(new THREE.Color('#fff'), 0.45), c = new THREE.Color();
-  for (let i = 0; i < p.count; i++) {
-    const a = Math.atan2(p.getX(i), p.getY(i) + 0.42), k = 1 + 0.1 * sin(a * 11 + n) + 0.06 * sin(a * 5 + n * 2);
-    p.setXYZ(i, p.getX(i) * 1.35 * h * k, (p.getY(i) + 0.5) * h * k + 0.06 * h, p.getZ(i) * 0.13 * h + (p.getX(i) ** 2) * 0.5 * h);
-  }
-  g.computeVertexNormals();
+  const N = 26, R = 5, bas = new THREE.Color(f), adra = bas.clone().multiplyScalar(0.62), ljus = bas.clone().lerp(new THREE.Color('#fff4e2'), 0.5), c = new THREE.Color(), HALV = 1.18;
+  const rand = (a: number) => h * (0.97 - 0.16 * (a / HALV) ** 2 + 0.05 * sin(a * 9 + n) + 0.035 * sin(a * 21 + n * 2)), punkt = (a: number, v: number, sida: number): P3 => { const r = 0.1 * h + (rand(a) - 0.1 * h) * v, x = sin(a) * r * 1.06, y = 0.1 * h + cos(a) * r; return [x, y, 0.32 * x * x / h + 0.05 * h * sin(a * 3 + n) * v + sida * 0.045 * h * Math.sqrt(Math.max(0, 1 - v ** 6)) + sida * 0.012]; };
+  // Framsidan ut till kanten och baksidan tillbaka, rad för rad från ena sidan till den andra.
+  const rader = Array.from({ length: N + 1 }, (_, i) => { const a = -HALV + (2 * HALV * i) / N, k = i === 0 || i === N ? 0.25 : 1; return [...Array.from({ length: R + 1 }, (_, j) => punkt(a, j / R, k)), ...Array.from({ length: R + 1 }, (_, j) => punkt(a, 1 - j / R, -k))]; });
   return vajande(ihop([
-    farga(g, (x, y) => { const a = Math.atan2(x, y + 0.02), r = Math.hypot(x, y) / h; return c.copy(bas).lerp(adra, mjuk(0.55, 0.9, Math.abs(sin(a * 13 + 0.7 * sin(r * 9)))) * 0.75).lerp(ljus, mjuk(0.8, 1.08, r) * 0.6); }),
-    ror([[0, -0.1, 0], [0, h * 0.12, 0], [0, h * 0.3, 0]], h * 0.045, '#8d4a63', 3, 6),
+    farga(hud(rader, true, false), (x, y) => { const a = Math.atan2(x, y - 0.1 * h), r = Math.hypot(x, y - 0.1 * h) / h; return c.copy(bas).lerp(adra, mjuk(0.35, 0.8, Math.abs(sin(a * 11 + 0.5 * sin(r * 8 + n)))) * 0.7).lerp(ljus, mjuk(0.72, 0.98, r) * 0.65); }),
+    ror([[0, -0.1, 0], [0, h * 0.1, 0], [0, h * 0.26, 0]], h * 0.05, adra.getStyle(), 3, 6),
   ]), h, 0.03);
 }
 /** Bordskorall: en tjock stam som breder ut sig till en stor flikig skiva, där hundarna kan stå. Små hyllor växer på stammen. */
@@ -80,11 +77,19 @@ export function bordkorall(r: number, topp: number, n: number, f: string): G {
   });
   return ihop([hatt, ...hyllor]);
 }
-/** En havsanemon: korta mjuka armar som böljar. */
+/** En havsanemon: en rund fot med en krans av tjocka armar med ljusa knoppar, som böljar. */
 export function anemon(r: number, f: string, n: number): G {
-  const topp = new THREE.Color(f).lerp(new THREE.Color('#fff'), 0.7);
-  return ihop([pa(boll(r * 0.62, new THREE.Color(f).multiplyScalar(0.7).getStyle(), 9), 0, r * 0.2, 0, [0, 0, 0], [1, 0.6, 1]),
-    ...Array.from({ length: 11 }, (_, k) => { const a = k * 2.4 + n, ut = 0.15 + 0.85 * Math.sqrt(k / 11); return pa(vajande(stra(r * (1.05 - ut * 0.2), 0.1 + ut * 0.25, f, r * 0.15, topp, [4, 2]), r, 0.12), cos(a) * r * 0.5 * ut, r * 0.3, sin(a) * r * 0.5 * ut, [0, -a, 0]); })]);
+  const bas = new THREE.Color(f), fot = bas.clone().multiplyScalar(0.66), ljus = bas.clone().lerp(new THREE.Color('#fff4e2'), 0.72), c = new THREE.Color();
+  const arm = (a: number, ut: number, l: number): G => {
+    // Fem ringar: smal vid foten, tjockast i knoppen och rund i toppen.
+    const vid = (q: number): P3 => [cos(a) * r * (0.24 + ut * q * q), r * 0.36 + l * (q - 0.22 * ut * q * q), sin(a) * r * (0.24 + ut * q * q)];
+    const g = hud(([[0, 0.095], [0.42, 0.082], [0.78, 0.1], [0.93, 0.105], [1.02, 0.004]] as const).map(([q, t]) => { const [x, y, z] = vid(q); return Array.from({ length: 5 }, (_, i): P3 => { const v = -(i / 5) * 2 * P; return [x + cos(v) * t * r * 1.5, y, z + sin(v) * t * r * 1.5]; }); }), true, true);
+    return farga(g, (_x, y) => c.copy(bas).lerp(ljus, mjuk(0.55, 0.85, (y - r * 0.36) / l)));
+  };
+  return vajande(ihop([
+    farga(new THREE.SphereGeometry(r * 0.52, 9, 6).scale(1, 0.82, 1).translate(0, r * 0.12, 0), (_x, y) => c.copy(fot).lerp(bas, mjuk(0, r * 0.5, y))),
+    ...Array.from({ length: 6 }, (_, k) => arm((k / 6) * 2 * P + n, 0.62 + 0.12 * (k % 2), r * (0.86 + slump(n, k) * 0.2))), ...Array.from({ length: 4 }, (_, k) => arm((k / 4) * 2 * P + n + 0.4, 0.2, r * (1.12 + slump(n, k + 9) * 0.2))),
+  ]), r * 1.6, 0.05);
 }
 /** En tuva sjögräs. */
 export const sjogras = (h: number, n: number, antal = 7): G[] => Array.from({ length: antal }, (_, k) => { const a = slump(n, k) * 6.3, l = h * (0.55 + slump(n, k + 20) * 0.6); return pa(vajande(stra(l, (slump(n, k + 8) - 0.3) * 0.5 * h, TANG[k % 3], 0.06 + 0.02 * h, new THREE.Color('#c4f2b0'), [3, 3]), l, 0.16), cos(a) * 0.09 * antal ** 0.6, -0.03, sin(a) * 0.09 * antal ** 0.6, [0, a, 0]); });
@@ -113,81 +118,46 @@ export function sjostjarna(r: number, f: string): G {
   return farga(g, (x, y, z) => { const a = Math.atan2(z, x), d = Math.hypot(x, z) / r; return c.copy(bas).lerp(ljus, y > 0.05 * r && Math.abs(sin(a * 2.5)) < 0.16 && Math.floor(d * 9) % 2 ? 0.95 : 0); });
 }
 
-// ---------- Stenarna ----------
-/** Ett klot av revet: knöligt, mörkt vid foten och överväxt upptill. Ovansidan är plan på höjden topp, precis där hundarna landar. */
-function revsten(r: number, topp: number, n: number, mur: boolean): G {
-  const V = mur ? 21 : 24, skikt = mur ? 4 : topp > 3 ? 3 : topp > 1.5 ? 2 : 1, L = topp / skikt, bas = new THREE.Color(BERG[Math.floor(slump(n, 3) * 4)]), mork = bas.clone().multiplyScalar(0.52), ljus = bas.clone().lerp(new THREE.Color('#e6e2ff'), 0.35), c = new THREE.Color(), skorpa = [new THREE.Color(KORALL[Math.floor(slump(n, 11) * 5)]), new THREE.Color(KORALL[Math.floor(slump(n, 13) * 5)])], alg = new THREE.Color('#8fd6b0');
-  const ut = (a: number, y: number, k: number, s: number): P3 => {
-    const q = r * k * (1 + 0.05 * sin(a * 3 + n * 1.3 + s * 2) + 0.03 * sin(a * 5 + n * 2.1 + s * 3)), x = cos(a) * q, z = sin(a) * q, knol = 1 + (brus(x * 0.9 + n * 5, y * 1.1, z * 0.9 + n) - 0.5) * 0.22;
-    return [x * knol, y, z * knol];
-  };
-  // Varje skikt buktar ut och möter nästa i en skåra. Foten breder ut sig i sanden.
-  const g = hud(varv(V, (a) => [
-    ...Array.from({ length: skikt }, (_, s): P3[] => {
-      const y = s * L, k = 1.04 - (s / skikt) * (mur ? 0.05 : 0.1) + (slump(n, s + 30) - 0.5) * 0.07, fot = s ? 0.93 : 1.14, sist = s === skikt - 1;
-      return [ut(a, y - (s ? 0 : 0.25), k * fot, s), ut(a, y + L * 0.22, k * (s ? 1.0 : 1.05), s), ut(a, y + L * 0.55, k * 1.04, s), ut(a, y + L * 0.84, k * (sist ? 0.99 : 0.98), s)];
-    }).flat(),
-    ut(a, topp - 0.09, 0.9, 9), ut(a, topp - 0.005, 0.74, 9), ut(a, topp, 0.4, 9), [0, topp, 0] as P3,
-  ]));
-  return farga(g, (x, y, z) => {
-    const f = brus(x * 0.8 + n, y * 0.9, z * 0.8), flack = brus(x * 1.25 + n * 3, y * 1.25 + 4, z * 1.25), upp = mjuk(topp - 0.5, topp - 0.02, y);
-    c.copy(mork).lerp(bas, mjuk(-0.1, Math.min(2.2, topp * 0.6), y)).lerp(ljus, mjuk(0.5, 0.75, f) * 0.6);
-    if (flack > 0.6) c.lerp(skorpa[0], mjuk(0.6, 0.66, flack) * 0.75);
-    else if (flack < 0.34) c.lerp(skorpa[1], mjuk(0.34, 0.28, flack) * 0.6);
-    return c.lerp(alg, upp * 0.62);
-  });
+// ---------- Reven ----------
+/** En bukett: en stor korall i mitten och några mindre runt om, med tång emellan. Allt ryms i kroppen. */
+function bukett(q: Rev, n: number, pensel: Havspensel) {
+  const r = q.b / 2, h = q.h - 0.3, y = q.topp - h - 0.06, f = (k: number) => KORALL[Math.floor(slump(n, k) * KORALL.length)], dit = (g: G, x = 0, z = 0) => g.translate(q.x + x, y, q.z + z);
+  const stor = [grenkorall, rorsvamp, solfjader, grenkorall][Math.floor(slump(n, 1) * 4)];
+  pensel.stort(q.z, dit(pa(stor(h, f(2), n), 0, 0, 0, [0, slump(n, 3) * 1.4 - 0.7, 0]), 0, -r * 0.2));
+  for (let k = 0; k < 3; k++) {
+    const a = 0.35 + k * 1.15 + slump(n, k + 4) * 0.5, l = r * 0.66, x = cos(a) * l, z = sin(a) * l, s = h * (0.42 + slump(n, k + 7) * 0.2);
+    pensel.stort(q.z, dit([(): G => hjarnkorall(Math.min(r * 0.46, s * 0.62), f(k + 10), n + k), (): G => rorsvamp(s, f(k + 10), n + k), (): G => grenkorall(s * 1.1, f(k + 10), n + k)][(n + k) % 3](), x, z));
+  }
+  pensel.smatt(q.z, ...sjogras(0.5 + h * 0.3, n, 6).map((g) => dit(g, r * 0.7, -r * 0.35)), ...sjogras(0.4 + h * 0.3, n + 50, 5).map((g) => dit(g, -r * 0.72, -r * 0.2)));
 }
-
-/** Ett block av revet med sina koraller. De växer längs kanten och på sidan som vetter mot kameran, aldrig där hundarna landar. */
+/** Ett fristående block av revet, med samma kropp som i reglerna. */
 export function revblock(q: Rev, n: number, pensel: Havspensel) {
-  const r = q.b / 2, { topp } = q, dit = (g: G) => g.translate(q.x, 0, q.z), f = (k: number) => KORALL[Math.floor(slump(n, k) * KORALL.length)];
-  if (q.slag === 'bord') {
-    pensel.stort(q.z, dit(bordkorall(r, topp, n, ['#ff6f61', '#b06cf0', '#ff9a3c'][n % 3])));
-    return;
-  }
-  const mur = q.slag === 'mur';
-  pensel.stort(q.z, dit(revsten(mur ? r * 1.07 : r, topp, n, mur)));
-  const fram = (k: number, y: number, ut = 0.96): [P3, number] => { const a = P / 2 + (slump(n, k + 50) - 0.5) * 2.5; return [[cos(a) * r * ut, y, sin(a) * r * ut], a]; };
-  const satt = (g: G, [x, y, z]: P3, rot: P3 = [0, 0, 0]) => dit(pa(g, x, y, z, rot));
-  // Uppe på kanten längst bak och åt sidorna: grenkoraller, solfjädrar och rör som bryter siluetten.
-  const uppe = mur ? 3 : topp > 1 ? 2 : 1;
-  for (let k = 0; k < uppe; k++) {
-    const a = mur ? -0.4 - k * 1.1 - slump(n, k) * 0.5 : -0.5 - k * 1.5 - slump(n, k) * 0.7, d = r * 0.76, h = (mur ? 1 : 0.62) * (0.75 + slump(n, k + 70) * 0.6), typ = Math.floor(slump(n, k + 80) * 4), p: P3 = [cos(a) * d, topp - 0.08, sin(a) * d];
-    pensel.stort(q.z, satt([grenkorall, solfjader, rorsvamp, (h_: number, f_: string, n_: number) => hjarnkorall(h_ * 0.55, f_, n_)][typ](h, f(k + 90), n * 7 + k), p, [0, slump(n, k) * 1.2 - 0.6, 0]));
-  }
-  // På sidan: fler ju högre stenen är.
-  const antal = mur ? 5 : Math.round(topp * 0.9);
-  for (let k = 0; k < antal; k++) {
-    const [p, a] = fram(k, mur ? 0.8 + k * 1.35 : 0.3 + (k / antal) * topp * 0.75), h = 0.55 + slump(n, k + 120) * 0.5, typ = Math.floor(slump(n, k + 130) * 4);
-    const lut: P3 = [0.75, P / 2 - a, 0], g = typ === 0 ? solfjader(h * 1.35, f(k + 140), n + k) : typ === 1 ? rorsvamp(h, f(k + 140), n + k) : typ === 2 ? hjarnkorall(h * 0.5, f(k + 140), n + k) : anemon(h * 0.55, f(k + 140), n + k);
-    // Vriden så att den växer utåt från stenen.
-    g.applyMatrix4(new THREE.Matrix4().makeRotationX(lut[0]));
-    (typ === 3 ? pensel.smatt : pensel.stort)(q.z, satt(g, p, [0, lut[1], 0]));
-  }
+  if (q.slag === 'bukett') return bukett(q, n, pensel);
+  if (q.slag === 'bord') return pensel.stort(q.z, bordkorall(q.b / 2, q.topp, n, ['#ff6f61', '#b06cf0', '#ff9a3c'][n % 3]).translate(q.x, 0, q.z));
+  pensel.stort(q.z, stenform(q.x, q.z, q.b / 2, q.topp));
 }
 
-/** Det som växer längs hela vägen: på sanden nära reven, och de stora korallerna och kelpen i sluttningarna där ingen kommer åt. fri(x, z) är sant där sanden ska vara tom. */
-export function vaxtlighet(pensel: Havspensel, fran: number, till: number, halv: number, block: readonly Block[], fri: (x: number, z: number) => boolean) {
-  const rev = block.filter((q) => q.typ === 'hylla'), istenen = (x: number, z: number, m: number) => rev.some((q) => Math.hypot(q.x - x, q.z - z) < q.b / 2 + m);
+/** Det som växer längs hela vägen: på sanden, uppe på reven, och de stora korallerna och kelpen i sluttningarna där ingen kommer åt. fri(x, z) är sant där det ska vara tomt och hojd(x, z) är hur hög marken är. */
+export function vaxtlighet(pensel: Havspensel, fran: number, till: number, halv: number, hojd: (x: number, z: number) => number | null, fri: (x: number, z: number) => boolean) {
   for (let z = fran, n = 0; z > till; z -= 1.55, n++) for (const s of [-1, 1]) {
-    // Nära vägen: bara sådant som är lågt eller mjukt, så att ingen fastnar.
+    // Där hundarna går: bara sådant som är lågt eller mjukt, så att ingen fastnar.
     for (let k = 0; k < 2; k++) {
-      const x = s * (k ? 1.5 + slump(n, s + 60) * 6 : 5.6 + slump(n, s + 2) * 7.4), zz = z + slump(n, s + 5 + k * 40) * 1.4, typ = slump(n, s + 9 + k * 40), m = n * 3 + s + k;
-      if (istenen(x, zz, 0.35) || fri(x, zz) || (k && typ > 0.75) || bottenhojd(x, zz, halv) < -0.1) continue;
-      if (typ < 0.4) pensel.smatt(zz, ...sjogras(0.5 + slump(m, s) * 0.55, m, 7).map((g) => g.translate(x, 0, zz)));
-      else if (typ < 0.52) for (const [dx, dz] of [[0, 0], [0.7, 0.35], [-0.55, 0.5]]) pensel.smatt(zz, ...sjogras(0.6 + slump(m, dx) * 0.7, m + dx * 9, 5).map((g) => g.translate(x + dx, 0, zz + dz)));
-      else if (typ < 0.68) pensel.smatt(zz, pa(sjostjarna(0.32 + slump(m, s) * 0.16, KORALL[Math.floor(slump(m, 1) * 4)]), x, 0, zz, [0, m, 0]));
-      else if (typ < 0.84) pensel.smatt(zz, anemon(0.34, KORALL[(m + 8) % 4], m).translate(x, -0.02, zz));
-      else pensel.stort(zz, pa(hjarnkorall(0.2 + slump(m, s) * 0.16, KORALL[(m + 6) % 6], m), x, -0.03, zz));
+      const x = s * (k ? 3.4 + slump(n, s + 60) * 5 : 6.4 + slump(n, s + 2) * 6.6), zz = z + slump(n, s + 5 + k * 40) * 1.4, typ = slump(n, s + 9 + k * 40), m = n * 3 + s + k, y = hojd(x, zz);
+      if (y === null || fri(x, zz) || (k && typ > 0.75)) continue;
+      if (typ < 0.46) pensel.smatt(zz, ...sjogras(0.5 + slump(m, s) * 0.55, m, 7).map((g) => g.translate(x, y, zz)));
+      else if (typ < 0.6) for (const [dx, dz] of [[0, 0], [0.7, 0.35], [-0.55, 0.5]]) pensel.smatt(zz, ...sjogras(0.6 + slump(m, dx) * 0.7, m + dx * 9, 5).map((g) => g.translate(x + dx, y, zz + dz)));
+      else if (typ < 0.74 && y < 0.05) pensel.smatt(zz, pa(sjostjarna(0.32 + slump(m, s) * 0.16, KORALL[Math.floor(slump(m, 1) * 4)]), x, 0, zz, [0, m, 0]));
+      else if (typ < 0.9) pensel.smatt(zz, anemon(0.34, KORALL[(m + 8) % 4], m).translate(x, y - 0.02, zz));
+      else pensel.stort(zz, pa(hjarnkorall(0.17 + slump(m, s) * 0.07, KORALL[(m + 6) % 6], m), x, y - 0.03, zz));
     }
-    // Utanför vägen reser sig botten. Där är allt stort.
+    // Utanför banan är allt stort.
     if (n % 3 === 0) {
-      const X = s * (halv + 2.6 + slump(n, s + 20) * 7), Y = bottenhojd(X, z, halv) - 0.15, t = slump(n, s + 24);
-      if (Y < -0.6) continue;
-      if (t < 0.42) pensel.stort(z, kelp(4.4 + slump(n, s + 26) * 3.6, n * 5 + s).translate(X, Y, z));
+      const X = s * (halv + 1.6 + slump(n, s + 20) * 6.4), Y = hojd(X, z), t = slump(n, s + 24);
+      if (Y === null) continue;
+      if (t < 0.46) pensel.stort(z, kelp(3.4 + slump(n, s + 26) * 2.6, n * 5 + s).translate(X, Y - 0.15, z));
       else {
-        const h = 1.5 + slump(n, s + 28) * 1.3, f = KORALL[Math.floor(slump(n, s + 30) * 6)];
-        pensel.stort(z, pa(t < 0.62 ? grenkorall(h, f, n) : t < 0.78 ? solfjader(h * 1.3, f, n) : t < 0.9 ? rorsvamp(h, f, n) : hjarnkorall(h * 0.8, f, n), X, Y, z, [0, slump(n, s) * 2, 0]));
+        const h = 1.2 + slump(n, s + 28) * 1.1, f = KORALL[Math.floor(slump(n, s + 30) * 6)];
+        pensel.stort(z, pa(t < 0.66 ? grenkorall(h, f, n) : t < 0.8 ? solfjader(h * 1.2, f, n) : t < 0.92 ? rorsvamp(h, f, n) : hjarnkorall(h * 0.7, f, n), X, Y - 0.12, z, [0, slump(n, s) * 2, 0]));
       }
     }
   }

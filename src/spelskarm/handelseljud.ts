@@ -92,6 +92,23 @@ export const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> 
   plask: () => ({ in: [['plask', 0.85]], annars: () => (brus(0.55, 900, 0.7), brus(0.4, 2600, 0.3, 0.05)), ton: () => (tonen(150, 60, 0.3, { typ: 'sine', styrka: 0.42 }), kluck(0.95, 1.4, 1.8)) }),
   avfard: () => ({ in: [['plask', 0.36, 0, { fart: 0.85 }]], annars: () => brus(0.6, 700, 0.35), ton: () => kluck(0.7, 1.4, 2.1, 2.9) }),
   landat: () => ({ in: [['plask', 0.26, 0, { langd: 0.8 }]], ton: () => ljud.duns(0.5, 'tra-duns') }),
+  // Äppelträdet: stöten i stammen med prassel ur kronan, äpplet som landar i korgen eller i gräset, och grisen som vaknar av lukten.
+  'aker:korgen': () => ({ in: [['tra-knak', 0.2, 0, { fart: 1.5, langd: 0.4 }], ['tass-tra', 0.4, 0.28]], annars: () => brus(0.08, 1200, 0.25), ton: () => tonen(330, 660, 0.24, { typ: 'sine', styrka: 0.16 }) }),
+  'aker:stot': () => ({ in: [['tra-duns', 0.9, 0, { fart: 0.85 }], ['tass-lov', 0.55, 0.04, { fart: 0.8 }], ['tass-lov', 0.45, 0.16]], annars: () => (brus(0.1, 500, 0.5), brus(0.5, 2600, 0.25, 0.05)), ton: () => tonen(110, 60, 0.2, { typ: 'sine', styrka: 0.32 }) }),
+  'aker:fangat': (_liten, nr = 1) => ({ in: [['plopp', 0.5, 0, { fart: 0.85 }]], ton: () => { const q = [523, 587, 659, 784, 880][Math.max(0, Math.min(4, nr - 1))]; tonen(q, q * 1.01, 0.32, { styrka: 0.2 }); } }),
+  'aker:full': () => ({ in: [['plopp', 0.5, 0, { fart: 0.85 }]], ton: () => toner([523, 659, 784, 1047], 0.18, 0.09, 0.04) }),
+  'aker:miss': () => ({ in: [['tass-gras', 0.6, 0, { fart: 0.7 }]], annars: () => brus(0.08, 500, 0.3) }),
+  'aker:traget': () => ({ in: [['tra-duns', 0.3, 0.05, { fart: 1.3 }], ['tra-duns', 0.26, 0.14, { fart: 1.5 }], ['tra-duns', 0.3, 0.22, { fart: 1.2 }], ['tra-duns', 0.24, 0.31, { fart: 1.45 }]], annars: () => [0.05, 0.14, 0.22, 0.31].forEach((om) => brus(0.06, 700, 0.3, om)) }),
+  'aker:vaknar': () => ({ in: [['plopp', 0.4, 0, { fart: 1.5 }], ['snus', 0.6, 0.3], ['snus', 0.5, 0.75], ['gris', 0.5, 1.15, { fart: 0.72 }]], annars: () => ljud.noff(0.7) }),
+  'aker:ater': () => ({ in: [['gris', 0.45, 0, { fart: 0.8 }]], annars: () => ljud.noff(0.8), ton: () => toner([392, 523, 659, 784], 0.16, 0.11, 0.1) }),
+  'aker:mage': () => ({ in: [['studs', 0.6, 0, { fart: 0.75 }], ['gris', 0.34, 0.12, { fart: 0.85 }]], annars: () => ljud.noff(0.8), ton: () => tonen(120, 420, 0.3, { typ: 'sine', styrka: 0.24 }) }),
+  // Vattenspridaren: plattan klämmer åt slangen så att vattnet sinar, och släpps den far en klump genom slangen. Den som blir blöt ruskar på sig. Ratten gnisslar runt tills det är torrt.
+  'tradgard:klams': () => ({ in: [['tra-duns', 0.42], ['klafs', 0.3, 0.04]], annars: () => brus(0.12, 700, 0.4), ton: () => tonen(560, 120, 0.45, { typ: 'sine', styrka: 0.18 }) }),
+  'tradgard:slapps': () => ({ in: [['plopp', 0.5, 0, { fart: 0.8 }], ['fors', 0.5, 0.45, { langd: 1 }]], annars: () => brus(0.6, 1800, 0.4, 0.4), ton: () => tonen(140, 640, 0.5, { typ: 'sine', styrka: 0.18 }) }),
+  'tradgard:blot': (liten) => ({ in: [['plask', 0.4, 0, { fart: liten ? 1.3 : 1.1, langd: 0.7 }], ['skaka', 0.42, 0.25, { fart: liten ? 1.3 : 1.1 }]], annars: () => (brus(0.25, 1700, 0.4), [0.3, 0.38, 0.46, 0.54, 0.62].forEach((om, i) => brus(0.05, i % 2 ? 1900 : 1200, 0.25, om))) }),
+  'tradgard:upp': () => ({ in: [['tass-tra', 0.4, 0.34]], annars: () => brus(0.06, 900, 0.3, 0.34), ton: () => tonen(300, 620, 0.22, { typ: 'sine', styrka: 0.14 }) }),
+  'tradgard:ratten': () => ({ in: [['gnissel', 0.17, 0, { fart: 1.35, langd: 0.2 }]], annars: () => tonen(520, 640, 0.09, { styrka: 0.05 }) }),
+  'tradgard:avstangd': () => ({ in: [['spak', 0.6], ['bubblor', 0.3, 0.2]], annars: () => brus(0.08, 1500, 0.4), ton: () => (tonen(620, 110, 0.6, { typ: 'sine', styrka: 0.16 }), toner([523, 659, 784, 1047], 0.15, 0.35, 0.1, 0.3)) }),
   // Humlan drar igång vingarna, lyfter, skakar loss hundarna och slänger av dem. Surret går runt så länge den flyger.
   sats: () => ({ in: [['tass-gras', 0.2]], annars: () => (tonen(70, 205, 0.95, { typ: 'sawtooth', styrka: 0.16 }), tonen(141, 412, 0.95, { typ: 'triangle', styrka: 0.12 })) }),
   lyfter: () => ({ in: [['svep', 0.55, 0, { fart: 0.75 }]], annars: () => (brus(0.6, 1500, 0.5), tonen(205, 330, 0.5, { typ: 'sawtooth', styrka: 0.12 })) }),

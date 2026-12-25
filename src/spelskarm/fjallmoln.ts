@@ -35,11 +35,13 @@ export function molnform(nr: number) {
   // Under är molnet mjukt avskuret.
   return nat((x, y, z) => { const a = f(x, y, z), b = -0.14 - y, h = Math.max(0.16 - Math.abs(a - b), 0) / 0.16; return Math.max(a, b) + h * h * 0.04; }, [[-1.2, -0.4, -1], [1.2, 0.8, 1]], 0.13);
 }
-/** Tussar som ligger stilla på molnhavet, runt öarna och längre ut. Varje plats är [x, y, z, storlek]. */
-export function molntussar(vy: Pick<Varldsvy, 'rot' | 'bitar'>, platser: [number, number, number, number][]) {
+/** Tussar som ligger stilla på molnhavet, runt öarna och längre ut. Varje plats är [x, y, z, storlek]. Med `hoppa` ritas inte de som har hamnat bakom kameran. */
+export function molntussar(vy: Pick<Varldsvy, 'rot' | 'bitar'>, platser: [number, number, number, number][], hoppa = false) {
   const o = new THREE.Object3D(), g = new THREE.Group(), [z0, z1] = platser.reduce(([a, b], p) => [Math.max(a, p[2]), Math.min(b, p[2])], [-1e9, 1e9]);
   for (let nr = 0; nr < 3; nr++) {
-    const mina = platser.filter((_, i) => i % 3 === nr), m = new THREE.InstancedMesh(molnform(nr), molnfarg, mina.length);
+    // De som ligger längst bort kommer först, så att de sista går att hoppa över när kameran tittar framåt.
+    const mina = platser.filter((_, i) => i % 3 === nr).sort((a, b) => a[2] - b[2]), m = new THREE.InstancedMesh(molnform(nr), molnfarg, mina.length);
+    if (hoppa) m.onBeforeRender = (_, __, kamera) => { const e = kamera.matrixWorld.elements; m.count = e[10] < 0.6 ? mina.length : mina.filter((p) => p[2] - p[3] * 1.5 < e[14]).length; };
     mina.forEach(([x, y, z, s], i) => {
       o.position.set(x, y, z);
       o.rotation.y = slump(i, nr) * 6;

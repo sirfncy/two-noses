@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
-import type { Bana, Block } from '../regler/bana';
+import { JORD, SKAL, skalX, type Bana, type Block } from '../regler/bana';
 import { angsblomma, boll, farga, lada, markfarg, pa, slump, storblad, stra } from './former';
 import type { Pensel, Varldsvy } from './varldsvy';
 
@@ -112,11 +112,15 @@ export function mur(vy: Varldsvy, q: Block, pensel: Pensel) {
   else muren(q, pensel);
 }
 
-/** Hur högt marken ligger där något ska växa. null: där står muren, eller så är jorden lös och bar. */
+/** Hur högt marken ligger där något ska växa. null: där står muren, jorden är lös och bar, eller så ligger det något på marken som inget ska växa upp genom. */
 export function vaxplats(b: Bana) {
+  const k = b.kanna, ligger: (readonly [number, number, number])[] = [
+    ...b.skalar.map((s) => [skalX(s), s.z, SKAL.nere] as const), ...[...b.portar.map((p) => p.knapp), ...(k ? [k, ...k.plattor, ...k.morotter] : []), ...b.hyss, ...b.runda].map((q) => [q.x, q.z, q.r] as const),
+    ...b.godis.filter((g) => g.jord).map((g) => [g.x, g.z, JORD.r] as const), ...b.vippor.map((w) => [w.x, w.z, w.l] as const), ...(b.egna?.fritt ?? []),
+  ];
   const murar = b.block.filter((q) => q.form === 'stenmur'), bankar = b.block.filter((q) => q.form === 'slant'), platser = b.tunga.flatMap((t) => (t.snigel && t.plats ? [t.plats] : []));
   return (x: number, z: number): number | null => {
-    if (murar.some((q) => Math.abs(z - q.z) < q.d / 2 + 0.25) || platser.some(([px, pz]) => Math.hypot(x - px - 0.8, (z - pz) * 1.3) < 4)) return null;
+    if (murar.some((q) => Math.abs(z - q.z) < q.d / 2 + 0.25) || platser.some(([px, pz]) => Math.hypot(x - px - 0.8, (z - pz) * 1.3) < 4) || ligger.some(([px, pz, r]) => Math.hypot(x - px, z - pz) < r + 0.8)) return null;
     const q = bankar.find((k) => Math.abs(z - k.z) < k.d / 2 + 0.4);
     return q ? lutning(q, z) - 0.03 : 0;
   };

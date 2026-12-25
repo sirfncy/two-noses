@@ -14,7 +14,7 @@ import { klotfalt, mala, nat, ruta } from './mjuk';
 import { Natthimmel } from './natthimmel';
 import { FONSTER, Raket, radie } from './raket';
 import { Fard } from './raketfard';
-import { Kabin, KNAPPEN, SATEN, tillSatet } from './raketkabin';
+import { FONSTRET, Kabin, KNAPPEN, SATEN, tillSatet, type Rutan } from './raketkabin';
 import { skenet, tick } from './rymdform';
 import { hojd, PLATS, Snotopp } from './snotopp';
 import { Stoft } from './stoft';
@@ -25,8 +25,8 @@ const { sin, cos, PI, atan2, hypot, abs, max, min, exp } = Math;
 type V = THREE.Vector3;
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
-/** När varje bild börjar, i sekunder: toppen, luckan, kabinen, starten, norrskenet, viktlösheten, månen och landningen. Från `ned` spelas den i kapitlets egen värld, se `manlandning.ts`. */
-export const BILD = { topp: 0, lucka: 4.3, kabin: 7.97, start: 11, sken: 13, rymd: 16, mane: 19.7, ned: 22 };
+/** När varje bild börjar, i sekunder: toppen, luckan, kabinen, starten, glimten av månen, norrskenet, viktlösheten, månen och landningen. Från `ned` spelas den i kapitlets egen värld, se `manlandning.ts`. */
+export const BILD = { topp: 0, lucka: 4.3, kabin: 7.97, start: 11, glimt: 12.95, sken: 16.85, rymd: 19.6, mane: 23.3, ned: 25.6 };
 /** Allt här under räknas från när bilden börjar. */
 export const T = {
   /** Två små klumpar faller, och sedan allt på en gång. En våg av snö rullar över hundarna, lampan tänds i fönstret, och de skakar av sig. */
@@ -37,10 +37,12 @@ export const T = {
   kabin: { tryck: 0.82, lampor: [1.62, 2.1, 2.58] },
   /** Motorn tänds, raketen tar sats och lyfter. */
   start: { tand: 0.12, lyft: 0.92 },
+  /** På väg genom molnen är rutan immig. Den lilla hoppar upp och glider ner längs glaset med tassarna, och i strecket lyser månen för första gången, liten och rund. De tittar på varandra, och så är den borta bakom ett moln. */
+  glimt: { hopp: [0.3, 0.62], glider: [0.7, 1.42], ner: 1.66, mane: [1.25, 1.6], mote: [2.15, 2.85], borta: [3.05, 3.45] },
   /** Nosarna trycks mot rutan. Motorn stannar, och allt blir tyst. */
-  sken: { nosar: 1.2, tyst: 2.55 },
-  /** Nosen slår till benet, den stora nafsar efter det, och de stöter ihop. */
-  rymd: { benet: [1.15, 2.15], krock: 2.85 },
+  sken: { nosar: 0.95, tyst: 2.3 },
+  /** Nosen slår till benet, den stora nafsar efter det, och de stöter ihop. Månen är tillbaka i fönstret, mycket större, och växer. */
+  rymd: { benet: [1.15, 2.15], krock: 2.85, mane: [0.35, 1.9] },
   /** Raketen vänder fenorna mot månen, och bromsar. */
   mane: { vander: [0.45, 1.4], broms: 1.35 },
 };
@@ -68,8 +70,11 @@ const STOLSVAG = ((): P3[] => {
 const kurva = (...p: P3[]) => new THREE.CatmullRomCurve3(p.map((q) => V3(...q)), false, 'centripetal');
 const paSnon = (x: number, z: number): P3 => [x, hojd(x, z), z];
 
+/** Den lillas plats framför rutan i glimten: på pulpeten, och mot glaset när den glider ner. Och var strecken efter tassarna och månen är, räknat från mitten av rutan. */
+const PULPET: P3 = [-0.48, 0.93, -1.8], GLASET = { z: -2.42, topp: 1.86, botten: 1.18, tassar: 0.5 }, SPAR = [-0.6, -0.37], SKYMT: [number, number] = [-0.47, 0.3];
+
 /** Vad en hund gör just nu: var den är, hur den är vänd och vad den har för sig. */
-interface Pose extends Partial<Hallning> { p: V; v: number; /** Nosen uppåt. */ stig?: number; /** Runt sin egen längd. */ roll?: number; /** Vart den tittar. */ mal?: V | null; sitter?: number; /** Bakbenen sparkar i luften. */ spark?: number; /** Frambenen rakt fram. */ dyk?: number; /** Hur viktlös den är. */ svav?: number; /** Den följer med raketen och rör sig inte själv. */ medfoljer?: boolean; /** Öronen far upp. */ hapen?: number; dold?: boolean; skala?: number }
+interface Pose extends Partial<Hallning> { p: V; v: number; /** Nosen uppåt. */ stig?: number; /** Runt sin egen längd. */ roll?: number; /** Vart den tittar. */ mal?: V | null; sitter?: number; /** Bakbenen sparkar i luften. */ spark?: number; /** Framtassarna rakt fram mot glaset. */ glas?: number; /** Frambenen rakt fram. */ dyk?: number; /** Hur viktlös den är. */ svav?: number; /** Den följer med raketen och rör sig inte själv. */ medfoljer?: boolean; /** Öronen far upp. */ hapen?: number; dold?: boolean; skala?: number }
 interface Hunden { f: ReturnType<typeof figur>; ror: Rorelse; mossa: THREE.Group; p: V; v: number; mitt: number; luft: boolean; /** Hur ihoptryckt den är just nu. */ strack: number }
 
 /** En snömössa på huvudet och längs ryggen, formad efter hunden själv. */
@@ -90,8 +95,9 @@ function snomossa({ f }: Pick<Hunden, 'f'>): THREE.Group {
 }
 
 /**
- * Raketresan från fjället till månen, knappt halvminuten. Snön rasar av raketen, hundarna klättrar in, och den lilla sätter sig på den stora knappen.
- * De far upp genom norrskenet med nosarna mot fönstret. Ute i rymden blir det tyst, och de svävar efter ett ben medan månen växer. Sedan landar de i kapitlet.
+ * Raketresan från fjället till månen, en halv minut. Snön rasar av raketen, hundarna klättrar in, och den lilla sätter sig på den stora knappen.
+ * Månen syns inte förrän de är uppe i molnen: då torkar den lilla av den immiga rutan, och där ute glimmar den till. Sedan far de genom norrskenet med nosarna mot fönstret.
+ * Ute i rymden blir det tyst, och de svävar efter ett ben medan månen växer. Sedan landar de i kapitlet.
  */
 export class Raketresan implements Resa {
   readonly scen = new THREE.Scene();
@@ -159,7 +165,7 @@ export class Raketresan implements Resa {
   }
   /** Inne i kabinen och ute i rymden blåser det inte. */
   get plats() {
-    return (this.t >= BILD.kabin && this.t < BILD.start) || (this.t >= BILD.sken && this.t < BILD.ned) ? 'tyst' : undefined;
+    return (this.t >= BILD.kabin && this.t < BILD.start) || (this.t >= BILD.glimt && this.t < BILD.ned) ? 'tyst' : undefined;
   }
   hoppa(helt = false) {
     this.t = max(this.t, BILD.ned);
@@ -178,9 +184,9 @@ export class Raketresan implements Resa {
     const nu = Object.values(BILD).findLastIndex((b) => t >= b), klipp = nu !== this.bild;
     if (klipp) this.stoft.tom();
     this.bild = nu;
-    const inne = t >= BILD.kabin && t < BILD.start, svavar = t >= BILD.rymd && t < BILD.mane, { topp: q, kabin: k } = T;
-    this.topp.g.visible = t < BILD.kabin || (t >= BILD.start && t < BILD.sken);
-    this.kabin.g.visible = inne || svavar;
+    const inne = t >= BILD.kabin && t < BILD.start, glimt = t >= BILD.glimt && t < BILD.sken, svavar = t >= BILD.rymd && t < BILD.mane, { topp: q, kabin: k } = T;
+    this.topp.g.visible = t < BILD.kabin || (t >= BILD.start && t < BILD.glimt);
+    this.kabin.g.visible = inne || glimt || svavar;
     this.himmel.g.visible = !this.kabin.g.visible && !this.topp.g.visible;
     this.raket.g.visible = !this.kabin.g.visible;
     this.fard.g.visible = t >= BILD.sken && t < BILD.rymd;
@@ -190,11 +196,12 @@ export class Raketresan implements Resa {
     if (this.topp.g.visible) this.topp.rita(t, dt, mjuk(t, q.ras[0], q.ras[1]) * 0.35 + 0.65 * klam((t - q.ras[0]) / (q.ras[1] - q.ras[0])), q.klumpar as [number, number], mjuk(t - BILD.start, T.start.tand, T.start.lyft + 0.5), mjuk(t, q.lampa, q.lampa + 0.25));
     if (this.kabin.g.visible) {
       const s = t - BILD.kabin;
-      this.kabin.rita(t, { tryck: inne ? this.nedtryckt(s) : 1, lampor: k.lampor.map((l) => (inne ? mjuk(s, k.tryck, k.tryck + 0.12) * (1 - mjuk(s, l, l + 0.08)) : 0)), svav: svavar ? 1 : 0, skak: inne ? this.skak(t) : 0 });
+      this.kabin.rita(t, { tryck: inne ? this.nedtryckt(s) : 1, lampor: k.lampor.map((l) => (inne ? mjuk(s, k.tryck, k.tryck + 0.12) * (1 - mjuk(s, l, l + 0.08)) : 0)), svav: svavar ? 1 : 0, skak: inne || glimt ? this.skak(t) : 0 }, glimt ? this.rutan(t - BILD.glimt) : undefined);
     }
     this.hundarna(t, dt, klipp);
     this.smatt(t, dt);
     this.kameran(t, bredd / hojden);
+    this.manen(t);
     if (this.fard.g.visible) this.fard.rita(t, t - BILD.sken, 1 - 0.94 * mjuk(t - BILD.sken, T.sken.tyst - 0.1, T.sken.tyst + 0.35));
     this.stoft.steg(dt);
     this.ljuden(t);
@@ -209,6 +216,7 @@ export class Raketresan implements Resa {
   private skak(t: number) {
     const { kabin: k, start: a, sken: n } = T;
     if (t < BILD.start) return 0.25 * mellan(t - BILD.kabin, k.tryck, k.tryck + 0.3, 0.1) + mjuk(t - BILD.kabin, k.lampor[2], k.lampor[2] + 0.4);
+    if (t >= BILD.glimt && t < BILD.sken) return 0.62;
     return t < BILD.sken ? 0.5 + mjuk(t - BILD.start, a.tand, a.lyft) : 0.55 * (1 - mjuk(t - BILD.sken, n.tyst - 0.1, n.tyst + 0.2));
   }
   /** Så långt upp har raketen kommit sedan den lyfte. */
@@ -235,7 +243,7 @@ export class Raketresan implements Resa {
       this.varm.intensity = 2.3 * ute;
       this.sken.position.copy(framfor(1.15, 1.45));
       glod.value = 0.2 * ute;
-    } else if (t >= BILD.start && t < BILD.sken) {
+    } else if (t >= BILD.start && t < BILD.glimt) {
       const s = t - BILD.start, { tand, lyft } = T.start, sats = mellan(s, lyft - 0.42, lyft + 0.02, 0.2) * 0.62, strack = s > lyft ? -0.7 * mjuk(s, lyft, lyft + 0.12) * (1 - 0.55 * mjuk(s, lyft + 0.2, lyft + 0.8)) : 0, eld = 0.2 + 0.3 * mjuk(s, tand, lyft - 0.1) + 0.75 * mjuk(s, lyft - 0.12, lyft + 0.1);
       r.g.position.set(PLATS.x, hojd(PLATS.x, PLATS.z) + this.upp(t), PLATS.z);
       r.g.rotation.y = PLATS.vinkel;
@@ -251,7 +259,7 @@ export class Raketresan implements Resa {
         const n = Math.floor(t * 997), v = slump(n, 1) * 2 * PI, stark = mjuk(s, tand, lyft), r0 = 0.5 + slump(n, 2) * 0.7;
         this.stoft.puff(framfor(0).add(V3(sin(v) * r0, 0.25, cos(v) * r0)), [sin(v) * (1.6 + stark * 5.4), 0.4 + slump(n, 3) * 1.3, cos(v) * (1.6 + stark * 5.4)], 0.5 + stark * 0.8, 0.9 + stark * 0.6, slump(n, 4) > 0.8 ? '#ffdcae' : '#eaf2ff');
       }
-    } else if (t < BILD.rymd) {
+    } else if (t >= BILD.sken && t < BILD.rymd) {
       const s = t - BILD.sken, { tyst } = T.sken, dor = s > tyst - 0.28 ? klam(0.55 * abs(sin((s - tyst) * 11)) * (1 - mjuk(s, tyst - 0.05, tyst + 0.14))) : 1;
       r.g.position.set(sin(t * 2.2) * 0.1, -8 * (1 - mjuk(s, -0.5, 0.6)) + sin(t * 1.7) * 0.08, 0);
       r.g.rotation.set(sin(t * 1.9) * 0.018, sin(t * 0.8) * 0.05, sin(t * 2.4 + 1) * 0.022);
@@ -273,6 +281,7 @@ export class Raketresan implements Resa {
     if (t < BILD.lucka) return this.paToppen(i, t);
     if (t < BILD.kabin) return this.vidLuckan(i, t - BILD.lucka);
     if (t < BILD.start) return this.iKabinen(i, t - BILD.kabin);
+    if (t >= BILD.glimt && t < BILD.sken) return this.vidRutan(i, t - BILD.glimt);
     if (t < BILD.rymd) return this.vidFonstret(i, t);
     if (t < BILD.mane) return this.viktlos(i, t - BILD.rymd);
     return { p: V3(0, -50, 0), v: 0, dold: true };
@@ -323,6 +332,32 @@ export class Raketresan implements Resa {
     // Den snurrar runt i hoppet, sätter sig till rätta och blir alldeles stel.
     const forvanad = mjuk(s, tryck + 0.28, tryck + 0.4) * (1 - 0.55 * mjuk(s, a - 0.05, a + 0.25)) + 0.5 * mjuk(s, c + 0.2, c + 0.35);
     return { p, v: blanda(PI + 0.55, 0.22 + 2 * PI, mjuk(h, 0.05, 0.95)), luft: (h > 0 && h < 1) || (hopp > 0 && hopp < 1), sitter: mjuk(s, tryck, tryck + 0.2) * (1 - 0.35 * min(1, forvanad)), hapen: min(1, forvanad), ligger: 0.2 * skak, mal: s < tryck + 0.3 ? V3(0.4, 1, 6) : s < a - 0.4 ? V3(k.x + 0.1, 0.9, 6) : s < a + 0.05 || mote ? V3(1.1, 1.5, 0.2) : lampa };
+  }
+  /** Hur högt den lilla är när den glider ner längs glaset. */
+  private glidet(s: number) {
+    const [a, b] = T.glimt.glider, f = klam((s - a) / (b - a));
+    // Tassarna fastnar och släpper lite i taget.
+    return blanda(GLASET.topp, GLASET.botten, f + 0.03 * sin(f * PI * 5) * (1 - f));
+  }
+  /** Molnen, imman och strecken som tassarna drar i den. */
+  private rutan(s: number): Rutan {
+    const { glider: [a], mane, borta } = T.glimt, topp = GLASET.topp + GLASET.tassar - FONSTRET.y, ner = this.glidet(s) + GLASET.tassar - FONSTRET.y;
+    return { moln: blanda(0.62, 0.95, mjuk(s, borta[0], borta[1])), glipa: [...SKYMT, 0.9 * mjuk(s, mane[0], mane[1]) * (1 - mjuk(s, borta[0], borta[1]))], imma: 0.96, torkat: s < a ? [] : SPAR.map((x, i) => [x, topp - i * 0.05, ner - i * 0.03] as const) };
+  }
+  /** I glimten: den lilla på pulpeten framför rutan, och den stora bakom med huvudet över kanten. */
+  private vidRutan(i: 0 | 1, s: number): Pose {
+    const { hopp, glider, ner, mane, mote, borta } = T.glimt, ser = mjuk(s, mane[0] + 0.12, mane[0] + 0.36), moter = mellan(s, mote[0], mote[1], 0.16), dit = V3(SKYMT[0], FONSTRET.y + SKYMT[1], FONSTRET.z), sorg = mjuk(s, borta[1] - 0.05, borta[1] + 0.2);
+    // Den stora har trängt sig in mellan sitt säte och pulpeten och sträcker på halsen.
+    if (i) return {
+      p: V3(0.88 - 0.05 * ser, 0, -1.2), v: -PI / 2 + 0.08 - 0.12 * ser, hapen: 0.8 * ser * (1 - moter) * (1 - sorg),
+      mal: moter > 0.3 ? V3(-0.4, 1.7, -1.9) : ser < 0.1 && s > hopp[0] ? V3(-0.45, 1.5 + (s > hopp[1] ? this.glidet(s) - 1.1 : 0.4), -2.1) : dit,
+    };
+    // Upp mot glaset, ner längs det och tillbaka på alla fyra.
+    const upp = klam((s - hopp[0]) / (hopp[1] - hopp[0])), pa = mjuk(upp, 0.15, 1), ur = mjuk(s, glider[1], ner), sats = mellan(s, hopp[0] - 0.2, hopp[0] + 0.02, 0.1), [x, y, z] = PULPET, y1 = s < glider[0] ? GLASET.topp : this.glidet(s);
+    return {
+      p: V3(x, blanda(blanda(y, y1, 1 - (1 - upp) ** 2), y, ur) + 0.1 * 4 * ur * (1 - ur), blanda(blanda(z, GLASET.z, pa), z, ur)), v: PI - 0.7 * moter, stig: 0.95 * pa * (1 - ur), glas: pa * (1 - mjuk(ur, 0.2, 0.8)), luft: pa > 0 && ur < 1, ligger: 0.5 * sats + 0.25 * mellan(s, ner, ner + 0.12, 0.06), roll: 0.1 * mellan(s, glider[0] + 0.1, glider[1], 0.2) * sin(s * 9),
+      hapen: ser * (1 - 0.6 * moter) * (1 - sorg), mal: s < glider[1] ? V3(x, FONSTRET.y + 0.4, -4) : moter > 0.3 ? V3(0.5, 1.35, -0.9) : dit,
+    };
   }
   /** Där de sitter bakom fönstret, i raketens egna mått, med nosarna mot glaset. */
   private vidFonstret(i: 0 | 1, t: number): Pose {
@@ -378,6 +413,7 @@ export class Raketresan implements Resa {
       if (q.sitter) sitter({ f }, q.sitter);
       if (q.svav) this.svavar(d, i, t);
       if (q.dyk) dyker(f, q.dyk);
+      if (q.glas) for (const { m, fram, sida } of f.ben) m.rotation.x = blanda(m.rotation.x, fram > 0 ? -2.15 : -0.55 + 0.25 * sin(t * 17 + sida), q.glas), m.rotation.z = blanda(m.rotation.z, fram > 0 ? sida * 0.32 : 0, q.glas);
       if (q.spark) for (const { m, fram, sida } of f.ben) if (fram < 0) m.rotation.x = blanda(m.rotation.x, 0.75 + sin(t * 25 + sida * 1.5) * 0.7, q.spark);
       if (q.spark) f.svans.rotation.y = sin(t * 22) * 0.9, f.svans.rotation.x = 0.35 * q.spark;
       if (q.hapen) this.hapen(d, q.hapen);
@@ -438,7 +474,7 @@ export class Raketresan implements Resa {
     });
     // Halsduken sitter om båda två, som när kapitel 6 slutade. När de skakar sig far den av den stora. Den fria änden släpar efter den lilla in i raketen, och sista biten sugs in när luckan har stängts.
     const { duk, kragar } = this, s = t - BILD.lucka, los = s < 0 ? klam((t - skakar[0] - 0.1) / 0.36) : 1;
-    duk.g.visible = t < BILD.start || (t >= BILD.rymd && t < BILD.mane);
+    duk.g.visible = t < BILD.start || (t >= BILD.glimt && t < BILD.sken) || (t >= BILD.rymd && t < BILD.mane);
     if (t < BILD.kabin) for (const { f } of this.hundar) f.g.updateMatrixWorld(true);
     kragar.forEach((k, i) => k.rita(t, dt, i ? los : 0, t < BILD.kabin && this.hundar[i].f.g.visible));
     if (s < 0) {
@@ -467,7 +503,7 @@ export class Raketresan implements Resa {
       // När hela är inne syns den inte mer.
       const ande = duk.p[duk.p.length - 1];
       if (s > T.lucka.stangs[1] && hypot(ande.x - PLATS.x, ande.z - PLATS.z) < 0.95) duk.g.visible = false;
-    } else if (t < BILD.start) {
+    } else if (t < BILD.sken) {
       // Medan de letar efter knappen hänger den över ryggen på den blå stolen.
       duk.forma((k) => STOLSVAG[Math.round(k * (STOLSVAG.length - 1))], V3(cos(SATEN[0].vrid), 0, -sin(SATEN[0].vrid)));
     } else if (duk.g.visible) duk.forma((k) => [-0.2 + (k - 0.5) * 1.9 + 0.12 * sin(k * 7 + t), 0.72 + 0.16 * sin(k * 6.5 - t * 1.6) + 0.1 * sin(k * 11 + t * 1.1) + (t - BILD.rymd) * 0.05, 1.05 + 0.24 * cos(k * 5 - t * 1.2)]);
@@ -501,15 +537,24 @@ export class Raketresan implements Resa {
     h.luft.value = 1 - mjuk(t, BILD.sken - 0.01, BILD.sken + 0.8);
     h.sken.value = t < BILD.sken ? 0.85 + 0.25 * mjuk(t - BILD.start, 0, T.start.lyft) : 1.1 * (1 - ute);
     h.sol.value = t >= BILD.mane ? 0.3 : 0;
-    const vaxer = mjuk(t, BILD.rymd, BILD.mane + 0.4);
-    if (t < BILD.sken) h.mane.value.set(0.3, 0.2, -1, 0.25);
-    else if (t < BILD.rymd) h.mane.value.set(-0.62, 0.34, -1, 0.2);
-    else if (t < BILD.mane) h.mane.value.set(blanda(0.1, 0.02, vaxer), blanda(0.06, 0.02, vaxer), -1, blanda(0.055, 0.42, vaxer ** 1.6));
-    else h.mane.value.set(0, blanda(-0.05, 0, mjuk(t - BILD.mane, 0, 1.4)), -1, blanda(0.3, 1.4, klam((t - BILD.mane) / (BILD.ned - BILD.mane)) ** 1.5));
+    if (this.topp.g.visible) h.mane.value.set(0.3, 0.2, -1, 0);
     if (this.topp.g.visible) this.topp.ljuset({ scen: this.scen, sol, luft }, 0.7 + 0.35 * mjuk(t - BILD.start, 0, T.start.lyft), h.mane.value);
     fog.color.copy(h.dis.value);
     fog.near = this.kabin.g.visible ? 300 : 45;
     fog.far = this.kabin.g.visible ? 400 : 210;
+  }
+  /** Månen syns inte alls förrän i glimten, och sedan inte förrän motorn har tystnat. I kabinen följer den rutan, så att den syns på rätt ställe var kameran än är. */
+  private manen(t: number) {
+    const { mane } = this.himmel, k = this.kam.position, s = t - BILD.rymd, { mane: [a, b] } = T.rymd;
+    /** x, y och r är platsen och storleken på rutan. Himlen är förstorad en och en halv gång genom glaset. */
+    const iRutan = (x: number, y: number, r: number) => mane.value.set((x - k.x) * 1.5, (FONSTRET.y + y - k.y) * 1.5, FONSTRET.z - k.z, Math.atan((r * 1.5) / (k.z - FONSTRET.z)));
+    if (t >= BILD.glimt && t < BILD.sken) iRutan(...SKYMT, 0.085);
+    else if (t < BILD.rymd) mane.value.set(-0.62, 0.34, -1, 0);
+    else if (t < BILD.mane) {
+      // Den glider in från sidan när raketen vrider sig, och växer sedan tills den fyller hela fönstret.
+      const in_ = mjuk(s, a, b), vaxer = klam((s - a) / (BILD.mane - BILD.rymd - a)) ** 1.7;
+      iRutan(blanda(-1.5, 0, in_), blanda(-0.62, 0, in_), blanda(0.5, 2.2, vaxer));
+    } else mane.value.set(0, blanda(-0.05, 0, mjuk(t - BILD.mane, 0, 1.4)), -1, blanda(0.3, 1.4, klam((t - BILD.mane) / (BILD.ned - BILD.mane)) ** 1.5));
   }
   private kameran(t: number, form: number) {
     const k = this.kam, bort = max(1, 1.5 / form), nu = Object.values(BILD)[this.bild];
@@ -525,11 +570,12 @@ export class Raketresan implements Resa {
     if (t < BILD.lucka) aka([[0, [-0.6, 1.35, 7.4], [0.5, 2.05, -1]], [1.1, [-1, 1.5, 8], [1.3, 2.1, -1]], [2.2, [-1.7, 1.75, 9.3], [2.1, 2, -0.7]], [3.1, [-2.1, 1.7, 9], [1.7, 1.85, -0.6]], [4.3, [-2, 1.6, 7.8], [1.3, 1.65, -0.4]]]);
     else if (t < BILD.kabin) aka([[0, [2.6, 1.6, 6.6], [3.7, 1.75, -0.6]], [1, [1.9, 1.55, 7.2], [3.1, 1.4, -0.2]], [2, [1.7, 1.5, 6.4], [3.3, 1.35, -0.3]], [2.5, [2.1, 1.5, 5.2], [3.8, 1.35, -0.5]], [3.6, [2.3, 1.5, 4.9], [4.0, 1.5, -0.6]]]);
     else if (t < BILD.start) aka([[0, [0.35, 1.75, 5.9], [-0.05, 1.42, 0]], [0.9, [0.2, 1.7, 5.6], [-0.1, 1.42, 0]], [1.6, [0.1, 1.65, 5.35], [0, 1.6, 0]], [3.1, [0.05, 1.6, 5.1], [0.05, 1.7, 0]]]);
-    else if (t < BILD.sken) aka([[0, [1.3, 0.75, 6.2], [4.2, 2.1, -0.8]], [0.9, [1.2, 0.7, 6.4], [4.2, 2.2, -0.8]], [1.3, [1.1, 0.7, 6.6], [4.2, 3.6, -0.8]], [2, [0.9, 0.8, 7], [4.4, 10, -1]]]);
+    else if (t < BILD.glimt) aka([[0, [1.3, 0.75, 6.2], [4.2, 2.1, -0.8]], [0.9, [1.2, 0.7, 6.4], [4.2, 2.2, -0.8]], [1.3, [1.1, 0.7, 6.6], [4.2, 3.6, -0.8]], [2, [0.9, 0.8, 7], [4.4, 10, -1]]]);
+    else if (t < BILD.sken) aka([[0, [0.62, 1.98, 0.98], [0.06, 1.55, -2.2]], [1.5, [0.52, 2, 0.8], [0, 1.6, -2.2]], [2.7, [0.44, 2, 0.6], [-0.03, 1.62, -2.2]], [3.9, [0.4, 2, 0.5], [-0.05, 1.66, -2.2]]], 45);
     else if (t < BILD.rymd) aka([[0, [-3.4, -0.4, 9.4], [0, 0.6, 0]], [0.8, [-2.6, 1.2, 8.2], [0, 2.1, 0]], [1.7, [-0.7, 2.7, 4.5], [0, 2.62, 0]], [3, [0.12, 2.7, 3.2], [0, 2.67, 0]]]);
     else if (t < BILD.mane) aka([[0, [0.4, 1.5, 5.7], [0, 1.6, 0]], [1.8, [0, 1.65, 5.4], [0.02, 1.72, 0]], [3.8, [-0.35, 1.9, 5.1], [0, 1.86, 0]]], 36, 0.1 * sin((t - BILD.rymd) * 0.8));
     else aka([[0, [2.6, 1.5, 9.4], [0, 0.1, -2]], [1.2, [1.2, 0.8, 9.6], [0, 0, -3]], [2.3, [0, 0.1, 8.6], [0, 0, -6]]], blanda(36, 42, mjuk(t - BILD.mane, 1.4, 2.3)));
-    const s = t - nu, skak = t < BILD.lucka ? 0.02 * mellan(t, T.topp.ras[0] + 0.3, T.topp.ras[1] + 0.3, 0.3) : t >= BILD.start && t < BILD.sken ? 0.012 + 0.05 * mjuk(s, T.start.tand, T.start.lyft) * (1 - klam(this.upp(t) / 40)) : t >= BILD.sken && t < BILD.rymd ? 0.012 * (1 - mjuk(s, T.sken.tyst - 0.1, T.sken.tyst + 0.1)) : 0;
+    const s = t - nu, skak = t < BILD.lucka ? 0.02 * mellan(t, T.topp.ras[0] + 0.3, T.topp.ras[1] + 0.3, 0.3) : t >= BILD.start && t < BILD.glimt ? 0.012 + 0.05 * mjuk(s, T.start.tand, T.start.lyft) * (1 - klam(this.upp(t) / 40)) : t >= BILD.glimt && t < BILD.sken ? 0.007 : t >= BILD.sken && t < BILD.rymd ? 0.012 * (1 - mjuk(s, T.sken.tyst - 0.1, T.sken.tyst + 0.1)) : 0;
     k.position.x += sin(t * 61) * skak;
     k.position.y += sin(t * 73 + 1) * skak;
     k.aspect = form;
@@ -549,7 +595,7 @@ export class Raketresan implements Resa {
   private ljuden(t: number) {
     const sno = (styrka: number) => (spela('is-knak', { styrka: styrka * 0.5, dovt: 2600, fart: 0.9 }), spela('tass-sno', { styrka: styrka * 1.2, fart: 0.55 }), brus(0.25, 900, styrka * 0.5)), klocka = (h: number, s = 0.1) => (tonen(h, h, 1.1, { typ: 'sine', styrka: s, ren: true }), tonen(h * 2.76, h * 2.75, 0.5, { typ: 'sine', styrka: s * 0.2, ren: true }));
     const ackord = (toner: number[], styrka: number, takt: number, langd = 1.5) => toner.forEach((h, i) => tonen(h, h, langd, { typ: 'sine', styrka, om: i * takt, ren: true }));
-    const { topp: q, lucka: l, kabin: c, start: a, sken: n, rymd: r, mane: m } = T;
+    const { topp: q, lucka: l, kabin: c, start: a, glimt: g, sken: n, rymd: r, mane: m } = T;
     const rad = (bild: number, ...ljuden: [string, number, () => void][]) => { for (const [namn, vid, f] of ljuden) this.en(namn, bild + vid, f); };
     rad(BILD.topp,
       ['yl', 0.05, () => (ljud.yl(620), ljud.yl(410, 0.12))],
@@ -581,6 +627,15 @@ export class Raketresan implements Resa {
     rad(BILD.start,
       ['tand', a.tand, () => (spela('raket-start', { styrka: 0.95 }) || (spela('motor-start', { styrka: 0.4, fart: 0.7 }), brus(0.9, 1100, 0.5)), spela('anga', { styrka: 0.34, fart: 0.8 }), spela('anga', { styrka: 0.26, fart: 0.7, om: 0.6 }), ljud.mullra(1.2, 0.8))],
       ['lyft', a.lyft, () => (ljud.mullra(1.6, 0.9), brus(1.6, 1700, 0.34), tonen(70, 190, 1.2, { typ: 'sawtooth', styrka: 0.07 }))]);
+    rad(BILD.glimt,
+      ['hopp', g.hopp[0], () => (spela('svep', { styrka: 0.2, fart: 1.3 }), tonen(330, 620, 0.16, { typ: 'triangle', styrka: 0.08 }))],
+      ['glas', g.hopp[1], () => (spela('klafs', { styrka: 0.26, fart: 1.4 }), spela('klafs', { styrka: 0.22, fart: 1.6, om: 0.05 }))],
+      // Tassarna gnisslar mot glaset hela vägen ner.
+      ['gnid', g.glider[0], () => (spela('gnissel', { styrka: 0.16, fart: 1.7, langd: 0.7 }), tonen(1480, 820, g.glider[1] - g.glider[0], { typ: 'sine', styrka: 0.05 }))],
+      ['mane', g.mane[0] + 0.12, () => (spela('glitter', { styrka: 0.16, fart: 0.8 }), [659.3, 784, 1046.5].forEach((h, i) => tonen(h, h, 1.6 - i * 0.2, { typ: 'sine', styrka: 0.1, om: i * 0.16, ren: true })))],
+      ['ser1', g.mote[0] + 0.08, () => tonen(620, 880, 0.14, { typ: 'triangle', styrka: 0.11 })],
+      ['ser2', g.mote[0] + 0.34, () => tonen(390, 520, 0.18, { typ: 'triangle', styrka: 0.11 })],
+      ['moln', g.borta[0], () => (spela('svep', { styrka: 0.2, fart: 0.5, dovt: 1500 }), tonen(523.3, 392, 0.7, { typ: 'sine', styrka: 0.05 }))]);
     rad(BILD.sken,
       ['sken', 0.2, () => (spela('svep', { styrka: 0.2, fart: 0.42, dovt: 1900 }), ackord([392, 523.3, 659.3, 784, 987.8, 1318.5], 0.055, 0.16))],
       ['nos1', n.nosar + 0.34, () => spela('klafs', { styrka: 0.18, fart: 1.5 })],
@@ -599,7 +654,7 @@ export class Raketresan implements Resa {
       ['pys2', m.vander[1] - 0.25, () => spela('anga', { styrka: 0.2, fart: 1.1, dovt: 3000 }) || brus(0.4, 2600, 0.14)],
       ['broms', m.broms, () => (spela('raket-start', { styrka: 0.6, fran: 1.1, dovt: 1200 }) || brus(1, 700, 0.4), ljud.mullra(0.9, 0.5))]);
     // Motorns dån går hela vägen upp, och slutar när allt blir tyst.
-    const dan = t < BILD.start + a.tand || t >= BILD.rymd ? 0 : t < BILD.sken ? 0.2 + 0.7 * mjuk(t - BILD.start, a.tand, a.lyft) : 0.55 * (1 - mjuk(t - BILD.sken, n.tyst - 0.25, n.tyst));
+    const dan = t < BILD.start + a.tand || t >= BILD.rymd ? 0 : t < BILD.sken ? (0.2 + 0.7 * mjuk(t - BILD.start, a.tand, a.lyft)) * (t < BILD.glimt ? 1 : 0.5) : 0.55 * (1 - mjuk(t - BILD.sken, n.tyst - 0.25, n.tyst));
     if (t >= BILD.mane + m.broms && t < BILD.ned) runt('raket', 0.24, 0.75);
     if (dan > 0.01) runt('raket', dan * 0.42, 0.85 + 0.25 * dan) || runt('fors', dan * 0.6, 0.62);
     // Kabinen surrar. När en lampa slocknar sjunker surret, och till sist tar det fart.

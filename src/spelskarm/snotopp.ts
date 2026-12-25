@@ -4,7 +4,6 @@ import { KONTUR, marksno, SNO, snofarg, styrka } from './fjallfarg';
 import { himlen, himmel, molnhav } from './fjallhimmel';
 import { mellanljus, sattLjus, TOPPEN } from './fjalljus';
 import { farga, glsl, hud, kontur, konturform, slump } from './former';
-import { Manvag } from './halsduk';
 import { mjuk } from './rymdform';
 import { FONSTER, radie } from './raket';
 import { avsno, snonat } from './snovy';
@@ -12,7 +11,7 @@ import type { Stoft } from './stoft';
 import { BUKTER, drivfarg, FENA, PROFIL } from './toppdriva';
 
 /**
- * Fjällets högsta topp, där raketresan börjar. Himlen, månen, molnhavet, vägen av norrsken och drivan är kapitel 6:s egna, så att det är samma plats som man just lämnade.
+ * Fjällets högsta topp, där raketresan börjar. Himlen, norrskenet, molnhavet och drivan är kapitel 6:s egna, så att det är samma plats som man just lämnade.
  */
 type P3 = [number, number, number];
 const { sin, cos, PI, max, min, hypot, exp, atan2 } = Math;
@@ -59,9 +58,8 @@ export class Snotopp {
   private rutan: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   /** Snön på fönstrets nederkant och ovanpå fenan. Den ligger kvar tills raset kommer dit. */
   private kanter: { g: THREE.Group; v: number; y: number }[];
-  /** Himlen med månen, norrskenet och bergen vid horisonten. Den följer med kameran. */
+  /** Himlen med norrskenet och bergen vid horisonten. Den följer med kameran. */
   readonly fjarran = new THREE.Group();
-  private vag = new THREE.Group();
   constructor(private stoft: Stoft) {
     // ---------- Kullen ----------
     // Rutnätet utgår från raketen, för där lägger sig snön som rasar i en låg vall runt fenorna.
@@ -83,12 +81,6 @@ export class Snotopp {
     mark.frustumCulled = false;
     himlen({ fjarran: this.fjarran });
     molnhav({ rot: this.g, bitar: [] }, 30, -78, -13.3);
-    // Vägen av norrsken börjar bakom kullen och slingrar sig upp mot månen. Den lyser redan när scenen börjar.
-    new Manvag({ rot: this.vag }, [0, -1.9, -7.1]).rita(9, true, true);
-    this.vag.rotation.y = -0.2;
-    // Långt borta smalnar den av.
-    const band = (this.vag.children[0] as THREE.Mesh).geometry.attributes.position, RADER = band.count / 9, q0 = new THREE.Vector3(), q1 = new THREE.Vector3();
-    for (let i = 0; i < RADER; i++) { q0.fromBufferAttribute(band, i * 9 + 4); for (let j = 0; j < 9; j++) band.setXYZ(i * 9 + j, ...q1.fromBufferAttribute(band, i * 9 + j).lerp(q0, 1 - mjuk((1 - i / (RADER - 1)) / 0.4)).toArray()); }
     // ---------- Drivan ----------
     const index: number[] = [];
     for (let i = 0; i < RAD - 1; i++) for (let k = 0; k < KOL; k++) { const a = i * KOL + k, b = a + KOL, c = i * KOL + ((k + 1) % KOL), d = c + KOL; index.push(a, b, c, c, b, d); }
@@ -131,7 +123,7 @@ export class Snotopp {
     this.driva.add(snon, kant, this.m, kk, this.blot, this.rutan, ...this.kanter.map((k) => k.g));
     this.driva.position.set(PLATS.x, hojd(PLATS.x, PLATS.z), PLATS.z);
     this.driva.rotation.y = PLATS.vinkel;
-    this.g.add(this.fjarran, mark, this.vag, this.driva);
+    this.g.add(this.fjarran, mark, this.driva);
     this.rita(0, 0, 0, [9, 9], 0, 0);
   }
   /** ras är hur mycket av snön som har släppt, smalt hur mycket av den som är kvar runt foten har smält, forst när de två första klumparna faller och lampa hur ljust det är i fönstret. */
@@ -191,7 +183,8 @@ export class Snotopp {
     sattLjus(bild, LJUSET);
     styrka.value = sken;
     himmel.mane.value.copy(mane);
-    himmel.dolj.value = 0;
+    himmel.krona.value.z = himmel.dolj.value = 0;
+    himmel.utslag.value.set(0, 9);
   }
   /** Drivans yta. Formen är densamma som i `toppdriva.ts` när lite av snön har rasat från fönstret. */
   private ytan(ras: number) {

@@ -40,7 +40,7 @@ function kroppen(): G {
 }
 /** Färgen: rosa upptill och grön nertill, och snittet i lager ända in till värmen i mitten. */
 function material(tappar: number[], u: Record<string, { value: unknown }>) {
-  const kanal = tappar.map((v, i) => `k=abs(vQ.x*${cos(v).toFixed(4)}-vQ.y*${sin(v).toFixed(4)});if(k<kanal){kanal=k;langs=(vQ.x*${sin(v).toFixed(4)}+vQ.y*${cos(v).toFixed(4)});fl=flode${'[' + i + ']'};}`).join('\n');
+  const kanal = tappar.map((v, i) => `k=abs(vQ.x*${cos(v).toFixed(4)}-vQ.y*${sin(v).toFixed(4)});if(k<kanal){kanal=k;langs=(vQ.x*${sin(v).toFixed(4)}+vQ.y*${cos(v).toFixed(4)});fl=flode${'[' + i + ']'};valt=valda${'[' + i + ']'};}`).join('\n');
   const m = malatMaterial('planet', `
 float pr=length(vQ.xy),brusa=n3(vQ*1.1)*.6+n3(vQ*3.3)*.4,upp=smoothstep(-.07,.07,vQ.y+(n3(vQ*1.7)-.5)*.3);
 vec3 yta=mix(mix(${glsl('#5fbfae')},${glsl('#b4ecdd')},smoothstep(.25,.75,brusa)),mix(${glsl('#ff86b0')},${glsl('#ffc6da')},smoothstep(.25,.75,brusa)),upp);
@@ -53,19 +53,23 @@ inne=mix(inne,${glsl('#ffe0a8')},1.-smoothstep(2.12,2.17,q));
 inne=mix(inne,${glsl('#ffb45e')},1.-smoothstep(1.56,1.62,q));
 inne=mix(inne,${glsl('#f98a3c')},(1.-smoothstep(1.05,1.12,q))*(1.-glod*.5));
 inne*=.93+.14*n3(vec3(vQ.xy*3.4,6.));
-float kanal=9.,langs=0.,fl=0.,k;
+float kanal=9.,langs=0.,fl=0.,valt=0.,k;
 ${kanal}
 float snitt=smoothstep(${(SNITT - 0.1).toFixed(2)},${(SNITT - 0.03).toFixed(2)},vQ.z),bred=.33+.03*sin(langs*4.+tid*2.);
 float ir=1.-smoothstep(bred-.02,bred+.02,kanal),strom=.5+.5*sin(langs*7.*sign(langs)-tid*(3.+fl*9.));
 vec3 ljuset=mix(${glsl('#ffe173')},${glsl('#fffbd6')},strom*.65);
-inne=mix(inne,${glsl('#a8492f')},(1.-smoothstep(bred+.04,bred+.09,kanal))*.85);
+// Bara den kanal som gäller just nu är full av ljus. De andra sover.
+ljuset=mix(${glsl('#f3b676')},ljuset,max(valt,glod*.55));
+inne=mix(inne,${glsl('#a8492f')},(1.-smoothstep(bred+.04,bred+.09,kanal))*(.35+.5*valt));
 inne=mix(inne,ljuset,ir);
+// En målad skugga runt hjärtat, i stället för de riktiga skuggorna som blev svarta taggar på snittet.
+inne*=1.-.3*(1.-smoothstep(.62,1.16,length((vQ.xy-vec2(.07,-.16))*vec2(1.,.95))));
 diffuseColor.rgb=mix(yta,inne,snitt);
-totalEmissiveRadiance+=snitt*(ljuset*ir*(.16+.2*glod+.25*fl)+${glsl('#ff8a2c')}*(1.-smoothstep(.6,2.7,pr))*(.06+.3*glod));`, { huvud: 'uniform float glod;uniform float flode[3];\n', uniformer: u }), malat_ = m.onBeforeCompile;
-  // Skuggorna på snittet bleknar när ljuset faller längs med det. Annars slocknar hela skivan på en gång när planeten vänder sig.
+totalEmissiveRadiance+=snitt*(ljuset*ir*(.02+.2*valt+.14*glod+.25*fl)+${glsl('#ff8a2c')}*(1.-smoothstep(.6,2.7,pr))*(.06+.3*glod));`, { huvud: 'uniform float glod;uniform float flode[3];uniform float valda[3];\n', uniformer: u }), malat_ = m.onBeforeCompile;
+  // På snittet faller inga skuggor. Hundarna som flyger förbi gjorde svarta streck där, och hela skivan slocknade på en gång när planeten vände sig.
   m.onBeforeCompile = (s, r) => {
     malat_.call(m, s, r);
-    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(/(getShadow\( directionalShadowMap[^;]*?\)) : 1\.0;/, 'mix(1.,$1,1.-snitt*(1.-smoothstep(.1,.42,dot(normal,directLight.direction)))) : 1.0;'));
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(/(getShadow\( directionalShadowMap[^;]*?\)) : 1\.0;/, 'mix(1.,$1,1.-snitt) : 1.0;'));
   };
   return m;
 }
@@ -80,9 +84,23 @@ function tappen(vem: 'skall' | 'klibb' | null): THREE.Group {
     const t = new THREE.Mesh(tassmarke(vem, 0.62), malat);
     t.rotation.x = PI / 2;
     t.position.set(0, -0.23, 0.72);
+    t.name = 'tass';
     g.add(t);
   }
+  g.traverse((o) => (o.receiveShadow = false));
   return g;
+}
+/** Tuvor längs kanten som växer rakt ut från mitten. De visar vad som är upp för var och en: rosa för Echo och gröna för Kåda. */
+function tuvorna(d: { tappar: number[]; knappar: number[]; lampa: number }): G {
+  const ut: G[] = [], upptaget = [...d.tappar, ...d.tappar.map((v) => v + PI), ...d.knappar, d.lampa];
+  for (let n = 0; n < 46; n++) {
+    const v = (n / 46) * 2 * PI + (slump(n, 3) - 0.5) * 0.06, avst = (a: number) => abs(Math.atan2(sin(v - a), cos(v - a))) * R;
+    if (upptaget.some((a) => avst(a) < 0.78) || abs(cos(v)) < 0.16) continue;
+    const ovan = cos(v) > 0, h = 0.24 + slump(n, 1) * 0.2, f = ovan ? ['#ff8fb5', '#ffd0e2', '#e8709b'] : ['#5fbfae', '#b9f0e2', '#3f9c8c'], z = 0.2 + slump(n, 2) * 0.12, r = Math.sqrt(R * R - z * z) - 0.05;
+    for (const [i, lut] of [-0.5, 0.04, 0.55].entries()) ut.push(pa(kantad(pa(piller(0.034, h * (i === 1 ? 1.1 : 0.72), f[(n + i) % 3]), 0, h * 0.42, 0), 0.55), sin(v) * r + cos(v) * (i - 1) * 0.07, cos(v) * r - sin(v) * (i - 1) * 0.07, z, [0, 0, -v - lut * 0.62]));
+    if (n % 3 === 0) ut.push(kantad(pa(boll(0.075, ovan ? '#fff7e4' : '#fffbd6', 9), sin(v) * (r + h * 1.12), cos(v) * (r + h * 1.12), z), 0.7));
+  }
+  return ihop(ut);
 }
 /** En platt knapp i hundens färg. Trycker båda på var sin vänder sig planeten. */
 function knappen(vem: 'skall' | 'klibb'): THREE.Group {
@@ -136,7 +154,9 @@ function baksidan(): THREE.Group {
 
 /** Stenar som driver förbi på resan, så att det märks hur fort det går. */
 function stenbaltet(m: Man) {
-  const { vy, r } = m, n = 34, { m: stenar, k } = manga(vy, manssten(1, 31, { grovt: 0.13 }), n, 0.05), o = new THREE.Object3D(), z0 = r.planet.d.z[0];
+  const { vy, r } = m, n = 34, { m: stenar, k } = manga(vy, manssten(1, 31, { grovt: 0.19 }), n, 0.05), o = new THREE.Object3D(), z0 = r.planet.d.z[0];
+  // De svävar så högt att deras skuggor inte hör hemma någonstans.
+  stenar.castShadow = false;
   stenar.frustumCulled = k.frustumCulled = false;
   vy.rot.add(stenar, k);
   const lage = Array.from({ length: n }, (_, i) => { const sida = i % 2 ? 1 : -1, s = 0.2 + slump(i, 4) ** 2 * 1.05; return { x: sida * (6.6 + s + slump(i, 1) * 9), y: -3.5 + slump(i, 2) * 13, z: z0 - 3 - i * 1.62, s }; });
@@ -156,19 +176,18 @@ function stenbaltet(m: Man) {
 }
 
 export function planeten(m: Man) {
-  const { vy, r, gnistor } = m, p = r.planet, { d } = p, { echo, kada } = r, glod = { value: 0 }, flode = { value: [0, 0, 0] };
+  const { vy, r, gnistor } = m, p = r.planet, { d } = p, { echo, kada } = r, glod = { value: 0 }, flode = { value: [0, 0, 0] }, valda = { value: [0, 0, 0] };
   const g = new THREE.Group(), inre = new THREE.Group(), jamn = new Jamn(r, () => [p.x, p.y, p.z, p.vinkel, ...p.tapp.flat()]);
   g.add(inre);
   vy.rot.add(g);
-  inre.add(sak(kroppen(), 0.06, material(d.tappar, { glod, flode })));
+  inre.add(sak(kroppen(), 0.06, material(d.tappar, { glod, flode, valda })));
   // Bältet runt midjan skiljer sidorna åt. Dit går ingen förbi.
   const bage = PI + 2 * asin(SNITT / R);
   inre.add(sak(ihop([kantad(pa(ring(R + 0.02, 0.17, '#ffc933', bage, [10, 60]), 0, 0, 0, [PI / 2, 0, PI - asin(SNITT / R)])), ...[-1, 1].map((s) => kantad(pa(boll(0.21, '#ffd85e', 14), s * (R + 0.01) * cos(asin(SNITT / R)), 0, SNITT)))]), 0.045));
-  inre.add(sak(traden(), 0.036), baksidan());
+  inre.add(sak(traden(), 0.036), utanSkugga(sak(tuvorna(d), 0.03)), baksidan());
   const karna = new THREE.Group(), hj = hjartat(), hm = new THREE.Mesh(hj, malatMaterial('hjarta', `
 vec3 vila=mix(${glsl('#d98a3a')},${glsl('#ffc25a')},smoothstep(-.6,.6,vQ.y)),tand=mix(${glsl('#ffc02e')},${glsl('#fff3a0')},smoothstep(-.6,.5,vQ.y));
 vec3 hf=mix(vila,tand,glod);diffuseColor.rgb=hf*.55;totalEmissiveRadiance+=hf*(.38+glod*.34);`, { huvud: 'uniform float glod;\n', uniformer: { glod } })), hsken = skenet('#ffcf5a', 5, 0);
-  hm.castShadow = true;
   karna.add(hm, new THREE.Mesh(hj, kontur(0.05)), hsken);
   karna.position.z = SNITT + 0.1;
   hsken.position.z = 0.3;
@@ -195,12 +214,16 @@ vec3 hf=mix(vila,tand,glod);diffuseColor.rgb=hf*.55;totalEmissiveRadiance+=hf*(.
   vy.rot.add(ringar.m, ...pilar.map((q) => q.g), skallknapp.g);
   g.add(hallen);
   vy.grepp.set('tappen', () => { const [x, y, z] = p.punkt(p.tappvinkel(1, kada), p.tapp[1][1] * 0.55); return { p: [x, y, z + 0.1], r: 0.3, ut: 0.95 }; });
+  // Ett svagt sken bakom Kåda, så att han syns tydligt mot det mörka under planeten.
+  const bakom = skenet('#8fe6d2', 4.4, 0), bakstyrka = (bakom.material as THREE.ShaderMaterial).uniforms.styrka, tassar = andar.map((q) => q.getObjectByName('tass')), vill = [0, 0, 0, 0, 0, 0];
+  vy.rot.add(bakom);
   const a = new THREE.Vector3(), b = new THREE.Vector3();
   let forr = p.nr, slag = 0, kramas = 0;
   stenbaltet(m);
   vy.uppdatera.push((t, dt) => {
     const nara = min(...r.v.hundar.map((h) => abs(h.z - p.z)));
     g.visible = nara < 62 && !p.borta;
+    bakom.visible = g.visible && (p.pa[kada] || !!p.sprang[kada]);
     if (!g.visible) return void ringar.klart(), pilar.forEach((q) => q.rita(t, dt, false)), skallknapp.rita(t, dt, false);
     const [x, y, z, vinkel, ...tapp] = jamn.lage(vy.andel), n = p.pussel, h = r.v.hundar;
     g.position.set(x, y, z);
@@ -224,7 +247,10 @@ vec3 hf=mix(vila,tand,glod);diffuseColor.rgb=hf*.55;totalEmissiveRadiance+=hf*(.
       q.position.set(sin(v) * (R + e), cos(v) * (R + e), 0);
       q.rotation.z = -v;
     });
-    p.tapp.forEach((q, i) => { const fart = abs(q[0] - tapp[i * 2]) + abs(q[1] - tapp[i * 2 + 1]); flode.value[i] = mot(flode.value[i], fart > 0.002 || (i === 2 && p.nr > 3) ? 1 : 0, dt, 6); });
+    p.tapp.forEach((q, i) => { const fart = abs(q[0] - tapp[i * 2]) + abs(q[1] - tapp[i * 2 + 1]); flode.value[i] = mot(flode.value[i], fart > 0.002 || (i === 2 && p.nr > 3) ? 1 : 0, dt, 6); valda.value[i] = mot(valda.value[i], n === i || (n < 0 && p.nr > 0 && p.nr - 1 === i) || p.nr > 3 ? 1 : 0, dt, 4); });
+    if (bakom.visible) (bakom.position.set(h[kada].x + sin(p.hund[kada].v) * 0.5, h[kada].y + cos(p.hund[kada].v) * 0.5, z - 0.9)), (bakstyrka.value = mot(bakstyrka.value, p.pa[kada] && !p.sprang[kada] ? 0.34 : 0, dt, p.sprang[kada] ? 12 : 3));
+    // Tassen på den tapp som gäller växer och krymper i lugn takt, tills hunden står där.
+    tassar.forEach((q, i) => { const m = i >> 1, sida = (i % 2 ? kada : echo) as 0 | 1, ska = n === m && !p.vander && !(m === 1 ? h[kada].fast === 'tappen' : p.star(sida, m)); vill[i] = mot(vill[i], ska ? 1 : 0, dt, 5); q?.scale.setScalar(1 + vill[i] * (0.24 + 0.16 * sin(t * 4.2))); });
     knappar.forEach((k, i) => {
       tryckta[i] = mot(tryckta[i], p.vander || p.paKnapp(i as 0 | 1) || !p.kanVanda && n >= 0 ? 1 : 0, dt, 12);
       const ut = R + 0.02 - tryckta[i] * 0.13 + (p.kanVanda && !tryckta[i] ? 0.02 * sin(t * 4 + i) : 0);
@@ -248,10 +274,11 @@ vec3 hf=mix(vila,tand,glod);diffuseColor.rgb=hf*.55;totalEmissiveRadiance+=hf*(.
     hall.rita(t, dt, { visa: fri && n === 1, nara: abs(p.hund[kada].v - hv) * R < 2.4, haller: h[kada].fast === 'tappen' });
     pilar.forEach((q, i) => {
       const e = i === echo, visa = fri && n !== 1 && !p.star(i as 0 | 1, n), v = p.tappvinkel(max(0, n), i as 0 | 1), e2 = tapp[max(0, n) * 2 + (e ? 0 : 1)];
-      q.g.position.set(...p.punkt(v, e2 + 0.9));
+      // Den ligger längs tappen och pekar rakt mot hatten, precis ovanför den.
+      q.g.position.set(...p.punkt(v, e2 + 1.16));
       q.g.position.z += 0.4;
-      q.rita(t, dt, visa, e ? PI : 0);
-      q.g.scale.multiplyScalar(0.8);
+      q.rita(t, dt, visa, PI - v - 1e-4);
+      q.g.scale.multiplyScalar(0.72);
     });
     const e = h[echo], fram = n === 1 && p.tapp[1][0] < 0.5 && !p.ljus;
     skallknapp.g.position.set(e.x + sin(p.hund[echo].v) * 1.9, e.y + cos(p.hund[echo].v) * 1.9, z + 0.4);

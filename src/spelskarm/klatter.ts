@@ -69,7 +69,7 @@ export class Klatter {
       // Vänster fram och höger bak går ihop, men baktassen är lite efter.
       const u = this.varv + (sida * fram > 0 ? 0 : 0.5) - (fram > 0 ? 0 : 0.08), fas = u - Math.floor(u), sitter = fas < SITTER, L = SITTER * VARV, q = sitter ? 0.5 - fas / SITTER : mjuk((fas - SITTER) / (1 - SITTER)) - 0.5;
       const lyft = sitter ? 0 : Math.sin(((fas - SITTER) / (1 - SITTER)) * Math.PI) * 0.12 * ror, langs = q * L * this.fram - ryck, tvars = q * L * this.sida;
-      const bredd = T.ut * storlek + sida * tvars, djup = famn && famn > bredd ? famn - Math.sqrt(famn * famn - bredd * bredd) : famn ? famn : 0;
+      const bredd = Math.min(T.ut * storlek, famn ? famn * 0.96 : Infinity) + sida * tvars, djup = famn && famn > bredd ? famn - Math.sqrt(famn * famn - bredd * bredd) : famn ? famn : 0;
       // Bogen följer med när tassen sträcker sig, så att benet inte behöver bli så långt.
       const z0 = (m.userData.z ??= m.position.z) as number, langt = (T.fram * storlek + langs) / s, bog = langt * 0.34;
       m.position.z = z0 + bog * w;
