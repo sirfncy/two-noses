@@ -43,6 +43,12 @@ body.stilla { cursor: none; }
 /* De längsta titlarna får tätare bokstäver, texten får inte bli mindre än 40 px. */
 .kort .lang { letter-spacing: -0.045em; }
 .kort .spela { position: absolute; right: calc(var(--e) * 1.7); bottom: calc(var(--e) * 5.2); width: calc(var(--e) * 9.6); height: calc(var(--e) * 9.6); padding: calc(var(--e) * 1.2); border: var(--k) solid var(--ink); border-radius: 50%; background: linear-gradient(#ffe07a, #f7b52a 60%); box-shadow: inset 0 0 0 calc(var(--k) * 0.55) #fff2c4, 0 calc(var(--k) * 0.9) 0 rgb(58 34 13 / 0.45); transition: transform 0.16s; }
+/* Bästa resultatet i kapitlet: de tre benen och antalet. Den som har hittat allt får en gyllene ruta. */
+.kort .bast { position: absolute; left: calc(var(--e) * 1.2); bottom: calc(var(--e) * 8.2); display: flex; align-items: center; gap: calc(var(--e) * 0.25); padding: calc(var(--e) * 0.3) calc(var(--e) * 0.9) calc(var(--e) * 0.4) calc(var(--e) * 0.8); border-radius: calc(var(--e) * 2); font-weight: 700; font-variant-numeric: tabular-nums; --k: calc(var(--e) * 0.42); }
+.kort .bast svg { display: block; width: calc(var(--e) * 3.3); height: calc(var(--e) * 3.3); }
+.kort .bast .tom { filter: grayscale(1); opacity: 0.35; }
+.kort .bast i:last-of-type { margin-right: calc(var(--e) * 0.4); }
+.kort .allt { background: linear-gradient(#ffe88f, #f7b52a 70%); }
 .kort button:is(:hover, :focus-visible) { transform: translateY(calc(var(--e) * -0.5)) scale(1.02); }
 .kort button:is(:hover, :focus-visible) .spela { transform: scale(1.14); }
 .kort button:focus-visible { outline: calc(var(--e) * 0.7) solid #fff; outline-offset: calc(var(--e) * 0.35); }
@@ -181,7 +187,7 @@ body.stilla { cursor: none; }
 /* Mitt i bilden, som kapitlets skylt. */
 #slut { position: fixed; inset: 0; display: grid; place-content: center; pointer-events: none; }
 body:has(#slut:not([hidden]), #ljus.bygger) #skatt { visibility: hidden; }
-#slut > div { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: space-between; gap: 0 calc(var(--e) * 7); padding: calc(var(--e) * 7) calc(var(--e) * 10); border-radius: calc(var(--e) * 6); text-align: center; animation: fram 0.5s cubic-bezier(0.3, 0, 0.5, 1.4); --vaxer: 0.5s cubic-bezier(0.3, 0, 0.4, 1.3); margin-bottom: calc(var(--e) * 12.6); }
+#slut > div { position: relative; display: grid; grid-template-columns: auto auto; align-items: center; justify-content: space-between; gap: 0 calc(var(--e) * 7); padding: calc(var(--e) * 7) calc(var(--e) * 10); border-radius: calc(var(--e) * 6); text-align: center; animation: fram 0.5s cubic-bezier(0.3, 0, 0.5, 1.4); --vaxer: 0.5s cubic-bezier(0.3, 0, 0.4, 1.3); margin-bottom: calc(var(--e) * 12.6); }
 #slut h2, #slut .vidare { grid-column: 1 / -1; }
 #slut h2 { margin-bottom: calc(var(--e) * 3.6); font-size: calc(var(--e) * 9); line-height: 1; }
 #slut .tal { font-size: calc(var(--e) * 13); line-height: 1; font-weight: 700; color: #ffd257; font-variant-numeric: tabular-nums; }
@@ -193,6 +199,9 @@ body:has(#slut:not([hidden]), #ljus.bygger) #skatt { visibility: hidden; }
 #slut > .segern { grid-template-columns: auto; justify-content: center; margin: calc(var(--e) * 2.6) 0 0; padding: calc(var(--e) * 2.8) calc(var(--e) * 7) calc(var(--e) * 2.4); animation-name: landa; }
 #slut .segern h2 { margin-bottom: calc(var(--e) * 1.2); font-size: calc(var(--e) * 8); }
 #slut .segern .tal { font-size: calc(var(--e) * 11.5); }
+/* Slår ni ert eget rekord landar en gul lapp på skyltens hörn när allt är räknat. */
+#slut .rekord { position: absolute; right: calc(var(--e) * -4); top: calc(var(--e) * -4.5); padding: calc(var(--e) * 1) calc(var(--e) * 2.6) calc(var(--e) * 1.2); border: var(--k) solid var(--ink); border-radius: calc(var(--e) * 2.6); background: linear-gradient(#ffe88f, #f7b52a 70%); box-shadow: inset 0 0 0 calc(var(--k) * 0.55) #fff2c4, 0 calc(var(--k) * 0.9) 0 rgb(58 34 13 / 0.45); color: var(--ink); font-size: calc(var(--e) * 5); font-weight: 700; line-height: 1.1; rotate: 7deg; visibility: hidden; }
+#slut .rekord.fram { visibility: visible; animation: fick 0.6s cubic-bezier(0.3, 0, 0.4, 1.8) backwards; }
 #slut .guld { display: flex; gap: calc(var(--e) * 1.5); }
 #slut .guld svg { display: block; width: calc(var(--e) * 11); height: calc(var(--e) * 11); }
 #slut .tom { filter: grayscale(1); opacity: 0.35; }

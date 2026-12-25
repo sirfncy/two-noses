@@ -26,7 +26,7 @@ import { Skogsresan } from './skogsresan';
 import { Svartahalet } from './kontor/svartahalet';
 import { Tidsresan } from './djungel/tidsresan';
 import { Stjarnfallet } from './oken/stjarnfallet';
-import { hamta, spara } from './sparning';
+import { hamta, hamtaSkatten, spara } from './sparning';
 import { Tangentbord, TANGENTHUND } from './tangentbord';
 import type { Linje } from './spar';
 import { Vy, type Resa } from './vy';
@@ -174,12 +174,18 @@ let lage: Lage = provyta ? 'spel' : 'start';
 const forra = provyta ? null : hamta(), mittI = forra && !forra.klar ? kapitel(forra.bana) : undefined, efter = forra?.klar ? nastaKapitel(forra.bana) : undefined;
 let svav: { hem: boolean; t: number; y: number[] } | null = null, vilar = 0;
 let bana: Bana = provyta ? yta : mittI ?? KAPITEL[0], sparat: Sparat | null = mittI ? forra : null;
-let varld: Varld, fore: HundLage[] = [], rest = 0, oppning: Oppning | null = null, resa: Resa | null = null, resaOm = 0, rubrikTid = 0, slutTid = 0, laddar = false, framme = false, avslutat = false;
+let varld: Varld, fore: HundLage[] = [], rest = 0, oppning: Oppning | null = null, resa: Resa | null = null, resaOm = 0, rubrikTid = 0, slutTid = 0, rekord = 0, laddar = false, framme = false, avslutat = false;
 let sist = performance.now();
 const kopia = () => varld.hundar.map((h): HundLage => ({ ...h }));
 
+/** Det mesta ni har samlat i kapitlet i ett tidigare spel. Det som redan är med i sparningen är inget att slå. */
+const rekordet = (b: Bana, s: Sparat | null) => {
+  const mest = hamtaSkatten()[b.id] ?? 0;
+  return s && mest <= s.godis.length + s.ben.length * INST.guldben ? 0 : mest;
+};
 async function bytVarld(b: Bana, s: Sparat | null) {
   const forut = laddar, gammal = varld as Varld | undefined;
+  if (!s || gammal?.bana !== b) rekord = rekordet(b, s);
   laddar = true;
   bana = b;
   sparat = s;
@@ -467,7 +473,7 @@ function visaSlut() {
   const vidare = bana.nasta && bana.nasta.nr in RESOR ? 'Nästa kapitel...' : 'Till startsidan...';
   el('slut').innerHTML = `<div class="tra hela"><h2>${bana.nr} är klart!</h2>
     <div class="tal"><span style="min-width:${String(varld.samlat).length}ch">0</span> <small>av ${fullt(bana)}</small></div>
-    <div class="guld">${INST.benEfter.map(() => `<div class="tom">${benBild}</div>`).join('')}</div><div class="vidare"><div class="matare" role="progressbar" aria-label="${vidare}"><span>${vidare}</span><i>${vidare}</i></div></div></div>`;
+    <div class="guld">${INST.benEfter.map(() => `<div class="tom">${benBild}</div>`).join('')}</div>${rekord > 0 && varld.samlat > rekord ? '<div class="rekord">Nytt rekord!</div>' : ''}<div class="vidare"><div class="matare" role="progressbar" aria-label="${vidare}"><span>${vidare}</span><i>${vidare}</i></div></div></div>`;
   el('slut').hidden = false;
   // Skylten mäts när den är som störst, så att hundarna syns under den hela tiden.
   const skylt = el('slut').firstElementChild as HTMLElement;
@@ -485,6 +491,7 @@ function slutetsGang(dt: number) {
     ben.classList.replace('tom', 'fick');
     ljud.ben(n);
   });
+  el('slut').querySelector('.rekord')?.classList.toggle('fram', gatt >= b);
   el('slut').firstElementChild!.classList.toggle('hela', gatt >= matare);
   el('slut').querySelector<HTMLElement>('.matare')!.style.setProperty('--f', `${Math.min(100, Math.max(0, ((gatt - matare) / (klar - matare)) * 100))}%`);
   if (slutTid <= 0) void (bana.nasta && bana.nasta.nr in RESOR ? startaResa(bana.nasta) : tillStart());
@@ -721,12 +728,15 @@ void (async () => {
   };
   fortsatt.onclick = () => koppla(efter);
   // Ett kort med titel för varje kapitel. De som inte är byggda än har ett hänglås. Senare ska ett kapitel vara låst tills man har klarat det en gång.
-  const kort = TITLAR.map((titel, i) => {
+  const skatt = hamtaSkatten(), kort = TITLAR.map((titel, i) => {
     const k = KAPITEL.find((b) => b.nr === `Kapitel ${i + 1}`), q: HTMLElement = document.createElement(k ? 'button' : 'div');
     q.className = k ? 'tra' : 'tra last';
     q.style.setProperty('--i', String(i));
     q.innerHTML = `${k ? `<img src="${KORT[`./kapitel/${k.id}.jpg`]}" alt="">` : lasBild}<span class="nr bricka">Kapitel ${i + 1}</span><b${titel.length > 16 ? ' class="lang"' : ''}>${titel}</b>${k ? `<i class="spela">${spelaBild}</i>` : ''}`;
-    q.ariaLabel = `${k ? 'Spela ' : ''}Kapitel ${i + 1}: ${titel}${k ? '' : ', låst'}`;
+    // Bästa resultatet: benen man får vid 30, 60 och 90, och hur många av kapitlets godis ni har tagit som mest på en gång.
+    const bast = k ? Math.min(fullt(k), skatt[k.id] ?? 0) : 0;
+    if (k && bast) q.insertAdjacentHTML('beforeend', `<span class="bast bricka${bast === fullt(k) ? ' allt' : ''}">${INST.benEfter.map((n) => `<i${bast < n ? ' class="tom"' : ''}>${benBild}</i>`).join('')}${bast}</span>`);
+    q.ariaLabel = `${k ? 'Spela ' : ''}Kapitel ${i + 1}: ${titel}${k ? (bast ? `, rekord ${bast} av ${fullt(k)}` : '') : ', låst'}`;
     if (k) q.onclick = () => ((senast = q), koppla(k));
     else q.role = 'group';
     return q;
