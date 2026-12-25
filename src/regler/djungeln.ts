@@ -16,6 +16,7 @@ import { Rexen, type Rexplan } from './djungel/rexen';
 import { Ritten, type Rittplan } from './djungel/ritten';
 import { Skallran, type Skallerplan } from './djungel/skallran';
 import { Vattenfall, type Fallplan } from './djungel/vattenfall';
+import type { Mal } from './bana';
 import type { Styrning } from './styrning';
 import type { Byggare, Egna, Tillagg } from './tillagg';
 import type { HundLage, Varld } from './varld';
@@ -119,6 +120,16 @@ export class Djungeln implements Tillagg {
   utanfor(i: H, p: { x: number; y: number; z: number }) {
     for (const d of this.delar) { const q = d.utanfor(i, p); if (q) return q; }
     return null;
+  }
+  /** I början går vägen över melonens halvor och uppför rötterna, och sedan springer den lilla på stocken. Den stora får åka på huvudet. */
+  vag(i: H, mal: { x: number; z: number }): Mal | null {
+    const h = this.v.hundar[i], { kran, skallra } = this.plan, x = kran.melon[0], [, , b1] = skallra.platser[0], b0 = kran.halvor.at(-1)![1] - 2, bort = skallra.av[2];
+    if (h.z > b0 && h.y < kran.topp - 0.6 && mal.z < b0 && this.kran.framme) return h.z > kran.halvor[0][1] + 2.4 && Math.abs(h.x - x) > 0.5 ? { x, z: kran.halvor[0][1] + 2.9, nara: 0.3 } : Math.abs(h.x - x) > 0.5 && h.z < b0 + 2.5 ? { x, z: Math.max(h.z, b0 + 1.3), nara: 0.3 } : { x, z: b0 - 1, nara: 0.3 };
+    if (!this.delar[0].ar(i, 'liten') || h.y < skallra.av[1] - 0.6 || h.z > b0 || h.z < bort - 6) return null;
+    const [sx] = skallra.stock, fran = b1 + 1.6, hem = h.z < bort + 1.8, start = h.z > b1 - 0.3;
+    if (start ? mal.z > b1 - 0.3 : hem && mal.z < bort + 1.8) return null;
+    // Först mitt för stocken, och sedan rakt ut på den.
+    return (start || hem) && Math.abs(h.x - sx) > 0.2 ? { x: sx, z: start ? fran : bort, nara: 0.1 } : { x: sx, z: Math.max(bort, Math.min(fran, mal.z)), nara: 0.2 };
   }
   sakFramme() {
     return this.heli.lage === 'framme';

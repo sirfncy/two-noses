@@ -26,6 +26,8 @@ export class Skallran extends Del {
   x: number;
   y: number;
   z: number;
+  /** Höjden huvudet är på väg till. Ett skall lyfter det mjukt, inte i ett ryck. */
+  private dit: number;
   readonly takt = 1.5;
   /** Ringen runt nästa frukt krymper en gång i takten. 0 är precis när den sluter tätt. */
   fas = 0;
@@ -46,6 +48,7 @@ export class Skallran extends Del {
     this.klar = bygg.lost('skallran');
     if (this.klar) this.nr = d.platser.length - 1;
     [this.x, this.y, this.z] = d.platser[this.nr];
+    this.dit = this.y;
     this.skallrade = d.frukter.map(() => 9);
   }
   /** Frukten som ska skallra nu. Den sista går att skälla i flera gånger. */
@@ -91,7 +94,7 @@ export class Skallran extends Del {
     this.bra = ratt ? 1 : 0;
     this.bygg.hand(ratt ? 'dino:skallra' : 'dino:skramlar', x, y, z, i, n);
     if (this.pa === null || this.v.hundar[this.pa].ombord !== 'hals') return;
-    this.y = Math.min(N.hogst + 1.9, this.y + (ratt ? N.lyft : N.lyft * 0.25));
+    this.dit = Math.min(N.hogst + 1.9, this.dit + (ratt ? N.lyft : N.lyft * 0.25));
     this.snett = klam(this.snett + (ratt ? -0.5 : 1), 0, 3);
     if (ratt && ++this.traffar >= (n < 2 ? 1 : 2) && !this.sist) (this.traffar = 0), this.nr++, this.bygg.framsteg();
   }
@@ -103,20 +106,23 @@ export class Skallran extends Del {
     const k = Math.min(1, (DT * 3) / N.dit);
     this.x += (x - this.x) * k;
     this.z += klam((z - this.z) * k, -7 * DT, 7 * DT);
-    if (this.klar) return void (this.y += (y - this.y) * k);
-    if (!ombord) {
-      if (this.pa === null && this.nr) this.nr = 0;
-      this.y += (y - this.y) * Math.min(1, 3 * DT);
+    const { stock: S, platser: P } = this.d, stor = this.v.hundar[this.stor];
+    // Har den stora hamnat på klippan igen, till exempel i en bubbla till vännen, kommer huvudet tillbaka och hämtar henne. Annars vore det ingen väg över.
+    if (this.klar && this.pa === null && stor.paMarken && stor.z > P[0][2] + 0.8 && stor.y > S[1] - 0.5 && stor.z < P[0][2] + 17) (this.klar = false), (this.nr = this.traffar = 0);
+    if (this.klar || !ombord) {
+      if (!this.klar && this.pa === null && this.nr) this.nr = 0;
+      this.dit = this.y += (y - this.y) * (this.klar ? k : Math.min(1, 3 * DT));
       return;
     }
+    this.y += klam(this.dit - this.y, -9 * DT, 9 * DT);
     if (!this.nr) return;
-    this.y -= (N.sjunker[Math.min(this.nr - 1, N.sjunker.length - 1)] * 1.7 * DT) / this.lugnet.tid;
-    if (this.y > N.lagst || this.doppad < 1) return;
+    this.dit -= (N.sjunker[Math.min(this.nr - 1, N.sjunker.length - 1)] * 1.7 * DT) / this.lugnet.tid;
+    if (this.dit > N.lagst || this.doppad < 1) return;
     // Hon doppas. Huvudet far upp igen och backar till frukten innan.
     this.doppad = 0;
     this.lugnet.miss();
     this.bygg.hand('plums', this.x, -0.6, this.z, this.pa!);
-    this.y = N.hogst + 0.6;
+    this.dit = N.hogst + 0.6;
     this.traffar = 0;
     this.nr = Math.max(1, this.nr - 1);
   }
@@ -126,11 +132,18 @@ export class Skallran extends Del {
   override kompis(i: H, s: Styrning, ledare: boolean): Styrning | null {
     const h = this.v.hundar[i], stor = this.v.hundar[this.stor];
     if (this.klar) return null;
-    if (this.ar(i, 'stor')) return h.ombord !== 'hals' || this.pa !== i ? null : { ...s, z: this.sist ? -1 : 0, hopp: +(this.sist && this.y > this.d.nar + 0.1 && Math.abs(this.z - this.d.platser[this.nr][2]) < 0.8) };
+    if (this.ar(i, 'stor') && !h.ombord) {
+      // Har spelaren redan sprungit ut på stocken går den stora upp på huvudet direkt, hur långt bort vännen än är.
+      const [x, y, z] = this.d.platser[0], van = this.v.hundar[i ? 0 : 1];
+      if (ledare || this.nr || h.y < y - 1 || h.z < z || van.z > z || van.y < this.d.av[1] - 0.5) return null;
+      return Math.hypot(h.x - x, h.z - z - 2.2) > 0.5 ? ga(s, h, x, z + 2.2, 0.3) : { ...s, formaga: +(this.v.stegNr % 20 === 0) };
+    }
+    if (this.ar(i, 'stor')) return this.pa !== i ? null : { ...s, z: this.sist ? -1 : 0, hopp: +(this.sist && this.y > this.d.nar + 0.1 && Math.abs(this.z - this.d.platser[this.nr][2]) < 0.8) };
     if (stor.ombord !== 'hals' || this.pa === null) return null;
     const n = this.frukt, [sx, sy] = this.d.stock, z = this.d.frukter[n][2];
     if (h.y < sy - 1.2) return null;
     if (Math.abs(h.x - sx) > 0.25 && h.z > this.d.platser[0][2]) return ga(s, h, sx, this.d.platser[0][2] + 1.8, 0.2);
+    if (Math.abs(h.x - sx) > 0.25 && h.z < this.d.av[2] + 1.8) return ga(s, h, sx, this.d.av[2], 0.2);
     if (Math.hypot(h.x - sx, h.z - z) > 0.5) return ga(s, h, sx, z, 0.3);
     // Precis när ringen sluter tätt. Datorn som medspelare är lite tidig, precis som en vän.
     return { ...s, formaga: +(this.ifran < (ledare ? 0.05 : 0.12) && (!this.nr || this.y < N.hogst + 1.2) && this.skallrade[n] > 0.7) };

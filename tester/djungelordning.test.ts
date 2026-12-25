@@ -83,3 +83,92 @@ test('lianerna: svingar sig spelaren i väg kommer datorns hund efter', async ()
     expect([jag, L.l[2].pa.length]).toEqual([jag, 2]);
   }
 }, 60000);
+
+/** Så långt en hund rycker till mellan två steg: hur mycket farten ändras på en sextiondel, i meter. */
+const ryck = (v: Varld, i: 0 | 1) => {
+  const p: number[][] = [];
+  let mest = 0;
+  return () => {
+    const h = v.hundar[i];
+    p.push([h.x, h.y, h.z]);
+    if (p.length > 3) p.shift();
+    if (p.length === 3) mest = Math.max(mest, Math.hypot(...[0, 1, 2].map((k) => p[2][k] - 2 * p[1][k] + p[0][k])));
+    return mest;
+  };
+};
+
+test('klätterväggen: båda kommer upp från hela bladet, och ingen vänder sig tvärt', async () => {
+  const v = await vid('melonvagen', 0), K = iDjungeln(v).klatter;
+  for (const i of [0, 1] as const) for (const dx of [-1.1, -0.6, 0, 0.6, 1.1]) for (const vinkel of [0, Math.PI]) {
+    stall(v, i ? 0 : 1, 9, -13);
+    stall(v, i, -5 + dx, -22 - Math.sqrt(1.5 ** 2 - dx ** 2) + 0.45, 0.32);
+    v.hundar[i].vinkel = vinkel;
+    let fore = vinkel, mest = 0;
+    kor(v, 4, () => {
+      const nu = v.hundar[i].vinkel;
+      if (K.pa[i]) mest = Math.max(mest, Math.abs(Math.atan2(Math.sin(nu - fore), Math.cos(nu - fore))));
+      fore = nu;
+      const s = { ...STILLA, z: -1 };
+      return i ? [STILLA, s] : [s, STILLA];
+    }, () => v.hundar[i].y > 4.2);
+    expect([i, dx, v.hundar[i].y > 4.2, mest < 0.8]).toEqual([i, dx, true, true]);
+    kor(v, 1, () => [STILLA, STILLA]);
+  }
+}, 60000);
+
+test('skallerfrukterna: har den stora hamnat på klippan igen hämtar huvudet henne en gång till', async () => {
+  const v = await vid('gungan', 0), S = iDjungeln(v).skallra;
+  stall(v, 0, -4, -61.3, 3);
+  stall(v, 1, 3.8, -38.7, 4.4);
+  kor(v, 2, () => [STILLA, STILLA]);
+  expect([S.klar, v.moment()?.id]).toEqual([false, 'skallran']);
+  expect(tva(v, 90, 'skallran')).toBeLessThan(80);
+}, 60000);
+
+test('skallerfrukterna: ett skall lyfter huvudet mjukt', async () => {
+  const v = await vid('skallran', 0), S = iDjungeln(v).skallra;
+  stall(v, 0, -5, -44, 3.9);
+  stall(v, 1, 4, -39, 4.4);
+  kor(v, 3, () => [STILLA, { ...STILLA, formaga: +(v.stegNr % 30 === 0) }], () => S.pa !== null && v.hundar[1].ombord === 'hals');
+  expect(v.hundar[1].ombord).toBe('hals');
+  const mat = ryck(v, 1);
+  kor(v, 12, () => (mat(), [{ ...STILLA, formaga: +(v.stegNr % 40 === 0) }, STILLA]));
+  expect(mat()).toBeLessThan(0.2);
+}, 60000);
+
+test('gungan: den som har blivit kvar kommer över, i en bubbla eller med huvudet', async () => {
+  // Den stora blev kvar när den lilla flög över.
+  const v = await vid('ritten', 0), G = iDjungeln(v).gunga;
+  stall(v, 0, -1.7, -84);
+  stall(v, 1, 1.1, -64.9, 3);
+  kor(v, 12, () => [STILLA, STILLA], () => v.hundar[1].z < -83 && v.hundar[1].paMarken);
+  expect(v.hundar[1].z).toBeLessThan(-83);
+  // Båda är tillbaka på klippan.
+  stall(v, 0, -1.1, -64.9, 3);
+  stall(v, 1, 1.1, -64.9, 3);
+  kor(v, 0.5, () => [STILLA, STILLA]);
+  expect([G.lage, v.moment()?.id]).toEqual(['vilar', 'gungan']);
+  expect(tva(v, 60, 'gungan')).toBeLessThan(50);
+}, 60000);
+
+test('gungan: datorns hund kommer upp var den än stannar', async () => {
+  for (const jag of [0, 1] as const) for (const [x, z] of [[1.07, -64.8], [1.5, -64.3], [0.4, -65.4]]) {
+    const v = await vid('gungan', 0), G = iDjungeln(v).gunga, ai = new Kompis();
+    v.ensam = jag;
+    stall(v, jag, jag ? 0.9 : -0.9, -65.4, 3);
+    stall(v, jag ? 0 : 1, jag ? -x : x, z, 3);
+    kor(v, 14, () => { const p = { ...STILLA, formaga: +(!v.hundar[jag].ombord && v.stegNr % 30 === 0) }, a = ai.las(v, jag ? 0 : 1); return jag ? [a, p] : [p, a]; }, () => G.lage !== 'vilar');
+    expect([jag, x, z, G.lage]).toEqual([jag, x, z, 'lyfter']);
+  }
+}, 60000);
+
+test('ritten: galoppen börjar utan ryck', async () => {
+  const v = await vid('ritten', 0), R = iDjungeln(v).ritt, k = [new Kompis(true), new Kompis(true)];
+  kor(v, 90, () => [k[0].las(v, 0), k[1].las(v, 1)], () => R.nu < 0 && R.lage === 'gar');
+  R.djur[0].z = R.d.galopp.fran;
+  R.djur[1].z = R.d.galopp.fran + 0.39;
+  kor(v, 0.05, () => [STILLA, STILLA], () => R.lage === 'galopp');
+  const mat = [ryck(v, 0), ryck(v, 1)];
+  kor(v, 3, () => (mat.forEach((m) => m()), [k[0].las(v, 0), k[1].las(v, 1)]));
+  expect(Math.max(...mat.map((m) => m()))).toBeLessThan(0.1);
+}, 60000);
