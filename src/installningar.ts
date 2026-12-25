@@ -491,13 +491,23 @@ export const INST = {
     drake: {
       fart: 6, ut: 2.6, bredd: 1.9, stopp: 1.1, // strömmen: hur fort den bär, hur mycket den trycker tillbaka mot hundarna, halva bredden, och så långt in kommer man
       sten: 0.46, nara: 2.4, // ankarstenens radie, och så nära den når svansen
-      kort: 2.9, langt: 5.3, loper: 3.2, hem: 3.4, hojd: 1.2, // slangen när den är hållen och när den har löpt ut, och hur fort det går
+      kort: 2.9, langt: 5.3, nar: 0.5, loper: 3.2, hem: 3.4, hojd: 1.2, // slangen när den är hållen och när den har löpt ut, hur mycket längre bort den lilla ändå fångas upp, och hur fort det går
       styr: 1.5, mitten: 0.4, kast: 0.3, vidd: 0.78, vajTakt: 1.5, // draken: hur fort den svänger, hur mycket den dras mot mitten och kastas, och hur långt ut den kommer
       oppnasMer: 4, oppnasMest: 2, // i den sista strömmen orkar luckorna hålla emot så mycket längre för varje gång de har tryckts upp, och efter så många gånger ligger de kvar
       lange: 4, langeMer: 0.04, // och efter så här många sekunder i slangen räcker det att ligga lite sämre för varje sekund
       sikt: 0.2, siktMer: 0.07, fonster: [0.9, 0.7, 0.55], fonsterMer: 0.3, fonsterMest: 3, // så rätt ska den ligga och så tätt ihop ska skallet och släppet komma, i varje ström, och hur mycket lättare det blir för varje miss
       fram: 0.3, ryck: 0.5, biter: 0.95, lucka: 0.35, lugnar: 1.1, // vägen till ruskan, rycket i den, luckan som faller och strömmen som stannar
       missTid: 0.5, vantar: 1.6, svar: 0.12, // hur länge den är ute efter en miss, hur länge den hänger kvar innan den stora tar tag igen, och hur snabbt datorn svarar
+    },
+    /** Jättekrabban i öppningen till strömmen. Meter, sekunder och radianer. */
+    krabba: {
+      vaknar: 7.4, reser: 0.9, kropp: 1.6, nar: [3.7, 5.2, 3.2], // hur nära de är när den vaknar, hur länge den reser sig första gången, kroppens radie, och hur nära, långt fram och långt ut åt sidan klon når
+      sikt: [1.25, 1.1, 0.95], las: 0.5, dubbel: 0.6, slag: 0.2, traff: 0.95, // hur länge den siktar i varje rond, hur länge klon inte längre följer efter, det snabba andra slaget, och slagets tid och radie
+      fast: [2.6, 2.3, 2], halls: [7, 6, 5.2], slapper: 0.3, anda: 4, // hur länge klon sitter i sanden, hur länge den stora orkar hålla den, hur länge greppet får glappa, och efter så många missar fastnar klon även när den träffar
+      svep: 3, takt: [2.1, 2.5, 2.9], mitt: -0.4, vid: 0.85, klo: 0.8, in: 0.6, // vakten: hur långt från kroppen, hur fort, mitten och bredden på svepet, klons radie, och vinkeln där den lilla smiter in
+      mage: 0.85, ryck: 1.4, hem: 0.7, sugs: 1.7, // hur nära magen man når, hur länge den hoppar till, drar hem klon och sugs i väg
+      knuff: 9, knuffTid: 0.45, vila: 0.8, suger: 2.4, // hur hårt man knuffas undan och hur länge, hur snart man kan bli knuffad igen, och hur strömmen suger när den är borta
+      mer: { sikt: 0.14, las: 0.12, fast: 0.6, halls: 1.5, takt: 0.22, mitt: 0.08, vid: 0.12, mage: 0.12, klo: 0.1 }, // så mycket lättare för varje miss
     },
     /** Strömmen. fart är den vanliga, och varje ring ger en puff. sida är hur fort de far åt sidan ihop och ensam den som är själv om det. isar är halva avståndet mellan hundarna, och halv hur långt ut mitten kommer. */
     fors: {
@@ -517,6 +527,7 @@ export const INST = {
       fint: { forst: 1.2, sedan: 0.7 }, // vid den första dungen luktar den, låtsas ge sig, vänder och luktar en gång till
       nosar: 6.5, vridfart: 2.6, lockfart: 10.5, lockad: 1.9, lur: 1.5, // hur länge den luktar vid dungen, hur fort den vänder och far till luren, och hur länge den har nosen i tratten
       vanare: { tang: 1.4, inne: 1.8, lur: 1, blind: 1.2 }, // den som har blivit sedd många gånger: så mycket längre står tången tät, så mycket längre ut är man gömd, så mycket längre från munstycket hörs skallet, och så mycket sämre ser hajen
+      fnyser: { fran: 2.6, kraft: 7, mest: 9 }, // vattnet ur springan när den sitter fast: så långt ifrån det börjar trycka, och hur hårt
       misstro: 0.85, // vid den sista luren tror den inte på tutan den första gången: så länge tittar den på tratten innan den vänder
       hugg: { sats: 0.35, svep: 0.85, landar: 1.5, slut: 2 },
       /** Jakten: hur långt efter den börjar och hur länge den tar sats. Den håller farten när den är lage meter efter. Närmare än så blir den lite långsammare för varje meter, och längre bort mycket fortare (ikapp). Under tar har den tagit någon, och lugnare är hur mycket den saktar ner för varje gång efter den första, aldrig till mindre än lugnast. */

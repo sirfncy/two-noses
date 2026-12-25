@@ -86,7 +86,7 @@ export class Varldsvy {
   readonly gard = new THREE.Group();
   /** Rita inget bortom dimman, även när kapitlets egen kamera står längre bak än den vanliga. */
   tillDimman = false;
-  readonly bitar: { g: THREE.Object3D; z: number; d?: number; klipp?: Klipp }[] = [];
+  readonly bitar: { g: THREE.Object3D; z: number; d?: number; klipp?: Klipp; ring?: THREE.Object3D }[] = [];
   readonly uppdatera: ((t: number, dt: number) => void)[] = [];
   /** Hur långt bilden har kommit mellan två steg i reglerna, 0–1. */
   andel = 1;
@@ -170,6 +170,8 @@ export class Varldsvy {
     const q = new Ring(r, vem, hur, delar), g = new THREE.Group();
     g.add(q.g);
     this.lagg(g, x, y, z);
+    // En ring som flyttas medan man spelar syns där den är, inte där den byggdes.
+    this.bitar.at(-1)!.ring = q.g;
     return q;
   }
 
@@ -830,7 +832,8 @@ gl_FragColor=vec4(f,a);
     this.fjarran.position.set(kx * 0.8, 0, kz);
     const slut = this.tillDimman ? Math.max(kz - sikt, kam - dimma.langt.value) : kz - sikt;
     for (const b of this.bitar) {
-      b.g.visible = b.z - (b.d ?? 0) / 2 < bak && b.z + (b.d ?? 0) / 2 > slut;
+      const z = b.ring ? b.g.position.z + b.ring.position.z : b.z;
+      b.g.visible = z - (b.d ?? 0) / 2 < bak && z + (b.d ?? 0) / 2 > slut;
       // Det som ligger nedanför bilden kastar ändå skugga några meter in i den.
       if (b.g.visible) b.klipp?.(bak - 5, slut - 4, kam - dimma.langt.value + 6, kz - 27, Math.min(bak - 5, nederkant));
     }

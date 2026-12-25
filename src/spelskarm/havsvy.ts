@@ -14,6 +14,7 @@ import { BRYGGA } from './gryning';
 import { fiskstim, ljusivattnet, skalbubblor, type Stim } from './havsliv';
 import { glaslyft, Havsbrus, havsljud } from './havsljud';
 import { hyssen } from './hyssvy';
+import { krabban } from './krabbvy';
 import { korken, spona } from './korken';
 import { maneterna } from './maneter';
 import { Sandmoln } from './sandmoln';
@@ -101,6 +102,7 @@ export const havsvy: Kapitelvy = {
     const jatte = jattemusslan(vy, hav, bubblor, moln);
     maneterna(vy, hav, bubblor, DRIVER);
     const rund = uppblast(vy, hav, bubblor), strom = strommen(vy, hav, bubblor);
+    krabban(vy, hav, bubblor, moln);
     rockan(vy, hav, bubblor, moln);
     hyssen(vy, hav, bubblor, moln, () => alla.get(vy)?.slang ?? null);
     // Hajen, ravinen där den bor och bubblorna som täcker bilden när den rapar.
@@ -142,6 +144,9 @@ export const havsvy: Kapitelvy = {
     // Vid strömmarna syns både luckan till vänster och ruskan till höger.
     const drake = hav?.revet.draken?.nu;
     if (drake) { const p = drake.p, f = mjuk((p.sten.z + 6.8 - z) / 5); if (f > 0) { const x = (a.x + b.x) / 2; return { x: x + (-2.6 - x) * f, y: -0.9 * (1 - f) + 0.6 * f, z: z + (p.sten.z + 0.6 - z) * f * 0.7, titt: 1.1, bort: 2.6 * f }; } }
+    // Hos jättekrabban syns hela den, klorna och båda hundarna.
+    const krabba = hav?.revet.krabban;
+    if (krabba && krabba.fas !== 'borta') { const p = krabba.p, f = mjuk((p.z + 12.5 - z) / 5); if (f > 0) { const x = (a.x + b.x) / 2; return { x: x + (p.x + x * 0.25 - x) * f, y: Math.min(botten(a.x, a.z), botten(b.x, b.z)) * (1 - f * 0.6) - 0.6 + 0.9 * f, z: z + (p.z + 4 - z) * f * 0.75, titt: 1.1 + 0.2 * f, hojd: 0.68 + 0.24 * f, bort: -1.6 * f }; } }
     // Flyger den lilla som en ballong syns hela vägen från svampen till flötet.
     const blas = hav?.revet.blas;
     if (blas && (blas.lyfter || (blas.fas === 'klar' && blas.tid < 1))) { const h = v.hundar[v.med('skall')], k = v.hundar[v.med('klibb')]; return { x: h.x * 0.6 + k.x * 0.1, y: 0.6 + Math.max(0, h.y - 3) * 0.55, z: h.z + 1, titt: 1.3, bort: 0 }; }

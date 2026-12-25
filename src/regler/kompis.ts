@@ -1,6 +1,8 @@
 import { INST } from '../installningar';
-import { BO, bon, drickplats, iBoet, SKAL, skalX, type Mal, type Moment } from './bana';
+import { BO, bon, drickplats, iBoet, SKAL, skalX, type Block, type Mal, type Moment } from './bana';
+import { langsStranden } from './kusten';
 import type { MaskinLage } from './maskiner';
+import { inne } from './strand';
 import type { Styrning } from './styrning';
 import type { TungLage, Varld } from './varld';
 
@@ -104,7 +106,7 @@ export class Kompis {
   private druckit = -1;
   /** Till vattenskålen på samma ö, när spelaren just har druckit ur den eller har varit nära den en stund. */
   private torstig(v: Varld, i: 0 | 1): Mal | null {
-    const jag = v.hundar[i], van = v.hundar[i ? 0 : 1], pa = (b: { x: number; z: number; b: number; d: number }, q: { x: number; z: number }) => Math.abs(q.x - b.x) < b.b / 2 && Math.abs(q.z - b.z) < b.d / 2;
+    const jag = v.hundar[i], van = v.hundar[i ? 0 : 1], pa = (b: Block, q: { x: number; z: number }) => inne(b, q.x, q.z) > 0;
     if (jag.dricker) this.druckit = jag.skal;
     this.torst = jag.dricker || van.skal === this.druckit ? 0 : van.dricker && jag.skal !== van.skal ? steg(K.torstig) : this.torst - 1;
     // Den som redan har kommit långt förbi en skål vänder inte tillbaka, för då kan det ha hunnit bli en häck emellan.
@@ -182,8 +184,10 @@ export class Kompis {
   private vag: { mal: { x: number; z: number }; punkter: [number, number][]; om: number } | null = null;
   /** Runt maskiner, silon, träd och annat runt som står mellan hunden och dit den ska. */
   private forbi<T extends { x: number; z: number }>(v: Varld, i: 0 | 1, mal: T): T | { x: number; z: number; nara: number } {
+    const jag = v.hundar[i], inat = langsStranden(v.bana, jag, mal);
+    if (inat) return inat;
     // På marken är morötterna i vägen. Uppe på dem är de en trappa.
-    const jag = v.hundar[i], hoga: [number, number, number][] = jag.y < 0.4 ? v.morotter.filter((q) => q.vuxen > 0 || q.m.hur === 'grav').map((q) => [q.m.x, q.m.z, q.m.r]) : [];
+    const hoga: [number, number, number][] = jag.y < 0.4 ? v.morotter.filter((q) => q.vuxen > 0 || q.m.hur === 'grav').map((q) => [q.m.x, q.m.z, q.m.r]) : [];
     const runda = bon(v.bana).filter((b) => !iBoet(jag, b) && !iBoet(mal, b)).map((b): [number, number, number] => [b.x, b.z - BO.r, BO.r + BO.tjock / 2]);
     const hinder = [...v.runt(), ...hoga, ...runda].flatMap(([x, z, r]): [number, number, number][] => {
       const R = r + v.typer[i].kropp.radie + 0.2;
