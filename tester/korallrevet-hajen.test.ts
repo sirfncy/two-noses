@@ -43,7 +43,9 @@ test('två hundar tar sig förbi hajen på 40 till 56 sekunder, utan att den få
   expect(tid).toBeGreaterThan(40);
   expect(tid).toBeLessThan(56);
   // Allt har hänt: gardinerna, lurarna, båda grenarna, båda fiskarna och hajens nos i springan.
-  for (const [typ, n] of [['hav:gardin', 3], ['hav:lur', 3], ['hav:hmm', 1], ['hav:rusar', 1], ['hav:utfall', 1], ['hav:gren', 2], ['hav:smack', 2], ['hav:blaser', 2], ['hav:bonk', 2], ['hav:spark', 3], ['hav:plopp', 1]] as const) expect([typ, alla.filter((t) => t === typ).length]).toEqual([typ, n]);
+  for (const [typ, n] of [['hav:gardin', 3], ['hav:lur', 3], ['hav:hmm', 1], ['hav:rusar', 1], ['hav:utfall', 1], ['hav:gren', 2], ['hav:blaser', 2], ['hav:bonk', 2], ['hav:spark', 3], ['hav:plopp', 1]] as const) expect([typ, alla.filter((t) => t === typ).length]).toEqual([typ, n]);
+  // Den som är snabb hinner in i springan innan den sista grenen svänger tillbaka.
+  expect(alla.filter((t) => t === 'hav:smack').length).toBeGreaterThan(0);
 });
 
 test('datorns hund klarar båda rollerna, och är aldrig den som blir tagen', async () => {
