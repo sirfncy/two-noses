@@ -44,6 +44,7 @@ export class Soluren {
   redo = 0;
   private slappt = 9;
   private iMal = 0;
+  private utan = 0;
 
   constructor(private v: Varld, private bygg: Byggare, readonly d: Solurplan, private sol: Solen) {
     this.vinkel = d.visare.fran;
@@ -158,8 +159,10 @@ export class Soluren {
     if (!this.haller || this.v.typer[i].formaga !== 'klibb') return null;
     const van = this.v.hundar[i ? 0 : 1], med = this.sol.svalt(van.x, van.z), over = this.pa(van);
     this.iMal = over ? this.iMal + DT : 0;
+    // Blev den lilla kvar går den tillbaka med visaren och hämtar henne.
+    this.utan = med === 'obelisk' || over ? 0 : this.utan + DT;
     if (this.iMal > 0.4 || van.z < this.d.bortom) return s;
-    const [x, z] = this.framat, kor = this.vinkel > this.d.visare.till && (med === 'obelisk' || over) ? 1 : 0;
+    const [x, z] = this.framat, kor = this.vinkel > this.d.visare.till && (med === 'obelisk' || over) ? 1 : this.utan > 1.6 && this.vinkel < this.d.visare.fran ? -1 : 0;
     return { ...s, x: x * kor, z: z * kor, hallerFormaga: true };
   }
 }

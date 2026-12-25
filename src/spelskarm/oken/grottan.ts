@@ -212,7 +212,7 @@ vec3 fv=normalize(normalize(cameraPosition-vQ)+normalize(fackla.xyz-vQ));bv+=vec
       berg.dar.value = har_ < 0 ? (bak < Z1 ? Z1 - 9 : 1e5) : rum[har_][0];
       berg.hal.value.set(dorr.x, 2, bak, har_ < 0 ? 40 : 26 * mjuk(berg.dar.value - bak, 0.2, 2.6));
       const igenom = (z: number) => mjuk(z - bak, 0.2, 2.6);
-      portar.forEach((p, i) => { if (Math.abs(p.z - mz) < 40) oppna(vaggar[i], igenom(p.z - (i ? 0 : 0.6)), p.x, 2, bak, i ? 17 : 26); });
+      portar.forEach((p, i) => { if (Math.abs(p.z - mz) < 90) oppna(vaggar[i], igenom(p.z - (i ? 0 : 0.6)), p.x, 2, bak, i ? 17 : 26); });
       // Gallret är borta från kameran och fram till hundarna, så att bjälken aldrig skymmer dem.
       oppna(gallret, 1, GA.x, 3, bak + 16.4, 14);
       if (mz > Z0 + 70 || mz < Z1 - 26) {

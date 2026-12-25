@@ -111,15 +111,15 @@ export class Oknen implements Tillagg {
     return this.sol.vilar(i) ? { ...s, x: 0, z: 0, hopp: 0 } : this.grotta.spaken(h, i, s) ?? this.ritt.spaken(h, i, s);
   }
 
-  /** Saften gör en hund snabb. */
+  /** Saften gör en hund snabb, och skarabén gör den lilla stark. */
   kraft(i: 0 | 1) {
-    return this.saft.kraft(i);
+    return this.saft.kraft(i) ?? this.boll.kraft(i);
   }
 
   // ---------- Knappen ----------
   formaga(h: HundLage, i: 0 | 1, vad: 'skall' | 'klibb') {
     if (this.glas.vidHandtag(h, i)) return this.glas.dra(h, i);
-    if (vad === 'skall') this.solur.skall(h, i), this.saft.skall(h, i), this.grotta.skall(h), this.vilar.skall(h, i), this.orm.skall(i), this.glas.skall(i), this.matta.skall();
+    if (vad === 'skall') this.solur.skall(h, i), this.saft.skall(h, i), this.boll.skall(h, i), this.grotta.skall(h), this.vilar.skall(h, i), this.orm.skall(i), this.glas.skall(i), this.matta.skall();
     else this.matta.hugg();
     this.port.formaga(h, i, vad);
     this.ping.formaga(i, vad);
@@ -195,7 +195,6 @@ export class Oknen implements Tillagg {
     if (vad === 'ben') return nr === 0 ? this.dyn.klar > INST.handling.fyndTid : nr === 1 || this.mumie.oppen;
     // Där hägringen till sist löser upp sig ligger det ett ben på riktigt.
     const g = this.v.bana.godis[nr], [x, z] = this.plan.oas.hagring.at(-1)!;
-    if (this.plan.boll.ben.some((q) => q[0] === g.x && q[2] === g.z)) return this.boll.lage === 'framme';
     return g.x !== x || g.z !== z || this.oas.funnen;
   }
   /** Glasögonen sitter på statyn uppe på taket. Mattan flyger förbi rakt under dem först. */

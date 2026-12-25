@@ -91,7 +91,11 @@ glo*=1.+.09*sk-.05*st;
 outgoingLight=mix(outgoingLight,glo*1.04,het*solig*.9);
 // I skuggan är den sval: blå, med samma vågor.
 outgoingLight=mix(outgoingLight,mix(${glsl('#566fca')},${glsl('#8a9fe6')},smoothstep(.1,.9,kam*.6+vd*.4)),het*(1.-solig)*.66);
-}`, true);
+}
+// Bakom solporten är sanden lika het när solen är borta. Då glöder den.
+float gld=smoothstep(.34,.6,vS.x+(kn*.8+(fi-.5)*.3)*step(.01,vS.x)*step(vS.x,.99))*eld*mork*step(vQ.z,-55.);
+if(gld>.001){float va=n3(vec3(vQ.x*.34,4.,vQ.z*.3)),kam=smoothstep(-.6,.95,sin((vQ.z*2.3+vQ.x*.42+va*4.6)*3.1416)),sk=.5+.5*sin(vQ.z*.75+vQ.x*.3+va*5.-tid*1.5);
+outgoingLight=mix(outgoingLight,mix(vec3(.4,.06,.09),vec3(1.2,.27,.07),kam*(.35+.5*sk)),gld*.9);}`, true);
 
 /** Sten som alltid är sval: blågrå, med ljusa drag. */
 export const svalfarg = varmt('okensval', `

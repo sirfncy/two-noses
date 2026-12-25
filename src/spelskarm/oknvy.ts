@@ -8,6 +8,7 @@ import type { Del, Fast, Scen } from './oken/del';
 import { guldfarg, svalfarg } from './oken/farg';
 import { grottan } from './oken/grottan';
 import { hettan } from './oken/hetta';
+import { kaktussaft } from './oken/kaktussaft';
 import { kamelloppet } from './oken/kameler';
 import { karavanen } from './oken/karavan';
 import { lossand } from './oken/lossand';
@@ -37,7 +38,7 @@ export const oknvy: Kapitelvy = {
     const s: Scen = { vy, pensel, o: iOknen(vy.v), liten: vy.v.med('skall') as 0 | 1, stor: vy.v.med('klibb') as 0 | 1, fast };
     himlen(vy);
     marken(vy);
-    delar = [hettan(s), soluret(s), solporten(s), grottan(s), kamelloppet(s), oasen(s), vilkamelerna(s), karavanen(s), bollen(s), lossand(s), ormen(s), pyramiden(s), solsalen(s), mumien(s), timglaset(s), mattan(s), toppen(s)];
+    delar = [hettan(s), soluret(s), solporten(s), kaktussaft(s), grottan(s), kamelloppet(s), oasen(s), vilkamelerna(s), karavanen(s), bollen(s), lossand(s), ormen(s), pyramiden(s), solsalen(s), mumien(s), timglaset(s), mattan(s), toppen(s)];
     Object.values(fast).forEach((q) => q.bygg(vy));
   },
   // Allt ritas av kapitlets egna filer. Blocken är bara kroppar.

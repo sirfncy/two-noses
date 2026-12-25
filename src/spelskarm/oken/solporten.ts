@@ -4,10 +4,9 @@ import { boll, brada, BRUS, cyl, farga, ihop, kantad, pa, ring, ror, slump, svar
 import { Samling } from '../kontor/samling';
 import { snitt } from '../kontor/snitt';
 import { Stel } from '../kontor/stel';
-import { Ring } from '../ringar';
 import { darr, klam, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { F, STEN } from './farg';
-import { P, platt, smalna, sten, stenar, tecken, tona, type G, type V3 } from './form';
+import { P, platt, smalna, sten, tecken, tona, type G, type V3 } from './form';
 import { flytta, skarm } from './stilla';
 
 /**
@@ -97,7 +96,7 @@ export function solporten({ vy, o, liten, stor, fast }: Scen): Del {
   fast.sten.lagg(svarv([[0.01, 0], [0.62, 0], [0.58, 0.16], [0.36, 0.3], [0.28, 0.62], [0.4, 0.74], [0.01, 0.74]], tona('#e6b27c', STEN.ljus, 0, 0.7), 20), NX - 0.35, 0, NZ - 1.75);
   const LJUS: V3[] = [0, 1, 2, 3].map((i) => [-TORN.x + 0.2, 3.1 + i * 1.75, MUR - 0.25 + (TORN.d / 2) * (1 - 0.017 * (3.1 + i * 1.75)) + 0.1]);
   fast.sten.lagg(ihop([kantad(ror([[NX - 0.35, 0.95, NZ - 2.1], [NX - 0.3, 0.9, NZ - 2.8], [-TORN.x + 0.2, 1.1, MUR + 1.05], [-TORN.x + 0.2, 2.2, MUR + 0.98], [-TORN.x + 0.2, 5.5, MUR + 0.82], [-TORN.x + 0.2, 8.6, MUR + 0.72]], 0.09, '#4f9cf2', 40, 8)), ...LJUS.map(([x, y, z]) => kantad(pa(cyl(0.44, 0.48, 0.16, '#2b5aa8', 20), x, y, z, [P / 2, 0, 0])))]), 0, 0, 0);
-  const lampor = new Stel(vy, LJUS.map(() => kantad(farga(new THREE.SphereGeometry(0.32, 16, 10).scale(1, 1, 0.5), '#8cc6ff'))), MUR, 6);
+  const lampor = new Stel(vy, LJUS.map(() => kantad(farga(new THREE.SphereGeometry(0.32, 16, 10).scale(1, 1, 0.5), '#8cc6ff'))), MUR, 6, 0.05, PORT);
   // Repet: från ett handtag nere vid platsen, över en trissa och in till halvan av guld.
   const TX = TORN.x - 0.2, TZ = MUR + 1.15, trissa = rorligt.lagg(vy, [kantad(ring(0.42, 0.1, F.guld, P * 2, [8, 24])), kantad(pa(cyl(0.12, 0.12, 0.3, F.guldmork, 12), 0, 0, 0, [P / 2, 0, 0])), ...[0, 1, 2].map((i) => kantad(pa(brada(0.09, 0.78, 0.08, F.guldmork), 0, 0, 0, [0, 0, (i / 3) * P]), 0.6))], TX, SY + 0.3, TZ);
   const handtag = rorligt.lagg(vy, [kantad(pa(ring(0.27, 0.075, F.vit, P * 2, [8, 22]), 0, 0, 0)), ...[0, 1, 2].map((i) => kantad(pa(cyl(0.075, 0.09, 0.1, i % 2 ? F.vit : F.guld, 10), 0, -0.34 - i * 0.09, 0))), kantad(pa(cyl(0.06, 0.15, 0.3, F.guld, 10), 0, -0.72, 0))], RX, 1.4, RZ - 1.3);
@@ -112,11 +111,8 @@ export function solporten({ vy, o, liten, stor, fast }: Scen): Del {
   const blaring = new Tassplats(vy, 'skall', NX + 0.1, 0.03, NZ, 'flera', 1.05, 1.3, 4), gulring = new Tassplats(vy, 'klibb', RX - 0.1, 0.03, RZ, 'hall', 1.05);
 
   // ---------- Natten ----------
-  // Stenarna där man väntar, med en ring för båda när solen har kommit tillbaka: ropa tillbaka mörkret ihop.
-  const vila = OKEN.hetta.stenar.slice(1), ringar = vila.map(([x, z, r]) => { const g = new THREE.Group(), i = new Ring(r + 0.35, 'alla', 'klick'); g.add(i.g); vy.lagg(g, x, 0.07, z); return i; });
-  vila.forEach(([x, z, r], i) => { fast.sval.lagg(svarv([[0.01, -0.3], [r * 0.98, -0.3], [r, -0.05], [r * 0.93, 0.03], [r * 0.8, 0.055], [0.01, 0.06]], tona('#7f90c4', '#ccd6ec', -0.2, 0.05), 30), x, 0, z).lagg(stenar(2, 0.42, i), x + (x > 0 ? r + 0.35 : -r - 0.35), 0, z - 0.4); });
   // Blommor som bara slår ut när det är mörkt.
-  const blomplats = Array.from({ length: 26 }, (_, i): [number, number, number] => { const s = i % 2 ? 1 : -1, z = -55 - (i / 26) * 28 - slump(i, 2); return i < 18 ? [s * (10.2 + slump(i) * 3), z, 0.8 + slump(i, 5) * 0.5] : [vila[i % 4][0] + s * (1.9 + slump(i) * 0.3), vila[i % 4][1] + (slump(i, 7) - 0.5) * 2, 0.7]; });
+  const blomplats = Array.from({ length: 26 }, (_, i): [number, number, number] => { const s = i % 2 ? 1 : -1, z = -53 - (i / 26) * 31 - slump(i, 2); return [s * (10 + slump(i) * 3.4), z, 0.75 + slump(i, 5) * 0.55]; });
   const blommor = new Stel(vy, blomplats.map((_p, i) => ihop([
     kantad(ror([[0, 0, 0], [0.04, 0.22, 0], [0, 0.46, 0.02]], 0.028, '#4f9a5c', 6, 5), 0.5), ...[0, 1, 2, 3, 4].map((k) => kantad(pa(farga(new THREE.SphereGeometry(0.17, 8, 6), (_x, y) => (y > 0.06 ? ['#fff', '#ffe3f2', '#dfe6ff'][i % 3] : ['#ffb7de', '#c7a6ff', '#8fc3ff'][i % 3])), sin((k / 5) * P * 2) * 0.17, 0.52, cos((k / 5) * P * 2) * 0.17, [cos((k / 5) * P * 2) * 0.9, 0, -sin((k / 5) * P * 2) * 0.9], [0.62, 1.25, 0.4]), 0.45)), kantad(pa(boll(0.075, '#ffe58a', 8), 0, 0.55, 0), 0.5),
   ])), -70, 32), q3 = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), upp = new THREE.Vector3(0, 1, 0);
@@ -159,12 +155,10 @@ export function solporten({ vy, o, liten, stor, fast }: Scen): Del {
       skiva.visible = mz > MUR - 3.5;
       skenu.tackt.value = Math.min(q.bla / 4, q.gul);
       skenu.mork.value = o.sol.mork;
-      // Bakom porten: blommorna slår ut i mörkret, och stenarna visar att båda behövs om solen är tillbaka.
+      // Bakom porten: blommorna slår ut i mörkret.
       const M = o.sol.mork;
       blomplats.forEach(([x, z, k], i) => { const f = klam(M * 1.6 - slump(i, 4) * 0.6); blommor.stall(i, [x, -0.12, z], [sin(t * 1.3 + i) * 0.05, i, sin(t + i * 2) * 0.05], [k * (0.42 + 0.7 * f), k * (0.55 + 0.55 * f), k * (0.42 + 0.7 * f)]); });
       blommor.klart();
-      const igen = !!q.oppen && !q.kvar && M < 0.3 && !q.over && H.every((h) => h.z < MUR - 1);
-      vila.forEach(([x, z, r], i) => { const har = H.some((h) => Math.hypot(h.x - x, h.z - z) < r); ringar[i].rita(t, dt, { visa: igen && har, nara: true }); });
     },
     handelse(_v, h) {
       if (h.typ === 'oken:hack') (slog = 0), vy.puff(...LJUS[klam((h.nr ?? 1) - 1, 0, 3)], '#bfe0ff', 7, 2.6);

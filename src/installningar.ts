@@ -551,8 +551,11 @@ export const INST = {
      * Hur nära mitten av vännens huvud man står på det, sekunder mellan bubblorna (snabbare för varje hopp ihop), hur stor bubblan måste vara, hur länge den stora drar, hur länge sanden väntar innan den rapar upp den som sitter fast (och om båda gör det), och hur långt de hoppar ihop.
      */
     los: { fart: 5.5, trog: 0.78, liten: { tid: 1.6, djup: 0.5, plums: 0.3, racker: 5.9 }, stor: { tid: 0.8, djup: 0.86, plums: 0.7, racker: 0 }, virvel: 0.65, huvud: 0.62, bubbla: [1.25, 1.1, 0.95], uppe: 0.55, drar: 0.9, rapar: 5.5, bada: 2.2, hopp: 3 },
-    /** Skalbaggens boll: farten när båda rullar, och hur länge den faller. */
-    boll: { fart: 2, fall: 0.7 },
+    /**
+     * Skarabén och bollen: hur långt skarabén hör, hur länge den flyger till den lilla och till blomman, hur länge hon är jättestark, hur stor hon blir och hur långt varje steg är när kraften tonar ut.
+     * Farten när hon rullar bollen uppför, när den stora håller emot och glider, och när ingen gör det. Hur länge båda trycker för varje spricka. Sist raset: genom muren, ner, ut i sanden och hur länge den sjunker.
+     */
+    boll: { hor: 5.4, flyger: 0.4, hem: 0.9, stark: 3.6, skala: 1.3, tonar: 0.35, fart: 1.9, glider: 0.1, tillbaka: 3, spricker: 0.6, ras: [0.3, 0.6, 1, 1.4] },
     /** Solpingisen: så länge flyger bollen i varje del, och i början och slutet av duellen. Returerna i första och sista delen, sekunder före och efter som räknas som träff, så länge den stora orkar hålla kvar den, hur fort hon vrider spegeln och hur nära lampan hon måste sikta. */
     ping: { flyg: [1.25, 1.1, 0.95, 0.6], faller: 1.7, viaLampa: 1.4, rakt: 4, duell: 6, fore: 0.26, efter: 0.36, halls: 4.5, sikte: 1.05, traff: 0.13, studs: 1.5, stiger: 0.9, smalter: 0.9 },
     /** Mumien: hur fort den går och hur länge den tittar. */

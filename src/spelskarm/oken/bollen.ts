@@ -1,17 +1,19 @@
 import * as THREE from 'three';
-import { DRIVA, OKEN } from '../../varldar/oknen';
-import { boll, brada, farga, ihop, kantad, pa, piller, prick, ring, ror, slump } from '../former';
+import { OKEN, RAMUR } from '../../varldar/oknen';
+import { boll, brada, farga, ihop, kantad, pa, piller, prick, ring as bojd, ror, slump, svarv } from '../former';
 import { Samling } from '../kontor/samling';
 import { snitt } from '../kontor/snitt';
+import { Stel } from '../kontor/stel';
 import { Visare } from '../pilar';
-import { VEMFARG } from '../ringar';
+import { Ring, VEMFARG } from '../ringar';
 import { darr, klam, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { F, STEN } from './farg';
-import { kruka, mjukdjur, P, skev, sten, type G } from './form';
+import { kruka, mjukdjur, P, skev, sten, tecken, tona, type G } from './form';
+import { Kraftglans } from './krafter';
 import { flytta, skarm } from './stilla';
 
-/** Skalbaggens boll, stor som ett hus, och den gamla muren som sanden har blåst upp emot. Skalbaggen balanserar ovanpå och pekar vart den vill. */
-const { sin, cos } = Math, D = OKEN.boll, MURZ = DRIVA.kron - 0.4;
+/** Skalbaggens boll, stor som ett hus, skarabén som ger den lilla sin kraft, och muren tvärs över öknen som bollen ska igenom. */
+const { sin, cos } = Math, D = OKEN.boll;
 
 /** Skalbaggen: blank som en ädelsten, med rygg i lapis och turkos och ett horn av guld. Den tittar åt +z. */
 export function baggen(s: Samling) {
@@ -32,7 +34,7 @@ function bollform(r: number): G {
   const ut: G[] = [kantad(farga(skev(new THREE.IcosahedronGeometry(r, 9), 0.13, 4), (x, y, z) => { const n = sin(x * 2.3 + z) * sin(y * 2.9 - x) * 0.5 + sin(z * 3.7 + y * 1.3) * 0.5; return n > 0.42 ? '#d99a5c' : n < -0.45 ? '#a96a3a' : n > 0.1 ? '#c78550' : '#bb7845'; }))];
   for (const [x, vem] of [[-0.78, 'skall'], [0.78, 'klibb']] as const) {
     const R = Math.sqrt(r * r - x * x) + 0.03;
-    ut.push(kantad(pa(ring(R, 0.17, VEMFARG[vem], P * 2, [7, 60]), x, 0, 0, [0, P / 2, 0], [1, 1, 1]), 0.6));
+    ut.push(kantad(pa(bojd(R, 0.17, VEMFARG[vem], P * 2, [7, 60]), x, 0, 0, [0, P / 2, 0], [1, 1, 1]), 0.6));
     for (let i = 0; i < 20; i++) { const a = (i / 20) * P * 2; ut.push(kantad(pa(boll(0.085, '#fffaf0', 7), x, sin(a) * (R + 0.15), cos(a) * (R + 0.15)), 0.3)); }
   }
   // Halm, stenar, en skärva och en fjäder.
@@ -43,51 +45,91 @@ function bollform(r: number): G {
   return ihop(ut);
 }
 
+/** Blomman där skarabén vilar: en kort stubbe av sten med en stor gul blomma. Skarabén sitter mitt i den. */
+const vilan = (): G => ihop([
+  kantad(svarv([[0.01, 0], [0.5, 0], [0.46, 0.14], [0.34, 0.3], [0.3, 0.72], [0.4, 0.86], [0.01, 0.9]], tona(STEN.mellan, STEN.ljus, 0, 0.8), 22)),
+  ...Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * P * 2; return kantad(pa(farga(new THREE.SphereGeometry(0.34, 12, 8), tona('#f2a91e', '#ffe58a', -0.2, 0.3)), sin(a) * 0.5, 0.98, cos(a) * 0.5, [cos(a) * 0.5, 0, -sin(a) * 0.5], [0.72, 0.3, 0.72]), 0.6); }),
+  kantad(pa(boll(0.3, F.lapisljus, 14), 0, 0.96, 0, [0, 0, 0], [1, 0.45, 1])),
+]);
+/** En spricka: en taggig linje med ett par grenar. Den växer från mitten. */
+const spricka = (fro: number, l: number): G => ihop(Array.from({ length: 5 }, (_, k) => { const a = (k / 5) * P * 2 + slump(fro, k); return kantad(ror(Array.from({ length: 5 }, (_q, i): [number, number, number] => { const r = (i / 4) * l * (0.6 + slump(fro + k, 3) * 0.6); return [cos(a) * r + (i % 2 ? 0.09 : -0.09) * sin(a), sin(a) * r * 0.62 + (i % 2 ? 0.09 : -0.09) * cos(a), 0]; }), 0.045 - k * 0.003, '#5d3350', 8, 4), 0.2); }));
+
 export function bollen(s: Scen): Del {
-  const { vy, o, liten, stor } = s, q = o.boll, H = vy.v.hundar, LUFT = snitt('', 'okenmur');
-  // Muren: stora block i två varv. Till vänster har den rasat, och där är sanden lägre.
-  const mur: G[] = [];
-  for (let i = 0; i < 7; i++) { const x = 5.7 + i * 1.42, sned = slump(i, 2) * 0.06 - 0.03; mur.push(flytta(sten(1.4, 1.72, 0.86, i), x, -0.05, MURZ, [0, sned, 0]), flytta(sten(1.4, 1.74, 0.8, i + 9, ['#ffe9c4', '#eec795']), x, 1.67, MURZ, [0, -sned, 0])); }
-  mur.push(flytta(sten(1.3, 2.3, 0.84, 21), 4.35, -0.1, MURZ, [0, 0.04, 0.03]), flytta(sten(1.1, 1.0, 0.8, 22), 3.1, -0.1, MURZ - 0.05, [0, -0.1, -0.05]), flytta(sten(0.9, 0.7, 0.7, 23), 2.2, -0.12, MURZ - 0.9, [0.1, 0.5, 0.15]));
-  for (const [i, x] of [6.6, 9.1, 11.8].entries()) mur.push(flytta(kantad(farga(brada(1.05, 0.2, 0.06, F.lapis), [F.lapis, F.turkos, F.korall][i])), x, 2.9, MURZ + 0.42));
-  skarm(vy, MURZ, 3, mur, 0.05, LUFT);
+  const { vy, o, liten, stor, fast } = s, q = o.boll, H = vy.v.hundar, LUFT = snitt('', 'okenmur');
+  // Muren: stora block i varv, tvärs över hela öknen. På dynen börjar den vid krönet, och till vänster är den lägre.
+  const mur: G[] = [], [h0, h1] = RAMUR.hal, ton = (n: number) => (n % 3 ? undefined : (['#ffe9c4', '#eec795'] as const));
+  for (let rad = 0; rad < 4; rad++) for (let i = 0; i < 20; i++) {
+    const x = -14.6 + i * 1.5 + (rad % 2) * 0.72, y = -0.05 + rad * 1.47;
+    if ((x > h0 - 0.72 && x < h1 + 0.72 && rad > 1) || (x > 6.8 && rad < 2) || (rad === 3 && x < RAMUR.steg + 0.6)) continue;
+    mur.push(flytta(sten(1.47, 1.49, 0.86 - rad * 0.03, i * 4 + rad, ton(i + rad)), x, y, RAMUR.z, [0, slump(i, rad) * 0.06 - 0.03, 0]));
+  }
+  // Raka kanter runt den spruckna biten, så att det syns var den är.
+  for (const x of [h0 - 0.32, h1 + 0.32]) mur.push(flytta(sten(0.7, 2.75, 1.02, x), x, 3.05, RAMUR.z), flytta(kantad(brada(0.74, 0.2, 1.08, F.lapis)), x, 5.1, RAMUR.z), flytta(kantad(brada(0.74, 0.12, 1.08, F.guld)), x, 4.9, RAMUR.z));
+  for (const [i, x] of [-11.8, -8.8, -5.8, -2.8, 0.2, 5.4].entries()) mur.push(flytta(kantad(pa(tecken[(['sol', 'tass', 'vag', 'ben', 'oga', 'fisk'] as const)[i]]([F.lapis, F.turkos, F.korall][i % 3]), 0, 0, 0, [0, 0, 0], [2.2, 2.2, 1.4]), 0.4), x, 3.55, RAMUR.z + 0.42));
+  skarm(vy, RAMUR.z, 3, mur, 0.05, LUFT);
+  // Blocken i den spruckna biten är blekare, och de flyger åt alla håll när bollen kommer.
+  const lost = Array.from({ length: 8 }, (_, i) => ({ x: h0 + 0.53 + (i % 4) * 1.05, y: 3.3 + Math.floor(i / 4) * 1.22, vx: ((i % 4) - 1.5) * 2.6 + slump(i, 1), vy: 3.5 + slump(i, 2) * 4 + Math.floor(i / 4) * 1.6, vz: -4.5 - slump(i, 3) * 4 })), block = new Stel(vy, lost.map((_d, i) => kantad(pa(sten(1.05, 1.24, 0.74, i + 31, ['#ffe6c6', '#e9b98c'], 0.2), 0, -0.62, 0))), RAMUR.z, 3, 0.05, LUFT);
+  fast.sten.lagg(vilan(), D.blomma[0], 0, D.blomma[2]);
 
   const rull = new THREE.Group(), form = new Samling(0.05), bag = baggen(form);
   rull.add(form.sak(bollform(D.r)));
   vy.rot.add(rull, bag.g);
-  form.bygg(vy, D.z - 7, 22);
-  const tass = [new Tassplats(vy, 'skall', 0, 0, 0), new Tassplats(vy, 'klibb', 0, 0, 0)], pilar = [new Visare('skall'), new Visare('klibb')];
+  const sprickor = [0, 1, 2, 3].map((n) => form.lagg(vy, spricka(n * 7 + 2, n ? 1.35 : 0.8), D.x + [0, -0.75, 0.8, 0.1][n], 4.5 + [0, 0.35, -0.3, 0.1][n], RAMUR.z + 0.42));
+  form.bygg(vy, D.z - 9, 28);
+  const glans = new Kraftglans(vy, '#6fb8ff', '#ffe28a', 0.92);
+  const tass = [new Tassplats(vy, 'skall', 0, 0, 0), new Tassplats(vy, 'klibb', 0, 0, 0)], kalla = new THREE.Group(), ring = new Ring(0.95, 'skall', 'klick');
+  kalla.add(ring.g);
+  vy.rot.add(kalla);
+  const pilar = [new Visare('skall'), new Visare('klibb')], M = new THREE.Vector3();
   vy.rot.add(...pilar.map((p) => p.g));
-  let takt = 0, tryck = 0, flyger = 0;
+  let takt = 0, tryck = 0, slog = 9;
 
   return {
-    rita(_b, t, dt) {
-      if (!nara(vy, D.z + 6, D.slut, 26, 14)) { pilar.forEach((p) => (p.g.visible = false)); return; }
-      const y = q.y + D.r, langt = Math.min(...H.map((h) => Math.hypot(h.x - D.x, h.z - q.z))), ligger = q.lage === 'ligger', ensam = q.trycker[0] !== q.trycker[1];
-      tryck = mot(tryck, +ensam, 6, dt);
-      rull.position.set(D.x + sin(t * 23) * 0.02 * tryck, y - (q.lage === 'framme' ? darr(q.tid, 14, 5) * 0.16 : 0), q.z);
+    rita(bild, t, dt) {
+      if (!nara(vy, D.z + 6, D.blubb, 26, 14)) { pilar.forEach((p) => (p.g.visible = false)); kalla.visible = false; return; }
+      kalla.visible = true;
+      slog += dt;
+      const y = q.y + D.r, ligger = q.lage === 'ligger', L = H[liten], langt = Math.min(...H.map((h) => Math.hypot(h.x - D.x, h.z - q.z))), stark = q.stark > 0, vid = q.z < D.vid + 0.05, spanner = ligger && (q.trycker[0] || q.trycker[1]) && (!stark || vid);
+      tryck = mot(tryck, +spanner, 6, dt);
+      rull.position.set(D.x + sin(t * 23) * 0.025 * tryck, y, q.z);
       rull.rotation.x = -q.rullat / D.r - tryck * 0.03 * (0.5 + 0.5 * sin(t * 9));
-      const z = q.z + D.r * 0.9 + 0.62;
-      tass.forEach((k, n) => { k.g.position.set(D.x + (n ? 0.78 : -0.78), q.mark(z) + 0.04, z); k.g.rotation.x = z < D.fot && z > D.kron ? Math.atan((D.topp / (D.fot - D.kron))) : 0; k.rita(t, dt, ligger && langt < 9 && !q.trycker[n ? stor : liten], false); });
-      // Båda på plats: tryck framåt.
-      pilar.forEach((p, n) => { p.g.visible = true; p.g.position.set(D.x + (n ? 0.62 : -0.62), y + D.r + 1.6, q.z + 0.4); p.rita(t, dt, ligger && langt < 7 && !(q.trycker[0] && q.trycker[1]), 0); });
-      // Skalbaggen går baklänges ovanpå när bollen rullar, flyger över muren när den faller och landar på krönet.
-      const rullar = q.trycker[0] && q.trycker[1];
+      rull.visible = q.lage !== 'borta';
+      // Muren: sprickorna växer ett steg i taget, och sedan flyger blocken.
+      const hel = Math.floor(q.sprickor);
+      sprickor.forEach((m, n) => { m.visible = ligger; const mal = n === 0 ? 1 : klam(q.sprickor - n + 1 - 0.55, 0, 0.45) / 0.45; m.scale.setScalar(Math.max(0.001, n <= hel ? 1 : mal)); });
+      const T = q.lage === 'rasar' ? q.tid : ligger ? -1 : 9;
+      lost.forEach((b, i) => {
+        const f = Math.max(0, T - 0.12), skak = ligger ? darr(slog, 30, 7) * 0.05 * (i % 2 ? 1 : -1) + tryck * (vid ? sin(t * 31 + i) * 0.012 : 0) : 0, k = T > 8 ? 0 : 1 - mjuk(f, 0.9, 1.4);
+        block.stall(i, [b.x + b.vx * f + skak, Math.max(0.3, b.y + b.vy * f - 8.5 * f * f + 0.62), RAMUR.z + b.vz * f], [f * b.vy, f * 2, f * b.vx], [k, k, k]);
+      });
+      block.klart();
+      // Var de ska stå: bakom bollen, och skarabén har en ring när den hör.
+      const z = q.z + D.r * 0.9 + 0.62, luta = z < D.fot ? Math.atan(D.topp / (D.fot - D.kron)) : 0, sitter = q.bagge === 'boll' || q.bagge === 'blomma', hor = q.hor(L);
+      tass.forEach((k, n) => { k.g.position.set(D.x + (n ? 0.78 : -0.78), q.mark(z) + 0.05, z); k.g.rotation.x = luta; k.rita(t, dt, ligger && langt < 10 && !q.trycker[n ? stor : liten] && (n === 1 || stark || q.bagge === 'boll')); });
+      const [bx, by, bz] = q.sits();
+      if (q.bagge === 'boll') kalla.position.set(D.x - 0.78, 0.05, D.z + D.r + 0.4);
+      else kalla.position.set(D.blomma[0], 0.05, D.blomma[2]);
+      ring.rita(t, dt, { visa: ligger && sitter && langt < 14, nara: hor });
+      pilar.forEach((p, n) => { p.g.visible = true; p.g.position.set(D.x + (n ? 0.62 : -0.62), y + D.r + 1.5, q.z + 0.4); p.rita(t, dt, ligger && stark && (n === 0 ? !q.trycker[liten] : vid && !q.trycker[stor]), 0); });
+      // Skarabén: den går baklänges ovanpå bollen, eller flyger, eller surrar på hennes rygg och lyfter med.
+      const flyger = q.bagge === 'till' || q.bagge === 'hem' || q.bagge === 'rygg', rullar = ligger && stark && q.trycker[liten], glad = sitter && langt < 9, hopp = Math.abs(sin(t * 5)) * (glad ? 0.2 : 0);
       takt += dt * (rullar ? 15 : 0);
-      flyger = mot(flyger, q.lage === 'faller' ? 1 : 0, 7, dt);
-      const over = q.lage === 'framme' ? mjuk(q.tid, 0.4, 1.3) : 0, glad = ligger && langt < 7, hopp = Math.abs(sin(t * (q.lage === 'framme' ? 7 : 5))) * (glad || (q.lage === 'framme' && q.tid < 6) ? 0.22 : 0.0);
-      const luft = q.lage === 'faller' ? 1 : q.lage === 'framme' ? 1 - over : 0;
-      bag.g.position.set(D.x + (13.1 - D.x) * over, (q.lage === 'ligger' ? y + D.r - 0.06 : D.topp + D.r * 2 * (1 - over) + 0.05 + sin(over * P) * 1.2) + hopp + luft * 0.5, (q.lage === 'ligger' ? q.z : D.kron) + (MURZ - D.kron) * over);
-      bag.g.rotation.y = ligger ? (glad ? 0.25 * sin(t * 2) : sin(t * 0.7) * 0.8) : 0.3;
+      if (q.bagge === 'rygg') { const f = bild.hundar[liten].f; f.g.updateMatrixWorld(true); M.set(0, 0.62, -0.12).applyMatrix4(f.kropp.matrixWorld); bag.g.position.copy(M); bag.g.rotation.y = f.g.rotation.y; }
+      else { bag.g.position.set(bx, by - 0.04 + hopp, bz); bag.g.rotation.y = q.bagge === 'hem' ? -1 : glad ? 0.25 * sin(t * 2) : sin(t * 0.7) * 0.6; }
       bag.kropp.rotation.set(-0.12 - tryck * 0.2 + sin(takt) * 0.05, 0, sin(t * 7) * 0.08 * (hopp > 0 ? 1 : 0));
       for (const { b, x, i } of bag.ben) b.rotation.set(sin(takt + i * 2.1 + (x > 0 ? P : 0)) * 0.6, 0, glad && i === 0 ? x * (0.9 + 0.5 * sin(t * 8 + x)) : 0);
-      for (const { v, x } of bag.vingar) v.rotation.set(0, 0, x * (luft > 0.05 ? 0.25 + sin(t * 47) * 0.7 : -0.35)), v.scale.setScalar(0.25 + 0.75 * klam(luft * 3));
+      for (const { v, x } of bag.vingar) v.rotation.set(0, 0, x * (flyger ? 0.25 + sin(t * 47) * 0.7 : -0.35)), v.scale.setScalar(flyger ? 1 : 0.25);
+      glans.rita(bild.hundar[liten], L, q.styrka(), q.stark / q.hel, t, dt);
     },
     handelse(_v, h) {
-      if (h.typ === 'oken:bollrullar') for (const k of [-1, 1]) vy.puff(h.x + k * 0.8, q.y + 0.1, h.z + 1.2, '#f6cf98', 4, 2.2);
-      if (h.typ === 'oken:bollstretar') vy.puff(h.x, 1.4, h.z + 0.4, '#cfeaff', 3, 2.4);
-      if (h.typ === 'oken:bollover') vy.puff(h.x, h.y, h.z, '#f6cf98', 14, 4);
-      if (h.typ === 'oken:bollduns') for (const k of [-1, 0, 1]) vy.puff(h.x + k * 1.3, 0.3, h.z + 0.6, '#f6cf98', 16, 6);
+      if (h.typ === 'oken:bollrullar') for (const k of [-1, 1]) vy.puff(h.x + k * 0.8, q.y + 0.1, h.z + (h.nr ? -1.2 : 1.2), '#f6cf98', 4, 2.2);
+      if (h.typ === 'oken:bollstretar') vy.puff(h.x, h.y + 0.4, h.z + 0.4, '#cfeaff', 3, 2.4);
+      if (h.typ === 'oken:stark') vy.puff(h.x, h.y, h.z, '#ffe28a', 14, 5);
+      if (h.typ === 'oken:starkslut') vy.puff(h.x, h.y, h.z, '#cfe2ff', 6, 2);
+      if (h.typ === 'oken:murspricka') (slog = 0), vy.puff(h.x, h.y, h.z, '#ffe9c8', 10, 4);
+      if (h.typ === 'oken:murkrasch') for (const k of [-1.4, 0, 1.4]) vy.puff(h.x + k, h.y, h.z, '#ffe3bd', 14, 7);
+      if (h.typ === 'oken:bollduns') for (const k of [-1, 0, 1]) vy.puff(h.x + k * 1.3, 0.3, h.z + 0.6, '#f6cf98', 14, 6);
+      if (h.typ === 'oken:bollblubb') for (const k of [-1.6, 0, 1.6]) vy.puff(h.x + k, 0.2, h.z + 1, '#f7dca8', 12, 4);
     },
   };
 }

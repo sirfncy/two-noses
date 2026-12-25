@@ -7,7 +7,7 @@ import type { Varld } from '../src/regler/varld';
 import { oken, OKEN } from '../src/varldar/oknen';
 import { spelare, stall } from './spela';
 
-const { skapa } = spelare(oken), o = iOknen, L = 0, S = 1, P = OKEN.saft;
+const { skapa, vidSkal } = spelare(oken), o = iOknen, L = 0, S = 1, P = OKEN.saft;
 type Par = [Partial<Styrning>, Partial<Styrning>];
 /** Kör så många sekunder. Slutar tidigare om `till` blir sant, och säger då hur länge det tog. */
 function kor(v: Varld, sekunder: number, gor: (t: number) => Par, till: () => boolean = () => false) {
@@ -75,4 +75,53 @@ test('efter några missar räcker saften hela vägen', async () => {
   stall(v, S, 1, P.borjan + 1);
   kor(v, 5, () => [{ z: -1 }, { z: -1 }], () => q.over);
   expect(q.over).toBe(true);
+});
+
+// ---------- Skarabén ----------
+const B = OKEN.boll;
+/** Båda bakom bollen. */
+async function vidBollen() {
+  const v = await skapa(vidSkal(2, ['solporten', 'grottan']));
+  stall(v, L, B.x - 0.72, B.z + B.r + 0.4);
+  stall(v, S, B.x + 0.72, B.z + B.r + 0.6);
+  return v;
+}
+const tryck = (s: Partial<Styrning> = {}) => ({ z: -1, ...s });
+test('utan skarabén rubbar de inte bollen, hur mycket de än trycker', async () => {
+  const v = await vidBollen();
+  kor(v, 4, () => [tryck(), tryck()]);
+  expect(o(v).boll.z).toBeCloseTo(B.z, 1);
+});
+test('den lilla rullar bollen ensam när hon är jättestark, men den rullar tillbaka om ingen håller emot', async () => {
+  const v = await vidBollen(), { boll } = o(v);
+  stall(v, S, -4, B.z + 6);
+  kor(v, 0.6 + INST.oken.boll.stark, (t) => [tryck({ formaga: +(t === 0) }), {}]);
+  expect(boll.z).toBeLessThan(B.fot - 2);
+  expect(boll.z).toBeGreaterThan(B.vid + 1);
+  kor(v, 7, () => [{}, {}]);
+  expect(boll.z).toBeCloseTo(B.z, 0);
+  expect(v.hundar[L].z).toBeGreaterThan(boll.z + 1.5);
+});
+test('den stora håller kvar bollen i backen, och muren spricker bara när båda trycker', async () => {
+  const v = await vidBollen(), { boll } = o(v);
+  kor(v, 0.6 + INST.oken.boll.stark, (t) => [tryck({ formaga: +(t === 0) }), tryck()]);
+  const dar = boll.z;
+  kor(v, 5, () => [{}, tryck()]);
+  expect(boll.haller).toBe(true);
+  expect(boll.z).toBeLessThan(dar + 0.8);
+  // Framme vid muren: bara den lilla räcker inte.
+  Object.assign(boll, { z: B.vid, stark: 9, bagge: 'rygg' });
+  stall(v, L, B.x - 0.72, B.vid + B.r + 0.3, boll.mark(B.vid + B.r + 0.3));
+  stall(v, S, 7, B.vid + 6, 0.6);
+  kor(v, 2, () => [tryck(), {}]);
+  expect(boll.sprickor).toBe(0);
+});
+test('två datorer kommer genom muren på under en halv minut', async () => {
+  const v = await vidBollen(), K = [new Kompis(true), new Kompis(true)], hande: string[] = [];
+  stall(v, L, 4, B.z + 6), stall(v, S, 6, B.z + 6);
+  let t = 0;
+  for (; t < 60 && !v.hundar.every((h) => h.z < B.mur.z - 0.5); t += INST.steg) { v.steg([K[0].las(v, 0), K[1].las(v, 1)]); hande.push(...v.handelser.splice(0).map((h) => h.typ)); }
+  expect(t).toBeLessThan(35);
+  expect(hande.filter((h) => h === 'oken:stark').length).toBeGreaterThan(1);
+  expect(hande).not.toContain('oken:bollner');
 });
