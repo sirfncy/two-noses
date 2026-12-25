@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, DT, HUND, klam, type Del, type I, type Lada, type P2, type Rum } from './grund';
+import { avst, DT, HUND, klam, lugnet, type Del, type I, type Lada, type P2, type Rum } from './grund';
 import type { Krafterna } from './krafterna';
 
 const K = INST.kontor.kaffet;
@@ -57,7 +57,7 @@ export class Kaffet implements Del {
     this.golv = r.bygg.block({ x: 0, topp: SJON.golv, z: (SJON.z0 + SJON.z1) / 2, b: 28, h: 0.4, d: SJON.z0 - SJON.z1 + 0.4, typ: 'osynlig' });
     this.lagg();
   }
-  private get lugn() { return this.missar >= 2 ? K.lugnare : 1; }
+  private get lugn() { return lugnet(this.missar, K.lugnare); }
   /** Sjöns yta, för bilden: den sjunker när kaffet rinner ut. */
   get yta() { return -0.06 - this.tomd * 0.4; }
   /** Kranen är stängd, så att sockerbitarna ligger still och bär. */

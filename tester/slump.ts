@@ -123,7 +123,7 @@ export function langsam(id: string, fron: number[]) {
       haller = vill.hallerFormaga ? haller + 1 : 0;
       tryck.push(vill);
       const da = tryck.length > sen ? tryck.shift()! : STILLA, gang = gar && vaknar >= sen;
-      const nu: Styrning = { ...vill, x: gang ? vill.x : 0, z: gang ? vill.z : 0, hopp: gang ? vill.hopp : 0, formaga: da.formaga && paus <= 0 ? 1 : 0, hallerFormaga: haller >= sen };
+      const nu: Styrning = { ...vill, x: gang ? vill.x : 0, z: gang ? vill.z : 0, hopp: gang ? vill.hopp : da.hopp, formaga: da.formaga && paus <= 0 ? 1 : 0, hallerFormaga: haller >= sen };
       // Ett tryck i taget, som med en tumme.
       paus = nu.formaga ? 18 : paus - 1;
       v.steg(dator ? [nu, a] : [a, nu]);

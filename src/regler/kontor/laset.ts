@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, DT, Ihop, klam, PI, vrid, type Del, type I, type Rum } from './grund';
+import { avst, DT, Ihop, klam, lugnet, PI, vrid, type Del, type I, type Rum } from './grund';
 import { OVERST, SISTA, type Finalen } from './trappan';
 
 const T = INST.kontor.las;
@@ -67,6 +67,9 @@ export class Laset implements Del {
   stangt = 0;
   /** Missar i rad i gången och på kugghjulen. */
   private missar = 0;
+  /** Sekunder kvar innan ett tryck på en lina som dansar räknas som en miss, och innan nästa miss får räknas. */
+  private forsok = 0;
+  private raknar = 0;
   /** Kvar av rycket i den tjocka linan. */
   ryck = 0;
   constructor(private r: Rum, private final: Finalen) {
@@ -76,7 +79,7 @@ export class Laset implements Del {
   /** Regeln är ute, och låset har stängts om sig igen. Först då är handtaget löst. */
   get klart() { return this.del === 5 && this.stangt > T.ut.stangs; }
   get inne() { return this.del > 0 && this.del < 5; }
-  get lugn() { return this.missar >= INST.kontor.ihop.efter ? INST.kontor.ihop.lugnare : 1; }
+  get lugn() { return lugnet(this.missar, INST.kontor.ihop.lugnare); }
   /** Kolven som är näst på tur att lyftas, eller −1. */
   get nasta() { return this.del === 1 ? (this.rum < 3 ? this.rum : -1) : this.del === 2 ? 2 - this.hjul : -1; }
   /** Hänger knoppen så lågt att den stora når den? I gången gör den alltid det. När kugghjulen går dansar knopparna upp och ner. */
@@ -287,6 +290,7 @@ export class Laset implements Del {
     if (this.del === 5) return void ((this.stangt += DT), (this.regel = 1), this.sank());
     this.tryckt = styr[stor].formaga > 0 ? 0 : this.tryckt + DT;
     this.trott = Math.max(0, this.trott - DT);
+    this.missade(S, styr[stor].formaga > 0);
     this.hallen = S.fast.startsWith('lina') ? +S.fast[4] : -1;
     const k = this.hallen;
     this.hallit = k >= 0 && k === forr ? this.hallit + DT : 0;
@@ -306,6 +310,14 @@ export class Laset implements Del {
     this.sank();
     if (this.del === 3) this.regeln();
     this.regel += (this.hack / 3 - this.regel) * Math.min(1, DT * 14);
+  }
+  /** Trycker hon när knoppen är för högt upp räknas det också som en miss, så att axeln går lugnare och lugnare för den som är sen. */
+  private missade(S: HundLage, tryck: boolean) {
+    const n = this.nasta;
+    this.raknar -= DT;
+    if (this.del !== 2 || n < 0 || S.fast || this.skuttar >= 0) return void (this.forsok = 0);
+    if (this.forsok > 0 && (this.forsok -= DT) <= 0) this.missar++, (this.raknar = 0.8);
+    if (tryck && this.forsok <= 0 && this.raknar <= 0 && this.uppe(S) && Math.abs(S.x - LINOR.x[n]) < 0.9) this.forsok = T.buffert + 0.05;
   }
   /** Kolvarna: upp när hon drar, annars ner med fjädern, eller i axelns otakt när kugghjulen går. */
   private sank() {
