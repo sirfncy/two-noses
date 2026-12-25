@@ -50,7 +50,7 @@ export const RAVINEN = { fram: -69, bak: -110, langre: 54 };
 /** Echos stenar över sprickan, i ordning: x, höjden, z och radien, och hur de rör sig. De första visar en sak i taget, och de sista gör allt på en gång. */
 export const HOPP: Hoppsten[] = [
   { x: -0.6, y: 0, z: -73, r: 1.35 },
-  { x: -1.6, y: 0.35, z: -77.8, r: 1.2, glid: [1.9, 0, 4.4] },
+  { x: -1.6, y: 0.35, z: -77.8, r: 1.2, driver: 5.4 },
   { x: 0.2, y: 0.8, z: -82.5, r: 1.15, sjunker: 0.45 },
   { x: -1.3, y: 0.3, z: -87.3, r: 1.15, snurrar: true },
   { x: 0.4, y: 0.7, z: -92.1, r: 1.1, driver: 4.4 },

@@ -402,7 +402,7 @@ export const INST = {
     hopp: {
       djupt: 7, tjock: 0.8, stiger: 0.8, borjar: 0.25, puls: 0.4, rull: 1.15, fore: 2.4,
       ga: 4, dopp: 1.5, hjalp: 0.45, sug: 2.6, mer: 0.25, vidare: 6, lagst: 1.9, ater: 1.1, grans: -1.7,
-      nar: 6.2, nara: 0.32, driv: [2.7, 2.7, 0.5], nad: 0.95, snurr: 7, kastar: 2.6, lugn: 2.4, snall: 0.65,
+      nar: 6.2, nara: 0.32, driv: [2.7, 2.7, 0.5], nad: 0.8, miss: 2.5, snurr: 7, kastar: 2.6, lugn: 2.4, snall: 0.65,
       fall: { djup: 6, tid: 0.66 },
       vagn: { golv: 0.5, topp: 1, r: 0.85, nar: 1.9, skutt: 0.55, dopp: 1.6, hopp: 2.2, spak: 0.5 },
       tungt: { djup: 0.75, ner: 0.6, hem: 1.1, skutt: 0.55 },

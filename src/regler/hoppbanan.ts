@@ -93,6 +93,8 @@ export class Hoppbanan {
   /** Stenen som Kåda håller i, eller -1, och sekunder sedan han tog tag eller missade. */
   haller = -1;
   tagit = 9;
+  /** Sekunder sedan han släppte den. */
+  private slappt = 9;
   missat = 9;
   /** Den som har kastats av eller studsat mot rälsen: hur länge den flyger, och om den slår en volt. */
   readonly flyger: [{ t: number; tid: number; volt: boolean } | null, { t: number; tid: number; volt: boolean } | null] = [null, null];
@@ -333,6 +335,8 @@ export class Hoppbanan {
     if (s.formaga > 0 && !q.hojd) {
       const k = [this.natt + 1, this.natt].find((n) => this.gar(n)) ?? -1;
       if (this.haller >= 0 && k !== this.haller) this.slapp();
+      // Släppte han den som Echo står på för att ta nästa, men hann inte, är det också en miss.
+      if (k === this.natt && this.behover(k + 1) && this.stenar[k + 1].upp > 0.9 && this.slappt < I.miss && this.missat > I.miss / 4) (this.missat = 0), (this.stenar[k + 1].missar += 0.5);
       if (k >= 0 && k !== this.haller) {
         (this.haller = k), (this.tagit = 0);
         bygg.hand('rymd:stenfangad', this.stenar[k].x, this.stenar[k].y, this.stenar[k].z, i, k);
@@ -359,7 +363,7 @@ export class Hoppbanan {
     // Den driver vidare därifrån den är.
     (q.nad = I.nad), (q.drev = acos(1 - 2 * klam(q.ut, 0, 1)) / (2 * PI));
     this.r.bygg.hand('rymd:stenslapps', q.x, q.y, q.z, this.r.kada, this.haller);
-    this.haller = -1;
+    (this.haller = -1), (this.slappt = 0);
   }
   private av(h: HundLage, till: P3) {
     Object.assign(this.kada, { del: 'ut', t: 0, fran: [h.x, h.y, h.z], till, hojd: 0, fart: 0, spak: 0 });
@@ -373,6 +377,7 @@ export class Hoppbanan {
     const { r, vagn, kada, antal } = this, { v, bygg } = r, echo = v.hundar[r.echo];
     this.tagit += DT;
     this.missat += DT;
+    this.slappt += DT;
     this.tand.forEach((t, n) => t >= 0 && (this.tand[n] = t + DT));
     // Den som bärs upp igen landar på en sten som väntar lugnt.
     const w = r.virvel[r.echo];
@@ -483,7 +488,9 @@ export class Hoppbanan {
    * Hoppar Echo inte då tar han tillbaka den förra innan den hinner snurra igång, och bjuder på nytt nästa gång.
    */
   private borHalla() {
-    const nu = this.natt, nasta = nu + 1, echo = this.r.echo, star = this.pa[echo] === nu && this.behover(nu), q = this.stenar[nasta];
+    const nu = this.natt, nasta = nu + 1, { echo, v } = this.r, q = this.stenar[nasta], den = this.stenar[nu];
+    // Är Echo ute på den lilla stenen vid sidan om håller han kvar den som Echo ska tillbaka till.
+    const star = this.behover(nu) && (this.pa[echo] === nu || (v.hundar[echo].x < den.s.x - den.s.r - 0.2 && !this.r.virvel[echo]));
     if (this.haller === nasta) return star && this.stenar[nu].nad < 0.2 && this.gar(nu) ? nu : nasta;
     if (this.gar(nasta) && (!star || (this.tand[nu] > I.puls + I.rull && this.tagit > I.dator.igen && q.ut < I.nara * 0.6))) return nasta;
     return star && (this.haller === nu || this.gar(nu)) ? nu : -1;
