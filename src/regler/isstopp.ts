@@ -22,7 +22,7 @@ export interface Tapp {
   ring: [x: number, z: number];
 }
 /** En hög med lös snö i rännan. Blocket fastnar i den. Den lilla sprätter undan den när den springer igenom, men den stora trampar bara ihop den. */
-export interface Snohog { x: number; z: number; r: number; /** Drevet lägger dit den igen. Utan det är den borta för gott. */ drev?: boolean }
+export interface Snohog { x: number; z: number; r: number; /** Drevet lägger dit den igen efter en stund, eller efter så här många sekunder. Utan det är den borta för gott. */ drev?: boolean | number }
 
 export class TappLage {
   lage: 'hanger' | 'faller' | 'star' | 'valter' | 'vaxer' | 'fast' = 'hanger';
@@ -118,22 +118,23 @@ export class HogLage {
   get stoppar() {
     return this.f > N.hog.kvar * 0.8;
   }
-  steg(q: Blocket, snall: boolean) {
-    const { x, z, r, drev } = this.d, H = N.hog, nara = q.d.b / 2 + r * 0.6, liten = this.v.med('skall');
+  steg(blocken: Blocket[], snall: boolean) {
+    const { x, z, r, drev } = this.d, H = N.hog, liten = this.v.med('skall'), under = blocken.some((q) => { const nara = q.d.b / 2 + r * 0.6; return Math.abs(q.x - x) < nara && Math.abs(q.z - z) < nara; });
     this.skak = Math.max(0, this.skak - 2.6 * DT);
     if (this.f < 1) {
       this.borta += DT;
       // Under blocket får ingen ny hög plats, och när det är framme behövs det inga fler.
-      if (Math.abs(q.x - x) < nara && Math.abs(q.z - z) < nara) this.f = this.stoppar ? this.f : 0;
-      else if (drev && !q.klar && this.borta > (snall ? H.snall : H.drev)) this.f = Math.min(1, this.f + DT / H.vaxer);
+      if (under) this.f = this.stoppar ? this.f : 0;
+      else if (drev && !blocken[0].klar && this.borta > (typeof drev === 'number' ? drev : H.drev) + (snall ? H.snall - H.drev : 0)) this.f = Math.min(1, this.f + DT / H.vaxer);
     }
     this.v.hundar.forEach((h, i) => {
       const inne = !h.ombord && !h.bubbla && Math.abs(h.y - this.y) < 0.7 && Math.hypot(h.x - x, h.z - z) < r * 0.75 + this.v.typer[i].kropp.radie, ny = inne && !this.inne[i];
       this.inne[i] = inne;
+      // Där den lilla springer hinner ingen ny snö lägga sig.
+      if (inne && i === liten) this.borta = 0;
       if (!inne || this.f < 0.12) return;
       if (i === liten) {
         this.f = 0;
-        this.borta = 0;
         this.bygg.hand('fjall:hogen', x, this.y + 0.2, z, i, this.nr);
         return this.bygg.framsteg();
       }

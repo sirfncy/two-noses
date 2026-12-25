@@ -69,8 +69,11 @@ sno=mix(sno,${glsl(SNO.skugga)},(1.-smoothstep(.55,.93,Nv.y))*.42);
 float stig=smoothstep(.35,.7,vS.w+fi*.5+br*.35);
 sno=mix(sno,mix(${glsl('#bdd5f3')},${glsl('#cfe2f8')},sv),stig*.8);
 sno*=1.-.18*stig*(1.-stig)*2.;
+// Öarna på norrskensvägen: vit snö och mörkare berg, så att de syns mot molnen.
+float oar=smoothstep(-176.5,-178.,vQ.z)*smoothstep(-247.,-243.,vQ.z);
+sno=mix(sno,vec3(1.,.975,.94),oar*.6*(1.-stig*.5));
 // Norrskenet drar över snön.
-float dr=drag_(vQ);
+float dr=drag_(vQ)*(1.-.62*oar);
 sno=mix(sno,sno*vec3(.72,1.06,.93),dr*.55);
 sno=mix(sno,sno*vec3(.95,.86,1.1),drag_(vQ.zyx+40.)*.4);
 // Enstaka korn glittrar till, runda och små, och varje korn i sin egen takt.
@@ -86,6 +89,7 @@ isen=is_;inne=ljusinne;
 float hy=n3(vec3(vQ.x*.55,vQ.y*2.1+n3(vQ*.7)*2.4,vQ.z*.55)),dr1=n3(vec3(vQ.x*1.5,vQ.y*.34,vQ.z*1.5));
 sten=mix(${glsl('#4c66a8')},${glsl('#8ea9dd')},smoothstep(.25,.75,dr1*.75+ra*.25));
 sten=mix(sten,${glsl('#34498a')},smoothstep(.6,.74,dj)*.55);
+sten=mix(sten,sten*vec3(.8,.74,.86),oar);
 sten=mix(sten,${glsl('#e4effd')},smoothstep(.6,.68,hy)*smoothstep(-.35,.2,Nv.y+fi*.4)*.9);
 }
 diffuseColor.rgb=mix(mix(sno,isen,is),sten,berg);
@@ -107,7 +111,7 @@ glod=is*(isen*.26+vec3(.04,.22,.28)*inne*.6+vec3(.3,.75,.8)*v_)+(vec3(.02,.09,.0
     s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', `
 #ifdef USE_FOG
 float hogt_=smoothstep(-512.,-514.,vQ.z),disig=smoothstep(8.5+hogt_*5.,.2,vQ.y-10.9)*max(smoothstep(-176.5,-178.,vQ.z)*smoothstep(-272.,-269.,vQ.z),hogt_);
-gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(fogColor,pow(havfarg,vec3(.4545)),disig*.85),smoothstep(fogNear,fogFar*(1.+hogt_*.9),vFogDepth)*(1.-.1*disig));
+gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(fogColor,pow(havfarg,vec3(.4545)),disig*.85),smoothstep(fogNear,fogFar*(1.+hogt_*.9),vFogDepth)*(1.-.1*disig)*(1.-.34*smoothstep(-176.5,-178.,vQ.z)*smoothstep(-247.,-243.,vQ.z)*smoothstep(.55,.85,normalize(vNv).y)));
 #endif`);
   };
 }

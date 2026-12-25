@@ -144,6 +144,28 @@ test('ingen klarar tunnlarna ensam, och datorns hund klarar båda rollerna', asy
     expect(ner, `datorn är hund ${dator}`).toEqual([]);
   }
 }, 60000);
+test('krocken: snön stoppar båda blocken, den stora trampar bara ihop den, och den lilla sprätter undan den så att de möts', async () => {
+  const bara = (id: string) => vidSkal(1, [...FORE, 'stoppet', 'upp1', 'kroken', 'over2', id]);
+  const v = await skapa(bara('elden')), liten = v.med('skall'), stor = v.med('klibb'), a = is(v).hitta('stora'), b = is(v).hitta('lilla'), [ha] = is(v).hogarna(a), [hb] = is(v).hogarna(b);
+  v.auto[0] = v.auto[1] = false;
+  const kor = (sek: number, s: Styrning, t: Styrning) => { for (let n = 0; n < sek / S; n++) v.steg(liten === 0 ? [s, t] : [t, s]); };
+  // Med snön kvar kommer inget av dem fram.
+  stall(v, stor, a.x - 1.8, a.z, R2), stall(v, liten, b.x + 1.6, b.z, R2);
+  kor(3, VANSTER, HOGER);
+  expect(a.x).toBeLessThan(ha.d.x), expect(b.x).toBeGreaterThan(hb.d.x);
+  expect(a.klar || b.klar).toBe(false);
+  // Den stora kommer inte åt att röja: snön ligger kvar, bara lägre.
+  stall(v, stor, ha.d.x + 2.5, ha.d.z, R2), stall(v, liten, 0, -140, R2);
+  kor(1, STILLA, VANSTER);
+  expect(ha.stoppar).toBe(true);
+  // Den lilla springer rakt igenom, och efter en stund har det drivit igen.
+  stall(v, stor, 0, -138, R2), stall(v, liten, ha.d.x + 2, ha.d.z, R2);
+  kor(0.5, VANSTER, STILLA);
+  expect(ha.f).toBeLessThan(0.1);
+  stall(v, liten, 0, -140, R2);
+  kor(6, STILLA, STILLA);
+  expect(ha.stoppar).toBe(true);
+}, 20000);
 test('gamla sparningar öppnas: blocken som var framme ligger där de ska, utan snö och med tappen i isen', async () => {
   for (const losta of [['stoppet', 'upp1'], ['stoppet', 'upp1', 'kroken', 'over2']]) {
     const { v, kor } = await borja(...losta), kroken = is(v).hitta('kroken');
