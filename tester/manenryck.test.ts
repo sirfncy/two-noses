@@ -32,3 +32,17 @@ test('hundarna rycker aldrig till på bilen, varken utför stupet eller när den
   expect(tvart).toBeLessThan(0.16);
   r.forEach((q) => expect(q.varst).toBeLessThan(0.25));
 });
+test('svansen lyfter mjukt fast den ena är mitt i sitt hopp', async () => {
+  for (const sen of [0.1, 0.3, 0.6]) {
+    const v = await fore('svansen', 1), q = R(v).svans('svansen'), r = v.hundar.map((h) => ryck(() => h));
+    v.auto[0] = v.auto[1] = false;
+    v.hundar.forEach((h, i) => { const [x, y, z] = q.plats(i as 0 | 1); stall(v, i as 0 | 1, x, z, y); void h; });
+    for (let t = 0, n = 0; t < 2.6; t += INST.steg, n++) {
+      const hoppar = (nar: number): Styrning => ({ ...STILLA, formaga: n === 5 ? 1 : 0, hopp: n === Math.round(nar / INST.steg) ? 1 : 0 });
+      v.steg([hoppar(1), hoppar(1 + sen)]);
+      if (t > 0.6) r.forEach((h) => h.matt());
+    }
+    expect(q.f).toBeGreaterThan(0);
+    r.forEach((h) => expect(h.varst).toBeLessThan(0.2));
+  }
+});

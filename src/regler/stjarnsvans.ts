@@ -37,6 +37,8 @@ export class Stjarnsvans {
   private doppfart = 0;
   private ensamma = 0;
   private fran: [P3, P3] = [[0, 0, 0], [0, 0, 0]];
+  /** Hur högt över sin plats var och en var när svansen lyfte. Den som är mitt i hoppet fortsätter därifrån. */
+  private hoppet: [number, number] = [0, 0];
   constructor(readonly s: Svansdata) {}
   plats(i: H, nr = this.nu): P3 {
     const [x, y, z] = this.s.stopp[nr];
@@ -69,7 +71,7 @@ export class Stjarnsvans {
     if (this.f >= 0) {
       const b = this.plats(i, this.nu + this.hall), topp = this.s.hojd[Math.min(this.nu, this.nu + this.hall)];
       // En lång, låg båge. Den ena ligger en aning efter den andra, så att svansen svänger.
-      const q = klam(this.f * 1.05 - (i ? 0.05 : 0), 0, 1), upp = Math.max(a[1], b[1]) + topp, p = Math.sqrt(upp - a[1]), r = Math.sqrt(upp - b[1]), k = q * (p + r) - p, y = upp - k * k;
+      const q = klam(this.f * 1.05 - (i ? 0.05 : 0), 0, 1), upp = Math.max(a[1], b[1]) + topp, p = Math.sqrt(upp - a[1]), r = Math.sqrt(upp - b[1]), k = q * (p + r) - p, y = upp - k * k + this.hoppet[i] * (1 - mjuk((this.f * this.tid) / 0.4));
       Object.assign(h, { vx: 0, vz: 0, vy: ((y - h.y) / DT) * 0.45, paMarken: false, x: a[0] + (b[0] - a[0]) * q, z: a[2] + (b[2] - a[2]) * q, y });
       h.vinkel += vrid(h.vinkel, Math.atan2(b[0] - a[0], b[2] - a[2])) * Math.min(1, DT * 10);
       return;
@@ -93,6 +95,7 @@ export class Stjarnsvans {
       h.antalHopp++;
       if (this.tag[van] > 0.35 && this.hoppade[van] < INST.samtidigt) {
         this.f = 0;
+        for (const n of [0, 1] as const) this.hoppet[n] = v.hundar[n].y - this.plats(n)[1];
         hand('rymd:svansen', h.x, h.y + 1, h.z);
       } else hand('rymd:rycker', h.x, h.y + 0.6, h.z, i);
     } else if (q >= 1 && ((s.formaga > 0 && this.tag[i] > 0.6) || this.ifran[i] > S.slapper)) this.slapp(h, i);
