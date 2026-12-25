@@ -275,9 +275,17 @@ export function jattetradet(vy: Varldsvy, ljus: Sken) {
     liten.rita(t, dt, ropar && !trad.flyger && !trad.fangad, true);
   });
   // Klasarna ritas när kameran står på sin plats: de som är för nära viker undan för den.
-  let ritat = 0;
+  let ritat = 0, syns = plats.length;
+  const bild = new THREE.Frustum(), runt = new THREE.Sphere();
+  // De klasar som är i bild ligger först i listan. Resten, som hela kronan när man är nere i gläntan, kastar bara skugga.
+  krona.onBeforeShadow = () => void (krona.count = plats.length);
+  krona.onAfterShadow = () => void (krona.count = syns);
   return (kam: THREE.Camera) => {
     if (!krona.visible) return;
+    kam.updateMatrixWorld();
+    bild.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(kam.projectionMatrix, kam.matrixWorldInverse.copy(kam.matrixWorld).invert()));
+    let sist = plats.length;
+    syns = 0;
     const t = ritat++, { x, y, z } = kam.position;
     plats.forEach((q, n) => {
       const b = 1 + 0.02 * Math.sin(t * 0.02 + n), bort = klam((Math.hypot(q.x - x, q.y - y, q.z - z) - q.s * 1.3) / 5), v = klam((vakt.value - Math.hypot(q.x - HJARTA.x, q.y - HJARTA.y, q.z - HJARTA.z)) / 4), fram = trad.fas === 'klar' && q.z > z - 3 ? 0 : 1;
@@ -285,8 +293,9 @@ export function jattetradet(vy: Varldsvy, ljus: Sken) {
       o.rotation.set(0.1 * Math.sin(n), n * 1.7, 0.1 * Math.cos(n * 2));
       o.scale.setScalar(q.s * b * bort * fram * (1 + 0.16 * Math.sin(v * P)));
       o.updateMatrix();
-      krona.setMatrixAt(n, o.matrix);
+      krona.setMatrixAt(o.scale.x > 0 && bild.intersectsSphere(runt.set(o.position, o.scale.x * 1.5)) ? syns++ : --sist, o.matrix);
     });
+    krona.count = kronkant.count = syns;
     krona.instanceMatrix.needsUpdate = true;
     krona.castShadow = trad.fas === 'sover' && y < 22 && z < d.glanta + 12;
   };
