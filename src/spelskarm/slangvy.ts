@@ -259,6 +259,10 @@ export class Slangvy {
   av = -1;
   /** 0 = slangen går rakt upp, 1 = den går ut framför vraket först. */
   fram = 0;
+  /** Hundarna är ovanför vattnet: slangen släpar efter dem ner i det. 0 till 1. */
+  slap = 0;
+  /** Hundarna är på var sin sida om något lågt, och då går grenarna över det. 0 till 1. */
+  over = 0;
   /** Mitten på luftbubblorna runt vattenskålarna. Där inne lyfter glaset av sig självt och hänger i slangen, så att hunden kan dricka. */
   luft: THREE.Vector3[] = [];
   /** Glaset lyfter, eller sätter sig på plats igen. */
@@ -329,7 +333,7 @@ export class Slangvy {
     const f = [this.faste(0), this.faste(1)], krok = s?.krok, mal = new THREE.Vector3(), hinder = this.av < 0 ? this.hundar.flatMap((h, i) => hindren(h, this.karaktarer[i], this.hjalmar[i])) : [];
     // Mitt emellan magarna. Är de tätt ihop hänger den strax bakom dem.
     const [m0, m1] = this.hundar.map((h) => h.f.g.position), isar = m0.distanceTo(m1);
-    mal.lerpVectors(m0, m1, 0.5).y += MAGE + Math.sin(t * 1.3) * 0.04 + this.fram * 1.8;
+    mal.lerpVectors(m0, m1, 0.5).y += MAGE + Math.sin(t * 1.3) * 0.04 + this.fram * 1.8 + this.over * 0.55;
     mal.x += Math.sin(t * 0.9) * 0.05;
     mal.z += 0.45 * (1 - mjuk((isar - 1) / 1.6)) + this.fram * 3.4;
     if (!this.fram) utanfor(mal, hinder, 0.3);
@@ -369,14 +373,15 @@ export class Slangvy {
         const m = Math.min(1, dt * 7);
         p.x += (under.x + drift(i) + Math.sin(t * 0.7 + i * 0.6) * 0.09 - p.x) * m;
         p.z += (under.z + Math.cos(t * 0.6 + i * 0.5) * 0.07 - p.z) * m;
-        p.y = under.y + steg;
+        p.y = under.y + steg * (1 - 1.55 * this.slap);
+        p.z += (under.z + steg * 0.75 - p.z) * this.slap;
       }
     }
     this.forsta = false;
     uppe.delningen.value = D.y;
     const kurva = new THREE.CatmullRomCurve3(this.stam);
     // Tätare med ringar längst ner, där man ser den. Den tar slut strax ovanför ytan.
-    const langd = Math.max(0.02, Math.min(1, (YTAN + 1.5 - D.y) / HOGT));
+    const langd = this.slap > 0.5 ? Math.min(0.9, (D.y - YTAN + 3) / (HOGT * 0.55)) : Math.max(0.02, Math.min(1, (YTAN + 1.5 - D.y) / HOGT));
     this.ut.forEach((p, i) => kurva.getPoint(Math.min(langd, (i / (STAM - 1)) ** 1.75), p));
     const q = new THREE.Vector3();
     delningen(this.ut, (d) => kurva.getPoint(Math.min(langd, d / HOGT), q));

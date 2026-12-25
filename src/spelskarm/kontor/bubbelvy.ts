@@ -169,13 +169,13 @@ gl_FragColor=vec4(f,mix(.2,.62,i)+.35*smoothstep(.55,.95,k));
   vy.bitar.push({ g: pump, z: bz });
   S.bygg(vy, (nz + bz) / 2, Math.abs(nz - bz) + 3);
   // Där man landar ligger en mjuk rund matta med vågor.
-  pensel.stort(-155.6, stall(skiva(1.95, 0.09, '#4d9fb4', 40), mx, 0, -155.6), stall(skiva(1.5, 0.12, '#dff0ee', 36), mx, 0, -155.6), stall(skiva(1.05, 0.15, '#7cc3c9', 32), mx, 0, -155.6), stall(skiva(0.55, 0.17, '#dff0ee', 26), mx, 0, -155.6));
+  pensel.stort(-179.6, stall(skiva(1.95, 0.09, '#4d9fb4', 40), mx, 0, -179.6), stall(skiva(1.5, 0.12, '#dff0ee', 36), mx, 0, -179.6), stall(skiva(1.05, 0.15, '#7cc3c9', 32), mx, 0, -179.6), stall(skiva(0.55, 0.17, '#dff0ee', 26), mx, 0, -179.6));
 
   const BU = 30, bubblor = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 24, 16), bubbelyta, BU);
   bubblor.frustumCulled = false;
   bubblor.renderOrder = 4;
   vy.rot.add(bubblor);
-  vy.bitar.push({ g: bubblor, z: -151, d: 16 });
+  vy.bitar.push({ g: bubblor, z: -175, d: 16 });
   const sma = Array.from({ length: BU - 3 }, (_, i) => ({ x: 0, y: -9, z: 0, r: 0.1, v: 1, l: slump(i, 61) * 2, fas: i * 1.3 }));
 
   const tassar = [new Tassplats(vy, 'skall', mx, 0.06, mz, null, 0.9, 1.35), new Tassplats(vy, 'klibb', mx, 0.06, mz, null, 0.9, 1.5)];
@@ -183,7 +183,7 @@ gl_FragColor=vec4(f,mix(.2,.62,i)+.35*smoothstep(.55,.95,k));
   let puls = 0, blas = 0, slang = 0, tryck = 0, drag = 0;
   const p = new THREE.Vector3(), kv = new THREE.Vector3();
   return { rita(bild, t, dt) {
-    if (!nara(vy, -142, -158)) return;
+    if (!nara(vy, -168, -182)) return;
     const q = k.bubblor, v = vy.v, blaser = q.blaser, kam = kv.copy(bild.kam.position);
     blas = mot(blas, +blaser, blaser ? 9 : 4, dt);
     ut.value = blas;

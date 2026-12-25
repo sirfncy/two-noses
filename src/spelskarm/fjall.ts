@@ -104,10 +104,18 @@ export class Kallpensel {
       (r.g.children[1] as THREE.Mesh).material = kontur(kant, KANT);
       if (!skugga) utanSkugga(r.g);
       vy.rot.add(r.g);
-      vy.bitar.push({ ...r, z: (n + 0.5) * this.LANGD, d: this.LANGD });
+      const slut = n * this.LANGD - 3;
+      vy.bitar.push({ ...r, z: (n + 0.5) * this.LANGD, d: this.LANGD, klipp: (fran, till, kontur, skugga, syns = fran) => { r.g.visible = slut < Math.min(fran, syns + 5); r.klipp(fran, till, kontur, skugga, syns); } });
     });
     this.bitar.clear();
   }
+}
+/** Ritar bara trianglarna mellan två z. De ligger redan i ordning, närmast först. */
+function rader(g: THREE.BufferGeometry) {
+  const { index, attributes: { position: p } } = g, n = index!.count / 3, z = Float32Array.from({ length: n }, (_, q) => (p.getZ(index!.getX(q * 3)) + p.getZ(index!.getX(q * 3 + 1)) + p.getZ(index!.getX(q * 3 + 2))) / 3);
+  // Den första triangeln som ligger längre bort än gränsen.
+  const vid = (grans: number) => { let a = 0, b = n; while (a < b) { const m = (a + b) >> 1; if (z[m] >= grans) a = m + 1; else b = m; } return a; };
+  return (fran: number, till: number) => { const a = vid(fran + 0.6); const antal = Math.max(0, vid(till - 0.6) - a); g.setDrawRange(a * 3, antal * 3); return antal > 0; };
 }
 /** Ett varmt sken runt en lykta eller en eld, alltid vänt mot kameran. */
 export function varmtsken(antal: number) {
@@ -144,7 +152,7 @@ function flanker(vy: Varldsvy, x0: number, z0: number) {
 /** Bygger marken och allt som står på den, och svarar på hur högt den ligger. `kall` är penseln för det som står still. Den stängs när hela kapitlet är byggt. */
 export function bygg(vy: Varldsvy, b: Bana) {
   const m = new Marken(b.block, FJALL.slade), linje = kontur(0.05, KONTUR), kall = new Kallpensel(), bakom = new Kallpensel(), plattor: { g: THREE.Object3D; bort: number }[] = [];
-  for (const [z0, z1, y0, langd, ruta] of [[24, -92.4, -2, 38, 0.36], [-91.8, -150.4, 6, 29, 0.36], [-149.8, -268.4, 9.2, 40, 0.42], [-267.8, -510, -6, 40, 0.52], [-546, -588, 19.4, 42, 0.42]]) for (const { g, kanter, z, d } of markbitar(m, z0, z1, y0, langd, slag, ruta)) {
+  for (const [z0, z1, y0, langd, ruta] of [[24, -92.4, -2, 39, 0.36], [-91.8, -150.4, 6, 30, 0.36], [-149.8, -268.4, 9.2, 40, 0.42], [-267.8, -510, -6, 41, 0.52], [-546, -588, 19.4, 42, 0.42]]) for (const { g, kanter, z, d } of markbitar(m, z0, z1, y0, langd, slag, ruta)) {
     const f = new THREE.Mesh(g, marksno), k = new THREE.Mesh(kanter, linje), inre = new THREE.Group(), grupp = new THREE.Group();
     f.receiveShadow = k.castShadow = true;
     inre.add(f, k);
@@ -152,8 +160,19 @@ export function bygg(vy: Varldsvy, b: Bana) {
     vy.rot.add(grupp);
     plattor.push({ g: grupp, bort: z - d / 2 });
     // Öarna på norrskensvägen syns långt bortifrån, som blå skuggor mot molnen. Inifrån tunnlarna syns de inte.
-    const o = z < -150 && z > -268;
-    vy.bitar.push({ g: grupp, z, d: d + (o ? 90 : 0.6), klipp: o ? (fran, till) => (inre.visible = fran < -136 || z + d / 2 > till) : undefined });
+    const o = z < -150 && z > -268, ytan = rader(g), kanten = rader(kanter), nu = { fran: 0, skugga: 0, syns: 0, kontur: 0 };
+    k.onBeforeShadow = () => kanten(nu.fran, nu.skugga);
+    k.onAfterShadow = () => kanten(nu.syns, nu.kontur);
+    // Bara raderna från bildens nederkant till dimman ritas. Det som ligger nedanför bilden kastar ändå skugga in i den.
+    vy.bitar.push({ g: grupp, z, d: d + (o ? 98 : 0.6), klipp: (fran, till, kontur, skugga, syns = fran) => {
+      const langst = o ? -999 : till;
+      inre.visible = (!o || fran < -136 || z + d / 2 > till);
+      Object.assign(nu, { fran, syns, skugga: o ? langst : Math.max(till, skugga), kontur: o ? langst : Math.max(till, kontur) });
+      f.visible = ytan(syns, langst);
+      // Ligger allt nedanför bilden räcker det med skuggan från det som är närmast.
+      k.visible = kanten(Math.min(fran, syns + 5), nu.skugga);
+      kanten(syns, nu.kontur);
+    } });
   }
   for (const q of FJALL.is) isyta(vy, q);
 

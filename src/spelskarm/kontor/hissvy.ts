@@ -119,8 +119,8 @@ export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
     b.luft.intensity += (1.42 - kv * 0.2 - b.luft.intensity) * q;
   };
   return { rita(b, t, dt) {
-    const q = k.hiss, H = vy.v.hundar, mitt = (H[0].z + H[1].z) / 2, nara = mitt < -301 && mitt > -358, uppe = q.klar;
-    const lyft = q.aker ? q.lyft : 0, syns = nara && !uppe && mitt < -307;
+    const q = k.hiss, H = vy.v.hundar, mitt = (H[0].z + H[1].z) / 2, nara = mitt < -325 && mitt > -396, uppe = q.klar;
+    const lyft = q.aker ? q.lyft : 0, syns = nara && !uppe && mitt < -331;
     korg.visible = nara;
     vaning.visible = nara && (uppe || HELA - lyft < 11);
     utsikt.g.visible = syns;
@@ -134,7 +134,7 @@ export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
     for (const m of [...lampor, glaset, dorrglas, list.m, list.k, parlor, parlkant]) m.visible = forbi < 0.25;
     korg.position.y = lyft;
     vaning.position.y = uppe ? 0 : HELA;
-    for (const a of vy.bitar) if (!egna.has(a.g) && (uppe ? a.z > BAK && a.z < -190 : a.z < BAK - 0.2)) a.g.visible = false;
+    for (const a of vy.bitar) if (!egna.has(a.g) && (uppe ? a.z > BAK && a.z < -214 : a.z < BAK - 0.2)) a.g.visible = false;
     const tid = q.aker ? q.tid : 0, kv = mjuk(tid, 5, 15.4), P0 = [3, 5.6, 7.8, 9.8, 11.8, 13.6, 15.4];
     w = q.aker && tid < 17.6 ? mot(w, 1, 1.4, dt) : mot(w, 0, 1.6, dt);
     if (w > 0.005) ljuset(b, w, kv);

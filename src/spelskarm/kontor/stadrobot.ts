@@ -139,7 +139,7 @@ export function stadroboten({ vy, k, liten, stor }: Scen): Del {
   };
   return {
     rita(bild, t, dt) {
-      const har = nara(vy, -384, VAGGAR[2].z - 6, 26, 22);
+      const har = nara(vy, -422, VAGGAR[2].z - 6, 26, 22);
       for (const g of [robot, svep, yra, tvatt, luften, spar, tassar]) g.visible = har;
       if (!har) return;
       if (q.lage !== forrLage) (forrLage = q.lage), (sedanByt = 0);

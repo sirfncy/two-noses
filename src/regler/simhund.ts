@@ -64,7 +64,7 @@ export class Simhund {
     if (mal && (ledare || this.redo(m))) {
       this.lugn = 0;
       this.settFormaga = -1;
-      return mal.runt ? this.varvet(mal.runt, s, ledare) : this.gor(mal, s);
+      return mal.runt ? this.varvet(mal.runt, s) : this.gor(mal, s);
     }
     return ledare ? s : this.folj(s);
   }
@@ -170,11 +170,10 @@ export class Simhund {
     return h.z > k.z + 0.7 && !redo ? { x: sida, z: k.z + 1.9, nara: 0.25 } : mal;
   }
 
-  /** Runt gångspelet: åt det håll som vännen simmar, annars motsols. */
-  private varvet(q: NonNullable<HavsMal['runt']>, s: Styrning, ledare: boolean): Styrning {
-    const { v, revet } = this.hav, h = v.hundar[this.i], van = q.hall === undefined ? revet.spel!.runt(this.i ? 0 : 1) : 0, dx = h.x - q.x, dz = h.z - q.z, l = Math.hypot(dx, dz) || 1, in_ = (q.r - l) * 0.5;
-    if (q.hall !== undefined) this.hall = q.hall || 1;
-    else if (!ledare) this.hall = Math.abs(van) > 0.3 ? Math.sign(van) : this.hall;
+  /** Runt en stolpe. */
+  private varvet(q: NonNullable<HavsMal['runt']>, s: Styrning): Styrning {
+    const h = this.hav.v.hundar[this.i], dx = h.x - q.x, dz = h.z - q.z, l = Math.hypot(dx, dz) || 1, in_ = (q.r - l) * 0.5;
+    this.hall = q.hall || 1;
     s.x = (this.hall * dz + dx * in_) / l;
     s.z = (-this.hall * dx + dz * in_) / l;
     return s;

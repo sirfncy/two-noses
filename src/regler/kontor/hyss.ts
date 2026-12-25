@@ -5,8 +5,8 @@ import { avst, DT, HUND, vrid, type Del, type I, type P2, type Rum } from './gru
 
 const Y = INST.kontor.hyss;
 /** Ringklockan på receptionsdisken nås från golvet framför. Kopiatorn har en glasskiva att ligga på och en knapp bredvid. Robotdammsugaren går att åka på. */
-export const RINGKLOCKA = { x: 6.4, z: -21.4 } as const, KOPIATOR = { x: 9.8, z: -318.4, glas: [9.8, 1.15, -318.4] as [number, number, number], upp: [8.1, -315.6] as P2, knapp: [6.9, -319.4] as P2 } as const;
-export const DAMMSUGARE = { x: -4, z: -322.5, r: 1.05, topp: 0.42, x0: -6, x1: 4.4, z0: -315.5, z1: -325.6 } as const;
+export const RINGKLOCKA = { x: 6.4, z: -21.4 } as const, KOPIATOR = { x: 9.8, z: -342.4, glas: [9.8, 1.15, -342.4] as [number, number, number], upp: [8.1, -339.6] as P2, knapp: [6.9, -343.4] as P2 } as const;
+export const DAMMSUGARE = { x: -4, z: -346.5, r: 1.05, topp: 0.42, x0: -6, x1: 4.4, z0: -339.5, z1: -349.6 } as const;
 
 /** Sådant som bara är för skojs skull. Kopiatorn och ringklockan går bara att använda ihop. */
 export class Hyssen implements Del {
@@ -97,7 +97,7 @@ export class Hyssen implements Del {
   /** Den kör rakt fram tills den stöter i något, vänder på stället och kör vidare. Hundarna kan stå på den och åka med. */
   private dammsug() {
     const { v, bygg } = this.r, d = this.damm;
-    if (!v.hundar.some((h) => h.z < -305 && h.z > -338)) return;
+    if (!v.hundar.some((h) => h.z < -329 && h.z > -376)) return;
     if (d.vander > 0) {
       d.vander -= DT;
       d.vinkel += d.snurr * DT;

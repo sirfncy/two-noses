@@ -5,7 +5,7 @@ import { avst, DT, HUND, klam, mjuk, type Del, type I, type Rum } from './grund'
 
 const H = INST.kontor.hiss, MANEN = H.plingar.length - 1;
 /** Glashissen: korgens mitt, halva bredden och djupet, och plattorna som var och en ställer sig på. */
-export const HISS = { x: 0, z: -332, b: 4.6, d: 4.2, r: 0.95, plattor: { liten: [-2.1, -332.2], stor: [2.1, -332.2] } } as const;
+export const HISS = { x: 0, z: -370, b: 4.6, d: 4.2, r: 0.95, plattor: { liten: [-2.1, -370.2], stor: [2.1, -370.2] } } as const;
 
 /** Så högt den åker i meter: först till utsikten, och sedan den sista biten upp till våningen. */
 export const UPP = { utsikt: 24, vaning: 10 } as const;
