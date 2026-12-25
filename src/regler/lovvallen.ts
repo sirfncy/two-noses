@@ -124,6 +124,8 @@ export class LovvallLage {
       if (this.tid[1 - n] < U.forsok) this.missar++;
       this.bygg.hand('skog:lovfaller', x, 0.6, this.d.z, undefined, n);
     });
+    // Har någon ändå kommit förbi blåser löven bort av sig själva, så att ingen blir kvar på fel sida.
+    if (!this.klar && v.hundar.some((h) => h.z < this.d.z - 1.2 && h.z > this.d.z - 60)) this.klar = true;
     if (!this.klar || this.oppen >= 1) return;
     this.oppen = Math.min(1, this.oppen + DT / U.far);
     this.vall.form.setEnabled(this.oppen < 0.4);

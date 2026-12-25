@@ -61,6 +61,13 @@ test('ingen tar sig över vallen på något annat sätt, inte ens från sin vän
   }
 }, 60_000);
 
+test('har någon ändå hamnat på andra sidan blåser löven bort av sig själva', async () => {
+  const v = await skapa(vidSkal(0, FORE)), { vall } = iSkogen(v);
+  vid(v, 0, 0), stall(v, 1, 0, V.z - 1.6);
+  kor(v, 1.2);
+  expect([vall.klar, vall.oppen]).toEqual([true, 1]);
+}, 60_000);
+
 test('löven hänger kvar lite längre för varje miss, tills det räcker för den som alltid är två sekunder sen', async () => {
   const v = await skapa(vidSkal(0, FORE)), { vall } = iSkogen(v), tider: number[] = [];
   vid(v, 0, 0), vid(v, 1, 1);
