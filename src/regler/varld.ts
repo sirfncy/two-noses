@@ -170,7 +170,7 @@ export class Varld {
   private readonly luftTid: number;
   private varld: RAPIER.World;
   private styrning: RAPIER.KinematicCharacterController;
-  private inre: { kropp: RAPIER.RigidBody; form: RAPIER.Collider; mitt: number; buffert: number; kant: number; vila: number; trygg: [number, number, number]; upptagen: number; mal: [number, number, number] | null; ylTid: number; kvarILuft: number; tak: number; hang: number; slog: number; /** Riktningen hunden knuffar åt och en punkt mitt bakom saken. */ knuff: [number, number, number, number, number] | null; /** En sten som rullar puttar hunden framför sig. */ skjuts: [number, number]; /** Hur tungt hunden faller, under ett kast från en hoppsvamp. */ latt: number; /** Farten uppåt när gungbrädan kastade i väg hunden. Då slår den en volt på vägen. */ volt: number; /** Hoppet upp på en maskin eller ner från den: var det började, var det slutar och hur långt det är kommet. */ sprang: { fran: [number, number, number]; till: [number, number, number] | null; f: number; hojd?: number; tid?: number; varv?: number } | null; /** Har nyss släppts ur bubblan, och spaken har hållits sedan dess. */ blot: boolean | [number, number] }[];
+  private inre: { kropp: RAPIER.RigidBody; form: RAPIER.Collider; mitt: number; buffert: number; kant: number; vila: number; trygg: [number, number, number]; upptagen: number; mal: [number, number, number] | null; ylTid: number; kvarILuft: number; tak: number; hang: number; slog: number; /** Riktningen hunden knuffar åt och en punkt mitt bakom saken. */ knuff: [number, number, number, number, number] | null; /** En sten som rullar puttar hunden framför sig. */ skjuts: [number, number]; /** Hur tungt hunden faller, under ett kast från en hoppsvamp. */ latt: number; /** Farten uppåt när gungbrädan kastade i väg hunden. Då slår den en volt på vägen. */ volt: number; /** Hoppet upp på en maskin eller ner från den: var det började, var det slutar och hur långt det är kommet. */ sprang: { fran: [number, number, number]; till: [number, number, number] | null; f: number; hojd?: number; tid?: number; varv?: number } | null; /** Har nyss släppts ur bubblan, och spaken har hållits sedan dess. */ /** Sekunder kvar som datorns hund går in från kanten. */ inat: number; blot: boolean | [number, number] }[];
   private baraStor = new Set<number>();
   private blomForm: (Fast | null)[];
   private tungForm: Fast[];
@@ -349,7 +349,7 @@ export class Varld {
       const mitt = k.hojd / 2 + GLIPA;
       const kropp = v.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(lagen[i].x, sy + mitt, sz));
       const form = v.createCollider(RAPIER.ColliderDesc.capsule(Math.max(0.01, k.hojd / 2 - k.radie), k.radie), kropp);
-      return { kropp, form, mitt, buffert: 0, kant: 0, vila: 0, trygg: [lagen[i].x, sy, sz], upptagen: 0, mal: null, ylTid: -99, kvarILuft: 0, tak: Infinity, hang: 0, slog: 0, knuff: null, skjuts: [0, 0], latt: 1, sprang: null, volt: 0, blot: false };
+      return { kropp, form, mitt, buffert: 0, kant: 0, vila: 0, trygg: [lagen[i].x, sy, sz], upptagen: 0, mal: null, ylTid: -99, kvarILuft: 0, tak: Infinity, hang: 0, slog: 0, knuff: null, skjuts: [0, 0], latt: 1, sprang: null, volt: 0, inat: 0, blot: false };
     });
     v.step();
   }
@@ -757,6 +757,11 @@ export class Varld {
 
     const skal = this.dricka(h, i), still = !!h.fast || q.upptagen > 0 || !!skal;
     let sx = still ? 0 : s.x, sz = still ? 0 : s.z, hopp = skal ? 0 : s.hopp;
+    if (q.inat > 0 && !still) {
+      const dx = q.trygg[0] - h.x, dz = q.trygg[2] - h.z, d = Math.hypot(dx, dz);
+      q.inat = d < 0.15 || !h.paMarken ? 0 : q.inat - DT;
+      if (q.inat > 0) (sx = (dx / d) * 0.7), (sz = (dz / d) * 0.7), (hopp = 0);
+    }
     const langd = Math.hypot(sx, sz);
     if (q.blot !== false) {
       // Den som släpps ur bubblan landar först, och går inte rakt ut i vattnet igen med spaken kvar framåt. Den får släppa spaken, vända den åt ett annat håll eller hoppa först.
@@ -961,7 +966,12 @@ export class Varld {
       if (!instangd && Math.hypot(ute[0] - h.x, ute[2] - h.z) < 3) return false;
       this.inre[i].trygg = ute;
     } else if (Math.hypot(x - van.x, z - van.z) > 3) {
-      if (Math.hypot(ex - h.x, ez - h.z) < 2) return false;
+      // Är det nära går den några steg in på land i stället. Ute på kanten är det vatten åt alla håll den vill.
+      const bit = Math.hypot(ex - h.x, ez - h.z);
+      if (bit < 2) {
+        if (bit > 0.2) this.inre[i].inat = 0.7;
+        return false;
+      }
     } else {
       if (Math.hypot(x - h.x, z - h.z) < 3) return false;
       // Bredvid vännen, inåt mitten av banan. Är det något där, eller ingen mark i samma höjd, blir det på samma ställe som vännen.
