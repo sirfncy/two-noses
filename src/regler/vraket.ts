@@ -14,7 +14,7 @@ const grad = (v: number) => (v * PI) / 180;
 /** Vraket ligger tvärs över bilden, som ett dockhus i genomskärning. Rummen räknas i vrakets egna mått: u åt höger och v uppåt från kölen. */
 export const VRAK = {
   /** Kölens mitt i världen, runt den rullar vraket. */
-  x: 0, y: 1.2, z: -413,
+  x: 0, y: 1.2, z: -573,
   /** Skrovets halva längd, golven och taken. */
   halv: 16, golv: [0.4, 6], tak: [5.6, 11.2],
   /** Mellanväggarna, och hålet i däcket. */

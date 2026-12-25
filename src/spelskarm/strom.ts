@@ -1,83 +1,156 @@
 import * as THREE from 'three';
-import { brus } from '../karaktarer/pals';
+import { INST } from '../installningar';
+import type { Forsplan } from '../regler/forsen';
 import type { Havet } from '../regler/havet';
 import type { Bubblor } from './bubblor';
-import { boll, dimma, farga, ihop, pa, ring, sak, slump, svarv, tiden } from './former';
-import { Flock, ihav } from './havsfarg';
+import { boll, cyl, dimma, farga, ihop, lada, pa, ror, sak, slump } from './former';
+import { bjalke, MASSING, TRA } from './gangspel';
+import { Flock, ihav, type Havspensel, samman } from './havsfarg';
+import { BERG, grenkorall, hjarnkorall, kelp, KORALL, rorsvamp, solfjader } from './korall';
 import { sten } from './klippor';
+import { stenform } from './revform';
+import { VEMFARG } from './ringar';
+import { Handlingsknapp } from './symbol';
 import type { Varldsvy } from './varldsvy';
 
-const P = Math.PI, { sin, cos } = Math, N = 64;
+const P = Math.PI, { sin, cos, min, max, abs } = Math, F = INST.hav.fors;
+const klam = (v: number, a = 0, b = 1) => max(a, min(b, v)), mjuk = (v: number) => { const q = klam(v); return q * q * (3 - 2 * q); };
+const VEM = ['skall', 'klibb'] as const, SIDA = [-1, 1] as const;
+/** Här sitter gångjärnen till luckorna, spakarnas led och mitten av ringarna. */
+const LUCKA = { y: 3.55, x: 3.55, b: 3.7 }, SPAK = { x: 1.5, y: 1.35 }, RING = { y: 2.05, r: 1.95 };
 
-/**
- * Strömmen ur hålet i revet: ljusa strimmor som far förbi från höger till vänster och tynar bort där vattnet är lugnt.
- * Kåda håller i ringen, och då dras kulan i andra änden av kedjan in i hålet som en propp, och strimmorna tynar bort.
- */
-export function strommen(vy: Varldsvy, hav: Havet, bubblor: Bubblor) {
-  const q = hav.revet.strom;
-  if (!q) return;
-  const { p } = q, z = p.ring.z, bredd = p.z0 - p.z1, form = new THREE.SphereGeometry(0.5, 8, 5), slumpen = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4);
-  for (let i = 0; i < N; i++) slumpen.setXYZW(i, slump(i, 1), slump(i, 2), slump(i, 3), slump(i, 4));
-  form.setAttribute('s', slumpen);
-  const kraft = { value: 1 }, strimmor = new THREE.InstancedMesh(form, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { tid: tiden, kraft, dn: dimma.nara, dl: dimma.langt },
-    vertexShader: `uniform float tid,kraft;attribute vec4 s;varying float vA,vD;varying vec3 vN;
-void main(){float f=fract(s.x+tid*(.36+s.w*.2)),x=13.6-f*${(13.6 - p.lugnt[1]).toFixed(1)},l=1.+s.y*1.7;
-// Strimmorna sprider sig som en solfjäder ur hålet.
-float ut=smoothstep(0.,.22,f),zz=${z.toFixed(1)}+(s.z-.5)*(2.2+ut*${(bredd - 3).toFixed(1)}),yy=1.1+(s.y-.4)*(1.6+ut*2.6)+sin(tid*2.+s.x*30.+x*.5)*.12;
-vec3 p=vec3(x+position.x*l*2.6,max(.12,yy)+position.y*.07+sin(position.x*3.+tid*6.+s.x*9.)*.05,zz+position.z*.07);
-vec4 mv=viewMatrix*vec4(p,1.);vD=-mv.z;vA=sin(f*3.1416)*(1.-abs(position.x)*1.2)*kraft;vN=normal;gl_Position=projectionMatrix*mv;}`,
-    fragmentShader: `uniform float dn,dl;varying float vA,vD;varying vec3 vN;void main(){float a=vA*.75*(1.-smoothstep(dn,dl,vD))*smoothstep(3.,6.,vD);if(a<.02)discard;gl_FragColor=vec4(mix(vec3(.75,.95,1.),vec3(1.),step(0.,vN.y)),a);
+/** Det som står still i rännan: stenarna, åsen där den delar sig, bjälkarna över luckorna, linorna och korallerna längs kanterna. */
+export function rannan(pensel: Havspensel, p: Forsplan) {
+  const { delat: d } = p;
+  p.stenar.forEach((q, n) => {
+    pensel.stort(q.z, stenform(q.x, q.z, q.r, 2.7), ...[0.5, 2.3, 4].map((a, k) => pa(sten(0.42 + 0.12 * k, n * 5 + k, BERG[k]), q.x + cos(a) * q.r * 0.95, 0.12, q.z + sin(a) * q.r * 0.95)));
+    pensel.stort(q.z, pa(grenkorall(1.1, KORALL[n * 2], n + 60), q.x + 0.1, 2.65, q.z - 0.1), pa(hjarnkorall(0.34, KORALL[5], n + 62), q.x - 0.45, 2.7, q.z + 0.35));
+  });
+  // Åsen: runda bumlingar på rad, smalast i ändarna.
+  const antal = 13;
+  for (let k = 0; k < antal; k++) {
+    const f = k / (antal - 1), z = d.z0 - 1.2 + (d.z1 - d.z0 + 2.4) * f, s = 0.55 + 0.45 * mjuk(sin(f * P) * 2.4);
+    pensel.stort(z, pa(sten(1, k + 80, BERG[k % 4]), (slump(k, 3) - 0.5) * 0.2, 0.4 * s, z, [0, k * 2.1, 0], [1.02 * s, (0.9 + 0.25 * slump(k, 5)) * s, 1.75 * s]));
+    if (k % 3 === 1) pensel.stort(z, pa(k % 2 ? grenkorall(0.9, KORALL[k % 6], k) : rorsvamp(0.8, KORALL[k % 6], k), 0, 1.35 * s, z));
+  }
+  for (const i of [0, 1] as const) {
+    const a = SIDA[i], b = -a, x = b * LUCKA.x;
+    // Bjälken som luckan hänger i, och linan från spaken över åsen till vännens lucka.
+    pensel.stort(d.lucka, bjalke([b * 1.1, LUCKA.y + 0.12, d.lucka], [b * 6.6, LUCKA.y + 0.3, d.lucka], 0.17), bjalke([b * 1.2, 0, d.lucka + 0.1], [b * 1.15, LUCKA.y + 0.5, d.lucka + 0.02], 0.16));
+    pensel.stort((d.spak + d.lucka) / 2, ror([[a * SPAK.x, SPAK.y + 0.1, d.spak - 0.1], [a * 0.9, 2.35, d.spak - 1.2], [0, 2.62, (d.spak + d.lucka) / 2], [b * 1.2, 3.5, d.lucka + 1], [x - b * 1.1, LUCKA.y + 0.2, d.lucka + 0.12]], 0.075, VEMFARG[VEM[i]], 40, 7));
+    pensel.stort(d.spak, pa(cyl(0.2, 0.26, 0.5, MASSING, 12), a * (SPAK.x - 0.25), SPAK.y, d.spak, [0, 0, P / 2]));
+  }
+  // Koraller högt upp på klipporna, så att man ser hur fort det går.
+  for (let z = p.z0 - 3, k = 0; z > p.z1 + 3; z -= 4.6, k++) for (const s of SIDA) {
+    const n = k * 2 + (s > 0 ? 1 : 0), h = 0.9 + slump(n, 4) * 0.8, f = KORALL[n % 6], zz = z - slump(n, 6) * 2;
+    if (abs(zz - d.lucka) < 2.5) continue;
+    pensel.stort(zz, pa([grenkorall, rorsvamp, solfjader][n % 3](h, f, n), s * (6.9 + slump(n, 8) * 0.8), 4.3 + slump(n, 9) * 0.5, zz, [0, s * -0.6, s * 0.15]));
+  }
+}
+
+/** Strimmor som far med strömmen, lite fortare än hundarna. */
+function strimmorna(p: Forsplan) {
+  const N = 110, form = new THREE.SphereGeometry(0.5, 7, 4), s = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4), u = { zz: { value: 0 }, fas: { value: 0 }, kraft: { value: 0.5 }, dn: dimma.nara, dl: dimma.langt };
+  for (let i = 0; i < N; i++) s.setXYZW(i, slump(i, 1), slump(i, 2), slump(i, 3), slump(i, 4));
+  form.setAttribute('s', s);
+  const m = new THREE.InstancedMesh(form, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: u,
+    vertexShader: `uniform float zz,fas,kraft;attribute vec4 s;varying float vA,vD;varying vec3 vN;
+void main(){float z=zz+mod(s.x*60.-fas,60.)-46.,l=1.4+s.w*2.2*(.5+kraft),x=(s.y-.5)*10.8;
+// Tätast vid sidorna, så att hundarna syns.
+x=sign(x)*mix(abs(x),5.4,.35);
+vec3 p=vec3(x+position.x*.075,.35+s.z*4.4+position.y*.06+sin(position.z*2.+s.x*40.+fas*.2)*.06,z+position.z*l*2.);
+vec4 mv=viewMatrix*vec4(p,1.);vD=-mv.z;vN=normal;
+vA=(1.-abs(position.z)*1.6)*(.45+.55*kraft)*smoothstep(${(p.z0 + 5).toFixed(1)},${(p.z0 - 3).toFixed(1)},z)*smoothstep(${(p.z1 - 5).toFixed(1)},${(p.z1 + 2).toFixed(1)},z);gl_Position=projectionMatrix*mv;}`,
+    fragmentShader: `uniform float dn,dl;varying float vA,vD;varying vec3 vN;void main(){float a=vA*.8*(1.-smoothstep(dn,dl,vD))*smoothstep(4.,9.,vD);if(a<.02)discard;gl_FragColor=vec4(mix(vec3(.75,.95,1.),vec3(1.),step(0.,vN.y)),a);
 #include <colorspace_fragment>
 }`,
   }), N);
-  strimmor.frustumCulled = false;
-  strimmor.renderOrder = 3;
-  vy.lagg(strimmor, 0, 0, 0);
-  vy.bitar[vy.bitar.length - 1].z = z;
+  m.frustumCulled = false;
+  m.renderOrder = 3;
+  return { m, u };
+}
 
-  // Halsen i revet: en tjock läpp av korall runt ett mörkt hål. Berget runt om är `nosform`.
-  const { hal } = p, lapp = (x: number, y: number, c: number) => (brus(x * 2, y * 2, c * 2) > 0.55 ? '#ffb39c' : '#ff7d73');
-  vy.lagg(ihav(sak(ihop([
-    pa(farga(new THREE.TorusGeometry(1.42, 0.36, 10, 34), lapp), 0, 0, 0, [0, P / 2, 0]), ...Array.from({ length: 9 }, (_, i) => { const a = i * 0.7 + slump(i, 3) * 0.3, s = 0.12 + slump(i, 5) * 0.12; return pa(boll(s, i % 3 ? '#ffb39c' : '#ffd84d', 9), -0.24 + slump(i, 7) * 0.1, cos(a) * (1.5 + slump(i, 9) * 0.2), sin(a) * (1.5 + slump(i, 9) * 0.2)); }),
-    pa(svarv([[0, -1.4], [0.9, -1.2], [1.4, -0.2], [1.38, 0]], '#152a44', 20), 0.1, 0, 0, [0, 0, P / 2]),
-  ]), 0.05)), hal, 1.45, z);
-  // Kulan, kedjan och ringen på sin sten.
-  const kula = vy.lagg(ihav(sak(ihop([boll(1.08, (_x, y) => (Math.abs(y) < 0.2 ? '#fff4dc' : '#f2543f'), 20), pa(ring(0.2, 0.06, '#ffc933'), -1.12, 0, 0, [P / 2, 0, 0])]), 0.045)), 15, 1.45, z);
-  const { x } = p.ring;
-  vy.lagg(ihav(sak(ihop([pa(sten(0.62, 7, '#8b7bb0'), 0, 0.12, 0, [0, 0, 0], [1.1, 0.75, 1.1]), pa(boll(0.16, '#ffc933', 10), 0, 0.56, 0)]), 0.045)), x + 1.35, 0, z);
-  const L = 15, lankar = new Flock(pa(ring(0.1, 0.036, '#ffd76a', 2 * P, [5, 11]), 0, 0, 0, [0, 0, 0], [1, 1.5, 1]), L, 0.028), handtag = ihav(sak(ihop([ring(0.3, 0.075, '#ffc933'), ...[0.6, 2.2, 4.1].map((a) => pa(boll(0.05, '#fff2b8', 6), cos(a) * 0.3, sin(a) * 0.3, 0.07))]), 0.035), 0.035);
-  vy.lagg(lankar.g, 0, 0, 0);
-  vy.bitar[vy.bitar.length - 1].z = z;
-  vy.lagg(handtag, x, 0.7, z);
-  const nu = new THREE.Vector3(x, 0.7, z), o = new THREE.Object3D(), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), UPP = new THREE.Vector3(0, 1, 0), hall = vy.ring(1.15, 'klibb', 'hall', x, 0.06, z);
-  vy.grepp.set('ringen', () => ({ p: nu.toArray(), r: 0.12, ut: 0.36 }));
-  let bubbla = 0, k = 0;
-  vy.uppdatera.push((t, dt) => {
-    const stor = vy.v.hundar[vy.v.med('klibb')], nara = Math.hypot(stor.x - x, stor.z - z), haller = stor.fast === 'ringen';
-    hall.rita(t, dt, { visa: nara < 10 && !vy.v.ben.has(p.ben), nara: nara < 2.8, haller });
-    k += (q.dampad - k) * Math.min(1, dt * 10);
-    kraft.value = 1 - k;
-    if (!kula.visible) return;
-    // Trycket får kulan att darra, både ute och i hålet.
-    const skak = 0.05 * (1 - k) + 0.02 * k;
-    kula.position.set(hal + 1.75 - 1.6 * k + sin(t * 23) * skak, 1.45 + sin(t * 19) * skak, z + cos(t * 27) * skak);
-    kula.rotation.x = sin(t * 3) * 0.2 * (1 - k);
-    nu.set(x - 0.35 * k + sin(t * 2.4) * 0.03 * (1 - k), 0.72 + 0.12 * k, z);
-    handtag.position.copy(nu);
-    handtag.rotation.set(0, P / 2 + 0.5 * (1 - k), sin(t * 2.6) * 0.12 * (1 - k));
-    a.set(nu.x + 0.3, nu.y, nu.z);
-    b.set(kula.position.x - 1.3, kula.position.y, kula.position.z);
-    for (let i = 0; i < L; i++) {
-      const u = (i + 0.5) / L;
-      o.position.lerpVectors(a, b, u).y -= 4 * (0.42 - 0.38 * k) * u * (1 - u);
-      o.quaternion.setFromUnitVectors(UPP, d.subVectors(b, a).normalize());
-      o.rotateY((i % 2) * (P / 2) + 0.3);
-      o.scale.set(1, a.distanceTo(b) / (L * 0.24), 1);
-      o.updateMatrix();
-      lankar.m.setMatrixAt(i, o.matrix);
-    }
-    lankar.klar();
-    if ((bubbla -= dt * (1 - k * 0.8)) < 0) (bubbla = 0.12), bubblor.ny(hal - 0.6, 1.2 + Math.random() * 0.8, z + (Math.random() - 0.5) * 1.6, 0.05 + Math.random() * 0.1, 0.4);
+/** Strömmen: ringarna, spakarna, luckorna och tunneln av sjögräs. Svaret är hur mycket fart det är just nu, 0 till 1, för kameran. */
+export function strommen(vy: Varldsvy, hav: Havet, bubblor: Bubblor) {
+  const q = hav.revet.fors, lage = { fart: 0 };
+  if (!q) return lage;
+  const { p } = q, { delat: d } = p, rot = new THREE.Group(), { m: strimmor, u } = strimmorna(p), o = new THREE.Object3D();
+  vy.rot.add(rot, strimmor);
+  // Ringarna: en halva i varje hunds färg, för de måste styra ihop, med bubblor runt om.
+  const M = 40, halva = (s: number) => pa(farga(new THREE.TorusGeometry(RING.r, 0.13, 8, M / 2, P), VEMFARG[VEM[s > 0 ? 1 : 0]]), 0, 0, 0, [0, 0, s > 0 ? -P / 2 : P / 2]);
+  const ringar = new Flock(ihop([halva(-1), halva(1), ...Array.from({ length: 18 }, (_, k) => { const a = (k / 18) * 2 * P + 0.1, r = RING.r + (k % 2 ? 0.2 : -0.14); return pa(boll(0.1 + 0.07 * slump(k, 2), '#eafcff', 8), cos(a) * r, sin(a) * r, 0.08 - 0.16 * (k % 3 === 0 ? 1 : 0)); })]), p.ringar.length, 0.03);
+  rot.add(ringar.g);
+  // Spakarna: en i varje väg, med en stor kula i hundens färg.
+  const spakar = VEM.map((vem, i) => {
+    const g = ihav(sak(samman([cyl(0.07, 0.09, 1.1, TRA, 9), pa(boll(0.27, VEMFARG[vem], 16), 0, 0.68, 0), pa(boll(0.06, '#ffffff', 8), -0.1, 0.8, 0.2)].map((g) => (g.attributes.uv && g.deleteAttribute('uv'), pa(g, 0, 0.45, 0)))), 0.04), 0.04), knapp = new Handlingsknapp(vem, 0.8);
+    g.position.set(SIDA[i] * (SPAK.x + 0.12), SPAK.y, d.spak);
+    knapp.g.position.set(SIDA[i] * (SPAK.x + 0.5), SPAK.y + 2.3, d.spak);
+    rot.add(g, knapp.g);
+    return { g, knapp, slag: 0 };
   });
+  // Luckorna: plankor på en regel, med gångjärnen högst upp.
+  const luckor = SIDA.map((s, i) => {
+    const B = LUCKA.b, n = 6, H = LUCKA.y - 0.15, g = ihav(sak(samman([
+      ...Array.from({ length: n }, (_, k) => pa(lada(B / n - 0.05, H - 0.12 * slump(k, 4 + i), 0.13, TRA, 0.04), (-0.5 + (k + 0.5) / n) * B, -H / 2, 0)),
+      ...[-0.55, -H + 0.6].map((y) => pa(lada(B - 0.1, 0.26, 0.12, '#7a5236', 0.04), 0, y, 0.12)), ...[-1, 1].map((k) => pa(cyl(0.13, 0.13, 0.4, MASSING, 10), k * B * 0.32, 0, 0, [0, 0, P / 2])),
+      // En tass i färgen på den som öppnar den.
+      pa(cyl(0.62, 0.62, 0.08, '#fff6dc', 22), 0, -H * 0.5, 0.14, [P / 2, 0, 0]), ...([[0, -0.12, 0.27, 0.21], [-0.31, 0.12, 0.11, 0.14], [-0.11, 0.3, 0.11, 0.14], [0.13, 0.3, 0.11, 0.14], [0.33, 0.12, 0.11, 0.14]] as const).map(([x, y, a, b]) => pa(cyl(1, 1, 0.08, VEMFARG[VEM[i ? 0 : 1]], 14), x, -H * 0.5 + y, 0.18, [P / 2, 0, 0], [a, 1, b])),
+    ].map((g) => (g.attributes.uv && g.deleteAttribute('uv'), g))), 0.045), 0.045);
+    g.position.set(s * LUCKA.x, LUCKA.y, d.lucka);
+    rot.add(g);
+    return { g, v: 0 };
+  });
+  // Tunneln av sjögräs, som lutar in över vägen och viker undan för hundarna.
+  const antal = 34, blad = new Flock(kelp(4.5, 5), antal, 0.03), lut = new Float32Array(antal).fill(0.55);
+  rot.add(blad.g);
+  let bubbla = 0, dragen = 0;
+  vy.uppdatera.push((t, dt) => {
+    const mitt = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, aker = q.fas === 'aker', nara = mitt < p.z0 + 40 && mitt > p.z1 - 30 && !hav.ubat?.framme;
+    lage.fart += ((aker ? klam((q.fart - 5) / (F.mest - 5)) * mjuk(q.tid / 1.2) : 0) - lage.fart) * min(1, dt * 3);
+    rot.visible = strimmor.visible = nara;
+    if (!nara) return;
+    dragen += dt * (aker ? q.fart * 1.25 : 9);
+    u.zz.value = klam(mitt, p.z1 + 14, p.z0 - 8);
+    u.fas.value = (dragen + u.zz.value) % 60;
+    u.kraft.value = 0.35 + 0.65 * lage.fart;
+    p.ringar.forEach((r, n) => {
+      const tid = q.tagna[n], f = tid >= 0 ? tid / 0.42 : 0, vax = tid >= 0 ? (1 + 0.6 * f) * (1 - mjuk(f * 1.2 - 0.2)) : 1 + 0.035 * sin(t * 3 + n);
+      o.position.set(r.x, RING.y + 0.06 * sin(t * 1.7 + n), r.z - (tid >= 0 ? f * 2 : 0));
+      o.rotation.set(0, 0, 0.12 * sin(t * 0.9 + n));
+      o.scale.setScalar(max(0.001, vax));
+      o.updateMatrix();
+      ringar.m.setMatrixAt(n, o.matrix);
+      if (tid >= 0 && tid < dt * 1.5) for (let k = 0; k < 16; k++) { const a = (k / 16) * 2 * P; bubblor.ny(r.x + cos(a) * RING.r, RING.y + sin(a) * RING.r, r.z - 1, 0.1 + 0.12 * slump(k, n), 1.4); }
+    });
+    ringar.klar();
+    for (const i of [0, 1] as const) {
+      const s = spakar[i], l = luckor[i], vag = mitt - d.spak;
+      s.slag += ((q.slagen[i] ? 1 : 0) - s.slag) * min(1, dt * 16);
+      s.g.rotation.set(-1.15 * s.slag + 0.12 * sin(t * 5 + i) * (q.tryckt[i] ? 0 : 1), 0, -SIDA[i] * 0.42);
+      s.knapp.rita(t, dt, aker && !q.tryckt[i] && vag > -0.5 && vag < 24, q.kan(i));
+      // Upp på en gång när spaken slås till, och sedan gungar den i strömmen.
+      l.v += (q.lucka[i] - l.v) * min(1, dt * 20);
+      l.g.rotation.x = 1.72 * l.v + 0.05 * sin(t * 3.4 + i * 2) * (0.4 + l.v);
+    }
+    const [z0, z1] = p.tang;
+    for (let k = 0; k < antal; k++) {
+      const s = SIDA[k % 2], z = z0 + ((z1 - z0) * (k + slump(k, 2) * 0.8)) / antal, x = s * (4.95 + 0.4 * slump(k, 3));
+      const intill = max(0, ...vy.v.hundar.map((h) => mjuk(1 - abs(h.z - z) / 3.2) * mjuk((h.x * s - 0.6) / 2.2)));
+      lut[k] += (0.62 - 0.95 * intill - lut[k]) * min(1, dt * 14);
+      o.position.set(x, -0.05, z);
+      o.rotation.set(-0.32 - 0.07 * sin(t * 2.1 + k), 0, s * (lut[k] + 0.06 * sin(t * 1.6 + k * 1.3)));
+      o.scale.setScalar(0.85 + 0.3 * slump(k, 6));
+      o.updateMatrix();
+      blad.m.setMatrixAt(k, o.matrix);
+    }
+    blad.g.visible = mitt < z0 + 45 && mitt > z1 - 8;
+    if (blad.g.visible) blad.klar();
+    if (aker && (bubbla -= dt) < 0) {
+      bubbla = 0.045;
+      const h = vy.v.hundar[Math.random() < 0.5 ? 0 : 1];
+      bubblor.ny(h.x + (Math.random() - 0.5) * 0.5, h.y + 0.3 + Math.random() * 0.4, h.z + 0.5, 0.06 + Math.random() * 0.12, 0.6);
+    }
+  });
+  return lage;
 }

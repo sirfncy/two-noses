@@ -1,6 +1,7 @@
 import { tomBana, type Bana, type Block, type Godis, type Moment } from '../regler/bana';
 import { havet, havsregler } from '../regler/havet';
 import { KLOCKNER, SNORET, type Havsplan } from '../regler/revet';
+import type { Forsplan } from '../regler/forsen';
 import type { Kittlig, Rymling, Snacka, Snackplats, Tung } from '../regler/snackorna';
 import { VRAK, type Ubatsplan } from '../regler/vraket';
 import { forbiKroken, type HavsMal } from '../regler/simhund';
@@ -23,7 +24,7 @@ const bage = (scen: number, n: number, [x0, y0, z0]: [number, number, number], [
 
 // ---------- Platserna ----------
 /** Där murarna, bubblorna och de andra sakerna finns, längs vägen. Bilden och testerna läser samma platser. */
-export const PLATS = { mur1: -45, padda: -74, bat: -111.5, port: -156, mur2: -200, grind: -250, kam: -276, ryggar: [-344, -355, -365.5], springa: -378, avsats: { x: 8.4, z: -137.4, r: 3.1, topp: 3.2 } } as const;
+export const PLATS = { mur1: -45, padda: -74, bat: -111.5, port: -156, mur2: -200, grind: -410, kam: -436, ryggar: [-504, -515, -525.5], springa: -538, avsats: { x: 8.4, z: -137.4, r: 3.1, topp: 3.2 } } as const;
 /** Halva bredden på kanjonerna genom murarna. */
 export const KANJON = 3.6;
 /** … genom ryggarna i ravinen, där hajen precis får plats, och i den sista springan, där den inte gör det. */
@@ -35,8 +36,17 @@ export const VALLAR: readonly Vall[] = [
   // Nere i ravinen kommer ingen högt upp, så där räcker låga ryggar. Kameran är högre upp, och då får de vara branta även bakom.
   ...PLATS.ryggar.map((z, i) => ({ ...vallen(`rygg${i}`, z, 3.4, GLIPAN, 0.9), knolar: 0.62 })), { ...vallen('springa', PLATS.springa, 6.4, 2.9), knolar: 0.7 },
 ];
-/** Klipporna längs sidorna hela vägen till vraket, och viken där strömmen kommer ut. */
-export const SIDOR: Sidor = { fran: 6, till: VRAK.z + 13, ravin: [-291, -382], vikar: [{ sida: 1, z: -223, halv: 1.7 }] };
+/** Strömmen: rännan genom revet, från mynningen till slutet. `d` är hur många meter in i den. */
+const in_ = (d: number) => -219 - d;
+export const FORSEN: Forsplan = {
+  z0: in_(0), z1: in_(164), ben: 1,
+  ringar: [[14, 0], [27, -2.3], [39, 2.5], [53, 2.7], [64, -2.6], [121, 0], [132, -2.7], [143, 2.7], [156, -2.9]].map(([d, x]) => ({ x, z: in_(d) })),
+  stenar: [{ x: -0.2, z: in_(46.5), r: 1.1 }, { x: 0.4, z: in_(71), r: 0.95 }],
+  delat: { z0: in_(80), z1: in_(114), x: 3.1, fran: in_(83), spak: in_(100), lucka: in_(110) },
+  tang: [in_(124), in_(148)],
+};
+/** Klipporna längs sidorna hela vägen till vraket. I strömmen och i ravinen går de ihop. */
+export const SIDOR: Sidor = { fran: 6, till: VRAK.z + 13, ravin: [-451, -542], ranna: [FORSEN.z0, FORSEN.z1], vikar: [] };
 /** Hur högt botten är: sanden, och bankerna bakom murarna. */
 export const botten = (x: number, z: number) => revhojd(VALLAR, x, z);
 /** De tre pärlorna: en som är kittlig, en som är tung och en som rymmer. */
@@ -60,22 +70,22 @@ const PLAN: Havsplan = {
     { x: -3.4, y: 1.7, z: -178.5, r: 1.15, kraft: [7.6, 6] }, { x: 3, y: 1.9, z: -182, r: 1.25, kraft: [8.2, 6.4] }, { x: -1.6, y: 1.8, z: -185.9, r: 1.2, kraft: [8.2, 6.4] }, { x: 7.2, y: 2.1, z: -187.1, r: 1.05, kraft: [8.6, 6.8] },
     { x: 0, y: 2.1, z: -194, r: 2.3, kraft: [13.2, 8.6] },
   ],
-  strom: { hal: 13.5, z0: -216, z1: -230, fart: 5.4, lugnt: [-5, -9.6], ring: { x: 9.4, z: -223 }, ben: 1 },
+  fors: FORSEN,
   // Vindbryggan står upp i kanjonen och fälls ner mot gångspelet.
-  spel: { x: 0, z: -238.5, r: 0.85, port: { x: 0, topp: 9, z: PLATS.grind + 0.3, b: KANJON * 2, h: 9.5, d: 1, typ: 'port' }, bro: { x: 0, topp: 0.24, z: PLATS.grind + 3.75, b: 6.9, h: 0.8, d: 7.3, typ: 'port' } },
+  spel: { x: 0, z: -398.5, r: 0.85, port: { x: 0, topp: 9, z: PLATS.grind + 0.3, b: KANJON * 2, h: 9.5, d: 1, typ: 'port' }, bro: { x: 0, topp: 0.24, z: PLATS.grind + 3.75, b: 6.9, h: 0.8, d: 7.3, typ: 'port' } },
   ballong: { x: 0, y: 1.9, z: PLATS.kam + 4.4, topp: 9.4, till: PLATS.kam - 2.2 },
   // Dungarna ligger om varandra. Från den andra går en lur bort till en tratt bakom hundarna, och till den tredje får den lilla smita ut.
   haj: {
-    mynning: -292, start: -332,
-    dungar: [{ x: -3.4, z: -300, hall: [-3.9, -301.5], kura: [-2.5, -300.1] }, { x: 3.2, z: -309.5, hall: [2.7, -311], kura: [4.1, -309.6] }, { x: -2.6, z: -319, hall: [-3.1, -320.5], kura: [-1.7, -319.1] }],
+    mynning: -452, start: -492,
+    dungar: [{ x: -3.4, z: -460, hall: [-3.9, -461.5], kura: [-2.5, -460.1] }, { x: 3.2, z: -469.5, hall: [2.7, -471], kura: [4.1, -469.6] }, { x: -2.6, z: -479, hall: [-3.1, -480.5], kura: [-1.7, -479.1] }],
     lurar: [
-      { dunge: 1, mun: [5, -309.9], tratt: { x: 5.7, y: 1.5, z: -298.5, vrid: -Math.PI / 2 - 0.5 }, ror: [[5, -309.9], [6.5, -308.2], [6.8, -303.5], [6.3, -299.6], [5.7, -298.5]] },
-      { dunge: 2, mun: [0.4, -317.1], tratt: { x: -5.9, y: 1.5, z: -306.5, vrid: Math.PI / 2 + 0.5 }, ror: [[0.4, -317.1], [-0.6, -314.9], [-3.4, -313.4], [-6.3, -311.4], [-6.6, -308.4], [-5.9, -306.5]] },
+      { dunge: 1, mun: [5, -469.9], tratt: { x: 5.7, y: 1.5, z: -458.5, vrid: -Math.PI / 2 - 0.5 }, ror: [[5, -469.9], [6.5, -468.2], [6.8, -463.5], [6.3, -459.6], [5.7, -458.5]] },
+      { dunge: 2, mun: [0.4, -477.1], tratt: { x: -5.9, y: 1.5, z: -466.5, vrid: Math.PI / 2 + 0.5 }, ror: [[0.4, -477.1], [-0.6, -474.9], [-3.4, -473.4], [-6.3, -471.4], [-6.6, -468.4], [-5.9, -466.5]] },
     ],
     hinder: [{ z: PLATS.ryggar[0], halv: GLIPAN, gren: 1 }, { z: PLATS.ryggar[1], halv: GLIPAN, fisk: -1 }, { z: PLATS.ryggar[2], halv: GLIPAN, gren: -1, fisk: 1 }],
     springa: { z: PLATS.springa, halv: SPRINGAN },
   },
-  hyss: { blasfiskar: [[-9.4, 2.3, -24.5], [9.8, 2.4, -128.4], [-9.6, 2.2, -234]], krabbor: [{ x: 2.6, z: -128 }], tang: [{ x: 4.4, z: -61.6 }, { x: -6.4, z: -216.4 }] },
+  hyss: { blasfiskar: [[-9.4, 2.3, -24.5], [9.8, 2.4, -128.4], [-9.6, 2.2, -394]], krabbor: [{ x: 2.6, z: -128 }], tang: [{ x: 4.4, z: -61.6 }, { x: -6.4, z: -390 }] },
   murar: VALLAR.map((q) => q.z),
 };
 
@@ -85,6 +95,8 @@ export const YTAN = 24, BANK = { z0: VRAK.z - 24, z1: VRAK.z - 44, topp: 24.4 };
 // Klockorna, ubåten och vägen upp pekar ut sina med numret i listan, så de räknas ut härifrån.
 /** Godis nära botten, även på bankerna. */
 const nere = (scen: number, x: number, z: number) => vid(scen, x, botten(x, z) + 0.75, z);
+/** Mitt i en ring i strömmen. */
+const iForsen = (n: number) => vid(2, FORSEN.ringar[n].x, 2, FORSEN.ringar[n].z);
 const REVGODIS: Godis[] = [
   // 1. Dyket
   ...bage(0, 6, [-1.4, 0.8, -4.5], [1.2, 0.8, -11.5], 2.4), ...rad(0, 3, -16.6, -16.6, (i) => i * 2.6 - 2.6, 3.3),
@@ -97,13 +109,14 @@ const REVGODIS: Godis[] = [
   nere(1, -10, -94), nere(1, 10.4, -107), nere(1, -10.2, -127.8), nere(1, 9.8, -148.4),
   // 3. Manetfältet: ett där varje studs är som högst, två över muren, tre i strömmen och resten runt gångspelet.
   nere(2, 0, -174.3), ...PLAN.maneter.slice(0, 4).map((m) => vid(2, m.x, 5, m.z - 2.2)), vid(2, 0, 7.4, -197), vid(2, 0, 8.4, -200.4),
-  ...[-3.4, 0, 3.4].map((x, i) => nere(2, x, -207 - i * 1.6)), ...[[-6, -219.4], [-1, -223], [4, -226.6]].map(([x, z]) => nere(2, x, z)), ...[-4.6, 4.6].map((x) => nere(2, x, -234.4)), ...[-2.4, 2.4].map((x) => nere(2, x, -258)),
-  nere(2, 10.6, -231.6), nere(2, -10.4, -189.5), nere(2, -10.2, -242.4),
+  // I strömmen sitter de mitt i ringarna, ett i var sin väg där den delar sig, och resten på väg dit och därifrån.
+  ...[0, 1, 2].map((n) => iForsen(n)), ...[3, 4, 7].map((n) => iForsen(n)), ...[-1, 1].map((s) => vid(2, s * 3.8, 2, FORSEN.delat.spak + 6)), ...[-2.4, 2.4].map((x) => nere(2, x, -418)),
+  nere(2, 10.6, -391.6), nere(2, -10.4, -189.5), nere(2, -10.2, -402.4),
 ];
 /** Ravinen: tre mitt emellan dungarna, där hajen kan se den som tar dem, och tre på jaktens väg. Sedan ett över kammen och resten på sandbanken och i smyg. */
 const SISTAGODIS: Godis[] = [
-  ...[[1.2, -296], [-0.4, -305.4], [0.6, -314.6], [0, -338], [0, -349.5], [0, -360.2]].map(([x, z]) => nere(3, x, z)),
-  vid(3, 0.3, 8.8, PLATS.kam), vid(3, -3.6, BANK.topp + 0.7, BANK.z0 - 8.6), nere(3, 10.4, -268.6), nere(3, -10.2, -270.6), vid(3, 7.4, BANK.topp + 0.6, BANK.z0 - 15.4),
+  ...[[1.2, -456], [-0.4, -465.4], [0.6, -474.6], [0, -498], [0, -509.5], [0, -520.2]].map(([x, z]) => nere(3, x, z)),
+  vid(3, 0.3, 8.8, PLATS.kam), vid(3, -3.6, BANK.topp + 0.7, BANK.z0 - 8.6), nere(3, 10.4, -428.6), nere(3, -10.2, -430.6), vid(3, 7.4, BANK.topp + 0.6, BANK.z0 - 15.4),
 ];
 
 /** Numret på det första godiset i vraket. */
@@ -204,11 +217,8 @@ const moment: Moment[] = [
     const van = v.hundar[i ? 0 : 1];
     return van.y > 6 || van.z < PLATS.mur2 + 1 ? { x: h.x, z: PLATS.mur2, y: 5.4 } : { x: m.x + sid(i) * 0.8, z: m.z, y: m.y - 0.5, nara: 0.4 };
   }),
-  {
-    id: 'ringen', scen: 2, x: PLAN.strom!.ring.x, z: PLAN.strom!.ring.z, extra: true, klar: (v) => v.ben.has(PLAN.strom!.ben),
-    klibb: () => ({ x: PLAN.strom!.ring.x, z: PLAN.strom!.ring.z, nara: 0.5, gor: 'hall' }),
-    skall: (v): HavsMal => (revet(v).strom!.dampad > 0.8 ? { x: 12.6, z: PLAN.strom!.ring.z, y: 0.4, nara: 0.2 } : { x: PLAN.strom!.ring.x - 2, z: PLAN.strom!.ring.z + 1.2, nara: 0.8 }),
-  },
+  // Strömmen tar dem så snart båda är vid mynningen.
+  ihop('strommen', 2, FORSEN.z1 - 1, FORSEN.z0, (v, i) => ({ x: sid(i), z: v.hundar[i].z > FORSEN.z0 ? FORSEN.z0 - 0.5 : FORSEN.z1 - 5 })),
   (() => {
     const k = (v: Varld) => revet(v).spel!, mal = (v: Varld, i: H2): HavsMal => {
       const q = k(v), h = v.hundar[i];
@@ -238,7 +248,7 @@ const moment: Moment[] = [
 /** I vraket och på vägen upp delar ubåten ut dem. */
 const godis: Godis[] = [...REVGODIS, ...SISTAGODIS, ...I_VRAKET.map(([u, v]) => vid(3, VRAK.x + u, VRAK.y + v, VRAK.z, { egen: true })), ...PA_VAGEN.map(([x, y, z]) => vid(3, x, y, z, { egen: true }))];
 
-const skalar: Bana['skalar'] = [{ x: 0, y: 0, z: 0, scen: 0 }, { x: 2.9, y: 0, z: -91, scen: 1 }, { x: -2.9, y: 0, z: -172.5, scen: 2 }, { x: 2.9, y: 0, z: -395, scen: 3 }, { x: -2.9, y: BANK.topp, z: BANK.z0 - 5.5, scen: 3 }];
+const skalar: Bana['skalar'] = [{ x: 0, y: 0, z: 0, scen: 0 }, { x: 2.9, y: 0, z: -91, scen: 1 }, { x: -2.9, y: 0, z: -172.5, scen: 2 }, { x: 2.9, y: 0, z: -555, scen: 3 }, { x: -2.9, y: BANK.topp, z: BANK.z0 - 5.5, scen: 3 }];
 /** De fristående stenarna: ett lågt rev tvärs över, och terrasser upp och ner före båten. Snäckan sitter på en bordskorall. */
 const STENAR: Rev[] = [
   ...([[-10.4, -17.2, 2.6, 2.9], [-6.2, -15.9, 2.1, 2.6], [-2, -17, 1.7, 2.5], [2.4, -16.2, 2.2, 2.7], [6.9, -17.4, 1.7, 2.6], [10.8, -16.4, 2.6, 2.8]] as const).map(([x, z, t, r]) => sten(x, z, t, r)),
@@ -250,27 +260,28 @@ const STENAR: Rev[] = [
 /** Där sanden ska vara tom: runt allt som går att göra något med, runt godiset som ligger på botten och där hundarna går. */
 const FRI: [x: number, z: number, r: number][] = [
   ...PLAN.spon.flatMap((q): [number, number, number][] => [[q.x, q.z, 1.2], [q.x + q.at * KLOCKNER, q.z, 1.6], [q.x + q.at * (SNORET + 0.6), q.z, 1.8]]), ...PLAN.snackor.map((q): [number, number, number] => [q.x, q.z, q.hage ? q.hage.r + 2.2 : 3.4]), ...PLAN.lockbeten.map(([x, , z]): [number, number, number] => [x, z, 1.8]),
-  ...skalar.map((s): [number, number, number] => [s.x, s.z, 2.4]), ...godis.filter((g) => g.y < 1.6).map((g): [number, number, number] => [g.x, g.z, 1]), [PLAN.jatte!.x, PLAN.jatte!.z, 4.8], [12.6, PLAN.strom!.ring.z, 3], [PLAN.propp!.x, PLAN.propp!.z, 5.4],
+  ...skalar.map((s): [number, number, number] => [s.x, s.z, 2.4]), ...godis.filter((g) => g.y < 1.6).map((g): [number, number, number] => [g.x, g.z, 1]), [PLAN.jatte!.x, PLAN.jatte!.z, 4.8], [PLAN.propp!.x, PLAN.propp!.z, 5.4],
   ...[-1, 1].map((s): [number, number, number] => [s * PLAN.bat!.ut, PLAN.bat!.z + 1.7, 2]), [0, PLAN.bat!.z, 3], [PLAN.ballong!.x, PLAN.ballong!.z, 3.6], [PLAN.spel!.x, PLAN.spel!.z, 4.2], [0, PLAN.spel!.bro.z, 5], [0, PLAN.ankare!.z, 3], [0, PLAN.ankare!.till, 3],
   ...PLAN.haj!.dungar.map((d): [number, number, number] => [d.x, d.z, 3.4]), ...PLAN.haj!.lurar.flatMap((l) => l.ror.map(([x, z]): [number, number, number] => [x, z, 1.7])),
+  ...FORSEN.stenar.map((q): [number, number, number] => [q.x, q.z, q.r + 0.4]),
   ...PLAN.hyss!.krabbor.map((q): [number, number, number] => [q.x, q.z, 1.6]), ...PLAN.hyss!.tang.map((q): [number, number, number] => [q.x, q.z, 1.4]), ...STENAR.map((q): [number, number, number] => [q.x, q.z, q.b / 2 + 0.2]),
 ];
-export const fritt = (x: number, z: number, m = 0) => FRI.some(([a, c, r]) => Math.hypot(a - x, c - z) < r + m) || (z < PLAN.strom!.z0 + 1 && z > PLAN.strom!.z1 - 1 && x > 5) || z < VRAK.z + (x < -5.4 ? 6.5 : 3.5);
+export const fritt = (x: number, z: number, m = 0) => FRI.some(([a, c, r]) => Math.hypot(a - x, c - z) < r + m) || (z < FORSEN.z0 + 6 && z > FORSEN.z1 - 3 && (m > 0 || (Math.abs(x) < 1.6 && z < FORSEN.delat.z0 + 1 && z > FORSEN.delat.z1 - 1))) || z < VRAK.z + (x < -5.4 ? 6.5 : 3.5);
 const BUKETTER: Bukett[] = buketter(VALLAR, SIDOR, (x, z) => Math.abs(x) < 5.4 || fritt(x, z, 0.6));
 
 export const korallrevet: Bana = tomBana({
   id: 'korallrevet', nr: 'Kapitel 4', namn: 'Korallrevet', bredd: BREDD, zMin: BANK.z1, zMax: 6, start: [0, 0, 0], miljo: 'hav',
   scener: ['Dyket', 'Korallporten', 'Manetfältet', 'Ubåten'], nasta: { nr: 'Kapitel 5', namn: 'Godisfabriken' }, vissling: 2.5, sak: { x: 0, y: BANK.topp, z: BANK.z1 + 6.5, typ: 'paraply' },
   block: [
-    mark(6, -82), mark(-82, -164), mark(-164, -246), mark(-246, BANK.z0 + 0.6), mark(BANK.z0, BANK.z1, BANK.topp), ...sidkroppar(SIDOR), ...VALLAR.flatMap(vallkroppar),
+    mark(6, -82), mark(-82, -164), mark(-164, -246), mark(-246, -328), mark(-328, -410), mark(-410, BANK.z0 + 0.6), mark(BANK.z0, BANK.z1, BANK.topp), ...sidkroppar(SIDOR), ...VALLAR.flatMap(vallkroppar),
     ...STENAR, ...BUKETTER,
-    // Hålet där strömmen kommer ut, och korallerna vid portens gångjärn.
-    { x: PLAN.strom!.hal + 1.4, z: PLAN.strom!.ring.z, topp: 4.4, h: 5, b: 3.2, d: 4.4, typ: 'hylla' }, ...[-1, 1].map((s): Block => ({ x: s * 3.3, z: PLATS.port + 0.62, topp: 0.95, h: 1.6, b: 1.2, d: 1.2, typ: 'hylla', rund: true })),
+    // Korallerna vid portens gångjärn.
+    ...[-1, 1].map((s): Block => ({ x: s * 3.3, z: PLATS.port + 0.62, topp: 0.95, h: 1.6, b: 1.2, d: 1.2, typ: 'hylla', rund: true })),
     // Vraket går det inte att simma in i, och från sandbanken går det inte att gå ut i vattnet.
     { x: 0, topp: 15, z: VRAK.z + 0.3, b: BREDD, h: 16, d: 3, typ: 'osynlig' }, { x: -12.7, z: SIDOR.till + 2.2, topp: 8, h: 8.6, b: 2.6, d: 2.6, typ: 'hylla', rund: true }, { x: 0, topp: 30, z: BANK.z0 + 0.4, b: BREDD, h: 6, d: 0.8, typ: 'osynlig' },
   ],
   godis,
-  ben: [{ x: PLAN.jatte!.x, y: 1, z: PLAN.jatte!.z, egen: true }, { x: 12.6, y: 1, z: PLAN.strom!.ring.z }, { x: -12, y: 8, z: VRAK.z, egen: true }],
+  ben: [{ x: PLAN.jatte!.x, y: 1, z: PLAN.jatte!.z, egen: true }, { x: FORSEN.ringar[8].x, y: 2, z: FORSEN.ringar[8].z }, { x: -12, y: 8, z: VRAK.z, egen: true }],
   skalar,
   moment,
   egna: havsregler(PLAN, UBATEN),

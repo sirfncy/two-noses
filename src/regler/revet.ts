@@ -1,4 +1,5 @@
 import { INST } from '../installningar';
+import { Forsen, type Forsplan } from './forsen';
 import type { Block } from './bana';
 import type { Hajplan } from './hajen';
 import { Havshyss, type Hyssplan } from './havshyss';
@@ -14,7 +15,6 @@ const DT = INST.steg, P = INST.hav.pussel;
 const klam = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 /** Går mot målet med en viss fart i varje steg. */
 const narma = (v: number, mal: number, upp: number, ner = upp) => v + klam(mal - v, -ner * DT, upp * DT);
-const mjuk = (v: number) => { const q = klam(v, 0, 1); return q * q * (3 - 2 * q); };
 const BADA = [0, 1] as const;
 
 /** Allt som finns att göra i vattnet, som data. Det som saknas finns inte i banan. */
@@ -34,8 +34,8 @@ export interface Havsplan {
   port?: Block;
   skalen?: Block[];
   maneter: Manetplats[];
-  /** hal är var hålet i revet är. lugnt är där strömmen har ebbat ut: vid det första x är den som starkast, och vid det andra är den borta. */
-  strom?: { hal: number; z0: number; z1: number; fart: number; lugnt: [number, number]; ring: { x: number; z: number }; ben: number };
+  /** Strömmen genom revet, där de åker. */
+  fors?: Forsplan;
   /** Gångspelet. port är vindbryggan när den står upp i kanjonen, och bro när den ligger ner och går att springa på. */
   spel?: { x: number; z: number; r: number; port: Block; bro: Block };
   /** Blåsfisken som bär hundarna över kammen. topp är hur högt den stiger och till var den pyser ihop. */
@@ -197,28 +197,6 @@ export class Manet {
   }
 }
 
-/**
- * Strömmen ur hålet i revet. Den stora står stadigt på botten, och håller den i ringen täpper den till hålet med kroppen.
- * Den är starkare än simtagen, så den ebbar ut innan den når kanten. Annars trycks man fast bakom en sten där och kommer aldrig loss.
- */
-export class Strom {
-  dampad = 0;
-  constructor(readonly p: NonNullable<Havsplan['strom']>, private r: Revet) {
-    r.simning.vatten.push((h) => {
-      const [stark, lugn] = p.lugnt, f = mjuk((p.z0 - h.z) / 1.6) * mjuk((h.z - p.z1) / 1.6) * mjuk((h.x - lugn) / (stark - lugn)) * (1 - mjuk(this.dampad));
-      return f > 0.01 ? [-p.fart * f, 0, 0] : null;
-    });
-  }
-  get haller() {
-    return this.r.v.hundar.some((h) => h.fast === 'ringen');
-  }
-  steg() {
-    const fore = this.dampad;
-    this.dampad = narma(this.dampad, this.haller ? 1 : 0, 2.2, 1.1);
-    if (fore === 0 && this.dampad > 0) this.r.bygg.hand('hav:tyst', this.p.ring.x, 1, this.p.ring.z);
-  }
-}
-
 /** Gångspelet: slangen ligger runt pelaren, och simmar båda runt åt samma håll vrider den sig och drar ner vindbryggan i öppningen. Den sista biten faller den av sig själv. */
 export class Spel {
   readonly krok: Krok;
@@ -349,7 +327,7 @@ export class Revet {
   oppen = 0;
   readonly ogon: boolean[];
   readonly maneter: Manet[];
-  readonly strom?: Strom;
+  readonly fors?: Forsen;
   readonly spel?: Spel;
   readonly ballong?: Ballong;
   readonly hyss?: Havshyss;
@@ -369,7 +347,7 @@ export class Revet {
     this.ogon = this.snackor.map(() => this.snackor.every((q) => q.tagen));
     this.rap = plan.lockbeten.map(([x, y, z]) => (bygg.rund(x, y + 1.5, z, P.snackR * 0.92, 1.8, true), 99));
     this.maneter = plan.maneter.map((p, i) => new Manet(p, i, this));
-    if (plan.strom) this.strom = new Strom(plan.strom, this);
+    if (plan.fors) this.fors = new Forsen(plan.fors, v, bygg, simning);
     if (plan.spel) this.spel = new Spel(plan.spel, this);
     if (plan.port) {
       this.portkropp = bygg.block(plan.port);
@@ -409,7 +387,7 @@ export class Revet {
   }
 
   steg() {
-    for (const q of [...this.spon, this.propp, this.ankare, this.jatte, this.bat, ...this.snackor, ...this.maneter, this.strom, this.spel, this.ballong, this.hyss]) q?.steg();
+    for (const q of [...this.spon, this.propp, this.ankare, this.jatte, this.bat, ...this.snackor, ...this.maneter, this.fors, this.spel, this.ballong, this.hyss]) q?.steg();
     for (let i = 0; i < this.rap.length; i++) this.rap[i] += DT;
     this.portsteg();
   }
@@ -445,11 +423,10 @@ export class Revet {
     });
   }
   grepp(): Handtag[] {
-    const { strom, ballong: b } = this;
+    const { ballong: b } = this;
     return [
       ...this.spon.flatMap((q) => q.grepp()), ...(this.propp?.grepp() ?? []), ...(this.jatte?.grepp() ?? []),
       ...this.snackor.flatMap((q) => (q instanceof Tung && !q.tagen && q.vaken > 0 ? [{ id: q.p.id, ...q.p.hall!, r: P.nara, y: q.p.y }] : [])),
-      ...(strom ? [{ id: 'ringen', x: strom.p.ring.x, z: strom.p.ring.z, r: P.nara, y: 0 }] : []),
       // Svansen når upp till fisken: hunden hänger en bit under den.
       ...(b?.hemma ? [{ id: 'ballongen', x: b.x, z: b.z, r: P.nara, y: b.y - P.ballongUnder, fart: b.fart }] : []),
     ];
@@ -468,7 +445,7 @@ export class Revet {
   }
   losta() {
     return [
-      ...(this.propp?.borta ? ['proppen'] : []), ...(this.ankare?.los ? ['ankaret'] : []), ...(this.bat?.loss ? ['baten'] : []), ...this.snackor.filter((q) => q.tagen).map((q) => q.p.id), ...(this.spel?.klar ? ['spelet'] : []),
+      ...(this.propp?.borta ? ['proppen'] : []), ...(this.ankare?.los ? ['ankaret'] : []), ...(this.bat?.loss ? ['baten'] : []), ...this.snackor.filter((q) => q.tagen).map((q) => q.p.id), ...(this.fors?.fas === 'klar' ? ['strommen'] : []), ...(this.spel?.klar ? ['spelet'] : []),
     ];
   }
 }

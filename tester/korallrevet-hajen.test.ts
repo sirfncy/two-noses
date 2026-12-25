@@ -15,7 +15,7 @@ const LITEN = 0 as H2, STOR = 1 as H2;
 /** Ovanför ravinen, med allt före hajen löst. */
 async function vidRavinen(...losta: string[]) {
   const v = await skapa(vidSkal(2, [...FORE, ...losta]));
-  for (const i of [0, 1] as const) stall(v, i, i ? 1 : -1, -289);
+  for (const i of [0, 1] as const) stall(v, i, i ? 1 : -1, -449);
   return v;
 }
 /** Mitt i jaktens början. */
@@ -138,7 +138,7 @@ test('hajen tar den som spelar ensam, även när datorns hund är alldeles bredv
   for (const jag of [0, 1] as const) {
     const v = await iJakten(), H = haj(v);
     v.ensam = jag;
-    stall(v, jag, 0.4, -340), stall(v, jag ? 0 : 1, -0.5, -340.3);
+    stall(v, jag, 0.4, -500), stall(v, jag ? 0 : 1, -0.5, -500.3);
     let n = 0;
     for (; n < 900 && H.fas === 'jagar'; n++) v.steg([STILLA, STILLA]);
     expect({ jag, fas: H.fas, bytet: H.bytet }).toEqual({ jag, fas: 'slukar', bytet: jag });
