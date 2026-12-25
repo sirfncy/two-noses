@@ -206,6 +206,29 @@ test('den som är sen på knapparna klarar det till slut', async () => {
   }
 });
 
+test('springan blir snällare för varje gång någon blir tagen, tills den går för vem som helst', async () => {
+  const klarar = async (tagna: number, emellan: number) => {
+    const v = await iJakten(), H = haj(v);
+    H.tagna = tagna;
+    for (const i of [0, 1] as const) stall(v, i, i ? 0.6 : -0.6, H.p.springa.z + 1.5);
+    let n = 0;
+    // Den ena sparkar en gång i sekunden, och den andra så här långt efter.
+    for (; n < 900 && !H.klar && H.fas !== 'slukar'; n++) v.steg([{ ...STILLA, hopp: n % 70 === 30 ? 1 : 0 }, { ...STILLA, formaga: n % 70 === 30 + Math.round(emellan * 60) ? 1 : 0 }]);
+    return H.klar;
+  };
+  expect(await klarar(0, 0.2)).toBe(true);
+  expect(await klarar(0, 0.5)).toBe(false);
+  expect(await klarar(3, 0.5)).toBe(true);
+  expect(await klarar(0, 0.8 - 1 / 60)).toBe(false);
+  expect(await klarar(7, 0.6)).toBe(true);
+});
+
+test('vid den första dungen gör hajen en fint, men inte mot den som redan har blivit sedd två gånger', async () => {
+  const nosar = async (sedda: number) => { const v = await vidRavinen(), H = haj(v); H.sedda = sedda; (H as unknown as { borjaRond(r: unknown): void; ronder(n: number): unknown }).borjaRond((H as unknown as { ronder(n: number): unknown }).ronder(0)); vidare(v, 40, () => H.forbi(0)); return [typer(v).filter((t) => t === 'hav:nosar').length, H.sedda - sedda]; };
+  expect(await nosar(0)).toEqual([2, 0]);
+  expect(await nosar(2)).toEqual([1, 0]);
+});
+
 test('från varje vattenskål går det att komma förbi hajen, hur långt man än hade kommit', async () => {
   for (const losta of [[], ['tang0'], ['tang0', 'tang1', 'tang2'], ['tang0', 'tang1', 'tang2', 'jakten'], ['tang0', 'tang1', 'tang2', 'jakten', 'springan']]) {
     const v = await vidRavinen(...losta), H = haj(v);

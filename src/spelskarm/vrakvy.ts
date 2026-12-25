@@ -18,7 +18,7 @@ const BAK = -3.4, FRAM = 1.7;
 
 export const vrakfarg = havsmaterial('vrak', `
 vec2 ld=vVarld.xy-lampan.xy;float lr=length(ld),lv=atan(ld.y,ld.x)-lampan.z;lv=abs(atan(sin(lv),cos(lv)));
-float kagla=(1.-smoothstep(.24,.36,lv+.05*n3(vec3(vVarld.xy*.8,tid*.4))))*(1.-smoothstep(5.5,10.5,lr))*smoothstep(.0,.8,lr)*lampan.w;
+float kagla=(1.-smoothstep(.26,.4,lv+.05*n3(vec3(vVarld.xy*.8,tid*.4))))*(1.-smoothstep(8.,14.,lr))*smoothstep(.0,.8,lr)*lampan.w;
 float nara=(1.-smoothstep(1.4,5.4,length(vVarld.xy-sken.xy)))*sken.z;
 vec3 egen=diffuseColor.rgb;float gra=dot(egen,vec3(.3,.55,.15)),guld=smoothstep(.42,.6,min(egen.r,egen.g*1.7)-egen.b);
 float ljus=min(1.,nara*.8+kagla+guld*.55);
