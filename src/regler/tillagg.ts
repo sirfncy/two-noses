@@ -7,6 +7,8 @@ import type { Handelse, Handling, HundLage, Varld } from './varld';
  * Reglerna som bara ett kapitel har. De ligger i en egen fil, och banan kopplar in dem med `egna`, så att `varld.ts` inte behöver känna till dem.
  * Allt är frivilligt. Bilden och ljudet till dem kopplas in i `src/spelskarm/kapitelvy.ts`.
  */
+/** En tillfällig kraft. Talen är gånger det vanliga. `storlek` gör att en stor hund kommer in där bara den lilla får plats, eller att en liten orkar det som bara den stora orkar. */
+export interface Kraft { fart?: number; hopp?: number; skala?: number; storlek?: 'liten' | 'stor' }
 export interface Tillagg {
   /** Varje steg, när hundarna har gått och innan godiset samlas in. */
   steg?(styr: readonly [Styrning, Styrning]): void;
@@ -45,6 +47,8 @@ export interface Tillagg {
   folj?(i: 0 | 1): [x: number, z: number] | null;
   /** Hur tungt hunden faller i det här steget: 1 är som vanligt, och mindre än så är att sväva. */
   latt?(h: HundLage, i: 0 | 1, s: Styrning): number;
+  /** Kraften hunden har just nu, som sockerrus eller jättestorlek. Frågas i varje steg. Utan svar är den som vanligt. */
+  kraft?(i: 0 | 1): Kraft | null;
   /** Hundarna ylade ihop vid den hittade saken. Falskt när kapitlet inte är slut än. */
   yl?(): boolean;
 }

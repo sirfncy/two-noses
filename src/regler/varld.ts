@@ -8,7 +8,7 @@ import { hoghorn, maskinhogar, type Hog } from './hogar';
 import { MaskinLage, PROPP, SLAG, type MaskinHandelse } from './maskiner';
 import { SnigelLage } from './snigel';
 import type { Styrning } from './styrning';
-import type { Byggare, Tillagg } from './tillagg';
+import type { Kraft, Byggare, Tillagg } from './tillagg';
 import { Vallning, type VallHandelse } from './vallning';
 import { VippLage } from './vippa';
 
@@ -61,6 +61,8 @@ export interface HundLage {
   over?: number;
   /** Ruskar på sig, från 0 till 1. Sätts på nytt i varje steg av den som har blött ner den. */
   skakar?: number;
+  /** Så stor är den just nu, gånger det vanliga. Bara när en kraft gör den större eller mindre. */
+  skala?: number;
   /** Så länge den har druckit ur en vattenskål, i sekunder, eller noll. */
   dricker: number;
   /** Numret på skålen den dricker ur eller nyss drack ur, eller -1 när den har gått därifrån. */
@@ -201,9 +203,14 @@ export class Varld {
     return new Varld(hundar, bana, sparat ?? null);
   }
 
-  private constructor(readonly typer: readonly [HundTyp, HundTyp], readonly bana: Bana, sparat: Sparat | null) {
+  /** Hundarna som de är just nu. En kraft kan ändra dem en stund. */
+  readonly typer: readonly [HundTyp, HundTyp];
+  private readonly vanliga: readonly [HundTyp, HundTyp];
+  private readonly krafter: [Kraft | null, Kraft | null] = [null, null];
+  private constructor(typer: readonly [HundTyp, HundTyp], readonly bana: Bana, sparat: Sparat | null) {
     this.luftTid = (R.hopplangd / R.fart) * (bana.tyngd?.tid ?? 1);
-    if (bana.tyngd) this.typer = [0, 1].map((i) => ({ ...typer[i], hopphojd: typer[i].hopphojd * bana.tyngd!.hojd })) as [HundTyp, HundTyp];
+    this.vanliga = [0, 1].map((i) => ({ ...typer[i], hopphojd: typer[i].hopphojd * (bana.tyngd?.hojd ?? 1) })) as [HundTyp, HundTyp];
+    this.typer = [...this.vanliga];
     const v = (this.varld = new RAPIER.World({ x: 0, y: 0, z: 0 }));
     v.timestep = DT;
     const lada = (x: number, y: number, z: number, a: number, b: number, c: number) => ({ form: v.createCollider(RAPIER.ColliderDesc.cuboid(a, b, c).setTranslation(x, y, z)) });
@@ -313,7 +320,7 @@ export class Varld {
       framsteg: () => (this.framsteg = true),
       skjuts: (i, vx, vz) => ((this.inre[i].skjuts[0] += vx), (this.inre[i].skjuts[1] += vz)),
       glid: (i, x, y, z) => {
-        const { form } = this.inre[i], van = this.inre[i ? 0 : 1].form.handle, liten = typer[i].storlek === 'liten';
+        const { form } = this.inre[i], van = this.inre[i ? 0 : 1].form.handle, liten = this.typer[i].storlek === 'liten';
         this.styrning.computeColliderMovement(form, { x, y, z }, undefined, undefined, (c) => c.handle !== van && !(liten && this.baraStor.has(c.handle)));
         return { ...this.styrning.computedMovement(), mark: this.styrning.computedGrounded() };
       },
@@ -430,6 +437,7 @@ export class Varld {
     this.hundar.forEach((h, i) => {
       const q = this.inre[i], s = styr[i];
       if (h.klattrar) h.klattrar = 0;
+      this.kraften(h, i as 0 | 1);
       if (this.egna.styr?.(h, i as 0 | 1, s)) {
         this.satt(h, i, h.x, h.y, h.z);
         this.dricka(h, i, true);
@@ -455,6 +463,27 @@ export class Varld {
   }
 
   // ---------- Hundarna ----------
+  /** Kapitlets krafter gör hunden snabbare, spänstigare, större eller mindre. Storleken ändras mjukt, och den växer aldrig in i en vägg. */
+  private kraften(h: HundLage, i: 0 | 1) {
+    const k = this.egna.kraft?.(i) ?? null, forut = h.skala ?? 1, bas = this.vanliga[i], q = this.inre[i];
+    if (!k && !this.krafter[i] && forut === 1) return;
+    this.krafter[i] = k;
+    const mal = k?.skala ?? 1, stall = (skala: number) => {
+      const kropp = { ...bas.kropp, radie: bas.kropp.radie * skala, hojd: bas.kropp.hojd * skala };
+      (this.typer as [HundTyp, HundTyp])[i] = { ...bas, kropp, hopphojd: bas.hopphojd * (k?.hopp ?? 1), storlek: k?.storlek ?? bas.storlek };
+      if (q.form.radius() === Math.fround(kropp.radie)) return;
+      q.form.setShape(new RAPIER.Capsule(Math.max(0.01, kropp.hojd / 2 - kropp.radie), kropp.radie));
+      q.mitt = kropp.hojd / 2 + GLIPA;
+      // Tassarna står kvar på samma höjd.
+      q.kropp.setTranslation({ x: h.x, y: h.y + q.mitt, z: h.z }, true);
+      this.varld.propagateModifiedBodyPositionsToColliders();
+    };
+    const ny = Math.abs(mal - forut) < 0.001 ? mal : forut + klam(mal - forut, -DT * 2.4, DT * 2.4);
+    stall(ny);
+    // Får den inte plats väntar den med att växa tills den har kommit ut.
+    if (ny > forut && !this.fritt(i, h.x, h.y, h.z)) return stall(forut);
+    h.skala = ny;
+  }
   private formaga(h: HundLage, i: number, s: Styrning) {
     const q = this.inre[i], gor = this.handling(i as 0 | 1);
     q.vila -= DT;
@@ -684,7 +713,7 @@ export class Varld {
       const kvar = (this.luftTid / 2) * (1 + Math.sqrt(Math.max(0, 1 - (y - h.y) / hopphojd)));
       const inat = hojd(d + 0.45);
       const mal = inat !== null && Math.abs(inat - y) < 0.3 ? d + 0.45 : d + 0.15;
-      if (mal > R.fart * 1.1 * kvar) continue;
+      if (mal > R.fart * (this.krafter[i]?.fart ?? 1) * 1.1 * kvar) continue;
       q.mal = [h.x + dx * mal, y, h.z + dz * mal];
       return 'hoppa';
     }
@@ -746,7 +775,8 @@ export class Varld {
     }
     const l2 = Math.hypot(sx, sz);
     const k = l2 > 1 ? 1 / l2 : 1;
-    let mx = sx * k * R.fart, mz = sz * k * R.fart;
+    const snabb = R.fart * (this.krafter[i]?.fart ?? 1);
+    let mx = sx * k * snabb, mz = sz * k * snabb;
     if (q.mal && !h.paMarken) {
       // Dragning mot landningen: precis den fart som behövs för att komma fram i tid.
       const [tx, ty, tz] = q.mal;
@@ -755,7 +785,7 @@ export class Varld {
         mx = (tx - h.x) / kvar;
         mz = (tz - h.z) / kvar;
         const f = Math.hypot(mx, mz);
-        if (f > R.fart * 1.1) (mx *= (R.fart * 1.1) / f), (mz *= (R.fart * 1.1) / f);
+        if (f > snabb * 1.1) (mx *= (snabb * 1.1) / f), (mz *= (snabb * 1.1) / f);
       }
     }
     if (q.knuff && h.paMarken) {
