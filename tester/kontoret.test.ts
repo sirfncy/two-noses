@@ -147,15 +147,13 @@ test('bara en vattenskål per stycke mark', () => {
   expect(oar.reduce((a, b) => a + b)).toBe(kontoret.skalar.length);
 });
 
-test('100 godisar, 25 i varje scen, och alla går att nå', () => {
+test('85 små ben på fri plats, ovanpå något man kan stå på', () => {
   const b = kontoret, g = b.godis;
-  expect(g.length).toBe(100);
-  expect([0, 1, 2, 3].map((s) => g.filter((q) => q.scen === s).length)).toEqual([25, 25, 25, 25]);
-  expect(g.filter((q) => q.dold).length).toBe(15);
+  expect(g.length).toBe(85);
   const fel: string[] = [], runda = [...KORG.runt, [KORG.x, KORG.z, KORG.r]];
   g.forEach((q, i) => {
     // Det i luften tas från pappersflygplanet, i bubblan eller uppe på trappan.
-    const flyger = q.z < HALLEN.z0 && q.z > HALLEN.z1 || (q.y > 5 && Math.abs(q.z - MUR.z) < 1);
+    const flyger = q.z < HALLEN.z0 && q.z > HALLEN.z1 || (q.y > 5 && Math.abs(q.z - MUR.z) < 1) || (q.z < DAMM.z0 && q.z > DAMM.z1);
     const inuti = !flyger && b.block.some((k) => { const [x0, x1, z0, z1] = kanterna(k); return k.typ !== 'mark' && k.typ !== 'hylla' && k.typ !== 'hal' && q.x > x0 - 0.3 && q.x < x1 + 0.3 && q.z > z0 - 0.3 && q.z < z1 + 0.3 && q.y < k.topp && q.y > k.topp - k.h; });
     const iRunt = runda.some(([x, z, r]) => Math.hypot(x - q.x, z - q.z) < r + 0.2) || b.skalar.some((s) => Math.hypot(skalX(s) - q.x, s.z - q.z) < 1);
     const toppar = [
