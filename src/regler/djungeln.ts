@@ -17,6 +17,7 @@ import { Ritten, type Rittplan } from './djungel/ritten';
 import { Skallran, type Skallerplan } from './djungel/skallran';
 import { Vattenfall, type Fallplan } from './djungel/vattenfall';
 import type { Mal } from './bana';
+import { PaRyggen } from './samspel';
 import type { Styrning } from './styrning';
 import type { Byggare, Egna, Tillagg } from './tillagg';
 import type { HundLage, Varld } from './varld';
@@ -65,6 +66,7 @@ export class Djungeln implements Tillagg {
   readonly klatter: Klattervaggar;
   readonly delar: Del[];
   private vila = [0, 0];
+  private rygg = new PaRyggen();
 
   constructor(readonly v: Varld, readonly bygg: Byggare, readonly plan: Djungelplan) {
     const { skutt } = this;
@@ -144,6 +146,8 @@ export class Djungeln implements Tillagg {
   kompis(i: H, s: Styrning, ledare: boolean, tarExtra: boolean): Styrning | null {
     if (this.skutt.nu[i]) return s;
     if (this.klatter.pa[i]) return { ...s, z: -1 };
+    const ner = this.rygg.kompis(this.v, i, s);
+    if (ner) return ner;
     for (const d of this.delar) { const q = d.kompis(i, s, ledare, tarExtra); if (q) return q; }
     return null;
   }

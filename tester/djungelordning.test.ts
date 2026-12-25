@@ -190,6 +190,16 @@ test('ritten: den som hamnar på fel sida efter galoppen bärs över', async () 
   }
 }, 60000);
 
+test('helikoptern: hamnar Kåda på Echos rygg hoppar hon ner och hjälper till', async () => {
+  const v = await vid('helikoptern', 6), k = [new Kompis(true), new Kompis(true)];
+  // Lianerna är borta, och hon ska till snöret på andra sidan: rakt över Echo, och där tar det stopp.
+  Object.assign(iDjungeln(v).heli, { lage: 'startar', loss: 4, tid: 0 });
+  stall(v, 0, -2.5, -771.39, 17.4);
+  stall(v, 1, -2.73, -771.37, 18.21);
+  kor(v, 60, () => [k[0].las(v, 0), k[1].las(v, 1)], () => v.klar || v.moment()?.id !== 'helikoptern');
+  expect(v.klar || v.moment()?.id !== 'helikoptern').toBe(true);
+}, 60000);
+
 test('ägget: ingen går ner bredvid stocken, hur snett de än kommer', async () => {
   for (const x of [-6, 6]) {
     const { v, A } = await lyft();
