@@ -37,7 +37,7 @@ test('85 små ben, lika många i varje scen, och alla går att nå', () => {
   // Med de tre stora, som är värda fem var, blir det precis hundra.
   expect(g.length + b.ben.length * INST.guldben).toBe(100);
   expect([0, 1, 2, 3].map((s) => g.filter((q) => q.scen === s).length)).toEqual([21, 21, 21, 22]);
-  expect(g.filter((q) => q.dold || q.under || q.jord).length).toBe(14);
+  expect([g.filter((q) => q.jord).length, g.filter((q) => q.dold || q.under).length]).toEqual([4, 0]);
   const fel: string[] = [];
   g.forEach((q, i) => {
     // Inne i jätteträdet hänger de ovanför hyllorna.

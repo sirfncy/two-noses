@@ -50,7 +50,7 @@ function upptagna(b: Bana): Upptaget {
   // I dammen växer bara det som hör hemma i vatten.
   for (let z = DAMM.z0 - 1.2; z > DAMM.z1; z -= 2.4) linje(DAMM.x0 + 1.2, z, 24, z, 1.7);
   linje(...fran, ...till, 0.6);
-  u.push([fall.x, fall.z - 1.4, 4], [fall.gren.x, fall.gren.z, 1.4], [paraply.x, paraply.z, 2.5], [BOKEN.x, BOKEN.z, 2.9], [HIDET.x, HIDET.z, 2.9], [HALL.x, HALL.z, 2.3], [uggla.x, uggla.z + 2, 7]);
+  u.push([fall.x, fall.z - 1.4, 4], [fall.rep.x, fall.rep.z, 1.4], [paraply.x, paraply.z, 2.5], [BOKEN.x, BOKEN.z, 2.9], [HIDET.x, HIDET.z, 2.9], [HALL.x, HALL.z, 2.3], [uggla.x, uggla.z + 2, 7]);
   u.push(...toner.map((q): [number, number, number] => [q.x, q.z, q.r + 0.2]), ...lov.map((q): [number, number, number] => [q.x, q.z, q.r]), ...puffar.map(([x, z, r]): [number, number, number] => [x, z, r + 0.35]), ...uggla.spar.map(([x, z]): [number, number, number] => [x, z, 0.9]));
   u.push(...b.skalar.map((q): [number, number, number] => [q.x, q.z, 1.2]), ...b.godis.filter((q) => q.y < 1.2).map((q): [number, number, number] => [q.x, q.z, 0.45]), ...(b.sak ? [[b.sak.x, b.sak.z, 2] as [number, number, number]] : []));
   return u;
