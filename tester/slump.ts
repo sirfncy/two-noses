@@ -108,6 +108,29 @@ export function slarv(id: string, fron: number[]) {
     if (!v.klar) expect.fail(`De sitter fast vid ${plats(v)}.`);
   }, 240000);
 }
+/** Hela kapitlet med datorns hund och en spelare som kan vägen men är sen med allt den ska komma på: den står still en stund innan den går vidare, och trycker och håller för sent. Datorn får aldrig kräva att spelaren reagerar på en tiondel. */
+export function langsam(id: string, fron: number[]) {
+  const { skapa } = spelare(bana(id));
+  test.each(([0, 1] as const).flatMap((d) => fron.map((f) => [d, f] as const)))(`${id}: en långsam spelare klarar kapitlet med datorn som hund %i (frö %i)`, async (dator, fro) => {
+    const v = await skapa(), jag = new Kunnig(), ai = new Kompis(), i = dator ? 0 : 1, s = tarning(fro * 7577), sen = Math.round((0.25 + s() * 0.2) / INST.steg), tryck: Styrning[] = [];
+    let vila = 0, vaknar = 0, haller = 0, paus = 0;
+    v.ensam = i;
+    for (let t = 0; t < 700 && !v.klar; t += INST.steg) {
+      const vill = jag.las(v, i), a = ai.las(v, dator), gar = Math.hypot(vill.x, vill.z) > 0.1;
+      vila = gar ? vila : vila + 1;
+      vaknar = !gar ? 0 : vila > 20 ? vaknar + 1 : sen;
+      if (vaknar >= sen && gar) vila = 0;
+      haller = vill.hallerFormaga ? haller + 1 : 0;
+      tryck.push(vill);
+      const da = tryck.length > sen ? tryck.shift()! : STILLA, gang = gar && vaknar >= sen;
+      const nu: Styrning = { ...vill, x: gang ? vill.x : 0, z: gang ? vill.z : 0, hopp: gang ? vill.hopp : 0, formaga: da.formaga && paus <= 0 ? 1 : 0, hallerFormaga: haller >= sen };
+      // Ett tryck i taget, som med en tumme.
+      paus = nu.formaga ? 18 : paus - 1;
+      v.steg(dator ? [nu, a] : [a, nu]);
+    }
+    if (!v.klar) expect.fail(`De sitter fast vid ${plats(v)}.`);
+  }, 240000);
+}
 /** En riktig spelare: inget sköts av sig själv. Den hoppar en liten stund efter att den ser att det behövs, eller när den inte kommer vidare, och styr i luften dit den vill landa. */
 class Spelaren {
   private k = new Kompis(true);
@@ -173,5 +196,6 @@ export function slumpa(id: string, fron = [1, 2, 3, 4, 5, 6]) {
   kaos(id, fron.slice(0, 3).map((f) => f + 10), 1);
   klattring(id, fron.slice(0, 4));
   slarv(id, fron);
+  langsam(id, fron.slice(0, 3));
   egnaHopp(id);
 }

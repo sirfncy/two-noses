@@ -40,7 +40,7 @@ export class Soluren {
   framme = false;
   /** Är båda förbi sanden? Den stora får gå tillbaka in i den sista skuggan utan att det börjar om. */
   forbi = false;
-  /** Hur länge den stora har stått längst fram i sin skugga och väntat på nästa. */
+  /** Hur länge den stora har stått svalt och väntat på nästa skugga. */
   redo = 0;
   private slappt = 9;
   private iMal = 0;
@@ -99,6 +99,7 @@ export class Soluren {
     this.timme = this.lage === 'timmar' ? ((1 - this.timme) as 0 | 1) : 0;
     this.lage = 'timmar';
     this.slog = 0;
+    this.sol.byter();
     this.sol.flytta(solvektor(this.timme ? Math.PI / 2 : -Math.PI / 2, S.hojd), S.timme);
     this.bygg.hand('oken:timme', q.x, 0.7, q.z, i, this.timme);
     this.bygg.framsteg();
@@ -119,8 +120,9 @@ export class Soluren {
     const storz = this.v.hundar[this.v.med('klibb')].z;
     if (liten.z < this.d.bortom && storz < this.d.vag.till) this.forbi = true;
     else if (storz > this.d.rad.at(-1)!.z + 2) this.forbi = false;
-    const hundar = this.v.hundar, stor = hundar[this.v.med('klibb')], n = this.nr(stor), nasta = this.d.rad[n + 1];
-    const vantar = stor.z > this.d.vag.till && nasta && stor.x > this.d.vag.vanster && !this.haller && stor.z < (n < 0 ? this.d.vag.fran + 1.6 : this.d.rad[n].z + 0.5) && this.sol.svalt(stor.x, stor.z) && this.sol.svalt(stor.x, nasta.z) !== nasta.id;
+    const hundar = this.v.hundar, stor = hundar[this.v.med('klibb')], nasta = this.d.rad[this.nr(stor) + 1];
+    // Det räcker att den stora är sval och har släppt visaren, var den än står. Ligger nästa skugga redan rätt behövs inget mer skall.
+    const vantar = !!nasta && !this.forbi && stor.z > this.d.vag.till && !this.haller && !stor.bubbla && stor.paMarken && !!this.sol.svalt(stor.x, stor.z) && (this.lage !== 'timmar' || this.timme !== nasta.timme);
     this.redo = vantar ? this.redo + DT : 0;
     if (this.lage !== 'dag' && hundar.every((h) => h.z < INST.oken.sol.dag)) (this.lage = 'dag'), this.sol.flytta(MITT, 0.5);
     else if (this.lage !== 'port' && this.lage !== 'dag' && hundar.every((h) => h.z < this.d.vag.till - 2.5)) (this.lage = 'port'), this.sol.flytta(PORTEN, S.lugnt);

@@ -100,7 +100,7 @@ function klovy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     const [px, py, pz] = K.plats, { klo } = K, hopfalld = K.klar || K.kula.nr > 1, mj = Math.min(1, dt * (hopfalld ? 3 : 60));
     bit.z = pz;
     for (const q of delar) q.z = pz;
-    if (!synsVid(vy, pz, 50, 24)) return;
+    if (!(fingrar.g.visible = synsVid(vy, pz, 50, 24))) return;
     kapsel.g.position.set(px, py + Math.sin(t * 20) * 0.012 * klam(K.kula.fart / 3), pz);
     // Locket går upp när båda är uppe på våningen, och ner när någon har satt sig. Till sist går det upp strax innan den hoppar ut.
     kapsel.steg(dt, !K.oppen && !K.klar && !(K.kula.nr > 1 && f.press.klar) && (!K.kula.inne || (!vy.v.hundar[echo].snurr && vy.v.hundar[echo].ombord === 'klon')));

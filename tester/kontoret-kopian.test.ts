@@ -77,3 +77,15 @@ test('ingen fastnar på glaset, vem som än ligger där och hur den än försök
     expect({ i, namn, kopiera, bort: Math.hypot(h.x - x, h.z - z) > 1.5 }).toEqual({ i, namn, kopiera, bort: true });
   }
 });
+test('den som klättrar över väggen från ryggen på en stor vän hämtas av en bubbla, men aldrig den som är på väg genom luckan eller rullar skåpet', async () => {
+  const { v, q } = await borja(), HAR = { x: 2, z: ARKIV.z + 4 };
+  for (const i of HUND) {
+    stall(v, i ? 0 : 1, HAR.x, HAR.z), stall(v, i, 1.5, ARKIV.z - 4);
+    expect(q.fel(i)).toBe(true);
+    const t = kor(v, 12, STILLA, STILLA, () => v.hundar[i].z > ARKIV.z + 1 && !v.hundar[i].bubbla);
+    kor(v, 1);
+    expect({ i, hemma: t < 12, golv: v.hundar[i].y < 0.6 }).toEqual({ i, hemma: true, golv: true });
+  }
+  stall(v, 1, LUCKAN.x, ARKIV.z - 2), stall(v, 0, KASSAN.x, FRAMFOR), kor(v, 0.2);
+  expect(HUND.map((i) => q.fel(i))).toEqual([false, false]);
+});

@@ -207,8 +207,8 @@ export class Lossanden {
   formaga(h: HundLage, i: 0 | 1, vad: 'skall' | 'klibb') {
     const j = i ? 0 : 1, van = this.nere[j], stor = this.liten ? 0 : 1;
     if (this.paHuvudet) {
-      // Båda på en gång, när bubblan är som störst: då far de fram ihop. Annars guppar det bara till.
-      if (!this.uppe(stor)) return this.lugnet.miss();
+      // Båda på en gång, när bubblan är som störst: då far de fram ihop. Annars guppar det bara till. Var vännen i tid räcker det att svara, även om bubblan hinner sjunka undan.
+      if (!this.uppe(stor) && this.ihop.vantar !== j) return this.lugnet.miss();
       this.ihop.tryck(i);
       if (this.ihop.bada) this.framat(stor);
       else this.bygg.hand('oken:guppar', h.x, 0.4, h.z, i);

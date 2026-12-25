@@ -21,8 +21,8 @@ export const INST = {
     rankan: [0.15, 0.2], // s innan den första blomman på en ranka öppnas, och sedan mellan varje
   },
   samtidigt: 1, // s, värld 1–5
-  /** spricker och hamtar är sekunder, nudda och hojd meter. Den som har hamnat på fel sida om något hämtas till vännen efter hamtar, i en båge så här högt. */
-  bubbla: { spricker: 4, nudda: 1.7, hamtar: 3, hojd: 4.4 },
+  /** Bubblan bär tillbaka den som har ramlat i och spricker så fort den är framme, dock aldrig före minst (s). fart och bar är hur snabbt den åker. Den som har hamnat på fel sida om något hämtas till vännen efter hamtar (s), i en båge så här högt (m). */
+  bubbla: { minst: 0.4, fart: 5, hamtar: 2, bar: 2.8, hojd: 4.4 },
   isarMax: 22, // m mellan hundarna
   /** satsTid är hur länge den tar sats, kastTid hur länge den skakar innan hundarna flyger av. */
   humla: { fart: 5, sidled: 5.5, hojdled: 4.5, hjalpEfter: 8, satsTid: 0.95, kastTid: 0.7 },
@@ -146,6 +146,18 @@ export const INST = {
     reser: 0.55, // s tills den står
     gar: 3.6, // m/s till tråget
   },
+  /** Myrorna i Trädgården som bär på ett ben. */
+  myror: {
+    fart: 0.8, // m/s medan de bär
+    ut: 5, // m åt sidorna innan de vänder
+    vander: 1.6, // m framför dem får en hund stå innan de vänder
+    hojd: 0.72, // m över marken bär de benet
+    flyger: 0.55, // s i luften när de tappar det
+    bage: 1.1, // m högt
+    kast: 1.3, // m mot den som skällde
+    yr: 1.9, // s som de springer runt och letar
+    hem: 2.6, // m/s hem
+  },
   /** Vattenspridaren i Trädgården. */
   spridare: {
     nara: 1.05, // m från slangen räknas som att stå på den
@@ -222,8 +234,8 @@ export const INST = {
     vinsch: { fart: 0.78, sist: [0.22, 0.42], driv: 1.7, mothall: 0.4, trog: 0.5, kropp: 1.35, halv: 0.45, slinter: 0.5, vila: 0.5, lossnar: 0.25, hogst: 0.95, vantar: 6, glid: 1.5, hakar: 0.45 },
     /** Snögubbens huvud på isplätten: radien, farten (m/s), hur runda vallarna är och hur högt upp i dem det rullar (radianer). Så nära mitten träffar det en hund. slak är hur långt ut på isen man kommer ensam innan repet tar emot, och ryck hur länge det drar. kast är tiden och höjden för den som blir träffad, och lugn hur mycket långsammare huvudet blir för varje träff och som mest. Sist hur länge det flyger hem, hur länge det faller ner från kroppen i scenen och var i rullningen det är när kapitlet börjar. */
     kula: { r: 1.7, fart: 7.6, vall: 3.8, upp: 1.3, traff: 1.65, slak: 3.2, ryck: 0.55, kast: [0.8, 1.7], lugn: [1.12, 1.5], hem: 1.2, faller: 1.05, borjar: 0 },
-    /** Drivan över klyftan: sekunder för den stora att ta tag i grenen, att dra undan den och för grenen att fjädra tillbaka. Sedan hur fort drivan sjunker och reser sig, hur långt ner den måste vara för ett skall (och efter två missar), hur långt skallet når och hur länge den rasar. */
-    driva: { fram: 0.3, drar: 0.7, fjadrar: 0.2, sjunker: 0.95, reser: 0.5, reserSakta: 1.6, redo: 0.6, lattare: 0.3, radie: 5, ras: 1.2 },
+    /** Drivan över klyftan: sekunder för den stora att ta tag i grenen, att dra undan den och för grenen att fjädra tillbaka. Sedan hur fort drivan sjunker och reser sig, hur långt ner den måste vara för ett skall (och efter två missar), hur långt skallet når och hur länge den rasar. Sist hur länge den lilla får vara borta från andra sidan innan den stora släpper grenen. */
+    driva: { fram: 0.3, drar: 0.7, fjadrar: 0.2, sjunker: 0.95, reser: 0.5, reserSakta: 1.6, redo: 0.6, lattare: 0.3, radie: 5, ras: 1.2, slapper: 0.6 },
     /** Isen: hur bra tassarna får fäste när spaken är släppt, när hunden tar fart och när den bromsar. Sedan hur snabbt blocken glider, hur länge man knuffar innan de släpper, hur länge isbiten smälter och hur länge ett block står fel innan det glider hem. */
     is: { fotfaste: [0.12, 0.2, 0.42], fart: 6.6, knuff: 0.16, smalt: 2.6, hem: 1.1 },
     /** Det som stoppar isblocken. Istappen, i sekunder: hur länge den faller, står kvar (och efter två missar), välter och växer ut igen, och hur tjock den är. Snöhögarna: hur länge de är borta innan drevet lägger dit dem igen (och efter två missar), hur fort de växer och hur mycket som blir kvar när den stora trampar i dem. */
@@ -576,12 +588,13 @@ export const INST = {
     /** Den stora städroboten. Meter, sekunder och meter per sekund. */
     robot: {
       /** Så lång tid efter ylet vaknar den, och så lång tid tar det att gräva sig smutsig. */ vaknar: 2, graver: 0.55,
-      /** Så långt är det mellan två tassavtryck, så långt räcker jorden på tassarna, så många avtryck minns den, så långt ser den en smutsig hund och så nära måste den komma för att suga upp ett avtryck. */
-      steg: 0.78, racker: 30, flest: 60, sikt: 6.5, under: 1,
+      /** Så långt är det mellan två tassavtryck, så långt räcker jorden på tassarna, så många avtryck minns den, så långt ser den en smutsig hund, så långt bort får den vara innan den tappas och så nära måste den komma för att suga upp ett avtryck. */
+      steg: 0.78, racker: 30, flest: 60, sikt: 6.5, minns: 16, under: 1,
       /** Farten i de tre rummen, hur mycket fortare det går när den som smutsar ner är långt före, hur mycket av farten som är kvar i gången, farten hem och hur fort den svänger. */ fart: [2.7, 2.7, 3.7], ivrig: 0.7, gangen: 0.76, hem: 2.8, vander: 4.5,
       /** Så länge stannar den och lyssnar när den lilla skäller, så länge letar den efter mer smuts innan den åker hem, och så länge tar tvätten. */ lyssnar: 2.6, letar: 1.6, tvatt: 1.1,
       /** Så mycket av farten är kvar efter två tvättar i samma rum. */ lugnare: 0.64,
-      /** Jalusierna, hur nära trampan man måste stå, hur fort grindarna går upp och ner, så länge trycker den på en stängd grind, och hur fort den knuffar skåpet. */ jalusi: 1.1, trampa: 0.95, grind: [0.3, 0.5], trycker: 2.5, knuff: 2,
+      /** Så länge får den som har grävt springa undan, från början och efter två tvättar, och efter så många tvättar i samma rum tvättar den ingen mer. */ nad: [0.6, 2], snall: 3,
+      /** Jalusierna, hur nära trampan man måste stå, hur fort grindarna går upp och ner, så länge trycker den på en stängd grind, så länge kan den vanka av och an innan den tar nästa avtryck, så länge struntar den i en hund som den inte kommer åt, och hur fort den knuffar skåpet. */ jalusi: 1.1, trampa: 0.95, grind: [0.3, 0.5], trycker: 2.5, vankar: 1.5, struntar: 5, knuff: 2,
       /** De som springer om varandra: så nära nosen måste man skära in, så länge snurrar den, så fort kanar den när den gör det, så länge jagar den innan den kan luras igen, så många byten tål den, så länge minns den dem, och så länge är den yr. */ nosen: 3.9, snurr: 0.85, kanar: 5, innan: 0.45, stjarnor: 6, falnar: 4.5, yr: 6,
       /** Farten när de åker på den, och hur långt i förväg datorns hund går. */ akfart: 6.2, forspang: 6.4,
     },
@@ -593,8 +606,8 @@ export const INST = {
   /** Kapitel 8, Öknen. Meter, sekunder, radianer och meter per sekund. */
   oken: {
     samtidigt: 0.35, // s mellan två tryck som ska komma ihop
-    /** Den heta sanden: så länge går det att springa på den, hur fort tassarna svalnar igen, hur länge skuttet tillbaka tar (plus så mycket för varje meter) och hur högt det går, hur snabbt den hoppar på tå och hur länge den pustar ut. */
-    het: { tid: 1, svalnar: 3, skutt: [0.42, 0.034], hojd: 1.3, studs: 4.4, vila: 0.3 },
+    /** Den heta sanden: så länge går det att springa på den, hur länge den är sval där en skugga just låg, hur fort tassarna svalnar igen, hur länge skuttet tillbaka tar (plus så mycket för varje meter) och hur högt det går, hur snabbt den hoppar på tå och hur länge den pustar ut. */
+    het: { tid: 1, kvar: 0.9, svalnar: 3, skutt: [0.42, 0.034], hojd: 1.3, studs: 4.4, vila: 0.3 },
     /** Solen: hur högt den står vid soluren, hur fort den far till nästa timme och hur lugnt den går till porten. Förbi `dag` är det mitt på dagen. */
     sol: { hojd: 0.7, timme: 5.8, lugnt: 0.9, dag: -88 },
     /** Visaren på det stora soluret: hur fort den stora orkar dra den, hur trög den är, och hur snart och hur fort den fjädrar tillbaka när ingen håller i. Går det saktare hinner den stora ut i skuggan själv. */

@@ -528,9 +528,9 @@ export class Skogen implements Tillagg {
     const dit = (q: HattLage) => bort(q.h, sist.x, sist.z), k = this.iMossen.filter((q) => q.niva > 0.9 && this.belyst(q) && dit(q) < S.bars).sort((a, b) => dit(a) - dit(b))[0];
     if (!k) return false;
     // Står vännen på den stannar bubblan på andra sidan, så att båda får plats.
-    const vx = k.h.x - van.x, vz = k.h.z - van.z, l = Math.hypot(vx, vz), ut = l < k.h.r ? 0.5 : 0, x = k.h.x + (l > 0.05 ? vx / l : 1) * ut, z = k.h.z + (l > 0.05 ? vz / l : 0) * ut, f = Math.min(1, DT * 4);
+    const vx = k.h.x - van.x, vz = k.h.z - van.z, l = Math.hypot(vx, vz), ut = l < k.h.r ? 0.5 : 0, x = k.h.x + (l > 0.05 ? vx / l : 1) * ut, z = k.h.z + (l > 0.05 ? vz / l : 0) * ut, f = Math.min(1, DT * B.fart);
     Object.assign(h, { x: h.x + (x - h.x) * f, y: h.y + (k.y + 1.1 - h.y) * f, z: h.z + (z - h.z) * f, bubbla: h.bubbla - DT });
-    if (Math.hypot(h.x - x, h.z - z) < 0.6 && (h.bubbla <= 0 || (!van.bubbla && Math.hypot(van.x - h.x, van.z - h.z) < B.nudda && B.spricker - h.bubbla > 0.8))) (h.bubbla = 0), this.bygg.hand('bubbla', h.x, h.y, h.z, i);
+    if (Math.hypot(h.x - x, h.z - z) < 0.6 && h.bubbla <= 0) (h.bubbla = 0), this.bygg.hand('bubbla', h.x, h.y, h.z, i);
     else h.bubbla = Math.max(DT, h.bubbla);
     return true;
   }

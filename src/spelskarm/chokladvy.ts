@@ -208,7 +208,8 @@ export function chokladvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
       // Knappen sitter vid den första som inte är klar.
       kexluckor.forEach((l, i) => { const q = synsVid(vy, d.z - l.u, 66, 24) ? ritaKex(l, i, t, dt) : null; drag ??= q; });
       proppar.forEach((l, i) => { const q = synsVid(vy, d.z - l.u, 66, 24) ? ritaPropp(l, i, t, dt) : null; skall ??= q; });
-      const sj = sjon(t, dt);
+      // Sjön ligger långt bort i dimman tills hundarna är nere i rännorna.
+      const sj = synsVid(vy, K.d.sjo.z, 95, 50) ? sjon(t, dt) : { skall: null, klibb: null };
       for (const [vem, q] of [['skall', sj.skall ?? skall], ['klibb', sj.klibb ?? drag]] as const) {
         const k = knapp[vem], har = q as Har;
         if (har) k.g.position.set(...har.p);
