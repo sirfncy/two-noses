@@ -33,10 +33,17 @@
         <h2 id="valj">Välj kapitel</h2>
         <div class="kort"></div>
       </section>
+      <section id="medaljer" hidden aria-labelledby="medaljrubrik">
+        <h2 id="medaljrubrik">Medaljer</h2>
+        <div class="hyllan"></div>
+        <div class="om tra" aria-live="polite"><b></b><span></span></div>
+      </section>
+      <button id="medaljknapp" class="bricka" hidden></button>
       <button id="tillbaka" aria-label="Tillbaka" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M58 22 30 50l28 28M32 50h44" fill="none" stroke="#3a220d" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
     <aside id="panel" class="tra"><div class="qr" role="img" aria-label="QR-kod till telefonkontrollen"></div></aside>
     <div id="skatt" class="bricka" hidden></div>
+    <div id="medalj" class="tra" role="status" hidden></div>
     <button id="ut" aria-label="Avsluta" tabindex="-1"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M58 22 30 50l28 28M32 50h44" fill="none" stroke="#3a220d" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div id="rubrik" hidden aria-live="polite"><div class="skylt tra"><p class="bricka"></p><h1></h1></div></div>
     <section id="slut" hidden></section>

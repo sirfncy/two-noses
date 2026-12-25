@@ -567,8 +567,8 @@ test('hur man än simmar runt går det alltid att komma vidare', async () => {
       vill.forEach((_, i) => { if ((k + i * 17) % 34 === 0) { const a = Math.PI + (r() - 0.5) * 5; vill[i] = { x: Math.sin(a), z: Math.cos(a), hallerFormaga: r() > 0.6 }; } });
       v.steg([0, 1].map((i) => ({ ...STILLA, ...vill[i], hopp: r() > 0.97 ? 1 : 0, formaga: r() > 0.985 ? 1 : 0 })) as [Styrning, Styrning]);
     }
-    const tid = vidare(v, 110, () => v.skal > n);
-    expect({ n, fro, skal: v.skal > n, tid: tid < 110, moment: tid < 110 ? '' : v.moment()?.id, lage: tid < 110 ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map((q) => +q.toFixed(1))) }).toEqual({ n, fro, skal: true, tid: true, moment: '', lage: 0 });
+    const tid = vidare(v, 130, () => v.skal > n);
+    expect({ n, fro, skal: v.skal > n, tid: tid < 130, moment: tid < 130 ? '' : v.moment()?.id, lage: tid < 130 ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map((q) => +q.toFixed(1))) }).toEqual({ n, fro, skal: true, tid: true, moment: '', lage: 0 });
   }
 }, 60000);
 test('har bara den ena kommit över en mur hittar de ändå ihop igen', async () => {

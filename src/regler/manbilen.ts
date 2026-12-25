@@ -378,6 +378,7 @@ export class Manbilen {
       this.tagna.add(n);
       this.u = Math.min(I.max, this.u + 0.5);
       this.r.bygg.hand('rymd:stjarnring', x, y + this.d.dal.golv, z, undefined, this.tagna.size);
+      if (this.tagna.size === this.d.ringar.length) this.r.bygg.hand('rymd:allaringar', x, y + this.d.dal.golv, z);
     });
     if (q.f < 1) return;
     this.bage = null;
