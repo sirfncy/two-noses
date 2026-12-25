@@ -103,6 +103,8 @@ export const FALL = (() => {
   for (let v = -0.1, fart = 0; v < Math.PI / 2; ut.push(Math.min(v, Math.PI / 2))) (fart += (0.7 + Math.sin(Math.max(0.1, v)) * 6) * DT), (v += fart * DT);
   return ut;
 })();
+/** Så högt över gräset stannar humlan när den har landat. Där börjar också avskedet i bilden. */
+export const LANDAR = 1.3;
 /** Så långt har båten kvar när bogen slår i vattnet. */
 const PLASK = 1.7;
 /** Jämn fart med mjuk start och mjukt stopp. ramp är hur stor del av tiden var och en av dem tar. */
@@ -1324,18 +1326,16 @@ export class Varld {
     if (!b) return;
     if (q.framme) return this.hundar.forEach((h, i) => pa(h) && this.paVagNer(h, i));
     q.aterigen -= DT;
+    /** Uppe på ryggen, och inte mitt i ett språng dit eller därifrån. */
+    const sitter = (h: HundLage, i: number) => pa(h) && !this.inre[i].sprang?.till && (this.inre[i].sprang?.f ?? 1) >= 1;
     this.hundar.forEach((h, i) => {
-      if (!q.flyger && !q.kast && pa(h) && !q.sats && styr[i].hopp > 0) {
-        h.ombord = '';
-        q.aterigen = 1;
-        this.satt(h, i, q.x + (i ? 2.4 : -2.4), b.y, q.z + 1);
-      } else if (!h.ombord && !h.bubbla && q.aterigen <= 0 && Math.hypot(h.x - q.x, h.z - q.z) < 1.9 && Math.abs(h.y - b.y) < 2) {
-        h.ombord = 'humla';
-        Object.assign(h, { vx: 0, vy: 0, vz: 0, paMarken: false, fast: '', knuffar: false });
-        this.hand('ombord', h.x, h.y, h.z, i);
-      }
+      if (!q.flyger && !q.kast && sitter(h, i) && !q.sats && styr[i].hopp > 0) {
+        const x = q.x + (i ? 2.4 : -2.4), z = q.z + 1;
+        q.aterigen = 1.5;
+        this.hoppaAv(h, i, [x, this.golvet(i as 0 | 1, x, z, b.y) ?? b.y, z]);
+      } else if (!h.ombord && !h.bubbla && q.aterigen <= 0 && Math.hypot(h.x - q.x, h.z - q.z) < 1.9 && Math.abs(h.y - b.y) < 2) this.stigPa(h, i, 'humla');
     });
-    if (!q.flyger && !q.kast && this.hundar.every(pa)) {
+    if (!q.flyger && !q.kast && this.hundar.every(sitter)) {
       // Den hukar sig och drar igång vingarna innan den lyfter.
       if (!q.sats) this.hand('sats', q.x, q.y, q.z);
       q.sats += DT;
@@ -1346,8 +1346,10 @@ export class Varld {
     }
     if (q.flyger) this.flygturen(b, styr);
     else if (q.kast) {
-      // Framme: den skakar loss hundarna, som far iväg i varsin båge.
+      // Framme: den skakar loss hundarna, som far iväg i varsin båge. Medan den skakar sjunker den sista biten.
       const gatt = H.kastTid - (q.kast -= DT);
+      q.x -= q.x * DT * 8;
+      q.y += Math.max(-7, (LANDAR - q.y) * 8) * DT;
       q.skak = Math.sin(gatt * 34) * Math.min(1, gatt * 5) * 0.34;
       if (q.kast <= 0) {
         Object.assign(q, { framme: true, kast: 0, skak: 0 });
@@ -1363,10 +1365,9 @@ export class Varld {
     }
     const s = Math.sin(q.skak), c = Math.cos(q.skak), ner = Math.sin(Math.min(1, q.sats / H.satsTid) * Math.PI) * 0.22;
     this.hundar.forEach((h, i) => {
-      if (!pa(h)) return;
+      if (!pa(h) || this.paVagNer(h, i)) return;
       const ut = i ? 0.52 : -0.52;
-      this.satt(h, i, q.x + ut * c - 1.15 * s, q.y + ut * s + 1.15 * c - ner, q.z + 0.1);
-      h.vinkel = Math.PI;
+      this.spring(h, i, [q.x + ut * c - 1.15 * s, q.y + ut * s + 1.15 * c - ner, q.z + 0.1], Math.PI);
     });
   }
   /** Två spelare delar på styrningen: en i sidled och en i höjdled. */
@@ -1386,12 +1387,13 @@ export class Varld {
     }
     // Ingen kan fastna: efter en stund hjälper humlan till.
     const hjalp = q.fastnat > H.hjalpEfter && nasta ? 1 : 0;
-    q.x = klam(q.x + (sida * H.sidled + (hjalp ? klam(nasta!.x - q.x, -1, 1) * 2.5 : 0)) * DT, -b.bredd, b.bredd);
-    q.y = klam(q.y + (upp * H.hojdled + (hjalp ? klam(nasta!.y - q.y, -1, 1) * 2.5 : 0) + 3.4 * Math.max(0, 1 - q.tid / 0.9)) * DT, b.yMin, b.yMax);
-    const kvar = q.z - b.slut;
+    // Inflygningen: den tar över styrningen mjukt och glider ner mot gräset, längre ner än den får vara annars.
+    const kvar = q.z - b.slut, styrs = klam(kvar / 14, 0, 1);
+    q.x = klam(q.x + (sida * H.sidled * styrs + (hjalp ? klam(nasta!.x - q.x, -1, 1) * 2.5 : 0)) * DT, -b.bredd, b.bredd);
+    q.y = klam(q.y + (upp * H.hojdled * styrs + (hjalp ? klam(nasta!.y - q.y, -1, 1) * 2.5 : 0) + 3.4 * Math.max(0, 1 - q.tid / 0.9)) * DT, Math.min(b.yMin, Math.max(q.y, LANDAR)), b.yMax);
     if (kvar < 14) {
       q.x += (0 - q.x) * DT * 2;
-      q.y += (1.3 + kvar * 0.4 - q.y) * DT * 3;
+      q.y += Math.max(-7, (LANDAR + kvar * 0.4 - q.y) * 3) * Math.min(1, (14 - kvar) / 3) * DT;
     }
     q.z -= fram * DT;
     if (q.z > b.slut) return;

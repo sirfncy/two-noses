@@ -49,6 +49,8 @@ export interface Tillagg {
   latt?(h: HundLage, i: 0 | 1, s: Styrning): number;
   /** Kraften hunden har just nu, som sockerrus eller jättestorlek. Frågas i varje steg. Utan svar är den som vanligt. */
   kraft?(i: 0 | 1): Kraft | null;
+  /** Det som flyttar sig och som bilden ritar rakt av: saken och vilka av dess tal som ska glida mellan stegen, så att det inte hackar på en snabb skärm. */
+  glider?(): [sak: object, tal: string[]][];
   /** Hundarna ylade ihop vid den hittade saken. Falskt när kapitlet inte är slut än. */
   yl?(): boolean;
 }

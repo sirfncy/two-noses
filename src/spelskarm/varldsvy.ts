@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import { BO, type Bana, type Block } from '../regler/bana';
 import { Spridaren } from '../regler/spridaren';
-import { FALL, type TungLage, type Varld } from '../regler/varld';
+import { FALL, LANDAR, type TungLage, type Varld } from '../regler/varld';
 import { aker } from './aker';
 import { AVSATS } from './avsatser';
 import { benet, benhogarna } from './benhogar';
@@ -474,7 +474,7 @@ gl_FragColor=vec4(f,1.);
       darr = Math.max(0, darr - dt * 1.4);
       if (faller && !landat) {
         // Reglerna bestämmer hur den faller, för ingen kan gå på den innan den ligger ner. Sedan guppar den till i vattnet.
-        if (!q.klar) v = FALL[q.fall - 1];
+        if (!q.klar) v = FALL[Math.max(0, q.fall - 2)] + (FALL[q.fall - 1] - FALL[Math.max(0, q.fall - 2)]) * this.andel;
         else {
           if (!nere) {
             for (let i = 0; i < 5; i++) this.puff(bro.x + (i % 2 ? 1.3 : -1.3), -0.6, z0 + 1.5 + i * 2, '#d6f7ff', 5, 5);
@@ -509,7 +509,7 @@ gl_FragColor=vec4(f,1.);
     this.rot.add(g);
     let lx = h.x, ly = h.y, borta = this.v.humla.framme ? 99 : 0, vingtakt = 0, slag = 0, efter = 9, pollen = 0;
     // Avskedet, räknat från landningen: upp och fram, vinka, en sväng förbi kameran och iväg över trädtopparna.
-    const vag = new THREE.CatmullRomCurve3([[0, 1.3, 0], [1.2, 3.4, -3.6], [2.6, 3.7, -6.2], [5.4, 3.2, -4.6], [5.6, 4.4, -1], [1.4, 6.2, 0.4], [-4.4, 7.6, -4], [-7.5, 10.5, -14], [-8.5, 16, -32], [-8, 22, -56]].map(([x, y, z]) => new THREE.Vector3(x, y, h.slut + z)), false, 'centripetal');
+    const vag = new THREE.CatmullRomCurve3([[0, LANDAR, 0], [1.2, 3.4, -3.6], [2.6, 3.7, -6.2], [5.4, 3.2, -4.6], [5.6, 4.4, -1], [1.4, 6.2, 0.4], [-4.4, 7.6, -4], [-7.5, 10.5, -14], [-8.5, 16, -32], [-8, 22, -56]].map(([x, y, z]) => new THREE.Vector3(x, y, h.slut + z)), false, 'centripetal');
     const VINKA = [0.9, 2.7], HIT = 0.155, plats = new THREE.Vector3(), rikt = new THREE.Vector3(), mjuk = (t: number, a: number, b: number) => { const f = Math.max(0, Math.min(1, (t - a) / (b - a))); return f * f * (3 - 2 * f); };
     this.uppdatera.push((t, dt) => {
       const q = this.v.humla, s = Math.max(dt, 0.001), f = Math.min(1, dt * 6), sats = q.flyger ? 0 : Math.min(1, q.sats / H.satsTid);
