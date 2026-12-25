@@ -58,7 +58,7 @@ export interface Fisklage { h: Hinder; laddad: number; blast: number; bonk: numb
 export type Hajfas = 'smyger' | 'hugger' | 'jagar' | 'slukar' | 'klams' | 'fast';
 
 /** Ett ställe på hajens rond. Där den vilar tittar den mot något, och nosar den luktar den på det. */
-interface Stopp { x: number; z: number; fart: number; vila?: number; mot?: P2; nosar?: boolean; /** Den har nosen i den här tratten, och ser ingenting. */ lur?: number; /** Den väntar tills någon är inne i ravinen. */ vantar?: boolean }
+interface Stopp { x: number; z: number; fart: number; vila?: number; mot?: P2; nosar?: boolean; /** Den har nosen i den här tratten, och ser ingenting. */ lur?: number; /** Den tittar på tratten men tror inte på den. */ misstror?: boolean; /** Den väntar tills någon är inne i ravinen. */ vantar?: boolean }
 
 /** Hajen i ravinen. Allt den gör beror bara på var hundarna är och hur lång tid som har gått, så samma spel ger alltid samma haj. */
 export class Hajen {
@@ -79,6 +79,11 @@ export class Hajen {
   /** Sekunder sedan någon skällde i varje lur, och luren som hajen är på väg till. */
   readonly ljud: number[];
   lockad = -1;
+  /** Den har redan genomskådat den sista luren en gång. */
+  private genomskadat = false;
+  /** Utfallet i jaktens början: -1 när det är över, 0 medan den siktar och 1 när den rusar. `spar` är linjen den tar. */
+  utfall = -1;
+  spar = 0;
   /** Hajen står och luktar, och hur säker den är på att den ser någon. */
   nosar = false;
   syn = 0;
@@ -109,6 +114,7 @@ export class Hajen {
   private hem: P2[] = [[0, 0], [0, 0]];
   private start: [number, number, number] = [0, 0, 0];
   private rum = 0;
+  private back = 1.2;
   private antal: [number, number] = [0, 0];
 
   constructor(readonly p: Hajplan, private v: Varld, private bygg: Byggare, private simning: Simning) {
@@ -172,14 +178,18 @@ export class Hajen {
     this.nara = Math.hypot(this.x - dungar[this.dunge].x, this.z - dungar[this.dunge].z) < 8 ? this.nara + DT : 0;
     dungar.forEach((_, n) => {
       const drar = stor.fast === `tang${n}`, fore = this.tat[n];
-      this.tat[n] = narma(fore, drar ? 1 : 0, 1 / J.tat, 1 / J.oppnas);
+      this.tat[n] = narma(fore, drar ? 1 : 0, 1 / J.tat, 1 / (J.oppnas + J.vanare.tang * this.vana));
       if (drar && fore < 0.01) this.hand('hav:gardin', dungar[n].x, 1.5, dungar[n].z, undefined, n);
     });
+  }
+  /** Från den tredje gången den har sett dem hjälper tången till mer för varje gång: den står tät lite längre, och man är gömd lite längre ut. */
+  private get vana() {
+    return klam((this.sedda - 2) / 5);
   }
   /** Syns hunden inte? Den som håller i gardinen är alltid gömd. */
   gomd(i: H2) {
     const h = this.v.hundar[i];
-    return this.p.dungar.some((d, n) => this.tat[n] > 0.7 && (h.fast === `tang${n}` || Math.hypot(h.x - d.x, h.z - d.z) < J.inne));
+    return this.p.dungar.some((d, n) => this.tat[n] > 0.7 && (h.fast === `tang${n}` || Math.hypot(h.x - d.x, h.z - d.z) < J.inne + J.vanare.inne * this.vana));
   }
   /** Ser hajen hunden just nu? */
   private ser(i: H2) {
@@ -191,6 +201,11 @@ export class Hajen {
   get iTratten() {
     const s = this.rond[this.led];
     return this.fas === 'smyger' && s?.lur !== undefined && this.vilat > 0;
+  }
+
+  /** Tittar den på tratten utan att tro på den? */
+  get misstror() {
+    return this.fas === 'smyger' && this.lockad >= 0 && this.rond.some((s) => s.misstror);
   }
 
   // ---------- Smyga ----------
@@ -216,6 +231,12 @@ export class Hajen {
     this.syn = 0;
     // Den tar mitten av ravinen, så att den inte simmar in i dungen.
     const via: Stopp[] = this.z < ut[1] - 5 ? [{ x: this.p.dungar[this.p.lurar[n].dunge].x > 0 ? -2.2 : 2.6, z: (this.z + ut[1]) / 2, fart: J.lockfart }] : [];
+    // Den sista luren tror den inte på den första gången. Den stannar en bit ifrån, tittar, och kommer tillbaka och luktar.
+    if (n === this.p.lurar.length - 1 && n > 0 && !this.genomskadat && this.sedda < 2) {
+      const d = this.p.dungar[this.p.lurar[n].dunge], fran: P2 = [ut[0] + Math.sin(tratt.vrid) * 3.4, ut[1] + Math.cos(tratt.vrid) * 3.4];
+      this.genomskadat = true;
+      return this.borjaRond([...via, { x: fran[0], z: fran[1], fart: J.lockfart, vila: J.misstro, mot: [tratt.x, tratt.z], misstror: true }, { x: -0.9, z: d.z + 6, fart: 6, vila: J.fint.forst, mot: [d.x, d.z], nosar: true }, ...this.ronder(this.p.lurar[n].dunge)]);
+    }
     this.borjaRond([...via, { x: ut[0] + Math.sin(tratt.vrid) * 2.4, z: ut[1] + Math.cos(tratt.vrid) * 2.4, fart: J.lockfart }, { x: ut[0], z: ut[1], fart: 4.5, vila: J.lockad, mot: [tratt.x, tratt.z], lur: n }]);
   }
   private smyg() {
@@ -234,6 +255,7 @@ export class Hajen {
     this.nosar = !!s.nosar && this.vilat > 0;
     if (this.nosar && !nosade) this.hand('hav:nosar', ...this.nos, undefined, this.dunge);
     this.gap = narma(this.gap, this.nosar ? 0.12 : 0.05, 1);
+    if (framme && s.misstror && this.vilat === 0) this.hand('hav:hmm', this.x, this.y + 1.4, this.z);
     if (framme && (s.vila || this.vilat > 0)) {
       if (s.vantar && !hundar.some((h) => h.z < this.p.mynning - 0.5)) this.vilat = DT;
       else this.vilat += DT;
@@ -241,7 +263,7 @@ export class Hajen {
     if (framme && this.vilat >= (s.vila ?? 0)) this.vidare(s);
     // Den som syns för länge blir upptäckt.
     const sedd = BADA.find((i) => this.ser(i));
-    this.syn = klam(this.syn + (sedd !== undefined ? DT / (J.synTid * (1 + J.lugn * Math.min(9, this.sedda))) : -DT * 1.4));
+    this.syn = klam(this.syn + (sedd !== undefined ? DT / (J.synTid * (1 + J.lugn * this.sedda + J.vanare.blind * Math.max(0, this.sedda - 5))) : -DT * 1.4));
     // Bakom sista dungen finns det inget att gömma sig i. Där lyser pärlorna i mörkret, och får den syn på dem bakifrån börjar jakten.
     const forst = Math.min(hundar[0].z, hundar[1].z), ute = this.forbi(this.p.dungar.length - 1) && this.z > Math.max(hundar[0].z, hundar[1].z) + 6;
     if ((forst < this.p.start && this.z > forst + 4) || (this.syn >= 1 && ute)) this.borjaJaga();
@@ -250,7 +272,7 @@ export class Hajen {
   private vidare(s: Stopp) {
     this.vilat = this.benet = 0;
     const ny = ++this.led >= this.rond.length || s.lur !== undefined;
-    if (s.lur !== undefined) this.lockad = -1;
+    if (s.lur !== undefined || s.misstror) this.lockad = -1;
     // Är de redan vid nästa dunge vänder den dit så snart den har simmat i väg.
     if (ny || (this.led > 3 && this.dunge > 0 && this.rond[this.led]?.z > this.p.dungar[this.dunge].z - 8)) this.borjaRond(this.ronder(this.dunge, this.z > this.p.dungar[this.dunge].z));
   }
@@ -292,6 +314,8 @@ export class Hajen {
     this.syn = 0;
     this.yr = 0;
     this.takt = 0;
+    this.utfall = this.tagna < J.utfall.sats.length ? 0 : -1;
+    this.spar = this.siktar();
     this.hand('hav:jakt', this.x, this.y + 1, this.z);
     this.bygg.framsteg();
   }
@@ -301,28 +325,72 @@ export class Hajen {
     return ensam ?? (a.z > b.z ? 0 : 1);
   }
   private jaga() {
-    const { hundar, ensam } = this.v, G = J.jakt, i = (this.bytet = this.sist()), h = hundar[i], lugn = Math.max(G.lugnast, 1 - G.lugnare * Math.max(0, this.tagna - 1));
+    const { hundar, ensam } = this.v, G = J.jakt, i = (this.bytet = this.sist()), h = hundar[i], miss = Math.max(0, this.tagna - 1), lugn = Math.max(G.lugnast, 1 - G.lugnare * miss), lage = G.lage + G.langre * Math.min(5, miss);
     this.takten();
     this.hindren();
     if (this.fas !== 'jagar') return;
+    if (this.utfall >= 0 && this.tagna < J.utfall.sats.length) return this.gorUtfall();
     this.kurs = kortast(this.kurs + kortast(PI - klam((this.x - h.x) * 0.12, -0.3, 0.3) - this.kurs) * mot(this.tid < G.andas ? 7 : 5));
     this.lutning += (0 - this.lutning) * mot(4);
     const nos = this.z - NOS, avst = nos - h.z;
     // Långt efter simmar den fortare, och tätt bakom lite långsammare. Då är den alltid nära, men den hinner bara i kapp den som stannar.
-    let fart = this.tid < G.andas ? 0 : klam(G.fart + (avst - G.lage) * (avst > G.lage ? G.ikapp : G.drag), G.minst, G.mest) * lugn;
-    if ((this.yr -= DT) > 0) fart = -1.2 * klam(this.yr - 0.5);
+    let fart = this.tid < G.andas ? 0 : klam(G.fart + (avst - lage) * (avst > lage ? G.ikapp : G.drag), G.minst * (miss > 2 ? 0.5 : 1), G.mest) * lugn;
+    if ((this.yr -= DT) > 0) fart = -this.back * klam(this.yr - 0.5);
     // Datorns hund simmar den aldrig in i, om den är sist.
     const van = ensam === null ? null : hundar[ensam ? 0 : 1];
     if (van && van.z > h.z + 0.3 && nos - van.z < 1.2) fart = Math.min(fart, 0);
     this.fart = narma(this.fart, fart, 22, 60);
     this.z -= this.fart * DT;
     const vid = this.p.hinder.some((q) => Math.abs(this.z - q.z) < 4.4), over = this.fiskar.some((q) => q.bonk >= 0 && this.z - NOS > q.h.z - 2.8);
-    this.x += ((vid ? klam(h.x, -0.35, 0.35) : klam(h.x * 0.9, -4.6, 4.6)) - this.x) * mot(vid ? 4 : 2.2);
+    // Medan den skakar på huvudet efter utfallet stannar den på sin linje, så att den inte skymmer någon.
+    this.x += ((vid ? klam(h.x, -0.35, 0.35) : this.yr > 0 ? this.x : klam(h.x * 0.9, -4.6, 4.6)) - this.x) * mot(vid ? 4 : 2.2);
     this.y += ((over && this.yr < 0.35 ? 4.9 : J.hojd - 0.35) - this.y) * mot(over ? 4.5 : 2.6);
     this.gap = narma(this.gap, this.tid < G.andas ? 0.85 : this.yr > 0 ? 0.25 : klam(0.95 - (avst - 0.5) * 0.12, 0.25, 0.95), 3);
     const { springa: S } = this.p, vidS = hundar.every((q) => q.z < S.z + 3.4 && Math.abs(q.x) < 3.2);
     if (vidS) return this.fastna();
     if (avst < G.tar && this.yr <= 0 && this.tid > G.andas && Math.abs(h.x - this.x) < 1.7) this.borjaSluka(i);
+  }
+  /** Mitt emellan hundarna, eller rakt på den som spelar ensam. */
+  private siktar() {
+    const { hundar: [a, b], ensam } = this.v;
+    return klam(ensam === null ? (a.x + b.x) / 2 : this.v.hundar[ensam].x, -1.6, 1.6);
+  }
+  /** Åt vilket håll en hund ska för att komma undan utfallet: bort från linjen, och helst åt var sitt håll. */
+  undan(i: H2) {
+    const { hundar } = this.v, d = hundar[i].x - this.spar, van = hundar[i ? 0 : 1].x - this.spar;
+    return Math.abs(d) > 0.25 ? Math.sign(d) : Math.abs(van) > 0.25 ? -Math.sign(van) : this.spar ? -Math.sign(this.spar) : i ? 1 : -1;
+  }
+  /** Den siktar, rusar rakt fram och hugger. Den som är vid sidan om hör bara tänderna slå ihop. */
+  private gorUtfall() {
+    const { hundar, ensam } = this.v, U = J.utfall, sats = U.sats[this.tagna], nos = () => this.z - NOS, sist = Math.max(hundar[0].z, hundar[1].z), avst = nos() - sist;
+    this.kurs = kortast(this.kurs + kortast(PI - this.kurs) * mot(7));
+    this.lutning += (0 - this.lutning) * mot(4);
+    this.y += (J.hojd - 0.35 - this.y) * mot(2.6);
+    this.x += (this.spar - this.x) * mot(5);
+    // Den som redan är framme vid den första ryggen har klarat sig.
+    if (this.utfall === 0) {
+      if (hundar.some((h) => h.z < this.p.hinder[0].z + U.slut)) return void (this.utfall = -1);
+      this.gap = narma(this.gap, 0.9, 3);
+      this.fart = narma(this.fart, klam(J.jakt.fart + (avst - U.langst) * 5, 0, J.jakt.mest), 60);
+      this.z -= this.fart * DT;
+      if (this.tid < sats || avst > U.langst + 0.5) return;
+      this.utfall = 1;
+      this.hand('hav:rusar', ...this.nos);
+      return;
+    }
+    this.gap = narma(this.gap, 1, 6);
+    this.fart = narma(this.fart, U.fart, 110);
+    this.z -= this.fart * DT;
+    if (nos() - sist > U.nara) return;
+    const tar = BADA.find((i) => (ensam === null || ensam === i) && Math.abs(hundar[i].x - this.x) < U.bredd && hundar[i].z > nos() - U.fram);
+    if (tar !== undefined) return this.borjaSluka(tar);
+    this.utfall = -1;
+    this.gap = 0;
+    this.fart = 3;
+    this.yr = U.yr;
+    this.back = U.back;
+    this.hand('hav:utfall', ...this.nos);
+    this.bygg.framsteg();
   }
   /** Simtagen i takt: tar de dem på samma gång skjuter båda extra fart. */
   private takten() {
@@ -338,6 +406,9 @@ export class Hajen {
     for (const h of hundar) { const l = Math.hypot(h.vx, h.vz); if (h.fast) continue; h.vx += (l > 0.5 ? h.vx / l : 0) * J.takt; h.vz += (l > 0.5 ? h.vz / l : -1) * J.takt; }
     this.hand('hav:takt', (hundar[0].x + hundar[1].x) / 2, 1.2, (hundar[0].z + hundar[1].z) / 2, undefined, Math.min(7, this.takt));
   }
+  private get pigg() {
+    return J.piggare[this.tagna] ?? 1;
+  }
   private hindren() {
     const { hundar } = this.v, stor = hundar[this.v.med('klibb')], nos = this.z - NOS;
     this.grenar.forEach((q, n) => {
@@ -345,7 +416,7 @@ export class Hajen {
         const drar = stor.fast === `gren${n}`;
         if (drar && q.drag === 0) this.hand('hav:knakar', 0, 1.4, q.h.z, undefined, n);
         q.drag = drar ? q.drag + DT : Math.max(0, q.drag - 2 * DT);
-        if (q.drag < J.ryck[n % J.ryck.length]) return;
+        if (q.drag < J.ryck[n % J.ryck.length] * Math.max(0.4, 1 - 0.15 * Math.max(0, this.tagna - 1))) return;
         q.los = true;
         q.tid = 0;
         q.kropp.form.setEnabled(false);
@@ -356,7 +427,7 @@ export class Hajen {
       q.tid += DT;
       if (q.smack >= 0) q.smack += DT;
       // Grenen svänger tillbaka av sig själv, och då är det hajen som är där.
-      else if (nos < q.h.z + 1.1 && hundar.every((h) => h.z < q.h.z)) (q.smack = 0), (this.yr = J.smack), this.hand('hav:smack', 0, 2, q.h.z + 1);
+      else if (nos < q.h.z + 1.1 && hundar.every((h) => h.z < q.h.z)) (q.smack = 0), (this.yr = J.smack * this.pigg), (this.back = 1.2), this.hand('hav:smack', 0, 2, q.h.z + 1);
     });
     this.fiskar.forEach((q, n) => {
       q.laddad -= DT;
@@ -371,7 +442,7 @@ export class Hajen {
       }
       q.blast += DT;
       if (q.bonk >= 0) q.bonk += DT;
-      else if (nos < q.h.z + 1.35) (q.bonk = 0), (this.yr = J.bonk), this.hand('hav:bonk', 0, 2, q.h.z + 1);
+      else if (nos < q.h.z + 1.35) (q.bonk = 0), (this.yr = J.bonk * this.pigg), (this.back = 1.2), this.hand('hav:bonk', 0, 2, q.h.z + 1);
     });
   }
 
@@ -565,7 +636,7 @@ export class Hajen {
 
   skall(h: HundLage) {
     this.p.lurar.forEach((q, n) => {
-      if (Math.hypot(h.x - q.mun[0], h.z - q.mun[1]) > J.lur || this.ljud[n] < 1.5) return;
+      if (Math.hypot(h.x - q.mun[0], h.z - q.mun[1]) > J.lur + J.vanare.lur * this.vana || this.ljud[n] < 1.5) return;
       this.ljud[n] = 0;
       this.hand('hav:lur', q.mun[0], 0.9, q.mun[1], undefined, n);
       this.bygg.framsteg();
@@ -597,7 +668,7 @@ export class Hajen {
   // ---------- Datorns hund ----------
   /** Är det fritt att simma vidare från en dunge? Då har hajen simmat sin väg, eller så har den nosen i dungens egen tratt. */
   fritt(n: number) {
-    if (this.fas !== 'smyger' || this.nosar || this.syn > 0) return false;
+    if (this.fas !== 'smyger' || this.nosar || this.syn > 0 || this.misstror) return false;
     const { dungar, lurar } = this.p, d = dungar[n];
     return n ? lurar[this.lockad]?.dunge === n && this.z > d.z + 5 : Math.cos(this.kurs) < -0.35 && this.z < d.z - 9;
   }
@@ -652,6 +723,7 @@ export class Hajen {
     const { hinder, springa } = this.p, sida = i ? 1 : -1, egen = this.v.hundar.indexOf(h) as H2;
     // Simtag i takt: strax efter vännens, eller på samma slag när två datorer spelar.
     const { sim } = this.simning, nu = sim[egen ? 0 : 1].tag;
+    if (this.utfall >= 0) return till(this.spar + this.undan(egen) * J.utfall.ut, h.z - 2.4, true);
     if (ledare ? this.v.stegNr % 33 === 0 : nu > 0.04 && nu < 0.1 && sim[egen].tag > 0.3) s.hopp = 1;
     const g = this.grenar.find((q) => !q.los && h.z > q.h.z - 0.5), f = this.fiskar.find((q) => q.blast < 0 && h.z < q.h.z + 1);
     // Den lilla skäller på fisken så snart båda är på väg igenom.
