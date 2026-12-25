@@ -1,8 +1,10 @@
+import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { INST } from '../src/installningar';
 import { lostaFore } from '../src/regler/bana';
+import { HUNDAR } from '../src/karaktarer';
 import { Kompis } from '../src/regler/kompis';
-import { iSkogen } from '../src/regler/skogen';
+import { iKorgen, iSkogen, KORG } from '../src/regler/skogen';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import { utanfor, type Blicktyp } from '../src/regler/ugglan';
 import type { Varld } from '../src/regler/varld';
@@ -210,4 +212,46 @@ test('två hundar smyger fram på en halv minut utan att bli sedda, och ingen ko
 });
 test('varje händelse hos ugglan har ett ljud', () => {
   for (const typ of ['varnar', 'fint', 'blick', 'sedd', 'hoar', 'vindstot', 'knak', 'tuva', 'tass', 'vacker']) expect(ljudkod).toContain(`'skog:${typ}'`);
+});
+
+// Ljudet lyssnar på fönstret och ringen under hunden målas på en duk. Inget av det finns här.
+globalThis.addEventListener ??= (() => {}) as typeof addEventListener;
+globalThis.document ??= { addEventListener: () => {}, createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }) }) } as unknown as Document;
+
+test('alla tassar har korgens golv under sig från att hon vaknar tills de har landat, hur mycket de än gungar', async () => {
+  const { Hund } = await import('../src/spelskarm/hund');
+  for (const gungar of [0, 1, -1, 2]) {
+    const { v, u } = await ny(), scen = new THREE.Scene(), hundar = HUNDAR.map((k, i) => new Hund(scen, k, i)), dt = INST.steg;
+    u.tur = u.grupper;
+    u.nadd.fill(true);
+    stall(v, LITEN, -KORG.plats, u.z, KORG.topp);
+    stall(v, STOR, KORG.plats, u.z, KORG.topp);
+    let langst = 0, over = 0, under = 0, matta = 0, svang = 0;
+    for (let n = 0; n < 60 * 40 && u.lage !== 'hemma'; n++) {
+      // Båda lutar sig åt samma håll, i takt med gungan så att den svänger så långt det går.
+      const s = { ...STILLA, x: gungar === 2 ? Math.sign(Math.sin(n * dt * 2.1)) : gungar, z: gungar === 2 ? Math.sign(Math.cos(n * dt * 2.1)) : gungar }, fore = v.hundar.map((h) => ({ ...h }));
+      v.steg([{ ...s, formaga: n === 5 ? 1 : 0 }, s]);
+      svang = Math.max(svang, Math.abs(u.gung.a));
+      hundar.forEach((h, i) => {
+        h.rita(fore[i], v.hundar[i], 1, n * dt, dt, 0, null, null);
+        if (!v.hundar[i].ombord || (u.lage === 'vaknar' && u.t < 0.7)) return;
+        h.f.g.updateMatrixWorld(true);
+        const { a } = u.gung, [x0, y0, z0] = u.plats(-1).map((q, k) => (q + u.plats(1)[k]) / 2);
+        h.f.ben.forEach(({ m }) => {
+          const p = m.localToWorld(new THREE.Vector3(0, -(m.userData.y as number) - 0.02, 0)), dx = p.x - x0, dy = p.y - y0, y = dy * Math.cos(a) - dx * Math.sin(a);
+          langst = Math.max(langst, iKorgen(dx * Math.cos(a) + dy * Math.sin(a), p.z - z0));
+          over = Math.max(over, y);
+          under = Math.min(under, y);
+          matta++;
+        });
+      });
+    }
+    const vad = `gungar ${gungar}: svänger ${svang.toFixed(2)}, längst ut ${langst.toFixed(2)}, över ${over.toFixed(3)}, under ${under.toFixed(3)}, ${matta} tassar`;
+    expect(u.lage, vad).toBe('hemma');
+    expect(matta, vad).toBeGreaterThan(8000);
+    expect(langst, vad).toBeLessThan(0.9);
+    expect(over, vad).toBeLessThan(0.09);
+    // Mossan är mjuk, så en tass får sjunka ner lite i den.
+    expect(under, vad).toBeGreaterThan(-0.1);
+  }
 });

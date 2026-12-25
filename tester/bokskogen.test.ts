@@ -3,7 +3,7 @@ import { INST } from '../src/installningar';
 import { kanterna, lostaFore, skalX } from '../src/regler/bana';
 import { Kompis } from '../src/regler/kompis';
 import { GangLage } from '../src/regler/klattring';
-import { GREN, iSkogen, langsVagen } from '../src/regler/skogen';
+import { KORG, iSkogen, langsVagen } from '../src/regler/skogen';
 import { bojgang } from '../src/regler/skogsbroar';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
@@ -232,7 +232,7 @@ test('en lykta i taget räcker inte, och svärmen följer bara den som rör sig'
 
 // ---------- 4. Jätteugglan ----------
 // Smygandet och hennes blickar testas i bokskogen-ugglan.test.ts.
-test('ett skall för tidigt får henne bara att rycka till, och hon vaknar först när båda står på grenen', async () => {
+test('ett skall för tidigt får henne bara att rycka till, och hon vaknar först när båda står i korgen', async () => {
   const v = await skapa(skal(3)), u = iSkogen(v).uggla;
   stall(v, LITEN, -3, -288);
   stall(v, STOR, 3, -276);
@@ -241,13 +241,13 @@ test('ett skall för tidigt får henne bara att rycka till, och hon vaknar förs
   kor(v, 1, {}, {});
   expect([u.lage, u.oro]).toEqual(['sover', 0]);
   u.tur = u.grupper;
-  stall(v, LITEN, -GREN.plats, SKOGEN.uggla.gren[1], GREN.topp);
-  stall(v, STOR, GREN.plats, SKOGEN.uggla.gren[1] + 3);
+  stall(v, LITEN, -KORG.plats, SKOGEN.uggla.korg[1], KORG.topp);
+  stall(v, STOR, KORG.plats, SKOGEN.uggla.korg[1] + 3);
   skall(v);
   expect(u.lage).toBe('sover');
   kor(v, 1, {}, {});
-  stall(v, LITEN, -GREN.plats, SKOGEN.uggla.gren[1], GREN.topp);
-  stall(v, STOR, GREN.plats, SKOGEN.uggla.gren[1], GREN.topp);
+  stall(v, LITEN, -KORG.plats, SKOGEN.uggla.korg[1], KORG.topp);
+  stall(v, STOR, KORG.plats, SKOGEN.uggla.korg[1], KORG.topp);
   kor(v, 0.5, {}, {});
   skall(v);
   expect(u.lage).toBe('vaknar');
@@ -256,8 +256,8 @@ test('flygturen bär båda hela vägen över ravinen, hur de än gungar', async 
   for (const [a, b] of [[{}, {}], [{ x: 1 }, { x: 1 }], [{ x: 1, z: 1 }, { x: -1, z: -1 }]] as [Partial<Styrning>, Partial<Styrning>][]) {
     const v = await skapa(skal(3)), u = iSkogen(v).uggla;
     u.tur = u.grupper;
-    stall(v, LITEN, -GREN.plats, SKOGEN.uggla.gren[1], GREN.topp);
-    stall(v, STOR, GREN.plats, SKOGEN.uggla.gren[1], GREN.topp);
+    stall(v, LITEN, -KORG.plats, SKOGEN.uggla.korg[1], KORG.topp);
+    stall(v, STOR, KORG.plats, SKOGEN.uggla.korg[1], KORG.topp);
     kor(v, 0.4, {}, {});
     skall(v);
     let tid = 0, fart = 0;

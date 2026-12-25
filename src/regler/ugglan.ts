@@ -12,8 +12,10 @@ import type { HundLage, Varld } from './varld';
  */
 const U = INST.skog.uggla, DT = INST.steg;
 
-/** Så högt ligger grenens ovansida, och så lång är linan den hänger i under flygturen. */
-export const GREN = { topp: 0.3, plats: 1.3, lina: 3.8 } as const;
+/** Korgen av kvistar som hundarna står i under flygturen: hur högt golvet ligger, hur långt från mitten de står och hur lång linan är. b och d är halva golvet åt sidan och framåt. */
+export const KORG = { topp: 0.3, plats: 1.3, lina: 3.8, b: 2.45, d: 1.3 } as const;
+/** Golvet är en oval med raka sidor. Mindre än 1 är inne på det, och 1 är kanten. */
+export const iKorgen = (x: number, z: number) => (Math.abs(x / KORG.b) ** 3.2 + Math.abs(z / KORG.d) ** 3.2) ** (1 / 3.2);
 
 /** Så här kan hon titta: med vänster öga, med höger, med båda, i ett svep över gläntan, åt andra hållet med hela huvudet runt, eller inte alls. Vänster och höger är som man ser dem i bilden. */
 export type Blicktyp = 'vanster' | 'hoger' | 'bada' | 'svep' | 'bakat' | 'fint';
@@ -28,7 +30,7 @@ export interface Uggla {
   r: number;
   /** Härifrån måste hundarna smyga. */
   zon: number;
-  /** Märkena i marken: vems de är och vilken grupp de hör till. En grupp är klar när alla i den är tagna, och de två sista är platserna på grenen. */
+  /** Märkena i marken: vems de är och vilken grupp de hör till. En grupp är klar när alla i den är tagna, och de två sista är platserna i korgen. */
   spar: [x: number, z: number, vem: 'skall' | 'klibb', grupp: number][];
   /** Dit vindstöten bär den lilla och den stora. */
   start: [P2, P2];
@@ -38,8 +40,8 @@ export interface Uggla {
   kvistar: { fran: number; till: number; tuvor: [x: number, z: number, r: number][] };
   /** Blickarna i ordning, för varje del av vägen. Sedan börjar de om. */
   blickar: [Blick[], Blick[], Blick[]];
-  gren: [x: number, z: number];
-  /** Flygturen: sekunder och var grenen är då. */
+  korg: [x: number, z: number];
+  /** Flygturen: sekunder och var korgen är då. */
   flyg: [t: number, x: number, y: number, z: number][];
 }
 
@@ -77,7 +79,7 @@ export class UgglaLage {
   private fran: [number, number, number][] = [];
   private iLjuset: [number, number] = [0, 0];
   private gatt = 0;
-  /** Grenens mitt, på marken eller i luften. */
+  /** Korgens mitt, på marken eller i luften. */
   x: number;
   y = 0;
   z: number;
@@ -86,17 +88,17 @@ export class UgglaLage {
   readonly grupper: number;
 
   constructor(readonly u: Uggla) {
-    [this.x, this.z] = u.gren;
+    [this.x, this.z] = u.korg;
     this.nadd = u.spar.map(() => false);
     this.tuvor = u.kvistar.tuvor.map(() => false);
     this.grupper = u.spar.at(-1)![3] + 1;
     this.blick = u.blickar[0][0];
     this.vila = this.blick.vila;
   }
-  /** Platsen på grenen, medan den hänger och gungar. sida är -1 eller 1. */
+  /** Platsen i korgen, medan den hänger och gungar. sida är -1 eller 1. */
   plats(sida: number): [number, number, number] {
-    const { a, b } = this.gung, L = GREN.lina, s = sida * GREN.plats;
-    return [this.x + Math.sin(a) * L + Math.cos(a) * s, this.y + GREN.topp + L * (1 - Math.cos(a) * Math.cos(b)) + Math.sin(a) * s, this.z + Math.sin(b) * L];
+    const { a, b } = this.gung, L = KORG.lina, s = sida * KORG.plats;
+    return [this.x + Math.sin(a) * L + Math.cos(a) * s, this.y + KORG.topp + L * (1 - Math.cos(a) * Math.cos(b)) + Math.sin(a) * s, this.z + Math.sin(b) * L];
   }
 
   // ---------- Vad andra frågar ----------
@@ -227,7 +229,7 @@ export class UgglaLage {
     for (let n = 0; n < spar.length; n++) {
       if (!this.aktiv(n)) continue;
       const [x, z, vem, grupp] = spar[n], i = v.med(vem), h = v.hundar[i];
-      // Den som redan är förbi sitt märke behöver inte gå tillbaka. På grenen måste båda stå rätt.
+      // Den som redan är förbi sitt märke behöver inte gå tillbaka. I korgen måste båda stå rätt.
       if (h.bubbla || !(bort(h, x, z) < 0.75 || (h.z < z - 0.3 && grupp < this.grupper - 1))) continue;
       this.nadd[n] = true;
       bygg.framsteg();
@@ -274,7 +276,7 @@ export class UgglaLage {
     if (this.yr < U.yr * 0.55) vridTill(h, Math.atan2(van.x - h.x, van.z - h.z), 0.12);
     return true;
   }
-  /** De är framme på grenen båda två, och ett skall väcker henne. */
+  /** De är framme i korgen båda två, och ett skall väcker henne. */
   redo(v: Varld, hundar: readonly [H, H]) {
     return this.tur >= this.grupper && hundar.every((i, n) => { const [x, z] = this.u.spar.at(n - 2)!; return bort(v.hundar[i], x, z) < 1.5; });
   }
