@@ -146,6 +146,18 @@ export const INST = {
     reser: 0.55, // s tills den står
     gar: 3.6, // m/s till tråget
   },
+  /** Myrorna i Trädgården som bär på ett ben. */
+  myror: {
+    fart: 0.8, // m/s medan de bär
+    ut: 5, // m åt sidorna innan de vänder
+    vander: 1.6, // m framför dem får en hund stå innan de vänder
+    hojd: 0.72, // m över marken bär de benet
+    flyger: 0.55, // s i luften när de tappar det
+    bage: 1.1, // m högt
+    kast: 1.3, // m mot den som skällde
+    yr: 1.9, // s som de springer runt och letar
+    hem: 2.6, // m/s hem
+  },
   /** Vattenspridaren i Trädgården. */
   spridare: {
     nara: 1.05, // m från slangen räknas som att stå på den
