@@ -149,6 +149,13 @@ export class Dynlandning implements Framkomst, Filmen {
     p.y += sin(t * 41) * (0.16 * slag + 0.02 * mjuk(t, NEDSLAG, NEDSLAG + 0.4) * (1 - mjuk(t, LAND.broms, LAND.still)));
     p.lerp(hemma, hem);
     m.lerp(hemma.addScaledVector(framat, 17), hem);
+    // Medan de springer till skålen tittar kameran mitt emellan dem och backar lite, så att ingen hamnar utanför bilden.
+    const med = mjuk(t, LAND.spring - 0.3, LAND.spring + 0.25) * (1 - mjuk(t, LAND.framme - 0.8, LAND.slut));
+    if (med > 0) {
+      const [e, k] = [0, 1].map((i) => this.springer(i as 0 | 1, klam(t, LAND.spring, LAND.framme))), mellan = new V((e.x + k.x) / 2, (e.y + k.y) / 2 + 0.7, (e.z + k.z) / 2), bort = p.clone().sub(mellan);
+      m.lerp(mellan, med * 0.85);
+      p.addScaledVector(bort.normalize(), med * (2.2 + hypot(e.x - k.x, e.z - k.z) * 0.7));
+    }
     kam.position.copy(p);
     kam.up.set(0, 1, 0).lerp(ut.upp, 0.35 * (1 - mjuk(t, LAND.broms, LAND.still))).normalize();
     kam.lookAt(m);

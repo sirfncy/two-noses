@@ -56,7 +56,6 @@ export function katten(vy: Varldsvy) {
   vy.uppdatera.push((t, dt) => {
     const skall = skallare.antalFormaga !== sett, [x, , z] = PLATSER[n], fjarran = Math.abs(z - mitt());
     sett = skallare.antalFormaga;
-    g.visible = fjarran < 46 && lage !== 'borta' && !v.rull.rullar;
     tid += dt;
     const nara = v.hundar.reduce((a, b) => (Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b)), avst = Math.hypot(nara.x - x, nara.z - z);
     const byt = (till: typeof lage) => ((lage = till), (tid = 0));
@@ -71,6 +70,8 @@ export function katten(vy: Varldsvy) {
       if (nasta && nasta[2] > mitt() - 26) (n += 1), byt('upp');
       else if (tid > 5 && avst > 6) byt('upp');
     } else if (lage === 'upp' && tid > TID.upp) byt('sitter');
+    // Räknas ut sist: den som just har dykt ner bakom får inte synas en bild till där uppe.
+    g.visible = fjarran < 46 && lage !== 'borta' && !v.rull.rullar;
     if (!g.visible) return;
     const [px, py, pz] = PLATSER[n], framat = Math.atan2(-px * 0.35, 5);
     let hopp = 0, bak = 0, ner = 0, rygg = 0, landar = 0, lut = 0, lang = 0;

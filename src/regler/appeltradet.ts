@@ -261,6 +261,9 @@ export class Appeltradet implements Tillagg {
     const g = this.gris;
     return [[TRADET.x, TRADET.z, TRADET.r], [TRAGET.x, TRAGET.z, 1.25], ...(this.bar === null ? [[this.korg.x, this.korg.z, KORGEN.r] as [number, number, number]] : []), ...(g.ater >= 1 ? [[...GRISEN.ater, GRISEN.r] as [number, number, number]] : [])];
   }
+  glider(): [object, string[]][] {
+    return [[this.gris, ['x', 'z', 'v', 'upp', 'vaken']], ...this.applen.map((q): [object, string[]] => [q, ['x', 'y', 'z']])];
+  }
   losta() {
     return this.klar ? ['grisen'] : [];
   }

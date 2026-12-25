@@ -120,8 +120,8 @@ export const nyFilm = () => enkla.clear();
 /** Flyttar kameran under flygturen, och låter natten bli morgon. */
 export function skogsfilmen(vy: Varldsvy, bild: Bilden) {
   const { scen, kam, sol, luft } = bild;
-  const u = iSkogen(vy.v).uggla, z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, T = u.lage === 'vaknar' ? u.t - VAKNAR : u.lage === 'flyger' ? u.t : LANDAR + u.t;
-  const styr = u.lage === 'vaknar' ? mjukt(klam(u.t / 1.5)) : u.lage === 'flyger' ? 1 : u.lage === 'hemma' ? 1 - mjukt(klam(u.t / 3)) : 0;
+  const u = iSkogen(vy.v).uggla, nar = u.nar(vy.andel), z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, T = u.lage === 'vaknar' ? nar.t - VAKNAR : u.lage === 'flyger' ? nar.t : LANDAR + nar.t;
+  const styr = u.lage === 'vaknar' ? mjukt(klam(nar.t / 1.5)) : u.lage === 'flyger' ? 1 : u.lage === 'hemma' ? 1 - mjukt(klam(nar.t / 3)) : 0;
   // Gryningen kommer när jätteträdet har vaknat, och är kvar sedan.
   const g = mjukt(klam((iSkogen(vy.v).vaketi - 0.6) / 5));
   gryning.value = g;
@@ -142,7 +142,7 @@ export function skogsfilmen(vy: Varldsvy, bild: Bilden) {
   }
   if (enkla.size && styr <= 0) for (const g of [...enkla.keys()]) forenkla(g, false);
   if (styr <= 0) return;
-  const t = Math.min(T, LANDAR), mitt: [number, number, number] = u.lage === 'hemma' ? [u.u.flyg.at(-1)![1], 0, u.u.flyg.at(-1)![3]] : [u.x, u.y, u.z], p = langsVagen(VAR, t), m = langsVagen(MOT, t);
+  const t = Math.min(T, LANDAR), mitt: [number, number, number] = u.lage === 'hemma' ? [u.u.flyg.at(-1)![1], 0, u.u.flyg.at(-1)![3]] : [nar.x, nar.y, nar.z], p = langsVagen(VAR, t), m = langsVagen(MOT, t);
   egen.copy(kam.position);
   egenQ.copy(kam.quaternion);
   hjalp.position.set(mitt[0] + p[0], mitt[1] + p[1], mitt[2] + p[2]);

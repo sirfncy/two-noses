@@ -31,6 +31,8 @@ export function lysmaterial(namn: string, horn: [string, string] = ['', ''], ext
   const m = malatMaterial(namn, `diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.34,.46,.55)+vec3(.012,.03,.045),vSover);${extra}`, { huvud: `varying float vGlod,vSover;\n${huvud}`, horn: [`attribute float glod,vaken;varying float vGlod,vSover;\n${horn[0]}`, `vGlod=glod*vaken;vSover=step(.01,glod)*(1.-clamp(vaken,0.,1.));${horn[1]}`] }), bas = m.onBeforeCompile;
   m.onBeforeCompile = (s, r) => {
     bas.call(m, s, r);
+    // Det som ritas många på en gång har sin plats i en egen matris. Utan den vet mörkret inte var de står.
+    s.vertexShader = s.vertexShader.replace('vRum=(modelMatrix*vec4(position,1.)).xz;', '#ifdef USE_INSTANCING\nvRum=(modelMatrix*instanceMatrix*vec4(position,1.)).xz;\n#else\nvRum=(modelMatrix*vec4(position,1.)).xz;\n#endif');
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `float gl=clamp(vGlod,0.,2.),kantljus=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.);
 outgoingLight=mix(outgoingLight,diffuseColor.rgb*(1.04+.1*akv)+(diffuseColor.rgb*.35+vec3(.05))*kantljus,min(1.,gl))+diffuseColor.rgb*max(0.,gl-1.)*.4;
 #include <opaque_fragment>`);
@@ -197,6 +199,8 @@ export class Klunga {
       k.frustumCulled = false;
       this.g.add(k);
     }
+    // Ingen har fått sin plats än. Utan det här ritas alla mitt i kapitlets början tills hundarna kommer i närheten.
+    for (const o of this.g.children) (o as THREE.InstancedMesh).count = 0;
     vy.rot.add(this.g);
   }
   /** `egna` är fler värden för varje sak, till det egna skuggspråket. */

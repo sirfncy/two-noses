@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import { BO, type Bana, type Block } from '../regler/bana';
 import { Spridaren } from '../regler/spridaren';
-import { FALL, type TungLage, type Varld } from '../regler/varld';
+import { FALL, LANDAR, type TungLage, type Varld } from '../regler/varld';
 import { aker } from './aker';
 import { AVSATS } from './avsatser';
 import { benet, benhogarna } from './benhogar';
@@ -150,7 +150,7 @@ export class Varldsvy {
       fjaril.g.visible = !this.v.rull.rullar;
       if (fjaril.g.visible) for (let i = 0; i < F; i++) {
         const a = t * (0.35 + slump(i, 2) * 0.25) + i * 2, s = i % 2 ? 1 : -1;
-        fjaril.satt(i, s * (5.5 + slump(i, 3) * 4) + Math.sin(a) * 2.2, 2.3 + slump(i, 4) * 1.6 + Math.sin(a * 2.3) * 0.5, plats(i * 6.3) + Math.cos(a * 0.8) * 1.6, Math.atan2(Math.cos(a) * 2.2, -Math.sin(a * 0.8) * 1.3) + P, t);
+        fjaril.satt(i, s * (5.5 + slump(i, 3) * 4) + Math.sin(a) * 2.2, 2.3 + slump(i, 4) * 1.6 + Math.sin(a * 2.3) * 0.5, plats(i * 6.3) + Math.cos(a * 0.8) * 1.6, Math.atan2(Math.cos(a) * 2.2, -Math.sin(a * 0.8) * 1.3) + P, t, Math.min(1, (this.fjarran.position.z + 7 - plats(i * 6.3)) / 3));
       }
       fjaril.klart();
       for (let i = 0; i < N; i++) pos.set([(slump(i, 1) - 0.5) * 26 + Math.sin(t * 0.3 + i) * 1.5, 0.6 + slump(i, 2) * 5 + Math.sin(t * 0.5 + i * 3) * 0.5, plats(slump(i, 3) * LANGT + Math.sin(t * 0.2 + i))], i * 3);
@@ -476,7 +476,7 @@ gl_FragColor=vec4(f,1.);
       darr = Math.max(0, darr - dt * 1.4);
       if (faller && !landat) {
         // Reglerna bestämmer hur den faller, för ingen kan gå på den innan den ligger ner. Sedan guppar den till i vattnet.
-        if (!q.klar) v = FALL[q.fall - 1];
+        if (!q.klar) v = FALL[Math.max(0, q.fall - 2)] + (FALL[q.fall - 1] - FALL[Math.max(0, q.fall - 2)]) * this.andel;
         else {
           if (!nere) {
             for (let i = 0; i < 5; i++) this.puff(bro.x + (i % 2 ? 1.3 : -1.3), -0.6, z0 + 1.5 + i * 2, '#d6f7ff', 5, 5);
@@ -511,7 +511,7 @@ gl_FragColor=vec4(f,1.);
     this.rot.add(g);
     let lx = h.x, ly = h.y, borta = this.v.humla.framme ? 99 : 0, vingtakt = 0, slag = 0, efter = 9, pollen = 0;
     // Avskedet, räknat från landningen: upp och fram, vinka, en sväng förbi kameran och iväg över trädtopparna.
-    const vag = new THREE.CatmullRomCurve3([[0, 1.3, 0], [1.2, 3.4, -3.6], [2.6, 3.7, -6.2], [5.4, 3.2, -4.6], [5.6, 4.4, -1], [1.4, 6.2, 0.4], [-4.4, 7.6, -4], [-7.5, 10.5, -14], [-8.5, 16, -32], [-8, 22, -56]].map(([x, y, z]) => new THREE.Vector3(x, y, h.slut + z)), false, 'centripetal');
+    const vag = new THREE.CatmullRomCurve3([[0, LANDAR, 0], [1.2, 3.4, -3.6], [2.6, 3.7, -6.2], [5.4, 3.2, -4.6], [5.6, 4.4, -1], [1.4, 6.2, 0.4], [-4.4, 7.6, -4], [-7.5, 10.5, -14], [-8.5, 16, -32], [-8, 22, -56]].map(([x, y, z]) => new THREE.Vector3(x, y, h.slut + z)), false, 'centripetal');
     const VINKA = [0.9, 2.7], HIT = 0.155, plats = new THREE.Vector3(), rikt = new THREE.Vector3(), mjuk = (t: number, a: number, b: number) => { const f = Math.max(0, Math.min(1, (t - a) / (b - a))); return f * f * (3 - 2 * f); };
     this.uppdatera.push((t, dt) => {
       const q = this.v.humla, s = Math.max(dt, 0.001), f = Math.min(1, dt * 6), sats = q.flyger ? 0 : Math.min(1, q.sats / H.satsTid);
@@ -739,10 +739,14 @@ gl_FragColor=vec4(f,1.);
       const mal = Math.atan2(h.x - p.x, h.z - p.z) - d.g.rotation.y;
       d.g.rotation.y += Math.atan2(Math.sin(mal), Math.cos(mal)) * Math.min(1, dt * 5);
     }
-    const kvack = Math.max(0, Math.sin(t * (redo ? 5 : 1.8))) ** 2;
-    d.hals.scale.setScalar(0.75 + kvack * (redo ? 0.75 : 0.4));
+    // Halsen går fortare när någon är nära, men takten byts mjukt. Annars hoppar den mitt i ett andetag.
+    const q = (d.hals.userData.kvack ??= { fas: t * 1.8, iver: 0 }) as { fas: number; iver: number };
+    q.iver += ((redo ? 1 : 0) - q.iver) * Math.min(1, dt * 5);
+    q.fas += dt * (1.8 + 3.2 * q.iver);
+    const kvack = Math.max(0, Math.sin(q.fas)) ** 2;
+    d.hals.scale.setScalar(0.75 + kvack * (0.4 + 0.35 * q.iver));
     d.ogon.scale.y = (t * 0.29 + p.x) % 1 < 0.04 ? 0.12 : 1;
-    d.inre.scale.set(1.15 * (1 + (redo ? kvack * 0.05 : 0) - luft * 0.06), 1.15 * (1 - (redo ? kvack * 0.05 : 0) + luft * 0.16), 1.15);
+    d.inre.scale.set(1.15 * (1 + kvack * 0.05 * q.iver - luft * 0.06), 1.15 * (1 - kvack * 0.05 * q.iver + luft * 0.16), 1.15);
     for (const b of d.bak) b.rotation.x = luft * 1.35;
   }
 

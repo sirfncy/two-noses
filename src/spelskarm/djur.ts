@@ -144,13 +144,13 @@ export function fjarilar(antal: number) {
   hel.add(fast);
   return {
     g,
-    satt(i: number, x: number, y: number, z: number, riktning: number, t: number) {
+    satt(i: number, x: number, y: number, z: number, riktning: number, t: number, stor = 1) {
       const slag = Math.sin(t * 13 + i * 2), v = 0.22 + (0.5 + 0.5 * slag) ** 1.4 * 1.05;
       // Kroppen gungar mot vingslagen: upp när vingarna slår ner.
       hel.position.set(x, y - slag * 0.05, z);
       hel.rotation.set(0.18, riktning, 0, 'YXZ');
       // Den som flyger för nära kameran syns inte. Annars fyller vingen halva bilden.
-      hel.scale.setScalar(1.15 * Math.min(1, Math.max(0.001, (hel.position.distanceTo(ogat) - 5) / 2.5)));
+      hel.scale.setScalar(1.15 * Math.max(0.001, stor) * Math.min(1, Math.max(0.001, (hel.position.distanceTo(ogat) - 5) / 2.5)));
       for (const k of [0, 1]) {
         fast.rotation.z = k ? Math.PI - v : v;
         hel.updateMatrixWorld();
