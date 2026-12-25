@@ -9,7 +9,7 @@ import type { Varld } from '../src/regler/varld';
 import { korallrevet as b, PLATS } from '../src/varldar/korallrevet';
 import { mot, spelare, stall } from './spela';
 
-const { skapa, vidSkal, spela } = spelare(b), FORE = [...lostaFore(b, 2), 'maneten', 'natet', 'strommen', 'rockan'].filter((id) => b.moment.some((m) => m.id === id));
+const { skapa, vidSkal, spela } = spelare(b), FORE = [...lostaFore(b, 2), 'uppblast', 'maneten', 'natet', 'strommen', 'rockan'].filter((id) => b.moment.some((m) => m.id === id));
 const haj = (v: Varld): Hajen => havet(v)!.hajen!, typer = (v: Varld) => v.handelser.map((h) => h.typ as string);
 const LITEN = 0 as H2, STOR = 1 as H2;
 /** Ovanför ravinen, med allt före hajen löst. */

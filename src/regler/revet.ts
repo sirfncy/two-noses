@@ -10,6 +10,7 @@ import { Roddbat, type Batplan } from './roddbat';
 import { Kittlig, nySnacka, Tung, type Snacka, type Snackplats } from './snackorna';
 import type { Handtag, Krok, P3, Simning } from './simning';
 import type { Byggare, Kroppen } from './tillagg';
+import { Uppblast, type Blasplan } from './uppblast';
 import type { HundLage, Varld } from './varld';
 
 const DT = INST.steg, P = INST.hav.pussel;
@@ -35,6 +36,8 @@ export interface Havsplan {
   port?: Block;
   skalen?: Block[];
   maneter: Manetplats[];
+  /** Den lilla blir rund som en ballong och slår loss nätet över den stora maneten. */
+  blas?: Blasplan;
   /** Strömmen genom revet, där de åker. */
   fors?: Forsplan;
   /** Jätterockan som bär dem genom dalen och över kammen. */
@@ -172,6 +175,8 @@ export class Manet {
   /** Sekunder sedan någon studsade, och hur hårt. */
   tid = 9;
   hart = 0;
+  /** Ligger något över den kastar den ingen. */
+  fri = () => true;
   private vila = [0, 0];
   constructor(readonly p: Manetplats, readonly nr: number, private r: Revet) {}
   /** Den gungar sakta upp och ner. */
@@ -180,11 +185,14 @@ export class Manet {
   }
   steg() {
     this.tid += DT;
+    if (!this.fri()) return;
     this.r.v.hundar.forEach((h, i) => {
       this.vila[i] -= DT;
       const topp = this.y;
       if (this.vila[i] > 0 || Math.hypot(h.x - this.p.x, h.z - this.p.z) > this.p.r + 0.15 || h.y > topp + 0.25 || h.y < topp - 0.85 || h.vy > 1.5) return;
       const liten = this.r.v.typer[i].storlek === 'liten';
+      // Den som är uppblåst studsar på sitt eget sätt.
+      if (liten && this.r.blas?.lyfter) return void (this.tid = 0, this.hart = 1, this.vila[i] = 0.5);
       h.vy = this.p.kraft[liten ? 0 : 1];
       h.antalHopp++;
       this.vila[i] = 0.5;
@@ -210,6 +218,7 @@ export class Revet {
   oppen = 0;
   readonly ogon: boolean[];
   readonly maneter: Manet[];
+  readonly blas?: Uppblast;
   readonly fors?: Forsen;
   readonly rockan?: Rockan;
   readonly hyss?: Havshyss;
@@ -229,6 +238,7 @@ export class Revet {
     this.ogon = this.snackor.map(() => this.snackor.every((q) => q.tagen));
     this.rap = plan.lockbeten.map(([x, y, z]) => (bygg.rund(x, y + 1.5, z, P.snackR * 0.92, 1.8, true), 99));
     this.maneter = plan.maneter.map((p, i) => new Manet(p, i, this));
+    if (plan.blas) this.blas = new Uppblast(plan.blas, this.maneter, v, bygg, simning);
     if (plan.fors) this.fors = new Forsen(plan.fors, v, bygg, simning);
     if (plan.rocka) this.rockan = new Rockan(plan.rocka, v, bygg, simning);
     if (plan.port) {
@@ -268,7 +278,7 @@ export class Revet {
   }
 
   steg() {
-    for (const q of [...this.spon, this.propp, this.ankare, this.jatte, this.bat, ...this.snackor, ...this.maneter, this.fors, this.rockan, this.hyss]) q?.steg();
+    for (const q of [...this.spon, this.propp, this.ankare, this.jatte, this.bat, ...this.snackor, ...this.maneter, this.blas, this.fors, this.rockan, this.hyss]) q?.steg();
     for (let i = 0; i < this.rap.length; i++) this.rap[i] += DT;
     this.portsteg();
   }
@@ -321,7 +331,7 @@ export class Revet {
   }
   losta() {
     return [
-      ...(this.propp?.borta ? ['proppen'] : []), ...(this.ankare?.los ? ['ankaret'] : []), ...(this.bat?.loss ? ['baten'] : []), ...this.snackor.filter((q) => q.tagen).map((q) => q.p.id), ...(this.fors?.fas === 'klar' ? ['strommen'] : []), ...(this.rockan?.fas === 'klar' ? ['rockan'] : []),
+      ...(this.propp?.borta ? ['proppen'] : []), ...(this.ankare?.los ? ['ankaret'] : []), ...(this.bat?.loss ? ['baten'] : []), ...this.snackor.filter((q) => q.tagen).map((q) => q.p.id), ...(this.blas?.fas === 'klar' ? ['uppblast'] : []), ...(this.fors?.fas === 'klar' ? ['strommen'] : []), ...(this.rockan?.fas === 'klar' ? ['rockan'] : []),
     ];
   }
 }

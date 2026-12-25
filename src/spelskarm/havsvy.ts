@@ -23,11 +23,13 @@ import { Parlband } from './parlband';
 import { jattemusslan, snackorna } from './snackor';
 import { dalen, rockan } from './rockvy';
 import { rannan, strommen } from './strom';
+import { uppblast } from './uppblastvy';
 import { batform, roddbaten } from './batvy';
 import { djupet } from './djupet';
 import { Fard } from './fard';
 import { sak } from './former';
 import { Havspensel, ihav, vattnet } from './havsfarg';
+import type { Hund } from './hund';
 import type { Bilden, Kapitelvy } from './kapitelvy';
 import { revblock, vaxtlighet } from './korall';
 import { sidform, sidyta, skivor, vallform } from './revform';
@@ -43,7 +45,7 @@ import { paraplyet, Ytan } from './ytan';
 
 /** En scen som spelas i kapitlets egen värld. Den får sista ordet om bilden. */
 export interface Havsscen { rita(bild: Bilden, hav: Hav, dt: number): void }
-export interface Hav { strom: { fart: number }; ringar: Simring[]; brus: Havsbrus; bubblor: Bubblor; moln: Sandmoln; slang: Slangvy | null; parlor: Parlband; fard: Fard | null; ytan: Ytan | null; djupet: { visible: boolean } | null; oga: THREE.Vector3; havet: { visa(v: boolean): void }; scen: Havsscen | null; hajen: { vy: Hajvy; ravin: Ravinen; kam: Hajkamera; ljus: Djupljus; hjarta: Hjartslag } | null }
+export interface Hav { strom: { fart: number }; rund: (hundar: readonly Hund[], dt: number) => void; ringar: Simring[]; brus: Havsbrus; bubblor: Bubblor; moln: Sandmoln; slang: Slangvy | null; parlor: Parlband; fard: Fard | null; ytan: Ytan | null; djupet: { visible: boolean } | null; oga: THREE.Vector3; havet: { visa(v: boolean): void }; scen: Havsscen | null; hajen: { vy: Hajvy; ravin: Ravinen; kam: Hajkamera; ljus: Djupljus; hjarta: Hjartslag } | null }
 const alla = new WeakMap<Varldsvy, Hav>();
 /** Allt som rör sig i kapitlets bild, för scenen som leder dit. */
 export const havsbild = (vy: Varldsvy) => alla.get(vy);
@@ -95,7 +97,7 @@ export const havsvy: Kapitelvy = {
     musselporten(vy, hav, bubblor, moln);
     const jatte = jattemusslan(vy, hav, bubblor, moln);
     maneterna(vy, hav, bubblor, DRIVER);
-    const strom = strommen(vy, hav, bubblor);
+    const rund = uppblast(vy, hav, bubblor), strom = strommen(vy, hav, bubblor);
     rockan(vy, hav, bubblor, moln);
     hyssen(vy, hav, bubblor, moln, () => alla.get(vy)?.slang ?? null);
     // Hajen, ravinen där den bor och bubblorna som täcker bilden när den rapar.
@@ -120,7 +122,7 @@ export const havsvy: Kapitelvy = {
     bat.position.set(-6.8, YTAN, BANK.z0 + 3.4);
     bat.rotation.order = 'YXZ';
     bat.rotation.y = 0.38;
-    alla.set(vy, { strom, ringar: [], brus: new Havsbrus(), bubblor, moln, slang: null, parlor, fard, ytan: hav.ubat ? new Ytan(vy, hav, bat) : null, djupet: hav.ubat ? djupet(vy) : null, oga, havet: ljus, scen: null, hajen: haj ?? null });
+    alla.set(vy, { strom, rund, ringar: [], brus: new Havsbrus(), bubblor, moln, slang: null, parlor, fard, ytan: hav.ubat ? new Ytan(vy, hav, bat) : null, djupet: hav.ubat ? djupet(vy) : null, oga, havet: ljus, scen: null, hajen: haj ?? null });
   },
   block: () => true,
   // Sand sprätter som sand, och paraplyet är orange.
@@ -134,6 +136,9 @@ export const havsvy: Kapitelvy = {
     // I strömmen ligger kameran lågt bakom dem och ser långt fram, så att man hinner styra.
     const fors = hav?.revet.fors;
     if (fors?.fas === 'aker') return { x: fors.mitt.x * 0.55, y: 0.4, z: fors.mitt.z - 1.6, titt: 0.7, hojd: 0.52, bort: -3 + 1.5 * (fors.fart / INST.hav.fors.mest), mer: 20 };
+    // Flyger den lilla som en ballong syns hela vägen från svampen till flötet.
+    const blas = hav?.revet.blas;
+    if (blas && (blas.lyfter || (blas.fas === 'klar' && blas.tid < 1))) { const h = v.hundar[v.med('skall')], k = v.hundar[v.med('klibb')]; return { x: h.x * 0.6 + k.x * 0.1, y: 0.6 + Math.max(0, h.y - 3) * 0.55, z: h.z + 1, titt: 1.3, bort: 0 }; }
     // Efter rockan: nära i dalen, underifrån på väg mot ljuset och högt över vågorna i hoppet.
     const rocka = hav?.revet.rockan;
     if (rocka?.fas === 'simmar') {
@@ -176,6 +181,7 @@ export const havsvy: Kapitelvy = {
     if (!q || !hav) return;
     // Hundarna först: ubåten flyttar dem till sina platser.
     hundar.forEach((h, i) => (q.ringar[i] ??= new Simring(h, HUNDAR[i])).rita(simstil(h, HUNDAR[i], vy.v.hundar[i], hav.simning.sim[i], t, dt) * +(hav.hajen?.fas !== 'slukar')));
+    q.rund(hundar, dt);
     if (!q.slang) {
       vy.rot.add((q.slang = new Slangvy(hundar, HUNDAR, q.bubblor)).g);
       q.slang.vidLyft = (_, upp) => glaslyft(upp);

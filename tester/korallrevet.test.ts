@@ -45,7 +45,7 @@ test('två hundar hittar alla tre guldbenen', async () => {
   expect({ klar: r.v.klar, moment: r.moment, ben: [...r.v.ben].sort() }).toEqual({ klar: true, moment: undefined, ben: [0, 1, 2] });
 });
 test('en hund ensam klarar ingen av scenerna', async () => {
-  for (const [n, moment] of ['proppen', 'baten', 'maneten', 'ubaten'].entries()) for (const bara of [0, 1] as const) {
+  for (const [n, moment] of ['proppen', 'baten', 'uppblast', 'ubaten'].entries()) for (const bara of [0, 1] as const) {
     const r = await spela({ bara, sparat: skal(n), sekunder: 45 });
     expect({ n, bara, moment: r.moment, skal: r.v.skal }).toEqual({ n, bara, moment, skal: n });
   }
@@ -255,7 +255,7 @@ test('roddbåten tippar om bara ena änden fylls, och flyter upp när båda är 
   }
 });
 test('den stora maneten kastar den lilla över muren, och slangen drar upp den stora', async () => {
-  const v = await skapa(skal(2)), m = hav(v).plan.maneter.at(-1)!, liten = v.med('skall') as H2, stor = (1 - liten) as H2;
+  const v = await skapa(vidSkal(2, [...lostaFore(b, 2), 'uppblast'])), m = hav(v).plan.maneter.at(-1)!, liten = v.med('skall') as H2, stor = (1 - liten) as H2;
   stall(v, stor, m.x + 3.4, m.z + 1.5), stall(v, liten, m.x, m.z, m.y + 0.5);
   let hogst = 0;
   styr(v, {}, {}, 2.4, () => ((hogst = Math.max(hogst, v.hundar[liten].y)), false));
