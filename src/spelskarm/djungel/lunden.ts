@@ -61,7 +61,7 @@ function branterna(fast: Scen['fast']) {
   // Vulkanen: svart sten med glöd i springorna.
   const f: [string, string, string] = [VULKAN.mork, VULKAN.mellan, VULKAN.ljus];
   HYLLOR.slice(1).forEach((h, n) => S(stenvagg(12.4, 2.9, n * 13 + 3, f), 0, n * 2.9, h.z0 - 0.08));
-  for (const [n, h] of HYLLOR.entries()) if (n) for (const s of [-1, 1]) S(stenvagg(h.z0 - h.z1, h.topp + 2.6, n * 17 + s, f), s * 6.05, -2.6, (h.z0 + h.z1) / 2, (s * P) / 2);
+  for (const [n, h] of HYLLOR.entries()) if (n) for (const s of [-1, 1]) S(stenvagg(h.z0 - h.z1, h.topp + 2.6, n * 17 + s, f, 2.3), s * 6.05, -2.6, (h.z0 + h.z1) / 2, (s * P) / 2);
   OAR.slice(1).forEach(([a], n) => S(stenvagg(9.6, 1.7, n * 11 + 5, f), 0, -1.72, a - 0.12));
 }
 export { BERG, DJUNGEL, THREE, kantad };

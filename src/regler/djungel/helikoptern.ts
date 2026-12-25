@@ -137,10 +137,10 @@ export class Helikoptern extends Del {
       for (const i of [0, 1] as const) this.skutt.ivag(v.hundar[i], i, this.sate(i), 0.5, 1.2, 0, () => { v.hundar[i].ombord = 'heli'; this.ombord[i] = true; if (this.ombord[0] && this.ombord[1]) (this.lage = 'flyger'), (this.tid = 0), this.bygg.hand('dino:lyfter', ...this.p); });
       return;
     }
+    const fore = this.lava;
     this.lava = Math.min(2, this.lava + DT / 0.9);
+    if (fore <= 1.2 && this.lava > 1.2) this.bygg.hand('dino:rinnerover', ...d.plats);
     if (this.lage === 'flyger') {
-      const fore = this.lava;
-      if (this.tid > 0.3 && this.tid - DT <= 0.3 && fore > 1) this.bygg.hand('dino:rinnerover', ...d.plats);
       const q = kurva([[d.plats[0], d.plats[1] + 0.9, d.plats[2]], ...d.vag], mjuk(klam(this.tid / N.lyfter, 0, 1)));
       [this.p[0], this.p[1], this.p[2]] = q;
       if (this.tid >= N.lyfter) (this.lage = 'hatten'), (this.tid = 0), this.bygg.hand('dino:vinkar', ...this.p);

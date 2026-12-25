@@ -30,7 +30,7 @@ export let himmel: Djungelhimmel;
 /** Hur långt morgonen har kommit: 0 är gryningen i scenen dit. I spelet är den alltid 1. */
 export const gryning = { nu: 1 };
 /** Virveln på himlen: hur stor den är utöver det vanliga. Scenen efter kapitlet låter den växa. */
-export const virvel = { mer: 0 };
+export const virvel = { mer: 0, prick: true };
 /** Nästa bild får det nya ljuset direkt, i stället för att glida dit. */
 export const bytljus = () => { nu = 1e9; };
 /** Där vulkanens topp står på riktigt, så att den växer rätt när man kommer närmare. */
@@ -67,7 +67,7 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
   u.natt.value = m('natt');
   // Vulkanen står kvar på sin plats, så den växer och glider åt sidan som ett riktigt berg.
   const bredd = Math.atan(BERGET.b / bort);
-  u.vulkan.value.set(Math.atan2(-kam.x * 0.6, bort), Math.atan((BERGET.h - upp) / bort), bredd, 3.4 / bort);
+  u.vulkan.value.set(Math.atan2(-kam.x * 0.6, bort), Math.atan((BERGET.h - upp) / bort), bredd, virvel.prick ? 3.4 / bort : 0);
   const liten = 0.012 + 0.012 * mjuk(nu, 0, -480) + 0.05 * mjuk(nu, -480, -630) + virvel.mer;
   u.hal.value.set(0.055, Math.atan((BERGET.h - upp) / bort) + 0.17 - 0.06 * mjuk(nu, -400, -630), liten);
   const dis = farg('dis'), fog = bild.scen.fog as THREE.Fog;

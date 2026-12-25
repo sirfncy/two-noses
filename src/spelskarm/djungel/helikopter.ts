@@ -15,6 +15,8 @@ function kroppen(): G[] {
     // Golvet, sargen runt brunnen och två säten.
     kantad(pa(cyl(1.18, 1.0, 0.1, '#a8713f', 20), 0, 0.42, 0.25), 0), kantad(pa(farga(new THREE.TorusGeometry(1.27, 0.1, 8, 28).rotateX(P / 2), ROD), 0, 1.3, 0.24, [0, 0, 0], [1.03, 1, 0.86])),
     kantad(pa(cyl(1.24, 1.16, 0.86, '#c98a4c', 22), 0, 0.87, 0.24, [0, 0, 0], [1, 1, 0.84]), 0),
+    // En ljus vägg bakom sätena, så att de som sitter där syns.
+    kantad(pa(farga(new THREE.SphereGeometry(1.22, 24, 12).scale(1, 0.98, 0.16), (_x, y) => (y > 0.5 ? '#fff0c0' : '#ffe08a')), 0, 1.42, -0.74), 0.8),
     // Rutan där fram, bågen upp till propellern och lampan på nosen.
     ...[-1, 1].flatMap((k) => [kantad(ror([[k * 1.18, 1.28, 0.55], [k * 1.05, 2.3, 0.2], [k * 0.4, 3.0, -0.35], [0, 3.1, -0.45]], 0.075, PLAT, 12, 7)), kantad(ror([[k * 1.05, 1.25, -0.62], [k * 0.8, 2.3, -0.7], [0, 3.05, -0.5]], 0.075, PLAT, 10, 7))]),
     kantad(pa(cyl(0.3, 0.42, 0.5, PLAT, 12), 0, 3.12, -0.45)), kantad(pa(boll(0.24, '#fff0a8', 12), 0, 0.98, 1.72, [0, 0, 0], [1, 1, 0.6]), 0.8), kantad(pa(ring(0.25, 0.05, PLAT, P * 2, [6, 16]), 0, 0.98, 1.74), 0.6),

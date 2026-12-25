@@ -32,18 +32,19 @@ export function helikoptern(s: Scen): Del {
   vy.rot.add(handtag);
   sam.bygg(vy, D.plats[2], 14);
   for (const [n, [x, z]] of D.lianer.entries()) fast.stort.lagg(ihop([mossten(0.55, 0.5, n + 2, [VULKAN.mork, VULKAN.mellan, VULKAN.ljus]), kantad(pa(cyl(0.16, 0.3, 0.4, '#5c9447', 8), 0, 0.5, 0))]), x, TOPPEN, z);
-  // Kullen där långhalsen står, långt under dem.
-  fast.stort.lagg(farga(mossten(11, 9, 5), (_x, y) => (y > 7 ? '#8fc153' : '#75606c')), -20, -0.5, -655);
-  const mam = new Samling(0.07), lang = new Jatte(vy, mam, SKINN.mamma, [-15.6, 11.2, -651], P / 2 - 0.4, 0.92, 1.1, 7, 0.24, 5);
+  // Klippan i lavan där långhalsen står.
+  fast.stort.lagg(farga(mossten(6.4, TOPPEN + 1.4, 5), (_x, y) => (y > TOPPEN ? '#8fc153' : y > TOPPEN - 1.2 ? '#5b8a48' : '#75606c')), -13.6, -0.5, -656.4);
+  const mam = new Samling(0.07), lang = new Jatte(vy, mam, SKINN.mamma, [-11.2, TOPPEN + 5.5, -655], P / 2 - 0.35, 0.92, 1.1, 4.4, 0.2, 5);
   mam.bygg(vy, -645, 40);
   const dragknapp = knappover(vy, 'klibb', 0, 0, 0, 0.74), skallknapp = knappover(vy, 'skall', 0, 0, 0, 0.74), takt = new Taktring(0.8, 'skall'), plats = [new Tassplats(vy, 'skall', -1.6, TOPPEN, D.plats[2] + 2.9, 'klick', 1, 1.1), new Tassplats(vy, 'klibb', 1.6, TOPPEN, D.plats[2] + 2.9, 'klick', 1.1, 1.2)], dragplats = new Tassplats(vy, 'klibb', 0, TOPPEN, 0, 'hall', 1, 1.1);
   vy.rot.add(takt.g);
   D.lianer.forEach((_, n) => vy.grepp.set('helilian' + n, () => { const p = band[n].position; return { p: [p.x, p.y, p.z] as const, r: 0.2, ut: 0.3 }; }));
   vy.grepp.set('startsnoret', () => ({ p: [handtag.position.x, handtag.position.y, handtag.position.z], r: 0.11, ut: 0.3 }));
   const brast = D.lianer.map(() => 9), saten = [new THREE.Vector3(), new THREE.Vector3()];
-  let hosta = 9, lut = 0, luts = 0, forra = D.plats[0], yl = 99, rok = 0;
+  let hosta = 9, lut = 0, luts = 0, forra = D.plats[0], yl = 99, rok = 0, over = false;
   return {
     rita(bild, t, dt) {
+      virvel.prick = true;
       if (!nara(vy, -596, -650, 60, 40)) return void (h1.g.visible = false), lang.rita(0, 0, 0, 0, t, false), slangar.forEach((q) => (q.g.visible = false)), (snore.g.visible = false);
       h1.g.visible = true;
       hosta += dt; yl += dt;
@@ -103,12 +104,15 @@ export function helikoptern(s: Scen): Del {
       skallknapp.rita(t, dt, haller, fas > 0.82 && Math.hypot(L1.x - x, L1.z - z) < 7);
       plats.forEach((q, n) => q.rita(t, dt, R.lage === 'redo' && R.tid > 0.6, R.vidKanten(H[n ? stor : liten])));
       // Långhalsen reser sig ur dimman när de lyfter.
-      const upp = R.lage === 'flyger' ? mjuk(R.tid, 0.6, 3) : R.lage === 'hatten' || R.lage === 'framme' ? 1 : 0, mx = MAMMA[0] + Math.sin(t * 0.9) * 0.06, my = blanda(TOPPEN - 7, MAMMA[1], upp) + Math.sin(t * 1.3) * 0.07;
+      const upp = R.lage === 'flyger' ? mjuk(R.tid, 0.6, 3) : R.lage === 'hatten' || R.lage === 'framme' ? 1 : 0, mx = blanda(-7.5, MAMMA[0], upp) + Math.sin(t * 0.9) * 0.06, my = blanda(TOPPEN + 9.5, MAMMA[1], upp) + Math.sin(t * 1.3) * 0.07, mz = blanda(-652, MAMMA[2], upp);
       lang.nick = 0.06 + Math.sin(t * 1.1) * 0.03;
-      lang.rita(mx, my, MAMMA[2], 0.85, t, luft && upp > 0);
+      lang.rita(mx, my, mz, 0.85, t);
       const u = ungen;
       if (u) {
-        u.plats = upp > 0.02 && luft ? (ut) => (ut.set(mx, my + 0.02, MAMMA[2]), 0.95) : null;
+        // Ungen hoppar upp på stjärten när den svävar, och över till långhalsens huvud när hon sträcker fram det.
+        const framme = R.lage === 'flyger' ? R.tid > 2.7 : R.lage === 'hatten' || R.lage === 'framme';
+        if (framme !== over) (over = framme), u.hoppa();
+        u.plats = framme ? (ut) => (ut.set(mx, my + 0.02, mz), 0.95) : R.lage === 'redo' || R.lage === 'flyger' ? (ut) => (h1.g.localToWorld(ut.set(0, 2.38, -1.95)), h1.g.rotation.y + 0.5) : null;
         u.vinka = R.lage === 'hatten' || R.lage === 'framme' ? 1 : 0;
         // Hatten: ungen tar av den, kastar, och den stora fångar den i munnen.
         const S = bild.hundar[stor], f = S.f;
@@ -130,13 +134,14 @@ export function helikoptern(s: Scen): Del {
       // De som sitter i lutar med. Tassarna är stilla på sätet.
       for (const i of [0, 1] as const) if (R.ombord[i]) {
         const q = D.saten[i === liten ? 0 : 1], f = bild.hundar[i].f;
-        saten[i].set(q[0], q[1] - 0.02, q[2]);
+        saten[i].set(q[0] * 0.82, q[1] + (i === liten ? 0.62 : 0.3), q[2] + 0.12);
         f.g.position.copy(h1.g.localToWorld(saten[i]));
         f.g.rotation.x += h1.g.rotation.x * 0.6;
         f.g.rotation.z += lut * 0.8;
         if (h1.fart > 0.5) f.oron.forEach(({ m }, k) => { m.rotation.x -= 0.35 + 0.16 * Math.sin(t * 21 + k * 2 + i); });
       }
       virvel.mer = sug * 0.2;
+      virvel.prick = false;
     },
     handelse(_v, h) {
       if (h.typ === 'dino:lianbrast') (brast[R.loss - 1] = 0), vy.puff(h.x, h.y + 0.6, h.z, '#a5d45c', 14, 5);

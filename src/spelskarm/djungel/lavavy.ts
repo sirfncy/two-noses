@@ -24,7 +24,7 @@ const vaxten = (): G => ihop([
 /** Bönbaljan: en stor kapsel på en böjd stjälk. Locket fälls upp, och därinne ligger vännens bönor. */
 const kapseln = (vem: 'skall' | 'klibb'): { fot: G; lock: G } => {
   const f = (lock: boolean) => farga(new THREE.SphereGeometry(0.66, 20, 8, 0, P * 2, lock ? 0 : P / 2, P / 2).scale(1.15, 0.8, 0.9), (x, y, z) => (Math.abs(y) < 0.12 ? VEMFARG[vem] : brus(x * 4, y * 4, z * 4) > 0.58 ? '#8fd05a' : '#5fae4a'));
-  return { fot: ihop([kantad(ror([[0, 0, -0.2], [0.1, 0.3, -0.3], [0, 0.52, -0.1]], 0.13, '#5fae4a', 7, 7)), kantad(pa(f(false), 0, 0.98, 0)), kantad(pa(farga(new THREE.CircleGeometry(0.62, 18).rotateX(-P / 2).scale(1.15, 1, 0.9), '#d8f2a0'), 0, 0.8, 0), 0), ...[-1, 1].map((k) => kantad(pa(boll(0.5, '#7cc653', 8), k * 0.5, 0.12, 0, [0, 0, k * 0.4], [1, 0.16, 0.5]), 0.6))]), lock: ihop([kantad(pa(f(true), 0, 0, 0.6)), kantad(pa(ror([[0, 0.5, 0.6], [0.1, 0.76, 0.62], [0.26, 0.8, 0.66]], 0.05, '#5fae4a', 5, 5), 0, 0, 0), 0.7)]) };
+  return { fot: ihop([kantad(ror([[0, 0, -0.2], [0.1, 0.3, -0.3], [0, 0.52, -0.1]], 0.13, '#5fae4a', 7, 7)), kantad(pa(f(false), 0, 0.98, 0)), kantad(pa(farga(new THREE.CircleGeometry(0.62, 18).rotateX(-P / 2).scale(1.15, 1, 0.9), '#d8f2a0'), 0, 0.8, 0), 0), ...[-1, 1].map((k) => kantad(pa(boll(0.5, '#7cc653', 8), k * 0.5, 0.12, 0, [0, 0, k * 0.4], [1, 0.16, 0.5]), 0.6))]), lock: ihop([kantad(pa(f(true), 0, 0, 0.6)), kantad(pa(farga(new THREE.CircleGeometry(0.64, 20).rotateX(P / 2).scale(1.13, 1, 0.88), '#d8f2a0'), 0, -0.02, 0.6), 0), kantad(pa(ror([[0, 0.5, 0.6], [0.1, 0.76, 0.62], [0.26, 0.8, 0.66]], 0.05, '#5fae4a', 5, 5), 0, 0, 0), 0.7)]) };
 };
 /** Lavan med källorna och stenen som bildas, plattan som flyter, hoppbönorna och lavan som stiger. */
 export function lava(s: Scen): Del {
@@ -45,7 +45,7 @@ export function lava(s: Scen): Del {
   }));
   sam.bygg(vy, -550, 116);
   // Vattnet som sprutar: två strålar räcker, för bara en källa i taget är i gång.
-  const vit = new THREE.Color('#f4fdff'), bla = new THREE.Color('#7fd3ee'), stralar = [0, 1].map(() => { const q = new Slang(14, 8, (i, j) => ((i + j * 2) % 5 < 2 ? vit : bla), 0.03); vy.rot.add(q.g); return q; });
+  const vit = new THREE.Color('#d8f6ff'), bla = new THREE.Color('#38b6ea'), stralar = [0, 1].map(() => { const q = new Slang(14, 8, (i, j) => ((i + j * 2) % 5 < 1 ? vit : bla), 0.03); vy.rot.add(q.g); return q; });
   const knappar = L.kallor.map((q) => knappover(vy, q.vem === 'liten' ? 'skall' : 'klibb', q.x, 2.9, q.z, 0.68)), kapselknapp = buskar.map((b) => b.map((q) => knappover(vy, q.vem, q.x, 0, q.z, 0.66)));
   const glans = [new Kraftglans(vy, '#a8f04a', '#f6ffb8', 0.52), new Kraftglans(vy, '#a8f04a', '#f6ffb8', 0.75)], sitt = [new Tassplats(vy, 'skall', 0, 0, 0, null, 1, 1), new Tassplats(vy, 'klibb', 0, 0, 0, null, 1, 1)];
   L.kallor.forEach((q, n) => { if (q.vem === 'stor') vy.grepp.set('vatten' + n, () => ({ p: [q.x, 0.72, q.z], r: 0.58, ut: 0.5 })); });

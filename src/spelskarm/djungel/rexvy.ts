@@ -42,7 +42,7 @@ export function rex(s: Scen): Del {
   const spets = new THREE.Vector3(D.tagg[0], 1, D.tagg[1]);
   vy.grepp.set('tagg', () => ({ p: [spets.x, spets.y, spets.z], r: 0.2, ut: 0.35 }));
   const huvud = { sida: 0, upp: 0, fram: 0, gap: 0, blund: 0.2, vrid: 0 }, sedan = { stamp: 9, drag: 9, los: 9, fot: 9 };
-  let hopp = 0, ut = 0;
+  let hopp = 0, ut = 0, ligg = 0;
   const v = new THREE.Vector3();
   return {
     rita(_bild, t, dt) {
@@ -53,10 +53,12 @@ export function rex(s: Scen): Del {
       const snart = arg && R.lyft <= 0 && R.yr <= 0 && H.some((h) => h.z < D.tagg[1] + 11) ? mjuk(0.62 - R.vila, 0, 0.42) : 0, slag = Math.max(0, darr(sedan.stamp, 16, 6));
       hopp = R.yr > 0 ? Math.abs(Math.sin((R.yr / N.yr) * P * 3)) : 0;
       const skaka = R.fot * Math.sin(t * 23) * 0.03 * (H[stor].fast === 'tagg' ? 2.2 : 1);
-      const sitt = -1, kx = skaka + Math.sin(t * 0.7) * 0.04;
-      q.kropp.position.set(kx, 2.15 + hopp * 0.75 - slag * 0.22 + Math.sin(t * 1.6) * 0.03, sitt);
+      // När de går vidare lägger den sig ner med hakan mellan fötterna, så att den inte skymmer dem.
+      ligg = mot(ligg, +(glad && H.some((h) => h.z < pz - 3.2)), 2.4, dt);
+      const sitt = -1 - ligg * 0.6, kx = skaka + Math.sin(t * 0.7) * 0.04;
+      q.kropp.position.set(kx, blanda(2.15, 1.15, ligg) + hopp * 0.75 - slag * 0.22 + Math.sin(t * 1.6) * 0.03, sitt);
       const luta = R.fot * 0.16 - snart * 0.1 + (fri ? -0.2 * mjuk(T, 3, 3.3) * (1 - mjuk(T, 4.4, 5)) + 0.32 * mjuk(T, 1.7, 2.1) * (1 - mjuk(T, 2.7, 3.1)) : 0);
-      q.kropp.rotation.set(luta - 0.06, 0, (R.fot - snart) * 0.07 + (glad ? Math.sin(t * 1.2) * 0.03 : 0));
+      q.kropp.rotation.set(luta - 0.06 + ligg * 1.0, 0, (R.fot - snart) * 0.07 + (glad ? Math.sin(t * 1.2) * 0.03 : 0));
       // Vänsterfoten har taggen: tårna pekar upp och sulan är vänd mot oss när den lyfts.
       const fy = 0.05 + R.fot * 1.25 + hopp * 0.7, [tx, tz] = [D.tagg[0] - px, D.tagg[1] - pz], pain = (1 - R.fot) * Math.sin(t * 5) * 0.03 * +arg;
       stallben(q.ben[0], q.kropp, tx, fy + pain, tz - 0.6 - R.fot * 0.4, -0.25 - R.fot * 1.15 * +(arg || fri), 0.9);
@@ -80,9 +82,9 @@ export function rex(s: Scen): Del {
       }
       // Huvudet: argt och nerböjt över tån, häpet, slickande, rytande och till sist sömnigt och nöjt.
       const mot_ = klam(Math.atan2(narm.x - px, narm.z - pz), -0.7, 0.7), slick = fri ? mjuk(T, 1.75, 2.1) * (1 - mjuk(T, 2.75, 3.05)) : 0, vral = fri ? mjuk(T, 3.1, 3.4) * (1 - mjuk(T, 4.7, 5.3)) : 0, hapen = fri ? mjuk(T, 0.7, 1) * (1 - mjuk(T, 1.6, 1.8)) : 0, blas = R.yr > 0 || (arg && R.fot > 0.5);
-      const mal = { sida: slick ? (T < 2.4 ? -0.34 : 0.34) : blas ? -0.42 : mot_ * 0.6, upp: slick * 0.62 + (blas ? 0.42 : 0.1) - hapen * 0.25 - vral * 0.62 - snart * 0.2, gap: hapen * 0.75 + vral * 0.85 + slick * 0.35 + (blas ? 0.12 + 0.1 * Math.sin(t * 15) : arg ? 0.06 + slag * 0.4 : 0.05), blund: glad ? 0.34 : hapen ? -0.1 : vral ? 0.8 : arg ? (R.fot > 0.5 ? 0.12 : 0.5) : 0.2 };
+      const mal = { sida: slick ? (T < 2.4 ? -0.34 : 0.34) : blas ? -0.42 : mot_ * 0.6, upp: slick * 0.62 + (blas ? 0.42 : 0.1) - hapen * 0.25 - vral * 0.62 - snart * 0.2, gap: hapen * 0.75 + vral * 0.85 + slick * 0.35 + (blas ? 0.12 + 0.1 * Math.sin(t * 15) : arg ? 0.06 + slag * 0.4 : 0.05), blund: glad ? 0.34 + ligg * 0.6 : hapen ? -0.1 : vral ? 0.8 : arg ? (R.fot > 0.5 ? 0.12 : 0.5) : 0.2 };
       for (const k of ['sida', 'upp', 'gap', 'blund'] as const) huvud[k] = mot(huvud[k], mal[k], k === 'gap' ? 14 : 8, dt);
-      q.huvud.rotation.set(huvud.upp + slag * 0.12, huvud.sida, Math.sin(t * 0.9) * 0.04 + (glad ? Math.sin(t * 1.4) * 0.05 : 0) + (vral ? Math.sin(t * 30) * 0.02 : 0));
+      q.huvud.rotation.set(huvud.upp + slag * 0.12 - ligg * 0.95, huvud.sida, Math.sin(t * 0.9) * 0.04 + (glad ? Math.sin(t * 1.4) * 0.05 : 0) + (vral ? Math.sin(t * 30) * 0.02 : 0));
       q.kake.rotation.x = Math.max(0, huvud.gap) * 0.62;
       blunda(q, Math.max(huvud.blund, blink(t, 0.4, 0)));
       q.armar!.forEach((l, k) => l.rotation.set(Math.sin(t * (arg ? 7 : 2.4) + k * 2) * 0.25 - (hapen + vral) * 0.7 + (R.yr > 0 ? Math.sin(t * 26 + k * 3) * 0.6 : 0), 0, 0));
@@ -96,7 +98,7 @@ export function rex(s: Scen): Del {
       }
       // Svansen ligger som ett lock över skatten. När de har bett om det lyfter den.
       const upp = 1 - R.tass, sx = D.hog.x - px, sz = D.hog.z - pz;
-      bage(svans, [0, 1.35 + hopp * 0.6, -2.7], [2.2, -0.5, -2.4], [sx - 0.5 - upp * 0.4 + Math.sin(t * 1.4) * 0.16 * (glad ? 1.6 : 1), 1.75 + upp * 2.5 + slag * 0.3, sz + 0.5], [-3.4, 0.5 + upp, -2.6], (u) => blanda(0.98, 0.3, mjuk(u)) - Math.max(0, u - 0.9) * 1.6);
+      bage(svans, [0, 1.35 - ligg * 0.35 + hopp * 0.6, -2.7 - ligg * 0.3], [2.2, -0.5, -2.4], [sx - 0.5 - upp * 0.4 + Math.sin(t * 1.4) * 0.16 * (glad ? 1.6 : 1), 1.75 + upp * 2.5 + slag * 0.3, sz + 0.5], [-3.4, 0.5 + upp, -2.6], (u) => blanda(0.98, 0.3, mjuk(u)) - Math.max(0, u - 0.9) * 1.6);
       stenar.forEach(({ g, h, x, n }) => {
         // De skakar först av rytandet, och sedan faller de bakåt från mitten och ut.
         const e = R.port >= 1 && glad && T > 2 ? 1 : klam(R.port * 1.55 - Math.abs(n - 6) * 0.09), sk = vral * (1 - e) * Math.sin(t * 34 + n * 2) * 0.05;

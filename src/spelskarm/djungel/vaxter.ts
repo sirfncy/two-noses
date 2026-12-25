@@ -82,12 +82,13 @@ export function mossten(r: number, h: number, fro = 0, f: readonly [string, stri
   return kantad(farga(g, (x, y, z) => { const n = brus(x * 1.3 + fro, y * 2, z * 1.3); return y > h * 0.62 + (n - 0.5) * h * 0.5 ? c0.set(f[2]).lerp(c1.set(GRON.ljus), klam(n - 0.35)) : c0.set(f[0]).lerp(c1.set(f[1]), klam(y / h + n - 0.4)); }));
 }
 /** En vägg av stora runda stenar längs en brant, b bred och h hög, med framsidan vänd mot +z i z = 0. Mossa och små lianer hänger över kanten. */
-export function stenvagg(b: number, h: number, fro = 0, f: readonly [string, string, string] = [BERG.mork, BERG.mellan, BERG.mossa]): G {
-  const d: G[] = [], rader = Math.max(1, Math.round(h / 1.35)), hh = h / rader;
+export function stenvagg(b: number, h: number, fro = 0, f: readonly [string, string, string] = [BERG.mork, BERG.mellan, BERG.mossa], grov = 1): G {
+  // `grov` ger större och färre stenar, för en vägg som man bara ser från sidan.
+  const d: G[] = [], rader = Math.max(1, Math.round(h / (1.35 * grov))), hh = h / rader;
   for (let r = 0; r < rader; r++) {
     let x = -b / 2 - slump(r, fro) * 0.8;
     for (let i = 0; x < b / 2; i++) {
-      const w = 1.5 + slump(i, r + fro) * 1.5, g = sten(w, hh * 1.08, 1.1, i + r * 7 + fro, r === rader - 1 ? [f[1], f[1]] : [f[1], f[0]], 0.3);
+      const w = (1.5 + slump(i, r + fro) * 1.5) * grov, g = sten(w, hh * 1.08, 1.1, i + r * 7 + fro, r === rader - 1 ? [f[1], f[1]] : [f[1], f[0]], 0.3);
       d.push(kantad(pa(g, x + w / 2, r * hh - 0.04, -0.38 + (slump(i, r + 3) - 0.5) * 0.2)));
       x += w * 0.97;
     }

@@ -3,6 +3,7 @@ import { iDjungeln } from '../regler/djungeln';
 import { agget } from './djungel/aggvy';
 import { chilin } from './djungel/chilivy';
 import type { Del, Fast, Scen } from './djungel/del';
+import { musiken, slingorna, spelaDjungeln, underlaget } from './djungel/djungelljud';
 import { helikoptern } from './djungel/helivy';
 import { langhalsarna } from './djungel/langhalsvy';
 import { lava } from './djungel/lavavy';
@@ -12,6 +13,7 @@ import { marken } from './djungel/mark';
 import { rex } from './djungel/rexvy';
 import { ritten } from './djungel/rittvy';
 import { himlen, kameran, ljuset } from './djungel/stamning';
+import { skrap } from './djungel/skrapvy';
 import { unge } from './djungel/ungvy';
 import { malat } from './former';
 import type { Kapitelvy } from './kapitelvy';
@@ -30,18 +32,22 @@ export const djungelvy: Kapitelvy = {
     const s: Scen = { vy, pensel, d: iDjungeln(vy.v), liten: vy.v.med('skall') as 0 | 1, stor: vy.v.med('klibb') as 0 | 1, fast };
     himlen(vy);
     marken(vy);
-    delar = [langhalsarna(s), ritten(s), agget(s), chilin(s), lianerna(s), rex(s), lava(s), unge(s), helikoptern(s)];
+    delar = [langhalsarna(s), ritten(s), agget(s), chilin(s), lianerna(s), rex(s), lava(s), unge(s), helikoptern(s), skrap(s)];
     lunden(s);
     Object.values(fast).forEach((q: Stilla) => q.bygg(vy));
   },
   // Allt ritas av kapitlets egna filer. Blocken är bara kroppar.
   block: () => true,
-  handelse(vy, h) {
+  underlag: underlaget,
+  musik: musiken,
+  handelse(vy, h, liten) {
     delar.forEach((d) => d.handelse?.(vy, h));
-    return false;
+    return !!vy.varld && spelaDjungeln(vy.varld.v, h, liten);
   },
   sak: () => ({ form: new THREE.Object3D(), vrid: 0 }),
+  // Den stora har redan fångat hatten, och de ylar i luften.
   ylring: () => false,
+  slutEfter: 5,
   kamera: kameran,
   rita(vy, bild, t, dt) {
     const H = vy.v.hundar;
@@ -50,5 +56,6 @@ export const djungelvy: Kapitelvy = {
     ljuset(vy, bild, dt);
     delar.forEach((d) => d.rita?.(bild, t, dt));
     film.nu?.efter(vy, bild, t, dt);
+    slingorna(vy, dt);
   },
 };

@@ -67,7 +67,8 @@ export const DJUNGEL: Djungelplan = {
   },
   noje: { blommor: [[-10, -8], [10.6, -354], [10.6, -478]], gejsrar: [[0, -395], [0, -403]] },
   vaggar: [],
-  hinder: [],
+  // Det som har ramlat ur virveln: kontorsstolen, muggen och pennan.
+  hinder: [{ x: -11.4, y: 0, z: -383, r: 0.7, h: 0.8 }, { x: 11.6, y: 0, z: -290, r: 0.42, h: 0.8 }, { x: -11.4, y: 0, z: -92, r: 0.16, h: 1.9 }],
 };
 
 const block: Block[] = [

@@ -13,7 +13,7 @@ export const HATT = 0.78;
  * Ungen ur ägget, med den rosa solhatten på huvudet. Den finns bara i bild: den springer efter hundarna, härmar dem och är aldrig i vägen.
  * Där det inte går att springa seglar den, med hatten som fallskärm. `plats` tar över den i slutet, när den sitter på mammans huvud.
  */
-export interface Unge { q: Dino; hatt: THREE.Object3D; g: THREE.Group; plats: ((ut: THREE.Vector3) => number) | null; hattpa: boolean; vinka: number }
+export interface Unge { q: Dino; hatt: THREE.Object3D; g: THREE.Group; plats: ((ut: THREE.Vector3) => number) | null; hattpa: boolean; vinka: number; hoppa: () => void }
 export let ungen: Unge | null = null;
 
 export function unge(s: Scen): Del {
@@ -22,7 +22,7 @@ export function unge(s: Scen): Del {
   sam.bygg(vy, -500, 900);
   const hatt = solhatt();
   vy.rot.add(hatt);
-  const u: Unge = (ungen = { q, hatt, g: q.g, plats: null, hattpa: agg.lage === 'klackt', vinka: 0 });
+  const u: Unge = (ungen = { q, hatt, g: q.g, plats: null, hattpa: agg.lage === 'klackt', vinka: 0, hoppa: () => (rider = 0) });
   const p = new THREE.Vector3(bx, 0, bz), mal = new THREE.Vector3(), v = new THREE.Vector3(), fran = new THREE.Vector3();
   let yl = 9, vinkel = 0, ylar = 0, skutt = 9, hopp = 0, rider = 0, hoppat = 0;
   let luften: { t: number; tid: number; y?: number } | null = null, skarm = 0, lavaz = 0;
