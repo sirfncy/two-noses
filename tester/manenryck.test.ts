@@ -89,3 +89,13 @@ test('den som hoppar in mellan en sten och kraterns vall glider ner, även med s
   }
   expect(varst * INST.steg).toBeLessThan(0.3);
 });
+test('den som tar en tugga av osten vänder sig dit, i stället för att byta håll tvärt', async () => {
+  const v = await fore('kratern', 1), { ost } = R(v).d, h = v.hundar[0];
+  stall(v, 1, ost.x - 4, ost.z), stall(v, 0, ost.x, ost.z + ost.r + 0.6);
+  h.vinkel = 0.3;
+  let varst = 0;
+  for (let n = 0; n < 40; n++) { const fore = h.vinkel; v.steg([{ ...STILLA, formaga: n === 3 ? 1 : 0 }, STILLA]); varst = Math.max(varst, Math.abs(h.vinkel - fore)); }
+  expect(R(v).ost.bett[0]).toBe(1);
+  expect(Math.cos(h.vinkel)).toBeLessThan(-0.95);
+  expect(varst).toBeLessThan(0.8);
+});

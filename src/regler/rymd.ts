@@ -86,6 +86,8 @@ export class Rymd implements Tillagg {
   readonly doften: Doften;
   /** Osten: hur många tuggor var och en har tagit. */
   readonly ost = { bett: [0, 0] as [number, number], klar: false };
+  /** Sekunder kvar som den som tog en tugga vänder sig mot osten. */
+  private readonly tuggar: [number, number] = [0, 0];
   private ostkropp: Kroppen;
   readonly boll: { x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number };
   /** Månvarelserna: sekunder kvar som de gömmer sig. */
@@ -319,7 +321,7 @@ export class Rymd implements Tillagg {
     if (id === 'osten') {
       const { x, z } = this.d.ost;
       this.ost.bett[i]++;
-      h.vinkel = Math.atan2(x - h.x, z - h.z);
+      this.tuggar[i] = 0.3;
       h.antalGrav++;
       this.bygg.hand('rymd:nafs', x, 0.8, z, i, this.ost.bett[0] + this.ost.bett[1]);
       if (this.ost.bett.every((n) => n >= I.hyss.ost)) (this.ost.klar = true), this.ostkropp.form.setEnabled(false), this.bygg.hand('rymd:manskara', x, 1.4, z);
@@ -448,6 +450,12 @@ export class Rymd implements Tillagg {
     this.doften.steg(styr);
     this.bollen();
     this.taHangben();
+    this.tuggar.forEach((kvar, i) => {
+      if (kvar <= 0) return;
+      const h = this.v.hundar[i];
+      this.tuggar[i] -= DT;
+      h.vinkel += vrid(h.vinkel, Math.atan2(this.d.ost.x - h.x, this.d.ost.z - h.z)) * Math.min(1, DT * 14);
+    });
     this.radda.forEach((_, n) => {
       this.radda[n] = Math.max(0, this.radda[n] - DT);
       const [x, z] = this.d.varelser[n];
