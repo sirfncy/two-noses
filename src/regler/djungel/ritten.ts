@@ -34,7 +34,7 @@ export interface Stock { n: number; nr: number; t: number; tid: number; /** Där
 
 export class Ritten extends Del {
   /** Var och en: hur långt fram, hur långt åt sidan från spåret, farten, och hur långt in i en stångning trehorningen är. */
-  readonly djur = [0, 1].map(() => ({ z: 0, sida: 0, fart: 0, snubblar: 0 }));
+  readonly djur = [0, 1].map(() => ({ z: 0, sida: 0, fart: 0, snubblar: 0, efter: 0 }));
   readonly pa = [false, false];
   stangar = 0;
   private traff = false;
@@ -183,6 +183,8 @@ export class Ritten extends Del {
       this.lage = 'galopp';
       this.tid = this.s = 0;
       this.fart = 2;
+      // Den som inte hann ända fram tar in det i galoppen, utan ryck.
+      for (const a of this.djur) a.efter = a.z - this.d.galopp.fran;
       this.bygg.hand('dino:flocken', 0, 1, this.d.galopp.fran);
       this.bygg.framsteg();
     }
@@ -225,7 +227,7 @@ export class Ritten extends Del {
     const g = this.d.galopp, snubblar = Math.max(...this.djur.map((q) => q.snubblar)), vill = N.galopp * (snubblar > 0 ? 0.5 : 1);
     this.fart += (vill - this.fart) * Math.min(1, 3 * DT);
     this.s += this.fart * DT;
-    for (const q of this.djur) (q.snubblar = Math.max(0, q.snubblar - DT)), (q.fart = this.fart), (q.z = g.fran - this.s);
+    for (const q of this.djur) (q.snubblar = Math.max(0, q.snubblar - DT)), (q.efter -= q.efter * Math.min(1, 1.5 * DT)), (q.fart = this.fart), (q.z = g.fran - this.s + q.efter);
     g.hinder.forEach((q, k) => {
       if (this.rojt[k] || g.fran - this.s > q.z + 0.6) return;
       // Missar de går det ändå: stenen splittras mot magen och ravinen är ett skutt genom vattnet.
