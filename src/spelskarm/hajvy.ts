@@ -71,6 +71,8 @@ export class Hajvy {
   handelse(h: Handelse) {
     const { bubblor, moln, haj } = this, { x, y, z } = h, S = haj.p.springa.z;
     if (h.typ === 'hav:hugger') bubblor.moln(x, y, z, 14, 0.2, 2.4), (this.skak = 0.5);
+    else if (h.typ === 'hav:utfall') bubblor.moln(x, y, z - 0.3, 22, 0.2, 2.6), (this.skak = 0.8);
+    else if (h.typ === 'hav:rusar') bubblor.moln(x, y, z + 1.5, 16, 0.18, 1.6), moln.runt(x, 0.3, z + 2, 6, 1.6, 0.6);
     else if (h.typ === 'hav:takt') for (const o of this.vy.v.hundar) bubblor.moln(o.x, o.y + 0.4, o.z + 0.7, 5, 0.13, 0.8, 0.4);
     else if (h.typ === 'hav:smack' || h.typ === 'hav:bonk') bubblor.moln(x, y, z, 12, 0.16, 2), (this.skak = 1);
     else if (h.typ === 'hav:gulp') bubblor.moln(x, y, z, 8, 0.12, 1);
@@ -123,7 +125,9 @@ export class Hajvy {
     // Medan den sitter fast sliter den och drar, först vilt och sedan alltmer uppgivet.
     const sliter = sitter && T > U.hugg ? 0.12 + 0.9 * exp(-(T - U.hugg) * 0.9) : 0;
     form.g.position.set(p.x + this.skak * 0.09 * sin(t * 61), p.y + this.skak * 0.07 * sin(t * 53 + 1) + sliter * 0.05 * sin(t * 11), p.z + this.skak * 0.06 * sin(t * 47) + sliter * 0.1 * sin(t * 17));
-    form.g.rotation.set(-this.lutning + sliter * 0.05 * sin(t * 13), this.kurs + sliter * 0.05 * sin(t * 10), -klam(vrid * 0.16, -0.3, 0.3) + sliter * 0.06 * sin(t * 9));
+    // Tror den inte på tutan ruskar den på huvudet.
+    const ruskar = haj.misstror && haj.fart < 0.6 && !varnar ? 0.2 * sin(t * 10) : 0;
+    form.g.rotation.set(-this.lutning + sliter * 0.05 * sin(t * 13), this.kurs + ruskar + sliter * 0.05 * sin(t * 10), -klam(vrid * 0.16, -0.3, 0.3) + sliter * 0.06 * sin(t * 9));
 
     // ---------- Hur den rör sig ----------
     r.svang = mot(r.svang, klam(vrid * 0.42, -1.1, 1.1), 7);
@@ -146,6 +150,7 @@ export class Hajvy {
     if (haj.fas === 'smyger') {
       if (haj.iTratten) (bryn = 0.5), (oga = 1), (skel = 1), (by = 0), (kinder = 0.25 + 0.2 * sin(t * 7)), (nick = 0.05 * sin(t * 9));
       else if (haj.nosar) (bryn = -0.25), (oga = 0.55), (skel = 0.3), (by = -0.7), (nick = 0.1 + 0.07 * max(0, sin(t * 11)));
+      else if (haj.misstror && haj.fart < 2) (bryn = -0.75), (oga = 0.5), (by = 0);
       else if (haj.lockad >= 0) (bryn = 0.7), (oga = 1.1);
       if (haj.syn > 0.02) pa(hundar[0].z > hundar[1].z ? 1 : 0), (oga = 0.9 + 0.35 * haj.syn), (bryn = -0.3 - 0.7 * haj.syn);
     } else if (haj.fas === 'hugger' || haj.fas === 'jagar' || haj.fas === 'klams') {
@@ -219,7 +224,7 @@ export class Hajvy {
 
   /** Knapparna i springan, och pilarna som säger simma i jakten. Båda visar samma takt för båda hundarna. */
   private knapparna(t: number, dt: number, hundar: readonly Hund[]) {
-    const { haj, vy } = this, klams = haj.fas === 'klams' && !vy.film, simma = haj.fas === 'jagar' && !vy.film && haj.tid < 5 && haj.takt < 2;
+    const { haj, vy } = this, klams = haj.fas === 'klams' && !vy.film, jagar = haj.fas === 'jagar' && !vy.film, undan = jagar && haj.utfall >= 0, simma = jagar && haj.tid < 5 && haj.takt < 2;
     // Behövs det färre sparkar är ringen redan delvis fylld.
     const n = haj.sparkar + J.klams.sparkar - haj.kravs;
     this.ring.rita(t, dt, { visa: klams, nara: true, fyllt: [n, n] });
@@ -230,9 +235,11 @@ export class Hajvy {
       q.g.rotation.y = PI;
       q.rita(t, dt, klams && haj.tid > J.klams.in * 0.6, true);
       const pil = this.pilar[n];
-      pil.g.position.set(p.x + (n ? 0.2 : -0.2), p.y + (n ? 2.5 : 2.1), p.z - 0.4);
-      pil.g.scale.setScalar(0.6);
-      pil.rita(t, dt, simma, 0);
+      // När hajen siktar pekar pilen ut åt sidan, bort från linjen som den ska rusa längs.
+      const sida = haj.undan(vy.v.med(n ? 'klibb' : 'skall') as 0 | 1);
+      if (undan) pil.g.position.set(p.x + 1.5 * sida, p.y + 0.7, p.z);
+      else pil.g.position.set(p.x + (n ? 0.2 : -0.2), p.y + (n ? 2.5 : 2.1), p.z - 0.4);
+      pil.rita(t, dt, undan || simma, undan ? (-sida * PI) / 2 : 0);
     });
   }
 

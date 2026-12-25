@@ -172,7 +172,7 @@ export const havsvy: Kapitelvy = {
     if (h.typ === 'hav:simtag' && h.hund !== undefined) q.slang?.puffa(h.hund, 3, 0.085);
     if (h.typ === 'skall' && h.hund !== undefined) q.slang?.puffa(h.hund, 6, 0.12);
     q.hajen?.vy.handelse(h);
-    if (h.typ === 'hav:hugg' || h.typ === 'hav:klams' || h.typ === 'hav:hugger') vy.stot(h.typ === 'hav:hugg' ? 1.6 : 0.8);
+    if (h.typ === 'hav:hugg' || h.typ === 'hav:klams' || h.typ === 'hav:hugger' || h.typ === 'hav:utfall') vy.stot(h.typ === 'hav:hugg' ? 1.6 : 0.8);
     q.fard?.handelse(h.typ, h.hund, h.x, h.y);
   },
   // Bara den som går på botten hörs, och lite svagare än på land. På bryggan i scenen är det trä, och före den skogens mark.
