@@ -69,7 +69,7 @@ export class Kaffet implements Del {
   private over = (h: { z: number }) => h.z < SJON.z1 + 0.2;
   private iSjon = (h: { z: number }) => h.z < SJON.z0 && h.z > SJON.z1;
   /** Koppen den lilla står vid, eller −1. */
-  private koppen(h: HundLage) { return this.klar ? -1 : KOPPAR.findIndex((q) => avst(h, q.x, q.z) < 1.35 && Math.abs(h.y - q.y) < 0.5); }
+  private koppen(h: HundLage) { return this.klar ? -1 : KOPPAR.findIndex((q) => avst(h, q.x, q.z) < 1.35 && Math.abs(h.y - q.y - 0.25) < 0.75); }
   grepp() { return this.klar || this.pyser > 0 ? [] : [{ id: 'kaffekranen', ...KRANEN, r: -3.3 }]; }
   handling(h: HundLage, i: I) { return i === this.r.liten && this.koppen(h) >= 0 && this.krafter.kaffe[i] < K.tid - 1 ? { typ: 'egen' as const, id: 'koppen' } : null; }
   gor(_: HundLage, i: I, id: string) { if (id === 'koppen') this.krafter.drick(i, K.tid * this.lugn); }

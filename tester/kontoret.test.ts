@@ -48,7 +48,7 @@ const slumpen = (fro: number) => () => { fro = (fro * 1103515245 + 12345) % 2147
 test('två hundar klarar hela kapitlet på högst fem och en halv minut', async () => {
   const tider: Record<string, number> = {};
   let sist = '', t0 = 0;
-  const r = await spela({ varje: (v) => {
+  const r = await spela({ sekunder: 340, varje: (v) => {
     const m = v.moment()?.id ?? 'slut', nu = v.stegNr * DT;
     if (m !== sist) (tider[sist] = +(nu - t0).toFixed(1)), (sist = m), (t0 = nu);
   } });

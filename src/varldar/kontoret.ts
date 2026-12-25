@@ -49,7 +49,7 @@ export const MOBLER = {
   vaxt1: rund(-12.7, -18.3, 1.9), vaxt2: rund(12.7, -18.6, 1.8), vaxt3: rund(-12.3, -36.2, 1.9), vaxt4: rund(12.9, -38.8, 1.7), lampa: rund(-13, -32.2, 1.3, 4), ost: rund(OSTEN.x, OSTEN.z, OSTEN.r * 2, 1.7), ladaV: mobel(-9.2, -43.05, 7.6, 1.2, 1.4), ladaH: mobel(9.2, -43.05, 7.6, 1.2, 1.4),
   lur0: rund(LURAR[0].x, LURAR[0].z, 1.7, 2.6), lur1: rund(LURAR[1].x, LURAR[1].z, 1.7, 2.6), lur2: rund(LURAR[2].x, LURAR[2].z, 1.7, 2.6),
   tavla: mobel(9.2, -91.2, 5.6, 0.5, 5), vaxt7: rund(-12.3, -88.2, 2), vaxt8: rund(12.9, -86.4, 1.7), vaxt9: rund(-12.6, -107.6, 1.9), vaxt10: rund(12.9, -106.9, 1.6),
-  skrivareV: mobel(-4.05, -185.2, 2.7, 1.7, 1.35), skrivareH: mobel(3.65, -185.2, 1.9, 1.7, 1.35), fikabord: rund(11.3, -183.4, 3.6, 1.2), godisautomat: mobel(-12, -183.6, 3, 2.4, 5), stall: rund(6.6, -184.7, 0.9, 1),
+  skrivareV: mobel(-4.05, -185.2, 2.7, 1.7, 1.35), skrivareH: mobel(3.65, -185.2, 1.9, 1.7, 1.35), fikabord: rund(11.3, -183.4, 3.6, 2.4), godisautomat: mobel(-12, -183.6, 3, 2.4, 5), stall: rund(6.6, -184.7, 0.9, 1),
   snogubbe: rund(-9.6, -206.6, 2.3), topp1: rund(-12.5, -198.3, 2.5), topp2: rund(12.3, -204.6, 2.7), topp3: rund(12.6, -198, 2.1), remsor: { ...rund(REMSOR.x, REMSOR.z, REMSOR.r * 2, REMSOR.topp), typ: 'osynlig' }, forstorare: mobel(-5.8, -332.8, 2.8, 2.2, 3.4),
   kruka1: rund(-12.2, -347.1, 2.1), kruka2: rund(12.5, -336.9, 2.1),
   bokstapel: rund(10.6, -379.1, 2.6, 2.1), glob: rund(-11.6, -467.5, 2.3, 3), lador: mobel(12.2, -523.7, 2.8, 2.2, 2.6), palm: rund(-11.4, -533.4, 2, 1.4),
@@ -80,7 +80,7 @@ const block: Block[] = [
   // 2. Pappren, hurtsarna under bordet, arkivlådorna, skrivaren och väggen med fläkten.
   ...[-1, 1].flatMap((s) => PARMARNA.z.map((z) => osynlig(s * PARMARNA.x, z, PARMARNA.b, PARMARNA.d, 2.6))),
   ...ARK.z.flatMap((z) => vagg(z, 0.4, [-ARK.b / 2, ARK.b / 2])), ...vagg(PAPPER.z, 0.5, [-PAPPER.b / 2, PAPPER.b / 2]),
-  ...GLIPOR.flatMap((q) => vagg(q.z, 1.6, [q.x - q.b / 2, q.x + q.b / 2])),
+  ...GLIPOR.flatMap((q) => vagg(q.z, 1.95, [q.x - q.b / 2, q.x + q.b / 2])),
   ...vagg(MUR.z, MUR.d),
   { x: SKRIVARE.x, topp: SKRIVARE.h, z: SKRIVARE.z, b: SKRIVARE.b, h: SKRIVARE.h + 0.5, d: SKRIVARE.d, typ: 'hylla' },
   ...vagg(FLAKT.z, 1, [-FLAKT.halv, FLAKT.halv]),

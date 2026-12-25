@@ -215,9 +215,13 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Mellan två golv går den bara på det som står i `bro()`, som pappret. Ute i vattnet eller bollhavet går den till närmaste strand, aldrig rakt mot målet.
 - Inget får stå så att det blir en ficka på golvet där en hund får plats men inte kommer ut, det testas för varje decimeter. Inget får heller hänga lägre än en hund är hög, då kilas den fast under kanten. Ett moment där båda ska förbi en vägg är klart precis bakom väggen, annars finns det en remsa där den ena står och väntar.
 - Bilden börjar i `src/spelskarm/kontorvy.ts`, med en `Del` per pussel i `src/spelskarm/kontor/`. `form.ts` har färgerna (`K`) och sakerna längs väggarna, `rum.ts` golven och fönstren, `stamning.ts` ljuset från morgon till skymning.
-- Allt som kan komma mellan kameran och en hund byggs med `snittsak()` i `snitt.ts` och rivs upp i ett titthål runt hunden. Använd det aldrig på något som hundarna står på, då blir det hål i golvet.
+- Allt som kan komma mellan kameran och en hund byggs med `snittsak()` i `snitt.ts` och tunnas ut i ett titthål med mjuk kant runt hunden. Använd det aldrig på något som hundarna står på, då blir det hål i golvet.
 - `Samling` ritar allt stelt som rör sig i ett ritanrop, `Stel` många likadana saker och `iEtt` i `dockor.ts` hela familjen.
 - Pappersflygplanet viks i `kontor/vikning.ts` och flygs i `kontor/flygning.ts`: hindren, vindpustarna och den bästa vägen står överst där. Städroboten (`kontor/roboten.ts`) följer smutsiga tassar, och det sista låset (`kontor/laset.ts`) går Echo runt i, medan Kåda drar i linorna utanför.
+- Fem samarbeten har en egen idé var. Papegojan härmar (`kontor/papegojan.ts`). Musen hämtar kortet (`kontor/musen.ts`). Hamstern driver hålslagaren (`kontor/hamstern.ts` och `halslag.ts`): Kåda lockar den med ett frö i ett snöre och Echo slår till när skänkeln är högst upp, och sist springer Echo själv i hjulet. Kaffemaskinen fyller sjön (`kontor/kaffet.ts`). Rörposten (`kontor/rorpost.ts`): Kåda fastnar som en propp, Echo springer på ratten så att suget växer, och sedan åker de i var sitt rör. Momentet heter fortfarande `bubblorna`, för sparningens skull.
+- Rören får aldrig gå mellan kameran och hundarna medan de löser pusslet. Därför går de längs väggarna och bakom kameran, det testas i `tester/kontoret-rorposten.test.ts`.
+- Krafterna (`kontor/krafterna.ts`) är kaffet, som gör en hund snabb, och kopiatorn, som gör Echo jättestor och Kåda pytteliten. De tonar ut i tre steg. Finalen före den sista dörren (`kontor/blacket.ts` och `kontor/jalusin.ts`) behöver båda, och tajmingen är 0,35 s. Efter två missar blir den snällare.
+- Kapitlet har 85 små ben och 3 stora. Alla syns från början och går att ta, det testas i `tester/kontoret-benen.test.ts`.
 - I glashissen tänder hundarna platserna i utsikten varannan gång och månen ihop (`kontor/hissen.ts`), och den första lampan under skrivbordet väcker de varannan gång (`kontor/lampor.ts`). `tur` säger vems tur det är, och både bilden och datorns hund läser den. Trycker ingen i hissen kommer de fram ändå.
 - Glashissen står still i reglerna. I bild är det allt utanför som sjunker (`hissvy.ts`), och utsikten är hela resan på riktiga avstånd (`utsikt.ts`).
 - `riktiga.ts` hämtar fabriken, ubåten och gondolerna ur de andra kapitlen i grövre form, till utsikten och hemresan. Ser de annorlunda ut där ändras de här också.
@@ -227,7 +231,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Mattes passerkort byter hals i `remmen.ts`. Samma tabell (`OGLAN`) styr remmen och hennes händer, så att de alltid möts, och tiderna i `REM` styr också hennes min och ljuden. Remmen får aldrig gå in i något huvud och paraplyet aldrig skymma något ansikte, det testas.
 - Segerskärmen räknar godiset ur `hamtaSkatten()`. Är allt godis i hela spelet hittat får hundarna gyllene halsband (`guldbandet.ts`).
 - Varje händelse `kontor:…` har en rad i `LJUD` i `kontorsljud.ts`, och slutets ljud ligger i listorna i `slutljud.ts`. Det testas. Bakgrunden byts från rum till rum, därför finns ingen rad i `BAKGRUND`.
-- Kör `tester/kontoret.test.ts` när banan eller reglerna ändras, `tester/stjarnbron.test.ts` när scenen dit eller starten ändras och `tester/slutet.test.ts` när något efter sista dörren ändras.
+- Två datorhundar ska klara kapitlet på högst 330 sekunder. Kör `tester/kontoret*.test.ts` när banan eller reglerna ändras, `tester/stjarnbron.test.ts` när scenen dit eller starten ändras och `tester/slutet.test.ts` när något efter sista dörren ändras.
 
 ## Ett nytt kapitel
 
