@@ -593,7 +593,7 @@ gl_FragColor=vec4(f,1.);
         const q = pablomma[i];
         if (q) fram[i] += ((q.kvar > 0 ? 1 : 0) - fram[i]) * Math.min(1, dt * 7);
         const egen = g.egen ? this.egenplats('godis', i) : null, [x, y, z] = egen ?? [g.x, g.y, g.z];
-        const syns = z - zMitt < 18 && zMitt - z < 60 && tagen[i] < 1 && (!g.dold || this.v.avslojat[i] > 0) && (!g.egen || !!egen) && (tagen[i] > 0 || this.v.finns('godis', i));
+        const syns = z - zMitt < 18 && zMitt - z < 60 && tagen[i] < 1 && (!g.egen || !!egen) && (tagen[i] > 0 || this.v.finns('godis', i));
         d.position.set(x, y + Math.sin(t * 1.8 + i) * 0.1 + tagen[i] * 2, z);
         d.rotation.set(0, t * 1.1 + i, 0.5);
         if (g.sticker) (d.position.y = y + tagen[i] * 2), d.rotation.set(0, i * 2.1 + tagen[i] * 5, 1.12);

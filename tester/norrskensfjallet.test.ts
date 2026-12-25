@@ -278,7 +278,7 @@ test('85 små ben och 3 stora, jämnt fördelade och 15 av dem sticker upp ur sn
   expect(fullt(bana)).toBe(100);
   expect(g.filter((q) => q.sticker).length).toBe(15);
   // Alla syns från början.
-  expect(g.filter((q) => q.dold || q.under || q.jord || q.egen)).toEqual([]);
+  expect(g.filter((q) => q.under || q.jord || q.egen)).toEqual([]);
   for (const q of g) for (const s of bana.skalar) expect(Math.hypot(skalX(s) - q.x, s.z - q.z)).toBeGreaterThan(1);
   // Det som hundarna inte tog på vägen ska ligga en bit över marken, eller mitt på slädens bana.
   const tagna = (await spela({ extra: true })).v.godis, fel: string[] = [];

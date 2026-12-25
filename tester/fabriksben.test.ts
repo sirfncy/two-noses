@@ -16,7 +16,7 @@ test('inget ben är gömt: det enda som måste komma fram är det som syns i mag
   expect(bana.godis.length).toBe(85);
   expect(bana.ben.length).toBe(3);
   const v = await vid(0), { maskin, fynd } = fabrik(v).data;
-  bana.godis.forEach((g, n) => expect({ n, dold: !!(g.dold || g.egen || g.under), syns: v.finns('godis', n) || maskin.regn.includes(n) }).toEqual({ n, dold: false, syns: true }));
+  bana.godis.forEach((g, n) => expect({ n, dold: !!(g.egen || g.under), syns: v.finns('godis', n) || maskin.regn.includes(n) }).toEqual({ n, dold: false, syns: true }));
   expect(maskin.regn.length).toBe(8);
   expect([0, 1, 2].filter((n) => !v.finns('ben', n) || bana.ben[n].egen)).toEqual([fynd.ror.ben, fynd.krok.ben, fynd.lock.ben]);
 });

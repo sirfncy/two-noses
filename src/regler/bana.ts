@@ -111,8 +111,6 @@ export interface Godis {
   y: number;
   z: number;
   scen: number;
-  /** Syns bara en stund efter ett skall. */
-  dold?: boolean;
   /** Ligger under en tung sak. */
   under?: string;
   /** Sitter fast och sticker upp ur något, som en snödriva. Då står det still och lutar i stället för att snurra. Högen ritar kapitlet. */

@@ -14,7 +14,7 @@ test('det är precis hundra, och inget ben är osynligt tills man skäller eller
   expect(bana.godis.length).toBe(85);
   expect(bana.ben.length).toBe(3);
   expect(fullt(bana)).toBe(100);
-  expect(bana.godis.filter((g) => g.dold || g.egen || g.under)).toEqual([]);
+  expect(bana.godis.filter((g) => g.egen || g.under)).toEqual([]);
   const v = await skapa();
   bana.godis.forEach((_, n) => expect(v.finns('godis', n), `ben ${n}`).toBe(true));
 });

@@ -85,7 +85,6 @@ test('85 godisar, lika många i varje scen, och alla går att nå', async () => 
   expect(g.length).toBe(85);
   expect([0, 1, 2, 3].map((s) => g.filter((q) => q.scen === s).length)).toEqual([21, 22, 21, 21]);
   expect(g.filter((q) => q.under || q.jord).length).toBe(8);
-  expect(g.some((q) => q.dold)).toBe(false);
   const fel: number[] = [];
   g.forEach((q, i) => {
     const luft = q.z < -199 && q.z > -312;

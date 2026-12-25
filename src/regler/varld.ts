@@ -160,7 +160,6 @@ export class Varld {
   readonly egna: Tillagg;
   readonly godis: Set<number> = new Set();
   readonly ben: Set<number> = new Set();
-  readonly avslojat: number[];
   skal = 0;
   sakHittad = false;
   klar = false;
@@ -284,7 +283,6 @@ export class Varld {
     this.morotter = (bana.kanna?.morotter ?? []).map((m, i) => ({ m, vuxen: losta.has(`morot${i}`) ? 1 : 0, tag: [0, 0] }));
     this.morotForm = this.morotter.map((q) => rund(q.m.x, this.morottopp(q), q.m.z, q.m.r, q.m.topp, q.vuxen >= 1 || q.m.hur === 'grav'));
     if (bana.humla) Object.assign(this.humla, { x: bana.humla.x, y: bana.humla.y, z: bana.humla.z });
-    this.avslojat = bana.godis.map(() => 0);
     if (sparat) sparatGodis(bana, sparat).forEach((g) => this.godis.add(g));
     sparat?.ben.forEach((g) => g < bana.ben.length && this.ben.add(g));
     // Ett ben som redan är taget har lämnat ett hål efter sig.
@@ -600,9 +598,6 @@ export class Varld {
       if (q.snigel && !q.last && nara(q.x, q.z, q.t.r) && q.snigel.skall()) this.hand('snigelin', q.x + q.t.snigel!.huvud[0], 0.6, q.z + q.t.snigel!.huvud[1]);
     }
     for (const q of this.vallningar) q.skall(h.x, h.z, (typ, x, y, z, nr) => this.hand(typ, x, y, z, undefined, nr));
-    this.bana.godis.forEach((g, n) => {
-      if (g.dold && nara(g.x, g.z)) this.avslojat[n] = F.avslojar;
-    });
     for (const g of this.bana.hyss)
       if (g.typ === 'groda' && nara(g.x, g.z) && this.stegNr > this.grodTid) {
         this.grodTid = this.stegNr + 60;
@@ -1632,8 +1627,7 @@ export class Varld {
         }
         return;
       }
-      this.avslojat[n] = Math.max(0, this.avslojat[n] - DT);
-      if (this.godis.has(n) || g.egen || (g.dold && !this.avslojat[n]) || (g.under && !this.tung(g.under).klar) || !this.finns('godis', n)) return;
+      if (this.godis.has(n) || g.egen || (g.under && !this.tung(g.under).klar) || !this.finns('godis', n)) return;
       if (g.plog ? !skar || Math.hypot(skar[0] - g.x, skar[1] - g.z) > 1.3 : !nara(g.x, g.y, g.z, 1.15)) return;
       this.godis.add(n);
       this.hand('godis', g.x, g.y, g.z);

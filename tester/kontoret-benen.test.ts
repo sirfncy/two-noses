@@ -12,7 +12,7 @@ const { skapa, vidSkal, spela } = spelare(bana);
 test('85 små ben och 3 stora, jämnt över scenerna, och inget är dolt', async () => {
   expect([0, 1, 2, 3].map((s) => bana.godis.filter((q) => q.scen === s).length)).toEqual([21, 21, 21, 22]);
   expect(bana.godis.length + bana.ben.length * INST.guldben).toBe(100);
-  expect(bana.godis.filter((q) => q.dold || q.under || q.jord)).toEqual([]);
+  expect(bana.godis.filter((q) => q.under || q.jord)).toEqual([]);
   // Allt finns från början. Det enda som väntar är våningen ovanför hissen, som ingen kan se nerifrån.
   const v = await skapa();
   bana.godis.forEach((q, n) => expect({ n, finns: v.finns('godis', n) }).toEqual({ n, finns: q.z > HISS.z - HISS.d }));

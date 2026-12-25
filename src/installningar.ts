@@ -15,7 +15,6 @@ export const INST = {
   },
   forma: {
     radie: 6, // m, lika långt för skall och klibb
-    avslojar: 4, // s som dolda saker syns efter ett skall
     knuffFart: 2.4, // m/s
     rullFart: 3, // m/s, stenar som rullar åt alla håll
     blommaRubbas: 1.5, // m som den som håller kan flytta blommorna i sidled

@@ -16,7 +16,7 @@ const par = (i: 0 | 1, a: Styrning, b: Styrning = STILLA): [Styrning, Styrning] 
 test('inget ben är gömt', async () => {
   const v = await skapa();
   expect([bana.godis.length, bana.ben.length]).toEqual([85, 3]);
-  expect(bana.godis.flatMap((g, n) => (g.dold || g.under || g.jord || !v.finns('godis', n) ? [n] : []))).toEqual([]);
+  expect(bana.godis.flatMap((g, n) => (g.under || g.jord || !v.finns('godis', n) ? [n] : []))).toEqual([]);
   expect(bana.ben.filter((g, n) => g.under || !v.finns('ben', n))).toEqual([]);
 });
 

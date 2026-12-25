@@ -38,15 +38,13 @@ const RAFFLOR = 11, ute = (f: number, rho: number) => (rho < 0.12 ? '#c9b3c4' : 
 /** Så högt över botten gångjärnet sitter, för en snäcka i storlek 1. */
 const LYFT = 0.29;
 
-/** Snäckorna. De som liknar varandra ritas i fyra anrop: den tunga, de som bara rapar och de små som gömmer godis. Den kittliga och rymlingen har egna figurer. Svaret är var munnen är på dem som har en pärla. */
+/** Snäckorna. De som liknar varandra ritas i fyra anrop: den tunga och de som bara rapar. Den kittliga och rymlingen har egna figurer. Svaret är var munnen är på dem som har en pärla. */
 export function snackorna(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sandmoln): Munnen[] {
   const { revet } = hav, { v } = vy, R = 1, lock = skalhalva(R, 1, 0.72, RAFFLOR, 0.07, ute, '#fff6ef'), botten = ihop([skalhalva(R, -1, 0.26, RAFFLOR, 0.05, ute, '#fff0ea'), kudden()]);
-  const godis = v.bana.godis.flatMap((g, i) => (g.dold ? [{ g, i }] : []));
   interface En { x: number; y: number; z: number; vrid: number; s: number; farg: string; gap: () => number; skak: () => number }
   const alla: En[] = [
     ...revet.snackor.flatMap((q, i): En[] => (q instanceof Tung ? [{ ...q.p, s: q.p.r, farg: PARLOR[i], gap: () => q.glipa, skak: () => (q.vaken > 0 && !q.haller && !q.tagen ? 1 : 0) }] : [])),
     ...revet.plan.lockbeten.map(([x, y, z], i): En => ({ x, y, z, vrid: 0.35 * sin(i * 2.4), s: 1.12 + 0.06 * sin(i * 5), farg: ['#8fb7d9', '#9ec9c0', '#a8a6d6', '#8fc3d9'][i % 4], gap: () => { const t = revet.rap[i]; return t < 0.9 ? sin(Math.min(1, t / 0.9) * P) * 0.75 : 0; }, skak: () => Math.max(0, 1 - revet.rap[i] / 1.4) * 2 })),
-    ...godis.map(({ g, i }, n): En => ({ x: g.x, y: g.y - 0.62, z: g.z + 0.1, vrid: 0.5 * sin(n * 3.1), s: 0.46, farg: ['#ffd84d', '#7fe0c4', '#ff9a8a'][n % 3], gap: () => (v.avslojat[i] > 0 || v.godis.has(i) ? 1 : 0.04 + 0.05 * Math.max(0, sin(v.stegNr / 60 * 1.3 + n * 2)) ** 6), skak: () => 0 })),
   ];
   const upp = new Flock(lock, alla.length, 0.032, alla.map((q) => q.farg)), ner = new Flock(botten, alla.length, 0.032, alla.map((q) => q.farg));
   vy.rot.add(upp.g, ner.g);

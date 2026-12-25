@@ -25,7 +25,7 @@ const mot = (v: Varld, i: H2, x: number, y: number, z: number): Styrning => {
 test('varje ben syns från början, och inget av dem är gömt', () => {
   expect(b.godis.length).toBe(85);
   expect(b.ben.length).toBe(3);
-  expect(b.godis.filter((g) => g.dold || g.under || g.jord)).toEqual([]);
+  expect(b.godis.filter((g) => g.under || g.jord)).toEqual([]);
 });
 
 test('varje litet ben som ligger framme går att simma till och ta', async () => {

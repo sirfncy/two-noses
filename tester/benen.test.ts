@@ -8,8 +8,8 @@ import { storbygget } from '../src/varldar/storbygget';
 import { tradgarden } from '../src/varldar/tradgarden';
 import { mot, spelare, stall } from './spela';
 
-test('varje kapitel är värt exakt 100 ben, och inget ben är gömt', () => {
-  for (const b of KAPITEL) expect({ id: b.id, antal: b.godis.length + b.ben.length * INST.guldben, fullt: fullt(b), dolda: b.godis.filter((g) => g.dold).length }).toEqual({ id: b.id, antal: 100, fullt: 100, dolda: 0 });
+test('varje kapitel är värt exakt 100 ben', () => {
+  for (const b of KAPITEL) expect({ id: b.id, antal: b.godis.length + b.ben.length * INST.guldben, fullt: fullt(b) }).toEqual({ id: b.id, antal: 100, fullt: 100 });
 });
 
 /** De som bara går att ta från humlan, båten, pumpan, svampen, krukan, hallonet och gungbrädan prövas i kapitlets egna test och i `krafter.test.ts`. De i jorden prövas i `jordhogar.test.ts`. */
