@@ -55,6 +55,7 @@ export class Plask {
   private ring: THREE.Mesh;
   private yta = ringyta();
   private droppar: THREE.InstancedMesh;
+  private kant: THREE.InstancedMesh;
   private dropp = Array.from({ length: DROPPAR }, () => ({ x: 0, y: -9, z: 0, vx: 0, vy: 0, vz: 0, s: 0 }));
   private d = new THREE.Object3D();
   private tid = 9;
@@ -66,10 +67,10 @@ export class Plask {
     this.ring = new THREE.Mesh(new THREE.PlaneGeometry(17, 17).rotateX(-P / 2), this.yta.m);
     this.ring.position.y = 0.03;
     this.droppar = new THREE.InstancedMesh(droppe, vatten, DROPPAR);
-    const kant = new THREE.InstancedMesh(droppe, kontur(0.024, LINJE), DROPPAR);
-    kant.instanceMatrix = this.droppar.instanceMatrix;
-    this.droppar.frustumCulled = kant.frustumCulled = false;
-    this.g.add(this.krona, this.ring, this.droppar, kant);
+    this.kant = new THREE.InstancedMesh(droppe, kontur(0.024, LINJE), DROPPAR);
+    this.kant.instanceMatrix = this.droppar.instanceMatrix;
+    this.droppar.frustumCulled = this.kant.frustumCulled = false;
+    this.g.add(this.krona, this.ring, this.droppar, this.kant);
     this.g.position.y = YTA;
     this.g.visible = false;
   }
@@ -116,6 +117,8 @@ export class Plask {
       this.droppar.setMatrixAt(i, this.d.matrix);
     });
     this.droppar.instanceMatrix.needsUpdate = true;
+    // Ringarna på ytan håller på mycket längre än dropparna.
+    this.droppar.visible = this.kant.visible = this.dropp.some((q) => q.y > -0.3);
   }
 }
 

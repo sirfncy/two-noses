@@ -86,10 +86,23 @@ export class Varldsvy {
   readonly gard = new THREE.Group();
   /** Rita inget bortom dimman, även när kapitlets egen kamera står längre bak än den vanliga. */
   tillDimman = false;
+  /** Rita inget bakom bildens nederkant. När hundarna är långt ifrån varandra står kameran högt, och då börjar bilden långt framför den. Kräver att det som är långt har sitt `d`. */
+  tillNederkanten = false;
   readonly bitar: { g: THREE.Object3D; z: number; d?: number; klipp?: Klipp }[] = [];
   readonly uppdatera: ((t: number, dt: number) => void)[] = [];
   /** Hur långt bilden har kommit mellan två steg i reglerna, 0–1. */
   andel = 1;
+  /** Kameran som bilden tas med, för det som bara ska ritas när det syns. */
+  kamera: THREE.PerspectiveCamera | null = null;
+  private bildkon = new THREE.Frustum();
+  private konen = new THREE.Matrix4();
+  private matning = new THREE.Sphere();
+  /** Syns något av klotet i bilden, eller så många meter utanför den? */
+  syns({ center, radius }: THREE.Sphere, utanfor = 0) {
+    this.matning.center.copy(center);
+    this.matning.radius = radius + utanfor;
+    return !this.kamera || this.bildkon.intersectsSphere(this.matning);
+  }
   /** En scen spelas i världen. Då visas inga ringar eller pilar. */
   film = false;
   /** Hur djupt en hund har gått ner i kanalen, i meter. Reglerna ser marken som platt. */
@@ -183,6 +196,7 @@ export class Varldsvy {
     const in_ = till(F), smatt = till(tuvor), halm = till(balar);
     const vaxt = (z: number, d: Delar) => (in_(z, ...d.stort), smatt(z, ...d.smatt), halm(z, ...(d.halm ?? [])));
     const hackar = new Map<number, G[]>(), pensel: Pensel = { stort: in_, smatt, vaxt }, luft = LANDSKAP[b.miljo];
+    this.tillNederkanten = b.miljo === 'tradgard' || b.miljo === 'aker';
     if (b.miljo === 'aker') {
       aker(this, b, pensel);
       bygget(this, pensel);
@@ -300,7 +314,9 @@ gl_FragColor=vec4(f,1.);
       const n = 8, form = konturform(pa(boll(R, bladton, 18), 0, 0, b.r * 0.52, [0, 0, 0], [0.8, 0.16, 1.05]));
       const blad = new THREE.InstancedMesh(form, malat, n), kant = new THREE.InstancedMesh(form, kontur(0.045), n), d = new THREE.Object3D();
       kant.instanceMatrix = blad.instanceMatrix;
-      blad.castShadow = blad.receiveShadow = true;
+      // Vattnet tar inte emot några skuggor, så bara tulpanen på land kastar en.
+      blad.castShadow = !!b.tulpan;
+      blad.receiveShadow = true;
       blad.frustumCulled = kant.frustumCulled = false;
       d.rotation.order = 'YXZ';
       krona.add(blad, kant);
@@ -515,7 +531,8 @@ gl_FragColor=vec4(f,1.);
       const q = this.v.humla, s = Math.max(dt, 0.001), f = Math.min(1, dt * 6), sats = q.flyger ? 0 : Math.min(1, q.sats / H.satsTid);
       if (q.framme) borta += dt;
       const nara = this.v.hundar[0].z - q.z;
-      g.visible = borta < 6 && nara < 60;
+      // Bortom dimman syns den inte, och den är en av de tyngsta sakerna i bilden.
+      g.visible = borta < 6 && nara < 60 && (q.framme || !this.kamera || this.kamera.position.z - q.z - 3 < dimma.langt.value);
       if (!q.framme) {
         g.position.set(q.x, q.y + (q.flyger ? Math.sin(t * 3) * 0.08 : 0), q.z);
         g.rotation.z += (klam(((lx - q.x) / s) * 0.07, 0.4) + q.skak - g.rotation.z) * (q.kast ? 1 : f);
@@ -824,27 +841,37 @@ gl_FragColor=vec4(f,a);
   rita(t: number, dt: number, andel: number, kz: number, kx: number, sikt: number, bak: number, kam: number, nederkant = bak - 5) {
     tiden.value = t;
     this.andel = andel;
+    if (this.kamera) {
+      this.kamera.updateMatrixWorld();
+      this.konen.copy(this.kamera.matrixWorld).invert().premultiply(this.kamera.projectionMatrix);
+      this.bildkon.setFromProjectionMatrix(this.konen);
+    }
     this.fjarran.position.set(kx * 0.8, 0, kz);
-    const slut = this.tillDimman ? Math.max(kz - sikt, kam - dimma.langt.value) : kz - sikt;
+    const slut = this.tillDimman ? Math.max(kz - sikt, kam - dimma.langt.value) : kz - sikt, narmast = this.tillNederkanten ? Math.min(bak, nederkant + 5) : bak;
     for (const b of this.bitar) {
-      b.g.visible = b.z - (b.d ?? 0) / 2 < bak && b.z + (b.d ?? 0) / 2 > slut;
+      b.g.visible = b.z - (b.d ?? 0) / 2 < (b.klipp ? bak : narmast) && b.z + (b.d ?? 0) / 2 > slut;
       // Det som ligger nedanför bilden kastar ändå skugga några meter in i den.
       if (b.g.visible) b.klipp?.(bak - 5, slut - 4, kam - dimma.langt.value + 6, kz - 27, Math.min(bak - 5, nederkant));
     }
     this.uppdatera.forEach((f) => f(t, dt));
     const m = new THREE.Matrix4();
-    for (let i = 0; i < 90; i++) {
+    let sist = 0;
+    for (let i = 0; i < this.partiklar.length; i++) {
       const p = this.partiklar[i];
-      if (p && p.liv > 0) {
+      if (p.liv > 0) {
         p.liv -= dt;
         p.vy -= 9 * dt;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         p.z += p.vz * dt;
       }
-      const s = p ? Math.max(0, p.liv) * p.s * 1.6 : 0;
-      this.bollar.setMatrixAt(i, p ? m.makeScale(s, s, s).setPosition(p.x, p.y, p.z) : m.makeScale(0, 0, 0));
+      const s = Math.max(0, p.liv) * p.s * 1.6;
+      this.bollar.setMatrixAt(i, m.makeScale(s, s, s).setPosition(p.x, p.y, p.z));
+      if (s > 0) sist = i + 1;
     }
+    // Bara de som lever ritas, och när alla har lagt sig börjar listan om.
+    this.partiklar.length = this.bollar.count = sist;
+    this.bollar.visible = sist > 0;
     this.bollar.instanceMatrix.needsUpdate = true;
   }
 

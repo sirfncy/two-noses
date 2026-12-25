@@ -200,6 +200,7 @@ export class Vy {
       this.scen.fog = new THREE.Fog(dis, INST.dimma.nara, INST.dimma.langt);
       dimma.farg.value.set(dis);
       this.varld = new Varldsvy(this.scen, v);
+      this.varld.kamera = this.kam;
       Object.assign(this.sol.shadow.camera, { left: -26, right: 26, top: 24, bottom: -24, near: 1, far: 80 });
     }
     this.sol.shadow.camera.updateProjectionMatrix();
