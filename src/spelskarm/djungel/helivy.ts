@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { INST } from '../../installningar';
-import { TOPPEN } from '../../varldar/djungeln';
+import { JAKTEN, TOPPEN } from '../../varldar/djungeln';
 import { cyl, farga, ihop, kantad, pa } from '../former';
 import { Samling } from '../kontor/samling';
 import { Taktring } from '../oken/taktring';
@@ -17,7 +17,7 @@ import { lov, mossten, P, type V3 } from './vaxter';
 
 const N = INST.dino.heli;
 /** Långhalsen vid vulkanen bär ungen på huvudet. Hjässan är här när helikoptern kommer. */
-export const MAMMA: V3 = [-2.7, TOPPEN + 2.5, -643.4];
+export const MAMMA: V3 = [-2.7, TOPPEN + 2.5, -643.4 - JAKTEN];
 /** Helikoptern uppe på vulkanen, lianerna som håller fast den, startsnöret, färden upp och hatten som kastas. */
 export let heli: Heli | null = null;
 export function helikoptern(s: Scen): Del {
@@ -33,9 +33,9 @@ export function helikoptern(s: Scen): Del {
   sam.bygg(vy, D.plats[2], 14);
   for (const [n, [x, z]] of D.lianer.entries()) fast.stort.lagg(ihop([mossten(0.55, 0.5, n + 2, [VULKAN.mork, VULKAN.mellan, VULKAN.ljus]), kantad(pa(cyl(0.16, 0.3, 0.4, '#5c9447', 8), 0, 0.5, 0))]), x, TOPPEN, z);
   // Klippan i lavan där långhalsen står.
-  fast.stort.lagg(farga(mossten(6.4, TOPPEN + 1.4, 5), (_x, y) => (y > TOPPEN ? '#8fc153' : y > TOPPEN - 1.2 ? '#5b8a48' : '#75606c')), -13.6, -0.5, -656.4);
-  const mam = new Samling(0.07), lang = new Jatte(vy, mam, SKINN.mamma, [-11.2, TOPPEN + 5.5, -655], P / 2 - 0.35, 0.92, 1.1, 4.4, 0.2, 5);
-  mam.bygg(vy, -645, 40);
+  fast.stort.lagg(farga(mossten(6.4, TOPPEN + 1.4, 5), (_x, y) => (y > TOPPEN ? '#8fc153' : y > TOPPEN - 1.2 ? '#5b8a48' : '#75606c')), -13.6, -0.5, -656.4 - JAKTEN);
+  const mam = new Samling(0.07), lang = new Jatte(vy, mam, SKINN.mamma, [-11.2, TOPPEN + 5.5, -655 - JAKTEN], P / 2 - 0.35, 0.92, 1.1, 4.4, 0.2, 5);
+  mam.bygg(vy, -645 - JAKTEN, 40);
   const dragknapp = knappover(vy, 'klibb', 0, 0, 0, 0.74), skallknapp = knappover(vy, 'skall', 0, 0, 0, 0.74), takt = new Taktring(0.8, 'skall'), plats = [new Tassplats(vy, 'skall', -1.6, TOPPEN, D.plats[2] + 2.9, 'klick', 1, 1.1), new Tassplats(vy, 'klibb', 1.6, TOPPEN, D.plats[2] + 2.9, 'klick', 1.1, 1.2)], dragplats = new Tassplats(vy, 'klibb', 0, TOPPEN, 0, 'hall', 1, 1.1);
   vy.rot.add(takt.g);
   D.lianer.forEach((_, n) => vy.grepp.set('helilian' + n, () => { const p = band[n].position; return { p: [p.x, p.y, p.z] as const, r: 0.2, ut: 0.3 }; }));
@@ -45,7 +45,7 @@ export function helikoptern(s: Scen): Del {
   return {
     rita(bild, t, dt) {
       virvel.prick = true;
-      if (!nara(vy, -596, -650, 60, 40)) return void (h1.g.visible = false), lang.rita(0, 0, 0, 0, t, false), slangar.forEach((q) => (q.g.visible = false)), (snore.g.visible = false);
+      if (!nara(vy, -596 - JAKTEN, -650 - JAKTEN, 60, 40)) return void (h1.g.visible = false), lang.rita(0, 0, 0, 0, t, false), slangar.forEach((q) => (q.g.visible = false)), (snore.g.visible = false);
       h1.g.visible = true;
       hosta += dt; yl += dt;
       brast.forEach((_, n) => (brast[n] += dt));

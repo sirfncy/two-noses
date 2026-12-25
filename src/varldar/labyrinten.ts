@@ -43,7 +43,7 @@ export const LAB: Labyrint = {
     // Runt gläntan, och ut mot kanten så att ingen går bredvid.
     { a: [-GANG.vagg, GANG.slut], b: [-GLANTAN.x, GLANTAN.z0] }, { a: [GANG.vagg, GANG.slut], b: [GLANTAN.x, GLANTAN.z0] }, langs(GLANTAN.z0, GLANTAN.z1, -GLANTAN.x), langs(GLANTAN.z0, GLANTAN.z1, GLANTAN.x),
     // Från gläntans kanter in till trädet. Först när det vaknar går det att komma förbi.
-    tvars(-GLANTAN.x, -7.2, GLANTAN.z1), tvars(7.2, GLANTAN.x, GLANTAN.z1),
+    tvars(-GLANTAN.x, -4.7, GLANTAN.z1), tvars(4.7, GLANTAN.x, GLANTAN.z1),
   ],
   levande: [
     tvars(X[2], X[3], R[0], { id: 'bakom', undan: [-4.4, 0], oppen: true, knuff: [0, -1] }),

@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { brus } from '../../karaktarer/pals';
-import { boll, cyl, farga, ihop, kantad, pa, ror, slump } from '../former';
+import { boll, cyl, farga, ihop, kantad, pa, ror, slump, utanSkugga } from '../former';
 import type { Hund } from '../hund';
 import { Samling } from '../kontor/samling';
 import { skarm, snitt } from '../kontor/snitt';
 import { VEMFARG } from '../ringar';
 import { Slang } from '../slang';
-import { darr, klam, knappover, mot, nara, Tassplats, type Del, type Scen } from './del';
+import { darr, klam, knappover, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { F, GRON } from './farg';
 import { nackrosblad } from './langhalsvy';
 import { jatteblomma, lian, lov, P } from './vaxter';
@@ -49,26 +49,27 @@ export function lianerna(s: Scen): Del {
   const { vy, d, liten, stor, fast } = s, LUFT = snitt('', 'djungelgren'), { lian: L } = d, D = L.d, H = vy.v.hundar, sam = new Samling(0.045);
   // Grova grenar tvärs över ravinen, från jätteträden på var sin sida. Ingen lian hänger i luften.
   const farg = (x: number, y: number, z: number) => (y > 0.1 && brus(x * 0.7, 3, z) > 0.52 ? '#93c455' : brus(x * 0.9, y * 3, z * 3) > 0.55 ? F.barkmork : F.bark);
+  const grenar: { g: THREE.Object3D; z: number; upp: number }[] = [];
   for (const [k, z] of [...new Set(D.lianer.map((q) => q.z))].entries()) {
-    const har = D.lianer.filter((q) => q.z === z), y = Math.max(...har.map((q) => q.y)) + 0.35, sida = k % 2 ? 1 : -1, slut = har.length > 1 ? 23 : 7;
-    // Grenen rivs upp i ett titthål där den skymmer en hund.
-    skarm(vy, z, 4, [ihop([
-      kantad(ror([[-sida * 25, y + 3.4, 0], [-sida * 13, y + 1.1, 0.3], [-sida * 3, y + 0.06, 0], [sida * 5, y + 0.12, -0.1], [sida * slut, y + (slut > 10 ? 3 : 1.2), 0.2]], 0.36, farg, 26, 9)),
-      ...[-17, -10, -5.6, 5.4].map((x, i) => pa(lov(1 + (i % 2) * 0.4, i + k * 3, 0.55), -sida * -x, y + (Math.abs(x) > 9 ? 1.9 : 0.7), 0.2)),
+    const har = D.lianer.filter((q) => q.z === z), y = Math.max(...har.map((q) => q.y)) + 0.35, sida = k % 2 ? 1 : -1, slut = har.length > 1 ? 9 : 6;
+    // Grenen är smal, så att den inte täcker överkanten när den är närmast kameran. Den rivs upp i ett titthål där den skymmer en hund.
+    grenar.push({ z, upp: 0, g: skarm(vy, z, 4, [ihop([
+      kantad(ror([[-sida * 25, y + 3.4, 0], [-sida * 13, y + 1.1, 0.3], [-sida * 3, y + 0.06, 0], [sida * 5, y + 0.12, -0.1], [sida * slut, y + 1.2, 0.2]], 0.19, farg, 26, 7)),
+      ...[-19, -13.5].map((x, i) => pa(lov(1 + (i % 2) * 0.4, i + k * 3, 0.55), sida * x, y + 2, 0.2)), pa(lov(0.55, k * 3 + 2, 0.5), sida * slut, y + 1.4, 0.2),
       ...har.map((q) => kantad(ror([[q.x - 0.25, y, 0.32], [q.x, y + 0.42, 0], [q.x + 0.2, y - 0.02, -0.34], [q.x - 0.1, y - 0.38, 0], [q.x - 0.25, y, 0.3]], 0.13, GRON.gras, 12, 7))),
-    ]).translate(0, 0, z)], 0.05, LUFT);
+    ]).translate(0, 0, z)], 0.05, LUFT) });
     // Små lianer som bara hänger där.
     for (let i = 0; i < 6; i++) { const x = -sida * (8 + i * 2.6); fast.pynt.lagg(lian([0, 0, 0], [0.2, -2.6 - slump(i, k) * 3.4, 0], 0, 0.06, 6, i + k * 7), x, y + 0.6 + i * 0.22, z + 0.2); }
   }
   // Knoppen som håller den sista lianen, i en egen kvist.
   const [kx, ky, kz] = D.knopp;
-  skarm(vy, kz, 4, [ihop([kantad(ror([[7, -ky, 1.2], [5.6, -ky + 3, 0.6], [3.4, 0.5, 0.1], [0.2, 0.45, 0]], 0.2, F.bark, 14, 8)), pa(lov(0.8, 5, 0.7), 3.4, 0.9, 0), pa(lov(0.6, 8, 0.7), 5.8, -1.4, 0.4)]).translate(kx, ky, kz)], 0.05, LUFT);
+  const kvist = skarm(vy, kz, 4, [ihop([kantad(ror([[7, -ky, 1.2], [5.6, -ky + 3, 0.6], [3.4, 0.5, 0.1], [0.2, 0.45, 0]], 0.2, F.bark, 14, 8)), pa(lov(0.8, 5, 0.7), 3.4, 0.9, 0), pa(lov(0.6, 8, 0.7), 5.8, -1.4, 0.4)]).translate(kx, ky, kz)], 0.05, LUFT);
   const knopp = sam.lagg(vy, [kantad(pa(farga(new THREE.SphereGeometry(0.46, 14, 10).scale(1, 1.25, 1), (_x, y) => (y > 0.2 ? '#8fd0ff' : VEMFARG.skall)), 0, 0, 0)), ...[0, 1, 2, 3].map((i) => kantad(pa(boll(0.24, GRON.gras, 7), Math.sin(i * 1.57) * 0.24, 0.44, Math.cos(i * 1.57) * 0.24, [0.5, i * 1.57, 0], [0.6, 0.3, 1.2]), 0.5))], kx, ky, kz);
   // Lianerna själva: mjuka slangar med en knopp i hundens färg där man griper.
   const ljus = new THREE.Color('#a5d45c'), mitt = new THREE.Color('#79b446'), mork = new THREE.Color('#4c8a3a');
   const slangar = D.lianer.map((q, n) => {
     const tjock = q.vem === 'bada' ? 0.17 : 0.11, sl = new Slang(12, 7, (i, j) => ((i * 2 + j + n) % 5 === 0 ? mork : (i + j) % 3 ? mitt : ljus), 0.035), punkter = Array.from({ length: 12 }, () => new THREE.Vector3());
-    vy.rot.add(sl.g);
+    vy.rot.add(utanSkugga(sl.g));
     vy.bitar.push({ g: sl.g, z: q.z, d: 14 });
     const grepp = (q.vem === 'bada' ? (['skall', 'klibb'] as const) : [q.vem === 'liten' ? ('skall' as const) : ('klibb' as const)]).map((vem) => {
       const g = sam.sak([kantad(pa(cyl(tjock + 0.075, tjock + 0.075, 0.5, VEMFARG[vem], 12), 0, 0, 0)), ...[-1, 1].map((k) => kantad(pa(cyl(tjock + 0.1, tjock + 0.1, 0.07, '#fff3d6', 12), 0, k * 0.25, 0), 0.6)), ...[0, 1, 2, 3].map((i) => kantad(pa(boll(0.28, i % 2 ? GRON.gras : GRON.ljus, 7), Math.sin(i * 1.57) * 0.24, 0.42, Math.cos(i * 1.57) * 0.24, [0.6, i * 1.57, 0], [0.55, 0.16, 1.25]), 0.5))]);
@@ -112,9 +113,14 @@ export function lianerna(s: Scen): Del {
           k.rita(t, dt, !L.klar && !L.over[i] && !l.pa.includes(i) && !h.ombord && h.z > p.z && h.z < p.z + 13, Math.hypot(h.x - x, h.z - z) < 3.2);
         });
       });
+      // Grenen sviktar upp ur bilden när båda har släppt den och är förbi.
+      for (const q of grenar) (q.upp = mot(q.upp, +(Math.max(H[0].z, H[1].z) < q.z - 6.5), 1.6, dt)), (q.g.position.y = q.upp * 8);
       // Den sista lianen är fastbunden i knoppen tills den lilla skäller.
       knopp.scale.setScalar(L.lossad ? 0.7 : 1 + 0.06 * Math.sin(t * 4));
       knopp.rotation.z = L.lossad ? 0 : Math.sin(t * 2.2) * 0.08;
+      // När båda är förbi sviktar kvisten upp ur bilden, så att den inte skymmer den stora dinosaurien.
+      kvist.position.y = 7 * mjuk(-Math.max(H[0].z, H[1].z), 465, 477);
+      knopp.position.y = ky + kvist.position.y;
       skallknapp.rita(t, dt, !L.lossad && L.over[liten], Math.hypot(H[liten].x - kx, H[liten].z - kz) < 6);
       for (const i of [liten, stor]) {
         const h = H[i], hund = bild.hundar[i], n = L.nr(i);

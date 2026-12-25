@@ -62,6 +62,7 @@ function slag(x: number, z: number): [number, number, number, number] {
   let mitt = Math.sin(z * 0.09) * 1.6, bredd = 2.5;
   if (z < -92 && z > -281) (mitt = 5), (bredd = 1.9);
   else if (z < -291 && z > -316) { const v = G.vag; let i = 0; while (i < v.length - 2 && z < v[i + 1][1]) i++; const [p, q] = [v[i], v[i + 1]]; mitt = p[0] + ((q[0] - p[0]) * klam((p[1] - z) / (p[1] - q[1]))); }
+  else if (z < -503 && z > LAVA0) (mitt = -2.2), (bredd = 3.6);
   const dit = z < -92 && z > -281 ? Math.abs(a - mitt) : Math.abs(x - mitt), stig = 1 - mjuk(dit + n * 1.6, bredd - 0.9, bredd + 0.9);
   const strand = VATTEN.some(([p, q]) => (z > p && z < p + 1.4) || (z < q && z > q - 1.4)) || (z < GYTTJA[0] + 1.6 && z > GYTTJA[1] - 1.6) ? 0.75 : 0;
   const djup = golvet(klam(x, -KANT, KANT), z);

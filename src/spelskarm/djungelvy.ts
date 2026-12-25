@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { iDjungeln } from '../regler/djungeln';
 import { agget } from './djungel/aggvy';
+import { aningar } from './djungel/aningar';
 import { chilin } from './djungel/chilivy';
 import type { Del, Fast, Scen } from './djungel/del';
 import { musiken, slingorna, spelaDjungeln, underlaget } from './djungel/djungelljud';
+import { jakt, skalv } from './djungel/jaktvy';
 import { helikoptern } from './djungel/helivy';
 import { langhalsarna } from './djungel/langhalsvy';
 import { lava } from './djungel/lavavy';
@@ -33,7 +35,7 @@ export const djungelvy: Kapitelvy = {
     const s: Scen = { vy, pensel, d: iDjungeln(vy.v), liten: vy.v.med('skall') as 0 | 1, stor: vy.v.med('klibb') as 0 | 1, fast };
     himlen(vy);
     marken(vy);
-    delar = [langhalsarna(s), ritten(s), agget(s), chilin(s), lianerna(s), rex(s), lava(s), unge(s), helikoptern(s), skrap(s), spillror(s)];
+    delar = [langhalsarna(s), ritten(s), agget(s), chilin(s), lianerna(s), rex(s), jakt(s), aningar(s), lava(s), unge(s), helikoptern(s), skrap(s), spillror(s)];
     lunden(s);
     Object.values(fast).forEach((q: Stilla) => q.bygg(vy));
   },
@@ -57,6 +59,8 @@ export const djungelvy: Kapitelvy = {
     ljuset(vy, bild, dt);
     delar.forEach((d) => d.rita?.(bild, t, dt));
     film.nu?.efter(vy, bild, t, dt);
+    // Marken skakar mjukt av stora steg, aldrig med ryck.
+    if (skalv.nu > 0.01) bild.kam.position.y += Math.sin(t * 24) * 0.075 * skalv.nu;
     slingorna(vy, dt);
   },
 };
