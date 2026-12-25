@@ -81,8 +81,8 @@ export function godiskraftvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
   // Stort godis gör en stor, och litet godis gör en liten. Tuggummit är en rund boll med ett band i hundens färg.
   const godis = {
     jattekola: new Skara(vy, karamell(0.46, [BLA, LJUSBLA], true), 1), krympkola: new Skara(vy, karamell(0.2, [GUL, LJUSGUL]), 2),
-    tuggummi: new Skara(vy, ihop([boll(0.36, (x, y) => (Math.hypot(x + 0.14, y - 0.2) < 0.1 ? '#ffe6f1' : TUGG), 24), svarv([[0.355, -0.1], [0.39, -0.08], [0.39, 0.08], [0.355, 0.1]], '#ffffff', 26)]), 3, { farger: true }), rova: null,
-  } as const;
+    tuggummi: new Skara(vy, ihop([boll(0.36, (x, y) => (Math.hypot(x + 0.14, y - 0.2) < 0.1 ? '#ffe6f1' : TUGG), 24), svarv([[0.355, -0.1], [0.39, -0.08], [0.39, 0.08], [0.355, 0.1]], '#ffffff', 26)]), 3, { farger: true }), rova: null, lysbar: null,
+  };
   const fat = (q: Frukt) => { const s = q.vem === 'liten'; return pa(svarv([[0, 0], [0.62, 0], [0.7, 0.05], [0.66, 0.09], [0.5, 0.06], [0, 0.05]], (x, _y, z) => { const r = Math.hypot(x, z); return r > 0.55 ? (s ? BLA : GUL) : r > 0.3 ? TON.gradde : s ? LJUSBLA : LJUSGUL; }, 30), q.x, 0, q.z); };
   frukt.lista.forEach((q) => stort(q.z, fat(q)));
   const A = new V3(), B = new V3(), mun = new V3(), rosa = new THREE.Color(), tuggar = new Skara(vy, boll(1, (x, y) => (Math.hypot(x + 0.4, y - 0.5) < 0.26 ? '#ffe6f1' : TUGG), 18), 2, { kant: 0.02 });
