@@ -21,6 +21,8 @@ import { buketter, revhojd, sidkroppar, vallen, vallkroppar, type Bukett, type S
 /** En fristående sten, en bred bordskorall eller en bukett koraller. slag är hur den ser ut. */
 export interface Rev extends Block { slag: 'sten' | 'bord' | 'bukett' }
 const sten = (x: number, z: number, topp: number, r: number, slag: Rev['slag'] = 'sten'): Rev => ({ x, topp, z, b: r * 2, h: topp + 0.6, d: r * 2, typ: 'hylla', rund: true, slag });
+/** Ingen sten är helt rund: den har en udde åt ena hållet och en grund vik åt det andra, olika för varje. */
+const buktig = (q: Rev, n: number): Rev => { const r = q.b / 2, s = n % 2 ? 1 : -1, bred = r * 1.15; return { ...q, strand: { horn: [r, r, r, r], bukter: [[s > 0 ? 'h' : 'v', q.z + (n % 3 - 1) * r * 0.4, bred, 0.55 + (n % 4) * 0.12], ['fram', q.x + s * r * 0.45, bred, n % 3 === 1 ? 0.75 : 0.3], ['fram', q.x - s * r * 0.4, r * 0.8, -0.35], ['bak', q.x - s * r * 0.3, bred, 0.35 + (n % 3) * 0.2]] } }; };
 /** Godis i en båge, som ett simtag. */
 const bage = (scen: number, n: number, [x0, y0, z0]: [number, number, number], [x1, y1, z1]: [number, number, number], hojd: number): Godis[] =>
   Array.from({ length: n }, (_, i) => { const f = i / (n - 1); return vid(scen, x0 + (x1 - x0) * f, y0 + (y1 - y0) * f + Math.sin(f * Math.PI) * hojd, z0 + (z1 - z0) * f); });
@@ -281,7 +283,7 @@ const godis: Godis[] = [...REVGODIS, ...SISTAGODIS, ...I_VRAKET.map(([u, v]) => 
 const skalar: Bana['skalar'] = [{ x: 0, y: 0, z: 0, scen: 0 }, { x: 2.9, y: 0, z: -91, scen: 1 }, { x: -2.9, y: 0, z: -172.5, scen: 2 }, { x: 2.9, y: 0, z: -639, scen: 3 }, { x: -2.9, y: BANK.topp, z: BANK.z0 - 5.5, scen: 3 }];
 /** De fristående stenarna: terrasser upp och ner före båten. Snäckan sitter på en bordskorall. */
 const STENAR: Rev[] = [
-  ...([[4.6, -96.4, 1.3, 2.5], [8.2, -98.4, 2.5, 2.4], [0.4, -99.6, 1.9, 2.3], [4.2, -102.6, 3.1, 2.6], [-3.6, -97.2, 1.1, 2]] as const).map(([x, z, t, r]) => sten(x, z, t, r)),
+  ...([[4.6, -96.4, 1.3, 2.5], [8.2, -98.4, 2.5, 2.4], [0.4, -99.6, 1.9, 2.3], [4.2, -102.6, 3.1, 2.6], [-3.6, -97.2, 1.1, 2]] as const).map(([x, z, t, r], n) => buktig(sten(x, z, t, r), n)),
   sten(PLATS.avsats.x, PLATS.avsats.z, PLATS.avsats.topp, PLATS.avsats.r, 'bord'),
   // De två stora stenarna som har kilat fast i klippan. Mellan dem är springan.
   ...[-1, 1].map((s) => sten(s * (SPRINGAN + 2.1), PLATS.springa, 5.4, 2.1)),

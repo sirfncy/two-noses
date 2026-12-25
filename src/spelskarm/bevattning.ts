@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { kant } from '../regler/bana';
+import { kant } from '../regler/kusten';
 import { PROPP, type MaskinLage } from '../regler/maskiner';
 import { ankorna } from './ankor';
 import { cyl, farga, hud, ihop, lada, malat, malatMaterial, pa, ring, ror, sak, slump, tiden, vattenmaterial } from './former';
@@ -28,7 +28,7 @@ const IKAPP = 9;
 export function bevattning(vy: Varldsvy, q: MaskinLage) {
   const { v } = vy, vid = q.kanal!.vid, bro = q.m.bro!, vat = { value: 0 }, kritan = { value: 0 }, forsar = { value: 0 }, ned = { value: new THREE.Vector2(...vid(0)) };
   // Den sista biten gräver vattnet själv, fram till dikets kant. Där vidgas kanalen som en liten vik.
-  const strand = bro.z + bro.d / 2 - 0.2, L = q.kanal!.langd, [ex, ez] = vid(L), strandz: Strand = (x) => strand - kant(strand, x), rand = strandz(ex), SLUT = L + Math.max(0, ez - rand);
+  const strand = bro.z + bro.d / 2 - 0.2, L = q.kanal!.langd, [ex, ez] = vid(L), strandz: Strand = (x) => strand - kant(v.bana, strand, x), rand = strandz(ex), SLUT = L + Math.max(0, ez - rand);
   ritaKanal(vid, SLUT, strandz);
   utlopp.kalla.value.set(...vid(SLUT - 4));
   utlopp.jamn.value = q.dike;

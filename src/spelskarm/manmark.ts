@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { kant, type Bana, type Block } from '../regler/bana';
+import type { Bana, Block } from '../regler/bana';
+import { kant } from '../regler/kusten';
 import { daly, iGrop, type Daldata } from '../regler/dalen';
 import { glsl, malatMaterial, slump } from './former';
 
@@ -31,7 +32,7 @@ export class Manmark {
   /** Hur mycket av en ny krater i dalen som finns just nu. */
   hur: (sten: number) => number = () => 1;
   /** `ravin` är kanterna på hoppbanans spricka och hur mycket vägen blev längre där. */
-  constructor(b: Bana, private kratrar: Krater[], private dal: Daldata | null = null, private ravin: [fram: number, bak: number, langre: number] = [1, 0, 0]) {
+  constructor(private b: Bana, private kratrar: Krater[], private dal: Daldata | null = null, private ravin: [fram: number, bak: number, langre: number] = [1, 0, 0]) {
     const mark = b.block.filter((q: Block) => q.typ === 'mark').sort((p, q) => q.z - p.z);
     this.oar = mark.map((q, i) => { const n = mark[i + 1], bak = q.z - q.d / 2; return { fram: q.z + q.d / 2, bak, topp: q.topp, dold: !!n && n.z + n.d / 2 > bak }; });
     // Dalen ligger mellan två öar. Den har inga kroppar, för där kör bara bilen.
@@ -89,7 +90,7 @@ export class Manmark {
     // Dalens nära kant är öns bortre.
     if (this.oar[i].dal && s > 0) return this.kanten(i - 1, -1, x);
     const o = this.oar[i], z0 = s > 0 ? o.fram : o.bak, granne = this.oar[i - s], a = abs(x);
-    let z = z0 + s * kant(z0, klam(x, -14, 14));
+    let z = z0 + s * kant(this.b, z0, klam(x, -14, 14));
     if (granne && a > 14 && !(s < 0 ? o.dold : granne.dold)) {
       const z1 = s > 0 ? granne.bak : granne.fram, mitt = (z0 + z1) / 2, bred = abs(z0 - z1), halv = max(23, 14 + bred * 0.9);
       z = mitt + (z - mitt) * sqrt(max(0, 1 - ((a - 14) / (halv - 14)) ** 2));
