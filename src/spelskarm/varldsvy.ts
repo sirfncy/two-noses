@@ -636,6 +636,8 @@ gl_FragColor=vec4(f,1.);
         const last = !this.v.ben.has(i) && !this.v.finns('ben', i), tung = b.under && !borta ? this.v.tung(b.under) : null;
         const egen = b.egen ? this.egenplats('ben', i) : null;
         g.scale.setScalar(last || (b.egen && !egen) ? 0 : 2.6 * (1 - borta));
+        // Det som är krympt till inget ska inte heller kosta något att rita.
+        for (const del of g.children) del.visible = g.scale.x > 0;
         if (egen) (g.position.x = egen[0]), (g.position.z = egen[2]);
         g.position.y = (egen ? egen[1] : b.y) + 0.3 + Math.sin(t * 1.6) * 0.15 + borta * 3;
         g.rotation.set(0, t * 1.6, 0);

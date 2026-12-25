@@ -71,7 +71,7 @@ export function godiskraftvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
   // Kranarmen med trissorna. Repet går från hinken, över till grinden och ner.
   stort(kast.z, polkaror([[kast.b + 0.95, 2, kast.z + 0.1], [kast.b + 1, 4.6, kast.z + 0.2], [kast.b + 1.5, 5.5, kast.z + 0.7], [trissa[0], trissa[1] + 0.42, trissa[2]]], 0.17, { sidor: 13 }), polkaror([[-kast.b - 0.2, STOLPE - 0.1, kast.z], [kast.b + 0.2, STOLPE - 0.1, kast.z]], 0.14, { sidor: 12 }),
     pa(cyl(0.3, 0.3, 0.16, GUL, 20), trissa[0], trissa[1] + 0.05, trissa[2], [P / 2, 0, 0]), pa(cyl(0.24, 0.24, 0.16, GUL, 20), 0, STOLPE + 0.1, kast.z + 0.12, [P / 2, 0, 0]));
-  const bradan = new Skara(vy, ihop([pa(lada(L - 0.9, 0.16, 1.24, '#e8ba78', 0.05), 0, -0.08, 0), ...[-1, 1].map((s) => pa(lada(s < 0 ? 1.5 : 1.15, 0.17, 1.3, s < 0 ? BLA : GUL, 0.07), s * (L / 2) + (s < 0 ? 0.15 : 0), -0.08, 0)), pa(tassmarke('skall', 1.25), -L / 2 + 0.05, 0.012, 0), pa(tassmarke('klibb', 1.05), L / 2 - 0.05, 0.012, 0)]), 1), fjadern = new Skara(vy, gele(0.5, 1, TON.gron, 20), 1), hinken = new Skara(vy, hinkform(), 1);
+  const bradan = new Skara(vy, ihop([pa(lada(L - 0.9, 0.16, 1.24, '#e8ba78', 0.05), 0, -0.08, 0), ...[-1, 1].map((s) => pa(lada(s < 0 ? 1.5 : 1.15, 0.17, 1.3, s < 0 ? BLA : GUL, 0.07), s * (L / 2) + (s < 0 ? 0.15 : 0), -0.08, 0)), pa(tassmarke('skall', 1.25), -L / 2 + 0.05, 0.012, 0), pa(tassmarke('klibb', 1.05), L / 2 - 0.05, 0.012, 0)]), 1), fjadern = new Skara(vy, gele(0.5, 1, TON.gron, 20), 1, { skugga: false }), hinken = new Skara(vy, hinkform(), 1);
 
   // ---------- Grindarna och repen ----------
   const grindar = new Skara(vy, grindform(byte.b), 3), rep = new Repen(60, 0.05), slang = new Repen(22, 0.1);
@@ -95,7 +95,7 @@ export function godiskraftvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
   let tryck = 0;
 
   return (hundar: readonly Hund[], t: number, dt: number) => {
-    const alla = [platta, lucka, kuddar, bubbla, bradan, fjadern, hinken, grindar, tuggar, godis.jattekola, godis.krympkola, godis.tuggummi], nara = murar.map((q) => synsVid(vy, q.z, 46, 12)), z = (v.hundar[0].z + v.hundar[1].z) / 2;
+    const alla = [platta, lucka, kuddar, bubbla, bradan, fjadern, hinken, grindar, tuggar, godis.jattekola, godis.krympkola, godis.tuggummi], nara = murar.map((q) => synsVid(vy, q.z, 42, 12)), z = (v.hundar[0].z + v.hundar[1].z) / 2;
     for (const s of alla) s.borja();
     rep.borja();
     slang.borja();
