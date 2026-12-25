@@ -63,15 +63,8 @@ export class Hyssen implements Del {
     Object.assign(h, { x, y, z, vx: 0, vy: 0, vz: 0, paMarken: true, ombord: 'kopiatorn', knuffar: false, fast: '' });
     h.vinkel += s.x * Y.vrid * DT;
     this.drar = sida ? this.drar + DT : 0;
-    if (s.hopp > 0 || s.formaga > 0 || Math.abs(s.z) > 0.6 || this.drar > Y.drar || this.fardig) this.avGlaset(i);
+    if (s.hopp > 0 || s.formaga > 0 || Math.abs(s.z) > 0.6 || this.drar > Y.drar) (this.pagglas = -1), (h.ombord = ''), this.r.bagar.starta(i, [KOPIATOR.upp[0], 0, KOPIATOR.upp[1] + 0.4], 0.3, 0.4);
     return true;
-  }
-  /** När ljuset har svept klart matas den som låg där ut av sig själv, precis som ett papper. Annars kan den bli kvar och kopieras om och om igen. */
-  private get fardig() { return this.kopierar >= Y.matas && this.kopierar < this.legat; }
-  private avGlaset(i: I) {
-    this.pagglas = -1;
-    this.r.v.hundar[i].ombord = '';
-    this.r.bagar.starta(i, [KOPIATOR.upp[0], 0, KOPIATOR.upp[1] + 0.4], 0.3, 0.4);
   }
   /** Går dit, och runt det som står i vägen. */
   private mot(i: I, x: number, z: number, s: Styrning): Styrning {
