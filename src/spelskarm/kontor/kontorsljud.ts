@@ -176,6 +176,21 @@ export const LJUD: Record<string, (h: Pick<Handelse, 'nr' | 'z'>, liten: boolean
   nosdyk: () => ({ in: [['papper', 0.95, 0, { fart: 0.8 }], ['tass-lov', 0.7, 0.03], ['papper', 0.6, 0.14, { fart: 1.1 }], ['tra-duns', 0.36]], annars: () => brus(0.5, 1200, 0.6), ton: () => (ljud.duns(0.4), sinus(150, 60, 0.3, 0.24)) }),
   plopploss: () => ({ in: [['plopp', 0.8, 0, { fart: 0.8 }], ['plopp', 0.6, 0.12, { fart: 1.1 }], ['papper', 0.36, 0.05]], annars: () => brus(0.12, 2600, 0.3), ton: () => ackord([392, 523, 659], 0.04, 0.08) }),
 
+  // ---------- Kontorsstolsracet ----------
+  racstart: () => ({ in: [['lucka', 0.5, 0, { fart: 0.8 }], ['persienn', 0.5, 0.05, { fart: 1.1 }]], annars: () => brus(0.6, 1100, 0.3), ton: () => [0, 0.32, 0.64].forEach((om) => tonen(om > 0.6 ? 1047 : 523, om > 0.6 ? 1047 : 523, om > 0.6 ? 0.3 : 0.12, { typ: 'square', styrka: 0.05, om })) }),
+  racdorr: (h) => ({ in: [['klick', 0.4], ['persienn', 0.5, 0.02, { fart: 1.5, langd: 0.5 }], ['kugg', 0.25, 0, { langd: 0.3 }]], annars: () => brus(0.2, 2400, 0.25), ton: () => sinus(skala(h.nr ?? 0, 392), skala(h.nr ?? 0, 392) * 1.5, 0.16, 0.13) }),
+  racigenom: (h) => ({ in: [['svep', 0.4, 0, { fart: 1.3 }], ['lucka', 0.4, 0.28]], ton: () => ackord([skala(h.nr ?? 0), skala((h.nr ?? 0) + 2)], 0, 0.07) }),
+  racpa: () => ({ in: [['tra-duns', 0.45], ['tra-knak', 0.2, 0.03]], ton: () => sinus(262, 392, 0.16, 0.14) }),
+  racav: () => ({ in: [['tra-duns', 0.24, 0, { fart: 1.3 }]], ton: () => sinus(392, 294, 0.12, 0.1) }),
+  racbroms: () => ({ in: [['gnissel', 0.3, 0, { fart: 1.3, langd: 0.5 }], ['skaka', 0.2, 0, { langd: 0.4 }]], annars: () => brus(0.4, 3200, 0.2) }),
+  racskrap: () => ({ in: [['studs', 0.3], ['tra-knak', 0.22, 0, { fart: 1.2 }]], annars: () => brus(0.12, 900, 0.25) }),
+  rachopp: (h) => ({ in: [['svep', 0.5, 0, { fart: 0.8 }], ['tra-duns', 0.4]], ton: () => (sinus(330, 988, 0.5, 0.14), h.nr && ackord([523, 659, 784, 1047, 1319], 0.1, 0.06)) }),
+  racland: () => ({ in: [['tra-duns', 0.8], ['studs', 0.5, 0.05], ['hjul', 0.3, 0.05, { langd: 0.5 }]], ton: () => sinus(130, 70, 0.22, 0.24) }),
+  raclador: () => ({ in: [['tra-brak', 0.7], ['papper', 0.6, 0.05], ['papper', 0.4, 0.3], ['tra-duns', 0.4, 0.5], ['tra-duns', 0.3, 0.72]], annars: () => brus(0.6, 900, 0.5) }),
+  racrymde: () => ({ in: [['hjul', 0.4, 0, { fart: 1.4, langd: 0.8 }], ['studs', 0.4, 0.15], ['skratt', 0.26, 0.4, { langd: 0.8 }]], ton: () => sinus(659, 247, 0.5, 0.13) }),
+  rackrock: () => ({ in: [['tra-duns', 0.7], ['studs', 0.6, 0.02], ['skratt', 0.26, 0.4, { langd: 0.8 }]], annars: () => brus(0.2, 500, 0.5), ton: () => [0, 0.16, 0.32, 0.5].forEach((om, i) => sinus(784 - i * 90, 587 - i * 80, 0.15, 0.1, om)) }),
+  ractillbaka: () => ({ in: [['hjul', 0.26, 0, { fart: 0.8, langd: 0.6 }]], ton: () => sinus(330, 440, 0.2, 0.07) }),
+  racmal: () => ({ in: [['glitter', 0.34], ['ding', 0.4]], ton: () => ackord([523, 659, 784, 1047, 1319, 1568], 0, 0.08) }),
   // ---------- Papperskorgen, persiennen och pärmtraven ----------
   korgstuds: () => ({ in: [['skal-duns', 0.4, 0, { fart: 1.15 }]], annars: () => ljud.duns(0.3), ton: () => tonen(210, 260, 0.14, { styrka: 0.12 }) }),
   korgvalter: () => ({ in: [['gnissel', 0.16, 0, { fart: 0.8, langd: 0.6 }], ['svep', 0.3, 0.2, { fart: 0.8 }]], annars: () => brus(0.4, 900, 0.3) }),
@@ -310,10 +325,13 @@ export function slingorna(vy: Varldsvy, dt: number) {
   runt('miljo-kontor', 0.12 * (1 - ute) * (1 - 0.75 * nar(z, -337, 10, 24)) * (1 - i_hissen) * (1 - skymning), 1, 0.9);
   // I luften viner det mer ju fortare det går, och mest i vindpustarna.
   const P = k.flyg, vin = P.fas === 'flyger' || P.fas === 'dyker' ? klam(P.tid, 0, 1) * (P.i_pusten ? 0.34 : 0.13 + 0.012 * klam(P.fart, 0, 10)) : 0;
-  runt('miljo-vind', Math.max(0.13 * i_hissen * hojd, vin), P.i_pusten ? 1.25 : 0.9, vin ? 0.25 : 0.9);
+  runt('miljo-vind', Math.max(0.13 * i_hissen * hojd, vin, k.race.fas === 'flyger' ? 0.3 : k.race.fas === 'aker' ? 0.05 * klam(k.race.fart - 5.5, 0, 4) : 0), P.i_pusten ? 1.25 : 0.9, vin ? 0.25 : 0.9);
   // Hjulen under stolarna, hålslagaren, vagnen och dörren som går runt.
   const stol = Math.max(...k.stolar.stolar.map((q) => Math.hypot(q.vx, q.vz))) * nar(z, -62, 24, 32), vagn = Math.abs(k.final.vagn.vx) * nar(z, -931, 20, 30), slag = k.halslag.gang > 0 && k.halslag.gang < 1 ? 0.55 : 0, dorr = Math.abs(k.dorr.fart) * 0.2 * nar(z, -13, 10, 18), rull = Math.max(klam(stol / 8, 0, 1), klam(vagn / 3.6, 0, 1), slag, 0.75 * k.halslag.hamster.fart * nar(z, -110, 14, 26), dorr, k.las.del === 2 ? 0.2 + 0.4 * k.las.drift : k.las.inne ? 0.08 : 0);
-  runt('hjul', rull > 0.03 ? 0.08 + 0.3 * rull : 0, 0.72 + rull * 0.5, 0.08);
+  // Stolen i racet rullar högre och ljusare ju fortare det går. I luften är hjulen tysta, men då viner det.
+  const R = k.race, racfart = R.fas === 'star' || R.fas === 'klar' || R.fas === 'krock' ? 0 : klam(Math.abs(R.fart) / 9, 0, 1);
+  if (racfart > 0 || R.fas === 'mal') runt('hjul', R.fas === 'flyger' ? 0 : R.fas === 'mal' ? 0.34 * (1 - klam(R.tid / 2.2, 0, 1)) : 0.08 + 0.32 * racfart, 0.75 + racfart * 0.75, 0.08);
+  else runt('hjul', rull > 0.03 ? 0.08 + 0.3 * rull : 0, 0.72 + rull * 0.5, 0.08);
   const vaken = k.flakt.vackt >= 0 && (P.fas === 'andas' || (P.fas === 'flyger' && P.tid < 1.5)) ? 0.75 : 0, snurr = Math.max(k.flakt.fart, vaken);
   runt('flakt', 0.25 * snurr * (1 + 0.45 * k.flakt.by) * nar(z, FLAKT.z, 14, 34), 0.55 + 0.5 * snurr + 0.22 * k.flakt.by - 0.16 * k.flakt.andas, 0.12);
   // Motorn i dammsugaren och i hissen är samma sorts surr.
