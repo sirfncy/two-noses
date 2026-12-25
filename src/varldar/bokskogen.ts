@@ -2,7 +2,7 @@ import { BO, tomBana, type Block, type Godis, type Mal, type Moment } from '../r
 import { GangLage, type Gang, type P3, type Stam } from '../regler/klattring';
 import type { Lovhog } from '../regler/lovhogar';
 import type { Lovvall } from '../regler/lovvallen';
-import { iSkogen, KORG, langsVagen, skogen, type Hatt, type Lyktor, type ParLage, type Skog, type Uggla } from '../regler/skogen';
+import { iLuften, iSkogen, KORG, skogen, type Hatt, type Lyktor, type ParLage, type Skog, type Uggla } from '../regler/skogen';
 import type { Bojtrad, Bok, Rotvag } from '../regler/skogsbroar';
 import type { Nattgang } from '../regler/skogsmorker';
 import { Led, type P2 } from '../regler/skogsvag';
@@ -203,6 +203,7 @@ const UGGLA: Uggla = {
     [{ typ: 'bada', vila: 2.6, tid: 1.3 }, { typ: 'fint', vila: 2.1, tid: 0 }, { typ: 'svep', vila: 1.6, tid: 2.6 }, { typ: 'vanster', vila: 2.6, tid: 1.2 }, { typ: 'hoger', vila: 1.7, tid: 1.2 }, { typ: 'bakat', vila: 2.4, tid: 2.4 }],
   ],
   flyg: [[0, 0, 0, -314], [1.5, 0, 1.6, -314.3], [3.4, 0.2, 6.4, -317], [5.8, 1.6, 13, -327.5], [8.2, 3, 16.6, -341.5], [10.8, 1.8, 16.2, -358.5], [13.6, -1.6, 12.2, -377], [16, -2.2, 6.8, -392.5], [18, -0.8, 2.2, -404.5], [19.6, 0, 0, -411]],
+  luftben: [[3.3, -1], [4.8, 1], [14.6, -1], [16, 1], [17.4, -1]],
 };
 const MOSSA = { x: -4.4, z: -506 };
 /** Här slutar skogen, vid havet. */
@@ -287,7 +288,7 @@ const godis: Godis[] = [
   lysben(2), vid(2, 12.6, 0.7, -204), vid(2, 12.4, 0.7, -247), vid(2, -12.2, 0.7, -223, { jord: true }),
   // 4. Jätteugglan: innan hon vaknar, i luften, i labyrinten och i jätteträdet
   ...rad(3, 2, -272.6, -276.4, (i) => i * 2 - 1), vid(3, -3.5, 0.7, -287.4), vid(3, -3.1, 0.7, -294), vid(3, -10.4, 0.7, -292), vid(3, 10.8, 0.7, -297), vid(3, 11.8, 0.7, -275),
-  ...Array.from({ length: 5 }, (_, i) => { const [x, y, z] = langsVagen(UGGLA.flyg, 4 + i * 3.1); return vid(3, x, y + 1, z); }), vid(3, 9.4, 0.7, -409.6, { jord: true }), ...LABGODIS, ...TRADGODIS,
+  ...iLuften(UGGLA).map(([x, y, z]) => vid(3, x, y, z)), vid(3, 9.4, 0.7, -409.6, { jord: true }), ...LABGODIS, ...TRADGODIS,
 ];
 
 // ---------- Momenten i ordning ----------

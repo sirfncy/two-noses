@@ -147,6 +147,8 @@ const LJUD: Partial<Record<Handelse['typ'], (h: Handelse) => Later>> = {
   // Hon blinkar, hoar två gånger, ruskar på sig och ler.
   'skog:vacker': () => ({ in: [['svep', 0.3, 2.62, { fart: 0.8 }], ['svep', 0.3, 2.8, { fart: 0.9 }]], annars: () => brus(0.5, 1900, 0.35, 2.65), ton: () => (hoar(2, 1.92, 0.62, 0.8), hoar(1, 2.42, 0.56, 0.85), rad([3, 5, 7, 8, 10], 0.12, 2.9)) }),
   'skog:lyfter': () => ({ in: [['vingar', 0.8, 0, { fart: 0.42 }], ['svep', 0.4, 0, { fart: 0.5 }], ['tass-lov', 0.5, 0.05], ['tass-lov', 0.4, 0.25]], annars: () => brus(0.9, 520, 0.6), ton: () => (tonen(110, 230, 1, { styrka: 0.16 }), rad([5, 7, 8, 10, 12], 0.14, 0.2)) }),
+  // Ett ben i luften: en ton högre för varje de fångar.
+  'skog:luftben': (h) => ({ in: [['svep', 0.34, 0, { fart: 0.9 }]], annars: () => brus(0.25, 1800, 0.2), ton: () => (glas([3, 5, 7, 8, 10][(h.nr ?? 0) % 5], 0, 0.16), glas([7, 8, 10, 12, 14][(h.nr ?? 0) % 5], 0.09, 0.12)) }),
   'skog:landat': () => ({ in: [['tass-gras', 0.6], ['jordras', 0.26, 0.02, { fart: 1.2, langd: 0.8 }], ['svep', 0.4, 0.04, { fart: 0.55 }]], annars: () => brus(0.6, 520, 0.45), ton: () => (ljud.duns(0.45), rad([5, 8, 10, 12], 0.12, 0.15, 0.14)) }),
   'skog:studsar': () => ({ in: [['studs', 0.5]], ton: () => tonen(120, 390, 0.24, { typ: 'sine', styrka: finns('studs') ? 0.2 : 0.36 }) }),
   'skog:slarupp': () => ({ in: [['studs', 0.75, 0, { fart: 0.7 }], ['svep', 0.4, 0.06, { fart: 0.8 }]], annars: () => brus(0.3, 700, 0.65), ton: () => (tonen(90, 720, 0.42, { typ: 'sine', styrka: 0.34 }), rad([5, 7, 8, 10, 12], 0.08, 0.2, 0.14)) }),

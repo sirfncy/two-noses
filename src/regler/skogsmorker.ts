@@ -13,6 +13,8 @@ type P3 = readonly [x: number, y: number, z: number];
 export type H = 0 | 1;
 const { steg: DT, skog: S } = INST, M = S.mork, L = S.lykta;
 export const klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+/** Hjälpen växer för varje miss. De två första gångerna märks ingenting, sedan ett steg till för varje gång, upp till fyra. */
+export const hjalpen = (missar: number) => (missar < 2 ? 0 : Math.min(4, 1 + (missar - 2) * 0.6));
 export const mjuk = (t: number) => { const k = klam(t); return k * k * (3 - 2 * k); };
 export const bort = (h: { x: number; z: number }, x: number, z: number) => Math.hypot(h.x - x, h.z - z);
 export const farten = (h: HundLage) => Math.hypot(h.vx, h.vz);
@@ -64,6 +66,8 @@ export class Ljuset {
   mer: () => Ljuskalla[] = () => [];
   /** Så länge var och en har varit ute i mörkret, i sekunder. */
   readonly radd: [number, number] = [0, 0];
+  /** Så många gånger var och en har blivit rädd. */
+  readonly skramd: [number, number] = [0, 0];
   /** Så mycket var och en har irrat: växer i mörkret och minskar långsamt i ljuset. Den som går ut och vänder om och om igen hittar inte vägen själv. */
   private readonly irrat: [number, number] = [0, 0];
   /** Var var och en har gått sedan den senast var i ljuset. */
@@ -157,12 +161,12 @@ export class Ljuset {
       this.irrat[i] = Math.max(0, this.irrat[i] - DT * M.glomt);
       return s;
     }
-    const fore = this.radd[i], still = { ...s, x: 0, z: 0, hopp: 0 };
+    const fore = this.radd[i], tal = M.radd + M.modig * hjalpen(this.skramd[i]), still = { ...s, x: 0, z: 0, hopp: 0 };
     this.radd[i] += DT;
     this.irrat[i] += DT;
-    if (this.radd[i] < M.radd) return s;
-    if (fore < M.radd) this.bygg.hand('skog:radd', h.x, h.y + 0.8, h.z, i);
-    if (this.radd[i] < M.radd + M.darrar) return still;
+    if (this.radd[i] < tal) return s;
+    if (fore < tal) this.skramd[i]++, this.bygg.hand('skog:radd', h.x, h.y + 0.8, h.z, i);
+    if (this.radd[i] < tal + M.darrar) return still;
     while (spar.length > 1 && (bort(h, ...spar.at(-1)!) < 0.5 || this.upplyst(...spar.at(-1)!) < 0.05)) spar.pop();
     const nara = [...this.ljusen()].sort((a, b) => bort(h, a.x, a.z) - bort(h, b.x, b.z))[0], sist = spar.at(-1), hem: P2 | null = sist && this.upplyst(...sist) > 0.05 ? sist : nara ? [nara.x, nara.z] : null;
     // Har den hoppat över något på vägen ut, eller har en häck stängts, går den runt.
