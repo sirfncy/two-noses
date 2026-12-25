@@ -78,6 +78,14 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, lit
   plums: () => ({ in: [['snoras', 0.36, 0, { fart: 1.05, langd: 0.7 }], ['tass-sno', 0.6, 0, { fart: 0.5 }]], annars: () => brus(0.2, 600, 0.5), ton: () => (pomf(1.2), sinus(220, 131, 0.28, 0.14)) }),
   horn: () => ({ in: [['sten-duns', 0.55, 0, { fart: 0.88 }], ['is-klirr', 0.12, 0.02, { langd: 0.4 }]], annars: () => brus(0.12, 900, 0.5), ton: () => (sinus(130, 56, 0.22, 0.26), isklang(2, 0.08, 0.04), isklang(4, 0.08, 0.14)) }),
   hoppsan: () => ({ in: [['svep', 0.3, 0, { fart: 1.35 }]], annars: () => brus(0.1, 1800, 0.2), ton: () => sinus(349, 784, 0.24, 0.14) }),
+  // Snöbollskriget: kastet susar, bollen smäller i snön, och varje träff klingar en ton högre.
+  krig: () => ({ in: [['tass-sno', 0.5, 0, { fart: 0.8 }]], ton: () => (klang(skala(0), 0.4, { styrka: 0.12 }), klang(skala(2), 0.5, { styrka: 0.12, om: 0.14 })) }),
+  kastar: (h) => ({ in: [['svep', 0.3, 0, { fart: h.hund ? 1.1 : 1.4 }]], annars: () => brus(0.12, 1800, 0.25), ton: () => sinus(h.hund ? 262 : 349, h.hund ? 440 : 587, 0.16, 0.07) }),
+  bom: () => ({ in: [['tass-sno', 0.42, 0, { fart: 0.8 }]], annars: () => brus(0.1, 800, 0.3), ton: () => pomf(0.35) }),
+  ivallen: () => ({ in: [['tass-sno', 0.6, 0, { fart: 0.65 }], ['snoras', 0.14, 0, { fart: 1.6, langd: 0.35 }]], annars: () => brus(0.14, 700, 0.4), ton: () => pomf(0.6) }),
+  prickad: (h) => ({ in: [['snoras', 0.36, 0, { fart: 1.4, langd: 0.5 }], ['tass-sno', 0.6, 0, { fart: 0.55 }]], annars: () => brus(0.2, 700, 0.5), ton: () => (pomf(1), klang(skala((h.nr ?? 1) - 1), 0.6, { styrka: 0.14, om: 0.05 })) }),
+  urgubben: () => ({ in: [['snoras', 0.3, 0, { fart: 1.7, langd: 0.45 }], ['svep', 0.16, 0, { fart: 1.6 }]], annars: () => brus(0.2, 1300, 0.35), ton: () => sinus(262, 392, 0.14, 0.08) }),
+  vinner: () => ({ in: [['snoras', 0.3, 0, { fart: 1.2, langd: 0.6 }]], ton: () => (klart(0.1, 1), klart(0.55, 3)) }),
   // Snörullen: den stora rullar ihop sig, får en putt och växer med en ton för varje hög, och så smäller det i vallen.
   ihop: () => ({ in: [['snoras', 0.34, 0, { fart: 1.3, langd: 0.6 }], ['tass-sno', 0.5, 0, { fart: 0.6 }]], annars: () => brus(0.2, 700, 0.4), ton: () => (pomf(0.8), sinus(220, 294, 0.2, 0.14, 0.1)) }),
   puttar: () => ({ in: [['tass-sno', 0.5, 0, { fart: 0.9 }], ['svep', 0.3, 0.04, { fart: 0.8 }]], annars: () => brus(0.14, 1100, 0.3), ton: () => sinus(392, 262, 0.3, 0.16) }),

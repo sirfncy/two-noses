@@ -25,7 +25,7 @@ function bredvid(v: Varld, i: 0 | 1, q: Isflack, a: number) {
   if (Math.hypot(van.x - q.x, van.z - q.z) < Math.max(q.b, q.d) + 2) stall(v, i ? 0 : 1, q.x > 0 ? -12.5 : 12.5, q.z, q.y);
   return [dx, dz] as const;
 }
-const STOR = FJALL.flackar.find((q) => q.y === HOJD.T && q.b > 2.5)!;
+const STOR = FJALL.flackar.find((q) => q.y === HOJD.TOPP && q.b > 2.5)!;
 
 test.each([0, 1] as const)('hund %i glider rakt fram över isen, och spaken gör ingenting förrän den är av', async (i) => {
   const v = await vid(STOR), h = v.hundar[i];

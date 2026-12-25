@@ -241,6 +241,12 @@ export const INST = {
      */
     snorulle: { r: 0.8, vaxer: 0.2, tar: 0.15, nog: 2, fart: 7.2, drar: 4.6, sidled: 5.4, bit: 1, hal: 1.75, nara: 1.25 },
     /**
+     * Snöbollskriget: hur långt från sin plats man räknas som vid vallen (åt sidan och längs den), hur långt därifrån man får gå och hur länge, och hur länge båda ska stå still innan det börjar.
+     * Sekunder mellan kasten, hur länge den som har kastat tittar upp, hur länge bollen flyger, hur högt och hur långt före den siktar. Hur nära den måste landa, och hur högt man ska hoppa för att undgå den.
+     * Hur länge man är snögubbe och går fri efteråt, hur många träffar som vinner och hur länge de firar. Datorns hund: när den kommer, när den ger upp vägen, första kastet och tiden mellan kasten mot den som är van, när den ligger under och annars. Den som vinner fortare än så här är van, och när i bollens bana den hoppar.
+     */
+    snokrig: { vid: [1.35, 1.9], bort: 1.6, lamnar: 0.5, borjar: 0.5, laddar: 0.7, uppe: 1.75, flyger: 0.65, hojd: 1.9, fore: 0.3, traff: 0.45, hoppar: 0.4, fryst: 1, skonas: 0.8, vinst: 5, firar: 3.6, dator: { kommer: 0.5, ger: 9, forst: 1.6, vila: [0.2, 2.2, 3.2], van: 22, hoppar: 0.42 } },
+    /**
      * Chokladen: sekunder för att tippa termosen, fylla muggen och dricka. Så länge är den varm, hur mycket längre efter varje miss och när den börjar svalna. Farten så länge. Hur nära isen den ska stå, hur fort en klump smälter,
      * hur länge den är mjuk innan den fryser och hur långsamt det går. Under `mjuk` håller den inte emot. Sist hur länge släden glider fram.
      */

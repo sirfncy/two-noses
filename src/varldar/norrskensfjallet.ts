@@ -142,7 +142,7 @@ export const FJALL: Fjallplan = {
     { x: -9.4, y: A, z: -46.4, b: 1.5, d: 1.2 }, { x: 9, y: A, z: -49, b: 1.3, d: 1 },
     // Mitt i backen ner från åsen.
     { x: -6.6, y: 5.2, z: -60.4, b: 2.9, d: 2.8 },
-    { x: 5.4, y: T, z: -80.5, b: 2.7, d: 1.6, vrid: -0.15 }, { x: -8.5, y: T, z: -87.4, b: 1.3, d: 1.1 }, { x: 9, y: T, z: -85.4, b: 1.2, d: 1 },
+    { x: -8.5, y: T, z: -87.4, b: 1.3, d: 1.1 }, { x: 9, y: T, z: -85.4, b: 1.2, d: 1 },
     { x: -8.2, y: R3, z: -160.4, b: 1.3, d: 1.1 },
     { x: 2.1, y: S, z: -256.2, b: 2.6, d: 1.6, vrid: 0.1 },
     { x: 2.4, y: TOPP, z: -568.6, b: 3, d: 1.8, vrid: -0.1 }, { x: -6.6, y: TOPP, z: -569.6, b: 1.3, d: 1.1 }, { x: 8.1, y: TOPP, z: -570.4, b: 1.1, d: 0.9 },
@@ -180,6 +180,8 @@ export const FJALL: Fjallplan = {
     slut: { vrid: 1.35, stig: -0.42, lut: -0.3 }, ut: [[-6.4, S, -256.4], [-4.9, S, -256.9]], nara: 3.8,
   },
   slade: SLADEN,
+  // På den lugna platsen ovanför isväggen, på var sin sida om vägen till skålen.
+  krig: { mitt: [0, T, -79.3], vall: 4.9, hund: 6.3, langd: 1.3, h: 0.72, stolpar: [4.9, 7.7] },
   rulle: { id: 'vallen', topp: [9, B, -246.9], sidor: [7.4, 10.3], hogar: [[7.8, -249.4], [10.1, -252], [7.9, -254.8]], vall: { fram: -258.7, bak: -260.2, x: [-14, 14], y: S, h: 1.95 }, stannar: -262.2 },
   choklad: {
     id: 'chokladen', termos: [-5.3, S, -263], mugg: [-3.9, S, -262.9], rem: [-7.2, S, -262.9],

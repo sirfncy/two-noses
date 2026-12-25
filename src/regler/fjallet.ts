@@ -14,6 +14,7 @@ import { Repet, type Repplats } from './repet';
 import { Sladen, type Sladbana } from './slade';
 import { Slungan, type Slungplats } from './slungan';
 import { Snodrivan, type Drivplats } from './snodrivan';
+import { type Krigsplats, Snobollskriget } from './snobollskriget';
 import { Snorullen, type Snorullplats } from './snorullen';
 import { STILLA, type Styrning } from './styrning';
 import { Halsduken } from './toppen';
@@ -49,6 +50,7 @@ export interface Fjallplan {
   propp: Propp;
   rulle: Snorullplats;
   choklad: Chokladplats;
+  krig: Krigsplats;
   slunga: Slungplats;
   blast: Blastplats;
   /** Stammar och annat runt som står i vägen: hundarna kan inte gå igenom, och datorns hund går runt. */
@@ -79,6 +81,7 @@ export class Fjallet implements Tillagg {
   readonly gondolen: Gondolen;
   readonly rulle: Snorullen;
   readonly choklad: Chokladen;
+  readonly krig: Snobollskriget;
   /** Sekunder sedan varje istapp klingade. */
   readonly klang: number[];
   private spelar = 0;
@@ -112,6 +115,7 @@ export class Fjallet implements Tillagg {
     this.bjornen = new Bjornen(v, bygg, plan.bjorn, this.skutt, (i) => this.gondolen.iKorgen(i));
     this.rulle = new Snorullen(v, bygg, plan.rulle, this.skutt);
     this.choklad = new Chokladen(v, bygg, plan.choklad, this.slade);
+    this.krig = new Snobollskriget(v, bygg, plan.krig);
     const { sak } = v.bana;
     this.halsduk = new Halsduken(v, bygg, [sak!.x, sak!.y ?? 0, sak!.z], this.skutt);
     this.klang = plan.klockor.map(() => 99);
@@ -143,7 +147,7 @@ export class Fjallet implements Tillagg {
     return false;
   }
   spaken(h: HundLage, i: 0 | 1, s: Styrning) {
-    return this.flackar.spaken(h, i, s);
+    return this.krig.spaken(i) ?? this.flackar.spaken(h, i, s);
   }
   /** Mark som alltid finns kvar, en bit från kanten. */
   private fastMark(h: HundLage) {
@@ -191,6 +195,7 @@ export class Fjallet implements Tillagg {
   }
   handling(h: HundLage, i: 0 | 1): Extract<Handling, { typ: 'egen' }> | null {
     const g = this.plan.snogubbe;
+    if (this.krig.kanKasta(i)) return { typ: 'egen', id: 'kasta' };
     if (this.slade.vid(h)) return { typ: 'egen', id: 'slade' };
     if (this.rulle.vid(h, i)) return { typ: 'egen', id: 'rullen2' };
     if (this.choklad.vid(h, i)) return { typ: 'egen', id: 'chokladen' };
@@ -203,6 +208,7 @@ export class Fjallet implements Tillagg {
   }
   gor(h: HundLage, i: 0 | 1, id: string) {
     if (id === 'proppen') return this.propp.grav(h, i);
+    if (id === 'kasta') return this.krig.kasta(i);
     if (this.vila[i] > 0) return;
     if (id === 'halsduken') return (this.vila[i] = 0.4), this.halsduk.bit(h, i);
     if (id === 'rullen2') return (this.vila[i] = 0.5), this.rulle.gor(h, i);
@@ -264,6 +270,7 @@ export class Fjallet implements Tillagg {
     this.gondolen.steg();
     this.rulle.steg();
     this.choklad.steg();
+    this.krig.steg();
     this.istapparna();
     if (this.gubbe.klar) this.gubbe.klar += DT;
     for (const q of this.ripor) q.flyger = Math.min(1, q.flyger + DT / 1.6);
@@ -295,14 +302,14 @@ export class Fjallet implements Tillagg {
     const vila = () => { const n = this.v.stegNr, nu = n === this.skallde[i] || n - this.skallde[i] > 54; if (nu) this.skallde[i] = n; return nu; };
     if (this.v.hundar[i].ombord === 'slade') return this.slade.kompis(i, s, vila);
     if (this.v.hundar[i].ombord === 'gondol') return this.gondolen.kompis(i, s, vila);
-    return this.kulan.kompis(i, s, ledare) ?? this.blast.kompis(i, s, vila) ?? this.vinsch.kompis(i, s) ?? this.driva.kompis(i, s) ?? this.rep.kompis(i, s) ?? this.sken.kompis(i, s) ?? this.bjornen.kompis(i, s) ?? this.propp.kompis(i, s, vila) ?? this.slunga.kompis(i, s) ?? this.rulle.kompis(i, s) ?? this.choklad.kompis(i, s);
+    return this.krig.kompis(i, s) ?? this.kulan.kompis(i, s, ledare) ?? this.blast.kompis(i, s, vila) ?? this.vinsch.kompis(i, s) ?? this.driva.kompis(i, s) ?? this.rep.kompis(i, s) ?? this.sken.kompis(i, s) ?? this.bjornen.kompis(i, s) ?? this.propp.kompis(i, s, vila) ?? this.slunga.kompis(i, s) ?? this.rulle.kompis(i, s) ?? this.choklad.kompis(i, s);
   }
   losta() {
     return [...this.kulan.losta(), ...this.driva.losta(), ...this.isen.losta(), ...this.sken.losta(), ...this.slade.losta(), ...this.propp.losta(), ...this.slunga.losta(), ...this.blast.losta(), ...this.bjornen.losta(), ...this.gondolen.losta(), ...this.rulle.losta(), ...this.choklad.losta()];
   }
   runt(): [number, number, number][] {
     const g = this.plan.snogubbe;
-    return [[g.x, g.z, g.r], ...this.kulan.runt(), ...this.vinsch.runt(), ...this.driva.runt(), ...this.bjornen.runt(), ...this.gondolen.runt(), ...this.slade.runt(), ...this.choklad.runt(), ...this.isen.runt(), ...this.plan.stup, ...this.plan.hinder.map((q): [number, number, number] => [q.x, q.z, q.r])];
+    return [[g.x, g.z, g.r], ...this.kulan.runt(), ...this.vinsch.runt(), ...this.driva.runt(), ...this.bjornen.runt(), ...this.gondolen.runt(), ...this.slade.runt(), ...this.choklad.runt(), ...this.krig.runt(), ...this.isen.runt(), ...this.plan.stup, ...this.plan.hinder.map((q): [number, number, number] => [q.x, q.z, q.r])];
   }
 }
 

@@ -24,7 +24,7 @@ const STARTEN: { hem: P2; vinkel: number; bort: P2[]; upp: P2[] }[] = [
 /** Runt isplätten, till höger om vallen där huvudet vänder. */
 const RUNT: P2[] = [[12.3, -5], [12.8, -9], [12, -13]];
 /** Så långt in på krönet ovanför isväggen springer de förbi. */
-const KRONET = -78;
+const KRONET = -76.7;
 /** Hur stora de är, och hornen och huvudet i förhållande till det. */
 const STORLEK = [[1, 1, 1], [0.92, 0.7, 1], [1.06, 1.14, 1], [0.6, 0.34, 1.26]] as const;
 
@@ -85,7 +85,7 @@ export class Fjalldjur {
     }
     // De kommer från vänster och springer förbi högst uppe på krönet, kalven sist.
     if (plats === 'kronet') this.renar.forEach((r, i) => {
-      const z = KRONET - (i % 2) * 1.3, x = -17 - [0, 2.6, 5.4, 9.2][i];
+      const z = KRONET - (i % 2) * 0.8, x = -17 - [0, 2.6, 5.4, 9.2][i];
       this.stall(i, [x, z], Math.PI / 2, i === KALV ? 9.6 : 8.6);
       r.vag = [[-6, z], [7, z + 0.4], [15, z - 0.6], [30, z - 3]];
     });
