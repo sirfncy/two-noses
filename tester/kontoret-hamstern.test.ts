@@ -67,3 +67,12 @@ test('till sist slår den tunga, och den lilla springer i hjulet. Springer han f
   kor(v, 8, HOGER, STILLA, () => q.dragen >= T.topp), v.steg([HOGER, TRYCK]), kor(v, 4);
   expect({ klar: q.klar, av: G.av, forbi: v.hundar.every((h) => h.z < PAPPER.z - 0.5 && h.y < 0.1), bakat: HALSLAG.rekyl > 5 }).toEqual({ klar: true, av: true, forbi: true, bakat: true });
 });
+test('datorns hund som har hamnat uppe på maskinen går ner bakåt, för framför hänger nästa papper', async () => {
+  for (const i of [0, 1] as const) {
+    const { v, q } = await borja(), k = new Kompis(true);
+    (q as unknown as { sla: () => void }).sla(), kor(v, 6, STILLA, STILLA, () => q.redo);
+    stall(v, i, i ? -2.8 : 2.8, HALSLAG.stopp[1] - 1.6, 3.05);
+    const t = kor(v, 6, i ? STILLA : () => k.las(v, 0), i ? () => k.las(v, 1) : STILLA, () => v.hundar[i].y < 0.4);
+    expect({ i, nere: t < 6, bakom: v.hundar[i].z > q.z }).toEqual({ i, nere: true, bakom: true });
+  }
+});

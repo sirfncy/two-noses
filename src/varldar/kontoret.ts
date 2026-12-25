@@ -167,7 +167,7 @@ const moment: Moment[] = [
   m('vikningen', 2, -221, (v) => laget(v).vikning.klar, (v, i) => laget(v).vikning.mal(i), { nara: 12 }),
   m('flygturen', 2, HALLEN.z0, (v) => laget(v).flyg.klar, (v, i) => laget(v).flyg.mal(i), { nara: 14 }),
   m('persiennen', 2, NISCH.z, (v) => v.ben.has(1), (v, i) => laget(v).gomt.mal(1, i), { extra: true, x: NISCH.x + 2 }),
-  m('kopian', 2, ARKIV.z - 1, (v) => laget(v).kopian.klar && over(v, ARKIV.z - 1), (v, i) => laget(v).kopian.mal(i), { nara: 13 }),
+  m('kopian', 2, ARKIV.z - 1, (v) => laget(v).kopian.klar && over(v, ARKIV.z - 1), (v, i) => laget(v).kopian.mal(i), { nara: 13, fel: (v, i) => laget(v).kopian.fel(i) }),
   m('hissen', 2, HISS.z + HISS.d, (v) => laget(v).hiss.klar, (v, i) => laget(v).hiss.mal(i)),
   m('parmtraven', 3, TRAVE.z, (v) => v.ben.has(2), (v, i) => laget(v).gomt.mal(2, i), { extra: true, x: TRAVE.x + 2 }),
   m('dominon', 3, -392, (v) => laget(v).domino.klar && over(v, LADMUR.z - 1.4), (v, i) => laget(v).domino.mal(i)),

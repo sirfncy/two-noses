@@ -40,6 +40,11 @@ export class Kopian implements Del {
   get vilar() { return this.rullat > K.vilar; }
   private get lugn() { return this.missar >= 2 ? K.lugnare : 1; }
   iGangen = (h: { x: number; z: number }): boolean => Math.abs(h.x - LUCKAN.x) < LUCKAN.b / 2 && h.z < ARKIV.z + ARKIV.d / 2 + 0.3 && h.z > LUCKAN.slut;
+  /** Har hunden klättrat över väggen från ryggen på en stor vän? Därifrån kommer den inte tillbaka själv, och skåpet går inte att rulla utan den. */
+  fel = (i: I): boolean => {
+    const h = this.r.v.hundar[i];
+    return !this.klar && h.z < ARKIV.z - ARKIV.d / 2 - 0.2 && !this.iGangen(h) && !(Math.abs(h.x - KASSAN.x) < KASSAN.b / 2 + 0.1 && h.z > this.z);
+  };
   grepp() { return !this.klar && !this.vilar && this.iGangen(this.r.v.hundar[this.r.stor]) ? [{ id: 'kopieringen', x: KOPIERING.x, z: KOPIERING.z, r: -4.6 }] : []; }
   hinder(): Lada[] { return [{ x: KASSAN.x, z: this.z, b: KASSAN.b, d: KASSAN.d }]; }
   steg(s: readonly [Styrning, Styrning]) {
@@ -95,7 +100,10 @@ export class Kopian implements Del {
     if (this.klar) return i === stor && this.iGangen(h) ? this.ut(h, s) : null;
     if (h.bubbla || v.moment()?.id !== 'kopian') return null;
     const { tur } = this, ga = (x: number, z: number) => { const d = avst(h, x, z) || 1; return { ...s, x: ((x - h.x) / d) * Math.min(1, d * 1.5), z: ((z - h.z) / d) * Math.min(1, d * 1.5) }; };
-    this.trott = hyss.pagglas === i ? this.trott + DT : 0;
+    // Är vännen kvar på andra sidan väggen går den ner och väntar, för då kommer en bubbla med den.
+    if (this.fel(i ? 0 : 1)) return hyss.pagglas === i ? { ...s, hopp: 1 } : s;
+    if (hyss.pagglas === i) this.trott += DT;
+    else if (hyss.pagglas < 0) this.trott = 0;
     // På glaset: vänta på ljuset, och ner så fort storleken är ny.
     if (hyss.pagglas === i) return this.krafter.kopia[i] > K.tid * 0.7 || this.trott > 9 ? { ...s, hopp: 1 } : s;
     if (i === stor && this.iGangen(h)) {
