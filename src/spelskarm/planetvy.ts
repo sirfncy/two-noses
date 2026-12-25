@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { INST } from '../installningar';
 import { boll, cyl, glsl, ihop, kantad, kontur, malat, malatMaterial, pa, piller, ring, sak, slump, svarv, utanSkugga } from './former';
+import { glasklot } from './fabriksform';
 import { manga } from './gardsdjur';
 import { varelsen } from './manliv';
 import { klotfalt, mala, nat, type Falt } from './mjuk';
 import { Uppstig, Visare } from './pilar';
 import { Ring, tassmarke, VEMFARG } from './ringar';
-import { CITRON, Jamn, klam, MAN, manssten, mjuk, mot, skenet, SKALLJUS, tick, trestegs, type Man } from './rymdform';
+import { CITRON, Jamn, klam, MAN, manssten, mellan, mjuk, mot, skenet, SKALLJUS, tick, trestegs, type Man } from './rymdform';
 import { Ljusringar, Stjarnbarn } from './svavvy';
 import { Handlingsknapp } from './symbol';
 
@@ -18,6 +19,8 @@ type G = THREE.BufferGeometry;
 const { sin, cos, PI, abs, max, min, hypot, asin } = Math, P = INST.rymd.planet, R = P.r;
 /** Snittets avstånd från mitten, mot kameran, och hur långt en tapp räcker in. */
 const SNITT = 0.4, STAV = 2.15;
+/** Glaskupan med guldbenet, till vänster om hjärtat. */
+const GLUGG = [-2.02, 0] as const;
 const VEM = ['skall', 'klibb'] as const;
 
 /** Själva kroppen: en kula med platt snitt och rund kant, och mjuka gropar på baksidan. */
@@ -195,9 +198,13 @@ vec3 hf=mix(vila,tand,glod);diffuseColor.rgb=hf*.55;totalEmissiveRadiance+=hf*(.
   // Tapparna: en ände på var sida.
   const andar = d.tappar.flatMap((_, n) => [0, 1].map((sida) => { const t = utanSkugga(tappen(n === 1 ? (sida ? 'klibb' : null) : VEM[sida])); inre.add(t); return t; }));
   const knappar = VEM.map((v, i) => { const k = utanSkugga(knappen(v)); k.rotation.z = -d.knappar[i]; inre.add(k); return k; }), tryckta = [0, 0];
-  // Något gyllene lyser bakom kanten så länge ingen har sett baksidan.
-  const lockar = skenet('#ffd24a', 5.4, 0);
-  lockar.position.set(-2.5, -0.5, -1.7);
+  // Guldbenet syns från början i en glaskupa på snittet. En gång går rakt igenom till baksidan, och när planeten vänder sig ramlar benet ut där.
+  inre.add(utanSkugga(sak(ihop([pa(ring(0.8, 0.13, '#ffc933', 2 * PI, [10, 36]), GLUGG[0], GLUGG[1], SNITT + 0.04), pa(cyl(0.78, 0.78, 0.04, '#8a3f3a', 32), GLUGG[0], GLUGG[1], SNITT + 0.01, [PI / 2, 0, 0])]), 0.04)));
+  const kupan = glasklot(0.76, '#fff3cf');
+  kupan.position.set(GLUGG[0], GLUGG[1], SNITT + 0.02);
+  inre.add(kupan);
+  const lockar = skenet('#ffd24a', 3, 0);
+  lockar.position.set(GLUGG[0], GLUGG[1], SNITT + 0.12);
   inre.add(lockar);
   const lockstyrka = (lockar.material as THREE.ShaderMaterial).uniforms.styrka, hstyrka = (hsken.material as THREE.ShaderMaterial).uniforms.styrka;
   // Stjärnbarnen: ett som Kåda når med nosen och ett på en liten pall som skallet når.
@@ -284,6 +291,9 @@ vec3 hf=mix(vila,tand,glod);diffuseColor.rgb=hf*.55;totalEmissiveRadiance+=hf*(.
     skallknapp.g.position.set(e.x + sin(p.hund[echo].v) * 1.9, e.y + cos(p.hund[echo].v) * 1.9, z + 0.4);
     skallknapp.rita(t, dt, fri && fram, p.hund[echo].hall === 1 && p.hund[echo].v < d.lampa);
   });
-  /** Var guldbenet på baksidan svävar just nu. */
-  return { ben: (): [number, number, number] => { const v = p.vinkel, ut = R + 0.42; return [p.x - sin(v) * ut, p.y + 0.12, p.z - cos(v) * ut]; } };
+  /** Var guldbenet svävar just nu: i glaskupan, och sedan ut på baksidan genom gången. */
+  return { ben: (): [number, number, number] => {
+    const v = p.vinkel, f = p.baksidan ? 1 : mjuk((v / PI - 0.4) / 0.3), x = GLUGG[0] * (1 - f), z = (SNITT + 0.22) * (1 - f) - (R + 0.42) * f;
+    return [p.x + x * cos(v) + z * sin(v), p.y + mellan(GLUGG[1] - 0.3, 0.12, f), p.z - x * sin(v) + z * cos(v)];
+  } };
 }
