@@ -1,7 +1,7 @@
 import { INST } from '../installningar';
 import type { Block, Mal } from './bana';
 import { StamLage, vridTill, type P3, type Stam } from './klattring';
-import { bort, ga, klam, mjuk, type H, type Ljuset } from './skogsmorker';
+import { bort, ga, klam, mjuk, uteMedLyktan, utanforMorkret, type H, type Ljuset } from './skogsmorker';
 import type { P2, Vagnat } from './skogsvag';
 import type { Styrning } from './styrning';
 import type { Byggare, Kroppen } from './tillagg';
@@ -73,6 +73,8 @@ export class TradLage {
   /** Den lilla flyger på andetaget, eller har ramlat och bärs tillbaka av eldflugorna. */
   flyger: { t: number; fran: number } | null = null;
   fangad: { t: number; fran: P3; till: P3 } | null = null;
+  /** Den stora har ramlat från klykan ner i den ihåliga stammen och bärs upp igen. */
+  buren: { t: number; fran: P3; till: P3 } | null = null;
   /** Var den lilla stod senast: -1 är på marken, sedan hyllorna, och efter dem klykan. */
   senast = -1;
   /** Den högsta hyllan den har stått på. */
@@ -88,6 +90,8 @@ export class TradLage {
   private kant = { t: 0, y: 0 };
   /** Hur länge den lilla har stått under vinden utan att någon kan täppa till hålet. */
   private nere = 0;
+  /** Hur länge den stora har hängt i mörkret medan den lilla väntar i klykan. */
+  private hangt = 0;
   private vantar: [number, number] = [0, 0];
   private narLange: [number, number] = [0, 0];
 
@@ -124,10 +128,15 @@ export class TradLage {
   hojden(n: number) {
     return n < 0 ? 0 : n < this.d.hyllor.length ? this.d.hyllor[n].y : this.d.topp.y;
   }
+  /** Så långt upp ett skall tänder greppen, från där den lilla står. Från klykan tänds alla: den lilla kan vara där först, och då är det bara den som kan lysa för vännen. */
+  private get tander() {
+    const { d } = this;
+    return this.senast >= d.hyllor.length ? d.stam.grepp.length - 1 : d.tander[this.senast + 1];
+  }
   /** Nästa mörka grepp som ett skall skulle tända just nu, eller -1. */
   get morkt() {
-    const { klatt: q, d } = this, mal = d.tander[this.senast + 1];
-    return this.fas === 'sover' && !this.uppe && mal !== undefined && q.pa < mal && (q.lyser <= 0 || q.tanda <= mal) ? Math.max(1, q.pa + 1) : -1;
+    const { klatt: q } = this, mal = this.tander;
+    return this.fas === 'sover' && !this.uppe && q.pa < mal && (q.lyser <= 0 || q.tanda <= mal) ? Math.max(1, q.pa + 1) : -1;
   }
   grepp() {
     const { ogla: q } = this.d;
@@ -143,7 +152,9 @@ export class TradLage {
   /** En bubbla lämnar aldrig någon inne i trädet, utan där den som ska dit börjar. */
   utanfor(i: H, p: { x: number; y: number; z: number }): [number, number, number] | null {
     const { d } = this, h = this.v.hundar[i];
-    // Här sitter ingen fast själv, så det gäller bara den som hämtas till sin vän.
+    // Bakom trädet finns ingenting förrän det har vaknat. Den som ändå har hamnat där bärs runt det igen.
+    if (p === h && this.fas === 'sover' && h.y < d.topp.y - 3 && h.z < d.inne.z - d.inne.d / 2 - 0.5 && h.z > d.till) return [i === this.kl ? d.stam.fot[0] : -1.6, 0, d.stam.fot[1] + 1.2];
+    // I övrigt sitter ingen fast själv, så det gäller bara den som hämtas till sin vän.
     if (p === h || this.fas !== 'sover' || p.z > d.glanta - 8 || p.z < d.till) return null;
     if (i === this.kl) return this.uppe ? [d.stam.upp!.till[0], d.topp.y, d.stam.upp!.till[2]] : [d.stam.fot[0], 0, d.stam.fot[1] + 0.4];
     return this.senast >= 0 && this.inne(h) ? this.plats(this.senast) : [d.inne.x, 0, d.inne.z + d.inne.d / 2 + 1.6];
@@ -158,7 +169,7 @@ export class TradLage {
   styr(h: HundLage, i: H, s: Styrning): boolean {
     if (this.fas === 'vaknar') return this.seglar(h, i);
     if (this.fas === 'klar') return false;
-    if (i === this.kl) return this.klattrar(h, i, s);
+    if (i === this.kl) return this.buren ? this.bars(h, i, this.buren) : this.nerIStammen(h, i) || this.klattrar(h, i, s);
     if (this.fangad) return this.bars(h, i, this.fangad);
     if (this.flyger) return this.iVinden(h, i, s, this.flyger);
     const { d } = this, [fran] = d.flykt, y = this.hojden(fran);
@@ -171,13 +182,32 @@ export class TradLage {
     }
     return false;
   }
+  /** Uppe i klykan håller sig den stora borta från hålet ner i stammen, för där får hon inte plats att ta sig ut. Ramlar hon ändå i bär eldflugorna upp henne. */
+  private nerIStammen(h: HundLage, i: H) {
+    const { d: { topp, stam }, bygg } = this;
+    if (!this.uppe) return false;
+    if (h.y > topp.y - 0.5) {
+      const kant = topp.x - topp.r + 0.75;
+      if (h.x < kant) bygg.skjuts(i, (kant - h.x) * 9 + 1, 0);
+      return false;
+    }
+    if (h.bubbla) return false;
+    this.buren = { t: 0, fran: [h.x, h.y, h.z], till: [stam.upp!.till[0], topp.y, stam.upp!.till[2]] };
+    bygg.hand('skog:fangad', h.x, h.y + 0.6, h.z, i);
+    return true;
+  }
   private klattrar(h: HundLage, i: H, s: Styrning) {
     const { klatt: q, d, bygg, lykta } = this;
     if (!q.fas) {
       if (this.uppe || h.bubbla || !h.paMarken || lykta.lage !== 'bars' || !s.hallerFormaga || s.z > -0.35 || bort(h, ...d.stam.fot) > 0.75) return false;
       q.hoppaUpp(h, i, bygg);
     }
-    const fore = q.fas;
+    const fore = q.fas, van = this.v.hundar[this.sk], [ux, , uz] = d.stam.upp!.till;
+    // Den lilla som redan är där uppe får flytta på sig, så att den stora får plats att häva sig upp.
+    if (fore === 'haver' && van.y > d.topp.y - 0.6) {
+      const dx = van.x - ux, dz = van.z - uz, l = Math.hypot(dx, dz) || 1;
+      if (l < 1.5) bygg.skjuts(this.sk, (dx < 0 || l < 0.4 ? -1 : 0.3) * 3.4, (dz < 0.2 ? -1 : -0.4) * 2.4);
+    }
     if (q.steg(h, i, s, bygg) && fore === 'haver') {
       this.uppe = true;
       this.framkant.form.setEnabled(true);
@@ -207,7 +237,7 @@ export class TradLage {
     const langt = q.till[1] - q.fran[1] > 3, a = klam(q.t / (langt ? T.bars * 2 : T.bars)), f = mjuk(langt ? klam(a * 1.6) : a), inat = langt ? mjuk(klam(a * 2.2 - 1.2)) : f, y = q.fran[1] + (q.till[1] + 0.25 - q.fran[1]) * f - (a >= 1 ? 0.25 : 0);
     Object.assign(h, { x: q.fran[0] + (q.till[0] - q.fran[0]) * inat, y, z: q.fran[2] + (q.till[2] - q.fran[2]) * f, vx: 0, vy: 0, vz: 0, paMarken: a >= 1, knuffar: false, fast: '', snurr: Math.sin(q.t * 9) * 0.16 * (1 - f) });
     if (a < 1) return true;
-    this.fangad = null;
+    i === this.kl ? (this.buren = null) : (this.fangad = null);
     this.bygg.lyft(i);
     return true;
   }
@@ -227,13 +257,17 @@ export class TradLage {
   skall(h: HundLage, i: H) {
     if (this.fas !== 'sover' || !this.framme() || h.z > this.d.glanta) return;
     const { d, klatt: q, bygg } = this;
-    if (this.senast >= d.hyllor.length) {
-      if (this.uppe && this.lyft > 0.92) return this.vaknar(i);
+    if (this.uppe && this.senast >= d.hyllor.length) {
+      if (this.lyft > 0.92) return this.vaknar(i);
       this.gasp = 0;
       return bygg.hand('skog:gaspar', this.lykta.x, d.topp.y + 2.4, this.lykta.z, i);
     }
-    const n = d.tander[this.senast + 1];
-    if (this.uppe || bort(h, d.x, d.inne.z) > 6 || q.pa >= n) return;
+    if (this.uppe || bort(h, d.x, d.inne.z) > 6 || q.pa >= this.tander) return;
+    this.tand(i);
+  }
+  /** Greppen lyser upp så långt som den lilla når. */
+  private tand(i: H) {
+    const { d, klatt: q, bygg } = this, n = this.tander;
     if (q.tanda <= n) bygg.framsteg();
     q.tanda = Math.max(q.tanda, n + 1);
     q.lyser = T.lyser;
@@ -259,7 +293,11 @@ export class TradLage {
       bygg.framsteg();
       return bygg.hand('skog:nere', d.landar[0][0], 0.2, d.landar[0][1]);
     }
-    q.lyser = Math.max(0, q.lyser - DT);
+    // Är den lilla redan i klykan räcker ett enda skall hela vägen upp. Kommer inget lyser eldflugorna till slut upp de sista greppen själva, så att ingen blir hängande.
+    const sist = !this.uppe && this.senast >= d.hyllor.length;
+    this.hangt = sist && q.fas === 'sitter' && this.morkt >= 0 ? this.hangt + DT : 0;
+    if (this.hangt > T.sjalv) this.tand(this.kl);
+    if (!sist) q.lyser = Math.max(0, q.lyser - DT);
     this.vaderet(nara);
     // ---------- Hyllorna fälls ut i ljuset, en i taget ----------
     if (q.fas === 'sitter' || q.fas === 'haver' || this.uppe) this.vakna = Math.max(this.vakna, d.vacker[q.pa]);
@@ -341,7 +379,10 @@ export class TradLage {
   kompis(i: H, s: Styrning, ledare: boolean): Styrning | null {
     const { v, d, lykta: q, klatt } = this, h = v.hundar[i], van = v.hundar[i ? 0 : 1];
     if (this.fas === 'vaknar') return s;
-    if (this.fas === 'klar' || !this.framme() || h.z > d.glanta + 1.4 || h.bubbla) return null;
+    if (this.fas === 'klar' || !this.framme()) return null;
+    // Har någon burit ut lyktan ur gläntan hämtar den stora den.
+    if (i === this.kl && (h.z > d.glanta + 1.4 || uteMedLyktan(q, d.glanta + 1.4)) && !h.ombord && !h.bubbla) { const ut = utanforMorkret(v, i, q, d.glanta + 1.4, s, ledare); if (ut) return ut; }
+    if (h.z > d.glanta + 1.4 || h.bubbla) return null;
     this.vantar[i] += DT;
     // Spelaren ska hinna se trädet först.
     this.narLange[i] = van.z < d.glanta + 1.4 ? this.narLange[i] + 1 : 0;
@@ -370,7 +411,7 @@ export class TradLage {
     if (!this.inne(h)) { const m = this.mal(i)!; return ga(v, i, this.nat, m, s); }
     if (n >= d.hyllor.length) {
       const m = this.mal(i)!;
-      return bort(h, m.x, m.z) > 0.5 ? rakt(h, m, s) : this.lyft > 0.95 ? skall() : s;
+      return bort(h, m.x, m.z) > 0.5 ? rakt(h, m, s) : this.lyft > 0.95 || this.morkt >= 0 ? skall() : s;
     }
     const mot = this.plats(n + 1), dx = mot[0] - h.x, kvar = { ...s, z: klam((d.inne.z - h.z) * 1.5, -1, 1) };
     if (!h.paMarken) return { ...kvar, x: klam(dx * 3, -1, 1) };

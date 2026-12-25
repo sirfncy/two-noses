@@ -379,13 +379,19 @@ export class Skogen implements Tillagg {
   utanfor(i: H, p: { x: number; y: number; z: number }): [number, number, number] | null {
     // Den som har gått vilse i mörkret bärs till lyktan, och den som har ramlat över ån ensam bärs tillbaka till sin vän.
     if (p === this.v.hundar[i]) {
-      const hit = this.ljuset.vilse(i) ? this.ljuset.hos(p.z, (x, z, q) => { const nat = this.nat(x, z); return !!nat?.ledig(x, z) && (nat.langd(x, z, [q.x, q.z]) ?? 99) <= 3; }) : this.forFort(i);
+      const hit = this.ljuset.vilse(i) ? this.tillLjuset(p.z) : this.forFort(i);
       if (hit) return hit;
     }
     // Uppe på roten får bara den stora plats.
     const { rot, d: { rot: { hem } } } = this;
     if (i === this.sk && !rot.klar && p.y > 3 && p.z < hem[1][1] + 4 && p.z > this.d.rot.land) return [hem[0][0], 0, hem[0][1]];
-    return this.irr.utanfor(i, p) ?? this.natt.utanfor(p) ?? this.lab.utanfor(i, p) ?? this.trad.utanfor(i, p);
+    // Förbi rotporten som sover: helst till ljuset, så att den inte blir rädd där den släpps.
+    const natt = this.natt.utanfor(p);
+    return this.irr.utanfor(i, p) ?? (natt && ((this.natt.lykta.z > natt[2] - 1 && this.tillLjuset(p.z)) || natt)) ?? this.lab.utanfor(i, p) ?? this.trad.utanfor(i, p);
+  }
+  /** En plats i skenet från lyktan, på samma sida om häckarna som den. */
+  private tillLjuset(z: number) {
+    return this.ljuset.hos(z, (x, z, q) => { const nat = this.nat(x, z); return !!nat?.ledig(x, z) && (nat.langd(x, z, [q.x, q.z]) ?? 99) <= 3; });
   }
   /** Ensam över ån innan stocken ligger på plats: då finns det ingen väg tillbaka. */
   private forFort(i: H): [number, number, number] | null {
