@@ -10,7 +10,7 @@ import { Narflock, type Klumpar } from './fjallflock';
 import type { Snorok } from './fjallhund';
 import { fyrkant, Golvram, Golvtass, paSno } from './fjalltecken';
 import { driva, istapp, klump, svarva } from './fjallvaxt';
-import { benform, BRUS, cyl, farga, glsl, hud, ihop, kontur, malat, pa, prick, ring, sak, slump, tiden } from './former';
+import { benform, BRUS, cyl, farga, glsl, hud, ihop, kontur, malat, pa, prick, ring, sak, slump, tiden, utanSkugga } from './former';
 import type { Falt, P3 } from './mjuk';
 import { Visare } from './pilar';
 import { isen, isform, isnat, kedja, R_REP, repfarg } from './repvy';
@@ -161,9 +161,11 @@ export class Isvy {
     while (falt(0, 0.1, fram) > 0) fram -= 0.02;
     knop.position.set(0, 0.1, fram);
     g.add(kork, knop, ...sprick);
-    vy.rot.add(g, slang.g, ogla);
+    vy.rot.add(g, slang.g, utanSkugga(ogla));
     vy.grepp.set(id, () => ({ p: [ax, ay + 0.42, az], r: 0.1, ut: 0.34 }));
-    return { g, slang, ogla, sprick, tid: sprick.map(() => 9), fram, hall: paSno(vy.ring(0.95, 'klibb', 'hall', ax, ay + 0.05, az + 0.9)), skall: paSno(vy.ring(1, 'skall', 'flera', fore[0], fore[1] + 0.05, fore[2], slag)), bak: new V3(ax, ay + 0.1, az), framre: new V3(mx, my + 0.1, mz + fram), brast: this.f.propp.ut > 0, lyft: 0 };
+    const skuggar: THREE.Object3D[] = [];
+    for (const m of [g, slang.g]) m.traverse((d) => d.castShadow && skuggar.push(d));
+    return { skuggar, g, slang, ogla, sprick, tid: sprick.map(() => 9), fram, hall: paSno(vy.ring(0.95, 'klibb', 'hall', ax, ay + 0.05, az + 0.9)), skall: paSno(vy.ring(1, 'skall', 'flera', fore[0], fore[1] + 0.05, fore[2], slag)), bak: new V3(ax, ay + 0.1, az), framre: new V3(mx, my + 0.1, mz + fram), brast: this.f.propp.ut > 0, lyft: 0 };
   }
 
   handelse(h: Handelse) {
@@ -278,6 +280,8 @@ export class Isvy {
     const syns = mz < Narflock.fram + 8 && mz > Narflock.bak;
     q.g.visible = syns && !p.ut;
     q.slang.g.visible = q.ogla.visible = syns;
+    // På håll, nerifrån isväggen, syns ingen skugga härifrån.
+    for (const m of q.skuggar) m.castShadow = vy.v.hundar.some((h) => h.z < -76);
     const har = syns && !vy.film && !p.ut && Math.abs(stor.y - ay) < 1.4;
     q.hall.rita(t, dt, { visa: har && stor.z < -78, nara: Math.hypot(stor.x - ax, stor.z - az) < 1.6, haller });
     q.skall.rita(t, dt, { visa: har && liten.z < -78, nara: p.inne > 0 || (p.spant > 0.55 && Math.hypot(liten.x - p.d.glipa.fore[0], liten.z - p.d.glipa.fore[2]) < 1.5), fyllt: p.slag });

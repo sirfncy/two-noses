@@ -9,7 +9,7 @@ import type { Klumpar } from './fjallflock';
 import type { Fjallhundar } from './fjallhund';
 import { Golvtass, paSno } from './fjalltecken';
 import { driva, istapp } from './fjallvaxt';
-import { boll, cyl, farga, ihop, kantad, pa, piller, sak, slump } from './former';
+import { boll, cyl, farga, ihop, kantad, pa, piller, sak, slump, utanSkugga } from './former';
 import type { P3 } from './mjuk';
 import { Visare } from './pilar';
 import { isen, isnat, repfarg, R_REP } from './repvy';
@@ -150,15 +150,17 @@ export class Vinschvy {
       // Armen och handtaget, i den lilla hundens färg.
       kantad(pa(piller(0.038, VEV, JARN), 0, VEV / 2, Z.handtag - Z.hjul - 0.17), 0.8), kantad(pa(piller(0.055, 0.25, VEMFARG.skall), 0, VEV, Z.handtag - Z.hjul, [P / 2, 0, 0]), 1),
     ]), 0.03));
+    utanSkugga(this.vev);
     vy.lagg(this.vev, cx, cy, z + Z.hjul);
     this.hake = sak(ihop([kantad(pa(boll(0.06, JARN, 10), 0, 0, 0), 1), kantad(farga(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(-0.12, 0.04, 0), new V3(0, 0, 0), new V3(0.2, 0.05, 0), new V3(0.34, 0, 0), new V3(0.38, -0.08, 0)]), 12, 0.038, 7), JARN), 1)]), 0.026);
+    utanSkugga(this.hake);
     vy.lagg(this.hake, hx, hy, z + Z.hjul);
     // ---------- Istungorna ----------
     const vagg = d.hylla[2];
     this.tungor = this.w.tungor.map((q) => {
       // Den räknas från roten, så att den blir kortare när en bit går av.
       const rot = q.t.spets - q.t.at * 3.4, g = isen(tunga(q, vagg).translate(-rot, 0, 0), 0.05);
-      vy.lagg(g, rot, 0, 0);
+      vy.lagg(utanSkugga(g), rot, 0, 0);
       Object.assign(vy.bitar.at(-1)!, { z: vagg + 1.5, d: 3 });
       return { g, langd: Math.abs(rot - q.t.spets), skak: 0 };
     });

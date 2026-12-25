@@ -65,7 +65,7 @@ export class Isport {
     const S = (this.vy.v.egna as Fjallet).slade;
     if (S.z > this.z + 1) this.ras = 0;
     else if (!this.ras && S.z < this.z - RAS.efter && S.z > this.z - 60) (this.ras = t), this.bitar.forEach((q) => (q.klar = false));
-    this.hel.visible = !this.ras && S.z > this.z - 60;
+    this.hel.visible = !this.ras && this.z > Narflock.bak - 6 && this.z < Narflock.fram + 10;
     this.bitar.forEach((q, n) => {
       const s = this.ras ? t - this.ras - Math.abs(n - 2) * RAS.bit : -1, sida = Math.sign(q.x) || (n % 2 ? 1 : -1), golv = this.y + BOJ * Math.min(q.x * q.x, 55), y = q.y - (s > 0 ? 12 * s * s : 0);
       q.g.visible = this.ras > 0 && !q.klar;

@@ -84,6 +84,8 @@ export class Varldsvy {
   readonly fjarran = new THREE.Group();
   /** Gräsmattan mellan husets dörr och banans början. Syns bara när öppningens kamera åker ut. */
   readonly gard = new THREE.Group();
+  /** Rita inget bortom dimman, även när kapitlets egen kamera står längre bak än den vanliga. */
+  tillDimman = false;
   readonly bitar: { g: THREE.Object3D; z: number; d?: number; klipp?: Klipp }[] = [];
   readonly uppdatera: ((t: number, dt: number) => void)[] = [];
   /** Hur långt bilden har kommit mellan två steg i reglerna, 0–1. */
@@ -814,10 +816,11 @@ gl_FragColor=vec4(f,a);
     tiden.value = t;
     this.andel = andel;
     this.fjarran.position.set(kx * 0.8, 0, kz);
+    const slut = this.tillDimman ? Math.max(kz - sikt, kam - dimma.langt.value) : kz - sikt;
     for (const b of this.bitar) {
-      b.g.visible = b.z - (b.d ?? 0) / 2 < bak && b.z + (b.d ?? 0) / 2 > kz - sikt;
+      b.g.visible = b.z - (b.d ?? 0) / 2 < bak && b.z + (b.d ?? 0) / 2 > slut;
       // Det som ligger nedanför bilden kastar ändå skugga några meter in i den.
-      if (b.g.visible) b.klipp?.(bak - 5, kz - sikt - 4, kam - dimma.langt.value + 6, kz - 27, Math.min(bak - 5, nederkant));
+      if (b.g.visible) b.klipp?.(bak - 5, slut - 4, kam - dimma.langt.value + 6, kz - 27, Math.min(bak - 5, nederkant));
     }
     this.uppdatera.forEach((f) => f(t, dt));
     const m = new THREE.Matrix4();
