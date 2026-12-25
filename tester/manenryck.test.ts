@@ -57,3 +57,19 @@ test('Echo far mjukt från fyrens sista stjärna ner i virveln', async () => {
   expect(flog).toBe(true);
   expect(r.varst).toBeLessThan(0.25);
 });
+test('den som ylar mitt i ett hopp landar, och blir inte hängande i luften', async () => {
+  const v = await fore('muggen', 4);
+  v.auto[0] = v.auto[1] = false;
+  v.sakHittad = true;
+  stall(v, 0, RINGEN.x - 1.6, RINGEN.z + 1), stall(v, 1, RINGEN.x + 1.6, RINGEN.z + 1);
+  let hangt = 0;
+  for (let n = 0; n < 1.6 / INST.steg; n++) {
+    const h = v.hundar[1], fore = h.y;
+    v.steg([{ ...STILLA, formaga: n === 34 ? 1 : 0 }, { ...STILLA, hopp: n === 10 ? 1 : 0, formaga: n === 34 ? 1 : 0 }]);
+    if (n === 34) expect(h.y).toBeGreaterThan(1);
+    if (h.y > 0.1 && Math.abs(h.y - fore) < 0.001) hangt++;
+  }
+  expect(R(v).doften.lage).toBe('tyst');
+  expect(hangt).toBeLessThan(5);
+  expect(v.hundar[1].y).toBeLessThan(0.05);
+});
