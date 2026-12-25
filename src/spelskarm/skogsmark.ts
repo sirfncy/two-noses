@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { kant, type Bana } from '../regler/bana';
+import type { Bana } from '../regler/bana';
+import { kant } from '../regler/kusten';
 import { mjukt } from '../regler/skogen';
-import { SKOGEN, SLUT } from '../varldar/bokskogen';
+import { bokskogen, SKOGEN, SLUT } from '../varldar/bokskogen';
 import { BRUS, dimma, farga, glsl, hud, ihop, kantad, malatMaterial, markkontur, pa, ror, sak, slump, stra, tiden, utanSkugga, boll, vattenmaterial } from './former';
 import { sten } from './klippor';
 import { flyttblock } from './rotter';
@@ -28,7 +29,7 @@ const langs = (fran: number, till: number, z: (x: number) => number): P2[] => {
 };
 /** Utanför banan går stranden i vikar. */
 const vik = (x: number, z: number) => { const u = Math.max(0, Math.abs(x) - 14); return Math.sin(x * 0.31 + z) * Math.min(1.7, u * 0.22) + Math.sin(x * 0.13 + z * 2) * Math.min(2.4, u * 0.16); };
-const fram = (z: number): P2[] => langs(-BRETT, BRETT, (x) => z + kant(z, x) + vik(x, z)), bak = (z: number): P2[] => langs(BRETT, -BRETT, (x) => z - kant(z, x) - vik(x, z));
+const fram = (z: number): P2[] => langs(-BRETT, BRETT, (x) => z + kant(bokskogen, z, x) + vik(x, z)), bak = (z: number): P2[] => langs(BRETT, -BRETT, (x) => z - kant(bokskogen, z, x) - vik(x, z));
 const rak = (z: number, x: number) => z + 0.15 * Math.sin(x * 0.85 + z) + 0.08 * Math.sin(x * 2.1) + (Math.abs(x) > 14 ? vik(x, z) : 0);
 const ov = (z0: number, z1: number): O => { const a = fram(z0), b = bak(z1); return { kanten: [...a, ...b], strander: [a, b] }; };
 /** Ön med dammen, som skär in från höger. */

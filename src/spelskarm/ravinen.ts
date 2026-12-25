@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { kant } from '../regler/bana';
+import { kant } from '../regler/kusten';
 import { iSkogen, mjukt } from '../regler/skogen';
 import { BRUS, dimma, farga, glsl, hud, malatMaterial, markkontur, slump, tiden, utanSkugga, sak, vattenmaterial } from './former';
 import { tofskrona } from './skog';
@@ -110,7 +110,7 @@ export function ravinen(vy: Varldsvy, ljus: Sken, vingar: Ugglan['nu']) {
   // Svampar på hyllorna, två och två, som lyktor längs klipporna.
   const skenen: Kalla[] = [], lysande: Plats[] = [], hyllan = (x: number, z: number, y: number, s: number, k: number) => { lysande.push({ x, y, z, s, vrid: k, luta: 0.12, vaken: 1 }); if (k % 2 < 1) skenen.push(ljus.ny({ x, y: y + s * 0.7, z, r: 0, gloria: 2.6 * s, farg: '#4ff0dc' })); };
   for (let i = 0; i < 46; i++) {
-    const fram = i % 2, x = (slump(i, 31) - 0.5) * 84, y = -1.4 - slump(i, 32) * 10, z = fram ? -405 - kant(-405, x) + 1.1 + (y / BOTTEN) ** 1.4 * 6 : -331 - kant(-331, x) - 1.1 - (y / BOTTEN) ** 1.4 * 5.5;
+    const fram = i % 2, x = (slump(i, 31) - 0.5) * 84, y = -1.4 - slump(i, 32) * 10, z = fram ? -405 - kant(vy.v.bana, -405, x) + 1.1 + (y / BOTTEN) ** 1.4 * 6 : -331 - kant(vy.v.bana, -331, x) - 1.1 - (y / BOTTEN) ** 1.4 * 5.5;
     hyllan(x, z, y, 0.9 + slump(i, 33) * 1.1, i);
   }
   const hylla = new Klunga(vy, svampform(0.62, { langd: 0.5, varv: 14, prickar: 3, enkel: true }), lysande, 0.03);

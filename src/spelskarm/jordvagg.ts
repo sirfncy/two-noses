@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { kant, type Block } from '../regler/bana';
+import type { Bana, Block } from '../regler/bana';
+import { kant } from '../regler/kusten';
 import { angsblomma, boll, farga, hud, kantad, pa, slump, stra } from './former';
 import { sten } from './klippor';
 import type { Pensel } from './varldsvy';
@@ -17,10 +18,10 @@ function rot(fran: P3, dx: number, l: number, r: number, f: string, kant?: numbe
 }
 
 /** Jordväggen framför en ö som ligger högre än den före: lager av jord, stenar som sticker fram, rötter och gräs som hänger över kanten. `fot` är marken nedanför. */
-export function jordvagg(q: Block, fot: number, { stort, smatt }: Pensel) {
+export function jordvagg(b: Bana, q: Block, fot: number, { stort, smatt }: Pensel) {
   const halv = q.b / 2, z0 = q.z + q.d / 2, topp = q.topp - 0.4, H = topp - fot, B = 2 * halv;
   // Väggen är rak mellan var halvmeter, precis som marken i tradgard.ts.
-  const vid = (x: number) => { const a = floor((x + halv) * 2) / 2 - halv, t = (x - a) * 2; return z0 - 0.15 + kant(z0, a) * (1 - t) + kant(z0, a + 0.5) * t; };
+  const vid = (x: number) => { const a = floor((x + halv) * 2) / 2 - halv, t = (x - a) * 2; return z0 - 0.15 + kant(b, z0, a) * (1 - t) + kant(b, z0, a + 0.5) * t; };
   const vag = (x: number, n: number) => 0.5 * sin(x * 0.55 + n * 2.1) + 0.32 * sin(x * 1.37 + n) + 0.18 * sin(x * 3.1 + n * 4);
   const lager = (over: (x: number) => number, under: (x: number) => number, f: string, ut: number) => {
     const g = new THREE.BufferGeometry(), p: number[] = [], index: number[] = [], n = Math.round(B * 4);

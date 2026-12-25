@@ -28,6 +28,8 @@ export interface Block {
   staket?: boolean;
   /** Formen uppifrån på ett stycke mark: runda hörn, vikar och uddar, se `strand.ts`. Utan den är det en rektangel. */
   strand?: Strand;
+  /** På en ö som går tvärs över banan: så långt in hörnen är rundade, bortre vänstra, bortre högra, främre högra och främre vänstra. Resten av stranden står i `kusten.ts`. */
+  horn?: readonly [bv: number, bh: number, fh: number, fv: number];
 }
 /** Boet är en ring av väggar: radien till väggens mitt och hur tjock den är. Hålet vetter mot kameran. */
 export const BO = { r: 2.05, tjock: 0.5 } as const;
@@ -200,6 +202,8 @@ export interface Bana {
   bredd: number;
   /** Golven slutar tvärt, som inomhus. Annars buktar markens kanter som en strand. */
   raka?: boolean;
+  /** Det som kapitlets egna regler har i vattnet, som svampar att gå på: ytorna [x0, x1, z0, z1]. Där får stranden inga stora uddar. */
+  lugnt?: readonly (readonly [x0: number, x1: number, z0: number, z1: number])[];
   /** Hur höga hoppen är och hur länge de varar, räknat i vanliga hopp. På månen är båda större. */
   tyngd?: { hojd: number; tid: number };
   zMin: number;
@@ -270,13 +274,6 @@ export function lostaFore(b: Bana, skal: number): string[] {
   ];
 }
 
-/** Så långt strandkanten kan bukta ut. Mitt i banan, där pusslen räknar med exakta mått, är den alltid 0. */
-const BUKT = 1.6;
-/** Hur mycket marken buktar ut vid kanten z, x meter från mitten. Samma kurva för bilden och för fysiken. */
-export function kant(z: number, x: number) {
-  const f = Math.max(0, Math.min(1, (Math.abs(x) - 3) / 3.5));
-  return BUKT * f * f * (3 - 2 * f) * (0.5 + 0.32 * Math.sin(x * 0.62 + z * 1.7) + 0.18 * Math.sin(x * 1.25 + z * 0.9));
-}
 /** Vilka av markens två kanter som buktar: inte den som döljs av ett annat stycke mark. */
 export function kanter(b: Bana, m: Block) {
   if (b.raka) return { fram: false, bak: false };

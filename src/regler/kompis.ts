@@ -1,5 +1,6 @@
 import { INST } from '../installningar';
 import { BO, bon, drickplats, iBoet, SKAL, skalX, type Block, type Mal, type Moment } from './bana';
+import { langsStranden } from './kusten';
 import type { MaskinLage } from './maskiner';
 import { inne } from './strand';
 import type { Styrning } from './styrning';
@@ -183,8 +184,10 @@ export class Kompis {
   private vag: { mal: { x: number; z: number }; punkter: [number, number][]; om: number } | null = null;
   /** Runt maskiner, silon, träd och annat runt som står mellan hunden och dit den ska. */
   private forbi<T extends { x: number; z: number }>(v: Varld, i: 0 | 1, mal: T): T | { x: number; z: number; nara: number } {
+    const jag = v.hundar[i], inat = langsStranden(v.bana, jag, mal);
+    if (inat) return inat;
     // På marken är morötterna i vägen. Uppe på dem är de en trappa.
-    const jag = v.hundar[i], hoga: [number, number, number][] = jag.y < 0.4 ? v.morotter.filter((q) => q.vuxen > 0 || q.m.hur === 'grav').map((q) => [q.m.x, q.m.z, q.m.r]) : [];
+    const hoga: [number, number, number][] = jag.y < 0.4 ? v.morotter.filter((q) => q.vuxen > 0 || q.m.hur === 'grav').map((q) => [q.m.x, q.m.z, q.m.r]) : [];
     const runda = bon(v.bana).filter((b) => !iBoet(jag, b) && !iBoet(mal, b)).map((b): [number, number, number] => [b.x, b.z - BO.r, BO.r + BO.tjock / 2]);
     const hinder = [...v.runt(), ...hoga, ...runda].flatMap(([x, z, r]): [number, number, number][] => {
       const R = r + v.typer[i].kropp.radie + 0.2;
