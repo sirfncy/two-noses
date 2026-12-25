@@ -5,6 +5,7 @@ import { godisfabriken } from './godisfabriken';
 import { norrskensfjallet } from './norrskensfjallet';
 import { manen } from './manen';
 import { oken } from './oknen';
+import { djungeln } from './djungeln';
 import { kontoret } from './kontoret';
 import { storbygget } from './storbygget';
 import { tradgarden } from './tradgarden';
@@ -19,6 +20,7 @@ export const KAPITEL: Bana[] = [
   norrskensfjallet,
   manen,
   oken,
+  djungeln,
   kontoret,
 ];
 /** Alla kapitel i ordning, även de som inte är byggda än. Skärmen där man väljer har plats för tio. */

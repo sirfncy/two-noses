@@ -24,6 +24,7 @@ import { Oppning } from './oppning';
 import { Resan } from './resan';
 import { Skogsresan } from './skogsresan';
 import { Stjarnbron } from './kontor/stjarnbron';
+import { Tidsresan } from './djungel/tidsresan';
 import { Stjarnfallet } from './oken/stjarnfallet';
 import { hamta, spara } from './sparning';
 import { Tangentbord, TANGENTHUND } from './tangentbord';
@@ -164,6 +165,7 @@ const RESOR: Record<string, new (k: typeof HUNDAR, varld: Varld, vy: Vy) => Resa
   'Kapitel 6': Linbaneresan,
   'Kapitel 7': Raketresan,
   'Kapitel 8': Stjarnfallet,
+  'Kapitel 9': Tidsresan,
   'Kapitel 10': Stjarnbron,
 };
 type Lage = 'start' | 'oppning' | 'spel' | 'resa';

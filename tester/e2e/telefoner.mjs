@@ -524,6 +524,7 @@ const DELAR = {
   varld6: () => helaKapitlet(6),
   varld7: () => helaKapitlet(7),
   varld8: () => helaKapitlet(8),
+  varld9: () => helaKapitlet(9),
   varld10: () => helaKapitlet(10),
 
   // Telefonen skannar innan spelskärmen är framme, till exempel medan datorn laddar om sidan.

@@ -69,6 +69,18 @@ const BILDER = {
       v.hundar.forEach((h, i) => { const [x, y, z] = m.sits(i); Object.assign(h, { x, y, z, vinkel: m.nu().vinkel, ombord: 'matta', paMarken: false }); });
     },
   },
+  // I galopp på var sin dinosaurie, mot kameran.
+  djungeln: {
+    skal: 1, losta: [], hundar: [[-1.9, 2.3, -199, 3.14], [2, 2.05, -197.6, 3.14]], kam: [3.4, 3.1, -209.2], mot: [-0.35, 3.05, -197.5], fov: 34,
+    gor: (v) => {
+      const r = v.egna.ritt;
+      Object.assign(r, { lage: 'galopp', s: 6, fart: 12, tid: 1 });
+      r.pa[0] = r.pa[1] = true;
+      r.klart.fill(1);
+      [[-199, 3.1], [-197.6, -3]].forEach(([z, sida], n) => { Object.assign(r.djur[n], { z, sida, fart: 12 }); });
+      v.hundar.forEach((h) => Object.assign(h, { ombord: 'dino', paMarken: false }));
+    },
+  },
   // På var sin kontorsstol, i full fart mot kameran.
   kontoret: {
     skal: 1, losta: ['svangdorren', 'sparrarna', 'glasdorrarna'], hundar: [[-1.3, 0.95, -83.4, 0.14], [1.0, 0.95, -84.2, 0]], kam: [0.1, 1.9, -76.9], mot: [-0.02, 1.52, -85], fov: 31,

@@ -43,12 +43,15 @@ float st=n3(vec3((az-vulkan.x)/vb*13.+sin(el/vt*7.)*.5,1.,8.));
 vf=mix(vf,mix(vec3(1.,.42,.16),vec3(1.,.8,.35),rand),smoothstep(.62,.7,st)*smoothstep(1.02-glod*.72,1.06-glod*.6,h)*min(1.,glod*2.));
 vf=mix(vf,vec3(1.,.55,.25),smoothstep(.86,1.,h)*(.3+.6*glod));
 c=mix(vf,dis,(1.-smoothstep(0.,.55,h))*.62);}}
-// Helikoptern: en liten gul prick på en klippa.
-if(vulkan.w>.0002){vec2 hp=vec2(az-vulkan.x-vb*.36,el-vt*.36)/vulkan.w;if(hp.y<-.55&&hp.y>-5.&&abs(hp.x)<1.8-hp.y*.12)c=mix(vec3(.42,.36,.42),dis,.35-hp.y*.1);
-float kr=length(hp*vec2(.8,1.1));c=mix(c,vec3(1.,.8,.16),1.-smoothstep(.72,.9,kr));if(abs(hp.y-1.)<.12&&abs(hp.x)<1.7)c=vec3(.35,.28,.34);if(hp.x>.5&&hp.x<2.&&abs(hp.y-.1)<.16)c=vec3(1.,.74,.12);}
 // Djungelns trädtoppar i tre lager, med dimma mellan dem.
 for(int k=0;k<3;k++){float q=float(k),h=kulle_(az,7.+q*4.,.072-q*.026,q*5.+1.),b=abs(sin(az*(38.+q*17.)+n3(vec3(az*20.,q,1.))*5.))*.009*(1.+q*.4);h+=b-.012;
 if(el<h){vec3 lf=mix(dis,nara,.24+.17*q);c=mix(lf*(1.+.1*smoothstep(h-.016,h,el)),dis,smoothstep(h-.004,h-.06,el)*.94);}}
+// Helikoptern: en liten gul prick på en klippa.
+if(vulkan.w>.0002){vec2 hp=vec2(az-vulkan.x-vb*.36,el-vt*.36)/vulkan.w;float kant=1.9-hp.y*.16+sin(hp.y*3.)*.12;
+if(hp.y<-.75&&hp.y>-9.&&abs(hp.x)<kant)c=mix(hp.x<-.3?vec3(.62,.5,.5):vec3(.46,.36,.44),dis,clamp(-hp.y*.085-.08,0.,1.));if(hp.y<-.7&&hp.y>-1.02&&abs(hp.x)<kant+.14)c=vec3(.42,.6,.3);
+float kr=length(hp*vec2(.8,1.1)),lj=step(kr,.98);c=mix(c,vec3(.27,.2,.24),lj);if(hp.x>.5&&hp.x<2.05&&abs(hp.y-.1)<.24)c=vec3(.27,.2,.24);if(hp.x>.5&&hp.x<1.95&&abs(hp.y-.1)<.15)c=vec3(.93,.64,.1);
+if(kr<.86)c=mix(vec3(.93,.62,.1),vec3(1.,.82,.22),smoothstep(-.5,.4,hp.y));if(length((hp-vec2(-.5,.12))*vec2(1.,1.1))<.36)c=vec3(.62,.88,.94);
+if(abs(hp.y-1.06)<.09&&abs(hp.x)<1.75||abs(hp.x)<.08&&hp.y>.8&&hp.y<1.06||abs(hp.x-1.95)<.08&&abs(hp.y-.2)<.5||abs(hp.y+.72)<.07&&abs(hp.x)<.95)c=vec3(.27,.2,.24);}
 if(el<-.03)c=mix(c,dis,smoothstep(.0,-.03,el));
 c*=.965+.07*n3(d*40.);
 gl_FragColor=vec4(c,1.);

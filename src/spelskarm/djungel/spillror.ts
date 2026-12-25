@@ -116,7 +116,7 @@ export class Blad {
       const upp = fram.clone().cross(sida).normalize(), b = BREDD * (0.12 + sin(Math.min(1, u * 1.06 + 0.02) ** 0.8 * P) ** 0.6 * 0.95) * (u > 0.97 ? 0.7 : 1);
       p.y -= tung * sin(u * P);
       for (let c = 0; c <= TVARS; c++) {
-        const v = (c / TVARS) * 2 - 1, q = p.clone().addScaledVector(sida, v * b).addScaledVector(upp, 0.34 * v * v * b * (1 - f * 0.4) - 0.2);
+        const v = (c / TVARS) * 2 - 1, q = p.clone().addScaledVector(sida, v * b).addScaledVector(upp, 0.34 * v * v * b * (1 - f * 0.4) + 0.06);
         // Bladet ligger aldrig under marken.
         q.toArray(this.lage, (a * W + c) * 3);
         q.addScaledVector(upp, -0.09).toArray(this.lage, (n + a * W + c) * 3);
