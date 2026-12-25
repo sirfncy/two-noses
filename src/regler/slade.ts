@@ -139,13 +139,22 @@ export class Sladen {
       k.form.setTranslation({ x: this.x + Math.sin(this.vinkel) * l, y: this.y + 0.1, z: this.z + Math.cos(this.vinkel) * l });
     });
   }
+  /** Så långt bakom sin plats står den så länge den sitter fast i isen. */
+  bakom = 0;
+  flytta(bakom: number) {
+    if (this.lage !== 'vantar') return;
+    this.bakom = bakom;
+    this.forr = { x: this.x, y: this.y, z: this.z, vinkel: this.vinkel, lut: 0, stig: 0, snurr: 0 };
+    this.z = this.d.z + bakom;
+    this.stall();
+  }
   /** Platsen man ställer sig på för att hoppa upp: den stora till vänster och den lilla till höger. */
   uppstig(i: 0 | 1): [number, number] {
     return [this.d.x + (i === this.v.med('klibb') ? -1.7 : 1.7), this.d.z + 0.5];
   }
   /** Nära nog för att hoppa upp, både från marken och för den som redan har klättrat upp på släden själv. */
   vid(h: HundLage) {
-    return this.lage === 'vantar' && !h.ombord && h.y > this.d.y - 0.6 && h.y < this.d.y + 1.5 && Math.hypot(h.x - this.d.x, h.z - this.d.z) < 2.6;
+    return this.lage === 'vantar' && !this.bakom && !h.ombord && h.y > this.d.y - 0.6 && h.y < this.d.y + 1.5 && Math.hypot(h.x - this.d.x, h.z - this.d.z) < 2.6;
   }
   /** Så långt ut från mitten den är i vägen när den står still. Datorns hund går runt den till sin egen sida. */
   runt(): [number, number, number][] {

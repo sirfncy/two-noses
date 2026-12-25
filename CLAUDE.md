@@ -187,9 +187,9 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 
 ## Kapitel 6, Norrskensfjället
 
-- Reglerna samlas i `src/regler/fjallet.ts` (läs dem med `v.egna as Fjallet`), en fil per idé: `repet.ts`, `slungan.ts`, `isproppen.ts`, `isblock.ts`, `blasten.ts`, `norrsken.ts`, `slade.ts`, `toppen.ts`, `kulan.ts` (snögubbens huvud på isplätten), `snodrivan.ts` (drivan som blir en bro), `vinschen.ts` (Echo vevar upp Kåda), `bjornen.ts` och `gondolen.ts` (den trasiga linbanan). Tiderna ligger i `INST.fjall` och höjderna i `HOJD` i banfilen.
+- Reglerna samlas i `src/regler/fjallet.ts` (läs dem med `v.egna as Fjallet`), en fil per idé: `repet.ts`, `slungan.ts`, `isproppen.ts`, `isblock.ts`, `blasten.ts`, `norrsken.ts`, `slade.ts`, `toppen.ts`, `kulan.ts` (snögubbens huvud på isplätten), `snodrivan.ts` (drivan som blir en bro), `vinschen.ts` (Echo vevar upp Kåda), `bjornen.ts`, `gondolen.ts` (den trasiga linbanan), `snorullen.ts` (Kåda som snöboll), `chokladen.ts` (den varma chokladen) och `snobollskriget.ts`. Tiderna ligger i `INST.fjall` och höjderna i `HOJD` i banfilen.
 - `fjallvy.ts` håller ihop bilden. Marken är osynliga block i banan och ritas av `fjallmark.ts`, fråga `yta(x, z)` hur hög den är. Snö och is målas med `kallt` i `fjallfarg.ts`.
-- `fjallkamera.ts` tar över kameran på norrskensvägen, släden och toppen, och `fjalljus.ts` byter ljus längs vägen (`VAGEN`). Ett nytt kameraläge får en tid i `BYTE`, så att bytet blir mjukt.
+- `fjallkamera.ts` tar över kameran vid isväggen, på norrskensvägen, hos björnen, i gondolen, på släden och toppen och i snöbollskriget, och `fjalljus.ts` byter ljus längs vägen (`VAGEN`). Ett nytt kameraläge får en tid i `BYTE`, så att bytet blir mjukt.
 - I blåsten är det lä bakom den stora. Den som bara håller spaken framåt stannar i läet, och blåser den lilla bort rullar den in i spåret. `storm` i `blastvy.ts` styr kameran, diset, snöfallet och vinden som hörs.
 - Den som har hamnat där den inte kommer vidare hämtas av en bubbla (`fel` på momentet i banfilen). `iGropen` gäller groparna: är vännen för långt bort får hunden inte gå omvägen till backen. `stup` i banfilen är platser som datorns hund aldrig letar väg förbi, och isblock som inte är framme går den runt.
 - Den som ramlar från norrskenet bärs tillbaka av ett moln dit den gick senast, så länge det lyser där (`plats` i `norrsken.ts`), annars till marken. Bandet väntar så länge molnet är på väg.
@@ -197,8 +197,15 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Isbjörnen ser den som är i det ljusa på snön. Den som har rullat sig i snö syns inte, och hundarna lockar henne åt varandra. Den som blir sedd blåses tillbaka ett steg. Efter två missar blir hon lugnare.
 - På toppen står en hög driva med något under (`toppdriva.ts`, platsen är `TOPPDRIVAN` i banfilen). Lite av snön rasar när hundarna ylar.
 - Scenen dit börjar på kajen där kapitel 5 slutar. `lastporten.ts` bygger den av Godisfabrikens egna former (`portform`, `kajform`, `kassen`), så ändras kajen där ändras den också här. Kör då `tester/linbaneresan.test.ts`.
+- Krafterna: Kåda rullar ihop sig till en snöboll som växer i högarna och slår igenom vallen (`snorullen.ts`), och Echo dricker varm choklad och smälter loss släden medan Kåda drar i repet (`chokladen.ts`, `kraft` i `tillagg.ts`). Bilderna är `snorullevy.ts` och `termosvy.ts`. Efter två missar blir båda lättare.
+- Snöbollskriget (`snobollskriget.ts`, `krig` i banfilen) är frivilligt och låser ingenting. Det börjar när båda har ställt sig vid sin vall och slutar när någon går. Datorns hund börjar aldrig, och den blir vassare bara mot den som vinner fort (`INST.fjall.snokrig.dator`).
+- Isväggen: den lilla vevar upp den stora med vinschen, och tungorna av is gör att hon måste ut åt sidorna. Isproppen har en glipa där den lilla kryper in och gräver loss den inifrån. Isblocken (`isblock.ts`) stoppas av det som ligger i vägen: istappen, högarna och stubben, i bild `stoppvy.ts`.
+- `medVagen` i banfilen ger ett moment vägen vidare efteråt, så att datorns hund inte vänder.
+- Ben med `sticker` sitter i en egen liten driva och syns från början (`bendrivor.ts`). `tester/fjallbenen.test.ts` provar att varje ben går att ta.
+- Renarna och älgen är bara för ögat (`fjalldjur.ts`, formerna i `hovdjur.ts`). På krönet springer renarna förbi före snöbollskrigets vallar.
+- Isväggen är det tyngsta stället. Därför ritas bara raderna av marken som syns (`rader` i `fjall.ts`), inget bortom dimman (`tillDimman` i `varldsvy.ts`), och djuren tappar sina tunnaste linjer på långt håll. Mät där om något läggs till.
 - Allt som klingar går i skalan F, G, A, C, D.
-- Kör `tester/norrskensfjallet.test.ts` när banan eller reglerna ändras och `tester/linbaneresan.test.ts` när scenen eller starten ändras.
+- Kör `tester/norrskensfjallet.test.ts`, `fjallbenen`, `fjallkrafter`, `snobollskriget` och `isflackarna` när banan eller reglerna ändras och `tester/linbaneresan.test.ts` när scenen eller starten ändras.
 
 ## Kapitel 7, Månen
 

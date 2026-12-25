@@ -237,6 +237,22 @@ export const INST = {
     slade: { fart: 8.6, sidled: 6.2, spricka: 5, skall: 19, lavin: 5, vicka: 6.5 },
     /** Slungan: hur snabbt den lilla får fart runt pålen, hur mycket vännen hjälper till, farten när repet släpper (radianer per sekund), och snöbollens storlek före och efter den har rullat och hur länge den faller. */
     slunga: { driv: 0.95, hjalp: 0.35, max: 4.6, liten: 0.72, stor: 1.3, fall: 0.62 },
+    /**
+     * Snörullen: bollens radie från början, hur mycket den växer i varje hög och hur långt utanför bollen den får med sig snön. Så många högar behövs, farten och hur fort den får upp den, farten i sidled,
+     * hur bred varje bit av vallen är och hur långt åt sidorna hålet går, och hur nära krönet de ska stå.
+     */
+    snorulle: { r: 0.8, vaxer: 0.2, tar: 0.15, nog: 2, fart: 7.2, drar: 4.6, sidled: 5.4, bit: 1, hal: 1.75, nara: 1.25 },
+    /**
+     * Snöbollskriget: hur långt från sin plats man räknas som vid vallen (åt sidan och längs den), hur långt därifrån man får gå och hur länge, och hur länge båda ska stå still innan det börjar.
+     * Sekunder mellan kasten, hur länge den som har kastat tittar upp, hur länge bollen flyger, hur högt och hur långt före den siktar. Hur nära den måste landa, och hur högt man ska hoppa för att undgå den.
+     * Hur länge man är snögubbe och går fri efteråt, hur många träffar som vinner och hur länge de firar. Datorns hund: när den kommer, när den ger upp vägen, första kastet och tiden mellan kasten mot den som är van, när den ligger under och annars. Den som vinner fortare än så här är van, och när i bollens bana den hoppar.
+     */
+    snokrig: { vid: [1.35, 1.9], bort: 1.6, lamnar: 0.5, borjar: 0.5, laddar: 0.7, uppe: 1.75, flyger: 0.65, hojd: 1.9, fore: 0.3, traff: 0.45, hoppar: 0.4, fryst: 1, skonas: 0.8, vinst: 5, firar: 3.6, dator: { kommer: 0.5, ger: 9, forst: 1.6, vila: [0.2, 2.2, 3.2], van: 22, hoppar: 0.42 } },
+    /**
+     * Chokladen: sekunder för att tippa termosen, fylla muggen och dricka. Så länge är den varm, hur mycket längre efter varje miss och när den börjar svalna. Farten så länge. Hur nära isen den ska stå, hur fort en klump smälter,
+     * hur länge den är mjuk innan den fryser och hur långsamt det går. Under `mjuk` håller den inte emot. Sist hur länge släden glider fram.
+     */
+    choklad: { tippar: 0.45, haller: 0.9, dricker: 0.7, varm: 7.5, snall: 3, svalnar: 2.4, fart: 1.35, nara: 1.5, smalter: 0.75, smalttid: 0.65, haller2: 1.1, fryser: 3.4, mjuk: 0.3, glider: 1.1 },
     /** Isproppen i tunnelns mynning: hur snabbt repet spänns, hur spänt det ska vara för att den lilla ska få plats i glipan, hur nära den ska stå och hur fort den kryper in. */
     propp: { spann: 2.4, glipa: 0.6, nar: 1.3, kryper: 0.28 },
     /** Blåsten i skaret: farten bakåt för den lilla när den står still och när den springer emot, den storas fart framåt, hur brett det är lä bakom den, hur många meter den går innan den är insnöad, hur länge den står så innan den nyser loss sig själv, hur länge den lilla orkar emot innan den rullar iväg, hur länge det tar för blåsten att mojna, och hur länge den blåser på en ensam som är kvar. */
