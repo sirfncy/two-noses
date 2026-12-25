@@ -24,6 +24,9 @@ const rost = (toner: [fran: number, till: number, langd: number][], styrka: numb
 /** Melodin hem: E, G, A, G, E, D och till sist C. Stenarna som lyser spelar den först, och sedan sakerna i ringen. */
 export const MELODI = [659.3, 784, 880, 784, 659.3, 587.3, 523.3];
 
+/** Stenarna på hoppbanan spelar skalan uppåt, C-dur utan de halva stegen. */
+const HOPPTON = [392, 440, 523.3, 587.3, 659.3, 784, 880, 1046.5, 1318.5];
+
 const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> = {
   // ---------- Hundarna ----------
   skall: (liten) => ({ in: [[liten ? 'skall-liten' : 'skall-stor', 0.62, 0, { dovt: 980 }]], annars: () => ljud.skall(liten, 0, 0.5) }),
@@ -61,7 +64,7 @@ const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> = {
   'rymd:bollduns': () => ({ in: [['studs', 0.2, 0, { fart: 0.7, dovt: 700 }]], ton: () => glid(170, 88, 0.24, 0.24) }),
 
   // ---------- Månlandaren ----------
-  'rymd:trappa': (_, nr) => ({ in: [['gnissel', 0.05, 0, { fart: 1.5, dovt: 2400, langd: 0.12 }], ['tass-jord', 0.24, 0, { dovt: 1500 }]], ton: () => klocka([392, 440, 523.3, 587.3][Math.min(3, nr - 1)], 0.05, 0, 0.35) }),
+  'rymd:trappa': (_, nr) => ({ in: [['gnissel', 0.05, 0, { fart: 1.5, dovt: 2400, langd: 0.12 }], ['tass-jord', 0.24, 0, { dovt: 1500 }]], ton: () => klocka([392, 440, 523.3, 587.3][Math.min(3, Math.max(0, nr - 1))], 0.05, 0, 0.35) }),
   'rymd:inne': () => ({ in: [['tra-duns', 0.2, 0, { dovt: 900 }]], ton: () => (glid(98, 131, 0.9, 0.16), klockor([523.3, 659.3], 0.07, 0.12, 0.14, 0.7)) }),
   // En ton för varje lampa, allt ljusare. När alla lyser klingar den femte.
   'rymd:lampa': (_, nr) => ({ in: [['glitter', nr > 4 ? 0.16 : 0.05]], ton: () => klocka([392, 440, 523.3, 659.3, 784][Math.min(4, Math.max(0, nr - 1))], nr > 4 ? 0.15 : 0.09, 0, nr > 4 ? 1 : 0.45) }),
@@ -126,6 +129,26 @@ const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> = {
   'rymd:jatteduns': () => ({ in: [['sten-duns', 0.7, 0, { fart: 0.5, dovt: 640 }]], annars: () => brus(0.6, 260, 0.5), ton: () => (glid(90, 36, 0.8, 0.42), ljud.mullra(0.9, 0.4)) }),
   'rymd:klyvs': () => ({ in: [['sten-duns', 0.95, 0, { fart: 0.45, dovt: 700 }], ['is-knak', 0.5, 0.02, { fart: 0.5, dovt: 1700 }], ['jordras', 0.6, 0.08, { fart: 0.75, dovt: 1500 }], ['glitter', 0.3, 0.7]], annars: () => brus(1.6, 280, 0.6), ton: () => (glid(82, 30, 1.4, 0.5), ljud.mullra(2.2, 0.75), klockor([261.6, 392, 523.3, 659.3, 784, 1046.5], 0.15, 0.7, 0.11, 1.8)) }),
 
+  // ---------- Hoppbanan ----------
+  'rymd:hopplandar': (liten) => ({ in: [['sten-duns', liten ? 0.16 : 0.3, 0, { fart: liten ? 1.35 : 0.9, dovt: 1000 }]], ton: () => mjukduns(liten ? 0.1 : 0.2) }),
+  // En ton för varje sten som tänds, hela vägen upp. Den sista är stranden på andra sidan.
+  'rymd:hoppton': (_, nr) => ({ in: [['glitter', nr > 7 ? 0.3 : 0.14]], ton: () => { const hz = HOPPTON[Math.min(8, Math.max(0, nr))]; klocka(hz, 0.19, 0, 1.2); klocka(hz / 2, 0.07, 0.04, 0.9); if (nr > 7) klockor([523.3, 659.3, 784, 1046.5], 0.13, 0.1, 0.09, 1.5); } }),
+  'rymd:ivagnen': () => ({ in: [['skal-duns', 0.24, 0, { fart: 1.1, dovt: 1600 }], ['lucka', 0.12, 0.05, { fart: 1.5, dovt: 1800 }]], ton: () => (mjukduns(0.2), klockor([392, 523.3], 0.08, 0.1, 0.1, 0.5)) }),
+  'rymd:vagnrull': (_, nr) => ({ in: [['spak', 0.16, 0, { fart: 0.85 }], ['sten-rullar', 0.2, 0.05, { fart: 1.5, dovt: 1300, langd: 1 }], ['gnissel', 0.05, 0.1, { fart: 1.3, dovt: 1800, langd: 0.7 }]], annars: () => brus(0.9, 520, 0.14), ton: () => glid(131, 196 + (nr % 4) * 16, 0.9, 0.09) }),
+  'rymd:vagnstopp': () => ({ in: [['klick', 0.16, 0, { fart: 0.8 }], ['lucka', 0.08, 0.02, { fart: 1.7, dovt: 1500 }]], ton: () => klocka(392, 0.05, 0, 0.35) }),
+  'rymd:vagnhopp': (liten) => ({ in: [['studs', 0.2, 0, { fart: 0.9, dovt: 1400 }]], ton: () => glid(liten ? 330 : 220, liten ? 523 : 349, 0.26, 0.1) }),
+  'rymd:vagnduns': () => ({ in: [['skal-duns', 0.24, 0, { fart: 0.9, dovt: 1300 }], ['studs', 0.12, 0.03, { fart: 0.7, dovt: 900 }]], ton: () => glid(165, 98, 0.2, 0.16) }),
+  // Svansen snor sig runt stenen: ett rep som spänns, och en ton som säger att den bär.
+  'rymd:stenfangad': () => ({ in: [['svep', 0.3, 0, { fart: 0.9, dovt: 2200 }], ['rep-knak', 0.2, 0.14, { fart: 0.9, dovt: 2600 }]], ton: () => (glid(262, 523, 0.24, 0.1), klockor([392, 587.3], 0.11, 0.2, 0.07, 0.8)) }),
+  'rymd:stenslapps': () => ({ in: [['svep', 0.14, 0, { fart: 1.2, dovt: 2000 }]], ton: () => glid(392, 262, 0.26, 0.06) }),
+  'rymd:svansmiss': () => ({ in: [['svep', 0.26, 0, { fart: 1.2, dovt: 2000 }]], ton: () => (glid(440, 294, 0.24, 0.09), glid(294, 262, 0.16, 0.07, 0.26)) }),
+  'rymd:stenvinglar': () => ({ in: [['skaka', 0.14, 0, { fart: 1.2, dovt: 1400, langd: 0.4 }]], annars: () => brus(0.3, 600, 0.1), ton: () => [0, 1, 2].forEach((i) => glid(262 - i * 16, 294 - i * 16, 0.11, 0.08, i * 0.13)) }),
+  'rymd:stenkastar': (liten) => ({ in: [['svep', 0.4, 0, { fart: liten ? 1 : 0.8 }], ['studs', 0.2, 0, { fart: 1.1, dovt: 1500 }]], ton: () => (glid(330, 880, 0.3, 0.12), glid(880, 262, 0.6, 0.08, 0.3)) }),
+  'rymd:ralsstuds': () => ({ in: [['skal-duns', 0.24, 0, { fart: 1.4, dovt: 1700 }], ['studs', 0.16, 0.02, { fart: 1.2, dovt: 1500 }]], ton: () => glid(294, 440, 0.16, 0.1) }),
+  // Kåda är för tung: stenen suckar och sjunker, och bär hem honom.
+  'rymd:stentung': () => ({ in: [['sten-rullar', 0.26, 0, { fart: 0.6, dovt: 700, langd: 0.9 }]], annars: () => brus(0.7, 320, 0.2), ton: () => (glid(196, 98, 0.7, 0.15), glid(98, 165, 0.7, 0.1, 0.8)) }),
+  'rymd:hoppklar': () => ({ in: [['glitter', 0.3], ['klick', 0.14, 0, { fart: 0.7 }]], ton: () => klockor([392, 523.3, 659.3, 784, 1046.5], 0.14, 0, 0.1, 1.4) }),
+
   // ---------- Den lilla planeten ----------
   'rymd:kliver': () => ({ in: [['svep', 0.22, 0, { fart: 0.9, dovt: 1800 }]], ton: () => glid(294, 494, 0.36, 0.08) }),
   'rymd:pa': (liten) => ({ in: [['sten-duns', 0.24, 0, { dovt: 620 }]], ton: () => klocka(liten ? 659.3 : 440, 0.09, 0.02, 0.5) }),
@@ -153,6 +176,8 @@ const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> = {
   }),
   'rymd:stiger': () => ({ in: [['glitter', 0.3, 0.2], ['glitter', 0.26, 0.9], ['svep', 0.55, 0.1, { fart: 0.42 }]], ton: () => (ljud.mullra(1.5, 0.42), glid(131, 523, 1.9, 0.15), glid(196, 784, 1.9, 0.06), rost([[330, 494, 0.4], [494, 659, 0.6]], 0.1, 0.5)) }),
   'rymd:lyfter': () => ({ in: [['svep', 0.6, 0, { fart: 0.5 }]], ton: () => (rost([[392, 659, 0.3], [659, 587, 0.5]], 0.11), klockor([392, 523.3, 659.3, 784, 1046.5], 0.12, 0.05, 0.09, 1)) }),
+  // Ringarna under stjärnan klättrar uppåt i skalan, en för varje, och den sista är ett helt ackord.
+  'rymd:fardring': (_, nr) => ({ in: [['glitter', nr > 4 ? 0.3 : 0.2], ['svep', 0.22, 0, { fart: 0.7 + nr * 0.06, dovt: 2400 }]], ton: () => { const hz = [523.3, 587.3, 659.3, 784, 880, 1046.5][Math.min(5, Math.max(0, nr))]; klocka(hz, 0.18, 0, 1.1); klocka(hz * 1.5, 0.06, 0.05, 0.8); if (nr > 4) klockor([523.3, 659.3, 784, 1046.5], 0.11, 0.08, 0.07, 1.4); } }),
   'rymd:stenupp': () => ({ in: [['sten-rullar', 0.22, 0, { fart: 0.7, dovt: 620, langd: 0.6 }]], ton: () => (glid(165, 330, 0.6, 0.1), klocka(1046.5, 0.035, 0.3, 0.5)) }),
 
   // ---------- Doften av hemma ----------
@@ -163,6 +188,8 @@ const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> = {
   'rymd:upp': () => ({ in: [['plopp', 0.32, 0, { fart: 0.75 }]], ton: () => glid(330, 523, 0.4, 0.06, 0.04) }),
   // Varje sak tänder sin plats med en ton, och under den ligger en lägre som gör den varm.
   'rymd:ton': (_, nr) => ({ ton: () => { const hz = MELODI[nr % 7]; klocka(hz, 0.24, 0, 1.6); tonen(hz / 2, hz / 2, 1.3, { typ: 'triangle', styrka: 0.1, ren: true }); if (nr % 7 === 6) klockor([261.6, 329.6, 392], 0.1, 0, 0.04, 2); } }),
+  // Den som har lagt alla sina saker har fyllt sin halva av mitten.
+  'rymd:halvan': (liten) => ({ in: [['glitter', 0.14, 0, { fart: liten ? 1.1 : 0.85 }]], ton: () => klockor(liten ? [659.3, 880, 1046.5] : [392, 523.3, 659.3], 0.1, 0, 0.09, 1.1) }),
   'rymd:doften': () => ({ in: [['glitter', 0.2, 0.1]], ton: () => [261.6, 329.6, 392, 523.3, 659.3].forEach((hz, i) => (tonen(hz, hz, 2.6, { typ: 'sine', styrka: 0.09, om: i * 0.12, ren: true }), tonen(hz, hz * 1.004, 2.4, { typ: 'triangle', styrka: 0.035, om: i * 0.12, ren: true }))) }),
 };
 

@@ -241,7 +241,7 @@ export function manbilen(m: Man) {
       knappar[0].g.position.set(E.x, E.y + 1.75, E.z);
       knappar[0].rita(t, dt, kor && fri && b.ljus >= 3 && !b.bage, b.ljus === 4);
       knappar[1].g.position.set(K.x, K.y + 2.25, K.z);
-      knappar[1].rita(t, dt, fri && (ramp || (brant && b.z > 318)) && !K.hallerFormaga);
+      knappar[1].rita(t, dt, fri && (ramp || (brant && b.z > d.dal.fram - 54)) && !K.hallerFormaga);
       // Pilen: åt det här hållet ska Kåda luta sig för att räta upp bilen.
       const S = Math.sign(lut) || 1;
       pil.g.position.set(x - S * 2.9, y + 1.9, z);

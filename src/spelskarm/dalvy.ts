@@ -161,7 +161,7 @@ export function dalen(m: Man, bitar: Markbit[]) {
       if (slog < 3) m.lampa.vid([q.x, golv + 1.6, q.z + 1], (1 - slog / 3) * (q.jatte ? 1.1 : 0.7));
     });
     // Långt borta faller det redan innan de kommer fram, så att man ser vad som väntar.
-    if (kor && b.z < 215 && b.z > 84) for (let k = 0; k < 3; k++) {
+    if (kor && b.z < dal.bak + 165 && b.z > dal.bak + 34) for (let k = 0; k < 3; k++) {
       const takt = 3.1 + k * 0.9, varv = floor(t / takt + k * 0.37), f = (t / takt + k * 0.37) % 1, S = slump(varv, k) > 0.5 ? 1 : -1, x = S * (19 + slump(varv, k + 4) * 22), z = b.z - 40 - slump(varv, k + 8) * 26, y = m.mark.yta(x, z) ?? 0;
       if (f < 0.72) { const { p, bak } = fallet(x, y, z, f / 0.72, -S, 48); regn.lagg(p, 0.55, 1, t * 3, bak, 6.5 * klam((1 - f / 0.72) * 5), klam(f * 6)); }
       else if ((f - 0.72) * takt < dt * 1.5) stoft.krans(x, y, z, 8, 0.6, 2.6, 0.55, 1.4), gnistor.skur([x, y + 0.4, z], 14, 4, 0.5, GLOD, 1.2);

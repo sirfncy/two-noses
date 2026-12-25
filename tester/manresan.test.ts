@@ -104,6 +104,19 @@ test('halsduken faller av den stora, följer med in genom luckan, hänger ut nä
   expect(duk.g.visible).toBe(false);
 });
 
+test('månen syns inte förrän de är uppe i molnen: först en skymt genom rutan, sedan borta, och till sist stor', () => {
+  const r = new Raketresan(HUNDAR), storst = { fore: 0, glimt: 0, sken: 0, rymd: 0 };
+  while (r.t < BILD.mane - 0.05) {
+    r.steg(1 / 30, 1920, 1080);
+    const { t } = r, del = t < BILD.glimt ? 'fore' : t < BILD.sken ? 'glimt' : t < BILD.rymd ? 'sken' : 'rymd';
+    storst[del] = Math.max(storst[del], r.himmel.mane.value.w);
+  }
+  expect([storst.fore, storst.sken]).toEqual([0, 0]);
+  expect(storst.glimt).toBeGreaterThan(0.02);
+  expect(storst.glimt).toBeLessThan(0.08);
+  expect(storst.rymd).toBeGreaterThan(storst.glimt * 5);
+}, 60000);
+
 const allt = (v: Varld) => JSON.stringify({ hundar: v.hundar, simmar: (v.egna as unknown as { simmar: boolean[] }).simmar });
 /** Kapitlet som resan slutar i, och det lilla av bilden som landningen använder. */
 async function landningen() {
@@ -124,7 +137,7 @@ test('scenen slutar i kapitlet med allt på sin plats, även när någon hoppar 
     r.ankomst!.stang();
     expect(allt(v)).toBe(fore);
     expect(vy.film).toBe(false);
-    if (!hoppa) expect(sekunder).toBeGreaterThan(18), expect(sekunder).toBeLessThanOrEqual(28.05);
+    if (!hoppa) expect(sekunder).toBeGreaterThan(18), expect(sekunder).toBeLessThanOrEqual(31.7);
     // Den som har bråttom ska inte behöva vänta länge.
     else expect(sekunder - hoppa).toBeLessThan(9);
   }

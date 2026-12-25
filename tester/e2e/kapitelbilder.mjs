@@ -51,9 +51,9 @@ const BILDER = {
       };
     },
   },
-  // Båda svävar i ett långsamt hopp, med raketen till höger och jorden till vänster. Vattenskålen ligger utanför bilden.
+  // Båda svävar i ett långsamt hopp framför den gamla månlandaren, med parabolen och jorden till vänster.
   manen: {
-    skal: 0, losta: [], hundar: [[-9.9, 0.6, 421.8, 0.45], [-8.5, 1, 420.6, 0.05]], kam: [-7, 1.1, 430.4], mot: [-8.1, 1.75, 419.48], fov: 24,
+    skal: 0, losta: [], hundar: [[-1.9, 0.75, 450.8, 0.35], [-0.2, 1.15, 449.6, -0.1]], kam: [-1.3, 1, 458.4], mot: [-0.75, 2.05, 448], fov: 30,
     gor: (v) => {
       v.hundar.forEach((h) => Object.assign(h, { paMarken: false, vy: 2.6 }));
       v.egna.simmar[0] = v.egna.simmar[1] = true;

@@ -297,10 +297,30 @@ export const INST = {
     tefat: { r: 1.7, topp: 0.35, hojd: 0.45, knuff: 4.2, max: 7.5, broms: 0.9, hem: 3, hemfart: 3.4, sida: 3.4, bred: 3.6 },
     /** Stenarna som lyser: hur länge nästa väntar på vännen och hur fort de stiger och sjunker. Datorns hund: tiden i luften, hur långt den hoppar och hur länge den väntar på fel sten. */
     ljussten: { kvar: 1.5, stiger: 0.5, sjunker: 1.2, luft: 0.97, nar: 6.5, vantar: 4 },
-    /** Stjärnan: storleken, hur fort den vänder sig bort, resan under den och pendeln. */
-    stjarna: { r: 2.2, vander: 2.6, vaknar: 2.2, stiger: 2.2, fart: 5.4, rep: 4.6, sving: 1.55, driv: 2.3, ensam: 0.075, trog: 0.3, max: 1.05, tar: 1.75, satter: 1.5 },
-    /** Doften av hemma: tystnaden efter ylet, hur länge tassen ligger kvar, sakernas väg ur kassen och hur starkt musiken hörs då. */
-    doft: { tyst: 3.2, trost: 2.7, ur: 1.3, lagg: 0.55, tystMusik: 0.05 },
+    /**
+     * Hoppbanan över sprickan. Stenarna sover så djupt (`djupt`) och stiger på `stiger` sekunder, när vagnen har kommit en bit på väg (`borjar`). `puls` är ljusets väg genom kabeln, `rull` vagnens tid till nästa stopp och `fore` hur långt framför stenen den stannar.
+     * Echo går i farten `ga` på en sten, fjädrar ner den när han landar (`dopp`) och får hjälp in (`sug`) när han är så nära kanten (`hjalp`). Så långt får en sten sjunka (`lagst`), och nedanför `grans` har man missat.
+     * Från vagnen når svansen så långt (`nar`). En sten som driver (`driv`: åt sidan, ner och framåt) går att fånga när den är nära (`nara`). `nad` är hur länge en sten står still sedan han släppt, `snurr` hur fort den snurrar och `kastar` farten när ingen längre kan stå på den.
+     * Den som missar bärs upp till en sten som är lugn så länge (`lugn`). Efter tre missar på samma sten går allt `snall` gånger så fort.
+     */
+    hopp: {
+      djupt: 7, tjock: 0.8, stiger: 0.8, borjar: 0.25, puls: 0.4, rull: 1.15, fore: 2.4,
+      ga: 4, dopp: 1.5, hjalp: 0.45, sug: 2.6, lagst: 1.9, ater: 1.1, grans: -1.7,
+      nar: 6.2, nara: 0.32, driv: [2.7, 2.7, 0.5], nad: 0.95, snurr: 7, kastar: 2.6, lugn: 2.4, snall: 0.65,
+      fall: { djup: 6, tid: 0.66 },
+      vagn: { golv: 0.5, topp: 1, r: 0.85, nar: 1.9, skutt: 0.55, dopp: 1.6, hopp: 2.2, spak: 0.5 },
+      tungt: { djup: 0.75, ner: 0.6, hem: 1.1, skutt: 0.55 },
+      /** Rälsens tjocklek (radien), hur långt efter det sista stoppet bufferten sitter, och hur långt vid sidan om lyktorna står. */
+      rals: { tjock: 0.13, buffert: 1.5, lykta: 1.28 },
+      dator: { langst: 6.3, vantar: 0.25, igen: 1.1 },
+    },
+    /** Stjärnan: storleken, hur fort den vänder sig bort, resan under den och pendeln. Varje ring de gungar igenom ger så mycket mer fart (`ringfart`), och missar de två i rad blir nästa så mycket större (`vidare`). */
+    stjarna: { r: 2.2, vander: 2.6, vaknar: 2.2, stiger: 2.2, fart: 5, ringfart: 0.95, vidare: 0.3, rep: 4.6, sving: 1.55, driv: 2.3, ensam: 0.075, trog: 0.9, max: 1.05, tar: 1.75, satter: 1.5 },
+    /**
+     * Doften av hemma: tystnaden efter ylet och hur länge tassen ligger kvar. Sakerna lämnar kassen efter var sin tid (`ur`), flyger så länge och väntar så högt över sin plats (`svavar`) tills rätt hund är så nära (`nara`). `kropp` är radien på det som ligger där.
+     * `lagg` är vägen ner, `hel` pausen från att ringen är hel tills muggen öppnar sig, och `tystMusik` hur starkt musiken hörs när ingen har svarat.
+     */
+    doft: { tyst: 2.8, trost: 2.5, ur: [0.25, 0.5, 0.75, 1, 1.5, 1.25], flyger: 0.95, svavar: 2.35, nara: 1.5, kropp: 0.42, lagg: 0.6, hel: 1.1, tystMusik: 0.05 },
     hyss: { ost: 2, dyker: 2, boll: 3.4 },
   },
   /** Sekunder utan framsteg. Tassarna som visar vägen syns bara en kort stund åt gången. */

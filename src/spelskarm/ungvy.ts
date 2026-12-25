@@ -41,7 +41,7 @@ export function ungarna(m: Man, pensel: { stort: (z: number, ...g: G[]) => void 
   vy.rot.add(knapp.g);
 
   m.efter.push(({ hundar }, t, dt) => {
-    const h = r.v.hundar, mitt = (h[0].z + h[1].z) / 2, nara = mitt < 60 && mitt > -40, e = h[r.echo], sen = (1 - vy.andel) * DT;
+    const h = r.v.hundar, mitt = (h[0].z + h[1].z) / 2, nara = mitt < w.d.falt[0] + 37.5 && mitt > w.d.berg.bak - 27, e = h[r.echo], sen = (1 - vy.andel) * DT;
     for (const q of [djur.m, djur.k, sten.m, sten.k]) q.visible = nara;
     if (!nara) return void knapp.rita(t, dt, false);
     const slagsnart = w.lage !== 'klar' ? mjuk((0.7 - w.takt.kvar) / 0.5) : 0, stot = w.traff.sen < 0.4 ? sin((w.traff.sen / 0.4) * PI) : 0;

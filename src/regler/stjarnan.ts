@@ -8,7 +8,7 @@ import type { HundLage } from './varld';
 /**
  * Den fallna stjärnan i den djupa kratern. Den är trumpen och vänder sig bort från Echo, så skallet når bara fram om det kommer från andra hållet.
  * Tre väckningar: ett studs mot stenen som Kåda håller, ett varv längs kraterns vägg när han täpper till gluggen, och uppifrån via stenen som han drar ner.
- * Sedan stiger den och tar med sig hundarna i svansen av stjärnstoff. De hänger under den som en pendel.
+ * Sedan stiger den och tar med sig hundarna i svansen av stjärnstoff. De hänger under den som en pendel, och lutar de sig åt samma håll svingar de igenom ringarna. Varje ring ger stjärnan mer fart.
  */
 const { rymd: I, steg: DT } = INST, S = I.stjarna, R = I.ring;
 export interface Stjarndata {
@@ -27,6 +27,8 @@ export interface Stjarndata {
   tar: [[number, number], [number, number]];
   /** Vägen genom rymden, och var hundarna sätts ner. */
   vag: P3[];
+  /** Ringarna av små stjärnor som de svingar sig igenom: mitten och radien. */
+  ringar: [x: number, y: number, z: number, r: number][];
   ner: [P3, P3];
   /** Dit stjärnan flyger sedan. */
   himmel: P3;
@@ -61,6 +63,10 @@ export class Stjarnan {
   phi = 0;
   om = 0;
   fart = 0;
+  /** Sekunder sedan de for igenom varje ring, eller -1. */
+  readonly tand: number[];
+  /** Hur många ringar i rad de har missat. */
+  missat = 0;
   /** Sekunder som var och en har hållit i svansen. */
   readonly tag: [number, number] = [0, 0];
   /** Hur mycket var och en lutar sig just nu. */
@@ -74,6 +80,7 @@ export class Stjarnan {
     [this.x, this.y, this.z] = d.plats;
     const klar = r.bygg.lost(d.id);
     this.kropp = r.bygg.rund(d.plats[0], 4.2, d.plats[2], S.r * 0.86, 4.4, !klar);
+    this.tand = d.ringar.map(() => (klar ? 60 : -1));
     if (klar) (this.lage = 'klar'), (this.vaken = 3), (this.t = 60), ([this.x, this.y, this.z] = d.himmel);
   }
   losta() {
@@ -279,10 +286,11 @@ export class Stjarnan {
     } else if (this.lage === 'vantar') {
       if (this.tag.every((q) => q > 0.8)) this.byt('flyger'), bygg.framsteg(), bygg.hand('rymd:lyfter', this.x, this.y, this.z);
     } else if (this.lage === 'flyger') {
-      const slut = vag[vag.length - 1][2], kvar = this.z - slut;
-      this.fart = Math.min(S.fart * mjuk(this.t / S.tar + 0.08), Math.sqrt(2 * 2.6 * Math.max(0, kvar)) + 0.3);
+      const slut = vag[vag.length - 1][2], kvar = this.z - slut, forr = this.z, full = S.fart + S.ringfart * this.tagna;
+      this.fart = Math.min(this.fart + Math.max(0, full - this.fart) * DT * 2.2 + DT * 0.4, full * mjuk(this.t / S.tar + 0.08), Math.sqrt(2 * 2.6 * Math.max(0, kvar)) + 0.3);
       this.z = Math.max(slut, this.z - this.fart * DT);
       [this.x, this.y] = pavagen(vag, this.z);
+      this.genomRingen(forr);
       if (kvar < 0.15) {
         this.byt('satter');
         v.hundar.forEach((h, i) => (this.fran[i] = [h.x, h.y, h.z]));
@@ -297,6 +305,21 @@ export class Stjarnan {
       if (this.t < 6) Object.assign(this, { x: x0 + (himmel[0] - x0) * f, y: y0 + (himmel[1] - y0) * f * f, z: z0 + (himmel[2] - z0) * f });
     }
     this.pendeln();
+  }
+  /** Så många ringar de har svingat sig igenom. */
+  get tagna() {
+    return this.tand.filter((q) => q >= 0).length;
+  }
+  private genomRingen(forr: number) {
+    this.tand.forEach((q, n) => q >= 0 && (this.tand[n] = q + DT));
+    this.d.ringar.forEach(([x, y, z, r], n) => {
+      if (this.tand[n] >= 0 || forr < z || this.z >= z) return;
+      const [a, b] = [this.hanger(0), this.hanger(1)], stor = r * (this.missat > 1 ? 1 + S.vidare : 1);
+      if (Math.hypot((a[0] + b[0]) / 2 - x, (a[1] + b[1]) / 2 - y) > stor) return void this.missat++;
+      (this.tand[n] = 0), (this.missat = 0);
+      this.r.bygg.framsteg();
+      this.r.bygg.hand('rymd:fardring', x, y, z, undefined, this.tagna - 1);
+    });
   }
   /** Lutar sig båda åt samma håll gungar de långt ut. Ensam kommer man bara en liten bit. */
   private pendeln() {
@@ -313,10 +336,13 @@ export class Stjarnan {
     const { v, echo } = this.r, h = v.hundar[i], van = (i ? 0 : 1) as H;
     if (h.ombord === 'stjarna') {
       if (this.lage !== 'flyger') return s;
-      // Den som följer med lutar sig åt samma håll som vännen. Den som leder siktar på nästa godis.
+      // Den som följer med lutar sig åt samma håll som vännen. Den som leder svingar sig mot nästa ring i god tid.
       if (!ledare) return { ...s, x: klam(this.lutar[van] * 1.1, -1, 1) };
-      const n = v.bana.godis.findIndex((g, k) => g.scen === 2 && !v.godis.has(k) && g.y > 2.5 && g.z < this.z - 0.4 && g.z > this.z - 10.5);
-      return n < 0 ? s : { ...s, x: klam((v.bana.godis[n].x - this.x - Math.sin(this.phi) * S.rep) * 0.7, -1, 1) };
+      const n = this.d.ringar.find(([, , z]) => z < this.z - 0.2 && z > this.z - Math.max(8, this.fart * 2.6));
+      if (!n) return s;
+      const sida = n[0] - pavagen(this.d.vag, n[2])[0];
+      // Ut åt sidan och håll kvar där. Mot en ring mitt i vägen lugnar den gungningen.
+      return { ...s, x: Math.abs(sida) > 1 ? Math.sign(sida) : klam(-this.phi * 1.2 - this.om * 0.7, -1, 1) };
     }
     if (i !== echo || !this.redo || this.lokalt(h.x, h.z)[0] > this.d.krater.r) return null;
     const q = this.stenen!, [x, z] = this.d.echo[this.vaken];

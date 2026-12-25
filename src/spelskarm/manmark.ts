@@ -11,7 +11,7 @@ const { sin, cos, abs, max, min, hypot, sign, exp, sqrt, ceil } = Math;
 const klam = (v: number, a = 0, b = 1) => max(a, min(b, v)), mjuk = (v: number) => { const q = klam(v); return q * q * (3 - 2 * q); }, mellan = (a: number, b: number, f: number) => a + (b - a) * f;
 /** En rund krater i marken: plats, radie, djup, hur hög kanten är och en öppning mot kameran som saknar kant. */
 export interface Krater { x: number; z: number; r: number; djup: number; kant: number; oppning?: number }
-/** Djupet i kratrarna som går tvärs över vägen, och i den djupa sist i dalen. */
+/** Djupet i kratrarna som går tvärs över vägen, och i de två djupa: hoppbanans spricka och den sist i dalen. */
 const DJUP = 4.6, AVGRUND = 13;
 /** En bit av marken. `sen` är hur den ser ut när en sten har slagit upp sin krater där. */
 export interface Markbit { g: THREE.BufferGeometry; z: number; d: number; sen?: { fran: Float32Array[]; till: Float32Array[]; sten: number } }
@@ -30,14 +30,17 @@ export class Manmark {
   private oar: { fram: number; bak: number; topp: number; dold: boolean; dal?: boolean }[];
   /** Hur mycket av en ny krater i dalen som finns just nu. */
   hur: (sten: number) => number = () => 1;
-  constructor(b: Bana, private kratrar: Krater[], private dal: Daldata | null = null) {
+  /** `ravin` är kanterna på hoppbanans spricka och hur mycket vägen blev längre där. */
+  constructor(b: Bana, private kratrar: Krater[], private dal: Daldata | null = null, private ravin: [fram: number, bak: number, langre: number] = [1, 0, 0]) {
     const mark = b.block.filter((q: Block) => q.typ === 'mark').sort((p, q) => q.z - p.z);
     this.oar = mark.map((q, i) => { const n = mark[i + 1], bak = q.z - q.d / 2; return { fram: q.z + q.d / 2, bak, topp: q.topp, dold: !!n && n.z + n.d / 2 > bak }; });
     // Dalen ligger mellan två öar. Den har inga kroppar, för där kör bara bilen.
     if (dal) this.oar.splice(this.oar.findIndex((o) => o.fram <= dal.bak), 0, { fram: dal.fram, bak: dal.slut, topp: dal.golv, dold: false, dal: true });
   }
   /** Kullarna och bergen utanför vägen, och små vågor i stoftet. Längst ut sjunker marken undan bakom bergen, så att slutet aldrig syns. */
-  private sida(x: number, z: number) {
+  private sida(x: number, langs: number) {
+    // Bredvid hoppbanan är de utdragna, så att allt före och efter den ser ut på sitt eget sätt.
+    const [fram, bak, langre] = this.ravin, z = langs - langre * mjuk((langs - bak) / (fram - bak));
     const a = abs(x), s = sign(x) * 3.7, ut = mjuk((a - 13.6) / 9);
     const dyn = 0.9 + sin(z * 0.13 + s) * 0.7 + sin(z * 0.31 + x * 0.2) * 0.35, berg = mjuk((a - 24) / 22) * (4.4 + sin(z * 0.061 + s * 2) * 3 + abs(sin(z * 0.17 + s)) * 2.2), slut = mjuk((a - 54) / 22);
     return ut * max(0.15, dyn) + berg * (1 - slut) - 9 * slut * slut + 0.045 * sin(x * 0.7 + z * 0.4) * sin(z * 0.55 - x * 0.2);
@@ -71,7 +74,11 @@ export class Manmark {
   botten(x: number, z: number) {
     const i = this.oar.findIndex((o, n) => this.oar[n + 1] && !o.dold && z < o.bak + 1 && z > this.oar[n + 1].fram - 1);
     if (i < 0 || min(this.kanten(i, -1, x) - z, z - this.kanten(i + 1, 1, x)) < 0.9) return null;
-    return bottnen(x, z) - (this.oar[i].dal ? AVGRUND : DJUP);
+    return bottnen(x, z) - (this.djup(this.oar[i]) ? AVGRUND : DJUP);
+  }
+  /** Är det djupt efter ön? */
+  private djup(o: { bak: number; dal?: boolean }) {
+    return o.dal || o.bak === this.ravin[0];
   }
   private fran(o: { fram: number; bak: number }, x: number, z: number) {
     const i = this.oar.indexOf(o as never), f = i ? this.kanten(i, 1, x) - z : 9, k = z - this.kanten(i, -1, x);
@@ -118,7 +125,7 @@ export class Manmark {
         return;
       }
       // Ner i kratern och upp på andra sidan.
-      const vagg: [number, number][] = [[0.05, 0.1], [0.14, 0.22], [0.32, 0.42], [0.62, 0.64], [1.1, 0.82], [1.8, 0.94]], bredd = bak(0) - this.kanten(i + 1, 1, 0), smal = o.dal ? 2.4 : min(1, bredd / 5.4), DJUPT = o.dal ? AVGRUND : DJUP, mitten = max(2, ceil((bredd - 3.6 * smal) / 1.1));
+      const vagg: [number, number][] = [[0.05, 0.1], [0.14, 0.22], [0.32, 0.42], [0.62, 0.64], [1.1, 0.82], [1.8, 0.94]], bredd = bak(0) - this.kanten(i + 1, 1, 0), smal = this.djup(o) ? 2.4 : min(1, bredd / 5.4), DJUPT = this.djup(o) ? AVGRUND : DJUP, mitten = max(2, ceil((bredd - 3.6 * smal) / 1.1));
       const inne = (fA: (w: number) => number, djup: number) => rad((x) => {
         const a = bak(x), b = this.kanten(i + 1, 1, x), w = max(0, a - b), d = fA(w), z = a - d, f = w ? d / w : 0.5, hojd = mellan(o.dal ? daly(dal!, x, a) + this.sida(x, a) : o.topp + (abs(x) > 14 ? this.relief(x, a) : 0), nasta.topp + (abs(x) > 14 ? this.relief(x, b) : 0), mjuk(f)) - 0.13;
         const botten = bottnen(x, z), hur = klam(w / (bredd * 0.5)) * djup, hel = hojd + DJUPT * djup;
