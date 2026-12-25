@@ -3,6 +3,7 @@ import { INST } from '../src/installningar';
 import { kanterna, lostaFore, skalX } from '../src/regler/bana';
 import { fabrik } from '../src/regler/fabriken';
 import { Kompis } from '../src/regler/kompis';
+import { inne, omkrets } from '../src/regler/strand';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Sparat, Varld } from '../src/regler/varld';
 import { LJUD } from '../src/spelskarm/fabriksljud';
@@ -568,11 +569,12 @@ test('den som hamnar på vännens väg studsar tillbaka till sin egen, och den s
   stall(b.v, E, 4, -144, 3);
   stall(b.v, K, 0, -140, 3);
   kor(b.v, 0.2);
-  stall(b.v, K, 1.7, -153.3, 1.5);
+  const o = bana.block.find((q) => q.z === -156)!, kant = omkrets(o).reduce((a, p) => (p.x > a.x ? p : a));
+  stall(b.v, K, kant.x - kant.nx * 0.2, kant.z - kant.nz * 0.2, 1.5);
   kor(b.v, 0.2);
   kor(b.v, 0.6, () => [STILLA, tryck({ x: 1 })]);
   kor(b.v, 3, undefined, () => q.paMarken);
-  expect({ x: q.x < 2 && q.x > -4, y: Math.round(q.y * 10) / 10, z: q.z < -153 && q.z > -159 }).toEqual({ x: true, y: 1.5, z: true });
+  expect({ pa: inne(o, q.x, q.z) > 0, y: Math.round(q.y * 10) / 10 }).toEqual({ pa: true, y: 1.5 });
 });
 
 test('varje händelse i fabriken låter, och alla inspelningar som behövs finns', () => {

@@ -21,6 +21,8 @@ import { buketter, revhojd, sidkroppar, vallen, vallkroppar, type Bukett, type S
 /** En fristående sten, en bred bordskorall eller en bukett koraller. slag är hur den ser ut. */
 export interface Rev extends Block { slag: 'sten' | 'bord' | 'bukett' }
 const sten = (x: number, z: number, topp: number, r: number, slag: Rev['slag'] = 'sten'): Rev => ({ x, topp, z, b: r * 2, h: topp + 0.6, d: r * 2, typ: 'hylla', rund: true, slag });
+/** Ingen sten är helt rund: den har en udde åt ena hållet och en grund vik åt det andra, olika för varje. */
+const buktig = (q: Rev, n: number): Rev => { const r = q.b / 2, s = n % 2 ? 1 : -1, bred = r * 1.15; return { ...q, strand: { horn: [r, r, r, r], bukter: [[s > 0 ? 'h' : 'v', q.z + (n % 3 - 1) * r * 0.4, bred, 0.55 + (n % 4) * 0.12], ['fram', q.x + s * r * 0.45, bred, n % 3 === 1 ? 0.75 : 0.3], ['fram', q.x - s * r * 0.4, r * 0.8, -0.35], ['bak', q.x - s * r * 0.3, bred, 0.35 + (n % 3) * 0.2]] } }; };
 /** Godis i en båge, som ett simtag. */
 const bage = (scen: number, n: number, [x0, y0, z0]: [number, number, number], [x1, y1, z1]: [number, number, number], hojd: number): Godis[] =>
   Array.from({ length: n }, (_, i) => { const f = i / (n - 1); return vid(scen, x0 + (x1 - x0) * f, y0 + (y1 - y0) * f + Math.sin(f * Math.PI) * hojd, z0 + (z1 - z0) * f); });
@@ -48,6 +50,8 @@ export const FORSEN: Forsplan = {
   delat: { z0: in_(80), z1: in_(114), x: 3.1, fran: in_(83), spak: in_(100), lucka: in_(110) },
   tang: [in_(124), in_(148)],
 };
+/** Jättekrabban sitter i öppningen till strömmen, som en propp. */
+export const KRABBAN = { x: 0, z: FORSEN.z0 + 2.4 };
 /** Jätterockan: den vilar efter strömmen, dyker genom valven i dalen, hoppar ur vattnet över kammen och landar framför ravinen. */
 export const ROCKAN: Rockaplan = {
   x: 0, z: -399, langd: 128, yta: 24, hopp: [76, 104], sats: 22,
@@ -91,6 +95,7 @@ const PLAN: Havsplan = {
   ],
   // Svampen med bubblan står längst till vänster, så att hela vägen över maneterna syns. Flötet sitter fast på murens krön, med ett rep ner till nätet.
   blas: { svamp: { x: -7.6, z: -176.6, topp: 1.5 }, marke: { x: -9.6, z: -175.4 }, flote: [4.8, 9, -198.2], ner: [2.8, 0.4, -190.2], kant: { z: PLATS.mur2 + 2.8, topp: 7.2 } },
+  krabba: KRABBAN,
   fors: FORSEN,
   rocka: ROCKAN,
   // Dungarna ligger om varandra. Från den andra går en lur bort till en tratt bakom hundarna, och till den tredje får den lilla smita ut.
@@ -257,6 +262,11 @@ const moment: Moment[] = [
     const van = v.hundar[i ? 0 : 1];
     return van.y > 6 || van.z < PLATS.mur2 + 1 ? { x: h.x, z: PLATS.mur2, y: 5.4 } : { x: m.x + sid(i) * 0.8, z: m.z, y: m.y - 0.5, nara: 0.4 };
   }),
+  // Jättekrabban: den stora håller i klon som har fastnat, och den lilla smiter in och skäller till under magen. Resten sköter `jattekrabban.ts`.
+  (() => {
+    const mal = (_: Varld, i: H2): HavsMal => ({ x: KRABBAN.x + sid(i) * 1.7, z: KRABBAN.z + 5.4, nara: 0.4 });
+    return { id: 'krabban', scen: 2, x: KRABBAN.x, z: KRABBAN.z, direkt: true, klar: (v: Varld) => revet(v).krabban!.fas === 'borta', skall: mal, klibb: mal };
+  })(),
   // Strömmen tar dem så snart båda är vid mynningen.
   ihop('strommen', 2, FORSEN.z1 - 1, FORSEN.z0, (v, i) => ({ x: sid(i), z: v.hundar[i].z > FORSEN.z0 ? FORSEN.z0 - 0.5 : FORSEN.z1 - 5 })),
   // Upp på jätterockan. Resten sköter den, bara de lutar sig.
@@ -281,16 +291,18 @@ const godis: Godis[] = [...REVGODIS, ...SISTAGODIS, ...I_VRAKET.map(([u, v]) => 
 const skalar: Bana['skalar'] = [{ x: 0, y: 0, z: 0, scen: 0 }, { x: 2.9, y: 0, z: -91, scen: 1 }, { x: -2.9, y: 0, z: -172.5, scen: 2 }, { x: 2.9, y: 0, z: -639, scen: 3 }, { x: -2.9, y: BANK.topp, z: BANK.z0 - 5.5, scen: 3 }];
 /** De fristående stenarna: terrasser upp och ner före båten. Snäckan sitter på en bordskorall. */
 const STENAR: Rev[] = [
-  ...([[4.6, -96.4, 1.3, 2.5], [8.2, -98.4, 2.5, 2.4], [0.4, -99.6, 1.9, 2.3], [4.2, -102.6, 3.1, 2.6], [-3.6, -97.2, 1.1, 2]] as const).map(([x, z, t, r]) => sten(x, z, t, r)),
+  ...([[4.6, -96.4, 1.3, 2.5], [8.2, -98.4, 2.5, 2.4], [0.4, -99.6, 1.9, 2.3], [4.2, -102.6, 3.1, 2.6], [-3.6, -97.2, 1.1, 2]] as const).map(([x, z, t, r], n) => buktig(sten(x, z, t, r), n)),
   sten(PLATS.avsats.x, PLATS.avsats.z, PLATS.avsats.topp, PLATS.avsats.r, 'bord'),
   // De två stora stenarna som har kilat fast i klippan. Mellan dem är springan.
   ...[-1, 1].map((s) => sten(s * (SPRINGAN + 2.1), PLATS.springa, 5.4, 2.1)),
+  // Jättekrabban har byggt för öppningen med sten på båda sidor, och själv sitter den i mitten.
+  ...([[-5.6, 3.1, 1.55], [-8.1, 4.3, 1.7], [-10.6, 3.5, 1.6], [5.6, 3.4, 1.6], [8.2, 4, 1.7], [10.8, 3.2, 1.6]] as const).map(([x, t, r], n) => sten(x, KRABBAN.z - 0.2 + 0.35 * Math.sin(n * 2.3), t, r)),
 ];
 /** Där sanden ska vara tom: runt allt som går att göra något med, runt godiset som ligger på botten och där hundarna går. */
 const FRI: [x: number, z: number, r: number][] = [
   ...PLAN.spon.flatMap((q): [number, number, number][] => [[q.x, q.z, 1.2], [q.x + q.at * KLOCKNER, q.z, 1.6], [q.x + q.at * (SNORET + 0.6), q.z, 1.8]]), ...PLAN.snackor.map((q): [number, number, number] => [q.x, q.z, q.hage ? q.hage.r + 2.2 : 3.4]), ...PLAN.lockbeten.map(([x, , z]): [number, number, number] => [x, z, 1.8]),
   ...skalar.map((s): [number, number, number] => [s.x, s.z, 2.4]), ...godis.filter((g) => g.y < 1.6).map((g): [number, number, number] => [g.x, g.z, 1]), [PLAN.jatte!.x, PLAN.jatte!.z, 4.8], [PLAN.propp!.x, PLAN.propp!.z, 5.4],
-  ...[-1, 1].map((s): [number, number, number] => [s * PLAN.bat!.ut, PLAN.bat!.z + 1.7, 2]), [0, PLAN.bat!.z, 3], [PLAN.blas!.svamp.x, PLAN.blas!.svamp.z, 2], [PLAN.blas!.marke.x, PLAN.blas!.marke.z, 1.6], [0, -194, 3.4], [ROCKAN.x, ROCKAN.z, 4.6], [0, PLAN.ankare!.z, 3], [0, PLAN.ankare!.till, 3],
+  ...[-1, 1].map((s): [number, number, number] => [s * PLAN.bat!.ut, PLAN.bat!.z + 1.7, 2]), [0, PLAN.bat!.z, 3], [PLAN.blas!.svamp.x, PLAN.blas!.svamp.z, 2], [PLAN.blas!.marke.x, PLAN.blas!.marke.z, 1.6], [0, -194, 3.4], [ROCKAN.x, ROCKAN.z, 4.6], [KRABBAN.x, KRABBAN.z + 2, 5.4], [0, PLAN.ankare!.z, 3], [0, PLAN.ankare!.till, 3],
   ...DRAKEN.strommar.flatMap((_, n) => [-7, -4.5, -2, 0.5, 3, 5.5, 8, 10.5, 13].map((l): [number, number, number] => { const { x, z } = iDraken(n, l, 0); return [x, z, 2.7]; })),
   ...PLAN.haj!.dungar.map((d): [number, number, number] => [d.x, d.z, 3.4]), ...PLAN.haj!.lurar.flatMap((l) => l.ror.map(([x, z]): [number, number, number] => [x, z, 1.7])),
   ...FORSEN.stenar.map((q): [number, number, number] => [q.x, q.z, q.r + 0.4]),

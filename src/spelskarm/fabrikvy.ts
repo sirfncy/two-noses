@@ -45,7 +45,7 @@ export const fabrikvy: Kapitelvy = {
     reglagevy(vy, f, pensel);
     lopbandvy(vy, f, pensel);
     skopvy(vy, f, pensel);
-    framsidor(pensel, f);
+    framsidor(pensel, f, vy.v.bana.block);
     popcornvy(vy, f, pensel);
     lakritsvy(vy, f, pensel);
     ballongvy(vy, f, pensel);

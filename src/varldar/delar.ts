@@ -5,7 +5,7 @@ import type { Varld } from '../regler/varld';
 
 /** Byggklossar som banorna delar på: mark, hyllor, häckar, rader av godis och sätten att ta sig över vatten. */
 export const BREDD = 28;
-export const mark = (z0: number, z1: number, topp = 0): Block => ({ x: 0, topp, z: (z0 + z1) / 2, b: BREDD, h: topp + 3, d: z0 - z1, typ: 'mark' });
+export const mark = (z0: number, z1: number, topp = 0, horn?: Block['horn']): Block => ({ x: 0, topp, z: (z0 + z1) / 2, b: BREDD, h: topp + 3, d: z0 - z1, typ: 'mark', ...(horn && { horn }) });
 export const hylla = (x: number, z: number, topp: number, b = 3, d = 3): Block => ({ x, topp, z, b, h: topp + 0.5, d, typ: 'hylla' });
 /** En rund stubbe, sten eller stapel att hoppa upp på. */
 export const rundel = (x: number, z: number, topp: number, b: number, form: Block['form']): Block => ({ ...hylla(x, z, topp, b, b), rund: true, form });
@@ -65,7 +65,10 @@ export function blomvag(id: string, scen: number, fran: number, till: number, bl
     if (h.z > fran + 1.6) return { x: sida * 1.4, z: fran + 0.8, nara: 0.45 };
     const n = nasta(h.z), m = nasta(van.z), jag = { x: h.x, z: h.z };
     // Längre bort på stranden är det vatten mellan hunden och den första blomman. Gå dit först, annars står den och trampar vid kanten. Stranden buktar ut, så den kan stå långt fram.
-    if (!n && Math.abs(h.x - alla[0].b.x) > alla[0].b.r + 1) return { x: alla[0].b.x + sida * 0.7, z: fran + 0.7, nara: 0.4 };
+    const start = { x: alla[0].b.x + sida * 0.7, z: fran + 0.7, nara: 0.4 };
+    if (!n && Math.abs(h.x - alla[0].b.x) > alla[0].b.r + 1) return start;
+    // Långt ute på en udde, bredvid blommorna. Är det den bortre strandens udde är den redan över.
+    if (h.paMarken && alla.every((q) => Math.abs(h.x - q.b.x) > q.b.r + 1)) return h.z > (fran + till) / 2 ? start : { x: sida, z: till - 1.8 };
     // Är vännen kvar långt bakom och behöver mig går jag tillbaka, så långt att skallet når.
     const pa = h.z < till ? n - 1 : n - 2, bak = m < n && alla[m] && (alla[m].b.vackare ?? 'skall') === min && alla[m].kvar < tid * 0.6;
     const sover = [n, m, n - 1, m - 1, ...(bak ? [pa] : [])].map((k) => alla[k]).filter((q) => q && (q.b.vackare ?? 'skall') === min && q.kvar < tid * 0.6 && !(q.b.blockas && !v.tung(q.b.blockas).klar));

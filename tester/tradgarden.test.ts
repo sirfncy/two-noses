@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import { INST } from '../src/installningar';
 import { HUNDAR } from '../src/karaktarer';
-import { BO, kant, kanterna, SKAL } from '../src/regler/bana';
+import { BO, kanterna, SKAL } from '../src/regler/bana';
+import { kant } from '../src/regler/kusten';
 import { stenradie } from '../src/regler/bumling';
 import { Kompis } from '../src/regler/kompis';
 import { STILLA, type Styrning } from '../src/regler/styrning';
@@ -309,7 +310,7 @@ test('ingen kommer över vattnet innan ärtskidan ligger ner', async () => {
       const s: [Styrning, Styrning] = [STILLA, STILLA];
       s[i] = mot(v, i, 4, i ? -92 : -76);
       v.steg(s);
-      const h = v.hundar[i], pa = h.paMarken && h.z < -78 + 0.35 - kant(-78, h.x) - 1 && h.z > -88 + kant(-88, h.x) + 0.35;
+      const h = v.hundar[i], pa = h.paMarken && h.z < -78 + 0.35 - kant(tradgarden, -78, h.x) - 1 && h.z > -88 + kant(tradgarden, -88, h.x) + 0.35;
       if (!q.klar) (over ||= pa), (langst = Math.max(langst, h.bubbla));
     }
     expect({ i, over, klar: q.klar }).toEqual({ i, over: false, klar: true });
@@ -460,7 +461,7 @@ test('stenen tippar över kanten, plaskar i och ligger sedan kvar på botten dä
   for (const [id, skal, losta, platser] of [['droppe', 1, [], [-11, -2.5, -0.9, 0.4, 1.3, 4, 11]]] as const) for (const x of platser) {
     const v = await skapa(vidSkal(skal, [...losta])), q = v.tung(id), bak = tradgarden.block.find((b) => b.typ === 'mark' && q.z < b.z + b.d / 2 && q.z > b.z - b.d / 2)!, strand = bak.z - bak.d / 2, hande: string[] = [];
     v.auto[0] = v.auto[1] = false;
-    Object.assign(q, { klar: true, x, z: strand - kant(strand, x) + 2.5 });
+    Object.assign(q, { klar: true, x, z: strand - kant(tradgarden, strand, x) + 2.5 });
     stall(v, 0, x > 0 ? -8 : 8, strand + 6);
     stall(v, 1, x, q.z + q.t.r + 0.55);
     let djupast = 0;
@@ -760,7 +761,7 @@ test('krukan går aldrig att putta i vattnet', async () => {
     stall(v, 1, q.x > 0 ? q.x - 6 : q.x + 6, -150);
     for (let n = 0; n < 240; n++) v.steg([STILLA, STILLA]);
     // Det finns plats att gå runt och putta den tillbaka.
-    expect(-136 + kant(-136, q.x) - q.z - q.t.r).toBeGreaterThan(0.95);
+    expect(-136 + kant(tradgarden, -136, q.x) - q.z - q.t.r).toBeGreaterThan(0.95);
   }
 });
 
