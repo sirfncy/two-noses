@@ -48,6 +48,62 @@ test('när två spelar hela kapitlet far ingen rakt igenom något i ett språng'
   expect(antal).toBeGreaterThan(14);
   expect(igenom).toEqual([]);
 });
+test('den som hoppar in i eller ur något gör det fritt, varifrån den än hoppar', async () => {
+  type Flykt = { fran: number[]; till: number[]; hojd: number };
+  const skar: string[] = [];
+  /** Det som hunden sitter i får den nudda, men inget annat, inte ens där den landar. */
+  const prova = (v: Varld, i: 0 | 1, vad: string, ur = false) => {
+    const w = fabrik(v) as unknown as { flykt: (Flykt | null)[] }, q = w.flykt[i]!, far = new Set(nuddar(v, i, ur ? q.fran : q.till).map((c) => c.handle));
+    w.flykt[i] = null;
+    let steg = 0;
+    for (let n = 1; n <= 30; n++) {
+      const u = n / 30, p = q.fran.map((k, j) => k + (q.till[j] - k) * u + (j === 1 ? 4 * q.hojd * u * (1 - u) : 0));
+      if (nuddar(v, i, p, 0.8).some((c) => !far.has(c.handle))) steg++;
+    }
+    if (steg > 2) skar.push(`${vad} från ${q.fran.map((k) => k.toFixed(1))} till ${q.till.map((k) => k.toFixed(1))}: ${steg}`);
+  };
+  /** Hoppar in från varje plats runt om där knappen svarar och hunden får plats. */
+  const runtom = (v: Varld, i: 0 | 1, id: string, x: number, z: number, y: number, nollstall: () => void) => {
+    let antal = 0;
+    for (let a = -4; a <= 4; a += 0.4) for (let b = -4; b <= 4; b += 0.4) {
+      const h = v.hundar[i], f = fabrik(v);
+      if (nuddar(v, i, [x + a, y + 0.05, z + b], 0.9).length) continue;
+      stall(v, i, x + a, z + b, y);
+      const vad = f.handling(h, i);
+      if (vad?.typ !== 'egen' || vad.id !== id) continue;
+      // Bakom glaskulorna står masten.
+      if (y || id === 'spritsen') expect(b, id).toBeGreaterThan(-1);
+      f.gor(h, i, id);
+      prova(v, i, id);
+      nollstall();
+      antal++;
+    }
+    expect(antal, id).toBeGreaterThan(4);
+  };
+  const { v, f } = await vid(2, 'kexet0', 'flotten');
+  kor(v, 0.2);
+  const { d } = f.snodden;
+  runtom(v, E, 'skeden', d.x, d.z, 0, () => (f.snodden.vem = null));
+  prova((stall(v, E, d.x, d.z + 1.2), f.gor(v.hundar[E], E, 'skeden'), v), E, 'skeden');
+  f.snodden.styr(v.hundar[E], E, { ...STILLA, hopp: 1 });
+  prova(v, E, 'ur skeden', true);
+  f.gor(v.hundar[E], E, 'skeden');
+  for (const drag of [0.2, INST.fabrik.snodd.racker - 0.01]) {
+    Object.assign(f.snodden, { vem: E, drag });
+    const [x, y, z] = f.snodden.sked;
+    stall(v, E, x, z, y);
+    (f.snodden as unknown as { slapp: (i: number) => void }).slapp(K);
+    prova(v, E, `skuttet ${drag}`, true);
+  }
+  const { v: w, f: g } = await vid(1, 'skopor');
+  kor(w, 0.2);
+  runtom(w, E, 'klon', data.klo.stopp[0][0], data.klo.stopp[0][2], data.klo.stopp[0][1], () => (g.klo.kula.inne = false));
+  runtom(w, K, 'spritsen', data.sprits.kula.x, data.sprits.kula.z, 0, () => (g.sprits.inne = false));
+  const { v: q, f: p } = await vid(2, 'kexet0');
+  kor(q, 0.2);
+  for (const i of [E, K] as const) runtom(q, i, 'flotten', data.flotte.x, data.flotte.strand + 1, 0, () => (p.flotte.pa[i] = false));
+  expect(skar).toEqual([]);
+});
 test('sakerna på golvet är inte bredare i bild än deras kroppar, och ingen står inuti dem', async () => {
   const { v } = await vid(0);
   for (const q of data.prylar) {
