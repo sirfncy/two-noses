@@ -291,14 +291,23 @@ const moment: Moment[] = [
   {
     id: 'visaren', scen: 0, x: VISARE.x, z: VISARE.z, nara: 16, klar: (v) => o(v).solur.framme || over(v, SAND.h1),
     // Den lilla går i skuggan, nästan längst ut.
-    skall: (v) => { const [ax, az, bx, bz] = o(v).sol.skuggan(OBELISK), f = 0.93; return { x: ax + (bx - ax) * f, z: az + (bz - az) * f, nara: 0.35 }; },
+    skall: (v, i) => {
+      const [ax, az, bx, bz] = o(v).sol.skuggan(OBELISK), f = 0.93, h = v.hundar[i];
+      // Står den på vännens sida av dammen går den runt hörnet först.
+      if (h.x > DAMM.x1 - 1 && h.z < DAMM.z0 + 0.6) return { x: DAMM.x1 + 0.9, z: DAMM.z0 + 1.6, nara: 0.4 };
+      return { x: ax + (bx - ax) * f, z: az + (bz - az) * f, nara: 0.35 };
+    },
     klibb: (v) => { const [x, z] = o(v).solur.spets(0.4); return { x, z, nara: 0.5, gor: 'hall' }; },
   },
   {
     id: 'timmarna', scen: 0, x: O[0], z: O[1], nara: 26, direkt: true, klar: (v) => o(v).solur.forbi,
+    // Bakom dammen kommer den lilla ingen vart om vännen är kvar långt före: så långt ifrån varandra får de inte gå.
+    fel: (v, i) => { const h = v.hundar[i], van = v.hundar[i ? 0 : 1]; return i === v.med('skall') && h.z < DAMM.z1 + 0.5 && h.x > DAMM.x0 - 0.5 && van.z > SAND.h1 && Math.hypot(van.x - h.x, van.z - h.z) > 22; },
     // Den lilla skäller när vännen står svalt och väntar på nästa skugga. Är vännen över går den själv vidare.
     skall: (v) => {
-      const q = o(v).solur, van = v.hundar[v.med('klibb')];
+      const q = o(v).solur, van = v.hundar[v.med('klibb')], h = v.hundar[v.med('skall')];
+      // Kommer den bakifrån går den runt dammens hörn först.
+      if (van.z >= SAND.h1 && h.z < DAMM.z1 + 0.5 && h.x > DAMM.x0 - 0.5) return h.z > DAMM.z1 - 0.9 ? { x: h.x, z: DAMM.z1 - 1.4, nara: 0.2 } : { x: DAMM.x0 - 1.1, z: DAMM.z1 - 1.4, nara: 0.4 };
       return van.z < SAND.h1 ? { x: O[0] - 1, z: SAND.v1 - 1.6 } : { x: O[0], z: O[1], nara: 0.9, gor: q.redo > 0.6 ? 'skall' : undefined };
     },
     klibb: (v, i) => {

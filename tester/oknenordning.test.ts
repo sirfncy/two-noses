@@ -128,3 +128,20 @@ test.each([['vid svansen', -3.1, -303.6], ['under hyllan', 0.9, -323.4]])('trapp
   expect(uppe).toBeGreaterThan(0);
   expect(ryck).toBeLessThan(0.3);
 }, 60000);
+
+test.each([['på vännens sida av dammen', 5, -17.3, []], ['bakom dammen', 3.9, -37.4, []], ['redan bortom porten', -4.1, -55.1, ['visaren', 'timmarna', 'dynen', 'solporten']]])('timmarna: Echo är %s medan Kåda väntar, och kommer tillbaka och hjälper till', async (_, x, z, lost) => {
+  for (const ledare of [0, 1]) {
+    const v = await skapa(vidSkal(0, lost as string[])), O = iOknen(v).solur, ai = [new Kompis(ledare === 0), new Kompis(ledare === 1)];
+    v.ensam = ledare as 0 | 1;
+    if (ledare === 0 && z < -50) continue; // En spelare som är så långt före får själv gå tillbaka.
+    // Echo har varit på ön.
+    stall(v, 0, OKEN.solur.o[0], OKEN.solur.o[1]);
+    for (let n = 0; n < 5; n++) v.steg([STILLA, STILLA]);
+    expect(O.framme).toBe(true);
+    stall(v, 0, x, z);
+    stall(v, 1, OKEN.solur.vag.x, -12.4);
+    let n = 0;
+    for (; n < steg(60) && !(O.forbi && v.hundar[1].z < -38); n++) v.steg([ai[0].las(v, 0), ai[1].las(v, 1)]);
+    expect(n, `ledare ${ledare}`).toBeLessThan(steg(60));
+  }
+}, 60000);
