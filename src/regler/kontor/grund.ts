@@ -120,6 +120,7 @@ export function samman(delar: Del[]): Tillagg {
     runt: () => delar.flatMap((d) => d.runt?.() ?? []),
     losta: () => delar.flatMap((d) => d.losta?.() ?? []),
     kompis: (i, s, ledare, extra) => forst((d) => d.kompis?.(i, s, ledare, extra)),
+    kraft: (i) => forst((d) => d.kraft?.(i)),
     finns: (vad, nr) => delar.every((d) => d.finns?.(vad, nr) ?? true),
   };
 }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { HINDER, REMSOR, type Flygturen } from '../../regler/kontor/flygning';
 import { klam } from '../../regler/kontor/grund';
+import { FLAKT } from '../../regler/kontor/flakten';
 import { HISS } from '../../regler/kontor/hissen';
 import { BORDET } from '../../regler/kontor/lampor';
 import { kontoret } from '../../regler/kontoret';
@@ -17,14 +18,14 @@ const STUNDER: Stund[] = [
   { z: -114, dis: '#cfdfec', upp: '#f4f8ff', ner: '#b3b9c6', luft: 1.45, solf: '#fff0d2', sol: 2.15, kvall: 0, flack: 1 },
   { z: -125, dis: '#8f9dc4', upp: '#dfe4ff', ner: '#8f8fb4', luft: 1.3, solf: '#ffeccc', sol: 1.7, kvall: 0.05, flack: 1 },
   { z: -134, dis: '#a9b8d8', upp: '#e4e8ff', ner: '#9a9abc', luft: 1.35, solf: '#ffeccc', sol: 1.8, kvall: 0.05, flack: 1 },
-  { z: -145, dis: '#d3e3ef', upp: '#f4f8ff', ner: '#b3b9c6', luft: 1.45, solf: '#fff0d2', sol: 2.15, kvall: 0.1, flack: 1 },
-  { z: -186, dis: '#dbe6ee', upp: '#f6f6fa', ner: '#b9b7c2', luft: 1.42, solf: '#ffe9c2', sol: 2.15, kvall: 0.2, flack: 1 },
-  { z: -200, dis: '#f1dcc4', upp: '#fff0dc', ner: '#c4a9a4', luft: 1.35, solf: '#ffd193', sol: 2.3, kvall: 0.45, flack: 1.35 },
-  { z: -325, dis: '#eec7a8', upp: '#ffe6cf', ner: '#b797a4', luft: 1.3, solf: '#ffc27c', sol: 2.3, kvall: 0.62, flack: 1.5 },
-  { z: -336, dis: '#c79aa8', upp: '#e6cfe0', ner: '#8a7396', luft: 1.2, solf: '#ffb380', sol: 1.5, kvall: 0.9, flack: 0.6 },
-  { z: -348, dis: '#8a7fae', upp: '#cdc6f0', ner: '#6d5f8a', luft: 1.12, solf: '#ffcf9a', sol: 1.05, kvall: 1, flack: 0 },
-  { z: -362, dis: '#5f5688', upp: '#c2b9ea', ner: '#5d5080', luft: 1.05, solf: '#ffcf9a', sol: 0.95, kvall: 1, flack: 0 },
-  { z: -374, dis: '#1d1834', upp: '#aaa3da', ner: '#433a68', luft: 0.98, solf: '#ffcf9a', sol: 0.85, kvall: 1, flack: 0 },
+  { z: -169, dis: '#d3e3ef', upp: '#f4f8ff', ner: '#b3b9c6', luft: 1.45, solf: '#fff0d2', sol: 2.15, kvall: 0.1, flack: 1 },
+  { z: -210, dis: '#dbe6ee', upp: '#f6f6fa', ner: '#b9b7c2', luft: 1.42, solf: '#ffe9c2', sol: 2.15, kvall: 0.2, flack: 1 },
+  { z: -224, dis: '#f1dcc4', upp: '#fff0dc', ner: '#c4a9a4', luft: 1.35, solf: '#ffd193', sol: 2.3, kvall: 0.45, flack: 1.35 },
+  { z: -349, dis: '#eec7a8', upp: '#ffe6cf', ner: '#b797a4', luft: 1.3, solf: '#ffc27c', sol: 2.3, kvall: 0.62, flack: 1.5 },
+  { z: -374, dis: '#c79aa8', upp: '#e6cfe0', ner: '#8a7396', luft: 1.2, solf: '#ffb380', sol: 1.5, kvall: 0.9, flack: 0.6 },
+  { z: -386, dis: '#8a7fae', upp: '#cdc6f0', ner: '#6d5f8a', luft: 1.12, solf: '#ffcf9a', sol: 1.05, kvall: 1, flack: 0 },
+  { z: -400, dis: '#5f5688', upp: '#c2b9ea', ner: '#5d5080', luft: 1.05, solf: '#ffcf9a', sol: 0.95, kvall: 1, flack: 0 },
+  { z: -412, dis: '#1d1834', upp: '#aaa3da', ner: '#433a68', luft: 0.98, solf: '#ffcf9a', sol: 0.85, kvall: 1, flack: 0 },
 ];
 const [c0, c1] = [new THREE.Color(), new THREE.Color()];
 let nu = -1e9;
@@ -47,7 +48,7 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
   bild.sol.intensity = m('sol');
   const dis = farg('dis'), fog = bild.scen.fog as THREE.Fog;
   // Snöstormen: diset blir vitt och kommer nära. När fläkten stängs av lättar det, och ljusgården syns.
-  const F = kontoret(vy.v).flakt, snar = F.fart * Math.max(0, Math.min(1, (-166 - nu) / 7)) * Math.max(0, Math.min(1, (nu + 197) / 4));
+  const F = kontoret(vy.v).flakt, snar = F.fart * Math.max(0, Math.min(1, (FLAKT.z + 24 - nu) / 7)) * Math.max(0, Math.min(1, (nu - FLAKT.z + 7) / 4));
   snoar += (snar - snoar) * Math.min(1, dt * 1.6);
   if (snoar > 0.01) {
     dis.lerp(c1.set('#f1f5fb'), snoar * 0.85);
@@ -60,16 +61,16 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
   dagen.kvall.value = m('kvall');
   dagen.sol.value = m('flack');
   // Mörkret under skrivbordet.
-  if (nu > -190) (ladan.value.set(0, BORDET.z0 + 0.6, 99, 0.7)), (lyktor.slut.value = BORDET.z1 - 0.2);
+  if (nu > -214) (ladan.value.set(0, BORDET.z0 + 0.6, 99, 0.7)), (lyktor.slut.value = BORDET.z1 - 0.2);
   else ladan.value.w = 0;
   lyktor.mjuk.value = 1;
 }
 
 /** Kameran: lägre hos papegojan, så att den syns från båda sidor om glaset, och nära golvet när de går in under skrivbordet, som annars skulle skymma dem. */
 type Lage = [z: number, hojd: number, titt: number, bort: number, mer?: number];
-const BORD: Lage[] = [[-43, 0.68, 0, 0], [-49, 0.55, 1.1, -0.6], [-57, 0.55, 1.1, -0.6], [-63, 0.58, 0.9, -1.2], [-69, 0.6, 0.7, -1.2], [-75, 0.56, 0.8, 0.6], [-83, 0.58, 0.6, 1], [-90, 0.68, 0, 0], [-101, 0.68, 0, 0], [-109, 0.62, 0.7, 0], [-118, 0.5, 1.9, 0], [-124, 0.44, 1.6, 0], [-137, 0.44, 0.9, 0], [-145, 0.66, 0.2, 0], [-150, 0.68, 0, 0]];
+const BORD: Lage[] = [[-43, 0.68, 0, 0], [-49, 0.55, 1.1, -0.6], [-57, 0.55, 1.1, -0.6], [-63, 0.58, 0.9, -1.2], [-69, 0.6, 0.7, -1.2], [-75, 0.56, 0.8, 0.6], [-83, 0.58, 0.6, 1], [-90, 0.68, 0, 0], [-101, 0.68, 0, 0], [-109, 0.62, 0.7, 0], [-118, 0.5, 1.9, 0], [-124, 0.44, 1.6, 0], [-137, 0.44, 0.9, 0], [-144, 0.62, 0.3, 0], [-158, 0.68, 0.1, -0.4], [-169, 0.66, 0.2, 0], [-174, 0.68, 0, 0], [-344, 0.68, 0, 0], [-349, 0.92, -0.1, -1.4], [-357, 0.92, -0.1, -1.4], [-362, 0.68, 0, 0]];
 /** Den sista korridoren: tätt bakom dem när de tittar in i mörkret, och sedan längre bort och högre upp för varje trappsteg. */
-const KORRIDOR: Lage[] = [[-358, 0.68, 0, 0, 0], [-369.5, 0.66, 0.2, 0, 8], [-374, 0.5, 1, -2.2, 26], [-378, 0.37, 1.25, -3.2, 38], [-380, 0.38, 1.3, -2.8, 38], [-384, 0.6, 0.5, 0.4, 24], [-389, 0.72, 0, 1.6, 14], [-397, 0.76, -0.1, 2.2, 12], [-407, 0.74, -0.1, 2, 12], [-414, 0.76, 0, 3, 12], [-421, 0.7, 0.2, 1.6, 16], [-429, 0.55, 1.2, -0.2, 26], [-436, 0.62, 1.1, 1.5, 16], [-443, 0.62, 1.5, 3.4, 12], [-451, 0.58, 2, 4.4, 10], [-459, 0.5, 2.7, 4.8, 8], [-464, 0.48, 2.8, 4.8, 8]];
+const KORRIDOR: Lage[] = [[-396, 0.68, 0, 0, 0], [-407.5, 0.66, 0.2, 0, 8], [-412, 0.5, 1, -2.2, 26], [-416, 0.37, 1.25, -3.2, 38], [-418, 0.38, 1.3, -2.8, 38], [-422, 0.6, 0.5, 0.4, 24], [-427, 0.72, 0, 1.6, 14], [-435, 0.76, -0.1, 2.2, 12], [-445, 0.74, -0.1, 2, 12], [-452, 0.76, 0, 3, 12], [-459, 0.7, 0.2, 1.6, 16], [-467, 0.55, 1.2, -0.2, 26], [-474, 0.62, 1.1, 1.5, 16], [-481, 0.62, 1.5, 3.4, 12], [-489, 0.58, 2, 4.4, 10], [-497, 0.5, 2.7, 4.8, 8], [-502, 0.48, 2.8, 4.8, 8]];
 /** Läget där hundarna är nu, mellan två rader. Null: som vanligt. */
 function laget(v: Varld) {
   const z = (v.hundar[0].z + v.hundar[1].z) / 2, K = z < KORRIDOR[0][0] ? KORRIDOR : BORD;
@@ -80,7 +81,7 @@ function laget(v: Varld) {
   return (n: 1 | 2 | 3 | 4) => (a[n] ?? 0) + ((b[n] ?? 0) - (a[n] ?? 0)) * f;
 }
 /** Flygturen: hur lågt och hur högt kameran får vara där den är, så att den följer med under bjälkarna, in under skrivbordet, genom tejprullen och över häcken. */
-const HOJDEN: [z: number, lagst: number, hogst: number][] = [[-206, 3, 11], [-228, 3, 9.5], [-236, 2, 3.5], [-251, 2, 3.5], [-255.5, 3.2, 6], [-264, 3.2, 6], [-271, 5.6, 9.6], [-275, 6.3, 11], [-281, 6.3, 11], [-306, 3.4, 11]];
+const HOJDEN: [z: number, lagst: number, hogst: number][] = [[-230, 3, 11], [-252, 3, 9.5], [-260, 2, 3.5], [-275, 2, 3.5], [-279.5, 3.2, 6], [-288, 3.2, 6], [-295, 5.6, 9.6], [-299, 6.3, 11], [-305, 6.3, 11], [-330, 3.4, 11]];
 const RULLE = HINDER.find((h) => h.typ === 'rulle')!;
 function flygkameran(f: Flygturen) {
   // Den ligger lite efter i sina rörelser, så den siktar en bit framåt. När de har landat står den still.
@@ -94,12 +95,12 @@ export function kameran(v: Varld) {
   const { hiss: H, final: F, flyg, vikning, las, fagel } = kontoret(v);
   if (flyg.fas === 'flyger' || flyg.fas === 'dyker' || flyg.fas === 'fast') return flygkameran(flyg);
   // Lite högre upp när de viker, så att hela strecket syns, och när fläkten rullar fram bakom planet.
-  if (flyg.fas === 'andas') return { x: 0, z: -200.2, hojd: 0.92, titt: -0.3, bort: 1.6 };
-  if (vikning.ligger || (vikning.klar && !flyg.klar && v.hundar.every((h) => h.z < -192))) return { hojd: 0.86, titt: 0, bort: 0.4 };
+  if (flyg.fas === 'andas') return { x: 0, z: -224.2, hojd: 0.92, titt: -0.3, bort: 1.6 };
+  if (vikning.ligger || (vikning.klar && !flyg.klar && v.hundar.every((h) => h.z < -216))) return { hojd: 0.86, titt: 0, bort: 0.4 };
   // I hissen: lågt bakom hundarna, med blicken ut genom glaset. När våningen kommer ner går den tillbaka.
   if (H.aker) return H.tid < 19.6 ? { x: Math.sin(H.tid * 0.24) * 0.9, y: 0, z: HISS.z, hojd: 0.27, titt: 1.2, bort: -1.5 } : { x: 0, y: 0, z: HISS.z };
   // Vid låset: lågt och rakt framifrån, så att hela urverket syns ovanför den stora.
-  if (las.inne || (las.del === 0 && v.hundar.every((h) => h.y > 6))) return { x: 0.1, y: 6.3, z: -461.4, hojd: 0.26, titt: 2.45, bort: -1.25 };
+  if (las.inne || (las.del === 0 && v.hundar.every((h) => h.y > 6))) return { x: 0.1, y: 6.3, z: -499.4, hojd: 0.26, titt: 2.45, bort: -1.25 };
   const m = laget(v);
   // Medan böckerna ska ner från den höga hyllan tittar den uppåt och lite åt höger.
   const upp = F.vagn.inne && F.bocker < 0, [a, b] = v.hundar;

@@ -7,7 +7,7 @@ import { avst, DT, HUND, Ihop, klam, mjuk, PI, vrid, type Del, type I, type P2, 
 
 const V = INST.kontor.vika;
 /** Skrivarens största ark, med barnets teckning av ett flygplan. Det har suttit fastsuget på fläktens baksida. Nosen pekar bort från fläkten, ut mot den stora hallen. */
-export const ARKET = { x: 0, z: -200.4, b: 6.4, d: 7.6 } as const;
+export const ARKET = { x: 0, z: -224.4, b: 6.4, d: 7.6 } as const;
 /** Nosen, längst fram på arket, och halva bredden. Hörnen viks in mot mitten, så ett veck är lika långt på båda ledderna. */
 export const NOS = ARKET.z - ARKET.d / 2, HALVA = ARKET.b / 2;
 /** De två första vecken: var den lilla börjar och slutar, och var den stora sätter sig på arket. Det andra är tvärtom, så att de byter sida. */

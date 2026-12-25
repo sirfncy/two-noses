@@ -6,9 +6,9 @@ import { avst, blanda, DT, HUND, mjuk, PI, vrid, type Del, type I, type Rum } fr
 
 const B = INST.kontor.bubbla;
 /** Arkivlådorna är en hög mur tvärs över. Munstycket blåser bubblor framför den, och det finns en spak på var sida. */
-export const MUR = { z: -151.2, d: 2.4, h: 3.5 } as const;
-export const MUNSTYCKE = { x: -2.6, z: -147.2, r: 1.15 } as const, SPAKAR = { nara: { x: 5.2, z: -147.4 }, bortom: { x: 4.6, z: -154.8 } } as const;
-const LANDAR = { x: -2.6, z: -155.6 } as const;
+export const MUR = { z: -175.2, d: 2.4, h: 3.5 } as const;
+export const MUNSTYCKE = { x: -2.6, z: -171.2, r: 1.15 } as const, SPAKAR = { nara: { x: 5.2, z: -171.4 }, bortom: { x: 4.6, z: -178.8 } } as const;
+const LANDAR = { x: -2.6, z: -179.6 } as const;
 
 /** Revets minne: vattenautomaten blåser bubblor så länge någon trycker. Den ena blåser över den andra, och sedan tvärtom från andra sidan. */
 export class Bubblorna implements Del {

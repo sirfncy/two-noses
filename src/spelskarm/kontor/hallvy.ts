@@ -36,7 +36,7 @@ diffuseColor.rgb=f*mix(vec3(1.),vec3(1.12,1.02,.86),smoothstep(-10.,8.,p.x));`))
   matta.position.set(0, GOLV, ZM);
   grupp(ZM, D, matta);
   const upptaget = (x: number, z: number) => HINDER.some((h) => h.typ !== 'lampa' && z < h.z + h.d / 2 + 2.6 && z > h.z - h.d / 2 - 2.6 && (h.typ !== 'bord' || abs(x) > 4.6));
-  const platser = Array.from({ length: 17 * 4 }, (_, i) => ({ x: [-10.6, -5.2, 5.2, 10.6][i % 4] + (slump(i, 1) - 0.5) * 0.7, z: -219 - Math.floor(i / 4) * 5 + (i % 2) * 1.6, v: (slump(i, 2) - 0.5) * 0.3 })).filter((q) => q.z > z1 + 8 && !upptaget(q.x, q.z));
+  const platser = Array.from({ length: 17 * 4 }, (_, i) => ({ x: [-10.6, -5.2, 5.2, 10.6][i % 4] + (slump(i, 1) - 0.5) * 0.7, z: -243 - Math.floor(i / 4) * 5 + (i % 2) * 1.6, v: (slump(i, 2) - 0.5) * 0.3 })).filter((q) => q.z > z1 + 8 && !upptaget(q.x, q.z));
   const bord = manga(vy, ihop([pa(kloss(3.7, 0.18, 1.8, '#f6dfb6', 0.06), 0, 1.66, 0), ...[-1, 1].map((s) => pa(brada(0.14, 1.6, 1.5, '#fffaf0'), s * 1.6, 0.8, 0)), pa(kloss(1.7, 1.06, 0.14, '#3a3540', 0.05), 0.25, 2.5, -0.5), pa(brada(1.5, 0.86, 0.02, '#a9e4f7'), 0.25, 2.5, -0.42), pa(cyl(0.12, 0.3, 0.3, '#3a3540', 8), 0.25, 1.88, -0.5), pa(brada(1.1, 0.06, 0.4, '#e8edf2'), 0.2, 1.79, 0.25), pa(cyl(0.16, 0.14, 0.3, '#ff9fb8', 9), -1.2, 1.9, 0.1), pa(brada(0.6, 0.12, 0.8, '#ffe45c'), 1.35, 1.82, 0.1, [0, 0.3, 0])]), platser.length, 0.05);
   const stolar = manga(vy, ihop([pa(boll(0.62, '#ffffff', 10), 0, 1.15, 0, [0, 0, 0], [1, 0.3, 1]), pa(boll(0.62, '#ffffff', 10), 0, 1.95, 0.5, [0.2, 0, 0], [1, 0.95, 0.26]), pa(cyl(0.08, 0.08, 0.9, '#6b7486', 6), 0, 0.6, 0), pa(cyl(0.5, 0.56, 0.12, '#6b7486', 8), 0, 0.14, 0)]), platser.length, 0.05, [K.rod, K.gul, K.mint, K.orange, K.rosa, '#8a9be0']);
   platser.forEach((q, i) => {
@@ -75,13 +75,13 @@ diffuseColor.rgb=f*mix(vec3(1.),vec3(1.12,1.02,.86),smoothstep(-10.,8.,p.x));`))
   grupp((PUSTAR[0].z + PUSTAR[1].z) / 2 - 4.6, 28, band);
 
   // ---------- Lamporna ----------
-  const S = new Samling(0.04), lampor = [...HINDER.flatMap((h, nr) => (h.typ === 'lampa' ? [{ x: h.x, y: h.y, z: h.z, f: nr ? '#7fd0b0' : '#ff9a5c', nr }] : [])), ...([[-11.3, 5.8, -211.5, '#ff9fb8'], [11.3, 5.2, -221, '#ffd34d'], [-11.3, 5.2, -227, '#7fd0b0'], [11.3, 5.9, -236, '#ff9a5c'], [-11.3, 5.6, -267.5, '#ffd34d'], [11.3, 5.2, -271, '#ff9fb8'], [-11.3, 5.4, -289, '#ff9a5c'], [11.3, 5.6, -299, '#7fd0b0']] as const).map(([x, y, z, f]) => ({ x, y, z, f, nr: -1 }))].map((q, i) => {
+  const S = new Samling(0.04), lampor = [...HINDER.flatMap((h, nr) => (h.typ === 'lampa' ? [{ x: h.x, y: h.y, z: h.z, f: nr ? '#7fd0b0' : '#ff9a5c', nr }] : [])), ...([[-11.3, 5.8, -235.5, '#ff9fb8'], [11.3, 5.2, -245, '#ffd34d'], [-11.3, 5.2, -251, '#7fd0b0'], [11.3, 5.9, -260, '#ff9a5c'], [-11.3, 5.6, -291.5, '#ffd34d'], [11.3, 5.2, -295, '#ff9fb8'], [-11.3, 5.4, -313, '#ff9a5c'], [11.3, 5.6, -323, '#7fd0b0']] as const).map(([x, y, z, f]) => ({ x, y, z, f, nr: -1 }))].map((q, i) => {
     const h = TAK - q.y, skarm = S.sak(skarmen(h, q.f)), sladd = S.sak(pa(cyl(0.045, 0.045, h - 0.7, '#4a4256', 6), 0, -(h - 0.7) / 2, 0), 0.02);
     for (const g of [skarm, sladd]) (g.position.set(q.x, TAK, q.z), vy.rot.add(g));
     pensel.smatt(q.z, pa(cyl(0.3, 0.36, 0.14, '#fffaf0', 14), q.x, TAK - 0.02, q.z));
     return { ...q, skarm, sladd, sv: 0, sx: 0, fas: i * 1.7, undan: 0 };
   });
-  S.bygg(vy, -255, 100);
+  S.bygg(vy, -279, 100);
 
   // ---------- Skrivbordet: en hurts på var sida, och en öppning med sladdar i taket ----------
   const B = HINDER.find((h) => h.typ === 'bord')!, bx = B.typ === 'bord' ? B.x : 0, halv = B.typ === 'bord' ? B.halv + 0.25 : 0, under = B.typ === 'bord' ? B.under + 0.15 : 0, topp = under + 0.8, vb = bx - halv + 13.9, hb = 13.9 - (bx + halv);
@@ -133,9 +133,9 @@ diffuseColor.rgb=f*mix(vec3(1.),vec3(1.12,1.02,.86),smoothstep(-10.,8.,p.x));`))
   // ---------- Månens minne: ballonger som driver omkring, och tre som bär barnets teckning av månen ----------
   const NB = 13, FB = ['#ffe45c', '#ff9fc0', '#8accff', '#c9a2f5', '#ff9a5c', '#8fe0b0', '#ff7f86', '#ffd1e0', '#a8e4f5', '#e8ecf8'], bal = manga(vy, ballong(), NB, 0.045, FB), snoren = new THREE.InstancedMesh(farga(new THREE.CylinderGeometry(0.022, 0.022, 1, 5).translate(0, -0.5, 0), '#fffaf0'), new THREE.MeshBasicMaterial({ color: '#5a4f60' }), NB);
   bal.m.frustumCulled = bal.k.frustumCulled = snoren.frustumCulled = false;
-  const TAVLA = new THREE.Vector3(3, 4.4, -287.5), luft = Array.from({ length: NB }, (_, i) => { const tre = i < 3, hem = tre ? new THREE.Vector3(TAVLA.x + (i - 1) * 0.95, TAVLA.y + 1.5 + (i === 1 ? 0.42 : 0), TAVLA.z) : new THREE.Vector3((slump(i, 61) - 0.5) * 15, 1.6 + slump(i, 62) * 6, -281.5 - (i - 3) * 1.25); return { hem, p: hem.clone(), v: new THREE.Vector3(), r: tre ? 0.62 : 0.72 + slump(i, 63) * 0.34, tre }; });
+  const TAVLA = new THREE.Vector3(3, 4.4, -311.5), luft = Array.from({ length: NB }, (_, i) => { const tre = i < 3, hem = tre ? new THREE.Vector3(TAVLA.x + (i - 1) * 0.95, TAVLA.y + 1.5 + (i === 1 ? 0.42 : 0), TAVLA.z) : new THREE.Vector3((slump(i, 61) - 0.5) * 15, 1.6 + slump(i, 62) * 6, -305.5 - (i - 3) * 1.25); return { hem, p: hem.clone(), v: new THREE.Vector3(), r: tre ? 0.62 : 0.72 + slump(i, 63) * 0.34, tre }; });
   const bild = hangd('mane', 2.1, 0.02), pinne = sak(ihop([pa(piller(0.06, 2.2, '#b9783f'), 0, 0.04, 0, [0, 0, P / 2]), ...[-1.16, 1.16].map((x) => pa(boll(0.1, K.gul, 10), x, 0.04, 0))]), 0.035), tavla = grupp(TAVLA.z, 4, bild, pinne);
-  grupp(-287, 16, bal.m, bal.k, snoren);
+  grupp(-311, 16, bal.m, bal.k, snoren);
 
   // ---------- Landningen: dokumentförstöraren och högen av remsor ----------
   const F = MOBLER.forstorare, RE = 150, remsa = farga(new THREE.PlaneGeometry(0.13, 1.5, 1, 9).translate(0, 0, 0), '#ffffff'), rp = remsa.attributes.position;

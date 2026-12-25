@@ -36,7 +36,7 @@ function skarmar(z: number, x0: number, x1: number, farg: string, fro: number): 
 }
 
 export function robotrummen({ vy, pensel, k, liten, stor }: Scen): Del {
-  const q = k.robot, HH = vy.v.hundar, Z0 = -383, Z1 = -429, MITT = (Z0 + Z1) / 2, LANGD = Z0 - Z1;
+  const q = k.robot, HH = vy.v.hundar, Z0 = -421, Z1 = -467, MITT = (Z0 + Z1) / 2, LANGD = Z0 - Z1;
   const grupp = (z: number, d: number, ...m: THREE.Object3D[]) => { const g = new THREE.Group(); g.add(...m); vy.rot.add(g); vy.bitar.push({ g, z, d }); return g; };
 
   // ---------- Väggarna ----------
