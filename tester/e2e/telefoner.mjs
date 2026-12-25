@@ -390,7 +390,9 @@ const DELAR = {
       kolla('skärmen visar vem som har en telefon', (await tills(async () => (await text(1)) === 'Telefon kopplad')) !== null && (await text(0)) === 'Ingen telefon');
       await s.waitForTimeout(1200);
       await s.screenshot({ path: `${bilder}14-koppla-en.png` });
-      kolla('inget börjar förrän någon trycker på Fortsätt', (await s.evaluate(() => window.tvaNosar.lage)) === 'start' && (await s.evaluate(() => window.vakna)) === 0);
+      kolla('inget börjar förrän någon trycker på Fortsätt', (await s.evaluate(() => window.tvaNosar.lage)) === 'start');
+      // Safari säger bara ja precis efter ett tryck. Därför hålls skärmen vaken redan från det första trycket i menyn.
+      kolla('skärmen hålls vaken redan i menyn', (await s.evaluate(() => window.vakna)) === 1);
     });
     kolla('skärmen hålls vaken när spelet har börjat', (await tills(() => s2.evaluate(() => window.vakna === 1))) !== null);
     kolla('datorn tar den lediga hunden', (await tills(() => s2.evaluate(() => window.tvaNosar.dator === 0))) !== null);
