@@ -166,7 +166,7 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
 
   // Ljuset: månen på henne, glöden i ögonen, och märkena i hundarnas färger.
   const korgljus = ljus.ny({ x: UX, y: 0, z: UZ, r: 0, gloria: 0, farg: '#ffe3b4', lampa: 9 }), manljus = ljus.ny({ x: UX, y: 7.5, z: UZ + 6.5, r: 0, gloria: 0, farg: '#ffe3b4', lampa: 12 }), blickar = [-1, 1].map(() => ljus.ny({ x: 0, y: 0, z: 0, r: 0, gloria: 1.7, farg: '#ffc53a' }));
-  const TASS = { skall: '#2f8fe0', klibb: '#f2a91e' } as const, marken = spar.map(([x, z, vem], i) => ({ m: vy.lagg(new THREE.Mesh(vaken(lys(tassmarke(vem, 1.75), 0.9), 0), lysmalat), x, i < spar.length - 2 ? 0.045 : KORG.topp + 0.03, z), f: 0, syns: 0 })), ringar = { skall: vy.ring(1.05, 'skall', 'hall', 0, 0.05, 0), klibb: vy.ring(1.2, 'klibb', 'hall', 0, 0.05, 0) }, skenen = { skall: ljus.ny({ x: 0, y: 1, z: 0, golv: 0.01, r: 2.1, gloria: 0, farg: TASS.skall }), klibb: ljus.ny({ x: 0, y: 1, z: 0, golv: 0.01, r: 2.1, gloria: 0, farg: TASS.klibb }) };
+  const TASS = { skall: '#2f8fe0', klibb: '#f2a91e' } as const, marken = spar.map(([x, z, vem], i) => ({ m: vy.lagg(new THREE.Mesh(vaken(lys(tassmarke(vem, 1.75), 0.9), 0), lysmalat), x, i < spar.length - 2 ? 0.045 : KORG.topp + 0.03, z), f: 0, syns: 0 })), skenen = { skall: ljus.ny({ x: 0, y: 1, z: 0, golv: 0.01, r: 2.1, gloria: 0, farg: TASS.skall }), klibb: ljus.ny({ x: 0, y: 1, z: 0, golv: 0.01, r: 2.1, gloria: 0, farg: TASS.klibb }) };
 
   const nu = { oro: 0, kikar: 0, oga: [0, 0], burr: 0, arg: 0, tofs: 0, yaw: 0, nick: 0, sned: 0, gap: 0, glad: 0, vinge: 0, fas: 0, slag: 0, oy: [0, 0], op: [0, 0], vid: 1 }, varlden = [new THREE.Vector3(UX - 1.2, 6.6, UZ + 3), new THREE.Vector3(UX + 1.2, 6.6, UZ + 3)], brynhojd = bryn[0].position.y, C = new THREE.Vector3(), R = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), ansiktet = new THREE.Vector3(UX, 6.6, UZ + 2.6);
   const vag = (t: number, tider: number[], varden: number[]) => { let k = 0; while (k < tider.length - 2 && t > tider[k + 1]) k++; return blanda(varden[k], varden[k + 1], mjukt(klam((t - tider[k]) / (tider[k + 1] - tider[k])))); };
@@ -190,8 +190,7 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
     // Turen går över mjukt: det gamla skenet tonar ut där det är medan det nya tänds.
     for (const k of ['skall', 'klibb'] as const) {
       const n = nasta[k], min = n >= 0 && mz < u.u.zon + 22 && !vy.film;
-      if (min) ringar[k].g.parent!.position.set(spar[n][0], spar[n][3] === sista ? KORG.topp + 0.03 : 0.05, spar[n][1]), Object.assign(skenen[k], { x: spar[n][0], z: spar[n][1] });
-      ringar[k].rita(t, dt, { visa: min, nara: true });
+      if (min) Object.assign(skenen[k], { x: spar[n][0], z: spar[n][1] });
       skenen[k].styrka = mot(skenen[k].styrka, min ? 0.75 + 0.1 * Math.sin(t * 4) : 0, 7, dt);
     }
     if (!syns) return void (klunga.g.visible = stjarten.g.visible = false);

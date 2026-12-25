@@ -199,6 +199,8 @@ export class Klunga {
       k.frustumCulled = false;
       this.g.add(k);
     }
+    // Ingen har fått sin plats än. Utan det här ritas alla mitt i kapitlets början tills hundarna kommer i närheten.
+    for (const o of this.g.children) (o as THREE.InstancedMesh).count = 0;
     vy.rot.add(this.g);
   }
   /** `egna` är fler värden för varje sak, till det egna skuggspråket. */

@@ -8,6 +8,7 @@ import { halsband } from './hund';
 import type { Bilden } from './kapitelvy';
 import { LANDSKAP } from './landskap';
 import { klotfalt } from './mjuk';
+import { Ring } from './ringar';
 import { Handlingsknapp } from './symbol';
 import { fargaMed, rotform, tjocktlov, type G, type P3 } from './skogsform';
 import { ihopLys, Klunga, LJUS, lys, natten, type Plats, type Sken } from './skogsljus';
@@ -72,8 +73,9 @@ export function skogsmorkret(vy: Varldsvy, ljus: Sken) {
   // ---------- Lyktorna ----------
   const alla = ljuset.lyktor, platser: Plats[] = alla.map((q) => ({ x: q.x, y: q.y, z: q.z, s: 1, vaken: q.tand })), frukter = new Klunga(vy, fruktform(), platser, 0.045, { skugga: true });
   const kallor = alla.map((q) => ljus.ny({ x: q.x, y: q.y, z: q.z, golv: 0.02, r: 3.6, gloria: 1.7, bak: true, farg: LJUS.lykta, lampa: 17, fri: true })), sving = alla.map((q) => ({ x: q.x, z: q.z, vx: 0, vz: 0, a: 0, b: 0, va: 0, vb: 0 }));
-  const ring = vy.ring(0.95, 'klibb', 'hall', 0, 0.05, 0), knapp = new Handlingsknapp('klibb', 0.8);
-  vy.lagg(knapp.g, 0, 3, 0);
+  // De följer lyktan. Läggs de med `ring` och `lagg` hör de till platsen där de lades, och syns bara när hundarna är där.
+  const ring = new Ring(0.95, 'klibb', 'hall'), knapp = new Handlingsknapp('klibb', 0.8);
+  vy.rot.add(ring.g, knapp.g);
   // Glittret från eldflugorna som flyger in när den tänds.
   vy.uppdatera.push((t, dt) => {
     const [a, b] = vy.v.hundar, z = (a.z + b.z) / 2;
