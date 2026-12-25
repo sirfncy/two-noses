@@ -222,6 +222,21 @@ test('ägget: den som har fått gå tillbaka kommer över floden utan ägget', a
   }
 }, 60000);
 
+test('lavan: Kåda tar källan som behövs, även när den andra är närmare', async () => {
+  const v = await vid('lavan', 4), L = iDjungeln(v).lava, S = L.stor;
+  // Ön i mitten har två källor för henne: en mot vännen bakom, och en framåt.
+  const o = L.d.oar[2], x = L.d.ut - 1.2, z = (o[0] + o[1]) / 2;
+  for (const [van, gap] of [[1, 1], [2, 2]]) for (const dz of [-0.5, 0.5]) {
+    stall(v, S, x, z + dz);
+    stall(v, S ? 0 : 1, -0.5, (L.d.oar[van][0] + L.d.oar[van][1]) / 2);
+    kor(v, 0.5, () => [STILLA, STILLA]);
+    kor(v, 0.4, () => (S ? [STILLA, { ...STILLA, hallerFormaga: true }] : [{ ...STILLA, hallerFormaga: true }, STILLA]));
+    const n = +v.hundar[S].fast.replace('vatten', '');
+    expect([van, dz, v.hundar[S].fast !== '', L.kallor[n]?.gap]).toEqual([van, dz, true, gap]);
+    kor(v, 0.5, () => [STILLA, STILLA]);
+  }
+}, 60000);
+
 test('lavan: den som ramlar av plattan landar mjukt på den igen', async () => {
   for (const i of [0, 1] as const) {
     const v = await vid('plattan', 4), L = iDjungeln(v).lava, k = [new Kompis(true), new Kompis(true)];

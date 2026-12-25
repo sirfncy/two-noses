@@ -69,11 +69,18 @@ export class Lavan extends Del {
   paPlattan(h: HundLage) {
     return Math.hypot(h.x, h.z - this.z) < this.d.platta.r + 0.15 && h.y > -0.2 && !h.bubbla;
   }
+  /** Gapet som ska fyllas nu: det mellan dem, eller nästa om de står på samma ö. */
+  private get tur() {
+    const [a, b] = this.v.hundar.map((h) => this.o(h));
+    return a < 0 || b < 0 ? -1 : Math.min(a, b);
+  }
   override grepp() {
-    return this.kallor.flatMap((q, n) => (q.vem === 'stor' ? [{ id: `vatten${n}`, x: q.x, z: q.z, r: -3.6 }] : []));
+    // Står hon mellan två källor tar hon den som behövs, inte bara den som är närmast.
+    const h = this.v.hundar[this.stor], ratt = this.kallor.find((q) => q.vem === 'stor' && q.gap === this.tur && Math.hypot(h.x - q.x, h.z - q.z) < 3.6);
+    return this.kallor.flatMap((q, n) => (q.vem === 'stor' && (!ratt || q === ratt || h.fast === `vatten${n}`) ? [{ id: `vatten${n}`, x: q.x, z: q.z, r: -3.6 }] : []));
   }
   override skall(h: HundLage, i: H) {
-    const q = this.kallor.find((k) => k.vem === 'liten' && Math.hypot(h.x - k.x, h.z - k.z) < 2.4 && k.vatten > 0.95);
+    const nara = this.kallor.filter((k) => k.vem === 'liten' && Math.hypot(h.x - k.x, h.z - k.z) < 2.4 && k.vatten > 0.95), q = nara.find((k) => k.gap === this.tur) ?? nara[0];
     if (!q || q.rinner > 0) return;
     q.rinner = this.haller(q.gap);
     this.bygg.hand('dino:kallan', q.x, 0.5, q.z, i, q.gap);
