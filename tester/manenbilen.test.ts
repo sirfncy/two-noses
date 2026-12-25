@@ -123,6 +123,15 @@ for (const dator of [0, 1] as const)
     expect({ dator, klar: r.klar, stora: r.antal('rymd:storhopp') }).toEqual({ dator, klar: true, stora: 1 });
     expect(r.tid).toBeLessThan(55);
   });
+test('den som alltid skäller lika sent vid rampen kommer över till slut, men inte lättare i de första försöken', async () => {
+  for (const [sen, minst, mest] of [[0.37, 2, 3], [0.6, 4, 7]] as const) {
+    let sist = false;
+    // Ett skall per försök, så här långt efter kanten.
+    const r = kor(await vidBilen(), { sek: 160, echo: (s, b) => { if (!b.kanten?.ramp) return s; const nu = b.tillKanten(b.kanten) < -sen, skall = nu && !sist; sist = nu; return { ...s, formaga: skall ? 1 : 0 }; } });
+    const missar = r.antal('rymd:virvel');
+    expect({ sen, klar: r.klar, rimligt: missar >= minst && missar <= mest ? 'ja' : missar }).toEqual({ sen, klar: true, rimligt: 'ja' });
+  }
+});
 test('datorns hund hoppar av och följer med om spelaren går sin väg', async () => {
   for (const dator of [0, 1] as const) {
     const v = await vidBilen(), jag = dator ? 0 : 1, ai = new Kompis(), b = bilen(v), spelar = (s: Styrning) => ([0, 1].map((n) => (n === dator ? ai.las(v, dator) : s)) as [Styrning, Styrning]);
