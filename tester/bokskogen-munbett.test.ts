@@ -9,8 +9,7 @@ import { spelare, stall } from './spela';
 
 /** Allt hålls inte med svansen, och allt löses inte med ett skall: rep och lianer tas med munnen, och det som ska loss biter den lilla i. */
 const { skapa, vidSkal } = spelare(bokskogen), [LITEN, STOR] = [0, 1] as const, { boj: BOJ, rot: ROT, fall: FALL } = SKOGEN;
-const fore = (id: string) => { const p = bokskogen.egna!.pussel; return p.slice(0, p.findIndex((q) => q.id === id)).map((q) => q.id); };
-const borja = async (id: string, skal = 1) => { const v = await skapa(vidSkal(skal, [...new Set([...lostaFore(bokskogen, skal), ...fore(id)])])); v.auto[0] = v.auto[1] = false; return { v, s: iSkogen(v) }; };
+const borja = async (...lost: string[]) => { const v = await skapa(vidSkal(1, [...lostaFore(bokskogen, 1), ...lost])); v.auto[0] = v.auto[1] = false; return { v, s: iSkogen(v) }; };
 /** Trycker på knappen, håller den kvar en stund och samlar det som händer. */
 const tryck = (v: Varld, i: 0 | 1, sek: number) => {
   const hande: string[] = [], s = (formaga: number): [Styrning, Styrning] => { const q = { ...STILLA, formaga, hallerFormaga: true }; return i ? [STILLA, q] : [q, STILLA]; };
@@ -21,14 +20,14 @@ const tryck = (v: Varld, i: 0 | 1, sek: number) => {
 const nosen = (v: Varld, i: 0 | 1, [x, z]: readonly [number, number]) => { const h = v.hundar[i], l = Math.hypot(x - h.x, z - h.z); return (Math.sin(h.vinkel) * (x - h.x) + Math.cos(h.vinkel) * (z - h.z)) / l; };
 
 test('den stora tar repet vid vattenfallet och lianen i rotlabyrinten i munnen', async () => {
-  const { v, s } = await borja('fallet');
+  const { v, s } = await borja();
   stall(v, STOR, FALL.rep.x + 0.3, FALL.rep.z);
   stall(v, LITEN, 0, -96);
   tryck(v, STOR, 2);
   expect([v.hundar[STOR].fast, v.hundar[STOR].mun, s.fall.forsar]).toEqual([FALL.rep.id, true, false]);
   expect(nosen(v, STOR, FALL.rep.mun)).toBeGreaterThan(0.97);
 
-  const { v: w, s: q } = await borja('irrgangen');
+  const { v: w, s: q } = await borja('stam1');
   q.irr.port.forsta.satt();
   stall(w, LITEN, -5, -143.6);
   stall(w, STOR, ...IRRGANG.grepp.sta);
@@ -37,7 +36,7 @@ test('den stora tar repet vid vattenfallet och lianen i rotlabyrinten i munnen',
   expect(nosen(w, STOR, IRRGANG.grepp.mun)).toBeGreaterThan(0.97);
 });
 test('rötterna vid det böjda trädet vaknar av ett bett i spetsen, inte av ett skall', async () => {
-  const { v, s } = await borja('stam1');
+  const { v, s } = await borja();
   Object.assign(s.boj, { landat: true });
   stall(v, STOR, 0, -112);
   // En bit bort skäller den som vanligt, och ingenting händer.
@@ -51,13 +50,13 @@ test('rötterna vid det böjda trädet vaknar av ett bett i spetsen, inte av ett
   expect(nosen(v, LITEN, BOJ.tipp)).toBeGreaterThan(0.97);
 });
 test('knutarna på stocken bits upp när lianen är slak, och bladen över roten vill fortfarande ha ett skall', async () => {
-  const { v, s: { rot } } = await borja('stam2');
+  const { v, s: { rot } } = await borja('stam1');
   stall(v, LITEN, ...ROT.lianer[0].under!);
   stall(v, STOR, ...ROT.stam.ned);
   // Den stora är inte förbi det sista bladet än. Då skäller den lilla på samma plats.
   rot.kvar.fill(Infinity), rot.vikt.fill(1);
   rot.gang.stall(STOR, ROT.hinder.at(-1)!.s - 0.8);
-  tryck(v, STOR, 0.1);
+  v.steg([STILLA, STILLA]);
   expect(tryck(v, LITEN, 0.1)).toContain('skall');
   // Där ute hugger den i änden som dinglar. Är lianen spänd biter den i luften.
   rot.gang.stall(STOR, rot.fasten[0]);

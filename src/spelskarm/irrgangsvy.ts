@@ -14,7 +14,7 @@ import type { Varldsvy } from './varldsvy';
 
 /** Rotlabyrinten i bild: väggarna av rötter, hålet, portarna, blommorna och rötterna som leder dit. */
 export function irrgangen(vy: Varldsvy, ljus: Sken) {
-  const { irr } = iSkogen(vy.v), { d } = irr, { r, x, hal: H, portar } = d, mitten = () => (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, nara = () => { const z = mitten(); return z < r[0] + 30 && z > r[4] - 25; };
+  const { irr } = iSkogen(vy.v), { d } = irr, { r, x, hal: H, portar } = d, mitten = () => (vy.hundpa[0].z + vy.hundpa[1].z) / 2, nara = () => { const z = mitten(); return z < r[0] + 30 && z > r[4] - 25; };
 
   // ---------- Väggarna, i tre bitar på djupet ----------
   const HOJD = 1.3, bitar: G[][] = [[], [], []], vid = (z: number) => bitar[z > r[1] - 1 ? 0 : z > r[2] - 1 ? 1 : 2];

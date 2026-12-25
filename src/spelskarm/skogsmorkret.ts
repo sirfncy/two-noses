@@ -114,7 +114,7 @@ export function skogsmorkret(vy: Varldsvy, ljus: Sken) {
       const rull = g.a + Math.sin(t * 1.3 + i) * w, luta = g.b + Math.sin(t * 0.9 + i * 2) * w, H = q.lage === 'star' ? 0 : FRUKT.bygel;
       Object.assign(p, { x: q.x + Math.sin(rull) * H, y: q.y + H * (1 - Math.cos(rull) * Math.cos(luta)), z: q.z - Math.sin(luta) * H, rull, luta, vaken: m * (0.96 + 0.04 * Math.sin(t * 2.1 + i)), s: 1 + (q.vack ? 0.1 * Math.max(0, 1 - q.tand) * Math.sin(t * 14) : 0) });
       const mork = Math.max(0.25, hurMorkt(q.z));
-      Object.assign(kallor[i], { x: p.x, y: p.y, z: p.z, golv: Math.max(0, q.lage === 'bars' ? vy.v.hundar[kl].y : 0) + 0.02, styrka: m * (0.2 + 0.1 * mork + 0.012 * Math.sin(t * 2.6 + i)) });
+      Object.assign(kallor[i], { x: p.x, y: p.y, z: p.z, golv: Math.max(0, q.lage === 'bars' ? vy.hundpa[kl].y : 0) + 0.02, styrka: m * (0.2 + 0.1 * mork + 0.012 * Math.sin(t * 2.6 + i)) });
     });
     frukter.rita(z);
     // Ringen under lyktan när någon behöver ta den.

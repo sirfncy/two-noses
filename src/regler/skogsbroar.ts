@@ -67,8 +67,6 @@ export class BojLage extends StamLage {
   /** Hur böjt trädet är, från 0 till 1, och hur fort det rör sig. */
   b: number;
   private vb = 0;
-  /** Böjningen ett steg tidigare. Bilden ritas ofta mitt emellan två steg. */
-  forr: number;
   /** Kronan ligger på andra sidan. Den gör det så länge den stora håller i, och sedan för alltid när rötterna har tagit den. */
   landat: boolean;
   /** Hur långt rötterna har snott sig, från 0 till 1, och sekunder kvar som de är vakna. */
@@ -85,7 +83,7 @@ export class BojLage extends StamLage {
     super(d);
     this.klar = bygg.lost(d.id);
     this.landat = this.klar;
-    this.b = this.forr = this.griper = +this.klar;
+    this.b = this.griper = +this.klar;
     if (this.klar) this.tanda = this.sist;
     this.kurva = bojkurva(d, this.b);
     this.gang = new GangLage(bojgang(d));
@@ -150,7 +148,6 @@ export class BojLage extends StamLage {
   /** Varje steg, vem som än klättrar. */
   rora(v: Varld) {
     const { d } = this;
-    this.forr = this.b;
     if (this.fas === 'glider') {
       // Den far baklänges ner längs stammen, till det sista greppet som bär.
       this.f -= (DT * J.glider * klam(this.tid * 4, 0.3)) / this.avstand(this.sist - 1);
@@ -261,8 +258,6 @@ export class RotLage {
   missar = 0;
   /** Sekunder sedan stocken landade, eller -1. */
   legat: number;
-  /** Roten och stocken ett steg tidigare. Bilden ritas ofta mitt emellan två steg. */
-  readonly forr = { dopp: 0, nara: 0, borta: 0 };
   constructor(readonly d: Rotvag, readonly klatt: StamLage, private bygg: Byggare) {
     const klar = (klatt.klar = bygg.lost(d.stam.id));
     this.gang = new GangLage(d.gang);
@@ -280,11 +275,6 @@ export class RotLage {
     const L = this.stock.langd;
     this.stock.hojd = (s) => this.nara * (1 - s / L) + this.borta * (s / L);
     this.stock.oppen = klar;
-    this.minns();
-  }
-  private minns() {
-    const { dopp, nara, borta } = this;
-    Object.assign(this.forr, { dopp, nara, borta });
   }
   get klar() {
     return this.klatt.klar;
@@ -366,7 +356,6 @@ export class RotLage {
   }
   rora(v: Varld) {
     const { d } = this, stor = v.med('klibb'), a = this.gang.pa[stor];
-    this.minns();
     // ---------- Bladen ----------
     d.hinder.forEach((q, n) => {
       const pa = !!a && Math.abs(a.s - q.s) < 0.95;

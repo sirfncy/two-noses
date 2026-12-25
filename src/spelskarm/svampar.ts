@@ -138,7 +138,7 @@ function klocksvampar(vy: Varldsvy, ljus: Sken, alla: { plats: [number, number];
       q.kalla.styrka = q.v * 0.52;
       q.ring.rita(t, dt, { visa: q.visa() && k < 0.35, nara });
     }
-    klockor.rita((vy.v.hundar[0].z + vy.v.hundar[1].z) / 2);
+    klockor.rita((vy.hundpa[0].z + vy.hundpa[1].z) / 2);
   });
 }
 const fargaStam = (p: P3[], r: number): G => {
@@ -165,7 +165,7 @@ export function stigarna(vy: Varldsvy, ljus: Sken) {
     return tradar(vy, q.s.hattar.map((h) => { const fran = h.efter === undefined ? null : q.hattar[h.efter]; return { fran: fran ? fran.h : badd ? { x: badd[0], z: badd[1] } : { x: klocka[0], z: klocka[1] }, till: h, bort: fran?.bort ?? q.tillBadden }; }).concat(badd ? [{ fran: { x: klocka[0], z: klocka[1] }, till: { ...q.s.hattar[0], x: badd[0], z: badd[1] }, bort: 0 }] : []), pa_, nr * 3 + 1);
   });
   vy.uppdatera.push((t) => {
-    const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2;
+    const z = (vy.hundpa[0].z + vy.hundpa[1].z) / 2;
     alla.forEach((k, i) => {
       const q = platser[i], n = k.niva;
       q.y = k.y;
@@ -212,7 +212,7 @@ function badden(vy: Varldsvy, ljus: Sken) {
       q.vaken = v;
     });
     vaken(avtryck.geometry, Math.round(v * 20) / 20);
-    alla.rita((vy.v.hundar[0].z + vy.v.hundar[1].z) / 2);
+    alla.rita((vy.hundpa[0].z + vy.hundpa[1].z) / 2);
     kalla.styrka = v * (s.ljus ? 0.35 : 0.8);
   });
 }
@@ -334,7 +334,7 @@ export function svarssvampar(vy: Varldsvy, ljus: Sken, platser: { x: number; z: 
   const { ljuset } = iSkogen(vy.v), ton: Svamp['ton'] = ['#eafff4', '#8ff5cf', '#3fcfae'], form = ihopLys(([[0, 0, 0.2, 1.7, 0.95], [0.25, 0.12, 0.13, 1.5, 0.8], [-0.2, 0.16, 0.12, 1.9, 1]] as const).map(([x, z, r, langd, kupol], i) => svampform(r, { kupol, platt: 2.1, langd, stam: [0.24, 0.32], ton, prickar: 2, varv: 11, fro: i * 3 + 20, boj: x * 0.4, enkel: true }).translate(x, r * langd - 0.02, z)));
   const alla: Plats[] = platser.map((q, i) => ({ x: q.x, y: 0, z: q.z, s: (q.s ?? 1) * (1 + slump(i, 6) * 0.25), vrid: slump(i, 7) * 6, vaken: 0 })), klunga = new Klunga(vy, form, alla, 0.03), kallor = alla.map((q) => ljus.ny({ x: q.x, y: 0.42 * q.s, z: q.z + 0.1, golv: 0.01, r: 1.15 * q.s, gloria: 0.75 * q.s, farg: '#7ff7c8', fri: true }));
   vy.uppdatera.push((t, dt) => {
-    const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2;
+    const z = (vy.hundpa[0].z + vy.hundpa[1].z) / 2;
     alla.forEach((q, i) => {
       if (Math.abs(q.z - z) > 60) return;
       const p = platser[i], mal = Math.max(p.vaken?.() ?? 0, p.nu?.() === false ? 0 : ljuset.skalljus(q.x, q.z));
@@ -365,7 +365,7 @@ export function roksvampar(vy: Varldsvy, ljus: Sken) {
       m.r = p < 2.6 ? 0.8 + ut * 2.3 : 0.9;
       m.y = q.s * 1.6 + (p < 2.6 ? ut * 1.3 : 0);
     });
-    klunga.rita((vy.v.hundar[0].z + vy.v.hundar[1].z) / 2);
+    klunga.rita((vy.hundpa[0].z + vy.hundpa[1].z) / 2);
   });
 }
 
@@ -390,7 +390,7 @@ export function tonsvampar(vy: Varldsvy, ljus: Sken) {
       ringar[i].r = 0.9 + 3.4 * (1 - Math.exp(-p * 1.9));
       ringar[i].styrka = p < 2 ? 0.7 * (1 - p / 2) ** 2 : 0;
     });
-    klunga.rita((vy.v.hundar[0].z + vy.v.hundar[1].z) / 2);
+    klunga.rita((vy.hundpa[0].z + vy.hundpa[1].z) / 2);
   });
 }
 

@@ -378,6 +378,17 @@ export class Skogen implements Tillagg {
   losta() {
     return [...(this.lian.klar ? [this.d.lian.id] : []), ...(this.ljus ? ['stigen'] : []), ...[this.boj, this.rot.klatt].filter((q) => q.klar).map((q) => q.s.id), ...this.par.filter((q) => q.klar).map((q) => q.p.id), ...(this.natt.klar ? ['morkret'] : []), ...(this.uggla.lage === 'hemma' ? ['ugglan'] : []), ...(this.lab.klar ? ['labyrinten'] : []), ...(this.trad.fas === 'klar' ? ['tradet'] : [])];
   }
+  /** Det som flyttar sig och ritas rakt av. Ugglan och korgen har sitt eget sätt (`nar`), för hennes tid börjar om i varje läge. */
+  glider(): [object, string[]][] {
+    const { lian, boj, rot, fall, natt, irr, lab, trad, ljuset } = this, xyz = ['x', 'y', 'z'];
+    return [
+      ...this.stigar.flatMap((q) => q.hattar.map((k): [object, string[]] => [k, ['y', 'niva']])),
+      [lian, ['oppen']], [boj, ['b', 'griper']], [rot, ['dopp', 'nara', 'borta']], [fall, ['lucka']], [natt, ['oppen', 'utrullad']], [trad, ['lyft']], [lab.skiva, ['vinkel']], [this.paraply, ['oppen']],
+      ...[...Object.values(irr.port), ...Object.values(lab.port), ...this.par].map((q): [object, string[]] => [q, ['oppen']]),
+      ...Object.values(lab.hack).map((q): [object, string[]] => [q, ['uppe']]),
+      ...[...ljuset.lyktor, ...this.par.flatMap((q) => q.svarmar)].map((q): [object, string[]] => [q, xyz]),
+    ];
+  }
   grepp() {
     return [this.d.fall.rep, ...this.irr.grepp(), ...this.lab.grepp(), ...this.trad.grepp()];
   }

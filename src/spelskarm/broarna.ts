@@ -128,7 +128,7 @@ function bojtradet(vy: Varldsvy, ljus: Sken, s: Skogen, klump: G, { stort, smatt
     if (rz - 13 > z + 26 || rz < z - 66) return;
     // Trädet vajar när det är ledigt. När någon håller i det är det tyngden som bestämmer, och i toppen darrar det av att hållas nere.
     vind += ((boj.fas || boj.landat ? 0 : 1) - vind) * Math.min(1, dt * 3);
-    const b = mix(boj.forr, boj.b, vy.andel) + vind * (0.01 + 0.012 * Math.sin(t * 1.1)) + (boj.landat && !boj.klar ? -0.003 + 0.003 * Math.sin(t * 23) : 0), kurva = bojkurva(d, b);
+    const b = boj.b + vind * (0.01 + 0.012 * Math.sin(t * 1.1)) + (boj.landat && !boj.klar ? -0.003 + 0.003 * Math.sin(t * 23) : 0), kurva = bojkurva(d, b);
     if (Math.abs(b - sist) > 1e-5) form.lagg(kurva), (sist = b);
     platser.forEach((q, n) => {
       const { c, S, T, N, r } = ram(d, kurva, grepp[n]), tand = boj.lyst(n) && !boj.klar, fore = q.vaken;
@@ -270,9 +270,9 @@ function rotvagen(vy: Varldsvy, ljus: Sken, s: Skogen, { stort }: Pensel) {
   let forraDopp = -9;
   const lage = new THREE.Vector3(), mark = new THREE.Vector3();
   vy.uppdatera.push((t, dt) => {
-    const e = vy.v.hundar[vy.v.med('skall')], k = vy.v.hundar[vy.v.med('klibb')], z = (e.z + k.z) / 2, i = vy.v.med('klibb'), a = rot.gang.pa[i], f = vy.andel, tur = rot.tur;
+    const e = vy.v.hundar[vy.v.med('skall')], k = vy.v.hundar[vy.v.med('klibb')], z = (e.z + k.z) / 2, i = vy.v.med('klibb'), a = rot.gang.pa[i], tur = rot.tur;
     if (z0 - 16 > z + 26 || z0 < z - 66) return;
-    const vind = rot.klar ? 0 : 0.012 * Math.sin(t * 0.9), dopp = mix(rot.forr.dopp, rot.dopp, f) + vind, nara = mix(rot.forr.nara, rot.nara, f), borta = mix(rot.forr.borta, rot.borta, f);
+    const vind = rot.klar ? 0 : 0.012 * Math.sin(t * 0.9), dopp = rot.dopp + vind, { nara, borta } = rot;
     if (Math.abs(dopp - forraDopp) > 1e-4) {
       forraDopp = dopp;
       const p = pos.array as Float32Array;
