@@ -43,7 +43,7 @@ export const KAPITLETS: Record<string, string[]> = {
   rymd: ['tass-sand', 'raket-start', 'raket', 'surr', 'snoras', 'tass-sno', 'is-knak', 'skaka', 'anga', 'snark', 'rep-knak'],
   oken: ['tass-sand', 'anga', 'snark', 'snoras', 'rap', 'vingar', 'uggla', 'ding', 'bjallror', 'is-klirr', 'is-knak', 'rep-knak', 'papper', 'plums-liten', 'slade', 'raket'],
   djungel: ['kugg', 'skaka', 'surr', 'anga', 'snark', 'snoras', 'rap', 'vingar', 'is-knak', 'rep-knak', 'bjallror', 'plums-liten', 'flakt', 'papper', 'ding', 'is-klirr', 'uggla', 'slade'],
-  kontor: ['hjul', 'flakt', 'skrivare', 'haft', 'tangenter', 'hissping', 'papper', 'persienn', 'bok', 'telefon', 'skratt', 'ding', 'surr', 'plums-liten', 'uggla', 'val', 'anga', 'bjallror', 'vingar', 'vagor', 'mas', 'ekolod', 'skaka', 'tass-sand', 'katt-jam', 'katt-fras', 'katt-spinn', 'katt-mrr'],
+  kontor: ['hjul', 'flakt', 'skrivare', 'haft', 'tangenter', 'hissping', 'papper', 'persienn', 'bok', 'telefon', 'skratt', 'ding', 'surr', 'plums-liten', 'uggla', 'val', 'anga', 'bjallror', 'vingar', 'vagor', 'mas', 'ekolod', 'skaka', 'tass-sand', 'katt-jam', 'katt-fras', 'katt-spinn', 'katt-mrr', 'snark', 'rep-knak'],
 };
 /** Filerna till varje ljud, i ordning. */
 const namnen = new Map<string, string[]>();

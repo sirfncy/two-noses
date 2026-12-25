@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { HINDER, REMSOR, type Flygturen } from '../../regler/kontor/flygning';
 import { klam } from '../../regler/kontor/grund';
+import { CHEFEN } from '../../regler/kontor/kattkropp';
 import { FLAKT } from '../../regler/kontor/flakten';
 import { HISS } from '../../regler/kontor/hissen';
 import { PORTAR } from '../../regler/kontor/stolsracet';
@@ -92,7 +93,19 @@ function flygkameran(f: Flygturen) {
   const lag = klam((fy + a * 0.5 - y) / 3, 0, 1), x = klam(f.x - 1.7 * lag, -4.6, 4.6), rx = RULLE.typ === 'rulle' ? RULLE.x / 0.85 : 0;
   return { x: x + (klam(x, rx - 1.7, rx + 1.7) - x) * inne, y: fy, z: fz, hojd: (y - fy) / a, titt: 0.35, bort };
 }
+/** Hos chefen: lågt framifrån när han smäller med tassarna, högt uppifrån när den lilla springer runt honom, och brett när pricken ska styras. */
+function kattkameran(v: Varld) {
+  const q = kontoret(v).katt, [a, b] = v.hundar, isar = Math.max(0, Math.hypot(a.x - b.x, a.z - b.z) - 6) * 0.75, x = (a.x + b.x) / 2, Z = CHEFEN.z0;
+  const lage = (z: number, bort: number, hojd: number, titt: number, xs = 0.14) => ({ x: x * xs, y: 0, z: Z + z, bort: bort - isar, hojd, titt, mer: 10 });
+  if (!q.del) return Math.max(a.z, b.z) > Z - 1.5 ? null : lage(-12, 1.8, 0.56, 4.3);
+  if (q.del === 1) return lage(-12, 1.8, 0.56, 4.3);
+  if (q.del === 2) return q.garn.lage === 'trad' ? lage(-21, 10, 1.15, 0.2, 0.15) : ['valter', 'mage', 'biten'].includes(q.garn.lage) ? lage(-19, 7, 0.62, 3.4) : lage(-14, 5.5, 0.62, 2.4);
+  if (q.del === 3) return ['yr', 'glider', 'ruskar', 'reser'].includes(q.laser.lage) ? lage(-15.5, 4, 0.6, 2.4) : lage(-20, 8, 0.9, 1.2, 0.12);
+  return lage(-15, 5, 0.42, 4.2);
+}
 export function kameran(v: Varld) {
+  const hos = kattkameran(v);
+  if (hos) return hos;
   const { race, hiss: H, final: F, flyg, vikning, las, fagel, halslag, rorpost } = kontoret(v);
   // I rörposten följer den med genom hela varvet.
   if (rorpost.plats.every((p) => p === 'roret')) return { x: (v.hundar[0].x + v.hundar[1].x) * 0.38, y: (v.hundar[0].y + v.hundar[1].y) / 2, z: Math.max(-172, Math.min(-159, (v.hundar[0].z + v.hundar[1].z) / 2)), hojd: 0.26, titt: 0, bort: 1.6 };

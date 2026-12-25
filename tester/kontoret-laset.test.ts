@@ -10,8 +10,8 @@ import { kontoret } from '../src/varldar/kontoret';
 import { spelare, stall } from './spela';
 
 /** Den sista dörrens lås: den lilla är inne i urverket och den stora drar i linorna utanför. */
-const { skapa, vidSkal } = spelare(kontoret), DT = INST.steg, T = INST.kontor.las, pussel = kontoret.egna!.pussel, HUND = [0, 1] as const;
-const fore = (id: string) => vidSkal(kontoret.skalar.length - 1, pussel.slice(0, pussel.findIndex((q) => q.id === id)).map((q) => q.id));
+const { skapa, vidSkal } = spelare(kontoret), DT = INST.steg, T = INST.kontor.las, pussel = kontoret.egna!.pussel, SKAL = kontoret.skalar.findIndex((q) => q.z < pussel.find((p) => p.id === 'parmarna')!.z + 40 && q.z > pussel.find((p) => p.id === 'laset')!.z), HUND = [0, 1] as const;
+const fore = (id: string) => vidSkal(SKAL, pussel.slice(0, pussel.findIndex((q) => q.id === id)).map((q) => q.id));
 const KLICK: Styrning = { ...STILLA, formaga: 1 }, HALL: Styrning = { ...STILLA, hallerFormaga: true }, VANSTER: Styrning = { ...STILLA, x: -1 }, HOGER: Styrning = { ...STILLA, x: 1 }, HOPP: Styrning = { ...HOGER, hopp: 1 };
 type S = Styrning | (() => Styrning);
 /** Den lilla är hund 0 och den stora hund 1. */
@@ -141,13 +141,14 @@ test('ensam kommer ingen genom låset, hur länge den än försöker', async () 
 test('handtaget sitter fast tills låset har gått upp', async () => {
   const v = await skapa(fore('laset')), { final, las } = laget(v), { x, y, z } = SISTA.handtag;
   for (let n = 0; n < 4; n++) { stall(v, 0, x - 1, z, y + 1.7), stall(v, 1, x + 1, z, y + 1.7), kor(v, 0.6); }
-  expect({ tag: final.tag, klar: las.klart, slut: v.klar }).toEqual({ tag: 0, klar: false, slut: false });
+  expect({ tag: final.tag, klar: las.klart, slut: final.oppen }).toEqual({ tag: 0, klar: false, slut: false });
 });
 test('datorns hund klarar båda rollerna, och hela finalen tar mellan en halv och en minut', async () => {
   for (const fall of [null, 0, 1] as const) {
     const v = await skapa(fore('laset')), k = HUND.map((i) => new Kompis(fall === null || fall === i)), q = laget(v).las;
+    const oppen = () => laget(v).final.oppen;
     let tid = 0;
-    for (; tid < 60 && !v.klar; tid += DT) { if (fall !== null) (v as unknown as { ensam: number }).ensam = fall; v.steg([k[0].las(v, 0), k[1].las(v, 1)]); }
-    expect({ fall, klar: v.klar, las: q.klart, lagom: tid > 18 && tid < 45 }).toEqual({ fall, klar: true, las: true, lagom: true });
+    for (; tid < 60 && !oppen(); tid += DT) { if (fall !== null) (v as unknown as { ensam: number }).ensam = fall; v.steg([k[0].las(v, 0), k[1].las(v, 1)]); }
+    expect({ fall, klar: oppen(), las: q.klart, lagom: tid > 18 && tid < 45 }).toEqual({ fall, klar: true, las: true, lagom: true });
   }
 });

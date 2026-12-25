@@ -4,7 +4,7 @@ import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
 import { DT, HUND, klam, type Del, type I, type Lada, type Rum } from './grund';
 import { Garnet } from './garnet';
-import { CHEFEN, Kattkropp, PEKAREN, UTGANG, type Omgang } from './kattkropp';
+import { CHEFEN, HORNEN, Kattkropp, PEKAREN, UTGANG, type Omgang } from './kattkropp';
 import { Laserpekaren, YR } from './laserpekaren';
 import { Tassarna } from './tassarna';
 
@@ -31,6 +31,7 @@ export class KungKatt implements Del {
     this.garn = new Garnet(k);
     this.laser = new Laserpekaren(k);
     r.bygg.block({ x: PEKAREN.x, topp: PEKAREN.topp, z: PEKAREN.z, b: PEKAREN.b, h: PEKAREN.topp, d: PEKAREN.d, typ: 'osynlig' });
+    for (const q of [HORNEN.klos, HORNEN.korg]) r.bygg.block({ x: q.x, topp: q.h, z: q.z, b: q.b, h: q.h, d: q.d, typ: 'osynlig' });
   }
   /** Omgången som pågår, om det gör det. */
   get nu(): Omgang | null { return [null, this.tassar, this.garn, this.laser][this.del] ?? null; }
@@ -98,9 +99,16 @@ export class KungKatt implements Del {
   handling(h: HundLage, i: I) { return this.nu?.handling?.(h, i) ?? null; }
   gor(h: HundLage, i: I, id: string) { this.nu?.gor?.(h, i, id); }
   grepp() { return this.nu?.grepp?.() ?? []; }
+  /** Allt på honom och runt honom som bilden ritar rakt av. Tiderna är inte med, för de börjar om. */
+  glider(): [sak: object, tal: string[]][] {
+    const { kropp: k, tassar: t, garn: g, laser: l } = this;
+    if (!this.del) return [];
+    return [[k, ['x', 'y', 'z', 'vinkel']], [k.stol, ['x', 'z', 'vinkel', 'spand']], ...k.tassar.map((q): [object, string[]] => [q, ['x', 'z']]), [t.skugga, ['x', 'z']], [t.arm, ['s', 'y']],
+      ...g.bollar.map((q): [object, string[]] => [q, ['x', 'z', 'rullat']]), [g.ande, ['x', 'z']], [g.nystan, ['x', 'z']], [g, ['svans', 'summa']], [g.tramp, ['x', 'z']], [l.prick, ['x', 'z']]];
+  }
   hinder(): Lada[] {
     if (HUND.every((i) => this.r.v.hundar[i].z > CHEFEN.z0 + 2)) return [];
-    return [{ x: PEKAREN.x, z: PEKAREN.z, b: PEKAREN.b, d: PEKAREN.d }];
+    return [PEKAREN, HORNEN.klos, HORNEN.korg].map(({ x, z, b, d }) => ({ x, z, b, d }));
   }
   runt(): [number, number, number][] { return HUND.every((i) => this.r.v.hundar[i].z > CHEFEN.z0 + 2) ? [] : this.kropp.rundlar(); }
   mal(i: I): Mal | null {

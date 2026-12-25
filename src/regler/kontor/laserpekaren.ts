@@ -68,6 +68,9 @@ export class Laserpekaren implements Omgang {
     const vx = on ? s.x * m * T.prick : 0, vz = on ? s.z * m * T.prick : 0;
     q.vx += (vx - q.vx) * Math.min(1, DT * 11);
     q.vz += (vz - q.vz) * Math.min(1, DT * 11);
+    // Efter ett par missar dras pricken till stolen när den är nära.
+    const st = this.k.stol, dx = st.x - q.x, dz = st.z - q.z, d = Math.hypot(dx, dz);
+    if (on && this.k.missar > 1 && d > 1 && d < Math.min(7, STOLEN.r + 0.6 * this.k.missar)) (q.x += (dx / d) * DT * 5), (q.z += (dz / d) * DT * 5);
     q.x = klam(q.x + q.vx * DT, -YTA.x, YTA.x);
     q.z = klam(q.z + q.vz * DT, YTA.z1, YTA.z0);
   }
@@ -83,7 +86,7 @@ export class Laserpekaren implements Omgang {
       // Hon orkar inte hur länge som helst.
       if (this.hallit > T.orkar * k.lugn && this.lage !== 'hoppar' && this.lage !== 'istolen') return this.slapp(true);
       // Den som har missat många gånger får hjälp: då slinter spaken i precis rätt ögonblick.
-      if (k.missar > T.sjalv && this.lage === 'istolen' && this.t > 0.35) this.slapp(false);
+      if (this.hjalp && this.t > 0.35) this.slapp(false);
       return;
     }
     if (forr > 0) return this.slapp(false);
@@ -91,10 +94,12 @@ export class Laserpekaren implements Omgang {
     if (this.lage !== 'snurrar') s.spand = Math.max(0, s.spand - (DT * 1.5) / k.lugn ** 3);
   }
   private get spak3(): [number, number, number] { const [x, z] = this.spaken; return [x, 1.4, z]; }
+  /** Den som har missat många gånger behöver bara nudda spaken medan han sitter i stolen. */
+  private get hjalp() { return this.k.missar > T.sjalv && this.lage === 'istolen'; }
   private slapp(trott: boolean) {
     const { k } = this, { bygg, stor } = k.r, s = k.stol, kraft = s.spand;
     this.hallit = 0;
-    if (kraft < 0.5) {
+    if (kraft < 0.5 && !this.hjalp) {
       // Den som trycker om och om igen får hjälp: då rinner fjädern av långsammare, tills den blir spänd ändå.
       if (this.knirrat > 1.2) k.miss(), (this.knirrat = 0), bygg.hand('kontor:stolknirr', ...this.spak3, stor);
       return;
@@ -186,7 +191,9 @@ export class Laserpekaren implements Omgang {
   }
   /** Han sitter i stolen och letar efter pricken. Snart hoppar han ner igen. */
   private sitter() {
-    if (this.t < T.istolen * this.k.lugn) return;
+    if (this.t < T.istolen[Math.min(1, this.tur)] * this.k.lugn) return;
+    // Till slut knäpper fjädern till av hans egen tyngd, så att det går för vem som helst.
+    if (this.hjalp && (this.k.missar > T.sjalv * 2 || avst(this.k.r.v.hundar[this.k.r.stor], ...this.spaken) < 5)) return this.slapp(false);
     this.k.miss();
     this.k.r.bygg.hand('kontor:kattned', this.k.x, 2, this.k.z);
     this.nerfran();
@@ -205,8 +212,10 @@ export class Laserpekaren implements Omgang {
   }
   private snurrar() {
     const { k } = this, s = k.stol, f = klam(this.t / T.snurrar, 0, 1), till = STOLEN.horn[this.tur ? 0 : 1], fran = STOLEN.horn[this.tur ? 1 : 0];
-    s.vinkel += DT * 17 * (1 - f * 0.55);
-    k.vinkel = s.vinkel;
+    // Han följer med stolen runt från det håll han redan satt åt.
+    const varv = DT * 17 * (1 - f * 0.55);
+    s.vinkel += varv;
+    k.vinkel += varv;
     // Karusellen rullar tvärs över rummet, och mitt i trillar han av.
     const g = mjuk(f) * 0.5;
     (s.x = blanda(fran[0], till[0], g)), (s.z = blanda(fran[1], till[1], g) - Math.sin(f * PI * 0.5) * 1.2);
@@ -229,7 +238,6 @@ export class Laserpekaren implements Omgang {
     if (f < 1) return;
     (s.x = till[0]), (s.z = till[1]);
     k.y = 0;
-    k.vinkel = 0;
     this.yr = T.yr[this.tur] * k.lugn;
     this.redo = 0;
     k.byt('yr');

@@ -124,5 +124,6 @@ export function samman(delar: Del[]): Tillagg {
     kompis: (i, s, ledare, extra) => forst((d) => d.kompis?.(i, s, ledare, extra)),
     kraft: (i) => forst((d) => d.kraft?.(i)),
     finns: (vad, nr) => delar.every((d) => d.finns?.(vad, nr) ?? true),
+    glider: () => delar.flatMap((d) => d.glider?.() ?? []),
   };
 }

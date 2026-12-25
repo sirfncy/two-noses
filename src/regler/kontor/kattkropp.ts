@@ -17,6 +17,9 @@ export const GOLVET: P2 = [0, SISTA.z - 23];
 /** Laserpekaren ligger på golvet till vänster hela tiden. */
 export const PEKAREN = { x: -10.4, z: SISTA.z - 14, b: 1.4, d: 5.2, topp: 1 } as const;
 
+/** Klösträdet och garnkorgen i de bortre hörnen. */
+export const HORNEN = { klos: { x: -11.4, z: SISTA.z - 41.6, b: 3.9, h: 12, d: 3.9 }, korg: { x: 11.4, z: SISTA.z - 41.8, b: 3.6, h: 2, d: 3.6 } } as const;
+
 export type Lage = 'sover' | 'vaknar' | 'sitter' | 'hoppar' | 'star' | 'valter' | 'rygg' | 'reser' | 'jagar' | 'siktar' | 'sprang' | 'istolen' | 'snurrar' | 'glider' | 'yr' | 'ruskar' | 'suckar' | 'puttar';
 /** En framtass: var trampdynorna är, och hur hårt den sitter fast (0 är fri). */
 export interface Tass { x: number; y: number; z: number; fast: number }

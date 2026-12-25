@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { HUNDAR } from '../../karaktarer';
+import { UTGANG } from '../../regler/kontor/kattkropp';
 import type { HundLage } from '../../regler/varld';
 import type { Bilden } from '../kapitelvy';
 import { akning, blanda, klam, mjuk, type Nyckel, type P3 } from '../kameravag';
 import { dimma } from '../former';
 import type { Varldsvy } from '../varldsvy';
 import type { Framkomst, Resa, Scenbild, Utsikt, Vy } from '../vy';
-import { dorrbild, HANGE } from './dorrvy';
+import { dorrbild } from './dorrvy';
+import { GLANT, kattrummet, pakronan } from './kattvy';
 import { passerkort } from './entre';
 import { Oppning } from '../oppning';
 import { Langsvans } from '../svans';
@@ -26,22 +28,43 @@ import { ljusfloden } from './ljusflod';
 import { slutrummet, type Slutrummet } from './slutrum';
 
 /**
- * Slutet på spelet. Den sista dörren svänger upp med hundarna på handtaget, ljuset väller ut, och medan de springer in krymper världen till vanlig storlek.
+ * Slutet på spelet. Kung Katt puttar upp den sista dörren, ljuset väller ut, och medan hundarna springer in krymper världen till vanlig storlek.
  * Först spelas allt i kapitlets egen värld, utan klipp. Sedan kommer segerskärmen, hemresan och nästa morgon.
  */
 const V = THREE.Vector3, P = Math.PI, { sin, cos, max, min, exp } = Math;
-/** Dörrens vinkel: tung i början, och när hundarna sparkar ifrån går den vidare tills den dunsar mot väggen. */
+/** Dörrens vinkel: tung i början, och sedan går den av sig själv tills den dunsar mot väggen. */
 const duns = (t: number) => (t < 0 ? 0 : exp(-5 * t) * Math.abs(sin(t * 11)));
 export const dorren = (t: number) => 1.42 * mjuk(t, IN.gar, 2.5) ** 1.15 + 0.66 * mjuk(t, 2.25, 3.55) - 0.09 * duns(t - 3.55);
-/** En punkt på dörrbladet, räknad från gångjärnet, när dörren har vinkeln v. */
-const pabladet = ([x, y, z]: P3, v: number): P3 => [HANGE.x + x * cos(v) + z * sin(v), y, HANGE.z - x * sin(v) + z * cos(v)];
-/** Var de landar på golvet, i rummets mått. */
+const HANGE = { x: TROSKEL[0] - UTGANG.b / 2, z: TROSKEL[2] } as const;
+/** Var de tvärstannar innanför dörren, i rummets mått. */
 const NER: P3[] = [[-0.44, 0, -2.3], [0.44, 0, -2.7]];
 /** Var de hamnar i famnen, i rummets mått: Echo hos matte och Kåda hos husse, som ramlar baklänges. `a` är hur mycket de reser sig, och `fram` och `isar` hur frambenen håller om. */
 const FAMN = [{ p: [-1.46, 0.36, -9.08] as P3, vinkel: P + 1.05, a: 0.98, fram: 0.75, isar: 0.2 }, { p: [1.42, 0, -8.87] as P3, vinkel: P / 2 - 0.1, a: 0.95, fram: 1.5, isar: 0.5 }];
 
-/** Kameran, i rummets mått från tröskeln men räknat i den stora skalan: från spelets plats, ner genom dörren och bakom hundarna. Sedan följer den dem. */
-const DIT: Nyckel[] = [[0, [0.28, 4.66, 5.94], [0.34, 3.2, -0.44]], [1.1, [0.24, 4.1, 5.0], [0.16, 2.75, -3]], [2.05, [0.2, 3.2, 2.6], [0.05, 2.3, -5]], [2.7, [0.15, 2.45, 0.95], [0, 1.7, -5.6]], [3.35, [0.1, 1.2, -0.35], [0, 1.15, -5.5]], [3.85, [0.07, 0.5, -0.66], [0, 1.02, -5.5]], [4.2, [0.05, 0.4, -0.72], [0, 1.0, -5.6]]];
+/** Hur hundarna springer från sina platser hos katten och in genom dörren: farten, och så lång tid tar satsen och inbromsningen. Han sitter till höger, så de springer till vänster om honom. */
+const RUSA = { fart: 9.6, sats: 0.35, broms: 0.3, via: [13, 4.2] } as const;
+class Rusning {
+  private vag: THREE.CatmullRomCurve3;
+  private langd: number;
+  readonly borjar: number;
+  constructor(private h: HundLage, till: P3, private framme: number, stor: boolean) {
+    const s = stor ? 1 : -1, via = RUSA.via.map((z, n) => new V(TROSKEL[0] + s * (n ? 0.9 : 1.1) - (n ? 0 : 0.7), 0, TROSKEL[2] + z)).filter((q) => q.z < h.z - 2.5);
+    this.vag = new THREE.CatmullRomCurve3([new V(h.x, 0, h.z), ...via, new V(...till)], false, 'centripetal');
+    this.langd = this.vag.getLength();
+    this.borjar = framme - this.langd / RUSA.fart - (RUSA.sats + RUSA.broms) / 2;
+  }
+  vid(t: number): Partial<HundLage> {
+    const { fart, sats, broms } = RUSA, u = klam(t - this.borjar, 0, this.framme - this.borjar), kvar = this.framme - this.borjar - u;
+    const s = u < sats ? (fart * u * u) / (2 * sats) : kvar < broms ? this.langd - (fart * kvar * kvar) / (2 * broms) : fart * (u - sats / 2), v = fart * min(1, u / sats, kvar / broms);
+    const f = klam(s / this.langd), p = this.vag.getPointAt(f), r = this.vag.getTangentAt(f), mot = Math.atan2(r.x, r.z), in_ = mjuk(u, 0, 0.3), a = this.h.vinkel;
+    // Närmaste hållet runt, och till sist rakt in i rummet.
+    const runt = a + Math.atan2(sin(mot - a), cos(mot - a)) * in_;
+    return { x: p.x, y: this.h.y * (1 - in_), z: p.z, vx: r.x * v, vz: r.z * v, vinkel: runt + Math.atan2(sin(P - runt), cos(P - runt)) * (1 - klam(kvar / 0.4)) };
+  }
+}
+
+/** Kameran, i rummets mått från tröskeln men räknat i den stora skalan: från spelets plats, förbi katten och in genom dörren bakom hundarna. Sedan följer den dem. */
+const DIT: Nyckel[] = [[0, [0.28, 4.66, 5.94], [0.34, 3.2, -0.44]], [0.6, [-0.1, 1.95, 8.6], [0.1, 1.45, 0]], [1.35, [-0.2, 1.75, 6], [0.05, 1.4, -2]], [2.05, [-0.1, 1.6, 3.8], [0, 1.4, -4]], [2.7, [0, 1.42, 1.5], [0, 1.3, -5]], [3.35, [0.1, 1.2, -0.35], [0, 1.15, -5.5]], [3.85, [0.07, 0.5, -0.66], [0, 1.02, -5.5]], [4.2, [0.05, 0.4, -0.72], [0, 1.0, -5.6]]];
 /** När allt har blivit vanligt stort: kramkalaset, och sedan sakerna som kommer hem. */
 const HEMMAKAM: Nyckel[] = [[8.4, [0.05, 1.95, -3.35], [0, 1.32, -9.4]], [10.7, [0.1, 1.85, -3.95], [0.05, 1.36, -9.4]], [12.3, [-0.1, 2.3, -2.6], [0, 1.08, -8.9]], [13.8, [-0.1, 2.3, -2.6], [0, 1.08, -8.9]], [14.9, [0.25, 2.1, -3.0], [0.4, 1.15, -8.9]], [16, [0.35, 2.25, -2.6], [0.08, 1.18, -8.9]], [17.4, [0.45, 2.22, -2.3], [0.08, 1.27, -8.9]], [22.1, [0.8, 2.18, -2.45], [0.06, 1.28, -8.9]], [23.8, [0.72, 2.08, -2.8], [0.04, 1.27, -9]]];
 const FOV = 36;
@@ -73,11 +96,15 @@ export class Slutet implements Resa, Framkomst, Filmen {
   private start: HundLage[] = [];
   private liten: 0 | 1 = 0;
   private stor: 0 | 1 = 1;
-  private bladet: P3[] = [];
+  private rusning: Rusning[] = [];
+  /** När scenen börjar. Den som har långt till dörren behöver mer än noll sekunder på sig. */
+  private forsta = 0;
   private forst = true;
   /** Tiden i den förra bilden. */
   private visad = 0;
   private guld = false;
+  /** Kådas krona sitter kvar hela vägen hem, och nästa morgon. */
+  private krona = false;
   /** Den som har bett om mindre rörelse slipper bilfärden. */
   private stilla = false;
 
@@ -100,7 +127,8 @@ export class Slutet implements Resa, Framkomst, Filmen {
     this.stor = v.med('klibb') as 0 | 1;
     this.start = v.hundar.map((h) => ({ ...h }));
     this.fore = this.start.map((h) => ({ ...h }));
-    this.bladet = this.start.map((h) => [h.x - HANGE.x, h.y, h.z - HANGE.z]);
+    this.rusning = this.start.map((h, i) => { const nr = i === this.stor ? 1 : 0; return new Rusning(h, iVarlden({ s: STOR, x: TROSKEL[0], z: TROSKEL[2] }, NER[nr]), IN.inne[nr], !!nr); });
+    this.t = this.visad = this.forsta = min(0, ...this.rusning.map((q) => q.borjar));
     this.rum.g.visible = this.familjen.skinn.visible = true;
     this.svans = new Langsvans(HUNDAR.find((k) => k.formaga === 'klibb')!);
     this.varld.rot.add(this.svans.g);
@@ -147,6 +175,7 @@ export class Slutet implements Resa, Framkomst, Filmen {
     if (del === 'segern') return this.segern.borja();
     if (this.del !== 'rummet') this.segern.stang();
     // Halsbanden sitter kvar hela vägen hem, och nästa morgon.
+    if (!this.krona) (this.krona = true), [this.hemresan.hundar, this.morgonen.o.hundar].forEach((h) => pakronan(h[this.stor].f));
     if (this.segern.alla && !this.guld) (this.guld = true), HUNDAR.forEach((k, i) => (pahals(this.hemresan.hundar[i].f, k), pahals(this.morgonen.o.hundar[i].f, k)));
     if (del === 'hemat') this.hemresan.borja(this.familjen, this.hem), (this.rum.g.visible = this.svans.g.visible = false);
   }
@@ -186,7 +215,7 @@ export class Slutet implements Resa, Framkomst, Filmen {
     this.familjen.skinn.children[0].castShadow = t > SKUGGAN;
     this.fore = H.map((h) => ({ ...h }));
     H.forEach((h, i) => {
-      const stor = i === this.stor, nr = stor ? 1 : 0, hopp = IN.hopp[nr], ner = iVarlden({ s: STOR, x: TROSKEL[0], z: TROSKEL[2] }, NER[nr]);
+      const stor = i === this.stor, nr = stor ? 1 : 0, ner = iVarlden({ s: STOR, x: TROSKEL[0], z: TROSKEL[2] }, NER[nr]);
       const lage: Partial<HundLage> = { ombord: '', paMarken: true, vx: 0, vy: 0, vz: 0, y: 0 };
       if (this.del === 'segern') {
         // Fram till skålen, var och en till sin sida.
@@ -196,13 +225,9 @@ export class Slutet implements Resa, Framkomst, Filmen {
         // Kassen hämtas och packas upp.
         const q = hundens(t, stor), [x, y, z] = iVarlden(l, [q.x, q.y, q.z]);
         Object.assign(lage, { ombord: 'film', x, y, z, vinkel: q.v });
-      } else if (t < hopp) {
-        // De åker med på handtaget, och vänder sig in mot rummet medan dörren svänger.
-        const a = dorren(t), [x, y, z] = pabladet(this.bladet[i], a);
-        Object.assign(lage, { ombord: 'film', x, y, z, vinkel: blanda(this.start[i].vinkel + a, P + (stor ? 0.1 : -0.1), mjuk(t, 0.8, 1.9)) });
-      } else if (t < hopp + IN.luft) {
-        const [x0, y0, z0] = pabladet(this.bladet[i], dorren(hopp)), T = IN.luft, f = (t - hopp) / T, v0 = 2.4, g = (2 * (y0 + v0 * T)) / T ** 2;
-        Object.assign(lage, { paMarken: false, x: blanda(x0, ner[0], f), z: blanda(z0, ner[2], f), y: y0 + v0 * f * T - (g * (f * T) ** 2) / 2, vy: v0 - g * f * T, vx: (ner[0] - x0) / T, vz: (ner[2] - z0) / T, vinkel: P });
+      } else if (t < IN.inne[nr]) {
+        // Från sina platser hos katten, förbi honom och in.
+        Object.assign(lage, this.rusning[i].vid(t));
       } else {
         // De springer med lika långt mellan sig medan rummet krymper kring dem.
         const isar = blanda(1, 0.62, mjuk(t, 5, 7)), x = l.mitt.x + (ner[0] - TROSKEL[0]) * isar, z = l.mitt.z + (ner[2] - (TROSKEL[2] - 2.5 * STOR)) * isar;
@@ -227,7 +252,7 @@ export class Slutet implements Resa, Framkomst, Filmen {
       // Åkningen börjar exakt där spelets kamera står.
       this.forst = false;
       const q = start.clone().sub(new V(...TROSKEL)).divideScalar(STOR), m = q.clone().addScaledVector(framat, 6.4);
-      DIT[0] = [0, [q.x, q.y, q.z], [m.x, m.y, m.z]];
+      DIT[0] = [this.forsta, [q.x, q.y, q.z], [m.x, m.y, m.z]];
     }
     const [p0, m0] = akning(DIT, min(t, 4.2)), stora = { s: STOR, x: TROSKEL[0], z: TROSKEL[2] }, m42 = laget(4.2).mitt, p = new V(...iVarlden(stora, p0)), m = new V(...iVarlden(stora, m0));
     // Efter dem, alltid lika långt bakom: då är det världen som krymper och inte de som växer.
@@ -253,7 +278,8 @@ export class Slutet implements Resa, Framkomst, Filmen {
     const k = l.s / STOR, krymper = k < 0.999;
     d.blad.position.set(l.x + HANGE.x * k, 0, l.z);
     d.blad.scale.setScalar(k);
-    d.blad.rotation.y = dorren(t);
+    d.blad.rotation.y = max(GLANT, dorren(t));
+    kattrummet.nu && (kattrummet.nu.visible = !inne && !krymper);
     d.handtag.rotation.z *= 1 - mjuk(t, 2.45, 2.7);
     d.golvljus.oppen.value = mjuk(t, IN.gar, 1.8);
     d.golvljus.styrka.value = 1.5 * (1 - mjuk(t, 2.6, 4));

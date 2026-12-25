@@ -109,7 +109,7 @@ export class Garnet implements Omgang {
       if (Math.abs(b.x) > 13.6 - b.r) (b.vx = -Math.sign(b.x) * Math.abs(b.vx)), (b.x = Math.sign(b.x) * (13.6 - b.r));
       for (const i of HUND) {
         const h = v.hundar[i];
-        if (!h.ombord && h.y < b.r * 1.15 && avst(h, b.x, b.z) < b.r * 0.8 + v.typer[i].kropp.radie * 0.5 && k.knuff(i, b.x, b.z, 3)) k.miss();
+        if (!h.ombord && h.y < b.r * 0.95 && avst(h, b.x, b.z) < b.r * 0.7 + v.typer[i].kropp.radie * 0.5 && k.knuff(i, b.x, b.z, 3)) k.miss();
       }
     }
     for (let n = this.bollar.length; n--;) if (this.bollar[n].z > CHEFEN.z0 - 1.5) this.bollar.splice(n, 1);
@@ -355,7 +355,7 @@ export class Garnet implements Omgang {
       const b = this.farlig(i), l = b ? Math.hypot(b.vx, b.vz) : 1;
       if (!b || b.r > 1) return null;
       const kvar = (((h.x - b.x) * b.vx + (h.z - b.z) * b.vz) / l) / l;
-      if (kvar > 0.24) return null;
+      if (kvar > 0.36) return null;
       s.hopp = h.paMarken ? 1 : 0;
       return s;
     }
@@ -376,10 +376,10 @@ export class Garnet implements Omgang {
     (s.x = (x - h.x) / d), (s.z = (z - h.z) / d);
     if (!h.paMarken) return s;
     // Svansen: hur långt framför honom är den, och hur fort möts de?
-    const om = 0.2, sv = Math.sin((this.takt + om / (T.svans * this.k.lugn)) * 2 * PI) * this.sving, ux = Math.sin(sv), uz = -Math.cos(sv), px = h.x + s.x * 7 * om, pz = h.z + s.z * 7 * om, t = (px - SVANSEN.x) * ux + (pz - SVANSEN.z) * uz;
+    const om = 0.27, sv = Math.sin((this.takt + om / (T.svans * this.k.lugn)) * 2 * PI) * this.sving, ux = Math.sin(sv), uz = -Math.cos(sv), px = h.x + s.x * 7 * om, pz = h.z + s.z * 7 * om, t = (px - SVANSEN.x) * ux + (pz - SVANSEN.z) * uz;
     if (t > 0 && t < SVANSEN.l + 0.5 && Math.hypot(px - SVANSEN.x - ux * t, pz - SVANSEN.z - uz * t) < 1.15) s.hopp = 1;
     const kvar = vrid(a, Math.atan2(S.x - KX, S.z - KZ)) * hall * r;
-    if (this.spand && kvar > 0 && kvar < 1.5 && this.varv > 0.25) s.hopp = 1;
+    if (this.spand && kvar > 0 && kvar < 2.1 && this.varv > 0.25) s.hopp = 1;
     return s;
   }
   /** Den stora håller i och flyttar sig undan när tassen trampar. */

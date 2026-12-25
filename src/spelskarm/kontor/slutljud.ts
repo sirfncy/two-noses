@@ -34,11 +34,10 @@ const hemma = (n: number, rader: Rad[]): Later => ({ in: rader, ton: () => (knac
 
 /** Rummet: sekunder från det att den sista dörren släpper. */
 export const RUMMET: Ljudet[] = [
-  // Ner från handtaget, och dörren går vidare tills den slår i väggen.
-  [IN.hopp[1], 0.1, { in: [['svep', 0.32, 0, { fart: 0.95 }]], ton: () => sinus(220, 500, 0.24, 0.13) }],
-  [IN.hopp[0], -0.1, { in: [['svep', 0.26, 0, { fart: 1.35 }]], ton: () => sinus(380, 860, 0.2, 0.12) }],
-  [IN.hopp[1] + IN.luft, 0.1, { in: [['tra-duns', 0.36, 0, { fart: 0.95 }]], annars: () => ljud.duns(0.3) }],
-  [IN.hopp[0] + IN.luft, -0.1, { in: [['tra-duns', 0.22, 0, { fart: 1.3 }]], annars: () => ljud.duns(0.2) }],
+  // Han puttar till med tassen och kurrar. Var och en tvärstannar innanför dörren, och den går vidare tills den slår i väggen.
+  [0.12, 0.3, { in: [['tra-duns', 0.5, 0, { fart: 0.6 }], ['svep', 0.3]], ton: () => ljud.kattmrr() }],
+  [IN.inne[1] - 0.25, 0.1, { in: [['tass-tra', 0.4], ['tass-tra', 0.34, 0.12]], annars: () => ljud.duns(0.2) }],
+  [IN.inne[0] - 0.2, -0.1, { in: [['tass-tra', 0.24, 0, { fart: 1.3 }], ['tass-tra', 0.2, 0.1, { fart: 1.3 }]], annars: () => ljud.duns(0.12) }],
   [3.55, -0.5, { in: [['tra-duns', 0.5, 0, { fart: 0.7 }], ['tra-knak', 0.2, 0.06], ['lucka', 0.16, 0.05, { fart: 0.7 }]], annars: () => brus(0.3, 400, 0.6), ton: () => sinus(98, 60, 0.5, 0.15) }],
   // Ett skall till, och alla tre tittar upp: barnet först.
   [MOTET.skall, -0.1, { in: [['skall-liten', 0.14, 0.3, { dovt: 1100 }]], ton: () => ljud.skall(true) }],
@@ -129,7 +128,11 @@ export function bilfarden(u: number) {
   runt('miljo-tradgard', 0.13 * mjuk(u, HEMFARD.morgon[0], HEMFARD.morgon[1]), 1, 0.7);
 }
 /** Inne i rummet hörs kontoret svagt, innan allt det andra tar över. */
-export const rummetsLuft = (t: number) => runt('miljo-kontor', 0.1 * mjuk(t, 0.6, 2.4) * (1 - mjuk(t, 4.2, 6)), 1, 0.8);
+export const rummetsLuft = (t: number) => {
+  runt('miljo-kontor', 0.1 * mjuk(t, 0.6, 2.4) * (1 - mjuk(t, 4.2, 6)), 1, 0.8);
+  // Katten spinner bakom dem tills de är inne.
+  ljud.kattspinn(1 - mjuk(t, 1.6, 3.4));
+};
 
 /** Morgonen: sekunder från det att hallen syns. Rösterna, stegen och dörren är öppningens egna. Klappen kommer när var och en böjer sig ner. */
 export const MORGONLJUD: Ljudet[] = [0.95, 1.25, 1.55, 2.85, 3.0, 3.15, 3.3, 3.45, 3.6].map((t, i): Ljudet => [t, i < 3 ? -0.35 : i % 2 ? 0.35 : -0.35, { in: [['tass-lov', 0.15, 0, { fart: 1.3, langd: 0.16 }]], annars: () => brus(0.05, 900, 0.06) }]);
