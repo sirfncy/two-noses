@@ -1,0 +1,54 @@
+import * as THREE from 'three';
+import { iDjungeln } from '../regler/djungeln';
+import { agget } from './djungel/aggvy';
+import { chilin } from './djungel/chilivy';
+import type { Del, Fast, Scen } from './djungel/del';
+import { helikoptern } from './djungel/helivy';
+import { langhalsarna } from './djungel/langhalsvy';
+import { lava } from './djungel/lavavy';
+import { lianerna } from './djungel/lianvy';
+import { lunden } from './djungel/lunden';
+import { marken } from './djungel/mark';
+import { rex } from './djungel/rexvy';
+import { ritten } from './djungel/rittvy';
+import { himlen, kameran, ljuset } from './djungel/stamning';
+import { unge } from './djungel/ungvy';
+import { malat } from './former';
+import type { Kapitelvy } from './kapitelvy';
+import { film } from './kontor/film';
+import { titta } from './kontor/snitt';
+import { Stilla } from './oken/stilla';
+
+/** Kapitel 9 i bild och ljud: långhalsarna, ritten, ägget, lianerna, tyrannosaurien och vulkanen. Delarna ligger i `src/spelskarm/djungel/`. */
+let delar: Del[] = [];
+const mitt = [new THREE.Vector3(), new THREE.Vector3()];
+
+export const djungelvy: Kapitelvy = {
+  egenLuft: true,
+  bygg(vy, _bana, pensel) {
+    const fast: Fast = { stort: new Stilla(), pynt: new Stilla(malat, 0.05, false) };
+    const s: Scen = { vy, pensel, d: iDjungeln(vy.v), liten: vy.v.med('skall') as 0 | 1, stor: vy.v.med('klibb') as 0 | 1, fast };
+    himlen(vy);
+    marken(vy);
+    delar = [langhalsarna(s), ritten(s), agget(s), chilin(s), lianerna(s), rex(s), lava(s), unge(s), helikoptern(s)];
+    lunden(s);
+    Object.values(fast).forEach((q: Stilla) => q.bygg(vy));
+  },
+  // Allt ritas av kapitlets egna filer. Blocken är bara kroppar.
+  block: () => true,
+  handelse(vy, h) {
+    delar.forEach((d) => d.handelse?.(vy, h));
+    return false;
+  },
+  sak: () => ({ form: new THREE.Object3D(), vrid: 0 }),
+  ylring: () => false,
+  kamera: kameran,
+  rita(vy, bild, t, dt) {
+    const H = vy.v.hundar;
+    for (const h of bild.hundar) h.hallning = {};
+    titta(mitt[0].set(H[0].x, H[0].y + 0.5, H[0].z), mitt[1].set(H[1].x, H[1].y + 0.7, H[1].z));
+    ljuset(vy, bild, dt);
+    delar.forEach((d) => d.rita?.(bild, t, dt));
+    film.nu?.efter(vy, bild, t, dt);
+  },
+};

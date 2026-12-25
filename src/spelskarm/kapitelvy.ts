@@ -8,6 +8,7 @@ import { havsvy } from './havsvy';
 import type { Hund } from './hund';
 import { manvyn } from './manen';
 import { kontorvy } from './kontorvy';
+import { djungelvy } from './djungelvy';
 import { oknvy } from './oknvy';
 import { skogsvyn } from './skogsvy';
 import type { Underlag } from './underlag';
@@ -63,5 +64,6 @@ export const KAPITELVYER: Partial<Record<Bana['miljo'], Kapitelvy>> = {
   fjall: fjallvy,
   rymd: manvyn,
   oken: oknvy,
+  djungel: djungelvy,
   kontor: kontorvy,
 };
