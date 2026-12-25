@@ -517,14 +517,14 @@ export const INST = {
     ihop: { fonster: 0.35, efter: 2, lugnare: 1.6, /** Så mycket lugnare till för varje miss efter det, högst så många gånger. */ vaxer: 0.2, flest: 8, sent: 0.5, svarar: 0.12, datorer: 0.45 },
     /** Kontorsstolsracet. Meter, sekunder och meter per sekund. */
     stolsrace: {
-      /** Så många missar på samma ställe innan just det blir lättare, hur mycket, och när det nästan går av sig själv. */ efter: 2, lugnare: 1.6, sjalv: 3,
+      /** Så många missar på samma ställe innan just det blir lättare, hur mycket, när det nästan går av sig själv, och hur många missar på andra likadana ställen som räknas som en här. */ efter: 2, lugnare: 1.6, sjalv: 3, minns: 3,
       /** Så lång tid tar det för startdörren att gå upp. */ start: 0.9,
       /** Den stora skjuter: farten på plant golv och uppför, och hur fort hon får upp den. Hon bromsar med klorna, springande och när hon åker med. */ skjuter: { fart: 6.4, upp: 4.6, tar: 5.5 }, broms: [13, 9],
       /** Så fort tappar den fart av sig själv: när hon springer bakom, när hon åker med, och uppför. */ rullar: [1.6, 0.8, 4.5],
       /** Utför: så fort ökar farten, och så fort kan det gå. */ utfor: { drar: 2.1, hogst: 9.6 },
       /** Åt sidan: högsta farten, hur fort stolen svarar, hur mycket den lilla styr själv, och hur mycket var och en gör när båda åker med. Lutar de åt samma håll går det bra mycket bättre. */ sida: { fart: 5.4, svarar: 5, ensam: 0.92, liten: 0.3, stor: 0.3, ihop: 0.4 },
       /** Så långt efter krönet hinner hon hoppa på, i meter, så lång tid måste gå mellan två byten, så fort får det gå när hon kliver av, och så sakta rullar den när hon gör det av sig själv. */ hinner: 1.5, byte: 0.4, avfart: 7.4, kliverAv: 2,
-      /** Dörrarna: så långt bort hör de ett skall, hur fort de går upp och ner, och hur länge de vilar efteråt. */ dorr: { hor: 15, upp: 0.16, ner: 0.16, vilar: 0.7 },
+      /** Dörrarna: så långt bort hör de ett skall, hur fort de går upp och ner, hur länge de vilar efteråt, och hur länge stolen står med nosen mot en stängd dörr när det har gått fel två gånger. */ dorr: { hor: 15, upp: 0.16, ner: 0.16, vilar: 0.7, nos: 0.35 },
       /** Så mycket får stolen ta i en kant innan det blir en krock, från början och efter två missar. */ nad: [0.42, 1.2],
       /** Så fort måste de köra uppför rampen, och så fort far de genom luften. */ rampfart: 4.2, luft: 8.2,
       /** Efter en krock snurrar stolen så länge, och sedan drar hon den tillbaka så här fort. */ snurrar: 0.95, dras: 12,

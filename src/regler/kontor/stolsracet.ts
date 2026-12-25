@@ -109,7 +109,7 @@ export class Stolsracet implements Del {
   /** Så många gånger varje sak har gått fel. */
   readonly missar: Record<string, number> = {};
   /** Dörrarna: sekunder sedan skallet, eller −1 när den är stängd. `bom` är sekunder sedan någon körde in i den. */
-  readonly dorrar = DORRAR.map(() => ({ sedan: -1, vilar: 0, oppen: 0, bom: 99, forbi: false }));
+  readonly dorrar = DORRAR.map(() => ({ sedan: -1, vilar: 0, oppen: 0, bom: 99, nos: 0, forbi: false }));
   readonly sopare = SOPARE.map((q) => ({ fas: q.fas, x: 0 }));
   /** Sekunder sedan var och en tryckte på hopp vid en ramp. */
   private tryck: [number, number] = [99, 99];
@@ -144,8 +144,13 @@ export class Stolsracet implements Del {
     this.parkerad.form.setEnabled(true);
   }
   /** 1 är som vanligt. Efter två missar på samma ställe går det lugnare till där. */
-  lugn = (id: string) => lugnet(this.missar[id] ?? 0, R.lugnare);
-  private sjalv = (id: string) => (this.missar[id] ?? 0) >= R.sjalv;
+  lugn = (id: string) => lugnet(this.fel(id), R.lugnare);
+  private sjalv = (id: string) => this.fel(id) >= R.sjalv;
+  /** Missarna just här. Den som missar gång på gång på likadana ställen får med sig lite av lättnaden till nästa. */
+  private fel(id: string) {
+    const sort = id.slice(0, 4), andra = Object.keys(this.missar).reduce((a, k) => a + (k !== id && k.startsWith(sort) ? this.missar[k] : 0), 0);
+    return (this.missar[id] ?? 0) + Math.floor(andra / R.minns);
+  }
   /** Sekunder tills stolens framkant är vid ett z, med farten de har nu. */
   private om = (z: number) => (this.z - STOLEN.r - z) / Math.max(1.5, this.fart);
   private get ute() { return this.fas !== 'star' && this.fas !== 'klar'; }
@@ -195,7 +200,7 @@ export class Stolsracet implements Del {
     bygg.hand(v.typer[i].formaga, h.x, h.y, h.z, i);
     if (this.fas !== 'aker') return;
     // Bara nästa dörr hör, och bara när den är stängd.
-    const n = DORRAR.findIndex((q, k) => q.z < this.z - STOLEN.r && !this.dorrar[k].forbi), q = this.dorrar[n];
+    const n = DORRAR.findIndex((q, k) => q.z < this.z - STOLEN.r + 0.1 && !this.dorrar[k].forbi), q = this.dorrar[n];
     if (!q || q.sedan >= 0 || q.vilar > 0 || this.z - DORRAR[n].z > R.dorr.hor) return;
     q.sedan = 0;
     bygg.hand('kontor:racdorr', DORRAR[n].x, 2, DORRAR[n].z, i, n);
@@ -258,7 +263,7 @@ export class Stolsracet implements Del {
         const under = Math.abs(this.z - q.z) < 2.4 && d.forbi, vantar = this.sjalv(q.id) && !d.forbi;
         if (d.sedan > haller && !under && !vantar) (d.sedan = -1), (d.vilar = R.dorr.vilar);
         else if (under || vantar) d.sedan = Math.min(d.sedan, haller);
-      } else if (this.fas === 'aker' && (this.missar[q.id] ?? 0) > R.sjalv && !d.forbi && this.z > q.z && this.z - q.z < 9) d.sedan = 0;
+      } else if (this.fas === 'aker' && this.fel(q.id) > R.sjalv && !d.forbi && this.z > q.z && this.z - q.z < 9) d.sedan = 0;
       d.oppen = klam(d.oppen + (d.sedan >= 0 ? DT / R.dorr.upp : -DT / R.dorr.ner), 0, 1);
       // Framme bakom dem faller den igen med en smäll.
     });
@@ -314,7 +319,7 @@ export class Stolsracet implements Del {
   }
   /** Allt som går att krocka med. Tar de i kanten lite glider de längs med den, och har det gått fel förut blir de lotsade förbi. */
   private iVagen(forr: number) {
-    const fram = this.z - STOLEN.r, fore = forr - STOLEN.r, nad = (id: string) => (this.sjalv(id) ? 9 : (this.missar[id] ?? 0) >= R.efter ? R.nad[1] : R.nad[0]);
+    const fram = this.z - STOLEN.r, fore = forr - STOLEN.r, nad = (id: string) => (this.sjalv(id) ? 9 : this.fel(id) >= R.efter ? R.nad[1] : R.nad[0]);
     const igenom = (id: string, typ: Miss, x: number, halv: number, z: number, d: number) => {
       const ut = Math.abs(this.x - x) - (halv - STOLEN.r);
       if (ut <= 0 || fram > z || this.z + STOLEN.r < z - d) return false;
@@ -336,7 +341,16 @@ export class Stolsracet implements Del {
       const d = this.dorrar[n];
       if (igenom(q.id, 'dorr', q.x, q.halv, q.z, 0.4)) return;
       if (d.forbi || fram > q.z) continue;
-      if (d.oppen < 0.55 || (d.sedan < 0 && d.oppen < 0.7)) { d.bom = 0; return void this.miss(q.id, 'dorr'); }
+      if (d.oppen < 0.55 || (d.sedan < 0 && d.oppen < 0.7)) {
+        if (!d.nos) d.bom = 0;
+        d.nos += DT;
+        // Har det gått fel två gånger här bromsar hon in med nosen mot dörren. Kommer skallet strax efteråt räknas det.
+        if (this.fel(q.id) < R.efter || (d.nos > R.dorr.nos * this.lugn(q.id) && d.sedan < 0)) { d.nos = 0; return void this.miss(q.id, 'dorr'); }
+        if (d.nos <= DT) this.skrapa();
+        (this.z = q.z + STOLEN.r), (this.fart = 0), (this.vx = 0), (this.y = banhojden(this.z));
+        return;
+      }
+      d.nos = 0;
       d.forbi = true;
       this.r.bygg.hand('kontor:racigenom', this.x, this.y + 1.5, q.z, this.r.liten, n);
     }
@@ -455,7 +469,7 @@ export class Stolsracet implements Del {
     const n = DORRAR.findIndex((q, k) => q.z < this.z && !this.dorrar[k].forbi), d = DORRAR[n];
     if (d && this.z - d.z < 15) {
       const om = this.om(d.z), haller = d.haller * this.lugn(d.id);
-      if (this.dorrar[n].sedan < 0 && this.fart > 0.8) ut.push({ id: d.id, vem: 'skall', knapp: 'handling', z: d.z, kvar: klam((om - haller) / 1, 0, 1), nu: om < haller && om > 0.08 });
+      if (this.dorrar[n].sedan < 0 && (this.fart > 0.8 || this.dorrar[n].nos > 0)) ut.push({ id: d.id, vem: 'skall', knapp: 'handling', z: d.z, kvar: klam((om - haller) / 1, 0, 1), nu: om < haller && (om > 0.08 || this.dorrar[n].nos > 0) });
     }
     for (const q of BACKAR) if (!this.aker && this.z > q.kron - 1.2 && this.z < q.topp) { const om = (this.z - q.kron) / v; ut.push({ id: q.id, vem: 'klibb', knapp: 'hopp', z: q.kron, kvar: klam((om - 0.5) / 1, 0, 1), nu: om < 0.5 }); }
     for (const q of RAMPER) if (this.z < q.z0 + 5 && this.z > q.kant) { const om = (this.z - q.kant) / v, f = q.fonster * this.lugn(q.id); ut.push({ id: q.id, vem: 'bada', knapp: 'hopp', z: q.kant, kvar: klam((om - f) / 0.8, 0, 1), nu: om < f }); }

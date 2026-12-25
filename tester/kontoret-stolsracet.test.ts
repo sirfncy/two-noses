@@ -132,6 +132,18 @@ test('två missar på samma ställe gör just det lättare', async () => {
   race.missar.dorr2 = 2;
   expect([race.lugn('dorr2'), race.lugn('dorr3')]).toEqual([INST.kontor.stolsrace.lugnare, 1]);
 });
+test('den som skäller lite för sent får hjälp efter två missar, och lättnaden följer med till nästa dörr', async () => {
+  // Skallet kommer först när stolen är framme vid dörren.
+  const k = dator(), sen: Spelare = (v, i) => {
+    const s = { ...k(v, i) }, r = laget(v).race;
+    if (r.fas === 'star') return s;
+    const d = DORRAR.find((q, n) => !r.dorrar[n].forbi && q.z < r.z);
+    return { ...s, formaga: d && r.z - d.z < 1.35 && v.stegNr % 6 === 0 ? 1 : 0 };
+  }, r = await racet(sen, dator(), 200);
+  const vid = (n: number) => r.logg.filter((l) => l.startsWith(`dorr${n}`)).length;
+  expect({ klar: r.race.klar, forsta: vid(0) }).toEqual({ klar: true, forsta: 2 });
+  expect(vid(5)).toBeLessThan(2);
+});
 test('efter racet står stolen parkerad, och ingen kommer tillbaka in på banan', async () => {
   const v = await skapa(vidSkal(SKAL + 1, lostaFore(kontoret, SKAL + 1)));
   expect(laget(v).race.klar).toBe(true);
