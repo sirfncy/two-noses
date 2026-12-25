@@ -93,8 +93,7 @@ test('85 godisar, lika många i varje scen, och alla går att nå', async () => 
       if (Math.abs(q.x) > h.bredd || q.y < h.yMin || q.y > h.yMax) fel.push(i);
       return;
     }
-    // Det som hänger över svamparna, gungbrädan och vid hallonen prövas för sig.
-    if (q.y === 4 && tradgarden.frukter!.some((f) => Math.hypot(q.x - f.x, q.z - f.z) < 6)) return;
+    // Det som hänger över svamparna och gungbrädan prövas för sig.
     if (q.y > 2 && tradgarden.hyss.some((s) => s.typ === 'svamp' && Math.hypot(q.x - s.x, q.z - s.z) < (s.hopp ? 4 : 1.2))) return;
     if (tradgarden.vippor.some((w) => q.z === w.z && q.y > w.till[1] + 1)) return;
     // Något att stå på under godiset, och inget block som sitter i vägen.

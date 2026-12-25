@@ -12,8 +12,8 @@ test('varje kapitel är värt exakt 100 ben', () => {
   for (const b of KAPITEL) expect({ id: b.id, antal: b.godis.length + b.ben.length * INST.guldben, fullt: fullt(b) }).toEqual({ id: b.id, antal: 100, fullt: 100 });
 });
 
-/** De som bara går att ta från humlan, båten, pumpan, svampen, krukan, hallonet och gungbrädan prövas i kapitlets egna test och i `krafter.test.ts`. De i jorden prövas i `jordhogar.test.ts`. */
-const FLYGER = { tradgarden: (z: number, y: number, x: number) => (z < -199 && z > -312) || (z < -117 && z > -133) || tradgarden.hyss.some((s) => s.typ === 'svamp' && y > 2 && Math.hypot(x - s.x, z - s.z) < (s.hopp ? 4 : 1.2)) || tradgarden.vippor.some((w) => z === w.z) || (y > 3.4 && [-107.6, -154.5].includes(z)) || y === 4, storbygget: (z: number) => z < -272 && z > -370 } as const;
+/** De som bara går att ta från humlan, båten, pumpan, svampen, krukan och gungbrädan prövas i kapitlets egna test. De i jorden prövas i `jordhogar.test.ts`. */
+const FLYGER = { tradgarden: (z: number, y: number, x: number) => (z < -199 && z > -312) || (z < -117 && z > -133) || tradgarden.hyss.some((s) => s.typ === 'svamp' && y > 2 && Math.hypot(x - s.x, z - s.z) < (s.hopp ? 4 : 1.2)) || tradgarden.vippor.some((w) => z === w.z) || (y > 3.4 && [-107.6, -154.5].includes(z)), storbygget: (z: number) => z < -272 && z > -370 } as const;
 
 for (const bana of [tradgarden, storbygget]) test(`varje ben i ${bana.id} går att gå och ta`, async () => {
   const { skapa, vidSkal, spela } = spelare(bana), { v } = await spela({ sekunder: 420, extra: true }), fel: string[] = [];

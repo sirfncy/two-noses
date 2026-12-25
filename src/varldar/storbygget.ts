@@ -194,8 +194,6 @@ export const storbygget = tomBana({
     hinder: [{ z: -268, x: 0, rx: 1 }, ...GLUGG.map(([z, x]) => ({ z, x, rx: 1.8 }))],
     kross: [[4, -280], [-9, -281], [6, -296], [-7, -300], [-3, -314], [8, -316], [-8, -332], [1, -333], [7, -350], [-6, -350], [5, -364], [-5, -366]],
   },
-  // Den som äter en rova blir jättestor, och då når även den lilla upp på hyllan intill. Moroten ger fart på raksträckan före skogskanten.
-  frukter: [{ x: 7, z: -203.5, sort: 'rova' }, { x: 5.5, z: -372, sort: 'morot' }],
   godis,
   ben: [{ x: -11.4, y: 0.7, z: -36.6, med: 'plog' }, { x: 7.6, y: 4.8, z: -96, med: 'skopa' }, { x: 11, y: 0.7, z: -186 }],
   skalar: [
