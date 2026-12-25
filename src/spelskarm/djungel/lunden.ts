@@ -1,0 +1,69 @@
+import * as THREE from 'three';
+import { DJUNGEL, HYLLOR, KLIPPA, OAR, SIDOHYLLA } from '../../varldar/djungeln';
+import { kantad, pa, slump } from '../former';
+import type { Scen } from './del';
+import { BERG, F, GRON, VULKAN } from './farg';
+import { VATTEN, golvet, yta } from './mark';
+import { P, blomklunga, jatteblomma, jattetrad, lian, lov, mossten, mosskant, ormbunke, stenvagg, storblad_, svamp, tradormbunke, type G } from './vaxter';
+
+/** Det som växer längs vägen: jätteträd, ormbunkar, lianer och blommor. Formerna räknas ut en gång och ställs ut många gånger. */
+export function lunden({ fast }: Scen) {
+  const S = (g: G, x: number, z: number, v = 0, s = 1, y = yta(x, z)) => fast.stort.lagg(g.clone(), x, y, z, v, s), Q = (g: G, x: number, z: number, v = 0, s = 1, y = yta(x, z)) => fast.pynt.lagg(g.clone(), x, y, z, v, s), B = (g: G, x: number, z: number, v = 0, s = 1, y = yta(x, z)) => fast.bort.lagg(g.clone(), x, y, z, v, s);
+  const trad = [0, 1, 2].map((n) => jattetrad(16, 1.15 + n * 0.22, n * 2.3)), bort = [0, 1].map((n) => jattetrad(17, 1.3, n * 3 + 1, ['#5d5a5e', '#8b8a7c'])), [krona, langtbort] = [1, 1].map((fin) => [0, 1, 2].map((n) => lov(4.4, n * 3 + 1, 0.52, ['#2b6b50', '#458f4d', '#8fc253'], fin)));
+  const orm = [0, 1, 2, 3].map((n) => ormbunke(1.7 + n * 0.25, n * 5, 8, n % 2 ? [GRON.gras, GRON.ljus] : ['#57b06a', '#93d06c'])), hog = [0, 1].map((n) => tradormbunke(3.4 + n * 1.1, 2.5, n * 7)), blad = [0, 1, 2].map((n) => storblad_(2.3 + n * 0.4, n * 4));
+  const buske = [0, 1].map((n) => lov(1.25, n * 5 + 2, 0.8)), blom = [jatteblomma(1.5, 0.95, F.rosa, F.gul, 6, 0.55, '#fff0d8'), jatteblomma(1.9, 0.85, F.orange, F.rod, 7, 0.35), jatteblomma(1.3, 0.9, F.lila, F.gul, 6, 0.7), jatteblomma(1.7, 0.9, F.turkos, F.vit, 6, 0.5)];
+  const smatt = [blomklunga(5, 0.8, [F.rosa, F.vit], 1), blomklunga(5, 0.8, [F.gul, F.orange], 2), blomklunga(5, 0.8, [F.lila, F.bla], 3)], svampar = [svamp(0.8, 0.62, F.rod), svamp(0.5, 0.45, F.orange), svamp(1.1, 0.75, F.lila)], stenar = [0, 1, 2].map((n) => mossten(0.9 + n * 0.3, 0.8 + n * 0.3, n * 4));
+  // Längs sidorna, tätt närmast vägen och glesare inåt skogen. Lavan har inga växter.
+  for (let k = 0, z = 34; z > -500; k++, z -= 2.55) for (const s of [-1, 1]) {
+    const r = (n: number) => slump(k * 2 + (s > 0 ? 1 : 0), n), vatten = VATTEN.some(([a, b]) => z < a + 0.6 && z > b - 0.6) || (z < -414 && z > -473), torr = z < -474, x0 = vatten ? 26 : 14.6, zz = z + r(1) * 1.8;
+    const x = s * (x0 + r(2) * 1.9), v = r(3) * P * 2, val = Math.floor(r(4) * 10);
+    if (val < 4) S(orm[val], x, zz, v, 0.85 + r(5) * 0.5); else if (val < 6) S(blad[val - 4], x, zz, v, 0.9 + r(5) * 0.4); else if (val < 7) S(hog[k % 2], x + s * 0.8, zz, v); else if (val < 9 && !torr) S(blom[(k + (s > 0 ? 2 : 0)) % 4], x, zz, v, 0.9 + r(5) * 0.35); else S(buske[k % 2], x, zz, v, 0.9 + r(5) * 0.4, yta(x, zz) + 0.45);
+    if (k % 2 === 0) Q(orm[(k / 2) % 4], s * (x0 + 4 + r(6) * 3), zz, v, 1.3 + r(7) * 0.7);
+    // Varje stam har sin krona överst, så att träden är hela även uppifrån. Några kronor hänger lägre.
+    const stam = (form: G, krona: G, lagg: typeof Q, tx: number, st: number, h: number, sk: number) => { lagg(form, tx, zz, v, st); lagg(krona, tx, zz, v, sk, yta(tx, zz) + h * st - sk * 0.9); };
+    if (k % 3 === (s > 0 ? 1 : 0)) stam(trad[k % 3 ? 1 : (k / 3) % 3 | 0], krona[k % 2 ? 1 : (k / 2) % 3 | 0], Q, s * (x0 + 4.4 + r(8) * 3), 0.85 + r(9) * 0.4, 16, 0.95 + r(13) * 0.5);
+    if (k % 3 === 1) stam(bort[k % 2], langtbort[(k / 3 | 0) % 3], B, s * (x0 + 11 + r(10) * 9), 0.9 + r(11) * 0.5, 17, 1.2 + r(16) * 0.6);
+  }
+  // Mindre saker intill stigen, där ingen har något att göra.
+  for (let k = 0, z = 12; z > -474; k++, z -= 3.7) for (const s of [-1, 1]) {
+    const r = (n: number) => slump(k * 2 + (s > 0 ? 1 : 0) + 700, n), x = s * (11.9 + r(1) * 1.7), zz = z + r(2) * 2.4;
+    // Bakom starten ligger tidsmaskinen, och där slår bladet ner.
+    if (zz > 5.5) continue;
+    if (golvet(x, zz) !== 0 && golvet(x, zz) !== KLIPPA.b && golvet(x, zz) !== KLIPPA.c) continue;
+    if (x > SIDOHYLLA.x0 - 0.6 && zz < SIDOHYLLA.z0 + 1 && zz > SIDOHYLLA.z1 - 1) continue;
+    const val = Math.floor(r(3) * 7), y = golvet(x, zz) - 0.03;
+    if (val < 3) Q(smatt[val], x, zz, r(4) * 6, 1, y); else if (val < 5) S(svampar[(k + val) % 3], x, zz, r(4) * 6, 0.7 + r(5) * 0.4, y); else if (val < 6) Q(orm[k % 4], x, zz, r(4) * 6, 0.5, y); else S(stenar[k % 3], x, zz, r(4) * 6, 0.62, y - 0.08);
+  }
+  // Lianer mellan träden, högt över vägen långt fram och nära sidorna.
+  for (let k = 0, z = 20; z > -498; k++, z -= 17) {
+    const s = k % 2 ? 1 : -1, r = (n: number) => slump(k, n + 40);
+    Q(lian([s * 21, 13 + r(1) * 3, 0], [s * 15.5, 11 + r(2) * 3, -7], 3 + r(3) * 2, 0.12, 8, k), 0, z, 0, 1, 0);
+    Q(lian([s * 17, 14, -2], [s * 16.4, 3.5 + r(4) * 2, -2.6], 0, 0.09, 7, k + 3), 0, z, 0, 1, 0);
+  }
+  branterna(fast);
+}
+/** Rankor med blad och blommor som hänger ner från kanten på en brant. */
+function rankor(fast: Scen['fast'], b: number, y: number, z: number, n: number) {
+  for (let x = -b / 2, k = 0; x < b / 2; k++, x += 1.6 + slump(k, n) * 2.6) {
+    const l = (y + 1) * (0.3 + slump(k, n + 1) * 0.55);
+    fast.pynt.lagg(lian([x, y, 0.24], [x + (slump(k, n + 2) - 0.5) * 0.5, y - l, 0.3], 0, 0.06, Math.round(l * 2.2), k + n), 0, 0, z);
+    if (k % 3 === 0) fast.pynt.lagg(jatteblomma(0.1, 0.42, k % 2 ? F.rosa : F.gul, F.vit, 5, 0.4), x, y - l * 0.6, z + 0.36, [1.1, 0, 0]);
+  }
+}
+/** Stenväggarna under klipporna, sidohyllan, stockarna vid vattnet och vulkanens trappsteg. */
+function branterna(fast: Scen['fast']) {
+  const S = (g: G, x: number, y: number, z: number, v = 0) => fast.stort.lagg(g, x, y, z, v);
+  for (const [z, y, n] of [[KLIPPA.b0, KLIPPA.b, 1], [KLIPPA.c0, KLIPPA.c, 2], [KLIPPA.d, 0, 3], [-344, 0, 4]] as const) { S(stenvagg(52, y + 2.1, n * 9), 0, -2.1, z - 0.1); S(mosskant(52, n * 5), 0, y, z); rankor(fast, 50, y, z, n); }
+  for (const [z0, halv, n] of [[-428, 7, 5], [-447, 5, 6]] as const) { S(stenvagg(halv * 2 - 0.8, 2, n * 9), 0, -2, z0 - 0.12); S(mosskant(halv * 2 - 0.6, n * 5), 0, 0, z0 - 0.05); }
+  S(stenvagg(52, 2, 71), 0, -2, -472.1); S(mosskant(52, 37), 0, 0, -472);
+  // Sidohyllan vid starten: en egen klippa i kanten av djungeln, med det stora benet på.
+  const { x0, z0, z1, topp } = SIDOHYLLA, b = 17 - x0;
+  S(stenvagg(b, topp, 31), x0 + b / 2, 0, z0 - 0.05); S(stenvagg(z0 - z1, topp, 33), x0 + 0.05, 0, (z0 + z1) / 2, -P / 2);
+  S(pa(mossten(1, 1, 3), 0, 0, 0, [0, 0, 0], [b / 2 + 0.25, 0.9, (z0 - z1) / 2 + 0.3]), x0 + b / 2, topp - 0.86, (z0 + z1) / 2);
+  // Vulkanen: svart sten med glöd i springorna.
+  const f: [string, string, string] = [VULKAN.mork, VULKAN.mellan, VULKAN.ljus];
+  HYLLOR.slice(1).forEach((h, n) => S(stenvagg(12.4, 2.9, n * 13 + 3, f), 0, n * 2.9, h.z0 - 0.08));
+  for (const [n, h] of HYLLOR.entries()) if (n) for (const s of [-1, 1]) S(stenvagg(h.z0 - h.z1, h.topp + 2.6, n * 17 + s, f, 2.3), s * 6.05, -2.6, (h.z0 + h.z1) / 2, (s * P) / 2);
+  OAR.slice(1).forEach(([a], n) => S(stenvagg(9.6, 1.7, n * 11 + 5, f), 0, -1.72, a - 0.12));
+}
+export { BERG, DJUNGEL, THREE, kantad };

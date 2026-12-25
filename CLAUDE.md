@@ -28,7 +28,7 @@ Samarbetsspel i 3D för två. Spelskärmen är en dator eller tv, telefonerna ä
 - `src/regler/snigel.ts` – jättesnigeln i Trädgården (`snigel` på en tung sak). Ute håller den sig fast. Skallet får den att krypa in, och då går skalet att rulla. På sin `plats` sjunker det ner och blir ett trappsteg upp på muren. Alla tider ligger i `INST.snigel`.
 - `src/regler/spridaren.ts` – vattenspridaren i Trädgården. Vattnet knuffar tillbaka den som försöker gå förbi. Den stora står på plattan och klämmer slangen, och den lilla springer förbi och stänger av kranen genom att springa på ratten. Bilden är `spridarvy.ts` och tiderna ligger i `INST.spridare`.
 - `src/regler/myror.ts` – stigarna som myrorna i Trädgården går på, och de fyra som bär på ett ben. Skallet får dem att tappa det, och då kan vem som helst ta det. De vänder när en hund står i vägen. Bilden är `src/spelskarm/myror.ts` och värdena ligger i `INST.myror`.
-- `src/regler/tillagg.ts` – så kopplas reglerna in som bara ett kapitel har (`egna` i banan). De ligger i en egen fil per kapitel, till exempel `src/regler/skogen.ts`, och `varld.ts` känner inte till dem. Bilden och ljudet till dem kopplas in på samma sätt i `src/spelskarm/kapitelvy.ts`. Händelser som bara finns i ett kapitel heter `skog:…`, `hav:…`, `fabrik:…`, `fjall:…`, `rymd:…`, `oken:…` eller `kontor:…`.
+- `src/regler/tillagg.ts` – så kopplas reglerna in som bara ett kapitel har (`egna` i banan). De ligger i en egen fil per kapitel, till exempel `src/regler/skogen.ts`, och `varld.ts` känner inte till dem. Bilden och ljudet till dem kopplas in på samma sätt i `src/spelskarm/kapitelvy.ts`. Händelser som bara finns i ett kapitel heter `skog:…`, `hav:…`, `fabrik:…`, `fjall:…`, `rymd:…`, `oken:…`, `dino:…` eller `kontor:…`.
 - `src/varldar/` – banorna som data. `index.ts` har kapitlen i ordning (`KAPITEL`, bara de färdiga) och `delar.ts` det som flera banor använder. Kapitel 2 heter Traktoråkern, men filen och id:t är `storbygget`, för sparningens skull. `?bana=yta` öppnar den tomma ytan från etapp 1, som flera webbläsartester använder.
 - `src/karaktarer/` – en datafil per karaktär, även utseendet (`figur`). Fråga efter förmåga eller storlek, aldrig efter namn.
 - `src/natverk/` – `lank.ts` är gränssnittet, `peerjs.ts` och `trystero.ts` tjänsterna, `vard.ts` spelskärmens ände, `klient.ts` telefonens.
@@ -234,7 +234,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Solen står lägre än i andra kapitel (`SOLEN` i `spelskarm/manen.ts`), så att skuggorna blir långa. Månen har inga moln.
 - Varje händelse `rymd:…` har en rad i `LATER` i `rymdljud.ts`, det testas. Alla toner går i C-dur, så att det som låter ihop stämmer. `MELODI` är melodin hem.
 - Scenen dit är `manresa.ts`, med raketen (`raket.ts`), kabinen (`raketkabin.ts`), himlen (`natthimmel.ts`) och landningen i kapitlets egen värld (`manlandning.ts`). Månen får inte synas före `BILD.glimt`, det testas.
-- Kör `tester/man*.test.ts` när banan eller reglerna ändras, `tester/manresan.test.ts` när scenen eller starten ändras och `tester/stjarnbron.test.ts` när kratern i slutet ändras.
+- Kör `tester/man*.test.ts` när banan eller reglerna ändras, `tester/manresan.test.ts` när scenen eller starten ändras och `tester/stjarnfallet.test.ts` när kratern i slutet ändras.
 
 ## Kapitel 8, Öknen
 
@@ -247,6 +247,19 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Varje händelse `oken:…` har en rad i `LJUD` i `okenljud.ts`, det testas. Alla ben syns från början och går att ta, det testas i `tester/oknenbenen.test.ts`.
 - Scenen dit är `oken/stjarnfallet.ts` (månen, bron och soluppgången) och `oken/dynlandning.ts` (dynen bakom starten, i kapitlets egen värld). `gryning` i `stamning.ts` är natten där. `tester/stjarnfallet.test.ts` mäter att inget skär.
 - Kör `tester/oknen*.test.ts` när banan eller reglerna ändras.
+
+## Kapitel 9, Dinosauriedjungeln
+
+- Reglerna samlas i `src/regler/djungeln.ts` (läs dem med `iDjungeln(v)`), en fil per pussel i `src/regler/djungel/`. Tiderna ligger i `INST.dino` och platserna i `DJUNGEL` i banfilen. `src/regler/samspel.ts` är gemensam med öknen.
+- Chilin är kapitlets kraft (`chilin.ts`): den lilla blir snabb och får eld i munnen en kort stund. Elden bränner riset, men gejsrarna släcker den om inte den stora sitter på dem.
+- Lianerna (`lianerna.ts`): de första har en var, den tjocka bär båda, och i trapetsen fångar den stora den lilla i farten.
+- Den som sprutar vatten på lavan gör den till sten en kort stund (`lavan.ts`), så att vännen kan springa över.
+- Bilden börjar i `src/spelskarm/djungelvy.ts`, med en `Del` per pussel i `src/spelskarm/djungel/`. `mark.ts` är marken: fråga `yta(x, z)`. `stamning.ts` är ljuset och kamerans lägen, `himmel.ts` vulkanen och det svarta hålet, `dinos.ts` djuren.
+- Det svarta hålet hänger över vulkanen från början och växer för varje del av banan. Där börjar nästa scen.
+- `Stilla.lagg(form, x, y, z)` lägger saken i det stycke av banan där `z` är. Baka aldrig in platsen i formen, då ritas den hela tiden.
+- Varje händelse `dino:…` har en rad i `LJUD` i `djungelljud.ts`, det testas. Alla ben syns från början och går att ta, det testas i `tester/djungelbenen.test.ts`.
+- Scenen dit är `djungel/tidsresan.ts` (inne i tidsmaskinen) och `djungel/nedslag.ts` (fallet ner genom träden, i kapitlets egen värld). Spillrorna efter maskinen (`spillror.ts`) ligger kvar bakom starten.
+- Kör `tester/djungel*.test.ts` när banan eller reglerna ändras och `tester/tidsresan.test.ts` när scenen eller starten ändras.
 
 ## Kapitel 10, Kontoret
 
@@ -265,14 +278,14 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - I glashissen tänder hundarna platserna i utsikten varannan gång och månen och vulkanen ihop (`kontor/hissen.ts`, `IHOP`), och den första lampan under skrivbordet väcker de varannan gång (`kontor/lampor.ts`). `tur` säger vems tur det är, och både bilden och datorns hund läser den. Trycker ingen i hissen kommer de fram ändå.
 - Glashissen står still i reglerna. I bild är det allt utanför som sjunker (`hissvy.ts`), och utsikten är hela resan på riktiga avstånd (`utsikt.ts`).
 - `riktiga.ts` hämtar fabriken, ubåten och gondolerna ur de andra kapitlen i grövre form, till utsikten och hemresan. Ser de annorlunda ut där ändras de här också.
-- Scenen dit är `stjarnbron.ts` (månen, bron och molnen) och `landning.ts` (staden och trottoaren, i kapitlets egen värld).
+- Scenen dit är `svartahalet.ts` (hålet och tunneln där tiden går framåt) och `lonnfroet.ts` (ut över staden och ner på gatan, i kapitlets egen värld). Hålet, tunneln, sakerna som far förbi och helikoptern med kassen ligger i `halet.ts`. Helikoptern står kvar på gatan utanför bilden när spelet börjar, det testas.
 - Kapitlet har ingen `nasta`. När sista dörren går upp lämnar `slut` i `kapitelvy.ts` scenen `slutet.ts`: rummet, segerskärmen (`segern.ts`), hemresan (`hemresan.ts`) och nästa morgon (`morgonen.ts`). Sedan är man tillbaka på startskärmen. `forbered` gör i ordning scenerna redan när kapitlet byggs.
 - Medan hundarna springer in krymper världen till vanlig storlek. Bild, kamera och test läser samma mått och tider i `krympningen.ts`.
 - Mattes passerkort byter hals i `remmen.ts`. Samma tabell (`OGLAN`) styr remmen och hennes händer, så att de alltid möts, och tiderna i `REM` styr också hennes min och ljuden. Remmen får aldrig gå in i något huvud och paraplyet aldrig skymma något ansikte, det testas.
 - Mattes solglasögon (`solglasogon.ts`) och barnets solhatt (`solhatt.ts`) ligger längst ner i kassen (`UNDERST` i `hemlamning.ts`) och är på hela vägen hem och nästa morgon. `PA_MATTE` och `PA_BARNET` säger var de sitter.
 - Segerskärmen räknar godiset ur `hamtaSkatten()`. Är allt godis i hela spelet hittat får hundarna gyllene halsband (`guldbandet.ts`).
 - Varje händelse `kontor:…` har en rad i `LJUD` i `kontorsljud.ts`, och slutets ljud ligger i listorna i `slutljud.ts`. Det testas. Bakgrunden byts från rum till rum, därför finns ingen rad i `BAKGRUND`.
-- Två datorhundar ska klara kapitlet på högst 330 sekunder. Kör `tester/kontoret*.test.ts` när banan eller reglerna ändras, `tester/stjarnbron.test.ts` när scenen dit eller starten ändras och `tester/slutet.test.ts` när något efter sista dörren ändras.
+- Två datorhundar ska klara kapitlet på högst 330 sekunder. Kör `tester/kontoret*.test.ts` när banan eller reglerna ändras, `tester/svartahalet.test.ts` när scenen dit eller starten ändras och `tester/slutet.test.ts` när något efter sista dörren ändras.
 
 ## Ett nytt kapitel
 
