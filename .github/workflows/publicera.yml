@@ -9,6 +9,20 @@ concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
+  # Testerna delas i fyra som körs samtidigt, annars tar det tre gånger så lång tid.
+  prova:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        del: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test -- --shard=${{ matrix.del }}/4
   bygg:
     runs-on: ubuntu-latest
     steps:
@@ -19,13 +33,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typer
-      - run: npm test
       - run: npm run build
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
   publicera:
-    needs: bygg
+    needs: [prova, bygg]
     runs-on: ubuntu-latest
     permissions:
       pages: write

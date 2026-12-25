@@ -3,7 +3,7 @@ import { INST } from '../installningar';
 import { iSkogen, type Hatt } from '../regler/skogen';
 import { SKOGEN } from '../varldar/bokskogen';
 import type { Bilden } from './kapitelvy';
-import { boll, dimma, glsl, hud, kantad, pa, prick, sak, slump, tiden } from './former';
+import { benform, boll, dimma, glsl, hud, kantad, pa, prick, sak, slump, tiden } from './former';
 import { Handlingsknapp } from './symbol';
 import { tassmarke } from './ringar';
 import { ihopLys, Klunga, LJUS, lys, lysmalat, lysmaterial, type Kalla, type Plats, type Sken, vaket, vaken } from './skogsljus';
@@ -170,7 +170,7 @@ export function stigarna(vy: Varldsvy, ljus: Sken) {
       const q = platser[i], n = k.niva;
       q.y = k.y;
       // På land ligger den platt i mossan tills den reser sig.
-      q.hojd = k.iVatten ? 1 : 0.34 + 0.66 * n;
+      q.hojd = k.iVatten ? 1 : k.h.mjuk ? Math.max(1, k.h.topp / (2.9 * k.h.r)) * (0.94 + 0.06 * n) : 0.34 + 0.66 * n;
       q.vaken = Math.max(k.iVatten ? 0.06 : 0.16, n ** 1.5) * (1 + 0.06 * Math.sin(t * 4 + i));
       kallor[i].y = k.y + 0.1;
       kallor[i].styrka = n * n * (k.iVatten ? 0.24 : 0.5);
@@ -430,7 +430,11 @@ export function paraplyet(vy: Varldsvy, ljus: Sken) {
   // Prickarna följer hatten när den ändrar form.
   const prickMesh = new THREE.Mesh(vaken(prickar, 0.4), lysmalat), prickPlats = Array.from({ length: 13 }, (_, i) => { const u = i < 4 ? 0.22 : 0.45 + slump(i, 8) * 0.16; return [Math.round((slump(i, 2) * 0.6 + i / 13) * V) % V, Math.round(u * R)] as const; });
   const stam = sak(vaken(lys(pa(fargaStam([[0, -0.1, 0], [0.05, 0.9, 0], [-0.04, 2, 0.02], [0, 2.9, 0]], 0.2), 0, 0, 0), (_x, y) => klam(y / 2.6) * 0.5), 0.6), 0.045, lysmalat), krage = sak(vaken(lys(pa(boll(0.36, '#ffe2c0', 14), 0, 0, 0, [0, 0, 0], [1, 0.32, 1]), 0.6), 0.5), 0.04, lysmalat);
-  g.add(hatt, prickMesh, stam, krage);
+  // Benet är inklämt under kanten och sticker ut, tills hatten slår upp.
+  const ben = sak(benform('#ffd257'), 0.03);
+  ben.scale.setScalar(2.6);
+  ben.position.set(0.55, 0.42, r + 0.12);
+  g.add(hatt, prickMesh, stam, krage, ben);
   const kalla = ljus.ny({ x, y: 1, z, golv: 0.02, r: 2.6, gloria: 2.2, farg: '#ffb98a', lampa: 5 }), ring = vy.ring(1.05, 'alla', 'hall', x, topp + 0.05, z), skall = vy.v.med('skall');
   let form = -1, f = 0, fart = 0;
   vy.uppdatera.push((t, dt) => {
@@ -448,6 +452,8 @@ export function paraplyet(vy: Varldsvy, ljus: Sken) {
     }
     const v = 0.42 + 0.5 * klam(f) + (sen < 1 ? Math.exp(-sen * 3) * 0.6 : 0) + 0.04 * Math.sin(t * 2);
     vaken(kula, v), vaken(prickar, v);
+    ben.visible = !vy.v.ben.has(2) && q.oppen < 0.4;
+    ben.rotation.set(-0.35, -1.25, 0.12 + (nara ? 0.06 * Math.sin(t * 4.5) : 0));
     // Foten växer upp ur marken när hatten far upp.
     stam.scale.y = klam(0.3 + f * 0.7, 0.3, 1.1);
     krage.position.y = 1.75 * klam(f, 0.1, 1.1);

@@ -19,11 +19,12 @@ const BILDER = {
   },
   // På stigen av svampar över mossen, när alla är tända.
   bokskogen: {
-    skal: 0, losta: ['lianen', 'stigen'], hundar: [[2.35, 0.08, -44, -0.42], [-0.45, 0.08, -44.6, 0.4]], kam: [1.7, 1.95, -38.3], mot: [1.35, 0.92, -45], fov: 34,
+    skal: 0, losta: ['lianen', 'stigen'], hundar: [[2.15, 0.08, -44, -0.32], [0.1, 0.08, -44.5, 0.3]], kam: [1.5, 1.75, -39.4], mot: [1.3, 1.02, -45], fov: 34,
     gor: (v) => {
       v.egna.stigar[1].hattar.forEach((h) => Object.assign(h, { kvar: 4, niva: 0.66, y: 0.08 }));
-      // Utan ringarna under hundarna och skenet från den stora.
+      // Utan ringarna under hundarna, skenet från den stora och benen som svävar i vägen.
       v.under = () => -9;
+      v.bana.godis.forEach((q, n) => q.z > -62 && q.z < -36 && v.godis.add(n));
     },
   },
   // Framför sköldpaddan som sitter fast i ankaret. Kameran står långt bort, för det som är nära bleknar under vattnet.
@@ -33,12 +34,14 @@ const BILDER = {
   },
   godisfabriken: {
     skal: 3, losta: ['band1', 'upp1', 'ner1', 'upp2', 'ner2', 'skopor', 'klon', 'pressen', 'spritsen', 'kexet0', 'kexet1', 'flotten', 'snodden', 'degen'],
-    hundar: [[-2.6, 0, -339.6, 0.42], [-0.5, 0, -340.3, 0.12]], kam: [1.7, 1.5, -332.6], mot: [0.4, 3.35, -353], fov: 37, vanta: 1500,
+    hundar: [[-2.6, 0, -360.6, 0.42], [-0.5, 0, -361.3, 0.12]], kam: [1.7, 1.5, -353.6], mot: [0.4, 3.35, -374], fov: 37, vanta: 1500,
   },
   // På bron av norrsken, med hela himlen bakom sig.
   norrskensfjallet: {
     skal: 2, losta: ['snobron', 'slungan', 'proppen', 'stoppet', 'kroken', 'stora', 'lilla', 'blasten', 'bage1'], hundar: [[-0.92, 17.03, -170, -0.3], [0.5, 17.06, -170.6, 0.12]], kam: [0.3, 17.42, -165.3], mot: [0.1, 18.02, -172], fov: 32,
-    gor: () => {
+    gor: (v) => {
+      // Benen på bågen skymmer hundarna så här nära. Bakom kameran får de hundarna att titta hit.
+      v.bana.godis.forEach((q) => q.z > -176 && q.z < -164 && Object.assign(q, { x: 0.3, y: 17.5, z: -163.6 }));
       // Lite varmare ljus framifrån än i spelet, så att ansiktena syns på det lilla kortet.
       const { scen } = window.tvaNosar.vy, sol = scen.children.find((o) => o.isDirectionalLight), luft = scen.children.find((o) => o.isHemisphereLight);
       scen.onBeforeRender = () => {
@@ -57,6 +60,16 @@ const BILDER = {
     gor: (v) => {
       v.hundar.forEach((h) => Object.assign(h, { paMarken: false, vy: 2.6 }));
       v.egna.simmar[0] = v.egna.simmar[1] = true;
+    },
+  },
+  // På den flygande mattan högt över öknen, i kvällssolen ovanför pyramiden.
+  oken: {
+    skal: 4, losta: ['solporten', 'grottan', 'ormen', 'solsalen', 'timglaset'], hundar: [[0, 0, 0, 0], [0, 0, 0, 0]], kam: [8.4, 54.5, -472.6], mot: [3.5, 54.3, -478.9], fov: 32,
+    gor: (v) => {
+      const m = v.egna.matta;
+      Object.assign(m, { lage: 'flyger', tid: 9, rull: 1, s: m.vag.upp + 48, sida: 0, lut: 0.1, vikt: 0, fart: 12 });
+      m.forr = { s: m.s, sida: 0, lut: 0.1, vikt: 0 };
+      v.hundar.forEach((h, i) => { const [x, y, z] = m.sits(i); Object.assign(h, { x, y, z, vinkel: m.nu().vinkel, ombord: 'matta', paMarken: false }); });
     },
   },
   // På var sin kontorsstol, i full fart mot kameran.

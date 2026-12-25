@@ -30,6 +30,7 @@ import { maskinerna } from './maskinvy';
 import { pulsen, Ring, tassmarke, VEMFARG, type Tryck, type Vem } from './ringar';
 import { heltStaket } from './staket';
 import { plasken, porlet, YTA } from './plask';
+import { frukterna } from './fruktvy';
 import { vattenskalar } from './vattenskal';
 import { jattesnigeln } from './snigel';
 import { mur } from './stenmur';
@@ -44,6 +45,11 @@ import { benform, BRUS, boll, cyl, dimma, farga, glsl, ihop, type Klipp, kontur,
 
 type G = THREE.BufferGeometry;
 const P = Math.PI, BIT = 40;
+/** Benet under en kruka eller sten sticker ut framtill, så att man ser att det finns där. */
+const sticker = ({ t }: TungLage, d: THREE.Object3D, ut = 1) => {
+  d.position.set(t.x + t.r * 0.62 + 0.12 * ut, 0.3 * ut, t.z + t.r * 0.62 + 0.12 * ut);
+  d.rotation.set(0, -P / 4, 0.42);
+};
 const BLA = '#2f8fe0', BARN = '#f2a91e', GULD = '#ffd257';
 const STRAN = ['#4da63a', '#6fc045', '#3f9a3c'], BLAD = ['#ff8fb5', '#b48cf2', '#7cc0ff', '#ff9a6b'];
 /** Blommorna har samma färg som den hund som väcker dem. */
@@ -78,6 +84,8 @@ export class Varldsvy {
   readonly fjarran = new THREE.Group();
   /** Gräsmattan mellan husets dörr och banans början. Syns bara när öppningens kamera åker ut. */
   readonly gard = new THREE.Group();
+  /** Rita inget bortom dimman, även när kapitlets egen kamera står längre bak än den vanliga. */
+  tillDimman = false;
   readonly bitar: { g: THREE.Object3D; z: number; d?: number; klipp?: Klipp }[] = [];
   readonly uppdatera: ((t: number, dt: number) => void)[] = [];
   /** Hur långt bilden har kommit mellan två steg i reglerna, 0–1. */
@@ -574,7 +582,7 @@ gl_FragColor=vec4(f,1.);
     glans.frustumCulled = false;
     this.rot.add(m, glans);
     const jord = new Map(this.v.jord.map((j) => [j.godis, { j, ...benet(this, j, 0) }]));
-    // Benen på en blomma kommer fram först när den öppnar sig, så att knoppen syns.
+    // Benet på en blomma svävar ovanför knoppen och sjunker ner när den öppnar sig. Alla ben syns från början.
     const pablomma = godis.map((g) => this.v.blommor.find((q) => !q.b.tulpan && Math.hypot(g.x - q.b.x, g.z - q.b.z) < 0.5)), fram = godis.map((_, i) => (pablomma[i] ? 0 : 1));
     // Benen man styr mot uppe på pumpan är stora och syns på långt håll.
     const rull = this.v.bana.rull, stor = godis.map((g) => (rull && g.z < rull.hinder[0].z - 4 && g.z > rull.slut ? 2.5 : 1));
@@ -587,10 +595,13 @@ gl_FragColor=vec4(f,1.);
         const q = pablomma[i];
         if (q) fram[i] += ((q.kvar > 0 ? 1 : 0) - fram[i]) * Math.min(1, dt * 7);
         const egen = g.egen ? this.egenplats('godis', i) : null, [x, y, z] = egen ?? [g.x, g.y, g.z];
-        const syns = fram[i] > 0.03 && z - zMitt < 18 && zMitt - z < 60 && tagen[i] < 1 && (!g.dold || this.v.avslojat[i] > 0) && !(g.under && !this.v.tung(g.under).klar) && (!g.egen || !!egen) && (tagen[i] > 0 || this.v.finns('godis', i));
+        const syns = z - zMitt < 18 && zMitt - z < 60 && tagen[i] < 1 && (!g.egen || !!egen) && (tagen[i] > 0 || this.v.finns('godis', i));
         d.position.set(x, y + Math.sin(t * 1.8 + i) * 0.1 + tagen[i] * 2, z);
         d.rotation.set(0, t * 1.1 + i, 0.5);
-        const k = jord.get(i), j = k?.j;
+        if (g.sticker) (d.position.y = y + tagen[i] * 2), d.rotation.set(0, i * 2.1 + tagen[i] * 5, 1.12);
+        if (q) d.position.y += (1 - fram[i]) * 0.75;
+        const k = jord.get(i), j = k?.j, tung = g.under && this.v.tung(g.under);
+        if (tung && !tung.klar && !tagen[i]) sticker(tung, d);
         if (j && !j.klar) {
           const sitter = benet(this, j, t);
           for (const s of ['y', 'lutar', 'vrid'] as const) k[s] += (sitter[s] - k[s]) * Math.min(1, dt * 9);
@@ -602,7 +613,7 @@ gl_FragColor=vec4(f,1.);
           d.rotation.set(0, k.vrid, k.lutar + f * P * 4);
         }
         if (!syns) return;
-        d.scale.setScalar(1.45 * stor[i] * (1 - tagen[i]) * fram[i]);
+        d.scale.setScalar(1.45 * stor[i] * (1 - tagen[i]));
         d.updateMatrix();
         m.setMatrixAt(antal, d.matrix);
         pos.set(d.position.toArray(), antal++ * 3);
@@ -622,13 +633,16 @@ gl_FragColor=vec4(f,1.);
       let borta = this.v.ben.has(i) ? 1 : 0;
       this.uppdatera.push((t, dt) => {
         if (this.v.ben.has(i)) borta = Math.min(1, borta + dt * 1.5);
-        // Gömda ben skymtar men går inte att ta än.
-        const last = !!(b.under && !this.v.tung(b.under).klar) || (!this.v.ben.has(i) && !this.v.finns('ben', i));
+        const last = !this.v.ben.has(i) && !this.v.finns('ben', i), tung = b.under && !borta ? this.v.tung(b.under) : null;
         const egen = b.egen ? this.egenplats('ben', i) : null;
         g.scale.setScalar(last || (b.egen && !egen) ? 0 : 2.6 * (1 - borta));
+        // Det som är krympt till inget ska inte heller kosta något att rita.
+        for (const del of g.children) del.visible = g.scale.x > 0;
         if (egen) (g.position.x = egen[0]), (g.position.z = egen[2]);
         g.position.y = (egen ? egen[1] : b.y) + 0.3 + Math.sin(t * 1.6) * 0.15 + borta * 3;
-        g.rotation.y = t * 1.6;
+        g.rotation.set(0, t * 1.6, 0);
+        if (b.under) (g.position.x = b.x), (g.position.z = b.z);
+        if (tung && !tung.klar) sticker(tung, g, 1.3);
       });
     });
   }
@@ -636,6 +650,7 @@ gl_FragColor=vec4(f,1.);
   // ---------- Vattenskålar, hyss och den hittade saken ----------
   private smatt() {
     vattenskalar(this);
+    frukterna(this);
     this.v.bana.hyss.forEach((h, nr) => {
       if (KAPITELVYER[this.v.bana.miljo]?.hyss?.(this, h, nr)) return;
       if (h.typ === 'pol') {
@@ -803,10 +818,11 @@ gl_FragColor=vec4(f,a);
     tiden.value = t;
     this.andel = andel;
     this.fjarran.position.set(kx * 0.8, 0, kz);
+    const slut = this.tillDimman ? Math.max(kz - sikt, kam - dimma.langt.value) : kz - sikt;
     for (const b of this.bitar) {
-      b.g.visible = b.z - (b.d ?? 0) / 2 < bak && b.z + (b.d ?? 0) / 2 > kz - sikt;
+      b.g.visible = b.z - (b.d ?? 0) / 2 < bak && b.z + (b.d ?? 0) / 2 > slut;
       // Det som ligger nedanför bilden kastar ändå skugga några meter in i den.
-      if (b.g.visible) b.klipp?.(bak - 5, kz - sikt - 4, kam - dimma.langt.value + 6, kz - 27, Math.min(bak - 5, nederkant));
+      if (b.g.visible) b.klipp?.(bak - 5, slut - 4, kam - dimma.langt.value + 6, kz - 27, Math.min(bak - 5, nederkant));
     }
     this.uppdatera.forEach((f) => f(t, dt));
     const m = new THREE.Matrix4();

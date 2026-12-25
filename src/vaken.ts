@@ -16,6 +16,8 @@ export async function hallVaken(ja = true) {
 }
 
 const igen = () => void (vill && hallVaken());
+// Låset kan släppas av sig självt, till exempel vid lågt batteri eller när datorn har varit i viloläge. Ingen rör datorn under spelet, så den försöker igen själv.
+setInterval(igen, 5000);
 // Webbläsaren släpper låset när sidan döljs. Och Safari kan vilja ha ett tryck först.
 document.addEventListener('visibilitychange', igen);
 for (const h of ['pointerup', 'keydown']) addEventListener(h, igen, { capture: true, passive: true });

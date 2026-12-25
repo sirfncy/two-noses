@@ -1,5 +1,6 @@
 import { INST } from '../installningar';
 import type { Maskin, Rull } from './maskiner';
+import type { Frukt } from './frukter';
 import type { Egna } from './tillagg';
 import type { Vall } from './vallning';
 import type { Sparat, Varld } from './varld';
@@ -110,10 +111,10 @@ export interface Godis {
   y: number;
   z: number;
   scen: number;
-  /** Syns bara en stund efter ett skall. */
-  dold?: boolean;
   /** Ligger under en tung sak. */
   under?: string;
+  /** Sitter fast och sticker upp ur något, som en snödriva. Då står det still och lutar i stället för att snurra. Högen ritar kapitlet. */
+  sticker?: boolean;
   /** Ligger nergrävt i en jordhög, med ena änden uppe ur jorden. */
   jord?: boolean;
   /** Ligger under åkern och kommer upp när plogen går över. */
@@ -185,7 +186,7 @@ export interface Moment {
 export interface Bana {
   id: string;
   /** Vad världen är målad som. */
-  miljo: 'tradgard' | 'aker' | 'skog' | 'hav' | 'fabrik' | 'fjall' | 'rymd' | 'kontor';
+  miljo: 'tradgard' | 'aker' | 'skog' | 'hav' | 'fabrik' | 'fjall' | 'rymd' | 'oken' | 'kontor';
   namn: string;
   nr: string;
   /** Kapitlet efter det här. Skylten landar i slutet av resan dit. */
@@ -219,13 +220,15 @@ export interface Bana {
   skalar: Skal[];
   hyss: Hyss[];
   /** Den hittade saken i slutet, där hundarna ylar ihop. */
-  sak?: { x: number; z: number; /** Så högt ligger marken där. */ y?: number; typ?: 'stovel' | 'mossa' | 'paraply' | 'kasse' | 'halsduk' | 'termos' };
+  sak?: { x: number; z: number; /** Så högt ligger marken där. */ y?: number; typ?: 'stovel' | 'mossa' | 'paraply' | 'kasse' | 'halsduk' | 'termos' | 'solglasogon' };
   /** Planket där världen tar slut. */
   staket?: number;
   gard?: Gard;
   /** Husse svarar med en vissling när hundarna ylar vid det de har hittat. 1 är långt borta, och för varje kapitel kommer den närmare. */
   vissling?: number;
   moment: Moment[];
+  /** Frukter som ger en kraft en stund, se `frukter.ts`. */
+  frukter?: Frukt[];
   /** Reglerna som bara det här kapitlet har, se `tillagg.ts`. */
   egna?: Egna;
 }

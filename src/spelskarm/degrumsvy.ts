@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import { FLYTER, SKUMBIT, type Bit } from '../regler/degrummet';
 import type { Fabriken } from '../regler/fabriken';
-import { RULLE, rullens } from '../regler/snodden';
+import { LANDAR, RULLE, rullens } from '../regler/snodden';
 import { boll, farga, glsl, hud, ihop, pa, ring, ror, sak, slump, svarv, utanSkugga } from './former';
 import { hoppain } from './fabriksband';
 import { polkastaket } from './fabrikshall';
@@ -200,7 +200,7 @@ function snoddvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
       // Prickarna visar hur långt den som sitter i skålen kommer att fara.
       syns += ((S.vem !== null && spand > 0.08 ? 1 : 0) - syns) * Math.min(1, dt * 12);
       if (syns > 0.03) for (let i = 1; i <= 14; i++) {
-        const nog = spand > F.snodd.racker, u = i / 14, mal = nog ? till[2] : z - 1.5, sida = nog ? 0 : 1.7, hojd = nog ? 3.6 : 0.9, synlig = nog ? klam((spand - F.snodd.racker) / (1 - F.snodd.racker) * 16 + 2 - i) : 1;
+        const nog = spand > F.snodd.racker, u = i / 14, mal = nog ? till[2] : z + LANDAR.skutt[1], sida = nog ? 0 : LANDAR.skutt[0], hojd = nog ? 3.6 : 0.9, synlig = nog ? klam((spand - F.snodd.racker) / (1 - F.snodd.racker) * 16 + 2 - i) : 1;
         if (nog || i % 2) parlor.satt(sx + sida * u, sy + 0.3 - sy * u + 4 * hojd * u * (1 - u), sz + (mal - sz) * u, [0, 0, 0], syns * synlig * (1 + 0.18 * Math.sin(t * 8 - i)) * (nog ? 1 : 0.8), i % 2 ? '#ffffff' : '#8cc5f7');
       }
     }

@@ -138,6 +138,7 @@ export class Ytan {
   ovan = 0;
   private g = new THREE.Group();
   private under: THREE.Mesh;
+  private vatten: THREE.Mesh;
   private bank = banken();
   /** Fabriken på andra sidan viken, himlen och kullarna är samma som i nästa scen. */
   private fjarran = new THREE.Group();
@@ -152,7 +153,7 @@ export class Ytan {
     const stenar: [number, number, number][] = ([[-9.4, 2.4, 1.25], [-11.6, 4.6, 0.8], [11.2, 14.2, 1.5], [13.4, 11.6, 0.9], [-8.6, 19.8, 1.15], [8.6, 1, 0.7]] as const).map(([x, in_, r]) => [x, BANK.z0 - in_, r]);
     // Banken syns både underifrån och ovanifrån.
     vy.rot.add(this.bank);
-    const vatten = new THREE.Mesh(new THREE.PlaneGeometry(420, 320, 1, 1).rotateX(-P / 2), vik(stenar.map(([x, z, r]) => [x, z, r * 0.96])));
+    const vatten = (this.vatten = new THREE.Mesh(new THREE.PlaneGeometry(420, 320, 1, 1).rotateX(-P / 2), vik(stenar.map(([x, z, r]) => [x, z, r * 0.96]))));
     vatten.position.set(0, YTAN, MITT - 60);
     this.under = new THREE.Mesh(new THREE.PlaneGeometry(130, 130).rotateX(-P / 2), undersidan());
     this.under.renderOrder = 1;
@@ -179,14 +180,24 @@ export class Ytan {
     this.g.visible = this.ovan > 0;
   }
   rita(bild: { scen: THREE.Scene; kam: THREE.PerspectiveCamera; sol: THREE.DirectionalLight; luft: THREE.HemisphereLight }, t: number, dt: number) {
-    const u = this.hav.ubat!, { kam, scen, sol, luft } = bild, uppe = u.fas === 'ytan' || u.fas === 'strand' || u.fas === 'klar';
-    if (uppe && !this.ovan && this.skolj.f > 2) this.skolj.f = 0;
-    if (this.skolj.rita(dt, kam.aspect) && uppe) this.ovan = 1;
+    const u = this.hav.ubat!, { kam, scen, sol, luft } = bild, rocka = this.hav.revet.rockan, hopp = !!rocka?.hoppar, uppe = hopp || u.fas === 'ytan' || u.fas === 'strand' || u.fas === 'klar';
+    // Rockan hoppar ut ur vattnet och ner i det igen. Ubåten stannar där uppe.
+    if (+uppe !== this.ovan && this.skolj.f > 2) (this.skolj.f = 0), (this.skolj.m.material.uniforms.ner.value = +!uppe);
+    if (this.skolj.rita(dt, kam.aspect)) this.ovan = +uppe;
+    if (rocka?.fas === 'simmar') {
+      kam.position.y = this.ovan ? Math.max(kam.position.y, YTAN + 0.9) : Math.min(kam.position.y, YTAN - 0.7);
+      if (this.ovan) flyter.value[0].set(0, -200, 0, 2.7);
+    }
+    // Hav och himmel följer med dit där man är.
+    this.vatten.position.z = Math.max(MITT - 60, kam.position.z - 110);
+    this.fjarran.position.z = Math.max(MITT + 8, kam.position.z - 30);
     this.g.visible = this.ovan > 0;
     vattnet.under.value = 1 - this.ovan;
     this.under.visible = !this.ovan && kam.position.y > 7;
     // På långt håll är banken bara en låda i dimman.
-    this.bank.visible = this.ovan > 0 || kam.position.z < BANK.z0 + 75;
+    // När rockan hoppar är banken och fabriken mer än hundra meter bort, och då syns de inte.
+    this.fabrik.visible = kam.position.z < BANK.z0 + 130;
+    this.bank.visible = kam.position.z < BANK.z0 + (this.ovan > 0 ? 130 : 75);
     this.under.position.set(kam.position.x, YTAN, kam.position.z - 20);
     this.solfarg ??= { sol: sol.color.clone(), styrka: sol.intensity, himmel: luft.color.clone(), mark: luft.groundColor.clone(), luft: luft.intensity };
     const f = this.solfarg;
@@ -205,7 +216,7 @@ export class Ytan {
       this.bat.position.y = YTAN + 0.02 + sin(t * 1.15 + 1) * 0.08;
       this.bat.rotation.z = sin(t * 0.95) * 0.06;
       this.bat.rotation.x = sin(t * 0.8 + 2) * 0.04;
-      flyter.value[0].set(u.pos.x, u.pos.z, u.kurs, 2.7);
+      if (!hopp) flyter.value[0].set(u.pos.x, u.pos.z, u.kurs, 2.7);
       flyter.value[1].set(this.bat.position.x, this.bat.position.z, this.bat.rotation.y + P / 2, 2.9);
     } else {
       sol.color.copy(f.sol);

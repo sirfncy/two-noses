@@ -27,7 +27,7 @@ Enskilda klipp ur datasetet [FSD50K](https://zenodo.org/records/4060432), som an
 | Ljud i spelet | Inspelning | Av |
 | --- | --- | --- |
 | skall-liten, eko | [a small dog is barking.wav](https://freesound.org/people/blukotek/sounds/424958/) | blukotek |
-| skall-stor | [DogBarks01.wav](https://freesound.org/people/nickyg11p/sounds/390805/) | nickyg11p |
+| skall-stor | [Ladrido.wav](https://freesound.org/people/DJames619/sounds/389254/) | DJames619 |
 | yl-liten | [Dog Pitiful Howl and Bark](https://freesound.org/people/Jace/sounds/155317/) | Jace |
 | yl-liten | [Dog Extended Howl.wav](https://freesound.org/people/Jace/sounds/155315/) | Jace |
 | yl-stor | [basset\_hound-howl.mp3](https://freesound.org/people/mpfeiffer/sounds/115423/) | mpfeiffer |

@@ -70,18 +70,21 @@ test('det finns alltid en väg framåt för båda, i varje läge labyrinten har'
   expect(fel).toEqual([]);
 }, 120000);
 test('från varje ruta i gångarna går det att komma till porten, hur häckarna än står', async () => {
-  const { lab } = await ny(), { hack } = lab, mal: [number, number] = [0, r3 + 1.6], X = [-8.8, -4.4, 0, 4.4, 8.8], Z = [(r0 + r1) / 2, (r1 + r2) / 2, (r2 + r3) / 2], fel: string[] = [];
-  for (const [namn, lage] of Object.entries({ fran_borjan: [1, 0, 1, 1, 1], vaglaget: [1, 1, 0, 1, 1], genvag: [1, 1, 0, 0, 1], bada: [1, 1, 0, 0, 0] })) {
-    ['bakom', 'fel', 'ratt', 'genvag1', 'genvag2'].forEach((id, n) => hack[id].satt(lage[n] as 0 | 1));
+  const { lab } = await ny(), { hack } = lab, mal: [number, number] = [0, r3 + 1.6], X = [-8.8, -4.4, 0, 4.4, 8.8], Z = [(r0 + r1) / 2, (r1 + r2) / 2, (r2 + r3) / 2], fel: string[] = [], langd: number[] = [];
+  const IDN = ['bakom', 'lur1', 'lur2', 'lur3', 'vag1', 'vag2', 'genvag'], LAGEN = { fran_borjan: [1, 0, 0, 0, 1, 1, 1], forsta: [1, 1, 0, 0, 0, 1, 1], andra: [1, 1, 1, 0, 0, 0, 1], tredje: [1, 1, 0, 1, 0, 0, 1], genvag: [1, 1, 1, 1, 0, 0, 0], genvag_direkt: [1, 0, 0, 0, 1, 1, 0] };
+  for (const [namn, lage] of Object.entries(LAGEN)) {
+    IDN.forEach((id, n) => hack[id].satt(lage[n] as 0 | 1));
+    langd.push(lab.nat.langd(0, Z[0], mal)!);
+    // Innan något har bytts går det inte att stå i den vänstra delen längst in, och efteråt når man allt.
     for (const x of X) for (const z of Z) if (lab.nat.langd(x, z, mal) === null) fel.push(`${namn}: ${x}, ${z}`);
   }
   expect(fel).toEqual([]);
-  // Den rätta vägen är en omväg, och den ändrar sig: det är längre att gå än det ser ut.
-  ['bakom', 'fel', 'ratt', 'genvag1', 'genvag2'].forEach((id, n) => hack[id].satt([1, 1, 0, 1, 1][n] as 0 | 1));
-  expect(lab.nat.langd(0, Z[0], mal)!).toBeGreaterThan(18);
+  // Varje byte gör vägen längre, och till sist är den en riktig omväg.
+  expect(langd[1]).toBeGreaterThan(langd[0] - 1);
+  expect(langd[2]).toBeGreaterThan(langd[1] + 4);
 });
 test('en häck stängs aldrig om en hund: den knuffar undan den, och det kittlas', async () => {
-  for (const [id, lx, lz] of [['bakom', 1.2, -425], ['fel', 4.4, -429], ['dorr', 0.6, -452.4], ['mitt', 2, -458.4], ['sist', 1.6, -470.6]] as const) for (const i of [LITEN, STOR]) {
+  for (const [id, lx, lz] of [['bakom', 1.2, -425], ['lur1', 4.4, -425.4], ['lur2', -4, -429.6], ['dorr', 0.6, -452.4], ['mitt', 2, -458.4], ['sist', 1.6, -470.6]] as const) for (const i of [LITEN, STOR]) {
     const { v, lab } = await ny(), q = lab.hack[id], b = q.block, handelser: string[] = [];
     // Den andra väntar utanför, och lyktan lyser på marken bredvid så att ingen blir rädd.
     stall(v, i ? LITEN : STOR, 0, D.fran + 4);
@@ -111,6 +114,24 @@ test('allt som ska röra sig varnar i en sekund först', async () => {
   });
   expect([...new Set(fel)]).toEqual([]);
 }, 120000);
+test('vägen byts tre gånger, alltid mitt framför nosen, och ingen kommer förbi hur fort den än springer', async () => {
+  for (const snabb of [LITEN, STOR]) {
+    const { v, lab } = await ny(), { hack } = lab, langsam = snabb ? LITEN : STOR, vag: [number, number][] = [[4.4, -425.2], [4.4, -429.6], [4.4, -425.2], [-4.4, -425.2], [-4.4, -429.6], [0, -429.6], [-8.8, -429.6], [-8.8, -434], [-4.4, -434], [0, -434]];
+    lab.lykta.vack = true;
+    const byten: number[] = [];
+    stall(v, langsam, 0.4, -423.9);
+    stall(v, snabb, 1, -425.2);
+    for (const [x, z] of vag) for (let n = 0; n < 60 * 2.2; n++) {
+      // Lyktan följer med den som springer, så att ingen blir rädd.
+      const h = v.hundar[snabb], s = mot(v, snabb, x, z);
+      Object.assign(lab.lykta, { lage: 'star', krok: -1, tand: 1, star: [h.x, 0.3, h.z], x: h.x, y: 0.3, z: h.z });
+      v.steg(snabb ? [STILLA, s] : [s, STILLA]);
+      if (byten.at(-1) !== lab.bytt) byten.push(lab.bytt);
+    }
+    // Den som bara rusar mot det som är öppet blir lurad alla tre gångerna.
+    expect({ snabb, byten, z: v.hundar[snabb].z > r3, lur: [hack.lur1.mal, hack.lur2.mal, hack.lur3.mal], x: v.hundar[snabb].x < -2 }).toEqual({ snabb, byten: [0, 1, 2, 3], z: true, lur: [1, 0, 1], x: true });
+  }
+}, 120000);
 test('skallet lyser upp svamparna längs den rätta vägen, och inga i återvändsgränderna', async () => {
   const { v, lab } = await ny();
   medLyktan(v, lab, 0.8, -425);
@@ -124,15 +145,15 @@ test('skallet lyser upp svamparna längs den rätta vägen, och inga i återvän
   expect(lyser.filter(([x, z]) => x > 6.6 && z > r1).length).toBe(0);
   expect(lyser.some(([x, z]) => x > 2.2 && z > r1)).toBe(true);
 });
-test('den som har letat i tjugo sekunder får hjälp av eldflugor, och efter tjugo till öppnar sig en genväg', async () => {
+test('den som har letat i trettio sekunder får hjälp av eldflugor, och efter trettio till öppnar sig en genväg', async () => {
   const { v, lab } = await ny();
   medLyktan(v, lab, -8.2, -425.2);
   stall(v, LITEN, -8.8, -425.4);
   const forst = kor(v, L.visar - 1), sen = kor(v, 3);
   expect([forst.some((h) => h.typ === 'skog:visar'), sen.filter((h) => h.typ === 'skog:visar').length, lab.visar]).toEqual([false, 1, true]);
-  expect(lab.hack.genvag1.mal).toBe(1);
+  expect(lab.hack.genvag.mal).toBe(1);
   kor(v, L.genvag - L.visar + 2);
-  expect(lab.hack.genvag1.mal).toBe(0);
+  expect(lab.hack.genvag.mal).toBe(0);
 }, 60000);
 
 /** Framme vid porten: lyktan hänger på sin krok och häcken bakom dem är stängd. */

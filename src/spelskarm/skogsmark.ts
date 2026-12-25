@@ -5,7 +5,7 @@ import { SKOGEN, SLUT } from '../varldar/bokskogen';
 import { BRUS, dimma, farga, glsl, hud, ihop, kantad, malatMaterial, markkontur, pa, ror, sak, slump, stra, tiden, utanSkugga, boll, vattenmaterial } from './former';
 import { sten } from './klippor';
 import { flyttblock } from './rotter';
-import { barkoga, boklov, braken, krona, LOV, lovruska, MOSSA, nattstam, ormbunke, rotform, tjocktlov, tvasidig, type G, type P3 } from './skogsform';
+import { barkoga, boklov, braken, krona, LOV, lovruska, MOSSA, nattstam, stamtopp, ormbunke, rotform, tjocktlov, tvasidig, type G, type P3 } from './skogsform';
 import { ihopLys, Klunga, lys, vaket, type Plats } from './skogsljus';
 import { LAB } from '../varldar/labyrinten';
 import { hurMorkt, LJUSVAG, medLjus, morkgrad, vagor } from './skogsmorkret';
@@ -171,7 +171,11 @@ export function vall(strand: P2[], profil = PROFIL, olik = 0.09): G {
 /** Ön som ett stycke: ovansidan och vallen runt om, med en mörk linje längs kanten. */
 export function onsMark(vy: Varldsvy, o: O, profil = PROFIL, olik?: number) {
   const yta = farga(new THREE.ShapeGeometry(new THREE.Shape(o.kanten.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-P / 2).translate(0, -0.006, 0), '#fff'), vallar = o.strander.map((s) => farga(vall(s, profil, olik), '#fff')), g = new THREE.Group(), zs = o.kanten.map((p) => p[1]);
-  g.add(utanSkugga(sak(ihop([yta, ...vallar]), 0, skogsfarg)), ...vallar.map((v) => markkontur(v, 0.06)));
+  const mark = utanSkugga(sak(ihop([yta, ...vallar]), 0, skogsfarg)), linjer = vallar.map((v) => markkontur(v, 0.06));
+  g.add(mark, ...linjer);
+  // Stränderna är breda och hamnar lätt i bild fast de ligger bakom kameran eller långt borta i diset. Där syns ingen linje.
+  const spann = o.strander.map((s) => { const z = s.map((p) => p[1]); return [Math.min(...z), Math.max(...z)]; });
+  vy.uppdatera.push(() => { const [a, b] = vy.v.hundar; linjer.forEach((l, i) => (l.visible = spann[i][1] > Math.min(a.z, b.z) - 75 && spann[i][0] < Math.max(a.z, b.z) + 35)); });
   vy.rot.add(g);
   vy.bitar.push({ g, z: (Math.min(...zs) + Math.max(...zs)) / 2, d: Math.max(...zs) - Math.min(...zs) });
 }
@@ -196,7 +200,7 @@ export function vaxtlighet(b: Bana, { stort, smatt }: Pensel, upptaget: Upptaget
     if (q.x === SKOGEN.ROTSTAM.x && q.z === SKOGEN.ROTSTAM.z) return;
     // Bredvid ugglan ligger två flyttblock i stället, så att vingarna får plats när hon lyfter.
     if (Math.abs(q.z - SKOGEN.uggla.z) < 3 && Math.abs(q.x) < 10) return lagg(stort, q.x, q.z, 0, flyttblock(q.r * 2, q.r * 1.9, 3.1 + (i % 2) * 0.5, i + 4));
-    lagg(stort, q.x, q.z, 0, ...nattstam(q.r > 2 ? 15 : 12.5, q.r * 0.76, i * 3 + 5, { ljus: 0.8, fin: q.r > 2 ? 1.4 : 1, rot: 0.6 }), ...(i % 2 ? barkoga(0.1, 2.6 + slump(i) * 1.4, q.r * 0.72, 0.2) : []));
+    lagg(stort, q.x, q.z, 0, ...nattstam(q.r > 2 ? 15 : 12.5, q.r * 0.76, i * 3 + 5, { ljus: 0.8, fin: q.r > 2 ? 1.4 : 1, rot: 0.6 }), ...(q.z > -272 ? [stamtopp(12.5, q.r * 0.76, i * 3 + 5)] : []), ...(i % 2 ? barkoga(0.1, 2.6 + slump(i) * 1.4, q.r * 0.72, 0.2) : []));
   });
   let nr = 0, hoga = 0;
   STAMMARNA.length = 0;
@@ -208,9 +212,11 @@ export function vaxtlighet(b: Bana, { stort, smatt }: Pensel, upptaget: Upptaget
     const i = hoga, topp = pz < -272 ? { x: x + s * 0.6, y: 12.6 + slump(i, 2) * 1.6 - (pz < SLUT + 18 ? 1.2 : 0), r: 2.5 + r * 0.9 + slump(i, 4) * 1.1 } : undefined;
     if (topp) hoga++;
     STAMMARNA.push({ x, z: pz, r, krona: topp });
+    // Utan riktig krona är de så höga att toppen aldrig syns, inte ens när kameran lyfter för att hundarna är långt isär.
     lagg(rad ? smatt : stort, x, pz, 0, ...nattstam(13, r, n, { fin: [0.85, 0.55, 0.45][rad], ljus: rad ? 0.35 : 0.7, rotter: rad ? 0 : 5 }));
+    if (!topp) lagg(smatt, x, pz, 0, stamtopp(13, r, n, { fin: rad ? 0.5 : 0.85 }));
     // Bladen till vänster skuggar gläntan. Där skuggan av stammen slutar blir den till fläckar. De är platta, så i en riktig krona ligger de gömda inuti.
-    if (!rad && s < 0 && slump(n, 10) < 0.7) stort(pz, topp ? krona(3.4, n, 0).scale(topp.r * 0.115, 0.5, topp.r * 0.115).translate(topp.x, topp.y, pz) : krona(3.4, n, 11).translate(x + 0.4, 0, pz));
+    if (!rad && s < 0 && slump(n, 10) < 0.7) stort(pz, topp ? krona(3.4, n, 0).scale(topp.r * 0.115, 0.5, topp.r * 0.115).translate(topp.x, topp.y, pz) : krona(3.4, n, 21).translate(x + 0.4, 0, pz));
     if (!rad && slump(n, 5) < 0.5) lagg(smatt, x, pz, 0, ...barkoga(0, 2.2 + slump(n, 6) * 2.6, r * 0.96, 0.16));
     // Lövruskor som hänger in i bilden.
     if (!rad && slump(n, 7) < 0.45) smatt(pz, lovruska(2.6 + slump(n, 8), n).rotateY(s > 0 ? P + 0.4 : -0.4).translate(x - s * r * 0.6, 4.7 + slump(n, 9) * 1.3, pz));
@@ -275,7 +281,7 @@ function mossarna(stort: Pensel['stort'], smatt: Pensel['smatt']) {
     // Holmarna.
     for (let z = z0 - 5, i = 0; z > z1 + 3; z -= 6.2, i++) for (const s of [-1, 1]) {
       const n = i * 2 + (s > 0 ? 1 : 0) + nr * 40, x = s * (17.5 + slump(n, 81) * 6), r = 1.7 + slump(n, 82) * 1.2;
-      stort(z, pa(boll(r, (_x, y) => (y > r * 0.5 ? '#6fb593' : '#357a68'), 18), x, -1.3, z, [0, n, 0], [1.3, 0.48, 1]), ...nattstam(12, 0.5 + slump(n, 83) * 0.4, n + 7, { fin: 0.75, ljus: 0.7, rotter: 4 }).map((g) => g.translate(x, -0.62, z)));
+      stort(z, pa(boll(r, (_x, y) => (y > r * 0.5 ? '#6fb593' : '#357a68'), 18), x, -1.3, z, [0, n, 0], [1.3, 0.48, 1]), ...[...nattstam(12, 0.5 + slump(n, 83) * 0.4, n + 7, { fin: 0.75, ljus: 0.7, rotter: 4 }), stamtopp(12, 0.5 + slump(n, 83) * 0.4, n + 7, { fin: 0.75 })].map((g) => g.translate(x, -0.62, z)));
       smatt(z, tvasidig(ormbunke(0.8, n, 6)).translate(x - s * r * 0.8, -0.8, z + 0.5));
     }
   }

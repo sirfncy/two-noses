@@ -116,5 +116,8 @@ test('en gammal sparning där bron redan är klar har den på plats', async () =
   stall(v, 1, bro.x, bro.z, A);
   for (let n = 0; n < 60; n++) v.steg([STILLA, STILLA]);
   expect(v.hundar[1].y).toBeCloseTo(A, 1);
+  // Bara att gå över är kvar.
+  const hundar = [new Kompis(true), new Kompis(true)];
+  for (let n = 0; n < 60 * 12 && v.moment()!.id === 'snobron'; n++) v.steg([hundar[0].las(v, 0), hundar[1].las(v, 1)]);
   expect(v.moment()!.id).not.toBe('snobron');
 });

@@ -6,7 +6,7 @@ import { HOJD, KLYKOR, KROKAR, LYKTOR, STENAR } from '../varldar/norrskensfjalle
 import { IS, isfargen, KONTUR, SNO } from './fjallfarg';
 import type { Kallpensel } from './fjall';
 import { driva, gran, klump, svarva, MJUKA } from './fjallvaxt';
-import { boll, cyl, farga, hud, ihop, kantad, kontur, konturform, pa, ring, sak } from './former';
+import { boll, cyl, farga, hud, ihop, kantad, kontur, konturform, pa, ring, sak, utanSkugga } from './former';
 import type { Hund } from './hund';
 import { klotfalt, nat, type Falt, type P3 } from './mjuk';
 import { Visare } from './pilar';
@@ -168,6 +168,7 @@ export class Repvy {
     const marke = (s: number) => { const m = new THREE.Mesh(tassmarke('skall', s), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); m.renderOrder = 1; return m; };
     this.lagen = this.f.rep.platser.map((p) => {
       const slang = new Slang(SIDA_A + RUNT + SIDA_B, 7, repfarg, 0.024), { g, hjul } = trissa(), [knutA, knutB] = [ogla(), ogla()], [x, y, z] = p.stolpe, [kx, ky, kz] = p.krok;
+      utanSkugga(hjul), utanSkugga(knutA), utanSkugga(knutB);
       vy.lagg(g, kx, ky - NER, kz);
       vy.lagg(slang.g, 0, 0, 0);
       vy.bitar.at(-1)!.z = kz;

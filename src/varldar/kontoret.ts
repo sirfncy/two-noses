@@ -24,7 +24,7 @@ import type { HundLage, Varld } from '../regler/varld';
 import { blomvag, BREDD, mark, over, rad, vid } from './delar';
 
 /**
- * Kapitel 8: Kontoret, finalen. Allt de har lärt sig, i ett kontor sett med hundögon.
+ * Kapitel 10: Kontoret, finalen. Allt de har lärt sig, i ett kontor sett med hundögon.
  * Entrén och receptionen, kontorslandskapet med sju minnen, glashissen och till sist den stora dörren. Reglerna ligger i `src/regler/kontoret.ts`.
  */
 const H = BREDD / 2;
@@ -167,7 +167,7 @@ const moment: Moment[] = [
   m('vikningen', 2, -221, (v) => laget(v).vikning.klar, (v, i) => laget(v).vikning.mal(i), { nara: 12 }),
   m('flygturen', 2, HALLEN.z0, (v) => laget(v).flyg.klar, (v, i) => laget(v).flyg.mal(i), { nara: 14 }),
   m('persiennen', 2, NISCH.z, (v) => v.ben.has(1), (v, i) => laget(v).gomt.mal(1, i), { extra: true, x: NISCH.x + 2 }),
-  m('kopian', 2, ARKIV.z - 1, (v) => laget(v).kopian.klar && over(v, ARKIV.z - 1), (v, i) => laget(v).kopian.mal(i), { nara: 13 }),
+  m('kopian', 2, ARKIV.z - 1, (v) => laget(v).kopian.klar && over(v, ARKIV.z - 1), (v, i) => laget(v).kopian.mal(i), { nara: 13, fel: (v, i) => laget(v).kopian.fel(i) }),
   m('hissen', 2, HISS.z + HISS.d, (v) => laget(v).hiss.klar, (v, i) => laget(v).hiss.mal(i)),
   m('parmtraven', 3, TRAVE.z, (v) => v.ben.has(2), (v, i) => laget(v).gomt.mal(2, i), { extra: true, x: TRAVE.x + 2 }),
   m('dominon', 3, -392, (v) => laget(v).domino.klar && over(v, LADMUR.z - 1.4), (v, i) => laget(v).domino.mal(i)),
@@ -185,7 +185,7 @@ const moment: Moment[] = [
 ];
 
 export const kontoret = tomBana({
-  id: 'kontoret', namn: 'Kontoret', nr: 'Kapitel 8', miljo: 'kontor', bredd: BREDD, zMin: SISTA.z + 0.6, zMax: 9.5, start: [0, 0, 4.5],
+  id: 'kontoret', namn: 'Kontoret', nr: 'Kapitel 10', miljo: 'kontor', bredd: BREDD, zMin: SISTA.z + 0.6, zMax: 9.5, start: [0, 0, 4.5],
   scener: ['Receptionen', 'Kontorslandskapet', 'Glashissen', 'Den sista dörren'],
   block,
   blommor: [{ id: 'krukan1', x: -1.2, y: 0.12, z: -96, r: 1.1, tid: 7, vackare: 'skall' }, { id: 'krukan2', x: 1.2, y: 0.12, z: -99.4, r: 1.1, tid: 7, vackare: 'klibb' }, { id: 'krukan3', x: -0.6, y: 0.12, z: -102.8, r: 1.1, tid: 7, vackare: 'skall' }],

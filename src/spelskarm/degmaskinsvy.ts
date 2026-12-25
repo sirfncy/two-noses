@@ -24,6 +24,8 @@ const blanda = (a: number, b: number, f: number) => a + (b - a) * f;
 /** Magens kant nerifrån och upp, uppblåst och efter rapen: radie och höjd. */
 const STOR = [[5.4, 0], [6.1, 0.45], [6.4, 1.5], [6.36, 2.7], [6, 3.8], [5.2, 4.8], [4.1, 5.5], [3, 5.95]], LITEN = [[2.4, 0], [2.74, 0.24], [2.9, 0.8], [2.9, 1.35], [2.72, 1.85], [2.36, 2.24], [1.98, 2.5], [1.7, 2.66]];
 const kurvan = (p: number[][]) => new THREE.CatmullRomCurve3(p.map(([r, y]) => new THREE.Vector3(r, y, 0)));
+/** Benen som sitter i magen tills den rapar: hur högt upp och åt vilket håll, runt startknappen och under kinderna. */
+const I_MAGEN = [[0.3, -0.45], [0.3, 0.45], [0.17, -0.62], [0.17, 0.62], [0.36, -0.78], [0.36, 0.78], [0.22, -0.98], [0.22, 0.98]] as const;
 /** En yta som ändrar form i varje bild: den sväller, dallrar och krymper. */
 class Mage {
   readonly g = new THREE.Group();
@@ -345,10 +347,10 @@ export function degmaskinsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
           kurva.v2.x += s * 5.6;
           kurva.v2.y += 0.9 * (1 - slapper);
         }
-        // På väg till kanan går armen ut åt sidan, högt över golvet, och in under handen bakifrån.
+        // På väg till kanan går armen ut åt sidan, i en hög båge över muren och hinken, och in under handen bakifrån.
         if (kan > 0) {
           kurva.v1.lerp(V.set(rot.x + sida * 8.4, 6.4 + py * 0.2, rot.z - 1), kan);
-          kurva.v2.lerp(V.set(p3.x + sida * 5.2, p3.y * 0.86 + 2.6, p3.z + 10), kan);
+          kurva.v2.lerp(V.set(p3.x + sida * 9, p3.y * 0.86 + 9.5, p3.z + 10), kan);
         }
         // Den som lindar in sig går runt stolpen på vägen till handen.
         const varv = a.sort === 'snor' && (L.lage === 'foljer' || sitter) ? L.varv * (1 - slapper) : 0, lindad = Math.min(0.55, Math.abs(varv) / 14), w1 = Math.atan2(p3.x - a.x, p3.z - a.z);
@@ -422,8 +424,11 @@ export function degmaskinsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
       rok.steg(dt);
       regn.forEach((nr, j) => {
         const [t0, t1] = D.fall(j), u = (rapT - t0) / (t1 - t0), g = vy.v.bana.godis[nr];
-        if (rapT < t0 || u >= 1) return;
-        ben.satt(blanda(munplats.x, g.x, u), blanda(munplats.y, g.y, u) + 4 * 5.4 * u * (1 - u), blanda(munplats.z, g.z, u), [u * 14, u * 11 + j, u * 9], blanda(1.1, 1.75, klam(u * 3)));
+        if (u >= 1) return;
+        // Innan den rapar sitter de halvvägs ute ur magen, så att de syns från början. Sedan lossnar de ett efter ett.
+        const [k, a] = I_MAGEN[j % I_MAGEN.length], p = mage.punkt(k, a, 0.12).add(kropp.position);
+        if (rapT < t0) return ben.satt(p.x, p.y, p.z, [0, a - P / 2, 0.45 + Math.sin(t * 2.2 + j * 1.7) * 0.06 + m * Math.sin(t * 29 + j) * 0.2], 2.1);
+        ben.satt(blanda(p.x, g.x, u), blanda(p.y, g.y, u) + 4 * 5.4 * u * (1 - u), blanda(p.z, g.z, u), [u * 14, u * 11 + j, u * 9], blanda(2.1, 1.75, klam(u * 3)));
       });
       kulor.forEach((q, i) => {
         if (!q.ute) {

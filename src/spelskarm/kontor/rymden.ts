@@ -75,8 +75,8 @@ void main(){vec3 q=normalize(vQ);float l=n3(q*2.3+vec3(1.3,4.1,.6))*.62+n3(q*5.1
   }
   /** Skenet ligger i scenen, inte i himlen, för det räknas i världens mått. */
   get sken() { return this.glimt.m; }
-  /** `lut` vrider hela himlen, så att jorden hamnar rakt fram när bron dyker. `vinkel` är hur stor jorden är, i radianer från mitten till kanten. */
-  rita(kam: THREE.Vector3, lut: THREE.Quaternion, vinkel: number, luft: number) {
+  /** `bakom` är 1 när solen står bakom jorden, så att bara kanten lyser. `lut` vrider hela himlen, så att jorden hamnar rakt fram när bron dyker. `vinkel` är hur stor jorden är, i radianer från mitten till kanten. */
+  rita(kam: THREE.Vector3, lut: THREE.Quaternion, vinkel: number, luft: number, bakom = 0) {
     this.g.position.copy(kam);
     this.g.quaternion.copy(lut);
     this.luft.value = luft;
@@ -87,7 +87,7 @@ void main(){vec3 q=normalize(vQ);float l=n3(q*2.3+vec3(1.3,4.1,.6))*.62+n3(q*5.1
     this.jorden.scale.setScalar(D * sin(vinkel));
     this.nara.value = mjuk(vinkel, 0.09, 0.3);
     q.copy(Himmel.langtBort).slerp(new THREE.Quaternion(), this.nara.value).premultiply(Himmel.mot);
-    this.dagen.value.set(-0.72, 0.5, 0.52).normalize().applyQuaternion(q.clone().invert());
+    this.dagen.value.set(-0.72, 0.5, 0.52).normalize().lerp(new V(0.28, 0.62, -0.6), bakom).normalize().applyQuaternion(q.clone().invert());
     this.jorden.updateMatrixWorld();
     this.glimt.satt(0, this.staden(), D * sin(vinkel) * blanda(0.5, 0.26, this.nara.value) * (1 + 0.08 * sin(tiden.value * 2.2)));
   }

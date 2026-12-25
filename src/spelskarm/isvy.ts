@@ -10,7 +10,7 @@ import { Narflock, type Klumpar } from './fjallflock';
 import type { Snorok } from './fjallhund';
 import { fyrkant, Golvram, Golvtass, paSno } from './fjalltecken';
 import { driva, istapp, klump, svarva } from './fjallvaxt';
-import { benform, BRUS, cyl, farga, glsl, hud, ihop, kontur, malat, pa, prick, ring, sak, slump, tiden } from './former';
+import { benform, BRUS, cyl, farga, glsl, hud, ihop, kontur, malat, pa, prick, ring, sak, slump, tiden, utanSkugga } from './former';
 import type { Falt, P3 } from './mjuk';
 import { Visare } from './pilar';
 import { isen, isform, isnat, kedja, R_REP, repfarg } from './repvy';
@@ -153,7 +153,7 @@ export class Isvy {
   }
 
   private byggProppen() {
-    const { vy } = this, { mitt: [mx, my, mz], anda: [ax, ay, az], id, slag } = this.f.propp.d;
+    const { vy } = this, { mitt: [mx, my, mz], anda: [ax, ay, az], id, slag, glipa: { fore } } = this.f.propp.d;
     const falt: Falt = (x, y, z) => Math.hypot(x / 2.3, (y - 0.15) / 1.95, z / 1.45) * 1.7 - 1.7 + (brus(x * 1.1 + 3, y * 1.1, z * 1.1) - 0.5) * 0.34 + (brus(x * 3, y * 3, z * 3) - 0.5) * 0.07;
     const g = new THREE.Group(), kork = isen(isnat(falt, [[-2.8, -2.1, -1.9], [2.8, 2.5, 1.9]], 0.15), 0.06), slang = new Slang(26, 7, repfarg, 0.024), ogla = sak(ihop([pa(ring(0.17, 0.06, '#e63f52'), 0, 0, 0.16, [P / 2, 0, 0]), pa(ring(0.075, 0.05, '#a8263c'), 0, 0, 0, [0, P / 2, 0])]), 0.026);
     const knop = sak(ihop([pa(ring(0.2, 0.075, '#e63f52'), 0, 0, 0), pa(ring(0.13, 0.07, '#a8263c'), 0, 0, 0.09, [0.3, 0, 0])]), 0.026), sprick = Array.from({ length: slag }, (_, n) => new THREE.Mesh(sprickor(falt, n), malat));
@@ -161,9 +161,11 @@ export class Isvy {
     while (falt(0, 0.1, fram) > 0) fram -= 0.02;
     knop.position.set(0, 0.1, fram);
     g.add(kork, knop, ...sprick);
-    vy.rot.add(g, slang.g, ogla);
+    vy.rot.add(g, slang.g, utanSkugga(ogla));
     vy.grepp.set(id, () => ({ p: [ax, ay + 0.42, az], r: 0.1, ut: 0.34 }));
-    return { g, slang, ogla, sprick, tid: sprick.map(() => 9), fram, hall: paSno(vy.ring(0.95, 'klibb', 'hall', ax, ay + 0.05, az + 0.9)), skall: paSno(vy.ring(1.05, 'skall', 'flera', mx + 2.4, my - 1.25, mz + 2.4, slag)), bak: new V3(ax, ay + 0.1, az), framre: new V3(mx, my + 0.1, mz + fram), brast: this.f.propp.ut > 0, lyft: 0 };
+    const skuggar: THREE.Object3D[] = [];
+    for (const m of [g, slang.g]) m.traverse((d) => d.castShadow && skuggar.push(d));
+    return { skuggar, g, slang, ogla, sprick, tid: sprick.map(() => 9), fram, hall: paSno(vy.ring(0.95, 'klibb', 'hall', ax, ay + 0.05, az + 0.9)), skall: paSno(vy.ring(1, 'skall', 'flera', fore[0], fore[1] + 0.05, fore[2], slag)), bak: new V3(ax, ay + 0.1, az), framre: new V3(mx, my + 0.1, mz + fram), brast: this.f.propp.ut > 0, lyft: 0 };
   }
 
   handelse(h: Handelse) {
@@ -233,7 +235,7 @@ export class Isvy {
     g.visible = d.z < Narflock.fram + 4 && d.z > Narflock.bak;
     const langt = b.tass3 ? 13 : 3, har = g.visible && !vy.film && !q.klar && hundar.some((h) => h.z > d.z - langt && h.z < d.z + 12 && Math.abs(h.y - d.y) < 1.4), plats = PLATSER[d.id], horn = !!b.tass3 && !q.ror && Math.abs(q.x) < 0.3, hemma = !q.ror && Math.hypot(q.x - d.x, q.z - d.z) < 0.2, pa_ = (p: readonly [number, number, ...unknown[]] | undefined, r = 1.15) => !p || hundar.some((h) => Math.hypot(h.x - p[0], h.z - p[1]) < r);
     // Pilen kommer när det går att knuffa: när vännen är på sin plats, eller när snön framför är borta.
-    const tapp = this.f.isen.tapp(q), hogar = this.f.isen.hogarna(q), fritt = tapp ? tapp.star || (tapp.lage === 'hanger' && pa_(tapp.d.ring, 2.2)) : b.tass3 ? !hogar.some((h) => h.stoppar && !h.d.drev) : pa_(plats.stopp);
+    const tapp = this.f.isen.tapp(q), hogar = this.f.isen.hogarna(q), fritt = tapp ? tapp.star || (tapp.lage === 'hanger' && pa_(tapp.d.ring, 2.2)) : b.tass3 ? !hogar.some((h) => h.stoppar && !h.d.drev) : pa_(plats.stopp) && !hogar.some((h) => h.stoppar && (h.d.x - q.x) * (d.mal.x - q.x) > 0);
     b.ram.rita(t, dt, har && !horn);
     b.tass.rita(t, dt, har && hemma);
     b.tass2?.rita(t, dt, har && (b.tass3 ? horn && q.z > KROKEN - 1 : true));
@@ -278,13 +280,17 @@ export class Isvy {
     const syns = mz < Narflock.fram + 8 && mz > Narflock.bak;
     q.g.visible = syns && !p.ut;
     q.slang.g.visible = q.ogla.visible = syns;
+    // På håll, nerifrån isväggen, syns ingen skugga härifrån.
+    for (const m of q.skuggar) m.castShadow = vy.v.hundar.some((h) => h.z < -76);
     const har = syns && !vy.film && !p.ut && Math.abs(stor.y - ay) < 1.4;
     q.hall.rita(t, dt, { visa: har && stor.z < -78, nara: Math.hypot(stor.x - ax, stor.z - az) < 1.6, haller });
-    q.skall.rita(t, dt, { visa: har && liten.z < -78, nara: p.spant > 0.55 && Math.hypot(liten.x - mx, liten.z - mz) < 6.5, fyllt: p.slag });
+    q.skall.rita(t, dt, { visa: har && liten.z < -78, nara: p.inne > 0 || (p.spant > 0.55 && Math.hypot(liten.x - p.d.glipa.fore[0], liten.z - p.d.glipa.fore[2]) < 1.5), fyllt: p.slag });
     if (!syns) return;
     const dar = Math.sin(t * 58) * 0.06 * p.skak, ut = p.spant * 0.1 + p.slag * 0.05;
-    q.g.position.set(mx + dar, my, mz + ut);
-    q.g.rotation.set(p.spant * 0.03, 0, dar * 0.4);
+    // När den stora drar lyfter proppen på ena sidan, och där blir det en glipa. Den lilla som gräver där inne får den att skaka.
+    const lyft = mjukt(p.glipa);
+    q.g.position.set(mx + dar - lyft * 0.12, my + lyft * 0.17, mz + ut);
+    q.g.rotation.set(p.spant * 0.03, 0, dar * 0.4 + lyft * 0.15);
     q.sprick.forEach((m, n) => {
       q.tid[n] += dt;
       const andel = n < p.slag ? klam(q.tid[n] / 0.22) : 0, antal = (m.geometry.index ?? m.geometry.attributes.position).count;

@@ -6,22 +6,38 @@ import { isfargen } from './fjallfarg';
 import { type Klumpar, Narflock } from './fjallflock';
 import type { Fjallhundar } from './fjallhund';
 import { istapp } from './fjallvaxt';
-import { slump } from './former';
+import { ihop, slump } from './former';
 import { isen, isform, kedja } from './repvy';
 import type { Varldsvy } from './varldsvy';
 
-/** Valvet av is över rännan. Istapparna hänger som en ridå över vägen, tills ett skall får dem att falla en efter en från mitten och ut. */
+/** Så långt efter släden rasar valvet, och hur mycket senare de yttersta bitarna faller. */
+const RAS = { efter: 4.5, bit: 0.13 };
+/**
+ * Valvet av is över rännan. Istapparna hänger som en ridå över vägen, tills ett skall får dem att falla en efter en från mitten och ut.
+ * När släden är igenom drar lavinen omkull valvet, så att det är borta innan kameran kommer dit.
+ */
 export class Isport {
   private tappar: { x: number; z: number; topp: number; l: number; r: number; fot: number; klar: boolean }[];
   private flock: Narflock;
   private mitt = 0;
+  private hel: THREE.Object3D;
+  private bitar: { g: THREE.Object3D; x: number; y: number; z: number; klar: boolean }[];
+  private ras = 0;
+  private z: number;
+  private y: number;
 
   constructor(private vy: Varldsvy, private klumpar: Klumpar, private hundarna: Fjallhundar) {
-    const { d } = (vy.v.egna as Fjallet).slade, z = d.ridan, y = banhojd(d, z), under = (x: number) => 4.9 - 0.026 * x * x - 0.0009 * x ** 4;
-    // Benen lutar framåt och står på marken framför slänten, med foten en bit ner i snön.
-    const ben = (s: number): [number, number, number, number][] => [[s * 6.2, 4.8, 0.05, 0.84], [s * 7.35, 3.95, 1.2, 0.98], [s * 7.75, 2.5, 2.9, 1.1], [s * 7.9, 0.9, 4.2, 1.35]];
-    const valv = isen(isform(kedja([...ben(-1).reverse(), [-3.2, 5.45, 0.1, 0.62], [0, 5.62, -0.1, 0.66], [3, 5.5, 0.1, 0.6], ...ben(1)]), [[-10.6, -2.4, -1.6], [10.6, 7, 6]], 0.24), 0.055);
-    vy.lagg(valv, 0, y, z);
+    const { d } = (vy.v.egna as Fjallet).slade, z = (this.z = d.ridan), y = (this.y = banhojd(d, z)), under = (x: number) => 4.9 - 0.026 * x * x - 0.0009 * x ** 4;
+    // Benen lutar framåt och står på marken framför slänten, med foten en bit ner i snön. Valvet är byggt av fem stycken, som ett riktigt valv av is.
+    type Punkt = [number, number, number, number];
+    const ben = (s: number): Punkt[] => [[s * 6.2, 4.8, 0.05, 0.84], [s * 7.35, 3.95, 1.2, 0.98], [s * 7.75, 2.5, 2.9, 1.1], [s * 7.9, 0.9, 4.2, 1.35]], alla: Punkt[] = [...ben(-1).reverse(), [-3.2, 5.45, 0.1, 0.62], [0, 5.62, -0.1, 0.66], [3, 5.5, 0.1, 0.6], ...ben(1)];
+    const former = [0, 2, 4, 6, 8].map((k) => {
+      const p = alla.slice(k, k + 3), mitt = p[1];
+      return { mitt, g: isform(kedja(p.map(([a, b, c, r]): Punkt => [a - mitt[0], b - mitt[1], c - mitt[2], r])), [0, 1].map((s) => [0, 1, 2].map((n) => { const v = p.map((q) => q[n] - mitt[n] + (s ? 1 : -1) * (q[3] + 0.5)); return s ? Math.max(...v) : Math.min(...v); })) as [[number, number, number], [number, number, number]], 0.24) };
+    });
+    this.bitar = former.map(({ mitt, g }) => { const m = isen(g, 0.055); m.visible = false; vy.rot.add(m); return { g: m, x: mitt[0], y: y + mitt[1], z: z + mitt[2], klar: false }; });
+    this.hel = isen(ihop(former.map(({ mitt, g }) => g.clone().translate(mitt[0], mitt[1], mitt[2]))), 0.055);
+    vy.lagg(this.hel, 0, y, z);
     this.tappar = Array.from({ length: 15 }, (_, n) => {
       const x = (n - 7) * 0.76 + (slump(n, 1) - 0.5) * 0.24, golv = BOJ * x * x, topp = under(x) + 0.35, spets = golv + 1.05 + slump(n, 2) * 0.75;
       return { x, z: z + (n % 2 ? 0.3 : -0.25) + (slump(n, 3) - 0.5) * 0.2, topp: y + topp, l: Math.max(0.7, topp - spets), r: 0.8 + slump(n, 4) * 0.5, fot: y + golv, klar: false };
@@ -44,8 +60,33 @@ export class Isport {
     rok.puff([q.x, q.fot + 0.3, q.z], [(slump(nr, 31) - 0.5) * 2, 1 + slump(nr, 32), krock ? -3 : 0.4], 0.3, 0.6, 0.7, 2);
     this.vy.puff(q.x, q.fot + 0.5, q.z, nr % 2 ? '#dff5ff' : '#a9def5', 4, 2.6);
   }
+  /** Bitarna faller från mitten och utåt, tippar åt sitt håll och slås sönder mot marken. */
+  private valvet(t: number) {
+    const S = (this.vy.v.egna as Fjallet).slade;
+    if (S.z > this.z + 1) this.ras = 0;
+    else if (!this.ras && S.z < this.z - RAS.efter && S.z > this.z - 60) (this.ras = t), this.bitar.forEach((q) => (q.klar = false));
+    this.hel.visible = !this.ras && this.z > Narflock.bak - 6 && this.z < Narflock.fram + 10;
+    this.bitar.forEach((q, n) => {
+      const s = this.ras ? t - this.ras - Math.abs(n - 2) * RAS.bit : -1, sida = Math.sign(q.x) || (n % 2 ? 1 : -1), golv = this.y + BOJ * Math.min(q.x * q.x, 55), y = q.y - (s > 0 ? 12 * s * s : 0);
+      q.g.visible = this.ras > 0 && !q.klar;
+      if (!q.g.visible) return;
+      const dar = s > 0 ? 0 : Math.sin(t * 60 + n) * 0.05;
+      q.g.position.set(q.x + dar + (s > 0 ? sida * s * 0.9 : 0), y, q.z);
+      q.g.rotation.set(s > 0 ? s * 0.7 : 0, 0, s > 0 ? -sida * s * 0.9 : dar * 0.2);
+      if (y > golv + 0.2) return;
+      q.klar = true;
+      q.g.visible = false;
+      const { rok } = this.hundarna;
+      for (let k = 0; k < 9; k++) {
+        const a = slump(n, k + 3) * 6.3, r = 1 + slump(n, k + 7) * 2.4;
+        this.klumpar.kasta([q.x + Math.cos(a) * 0.7, golv + 0.6 + slump(n, k) * 0.8, q.z + Math.sin(a) * 0.7], [q.x + Math.cos(a) * r, golv, q.z + Math.sin(a) * r], 0.6 + slump(n, k + 11) * 1.2, 0.45 + slump(n, k + 15) * 0.35, 0.22 + slump(n, k + 19) * 0.26, 0, true, undefined, true);
+        rok.puff([q.x + Math.cos(a) * 0.8, golv + 0.3, q.z + Math.sin(a) * 0.8], [Math.cos(a) * 2.4, 1.2 + slump(n, k + 23), Math.sin(a) * 2.4], 0.6, 1.1, 0.8, 2.2);
+      }
+    });
+  }
   rita(t: number) {
     const S = (this.vy.v.egna as Fjallet).slade, o = new THREE.Matrix4(), Q = new THREE.Quaternion(), e = new THREE.Euler();
+    this.valvet(t);
     this.flock.borja();
     this.tappar.forEach((q, n) => {
       if (!S.ridan) q.klar = false;

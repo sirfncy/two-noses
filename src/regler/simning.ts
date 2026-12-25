@@ -24,6 +24,9 @@ export interface Krok {
   fram?: number;
   /** Slangen kan lindas runt den varv på varv, och det kostar ingen längd: den tänjs ut. */
   lindas?: boolean;
+  /** Så långt är den lindad utöver det första halva varvet, i radianer, och det som sticker ut ovanför varvet. Bara för bilden. */
+  readonly lindat?: number;
+  hatt?: { y: number; r: number };
   /** Så mycket längre får slangen bli här, i meter. */
   langre?: number;
   r: number;
@@ -81,6 +84,8 @@ export class Simning {
   grepp: () => Handtag[] = () => [];
   /** Jagas de av något? Då ger simtaget fart framåt i stället för uppåt. */
   framat = false;
+  /** Flyger den ena i väg som en ballong släpper slangen efter, och drar inte i någon. */
+  utanDrag = false;
   /** Hur lätt det går för en hund att simma: 1 är som vanligt, och mindre när slangen drar i något tungt. */
   trogt: (i: H2) => number = () => 1;
 
@@ -138,12 +143,12 @@ export class Simning {
 
     // Hundarna puttar mjukt undan varandra.
     const ax = h.x - van.x, ay = h.y - van.y, az = h.z - van.z, isar = Math.hypot(ax, ay, az) || 1, minst = typ.kropp.radie + v.typer[i ? 0 : 1].kropp.radie + H.mellan;
-    if (isar < minst && !van.ombord) {
+    if (isar < minst && !van.ombord && !this.utanDrag) {
       const ut = (minst - isar) * 5, p = Math.hypot(ax, az);
       h.vx += (p > 0.05 ? ax / p : i ? 1 : -1) * ut * 0.5;
       h.vz += (p > 0.05 ? az / p : 0) * ut * 0.5;
     }
-    if (!van.ombord) this.dra(h, van, grepp !== undefined);
+    if (!van.ombord && !this.utanDrag) this.dra(h, van, grepp !== undefined);
     if (grepp) {
       const { fart, y = h.y } = grepp, dx = grepp.x - h.x, dz = grepp.z - h.z, l = Math.hypot(dx, dz), dra_ = fart && l > 1.3 ? ((l - 1.3) * 4) / l : 0;
       h.vx = (fart?.[0] ?? 0) + dx * dra_;

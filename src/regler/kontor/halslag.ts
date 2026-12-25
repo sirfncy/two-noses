@@ -202,6 +202,8 @@ export class Halslagaren implements Del {
     if (this.klar) return p ? s : null;
     // Är vännen kvar på andra sidan dammen hoppar den av och hjälper till.
     if (v.moment()?.id !== 'halslagaren') return p ? { ...s, hopp: 1 } : null;
+    // Har den hamnat uppe på maskinen går den ner bakåt. Framför hänger nästa papper.
+    if (!p && v.hundar[i].y > 2.4 && v.hundar[i].z < this.z + HALSLAG.d / 2 + 0.5 && Math.abs(v.hundar[i].x) < 5) { const { x } = v.hundar[i]; return { ...s, x: Math.abs(x) > 2.4 ? -Math.sign(x) : 0, z: Math.abs(x) > 3 ? 0 : 1 }; }
     if (p === 'skanken') {
       this.vantar = this.dragen >= T.topp ? this.vantar + DT : 0;
       if (this.vantar > 0.2) s.formaga = 1;

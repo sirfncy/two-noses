@@ -20,8 +20,8 @@ test('två hundar klarar hela kapitlet på ungefär tre minuter', async () => {
   const r = await spela({ varje: (v) => { const m = v.moment()?.id ?? 'slut'; if (m !== sist) tider[(sist = m)] = Math.round(v.stegNr * INST.steg); } });
   console.log(tider);
   expect({ klar: r.v.klar, moment: r.moment, lage: r.lage }).toMatchObject({ klar: true });
-  expect(r.tid).toBeGreaterThan(165);
-  expect(r.tid).toBeLessThan(230);
+  expect(r.tid).toBeGreaterThan(180);
+  expect(r.tid).toBeLessThan(220);
 });
 test('två hundar hittar alla tre guldbenen', async () => {
   const r = await spela({ extra: true });
@@ -146,7 +146,7 @@ test('den som har hamnat på fel sida hämtas till vännen av en bubbla, men ald
 test('båda kommer upp på släden, var de än börjar runt den', async () => {
   const S = FJALL.slade, fel: string[] = [];
   for (const i of [0, 1] as const) for (let n = 0; n < 12; n++) {
-    const a = (n / 12) * 2 * Math.PI, v = await skapa(vidSkal(3, lostaFore(bana, 3))), k = [new Kompis(true), new Kompis(true)];
+    const a = (n / 12) * 2 * Math.PI, v = await skapa(vidSkal(3, [...lostaFore(bana, 3), 'vallen', 'chokladen'])), k = [new Kompis(true), new Kompis(true)];
     // Den ena sitter redan. Den andra står tätt intill, även på fel sida och i skarven mitt på släden.
     stall(v, i ? 0 : 1, S.x, S.z + 1.6, S.y), v.steg([STILLA, STILLA]);
     f(v).slade.stigPa(v.hundar[i ? 0 : 1], i ? 0 : 1);
@@ -156,7 +156,7 @@ test('båda kommer upp på släden, var de än börjar runt den', async () => {
     if (f(v).slade.lage === 'vantar') fel.push(`hund ${i} från håll ${n}: ${[v.hundar[i].x, v.hundar[i].z].map((q) => q.toFixed(1))}`);
   }
   // Den som redan har klättrat upp på medarna själv sätter sig när den trycker.
-  const v = await skapa(vidSkal(3, lostaFore(bana, 3)));
+  const v = await skapa(vidSkal(3, [...lostaFore(bana, 3), 'vallen', 'chokladen']));
   stall(v, 0, S.x, S.z - 0.85, S.y + 1);
   for (let q = 0; q < 30; q++) v.steg([STILLA, STILLA]);
   expect(v.hundar[0].y).toBeGreaterThan(S.y + 0.6);
@@ -272,11 +272,13 @@ function markhojd(x: number, z: number, under: number) {
     return b.topp + (b.slutt - b.topp) * (0.5 - langs / b.d);
   }).filter((y) => y < under + 0.4));
 }
-test('85 små ben och 3 stora, jämnt fördelade och 15 gömda, och alla går att nå', async () => {
+test('85 små ben och 3 stora, jämnt fördelade och 15 av dem sticker upp ur snön', async () => {
   const g = bana.godis;
   expect([0, 1, 2, 3].map((s) => g.filter((q) => q.scen === s).length)).toEqual([21, 21, 22, 21]);
   expect(fullt(bana)).toBe(100);
-  expect(g.filter((q) => q.dold).length).toBe(15);
+  expect(g.filter((q) => q.sticker).length).toBe(15);
+  // Alla syns från början.
+  expect(g.filter((q) => q.under || q.jord || q.egen)).toEqual([]);
   for (const q of g) for (const s of bana.skalar) expect(Math.hypot(skalX(s) - q.x, s.z - q.z)).toBeGreaterThan(1);
   // Det som hundarna inte tog på vägen ska ligga en bit över marken, eller mitt på slädens bana.
   const tagna = (await spela({ extra: true })).v.godis, fel: string[] = [];

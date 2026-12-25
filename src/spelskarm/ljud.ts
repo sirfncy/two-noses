@@ -115,22 +115,51 @@ function voff(liten: boolean, om = 0, styrka = 1) {
 /** Musikens styrka mot allt annat, och skallens. */
 const MUSIK = 1.75, SKALL = 0.55, INSPELAT_SKALL = 0.95;
 /** Musiken börjar på startskärmen och spelar hela vägen. dov: den hörs inifrån huset, som genom en stängd dörr. Ett tal är hur ljus den får vara, i Hz. */
-let musiken: { ljud: HTMLAudioElement; niva: GainNode; ton: BiquadFilterNode } | null = null;
+let musiken: { ljud: HTMLAudioElement; kalla: MediaElementAudioSourceNode; niva: GainNode; ton: BiquadFilterNode; matare: AnalyserNode } | null = null;
 const OPPEN = 19000, DOV = 520, lat: { styrka: number; dov: boolean | number } = { styrka: 0, dov: false };
 const ljusast = () => (lat.dov === true ? DOV : lat.dov || OPPEN);
 function spelaMusiken() {
   if (!ctx || (!musiken && !lat.styrka)) return;
   if (!musiken) {
-    const a = new Audio(new URL('../ljud/hive-and-seek.m4a', import.meta.url).href), niva = ctx.createGain(), ton = ctx.createBiquadFilter();
+    const a = new Audio(new URL('../ljud/hive-and-seek.m4a', import.meta.url).href);
     a.loop = true;
-    niva.gain.value = 0;
-    ton.type = 'lowpass';
-    ton.frequency.value = ljusast();
-    ctx.createMediaElementSource(a).connect(ton).connect(niva).connect(ctx.destination);
-    musiken = { ljud: a, niva, ton };
-    stallMusiken();
+    kopplaMusiken(a, ctx.createMediaElementSource(a));
   }
-  if (lat.styrka && musiken.ljud.paused) void musiken.ljud.play().catch(() => {});
+  if (lat.styrka && musiken?.ljud.paused) void musiken.ljud.play().catch(() => {});
+}
+/** Filtret och styrkan. Spelaren och dess källa är alltid samma, för på en surfplatta får bara den som har startats av ett tryck låta. */
+function kopplaMusiken(ljud: HTMLAudioElement, kalla: MediaElementAudioSourceNode) {
+  const niva = ctx!.createGain(), ton = ctx!.createBiquadFilter(), matare = ctx!.createAnalyser();
+  niva.gain.value = 0;
+  ton.type = 'lowpass';
+  ton.frequency.value = ljusast();
+  matare.fftSize = 2048;
+  kalla.disconnect();
+  musiken?.niva.disconnect();
+  kalla.connect(ton).connect(niva).connect(ctx!.destination);
+  ton.connect(matare);
+  musiken = { ljud, kalla, niva, ton, matare };
+  stallMusiken();
+}
+/** Musiken ska aldrig bara ta slut. Har spelaren stannat laddas den om och fortsätter på samma ställe, och har filtret tystnat byts det ut. */
+const vakt = { nasta: 0, forr: -1, still: 0, tyst: 0, prov: new Float32Array(2048) };
+function vaktaMusiken() {
+  const nu = performance.now();
+  if (!musiken || nu < vakt.nasta) return;
+  vakt.nasta = nu + 1000;
+  const { ljud, kalla, matare } = musiken, { currentTime } = ljud;
+  vakt.still = currentTime === vakt.forr ? vakt.still + 1 : 0;
+  vakt.forr = currentTime;
+  matare.getFloatTimeDomainData(vakt.prov);
+  vakt.tyst = vakt.still || vakt.prov.some((v) => Math.abs(v) > 1e-5) ? 0 : vakt.tyst + 1;
+  const still = vakt.still >= 3;
+  if (!still && vakt.tyst < 5) return;
+  vakt.still = vakt.tyst = -4; // den får några sekunder på sig att komma igång
+  kopplaMusiken(ljud, kalla);
+  if (!still) return;
+  ljud.load();
+  ljud.currentTime = currentTime;
+  void ljud.play().catch(() => {});
 }
 function stallMusiken() {
   if (!ctx || !musiken) return;
@@ -142,8 +171,10 @@ function musik(styrka: number, dov: boolean | number = false) {
     Object.assign(lat, { styrka, dov });
     stallMusiken();
   }
+  // Ett samtal eller ett larm kan tysta en surfplatta mitt i spelet. Då tar ljudet fart igen utan att någon behöver röra den.
+  if (ctx && ctx.state !== 'running' && !document.hidden && performance.now() > vakt.nasta) (vakt.nasta = performance.now() + 2000), void ctx.resume().catch(() => {});
   if (ctx?.state !== 'running') return;
-  if (styrka) spelaMusiken();
+  if (styrka) spelaMusiken(), vaktaMusiken();
   else if (musiken && musiken.niva.gain.value < 0.005) musiken.ljud.pause();
 }
 /** Traktorns motor: ett mjukt dunkande som stiger i ton med varvet. Styrkan 0 stänger av den. */

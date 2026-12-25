@@ -44,12 +44,13 @@ export class Narflock {
     this.delar.forEach((d, i) => d.m.setMatrixAt(this.n, m[Math.min(i, m.length - 1)]));
     this.n++;
   }
-  klar() {
-    for (const { m, k } of this.delar) {
+  /** `fran` är hur många av delarna som har kvar sin linje. På långt håll är de tunnaste linjerna smalare än en bildpunkt. */
+  klar(fran = 99) {
+    for (const [i, { m, k }] of this.delar.entries()) {
       m.count = this.n;
       m.visible = this.n > 0;
       m.instanceMatrix.needsUpdate = true;
-      if (k) (k.count = this.n), (k.visible = this.n > 0);
+      if (k) (k.count = this.n), (k.visible = this.n > 0 && i < fran);
     }
   }
 }

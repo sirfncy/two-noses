@@ -21,6 +21,8 @@ type G = THREE.BufferGeometry;
 const P = Math.PI, T = INST.fjall.isstopp.tapp, V3 = THREE.Vector3;
 const klam = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 
+/** Där drevet blåser in: vid vilket block, var det börjar, hur brett det är och hur långt åt sidorna. */
+const DREVEN = [{ id: 'kroken', z: -121.2, b: 3, sida: 0 }, { id: 'stora', z: -146.4, b: 2.4, sida: 3.7 }];
 /** Så stor del av tappen som är ovanför isen när den står. Resten har huggit sig ner. */
 const OVAN = 0.92;
 /** Tappen: tjock vid roten och med valkar, som en riktig istapp. Origo är i isen där den hugger fast. */
@@ -29,7 +31,7 @@ function tappform(l: number): G {
   return farga(svarva([...p, [0.3, OVAN * l + 0.05], [0.001, OVAN * l + 0.07]], IS.ljus, 16), (x, y, z) => mork.clone().lerp(ljus, klam(0.25 + (y / l) * 0.6 + Math.sin(y * 23 + 1) * 0.16 - x * 0.5 + z * 0.3)));
 }
 /** En hög med lös snö: några mjuka klumpar som har blåst ihop, vita och runda så att de inte ser ut som stenar. En enhet bred och hög. */
-function snohog(): G {
+export function snohog(): G {
   const g = nat(klotfalt([[[0, 0.12, 0], [0.04, 0.5, -0.02], 0.62, 0.36, 0.2], [[-0.5, 0.02, 0.26], [-0.46, 0.16, 0.24], 0.36, 0.28, 0.16], [[0.5, 0.04, 0.2], [0.44, 0.24, 0.14], 0.36, 0.28, 0.16], [[0.1, 0, 0.55], [0.08, 0.1, 0.5], 0.34, 0.24, 0.16], [[-0.2, 0.04, -0.5], [-0.2, 0.26, -0.42], 0.36, 0.26, 0.16], [[0.42, 0, -0.42], [0.4, 0.1, -0.4], 0.32, 0.24, 0.16]]), [[-1.05, -0.24, -1.05], [1.05, 1.05, 1.05]], 0.1), skugga = new THREE.Color(SNO.mellan), ljus = new THREE.Color('#ffffff');
   return mala(g, (_x, y) => `#${skugga.clone().lerp(ljus, klam(0.35 + y * 1.5)).getHexString()}`);
 }
@@ -96,15 +98,16 @@ export class Stoppvy {
 
   private ritaHogarna(t: number, dt: number) {
     const { vy } = this, { isen: is } = this.f, liten = vy.v.hundar[vy.v.med('skall')], o = new THREE.Matrix4(), q = new THREE.Quaternion(), upp = new V3(0, 1, 0);
-    let nasta: HogLage | null = null;
+    let nasta: HogLage | null = null, narmast = 0;
     this.hogar.borja();
     is.hogar.forEach((hogar, n) => {
-      const b = is.block[n], hornet = Math.abs(b.x) < 0.3;
+      // Åt vilket håll blocket ska härnäst: tvärs över isen eller in mot väggen.
+      const b = is.block[n], tvars = Math.abs(b.x - b.d.mal.x) > 0.3 ? Math.sign(b.d.mal.x - b.x) : 0, langt = (h: HogLage) => (tvars ? (h.d.x - b.x) * tvars : b.z - h.d.z);
       hogar.forEach((h, k) => {
         const { x, z, r } = h.d, f = h.f, s = r * (0.5 + 0.5 * Math.min(1, f * 1.6)) * (1.32 - 0.14 * f);
         if (f > 0.03) this.hogar.lagg(z, o.compose(new V3(x, h.y, z), q.setFromAxisAngle(upp, k * 2.1 + 0.4), new V3(s * (1 + h.skak * 0.12), 0.78 * f * (1 - 0.22 * Math.sin(h.skak * 9) * h.skak), s * (1 + h.skak * 0.12))));
-        const fore = !b.klar && !b.ror && h.stoppar && (hornet ? !!h.d.drev && z < b.z : !h.d.drev && x < b.x);
-        if (fore && (!nasta || (hornet ? z > nasta.d.z : x > nasta.d.x))) nasta = h;
+        const mot = b.klar || b.ror || !h.stoppar || (tvars ? Math.abs(z - b.z) > 1.5 : Math.abs(x - b.x) > 1.5) ? 0 : langt(h);
+        if (mot > 0.3 && (!nasta || mot < narmast)) (nasta = h), (narmast = mot);
       });
     });
     this.hogar.klar();
@@ -113,12 +116,12 @@ export class Stoppvy {
     if (h) this.pil.g.position.set(h.d.x, h.y + 1.55, h.d.z);
     this.pil.rita(t, dt, visa);
     // Drevet blåser över isen mot hundarna och lägger dit ny snö i rännan.
-    const b = is.hitta('kroken');
-    if (b.klar || !vy.v.hundar.some((d) => d.z < -106 && d.z > -123 && Math.abs(d.y - HOJD.R2) < 1.6)) return;
     this.drev -= dt;
     if (this.drev > 0) return;
     this.drev = 0.05;
-    const k = Math.floor(t * 40), a: P3 = [(slump(k, 1) - 0.5) * 3, HOJD.R2 + 0.1 + slump(k, 2) * 0.12, -121.2 + slump(k, 3) * 2];
+    const rum = DREVEN.find((q) => !is.hitta(q.id).klar && vy.v.hundar.some((d) => d.z < q.z + 15 && d.z > q.z - 2 && Math.abs(d.y - HOJD.R2) < 1.6));
+    if (!rum) return;
+    const k = Math.floor(t * 40), a: P3 = [(slump(k, 1) - 0.5) * rum.b + (rum.sida ? (k % 2 ? 1 : -1) * rum.sida : 0), HOJD.R2 + 0.1 + slump(k, 2) * 0.12, rum.z + slump(k, 3) * 2];
     this.rok.puff(a, [(slump(k, 4) - 0.5) * 0.7, 0.06, 4.6 + slump(k, 5) * 2.4], 0.2 + slump(k, 6) * 0.16, 1.2 + slump(k, 7) * 0.7, 0.62, 1.9);
   }
 

@@ -121,7 +121,7 @@ test('85 godisar, lika många i varje scen, och alla går att nå', () => {
   const g = storbygget.godis, b = storbygget;
   expect(g.length).toBe(85);
   expect([0, 1, 2, 3].map((s) => g.filter((q) => q.scen === s).length)).toEqual([21, 21, 21, 22]);
-  expect(g.filter((q) => q.dold || q.under || q.jord).length).toBe(15);
+  expect(g.filter((q) => q.under || q.jord).length).toBe(6);
   const fel: number[] = [], traktor = b.maskiner.find((m) => m.vatten)!, lera = b.rull!;
   g.forEach((q, i) => {
     // På lerfältet plockar pumpan upp det den rullar nära.
