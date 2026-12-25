@@ -94,7 +94,7 @@ export class Fjallet implements Tillagg {
     this.rep = new Repet(v, bygg, plan.repplatser, this.skutt);
     this.vinsch = new Vinschen(v, bygg, plan.vinsch, this.skutt, plan.repplatser);
     this.kanor = new Kanor(this.skutt, (typ, h, i) => bygg.hand(typ, h.x, h.y, h.z, i));
-    this.isen = new Isen(v, bygg, plan.isbitar);
+    this.isen = new Isen(v, bygg, plan.isbitar, this.skutt);
     this.flackar = new Isflackar(v, bygg, plan.flackar);
     this.sken = new Sken(v, bygg, plan.bagar);
     this.slade = new Sladen(v, bygg, plan.slade, this.skutt);
@@ -168,6 +168,7 @@ export class Fjallet implements Tillagg {
     this.propp.skall(h, i);
     this.blast.skall(h, i);
     this.driva.skall(h, i);
+    this.isen.skall(h, i);
     this.bjornen.skall(h, i);
     if (!this.spelar && this.plan.klockor.some(([x, , z]) => Math.hypot(x - h.x, z - h.z) < INST.forma.radie)) this.spelar = DT;
     const nara = (p: P3, r = N.sken.radie) => Math.hypot(p[0] - h.x, p[2] - h.z) < r && Math.abs(p[1] - h.y) < 5;

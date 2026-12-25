@@ -1,19 +1,20 @@
 import * as THREE from 'three';
 import type { Fjallet } from '../regler/fjallet';
 import { GONDOLMATT } from '../regler/gondolen';
-import { banhojd } from '../regler/slade';
+import { banhojd, FLAMMAR } from '../regler/slade';
 import type { P3 } from './mjuk';
 import { storm } from './blastvy';
 import { himmel } from './fjallhimmel';
 import { dimma } from './former';
+import type { Kronan } from './kronan';
 import type { Varldsvy } from './varldsvy';
 
 const klam = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mjukt = (x: number) => { const t = klam(x); return t * t * (3 - 2 * t); }, mot = (a: number, b: number, f: number) => a + (b - a) * f;
 const V3 = THREE.Vector3;
 /** Var molnen ligger. Åker kameran genom dem blir allt vitt en stund. */
 const MOLNEN = 11.4;
-/** Så långt åt sidan månen står medan släden flyger förbi den, och hur stor den är. */
-const FLYKT = 0.86, STOR = 0.21;
+/** I hoppet åker kameran med på höger sida: så långt från släden, så högt, och där släden är mitt i bilden. Kronan slår ut rakt bakom den. */
+const BREDVID = { ut: 17, y: 30.4, z: -536.6 }, KRONAN = [-Math.PI / 2, 0.235] as const;
 
 /** Vilket läge kameran har, dess plats, vad den tittar på och hur snabbt den följer med. */
 interface Vinkel { namn: 'gubben' | 'kanten' | 'aker' | 'hoppar' | 'toppen' | 'vaggen' | 'vinschen' | 'himlen' | 'gropen' | 'djupet' | 'bjornen' | 'gondolen' | 'krasch'; lage: P3; mal: P3; f: number; vikt: number; fov?: number }
@@ -59,7 +60,7 @@ class Overgang {
 }
 
 /**
- * Spelets vanliga kamera tittar ner på hundarna. Här får vissa ställen en egen: på norrskensvägen ligger den lågt, så att himlen och nästa ö syns, den åker med släden, och den ser hoppet från sidan mot månen.
+ * Spelets vanliga kamera tittar ner på hundarna. Här får vissa ställen en egen: på norrskensvägen ligger den lågt, så att himlen och nästa ö syns, den åker med släden, och den ser hoppet från sidan, över molnen och mot norrskenet.
  * Platsen räknas om efter den vanliga kameran och tonar över från den, utan klipp.
  */
 export class Fjallkamera {
@@ -83,12 +84,12 @@ export class Fjallkamera {
       return { namn: 'aker', lage: [sx * 0.5, bakom + upp, sz + bort], mal: [sx * 0.68, gy + mot(1.6, -0.1, ivag) + hal * 0.7 + sats * 5, sz - 7], f: 5.5, vikt: 1, fov: 36 + klam((S.fart - 8) / 6) * 6 };
     }
     if (S.lage === 'hoppar') {
-      const f = S.tid / S.d.hopp.tid, sida = mjukt((f - 0.06) / 0.34) * (1 - mjukt((f - 0.72) / 0.28)), { x: sx, y: sy, z: sz } = slade;
-      // Bredvid och lite under, så att släden flyger rakt över månen.
-      const efter: P3 = [sx * 0.5, sy + mot(6, 5.4, f), sz + 15 * smal], bredvid: P3 = [-18.5 * smal, 22.5, -519], m1: P3 = [sx, sy + 1.6, sz - 6], m2: P3 = [sx * 0.6, mot(sy, 31, 0.35) + 0.4, sz - 0.5];
-      return { namn: 'hoppar', lage: efter.map((q, k) => mot(q, bredvid[k], sida)) as P3, mal: m1.map((q, k) => mot(q, m2[k], sida)) as P3, f: 6, vikt: 1, fov: 38 - sida * 7 };
+      const f = S.tid / S.d.hopp.tid, sida = mjukt((f - 0.08) / 0.26) * (1 - mjukt((f - 0.8) / 0.2)), { x: sx, y: sy, z: sz } = slade, { ut, y, z: mitt } = BREDVID;
+      // Först bakom, upp genom molnen. Sedan bredvid, rakt från sidan: molnhavet i nederkanten, och släden som sakta glider åt höger och stiger upp i ljuset.
+      const z_ = mitt + (sz - mitt) * 0.55, efter: P3 = [sx * 0.5, sy + mot(6, 5.4, f), sz + 15 * smal], bredvid: P3 = [ut * smal, y, z_], m1: P3 = [sx, sy + 1.6, sz - 6], m2: P3 = [0, y + 2.3 * smal, z_];
+      return { namn: 'hoppar', lage: efter.map((q, k) => mot(q, bredvid[k], sida)) as P3, mal: m1.map((q, k) => mot(q, m2[k], sida)) as P3, f: 6, vikt: 1, fov: 38 - sida * 3 };
     }
-    // Uppe på toppen ligger kameran lågt, med månen rakt fram.
+    // Uppe på toppen ligger kameran lågt, med bergen och norrskenet rakt fram.
     if (z < -540) {
       const bort = (15.5 + Math.max(0, isar - 5) * 0.8) * smal, lugn = S.lage === 'landar' ? 3 : 2.2;
       return { namn: 'toppen', lage: [x * 0.7, S.d.slut[1] + 4.5, z + bort], mal: [x * 0.85, S.d.slut[1] + 2.9, z - 4], f: lugn, vikt: 1 };
@@ -141,7 +142,7 @@ export class Fjallkamera {
   }
 
   /** `slade` är där släden ritades. */
-  rita(vy: Varldsvy, kam: THREE.PerspectiveCamera, slade: THREE.Vector3, dt: number) {
+  rita(vy: Varldsvy, kam: THREE.PerspectiveCamera, slade: THREE.Vector3, kronan: Kronan, dt: number) {
     const q = this.valj(vy, slade, kam.aspect), S = (vy.v.egna as Fjallet).slade;
     const { over } = this, fram = new V3(0, 0, -BLICK).applyQuaternion(kam.quaternion).add(kam.position), namn = q?.namn ?? 'spelet';
     let ra = [...kam.position.toArray(), ...fram.toArray(), kam.fov];
@@ -172,12 +173,11 @@ export class Fjallkamera {
       kam.updateProjectionMatrix();
       kam.updateMatrixWorld();
     }
-    // Månen går upp när släden hoppar. Under hoppet står den åt sidan, och sedan rakt bakom toppen.
-    const flyger = S.lage === 'hoppar', f = flyger ? S.tid / S.d.hopp.tid : 0, uppe = slade.z < S.d.hopp.fran[2] - 0.5 || vy.v.hundar.some((h) => h.z < -540);
-    const rikt = new V3(0, 0, -1).applyQuaternion(kam.quaternion), az = Math.atan2(rikt.x, -rikt.z), vid = klam(az / FLYKT);
-    const el = mot(0.05, 0.4, mjukt(vid));
-    himmel.mane.value.set(Math.sin(FLYKT * vid) * Math.cos(el), Math.sin(el), -Math.cos(FLYKT * vid) * Math.cos(el), uppe ? STOR : 0);
-    this.motljus = flyger ? mjukt((f - 0.2) / 0.16) * (1 - mjukt((f - 0.66) / 0.16)) : 0;
+    // Hoppet: när släden kommer upp ur molnen mörknar himlen. Högst upp flammar norrskenet upp bakom den (`fjall:flammar`), och hundarna blir svarta mot ljuset.
+    const flyger = S.lage === 'hoppar', f = flyger ? S.tid / S.d.hopp.tid : 0;
+    if (flyger && f < FLAMMAR) kronan.andas(...KRONAN, (FLAMMAR - f) * S.d.hopp.tid);
+    himmel.mane.value.w = 0;
+    this.motljus = flyger ? mjukt((f - 0.24) / 0.14) * (1 - mjukt((f - 0.78) / 0.17)) : 0;
     // Genom molnen: allt blir vitt en kort stund.
     const inne = S.lage === 'aker' || flyger ? Math.exp(-(((kam.position.y - MOLNEN) / 1.7) ** 2)) * +(slade.z > -300 || slade.z < -506) : 0;
     this.molnen += (inne - this.molnen) * Math.min(1, dt * 6);
@@ -187,10 +187,15 @@ export class Fjallkamera {
   private langst = 15;
   /** Hur mycket kameran är inne i molnen, från 0 till 1. */
   molnen = 0;
+  /** Kronan slår ut: bakom släden i hoppet, och rakt fram när de ylar på toppen. */
+  sla(kronan: Kronan, yl: boolean) {
+    if (yl) kronan.sla(0, 0.17, 3.4);
+    else kronan.sla(...KRONAN, 2.3);
+  }
   /** Gör ljuset till motljus och låter dimman sluta sig i molnen. Anropas sist, när scenens ljus är satt. */
   ljuset(sol: THREE.DirectionalLight, luft: THREE.HemisphereLight, scen: THREE.Scene) {
-    sol.intensity *= 1 - 0.93 * this.motljus;
-    luft.intensity *= 1 - 0.8 * this.motljus;
+    sol.intensity *= 1 - 0.97 * this.motljus;
+    luft.intensity *= 1 - 0.89 * this.motljus;
     himmel.dolj.value = this.molnen;
     // Snöröken gör luften tjock på håll, men aldrig där hundarna är.
     if (storm.value > 0.004 && scen.fog instanceof THREE.Fog) {

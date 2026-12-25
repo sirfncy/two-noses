@@ -169,7 +169,7 @@ test('datorns hund går runt isblocket och den höga drivan, och bubblan släppe
   // Båda står bakom isblocket som ska skjutas, så den stora måste runt det för att kunna ta emot.
   for (const dator of [0, 1]) {
     const v = await skapa(vidSkal(1, [...lostaFore(bana, 1), 'proppen', 'stoppet'])), k = [new Kompis(dator !== 0), new Kompis(dator !== 1)];
-    stall(v, 0, 8.4, -115, R2), stall(v, 1, 8.5, -114.1, R2);
+    stall(v, 0, 8.4, -110, R2), stall(v, 1, 8.5, -109.1, R2);
     expect(tid(v, () => f(v).isen.hitta('kroken').klar, k), `isblocket, datorn är hund ${dator}`).toBeLessThan(15);
   }
   // Blocket i sprickan är smalt. Den som står längst ut på det hittar ändå över.

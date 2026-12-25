@@ -159,12 +159,15 @@ export function bygg(vy: Varldsvy, b: Bana) {
 
   // ---------- Granar på vallarna ----------
   const tathet = (z: number) => (z > -92 ? 0.62 : z < -270 && z > -505 ? 0.8 : 0);
+  /** Där stammarna står, så att renarna kan springa mellan dem. */
+  const stammar: [x: number, z: number][] = GRANAR.map(([x, , z]) => [x, z]);
   for (let z = 18; z > -505; z -= 2.1) for (const s of [-1, 1]) for (const rad of [0, 1, 2]) {
     const n = Math.round(z * 10) + s * 7 + rad * 131;
     if (slump(n, 1) > tathet(z) * (rad ? (rad > 1 && z < -270 ? 0.55 : 0.75) : 1)) continue;
     const ut = z < -270 ? (Math.abs(z + 437) < 19 ? 14.6 : 10.8) : 15.2, x = s * (ut + rad * 3.6 + slump(n, 2) * 2.6), zz = z + slump(n, 3) * 1.8, h = (3.4 + slump(n, 4) * 2.6) * (rad ? 1.1 : 0.95);
     if (z < -270 && FJALL.slade.sprickor.some((q) => q.granar.some(({ gran: [gx, gz] }) => Math.hypot(gx - x, gz - zz) < 3))) continue;
     if (z > 11 && zz > bakkant(x) - 1.6) continue;
+    stammar.push([x, zz]);
     // I dalen kastar bara de främsta skugga på banan.
     (rad && z < -270 ? bakom : kall).lagg(zz, ...gran(h, Math.abs(n), rad ? 3 : h > 5 ? 5 : 4, rad > 0).map((g) => pa(g, x, m.yta(x, zz) - 0.12, zz, [(slump(n, 5) - 0.5) * 0.08, slump(n, 6) * 6, (slump(n, 7) - 0.5) * 0.1])));
   }
@@ -217,5 +220,5 @@ export function bygg(vy: Varldsvy, b: Bana) {
   });
   /** Marken som ligger helt bakom kameran, som här kan stå mycket längre fram än i de andra kapitlen, behöver inte ritas. */
   const dolj = (kamera: number) => { for (const q of plattor) if (q.bort > kamera) q.g.visible = false; };
-  return { m, kall, toppmoln, dolj };
+  return { m, kall, toppmoln, dolj, stammar };
 }

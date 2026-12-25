@@ -4,12 +4,10 @@ import type { Fjallet } from '../regler/fjallet';
 import type { Handelse } from '../regler/varld';
 import type { Klumpar } from './fjallflock';
 import type { Fjallhundar } from './fjallhund';
-import { KONTUR, NORR, snofarg } from './fjallfarg';
+import { KONTUR, snofarg } from './fjallfarg';
 import { driva } from './fjallvaxt';
-import { boll, farga, ihop, kontur, konturform, malat, pa, ror, sak, slump, tiden } from './former';
+import { boll, farga, ihop, kontur, konturform, malat, pa, ror, sak, slump } from './former';
 import type { Hund } from './hund';
-import type { P3 } from './mjuk';
-import { HORN, VAGEN } from './norrskensvy';
 import { Uppstig } from './pilar';
 import { studs } from './snovy';
 import type { Varldsvy } from './varldsvy';
@@ -110,61 +108,7 @@ export function krage(hund: Pick<Hund, 'f'>, nr: 0 | 1) {
   return { g: grupp, geo: g, antal: I.length, knut, k, kropp };
 }
 
-/** Vägen av norrsken från toppen upp till månen. */
-export class Manvag {
-  private m: THREE.Mesh;
-  private u;
-  private ljus: THREE.BufferAttribute;
-  /** Hur långt ljuset har runnit, från 0 till 1. */
-  private tand = 0;
-  private readonly n = 80;
-  constructor(vy: Pick<Varldsvy, 'rot'>, start: P3) {
-    const { n } = this, T = 9, g = new THREE.BufferGeometry(), I: number[] = [], L: number[] = [], B: number[] = [], [f1, f2] = NORR[0], c = new V3(), d = new V3(), w = new V3();
-    // Den svänger mjukt fram och tillbaka upp mot månen. Platsen räknas i vinklar från kameran på toppen, så att bandet alltid vänder bredsidan hit.
-    const fran = new V3(start[0], start[1] + 6.4, start[2] + 24.5), hall = new V3();
-    const vag = (u: number, ut: THREE.Vector3) => { const az = Math.sin(u * P * 2.35 + 0.25) * mot(0.17, 0.045, u ** 0.7), el = mot(-0.262, 0.07, u ** 0.86), d = 24 + 118 * u ** 1.5; return ut.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).multiplyScalar(d).add(fran); };
-    let s = 0;
-    for (let i = 0; i < n; i++) {
-      const u = i / (n - 1);
-      vag(u, c);
-      vag(Math.min(1, u + 0.01), d).sub(vag(Math.max(0, u - 0.01), w));
-      if (i) s += Math.min(1.6, Math.hypot(c.x - L[(i - 1) * T * 3 + 12], c.y - L[(i - 1) * T * 3 + 13], c.z - L[(i - 1) * T * 3 + 14]));
-      hall.copy(c).sub(fran).normalize();
-      // Närmast ligger den platt, som en väg som börjar vid snön.
-      w.crossVectors(d.normalize(), hall).normalize();
-      if (w.x < 0) w.negate();
-      w.lerp(new V3(1, 0, 0), 1 - mjukt(u * 5)).normalize();
-      const halv = mot(1.5, 1.9, mjukt(u * 3));
-      for (let j = 0; j < T; j++) {
-        const v = (j / (T - 1)) * 2 - 1;
-        L.push(c.x + w.x * v * halv, c.y + w.y * v * halv, c.z + w.z * v * halv);
-        B.push(s, v);
-        if (i && j) { const a = i * T + j; I.push(a - T - 1, a - T, a - 1, a - 1, a - T, a); }
-      }
-    }
-    this.ljus = new THREE.BufferAttribute(new Float32Array(n * T * 2), 2);
-    g.setAttribute('position', new THREE.Float32BufferAttribute(L, 3)).setAttribute('band', new THREE.Float32BufferAttribute(B, 2)).setAttribute('ljus', this.ljus).setIndex(I);
-    this.u = { df: { value: new THREE.Color('#9db8f0') }, dn: { value: 90 }, dl: { value: 420 }, tid: tiden, syns: { value: 0 }, lang: { value: s + 1 }, f1: { value: new THREE.Color(f1) }, f2: { value: new THREE.Color(f2) } };
-    this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: this.u, vertexShader: HORN, fragmentShader: VAGEN }));
-    this.m.frustumCulled = false;
-    this.m.renderOrder = 1;
-    vy.rot.add(this.m);
-  }
-  rita(dt: number, syns: boolean, hittad: boolean) {
-    this.u.syns.value += ((syns ? 1 : 0) - this.u.syns.value) * Math.min(1, dt * 1.2);
-    this.m.visible = this.u.syns.value > 0.01;
-    if (!this.m.visible) return;
-    this.tand = klam(this.tand + (hittad ? dt / 2.6 : -dt * 3));
-    const T = 9;
-    for (let i = 0; i < this.n; i++) {
-      const u = i / (this.n - 1), l = klam((mjukt(this.tand) * 1.25 - u) / 0.2), front = Math.exp(-(((mjukt(this.tand) * 1.25 - 0.1 - u) / 0.04) ** 2)) * +(this.tand < 1);
-      for (let j = 0; j < T; j++) this.ljus.setXY(i * T + j, l, front);
-    }
-    this.ljus.needsUpdate = true;
-  }
-}
-
-/** Slutet på toppen: halsduken i snön, dragkampen, hur den lindar sig runt dem båda, och vägen mot månen. */
+/** Slutet på toppen: halsduken i snön, dragkampen, och hur den lindar sig runt dem båda. */
 export class Toppvy {
   private halvor: Tyg[];
   private hang: Tyg[];
@@ -174,7 +118,6 @@ export class Toppvy {
   private upp: Uppstig[];
   private kragar: ReturnType<typeof krage>[] = [];
   private bet = [0, 0];
-  private vag: Manvag;
   private sprut = 0;
   constructor(private vy: Varldsvy, private klumpar: Klumpar, private hundarna: Fjallhundar) {
     const { plats } = (vy.v.egna as Fjallet).halsduk;
@@ -190,7 +133,6 @@ export class Toppvy {
     vy.rot.add(this.hog, ...this.tofs, this.marken);
     this.marken.position.y = plats[1];
     this.upp = (['skall', 'klibb'] as const).map((vem) => new Uppstig(this.marken, vem));
-    this.vag = new Manvag(vy, [plats[0], plats[1] - 1.9, plats[2] - 8]);
   }
   handelse(h: Handelse) {
     if (h.typ !== 'fjall:halsduk') return;
@@ -203,7 +145,6 @@ export class Toppvy {
   }
   rita(hundar: readonly Hund[], t: number, dt: number) {
     const { vy } = this, { v } = vy, f = v.egna as Fjallet, H = f.halsduk, [x, y, z] = H.plats, L = v.med('skall'), nara = v.hundar.some((h) => h.z < -520), syns = nara && v.hundar.some((h) => h.z < -546);
-    this.vag.rita(dt, v.hundar.some((h) => h.z < -550 && h.paMarken) || H.loss > 0, H.loss > 0.5);
     for (const q of [...this.halvor, ...this.hang]) q.g.visible = syns;
     this.hog.visible = this.marken.visible = syns;
     this.tofs.forEach((q) => (q.visible = syns));
