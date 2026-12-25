@@ -65,7 +65,7 @@ const hallonen: Bana = {
   godis: tradgarden.godis.map((g) => (g.x === 12 && g.z === -27 ? { ...g, x: 11, y: 4 } : g.x === -12 && g.z === -333 ? { ...g, x: -11, y: 4, z: -334 } : g)),
 }, rovan: Bana = { ...storbygget, frukter: [{ x: 7, z: -203.5, sort: 'rova' }] };
 test('krafterna börjar inte före kapitel 5', () => {
-  for (const b of KAPITEL.slice(0, 2)) expect({ id: b.id, frukter: b.frukter ?? [] }).toEqual({ id: b.id, frukter: [] });
+  for (const b of KAPITEL.slice(0, 4)) expect({ id: b.id, frukter: b.frukter ?? [] }).toEqual({ id: b.id, frukter: [] });
 });
 test('benen intill hallonen nås bara med hallonets hopp, av båda hundarna', async () => {
   for (const [frukt, f] of hallonen.frukter!.entries()) {
