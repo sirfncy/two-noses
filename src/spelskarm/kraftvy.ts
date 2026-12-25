@@ -39,8 +39,8 @@ function vippan(m: Man, n: 0 | 1) {
   sten.add(sak(ihop([form, ...stenband((y) => sqrt(max(0.01, R * R - y * y)), -0.1, 0.1, VEMFARG.klibb, 10)]), 0.05));
   const glans = skenet('#a86bff', 3.4, 0.5), u = (glans.material as THREE.ShaderMaterial).uniforms.styrka;
   vy.rot.add(sten, glans);
-  const hem = new THREE.Vector3(v.sten[0], v.topp + R * 0.92 + m.mark.under(...v.sten), v.sten[1]), p = new THREE.Vector3(), fran = new THREE.Vector3();
-  let nere = 0, stot = 0;
+  const hem = new THREE.Vector3(v.sten[0], v.topp + R * 0.92 + m.mark.under(...v.sten), v.sten[1]), p = new THREE.Vector3(), fran = hem.clone(), taget = hem.clone();
+  let nere = 0, stot = 0, upp = 0, storlek = 1, burits = false;
   m.efter.push(({ hundar }, t, dt) => {
     const lage = q.stenar[n], bars = q.buren === n, nara = abs((r.v.hundar[0].z + r.v.hundar[1].z) / 2 - v.z) < 34;
     sten.visible = glans.visible = nara;
@@ -57,16 +57,23 @@ function vippan(m: Man, n: 0 | 1) {
     hall.rotation.z = Math.atan2(hog - lag, K.lang * 2) + sin(t * 40) * 0.012 * stot;
     // På ryggen sjunker den ner lite för varje steg han tar. Sedan flyger den hem i en båge.
     const rygg = hundar[r.kada].f.g.position, styrka = bars ? kvar(q.tung) : 0;
+    upp = bars ? min(1, upp + dt / 0.3) : 0;
     if (bars) p.set(rygg.x, rygg.y + 1.56 + 0.04 * sin(t * 9) * klam(hypot(r.v.hundar[r.kada].vx, r.v.hundar[r.kada].vz) / 2), rygg.z + 0.05);
     else {
       const f = mjuk(lage.hem);
-      p.lerpVectors(fran.set(...lage.fran), hem, f);
+      if (burits) fran.copy(sten.position);
+      p.lerpVectors(fran, hem, f);
       p.y += sin(f * PI) * 1.6 * (lage.hem < 1 ? 1 : 0);
     }
-    if (sten.position.distanceTo(p) > 6 || lage.hem < 1) sten.position.lerp(p, bars && sten.position.distanceTo(p) < 6 ? min(1, dt * 18) : 1);
+    // När han tar den far den i en liten båge upp på ryggen, och sedan sitter den fast där. Därifrån flyger den hem.
+    if (bars && upp < 1) sten.position.lerpVectors(taget, p, mjuk(upp)).setY(mellan(taget.y, p.y, mjuk(upp)) + sin(upp * PI) * 0.5);
     else sten.position.copy(p);
-    sten.rotation.set(0, bars ? r.v.hundar[r.kada].vinkel : t * 0.12 * (1 - lage.hem) + n, 0);
-    sten.scale.setScalar(bars ? 0.86 : 1);
+    if (!bars) taget.copy(p);
+    burits = bars;
+    const vrid = (bars ? hundar[r.kada].f.g.rotation.y : n) - sten.rotation.y;
+    sten.rotation.y += Math.atan2(sin(vrid), cos(vrid)) * (upp === 1 ? 1 : min(1, dt * 8));
+    storlek = mot(storlek, bars ? 0.86 : 1, dt, 12);
+    sten.scale.setScalar(storlek);
     glans.position.copy(sten.position);
     u.value = mot(u.value, bars ? 0.2 + 0.7 * styrka : q.klar(n) ? 0 : 0.3 + 0.08 * sin(t * 2), dt, 9);
     // Medan han är tung dras stoftet in mot stenen.

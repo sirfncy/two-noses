@@ -41,8 +41,8 @@ export class Mankrafter {
   /** Sekunder kvar som var och en är full av stjärnstoft. */
   readonly laddad: [number, number] = [0, 0];
   readonly flyg: [Flykt | null, Flykt | null] = [null, null];
-  /** Tyngdstenarna: hur långt hem de har flugit (1 är hemma), och varifrån. */
-  readonly stenar: { hem: number; fran: P3 }[];
+  /** Tyngdstenarna: hur långt hem de har flugit. 1 är hemma. */
+  readonly stenar: { hem: number }[];
   /** Vipporna: 0 är Echos ände nere, 1 är Kådas. */
   readonly lut: [number, number] = [0, 0];
   private nere: [number, number] = [0, 0];
@@ -57,7 +57,7 @@ export class Mankrafter {
   constructor(private r: Rymd, readonly d: Kraftdata) {
     this.fyrklar = r.bygg.lost(d.fyr.id);
     this.tand = d.fyr.stjarnor.map(() => this.fyrklar);
-    this.stenar = d.vippor.map((q) => ({ hem: 1, fran: [q.sten[0], q.topp, q.sten[1]] }));
+    this.stenar = d.vippor.map(() => ({ hem: 1 }));
     this.kroppar = d.vippor.map((q) => {
       const rund = (ut: number, h: number, br: number) => r.bygg.rund(q.x + ut, q.topp + h, q.z, br, h, true);
       rund(-K.lang / 2, 0.2, 0.42);
@@ -287,7 +287,6 @@ export class Mankrafter {
       if (!this.flyg[r.kada]) this.tung -= DT;
       if (this.tung <= 0 || this.klar(n) || kada.bubbla > 0 || r.virvel[r.kada] || Math.hypot(kada.x - q.x, kada.z - q.z) > K.langst) {
         (this.tung = 0), (this.buren = -1);
-        this.stenar[n].fran = [kada.x, kada.y + 1, kada.z];
         bygg.hand('rymd:slocknar', kada.x, kada.y + 1, kada.z, r.kada);
       }
     }
