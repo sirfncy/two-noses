@@ -35,6 +35,8 @@ export interface Pressdata {
   /** Hålen i porten, från vänster till höger. */
   port: { x: number; z: number; b: number; hal: Form[] };
 }
+/** Så högt upp ligger skivan på bordet vid pressen. */
+const SKIVA = 1.18;
 /** Pressen: den stora vrider fram rätt form på golvet och den lilla trycker till uppe i kulan. Geléfiguren flyger iväg till sitt hål i porten, och när alla sitter går den upp. */
 export class Pressen implements Tillagg {
   /** Hur långt bordet har snurrat, i antal formar. Ett helt tal betyder att en form ligger rätt under pressen. */
@@ -56,7 +58,7 @@ export class Pressen implements Tillagg {
     this.klar = rum.bygg.lost('pressen');
     this.sjunkit = +this.klar;
     this.fyllt = d.port.hal.map(() => this.klar);
-    rum.bygg.rund(d.bord.x, 0.6, d.bord.z, d.bord.r, 0.6, true);
+    rum.bygg.rund(d.bord.x, SKIVA, d.bord.z, d.bord.r, SKIVA, true);
     this.form = rum.bygg.block({ x: d.port.x, topp: 5, z: d.port.z, b: d.port.b * 2, h: 5.5, d: 0.6, typ: 'mur' });
     this.form.form.setEnabled(!this.klar);
   }
@@ -78,6 +80,14 @@ export class Pressen implements Tillagg {
     if (this.klar || this.lage !== 'uppe' || this.flyger) return;
     this.lage = 'ner';
     this.rum.bygg.hand('fabrik:pressner', this.d.bord.x, 3, this.d.bord.z);
+    // Den som sitter på bordet, precis under pressen, far iväg som en blöt tvål.
+    const { x, z, r } = this.d.bord;
+    this.rum.v.hundar.forEach((h, i) => this.uppe(h) && Math.hypot(h.x - x - r * 0.62, h.z - z) < 1.2 && this.rum.kasta(i as 0 | 1, [x + r + 1.5, 0, z + 1.7], { hojd: 1.1, tid: 0.5, varv: 1 }));
+  }
+  /** Står hunden uppe på bordet? */
+  private uppe(h: HundLage) {
+    const { x, z, r } = this.d.bord;
+    return !h.ombord && h.y > SKIVA - 0.15 && h.y < SKIVA + 0.3 && Math.hypot(h.x - x, h.z - z) < r;
   }
   steg() {
     const { d, rum } = this;
@@ -85,7 +95,7 @@ export class Pressen implements Tillagg {
     // Bordet går bara åt ett håll. Det stannar till vid varje form, så att man hinner släppa, och glider alltid vidare till nästa när någon släpper däremellan.
     this.hallit = this.snurrar ? this.hallit + DT : 0;
     if (this.lage === 'uppe' && this.y < 0.1) {
-      const forr = Math.floor(this.varv + 0.001);
+      const forr = Math.floor(this.varv + 0.001), fore = this.varv;
       if (this.star > 0) this.star -= DT;
       else if (this.snurrar) this.varv += F.press.varv * DT;
       else if (this.varv - Math.floor(this.varv) > 0.02) this.varv = Math.min(Math.ceil(this.varv), this.varv + F.press.varv * DT);
@@ -94,6 +104,13 @@ export class Pressen implements Tillagg {
         this.star = F.press.stannar;
         rum.bygg.hand('fabrik:tick', d.bord.x, 0.8, d.bord.z);
       }
+      // Den som står på bordet åker karusell.
+      const vrid = ((this.varv - fore) * 2 * Math.PI) / d.former.length;
+      if (vrid) rum.v.hundar.forEach((h, i) => {
+        if (!this.uppe(h) || !h.paMarken) return;
+        rum.bygg.skjuts(i as 0 | 1, ((h.z - d.bord.z) * vrid) / DT, (-(h.x - d.bord.x) * vrid) / DT);
+        h.vinkel += vrid;
+      });
     }
     if (this.lage === 'ner' && (this.y = Math.min(1, this.y + DT / 0.16)) >= 1) {
       this.lage = 'upp';
@@ -124,7 +141,8 @@ export class Pressen implements Tillagg {
     return [x + (k - (hal.length - 1) / 2) * ((b * 2) / hal.length), 1.35, z + 0.35];
   }
   grepp() {
-    return this.klar ? [] : [{ id: 'bordet', x: this.d.bord.x, z: this.d.bord.z, r: this.d.bord.r }];
+    // Från golvet, för ingen kan snurra bordet som den själv står på.
+    return this.klar || this.uppe(this.rum.v.hundar[this.rum.v.med('klibb')]) ? [] : [{ id: 'bordet', x: this.d.bord.x, z: this.d.bord.z, r: this.d.bord.r }];
   }
   runt(): [number, number, number][] {
     return [[this.d.bord.x, this.d.bord.z, this.d.bord.r]];

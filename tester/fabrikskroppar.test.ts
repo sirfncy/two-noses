@@ -1,3 +1,4 @@
+import RAPIER from '@dimforge/rapier3d-compat';
 import { expect, test } from 'vitest';
 import type * as THREE from 'three';
 import { INST } from '../src/installningar';
@@ -13,7 +14,7 @@ import { mot, spelare, stall } from './spela';
 globalThis.addEventListener ??= (() => {}) as typeof addEventListener;
 const { pryl } = await import('../src/spelskarm/fabrikshall');
 const { trampolin } = await import('../src/spelskarm/fabriksprylar');
-const { skapa, vidSkal } = spelare(bana), [E, K] = [0, 1] as const;
+const { skapa, vidSkal, spela } = spelare(bana), [E, K] = [0, 1] as const;
 const vid = async (n: number, ...mer: string[]) => { const v = await skapa(vidSkal(n, [...lostaFore(bana, n), ...mer])); return { v, f: fabrik(v) }; };
 /** Får den lilla plats med mitten här? */
 const plats = (v: Varld, x: number, y: number, z: number) => (v as unknown as { fritt: (i: number, x: number, y: number, z: number) => boolean }).fritt(E, x, y, z);
@@ -21,6 +22,32 @@ const kor = (v: Varld, sek: number, styr: (n: number) => [Styrning, Styrning] = 
 /** Så långt ut från mitten når formen mellan två höjder. */
 const bredd = (former: THREE.BufferGeometry[], y0: number, y1: number) => Math.max(...former.map((g) => { const p = g.attributes.position; let l = 0; for (let i = 0; i < p.count; i++) if (p.getY(i) > y0 && p.getY(i) < y1) l = Math.max(l, Math.hypot(p.getX(i), p.getZ(i))); return l; }));
 
+/** Allt med en kropp som hunden nuddar när den är här. Med `del` under 1 räknas bara mitten av hunden. */
+const nuddar = (v: Varld, i: 0 | 1, [x, y, z]: number[], del = 1) => {
+  const { varld, inre } = v as unknown as { varld: RAPIER.World; inre: { mitt: number; form: RAPIER.Collider }[] }, { mitt, form } = inre[i], ut: RAPIER.Collider[] = [];
+  varld.intersectionsWithShape({ x, y: y + mitt + 0.02, z }, { x: 0, y: 0, z: 0, w: 1 }, new RAPIER.Ball(form.radius() * del), (c) => (c.isEnabled() && !inre.some((q) => q.form.handle === c.handle) && ut.push(c), true));
+  return ut;
+};
+
+test('när två spelar hela kapitlet far ingen rakt igenom något i ett språng', async () => {
+  type Flykt = { fran: number[]; till: number[]; t: number };
+  const nu: (null | { q: Flykt; far: Set<number>; steg: Map<number, number> })[] = [null, null], igenom: string[] = [];
+  let antal = 0;
+  const { v } = await spela({ varje: (w) => ([E, K] as const).forEach((i) => {
+    const q = (fabrik(w) as unknown as { flykt: (Flykt | null)[] }).flykt[i], h = w.hundar[i];
+    // Det hunden står i eller intill när den hoppar, och där den landar, får den nudda: korgen, muggen, glaskulan och stolpen.
+    if (q && nu[i]?.q !== q) (nu[i] = { q, far: new Set([q.fran, q.till].flatMap((p) => nuddar(w, i, p).map((c) => c.handle))), steg: new Map() }), antal++;
+    if (!q || q.t <= 0) return;
+    for (const c of nuddar(w, i, [h.x, h.y, h.z], 0.8)) {
+      const n = (nu[i]!.steg.get(c.handle) ?? 0) + 1, { x, y, z } = c.translation();
+      nu[i]!.steg.set(c.handle, n);
+      if (n === 3 && !nu[i]!.far.has(c.handle)) igenom.push(`${i ? 'den stora' : 'den lilla'} från ${q.fran.map((k) => k.toFixed(1))} till ${q.till.map((k) => k.toFixed(1))} genom det vid ${[x, y, z].map((k) => k.toFixed(1))}`);
+    }
+  }) });
+  expect(v.klar).toBe(true);
+  expect(antal).toBeGreaterThan(14);
+  expect(igenom).toEqual([]);
+});
 test('sakerna på golvet är inte bredare i bild än deras kroppar, och ingen står inuti dem', async () => {
   const { v } = await vid(0);
   for (const q of data.prylar) {
@@ -59,6 +86,32 @@ test('trampolinerna syns på samma höjd som man landar på', () => {
     expect(Math.abs(topp - 0.6)).toBeLessThan(0.07);
     expect(Math.abs(bredd(former, 0.2, 0.6) - h.r)).toBeLessThan(0.16);
   });
+});
+test('på bordet vid pressen står man ovanpå skivan, åker runt med den och far iväg när pressen kommer', async () => {
+  const { v, f } = await vid(1, 'klon'), { x, z, r } = data.press.bord, P = f.press;
+  for (const y of [0.02, 0.6, 1]) expect({ y, plats: plats(v, x, y, z) }).toEqual({ y, plats: false });
+  stall(v, E, x - 1.3, z, 1.2);
+  stall(v, K, x, z + r + 0.9);
+  kor(v, 0.4);
+  expect(Math.abs(v.hundar[E].y - 1.18)).toBeLessThan(0.05);
+  // Vännen håller i bordet från golvet, och då åker den lilla karusell.
+  const HALL = { ...STILLA, hallerFormaga: true }, vinkel = () => Math.atan2(v.hundar[E].x - x, v.hundar[E].z - z), fore = vinkel();
+  let runt = 0, sist = fore;
+  kor(v, 2.4, () => { const w = vinkel(); runt += Math.atan2(Math.sin(w - sist), Math.cos(w - sist)); sist = w; return [STILLA, HALL]; });
+  expect(P.varv).toBeGreaterThan(1.5);
+  expect({ runt: Math.abs(runt - (P.varv * 2 * Math.PI) / data.press.former.length) < 0.35, kvar: Math.abs(v.hundar[E].y - 1.18) < 0.05 }, `${runt.toFixed(2)} rad, bordet ${P.varv.toFixed(2)}`).toEqual({ runt: true, kvar: true });
+  // Rätt under pressen kastas den undan och landar på golvet bredvid.
+  kor(v, 1.2);
+  stall(v, E, x + r * 0.62, z, 1.2);
+  kor(v, 0.2);
+  P.tryck();
+  kor(v, 0.9);
+  const h = v.hundar[E];
+  expect({ golvet: h.y < 0.1, bredvid: Math.hypot(h.x - x, h.z - z) > r + 0.3 }, `${h.x.toFixed(2)} ${h.y.toFixed(2)} ${h.z.toFixed(2)}`).toEqual({ golvet: true, bredvid: true });
+  // Står den stora själv uppe på bordet får den inte tag i det.
+  stall(v, K, x, z + 0.4, 1.2);
+  kor(v, 0.5, () => [STILLA, HALL]);
+  expect(P.snurrar).toBe(false);
 });
 test('hundarna springer upp på snödrivorna utanför porten och står på snön', async () => {
   for (const [nr, q] of data.drivor.entries()) for (const i of [E, K]) {

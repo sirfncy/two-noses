@@ -120,7 +120,7 @@ export const data: Fabriksdata = {
   klibb: { polar: [{ x: 4.6, z: -123.4, r: 1.75 }], tunnor: [{ x: 7.4, z: -124.6, r: 1, h: 1.6, vrid: -1.15 }, { x: -8.6, z: -186.3, r: 1.5, h: 2.3, vrid: 1.15 }], flod: FLOD },
   kex: { r: 1.3, stopp: [[0, -245.2], [1.35, -254.4]], kant: -252, hogar: [{ x: 0, z: -249, antal: 4, bort: 4.4 }] },
   flotte: { x: 0, fran: -254.4, till: -282.4, r: 1.3, strand: -252, sparr: { efter: 2, antal: 4 } },
-  snodd: { x: 0, z: -291, till: [0, 0, -307.8], matta: { b: 4, fran: -307.4, till: -293.6 } },
+  snodd: { x: 0, z: -291, till: [0, 0, -309.4], matta: { b: 4, fran: -307.4, till: -293.6 } },
   deg: { x: 0, b: 13, fran: -314, till: -323, flik: [-3.6, -313.6] },
   maskin: {
     ...M, mage: [6.4, 2.9], fastnat: [[-2.2, M.z - 4.6, 1.5], [2.2, M.z - 4.6, 1.5], [-1.3, M.z - 6.9, 1.3], [1.35, M.z - 6.9, 1.25], [0, M.z - 4.1, 1.05]], stod: [[-4.2, M.z - 0.38, 0.3], [4.2, M.z - 0.38, 0.3]],
@@ -133,12 +133,13 @@ export const data: Fabriksdata = {
     ror: { gul: [8.4, 0, -28], bla: [11.8, 0, -32.6], ut: [9.4, -34], ben: 0 },
     krok: { x: -10.4, z: -142.4, upp: 4.7, ner: 0.7, rep: [-6.6, -138.4], kran: [-12.9, -142.9], ben: 1 },
     lock: { x: -11.4, z: -350.4, r: 1.2, h: 1.9, godis: 1.45, ben: 2 },
-    orgel: { x: 10.2, z: -143.6, antal: 7 },
+    orgel: { x: 10.2, z: -155.6, antal: 7 },
     bubbla: { x: 9.6, z: -194.4, spak: [6.6, -193.8] },
   },
   kanan,
   port: { x: 0, z: PORT, b: 2.6, kedja: [-4.3, PORT + 1.05], krok: [2.6, KASSE.z - 1.5] },
-  bad: [{ vad: 'choklad', fran: -199, till: -307 }, { vad: 'deg', fran: -313, till: -324 }, { vad: 'choklad', fran: -380, till: -555 }],
+  // Gränsen mellan två sorter vajar några meter åt båda håll, så den går alltid mitt under ett golv.
+  bad: [{ vad: 'choklad', fran: -195, till: -310 }, { vad: 'deg', fran: -310, till: -328 }, { vad: 'choklad', fran: -376, till: -559 }],
 };
 
 // ---------- Godis: 85 bitar, 21 per scen och 22 i den sista. 15 är gömda ----------
@@ -163,8 +164,8 @@ const fore: Godis[] = [
   // 4. Degmaskinen
   vid(3, -2.4, 0.7, -328.6), vid(3, 2.4, 0.7, -330.4),
 ];
-/** De som kommer med regnet när degmaskinen rapar. */
-const regnet = ([[-9.4, -330], [2.8, -333.4], [9.6, -329.4], [-5.4, -338.6], [5, -339.4], [-1.6, -341.4], [-9.6, -345.4], [9.4, -346.6]] as const).map(([x, z]) => vid(3, x, 0.7, z));
+/** De som kommer med regnet när degmaskinen rapar. De ligger så nära mitten att båda hundarna syns bra medan de samlar. */
+const regnet = ([[-4.2, -331], [2.4, -333.6], [6.6, -330.4], [-3.6, -337.6], [4, -339], [-1, -342], [-5.6, -345.4], [5.6, -346.8]] as const).map(([x, z]) => vid(3, x, 0.7, z));
 const godis: Godis[] = [
   ...fore, ...regnet,
   // Chokladkanan: ytterst i rännorna, så att det lönar sig att styra.
@@ -253,7 +254,7 @@ const moment: Moment[] = [
     skall: (v, i) => { const { korg } = data.lopband, h = v.hundar[i]; return h.ombord ? har(v, i) : h.z > -66 && h.y > 1 ? { x: 6, z: -68.4 } : { x: korg.x - 1, z: korg.z + 1.3, nara: 0.6, gor: 'skall' }; },
   },
   {
-    id: 'skopor', scen: 0, z: -78, nara: 17, direkt: true, klar: (v) => F(v).skopor.klar, skall: vidR('t-skopor', 0.4, -1.5),
+    id: 'skopor', scen: 0, z: -78, nara: 17, direkt: true, klar: (v) => F(v).skopor.klar, skall: vidR('t-skopor', 1.7, 0.6),
     klibb: (v, i) => { const [x, z] = F(v).skopor.plats; return v.hundar[i].y > V - 0.5 ? { x: -1.4, z: -84 } : { x, z, nara: 0.5, gor: 'skall' }; },
   },
   {

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { INST } from '../installningar';
+import { SKAL, skalX } from '../regler/bana';
 import { FLACK, STOLPE } from '../regler/degmaskinen';
 import type { Fabriken } from '../regler/fabriken';
 import { benform, boll, cyl, farga, hud, ihop, kontur, malat, pa, ring, ror, sak, slump, svarv, utanSkugga } from './former';
@@ -179,7 +180,7 @@ export function degmaskinsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   allt.add(kropp);
   mage.krympt = D.krympt;
   mage.satt();
-  kropp.add(mage.g, ansikte.g);
+  kropp.add(mage.g, utanSkugga(ansikte.g));
   // Bagarmössan av deg, med en vit krans under.
   const krans = sak(ihop([pa(ring(1, 0.17, TON.gradde), 0, 0, 0, [P / 2, 0, 0]), pa(cyl(0.98, 0.98, 0.3, TON.gradde, 30), 0, 0.02, 0)]), 0.045), mossa = sak(mala(nat(klotfalt([[[0, 0.1, 0], [0, 0.75, 0], 0.86, 0.72, 0.2], ...Array.from({ length: 6 }, (_, i): [P3, P3, number, number, number] => { const a = (i / 6) * 2 * P + 0.3; return [[Math.sin(a) * 0.62, 0.72, Math.cos(a) * 0.62], [Math.sin(a) * 0.7, 0.98, Math.cos(a) * 0.7], 0.42, 0.45, 0.16]; }), [[0, 1.1, 0], [0.05, 1.32, 0], 0.55, 0.42, 0.2]]), [[-1.4, 0, -1.4], [1.4, 1.95, 1.4]], 0.1), (_x, y, z) => (y < 0.45 ? '#ecd3a0' : z > 0.2 && y > 0.8 ? '#fffaf0' : '#fdeccb')), 0.05), hatt = new THREE.Group();
   hatt.add(krans, mossa);
@@ -203,7 +204,7 @@ export function degmaskinsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   huv.position.set(0, 0.2, -0.98);
   huv.add(kupa, grepp);
   navel.add(sarg, knopp, huv);
-  kropp.add(navel);
+  kropp.add(utanSkugga(navel));
   const greppet = new THREE.Vector3();
   // Svansen snor sig runt degen på stolpen, eller runt handen som lyfter.
   D.armar.forEach((L) => vy.grepp.set(L.id, () => (L.a.sort === 'lyfter' ? { p: [L.tip.x, L.tip.y - 0.1, L.tip.z], r: 0.4, ut: 0.75 } : { p: [L.a.x, STOLPE + 0.02, L.a.z], r: 0.55, ut: 0.95 })));
@@ -227,8 +228,18 @@ export function degmaskinsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   const skuggor = new Skara(vy, farga(new THREE.CircleGeometry(1, 26).rotateX(-P / 2), '#8a4a5e'), 8, { kant: 0, skugga: false, material: new THREE.MeshBasicMaterial({ color: '#8a4a5e', transparent: true, opacity: 0.34, depthWrite: false }) });
 
   // Godisregnet: benen som ska samlas, och kulor i alla färger som studsar och rullar undan.
-  const ben = new Skara(vy, benform('#ffc21f'), Math.max(1, regn.length), { kant: 0.022 }), KULOR = 54, FARG = ['#ff5f8d', '#7fd257', '#ffd257', '#b48cf2', '#6fc7dd', '#ff9a4d'], kulform = new Skara(vy, boll(0.2, '#ffffff', 10), KULOR, { kant: 0.03, farger: true }), rok = new Rok();
-  const kulor = Array.from({ length: KULOR }, (_, i) => ({ p: new THREE.Vector3((slump(i, 1) * 2 - 1) * 11.6, 0.2, MZ + 8 + slump(i, 2) * 21), v: new THREE.Vector3(), start: 0.1 + (i / KULOR) * (F.rapar - 0.5), ute: D.lugn }));
+  const ben = new Skara(vy, benform('#ffc21f'), Math.max(1, regn.length), { kant: 0.022 }), KULOR = 96, FARG = ['#ff5f8d', '#7fd257', '#ffd257', '#b48cf2', '#6fc7dd', '#ff9a4d'], kulform = new Skara(vy, boll(0.2, '#ffffff', 12), KULOR, { kant: 0.03, farger: true }), rok = new Rok();
+  // De flesta är små, men var sjunde är en stor tuggummikula.
+  const kulor = Array.from({ length: KULOR }, (_, i) => ({ s: i % 7 === 3 ? 1.9 + slump(i, 5) * 0.9 : 0.8 + slump(i, 5) * 0.5, p: new THREE.Vector3((slump(i, 1) * 2 - 1) * 12, 0.2, MZ + 7 + slump(i, 2) * 23), v: new THREE.Vector3(), start: 0.1 + (i / KULOR) * (F.rapar - 0.5), ute: D.lugn }));
+  // De rullar runt allt som står på golvet: stolparna, skålen, grytan, sakerna längs kanterna och benen.
+  const { lock } = f.data.fynd, runtom = [
+    ...data.map((a) => [a.x, a.z, 0.6]), ...vy.v.bana.skalar.map((q) => [skalX(q), q.z, SKAL.nere]), [lock.x, lock.z, lock.r + 0.1],
+    ...f.data.prylar.map((q) => [q.x, q.z, q.sort === 'lykta' ? 0.32 : q.r]), ...vy.v.bana.godis.map((g) => [g.x, g.z, 0.36]),
+  ].filter(([, z]) => z > MZ && z < MZ + 32), undan = (p: THREE.Vector3, kr: number) => runtom.forEach(([x, z, r]) => {
+    const ax = p.x - x, az = p.z - z, d = Math.hypot(ax, az) || 1;
+    if (d < r + kr) (p.x = x + (ax / d) * (r + kr)), (p.z = z + (az / d) * (r + kr));
+  });
+  kulor.forEach((q) => undan(q.p, 0.2 * q.s));
   allt.add(rok.m);
 
   // Slangarna från muren in i sidorna.
@@ -427,19 +438,26 @@ export function degmaskinsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
         }
         q.v.y -= 16 * dt;
         q.p.addScaledVector(q.v, dt);
-        if (q.p.y < 0.2) { q.p.y = 0.2; q.v.y = q.v.y < -2 ? -q.v.y * 0.42 : 0; q.v.x *= 0.8; q.v.z *= 0.8; }
-        if (q.p.y < 0.5) {
+        const kr = 0.2 * q.s;
+        if (q.p.y < kr) { q.p.y = kr; q.v.y = q.v.y < -2 ? -q.v.y * 0.42 : 0; q.v.x *= 0.8; q.v.z *= 0.8; }
+        if (q.p.y < kr + 0.3) {
           const br = Math.exp(-dt * 1.7);
           q.v.x *= br;
           q.v.z *= br;
-          vy.v.hundar.forEach((h, k) => { const ax = q.p.x - h.x, az = q.p.z - h.z, d = Math.hypot(ax, az) || 1, r = vy.v.typer[k].kropp.radie + 0.24; if (d < r && h.y < 0.5) { q.p.x += (ax / d) * (r - d); q.p.z += (az / d) * (r - d); q.v.x = (ax / d) * 3.4 + h.vx * 0.55; q.v.z = (az / d) * 3.4 + h.vz * 0.55; q.v.y = 1.6; } });
-          for (const { x, z } of data) { const ax = q.p.x - x, az = q.p.z - z, d = Math.hypot(ax, az) || 1; if (d < 0.9) (q.p.x = x + (ax / d) * 0.9), (q.p.z = z + (az / d) * 0.9); }
-          const ax = q.p.x - MX, az = q.p.z - MZ, d = Math.hypot(ax, az), R = mage.punkt(0.1, 0).z + 0.3;
+          vy.v.hundar.forEach((h, k) => { const ax = q.p.x - h.x, az = q.p.z - h.z, d = Math.hypot(ax, az) || 1, r = vy.v.typer[k].kropp.radie + kr + 0.04; if (d < r && h.y < 0.5) { q.p.x += (ax / d) * (r - d); q.p.z += (az / d) * (r - d); q.v.x = (ax / d) * 3.4 + h.vx * 0.55; q.v.z = (az / d) * 3.4 + h.vz * 0.55; q.v.y = 1.6; } });
+          undan(q.p, kr);
+          // Och de knuffar undan varandra.
+          for (let j = 0; j < i; j++) {
+            const o = kulor[j], bx = q.p.x - o.p.x, bz = q.p.z - o.p.z, l = Math.hypot(bx, bz) || 1, over = kr + 0.2 * o.s - l;
+            if (!o.ute || over <= 0 || o.p.y > kr + 0.2 * o.s) continue;
+            q.p.x += (bx / l) * over * 0.5; q.p.z += (bz / l) * over * 0.5; o.p.x -= (bx / l) * over * 0.5; o.p.z -= (bz / l) * over * 0.5;
+          }
+          const ax = q.p.x - MX, az = q.p.z - MZ, d = Math.hypot(ax, az), R = mage.punkt(0.1, 0).z + 0.1 + kr;
           if (d < R) (q.p.x = MX + (ax / d) * R), (q.p.z = MZ + (az / d) * R);
           q.p.x = klam(q.p.x, -13.2, 13.2);
           q.p.z = klam(q.p.z, MZ + 0.9, MZ + 31);
         }
-        if (synsVid(vy, q.p.z)) kulform.satt(q.p.x, q.p.y, q.p.z, [q.p.z * 4, 0, -q.p.x * 4], 1, FARG[i % 6]);
+        if (synsVid(vy, q.p.z)) kulform.satt(q.p.x, q.p.y, q.p.z, [q.p.z * 4, 0, -q.p.x * 4], q.s, FARG[i % 6]);
       });
       // Slangarna hänger mellan muren och sidorna, och dras med när magen krymper.
       for (const q of slangar) {
@@ -456,8 +474,11 @@ export function degmaskinsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   });
 }
 
-/** Bilden backar och lyfter blicken när hundarna kommer fram till maskinen, så att hela den syns. */
+/**
+ * Bilden backar och lyfter blicken när hundarna kommer fram till maskinen, så att hela den syns. När de går förbi den efteråt står kameran högre, så att mössan inte är i vägen.
+ * I fabriken ser man lite längre än annars. Den är en enda lång hall, och det som väntar längre fram ska synas.
+ */
 export function maskinkamera(f: Fabriken, z: number) {
-  const { maskin: D } = f, inne = mjuk(D.d.z - z, -34, -26) * (1 - (D.rapT > F.rapar + F.regn ? 1 : 0)) * (z > D.d.z + 3 ? 1 : 0);
-  return inne > 0 ? { bort: 3.4 * inne, titt: 2.5 * inne } : null;
+  const { maskin: D } = f, M = D.d.z, inne = mjuk(M - z, -34, -26) * (D.rapT > F.rapar + F.regn || z < M + 3 ? 0 : 1), forbi = D.lugn && z > M - 30 ? mjuk(M - z, -7, 1) : 0;
+  return { bort: 3.4 * inne, titt: 2.5 * inne, hojd: 0.68 + 0.24 * forbi, mer: 4 + 3 * inne };
 }

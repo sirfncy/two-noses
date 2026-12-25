@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import { FLYTER, SKUMBIT, type Bit } from '../regler/degrummet';
 import type { Fabriken } from '../regler/fabriken';
+import { RULLE, rullens } from '../regler/snodden';
 import { boll, farga, glsl, hud, ihop, pa, ring, ror, sak, slump, svarv, utanSkugga } from './former';
 import { hoppain } from './fabriksband';
 import { polkastaket } from './fabrikshall';
@@ -207,7 +208,7 @@ function snoddvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   });
 
   // Mattan: ett surt godisband i regnbågens färger. Den ligger hoprullad och rullar ut sig över floden.
-  const L = m.till - m.fran, FARGER = ['#ff6276', '#ffab3d', '#ffe267', '#8edb6a', '#6cc0f2', '#bb95f4'], TJ = 0.07, R0 = 0.17, BORJAN = 0.7, bandfarg = (a: number) => FARGER[klam(Math.floor((a / m.b + 0.5) * 6), 0, 5)];
+  const L = m.till - m.fran, FARGER = ['#ff6276', '#ffab3d', '#ffe267', '#8edb6a', '#6cc0f2', '#bb95f4'], bandfarg = (a: number) => FARGER[klam(Math.floor((a / m.b + 0.5) * 6), 0, 5)];
   const remsa = grupp(vy, x, 0, m.fran + L / 2, L + 3), band = sak(farga(new THREE.BoxGeometry(m.b, 0.07, 1, 24, 1, 1).translate(0, 0.002, 0.5), bandfarg), 0.045);
   remsa.add(band);
   band.position.z = -L / 2;
@@ -219,7 +220,7 @@ function snoddvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   let forr = -1, snurr = 0;
   vy.uppdatera.push((t) => {
     if (!synsVid(vy, m.fran + L / 2, 50, 26)) return;
-    const u = S.ute, langd = BORJAN + (L - BORJAN) * u, rest = L - langd, R = Math.sqrt(R0 * R0 + (rest * TJ) / P), slut = klam((1 - u) * 14);
+    const u = S.ute, langd = RULLE.framme + (L - RULLE.framme) * u, R = rullens(L - langd), slut = klam((1 - u) * 14);
     if (forr >= 0) snurr += (langd - forr) / R;
     forr = langd;
     band.scale.z = langd;

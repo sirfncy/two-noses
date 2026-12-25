@@ -13,11 +13,15 @@ export interface Snoddata {
   /** Mitt emellan de två stolparna. */
   x: number;
   z: number;
-  /** Där den som flyger landar. */
+  /** Där den som flyger landar, så långt bakom rullen att bågen går över den. */
   till: P3;
   /** Mattan, från den hoprullade änden till den som når tillbaka. */
   matta: { b: number; fran: number; till: number };
 }
+/** Mattan är en remsa som ligger hoprullad: så mycket av den ligger framme från början, så tjock är den och så smal är rullen innerst. Bilden läser samma mått. */
+export const RULLE = { framme: 0.7, tjock: 0.07, karna: 0.17 };
+/** Rullens radie när så här många meter av remsan är kvar i den. */
+export const rullens = (kvar: number) => Math.sqrt(RULLE.karna ** 2 + (kvar * RULLE.tjock) / Math.PI);
 export class Snodden implements Tillagg {
   /** Hur långt snodden är spänd, 0–1. Den svänger fram förbi noll när den släpps. */
   drag = 0;
@@ -35,10 +39,10 @@ export class Snodden implements Tillagg {
   constructor(private rum: Rum, readonly d: Snoddata) {
     this.klar = rum.bygg.lost('snodden');
     this.ute = +this.klar;
-    const { matta: m } = d;
+    const { matta: m } = d, stor = 2 * rullens(m.till - m.fran - RULLE.framme);
     for (const sida of [-1, 1]) rum.bygg.rund(d.x + sida * F.bredd, 1, d.z, 0.24, 1, true);
     this.form = rum.bygg.block({ x: d.x, topp: 0.03, z: 0, b: m.b, h: 0.4, d: m.till - m.fran, typ: 'hylla' });
-    this.rulle = rum.bygg.block({ x: d.x, topp: 1, z: m.fran + 0.7, b: m.b, h: 1, d: 1, typ: 'hylla' });
+    this.rulle = rum.bygg.block({ x: d.x, topp: stor, z: m.fran + RULLE.framme, b: m.b, h: stor, d: stor, typ: 'hylla' });
     this.rulle.form.setEnabled(!this.klar);
     this.flytta();
   }
