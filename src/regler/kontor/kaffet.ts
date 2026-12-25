@@ -45,6 +45,9 @@ export class Kaffet implements Del {
   /** Hur bruna de är av kaffet, från 1 till 0. */
   readonly brun: [number, number] = [0, 0];
   private driv = 0;
+  /** Tog hon tag i kranen medan han stod på kexet? */
+  private forsok = false;
+  private haller = false;
   private former;
   private kex;
   private golv;
@@ -115,7 +118,7 @@ export class Kaffet implements Del {
       bygg.hand('kontor:ventil', MASKINEN.x, MASKINEN.h, MASKINEN.z);
     }
     // Strålen rör om i sjön, så att den andra biten driver. När kranen är stängd stannar den där den är.
-    this.driv += this.rinner * DT * K.driver;
+    this.driv += (this.rinner * DT * K.driver) / this.lugn;
     for (const [n, q] of this.bitar.entries()) {
       if (n) q.x = Math.sin(this.driv) * K.ut;
       const pa = L.paMarken && L.y > 0.05 && L.y < 0.5 && avst(L, q.x, BITAR[n].z) < BIT.r + 0.3;
@@ -132,6 +135,12 @@ export class Kaffet implements Del {
       this.former[n].form.setTranslation({ x: q.x, y: BIT.topp - 0.3, z: BITAR[n].z });
     }
     if (!this.natt && L.paMarken && L.y > 0.1 && L.y < 0.5 && avst(L, KEXET.x, KEXET.z) < KEXET.r + 0.2) (this.natt = true), (this.missar = 0), bygg.hand('kontor:kexet', L.x, 0.3, L.z, liten);
+    // Stänger hon när biten är för långt bort kommer han inte vidare. Det är också en miss, och då driver den lugnare nästa gång.
+    const kexet = this.natt && L.paMarken && avst(L, KEXET.x, KEXET.z) < KEXET.r + 0.3;
+    if (haller && kexet && !this.haller) this.forsok = true;
+    if (!haller && this.haller && this.forsok && kexet) this.missar++;
+    if (!haller || !this.natt) this.forsok = false;
+    this.haller = haller;
     if (this.over(L) && L.paMarken && this.missar) this.missar = 0;
     if (L.z > SJON.z0) this.natt = false;
   }
