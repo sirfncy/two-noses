@@ -991,7 +991,7 @@ export class Varld {
     const fel = this.moment()?.fel, ar = this.hundar.map((h, i) => !!fel && !h.ombord && !h.bubbla && fel(this, i as 0 | 1));
     this.hundar.forEach((h, i) => {
       this.vilse[i] = (ar[i] && !ar[i ? 0 : 1]) || (!h.ombord && !h.bubbla && this.utanfor(h, i)) ? this.vilse[i] + DT * VAR : 0;
-      if (this.vilse[i] >= INST.bubbla.hamtar && this.hamtaTill(h, i)) this.vilse[i] = 0;
+      if (this.vilse[i] >= INST.bubbla.hamtar && this.hamtaTill(h, i, 0)) this.vilse[i] = 0;
     });
   }
   /** Är platsen inne i ett bo, där den stora inte kommer ut genom hålet, eller på något annat ställe som bara vännen tar sig ifrån? Då är det här utanför. */
@@ -1001,14 +1001,14 @@ export class Varld {
     const hal = this.typer[i].storlek === 'stor' && bon(this.bana).find((q) => iBoet(p, q));
     return hal ? [hal.x, 0, hal.z + 1.4] : null;
   }
-  /** En bubbla hämtar hunden till vännen, en bit bort. Är vännen inte på fast mark bärs den tillbaka till land i stället. */
-  private hamtaTill(h: HundLage, i: number): boolean {
+  /** En bubbla hämtar hunden till vännen, en bit bort. Är vännen inte på fast mark bärs den tillbaka till land i stället. Är de närmare än `narmast` går den själv, om den kan. */
+  private hamtaTill(h: HundLage, i: number, narmast = 3): boolean {
     const van = this.hundar[i ? 0 : 1], [x, y, z] = this.inre[i ? 0 : 1].trygg, [ex, , ez] = this.inre[i].trygg, instangd = this.utanfor(h, i), ute = instangd ?? this.utanfor(van, i);
     // Sitter vännen på en maskin väntar den där tills båda är med. Då bärs hunden till platsen där vännen klev på.
     const vantar = this.maskiner.some((q) => q.m.id === van.ombord);
     if (h.ombord || h.bubbla || (!instangd && ((van.ombord && !vantar) || van.bubbla))) return false;
     if (ute) {
-      if (!instangd && Math.hypot(ute[0] - h.x, ute[2] - h.z) < 3) return false;
+      if (!instangd && Math.hypot(ute[0] - h.x, ute[2] - h.z) < narmast) return false;
       this.inre[i].trygg = ute;
     } else if (!vantar && Math.hypot(x - van.x, z - van.z) > 3) {
       // Är det nära går den några steg in på land i stället. Ute på kanten är det vatten åt alla håll den vill.
@@ -1018,7 +1018,7 @@ export class Varld {
         return false;
       }
     } else {
-      if (Math.hypot(x - h.x, z - h.z) < 3) return false;
+      if (Math.hypot(x - h.x, z - h.z) < narmast) return false;
       // Bredvid vännen, inåt mitten av banan. Är det något där, eller ingen mark i samma höjd, blir det på samma ställe som vännen.
       const bredvid = x - (Math.sign(x) || 1) * 1.4, mark = this.stralNer(i, bredvid, z, y + 0.5);
       this.inre[i].trygg = [mark !== null && Math.abs(mark - y) < 0.3 && this.fastMark(bredvid, z) && this.fritt(i, bredvid, y, z) ? bredvid : x, y, z];
