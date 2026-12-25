@@ -128,7 +128,7 @@ export class Tassarna implements Omgang {
     const { k } = this, { v, bygg, stor } = k.r, S = v.hundar[stor], haller = S.fast === 'kattass', g = this.skugga;
     if (haller && !this.hallen) (this.kvar = T.orkar * k.lugn), bygg.hand('kontor:katthallen', g.x, 1, g.z, stor);
     // Släpper hon är han lös nästan på en gång.
-    if (!haller && this.hallen) this.kvar = Math.min(this.kvar, T.slappt);
+    if (!haller && this.hallen) this.kvar = Math.min(this.kvar, T.slappt * k.lugn);
     this.hallen = haller;
     this.kvar -= DT;
     this.rysningen();
@@ -143,12 +143,13 @@ export class Tassarna implements Omgang {
   private rysningen() {
     const { k } = this, a = this.arm, { bygg, liten } = k.r;
     if (!a.pa) return;
-    const antal = this.bett < 1 ? 1 : 2;
+    // Efter några missar ryser han färre gånger, och till sist inte alls.
+    const antal = (this.bett < 1 ? 1 : 2) - Math.floor(k.missar / T.ryserMindre);
     if (a.rysning < 0 && a.rysta < antal && a.s > this.langd * (a.rysta ? 0.5 : 0.1) && a.s < this.langd * 0.75) (a.rysning = Math.min(this.langd - 0.6, a.s + 7)), a.rysta++, bygg.hand('kontor:kattryser', 0, 7, CHEFEN.z0 - 29);
     if (a.rysning < 0) return;
     const fore = a.rysning;
     a.rysning -= (T.rysning / k.lugn) * DT;
-    if (fore > a.s && a.rysning <= a.s + 0.2 && a.y < 0.42) return bygg.hand('kontor:kattav', k.r.v.hundar[liten].x, k.r.v.hundar[liten].y, k.r.v.hundar[liten].z, liten), this.avArmen(1);
+    if (fore > a.s && a.rysning <= a.s + 0.2 && a.y < 0.42) return k.miss(), bygg.hand('kontor:kattav', k.r.v.hundar[liten].x, k.r.v.hundar[liten].y, k.r.v.hundar[liten].z, liten), this.avArmen(1);
     if (a.rysning < 0.2) a.rysning = -1;
   }
   /** Ner från armen. Ramlar han på rysningen får han försöka igen så länge vännen håller. */
@@ -174,7 +175,7 @@ export class Tassarna implements Omgang {
   }
 
   // ---------- Hundarna ----------
-  grepp() { return this.lage === 'fast' ? [{ id: 'kattass', x: this.skugga.x, z: this.skugga.z, r: -2.6 }] : []; }
+  grepp() { return this.lage === 'fast' ? [{ id: 'kattass', x: this.skugga.x, z: this.skugga.z, r: -2.6, mun: [this.skugga.x, this.skugga.z] as const }] : []; }
   styr(h: HundLage, i: I, s: Styrning): boolean {
     const { k } = this, { liten, bygg } = k.r, a = this.arm, g = this.skugga;
     if (i !== liten) return false;
@@ -201,14 +202,16 @@ export class Tassarna implements Omgang {
     h.vz = (h.z - forr[2]) / DT;
     h.vinkel += vrid(h.vinkel, p.vinkel + (upp < -0.2 ? Math.PI : 0)) * Math.min(1, DT * 12);
     if (a.s <= 0 && upp < -0.4) this.avArmen(0);
-    else bygg.knapp(i, s);
+    else if (s.formaga > 0 && this.lage === 'fast' && this.vidSpannet) this.biter(h, i);
+    else if (!this.vidSpannet) bygg.knapp(i, s);
     return true;
   }
   /** Sitter han vid spännet? */
   get vidSpannet() { return this.arm.pa && this.arm.s > this.langd - 0.7; }
-  formaga(h: HundLage, i: I) {
-    if (i !== this.k.r.liten || this.lage !== 'fast' || !this.vidSpannet) return;
-    this.k.r.bygg.hand('kontor:kattbett', h.x, h.y + 0.5, h.z, i, this.bett);
+  private biter(h: HundLage, i: I) {
+    const { k } = this, p = this.vag[this.vag.length - 1];
+    k.bit(i, p[0] * 0.7, p[1] + 0.5, p[2] + 0.4);
+    k.r.bygg.hand('kontor:kattbett', h.x, h.y + 0.5, h.z, i, this.bett);
     this.byt('biten');
   }
 
@@ -217,7 +220,7 @@ export class Tassarna implements Omgang {
     const { k } = this, { stor, v } = k.r, g = this.skugga, h = v.hundar[i], n = i === stor ? 1 : 0, R = T.radie + v.typer[i].kropp.radie;
     if (this.lage === 'fast') {
       const ut = this.sida ? -1 : 1;
-      if (i === stor) return { x: g.x - ut * 0.9, z: g.z + 2.1, nara: 0.5, gor: 'hall' };
+      if (i === stor) return { x: g.x - ut * 0.9, z: g.z + 2.1, nara: 1, gor: 'hall' };
       return this.hallen || this.arm.pa ? { x: g.x, z: g.z - 0.4, nara: 0.1 } : { x: g.x + ut * 2.4, z: g.z + 1.5, nara: 0.4 };
     }
     // Skuggan har stannat: bort därifrån, inåt mitten och framåt.
@@ -233,7 +236,7 @@ export class Tassarna implements Omgang {
     if (i !== this.k.r.liten || !a.pa) return null;
     if (this.vidSpannet) return (s.formaga = this.t % 0.4 < DT ? 1 : 0), s;
     s.z = -1;
-    if (a.rysning > a.s && a.rysning - a.s < 2.6 && a.y <= 0) s.hopp = 1;
+    if (a.rysning > a.s && a.rysning - a.s < 3.6 && a.y <= 0) s.hopp = 1;
     return s;
   }
 }

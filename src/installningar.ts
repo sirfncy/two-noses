@@ -654,7 +654,7 @@ export const INST = {
         /** Så länge är tassen nere när den inte fastnade, på väg upp, och så länge vilar han innan nästa. */ nere: 0.45, lyfter: 0.4, vilar: 0.35,
         /** Skuggans fart, hur stor tassen är, och så nära tejpen dras den dit. */ fart: 7, radie: 1.7, snapp: 0.5,
         /** Så länge sitter tassen fast när ingen håller i den, så länge orkar den stora hålla, och så länge sitter den kvar när hon släpper. */ slapper: [2.4, 2.4, 3], orkar: 6.5, slappt: 0.5,
-        /** Uppför armen: den lillas fart, rysningen som rullar emot honom, hoppet och tyngden. */ klattrar: 6.6, rysning: 5.5, hopp: 7.1, tyngd: 20.4,
+        /** Uppför armen: den lillas fart, rysningen som rullar emot honom, hoppet och tyngden. */ klattrar: 6.6, rysning: 5.5, hopp: 7.1, tyngd: 20.4, /** Så många missar för varje rysning som faller bort. */ ryserMindre: 3,
         /** Efter fler missar än så fastnar tassen även när den träffar lockbetet. */ anda: 5,
       },
       garn: {
@@ -662,8 +662,9 @@ export const INST = {
         /** Nystanen: farten och storleken på de små och de stora, och hur ofta han retas när ingen har tagit tråden. */ fart: [7.6, 7], radie: [0.42, 1.25], retas: 3,
         /** Svansen: ett svep fram och tillbaka, och hur långt åt sidan den når, i radianer. */ svans: 3.2, sving: 1.05,
         /** Trampet mot den stora: vilan, hur länge skuggan följer henne, hur länge den står still, och hur stor tassen är. */ trampvila: 0.7, tramplur: 1.2, tramplas: 0.85, trampradie: 1.5,
+        /** Så länge har hon kvar tråden när knappen släpps. */ tapper: 0.35,
         /** Så fort går hon med tråden, och så långt från katten är hon när tråden är spänd. */ gar: 4.4, spand: 9,
-        /** Så lång tid tar det för honom att välta. */ valter: 1.05,
+        /** Så lång tid tar det för honom att välta. */ valter: 1.05, /** Efter så många missar räcker ett halvt varv mindre, och ett till efter lika många till. */ kortare: 5,
       },
       /** Magen: andetagen, hur mycket den höjer sig, hur nära toppen man måste trycka, hur högt och hur länge de flyger, det lilla skuttet, och när i luften den lilla når spännet. */
       mage: { puls: [1.6, 1.35, 1.15], hojd: 0.9, fonster: 0.2, kast: [2.4, 3.8, 5.4], luft: [1.05, 1.3, 1.9], skutt: 0.42, bett: [0.28, 0.76] },

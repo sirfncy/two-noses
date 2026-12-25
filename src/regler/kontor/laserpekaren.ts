@@ -36,6 +36,8 @@ export class Laserpekaren implements Omgang {
   readonly ihop = new Ihop();
   private hallit = 0;
   private glomt = 0;
+  /** Sekunder sedan fjädern knirrade, för att spaken släpptes för tidigt. */
+  private knirrat = 0;
   private redo = 0;
   /** Hur länge han har varit nära pricken, och sekunder kvar av smällen med tassen på den. */
   private nos = 0;
@@ -51,6 +53,7 @@ export class Laserpekaren implements Omgang {
     const { k } = this, { liten } = k.r;
     this.t += DT;
     this.sedanRyck += DT;
+    this.knirrat += DT;
     if (this.klar) return;
     this.lyser(styr[liten]);
     this.fjadern();
@@ -85,14 +88,18 @@ export class Laserpekaren implements Omgang {
     }
     if (forr > 0) return this.slapp(false);
     this.glomt += DT;
-    if (this.lage !== 'snurrar') s.spand = Math.max(0, s.spand - DT * 1.5);
+    if (this.lage !== 'snurrar') s.spand = Math.max(0, s.spand - (DT * 1.5) / k.lugn ** 3);
   }
   private get spak3(): [number, number, number] { const [x, z] = this.spaken; return [x, 1.4, z]; }
   private slapp(trott: boolean) {
     const { k } = this, { bygg, stor } = k.r, s = k.stol, kraft = s.spand;
     this.hallit = 0;
+    if (kraft < 0.5) {
+      // Den som trycker om och om igen får hjälp: då rinner fjädern av långsammare, tills den blir spänd ändå.
+      if (this.knirrat > 1.2) k.miss(), (this.knirrat = 0), bygg.hand('kontor:stolknirr', ...this.spak3, stor);
+      return;
+    }
     s.spand = 0;
-    if (kraft < 0.5) return bygg.hand('kontor:stolknirr', ...this.spak3, stor);
     const ratt = this.lage === 'istolen' || (this.lage === 'hoppar' && this.t > T.hopp - T.fore);
     bygg.hand(ratt ? 'kontor:karusell' : 'kontor:stoltom', ...this.spak3, stor);
     this.tomt = ratt ? 0 : 1;
@@ -271,10 +278,10 @@ export class Laserpekaren implements Omgang {
   // ---------- Hundarna ----------
   private vidPekaren(h: HundLage) { return h.y < 1.4 && Math.abs(h.x - PEKAREN.x) < PEKAREN.b / 2 + 1.7 && Math.abs(h.z - PEKAREN.z) < PEKAREN.d / 2 + 0.9; }
   vidBandet(h: HundLage, i: I) { const [x, z] = YR.band[i === this.k.r.stor ? 1 : 0]; return h.paMarken && avst(h, x, z) < 1.7; }
-  grepp() { const [x, z] = this.spaken; return ['lek', 'siktar', 'hoppar', 'istolen'].includes(this.lage) && this.glomt > 0.35 || this.hallit > 0 ? [{ id: 'stolspaken', x, z, r: -3.6 }] : []; }
+  grepp() { const [x, z] = this.spaken; return ['lek', 'siktar', 'hoppar', 'istolen'].includes(this.lage) && this.glomt > 0.35 || this.hallit > 0 ? [{ id: 'stolspaken', x, z, r: -3.2, mun: [x, z] as const }] : []; }
   handling(h: HundLage, i: I) {
     const { liten } = this.k.r;
-    if (this.lage === 'yr' && this.vidBandet(h, i)) return { typ: 'egen' as const, id: 'kronan' };
+    if (this.lage === 'yr' && this.vidBandet(h, i)) return { typ: 'egen' as const, id: 'kronan', bett: { x: YR.band[+(i !== liten)][0] * 0.55, z: YR.band[0][1] - 1, y: 1.3 } };
     return i === liten && !this.uppe && !['yr', 'glider', 'ruskar', 'reser'].includes(this.lage) && this.vidPekaren(h) ? { typ: 'egen' as const, id: 'pekaren' } : null;
   }
   gor(h: HundLage, i: I, id: string) {
@@ -300,8 +307,6 @@ export class Laserpekaren implements Omgang {
   styr(h: HundLage, i: I, s: Styrning): boolean {
     const { k } = this, { liten, bygg } = k.r;
     if (i !== liten || !this.uppe) return false;
-    // Med hoppet går han ner igen.
-    if (s.hopp > 0) return this.avPekaren(), true;
     const luta = Math.atan2(this.prick.x - PEKAREN.x, this.prick.z - PEKAREN.z);
     Object.assign(h, { x: h.x + (PEKAREN.x - h.x) * Math.min(1, DT * 10), z: h.z + (PEKAREN.z + 1.2 - h.z) * Math.min(1, DT * 10), y: PEKAREN.topp, vx: 0, vy: 0, vz: 0, paMarken: true, fast: '', knuffar: false, snurr: 0, ombord: 'pekaren', hallerFormaga: false });
     h.vinkel += vrid(h.vinkel, luta) * Math.min(1, DT * 9);
@@ -316,7 +321,7 @@ export class Laserpekaren implements Omgang {
     if (this.lage === 'ruskar' || this.lage === 'snurrar' || this.lage === 'reser') return { x: h.x, z: h.z };
     if (i !== stor) return this.uppe ? { x: h.x, z: h.z } : { x: PEKAREN.x + PEKAREN.b / 2 + 0.8, z: PEKAREN.z, nara: 0.5, gor: 'skall' };
     const [x, z] = this.spaken, nara = avst(k, k.stol.x, k.stol.z) < 18 && this.uppe, sluta = this.lage === 'istolen' && this.t > 0.16;
-    return { x: x - Math.sign(k.stol.x) * 0.5, z: z + 0.8, nara: 0.6, gor: nara && !sluta && this.lage !== 'av' ? 'hall' : undefined };
+    return { x: x - Math.sign(k.stol.x) * 0.5, z: z + 0.8, nara: 1, gor: nara && !sluta && this.lage !== 'av' ? 'hall' : undefined };
   }
   kompis(i: I, s: Styrning, ledare: boolean): Styrning | null {
     const { k } = this, { liten, v } = k.r;

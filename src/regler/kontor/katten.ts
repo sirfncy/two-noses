@@ -97,7 +97,6 @@ export class KungKatt implements Del {
   styr(h: HundLage, i: I, s: Styrning) { return this.kropp.liggande(h, i) || (this.nu?.styr?.(h, i, s) ?? false); }
   handling(h: HundLage, i: I) { return this.nu?.handling?.(h, i) ?? null; }
   gor(h: HundLage, i: I, id: string) { this.nu?.gor?.(h, i, id); }
-  formaga(h: HundLage, i: I) { this.nu?.formaga?.(h, i); }
   grepp() { return this.nu?.grepp?.() ?? []; }
   hinder(): Lada[] {
     if (HUND.every((i) => this.r.v.hundar[i].z > CHEFEN.z0 + 2)) return [];

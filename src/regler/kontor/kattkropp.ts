@@ -27,8 +27,7 @@ export interface Omgang {
   styr?(h: HundLage, i: I, s: Styrning): boolean;
   handling?(h: HundLage, i: I): Extract<Handling, { typ: 'egen' }> | null;
   gor?(h: HundLage, i: I, id: string): void;
-  formaga?(h: HundLage, i: I): void;
-  grepp?(): { id: string; x: number; z: number; r?: number }[];
+  grepp?(): { id: string; x: number; z: number; r?: number; mun?: readonly [number, number] }[];
   mal(i: I): Mal | null;
   kompis?(i: I, s: Styrning, ledare: boolean): Styrning | null;
 }
@@ -70,6 +69,12 @@ export class Kattkropp {
     this.r.bygg.framsteg();
   }
   fri(i: I) { return !this.r.bagar.pa[i] && this.ligger[i] <= 0; }
+  /** Den som åker på honom biter till. På golvet sköter `handling` det. */
+  bit(i: I, x: number, y: number, z: number) {
+    const h = this.r.v.hundar[i];
+    h.antalBett = (h.antalBett ?? 0) + 1;
+    this.r.bygg.hand('bett', x, y, z, i);
+  }
   /** En mjuk knuff: hunden glider bakåt på magen, bort från platsen, och reser sig. Den far aldrig in i katten eller en vägg. */
   knuff(i: I, x: number, z: number, langd: number = K.knuff.langd): boolean {
     if (this.fred[i] > 0 || !this.fri(i)) return false;
