@@ -80,7 +80,7 @@ const SLADEN: Sladbana = {
   slut: [6.9, TOPP, -563.6], av: [[-1.5, TOPP, -560], [1.5, TOPP, -560.6]],
 };
 /** Lyktor med varmt ljus, granar och stenar som står där man kan gå: x, höjden på marken, z och för granarna hur höga de är. Allt har en kropp. */
-export const LYKTOR: P3[] = [[5.6, A, 1.4], [-7.4, A, -21.9], [-9.2, A, -66.4], [5.6, T, -84.6], [-6.4, T, -91.2], [-5.4, R3, -155.4], [5.2, S, -254.6]];
+export const LYKTOR: P3[] = [[5.6, A, 1.4], [-7.4, A, -21.9], [-9.2, A, -66.4], [5.6, T, -84.6], [-6.4, T, -91.2], [-5.4, R3, -155.4], [-6.3, R3, -182.6], [-8.4, I2, -203.4], [5.2, S, -254.6]];
 export const GRANAR: [...P3, number][] = [[-12, A, -0.4, 4.4], [12.4, A, -0.8, 3.6], [-12.9, A, -23, 5], [12.4, A, -49.4, 4.2], [-12.4, A, -47.6, 5.2], [-12.6, A, -68.6, 4.6], [11.8, T, -80.6, 4.4], [-12.4, T, -82.6, 5], [12.3, R3, -152.4, 3.8], [-12.2, R3, -160.6, 4.4], [-11.8, S, -259.6, 4.2], [11.9, S, -255.4, 3.6]];
 export const STENAR: [...P3, number][] = [[10.2, A, 1.2, 0.9], [-12.7, A, -15.2, 0.7], [-10.4, A, -39.4, 0.9], [11.6, A, -56.2 + 4, 0.8], [9.8, 0, -66.4, 0.9], [9.4, T, -89, 0.8], [-10.6, R3, -152, 0.9], [9.8, R3, -161.6, 0.8], [8.8, S, -260.4, 0.7]];
 /** Älgen som står mellan granarna uppe på väggen och tuggar. Den står på samma ställe hela tiden, så den har en kropp: bakdelen och bogen. */
@@ -155,9 +155,9 @@ export const FJALL: Fjallplan = {
       hogar: [{ x: 4.1, z: KROKEN, r: 0.66 }, { x: 1.8, z: KROKEN - 0.1, r: 0.6 }, { x: 0.12, z: -114.1, r: 0.62, drev: true }, { x: -0.14, z: -116.7, r: 0.68, drev: true }, { x: 0.1, z: -119.2, r: 0.62, drev: true }] },
     // Isbiten med guldbenet i är tunn och lätt. Den lilla knuffar, och den stora tar emot den vid elden.
     { id: 'benbiten', x: 7.2, z: -133.4, y: R2, b: 1.8, h: 1.5, vem: 'skall', rannor: [{ axel: 'x', vid: -133.4, fran: 7.2, till: -8 }], mal: { x: -2.6, z: -133.4, nog: 0.9 }, blir: 'smalter' },
-    // Krocken: två block från varsitt håll möts och blir en trappa.
-    { id: 'stora', x: -7.4, z: -144.2, y: R2, b: 2.2, h: 2.2, vem: 'klibb', rannor: [{ axel: 'x', vid: -144.2, fran: -7.4, till: 7.4 }], mal: { x: -1.1, z: -144.2, nog: 2.2 }, blir: 'krock', med: 'lilla' },
-    { id: 'lilla', x: 7.4, z: -144.2, y: R2, b: 1.9, h: 1.1, vem: 'skall', rannor: [{ axel: 'x', vid: -144.2, fran: -7.4, till: 7.4 }], mal: { x: 0.95, z: -144.2, nog: 2.2 }, blir: 'krock', med: 'stora' },
+    // Krocken: två block från varsitt håll möts och blir en trappa. Drevet ligger i vägen för båda, så den lilla sprätter först undan snön, springer till sitt block och knuffar samtidigt som vännen.
+    { id: 'stora', x: -7.4, z: -144.2, y: R2, b: 2.2, h: 2.2, vem: 'klibb', rannor: [{ axel: 'x', vid: -144.2, fran: -7.4, till: 7.4 }], mal: { x: -1.1, z: -144.2, nog: 2.2 }, blir: 'krock', med: 'lilla', hogar: [{ x: -3.7, z: -144.15, r: 0.66, drev: 3.4 }] },
+    { id: 'lilla', x: 7.4, z: -144.2, y: R2, b: 1.9, h: 1.1, vem: 'skall', rannor: [{ axel: 'x', vid: -144.2, fran: -7.4, till: 7.4 }], mal: { x: 0.95, z: -144.2, nog: 2.2 }, blir: 'krock', med: 'stora', hogar: [{ x: 3.8, z: -144.25, r: 0.6, drev: 3.4 }] },
   ],
   bagar: [
     { id: 'bage1', knut: [-2.7, R3, -164], bredd: 3, stjarna: [2.6, R3, -178.4], vagar: [[[0, R3, -165.8], [0, R3 + 0.7, -168.4], [0, R3 + 1, -171], [0, R3 + 0.7, -173.6], [0, R3, -176.2]]] },
@@ -189,7 +189,7 @@ export const FJALL: Fjallplan = {
   // Skaret mellan tunnlarna och norrskenet, där det blåser rakt emot.
   blast: { id: 'blasten', yta: [-H - 1, H + 1, -157.2, -148.4], y: R3 },
   slunga: { id: 'slungan', mitt: [0, A, -44.2], r: 5.4, rep: 4.5, till: [4.6, AS, -54.8], as: [-H, H, -57, -52], topp: AS, boll: [1.2, -54], steg: 1.2 },
-  propp: { id: 'proppen', kropp: flak(-2.3, 2.3, -92.6, -94, T + 4, 4.2), mitt: [0, T + 1.3, -93], anda: [-1.3, T, -88.2], slag: 3, hogar: [[0.6, T, -84.4], [3, T, -87.2]] },
+  propp: { id: 'proppen', kropp: flak(-2.3, 2.3, -92.6, -94, T + 4, 4.2), buk: [flak(-1.95, 1.95, -92.1, -92.6, T + 3, 3.2), flak(-1.35, 1.35, -91.7, -92.1, T + 3, 3.2)], mitt: [0, T + 1.3, -93], anda: [-1.3, T, -88.2], slag: 4, glipa: { fore: [1.9, T, -91], inne: [1.42, T, -91.95], vinkel: Math.PI + 0.32 }, hogar: [[0.6, T, -84.4], [3, T, -87.2]] },
   klockor: [0, 1, 2, 3, 4, 5].map((n): P3 => [-11.6 + n * 1.25, R2 + 1.9 + Math.sin(n * 1.7) * 0.12, -129.6 - Math.sin((n / 5) * Math.PI) * 0.9]),
 };
 
@@ -245,6 +245,19 @@ const sopar = (v: Varld): Mal | null => {
   // Till högens bortre kant: då går den runt blocket, och står den uppe på det hoppar den ner i snön.
   if (nasta) { const { x, z, r } = nasta.d, bort = r * 0.75 + 0.2; return hornet ? { x, z: z - bort, nara: 0.1 } : { x: x - bort, z, nara: 0.1 }; }
   return hornet ? { x: v.hundar[v.med('skall')].z < -119.4 ? -2.6 : 0, z: -120.2, nara: 0.3 } : { x: 0, z: -112.6, nara: 0.35 };
+};
+/** Snön som ligger framför ett av blocken i krocken, på väg mot mitten. */
+const iVagen = (v: Varld, id: 'stora' | 'lilla') => { const q = isbit(v, id); return f(v).isen.hogarna(q).find((w) => w.stoppar && (w.d.x - q.x) * (id === 'stora' ? 1 : -1) > 0); };
+const vidStora = (v: Varld) => { const q = isbit(v, 'stora'), h = stor(v); return Math.abs(h.z - q.z) < 1.2 && h.x < q.x - 1 && h.x > q.x - 3; };
+/** Först vännens hög, sedan sin egen på vägen till sitt block. Den börjar när vännen står redo, annars ligger snön där igen. */
+const sopaKrocken = (v: Varld): Mal | null => {
+  const s = isbit(v, 'stora'), l = isbit(v, 'lilla'), a = iVagen(v, 'stora'), b = iVagen(v, 'lilla'), h = liten(v), egen = f(v).isen.hogarna(l)[0].d, bort = egen.r * 0.75 + 0.2;
+  if (s.vx || l.vx) return null;
+  if ((a || b) && !vidStora(v)) return { x: -1.6, z: -142.4, nara: 0.5 };
+  if (a) return { x: a.d.x + a.d.r * 0.75 + 0.2, z: a.d.z, nara: 0.1 };
+  // Rakt igenom sin egen hög på vägen, även om det bara har hunnit lägga sig lite snö där.
+  if (h.x < egen.x + 0.3 && h.x > -5.5 && l.x > egen.x + 1.5) return { x: egen.x + 0.7, z: egen.z, nara: 0.15 };
+  return b ? { x: egen.x - bort, z: egen.z, nara: 0.1 } : null;
 };
 /** Knuffa blocket till hörnet, gå runt och knuffa det vidare. I hörnet väntar den stora tills den lilla står framför. */
 const krokvagen = (v: Varld, i: 0 | 1): Mal | null => {
@@ -336,7 +349,7 @@ const moment: Moment[] = [
     skall: (v) => ({ x: 4.6, z: -74, gor: f(v).rep.gor === 'redo' ? 'knuffa' : undefined, mot: [1, 0], nara: 0.7 }), klibb: ISVAGGEN.klibb },
   // ---------- Scen 2: Istunnlarna ----------
   { id: 'proppen', scen: 1, z: -92, klar: (v) => f(v).propp.ut > 0 || over(v, -94.5), fel: bakomProppen,
-    skall: (v) => ({ x: 2.4, z: -90.6, gor: f(v).propp.spant > 0.6 ? 'skall' : undefined, nara: 0.8 }), klibb: () => ({ x: -1.6, z: -86.8, gor: 'hall', nara: 0.7 }) },
+    skall: (v) => ({ x: FJALL.propp.glipa.fore[0], z: FJALL.propp.glipa.fore[2], gor: f(v).propp.spant >= INST.fjall.propp.glipa ? 'skall' : undefined, nara: 0.7 }), klibb: () => ({ x: -1.6, z: -86.8, gor: 'hall', nara: 0.7 }) },
   // Den stora knuffar, och den lilla skäller ner istappen som blir stopp. Sedan upp på blocket och genom öppningen.
   medVagen({ id: 'stoppet', scen: 1, z: -102, klar: (v) => isbit(v, 'stoppet').klar, fel: (v, i) => v.hundar[i].y > R2 - 0.4,
     skall: (v, i) => genom(v.hundar[i], () => vidTappen(v)),
@@ -347,8 +360,8 @@ const moment: Moment[] = [
     skall: (v, i) => { const q = isbit(v, 'benbiten'); return q.klar ? (q.f >= 1 ? { x: q.x, z: q.z, nara: 0.2 } : { x: q.x + 2.2, z: -132.6, nara: 0.5 }) : knuffa(v, i, 'benbiten', -1, 0, framme(stor(v), -4, -133.4, 0.7)); },
     klibb: (v) => (isbit(v, 'benbiten').klar ? null : stoppa(v, 'benbiten', -1, -4, -133.4)) },
   medVagen({ id: 'krocken', scen: 1, z: -143, nara: 17, klar: (v) => isbit(v, 'stora').klar,
-    skall: (v, i) => knuffa(v, i, 'lilla', -1, 0, framme(stor(v), -9.1, -144.2, 0.8) || isbit(v, 'stora').vx > 0),
-    klibb: (v, i) => knuffa(v, i, 'stora', 1, 0, framme(liten(v), 8.8, -144.2, 0.8) || isbit(v, 'lilla').vx < 0) }, -146, (v, i) => trappan(v, i), undefined, iGropen),
+    skall: (v, i) => sopaKrocken(v) ?? knuffa(v, i, 'lilla', -1, 0, vidStora(v) || isbit(v, 'stora').vx > 0),
+    klibb: (v, i) => knuffa(v, i, 'stora', 1, 0, !iVagen(v, 'stora') && (framme(liten(v), 8.8, -144.2, 0.8) || isbit(v, 'lilla').vx < 0)) }, -146, (v, i) => trappan(v, i), undefined, iGropen),
   // Blåsten i skaret: den stora går först och ger lä, och den lilla skäller loss snön som fastnar.
   // Går den stora ensam igenom hämtas den inte tillbaka, för då lägger sig vinden snart så att den lilla kan komma efter.
   { id: 'blasten', scen: 1, z: -152, direkt: true, klar: (v) => f(v).blast.mojnar > 0, fel: (v, i) => i === v.med('skall') && iGropen(v, i),

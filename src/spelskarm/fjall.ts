@@ -175,8 +175,9 @@ export function bygg(vy: Varldsvy, b: Bana) {
   GRANAR.forEach(([x, y, z, h], i) => { kall.lagg(z, ...gran(h, i + 40).map((g) => pa(g, x, y - 0.08, z, [0, i, 0])), pa(driva(1.05, 0.26, 0.95, i), x, y, z)); });
   STENAR.forEach(([x, y, z, r], i) => { kall.lagg(z, pa(klump(r * 1.15, r * 1.2, r, i + 3, z > -140), x, y + r * 0.1, z, [0, i * 1.7, 0]), pa(driva(r * 1.7, r * 0.34, r * 1.3, i + 9), x + 0.1, y, z + 0.25)); });
   for (const [z0, z1] of [[14, -90], [-148, -164]]) for (let z = z0; z > z1; z -= 5.3) for (const s of [-1, 1]) {
-    const n = Math.round(z * 7) + s, x = s * (13.6 + slump(n, 1) * 1.4), y = m.yta(x, z);
-    if (y > -50 && slump(n, 2) > 0.35) kall.lagg(z, pa(driva(1.2 + slump(n, 3), 0.5 + slump(n, 4) * 0.35, 0.9 + slump(n, 5) * 0.6, n), x, y - 0.1, z, [0, slump(n, 6) * 3, 0]));
+    // Utanför det som går att nå, så att ingen kan stå inuti en av dem.
+    const n = Math.round(z * 7) + s, b = 1.2 + slump(n, 3), x = s * (13.9 + b * 1.15 + slump(n, 1) * 1.2), y = m.yta(x, z);
+    if (y > -50 && slump(n, 2) > 0.35) kall.lagg(z, pa(driva(b, 0.5 + slump(n, 4) * 0.35, 0.9 + slump(n, 5) * 0.6, n), x, y - 0.1, z, [0, slump(n, 6) * 3, 0]));
   }
 
   // ---------- Lyktor ----------

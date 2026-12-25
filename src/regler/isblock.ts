@@ -129,7 +129,7 @@ export class Isen {
       q.skak = Math.max(0, q.skak - 2.4 * DT);
       q.bukt = [q.bukt[0] * (1 - 9 * DT), q.bukt[1] * (1 - 9 * DT)];
       this.tappar[n]?.steg(q);
-      for (const h of this.hogar[n]) h.steg(q, q.missar >= 2);
+      for (const h of this.hogar[n]) h.steg([q, ...this.block.filter((p) => p.d.id === q.d.med)], q.missar >= 2);
       if (q.klar) this.fardig(q);
       else if (q.ror) this.glid(q);
       else {
@@ -222,7 +222,7 @@ export class Isen {
       if (fram > halv * 0.7 && plats < ut.plats && Math.abs(dx * z - dz * x) < halv) Object.assign(ut, { plats, tapp: undefined, hog: undefined }, vad);
     };
     if (tapp?.star) mat(tapp.d.x, tapp.d.z, N_TAPP, { tapp });
-    for (const hog of this.hogarna(q)) if (hog.stoppar) mat(hog.d.x, hog.d.z, hog.d.r * 0.3, { hog });
+    for (const hog of this.hogar.flat()) if (hog.stoppar && Math.abs(hog.y - q.d.y) < 0.1) mat(hog.d.x, hog.d.z, hog.d.r * 0.3, { hog });
     return ut;
   }
 

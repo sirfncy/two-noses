@@ -62,6 +62,8 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, lit
   // Isproppen: tre sprickor, var och en ljusare än den förra. Sedan far den ut som korken ur en flaska.
   darrar: () => ({ in: [['is-knak', 0.24, 0, { fart: 1.3 }]], annars: () => brus(0.05, 3200, 0.3), ton: () => isklang(-4, 0.04) }),
   spricker: (h) => ({ in: [['is-knak', 0.62, 0, { fart: 0.88 + (h.nr ?? 1) * 0.1 }], ['is-klirr', 0.1, 0.05, { fart: 1.3, langd: 0.3 }]], annars: () => (brus(0.05, 3600, 0.6), brus(0.12, 1500, 0.3, 0.04)), ton: () => isklang((h.nr ?? 1) * 2 - 4, 0.12, 0.03) }),
+  kryper: () => ({ in: [['tass-sno', 0.5, 0, { fart: 1.2 }], ['svep', 0.2, 0.02, { fart: 1.2 }]], annars: () => brus(0.12, 1300, 0.25), ton: () => sinus(294, 440, 0.16, 0.1) }),
+  klams: () => ({ in: [['is-knak', 0.36, 0, { fart: 1.05 }], ['svep', 0.3, 0.05, { fart: 1.1 }]], annars: () => brus(0.12, 1400, 0.3), ton: () => sinus(330, 196, 0.24, 0.12) }),
   propp: () => ({ in: [['is-klirr', 0.62, 0, { fart: 0.8 }], ['plopp', 0.85, 0, { fart: 0.55 }], ['snoras', 0.5, 0.1]], annars: () => (brus(0.3, 3400, 0.5), brus(0.5, 700, 0.5, 0.05)), ton: () => (sinus(110, 620, 0.14, 0.42), pomf(1.4, 0.12), klart(0.25, 1)) }),
   // Istappen som skälls ner: den släpper, hugger fast i isen och står emot blocket. Eller så välter den, går i bitar och växer ut igen.
   tappen: () => ({ in: [['is-knak', 0.42, 0, { fart: 1.25 }], ['svep', 0.26, 0.02, { fart: 1.1 }]], annars: () => brus(0.06, 3200, 0.4), ton: () => (isklang(5, 0.08), sinus(520, 190, 0.28, 0.1)) }),
