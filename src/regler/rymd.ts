@@ -310,6 +310,16 @@ export class Rymd implements Tillagg {
     if (upp < 0.12 || Math.hypot(h.x - x, h.z - z) > r + 0.9 || (this.blaser <= 0 && h.vy < 0.6)) (this.bars[i] = false), (h.vy = Math.min(h.vy, 1.5));
   }
 
+  /**
+   * Det bilden ritar rakt av och som ska glida mellan stegen. Allt som bär hundarna har redan sina mellanlägen i bilden (`Jamn` i `rymdform.ts`): bilen, vagnen, stenarna, planeten, tefatet och stjärnan.
+   * En tid som just har börjat om får vara, annars far den baklänges i en bild.
+   */
+  glider(): [object, string[]][] {
+    const { landaren, bilen, regnet, stjarnan, doften, ljusstenar } = this, tider = [landaren, bilen, stjarnan, ...this.virvel, bilen.virvel].filter((q): q is NonNullable<typeof q> => !!q && q.t > 1.5 * DT);
+    const lista = (q: number[]): [object, string[]] => [q, q.flatMap((t, n) => (t > 1.5 * DT ? [`${n}`] : []))];
+    return [...this.krafter.glider(), ...tider.map((q): [object, string[]] => [q, ['t']]), ...(doften.t > 1.5 * DT ? [[doften, ['t', 'tass', 'ligger']] as [object, string[]]] : []), ...(regnet.traff.sen > 1.5 * DT ? [[regnet.traff, ['sen']] as [object, string[]]] : []), lista(doften.lagd), lista(ljusstenar.tand), [ljusstenar.upp, ljusstenar.upp.map((_, n) => `${n}`)]];
+  }
+
   // ---------- Handlingsknappen ----------
   handling(h: HundLage, i: H) {
     // Med taket på ryggen håller han bara emot.

@@ -35,5 +35,5 @@ export async function visad(v: Varld) {
   let t = 0;
   vy.visa(v);
   const rita = (fore: HundLage[] = v.hundar) => vy.rita(v, fore, 1, (t += INST.steg), INST.steg);
-  return { hundar: (vy as unknown as { hundar: { f: { g: T.Object3D }; m: T.Object3D; ring: { g: T.Object3D } }[] }).hundar, kam: (vy as unknown as { kam: T.PerspectiveCamera }).kam, scen: (vy as unknown as { scen: T.Scene }).scen, rita, steg: (s: [Styrning, Styrning]) => { const fore = v.hundar.map((h) => ({ ...h })); v.steg(s); rita(fore); } };
+  return { vy, hundar: (vy as unknown as { hundar: { f: { g: T.Object3D }; m: T.Object3D; ring: { g: T.Object3D } }[] }).hundar, kam: (vy as unknown as { kam: T.PerspectiveCamera }).kam, scen: (vy as unknown as { scen: T.Scene }).scen, rita, steg: (s: [Styrning, Styrning]) => { const fore = v.hundar.map((h) => ({ ...h })); v.steg(s); rita(fore); } };
 }

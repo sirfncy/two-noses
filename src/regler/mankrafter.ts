@@ -50,7 +50,7 @@ export class Mankrafter {
   private nere: [number, number] = [0, 0];
   /** Skalet av kristall: sekunder kvar som det är öppet, och var det glider. */
   oppen = 0;
-  private glider = 0;
+  private glid = 0;
   readonly tand: boolean[];
   /** Missar vid det första barnet, vid fyren och vid skalet. För varje blir det lite lättare. */
   readonly miss: [number, number, number] = [0, 0, 0];
@@ -66,6 +66,10 @@ export class Mankrafter {
       rund(0, 0.36, 0.42);
       return { sten: r.bygg.rund(q.sten[0], q.topp + K.sten * 1.8, q.sten[1], K.sten, K.sten * 1.8, true), hoga: [rund(K.lang / 2, 0.5, 0.42), rund(K.lang, K.hog, 0.45)] };
     });
+  }
+  /** Skalet som glider, vipporna och tyngdstenarna på väg hem. */
+  glider(): [object, string[]][] {
+    return [[this, ['glid']], [this.lut, ['0', '1']], ...this.stenar.filter((q) => q.hem > 0).map((q): [object, string[]] => [q, ['hem']])];
   }
   losta() {
     return this.fyrklar ? [this.d.fyr.id] : [];
@@ -85,7 +89,7 @@ export class Mankrafter {
   /** Var skalet är, nu eller om en stund. Öppet står det still. */
   skalet(om = 0): P3 {
     const { plats: [x, y, z], sida } = this.d.skal;
-    return [x + Math.sin((this.glider + (this.oppen > 0 ? 0 : om)) * K.skal.takt) * sida, y, z];
+    return [x + Math.sin((this.glid + (this.oppen > 0 ? 0 : om)) * K.skal.takt) * sida, y, z];
   }
   /** Hör barnet skallet? Inte genom ett helt skal. */
   hor(l: Lyktdata) {
@@ -301,7 +305,7 @@ export class Mankrafter {
       this.lut[n] = klam(this.lut[n] + (this.nere[n] > 0 ? DT / 0.09 : -DT / 0.5), 0, 1);
       if (this.lut[n] <= 0 && !this.flyg[r.kada]) this.kroppar[n].hoga.forEach((k) => k.form.setEnabled(true));
     });
-    if (this.oppen <= 0) return void (this.glider += DT);
+    if (this.oppen <= 0) return void (this.glid += DT);
     this.oppen -= DT;
     if (this.oppen > 0 || r.vakna.has(this.d.skal.lykta)) return;
     this.miss[2]++;

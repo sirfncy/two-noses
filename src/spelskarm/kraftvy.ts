@@ -210,9 +210,9 @@ function fyren(m: Man) {
 function knapparna(m: Man) {
   const { vy, r } = m, q = r.krafter, knappar = VEM.map((v) => new Handlingsknapp(v, 0.78));
   knappar.forEach((k) => (utanSkugga(k.g), vy.rot.add(k.g)));
-  m.efter.push((_, t, dt) => {
+  m.efter.push(({ hundar }, t, dt) => {
     const h = r.v.hundar, e = h[r.echo], k = h[r.kada], nara = (a: { x: number; z: number }, x: number, z: number) => hypot(a.x - x, a.z - z);
-    const over = (a: { x: number; y: number; z: number }, upp: number): P3 => [a.x, a.y + upp, a.z];
+    const over = (i: 0 | 1, upp: number): P3 => { const { x, y, z } = hundar[i].f.g.position; return [x, y + upp, z]; };
     let blatt: [P3, boolean] | null = null, gult: [P3, boolean] | null = null;
     q.d.vippor.forEach((v, n) => {
       if (q.klar(n) || abs(e.y - v.topp) > 7 || max(nara(e, v.x, v.z), nara(k, v.x, v.z)) > 13) return;
@@ -222,12 +222,12 @@ function knapparna(m: Man) {
       if (n && !q.full(r.echo) && !q.flyg[r.echo]) blatt = [[q.d.stoft[1][0], 1.9, q.d.stoft[1][1]], nara(e, ...q.d.stoft[1]) < K.stoft.nar];
       // På toppen av flykten: skäll nu.
       const lykta = r.d.lyktor.find((l) => l.id === q.d.barn.lykta)!;
-      if (!n && q.flyg[r.echo]?.typ === 'kast' && q.sikt(lykta, e)) blatt = [over(e, 1.7), true];
+      if (!n && q.flyg[r.echo]?.typ === 'kast' && q.sikt(lykta, e)) blatt = [over(r.echo, 1.7), true];
     });
     const { skal, stoft, kant } = q.d, [x, , z] = q.skalet(0.75);
     if (!r.vakna.has(skal.lykta) && k.z < stoft[0][1] + 12 && k.z > z - 2) {
-      if (q.oppen > 0) blatt = [over(e, 1.7), true];
-      else if (!q.flyg[r.kada]) gult = q.full(r.kada) ? [over(k, 2.6), k.z < kant.kada + 2.5 && abs(k.x - x) < 3] : [[stoft[0][0], 2, stoft[0][1]], nara(k, ...stoft[0]) < K.stoft.nar];
+      if (q.oppen > 0) blatt = [over(r.echo, 1.7), true];
+      else if (!q.flyg[r.kada]) gult = q.full(r.kada) ? [over(r.kada, 2.6), k.z < kant.kada + 2.5 && abs(k.x - x) < 3] : [[stoft[0][0], 2, stoft[0][1]], nara(k, ...stoft[0]) < K.stoft.nar];
     }
     [blatt, gult].forEach((s, i) => {
       if (s) knappar[i].g.position.set(...(s as [P3, boolean])[0]);

@@ -67,8 +67,8 @@ export class Landaren {
     this.armen = [1, 0.7, 0.42].map((f) => { const [x, z] = this.pa(d.arm * f); return r.bygg.rund(x, 1.5, z, 0.16, 1.5, true); });
   }
   /** En plats på armen, så långt från masten. */
-  pa(ut: number): P2 {
-    return [this.d.mast[0] - Math.sin(this.a) * ut, this.d.mast[1] + Math.cos(this.a) * ut];
+  pa(ut: number, a = this.a): P2 {
+    return [this.d.mast[0] - Math.sin(a) * ut, this.d.mast[1] + Math.cos(a) * ut];
   }
   /** Dit den ska peka just nu. */
   get mal() {
@@ -245,8 +245,8 @@ export class Landaren {
 
   // ---------- Datorns hund ----------
   /** Dit Kåda ska för att ta tag i repet. */
-  vidArmen(): P2 {
-    return this.pa(this.d.arm + I.rep[1]);
+  vidArmen(a = this.a): P2 {
+    return this.pa(this.d.arm + I.rep[1], a);
   }
   echosMal(v: H): Mal | null {
     const h = this.r.v.hundar[this.r.echo], k = this.r.v.hundar[this.r.kada], [x, , z] = this.d.stege;

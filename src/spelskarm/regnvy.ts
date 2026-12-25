@@ -92,6 +92,7 @@ export function regnet(m: Man) {
       forra = [...p];
     } else forra = null;
     if (w.traff.sen < nyss && w.traff.stor) gnistor.skur([kada.x, N.hojd, kada.z], 54, 7, 0.62, GLOD, 1.1), stoft.krans(kada.x, 0, kada.z, 9, 2, 4.4, 0.24, 0.7, '#cfd0e2');
+    const smallde = w.traff.sen < nyss;
     nyss = w.traff.sen;
 
     // När berget klyvs går jättestenen i glödande bitar som far åt alla håll och krymper.
@@ -131,7 +132,7 @@ export function regnet(m: Man) {
     ligger.rita(t, dt, { visa: vantar && bort < 18, nara: bort < N.nar });
     // Snart slår något i taket: håll emot. Ringen syns tills han har känt på det, och sedan bara när det är dags.
     const slag = final ? w.landar : w.stenar.some((q) => q.mal === 'locket') ? w.takt.kvar : null, dags = w.uppe && slag !== null && slag < 1.35 && slag > -0.05, efter = sedan < 0.35 && w.haller;
-    if (w.traff.sen < dt * 1.5) w.traff.holl ? tagit++ : (tagit = 0);
+    if (smallde) w.traff.holl ? tagit++ : (tagit = 0);
     hall.g.position.set(kada.x, mark.under(kada.x, kada.z) + 0.06, kada.z);
     hall.rita(t, dt, { visa: dags || efter, nara: true, haller: w.haller });
     hallknapp.g.position.set(kada.x, N.hojd + 1.15, kada.z);
@@ -143,7 +144,7 @@ export function regnet(m: Man) {
     if (dit) hit.position.set(dit[0], mark.under(...dit) + 0.05, dit[1]);
     hit.scale.setScalar(max(0.001, hits));
     // Jättestenen hänger: Echo ska ut bakom Kåda. Annars ska han in under taket när något är på väg ner.
-    const sikt = w.siktmal(e)[0], ute = final && j && (j.del === 'upp' || j.del === 'hanger' || (j.del === 'faller' && w.spricka === 0 && j.tid - j.t < 0)), sx = w.slaget[0] - b.x, sz = w.slaget[1] - b.fram, l = hypot(sx, sz), sida = Math.sign(e.x - k.x) || 1;
+    const han = hundar[r.echo].f.g.position, stenen = jamn.lage(vy.andel), sikt = w.siktmal(e)[0] && Math.abs(stenen[0]) < 900 ? stenen as P3 : w.siktmal(e)[0], ute = final && j && (j.del === 'upp' || j.del === 'hanger' || (j.del === 'faller' && w.spricka === 0 && j.tid - j.t < 0)), sx = w.slaget[0] - b.x, sz = w.slaget[1] - b.fram, l = hypot(sx, sz), sida = Math.sign(e.x - k.x) || 1;
     const in__ = w.uppe && !w.kast[r.echo] && !w.skyddad(e) && slag !== null && slag < 1.7 && slag > 0;
     // 0 är ute bakom Kåda, och 1 och -1 var sin sida under taket.
     const ins = echos.steg(ute ? 0 : in__ ? sida : null, dt);
@@ -153,10 +154,10 @@ export function regnet(m: Man) {
     in_.position.y = mark.under(in_.position.x, in_.position.z) + 0.06;
     in_.scale.setScalar(max(0.001, ins));
     // Prickarna visar vart stenen far om han skäller nu. Träffar den sprickan är de större.
-    const flyger = r.ringar.some((q) => q.jakt && !q.slut), mal = sikt && !flyger ? w.traffen(sikt[0] - e.x, sikt[2] - e.z, sikt) : null;
+    const flyger = r.ringar.some((q) => q.jakt && !q.slut), mal = sikt && !flyger ? w.traffen(sikt[0] - han.x, sikt[2] - han.z, sikt) : null;
     syns = mot(syns, mal ? 1 : 0, dt, 12);
     trott = mot(trott, mal?.ratt ? 1 : 0, dt, 9);
-    skall.g.position.set(e.x, e.y + 1.9, e.z);
+    skall.g.position.set(han.x, han.y + 1.9, han.z);
     skall.rita(t, dt, !!mal?.ratt, true);
     rad.rita(t, sikt && mal ? Array.from({ length: 14 }, (_, i): P3 => { const f = (i + 1) / 14, F = mellan(0.24, 1, f); return [mellan(sikt[0], mal.x, F), mellan(sikt[1], b.y, F) + 2 * F * (1 - F), mellan(sikt[2], b.fram + 0.3, F)]; }) : [], syns, 2.2 + trott);
     traff.visible = syns > 0.03 && !!mal;

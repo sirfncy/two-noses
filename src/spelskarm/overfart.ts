@@ -112,10 +112,11 @@ export function tefatet(m: Man) {
   const p = V();
   vy.uppdatera.push((t, dt) => {
     const h = r.v.hundar, langt = min(...h.map((q) => abs(q.z - f.z)));
-    hinder.forEach((s, i) => { s.position.y = 0.75 + sin(t * 0.8 + i) * 0.12 - 3.4 * mjuk((d.stenar[i][1] - f.z - 0.6) / 4.4); s.rotation.set(sin(t * 0.3) * 0.2, t * 0.14 + i, 0); });
+    const [x, y, z, vx, v] = jamn.lage(vy.andel);
+    hinder.forEach((s, i) => { s.position.y = 0.75 + sin(t * 0.8 + i) * 0.12 - 3.4 * mjuk((d.stenar[i][1] - z - 0.6) / 4.4); s.rotation.set(sin(t * 0.3) * 0.2, t * 0.14 + i, 0); });
     g.visible = langt < 55;
     if (!g.visible) return void knappar.forEach((k) => k.rita(t, dt, false));
-    const [x, y, z, vx, v] = jamn.lage(vy.andel), seglar = f.lage === 'seglar', fri = f.lage === 'vantar' && !f.pa.some(Boolean);
+    const seglar = f.lage === 'seglar', fri = f.lage === 'vantar' && !f.pa.some(Boolean);
     // Det ligger på marken tills båda sitter. Varje skall lyfter nosen lite.
     const drag = (v - forr) / max(dt, 0.004);
     forr = v;
@@ -132,14 +133,14 @@ export function tefatet(m: Man) {
     tassar.forEach((q, i) => (q.visible = !f.pa[i ? r.kada : r.echo]));
     upp.forEach((q, i) => { const n = i ? r.kada : r.echo, vill = !vy.film && f.lage === 'vantar' && !f.pa[n] && !f.sprang[n] && h[n].z < d.pa[n][1] + 9; q.rita(t, dt, vill ? d.pa[n] : null, hypot(h[n].x - d.pa[n][0], h[n].z - d.pa[n][1]) < 1.6); });
     // Knappen sitter över den som ska göra något just nu: först Kåda som håller i, sedan Echo som skäller.
-    const e = h[r.echo], k = h[r.kada], kor = seglar && !f.sprang.some(Boolean);
-    knappar[0].g.position.set(e.x, e.y + 1.95, e.z);
+    const kor = seglar && !f.sprang.some(Boolean);
     knappar[0].rita(t, dt, kor && f.halls && f.rekyl > 0.7);
-    knappar[1].g.position.set(k.x, k.y + 2.3, k.z);
     knappar[1].rita(t, dt, kor && !f.halls);
     if (seglar && f.rekyl < 0.1 && tick(t, dt)) for (let i = 0; i < 2; i++) { const a = slump(floor(t * 60), i) * PI; stoft.puff(p.set(x + cos(a) * T.r, y, z + 0.4 + sin(a) * T.r * 0.8), [cos(a) * 1.2, -0.3, 2.6], 0.24, 0.9, '#dfe3f6'); }
     if (seglar && v > 1.5 && tick(t, dt)) gnistor.skicka([x + (slump(floor(t * 60), 5) - 0.5) * 3, y + 0.1, z + T.r], [0, 0.1, 1.4], 0.2, slump(floor(t * 60), 6) > 0.5 ? SKALLJUS : CITRON, 1.1);
   });
+  // Knapparna sitter över hundarna som de syns i bilden.
+  m.efter.push(({ hundar }) => [r.echo, r.kada].forEach((n, i) => { const { x, y, z } = hundar[n].f.g.position; knappar[i].g.position.set(x, y + (i ? 2.3 : 1.95), z); }));
 }
 
 // ---------- Stenarna som lyser ----------

@@ -23,7 +23,7 @@ export const mellan = (a: number, b: number, f: number) => a + (b - a) * f;
 export const mot = (nu: number, mal: number, dt: number, fart: number) => nu + (mal - nu) * (1 - exp(-dt * fart));
 
 /** Det som alla delar av månens bild delar på. `efter` körs när hundarna och kameran står på sin plats. */
-export interface Man { vy: Varldsvy; r: Rymd; mark: Manmark; gnistor: Gnistor; stoft: Stoft; spar: Avtryck; lampa: Lampa; /** Månbilens solcell. Kåda står på den i bilen, och sedan bär han den som ett tak. */ lock: Solcell; efter: ((bild: Bilden, t: number, dt: number) => void)[] }
+export interface Man { vy: Varldsvy; r: Rymd; mark: Manmark; gnistor: Gnistor; stoft: Stoft; spar: Avtryck; lampa: Lampa; /** Det som finns under var och en av hundarna. Det kan vara en sten som rör sig. */ golv: Jamn; /** Månbilens solcell. Kåda står på den i bilen, och sedan bär han den som ett tak. */ lock: Solcell; efter: ((bild: Bilden, t: number, dt: number) => void)[] }
 /** Färgerna på månen. Ljus och skugga är samma som i marken. */
 export const MAN = { ljus: '#d9dbe8', yta: '#c3c5d6', skugga: '#8f91aa', djup: '#5d5f80', natt: '#141329', citron: '#ffe45c', guld: '#ffc933', vit: '#fffaf0' } as const;
 export const CITRON = new THREE.Color(MAN.citron), VITT = new THREE.Color('#ffffff'), BLATT = new THREE.Color(VEMFARG.skall), GULT = new THREE.Color(VEMFARG.klibb), SKALLJUS = new THREE.Color('#a9d8ff');

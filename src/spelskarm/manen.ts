@@ -23,7 +23,7 @@ import { bron, ljusstenarna, tefatet } from './overfart';
 import { planeten } from './planetvy';
 import { Raket } from './raket';
 import { regnet } from './regnvy';
-import { Gnistor, klam, Lampa, malad, manssten, manton, mellan, mjuk, mot, utanFot, type Man } from './rymdform';
+import { Jamn, Gnistor, klam, Lampa, malad, manssten, manton, mellan, mjuk, mot, utanFot, type Man } from './rymdform';
 import { Jorden, stjarnor, stjarnstraket } from './rymdhimmel';
 import { bilsurr, flykten, manstass, rymdljud, snark } from './rymdljud';
 import { stjarnan } from './stjarnvy';
@@ -101,7 +101,7 @@ export const manen = (vy: Varldsvy) => vyer.get(vy)!;
 export const raketen = (vy: Varldsvy) => raketer.get(vy)!;
 
 function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
-  const r = vy.v.egna as Rymd, mark = new Manmark(b, KRATRAR, r.d.bil.dal, [RAVINEN.fram, RAVINEN.bak, RAVINEN.langre]), stoft = new Stoft(170), m: Man = { vy, r, mark, gnistor: new Gnistor(), stoft, spar: new Avtryck(mark, stoft, stovelspar(mark)), lampa: new Lampa(), lock: new Solcell(), efter: [] };
+  const r = vy.v.egna as Rymd, mark = new Manmark(b, KRATRAR, r.d.bil.dal, [RAVINEN.fram, RAVINEN.bak, RAVINEN.langre]), stoft = new Stoft(170), m: Man = { vy, r, mark, gnistor: new Gnistor(), stoft, spar: new Avtryck(mark, stoft, stovelspar(mark)), lampa: new Lampa(), golv: new Jamn(r, () => ([0, 1] as const).map((i) => vy.v.under(i) ?? -99)), lock: new Solcell(), efter: [] };
   vyer.set(vy, m);
   mark.hur = (sten) => mjuk(r.bilen.slog[sten] / 0.25);
   const bitar = mark.bygg();
@@ -296,6 +296,9 @@ function rita(vy: Varldsvy, bild: Bilden, t: number, dt: number) {
   });
   // Skallet syns som en ring i luften, så den vanliga vågen på marken behövs inte. Över en krater finns ingen mark för någon av dem.
   bild.hundar.forEach((h, i) => { if (i === m.r.echo || m.r.planet.pa[i] || vy.v.hundar[i].ombord) h.ring.g.visible = false; if (m.r.planet.sprang[i]) h.m.visible = false; });
+  // Står hunden på något som rör sig följer ringen med lika jämnt.
+  const golv = m.golv.lage(vy.andel), nu = m.golv.lage(1);
+  bild.hundar.forEach((h, i) => { if (abs(golv[i] - nu[i]) < 0.2) h.m.position.y += golv[i] - nu[i]; });
   // Över en krater ligger ringen under hunden på kraterns botten.
   bild.hundar.forEach((h, i) => {
     const { x, z } = h.f.g.position, y = m.r.v.hundar[i].ombord || m.r.v.under(i as 0 | 1) !== null ? null : m.mark.botten(x, z);

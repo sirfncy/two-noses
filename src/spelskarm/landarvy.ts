@@ -277,11 +277,11 @@ vec3 ljus=${glsl('#8af0d2')};diffuseColor.rgb=mix(diffuseColor.rgb,ljus,clamp(ga
   tass.visible = hall.g.visible = false;
   vy.rot.add(knapp.g, hall.g, tass, pil.g);
   // Repet i armens ände, som Kåda tar i munnen. Änden följer med på marken när armen svänger.
-  const vila: [number, number, number] = [0, 0, 0], armen = V(), tampen = new Tamp(vy, 'klibb', vila), anden = () => { const [x, z] = l.pa(d.arm + I.rep[0]); vila[0] = x; vila[1] = mark.under(x, z); vila[2] = z; };
+  const vila: [number, number, number] = [0, 0, 0], armen = V(), tampen = new Tamp(vy, 'klibb', vila), anden = (a = l.a) => { const [x, z] = l.pa(d.arm + I.rep[0], a); vila[0] = x; vila[1] = mark.under(x, z); vila[2] = z; };
   anden();
   // Snöret från taket innanför fönstret, med en knopp som Echo biter i.
   const [nx, ny, nz] = d.snore, snore = new Rep(0.026, 9), tak = new THREE.Vector3(d.x + nx * 0.82, 4.3, d.z + nz * 0.82), hanger = new THREE.Vector3(d.x + nx, ny, d.z + nz), nu = hanger.clone();
-  const knopp = sak(ihop([kantad(boll(0.115, VEMFARG.skall, 18)), ...Array.from({ length: 6 }, (_, i) => { const n = new THREE.Vector3(sin(i * 1.05), i % 2 ? 0.4 : -0.4, cos(i * 1.05)).normalize(); return prick(n.clone().multiplyScalar(0.115), n, 0.028, '#fff6e2'); })]), 0.03);
+  const knopp = sak(ihop([kantad(boll(0.115, VEMFARG.skall, 18)), ...Array.from({ length: 6 }, (_, i) => { const n = new THREE.Vector3(sin(i * 1.05), i % 2 ? 0.4 : -0.4, cos(i * 1.05)).normalize(); return kantad(prick(n.clone().multiplyScalar(0.115), n, 0.028, '#fff6e2'), 0); })]), 0.03);
   vy.rot.add(snore.g, knopp);
   const [fx, , fz] = kring(LANDAREN.fonster, 1, 0), p = V(), ut = V();
   let lut = l.lage === 'sover' ? -0.5 : 0.2, tand = Array<number>(N).fill(0), fall = inne ? 1 : 0, uppe = 0, tryckt = 9, visad = 0, trog = l.a;
@@ -361,11 +361,11 @@ vec3 ljus=${glsl('#8af0d2')};diffuseColor.rgb=mix(diffuseColor.rgb,ljus,clamp(ga
     knopp.position.copy(nu);
     snore.satt(tak, nu, 0);
     // Repet i armen.
-    anden();
+    anden(a);
     armen.set(mx - sin(trog) * (d.arm - 0.1), mark.under(mx, mz) + 0.74, mz + cos(trog) * (d.arm - 0.1));
     tampen.rita(t, dt, armen, l.halls ? r.kada : null);
     // Tecknen syns bara när de behövs.
-    const kan = !vy.film && (lage === 'sover' || lage === 'soker'), [sx, , sz] = d.stege, [ax, az] = l.vidArmen(), nara = hypot(k.x - ax, k.z - az) < 1.4;
+    const kan = !vy.film && (lage === 'sover' || lage === 'soker'), [sx, , sz] = d.stege, [ax, az] = l.vidArmen(a), nara = hypot(k.x - ax, k.z - az) < 1.4;
     stegen.rita(t, dt, kan && !inuti && e.z < d.z + 13 ? [d.x + sx, d.z + sz] : null, hypot(e.x - d.x - sx, e.z - d.z - sz) < 1.6);
     hall.g.position.set(ax, mark.under(ax, az) + 0.07, az);
     hall.rita(t, dt, { visa: kan && k.z < d.z + 13 && k.z > d.z - 12, nara, haller: l.halls });
