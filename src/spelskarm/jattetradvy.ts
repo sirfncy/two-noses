@@ -196,6 +196,8 @@ export function jattetradet(vy: Varldsvy, ljus: Sken) {
     stam.userData.dolt = dolt;
     if (dolt) stam.visible = false;
     for (const q of [kropp, krona, kronkant, droppar.g, knopp.g, rep.g]) q.visible = nara;
+    // Kronan göms av dimman tills man är halvvägs genom labyrinten.
+    krona.visible = kronkant.visible = zm < d.glanta + 30;
     if (!nara) { fotring.rita(t, dt, { visa: false, nara: false }); dragring.rita(t, dt, { visa: false, nara: false }); stor.rita(t, dt, false, false); liten.rita(t, dt, false, false); for (const q of [...sken, ...prickar, karna, krokljus]) q.styrka = 0; loven.forEach((q) => (q.visible = false)); return; }
     kropp.visible = !dolt;
     lampa.value.set(lykta.x, lykta.y, lykta.z);
@@ -286,6 +288,6 @@ export function jattetradet(vy: Varldsvy, ljus: Sken) {
       krona.setMatrixAt(n, o.matrix);
     });
     krona.instanceMatrix.needsUpdate = true;
-    krona.castShadow = trad.fas === 'sover' && y < 22;
+    krona.castShadow = trad.fas === 'sover' && y < 22 && z < d.glanta + 12;
   };
 }

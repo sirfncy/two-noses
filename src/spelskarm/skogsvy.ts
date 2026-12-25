@@ -17,7 +17,7 @@ import { himlen } from './skogshimmel';
 import { jattetradet } from './jattetradvy';
 import { lovhogarna } from './lovhogar';
 import { igelkotten } from './skogshyss';
-import { skogsfilmen, skogskameran } from './skogskamera';
+import { nyFilm, skogsfilmen, skogskameran } from './skogskamera';
 import { nattljud, skogshandelse } from './skogsljud';
 import { skogsmorkret } from './skogsmorkret';
 import { skogsmarken, tillStigen, type Upptaget } from './skogsmark';
@@ -83,6 +83,7 @@ export const skogsvyn: Kapitelvy = {
   // Gräsgrönt lyser i natten. Här är det mossa som yr.
   moln: { duns: ['#7db8ad', 8, 3] },
   bygg(vy, b, pensel) {
+    nyFilm();
     const ljus = new Sken(vy), upptaget = upptagna(b), morkret = skogsmorkret(vy, ljus);
     smasvampar(vy, ljus, smaPlatser(b, upptaget));
     skogsmarken(vy, b, pensel, upptaget);

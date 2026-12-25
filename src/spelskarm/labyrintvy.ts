@@ -38,14 +38,14 @@ function blomman(): G {
   const c = new THREE.Color(), krona = hud([[0.02, 0.5], [0.1, 0.5], [0.24, 0.5], [0.4, 0.56]].map(([r, y], n) => Array.from({ length: 15 }, (_, k): P3 => { const a = -(k / 15) * 2 * P, q = n === 3 ? r * [1, 0.92, 0.42][k % 3] : r; return [Math.sin(a) * q, y, Math.cos(a) * q]; })), true, false);
   return ihopLys([lys(fargaMed(krona, (x, _y, z) => c.set(Math.hypot(x, z) < 0.13 ? '#ffcf4a' : '#ffffff')), 0.8), lys(tjocktlov(0.62, '#4fae6a', 0.2, 0.3, 2).translate(0, 0.12, 0), 0.2)]);
 }
-/** När häckarna har sjunkit slår de ut i blom, i hundarnas färger och några till. */
+/** När häckarna har sjunkit slår de ut i blom, i hundarnas färger och några till. De syns bara långt uppifrån, och har därför ingen kant. */
 function blomrabatten(vy: Varldsvy, s: ReturnType<typeof iSkogen>, sankt: (x: number, z: number) => number) {
   const { d } = s.lab, TON = ['#7db8ff', '#ffc94f', '#fff1dc', '#ff9fc4', '#7db8ff', '#ffc94f'].map((f) => new THREE.Color(f)), alla: Plats[] = [];
   for (const { a, b } of [...d.fasta, ...d.levande]) {
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]), N = Math.max(1, Math.round(L / 0.95));
     for (let i = 0; i <= N; i++) { const u = i / N, k = alla.length, w = (slump(k, 91) - 0.5) * 0.8; alla.push({ x: a[0] + (b[0] - a[0]) * u - ((b[1] - a[1]) / L) * w, y: 0.12, z: a[1] + (b[1] - a[1]) * u + ((b[0] - a[0]) / L) * w, s: 0, vrid: slump(k, 92) * 6, luta: (slump(k, 93) - 0.5) * 0.4, farg: TON[Math.floor(slump(k, 94) * 5.99)], vaken: 1 }); }
   }
-  const klunga = new Klunga(vy, blomman(), alla, 0.028), stor = alla.map((_, k) => 1.1 + slump(k, 95) * 0.7);
+  const klunga = new Klunga(vy, blomman(), alla, 0), stor = alla.map((_, k) => 1.1 + slump(k, 95) * 0.7);
   vy.uppdatera.push(() => {
     if (s.trad.fas !== 'vaknar') return void (klunga.g.visible = false);
     alla.forEach((q, k) => { const f = klam(sankt(q.x, q.z) * 1.7 - 0.7); q.s = stor[k] * f * (1 + 0.35 * Math.sin(Math.min(1, f) * P)); });

@@ -146,7 +146,7 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
     for (let i = 0; i < a.count; i++) { const k = 0.82 + 0.4 * klam(g.attributes.position.getY(i) / l); a.setXYZ(i, c.r * k, c.g * k, c.b * k); }
     return g;
   };
-  const tofsar = [-1, 1].map((k) => { const g = new THREE.Group(); g.add(sak(ihop([[-0.34, 1.6, 2.1], [0.02, 2.5, 2.6], [0.34, 2, 2.3], [0.66, 1.3, 1.8]].map(([v, l, b], i) => pluff(l, b, i % 2 ? '#8a6242' : MORK).rotateZ(-k * v).translate(k * v * 0.5, 0, i * 0.05))), 0.06)); g.position.set(k * 1.85, 2.35, 0.35); huvudet.add(g); return g; });
+  const tofsar = [-1, 1].map((k) => { const g = new THREE.Group(); g.add(utanSkugga(sak(ihop([[-0.34, 1.6, 2.1], [0.02, 2.5, 2.6], [0.34, 2, 2.3], [0.66, 1.3, 1.8]].map(([v, l, b], i) => pluff(l, b, i % 2 ? '#8a6242' : MORK).rotateZ(-k * v).translate(k * v * 0.5, 0, i * 0.05))), 0.06))); g.position.set(k * 1.85, 2.35, 0.35); huvudet.add(g); return g; });
   const bryn = [-1, 1].map((k) => { const g = new THREE.Group(); g.add(utanSkugga(sak(rotform([[0, 0.22, 0.12], [k * 0.45, 0.5, 0.1], [k * 1.05, 0.56, -0.14], [k * 1.75, 0.28, -0.6]], (t) => 0.27 * Math.sin(Math.min(1, t * 2.4 + 0.35) * P * 0.5) * (1 - t) ** 0.55 + 0.03, { n: 12, sidor: 8, ton: '#7a5233', mossa: 0 }), 0.05))); g.position.set(k * 0.36, 1.5, 2.5); huvudet.add(g); return g; });
   kroppen.add(huvudet);
   hel.add(kroppen);
@@ -154,14 +154,14 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
 
   // Fjädrarna i vingarna ritas ihop.
   // Stjärten är för sig, för skuggan av den gör dunet under den taggigt.
-  const alla = pennor(), STJART = 9, penna = (f: string): Plats => ({ x: 0, y: 0, z: UZ, s: 1, vaken: 0, q: new THREE.Quaternion(), farg: new THREE.Color(f) }), fjadrar = alla.map((q) => penna(['#f0d9b4', '#ead0aa', '#ffffff', '#f2e2cc'][q.rad])), stjart = Array.from({ length: STJART }, () => penna('#ffffff')), klunga = new Klunga(vy, lys(fjader(), 0), fjadrar, 0.05, { skugga: true }), stjarten = new Klunga(vy, lys(fjader(), 0), stjart, 0.05), arm = new Strangar(vy, 2, 14, 9, () => new THREE.Color(BRUN), { kant: 0.06 });
-  const fotter = [-1, 1].map(() => { const g = sak(klofot(), 0.05); vy.rot.add(g); return g; });
+  const alla = pennor(), STJART = 9, penna = (f: string): Plats => ({ x: 0, y: 0, z: UZ, s: 1, vaken: 0, q: new THREE.Quaternion(), farg: new THREE.Color(f) }), fjadrar = alla.map((q) => penna(['#f0d9b4', '#ead0aa', '#ffffff', '#f2e2cc'][q.rad])), stjart = Array.from({ length: STJART }, () => penna('#ffffff')), klunga = new Klunga(vy, lys(fjader(), 0), fjadrar, 0.05, { skugga: true }), stjarten = new Klunga(vy, lys(fjader(), 0), stjart, 0.05), arm = new Strangar(vy, 2, 14, 9, () => new THREE.Color(BRUN), { kant: 0.06, skugga: false });
+  const fotter = [-1, 1].map(() => { const g = utanSkugga(sak(klofot(), 0.05)); vy.rot.add(g); return g; });
 
   // Grenen som hundarna åker på, med lianerna som hon tar i.
   const grenen = new THREE.Group();
   grenen.add(sak(ihop([kantad(rotform([[-2.5, 0.05, 0.1], [-1.4, -0.02, -0.04], [0, -0.03, 0.05], [1.4, -0.02, -0.05], [2.45, 0.08, 0.06]], (t) => 0.25 - 0.05 * Math.abs(t - 0.5), { n: 18, sidor: 9, fro: 9, mossa: 0.5, ton: '#a08e7c' })), ...[[-2.35, 0.35], [2.3, -0.5], [0.05, 0.2]].flatMap(([x, v], i) => [-1, 0, 1].map((k) => kantad(tvasidig(boklov(0.6, LOV[(k + i + 3) % 3], 0.18)).rotateX(-0.3).rotateY(v + k * 0.9).translate(x + k * 0.18, 0.24, 0.12), 0)))]), 0.05));
   vy.rot.add(grenen);
-  const lianer = new Strangar(vy, 2, 26, 6, (_k, i, j) => new THREE.Color(['#5d8f7c', '#79ad8f'][(i + j) % 5 ? 0 : 1]), { kant: 0.035 });
+  const lianer = new Strangar(vy, 2, 26, 6, (_k, i, j) => new THREE.Color(['#5d8f7c', '#79ad8f'][(i + j) % 5 ? 0 : 1]), { kant: 0.035, skugga: false });
 
   // Ljuset: månen på henne, glöden i ögonen, och märkena i hundarnas färger.
   const manljus = ljus.ny({ x: UX, y: 7.5, z: UZ + 6.5, r: 0, gloria: 0, farg: '#ffe3b4', lampa: 12 }), blickar = [-1, 1].map(() => ljus.ny({ x: 0, y: 0, z: 0, r: 0, gloria: 1.7, farg: '#ffc53a' }));
