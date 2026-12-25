@@ -131,7 +131,7 @@ export class Hajen {
     // Hajen fnyser ut vatten genom springan när den sitter fast. Ingen simmar tillbaka förbi den, för där kommer man inte ut igen.
     simning.vatten.push((h, i) => {
       const in_ = h.z - (p.springa.z - J.fnyser.fran);
-      return !this.klar || this.tid <= J.ut.tittar || in_ <= 0 ? null : [0, 0, -Math.min(J.fnyser.mest, in_ * J.fnyser.kraft) / (v.typer[i].storlek === 'stor' && simning.sim[i].botten ? 0.12 : 1)];
+      return !this.klar || this.tid <= J.ut.tittar || in_ <= 0 || in_ > 14 ? null : [0, 0, -Math.min(J.fnyser.mest, in_ * J.fnyser.kraft) / (v.typer[i].storlek === 'stor' && simning.sim[i].botten ? 0.12 : 1)];
     });
     if (bygg.lost('hajen')) this.byt('fast', 99), this.iSpringan(1);
     else this.borjaRond(this.ronder(0));

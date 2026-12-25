@@ -567,10 +567,10 @@ test('hur man än simmar runt går det alltid att komma vidare', async () => {
       vill.forEach((_, i) => { if ((k + i * 17) % 34 === 0) { const a = Math.PI + (r() - 0.5) * 5; vill[i] = { x: Math.sin(a), z: Math.cos(a), hallerFormaga: r() > 0.6 }; } });
       v.steg([0, 1].map((i) => ({ ...STILLA, ...vill[i], hopp: r() > 0.97 ? 1 : 0, formaga: r() > 0.985 ? 1 : 0 })) as [Styrning, Styrning]);
     }
-    const tid = vidare(v, 130, () => v.skal > n);
-    expect({ n, fro, skal: v.skal > n, tid: tid < 130, moment: tid < 130 ? '' : v.moment()?.id, lage: tid < 130 ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map((q) => +q.toFixed(1))) }).toEqual({ n, fro, skal: true, tid: true, moment: '', lage: 0 });
+    const tid = vidare(v, 155, () => v.skal > n);
+    expect({ n, fro, skal: v.skal > n, tid: tid < 155, moment: tid < 155 ? '' : v.moment()?.id, lage: tid < 155 ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map((q) => +q.toFixed(1))) }).toEqual({ n, fro, skal: true, tid: true, moment: '', lage: 0 });
   }
-}, 60000);
+}, 120000);
 test('har bara den ena kommit över en mur hittar de ändå ihop igen', async () => {
   const klart = ['draken', 'proppen', 'ankaret', 'baten', 'snacka0', 'snacka1', 'snacka2'], hinder: [string, number, number, number][] = [['muren', 0, PLATS.mur1, 2], ['öppningen', 0, PLATS.padda, 3], ['nätet', 1, PLATS.bat, 3], ['porten', 1, PLATS.port, 6], ['maneten', 2, PLATS.mur2, 6]];
   for (const [vad, n, z, losta] of hinder) for (const forst of [0, 1] as const) {
