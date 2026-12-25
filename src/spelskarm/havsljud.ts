@@ -77,6 +77,17 @@ export const HAVSLATER: Record<string, (h: Handelse, liten: boolean) => Later> =
   redo: (_, liten) => ({ in: [['plopp', 0.3, 0, { fart: liten ? 1.4 : 0.95 }]], annars: () => bubbla(liten ? 520 : 340, 0, 0.12), ton: () => ren(liten ? 783.99 : 523.25, 0.25, 0.12) }),
   spak2: () => ({ in: [['tra-knak', 0.36, 0, { fart: 1.1, dovt: 2600 }], dovt('gnissel', 0.24, 0.1, { fart: 0.9, langd: 0.5 }), dovt('klafs', 0.3, 0.3)], annars: () => (knarr(150, 0, 0.09), tonen(180, 90, 0.2, { styrka: 0.2, om: 0.25 })), ton: () => toner([659.26, 1046.5], 0.4, 0.13, 0.12, 0.1, 'triangle') }),
   stot: () => ({ in: [dovt('sten-duns', 0.42, 0, { fart: 0.9 }), ['bubblor', 0.24, 0.05]], annars: () => (tonen(140, 60, 0.2, { styrka: 0.26 }), bubblor(4, 340, 0.05, 0.08)) }),
+  // Uppblåst: ett stort klunk, gummi som töjs, en studs högre för varje manet, och till sist all luft ut på en gång.
+  svaljer: () => ({ in: [['klunk', 0.5, 0, { fart: 0.8 }], ['rep-knak', 0.32, 0.12, { nr: 0, fart: 1.2, langd: 0.42 }], ['bubblor', 0.22, 0.05]], annars: () => brus(0.24, 1800, 0.12), ton: () => tonen(196, 784, 0.45, { typ: 'sine', styrka: 0.22 }) }),
+  knuffar: () => ({ in: [dovt('studs', 0.42, 0, { dovt: 900 }), dovt('svep', 0.36, 0.02, { fart: 0.8 })], annars: () => brus(0.2, 700, 0.3), ton: () => toner([392, 523.25, 783.99], 0.35, 0.16, 0, 0.07, 'triangle') }),
+  takten: (h) => ({ in: [['plopp', 0.2, 0, { fart: 1.5 }]], annars: () => bubbla(620, 0, 0.1), ton: () => ren(SKALA[(h.nr ?? 0) + 2] * 2, 0.25, 0.12) }),
+  boing: (h) => { const hz = SKALA[(h.nr ?? 0) * 2 % SKALA.length] * 2; return { in: [dovt('studs', 0.36, 0, { fart: 1 + (h.nr ?? 0) * 0.12, dovt: 1400 }), ['bubblor', 0.16, 0.05]], annars: () => bubblor(4, 420, 0, 0.09), ton: () => (tonen(hz * 0.5, hz, 0.22, { typ: 'sine', styrka: 0.24 }), ren(hz, 0.6, 0.2, 0.06)) }; },
+  flote: () => ({ in: [dovt('tra-duns', 0.6), dovt('tra-knak', 0.4, 0.04), ...porl(4, 0.34, 0.1, 0.7)], annars: () => (knarr(120, 0, 0.1), bubblor(8, 380, 0.05, 0.1)), ton: () => toner([523.25, 659.26, 783.99, 1046.5], 0.6, 0.16, 0.05, 0.08, 'triangle') }),
+  pyser: () => ({
+    in: [['anga', 0.42, 0, { fart: 0.9 }], ['anga', 0.32, 0.6, { fart: 0.75 }], ['anga', 0.2, 1.2, { fart: 0.62 }], ...porl(7, 0.32, 0, 1.8)], annars: () => bubblor(16, 460, 0, 0.09, 0.11),
+    ton: () => { for (let i = 0; i < 22; i++) tonen(620 - i * 17 + (i % 2) * 90, 530 - i * 16, 0.1, { typ: 'sawtooth', styrka: 0.11 * (1 - i / 30), om: i * 0.085 }); },
+  }),
+  natet: () => ({ in: [dovt('rep-knak', 0.42, 0, { fart: 0.8 }), dovt('svep', 0.42, 0.1, { fart: 0.5, dovt: 1400 })], annars: () => brus(0.6, 900, 0.3), ton: () => toner([392, 523.25, 659.26, 783.99, 1046.5], 0.8, 0.13, 0.1, 0.1, 'triangle') }),
   // Upp på rockan: mjukt och runt, och den svarar med en djup, vänlig ton.
   pa: (_, liten) => ({ in: [['plopp', 0.4, 0, { fart: liten ? 1.1 : 0.78 }], ['bubblor', 0.22, 0.05]], annars: () => bubblor(4, 380, 0.04, 0.08), ton: () => ren(liten ? 523.25 : 392, 0.5, 0.16) }),
   rocka: () => ({ in: [dovt('svep', 0.5, 0, { fart: 0.4, dovt: 900 }), ...porl(5, 0.32, 0.2, 0.9)], annars: () => brus(1, 420, 0.5), ton: () => (tonen(98, 131, 0.9, { typ: 'sine', styrka: 0.26 }), toner([261.63, 392, 523.25, 659.26], 0.8, 0.13, 0.35, 0.12, 'triangle')) }),

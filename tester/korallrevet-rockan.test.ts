@@ -14,7 +14,7 @@ import { spelare, stall } from './spela';
 globalThis.addEventListener ??= (() => {}) as typeof addEventListener;
 
 const { skapa, vidSkal } = spelare(b), R = INST.hav.rocka, rocka = (v: Varld) => havet(v)!.revet.rockan!;
-const redo = async () => { const v = await skapa(vidSkal(2, [...lostaFore(b, 2), 'maneten', 'strommen'])); stall(v, 0, -2, ROCKAN.z + 5), stall(v, 1, 2, ROCKAN.z + 5); return v; };
+const redo = async () => { const v = await skapa(vidSkal(2, [...lostaFore(b, 2), 'uppblast', 'maneten', 'strommen'])); stall(v, 0, -2, ROCKAN.z + 5), stall(v, 1, 2, ROCKAN.z + 5); return v; };
 type Spelare = (v: Varld, i: H2) => Partial<Styrning>;
 const dator = (): Spelare => { const k = new Kompis(true); return (v, i) => k.las(v, i); }, inget: Spelare = () => ({});
 /** Åker hela vägen. Är de inte uppe själva ställs de på ryggen. */

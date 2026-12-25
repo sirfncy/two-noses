@@ -78,6 +78,8 @@ const PLAN: Havsplan = {
     { x: -3.4, y: 1.7, z: -178.5, r: 1.15, kraft: [7.6, 6] }, { x: 3, y: 1.9, z: -182, r: 1.25, kraft: [8.2, 6.4] }, { x: -1.6, y: 1.8, z: -185.9, r: 1.2, kraft: [8.2, 6.4] }, { x: 7.2, y: 2.1, z: -187.1, r: 1.05, kraft: [8.6, 6.8] },
     { x: 0, y: 2.1, z: -194, r: 2.3, kraft: [13.2, 8.6] },
   ],
+  // Svampen med bubblan står längst till vänster, så att hela vägen över maneterna syns. Flötet sitter fast på murens krön, med ett rep ner till nätet.
+  blas: { svamp: { x: -7.6, z: -176.6, topp: 1.5 }, marke: { x: -9.6, z: -175.4 }, flote: [4.8, 9, -198.2], ner: [2.8, 0.4, -190.2] },
   fors: FORSEN,
   rocka: ROCKAN,
   // Dungarna ligger om varandra. Från den andra går en lur bort till en tratt bakom hundarna, och till den tredje får den lilla smita ut.
@@ -216,7 +218,16 @@ const moment: Moment[] = [
     return ochVidare({ id: 'baten', scen: 1, x: 0, z: PLATS.bat + 1.7, klar: () => false, skall: mal, klibb: mal }, FORBI.bat, (v) => revet(v).bat!.loss, (v, i) => (revet(v).bat!.fri ? { x: sid(i), z: PLATS.bat - 6 } : { x: sid(i) * 1.7, z: PLATS.bat + 4 }));
   })(),
   ...snackorna,
-  // Genom porten när hon har sett pärlorna, och sedan upp på den stora maneten.
+  // Genom porten när hon har sett pärlorna. Den lilla sväljer bubblan, och den stora knuffar i väg honom.
+  (() => {
+    const B = PLAN.blas!, fram = (v: Varld, i: H2): HavsMal | null => (Math.max(v.hundar[0].z, v.hundar[1].z) > PLATS.port - 3 ? (revet(v).oppen >= 1 ? { x: sid(i), z: PLATS.port - 6 } : { x: sid(i) * 1.5, z: PLATS.port + 4 }) : null);
+    return {
+      id: 'uppblast', scen: 2, x: B.svamp.x, z: B.svamp.z, klar: (v: Varld) => revet(v).blas!.fas === 'klar' || over(v, FORBI.mur2),
+      skall: (v: Varld, i: H2) => fram(v, i) ?? { x: B.svamp.x + 1.2, z: B.svamp.z + 0.6, nara: 0.5, gor: revet(v).blas!.bubbla >= 1 ? 'skall' as const : undefined },
+      klibb: (v: Varld, i: H2) => fram(v, i) ?? (revet(v).blas!.lyfter ? { x: -2.6, z: -186, nara: 1 } : { ...B.marke, nara: 0.5, gor: revet(v).blas!.redo(v.hundar[i]) ? 'skall' as const : undefined }),
+    };
+  })(),
+  // Sedan upp på den stora maneten.
   ihop('maneten', 2, FORBI.mur2, PLAN.maneter[4].z, (v, i) => {
     const h = v.hundar[i], m = PLAN.maneter[4];
     if (Math.max(v.hundar[0].z, v.hundar[1].z) > PLATS.port - 3) return revet(v).oppen >= 1 ? { x: sid(i), z: PLATS.port - 6 } : { x: sid(i) * 1.5, z: PLATS.port + 4 };
@@ -259,7 +270,7 @@ const STENAR: Rev[] = [
 const FRI: [x: number, z: number, r: number][] = [
   ...PLAN.spon.flatMap((q): [number, number, number][] => [[q.x, q.z, 1.2], [q.x + q.at * KLOCKNER, q.z, 1.6], [q.x + q.at * (SNORET + 0.6), q.z, 1.8]]), ...PLAN.snackor.map((q): [number, number, number] => [q.x, q.z, q.hage ? q.hage.r + 2.2 : 3.4]), ...PLAN.lockbeten.map(([x, , z]): [number, number, number] => [x, z, 1.8]),
   ...skalar.map((s): [number, number, number] => [s.x, s.z, 2.4]), ...godis.filter((g) => g.y < 1.6).map((g): [number, number, number] => [g.x, g.z, 1]), [PLAN.jatte!.x, PLAN.jatte!.z, 4.8], [PLAN.propp!.x, PLAN.propp!.z, 5.4],
-  ...[-1, 1].map((s): [number, number, number] => [s * PLAN.bat!.ut, PLAN.bat!.z + 1.7, 2]), [0, PLAN.bat!.z, 3], [ROCKAN.x, ROCKAN.z, 4.6], [0, PLAN.ankare!.z, 3], [0, PLAN.ankare!.till, 3],
+  ...[-1, 1].map((s): [number, number, number] => [s * PLAN.bat!.ut, PLAN.bat!.z + 1.7, 2]), [0, PLAN.bat!.z, 3], [PLAN.blas!.svamp.x, PLAN.blas!.svamp.z, 2], [PLAN.blas!.marke.x, PLAN.blas!.marke.z, 1.6], [0, -194, 3.4], [ROCKAN.x, ROCKAN.z, 4.6], [0, PLAN.ankare!.z, 3], [0, PLAN.ankare!.till, 3],
   ...PLAN.haj!.dungar.map((d): [number, number, number] => [d.x, d.z, 3.4]), ...PLAN.haj!.lurar.flatMap((l) => l.ror.map(([x, z]): [number, number, number] => [x, z, 1.7])),
   ...FORSEN.stenar.map((q): [number, number, number] => [q.x, q.z, q.r + 0.4]),
   ...PLAN.hyss!.krabbor.map((q): [number, number, number] => [q.x, q.z, 1.6]), ...PLAN.hyss!.tang.map((q): [number, number, number] => [q.x, q.z, 1.4]), ...STENAR.map((q): [number, number, number] => [q.x, q.z, q.b / 2 + 0.2]),
