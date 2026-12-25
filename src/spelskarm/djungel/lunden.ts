@@ -31,7 +31,7 @@ export function lunden({ fast }: Scen) {
     // Bakom starten ligger tidsmaskinen, och där slår bladet ner.
     if (zz > 5.5) continue;
     // Ruinen har sina egna pelare och ormbunkar längs sidorna.
-    if (RUINEN.some((r) => zz < r.kant + 12 && zz > r.kant - 1)) continue;
+    if (RUINEN.some((r) => zz < r.kant + 12 && zz > r.kant - 1) || (zz < -150 && zz > -172)) continue;
     if (golvet(x, zz) !== 0 && golvet(x, zz) !== KLIPPA.b && golvet(x, zz) !== KLIPPA.c) continue;
     if (x > SIDOHYLLA.x0 - 0.6 && zz < SIDOHYLLA.z0 + 1 && zz > SIDOHYLLA.z1 - 1) continue;
     const val = Math.floor(r(3) * 7), y = golvet(x, zz) - 0.03;

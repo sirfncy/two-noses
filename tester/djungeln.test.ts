@@ -11,8 +11,8 @@ import { spelare, stall } from './spela';
 
 const { skapa, vidSkal, spela, skalFore } = spelare(djungeln);
 /** Momenten som kräver båda, i ordning, och skålen före vart och ett. */
-const ALLA = ['melonen', 'melonvagen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'ritten', 'agget', 'chilin', 'lianerna', 'rexen', 'lavan', 'plattan', 'bonorna', 'helikoptern'];
-const FORE = ['melonen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'ritten', 'agget', 'chilin', 'lianerna', 'rexen', 'lavan', 'bonorna', 'helikoptern'].map((id): [string, number] => [id, id === 'melonen' ? 0 : skalFore(id)]);
+const ALLA = ['melonen', 'melonvagen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'klubban', 'ritten', 'agget', 'chilin', 'lianerna', 'rexen', 'lavan', 'plattan', 'bonorna', 'helikoptern'];
+const FORE = ['melonen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'klubban', 'ritten', 'agget', 'chilin', 'lianerna', 'rexen', 'lavan', 'bonorna', 'helikoptern'].map((id): [string, number] => [id, id === 'melonen' ? 0 : skalFore(id)]);
 const fore = (id: string) => ALLA.slice(0, ALLA.indexOf(id));
 const kor = (v: Varld, sekunder: number, styr: (n: number) => [Styrning, Styrning], till?: () => boolean) => { let n = 0; for (; n < sekunder / INST.steg && !till?.(); n++) v.steg(styr(n)); return n * INST.steg; };
 

@@ -221,7 +221,7 @@ export class Stenarna extends Del {
       if (f >= 1) (s.hem = null), (s.ruta = r.stenar[n]), (s.y = N.r), this.undan(s.x, s.z, N.r), this.bygg.hand('dino:stenhem', s.x, 0.3, s.z, undefined, n);
       return;
     }
-    if (s.flyger > 0) return this.flyger(q, s, n);
+    if (s.flyger > 0) return this.flyger(q, s);
     if (!s.till) return;
     s.fart = Math.min(N.fart[1] / (q.lugnet.hjalper ? 1.4 : 1), s.fart + N.okar * DT);
     s.f += (s.fart * DT) / N.ruta;
@@ -259,7 +259,7 @@ export class Stenarna extends Del {
     });
   }
   /** Skutten över vattnet: från kanten, över stenarna som redan ligger där och ner i sin egen skål. */
-  private flyger(q: Stenrummet, s: Sten, n: number) {
+  private flyger(q: Stenrummet, s: Sten) {
     const punkter = [q.r.kant + N.fram - N.ruta * 0.92, ...Array.from({ length: s.skal + 1 }, (_, k) => skalen(q.r, k)[1])], hopp = s.skal + 1, t = s.flyger / N.skutt, k = Math.min(hopp - 1, Math.floor(t)), f = Math.min(1, t - k), y0 = k ? 0.1 + N.r : N.r, y1 = k === hopp - 1 ? N.nere : 0.1 + N.r;
     const fore = Math.floor((s.flyger - DT) / N.skutt);
     if (k > fore && k > 0 && t < hopp) this.bygg.hand('dino:stenstuds', s.x, 0.4, punkter[k], undefined, k);

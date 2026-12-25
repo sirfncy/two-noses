@@ -14,7 +14,7 @@ const N = INST.dino.sten, LJUS = '#e9d7b4', FALT = '#d3bb94', SPAR = '#8d7466', 
 const UPP = new THREE.Vector3(0, 1, 0);
 
 /** En rund, huggen sten med den storas band runt magen. Bandet har prickar, så att man ser att den rullar. */
-function stenen(nr: number): G {
+export function stenen(nr: number): G {
   const r = N.r, g = skev(farga(new THREE.IcosahedronGeometry(r * 0.97, 5), (x, y, z) => { const v = slump(Math.round(x * 5) + nr * 7, Math.round(y * 5) + Math.round(z * 5) * 3); return v > 0.72 ? BERG.mossa : v > 0.35 ? '#cdb795' : '#b89c80'; }), 0.03, nr);
   const band = (y0: number, y1: number, ut: number, f: string) => svarv([0, 0.5, 1].map((t): [number, number] => { const y = y0 + (y1 - y0) * t; return [Math.sqrt(r * r - y * y) + ut, y]; }), f, 40);
   return ihop([

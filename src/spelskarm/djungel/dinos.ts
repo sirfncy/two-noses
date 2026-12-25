@@ -19,6 +19,7 @@ export const SKINN = {
   trehorn: { ljus: '#ffb765', mellan: '#f3964a', mork: '#cf6636', mage: '#fff0cd', kind: '#ff7f74' },
   rex: { ljus: '#ff8f7a', mellan: '#ee6a62', mork: '#b7404f', mage: '#ffe9c4', kind: '#ffb09a' },
   unge: { ljus: '#ffe07a', mellan: '#ffc84a', mork: '#e9973a', mage: '#fff8dc', kind: '#ff9a86' },
+  pansar: { ljus: '#8fb8a0', mellan: '#6f9d92', mork: '#4d7480', mage: '#f6e6c2', kind: '#ff9a86' },
   sma: { ljus: '#b7e06a', mellan: '#8cc84c', mork: '#4f9a48', mage: '#fff6cf', kind: '#ffa08c' },
   sma2: { ljus: '#d9a2ea', mellan: '#bd7fd8', mork: '#8650b0', mage: '#fff0e0', kind: '#ff9ab4' },
   sma3: { ljus: '#ffc06a', mellan: '#f79f4a', mork: '#cf6a3a', mage: '#fff4d2', kind: '#ff8a7a' },
@@ -128,6 +129,32 @@ export function trehorn(s: Samling, p: Skinn = SKINN.trehorn): Dino {
   return { g, kropp, huvud, kake, lock, ben, svans, p };
 }
 const svarvhorn = (r: number, l: number, [x, y, z]: V3, rot: V3): G => pa(svarv([[r, 0], [r * 0.86, l * 0.3], [r * 0.62, l * 0.62], [r * 0.34, l * 0.9], [0, l]], (_x, h) => (h > l * 0.75 ? '#fffdf0' : '#f7e3b8'), 10), x, y, z, rot);
+/** Pansarödlan: låg och bred som en sköldpadda, med knölar i rader på ryggen, taggar längs sidorna och en klubba längst ut på svansen. */
+export function pansarodla(s: Samling, p: Skinn = SKINN.pansar): Dino & { klubba: THREE.Object3D } {
+  const g = new THREE.Group(), kropp = s.sak([mjukdjur([
+    [[0, 0, -0.8], [0, 0.02, 0.8], 1.12, 1.05, 0.35], [[0.5, -0.12, -0.7], [0.5, -0.12, 0.7], 0.85, 0.78, 0.3], [[0, 0.02, 1.2], [0, 0.02, 1.55], 0.6, 0.5, 0.25], [[0, -0.02, -1.4], [0, -0.06, -1.85], 0.62, 0.42, 0.25],
+  ], 0.22, (x, y, z) => { const n = brus(x * 2 + 3, y * 2, z * 2); return y < -0.35 + (n - 0.5) * 0.2 ? p.mage : y > 0.5 ? p.mellan : n > 0.62 ? p.mork : p.ljus; }),
+    // Knölarna ligger i rader som takpannor, störst längs mitten.
+    ...[-1.45, -0.75, -0.05, 0.65, 1.25].flatMap((z, i) => [-2, -1, 0, 1, 2].map((k) => { const x = (k + (i % 2 ? 0.25 : -0.25)) * 0.48, r = (0.27 - Math.abs(k) * 0.03) * (z > 1 || z < -1.2 ? 0.75 : 1), y = Math.sqrt(Math.max(0.05, 1.15 - (x * x) / 1.6 - Math.max(0, Math.abs(z) - 0.7) ** 2 * 0.9)); return kantad(pa(boll(r, (i + k) % 2 ? '#f3dca6' : '#e2bf83', 10), x, y, z, [z * 0.25, 0, -x * 0.7], [1, 0.62, 1.12]), 0.8); })),
+    ...[-1, 1].flatMap((k) => [-1.3, -0.65, 0, 0.65, 1.2].map((z, i) => kantad(pa(farga(new THREE.ConeGeometry(0.21, 0.62 - Math.abs(i - 2) * 0.06, 8), '#fff1cf'), k * (1.42 - Math.abs(z) * 0.16), -0.02, z, [0, 0, -k * 1.45]), 0.8))),
+  ]);
+  kropp.position.y = 1.02;
+  const huvud = s.sak([
+    mjukdjur([[[0, 0, 0], [0, 0, 0.42], 0.56, 0.52, 0.2], [[0, -0.1, 0.72], [0, -0.14, 0.96], 0.4, 0.32, 0.2]], 0.13, (_x, y, z) => (z > 1.02 ? p.mork : y < -0.24 ? p.mage : p.ljus)),
+    ...[-1, 1].flatMap((k) => [...oga(k * 0.42, 0.14, 0.44, 0.2, k * 0.7, 0.08), kantad(pa(boll(0.13, p.kind, 8), k * 0.42, -0.14, 0.66, [0, k * 0.9, 0], [1, 0.7, 0.35]), 0), kantad(pa(boll(0.045, '#35545c', 6), k * 0.13, -0.02, 1.24), 0), kantad(pa(farga(new THREE.ConeGeometry(0.17, 0.4, 7), '#fff1cf'), k * 0.52, 0.32, -0.1, [-0.5, 0, -k * 0.9]), 0.7)]),
+    ...[-1, 0, 1].map((k) => kantad(pa(boll(0.15, k ? '#e2bf83' : '#f3dca6', 9), k * 0.24, 0.46, 0.2 - Math.abs(k) * 0.1, [0.2, 0, -k * 0.4], [1, 0.6, 1.2]), 0.7)),
+  ]);
+  const kake = s.sak(mjukdjur([[[0, 0, 0], [0, 0, 0.42], 0.28, 0.2, 0.08]], 0.12, () => p.mage));
+  kake.position.set(0, -0.3, 0.44);
+  const lock = [-1, 1].map((k) => { const l = s.sak(ogonlock(0.2, p.mellan)); l.rotation.order = 'YXZ'; l.position.set(k * 0.42, 0.14, 0.44); l.rotation.y = k * 0.7; return l; });
+  huvud.add(kake, ...lock);
+  huvud.position.set(0, 0.06, 1.78);
+  kropp.add(huvud);
+  const klubba = s.sak([mjukdjur([[[0.34, 0, 0], [0.34, 0, 0.1], 0.5, 0.5, 0.2], [[0, 0, -0.4], [0, 0, -0.2], 0.34, 0.4, 0.2]], 0.16, (_x, y) => (y > 0.1 ? '#e2bf83' : '#b98a5c')), ...[-1, 1].flatMap((k) => [0.35, -0.2].map((z) => kantad(pa(boll(0.16, '#fff1cf', 8), k * 0.62, 0.2, z, [0, 0, 0], [1, 0.8, 1]), 0.7)))]);
+  const svans = new Slang(14, 10, slangfarg(p, 10, 3), 0.05), ben = ([[-0.78, 0.92], [0.78, 0.92], [-0.82, -0.98], [0.82, -0.98]] as const).map(([x, z]) => lemmar(s, g, p, [x, -0.3, z], z > 0, z > 0 ? -1 : 1, [0.42, 0.42], [0.36, 0.3, 0.28], 0.34));
+  g.add(kropp);
+  return { g, kropp, huvud, kake, lock, ben, svans, klubba, p };
+}
 /** En liten tvåbent dinosaurie, knappt en meter hög: flocken, tjuvarna och ungen. `rund` 1 är ungen, med stort huvud och kort kropp. */
 export function smadino(s: Samling, p: Skinn, rund = 0): Dino {
   const g = new THREE.Group(), k = 1 - rund * 0.12, kropp = s.sak([mjukdjur([

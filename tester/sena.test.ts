@@ -37,7 +37,7 @@ async function sen(bana: Bana, id: string, hund: 0 | 1, sekunder: number, langst
 
 test.each<[string, 0 | 1, number, Bana]>([
   ['visan', 0, 75, oken], ['visan', 1, 75, oken], ['salen', 0, 95, oken], ['salen', 1, 95, oken], ['timglaset', 0, 75, oken], ['timglaset', 1, 75, oken],
-  ['skallran', 0, 60, djungeln], ['ritten', 0, 80, djungeln], ['lianerna', 0, 70, djungeln], ['lianerna', 1, 70, djungeln], ['rexen', 0, 65, djungeln], ['helikoptern', 0, 65, djungeln],
+  ['skallran', 0, 60, djungeln], ['klubban', 0, 45, djungeln], ['klubban', 1, 45, djungeln], ['ritten', 0, 80, djungeln], ['lianerna', 0, 70, djungeln], ['lianerna', 1, 70, djungeln], ['rexen', 0, 65, djungeln], ['helikoptern', 0, 65, djungeln],
 ])('%s: hund %i är alltid sen men kommer vidare inom %i s', async (id, hund, langst, bana) => {
   expect(await sen(bana, id, hund, 0.8, langst)).toBeLessThan(langst - 1);
 }, 120000);

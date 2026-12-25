@@ -106,6 +106,8 @@ export function kameran(v: Varld) {
     const kol = rum.spar.flat().map((r) => r[0]), sist = Math.max(p.z, q.z);
     return { hojd: 1.3, titt: -0.9, bort: 7.5, mer: 34, x: rum.x0 + ((Math.min(...kol) + Math.max(...kol)) / 2) * INST.dino.sten.ruta * 0.8, z: Math.max(rum.kant + 2.6 + rum.stenar.length * 0.5, sist - 8.5) };
   }
+  // Hos pansarödlan ska nosen till vänster och stenen till höger synas samtidigt, och porten bakom.
+  if (d.klubba.nu) return { ...ut, hojd: 0.62, titt: 0.6, bort: 6, x: 1.6, z: Math.max(p.z, q.z, d.klubba.d.plats[1]) - 1 };
   // Bredvid tyrannosaurien, så att både den och hundarna får plats.
   if (d.jakt.pagar) return { ...ut, x: 1.1, z: d.jakt.z + (d.jakt.lage === 'reser' ? 1.5 : 0.6) };
   return ut;

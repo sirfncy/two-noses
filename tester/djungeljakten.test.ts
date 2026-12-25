@@ -9,7 +9,7 @@ import { djungeln } from '../src/varldar/djungeln';
 import { spelare, stall } from './spela';
 
 /** Jakten: tyrannosaurien vill leka, träden faller och båda måste göra rätt i sista sekunden. */
-const { skapa, vidSkal, skalFore } = spelare(djungeln), G = djungeln.godis, N = INST.dino.jakt, FORE = ['melonen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'ritten', 'agget', 'chilin', 'lianerna', 'rexen'];
+const { skapa, vidSkal, skalFore } = spelare(djungeln), G = djungeln.godis, N = INST.dino.jakt, FORE = ['melonen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'klubban', 'ritten', 'agget', 'chilin', 'lianerna', 'rexen'];
 /** Båda står vid starten med porten öppen: strax före linjen, eller strax efter den så att jakten börjar på en gång. */
 async function vidStarten(over = false) {
   const v = await skapa(vidSkal(skalFore('rexen'), FORE)), J = iDjungeln(v).jakt;
