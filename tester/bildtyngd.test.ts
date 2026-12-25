@@ -51,6 +51,6 @@ test.each([['Trädgården', tradgarden], ['Traktoråkern', storbygget]] as const
   Object.assign(dimma.nara, { value: for_.nara });
   Object.assign(dimma.langt, { value: for_.langt });
   // Gränsen är 200 ritanrop och 800 000 trianglar. Plask, rök, ringar och skall kommer till medan man spelar och behöver resten.
-  expect(mest.anrop, JSON.stringify(mest)).toBeLessThanOrEqual(167);
+  expect(mest.anrop, JSON.stringify(mest)).toBeLessThanOrEqual(162);
   expect(tyngst.trianglar, JSON.stringify(tyngst)).toBeLessThanOrEqual(700000);
 });
