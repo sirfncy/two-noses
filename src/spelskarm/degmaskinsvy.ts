@@ -487,5 +487,8 @@ export function maskinkamera(f: Fabriken, z: number) {
   const { maskin: D } = f, M = D.d.z, inne = mjuk(M - z, -34, -26) * (D.rapT > F.rapar + F.regn || z < M + 3 ? 0 : 1), forbi = D.lugn && z > M - 30 ? mjuk(M - z, -7, 1) : 0;
   // Mellan murarna vid lakritssnöret tittar man ner bakom dem.
   const [ett, tva] = f.lakritsen.d.steg, bakom = mjuk(ett.z - z, 0.6, 2.6) * (1 - mjuk(tva.till - z, 0, 3));
+  // Medan den lilla åker på tuggummiballongen syns hela vägen, från den första plattan till hyllan.
+  const { ballongen: T } = f, flyger = T.vem !== null || (T.knapp && !T.klar) || (T.small.t < 2.2 && !T.klar);
+  if (flyger) return { x: 0.6, y: 0.4, z: T.d.z + 3.6, bort: 3.6, titt: 1.5, hojd: 0.5, mer: 6 };
   return { bort: 3.4 * inne, titt: 2.5 * inne, hojd: 0.68 + 0.24 * forbi + 0.3 * bakom, mer: 4 + 3 * inne };
 }

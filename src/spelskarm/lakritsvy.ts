@@ -13,6 +13,9 @@ import type { Pensel, Varldsvy } from './varldsvy';
 /** Lakritssnöret i bild: stolparna och snöret med öglan, muren med luckorna och lamporna ovanför dem, och grinden bredvid. */
 const F = INST.fabrik.lakrits, BLA = VEMFARG.skall, GUL = VEMFARG.klibb, V3 = THREE.Vector3;
 const MURH = 1.95, N = 30, M = 16;
+/** En grind av polkagrisar, en meter hög. Den dras ner i golvet, så att den aldrig skymmer. b är halva bredden. */
+export const polkagrind = (b: number) => ihop([...[-0.95, -0.48, 0, 0.48, 0.95].map((x) => polkaror([[(x * b) / 1.35, 0, 0], [(x * b) / 1.35, 1, 0]], 0.13, { sidor: 10, steg: 0.2 })), ...[0.3, 0.75].map((y) => pa(lada(b * 2, 0.09, 0.16, TON.citron, 0.04), 0, y, 0))]);
+export const grindstolpar = (x: number, y: number, z: number, b: number) => [-1, 1].flatMap((s) => [polkaror([[x + s * (b + 0.2), y, z], [x + s * (b + 0.2), y + 2.3, z]], 0.2, { sidor: 14 }), pa(boll(0.3, TON.citron, 14), x + s * (b + 0.2), y + 2.46, z), pa(gele(0.46, 0.32, TON.mint), x + s * (b + 0.2), y, z)]);
 export function lakritsvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
   const { v } = vy, L = f.lakritsen, { topp: T, steg } = L.d, FARG = ['#c7a4ea', '#efe2ff'] as const;
   steg.forEach((g, n) => {
@@ -29,7 +32,7 @@ export function lakritsvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
         pa(lada(1.8, 0.5, 0.24, '#6b4a86', 0.16), x, T + HAL.upp + 0.42, g.mur + 0.52));
     }
     // Grindens två stolpar.
-    stort(g.mur, ...[-1, 1].flatMap((s) => [polkaror([[g.grind + s * (g.b + 0.2), T, g.mur], [g.grind + s * (g.b + 0.2), T + 2.3, g.mur]], 0.2, { sidor: 14 }), pa(boll(0.3, TON.citron, 14), g.grind + s * (g.b + 0.2), T + 2.46, g.mur), pa(gele(0.46, 0.32, TON.mint), g.grind + s * (g.b + 0.2), T, g.mur)]));
+    stort(g.mur, ...grindstolpar(g.grind, T, g.mur, g.b));
     // Snörets stolpar.
     stort(g.z, ...[-1, 1].flatMap((s) => [polkaror([[g.x + s * STOLPE, T, g.z], [g.x + s * STOLPE, T + 1.25, g.z]], 0.19, { sidor: 14 }), pa(boll(0.27, TON.rosamork, 14), g.x + s * STOLPE, T + 1.38, g.z), pa(gele(0.44, 0.3, TON.mint), g.x + s * STOLPE, T, g.z)]));
   });
@@ -38,7 +41,7 @@ export function lakritsvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
   const antal = steg.reduce((s, q) => s + q.luckor.length, 0);
   const halva = new Skara(vy, ihop([pa(lada(HAL.b + 0.06, HAL.upp - HAL.ner, 0.16, '#ff9bb6', 0.05), 0, 0, 0), ...[-0.5, 0, 0.5].map((y) => pa(lada(HAL.b - 0.08, 0.2, 0.06, '#fff0f4', 0.03), 0, y, 0.08)), pa(cyl(0.09, 0.09, 0.12, TON.gradde, 12), 0, 0, 0.12, [P / 2, 0, 0])]), antal * 2);
   const lampor = new Skara(vy, ihop([pa(boll(0.19, '#ffffff', 14), 0, 0, 0)]), antal * 3, { farger: true, skugga: false });
-  const grind = new Skara(vy, ihop([...[-0.95, -0.48, 0, 0.48, 0.95].map((x) => polkaror([[x, 0, 0], [x, 1, 0]], 0.13, { sidor: 10, steg: 0.2 })), ...[0.3, 0.75].map((y) => pa(lada(2.7, 0.09, 0.16, TON.citron, 0.04), 0, y, 0))]), 2);
+  const grind = new Skara(vy, polkagrind(steg[0].b), 2);
   const prickar = new Skara(vy, boll(0.13, '#7dbdf5', 12), 14, { kant: 0.03, skugga: false });
   const mork = new THREE.Color(TON.lakrits), rand = new THREE.Color('#e63f52'), farg = (_i: number, j: number) => (j % 4 === 0 ? rand : mork);
   const ANG = new THREE.Color(GUL), SLACKT = new THREE.Color('#8d72a8'), GRON = new THREE.Color('#7fe08a');

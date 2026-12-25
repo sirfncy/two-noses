@@ -8,6 +8,7 @@ import { Godiskrafter, type Kraftdata } from './godiskrafter';
 import { Klibbet, type Klibbdata } from './klibbet';
 import { Lakritsen, type Lakritsdata } from './lakritssnoret';
 import { Popcornet, type Popcorndata } from './popcornet';
+import { Tuggummiballongen, type Ballongdata } from './tuggummiballongen';
 import { Sockret, type Sockerdata } from './sockret';
 import { Klon, type Klodata, Pressen, type Pressdata, Spritsen, type Spritsdata } from './kontrollrum';
 import { Snodden, type Snoddata } from './snodden';
@@ -69,6 +70,7 @@ export interface Fabriksdata {
   krafter: Kraftdata;
   popcorn: Popcorndata;
   lakrits: Lakritsdata;
+  ballong: Ballongdata;
   reglage: Reglage[];
   band: Band[];
   lopband: Lopdata;
@@ -112,6 +114,7 @@ export class Fabriken implements Tillagg {
   readonly krafter: Godiskrafter;
   readonly popcornet: Popcornet;
   readonly lakritsen: Lakritsen;
+  readonly ballongen: Tuggummiballongen;
   readonly kex: Kexet;
   readonly flotte: Flotten;
   readonly snodden: Snodden;
@@ -160,6 +163,7 @@ export class Fabriken implements Tillagg {
       (this.lopband = new Lopbandet(rum, data.lopband)),
       (this.skopor = new Skopverk(rum, data.skopor)),
       (this.lakritsen = new Lakritsen(rum, data.lakrits)),
+      (this.ballongen = new Tuggummiballongen(rum, data.ballong)),
       (this.press = new Pressen(rum, data.press)),
       (this.klo = new Klon(rum, data.klo, this.press)),
       (this.sprits = new Spritsen(rum, data.sprits)),

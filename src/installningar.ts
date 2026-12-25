@@ -70,6 +70,16 @@ export const INST = {
       /** Efter varje miss, högst tre gånger: luckorna är öppna längre och siktet behöver inte vara lika rätt. */
       latt: { oppen: 0.35, sikt: 0.8 }, grind: 0.8,
     },
+    /** Tuggummiballongen: meter i sekunden uppåt, neråt och åt sidan, hur trögt den vänder och hur högt den kommer. */
+    ballong: {
+      upp: 2, ner: 1.15, sida: 3.1, trog: 3.6, tak: 5, /** En ny bubbla blåses upp på så här många sekunder. */ ny: 0.8,
+      /** Efter ett skall dallrar den så länge, och blåser den stora så länge till under tiden spricker den. */
+      dallrar: 1.05, frist: 0.7,
+      /** Kugghjulen som hakar i varandra: hur nära skallet måste vara, hur länge de är isär och hur fort de rör sig. */
+      hors: 5, oppet: 2.6, isar: 0.35, grind: 0.8,
+      /** Efter varje miss, högst tre gånger. */
+      latt: { kugg: 0.13, frist: 0.25, oppet: 0.6, /** Efter så många missar studsar den mot kugghjulen i stället för att spricka. */ studs: 2 },
+    },
     /** Löpbandet: hur mycket korgen stiger för varje meter hunden springer, och hur fort den sjunker när den stannar. */
     lopband: { upp: 0.13, ner: 0.7 },
     skopor: { upp: 2.4, ner: 1.5, avst: 2.3, tid: 9 },

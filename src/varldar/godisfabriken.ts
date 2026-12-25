@@ -1,5 +1,6 @@
 import { tomBana, type Block, type Godis, type Mal, type Moment } from '../regler/bana';
 import { HAL, type Lakritsdata } from '../regler/lakritssnoret';
+import type { Ballongdata } from '../regler/tuggummiballongen';
 import type { Popcorndata } from '../regler/popcornet';
 import { rannorna, type Kandata } from '../regler/chokladkanan';
 import { handtaget } from '../regler/sockret';
@@ -22,17 +23,17 @@ const P = 2.8;
 /** En ö mitt i skumgodiset. */
 const o = (x: number, z0: number, z1: number, topp = 0, b = 6): Block => ({ x, topp, z: (z0 + z1) / 2, b, h: topp + 3, d: z0 - z1, typ: 'mark' });
 /** Degmaskinen, lastporten och kassen som hänger utanför. */
-const M = { x: 0, z: -426 } as const, PORT = -652, KASSE = { x: 0, z: PORT - 9 };
+const M = { x: 0, z: -440 } as const, PORT = -666, KASSE = { x: 0, z: PORT - 9 };
 /** Floden av sockerklibb, där rutschkanan slutar. */
-const FLOD = { fran: -244, till: -251.4, b: BREDD };
+const FLOD = { fran: -258, till: -265.4, b: BREDD };
 /** Bandet som är för fort för den som inte har ätit socker, och bron av rån som rasar. */
-const RUS = { fran: -262, till: -276 }, BRO = { fran: -282, till: -302 };
+const RUS = { fran: -276, till: -290 }, BRO = { fran: -296, till: -316 };
 /** Golvet slutar här, och nästa tar vid där: mellan dem ligger banden, gapet, floderna och degen. */
 const GOLV: Block[] = [
   mark(12, -14), mark(-25, -40), mark(-40, -45, P), mark(-45, -59), o(6, -69, -74, U), o(-6, -68, -73), o(6, -84, -89, U), mark(-89, -101),
-  mark(-101, -146, V), o(-1, -153, -159, V / 2), mark(-167, -219), mark(-219, -230, V),
-  mark(-242, FLOD.fran), mark(FLOD.till, RUS.fran), mark(RUS.till, BRO.fran), mark(BRO.till, -323), mark(-355, -365), mark(-377, -385),
-  mark(-394, -435), mark(-435, -463), mark(-636, PORT), mark(PORT, PORT - 15),
+  mark(-101, -146, V), o(-1, -153, -159, V / 2), mark(-167, -233), mark(-233, -244, V),
+  mark(-256, FLOD.fran), mark(FLOD.till, RUS.fran), mark(RUS.till, BRO.fran), mark(BRO.till, -337), mark(-369, -379), mark(-391, -399),
+  mark(-408, -449), mark(-449, -477), mark(-650, PORT), mark(PORT, PORT - 15),
 ];
 /** Räcken tvärs över banan, med en glugg i mitten. */
 const racke = (z: number, glugg: number): Block[] => [-1, 1].map((sida) => ({ x: (sida * (BREDD / 2 + glugg)) / 2, topp: 5, z, b: BREDD / 2 - glugg, h: 5.5, d: 1, typ: 'mur' }));
@@ -56,11 +57,18 @@ const lakmur = ({ mur: z, grind, b, luckor }: Lakritsdata['steg'][number]): Bloc
   return [...hal.map(([a], i) => bit(i ? hal[i - 1][1] : -BREDD / 2, a, 5, 5.5)), bit(hal.at(-1)![1], BREDD / 2, 5, 5.5), ...luckor.flatMap((x) => [bit(x - HAL.b, x + HAL.b, 5, 5 - HAL.upp), bit(x - HAL.b, x + HAL.b, HAL.ner, HAL.ner + 0.5)])];
 };
 
+/** Tuggummiballongen: den stora blåser vid spaken i mitten, och den lilla åker från vänster till höger framför muren, mellan kugghjulen. */
+const ballong: Ballongdata = {
+  z: -195, start: [-7.8, 1.5], spak: [0.9, -190.6], maskin: { x: -1.4, z: -191.4, r: 0.85, h: 1.7 },
+  hjul: [{ x: -4.4, y: 0.8, r: 1.1 }, { x: -0.6, y: 5.3, r: 1.4 }], par: { x: 5, y: [1.45, 4.55], r: 1.55, isar: 1.5 },
+  hylla: { x: 9.6, topp: 2.2, b: 2.4 }, grind: { z: -197, b: 1.5 },
+};
+
 /** De tre murarna där hundarna behöver krafterna i godiset. */
 const krafter: Kraftdata = {
-  byte: { z: -196, b: 2, hal: { x: 5.4, b: 1.5 }, vag: { x: -5.6, z: -193, r: 1.25 }, spak: [2.9, -199.4] },
-  pump: { z: -309.6, b: 2, kuddar: [{ x: -2.7, z: -306.6 }, { x: 2.7, z: -306.6 }], r: 1.15 },
-  kast: { z: -450.6, b: 2, brada: { hog: -3.4, lag: 1.7, z: -446.6 }, hink: { x: 5, z: -448.9, upp: 3, ner: 0.1, ut: [4.2, -446.9] } },
+  byte: { z: -210, b: 2, hal: { x: 5.4, b: 1.5 }, vag: { x: -5.6, z: -207, r: 1.25 }, spak: [2.9, -213.4] },
+  pump: { z: -323.6, b: 2, kuddar: [{ x: -2.7, z: -320.6 }, { x: 2.7, z: -320.6 }], r: 1.15 },
+  kast: { z: -464.6, b: 2, brada: { hog: -3.4, lag: 1.7, z: -460.6 }, hink: { x: 5, z: -462.9, upp: 3, ner: 0.1, ut: [4.2, -460.9] } },
 };
 /** Muren vid en grind, och för den första hålet som bara den lilla får plats i. */
 const muren = ({ z, b }: { z: number; b: number }, hal?: { x: number; b: number }): Block[] => {
@@ -69,9 +77,9 @@ const muren = ({ z, b }: { z: number; b: number }, hal?: { x: number; b: number 
 };
 /** Godiset med krafterna i, i samma ordning som `GODISNR`. */
 const kraftgodis: Frukt[] = [
-  { x: -4.6, z: -188.8, sort: 'jattekola', vem: 'liten' }, { x: 4.8, z: -188.8, sort: 'krympkola', vem: 'stor' },
-  { x: -4.6, z: -304.3, sort: 'tuggummi', vem: 'liten' }, { x: 4.6, z: -304.3, sort: 'tuggummi', vem: 'stor' },
-  { x: -6.6, z: -444, sort: 'tuggummi', vem: 'liten' }, { x: 6, z: -444.2, sort: 'krympkola', vem: 'stor' },
+  { x: -4.6, z: -202.8, sort: 'jattekola', vem: 'liten' }, { x: 4.8, z: -202.8, sort: 'krympkola', vem: 'stor' },
+  { x: -4.6, z: -318.3, sort: 'tuggummi', vem: 'liten' }, { x: 4.6, z: -318.3, sort: 'tuggummi', vem: 'stor' },
+  { x: -6.6, z: -458, sort: 'tuggummi', vem: 'liten' }, { x: 6, z: -458.2, sort: 'krympkola', vem: 'stor' },
 ];
 
 /** Lyktor längs kanterna och prylar i hörnen. Vid flera av dem ligger ett ben, alltid framför eller bredvid så att det syns. */
@@ -80,33 +88,33 @@ const pryl = (sort: Pryl['sort'], x: number, y: number, z: number, r: number, h:
 const gelen = (x: number, z: number, nr: number): Pryl[] => [pryl('gele', x, 0, z, 1.1, 1.3, nr), pryl('gele', x + 1.16, 0, z + 0.38, 0.55, 0.58, nr + 2)];
 const lyktor = (y: number, ...z: number[]) => z.flatMap((q) => [-1, 1].map((s) => pryl('lykta', s * 13.1, y, q, 0.32, 3.7)));
 const prylar: Pryl[] = [
-  ...lyktor(0, 1, -12.6, -58, -90.4, -168.4, -243, -261, -277, -312, -322, -356.4, -378.4, -395.4, -434, -456, -639, PORT - 3.6, PORT - 13.4), ...lyktor(V, -102.4, -144.6, -220.4),
+  ...lyktor(0, 1, -12.6, -58, -90.4, -168.4, -257, -275, -291, -326, -336, -370.4, -392.4, -409.4, -448, -470, -653, PORT - 3.6, PORT - 13.4), ...lyktor(V, -102.4, -144.6, -234.4),
   // Banden
   pryl('burk', -10.6, 0, -2.6, 1.2, 2.3, 0), pryl('klubbor', 11.2, 0, -7.6, 0.9, 2.6, 1), pryl('sack', -8.9, 0, -9.4, 1, 1.9, 2, 0.3), ...gelen(9.4, -1.2, 3), pryl('karameller', -11.2, 0, -54.2, 1.1, 1.5, 1), pryl('tunna', -8.2, 0, -51.2, 0.85, 1.7, 0),
   pryl('kexstapel', -10.4, 0, -92.4, 1.1, 1.8, 2), pryl('klubbor', 11.6, 0, -92.2, 0.9, 2.6, 0), ...gelen(-10.8, -98.2, 1),
   // Kontrollrummen
   pryl('sack', -11, V, -108.4, 1, 1.9, 1, 0.4), pryl('burk', -7.6, V, -104, 1.1, 2.1, 2), pryl('tunna', 11.6, V, -109, 0.85, 1.7, 1), pryl('klubbor', -11.2, 0, -173.2, 0.9, 2.6, 2), pryl('kexstapel', -11.6, 0, -180.4, 1.1, 1.5, 4),
-  ...gelen(11, -181, 2), pryl('karameller', 11.4, 0, -212.2, 1.1, 1.5, 3), pryl('burk', 10.8, V, -224.4, 1.1, 2.1, 4), pryl('sack', -11.4, V, -227.4, 1, 1.9, 0, 0.3),
+  ...gelen(11, -181, 2), pryl('karameller', 11.4, 0, -226.2, 1.1, 1.5, 3), pryl('burk', 10.8, V, -238.4, 1.1, 2.1, 4), pryl('sack', -11.4, V, -241.4, 1, 1.9, 0, 0.3),
   // Degrummet
-  pryl('sack', -10.8, 0, -258.8, 1.1, 2, 3, 0.5), pryl('tunna', 11.6, 0, -260.2, 0.85, 1.7, 0), pryl('burk', 11.4, 0, -278, 1.1, 2.1, 0), pryl('kexstapel', 11, 0, -314, 1.1, 2.1, 1), pryl('sack', -9.6, 0, -318.4, 1.1, 2, 0, 0.3), pryl('tunna', 11.2, 0, -320.8, 0.85, 1.7, 0), pryl('klubbor', 9.2, 0, -317.6, 0.9, 2.6, 3),
-  ...gelen(-10.8, -359.8, 4), pryl('burk', 9.4, 0, -358.6, 1.1, 2.1, 1), pryl('sack', 8.6, 0, -381.6, 1.1, 2, 2, -0.4), pryl('tunna', -9.6, 0, -379.6, 0.85, 1.7, 0),
+  pryl('sack', -10.8, 0, -272.8, 1.1, 2, 3, 0.5), pryl('tunna', 11.6, 0, -274.2, 0.85, 1.7, 0), pryl('burk', 11.4, 0, -292, 1.1, 2.1, 0), pryl('kexstapel', 11, 0, -328, 1.1, 2.1, 1), pryl('sack', -9.6, 0, -332.4, 1.1, 2, 0, 0.3), pryl('tunna', 11.2, 0, -334.8, 0.85, 1.7, 0), pryl('klubbor', 9.2, 0, -331.6, 0.9, 2.6, 3),
+  ...gelen(-10.8, -373.8, 4), pryl('burk', 9.4, 0, -372.6, 1.1, 2.1, 1), pryl('sack', 8.6, 0, -395.6, 1.1, 2, 2, -0.4), pryl('tunna', -9.6, 0, -393.6, 0.85, 1.7, 0),
   // Degmaskinen och kajen
-  pryl('sack', 11.6, 0, -396.6, 1, 1.9, 1, -0.4), pryl('tunna', -11.8, 0, -397, 0.85, 1.7, 0), pryl('burk', 10.8, 0, -429.2, 1.1, 2.1, 3), pryl('karameller', -10.8, 0, -431, 1.1, 1.5, 2),
-  pryl('sack', -10.4, 0, -459.6, 1, 1.9, 0, 0.4), pryl('karameller', 11, 0, -441.6, 1.1, 1.5, 0), pryl('tunna', 9.6, 0, PORT + 6.6, 0.85, 1.7, 1), ...gelen(-10.6, PORT + 7.4, 2),
+  pryl('sack', 11.6, 0, -410.6, 1, 1.9, 1, -0.4), pryl('tunna', -11.8, 0, -411, 0.85, 1.7, 0), pryl('burk', 10.8, 0, -443.2, 1.1, 2.1, 3), pryl('karameller', -10.8, 0, -445, 1.1, 1.5, 2),
+  pryl('sack', -10.4, 0, -473.6, 1, 1.9, 0, 0.4), pryl('karameller', 11, 0, -455.6, 1.1, 1.5, 0), pryl('tunna', 9.6, 0, PORT + 6.6, 0.85, 1.7, 1), ...gelen(-10.6, PORT + 7.4, 2),
   // Ute på kajen står allt till vänster. Golvet till höger om porten är fritt.
   pryl('lada', -9.6, 0, PORT - 6.6, 1.2, 2.2, 0, 0.3), pryl('tunna', -11.6, 0, PORT - 12.6, 0.85, 1.7, 1), pryl('sack', -9, 0, PORT - 10.2, 1, 1.9, 1, 0.3), pryl('lada', -8.2, 0, PORT - 13.4, 1.2, 1.1, 1, 0.4),
 ];
 
 /** Chokladkanan: först en lucka i taget, sedan korsar rännorna varandra två gånger och luckorna kommer tätare, och sist en hos var och en på samma gång. */
 const kanan: Kandata = {
-  hander: [{ ner: [-3.3, 0, -457.8], upp: [-2.6, 16.9, -466.4] }, { ner: [3.3, 0, -457.8], upp: [2.6, 16.9, -466.4] }],
-  z: -467.4, langd: 145,
+  hander: [{ ner: [-3.3, 0, -471.8], upp: [-2.6, 16.9, -480.4] }, { ner: [3.3, 0, -471.8], upp: [2.6, 16.9, -480.4] }],
+  z: -481.4, langd: 145,
   vag: [[0, 0, 16.8], [8, 0, 16.2], [22, 2.6, 13.9], [38, -2.6, 13.2], [56, 2.6, 11.8], [68, 0, 10], [78, 0, 9.1], [92, -2.8, 7.2], [104, 2, 5.9], [112, 0, 4.9], [122, 0, 4.25], [136, -2.2, 2.95], [145, 0, 2.45]],
   isar: [[0, -2.4], [68, -2.4], [78, 2.5], [112, 2.5], [122, -2.4], [145, -2.4]],
   over: [[0, 0], [48, 0], [69, 0.95], [77, 0.95], [95, 0], [97, 0], [113, -0.9], [121, -0.9], [141, 0], [145, 0]],
   luckor: [{ u: 36, vem: 'klibb' }, { u: 56, vem: 'skall' }, { u: 92, vem: 'klibb' }, { u: 102, vem: 'skall', skall: 2, tratt: -3.5 }, { u: 135, vem: 'klibb' }, { u: 135.5, vem: 'skall' }],
   godis: [[0, 13, -1.25, 0.7], [1, 16, 1.25, 0.7], [0, 27, 1.25, 0.7], [1, 46, -1.25, 0.7], [0, 48, 0, 2.05], [1, 68, 0, 2.05], [0, 84, 1.25, 0.7], [1, 108, -1.25, 0.7], [0, 114, -1.25, 0.7]],
-  sjo: { x: 0, y: 1.4, z: -619.6, r: 7.6 }, gradde: { x: 0, z: -640.4, r: 2.3 }, ut: [[-1.8, 0, -644.4], [1.8, 0, -644.4]],
+  sjo: { x: 0, y: 1.4, z: -633.6, r: 7.6 }, gradde: { x: 0, z: -654.4, r: 2.3 }, ut: [[-1.8, 0, -658.4], [1.8, 0, -658.4]],
 };
 const RANNOR = rannorna(kanan);
 /** Bommarna på de två banden som går åt var sitt håll. */
@@ -121,9 +129,9 @@ export const data: Fabriksdata = {
     // Från det ena bandet till det andra, mitt emellan bommarna.
     { fran: -74, till: -84, x: 6, b: 3.4, efter: 'upp2', vem: 'liten' }, { fran: -73, till: (BOM[0] + BOM[1]) / 2, x: -7.4, b: 2.8, efter: 'ner2', vem: 'stor' }, { fran: (BOM[0] + BOM[1]) / 2, till: -89, x: -4.4, b: 2.8, efter: 'ner2', vem: 'stor' },
     ...STALLEN.map((id, n): Passage => { const { z, b } = [krafter.byte, krafter.pump, krafter.kast][n]; return { fran: z + 0.7, till: z - 0.7, x: 0, b: b * 2, efter: id }; }),
-    { fran: -101, till: -101, x: 0, b: 3, efter: 'skopor', upp: 'skopor' }, { fran: -219, till: -219, x: 0, b: 6, efter: 'spritsen', upp: 'spritsen' }, { fran: -230, till: -242, x: 0, b: 6, bara: 'fram' },
+    { fran: -101, till: -101, x: 0, b: 3, efter: 'skopor', upp: 'skopor' }, { fran: -233, till: -233, x: 0, b: 6, efter: 'spritsen', upp: 'spritsen' }, { fran: -244, till: -256, x: 0, b: 6, bara: 'fram' },
     { fran: FLOD.fran, till: FLOD.till, x: 0, b: FLOD.b }, { fran: RUS.fran, till: RUS.till, x: 0, b: 4.4, efter: 'rus' }, { fran: BRO.fran, till: BRO.till, x: 0, b: 4.4, efter: 'ranbron' },
-    { fran: -365, till: -377, x: 0, b: 4, efter: 'snodden' }, { fran: -385, till: -394, x: 0, b: 13, efter: 'degen' },
+    { fran: -379, till: -391, x: 0, b: 4, efter: 'snodden' }, { fran: -399, till: -408, x: 0, b: 13, efter: 'degen' },
   ],
   delat: { fran: -63, till: -89 },
   reglage: [
@@ -132,7 +140,7 @@ export const data: Fabriksdata = {
     { id: 's-upp2', typ: 'spak', x: -8.1, y: 0, z: -71.4, till: 'upp2' }, { id: 't-ner2', typ: 'tratt', x: 8.1, y: U, z: -87.4, till: 'ner2' },
     { id: 't-skopor', typ: 'tratt', x: 3.6, y: V, z: -103.4, till: 'skopor', tid: INST.fabrik.skopor.tid }, { id: 't-lak1', typ: 'tratt', x: -2.3, y: V, z: -124.6, till: 'lak1' }, { id: 't-lak2', typ: 'tratt', x: 0, y: V, z: -140.4, till: 'lak2' },
     { id: 's-kran1', typ: 'spak', x: -3.2, y: V / 2, z: -157.9, till: 'kran1' }, { id: 's-kran2', typ: 'spak', x: 2.6, y: 0, z: -171.6, till: 'kran2' },
-    { id: 't-rus', typ: 'tratt', x: -3.6, y: 0, z: -278.4, till: 'rus' }, { id: 't-mattan', typ: 'tratt', x: 3.4, y: 0, z: -380, till: 'mattan' }, { id: 's-bytet', typ: 'spak', x: krafter.byte.spak[0], y: 0, z: krafter.byte.spak[1], till: 'bytet' }, { id: 't-hissen', typ: 'tratt', x: 4.4, y: V, z: -222.4, till: 'hissen' },
+    { id: 't-rus', typ: 'tratt', x: -3.6, y: 0, z: -292.4, till: 'rus' }, { id: 't-mattan', typ: 'tratt', x: 3.4, y: 0, z: -394, till: 'mattan' }, { id: 's-ballong', typ: 'spak', x: ballong.spak[0], y: 0, z: ballong.spak[1], till: 'ballongen' }, { id: 's-bytet', typ: 'spak', x: krafter.byte.spak[0], y: 0, z: krafter.byte.spak[1], till: 'bytet' }, { id: 't-hissen', typ: 'tratt', x: 4.4, y: V, z: -236.4, till: 'hissen' },
   ],
   band: [
     { id: 'band1', x: 0, b: 4.4, fran: [-14, 0], till: [-25, 0], vem: 'stor' },
@@ -142,7 +150,7 @@ export const data: Fabriksdata = {
     { id: 'ner2', x: -7.4, b: 2.8, fran: [-73, 0], till: [-89, 0], vem: 'stor', fram: true, bom: BOM[0] }, { id: 'ner2b', grupp: 'ner2', x: -4.4, b: 2.8, fran: [-73, 0], till: [-89, 0], vem: 'stor', bom: BOM[1] },
     { id: 'rus', x: 0, b: 4.4, fran: [RUS.fran, 0], till: [RUS.till, 0], vem: 'stor' },
     // Så länge någon är kvar på golvet nedanför rinner såsen uppåt.
-    { id: 'rutschen', x: 0, b: 6, fran: [-230, V], till: [-242, 0], samlas: -219 },
+    { id: 'rutschen', x: 0, b: 6, fran: [-244, V], till: [-256, 0], samlas: -233 },
   ],
   lopband: { x: -6.4, z: -94.8, l: 3.8, b: 2.6, korg: { x: 7.4, z: -99.3, topp: V, ut: [6.6, V, -103.6] } },
   skopor: { id: 'skopor', x: 0, z: -101, topp: V, antal: 5 },
@@ -152,40 +160,40 @@ export const data: Fabriksdata = {
   },
   press: { bord: { x: -4.6, z: -176.6, r: 2.3 }, former: ['stjarna', 'blomma', 'ben', 'hjarta'], port: { x: 0, z: -184.6, b: 2.4, hal: ['ben', 'stjarna', 'hjarta'] } },
   sprits: {
-    kula: { x: -7.6, z: -211.4, r: 1.9 }, topp: V, ut: [-5.2, V, -220.6],
-    klickar: ([[-2.2, -208.8, 0.75], [0.7, -210.2, 1.35], [3.3, -212.2, 1.95], [2.2, -215.1, 2.5], [-0.7, -216.5, 2.95]] as const).map(([x, z, topp]) => ({ x, z, topp, r: 1.2 })),
+    kula: { x: -7.6, z: -225.4, r: 1.9 }, topp: V, ut: [-5.2, V, -234.6],
+    klickar: ([[-2.2, -222.8, 0.75], [0.7, -224.2, 1.35], [3.3, -226.2, 1.95], [2.2, -229.1, 2.5], [-0.7, -230.5, 2.95]] as const).map(([x, z, topp]) => ({ x, z, topp, r: 1.2 })),
   },
   socker: {
     hammare: [
-      { id: 'hammare1', x: -5.7, z: -258.3, r: 1.05, h: 4.5, rep: -3.1, fat: [{ x: 3, z: -260.7, vem: 'liten' }], stor: false },
-      { id: 'hammare2', x: 7, z: -278.9, r: 1.35, h: 5.4, rep: 4.2, fat: [{ x: -3, z: -281, vem: 'liten' }, { x: 3, z: -281, vem: 'stor' }], stor: true },
+      { id: 'hammare1', x: -5.7, z: -272.3, r: 1.05, h: 4.5, rep: -3.1, fat: [{ x: 3, z: -274.7, vem: 'liten' }], stor: false },
+      { id: 'hammare2', x: 7, z: -292.9, r: 1.35, h: 5.4, rep: 4.2, fat: [{ x: -3, z: -295, vem: 'liten' }, { x: 3, z: -295, vem: 'stor' }], stor: true },
     ],
-    dropp: { band: 'rus', z: -272.9, tunna: { x: -6.6, z: -277.1, r: 1.05, h: 2.3 } }, bro: { x: 0, b: 4.4, fran: BRO.fran, till: BRO.till, antal: 10 },
+    dropp: { band: 'rus', z: -286.9, tunna: { x: -6.6, z: -291.1, r: 1.05, h: 2.3 } }, bro: { x: 0, b: 4.4, fran: BRO.fran, till: BRO.till, antal: 10 },
   },
-  krafter, popcorn, lakrits,
-  klibb: { polar: [{ x: 4.6, z: -173.4, r: 1.75 }], tunnor: [{ x: 7.4, z: -174.6, r: 1, h: 1.6, vrid: -1.15 }, { x: -8.6, z: -248.3, r: 1.5, h: 2.3, vrid: 1.15 }], flod: FLOD },
-  kex: { r: 1.3, stopp: [[0, -316.2], [1.35, -325.4]], kant: -323, hogar: [{ x: 0, z: -320, antal: 4, bort: 4.4 }] },
-  flotte: { x: 0, fran: -325.4, till: -353.4, r: 1.3, strand: -323, sparr: { efter: 2, antal: 4 } },
-  snodd: { x: 0, z: -362, till: [0, 0, -380.4], matta: { b: 4, fran: -378.4, till: -364.6 } },
-  deg: { x: 0, b: 13, fran: -385, till: -394, flik: [-3.6, -384.6] },
+  krafter, popcorn, lakrits, ballong,
+  klibb: { polar: [{ x: 4.6, z: -173.4, r: 1.75 }], tunnor: [{ x: 7.4, z: -174.6, r: 1, h: 1.6, vrid: -1.15 }, { x: -8.6, z: -262.3, r: 1.5, h: 2.3, vrid: 1.15 }], flod: FLOD },
+  kex: { r: 1.3, stopp: [[0, -330.2], [1.35, -339.4]], kant: -337, hogar: [{ x: 0, z: -334, antal: 4, bort: 4.4 }] },
+  flotte: { x: 0, fran: -339.4, till: -367.4, r: 1.3, strand: -337, sparr: { efter: 2, antal: 4 } },
+  snodd: { x: 0, z: -376, till: [0, 0, -394.4], matta: { b: 4, fran: -392.4, till: -378.6 } },
+  deg: { x: 0, b: 13, fran: -399, till: -408, flik: [-3.6, -398.6] },
   maskin: {
     ...M, mage: [6.4, 2.9], fastnat: [[-2.2, M.z - 4.6, 1.5], [2.2, M.z - 4.6, 1.5], [-1.3, M.z - 6.9, 1.3], [1.35, M.z - 6.9, 1.25], [0, M.z - 4.1, 1.05]], stod: [[-4.2, M.z - 0.38, 0.3], [4.2, M.z - 0.38, 0.3]],
-    knapp: [0, M.z + 6.6], vaknar: -392, golv: [11, -397.5, -418.5],
-    armar: [{ sort: 'slar', x: -6.4, z: -404, axel: [-4.6, 5.4, M.z + 2.6] }, { sort: 'snor', x: 6.6, z: -405.6, axel: [4.6, 5.4, M.z + 2.6] }, { sort: 'lockas', x: -8.4, z: -414, axel: [-5.8, 2.7, M.z + 1.8] }, { sort: 'lyfter', x: 8.4, z: -415, axel: [5.8, 2.9, M.z + 1.8] }],
+    knapp: [0, M.z + 6.6], vaknar: -406, golv: [11, -411.5, -432.5],
+    armar: [{ sort: 'slar', x: -6.4, z: -418, axel: [-4.6, 5.4, M.z + 2.6] }, { sort: 'snor', x: 6.6, z: -419.6, axel: [4.6, 5.4, M.z + 2.6] }, { sort: 'lockas', x: -8.4, z: -428, axel: [-5.8, 2.7, M.z + 1.8] }, { sort: 'lyfter', x: 8.4, z: -429, axel: [5.8, 2.9, M.z + 1.8] }],
     // Fylls i när godiset är uppräknat.
     regn: [],
   },
   fynd: {
     ror: { gul: [8.4, 0, -51], bla: [11.8, 0, -55.6], ut: [9.4, -57], ben: 0 },
-    krok: { x: -10.4, z: -204.4, upp: 4.7, ner: 0.7, rep: [-6.6, -200.4], kran: [-12.9, -204.9], ben: 1 },
-    lock: { x: -11.4, z: -421.4, r: 1.2, h: 1.9, godis: 1.45, ben: 2 },
-    orgel: { x: 10.2, z: -217.6, antal: 7 },
-    bubbla: { x: 9.6, z: -256.4, spak: [6.6, -255.8] },
+    krok: { x: -10.4, z: -218.4, upp: 4.7, ner: 0.7, rep: [-6.6, -214.4], kran: [-12.9, -218.9], ben: 1 },
+    lock: { x: -11.4, z: -435.4, r: 1.2, h: 1.9, godis: 1.45, ben: 2 },
+    orgel: { x: 10.2, z: -231.6, antal: 7 },
+    bubbla: { x: 9.6, z: -270.4, spak: [6.6, -269.8] },
   },
   kanan,
   port: { x: 0, z: PORT, b: 2.6, kedja: [-4.3, PORT + 1.05], krok: [2.6, KASSE.z - 1.5] },
   // Gränsen mellan två sorter vajar några meter åt båda håll, så den går alltid mitt under ett golv.
-  bad: [{ vad: 'choklad', fran: -257, till: -381 }, { vad: 'deg', fran: -381, till: -399 }, { vad: 'choklad', fran: -458, till: -641 }],
+  bad: [{ vad: 'choklad', fran: -271, till: -395 }, { vad: 'deg', fran: -395, till: -413 }, { vad: 'choklad', fran: -472, till: -655 }],
 };
 
 // ---------- Godis: 85 bitar, 21 per scen och 22 i den sista. Alla syns från början ----------
@@ -198,24 +206,24 @@ const fore: Godis[] = [
   vid(0, -8.7, 0.7, -2.4), vid(0, 12.2, 0.7, -5.8), vid(0, -3.2, P + 0.7, -42.8), vid(0, -12.3, 0.7, -91.4),
   // 2. Kontrollrummet. Fem hänger i luften över gapet, dit bara den som sitter i klon når.
   vid(1, -3.4, V + 0.7, -112), vid(1, 5.4, V + 0.7, -128.4), ...[[2.2, -147.5, V], [-0.6, -150.4, V], [-3, -161.4, V / 2], [0.4, -164, V / 2], [2, -166.2, V / 2]].map(([x, z, y]) => vid(1, x, y + 4.05, z)),
-  vid(1, 4.4, 0.7, -175.4), vid(1, 5.6, 0.7, -200.6),
-  ...data.sprits.klickar.map((q) => vid(1, q.x, q.topp + 0.75, q.z)), ...rad(1, 3, -232.6, -239.6, (i) => Math.sin(i * 1.8) * 1.7, 0).map((g) => ({ ...g, y: (V * (g.z + 242)) / 12 + 0.7 })),
-  vid(1, -9.2, V + 0.7, -108), vid(1, 9.5, 0.7, -212.8), vid(1, -12, 0.7, -170.6), vid(1, 12.5, V + 0.7, -223),
+  vid(1, 4.4, 0.7, -175.4), vid(1, 5.6, 0.7, -214.6),
+  ...data.sprits.klickar.map((q) => vid(1, q.x, q.topp + 0.75, q.z)), ...rad(1, 3, -246.6, -253.6, (i) => Math.sin(i * 1.8) * 1.7, 0).map((g) => ({ ...g, y: (V * (g.z + 256)) / 12 + 0.7 })),
+  vid(1, -9.2, V + 0.7, -108), vid(1, -4.4, 4.1, ballong.z), vid(1, -0.6, 2.6, ballong.z), vid(1, 5, 3.4, ballong.z),
   // 3. Degrummet. På floden följer godiset flottens skutt.
-  vid(2, -1.2, 0.7, -246.6), vid(2, 1.2, 0.7, -249.4), ...rad(2, 2, -266.5, -271.5, (i) => (i ? 1.2 : -1.2)), ...rad(2, 2, -289, -295, (i) => (i ? 1 : -1)),
+  vid(2, -1.2, 0.7, -260.6), vid(2, 1.2, 0.7, -263.4), ...rad(2, 2, -280.5, -285.5, (i) => (i ? 1.2 : -1.2)), ...rad(2, 2, -303, -309, (i) => (i ? 1 : -1)),
   ...[0, 1, 2, 3].flatMap((n) => (n % 2 ? [0.5] : [0.28, 0.72]).map((f) => vid(2, -0.25, 0.4 + 4 * INST.fabrik.flotte.hojd * f * (1 - f) + 0.35, data.flotte.fran - ((data.flotte.fran - data.flotte.till) / INST.fabrik.flotte.sista) * (n + f)))),
-  ...[0.33, 0.5, 0.67].map((f) => vid(2, 0, 4 * 3.6 * f * (1 - f) + 0.9, data.snodd.z + 3.05 + (data.snodd.till[2] - data.snodd.z - 3.05) * f)), ...rad(2, 2, -387.6, -391.4, (i) => (i % 2 ? 1.6 : -1.6)),
-  vid(2, -12.5, 0.7, -257.6), vid(2, 9.6, 0.7, -277.6), vid(2, 12.6, 0.7, -312.7), vid(2, -12.5, 0.7, -358.6),
+  ...[0.33, 0.5, 0.67].map((f) => vid(2, 0, 4 * 3.6 * f * (1 - f) + 0.9, data.snodd.z + 3.05 + (data.snodd.till[2] - data.snodd.z - 3.05) * f)), ...rad(2, 2, -401.6, -405.4, (i) => (i % 2 ? 1.6 : -1.6)),
+  vid(2, -12.5, 0.7, -271.6), vid(2, 9.6, 0.7, -291.6), vid(2, 12.6, 0.7, -326.7), vid(2, -12.5, 0.7, -372.6),
   // 4. Degmaskinen
-  vid(3, -2.4, 0.7, -399.6), vid(3, 2.4, 0.7, -401.4),
+  vid(3, -2.4, 0.7, -413.6), vid(3, 2.4, 0.7, -415.4),
 ];
 /** De som kommer med regnet när degmaskinen rapar. De ligger så nära mitten att båda hundarna syns bra medan de samlar. */
-const regnet = ([[-4.2, -402], [2.4, -404.6], [6.6, -401.4], [-3.6, -408.6], [4, -410], [-1, -413], [-5.6, -416.4], [5.6, -417.8]] as const).map(([x, z]) => vid(3, x, 0.7, z));
+const regnet = ([[-4.2, -416], [2.4, -418.6], [6.6, -415.4], [-3.6, -422.6], [4, -424], [-1, -427], [-5.6, -430.4], [5.6, -431.8]] as const).map(([x, z]) => vid(3, x, 0.7, z));
 const godis: Godis[] = [
   ...fore, ...regnet,
   // Chokladkanan: ytterst i rännorna, så att det lönar sig att styra.
   ...kanan.godis.map((q) => { const [x, y, z] = RANNOR.punkt(...q); return vid(3, x, y, z); }),
-  vid(3, 10, 0.7, -396), vid(3, 9.6, 0.7, -433.2), vid(3, 11.4, 0.7, PORT + 5.4),
+  vid(3, 10, 0.7, -410), vid(3, 9.6, 0.7, -447.2), vid(3, 11.4, 0.7, PORT + 5.4),
 ];
 data.maskin.regn = regnet.map((_, i) => fore.length + i);
 
@@ -223,7 +231,7 @@ data.maskin.regn = regnet.map((_, i) => fore.length + i);
 const F = fabrik;
 const har = (v: Varld, i: H): Mal => ({ x: v.hundar[i].x, z: v.hundar[i].z });
 /** Nerför rutschkanan. Rinner såsen uppåt väntar den som redan är uppe på vännen. */
-const nerfor = (x: number) => (v: Varld, i: H): Mal => ({ x, z: F(v).band.id('rutschen').fart < 0 && (v.hundar[i].z < -219 || v.hundar[i].y > V - 0.5) ? -224 : -243.3, nara: 0.4 });
+const nerfor = (x: number) => (v: Varld, i: H): Mal => ({ x, z: F(v).band.id('rutschen').fart < 0 && (v.hundar[i].z < -233 || v.hundar[i].y > V - 0.5) ? -238 : -257.3, nara: 0.4 });
 /** Fram till vännen som sitter fast i en pöl, men aldrig i själv. */
 const tillFast = (gor: 'skall' | 'hall') => (v: Varld, i: H): Mal => { const j = i ? 0 : 1, { x, z } = v.hundar[j]; return F(v).klibbet.hund[j].fast ? { x, z, nara: 4.4, gor } : har(v, i); };
 /** Vid ett reglage: den stora håller i spaken, och den lilla skäller i tratten. */
@@ -326,18 +334,22 @@ const moment: Moment[] = [
   },
   // Klon släpper den lilla mitt i något segt. Här är det lugnt, och de lär sig hur man kommer loss.
   { id: 'klibbad', scen: 1, x: data.klibb.polar[0].x, z: data.klibb.polar[0].z, nara: 17, direkt: true, klar: (v) => !F(v).klibbet.iPolen, skall: tillFast('skall'), klibb: tillFast('hall') },
+  {
+    // Den stora blåser och den lilla styr. Skäller den lilla måste vännen sluta blåsa. `Tuggummiballongen.kompis` sköter höjden och svängarna.
+    id: 'ballongen', scen: 1, x: 0, z: ballong.z + 5, nara: 17, direkt: true, klar: (v) => F(v).ballongen.klar, skall: (v, i) => F(v).ballongen.mal(i), klibb: (v, i) => F(v).ballongen.mal(i),
+  },
   // De byter roller: den lilla blir tung, och den stora får plats i hålet.
   kraftmoment(0, 1, krafter.byte.z),
   {
-    id: 'kroken', scen: 1, x: -8.6, z: -202.6, extra: true, klar: (v) => v.ben.has(1),
+    id: 'kroken', scen: 1, x: -8.6, z: -216.6, extra: true, klar: (v) => v.ben.has(1),
     klibb: () => ({ x: data.fynd.krok.rep[0] + 1.6, z: data.fynd.krok.rep[1], nara: 0.6, gor: 'hall' }), skall: () => ({ x: data.fynd.krok.x, z: data.fynd.krok.z, nara: 0.3 }),
   },
   {
-    id: 'spritsen', scen: 1, x: -3, z: -210, nara: 17, klar: (v) => F(v).sprits.klar,
+    id: 'spritsen', scen: 1, x: -3, z: -224, nara: 17, klar: (v) => F(v).sprits.klar,
     klibb: (v, i) => { const [x, z] = F(v).sprits.dorr; return v.hundar[i].ombord ? har(v, i) : { x, z, nara: 0.6, gor: 'skall' }; },
-    skall: (v, i) => (v.hundar[i].y > V - 0.3 && v.hundar[i].z < -219.2 ? vidR('t-hissen', -1.6, 0.6)() : F(v).sprits.uppfor(v.hundar[i])),
+    skall: (v, i) => (v.hundar[i].y > V - 0.3 && v.hundar[i].z < -233.2 ? vidR('t-hissen', -1.6, 0.6)() : F(v).sprits.uppfor(v.hundar[i])),
   },
-  { id: 'rutschen', scen: 1, z: -222, direkt: true, klar: (v) => over(v, -242.4), skall: nerfor(-1), klibb: nerfor(1.2) },
+  { id: 'rutschen', scen: 1, z: -236, direkt: true, klar: (v) => over(v, -256.4), skall: nerfor(-1), klibb: nerfor(1.2) },
   {
     // Den stora går före. Vännen skäller loss henne tills hon är över, och sedan drar hon honom till sig. Skallet och svansen sköter `Klibbet.kompis`.
     id: 'klibbet', scen: 2, z: FLOD.fran, nara: 17, direkt: true, klar: (v) => F(v).klibbet.klar,
@@ -359,8 +371,8 @@ const moment: Moment[] = [
   {
     // Den stora toppen spricker bara av slaget, och skallet tar resten. Sedan äter de samtidigt och springer sida vid sida.
     id: 'ranbron', scen: 2, z: BRO.fran, nara: 17, direkt: true, klar: (v) => F(v).sockret.klar,
-    klibb: tillFatet({ x: 3.6, z: -278.3, nara: 0.4, gor: 'hall' }),
-    skall: (v, i) => tillFatet({ x: 1.6, z: -279, nara: 0.6, gor: F(v).sockret.hammare[1].spricka > 0 ? 'skall' : undefined })(v, i),
+    klibb: tillFatet({ x: 3.6, z: -292.3, nara: 0.4, gor: 'hall' }),
+    skall: (v, i) => tillFatet({ x: 1.6, z: -293, nara: 0.6, gor: F(v).sockret.hammare[1].spricka > 0 ? 'skall' : undefined })(v, i),
   },
   // Tuggummi under tassarna, och så varannan gång på kuddarna.
   kraftmoment(1, 2, krafter.pump.z),
@@ -408,7 +420,7 @@ const moment: Moment[] = [
 
 /** Pusslen i fabriken och var de ligger, så att man kan fortsätta från en skål. */
 const pussel = [
-  ...data.band.filter((b) => b.vem && !b.grupp).map((b) => ({ id: b.id, z: b.fran[0] })), { id: 'popcornet', z: popcorn.hylla.fran }, { id: 'skopor', z: -101 }, { id: 'lak1', z: lakrits.steg[0].mur }, { id: 'lak2', z: lakrits.steg[1].mur }, { id: 'klon', z: -146 }, { id: 'pressen', z: -184 }, ...STALLEN.map((id, n) => ({ id, z: [krafter.byte, krafter.pump, krafter.kast][n].z })), { id: 'spritsen', z: -210 }, { id: 'klibbet', z: (FLOD.fran + FLOD.till) / 2 }, { id: 'ranbron', z: (BRO.fran + BRO.till) / 2 }, ...data.kex.hogar.map(({ z }, n) => ({ id: `kexet${n}`, z })), { id: 'flotten', z: data.flotte.strand }, { id: 'snodden', z: data.snodd.z }, { id: 'degen', z: data.deg.fran },
+  ...data.band.filter((b) => b.vem && !b.grupp).map((b) => ({ id: b.id, z: b.fran[0] })), { id: 'popcornet', z: popcorn.hylla.fran }, { id: 'skopor', z: -101 }, { id: 'lak1', z: lakrits.steg[0].mur }, { id: 'lak2', z: lakrits.steg[1].mur }, { id: 'ballongen', z: ballong.grind.z }, { id: 'klon', z: -146 }, { id: 'pressen', z: -184 }, ...STALLEN.map((id, n) => ({ id, z: [krafter.byte, krafter.pump, krafter.kast][n].z })), { id: 'spritsen', z: -224 }, { id: 'klibbet', z: (FLOD.fran + FLOD.till) / 2 }, { id: 'ranbron', z: (BRO.fran + BRO.till) / 2 }, ...data.kex.hogar.map(({ z }, n) => ({ id: `kexet${n}`, z })), { id: 'flotten', z: data.flotte.strand }, { id: 'snodden', z: data.snodd.z }, { id: 'degen', z: data.deg.fran },
   ...data.maskin.armar.map((a, n) => ({ id: `arm${n}`, z: a.z })), { id: 'rapen', z: M.z }, { id: 'kanan', z: kanan.z }, { id: 'porten', z: PORT },
 ];
 /** Bara den lilla får plats under bågen in till det övre bandet. */
@@ -417,14 +429,14 @@ export const godisfabriken = tomBana({
   id: 'godisfabriken', miljo: 'fabrik', namn: 'Godisfabriken', nr: 'Kapitel 5', nasta: { nr: 'Kapitel 6', namn: 'Norrskensfjället' }, bredd: BREDD, raka: true, zMin: PORT - 16, zMax: 10,
   scener: ['Banden', 'Kontrollrummet', 'Degrummet', 'Degmaskinen'],
   // Magen fyller hela gluggen vid maskinen tills den har rapat. Sedan går man förbi på var sin sida om foten. Porten fyller den sista.
-  block: [...GOLV, BAGE, ...lakrits.steg.flatMap(lakmur), ...racke(data.press.port.z, data.press.port.b), ...racke(data.kex.hogar[0].z, 2.4), ...muren(krafter.byte, krafter.byte.hal), ...muren(krafter.pump), ...muren(krafter.kast), ...racke(M.z, 6.8), { x: M.x, topp: 5, z: M.z, b: 6.6, h: 5.5, d: 0.4, typ: 'mur' }, ...racke(PORT, data.port.b)],
+  block: [...GOLV, BAGE, ...lakrits.steg.flatMap(lakmur), ...muren(ballong.grind), ...racke(data.press.port.z, data.press.port.b), ...racke(data.kex.hogar[0].z, 2.4), ...muren(krafter.byte, krafter.byte.hal), ...muren(krafter.pump), ...muren(krafter.kast), ...racke(M.z, 6.8), { x: M.x, topp: 5, z: M.z, b: 6.6, h: 5.5, d: 0.4, typ: 'mur' }, ...racke(PORT, data.port.b)],
   godis, frukter: kraftgodis,
   ben: [{ x: data.fynd.ror.ut[0], y: 0.7, z: data.fynd.ror.ut[1] }, { x: data.fynd.krok.x, y: data.fynd.krok.ner, z: data.fynd.krok.z }, { x: data.fynd.lock.x, y: data.fynd.lock.godis, z: data.fynd.lock.z, egen: true }],
   skalar: [
     // En per ö.
-    { x: 0, y: 0, z: 3, scen: 0 }, { x: 2.5, y: V, z: -108.4, scen: 1 }, { x: 2.5, y: 0, z: -253.6, scen: 2 }, { x: 2.5, y: 0, z: -397.4, scen: 3 }, { x: 2.5, y: 0, z: -440, scen: 3 },
+    { x: 0, y: 0, z: 3, scen: 0 }, { x: 2.5, y: V, z: -108.4, scen: 1 }, { x: 2.5, y: 0, z: -267.6, scen: 2 }, { x: 2.5, y: 0, z: -411.4, scen: 3 }, { x: 2.5, y: 0, z: -454, scen: 3 },
   ],
-  hyss: [{ typ: 'svamp', x: 6, z: -93, r: 1.3 }, { typ: 'pol', x: -9.6, z: -254.6, r: 2.2 }, { typ: 'svamp', x: -9.4, z: -314.8, r: 1.2 }],
+  hyss: [{ typ: 'svamp', x: 6, z: -93, r: 1.3 }, { typ: 'pol', x: -9.6, z: -268.6, r: 2.2 }, { typ: 'svamp', x: -9.4, z: -328.8, r: 1.2 }],
   sak: { ...KASSE, typ: 'kasse' }, vissling: 3,
   egna: fabriken(data, pussel),
   moment,
