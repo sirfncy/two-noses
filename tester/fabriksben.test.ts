@@ -36,7 +36,7 @@ test('varje ben går att ta', async () => {
   const gatt: Plats[] = [];
   const { v: hela } = await spela({ varje: (w) => { if (w.stegNr % 6 === 0) ([E, K] as const).forEach((i) => { const h = w.hundar[i]; if (h.paMarken && !h.ombord && !h.bubbla) gatt.push({ i, x: h.x, y: h.y, z: h.z }); }); } });
   expect(hela.klar).toBe(true);
-  const tagna = new Set(hela.godis), sen = (n: number) => bana.moment.filter((m) => m.z > (bana.skalar[n + 1]?.z ?? -999)).map((m) => m.id);
+  const tagna = new Set(hela.godis), sen = (n: number) => bana.moment.filter((m) => m.z > (bana.skalar[n + 1]?.z ?? -1031)).map((m) => m.id);
   /** Klon: den lilla styr, och den stora hänger i den. */
   const klon = async (n: number) => {
     const v = await vid(1, 'skopor'), f = fabrik(v), { klo } = f, g = bana.godis[n];
@@ -77,7 +77,7 @@ test('varje ben går att ta', async () => {
     // De närmaste platserna där någon har gått på samma golv.
     const skal = bana.skalar.filter((q) => q.z > g.z + 1).length - 1, v = await vid(Math.max(0, skal), ...sen(Math.max(0, skal)));
     // I rutschkanan kommer man uppifrån.
-    const kana = g.z < -168 && g.z > -180, nara = ([E, K] as const).flatMap((i) => gatt.filter((p) => p.i === i && (kana ? p.z > -167 && p.y > 2.9 : p.y < g.y + 0.2 && p.y > g.y - 1.6)).sort((a, b) => Math.hypot(a.x - g.x, a.z - g.z) - Math.hypot(b.x - g.x, b.z - g.z)).slice(0, 1));
+    const kana = g.z < -180 && g.z > -192, nara = ([E, K] as const).flatMap((i) => gatt.filter((p) => p.i === i && (kana ? p.z > -179 && p.y > 2.9 : p.y < g.y + 0.2 && p.y > g.y - 1.6)).sort((a, b) => Math.hypot(a.x - g.x, a.z - g.z) - Math.hypot(b.x - g.x, b.z - g.z)).slice(0, 1));
     let ok = false;
     for (const p of nara) ok ||= await ga(v, n, p.i, p);
     if (!ok) kvar.push(`${n} vid ${[g.x, g.y, g.z].map((q) => q.toFixed(1))} från ${nara.map((p) => [p.i, p.x, p.y, p.z].map((q) => q.toFixed(1)).join()).join(' | ')} slut ${v.hundar.map((h) => [h.x, h.y, h.z].map((q) => q.toFixed(1)).join())}`);

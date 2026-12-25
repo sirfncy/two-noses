@@ -182,8 +182,8 @@ test('hundarna springer upp på snödrivorna utanför porten och står på snön
 });
 test('den blyga handen har en kropp när den ligger still, och knuffar undan den som står där den landar', async () => {
   const { v, f } = await vid(3), q = f.maskin.armar[2], SKALL = { ...STILLA, formaga: 1 };
-  stall(v, E, -3.4, -344);
-  stall(v, K, 3, -343);
+  stall(v, E, -3.4, -365);
+  stall(v, K, 3, -364);
   kor(v, 1.5);
   expect({ lage: q.lage, plats: plats(v, q.tip.x, 0.02, q.tip.z) }).toEqual({ lage: 'vajar', plats: false });
   // Ett skall får den att ta ett skutt mot stolpen. Den stora står precis där den landar.
@@ -200,7 +200,7 @@ test('den lilla kliver över skenan där klons kula har åkt fram, och över sla
   expect(v.hundar[E].z).toBeLessThan(-117);
   expect(v.hundar[E].z).toBeGreaterThan(-118.4);
   const { v: v2 } = await vid(2);
-  stall(v2, E, 8, -191.6);
-  kor(v2, 0.8, () => [mot(v2, E, 8, -196.4), STILLA]);
-  expect(v2.hundar[E].z).toBeLessThan(-195);
+  stall(v2, E, 8, -203.6);
+  kor(v2, 0.8, () => [mot(v2, E, 8, -208.4), STILLA]);
+  expect(v2.hundar[E].z).toBeLessThan(-207);
 });

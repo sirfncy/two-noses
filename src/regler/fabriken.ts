@@ -4,6 +4,7 @@ import { Chokladkanan, type Kandata } from './chokladkanan';
 import { Degen, type Degdata, Flotten, type Flottdata, Kexet, type Kexdata } from './degrummet';
 import { Degmaskinen, type Maskindata } from './degmaskinen';
 import { Bubblan, Kroken, Lastporten, Locket, Orgeln, Roret, type Fynddata, type Portdata } from './fabriksfynd';
+import { Godiskrafter, type Kraftdata } from './godiskrafter';
 import { Klibbet, type Klibbdata } from './klibbet';
 import { Sockret, type Sockerdata } from './sockret';
 import { Klon, type Klodata, Pressen, type Pressdata, Spritsen, type Spritsdata } from './kontrollrum';
@@ -63,6 +64,7 @@ export interface Rum {
 }
 export interface Fabriksdata {
   klibb: Klibbdata;
+  krafter: Kraftdata;
   reglage: Reglage[];
   band: Band[];
   lopband: Lopdata;
@@ -103,6 +105,7 @@ export class Fabriken implements Tillagg {
   readonly klo: Klon;
   readonly sprits: Spritsen;
   readonly sockret: Sockret;
+  readonly krafter: Godiskrafter;
   readonly kex: Kexet;
   readonly flotte: Flotten;
   readonly snodden: Snodden;
@@ -153,6 +156,7 @@ export class Fabriken implements Tillagg {
       (this.klo = new Klon(rum, data.klo, this.press)),
       (this.sprits = new Spritsen(rum, data.sprits)),
       (this.sockret = new Sockret(rum, data.socker, this.band, this.klibbet)),
+      (this.krafter = new Godiskrafter(rum, data.krafter)),
       (this.kex = new Kexet(rum, data.kex)),
       (this.flotte = new Flotten(rum, data.flotte)),
       (this.snodden = new Snodden(rum, data.snodd)),

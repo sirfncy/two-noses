@@ -85,6 +85,16 @@ export const INST = {
       /** Efter två missar: sekunder till med rus, glesare med klibb, och en bro som väntar längre. */
       latt: { rus: 0.9, mellan: 2, vantar: 1.3, fart: 16 },
     },
+    /** Krafterna i godiset. Efter två missar på samma ställe räcker de så många sekunder till, och när stället är klart är kraften slut efter en liten stund. */
+    krafter: {
+      latt: 4, efter: 0.7,
+      /** Vågen som öppnar luckan i muren: sekunder ner och upp. Sedan grinden som vännen drar upp på andra sidan, och hur fort den sjunker om hon släpper. */
+      byte: { vag: 0.35, lucka: 0.3, grind: 1.1, sjunker: 3 },
+      /** Kuddarna som blåser upp tuggummibubblan: så djupt måste hunden falla för att det ska bli ett riktigt tryck, sekunder för luften över till vännens kudde, och så många tryck det tar. Vilar de för länge läcker den. */
+      pump: { fall: 1.85, luft: 0.24, tryck: 7, latt: 5, /** Så många tryck går förlorade när någon landar på en tom kudde. */ pyser: 0.5, vantar: 2.2, lacker: 0.1, lyft: 1.2 },
+      /** Gungbrädan: den höga ändens höjd, fallet som krävs på den, den krympta hundens flykt upp i hinken, och hinkens väg ner. */
+      kast: { hog: 0.9, fall: 1.38, nar: 1.15, flykt: { hojd: 2.1, tid: 0.8, varv: 1 }, vaxer: 0.35, ner: 1.2 },
+    },
     /** Kexet: hoppet när någon bara skäller på det, och farten när vännen håller fast det samtidigt. */
     kex: { skutt: 3.2, skjut: 17 },
     flotte: { hojd: 1.5, sista: 5 },
@@ -365,14 +375,14 @@ export const INST = {
   /** Går det trögt sänks bildens skärpa ett steg i taget. Tider i millisekunder: en bild som tar längre än `trog` är för långsam, och varje mätning tar `mat`. Har en bild inte blivit kortare än `hjalper` av vad den var så hjälpte det inte. Bilden blir aldrig lägre än `minst` bildpunkter. */
   skarpa: { steg: [1, 0.8, 0.64], trog: 21, mat: 1500, paus: 120, hjalper: 0.93, minst: 760 },
   /** Handlingsknappen vid en jordhög och i en lerpöl. */
-  /** Frukterna som ger en kraft en stund. */
+  /** Frukterna och godiset som ger en kraft en stund. */
   frukt: {
     tid: 7, // s som kraften räcker
     vaxer: 5, // s tills frukten har vuxit ut igen
     nara: 0.95, // m från frukten
-    hopp: 2, // hallonet: så många gånger högre hopp
-    fart: 1.9, // moroten: så många gånger fortare
-    skala: 1.6, jattehopp: 1.35, // roven
+    hopp: 2, // tuggummit: så många gånger högre hopp
+    skala: 1.6, jattehopp: 1.35, // roven och jättekolan
+    krymp: 0.55, // krympkolan
     lattfart: 0.8, latthopp: 0.64, // lysbäret: lugnare fart och avstamp, för tyngden är nästan borta (`skog.lysbar`)
   },
   handling: {

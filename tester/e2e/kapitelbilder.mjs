@@ -34,7 +34,7 @@ const BILDER = {
   },
   godisfabriken: {
     skal: 3, losta: ['band1', 'upp1', 'ner1', 'upp2', 'ner2', 'skopor', 'klon', 'pressen', 'spritsen', 'kexet0', 'kexet1', 'flotten', 'snodden', 'degen'],
-    hundar: [[-2.6, 0, -339.6, 0.42], [-0.5, 0, -340.3, 0.12]], kam: [1.7, 1.5, -332.6], mot: [0.4, 3.35, -353], fov: 37, vanta: 1500,
+    hundar: [[-2.6, 0, -360.6, 0.42], [-0.5, 0, -361.3, 0.12]], kam: [1.7, 1.5, -353.6], mot: [0.4, 3.35, -374], fov: 37, vanta: 1500,
   },
   // På bron av norrsken, med hela himlen bakom sig.
   norrskensfjallet: {
