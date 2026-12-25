@@ -11,6 +11,7 @@ import { Hyssen } from './kontor/hyss';
 import { Passerkortet } from './kontor/kortet';
 import { Lamporna } from './kontor/lampor';
 import { Laset } from './kontor/laset';
+import { Musen } from './kontor/musen';
 import { Papegojan } from './kontor/papegojan';
 import { Pappret } from './kontor/papper';
 import { Stadroboten } from './kontor/roboten';
@@ -24,12 +25,12 @@ import type { Varld } from './varld';
 /** Kontorets egna regler. Varje sak har en egen fil i `kontor/`, och bilden läser samma lägen. */
 export function kontoretsRegler(v: Varld, bygg: Byggare) {
   const bagar = new Bagar(v), r: Rum = { v, bygg, bagar, liten: v.med('skall'), stor: v.med('klibb') };
-  const flakt = new Flakten(r), vikning = new Vikningen(r, flakt), final = new Finalen(r);
+  const mus = new Musen(r), flakt = new Flakten(r), vikning = new Vikningen(r, flakt), final = new Finalen(r);
   const delar = {
-    bagar, dorr: new Svangdorr(r), kort: new Passerkortet(r), stolar: new Stolar(r), fagel: new Papegojan(r), gomt: new Gomstallena(r), halslag: new Halslagaren(r), lampor: new Lamporna(r), bubblor: new Bubblorna(r),
+    bagar, dorr: new Svangdorr(r), mus, kort: new Passerkortet(r, mus), stolar: new Stolar(r), fagel: new Papegojan(r), gomt: new Gomstallena(r), halslag: new Halslagaren(r), lampor: new Lamporna(r), bubblor: new Bubblorna(r),
     papper: new Pappret(r), flakt, vikning, flyg: new Flygturen(r, vikning, flakt), hiss: new Glashissen(r), hyss: new Hyssen(r), domino: new Dominon(r), final, robot: new Stadroboten(r, final), las: new Laset(r, final),
   };
-  const lista: Del[] = [bagar, delar.dorr, delar.kort, delar.fagel, delar.stolar, delar.halslag, delar.lampor, delar.bubblor, delar.papper, delar.flakt, delar.vikning, delar.flyg, delar.hiss, delar.domino, delar.las, delar.final, delar.robot, delar.hyss, delar.gomt];
+  const lista: Del[] = [bagar, delar.dorr, mus, delar.kort, delar.fagel, delar.stolar, delar.halslag, delar.lampor, delar.bubblor, delar.papper, delar.flakt, delar.vikning, delar.flyg, delar.hiss, delar.domino, delar.las, delar.final, delar.robot, delar.hyss, delar.gomt];
   const vagen = new Vagvisaren(r, () => lista.flatMap((d) => d.hinder?.() ?? []), () => delar.papper.bro());
   return { ...samman(lista), vag: (i: I, mal: { x: number; z: number }) => vagen.vag(i, mal), ...delar };
 }

@@ -408,6 +408,12 @@ export const INST = {
     stol: { sits: 0.95, stot: 1.25, studs: 0.82, broms: 1.5, last: 4.4, snurr: 9, styr: 0.9, /** Så mycket de rullar inåt från väggarna, i m/s². */ kant: 3 },
     /** Papegojan: så länge efter ett skall den härmar det, så länge efter att duken har åkt av den säger det den hörde i drömmen (och hur mycket längre den gäspar när det har gått fel två gånger), hur fort ett skall går genom rören, hur fort duken går på och av, hur fort dörrarna går upp och igen, och hur hårt de puttar undan den som står i vägen. */
     papegoja: { eko: 1.3, vaknar: 0.72, gaspar: 1.6, ror: 0.18, duk: [0.35, 0.5], dorr: [0.4, 0.35], putt: 5 },
+    /** Musen som snor kortet: så nära får en hund komma innan den kilar fram, och farten på golvet, i lådan och under mattan. */
+    mus: {
+      ser: 5.6, fart: 8.6, lada: 4.4, matta: 5.8, /** Så fort kryper den lilla i lådan och under mattan, och så nära kommer han innan den flyr. */ kryper: 3.7, under: 4.8, nara: 3,
+      /** Så länge skakar den på sig innan den kilar iväg, så länge är den yr första gången det tar stopp och sedan, så länge retas den, och så lång tid tar det att lyfta ostkupan. */ skakar: 0.4, yr: [0.35, 1.2], retas: 0.9, lyfter: 0.6,
+      /** Farten när det har gått fel två gånger i rad. 1 är som vanligt. */ lugn: 0.78,
+    },
     /** Så lång tid tar det för hålslagaren att rulla fram till nästa papper. */
     halslag: { rulla: 1.15 },
     /** Så lång tid tar det för ljuset att rinna från kortläsaren till knappen, i sekunder. Först då går den att trycka på. */
