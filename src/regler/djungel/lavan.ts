@@ -38,6 +38,8 @@ export class Lavan extends Del {
   /** Senaste ön eller plattan som hunden stod på. */
   readonly hem: [number, number, number][];
   readonly svedd = [9, 9];
+  /** Är hunden på väg genom luften till plattan? */
+  private tillPlattan = [false, false];
 
   constructor(v: Varld, bygg: Byggare, skutt: Skuttare, readonly d: Lavaplan) {
     super(v, bygg, skutt);
@@ -100,9 +102,16 @@ export class Lavan extends Del {
         if (this.hem[i][2] !== h.z && o > 0 && this.hem[i][2] > d.oar[o][0] + 1) this.bygg.framsteg();
         this.hem[i] = [klam(h.x, -d.halv + 1, d.halv - 1), 0, klam(h.z, d.oar[o][1] + 1, d.oar[o][0] - 1)];
       }
-      if (h.y < -0.45 && h.z < d.oar[0][1] + 0.2 && h.z > this.slut - 0.6 && this.fri(h) && !this.skutt.nu[i]) this.brinner(h, i as H, this.paVag ? [0, d.platta.topp, this.z] : this.hem[i]);
+      // Den som får fotfäste i kanten på plattan står också i lavan.
+      if ((h.y < -0.45 || (h.paMarken && h.y < -0.12)) && h.z < d.oar[0][1] + 0.2 && h.z > this.slut - 0.6 && this.fri(h) && !this.skutt.nu[i]) this.brinner(h, i as H, this.paVag ? [this.sida(i as H), d.platta.topp, this.z] : this.hem[i]), (this.tillPlattan[i] = this.paVag);
     });
     this.flotten();
+    // Plattan flyter vidare under tiden, och hunden landar där den är då.
+    v.hundar.forEach((_, i) => {
+      const q = this.skutt.nu[i];
+      if (!q) this.tillPlattan[i] = false;
+      else if (this.tillPlattan[i]) q.till[2] = this.z;
+    });
     this.bytt ||= v.hundar.every((h) => h.z < d.oar.at(-1)![0] + 0.2 && h.paMarken);
     this.over ||= v.hundar.every((h) => h.z < this.slut + 0.2 && h.y > -0.2);
   }
@@ -111,6 +120,10 @@ export class Lavan extends Del {
     this.svedd[i] = 0;
     this.bygg.hand('dino:svedd', h.x, h.y, h.z, i);
     this.skutt.ivag(h, i, [...till], N.studs[0], N.studs[1], 1, () => this.bygg.hand('dino:landar', h.x, h.y, h.z, i));
+  }
+  /** Den lilla landar till vänster på plattan och den stora till höger, så att de aldrig hamnar på varandra. */
+  private sida(i: H) {
+    return this.ar(i, 'liten') ? -0.8 : 0.8;
   }
   /** Är plattan på väg med båda på? */
   get paVag() {
@@ -136,7 +149,8 @@ export class Lavan extends Del {
     this.lut += this.lutfart * DT;
     this.plattan.form.setTranslation({ x: 0, y: p.topp - 0.3, z: this.z });
     h.forEach((q, i) => {
-      if (!this.paPlattan(q)) return;
+      // Den som är i luften ovanför åker inte med, annars läggs allt på hög och den rycker till när den landar.
+      if (!this.paPlattan(q) || this.skutt.nu[i]) return;
       if (dz) this.bygg.skjuts(i as H, 0, dz / DT);
       if (Math.abs(this.lut) > N.glider && this.paVag) this.bygg.skjuts(i as H, Math.sign(this.lut) * (Math.abs(this.lut) - N.glider) * 26, 0);
     });

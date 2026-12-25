@@ -221,3 +221,19 @@ test('ägget: den som har fått gå tillbaka kommer över floden utan ägget', a
     expect([dator, v.hundar.map((h) => h.z < -346)]).toEqual([dator, [true, true]]);
   }
 }, 60000);
+
+test('lavan: den som ramlar av plattan landar mjukt på den igen', async () => {
+  for (const i of [0, 1] as const) {
+    const v = await vid('plattan', 4), L = iDjungeln(v).lava, k = [new Kompis(true), new Kompis(true)];
+    stall(v, 0, -1.4, L.d.oar.at(-1)![0] - 1.5);
+    stall(v, 1, 1.4, L.d.oar.at(-1)![0] - 1.5);
+    kor(v, 40, () => [k[0].las(v, 0), k[1].las(v, 1)], () => L.bytt && L.paVag && v.hundar.every((h) => L.paPlattan(h)) && L.d.platta.z0 - L.z > 1);
+    expect(L.paVag).toBe(true);
+    const mat = ryck(v, i), h = v.hundar[i];
+    stall(v, i, 3.4, L.z, -0.3);
+    kor(v, 0.1, () => [STILLA, STILLA]);
+    kor(v, 3, () => (mat(), [STILLA, STILLA]), () => h.paMarken && h.y > 0);
+    kor(v, 0.2, () => (mat(), [STILLA, STILLA]));
+    expect([i, L.paPlattan(h), h.y > 0, mat() < 0.25]).toEqual([i, true, true, true]);
+  }
+}, 60000);
