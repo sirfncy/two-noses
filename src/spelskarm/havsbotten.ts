@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Bana } from '../regler/bana';
 import { VRAK } from '../regler/vraket';
-import { farga } from './former';
+import { dimma, farga } from './former';
 import { sandfarg } from './havsfarg';
 
 const mjuk = (v: number) => { const q = Math.max(0, Math.min(1, v)); return q * q * (3 - 2 * q); };
@@ -20,9 +20,10 @@ export function havsbotten(b: Bana, fran: number, till: number) {
   const form = farga(g, '#ffffff'), m = new THREE.Mesh(form, sandfarg);
   m.receiveShadow = true;
   m.onBeforeRender = (_r, _scen, kam) => {
-    // Raderna ligger i ordning bortifrån. Ser kameran längs vägen ritas inte det som är bakom den.
-    const e = kam.matrixWorld.elements;
-    form.setDrawRange(0, e[10] > 0.85 ? Math.max(0, Math.ceil(((e[14] + 2 - till) / L) * rader)) * RUTOR * 6 : Infinity);
+    // Raderna ligger i ordning bortifrån. Ser kameran längs vägen ritas varken det som är bakom den eller det som dimman har svalt. Tittar den mer nedåt syns lite av det som ligger bakom.
+    const e = kam.matrixWorld.elements, rad = (z: number) => Math.max(0, Math.min(rader, ((z - till) / L) * rader)), langs = e[10] > 0.4;
+    const bort = langs ? Math.floor(rad(e[14] - dimma.langt.value - 40)) : 0, hit = langs ? Math.ceil(rad(e[14] + 2 + (e[10] > 0.85 ? 0 : Math.max(0, e[13]) + 6))) : rader;
+    form.setDrawRange(bort * RUTOR * 6, (hit - bort) * RUTOR * 6);
   };
   return m;
 }

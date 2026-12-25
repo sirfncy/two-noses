@@ -195,7 +195,9 @@ export class Ytan {
     vattnet.under.value = 1 - this.ovan;
     this.under.visible = !this.ovan && kam.position.y > 7;
     // På långt håll är banken bara en låda i dimman.
-    this.bank.visible = this.ovan > 0 || kam.position.z < BANK.z0 + 75;
+    // När rockan hoppar är banken och fabriken mer än hundra meter bort, och då syns de inte.
+    this.fabrik.visible = kam.position.z < BANK.z0 + 130;
+    this.bank.visible = kam.position.z < BANK.z0 + (this.ovan > 0 ? 130 : 75);
     this.under.position.set(kam.position.x, YTAN, kam.position.z - 20);
     this.solfarg ??= { sol: sol.color.clone(), styrka: sol.intensity, himmel: luft.color.clone(), mark: luft.groundColor.clone(), luft: luft.intensity };
     const f = this.solfarg;
