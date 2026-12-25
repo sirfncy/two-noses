@@ -253,6 +253,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Scenen dit är `oken/stjarnfallet.ts` (månen, bron och soluppgången) och `oken/dynlandning.ts` (dynen bakom starten, i kapitlets egen värld). `gryning` i `stamning.ts` är natten där. `tester/stjarnfallet.test.ts` mäter att inget skär.
 - `Lugnet` i `src/regler/samspel.ts` räknar missar för båda kapitlen: efter tre (`hjalper`) sparas trycket eller börjar det om där det gick fel. En träff tar bara bort en del av en miss, annars nollar datorns hund dem åt spelaren. Ett tryck i fel ögonblick måste räknas som en miss.
 - Kör `tester/oknen*.test.ts` när banan eller reglerna ändras. `oknenordning.test.ts` är det som bara människor gör: sena tryck, fel hund först och en som är långt före.
+- `sena.test.ts` spelar varje moment i kapitel 8 och 9 som kräver tajming med en hund som alltid är 0,8 s sen. Efter tre missar ska spelet vänta på den: visan stannar på tonen, bollen i salen svävar kvar och trycket sparas till rätt ögonblick.
 
 ## Kapitel 9, Dinosauriedjungeln
 
