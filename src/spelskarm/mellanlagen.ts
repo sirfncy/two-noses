@@ -13,6 +13,8 @@ function rorligt(v: Varld): [sak: object, tal: readonly string[]][] {
   ];
 }
 
+/** Längre än så här flyttar sig ingenting på ett steg, i meter, radianer eller sekunder. */
+const HOPP = 0.6;
 /**
  * Reglerna tar sextio steg i sekunden, men en snabb skärm visar hundratjugo bilder. Hundarna och kameran glider redan mellan stegen.
  * Utan det här står båten, stenarna och humlan stilla i varannan bild och ser ut att skaka mot allt annat. Medan bilden ritas får de därför ett läge mitt emellan, och efteråt sitt riktiga igen.
@@ -34,7 +36,8 @@ export class Mellanlagen {
         const f = this.forr.get(sak);
         f?.tal.forEach((n, i) => {
           const s = sak as Tal, a = f.var[i], b = s[n];
-          if (a === b) return;
+          // Ett tal som hoppar, som en tid som börjar om eller en vinkel som slår runt, ska hoppa i bild också.
+          if (a === b || Math.abs(b - a) > HOPP) return;
           nu.push([s, n, b]);
           s[n] = a + (b - a) * andel;
         });

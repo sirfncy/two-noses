@@ -17,8 +17,8 @@ type G = THREE.BufferGeometry;
 type P3 = [number, number, number];
 const P = Math.PI, { sin, cos } = Math;
 const klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mjuk = (v: number) => { const q = klam(v); return q * q * (3 - 2 * q); };
-/** Från mitten ut till gångjärnen, hur högt skalen går och hur mycket de buktar. */
-export const PORT = { ut: 3.5, hojd: 7.5, bukt: 0.92, vid: 1.5 };
+/** Från mitten ut till gångjärnen, hur högt skalen går, hur mycket de buktar, hur långt de öppnas och hur mycket längre de viks när kameran ska förbi. */
+export const PORT = { ut: 3.5, hojd: 7.5, bukt: 0.92, vid: 1.5, undan: 0.95 };
 const { ut: W, hojd: H, bukt: BUKT } = PORT;
 /** Sömmen mellan skalen: hur långt från mitten den är på varje höjd. */
 const sommen = (y: number) => 0.3 * sin(y * 2.3 + 0.7);
@@ -97,7 +97,9 @@ export function musselporten(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: S
     vinkel += vfart * h;
     // Den andas i sömnen, och ruskar på sig när den vaknar.
     const vaken = revet.oppen > 0 && revet.oppen < 1 ? 1 : 0, sover = revet.oppen > 0 ? 0 : 1, andas = 0.012 * sover * (1 + sin(t * 1.1)) + 0.012 * vaken * sin(t * 26);
-    for (const { s, led } of dorrar) led.rotation.y = -s * (PORT.vid * vinkel + andas);
+    // Kameran är tio meter efter hundarna. När den själv ska igenom viker sig skalen in bakom väggarna, annars täcker de en stor del av bilden.
+    const undan = PORT.undan * vinkel * mjuk((q.z + 0.5 - (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2) / 5);
+    for (const { s, led } of dorrar) led.rotation.y = -s * (PORT.vid * vinkel + andas + undan);
     OGON.forEach((q_, i) => {
       const vaknat = revet.ogon[i] ? 1 : 0, blink = vaknat && sin(t * 0.83 + i * 2.1) > 0.985 ? 1 : 0;
       fart[i] += ((vaknat * (1 - blink) - oppna[i]) * 120 - fart[i] * 13) * h;

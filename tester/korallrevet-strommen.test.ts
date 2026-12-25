@@ -13,7 +13,7 @@ import { spelare, stall } from './spela';
 globalThis.addEventListener ??= (() => {}) as typeof addEventListener;
 
 const { skapa, vidSkal } = spelare(b), F = INST.hav.fors, fors = (v: Varld) => havet(v)!.revet.fors!;
-const redo = async () => { const v = await skapa(vidSkal(2, lostaFore(b, 2))); stall(v, 0, -1, FORSEN.z0 + 2), stall(v, 1, 1, FORSEN.z0 + 2); return v; };
+const redo = async () => { const v = await skapa(vidSkal(2, [...lostaFore(b, 2), 'krabban'])); stall(v, 0, -1, FORSEN.z0 + 2), stall(v, 1, 1, FORSEN.z0 + 2); return v; };
 type Spelare = (v: Varld, i: H2) => Partial<Styrning>;
 /** Åker hela vägen. Svarar tiden, händelserna och hur nära klippan de kom. */
 async function ak(spelar: [Spelare, Spelare], varje?: (v: Varld) => void) {
