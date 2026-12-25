@@ -6,7 +6,7 @@ import type { Grottplan } from '../regler/oken/grottan';
 import { iOknen, oknen, type Okenplan } from '../regler/oknen';
 import type { Stolpe } from '../regler/oken/solen';
 import type { Varld } from '../regler/varld';
-import { BREDD, fynd, over, rad, vid } from './delar';
+import { BREDD, fynd, over, vid } from './delar';
 
 /**
  * Kapitel 8: Öknen. Solen går att flytta, spegla, fånga och till sist flyga rakt ut i.
@@ -21,7 +21,7 @@ const skalmark = (z0: number, z1: number, topp: number, halv = H - 0.5) => flak(
 // ---------- 1. Soluret ----------
 /** Den spegelblanka dammen mitt i, sanden på var sin sida om den och platsen framför solporten. */
 export const DAMM = { x0: -2.2, x1: 5, z0: -13.4, z1: -37.2 } as const;
-const SAND = { v0: -10.4, v1: -35, h0: -13, h1: -38, natt0: -54, natt1: -84.2 } as const;
+const SAND = { v0: -10.4, v1: -35, h0: -13, h1: -38, natt0: -57.6, natt1: -84.2 } as const;
 /** Obelisken, vars skugga är vägen till ön. */
 export const OBELISK: Stolpe = { id: 'obelisk', x: -4.5, z: -20.4, h: 8, r: 0.95, topp: 1.5 };
 const VISARE = { x: 3, z: -9, r: 2.5, fran: -0.17, till: -3.32 };
@@ -31,8 +31,6 @@ export const LYSSNAREN = [0.35, 1.05, -30.7] as const;
 /** Skuggorna tvärs över den högra vägen. Pelarna i dammen pekar åt höger och de bortom vägen åt vänster. */
 const RAD: Okenplan['solur']['rad'] = [{ id: 'skugga1', z: -16.55, timme: 0 }, { id: 'skugga2', z: -21.55, timme: 1 }, { id: 'skugga3', z: -27.05, timme: 0 }, { id: 'skugga4', z: -33.05, timme: 1 }];
 const PELARE: Stolpe[] = RAD.map(({ id, z, timme }) => ({ id, x: timme ? 4.1 : 14.9, z, h: 7.2, r: 0.95, topp: 1.1 }));
-/** Stenarna i sanden bakom solporten, där man väntar om solen kommer tillbaka. */
-const VILSTENAR: [number, number, number][] = [[-5.2, -63.5, 1.45], [4.6, -63.8, 1.45], [-3.6, -74.6, 1.45], [5.8, -74.4, 1.45]];
 
 // ---------- 2. Grottan ----------
 /** Meter in i berget. */
@@ -96,12 +94,14 @@ export const STATYER = { x: 8.7, z: -329.6, b: 3.4, d: 5.2, h: 6.4, sockel: 1.1 
 export const OKEN: Okenplan = {
   hetta: {
     falt: [[-H - 1, DAMM.x0 + 1.2, SAND.v1, SAND.v0], [DAMM.x1, H + 1, SAND.h1, SAND.h0], [-H - 1, H + 1, SAND.natt1, SAND.natt0]],
-    stenar: [O, ...VILSTENAR],
+    stenar: [O],
     stolpar: [OBELISK, ...PELARE],
     socklar: [[OBELISK.x, OBELISK.z, 2.2, 1.9]],
   },
   solur: { visare: VISARE, o: O, lyssnar: { x: O[0], z: O[1], r: 2.4 }, rad: RAD, vag: { x: 8.6, vanster: DAMM.x1, fran: SAND.h0, till: SAND.h1 }, fram: SAND.v0, bortom: SAND.v1 },
   port: { z: -51, b: 6, sol: [0, 8.6, 2.6], snacka: [-6.4, -46.6], rep: [6.6, -46.8], slut: SAND.natt1 },
+  // Två par kaktusar: ett på den svala platsen innanför porten och ett mitt ute på den heta sanden.
+  saft: { port: -51.6, borjan: SAND.natt0, slut: SAND.natt1, spar: 3.6, par: [{ flaska: [-6.6, -55.4], kudde: [4.2, -54.8] }, { flaska: [-7, -69.4], kudde: [3.6, -68.6] }] },
   dyn: { x: 12.7, z: -33.05, r: 0.9, stolpe: 'skugga4', tag: 2 },
   grotta: GROTTA,
   kameler: {
@@ -223,7 +223,7 @@ const iGlaset = (n: number, x?: number): Godis => { const { z, y, r, vaningar } 
 const godis: Godis[] = [
   // Soluret
   vid(0, -1.6, 0.7, 1.4), vid(0, 1.8, 0.7, 0.6), vid(0, O[0], 0.7, O[1] + 1.1), ...RAD.map(({ z }) => vid(0, OKEN.solur.vag.x, 0.7, z)),
-  vid(0, 0.6, 0.7, -40.4), ...rad(0, 3, -57, -80.5, (i) => [0, 0.9, 0.8][i]), vid(0, VILSTENAR[0][0], 0.85, VILSTENAR[0][1]),
+  vid(0, 0.6, 0.7, -40.4), ...[-1, 1].flatMap((s) => [-63, -77].map((z) => vid(0, s * 3.4, 0.7, z))),
   vid(0, 12.4, 0.7, -5, D), vid(0, -12.4, 0.7, -47.6, D), vid(0, 12.4, 0.7, -48, D),
   // Grottan. Några ligger i kanten av ljuset, så att man får välja om man hinner.
   vid(1, -3.2, 0.7, inn(2.6)), vid(1, 3.4, 0.7, inn(6.6)), vid(1, 6.8, 0.7, inn(22.6)), vid(1, GALLER.mitt, 0.7, inn(26.6)), vid(1, 1.6, 0.7, inn(31)), vid(1, BRO.x, 0.8, inn(38)),
@@ -316,8 +316,9 @@ const moment: Moment[] = [
     klibb: (v) => { const q = o(v).port; return { x: OKEN.port.rep[0] - 0.4, z: OKEN.port.rep[1] + 1.4, nara: 0.4, gor: q.hack >= 2 || q.haller ? 'hall' : undefined }; },
   },
   {
-    id: 'natten', scen: 0, z: -66, direkt: true, nara: 26, klar: (v) => over(v, SAND.natt1),
-    skall: (v, i) => o(v).port.dit(i, -1), klibb: (v, i) => o(v).port.dit(i, 1),
+    // De ger varandra saft, springer ihop och ger varandra mer mitt på fältet.
+    id: 'saften', scen: 0, z: -66, direkt: true, nara: 26, klar: (v) => o(v).saft.over,
+    skall: (v, i) => o(v).saft.dit(i), klibb: (v, i) => o(v).saft.dit(i), fel: (v, i) => o(v).saft.fel(i),
   },
   {
     // Den stora tar facklan. Den lilla kan nosa på den, men den är för tung.

@@ -34,8 +34,10 @@ export class Solen {
   /** Far skuggorna hemåt för att ingen håller i visaren? Då går det inte att skutta tillbaka in i dem. */
   hemat = false;
   private fart = 1;
-  /** Hur mörk solförmörkelsen är, från 0 till 1. Då är allt svalt. */
+  /** Hur mörk solförmörkelsen är, från 0 till 1. Sanden är lika het ändå. */
   mork = 0;
+  /** Den som har kaktussaft på tassarna bränner sig inte. */
+  readonly skydd: [boolean, boolean] = [false, false];
   /** Hur länge var och en har sprungit på het sand, i sekunder. */
   readonly het: [number, number] = [0, 0];
   private platser: [Plats[], Plats[]] = [[], []];
@@ -78,11 +80,11 @@ export class Solen {
     }
     return null;
   }
-  /** Vad som gör det svalt här: 'mark', en sten, en skugga eller mörkret. null: solen gassar. */
+  /** Vad som gör det svalt här: 'mark', en sten eller en skugga. null: sanden är het. */
   svalt(x: number, z: number): string | null {
     if (!this.d.falt.some((y) => inom(y, { x, z }))) return 'mark';
     const n = this.d.stenar.findIndex(([a, b, r]) => Math.hypot(x - a, z - b) < r);
-    return n >= 0 ? `sten${n}` : this.iSkugga(x, z)?.[0] ?? (this.mork > 0.5 ? 'mork' : null);
+    return n >= 0 ? `sten${n}` : this.iSkugga(x, z)?.[0] ?? null;
   }
   /** Närmaste ställe som alltid är svalt, om platsen ligger på sand som blir het: en sten, eller marken utanför. */
   narmast(x: number, z: number): P3 | null {
@@ -94,7 +96,7 @@ export class Solen {
   }
   /** Är det svalt en bit runt om också? Då räknas stället som en plats att komma tillbaka till. */
   private djupt(x: number, z: number, m: number) {
-    return [[m, 0], [-m, 0], [0, m], [0, -m]].every(([a, b]) => { const s = this.svalt(x + a, z + b); return s && s !== 'mork'; });
+    return [[m, 0], [-m, 0], [0, m], [0, -m]].every(([a, b]) => { const s = this.svalt(x + a, z + b); return !!s; });
   }
   private minns(i: 0 | 1, h: HundLage, id: string) {
     const l = this.platser[i], sist = l.at(-1), stolpe = this.d.stolpar.some((q) => q.id === id);
@@ -103,14 +105,6 @@ export class Solen {
     if (stolpe) nu.f = this.iSkugga(h.x, h.z)?.[1] ?? nu.f;
     if (!stolpe && (sist?.id !== id || this.djupt(h.x, h.z, 0.5))) (nu.x = h.x), (nu.z = h.z);
     if (l.length > 12) l.shift();
-  }
-  /** I mörkret är allt svalt. Kommer solen tillbaka är det stenen som hunden sprang förbi senast som gäller. */
-  private passerar(i: 0 | 1, h: HundLage) {
-    let nr = -1, bast = 7;
-    this.d.stenar.forEach(([x, z], n) => { const d = Math.hypot(h.x - x, h.z - z); if (z > h.z - 1 && d < bast) (bast = d), (nr = n); });
-    if (nr < 0 || this.platser[i].at(-1)?.id === `sten${nr}`) return;
-    const [x, z] = this.d.stenar[nr];
-    this.platser[i].push({ id: `sten${nr}`, x: x + (i ? 0.5 : -0.5), z, f: 1 });
   }
   /** Var ett ställe är nu, om det fortfarande är svalt där. Skuggorna har kanske flyttat sig. */
   private nu(q: Plats): P3 | null {
@@ -125,7 +119,7 @@ export class Solen {
       if (l < 2 || golv === null || golv < -0.3 || golv > 0.6 || !this.d.falt.some((y) => inom(y, { x, z }, -0.4))) return null;
     }
     const vad = this.svalt(x, z);
-    return vad && vad !== 'mork' ? [x, this.bygg.golv(x, 2.5, z) ?? 0, z] : null;
+    return vad ? [x, this.bygg.golv(x, 2.5, z) ?? 0, z] : null;
   }
   /** Tillbaka till det senaste svala stället som fortfarande är det. */
   private hem(i: 0 | 1): P3 {
@@ -154,8 +148,12 @@ export class Solen {
       if (this.gassar[i] && this.het[i] > 0.45) this.bygg.hand('oken:sval', h.x, h.y, h.z, i);
       this.gassar[i] = false;
       this.het[i] = Math.max(0, this.het[i] - DT * H.svalnar);
-      if (vad !== 'mork') this.minns(i, h, vad);
-      else this.passerar(i, h);
+      this.minns(i, h, vad);
+      return;
+    }
+    if (this.skydd[i]) {
+      this.gassar[i] = false;
+      this.het[i] = 0;
       return;
     }
     if (!this.gassar[i]) this.bygg.hand('oken:het', h.x, h.y, h.z, i);

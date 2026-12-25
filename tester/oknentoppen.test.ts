@@ -26,7 +26,7 @@ test('när de ylar kommer tidsmaskinen upp, och hundarna står framför dörren 
   expect(o.maskin.upp).toBe(1);
   v.hundar.forEach((h, i) => {
     const [px, py, pz] = fram[v.typer[i].formaga === 'skall' ? 0 : 1];
-    expect(Math.hypot(h.x - px, h.z - pz), v.typer[i].id).toBeLessThan(0.4);
+    expect(Math.hypot(h.x - px, h.z - pz), v.typer[i].formaga).toBeLessThan(0.4);
     expect(h.y).toBeCloseTo(py, 0);
   });
   // Skylten kommer först när dörren har öppnats.
