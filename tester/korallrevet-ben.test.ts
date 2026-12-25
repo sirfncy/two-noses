@@ -8,7 +8,7 @@ import { botten, korallrevet as b } from '../src/varldar/korallrevet';
 import { Kompis } from '../src/regler/kompis';
 import { spelare, stall } from './spela';
 
-const { skapa, vidSkal, spela } = spelare(b), hav = (v: Varld): Havet => havet(v)!, ALLT = [...lostaFore(b, 3), 'hajen'];
+const { skapa, vidSkal } = spelare(b), hav = (v: Varld): Havet => havet(v)!, ALLT = [...lostaFore(b, 3), 'hajen'];
 
 /** En spelare och datorns hund: ett anrop ger bådas styrning. */
 const medDator = (v: Varld, i: H2, jag: (nr: number) => Styrning) => {
@@ -33,7 +33,7 @@ test('varje litet ben som ligger framme går att simma till och ta', async () =>
   for (const [n, g] of b.godis.entries()) {
     if (g.egen) continue;
     let tagen = false;
-    // Den ena simmar dit från tre håll, och vännen följer med. Benen högt uppe når man i bubblorna, från en manet eller med blåsfisken.
+    // Den ena simmar dit från tre håll, och vännen följer med. Benen högt uppe når man i bubblorna, från en manet eller på rockan.
     const manet = maneter.find((m) => g.y > 4.5 && g.scen === 2 && Math.hypot(m.x - g.x, m.z - g.z) < 8);
     if (g.y > 8 && g.scen === 3) continue;
     for (const [dx, dz] of [[0, 3], [-2.6, 1], [2.6, 1], [0, -3]]) for (const i of [0, 1] as const) {
@@ -49,10 +49,6 @@ test('varje litet ben som ligger framme går att simma till och ta', async () =>
   expect(fel).toEqual([]);
 }, 240000);
 
-test('benet över kammen tar man med blåsfisken', async () => {
-  const n = b.godis.findIndex((g) => g.scen === 3 && g.y > 8 && g.y < 10), v = (await spela({ sparat: vidSkal(2, ALLT), sekunder: 120, till: (v) => v.godis.has(n) })).v;
-  expect(v.godis.has(n)).toBe(true);
-});
 
 test('klockorna: den stora drar ner spöet och den lilla skäller loss benet. Ingen klarar det själv', async () => {
   for (const [n, p] of hav(await skapa()).plan.spon.entries()) {

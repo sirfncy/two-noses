@@ -4,7 +4,7 @@ import { rorvag, type Fisklage, type Grenlage, type Hajen, type Lur } from '../r
 import { blasform } from './blasfisk';
 import type { Bubblor } from './bubblor';
 import { boll, cyl, farga, ihop, pa, ring, ror, sak, svarv } from './former';
-import { TRA } from './gangspel';
+import { TRA } from './virke';
 import { ihav, samman } from './havsfarg';
 import { VEMFARG } from './ringar';
 import type { Sandmoln } from './sandmoln';

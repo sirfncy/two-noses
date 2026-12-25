@@ -77,20 +77,15 @@ export const HAVSLATER: Record<string, (h: Handelse, liten: boolean) => Later> =
   redo: (_, liten) => ({ in: [['plopp', 0.3, 0, { fart: liten ? 1.4 : 0.95 }]], annars: () => bubbla(liten ? 520 : 340, 0, 0.12), ton: () => ren(liten ? 783.99 : 523.25, 0.25, 0.12) }),
   spak2: () => ({ in: [['tra-knak', 0.36, 0, { fart: 1.1, dovt: 2600 }], dovt('gnissel', 0.24, 0.1, { fart: 0.9, langd: 0.5 }), dovt('klafs', 0.3, 0.3)], annars: () => (knarr(150, 0, 0.09), tonen(180, 90, 0.2, { styrka: 0.2, om: 0.25 })), ton: () => toner([659.26, 1046.5], 0.4, 0.13, 0.12, 0.1, 'triangle') }),
   stot: () => ({ in: [dovt('sten-duns', 0.42, 0, { fart: 0.9 }), ['bubblor', 0.24, 0.05]], annars: () => (tonen(140, 60, 0.2, { styrka: 0.26 }), bubblor(4, 340, 0.05, 0.08)) }),
-  // Spärren i gångspelet klickar, lite högre för varje kugge, och slangen knarrar.
-  spak: (h) => {
-    const n = h.nr ?? 0;
-    return { in: [dovt('klick', 0.36, 0, { fart: 0.6 + n * 0.008, dovt: 2600 }), ...(n % 4 === 0 ? [dovt('rep-knak', 0.17, 0.02, { fart: 0.72, langd: 0.5 })] : [])], annars: () => (brus(0.03, 2600, 0.4), n % 4 === 0 && knarr(84, 0, 0.035)), ton: () => tonen(300 + n * 11, 240, 0.05, { typ: 'square', styrka: 0.03 }) };
-  },
-  // Vindbryggan slår i botten: tungt trä mot sand, och allt vatten som pressas undan.
-  brygga: () => ({ in: [dovt('tra-duns', 0.95, 0, { fart: 0.62 }), dovt('plums-stor', 0.6, 0.02, { fart: 0.8 }), dovt('sten-duns', 0.4, 0.09, { fart: 0.8 }), ...porl(6, 0.36, 0.12, 0.8)], annars: () => (brus(0.5, 240, 0.8), bubblor(12, 300, 0.1, 0.1)), ton: () => tonen(98, 49, 0.4, { styrka: 0.16 }) }),
-  spel: () => ({ in: [dovt('skopa', 0.56, 0, { fart: 0.8 }), dovt('lucka', 0.5, 0.05), ...porl(4, 0.36, 0.1, 0.6)], annars: () => brus(0.8, 320, 0.8), ton: () => (klocka(196, 0, 0.22, 1.2), toner([392, 523.25, 659.26, 783.99], 0.5, 0.15, 0.2, 0.11, 'triangle')) }),
-  // Ballongfisken blir större för varje skall, och till sist far all luft ut på en gång.
-  ballong: (h) => ({ in: [['rep-knak', 0.36, 0, { nr: 0, fart: 0.9 + h.y * 0.03, langd: 0.42 }]], annars: () => brus(0.24, 1800, 0.12), ton: () => tonen(230 + h.y * 12, 420 + h.y * 34, 0.32, { styrka: 0.17 }) }),
-  pys: () => ({
-    in: [['anga', 0.46, 0, { fart: 0.8 }], ['anga', 0.36, 0.72, { fart: 0.68 }], ['anga', 0.22, 1.5, { fart: 0.58 }], ...porl(9, 0.36, 0, 2.2)], annars: () => bubblor(18, 420, 0, 0.09, 0.12),
-    ton: () => { for (let i = 0; i < 26; i++) tonen(560 - i * 15 + (i % 2) * 90, 480 - i * 14, 0.1, { typ: 'sawtooth', styrka: 0.12 * (1 - i / 34), om: i * 0.085 }); bubbla(260, 2.4, 0.2); },
-  }),
+  // Upp på rockan: mjukt och runt, och den svarar med en djup, vänlig ton.
+  pa: (_, liten) => ({ in: [['plopp', 0.4, 0, { fart: liten ? 1.1 : 0.78 }], ['bubblor', 0.22, 0.05]], annars: () => bubblor(4, 380, 0.04, 0.08), ton: () => ren(liten ? 523.25 : 392, 0.5, 0.16) }),
+  rocka: () => ({ in: [dovt('svep', 0.5, 0, { fart: 0.4, dovt: 900 }), ...porl(5, 0.32, 0.2, 0.9)], annars: () => brus(1, 420, 0.5), ton: () => (tonen(98, 131, 0.9, { typ: 'sine', styrka: 0.26 }), toner([261.63, 392, 523.25, 659.26], 0.8, 0.13, 0.35, 0.12, 'triangle')) }),
+  sats: (_, liten) => ({ in: [dovt('svep', 0.26, 0, { fart: 1 })], annars: () => bubbla(liten ? 520 : 340, 0, 0.12), ton: () => ren(liten ? 783.99 : 523.25, 0.4, 0.17) }),
+  bada: () => ({ in: [['glitter', 0.26, 0.03]], annars: () => bubblor(8, 520, 0, 0.09), ton: () => toner([523.25, 659.26, 783.99, 1046.5], 0.5, 0.15, 0, 0.06, 'triangle') }),
+  // Ut i solen, och ner igen med ett ordentligt plask.
+  upphopp: () => ({ in: [['plums-stor', 0.8, 0, { fart: 0.8 }], ['plask', 0.75, 0.02], ['plask', 0.35, 0.5, { fart: 1.15 }]], annars: () => brus(0.9, 1700, 0.8), ton: () => toner([392, 523.25, 659.26, 783.99, 1046.5, 1318.51], 1, 0.15, 0.05, 0.09, 'triangle') }),
+  plask: () => ({ in: [['plums-stor', 1, 0, { fart: 0.66 }], ['plask', 0.9, 0.03, { fart: 0.8 }], ...porl(8, 0.4, 0.2, 1.4)], annars: () => (brus(1.2, 900, 0.95), bubblor(14, 300, 0.1, 0.12)), ton: () => tonen(196, 65, 0.6, { typ: 'sine', styrka: 0.24 }) }),
+  hejda: () => ({ in: [dovt('svep', 0.42, 0, { fart: 0.42, dovt: 900 }), ...porl(3, 0.3, 0.1, 0.6)], annars: () => brus(0.8, 420, 0.4), ton: () => (tonen(131, 98, 0.8, { typ: 'sine', styrka: 0.2 }), toner([783.99, 659.26, 523.25], 0.7, 0.12, 0.2, 0.14, 'triangle')) }),
   pust: (_, liten) => ({ in: porl(2, 0.44, 0, 0.16, liten ? 1.2 : 0.85), annars: () => (brus(0.2, 900, 0.22), bubblor(6, liten ? 420 : 280, 0.04, 0.13, 0.04)) }),
   // Roddbåten sliter sig ur nätet: trä som knakar, rep som går av, och en lång väg upp.
   bat: () => ({ in: [dovt('tra-knak', 0.7), dovt('rep-knak', 0.42, 0.08, { fart: 0.8 }), dovt('tra-brak', 0.55, 0.14, { langd: 0.6 }), dovt('tra-duns', 0.6, 0.42), dovt('svep', 0.5, 0.4, { fart: 0.35, dovt: 800 }), ...porl(7, 0.42, 0.2, 1.5)], annars: () => (knarr(76, 0, 0.13), [0.12, 0.3, 0.42].forEach((om) => brus(0.05, 2400, 0.55, om)), bubblor(16, 260, 0.2, 0.12, 0.07)), ton: () => tonen(82, 240, 1.7, { typ: 'sine', styrka: 0.22, om: 0.35 }) }),

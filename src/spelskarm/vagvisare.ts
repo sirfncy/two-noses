@@ -58,21 +58,21 @@ export class Startmarke {
 
 /**
  * Hur slangen ska användas: ett startmärke i varje hunds färg framför saken, och en båge av pilar förbi den på var sin sida, så att slangen lägger sig runt den.
- * När den sitter visar pilarna dit båda ska: framåt, eller runt i var sin halva av cirkeln. Ska de dra som en såg pekar bara pilen hos den som har turen, rakt utåt.
+ * När den sitter visar pilarna dit båda ska, framåt. Ska de dra som en såg pekar bara pilen hos den som har turen, rakt utåt.
  */
 export class Krokmarken {
   private pilar;
   private start;
   private sag;
   private lage = 0;
-  constructor(private vy: Varldsvy, private k: Krok, private hall: 'fram' | 'runt' | 'sag', private tur = (_i: 0 | 1) => true) {
+  constructor(private vy: Varldsvy, private k: Krok, private hall: 'fram' | 'sag', private tur = (_i: 0 | 1) => true) {
     this.pilar = VEM.map((f) => new Pilbage(vy, f, 4, 1.1));
     this.start = VEM.map((f) => new Startmarke(vy, f));
     this.sag = VEM.map((f) => new Visare(f));
     for (const q of this.sag) (q.g.visible = false), vy.rot.add(q.g);
   }
   rita(t: number, dt: number, visa: boolean) {
-    const { vy, k } = this, { hundar, typer } = vy.v, { simning, revet } = havet(vy.v)!, sitter = simning.krok === k, nara = hundar.some((h) => Math.hypot(h.x - k.x, h.z - k.z) < 9), van = hundar[0].x <= hundar[1].x ? [-1, 1] : [1, -1];
+    const { vy, k } = this, { hundar, typer } = vy.v, { simning } = havet(vy.v)!, sitter = simning.krok === k, nara = hundar.some((h) => Math.hypot(h.x - k.x, h.z - k.z) < 9), van = hundar[0].x <= hundar[1].x ? [-1, 1] : [1, -1];
     const syns = visa && !vy.film && nara, R = k.r + 1.65;
     this.lage = (this.lage + dt * 0.42) % 1;
     hundar.forEach((h, i) => {
@@ -93,10 +93,7 @@ export class Krokmarken {
         this.sag[n].rita(t, dt, syns && this.tur(i as 0 | 1), (-sida * P) / 2);
         return;
       }
-      if (this.hall === 'fram') return this.pilar[n].rita(dt, syns, (q) => ({ x: h.x, z: h.z - 1.3 - f(q) * 4, hall: 0, s: blek(f(q)) }));
-      // Runt åt samma håll båda två: åt det håll någon redan simmar, annars motsols. Var och en har halva varvet framför sig.
-      const spel = revet.spel!, r = [spel.runt(0), spel.runt(1)].find((q) => Math.abs(q) > 0.3), s = r ? Math.sign(r) : 1, bas = Math.atan2(h.z - k.z, h.x - k.x);
-      this.pilar[n].rita(dt, syns, (q) => { const a = bas - s * (0.35 + f(q) * (P - 0.7)); return { x: k.x + Math.cos(a) * 2.45, z: k.z + Math.sin(a) * 2.45, hall: pilhall(Math.sin(a) * s, -Math.cos(a) * s), s: blek(f(q)) }; });
+      this.pilar[n].rita(dt, syns, (q) => ({ x: h.x, z: h.z - 1.3 - f(q) * 4, hall: 0, s: blek(f(q)) }));
     });
     if (!sitter) this.sag.forEach((q) => q.rita(t, dt, false));
   }

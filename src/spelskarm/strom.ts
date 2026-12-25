@@ -4,13 +4,13 @@ import type { Forsplan } from '../regler/forsen';
 import type { Havet } from '../regler/havet';
 import type { Bubblor } from './bubblor';
 import { boll, cyl, dimma, farga, ihop, lada, pa, ror, sak, slump } from './former';
-import { bjalke, MASSING, TRA } from './gangspel';
 import { Flock, ihav, type Havspensel, samman } from './havsfarg';
 import { BERG, grenkorall, hjarnkorall, kelp, KORALL, rorsvamp, solfjader } from './korall';
 import { sten } from './klippor';
 import { stenform } from './revform';
 import { VEMFARG } from './ringar';
 import { Handlingsknapp } from './symbol';
+import { bjalke, MASSING, TRA } from './virke';
 import type { Varldsvy } from './varldsvy';
 
 const P = Math.PI, { sin, cos, min, max, abs } = Math, F = INST.hav.fors;
