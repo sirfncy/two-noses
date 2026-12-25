@@ -85,7 +85,7 @@ const RUNT: Nyckel[] = [
   [11.1, [0.75, 11, 2.2], [4, 3, 42]], [11.8, [1.35, 8.8, 1.9], [0.4, 1.2, 40]], [12.4, [1.45, 8.4, 2], [0, 0.8, 40]], [12.9, [1.1, 8.8, 5.2], [2, -0.4, 42]], [13.7, [0.35, 9.6, 6.4], [6, -0.4, 46]], [14.4, [0.3, 9.6, 6.4], [6, -0.4, 46]],
 ];
 /** Solen i bildens hörn (`#stamning`) hör till dagen. I rymden är den borta, och den kommer med gryningen. */
-const solhornet = (styrka: number | null) => { if (typeof document !== 'undefined') document.getElementById('stamning')!.style.opacity = styrka === null ? '' : styrka.toFixed(3); };
+export const solhornet = (styrka: number | null) => { if (typeof document !== 'undefined') document.getElementById('stamning')!.style.opacity = styrka === null ? '' : styrka.toFixed(3); };
 /** Åt vilket håll bron leder på slutet. Dit vrids himlen när de dyker, så att jorden ligger rakt fram. */
 const NERAT = VAGEN.vid(VAGEN.langd).p.sub(VAGEN.vid(SIST).p).normalize().add(new V(0, 0.12, -0.35)).normalize();
 const LUT = new THREE.Quaternion().setFromUnitVectors(Himmel.jord, NERAT);

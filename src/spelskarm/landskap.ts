@@ -65,6 +65,14 @@ export const LANDSKAP: Record<Bana['miljo'], Landskap> = {
       { farg: '#e39a6c', z: -118, hojd: (x) => 3 + sin(x * 0.08 + 4) * 1.8 },
     ],
   },
+  djungel: {
+    dis: '#d9f0c9', topp: '#7fc4c0', glod: '#fff3cf', luft: ['#f2ffe6', '#6f8f6a', 1.4], sol: ['#ffe9b8', 2.3], moln: ['#fffbe9', '#d6ead0'],
+    kullar: [
+      { farg: '#a9d3b0', z: -124, hojd: (x) => 13 + sin(x * 0.05) * 5 + sin(x * 0.13 + 1) * 1.8 },
+      { farg: '#83bd92', z: -121, hojd: (x) => 8 + sin(x * 0.07 + 2) * 3.2 },
+      { farg: '#5fa374', z: -118, hojd: (x) => 4 + sin(x * 0.09 + 4) * 2 },
+    ],
+  },
   fabrik: {
     dis: '#cdf5e3', topp: '#8fdcc0', glod: '#fffaf0', luft: ['#fff6f0', '#c98f86', 1.45], sol: ['#fff0dc', 2.2], moln: ['#ffffff', '#ffd9de'],
     kullar: [

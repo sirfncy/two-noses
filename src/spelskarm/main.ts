@@ -23,7 +23,8 @@ import { Raketresan } from './manresa';
 import { Oppning } from './oppning';
 import { Resan } from './resan';
 import { Skogsresan } from './skogsresan';
-import { Stjarnbron } from './kontor/stjarnbron';
+import { Svartahalet } from './kontor/svartahalet';
+import { Tidsresan } from './djungel/tidsresan';
 import { Stjarnfallet } from './oken/stjarnfallet';
 import { hamta, spara } from './sparning';
 import { Tangentbord, TANGENTHUND } from './tangentbord';
@@ -164,7 +165,8 @@ const RESOR: Record<string, new (k: typeof HUNDAR, varld: Varld, vy: Vy) => Resa
   'Kapitel 6': Linbaneresan,
   'Kapitel 7': Raketresan,
   'Kapitel 8': Stjarnfallet,
-  'Kapitel 10': Stjarnbron,
+  'Kapitel 9': Tidsresan,
+  'Kapitel 10': Svartahalet,
 };
 type Lage = 'start' | 'oppning' | 'spel' | 'resa';
 let lage: Lage = provyta ? 'spel' : 'start';

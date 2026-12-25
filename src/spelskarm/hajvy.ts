@@ -220,7 +220,9 @@ export class Hajvy {
   /** Knapparna i springan, och pilarna som säger simma i jakten. Båda visar samma takt för båda hundarna. */
   private knapparna(t: number, dt: number, hundar: readonly Hund[]) {
     const { haj, vy } = this, klams = haj.fas === 'klams' && !vy.film, simma = haj.fas === 'jagar' && !vy.film && haj.tid < 5 && haj.takt < 2;
-    this.ring.rita(t, dt, { visa: klams, nara: true, fyllt: [haj.sparkar, haj.sparkar] });
+    // Behövs det färre sparkar är ringen redan delvis fylld.
+    const n = haj.sparkar + J.klams.sparkar - haj.kravs;
+    this.ring.rita(t, dt, { visa: klams, nara: true, fyllt: [n, n] });
     this.knappar.forEach((q, n) => {
       const h = hundar[vy.v.med(n ? 'klibb' : 'skall')], p = h.f.g.position;
       // Bredvid springan, var och en på sin sida. Kameran är på andra sidan, så knappen vänds om.

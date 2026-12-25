@@ -36,6 +36,8 @@ export class Stilla {
     for (const [n, delar] of bitar) {
       const r = remsa(delar, (n + 1) * BIT, this.kant, this.material);
       if (!this.skugga) r.g.traverse((o) => (o.castShadow = false));
+      // Utan bredd på linjen, längst bort i diset, ritas ingen linje alls.
+      if (!this.kant) r.g.children.filter((o) => o.userData.kontur).forEach((o) => o.removeFromParent());
       vy.rot.add(r.g);
       vy.bitar.push({ ...r, z: (n + 0.5) * BIT, d: BIT + 6 });
       delar.length = 0;

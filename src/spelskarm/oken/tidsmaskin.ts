@@ -13,14 +13,16 @@ import { P, tecken, type G, type V3 } from './form';
  * Den sover under statyn på pyramidens topp och flyger hundarna till nästa kapitel. Origo är mitten av golvet i markens höjd, och dörren sitter åt +z.
  * Veven till höger är den storas och knappen till vänster den lillas. Båda sitter ihop med timglaset, så att det syns vad de gör.
  */
-const { sin, cos } = Math, R = KABIN.r, G0 = KABIN.golv, VAGG = KABIN.vagg, RUTA = { y: 1.75, r: 0.6 } as const;
+const { sin, cos } = Math, R = KABIN.r, G0 = KABIN.golv, VAGG = KABIN.vagg;
+/** De runda fönstren: höjden och radien. */
+export const RUTA = { y: 1.75, r: 0.6 } as const;
 /** Timglasets mitt, veven och knappen. */
 export const INNE = { timglas: [0, -0.6], vev: [1.24, 1.08, -0.6], arm: 0.36, knapp: [-1.16, 0.42] } as const;
-const VAL = '#9a5a35', VALLJUS = '#c67f4b', MASSING = '#f3b545', MASSINGLJUS = '#ffdf8c', MASSINGMORK = '#b9782a';
+export const VAL = '#9a5a35', VALLJUS = '#c67f4b', MASSING = '#f3b545', MASSINGLJUS = '#ffdf8c', MASSINGMORK = '#b9782a';
 
 /** Vad en del är gjord av: vanlig färg, trä, mässing, något som lyser och takets fjäll. */
 type Amne = 0 | 1 | 2 | 3 | 4;
-const av = (amne: Amne, g: G, hur = 1): G => { const k = kantad(g, hur); return k.setAttribute('amne', new THREE.BufferAttribute(new Float32Array(k.attributes.position.count).fill(amne), 1)); };
+export const av = (amne: Amne, g: G, hur = 1): G => { const k = kantad(g, hur); return k.setAttribute('amne', new THREE.BufferAttribute(new Float32Array(k.attributes.position.count).fill(amne), 1)); };
 /** Hur starkt lamporna i kabinen lyser. */
 export const kabinljus = { value: 0 };
 export const kabinfarg = varmt('kabin', `
@@ -51,7 +53,7 @@ if(vA>1.5&&vA<2.5){vec3 hv=normalize(normalize(vViewPosition)+normalize(vec3(-.3
 const KABINSNITT: Snitt = { material: kabinfarg, kontur: (b) => kontur(b), iris: { value: new THREE.Vector4() } };
 
 /** En böjd skiva med ett runt hål, på båda sidor om väggen. Runt hålet ligger rutnätet i ringar som växer ut till en ruta. */
-function skiva(mitt: number, halv: number, y0: number, y1: number, r1: number, r0: number, hy: number, hr: number, f: Farg, inne: Farg): G[] {
+export function skiva(mitt: number, halv: number, y0: number, y1: number, r1: number, r0: number, hy: number, hr: number, f: Farg, inne: Farg): G[] {
   const horn = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]) => Math.atan2(b > 0 ? y1 - hy : y0 - hy, a * halv * R)), v = [...Array.from({ length: 36 }, (_, i) => (i / 36) * P * 2 - P), ...horn].sort((a, b) => a - b), n = v.length, M = 3;
   const sida = (r: number, ut: boolean): G => {
     const p: number[] = [], i: number[] = [];
@@ -68,7 +70,7 @@ function skiva(mitt: number, halv: number, y0: number, y1: number, r1: number, r
   return [sida(r1, true), sida(r0, false)];
 }
 /** En ring av mässing runt ett fönster, böjd som väggen. */
-const fonsterring = (mitt: number, r: number, hy: number, hr: number, tjock: number): G => farga(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * P * 2, u = mitt + (cos(a) * hr) / R; return new THREE.Vector3(sin(u) * r, hy + sin(a) * hr, cos(u) * r); }), true), 34, tjock, 7, true), MASSING);
+export const fonsterring = (mitt: number, r: number, hy: number, hr: number, tjock: number): G => farga(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * P * 2, u = mitt + (cos(a) * hr) / R; return new THREE.Vector3(sin(u) * r, hy + sin(a) * hr, cos(u) * r); }), true), 34, tjock, 7, true), MASSING);
 /** En glasruta, böjd som väggen. `uv` är platsen i rutan. */
 function ruta(mitt: number, r: number, hy: number, hr: number): G {
   const p: number[] = [sin(mitt) * r, hy, cos(mitt) * r], uv: number[] = [0, 0], i: number[] = [], n = 26;
@@ -76,7 +78,7 @@ function ruta(mitt: number, r: number, hy: number, hr: number): G {
   return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)).setIndex(i);
 }
 /** Ett kugghjul som ligger mot väggen, med navet i origo och framsidan åt +z. */
-function kugg(r: number, n: number, f: string): G {
+export function kugg(r: number, n: number, f: string): G {
   const d: G[] = [ring(r * 0.8, r * 0.15, f, P * 2, [6, 26]), pa(cyl(r * 0.24, r * 0.24, 0.16, MASSINGLJUS, 14), 0, 0, 0, [P / 2, 0, 0])];
   for (let i = 0; i < n; i++) { const a = (i / n) * P * 2; d.push(pa(brada(r * 0.2, r * 0.24, 0.12, f), sin(a) * r, cos(a) * r, 0, [0, 0, -a])); }
   for (let i = 0; i < 4; i++) d.push(pa(brada(r * 0.13, r * 1.5, 0.07, f), 0, 0, 0, [0, 0, (i / 4) * P + 0.2]));
@@ -127,6 +129,8 @@ export class Kabin {
   readonly fram = new THREE.Group();
   /** Dörren, från stängd (0) till öppen (1). */
   dorr = 0;
+  /** Dörren göms när man ser rakt in. */
+  dorrsyns = true;
   /** Vart visaren pekar: 0 är kamelen, 1 borgen, 2 mammuten och 3 dinosaurien. */
   tid = 0;
   /** Vevens vinkel, och hur långt ner knappen är. */
@@ -225,6 +229,7 @@ export class Kabin {
     const { dorr, ring: krans, kugg: kuggar, vev, knapp, visare, axel } = this.del;
     this.varv += this.fart * dt;
     dorr.rotation.y = this.dorr * 0.8;
+    dorr.visible = this.dorrsyns;
     krans.rotation.y = -this.varv * 0.35;
     kuggar.forEach(({ o, n }, i) => { o.rotation.z = ((i % 2 ? -1 : 1) * this.varv * 9) / n + (i % 2 ? P / n : 0); });
     vev.rotation.z = -this.vev;

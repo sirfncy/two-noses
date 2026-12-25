@@ -113,17 +113,19 @@ export function langsam(id: string, fron: number[]) {
   const { skapa } = spelare(bana(id));
   test.each(([0, 1] as const).flatMap((d) => fron.map((f) => [d, f] as const)))(`${id}: en långsam spelare klarar kapitlet med datorn som hund %i (frö %i)`, async (dator, fro) => {
     const v = await skapa(), jag = new Kunnig(), ai = new Kompis(), i = dator ? 0 : 1, s = tarning(fro * 7577), sen = Math.round((0.25 + s() * 0.2) / INST.steg), tryck: Styrning[] = [];
-    let vila = 0, vaknar = 0, haller = 0, paus = 0;
+    let vila = 0, vaknar = 0, haller = 0, paus = 0, hoppar = 0, sikte = STILLA;
     v.ensam = i;
     for (let t = 0; t < 700 && !v.klar; t += INST.steg) {
-      const vill = jag.las(v, i), a = ai.las(v, dator), gar = Math.hypot(vill.x, vill.z) > 0.1;
+      // Den som hoppar från stillastående bestämmer sig, och tummen kommer efter. Så länge tänker den inte om, och i luften styr den dit den siktade.
+      const vill = --hoppar >= 0 ? sikte : jag.las(v, i), a = ai.las(v, dator), gar = Math.hypot(vill.x, vill.z) > 0.1;
+      if (vill.hopp && !gar && hoppar < 0) (hoppar = sen), (sikte = { ...vill, hopp: 0, formaga: 0 });
       vila = gar ? vila : vila + 1;
       vaknar = !gar ? 0 : vila > 20 ? vaknar + 1 : sen;
       if (vaknar >= sen && gar) vila = 0;
       haller = vill.hallerFormaga ? haller + 1 : 0;
       tryck.push(vill);
       const da = tryck.length > sen ? tryck.shift()! : STILLA, gang = gar && vaknar >= sen;
-      const nu: Styrning = { ...vill, x: gang ? vill.x : 0, z: gang ? vill.z : 0, hopp: gang ? vill.hopp : 0, formaga: da.formaga && paus <= 0 ? 1 : 0, hallerFormaga: haller >= sen };
+      const nu: Styrning = { ...vill, x: gang ? vill.x : 0, z: gang ? vill.z : 0, hopp: gang ? vill.hopp : hoppar === 0 ? 1 : 0, formaga: da.formaga && paus <= 0 ? 1 : 0, hallerFormaga: haller >= sen };
       // Ett tryck i taget, som med en tumme.
       paus = nu.formaga ? 18 : paus - 1;
       v.steg(dator ? [nu, a] : [a, nu]);
