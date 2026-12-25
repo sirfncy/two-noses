@@ -116,13 +116,17 @@ export function grottmalning(): THREE.Texture {
     c.translate(u > 0 ? B : 0, (2 - n) * H);
     c.rect(2, 2, B - 4, H - 4);
     c.clip();
-    c.filter = 'blur(1.6px)';
     bilden(c, n, u);
     // Stänk av färg.
     for (let i = 0; i < 26; i++) prick(c, slump(i, n * 7) * B, slump(i, n * 7 + 3) * H, 1 + slump(i, 5) * 2.4, i % 3 ? OCKRA : KRITA);
     c.restore();
   }
-  klar = new THREE.CanvasTexture(d);
+  // Hela bilden suddas på en gång. Ett sudd för varje drag tog flera sekunder.
+  const mjuk = document.createElement('canvas'), m = mjuk.getContext('2d')!;
+  [mjuk.width, mjuk.height] = [d.width, d.height];
+  m.filter = 'blur(1.6px)';
+  m.drawImage(d, 0, 0);
+  klar = new THREE.CanvasTexture(mjuk);
   klar.colorSpace = THREE.NoColorSpace;
   klar.generateMipmaps = false;
   klar.minFilter = klar.magFilter = THREE.LinearFilter;
