@@ -114,7 +114,7 @@ export class Simhund {
     const { hav: { v }, i } = this, van = v.hundar[i ? 0 : 1], nu = v.moment();
     for (const m of v.bana.moment) {
       if (!m.extra || m.klar(v)) continue;
-      const nara = Math.hypot(van.x - (m.x ?? 0), van.z - m.z) < 5.5;
+      const langt = Math.hypot(van.x - (m.x ?? 0), van.z - m.z), nara = langt < 5.5 && (!nu || langt < Math.hypot(van.x - (nu.x ?? van.x), van.z - nu.z));
       if (ledare ? tarExtra && nu !== null && Math.abs(nu.z - m.z) < 24 && nu.z < m.z + 5 : nara) return m;
     }
     // Pärlorna går att ta i vilken ordning som helst. Då är det den som vännen är vid som gäller.
