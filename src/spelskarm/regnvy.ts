@@ -4,7 +4,7 @@ import { sitter } from './doftvy';
 import { malat, slump } from './former';
 import { fallet, Meteorer, Skrap } from './meteorvy';
 import { Ring, tassmarke } from './ringar';
-import { Jamn, klam, mellan, mjuk, mot, skenet, tick, type Man, type P3 } from './rymdform';
+import { Jamn, Marke, klam, mellan, mjuk, mot, skenet, tick, type Man, type P3 } from './rymdform';
 import { Prickrad } from './svavvy';
 import { Handlingsknapp } from './symbol';
 
@@ -35,7 +35,8 @@ export function regnet(m: Man) {
   const knapp = new Handlingsknapp('klibb', 0.95), ligger = new Ring(1.75, 'klibb', 'klick'), hall = new Ring(1.2, 'klibb', 'hall'), hallknapp = new Handlingsknapp('klibb', 0.72), hit = new THREE.Mesh(tassmarke('klibb', 1.7), malat), in_ = new THREE.Mesh(tassmarke('skall', 1.4), malat), skall = new Handlingsknapp('skall', 0.8), rad = new Prickrad(16), traff = skenet('#8fd0ff', 1, 0.6);
   for (const q of [hit, in_]) (q.receiveShadow = true), (q.visible = false);
   vy.rot.add(knapp.g, ligger.g, hall.g, hallknapp.g, hit, in_, skall.g, rad.g, traff);
-  let tagit = 0, trott = 0, hits = 0, ins = 0, syns = 0, nyss = w.traff.sen;
+  let tagit = 0, trott = 0, hits = 0, syns = 0, nyss = w.traff.sen;
+  const echos = new Marke(0);
   const satt = [0, 0];
 
   m.efter.push(({ hundar }, t, dt) => {
@@ -144,10 +145,11 @@ export function regnet(m: Man) {
     // Jättestenen hänger: Echo ska ut bakom Kåda. Annars ska han in under taket när något är på väg ner.
     const sikt = w.siktmal(e)[0], ute = final && j && (j.del === 'upp' || j.del === 'hanger' || (j.del === 'faller' && w.spricka === 0 && j.tid - j.t < 0)), sx = w.slaget[0] - b.x, sz = w.slaget[1] - b.fram, l = hypot(sx, sz), sida = Math.sign(e.x - k.x) || 1;
     const in__ = w.uppe && !w.kast[r.echo] && !w.skyddad(e) && slag !== null && slag < 1.7 && slag > 0;
-    ins = mot(ins, ute || in__ ? 1 : 0, dt, 10);
+    // 0 är ute bakom Kåda, och 1 och -1 var sin sida under taket.
+    const ins = echos.steg(ute ? 0 : in__ ? sida : null, dt);
     in_.visible = ins > 0.03;
-    if (ute) in_.position.set(w.slaget[0] + (sx / l) * J.sta, 0.06, w.slaget[1] + (sz / l) * J.sta);
-    else if (in__) in_.position.set(kada.x + sida * 1.02, 0.06, kada.z + 0.35);
+    if (echos.pa) in_.position.set(kada.x + echos.pa * 1.02, 0.06, kada.z + 0.35);
+    else in_.position.set(w.slaget[0] + (sx / l) * J.sta, 0.06, w.slaget[1] + (sz / l) * J.sta);
     in_.position.y = mark.under(in_.position.x, in_.position.z) + 0.06;
     in_.scale.setScalar(max(0.001, ins));
     // Prickarna visar vart stenen far om han skäller nu. Träffar den sprickan är de större.
