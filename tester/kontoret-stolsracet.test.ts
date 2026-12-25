@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { INST } from '../src/installningar';
 import { lostaFore } from '../src/regler/bana';
 import { Kompis } from '../src/regler/kompis';
-import { RACET, STARTER } from '../src/regler/kontor/stolsracet';
+import { DORRAR, RACET, SOPARE, STARTER } from '../src/regler/kontor/stolsracet';
 import { kontoret as laget } from '../src/regler/kontoret';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
@@ -114,6 +114,16 @@ test('dörren öppnas bara av ett skall i rätt tid, och rampen kräver båda', 
   for (const jag of HUND) {
     const k = [dator(), dator()], r = await racet((v, i) => { const s = { ...k[0](v, i) }; return !jag && laget(v).race.z < -776 ? { ...s, hopp: 0 } : s; }, (v, i) => { const s = { ...k[1](v, i) }; return jag && laget(v).race.z < -776 ? { ...s, hopp: 0 } : s; }, 60);
     expect(r.logg[0]).toMatch(/^ramp0/);
+  }
+});
+test('den som har stannat precis framför en robot kommer också vidare med datorn', async () => {
+  for (const n of [0, 1, 2, 3]) {
+    const v = await vidStart(), race = laget(v).race, k = [dator(), dator()];
+    for (let t = 0; t < 14 && race.fas !== 'aker'; t += DT) v.steg([k[0](v, 0), k[1](v, 1)]);
+    Object.assign(race, { z: SOPARE[n].z + 3.1, x: 0, fart: 0, nr: STARTER.filter((z) => z > SOPARE[n].z + 3.1).length - 1 });
+    DORRAR.forEach((q, i) => { race.dorrar[i].forbi = q.z > race.z; });
+    for (let t = 0; t < 25 && race.z > SOPARE[n].z - 5; t += DT) v.steg([k[0](v, 0), k[1](v, 1)]);
+    expect(race.z).toBeLessThan(SOPARE[n].z - 4.9);
   }
 });
 test('två missar på samma ställe gör just det lättare', async () => {

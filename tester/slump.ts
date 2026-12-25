@@ -96,7 +96,7 @@ export function slarv(id: string, fron: number[]) {
     const v = await skapa(), jag = new Kunnig(), ai = new Kompis(), i = dator ? 0 : 1, g = galning(fro + 50), s = tarning(fro * 104729);
     let borta = 0;
     v.ensam = i;
-    for (let t = 0; t < 600 && !v.klar; t += INST.steg) {
+    for (let t = 0; t < 720 && !v.klar; t += INST.steg) {
       const las = ([0, 1] as const).map((q) => (q === dator ? ai : jag).las(v, q)), m = v.moment(), h = v.hundar[i];
       // Den som inte har något att göra går vidare framåt på egen hand.
       if (m && !las[i].x && !las[i].z && !las[i].formaga && !las[i].hallerFormaga && !h.ombord && h.z > m.z + 6) las[i] = { ...las[i], z: -1, x: Math.max(-1, Math.min(1, -h.x * 0.4)) };
@@ -153,7 +153,7 @@ export function egnaHopp(id: string, satt = [null, 0, 1] as (0 | 1 | null)[]) {
     const v = await skapa(), k = ([0, 1] as const).map((i) => (i === dator ? new Kompis() : new Spelaren()));
     for (const i of [0, 1] as const) v.auto[i] = i === dator;
     if (dator !== null) v.ensam = dator ? 0 : 1;
-    for (let t = 0; t < 420 && !v.klar; t += INST.steg) v.steg(medan(v, k, dator));
+    for (let t = 0; t < 480 && !v.klar; t += INST.steg) v.steg(medan(v, k, dator));
     if (!v.klar) expect.fail(`De sitter fast vid ${plats(v)}.`);
   }, 240000);
 }

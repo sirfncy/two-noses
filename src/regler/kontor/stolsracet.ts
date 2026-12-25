@@ -11,7 +11,7 @@ export const RACET = { start: -531, mal: -918, halv: 5.2 } as const;
 /** Här står stolen från början och till sist, och så bred är den, räknat från mitten. */
 export const STOLEN = { x: 0, z: -527.6, r: 0.95, sits: 1.15 } as const, PARKERAD = { x: -8.4, z: -919.6 } as const;
 /** Där hundarna ställer sig för att kliva på: den lilla vid sidan av sitsen och den stora bakom. */
-const UPP: { liten: P2; stor: P2 } = { liten: [-1.9, STOLEN.z + 0.2], stor: [0.2, STOLEN.z + 2.3] };
+export const UPP: { liten: P2; stor: P2 } = { liten: [-1.9, STOLEN.z + 0.2], stor: [0.2, STOLEN.z + 2.3] };
 
 /** En öppning som stolen ska igenom, mellan skärmar eller bordsben. `z` är framkanten, `d` hur djup den är och `halv` halva bredden. */
 export interface Port { id: string; z: number; d: number; x: number; halv: number; typ: 'skarm' | 'bord' }
@@ -485,6 +485,8 @@ export class Stolsracet implements Del {
     return false;
   }
   private forra = 0;
+  /** Så länge har datorns hund hållit emot. Från stillastående är luckan smalare, så den vågar mer ju längre den har väntat. */
+  private vantat = 0;
   kompis(i: I, s: Styrning): Styrning | null {
     const { v, liten } = this.r, h = v.hundar[i];
     if (h.ombord !== 'racerstolen') return this.pa[i] ? s : null;
@@ -502,7 +504,8 @@ export class Stolsracet implements Del {
     s.z = -1;
     s.x = this.aker ? lut : 0;
     const utfor = ner(this.z), nasta = SOPARE.find((q) => q.z < this.z - 1.6 && this.z - q.z < 8.5), kron = BACKAR.find((q) => this.z > q.kron && this.z < q.topp);
-    if (nasta && !utfor && this.tar()) (s.hallerFormaga = true), (s.z = 0);
+    if (nasta && !utfor && this.vantat < 7 && this.tar(0.25 - this.vantat * 0.12)) (s.hallerFormaga = true), (s.z = 0), (this.vantat += DT);
+    else if (this.fart > 4) this.vantat = 0;
     if (!this.aker && kron && (this.z - kron.kron) / Math.max(1.5, this.fart) < 0.22) s.hopp = 1;
     else if (this.aker && !utfor && !ramp && !kron && this.fart < R.skjuter.fart - 0.4 && this.sedanByte > R.byte + 0.1) s.hopp = 1;
     return s;
