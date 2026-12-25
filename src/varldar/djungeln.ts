@@ -1,0 +1,95 @@
+import { tomBana, type Block, type Godis, type Mal, type Moment } from '../regler/bana';
+import { djungelregler, iDjungeln, type Djungelplan } from '../regler/djungeln';
+import type { Varld } from '../regler/varld';
+import { BREDD, fynd, over } from './delar';
+
+/**
+ * Kapitel 9: Dinosauriedjungeln. Långhalsarna är kran, hiss och gunga, och sedan rider hundarna var sin dinosaurie.
+ * De bär ett ägg som kläcks, eldar sig fram med chili, svingar i lianer, drar ut tyrannosauriens tagg och hinner undan lavan till helikoptern.
+ */
+const H = BREDD / 2;
+/** Ett stycke mark mellan x0 och x1 och från z0 (närmast kameran) till z1. */
+const flak = (x0: number, x1: number, z0: number, z1: number, topp: number, h = topp + 3, typ: Block['typ'] = 'osynlig'): Block => ({ x: (x0 + x1) / 2, topp, z: (z0 + z1) / 2, b: x1 - x0, h, d: z0 - z1, typ });
+/** Marken runt en vattenskål. Bara den här sortens mark vet datorns hund att den kan dricka på. */
+const skalmark = (z0: number, z1: number, topp: number, halv = H - 0.5) => flak(-halv, halv, z0, z1, topp, 1, 'mark');
+
+/** Så högt är klipporna och stranden i första delen. */
+export const KLIPPA = { a: -14, b0: -24, b1: -40, b: 4.4, c0: -60, c1: -66, c: 3, d: -83 } as const;
+export const SIDOHYLLA = { x0: 10.8, z0: 1.6, z1: -2.6, topp: 4.4 } as const;
+export const STOCK = { x: -5, b: 0.9, topp: 3.9 } as const;
+const FRUKT = [-44.5, -49, -53.5, -58] as const;
+
+export const DJUNGEL: Djungelplan = {
+  kran: {
+    klyka: [-1, -8.5], arm: 2.6, lov: 12.3, hals: 14.3, vinklar: [1.24, 1.89, 2.84], topp: KLIPPA.b, strand: 0.35,
+    av: [3.2, KLIPPA.b, -25.4], sida: [12.6, SIDOHYLLA.topp, -1.2],
+    melon: [-5, 8.4, -21.4], halvor: [[-5, -15.9, 1.5], [-5, -19, 1.5], [-5, -22, 1.5]],
+  },
+  skallra: {
+    platser: [[4, KLIPPA.b, -41.2], ...FRUKT.map((z): [number, number, number] => [4, KLIPPA.c - 0.1, z])], frukter: FRUKT.map((z, n) => [n % 2 ? -2.6 : -7.4, 6.2, z]),
+    stock: [STOCK.x, STOCK.topp], av: [4, KLIPPA.c, -61.8], nar: 2.3,
+  },
+  gunga: { vila: [0, KLIPPA.c, -67.4], mitt: [0, 3.4, -74.6], langd: 7, av: [[-1.7, 0, -85], [1.7, 0, -85]], nackros: [0, -0.5, -78] },
+  ritt: {
+    spar: [-5, 5], start: -101.5, rygg: [2.3, 2.05],
+    hinder: [
+      { typ: 'sten', z: -117, grop: -121 }, { typ: 'lagg', z: -127, ravin: -132 },
+      { typ: 'flyg', z: -141, fanga: -144, ravin: -149.5, antal: 1 }, { typ: 'flyg', z: -158, fanga: -161, ravin: -166.5, antal: 1 }, { typ: 'flyg', z: -175, fanga: -178, ravin: -183.5, antal: 2 },
+    ],
+    galopp: { fran: -191, till: -281, hinder: [{ typ: 'sten', z: -205 }, { typ: 'ravin', z: -216 }, { typ: 'sten', z: -227 }, { typ: 'ravin', z: -237 }, { typ: 'sten', z: -246.5 }, { typ: 'ravin', z: -255.5 }, { typ: 'sten', z: -266 }, { typ: 'ravin', z: -269 }] },
+    av: [[-2.2, 0, -283.5], [2.2, 0, -283.5]],
+  },
+  vaggar: [],
+  hinder: [],
+};
+
+const block: Block[] = [
+  skalmark(14, -3, 0), flak(-H, H, -3, KLIPPA.a, 0),
+  flak(SIDOHYLLA.x0, H, SIDOHYLLA.z0, SIDOHYLLA.z1, SIDOHYLLA.topp),
+  flak(-H, H, KLIPPA.b0, KLIPPA.b1, KLIPPA.b),
+  // Stocken bredvid långhalsen. I början av den är det en krans av kvistar som bara den lilla kommer igenom.
+  flak(STOCK.x - STOCK.b / 2, STOCK.x + STOCK.b / 2, KLIPPA.b1, KLIPPA.c0, STOCK.topp, 0.9),
+  flak(STOCK.x - 1.6, STOCK.x + 1.6, KLIPPA.b1 - 0.4, KLIPPA.b1 - 2.2, STOCK.topp + 2.8, 2.8, 'hal'),
+  flak(-H, H, KLIPPA.c0, KLIPPA.c1, KLIPPA.c),
+  flak(-H, H, KLIPPA.d, -92, 0), skalmark(-92, -104, 0),
+  skalmark(-279, -291, 0),
+];
+const godis: Godis[] = [];
+
+const o = iDjungeln;
+const moment: Moment[] = [
+  {
+    // Den lilla åker upp på huvudet, och den stora drar runt grenen.
+    id: 'kranen', scen: 0, x: 4, z: -13, nara: 18, klar: (v) => o(v).kran.framme,
+    skall: (v, i) => { const q = o(v).kran, [x, , z] = q.hjassa, [mx] = q.d.melon; return v.hundar[i].y > KLIPPA.b - 1 && v.hundar[i].z < KLIPPA.b0 ? { x: mx, z: KLIPPA.b0 - 1.2, nara: 0.5, gor: 'skall' } : { x: x - 1.4, z: z + 1, nara: 0.5, gor: 'skall' }; },
+    klibb: (v) => { const [x, z] = o(v).kran.ande; return { x, z, nara: 0.4 }; },
+  },
+  {
+    id: 'melonvagen', scen: 0, x: -5, z: KLIPPA.b0, direkt: true, klar: (v) => v.hundar.every((h) => h.z < KLIPPA.b1 || (h.z < KLIPPA.b0 && h.y > KLIPPA.b - 1)),
+    skall: (v, i) => tillKlippan(v, i), klibb: (v, i) => tillKlippan(v, i),
+  },
+  {
+    id: 'skallran', scen: 0, z: KLIPPA.b1, nara: 16, klar: (v) => o(v).skallra.klar && over(v, KLIPPA.c0),
+    skall: (v, i) => (v.hundar[i].z < KLIPPA.b1 - 0.5 || o(v).skallra.klar ? { x: STOCK.x, z: KLIPPA.c0 - 1.5 } : { x: STOCK.x, z: KLIPPA.b1 + 1.6, nara: 0.4 }),
+    klibb: () => ({ x: 4, z: KLIPPA.b1 + 1, nara: 0.5, gor: 'skall' }),
+  },
+  { id: 'gungan', scen: 0, z: KLIPPA.c1, nara: 16, klar: (v) => o(v).gunga.lage === 'klar' && over(v, KLIPPA.d), skall: () => ({ x: -0.9, z: KLIPPA.c1 + 0.9, nara: 0.4, gor: 'skall' }), klibb: () => ({ x: 0.9, z: KLIPPA.c1 + 0.9, nara: 0.4, gor: 'skall' }) },
+  { id: 'ritten', scen: 1, z: -103, nara: 14, klar: (v) => o(v).ritt.lage === 'klar', skall: (v, i) => o(v).ritt.dit(i), klibb: (v, i) => o(v).ritt.dit(i) },
+  ...fynd('fyndet', 1, -288),
+];
+/** Över melonens halvor och uppför rötterna. */
+function tillKlippan(v: Varld, i: 0 | 1): Mal | null {
+  const h = v.hundar[i], [x] = o(v).kran.d.melon;
+  if (h.z < KLIPPA.b1 || (h.z < KLIPPA.b0 && h.y > KLIPPA.b - 1)) return null;
+  return h.z > KLIPPA.a + 0.5 && Math.abs(h.x - x) > 0.5 ? { x, z: KLIPPA.a + 1, nara: 0.3 } : { x, z: KLIPPA.b0 - 1, nara: 0.3 };
+}
+
+export const djungeln = tomBana({
+  id: 'djungeln', miljo: 'djungel', nr: 'Kapitel 9', namn: 'Dinosauriedjungeln', nasta: { nr: 'Kapitel 10', namn: 'Kontoret' }, vissling: 5,
+  start: [0, 0, 5], bredd: BREDD, zMin: -291, zMax: 12,
+  scener: ['Långhalsen', 'Ritten'],
+  block, godis, ben: [{ x: 12.8, y: SIDOHYLLA.topp + 0.9, z: 0 }], skalar: [{ x: -6.4, y: 0, z: 1.5, scen: 0 }, { x: -5, y: 0, z: -95, scen: 1 }, { x: -6, y: 0, z: -285.5, scen: 1 }], hyss: [],
+  sak: { x: 0, z: -288, typ: 'solhatt' },
+  moment,
+  egna: djungelregler(DJUNGEL, [{ id: 'melonen', z: KLIPPA.b0 }, { id: 'skallran', z: -50 }, { id: 'gungan', z: -75 }, { id: 'ritten', z: -200 }]),
+});

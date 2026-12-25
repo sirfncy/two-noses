@@ -567,6 +567,31 @@ export const INST = {
     /** Tidsmaskinen på toppen, i sekunder efter att de ylade: solstrålen, den första timmen som tänds och tiden mellan dem, när taket skakar, när kabinen börjar stiga, när den är uppe och när dörren öppnas. */
     maskin: { strale: 0.7, timmar: 1.3, timme: 0.11, skalv: 2.7, stiger: 3.35, uppe: 5.3, dorr: 5.7 },
   },
+  dino: {
+    samtidigt: 0.35, // s mellan två tryck som ska komma ihop
+    /** Långhalsarna. Kranen: hur fort huvudet följer löven och som mest, hur högt det når, farten med grenen i svansen, hur länge det väntar när grenen släpps, och skall innan melonen lossnar. */
+    kran: { foljer: 2.4, fart: 4.2, hogt: 5.1, bar: 0.66, vantar: 1.6, skall: 2, faller: 0.9 },
+    /** Skallerfrukterna: hur fort halsen sjunker under den stora vid varje frukt, hur högt ett skall lyfter den, hur länge den är på väg till nästa, och hur lågt den får komma. */
+    skallra: { sjunker: [0.42, 0.55, 0.68, 0.8], lyft: 1.7, dit: 0.9, lagst: 0.2, hogst: 2.7 },
+    /** Halsen som gunga: sekunder för ett varv, hur fort den stannar, hur mycket det ger att luta sig ihop, och hur långt ut de måste vara. */
+    gunga: { varv: 3.4, broms: 0.22, lutar: 0.37, ut: 0.72 },
+    /** Ritten: farten till fots och i galopp, hur långt åt sidan man kan styra, hur långt och hur fort trehorningen stångar, stenen som rullar, stocken som läggs, hur länge stockarna flyger och när de går att fånga. */
+    ritt: { fart: 5.2, galopp: 8.8, sida: 2, stang: [0.55, 11.5], stanna: 0.55, rullar: 1.3, lagger: 0.8, flyger: [1.7, 2.1, 2.1], fangas: 0.74, marginal: 0.3, tatt: 0.95, studs: 1.1, fonster: [1.2, 8], snubbel: 0.75 },
+    /** Ägget: farten med bladet, hur långt isär de får vara, hur mycket ägget rullar när någon ligger efter, hur mycket det bromsas, vad ett skall gör och vad tjuvarna drar med. Så länge är det yrt när det har trillat, och så länge kläcks det. */
+    agg: { fart: 0.62, isar: [2.3, 3.5], rullar: 1.5, broms: 1.5, hem: 1.1, skall: 0.55, tjuv: 0.95, yrt: 1.5, hopp: 0.5, tjuvtid: 1, klacks: 4.2 },
+    /** Chilin: hur länge den bränner, hur mycket fortare den lilla springer, hur långt elden når, hur länge riset brinner, hur långt gejsern når och hur länge busken böjs tillbaka. Den tonar ut i tre steg. */
+    chili: { tid: 6.5, fart: 1.45, eld: 5.2, brinner: 0.9, gejser: 2.3, bojs: 0.6, tonar: 0.5, mer: 1.6 },
+    /** Lianerna: tyngdkraften, hur fort de stannar, vad det ger att luta sig i takt, hur långt de når som mest (rad), hur nära knoppen man får tag, och hur långt fel man får landa. Trapetsen: hur nära den stora fångar, och hur länge den lilla flyger. */
+    lian: { g: 14, broms: 0.1, takt: 0.95, mest: 0.95, tag: 1.7, landar: 1.3, tillbaka: 0.75, fangar: 4.2, flyger: 0.55, tom: 0.62 },
+    /** Tyrannosaurien: vila mellan stampen, tiden för ett stamp, hur fort ringen går och hur bred den är, hur länge foten är öm, hur länge den lyfter efter ett skall, och hur länge den stora drar. Så nära tån man skäller. */
+    rex: { vilar: 1.5, stamp: 0.9, ring: 8.5, bred: 0.55, om: 6, lyft: 2.7, drar: 1.15, tan: 4.6, yr: 0.85, takt: 0.75, marginal: 0.27, svans: 1.7 },
+    /** Lavan: hur länge stenen håller vid varje byte, hur lång tid det tar innan den går att gå på och innan det finns mer vatten. Hur mycket plattorna tippar, hur trögt, och när man glider av. */
+    lava: { haller: [3.4, 3.1, 2.8, 2.6, 2.4], stelnar: 0.35, fyller: 1.2, studs: [0.95, 3.4], tippar: 0.16, seg: 2.2, glider: 0.2, av: 0.36 },
+    /** Hoppbönorna: hur länge de räcker, hur högt den lilla och den stora hoppar, och lavan som stiger efter dem: så långt under dem är den som närmast. */
+    bonor: { tid: 4.2, hopp: [2.75, 2.2], tonar: 0.5, lava: 2.7, stiger: 1.5 },
+    /** Helikoptern: sekunder för varje gång lianen spänns, hur spänd den måste vara, hur långt startsnöret dras ut och när gnistan tänder. Färden upp och hatten som kastas. */
+    heli: { spanns: [1.5, 1.3, 1.15, 1], spand: 0.72, snore: 1.05, gnista: [0.78, 1.25], hostar: 1.2, lyfter: 3.6, hatt: 1.3, kokar: 5 },
+  },
   yta: { bredd: 20, djup: 12 }, // m
   spak: { radie: 56, dodzon: 0.14 }, // radie i css-pixlar
   skarm: {
