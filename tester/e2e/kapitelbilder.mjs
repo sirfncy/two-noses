@@ -59,6 +59,16 @@ const BILDER = {
       v.egna.simmar[0] = v.egna.simmar[1] = true;
     },
   },
+  // På den flygande mattan högt över öknen, i kvällssolen ovanför pyramiden.
+  oken: {
+    skal: 4, losta: ['solporten', 'grottan', 'ormen', 'solsalen', 'timglaset'], hundar: [[0, 0, 0, 0], [0, 0, 0, 0]], kam: [8.4, 54.5, -472.6], mot: [3.5, 54.3, -478.9], fov: 32,
+    gor: (v) => {
+      const m = v.egna.matta;
+      Object.assign(m, { lage: 'flyger', tid: 9, rull: 1, s: m.vag.upp + 48, sida: 0, lut: 0.1, vikt: 0, fart: 12 });
+      m.forr = { s: m.s, sida: 0, lut: 0.1, vikt: 0 };
+      v.hundar.forEach((h, i) => { const [x, y, z] = m.sits(i); Object.assign(h, { x, y, z, vinkel: m.nu().vinkel, ombord: 'matta', paMarken: false }); });
+    },
+  },
   // På var sin kontorsstol, i full fart mot kameran.
   kontoret: {
     skal: 1, losta: ['svangdorren', 'sparrarna', 'glasdorrarna'], hundar: [[-1.3, 0.95, -83.4, 0.14], [1.0, 0.95, -84.2, 0]], kam: [0.1, 1.9, -76.9], mot: [-0.02, 1.52, -85], fov: 31,
