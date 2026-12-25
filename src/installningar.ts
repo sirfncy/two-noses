@@ -29,6 +29,8 @@ export const INST = {
   slut: { rakna: [0.6, 2.8], matare: 3.3, klar: 8.6 }, // s på slutskärmen: godiset räknas, sedan kommer mätaren fram, och när den är full börjar nästa kapitel
   benEfter: [30, 60, 90], // ben som ger ett, två och tre guldben på slutskärmen
   guldben: 5, // så många ben är ett av de stora guldbenen värt
+  /** Medaljerna. ihop: så tätt måste två hopp eller skall komma (s), glom: så länge väntar det första. lera: s mellan att de rullar sig. takt och duett: så många gånger i rad. visas: s som den hänger i bild. */
+  medalj: { ihop: 0.15, glom: 1.5, lera: 1.2, takt: 5, duett: 3, visas: 3.6 },
   fullt: 100, // fler ben än så ger inget kapitel, hur mycket man än hittar
   tillbaka: { upp: 0.6, ner: 0.75, paus: 2 }, // s som hundarna svävar upp i var sin bubbla och ner vid skålen, och så länge efteråt som knappen vilar
   /** Båten: s över vattnet, m/s i sidled, så många m åt sidan den får gå, och hur mycket den svänger när bara en av hundarna lutar sig. */

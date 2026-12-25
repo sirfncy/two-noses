@@ -19,6 +19,8 @@ import { spelaHandelse } from './handelseljud';
 import { Linbaneresan } from './linbaneresan';
 import { ljud } from './ljud';
 import { loggahundar } from './logga';
+import { medaljbild } from './medaljbilder';
+import { MEDALJER, Medaljvakt } from './medaljer';
 import { Raketresan } from './manresa';
 import { Oppning } from './oppning';
 import { Resan } from './resan';
@@ -35,6 +37,7 @@ import { Vy, type Resa } from './vy';
 const KORT = import.meta.glob<string>('./kapitel/*.jpg', { eager: true, query: '?url', import: 'default' });
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const HUND: HundNr[] = [0, 1];
+const vakt = new Medaljvakt(KAPITEL);
 const logga = loggahundar(el('start').querySelector<HTMLElement>('.tva')!, HUNDAR);
 type Status = TelefonStatus | 'dator';
 
@@ -197,6 +200,7 @@ async function bytVarld(b: Bana, s: Sparat | null) {
     return Varld.skapa(HUNDAR, bana, null);
   });
   gammal?.frigor();
+  if (!provyta) vakt.borja(bana, !sparat);
   vy.visa(varld);
   fore = kopia();
   rest = 0;
@@ -497,6 +501,28 @@ function slutetsGang(dt: number) {
   if (slutTid <= 0) void (bana.nasta && bana.nasta.nr in RESOR ? startaResa(bana.nasta) : tillStart());
 }
 
+// ---------- Medaljerna ----------
+/** Sekunder kvar som en ny medalj hänger överst i bilden. */
+let hanger = 0;
+/** En ny medalj faller ner och hänger överst en stund, en i taget. De som vinns när kapitlet är klart sitter på slutskärmens skylt i stället. */
+function medaljerna(dt: number) {
+  const ruta = el('medalj'), skylt = el('slut').hidden ? null : el('slut').querySelector<HTMLElement>('.tra');
+  if (hanger > 0 && ((hanger -= dt) <= 0 || skylt)) (hanger = 0), (ruta.hidden = true);
+  if (skylt && vakt.nya.length) {
+    const nya = vakt.nya.splice(0);
+    skylt.querySelector('.vunna')?.remove();
+    skylt.insertAdjacentHTML('beforeend', `<div class="vunna" aria-label="Nya medaljer: ${nya.map((m) => m.namn).join(', ')}">${nya.map((m, n) => `<i style="--i:${n}">${medaljbild(m)}</i>`).join('')}</div>`);
+    ljud.medalj();
+  } else if (hanger <= 0 && lage === 'spel' && rubrikTid <= 0 && !varld.klar && vakt.nya.length) {
+    const m = vakt.nya.shift()!;
+    ruta.innerHTML = `<i>${medaljbild(m)}</i><b>${m.namn}</b>`;
+    ruta.hidden = false;
+    ruta.style.setProperty('--visas', `${INST.medalj.visas}s`);
+    hanger = INST.medalj.visas;
+    ljud.medalj();
+  }
+}
+
 /** Allt som hände i reglerna blir ljud, ett litet moln och ibland en sparning. */
 const MOLN: Partial<Record<string, [string, number, number]>> = {
   blomma: ['#ffd257', 8, 3], plums: ['#d6f7ff', 16, 5], torrt: ['#d8b27a', 18, 4], bubbla: ['#ffffff', 10, 3], knuffklar: ['#d6f7ff', 14, 4], morot: ['#8a5f30', 12, 4], godis: ['#ffd257', 5, 2.5], ben: ['#ffd257', 24, 6],
@@ -510,6 +536,7 @@ const MOLN: Partial<Record<string, [string, number, number]>> = {
 function handelser() {
   let ska = false;
   for (const h of varld.handelser.splice(0)) {
+    if (lage === 'spel' && !provyta) vakt.handelse(h);
     const liten = h.hund !== undefined && HUNDAR[h.hund].storlek === 'liten';
     if (!KAPITELVYER[varld.bana.miljo]?.handelse?.(vy, h, liten)) spelaHandelse(h, liten, (h.x - (varld.hundar[0].x + varld.hundar[1].x) / 2) / 12);
     const m = KAPITELVYER[varld.bana.miljo]?.moln?.[h.typ] ?? MOLN[h.typ];
@@ -541,6 +568,7 @@ function handelser() {
   if ((ska || klart) && lage === 'spel' && !provyta) spara((sparat = varld.sparning()));
   if (klart) {
     avslutat = true;
+    if (lage === 'spel' && !provyta) vakt.klart(varld, HUND.filter((i) => vard.status(i) === 'ansluten').length);
     // Sista kapitlet slutar med en egen scen, utan klipp, i stället för slutskärmen.
     const slutscen = KAPITELVYER[varld.bana.miljo]?.slut?.(vy);
     if (slutscen && lage === 'spel') (resa = slutscen), (lage = 'resa'), tangenter.glom();
@@ -646,9 +674,11 @@ function varv(t: number) {
       // Hundarna väntar tills kapitlets skylt är borta.
       if (rubrikTid > 0) s = [STILLA, STILLA];
       varld.steg([s[0], s[1]]);
+      if (!provyta) vakt.steg(varld, INST.steg);
     }
   }
   handelser();
+  medaljerna(dt);
   hjalpen(t / 1000);
   visaSkatt();
   vy.rita(varld, fore, Math.min(1, rest / INST.steg), t / 1000, dt);
@@ -702,19 +732,21 @@ void (async () => {
     }, 750);
   };
   // Menyns skärmar, och hur man kom till den man är på. Tillbaka och Esc går ett steg åt gången.
-  type Skarm = 'start' | 'kapitel' | 'koppla';
+  type Skarm = 'start' | 'kapitel' | 'koppla' | 'medaljer';
   const gatt: Skarm[] = ['start'];
   const byt = (till: Skarm) => {
     start.querySelectorAll<HTMLElement>('.logga, .under').forEach((e) => (e.hidden = till !== 'start'));
-    for (const s of ['kapitel', 'koppla']) el(s).hidden = till !== s;
+    for (const s of ['kapitel', 'koppla', 'medaljer']) el(s).hidden = till !== s;
+    el('medaljknapp').hidden = till !== 'start' && till !== 'kapitel';
     el('tillbaka').hidden = till === 'start';
     if (till !== gatt.at(-1)) gatt.push(till);
     logga.igen();
   };
   el('tillbaka').onclick = () => {
-    if (gatt.pop() === 'koppla') logga.hem();
+    const fran = gatt.pop();
+    if (fran === 'koppla') logga.hem();
     byt(gatt.at(-1)!);
-    (gatt.at(-1) === 'kapitel' ? senast : fortsatt.hidden ? nytt : fortsatt)?.focus();
+    (fran === 'medaljer' ? el('medaljknapp') : gatt.at(-1) === 'kapitel' ? senast : fortsatt.hidden ? nytt : fortsatt)?.focus();
   };
   /** Först kopplas telefonerna, den som vill. */
   const koppla = (b?: Namn) => {
@@ -749,6 +781,31 @@ void (async () => {
     const steg = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 5, ArrowUp: -5 }[e.code], nu = oppna.findIndex((q) => q === document.activeElement);
     if (steg) oppna[nu + steg]?.focus();
   };
+  // Alla medaljer hänger på en hylla: kapitlen i de två första raderna och resten i den tredje. De som inte är vunna är urblekta, men det står hur man får dem.
+  const hylla = el('medaljer').querySelector<HTMLElement>('.hyllan')!, om = el('medaljer').querySelector<HTMLElement>('.om')!, visa = (n: number) => {
+    const m = MEDALJER[n], vunnen = vakt.vunna.has(m.id);
+    om.querySelector('b')!.textContent = m.namn;
+    om.querySelector('span')!.textContent = m.hur;
+    om.classList.toggle('vunnen', vunnen);
+    medaljer.forEach((q, i) => q.classList.toggle('vald', i === n));
+  }, medaljer = MEDALJER.map((m, n) => {
+    const q = document.createElement('button');
+    q.className = vakt.vunna.has(m.id) ? 'vunnen' : '';
+    q.style.setProperty('--i', String(n));
+    q.innerHTML = medaljbild(m);
+    q.ariaLabel = `${m.namn}: ${m.hur}${vakt.vunna.has(m.id) ? ', vunnen' : ''}`;
+    q.onfocus = q.onpointerenter = q.onclick = () => visa(n);
+    return q;
+  });
+  hylla.append(...medaljer);
+  hylla.onkeydown = (e) => {
+    const steg = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 10, ArrowUp: -10 }[e.code], nu = medaljer.findIndex((q) => q === document.activeElement);
+    if (steg) medaljer[nu + steg]?.focus();
+  };
+  el('medaljknapp').innerHTML = `<i>${medaljbild(MEDALJER.at(-1)!)}</i>${vakt.vunna.size}<small>av ${MEDALJER.length}</small>`;
+  el('medaljknapp').ariaLabel = `Medaljer: ${vakt.vunna.size} av ${MEDALJER.length}`;
+  el('medaljknapp').onclick = () => (byt('medaljer'), medaljer[Math.max(0, MEDALJER.findIndex((m) => !vakt.vunna.has(m.id)))].focus());
+  el('medaljknapp').hidden = provyta;
   nytt.onclick = () => (provyta ? koppla() : (byt('kapitel'), oppna[0].focus()));
 })();
 

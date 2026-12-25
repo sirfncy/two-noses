@@ -45,7 +45,7 @@ Samarbetsspel i 3D för två. Spelskärmen är en dator eller tv, telefonerna ä
 
 ## Gränssnittets stil
 
-Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinje, se `src/bas.css`. Spelskärmen hålls ren: inga namn, hundikoner, menyer eller knappar under spelet. Det enda undantaget är QR-koden, som sitter i en liten ruta uppe till vänster (`#panel`) så länge datorn styr en av hundarna, så att en till kan hoppa in mitt i spelet. Allt ritas i CSS och SVG. Förebilden är ett köpt UI-paket vars licens förbjuder spridning av filerna: lägg aldrig in dem i repot.
+Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinje, se `src/bas.css`. Spelskärmen hålls ren: inga namn, hundikoner, menyer eller knappar under spelet. Undantagen är en ny medalj, som hänger överst i 3,6 sekunder, och QR-koden, som sitter i en liten ruta uppe till vänster (`#panel`) så länge datorn styr en av hundarna, så att en till kan hoppa in mitt i spelet. Allt ritas i CSS och SVG. Förebilden är ett köpt UI-paket vars licens förbjuder spridning av filerna: lägg aldrig in dem i repot.
 
 ## Bra att veta
 
@@ -121,6 +121,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - En platta i en hunds färg fungerar bara för den hunden. Står fel hund på den händer ingenting.
 - Planket i `staket.ts` är samma i spelet (`heltStaket`, `staket` i banan) och i resan (`Staket`), där hundarna slår sönder det.
 - Kapitelskärmen (`#kapitel`) har ett kort för varje kapitel (`TITLAR` i `src/varldar/index.ts`, tio), med bild ur spelet, titel och playknapp. Kapitel som inte är byggda har titel och hänglås. Kapitel som ni har spelat visar rekordet: de tre benen och det mesta godiset ni har samlat på en gång (`hamtaSkatten`), i en gyllene ruta när allt är hittat. Slår ni det får slutskärmen en lapp (`rekordet` i `main.ts`). Varje kapitel börjar med sin scen. Under bygget är alla byggda kapitel öppna. När spelet är klart ska ett kapitel öppnas först när man har klarat det en gång.
+- Medaljerna (`medaljer.ts`, bilderna i `medaljbilder.ts`, värdena i `INST.medalj`) är trettio: en för varje klart kapitel, en för något särskilt i varje kapitel (`SARSKILT`) och tio för det som går att göra överallt. Reglerna känner inte till dem, `Medaljvakt` läser bara händelserna och hundarna. Byter en händelse namn eller betydelse måste raden i `SARSKILT` ändras, det testas. Händelsen i `slut` ska komma en enda gång, när det är klarat. En ny medalj hänger överst en kort stund under spelet, och de som vinns när kapitlet är klart sitter på slutskärmens skylt. Alla syns i menyn (`#medaljknapp`, `#medaljer`). De sparas i webbläsaren och försvinner aldrig.
 - Bilden på kortet är `src/spelskarm/kapitel/<id>.jpg`. `npm run kapitelbilder` tar den i spelet. Nya kapitel skrivs in i `BILDER` i `tester/e2e/kapitelbilder.mjs`.
 - Varje steg i menyn har en bakåtknapp (`#tillbaka`) uppe till vänster. Den och Esc går ett steg åt gången (`gatt` i `main.ts`).
 - Esc under spelet pausar och frågar om ni vill avsluta (`#avsluta`, en `<dialog>`). Esc igen spelar vidare. En surfplatta har ingen Esc: den som rör skärmen eller musen får fram bakåtknappen (`#ut`) i några sekunder (`INST.skarm`), och sedan är bilden ren igen.
