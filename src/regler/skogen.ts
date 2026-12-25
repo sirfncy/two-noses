@@ -322,6 +322,7 @@ export class Skogen implements Tillagg {
     this.ljuset.modig = (h) => this.trad.inne(h);
     this.ljuset.hinder = (z) => (z < fran + 4 ? [...this.nara(z, 4), ...this.lab.vaggar()] : this.nara(z, 4));
     this.ljuset.vagen = (x, z, mal) => { const q = this.nat(x, z); return q ? q.nasta(x, z, mal) : mal; };
+    this.ljuset.langd = (x, z, mal) => this.nat(x, z)?.langd(x, z, mal) ?? null;
     this.ljuset.krokFri = (q, k) => (q === this.natt.lykta ? k === this.natt.krok && this.natt.vaken : k.id === 'hjartat' ? this.trad.krokFri() : this.lab.krokFri(q.d.krokar.indexOf(k)));
     this.ljus = bygg.lost('stigen');
     if (bygg.lost('morkret')) this.palsen = 0;
@@ -375,13 +376,16 @@ export class Skogen implements Tillagg {
   grepp() {
     return [this.d.fall.rep, ...this.irr.grepp(), ...this.lab.grepp(), ...this.trad.grepp()];
   }
-  utanfor(i: H, p: { x: number; y: number; z: number }) {
+  utanfor(i: H, p: { x: number; y: number; z: number }): [number, number, number] | null {
     // Den som har gått vilse i mörkret bärs till lyktan, och den som har ramlat över ån ensam bärs tillbaka till sin vän.
     if (p === this.v.hundar[i]) {
       const hit = this.ljuset.vilse(i) ? this.ljuset.hos(p.z, (x, z, q) => { const nat = this.nat(x, z); return !!nat?.ledig(x, z) && (nat.langd(x, z, [q.x, q.z]) ?? 99) <= 3; }) : this.forFort(i);
       if (hit) return hit;
     }
-    return this.irr.utanfor(i, p) ?? this.lab.utanfor(i, p) ?? this.trad.utanfor(i, p);
+    // Uppe på roten får bara den stora plats.
+    const { rot, d: { rot: { hem } } } = this;
+    if (i === this.sk && !rot.klar && p.y > 3 && p.z < hem[1][1] + 4 && p.z > this.d.rot.land) return [hem[0][0], 0, hem[0][1]];
+    return this.irr.utanfor(i, p) ?? this.natt.utanfor(p) ?? this.lab.utanfor(i, p) ?? this.trad.utanfor(i, p);
   }
   /** Ensam över ån innan stocken ligger på plats: då finns det ingen väg tillbaka. */
   private forFort(i: H): [number, number, number] | null {

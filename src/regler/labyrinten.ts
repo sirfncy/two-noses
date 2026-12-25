@@ -365,8 +365,8 @@ export class LabyrintLage {
   }
   /** Den som är i fel gång, eller vars vän är på andra sidan häcken, bärs till sin egen. */
   utanfor(i: H, p: { x: number; z: number }): [number, number, number] | null {
-    // Den stora kom över porten innan den lilla har öppnat den. Därinne kan den inte dra i roten, så den bärs tillbaka.
-    if (i === this.kl && this.inne && !this.klar && !this.port.port.vaken && this.port.port.stangd && p.z < this.d.rader[3] - 0.5 && p.z > this.d.gangar.fran) return [0.3, 0, this.d.rader[3] + 1.7];
+    // Den stora kom över porten innan den lilla har öppnat den. Därinne kan den inte dra i roten, så den bärs tillbaka. Den lilla också, om lyktan fortfarande sover.
+    if ((i === this.kl || !this.lykta.vack) && !this.klar && !this.port.port.vaken && this.port.port.stangd && p.z < this.d.rader[3] - 0.5 && p.z > this.d.gangar.fran) return [0.3, 0, this.d.rader[3] + 1.7];
     if (!this.delat || this.port.slutS.oppen > 0.5) return null;
     const { gangar: g } = this.d, s = i === this.sk ? -1 : 1, h = this.v.hundar[i];
     if (p.z > g.fran || p.z < g.slut || Math.sign(p.x) === s) return null;

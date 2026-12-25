@@ -341,6 +341,8 @@ const overGangen = (g: GangLage, bortom: P2) => (v: Varld, i: H): Mal => {
   if (fram > g.langd * 0.6) return vidare;
   return Math.abs(ut) > 0.28 ? { x: q.x - fx * 0.8, z: q.z - fz * 0.8, nara: 0.15 } : { x: q.x + fx * 1.2, z: q.z + fz * 1.2, nara: 0.1 };
 };
+/** Ytterst på en udde i strandkanten går den rakt in på land först. Annars genar den över vattnet, om och om igen. */
+const franUdden = (h: HundLage, strand: number): Mal | null => (h.paMarken && Math.abs(h.y) < 0.1 && h.z < strand - 0.1 && h.z > strand - 2.4 ? { x: h.x, z: strand + 0.6, nara: 0.3 } : null);
 /** Det smala trädet: den lilla tänder greppen, den stora klättrar ut i toppen och böjer ner det med sin tyngd, och den lilla springer över och väcker rötterna som håller kvar det. */
 function bojen(): Moment {
   const { fot, under: [[ux, uz]], rotter: [rx, rz], ned } = SKOG.boj, LAND = -130.2;
@@ -349,13 +351,14 @@ function bojen(): Moment {
     // Reser sig trädet medan den lilla är på andra sidan, och den stora har klättrat ner, hämtas den.
     fel: (v, i) => { const q = iSkogen(v).boj; return v.hundar[i].z < -127 && !q.landat && !q.fas && !q.kast; },
     skall: (v, i) => {
-      const q = iSkogen(v).boj, h = v.hundar[i];
+      const q = iSkogen(v).boj, h = v.hundar[i], inat = franUdden(h, -120);
+      if (inat && !q.gang.pa[i]) return inat;
       if (h.z < -128.6 && !q.gang.pa[i]) return q.klar ? { x: -0.6, z: -132.6, nara: 0.6 } : { x: rx - 1.7, z: rz + 0.3, nara: 0.9, gor: q.vakna <= 0 ? 'skall' : undefined };
       if (q.landat) return overGangen(q.gang, [q.d.av[0], q.d.av[2] - 1])(v, i);
       // Den tänder bara nästa grepp, när den som klättrar behöver det.
       return { x: ux, z: uz, nara: 0.5, gor: q.fas === 'sitter' && q.tanda < q.sist && q.tanda <= q.pa + 1 ? 'skall' : undefined };
     },
-    klibb: (v, i) => { const q = iSkogen(v).boj; return q.klar ? (v.hundar[i].z < -128.6 && !q.gang.pa[i] ? { x: ned[0], z: ned[1] - 0.8, nara: 0.6 } : overGangen(q.gang, ned)(v, i)) : { x: fot[0], z: fot[1], nara: 0.6, gor: 'skall' }; },
+    klibb: (v, i) => { const q = iSkogen(v).boj, inat = !q.gang.pa[i] && franUdden(v.hundar[i], -120); if (inat) return inat; return q.klar ? (v.hundar[i].z < -128.6 && !q.gang.pa[i] ? { x: ned[0], z: ned[1] - 0.8, nara: 0.6 } : overGangen(q.gang, ned)(v, i)) : { x: fot[0], z: fot[1], nara: 0.6, gor: 'skall' }; },
   };
 }
 /** Rotlabyrinten: de öppnar för varandra, en gång var. Reglerna vet var var och en ska. */

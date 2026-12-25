@@ -70,6 +70,8 @@ export class Ljuset {
   private spar: [P2[], P2[]] = [[], []];
   /** Vägen dit i närheten av hunden, och om en plats är fri att ställa lyktan på. */
   vagen: (x: number, z: number, mal: P2) => P2 | null = (_x, _z, mal) => mal;
+  /** Hur lång den vägen är. */
+  langd: (x: number, z: number, mal: P2) => number | null = (x, z, [mx, mz]) => Math.hypot(mx - x, mz - z);
   hinder: (z: number) => Sten[] = () => [];
   /** Är hunden någonstans där den aldrig blir rädd, även om det är mörkt? */
   modig: (h: HundLage) => boolean = () => false;
@@ -169,9 +171,11 @@ export class Ljuset {
     const d = bort(h, ...dit) || 1;
     return { ...still, x: ((dit[0] - h.x) / d) * M.hem, z: ((dit[1] - h.z) / d) * M.hem };
   }
-  /** Har hunden varit ute i mörkret så länge att den inte kommer hem själv, eller vänt om gång på gång? Då hämtar en bubbla den till ljuset. */
+  /** Har hunden varit ute i mörkret så länge att den inte kommer hem själv, eller vänt om gång på gång fast lyktan är långt bort? Då hämtar en bubbla den till ljuset. */
   vilse(i: H) {
-    return this.radd[i] > M.hamtas || this.irrat[i] > M.irrat;
+    if (this.radd[i] > M.hamtas) return true;
+    const { x, z } = this.v.hundar[i], p = this.irrat[i] > M.irrat && this.parti(z), q = p && this.lyktor[this.partier.indexOf(p)];
+    return !!q && (this.langd(x, z, [q.x, q.z]) ?? 99) > L.bars * 2;
   }
   /** Den har kommit till ljuset och börjar om. */
   hittad(i: H) {
@@ -305,6 +309,11 @@ export class NattgangLage {
     if (this.klar || !this.vaken || bort(h, bro[0].x, bro[0].z + 0.5) > INST.forma.radie - 1) return;
     if (this.hanger && this.lykta.tid > 0.3) (this.klar = true), this.bygg.framsteg(), this.bygg.hand('skog:ormbunke', bro[0].x, 1.5, bro[0].z, i, 3);
     else (this.gasp = 0), this.bygg.hand('skog:gaspar', bro[0].x, 1.4, bro[0].z, i);
+  }
+  /** Förbi rotporten medan den sover: dit räcker inget skall, så den som har kommit dit bärs tillbaka. */
+  utanfor(p: { z: number }): [number, number, number] | null {
+    const { port: q, till } = this.d;
+    return this.vaken || p.z > q.z - 0.8 || p.z < till ? null : [q.x - 0.4, 0, q.z + 2];
   }
   steg() {
     if (!this.lykta.vack && this.port()) (this.lykta.vack = true), this.bygg.hand('skog:tands', this.lykta.x, this.lykta.y, this.lykta.z);
