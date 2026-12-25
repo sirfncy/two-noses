@@ -9,6 +9,7 @@ import { LANDSKAP } from './landskap';
 import { ljud } from './ljud';
 import type { Oppning } from './oppning';
 import { packa } from './packa';
+import { stadigSkugga } from './skuggan';
 import { Skarpa } from './skarpa';
 import { Doftspar } from './spar';
 import { underlag } from './underlag';
@@ -251,6 +252,7 @@ export class Vy {
     if (this.varld) {
       this.folj(v, fore, andel, t, dt, ut);
       KAPITELVYER[v.bana.miljo]?.rita?.(this.varld, { scen: this.scen, kam: this.kam, sol: this.sol, luft: this.luft, hundar: this.hundar }, t, dt);
+      stadigSkugga(this.sol);
     } else this.passaYta();
     if (hall?.stangd) return this.hallen(hall);
     this.mala(this.scen, this.kam);
