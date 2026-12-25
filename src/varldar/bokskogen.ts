@@ -7,6 +7,8 @@ import type { Nattgang } from '../regler/skogsmorker';
 import { Led, type P2 } from '../regler/skogsvag';
 import type { HundLage, Varld } from '../regler/varld';
 import { bo, BREDD, fynd, mark, over, rad, rundel, vid, type H } from './delar';
+import { JATTETRAD, TRADGODIS, TRADKROPPAR } from './jattetradet';
+import { LAB, LABGODIS, LABLOV, LABLYKTA, LABSAKER } from './labyrinten';
 
 /**
  * Kapitel 3: Lysande bokskogen. Den ena ser vägen, den andra kan gå den.
@@ -128,7 +130,7 @@ const ROTGANG: Gang = {
 /** Lövhögarna längs vägen: små att springa rakt igenom, stora att hoppa i, och tre som är så djupa att den lilla försvinner. Den stora landar också i en när den hoppar ner från något. */
 const LOVHOGAR: Lovhog[] = ([
   [-6.4, -7, 1.3], [9.4, -26, 1.8], [-1.4, -62.3, 1.7], [7.5, -100, 2.4, 1], [BOJ.skjuts[0], BOJ.skjuts[2], 1.4], [...LOVBOKEN], [-10.8, -153.6, 1.4], [ROTGANG.av![0], ROTGANG.av![2], 1.7], [-7.5, -183, 1.9],
-  [9.2, -198, 1.7], [8.4, -224.5, 2.4, 1], [-7.6, -257.6, 1.6], [0, -277.8, 2.5, 1], [-9, -296, 1.7],
+  [9.2, -198, 1.7], [8.4, -224.5, 2.4, 1], [-7.6, -257.6, 1.6], [0, -277.8, 2.5, 1], [-9, -296, 1.7], ...LABLOV,
 ] as const).map(([x, z, r, djup = 0.25]) => ({ x, z, r, djup }));
 /** Stocken: en stor torr stam som hänger i tre lianer under roten. */
 const STOCKGANG: Gang = { id: 'stocken', halv: 0.22, ramlar: true, linje: [[2.34, 0.03, -161.1], [2.95, 0.42, -162.3], [4.6, 0.56, -165.6], [6.15, 0.6, -168.6], [7.7, 0.55, -171.7], [9.2, 0.42, -174.7], [9.8, 0.03, -175.9]] };
@@ -175,7 +177,7 @@ const NATT: Nattgang = {
   svampar: [[1.6, -252.9], [-1.4, -250.4], [-4.4, -252.9], [-6.2, -250.3], [-10.9, -252.2], [-6.1, -256.4], [-9.6, -257.6], [-4.6, -258.9], [-2.4, -256.6]], blind: [9.6, -258.2, 2.6],
 };
 /** Lyktorna: den första växer strax innanför porten och kan hänga vid ormbunken. */
-const LYKTAN = [{ krokar: [{ id: 'grenen', x: -2.6, y: 1.85, z: -245.4 }, { id: 'ormbunken', x: 3.5, y: 1.85, z: -259.2 }] }];
+const LYKTAN = [{ krokar: [{ id: 'grenen', x: -2.6, y: 1.85, z: -245.4 }, { id: 'ormbunken', x: 3.5, y: 1.85, z: -259.2 }] }, LABLYKTA];
 /** Högre än den lilla kan hoppa. */
 const HALL: Block = rundel(8.9, -232.6, 1.5, 3.6, 'sten');
 
@@ -199,7 +201,9 @@ const UGGLA: Uggla = {
   ],
   flyg: [[0, 0, 0, -313.6], [1.5, 0, 1.6, -313.9], [3.4, 0.2, 6.4, -317], [5.8, 1.6, 13, -327.5], [8.2, 3, 16.6, -341.5], [10.8, 1.8, 16.2, -358.5], [13.6, -1.6, 12.2, -377], [16, -2.2, 6.8, -392.5], [18, -0.8, 2.2, -404.5], [19.6, 0, 0, -411]],
 };
-const MOSSA = { x: -4.4, z: -426 };
+const MOSSA = { x: -4.4, z: -506 };
+/** Här slutar skogen, vid havet. */
+export const SLUT = -520;
 
 // ---------- Det som är i vägen ----------
 /** Stenarna på marken: x, z och storlek. De största får man hoppa upp på. */
@@ -208,8 +212,8 @@ const STENAR: [x: number, z: number, r: number][] = [
   [-7.4, 0.2, 0.23], [14.1, -60.3, 0.2], [6.5, -62.3, 0.34], [4.7, -61.5, 0.23], [-12.9, -107.6, 0.23], [-11.1, -93.2, 0.16], [-6.4, -98, 0.18], [6.9, -113, 0.37], [-4.7, -132.5, 0.18], [-8, -139, 0.35], [-10.3, -134.8, 0.55], [-12.3, -130.3, 0.56],
   [-13.4, -140.5, 0.36], [-11.9, -182.9, 0.38], [13.7, -213.5, 0.2], [6.4, -237.2, 0.35], [14, -188, 0.26], [13.9, -224.8, 0.3], [-11.4, -214.1, 0.16], [-4.8, -224.1, 0.43], [13, -191.8, 0.31], [-5.3, -235.6, 0.27], [10, -194.7, 0.4], [11.7, -248.7, 0.31],
   [-6.3, -191.3, 0.33], [13.6, -256.4, 0.17], [-14.1, -220.5, 0.43], [-6.7, -284.6, 0.55], [-10.7, -318.8, 0.38], [-12.5, -328.4, 0.38], [9.9, -302.2, 0.17], [13, -275.2, 0.18], [8.9, -309.3, 0.17], [-11.9, -328.3, 0.16], [11, -304.5, 0.4], [-12.8, -274.5, 0.36],
-  [-5.4, -268.5, 0.17], [-8.2, -326.6, 0.22], [-10.1, -280.5, 0.49], [-13.1, -288.7, 0.36], [-14.1, -298, 0.51], [-14, -282.5, 0.18], [10.8, -310.4, 0.18], [10.5, -303.7, 0.24], [-6.3, -301.3, 0.55], [6.7, -289.6, 0.16], [5.6, -306.6, 0.42], [12.7, -421.7, 0.16],
-  [-12.4, -411.3, 0.41], [13.9, -412.7, 0.16], [-11.5, -436.4, 0.38], [8.4, -435.8, 0.25], [10.8, -423.8, 0.45], [-5.7, -411.1, 0.21], [6.8, -434.9, 0.21], [-7.7, -422.8, 0.25], [-8.2, -425.3, 0.16], [4.6, -426.5, 0.28], [-11.8, -413.7, 0.54],
+  [-5.4, -268.5, 0.17], [-8.2, -326.6, 0.22], [-10.1, -280.5, 0.49], [-13.1, -288.7, 0.36], [-14.1, -298, 0.51], [-14, -282.5, 0.18], [10.8, -310.4, 0.18], [10.5, -303.7, 0.24], [-6.3, -301.3, 0.55], [6.7, -289.6, 0.16], [5.6, -306.6, 0.42], [12.7, -421.4, 0.16],
+  [-12.4, -411.3, 0.41], [13.9, -412.7, 0.16], [-5.7, -411.1, 0.21], [-11.8, -413.7, 0.54], [-10.4, -497.5, 0.42], [11.2, -503.5, 0.38], [9.6, -511.2, 0.27], [-11.7, -510.6, 0.5],
   // Vid grottan och hällen.
   [FALL.x - 3.4, FALL.z + 0.7, 0.5], [FALL.x - 2.2, FALL.z + 0.75, 0.34], [FALL.x + 1.8, FALL.z + 0.3, 0.32], [FALL.x + 3.8, FALL.z - 0.7, 0.5], [HALL.x - 2.2, HALL.z + 1.1, 0.5], [HALL.x - 1.6, HALL.z + 1.75, 0.32],
 ];
@@ -227,6 +231,7 @@ const foremal = (): [number, number, number, number][] => [
   ...BOKROT.flatMap(([a, l, v]): [number, number, number, number][] => [[...vidBoken(2.9, a), 0.42, 0.75], [...vidBoken(2.9 + l * 0.4, a + v * 0.4), 0.28, 0.36]]),
   [MOSSA.x, MOSSA.z, 1.2, 2.2],
   ...PELARE.map(([x, z]): [number, number, number, number] => [x, z, 0.62, 3.2]),
+  ...LABSAKER, ...TRADKROPPAR,
 ];
 
 const SKOG: Skog = {
@@ -240,7 +245,7 @@ const SKOG: Skog = {
   fall: FALL,
   paraply: { x: -8.6, z: -216, r: 1.7, topp: 1.15 },
   par: LYKTOR,
-  lyktor: LYKTAN, natt: NATT,
+  lyktor: LYKTAN, natt: NATT, lab: LAB, trad: JATTETRAD,
   // Klippan och strandkanten runt dammen.
   runt: [[FALL.x, FALL.z - 2.9, 3], ...Array.from({ length: 6 }, (_, i): [number, number, number] => [DAMM.x0 + 1.7, DAMM.z0 - 1.7 - i * 1.9, 1.15]), ...Array.from({ length: 8 }, (_, i): [number, number, number] => [DAMM.x0 + 3.6 + i * 1.9, DAMM.z0 - 1.7, 1.15])],
   foremal: foremal(),
@@ -256,21 +261,20 @@ const SKOG: Skog = {
 const paStigen = (s: number, x = STIGEN.pa(s)[0], z = STIGEN.pa(s)[1]): Godis => vid(0, x, 0.85, z);
 const godis: Godis[] = [
   // 1. Stigen
-  ...rad(0, 4, -0.5, -6.4, (i) => Math.sin(i * 1.3) * 1.5), vid(0, -7.8, 3.5, -15.6), vid(0, 1.2, 3.5, -8.4), vid(0, -11.5, 0.7, -8), vid(0, 11.8, 0.7, -5.5), vid(0, 0, 0.7, -22.8), vid(0, -0.8, 0.7, -25), vid(0, 9.4, 0.7, -25.4),
-  vid(0, 2.2, 0.7, -30.4), vid(0, 1.8, 0.7, -32.4), paStigen(6.6), paStigen(14.5), paStigen(23), paStigen(29), vid(0, OSTER.at(-1)!.x, 0.85, OSTER.at(-1)!.z), vid(0, VASTER.at(-1)!.x, 0.85, VASTER.at(-1)!.z), vid(0, 2, 2.1, -78.5), vid(0, -2.2, 0.8, -78.5),
+  ...rad(0, 3, -0.5, -5.4, (i) => Math.sin(i * 1.3) * 1.5), vid(0, -7.8, 3.5, -15.6), vid(0, 1.2, 3.5, -8.4), vid(0, -11.5, 0.7, -8), vid(0, 11.8, 0.7, -5.5), vid(0, 0, 0.7, -22.8), vid(0, 9.4, 0.7, -25.4),
+  vid(0, 2.2, 0.7, -30.4), paStigen(6.6), paStigen(14.5), paStigen(23), vid(0, OSTER.at(-1)!.x, 0.85, OSTER.at(-1)!.z), vid(0, VASTER.at(-1)!.x, 0.85, VASTER.at(-1)!.z), vid(0, 2, 2.1, -78.5), vid(0, -2.2, 0.8, -78.5),
   vid(0, -12.3, 0.7, -12.6, { dold: true }), vid(0, 12.4, 0.7, -17.4, { dold: true }), vid(0, 12.4, 0.7, -61.2, { dold: true }), vid(0, -12, 0.7, -31, { jord: true }),
   // 2. Rotlabyrinten
-  ...rad(1, 3, -96.5, -102, (i) => 1.2 - i * 0.8), vid(1, 6.6, 0.7, -100.4), vid(1, 8.1, 0.7, -99.2), vid(1, 8.3, 0.7, -101.2), vid(1, 9.2, 1.55, -110.6), vid(1, 10.6, 2.2, -111.5), vid(1, 12, 2.9, -112.4), vid(1, 2.95, 3, -122.6), vid(1, 2.15, 3.2, -126.3),
-  ...rad(1, 3, -131.5, -139.5, (i) => i - 1), vid(1, -11.8, 0.7, -139), vid(1, -12, 0.7, -153.6), vid(1, -5.6, 6, -159.2), vid(1, -0.6, 6.1, -160.2), vid(1, 10.4, 0.7, -160.2), vid(1, 4.7, 1.4, -165.8), vid(1, 6.7, 1.4, -169.7),
+  ...rad(1, 2, -96.5, -101, (i) => 1.2 - i * 1.2), vid(1, 6.6, 0.7, -100.4), vid(1, 8.3, 0.7, -101.2), vid(1, 9.2, 1.55, -110.6), vid(1, 12, 2.9, -112.4), vid(1, 2.95, 3, -122.6), vid(1, 2.15, 3.2, -126.3),
+  ...rad(1, 2, -131.5, -138, (i) => i * 1.6 - 0.8), vid(1, -11.8, 0.7, -139), vid(1, -12, 0.7, -153.6), vid(1, -5.6, 6, -159.2), vid(1, -0.6, 6.1, -160.2), vid(1, 10.4, 0.7, -160.2), vid(1, 4.7, 1.4, -165.8), vid(1, 6.7, 1.4, -169.7),
   vid(1, 12.6, 0.7, -95, { dold: true }), vid(1, -12.4, 0.7, -114, { dold: true }), vid(1, 13, 0.7, -144, { dold: true }), vid(1, -8.6, 0.7, -146.4, { jord: true }),
   // 3. Dimgläntan
-  ...rad(2, 3, -181.5, -187, (i) => (i - 1) * 0.8), vid(2, -11.6, 0.7, -191.6), vid(2, 11.6, 0.7, -193), vid(2, 0, 0.7, -208.6), vid(2, 0, 0.7, -210.8), vid(2, 5.5, 2.2, -213.5), vid(2, 9.8, 2.2, -212.4), vid(2, 12.4, 2.2, -216.2),
-  vid(2, -12.4, 0.7, -210.6), vid(2, 12.6, 0.7, -225), ...rad(2, 3, -225.5, -229.5, (i) => (i - 1) * 1.2), vid(2, HIDET.x, 0.7, -230.4), vid(2, 8, 2.2, -232), vid(2, -3.6, 0.7, -245), vid(2, 4.6, 0.7, -245.6), vid(2, -11.6, 0.7, -252.6), vid(2, BACK.x, 0.8, -264),
+  ...rad(2, 2, -181.5, -186, (i) => i * 1.4 - 0.7), vid(2, -11.6, 0.7, -191.6), vid(2, 11.6, 0.7, -193), vid(2, 0, 0.7, -208.6), vid(2, 5.5, 2.2, -213.5), vid(2, 9.8, 2.2, -212.4), vid(2, 12.4, 2.2, -216.2),
+  vid(2, -12.4, 0.7, -210.6), vid(2, 12.6, 0.7, -225), ...rad(2, 2, -225.5, -229, (i) => i * 2 - 1), vid(2, HIDET.x, 0.7, -230.4), vid(2, 8, 2.2, -232), vid(2, -3.6, 0.7, -245), vid(2, -11.6, 0.7, -252.6), vid(2, BACK.x, 0.8, -264),
   vid(2, -12.6, 0.7, -203, { dold: true }), vid(2, 12.6, 0.7, -204, { dold: true }), vid(2, 12.4, 0.7, -247, { dold: true }), vid(2, -12.2, 0.7, -223, { jord: true }),
-  // 4. Jätteugglan: innan hon vaknar, i luften och vid havet
-  ...rad(3, 2, -272.6, -276.4, (i) => i * 2 - 1), vid(3, -3.5, 0.7, -287.4), vid(3, 3, 0.7, -290), vid(3, -3.1, 0.7, -294), vid(3, 3.3, 0.7, -296.8), vid(3, -10.4, 0.7, -292), vid(3, 10.8, 0.7, -297),
-  ...Array.from({ length: 9 }, (_, i) => { const [x, y, z] = langsVagen(UGGLA.flyg, 4 + i * 1.6); return vid(3, x, y + 1, z); }), ...rad(3, 3, -413.8, -421.5, (i) => (i - 1) * 1.3), vid(3, 10.5, 0.7, -419), vid(3, -11.5, 0.7, -417),
-  vid(3, 11.8, 0.7, -275, { dold: true }), vid(3, 9.6, 0.7, -428.5, { dold: true }), vid(3, 6.4, 0.7, -423.4, { jord: true }),
+  // 4. Jätteugglan: innan hon vaknar, i luften, i labyrinten och i jätteträdet
+  ...rad(3, 2, -272.6, -276.4, (i) => i * 2 - 1), vid(3, -3.5, 0.7, -287.4), vid(3, -3.1, 0.7, -294), vid(3, -10.4, 0.7, -292), vid(3, 10.8, 0.7, -297), vid(3, 11.8, 0.7, -275, { dold: true }),
+  ...Array.from({ length: 5 }, (_, i) => { const [x, y, z] = langsVagen(UGGLA.flyg, 4 + i * 3.1); return vid(3, x, y + 1, z); }), vid(3, 9.4, 0.7, -409.6, { jord: true }), ...LABGODIS, ...TRADGODIS,
 ];
 
 // ---------- Momenten i ordning ----------
@@ -444,6 +448,23 @@ function smyga(): Moment {
   // Från första steget in i gläntan smyger datorns hund bara när den får. Följde den efter spelaren skulle de väcka henne.
   return { id: 'smyga', scen: 3, z: -297, nara: 20, direkt: true, klar: (v) => ['vaknar', 'flyger', 'hemma'].includes(iSkogen(v).uggla.lage), skall: gor('skall', -1), klibb: gor('klibb', 1) };
 }
+/** Labyrinten i tre delar. Reglerna vet var var och en ska, hur häckarna än har flyttat sig. */
+function labyrinten(): Moment[] {
+  const ga = (v: Varld, i: H): Mal => iSkogen(v).lab.mal(i), del = (id: string, z: number, klar: (v: Varld) => boolean): Moment => ({ id, scen: 3, x: 0, z, nara: 16, klar, fel: (v, i) => iSkogen(v).ljuset.vilse(i), skall: ga, klibb: ga });
+  return [
+    del('gangarna', -430, (v) => iSkogen(v).lab.port.port.vaken || iSkogen(v).lab.klar),
+    del('skivan', -445, (v) => iSkogen(v).lab.skiva.varv > 1 || iSkogen(v).lab.klar),
+    del('skilda', -457, (v) => iSkogen(v).lab.klar),
+  ];
+}
+/** Jätteträdet: först halvvägs upp, och sedan ända upp i klykan där hjärtknoppen hänger. */
+function tradet(): Moment[] {
+  const ga = (v: Varld, i: H): Mal | null => iSkogen(v).trad.mal(i), del = (id: string, z: number, klar: (v: Varld) => boolean): Moment => ({ id, scen: 3, x: 0, z, nara: 18, klar, fel: (v, i) => iSkogen(v).ljuset.vilse(i), skall: ga, klibb: ga });
+  return [
+    del('stammen', -480, (v) => iSkogen(v).trad.hogst >= JATTETRAD.flykt[1] || iSkogen(v).vaknat),
+    del('kronan', -488, (v) => iSkogen(v).trad.fas === 'klar'),
+  ];
+}
 const UTRULLAD: Bro = { fran: [BACK.x, 0.1, BACK.fran + 0.4], till: [BACK.x, 0.1, BACK.till - 0.4], b: 2.2 };
 /** Guldbenen: sidospår som båda behövs för. */
 const benen: Moment[] = [
@@ -474,19 +495,21 @@ const moment: Moment[] = [
   morkret(),
   smyga(),
   { id: 'flyget', scen: 3, z: -360, klar: (v) => iSkogen(v).uggla.lage === 'hemma', skall: () => null, klibb: () => null },
+  ...labyrinten(),
+  ...tradet(),
   // Står de i vägen för varandra bredvid mössan ylar de där de är.
   ...fynd('mossan', 3, MOSSA.z, MOSSA.x).map((m) => (m.id === 'ylet' ? { ...m, skall: ylar(m.skall), klibb: ylar(m.klibb) } : m)),
 ];
 
 export const bokskogen = tomBana({
-  id: 'bokskogen', miljo: 'skog', namn: 'Lysande bokskogen', nr: 'Kapitel 3', nasta: { nr: 'Kapitel 4', namn: 'Korallrevet' }, bredd: BREDD, zMin: -434, zMax: 10,
+  id: 'bokskogen', miljo: 'skog', namn: 'Lysande bokskogen', nr: 'Kapitel 3', nasta: { nr: 'Kapitel 4', namn: 'Korallrevet' }, bredd: BREDD, zMin: SLUT + 7, zMax: 10,
   scener: ['Stigen', 'Rotlabyrinten', 'Dimgläntan', 'Jätteugglan'],
   block: [
     mark(11, STRAND.kant), mark(STRAND.over, ROTEN.kant), mark(ROTEN.over, -120), mark(-129, DAMM.z0),
     { x: (DAMM.x0 - 14) / 2, topp: 0, z: (DAMM.z0 + DAMM.z2) / 2, b: DAMM.x0 + 14, h: 3, d: DAMM.z0 - DAMM.z2, typ: 'mark' }, { x: (DAMM.x0 + 14) / 2, topp: 0, z: (DAMM.z1 + DAMM.z2) / 2, b: 14 - DAMM.x0, h: 3, d: DAMM.z1 - DAMM.z2, typ: 'mark' },
     // Dammens inre hörn är runda.
     ...[DAMM.z0, DAMM.z1].map((z, i): Block => ({ x: DAMM.x0 + 0.33, topp: 0, z: z + (i ? 0.33 : -0.33), b: 2.15, h: 3, d: 1.5, typ: 'osynlig', vrid: i ? Math.PI / 4 : -Math.PI / 4 })),
-    mark(-175, BACK.fran), mark(BACK.till, -331), mark(-405, -441),
+    mark(-175, BACK.fran), mark(BACK.till, -331), mark(-405, SLUT),
     ...snar(PORT.z), ...tvars(ROTEN.z, ROTEN.topp, ROTEN.d, -14, 14, [(ROTEN.hal[0] + ROTEN.hal[1]) / 2], ROTEN.hal[1] - ROTEN.hal[0], 2.3),
     ...KLIPPA, ...ramp(), ...bo(BOKEN.x, BOKEN.z), ...ROTTER.flatMap((q) => tvars(q.z, 1.05, 1.1, q.x0, q.x1, q.hal, 1.5, 1.05)),
     ...LYKTOR.flatMap((q) => (q.port ? snar(q.port.z, 1, 1.3) : [])), ...bo(HIDET.x, HIDET.z), HALL, ...NATT.vallar,
@@ -494,7 +517,7 @@ export const bokskogen = tomBana({
   ],
   runda: [
     // Stammarna som står på banan. De andra står utanför kanten. Där ugglan landar är det fritt, så att vingarna får plats.
-    ...([[-11.6, -2.5, 1.1], [11.4, -12.4, 1.2], [12.6, -29.5, 1], [-12.7, -24.6, 0.9], [12.4, -105.6, 1.1], [-12.2, -130.4, 1], [ROTSTAM.x, ROTSTAM.z, ROTSTAM.r], [-12.4, -180.6, 1.1], [12, -183, 1.2], [-12.6, -235.8, 0.9], [13, -219.6, 0.8], [-12, -273, 1.2], [12.6, -282, 1], [-12.4, -306, 1.2], [12.2, -309, 1.1], [8.2, -432, 1]] as const).map(([x, z, r]) => ({ typ: 'bok' as const, x, z, r, h: 12 })),
+    ...([[-11.6, -2.5, 1.1], [11.4, -12.4, 1.2], [12.6, -29.5, 1], [-12.7, -24.6, 0.9], [12.4, -105.6, 1.1], [-12.2, -130.4, 1], [ROTSTAM.x, ROTSTAM.z, ROTSTAM.r], [-12.4, -180.6, 1.1], [12, -183, 1.2], [-12.6, -235.8, 0.9], [13, -219.6, 0.8], [-12, -273, 1.2], [12.6, -282, 1], [-12.4, -306, 1.2], [12.2, -309, 1.1], [11.9, -417.4, 1]] as const).map(([x, z, r]) => ({ typ: 'bok' as const, x, z, r, h: 12 })),
     { typ: 'bok', x: -7.2, z: UGGLA.z - 0.6, r: 2.5, h: 12 }, { typ: 'bok', x: 7.4, z: UGGLA.z - 1, r: 2.6, h: 12 },
   ],
   godis,
@@ -504,8 +527,8 @@ export const bokskogen = tomBana({
     { x: 0, y: 0, z: 3, scen: 0 }, { x: 2.5, y: 0, z: -93, scen: 1 }, { x: -2.7, y: 0, z: -179, scen: 2 }, { x: -2.5, y: 0, z: -270, scen: 3 }, { x: 2.5, y: 0, z: -416.5, scen: 3 },
   ],
   sak: { ...MOSSA, typ: 'mossa' }, vissling: 2,
-  egna: skogen(SKOG, [{ id: 'lianen', z: PORT.z }, { id: 'stigen', z: -46 }, { id: 'stam1', z: -124 }, { id: 'stam2', z: -168 }, { id: 'lyktor1', z: -206 }, { id: 'lyktor2', z: -241 }, { id: 'morkret', z: -264 }, { id: 'ugglan', z: -360 }]),
+  egna: skogen(SKOG, [{ id: 'lianen', z: PORT.z }, { id: 'stigen', z: -46 }, { id: 'stam1', z: -124 }, { id: 'stam2', z: -168 }, { id: 'lyktor1', z: -206 }, { id: 'lyktor2', z: -241 }, { id: 'morkret', z: -264 }, { id: 'ugglan', z: -360 }, { id: 'labyrinten', z: -468 }, { id: 'tradet', z: -490 }]),
   moment,
 });
 /** Måtten som bilden och testerna behöver. */
-export const SKOGEN = { ...SKOG, STENAR, LYKTFOT, PORT, STRAND, STIGEN, VAGEN, LEDER: LED, LED: { klibb: LEDHATTAR.klibb.map((h): P2 => [h.x, h.z]), skall: LEDHATTAR.skall.map((h): P2 => [h.x, h.z]) }, ROTEN, KLIPPA, RAMP, BOKEN, BOKROT, ROTTER, PELARE, ROTSTAM, DAMM, HIDET, HALL, VALLAR, BACK };
+export const SKOGEN = { ...SKOG, STENAR, LYKTFOT, MOSSA, PORT, STRAND, STIGEN, VAGEN, LEDER: LED, LED: { klibb: LEDHATTAR.klibb.map((h): P2 => [h.x, h.z]), skall: LEDHATTAR.skall.map((h): P2 => [h.x, h.z]) }, ROTEN, KLIPPA, RAMP, BOKEN, BOKROT, ROTTER, PELARE, ROTSTAM, DAMM, HIDET, HALL, VALLAR, BACK };

@@ -38,7 +38,7 @@ export function medLjus(m: THREE.MeshToonMaterial, kod: string) {
 /** En målad yta som svarar på skallet. `glod` i ett hörn säger hur mycket just den delen lyser när vågen går förbi. */
 export function svarsmaterial(namn: string, extra = '', huvud = '', horn: [string, string] = ['', ''], uniformer: Record<string, { value: unknown }> = {}) {
   return medLjus(malatMaterial(namn, extra, { huvud: `varying float vGlod;\n${LJUSVAG}${huvud}`, uniformer: { vagor, ...uniformer }, horn: [`attribute float glod;varying float vGlod;\n${horn[0]}`, `vGlod=glod;${horn[1]}`] }),
-    'vec2 sv=skallsken(vRum);outgoingLight=mix(outgoingLight,(diffuseColor.rgb*.25+vec3(.1,.62,.5))*(.75+.5*akv),min(.92,vGlod*sv.x))+vec3(.3,.85,.75)*sv.y*(.08+.6*vGlod);');
+    'vec2 sv=skallsken(vRum)*(1.-.7*smoothstep(.2,.6,dot(outgoingLight,vec3(.35,.55,.1))));outgoingLight=mix(outgoingLight,(diffuseColor.rgb*.25+vec3(.1,.62,.5))*(.75+.5*akv),min(.92,vGlod*sv.x))+vec3(.3,.85,.75)*sv.y*(.08+.6*vGlod);');
 }
 /** Rötterna i mörkret. */
 export const rotljus = svarsmaterial('rotljus');

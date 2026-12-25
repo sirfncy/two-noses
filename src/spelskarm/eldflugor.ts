@@ -15,11 +15,11 @@ const mitten = (vy: Varldsvy) => (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2;
 const bezier = (p: readonly P3[], n: number): P3[] => Array.from({ length: n }, (_, i) => { const t = i / (n - 1), u = 1 - t; return [0, 1, 2].map((k) => u * u * u * p[0][k] + 3 * u * u * t * p[1][k] + 3 * u * t * t * p[2][k] + t * t * t * p[3][k]) as P3; });
 
 // ---------- Svärmarna ----------
-const EN = 24, VILDA = 150;
+const EN = 24, VILDA = 176;
 function svarmarna(vy: Varldsvy, ljus: Sken) {
   const s = iSkogen(vy.v), alla = s.par.flatMap((q) => q.svarmar), N = alla.length * EN, form = ihopLys([lys(boll(0.075, (_x, y) => (y > 0.02 ? '#ffe27a' : '#ffc53d'), 6).scale(0.9, 0.85, 1.35).translate(0, 0, 0.05), 1), boll(0.05, '#4a3b45', 4).translate(0, 0.01, -0.075)]);
   const platser: Plats[] = Array.from({ length: N + VILDA }, (_, i) => ({ x: 0, y: 1, z: 0, s: i < N ? 0.85 + slump(i, 1) * 0.35 : 0.7 + slump(i, 1) * 0.3, vaken: 1 })), klunga = new Klunga(vy, form, platser, 0.02);
-  const kallor = platser.map((_, i) => ljus.ny({ x: 0, y: 0, z: 0, r: 0, gloria: i < N ? 0.3 : 0.4, farg: i >= N && i % 3 === 0 ? '#8df5e4' : LJUS.eld })), spar = alla.map((q) => Array.from({ length: 34 }, (): P3 => [q.x, q.y, q.z])), hem = platser.map((_, i): P3 => [(slump(i, 3) - 0.5) * 27, 0.7 + slump(i, 4) * 2.6, 8 - ((i - N + slump(i, 5)) / VILDA) * 440]);
+  const kallor = platser.map((_, i) => ljus.ny({ x: 0, y: 0, z: 0, r: 0, gloria: i < N ? 0.3 : 0.4, farg: i >= N && i % 3 === 0 ? '#8df5e4' : LJUS.eld })), spar = alla.map((q) => Array.from({ length: 34 }, (): P3 => [q.x, q.y, q.z])), hem = platser.map((_, i): P3 => [(slump(i, 3) - 0.5) * 27, 0.7 + slump(i, 4) * 2.6, 8 - ((i - N + slump(i, 5)) / VILDA) * 520]);
   alla.forEach((q, k) => { for (let i = 0; i < EN; i++) Object.assign(platser[k * EN + i], { x: q.x, y: q.y, z: q.z }); });
   const sken = alla.map((q) => ljus.ny({ x: q.x, y: q.y, z: q.z, golv: 0.01, r: 2.4, gloria: 1.5, farg: '#ffcf5c', lampa: 6 }));
   vy.uppdatera.push((t, dt) => {

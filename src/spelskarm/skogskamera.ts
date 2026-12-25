@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import { iSkogen, langsVagen, mjukt, type UgglaLage } from '../regler/skogen';
 import type { Varld } from '../regler/varld';
+import { SLUT } from '../varldar/bokskogen';
 import { dimma } from './former';
 import type { Bilden } from './kapitelvy';
 import { LANDSKAP } from './landskap';
@@ -23,8 +24,16 @@ export function skogskameran(v: Varld) {
   const s = iSkogen(v), u = s.uggla, [a, b] = v.hundar, z = (a.z + b.z) / 2, y = Math.max(0, Math.min(a.y, b.y)), kl = v.hundar[v.med('klibb')];
   // Den som är högt uppe och den som lyser nerifrån ska båda synas.
   if (kl.y > 0.05 && (s.stammar.some((q) => q.fas) || s.gangar.some((g) => g.pa[v.med('klibb')]))) return { y: Math.min(1.6, kl.y * 0.24), bort: kl.y * 0.42, titt: kl.y * 0.2 };
-  // Vid havet ligger kameran lågt, så att gryningen syns vid horisonten.
-  if (u.lage === 'hemma' || u.lage === 'flyger') return { y: y - 4.2, bort: 1.5, titt: 5.4 };
+  // I jätteträdet ser den rakt in i stammen, och följer den som är längst ner uppåt.
+  if (s.trad.fas === 'sover' && u.lage === 'hemma' && z < -470) {
+    const inne = mjukt(klam((-470 - z) / 8)), hog = Math.max(a.y, b.y), isar = Math.abs(a.y - b.y);
+    return { y: y + (hog - y) * 0.45 + 0.3 * inne, bort: 3.2 * inne + Math.max(0, isar - 2.5) * 0.9, titt: 1.5 * inne, hojd: 0.68 - 0.44 * inne, mer: 2 * inne };
+  }
+  // Vid havet ligger kameran lågt, så att gryningen syns vid horisonten. I labyrinten ser den ner i gångarna.
+  if (u.lage === 'hemma' || u.lage === 'flyger') {
+    const havet = mjukt(klam((-492 - z) / 9)), lab = mjukt(klam((-416 - z) / 6)) * (1 - mjukt(klam((-470 - z) / 6)));
+    return { y: y - 4.2 * havet, bort: 1.5 * havet - 1.8 * lab, titt: 5.4 * havet, hojd: 0.68 + 0.62 * lab, mer: -5 * lab };
+  }
   // I mörkret ser den lite mer rakt ner, så att vallarna aldrig skymmer stigen.
   const natt = mjukt(klam((-241.5 - z) / 3.5)) * (1 - mjukt(klam((-259 - z) / 5)));
   if (natt > 0) return { bort: -1.2 * natt, hojd: 0.68 + 0.24 * natt, mer: -6 * natt };
@@ -41,6 +50,12 @@ const FILMEN: [t: number, kam: [number, number, number], mot: [number, number, n
   // In mot gryningen och havet.
   [13.2, [14, 8.4, 12], [0, 4, -5]], [15.2, [4, 9, 20], [0, 2.8, -9]], [17.4, [0.2, 7, 17.5], [0, 2.4, -8]], [LANDAR, [0, 5.4, 14.5], [0, 2.4, -4]],
 ];
+/** När jätteträdet vaknar: nära hjärtat, bakåt medan kronan tänds, högt över labyrinten där de gick, och ner genom kronan till havet på andra sidan. */
+const VAKNAR_TRADET: [t: number, kam: [number, number, number], mot: [number, number, number]][] = [
+  [0, [0.4, 14.6, -473.5], [1.9, 15.2, -487]], [1.1, [0.2, 14.8, -472.4], [2, 15.6, -487]], [2.6, [-2, 17, -459], [0.6, 15.6, -488]], [4.2, [-5, 36, -424], [0, 4, -474]], [5.4, [-3, 47, -409], [0, 0, -462]], [6.8, [1, 47, -414], [0, 0, -468]],
+  [8.2, [2.5, 41, -455], [0, 6, -496]], [9.1, [1.6, 28, -476], [0, 2.4, -501]], [10.4, [0, 5.4, -486], [0, 5.4, -503]],
+];
+const TVAR = VAKNAR_TRADET.map(([t, p]) => [t, ...p] as const), TMOT = VAKNAR_TRADET.map(([t, , m]) => [t, ...m] as const);
 const VAR = FILMEN.map(([t, p]) => [t, ...p] as const), MOT = FILMEN.map(([t, , m]) => [t, ...m] as const);
 
 const egen = new THREE.Vector3(), egenQ = new THREE.Quaternion(), hjalp = new THREE.PerspectiveCamera(), NATT = new THREE.Color(LANDSKAP.skog.dis), DAG = new THREE.Color('#7f8fb0'), SOL = [new THREE.Color(LANDSKAP.skog.sol[0]), new THREE.Color('#ffd2ac')], LUFT = [new THREE.Color(LANDSKAP.skog.luft[0]), new THREE.Color('#ffd9cf')], MARK = [new THREE.Color(LANDSKAP.skog.luft[1]), new THREE.Color('#5f7a6a')];
@@ -59,6 +74,22 @@ function seddfilmen(u: UgglaLage, { scen, kam, hundar }: Bilden) {
   kam.updateProjectionMatrix();
   lattare(scen, 0.4 * f);
 }
+/** Skogen vaknar. Filmen slutar mjukt i den vanliga kameran, som då är på andra sidan trädet. */
+function tradfilmen(vy: Varldsvy, { scen, kam }: Bilden, t: number) {
+  const slut = INST.skog.trad.vaknar, f = mjukt(klam(t / 0.9)) * (1 - mjukt(klam((t - slut + 1.3) / 1.3))), p = langsVagen(TVAR, Math.min(t, slut)), m = langsVagen(TMOT, Math.min(t, slut)), z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2;
+  egen.copy(kam.position);
+  egenQ.copy(kam.quaternion);
+  hjalp.position.set(...p);
+  hjalp.lookAt(...m);
+  kam.position.lerpVectors(egen, hjalp.position, f);
+  kam.quaternion.slerpQuaternions(egenQ, hjalp.quaternion, f);
+  kam.fov += 5 * f;
+  kam.updateProjectionMatrix();
+  // Så här högt upp syns inga skuggor mellan stammarna, och de kostar mest av allt.
+  const uppe = mjukt(klam((t - 1.4) / 1.6)) * (1 - mjukt(klam((t - slut + 1.8) / 1.8)));
+  lattare(scen, uppe);
+  if (uppe > 0) for (const q of vy.bitar) if (q.z < -400 && q.z > z - 90 && !q.g.userData.dolt) (q.g.visible = true), q.klipp?.(-396, z - 40, z - 14, -396, -396);
+}
 /** Dimman lättar: bildens avstånd flyttas utåt. */
 function lattare(scen: THREE.Scene, f: number) {
   const dis = scen.fog as THREE.Fog;
@@ -70,10 +101,10 @@ export function skogsfilmen(vy: Varldsvy, bild: Bilden) {
   const { scen, kam, sol, luft } = bild;
   const u = iSkogen(vy.v).uggla, z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, T = u.lage === 'vaknar' ? u.t - VAKNAR : u.lage === 'flyger' ? u.t : LANDAR + u.t;
   const styr = u.lage === 'vaknar' ? mjukt(klam(u.t / 1.5)) : u.lage === 'flyger' ? 1 : u.lage === 'hemma' ? 1 - mjukt(klam(u.t / 3)) : 0;
-  // Gryningen kommer när havet syns, och är kvar när de har landat.
-  const g = u.lage === 'hemma' ? 1 : u.lage === 'flyger' ? mjukt(klam((u.t - 10.5) / 7.5)) : 0;
+  // Gryningen kommer när jätteträdet har vaknat, och är kvar sedan.
+  const g = mjukt(klam((iSkogen(vy.v).vaketi - 0.6) / 5));
   gryning.value = g;
-  sjunken.value = u.lage === 'flyger' ? mjukt(klam((u.t - 1.5) / 5)) * (1 - 0.6 * mjukt(klam((u.t - 15) / 4))) : u.lage === 'hemma' ? 0.4 : 0;
+  sjunken.value = u.lage === 'flyger' ? mjukt(klam((u.t - 1.5) / 5)) * (1 - mjukt(klam((u.t - 15) / 4))) : u.lage === 'hemma' ? 0.4 * g : 0;
   sol.color.lerpColors(SOL[0], SOL[1], g);
   luft.color.lerpColors(LUFT[0], LUFT[1], g);
   luft.groundColor.lerpColors(MARK[0], MARK[1], g);
@@ -83,6 +114,8 @@ export function skogsfilmen(vy: Varldsvy, bild: Bilden) {
   // I gläntan anas hon genom dimman redan från början.
   if (u.vilar || u.lage === 'hoar') lattare(scen, 0.13 * mjukt(klam((-272 - z) / 8)));
   if (u.lage === 'hoar' || u.yr > 0) seddfilmen(u, bild);
+  const { trad } = iSkogen(vy.v);
+  if (trad.fas === 'vaknar') return tradfilmen(vy, bild, trad.t);
   if (styr <= 0) return;
   const t = Math.min(T, LANDAR), mitt: [number, number, number] = u.lage === 'hemma' ? [u.u.flyg.at(-1)![1], 0, u.u.flyg.at(-1)![3]] : [u.x, u.y, u.z], p = langsVagen(VAR, t), m = langsVagen(MOT, t);
   egen.copy(kam.position);
@@ -96,5 +129,5 @@ export function skogsfilmen(vy: Varldsvy, bild: Bilden) {
   // Uppe i luften ser man långt. Allt som står nära ravinen ritas, även det som ligger bakom.
   const uppe = dimlatt(u);
   lattare(scen, uppe);
-  if (uppe > 0) for (const q of vy.bitar) if (q.z > -445 && q.z - z < bakom(u) && z - q.z < 132) (q.g.visible = true), q.klipp?.(z + 46, z - 134, z - 64, z - 27, z + 46);
+  if (uppe > 0) for (const q of vy.bitar) if (q.z > SLUT - 8 && q.z - z < bakom(u) && z - q.z < 132) (q.g.visible = true), q.klipp?.(z + 46, z - 134, z - 64, z - 27, z + 46);
 }

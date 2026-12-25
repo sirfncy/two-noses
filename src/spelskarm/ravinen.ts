@@ -11,6 +11,7 @@ import { bakom, dimlatt } from './skogskamera';
 import { svampform } from './svampar';
 import type { Ugglan } from './uggla';
 import type { Varldsvy } from './varldsvy';
+import { SLUT } from '../varldar/bokskogen';
 
 /** Ravinen som ugglan flyger över: klipporna med lysande hyllor, floden långt där nere, dimman och alla trädkronorna. */
 const BOTTEN = -17, FLODEN = -368, VIDD = 120;
@@ -86,7 +87,7 @@ export function ravinen(vy: Varldsvy, ljus: Sken, vingar: Ugglan['nu']) {
   let n = 0;
   // En krona på varje stam, och skogen fortsätter långt ut åt sidorna.
   for (const { z, krona: q } of STAMMARNA) if (q) krona(kronor, q.x, q.y, z, q.r, n++);
-  for (const [z0, z1] of [[-284, -329], [-408, -434]]) for (let z = z0; z > z1; z -= 7.5) for (const s of [-1, 1]) for (let rad = 0; rad < 8; rad++) { const k = n++; krona(langtUt, s * (33 + rad * 9.5 + slump(k, 1) * 5), 11 + slump(k, 2) * 3, z - slump(k, 3) * 6, 5.4 + slump(k, 4) * 2.2, k); }
+  for (const [z0, z1] of [[-284, -329], [-408, SLUT + 6]]) for (let z = z0; z > z1; z -= 7.5) for (const s of [-1, 1]) for (let rad = 0; rad < 8; rad++) { const k = n++; krona(langtUt, s * (33 + rad * 9.5 + slump(k, 1) * 5), 11 + slump(k, 2) * 3, z - slump(k, 3) * 6, 5.4 + slump(k, 4) * 2.2, k); }
   const nere: Plats[] = [];
   for (let i = 0; i < 190; i++) {
     const k = n++, x = (slump(k, 1) - 0.5) * 2 * 100, z = -338 - slump(k, 2) * 60, d = Math.abs(z - floden(x));
@@ -123,10 +124,10 @@ export function ravinen(vy: Varldsvy, ljus: Sken, vingar: Ugglan['nu']) {
   });
   /** Kronorna och svamparna på hyllorna. Ritas när kameran står på sin plats, så att bara det som syns kostar något. */
   return (kam: THREE.Camera) => {
-    const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, u = iSkogen(vy.v).uggla, uppe = dimlatt(u) > 0, bak = bakom(u);
+    const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, u = iSkogen(vy.v).uggla, vaknar = iSkogen(vy.v).trad.fas === 'vaknar', uppe = vaknar || dimlatt(u) > 0, bak = vaknar ? 84 : bakom(u);
     kam.updateMatrixWorld();
-    if (uppe || z < -245) kron.rita(z, {}, uppe ? 130 : z < -268 ? 66 : 46, uppe ? bak : 16, kam);
-    if (uppe || z < -395) sidor.rita(z, {}, uppe ? 130 : 46, uppe ? bak : 30, kam);
-    if (uppe) dal.rita(z, {}, 130, 110, kam), hylla.rita(z, {}, 130, 90, kam);
+    if (uppe || z < -245) kron.rita(z, {}, vaknar ? 44 : uppe ? 130 : z < -268 ? 66 : 46, uppe ? bak : 16, kam);
+    if (uppe || z < -395) sidor.rita(z, {}, vaknar ? 44 : uppe ? 130 : 46, uppe ? bak : 30, kam);
+    if (uppe && !vaknar) dal.rita(z, {}, 130, 110, kam), hylla.rita(z, {}, 130, 90, kam);
   };
 }

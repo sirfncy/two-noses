@@ -1,20 +1,21 @@
 import * as THREE from 'three';
 import { kant, type Bana } from '../regler/bana';
 import { mjukt } from '../regler/skogen';
-import { SKOGEN } from '../varldar/bokskogen';
+import { SKOGEN, SLUT } from '../varldar/bokskogen';
 import { BRUS, dimma, farga, glsl, hud, ihop, kantad, malatMaterial, markkontur, pa, ror, sak, slump, stra, tiden, utanSkugga, boll, vattenmaterial } from './former';
 import { sten } from './klippor';
 import { flyttblock } from './rotter';
 import { barkoga, boklov, braken, krona, LOV, lovruska, MOSSA, nattstam, ormbunke, rotform, tjocktlov, tvasidig, type G, type P3 } from './skogsform';
 import { ihopLys, Klunga, lys, vaket, type Plats } from './skogsljus';
-import { LJUSVAG, medLjus, morkgrad, vagor } from './skogsmorkret';
+import { LAB } from '../varldar/labyrinten';
+import { hurMorkt, LJUSVAG, medLjus, morkgrad, vagor } from './skogsmorkret';
 import type { Pensel, Varldsvy } from './varldsvy';
 
 /** Marken i bokskogen: mossan med stigen av nertrampade löv, månljuset som letar sig ner, mossarna mellan öarna och allt som växer. */
 type P2 = [x: number, z: number];
 const P = Math.PI, BRETT = 46;
 /** Kartan över marken: halva bredden, var den börjar och hur lång den är. */
-const KARTA = { halv: 24, fran: 14, langd: 460, nx: 160, nz: 1536 } as const;
+const KARTA = { halv: 24, fran: 14, langd: 546, nx: 160, nz: 1824 } as const;
 
 // ---------- Öarna ----------
 /** En ö uppifrån: hela kanten, och de delar av den som är strand. Vattnet ligger alltid till vänster när man följer stranden. */
@@ -44,7 +45,7 @@ const OAR: O[] = [
 ];
 /** Ön med ugglan och den vid havet har branta kanter mot ravinen. De ritas av `ravinen.ts`. */
 export const UGGLEON: O = { kanten: [...fram(BACK.till), ...bak(-331)], strander: [fram(BACK.till), bak(-331)] };
-export const HAVSON: O = { kanten: [...fram(-405), ...bak(-441)], strander: [fram(-405), bak(-441)] };
+export const HAVSON: O = { kanten: [...fram(-405), ...bak(SLUT)], strander: [fram(-405), bak(SLUT)] };
 
 // ---------- Kartan ----------
 /** Stigarna av nertrampade löv: halva bredden och punkterna. En ensam punkt är en liten glänta. */
@@ -54,7 +55,11 @@ const STIGAR: [halv: number, ...p: P2[]][] = [
   [1.2, [0.7, -128], [0.2, -134], [-1.5, -139], [-5.5, -144.5], [-8, -149], [-8.4, -156.5], [-6.2, -160], [0, -160.3], [8.6, -160.4], [10.3, -163]], [0.8, [0, -134.2], [5.8, -134.4], [9.6, -134.8]], [1.3, [6.4, -134.6]],
   [1.25, [5.2, -174], [2.6, -177.4], [0.5, -181], [0, -185], [0, -192], [0, -206], [0, -216], [0, -224], [0, -241], [-0.4, -243.6], [1.4, -245.8], [4.6, -246.9], [5.2, -248.9], [4.4, -250.8], [1, -251.9], [-4, -251.5], [-7.9, -252], [-8.5, -254.5], [-7.4, -256.7], [-3.4, -257.7], [0.4, -258.4], [1.5, -260], [1.5, -262.5]], [1.2, [-2.2, -244.4]], [0.7, [0, -194.5], [-5, -198], [-9.4, -199.2]], [0.7, [0, -194.5], [5, -198.6], [9.2, -200.4]], [1.4, [-9.5, -199.4]], [1.4, [9.3, -200.6]],
   [0.65, [0, -211], [-6, -214.6]], [1.9, [-8.6, -216]], [2.6, [8.5, -214.6]], [0.65, [0, -226.6], [-5, -228.4], [-9.2, -228.2]], [0.7, [0, -227.4], [6.2, -231.4]],
-  [1.6, [1.5, -266], [0.6, -270], [0, -276], [0, -284], [0, -300], [0, -312]], [3.4, [0, -312.6]], [1.4, [0, -404], [0, -411], [-0.6, -417], [-3, -423], [-4.4, -426.4]], [2.4, [-4.4, -426.4]],
+  [1.6, [1.5, -266], [0.6, -270], [0, -276], [0, -284], [0, -300], [0, -312]], [3.4, [0, -312.6]],
+  // Labyrinten: gångarna, skivan, de två sidorna och gläntan runt trädet.
+  [1.3, [0, -404], [0, -411], [0.5, -417], [0, -422], [0, -441.5]], [1.15, [-8.8, -425.2], [8.8, -425.2]], [1.15, [-8.8, -429.6], [8.8, -429.6]], [1.15, [-8.8, -434], [8.8, -434]], [1.1, [-8.8, -425.2], [-8.8, -429.6]], [1.1, [4.4, -425.2], [4.4, -429.6]], [1.1, [-4.4, -429.6], [-4.4, -434]], [1.1, [8.8, -429.6], [8.8, -434]],
+  [1.2, [3.8, -445.2], [7.4, -445.2]], [1.2, [0, -448.6], [0, -451], [-2.6, -453.2], [-2.6, -468], [-1.4, -472]], [1.2, [0, -451], [2.6, -453.2], [2.6, -468], [1.4, -472]],
+  [5, [0, -476.5]], [1.7, [-4.4, -479], [-7.4, -483], [-7.6, -488], [-5, -492.6], [0, -495]], [1.7, [4.4, -479], [7.4, -483], [7.6, -488], [5, -492.6], [0, -495]], [1.4, [0, -495], [-1.8, -500], [-4.4, -506]], [2.4, [-4.4, -506.4]],
 ];
 const tillStracka = (x: number, z: number, [ax, az]: P2, [bx, bz]: P2) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
 /** Hur långt det är till närmaste stig, från dess kant. Mindre än 0 är på stigen. */
@@ -138,6 +143,8 @@ outgoingLight+=vec3(.5,.78,1.)*dagg*.62*(1.-gry);
 // Skallets våg: fronten rullar ut, och efter den lyser mossan i prickar och stigens kanter som två band.
 vec2 sv=skallsken(vQ.xz);
 if(sv.x+sv.y>.004){float kanten=1.-smoothstep(0.,.34,abs(slinga-.18)),prick=1.-smoothstep(.2,.31,dutt),tradar=smoothstep(.63,.7,n3(vec3(vQ.x*1.9,6.,vQ.z*1.9)));
+// Där lyktan redan lyser behövs inte skallets ljus, annars blir marken vit.
+sv*=1.-.8*smoothstep(.16,.5,dot(outgoingLight,vec3(.35,.55,.1)));
 outgoingLight+=sv.x*(vec3(.008,.085,.1)*(1.-stig*.7)+vec3(.05,.42,.38)*prick*(1.-stig)+vec3(.02,.2,.24)*tradar*(1.-stig)+vec3(.26,.66,.5)*kanten*(.5+.6*drag))*(1.-brant*.5)+vec3(.3,.8,.72)*sv.y*.5;}`);
 
 /** Mossen: mörkt stilla vatten med gungflyn av vitmossa, och månen i smala strimmor. I bäckarna rinner det. */
@@ -182,7 +189,7 @@ export const STAMMARNA: { x: number; z: number; r: number; /** Kronans mitt och 
 export function vaxtlighet(b: Bana, { stort, smatt }: Pensel, upptaget: Upptaget) {
   const ormbunkar: Plats[] = [], liljor: Plats[] = [], TON = ['#ffffff', '#d6f2e4', '#eafff0', '#bfe3dc'].map((f) => new THREE.Color(f));
   const ledigt = (x: number, z: number, r: number) => upptaget.every(([ux, uz, ur]) => Math.hypot(ux - x, uz - z) > ur + r);
-  const land: P2[] = [[14, STRAND.kant], [STRAND.over, ROTEN.kant], [ROTEN.over, -120], [-129, DAMM.z2], [-175, BACK.fran], [BACK.till, -331], [-405, -441]];
+  const land: P2[] = [[14, STRAND.kant], [STRAND.over, ROTEN.kant], [ROTEN.over, -120], [-129, DAMM.z2], [-175, BACK.fran], [BACK.till, -331], [-405, SLUT]];
   const lagg = (vart: typeof stort, x: number, z: number, y: number, ...g: G[]) => vart(z, ...g.map((q) => q.translate(x, y, z)));
   // Stammarna på banan har en kropp i reglerna. Den synliga stammen är lite smalare, för rötterna breder ut sig.
   b.runda.filter((q) => q.typ === 'bok').forEach((q, i) => {
@@ -197,8 +204,8 @@ export function vaxtlighet(b: Bana, { stort, smatt }: Pensel, upptaget: Upptaget
     const n = nr++, r = 0.55 + slump(n, 1) * 0.6 + (rad ? 0.15 : 0), x = s * ([15.6, 19.4, 24.6][rad] + slump(n, 2) * [1.5, 3, 5][rad]), pz = Math.min(z0 - 0.7, z - slump(n, 3) * 2.2 - rad * 1.1);
     if (pz < z1 + 0.7 || (z1 === DAMM.z2 && s > 0 && pz < DAMM.z0 + 0.8 && pz > DAMM.z1 - 0.8) || slump(n, 4) < 0.12) continue;
     // Framför ugglan och havet är det öppet, så att de syns.
-    if (pz < -436) continue;
-    const i = hoga, topp = pz < -272 ? { x: x + s * 0.6, y: 12.6 + slump(i, 2) * 1.6 - (pz < -424 ? 1.2 : 0), r: 2.5 + r * 0.9 + slump(i, 4) * 1.1 } : undefined;
+    if (pz < SLUT + 5) continue;
+    const i = hoga, topp = pz < -272 ? { x: x + s * 0.6, y: 12.6 + slump(i, 2) * 1.6 - (pz < SLUT + 18 ? 1.2 : 0), r: 2.5 + r * 0.9 + slump(i, 4) * 1.1 } : undefined;
     if (topp) hoga++;
     STAMMARNA.push({ x, z: pz, r, krona: topp });
     lagg(rad ? smatt : stort, x, pz, 0, ...nattstam(13, r, n, { fin: [0.85, 0.55, 0.45][rad], ljus: rad ? 0.35 : 0.7, rotter: rad ? 0 : 5 }));
@@ -316,7 +323,7 @@ gl_FragColor=vec4(mix(${glsl('#a9dcff')},${glsl('#ffc79a')},gry)*a,1.);
       slojor.setMatrixAt(i, d.matrix);
     }
     // Uppe i luften finns inga stammar som strålarna kan falla mellan.
-    u.styrka.value = z > -300 ? 1 : 1 - mjukt(Math.max(0, Math.min(1, (Math.min(vy.v.hundar[0].y, vy.v.hundar[1].y) - 0.6) / 4)));
+    u.styrka.value = z > -300 || z < LAB.fran + 8 ? 1 - 0.92 * hurMorkt(z - 2) : 1 - mjukt(Math.max(0, Math.min(1, (Math.min(vy.v.hundar[0].y, vy.v.hundar[1].y) - 0.6) / 4)));
     stralar.visible = u.styrka.value > 0.01;
     for (let i = 0; i < 9; i++) {
       const pz = plats(i * 7.1, z + 4, 64), hel = Math.max(0, Math.min(1, (z + 4 - pz) / 5, (pz - z + 60) / 12));

@@ -32,13 +32,19 @@ const kor = (v: Varld, sek: number, a: Partial<Styrning> | (() => Styrning), b: 
 const ramlaI = (v: Varld, i: 0 | 1, x: number, z: number) => { const q = (v as unknown as { inre: { trygg: number[] }[] }).inre[i], trygg = [...q.trygg]; stall(v, i, x, z, 0.5); q.trygg = trygg; };
 const skall = (v: Varld, i: 0 | 1 = LITEN) => { const s = [STILLA, STILLA]; s[i] = { ...STILLA, formaga: 1 }; v.steg([s[0], s[1]]); };
 
-test('100 godisar, 25 i varje scen, och alla går att nå', () => {
-  const g = bokskogen.godis, b = bokskogen, { stigar, uggla, toner, boj, rot } = SKOGEN, gangar = [bojgang(boj), rot.gang, rot.stock].map((q) => new GangLage(q));
-  expect(g.length).toBe(100);
-  expect([0, 1, 2, 3].map((s) => g.filter((q) => q.scen === s).length)).toEqual([25, 25, 25, 25]);
-  expect(g.filter((q) => q.dold || q.under || q.jord).length).toBe(15);
+test('85 små ben, lika många i varje scen, och alla går att nå', () => {
+  const g = bokskogen.godis, b = bokskogen, { stigar, uggla, toner, boj, rot, trad } = SKOGEN, gangar = [bojgang(boj), rot.gang, rot.stock].map((q) => new GangLage(q));
+  // Med de tre stora, som är värda fem var, blir det precis hundra.
+  expect(g.length + b.ben.length * INST.guldben).toBe(100);
+  expect([0, 1, 2, 3].map((s) => g.filter((q) => q.scen === s).length)).toEqual([21, 21, 21, 22]);
+  expect(g.filter((q) => q.dold || q.under || q.jord).length).toBe(14);
   const fel: string[] = [];
   g.forEach((q, i) => {
+    // Inne i jätteträdet hänger de ovanför hyllorna.
+    if (q.z < -484 && q.z > -488) {
+      if (!trad.hyllor.some((k) => Math.abs(k.x - q.x) < k.b / 2 && q.y - k.y > 0.3 && q.y - k.y < 1.2)) fel.push(`${i} i trädet`);
+      return;
+    }
     // I luften samlas det som ligger vid ugglans väg.
     if (q.y > 7 || (q.z < -331 && q.z > -405)) {
       if (!Array.from({ length: 400 }, (_, k) => langsVagen(uggla.flyg, k / 20)).some(([x, y, z]) => Math.hypot(x - q.x, y + 1 - q.y, z - q.z) < 1.2)) fel.push(`${i} i luften`);
@@ -282,8 +288,8 @@ test('varje inspelning som skogen och scenen dit ber om finns', () => {
 });
 
 test('varje händelse i skogen har ett eget ljud med minst en inspelning', () => {
-  const tabell = ljudkod.slice(ljudkod.indexOf('const LJUD'), ljudkod.indexOf('const MOLN')), rader = new Map([...tabell.matchAll(/\n {2}'(skog:[a-z]+)': ([^]*?)(?=\n {2}(?:\/\/|')|\n};)/g)].map((m) => [m[1], m[2]]));
-  const handelser = [...new Set([...(regelkod + ljuskod + klatterkod + brokod).matchAll(/'(skog:[a-z]+)'/g)].map((m) => m[1]))];
+  const tabell = ljudkod.slice(ljudkod.indexOf('const LJUD'), ljudkod.indexOf('const MOLN')), rader = new Map([...tabell.matchAll(/\n {2}'(skog:[a-z-]+)': ([^]*?)(?=\n {2}(?:\/\/|')|\n};)/g)].map((m) => [m[1], m[2]]));
+  const handelser = [...new Set([...(regelkod + ljuskod + klatterkod + brokod).matchAll(/'(skog:[a-z-]+)'/g)].map((m) => m[1]))];
   expect(handelser.length).toBeGreaterThan(25);
   expect(handelser.filter((h) => !/\bin: |hoar\(/.test(rader.get(h) ?? ''))).toEqual([]);
 });

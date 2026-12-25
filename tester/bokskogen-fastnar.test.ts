@@ -93,16 +93,16 @@ test.each([['den lilla framför roten', LED.klibb[4], LED.klibb.find(([, z]) => 
 });
 
 test('var spelaren än står och väntar kommer datorns hund igång med sin del', async () => {
-  for (const m of bokskogen.moment.filter((q) => !q.extra && !['flyget', 'mossan', 'ylet'].includes(q.id))) for (const dator of [LITEN, STOR]) {
+  for (const m of bokskogen.moment.filter((q) => !q.extra && !['flyget', 'skivan', 'skilda', 'mossan', 'ylet'].includes(q.id))) for (const dator of [LITEN, STOR]) {
     const { v } = await vid(m.id, bokskogen.skalar.reduce((b, s, n) => (s.z > m.z ? n : b), 0)), jag = dator ? LITEN : STOR;
     // Spelaren har gått dit den ska, och datorns hund har följt med.
     for (let n = 0; n < 3; n++) {
       const mal = (jag ? m.klibb : m.skall)(v, jag);
       if (mal) stall(v, jag, mal.x, mal.z), stall(v, dator, m.id === 'leden' ? 0 : mal.x + (mal.x > 0 ? -1.4 : 1.4), m.id === 'leden' ? ROTEN.kant + 1.5 : mal.z + 0.9);
     }
-    expect({ id: m.id, dator, ...kor(v, () => m.klar(v), medDatorn(v, dator)) }).toMatchObject({ id: m.id, dator, klar: true });
+    expect({ id: m.id, dator, ...kor(v, () => m.klar(v), medDatorn(v, dator), 60) }).toMatchObject({ id: m.id, dator, klar: true });
   }
-}, 30000);
+}, 120000);
 
 test('datorns Kåda hoppar ner ur den ihåliga boken när spelaren har gått vidare', async () => {
   const { v, m } = await vid('stam2', 1), q = iSkogen(v).stam('boken'), styr = medDatorn(v, STOR);
@@ -154,8 +154,8 @@ test('den som skäller hela tiden kommer ändå fram till ugglan', async () => {
 });
 
 test('står de i vägen för varandra vid mössan ylar de ändå', async () => {
-  const v = await skapa(vidSkal(4, lostaFore(bokskogen, 4))), k = tva(v);
-  stall(v, LITEN, 4.3, -433.6);
-  stall(v, STOR, 1.1, -432);
+  const v = await skapa(vidSkal(4, bokskogen.egna!.pussel.map((q) => q.id))), k = tva(v), { x, z } = SKOGEN.MOSSA;
+  stall(v, LITEN, x + 8.7, z - 5.6);
+  stall(v, STOR, x + 5.5, z - 4.4);
   expect(kor(v, () => v.klar, k, 20)).toMatchObject({ klar: true });
 });

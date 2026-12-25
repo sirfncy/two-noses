@@ -23,8 +23,8 @@ test('det finns gott om högar, i olika storlek, längs hela vägen', () => {
   const z = [6, ...HOGAR.map((q) => q.z).sort((a, b) => b - a)], r = HOGAR.map((q) => q.r);
   expect(Math.max(...r) - Math.min(...r)).toBeGreaterThan(0.9);
   expect(HOGAR.filter((q) => q.djup === 1).length).toBeGreaterThanOrEqual(2);
-  // Två långa mossar finns utan mark att lägga dem på, annars är det aldrig långt till nästa.
-  expect(z.slice(1).map((q, i) => z[i] - q).filter((d) => d > 45)).toEqual([]);
+  // Två långa mossar finns utan mark att lägga dem på, och över ravinen flyger de. Annars är det aldrig långt till nästa.
+  expect(z.slice(1).map((q, i) => (q < -405 && z[i] > -331 ? 0 : z[i] - q)).filter((d) => d > 45)).toEqual([]);
 });
 test('ingen hög ligger på ett märke, vid en skål, i ett träd eller vid vattnet', async () => {
   const v = await skapa(), s = iSkogen(v), S = SKOGEN, fel: string[] = [];

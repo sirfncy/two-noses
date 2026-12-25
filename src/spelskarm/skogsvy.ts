@@ -1,5 +1,5 @@
 import type { Bana } from '../regler/bana';
-import { SKOGEN } from '../varldar/bokskogen';
+import { SKOGEN, SLUT } from '../varldar/bokskogen';
 import { barnstenen } from './barnsten';
 import { klyftorna } from './broarna';
 import { eldflugorna } from './eldflugor';
@@ -7,12 +7,14 @@ import { slump } from './former';
 import type { Bilden, Kapitelvy } from './kapitelvy';
 import { LANDSKAP } from './landskap';
 import { lianporten, tofsar } from './lianport';
+import { labyrinten } from './labyrintvy';
 import { mossan } from './mossan';
 import { nattgangen } from './nattgangen';
 import { ravinen } from './ravinen';
 import { rotterna } from './rotter';
 import { ljusfront, Sken } from './skogsljus';
 import { himlen } from './skogshimmel';
+import { jattetradet } from './jattetradvy';
 import { lovhogarna } from './lovhogar';
 import { igelkotten } from './skogshyss';
 import { skogsfilmen, skogskameran } from './skogskamera';
@@ -41,6 +43,10 @@ function upptagna(b: Bana): Upptaget {
   u.push([...SKOGEN.natt.klocka, 1.2] as [number, number, number], ...SKOGEN.lyktor.flatMap((q) => q.krokar.map((k): [number, number, number] => [k.x, k.z, 1.6])));
   for (const q of ROTTER) linje(q.x0, q.z, q.x1, q.z, 0.9);
   linje(...RAMP.fran, ...RAMP.till, 0.9);
+  // I labyrinten växer det bara bakom häckarna.
+  const { lab } = SKOGEN;
+  for (let z = lab.fran - 1; z > lab.gangar.slut - 3; z -= 2) linje(-11, z, 11, z, 1.5);
+  for (const { a, b: till_ } of [...lab.fasta, ...lab.levande]) linje(...a, ...till_, 0.95);
   // I dammen växer bara det som hör hemma i vatten.
   for (let z = DAMM.z0 - 1.2; z > DAMM.z1; z -= 2.4) linje(DAMM.x0 + 1.2, z, 24, z, 1.7);
   linje(...fran, ...till, 0.6);
@@ -54,7 +60,7 @@ function smaPlatser(b: Bana, upptaget: Upptaget) {
   const ut: [number, number, number][] = [], ledigt = (x: number, z: number, r: number) => [...upptaget, ...ut].every(([ux, uz, ur]) => Math.hypot(ux - x, uz - z) > ur * 0.8 + r);
   for (const q of b.runda) if (q.typ === 'bok' && q.r < 2) for (const s of [-1, 1]) { const x = q.x + s * (q.r * 0.9 + 0.35), z = q.z + q.r * 0.8 + 0.3; if (ledigt(x, z, 0.3)) ut.push([x, z, 1 + slump(x, z) * 0.45]); }
   let n = 0;
-  for (const [z0, z1] of [[9, -33], [-59, -66], [-91, -119], [-130, -161], [-176, -260], [-268, -315], [-406, -432]]) for (let z = z0; z > z1; z -= 1.9) {
+  for (const [z0, z1] of [[9, -33], [-59, -66], [-91, -119], [-130, -161], [-176, -260], [-268, -315], [-406, -419], [-471, SLUT + 6]]) for (let z = z0; z > z1; z -= 1.9) {
     const s = n++ % 2 ? 1 : -1;
     for (let k = 0; k < 9; k++) {
       const x = s * (0.6 + slump(n, k) * 10.5), pz = z - slump(n, k + 20) * 1.4, d = tillStigen(x, pz);
@@ -68,8 +74,8 @@ function smaPlatser(b: Bana, upptaget: Upptaget) {
 
 /** Det som ritas när hundarna redan står på sin plats i bilden. */
 let paHundarna: ((bild: Bilden, t: number) => void)[] = [];
-/** Trädkronorna ritas sist, när kameran har flyttat sig. */
-let kronorna: (kam: Bilden['kam']) => void = () => {};
+/** Trädkronorna och häckarna ritas sist, när kameran har flyttat sig. */
+let sistKameran: (kam: Bilden['kam'], dt: number) => void = () => {};
 /** Mörkret, som ändrar diset och ljuset efter allt annat. */
 let sistIBilden: (bild: Bilden, t: number, dt: number) => void = () => {};
 export const skogsvyn: Kapitelvy = {
@@ -90,11 +96,13 @@ export const skogsvyn: Kapitelvy = {
     tofsar(vy, ljus, [lianporten(vy, pensel), vattenfallet(vy, ljus, pensel)]);
     eldflugorna(vy, ljus, pensel);
     nattgangen(vy, ljus);
+    const hackar = labyrinten(vy, ljus), lovverket = jattetradet(vy, ljus);
     const loven = lovhogarna(vy, pensel);
     igelkotten(vy);
     const ugglan = jatteugglan(vy, ljus, pensel);
     uggleglantan(vy, ljus, pensel, ugglan);
-    kronorna = ravinen(vy, ljus, ugglan.nu);
+    const kronor = ravinen(vy, ljus, ugglan.nu);
+    sistKameran = (kam, dt) => (kronor(kam), hackar(kam, dt), lovverket(kam));
     himlen(vy);
     const natten = nattljud(vy, ugglan);
     paHundarna = [loven, palsen(vy, ljus), (_bild, t) => natten(t)];
@@ -111,6 +119,6 @@ export const skogsvyn: Kapitelvy = {
     bild.luft.intensity = LANDSKAP.skog.luft[2] * (1 - 0.26 * ljusfront.skumt);
     skogsfilmen(vy, bild);
     sistIBilden(bild, t, dt);
-    kronorna(bild.kam);
+    sistKameran(bild.kam, dt);
   },
 };

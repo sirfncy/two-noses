@@ -14,7 +14,7 @@ import type { Pensel, Varldsvy } from './varldsvy';
 const P = Math.PI, klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
 /** En klump bärnsten: en stor droppe som har stelnat på väg ner längs barken, med ett litet löv som fastnade för länge sedan. */
-function klump() {
+export function klump() {
   const c = new THREE.Color(), kant = new THREE.Color('#b8590f'), mitt = new THREE.Color('#ee8f1c'), ljus = new THREE.Color('#ffc548');
   const droppe = (r: number, h: number, n: number) => fargaMed(hud(Array.from({ length: n }, (_, i) => { const a = -(i / n) * 2 * P; return ([[0.02, 0.62], [0.2, 0.55], [0.42, 0.36], [0.72, 0.08], [0.95, -0.2], [1, -0.42], [0.86, -0.68], [0.5, -0.86], [0.02, -0.92]] as const).map(([x, y]): P3 => [Math.sin(a) * x * r * (1 + 0.04 * Math.sin(a * 3 + r * 9)), y * h, Math.cos(a) * x * r * 0.74]); })), (x, y, z) => c.copy(kant).lerp(mitt, klam(z / r / 0.5)).lerp(ljus, klam(0.55 - (y / h) * 0.9 - (Math.abs(x) / r) * 0.75) * klam(z / r / 0.4)));
   return ihopLys([
