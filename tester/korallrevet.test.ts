@@ -45,7 +45,7 @@ test('två hundar hittar alla tre guldbenen', async () => {
   expect({ klar: r.v.klar, moment: r.moment, ben: [...r.v.ben].sort() }).toEqual({ klar: true, moment: undefined, ben: [0, 1, 2] });
 });
 test('en hund ensam klarar ingen av scenerna', async () => {
-  for (const [n, moment] of ['proppen', 'baten', 'uppblast', 'ubaten'].entries()) for (const bara of [0, 1] as const) {
+  for (const [n, moment] of ['drake0', 'baten', 'uppblast', 'ubaten'].entries()) for (const bara of [0, 1] as const) {
     const r = await spela({ bara, sparat: skal(n), sekunder: 45 });
     expect({ n, bara, moment: r.moment, skal: r.v.skal }).toEqual({ n, bara, moment, skal: n });
   }
@@ -167,7 +167,7 @@ test('datorns hund tar simtagen själv och kommer över reven med bara spaken', 
 
 // ---------- Pusslen ----------
 test('korken snörs bara åt när den stora håller emot och den lilla simmar varv, och sedan bär bubblorna över muren', async () => {
-  const v = await skapa(), q = hav(v).revet.propp!, liten = v.med('skall') as H2, stor = (1 - liten) as H2, { ring, x, z } = q.p, par = (a: Tryck, c: Tryck): [Tryck, Tryck] => (liten ? [c, a] : [a, c]);
+  const v = await skapa(vidSkal(0, ['draken'])), q = hav(v).revet.propp!, liten = v.med('skall') as H2, stor = (1 - liten) as H2, { ring, x, z } = q.p, par = (a: Tryck, c: Tryck): [Tryck, Tryck] => (liten ? [c, a] : [a, c]);
   const varv = (hall = 1): Tryck => { const h = v.hundar[liten], dx = h.x - x, dz = h.z - z, l = Math.hypot(dx, dz), in_ = (1.8 - l) * 0.5; return { x: (hall * dz + dx * in_) / l, z: (-hall * dx + dz * in_) / l }; };
   const hem = () => (stall(v, stor, ring.x + 1.2, ring.z), stall(v, liten, x, z + 1.8));
   const simma = (sek: number, haller: boolean, hall = 1, till?: () => boolean) => { let n = 0; for (; n < sek * 60 && !till?.(); n++) { const [a, c] = par(varv(hall), { hallerFormaga: haller }); v.steg([{ ...STILLA, ...a }, { ...STILLA, ...c }]); } return n / 60; };
@@ -572,7 +572,7 @@ test('hur man än simmar runt går det alltid att komma vidare', async () => {
   }
 }, 60000);
 test('har bara den ena kommit över en mur hittar de ändå ihop igen', async () => {
-  const klart = ['proppen', 'ankaret', 'baten', 'snacka0', 'snacka1', 'snacka2'], hinder: [string, number, number, number][] = [['muren', 0, PLATS.mur1, 1], ['öppningen', 0, PLATS.padda, 2], ['nätet', 1, PLATS.bat, 3], ['porten', 1, PLATS.port, 6], ['maneten', 2, PLATS.mur2, 6]];
+  const klart = ['draken', 'proppen', 'ankaret', 'baten', 'snacka0', 'snacka1', 'snacka2'], hinder: [string, number, number, number][] = [['muren', 0, PLATS.mur1, 2], ['öppningen', 0, PLATS.padda, 3], ['nätet', 1, PLATS.bat, 3], ['porten', 1, PLATS.port, 6], ['maneten', 2, PLATS.mur2, 6]];
   for (const [vad, n, z, losta] of hinder) for (const forst of [0, 1] as const) {
     const v = await skapa(vidSkal(n, klart.slice(0, losta))), van = (1 - forst) as H2;
     nere(v, forst, 0.8, z - 3), nere(v, van, -0.8, z + 3.4);
@@ -647,7 +647,7 @@ test('datorns hund ger sig när spelaren vill vidare och slangen är spänd', as
 });
 /** Slangen ligger runt en krok, med en hund på var sida. */
 const hakad = async (n: number, losta: string[], kroken: (r: Havet['revet']) => Krok) => {
-  const v = await skapa(vidSkal(n, [...lostaFore(b, n), ...losta])), k = kroken(hav(v).revet), { simning } = hav(v);
+  const v = await skapa(vidSkal(n, [...lostaFore(b, n), 'draken', ...losta])), k = kroken(hav(v).revet), { simning } = hav(v);
   v.auto[0] = v.auto[1] = false;
   stall(v, 0, k.x - k.r - 1.4, k.z + 1.6), stall(v, 1, k.x + k.r + 1.4, k.z + 1.6);
   styr(v, {}, {}, 0.3);

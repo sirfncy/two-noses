@@ -263,6 +263,8 @@ export class Slangvy {
   slap = 0;
   /** Hundarna är på var sin sida om något lågt, och då går grenarna över det. 0 till 1. */
   over = 0;
+  /** Den lilla svävar som en drake: då delar sig slangen strax ovanför den stora, och grenen till den lilla är draksnöret. 0 till 1. */
+  drake = 0;
   /** Mitten på luftbubblorna runt vattenskålarna. Där inne lyfter glaset av sig självt och hänger i slangen, så att hunden kan dricka. */
   luft: THREE.Vector3[] = [];
   /** Glaset lyfter, eller sätter sig på plats igen. */
@@ -333,7 +335,7 @@ export class Slangvy {
     const f = [this.faste(0), this.faste(1)], krok = s?.krok, mal = new THREE.Vector3(), hinder = this.av < 0 ? this.hundar.flatMap((h, i) => hindren(h, this.karaktarer[i], this.hjalmar[i])) : [];
     // Mitt emellan magarna. Är de tätt ihop hänger den strax bakom dem.
     const [m0, m1] = this.hundar.map((h) => h.f.g.position), isar = m0.distanceTo(m1);
-    mal.lerpVectors(m0, m1, 0.5).y += MAGE + Math.sin(t * 1.3) * 0.04 + this.fram * 1.8 + this.over * 0.55;
+    mal.lerpVectors(m0, m1, 0.5 + (this.karaktarer[1].storlek === 'stor' ? 0.38 : -0.38) * this.drake).y += this.drake * 0.45 + MAGE + Math.sin(t * 1.3) * 0.04 + this.fram * 1.8 + this.over * 0.55;
     mal.x += Math.sin(t * 0.9) * 0.05;
     mal.z += 0.45 * (1 - mjuk((isar - 1) / 1.6)) + this.fram * 3.4;
     if (!this.fram) utanfor(mal, hinder, 0.3);

@@ -161,6 +161,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 ## Korallrevet (kapitel 4)
 
 - Reglerna samlas i `src/regler/havet.ts`: `simning.ts` (simtagen och slangen som håller ihop hundarna), `revet.ts` (pusslen), `roddbat.ts`, `havshyss.ts`, `vraket.ts` (ubåten, vraket och färden upp) och `simhund.ts` (datorns hund). Allt som går att justera ligger i `INST.hav`.
+- Strömmarna före korken är `draken.ts` (bilden `drakvy.ts`, tiderna i `INST.hav.drake`, platserna i `DRAKEN` i banfilen). Den stora håller i stenen med svansen, den lilla svävar som en drake i slangen, och skallet och släppet ska komma tätt ihop, i vilken ordning som helst. I den tredje strömmen trycker vattnet upp luckorna igen (`oppnas`), högst två gånger. Varje miss gör det lättare.
 - Pärlorna sitter i tre snäckor med var sitt sätt att öppna dem (`src/regler/snackorna.ts`). De träs på slangen och lyser upp vägen (`parlband.ts`), väcker porten och blir ljuset i ubåtens lykta. Klipporna och bankarna står i `src/varldar/revvallar.ts`, som både kropparna och bilden läser.
 - Slangen drar aldrig med ett ryck. Den kan hakas fast i saker och lägger sig runt en stolpe (`krokar`) när hundarna simmar på var sin sida. Så fungerar alla pussel där båda drar.
 - Slangen i bild (`slangvy.ts`) går alltid runt hundarna och glaset, aldrig igenom: `inTill()` ger den sista biten in till hjälmen och `undvik()` rundar av böjarna. Scenen dit använder samma delar.
