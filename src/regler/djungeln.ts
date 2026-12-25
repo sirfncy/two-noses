@@ -1,12 +1,16 @@
 import { INST } from '../installningar';
 import { Skuttare } from './fjallvagar';
 import { Agget, type Aggplan } from './djungel/agget';
+import { Bonorna, type Bonplan } from './djungel/bonorna';
 import { Chilin, type Chiliplan } from './djungel/chilin';
 import type { Del, H } from './djungel/del';
 import { Gungan, type Gungplan } from './djungel/gungan';
+import { Helikoptern, type Heliplan } from './djungel/helikoptern';
 import { Klattervaggar, type Vagg } from './djungel/klattervagg';
 import { Kranen, type Kranplan } from './djungel/kranen';
+import { Lavan, type Lavaplan } from './djungel/lavan';
 import { Lianerna, type Lianplan } from './djungel/lianerna';
+import { Rexen, type Rexplan } from './djungel/rexen';
 import { Ritten, type Rittplan } from './djungel/ritten';
 import { Skallran, type Skallerplan } from './djungel/skallran';
 import { Vattenfall, type Fallplan } from './djungel/vattenfall';
@@ -26,6 +30,10 @@ export interface Djungelplan {
   fall: Fallplan;
   chili: Chiliplan;
   lian: Lianplan;
+  rex: Rexplan;
+  lava: Lavaplan;
+  bonor: Bonplan;
+  heli: Heliplan;
   /** Rötter att klättra i. De som hör till ett pussel öppnas där. */
   vaggar: Vagg[];
   /** Runt som står i vägen. */
@@ -43,6 +51,10 @@ export class Djungeln implements Tillagg {
   readonly fall: Vattenfall;
   readonly chili: Chilin;
   readonly lian: Lianerna;
+  readonly rex: Rexen;
+  readonly lava: Lavan;
+  readonly bonor: Bonorna;
+  readonly heli: Helikoptern;
   readonly klatter: Klattervaggar;
   readonly delar: Del[];
   private vila = [0, 0];
@@ -57,9 +69,13 @@ export class Djungeln implements Tillagg {
     this.fall = new Vattenfall(v, bygg, skutt, plan.fall);
     this.chili = new Chilin(v, bygg, skutt, plan.chili, v.bana.bredd);
     this.lian = new Lianerna(v, bygg, skutt, plan.lian);
+    this.rex = new Rexen(v, bygg, skutt, plan.rex, v.bana.bredd);
+    this.lava = new Lavan(v, bygg, skutt, plan.lava);
+    this.bonor = new Bonorna(v, bygg, skutt, plan.bonor, (h, i, till) => this.lava.brinner(h, i, till));
+    this.heli = new Helikoptern(v, bygg, skutt, plan.heli);
     this.klatter = new Klattervaggar(v, bygg, skutt);
     this.klatter.vaggar.push(...plan.vaggar, { x: plan.kran.melon[0], z: plan.kran.halvor.at(-1)![1] - 2, b: 1.4, y0: 0.3, y1: plan.kran.topp, oppen: () => this.kran.framme });
-    this.delar = [this.kran, this.skallra, this.gunga, this.ritt, this.agg, this.fall, this.chili, this.lian, this.klatter];
+    this.delar = [this.kran, this.skallra, this.gunga, this.ritt, this.agg, this.fall, this.chili, this.lian, this.rex, this.lava, this.bonor, this.heli, this.klatter];
     for (const q of plan.hinder) bygg.rund(q.x, q.y + q.h, q.z, q.r, q.h, true);
   }
   styr(h: HundLage, i: H, s: Styrning): boolean {
@@ -75,7 +91,7 @@ export class Djungeln implements Tillagg {
     return null;
   }
   formaga(h: HundLage, i: H, vad: 'skall' | 'klibb') {
-    if (vad === 'skall') for (const d of this.delar) d.skall(h, i);
+    for (const d of this.delar) d[vad](h, i);
   }
   handling(h: HundLage, i: H) {
     for (const d of this.delar) { const id = d.handling(h, i); if (id) return { typ: 'egen' as const, id }; }
@@ -95,6 +111,9 @@ export class Djungeln implements Tillagg {
   utanfor(i: H, p: { x: number; y: number; z: number }) {
     for (const d of this.delar) { const q = d.utanfor(i, p); if (q) return q; }
     return null;
+  }
+  sakFramme() {
+    return this.heli.lage === 'framme';
   }
   losta() {
     return this.delar.flatMap((d) => d.losta());

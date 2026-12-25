@@ -586,7 +586,7 @@ export const INST = {
     /** Tyrannosaurien: vila mellan stampen, tiden för ett stamp, hur fort ringen går och hur bred den är, hur länge foten är öm, hur länge den lyfter efter ett skall, och hur länge den stora drar. Så nära tån man skäller. */
     rex: { vilar: 1.5, stamp: 0.9, ring: 8.5, bred: 0.55, om: 6, lyft: 2.7, drar: 1.15, tan: 4.6, yr: 0.85, takt: 0.75, marginal: 0.27, svans: 1.7 },
     /** Lavan: hur länge stenen håller vid varje byte, hur lång tid det tar innan den går att gå på och innan det finns mer vatten. Hur mycket plattorna tippar, hur trögt, och när man glider av. */
-    lava: { haller: [3.4, 3.1, 2.8, 2.6, 2.4], stelnar: 0.35, fyller: 1.2, studs: [0.95, 3.4], tippar: 0.16, seg: 2.2, glider: 0.2, av: 0.36 },
+    lava: { haller: [3.4, 3.1, 2.8, 2.6, 2.4], stelnar: 0.35, fyller: 1.2, studs: [0.95, 3.4], tippar: 0.16, seg: 2.2, glider: 0.2, fart: 2.1 },
     /** Hoppbönorna: hur länge de räcker, hur högt den lilla och den stora hoppar, och lavan som stiger efter dem: så långt under dem är den som närmast. */
     bonor: { tid: 4.2, hopp: [2.75, 2.2], tonar: 0.5, lava: 2.7, stiger: 1.5 },
     /** Helikoptern: sekunder för varje gång lianen spänns, hur spänd den måste vara, hur långt startsnöret dras ut och när gnistan tänder. Färden upp och hatten som kastas. */

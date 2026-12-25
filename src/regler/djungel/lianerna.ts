@@ -39,7 +39,7 @@ export class Lianerna extends Del {
   constructor(v: Varld, bygg: Byggare, skutt: Skuttare, readonly d: Lianplan) {
     super(v, bygg, skutt);
     this.l = d.lianer.map((q) => ({ v: q.vantar, w: 0, pa: [] }));
-    if (bygg.lost('lianerna')) this.lossad = this.over[0] = this.over[1] = true;
+    if (bygg.lost('lianerna')) this.klar = this.lossad = this.over[0] = this.over[1] = true;
   }
   /** Lianens ände, eller en bit upp på den. */
   ande(n: number, upp = 0, v = this.l[n].v): P3 {
@@ -242,6 +242,7 @@ export class Lianerna extends Del {
       if (ok) this.bygg.hand('dino:flyger', 0, 4, this.ande(2)[2]);
     }
     this.ihop.steg();
+    this.klar ||= this.v.hundar.every((h) => h.z < this.d.plan[3].z0 && !h.ombord && h.y > -0.3);
     const S = this.v.hundar[this.stor], L = this.v.hundar[this.liten];
     if (S.ombord !== 'lian') this.stracker = false;
     // Den lilla är fångad tills hon släpper knappen, eller tills den själv hoppar.
@@ -258,9 +259,7 @@ export class Lianerna extends Del {
     }
   }
   /** Sista platån: där har båda kommit över. */
-  get klar() {
-    return this.v.hundar.every((h) => h.z < this.d.plan[3].z0 && !h.ombord && h.y > -0.3);
-  }
+  klar = false;
   override losta() {
     return this.over[0] && this.over[1] ? ['lianerna'] : [];
   }

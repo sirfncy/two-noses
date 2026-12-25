@@ -27,6 +27,7 @@ export abstract class Del {
     return null;
   }
   skall(_h: HundLage, _i: H): void {}
+  klibb(_h: HundLage, _i: H): void {}
   /** Vad knappen gör här, eller null. */
   handling(_h: HundLage, _i: H): string | null {
     return null;
