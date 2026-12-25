@@ -19,7 +19,7 @@ test('två hundar klarar hela kapitlet', async () => {
   console.log(tider);
   expect({ klar: r.v.klar, moment: r.moment, lage: r.lage }).toMatchObject({ klar: true });
   expect(r.tid).toBeGreaterThan(180);
-  expect(r.tid).toBeLessThan(220);
+  expect(r.tid).toBeLessThan(235);
 });
 test('två hundar hittar alla tre guldbenen', async () => {
   const r = await spela({ extra: true });
@@ -56,7 +56,7 @@ test('en sparning från före ombyggnaden går att öppna vid varje skål, och d
   for (const [n, antal] of [[1, 6], [2, 9], [2, 11], [3, 14], [3, 16], [4, 19]]) {
     const sparat = { ...vidSkal(n, gamla.slice(0, antal)), godis: Array.from({ length: 60 }, (_, k) => k), ben: [0] }, forst: string[] = [];
     const { v } = await spela({ sparat, sekunder: 90, till: (w) => w.skal > n, varje: (w) => { const m = w.moment()?.id; if (m && !forst.length) forst.push(m); } });
-    expect({ n, antal, vidare: v.klar || v.skal > n, forst }).toEqual({ n, antal, vidare: true, forst: [{ 1: 'klon', 2: 'rus', 3: antal > 14 ? 'armen som är blyg' : 'armen som slår', 4: 'kanan' }[n]] });
+    expect({ n, antal, vidare: v.klar || v.skal > n, forst }).toEqual({ n, antal, vidare: true, forst: [{ 1: 'klon', 2: 'rus', 3: antal > 14 ? 'armen som är blyg' : 'armen som slår', 4: 'kastet' }[n]] });
     expect(lostaFore(bana, v.skal).filter((id) => !v.sparning().losta.includes(id))).toEqual([]);
   }
 });

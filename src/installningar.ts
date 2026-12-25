@@ -91,7 +91,7 @@ export const INST = {
       /** Vågen som öppnar luckan i muren: sekunder ner och upp. Sedan grinden som vännen drar upp på andra sidan, och hur fort den sjunker om hon släpper. */
       byte: { vag: 0.35, lucka: 0.3, grind: 1.1, sjunker: 3 },
       /** Kuddarna som blåser upp tuggummibubblan: så djupt måste hunden falla för att det ska bli ett riktigt tryck, sekunder för luften över till vännens kudde, och så många tryck det tar. Vilar de för länge läcker den. */
-      pump: { fall: 1.85, luft: 0.24, tryck: 7, latt: 5, /** Så många tryck går förlorade när någon landar på en tom kudde. */ pyser: 0.5, vantar: 2.2, lacker: 0.1, lyft: 1.2 },
+      pump: { fall: 1.85, luft: 0.24, tryck: 6, latt: 4, /** Så många tryck går förlorade när någon landar på en tom kudde. */ pyser: 0.5, vantar: 2.2, lacker: 0.1, lyft: 1.2 },
       /** Gungbrädan: den höga ändens höjd, fallet som krävs på den, den krympta hundens flykt upp i hinken, och hinkens väg ner. */
       kast: { hog: 0.9, fall: 1.38, nar: 1.15, flykt: { hojd: 2.1, tid: 0.8, varv: 1 }, vaxer: 0.35, ner: 1.2 },
     },
@@ -183,8 +183,6 @@ export const INST = {
     /** Roten: så nära lianens fäste måste den stora landa, stöten när den gör det, tyngden när den står, hur styv och trög roten är, så länge lianen är slak och hur mycket längre efter två missar, så nära en knut eller ett blad måste skallet vara, och hur fort stocken faller. */
     rot: { ute: 1.5, small: 5.6, vikt: 0.2, styv: 46, daempar: 5.2, slak: 0.95, lugnt: 0.55, under: 2.3, fall: 17 },
     bok: { ljus: 3.4 }, // s som knoppen på kanten är öppen efter ett skall inne i boken
-    /** Lysbäret: hur stor del av tyngden den som svävar känner på väg upp och ner, farten den singlar med, s som ett skall lyser upp en svamp åt den, och när ingen svävar, så nära under svampen den stora lyser, och s längre efter två missar. */
-    lysbar: { upp: 0.27, ner: 0.06, singlar: 1.9, vaken: 4, glimt: 1.1, under: 2.8, lugnare: 4 },
     /** Vattenfallet: s för luckan ner och upp, för vattnet att ta slut och komma tillbaka, så länge knuffas den ut som går in i det, och så länge skakar den på sig. */
     fall: { ner: 0.7, upp: 0.5, sinar: 0.85, kommer: 0.6, knuff: 0.42, skakar: 0.8 },
     /** Lövhögarna: så högt måste man falla för att det ska spruta, så nära i tid landar två för att det ska virvla, och så länge virvlar det. */
@@ -383,7 +381,6 @@ export const INST = {
     hopp: 2, // tuggummit: så många gånger högre hopp
     skala: 1.6, jattehopp: 1.35, // roven och jättekolan
     krymp: 0.55, // krympkolan
-    lattfart: 0.8, latthopp: 0.64, // lysbäret: lugnare fart och avstamp, för tyngden är nästan borta (`skog.lysbar`)
   },
   handling: {
     /** Så många tag har var och en på en jordhög med ett ben, på den stora moroten och på högen som stänger kanalen. Ingen kan ta vännens. */

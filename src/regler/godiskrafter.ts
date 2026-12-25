@@ -86,6 +86,8 @@ export class Godiskrafter implements Tillagg {
     });
     // Det som är förbi växer inte ut igen.
     GODISNR.forEach((g, n) => { if (this.klar[n]) for (const k of g) frukt.mogen[k] = 0; });
+    // Är båda redan på andra sidan är det klart.
+    ([0, 1, 2] as const).forEach((n) => { const { z } = [this.d.byte, this.d.pump, this.d.kast][n]; if (!this.klar[n] && v.hundar.every((h) => h.z < z - 1 && h.paMarken && !h.ombord && !h.bubbla)) this.uppe(n); });
     this.bytet();
     this.pumpen();
     this.kastet();
@@ -111,7 +113,7 @@ export class Godiskrafter implements Tillagg {
     const vid = (h: HundLage, bak: number) => Math.abs(h.x - d.hal.x) < 1 && h.z < d.z + 0.95 && h.z > d.z - bak, iHalet = v.hundar.some((h) => vid(h, 0.95)) && q.lucka > 0.3, inifran = v.hundar.some((h) => vid(h, 1.5) && h.z < d.z - 0.4);
     const upp = q.vag > 0.85 || iHalet || inifran, forr = q.lucka;
     q.lucka = klam(q.lucka + (upp ? DT : -DT) / F.byte.lucka);
-    if ((forr < 0.5) !== (q.lucka < 0.5)) bygg.hand('fabrik:lucka', d.hal.x, 0.8, d.z, undefined, +(q.lucka >= 0.5));
+    if ((forr < 0.5) !== (q.lucka < 0.5)) bygg.hand('fabrik:halet', d.hal.x, 0.8, d.z, undefined, +(q.lucka >= 0.5));
     this.lock.form.setEnabled(q.lucka < 0.6);
     // Hon växer inte så länge hon är i hålet.
     v.hundar.forEach((h, i) => { const k = v.frukt.har[i]; if (k && Math.abs(h.x - d.hal.x) < 1 && Math.abs(h.z - d.z) < 1) k.kvar = Math.max(k.kvar, 0.3); });

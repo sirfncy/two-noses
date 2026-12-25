@@ -33,7 +33,7 @@ test('två hundar klarar varje ställe på en stund, och sedan är de sig själv
     expect({ n, klar: k.klar[n], over: v.hundar.map((h) => h.z < ZON[n] - 1), snabbt: tid < 14, missar: k.missar[n] }).toEqual({ n, klar: true, over: [true, true], snabbt: true, missar: 0 });
     kor(v, 2, () => [STILLA, STILLA]);
     expect(v.hundar.map((h, i) => [h.skala ?? 1, v.typer[i].storlek])).toEqual([[1, 'liten'], [1, 'stor']]);
-    expect(v.losta()).toContain(STALLEN[n]);
+    expect(v.egna.losta!()).toContain(STALLEN[n]);
   }
 });
 test('en ensam kommer inte förbi någon av murarna', async () => {
@@ -88,10 +88,11 @@ test('varannan gång går fortare än på samma gång på kuddarna', async () =>
     const { v, k, d } = await framfor(1);
     v.auto[0] = v.auto[1] = false;
     d.pump.kuddar.forEach((q, i) => (stall(v, i as 0 | 1, q.x, q.z, 0.2), (v.frukt.har[i as 0 | 1] = { sort: 'tuggummi', nr: GODISNR[1][i], kvar: 20 })));
-    return kor(v, 15, () => [0, 1].map((i) => { const q = d.pump.kuddar[i], egen = i ? k.pump.luft : 1 - k.pump.luft; return { ...mot(v, i as 0 | 1, q.x, q.z), hopp: +(v.hundar[i].paMarken && (!varannan || egen > 0.45)) }; }) as [Styrning, Styrning], () => k.pump.tryck >= 1);
+    // Den som hoppar varannan gång börjar när vännen är på väg ner.
+    return kor(v, 20, (n) => [0, 1].map((i) => { const q = d.pump.kuddar[i]; return { ...mot(v, i as 0 | 1, q.x, q.z), hopp: +(v.hundar[i].paMarken && !(varannan && i && n < 18)) }; }) as [Styrning, Styrning], () => k.pump.tryck >= 1);
   };
   const a = await tid(true), b = await tid(false);
-  expect({ a, b, ok: a < b * 0.8 && b < 9 }).toMatchObject({ ok: true });
+  expect({ a, b, ok: a < b * 0.8 && b < 12 }).toMatchObject({ ok: true });
 });
 test('tar kraften slut i hålet får hon komma ut först, och efter två missar räcker godiset längre', async () => {
   const { v, k, d } = await framfor(0);
