@@ -524,6 +524,8 @@ const moment: Moment[] = [
 export const bokskogen = tomBana({
   id: 'bokskogen', miljo: 'skog', namn: 'Lysande bokskogen', nr: 'Kapitel 3', nasta: { nr: 'Kapitel 4', namn: 'Korallrevet' }, bredd: BREDD, zMin: SLUT + 7, zMax: 10,
   scener: ['Stigen', 'Rotlabyrinten', 'Dimgläntan', 'Jätteugglan'],
+  // Svamparna och trädet över mossarna.
+  lugnt: [[3, 13, -175, -162], ...SKOG.stigar.flatMap((s) => s.hattar).map((h) => [h.x - h.r, h.x + h.r, h.z - h.r, h.z + h.r] as const)],
   block: [
     mark(11, STRAND.kant), mark(STRAND.over, ROTEN.kant), mark(ROTEN.over, -120), mark(-129, DAMM.z0),
     { x: (DAMM.x0 - 14) / 2, topp: 0, z: (DAMM.z0 + DAMM.z2) / 2, b: DAMM.x0 + 14, h: 3, d: DAMM.z0 - DAMM.z2, typ: 'mark' }, { x: (DAMM.x0 + 14) / 2, topp: 0, z: (DAMM.z1 + DAMM.z2) / 2, b: 14 - DAMM.x0, h: 3, d: DAMM.z1 - DAMM.z2, typ: 'mark' },
