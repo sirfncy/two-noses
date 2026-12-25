@@ -38,7 +38,9 @@ const BILDER = {
   // På bron av norrsken, med hela himlen bakom sig.
   norrskensfjallet: {
     skal: 2, losta: ['snobron', 'slungan', 'proppen', 'stoppet', 'kroken', 'stora', 'lilla', 'blasten', 'bage1'], hundar: [[-0.92, 17.03, -170, -0.3], [0.5, 17.06, -170.6, 0.12]], kam: [0.3, 17.42, -165.3], mot: [0.1, 18.02, -172], fov: 32,
-    gor: () => {
+    gor: (v) => {
+      // Benen på bågen skymmer hundarna så här nära. Bakom kameran får de hundarna att titta hit.
+      v.bana.godis.forEach((q) => q.z > -176 && q.z < -164 && Object.assign(q, { x: 0.3, y: 17.5, z: -163.6 }));
       // Lite varmare ljus framifrån än i spelet, så att ansiktena syns på det lilla kortet.
       const { scen } = window.tvaNosar.vy, sol = scen.children.find((o) => o.isDirectionalLight), luft = scen.children.find((o) => o.isHemisphereLight);
       scen.onBeforeRender = () => {
