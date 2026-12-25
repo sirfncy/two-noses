@@ -55,6 +55,8 @@ export class Snodrivan {
   private biten: Kroppen;
   private fran: P3 | null = null;
   private tog = 0;
+  /** Så länge den lilla inte har varit kvar på andra sidan. */
+  private saknas = 0;
   private knakat = false;
 
   constructor(private v: Varld, private bygg: Byggare, readonly d: Drivplats, private skutt: Skuttare) {
@@ -81,6 +83,8 @@ export class Snodrivan {
     const h = this.v.hundar[this.v.med('skall')];
     return h.y > this.d.y - 0.5 && h.z < this.d.kant + 0.1;
   }
+  /** Är båda redan på andra sidan? Dit kan en bubbla ha burit den stora, och då behövs ingen bro. */
+  bada() { return this.v.hundar.every((h) => h.y > this.d.y - 0.5 && h.z < this.d.kant + 0.1); }
   /** Behövs repet bredvid inte mer? Den lilla är över, eller så går det att gå på bron. */
   repetKlart() { return this.f > 0 || this.faller || this.over(); }
   /** Är det läge att skälla? Efter två försök för tidigt blir det lättare att träffa. */
@@ -97,7 +101,8 @@ export class Snodrivan {
     if (i !== this.stor || h.fast !== id) return (i === this.stor && (this.fran = null), false);
     if (!this.fran) (this.fran = [h.x, h.y, h.z]), (this.tog = 0);
     this.bygg.knapp(i, { ...STILLA, formaga: s.formaga, hallerFormaga: s.hallerFormaga });
-    if (!s.hallerFormaga || this.f || this.faller) return (this.fran = null), (h.fast = ''), false;
+    // Har den lilla ramlat ner behövs hon vid repet igen, och då släpper hon grenen.
+    if (!s.hallerFormaga || this.f || this.faller || this.saknas > D.slapper) return (this.fran = null), (h.fast = ''), false;
     // Först fram till grenen, sedan bort från den i takt med att den ger sig.
     this.tog = Math.min(1, this.tog + DT / D.fram);
     const g = mjuk(this.drag), n = mjuk(this.tog), till = [0, 2].map((k) => tar[k] + (drar[k] - tar[k]) * g), x = this.fran[0] + (till[0] - this.fran[0]) * n, z = this.fran[2] + (till[1] - this.fran[2]) * n;
@@ -123,6 +128,7 @@ export class Snodrivan {
     const { d } = this, drar = this.drar() && this.tog >= 1;
     if (this.f >= 1) return;
     if (this.faller) return this.ras();
+    this.saknas = this.over() ? 0 : this.saknas + DT;
     const fore = this.drag;
     this.drag = klam(this.drag + (drar ? DT / D.drar : -DT / D.fjadrar), 0, 1);
     if (!fore && this.drag) this.bygg.hand('fjall:grenen', ...d.fot, this.stor);

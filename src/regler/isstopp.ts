@@ -143,6 +143,11 @@ export class HogLage {
       if (ny) (this.skak = 1), this.bygg.hand('fjall:trampar', x, this.y + 0.1, z, i, this.nr);
     });
   }
+  /** Blocket på väg hem skjuter undan den. */
+  plogas() {
+    this.f = this.borta = 0;
+    this.bygg.hand('fjall:hogen', this.d.x, this.y + 0.2, this.d.z, undefined, this.nr);
+  }
   /** Blocket körde fast i den. */
   fastnar() {
     this.skak = 1;

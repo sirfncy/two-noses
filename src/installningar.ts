@@ -146,6 +146,18 @@ export const INST = {
     reser: 0.55, // s tills den står
     gar: 3.6, // m/s till tråget
   },
+  /** Myrorna i Trädgården som bär på ett ben. */
+  myror: {
+    fart: 0.8, // m/s medan de bär
+    ut: 5, // m åt sidorna innan de vänder
+    vander: 1.6, // m framför dem får en hund stå innan de vänder
+    hojd: 0.72, // m över marken bär de benet
+    flyger: 0.55, // s i luften när de tappar det
+    bage: 1.1, // m högt
+    kast: 1.3, // m mot den som skällde
+    yr: 1.9, // s som de springer runt och letar
+    hem: 2.6, // m/s hem
+  },
   /** Vattenspridaren i Trädgården. */
   spridare: {
     nara: 1.05, // m från slangen räknas som att stå på den
@@ -222,8 +234,8 @@ export const INST = {
     vinsch: { fart: 0.78, sist: [0.22, 0.42], driv: 1.7, mothall: 0.4, trog: 0.5, kropp: 1.35, halv: 0.45, slinter: 0.5, vila: 0.5, lossnar: 0.25, hogst: 0.95, vantar: 6, glid: 1.5, hakar: 0.45 },
     /** Snögubbens huvud på isplätten: radien, farten (m/s), hur runda vallarna är och hur högt upp i dem det rullar (radianer). Så nära mitten träffar det en hund. slak är hur långt ut på isen man kommer ensam innan repet tar emot, och ryck hur länge det drar. kast är tiden och höjden för den som blir träffad, och lugn hur mycket långsammare huvudet blir för varje träff och som mest. Sist hur länge det flyger hem, hur länge det faller ner från kroppen i scenen och var i rullningen det är när kapitlet börjar. */
     kula: { r: 1.7, fart: 7.6, vall: 3.8, upp: 1.3, traff: 1.65, slak: 3.2, ryck: 0.55, kast: [0.8, 1.7], lugn: [1.12, 1.5], hem: 1.2, faller: 1.05, borjar: 0 },
-    /** Drivan över klyftan: sekunder för den stora att ta tag i grenen, att dra undan den och för grenen att fjädra tillbaka. Sedan hur fort drivan sjunker och reser sig, hur långt ner den måste vara för ett skall (och efter två missar), hur långt skallet når och hur länge den rasar. */
-    driva: { fram: 0.3, drar: 0.7, fjadrar: 0.2, sjunker: 0.95, reser: 0.5, reserSakta: 1.6, redo: 0.6, lattare: 0.3, radie: 5, ras: 1.2 },
+    /** Drivan över klyftan: sekunder för den stora att ta tag i grenen, att dra undan den och för grenen att fjädra tillbaka. Sedan hur fort drivan sjunker och reser sig, hur långt ner den måste vara för ett skall (och efter två missar), hur långt skallet når och hur länge den rasar. Sist hur länge den lilla får vara borta från andra sidan innan den stora släpper grenen. */
+    driva: { fram: 0.3, drar: 0.7, fjadrar: 0.2, sjunker: 0.95, reser: 0.5, reserSakta: 1.6, redo: 0.6, lattare: 0.3, radie: 5, ras: 1.2, slapper: 0.6 },
     /** Isen: hur bra tassarna får fäste när spaken är släppt, när hunden tar fart och när den bromsar. Sedan hur snabbt blocken glider, hur länge man knuffar innan de släpper, hur länge isbiten smälter och hur länge ett block står fel innan det glider hem. */
     is: { fotfaste: [0.12, 0.2, 0.42], fart: 6.6, knuff: 0.16, smalt: 2.6, hem: 1.1 },
     /** Det som stoppar isblocken. Istappen, i sekunder: hur länge den faller, står kvar (och efter två missar), välter och växer ut igen, och hur tjock den är. Snöhögarna: hur länge de är borta innan drevet lägger dit dem igen (och efter två missar), hur fort de växer och hur mycket som blir kvar när den stora trampar i dem. */

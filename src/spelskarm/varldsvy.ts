@@ -94,8 +94,8 @@ export class Varldsvy {
   film = false;
   /** Hur djupt en hund har gått ner i kanalen, i meter. Reglerna ser marken som platt. */
   sank: (hund: number) => number = () => 0;
-  /** Var godis och guldben syns som kapitlets egna regler delar ut (`egen`). null är inte alls. */
-  egenplats: (vad: 'godis' | 'ben', n: number) => readonly [number, number, number] | null = () => null;
+  /** Var godis och guldben syns som kapitlets egna regler delar ut (`egen`). null är inte alls. `ligger` är åt vilket håll ett litet ben ligger när någon bär det, i stället för att snurra. */
+  egenplats: (vad: 'godis' | 'ben', n: number) => readonly [x: number, y: number, z: number, ligger?: number] | null = () => null;
   /** Hur mycket marken lutar här, i radianer uppför mot kameran. */
   backe(x: number, y: number, z: number) {
     const q = this.v.bana.block.find((q) => q.slutt !== undefined && Math.abs(z - q.z) < q.d / 2 - 0.1 && Math.abs(x - q.x) < q.b / 2 && y > q.slutt - 0.3 && y < q.topp + 0.3);
@@ -598,6 +598,7 @@ gl_FragColor=vec4(f,1.);
         const syns = z - zMitt < 18 && zMitt - z < 60 && tagen[i] < 1 && (!g.egen || !!egen) && (tagen[i] > 0 || this.v.finns('godis', i));
         d.position.set(x, y + Math.sin(t * 1.8 + i) * 0.1 + tagen[i] * 2, z);
         d.rotation.set(0, t * 1.1 + i, 0.5);
+        if (egen?.[3] !== undefined && !tagen[i]) (d.position.y = y), d.rotation.set(0, egen[3], 0);
         if (g.sticker) (d.position.y = y + tagen[i] * 2), d.rotation.set(0, i * 2.1 + tagen[i] * 5, 1.12);
         if (q) d.position.y += (1 - fram[i]) * 0.75;
         const k = jord.get(i), j = k?.j, tung = g.under && this.v.tung(g.under);

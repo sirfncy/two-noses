@@ -1,4 +1,5 @@
 import { INST } from '../installningar';
+import { Benbararna } from './myror';
 import type { Byggare, Egna, Kroppen, Tillagg } from './tillagg';
 import type { Handling, HundLage, Varld } from './varld';
 
@@ -45,8 +46,12 @@ export class Spridaren implements Tillagg {
   private fran: [number, number, number] = [0, 0, 0];
   private sida: [number, number] = [1, 1];
   private platta: Kroppen;
+  /** Myrorna som bär på ett ben, när banan har ett sådant. */
+  readonly myror: Benbararna | null;
 
   constructor(private v: Varld, private bygg: Byggare) {
+    const nr = v.bana.godis.findIndex((g) => g.egen);
+    this.myror = nr < 0 ? null : new Benbararna(v, bygg, nr);
     this.klar = bygg.lost('spridaren');
     this.sprut = this.klar ? 0 : 1;
     bygg.rund(K.x, K.hojd, K.z, K.r, K.hojd + 0.05, true);
@@ -68,7 +73,11 @@ export class Spridaren implements Tillagg {
     return this.sprut < S.torrt;
   }
 
+  formaga(h: HundLage, _i: 0 | 1, vad: 'skall' | 'klibb') {
+    if (vad === 'skall') this.myror?.skall(h);
+  }
   steg() {
+    this.myror?.steg();
     const { hundar, typer } = this.v;
     const forr = this.klam, tryck = Math.max(0, ...hundar.map((h, i) => (h.paMarken && !h.ombord && !h.bubbla && Math.hypot(h.x - T.x, h.z - T.z) < S.nara ? (typer[i].storlek === 'stor' ? 1 : S.latt) : 0)));
     this.klam = mot(this.klam, tryck, DT / S.klam);
