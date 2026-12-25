@@ -235,10 +235,29 @@ test('traktorn väntar tills plogen är nere, och plöjer sedan hela vägen', as
   expect(q.f - f0).toBeLessThan(0.1);
   expect(v.handelser.filter((h) => h.typ === 'nekad').length).toBe(1);
   let sekunder = 0;
-  for (; sekunder < 40 && !q.klar; sekunder += 1 / 60) styr(v, q.kor, motMalet(q), { z: sekunder < 0.1 ? 1 : 0 }, 1 / 60);
-  // Ett enda svep: den lilla sänker plogen en gång, och sedan är det bara att köra.
+  for (; sekunder < 40 && !q.klar; sekunder += 1 / 60) styr(v, q.kor, motMalet(q), { z: q.mal().nere && !q.nere ? 1 : 0 }, 1 / 60);
+  // Ingen behöver köra tillbaka. Vid stenarna i spåret sänker den lilla plogen igen, annars är det bara att köra.
   expect(q.klar).toBe(true);
   expect(sekunder).toBeLessThan(24);
+});
+test('plogen studsar upp av stenarna i spåret, så att den lilla har något att göra hela vägen', async () => {
+  const { v, q } = await ombord(), tryck: number[] = [];
+  let t = 0, seg = 0, stod = 0;
+  // En människa vid plogen: ser att den är uppe och trycker en halv sekund senare.
+  for (; t < 60 && !q.klar; t += 1 / 60) {
+    seg = q.mal().nere && !q.nere ? seg + 1 / 60 : 0;
+    if (seg > 0.5) (tryck.push(t), (seg = 0));
+    styr(v, q.kor, motMalet(q), { formaga: tryck.at(-1) === t ? 1 : 0 }, 1 / 60);
+    if (t > 3 && q.fart < 0.2 && !q.klar) stod += 1 / 60;
+  }
+  expect(q.klar).toBe(true);
+  expect(q.lossa).toBe(q.stenar.length);
+  expect(tryck.length).toBe(1 + q.stenar.length);
+  // Aldrig mer än tio sekunder utan något att göra, och traktorn stannar knappt.
+  expect(Math.max(...tryck.map((s, n) => (tryck[n + 1] ?? t) - s))).toBeLessThan(8);
+  expect(stod).toBeLessThan(1);
+  // Kanalen är hel också där plogen studsade.
+  expect(q.gravt).toBeGreaterThan(q.vag!.langd - 3.5);
 });
 test('utanför spåret lyfts plogen av sig själv, och tillbaka i spåret går det att sänka den igen', async () => {
   const { v, q } = await ombord();
@@ -402,6 +421,6 @@ test('pumpan stannar vid höbalarna, men ingen kan fastna', async () => {
   styr(v, 0, { z: -1 }, { z: -1 }, 4);
   expect(v.rull.fastnat).toBeGreaterThan(0.5);
   expect(v.rull.z).toBeGreaterThan(forst.z);
-  styr(v, 0, { z: -1 }, { z: -1 }, INST.rull.hjalpEfter + 7);
+  styr(v, 0, { z: -1 }, { z: -1 }, INST.hjalpen.efter + 7);
   expect(v.rull.z).toBeLessThan(forst.z - 3);
 });

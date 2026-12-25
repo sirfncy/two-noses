@@ -226,6 +226,9 @@ body:has(#slut:not([hidden]), #ljus.bygger) #skatt { visibility: hidden; }
 /* Medaljerna man vann i kapitlet är fästa längs skyltens överkant. */
 #slut .vunna { position: absolute; left: 0; right: 0; top: calc(var(--e) * -13.4); display: flex; justify-content: center; gap: calc(var(--e) * 0.6); }
 #slut .vunna i { width: calc(var(--e) * 15); animation: fick 0.6s calc(0.3s + var(--i) * 0.16s) cubic-bezier(0.3, 0, 0.4, 1.8) backwards; }
+/* Den allra sista skylten sitter högst upp. Där hänger medaljerna bredvid. */
+#slut .segern .vunna { left: calc(100% + var(--e) * 1.6); right: auto; top: 0; flex-wrap: wrap; justify-content: flex-start; width: calc(var(--e) * 44); }
+#slut .segern .vunna i { width: calc(var(--e) * 13.6); }
 #slut .guld { display: flex; gap: calc(var(--e) * 1.5); }
 #slut .guld svg { display: block; width: calc(var(--e) * 11); height: calc(var(--e) * 11); }
 #slut .tom { filter: grayscale(1); opacity: 0.35; }

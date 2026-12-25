@@ -169,7 +169,7 @@ export const storbygget = tomBana({
       hinder: [{ x: -13.6, z: -15.8, r: 0.7 }, { x: -11.6, z: -15.8, r: 0.7 }, { x: HOGEN[0], z: HOGEN[1], r: 1.3 }, ...PA_AKERN.filter((b) => b.form).map(({ x, z, b, d }) => ({ x, z, r: Math.max(b, d) / 2 }))],
       bro: { x: -3, topp: 0.1, z: -59, b: 2.7, h: 0.6, d: 10.4, typ: 'bro' },
       // Vid västra kanten sticker ett guldben upp ur jorden, en bit utanför spåret.
-      delar: [{ gor: 'plog', vag: FARA, borjat: 1.9, aven: [[-11.4, -36.6, 5]] }],
+      delar: [{ gor: 'plog', vag: FARA, borjat: 1.9, aven: [[-11.4, -36.6, 5]], stenar: [[24, 1], [44, 1]] }],
     },
     {
       id: 'lastaren', typ: 'lastare', x: -4, z: -80, vinkel: 0.9, kor: 'skall', omr: [-11.5, 11.5, -104.6, -70], hinder: [{ x: 11, z: -96, r: 2.3 }, { x: -11, z: -73, r: 2.4 }], av: [[-4.3, -106], [-2.5, -105.1]], slut: [-9.5, -100, 0.6],
