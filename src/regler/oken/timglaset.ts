@@ -153,7 +153,8 @@ export class Timglaset {
       // Begravd: bara nosen syns. Efter ett ögonblick skakar den sig fri.
       q.plopp -= DT;
       q.vx = 0;
-      if (q.plopp <= 0) (q.sand = 0), (q.vy = 6), (q.mark = false), this.bygg.hand('oken:plopp', q.x, q.y + 0.4, this.d.z, i);
+      // Den far upp ur sanden från där den sitter, så sanden runt den rinner undan i luften.
+      if (q.plopp <= 0) (q.vy = 6), (q.mark = false), this.bygg.hand('oken:plopp', q.x, q.y + 0.4, this.d.z, i);
     } else {
       q.vx += klam((haller ? 0 : s.x * 7) - q.vx, -44 * DT, 44 * DT);
       if (s.hopp > 0 && q.mark && !haller) (q.vy = Math.sqrt(2 * G * this.v.typer[i].hopphojd * 1.12)), (q.mark = false), h.antalHopp++;

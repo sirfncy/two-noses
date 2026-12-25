@@ -4,7 +4,8 @@ import { lostaFore } from '../src/regler/bana';
 import { Kompis } from '../src/regler/kompis';
 import { iOknen } from '../src/regler/oknen';
 import { Ihop, Lugnet } from '../src/regler/samspel';
-import { STILLA } from '../src/regler/styrning';
+import { STILLA, type Styrning } from '../src/regler/styrning';
+import type { Varld } from '../src/regler/varld';
 import { DAMM, OKEN, oken } from '../src/varldar/oknen';
 import { spelare, stall } from './spela';
 
@@ -163,4 +164,36 @@ test('timmarna: den som har ramlat i dammen och sedan bränner sig kommer till s
   let langst = -99;
   for (let n = 0; n < steg(9); n++) (v.steg([STILLA, STILLA]), (langst = Math.max(langst, k.z)));
   expect(langst).toBeLessThan(z + 6);
+}, 60000);
+
+/** Hur långt den av hundarna som flyttade sig mest kom på en enda bildruta, medan `spela` styr dem. */
+async function ryck(skal: number, moment: string, sekunder: number, spela: (v: Varld, i: 0 | 1, s: Styrning) => Styrning = (_v, _i, s) => s) {
+  const nr = oken.moment.findIndex((m) => m.id === moment), v = await skapa(vidSkal(skal, oken.moment.slice(0, nr).map((m) => m.id))), ai = [new Kompis(true), new Kompis(true)];
+  let mest = 0, borjat = false;
+  v.steg([STILLA, STILLA]);
+  for (let n = 0; n < steg(sekunder) && !(borjat && v.moment()?.id !== moment); n++) {
+    borjat ||= v.moment()?.id === moment;
+    const fore = v.hundar.map(({ x, y, z, ombord }) => ({ x, y, z, ombord }));
+    v.steg([spela(v, 0, ai[0].las(v, 0)), spela(v, 1, ai[1].las(v, 1))]);
+    v.hundar.forEach((h, i) => { if (h.ombord && fore[i].ombord === h.ombord) mest = Math.max(mest, Math.hypot(h.x - fore[i].x, h.y - fore[i].y, h.z - fore[i].z)); });
+  }
+  return { mest, v };
+}
+
+test('mattan: hundarna byter aldrig plats med varandra uppe i schaktet', async () => {
+  const { mest, v } = await ryck(4, 'mattan', 90);
+  expect(iOknen(v).matta.framme).toBe(true);
+  expect(mest).toBeLessThan(0.6);
+}, 60000);
+
+test('timglaset: den som har begravts far mjukt upp ur sanden', async () => {
+  // Echo ställer sig still så fort sanden rinner.
+  let begravd = 0;
+  const { mest } = await ryck(3, 'timglaset', 90, (v, i, s) => {
+    const g = iOknen(v).glas, q = g.inne[0];
+    if (q && q.plopp > 0) begravd++;
+    return i === 0 && begravd < 90 && g.lage === 'klattrar' ? STILLA : s;
+  });
+  expect(begravd).toBeGreaterThan(0);
+  expect(mest).toBeLessThan(0.4);
 }, 60000);
