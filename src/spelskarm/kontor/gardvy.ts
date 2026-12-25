@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { NISCH, SNORE } from '../../regler/kontor/gomt';
+import { NISCH, SNORANDEN, SNORE } from '../../regler/kontor/gomt';
 import { DAMMSUGARE, KOPIATOR } from '../../regler/kontor/hyss';
 import { MOBLER } from '../../varldar/kontoret';
 import { benform, boll, cyl, farga, ihop, kantad, lada, malat, malatMaterial, pa, piller, prick, ring, slump, svarv } from '../former';
 import { VEMFARG } from '../ringar';
 import { Rep } from '../slang';
+import { Tamp } from '../tamp';
 import { darr, klam, lagg, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { K, P, stall, vaxt, type G } from './form';
 import { Samling } from './samling';
@@ -85,8 +86,8 @@ export function garden({ vy, pensel, k, stor }: Scen): Del {
   const snore = [new Rep(0.045, 8), new Rep(0.045, 10)];
   snore.forEach((q) => { vy.rot.add(q.g); vy.bitar.push({ g: q.g, z: SNORE.z }); });
   const knopp = lagg(vy, [boll(0.24, VEMFARG.klibb, 18), ...Array.from({ length: 8 }, (_, i) => { const a = i * 0.785, u = new THREE.Vector3(sin(a), i % 2 ? 0.45 : -0.35, cos(a)).normalize(); return prick(u.clone().multiplyScalar(0.24), u, 0.05, '#fff6e2'); })], SNORE.x, 0.9, SNORE.z, { kant: 0.04 });
-  vy.grepp.set('persiennsnoret', () => ({ p: knopp.position.toArray(), r: 0.2, ut: 0.5 }));
-  const tassS = new Tassplats(vy, 'klibb', SNORE.x + 1.1, 0, SNORE.z + 0.4, 'hall', 0.95);
+  // Under knoppen hänger änden som den stora tar i munnen.
+  const tampen = new Tamp(vy, 'klibb', SNORANDEN, 0.05), tassS = new Tassplats(vy, 'klibb', SNORANDEN[0] - 0.4, 0, SNORANDEN[2] + 0.15, 'hall', 0.95);
 
   // ---------- Kopiatorn ----------
   const [kx, , kz] = KOPIATOR.glas, topp = KOPIATOR.glas[1];
@@ -150,7 +151,8 @@ export function garden({ vy, pensel, k, stor }: Scen): Del {
     knopp.position.set(SNORE.x + pk * 0.5, 1.15 - pk * 0.55 + (drar ? sin(t * 17) * 0.015 : sin(t * 1.7) * 0.02), SNORE.z + pk * 0.25);
     snore[0].satt(a.set(xH, HO - 0.12, zF - 0.1), b.set(SNORE.x - 0.25, 4.55, SNORE.z - 0.55), 0.05);
     snore[1].satt(b, knopp.position, (1 - pk) * 0.04);
-    tassS.rita(t, dt, !vy.v.ben.has(1), vy.lockar(SNORE.x + 1.1, SNORE.z + 0.4, 1.4), drar);
+    tampen.rita(t, dt, knopp.position, drar ? stor : null);
+    tassS.rita(t, dt, !vy.v.ben.has(1), vy.lockar(SNORANDEN[0] - 0.4, SNORANDEN[2] + 0.15, 1.4), drar);
 
     // Kopiatorn: ljuset sveper under den som ligger där, och sedan kommer bilden.
     tryck += dt;
