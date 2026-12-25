@@ -8,9 +8,9 @@ import type { HundLage, Varld } from './varld';
 
 /**
  * Vägarna över klyftorna i bokskogen, och den ihåliga boken. Den stora är tung och den lilla är lätt, och det är det pusslen handlar om:
- * det smala trädet böjer sig under den stora så att den lilla kan springa över, och roten gungar när den stora hoppar så att knutarna slaknar.
+ * det smala trädet böjer sig under den stora så att den lilla kan springa över, och roten gungar när den stora hoppar så att knutarna slaknar och den lilla kan bita upp dem.
  */
-const { steg: DT, skog: { klattra: K, boj: J, rot: V, bok: O }, forma: F } = INST;
+const { steg: DT, skog: { klattra: K, boj: J, rot: V, bok: O } } = INST;
 
 // ---------- Trädet som böjer sig ----------
 /** Ett smalt träd vid kanten. Alla mått längs stammen är meter från roten. */
@@ -24,8 +24,9 @@ export interface Bojtrad extends Stam {
   ner: readonly number[];
   /** Greppen. Det sista är ute i toppen, där det inte finns något att vila på. */
   langs: readonly number[];
-  /** Rötterna på andra sidan, som håller kronan. */
+  /** Rötterna på andra sidan, som håller kronan, och spetsen på den som ligger framme. Biter någon i den vaknar de. */
   rotter: P2;
+  tipp: P2;
   /** Hit far den som står på stammen när trädet reser sig. */
   skjuts: P3;
   /** Där stammen går att kliva av på andra sidan, längs stammen, och var den som kliver av landar. */
@@ -66,8 +67,6 @@ export class BojLage extends StamLage {
   /** Hur böjt trädet är, från 0 till 1, och hur fort det rör sig. */
   b: number;
   private vb = 0;
-  /** Böjningen ett steg tidigare. Bilden ritas ofta mitt emellan två steg. */
-  forr: number;
   /** Kronan ligger på andra sidan. Den gör det så länge den stora håller i, och sedan för alltid när rötterna har tagit den. */
   landat: boolean;
   /** Hur långt rötterna har snott sig, från 0 till 1, och sekunder kvar som de är vakna. */
@@ -84,7 +83,7 @@ export class BojLage extends StamLage {
     super(d);
     this.klar = bygg.lost(d.id);
     this.landat = this.klar;
-    this.b = this.forr = this.griper = +this.klar;
+    this.b = this.griper = +this.klar;
     if (this.klar) this.tanda = this.sist;
     this.kurva = bojkurva(d, this.b);
     this.gang = new GangLage(bojgang(d));
@@ -135,9 +134,13 @@ export class BojLage extends StamLage {
   get nasta(): Hall | null {
     return this.tanda < this.sist ? this.hall(this.tanda) : null;
   }
-  skall(h: HundLage, i: H) {
+  /** Kan den lilla bita i rotspetsen? Den ligger på andra sidan, bredvid kronan. */
+  narSpetsen(h: HundLage) {
+    return !this.klar && this.vakna <= 0 && h.y < 0.6 && bort(h, ...this.d.tipp) < J.bit;
+  }
+  /** Ett bett i spetsen, och alla rötterna vaknar och griper efter kronan. */
+  bit(i: H) {
     const [x, z] = this.d.rotter;
-    if (this.klar || bort(h, x, z) > F.radie) return;
     this.vakna = J.vakna;
     this.bygg.framsteg();
     this.bygg.hand('skog:rotter', x, 0.8, z, i, this.landat ? 1 : 0);
@@ -145,7 +148,6 @@ export class BojLage extends StamLage {
   /** Varje steg, vem som än klättrar. */
   rora(v: Varld) {
     const { d } = this;
-    this.forr = this.b;
     if (this.fas === 'glider') {
       // Den far baklänges ner längs stammen, till det sista greppet som bär.
       this.f -= (DT * J.glider * klam(this.tid * 4, 0.3)) / this.avstand(this.sist - 1);
@@ -224,8 +226,8 @@ export interface Rotvag {
   hinder: Hinder[];
   /** Härifrån gungar roten, och så djupt går spetsen. */
   gunga: { fran: number; ned: number };
-  /** Lianerna som stocken hänger i: hur långt ut på stocken de sitter, och var den lilla står och skäller. Den sista når den bara från stocken. */
-  lianer: { s: number; under?: P2 }[];
+  /** Lianerna som stocken hänger i: hur långt ut på stocken de sitter, var den lilla står, och dit knutens lösa ände dinglar när lianen är slak. Den sista når den bara från stocken. */
+  lianer: { s: number; under?: P2; bit?: P2 }[];
   /** Stockens ovansida när den ligger på plats. Så högt hänger den närmaste änden när noll, en och två knutar är borta, och så högt den bortre. */
   stock: Gang;
   hanger: { nara: readonly number[]; borta: number };
@@ -244,7 +246,7 @@ export class RotLage {
   /** Hur djupt rotens spets är nere, från 0 till 1, och hur fort den rör sig. */
   dopp = 0;
   private vd = 0;
-  /** Sekunder kvar som lianen på tur är slak. Då går knuten att väcka. */
+  /** Sekunder kvar som lianen på tur är slak. Då hänger knutens lösa ände så långt ner att den lilla kan bita i den. */
   slak = 0;
   readonly loss: boolean[];
   /** Hur högt stockens ändar hänger, och hur fort de rör sig. */
@@ -256,8 +258,6 @@ export class RotLage {
   missar = 0;
   /** Sekunder sedan stocken landade, eller -1. */
   legat: number;
-  /** Roten och stocken ett steg tidigare. Bilden ritas ofta mitt emellan två steg. */
-  readonly forr = { dopp: 0, nara: 0, borta: 0 };
   constructor(readonly d: Rotvag, readonly klatt: StamLage, private bygg: Byggare) {
     const klar = (klatt.klar = bygg.lost(d.stam.id));
     this.gang = new GangLage(d.gang);
@@ -275,11 +275,6 @@ export class RotLage {
     const L = this.stock.langd;
     this.stock.hojd = (s) => this.nara * (1 - s / L) + this.borta * (s / L);
     this.stock.oppen = klar;
-    this.minns();
-  }
-  private minns() {
-    const { dopp, nara, borta } = this;
-    Object.assign(this.forr, { dopp, nara, borta });
   }
   get klar() {
     return this.klatt.klar;
@@ -330,9 +325,19 @@ export class RotLage {
       const p = this.gang.punkt(q.s);
       this.bygg.hand('skog:blad', p.x, p.y, p.z, i, n);
     });
+  }
+  /** Den lösa änden av knuten på tur, där den går att bita i, eller null om den lilla inte når den. Medan den stora är på väg förbi bladen behövs skallet till dem. */
+  bitbar(h: HundLage, i: H, stor: H): { x: number; y: number; z: number } | null {
     const n = this.tur;
-    if (n < 0 || !this.narKnuten(h, i, n)) return;
-    const { x, y, z } = this.stock.punkt(this.d.lianer[n].s);
+    return !this.klar && n >= 0 && this.forbi(this.d.hinder.length - 1, stor) && this.narKnuten(h, i, n) ? this.ande(n) : null;
+  }
+  /** Så långt ner hänger knutens lösa ände när lianen är slak. */
+  ande(n: number) {
+    const { s, bit } = this.d.lianer[n], p = this.stock.punkt(s);
+    return bit ? { x: bit[0], y: 0.45, z: bit[1] } : { x: p.x, y: p.y + 0.3, z: p.z };
+  }
+  bit(i: H) {
+    const n = this.tur, { x, y, z } = this.stock.punkt(this.d.lianer[n].s);
     if (this.slak <= 0) return this.bygg.hand('skog:sovknut', x, y, z, i, n);
     Object.assign(this, { missar: 0, slak: 0 });
     this.loss[n] = true;
@@ -342,16 +347,15 @@ export class RotLage {
     this.bygg.hand('skog:knutloss', x, y, z, i, n);
     if (this.tur < 0) this.vb = -0.5;
   }
-  /** Når den lillas skall knuten? */
+  /** Når den lilla knuten med tänderna? */
   narKnuten(h: HundLage, i: H, n: number) {
-    const { s, under } = this.d.lianer[n];
-    if (under) return h.y < 3 && bort(h, ...under) < V.under;
+    const { s, bit } = this.d.lianer[n];
+    if (bit) return h.y < 0.8 && bort(h, ...bit) < V.bit;
     const a = this.stock.pa[i];
-    return !!a && Math.abs(a.s - s) < V.under;
+    return !!a && Math.abs(a.s - s) < V.bit;
   }
   rora(v: Varld) {
     const { d } = this, stor = v.med('klibb'), a = this.gang.pa[stor];
-    this.minns();
     // ---------- Bladen ----------
     d.hinder.forEach((q, n) => {
       const pa = !!a && Math.abs(a.s - q.s) < 0.95;

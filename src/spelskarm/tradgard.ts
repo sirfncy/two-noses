@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { kant, kanter, type Bana, type Block } from '../regler/bana';
+import { kanter, type Bana, type Block } from '../regler/bana';
+import { kant } from '../regler/kusten';
 import { angsblomma, blomform, boll, cyl, farga, ihop, malat, markfarg, markkontur, pa, piller, sak, skumfarg, slump, storblad, stra, utanSkugga, vajande, type Farg } from './former';
 import { jordvagg } from './jordvagg';
 import { vaxplats } from './stenmur';
@@ -9,26 +10,31 @@ type G = THREE.BufferGeometry;
 const P = Math.PI, STRAN = ['#4da63a', '#6fc045', '#3f9a3c'], BLAD = ['#ff8fb5', '#b48cf2', '#7cc0ff', '#ff9a6b'], ANG = ['#fffdf4', '#ffd94a', '#ffb3cf', '#c9b3ff'], BUSK = ['#4a9d4a', '#62b04a', '#3d8f55'];
 const gras = (x: number, z: number, h: number, i: number, y = 0) => pa(stra(h, (slump(i, 1) - 0.5) * h * 0.6, STRAN[i % 3], 0.16 + h * 0.03), x, y - 0.1, z, [0, slump(i) * 6, 0]);
 
+/** Så långt marken går utanför banan på sidorna. Där går ingen, men öarna ska inte vara raka. Vågorna är olika till vänster och höger, så att öarna blir böjda. */
+const sidan = (z: number, s: number) => 5.5 + 2 * Math.sin(z * 0.19 + s * 1.4) + 0.7 * Math.sin(z * 0.47 + s * 2) + 0.3 * Math.sin(z * 1.1 + s);
 /** Markens kontur uppifrån, medurs från vänster fram. Där hundarna kan gå följer den exakt samma kurva som reglerna. */
-function strand(q: Block, fri: { fram: boolean; bak: boolean }, ut: number) {
+function strand(b: Bana, q: Block, fri: { fram: boolean; bak: boolean }, ut: number) {
   const halv = q.b / 2, z0 = q.z + q.d / 2, z1 = q.z - q.d / 2, p: [number, number][] = [];
-  const sida = (z: number, s: number) => s * (halv + 4.6 + 1.3 * Math.sin(z * 0.34 + s) + 0.7 * Math.sin(z * 0.83 + s * 2) + ut);
+  const sida = (z: number, s: number) => s * (halv + sidan(z, s) + ut);
+  /** Så långt fram eller bak på sidan börjar hörnet. */
+  const hornet = (rikt: number, s: number) => { const h = q.horn?.[rikt > 0 ? (s > 0 ? 2 : 3) : s > 0 ? 1 : 0] ?? 0; return (rikt > 0 ? z0 : z1) - rikt * (h ? Math.min(h + 6.5, q.d / 2 - 0.6) : 5); };
   for (const [rikt, z, ja] of [[1, z0, fri.fram], [-1, z1, fri.bak]] as const) {
-    const rad: [number, number][] = [], k = (x: number) => z + rikt * ((ja ? kant(z, x) : 0) + (ja ? ut : 0));
+    const rad: [number, number][] = [], k = (x: number) => z + rikt * ((ja ? kant(b, z, x) : 0) + (ja ? ut : 0));
     const horn = (s: number) => {
       if (!ja) return [[sida(z, s), z]] as [number, number][];
-      const zs = z - rikt * 5, a = [s * halv, k(s * halv)], c = [sida(zs, s), a[1]], b = [sida(zs, s), zs];
-      return Array.from({ length: 9 }, (_, i) => { const t = 1 - i / 8, u = 1 - t; return [0, 1].map((n) => u * u * a[n] + 2 * u * t * c[n] + t * t * b[n]) as [number, number]; });
+      // Ett rundat hörn fortsätter snett utåt åt samma håll som stranden pekar där hundarna kan gå.
+      const zs = hornet(rikt, s), a = [s * halv, k(s * halv)], brant = zs === z - rikt * 5 ? 0 : (k(s * halv) - k(s * (halv - 0.5))) * 1.4, d = [sida(zs, s), zs], c = [d[0], a[1] + rikt * Math.max(-Math.abs(a[1] - zs) * 0.9, Math.min(0, rikt * brant * (Math.abs(d[0]) - halv)))];
+      return Array.from({ length: 9 }, (_, i) => { const t = 1 - i / 8, u = 1 - t; return [0, 1].map((n) => u * u * a[n] + 2 * u * t * c[n] + t * t * d[n]) as [number, number]; });
     };
     rad.push(...horn(-1));
     for (let x = -halv + 0.5; x < halv; x += 0.5) rad.push([x, k(x)]);
     rad.push(...horn(1).reverse());
     if (rikt > 0) {
       p.push(...rad);
-      for (let y = z0 - 6; y > z1 + 5.5; y -= 1) p.push([sida(y, 1), y]);
+      for (let y = hornet(1, 1) - 1; y > hornet(-1, 1) + 0.5; y -= 1) p.push([sida(y, 1), y]);
     } else {
       p.push(...rad.reverse());
-      for (let y = Math.ceil(z1 + 6); y < z0 - 5.5; y += 1) p.push([sida(y, -1), y]);
+      for (let y = Math.ceil(hornet(-1, -1) + 1); y < hornet(1, -1) - 0.5; y += 1) p.push([sida(y, -1), y]);
     }
   }
   return p;
@@ -38,7 +44,7 @@ function strand(q: Block, fri: { fram: boolean; bak: boolean }, ut: number) {
 export function tradgardsmark(vy: Varldsvy, b: Bana, q: Block, i: number, { stort: in_, smatt }: Pensel) {
   const z0 = q.z + q.d / 2, z1 = q.z - q.d / 2, fri = kanter(b, q);
   const lager = (ut: number, y: number, h: number, farg: Farg) =>
-    pa(farga(new THREE.ExtrudeGeometry(new THREE.Shape(strand(q, fri, ut).map(([x, z]) => new THREE.Vector2(x, -z))), { depth: h, bevelEnabled: false }), farg), 0, y, 0, [-P / 2, 0, 0]);
+    pa(farga(new THREE.ExtrudeGeometry(new THREE.Shape(strand(b, q, fri, ut).map(([x, z]) => new THREE.Vector2(x, -z))), { depth: h, bevelEnabled: false }), farg), 0, y, 0, [-P / 2, 0, 0]);
   // Gräset ligger som en matta ovanpå jorden, och längst ner skummar vattnet mot stranden.
   const jord = lager(-0.15, q.topp - q.h, q.h - 0.4, (_x, _y, z) => (z > 0.5 ? '#b98149' : '#7a4c33')), skum = new THREE.Mesh(ihop([lager(1.3, -1.2, 0.07, '#8fdaf0'), lager(0.55, -1.2, 0.1, '#e4f9fd')]), skumfarg);
   const g = new THREE.Group();
@@ -48,7 +54,7 @@ export function tradgardsmark(vy: Varldsvy, b: Bana, q: Block, i: number, { stor
   vy.bitar.push({ g, z: q.z, d: q.d });
   // Ligger ön högre än den före syns jorden som en vägg.
   const fore = b.block.find((p) => p.typ === 'mark' && p.topp < q.topp - 1 && Math.abs(p.z - p.d / 2 - z0) < 0.1);
-  if (fore) jordvagg(q, fore.topp, { stort: in_, smatt } as Pensel);
+  if (fore) jordvagg(b, q, fore.topp, { stort: in_, smatt } as Pensel);
   // På muren och i den lösa jorden växer inget, och på gräsbanken står allt lite högre upp.
   const vax = vaxplats(b);
   // Vid stranden är hörnen rundade, så där växer inget längs sidan.
@@ -82,9 +88,9 @@ export function tradgardsmark(vy: Varldsvy, b: Bana, q: Block, i: number, { stor
     }
   }
   for (const [ja, z, rikt] of [[fri.fram, z0, 1], [fri.bak, z1, -1]] as const) if (ja) for (const s of [-1, 1]) for (let k = 0; k < 7; k++) {
-    const x = s * (q.b / 2 + 0.6 + slump(k, z) * 3.4), zk = z - rikt * (slump(k, z + 3) * 1.6 - 1.4), h = 2.6 + slump(k, z + 6) * 1.8;
+    const x = s * (q.b / 2 + 0.6 + slump(k, z) * 3.4), zk = z - rikt * (slump(k, z + 3) * 1.6 - 1.4 - Math.min(0, kant(b, z, s * (q.b / 2 - 1)))), h = 2.6 + slump(k, z + 6) * 1.8;
     in_(z - rikt, pa(stra(h * 0.9, 0.5 * s, STRAN[k % 3], 0.13), x + 0.2, -1.3, zk + 0.1), vajande(ihop([pa(cyl(0.035, 0.05, h, '#5f9a3f', 5), 0, h / 2, 0), pa(piller(0.12, 0.42, '#8a5a34'), 0, h, 0)]), h, 0.03).translate(x, -1.3, zk));
-    if (k < 3) in_(z - rikt, pa(boll(0.4 + slump(k, z + 8) * 0.35, k % 2 ? '#aba596' : '#c0b9a8', 10), x + s, -1.15, z + rikt * (0.9 + slump(k, z + 9)), [0, k, 0], [1.3, 0.7, 1]));
+    if (k < 3) in_(z - rikt, pa(boll(0.4 + slump(k, z + 8) * 0.35, k % 2 ? '#aba596' : '#c0b9a8', 10), x + s, -1.15, z + rikt * (0.9 + slump(k, z + 9) + Math.min(0, kant(b, z, s * (q.b / 2 - 1)))), [0, k, 0], [1.3, 0.7, 1]));
   }
   for (let n = 0; n < q.d / 6; n++) {
     const z = z1 + (n + 0.5) * 6, s = n % 2 ? 1 : -1, h = 4 + slump(n, i + 5) * 5, x = s * (q.b / 2 + 0.4), f = BLAD[(n + i) % 4];

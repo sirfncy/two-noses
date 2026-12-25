@@ -5,8 +5,8 @@ import type { Byggare, Kroppen } from './tillagg';
 import type { Varld } from './varld';
 
 /** Vattenfallet i klippan. Vattnet forsar rakt framför hålan och knuffar ut den som försöker gå in. Uppe på krönet hänger en tung stenlucka i en vägd stock, och från stockens ände går ett rep ända ner till marken.
- * Den som håller fast drar ner luckan i bäcken och håller den där. Då tar vattnet slut, uppifrån och ner, och den andra springer in. */
-export interface Fall { x: number; z: number; b: number; djup: number; /** Numret på guldbenet där inne. */ ben: number; /** Här slutar repet, en liten bit över marken. */ rep: { id: string; x: number; z: number } }
+ * Den som håller fast tar repet i munnen, drar ner luckan i bäcken och håller den där. Då tar vattnet slut, uppifrån och ner, och den andra springer in. */
+export interface Fall { x: number; z: number; b: number; djup: number; /** Numret på guldbenet där inne. */ ben: number; /** Repets lösa ände, som den som håller fast tar i munnen. `mun` är rakt under stockens spets, dit repet går. */ rep: { id: string; x: number; z: number; r: number; mun: readonly [x: number, z: number] } }
 
 const DT = 1 / 60, F = INST.skog.fall, klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 

@@ -31,8 +31,9 @@ export const RUNDNING = 1.3;
 export const mjuk = (v: number) => { const q = Math.max(0, Math.min(1, v)); return q * q * (3 - 2 * q); };
 const slump = (a: number, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
-/** Murens framsida. Den buktar ut och in, men är rak i mitten och vid kanjonen, där något ska hända. */
-export const framkant = (q: Vall, x: number) => q.fram + mjuk((Math.abs(x) - (q.hal ?? 2.6) - RUNDNING - 0.3) / 3) * (0.6 * Math.sin(x * 0.45 + q.z) + 0.3 * Math.sin(x * 0.97 + q.z * 1.7));
+/** Murens framsida. Den går in i vikar och ut i uddar, men är rak i mitten och vid kanjonen, där något ska hända. Nere i ravinen är det trångt, och där buktar den mindre. */
+export const framkant = (q: Vall, x: number) =>
+  q.fram + mjuk((Math.abs(x) - (q.hal ?? 2.6) - RUNDNING - 0.3) / 3) * (q.knolar ? 0.6 * Math.sin(x * 0.45 + q.z) + 0.3 * Math.sin(x * 0.97 + q.z * 1.7) : 0.45 + 0.95 * Math.sin(x * 0.52 + q.z) + 0.4 * Math.sin(x * 1.03 + q.z * 1.7));
 /** Var kanjonens sida är på det här djupet. Hörnet är runt, och det är slutet på banken också. */
 export const kanjonkant = (q: Vall, z: number) => {
   const in_ = q.fram - z, t = 1 - Math.max(0, Math.min(1, (z - q.slut) / q.utlopp.langd));
@@ -53,8 +54,10 @@ export const iRavinen = (s: Sidor, z: number) => (s.ravin ? mjuk((s.ravin[0] + 4
 const iRannan = (s: Sidor, z: number) => (s.ranna ? mjuk((s.ranna[0] + 5 - z) / 8) * mjuk((z - s.ranna[1] + 4) / 7) : 0);
 /** Var klippan börjar, räknat från mitten. */
 export function sidkant(s: Sidor, sida: -1 | 1, z: number) {
-  const oppen = 12.15 + 0.5 * Math.sin(z * 0.41 + sida * 1.7) + 0.22 * Math.sin(z * 0.73 + sida * 0.6), trang = 7.9 + 0.5 * Math.sin(z * 0.33 + sida * 2.1) + 0.25 * Math.sin(z * 0.71 + sida), vik = Math.max(0, ...s.vikar.map((q) => (q.sida === sida ? 1 - mjuk((Math.abs(z - q.z) - q.halv + 0.6) / 1.2) : 0)));
-  const rak = 5.9 + 0.3 * Math.sin(z * 0.37 + sida * 1.3) + 0.15 * Math.sin(z * 0.83 + sida);
+  // Där det är öppet går klippan ut och in i stora vikar, olika på de två sidorna.
+  const oppen = 12.55 + 0.8 * Math.sin(z * 0.27 + sida * 1.7) + 0.35 * Math.sin(z * 0.66 + sida * 0.6), trang = 7.9 + 0.5 * Math.sin(z * 0.33 + sida * 2.1) + 0.25 * Math.sin(z * 0.71 + sida), vik = Math.max(0, ...s.vikar.map((q) => (q.sida === sida ? 1 - mjuk((Math.abs(z - q.z) - q.halv + 0.6) / 1.2) : 0)));
+  // Rännan blir bredare i mjuka vikar, men aldrig smalare. Vid luckan i mitten är den som smalast.
+  const rak = 5.9 + 0.3 * Math.sin(z * 0.37 + sida * 1.3) + 0.15 * Math.sin(z * 0.83 + sida) + 1.1 * Math.max(0, Math.sin(z * 0.2 + (sida > 0 ? 0.4 : 2.6))) ** 2;
   return oppen + (trang - oppen) * iRavinen(s, z) + (rak - oppen) * iRannan(s, z) + (H + 1.5 - oppen) * vik;
 }
 const sidvag = (s: Sidor, sida: -1 | 1, z: number) => {
@@ -73,7 +76,7 @@ const kub = (x0: number, x1: number, z0: number, z1: number, topp: number): Bloc
 export function vallkroppar(q: Vall): Block[] {
   const { fram, kron, slut, topp, hal } = q, ut: Block[] = [], hojd = (z: number) => (topp * (z - slut)) / (kron - slut), banken = (x0: number, x1: number, z0 = kron, z1 = slut): Block => ({ ...kub(x0, x1, z0, z1, hojd(z0)), slutt: hojd(z1) });
   const framsida = (x0: number, x1: number) => {
-    const n = Math.ceil((x1 - x0) / BITEN), l = (x1 - x0) / n;
+    const n = Math.ceil((x1 - x0) / (BITEN / 2)), l = (x1 - x0) / n;
     ut.push(kub(x0, x1, fram - 0.92, kron, topp));
     for (let i = 0; i < n; i++) {
       const a = x0 + i * l, b = a + l, za = framkant(q, a), zb = framkant(q, b), vrid = -Math.atan2(zb - za, l), d = (Math.min(za, zb) - kron) * Math.cos(vrid);

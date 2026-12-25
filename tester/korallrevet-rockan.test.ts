@@ -96,3 +96,13 @@ test('ryggens väg är mjuk, och hoppet är lika högt i båda ändarna', () => 
     expect(Math.abs(a + e - 2 * c)).toBeLessThan(0.012);
   }
 });
+test('ingen kommer tillbaka upp över kammen när rockan har simmat sin väg, för där hämtar ingen en igen', async () => {
+  for (const hopp of [false, true]) for (const x of [-3, 0, 3]) {
+    const v = await skapa(vidSkal(2, [...lostaFore(b, 2), 'uppblast', 'maneten', 'krabban', 'strommen', 'rockan'])), slut = ROCKAN.z - ROCKAN.hopp[1];
+    v.auto[0] = v.auto[1] = false;
+    stall(v, 0, x - 0.7, slut - 9, botten(x, slut - 9) + 0.1), stall(v, 1, x + 0.7, slut - 9, botten(x, slut - 9) + 0.1);
+    let langst = -999;
+    for (let n = 0; n < 60 * 25; n++) { const s = { ...STILLA, z: 1, hopp: +(hopp && n % 22 === 0) }; v.steg([s, s]); langst = Math.max(langst, ...v.hundar.map((h) => h.z)); }
+    expect({ hopp, x, over: langst > PLATS.kam }).toEqual({ hopp, x, over: false });
+  }
+}, 60000);
