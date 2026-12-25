@@ -1,19 +1,20 @@
 import * as THREE from 'three';
 import { iSkogen, mjukt } from '../regler/skogen';
 import { SKOGEN } from '../varldar/bokskogen';
-import { boll, BRUS, dimma, glsl, ihop, lada, malat, pa, sak, slump, tiden } from './former';
+import { BRUS, dimma, glsl, ihop, lada, pa, sak, slump, tiden } from './former';
 import { sten } from './klippor';
 import { tassmarke } from './ringar';
 import { flyttblock } from './rotter';
 import { Handlingsknapp } from './symbol';
 import { lys, lysmalat, vaken, type Sken } from './skogsljus';
 import { rotform, type P3 } from './skogsform';
-import { mjukVag, Strangar } from './strangar';
+import { mjukVag } from './strangar';
+import { Tamp } from './tamp';
 import type { Pensel, Varldsvy } from './varldsvy';
 
 /** Vattenfallet i klippan, och luckan som stänger av det. På krönet vilar en stock på en stolpe: i den korta änden ligger en tung sten som håller den uppe, i mitten hänger stenluckan över bäcken, och från den långa änden går repet ner till marken. */
-/** Så mycket stocken lutar åt var sitt håll, hur långt ut luckan hänger och hur långt den hänger ner, repets topp över marken och den del av repet som hänger nedanför svansen. */
-const LUT = 0.29, ARM = 1.5, HANGER = 0.94, STOLPE = 5.32, SVANS = 1.2, SLINGA = 0.55;
+/** Så mycket stocken lutar åt var sitt håll, hur långt ut luckan hänger och hur långt den hänger ner, och hur högt upp stocken vilar. */
+const LUT = 0.29, ARM = 1.5, HANGER = 0.94, STOLPE = 5.32;
 
 export function vattenfallet(vy: Varldsvy, ljus: Sken, { stort }: Pensel) {
   const { x, z, b, ben, rep } = SKOGEN.fall, s = iSkogen(vy.v), B = 26, H = 34, u = { tid: tiden, slut: { value: 0 }, nytt: { value: 0 }, guldet: { value: 1 }, dn: dimma.nara, dl: dimma.langt, df: dimma.farg };
@@ -70,7 +71,7 @@ gl_FragColor=vec4(mix(f,df,smoothstep(dn,dl,vD)),.88);
 
   // ---------- Luckan ----------
   // Stocken ligger snett över krönet, så att repet hamnar bredvid fallet.
-  const dx = rep.x - x, dz = rep.z - LUCKZ, d = Math.hypot(dx, dz), ax = dx / d, az = dz / d, px = x - ax * ARM, pz = LUCKZ - az * ARM, LANG = ARM + d, TOPP = 4.08;
+  const dx = rep.mun[0] - x, dz = rep.mun[1] - LUCKZ, d = Math.hypot(dx, dz), ax = dx / d, az = dz / d, px = x - ax * ARM, pz = LUCKZ - az * ARM, LANG = ARM + d, TOPP = 4.08;
   // Stolpen är en klyka, och på var sida om bäcken står en sten med ett spår för luckan.
   for (const k of [-1, 1]) stort(z, rotform([[px + az * k * 0.42, TOPP - 0.35, pz - ax * k * 0.42], [px + az * k * 0.3, TOPP + 0.6, pz - ax * k * 0.3], [px + az * k * 0.24, STOLPE + 0.34, pz - ax * k * 0.24]], (t) => 0.2 - 0.08 * t, { n: 7, fro: 310 + k }));
   for (const k of [-1, 1]) stort(z, flyttblock(0.42, 0.62, 0.62, 33 + k, '#8494a2').translate(x + k * 1.2, TOPP - 0.12, LUCKZ));
@@ -91,10 +92,8 @@ gl_FragColor=vec4(mix(f,df,smoothstep(dn,dl,vD)),.88);
   vy.rot.add(rorligt);
   vy.bitar.push({ g: rorligt, z, d: 5 });
 
-  const N = 26, tross = new Strangar(vy, 2, N, 7, (_k, i, j) => new THREE.Color((i + j) % 2 ? '#e8cfa6' : REP), { kant: 0.03 }), ande: P3 = [rep.x, SVANS - SLINGA, rep.z];
-  const tofs = sak(malad(boll(0.15, REP, 9).scale(1, 0.9, 1), '#f0cf96'), 0.03, malat);
-  rorligt.add(tofs);
-  vy.grepp.set(rep.id, () => ({ p: [rep.x, SVANS - 0.3 * o, rep.z], r: 0.1, ut: 0.42 }));
+  // Repet hänger från stockens spets, och den lösa änden ligger på marken en bit bort.
+  const tampen = new Tamp(vy, 'klibb', [rep.x, 0, rep.z], 0.055), fast = new THREE.Vector3();
   const hallring = vy.ring(0.8, 'klibb', 'hall', rep.x, 0.05, rep.z), knapp = new Handlingsknapp('klibb', 0.75), tass = vy.lagg(new THREE.Mesh(vaken(lys(tassmarke('skall', 1.5), 0), 0), lysmalat), x, 0.05, z + 2.6);
   vy.lagg(knapp.g, rep.x, 2.6, rep.z);
   let o = 0, fart = 0;
@@ -106,18 +105,7 @@ gl_FragColor=vec4(mix(f,df,smoothstep(dn,dl,vD)),.88);
     const v = LUT * (1 - 2 * o) + (k && !drar && !taget ? 0.02 * Math.sin(t * 5) : 0), topp: P3 = [px + ax * Math.cos(v) * LANG, STOLPE + Math.sin(v) * LANG, pz + az * Math.cos(v) * LANG];
     stock.rotation.set(0, vrid, v);
     hall.position.set(px + ax * Math.cos(v) * ARM, STOLPE + Math.sin(v) * ARM - 0.12, pz + az * Math.cos(v) * ARM);
-    // Repet är lika långt hela tiden. Det som har dragits ner ligger i en ring på marken.
-    const svans = SVANS - 0.3 * o, bris = (1 - o) * 0.05 * Math.sin(t * 1.3);
-    tross.satt(0, Array.from({ length: N }, (_, i): P3 => { const h = i / (N - 1), bukt = Math.sin(h * Math.PI) * bris; return [topp[0] + (rep.x - topp[0]) * h + bukt, topp[1] - 0.1 + (svans - topp[1] + 0.1) * h, topp[2] + (rep.z - topp[2]) * h]; }), () => 0.052);
-    const langd = SLINGA + (STOLPE + Math.sin(LUT) * LANG - topp[1]) - 0.3 * o, fritt = svans - 0.06;
-    let slut: P3 = ande;
-    tross.satt(1, Array.from({ length: N }, (_, i): P3 => {
-      const m = (i / (N - 1)) * langd, pm = Math.max(0, m - fritt), a = pm / 0.34 + 0.6, r = Math.min(0.34, pm * 0.7) - pm * 0.03;
-      return (slut = [rep.x + bris * 2 * m + Math.cos(a) * r, pm ? 0.06 + pm * 0.012 : svans - m, rep.z + Math.sin(a) * r]);
-    }), () => 0.052);
-    tross.klart();
-    [ande[0], ande[1], ande[2]] = slut;
-    tofs.position.set(...ande);
+    tampen.rita(t, dt, fast.set(topp[0], topp[1] - 0.1, topp[2]), drar ? vy.v.med('klibb') : null);
 
     u.slut.value = f.sinat * 1.02;
     u.nytt.value = f.nytt;
@@ -136,5 +124,5 @@ gl_FragColor=vec4(mix(f,df,smoothstep(dn,dl,vD)),.88);
     knapp.rita(t, dt, !taget && !drar && k, true);
     if (Math.random() < dt * 20 * flod.value) vy.puff(x + (Math.random() - 0.5) * 2.4, 0.3, z + 0.95, '#dffbff', 1, 2.1);
   });
-  return { plats: () => [ande[0], ande[1], ande[2]] as const, lockar: () => !vy.v.ben.has(ben) && vy.lockar(rep.x, rep.z, 6, (q) => q.formaga === 'klibb'), tand: () => !vy.v.ben.has(ben) };
+  return { plats: () => tampen.ande, lockar: () => !vy.v.ben.has(ben) && vy.lockar(rep.x, rep.z, 6, (q) => q.formaga === 'klibb'), tand: () => !vy.v.ben.has(ben) };
 }

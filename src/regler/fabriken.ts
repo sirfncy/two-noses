@@ -13,6 +13,7 @@ import { Sockret, type Sockerdata } from './sockret';
 import { Klon, type Klodata, Pressen, type Pressdata, Spritsen, type Spritsdata } from './kontrollrum';
 import { Snodden, type Snoddata } from './snodden';
 import { lostaFore, type Block, type Mal } from './bana';
+import { inat, inne } from './strand';
 import type { Styrning } from './styrning';
 import type { Byggare, Egna, Tillagg } from './tillagg';
 import type { HundLage, Varld } from './varld';
@@ -256,12 +257,12 @@ export class Fabriken implements Tillagg {
   /** Minns var hunden står, så att den kan studsa tillbaka dit: på mark som alltid finns kvar, en bit från kanten och på sin egen väg. */
   private minns(h: HundLage, i: 0 | 1) {
     if (this.band.pa(h) || this.klibbet.hund[i].inne || !this.hemma(i)) return;
-    const pa = (b: Block, [x, y, z]: P3, kx: number, kz: number) => Math.abs(y - b.topp) < 0.2 && Math.abs(x - b.x) <= b.b / 2 - kx && Math.abs(z - b.z) <= b.d / 2 - kz;
-    const har: P3 = [h.x, h.y, h.z], golv = this.v.bana.block.filter((b) => (b.typ === 'mark' || b.typ === 'osynlig') && pa(b, har, 0, 0));
-    if (golv.some((b) => pa(b, har, 0.7, 0.9))) return void (this.trygg[i] = har);
+    const pa = (b: Block, [x, y, z]: P3) => (Math.abs(y - b.topp) < 0.2 ? inne(b, x, z) : -1);
+    const har: P3 = [h.x, h.y, h.z], golv = this.v.bana.block.filter((b) => (b.typ === 'mark' || b.typ === 'osynlig') && pa(b, har) >= 0);
+    if (golv.some((b) => pa(b, har) >= 0.8)) return void (this.trygg[i] = har);
     // Kom den nyss till ett nytt golv och står ytterst på kanten räknas det också. Annars studsar den tillbaka till golvet före.
-    const b = golv[0], inat = (q: number, mitt: number, halv: number) => Math.max(mitt - halv, Math.min(mitt + halv, q));
-    if (b && !golv.some((q) => pa(q, this.trygg[i], 0, 0))) this.trygg[i] = [inat(h.x, b.x, b.b / 2 - 0.7), b.topp, inat(h.z, b.z, b.d / 2 - 0.9)];
+    const b = golv[0];
+    if (b && !golv.some((q) => pa(q, this.trygg[i]) >= 0)) { const [x, z] = inat(b, h.x, h.z, 0.9); this.trygg[i] = [x, b.topp, z]; }
   }
   /** De båda vägarna ligger på var sin sida och på olika höjd. En bit förbi slutet räknas man som framme. */
   private hemma(i: 0 | 1) {
@@ -320,13 +321,14 @@ export class Fabriken implements Tillagg {
   vag(i: 0 | 1, mal: { x: number; z: number }): Mal | null {
     const h = this.v.hundar[i];
     if (h.ombord || this.flykt[i]) return null;
-    const g = this.kanten(h), sida = g ? Math.sign(h.z - g.z) : 0, z = g ? g.z + sida * (g.d / 2 - 0.9) : h.z, dit = this.passage(i, z, mal);
-    return g && ((dit ?? mal).z - g.z) * sida <= g.d / 2 ? { x: h.x, z, nara: 0.2 } : dit;
+    const g = this.kanten(h), [x, z] = g ? inat(g, h.x, h.z, 0.9) : [h.x, h.z], dit = this.passage(i, z, mal), { x: mx, z: mz } = dit ?? mal;
+    // Ligger målet åt andra hållet går den dit i stället, ut från kanten.
+    return g && (mx - x) * (h.x - x) + (mz - z) * (h.z - z) <= 0.9 * Math.hypot(h.x - x, h.z - z) ? { x, z, nara: 0.2 } : dit;
   }
   private gar = (p: Passage) => !p.efter || this.losta().includes(p.efter);
   /** Golvet innanför, om hunden står ytterst på dess kant och inte på ett band eller en bro. */
   private kanten({ x, y, z, paMarken }: HundLage) {
-    const golv = (ut: number) => this.v.bana.block.find((b) => b.typ === 'mark' && Math.abs(y - b.topp) < 0.3 && Math.abs(x - b.x) <= b.b / 2 && Math.abs(z - b.z) <= b.d / 2 + ut);
+    const golv = (ut: number) => this.v.bana.block.find((b) => b.typ === 'mark' && Math.abs(y - b.topp) < 0.3 && inne(b, x, z) >= -ut);
     if (!paMarken || golv(0) || this.data.passager.some((p) => Math.abs(x - p.x) < p.b / 2 + 0.2 && z < p.fran && z > p.till && this.gar(p))) return null;
     return golv(1.7) ?? null;
   }

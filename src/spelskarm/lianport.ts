@@ -25,7 +25,7 @@ export function tofsar(vy: Varldsvy, ljus: Sken, alla: { plats: () => readonly [
       Object.assign(p, { x, y, z, rull: Math.sin(t * (l ? 5 : 1.6) + i) * (l ? 0.22 : 0.07), s: 1 + (l ? 0.08 * Math.max(0, Math.sin(t * 5)) : 0) });
       Object.assign(kallor[i], { x, y, z, styrka: p.vaken * 0.95 });
     });
-    klunga.rita((vy.v.hundar[0].z + vy.v.hundar[1].z) / 2);
+    klunga.rita((vy.hundpa[0].z + vy.hundpa[1].z) / 2);
   });
 }
 
@@ -72,8 +72,8 @@ export function lianporten(vy: Varldsvy, { stort, smatt }: Pensel) {
   };
   vy.grepp.set('lianen', () => ({ p: [ande[0], ande[1] + 0.28, ande[2]], r: 0.1, ut: 0.42 }));
   vy.uppdatera.push((t, dt) => {
-    const nara = Math.abs((vy.v.hundar[0].z + vy.v.hundar[1].z) / 2 - z) < 45;
-    if (!nara && ritad >= 0) return lov.rita((vy.v.hundar[0].z + vy.v.hundar[1].z) / 2);
+    const nara = Math.abs((vy.hundpa[0].z + vy.hundpa[1].z) / 2 - z) < 45;
+    if (!nara && ritad >= 0) return lov.rita((vy.hundpa[0].z + vy.hundpa[1].z) / 2);
     // Ridån är tung: den släpar efter och svänger lite när den är framme.
     fart += ((lian.oppen - o) * 90 - fart * 9) * Math.min(dt, 0.03);
     o = klam(o + fart * Math.min(dt, 0.03), 0, 1.06);
@@ -81,7 +81,7 @@ export function lianporten(vy: Varldsvy, { stort, smatt }: Pensel) {
     rita(t, 0.02 + Math.min(0.12, Math.abs(fart) * 0.05));
     lina();
     ridan.klart();
-    lov.rita((vy.v.hundar[0].z + vy.v.hundar[1].z) / 2);
+    lov.rita((vy.hundpa[0].z + vy.hundpa[1].z) / 2);
   });
   return { plats: () => [ande[0], ande[1], ande[2] + 0.02] as const, lockar: () => !lian.klar && lian.tid < 0 && s.narLianen(vy.v.hundar[vy.v.med('klibb')]), tand: () => !lian.klar };
 }

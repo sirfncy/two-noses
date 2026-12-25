@@ -1,12 +1,14 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { INST } from '../installningar';
 import { yta } from '../varldar/yta';
-import { bon, fullt, iBoet, JORD, SKAL, skalX, kant, kanter, lostaFore, sparatGodis, type Bana, type Block, type Blomma, type Moment, type Morot, type Port, type Skal, type Tung } from './bana';
+import { bon, fullt, iBoet, JORD, SKAL, skalX, kanter, lostaFore, sparatGodis, type Bana, type Block, type Blomma, type Moment, type Morot, type Port, type Skal, type Tung } from './bana';
 import { Fallet, Rullmark, type Lada, type Rundel } from './bumling';
 import { holmkroppar } from './fotstenar';
+import { indraget, kant, paOn } from './kusten';
 import { hoghorn, maskinhogar, type Hog } from './hogar';
 import { MaskinLage, PLOGSTEN, PROPP, SLAG, type MaskinHandelse } from './maskiner';
 import { SnigelLage } from './snigel';
+import { bitarna, inne } from './strand';
 import type { Styrning } from './styrning';
 import { Frukterna } from './frukter';
 import type { Kraft, Byggare, Tillagg } from './tillagg';
@@ -240,15 +242,27 @@ export class Varld {
     };
     for (const [n, b] of bana.block.entries()) {
       for (const q of holmkroppar(b, n)) rund(q.x, q.topp, q.z, q.r, q.topp + 0.2, true);
-      const f = b.rund ? rund(b.x, b.topp, b.z, b.b / 2, b.h, true) : block(b);
-      if (b.typ === 'hal') this.baraStor.add(f.form.handle);
-      if (b.typ !== 'mark') continue;
-      // Den kurvade stranden: halvmetersbreda remsor som sticker ut från marken.
-      const fri = kanter(bana, b);
-      for (const [s, ja] of [[1, fri.fram], [-1, fri.bak]] as const)
-        for (let x = 0.25 - b.b / 2; ja && x < b.b / 2; x += 0.5) {
-          const z = b.z + (s * b.d) / 2, ut = kant(z, x);
-          if (ut > 0.02) lada(x, b.topp - b.h / 2, z + (s * (ut - 1)) / 2, 0.25, b.h / 2, (ut + 1) / 2);
+      if (b.strand) {
+        // En ö med egen form: en stor låda i mitten och en krans av bitar ut till kanten.
+        const { mitt: [x0, x1, z0, z1], krans } = bitarna(b);
+        lada((x0 + x1) / 2, b.topp - b.h / 2, (z0 + z1) / 2, (x1 - x0) / 2, b.h / 2, (z1 - z0) / 2);
+        for (const horn of krans) { const form = RAPIER.ColliderDesc.convexHull(new Float32Array(horn.flatMap(([x, z]) => [x, b.topp, z, x, b.topp - b.h, z]))); if (form) v.createCollider(form); }
+        continue;
+      }
+      if (b.typ !== 'mark') {
+        const f = b.rund ? rund(b.x, b.topp, b.z, b.b / 2, b.h, true) : block(b);
+        if (b.typ === 'hal') this.baraStor.add(f.form.handle);
+        continue;
+      }
+      // Den kurvade stranden: halvmetersbreda remsor som sticker ut från marken, eller slutar innanför kanten där hörnen är rundade.
+      const fri = kanter(bana, b), [ff, fb] = [fri.fram ? indraget(b, 1) : 0, fri.bak ? indraget(b, -1) : 0];
+      lada(b.x, b.topp - b.h / 2, b.z + (fb - ff) / 2, b.b / 2, b.h / 2, (b.d - ff - fb) / 2);
+      for (const [s, ja, in_] of [[1, fri.fram, ff], [-1, fri.bak, fb]] as const)
+        for (let x = -b.b / 2; ja && x < b.b / 2 - 0.01; x += 0.5) {
+          const z = b.z + (s * b.d) / 2, inre = z - s * (in_ + 1), horn = [[x, inre], [x + 0.5, inre], [x + 0.5, z + s * kant(bana, z, b.x + x + 0.5)], [x, z + s * kant(bana, z, b.x + x)]] as const;
+          if (Math.max(s * (horn[2][1] - z), s * (horn[3][1] - z)) < 0.02 - in_) continue;
+          const form = RAPIER.ColliderDesc.convexHull(new Float32Array(horn.flatMap(([hx, hz]) => [b.x + hx, b.topp, hz, b.x + hx, b.topp - b.h, hz])));
+          if (form) v.createCollider(form);
         }
     }
     const zM = (bana.zMin + bana.zMax) / 2, zL = (bana.zMax - bana.zMin) / 2;
@@ -969,7 +983,7 @@ export class Varld {
 
   /** Mark som alltid finns kvar, en bit från kanten. */
   private fastMark(x: number, z: number) {
-    return this.bana.block.some((b) => (b.typ === 'mark' || b.typ === 'osynlig') && Math.abs(x - b.x) < b.b / 2 - 0.5 && Math.abs(z - b.z) < b.d / 2 - 0.7);
+    return this.bana.block.some((b) => (b.typ === 'mark' || b.typ === 'osynlig') && (b.strand ? inne(b, x, z) > 0.7 : paOn(this.bana, b, x, z, 0.7)));
   }
 
   private iBubbla(h: HundLage, i: number) {
