@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { INST } from '../src/installningar';
+import { lostaFore } from '../src/regler/bana';
 import { MaskinLage } from '../src/regler/maskiner';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import { LANDAR, type Varld } from '../src/regler/varld';
@@ -103,5 +104,41 @@ test('traktorn darrar inte och rycks inte tillbaka, hur de än kör', () => {
     }
     expect(langst, `längsta steget, frö ${fro}`).toBeLessThan(0.25);
     expect(skak, `darr, frö ${fro}`).toBeLessThan(4);
+  }
+});
+
+test('den som går rakt in i vattnet från spridaren eller snett in i en vägg står stadigt', async () => {
+  const { skapa, vidSkal } = spelare(tradgarden);
+  for (const [i, x, z, sx, sz] of [[0, -9, -145, 0, -1], [1, 4, -145, 0.2, -1], [1, -10.1, -180.5, -0.4, -0.9], [0, -13.2, -180, 0.4, -0.9], [1, -3.7, -181, -0.3, -0.9], [1, 4.6, -181, 0.5, -0.8]] as const) {
+    const v = await skapa(vidSkal(4, lostaFore(tradgarden, 4))), mat = darr(), l = Math.hypot(sx, sz), s = { ...STILLA, x: sx / l, z: sz / l };
+    v.auto[0] = v.auto[1] = false;
+    stall(v, i ? 0 : 1, -6, -140);
+    stall(v, i, x, z);
+    let skak = 0;
+    for (let n = 0; n < 4 / INST.steg; n++) {
+      v.steg(i ? [STILLA, s] : [s, STILLA]);
+      skak = mat(v.hundar[i].x, v.hundar[i].z);
+    }
+    expect(skak, `hund ${i} från ${x}, ${z}`).toBeLessThan(6);
+  }
+});
+
+test('den som gräver vänder sig mot jorden, men inte tvärt', async () => {
+  const { skapa } = spelare(tradgarden), j = tradgarden.godis.find((g) => g.jord)!;
+  for (const i of [0, 1] as const) {
+    const v = await skapa(), h = v.hundar[i];
+    stall(v, i ? 0 : 1, j.x + 5, j.z + 4);
+    stall(v, i, j.x, j.z + 1.2);
+    h.vinkel = 0.3;
+    expect(v.handling(i).typ).toBe('grav');
+    let mest = 0;
+    for (let n = 0; n < 0.4 / INST.steg; n++) {
+      const fore = h.vinkel, s = { ...STILLA, formaga: n ? 0 : 1 };
+      v.steg(i ? [STILLA, s] : [s, STILLA]);
+      mest = Math.max(mest, Math.abs(Math.atan2(Math.sin(h.vinkel - fore), Math.cos(h.vinkel - fore))));
+    }
+    expect(mest).toBeGreaterThan(0.1);
+    expect(mest).toBeLessThan(0.86);
+    expect(Math.cos(h.vinkel - Math.PI), 'nosen mot högen').toBeGreaterThan(0.95);
   }
 });

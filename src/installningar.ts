@@ -201,6 +201,7 @@ export const INST = {
     bula: 4, // s tills bulan bakom tassen är som störst
     bredd: 1.15, // m på var sida om spridaren där vattnet skjuter ifrån
     kraft: 11, // m/s som det skjuter
+    kant: 0.6, // m in i vattnet tills det skjuter för fullt
     skakar: 0.9, // s som en blöt hund skakar på sig
     hopp: 0.36, // s upp på ratten och ner igen
     springer: 1.9, // s på ratten

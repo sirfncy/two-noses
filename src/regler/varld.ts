@@ -172,7 +172,7 @@ export class Varld {
   private readonly luftTid: number;
   private varld: RAPIER.World;
   private styrning: RAPIER.KinematicCharacterController;
-  private inre: { kropp: RAPIER.RigidBody; form: RAPIER.Collider; mitt: number; buffert: number; kant: number; vila: number; trygg: [number, number, number]; upptagen: number; mal: [number, number, number] | null; ylTid: number; kvarILuft: number; tak: number; hang: number; slog: number; /** Riktningen hunden knuffar åt och en punkt mitt bakom saken. */ knuff: [number, number, number, number, number] | null; /** En sten som rullar puttar hunden framför sig. */ skjuts: [number, number]; /** Hur tungt hunden faller, under ett kast från en hoppsvamp. */ latt: number; /** Farten uppåt när gungbrädan kastade i väg hunden. Då slår den en volt på vägen. */ volt: number; /** Hoppet upp på en maskin eller ner från den: var det började, var det slutar och hur långt det är kommet. */ sprang: { fran: [number, number, number]; till: [number, number, number] | null; f: number; hojd?: number; tid?: number; varv?: number } | null; /** Har nyss släppts ur bubblan, och spaken har hållits sedan dess. */ /** Sekunder kvar som datorns hund går in från kanten. */ inat: number; blot: boolean | [number, number] }[];
+  private inre: { kropp: RAPIER.RigidBody; form: RAPIER.Collider; mitt: number; buffert: number; kant: number; vila: number; trygg: [number, number, number]; upptagen: number; mal: [number, number, number] | null; ylTid: number; kvarILuft: number; tak: number; hang: number; slog: number; /** Riktningen hunden knuffar åt och en punkt mitt bakom saken. */ knuff: [number, number, number, number, number] | null; /** En sten som rullar puttar hunden framför sig. */ skjuts: [number, number]; /** Hur tungt hunden faller, under ett kast från en hoppsvamp. */ latt: number; /** Farten uppåt när gungbrädan kastade i väg hunden. Då slår den en volt på vägen. */ volt: number; /** Hoppet upp på en maskin eller ner från den: var det började, var det slutar och hur långt det är kommet. */ sprang: { fran: [number, number, number]; till: [number, number, number] | null; f: number; hojd?: number; tid?: number; varv?: number } | null; /** Har nyss släppts ur bubblan, och spaken har hållits sedan dess. */ /** Sekunder kvar som datorns hund går in från kanten. */ inat: number; /** Hållet hunden vänder sig åt medan den gräver. */ vand: number | null; /** Hur hunden senast flyttades, vad den försökte, medelvägen och hur många gånger i rad det har gått fram och tillbaka. */ gnager: { fick: [number, number]; ville: [number, number]; medel: [number, number]; antal: number }; blot: boolean | [number, number] }[];
   private baraStor = new Set<number>();
   private blomForm: (Fast | null)[];
   private tungForm: Fast[];
@@ -351,7 +351,7 @@ export class Varld {
       const mitt = k.hojd / 2 + GLIPA;
       const kropp = v.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(lagen[i].x, sy + mitt, sz));
       const form = v.createCollider(RAPIER.ColliderDesc.capsule(Math.max(0.01, k.hojd / 2 - k.radie), k.radie), kropp);
-      return { kropp, form, mitt, buffert: 0, kant: 0, vila: 0, trygg: [lagen[i].x, sy, sz], upptagen: 0, mal: null, ylTid: -99, kvarILuft: 0, tak: Infinity, hang: 0, slog: 0, knuff: null, skjuts: [0, 0], latt: 1, sprang: null, volt: 0, inat: 0, blot: false };
+      return { kropp, form, mitt, buffert: 0, kant: 0, vila: 0, trygg: [lagen[i].x, sy, sz], upptagen: 0, mal: null, ylTid: -99, kvarILuft: 0, tak: Infinity, hang: 0, slog: 0, knuff: null, skjuts: [0, 0], latt: 1, sprang: null, volt: 0, inat: 0, blot: false, vand: null, gnager: { fick: [0, 0], ville: [0, 0], medel: [0, 0], antal: 0 } };
     });
     v.step();
   }
@@ -551,6 +551,7 @@ export class Varld {
     if (gor.typ === 'egen') return this.egna.gor?.(h, i as 0 | 1, gor.id);
     if (gor.typ === 'rulla') {
       q.upptagen = H.rullTid;
+      q.vand = null;
       h.antalRull++;
       return this.hand('rulla', h.x, h.y, h.z, i);
     }
@@ -558,7 +559,7 @@ export class Varld {
     const j = gor.jord, dx = gor.x - h.x, dz = gor.z - h.z, avst = Math.hypot(dx, dz);
     q.upptagen = H.gravTid;
     h.antalGrav++;
-    if (avst > 0.3) h.vinkel = Math.atan2(dx, dz);
+    q.vand = avst > 0.3 ? Math.atan2(dx, dz) : null;
     // Jorden sprutar där tassarna gräver, i kanten av högen.
     const sprut = (r: number) => { const f = Math.max(0, avst - r) / (avst || 1); this.hand('grav', h.x + dx * f, h.y + 0.2, h.z + dz * f, i); };
     if (gor.morot) {
@@ -830,6 +831,10 @@ export class Varld {
     } else if (skal || (langd > 0.05 && q.upptagen <= 0)) {
       const skillnad = (skal ? Math.atan2(skalX(skal) - h.x, skal.z - h.z) : Math.atan2(s.x, s.z)) - h.vinkel;
       h.vinkel += Math.atan2(Math.sin(skillnad), Math.cos(skillnad)) * Math.min(1, R.vridfart * DT);
+    } else if (q.upptagen > 0 && q.vand !== null) {
+      // Den som gräver vänder sig mot jorden.
+      const skillnad = q.vand - h.vinkel;
+      h.vinkel += Math.atan2(Math.sin(skillnad), Math.cos(skillnad)) * Math.min(1, R.vridfart * DT);
     }
 
     q.kant = h.paMarken ? R.kantTid : q.kant - DT;
@@ -871,6 +876,7 @@ export class Varld {
     let m = this.styrning.computedMovement();
     // Ett runt hörn får inte lyfta hunden högre än den hoppar.
     if (!h.paMarken && h.y + m.y > q.tak) (m = { x: 0, y: Math.min(y, 0), z: 0 }), q.slog++;
+    if (h.paMarken && this.darrar(q.gnager, gx, gz, m)) m = { x: q.gnager.medel[0], y: m.y, z: q.gnager.medel[1] };
     // Slår hunden i något ovanför stannar hoppet.
     if (uppat && m.y < y * 0.3) h.vy = Math.min(h.vy, 1);
     q.hang = !uppat && Math.abs(m.y) < 0.002 ? q.hang + 1 : 0;
@@ -890,6 +896,17 @@ export class Varld {
     this.satt(h, i, n.x, n.y - q.mitt, n.z);
     if (h.paMarken && this.fastMark(h.x, h.z)) q.trygg = [h.x, h.y, h.z];
     if (h.y < DJUP) this.iBubbla(h, i);
+  }
+  /** Den som går snett mot en ojämn vägg skjuts ibland fram och tillbaka några centimeter i varje steg. Då får den i stället medelvägen: är den på väg någonstans kommer den dit, annars står den still. */
+  private darrar(q: { fick: [number, number]; ville: [number, number]; medel: [number, number]; antal: number }, gx: number, gz: number, m: { x: number; z: number }) {
+    const vill = Math.hypot(gx, gz), samma = gx * q.ville[0] + gz * q.ville[1] > 0.95 * vill * Math.hypot(...q.ville), synligt = Math.min(Math.hypot(m.x, m.z), Math.hypot(...q.fick)) > 0.008;
+    if (!samma || m.x * gx + m.z * gz > 0.4 * vill * vill) (q.antal = 0), (q.medel = [m.x, m.z]);
+    else if (synligt && m.x * q.fick[0] + m.z * q.fick[1] < 0) q.antal = Math.min(6, q.antal + 1);
+    else q.antal = Math.max(0, q.antal - 0.34);
+    q.medel = [q.medel[0] + (m.x - q.medel[0]) * 0.15, q.medel[1] + (m.z - q.medel[1]) * 0.15];
+    q.ville = [gx, gz];
+    q.fick = [m.x, m.z];
+    return q.antal >= 2.5;
   }
   /** Når tassarna nästan upp till en kant drar hunden sig upp det sista. Aldrig högre än den kan hoppa. */
   private dragUpp(h: HundLage, i: number, mx: number, mz: number, g: number) {
@@ -1356,7 +1373,6 @@ export class Varld {
         this.hand('kastas', q.x, q.y + 1, q.z);
         this.hundar.forEach((h, i) => {
           const till: [number, number, number] = [i ? 3.2 : -3.2, 0, b.slut - 1.6];
-          h.vinkel = Math.atan2(till[0] - h.x, till[2] - h.z);
           this.inre[i].sprang = { fran: [h.x, h.y, h.z], till, f: 0, hojd: 2.4, tid: 0.85 + i * 0.1, varv: 1 };
           this.inre[i].trygg = till;
         });
@@ -1455,11 +1471,13 @@ export class Varld {
   private paVagNer(h: HundLage, i: number) {
     const q = this.inre[i], till = q.sprang?.till;
     if (!till) return false;
-    if (!this.spring(h, i, till, h.vinkel)) return true;
+    // Den som slungas av vänder nosen dit den flyger.
+    if (!this.spring(h, i, till, q.sprang!.varv ? Math.atan2(till[0] - q.sprang!.fran[0], till[2] - q.sprang!.fran[2]) : h.vinkel)) return true;
     Object.assign(h, { ombord: '', paMarken: true, vx: 0, vy: 0, vz: 0 });
     if (q.sprang!.varv) {
       // Avslängd: den rullar runt en gång till och skakar på sig.
       q.upptagen = INST.handling.rullTid;
+      q.vand = null;
       h.antalRull++;
       this.hand('kullerbytta', h.x, h.y, h.z, i);
     }
