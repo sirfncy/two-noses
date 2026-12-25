@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RACET } from '../../regler/kontor/stolsracet';
 import { SISTA, YLPLATS } from '../../regler/kontor/trappan';
 import { MOBLER } from '../../varldar/kontoret';
 import { boll, brada, BRUS, cyl, dimma, farga, glsl, ihop, lada, ladan, lyktor, malat, malatMaterial, pa, piller, prick, ring, sak, svarv } from '../former';
@@ -17,9 +18,9 @@ export const TRA = '#b8693f';
 /** Sängjärnet sitter till vänster, och handtaget vrids runt sitt fäste till höger. Måtten räknas från gångjärnet. */
 export const HANGE = { x: -D.b / 2, z: D.z } as const, FASTE = { x: 3, y: H.y - 0.22 } as const;
 /** Lamporna sitter i par. De bortre är släckta tills någon svarar på ylet. */
-const LAMPOR = [-378, -386, -394, -402, -410, -422.5, -430, -439, -448, -456, -465, -473, -480.4, -489, -497.5, -507, -919.5, -925, -933, -941] as const, LX = 13.5, LY = 4.7;
+const LAMPOR = [-378, -386, -394, -402, -410, -422.5, -430, -439, -448, -456, -465, -473, -480.4, -489, -497.5, -507, ...Array.from({ length: 24 }, (_, i) => -523 - i * 16.4), -919.5, -925, -933, -941], LX = 13.5, LY = 4.7;
 /** Så långt är det från hundarna till dörren, och en bit till. */
-const MORKT = YLPLATS.kant - D.z + 10;
+const MORKT = YLPLATS.kant - RACET.start - 20;
 /** Teckningarna på väggarna: hela resan i ordning, var och en med tejp i hörnen. */
 const TAVLOR: [Teckning, sida: 1 | -1, z: number][] = [['tradgard', -1, -382], ['aker', 1, -390], ['skog', -1, -398], ['hav', 1, -406], ['fabrik', -1, -426.4], ['fjall', 1, -452], ['mane', -1, -469]];
 
@@ -208,7 +209,7 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
         bild.sol.intensity += (1.3 - bild.sol.intensity) * v;
       }
       LAMPOR.forEach((z, i) => {
-        const lyser = z > YLPLATS.kant ? 1 : +(tant > 0.02 && linje < z + 2.5);
+        const lyser = z > YLPLATS.kant ? 1 : +(tant > 0.985 || (tant > 0.02 && linje < z + 2.5));
         tand[i] = forst ? lyser : mot(tand[i], lyser, 7, dt);
         const s = tand[i] * (1 + 0.5 * (1 - tand[i]));
         for (const j of [0, 1]) {
