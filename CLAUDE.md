@@ -287,7 +287,10 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Mattes solglasögon (`solglasogon.ts`) och barnets solhatt (`solhatt.ts`) ligger längst ner i kassen (`UNDERST` i `hemlamning.ts`) och är på hela vägen hem och nästa morgon. `PA_MATTE` och `PA_BARNET` säger var de sitter.
 - Segerskärmen räknar godiset ur `hamtaSkatten()`. Är allt godis i hela spelet hittat får hundarna gyllene halsband (`guldbandet.ts`).
 - Varje händelse `kontor:…` har en rad i `LJUD` i `kontorsljud.ts`, och slutets ljud ligger i listorna i `slutljud.ts`. Det testas. Bakgrunden byts från rum till rum, därför finns ingen rad i `BAKGRUND`.
-- Två datorhundar ska klara kapitlet på högst 330 sekunder. Kör `tester/kontoret*.test.ts` när banan eller reglerna ändras, `tester/svartahalet.test.ts` när scenen dit eller starten ändras och `tester/slutet.test.ts` när något efter sista dörren ändras.
+- Kontorsstolsracet (`kontor/stolsracet.ts`, bilden `kontor/racvy.ts`, tiderna i `INST.kontor.stolsrace`) ligger före den sista dörren. Kåda skjuter på, bromsar och hoppar upp, och Echo styr med sin tyngd och skäller upp dörrarna. Banan står i listorna överst i filen, och reglerna, bilden och datorns hund läser dem därifrån. Efter en krock börjar de om från närmaste plats i `STARTER`.
+- `lugnet` i `kontor/grund.ts` gör det lättare för varje miss. Ett försök som kommer för sent måste räknas som en miss, annars kommer hjälpen aldrig.
+- Vid sista dörren är bilden precis under 800 000 trianglar: lägg inget mer där.
+- Två datorhundar ska klara kapitlet på högst 390 sekunder. Kör `tester/kontoret*.test.ts` när banan eller reglerna ändras, `tester/svartahalet.test.ts` när scenen dit eller starten ändras och `tester/slutet.test.ts` när något efter sista dörren ändras.
 
 ## Ett nytt kapitel
 
