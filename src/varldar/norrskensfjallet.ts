@@ -217,7 +217,7 @@ const upp = (h: { x: number; y: number; z: number }): Mal | null => {
 const paB = (h: { x: number; y: number; z: number }) => h.y > A - 0.5 && (h.z < -33.4 || (h.z < -22.4 && h.x > 4.3));
 const uppe = (h: { y: number; z: number }) => h.y > T - 0.6 && h.z < -73;
 /** Den som har ramlat ner i en grop får gå en omväg till backen, men hundarna får inte vara för långt isär. Är vännen långt borta hålls den kvar där nere. */
-const iGropen = (v: Varld, i: 0 | 1) => { const h = v.hundar[i], o = v.hundar[i ? 0 : 1]; return h.y < (h.z < -166 ? R3 : A) - 0.5 && Math.hypot(h.x - o.x, h.z - o.z) > INST.isarMax - 1; };
+const iGropen = (v: Varld, i: 0 | 1) => { const h = v.hundar[i], o = v.hundar[i ? 0 : 1]; return h.y < (h.z < -166 ? R3 : A) - 0.2 && Math.hypot(h.x - o.x, h.z - o.z) > INST.isarMax - 1; };
 /** Bakom väggen med isproppen, fast proppen sitter kvar. Från vännens rygg når man över, men ingen kommer tillbaka själv. */
 const bakomProppen = (v: Varld, i: 0 | 1) => !f(v).propp.ut && v.hundar[i].z < -93.2;
 const nischen = (h: { x: number; y: number; z: number }) => h.y > 6.5 && h.y < 8 && h.x > 8.6 && h.x < 11.8 && h.z < -73;
@@ -341,7 +341,7 @@ const moment: Moment[] = [
     skall: (v, i) => upp(v.hundar[i]) ?? { x: -3.2, z: -25, gor: f(v).rep.gor === 'redo' ? 'knuffa' : undefined, mot: [1, 0], nara: 0.8 },
     klibb: (v, i) => upp(v.hundar[i]) ?? { x: -5.4, z: -23.6, gor: 'hall', nara: 1 } },
   // Drivan: den stora drar undan grenen som håller emot, och när drivan knakar skäller den lilla. Då rasar allt, och snön blir en bro.
-  medVagen({ id: 'snobron', scen: 0, z: -34, x: -2, klar: (v) => f(v).driva.f >= 1, fel: iGropen, direkt: true, nara: LANGT,
+  medVagen({ id: 'snobron', scen: 0, z: -34, x: -2, klar: (v) => f(v).driva.f >= 1 || f(v).driva.bada(), fel: iGropen, direkt: true, nara: LANGT,
     skall: (v, i) => { const h = v.hundar[i], [x, , z] = FJALL.driva.skall; return h.z > -34.4 && h.x > 3 ? { x: 5.6, z: -35.2, nara: 0.5 } : upp(h) ?? { x, z, gor: f(v).driva.redo() ? 'skall' : undefined, nara: 0.7 }; },
     klibb: (v, i) => { const { tar: [x, , z], skall } = FJALL.driva; return upp(v.hundar[i]) ?? { x, z, gor: framme(liten(v), skall[0], skall[2], 3.4) ? 'hall' : undefined, nara: 0.7 }; } }, -34, (v, i) => overBron(v, i, -4), (v, i) => overBron(v, i, -6.5), iGropen),
   // Slungan: den stora håller i pålen och den lilla far runt på isen, tills repet släpper och den flyger upp på åsen.

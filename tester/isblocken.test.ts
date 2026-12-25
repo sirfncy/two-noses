@@ -166,6 +166,20 @@ test('krocken: snön stoppar båda blocken, den stora trampar bara ihop den, och
   kor(6, STILLA, STILLA);
   expect(ha.stoppar).toBe(true);
 }, 20000);
+test('krocken: ett block som har studsat och blivit stående, eller åkt för långt, glider hem genom snön', async () => {
+  // Slumpspelarna hittade det: blocket stod kvar mitt i rännan, och datorns hund väntade för evigt på att det skulle åka hem.
+  for (const [id, x, hem] of [['stora', -2.4, true], ['stora', 4.8, true], ['stora', 2.5, false], ['lilla', 2.6, true], ['lilla', -2.6, false]] as const) {
+    const v = await skapa(vidSkal(1, [...FORE, 'stoppet', 'upp1', 'kroken', 'over2', 'elden'])), q = is(v).hitta(id);
+    stall(v, 0, 0, -138, R2), stall(v, 1, -2, -138, R2);
+    Object.assign(q, { x, hem });
+    for (let n = 0; n < 9 / S; n++) v.steg([STILLA, STILLA]);
+    expect([id, x, q.x, q.ror]).toEqual([id, x, expect.closeTo(q.d.x, 1), false]);
+    // Snön som det plogade undan lägger sig igen, och två som kan vägen klarar det från början.
+    const k = [new Kompis(true), new Kompis(true)];
+    for (let n = 0; n < 40 / S && !q.klar; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+    expect(q.klar).toBe(true);
+  }
+}, 60000);
 test('gamla sparningar öppnas: blocken som var framme ligger där de ska, utan snö och med tappen i isen', async () => {
   for (const losta of [['stoppet', 'upp1'], ['stoppet', 'upp1', 'kroken', 'over2']]) {
     const { v, kor } = await borja(...losta), kroken = is(v).hitta('kroken');
