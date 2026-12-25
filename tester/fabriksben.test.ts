@@ -4,7 +4,7 @@ import { lostaFore } from '../src/regler/bana';
 import { fabrik } from '../src/regler/fabriken';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
-import { godisfabriken as bana } from '../src/varldar/godisfabriken';
+import { data, godisfabriken as bana } from '../src/varldar/godisfabriken';
 import { mot, spelare, stall } from './spela';
 
 // Alla ben i Godisfabriken syns från början, och vart och ett av dem går att ta med vanliga steg och hopp.
@@ -21,6 +21,16 @@ test('inget ben är gömt: det enda som måste komma fram är det som syns i mag
   expect([0, 1, 2].filter((n) => !v.finns('ben', n) || bana.ben[n].egen)).toEqual([fynd.ror.ben, fynd.krok.ben, fynd.lock.ben]);
 });
 
+test('inget ben ligger skymt bakom en sak, sett från spelets kamera', () => {
+  // Kameran står ungefär så här långt bakom och ovanför. En sak skymmer om linjen från benet till kameran går genom den.
+  bana.godis.forEach((g, n) => {
+    const kam = [g.x * 0.5, g.y + 6.8, g.z + 15], skymmer = data.prylar.filter((q) => {
+      const u = (q.z - g.z) / 15, bredvid = Math.abs(g.x + (kam[0] - g.x) * u - q.x);
+      return u > 0 && u < 1 && Math.abs(q.y - g.y) < 2 && bredvid < q.r + 0.1 && g.y + 6.8 * u < q.y + q.h;
+    }).map((q) => q.sort);
+    expect({ n, x: g.x, z: g.z, skymmer }).toEqual({ n, x: g.x, z: g.z, skymmer: [] });
+  });
+});
 test('varje ben går att ta', async () => {
   // Först det som två hundar tar när de bara spelar, och varje plats på golvet där de har gått.
   const gatt: Plats[] = [];
