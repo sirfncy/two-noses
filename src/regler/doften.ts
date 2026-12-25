@@ -1,12 +1,14 @@
 import { INST } from '../installningar';
 import type { Rymd } from './rymd';
-import { klam, mjuk, vrid, type H, type P3 } from './rymdtal';
+import { klam, vrid, type H, type P3 } from './rymdtal';
 import type { Styrning } from './styrning';
+import type { Kroppen } from './tillagg';
 import type { HundLage } from './varld';
 
 /**
  * Doften av hemma, den lugna stunden på månens mörka sida. Hundarna ylar, men ingen svarar. Den stora lägger sig ner, och den lilla sätter sig tätt intill.
- * Sedan lägger de sakerna från vägen i en ring av ljus, varannan gång var, och öppnar muggen tillsammans. Då doftar det hemma, och nu svarar visslingen.
+ * Sedan svävar sakerna från vägen upp ur kassen, var och en till sin plats i ringen av ljus. De sjunker ner när rätt hund kommer dit, tre var, i vilken ordning de vill.
+ * När ringen är hel öppnar sig muggen. Då doftar det hemma, och nu svarar visslingen.
  */
 const { rymd: { doft: I }, steg: DT } = INST;
 export interface Doftdata {
@@ -20,22 +22,19 @@ export interface Doftdata {
 }
 /** Sakerna från vägen, i den ordning de hittades. Kassen lägger de sist av allt som låg i den, och halsduken satt knuten om handtaget. */
 export const SAKERNA = ['handske', 'stovel', 'mossa', 'paraply', 'kasse', 'halsduk'] as const;
-export type Doftlage = 'fore' | 'tyst' | 'ledsen' | 'trost' | 'saker' | 'mugg' | 'doft';
+export type Doftlage = 'fore' | 'tyst' | 'ledsen' | 'trost' | 'saker' | 'doft';
 
 export class Doften {
   lage: Doftlage = 'fore';
   t = 0;
-  /** Saken som gäller just nu, 0–5, och hur länge den har varit på väg ur kassen. */
-  nr = 0;
-  ur = 0;
   /** Sekunder sedan varje sak lades, eller -1. */
   readonly lagd: number[] = SAKERNA.map(() => -1);
-  /** Var saken svävar just nu. */
-  svavar: P3;
-  /** Från vilken plats den lades. */
+  /** Varifrån varje sak sjönk ner på sin plats. */
   readonly franPlats: P3[] = SAKERNA.map(() => [0, 0, 0]);
-  /** Vem som har lagt nosen mot muggen. */
+  /** Den som har lagt alla sina saker har fyllt sin halva av mitten, där muggen står. */
   readonly mugg: [boolean, boolean] = [false, false];
+  /** Sekunder sedan ringen blev hel, eller -1. */
+  hel = -1;
   /** Hur mycket den stora ligger ner, 0 till 1. */
   ligger = 0;
   /** Suckar när spelaren försöker. */
@@ -44,22 +43,35 @@ export class Doften {
   tass = -1;
   /** Den som lägger något vänder sig dit, om den står stilla. */
   private readonly vander: [mot: number, kvar: number][] = [[0, 0], [0, 0]];
+  /** Det som ligger i ringen går att stöta emot. */
+  private readonly kroppar: Kroppen[];
   constructor(private r: Rymd, readonly d: Doftdata) {
-    this.svavar = [d.kasse[0], 0.8, d.kasse[1]];
+    this.kroppar = SAKERNA.map((_, n) => { const [x, z] = this.plats(n); return r.bygg.rund(x, 0.75, z, I.kropp, 0.75, false); });
   }
-  /** Vems tur det är. */
-  tur(nr = this.nr): H {
+  runt(): [number, number, number][] {
+    return SAKERNA.flatMap((_, n): [number, number, number][] => (this.lagd[n] >= 0 ? [[...this.plats(n), I.kropp]] : []));
+  }
+  /** Vem som ska lägga saken. */
+  vems(nr: number): H {
     return nr % 2 ? this.r.kada : this.r.echo;
+  }
+  /** Sekunder sedan en sak lämnade kassen. */
+  ute(nr: number) {
+    return this.lage === 'doft' ? 60 : this.lage === 'saker' ? this.t - I.ur[nr] : -1;
+  }
+  /** Så här många saker ligger på plats. */
+  get antal() {
+    return this.lagd.filter((q) => q >= 0).length;
+  }
+  /** Den av hundens saker som ligger närmast och inte är lagd, eller -1. */
+  nasta(i: H) {
+    const h = this.r.v.hundar[i], bort = (n: number) => { const [x, z] = this.plats(n); return Math.hypot(h.x - x, h.z - z); };
+    return SAKERNA.map((_, n) => n).filter((n) => this.vems(n) === i && this.lagd[n] < 0).sort((a, b) => bort(a) - bort(b))[0] ?? -1;
   }
   /** Platsen i ringen, medurs från vänster fram till. */
   plats(nr: number): [number, number] {
     const v = -Math.PI / 6 - (nr * Math.PI) / 3;
     return [this.d.x + Math.sin(v) * this.d.r, this.d.z + Math.cos(v) * this.d.r];
-  }
-  /** Varifrån en sak stiger. Halsduken sitter knuten om kassen, som då redan ligger i ringen. */
-  private borjan(): P3 {
-    const [x, z] = SAKERNA[this.nr] === 'halsduk' ? this.plats(this.nr - 1) : this.d.kasse;
-    return [x, 0.8, z];
   }
   private byt(lage: Doftlage) {
     this.lage = lage;
@@ -79,33 +91,18 @@ export class Doften {
     }
     return this.lage === 'doft' && this.t > 2.2;
   }
-  handling(h: HundLage, i: H) {
-    if (this.lage === 'saker' && this.tur() === i && this.ur > I.ur * 0.7) {
-      const [x, z] = this.plats(this.nr);
-      if (Math.hypot(h.x - x, h.z - z) < 1.9) return 'lagg';
-    }
-    return this.lage === 'mugg' && !this.mugg[i] && Math.hypot(h.x - this.d.x, h.z - this.d.z) < 3.3 ? 'mugg' : null;
-  }
-  gor(h: HundLage, i: H, id: string) {
-    if (id === 'lagg') {
-      const [x, z] = this.plats(this.nr);
-      this.lagd[this.nr] = 0;
-      this.franPlats[this.nr] = [...this.svavar];
+  /** Står rätt hund vid sin plats sjunker saken ner och tänder den. */
+  private lagger() {
+    SAKERNA.forEach((_, n) => {
+      const i = this.vems(n), h = this.r.v.hundar[i], [x, z] = this.plats(n);
+      if (this.lagd[n] >= 0 || this.ute(n) < I.flyger || !h.paMarken || Math.hypot(h.x - x, h.z - z) > I.nara) return;
+      this.lagd[n] = 0;
+      this.franPlats[n] = [x, I.svavar, z];
       if (Math.hypot(x - h.x, z - h.z) > 0.1) this.vander[i] = [Math.atan2(x - h.x, z - h.z), 0.5];
-      this.mitt('rymd:ton', x, 0.3, z, i, this.nr);
-      this.nr++;
-      this.ur = 0;
-      this.svavar = this.borjan();
-      if (this.nr >= SAKERNA.length) this.byt('mugg');
-      else this.r.bygg.framsteg();
-      return true;
-    }
-    if (id !== 'mugg') return false;
-    this.mugg[i] = true;
-    this.vander[i] = [Math.atan2(this.d.x - h.x, this.d.z - h.z), 0.5];
-    this.mitt('rymd:ton', this.d.x, 0.6, this.d.z, i, 6);
-    if (this.mugg.every(Boolean)) this.byt('doft'), this.mitt('rymd:doften', this.d.x, 1, this.d.z);
-    return true;
+      this.mitt('rymd:ton', x, 0.3, z, i, this.antal - 1);
+      this.r.bygg.framsteg();
+      if (!this.mugg[i] && this.nasta(i) < 0) (this.mugg[i] = true), this.mitt('rymd:halvan', this.d.x, 0.6, this.d.z, i);
+    });
   }
 
   styr(h: HundLage, i: H, s: Styrning) {
@@ -155,7 +152,13 @@ export class Doften {
     const framme = Math.hypot(stor.x - lx, stor.z - lz) < 0.12;
     const ner = (this.lage === 'tyst' && this.t > 1.7 && framme) || this.lage === 'ledsen' || (this.lage === 'trost' && this.tass < I.trost - 0.7);
     this.ligger = klam(this.ligger + (ner ? DT / 0.9 : -DT / 0.6), 0, 1);
-    this.lagd.forEach((q, n) => q >= 0 && (this.lagd[n] = q + DT));
+    this.lagd.forEach((q, n) => {
+      if (q < 0) return;
+      this.lagd[n] = q + DT;
+      // Står någon just där när saken landar får den sin kropp först när platsen är fri.
+      const [x, z] = this.plats(n);
+      if (q > I.lagg) this.kroppar[n].form.setEnabled(this.kroppar[n].form.isEnabled() || v.hundar.every((h, i) => Math.hypot(h.x - x, h.z - z) > I.kropp + v.typer[i].kropp.radie + 0.05));
+    });
     if (this.lage === 'tyst' && this.t > I.tyst && framme) this.byt('ledsen'), this.mitt('rymd:suck', stor.x, 0.4, stor.z, kada);
     else if (this.lage === 'ledsen' && this.t > 1.3 && this.ligger > 0.9 && Math.hypot(liten.x - ex, liten.z - ez) < 1.35 && liten.paMarken) {
       this.byt('trost');
@@ -164,12 +167,11 @@ export class Doften {
       else if (this.t > 0.5 && Math.hypot(liten.x - ex, liten.z - ez) < 0.08) (this.tass = 0), this.mitt('rymd:tass', (lx + ex) / 2, 0.4, (lz + ez) / 2);
       if (this.tass > I.trost) this.byt('saker'), this.mitt('rymd:kassen', this.d.kasse[0], 0.8, this.d.kasse[1]);
     } else if (this.lage === 'saker') {
-      if (!this.ur) this.mitt('rymd:upp', this.svavar[0], 1, this.svavar[2], this.tur(), this.nr);
-      this.ur += DT;
-      // Saken stiger ur kassen och svävar efter den vars tur det är.
-      const h = v.hundar[this.tur()], hojd = v.typer[this.tur()].kropp.hojd, mal: P3 = [h.x + Math.sin(this.t * 1.3) * 0.12, h.y + hojd + 0.95 + Math.sin(this.t * 2.1) * 0.1, h.z + 0.1];
-      if (this.ur < 0.35) this.svavar[1] += 3.2 * DT;
-      else this.svavar.forEach((q, n) => (this.svavar[n] += (mal[n] - q) * Math.min(1, DT * 6 * mjuk((this.ur - 0.35) / 0.5))));
+      SAKERNA.forEach((_, n) => { const [x, z] = this.plats(n), f = this.ute(n); if (f >= 0 && f < DT) this.mitt('rymd:upp', x, 1, z, this.vems(n), n); });
+      this.lagger();
+      if (this.hel < 0 && this.mugg.every(Boolean)) this.hel = 0;
+      else if (this.hel >= 0) this.hel += DT;
+      if (this.hel > I.hel) this.byt('doft'), this.mitt('rymd:doften', this.d.x, 1, this.d.z);
     }
   }
   /** Datorns hund går dit momentet säger. Bara när kapitlet flyttar den står den still. */

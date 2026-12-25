@@ -54,17 +54,17 @@ export function trappan({ vy, pensel, k, liten, stor }: Scen): Del {
   const konsol = (s: number, y: number, z: number, l: number) => [pa(lada(l, 0.3, 0.36, '#fffaf0', 0.1), s * (14 - l / 2), y - 0.42, z), pa(lada(0.34, l * 0.62, 0.36, '#fffaf0', 0.1), s * 13.8, y - 0.4 - l * 0.3, z), pa(piller(0.13, l * 0.82, '#fffaf0'), s * (14 - l * 0.34), y - 0.4 - l * 0.26, z, [0, 0, s * 0.92])];
   pensel.stort(V.z, ...[-1.25, 1.25].flatMap((d) => konsol(-1, V.y, V.z + d, 4.4)));
   pensel.stort(B.z, ...[-1.05, 1.05].flatMap((d) => konsol(1, B.y, B.z + d, 5)), pa(lada(6.4, 0.28, 3.3, TRA, 0.1), 10.9, B.y - 0.14, B.z));
-  pensel.stort(O.z, ...[-1.7, 1.7].flatMap((d) => konsol(-1, O.y, O.z + d, 5.6)));
+  pensel.stort(O.z, ...[-2.5, 2.5].flatMap((d) => konsol(-1, O.y, O.z + d, 5.6)));
 
   // ---------- Allt som rör sig i ett enda ritanrop ----------
   const N = { planV: 0, planO: 1, parm: 2, bok: 5, saga: 8, vagn: 10, hjul: 11 } as const;
   const stel = new Stel(vy, [
-    pa(lada(6, 0.28, 4, TRA, 0.1), 0, -0.14, 0), pa(lada(7.2, 0.3, 5.4, TRA, 0.1), 0, -0.15, 0),
+    pa(lada(6, 0.28, 4, TRA, 0.1), 0, -0.14, 0), pa(lada(7.2, 0.3, 7.4, TRA, 0.1), 0, -0.15, 0),
     liggparm(4, 1.1, 3, '#e8604c'), liggparm(3.8, 1.1, 2.8, '#8a62b8'), liggparm(3.8, 1.1, 2.8, '#ffc933'),
     bok(3.8, 1.5, 2.7, '#3f7fc4'), bok(3.7, 1.4, 2.6, '#ff8a3c'), bok(3.8, 1.5, 2.7, '#3f9a7a'),
-    sagobok(3.8, TRAPPAN[4].topp, 2.7, '#5a56a8', '#484489', 6, 2.3), sagobok(5, TRAPPAN[5].topp, 3.4, '#c2475c', '#9c3549', 7, 3),
+    sagobok(3.8, TRAPPAN[4].topp, 2.7, '#5a56a8', '#484489', 6, 2.3), sagobok(TRAPPAN[5].b, TRAPPAN[5].topp, TRAPPAN[5].d, '#c2475c', '#9c3549', 7, 3.2),
     vagnen(), ...[0, 1, 2, 3].map(hjulet),
-  ], -311, 26, 0.05, VAGG);
+  ], -449, 26, 0.05, VAGG);
   // Var var och en står från början, var den landar och när den släpper och landar.
   interface Fall { nr: number; fran: Pose; till: Pose; t0: number; t1: number; hopp: number; hylla: 'V' | 'B' | 'O' }
   const S = TRAPPAN, FALL: Fall[] = [
@@ -81,28 +81,29 @@ export function trappan({ vy, pensel, k, liten, stor }: Scen): Del {
   const m = BP.b / 2 - 0.1, n = BP.d / 2 - 0.1, plats = lagg(vy, [-1, 1].flatMap((sx) => [-1, 1].flatMap((sz) => [pa(lada(0.9, 0.03, 0.17, '#ffd35c', 0.01), sx * (m - 0.36), 0.02, sz * n), pa(lada(0.17, 0.03, 0.9, '#ffd35c', 0.01), sx * m, 0.02, sz * (n - 0.36))])), BP.x, 0, BP.z, { kant: 0, skugga: false });
 
   // ---------- Banden, knopparna och ringarna ----------
-  const band = [new Rep(0.06, 10), new Rep(0.05, 6), new Rep(0.05, 6)], knopp = [lagg(vy, knoppen(), V.band[0], 1, V.band[1], { kant: 0.04 }), lagg(vy, knoppen(), O.band[0], 4.3, O.band[1], { kant: 0.04 })];
-  band.forEach((r, i) => { vy.rot.add(r.g); vy.bitar.push({ g: r.g, z: i ? O.z + 3 : V.z, d: 8 }); });
-  vy.grepp.set('hyllbandet', () => ({ p: knopp[0].position.toArray(), r: 0.22, ut: 0.5 }));
-  vy.grepp.set('overbandet', () => ({ p: knopp[1].position.toArray(), r: 0.22, ut: 0.5 }));
+  const band = new Rep(0.06, 10), knopp = lagg(vy, knoppen(), V.band[0], 1, V.band[1], { kant: 0.04 });
+  vy.rot.add(band.g);
+  vy.bitar.push({ g: band.g, z: V.z, d: 8 });
+  vy.grepp.set('hyllbandet', () => ({ p: knopp.position.toArray(), r: 0.22, ut: 0.5 }));
   vy.grepp.set('vagnen', () => ({ p: [q.vagn.x + BP.b / 2 + 0.24, 0.95, q.vagn.z], r: 0.24, ut: 0.45 }));
-  const tassV = new Tassplats(vy, 'klibb', V.band[0] + 1.3, 0, V.band[1] + 0.6, 'hall', 0.95), tassB = new Tassplats(vy, 'klibb', BP.x + BP.b / 2 + 1.1, 0, BP.z, 'hall', 0.95), tassO = new Tassplats(vy, 'klibb', BP.x - 0.7, BP.topp, BP.z - 0.2, 'hall', 0.8, 1.1), tassL = new Tassplats(vy, 'skall', BP.x - 0.4, BP.topp, BP.z, null, 0.8, 1.1);
-  const knapp = [knappover(vy, 'skall', -5.3, V.y + 1.6, V.z + 2.4, 1.1), knappover(vy, 'skall', 5.4, B.y + 0.9, B.z + 2, 1.15), knappover(vy, 'skall', -4.6, O.y + 1.2, O.z + 3, 1.15)];
+  const tassV = new Tassplats(vy, 'klibb', V.band[0] + 1.3, 0, V.band[1] + 0.6, 'hall', 0.95), tassB = new Tassplats(vy, 'klibb', BP.x + BP.b / 2 + 1.1, 0, BP.z, 'hall', 0.95), tassL = new Tassplats(vy, 'skall', BP.x - 0.4, BP.topp, BP.z, null, 0.8, 1.1);
+  const knapp = [knappover(vy, 'skall', -5.3, V.y + 1.6, V.z + 2.4, 1.1), knappover(vy, 'skall', 5.4, B.y + 0.9, B.z + 2, 1.15)];
   const pil = new Visare('klibb');
   vy.rot.add(pil.g);
+  // På de tjocka böckerna ska båda landa ihop: ett märke och en pil till var och en, som sedan på handtaget.
+  const TJ = TRAPPAN[3], ihopa = (['skall', 'klibb'] as const).map((vem, i) => { const s = i ? 1 : -1, p = new Visare(vem); p.g.position.set(TJ.x + s * 0.95, TJ.topp + 2.3, TJ.z + 0.2); vy.rot.add(p.g); return { p, m: new Tassplats(vy, vem, TJ.x + s * 0.95, TJ.topp, TJ.z, null, 0.8, 1.05) }; });
 
   const vick = [9, 9, 9];
-  const drag = [0, 0];
+  let drag = 0;
   const start: Record<'V' | 'O', number> = { V: 0.3, O: 0.3 };
   return {
     rita(_b, t, dt) {
-      if (!nara(vy, -300, -326, 46, 10)) return;
+      if (!nara(vy, -438, -464, 46, 10)) return;
       const H = vy.v.hundar, S1 = H[stor], L1 = H[liten];
       vick.forEach((v, i) => (vick[i] = v + dt));
       // Hyllorna lutar när bandet dras, och studsar tillbaka när det som stod där har glidit ner.
-      drag[0] = mot(drag[0], q.lutad, 18, dt);
-      drag[1] = mot(drag[1], q.lutadOver, 18, dt);
-      const VV = -(drag[0] * 0.3) - darr(vick[0], 26, 6) * 0.05, OV = -(drag[1] * 0.27) - darr(vick[2], 26, 6) * 0.045, BV = darr(vick[1], 26, 6) * 0.05;
+      drag = mot(drag, q.lutad, 18, dt);
+      const VV = -(drag * 0.3) - darr(vick[0], 26, 6) * 0.05, OV = -Math.abs(darr(vick[2], 22, 4)) * (q.overst >= 0 ? 0.17 : 0.06), BV = darr(vick[1], 26, 6) * 0.05;
       stel.satt(N.planV, m0.copy(lutning(-9.7, V.y, VV)).multiply(m2.makeTranslation(-10.9, V.y, V.z)));
       stel.satt(N.planO, m0.copy(lutning(-8.6, O.y, OV)).multiply(m2.makeTranslation(-10.3, O.y, O.z)));
       if (q.parmar < 0) start.V = VV;
@@ -131,26 +132,20 @@ export function trappan({ vy, pensel, k, liten, stor }: Scen): Del {
       plats.visible &&= !w.inne && q.ylat;
 
       // Bandet hänger från hyllans hörn. När hon drar är det spänt ända till svansen.
-      const drarV = S1.fast === 'hyllbandet', drarO = S1.fast === 'overbandet';
+      const drarV = S1.fast === 'hyllbandet';
       av.set(-8.05, V.y - 0.2, V.z + 1.85).applyMatrix4(lutning(-9.7, V.y, VV));
       bv.set(av.x + 0.35 + sin(t * 1.3) * 0.05, 1.15 + sin(t * 1.9) * 0.03, V.z + 2.4);
-      if (q.parmar < 0) bv.lerp(pv.set(V.band[0] + 0.1, 0.78, V.band[1] + 0.12), klam(drag[0] * 1.5));
-      knopp[0].position.lerp(bv, Math.min(1, dt * 14));
-      band[0].satt(av, knopp[0].position, (1 - drag[0]) * 0.12);
-      // Det övre går upp över en trissa i taket, och därifrån till hyllans inre kant.
-      knopp[1].position.y = mot(knopp[1].position.y, 4.35 - drag[1] * 0.75 + sin(t * 1.7) * 0.03, 14, dt);
-      knopp[1].position.x = O.band[0] + sin(t * 1.1) * 0.04 * (1 - drag[1]);
-      band[1].satt(av.set(O.band[0], 19, O.band[1]), knopp[1].position, 0);
-      band[2].satt(av.set(-13.4, 19, O.z + 2.3), bv.set(-13.4, O.y, O.z + 2.3).applyMatrix4(lutning(-8.6, O.y, OV)), 0);
+      if (q.parmar < 0) bv.lerp(pv.set(V.band[0] + 0.1, 0.78, V.band[1] + 0.12), klam(drag * 1.5));
+      knopp.position.lerp(bv, Math.min(1, dt * 14));
+      band.satt(av, knopp.position, (1 - drag) * 0.12);
 
       const naraV = H.some((h) => h.z < V.band[1] + 14) && q.ylat && q.parmar < 0, klarV = q.parmar > 1.2;
       tassV.rita(t, dt, naraV, vy.lockar(V.band[0] + 1.3, V.band[1] + 0.6, 1.5), drarV);
       tassB.rita(t, dt, w.inne && q.bocker < 0, vy.lockar(BP.x + BP.b / 2 + 1.1, BP.z, 1.5), w.halls);
       tassL.rita(t, dt, w.inne && q.bocker < 0, L1.y > 2.8, false);
-      tassO.rita(t, dt, q.bocker > 1 && q.overst < 0, S1.y > 2.8, drarO);
-      knapp[0].rita(t, dt, q.parmar < 0 && drag[0] > 0.6, true);
+      ihopa.forEach(({ p, m }, i) => { const h = H[i ? stor : liten], visa = q.bocker > 1 && q.overst < 0, dar = h.y > TJ.topp - 0.2 && Math.abs(h.z - TJ.z) < 1.6; m.rita(t, dt, visa, dar); p.rita(t, dt, visa && h.y > 2.8 && !dar, P); });
+      knapp[0].rita(t, dt, q.parmar < 0 && drag > 0.6, true);
       knapp[1].rita(t, dt, q.bocker < 0 && w.inne && w.halls && L1.y > 2.8, true);
-      knapp[2].rita(t, dt, q.overst < 0 && drag[1] > 0.6 && L1.y > 2.8, true);
       // En pil visar åt vilket håll lådan ska, så länge ingen knuffar den.
       pil.g.position.set(w.x - 0.4, 4.4, w.z);
       pil.rita(t, dt, klarV && !w.inne && q.bocker < 0 && !S1.knuffar && Math.hypot(S1.x - w.x, S1.z - w.z) < 9, P / 2);

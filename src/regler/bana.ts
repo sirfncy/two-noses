@@ -21,15 +21,15 @@ export interface Block {
   /** Ovansidan sluttar bortåt och slutar på den här höjden på bortre sidan. */
   slutt?: number;
   /** Vad en hylla är för något. Utan det är den en klippa. */
-  form?: 'stubbe' | 'sten' | 'torn' | 'stenmur' | 'slant' | 'bal' | 'balar' | 'rulle' | 'bjork' | 'ronn' | 'trumma' | 'lador' | 'ror' | 'pumpa';
+  form?: 'stubbe' | 'sten' | 'torn' | 'stenmur' | 'slant' | 'bal' | 'balar' | 'rulle' | 'bjork' | 'ronn' | 'trumma' | 'lador' | 'ror' | 'pumpa' | 'karra' | 'rortrave';
   /** Muren är ett staket av trä i stället för en häck. */
   staket?: boolean;
 }
 /** Boet är en ring av väggar: radien till väggens mitt och hur tjock den är. Hålet vetter mot kameran. */
 export const BO = { r: 2.05, tjock: 0.5 } as const;
-/** Hålen in till banans bon, dit bara den lilla kommer in, och om en plats är inne i ett av dem. */
+/** Hålen in till banans bon, dit bara den lilla kommer in, och om en plats är inne i ett av dem. Den som står ovanpå är inte inne. */
 export const bon = (b: Bana) => b.block.filter((q) => q.typ === 'hal' && q.topp < 4 && q.d < 1);
-export const iBoet = (p: { x: number; z: number }, hal: { x: number; z: number }) => Math.hypot(p.x - hal.x, p.z - hal.z + BO.r) < BO.r + 0.05;
+export const iBoet = (p: { x: number; z: number; y?: number }, hal: { x: number; z: number }) => (p.y ?? 0) < 2.4 && Math.hypot(p.x - hal.x, p.z - hal.z + BO.r) < BO.r + 0.05;
 /** Blockets ytterkanter uppifrån, även när det är vridet: vänster, höger, längst bort och närmast. */
 export function kanterna({ x, z, b, d, vrid = 0 }: Block): [number, number, number, number] {
   const c = Math.abs(Math.cos(vrid)), s = Math.abs(Math.sin(vrid)), bx = (c * b + s * d) / 2, bz = (s * b + c * d) / 2;
@@ -52,7 +52,8 @@ export interface Blomma {
   /** En tulpan är ingen plattform, men kan ha ett guldben i sig. */
   tulpan?: boolean;
 }
-export interface Rund { typ: 'silo' | 'sten' | 'bok'; x: number; z: number; r: number; h: number }
+/** En 'kropp' är något som ritas på annat håll, till exempel en trädstam vid kanten. Här får den sin kropp, så att ingen kan stå inne i den. */
+export interface Rund { typ: 'silo' | 'sten' | 'bok' | 'kon' | 'kropp'; x: number; z: number; r: number; h: number }
 export interface Rot { id: string; x: number; z: number }
 export interface Tung {
   id: string;
@@ -191,6 +192,8 @@ export interface Bana {
   nasta?: { nr: string; namn: string };
   start: [number, number, number];
   bredd: number;
+  /** Golven slutar tvärt, som inomhus. Annars buktar markens kanter som en strand. */
+  raka?: boolean;
   /** Hur höga hoppen är och hur länge de varar, räknat i vanliga hopp. På månen är båda större. */
   tyngd?: { hojd: number; tid: number };
   zMin: number;
@@ -268,6 +271,7 @@ export function kant(z: number, x: number) {
 }
 /** Vilka av markens två kanter som buktar: inte den som döljs av ett annat stycke mark. */
 export function kanter(b: Bana, m: Block) {
+  if (b.raka) return { fram: false, bak: false };
   const mark = b.block.filter((q) => q.typ === 'mark' && q !== m);
   const fri = (z: number) => !mark.some((q) => q.topp >= m.topp && Math.abs(q.z - z) <= q.d / 2 + 0.01);
   return { fram: fri(m.z + m.d / 2), bak: fri(m.z - m.d / 2) };

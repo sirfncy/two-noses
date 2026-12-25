@@ -6,6 +6,8 @@ import { VEMFARG } from '../ringar';
 import { hangd } from './dammen';
 import { darr, klam, knappover, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { K, knappform, P, pappersboll, penna, stall, type G, type V3 } from './form';
+import { INST } from '../../installningar';
+import { Slang } from '../slang';
 import { Samling } from './samling';
 import { skarm, skymmer } from './snitt';
 
@@ -27,6 +29,9 @@ function topp(b: number, h: number, f: string, sned: number): G[] {
   const form = (p: [number, number][], d: number) => new THREE.ExtrudeGeometry(new THREE.Shape(p.map(([x, y]) => new THREE.Vector2(x, y))), { depth: d, bevelEnabled: true, bevelSize: 0.09, bevelThickness: 0.09, bevelSegments: 2 }), w = b / 2 - 0.1, s = sned * b * 0.2, y1 = h * 0.62, m = (t: number, sida: number): [number, number] => [sida * w + (s - sida * w) * t, y1 + (h - y1) * t];
   return [pa(farga(form([[-w, 0.1], [w, 0.1], [w, y1], [s, h], [-w, y1]], 0.8), f), 0, 0, -0.4), pa(farga(form([m(0.42, -1), [s - b * 0.1, h * 0.77], [s - b * 0.02, h * 0.82], [s + b * 0.07, h * 0.75], m(0.42, 1), [s, h + 0.02]], 0.92), '#ffffff'), 0, 0, -0.46)];
 }
+
+/** Där kabeln från knappen lossnar från golvet och blir en slinga som följer med fläkten. */
+const KABEL: V3 = [1.7, 0.13, FLAKT.z - 1.7];
 
 export function flakten({ vy, pensel, k, liten, stor }: Scen): Del {
   // ---------- Skärmväggen som en fjällkedja ----------
@@ -99,13 +104,17 @@ export function flakten({ vy, pensel, k, liten, stor }: Scen): Del {
   const punkter: V3[] = SLADD.map(([x, z]) => [x, 0.13, z]), slut: V3[] = [[7.5, 0.13, -188.7], [7.2, 0.4, FRAM + 0.12], [7.15, 1.1, FRAM + 0.12]];
   const kurva = new THREE.CatmullRomCurve3([[SLADD[0][0] - 0.15, 0.13, SLADD[0][1] + 1] as V3, ...punkter].map((p) => new THREE.Vector3(...p))), gult = VEMFARG.klibb;
   pensel.stort(-181, ror([[SLADD[0][0] - 0.15, 0.13, SLADD[0][1] + 1], ...punkter, ...slut], 0.15, gult, 110, 9), ...Array.from({ length: 26 }, (_, i) => { const p = kurva.getPoint((i + 0.5) / 26); return prick(p.clone().setY(p.y + 0.15), new THREE.Vector3(0, 1, 0), 0.075, '#fff6e2'); }),
-    // Kontakten i ena änden och häftklamrar som håller sladden på plats.
-    pa(lada(0.44, 0.3, 0.8, '#fffaf0', 0.12), SLADD[0][0] - 0.2, 0.16, SLADD[0][1] + 1.6, [0, 0.12, 0]), pa(lada(0.24, 0.12, 0.4, K.metall, 0.04), SLADD[0][0] - 0.27, 0.16, SLADD[0][1] + 2.1, [0, 0.12, 0]),
+    // Kontakten sitter i ett grenuttag i golvet, och häftklamrar håller sladden på plats.
+    pa(lada(0.44, 0.3, 0.8, '#fffaf0', 0.12), SLADD[0][0] - 0.2, 0.18, SLADD[0][1] + 1.6, [0, 0.12, 0]), pa(lada(0.8, 0.22, 1.5, '#fff6e2', 0.09), SLADD[0][0] - 0.33, 0.1, SLADD[0][1] + 2.6, [0, 0.12, 0]), pa(ring(0.24, 0.05, '#c3cad6', P * 2, [6, 20]), SLADD[0][0] - 0.37, 0.22, SLADD[0][1] + 2.9, [P / 2, 0, 0]), ...[-0.09, 0.09].map((x) => pa(cyl(0.04, 0.04, 0.03, '#4a4256', 8), SLADD[0][0] - 0.37 + x, 0.22, SLADD[0][1] + 2.9)),
     ...[2.2, 5.2, 8.4, 11.6].map((s) => { const q = langsSladden(s); return pa(ihop([pa(piller(0.055, 0.66, '#c3cad6'), 0, 0.34, 0, [0, 0, P / 2]), pa(piller(0.055, 0.3, '#c3cad6'), -0.33, 0.17, 0), pa(piller(0.055, 0.3, '#c3cad6'), 0.33, 0.17, 0)]), q.x, 0, q.z, [0, Math.atan2(q.rx, q.rz), 0]); }),
     pa(lada(0.9, 1.1, 0.16, '#fffaf0', 0.12), 7.15, 1.5, FRAM + 0.1), ...[-0.18, 0.18].map((x) => pa(cyl(0.07, 0.07, 0.05, '#4a4256', 10), 7.15 + x, 1.72, FRAM + 0.19, [P / 2, 0, 0])));
   const ax = AVKNAPP.x, az = FRAM + 0.35;
   pensel.stort(FRAM + 0.4, pa(lada(1.7, 1.5, 0.66, '#fffaf0', 0.2), ax + 0.35, 0.78, FRAM + 0.3), pa(cyl(0.66, 0.7, 0.14, '#fff6e2', 30), ax + 0.35, 0.98, az + 0.27, [P / 2 - 0.14, 0, 0]),
-    ror([[ax - 0.4, 0.4, FRAM + 0.35], [ax - 0.75, 0.13, FRAM + 0.4], [5, 0.13, FRAM + 0.3], [FLAKT.halv + 0.5, 0.13, FRAM + 0.3], [FLAKT.halv - 0.3, 0.13, FLAKT.z - 0.6], [1.6, 0.13, FOT.z + 1], [0.4, 0.13, FOT.z + 0.4], [-0.6, 0.12, FOT.z - 0.3], [-2.4, 0.12, FOT.z - 0.7], [-4.2, 0.12, FOT.z - 0.2], [-5, 0.14, FOT.z + 0.3]], 0.1, VEMFARG.skall, 70, 7));
+    ror([[ax - 0.4, 0.4, FRAM + 0.35], [ax - 0.75, 0.13, FRAM + 0.4], [5, 0.13, FRAM + 0.3], [FLAKT.halv + 0.5, 0.13, FRAM + 0.3], [FLAKT.halv - 0.3, 0.13, FLAKT.z - 0.6], KABEL], 0.1, VEMFARG.skall, 46, 7));
+  // Resten av kabeln följer med foten när fläkten rullar.
+  const KN = 34, blatt = new THREE.Color(VEMFARG.skall), kabel = new Slang(KN, 7, () => blatt, 0.03), kp = Array.from({ length: KN }, () => new THREE.Vector3()), kk = new THREE.CatmullRomCurve3(Array.from({ length: 5 }, () => new THREE.Vector3()));
+  vy.rot.add(kabel.g);
+  vy.bitar.push({ g: kabel.g, z: FOT.z, d: 6 });
   const knapp = D.sak(ihop([knappform(0.56, VEMFARG.skall), ...Array.from({ length: 7 }, (_, i) => pa(cyl(0.065, 0.065, 0.02, '#fff6e2', 10), sin(i * 0.9) * 0.36, 0.235, cos(i * 0.9) * 0.36))]), 0.045);
   knapp.rotation.x = P / 2 - 0.14;
   vy.rot.add(knapp);
@@ -113,28 +122,44 @@ export function flakten({ vy, pensel, k, liten, stor }: Scen): Del {
   vy.grepp.set('laddsladden', () => { const q = langsSladden(Math.max(0.1, k.flakt.langs - 0.75)); return { p: [q.x, 0.2, q.z], r: 0.2, ut: 0.5 }; });
   const tassK = new Tassplats(vy, 'klibb', SLADD[1][0] - 0.2, 0, FLAKT.storm + 0.9, 'hall', 1), overK = knappover(vy, 'klibb', SLADD[1][0], 2.6, FLAKT.storm + 0.2), tassE = new Tassplats(vy, 'skall', ax, 0, AVKNAPP.z + 0.95, 'klick', 0.86), overE = knappover(vy, 'skall', ax + 0.35, 2.6, FRAM + 0.6);
 
-  // Hjulen under foten.
-  let varv = 0, av = k.flakt.klar ? 9 : -1, tryckt = +k.flakt.klar;
+  let varv = 0, av = k.flakt.klar ? 9 : -1, tryckt = +k.flakt.klar, vaken = 0, sug = 0, nys = 0, vand = 0;
+  const PL = INST.kontor.plan;
   const p = new THREE.Vector3(), kv = new THREE.Vector3();
   return { rita(b, t, dt) {
-    if (!nara(vy, -171, -196, 34)) return;
-    const q = k.flakt, v = vy.v, fart = q.fart;
+    if (!nara(vy, -171, -196, 34, 26)) return;
+    // Skallet väcker den: den rullar fram, vänder sig mot planet, drar in luft och nyser. Sedan somnar den om, nöjd.
+    const q = k.flakt, v = vy.v, F = k.flyg, i_gang = q.vackt >= 0 && (F.fas === 'andas' || F.fas === 'flyger' && F.tid < 2.2);
+    vaken = mot(vaken, +i_gang, i_gang ? 5 : 1.6, dt);
+    sug = F.fas === 'andas' ? klam((F.tid - PL.rullar) / PL.andas) : mot(sug, 0, 14, dt);
+    nys = F.fas === 'flyger' && q.vackt >= 0 ? Math.exp(-F.tid * 1.5) : 0;
+    vand = mot(vand, +(q.vackt >= 0), 4.2, dt);
+    const fart = Math.max(q.fart, vaken * (0.45 + sug * 0.4), nys * 1.6);
     kv.copy(b.kam.position);
     if (q.klar) av += dt; else av = -1;
-    varv += fart * dt * (13 + q.by * 9 - q.andas * 6);
+    varv += fart * dt * (13 + q.by * 9 - q.andas * 6) * (sug > 0.05 ? -1 : 1);
     blad.rotation.z = -varv;
     // Den skakar av iver när den blåser. Stängs den av sackar huvudet ihop och den somnar.
-    const ner = q.klar ? klam(av / 1.5) : 0, fall = ner * ner * (3 - 2 * ner);
+    const ner = q.klar ? klam(av / 1.5) : 0, fall = ner * ner * (3 - 2 * ner) * (1 - vaken), andas = Math.max(q.andas, sug), by = Math.max(q.by, nys * 1.5);
     flakt.position.set(q.fot.x, 0, q.fot.z);
-    flakt.rotation.z = q.klar && q.av < 2.6 ? sin(q.av * 9) * 0.045 * klam((2.6 - q.av) * 2) : 0;
+    flakt.rotation.z = (q.klar && q.av < 2.6 ? sin(q.av * 9) * 0.045 * klam((2.6 - q.av) * 2) : 0) + sin(t * 34) * 0.02 * sug * sug;
+    flakt.rotation.y = P * vand;
+    // Kabeln går i en slinga från golvet in till fotens baksida.
+    const [bakX, bakZ] = [q.fot.x - sin(P * vand) * 0.98, q.fot.z - cos(P * vand) * 0.98], [k0, k1, k2, k3, k4] = kk.points;
+    k0.set(...KABEL);
+    k1.set(KABEL[0] + (bakX - KABEL[0]) * 0.25 + 0.3, 0.12, KABEL[2] - 0.75 - vand * 0.1);
+    k2.set(KABEL[0] + (bakX - KABEL[0]) * 0.62, 0.12, Math.min(KABEL[2], bakZ) - 0.95 + vand * 1.5);
+    k3.set(bakX - sin(P * vand) * 0.42, 0.12, bakZ - cos(P * vand) * 0.42);
+    k4.set(bakX + sin(P * vand) * 0.1, 0.16, bakZ + cos(P * vand) * 0.1);
+    kp.forEach((e, i) => kk.getPoint(i / (KN - 1), e));
+    kabel.satt(kp, () => 0.1);
     // Innan en by drar den in luft och lutar sig bakåt, och sedan blåser den med hela kroppen.
-    huvud.rotation.x = fall * 0.72 - q.andas * 0.2 + q.by * 0.12 + darr(av - 1.5, 9, 3) * 0.12 * +(av > 1.5) + sin(t * 1.4) * 0.02 * fall;
+    huvud.rotation.x = fall * 0.72 - andas * (0.2 + sug * 0.22) + by * 0.12 + nys * 0.3 + darr(av - 1.5, 9, 3) * 0.12 * +(av > 1.5) + sin(t * 1.4) * 0.02 * fall;
     huvud.rotation.y = sin(t * 0.8) * 0.12 * fart + fall * 0.35;
     huvud.position.y = 3 - fall * 0.22 + sin(t * 31) * 0.014 * fart;
-    ansikte.scale.setScalar(1 + sin(t * 8) * 0.045 * fart + q.andas * 0.2);
+    ansikte.scale.setScalar(1 + sin(t * 8) * 0.045 * fart + andas * (0.2 + sug * 0.25));
     ogon.scale.y = Math.max(0.1, (1 - fall) * (sin(t * 1.1) > 0.98 ? 0.15 : 1));
-    bryn.forEach((g, i) => { g.rotation.z = (i ? 1 : -1) * 0.5 * (1 - fall * 1.5); g.position.y = 0.25 + fall * 0.04 + q.andas * 0.07 - q.by * 0.03; });
-    mun.scale.setScalar(0.6 + 0.75 * fart + sin(t * 8) * 0.08 * fart - q.andas * 0.7 + q.by * 0.55);
+    bryn.forEach((g, i) => { g.rotation.z = (i ? 1 : -1) * 0.5 * (1 - fall * 1.5); g.position.y = 0.25 + fall * 0.04 + andas * 0.07 - by * 0.03; });
+    mun.scale.setScalar(0.6 + 0.75 * fart + sin(t * 8) * 0.08 * fart - andas * 0.7 + by * 0.55);
 
     for (let i = 0; i < S; i++) {
       const e = bitar[i], w = q.vind(e.x, Math.min(e.z, FLAKT.storm - 1));

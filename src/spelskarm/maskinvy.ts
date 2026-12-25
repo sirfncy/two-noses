@@ -3,6 +3,7 @@ import { INST } from '../installningar';
 import { AXLAR, BAKAXEL, LED, LYFT, SLAG, vrid, type MaskinLage } from '../regler/maskiner';
 import { hjulform, linsform, lockform, pupillform } from './fordon';
 import { kontur, konturform, malat, sak } from './former';
+import { Gripklo } from './gripklo';
 import { ljud } from './ljud';
 import { BOM, BOMMEN, bomform, BYGGE, DRAG, dragform, kolvform, krokform, larvform, lassform, LASTARM, lastarmform, plattform, plogform, skopform, SKOPLED, STICKAN, stickform } from './maskinform';
 import { pilform, Uppstig, Visare } from './pilar';
@@ -74,6 +75,8 @@ function lage(q: MaskinLage, f: number) {
   return { x: mellan(a.x, q.x, f), z: mellan(a.z, q.z, f), vinkel: a.vinkel + vrid(q.vinkel, a.vinkel) * f, plogvinkel: a.plogvinkel + vrid(q.plogvinkel, a.plogvinkel) * f, rullat: mellan(a.rullat, q.rullat, f), arm: mellan(a.arm, q.arm, f), rack: mellan(a.rack, q.rack, f) };
 }
 type Nu = ReturnType<typeof lage>;
+/** tyngd är hur mycket maskinen lutar framåt av det som hänger i armen. */
+interface Redskap { steg(nu: Nu, t: number, dt: number): void; tyngd?(): number }
 /** Så högt över målet pilen studsar: över grushögen, diket, pumpan, jorden, röret och öppningen i vallen. */
 const MALHOJD = { lasta: 3.3, tippa: 1.5, lyft: 2.4, grav: 2.6, ta: 2.2, lagg: 2.6 };
 const LINS_SOVER = new THREE.Color('#8a7f78'), LINS_VAKEN = new THREE.Color('#fff3b8');
@@ -109,7 +112,7 @@ export function maskinerna(vy: Varldsvy) {
       kropp.add(o);
       return { lins: lins.i(o, 0, 0, 0.06, [1, 1, 1], linsfarg), pupill: pupill.i(o, 0, 0, 0.235), lock: lock.i(o, 0, 0, 0, [1, 1, 1], lockfarg) };
     });
-    const redskap = { traktor: q.plog ? plogen : kroken, lastare: skopan, gravare: gravarmen }[m.typ](q, g, kropp);
+    const redskap: Redskap = { traktor: q.plog ? plogen : kroken, lastare: skopan, gravare: gravarmen }[m.typ](q, g, kropp);
     let vaken = q.igang ? 1 : 0, blink = 2, varIgang = q.igang, skak = 0, svang = 0, gas = 0, fjader = 0, fjaderfart = 0, forraVinkel = q.vinkel, forraX = q.x, forraZ = q.z, rokt = 0, damm = 0, sida = 0, ombord = 0, vantat = 0;
 
     return (t: number, dt: number) => {
@@ -138,7 +141,7 @@ export function maskinerna(vy: Varldsvy) {
       const andas = q.igang ? 0 : Math.sin(t * 1.5 + nr) * 0.5 + 0.5, dunk = q.igang && !q.klar ? Math.sin(t * 34) * (0.012 + skak * 0.05) : 0;
       kropp.position.y = fjader * 0.5 + dunk + Math.abs(Math.sin(nu.rullat * 1.7)) * 0.05 * gas;
       kropp.scale.set(1 + andas * 0.006, 1 + andas * 0.016, 1);
-      kropp.rotation.set(fjader * 0.12 - gas * 0.012, 0, -svang * 0.1 + Math.sin(nu.rullat * 1.1) * 0.012 * gas + (q.igang ? 0 : Math.sin(t * 0.75 + nr) * 0.004));
+      kropp.rotation.set(fjader * 0.12 - gas * 0.012 + (redskap.tyngd?.() ?? 0), 0, -svang * 0.1 + Math.sin(nu.rullat * 1.1) * 0.012 * gas + (q.igang ? 0 : Math.sin(t * 0.75 + nr) * 0.004));
       for (const { h, nav, o } of rullar) {
         o.rotation.x = nu.rullat / h.r;
         if (h.styr) nav.rotation.y = svang;
@@ -306,9 +309,9 @@ export function maskinerna(vy: Varldsvy) {
     };
   }
 
-  /** Bommen och stickan böjer sig som en arm så att skopan hamnar rätt. */
-  function gravarmen(q: MaskinLage, g: THREE.Group, kropp: THREE.Group) {
-    const under = new THREE.Group(), bom = new THREE.Group(), stick = new THREE.Group(), skopa = new THREE.Group();
+  /** Bommen och stickan böjer sig som en arm så att skopan hamnar rätt. Den som ska flytta rör har en gripklo i stället. */
+  function gravarmen(q: MaskinLage, g: THREE.Group, kropp: THREE.Group): Redskap {
+    const under = new THREE.Group(), bom = new THREE.Group(), stick = new THREE.Group(), skopa = new THREE.Group(), klo = q.klo ? new Gripklo(vy, q) : null;
     under.add(sak(larvform(), 0.04));
     vy.rot.add(under);
     vy.bitar.push({ g: under, z: q.z, d: 6 });
@@ -318,10 +321,12 @@ export function maskinerna(vy: Varldsvy) {
     stick.position.set(0, 0, BOMMEN);
     stick.add(sak(stickform(), 0.04));
     skopa.position.set(0, 0, STICKAN);
-    const kar = sak(skopform(1.25, 0.66, 4), 0.04);
-    kar.position.set(0, -0.42, -0.1);
-    kar.rotation.y = P;
-    skopa.add(kar);
+    if (!klo) {
+      const kar = sak(skopform(1.25, 0.66, 4), 0.04);
+      kar.position.set(0, -0.42, -0.1);
+      kar.rotation.y = P;
+      skopa.add(kar);
+    }
     stick.add(skopa);
     bom.add(stick);
     kropp.add(bom);
@@ -329,7 +334,8 @@ export function maskinerna(vy: Varldsvy) {
     plattor.i(kropp, 0.95, 2.85, -0.6);
     let bandvinkel = q.vinkel, vaken = q.igang ? 1 : 0, krok = 0, sx = q.x, sz = q.z;
     return {
-      steg(nu: Nu, _t: number, dt: number) {
+      tyngd: () => klo?.tyngd ?? 0,
+      steg(nu: Nu, t: number, dt: number) {
         vaken = mot(vaken, q.igang ? 1 : 0, dt * 5);
         // Larvbanden vrids bara när den kör, inte när den svänger armen.
         const dx = nu.x - sx, dz = nu.z - sz;
@@ -341,7 +347,10 @@ export function maskinerna(vy: Varldsvy) {
         // Den vilar med skopan mot marken tills den vaknar.
         // När den slår till pumpan sveper skopan högre upp, så att den träffar mitt på.
         const slar = q.slag < 0 ? 0 : THREE.MathUtils.smoothstep(q.slag, 0, SLAG.sats) * (1 - THREE.MathUtils.smoothstep(q.slag, SLAG.traff + 0.35, SLAG.klar));
-        const upp = nu.arm * vaken, hojd = mellan(0.55, 3.6, upp * upp * (3 - 2 * upp)) + slar * 1.75, y = hojd - BOM[1], z = Math.max(2, nu.rack - BOM[2] - (1 - vaken) * 0.4), a = Math.min(BOMMEN + STICKAN - 0.05, Math.hypot(y, z));
+        const upp = nu.arm * vaken, hojd = mellan(0.55, 3.6, upp * upp * (3 - 2 * upp)) + slar * 1.75, spets = v3(0, hojd, nu.rack - (1 - vaken) * 0.4);
+        // Klon hålls stilla i världen fast maskinen kränger av tyngden.
+        if (klo) (g.updateMatrixWorld(true), kropp.worldToLocal(spets.copy(klo.sikta(nu, vaken, t, dt))));
+        const y = spets.y - BOM[1], z = Math.max(2, spets.z - BOM[2]), a = Math.min(BOMMEN + STICKAN - 0.05, Math.hypot(y, z));
         const lut = Math.atan2(y, z), hor = Math.acos(klam((BOMMEN ** 2 + a * a - STICKAN ** 2) / (2 * BOMMEN * a), -1, 1)), arm = lut + hor, ey = Math.sin(arm) * BOMMEN, ez = Math.cos(arm) * BOMMEN, st = Math.atan2(y - ey, z - ez);
         bom.rotation.x = -arm;
         stick.rotation.x = -(st - arm);
@@ -350,6 +359,7 @@ export function maskinerna(vy: Varldsvy) {
         g.updateMatrixWorld(true);
         for (const s of [0, 1]) strack(kolv[s], kropp.localToWorld(v3(s ? 0.52 : -0.52, 1.85, 1.35)), bom.localToWorld(v3(s ? 0.34 : -0.34, 0.62, 2.35)));
         strack(kolv[2], bom.localToWorld(v3(0, 1.28, 2.6)), stick.localToWorld(v3(0, 0.24, -0.78)));
+        klo?.hang(stick.localToWorld(v3(0, 0, STICKAN)), t, dt);
       },
     };
   }

@@ -1,7 +1,8 @@
 import { INST } from '../installningar';
+import { SPRIDAREN, spridare, tradgardens } from '../regler/spridaren';
 import { tomBana, type Godis, type Mal, type Moment } from '../regler/bana';
 import type { Varld } from '../regler/varld';
-import { blomvag, bo, BREDD, hack, HYLLA, hylla, knuffa, mark, over, rad, rundel, vid, type H } from './delar';
+import { blomvag, bo, BREDD, fyndkropp, hack, HYLLA, hylla, knuffa, mark, over, rad, rundel, vid, type H } from './delar';
 
 /**
  * Värld 1: Trädgården. Den ena öppnar, den andra håller kvar.
@@ -13,27 +14,35 @@ const TRAPPA = { z: -154.5, lag: -5.4, kruka: -8, hog: -10.9 };
 const SNIGEL = { x: 0, z: -62, plats: [0, -67.95] as [number, number], topp: 1.1 }, MUR = { topp: 2.15, fram: -69.4, bak: -70.8, slut: -74.4 };
 /** Stentornet i slutet, och gungbrädan som kastar upp en hund på det. */
 const TORN = { x: 12.3, z: -322, topp: 3.2 }, GUNGA = { id: 'gunga', x: 7.2, z: TORN.z, l: 2.5, b: 1.5, hojd: 0.62, sida: 1, till: [TORN.x, TORN.topp, TORN.z] as [number, number, number] } as const;
-// ---------- Godis: 25 per scen, 13 + 9 + 3 (synliga, omväg, gömda) eller nära det ----------
+/** Där husses handske ligger. */
+const HANDSKEN = { x: 0, z: -330 };
+
+/** Benen över vattnet, i en slalom som båda måste luta sig för. */
+const BATBEN = [[-3.2, -120.9], [-3.2, -122.4], [3.2, -126.6], [3.2, -128.1], [0, -131.4]] as const;
+
+// ---------- Godis: 85, runt 21 per scen ----------
 // Ordningen får inte ändras: sparningen pekar ut godiset med dess nummer.
 const godis: Godis[] = [
   // 1. Gräsdjungeln
-  ...rad(0, 4, -3, -12, (i) => Math.sin(i * 1.3) * 1.5), vid(0, -0.5, 1, -17.5), vid(0, 0.5, 1, -20.9), ...rad(0, 2, -26.6, -32.5, (i) => (i ? 0 : 1)),
-  vid(0, 1.3, 1.6, -41.4), vid(0, -1.3, 1.6, -44.6), vid(0, -1, 0.7, -54), vid(0, 3, 0.75, -65.4), vid(0, 0, MUR.topp + 0.7, -70.1),
-  vid(0, 10, HYLLA[0] + 0.7, -7), vid(0, 10, HYLLA[1] + 0.7, -10.2), vid(0, -11, 0.7, -9), ...[-1, 0, 1].map((i) => vid(0, 10.5 + i, 0.7, -57 - Math.abs(i) * 0.5)), vid(0, -10, HYLLA[0] + 0.7, -55), vid(0, -10.4, HYLLA[1] + 0.7, -58.1), vid(0, -12, 0.7, -32),
+  vid(0, 0, 0.7, -3), vid(0, 1.4, 0.7, -6), vid(0, -1, 0.7, -12), vid(0, -0.5, 1, -17.5), vid(0, 0.5, 1, -20.9), vid(0, 1, 0.7, -26.6),
+  vid(0, 1.3, 1.6, -41.4), vid(0, -1.3, 1.6, -44.6), vid(0, -1, 0.7, -54), vid(0, 0, MUR.topp + 0.7, -70.1),
+  vid(0, 10, HYLLA[0] + 0.7, -7), vid(0, 10, HYLLA[1] + 0.7, -10.2), vid(0, -11, 0.7, -9), ...[-1, 0, 1].map((i) => vid(0, 10.5 + i, 0.7, -57 - Math.abs(i) * 0.5)), vid(0, -10, HYLLA[0] + 0.7, -55), vid(0, -10.4, HYLLA[1] + 0.7, -58.1),
   vid(0, 12, 0.7, -27, { dold: true }), vid(0, -6.4, 0.7, -56.4, { jord: true }), vid(0, 4.5, 0.7, -12, { jord: true }),
   // 2. Grönsakslandet
-  vid(1, 0, 1.55, -73), vid(1, 1, 0.7, -75.6), vid(1, 0.9, 1, -80), vid(1, -0.9, 1, -83), vid(1, 0.9, 1, -86), ...rad(1, 3, -92, -97, (i) => 2 - i), ...rad(1, 2, -103, -106, (i) => 2 - i * 2), vid(1, 0, 1.1, -126), ...rad(1, 2, -140, -146, (i) => i * 2 - 1),
-  ...[-1, 0, 1].map((i) => vid(1, -10.5 + i, 0.7, -93 - Math.abs(i) * 0.5)), vid(1, 10.3, 3.1, -104.7), vid(1, 10.3, HYLLA[1] + 0.7, -107.6), vid(1, 12, 0.7, -76), vid(1, -12, 0.7, -111), vid(1, 10.9, 2.35, -143.7), vid(1, 12, 3.2, -146.6),
+  vid(1, 0, 1.55, -73), vid(1, 0.9, 1, -80), vid(1, 0.9, 1, -86), vid(1, 2, 0.7, -92), vid(1, 0, 0.7, -97), vid(1, 2, 0.7, -103),
+  // Slalom för båten. Den som lutar sig ensam hinner bara till den ena sidan.
+  ...BATBEN.map(([x, z]) => vid(1, x, 1, z)), vid(1, 1, 0.7, -146),
+  ...[-1, 0, 1].map((i) => vid(1, -10.5 + i, 0.7, -93 - Math.abs(i) * 0.5)), vid(1, 10.3, 3.1, -104.7), vid(1, 10.3, HYLLA[1] + 0.7, -107.6), vid(1, 10.9, 2.35, -143.7), vid(1, 12, 3.2, -146.6),
   vid(1, 9, 0.7, -97.2, { jord: true }), vid(1, -8, 0.7, -141.5, { under: 'sten' }), vid(1, 7.8, 0.7, -76.3, { jord: true }),
   // 3. Vattenkannan
   // Bågen över hoppsvampen visar vägen. En ensam hund når det första benet, tillsammans når de resten och kommer över gräset.
-  vid(2, -2, 0.7, -151), vid(2, 0, 2.9, -157.6), vid(2, 0, 5.5, -159.2), vid(2, 0, 6.9, -161), vid(2, -5, 0.7, -164), vid(2, 5, 0.7, -164), vid(2, -2.6, 1.8, -173.5), vid(2, 0, 2.85, -176.6), vid(2, 2.6, 3.9, -180.1), ...rad(2, 3, -184.5, -188, (i) => i - 1, 4.9),
-  vid(2, TRAPPA.lag, 1.7, TRAPPA.z), vid(2, TRAPPA.hog, 3.7, TRAPPA.z), vid(2, 12, 0.7, -152), vid(2, 9, 4.9, -186), vid(2, -9, 4.9, -186), vid(2, 11, 4.9, -190), vid(2, -11, 4.9, -190), vid(2, 11, HYLLA[0] + 0.7, -172), vid(2, 11, HYLLA[1] + 0.7, -175.2),
+  vid(2, -2, 0.7, -151), vid(2, 0, 2.9, -157.6), vid(2, 0, 5.5, -159.2), vid(2, 0, 6.9, -161), vid(2, -5, 0.7, -164), vid(2, 5, 0.7, -164), vid(2, -2.6, 1.8, -173.5), vid(2, 0, 2.85, -176.6), vid(2, 2.6, 3.9, -180.1), ...rad(2, 2, -184.5, -188, (i) => i * 2 - 1, 4.9),
+  vid(2, TRAPPA.lag, 1.7, TRAPPA.z), vid(2, TRAPPA.hog, 3.7, TRAPPA.z), vid(2, 9, 4.9, -186), vid(2, -9, 4.9, -186), vid(2, 11, HYLLA[0] + 0.7, -172), vid(2, 11, HYLLA[1] + 0.7, -175.2),
   vid(2, -11, 0.7, -181.2, { dold: true }), vid(2, 9.5, 0.7, -159, { jord: true }), vid(2, -10, 0.7, -166, { dold: true }), vid(2, 12, 4.9, -196, { dold: true }),
   // 4. Humlan: i luften och där den landar
-  vid(3, -4, 7, -212), vid(3, -2, 6.5, -219), vid(3, 0, 6.5, -226), vid(3, 2, 7, -233), vid(3, 4.5, 8, -240), vid(3, 0, 9.5, -247), vid(3, -3, 10, -254), vid(3, 4, 5.8, -268), vid(3, 2, 9, -275), vid(3, 0, 11, -282), ...rad(3, 2, -321, -325, (i) => i * 2 - 1),
+  vid(3, -4, 7, -212), vid(3, -2, 6.5, -219), vid(3, 2, 7, -233), vid(3, 4.5, 8, -240), vid(3, -3, 10, -254), vid(3, 4, 5.8, -268), vid(3, 2, 9, -275), vid(3, 0, 11, -282), vid(3, -1, 0.7, -321),
   vid(3, 6, 10, -219), vid(3, -6, 11, -233), vid(3, 5, 6, -254), vid(3, -5, 6, -275), vid(3, 10.6, 5.2, TORN.z), vid(3, TORN.x, TORN.topp + 0.7, TORN.z), ...[-1, 1].map((i) => vid(3, -10.5 + i * 0.8, 0.7, -326)),
-  vid(3, 12, 0.7, -334, { dold: true }), vid(3, -12, 0.7, -333, { dold: true }), vid(3, 7, 0.7, -337, { dold: true }), vid(3, 8.5, 0.7, -331, { jord: true }), vid(3, -5, 0.7, -336.5, { jord: true }),
+  vid(3, -12, 0.7, -333, { dold: true }), vid(3, 7, 0.7, -337, { dold: true }), vid(3, 8.5, 0.7, -331, { jord: true }), vid(3, -5, 0.7, -336.5, { jord: true }),
 ];
 
 /** Godiset som bara den som kastas från gungbrädan når. */
@@ -115,6 +124,20 @@ const moment: Moment[] = [
     return { id: 'baten', scen: 1, z: -114, direkt: true, klar: (v: Varld) => over(v, -136.4), skall: ombord(-1), klibb: ombord(1) };
   })(),
   (() => {
+    // Den stora klämmer åt slangen med sin tyngd. Den lilla springer förbi när det är torrt och vrider av kranen.
+    const { z, kran, tass } = SPRIDAREN;
+    return {
+      id: 'spridaren', scen: 2, z, direkt: true, nara: 14, klar: (v: Varld) => spridare(v).klar,
+      skall: (v: Varld, i: H): Mal => {
+        const h = v.hundar[i];
+        if (h.z < z - INST.spridare.bredd - 0.2) return { x: kran.x - 1.3, z: kran.z + 1, gor: 'skall', nara: 0.5 };
+        if (spridare(v).torrt) return { x: -1.7, z: z - 3, nara: 0.4 };
+        return { x: -1.7, z: z + 2.7, nara: 0.5 };
+      },
+      klibb: (): Mal => ({ x: tass.x, z: tass.z, nara: 0.35 }),
+    };
+  })(),
+  (() => {
     // En ensam hund når inte över gräset. Har båda studsat ihop kastar svampen högt för alla efter det.
     const over_ = (sida: number) => (v: Varld, i: H): Mal | null => {
       const h = v.hundar[i];
@@ -153,7 +176,8 @@ const moment: Moment[] = [
     klibb: (v, i) => (v.tung('kruka2').klar ? { x: 10.5, z: -167 } : knuffa(v, i, 'kruka2', 0.7)),
   },
   {
-    id: 'krukan-pa-plats', scen: 2, z: -147, x: TRAPPA.kruka, extra: true, klar: (v) => v.tung('sten').last,
+    // Så länge det sprutar kommer ingen fram med krukan, så då är den inget att göra.
+    id: 'krukan-pa-plats', scen: 2, z: -147, x: TRAPPA.kruka, extra: true, klar: (v) => v.tung('sten').last || !spridare(v).klar,
     skall: () => null, klibb: (v, i) => knuffa(v, i, 'sten'),
   },
   (() => {
@@ -176,7 +200,7 @@ const moment: Moment[] = [
 ];
 
 export const tradgarden = tomBana({
-  id: 'tradgarden', namn: 'Trädgården', nr: 'Kapitel 1', nasta: { nr: 'Kapitel 2', namn: 'Traktoråkern' }, bredd: BREDD, zMin: -340.4, zMax: 10,
+  id: 'tradgarden', egna: tradgardens, namn: 'Trädgården', nr: 'Kapitel 1', nasta: { nr: 'Kapitel 2', namn: 'Traktoråkern' }, bredd: BREDD, zMin: -340.4, zMax: 10,
   scener: ['Gräsdjungeln', 'Grönsakslandet', 'Vattenkannan', 'Humlan'],
   block: [
     mark(11, -15), mark(-24, -36), mark(-50, -78), mark(-88, -114), mark(-136, -183), mark(-183, -198, 4.2), mark(-312, -347),
@@ -226,6 +250,6 @@ export const tradgarden = tomBana({
     { x: 0, y: 0, z: 3, scen: 0 }, { x: 2.5, y: 0, z: -26, scen: 0 }, { x: 2.5, y: 0, z: -53, scen: 0 }, { x: -2.5, y: 0, z: -91, scen: 1 }, { x: 2.5, y: 0, z: -139, scen: 2 }, { x: 2.5, y: 0, z: -319, scen: 3 },
   ],
   hyss: [{ typ: 'svamp', x: -6, z: -7, r: 1.2 }, { typ: 'pol', x: -9, z: -1.5, r: 2.2 }, { typ: 'groda', x: 7.8, z: -91.6, r: 1 }, { typ: 'svamp', x: 10.3, z: -103.8, r: 1.2 }, { typ: 'pol', x: 7, z: -151.5, r: 2.4 }, { typ: 'groda', x: -7, z: -321, r: 1 }, { typ: 'svamp', ...SVAMP, r: 1.5, hopp: [2.4, 6.2] }],
-  sak: { x: 0, z: -330 }, staket: -340.8,
+  sak: HANDSKEN, runda: [...fyndkropp('handske', HANDSKEN), { x: 6.5, z: -90.4, r: 0.66, h: 0.5, typ: 'kropp' }, { x: -2.4, z: -76.4, r: 0.26, h: 1.3, typ: 'kropp' }], staket: -340.8,
   moment,
 });

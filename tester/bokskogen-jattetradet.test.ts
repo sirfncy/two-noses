@@ -1,0 +1,106 @@
+import { expect, test } from 'vitest';
+import { INST } from '../src/installningar';
+import { lostaFore } from '../src/regler/bana';
+import { Kompis } from '../src/regler/kompis';
+import regelkod from '../src/regler/jattetradet.ts?raw';
+import { iSkogen } from '../src/regler/skogen';
+import { STILLA, type Styrning } from '../src/regler/styrning';
+import type { Varld } from '../src/regler/varld';
+import ljudkod from '../src/spelskarm/skogsljud.ts?raw';
+import { bokskogen, SKOGEN } from '../src/varldar/bokskogen';
+import { KANT, kanten, KLYKAN } from '../src/varldar/jattetradet';
+import { spelare, stall } from './spela';
+
+/** Det sovande jätteträdet: den stora klättrar utanpå med lyktan, den lilla springer upp inne i stammen, och överst väcker de hela skogen. */
+const { skapa, vidSkal } = spelare(bokskogen), [LITEN, STOR] = [0, 1] as const, T = INST.skog.trad, D = SKOGEN.trad;
+const kor = (v: Varld, sek: number, a: Partial<Styrning> = {}, b: Partial<Styrning> = {}) => { const ut: string[] = []; for (let n = 0; n < sek * 60; n++) { v.steg([{ ...STILLA, ...a }, { ...STILLA, ...b }]); ut.push(...v.handelser.splice(0).map((h) => h.typ)); } return ut; };
+/** I gläntan framför trädet, när labyrinten är klar. */
+const ny = async () => { const v = await skapa(vidSkal(4, [...lostaFore(bokskogen, 4), 'labyrinten'])); stall(v, LITEN, -1.4, -470.4); stall(v, STOR, 1.4, -470.4); return { v, trad: iSkogen(v).trad }; };
+/** Två datorer spelar tills det stämmer. */
+const tills = (v: Varld, ja: () => boolean, sek = 60, k = [new Kompis(true), new Kompis(true)], varje?: () => void) => { let n = 0; for (; n < sek * 60 && !ja(); n++) { v.steg([k[0].las(v, 0), k[1].las(v, 1)]); varje?.(); } return n / 60; };
+
+test('två hundar väcker trädet tillsammans, våning för våning, utan en enda bubbla', async () => {
+  const { v, trad } = await ny(), typer: string[] = [];
+  let bubblor = 0;
+  const upp = tills(v, () => trad.fas === 'vaknar', 60, undefined, () => { typer.push(...v.handelser.splice(0).map((h) => h.typ)); bubblor += v.hundar.filter((h) => h.bubbla).length; });
+  expect({ fas: trad.fas, bubblor }).toEqual({ fas: 'vaknar', bubblor: 0 });
+  expect(upp).toBeGreaterThan(12);
+  expect(upp).toBeLessThan(40);
+  const ordning = ['skog:grepp', 'skog:tapper', 'skog:lyfts', 'skog:mjukt', 'skog:klykan', 'skog:hanger', 'skog:hjartat', 'skog:vaknat'].map((q) => typer.indexOf(q));
+  expect(ordning.filter((n, i) => n < 0 || (i > 0 && n < ordning[i - 1])), `${ordning}`).toEqual([]);
+  // Varje hylla vek ut sig, och den lilla skällde om och om igen: det är ett samspel, inte ett knapptryck.
+  expect(typer.filter((q) => q === 'skog:hylla')).toHaveLength(D.hyllor.length);
+  expect(typer.filter((q) => q === 'skog:grepp').length).toBeGreaterThan(5);
+  tills(v, () => v.klar, 30);
+  expect(v.klar).toBe(true);
+}, 180000);
+test('datorns hund klarar båda rollerna när en spelare har den andra', async () => {
+  for (const dator of [LITEN, STOR]) {
+    const { v, trad } = await ny(), tid = tills(v, () => trad.fas === 'klar', 90, [new Kompis(dator !== LITEN), new Kompis(dator !== STOR)]);
+    expect({ dator, fas: trad.fas, snabbt: tid < 60 }).toEqual({ dator, fas: 'klar', snabbt: true });
+  }
+}, 180000);
+test('ingen kommer upp ensam', async () => {
+  for (const bara of [LITEN, STOR]) {
+    const { v, trad } = await ny(), k = new Kompis(true);
+    let hogst = 0;
+    for (let n = 0; n < 60 * 30; n++) { v.steg([bara === LITEN ? k.las(v, 0) : STILLA, bara === STOR ? k.las(v, 1) : STILLA]); hogst = Math.max(hogst, v.hundar[bara].y); }
+    expect({ bara, fas: trad.fas, lagt: hogst < 3.2 }).toEqual({ bara, fas: 'sover', lagt: true });
+  }
+}, 180000);
+test('den lilla som ramlar inne i stammen bärs tillbaka till sin hylla av eldflugorna', async () => {
+  const { v, trad } = await ny();
+  tills(v, () => trad.senast === 6, 40);
+  expect(trad.senast).toBe(6);
+  const fore = v.hundar[LITEN].y;
+  // Mitt emellan hyllorna, på väg ner, medan den stora håller sig fast.
+  stall(v, LITEN, 0, D.inne.z, fore - 2.6);
+  Object.assign(v.hundar[LITEN], { paMarken: false, vy: -2 });
+  expect(kor(v, 0.3, {}, { hallerFormaga: true })).toContain('skog:fangad');
+  kor(v, T.bars + 0.3, {}, { hallerFormaga: true });
+  expect(Math.abs(v.hundar[LITEN].y - fore)).toBeLessThan(0.2);
+  expect(v.hundar[LITEN].bubbla).toBe(0);
+}, 180000);
+test('den stora tappar aldrig taget så högt att någon ramlar, och står på mossan när hon är uppe', async () => {
+  const { v, trad } = await ny(), svavar: string[] = [];
+  let klattrat = 0;
+  tills(v, () => trad.uppe, 60, undefined, () => {
+    const h = v.hundar[STOR];
+    if (h.klattrar) {
+      klattrat++;
+      // Magen mot barken: en halv kroppshöjd från ytan, med nosen mot stammen.
+      const [x, , z] = kanten(h.y + 0.6), ut = Math.hypot(h.x - x, h.z - z) - KANT;
+      if (trad.klatt.fas === 'sitter' && (Math.abs(ut - 0.6) > 0.12 || h.famn !== KANT || h.vx || h.vz || h.snurr)) svavar.push(`${h.y.toFixed(1)} ${ut.toFixed(2)}`);
+    }
+  });
+  expect(svavar).toEqual([]);
+  expect(klattrat).toBeGreaterThan(180);
+  kor(v, 0.3, {}, { hallerFormaga: true });
+  const h = v.hundar[STOR];
+  expect({ y: +h.y.toFixed(1), pa: Math.hypot(h.x - KLYKAN.x, h.z - KLYKAN.z) < KLYKAN.r, klattrar: h.klattrar ?? 0 }).toEqual({ y: KLYKAN.y, pa: true, klattrar: 0 });
+}, 180000);
+test('hyllorna går att hoppa mellan, och den lilla får plats under varje', () => {
+  const { hyllor, flykt: [fran, till] } = D;
+  for (let n = 1; n < hyllor.length; n++) {
+    const a = hyllor[n - 1], b = hyllor[n], upp = b.y - a.y;
+    expect(Math.sign(a.x)).not.toBe(Math.sign(b.x));
+    if (n === till && n - 1 === fran) expect(upp).toBeGreaterThan(3);
+    else expect(upp).toBeLessThan(1.15);
+    // Två hyllor på samma sida har en hund emellan sig.
+    if (n > 1) expect(b.y - hyllor[n - 2].y).toBeGreaterThan(1.3);
+  }
+});
+test('trädet ger alltid nog med ljus: greppen räcker till nästa hylla och hyllorna till nästa grepp', () => {
+  // Spelar man helt i takt räcker det som är tänt alltid ett steg till, åt båda håll.
+  let pa = 0, senast = -1;
+  for (let varv = 0; varv < 40 && (pa < D.stam.grepp.length - 1 || senast < D.hyllor.length - 1); varv++) {
+    pa = Math.max(pa, D.tander[senast + 1] ?? D.stam.grepp.length - 1);
+    senast = Math.max(senast, Math.min(D.vacker[pa], D.hyllor.length) - 1);
+  }
+  expect({ pa, senast }).toEqual({ pa: D.stam.grepp.length - 1, senast: D.hyllor.length - 1 });
+});
+test('varje händelse i trädet har ett eget ljud', () => {
+  const tabell = ljudkod.slice(ljudkod.indexOf('const LJUD'), ljudkod.indexOf('const MOLN')), handelser = [...new Set([...regelkod.matchAll(/'(skog:[a-z-]+)'/g)].map((m) => m[1]))];
+  expect(handelser.length).toBeGreaterThan(12);
+  expect(handelser.filter((h) => !tabell.includes(`'${h}': `))).toEqual([]);
+});

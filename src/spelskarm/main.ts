@@ -26,6 +26,7 @@ import { Skogsresan } from './skogsresan';
 import { Stjarnbron } from './kontor/stjarnbron';
 import { hamta, spara } from './sparning';
 import { Tangentbord, TANGENTHUND } from './tangentbord';
+import type { Linje } from './spar';
 import { Vy, type Resa } from './vy';
 
 /** Kapitlens bilder, tagna ur spelet av `npm run kapitelbilder`. */
@@ -50,6 +51,7 @@ const vy = new Vy(el<HTMLCanvasElement>('duk'), HUNDAR);
 /** Den som styr med tangenterna räknas som en spelare, precis som en telefon. Utan telefon hör den stora hunden alltid till tangenterna. */
 const medTangenter = (i: HundNr) => i === TANGENTHUND && (tangenter.anvands || !platser.platser.some(Boolean));
 const harSpelare = (i: HundNr) => !!platser.platser[i] || medTangenter(i);
+platser.upptagen = (i) => framme && medTangenter(i) && tangenter.anvands && tangenter.vila() < INST.kompis.taTillbaka;
 let dator: HundNr | null = null;
 let kompis = new Kompis();
 function fordela() {
@@ -177,7 +179,13 @@ async function bytVarld(b: Bana, s: Sparat | null) {
   laddar = true;
   bana = b;
   sparat = s;
-  varld = await Varld.skapa(HUNDAR, bana, s);
+  // Passar en gammal sparning inte ihop med kapitlet längre börjar det från början, i stället för att spelet stannar.
+  varld = await Varld.skapa(HUNDAR, bana, s).catch((fel) => {
+    if (!s) throw fel;
+    console.error(fel);
+    sparat = null;
+    return Varld.skapa(HUNDAR, bana, null);
+  });
   gammal?.frigor();
   vy.visa(varld);
   fore = kopia();
@@ -383,7 +391,8 @@ addEventListener('keydown', (e) => { if (e.code === 'Backspace' && !e.repeat) ti
 // ---------- Esc eller bakåtknappen: spelet pausar och frågar om ni vill avsluta ----------
 const fraga = el<HTMLDialogElement>('avsluta');
 function vagenUt() {
-  fraga.querySelector('p')!.hidden = !sparat || lage !== 'spel';
+  // När kapitlet är klart finns ingen skål att fortsätta från.
+  fraga.querySelector('p')!.hidden = !sparat || lage !== 'spel' || varld.klar;
   fraga.showModal();
 }
 addEventListener('keydown', (e) => {
@@ -450,11 +459,14 @@ function visaSkatt() {
 /** Kapitlet är klart: benen räknas upp och guldbenen tänds ett i taget. Sedan växer rutan nedåt och mätaren rullar tills nästa kapitel börjar. */
 function visaSlut() {
   const vidare = bana.nasta && bana.nasta.nr in RESOR ? 'Nästa kapitel...' : 'Till startsidan...';
-  el('slut').innerHTML = `<div class="tra"><h2>${bana.nr} är klart!</h2>
+  el('slut').innerHTML = `<div class="tra hela"><h2>${bana.nr} är klart!</h2>
     <div class="tal"><span style="min-width:${String(varld.samlat).length}ch">0</span> <small>av ${fullt(bana)}</small></div>
     <div class="guld">${INST.benEfter.map(() => `<div class="tom">${benBild}</div>`).join('')}</div><div class="vidare"><div class="matare" role="progressbar" aria-label="${vidare}"><span>${vidare}</span><i>${vidare}</i></div></div></div>`;
   el('slut').hidden = false;
-  vy.skylt = true;
+  // Skylten mäts när den är som störst, så att hundarna syns under den hela tiden.
+  const skylt = el('slut').firstElementChild as HTMLElement;
+  vy.skylt = 0.5 + skylt.offsetHeight / 2 / innerHeight;
+  skylt.classList.remove('hela');
   slutTid = INST.slut.klar;
 }
 function slutetsGang(dt: number) {
@@ -529,10 +541,15 @@ function hjalpen(t: number) {
   const linjer = HUND.map((i) => {
     const hit = m && utan > 0 ? (HUNDAR[i].formaga === 'skall' ? m.skall : m.klibb)(varld, i) : null, mal = hit && (varld.egna.vag?.(i, hit) ?? hit);
     vard.sattHjalp(i, !!mal?.gor && varld.utanFramsteg > H.bildEfter);
-    const h = varld.hundar[i];
-    return spar && mal && Math.hypot(mal.x - h.x, mal.z - h.z) > 1.2 ? { fran: [h.x, varld.under(i) ?? Math.max(0, h.y), h.z] as [number, number, number], till: [mal.x, mal.z] as [number, number] } : null;
+    const h = varld.hundar[i], langt = (q: { x: number; z: number }) => Math.hypot(q.x - h.x, q.z - h.z) > 1.2;
+    if (!spar || !hit || !mal || !langt(hit)) return null;
+    // Vägen går runt allt som står i vägen. Ligger nästa hörn precis intill hunden visar tassarna vägen förbi det.
+    return (): Linje => {
+      const dit = langt(mal) ? mal : hit;
+      return { fran: [h.x, h.y, h.z], vag: varld.omvag(i, dit, true) ?? [[dit.x, dit.z, h.y]] };
+    };
   });
-  vy.spar.rita(linjer, t);
+  vy.spar.rita(linjer, t, (i, x, z, y) => varld.golvet(i as HundNr, x, z, y));
 }
 
 // ---------- Spelets slinga: fysiken i fasta steg, bilden så ofta skärmen vill ----------
@@ -652,8 +669,8 @@ void (async () => {
     rort = performance.now();
     void hallVaken((vaken = true));
     tangenter.glom();
-    // Med eller utan telefon: den som inte har hittat tillbaka efter en omladdning ska inte hålla kvar sin hund.
-    if (performance.now() > INST.nat.hinnaTillbaka * 1000) HUND.forEach((i) => vard.status(i) === 'borta' && vard.slapp(i));
+    // Med eller utan telefon: den som inte har hittat tillbaka håller inte kvar sin hund. Kommer den senare får den samma hund igen, om den är ledig.
+    HUND.forEach((i) => vard.status(i) === 'borta' && vard.slapp(i));
     // Den gamla sparningen skrivs över först när det finns något nytt att spara.
     if (b && !provyta) void startaKapitel(b);
     else if (!provyta) {

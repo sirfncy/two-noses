@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BRUS, dimma, glsl, tiden } from './former';
+import { SLUT } from '../varldar/bokskogen';
 import { gryning } from './skogsmark';
 import type { Varldsvy } from './varldsvy';
 
@@ -10,7 +11,7 @@ export const MANEN = new THREE.Vector3(-0.94, 0.2, 0.2).normalize();
 export const sjunken = { value: 0 };
 /** Havets yta, nedanför den låga klippan. */
 export const HAVSYTA = -5.2;
-const HAVET = -438;
+const HAVET = SLUT + 3;
 
 /** Allt i ett enda skal, så att himlen, månen och träden alltid ligger bakom resten av bilden. */
 export function skogshimlen(): THREE.Mesh {

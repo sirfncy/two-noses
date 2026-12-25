@@ -6,9 +6,9 @@ const G = INST.kontor.gomt;
 /** Papperskorgen står i ett hörn: väggen, krukan och lådorna tar emot den på tre sidor. Bara åt vänster är det fritt. */
 export const KORG = { x: 11.4, z: -31.5, r: 0.95, h: 1.9, fri: [-1, 0] as P2, ben: [8.4, -31.5] as P2, runt: [[11.4, -34.1, 1.15], [11.3, -28.9, 1.05]] as [number, number, number][] } as const;
 /** Persiennen framför fönsternischen, och snöret som drar upp den. */
-export const NISCH = { x: -11.6, z: -221.5, b: 3.2, d: 3.4, topp: 0.95 } as const, SNORE = { x: -9.3, z: -217.4 } as const;
+export const NISCH = { x: -11.6, z: -317.5, b: 3.2, d: 3.4, topp: 0.95 } as const, SNORE = { x: -9.3, z: -313.4 } as const;
 /** Pärmarna som ligger på hög. Den understa är en kassett som går att dra ut i ringen och blir då ett trappsteg. Böckerna i den ligger kvar och håller uppe de andra (`stod`), så att ingen kan kila in sig under dem. */
-export const TRAVE = { x: -9.8, z: -262, b: 4.2, d: 3.2, steg: [1.1, 2.2, 3.3], ut: 2.3, ring: [-7.2, -258.6] as P2, stod: { x: -11.04, b: 2.82 } } as const;
+export const TRAVE = { x: -9.8, z: -358, b: 4.2, d: 3.2, steg: [1.1, 2.2, 3.3], ut: 2.3, ring: [-7.2, -354.6] as P2, stod: { x: -11.04, b: 2.82 } } as const;
 
 /** De tre guldbenen: i papperskorgen, bakom persiennen och på toppen av pärmarna. */
 export class Gomstallena implements Del {

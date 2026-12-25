@@ -129,7 +129,7 @@ export function garden({ vy, pensel, k, stor }: Scen): Del {
   let pk = 0, visade = -1, tryck = 9, puffar = 0, dunk = 9;
   const a = new THREE.Vector3(), b = new THREE.Vector3();
   return { rita(bild, t, dt) {
-    if (!nara(vy, -211, -232, 30)) return;
+    if (!nara(vy, -307, -328, 30)) return;
     const q = k.gomt, h = k.hyss, H = vy.v.hundar;
     // Persiennen: spjälorna samlas uppifrån och ner, och vickar till när den slår upp eller ner.
     pk = mot(pk, q.persienn, 16, dt);

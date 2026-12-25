@@ -8,7 +8,8 @@ import type { Varldsvy } from './varldsvy';
 const ANTAL = 26, FART = [1, 1.3], BREDVID = 0.36, SKALL = 7;
 /** Stigarna, från vänster till höger. Bara den som är närmast hundarna ritas. */
 const STIGAR: [number, number][][] = [
-  [[-15.6, -150.6], [-11, -149.2], [-6, -148.7], [-1.5, -149.6], [2.6, -148.6], [6.5, -147.6], [10.2, -149.2], [15.6, -149.6]],
+  // Mellan vattenskålen och dörren i det höga gräset.
+  [[-15.6, -97.2], [-10.5, -96.6], [-6, -95.4], [-1.5, -96.3], [2.6, -95.6], [6, -94.4], [10.2, -94.6], [15.6, -93.6]],
   // Förbi grodan, gungbrädan och tornet.
   [[-15.6, -317], [-11, -317.9], [-6.5, -318.2], [-3.2, -320.4], [0, -323.2], [3.4, -325.4], [7.5, -326], [11.5, -326.6], [15.6, -325.8]],
 ];
@@ -31,6 +32,8 @@ function lovbit() {
   return ihop([blad, ...adra([[-0.05, -0.04], [-0.03, 0.25], [0.05, 0.47]], 0.014), ...adra([[-0.04, 0.16], [-0.14, 0.24], [-0.21, 0.27]], 0.009), ...adra([[-0.02, 0.27], [0.08, 0.31], [0.15, 0.37]], 0.009)]).rotateY(-Math.PI / 2);
 }
 
+/** Så långt bort syns myrorna, i meter från hundarna. De växer fram, så att de aldrig dyker upp. */
+const SYNS = 20;
 export function myrorna(vy: Varldsvy) {
   const stigar = STIGAR.map((p) => { const c = new THREE.CatmullRomCurve3(p.map(([x, z]) => new THREE.Vector3(x, 0, z))); return { p: c.getSpacedPoints(240), l: c.getLength(), z: p.reduce((a, q) => a + q[1], 0) / p.length }; });
   const g = new THREE.Group(), djur = manga(vy, myra(), ANTAL, 0.02), lov = manga(vy, lovbit(), ANTAL / 2, 0.02, LOV), ben = [0, 1].map((h) => new THREE.InstancedMesh(benen(h), malat, ANTAL));
@@ -42,7 +45,7 @@ export function myrorna(vy: Varldsvy) {
   o.add(del);
   let vilken = -1, sett = skallare.antalFormaga;
   vy.uppdatera.push((t, dt) => {
-    const { hundar, tunga } = vy.v, mitt = (hundar[0].z + hundar[1].z) / 2, n = stigar.findIndex((s) => Math.abs(s.z - mitt) < 34), S = stigar[n];
+    const { hundar, tunga } = vy.v, mitt = (hundar[0].z + hundar[1].z) / 2, n = stigar.findIndex((s) => Math.abs(s.z - mitt) < SYNS), S = stigar[n], vuxen = S ? Math.min(1, (SYNS - Math.abs(S.z - mitt)) / 4) : 0;
     g.visible = !!S;
     const skall = skallare.antalFormaga !== sett;
     sett = skallare.antalFormaga;
@@ -77,7 +80,7 @@ export function myrorna(vy: Varldsvy) {
       const h = q.hopp > 0 && q.hopp < 0.42 ? q.hopp / 0.42 : 0, upp = 4 * h * (1 - h), fas = t * (hem ? 15 : 19) + i * 1.9, ute = Math.min(1, s / 1.2, (S.l - s) / 1.2);
       o.position.set(px, upp * 0.6 + Math.abs(Math.sin(fas)) * 0.016, pz);
       o.rotation.set(-upp * 0.35, q.v + Math.sin(fas) * 0.06, 0, 'YXZ');
-      o.scale.setScalar(Math.max(0.001, ute) * (1.12 + slump(i, 7) * 0.22));
+      o.scale.setScalar(Math.max(0.001, ute * vuxen) * (1.12 + slump(i, 7) * 0.22));
       del.position.set(0, 0, 0);
       del.rotation.set(0, 0, 0);
       o.updateMatrixWorld();

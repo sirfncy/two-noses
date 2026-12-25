@@ -51,6 +51,8 @@ export interface Kalla {
   gloria: number;
   /** Glorian ligger bakom saken och inte framför, så att den aldrig täcker den som står där. */
   bak?: boolean;
+  /** Marken under glorian, om skenet inte faller där. Glorian tonar ut mot den, så att det inte blir någon kant där de möts. */
+  mark?: number;
   farg: THREE.Color;
   styrka: number;
   /** Lyser också upp hundarna och stammarna. Bara de starkaste i närheten får en egen lampa. */
@@ -63,6 +65,9 @@ const RYMS = 380, LAMPOR = 2;
 /** I scenen före kapitlet tänds skogen efter hand: allt som ligger bortom `z` är släckt, och `skumt` är hur mörk natten är. I spelet lyser allt. */
 export const ljusfront = { z: -1e9, skumt: 0 };
 export const tant = (z: number) => Math.max(0, Math.min(1, (z - ljusfront.z) / 1.6));
+/** I de mörka partierna sover allt som växer tills skallet når dit. `skogsmorkret.ts` svarar. */
+export const natten = { vaken: (_x: number, _z: number) => 1 };
+export const vaket = (x: number, z: number) => tant(z) * natten.vaken(x, z);
 /** Skenet i varje värld, för den som vill lägga till ett ljus efteråt. */
 export const skenet = new WeakMap<object, Sken>();
 
@@ -74,6 +79,7 @@ export class Sken {
   private tonG = new THREE.InstancedBufferAttribute(new Float32Array(RYMS * 3), 3);
   private tonL = new THREE.InstancedBufferAttribute(new Float32Array(RYMS * 3), 3);
   private plats = new THREE.InstancedBufferAttribute(new Float32Array(RYMS * 4), 4);
+  private marken = new THREE.InstancedBufferAttribute(new Float32Array(RYMS), 1);
   /** Hundarnas mitt och storlek. Glorian är tunn där en hund är, så att den alltid syns. */
   private hund = { value: [new THREE.Vector4(), new THREE.Vector4()] };
   private lampor = Array.from({ length: LAMPOR }, () => ({ l: new THREE.PointLight('#fff', 0, 11, 1.6), k: null as Kalla | null, f: 0 }));
@@ -92,13 +98,13 @@ gl_FragColor=vec4(vT*a*(1.-smoothstep(dn,dl,vD)),1.);
 }`,
     }), RYMS);
     const ruta = new THREE.InstancedBufferGeometry();
-    ruta.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)).setAttribute('plats', this.plats).setAttribute('ton', this.tonL).setIndex([0, 1, 2, 0, 2, 3]);
+    ruta.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)).setAttribute('plats', this.plats).setAttribute('ton', this.tonL).setAttribute('marken', this.marken).setIndex([0, 1, 2, 0, 2, 3]);
     this.luft = new THREE.Mesh(ruta, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...u, hund: this.hund },
-      vertexShader: 'attribute vec4 plats;attribute vec3 ton;varying vec2 vP;varying vec3 vT,vV;varying float vD;void main(){vP=position.xy;vT=ton;vec4 mv=viewMatrix*modelMatrix*vec4(plats.xyz,1.);vD=-mv.z;float w=abs(plats.w);mv.xyz*=1.+(plats.w<0.?.6:-min(.5,w*.45))/length(mv.xyz);mv.xy+=position.xy*w;vV=mv.xyz;gl_Position=projectionMatrix*mv;}',
-      fragmentShader: `uniform float dn,dl;uniform vec4 hund[2];varying vec2 vP;varying vec3 vT,vV;varying float vD;
+      vertexShader: 'attribute vec4 plats;attribute vec3 ton;attribute float marken;varying vec2 vP;varying vec3 vT,vV;varying float vD,vH;void main(){vP=position.xy;vT=ton;vec4 mv=viewMatrix*modelMatrix*vec4(plats.xyz,1.);vD=-mv.z;float w=abs(plats.w);mv.xyz*=1.+(plats.w<0.?.6:-min(.5,w*.45))/length(mv.xyz);mv.xy+=position.xy*w;vV=mv.xyz;vH=((transpose(mat3(viewMatrix))*mv.xyz).y+cameraPosition.y-marken)/w;gl_Position=projectionMatrix*mv;}',
+      fragmentShader: `uniform float dn,dl;uniform vec4 hund[2];varying vec2 vP;varying vec3 vT,vV;varying float vD,vH;
 float fram(vec4 h){return 1.-.82*(1.-smoothstep(.45,1.15,length(cross(normalize(vV),(viewMatrix*vec4(h.xyz,1.)).xyz))/h.w));}
-void main(){float r=length(vP);if(r>1.)discard;float a=(pow(1.-r,2.2)+.35*pow(1.-r,7.))*fram(hund[0])*fram(hund[1]);gl_FragColor=vec4(vT*a*(1.-.8*smoothstep(dn,dl,vD)),1.);
+void main(){float r=length(vP);if(r>1.)discard;float a=(pow(1.-r,2.2)+.35*pow(1.-r,7.))*fram(hund[0])*fram(hund[1])*smoothstep(0.,.55,vH);gl_FragColor=vec4(vT*a*(1.-.8*smoothstep(dn,dl,vD)),1.);
 #include <colorspace_fragment>
 }`,
     }));
@@ -130,14 +136,14 @@ void main(){float r=length(vP);if(r>1.)discard;float a=(pow(1.-r,2.2)+.35*pow(1.
       if (s < 0.01 || k.z > z + nara || k.z < z - borta) continue;
       const { r: fr, g: fg, b: fb } = k.farg;
       if (k.golv !== undefined && k.r && g < RYMS) this.golv.setMatrixAt(g, m.makeScale(k.r, 1, k.r).setPosition(k.x, k.golv + 0.035, k.z)), this.tonG.setXYZ(g++, fr * s, fg * s, fb * s);
-      if (k.gloria && l < RYMS) this.plats.setXYZW(l, k.x, k.y, k.z, k.bak ? -k.gloria : k.gloria), this.tonL.setXYZ(l++, fr * s * 0.55, fg * s * 0.55, fb * s * 0.55);
+      if (k.gloria && l < RYMS) this.plats.setXYZW(l, k.x, k.y, k.z, k.bak ? -k.gloria : k.gloria), this.marken.setX(l, k.bak ? (k.mark ?? k.golv ?? -99) : -99), this.tonL.setXYZ(l++, fr * s * 0.55, fg * s * 0.55, fb * s * 0.55);
       if (k.lampa) basta.push([(k.lampa * s) / (1 + ((k.x - x) ** 2 + (k.z - z) ** 2) / 50), k]);
     }
     this.golv.count = g;
     (this.luft.geometry as THREE.InstancedBufferGeometry).instanceCount = l;
     this.golv.visible = g > 0;
     this.luft.visible = l > 0;
-    this.golv.instanceMatrix.needsUpdate = this.tonG.needsUpdate = this.tonL.needsUpdate = this.plats.needsUpdate = true;
+    this.golv.instanceMatrix.needsUpdate = this.tonG.needsUpdate = this.tonL.needsUpdate = this.plats.needsUpdate = this.marken.needsUpdate = true;
     basta.sort((p, q) => q[0] - p[0]);
     const vill = basta.slice(0, LAMPOR).map(([, k]) => k);
     for (const q of this.lampor) {

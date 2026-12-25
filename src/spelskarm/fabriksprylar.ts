@@ -3,7 +3,7 @@ import { INST } from '../installningar';
 import type { Bana, Hyss } from '../regler/bana';
 import type { Fabriken } from '../regler/fabriken';
 import { benform, boll, cyl, farga, ihop, pa, ring, ror, sak, slump, svarv, utanSkugga } from './former';
-import { gele, glaset, glasklot, grupp, karamell, klam, kragror, mjuk, P, polkapinne, polkaror, Skara, skumform, synsVid, TON, v3, virvel, type G, type P3 } from './fabriksform';
+import { avrunda, gele, glaset, glasklot, grupp, klam, kragror, mjuk, P, polkapinne, polkaror, randsvarv, Skara, skumform, synsVid, TON, v3, virvel, type G, type P3 } from './fabriksform';
 import { hoppain } from './fabriksband';
 import { VEMFARG } from './ringar';
 import { Slang } from './slang';
@@ -171,7 +171,7 @@ function orgelvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   const lada = (b: number, h: number, d: number, r: number) => { const s = new THREE.Shape(), q = b / 2 - r, p = h - r; s.moveTo(-b / 2, 0).lineTo(-b / 2, p).quadraticCurveTo(-b / 2, h, -q, h).lineTo(q, h).quadraticCurveTo(b / 2, h, b / 2, p).lineTo(b / 2, 0); return new THREE.ExtrudeGeometry(s, { depth: d - 0.16, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 2, curveSegments: 6 }).translate(0, 0, -d / 2 + 0.08); };
   pensel.stort(z, pa(farga(lada(B - 0.1, 1.24, 0.72, 0.5), (_x, y) => (y > 1.1 ? '#ffd9e2' : '#ef6d84')), x, 0, z - 0.08), pa(farga(lada(B - 0.5, 0.86, 0.36, 0.3), '#fff3dc'), x, 0, z + 0.34), ...[-1, 1].map((s) => pa(virvel(0.44, 0.24), x + s * (B / 2 - 0.34), 0.98, z + 0.34)), pa(ring(0.26, 0.09, GUL), x + B / 2 + 0.06, 0.62, z + 0.1, [0, P / 2, 0]));
   const pipa = ihop([polkapinne(L, 0.2, { farger: ['#ffffff', '#e9cfd2'], sidor: 12, steg: 0.26 }), pa(svarv([[0, 0], [0.2, 0], [0.24, 0.1], [0.36, 0.26], [0.38, 0.32], [0.28, 0.3], [0.1, 0.12], [0, 0.1]], (px, _y, pz) => (Math.hypot(px, pz) < 0.27 ? '#c99aa4' : '#ffffff'), 18), 0, L, 0)]), pipor = new Skara(vy, pipa, antal, { kant: 0.04, farger: true }), tangenter = new Skara(vy, pa(gele(0.24, 0.2, '#ffffff', 14), 0, 0, 0), antal, { kant: 0.03, skugga: false, farger: true }), noter = new Skara(vy, boll(0.16, '#ffffff', 10), 18, { kant: 0.025, skugga: false, farger: true });
-  const klick = vy.ring(2.6, 'skall', 'klick', x, 0.04, z + 0.4), krets = vy.ring(2.15, 'klibb', 'hall', x, 0.04, z + 0.4), ute = Array.from({ length: 18 }, () => ({ k: 0, t: 9 })), forr = [...O.lat];
+  const klick = vy.ring(2.6, 'skall', 'klick', x, 0.04, z + 1.3), krets = vy.ring(2.15, 'klibb', 'hall', x, 0.04, z + 1.3), ute = Array.from({ length: 18 }, () => ({ k: 0, t: 9 })), forr = [...O.lat];
   let nr = 0;
   vy.grepp.set('orgel', () => ({ p: [x + B / 2 + 0.06, 0.62, z + 0.1], r: 0.26, ut: 0.5 }));
   vy.uppdatera.push((t, dt) => {
@@ -207,7 +207,7 @@ function bubbelvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     ror([[0, 0.98, 0.5], [0, 1, 0.76], [0, 1.1, 0.94]], 0.2, TON.gradde, 8, 12), pa(ring(0.2, 0.07, '#ff7fb4'), 0, 1.13, 1, [0.5, 0, 0]),
     ...Array.from({ length: 30 }, (_, i) => { const y = -0.74 + Math.floor(i / 9) * 0.34, a = i * 2.4, q = Math.sqrt(Math.max(0.06, 1 - y * y)) * 0.74; return pa(boll(0.2, KULA[i % 5], 9), Math.cos(a) * q * 0.92, 2.42 + y * 0.92, Math.sin(a) * q * 0.92); })].map((g) => g.translate(x, 0, z)),
     // Slangen från pumpen vid spaken in i maskinen.
-    kragror([[sx, 0.3, sz], [sx + 0.7, 0.16, sz + 0.1], [(sx + x) / 2, 0.16, sz + 0.25], [x - 1.1, 0.2, z + 0.2], [x - 0.6, 0.5, z + 0.1]], 0.12, '#ff9ac6', '#ff7fb4', { var_: 0.6, sidor: 9 }),
+    kragror([[sx, 0.3, sz], [sx + 0.7, 0.13, sz + 0.12], [(sx + x) / 2, 0.1, sz + 0.2], [x - 1, 0.13, sz + 0.16], [x - 0.42, 0.5, z + 0.42]], 0.12, '#ff9ac6', '#ff7fb4', { var_: 0.6, sidor: 9 }),
     ...[svarv([[0, 0], [0.62, 0], [0.64, 0.08], [0.52, 0.2], [0, 0.2]], TON.gradde, 24), svarv([[0, 0.16], [0.46, 0.16], [0.46, 0.34], [0.34, 0.48], [0, 0.5]], (_x, y) => (y > 0.4 ? '#ffd277' : GUL), 22)].map((g) => g.translate(sx, 0, sz)));
   const klot = glasklot(0.98, '#f4fbff', 24), g = grupp(vy, 0, 0, z, 4), spak = sak(ihop([polkapinne(1.3, 0.11, { farger: [GUL, TON.gradde], sidor: 12, steg: 0.16, varv: 0.7 }), pa(boll(0.29, (_x, y) => (y > 0.12 ? '#ffd277' : GUL), 18), 0, 1.44, 0)]), 0.04), bubbla = sak(farga(new THREE.SphereGeometry(1, 30, 22), (_x, y, bz) => (y > 0.55 && bz > 0.1 ? '#ffd3e6' : y < -0.5 ? '#ff7fb4' : '#ff9ac6')), 0.045);
   g.position.z = 0;
@@ -238,11 +238,20 @@ function bubbelvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
 }
 
 // ---------- Trampolinerna ----------
-/** Hyssen: en stor puff av skumgodis och en darrande gelépudding i stället för svamparna i trädgården. */
+/** Hyssen: en studsmatta av en jätteklubba, och en låg gelépudding på ett fat. Ovansidan ligger på 0,6 m, precis där hundarna landar. */
 export function trampolin(vy: Varldsvy, h: Hyss, nr: number): boolean {
   if (h.typ !== 'svamp') return false;
-  const { r } = h, form = nr ? ihop([pa(svarv([[0, 0], [r * 1.12, 0], [r * 1.2, 0.08], [r * 1.12, 0.16], [0, 0.14]], TON.gradde, 30), 0, 0, 0), pa(svarv([[0, 0.12], [r * 0.98, 0.12], [r * 1.02, 0.34], [r * 0.92, 0.86], [r * 0.84, 1.28], [r * 0.7, 1.5], [r * 0.3, 1.58], [0, 1.56]], (px, y, pz) => { const a = Math.atan2(pz, px); return y > 1.36 ? '#ffd257' : Math.sin(a * 9) > 0.55 ? '#ff9f8f' : '#ff7f7a'; }, 36), 0, 0, 0), ...[0, 1, 2, 3, 4, 5].map((i) => pa(boll(0.13, TON.gradde, 8), Math.cos(i * 1.05) * r * 0.56, 1.52, Math.sin(i * 1.05) * r * 0.56)), pa(boll(0.3, TON.rod, 14), 0, 1.72, 0)])
-    : ihop([skumform(r * 1.02, 0.82, '#ffd3df', 30), pa(skumform(r * 0.94, 0.8, '#ff9fba', 30), 0.04, 0.76, 0, [0, 0.4, 0]), ...[0, 1, 2, 3, 4].map((i) => pa(karamell(0.16, [KARAM[i], '#fff6e6']), Math.cos(i * 1.257 + 0.4) * r * 0.55, 1.6, Math.sin(i * 1.257 + 0.4) * r * 0.55, [0, i, 0.1])), ...[0.2, 1.3, 2.4, 3.6, 4.8].map((a, i) => pa(boll(0.1 + (i % 2) * 0.04, '#ffffff', 8), Math.cos(a) * r * 0.99, 0.42 + (i % 3) * 0.24, Math.sin(a) * r * 0.99, [0, 0, 0], [1, 1, 1]))]);
+  const { r } = h, form = nr ? ihop([
+    svarv([[0, 0], [r * 1.1, 0], [r * 1.18, 0.06], [r * 1.1, 0.12], [0, 0.11]], TON.gradde, 32),
+    // Puddingen är räfflad som sin form, med en karamellsås som rinner över kanten.
+    svarv([[0, 0.1], [r * 0.99, 0.1], [r * 1.02, 0.2], [r * 0.97, 0.4], [r * 0.87, 0.54], [r * 0.7, 0.6], [0, 0.61]], (px, y, pz) => { const a = Math.atan2(pz, px); return y > 0.5 + 0.09 * Math.sin(a * 7) ? '#ffcf4d' : Math.sin(a * 14) > 0.35 ? '#ff9f8f' : '#ff7f7a'; }, 56),
+    ...Array.from({ length: 9 }, (_, i) => pa(skumform(0.15, 0.2, '#ffffff', 10), Math.cos(i * 0.698 + 0.2) * r * 0.98, 0.09, Math.sin(i * 0.698 + 0.2) * r * 0.98)),
+  ]) : ihop([
+    randsvarv(avrunda([[r * 0.6, 0.01], [r * 0.88, 0.01], [r * 0.98, 0.12], [r * 0.9, 0.28], [r * 0.82, 0.42]], 1), { farger: ['#ff9fba', '#fff3ea'], rander: 9 }),
+    randsvarv(avrunda([[r * 0.8, 0.4], [r * 0.9, 0.35], [r * 1.02, 0.4], [r * 1.05, 0.5], [r * 1.0, 0.61], [r * 0.9, 0.64], [r * 0.8, 0.58]], 1), { rander: 11 }),
+    pa(virvel(r * 0.88, 0.14, { farger: ['#ff9fba', '#ffe9ee', '#ffcf4d', '#fff6e6'], rander: 2, vrid: 1.7, sidor: 48 }), 0, 0.53, 0, [-P / 2, 0, 0]),
+    ...KARAM.map((f, i) => pa(boll(0.13, f, 10), Math.cos(i * 1.257 + 0.4) * r * 1.03, 0.13, Math.sin(i * 1.257 + 0.4) * r * 1.03)),
+  ]);
   vy.studs.push({ g: vy.lagg(sak(form, 0.05), h.x, 0, h.z), x: h.x, z: h.z, f: 0 });
   return true;
 }
