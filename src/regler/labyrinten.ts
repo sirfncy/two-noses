@@ -129,7 +129,7 @@ export class RotportLage {
   ryck = 9;
   private form: Kroppen;
   private nyss = false;
-  constructor(readonly block: Block, readonly namn: Portnamn, bygg: Byggare) {
+  constructor(readonly block: Block, readonly namn: string, bygg: Byggare) {
     this.form = bygg.block(block);
   }
   get stangd() {
@@ -156,7 +156,7 @@ export class RotportLage {
       let tak = 0;
       v.hundar.forEach((h, i) => {
         if (h.bubbla || till(b, h.x, h.z) > v.typer[i].kropp.radie + 0.05) return;
-        bygg.skjuts(i as H, 0, (h.z < b.z + 0.1 ? -1 : 1) * L.knuff);
+        b.b < b.d ? bygg.skjuts(i as H, (h.x < b.x + 0.1 ? -1 : 1) * L.knuff, 0) : bygg.skjuts(i as H, 0, (h.z < b.z + 0.1 ? -1 : 1) * L.knuff);
         tak = 0.56;
       });
       this.oppen = Math.max(Math.min(tak, this.oppen), this.oppen - DT / L.stanger);
