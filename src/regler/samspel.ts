@@ -11,8 +11,9 @@ export class Lugnet {
   miss() {
     if (++this.missar > 1) this.lugn = Math.min(1, this.lugn + 0.5);
   }
+  /** En träff tar bara bort en del av missarna. Annars nollar datorns hund dem åt den som missar varannan gång, och då kommer hjälpen aldrig. */
   traff() {
-    this.missar = 0;
+    this.missar = Math.max(0, this.missar - 0.4);
   }
   /** Har det gått fel flera gånger i rad? Då väntar det man har tryckt på till det rätta ögonblicket, där det går. */
   get hjalper() {
@@ -24,7 +25,7 @@ export class Lugnet {
   }
   /** Så mycket större är marginalen. Den som missar gång på gång får ännu mer, så att ingen blir kvar. */
   get marginal() {
-    return 1 + 0.5 * this.lugn + 0.1 * Math.max(0, Math.min(5, this.missar - 4));
+    return 1 + 0.5 * this.lugn + 0.16 * Math.max(0, Math.min(6, this.missar - 2));
   }
 }
 

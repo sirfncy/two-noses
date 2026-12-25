@@ -34,6 +34,7 @@ export class Gungan extends Del {
   /** Så högt var och en har skuttat på stället. */
   readonly y = [0, 0];
   private vy = [0, 0];
+  private missFas = -9;
 
   constructor(v: Varld, bygg: Byggare, skutt: Skuttare, readonly d: Gungplan) {
     super(v, bygg, skutt);
@@ -92,7 +93,11 @@ export class Gungan extends Del {
     }
     if (!this.y[i]) this.vy[i] = 4.2;
     if (this.nu) this.ihop.tryck(i), this.bygg.hand('dino:hoppar', x, y, z, i);
-    else this.bygg.hand('dino:skutt', x, y, z, i);
+    else {
+      this.bygg.hand('dino:skutt', x, y, z, i);
+      // Ett hopp för tidigt eller för sent när det gungar högt är också en miss, en gång per varv. Annars blir det aldrig lättare.
+      if (this.ut > N.ut && Math.sin(this.fas) > 0 && this.fas - this.missFas > 3) (this.missFas = this.fas), this.lugnet.miss();
+    }
     return true;
   }
   /** Står hunden kvar på den här sidan? */

@@ -151,6 +151,21 @@ test('gungan: den som har blivit kvar kommer över, i en bubbla eller med huvude
   expect(tva(v, 60, 'gungan')).toBeLessThan(50);
 }, 60000);
 
+test('gungan: den som alltid hoppar lite för sent kommer över ändå, efter några missar', async () => {
+  for (const i of [0, 1] as const) {
+    const v = await vid('gungan', 0), G = iDjungeln(v).gunga, spelaren = new Kompis(true), ai = new Kompis(), svar: number[] = [];
+    v.ensam = i;
+    kor(v, 60, () => {
+      const s = spelaren.las(v, i), d = ai.las(v, i ? 0 : 1);
+      // Den ser att det är dags och trycker en halv sekund senare.
+      svar.push(+(G.lage === 'gungar' && !G.y[i] && s.hopp > 0));
+      const jag = G.lage === 'gungar' ? { ...s, hopp: svar.at(-31) ?? 0 } : s;
+      return i ? [d, jag] : [jag, d];
+    }, () => G.lage === 'klar');
+    expect([i, G.lage]).toEqual([i, 'klar']);
+  }
+}, 60000);
+
 test('gungan: datorns hund kommer upp var den än stannar', async () => {
   for (const jag of [0, 1] as const) for (const [x, z] of [[1.07, -64.8], [1.5, -64.3], [0.4, -65.4]]) {
     const v = await vid('gungan', 0), G = iDjungeln(v).gunga, ai = new Kompis();
