@@ -656,6 +656,8 @@ function varv(t: number) {
 
   if (resa) {
     resansGang(resa, dt, t, paus, las().some((s) => s.hopp + s.formaga > 0) && !paus);
+    // Den allra sista skylten hör till en scen. Medaljerna sitter på den också.
+    medaljerna(dt);
     visaSkatt();
     return;
   }
