@@ -132,7 +132,7 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
 
   // ---------- Lamporna, teckningarna och det som står längs väggarna ----------
   const ANTAL = LAMPOR.length * 2 + 2, arm = manga(vy, ihop([pa(cyl(0.42, 0.42, 0.12, '#e9b44c', 18), 0.42, 0, 0, [0, 0, P / 2]), pa(piller(0.075, 0.6, '#e9b44c'), 0.05, -0.05, 0, [0, 0, P / 2 - 0.3]), pa(svarv([[0.6, 0], [0.63, 0.05], [0.5, 0.42], [0.36, 0.86], [0.3, 0.9], [0, 0.9]], (_x, y) => (y < 0.1 ? '#e9b44c' : '#ffefc4'), 24), -0.42, -0.3, 0)]), ANTAL, 0.045);
-  const lykta = new THREE.InstancedMesh(farga(new THREE.SphereGeometry(0.3, 16, 12), '#ffffff'), new THREE.MeshBasicMaterial({ vertexColors: true }), ANTAL), ljus = flackar(ANTAL * 3), grupp = new THREE.Group();
+  const lykta = new THREE.InstancedMesh(farga(new THREE.SphereGeometry(0.3, 12, 8), '#ffffff'), new THREE.MeshBasicMaterial({ vertexColors: true }), ANTAL), ljus = flackar(ANTAL * 3), grupp = new THREE.Group();
   arm.m.castShadow = false;
   for (const m of [arm.m, arm.k, lykta]) m.frustumCulled = false;
   LAMPOR.forEach((z, i) => [-1, 1].forEach((s, j) => {
@@ -160,6 +160,18 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
     o.scale.setScalar(0); o.updateMatrix(); ljus.m.setMatrixAt(nr * 3 + 2, o.matrix);
   });
   grupp.add(arm.m, arm.k, lykta, ljus.m);
+  // Korridoren är lång, så bara lamporna som syns ritas: de närmaste läggs först i listan.
+  const armar = (arm.m.instanceMatrix.array as Float32Array).slice();
+  let forsta = -1;
+  const narmast = (z: number) => {
+    const n = Math.min(LAMPOR.length - 12, Math.max(0, LAMPOR.findIndex((q) => q < z + 26))) * 2;
+    if (n === forsta) return;
+    forsta = n;
+    const antal = Math.min(26, ANTAL - n);
+    arm.m.instanceMatrix.array.set(armar.subarray(n * 16, (n + antal) * 16));
+    arm.m.count = arm.k.count = antal;
+    arm.m.instanceMatrix.needsUpdate = true;
+  };
   vy.rot.add(grupp);
   vy.bitar.push({ g: grupp, z: (LAMPOR[0] + D.z) / 2, d: LAMPOR[0] - D.z });
   const tavlor = TAVLOR.map(([vilken, s, z]) => pa(rita(vilken, 5, 0.015), s * 13.52, 8.1, z, [0, -s * P / 2, s * (z % 16 ? 0.04 : -0.03)])), tejp = TAVLOR.flatMap(([, s, z], i) => [-1, 1].map((d) => pa(brada(0.06, 0.5, 1.15, ['#ffe45c', '#ff9fc0', '#8fe0b0'][(i + (d > 0 ? 1 : 0)) % 3]), s * 13.5, 7.95, z + d * 2.2, [d * s * 0.7, 0, 0])));
@@ -208,6 +220,7 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
         bild.sol.color.lerp(c.set('#ffd6a0'), v);
         bild.sol.intensity += (1.3 - bild.sol.intensity) * v;
       }
+      narmast(Math.max(HH[0].z, HH[1].z));
       LAMPOR.forEach((z, i) => {
         const lyser = z > YLPLATS.kant ? 1 : +(tant > 0.985 || (tant > 0.02 && linje < z + 2.5));
         tand[i] = forst ? lyser : mot(tand[i], lyser, 7, dt);
