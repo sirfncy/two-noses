@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, DT, HUND, type Del, type I, type Lada, type Rum } from './grund';
+import { avst, DT, HUND, lugnet, type Del, type I, type Lada, type Rum } from './grund';
 import { KOPIATOR, type Hyssen } from './hyss';
 import type { Krafterna } from './krafterna';
 
@@ -38,7 +38,7 @@ export class Kopian implements Del {
   get z() { return KASSAN.z0 - this.rullat; }
   /** Bommen vilar på skåpets tak när det har rullat in under den. Då behöver ingen hålla längre. */
   get vilar() { return this.rullat > K.vilar; }
-  private get lugn() { return this.missar >= 2 ? K.lugnare : 1; }
+  private get lugn() { return lugnet(this.missar, K.lugnare); }
   iGangen = (h: { x: number; z: number }): boolean => Math.abs(h.x - LUCKAN.x) < LUCKAN.b / 2 && h.z < ARKIV.z + ARKIV.d / 2 + 0.3 && h.z > LUCKAN.slut;
   /** Har hunden klättrat över väggen från ryggen på en stor vän? Därifrån kommer den inte tillbaka själv, och skåpet går inte att rulla utan den. */
   fel = (i: I): boolean => {

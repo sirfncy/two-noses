@@ -71,7 +71,8 @@ const MATTE_GOR: A = [
   [6.45, 0.4, { fram: -0.16, nick: -0.28, titt: -0.2 }], [6.95, 0.4, { x: -1.72, vrid: 1.05, fram: -0.12, nick: 0.02, titt: 0 }, true], [7.5, 0.5, { sned: -0.16, blund: 0.9, fram: 0.02, mun: 0.6 }], [9.5, 0.8, { mun: 0, blund: 1, nick: 0.2 }],
   [11.05, 0.5, { blund: 0, nick: 0.1, sned: 0, fram: 0, x: -1.95, vrid: 0.6, titt: 0, mun: 0.2 }], [REM.haller - 0.1, 0.2, { nick: 0.26, mun: 0.5 }], [REM.over - 0.2, 0.2, { nick: 0.16 }], [REM.slapp - 0.1, 0.24, { nick: -0.04 }], [REM.klar - 0.04, 0.24, { nick: 0.26, mun: 0.7 }], [HEM.in + 0.62, 0.35, { mun: 0.8, nick: 0.02 }], [HEM.framme - 0.2, 0.4, { nick: 0.16 }], [HEM.tar + 0.4, 0.5, { titt: 0.85, sned: 0.16, mun: 0, nick: 0 }],
   [HEM.i - 0.1, 0.35, { titt: 0.05, sned: 0, nick: 0.16, mun: 0.75 }], [HEM.kast.stovel[0] + 0.2, 0.35, { titt: 0.75, nick: 0 }], [HEM.kast.paraply[0] + 0.05, 0.28, { titt: 0.05, nick: -0.2, mun: 0.6 }], [HEM.fall, 0.2, { mun: 1, nick: -0.1 }], [HEM.torr - 0.22, 0.16, { blund: 1, mun: 0.3, nick: 0.12 }],
-  [HEM.torr + 0.32, 0.35, { blund: 0, mun: 0.9, titt: 0.5, nick: -0.05 }], [HEM.tittar + 0.15, 0.4, { titt: 0.02, nick: 0.12, sned: -0.1 }],
+  [HEM.torr + 0.32, 0.35, { blund: 0, mun: 0.9, titt: 0.5, nick: -0.05 }],
+  [HEM.kast.brillor[0], 0.25, { titt: 0.05, nick: -0.06, mun: 0.6 }], [HEM.kast.brillor[1], 0.12, { nick: 0.12, mun: 1 }], [HEM.kast.brillor[1] + 0.2, 0.35, { nick: -0.04, sned: 0.12 }], [HEM.tittar + 0.15, 0.4, { titt: 0.02, nick: 0.12, sned: -0.1 }],
 ];
 const BARNET: Stallning = { ...RAK, x: -0.12, z: -8.95, y: -0.4, h0: -1.5, h1: -1.5, isar: 0.3, kjol: 0.55, vidd: 1.22, fram: 0.42, nick: 0.42, titt: 0.12, mun: 0.3 };
 const BARNET_GOR: A = [
@@ -79,7 +80,8 @@ const BARNET_GOR: A = [
   [4.4, 0.42, { y: 0, h0: 0, h1: 0, isar: 0, kjol: 1, vidd: 1, fram: 0, nick: -0.12 }, true], [6.5, 0.6, { x: 0.38, z: -9.85, vrid: 0.35 }],
   [7.3, 0.45, { fram: 0.42, nick: -0.26, sned: 0.24, blund: 0.95, z: -9.72 }], [9.7, 0.6, { mun: 0.45 }], [11, 0.5, { blund: 0, fram: 0.05, sned: 0, nick: 0, mun: 0.7, x: 0.06, z: -9.85, vrid: -0.1 }], [HEM.pahand - 0.2, 0.35, { x: -0.35, z: -10.5 }], [HEM.pahand + 1.15, 0.5, { x: 0.06, z: -9.85 }],
   [HEM.in + 0.35, 0.4, { mun: 1, titt: 0.25 }], [HEM.framme - 0.2, 0.4, { titt: -0.4, nick: 0.2 }], [HEM.tar + 0.4, 0.4, { titt: 0.8, nick: 0, mun: 0.5 }], [HEM.i - 0.1, 0.3, { titt: -0.45, nick: 0.15, mun: 1 }], [HEM.kast.stovel[0] + 0.3, 0.35, { titt: 0.75, nick: 0.1 }],
-  [HEM.kast.paraply[0] + 0.15, 0.3, { titt: -0.75, nick: -0.1 }], [HEM.kast.halsduk[0] + 0.15, 0.3, { titt: 0.7, nick: 0 }], [HEM.tittar + 0.1, 0.25, { titt: -0.4, nick: 0.12, mun: 1 }],
+  [HEM.kast.paraply[0] + 0.15, 0.3, { titt: -0.75, nick: -0.1 }], [HEM.kast.halsduk[0] + 0.15, 0.3, { titt: 0.7, nick: 0 }],
+  [HEM.kast.brillor[1], 0.25, { titt: -0.75, mun: 1 }], [HEM.kast.hatt[0], 0.25, { titt: -0.3, nick: -0.12 }], [HEM.kast.hatt[1], 0.12, { nick: 0.2 }], [HEM.kast.hatt[1] + 0.14, 0.2, { nick: 0.02 }], [HEM.tittar + 0.1, 0.25, { titt: -0.4, nick: 0.12, mun: 1 }],
 ];
 /** Barnet klappar händerna: när mössan har knuffats upp, när paraplyet far upp och när Echo tittar upp ur kassen. */
 const klappar = (t: number) => max(...[[HEM.knuff + 0.1, 0.9], [HEM.fall + 0.05, 1.1], [HEM.klapp, 2.4]].map(([a, l]) => mjuk(t, a, a + 0.2) * (1 - mjuk(t, a + l, a + l + 0.3))));

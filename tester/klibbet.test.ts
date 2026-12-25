@@ -12,7 +12,7 @@ import { mot, spelare, stall } from './spela';
 const { skapa, vidSkal, spela } = spelare(bana), F = INST.fabrik.klibb, [E, K] = [0, 1] as const;
 const tryck = (s: Partial<Styrning>): Styrning => ({ ...STILLA, ...s }), FRAM = tryck({ z: -1 }), HALL = tryck({ hallerFormaga: true });
 /** I degrummet, nere vid floden, med det som ska vara löst innan. */
-async function vidFloden(x: [number, number] = [-1.2, 1.2], z: [number, number] = [-193.2, -193.2]) {
+async function vidFloden(x: [number, number] = [-1.2, 1.2], z: [number, number] = [-257.2, -257.2]) {
   const v = await skapa(vidSkal(1, lostaFore(bana, 2).filter((q) => q !== 'klibbet'))), f = fabrik(v), { flod } = f.klibbet.d;
   stall(v, E, x[0], z[0]);
   stall(v, K, x[1], z[1]);
@@ -33,7 +33,7 @@ const handelser = (v: Varld) => v.handelser.splice(0).map((h) => h.typ).filter((
 test('ingen kommer över floden själv, inte ens i fullt hopp', async () => {
   for (const i of [E, K] as const) for (const hopp of [false, true]) {
     const { v, flod } = await vidFloden(), h = v.hundar[i];
-    stall(v, i ? E : K, 5, -176, 3);
+    stall(v, i ? E : K, 5, -240, 3);
     let langst = 0;
     kor(v, 25, (n) => { langst = Math.min(langst, h.z); const s = tryck({ z: -1, hopp: +(hopp && n % 40 < 3) }); return i ? [STILLA, s] : [s, STILLA]; });
     expect({ i, hopp, over: langst < flod.till - 0.2, klar: fabrik(v).klibbet.klar }).toEqual({ i, hopp, over: false, klar: false });
@@ -51,7 +51,7 @@ test('ett skall räcker inte hela vägen, men två gör det, och skäller vänne
   const forst = await vidFloden();
   kor(forst.v, 2, () => [STILLA, FRAM], () => forst.kl.hund[K].fast);
   expect(forst.kl.hund[K].fast).toBe(true);
-  kor(forst.v, 4, (n) => [skaller(n, 9999), FRAM], () => forst.kl.hund[K].fast && forst.k.z < -196);
+  kor(forst.v, 4, (n) => [skaller(n, 9999), FRAM], () => forst.kl.hund[K].fast && forst.k.z < -260);
   expect({ fast: forst.kl.hund[K].fast, kvar: forst.k.z > forst.flod.till }).toEqual({ fast: true, kvar: true });
   // Vännen måste gå med en bit ut för att nå henne den andra gången.
   expect(Math.hypot(forst.k.x - forst.e.x, forst.k.z - forst.e.z)).toBeGreaterThan(INST.forma.radie);
@@ -76,13 +76,13 @@ test('den lilla skäller loss vännen fast han själv sitter, men den stora kan 
   kor(v, 0.3, (n) => [skaller(n), STILLA]);
   expect({ E: kl.hund[E].fast, K: kl.hund[K].fast, typer: handelser(v) }).toEqual({ E: true, K: false, typer: ['fabrik:karamell'] });
   // När hon är över drar hon loss honom, och han landar bredvid henne på golvet.
-  const over = kor(v, 6, (n) => [skaller(n), tryck({ z: k.z > -202.2 ? -1 : 0 })], () => k.z < -202 && k.paMarken);
+  const over = kor(v, 6, (n) => [skaller(n), tryck({ z: k.z > -266.2 ? -1 : 0 })], () => k.z < -266 && k.paMarken);
   expect(over).toBeGreaterThan(0);
   const tid = kor(v, 3, () => [STILLA, HALL], () => !kl.hund[E].fast);
   expect(tid).toBeGreaterThan(0.4);
   expect(tid).toBeLessThan(1.5);
   kor(v, 1.2, () => [STILLA, STILLA]);
-  expect({ e: e.paMarken && e.z < -201.4, nara: Math.hypot(e.x - k.x, e.z - k.z) < 2.6, klar: kl.klar }).toEqual({ e: true, nara: true, klar: true });
+  expect({ e: e.paMarken && e.z < -265.4, nara: Math.hypot(e.x - k.x, e.z - k.z) < 2.6, klar: kl.klar }).toEqual({ e: true, nara: true, klar: true });
   expect(handelser(v)).toContain('fabrik:stelnar');
 });
 test('hjälper ingen smälter det av sig självt, snabbare om båda sitter, och det kostar bara vägen tillbaka', async () => {
@@ -93,25 +93,25 @@ test('hjälper ingen smälter det av sig självt, snabbare om båda sitter, och 
   expect(bada).toBeGreaterThan(1.5);
   expect(bada).toBeLessThan(F.tva[0] + 1.5);
   kor(isar.v, 1);
-  for (const h of isar.v.hundar) expect({ z: h.z > isar.flod.fran - 0.1 && h.z < -192, mark: h.paMarken }).toEqual({ z: true, mark: true });
+  for (const h of isar.v.hundar) expect({ z: h.z > isar.flod.fran - 0.1 && h.z < -256, mark: h.paMarken }).toEqual({ z: true, mark: true });
   // Ensam sitter man lite längre, men aldrig tio sekunder.
   const ensam = await vidFloden();
-  stall(ensam.v, K, 5, -176, 3);
+  stall(ensam.v, K, 5, -240, 3);
   kor(ensam.v, 3, () => [FRAM, STILLA], () => ensam.kl.hund[E].fast);
   const tid = kor(ensam.v, 12, undefined, () => !ensam.kl.hund[E].fast);
   expect(tid).toBeGreaterThan(4);
   expect(tid).toBeLessThan(7);
 });
 test('floden stelnar för alltid när båda är över, och pölen är kvar', async () => {
-  const { v, kl, flod } = await vidFloden([-1, 1], [-202.5, -202.5]);
+  const { v, kl, flod } = await vidFloden([-1, 1], [-266.5, -266.5]);
   kor(v, 0.5);
-  expect({ klar: kl.klar, vid: kl.vid(0, -197) }).toEqual({ klar: true, vid: null });
+  expect({ klar: kl.klar, vid: kl.vid(0, -261) }).toEqual({ klar: true, vid: null });
   // Nu går det att springa rakt över i full fart, åt båda hållen.
   const tid = kor(v, 4, () => [tryck({ z: 1 }), STILLA], () => v.hundar[E].z > flod.fran + 0.2);
   expect(tid).toBeLessThan(1.6);
   expect(v.sparning().losta).toContain('klibbet');
   const senare = await skapa(vidSkal(2, lostaFore(bana, 2)));
-  expect({ klar: fabrik(senare).klibbet.klar, pol: !!fabrik(senare).klibbet.vid(4.6, -123.4) }).toEqual({ klar: true, pol: true });
+  expect({ klar: fabrik(senare).klibbet.klar, pol: !!fabrik(senare).klibbet.vid(4.6, -173.4) }).toEqual({ klar: true, pol: true });
 });
 test('i pölen vid klon landar den lilla och sitter fast tills vännen drar loss honom', async () => {
   const v = await skapa(vidSkal(1, lostaFore(bana, 2).filter((q) => q !== 'klibbet' && q !== 'spritsen'))), kl = fabrik(v).klibbet, [pol] = kl.d.polar, e = v.hundar[E], k = v.hundar[K];
@@ -152,9 +152,9 @@ test('står hon själv mitt i floden när hon drar flyger han förbi henne till 
   expect({ over: e.z < flod.till - 0.3, inne: kl.hund[E].inne }).toEqual({ over: true, inne: false });
 });
 test('når hon inte ända fram visar en tass var hon ska stå, och därifrån når hon', async () => {
-  for (const [x, z] of [[1.2, -208], [9, -203], [-9, -202.2], [3, -188]]) {
+  for (const [x, z] of [[1.2, -272], [9, -267], [-9, -266.2], [3, -252]]) {
     const { v, kl, k, e, flod } = await vidFloden();
-    stall(v, K, 9, -193);
+    stall(v, K, 9, -257);
     kor(v, 3, () => [FRAM, STILLA], () => kl.hund[E].fast);
     stall(v, K, x, z);
     const p = kl.standplats()!;

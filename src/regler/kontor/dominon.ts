@@ -5,13 +5,13 @@ import { avst, DT, HUND, klam, PI, type Del, type I, type Lada, type P2, type Ru
 
 const D = INST.kontor.domino;
 /** En bricka är en smal pärm, hög som en dörr. */
-export const BRICKA = { b: 2.7, h: 4.2, d: 0.55, mellan: 1.75 } as const;
+export const BRICKA = { b: 2.7, h: 4.2, d: 0.55, mellan: 1.36 } as const;
 /** Raden svänger genom korridoren: varje bricka står på (x, z) och faller åt vinkeln, där π är rakt bortåt. */
 export const BRICKOR: { x: number; z: number; vinkel: number }[] = (() => {
   const ut: { x: number; z: number; vinkel: number }[] = [];
   let x = 4.4, z = -384.6;
-  for (let i = 0; i < 8; i++) {
-    const vinkel = PI - 0.5 + i * 0.17;
+  for (let i = 0; i < 10; i++) {
+    const vinkel = PI - 0.5 + i * 0.132;
     ut.push({ x, z, vinkel });
     x += Math.sin(vinkel) * BRICKA.mellan;
     z += Math.cos(vinkel) * BRICKA.mellan;

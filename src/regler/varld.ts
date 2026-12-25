@@ -170,7 +170,7 @@ export class Varld {
   private readonly luftTid: number;
   private varld: RAPIER.World;
   private styrning: RAPIER.KinematicCharacterController;
-  private inre: { kropp: RAPIER.RigidBody; form: RAPIER.Collider; mitt: number; buffert: number; kant: number; vila: number; trygg: [number, number, number]; upptagen: number; mal: [number, number, number] | null; ylTid: number; kvarILuft: number; tak: number; hang: number; slog: number; /** Riktningen hunden knuffar åt och en punkt mitt bakom saken. */ knuff: [number, number, number, number, number] | null; /** En sten som rullar puttar hunden framför sig. */ skjuts: [number, number]; /** Hur tungt hunden faller, under ett kast från en hoppsvamp. */ latt: number; /** Farten uppåt när gungbrädan kastade i väg hunden. Då slår den en volt på vägen. */ volt: number; /** Hoppet upp på en maskin eller ner från den: var det började, var det slutar och hur långt det är kommet. */ sprang: { fran: [number, number, number]; till: [number, number, number] | null; f: number; hojd?: number; tid?: number; varv?: number } | null; /** Har nyss släppts ur bubblan, och spaken har hållits sedan dess. */ /** Sekunder kvar som datorns hund går in från kanten. */ inat: number; blot: boolean | [number, number] }[];
+  private inre: { kropp: RAPIER.RigidBody; form: RAPIER.Collider; mitt: number; buffert: number; kant: number; vila: number; trygg: [number, number, number]; upptagen: number; mal: [number, number, number] | null; ylTid: number; drack: { skal: number; tid: number }; kvarILuft: number; tak: number; hang: number; slog: number; /** Riktningen hunden knuffar åt och en punkt mitt bakom saken. */ knuff: [number, number, number, number, number] | null; /** En sten som rullar puttar hunden framför sig. */ skjuts: [number, number]; /** Hur tungt hunden faller, under ett kast från en hoppsvamp. */ latt: number; /** Farten uppåt när gungbrädan kastade i väg hunden. Då slår den en volt på vägen. */ volt: number; /** Hoppet upp på en maskin eller ner från den: var det började, var det slutar och hur långt det är kommet. */ sprang: { fran: [number, number, number]; till: [number, number, number] | null; f: number; hojd?: number; tid?: number; varv?: number } | null; /** Har nyss släppts ur bubblan, och spaken har hållits sedan dess. */ /** Sekunder kvar som datorns hund går in från kanten. */ inat: number; blot: boolean | [number, number] }[];
   private baraStor = new Set<number>();
   private blomForm: (Fast | null)[];
   private tungForm: Fast[];
@@ -349,7 +349,7 @@ export class Varld {
       const mitt = k.hojd / 2 + GLIPA;
       const kropp = v.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(lagen[i].x, sy + mitt, sz));
       const form = v.createCollider(RAPIER.ColliderDesc.capsule(Math.max(0.01, k.hojd / 2 - k.radie), k.radie), kropp);
-      return { kropp, form, mitt, buffert: 0, kant: 0, vila: 0, trygg: [lagen[i].x, sy, sz], upptagen: 0, mal: null, ylTid: -99, kvarILuft: 0, tak: Infinity, hang: 0, slog: 0, knuff: null, skjuts: [0, 0], latt: 1, sprang: null, volt: 0, inat: 0, blot: false };
+      return { kropp, form, mitt, buffert: 0, kant: 0, vila: 0, trygg: [lagen[i].x, sy, sz], upptagen: 0, mal: null, ylTid: -99, drack: { skal: -1, tid: 0 }, kvarILuft: 0, tak: Infinity, hang: 0, slog: 0, knuff: null, skjuts: [0, 0], latt: 1, sprang: null, volt: 0, inat: 0, blot: false };
     });
     v.step();
   }
@@ -502,7 +502,8 @@ export class Varld {
       h.antalFormaga++;
       q.vila = INST.skallPaus;
       q.ylTid = this.stegNr * DT;
-      this.hand(this.typer[i].formaga, h.x, h.y, h.z, i);
+      // Ettan betyder att den tar tag i något. Annars skäller den, vilken hund det än är.
+      this.hand(this.typer[i].formaga, h.x, h.y, h.z, i, this.typer[i].formaga === 'klibb' && h.paMarken && this.fastbart(h) ? 1 : 0);
       this.vack(h, this.typer[i].formaga);
       if (this.typer[i].formaga === 'skall') this.skall(h);
       this.egna.formaga?.(h, i as 0 | 1, this.typer[i].formaga);
@@ -722,13 +723,15 @@ export class Varld {
 
   /** Den som går ända fram till en vattenskål dricker av sig själv. Det går så fort att man knappt hinner stanna. Första gången någon dricker sparas spelet där: det räcker att en av dem gör det. Den som ett kapitel flyttar på eget sätt, `simmar`, behöver inte stanna eller stå på marken. */
   private dricka(h: HundLage, i: number, simmar = false): Skal | null {
-    const { nara, tid, klunkar, igen } = INST.skal, { skalar } = this.bana, avst = (s: Skal) => Math.hypot(h.x - skalX(s), h.z - s.z) - SKAL.nere;
+    const { nara, tid, klunkar, igen, vantar } = INST.skal, { skalar } = this.bana, { drack } = this.inre[i], avst = (s: Skal) => Math.hypot(h.x - skalX(s), h.z - s.z) - SKAL.nere;
     // Den som bärs bort mitt i en klunk slutar dricka.
     if (h.skal >= 0 && !(avst(skalar[h.skal]) < igen)) (h.skal = -1), (h.dricker = 0);
+    drack.tid -= DT;
     if (!(h.paMarken || simmar) || h.fast || h.knuffar || h.ombord || h.bubbla) h.dricker = 0;
     else if (h.dricker || this.inre[i].upptagen > 0) h.dricker &&= h.dricker + DT;
     else {
-      const n = skalar.findIndex((s, n) => n !== h.skal && Math.abs(h.y - s.y) < (simmar ? 1.6 : 0.35) && avst(s) < this.typer[i].kropp.radie + nara);
+      // Den som nyss har druckit och bara går förbi stannar inte en gång till.
+      const n = skalar.findIndex((s, n) => n !== h.skal && !(n === drack.skal && drack.tid > 0) && Math.abs(h.y - s.y) < (simmar ? 1.6 : 0.35) && avst(s) < this.typer[i].kropp.radie + nara);
       if (n < 0) return null;
       h.dricker = DT;
       h.skal = n;
@@ -746,7 +749,7 @@ export class Varld {
         this.hand('skal', skalX(s), s.y, s.z);
       }
     }
-    if (h.dricker >= tid) h.dricker = 0;
+    if (h.dricker >= tid) (h.dricker = 0), Object.assign(drack, { skal: h.skal, tid: vantar });
     return h.dricker ? s : null;
   }
 

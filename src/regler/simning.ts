@@ -9,6 +9,8 @@ const klam = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 /** Så stor del av vägen till målet tas i ett steg. */
 const mot = (k: number) => 1 - Math.exp(-k * DT);
 export const kortast = (v: number) => Math.atan2(Math.sin(v), Math.cos(v));
+/** Så fort vill hunden sjunka just nu: sakta så länge den är på väg upp, och ordentligt på väg ner. */
+export const sjunkfart = (vy: number) => H.sjunk[1] + (H.sjunk[0] - H.sjunk[1]) * klam((vy + 0.6) / 1.2, 0, 1);
 export type H2 = 0 | 1;
 export type P3 = [number, number, number];
 
@@ -137,7 +139,7 @@ export class Simning {
       bygg.hand('hav:simtag', h.x, h.y, h.z, i);
     }
     // Den som är högre upp än den kan simma sjunker fortare, och i luften runt en vattenskål faller man.
-    h.vy += (w[1] - (this.iLuft(h, typ.kropp.hojd) ? H.luft.fall : H.sjunk) - Math.max(0, h.y - this.tak[1]) * H.tungre - h.vy) * mot(H.trog);
+    h.vy += (w[1] - (this.iLuft(h, typ.kropp.hojd) ? H.luft.fall : sjunkfart(h.vy)) - Math.max(0, h.y - this.tak[1]) * H.tungre - h.vy) * mot(H.trog);
     // På botten trycks hunden aldrig nedåt: då tappar Rapier hela steg. Se `varld.ts`.
     if (q.botten && h.vy < 0) h.vy = 0;
 
@@ -170,7 +172,8 @@ export class Simning {
     q.botten = r.mark && h.vy <= 0.05;
     // Sitter den fast bakom något när slangen är spänd lyfts den över kanten, och bara dit. Framför en mur slutar det så snart den är i höjd med vännen.
     // Det som räknas är hur mycket närmare den kommer det som slangen drar mot. Glider den utmed väggen sitter den fast ändå.
-    const over = this.drasOver(h, van), till = this.krok ?? van, tx = till.x - h.x, tz = till.z - h.z, tl = Math.hypot(tx, tz) || 1, dras = (vx * tx + vz * tz) / tl, kom = (r.x * tx + r.z * tz) / (tl * DT);
+    // Över det som slangen ligger runt lyfts ingen, då gled den av.
+    const till = this.krok ?? van, tx = till.x - h.x, tz = till.z - h.z, tl = Math.hypot(tx, tz) || 1, over = !(this.krok && tl < this.krok.r + typ.kropp.radie + 0.4) && this.drasOver(h, van), dras = (vx * tx + vz * tz) / tl, kom = (r.x * tx + r.z * tz) / (tl * DT);
     q.fastnat = over && this.spand > 0.8 && dras > 0.04 && kom < dras * 0.35 && !grepp && this.harKant(h, i, vx - r.x / DT, vz - r.z / DT) ? Math.min(H.lyftEfter + H.lyftUt, q.fastnat + DT) : Math.max(0, Math.min(q.fastnat, over ? 9 : H.lyftEfter) - DT);
     if (q.fastnat > H.lyftEfter) h.vy = Math.max(h.vy, H.lyft);
     h.paMarken = true;

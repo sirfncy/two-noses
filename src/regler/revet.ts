@@ -1,4 +1,5 @@
 import { INST } from '../installningar';
+import { Draken, type Drakplan } from './draken';
 import { Forsen, type Forsplan } from './forsen';
 import type { Block } from './bana';
 import type { Hajplan } from './hajen';
@@ -24,6 +25,8 @@ export interface Havsplan {
   /** Böjliga spön med en klocka i toppen, där godiset är kläppen. Den stora drar ner spöet i snöret, åt sidan `at`, och den lilla skäller i klockan så att benet ramlar ut. */
   spon: { x: number; z: number; h: number; at: 1 | -1; godis: number }[];
   propp?: Korkplats;
+  /** Strömmarna tvärs över vägen, där den lilla är en drake i slangen. */
+  drake?: Drakplan;
   /** Ankaret som sitter fast i sanden, och sköldpaddan som är bunden till det och täpper till öppningen. */
   ankare?: { x: number; z: number; till: number; padda: { x: number; z: number; r: number } };
   jatte?: Musselplats;
@@ -208,6 +211,7 @@ export class Manet {
 export class Revet {
   readonly spon: Spo[];
   readonly propp?: Propp;
+  readonly draken?: Draken;
   readonly ankare?: Ankare;
   readonly jatte?: Jattemussla;
   readonly bat?: Roddbat;
@@ -239,6 +243,7 @@ export class Revet {
     this.rap = plan.lockbeten.map(([x, y, z]) => (bygg.rund(x, y + 1.5, z, P.snackR * 0.92, 1.8, true), 99));
     this.maneter = plan.maneter.map((p, i) => new Manet(p, i, this));
     if (plan.blas) this.blas = new Uppblast(plan.blas, this.maneter, v, bygg, simning);
+    if (plan.drake) this.draken = new Draken(plan.drake, v, bygg, simning);
     if (plan.fors) this.fors = new Forsen(plan.fors, v, bygg, simning);
     if (plan.rocka) this.rockan = new Rockan(plan.rocka, v, bygg, simning);
     if (plan.port) {
@@ -278,7 +283,7 @@ export class Revet {
   }
 
   steg() {
-    for (const q of [...this.spon, this.propp, this.ankare, this.jatte, this.bat, ...this.snackor, ...this.maneter, this.blas, this.fors, this.rockan, this.hyss]) q?.steg();
+    for (const q of [...this.spon, this.propp, this.ankare, this.jatte, this.bat, ...this.snackor, ...this.maneter, this.blas, this.draken, this.fors, this.rockan, this.hyss]) q?.steg();
     for (let i = 0; i < this.rap.length; i++) this.rap[i] += DT;
     this.portsteg();
   }
@@ -305,6 +310,7 @@ export class Revet {
   }
   skall(h: HundLage) {
     for (const q of [...this.spon, ...this.snackor]) q.skall(h);
+    this.draken?.skall(h);
     this.hyss?.skall(h);
     this.plan.lockbeten.forEach(([x, y, z], i) => {
       if (Math.hypot(h.x - x, h.z - z) > INST.forma.radie || this.rap[i] < 1.4) return;
@@ -320,8 +326,9 @@ export class Revet {
   }
   /** Runda saker att simma runt, för datorns hund: x, z, radie och hur höga de är. */
   runt(): [number, number, number, number][] {
-    const { propp, ankare, jatte } = this;
+    const { propp, ankare, jatte, draken } = this;
     return [
+      ...(draken?.p.strommar.flatMap(({ sten, hal }): [number, number, number, number][] => [[sten.x, sten.z, 0.5, 2.4], [hal.x - 0.7, hal.z, 1.6, 3], [hal.x - 2.6, hal.z, 1.9, 3]]) ?? []),
       ...(propp && !propp.borta ? [[propp.p.x, propp.p.z, 1.1, 2.4] as [number, number, number, number]] : []),
       ...(ankare && !ankare.los ? [[ankare.p.x, ankare.z, 0.5, 2.6], [ankare.p.padda.x, ankare.p.padda.z, ankare.p.padda.r, 9]] as [number, number, number, number][] : []),
       ...(jatte ? [[jatte.p.x, jatte.p.z, jatte.p.r, 2.4] as [number, number, number, number]] : []),
@@ -331,7 +338,7 @@ export class Revet {
   }
   losta() {
     return [
-      ...(this.propp?.borta ? ['proppen'] : []), ...(this.ankare?.los ? ['ankaret'] : []), ...(this.bat?.loss ? ['baten'] : []), ...this.snackor.filter((q) => q.tagen).map((q) => q.p.id), ...(this.blas?.fas === 'klar' ? ['uppblast'] : []), ...(this.fors?.fas === 'klar' ? ['strommen'] : []), ...(this.rockan?.fas === 'klar' ? ['rockan'] : []),
+      ...(this.draken && !this.draken.nu ? ['draken'] : []), ...(this.propp?.borta ? ['proppen'] : []), ...(this.ankare?.los ? ['ankaret'] : []), ...(this.bat?.loss ? ['baten'] : []), ...this.snackor.filter((q) => q.tagen).map((q) => q.p.id), ...(this.blas?.fas === 'klar' ? ['uppblast'] : []), ...(this.fors?.fas === 'klar' ? ['strommen'] : []), ...(this.rockan?.fas === 'klar' ? ['rockan'] : []),
     ];
   }
 }

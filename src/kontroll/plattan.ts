@@ -6,6 +6,9 @@ import type { Ikon } from '../natverk/protokoll';
 import { hallVaken } from '../vaken';
 import { blipp, vackLjud } from './ljud';
 
+/** Lyssnarna på hela sidan, som slutar gälla när en ny kontroll byggs. */
+let forra: AbortController | null = null;
+
 /** Själva kontrollen: spak till vänster, två lika stora knappar till höger. Uppe i mitten, dit ingen tumme når av misstag, sitter en liten knapp för den som har kört fast: då hoppar båda hundarna tillbaka till den senaste vattenskålen. */
 export function byggPlatta(vy: HTMLElement, k: Karaktar, klient: Klient) {
   const s = klient.styr;
@@ -24,7 +27,12 @@ export function byggPlatta(vy: HTMLElement, k: Karaktar, klient: Klient) {
   };
 
   // Spaken dyker upp där tummen landar och följer fingret tills det lyfts, även utanför halvan.
+  // Glider tummen längre bort än spaken räcker följer spaken med. Annars måste man dra hela vägen tillbaka innan hunden vänder.
   let finger: number | null = null, x0 = 0, y0 = 0;
+  const flytta = () => {
+    spak.style.left = `${x0}px`;
+    spak.style.top = `${y0}px`;
+  };
   const styr = (e: PointerEvent) => {
     const { radie, dodzon } = INST.spak;
     let x = (e.clientX - x0) / radie, y = (e.clientY - y0) / radie;
@@ -32,6 +40,8 @@ export function byggPlatta(vy: HTMLElement, k: Karaktar, klient: Klient) {
     if (l > 1) {
       x /= l;
       y /= l;
+      [x0, y0] = [e.clientX - x * radie, e.clientY - y * radie];
+      flytta();
     }
     const ut = spak.offsetWidth * 0.17;
     knopp.style.transform = `translate(${x * ut}px,${y * ut}px)`;
@@ -42,24 +52,24 @@ export function byggPlatta(vy: HTMLElement, k: Karaktar, klient: Klient) {
     klient.skicka();
   };
   const vanster = hitta('.vanster');
-  vanster.onpointerdown = (e) => {
-    if (finger !== null) return;
-    finger = e.pointerId;
-    vanster.setPointerCapture(e.pointerId);
-    [x0, y0] = [e.clientX, e.clientY];
-    spak.style.left = `${x0}px`;
-    spak.style.top = `${y0}px`;
-    ner();
-    styr(e);
-  };
-  vanster.onpointermove = (e) => e.pointerId === finger && styr(e);
-  vanster.onpointerup = vanster.onpointercancel = (e) => {
-    if (e.pointerId !== finger) return;
+  const slappSpak = () => {
+    if (finger === null) return;
     finger = null;
     s.x = s.z = 0;
     spak.style.left = spak.style.top = knopp.style.transform = '';
     klient.skicka();
   };
+  // Den senaste tummen gäller. Telefonen glömmer ibland att säga till när en tumme lyfts, och då får den gamla inte hålla spaken kvar.
+  vanster.onpointerdown = (e) => {
+    finger = e.pointerId;
+    vanster.setPointerCapture(e.pointerId);
+    [x0, y0] = [e.clientX, e.clientY];
+    flytta();
+    ner();
+    styr(e);
+  };
+  vanster.onpointermove = (e) => e.pointerId === finger && styr(e);
+  vanster.onpointerup = vanster.onpointercancel = vanster.onlostpointercapture = (e) => e.pointerId === finger && slappSpak();
 
   // Hela högra halvan tar emot tryck. Den knapp som ligger närmast tummen gäller, så det går att träffa utan att titta.
   const hoger = hitta('.hoger'), knappar = [...vy.querySelectorAll<HTMLElement>('.falt')];
@@ -84,15 +94,34 @@ export function byggPlatta(vy: HTMLElement, k: Karaktar, klient: Klient) {
     ner();
     blipp(hopp ? k.ton * 1.5 : k.ton, hopp);
   };
-  hoger.onpointerup = hoger.onpointercancel = (e) => {
-    const f = nere.get(e.pointerId);
+  const slappKnapp = (id: number) => {
+    const f = nere.get(id);
     if (!f) return;
-    nere.delete(e.pointerId);
+    nere.delete(id);
     if ([...nere.values()].includes(f)) return;
     s[f.dataset.typ === 'hopp' ? 'hallerHopp' : 'haller'] = false;
     f.classList.remove('nere');
     klient.skicka();
   };
+  hoger.onpointerup = hoger.onpointercancel = hoger.onlostpointercapture = (e) => slappKnapp(e.pointerId);
+
+  // Telefonen vet alltid vilka fingrar som ligger på skärmen. Finns det inget på en halva släpps allt där, även om beskedet om att det lyftes aldrig kom.
+  const slappAllt = () => {
+    slappSpak();
+    [...nere.keys()].forEach(slappKnapp);
+  };
+  const stam = (e: TouchEvent) => {
+    const kvar = (halva: HTMLElement) => [...e.touches].some((t) => halva.contains(t.target as Node));
+    if (!kvar(vanster)) slappSpak();
+    if (!kvar(hoger)) [...nere.keys()].forEach(slappKnapp);
+  };
+  const dold = () => document.visibilityState === 'hidden' && slappAllt();
+  forra?.abort();
+  forra = new AbortController();
+  const { signal } = forra;
+  for (const h of ['touchstart', 'touchend', 'touchcancel'] as const) document.addEventListener(h, stam, { passive: true, signal });
+  document.addEventListener('visibilitychange', dold, { signal });
+  addEventListener('pagehide', slappAllt, { signal });
 
   const hem = hitta<HTMLButtonElement>('.hem');
   hem.onclick = () => {

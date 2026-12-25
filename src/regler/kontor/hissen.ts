@@ -3,7 +3,9 @@ import type { Mal } from '../bana';
 import type { HundLage } from '../varld';
 import { avst, DT, HUND, klam, mjuk, type Del, type I, type Rum } from './grund';
 
-const H = INST.kontor.hiss, MANEN = H.plingar.length - 1;
+const H = INST.kontor.hiss, SISTA = H.plingar.length - 1;
+/** Månen och den sista platsen, vulkanen, tänder de ihop. De andra tänder de varannan gång. */
+export const MANEN = 6, IHOP: readonly number[] = [MANEN, SISTA];
 /** Glashissen: korgens mitt, halva bredden och djupet, och plattorna som var och en ställer sig på. */
 export const HISS = { x: 0, z: -370, b: 4.6, d: 4.2, r: 0.95, plattor: { liten: [-2.1, -370.2], stor: [2.1, -370.2] } } as const;
 
@@ -12,7 +14,7 @@ export const UPP = { utsikt: 24, vaning: 10 } as const;
 
 /**
  * Glashissen åker när var och en står på sin platta. I reglerna står den still, och det är utsikten som sjunker.
- * På vägen tänder hundarna platserna där de har varit, varannan gång var, och månen tänder de ihop. Hissen saktar in och väntar på den som ska trycka, men aldrig för alltid.
+ * På vägen tänder hundarna platserna där de har varit, varannan gång var, och månen och vulkanen tänder de ihop. Hissen saktar in och väntar på den som ska trycka, men aldrig för alltid.
  */
 export class Glashissen implements Del {
   readonly pa: [boolean, boolean] = [false, false];
@@ -34,7 +36,7 @@ export class Glashissen implements Del {
     this.klar = r.bygg.lost('hissen');
     this.fram = r.bygg.block({ x: 0, topp: 6, z: HISS.z + HISS.d, b: 6, h: 6.5, d: 0.4, typ: 'osynlig' });
     this.bak = r.bygg.block({ x: 0, topp: 6, z: HISS.z - HISS.d, b: 6, h: 6.5, d: 0.4, typ: 'osynlig' });
-    if (this.klar) (this.in = 1), (this.ut = 0), (this.tid = H.tid), (this.tanda = MANEN + 1);
+    if (this.klar) (this.in = 1), (this.ut = 0), (this.tid = H.tid), (this.tanda = SISTA + 1);
     this.fram.form.setEnabled(this.klar);
     this.bak.form.setEnabled(!this.klar);
   }
@@ -46,8 +48,8 @@ export class Glashissen implements Del {
   /** Är det den här hundens tur att tända nästa plats? Den förra ska ha hunnit vakna. */
   tur(i: I): boolean {
     const n = this.tanda;
-    if (!this.aker || n > MANEN || this.tid < this.forra) return false;
-    return n === MANEN ? this.tryckt[i] > H.ihop : (n % 2 === 0) === (i === this.r.liten);
+    if (!this.aker || n > SISTA || this.tid < this.forra) return false;
+    return IHOP.includes(n) ? this.tryckt[i] > H.ihop : ((n > MANEN ? n + 1 : n) % 2 === 0) === (i === this.r.liten);
   }
   /** När den senaste platsen vaknade, eller när dörrarna hade stängts. */
   private get forra() {
@@ -57,7 +59,7 @@ export class Glashissen implements Del {
     if (!this.tur(i)) return;
     this.tryckt[i] = 0;
     this.r.bygg.hand('kontor:tand', HISS.x, 2, HISS.z, i, this.tanda);
-    if (this.tanda < MANEN || this.tryckt[i ? 0 : 1] < H.ihop) this.nasta();
+    if (!IHOP.includes(this.tanda) || this.tryckt[i ? 0 : 1] < H.ihop) this.nasta();
   }
   private nasta() {
     this.tanda++;
@@ -81,7 +83,7 @@ export class Glashissen implements Del {
       bygg.hand('kontor:hiss', HISS.x, 2, HISS.z);
       bygg.framsteg();
     }
-    const forr = this.tid, grind = this.tanda > MANEN ? Infinity : H.plingar[this.tanda] - 0.1, bromsad = klam((grind - this.tid) / H.bromsar, 0, 1);
+    const forr = this.tid, grind = this.tanda > SISTA ? Infinity : H.plingar[this.tanda] - 0.1, bromsad = klam((grind - this.tid) / H.bromsar, 0, 1);
     HUND.forEach((i) => (this.tryckt[i] += DT));
     // Trycker ingen tänds platsen ändå till slut, så att alla kommer upp.
     this.vantat = bromsad < 1 ? this.vantat + DT : 0;
@@ -90,7 +92,7 @@ export class Glashissen implements Del {
     this.tid = Math.min(grind, this.tid + DT * this.fart);
     this.in = Math.min(1, this.in + DT / 0.8);
     bygg.framsteg();
-    // Ett pling för varje plats på resan, från trädgården till månen.
+    // Ett pling för varje plats på resan, från trädgården till djungeln.
     H.plingar.forEach((t, n) => forr < t && this.tid >= t && bygg.hand('kontor:vaning', HISS.x, 3, HISS.z, undefined, n));
     if (this.tid < H.tid) return;
     this.klar = true;

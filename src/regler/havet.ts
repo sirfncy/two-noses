@@ -28,7 +28,7 @@ export class Havet implements Tillagg {
   }
   styr(h: HundLage, i: H2, s: Styrning) {
     if (h.ombord && this.ubat) return this.ubat.styr(h, i, s);
-    if (this.revet.blas?.styr(h, i, s) || this.hajen?.styr(h, i, s) || this.revet.fors?.styr(h, i, s) || this.revet.rockan?.styr(h, i, s)) return true;
+    if (this.revet.draken?.styr(h, i, s) || this.revet.blas?.styr(h, i, s) || this.hajen?.styr(h, i, s) || this.revet.fors?.styr(h, i, s) || this.revet.rockan?.styr(h, i, s)) return true;
     return !this.torrt && this.ubat?.fas !== 'strand' ? this.simning.styr(h, i, s) : false;
   }
   steg(styr: readonly [Styrning, Styrning]) {
@@ -71,7 +71,11 @@ export class Havet implements Tillagg {
   kompis(i: H2, s: Styrning, ledare: boolean, tarExtra: boolean): Styrning | null {
     if (this.torrt) return null;
     if (this.v.hundar[i].ombord && this.ubat) return this.ubat.kompis(i, s, ledare);
-    return this.hajen?.kompis(i, s, ledare) ?? this.revet.blas?.kompis(i, s) ?? this.revet.fors?.kompis(i, s, ledare) ?? this.revet.rockan?.kompis(i, s, ledare) ?? this.hundar[i].las(s, ledare, tarExtra);
+    return this.revet.draken?.kompis(i, s, ledare) ?? this.hajen?.kompis(i, s, ledare) ?? this.revet.blas?.kompis(i, s) ?? this.revet.fors?.kompis(i, s, ledare) ?? this.revet.rockan?.kompis(i, s, ledare) ?? this.hundar[i].las(s, ledare, tarExtra);
+  }
+  /** I strömmen drar den i spaken utan att komma någonstans, men den har inte kört fast. */
+  trampar(i: H2) {
+    return !!this.revet.draken?.trampar(i);
   }
   /** Runda saker att simma runt: x, z, radie och höjd. */
   runt3(): [number, number, number, number][] {
@@ -84,6 +88,7 @@ export const havet = (v: Varld): Havet | null => (v.egna instanceof Havet ? v.eg
 export const havsregler = (plan: Havsplan, ubat?: Ubatsplan & { z: number }): Egna => ({
   skapa: (v, bygg) => new Havet(v, bygg, plan, ubat),
   pussel: [
+    ...(plan.drake ? [{ id: 'draken', z: plan.drake.strommar.at(-1)!.sten.z }] : []),
     ...(plan.propp ? [{ id: 'proppen', z: plan.propp.z }] : []), ...(plan.ankare ? [{ id: 'ankaret', z: plan.ankare.z }] : []), ...(plan.bat ? [{ id: 'baten', z: plan.bat.z }] : []),
     ...plan.snackor.map((q) => ({ id: q.id, z: q.z })), ...(plan.blas ? [{ id: 'uppblast', z: plan.blas.svamp.z }] : []), ...(plan.fors ? [{ id: 'strommen', z: plan.fors.z1 }] : []), ...(plan.rocka ? [{ id: 'rockan', z: plan.rocka.z - plan.rocka.langd }] : []), ...(plan.haj ? [{ id: 'hajen', z: plan.haj.springa.z }] : []), ...(ubat ? [{ id: 'ubaten', z: ubat.z }] : []),
   ],

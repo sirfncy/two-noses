@@ -1,4 +1,4 @@
-let las: WakeLockSentinel | null = null, vill = false, fragar = false;
+let las: WakeLockSentinel | null = null, vill = false, fragar = false, fatt = false;
 
 /** Håller skärmen vaken där det stöds, eller låter den släckas igen. Går att anropa hur ofta som helst. */
 export async function hallVaken(ja = true) {
@@ -8,6 +8,7 @@ export async function hallVaken(ja = true) {
   fragar = true;
   try {
     las = await navigator.wakeLock.request('screen');
+    fatt = true;
     if (!vill) void las.release().catch(() => {});
   } catch {
     /* Lågt batteri eller saknat stöd. Spelet fungerar ändå. */
@@ -18,6 +19,8 @@ export async function hallVaken(ja = true) {
 const igen = () => void (vill && hallVaken());
 // Låset kan släppas av sig självt, till exempel vid lågt batteri eller när datorn har varit i viloläge. Ingen rör datorn under spelet, så den försöker igen själv.
 setInterval(igen, 5000);
-// Webbläsaren släpper låset när sidan döljs. Och Safari kan vilja ha ett tryck först.
+// Webbläsaren släpper låset när sidan döljs.
 document.addEventListener('visibilitychange', igen);
-for (const h of ['pointerup', 'keydown']) addEventListener(h, igen, { capture: true, passive: true });
+// Safari säger bara ja precis efter ett tryck, och sedan går det bra utan. Spelet kan börja av sig självt när båda telefonerna är på plats, och då är det för sent att fråga. Därför frågar den redan vid det första trycket på sidan, även i menyn.
+const tryck = () => void ((vill || !fatt) && hallVaken());
+for (const h of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(h, tryck, { capture: true, passive: true });

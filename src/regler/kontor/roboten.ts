@@ -82,6 +82,8 @@ export class Stadroboten implements Del {
   readonly pa: [boolean, boolean] = [false, false];
   /** Varje tvätt i samma rum gör den lite lugnare efter den andra. */
   private missar = 0;
+  /** Så många gånger har skallet kommit när den just har åkt av vågen. */
+  private sena = 0;
   private stilla = 0;
   private stopp = 0;
   /** Var den var när den senast kom någon vart, och hur länge sedan det var. */
@@ -174,6 +176,8 @@ export class Stadroboten implements Del {
     if (this.iGangen && h.z > GANGEN.z + GANGEN.halv) return bygg.hand('kontor:glaset', h.x, 1, GANGEN.z + GANGEN.halv, i);
     if (this.lage !== 'foljer' && this.lage !== 'letar' && this.lage !== 'hem') return;
     this.byt('lyssnar');
+    const bort = avst(this, VAGEN.x, VAGEN.z);
+    if (this.rum === 0 && bort > VAGEN.mitt && bort < 3.5) this.sena++;
     this.rakt = Math.atan2(h.x - this.x, h.z - this.z);
     bygg.hand('kontor:lyssnar', this.x, ROBOT.topp + 0.6, this.z, i);
   }
@@ -191,7 +195,7 @@ export class Stadroboten implements Del {
     if (this.lage === 'sover') { if (this.final.sedanYl > T.vaknar && this.smutsig()) this.vaknar(); }
     else if (this.lage === 'foljer') this.foljer();
     else if (this.lage === 'knuffar') this.knuffar();
-    else if (this.lage === 'lyssnar') { this.fart = 0; this.vinkel += vrid(this.vinkel, this.rakt) * Math.min(1, DT * 9); if (this.tid > T.lyssnar) this.byt('foljer'); }
+    else if (this.lage === 'lyssnar') { this.fart = 0; this.backar(); this.vinkel += vrid(this.vinkel, this.rakt) * Math.min(1, DT * 9); if (this.tid > T.lyssnar) this.byt('foljer'); }
     else if (this.lage === 'letar') { this.fart = 0; if (this.smutsig()) this.byt('foljer'); else if (this.tid > T.letar) this.byt('hem'); }
     else if (this.lage === 'hem') this.hem();
     else if (this.lage === 'tvattar') this.tvattar();
@@ -252,6 +256,15 @@ export class Stadroboten implements Del {
     for (let k = n; k >= 0; k--) if (this.spar[k].i === i) this.spar.splice(k, 1);
     this.stopp = 0;
     if ((this.slurp -= 1) <= 0) (this.slurp = 2), this.r.bygg.hand('kontor:slurp', this.x, 0.2, this.z, undefined, this.nr % 5);
+  }
+
+  /** Skällde den lilla lite för sent backar den tillbaka upp på vågen för att höra bättre, längre och längre för varje gång det har hänt. */
+  private backar() {
+    const d = avst(this, VAGEN.x, VAGEN.z);
+    if (this.rum || d < 0.25 || d > VAGEN.mitt + T.backar[0] * Math.max(0, this.sena - 1)) return;
+    const f = Math.min(1, (T.backar[1] * DT) / d), x = this.x + (VAGEN.x - this.x) * f, z = this.z + (VAGEN.z - this.z) * f;
+    if (d > VAGEN.mitt) this.tid = Math.min(this.tid, 0.3);
+    if (this.sena > 1 && this.far(x, z)) (this.x = x), (this.z = z);
   }
 
   // ---------- Köra ----------

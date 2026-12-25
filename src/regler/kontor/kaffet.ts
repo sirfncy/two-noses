@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, DT, HUND, klam, type Del, type I, type Lada, type P2, type Rum } from './grund';
+import { avst, DT, HUND, klam, lugnet, type Del, type I, type Lada, type P2, type Rum } from './grund';
 import type { Krafterna } from './krafterna';
 
 const K = INST.kontor.kaffet;
@@ -45,6 +45,9 @@ export class Kaffet implements Del {
   /** Hur bruna de är av kaffet, från 1 till 0. */
   readonly brun: [number, number] = [0, 0];
   private driv = 0;
+  /** Tog hon tag i kranen medan han stod på kexet? */
+  private forsok = false;
+  private haller = false;
   private former;
   private kex;
   private golv;
@@ -57,7 +60,7 @@ export class Kaffet implements Del {
     this.golv = r.bygg.block({ x: 0, topp: SJON.golv, z: (SJON.z0 + SJON.z1) / 2, b: 28, h: 0.4, d: SJON.z0 - SJON.z1 + 0.4, typ: 'osynlig' });
     this.lagg();
   }
-  private get lugn() { return this.missar >= 2 ? K.lugnare : 1; }
+  private get lugn() { return lugnet(this.missar, K.lugnare); }
   /** Sjöns yta, för bilden: den sjunker när kaffet rinner ut. */
   get yta() { return -0.06 - this.tomd * 0.4; }
   /** Kranen är stängd, så att sockerbitarna ligger still och bär. */
@@ -115,9 +118,14 @@ export class Kaffet implements Del {
       bygg.hand('kontor:ventil', MASKINEN.x, MASKINEN.h, MASKINEN.z);
     }
     // Strålen rör om i sjön, så att den andra biten driver. När kranen är stängd stannar den där den är.
-    this.driv += this.rinner * DT * K.driver;
+    this.driv += (this.rinner * DT * K.driver) / this.lugn;
     for (const [n, q] of this.bitar.entries()) {
-      if (n) q.x = Math.sin(this.driv) * K.ut;
+      if (n) {
+        // Driver biten förbi ett helt varv utan att någon håller i kranen är det en miss, för då har hon inte hunnit med.
+        const forrx = q.x;
+        q.x = Math.sin(this.driv) * K.ut;
+        if (forrx < 0 && q.x >= 0 && !haller && this.natt && this.krafter.kaffe[liten] > 0 && L.paMarken && avst(L, KEXET.x, KEXET.z) < KEXET.r + 0.3) this.missar++;
+      }
       const pa = L.paMarken && L.y > 0.05 && L.y < 0.5 && avst(L, q.x, BITAR[n].z) < BIT.r + 0.3;
       if (pa && !q.pa) bygg.hand('kontor:sockerbit', q.x, 0.3, BITAR[n].z, liten, n);
       q.pa = pa;
@@ -132,6 +140,12 @@ export class Kaffet implements Del {
       this.former[n].form.setTranslation({ x: q.x, y: BIT.topp - 0.3, z: BITAR[n].z });
     }
     if (!this.natt && L.paMarken && L.y > 0.1 && L.y < 0.5 && avst(L, KEXET.x, KEXET.z) < KEXET.r + 0.2) (this.natt = true), (this.missar = 0), bygg.hand('kontor:kexet', L.x, 0.3, L.z, liten);
+    // Stänger hon när biten är för långt bort kommer han inte vidare. Det är också en miss, och då driver den lugnare nästa gång.
+    const kexet = this.natt && L.paMarken && avst(L, KEXET.x, KEXET.z) < KEXET.r + 0.3;
+    if (haller && kexet && !this.haller) this.forsok = true;
+    if (!haller && this.haller && this.forsok && kexet) this.missar++;
+    if (!haller || !this.natt) this.forsok = false;
+    this.haller = haller;
     if (this.over(L) && L.paMarken && this.missar) this.missar = 0;
     if (L.z > SJON.z0) this.natt = false;
   }
