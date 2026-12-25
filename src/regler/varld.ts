@@ -867,6 +867,11 @@ export class Varld {
     this.styrning.enableAutostep(h.paMarken ? 0.3 : 0.08, 0.2, true); // i luften når hunden inte högre än den hoppar
     this.styrning.computeColliderMovement(q.form, { x: gx, y, z: gz }, undefined, undefined, (c) => !(liten && this.baraStor.has(c.handle)) && (c.handle !== vanForm || krock));
     let m = this.styrning.computedMovement();
+    // Den som har kilat fast i ett hörn i luften glider ner, hur den än drar i spaken.
+    if (!h.paMarken && y < -0.02 && Math.hypot(m.x, m.y, m.z) < 0.002 && !this.styrning.computedGrounded()) {
+      this.styrning.computeColliderMovement(q.form, { x: 0, y, z: 0 }, undefined, undefined, (c) => !(liten && this.baraStor.has(c.handle)) && (c.handle !== vanForm || krock));
+      m = this.styrning.computedMovement();
+    }
     // Ett runt hörn får inte lyfta hunden högre än den hoppar.
     if (!h.paMarken && h.y + m.y > q.tak) (m = { x: 0, y: Math.min(y, 0), z: 0 }), q.slog++;
     // Slår hunden i något ovanför stannar hoppet.

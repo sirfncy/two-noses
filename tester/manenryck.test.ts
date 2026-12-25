@@ -73,3 +73,19 @@ test('den som ylar mitt i ett hopp landar, och blir inte hängande i luften', as
   expect(hangt).toBeLessThan(5);
   expect(v.hundar[1].y).toBeLessThan(0.05);
 });
+test('den som hoppar in mellan en sten och kraterns vall glider ner, även med spaken kvar', async () => {
+  const v = await fore('stjarnan', 3), h = v.hundar[1], q = R(v).sten('proppen');
+  v.auto[0] = v.auto[1] = false;
+  let varst = 0;
+  for (let k = 0; k < 24; k++) {
+    Object.assign(q, { x: -4.73, z: -302.98, vx: 0, vz: 0 });
+    stall(v, 0, -6, KRATERN.z + 3.7), stall(v, 1, -4.1 - (k % 4) * 0.06, -304.43);
+    Object.assign(h, { vx: -3.1, vz: 3.5 });
+    for (let n = 0, still = 0; n < 1.8 / INST.steg; n++) {
+      const y = h.y;
+      v.steg([STILLA, { ...STILLA, x: -0.45, z: 0.51, hopp: n === 3 + (k >> 2) ? 1 : 0 }]);
+      varst = Math.max(varst, (still = !h.paMarken && Math.abs(h.y - y) < 0.004 ? still + 1 : 0));
+    }
+  }
+  expect(varst * INST.steg).toBeLessThan(0.3);
+});
