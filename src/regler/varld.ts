@@ -5,7 +5,7 @@ import { bon, fullt, iBoet, JORD, SKAL, skalX, kant, kanter, lostaFore, sparatGo
 import { Fallet, Rullmark, type Lada, type Rundel } from './bumling';
 import { holmkroppar } from './fotstenar';
 import { hoghorn, maskinhogar, type Hog } from './hogar';
-import { MaskinLage, PROPP, SLAG, type MaskinHandelse } from './maskiner';
+import { MaskinLage, PLOGSTEN, PROPP, SLAG, type MaskinHandelse } from './maskiner';
 import { SnigelLage } from './snigel';
 import type { Styrning } from './styrning';
 import { Frukterna } from './frukter';
@@ -187,6 +187,8 @@ export class Varld {
   private maskinBro: (Fast | null)[];
   /** Den stora jordhögen sist i kanalen, i lager som hundarna kan kliva upp på. */
   private proppForm: Fast[][];
+  /** Stenarna i traktorns spår. De går att gå på, både där de sitter och där de hamnar. */
+  private stenForm: Fast[][];
   private maskinStang: (Fast | null)[];
   /** Högarna av jord och grus vid maskinerna: en kropp för varje läge, och bara den som gäller är på. */
   private hogar: { q: Hog; former: (Fast | null)[]; lage: number }[];
@@ -299,7 +301,8 @@ export class Varld {
     this.maskinBro = bana.maskiner.map((m, n) => { const f = m.bro ? block(m.bro) : null; f?.form.setEnabled(this.maskiner[n].klar); return f; });
     this.maskinStang = bana.maskiner.map((m, n) => { const f = m.stang ? block(m.stang) : null; f?.form.setEnabled(!this.maskiner[n].klar); return f; });
     this.proppForm = bana.maskiner.map((m) => (m.propp ? [1, 2, 3, 4].map((k) => rund(m.propp![0], 0.29 * k, m.propp![1], PROPP.r * (1.1 - 0.24 * k), 0.29, true)) : []));
-    this.maskiner.forEach((_, n) => (this.flyttaKropp(n), this.proppen(n)));
+    this.stenForm = this.maskiner.map((q) => q.stenar.map(() => rund(0, PLOGSTEN.hojd, 0, PLOGSTEN.r * 0.8, PLOGSTEN.hojd, true)));
+    this.maskiner.forEach((_, n) => (this.flyttaKropp(n), this.proppen(n), this.stenarna(n)));
     this.hogar = maskinhogar(bana, this.maskiner).map((q) => ({
       q, lage: -1, former: q.lagen.map(([bredd, hojd]) => (hojd < 0.1 ? null : { form: v.createCollider(RAPIER.ColliderDesc.convexHull(q.horn?.(bredd, hojd) ?? hoghorn(q, bredd, hojd))!.setTranslation(q.x, 0, q.z)) })),
     }));
@@ -1450,6 +1453,10 @@ export class Varld {
   private proppen(n: number) {
     this.proppForm[n].forEach((f, k) => f.form.setEnabled(0.29 * (k + 1) < this.maskiner[n].propphojd + 0.12));
   }
+  private stenarna(n: number) {
+    const q = this.maskiner[n];
+    this.stenForm[n].forEach((f, k) => { const [x, z] = q.stenar[k][k < q.lossa ? 'till' : 'fran']; f.form.setTranslation({ x, y: PLOGSTEN.hojd / 2, z }); });
+  }
   /** Högarna växer och krymper när maskinerna gräver och tippar. */
   private hogarna() {
     for (const h of this.hogar) {
@@ -1511,7 +1518,7 @@ export class Varld {
         // Den startar när båda har hoppat upp.
         if (this.hundar.every((h, i) => har(h) && (this.inre[i].sprang?.f ?? 1) >= 1)) {
           const k = q.kor;
-          q.steg(styr[k], styr[k ? 0 : 1], (typ, x, z) => this.hand(typ, x, 1, z));
+          q.steg(styr[k], styr[k ? 0 : 1], (typ, x, z) => (typ === 'plogsten' && this.stenarna(n), this.hand(typ, x, 1, z)));
           if (q.klar) {
             this.maskinStang[n]?.form.setEnabled(false);
             if (!m.vatten) this.maskinBro[n]?.form.setEnabled(true);

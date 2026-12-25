@@ -131,6 +131,8 @@ export const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> 
   tipp: () => ({ in: [['grus', 0.85, 0, { fart: 0.9 }], ['jordras', 0.6, 0.1], ['plask', 0.42, 0.25]], annars: () => (brus(0.8, 1100, 0.75), brus(0.5, 420, 0.8, 0.12)), ton: () => tonen(110, 48, 0.5, { typ: 'sine', styrka: 0.4, om: 0.1 }) }),
   rortag: () => ({ in: [['skopa', 0.5], ['hydraulik', 0.26, 0, { langd: 0.9 }]], annars: () => brus(0.3, 600, 0.5), ton: () => tonen(930, 900, 0.35, { typ: 'sine', styrka: 0.08, om: 0.1 }) }),
   rorlagt: () => ({ in: [['skopa', 0.65, 0, { fart: 0.8 }], ['jordras', 0.34, 0.04, { fart: 1.3, langd: 0.8 }]], annars: () => tonen(280, 262, 0.5, { styrka: 0.3 }), ton: () => (tonen(120, 45, 0.25, { typ: 'sine', styrka: 0.5 }), toner([392, 587], 0.14, 0.22, 0.1, 0.22)) }),
+  // Plogen slår i en sten så att den studsar upp.
+  plogsten: () => ({ in: [['sten-duns', 0.6, 0, { fart: 1.2 }], ['skopa', 0.3, 0.02, { fart: 1.4, langd: 0.4 }]], annars: () => (brus(0.08, 900, 0.6), tonen(420, 300, 0.12, { styrka: 0.2 })) }),
   fara: () => ({ ton: () => toner([392, 494, 587], 0.14, 0, 0.08, 0.2) }),
   ryck: () => ({ in: [['jordras', 0.6, 0, { fart: 1.1, langd: 1.1 }], ['tra-knak', 0.4, 0.05, { fart: 0.7 }]], annars: () => brus(0.3, 320, 0.9), ton: () => (tonen(75, 45, 0.4, { typ: 'sawtooth', styrka: 0.16 }), tonen(240, 420, 0.25, { styrka: 0.16, om: 0.18 })) }),
   jordtipp: () => ({ in: [['jordras', 0.8]], annars: () => (brus(0.6, 620, 0.8), brus(0.4, 300, 0.7, 0.1)), ton: () => ljud.duns(0.4) }),
