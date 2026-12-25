@@ -61,6 +61,103 @@ test('den lilla som ramlar inne i stammen bärs tillbaka till sin hylla av eldfl
   expect(Math.abs(v.hundar[LITEN].y - fore)).toBeLessThan(0.2);
   expect(v.hundar[LITEN].bubbla).toBe(0);
 }, 180000);
+test('ramlar den lilla ner förbi vinden när den stora har klättrat förbi hålet bär eldflugorna upp den igen', async () => {
+  const { v, trad } = await ny(), [fran, till] = D.flykt;
+  tills(v, () => trad.senast > till && trad.klatt.pa > D.lufthal, 60);
+  stall(v, LITEN, D.hyllor[fran].x, D.inne.z, D.hyllor[fran].y);
+  expect(kor(v, T.nere + 0.5, {}, { hallerFormaga: true })).toContain('skog:fangad');
+  kor(v, T.bars * 2 + 0.3, {}, { hallerFormaga: true });
+  expect({ hylla: trad.senast, bubbla: v.hundar[LITEN].bubbla }).toEqual({ hylla: till, bubbla: 0 });
+}, 180000);
+test('vinden bär även den som bara går ut från hyllan, utan att hoppa', async () => {
+  const { v, trad } = await ny(), [fran, till] = D.flykt;
+  tills(v, () => trad.senast === fran && trad.tackt > 0.9 && trad.vind === 0, 60);
+  for (let n = 0; n < 60 * 6 && trad.vind < 0.4; n++) kor(v, 1 / 60, {}, { hallerFormaga: true });
+  expect(kor(v, 0.8, { x: Math.sign(D.hyllor[till].x - D.hyllor[fran].x) }, { hallerFormaga: true })).toContain('skog:lyfts');
+}, 180000);
+/** Den lilla rusar hela vägen upp i klykan, och den stora hänger kvar på det näst sista greppet i mörkret. */
+const forstUpp = async (x = 2, z = -486.2) => {
+  const { v, trad } = await ny();
+  tills(v, () => trad.klatt.pa === trad.klatt.sist - 1, 60);
+  stall(v, LITEN, x, z, D.topp.y);
+  trad.klatt.lyser = 0;
+  kor(v, 0.2, {}, { hallerFormaga: true });
+  Object.assign(trad.klatt, { f: 0, lyser: 0 });
+  expect({ senast: trad.senast, uppe: trad.uppe, morkt: trad.morkt }).toEqual({ senast: D.hyllor.length, uppe: false, morkt: trad.klatt.sist });
+  return { v, trad };
+};
+test('den lilla som är först i klykan lyser upp resten av vägen för den stora med ett skall', async () => {
+  const { v, trad } = await forstUpp();
+  expect(kor(v, 0.1, { formaga: 1 })).toContain('skog:grepp');
+  // Den stora får dröja så länge hon vill, ljuset står kvar.
+  kor(v, 12);
+  expect(trad.uppe).toBe(false);
+  expect(kor(v, 3, {}, { hallerFormaga: true })).toContain('skog:klykan');
+  expect(trad.uppe).toBe(true);
+  tills(v, () => trad.fas === 'vaknar', 20);
+  expect(trad.fas).toBe('vaknar');
+}, 60000);
+test('skäller ingen lyser eldflugorna till slut upp det sista själva', async () => {
+  const { v, trad } = await forstUpp();
+  kor(v, T.sjalv + 4, {}, { hallerFormaga: true });
+  expect(trad.uppe).toBe(true);
+}, 60000);
+test('den stora kommer upp även om den lilla står precis där hon ska häva sig över kanten, och båda kan gå därifrån', async () => {
+  const [ux, , uz] = D.stam.upp!.till;
+  for (const [x, z] of [[ux, uz], [ux - 0.5, uz + 0.6], [ux + 0.6, uz + 0.5], [ux, D.topp.z + D.topp.r - 0.35], [ux + 1.4, uz], [1.2, uz]] as const) {
+    const { v, trad } = await forstUpp(x, z);
+    kor(v, 0.1, { formaga: 1 });
+    // Den lilla försöker stå kvar.
+    for (let n = 0; n < 60 * 3; n++) { const e = v.hundar[LITEN]; v.steg([{ ...STILLA, x: Math.max(-1, Math.min(1, (x - e.x) * 2)), z: Math.max(-1, Math.min(1, (z - e.z) * 2)) }, { ...STILLA, hallerFormaga: true }]); }
+    expect({ x, z, uppe: trad.uppe }).toEqual({ x, z, uppe: true });
+    tills(v, () => trad.fas === 'vaknar', 25);
+    expect({ x, z, fas: trad.fas }).toEqual({ x, z, fas: 'vaknar' });
+  }
+}, 180000);
+test('den stora som ramlar från klykan ner i den ihåliga stammen bärs upp igen', async () => {
+  const { v, trad } = await ny();
+  tills(v, () => trad.uppe, 60);
+  for (const [x, y] of [[0.6, 11], [-1, 7], [1.5, 0.5]] as const) {
+    stall(v, STOR, x, D.inne.z, y);
+    expect(kor(v, 0.3)).toContain('skog:fangad');
+    kor(v, T.bars * 2 + 0.5);
+    expect(v.hundar[STOR].y).toBeCloseTo(D.topp.y, 1);
+  }
+  tills(v, () => trad.fas === 'vaknar', 25);
+  expect(trad.fas).toBe('vaknar');
+}, 60000);
+test('ingen kommer förbi trädet innan det har vaknat', async () => {
+  const { v } = await ny();
+  // Längs hela kanten av gläntan, in mot trädet och ut i hörnen.
+  for (const [x, i] of [[-11.5, 0], [-6, 0], [-4.4, 0], [4.4, 0], [6, 0], [11.5, 1], [-5.2, 1], [5.2, 1]] as const) {
+    stall(v, i, x, -481);
+    for (const z of [-1, -0.7]) for (const sid of [-0.7, 0.7]) kor(v, 1.5, i ? {} : { x: sid, z }, i ? { x: sid, z } : {});
+    expect({ x, forbi: v.hundar[i].z < D.inne.z - 1 && Math.abs(v.hundar[i].x) > 3 }).toEqual({ x, forbi: false });
+  }
+}, 60000);
+/** Två som inte vet hur man gör: den lilla skyndar upp så långt det går, och den stora håller, släpper och trycker om vartannat. */
+test('hur de än bär sig åt i kronan kommer båda upp till slut', async () => {
+  for (const fro of [6, 14, 19, 36, 63, 254]) {
+    let q = fro * 7717 + 3;
+    const s = () => (q = (q * 48271) % 2147483647) / 2147483647, { v, trad } = await ny(), bra = [new Kompis(true), new Kompis(true)], lage = [0, 0], kvar = [0, 0], r = [[0, 0], [0, 0]];
+    for (let n = 0; n < 5; n++) s();
+    v.auto[0] = v.auto[1] = false;
+    const ett = (i: 0 | 1): Styrning => {
+      const h = v.hundar[i], vanlig = bra[i].las(v, i);
+      if (kvar[i]-- <= 0) { const a = s() * 6.283; (kvar[i] = 40 + s() * 260), (lage[i] = Math.floor(s() * 5)), (r[i] = [Math.sin(a), Math.cos(a)]); }
+      if (lage[i] === 0) return vanlig;
+      if (lage[i] === 1) return { ...STILLA, x: r[i][0], z: r[i][1], hopp: s() < 0.02 ? 1 : 0, formaga: s() < 0.02 ? 1 : 0, hallerFormaga: s() < 0.5 };
+      if (i === STOR) return lage[i] === 2 ? { ...vanlig, hallerFormaga: true, z: trad.klatt.fas ? -1 : vanlig.z } : lage[i] === 3 ? { ...vanlig, hallerFormaga: Math.floor(v.stegNr / 25) % 2 === 0 } : { ...STILLA, x: s() < 0.5 ? r[i][0] : 0 };
+      if (lage[i] === 4 || !trad.inne(h)) return { ...vanlig, formaga: 0 };
+      const nu = D.hyllor[trad.senast], m = D.hyllor[trad.senast + 1] ?? D.topp, dx = m.x - h.x, kant = nu ? nu.x + (Math.sign(dx) * nu.b) / 2 : h.x;
+      return { ...STILLA, x: Math.max(-1, Math.min(1, dx * 2)), z: Math.max(-1, Math.min(1, (D.inne.z - h.z) * 1.5)), hopp: h.paMarken && (kant - h.x) * Math.sign(dx) < 0.25 ? 1 : 0, formaga: lage[i] === 3 && s() < 0.02 ? 1 : 0 };
+    };
+    for (let n = 0; n < 60 * 45 && trad.fas === 'sover'; n++) v.steg([ett(0), ett(1)]);
+    v.auto[0] = v.auto[1] = true;
+    tills(v, () => trad.fas !== 'sover', 90);
+    expect({ fro, vaknat: trad.fas !== 'sover' }).toEqual({ fro, vaknat: true });
+  }
+}, 180000);
 test('den stora tappar aldrig taget så högt att någon ramlar, och står på mossan när hon är uppe', async () => {
   const { v, trad } = await ny(), svavar: string[] = [];
   let klattrat = 0;

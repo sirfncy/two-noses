@@ -150,6 +150,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Vattenfallet (`vattenfallet.ts`) forsar tills den stora drar ner luckan i repet och håller den där. Lövhögarna är `lovhogar.ts` i reglerna och i bilden.
 - Rotlabyrinten är `irrgangen.ts` (regler, bana) och `irrgangsvy.ts`: återvändsgränder och två ställen där den ena öppnar för den andra. Inget rör sig av sig självt där.
 - Den levande labyrinten är `labyrinten.ts` (regler, bana), med häckarna i `hackar.ts` och resten i `labyrintvy.ts`. Vägen byts tre gånger (`byter`), och i varje läge finns det en väg fram från varje ruta, det testas. Jätteträdet är `jattetradet.ts` och `jattetradvy.ts`.
+- Ingen blir kvar i skogen: `utanfor` i `skogen.ts` samlar allt som en bubbla hämtar ifrån. Den som har gått vilse i mörkret bärs till lyktan (`vilse` och `hos` i `skogsmorker.ts`), och den som har kommit förbi en port som bara öppnas från andra sidan bärs tillbaka. Frön som en gång fastnade ligger i `tester/bokskogen-slump.test.ts`, resten provar `npm run slump -- bokskogen`.
 - Lysbäret (`lysbaren.ts`, `lysbarvy.ts`) gör den som äter lätt som ett frö. De höga svamparna (`mjuk` på hatten) håller bara när vännen lyser på dem: Echo skäller, och Kåda ställer sig under. Den som svävar väcker dem aldrig själv.
 - Alla ben i skogen ska synas från början och gå att ta, det provar `tester/bokskogen-benen.test.ts` ett ben i taget.
 - Under flykten och när trädet vaknar syns så mycket på en gång att det som är långt bort ritas enklare (`forenkla` i `skogskamera.ts`).
