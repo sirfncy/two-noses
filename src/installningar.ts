@@ -48,11 +48,43 @@ export const INST = {
     band: { mot: 8.4, med: 3.6, vand: 0.7, tid: 6.5, rutsch: 6, /** Så stor del av bandets fart framåt som blir kvar för den som springer mot pilarna. */ trots: 0.4 },
     /** Skumgodiset under banden: så djupt sjunker hunden, och så högt studsar den på väg tillbaka. */
     skum: { sjunk: 0.2, tid: 0.95, hojd: 2.7, varv: 1 },
+    /** Popcornkitteln, en gång i taget: så många tramp på bälgen tills kornen hoppar, och så många sekunder de hoppar innan kitteln tutar. */
+    popcorn: {
+      tramp: [6, 5, 4], fonster: [1.7, 1.15, 0.8], /** Så mycket längre blir det för varje miss, högst tre gånger. */ latt: 0.35,
+      /** Sekunder mellan två tramp, och hur fort det svalnar när ingen trampar. Ett skall så här strax före räknas ändå. */
+      vila: 0.26, svalnar: 0.07, nyss: 0.3,
+      /** Kitteln tutar så länge, och så varm är den sedan. Ett för tidigt skall kostar lite värme. */
+      tutar: 1, efter: 0.4, puff: 0.2,
+      /** Så nära locket når skallet, och så nära står den som lyfts. Lyftet, rännan ner och kullen som växer, i sekunder. */
+      hors: 5.4, nara: 2.6, lyft: { hojd: 2.2, tid: 0.95, varv: 1 }, ranna: 0.7, vaxer: 0.9,
+    },
+    /** Lakritssnöret: så långt den stora backar (meter) och så lång tid det tar, och hur spänt det måste vara för att nå muren. */
+    lakrits: {
+      drag: 2.6, tid: 1, racker: 0.6,
+      /** Luckorna i de två murarna: hur länge var och en är öppen och hur länge allt är stängt innan nästa öppnas. */
+      oppen: [1.5, 0.8], stangd: [1.5, 0.75],
+      /** Flygturen. Ett släpp räknas om luckan är öppen någon gång under tiden. */
+      flyg: { hojd: 0.85, tid: 0.75 }, studs: { hojd: 1.1, tid: 0.6 },
+      /** Siktet: meter i sekunden vid muren, hur långt ut det går och hur nära en lucka det räcker att sikta. */
+      sikt: { fart: 7, ut: 4.4, nara: 1.3 },
+      /** Efter varje miss, högst tre gånger: luckorna är öppna längre och siktet behöver inte vara lika rätt. */
+      latt: { oppen: 0.35, sikt: 0.8 }, grind: 0.8,
+    },
+    /** Tuggummiballongen: meter i sekunden uppåt, neråt och åt sidan, hur trögt den vänder och hur högt den kommer. */
+    ballong: {
+      upp: 2, ner: 1.15, sida: 3.1, trog: 3.6, tak: 5, /** En ny bubbla blåses upp på så här många sekunder. */ ny: 0.8,
+      /** Efter ett skall dallrar den så länge, och blåser den stora så länge till under tiden spricker den. */
+      dallrar: 1.05, frist: 0.7,
+      /** Kugghjulen som hakar i varandra: hur nära skallet måste vara, hur länge de är isär och hur fort de rör sig. */
+      hors: 5, oppet: 2.6, isar: 0.35, grind: 0.8,
+      /** Efter varje miss, högst tre gånger. */
+      latt: { kugg: 0.13, frist: 0.25, oppet: 0.6, /** Efter så många missar studsar den mot kugghjulen i stället för att spricka. */ studs: 2 },
+    },
     /** Löpbandet: hur mycket korgen stiger för varje meter hunden springer, och hur fort den sjunker när den stannar. */
     lopband: { upp: 0.13, ner: 0.7 },
     skopor: { upp: 2.4, ner: 1.5, avst: 2.3, tid: 9 },
     /** Gripklon: farten åt sidan, ner och upp, hur nära vännen den tar tag, hur högt den hänger över kulans golv, och kulans fart på skenan. */
-    klo: { fart: 7.5, ner: 9, upp: 5.5, tar: 2.6, tak: 5.4, skena: 6.5, hang: 1.95 },
+    klo: { fart: 9, ner: 12, upp: 8, tar: 2.6, tak: 5.4, skena: 9, hang: 1.95 },
     /** Glaskulornas lock går upp så här många sekunder innan hunden hoppar ut. */
     lock: 0.32,
     /** Pressen: hur många formar i sekunden bordet snurrar förbi, och hur lång tid figuren är i luften. */
