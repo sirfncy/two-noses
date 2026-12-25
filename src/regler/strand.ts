@@ -108,7 +108,7 @@ export function inne(b: Block, x: number, z: number) {
 
 /** Ön delad i kroppar utan inåtgående hörn: en stor rektangel i mitten och runt den en krans av bitar ut till kanten. Varje bit är sina hörn uppifrån. */
 export function bitarna(b: Block): { mitt: [x0: number, x1: number, z0: number, z1: number]; krans: [x: number, z: number][][] } {
-  const tat = omkrets(b), glest = gles(tat, 0.03), [vx, hx] = ramen(b);
+  const tat = omkrets(b), glest = gles(tat, 0.02), [vx, hx] = ramen(b);
   let mitt: [number, number, number, number] = [b.x, b.x, b.z, b.z], storst = 0;
   for (let x0 = vx; x0 < b.x; x0 += 0.5) for (let x1 = hx; x1 > b.x; x1 -= 0.5) {
     let z0 = -Infinity, z1 = Infinity;

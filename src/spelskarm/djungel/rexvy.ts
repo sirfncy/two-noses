@@ -7,6 +7,7 @@ import { Taktring } from '../oken/taktring';
 import { blanda, darr, klam, knappover, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { bage, blink, blunda, rexen as rexform, stallben } from './dinos';
 import { VULKAN } from './farg';
+import { jakten } from './jaktvy';
 import { motkameran } from './langhalsvy';
 import { mossten, P, type G } from './vaxter';
 
@@ -32,7 +33,8 @@ export function rex(s: Scen): Del {
   fast.stort.lagg(ihop(guld), D.hog.x, 0, D.hog.z);
   // Klor och ben från middagar ligger runt om, och två stora stenar som den lutar sig mot.
   for (const [x, z, r, h] of [[-5.4, -503.4, 1.7, 2.2], [5.2, -503.6, 1.5, 1.8], [-8.6, -500, 0.9, 0.9]] as const) fast.stort.lagg(mossten(r, h, Math.round(x * 3), [VULKAN.mork, VULKAN.mellan, VULKAN.ljus]), x, 0, z);
-  sam.bygg(vy, -499, 24);
+  // Den följer med i jakten och står kvar vid jättens stam, så den ritas hela vägen.
+  sam.bygg(vy, (-487 + d.jakt.d.ut) / 2, -487 - d.jakt.d.ut);
   // Ringarna som går ut i marken: en vall av sten och damm.
   const vall = Array.from({ length: 3 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(0.93, 1.07, 72, 1).rotateX(-P / 2), new THREE.MeshBasicMaterial({ color: '#fff0c8', transparent: true, opacity: 0.9, depthWrite: false })); m.position.set(D.stamp[0], 0.07, D.stamp[1]); m.renderOrder = 3; vy.rot.add(m); return m; });
   const klumpar = new Samling(0.04), klump = Array.from({ length: 26 }, (_, n) => klumpar.lagg(vy, [mossten(0.26 + slump(n, 2) * 0.14, 0.4, n)], 0, -2, D.stamp[1]));
@@ -44,9 +46,33 @@ export function rex(s: Scen): Del {
   const huvud = { sida: 0, upp: 0, fram: 0, gap: 0, blund: 0.2, vrid: 0 }, sedan = { stamp: 9, drag: 9, los: 9, fot: 9 };
   let hopp = 0, ut = 0, ligg = 0;
   const v = new THREE.Vector3();
+  /** Tungan på väg till en av hundarna. `f` är hur långt den har kommit i sitt drag, 0–1. */
+  function slicka(slick: number, i: 0 | 1, f: number) {
+    tunga.g.visible = slick > 0.02;
+    if (slick <= 0.02) return;
+    q.g.updateMatrixWorld(true);
+    const h = H[i], fran = q.kake.localToWorld(v.set(0, 0.45, 1.7)).clone(), ut = Math.sign(h.z - q.g.position.z);
+    const till = new THREE.Vector3().copy(fran).lerp(v.set(h.x, h.y + 0.5 + klam(Math.sin(f * P)) * 0.8, h.z), slick * Math.min(1, 6.5 / fran.distanceTo(v)));
+    bage(tunga, fran.toArray(), [0, 0.1, 1.1 * slick * ut], till.toArray(), [0, 0.9, -0.7 * ut], (u) => 0.34 * (1 - u * 0.35) * Math.min(1, slick * 2));
+  }
+  function grinden(t: number, vral: number) {
+    stenar.forEach(({ g, h, x, n }) => {
+      // De skakar först av rytandet, och sedan faller de bakåt från mitten och ut.
+      const e = R.port >= 1 && R.lage === 'glad' && R.tid > 2 ? 1 : klam(R.port * 1.55 - Math.abs(n - 6) * 0.09), sk = vral * (1 - e) * Math.sin(t * 34 + n * 2) * 0.05;
+      g.rotation.set(-e * e * 0.9, 0, sk);
+      g.position.set(x, -e * e * (h + 1.6), D.port + (n % 2 ? 0.25 : -0.1) - e * 0.8);
+      g.visible = e < 0.99;
+    });
+  }
   return {
     rita(_bild, t, dt) {
-      if (!nara(vy, -480, -513, 44, 40)) return;
+      if (!nara(vy, -480, d.jakt.d.ut, 44, 44)) return;
+      if (d.jakt.lage !== 'vantar') {
+        jakten?.rex(q, t, dt);
+        tagg.visible = false;
+        slicka(d.jakt.lage === 'framme' ? mjuk(d.jakt.tid, 0.7, 1) * (1 - mjuk(d.jakt.tid, 1.7, 2)) : 0, d.jakt.tid < 1.3 ? 0 : 1, (d.jakt.tid - (d.jakt.tid < 1.3 ? 0.8 : 1.3)) / 0.4);
+        return grinden(t, 0);
+      }
       for (const k of Object.keys(sedan) as (keyof typeof sedan)[]) sedan[k] += dt;
       const arg = R.lage === 'arg', fri = R.lage === 'fri', glad = R.lage === 'glad', T = R.tid, narm = H[0].z > H[1].z ? H[1] : H[0];
       // Den lyfter foten innan den stampar, och sätter ner den så att hela kroppen skumpar.
@@ -89,23 +115,11 @@ export function rex(s: Scen): Del {
       blunda(q, Math.max(huvud.blund, blink(t, 0.4, 0)));
       q.armar!.forEach((l, k) => l.rotation.set(Math.sin(t * (arg ? 7 : 2.4) + k * 2) * 0.25 - (hapen + vral) * 0.7 + (R.yr > 0 ? Math.sin(t * 26 + k * 3) * 0.6 : 0), 0, 0));
       // Tungan slickar dem båda så att pälsen står upp.
-      tunga.g.visible = slick > 0.02;
-      if (slick > 0.02) {
-        q.g.updateMatrixWorld(true);
-        const h = H[T < 2.4 ? 0 : 1], fran = q.kake.localToWorld(v.set(0, 0.45, 1.7)).clone(), sv = Math.sin(((T < 2.4 ? T - 2 : T - 2.4) / 0.4) * P);
-        const till = new THREE.Vector3().copy(fran).lerp(v.set(h.x, h.y + 0.5 + klam(sv) * 0.8, h.z), slick * Math.min(1, 6.5 / fran.distanceTo(v)));
-        bage(tunga, fran.toArray(), [0, 0.1, 1.1 * slick], till.toArray(), [0, 0.9, -0.7], (u) => 0.34 * (1 - u * 0.35) * Math.min(1, slick * 2));
-      }
+      slicka(slick, T < 2.4 ? 0 : 1, (T < 2.4 ? T - 2 : T - 2.4) / 0.4);
       // Svansen ligger som ett lock över skatten. När de har bett om det lyfter den.
       const upp = 1 - R.tass, sx = D.hog.x - px, sz = D.hog.z - pz;
       bage(svans, [0, 1.35 - ligg * 0.35 + hopp * 0.6, -2.7 - ligg * 0.3], [2.2, -0.5, -2.4], [sx - 0.5 - upp * 0.4 + Math.sin(t * 1.4) * 0.16 * (glad ? 1.6 : 1), 1.75 + upp * 2.5 + slag * 0.3, sz + 0.5], [-3.4, 0.5 + upp, -2.6], (u) => blanda(0.98, 0.3, mjuk(u)) - Math.max(0, u - 0.9) * 1.6);
-      stenar.forEach(({ g, h, x, n }) => {
-        // De skakar först av rytandet, och sedan faller de bakåt från mitten och ut.
-        const e = R.port >= 1 && glad && T > 2 ? 1 : klam(R.port * 1.55 - Math.abs(n - 6) * 0.09), sk = vral * (1 - e) * Math.sin(t * 34 + n * 2) * 0.05;
-        g.rotation.set(-e * e * 0.9, 0, sk);
-        g.position.set(x, -e * e * (h + 1.6), D.port + (n % 2 ? 0.25 : -0.1) - e * 0.8);
-        g.visible = e < 0.99;
-      });
+      grinden(t, vral);
       // Ringarna i marken.
       vall.forEach((m, k) => { const r = R.ringar[k]; m.visible = !!r; if (r) m.scale.set(r.r, 1, r.r), ((m.material as THREE.MeshBasicMaterial).opacity = 0.85 * (1 - mjuk(r.r, 8, 10.5))); });
       klump.forEach((g, n) => { const r = R.ringar[n % 2 ? 0 : R.ringar.length - 1], a2 = (n / 26) * P * 2; g.visible = !!r; if (r) g.position.set(r.x + Math.cos(a2) * r.r, 0.05 + Math.max(0, Math.sin(n * 3 + r.r * 2)) * 0.3 * (1 - mjuk(r.r, 7, 10.5)) - mjuk(r.r, 9, 10.5) * 0.5, r.z + Math.sin(a2) * r.r), g.rotation.set(r.r, n, r.r * 1.3); });

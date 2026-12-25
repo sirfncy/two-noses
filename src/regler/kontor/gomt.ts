@@ -5,8 +5,8 @@ import { avst, DT, HUND, klam, type Del, type I, type Lada, type P2, type Rum } 
 const G = INST.kontor.gomt;
 /** Papperskorgen står i ett hörn: väggen, krukan och lådorna tar emot den på tre sidor. Bara åt vänster är det fritt. */
 export const KORG = { x: 11.4, z: -31.5, r: 0.95, h: 1.9, fri: [-1, 0] as P2, ben: [8.4, -31.5] as P2, runt: [[11.4, -34.1, 1.15], [11.3, -28.9, 1.05]] as [number, number, number][] } as const;
-/** Persiennen framför fönsternischen, och snöret som drar upp den. */
-export const NISCH = { x: -11.6, z: -341.5, b: 3.2, d: 3.4, topp: 0.95 } as const, SNORE = { x: -9.3, z: -337.4 } as const;
+/** Persiennen framför fönsternischen, stolpen med snöret som drar upp den, och snörets ände som den stora tar i munnen. */
+export const NISCH = { x: -11.6, z: -341.5, b: 3.2, d: 3.4, topp: 0.95 } as const, SNORE = { x: -9.3, z: -337.4 } as const, SNORANDEN = [-10.7, 0, -336.9] as const;
 /** Pärmarna som ligger på hög. Den understa är en kassett som går att dra ut i ringen och blir då ett trappsteg. Böckerna i den ligger kvar och håller uppe de andra (`stod`), så att ingen kan kila in sig under dem. */
 export const TRAVE = { x: -9.8, z: -396, b: 4.2, d: 3.2, steg: [1.1, 2.2, 3.3], ut: 2.3, ring: [-7.2, -392.6] as P2, stod: { x: -11.04, b: 2.82 } } as const;
 
@@ -35,7 +35,7 @@ export class Gomstallena implements Del {
     r.bygg.block({ x: TRAVE.stod.x, topp: TRAVE.steg[0], z: TRAVE.z, b: TRAVE.stod.b, h: 1.1, d: TRAVE.d, typ: 'hylla' });
     this.lada = r.bygg.block({ x: TRAVE.x, topp: TRAVE.steg[0], z: TRAVE.z, b: TRAVE.b, h: 1.1, d: TRAVE.d, typ: 'hylla' });
   }
-  grepp() { return [{ id: 'persiennsnoret', ...SNORE, r: -1 }, { id: 'parmringen', x: TRAVE.ring[0] - 1.6 + this.utdragen * 0.6, z: TRAVE.ring[1] - 1.6, r: -2 }]; }
+  grepp() { return [{ id: 'persiennsnoret', x: SNORANDEN[0], z: SNORANDEN[2], r: -4.1, mun: [SNORE.x, SNORE.z] as const }, { id: 'parmringen', x: TRAVE.ring[0] - 1.6 + this.utdragen * 0.6, z: TRAVE.ring[1] - 1.6, r: -2 }]; }
   finns(vad: 'godis' | 'ben', nr: number) { return vad === 'godis' || (nr === 0 ? this.fall >= 1 : nr === 1 ? this.persienn > 0.35 : true); }
 
   steg() {
@@ -103,7 +103,7 @@ export class Gomstallena implements Del {
       return redo ? { ...vid, nara: 0.75, gor: 'knuffa', mot: [-1, 0] } : { ...vid, nara: 0.12 };
     }
     if (n === 1) {
-      if (stark) return { x: SNORE.x + 1.1, z: SNORE.z + 0.4, nara: 0.4, gor: 'hall' };
+      if (stark) return { x: SNORANDEN[0] - 0.4, z: SNORANDEN[2] + 0.15, nara: 0.4, gor: 'hall' };
       return this.persienn > 0.4 ? { x: NISCH.x + 0.4, z: NISCH.z, nara: 0.3 } : { x: NISCH.x + NISCH.b / 2 + 1.2, z: NISCH.z, nara: 0.4 };
     }
     if (stark) return { x: TRAVE.ring[0] + 0.6, z: TRAVE.ring[1] - 0.2, nara: 0.4, gor: 'hall' };

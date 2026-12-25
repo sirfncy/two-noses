@@ -5,6 +5,7 @@ import { ankorna } from './ankor';
 import { cyl, farga, hud, ihop, lada, malat, malatMaterial, pa, ring, ror, sak, slump, tiden, vattenmaterial } from './former';
 import { band as halmband, fyrbal, halmfarg, intehalm, losa } from './halm';
 import { jordhogen } from './jordhog';
+import { plogstenar } from './plogstenar';
 import { DIKE, HALV, kanal, kanalbotten, kanalbredd, kanaldjup, kanalyta, OPPEN, ritaKanal, UTLOPP, utlopp, YTA } from './kanal';
 import { sten } from './klippor';
 import { ljud } from './ljud';
@@ -65,6 +66,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.96,.99,1.),clamp(skum,0.,1.)*.85*sku
   flotten();
   ankorna(vy, q);
   jordhogen(vy, q);
+  plogstenar(vy, q);
 
   let skvatt = 0, stank = 0, vadar = 0;
   const sank = [0, 0];

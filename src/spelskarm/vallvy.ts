@@ -240,7 +240,7 @@ function flocken(vy: Varldsvy, q: Vallning) {
   g.add(lock, bubbla);
   const krets = vy.ring(1.45, 'skall', 'klick', 0, 0.07, q.v.hem[0][1]), pil = new Visare('skall');
   vy.lagg(pil.g, 0, 3.2, q.v.hem[0][1]);
-  const lagen = q.far.map((f, i) => ({ fas: i, hopp: 0, huvud: 1, vrid: 0, ligg: +f.sover, stuk: 0, radd: f.radd, luft: false, sover: f.sover })), skallare = vy.v.med('skall');
+  const lagen = q.far.map((f, i) => ({ fas: i, lut: 0, hopp: 0, huvud: 1, vrid: 0, ligg: +f.sover, stuk: 0, radd: f.radd, luft: false, sover: f.sover })), skallare = vy.v.med('skall');
   const nosp = new THREE.Vector3();
   let nyss: number | null = null;
   vy.uppdatera.push((t, dt) => {
@@ -281,7 +281,9 @@ function flocken(vy: Varldsvy, q: Vallning) {
       const andas = Math.sin(t * 1.7), hopp = Math.sin(l.hopp * P), stuk = Math.sin(l.stuk * P) * l.stuk;
       const guppa = ilar * Math.abs(Math.sin(l.fas)) * 0.17 + (gar - ilar) * Math.abs(Math.sin(l.fas)) * 0.05;
       o.position.set(x, y + (guppa + hopp * 0.42 - l.ligg * 0.37) * s, z);
-      o.rotation.set((luft ? mellan(-0.5, 0.45, f.hopp) : 0) + ilar * Math.sin(l.fas * 2) * 0.09 - hopp * 0.14, v, Math.sin(l.fas) * 0.04 * gar);
+      // Den reser sig i avstampet och landar med framhovarna först.
+      l.lut += ((luft ? mellan(-0.6, 0.5, f.hopp) : 0) - l.lut) * Math.min(1, dt * 16);
+      o.rotation.set(l.lut + ilar * Math.sin(l.fas * 2) * 0.09 - hopp * 0.14, v, Math.sin(l.fas) * 0.04 * gar);
       o.scale.set(s * (1 + stuk * 0.1), s * (1 + hopp * 0.09 - stuk * 0.2 + l.ligg * andas * 0.025), s * (1 + stuk * 0.06));
       hals.rotation.set(l.huvud * art.ater + (betar && mumsa ? Math.sin(t * 8.5 + i) * 0.05 : 0) + l.ligg * andas * 0.03, l.vrid, 0);
       // Benen: två och två i galopp, korsvis när de går, utsträckta i hoppet och invikta under den som ligger.

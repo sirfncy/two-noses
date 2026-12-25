@@ -96,6 +96,8 @@ export function hackarna(vy: Varldsvy, lab: LabyrintLage, sankt: (x: number, z: 
     m.frustumCulled = false;
     m.castShadow = skugga;
     m.receiveShadow = true;
+    // Buskarna får sin plats först när hundarna är i närheten.
+    m.count = 0;
     l.m.push(m);
     g.add(m);
   };

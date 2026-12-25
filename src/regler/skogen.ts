@@ -8,8 +8,8 @@ import { IrrgangLage, type Irrgang } from './irrgangen';
 import { LabyrintLage, type Labyrint } from './labyrinten';
 import { bort, Ljuset, NattgangLage, type Lyktdata, type LyktLage, type Nattgang } from './skogsmorker';
 import { Vagnat, type Sten } from './skogsvag';
-import { GREN, langsVagen, UgglaLage, type Uggla } from './ugglan';
-export { GREN, langsVagen, UgglaLage, type Uggla } from './ugglan';
+import { KORG, langsVagen, UgglaLage, type Uggla } from './ugglan';
+export { iKorgen, KORG, langsVagen, UgglaLage, type Uggla } from './ugglan';
 import type { Styrning } from './styrning';
 import type { Byggare, Egna, Kroppen, Tillagg } from './tillagg';
 import type { Handling, HundLage, Varld } from './varld';
@@ -294,7 +294,7 @@ export class Skogen implements Tillagg {
   private faller: [boolean, boolean] = [false, false];
   readonly lov: LovLage;
   private paraplyForm: Kroppen;
-  private grenForm: [Kroppen, Kroppen];
+  private korgForm: [Kroppen, Kroppen];
   private uggleForm: Kroppen;
 
   constructor(readonly d: Skog, private v: Varld, private bygg: Byggare) {
@@ -322,6 +322,7 @@ export class Skogen implements Tillagg {
     this.ljuset.modig = (h) => this.trad.inne(h);
     this.ljuset.hinder = (z) => (z < fran + 4 ? [...this.nara(z, 4), ...this.lab.vaggar()] : this.nara(z, 4));
     this.ljuset.vagen = (x, z, mal) => { const q = this.nat(x, z); return q ? q.nasta(x, z, mal) : mal; };
+    this.ljuset.langd = (x, z, mal) => this.nat(x, z)?.langd(x, z, mal) ?? null;
     this.ljuset.krokFri = (q, k) => (q === this.natt.lykta ? k === this.natt.krok && this.natt.vaken : k.id === 'hjartat' ? this.trad.krokFri() : this.lab.krokFri(q.d.krokar.indexOf(k)));
     this.ljus = bygg.lost('stigen');
     if (bygg.lost('morkret')) this.palsen = 0;
@@ -335,7 +336,7 @@ export class Skogen implements Tillagg {
     this.paraplyForm = bygg.rund(d.paraply.x, d.paraply.topp, d.paraply.z, d.paraply.r, d.paraply.topp + 0.2, true);
     this.uggleForm = bygg.rund(d.uggla.x, 5, d.uggla.z, d.uggla.r, 5, true);
     const slut = d.uggla.flyg.at(-1)!;
-    this.grenForm = [d.uggla.gren, [slut[1], slut[3]] as const].map(([x, z], n) => { const q = bygg.block({ x, topp: GREN.topp, z, b: 4.6, h: 0.4, d: 0.7, typ: 'osynlig' }); q.form.setEnabled(!n); return q; }) as [Kroppen, Kroppen];
+    this.korgForm = [d.uggla.korg, [slut[1], slut[3]] as const].map(([x, z], n) => { const q = bygg.block({ x, topp: KORG.topp, z, b: KORG.b * 2 - 0.5, h: 0.4, d: KORG.d * 2 - 0.3, typ: 'osynlig' }); q.form.setEnabled(!n); return q; }) as [Kroppen, Kroppen];
     // I en sparning efter ravinen har hon redan flugit hem.
     if (bygg.lost('ugglan')) this.landar(99);
   }
@@ -375,8 +376,27 @@ export class Skogen implements Tillagg {
   grepp() {
     return [this.d.fall.rep, ...this.irr.grepp(), ...this.lab.grepp(), ...this.trad.grepp()];
   }
-  utanfor(i: H, p: { x: number; y: number; z: number }) {
-    return this.irr.utanfor(i, p) ?? this.lab.utanfor(i, p) ?? this.trad.utanfor(i, p);
+  utanfor(i: H, p: { x: number; y: number; z: number }): [number, number, number] | null {
+    // Den som har gått vilse i mörkret bärs till lyktan, och den som har ramlat över ån ensam bärs tillbaka till sin vän.
+    if (p === this.v.hundar[i]) {
+      const hit = this.ljuset.vilse(i) ? this.tillLjuset(p.z) : this.forFort(i);
+      if (hit) return hit;
+    }
+    // Uppe på roten får bara den stora plats.
+    const { rot, d: { rot: { hem } } } = this;
+    if (i === this.sk && !rot.klar && p.y > 3 && p.z < hem[1][1] + 4 && p.z > this.d.rot.land) return [hem[0][0], 0, hem[0][1]];
+    // Förbi rotporten som sover: helst till ljuset, så att den inte blir rädd där den släpps.
+    const natt = this.natt.utanfor(p);
+    return this.irr.utanfor(i, p) ?? (natt && ((this.natt.lykta.z > natt[2] - 1 && this.tillLjuset(p.z)) || natt)) ?? this.lab.utanfor(i, p) ?? this.trad.utanfor(i, p);
+  }
+  /** En plats i skenet från lyktan, på samma sida om häckarna som den. */
+  private tillLjuset(z: number) {
+    return this.ljuset.hos(z, (x, z, q) => { const nat = this.nat(x, z); return !!nat?.ledig(x, z) && (nat.langd(x, z, [q.x, q.z]) ?? 99) <= 3; });
+  }
+  /** Ensam över ån innan stocken ligger på plats: då finns det ingen väg tillbaka. */
+  private forFort(i: H): [number, number, number] | null {
+    const { rot, d, v } = this, { land, hem } = d.rot, h = v.hundar[i], van = v.hundar[i ? 0 : 1];
+    return rot.klar || h.z > land || h.z < land - 24 || van.z < land || van.z > land + 40 || rot.gang.pa[i] || rot.stock.pa[i] ? null : [hem[i === this.sk ? 0 : 1][0], 0, hem[i === this.sk ? 0 : 1][1]];
   }
   /** Guldbenet i knoppen på bokens kant sticker upp hela tiden, men går att ta först när den har öppnat sig. */
   finns(vad: 'godis' | 'ben', nr: number) {
@@ -428,6 +448,8 @@ export class Skogen implements Tillagg {
     this.stam(id).hoppaUpp(h, i, this.bygg);
   }
 
+  /** Hur länge den har stått på sin väns rygg och velat därifrån. */
+  private readonly rygg = [0, 1].map(() => ({ x: 0, z: 0, tid: 0 }));
   spaken(h: HundLage, i: H, s: Styrning) {
     // Den som släpps ur bubblan landar först och går sedan. Med spaken framåt far den annars rakt ut i vattnet igen, om och om igen.
     if (this.faller[i]) return { ...s, x: 0, z: 0 };
@@ -475,7 +497,17 @@ export class Skogen implements Tillagg {
       Object.assign(h, { x: h.x + h.vx * DT, y: upp, z: h.z + h.vz * DT, vy: 0, paMarken: true });
       return true;
     }
-    if (this.smyger(h)) h.smyg = 1;
+    const smyger = this.smyger(h), van = this.v.hundar[i ? 0 : 1], paRyggen = h.paMarken && h.y > van.y + 0.6 && !van.bubbla && bort(h, van.x, van.z) < 0.9;
+    if (smyger) h.smyg = 1;
+    // Den som vill ner från sin väns rygg men inte kommer någonstans glider ner vid sidan. Hos ugglan hoppar ingen, så där glider den på en gång.
+    // Två kroppar som har kilat fast sig i varandra flyttar sig inte hur fort de än vill, så det är platsen som räknas och inte farten.
+    const r = this.rygg[i], ut = h.x < van.x ? -S.uggla.glider : S.uggla.glider, still = bort(h, r.x, r.z) < 0.02;
+    Object.assign(r, { x: h.x, z: h.z, tid: paRyggen && (r.tid > S.rygg || (still && Math.hypot(s.x, s.z) > 0.3)) ? r.tid + DT : 0 });
+    if (r.tid > S.rygg) {
+      Object.assign(h, { x: h.x + ut * DT, vx: ut, vz: 0, vy: 0, paMarken: true });
+      return true;
+    }
+    if (paRyggen && smyger) this.bygg.skjuts(i, ut, 0);
     return false;
   }
 
@@ -561,6 +593,11 @@ export class Skogen implements Tillagg {
 
   /** Vad datorns hund trycker på medan den sitter på stammen: håller i så länge det finns ett ljus att klättra mot. Den hittar också ut ur grottan, och genom mörkret. */
   kompis(i: H, s: Styrning, ledare = false) {
+    const ut = this.styrd(i, s, ledare);
+    // Den lilla är inte rädd länge: står den i mörkret skäller den, och då blir det ljust att gå i.
+    return i === this.sk && this.ljuset.radd[i] > 0.2 && !this.v.hundar[i].bubbla && this.v.stegNr % 24 === 0 ? { ...(ut ?? s), formaga: 1 } : ut;
+  }
+  private styrd(i: H, s: Styrning, ledare: boolean) {
     const natt = this.irr.kompis(i, s, ledare) ?? this.natt.kompis(i, s, ledare) ?? this.lab.kompis(i, s, ledare) ?? this.trad.kompis(i, s, ledare) ?? this.bar.kompis(i, s);
     if (natt) return natt;
     const h = this.v.hundar[i], van = this.v.hundar[i ? 0 : 1], { fall } = this.d, ut = (x: number, z: number) => { const l = Math.hypot(x - h.x, z - h.z) || 1; return { ...s, x: (x - h.x) / l, z: (z - h.z) / l }; };
@@ -635,19 +672,19 @@ export class Skogen implements Tillagg {
     this.bygg.framsteg();
     this.bygg.hand('skog:vacker', u.u.x, 5, u.u.z, i);
   }
-  /** Hundarna står på grenen: först medan hon vaknar, och sedan i luften. */
+  /** Hundarna står i korgen: först medan hon vaknar, och sedan i luften. De lutar sig med den när den gungar. */
   private aker(h: HundLage, i: H) {
     const u = this.uggla, [x, y, z] = u.plats(i === this.sk ? -1 : 1), f = u.lage === 'vaknar' ? klam(u.t / 0.6) * 0.25 : 1;
     vridTill(h, Math.PI, 0.1);
-    Object.assign(h, { x: h.x + (x - h.x) * f, y: h.y + (y - h.y) * f, z: h.z + (z - h.z) * f, vx: 0, vy: 0, vz: 0, paMarken: true, fast: '', knuffar: false, bubbla: 0, snurr: 0, ombord: 'ugglan' });
+    Object.assign(h, { x: h.x + (x - h.x) * f, y: h.y + (y - h.y) * f, z: h.z + (z - h.z) * f, vx: 0, vy: 0, vz: 0, paMarken: true, fast: '', knuffar: false, bubbla: 0, snurr: 0, ombord: 'ugglan', lutar: u.gung.a });
     return true;
   }
   private landar(t = 0) {
     const u = this.uggla, [, x, , z] = u.u.flyg.at(-1)!;
     Object.assign(u, { lage: 'hemma', t, x, y: 0, z, gung: { a: 0, b: 0, va: 0, vb: 0 } });
     this.uggleForm.form.setEnabled(false);
-    this.grenForm[0].form.setEnabled(false);
-    this.grenForm[1].form.setEnabled(true);
+    this.korgForm[0].form.setEnabled(false);
+    this.korgForm[1].form.setEnabled(true);
   }
   private ugglan(styr: readonly [Styrning, Styrning]) {
     const u = this.uggla, { flyg } = u.u, { hundar } = this.v;
@@ -655,10 +692,11 @@ export class Skogen implements Tillagg {
     u.t += DT;
     if (u.lage === 'vaknar' && u.t > S.uggla.vaknar) {
       Object.assign(u, { lage: 'flyger', t: 0 });
-      this.grenForm[0].form.setEnabled(false);
+      this.korgForm[0].form.setEnabled(false);
       this.bygg.hand('skog:lyfter', u.x, 1, u.z);
     } else if (u.lage === 'flyger') {
       const fore = [u.x, u.y, u.z], g = u.gung;
+      u.forr = [...fore, g.a, g.b];
       [u.x, u.y, u.z] = langsVagen(flyg, u.t);
       // Gungan svänger åt det håll båda lutar sig, och släpar efter när hon svänger.
       const iLuften = mjukt(u.y / 2.5), dra = (styr[0].x + styr[1].x) * S.uggla.gunga * iLuften, fram = (styr[0].z + styr[1].z) * S.uggla.gunga * iLuften;
@@ -672,9 +710,11 @@ export class Skogen implements Tillagg {
         this.v.godis.add(n);
         this.bygg.hand('godis', q.x, q.y, q.z);
       });
+      // Korgen har flyttat sig nu, och hundarna är med på en gång. Annars släpar de ett steg efter.
+      hundar.forEach((h, i) => { const [x, y, z] = u.plats(i === this.sk ? -1 : 1); Object.assign(h, { x, y, z, lutar: g.a }); });
       if (u.t < flyg.at(-1)![0]) return;
       this.landar();
-      hundar.forEach((h, i) => Object.assign(h, { ombord: '', y: GREN.topp, x: u.x + (i === this.sk ? -1 : 1) * GREN.plats, z: u.z }));
+      hundar.forEach((h, i) => Object.assign(h, { ombord: '', lutar: undefined, y: KORG.topp, x: u.x + (i === this.sk ? -1 : 1) * KORG.plats, z: u.z }));
       this.bygg.framsteg();
       this.bygg.hand('skog:landat', u.x, 0.2, u.z);
     }
@@ -699,6 +739,7 @@ export class Skogen implements Tillagg {
       }
     }
     hundar.forEach((h, i) => {
+      if (h.bubbla > 0) this.ljuset.hittad(i as H);
       if (h.bubbla > 0 || !h.paMarken) return;
       const pa = this.iMossen.find((k) => Math.hypot(h.x - k.h.x, h.z - k.h.z) < k.h.r + 0.3 && Math.abs(h.y - k.y) < 0.2);
       if (pa || Math.abs(h.y) < 0.03) this.senast[i] = pa ?? null;

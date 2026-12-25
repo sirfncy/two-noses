@@ -22,6 +22,8 @@ export const HAJLATER: Record<string, (h: Handelse, liten: boolean) => Later> = 
   nosar: () => ({ in: [dovt('snus', 0.5, 0, { nr: 0, fart: 0.62, dovt: 1700 }), dovt('snus', 0.46, 0.55, { nr: 1, fart: 0.58, dovt: 1700 }), dovt('snus', 0.5, 1.1, { nr: 0, fart: 0.5, dovt: 1700 })], annars: () => [0, 0.16, 0.32, 0.8].forEach((om) => brus(0.13, 900, 0.32, om)), ton: () => (tonen(65.4, 73.4, 0.9, { typ: 'triangle', styrka: 0.13 }), tonen(73.4, 65.4, 1.1, { typ: 'triangle', styrka: 0.12, om: 1 })) }),
   // Skallet far genom röret och kommer ut som en tuta.
   lur: () => ({ in: [['plopp', 0.32, 0, { fart: 0.8 }], dovt('svep', 0.2, 0.02, { fart: 1.5 }), ...porl(4, 0.3, 0.34, 0.6)], annars: () => bubblor(5, 420, 0.34, 0.1), ton: () => { for (const [hz, s] of [[130.81, 0.2], [196, 0.13], [261.63, 0.09]]) tonen(hz * 0.92, hz, 0.12, { typ: 'sawtooth', styrka: s * 0.6, om: 0.33, ren: true }), tonen(hz, hz, 0.95, { typ: 'triangle', styrka: s, om: 0.42, ren: true }), tonen(hz * 1.004, hz * 0.99, 0.85, { typ: 'sawtooth', styrka: s * 0.22, om: 0.44, ren: true }); } }),
+  // Den hör tutan, men tror inte på den: ett hm som går uppåt och sedan nedåt.
+  hmm: () => ({ in: [dovt('snark', 0.46, 0, { nr: 1, fart: 0.75, langd: 0.45, dovt: 900 }), ['bubblor', 0.2, 0.3]], annars: () => brus(0.3, 260, 0.4), ton: () => (tonen(98, 146.8, 0.26, { typ: 'triangle', styrka: 0.24 }), tonen(146.8, 87.3, 0.4, { typ: 'triangle', styrka: 0.22, om: 0.3 })) }),
   // Den fick syn på dem.
   sag: () => ({ in: [dovt('svep', 0.3, 0, { fart: 0.7 })], annars: () => brus(0.2, 900, 0.3), ton: () => (toner(OROLIGT, 0.7, 0.1, 0, 0, 'sawtooth'), toner(OROLIGT.map((q) => q / 2), 0.8, 0.12, 0, 0), tonen(61.7, 55, 0.8, { typ: 'triangle', styrka: 0.2 })) }),
   // Tänderna slår ihop i tomma vattnet.
@@ -29,6 +31,9 @@ export const HAJLATER: Record<string, (h: Handelse, liten: boolean) => Later> = 
 
   // ---------- Jakten ----------
   jakt: () => ({ in: [dovt('snark', 0.6, 0, { nr: 0, fart: 0.55, langd: 1, dovt: 900 }), dovt('jordras', 0.4, 0, { fart: 0.8, langd: 0.9, dovt: 700 })], annars: () => brus(0.9, 260, 0.7), ton: () => (tonen(98, 49, 0.9, { typ: 'sawtooth', styrka: 0.12 }), toner([196, 246.94, 293.66, 349.23], 0.22, 0.15, 0.25, 0.13, 'triangle'), ren(392, 0.6, 0.17, 0.78, 'triangle')) }),
+  // Den rusar rakt fram, och hugger i tomma vattnet.
+  rusar: () => ({ in: [dovt('svep', 0.7, 0, { fart: 0.55, dovt: 1500 }), dovt('snark', 0.4, 0, { nr: 1, fart: 0.8, langd: 0.6, dovt: 1100 }), ...porl(5, 0.34, 0.05, 0.6)], annars: () => brus(0.5, 700, 0.5), ton: () => (tonen(98, 392, 0.45, { typ: 'sawtooth', styrka: 0.1 }), tonen(49, 98, 0.45, { typ: 'triangle', styrka: 0.2 })) }),
+  utfall: () => ({ in: [dovt('lucka', 0.8, 0, { fart: 0.8, dovt: 2200 }), ['klick', 0.5, 0.01, { fart: 0.5, dovt: 3000 }], dovt('svep', 0.5, 0.02, { fart: 0.5, dovt: 1100 }), ...porl(6, 0.4, 0.08, 0.7)], annars: () => (brus(0.1, 2300, 0.6), brus(0.5, 500, 0.4, 0.04)), ton: () => (tonen(130.8, 65.4, 0.3, { typ: 'triangle', styrka: 0.24 }), toner([523.25, 659.26, 783.99], 0.24, 0.13, 0.12, 0.07, 'triangle')) }),
   // Simtag i takt: en ton högre för varje gång de gör det tillsammans.
   takt: (h) => { const hz = SKALA[Math.min(7, h.nr ?? 1)]; return { in: [['bubblor', 0.12, 0.02, { fart: 1.3 }]], ton: () => (ren(hz, 0.34, 0.2), ren(hz * 2, 0.22, 0.1, 0.01), ren(hz * 4, 0.08, 0.05)) }; },
   knakar: () => ({ in: [dovt('tra-knak', 0.62, 0, { fart: 0.8, dovt: 2000 })], annars: () => knarr(96, 0, 0.12) }),

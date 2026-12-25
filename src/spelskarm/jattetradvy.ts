@@ -3,6 +3,7 @@ import { INST } from '../installningar';
 import { iSkogen } from '../regler/skogen';
 import { mjuk } from '../regler/skogsmorker';
 import { HJARTAT, HJARTKROK, INNE, KANT, kanten, KLYKAN, ROTBEN, TRAD } from '../varldar/jattetradet';
+import { andetaget } from './andetaget';
 import { klump } from './barnsten';
 import { boll, hud, ihop, kontur, konturform, malatMaterial, pa, slump } from './former';
 import { halva } from './hackar';
@@ -70,9 +71,9 @@ function stammen(): G[] {
   del.push(lys(rotform([[2, 8.5, -491], [3.6, 13, -491.3], [5.6, 17, -491.4], [8, 21, -491.2], [11, 24, -491]], (t) => 2.1 - 1.7 * t, { n: 24, sidor: 12, fro: 304, ton: '#8f9fa6', mossa: 0.2 }), 0));
   del.push(lys(rotform([[-4.2, 16.4, -490], [-2.2, 18.2, -488.9], [0.4, 18.5, -487.9], [2.5, 17.95, HJARTAT.z], [4.6, 17.5, -487.7], [6.4, 17.4, -489.6], [7, 18.6, -491.2]], (t) => 0.62 - 0.32 * Math.sin(t * P), { n: 34, sidor: 9, fro: 305, ton: '#93a2a8', mossa: 0.45 }), 0));
   for (const [i, p] of ([[[-5.4, 20, -491], [-9, 22.4, -488], [-13, 23, -486]], [[7, 19.4, -491.2], [11, 20.4, -487.6], [14, 20.6, -485]], [[-3.6, 16.4, -491.4], [-7, 17.4, -495], [-9.6, 16, -498.5]], [[5.4, 17, -492], [8, 18, -495.4], [10, 16.4, -498.6]], [[-3.6, 16, -489.6], [-8, 18.4, -486], [-11, 18.6, -483]]] as P3[][]).entries()) del.push(lys(rotform(p, (t) => 0.85 - 0.62 * t, { n: 12, sidor: 7, fro: 310 + i, ton: '#8f9fa6', mossa: 0.3 }), 0));
-  // Golvet i klykan: en tuva av mossa där den stora stammen en gång bröts av.
+  // Golvet i klykan: en tuva av mossa där den stora stammen en gång bröts av. Den når ut i hörnen, lika långt som det går att gå.
   const g = [[0.02, 0.03], [0.6, 0.03], [1.2, 0.02], [1.75, 0], [2.08, -0.05], [2.2, -0.2], [2.1, -0.42], [1.5, -0.56], [0.8, -0.62], [0.02, -0.64]];
-  del.push(lys(fargaMed(hud(Array.from({ length: 30 }, (_, i) => { const a = -(i / 30) * 2 * P; return g.map(([r, y]): P3 => { const q = r * (1 + 0.035 * Math.sin(a * 5) + 0.02 * Math.sin(a * 9 + 1)); return [KLYKAN.x + Math.sin(a) * q, KLYKAN.y + y, KLYKAN.z + Math.cos(a) * q]; }); })), (x, y, z) => (y > KLYKAN.y - 0.12 ? c.set(MOSSA[slump(Math.round(x * 3), Math.round(z * 3)) > 0.5 ? 1 : 0]) : c.set('#7d6a5c'))), 0));
+  del.push(lys(fargaMed(hud(Array.from({ length: 30 }, (_, i) => { const a = -(i / 30) * 2 * P; const ut = (Math.cos(a) ** 4 + Math.sin(a) ** 4) ** -0.25; return g.map(([r, y]): P3 => { const q = r * ut * (1.01 + 0.035 * Math.sin(a * 5) + 0.02 * Math.sin(a * 9 + 1)); return [KLYKAN.x + Math.sin(a) * q, KLYKAN.y + y, KLYKAN.z + Math.cos(a) * q]; }); })), (x, y, z) => (y > KLYKAN.y - 0.12 ? c.set(MOSSA[slump(Math.round(x * 3), Math.round(z * 3)) > 0.5 ? 1 : 0]) : c.set('#7d6a5c'))), 0));
   for (const [x, y, z, s] of [[-3.3, 5.4, -484.24, 0.24], [-3.05, 9.3, -484.55, 0.2], [-3.4, 2.2, -484.2, 0.17]] as const) del.push(...barkoga(x, y, z, s).map((q) => lys(q, 0)));
   return del;
 }
@@ -164,6 +165,7 @@ export function jattetradet(vy: Varldsvy, ljus: Sken) {
   kronkant.instanceMatrix = krona.instanceMatrix;
   krona.castShadow = true;
   krona.frustumCulled = kronkant.frustumCulled = false;
+  krona.count = kronkant.count = 0;
   vy.rot.add(kropp, krona, kronkant);
   // ---------- Greppen på kanten ----------
   const grepp: Plats[] = d.stam.grepp.map(([, y], n) => { const h = Math.min(y + 1.35, 12.1), [x, , z] = kanten(h, 1); const v = (n % 2 ? 1 : -1) * (0.3 + 0.16 * slump(n, 72)); return { x: x + Math.sin(v) * KANT, y: h + (slump(n, 73) - 0.5) * 0.2, z: z + Math.cos(v) * KANT * 0.99, s: 0.68 + 0.16 * slump(n, 74), vrid: v, luta: -0.07, rull: -v * 0.5, vaken: 0 }; }), droppar = new Klunga(vy, klump(), grepp, 0.045, { skugga: true }), nyss = grepp.map(() => 9), matt = grepp.map((q) => q.s);
@@ -178,16 +180,17 @@ export function jattetradet(vy: Varldsvy, ljus: Sken) {
   const TOPP = 17.55, bladen: Plats[] = Array.from({ length: N }, () => ({ x: HJARTAT.x, y: TOPP, z: HJARTAT.z, s: 1, vaken: 0, q: new THREE.Quaternion() })), knopp = new Klunga(vy, blad, bladen, 0.035, { skugga: true }), e = new THREE.Euler(0, 0, 0, 'YXZ');
   const karna = ljus.ny({ x: HJARTAT.x, y: HJARTAT.y, z: HJARTAT.z, r: 1, gloria: 3, bak: true, farg: '#ffd98a', lampa: 9, fri: true }), krokljus = ljus.ny({ x: HJARTKROK.x, y: HJARTKROK.y + 0.9, z: HJARTKROK.z, r: 1, gloria: 0.8, farg: LJUS.kada, fri: true });
   const rep = new Strangar(vy, 3, 30, 7, (_k, i, j) => new THREE.Color((i + j) % 4 ? '#c7ab84' : '#a98a63'), { kant: 0.032 });
-  let ogla: P3 = [d.ogla.x, 14.2, d.ogla.z], oppen = trad.lyft, drag = 0;
+  let ogla: P3 = [d.ogla.x, 14.2, d.ogla.z], oppen = trad.lyft, drag = 0, stilla = 0;
   vy.grepp.set(d.ogla.id, () => ({ p: ogla, r: 0.09, ut: 0.4 }));
   // ---------- Andetaget och eldflugorna ----------
+  andetaget(vy, ljus, trad, sk);
   const M = 14, prickar = Array.from({ length: M }, (_, i) => ljus.ny({ x: 0, y: 0, z: 0, r: 1, gloria: 0.3 + 0.2 * slump(i, 80), farg: i % 3 ? '#c9fff4' : LJUS.eld, fri: true }));
   // ---------- Löven som de seglar ner på ----------
   const loven = [0, 1].map((i) => { const m = new THREE.Mesh(vaken(konturform(lys(tjocktlov(2.7, i ? '#f0b13e' : '#e5c64a', 0.2, 0.36, 7), 0.4)), 1), lysmalat), g = new THREE.Group(); g.add(m, new THREE.Mesh(m.geometry, kontur(0.045))); vy.rot.add(g); return g; });
   // ---------- Så här gör man ----------
   const [fx, fz] = d.stam.fot, fotring = vy.ring(0.95, 'klibb', 'hall', fx, 0.05, fz), dragring = vy.ring(0.8, 'klibb', 'hall', d.ogla.sta[0], KLYKAN.y + 0.06, d.ogla.sta[1]), stor = new Handlingsknapp('klibb', 0.8), liten = new Handlingsknapp('skall', 0.7);
   vy.lagg(stor.g, fx, 2.3, fz);
-  vy.lagg(liten.g, 0, 2, 0);
+  vy.rot.add(liten.g);
 
   vy.uppdatera.push((t, dt) => {
     const [h0, h1] = vy.v.hundar, zm = (h0.z + h1.z) / 2, nara = zm < d.glanta + 46, klar = trad.fas === 'klar', vaknar = trad.fas === 'vaknar', e_ = vy.v.hundar[sk], k = vy.v.hundar[kl], { lykta } = trad;
@@ -268,14 +271,17 @@ export function jattetradet(vy: Varldsvy, ljus: Sken) {
     const vidFoten = trad.fas === 'sover' && !trad.uppe && !klatt.fas && lykta.lage === 'bars' && zm < d.glanta + 2, vidOglan = trad.hanger && trad.fas === 'sover', nf = Math.hypot(k.x - fx, k.z - fz), no = Math.hypot(k.x - d.ogla.sta[0], k.z - d.ogla.sta[1]);
     fotring.rita(t, dt, { visa: vidFoten, nara: nf < 5, haller: false });
     dragring.rita(t, dt, { visa: vidOglan, nara: no < 4, haller: trad.drar });
-    vidOglan ? stor.g.position.set(d.ogla.x + 0.1, 15.3, d.ogla.z + 0.4) : stor.g.position.set(fx, 2.5, fz + 0.2);
-    stor.rita(t, dt, (vidFoten && nf < 7) || (vidOglan && !trad.drar), vidOglan || nf < 1.2);
+    // Hänger hon kvar fast nästa grepp lyser visar knappen vid det att hon ska hålla den inne.
+    stilla = trad.fas === 'sover' && klatt.fas === 'sitter' && klatt.pa < klatt.sist && klatt.lyst(klatt.pa + 1) && !klatt.vill ? stilla + dt : 0;
+    const vidare = stilla > 0.7, [gx, gy, gz] = d.stam.grepp[Math.min(klatt.sist, klatt.pa + 1)];
+    vidOglan ? stor.g.position.set(d.ogla.x + 0.1, 15.3, d.ogla.z + 0.4) : vidare ? stor.g.position.set(gx + 0.2, gy + 1.1, gz + 0.9) : stor.g.position.set(fx, 2.5, fz + 0.2);
+    stor.rita(t, dt, (vidFoten && nf < 7) || vidare || (vidOglan && !trad.drar), vidOglan || vidare || nf < 1.2);
     const ropar = trad.fas === 'sover' && ((trad.morkt >= 0 && (trad.inne(e_) || Math.hypot(e_.x - d.x, e_.z - d.inne.z) < 5) && (klatt.fas === 'sitter' || nf < 2.4)) || (trad.senast >= d.hyllor.length && trad.lyft > 0.92));
     liten.g.position.set(e_.x, e_.y + 1.6, e_.z + 0.2);
     liten.rita(t, dt, ropar && !trad.flyger && !trad.fangad, true);
   });
   // Klasarna ritas när kameran står på sin plats: de som är för nära viker undan för den.
-  let ritat = 0, syns = plats.length;
+  let ritat = 0, syns = 0;
   const bild = new THREE.Frustum(), runt = new THREE.Sphere();
   // De klasar som är i bild ligger först i listan. Resten, som hela kronan när man är nere i gläntan, kastar bara skugga.
   krona.onBeforeShadow = () => void (krona.count = plats.length);

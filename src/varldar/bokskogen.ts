@@ -1,7 +1,7 @@
 import { BO, tomBana, type Block, type Godis, type Mal, type Moment } from '../regler/bana';
 import { GangLage, type Gang, type P3, type Stam } from '../regler/klattring';
 import type { Lovhog } from '../regler/lovhogar';
-import { GREN, iSkogen, langsVagen, skogen, type Hatt, type Lyktor, type ParLage, type Skog, type Uggla } from '../regler/skogen';
+import { iSkogen, KORG, langsVagen, skogen, type Hatt, type Lyktor, type ParLage, type Skog, type Uggla } from '../regler/skogen';
 import type { Bojtrad, Bok, Rotvag } from '../regler/skogsbroar';
 import type { Nattgang } from '../regler/skogsmorker';
 import { Led, type P2 } from '../regler/skogsvag';
@@ -144,6 +144,7 @@ const ROTVAG: Rotvag = {
   gunga: { fran: paRoten(PELARE[1][0], PELARE[1][1]), ned: 1.5 },
   lianer: [{ s: 1.2, under: [2.25, -160.75] }, { s: 2.6, under: [4.5, -161] }, { s: 12.3 }],
   hanger: { nara: [1.95, 1.2, 0], borta: 2.6 },
+  land: -176, hem: [[-1.6, -159.6], [-6.6, -155.6]],
 };
 const tvars = (z: number, topp: number, d: number, x0: number, x1: number, hal: readonly number[], b: number, hojd: number): Block[] => {
   const kant = [x0, ...hal.flatMap((x) => [x - b / 2, x + b / 2]), x1];
@@ -182,13 +183,13 @@ const HALL: Block = rundel(8.9, -232.6, 1.5, 3.6, 'sten');
 
 // ---------- 4. Jätteugglan ----------
 const UGGLA: Uggla = {
-  x: 0, z: -320.4, r: 4.1, zon: -280, gren: [0, -313.6],
+  x: 0, z: -320.4, r: 4.1, zon: -280, korg: [0, -314],
   spar: [
     // Först smyger de ihop.
     [-3, -289, 'skall', 0], [3, -289.6, 'klibb', 0],
     // Sedan var sin gång.
     [-2.6, -293.6, 'skall', 1], [3.7, -295, 'klibb', 2], [-3.6, -298.6, 'skall', 3], [2.4, -301.2, 'klibb', 4],
-    [-GREN.plats, -313.6, 'skall', 5], [GREN.plats, -313.6, 'klibb', 5],
+    [-KORG.plats, -314, 'skall', 5], [KORG.plats, -314, 'klibb', 5],
   ],
   start: [[-1.15, -277.4], [1.05, -278]], delar: [1, 5],
   // Mossan ligger så tätt att den stora går från tuva till tuva.
@@ -198,7 +199,7 @@ const UGGLA: Uggla = {
     [{ typ: 'fint', vila: 1.8, tid: 0 }, { typ: 'hoger', vila: 1.5, tid: 1.4 }, { typ: 'bakat', vila: 1.7, tid: 3 }, { typ: 'svep', vila: 2.7, tid: 2.9 }, { typ: 'bada', vila: 2.4, tid: 1.3 }, { typ: 'vanster', vila: 1.4, tid: 1.2 }],
     [{ typ: 'bada', vila: 2.6, tid: 1.3 }, { typ: 'fint', vila: 2.1, tid: 0 }, { typ: 'svep', vila: 1.6, tid: 2.6 }, { typ: 'vanster', vila: 2.6, tid: 1.2 }, { typ: 'hoger', vila: 1.7, tid: 1.2 }, { typ: 'bakat', vila: 2.4, tid: 2.4 }],
   ],
-  flyg: [[0, 0, 0, -313.6], [1.5, 0, 1.6, -313.9], [3.4, 0.2, 6.4, -317], [5.8, 1.6, 13, -327.5], [8.2, 3, 16.6, -341.5], [10.8, 1.8, 16.2, -358.5], [13.6, -1.6, 12.2, -377], [16, -2.2, 6.8, -392.5], [18, -0.8, 2.2, -404.5], [19.6, 0, 0, -411]],
+  flyg: [[0, 0, 0, -314], [1.5, 0, 1.6, -314.3], [3.4, 0.2, 6.4, -317], [5.8, 1.6, 13, -327.5], [8.2, 3, 16.6, -341.5], [10.8, 1.8, 16.2, -358.5], [13.6, -1.6, 12.2, -377], [16, -2.2, 6.8, -392.5], [18, -0.8, 2.2, -404.5], [19.6, 0, 0, -411]],
 };
 const MOSSA = { x: -4.4, z: -506 };
 /** Här slutar skogen, vid havet. */
@@ -301,6 +302,8 @@ const langs = (v: Varld, h: HundLage, led: Led, hattar: readonly Hatt[], s: numb
   const [jag, ut] = led.vid(h.x, h.z), pa = (q: number, nara = 0.3): Mal => { const [x, z] = led.pa(q); return { x, z: q <= 0 ? z + 0.8 : q >= led.langd ? z - 1.3 : z, nara }; };
   // Ytterst på en udde i strandkanten går den först rakt in på land.
   if (ut > 1.1 && h.z > kant - 1.6 && h.z < kant + 0.1) return { x: h.x, z: kant + 0.9, nara: 0.2 };
+  // Den som ska tillbaka för att hämta sin vän går ända fram till den sista svampen, annars står den kvar på land.
+  if (ut > 1.1 && h.z < land + 0.6 && s < led.langd) { const [x, z] = led.pa(led.langd); return { x, z: z - 0.7, nara: 0.25 }; }
   if (ut > 1.1 && (h.z > kant || h.z < land + 0.6)) return pa(h.z > kant ? 0 : led.langd);
   const nu = Math.max(jag - 1.6, Math.min(jag + 1.6, s)), fram = Math.sign(nu - jag), dit = led.pa(nu + fram * 0.6), { iMossen } = iSkogen(v);
   const sover = iMossen.some((k) => k.niva < 0.75 && hattar.includes(k.h) && Math.hypot(k.h.x - dit[0], k.h.z - dit[1]) < k.h.r * 0.8 && Math.hypot(k.h.x - h.x, k.h.z - h.z) > k.h.r * 0.7);
@@ -340,6 +343,8 @@ const overGangen = (g: GangLage, bortom: P2) => (v: Varld, i: H): Mal => {
   if (fram > g.langd * 0.6) return vidare;
   return Math.abs(ut) > 0.28 ? { x: q.x - fx * 0.8, z: q.z - fz * 0.8, nara: 0.15 } : { x: q.x + fx * 1.2, z: q.z + fz * 1.2, nara: 0.1 };
 };
+/** Ytterst på en udde i strandkanten går den rakt in på land först. Annars genar den över vattnet, om och om igen. */
+const franUdden = (h: HundLage, strand: number): Mal | null => (h.paMarken && Math.abs(h.y) < 0.1 && h.z < strand - 0.1 && h.z > strand - 2.4 ? { x: h.x, z: strand + 0.6, nara: 0.3 } : null);
 /** Det smala trädet: den lilla tänder greppen, den stora klättrar ut i toppen och böjer ner det med sin tyngd, och den lilla springer över och väcker rötterna som håller kvar det. */
 function bojen(): Moment {
   const { fot, under: [[ux, uz]], rotter: [rx, rz], ned } = SKOG.boj, LAND = -130.2;
@@ -348,13 +353,14 @@ function bojen(): Moment {
     // Reser sig trädet medan den lilla är på andra sidan, och den stora har klättrat ner, hämtas den.
     fel: (v, i) => { const q = iSkogen(v).boj; return v.hundar[i].z < -127 && !q.landat && !q.fas && !q.kast; },
     skall: (v, i) => {
-      const q = iSkogen(v).boj, h = v.hundar[i];
+      const q = iSkogen(v).boj, h = v.hundar[i], inat = franUdden(h, -120);
+      if (inat && !q.gang.pa[i]) return inat;
       if (h.z < -128.6 && !q.gang.pa[i]) return q.klar ? { x: -0.6, z: -132.6, nara: 0.6 } : { x: rx - 1.7, z: rz + 0.3, nara: 0.9, gor: q.vakna <= 0 ? 'skall' : undefined };
       if (q.landat) return overGangen(q.gang, [q.d.av[0], q.d.av[2] - 1])(v, i);
       // Den tänder bara nästa grepp, när den som klättrar behöver det.
       return { x: ux, z: uz, nara: 0.5, gor: q.fas === 'sitter' && q.tanda < q.sist && q.tanda <= q.pa + 1 ? 'skall' : undefined };
     },
-    klibb: (v, i) => { const q = iSkogen(v).boj; return q.klar ? (v.hundar[i].z < -128.6 && !q.gang.pa[i] ? { x: ned[0], z: ned[1] - 0.8, nara: 0.6 } : overGangen(q.gang, ned)(v, i)) : { x: fot[0], z: fot[1], nara: 0.6, gor: 'skall' }; },
+    klibb: (v, i) => { const q = iSkogen(v).boj, inat = !q.gang.pa[i] && franUdden(v.hundar[i], -120); if (inat) return inat; return q.klar ? (v.hundar[i].z < -128.6 && !q.gang.pa[i] ? { x: ned[0], z: ned[1] - 0.8, nara: 0.6 } : overGangen(q.gang, ned)(v, i)) : { x: fot[0], z: fot[1], nara: 0.6, gor: 'skall' }; },
   };
 }
 /** Rotlabyrinten: de öppnar för varandra, en gång var. Reglerna vet var var och en ska. */
@@ -364,9 +370,9 @@ function irrgangen(): Moment {
 }
 /** Den långa roten: den stora går ovanpå, och den lilla springer under och viker undan bladen. Ute över vattnet gungar den stora roten så att lianerna slaknar, och då väcker den lilla knutarna på stocken. */
 function roten(): Moment {
-  const { stam: { fot, id }, hinder, lianer } = SKOG.rot, LAND = -176, bortom: P2 = [9.2, LAND - 1.4];
+  const { stam: { fot, id }, hinder, lianer, land: LAND } = SKOG.rot, bortom: P2 = [9.2, LAND - 1.4], bredvid: P2 = [6.8, LAND - 2];
   return {
-    id, scen: 1, x: fot[0], z: -148, nara: 13, direkt: true, klar: (v) => iSkogen(v).rot.klar && over(v, LAND),
+    id, scen: 1, x: fot[0], z: -148, nara: 13, direkt: true, klar: (v) => over(v, LAND), // Kommer båda över på något annat sätt är det också bra.
     skall: (v, i) => {
       const q = iSkogen(v).rot, stor = v.med('klibb'), a = q.gang.pa[stor], n = q.tur;
       const pa = q.stock.pa[i];
@@ -379,7 +385,8 @@ function roten(): Moment {
       const [x, z] = a && a.s < hinder.at(-1)!.s ? hinder.at(-1)!.under : lianer[n].under!;
       return { x, z, nara: 0.5, gor: q.slak > 0 ? 'skall' : undefined };
     },
-    klibb: (v, i) => (iSkogen(v).rot.klar ? overGangen(iSkogen(v).rot.stock, bortom)(v, i) : { x: fot[0], z: fot[1], nara: 0.6, gor: 'skall' }),
+    // Den stora väntar en bit bort, så att den lilla får plats att kliva av stocken.
+    klibb: (v, i) => (iSkogen(v).rot.klar ? overGangen(iSkogen(v).rot.stock, bredvid)(v, i) : { x: fot[0], z: fot[1], nara: 0.6, gor: 'skall' }),
   };
 }
 /** Den ihåliga boken: den lilla lyser inifrån. Uppe på kanten öppnar sig knoppen när det lyser ur hålet, och bara den stora når den. */
@@ -439,7 +446,7 @@ function smyga(): Moment {
     if (inne && u.lage !== 'sover' && !u.fritt) return jag;
     if (s.redoAttVacka()) return min === 'skall' ? { ...jag, gor: 'skall' } : jag;
     const n = UGGLA.spar.findIndex((q, k) => q[2] === min && u.aktiv(k)), [x, z] = UGGLA.spar[n] ?? [], ga = (x: number, z: number, nara = 0.3) => ({ x, z, nara }), vantar = inne ? jag : start;
-    // Någon har lämnat sin plats på grenen: gå tillbaka dit.
+    // Någon har lämnat sin plats i korgen: gå tillbaka dit.
     if (u.tur >= u.grupper) { const eget = UGGLA.spar.at(min === 'skall' ? -2 : -1)!; return nara(h, eget[0], eget[1]) > 1 ? ga(eget[0], eget[1], 0.35) : jag; }
     if (u.tur >= UGGLA.delar[1]) {
       // Bland kvistarna går den lilla före och tänder mossan, och den stora kommer efter.
@@ -449,8 +456,8 @@ function smyga(): Moment {
       return tand > vid + 1 ? ga(tuvor[vid + 1][0], tuvor[vid + 1][1], 0.2) : jag;
     }
     if (n < 0) return vantar;
-    // I början smyger de ihop, och den går aldrig långt före sin vän.
-    if (!u.tur) return !s.smyger(van) && van.z > UGGLA.zon + 3 ? vantar : ga(x!, Math.max(z!, van.z - 1.3));
+    // I början smyger de ihop, och den går aldrig långt före sin vän. Har vännen redan varit vid sitt märke väntar den inte.
+    if (!u.tur) return !s.smyger(van) && van.z > UGGLA.zon + 3 ? vantar : ga(x!, UGGLA.spar.some((q, k) => q[2] !== min && u.aktiv(k)) ? Math.max(z!, van.z - 1.3) : z!);
     // Rör sig vännen hela tiden tar datorns hund några steg i taget. Så kort stund bryr hon sig inte om, och snart är det vännens tur igen.
     return !stilla(van) && !(v.auto[i] && v.stegNr % 72 < 18) && s.smyger(van) ? vantar : ga(x!, z!);
   };

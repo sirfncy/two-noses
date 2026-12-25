@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../../installningar';
 import { iDjungeln } from '../../regler/djungeln';
 import type { Varld } from '../../regler/varld';
-import { HYLLOR, TOPPEN } from '../../varldar/djungeln';
+import { HYLLOR, JAKTEN, TOPPEN } from '../../varldar/djungeln';
 import { dimma } from '../former';
 import type { Bilden } from '../kapitelvy';
 import type { Varldsvy } from '../varldsvy';
@@ -19,10 +19,11 @@ const MORGON = { topp: '#7cc9e4', dis: '#d9efc6', sken: '#fff2c4', nara: '#2c7a5
 const DAG = { topp: '#58bfe6', dis: '#cdeed6', sken: '#fffbe0', nara: '#23805a', upp: '#e2f6ee', ner: '#aabf76', luft: 1.45, solf: '#fff0c6', sol: 2.6, glod: 0.05, natt: 0 };
 const ANGA = { topp: '#79c3d0', dis: '#f0dcb8', sken: '#fff0c0', nara: '#3b7a55', upp: '#eef0d8', ner: '#c79a72', luft: 1.42, solf: '#ffe2a6', sol: 2.45, glod: 0.15, natt: 0 };
 const GULD = { topp: '#7aa5d4', dis: '#ffd39a', sken: '#fff0a8', nara: '#5a6d52', upp: '#f3e6d6', ner: '#c98f68', luft: 1.3, solf: '#ffd28a', sol: 2.6, glod: 0.35, natt: 0 };
+const ELD = { topp: '#6a6cb0', dis: '#ff9f68', sken: '#ffdc88', nara: '#5c4a50', upp: '#e8c0c8', ner: '#e0805a', luft: 1.32, solf: '#ffc47e', sol: 2.3, glod: 0.65, natt: 0.05 };
 const LAVA = { topp: '#4a3f86', dis: '#d9745c', sken: '#ffb35c', nara: '#5a3350', upp: '#c9a8dc', ner: '#ff7a48', luft: 1.35, solf: '#ffbf8a', sol: 1.75, glod: 0.85, natt: 0.25 };
 const KVALL = { topp: '#33307c', dis: '#c4607a', sken: '#ffb267', nara: '#4a2f58', upp: '#b9a5ee', ner: '#ff7a50', luft: 1.35, solf: '#ffc79a', sol: 1.75, glod: 1, natt: 0.7 };
 const STUNDER: Stund[] = [
-  { z: 80, ...GRYNING }, { z: 24, ...GRYNING }, { z: 6, ...MORGON }, { z: -90, ...MORGON }, { z: -130, ...DAG }, { z: -345, ...DAG }, { z: -400, ...ANGA }, { z: -468, ...ANGA }, { z: -484, ...GULD }, { z: -503, ...GULD }, { z: -522, ...LAVA }, { z: -585, ...LAVA }, { z: -612, ...KVALL }, { z: -700, ...KVALL },
+  { z: 80, ...GRYNING }, { z: 24, ...GRYNING }, { z: 6, ...MORGON }, { z: -90, ...MORGON }, { z: -130, ...DAG }, { z: -345, ...DAG }, { z: -400, ...ANGA }, { z: -468, ...ANGA }, { z: -484, ...GULD }, { z: -512, ...GULD }, { z: -590, ...ELD }, { z: -522 - JAKTEN, ...LAVA }, { z: -585 - JAKTEN, ...LAVA }, { z: -612 - JAKTEN, ...KVALL }, { z: -700 - JAKTEN, ...KVALL },
 ];
 const [c0, c1] = [new THREE.Color(), new THREE.Color()];
 let nu = 1e9;
@@ -34,7 +35,7 @@ export const virvel = { mer: 0, prick: true };
 /** Nästa bild får det nya ljuset direkt, i stället för att glida dit. */
 export const bytljus = () => { nu = 1e9; };
 /** Där vulkanens topp står på riktigt, så att den växer rätt när man kommer närmare. */
-const BERGET = { z: -905, h: 128, b: 300 };
+const BERGET = { z: -905 - JAKTEN, h: 128, b: 300 };
 
 export function himlen(vy: Varldsvy) {
   himmel = new Djungelhimmel();
@@ -59,7 +60,7 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
   bild.luft.intensity = m('luft');
   bild.sol.color.copy(farg('solf'));
   bild.sol.intensity = m('sol');
-  riktning.copy(SIDA).lerp(LAGT, mjuk(nu, -470, -520)).normalize();
+  riktning.copy(SIDA).lerp(LAGT, mjuk(nu, -470, -560)).normalize();
   bild.sol.position.copy(bild.sol.target.position).addScaledVector(riktning, 42);
   const u = himmel.u, kam = bild.kam.position, bort = Math.max(120, kam.z - BERGET.z), upp = kam.y;
   for (const k of ['topp', 'dis', 'sken', 'nara'] as const) u[k].value.copy(farg(k));
@@ -68,8 +69,8 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
   // Vulkanen står kvar på sin plats, så den växer och glider åt sidan som ett riktigt berg.
   const bredd = Math.atan(BERGET.b / bort);
   u.vulkan.value.set(Math.atan2(-kam.x * 0.6, bort), Math.atan((BERGET.h - upp) / bort), bredd, virvel.prick ? 4.6 / bort : 0);
-  const liten = 0.012 + 0.012 * mjuk(nu, 0, -480) + 0.05 * mjuk(nu, -480, -630) + virvel.mer;
-  u.hal.value.set(0.055, Math.atan((BERGET.h - upp) / bort) + 0.17 - 0.06 * mjuk(nu, -400, -630), liten);
+  const liten = 0.012 + 0.012 * mjuk(nu, 0, -480) + 0.05 * mjuk(nu, -480, -630 - JAKTEN) + virvel.mer;
+  u.hal.value.set(0.055, Math.atan((BERGET.h - upp) / bort) + 0.17 - 0.06 * mjuk(nu, -400, -630 - JAKTEN), liten);
   const dis = farg('dis'), fog = bild.scen.fog as THREE.Fog;
   dimma.farg.value.copy(dis);
   fog.color.copy(dis);
@@ -81,7 +82,10 @@ type Lage = [z: number, hojd: number, titt: number, bort: number, mer: number];
 const LAGEN: Lage[] = [
   [14, 0.27, 3.9, 1.5, 54], [5, 0.33, 3.6, 2.5, 44], [-6, 0.5, 2.6, 4.5, 32], [-24, 0.56, 1.6, 4, 30], [-40, 0.52, 1.9, 3.5, 34], [-60, 0.5, 2, 3.5, 34], [-68, 0.44, 3.4, 5.5, 34], [-84, 0.36, 3.2, 3, 40], [-98, 0.34, 3.2, 4, 50],
   [-110, 0.5, 1.9, 6, 34], [-190, 0.5, 1.9, 6, 34], [-198, 0.4, 2.2, 6.5, 46], [-276, 0.4, 2.2, 6.5, 46], [-286, 0.5, 1.6, 2, 36], [-300, 0.7, 0.4, 2.5, 26], [-318, 0.66, 0.6, 2.5, 26], [-345, 0.6, 1, 2, 28], [-364, 0.5, 1.4, 1.2, 30], [-375, 0.52, 1.6, 1.5, 30],
-  [-388, 0.62, 0.8, 2, 26], [-408, 0.56, 1.4, 2, 34], [-416, 0.4, 3.4, 5, 36], [-470, 0.4, 3.4, 5, 36], [-478, 0.4, 3, 3, 40], [-490, 0.36, 3.6, 5.5, 34], [-504, 0.42, 2.6, 4, 34], [-512, 0.6, 1, 3, 28], [-566, 0.6, 1, 3, 30], [-582, 0.5, 2, 3.5, 30], [-606, 0.5, 2, 3.5, 30], [-612, 0.4, 2.2, 3, 40], [-640, 0.36, 1.6, 4, 50],
+  [-388, 0.62, 0.8, 2, 26], [-408, 0.56, 1.4, 2, 34], [-416, 0.4, 3.4, 5, 36], [-470, 0.4, 3.4, 5, 36], [-478, 0.4, 3, 3, 40], [-490, 0.36, 3.6, 5.5, 34], [-504, 0.42, 2.6, 4, 34],
+  // Jakten: bakom dem och lågt, så att träden framför syns hela och tyrannosaurien är med i bilden till höger.
+  [-513, 0.4, 1.9, 6, 36], [-642, 0.38, 1.9, 6, 38], [-653, 0.5, 1.6, 5, 32],
+  ...([[-512, 0.6, 1, 3, 28], [-566, 0.6, 1, 3, 30], [-582, 0.5, 2, 3.5, 30], [-606, 0.5, 2, 3.5, 30], [-612, 0.4, 2.2, 3, 40], [-640, 0.36, 1.6, 4, 50]] as Lage[]).map(([z, ...q]): Lage => [z - JAKTEN, ...q]),
 ];
 function laget(z: number) {
   let i = 0;
@@ -96,6 +100,8 @@ export function kameran(v: Varld) {
   if (i.ombord === 'hals' && j.z > -14 && i.z > -26) return { ...ut, z: (i.z + j.z) / 2 + 1.5, bort: ut.bort + 1.5 };
   // I luften i helikoptern följer kameran med lite närmare.
   if (d.heli.lage === 'flyger' || d.heli.lage === 'hatten' || d.heli.lage === 'framme') return { ...ut, hojd: 0.22, titt: 1.2, bort: 2.5 };
+  // Bredvid tyrannosaurien, så att både den och hundarna får plats.
+  if (d.jakt.pagar) return { ...ut, x: 1.1, z: d.jakt.z + (d.jakt.lage === 'reser' ? 1.5 : 0.6) };
   return ut;
 }
 export { HYLLOR, TOPPEN, INST };

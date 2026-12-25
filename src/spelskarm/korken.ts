@@ -185,8 +185,9 @@ export function korken(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sandmol
   vy.lagg(pelaren.g, x, 0, z);
   let bubbla = 0, sett = q.borta, s = 0, varv = 0, upp = 0, ufart = 0;
   vy.uppdatera.push((t, dt) => {
-    const h = v.hundar[liten], van = v.hundar[liten ? 0 : 1], nara = Math.hypot(h.x - x, h.z - z), snurr = !q.borta && !vy.film && Math.min(nara, Math.hypot(van.x - x, van.z - z)) < 9;
-    fast.rita(t, dt, !q.borta);
+    const h = v.hundar[liten], van = v.hundar[liten ? 0 : 1], nara = Math.hypot(h.x - x, h.z - z), fritt = !hav.revet.draken?.nu, snurr = !q.borta && fritt && !vy.film && Math.min(nara, Math.hypot(van.x - x, van.z - z)) < 9;
+    // Märkena syns först när strömmarna framför är borta.
+    fast.rita(t, dt, !q.borta && fritt);
     // Hela varvet är pilar i den lillas färg. De ligger stilla tills den stora håller emot, och då far de runt.
     const at = q.lindat > 0.3 ? q.at : 1;
     varv += dt * (q.haller ? 1.5 : 0) * at;

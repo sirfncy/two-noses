@@ -1,6 +1,6 @@
 import { INST } from '../installningar';
 import type { Block, Mal } from './bana';
-import { bort, ga, klam, mjuk, type H, type Ljuset, type LyktLage } from './skogsmorker';
+import { bort, ga, klam, mjuk, uteMedLyktan, utanforMorkret, type H, type Ljuset, type LyktLage } from './skogsmorker';
 import { till, Vagnat, type P2, type Sten } from './skogsvag';
 import type { Styrning } from './styrning';
 import type { Byggare, Kroppen } from './tillagg';
@@ -135,7 +135,8 @@ export class RotportLage {
   ryck = 9;
   private form: Kroppen;
   private nyss = false;
-  constructor(readonly block: Block, readonly namn: string, bygg: Byggare) {
+  /** hem är den som inte har något bakom porten att göra förrän den är öppen för gott, och som därför alltid knuffas ut igen. */
+  constructor(readonly block: Block, readonly namn: string, bygg: Byggare, private hem?: H) {
     this.form = bygg.block(block);
   }
   get stangd() {
@@ -162,7 +163,7 @@ export class RotportLage {
       let tak = 0;
       v.hundar.forEach((h, i) => {
         if (h.bubbla || till(b, h.x, h.z) > v.typer[i].kropp.radie + 0.05) return;
-        b.b < b.d ? bygg.skjuts(i as H, (h.x < b.x + 0.1 ? -1 : 1) * L.knuff, 0) : bygg.skjuts(i as H, 0, (h.z < b.z + 0.1 ? -1 : 1) * L.knuff);
+        b.b < b.d ? bygg.skjuts(i as H, (h.x < b.x + 0.1 ? -1 : 1) * L.knuff, 0) : bygg.skjuts(i as H, 0, (h.z < b.z + 0.1 && i !== this.hem ? -1 : 1) * L.knuff);
         tak = 0.56;
       });
       this.oppen = Math.max(Math.min(tak, this.oppen), this.oppen - DT / L.stanger);
@@ -263,7 +264,7 @@ export class LabyrintLage {
     this.fasta = d.fasta.map((q) => hackblock(q));
     this.kroppar = this.fasta.map((b) => bygg.block(b));
     for (const q of d.levande) this.hack[q.id!] = new HackLage(q, bygg);
-    this.port = Object.fromEntries(Object.entries(d.portar).map(([namn, b]) => [namn, new RotportLage(b, namn as Portnamn, bygg)])) as Record<Portnamn, RotportLage>;
+    this.port = Object.fromEntries(Object.entries(d.portar).map(([namn, b]) => [namn, new RotportLage(b, namn as Portnamn, bygg, namn === 'port' ? kl : undefined)])) as Record<Portnamn, RotportLage>;
     this.skiva = new SkivLage(d.skiva, bygg);
     this.ratta = d.svampar.map(() => false);
     this.nat = new Vagnat(-12.5, 12.5, d.fran + 4, d.till, () => this.hinder(), () => this.nyckel());
@@ -338,7 +339,9 @@ export class LabyrintLage {
   }
   /** Krokarna lockar bara till sig lyktan så länge svansen behövs till annat där. */
   krokFri(n: number) {
-    const { port: p, d: { krokar } } = this;
+    const { port: p, d: { krokar } } = this, h = this.v.hundar[this.kl], k = this.lykta.d.krokar[n];
+    // Aldrig genom en häck: då hamnar ljuset på andra sidan, och de själva i mörkret.
+    if (this.vaggar().some((q) => [0.2, 0.4, 0.6, 0.8].some((f) => till(q, h.x + (k.x - h.x) * f, h.z + (k.z - h.z) * f) <= 0))) return false;
     return n === krokar[0] ? !p.port.vaken : n === krokar[1] ? this.delat && !p.stor1.vaken : n === krokar[2] ? this.delat && !p.slutS.vaken : !this.inne;
   }
   drar(n: 0 | 1 | 2) {
@@ -363,6 +366,14 @@ export class LabyrintLage {
   }
   /** Den som är i fel gång, eller vars vän är på andra sidan häcken, bärs till sin egen. */
   utanfor(i: H, p: { x: number; z: number }): [number, number, number] | null {
+    // Den stora kom över porten innan den lilla har öppnat den. Därinne kan den inte dra i roten, så den bärs tillbaka. Den lilla också, om lyktan fortfarande sover.
+    if ((i === this.kl || !this.lykta.vack) && !this.klar && !this.port.port.vaken && this.port.port.stangd && p.z < this.d.rader[3] - 0.5 && p.z > this.d.gangar.fran) return [0.3, 0, this.d.rader[3] + 1.7];
+    // Har skivan vridit sig medan någon var utanför är öppningen på andra sidan. Då bärs den in till sitt märke.
+    const { skiva } = this;
+    if (this.port.port.vaken && !this.delat && !this.klar && skiva.varv && skiva.vrider < 0 && p.z < this.d.fran && p.z > this.d.gangar.slut && this.nat.langd(p.x, p.z, [skiva.d.x, skiva.d.z]) === null) {
+      const [x, z] = this.marke(i);
+      return [x, 0, z];
+    }
     if (!this.delat || this.port.slutS.oppen > 0.5) return null;
     const { gangar: g } = this.d, s = i === this.sk ? -1 : 1, h = this.v.hundar[i];
     if (p.z > g.fran || p.z < g.slut || Math.sign(p.x) === s) return null;
@@ -392,7 +403,8 @@ export class LabyrintLage {
       p.slutL.ryck = 0;
       return hand('skog:klocka-somnar', 3);
     }
-    p.slutS.kvar = Infinity;
+    // Porten bakom den stora står också öppen nu, om lyktan är kvar på andra sidan.
+    p.slutS.kvar = p.stor2.kvar = Infinity;
     this.oppnar('slutL', 3, i);
     this.hack.mitt.ror(0, this.bygg, 0.35);
   }
@@ -424,9 +436,11 @@ export class LabyrintLage {
     if (this.delat) {
       // Hann den stora inte igenom medan porten var öppen? Efter två gånger står den öppen längre.
       if (p.stor2.kvar > 0 && k.z < g.b - 0.3) this.hann = true;
+      // Kom den stora tillbaka hit efter att den lilla gått vidare finns det ingen kvar som når blomman. Då står porten öppen.
+      if (!p.stor2.kvar && k.z > g.b && v.hundar[this.sk].z < g.b - 0.6) p.stor2.kvar = Infinity;
       const fore = p.stor2.kvar;
       // Den som har glömt lyktan på andra sidan ska kunna gå tillbaka.
-      if (fore > 0 && fore <= DT && k.z < g.b && q.z > g.b && q.lage !== 'bars') p.stor2.kvar = 0.5;
+      if (fore > 0 && fore <= DT && k.z < g.b && q.z > g.b && q.lage !== 'bars') p.stor2.kvar = Infinity;
       else if (fore > 0 && fore <= DT && !this.hann) this.miss++;
       if (p.slutS.vaken && this.forbi(g.slut - 2.2)) this.stangs();
     }
@@ -489,12 +503,18 @@ export class LabyrintLage {
   }
   /** När de står på var sitt märke stängs vägen tillbaka, och häcken växer upp mellan dem. */
   private delar() {
-    const { v, bygg, d: { gangar: g }, lykta: q, hack: { mitt, dorr } } = this, sida = (i: H) => (i === this.sk ? -1 : 1), rattLykta = q.lage === 'bars' || (q.x > 0.9 && q.z < g.fran - 0.5);
+    const { v, bygg, d: { gangar: g }, lykta: q, hack: { mitt, dorr } } = this, sida = (i: H) => (i === this.sk ? -1 : 1), rattLykta = q.lage === 'bars' || q.z < g.fran - 0.5;
     const ratt = rattLykta && ([0, 1] as const).every((i) => { const h = v.hundar[i]; return !h.bubbla && h.z < g.fran - 0.3 && h.x * sida(i) > 0.9; });
     if (!mitt.mal) {
       const pa = ratt && mitt.uppe <= 0 && ([0, 1] as const).every((i) => { const [x, z] = g.marken[i === this.sk ? 0 : 1], h = v.hundar[i]; return h.paMarken && bort(h, x, z) < 0.8; });
       this.still = pa ? this.still + DT : 0;
-      if (this.still > L.skiva.still) (this.still = 0), mitt.ror(1, bygg), dorr.ror(1, bygg);
+      if (this.still > L.skiva.still) {
+        this.still = 0;
+        mitt.ror(1, bygg);
+        dorr.ror(1, bygg);
+        // Står lyktan i vägen, eller på den lillas sida, puffar häcken över den till den som kan bära den.
+        if (q.lage !== 'bars' && q.x < 1.3) Object.assign(q, { tid: 0, fran: [q.x, q.y, q.z], star: [1.6, q.star[1], q.star[2]] });
+      }
     } else if (mitt.darrar <= 0 && mitt.uppe < 0.28 && !ratt) {
       // De hann byta plats. Den lugnar sig och väntar tills de står rätt igen.
       mitt.ror(0, bygg, 0.05);
@@ -541,9 +561,10 @@ export class LabyrintLage {
     const s = liten ? -1 : 1, fore = (rad: number): Mal => ({ x: s * g.x, z: rad + 1.5, nara: 0.35 });
     if (!liten) {
       if (p.slutS.vaken) return q.lage !== 'bars' ? hamta() : { x: 1.4, z: g.slut - 3.4, nara: 0.5 };
-      if (h.z > g.a) return !p.stor1.vaken ? (q.lage === 'bars' ? upp(1) : hanger(1) || q.lage === 'star' ? dra(1) : hamta()) : q.lage !== 'bars' ? hamta() : { x: g.x, z: g.a - 1.8, nara: 0.4 };
-      if (h.z > g.b) return q.lage !== 'bars' ? hamta() : p.stor2.oppen > 0.5 && p.stor2.kvar > 0.5 ? { x: g.x, z: g.b - 1.5, nara: 0.4 } : fore(g.b);
-      return q.lage === 'bars' ? upp(2) : q.z > g.b ? { x: g.x, z: g.b - 1.5, nara: 0.5 } : dra(2);
+      if (h.z > g.a) return !p.stor1.vaken ? (q.lage === 'bars' ? upp(1) : hanger(1) || (q.lage === 'star' && q.z < g.a + 2.5) ? dra(1) : hamta()) : q.lage !== 'bars' ? hamta() : { x: g.x, z: g.a - 1.8, nara: 0.4 };
+      // Hänger lyktan redan på andra sidan porten går den dit utan den.
+      if (h.z > g.b) return q.lage !== 'bars' && q.z > g.b ? hamta() : p.stor2.oppen > 0.5 && p.stor2.kvar > 0.5 ? { x: g.x, z: g.b - 1.5, nara: 0.4 } : fore(g.b);
+      return q.lage === 'bars' ? upp(2) : q.z > g.b ? p.stor2.oppen > 0.5 ? hamta() : { x: g.x, z: g.b - 1.5, nara: 0.5 } : dra(2);
     }
     const klocka = (n: number, gor = true): Mal => ({ x: d.klockor[n].sta[0], z: d.klockor[n].sta[1], nara: 0.5, gor: gor ? 'skall' : undefined });
     if (p.slutL.vaken) return { x: -1.4, z: g.slut - 3.4, nara: 0.5 };
@@ -552,7 +573,7 @@ export class LabyrintLage {
     if (h.z > g.b) {
       const k = v.hundar[this.kl];
       if (p.liten2.oppen > 0.6) return klocka(3, false);
-      if (this.vantar(2)) return klocka(2, q.lage === 'bars' && k.z < g.a - 0.6 && k.z > g.b && k.z < g.b + 2.6);
+      if (this.vantar(2)) return klocka(2, (q.lage === 'bars' || q.z < g.b) && k.z < g.a - 0.6 && k.z > g.b && k.z < g.b + 2.6);
       if (k.z < g.b && q.z > g.b && q.lage !== 'bars') return klocka(2);
       return fore(g.b);
     }
@@ -562,6 +583,7 @@ export class LabyrintLage {
   kompis(i: H, s: Styrning, ledare: boolean): Styrning | null {
     const { v, lykta: q, d } = this, h = v.hundar[i], van = v.hundar[i ? 0 : 1], bars = q.lage === 'bars' && i === this.kl;
     if (this.klar) return null;
+    if (i === this.kl && this.framme() && (h.z > d.fran + 2.4 || uteMedLyktan(q, d.fran + 2.4)) && !h.ombord && !h.bubbla) { const ut = utanforMorkret(v, i, q, d.fran + 2.4, s, ledare); if (ut) return ut; }
     if (!this.framme() || h.ombord || h.bubbla || h.z > d.fran + 2.4) return bars ? { ...s, hallerFormaga: true } : null;
     // Spelaren ska hinna se lyktan först.
     this.narLange[i] = van.z < d.fran + 2.4 ? this.narLange[i] + 1 : 0;

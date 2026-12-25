@@ -57,12 +57,13 @@ export function lian(a: V3, b: V3, hang: number, r = 0.075, blad = 6, fro = 0, f
 }
 /** En jätteblomma med tjocka kronblad och en knopp i mitten. */
 export function jatteblomma(h: number, r: number, f: string, mitt: string = F.gul, n = 6, upp = 0.5, prickar: string | null = null): G {
-  const d: G[] = [kantad(ror([[0, 0, 0], [0.08 * r, h * 0.5, 0.05], [0, h, 0]], 0.09 * Math.max(0.7, r), tona(GRON.mork, GRON.gras, 0, h), 6, 6), 0.7)];
+  // De små syns bara på håll och behöver färre trianglar.
+  const liten = r < 0.45, d: G[] = [kantad(ror([[0, 0, 0], [0.08 * r, h * 0.5, 0.05], [0, h, 0]], 0.09 * Math.max(0.7, r), tona(GRON.mork, GRON.gras, 0, h), liten ? 2 : 6, liten ? 4 : 6), 0.7)];
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * P * 2, blad = farga(new THREE.SphereGeometry(0.5, 8, 6).scale(r * 0.62, r * 0.13, r).translate(0, 0, r * 0.47), (x, _y, z) => (prickar && brus(x * 5.4, 1, z * 5.4) > 0.62 ? prickar : c0.set(f).lerp(c1.set('#fff4e0'), klam(0.42 - z / r) * 0.8)));
+    const a = (i / n) * P * 2, blad = farga(new THREE.SphereGeometry(0.5, liten ? 6 : 8, liten ? 4 : 6).scale(r * 0.62, r * 0.13, r).translate(0, 0, r * 0.47), (x, _y, z) => (prickar && brus(x * 5.4, 1, z * 5.4) > 0.62 ? prickar : c0.set(f).lerp(c1.set('#fff4e0'), klam(0.42 - z / r) * 0.8)));
     d.push(kantad(pa(blad, 0, h, 0, [-upp, a, 0]), 0.6));
   }
-  d.push(kantad(pa(boll(r * 0.27, mitt, 9), 0, h + r * 0.1, 0, [0, 0, 0], [1, 0.8, 1]), 0.7));
+  d.push(kantad(pa(boll(r * 0.27, mitt, liten ? 6 : 9), 0, h + r * 0.1, 0, [0, 0, 0], [1, 0.8, 1]), 0.7));
   return vajande(ihop(d), h + r, 0.03);
 }
 /** En liten klunga blommor på marken. */

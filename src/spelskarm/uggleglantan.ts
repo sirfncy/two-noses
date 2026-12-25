@@ -90,7 +90,8 @@ export function uggleglantan(vy: Varldsvy, ljus: Sken, pensel: Pensel, ugglan: U
   vy.rot.add(golv, luft);
   // Mossan.
   const platser = tuvor.map(([x, z, r], i): Plats => ({ x, y: 0.01, z, s: r, vrid: i * 1.7, vaken: 0 })), kuddar = new Klunga(vy, mosskudde(), platser, 0.035), sken = tuvor.map(([x, z]) => ljus.ny({ x, y: 0.3, z, golv: 0.03, r: 1.5, gloria: 0, farg: '#ffdc7a' })), glod = tuvor.map(() => 0);
-  const tass = vy.lagg(new THREE.Mesh(vaken(lys(tassmarke('skall', 1.25), 0.9), 1), lysmalat), 0, 0.2, 0);
+  const tass = new THREE.Mesh(vaken(lys(tassmarke('skall', 1.25), 0.9), 1), lysmalat);
+  vy.rot.add(tass);
   let tassen = 0;
   // Vindstöten: löv som far förbi, löv som virvlar runt hundarna, och vita drag i luften.
   const TON = ['#ff9a45', '#ffc050', '#ee6f3c', '#ffdf80', '#d4566a', '#e9d2a4'].map((f) => new THREE.Color(f)), RUNT = 36, yr = Array.from({ length: 150 }, (_, i): Plats => ({ x: 0, y: -40, z: u.u.z, s: 0.32 + 0.26 * slump(i, 1), vaken: 0.3, farg: TON[i % 6], q: new THREE.Quaternion() })), vinden = new Klunga(vy, lys(farga(tvasidig(boklov(1, '#ffffff', 0.2)), '#ffffff'), 0.4), yr, 0), e = new THREE.Euler();

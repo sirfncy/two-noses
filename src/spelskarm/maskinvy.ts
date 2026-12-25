@@ -288,15 +288,16 @@ export function maskinerna(vy: Varldsvy) {
     armar.add(skopa);
     kropp.add(armar);
     const kolv = [-1, 1].map(() => kolvar.fri(g)), platta = plattor.i(kropp, 0, 2.5, 1.1);
-    let tippar = 0, full = q.last ? 1 : 0, vaken = q.igang ? 1 : 0;
+    let tippar = 0, full = q.last ? 1 : 0, vaken = q.igang ? 1 : 0, uppe = 0;
     return {
       steg(nu: Nu, _t: number, dt: number) {
         // Skopan vilar mot marken tills den vaknar.
         vaken = mot(vaken, q.igang ? 1 : 0, dt * 4);
         const d = q.nu, haller = q.last || full > 0.5, vill = d?.gor === 'tippa' && q.redo && q.last ? klam((0.92 - nu.arm) / 0.4) * 1.5 : haller ? -0.5 : 0;
         tippar = mot(tippar, vill, dt * 8);
-        // När skopan tippar stannar armarna kvar uppe.
-        const arm = d?.gor === 'tippa' && q.redo ? Math.max(nu.arm, 0.82) : nu.arm * vaken, v = 0.16 - arm * 1.08;
+        // När skopan tippar stannar armarna kvar uppe, och efteråt sänks de mjukt.
+        uppe = d?.gor === 'tippa' && q.redo ? 1 : mot(uppe, 0, dt * 5);
+        const arm = mellan(nu.arm * vaken, Math.max(nu.arm, 0.82), uppe), v = 0.16 - arm * 1.08;
         armar.rotation.x = v;
         skopa.rotation.x = -v + tippar + 0.12 * (1 - vaken);
         full = mot(full, q.last ? 1 : 0, dt * (q.last ? 7 : 9));

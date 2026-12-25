@@ -25,10 +25,11 @@ export const JATTETRAD: Jattetrad = {
   ...TRAD, till: -503, glanta: -469.6, inne: INNE,
   vaggar: [
     // Runt ihåligheten: bakom, på sidorna och framför. Till höger slutar väggarna under golvet i klykan. Nederst är det en tröskel av rötter med ett litet hål i.
-    vagg(-1.1, BAK, 4.2, 0.8, 16), vagg(2.1, BAK, 2.2, 0.8, 12.4), vagg(-INNE.b - 0.4, INNE.z, 0.8, INNE.d, 16), vagg(INNE.b + 0.4, INNE.z, 0.8, INNE.d, 12.4),
-    vagg(-1, FRAM, 3.8, 0.7, 16, INNE.troskel), vagg(1.85, FRAM, 1.9, 0.7, 12.4, INNE.troskel), vagg(0, FRAM, INNE.hal * 2, 0.7, INNE.troskel, 0.94),
+    vagg(-1.1, BAK, 4.2, 0.8, 16), vagg(2.1, BAK, 2.2, 0.8, KLYKAN.y), vagg(-INNE.b - 0.4, INNE.z, 0.8, INNE.d, 16), vagg(INNE.b + 0.4, INNE.z, 0.8, INNE.d, 12.4),
+    vagg(-1, FRAM, 3.8, 0.7, 16, INNE.troskel), vagg(1.85, FRAM, 1.9, 0.7, KLYKAN.y, INNE.troskel), vagg(0, FRAM, INNE.hal * 2, 0.7, INNE.troskel, 0.94),
     ...[-1, 1].map((s) => vagg(s * (INNE.hal + 1.3), FRAM, 2.6, 0.7, INNE.troskel)),
-        // Klykan: den som är där uppe ramlar inte ner.
+    // Klykan: golvet når ända ut till barken, och den som är där uppe ramlar inte ner.
+    vagg(3.45, KLYKAN.z, 3.6, 4.4, KLYKAN.y, 12.45),
     vagg(KLYKAN.x + KLYKAN.r + 0.1, KLYKAN.z, 0.4, 5, 16, 12.6), vagg(3.2, KLYKAN.z - KLYKAN.r - 0.1, 4.6, 0.4, 16, 12.6),
   ],
   framkant: vagg(3.2, KLYKAN.z + KLYKAN.r + 0.1, 4.6, 0.4, 16, 13.05),

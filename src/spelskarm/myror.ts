@@ -83,6 +83,8 @@ export function myrorna(vy: Varldsvy) {
     const skall = skallare.antalFormaga !== sett;
     sett = skallare.antalFormaga;
     if (!S) return;
+    // På långt håll syns inte deras skuggor, men de kostar lika mycket. Står hundarna långt ifrån varandra är det mycket annat i bilden.
+    for (const m of [djur.m, ...ben]) m.castShadow = Math.abs(S.z - mitt) < 14;
     if (n !== vilken) jag.forEach((q) => (q.ny = true));
     vilken = n;
     if (bar && n === 0) bararna(t, dt, vuxen, skall);
