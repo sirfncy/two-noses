@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { boll, farga, kantad, pa } from '../former';
+import { boll, farga, kantad, pa, utanSkugga } from '../former';
 import { Samling } from '../kontor/samling';
 import type { Varldsvy } from '../varldsvy';
 import { SKINN } from './dinos';
@@ -28,7 +28,7 @@ export class Flygare {
       return { kropp, ving };
     });
     sam.bygg(vy, z, d);
-    this.g = vy.bitar.at(-1)!.g;
+    this.g = utanSkugga(vy.bitar.at(-1)!.g);
   }
   /** `flax` är 0 när den sitter med hopfällda vingar och 1 när den flyger. */
   stall(n: number, x: number, y: number, z: number, vinkel: number, flax: number, t: number, s = 1) {

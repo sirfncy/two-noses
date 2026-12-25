@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { SKAL, skalX } from '../../regler/bana';
-import { kantad, pa, farga, ihop, slump } from '../former';
+import { kantad, pa, farga, ihop, slump, utanSkugga } from '../former';
 import { Samling } from '../kontor/samling';
 import { darr, klam, mjuk, mot, type Del, type Scen } from './del';
 import { knaket, rexsteg, vingarna } from './djungelljud';
@@ -21,7 +21,7 @@ const ANINGAR: Aning[] = [
 ];
 /** Fotspåren: tre tår och en häl, så stora att en hund får plats i en tå. Vattnet i dem får också ringar. */
 const SPAR: [x: number, z: number, vrid: number][] = [[4.6, -90.6, 0.25], [-4.4, -289.4, -0.2], [4.8, -380.8, 0.2], [-4.6, -477.6, -0.15]];
-const BOTTEN = JORD.mork, KANT = JORD.ljus, VATTEN = '#6fb9cf';
+const SPARSKALA = 1.65, BOTTEN = JORD.mork, KANT = JORD.ljus, VATTEN = '#6fb9cf';
 
 /** Ringar i vatten från mitten och ut, två för varje steg. Styrkan är hur tydliga de är. */
 class Stegringar {
@@ -34,15 +34,16 @@ class Stegringar {
       vertexShader: 'varying vec2 vP;void main(){vP=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `uniform vec2 d[3];varying vec2 vP;
 void main(){
-  float a=0.,r=length(vP);
+  float a=0.,m=0.,r=length(vP);
   for(int i=0;i<3;i++){
     float t=d[i].x,k=d[i].y*(1.-smoothstep(.55,1.1,t));
     if(k<=0.)continue;
-    // Tre täta ringar som går ut från mitten, tunnast ytterst.
-    for(int j=0;j<3;j++){float R=t*1.25-float(j)*.23;a=max(a,step(0.,R)*k*(1.-float(j)*.22)*(1.-smoothstep(.035,.07,abs(r-R))));}
+    // Tre täta ringar som går ut från mitten, tunnast ytterst. Varje våg är ljus överst och har en mörk dal innanför.
+    for(int j=0;j<3;j++){float R=t*1.25-float(j)*.27,q=step(0.,R)*k*(1.-float(j)*.2);a=max(a,q*(1.-smoothstep(.045,.085,abs(r-R))));m=max(m,q*(1.-smoothstep(.04,.09,abs(r-R+.12))));}
   }
-  if(a<.03)discard;
-  gl_FragColor=vec4(.96,1.,1.,a);
+  float b=max(a,m*.62);
+  if(b<.03)discard;
+  gl_FragColor=vec4(mix(vec3(.05,.22,.36),vec3(.96,1.,1.),a/max(b,.001)),b);
   #include <colorspace_fragment>
 }`,
     }));
@@ -63,11 +64,11 @@ function fotspar(): G {
 }
 export function aningar(s: Scen): Del {
   const { vy, d, fast } = s, H = vy.v.hundar, form = fotspar();
-  for (const [x, z, v] of SPAR) fast.pynt.lagg(form.clone(), x, yta(x, z), z, v, 1.15);
+  for (const [x, z, v] of SPAR) fast.pynt.lagg(form.clone(), x, yta(x, z), z, v, SPARSKALA);
   // Tre höga träd som flyttas med till nästa ställe när ingen ser dem, och fåglarna som sitter i dem.
   const sam = new Samling(0.05), trad = [0, 1, 2].map((n) => { const g = sam.sak([jattetrad(17, 1.1, n * 3 + 2), pa(lov(4.4, n * 3 + 1, 0.55), 0, 16, 0), pa(lov(2.6, n * 3 + 2, 0.6), 2.2, 12.6, 0.6)]); vy.rot.add(g); return g; });
   sam.bygg(vy, -230, 520);
-  const tradens = vy.bitar.at(-1)!.g, flock = new Flygare(vy, 7, -230, 520), iSkal = new Stegringar(0.78), iSpar = new Stegringar(0.8);
+  const tradens = utanSkugga(vy.bitar.at(-1)!.g), flock = new Flygare(vy, 7, -230, 520), iSkal = new Stegringar(0.78), iSpar = new Stegringar(0.7 * SPARSKALA);
   vy.rot.add(iSkal.g, iSpar.g);
   const vantar = { nr: 0, steg: 0, om: 0, tid: 9, lyft: -1, oro: 0, vila: 0 };
   // Den som börjar en bit in i banan ska inte få alla på en gång.
@@ -82,7 +83,7 @@ export function aningar(s: Scen): Del {
     rexsteg(0.15 + 0.7 * nara, sida * 0.5);
     for (const q of vy.v.bana.skalar) if (Math.abs(q.z - z) < 20) iSkal.g.position.set(skalX(q), q.y + SKAL.hojd - 0.045, q.z), iSkal.nytt(0.45 + 0.55 * nara);
     const spar = SPAR.reduce((a, b) => (Math.abs(b[1] - z) < Math.abs(a[1] - z) ? b : a));
-    if (Math.abs(spar[1] - z) < 20) iSpar.g.position.set(spar[0] + Math.sin(spar[2]) * 0.34, yta(spar[0], spar[1]) + 0.09, spar[1] + 0.34), iSpar.nytt(0.45 + 0.55 * nara);
+    if (Math.abs(spar[1] - z) < 20) iSpar.g.position.set(spar[0] + Math.sin(spar[2]) * 0.3 * SPARSKALA, yta(spar[0], spar[1]) + 0.08 * SPARSKALA, spar[1] + 0.3 * SPARSKALA), iSpar.nytt(0.45 + 0.55 * nara);
   }
   return {
     rita(bild, _t, dt) {
@@ -133,7 +134,7 @@ export function aningar(s: Scen): Del {
       iSkal.g.position.set(skalX(q), q.y + SKAL.hojd - 0.045, q.z);
       iSkal.nytt(1);
       const spar = SPAR.at(-1)!;
-      iSpar.g.position.set(spar[0] + Math.sin(spar[2]) * 0.34, yta(spar[0], spar[1]) + 0.09, spar[1] + 0.34);
+      iSpar.g.position.set(spar[0] + Math.sin(spar[2]) * 0.3 * SPARSKALA, yta(spar[0], spar[1]) + 0.08 * SPARSKALA, spar[1] + 0.3 * SPARSKALA);
       iSpar.nytt(1);
     },
   };

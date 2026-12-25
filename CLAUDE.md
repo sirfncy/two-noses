@@ -254,6 +254,8 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Chilin är kapitlets kraft (`chilin.ts`): den lilla blir snabb och får eld i munnen en kort stund. Elden bränner riset, men gejsrarna släcker den om inte den stora sitter på dem.
 - Lianerna (`lianerna.ts`): de första har en var, den tjocka bär båda, och i trapetsen fångar den stora den lilla i farten.
 - Den som sprutar vatten på lavan gör den till sten en kort stund (`lavan.ts`), så att vännen kan springa över.
+- Aningarna (`aningar.ts` i bilden) är stegen, träden som knakar och ringarna i skålens vatten långt innan tyrannosaurien syns. De finns bara i bild och ljud, och varje gång är den närmare (`ANINGAR`).
+- Jakten (`jakten.ts`, bilden `jaktvy.ts`, `INST.dino.jakt`): tyrannosaurien är glad och vill leka tafatt. Hundarna springer av sig själva, spelarna styr i sidled, hoppar och trycker. Den som missar studsar upp på dess nos och får en ny chans, och varje miss gör just det trädet lättare. Den stannar alltid bakom jättens stam och kommer aldrig fram till lavan. Allt efter porten ligger `JAKTEN` meter längre fram (`fram()` i banfilen), och bilden läser samma tal.
 - Bilden börjar i `src/spelskarm/djungelvy.ts`, med en `Del` per pussel i `src/spelskarm/djungel/`. `mark.ts` är marken: fråga `yta(x, z)`. `stamning.ts` är ljuset och kamerans lägen, `himmel.ts` vulkanen och det svarta hålet, `dinos.ts` djuren.
 - Det svarta hålet hänger över vulkanen från början och växer för varje del av banan. Där börjar nästa scen.
 - `Stilla.lagg(form, x, y, z)` lägger saken i det stycke av banan där `z` är. Baka aldrig in platsen i formen, då ritas den hela tiden.
