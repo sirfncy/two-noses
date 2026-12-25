@@ -72,7 +72,7 @@ function sparen(vy: Varldsvy, ljus: Sken, s: ReturnType<typeof iSkogen>) {
 export function rotoglor(vy: Varldsvy, grepp: { id: string; x: number; z: number }[], hittaNu: () => { id: string; x: number; z: number } | undefined, vid: (h: HundLage) => boolean, nara: () => boolean) {
   const kl = vy.v.med('klibb'), oglor = new Strangar(vy, grepp.length, 24, 8, (k, i, j) => new THREE.Color((i + j + k) % 5 === 0 ? '#4f9c80' : (j + k) % 2 ? '#b09a86' : '#c4ad94'), { kant: 0.04, material: rotljus, egna: { glod: () => 0.55 } }), topp = grepp.map((q): P3 => [q.x, 1, q.z]), dras = grepp.map(() => 0);
   const ringar = grepp.map((q) => vy.ring(0.85, 'klibb', 'hall', q.x, 0.05, q.z)), knapp = new Handlingsknapp('klibb', 0.8);
-  vy.lagg(knapp.g, 0, 3, 0);
+  vy.rot.add(knapp.g);
   grepp.forEach((q, n) => vy.grepp.set(q.id, () => ({ p: topp[n], r: 0.13, ut: 0.45 })));
   vy.uppdatera.push((t, dt) => {
     if (!nara()) { ringar.forEach((r) => r.rita(t, dt, { visa: false, nara: false })); return knapp.rita(t, dt, false, false); }
