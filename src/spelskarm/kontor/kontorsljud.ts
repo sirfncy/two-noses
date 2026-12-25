@@ -97,6 +97,14 @@ export const LJUD: Record<string, (h: Pick<Handelse, 'nr' | 'z'>, liten: boolean
 
   // ---------- Skrivaren ----------
   // I karamellhavet och i trädkronorna: mjukt och mycket på en gång.
+  // Kopiatorn: ljuset sveper och ut kommer den i en ny storlek. Bommen, och kassaskåpet på sin räls.
+  vaxer: () => ({ in: [['glitter', 0.5]], ton: () => (sinus(262, 1047, 0.5, 0.13), ackord([523, 784, 1047], 0.35)) }),
+  krymper: () => ({ in: [['glitter', 0.5, 0, { fart: 1.4 }]], ton: () => (sinus(1047, 330, 0.5, 0.13), ackord([1047, 1319], 0.35)) }),
+  bomupp: () => ({ in: [['kugg', 0.4, 0, { langd: 0.5 }], ['klick', 0.4, 0.3]], ton: () => ackord([392, 523]) }),
+  bomner: () => ({ in: [['tra-duns', 0.45]], ton: () => knack(262) }),
+  kassarullar: () => ({ in: [['gnissel', 0.45, 0, { fart: 0.6, langd: 1.6 }], ['kugg', 0.3, 0.2, { fart: 0.6 }]] }),
+  kassatrog: () => ({ in: [['sten-duns', 0.4, 0, { fart: 0.8 }], ['gnissel', 0.18, 0.05, { fart: 0.7, langd: 0.3 }]], ton: nekad }),
+  kassaframme: () => ({ in: [['sten-duns', 0.7, 0, { fart: 0.7 }], ['las', 0.5, 0.1]], ton: () => ackord([392, 523, 659, 784], 0.1) }),
   // Kaffet: en klunk som sätter fart, ventilen som pyser, sockret som smälter och korken som till slut far till väders.
   kaffe: () => ({ in: [['klunk', 0.6], ['klunk', 0.5, 0.18, { fart: 1.2 }]], ton: () => ackord([523, 659, 784, 1047], 0.3, 0.05) }),
   kraftslut: (h) => ({ in: [], ton: () => (h.nr ? knack([0, 659, 784][h.nr], 0, 0.12) : (knack(523, 0, 0.12), knack(392, 0.12, 0.12))) }),
@@ -270,14 +278,14 @@ export function slingorna(vy: Varldsvy, dt: number) {
   // Står reglerna stilla är det paus. Då ska inget nytt börja låta.
   stilla = v.stegNr === steg ? stilla + dt : 0;
   steg = v.stegNr;
-  const lever = stilla < 0.2, H = k.hiss, hojd = H.lyft / (UPP.utsikt + UPP.vaning), ute = klam((z + 16) / 13, 0, 1), skymning = klam((-358 - z) / 24, 0, 1), i_hissen = H.aker ? mjuk(Math.min(H.tid, INST.kontor.hiss.tid - H.tid) / 1.2) : 0;
+  const lever = stilla < 0.2, H = k.hiss, hojd = H.lyft / (UPP.utsikt + UPP.vaning), ute = klam((z + 16) / 13, 0, 1), skymning = klam((-372 - z) / 24, 0, 1), i_hissen = H.aker ? mjuk(Math.min(H.tid, INST.kontor.hiss.tid - H.tid) / 1.2) : 0;
   runt('miljo-stad', 0.2 * ute + 0.05 * nar(z, -337, 14, 24) * (1 - i_hissen) + 0.1 * i_hissen * (1 - hojd), 1, 0.8);
   runt('miljo-kontor', 0.12 * (1 - ute) * (1 - 0.75 * nar(z, -337, 10, 24)) * (1 - i_hissen) * (1 - skymning), 1, 0.9);
   // I luften viner det mer ju fortare det går, och mest i vindpustarna.
   const P = k.flyg, vin = P.fas === 'flyger' || P.fas === 'dyker' ? klam(P.tid, 0, 1) * (P.i_pusten ? 0.34 : 0.13 + 0.012 * klam(P.fart, 0, 10)) : 0;
   runt('miljo-vind', Math.max(0.13 * i_hissen * hojd, vin), P.i_pusten ? 1.25 : 0.9, vin ? 0.25 : 0.9);
   // Hjulen under stolarna, hålslagaren, vagnen och dörren som går runt.
-  const stol = Math.max(...k.stolar.stolar.map((q) => Math.hypot(q.vx, q.vz))) * nar(z, -62, 24, 32), vagn = Math.abs(k.final.vagn.vx) * nar(z, -473, 20, 30), slag = k.halslag.gang > 0 && k.halslag.gang < 1 ? 0.55 : 0, dorr = Math.abs(k.dorr.fart) * 0.2 * nar(z, -13, 10, 18), rull = Math.max(klam(stol / 8, 0, 1), klam(vagn / 3.6, 0, 1), slag, dorr, k.las.del === 2 ? 0.2 + 0.4 * k.las.drift : k.las.inne ? 0.08 : 0);
+  const stol = Math.max(...k.stolar.stolar.map((q) => Math.hypot(q.vx, q.vz))) * nar(z, -62, 24, 32), vagn = Math.abs(k.final.vagn.vx) * nar(z, -487, 20, 30), slag = k.halslag.gang > 0 && k.halslag.gang < 1 ? 0.55 : 0, dorr = Math.abs(k.dorr.fart) * 0.2 * nar(z, -13, 10, 18), rull = Math.max(klam(stol / 8, 0, 1), klam(vagn / 3.6, 0, 1), slag, dorr, k.las.del === 2 ? 0.2 + 0.4 * k.las.drift : k.las.inne ? 0.08 : 0);
   runt('hjul', rull > 0.03 ? 0.08 + 0.3 * rull : 0, 0.72 + rull * 0.5, 0.08);
   const vaken = k.flakt.vackt >= 0 && (P.fas === 'andas' || (P.fas === 'flyger' && P.tid < 1.5)) ? 0.75 : 0, snurr = Math.max(k.flakt.fart, vaken);
   runt('flakt', 0.25 * snurr * (1 + 0.45 * k.flakt.by) * nar(z, FLAKT.z, 14, 34), 0.55 + 0.5 * snurr + 0.22 * k.flakt.by - 0.16 * k.flakt.andas, 0.12);
@@ -314,5 +322,5 @@ export function musiken(v: Varld): number {
   const k = kontoret(v), q = k.final, z = (v.hundar[0].z + v.hundar[1].z) / 2;
   if (k.hiss.aker) return 0.5;
   if (q.ylat) return q.sedanYl < 1.9 ? 0.08 : q.sedanYl < 3 ? 0.55 : k.las.inne ? [0.5, 0.6, 0.75, 0.9][k.las.del - 1] : 1;
-  return 1 - 0.85 * klam((-383 - z) / 13, 0, 1);
+  return 1 - 0.85 * klam((-397 - z) / 13, 0, 1);
 }

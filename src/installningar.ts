@@ -516,6 +516,8 @@ export const INST = {
     },
     /** Hur fort den på glaset vrider sig, så länge den kan dra spaken åt sidan innan den hoppar ner, dammsugarens fart, och så länge väntar ringklockan på den andra hundens tryck, i sekunder. */
     hyss: { vrid: 3, drar: 0.9, damm: 1.7, klocka: 5 },
+    /** Kopiatorn som byter storlek på hundarna, och kassaskåpet. Sekunder, gånger, meter och meter per sekund. */
+    kopian: { tid: 16, stor: 1.6, liten: 0.62, efter: 0.9, racker: 5, bom: 0.35, vilar: 1.3, lossnar: 2, fart: 1.3, sjalv: 1.8, lugnare: 1.6 },
   },
   yta: { bredd: 20, djup: 12 }, // m
   spak: { radie: 56, dodzon: 0.14 }, // radie i css-pixlar

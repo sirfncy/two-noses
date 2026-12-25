@@ -8,7 +8,7 @@ export const KORG = { x: 11.4, z: -31.5, r: 0.95, h: 1.9, fri: [-1, 0] as P2, be
 /** Persiennen framför fönsternischen, och snöret som drar upp den. */
 export const NISCH = { x: -11.6, z: -341.5, b: 3.2, d: 3.4, topp: 0.95 } as const, SNORE = { x: -9.3, z: -337.4 } as const;
 /** Pärmarna som ligger på hög. Den understa är en kassett som går att dra ut i ringen och blir då ett trappsteg. Böckerna i den ligger kvar och håller uppe de andra (`stod`), så att ingen kan kila in sig under dem. */
-export const TRAVE = { x: -9.8, z: -382, b: 4.2, d: 3.2, steg: [1.1, 2.2, 3.3], ut: 2.3, ring: [-7.2, -378.6] as P2, stod: { x: -11.04, b: 2.82 } } as const;
+export const TRAVE = { x: -9.8, z: -396, b: 4.2, d: 3.2, steg: [1.1, 2.2, 3.3], ut: 2.3, ring: [-7.2, -392.6] as P2, stod: { x: -11.04, b: 2.82 } } as const;
 
 /** De tre guldbenen: i papperskorgen, bakom persiennen och på toppen av pärmarna. */
 export class Gomstallena implements Del {

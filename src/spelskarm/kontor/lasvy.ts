@@ -15,13 +15,13 @@ import { Stel } from './stel';
  */
 const { sin, cos, max, min, abs } = Math, GULD = '#f0b93f', LJUS = '#ffd877', MORK = '#a8702a', STAL = '#cdd5e2', SKUGG = '#5a3d52', INNER = '#8fbdb8', REP = '#f3e6c8';
 /** Kistans framsida och baksida. Den sitter utanpå dörrbladet. */
-const FRAM = -487.9, BAK = -488.72, MITT = (FRAM + BAK) / 2, TOPP = 12.68, BOTTEN = 8.12, X0 = LAS.x0 - 0.2, X1 = LAS.x1 + 0.2;
+const FRAM = -501.9, BAK = -502.72, MITT = (FRAM + BAK) / 2, TOPP = 12.68, BOTTEN = 8.12, X0 = LAS.x0 - 0.2, X1 = LAS.x1 + 0.2;
 /** Nyckelhålet: rundningen och skåran under den. */
 export const HALET = { x: LAS.hal, y: 9.34, r: 0.46, ner: 8.44 } as const;
 /** Så långt en kolv lyfts, var knoppen hänger när kolven är uppe, och hur mycket högre den hänger när den är nere: i gången, och när kugghjulen har spänt linorna. */
 const LYFT = 1.05, KNOPP = 6.75, HANG = [0.85, 1.55] as const;
 /** Regeln: längd, var vänsteränden är när dörren är låst, höjd och hur långt den dras. */
-const REGEL = { l: 6, x: -0.95, y: 11.95, z: -488.52, drag: 1.86 } as const;
+const REGEL = { l: 6, x: -0.95, y: 11.95, z: -502.52, drag: 1.86 } as const;
 const HJULY = LAS.hjul - 0.6, ARM = 12.98;
 
 /** Märket på en kolv och på linans knopp: en rund prick, en ruta och en trekant. Den tjocka linan har en stång. */
@@ -75,7 +75,7 @@ export function laset({ vy, k, liten, stor }: Scen): Del {
     pa(lada(b, 0.24, d, GULD, 0.07), x, TOPP - 0.12, MITT), pa(lada(b, 0.23, d, GULD, 0.07), x, BOTTEN + 0.115, MITT), pa(lada(0.22, h, d, GULD, 0.07), X0 + 0.1, y, MITT), pa(lada(0.22, h, d, GULD, 0.07), X1 - 0.1, y, MITT),
     ...[-1, 1].flatMap((s) => [pa(lada(b + 0.24, 0.22, 0.14, LJUS, 0.06), x, y + s * (h / 2 - 0.05), FRAM), pa(lada(0.22, h + 0.2, 0.14, LJUS, 0.06), x + s * (b / 2 - 0.02), y, FRAM)]),
     ...[-1, 1].flatMap((sx) => [-1, 1].flatMap((sy) => [pa(cyl(0.27, 0.27, 0.16, GULD, 18), x + sx * (b / 2 - 0.03), y + sy * (h / 2 - 0.05), FRAM + 0.03, [P / 2, 0, 0]), pa(boll(0.13, LJUS, 12), x + sx * (b / 2 - 0.03), y + sy * (h / 2 - 0.05), FRAM + 0.12)])),
-    ...KOLVAR.map((kx) => pa(cyl(0.16, 0.2, 0.14, MORK, 14), kx, TOPP + 0.05, -488.2)), pa(cyl(0.16, 0.2, 0.14, MORK, 14), LINOR.x[3], TOPP + 0.05, -488.2),
+    ...KOLVAR.map((kx) => pa(cyl(0.16, 0.2, 0.14, MORK, 14), kx, TOPP + 0.05, -502.2)), pa(cyl(0.16, 0.2, 0.14, MORK, 14), LINOR.x[3], TOPP + 0.05, -502.2),
   ];
   const ramen = sak(ihop(ram), 0.045);
   // Regelns hål i högra väggen, och beslaget på karmen som den går in i.
@@ -149,7 +149,7 @@ if(lucka>.02){if(ro<lucka)discard;diffuseColor.rgb=mix(diffuseColor.rgb,${glsl('
   const spann = (s: Stel, n: number, a: THREE.Vector3, c: THREE.Vector3) => { const l = va.copy(c).sub(a).length(); s.stall(n, a, qv.setFromUnitVectors(UPP, va.divideScalar(l || 1)), [1, max(0.001, l), 1]); };
   return {
     rita(bild, t, dt) {
-      if (!nara(vy, -454, SISTA.z, 0, 14)) return;
+      if (!nara(vy, -468, SISTA.z, 0, 14)) return;
       const L = HH[liten], S = HH[stor], uppe = HH.every((w) => w.y > 5.2), iLaset = q.inne;
       // Armarna skjuts ut när båda är nästan uppe, och åker in igen när låset är klart.
       syn.fram = klam(syn.fram + ((uppe || iLaset) && q.del < 5 ? dt / 1.1 : -dt / 0.7));
@@ -189,7 +189,7 @@ if(lucka>.02){if(ro<lucka)discard;diffuseColor.rgb=mix(diffuseColor.rgb,${glsl('
       const rx = REGEL.x - q.regel * REGEL.drag + (q.del === 3 && q.slog[stor] < 0.3 ? -sin(q.slog[stor] * 10) * 0.07 : 0);
       ute.stall(U.regel, [rx, REGEL.y, REGEL.z]);
       spann(ute, U.drag, vb.set(-2.96, REGEL.y + 0.1, REGEL.z + 0.12), o.position.set(min(rx - 0.2, -2.7), REGEL.y, REGEL.z + 0.02));
-      spann(ute, U.upp, vb.set(-2.98, REGEL.y + 0.05, REGEL.z + 0.12), o.position.set(LINOR.x[3], TOPP + 0.2, -488.2));
+      spann(ute, U.upp, vb.set(-2.98, REGEL.y + 0.05, REGEL.z + 0.12), o.position.set(LINOR.x[3], TOPP + 0.2, -502.2));
       ute.klart();
 
       // ---------- Urverket ----------
@@ -198,13 +198,13 @@ if(lucka>.02){if(ro<lucka)discard;diffuseColor.rgb=mix(diffuseColor.rgb,${glsl('
         syn.snurr += fart * dt;
         for (const n of [0, 1, 2]) {
           const kx = KOLVAR[n], ly = q.lyft[n] * LYFT, tryck = q.under === n ? sin(t * 30) * 0.012 : 0, y0 = LAS.golv + 0.05 + ly + tryck;
-          inne.stall(I.kolv + n, [kx, y0, -488.2]);
+          inne.stall(I.kolv + n, [kx, y0, -502.2]);
           const topp = y0 + 2.87, tak = TOPP - 0.24;
-          inne.stall(I.fjader + n, [kx, topp, -488.2], [0, n, 0], [1, max(0.06, tak - topp), 1]);
-          inne.stall(I.lina + n, [kx, topp - 0.05, -488.2], [0, 0, 0], [1, max(0.05, tak - topp + 0.05), 1]);
+          inne.stall(I.fjader + n, [kx, topp, -502.2], [0, n, 0], [1, max(0.06, tak - topp), 1]);
+          inne.stall(I.lina + n, [kx, topp - 0.05, -502.2], [0, 0, 0], [1, max(0.05, tak - topp + 0.05), 1]);
           // Hjulet han springer på snurrar bakåt under tassarna, och de andra med.
           fas[n] -= (q.del === 2 && q.hjul === n ? klam(L.vx / 5.5, -1, 1) * 9 * q.drift : fart * (n % 2 ? -1 : 1)) * dt;
-          inne.stall(I.hjul + n, [KUGGAR[n], HJULY, -488.3], [0, 0, fas[n]]);
+          inne.stall(I.hjul + n, [KUGGAR[n], HJULY, -502.3], [0, 0, fas[n]]);
         }
         const s = syn.snurr;
         inne.stall(I.bak, [-0.95, 10.25, BAK + 0.12], [0, 0, s * 0.5]);
@@ -215,7 +215,7 @@ if(lucka>.02){if(ro<lucka)discard;diffuseColor.rgb=mix(diffuseColor.rgb,${glsl('
         // Haken släpper med ett snäpp och ligger sedan utfälld. Spärren slår upp en kort stund när han skäller, eller sitter kvar i hacket.
         [1, 2].forEach((n, i) => {
           syn.hak[i] = mot(syn.hak[i], q.last[n] ? 0 : 1, 18, dt);
-          inne.stall(I.hak + i, [KOLVAR[n] + 0.52, 9.02 + min(0.08, q.lyft[n]) * (q.last[n] ? 1 : 0), -488.05], [0, 0, -syn.hak[i] * 1.35 + (q.last[n] ? darr(q.hakad[n], 30, 8) * 0.1 : 0)]);
+          inne.stall(I.hak + i, [KOLVAR[n] + 0.52, 9.02 + min(0.08, q.lyft[n]) * (q.last[n] ? 1 : 0), -502.05], [0, 0, -syn.hak[i] * 1.35 + (q.last[n] ? darr(q.hakad[n], 30, 8) * 0.1 : 0)]);
         });
         const slapp = q.del === 4 ? 1 : q.slog[liten] < 0.42 && q.hack + (q.slog[liten] < 0.3 ? 0 : 1) > 0 ? sin(klam(q.slog[liten] / 0.42) * P) : 0;
         inne.stall(I.sparr, [SPARR, 11.48, REGEL.z + 0.12], [0, 0, slapp * 0.75]);

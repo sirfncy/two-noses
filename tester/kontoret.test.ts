@@ -131,7 +131,7 @@ test('varje vattenskål går att spara vid och fortsätta från', async () => {
 });
 test('den som ramlar ner från trappan kommer upp igen, var den än landar', async () => {
   const sista = pussel.map((q) => q.id).filter((id) => id !== 'handtaget'), q = TRAPPAN[5];
-  for (const [n, [x, z]] of ([[-3, -478], [4.5, -478], [-4.4, -471], [3.6, -471], [-4, -484], [6, -484], [0, -465], [7, -474]] as const).entries()) {
+  for (const [n, [x, z]] of ([[-3, -492], [4.5, -492], [-4.4, -485], [3.6, -485], [-4, -498], [6, -498], [0, -479], [7, -488]] as const).entries()) {
     const v = await skapa(vidSkal(5, sista)), i = (n % 2) as 0 | 1;
     stall(v, i ? 0 : 1, q.x, q.z, q.topp + 0.02);
     stall(v, i, x, z);
@@ -291,8 +291,8 @@ test('hissen kommer upp även om ingen trycker, och två som trycker i takt är 
 test('vagnen rullar ut igen om ingen håller i den, och går att knuffa tillbaka varifrån som helst', async () => {
   const v = await skapa(vidSkal(5, [...lostaFore(kontoret, 5), 'parmarna'])), f = laget(v).final;
   Object.assign(f.vagn, { x: TRAPPAN[2].x, inne: true });
-  stall(v, 0, -6, -461);
-  stall(v, 1, 6, -461);
+  stall(v, 0, -6, -475);
+  stall(v, 1, 6, -475);
   for (let t = 0; t < 9; t += DT) v.steg([STILLA, STILLA]);
   expect(f.vagn.x).toBeGreaterThan(TRAPPAN[2].x + 3);
   for (const x of [TRAPPAN[2].x + 0.6, 4, VAGN.x + 1.6]) {
@@ -329,9 +329,9 @@ test('ingen fastnar i ett hörn, en springa eller ute på en udde', async () => 
   const stallen: [id: string, skal: number, hund: 0 | 1, plats: [x: number, z: number, y?: number], van?: [x: number, z: number]][] = [
     ['svangdorren', 0, 1, [-13.5, -11.9]], ['sparrarna', 0, 1, [-13.5, -42.8], [0, -36]], ['sparrarna', 0, 1, [-11.4, -31.7], [0, -30]], ['glasdorrarna', 0, 0, [-12.6, -57.9], [0, -47]], ['glasdorrarna', 0, 1, [13.2, -57.8], [0, -47]], ['glasdorrarna', 0, 1, [12.8, -69.2], [0, -62]], ['glasdorrarna', 0, 0, [-13.3, -75.6], [0, -62]],
     ['blommorna', 1, 0, [-12.6, -94.4]], ['blommorna', 1, 0, [-13.6, -87.9]], ['halslagaren', 1, 1, [-11.2, -105], [0, -107]], ['bubblorna', 2, 0, [5.4, -170.5]], ['pappret', 2, 1, [-4.4, -184.4, 1.4], [0, -181]],
-    ['flakten', 2, 1, [-13.5, -201.2], [0, -198]], ['dominon', 4, 1, [4.85, -377.83]], ['dominon', 4, 0, [7.4, -386]], ['bockerna', 5, 1, [9.6, -473.2, 3.3]], ['overst', 5, 1, [-4.4, -473]],
+    ['flakten', 2, 1, [-13.5, -201.2], [0, -198]], ['dominon', 4, 1, [4.85, -391.83]], ['dominon', 4, 0, [7.4, -400]], ['bockerna', 5, 1, [9.6, -487.2, 3.3]], ['overst', 5, 1, [-4.4, -487]],
     ['blommorna', 1, 1, [0.788, -93.492], [0.5, -92.6]], ['lampa1', 1, 0, [-1.9, -125.6], [-1.1, -125.7]],
-    ['dominon', 4, 1, [4.456, -379.34]], ['dominon', 4, 1, [-12.842, -380.84]], ['pappret', 2, 0, [-13.634, -186.77], [0, -183.4]],
+    ['dominon', 4, 1, [4.456, -393.34]], ['dominon', 4, 1, [-12.842, -394.84]], ['pappret', 2, 0, [-13.634, -186.77], [0, -183.4]],
   ];
   for (const [id, n, i, plats, van] of stallen) {
     const v = await skapa(id === 'blommorna' ? skal(n) : fore(id, n)), nr = kontoret.moment.findIndex((m) => m.id === id);
@@ -343,7 +343,7 @@ test('ingen fastnar i ett hörn, en springa eller ute på en udde', async () => 
 });
 test('vägvisaren leder ut den som står i den smala änden av en springa mellan två pärmar', async () => {
   const v = await skapa(vidSkal(4, lostaFore(kontoret, 4))), vag = laget(v).vag!, h = v.hundar[1], mal = { x: BRICKOR[0].x - 1, z: BRICKOR[0].z + 0.4 };
-  stall(v, 0, 0, -366);
+  stall(v, 0, 0, -380);
   const till = (q: (typeof BRICKOR)[0], x: number, z: number) => { const dx = x - q.x, dz = z - q.z, c = Math.cos(q.vinkel), t = Math.sin(q.vinkel); return Math.hypot(Math.max(0, Math.abs(dx * c - dz * t) - BRICKA.b / 2), Math.max(0, Math.abs(dx * t + dz * c) - BRICKA.d / 2)); };
   const trangst = (x: number, z: number) => Math.min(...BRICKOR.map((q) => till(q, x, z)));
   for (let n = 0; n < BRICKOR.length - 1; n++) {

@@ -9,22 +9,22 @@ const T = INST.kontor.robot;
 /** Den stora städroboten. Den är låg nog att hoppa upp på för båda. */
 export const ROBOT = { r: 1.5, topp: 0.95 } as const;
 /** Väggarna tvärs över korridoren, med en öppning i var och en: jalusin, dörren bakom lådan och svängdörrarna som bara roboten orkar igenom. */
-export const VAGGAR = [{ z: -417.5, x: 0, b: 6 }, { z: -430, x: -6.3, b: 4.6 }, { z: -447, x: 0, b: 6 }] as const;
+export const VAGGAR = [{ z: -431.5, x: 0, b: 6 }, { z: -444, x: -6.3, b: 4.6 }, { z: -461, x: 0, b: 6 }] as const;
 /** Krukorna är så höga att bara den stora når jorden. Den tredje har vält, så där blir båda smutsiga. */
-export const KRUKOR = [{ x: 8.2, z: -414.2 }, { x: 8.6, z: -419.1 }] as const, KRUKA = { r: 1.15, topp: 1.35 } as const, JORDEN = { x: -7.4, z: -435.4, r: 1.7, kruka: [-10.6, -434.7] as P2 } as const;
+export const KRUKOR = [{ x: 8.2, z: -428.2 }, { x: 8.6, z: -433.1 }] as const, KRUKA = { r: 1.15, topp: 1.35 } as const, JORDEN = { x: -7.4, z: -449.4, r: 1.7, kruka: [-10.6, -448.7] as P2 } as const;
 /** Vågen i golvet. Den stora och den lilla väger tre lampor ihop. Det behövs fyra, och det som väger får inte röra sig. */
-export const VAGEN = { x: 0, z: -412.5, r: 1.35, mitt: 0.95 } as const;
+export const VAGEN = { x: 0, z: -426.5, r: 1.35, mitt: 0.95 } as const;
 /** Gången med de två grindarna, från höger till vänster. Trampan bredvid varje grind är till för den lilla. Till höger är det alltid fritt fram: grindarna svänger ut. */
-export const GANGEN = { z: -427.4, halv: 1.8, fran: 9.6, till: -5.9, grindar: [9.6, 1.6], grind: 2.2, trampor: [[8, -424.5], [3.2, -424.5]] as P2[] } as const;
+export const GANGEN = { z: -441.4, halv: 1.8, fran: 9.6, till: -5.9, grindar: [9.6, 1.6], grind: 2.2, trampor: [[8, -438.5], [3.2, -438.5]] as P2[] } as const;
 /** Kassaskåpet på sin skena. Ingen av hundarna rår på det. */
 export const SKAPET = { x: -4.2, b: 2.2, d: 3, topp: 1.15, till: -11.2 } as const;
 /** Var roboten vilar i varje rum: i laddaren, innanför jalusin, bland jorden och till sist i laddaren vid trappan. */
-export const HEMMA: readonly P2[] = [[11.7, -409.3], [3.2, -421.2], [3.4, -435.5], [-11.3, -449.6]];
+export const HEMMA: readonly P2[] = [[11.7, -423.3], [3.2, -435.2], [3.4, -449.5], [-11.3, -463.6]];
 /** Laddarna står mot väggen. */
-export const LADDARE = [{ x: 13.55, z: -409.3 }, { x: -13.5, z: -449.6 }] as const;
+export const LADDARE = [{ x: 13.55, z: -423.3 }, { x: -13.5, z: -463.6 }] as const;
 /** Sista biten åker de, genom svängdörrarna och fram till skålen. */
-const FARDEN: P2[] = [[4.6, -440.2], [1.4, -443.3], [0, -447], [0, -450.6]];
-const ARENA = { x: 1.2, z: -438.6, r: 5.4 } as const;
+const FARDEN: P2[] = [[4.6, -454.2], [1.4, -457.3], [0, -461], [0, -464.6]];
+const ARENA = { x: 1.2, z: -452.6, r: 5.4 } as const;
 /** Var hundarna sitter när de åker, räknat från robotens mitt med nosen framåt. */
 const SITTER: { liten: P2; stor: P2 } = { liten: [-0.62, 0.35], stor: [0.5, -0.1] };
 
@@ -34,16 +34,16 @@ type Ruta = [x0: number, x1: number, z0: number, z1: number];
 /** Rutorna där robotens mitt får vara. Gången är så smal att den bara kan köra rakt fram. */
 const UT = ROBOT.r + 0.1, H = 14;
 const RUM: Ruta[] = [
-  [-H + UT, 11.8, VAGGAR[0].z + 0.25 + UT, -407.6], [-H + UT, H - UT, -422.6, VAGGAR[0].z - 0.25 - UT],
+  [-H + UT, 11.8, VAGGAR[0].z + 0.25 + UT, -421.6], [-H + UT, H - UT, -436.6, VAGGAR[0].z - 0.25 - UT],
   [GANGEN.fran + UT, H - UT, GANGEN.z - 0.15, VAGGAR[0].z - 0.25 - UT], [-H + UT, H - UT, GANGEN.z - 0.15, GANGEN.z + 0.15], [-H + UT, GANGEN.till - UT, GANGEN.z - 0.6, VAGGAR[0].z - 0.25 - UT],
-  [-H + UT, H - UT, VAGGAR[2].z + 0.25 + UT, VAGGAR[1].z - 0.25 - UT], [-11.4, H - UT, -452.4, VAGGAR[2].z - 0.25 - UT],
+  [-H + UT, H - UT, VAGGAR[2].z + 0.25 + UT, VAGGAR[1].z - 0.25 - UT], [-11.4, H - UT, -466.4, VAGGAR[2].z - 0.25 - UT],
 ];
 /** Öppningarna mellan rummen, en per vägg. */
 const GENOM: Ruta[] = VAGGAR.map((q) => [q.x - q.b / 2 + UT, q.x + q.b / 2 - UT, q.z - 2.4, q.z + (q === VAGGAR[1] ? 2.8 : 2.4)]);
 /** Det runda som står på golvet, och som den måste runt. */
 const STAR: [x: number, z: number, r: number][] = [...KRUKOR.map((q): [number, number, number] => [q.x, q.z, KRUKA.r]), [...JORDEN.kruka, 1.5]];
 /** Platser den kan gå via på väg hem. */
-const NODER: P2[] = [[0, -415], [0, -420], [8.6, -422.3], [H - UT - 0.1, -421.4], [H - UT - 0.1, GANGEN.z], [-9, -421.4], [VAGGAR[1].x, GANGEN.z], [VAGGAR[1].x, -432.4], [3, -433], [-1, -438.5]];
+const NODER: P2[] = [[0, -429], [0, -434], [8.6, -436.3], [H - UT - 0.1, -435.4], [H - UT - 0.1, GANGEN.z], [-9, -435.4], [VAGGAR[1].x, GANGEN.z], [VAGGAR[1].x, -446.4], [3, -447], [-1, -452.5]];
 
 /**
  * Städroboten hatar smuts. Den är inte farlig, bara envis: den följer varje smutsig tass, och når den hunden får den en tvätt.
@@ -107,7 +107,7 @@ export class Stadroboten implements Del {
     [this.x, this.z] = HEMMA[this.rum];
     if (this.oppna[2]) (this.lage = 'klar'), (this.vinkel = PI / 2);
     // Lite jord har redan runnit ut framför den första krukan. Den städar roboten upp när den vaknar, och då syns vad den gillar.
-    else if (this.rum === 0) for (const [x, z] of [[9.4, -409.6], [8.3, -410.3], [7.2, -409.7], [6.1, -410.1]]) this.spar.push({ x, z, vinkel: -PI / 2 + Math.sin(x * 3) * 0.4, i: r.stor, nr: this.nr++ });
+    else if (this.rum === 0) for (const [x, z] of [[9.4, -423.6], [8.3, -424.3], [7.2, -423.7], [6.1, -424.1]]) this.spar.push({ x, z, vinkel: -PI / 2 + Math.sin(x * 3) * 0.4, i: r.stor, nr: this.nr++ });
     const { topp } = KRUKA;
     for (const q of KRUKOR) bygg.rund(q.x, topp, q.z, KRUKA.r, topp, true);
     this.kropp = bygg.rund(this.x, ROBOT.topp, this.z, ROBOT.r, ROBOT.topp, true);
@@ -176,7 +176,7 @@ export class Stadroboten implements Del {
 
   // ---------- Varje steg ----------
   steg() {
-    if (!this.final.ylat || !this.r.v.hundar.some((h) => h.z < -396)) return;
+    if (!this.final.ylat || !this.r.v.hundar.some((h) => h.z < -410)) return;
     const x0 = this.x, z0 = this.z;
     this.tid += DT;
     this.sedanByte += DT;
@@ -395,7 +395,7 @@ export class Stadroboten implements Del {
   }
   /** En ledig plats alldeles intill, helst bakom den. */
   private bredvid(): P3 {
-    const ut = ROBOT.r + 1, fri = (x: number, z: number) => Math.abs(x) < 13 && !VAGGAR.some((q) => Math.abs(z - q.z) < 0.95) && KRUKOR.every((q) => Math.hypot(x - q.x, z - q.z) > KRUKA.r + 0.6) && Math.hypot(x - JORDEN.kruka[0], z - JORDEN.kruka[1]) > 2.2 && !(Math.abs(z - (GANGEN.z + GANGEN.halv)) < 0.8 && x > GANGEN.till - 0.8 && x < GANGEN.fran + 0.8) && !(Math.abs(z - GANGEN.z) < GANGEN.halv + 0.6 && (GANGEN.grindar.some((g) => Math.abs(x - g) < 0.75) || Math.abs(x - this.skap) < SKAPET.b / 2 + 0.7)) && !(z < -428.6 && z > -431);
+    const ut = ROBOT.r + 1, fri = (x: number, z: number) => Math.abs(x) < 13 && !VAGGAR.some((q) => Math.abs(z - q.z) < 0.95) && KRUKOR.every((q) => Math.hypot(x - q.x, z - q.z) > KRUKA.r + 0.6) && Math.hypot(x - JORDEN.kruka[0], z - JORDEN.kruka[1]) > 2.2 && !(Math.abs(z - (GANGEN.z + GANGEN.halv)) < 0.8 && x > GANGEN.till - 0.8 && x < GANGEN.fran + 0.8) && !(Math.abs(z - GANGEN.z) < GANGEN.halv + 0.6 && (GANGEN.grindar.some((g) => Math.abs(x - g) < 0.75) || Math.abs(x - this.skap) < SKAPET.b / 2 + 0.7)) && !(z < -442.6 && z > -445);
     if (this.iGangen) return [this.x + ut + (GANGEN.grindar.some((g) => Math.abs(this.x + ut - g) < 0.75) ? 1.2 : 0), 0, GANGEN.z];
     for (const a of [PI, PI * 0.75, -PI * 0.75, PI / 2, -PI / 2, 0]) { const x = this.x + Math.sin(this.vinkel + a) * ut, z = this.z + Math.cos(this.vinkel + a) * ut; if (fri(x, z)) return [x, 0, z]; }
     return [this.x, ROBOT.topp, this.z];
@@ -597,17 +597,17 @@ export class Stadroboten implements Del {
       if (!stark) return { x: -1.1, z: VAGGAR[0].z + 1.5, nara: 0.4 };
       if (this.gravt[i] <= T.graver) return { x: h.x, z: h.z };
       if (this.smuts[i] < 0.12) return { x: KRUKOR[0].x - KRUKA.r - 0.6, z: KRUKOR[0].z + 0.4, nara: 0.35, gor: this.lage !== 'tvattar' ? 'skall' : undefined };
-      return this.leder(h, [[3.4, VAGEN.z], [-0.8, VAGEN.z], [-3.6, -414.4], [-6.6, -412], [-4.6, -408.9], [2.6, -408.8], [5.4, -411]]);
+      return this.leder(h, [[3.4, VAGEN.z], [-0.8, VAGEN.z], [-3.6, -428.4], [-6.6, -426], [-4.6, -422.9], [2.6, -422.8], [5.4, -425]]);
     }
     if (vad === 'slussen') {
       if (this.oppna[1]) return h.z > VAGGAR[1].z - 0.4 ? { x: VAGGAR[1].x + (stark ? 0.7 : -0.8), z: VAGGAR[1].z - 2, nara: 0.5 } : { x: h.x, z: h.z };
       if (!stark) {
         const n = this.lage === 'knuffar' || (this.iGangen && this.x < GANGEN.grindar[1] - UT) ? 2 : this.iGangen && this.x < GANGEN.grindar[0] - UT - 0.05 ? 1 : 0;
-        return n === 2 ? { x: GANGEN.till - 1.2, z: -423.4, nara: 0.6 } : { x: GANGEN.trampor[n][0], z: GANGEN.trampor[n][1], nara: 0.2 };
+        return n === 2 ? { x: GANGEN.till - 1.2, z: -437.4, nara: 0.6 } : { x: GANGEN.trampor[n][0], z: GANGEN.trampor[n][1], nara: 0.2 };
       }
       if (this.gravt[i] <= T.graver || this.lage === 'knuffar') return h.y > 0.6 || this.lage !== 'knuffar' ? { x: h.x, z: h.z } : { x: this.skap, z: GANGEN.z, nara: 0.4 };
       if (this.smuts[i] < 0.12) return { x: KRUKOR[1].x + 0.3, z: KRUKOR[1].z - KRUKA.r - 0.6, nara: 0.35, gor: avst(van, ...GANGEN.trampor[0]) < 1.6 && this.lage !== 'tvattar' && !this.iGangen ? 'skall' : undefined };
-      return this.leder(h, [[11.6, -422.4], [12.2, -425], [11.4, GANGEN.z], [GANGEN.grindar[1] + 0.75, GANGEN.z], [-0.6, GANGEN.z], [this.skap, GANGEN.z]]);
+      return this.leder(h, [[11.6, -436.4], [12.2, -439], [11.4, GANGEN.z], [GANGEN.grindar[1] + 0.75, GANGEN.z], [-0.6, GANGEN.z], [this.skap, GANGEN.z]]);
     }
     if (this.oppna[2]) return { x: h.x, z: VAGGAR[2].z - 4 };
     if (this.lage === 'yr') return { x: this.x + (stark ? 0.45 : -0.45), z: this.z, nara: 0.45 };

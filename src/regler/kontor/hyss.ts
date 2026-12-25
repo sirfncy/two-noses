@@ -97,7 +97,7 @@ export class Hyssen implements Del {
   /** Den kör rakt fram tills den stöter i något, vänder på stället och kör vidare. Hundarna kan stå på den och åka med. */
   private dammsug() {
     const { v, bygg } = this.r, d = this.damm;
-    if (!v.hundar.some((h) => h.z < -329 && h.z > -362)) return;
+    if (!v.hundar.some((h) => h.z < -329 && h.z > -376)) return;
     if (d.vander > 0) {
       d.vander -= DT;
       d.vinkel += d.snurr * DT;
