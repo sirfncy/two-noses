@@ -843,3 +843,16 @@ test('nyckelpigan landar alltid fritt på marken, och alltid längre fram', () =
     if (i) expect(z).toBeLessThan(PLATSER[i - 1][2]);
   });
 });
+
+test('den som har klämt sig in mellan snigelns skal och huvud går ut igen, både datorns hund och den som kan vägen', async () => {
+  for (const ledare of [true, false]) for (const [x, z] of [[1.99, -61.13], [2.3, -61.1], [2.1, -61.3]] as const) {
+    const v = await skapa(vidSkal(1, ['droppe'])), k = new Kompis(ledare), snigel = v.tung('snigel').snigel!;
+    v.ben.add(0);
+    stall(v, 0, x, z);
+    stall(v, 1, -1, -57);
+    v.steg([STILLA, STILLA]);
+    let t = 0;
+    for (; t < 12 && !snigel.radd; t += INST.steg) v.steg([k.las(v, 0), STILLA]);
+    expect(t, `${ledare ? 'spelaren' : 'datorn'} från ${x}, ${z}: ${v.hundar[0].x.toFixed(2)}, ${v.hundar[0].z.toFixed(2)} vid ${v.moment()?.id}`).toBeLessThan(12);
+  }
+});

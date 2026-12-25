@@ -97,6 +97,7 @@ export interface Sparat {
 
 const { rorelse: R, steg: DT, forma: F } = INST;
 /** Luft mellan hunden och marken som Rapier behöver för att räkna stabilt. */
+const HUVUD_R = 0.6; // snigelns huvud
 const GLIPA = 0.05;
 /** Så högt över vattnet ligger en sten eller båtens däck, räknat från marken. */
 const BATDACK = 0.25;
@@ -293,7 +294,7 @@ export class Varld {
       return { snigel: t.snigel ? new SnigelLage(k) : null, t, x, z, f: k ? 1 : 0, klar: k, knuffas: false, grodTid: null, over: k ? 1 : 0, vx: 0, vz: 0, rullat: 0, borta: false, fallet: null, sparr: k && t.fri ? this.rullmark.hacken(t.x, t.z) : [], fall: k ? FALL.length : 0, fart: 0, last: k && !!t.snigel, bat: { sida: 0, lut: 0, vill: [0, 0] } };
     });
     this.tungForm = this.tunga.map((q) => rund(q.x, this.skaltopp(q), q.z, q.t.r, q.t.h, true));
-    this.huvudForm = this.tunga.map((q) => (q.t.snigel ? rund(q.x + q.t.snigel.huvud[0], 2, q.z + q.t.snigel.huvud[1], 0.6, 2, !q.klar) : null));
+    this.huvudForm = this.tunga.map((q) => (q.t.snigel ? rund(q.x + q.t.snigel.huvud[0], 2, q.z + q.t.snigel.huvud[1], HUVUD_R, 2, !q.klar) : null));
     this.broForm = bana.tunga.map((t) => (t.bro ? block(t.bro) : null));
     this.tunga.forEach((q, i) => {
       this.broForm[i]?.form.setEnabled(q.klar);
@@ -407,6 +408,8 @@ export class Varld {
       ...(this.bana.kanna ? [[this.bana.kanna.x, this.bana.kanna.z, this.bana.kanna.r] as [number, number, number]] : []),
       ...(this.egna.runt?.() ?? []),
       ...this.tunga.flatMap((q) => (q.t.fri && !q.borta && !q.snigel?.sjunk ? [[q.x, q.z, q.t.r] as [number, number, number]] : [])),
+      // Snigelns huvud, när den tittar ut. Mellan det och skalet är det trångt.
+      ...this.tunga.flatMap(({ x, z, t: { snigel } }, n) => (snigel && this.huvudForm[n]!.form.isEnabled() ? [[x + snigel.huvud[0], z + snigel.huvud[1], HUVUD_R] as [number, number, number]] : [])),
     ];
   }
   /** Sover den, väntar den på en annan maskin? */
