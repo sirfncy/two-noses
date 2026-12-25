@@ -117,6 +117,8 @@ function krokvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
 }
 
 // ---------- Grytan vid degmaskinen ----------
+/** Så mycket står locket på glänt över benet. */
+const PAGLANT = 0.17;
 /** En gryta full med godis. När den stora lyfter på locket hoppar den lilla i, rotar runt med svansen i vädret och hoppar ut igen med benet. */
 function lockvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   const L = f.locket, { x, z, r, h: H, godis } = L.d, FARGER = ['#ff8fab', '#ffd257', '#7fd257', '#6fc7dd', '#b48cf2', '#fff6e6'];
@@ -130,6 +132,10 @@ function lockvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     ...[0.5, 2.6, 4.7].map((a) => pa(boll(0.2, TON.gradde, 12), Math.sin(a) * r * 0.74, 0.16, Math.cos(a) * r * 0.74)), ...[-1, 1].map((s) => pa(ring(0.24, 0.09, TON.gradde), s * (r * 1.02 + 0.12), 1.25, 0)),
   ]), 0.05), stomme = vy.lagg(new THREE.Group(), x, 0, z);
   const g = new THREE.Group(), lock = sak(ihop([svarv([[0, -0.04], [r * 0.95, -0.04], [r * 1.04, 0.04], [r * 1, 0.12], [r * 0.8, 0.34], [r * 0.4, 0.52], [0, 0.56]], (px, y, pz) => (y < 0.1 ? TON.gradde : Math.hypot(px, pz) < r * 0.45 ? '#ff7f8e' : TON.rod), 30), pa(cyl(0.12, 0.17, 0.2, GUL, 12), 0, 0.62, 0), pa(boll(0.24, GUL, 14), 0, 0.84, 0), pa(boll(0.09, '#ffe2a0', 8), -0.08, 0.94, 0.14)]), 0.045);
+  // Benet sticker ut under locket, som står på glänt. När vännen lyfter det trillar benet ner i godiset.
+  const bit = sak(benform('#ffd257'), 0.03);
+  bit.scale.setScalar(2.4);
+  stomme.add(bit);
   // Locket fälls upp bakåt, runt kanten längst bort.
   lock.position.set(0, 0.04, r);
   g.add(lock);
@@ -140,12 +146,16 @@ function lockvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   const V = new THREE.Vector3();
   let skrammel = 0, sank = 0, tryck = 0, fart = 0, inne = false, nasta = 0;
   vy.grepp.set('lock', () => { lock.localToWorld(V.set(0, 0.84, 0)); return { p: V.toArray() as P3, r: 0.26, ut: 0.5 }; });
-  vy.egenplats = (vad, n) => (vad === 'ben' && n === L.d.ben && (L.oppet > 0.05 || vy.v.ben.has(n)) ? [x, godis - 0.7 * (1 - mjuk(L.oppet)) - sank, z] : null);
+  vy.egenplats = (vad, n) => (vad === 'ben' && n === L.d.ben && (L.oppet > 0.4 || vy.v.ben.has(n)) ? [x, godis - sank, z] : null);
   vy.uppdatera.push((t, dt) => {
     if (!synsVid(vy, z)) return;
     const lugn = f.maskin.lugn, klar = vy.v.ben.has(L.d.ben), nara = lugn && !klar && vy.lockar(x, z, 4, (k) => k.formaga === 'klibb'), rotar = L.vem !== null && L.tid > 0;
     skrammel += ((nara || !lugn ? 1 : 0) - skrammel) * Math.min(1, dt * 4);
-    g.rotation.x = -mjuk(L.oppet) * 1.25 - (L.oppet > 0 ? 0 : Math.max(0, Math.sin(t * 9) * Math.sin(t * 1.7)) * 0.07 * skrammel);
+    const ner = mjuk(L.oppet, 0, 0.4);
+    bit.visible = !klar && L.oppet <= 0.4;
+    bit.position.set(0.25 * (1 - ner), H + 0.16 + (godis + 0.3 - H - 0.16) * ner, r * 1.02 * (1 - ner));
+    bit.rotation.set(0, -P / 2 + 0.25 + ner * 1.2, -0.1);
+    g.rotation.x = -PAGLANT - mjuk(L.oppet) * (1.25 - PAGLANT) - (L.oppet > 0 ? 0 : Math.max(0, Math.sin(t * 9) * Math.sin(t * 1.7)) * 0.07 * skrammel);
     // Grytan trycks ihop när någon landar i den eller tar sats, och gungar medan den rotar.
     if (rotar !== inne) (inne = rotar), (fart -= rotar ? 2.6 : 2);
     fart += (-tryck * 260 - fart * 9) * dt;

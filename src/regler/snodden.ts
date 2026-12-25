@@ -22,6 +22,8 @@ export interface Snoddata {
 export const RULLE = { framme: 0.7, tjock: 0.07, karna: 0.17 };
 /** Rullens radie när så här många meter av remsan är kvar i den. */
 export const rullens = (kvar: number) => Math.sqrt(RULLE.karna ** 2 + (kvar * RULLE.tjock) / Math.PI);
+/** Så långt från stolparna mitt landar den som kliver ur skeden, och den som bara får ett litet skutt. Båda går fritt från stolparna. */
+export const LANDAR = { ur: [1.6, 1.8], skutt: [0.9, -1.7] } as const;
 export class Snodden implements Tillagg {
   /** Hur långt snodden är spänd, 0–1. Den svänger fram förbi noll när den släpps. */
   drag = 0;
@@ -40,7 +42,7 @@ export class Snodden implements Tillagg {
     this.klar = rum.bygg.lost('snodden');
     this.ute = +this.klar;
     const { matta: m } = d, stor = 2 * rullens(m.till - m.fran - RULLE.framme);
-    for (const sida of [-1, 1]) rum.bygg.rund(d.x + sida * F.bredd, 1, d.z, 0.24, 1, true);
+    for (const sida of [-1, 1]) rum.bygg.rund(d.x + sida * F.bredd, 2.2, d.z, 0.24, 2.2, true);
     this.form = rum.bygg.block({ x: d.x, topp: 0.03, z: 0, b: m.b, h: 0.4, d: m.till - m.fran, typ: 'hylla' });
     this.rulle = rum.bygg.block({ x: d.x, topp: stor, z: m.fran + RULLE.framme, b: m.b, h: stor, d: stor, typ: 'hylla' });
     this.rulle.form.setEnabled(!this.klar);
@@ -71,10 +73,10 @@ export class Snodden implements Tillagg {
   styr(h: HundLage, i: 0 | 1, s: Styrning) {
     const { rum } = this;
     if (this.vem === i) {
-      const [x, y, z] = this.sked;
+      const [x, y, z] = this.sked, { d } = this;
       if (s.hopp > 0 && this.drag < 0.2) {
         this.vem = null;
-        rum.kasta(i, [x + 1.9, 0, z], { hojd: 0.7, tid: 0.4 });
+        rum.kasta(i, [d.x + LANDAR.ur[0], 0, d.z + LANDAR.ur[1]], { hojd: 0.7, tid: 0.4 });
         return true;
       }
       Object.assign(h, { x, y, z, vx: 0, vz: 0, vy: 0, ombord: 'skeden', paMarken: false });
@@ -110,7 +112,7 @@ export class Snodden implements Tillagg {
     rum.bygg.hand('fabrik:snodd', d.x, 0.8, d.z, i, +(this.drag > F.racker));
     if (n === null) return;
     this.vem = null;
-    if (this.drag <= F.racker) return rum.kasta(n, [d.x + 1.7, 0, d.z - 1.5], { hojd: 0.9, tid: 0.5 });
+    if (this.drag <= F.racker) return rum.kasta(n, [d.x + LANDAR.skutt[0], 0, d.z + LANDAR.skutt[1]], { hojd: 0.9, tid: 0.5 });
     this.sedan = 0;
     rum.kasta(n, d.till, { hojd: 3.6, tid: 1.35, varv: 1 });
     rum.bygg.hand('fabrik:super', d.x, 0.5, d.z, n);

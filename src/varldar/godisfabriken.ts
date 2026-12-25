@@ -142,25 +142,24 @@ export const data: Fabriksdata = {
   bad: [{ vad: 'choklad', fran: -195, till: -310 }, { vad: 'deg', fran: -310, till: -328 }, { vad: 'choklad', fran: -376, till: -559 }],
 };
 
-// ---------- Godis: 85 bitar, 21 per scen och 22 i den sista. 15 är gömda ----------
+// ---------- Godis: 85 bitar, 21 per scen och 22 i den sista. Alla syns från början ----------
 // Ordningen får inte ändras: sparningen pekar ut godiset med dess nummer.
-const gomd = { dold: true };
 const fore: Godis[] = [
   // 1. Banden
   ...rad(0, 3, -2, -8, (i) => Math.sin(i * 1.5) * 1.6), ...rad(0, 2, -17.5, -21.5), vid(0, -9.6, 0.7, -29.5),
   ...rad(0, 2, -39, -42.4, () => -6), vid(0, 6, 1.5, -39), vid(0, 6, 2.45, -42.6), vid(0, -4.4, 0.7, -46.6),
   ...rad(0, 2, -54, -58, () => 6, U + 0.7), ...rad(0, 3, -53.5, -62.5, (i) => (i ? -4.4 : -7.4)), vid(0, 6, 3.3, -70),
-  vid(0, -12, 0.7, -4.6, gomd), vid(0, 12.4, 0.7, -9.6, gomd), vid(0, -12.2, 0.7, -33.4, gomd), vid(0, -11.6, 0.7, -71.6, gomd),
+  vid(0, -12, 0.7, -4.6), vid(0, 12.4, 0.7, -9.6), vid(0, -12.2, 0.7, -33.4), vid(0, -11.6, 0.7, -71.6),
   // 2. Kontrollrummet. Fem hänger i luften över gapet, dit bara den som sitter i klon når.
   ...rad(1, 2, -86.5, -91, (i) => i * 2.6 - 3.4, V + 0.7), ...[[2.2, -97.5, V], [-0.6, -100.4, V], [-3, -111.4, V / 2], [0.4, -114, V / 2], [2, -116.2, V / 2]].map(([x, z, y]) => vid(1, x, y + 4.05, z)),
   vid(1, 4.4, 0.7, -125.4), vid(1, 5.6, 0.7, -138.6),
   ...data.sprits.klickar.map((q) => vid(1, q.x, q.topp + 0.75, q.z)), ...rad(1, 3, -170.6, -177.6, (i) => Math.sin(i * 1.8) * 1.7, 0).map((g) => ({ ...g, y: (V * (g.z + 180)) / 12 + 0.7 })),
-  vid(1, -12, V + 0.7, -88, gomd), vid(1, 12.2, 0.7, -152.4, gomd), vid(1, -12, 0.7, -120.6, gomd), vid(1, 11.6, V + 0.7, -164.6, gomd),
+  vid(1, -12, V + 0.7, -88), vid(1, 12.2, 0.7, -152.4), vid(1, -12, 0.7, -120.6), vid(1, 11.6, V + 0.7, -164.6),
   // 3. Degrummet. På floden följer godiset flottens skutt.
   vid(2, -1.2, 0.7, -184.6), vid(2, 1.2, 0.7, -187.4), ...rad(2, 2, -204.5, -209.5, (i) => (i ? 1.2 : -1.2)), ...rad(2, 2, -227, -233, (i) => (i ? 1 : -1)),
   ...[0, 1, 2, 3].flatMap((n) => (n % 2 ? [0.5] : [0.28, 0.72]).map((f) => vid(2, -0.25, 0.4 + 4 * INST.fabrik.flotte.hojd * f * (1 - f) + 0.35, data.flotte.fran - ((data.flotte.fran - data.flotte.till) / INST.fabrik.flotte.sista) * (n + f)))),
   ...[0.33, 0.5, 0.67].map((f) => vid(2, 0, 4 * 3.6 * f * (1 - f) + 0.9, data.snodd.z + 3.05 + (data.snodd.till[2] - data.snodd.z - 3.05) * f)), ...rad(2, 2, -316.6, -320.4, (i) => (i % 2 ? 1.6 : -1.6)),
-  vid(2, -11.8, 0.7, -198.7, gomd), vid(2, 12.2, 0.7, -218, gomd), vid(2, 12.1, 0.7, -245, gomd), vid(2, -12, 0.7, -290.4, gomd),
+  vid(2, -11.8, 0.7, -198.7), vid(2, 12.2, 0.7, -218), vid(2, 12.1, 0.7, -245), vid(2, -12, 0.7, -290.4),
   // 4. Degmaskinen
   vid(3, -2.4, 0.7, -328.6), vid(3, 2.4, 0.7, -330.4),
 ];
@@ -170,7 +169,7 @@ const godis: Godis[] = [
   ...fore, ...regnet,
   // Chokladkanan: ytterst i rännorna, så att det lönar sig att styra.
   ...kanan.godis.map((q) => { const [x, y, z] = RANNOR.punkt(...q); return vid(3, x, y, z); }),
-  vid(3, 12, 0.7, -327.4, gomd), vid(3, 12, 0.7, -359.4, gomd), vid(3, 11.4, 0.7, PORT + 5.4, gomd),
+  vid(3, 12, 0.7, -327.4), vid(3, 12, 0.7, -359.4), vid(3, 11.4, 0.7, PORT + 5.4),
 ];
 data.maskin.regn = regnet.map((_, i) => fore.length + i);
 
