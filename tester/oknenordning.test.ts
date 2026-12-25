@@ -3,7 +3,7 @@ import { INST } from '../src/installningar';
 import { lostaFore } from '../src/regler/bana';
 import { Kompis } from '../src/regler/kompis';
 import { iOknen } from '../src/regler/oknen';
-import { Lugnet } from '../src/regler/samspel';
+import { Ihop, Lugnet } from '../src/regler/samspel';
 import { STILLA } from '../src/regler/styrning';
 import { oken } from '../src/varldar/oknen';
 import { spelare, stall } from './spela';
@@ -73,3 +73,24 @@ test('lössanden: datorns Echo går längs kanten till pelaren, var den än komm
     expect([x, n < steg(7)]).toEqual([x, true]);
   }
 }, 60000);
+
+test('båda på en gång: den som är sen får längre tid på sig för varje miss', () => {
+  // Echo trycker var tredje sekund och Kåda alltid för sent efter.
+  const forsok = (sen: number) => {
+    const q = new Ihop(0.35);
+    for (let n = 1; n < 12; n++) for (let k = 0; k < steg(3); k++) {
+      if (k === 0) q.tryck(0);
+      if (k === steg(sen)) q.tryck(1);
+      if (q.bada) return n;
+      q.steg();
+    }
+    return 99;
+  };
+  expect(forsok(0.3)).toBe(1);
+  expect(forsok(0.45)).toBeLessThan(4);
+  expect(forsok(0.8)).toBeLessThan(7);
+  // Ett ensamt tryck räknas en gång, och trycket som gick ut räknas aldrig ihop med nästa.
+  const q = new Ihop(0.35);
+  for (let n = 0; n < 4; n++) { q.tryck(0); for (let k = 0; k < steg(2); k++) { q.steg(); expect(q.bada).toBe(false); } }
+  expect(q.missar).toBe(4);
+});
