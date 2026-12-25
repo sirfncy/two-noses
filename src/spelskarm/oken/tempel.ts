@@ -12,7 +12,7 @@ import { klam, P, type G, type V3 } from './form';
 const GOLV = PYRAMID.golv.toFixed(1);
 export const sken = { ljus: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector4(0, -99, 0, 0)) } };
 /** Målningen. `W` är platsen i världen. Resultatet läggs i `diffuseColor`, och det som är guld lyser lite av sig självt. */
-const sten = (ute: boolean, W: string) => `
+export const sten = (ute: boolean, W: string) => `
 vec3 W=${W},Nn=normalize(cross(dFdx(W),dFdy(W)));
 float ty=W.y-${GOLV},b1=n3(W*vec3(1.1,1.9,1.1)),b2=n3(W*4.3),blank=0.;vec3 tf;
 if(abs(Nn.y)<.6){
@@ -55,6 +55,8 @@ export const LJUSHUVUD = 'uniform vec4 sken[5];';
 
 /** Golv och sidoväggar, som aldrig skymmer någon. */
 export const tempelfarg = varmt('okentempel', sten(false, 'vQ'), { huvud: LJUSHUVUD, uniformer: { sken: sken.ljus } }, LJUS('vQ'));
+/** Stenen på toppen: som ute i solen, men elden i faten och ljuset från dörren syns på den. */
+export const takfarg = varmt('okentak', sten(true, 'vQ'), { huvud: LJUSHUVUD, uniformer: { sken: sken.ljus } }, LJUS('vQ'));
 /** Samma sten ute i solen. */
 export const terrassfarg = varmt('okenterrass', sten(true, 'vQ'));
 /** En vägg med titthål. `ute` är den ljusa stenen i solen. */

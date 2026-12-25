@@ -175,8 +175,8 @@ export function mattan({ vy, o, liten, stor }: Scen): Del {
     // Ut ur toppen: kameran far ut åt sidan och ser hela bågen mot solnedgången.
     const vid = M.framme ? 1 : mjuk(ks, upp + 10.5, upp + 29), mitt = duk.g.visible ? punkt(0, 0, luftp) : slut.p;
     if (vid > 0) {
-      oga.lerp(golvet.set(1.5 + mitt.x * 0.12, PYRAMID.tak + 6.4, D.upp[2][2] + 26 * smal), vid);
-      dit.lerp(golvet.set(mitt.x * 0.5, PYRAMID.tak + 3.6 + (mitt.y - PYRAMID.tak) * 0.42, mitt.z * 0.45 - 464 * 0.55), vid);
+      oga.lerp(golvet.set(1.2 + mitt.x * 0.16, PYRAMID.tak + 5.6, D.upp[2][2] + 21 * smal), vid);
+      dit.lerp(golvet.set(mitt.x * 0.66, PYRAMID.tak + 2.4 + (mitt.y - PYRAMID.tak) * 0.6, mitt.z * 0.5 - 464 * 0.5), vid);
       ku.lerp(UPP, vid);
     }
     skakning *= exp(-dt * 5.5);
@@ -188,7 +188,7 @@ export function mattan({ vy, o, liten, stor }: Scen): Del {
     vanligq.copy(kam.quaternion);
     kam.position.lerpVectors(vanligp, oga, med);
     kam.quaternion.slerpQuaternions(vanligq, kq, med);
-    kam.fov += (46 - 6 * vid - kam.fov) * med;
+    kam.fov += (46 - 8 * vid - kam.fov) * med;
     kam.updateProjectionMatrix();
     kam.updateMatrixWorld();
     // Dimman hör till gången, inte till den vanliga kameran.

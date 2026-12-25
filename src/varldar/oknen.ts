@@ -83,7 +83,7 @@ const ORMVAG: P3[] = [
 export const PYRAMID = { golv: 9, port: -333, portb: 5.4, sal: -344, dorr: -372, bildvagg: -388, glas: -400, kammare: -427, tak: 44 } as const;
 const G = PYRAMID.golv;
 /** Taket på toppen, dit mattan flyger. */
-export const TAK = { z0: -450, z1: -475.4, staty: [0, -470.4, 1.05] } as const;
+export const TAK = { z0: -450, z1: -475.4, staty: [0, -470.4, 1.05], /** Schaktets mitt och de två stora eldfaten. */ schakt: [0, -463.6, 3.05], fat: [[-6.2, -472.6], [6.2, -472.6]] } as const;
 
 /** Eldfaten längs pyramidens väggar, som tänds när någon går förbi, och statyerna på var sida om porten. */
 export const FYRFAT: [x: number, z: number][] = [[-13.1, -340], [13.1, -340], [-13.1, -364.5], [13.1, -364.5], [-13.1, -375], [13.1, -378], [13.1, -392], [-13.1, -392], [-13.1, -410], [13.1, -410], [13.1, -423], [-13.1, -421]];
@@ -154,7 +154,7 @@ export const OKEN: Okenplan = {
   },
   maskin: { x: TAK.staty[0], y: PYRAMID.tak, z: TAK.staty[1], fram: [[-1.7, PYRAMID.tak, TAK.staty[1] + 5.1], [1.7, PYRAMID.tak, TAK.staty[1] + 5.1]] },
   hinder: [{ x: BRUNN.x, y: 0, z: BRUNN.z, r: BRUNN.r, h: BRUNN.h }, { x: STOLPE[0], y: 0, z: STOLPE[1], r: 0.2, h: 2.2 }, { x: MUR.pelare[0], y: MUR.topp, z: MUR.pelare[1], r: 0.34, h: 2.8 }, { x: MUR.klase[0], y: MUR.topp, z: MUR.klase[1], r: 0.36, h: 0.62 },
-    ...PALMER.map(([x, z, h]) => ({ x, y: 0, z, r: 0.3, h })), ...TALT.map(([x, z]) => ({ x, y: 0, z, ...TALTET })), { x: VISARE.x, y: 0, z: VISARE.z, r: 0.95, h: 1.5 }, { x: LYSSNAREN[0], y: -1.7, z: LYSSNAREN[2], r: 0.5, h: 3.6 }, { x: TAK.staty[0], y: PYRAMID.tak, z: TAK.staty[1], r: TAK.staty[2], h: 2.6 }, ...FYRFAT.map(([x, z]) => ({ x, y: G, z, r: 0.5, h: 1.5 })),
+    ...PALMER.map(([x, z, h]) => ({ x, y: 0, z, r: 0.3, h })), ...TALT.map(([x, z]) => ({ x, y: 0, z, ...TALTET })), { x: VISARE.x, y: 0, z: VISARE.z, r: 0.95, h: 1.5 }, { x: LYSSNAREN[0], y: -1.7, z: LYSSNAREN[2], r: 0.5, h: 3.6 }, ...TAK.fat.map(([x, z]) => ({ x, y: PYRAMID.tak, z, r: 0.7, h: 1.3 })), { x: TAK.staty[0], y: PYRAMID.tak, z: TAK.staty[1], r: TAK.staty[2], h: 2.6 }, ...FYRFAT.map(([x, z]) => ({ x, y: G, z, r: 0.5, h: 1.5 })),
     ...GRAVKISTOR.map(([x, z]) => ({ x, y: G, z, r: 1.05, h: 3.5 })), { x: GULDHOG.x, y: G, z: GULDHOG.z, r: GULDHOG.r * 0.8, h: GULDHOG.h }, ...GRAVKRUKOR.map(([x, z, r, h]) => ({ x, y: G, z, r, h }))],
 };
 

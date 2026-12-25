@@ -133,6 +133,9 @@ export function kameran(v: Varld) {
   // Vid gallret i grottan står kameran mitt för stolparna, så att man ser in på båda sidorna.
   const { grotta } = iOknen(v), liten = v.hundar[v.med('skall')];
   vidGallret = mot(vidGallret, grotta.iGallret(liten) && !grotta.slocknat ? 1 : 0, 1.7);
+  // På toppen, när de har ylat, står kameran stilla och ser hela tidsmaskinen komma upp mellan dem.
+  const { maskin } = iOknen(v), klart = v.klar && p.y > PYRAMID.tak - 2 ? mjuk(maskin.tid, 0.4, 2.6) : 0;
+  if (klart > 0) { const w = (a: number, b: number) => a + (b - a) * klart; return { x: w(((p.x + q.x) / 2) * 0.8, 0), z: w((p.z + q.z) / 2, maskin.d.z + 4.6), hojd: w(ut.hojd, 0.27), titt: w(ut.titt, 2.7), bort: w(ut.bort, 2.4), mer: ut.mer }; }
   if (iGlaset < 0.01) {
     if (vidGallret < 0.01) return ut;
     const w = mjuk(vidGallret, 0.02, 0.98), x = ((p.x + q.x) / 2) * 0.8;

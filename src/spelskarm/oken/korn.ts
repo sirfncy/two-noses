@@ -86,3 +86,27 @@ vec3 c=mix(vec3(.9,.55,.18),vec3(1.,.83,.45),n);c=mix(c,vec3(1.,.95,.72),smooths
     this.a.needsUpdate = this.b.needsUpdate = true;
   }
 }
+/** Ett band av ljus mellan två punkter, alltid vänt mot kameran. Bredden går från den första till den andra. */
+export class Ljusband {
+  readonly g: THREE.Mesh;
+  private u = { a: { value: new THREE.Vector3() }, b: { value: new THREE.Vector3() }, bredd: { value: new THREE.Vector2(0.1, 0.1) }, styrka: { value: 0 }, farg: { value: new THREE.Color() }, tid: tiden };
+  constructor(farg = '#ffd988') {
+    this.u.farg.value.set(farg);
+    this.g = new THREE.Mesh(new THREE.PlaneGeometry(2, 1, 1, 10).translate(0, 0.5, 0), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: this.u,
+      vertexShader: 'uniform vec3 a,b;uniform vec2 bredd;varying vec2 vU;void main(){vU=position.xy;vec3 p=mix(a,b,position.y),s=normalize(cross(normalize(b-a),cameraPosition-p));gl_Position=projectionMatrix*viewMatrix*vec4(p+s*position.x*mix(bredd.x,bredd.y,position.y),1.);}',
+      fragmentShader: `uniform float styrka,tid;uniform vec3 farg;varying vec2 vU;void main(){float k=max(0.,1.-abs(vU.x));gl_FragColor=vec4(farg*styrka*(k*k*.6+smoothstep(.55,.95,k)*.75)*(.92+.08*sin(vU.y*26.-tid*8.)),1.);
+#include <colorspace_fragment>
+}`,
+    }));
+    this.g.frustumCulled = this.g.visible = false;
+    this.g.renderOrder = 6;
+  }
+  satt(a: THREE.Vector3, b: THREE.Vector3, vid: number, till: number, styrka: number) {
+    this.g.visible = styrka > 0.01;
+    this.u.a.value.copy(a);
+    this.u.b.value.copy(b);
+    this.u.bredd.value.set(vid, till);
+    this.u.styrka.value = styrka;
+  }
+}

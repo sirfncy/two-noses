@@ -83,6 +83,8 @@ export class Mattvag {
   }
 }
 
+/** Hur långt mattan har kommit när bladen i pyramidens topp öppnas, och när de stängs igen. */
+export const BLADEN = (vag: Mattvag): [number, number] => [vag.upp - 13, vag.langd - 27];
 export class Mattan {
   /** rullad: sover. skakar: rullar upp sig och skakar av sig dammet. flyger, upp genom schaktet och ut, och framme på taket. */
   lage: 'rullad' | 'skakar' | 'flyger' | 'framme' = 'rullad';
@@ -290,6 +292,8 @@ export class Mattan {
       if (this.i === n && this.s > q.till - 0.5) (this.i = -1), (this.extra = N.slung), this.bygg.hand('oken:slungas', ...this.nu().p, undefined, n);
     }
     if (fore < this.vag.upp && this.s >= this.vag.upp) this.bygg.hand('oken:upp', ...this.nu().p), this.bygg.framsteg();
+    // Stenbladen över schaktet slår upp när den kommer, och stängs när den är på väg ner mot taket.
+    BLADEN(this.vag).forEach((q, nr) => fore < q && this.s >= q && this.bygg.hand('oken:bladen', 0, this.d.tak, this.vag.vid(this.vag.upp + 12).p[2], undefined, nr));
     if (fore < this.vag.langd && this.s >= this.vag.langd) this.landa();
   }
   /** I de trånga gångarna viks mattan på mitten, tills båda hoppar på en gång. */

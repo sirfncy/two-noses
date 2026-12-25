@@ -51,7 +51,7 @@ function stenhund(): { huvud: G; nos: G; ogon: G } {
   return { huvud, nos, ogon };
 }
 /** Ett eldfat i sten: en fot, en vid skål med guldkant och en tass huggen på framsidan. */
-function eldfat(): G {
+export function eldfat(): G {
   const tass = [[0, 0, 0.13], [-0.14, 0.13, 0.06], [-0.05, 0.19, 0.06], [0.05, 0.19, 0.06], [0.14, 0.13, 0.06]].map(([x, y, r]) => kantad(pa(cyl(r, r, 0.05, F.guld, 14), x, 0.62 + y, 0.475 - y * -0.14, [P / 2 - 0.42, 0, 0]), 0.3));
   return ihop([
     kantad(svarv([[0.01, 0], [0.5, 0], [0.54, 0.05], [0.5, 0.12], [0.3, 0.2], [0.22, 0.34], [0.26, 0.44], [0.44, 0.58], [0.58, 0.8], [0.63, 0.97], [0.63, 1.03], [0.5, 1.03], [0.46, 0.94], [0.01, 0.9]], tona('#a86f55', '#e9b98a', 0, 0.95), 28)),

@@ -14,7 +14,10 @@ c=mix(c,glod,(exp(-ut*5.2)*.75+exp(-ut*1.7)*.28)*(1.-mork*.94));
 // Långa, tunna moln som penseldrag.
 float mo=n3(d*vec3(2.3,26.,2.3)+vec3(tid*.004,0.,0.))*.65+n3(d*vec3(7.,40.,7.))*.35;
 c=mix(c,mix(glod,vec3(1.,.97,.92),.5),smoothstep(.6,.78,mo)*smoothstep(.02,.12,el)*(1.-smoothstep(.2,.5,el))*.42*(1.-mork*.7));
-float natt=max(mork,kvall);
+// Rakt upp på kvällen: mjuka lila moln och de första stjärnorna.
+float zen=hogt*smoothstep(.62,1.1,el);
+if(zen>.01)c=mix(c,mix(topp,dis,.55),smoothstep(.46,.72,n3(d*vec3(3.1,3.1,3.1)+vec3(tid*.01,0.,4.))*.7+n3(d*9.)*.3)*zen*.6);
+float natt=max(max(mork,kvall),zen*.62);
 if(natt>.02){for(int k=0;k<2;k++){float gr=k==0?30.:62.;vec3 q=d*gr,i=floor(q);float h=h3(i+float(k)*5.);if(h<(k==0?.87:.83))continue;
 float r=length(fract(q)-vec3(.3+.4*h3(i+3.),.3+.4*h3(i+5.),.3+.4*h3(i+9.)));
 c+=mix(vec3(.86,.92,1.),vec3(1.,.9,.66),step(.6,h3(i+13.)))*(1.-smoothstep(.03,.17*h3(i+2.)+.05,r))*(.7+.3*sin(tid*(.5+h3(i+1.))+h*60.))*smoothstep(.02+.2*kvall,.2+.35*kvall,el)*smoothstep(.3,.9,natt);}}
