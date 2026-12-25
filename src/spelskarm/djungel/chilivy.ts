@@ -60,7 +60,11 @@ export function chilin(s: Scen): Del {
   vy.bitar.push({ g: falla, z: V.z, d: 4 });
   // Allt som böjer sig.
   const sam = new Samling(0.045), bladet = new THREE.Group(), [lx, lz] = V.blad, dit = Math.atan2(V.x + 0.5 - lx, V.z - lz);
-  const jatteblad = pa(farga(new THREE.SphereGeometry(1, 20, 8, 0, P * 2, 0, P / 2), (x, _y, z) => (Math.abs(x) < 0.05 ? '#e4f3a4' : Math.abs(((Math.abs(x) * 4 + z * 3 + 9) % 1) - 0.5) > 0.43 ? '#9bd463' : '#5fb350')), 0, 3.2, 0, [P / 2 - 0.2, 0, 0], [1.75, 0.34, 2]);
+  // En skål med både ut- och insida, för hundarna ser det bakifrån.
+  const skal = new THREE.SphereGeometry(1, 20, 14), skalp = skal.attributes.position;
+  for (let i = 0; i < skalp.count; i++) if (skalp.getY(i) < 0) skalp.setY(i, skalp.getY(i) * -0.72);
+  skal.computeVertexNormals();
+  const jatteblad = pa(farga(skal, (x, _y, z) => (Math.abs(x) < 0.05 ? '#e4f3a4' : Math.abs(((Math.abs(x) * 4 + z * 3 + 9) % 1) - 0.5) > 0.43 ? '#9bd463' : '#5fb350')), 0, 3.2, 0, [P / 2 - 0.2, 0, 0], [1.75, 0.34, 2]);
   bladet.add(sam.sak([kantad(ror([[0, 0, 0], [0, 0.9, -0.06], [0, 1.7, 0.02]], 0.17, (_x, y) => (Math.sin(y * 12) > 0.6 ? '#5c9447' : '#83bb55'), 10, 9)), kantad(pa(cyl(0.21, 0.21, 0.34, VEMFARG.klibb, 12), 0, 0.72, -0.03), 0.8), kantad(jatteblad)]));
   bladet.position.set(lx, 0, lz);
   bladet.rotation.order = 'YXZ';

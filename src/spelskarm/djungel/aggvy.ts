@@ -23,6 +23,13 @@ export function snar(b: number, h: number, fro: number, torr = false): G {
   return ihop(d);
 }
 const aggprofil: [number, number][] = [[0, -0.6], [0.3, -0.53], [0.46, -0.3], [0.5, -0.02], [0.43, 0.3], [0.28, 0.55], [0.12, 0.67], [0, 0.7]];
+/** Insidan av ett tunt skal. Utan den syns bara den svarta konturen när öppningen är vänd mot kameran. */
+function insida(skal: G, f: string): G {
+  const g = skal.clone(), i = g.index!.clone(), n = g.attributes.normal;
+  for (let k = 0; k < i.count; k += 3) { const a = i.getX(k); i.setX(k, i.getX(k + 1)); i.setX(k + 1, a); }
+  for (let k = 0; k < n.count; k++) n.setXYZ(k, -n.getX(k), -n.getY(k), -n.getZ(k));
+  return kantad(farga(g.setIndex(i).scale(0.94, 0.94, 0.94), f), 0);
+}
 /** Äggets skal: krämvitt med mjuka fläckar. `del` är hela, undre eller övre halvan. */
 function skalet(del: 'hel' | 'under' | 'over'): G {
   const farg = (x: number, y: number, z: number) => (brus(x * 4.5 + 2, y * 4.5, z * 4.5) > 0.61 ? '#ff9a86' : brus(x * 4.5 + 9, y * 4.5, z * 4.5) > 0.66 ? '#6fc7b8' : '#fff6e0');
@@ -31,7 +38,7 @@ function skalet(del: 'hel' | 'under' | 'over'): G {
   for (let k = 0; k < i.count; k += 3) { const y = (p.getY(i.getX(k)) + p.getY(i.getX(k + 1)) + p.getY(i.getX(k + 2))) / 3; if (del === 'under' ? y < 0.05 : y > 0.05) ut.push(i.getX(k), i.getX(k + 1), i.getX(k + 2)); }
   g.setIndex(ut);
   const tander = Array.from({ length: 9 }, (_, k) => { const a = (k / 9) * P * 2, u = del === 'under' ? 1 : -1; return kantad(pa(farga(new THREE.ConeGeometry(0.15, 0.2, 4), farg(Math.sin(a) * 0.48, 0, Math.cos(a) * 0.48)), Math.sin(a) * 0.46, 0.09 * u + 0.05, Math.cos(a) * 0.46, [u < 0 ? P : 0, a, 0], [1, 1, 0.3]), 0.7); });
-  return ihop([g, ...tander]);
+  return ihop([g, insida(g, del === 'under' ? '#f3e2bd' : '#fff1d2'), ...tander]);
 }
 /** Bladet som de bär i: långt, med mittnerv och uppvikta kanter. Från -0,5 till 0,5 i x. */
 function barblad(): G {
