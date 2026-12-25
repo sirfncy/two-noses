@@ -3,6 +3,7 @@ import type { H2, P3 } from './simning';
 import { kortast } from './simning';
 import type { Styrning } from './styrning';
 import type { Byggare } from './tillagg';
+import { ARMAR, Tittut } from './tittut';
 import type { HundLage, Varld } from './varld';
 
 const DT = INST.steg, U = INST.hav.ubat, PI = Math.PI;
@@ -110,6 +111,8 @@ export class Ubat {
   /** Muränan: 0 = hänger ner i gången, 1 = inne i sitt hål. Och sekunder sedan den hade ljus på sig. */
   murana = 0;
   private morkt = 9;
+  /** Bläckfisken håller igen dörren till sin hytt. */
+  readonly tittut: Tittut;
   /** Kistan: var den är och hur fort den glider. */
   readonly kista = { u: 1.4, fart: 0 };
   /** Sekunder sedan den stötte i något, och hur hårt. */
@@ -120,6 +123,7 @@ export class Ubat {
   constructor(readonly plan: Ubatsplan, private w: Varld, private bygg: Byggare, private ge: (n: number, x: number, y: number, z: number) => void) {
     ({ u: this.u, v: this.v } = plan.start);
     this.lyktor = plan.luftgodis.map(() => 0);
+    this.tittut = new Tittut(bygg.lost('ubaten'));
     if (bygg.lost('ubaten')) {
       this.fas = 'klar';
       this.punkt = VAG.length;
@@ -276,7 +280,7 @@ export class Ubat {
   }
 
   private fritt(u: number, v: number) {
-    return FRITT.some((q, n) => (q.lucka === undefined || this.luckor[q.lucka].oppen > 0.75) && iRummet(q, u, v) && !(n === 2 && this.stim < 1 && u > -1.1) && !(n === 3 && this.murana < 0.6 && u > Math.max(3.1, this.u) && this.u < MURANA.u)) && !this.kistan(u, v);
+    return FRITT.some((q, n) => (q.lucka === undefined || this.luckor[q.lucka].oppen > 0.75) && iRummet(q, u, v) && !(n === 2 && this.stim < 1 && u > -1.1) && !(n === 3 && this.murana < 0.6 && u > Math.max(3.1, this.u) && this.u < MURANA.u) && !(n === 8 && this.haller && u < Math.min(U.armar.hit, this.u))) && !this.kistan(u, v);
   }
   /** Tar den i karmen strax bredvid en öppning som den ska igenom leder karmen in den, hur man än styr: farten åt sidan, i u eller v. */
   private karmen(dx: number, dy: number): [number, number] | null {
@@ -287,6 +291,10 @@ export class Ubat {
       if (this.fritt(u + au, v + av) && this.fritt(u + fu + au, v + fv + av)) return plan ? [0, Math.sign(q) * U.karm.fart] : [Math.sign(q) * U.karm.fart, 0];
     }
     return null;
+  }
+  /** Håller bläckfisken igen dörren framför dem? */
+  get haller() {
+    return this.fas === 'vraket' && this.punkt >= 10 && this.luckor[2].last;
   }
   /** Är kistan i vägen? */
   private kistan(u: number, v: number) {
@@ -305,7 +313,8 @@ export class Ubat {
     if (this.fas !== 'vraket') return;
     this.skallTid = 0;
     const q = this.stangd();
-    if (q && q.d < U.ekolod) {
+    // Dörren som bläckfisken håller i hjälper det inte att skälla på.
+    if (q && q.nr !== 2 && q.d < U.ekolod) {
       this.luckor[q.nr].last = false;
       const [x, y] = this.ut(LUCKOR[q.nr].u, LUCKOR[q.nr].v);
       this.bygg.hand('hav:lucka', x, y, VRAK.z, undefined, q.nr);
@@ -345,6 +354,8 @@ export class Ubat {
     }
     // Luckan i taket är tung: den måste skjutas upp med ubåten. De andra slår upp av sig själva.
     this.luckor.forEach((q, n) => { if (!q.last) q.oppen = Math.min(1, q.oppen + (n === 1 && (this.v < 3.7 || mv < 0.2) ? 0 : DT / (U.luckTid * (n === 1 ? 1.6 : 1)))); });
+    // Bläckfisken blåser vatten på dem. Motorn orkar emot när ingen har hittat på en stund.
+    if (this.haller) mu += U.armar.strom * (1 - this.drar);
     if (ut) (mu = -U.flykt), (mv = (dy * 2 + (vill > 0.1 ? mv * 0.3 : 0)));
     const k = mot(ut ? 2.6 : U.tar);
     fart.u += (mu * sakta - fart.u) * k;
@@ -377,6 +388,7 @@ export class Ubat {
     this.lutning += (klam(Math.atan2(wv, Math.abs(wu) + 0.9), -0.7, 1.05) * Math.min(1, Math.hypot(wu, wv) / 1.5) - this.lutning) * mot(4);
 
     this.sikta(lys);
+    this.armarna();
     LUCKOR.forEach((q, n) => { if (!this.sedda[n] && this.stangd()?.nr === n && (Math.hypot(q.u - this.u, q.v - this.v) < U.luckNara || this.lyser(q.u, q.v, 0.3, U.ekolod))) this.sedda[n] = true; });
     if (this.stim < 1 && this.punkt >= 2) {
       this.stim = klam(this.stim + (this.lyser(STIM.u, STIM.v, 0.5, 7.5) ? DT / U.stimTid : -DT * U.glommer), 0, 1);
@@ -423,10 +435,30 @@ export class Ubat {
       bygg.framsteg();
     }
   }
+  private armarna() {
+    const { tittut: q, bygg } = this, A = U.armar, ute = q.ute;
+    if (!this.haller) return void q.steg(false, () => false);
+    const vad = q.steg(this.u < A.hit + A.nara, (u, v) => this.lyser(u, v, A.halv, 9));
+    if (!vad) return;
+    const { u, v } = ARMAR[vad === 'fram' ? q.ute : ute], [x, y] = this.ut(u, v);
+    if (vad === 'fram') bygg.hand('hav:armen', x, y, VRAK.z, undefined, 3 - q.kvar);
+    else if (vad === 'puttar') {
+      this.fart.u = A.knuff;
+      this.dunk = 0;
+      bygg.hand('hav:armputt', x, y, VRAK.z);
+    } else {
+      bygg.hand('hav:armslapp', x, y, VRAK.z, undefined, 2 - q.kvar);
+      bygg.framsteg();
+      if (q.kvar) return;
+      this.luckor[2].last = false;
+      bygg.hand('hav:lucka', ...this.ut(LUCKOR[2].u, LUCKOR[2].v), VRAK.z, undefined, 2);
+    }
+  }
   /** Är det den lilla som måste göra något innan ubåten kommer vidare? Då är det i vägen här: mitten, och hur nära mitten av ljuset det ska vara. */
   hinder(): { u: number; v: number; halv: number } | null {
     if (this.punkt === 3 && this.stim < 1 && this.u > -2.6) return { ...STIM, halv: 0.5 };
     if (this.punkt === 4 && this.murana < 0.6 && this.u > 1.6 && this.u < MURANA.u) return { ...MURANA, halv: 0.3 };
+    if (this.haller) return this.tittut.ute < 0 ? null : { ...ARMAR[this.tittut.ute], halv: U.armar.halv };
     const n = VAG[Math.min(SISTA, this.punkt)].lucka, q = VAG[Math.min(SISTA, this.punkt)];
     return n !== undefined && this.luckor[n].last && Math.hypot(q.u - this.u, q.v - this.v) < 1.9 ? { ...LUCKOR[n], halv: 0.4 } : null;
   }
@@ -525,6 +557,12 @@ export class Ubat {
     if (this.fas === 'vraket' && lacka && lacka.tid > vanta + 0.5 && this.w.stegNr % 60 === 0) s.formaga = 1;
     if (this.w.typer[i].formaga === 'klibb') {
       if (this.fas === 'vraket') {
+        // Mot strömmen från bläckfisken gasar den, så att den lilla når armarna.
+        if (this.haller) {
+          s.x = -0.9;
+          s.z = klam((this.v - 8.9) * 0.8, -0.4, 0.4);
+          return s;
+        }
         // Datorns hund ser inte heller i mörkret. Den kör dit spelaren lyser, och känner sig sakta fram när det är mörkt framför.
         const [u, v] = this.skymtar(ledare) ?? this.mal(), dx = u - this.u, dy = v - this.v, l = Math.hypot(dx, dy) || 1, sikt = ledare || this.morktFram < U.vilse.trevar ? 1 : 0.35, f = this.hinder() && l > 0.8 ? 0.15 : Math.min(1, l / 1.4) * (ledare ? 0.95 : 0.8) * sikt, c = Math.cos(this.rull), t = Math.sin(this.rull);
         const [a, b] = [dx / l, dy / l];
@@ -541,6 +579,8 @@ export class Ubat {
     if (this.stim < 1 && this.punkt >= 2 && this.punkt < 5) (u = STIM.u), (v = STIM.v);
     else if (this.punkt >= 3 && this.punkt < 5 && this.u < MURANA.u + 0.6 && this.murana < 1) (u = MURANA.u), (v = MURANA.v);
     else if (this.blackfisk < 1 && this.u < -7.5 && this.v > 6) (u = BLACKFISK.u), (v = BLACKFISK.v);
+    // En arm som just har kommit fram hinner den inte se på en gång.
+    else if (this.haller) ({ u, v } = this.tittut.ute >= 0 && this.tittut.tid > U.armar.svar ? ARMAR[this.tittut.ute] : { u: this.u + Math.cos(this.lampa) * 3, v: this.v + Math.sin(this.lampa) * 3 });
     // Luckan i taket får vänta tills de är under den, annars ser den som styr ingenting framåt.
     else if (q && q.d < U.ekolod && (q.nr !== 1 || Math.abs(LUCKOR[1].u - this.u) < 1.8)) (u = LUCKOR[q.nr].u), (v = LUCKOR[q.nr].v);
     const [x, y] = this.ut(u, v), dx = x - this.pos.x, dy = y - this.pos.y, l = Math.hypot(dx, dy) || 1;
@@ -550,7 +590,7 @@ export class Ubat {
       if (g) (s.x = Math.cos(Math.atan2(g.y - this.pos.y, g.x - this.pos.x))), (s.z = -Math.sin(Math.atan2(g.y - this.pos.y, g.x - this.pos.x)));
     }
     // Bläckfisken får vara klar innan det sista fönstret öppnas.
-    if (this.fas === 'vraket' && q && q.d < U.ekolod * 0.7 && this.skallTid > 1 + vanta && !(q.nr === 3 && this.blackfisk < 1)) s.formaga = this.w.stegNr % 30 === 0 ? 1 : s.formaga;
+    if (this.fas === 'vraket' && q && q.nr !== 2 && q.d < U.ekolod * 0.7 && this.skallTid > 1 + vanta && !(q.nr === 3 && this.blackfisk < 1)) s.formaga = this.w.stegNr % 30 === 0 ? 1 : s.formaga;
     return s;
   }
 }

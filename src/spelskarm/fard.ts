@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import type { Havet } from '../regler/havet';
 import { BLACKFISK, LUCKOR, MURANA, STIM, VRAK, type Ubat } from '../regler/vraket';
+import { Armvy } from './armvy';
 import type { Bubblor } from './bubblor';
 import { boll, BRUS, dimma, farga, kantad, lada, pa, ring, ror, sak, slump, svarv } from './former';
 import { Flock, havskontur, ihav, lampljus, samman } from './havsfarg';
@@ -178,6 +179,7 @@ export class Fard {
   readonly form: Ubatsform;
   readonly vrak: Vrakvy;
   readonly blackfisken: Blackfisken;
+  private armar: Armvy;
   private lyktor: Lyktmaneter;
   private valen: Valen;
   private radda: Radda;
@@ -199,6 +201,7 @@ export class Fard {
   ovan = false;
   private styrka = 0.8;
   private ras = 0;
+  private pust = 0;
   /** 1 när kameran åker utmed vraket. Då är skuggorna svagare, så att rummen syns. */
   get snitt() {
     const u = this.hav.ubat!;
@@ -219,6 +222,7 @@ export class Fard {
     this.radda = new Radda(this.vrak.inne, u);
     this.muranan = new Muranan(this.vrak.inne, u);
     this.blackfisken = new Blackfisken(this.vrak.inne, u);
+    this.armar = new Armvy(this.vrak.inne, u, this.svart.spets);
     this.lyktor = new Lyktmaneter(vy, u);
     this.valen = new Valen(rot, u);
     rot.add(this.eko);
@@ -261,6 +265,8 @@ export class Fard {
     if (typ === 'hav:inne') this.bubblor.moln(x, y + 0.4, pz, 14, 0.14, 1.6);
     if (typ === 'hav:lossa') this.bubblor.moln(px, py + 1.4, pz, 26, 0.18, 1.8);
     if (typ === 'hav:lucka') (this.skak = 0.35), this.bubblor.moln(x, y, pz + 0.6, 22, 0.17, 2.4), this.moln.runt(x, y - 1.6, pz, 6, 1.4, 0.6);
+    if (typ === 'hav:armputt') (this.skak = 0.7), this.bubblor.moln(x + 0.8, y, pz + 0.8, 14, 0.13, 2.2);
+    if (typ === 'hav:armslapp') (this.skak = Math.max(this.skak, 0.15)), this.bubblor.moln(x, y, pz + 1, 9, 0.1, 1.4);
     if (typ === 'hav:kista') (this.skak = Math.max(this.skak, 0.25)), this.bubblor.moln(x, y, pz + 0.8, 8, 0.1, 1.4);
     if (typ === 'hav:rullar') this.moln.runt(px, py - 1.6, pz - 1, 7, 3.4, 0.5);
     if (typ === 'hav:glider') (this.skak = 1.2), this.moln.runt(VRAK.x, 0.4, VRAK.z, 16, 9, 1.4);
@@ -295,7 +301,10 @@ export class Fard {
     this.vrak.g.visible = u.glid.y > -33 && !u.framme;
     this.vrak.linjen.visible = kam.position.z < VRAK.z + 1.7 + dimma.langt.value;
     this.skak = Math.max(0, this.skak - dt * 2.4);
-    if (this.vrak.g.visible) this.vrak.rita(t, dt), this.radda.rita(t, dt), this.muranan.rita(t, dt), this.blackfisken.rita(t, dt);
+    // Strömmen ur springan, som bläckfisken blåser mot dem.
+    if (u.haller) for (this.pust += dt * 22; this.pust > 1; this.pust--) { const [x, y] = u.ut(-5.6, 7.4 + Math.random() * 2.6); this.bubblor.ny(x, y, VRAK.z + 1 + Math.random() * 0.8, 0.05 + Math.random() * 0.12, 0.35, 0.3, 3.4); }
+    this.vrak.glant = this.armar.glant;
+    if (this.vrak.g.visible) this.armar.rita(t, dt), this.vrak.rita(t, dt), this.radda.rita(t, dt), this.muranan.rita(t, dt), this.blackfisken.rita(t, dt);
 
     // Ute i det ljusa vattnet räcker en svagare lampa.
     this.styrka += ((aker ? 0.8 - 0.52 * mjuk((-12 - (u.fas === 'upp' ? -99 : u.u)) / 5) - 0.12 * mjuk((u.pos.y - 13) / 8) : 0.8) - this.styrka) * Math.min(1, dt * 4);
@@ -370,8 +379,8 @@ export class Fard {
     } else this.pil[0].rita(t, dt, false, 0);
     const [mu, mv] = u.mal(), [a, b] = u.ut(mu, mv), r = Math.atan2(b - y, a - x);
     this.pil[1].g.position.set(x + cos(r) * 4, y + sin(r) * 3 + 0.2, u.pos.z + 1.6);
-    this.pil[1].rita(t, dt, i_ && u.vilse > U.vilse.efter, r - P / 2);
-    const q = i_ ? u.stangd() : null, { ring: lr, knapp, g } = this.lockring, visa = !!q && u.sedda[q.nr] && q.d < U.ekolod && !(q.nr === 3 && u.blackfisk < 1 && u.lyser(BLACKFISK.u, BLACKFISK.v, 0.42, 8));
+    this.pil[1].rita(t, dt, i_ && (u.vilse > U.vilse.efter || (u.haller && u.tittut.borta > 1.2)), r - P / 2);
+    const q = i_ ? u.stangd() : null, { ring: lr, knapp, g } = this.lockring, visa = !!q && q.nr !== 2 && u.sedda[q.nr] && q.d < U.ekolod && !(q.nr === 3 && u.blackfisk < 1 && u.lyser(BLACKFISK.u, BLACKFISK.v, 0.42, 8));
     g.visible = true;
     if (q) { const l = LUCKOR[q.nr], [lx, ly] = u.ut(l.u, l.v); g.position.set(lx, ly, VRAK.z + 2.2); }
     lr.rita(t, dt, { visa, nara: visa });

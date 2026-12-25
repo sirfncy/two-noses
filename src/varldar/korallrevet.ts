@@ -86,7 +86,7 @@ const PLAN: Havsplan = {
   bat: { x: 0, z: PLATS.bat, ut: 2.4 },
   snackor: SNACKOR,
   // De som bara rapar står runt platsen där rymlingen skuttar.
-  lockbeten: [[-9.7, 0, -144.2], [0.8, 0, -149.8], [-9.3, 0, -150.2], [-1.4, 0, -141.6]],
+  lockbeten: [[-9.7, 0, -144.2], [7.4, 0, -149], [-9.3, 0, -150.2], [-1.4, 0, -141.6]],
   port: { x: 0, topp: 9, z: PLATS.port, b: KANJON * 2, h: 9.5, d: 1.6, typ: 'port' },
   skalen: [-1, 1].map((s): Block => ({ x: s * 3.2, topp: 7.4, z: PLATS.port - 1.8, b: 1.4, h: 7.8, d: 3.6, typ: 'port' })),
   maneter: [

@@ -178,6 +178,10 @@ export const HAVSLATER: Record<string, (h: Handelse, liten: boolean) => Later> =
   klolyft: () => ({ in: [dovt('svep', 0.34, 0, { fart: 0.7, dovt: 1300 }), dovt('tra-knak', 0.22, 0.05, { fart: 0.8 })], annars: () => brus(0.35, 800, 0.25), ton: () => tonen(196, 392, 0.5, { typ: 'triangle', styrka: 0.11 }) }),
   kloslag: () => ({ in: [dovt('sten-duns', 0.72, 0, { fart: 0.75 }), ['klafs', 0.36, 0.03, { fart: 0.8 }], ['bubblor', 0.26, 0.08]], annars: () => brus(0.25, 420, 0.9), ton: () => tonen(110, 48, 0.24, { typ: 'sine', styrka: 0.4 }) }),
   kloloss: () => ({ in: [['klafs', 0.4, 0, { fart: 1.1 }], dovt('svep', 0.32, 0.04, { fart: 1.1, dovt: 1700 })], annars: () => brus(0.25, 1100, 0.35), ton: () => tonen(294, 196, 0.28, { typ: 'triangle', styrka: 0.11 }) }),
+  // Bläckfiskens armar: en smyger fram, en får ljus på sig och slinker in, och en puttar till ubåten.
+  armen: (h) => ({ in: [dovt('klafs', 0.3, 0, { fart: 1.15 }), ['bubblor', 0.22, 0.05, { fart: 1.2 }]], annars: () => bubblor(3, 420, 0.02, 0.09), ton: () => tonen(SKALA[(h.nr ?? 0) + 1], SKALA[(h.nr ?? 0) + 3], 0.22, { typ: 'triangle', styrka: 0.12 }) }),
+  armslapp: (h) => ({ in: [['plopp', 0.5, 0, { fart: 1.2 }], dovt('svep', 0.26, 0.02, { fart: 1.3 })], annars: () => bubblor(5, 520, 0.02, 0.08), ton: () => (tonen(988, 494, 0.2, { typ: 'sine', styrka: 0.13 }), ren(PARLOR[h.nr ?? 0] * 2, 0.8, 0.16, 0.08)) }),
+  armputt: () => ({ in: [dovt('klafs', 0.5, 0, { fart: 0.75 }), dovt('skopa', 0.32, 0.03, { fart: 0.72, dovt: 1100 })], annars: () => brus(0.12, 500, 0.5), ton: () => (ljud.duns(0.5), tonen(196, 130.8, 0.24, { styrka: 0.14 })) }),
   kloklapp: () => ({ in: [['klick', 0.34, 0, { fart: 0.62, dovt: 3000 }], ['klick', 0.26, 0.09, { fart: 0.74, dovt: 3000 }]], annars: () => (brus(0.03, 2600, 0.4), brus(0.03, 2600, 0.3, 0.09)) }),
   klonk: () => ({ in: [['plopp', 0.45, 0, { fart: 0.85 }], dovt('skal-duns', 0.4, 0), ['bubblor', 0.28, 0.06]], annars: () => (brus(0.1, 700, 0.6), bubblor(4, 480, 0.05, 0.1)), ton: () => tonen(330, 165, 0.2, { styrka: 0.16 }) }),
   // Skallet under magen: den hoppar högt, och tonerna stiger för varje gång.

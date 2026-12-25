@@ -35,7 +35,7 @@ export class Portljusvy {
     this.ring.rita(t, dt, { visa, nara: true, haller: q.haller });
     this.gul.g.position.set(x, y + 0.5, z + 0.3);
     this.gul.rita(t, dt, visa && !q.haller, true);
-    this.bla.g.position.set(topp.x, topp.y + 0.75, topp.z + 0.2);
+    this.bla.g.position.set(topp.x, topp.y + 1.05, topp.z + 0.2);
     this.bla.rita(t, dt, visa && q.haller && q.vila <= 0, q.flammar);
   }
 }

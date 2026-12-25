@@ -21,6 +21,7 @@ export function havsglid(hav: Havet): Rad[] {
   if (rockan) rader.push([rockan, ['x', 'y', 'z', 'vx', 'vy', 'fart', 'lut', 'kraft', 'd', 'tid']]);
   if (hyss) rader.push(lista(hyss.blas), lista(hyss.peruk), ...alla(hyss.krabbor, 'tid'));
   if (hajen) rader.push([hajen, ['x', 'y', 'z', 'kurs', 'lutning', 'fart', 'gap', 'tid', 'yr']], lista(hajen.tat), lista(hajen.ljud), lista(hajen.sparkTid), ...alla(hajen.grenar, 'drag', 'tid', 'smack'), ...alla(hajen.fiskar, 'laddad', 'blast', 'bonk'));
-  if (ubat) rader.push([ubat, ['u', 'v', 'kurs', 'lutning', 'rull', 'lampa', 'tid', 'stim', 'blackfisk', 'murana', 'dunk', 'dorrtid']], [ubat.pos, ['x', 'y', 'z']], [ubat.glid, ['x', 'y', 'z', 't']], [ubat.kista, ['u']], ...alla(ubat.luckor, 'oppen'), lista(ubat.lyktor), ...alla(ubat.lackor, 'tid'));
+  if (ubat) rader.push([ubat.tittut, ['tid', 'lyst', 'puttade']], lista(ubat.tittut.fram), lista(ubat.tittut.slappt));
+  if (ubat) rader.push([ubat, ['u', 'v', 'kurs', 'lutning', 'rull', 'lampa', 'tid', 'stim', 'blackfisk', 'murana', 'dunk']], [ubat.pos, ['x', 'y', 'z']], [ubat.glid, ['x', 'y', 'z', 't']], [ubat.kista, ['u']], ...alla(ubat.luckor, 'oppen'), lista(ubat.lyktor), ...alla(ubat.lackor, 'tid'));
   return rader;
 }
