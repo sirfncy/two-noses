@@ -240,6 +240,8 @@ export const INST = {
     fall: { ner: 0.7, upp: 0.5, sinar: 0.85, kommer: 0.6, knuff: 0.42, skakar: 0.8 },
     /** Lövhögarna: så högt måste man falla för att det ska spruta, så nära i tid landar två för att det ska virvla, och så länge virvlar det. */
     lov: { fall: 0.45, ihop: 0.75, virvel: 2.8 },
+    /** Lövvallen: s som löven är i luften efter en puff, så mycket längre för varje miss och som mest. Språnget upp på svampen: s, höjd, hur nära man står och hur högt man faller för att det ska puffa. ihop är hur platt svampen trycks, och far s för vallen att blåsa bort. Har båda puffat inom forsok sekunder räknas det som ett försök. */
+    lovvall: { svavar: 0.75, mer: 0.35, mest: 4, forsok: 4.5, sprang: 0.42, hojd: 0.7, nara: 1.1, fall: 0.18, ihop: 0.34, far: 0.9 },
     /** Eldflugorna: så nära märker de en hund som rör sig, så fort följer de, så snart tröttnar de på en som står still och så länge väntar de i en lykta. */
     svarm: { nara: 4.2, fart: 6.4, hem: 2.4, trottnar: 2.5, vila: 0.9, lykta: 4, dras: 3.4 },
     port: 1.8, // s för en port att öppna sig, och för ormbunken att rulla ut sig

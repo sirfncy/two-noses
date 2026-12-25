@@ -1,6 +1,7 @@
 import { BO, tomBana, type Block, type Godis, type Mal, type Moment } from '../regler/bana';
 import { GangLage, type Gang, type P3, type Stam } from '../regler/klattring';
 import type { Lovhog } from '../regler/lovhogar';
+import type { Lovvall } from '../regler/lovvallen';
 import { iSkogen, KORG, langsVagen, skogen, type Hatt, type Lyktor, type ParLage, type Skog, type Uggla } from '../regler/skogen';
 import type { Bojtrad, Bok, Rotvag } from '../regler/skogsbroar';
 import type { Nattgang } from '../regler/skogsmorker';
@@ -128,9 +129,11 @@ const ROTGANG: Gang = {
 };
 /** Lövhögarna längs vägen: små att springa rakt igenom, stora att hoppa i, och tre som är så djupa att den lilla försvinner. Den stora landar också i en när den hoppar ner från något. */
 const LOVHOGAR: Lovhog[] = ([
-  [-6.4, -7, 1.3], [9.4, -26, 1.8], [-1.4, -62.3, 1.7], [7.5, -100, 2.4, 1], [BOJ.skjuts[0], BOJ.skjuts[2], 1.4], [...LOVBOKEN], [-10.8, -153.6, 1.4], [ROTGANG.av![0], ROTGANG.av![2], 1.7], [-7.5, -183, 1.9],
+  [-6.4, -7, 1.3], [9.4, -26, 1.8], [-6.2, -60.9, 1.6], [7.5, -100, 2.4, 1], [BOJ.skjuts[0], BOJ.skjuts[2], 1.4], [...LOVBOKEN], [-10.8, -153.6, 1.4], [ROTGANG.av![0], ROTGANG.av![2], 1.7], [-7.5, -183, 1.9],
   [9.2, -198, 1.7], [8.4, -224.5, 2.4, 1], [-7.6, -257.6, 1.6], [0, -277.8, 2.5, 1], [-9, -296, 1.7], ...LABLOV,
 ] as const).map(([x, z, r, djup = 0.25]) => ({ x, z, r, djup }));
+/** En fallen bok ligger tvärs över stigen, avbruten på mitten. Där har vinden blåst ihop en hög vall av löv, och framför ligger två stora röksvampar. */
+const LOVVALL: Lovvall = { id: 'loven', x0: -2.75, x1: 2.75, z: -64.75, topp: 1.75, d: 1.5, bollar: [[-1.75, -61.7, 0.6, 0.62], [1.9, -61.6, 0.8, 0.84]] };
 /** Stocken: en stor torr stam som hänger i tre lianer under roten. */
 const STOCKGANG: Gang = { id: 'stocken', halv: 0.22, ramlar: true, linje: [[2.34, 0.03, -161.1], [2.95, 0.42, -162.3], [4.6, 0.56, -165.6], [6.15, 0.6, -168.6], [7.7, 0.55, -171.7], [9.2, 0.42, -174.7], [9.8, 0.03, -175.9]] };
 const langsRoten = new GangLage(ROTGANG), paRoten = (x: number, z: number) => langsRoten.vid(x, z)[0];
@@ -258,8 +261,8 @@ const SKOG: Skog = {
   runt: [[FALL.x, FALL.z - 2.9, 3], ...Array.from({ length: 6 }, (_, i): [number, number, number] => [DAMM.x0 + 1.7, DAMM.z0 - 1.7 - i * 1.9, 1.15]), ...Array.from({ length: 8 }, (_, i): [number, number, number] => [DAMM.x0 + 3.6 + i * 1.9, DAMM.z0 - 1.7, 1.15])],
   foremal: foremal(),
   uggla: UGGLA,
-  lov: LOVHOGAR,
-  puffar: [[-8.6, -61.4, 0.6], [-7, -63.3, 0.45], [-10.2, -63.8, 0.5], [8.2, -61.2, 0.5], [9.8, -63.4, 0.65], [11.6, -61.8, 0.45]],
+  lov: LOVHOGAR, vall: LOVVALL,
+  puffar: [[-8.6, -61.4, 0.6], [-7, -63.3, 0.45], [-10.4, -63, 0.5], [8.2, -61.2, 0.5], [9.8, -62.9, 0.6], [11.6, -61.8, 0.45]],
   igelkott: { fran: [-10, -131.8], till: [-4.4, -131.4] },
   toner: ([[4.6, -215.8], [5.5, -213.5], [7.5, -212.2], [9.8, -212.4], [11.6, -213.9], [12.4, -216.2]] as const).map(([x, z], ton) => ({ x, z, r: 0.9, ton })),
 };
@@ -321,6 +324,17 @@ function stigen(nr: number): Moment {
     return jag < 0.2 && nara(van, fran[0], fran[1]) > 1.6 && hans < 1.5 ? { x: fran[0] - 1.1, z: fran[1] + 0.7, nara: 0.4 } : ga(van.z < land ? slut : Math.max(jag, hans - 1.7));
   };
   return { id: 'stigen', scen: 0, x: -2, z: -29, klar: (v) => over(v, land), skall: gor('skall'), klibb: gor('klibb') };
+}
+/** Lövvallen: de hoppar på var sin röksvamp, nästan samtidigt. */
+function loven(): Moment {
+  const { id, z, bollar } = SKOG.vall;
+  const gor = (egen: 0 | 1) => (v: Varld, i: H): Mal => {
+    const q = iSkogen(v).vall, h = v.hundar[i], van: H = i ? 0 : 1, hans = q.vid(van), n = hans === egen ? 1 - egen : egen, [x, bz, r] = bollar[n], framme = q.vid(i) === n;
+    // Den hoppar med så fort vännen gör det. Händer det inget visar den hur, i en lugn takt.
+    const med = !!q.sats[van] || q.kvar[1 - n] > 0, visar = hans === 1 - n && Math.min(...q.tid) > 2 && v.stegNr % 108 === (i ? 0 : 54);
+    return { ...(framme && q.pa(i) === n ? { x: h.x, z: h.z } : { x, z: bz + r + 0.55 }), nara: 0.6, gor: framme && (med || visar) ? 'skall' : undefined };
+  };
+  return { id, scen: 0, x: 0, z: z + 2.8, nara: 7, direkt: true, klar: (v) => iSkogen(v).vall.oppen > 0.5, skall: gor(0), klibb: gor(1) };
 }
 /** Sida vid sida över den andra mossen: den stora lyser för båda, och den ena går över roten medan den andra går under. */
 function leden(): Moment {
@@ -501,6 +515,7 @@ const ylar = (mal: Moment['skall']) => (v: Varld, i: H): Mal | null => (v.utanFr
 const moment: Moment[] = [
   lianen(),
   stigen(1),
+  loven(),
   leden(),
   benen[0],
   bojen(),
@@ -531,6 +546,7 @@ export const bokskogen = tomBana({
     ...[DAMM.z0, DAMM.z1].map((z, i): Block => ({ x: DAMM.x0 + 0.33, topp: 0, z: z + (i ? 0.33 : -0.33), b: 2.15, h: 3, d: 1.5, typ: 'osynlig', vrid: i ? Math.PI / 4 : -Math.PI / 4 })),
     mark(-175, BACK.fran), mark(BACK.till, -331), mark(-405, SLUT),
     ...snar(PORT.z, 0.7, 1.1), ...tvars(ROTEN.z, ROTEN.topp, ROTEN.d, -14, 14, [(ROTEN.hal[0] + ROTEN.hal[1]) / 2], ROTEN.hal[1] - ROTEN.hal[0], 2.3),
+    ...[[-14, LOVVALL.x0], [LOVVALL.x1, 14]].map(([a, b]): Block => ({ x: (a + b) / 2, topp: 3.4, z: LOVVALL.z, b: b - a, h: 3.6, d: 1.7, typ: 'mur' })),
     ...KLIPPA, ...ramp(), ...bo(BOKEN.x, BOKEN.z),
     ...LYKTOR.flatMap((q) => (q.port ? snar(q.port.z, 1.2, 1.6) : [])), ...bo(HIDET.x, HIDET.z), HALL, ...NATT.vallar,
     { x: 0, topp: 6, z: UGGLA.z - 2, b: 28, h: 6.5, d: 1, typ: 'osynlig' },
@@ -548,7 +564,7 @@ export const bokskogen = tomBana({
     { x: 0, y: 0, z: 3, scen: 0 }, { x: 2.5, y: 0, z: -93, scen: 1 }, { x: -2.7, y: 0, z: -179, scen: 2 }, { x: -2.5, y: 0, z: -270, scen: 3 }, { x: 2.5, y: 0, z: -416.5, scen: 3 },
   ],
   sak: { ...MOSSA, typ: 'mossa' }, vissling: 2,
-  egna: skogen(SKOG, [{ id: 'lianen', z: PORT.z }, { id: 'stigen', z: -46 }, { id: 'stam1', z: -124 }, { id: 'stam2', z: -168 }, { id: 'lyktor1', z: -206 }, { id: 'lyktor2', z: -241 }, { id: 'morkret', z: -264 }, { id: 'ugglan', z: -360 }, { id: 'labyrinten', z: -468 }, { id: 'tradet', z: -490 }]),
+  egna: skogen(SKOG, [{ id: 'lianen', z: PORT.z }, { id: 'stigen', z: -46 }, { id: LOVVALL.id, z: LOVVALL.z }, { id: 'stam1', z: -124 }, { id: 'stam2', z: -168 }, { id: 'lyktor1', z: -206 }, { id: 'lyktor2', z: -241 }, { id: 'morkret', z: -264 }, { id: 'ugglan', z: -360 }, { id: 'labyrinten', z: -468 }, { id: 'tradet', z: -490 }]),
   moment,
 });
 /** Måtten som bilden och testerna behöver. */
