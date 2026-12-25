@@ -1,18 +1,15 @@
 import * as THREE from 'three';
+import { INST } from '../installningar';
 import type { Klot } from '../karaktarer/typ';
 import { boll, farga, ihop, malat, ror, slump } from './former';
+import { Spridaren } from '../regler/spridaren';
+import { MYRSTIGAR, pastigen, stigen } from '../regler/myror';
 import { kropp, manga, ogonen, rena } from './gardsdjur';
+import { Ring } from './ringar';
 import type { Varldsvy } from './varldsvy';
 
-/** Myrorna i Trädgården går på rad genom gräset. De som går åt höger bär hem löv och kronblad, och de andra går tillbaka efter mer. De är bara för ögat: de väjer för hundarna och hoppar till när någon skäller. */
-const ANTAL = 26, FART = [1, 1.3], BREDVID = 0.36, SKALL = 7;
-/** Stigarna, från vänster till höger. Bara den som är närmast hundarna ritas. */
-const STIGAR: [number, number][][] = [
-  // Mellan vattenskålen och dörren i det höga gräset.
-  [[-15.6, -97.2], [-10.5, -96.6], [-6, -95.4], [-1.5, -96.3], [2.6, -95.6], [6, -94.4], [10.2, -94.6], [15.6, -93.6]],
-  // Förbi grodan, gungbrädan och tornet.
-  [[-15.6, -317], [-11, -317.9], [-6.5, -318.2], [-3.2, -320.4], [0, -323.2], [3.4, -325.4], [7.5, -326], [11.5, -326.6], [15.6, -325.8]],
-];
+/** Myrorna i Trädgården går på rad genom gräset. De som går åt höger bär hem löv och kronblad, och de andra går tillbaka efter mer. De väjer för hundarna och hoppar till när någon skäller. Fyra av dem bär på ett ben, se `src/regler/myror.ts`. */
+const ANTAL = 26, BAR = 4, FART = [1, 1.3], BREDVID = 0.36, SKALL = 7;
 const LOV = ['#7cc24a', '#ff9ac0', '#8fd052', '#ffd257', '#6cb54a', '#b9e06a', '#ffa86a'], BEN = '#43211c';
 
 /** En myra: stor bakkropp, smal midja och runda ögon. Tittar åt +z. */
@@ -35,14 +32,50 @@ function lovbit() {
 /** Så långt bort syns myrorna, i meter från hundarna. De växer fram, så att de aldrig dyker upp. */
 const SYNS = 20;
 export function myrorna(vy: Varldsvy) {
-  const stigar = STIGAR.map((p) => { const c = new THREE.CatmullRomCurve3(p.map(([x, z]) => new THREE.Vector3(x, 0, z))); return { p: c.getSpacedPoints(240), l: c.getLength(), z: p.reduce((a, q) => a + q[1], 0) / p.length }; });
-  const g = new THREE.Group(), djur = manga(vy, myra(), ANTAL, 0.02), lov = manga(vy, lovbit(), ANTAL / 2, 0.02, LOV), ben = [0, 1].map((h) => new THREE.InstancedMesh(benen(h), malat, ANTAL));
+  const stigar = MYRSTIGAR.map(stigen), bar = vy.v.egna instanceof Spridaren ? vy.v.egna.myror : null;
+  const g = new THREE.Group(), djur = manga(vy, myra(), ANTAL + BAR, 0.02), lov = manga(vy, lovbit(), ANTAL / 2, 0.02, LOV), ben = [0, 1].map((h) => new THREE.InstancedMesh(benen(h), malat, ANTAL + BAR));
   lov.m.castShadow = false;
   for (const m of [djur.m, djur.k, lov.m, lov.k, ...ben]) (m.frustumCulled = false), g.add(m);
   vy.rot.add(g);
   const o = new THREE.Object3D(), del = new THREE.Object3D(), jag = Array.from({ length: ANTAL }, () => ({ x: 0, z: 0, ut: [0, 0], v: 0, hopp: 9, ny: true }));
   const skallare = vy.v.hundar[vy.v.med('skall')];
   o.add(del);
+  // Ringen under benet visar vem som kan få dem att tappa det: ett tryck på skallet.
+  const ring = new Ring(0.95, 'skall', 'klick');
+  ring.g.position.y = 0.03;
+  g.add(ring.g);
+  let barv = 0, barhopp = 9;
+  vy.egenplats = (vad, n) => (bar && vad === 'godis' && n === bar.nr ? (bar.tappat < 0 ? [bar.ben[0], bar.ben[1] + Math.abs(Math.sin(bar.s * 9)) * 0.03, bar.ben[2], barv + Math.PI / 2] : bar.ben) : null);
+  const satt = (i: number, fas: number, stilla: boolean) => {
+    o.updateMatrixWorld();
+    djur.m.setMatrixAt(i, o.matrixWorld);
+    ben.forEach((m, j) => {
+      const sv = Math.sin(fas + j * Math.PI);
+      del.rotation.y = stilla ? 0 : sv * 0.24;
+      del.position.y = stilla ? 0 : Math.max(0, Math.cos(fas + j * Math.PI)) * 0.035;
+      o.updateMatrixWorld();
+      m.setMatrixAt(i, del.matrixWorld);
+    });
+  };
+  /** De fyra under benet. Tappar de det springer de runt och letar innan de skyndar sig hem. */
+  const bararna = (t: number, dt: number, vuxen: number, skall: boolean) => {
+    const q = bar!, { x, z, dx, dz } = pastigen(q.stig, q.s), hall = Math.atan2(dx, dz) + (q.fart < 0 ? Math.PI : 0), yr = q.tappat < 0 ? 0 : Math.min(1, q.tappat * 3) * (1 - Math.min(1, Math.max(0, q.tappat - INST.myror.yr) * 2));
+    barv += Math.atan2(Math.sin(hall - barv), Math.cos(hall - barv)) * Math.min(1, dt * 5);
+    if (skall && q.tappat >= 0 && q.tappat < 0.1) barhopp = 0;
+    barhopp += dt;
+    for (let k = 0; k < BAR; k++) {
+      const sx = k % 2 ? 0.3 : -0.3, sz = k < 2 ? 0.36 : -0.36, a = t * (k % 2 ? 4.4 : -3.8) + k * 1.7, rad = 0.62 + k * 0.17, h = Math.max(0, Math.min(1, (barhopp - k * 0.05) / 0.42)), upp = 4 * h * (1 - h), ute = Math.min(1, q.s / 1.2, (q.stig.l - q.s) / 1.2), fas = t * (yr ? 26 : 9 + Math.abs(q.fart) * 7) + k * 1.9;
+      const fx = sx * Math.cos(barv) + sz * Math.sin(barv), fz = -sx * Math.sin(barv) + sz * Math.cos(barv);
+      o.position.set(x + fx + (Math.sin(a) * rad - fx) * yr, upp * 0.55 + Math.abs(Math.sin(fas)) * 0.016, z + fz + (Math.cos(a) * rad - fz) * yr);
+      const runt = a + (k % 2 ? 1 : -1) * Math.PI / 2, v = barv + Math.atan2(Math.sin(runt - barv), Math.cos(runt - barv)) * yr;
+      o.rotation.set(-upp * 0.35, v + Math.sin(fas) * 0.05, 0, 'YXZ');
+      o.scale.setScalar(Math.max(0.001, ute * vuxen) * (1.2 + slump(k, 9) * 0.12));
+      del.position.set(0, 0, 0), del.rotation.set(0, 0, 0);
+      satt(ANTAL + k, fas, upp > 0);
+    }
+    ring.g.position.x = q.ben[0], ring.g.position.z = q.ben[2];
+    ring.rita(t, dt, { visa: q.tappat < 0 && vuxen > 0.6 && !vy.film, nara: vy.lockar(q.ben[0], q.ben[2], INST.forma.radie, (f) => f.formaga === 'skall') });
+  };
   let vilken = -1, sett = skallare.antalFormaga;
   vy.uppdatera.push((t, dt) => {
     const { hundar, tunga } = vy.v, mitt = (hundar[0].z + hundar[1].z) / 2, n = stigar.findIndex((s) => Math.abs(s.z - mitt) < SYNS), S = stigar[n], vuxen = S ? Math.min(1, (SYNS - Math.abs(S.z - mitt)) / 4) : 0;
@@ -52,11 +85,13 @@ export function myrorna(vy: Varldsvy) {
     if (!S) return;
     if (n !== vilken) jag.forEach((q) => (q.ny = true));
     vilken = n;
-    // Allt de går runt: hundarna och det som går att putta.
-    const vagen: [number, number, number][] = [...hundar.flatMap((h, i): [number, number, number][] => (h.y < 1 ? [[h.x, h.z, vy.v.typer[i].kropp.radie + 0.8]] : [])), ...tunga.filter((q) => Math.abs(q.z - S.z) < 6).map((q): [number, number, number] => [q.x, q.z, q.t.r + 0.55])];
+    if (bar && n === 0) bararna(t, dt, vuxen, skall);
+    else { o.scale.setScalar(0.0001); for (let k = 0; k < BAR; k++) satt(ANTAL + k, 0, true); ring.g.visible = false; }
+    // Allt de går runt: hundarna, det som går att putta och de fyra med benet.
+    const vagen: [number, number, number][] = [...hundar.flatMap((h, i): [number, number, number][] => (h.y < 1 ? [[h.x, h.z, vy.v.typer[i].kropp.radie + 0.8]] : [])), ...tunga.filter((q) => Math.abs(q.z - S.z) < 6).map((q): [number, number, number] => [q.x, q.z, q.t.r + 0.55]), ...(bar && n === 0 && bar.s < bar.stig.l - 1 ? [[pastigen(bar.stig, bar.s).x, pastigen(bar.stig, bar.s).z, 1.5] as [number, number, number]] : [])];
     jag.forEach((q, i) => {
       const hem = i % 2 === 0, k = i >> 1, mellan = S.l / (ANTAL / 2), gatt = (t * FART[hem ? 0 : 1] + (k + slump(k, hem ? 3 : 4) * 0.45 + (hem ? 0 : 0.5)) * mellan) % S.l, s = hem ? gatt : S.l - gatt;
-      const u = Math.min(239.99, (s / S.l) * 240), a = S.p[Math.floor(u)], b = S.p[Math.floor(u) + 1], f = u % 1, l = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = -(b.z - a.z) / l, nz = (b.x - a.x) / l, sida = (hem ? 1 : -1) * BREDVID;
+      const u = Math.min(239.99, (s / S.l) * 240), A = S.p[Math.floor(u)], B = S.p[Math.floor(u) + 1], a = { x: A[0], z: A[1] }, b = { x: B[0], z: B[1] }, f = u % 1, l = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = -(b.z - a.z) / l, nz = (b.x - a.x) / l, sida = (hem ? 1 : -1) * BREDVID;
       const x = a.x + (b.x - a.x) * f + nx * sida, z = a.z + (b.z - a.z) * f + nz * sida;
       // Den som får en hund i vägen går runt den, på samma sida som sin egen rad.
       let ux = 0, uz = 0;
@@ -83,15 +118,7 @@ export function myrorna(vy: Varldsvy) {
       o.scale.setScalar(Math.max(0.001, ute * vuxen) * (1.12 + slump(i, 7) * 0.22));
       del.position.set(0, 0, 0);
       del.rotation.set(0, 0, 0);
-      o.updateMatrixWorld();
-      djur.m.setMatrixAt(i, o.matrixWorld);
-      ben.forEach((m, j) => {
-        const sv = Math.sin(fas + j * Math.PI);
-        del.rotation.y = h ? 0 : sv * 0.24;
-        del.position.y = h ? 0 : Math.max(0, Math.cos(fas + j * Math.PI)) * 0.035;
-        o.updateMatrixWorld();
-        m.setMatrixAt(i, del.matrixWorld);
-      });
+      satt(i, fas, h > 0);
       if (!hem) return;
       // Lövet vajar som ett segel och far lite högre än myran när den hoppar till.
       del.position.set(0, 0.43 + upp * 0.3, 0.2);

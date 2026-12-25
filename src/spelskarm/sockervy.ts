@@ -194,6 +194,8 @@ export function sockervy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
     // ---------- Bitarna på faten ----------
     for (const { q, n, vem, k, i } of faten) {
       const h = S.hammare.find((p) => p.fat.includes(q))!.d, fy = FATET[q.d.vem] + 0.21, lust = vy.lockar(q.d.x, q.d.z, 3, (p) => p.formaga === vem) ? 1 : 0;
+      // Det som ligger kvar på faten ritas inte när hundarna är långt därifrån.
+      if (!synsVid(vy, q.d.z, 70, 40)) { k.rita(t, dt, false, false); continue; }
       if (q.lage === 'flyger') { const v = q.t, y0 = BORD + 0.5; bitar[vem].satt(h.x + (q.d.x - h.x) * v, y0 + (fy - y0) * v + 9 * v * (1 - v), h.z + (q.d.z - h.z) * v, [v * 11, v * 7, 0], 0.7 + 0.3 * v); }
       else if (q.lage === 'ligger') { const hopp = Math.max(0, 0.3 - q.t) * 0.6 * Math.abs(Math.sin(q.t * 21)) + lust * Math.abs(Math.sin(t * 4.5)) * 0.07; bitar[vem].satt(q.d.x, fy + hopp, q.d.z, [0, 0.5 + Math.sin(t * 1.7) * 0.25 * lust, 0]); }
       const hand = vy.v.handling(i);

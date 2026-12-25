@@ -13,7 +13,7 @@ const { skapa, vidSkal, spela } = spelare(djungeln), G = djungeln.godis, golvet 
 const tagna = new Set<number>();
 test('det är 85 små och 3 stora, och inget är gömt', async () => {
   expect([G.length, djungeln.ben.length]).toEqual([85, 3]);
-  expect(G.filter((g) => g.dold || g.under || g.jord || g.egen)).toEqual([]);
+  expect(G.filter((g) => g.under || g.jord || g.egen)).toEqual([]);
   const v = await skapa();
   expect(G.filter((_g, n) => !v.finns('godis', n))).toEqual([]);
 });

@@ -140,7 +140,7 @@ export class Snovy {
     vy.lagg(this.boll, 0, 0, slunga.as[2]);
     vy.bitar.at(-1)!.d = 14;
     const steg = slunga.steg;
-    this.hog = avsno(farga(svarva([[0.001, steg], [0.9, steg - 0.01], [1.26, steg - 0.06], [1.5, steg - 0.3], [1.66, steg * 0.5], [1.86, steg * 0.2], [2.15, -0.06]], '#ffffff', 28), (a, y, c) => bland(SNO.mellan, '#ffffff', y / steg + (brus(a * 2, y * 2, c * 2) - 0.5) * 0.4)));
+    this.hog = avsno(farga(svarva([[0.001, steg], [0.92, steg - 0.01], [1.2, steg - 0.07], [1.35, steg - 0.27], [1.42, steg * 0.5], [1.52, steg * 0.2], [1.86, -0.06]], '#ffffff', 28), (a, y, c) => bland(SNO.mellan, '#ffffff', y / steg + (brus(a * 2, y * 2, c * 2) - 0.5) * 0.4)));
     vy.lagg(this.hog, 0, my, slunga.as[3] + 1.35);
     this.hogtid = f.slunga.boll.klar ? 9 : 0;
 

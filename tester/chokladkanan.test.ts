@@ -11,7 +11,7 @@ import { spelare, stall } from './spela';
 
 const { skapa, vidSkal, spela } = spelare(bana), F = INST.fabrik.kanan;
 const [E, K] = [0, 1] as const;
-const borjan = () => vidSkal(4, lostaFore(bana, 4));
+const borjan = () => vidSkal(4, [...lostaFore(bana, 4), 'kastet']);
 type Styr = (v: Varld, i: 0 | 1, n: number) => Styrning;
 /** Kör från sista skålen. `styr` säger vad varje hund gör, och `varje` får se varje steg. */
 const kor = async (styr: Styr, till: (k: Chokladkanan, v: Varld) => boolean, sek = 90, varje?: (k: Chokladkanan, v: Varld) => void) => {

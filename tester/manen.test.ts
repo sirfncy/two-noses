@@ -70,7 +70,7 @@ test('85 godisar, 17 i varje scen, och alla går att nå', async () => {
   const g = manen.godis, b = manen, { bilen } = (await skapa()).egna as Rymd;
   expect(g.length).toBe(85);
   expect([0, 1, 2, 3, 4].map((s) => g.filter((q) => q.scen === s).length)).toEqual([17, 17, 17, 17, 17]);
-  expect(g.filter((q) => q.dold).length).toBe(13);
+  expect(g.filter((q) => q.under || q.jord).length).toBe(0);
   const fel: string[] = [];
   g.forEach((q, i) => {
     const namn = `${i}: ${q.x.toFixed(1)}, ${q.y.toFixed(1)}, ${q.z.toFixed(1)}`;

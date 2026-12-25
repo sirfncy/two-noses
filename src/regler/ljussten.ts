@@ -33,9 +33,13 @@ export class Ljusstenar {
   constructor(private r: Rymd, readonly d: Ljusstendata) {
     this.klar = r.bygg.lost(d.id);
     if (this.klar) this.natt = d.stenar.length - 1;
-    this.upp = d.stenar.map((_, n) => (this.klar || !n ? 1 : 0));
+    const forst = this.klar || r.krafter.fyrklar;
+    this.upp = d.stenar.map((_, n) => (this.klar || (!n && forst) ? 1 : 0));
     this.tand = d.stenar.map(() => (this.klar ? 60 : -1));
-    this.kroppar = d.stenar.map(([x, z], n) => r.bygg.rund(x, 0, z, d.r, 0.8, this.klar || !n));
+    this.kroppar = d.stenar.map(([x, z], n) => r.bygg.rund(x, 0, z, d.r, 0.8, this.klar || (!n && forst)));
+  }
+  get vaken() {
+    return this.klar || this.r.krafter.fyrklar;
   }
   vems(n: number): H {
     return n % 2 ? this.r.kada : this.r.echo;
@@ -45,6 +49,8 @@ export class Ljusstenar {
     return h.paMarken && !h.ombord && h.y > -0.35 && h.y < 1.5 ? this.d.stenar.findIndex(([x, z], n) => this.upp[n] > 0.8 && Math.hypot(h.x - x, h.z - z) < this.d.r + 0.2) : -1;
   }
   steg() {
+    // De sover tills fyren lyser.
+    if (!this.vaken) return;
     const { v, bygg } = this.r, star = v.hundar.map((h) => this.pa(h)), n = this.natt + 1;
     this.tand.forEach((t, k) => t >= 0 && (this.tand[k] = t + DT));
     if (n < this.upp.length) {
@@ -76,6 +82,7 @@ export class Ljusstenar {
    * Var den än har hamnat, även på vännens sten, hoppar den dit längs sina egna.
    */
   kompis(i: H, s: Styrning, ledare: boolean): Styrning | null {
+    if (!this.vaken) return null;
     const { v } = this.r, h = v.hundar[i], van = v.hundar[i ? 0 : 1], { stenar, z: [nara, bort] } = this.d;
     if (!h.ombord && h.paMarken && h.z < bort - 0.3 && h.z > bort - 9 && van.z > bort) return this.vantar(h, van, s, i);
     this.framme[i] = false;

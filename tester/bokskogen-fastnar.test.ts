@@ -110,7 +110,9 @@ test('datorns Kåda hoppar ner ur den ihåliga boken när spelaren har gått vid
   stall(v, LITEN, ...SKOGEN.BOKEN.mitt);
   v.steg([STILLA, { ...STILLA, formaga: 1 }]);
   kor(v, () => q.fas === 'sitter', () => [STILLA, { ...STILLA, hallerFormaga: true }]);
-  stall(v, LITEN, -4, -144);
+  // Rotlabyrinten är löst, och spelaren väntar på andra sidan.
+  Object.values(iSkogen(v).irr.port).forEach((p) => p.satt());
+  stall(v, LITEN, -5, -153);
   expect(kor(v, () => m.klar(v), styr)).toMatchObject({ klar: true });
 });
 
@@ -158,4 +160,19 @@ test('står de i vägen för varandra vid mössan ylar de ändå', async () => {
   stall(v, LITEN, x + 8.7, z - 5.6);
   stall(v, STOR, x + 5.5, z - 4.4);
   expect(kor(v, () => v.klar, k, 20)).toMatchObject({ klar: true });
+});
+
+test('Vid mossarnas kanter och bland tonsvamparna tar datorns hund sig alltid därifrån', async () => {
+  for (const [x, z, skal, losta, van] of [[5.6, -88.6, 0, ['lianen', 'stigen'], -93], [13.4, -68.2, 0, ['lianen', 'stigen'], -64], [12.3, -214.9, 2, ['lianen', 'stigen', 'leden', 'stam1', 'stam2', 'lyktor1'], -222]] as const)
+    for (const i of [LITEN, STOR]) for (const s of [-3, 3]) {
+      const v = await skapa(vidSkal(skal, [...losta])), dator = new Kompis(), jag = i ? LITEN : STOR;
+      v.ensam = jag;
+      v.auto[jag] = false;
+      stall(v, i, x, z);
+      stall(v, jag, s, van);
+      let t = 0;
+      for (; t < 10 && Math.hypot(v.hundar[i].x - x, v.hundar[i].z - z) < 3; t += INST.steg) { const q = dator.las(v, i); v.steg(i ? [STILLA, q] : [q, STILLA]); }
+      expect(t, `${i ? 'den stora' : 'den lilla'} vid ${x}, ${z}`).toBeLessThan(10);
+      v.frigor();
+    }
 });

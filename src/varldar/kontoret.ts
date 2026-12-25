@@ -1,13 +1,18 @@
 import { tomBana, type Block, type Godis, type Mal, type Moment } from '../regler/bana';
 import { kontoret as laget, kontoretsRegler } from '../regler/kontoret';
-import { MUR, SPAKAR } from '../regler/kontor/bubblor';
+import { MUR, SPAKEN } from '../regler/kontor/rorpost';
 import { BRADA, LADMUR } from '../regler/kontor/dominon';
+import { BLACK } from '../regler/kontor/blacket';
+import { BAND, JALUSI } from '../regler/kontor/jalusin';
+import { ARKIV, KASSAN, LUCKAN } from '../regler/kontor/kopian';
 import { DORR } from '../regler/kontor/dorren';
 import { FLAKT } from '../regler/kontor/flakten';
 import { HALLEN, leden, REMSOR } from '../regler/kontor/flygning';
 import { KORG, NISCH, TRAVE } from '../regler/kontor/gomt';
-import { ARK, PAPPER } from '../regler/kontor/halslag';
+import { ARK, PAPPER, PARMARNA } from '../regler/kontor/halslag';
+import { HJUL } from '../regler/kontor/hamstern';
 import { HISS } from '../regler/kontor/hissen';
+import { KOPPAR, KRANEN, MASKINEN, SJON } from '../regler/kontor/kaffet';
 import { SPARR } from '../regler/kontor/kortet';
 import { GLIPOR } from '../regler/kontor/lampor';
 import { OSTEN } from '../regler/kontor/musen';
@@ -44,12 +49,13 @@ export const MOBLER = {
   vaxt1: rund(-12.7, -18.3, 1.9), vaxt2: rund(12.7, -18.6, 1.8), vaxt3: rund(-12.3, -36.2, 1.9), vaxt4: rund(12.9, -38.8, 1.7), lampa: rund(-13, -32.2, 1.3, 4), ost: rund(OSTEN.x, OSTEN.z, OSTEN.r * 2, 1.7), ladaV: mobel(-9.2, -43.05, 7.6, 1.2, 1.4), ladaH: mobel(9.2, -43.05, 7.6, 1.2, 1.4),
   lur0: rund(LURAR[0].x, LURAR[0].z, 1.7, 2.6), lur1: rund(LURAR[1].x, LURAR[1].z, 1.7, 2.6), lur2: rund(LURAR[2].x, LURAR[2].z, 1.7, 2.6),
   tavla: mobel(9.2, -91.2, 5.6, 0.5, 5), vaxt7: rund(-12.3, -88.2, 2), vaxt8: rund(12.9, -86.4, 1.7), vaxt9: rund(-12.6, -107.6, 1.9), vaxt10: rund(12.9, -106.9, 1.6),
-  skrivareV: mobel(-4.05, -161.2, 2.7, 1.7, 1.35), skrivareH: mobel(3.65, -161.2, 1.9, 1.7, 1.35), fikabord: rund(11.3, -159.4, 3.6, 1.2), godisautomat: mobel(-12, -159.6, 3, 2.4, 5), stall: rund(6.6, -160.7, 0.9, 1),
-  snogubbe: rund(-9.6, -182.6, 2.3), topp1: rund(-12.5, -174.3, 2.5), topp2: rund(12.3, -180.6, 2.7), topp3: rund(12.6, -174, 2.1), remsor: { ...rund(REMSOR.x, REMSOR.z, REMSOR.r * 2, REMSOR.topp), typ: 'osynlig' }, forstorare: mobel(-5.8, -308.8, 2.8, 2.2, 3.4),
-  kruka1: rund(-12.2, -323.1, 2.1), kruka2: rund(12.5, -312.9, 2.1),
-  bokstapel: rund(10.6, -341.1, 2.6, 2.1), glob: rund(-11.6, -429.5, 2.3, 3), lador: mobel(12.2, -441.7, 2.8, 2.2, 2.6), palm: rund(-11.4, -451.4, 2, 1.4),
-  automat: mobel(-7.4, -148.7, 2.5, 2.2, 5), spak: rund(SPAKAR.nara.x, SPAKAR.nara.z, 0.8, 1),
-  traveV: mobel(-9, -115.8, 10, 4.6, 3.4), traveH: mobel(9, -115.8, 10, 4.6, 2.7),
+  skrivareV: mobel(-4.05, -185.2, 2.7, 1.7, 1.35), skrivareH: mobel(3.65, -185.2, 1.9, 1.7, 1.35), fikabord: rund(11.3, -183.4, 3.6, 2.4), godisautomat: mobel(-12, -183.6, 3, 2.4, 5), stall: rund(6.6, -184.7, 0.9, 1),
+  snogubbe: rund(-9.6, -206.6, 2.3), topp1: rund(-12.5, -198.3, 2.5), topp2: rund(12.3, -204.6, 2.7), topp3: rund(12.6, -198, 2.1), remsor: { ...rund(REMSOR.x, REMSOR.z, REMSOR.r * 2, REMSOR.topp), typ: 'osynlig' }, forstorare: mobel(-5.8, -332.8, 2.8, 2.2, 3.4),
+  kruka1: rund(-12.2, -347.1, 2.1), kruka2: rund(12.5, -336.9, 2.1),
+  bokstapel: rund(10.6, -379.1, 2.6, 2.1), glob: rund(-11.6, -467.5, 2.3, 3), lador: mobel(12.2, -523.7, 2.8, 2.2, 2.6), palm: rund(-11.4, -533.4, 2, 1.4),
+  kaffemaskin: mobel(MASKINEN.x, MASKINEN.z, MASKINEN.b, MASKINEN.d, MASKINEN.h), kopp: rund(KOPPAR[0].x, KOPPAR[0].z, 1, 0.5), kranfot: rund(KRANEN.x, KRANEN.z, 0.7, 1.5),
+  automat: mobel(-7.4, -172.7, 2.5, 2.2, 5), spak: rund(SPAKEN.x, SPAKEN.z, 0.8, 1),
+  hamster: mobel(HJUL.x, HJUL.z - 0.1, 3.9, 2.1, 4.2), traveV: mobel(-9, -115.8, 10, 4.6, 3.4), traveH: mobel(9, -115.8, 10, 4.6, 2.7),
 } satisfies Record<string, Block>;
 /** De låga bänkarna längs väggarna i salen, på var sin sida om glasväggen: sidan, var de börjar och slutar, och antalet delar. */
 export const BANKAR = [{ s: -1, z0: -47.4, z1: -58.7, n: 3 }, { s: 1, z0: -47.4, z1: -58.7, n: 3 }, { s: -1, z0: -59.3, z1: -76.3, n: 4 }, { s: 1, z0: -59.3, z1: -70.05, n: 3 }] as const;
@@ -58,7 +64,7 @@ export const DAMM = { z0: -93.5, z1: -105.3 } as const;
 
 const block: Block[] = [
   // En vattenskål per stycke mark, och inget pussel mellan skålen och början av stycket.
-  mark(10, GLASDORR.z), mark(GLASDORR.z, DAMM.z0), mark(DAMM.z1, -139.6), mark(-139.6, HAVET.z0), mark(HAVET.z1, HALLEN.z0), mark(HALLEN.z1, HISS.z - HISS.d), mark(HISS.z - HISS.d, YLPLATS.kant), mark(YLPLATS.kant, VAGGAR[2].z), mark(VAGGAR[2].z, SISTA.z - 6),
+  mark(10, GLASDORR.z), mark(GLASDORR.z, DAMM.z0), mark(DAMM.z1, -139.6), mark(-139.6, SJON.z0), mark(SJON.z1, HAVET.z0), mark(HAVET.z1, HALLEN.z0), mark(HALLEN.z1, HISS.z - HISS.d), mark(HISS.z - HISS.d, YLPLATS.kant), mark(YLPLATS.kant, VAGGAR[2].z), mark(VAGGAR[2].z, BLACK.z0), mark(BLACK.z1, SISTA.z - 6),
   ...Object.values(MOBLER),
   // 1. Fasaden, disken, soffan, spärrarna och glasväggen.
   ...vagg(DORR.z, 0.6, [-2.95, 2.95]),
@@ -72,45 +78,55 @@ const block: Block[] = [
   ...[[-SLUSS.b / 2, SLUSS.x - SLUSS.dorr / 2], [SLUSS.x + SLUSS.dorr / 2, SLUSS.b / 2]].map(([a, b]) => osynlig((a + b) / 2, SLUSS.z0, b - a, 0.4)),
   { x: BUREN.x, topp: BUREN.y + BUREN.h, z: BUREN.z, b: BUREN.r * 2, h: BUREN.h, d: BUREN.r * 2, typ: 'osynlig', rund: true },
   // 2. Pappren, hurtsarna under bordet, arkivlådorna, skrivaren och väggen med fläkten.
+  ...[-1, 1].flatMap((s) => PARMARNA.z.map((z) => osynlig(s * PARMARNA.x, z, PARMARNA.b, PARMARNA.d, 2.6))),
   ...ARK.z.flatMap((z) => vagg(z, 0.4, [-ARK.b / 2, ARK.b / 2])), ...vagg(PAPPER.z, 0.5, [-PAPPER.b / 2, PAPPER.b / 2]),
-  ...GLIPOR.flatMap((q) => vagg(q.z, 1.6, [q.x - q.b / 2, q.x + q.b / 2])),
+  ...GLIPOR.flatMap((q) => vagg(q.z, 1.95, [q.x - q.b / 2, q.x + q.b / 2])),
   ...vagg(MUR.z, MUR.d),
   { x: SKRIVARE.x, topp: SKRIVARE.h, z: SKRIVARE.z, b: SKRIVARE.b, h: SKRIVARE.h + 0.5, d: SKRIVARE.d, typ: 'hylla' },
   ...vagg(FLAKT.z, 1, [-FLAKT.halv, FLAKT.halv]),
   // 3. Nischen bakom persiennen, kopiatorn och glashissen.
   { x: NISCH.x, topp: NISCH.topp, z: NISCH.z, b: NISCH.b, h: NISCH.topp + 0.5, d: NISCH.d, typ: 'hylla' }, osynlig(NISCH.x, NISCH.z + NISCH.d / 2 + 0.15, NISCH.b, 0.3), osynlig(NISCH.x, NISCH.z - NISCH.d / 2 - 0.15, NISCH.b, 0.3),
-  osynlig(9.8, -318.4, 3.6, 2.8, 1.15),
+  osynlig(9.8, -342.4, 3.6, 2.8, 1.15),
+  // Väggen av arkivskåp, med luckan och den låga glasgången på ena sidan och kassaskåpet i öppningen på den andra.
+  ...[[-BREDD / 2, LUCKAN.x - LUCKAN.b / 2], [LUCKAN.x + LUCKAN.b / 2, KASSAN.x - KASSAN.b / 2 - 0.1], [KASSAN.x + KASSAN.b / 2 + 0.1, BREDD / 2]].map(([a, b]) => osynlig((a + b) / 2, ARKIV.z, b - a, ARKIV.d, ARKIV.h)),
+  { x: LUCKAN.x, topp: LUCKAN.tak, z: ARKIV.z, b: LUCKAN.b, h: LUCKAN.tak + 0.4, d: ARKIV.d, typ: 'hal' }, { x: LUCKAN.x, topp: ARKIV.h, z: ARKIV.z, b: LUCKAN.b, h: ARKIV.h - LUCKAN.tak, d: ARKIV.d, typ: 'osynlig' },
+  ...[-1, 1].map((s) => osynlig(LUCKAN.x + s * (LUCKAN.b / 2 + 0.08), (ARKIV.z - ARKIV.d / 2 + LUCKAN.slut) / 2, 0.16, ARKIV.z - ARKIV.d / 2 - LUCKAN.slut, LUCKAN.tak + 0.12)), osynlig(LUCKAN.x, LUCKAN.slut - 0.2, LUCKAN.b + 0.32, 0.4, LUCKAN.tak + 0.12),
+  { x: LUCKAN.x, topp: LUCKAN.tak + 0.12, z: (ARKIV.z - ARKIV.d / 2 + LUCKAN.slut) / 2, b: LUCKAN.b, h: 0.12, d: ARKIV.z - ARKIV.d / 2 - LUCKAN.slut, typ: 'osynlig' },
   ...vagg(HISS.z + HISS.d, 0.4, [-3, 3]), ...vagg(HISS.z - HISS.d, 0.4, [-3, 3]), osynlig(-HISS.b, HISS.z, 0.3, HISS.d * 2), osynlig(HISS.b, HISS.z, 0.3, HISS.d * 2),
   // 4. Muren av flyttlådor och den sista dörren.
   ...vagg(LADMUR.z, LADMUR.d, [LADMUR.x - LADMUR.b / 2, LADMUR.x + LADMUR.b / 2]), { x: LADMUR.x, topp: LADMUR.topp, z: LADMUR.z, b: LADMUR.b, h: LADMUR.topp + 0.5, d: LADMUR.d, typ: 'hylla' },
   // Städrobotens tre rum: väggarna mellan dem, glaset framför gången, laddarna och krukan som har vält.
   ...VAGGAR.flatMap((q) => vagg(q.z, 0.5, [q.x - q.b / 2, q.x + q.b / 2])), osynlig((GANGEN.fran + GANGEN.till) / 2, GANGEN.z + GANGEN.halv + 0.1, GANGEN.fran - GANGEN.till, 0.3),
   ...LADDARE.map((q) => osynlig(q.x, q.z, 0.9, 1.7, 1.5)), rund(...JORDEN.kruka, 2.9, 1.5),
+  // Finalen: bänkarna på var sin sida om bläcket, och disken, godset och väggen på var sin sida om bandet.
+  ...[-1, 1].flatMap((s) => [osynlig(s * (BREDD / 4 + 2.1), (BLACK.z0 + BLACK.z1) / 2, BREDD / 2 - 4.2, BLACK.z0 - BLACK.z1 - 0.1), osynlig(s * (BREDD / 4 + BAND.b / 4), (BAND.z0 + 0.6 + JALUSI.z - 0.2) / 2, BREDD / 2 - BAND.b / 2, BAND.z0 - JALUSI.z + 0.8)]),
   osynlig(0, SISTA.z, BREDD, 1, 20),
 ];
 
-// ---------- Godis: 25 per scen ----------
+// ---------- Godis: 21 per scen, och 22 i den sista ----------
+// Alla syns från början. Inget står bakom en möbel, i en stängd blomma eller väntar på ett skall. `tester/kontoret-benen.test.ts` hämtar vartenda ett.
 // Ordningen får inte ändras: sparningen pekar ut godiset med dess nummer.
 const cirkel = (scen: number, n: number, x: number, z: number, r: number, fran = 0, varv = 1, y = 0.7): Godis[] => Array.from({ length: n }, (_, i) => { const a = fran + (i / n) * varv * Math.PI * 2; return vid(scen, x + Math.sin(a) * r, y, z + Math.cos(a) * r); });
 const godis: Godis[] = [
   // 1. Entrén och receptionen
-  ...rad(0, 4, -1.5, -8, (i) => Math.sin(i * 1.5) * 1.5), vid(0, -11.6, 0.7, -8.5), vid(0, 11.8, 0.7, -8.6, { dold: true }),
-  ...rad(0, 3, -18.5, -23.5, (i) => (i - 1) * -1.6), vid(0, -11.4, 0.6, -25.6), vid(0, -11.4, 0.6, -30), vid(0, 5, 0.7, -29.5), vid(0, 8, 0.7, -36.5), vid(0, -12.4, 0.7, -38, { dold: true }),
-  ...rad(0, 3, -45.8, -50.2), vid(0, -11, 0.7, -56), vid(0, 11.6, 0.7, -55), vid(0, -4.4, 0.7, -66), vid(0, -11.4, 0.7, -69), vid(0, 11.2, 0.7, -61.4), vid(0, -10.8, 0.7, -75.2), vid(0, 11.4, 0.7, -83.4, { dold: true }), vid(0, 0, 0.7, -84.2),
-  // 2. Kontorslandskapet
-  ...rad(1, 2, -87.5, -91.5), vid(1, -1.2, 0.9, -96), vid(1, 1.2, 0.9, -99.4), vid(1, -0.6, 0.9, -102.8), vid(1, -11.8, 0.7, -90.5, { dold: true }),
-  vid(1, -7.6, 0.7, -109), vid(1, 8, 0.7, -110.6), vid(1, 12.4, 0.7, -108.4, { dold: true }), vid(1, -2.1, 0.8, -119.4), vid(1, 2.1, 0.8, -119.4),
-  vid(1, 5.6, 0.7, -124), vid(1, -7.4, 0.7, -124.4), vid(1, -6, 0.7, -131), vid(1, 11.6, 0.7, -132, { dold: true }), vid(1, 2.6, 0.7, -137.6),
-  vid(1, 0, 0.7, -144.5), vid(1, -2.6, 5.4, -151.4), vid(1, -7.5, 0.7, -157.4), vid(1, 9.6, 0.7, -157, { dold: true }),
-  vid(1, 0, 0.85, -164), vid(1, 0, 0.85, -166.3), vid(1, 0, 0.85, -168.6), vid(1, -8.4, 0.7, -188.4), vid(1, 0, 0.7, -186.4),
+  ...rad(0, 4, -1.5, -8, (i) => Math.sin(i * 1.5) * 1.5), vid(0, -11.6, 0.7, -8.5), vid(0, 9, 0.7, -9),
+  ...rad(0, 2, -18.8, -22.6, (i) => 1.4 - i * 2.2), vid(0, -10.4, 0.7, -25.6), vid(0, -10.4, 0.7, -30), vid(0, 8, 0.7, -36.5), vid(0, -9.8, 0.7, -37.6),
+  ...rad(0, 2, -46.4, -50.2), vid(0, -11, 0.7, -56), vid(0, 11.6, 0.7, -55), vid(0, -4.4, 0.7, -66), vid(0, -11.4, 0.7, -69), vid(0, -10.8, 0.7, -75.2), vid(0, 9, 0.7, -83.4), vid(0, 0, 0.7, -84.2),
+  // 2. Kontorslandskapet. Över dammen hänger de i bågen mellan krukorna, där hopparen flyger.
+  ...rad(1, 2, -87.5, -91.5), vid(1, 0, 1.5, -97.7), vid(1, 0.3, 1.5, -101.1), vid(1, -0.5, 1.4, -104), vid(1, -9.4, 0.7, -91),
+  vid(1, -5.2, 0.7, -111.8), vid(1, 8, 0.7, -110.6), vid(1, -2.1, 0.8, -119.4), vid(1, 2.1, 0.8, -119.4),
+  vid(1, 5.6, 0.7, -124), vid(1, -6, 0.7, -131), vid(1, 2.6, 0.7, -137.6),
+  vid(1, -7.4, 7.2, -170.9), vid(1, -0.8, 0.95, -157.2), vid(1, 8, 0.7, -168.4),
+  vid(1, 0, 0.85, -188), vid(1, 0, 0.85, -190.3), vid(1, 0, 0.85, -192.6), vid(1, -8.4, 0.7, -212.4), vid(1, 0, 0.7, -210.4),
   // 3. Pappersflygplanet och glashissen
-  vid(2, 7.4, 0.7, -194.4), vid(2, -9.6, 0.7, -197.6, { dold: true }), ...[-222, -233, -253, -267, -284].map((z) => { const [x, y] = leden(z); return vid(2, x, y + 1, z); }),
-  vid(2, 8.6, 0.7, -309.4), vid(2, 0, 0.7, -315), vid(2, 0, 0.7, -317.6), vid(2, 0, 0.7, -320.2), vid(2, -12.2, 1.65, -316.6), vid(2, -12.2, 1.65, -318.4), vid(2, -8.4, 0.7, -322.4), vid(2, 12.6, 0.7, -315.4, { dold: true }), vid(2, 6.2, 0.7, -323.4), vid(2, -12, 0.7, -325.6, { dold: true }),
+  vid(2, 7.4, 0.7, -218.4), vid(2, -9.6, 0.7, -221.6), ...[-246, -257, -277, -291, -308].map((z) => { const [x, y] = leden(z); return vid(2, x, y + 1, z); }),
+  vid(2, 8.6, 0.7, -333.4), vid(2, 0, 0.7, -339), vid(2, 0, 0.7, -341.6), vid(2, 0, 0.7, -344.2), vid(2, -8.4, 0.7, -346.4), vid(2, 6.2, 0.7, -347.4),
   ...cirkel(2, 8, HISS.x, HISS.z, 3.3, Math.PI / 8),
   // 4. Den sista dörren
-  ...rad(3, 4, -345, -352.5, (i) => Math.sin(i * 1.3) * 1.8), vid(3, 10.6, 0.7, -343.6, { dold: true }), vid(3, 11.4, 0.7, -354), vid(3, 11.4, 0.7, -364), vid(3, TRAVE.x - 0.6, TRAVE.steg[0] + 0.7, TRAVE.z + 1.1), vid(3, -12.4, 0.7, -364.4, { dold: true }), vid(3, LADMUR.x, LADMUR.topp + 0.7, LADMUR.z), ...rad(3, 2, -371.4, -373.6, (i) => 2.6 - i * 1.6),
-  ...rad(3, 3, -431.4, -438.2, (i) => (i - 1) * 1.4), vid(3, -11.6, 0.7, -432, { dold: true }), vid(3, 12, 0.7, -438), vid(3, 12.2, 0.7, -444.4, { dold: true }),
-  vid(3, -2.6, 1.8, -442.6), vid(3, -1.7, 2.9, -445.9), vid(3, 0.4, 5.1, -452.4), vid(3, 1.2, 6.1, -455.5), vid(3, 2.8, 7, -459), vid(3, -11, 0.7, -454, { dold: true }), vid(3, -8.4, 0.7, -460.6),
+  ...rad(3, 3, -383, -389.5, (i) => Math.sin(i * 1.3) * 1.8), vid(3, 11.4, 0.7, -392), vid(3, 11.4, 0.7, -402), vid(3, TRAVE.x - 0.6, TRAVE.steg[0] + 0.7, TRAVE.z + 1.1), vid(3, LADMUR.x, LADMUR.topp + 0.7, LADMUR.z), ...rad(3, 2, -409.4, -411.6, (i) => 2.6 - i * 1.6),
+  vid(3, -8.5, 0.7, -425), vid(3, -9.5, 0.7, -434.4), vid(3, 6.6, 0.7, -450.4),
+  vid(3, -1.4, 0.7, -469.8), vid(3, 0, 1.1, -484.6), vid(3, 0, 0.7, -507), vid(3, 9.6, 0.7, -519),
+  vid(3, -2.6, 1.8, -524.6), vid(3, -1.7, 2.9, -527.9), vid(3, 0.4, 5.1, -534.4), vid(3, 1.2, 6.1, -537.5), vid(3, 0.9, 7, -540.4), vid(3, -8.4, 0.7, -542.6),
 ];
 
 // ---------- Momenten: det som ska göras, i ordning ----------
@@ -144,24 +160,28 @@ const moment: Moment[] = [
   m('halslagaren', 1, -112, (v) => laget(v).halslag.klar && over(v, PAPPER.z - 0.4), (v, i) => laget(v).halslag.mal(i)),
   m('lampa0', 1, GLIPOR[0].z, (v) => laget(v).lampor.oppna[0] && laget(v).lampor.sedan[0] > 0.8, (v, i) => laget(v).lampor.mal(0, i)),
   m('lampa1', 1, GLIPOR[1].z, (v) => laget(v).lampor.oppna[1] && laget(v).lampor.sedan[1] > 0.8, (v, i) => laget(v).lampor.mal(1, i)),
-  m('bubblorna', 1, MUR.z, (v) => laget(v).bubblor.klar, (v, i) => laget(v).bubblor.mal(i), { nara: 14 }),
-  m('pappret', 1, -165, (v) => laget(v).papper.klar, (v, i) => laget(v).papper.mal(i), { nara: 16, fel: (v, i) => laget(v).papper.ensam(i) }),
-  m('flakten', 1, -183, (v) => laget(v).flakt.klar, (v, i) => laget(v).flakt.mal(i), { nara: 14 }),
-  m('vikningen', 2, -197, (v) => laget(v).vikning.klar, (v, i) => laget(v).vikning.mal(i), { nara: 12 }),
+  m('kaffet', 1, -156, (v) => laget(v).kaffe.klar && laget(v).kaffe.tomd > 0.8, (v, i) => laget(v).kaffe.mal(i), { nara: 13 }),
+  m('bubblorna', 1, MUR.z, (v) => laget(v).rorpost.klar, (v, i) => laget(v).rorpost.mal(i), { nara: 14 }),
+  m('pappret', 1, -189, (v) => laget(v).papper.klar, (v, i) => laget(v).papper.mal(i), { nara: 16, fel: (v, i) => laget(v).papper.ensam(i) }),
+  m('flakten', 1, -207, (v) => laget(v).flakt.klar, (v, i) => laget(v).flakt.mal(i), { nara: 14 }),
+  m('vikningen', 2, -221, (v) => laget(v).vikning.klar, (v, i) => laget(v).vikning.mal(i), { nara: 12 }),
   m('flygturen', 2, HALLEN.z0, (v) => laget(v).flyg.klar, (v, i) => laget(v).flyg.mal(i), { nara: 14 }),
   m('persiennen', 2, NISCH.z, (v) => v.ben.has(1), (v, i) => laget(v).gomt.mal(1, i), { extra: true, x: NISCH.x + 2 }),
+  m('kopian', 2, ARKIV.z - 1, (v) => laget(v).kopian.klar && over(v, ARKIV.z - 1), (v, i) => laget(v).kopian.mal(i), { nara: 13, fel: (v, i) => laget(v).kopian.fel(i) }),
   m('hissen', 2, HISS.z + HISS.d, (v) => laget(v).hiss.klar, (v, i) => laget(v).hiss.mal(i)),
   m('parmtraven', 3, TRAVE.z, (v) => v.ben.has(2), (v, i) => laget(v).gomt.mal(2, i), { extra: true, x: TRAVE.x + 2 }),
-  m('dominon', 3, -354, (v) => laget(v).domino.klar && over(v, LADMUR.z - 1.4), (v, i) => laget(v).domino.mal(i)),
+  m('dominon', 3, -392, (v) => laget(v).domino.klar && over(v, LADMUR.z - 1.4), (v, i) => laget(v).domino.mal(i)),
   m('ylet', 3, YLPLATS.z + 4, (v) => laget(v).final.ylat, (v, i) => laget(v).final.mal('ylet', i)),
   m('vagen', 3, VAGEN.z, (v) => laget(v).robot.oppna[0], (v, i) => laget(v).robot.mal('vagen', i), { nara: 14 }),
   m('slussen', 3, GANGEN.z, (v) => laget(v).robot.oppna[1], (v, i) => laget(v).robot.mal('slussen', i), { nara: 16 }),
-  m('yrsel', 3, -414.5, (v) => laget(v).robot.lage === 'klar', (v, i) => laget(v).robot.mal('yrsel', i), { nara: 16 }),
-  m('parmarna', 3, -443, (v) => laget(v).final.parmar > 1.2, (v, i) => laget(v).final.mal('parmarna', i), { nara: 14 }),
-  m('bockerna', 3, -450, (v) => laget(v).final.bocker > 1.1, (v, i) => laget(v).final.mal('bockerna', i), { nara: 14 }),
-  m('overst', 3, -452, (v) => laget(v).final.overst > 1.5, (v, i) => laget(v).final.mal('overst', i), { nara: 14 }),
-  m('laset', 3, -459.8, (v) => laget(v).las.klart, (v, i) => laget(v).las.mal(i), { nara: 14 }),
-  m('handtaget', 3, -460, (v) => v.klar, (v, i) => laget(v).final.mal('handtaget', i)),
+  m('yrsel', 3, -452.5, (v) => laget(v).robot.lage === 'klar', (v, i) => laget(v).robot.mal('yrsel', i), { nara: 16 }),
+  m('blacket', 3, BLACK.z1, (v) => laget(v).blacket.klar, (v, i) => laget(v).blacket.mal(i), { nara: 20 }),
+  m('jalusin', 3, JALUSI.z - 1, (v) => laget(v).jalusin.klar && over(v, JALUSI.z - 1), (v, i) => laget(v).jalusin.mal(i), { nara: 18 }),
+  m('parmarna', 3, -525, (v) => laget(v).final.parmar > 1.2, (v, i) => laget(v).final.mal('parmarna', i), { nara: 14 }),
+  m('bockerna', 3, -532, (v) => laget(v).final.bocker > 1.1, (v, i) => laget(v).final.mal('bockerna', i), { nara: 14 }),
+  m('overst', 3, -534, (v) => laget(v).final.overst > 1.5, (v, i) => laget(v).final.mal('overst', i), { nara: 14 }),
+  m('laset', 3, -541.8, (v) => laget(v).las.klart, (v, i) => laget(v).las.mal(i), { nara: 14 }),
+  m('handtaget', 3, -542, (v) => v.klar, (v, i) => laget(v).final.mal('handtaget', i)),
 ];
 
 export const kontoret = tomBana({
@@ -173,7 +193,7 @@ export const kontoret = tomBana({
   ben: [{ x: KORG.ben[0], y: 0.7, z: KORG.ben[1] }, { x: NISCH.x - 0.4, y: NISCH.topp + 0.7, z: NISCH.z }, { x: TRAVE.x - 1.2, y: TRAVE.steg[2] + 0.7, z: TRAVE.z - 0.4 }],
   skalar: [
     // En per stycke mark.
-    { x: 0, y: 0, z: 3, scen: 0 }, { x: 2.6, y: 0, z: -87.5, scen: 1 }, { x: 2.6, y: 0, z: -142, scen: 1 }, { x: 2.6, y: 0, z: -310.5, scen: 2 }, { x: 2.6, y: 0, z: -342, scen: 3 }, { x: 2.6, y: 0, z: -432.4, scen: 3 },
+    { x: 0, y: 0, z: 3, scen: 0 }, { x: 2.6, y: 0, z: -87.5, scen: 1 }, { x: 2.6, y: 0, z: -142, scen: 1 }, { x: 2.6, y: 0, z: -334.5, scen: 2 }, { x: 2.6, y: 0, z: -380, scen: 3 }, { x: 2.6, y: 0, z: -470.4, scen: 3 },
   ],
   vissling: 5,
   moment,
@@ -181,7 +201,7 @@ export const kontoret = tomBana({
     skapa: kontoretsRegler,
     pussel: [
       { id: 'svangdorren', z: DORR.z }, { id: 'korgen', z: KORG.z }, { id: 'sparrarna', z: SPARR.z }, { id: 'glasdorrarna', z: GLASDORR.z }, { id: 'halslagaren', z: PAPPER.z }, { id: 'lampa0', z: GLIPOR[0].z }, { id: 'lampa1', z: GLIPOR[1].z },
-      { id: 'bubblorna', z: MUR.z }, { id: 'pappret', z: HAVET.z1 }, { id: 'flakten', z: FLAKT.z }, { id: 'vikningen', z: HALLEN.z0 + 1 }, { id: 'flygturen', z: HALLEN.z0 }, { id: 'hissen', z: HISS.z }, { id: 'dominon', z: BRADA.z }, { id: 'ylet', z: YLPLATS.z }, { id: 'vagen', z: VAGGAR[0].z }, { id: 'slussen', z: VAGGAR[1].z }, { id: 'yrsel', z: VAGGAR[2].z }, { id: 'parmarna', z: -443 }, { id: 'bockerna', z: -452 }, { id: 'overst', z: -454 }, { id: 'laset', z: -460 },
+      { id: 'kaffet', z: SJON.z1 }, { id: 'bubblorna', z: MUR.z }, { id: 'pappret', z: HAVET.z1 }, { id: 'flakten', z: FLAKT.z }, { id: 'vikningen', z: HALLEN.z0 + 1 }, { id: 'flygturen', z: HALLEN.z0 }, { id: 'kopian', z: ARKIV.z - 1 }, { id: 'hissen', z: HISS.z }, { id: 'dominon', z: BRADA.z }, { id: 'ylet', z: YLPLATS.z }, { id: 'vagen', z: VAGGAR[0].z }, { id: 'slussen', z: VAGGAR[1].z }, { id: 'yrsel', z: VAGGAR[2].z }, { id: 'blacket', z: BLACK.z1 }, { id: 'jalusin', z: JALUSI.z - 1 }, { id: 'parmarna', z: -525 }, { id: 'bockerna', z: -534 }, { id: 'overst', z: -536 }, { id: 'laset', z: -542 },
     ],
   },
 });

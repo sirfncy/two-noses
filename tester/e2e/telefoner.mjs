@@ -463,7 +463,7 @@ const DELAR = {
       bilder: [...document.querySelectorAll('#kapitel .kort button')].map((b) => b.querySelector('img').naturalWidth),
       minst: Math.min(...[...document.querySelectorAll('#kapitel h2, #kapitel b, #kapitel .nr')].map((e) => parseFloat(getComputedStyle(e).fontSize))),
     }));
-    kolla('ett kort med titel för varje kapitel, med hänglås på dem som inte är klara', kort.alla === 8 && kort.titlar === 8 && kort.bilder.length + kort.las === 8 && kort.bilder.every((b) => b > 0) && kort.minst >= 40, JSON.stringify(kort));
+    kolla('ett kort med titel för varje kapitel, med hänglås på dem som inte är klara', kort.alla === 10 && kort.titlar === 10 && kort.bilder.length + kort.las === 10 && kort.bilder.every((b) => b > 0) && kort.minst >= 40, JSON.stringify(kort));
     await s.locator('#kapitel .kort button').first().click();
     await s.waitForSelector('#vidare:visible');
     await s.click('#tillbaka');

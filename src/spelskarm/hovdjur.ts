@@ -133,16 +133,19 @@ export class Hovflock {
   /** `yta` säger hur hög marken är. */
   constructor(vy: Varldsvy, readonly art: Hovart, antal: number, private yta: (x: number, z: number) => number) {
     const del = (g: G, kant = 0.03, skugga = true) => ({ g, kant, material: palsen, linje: '#3b2a3c', skugga });
-    this.kroppar = new Narflock(vy, [del(art.kropp), del(art.huvud, 0.024), del(art.horn, 0.02, false), ...(art.kake ? [del(art.kake, 0.02, false)] : [])], antal);
-    this.ben = new Narflock(vy, [del(art.lar, 0.024, false), del(art.smal, 0.02)], antal * 4);
+    this.kroppar = new Narflock(vy, [del(art.kropp), del(art.huvud, 0.024, false), del(art.horn, 0.02, false), ...(art.kake ? [del(art.kake, 0.02, false)] : [])], antal);
+    this.ben = new Narflock(vy, [del(art.lar, 0.024, false), del(art.smal, 0.02, false)], antal * 4);
   }
+  private narmast = 99;
   borja() {
+    this.narmast = 99;
     this.kroppar.borja();
     this.ben.borja();
   }
   klar() {
-    this.kroppar.klar();
-    this.ben.klar();
+    const langt = this.narmast > 24;
+    this.kroppar.klar(langt ? 1 : 99);
+    this.ben.klar(langt ? 0 : 99);
   }
   /** Ritar ett djur. Svaret är var nosen är, för andedräkten. */
   lagg(s: Hovstallning): THREE.Vector3 {
@@ -159,6 +162,7 @@ export class Hovflock {
     hu.compose(new V3(...art.nacke), q.setFromEuler(e.set(s.nick * art.betar + upp * 0.85 + gal * (0.24 - 0.1 * Math.sin(v + 0.4)) + ga * 0.05 * Math.sin(v * 2), s.vrid, -s.vrid * 0.2, 'YXZ')), new V3(s.huvud, s.huvud, s.huvud)).premultiply(kr);
     ho.compose(new V3(...art.krona), q.identity(), new V3(s.horn, s.horn, s.horn)).premultiply(hu);
     if (art.kakled) ka.compose(new V3(...art.kakled), q.setFromEuler(e.set(s.gap * 0.3, 0, 0)), ett).premultiply(hu);
+    this.narmast = Math.min(this.narmast, Narflock.fram - 3 - s.z);
     this.kroppar.lagg(s.z, kr, hu, ho, ...(art.kake ? [ka] : []));
 
     const c = Math.cos(upp), n = Math.sin(upp), { lar_: L, smal_: S } = art, ner = new V3(0, -1, 0);

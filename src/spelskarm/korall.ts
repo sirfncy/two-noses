@@ -148,7 +148,8 @@ export function vaxtlighet(pensel: Havspensel, fran: number, till: number, halv:
       else if (typ < 0.6) for (const [dx, dz] of [[0, 0], [0.7, 0.35], [-0.55, 0.5]]) pensel.smatt(zz, ...sjogras(0.6 + slump(m, dx) * 0.7, m + dx * 9, 5).map((g) => g.translate(x + dx, y, zz + dz)));
       else if (typ < 0.74 && y < 0.05) pensel.smatt(zz, pa(sjostjarna(0.32 + slump(m, s) * 0.16, KORALL[Math.floor(slump(m, 1) * 4)]), x, 0, zz, [0, m, 0]));
       else if (typ < 0.9) pensel.smatt(zz, anemon(0.34, KORALL[(m + 8) % 4], m).translate(x, y - 0.02, zz));
-      else pensel.stort(zz, pa(hjarnkorall(0.17 + slump(m, s) * 0.07, KORALL[(m + 6) % 6], m), x, y - 0.03, zz));
+      // Aldrig gula: då syns bara linjen mot sanden.
+      else pensel.stort(zz, pa(hjarnkorall(0.2 + slump(m, s) * 0.09, KORALL[[0, 2, 3, 4][(m + 8) % 4]], m), x, y + 0.06, zz));
     }
     // Utanför banan är allt stort.
     if (n % 3 === 0) {

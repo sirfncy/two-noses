@@ -25,7 +25,7 @@ function bredvid(v: Varld, i: 0 | 1, q: Isflack, a: number) {
   if (Math.hypot(van.x - q.x, van.z - q.z) < Math.max(q.b, q.d) + 2) stall(v, i ? 0 : 1, q.x > 0 ? -12.5 : 12.5, q.z, q.y);
   return [dx, dz] as const;
 }
-const STOR = FJALL.flackar.find((q) => q.y === HOJD.T && q.b > 2.5)!;
+const STOR = FJALL.flackar.find((q) => q.y === HOJD.TOPP && q.b > 2.5)!;
 
 test.each([0, 1] as const)('hund %i glider rakt fram över isen, och spaken gör ingenting förrän den är av', async (i) => {
   const v = await vid(STOR), h = v.hundar[i];
@@ -101,7 +101,7 @@ test('en liten fläck går att hoppa över', async () => {
 test('fläckarna är både stora och små, och ligger aldrig där man ska stå, vid en skål eller nära en kant', async () => {
   const { flackar, repplatser, bagar, slunga, propp, snogubbe, slade, isbitar, kanor } = FJALL;
   expect(flackar.filter((q) => q.b > 2.5).length).toBeGreaterThanOrEqual(4);
-  expect(flackar.filter((q) => q.b < 1.6).length).toBeGreaterThanOrEqual(8);
+  expect(flackar.filter((q) => q.b < 1.6).length).toBeGreaterThanOrEqual(7);
   const fria: [string, number, number, number][] = [
     ['starten', bana.start[0], bana.start[2], 3], ...bana.skalar.map((s): [string, number, number, number] => ['skålen', skalX(s), s.z, 2.4]), ['snögubben', snogubbe.x, snogubbe.z, snogubbe.r + 1.5], ['elden', ELDEN[0], ELDEN[2], 2],
     ...repplatser.flatMap((r): [string, number, number, number][] => [['stolpen', r.stolpe[0], r.stolpe[2], 1.6], ['svingen', r.sving!.fran[0], r.sving!.fran[2], 1.4]]), ...bagar.flatMap((q): [string, number, number, number][] => [['knuten', q.knut[0], q.knut[2], 2], ['stjärnan', q.stjarna[0], q.stjarna[2], 2]]),

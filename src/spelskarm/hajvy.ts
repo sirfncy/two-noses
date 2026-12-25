@@ -3,7 +3,6 @@ import { INST } from '../installningar';
 import { NOS, type Hajen } from '../regler/hajen';
 import { kortast } from '../regler/simning';
 import type { Handelse } from '../regler/varld';
-import { PLATS } from '../varldar/korallrevet';
 import type { Bubbelrida } from './bubbelrida';
 import type { Bubblor } from './bubblor';
 import { sak } from './former';
@@ -25,12 +24,12 @@ interface Lage { x: number; y: number; z: number; kurs: number; lutning: number;
 const SKUGGA = [14 / 34, -20 / 34] as const;
 /**
  * Förvarningarna. Först glider bara en stor skugga över sanden, långt innan någon har sett hajen. Den andra gången går den ett varv runt hundarna, för då bär de en pärla som lyser.
- * Den tredje gången syns ryggfenan bakom muren. vid: så långt ska hundarna ha kommit, och bortom slut är det för sent.
+ * Den tredje gången drar den förbi där rockan vilar. vid: så långt ska hundarna ha kommit, och bortom slut är det för sent.
  */
 const VARNAR = [
   { vid: -13, slut: -30, tid: 6.6, hojd: 15, vag: [[-23, -31], [-9, -27], [4, -22], [23, -26]] },
   { vid: -127, slut: -146, tid: 9.5, hojd: 15, vag: [[23, -145], [9, -138], [-2, -131], [-8, -135], [-4, -142], [6, -141], [9, -132], [-4, -126], [-24, -132]] },
-  { vid: -254, slut: -272, tid: 7.5, hojd: 0, vag: [[13, PLATS.kam - 8], [4, PLATS.kam - 7.4], [-5, PLATS.kam - 7.4], [-14, PLATS.kam - 8.4]] },
+  { vid: -386, slut: -398, tid: 7, hojd: 15, vag: [[-24, -404], [-9, -400], [3, -396], [23, -402]] },
 ] as const;
 
 /** Hajen i bild: hur den simmar, blänger, slukar, rapar och sitter fast. Var den är bestämmer reglerna. */

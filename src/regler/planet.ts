@@ -65,7 +65,7 @@ export class Planet {
   /** Hur länge planeten har vänt sig för att visa baksidan, eller 0. */
   vander = 0;
   private fri = 0;
-  private baksidan = false;
+  baksidan = false;
   private tryckt = 0;
   private vantat = 0;
 
@@ -321,7 +321,7 @@ export class Planet {
     const { v, bygg } = this.r;
     if (this.nr === 0 || this.nr > 4) return;
     v.bana.godis.forEach((g, n) => {
-      if (!g.egen || g.scen !== 1 || v.godis.has(n) || Math.abs(g.z - this.z) > 1.4) return;
+      if (!g.egen || g.scen !== 2 || v.godis.has(n) || Math.abs(g.z - this.z) > 1.4) return;
       if (!this.pa.some((p, i) => p && Math.hypot(...[0, 1].map((k) => this.punkt(this.hund[i].v, this.hund[i].hojd + 0.55)[k] - (k ? g.y : g.x))) < 1.05)) return;
       v.godis.add(n);
       bygg.hand('godis', g.x, g.y, g.z);

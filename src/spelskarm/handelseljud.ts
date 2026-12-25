@@ -60,6 +60,9 @@ export const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> 
   blomma: () => ({ in: [['plopp', 0.24, 0.03, { fart: 0.8 }]], ton: () => tonen(330, 880, 0.3, { styrka: 0.12 }) }),
   knuffklar: () => ({ ton: () => ljud.duns(0.5) }),
   port: () => ({ in: [['gnissel', 0.26, 0, { langd: 0.8 }], ['tra-duns', 0.5, 0.62]], annars: () => brus(0.4, 900, 0.3) }),
+  // Ett krasigt bett och tre toner uppåt. När kraften tar slut går de neråt igen.
+  mumsar: () => ({ in: [['kex', 0.34, 0, { fart: 1.35 }]], annars: () => brus(0.08, 2600, 0.2), ton: () => toner([523.25, 659.25, 783.99, 1046.5], 0.17, 0.08, 0.075) }),
+  kraftslut: () => ({ ton: () => toner([783.99, 587.33, 523.25], 0.1, 0, 0.1) }),
   morot: () => ({ in: [['jordras', 0.3, 0, { fart: 1.5, langd: 0.7 }], ['plopp', 0.35, 0.36, { fart: 0.8 }]], ton: () => (tonen(180, 720, 0.4, { styrka: 0.2 }), tonen(720, 900, 0.2, { styrka: 0.2, om: 0.35 })) }),
   // Moroten lossnar med ett plopp.
   skott: () => ({ in: [['plopp', 1, 0, { fart: 0.66 }], ['jordras', 0.34, 0.04, { fart: 1.5, langd: 0.8 }]], annars: () => brus(0.3, 1300, 0.5), ton: () => (tonen(150, 980, 0.17, { typ: 'sine', styrka: 0.3 }), toner([659, 880, 1175], 0.13, 0.16, 0.08, 0.2)) }),
@@ -103,6 +106,9 @@ export const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> 
   'aker:ater': () => ({ in: [['gris', 0.45, 0, { fart: 0.8 }]], annars: () => ljud.noff(0.8), ton: () => toner([392, 523, 659, 784], 0.16, 0.11, 0.1) }),
   'aker:mage': () => ({ in: [['studs', 0.6, 0, { fart: 0.75 }], ['gris', 0.34, 0.12, { fart: 0.85 }]], annars: () => ljud.noff(0.8), ton: () => tonen(120, 420, 0.3, { typ: 'sine', styrka: 0.24 }) }),
   // Vattenspridaren: plattan klämmer åt slangen så att vattnet sinar, och släpps den far en klump genom slangen. Den som blir blöt ruskar på sig. Ratten gnisslar runt tills det är torrt.
+  // Myrorna: de piper till och benet far upp i luften, och så landar det i gräset.
+  'tradgard:tappar': () => ({ in: [['plopp', 0.5, 0, { fart: 1.5 }]], annars: () => brus(0.05, 2400, 0.3), ton: () => [0, 0.05, 0.11, 0.16].forEach((om, i) => tonen(1250 + i * 170, 1750 + i * 170, 0.08, { typ: 'sine', styrka: 0.07, om })) }),
+  'tradgard:landar': () => ({ in: [['tra-duns', 0.24, 0, { fart: 1.6 }]], annars: () => brus(0.06, 900, 0.25), ton: () => tonen(520, 390, 0.12, { typ: 'sine', styrka: 0.1 }) }),
   'tradgard:klams': () => ({ in: [['tra-duns', 0.42], ['klafs', 0.3, 0.04]], annars: () => brus(0.12, 700, 0.4), ton: () => tonen(560, 120, 0.45, { typ: 'sine', styrka: 0.18 }) }),
   'tradgard:slapps': () => ({ in: [['plopp', 0.5, 0, { fart: 0.8 }], ['fors', 0.5, 0.45, { langd: 1 }]], annars: () => brus(0.6, 1800, 0.4, 0.4), ton: () => tonen(140, 640, 0.5, { typ: 'sine', styrka: 0.18 }) }),
   'tradgard:blot': (liten) => ({ in: [['plask', 0.4, 0, { fart: liten ? 1.3 : 1.1, langd: 0.7 }], ['skaka', 0.42, 0.25, { fart: liten ? 1.3 : 1.1 }]], annars: () => (brus(0.25, 1700, 0.4), [0.3, 0.38, 0.46, 0.54, 0.62].forEach((om, i) => brus(0.05, i % 2 ? 1900 : 1200, 0.25, om))) }),

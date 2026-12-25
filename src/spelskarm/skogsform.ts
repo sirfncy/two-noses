@@ -58,6 +58,15 @@ export function nattstam(h: number, r: number, n: number, { fin = 1, ljus = 0, r
   return [yta, ...ben];
 }
 
+/** Fortsättningen på en `nattstam`, upp ur bilden. Den syns bara när kameran lyfter för att hundarna är långt isär, och ligger för sig så att den inte skuggar gläntan. */
+export function stamtopp(h: number, r: number, n: number, { fin = 1, luta = 1 } = {}): G {
+  const V = Math.max(7, Math.round(11 * fin)), lx = (slump(n, 1) - 0.5) * 0.11 * h * luta, lz = (slump(n, 2) - 0.5) * 0.06 * h * luta;
+  return fargaMed(hud(Array.from({ length: V }, (_, i) => { const a = (i / V) * 2 * P; return [0.94, 1.3, 1.8].map((t): P3 => {
+    const rr = r * (t < 1 ? 0.65 : 0.72 - 0.08 * t);
+    return [lx * t * t + 0.16 * r * Math.sin(Math.min(t, 1) * 5 + n) + Math.sin(a) * rr, t * h - 0.12, lz * t * t + Math.cos(a) * rr];
+  }); })), (x, y, z, _nx, ny) => bark(x, y, z, ny, n, BARK, 0.1, 0));
+}
+
 /** En gles krona högt ovanför bilden. Bladen är vända nedåt. De syns bara på långt håll, men månljuset faller i fläckar genom dem. */
 export function krona(R: number, n: number, y: number, antal = 30): G {
   const pos: number[] = [], nor: number[] = [], col: number[] = [], c = new THREE.Color();

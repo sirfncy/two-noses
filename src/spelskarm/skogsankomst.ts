@@ -16,8 +16,8 @@ import type { Varldsvy } from './varldsvy';
 import type { Framkomst, Utsikt } from './vy';
 
 const P = Math.PI;
-/** När det händer, i sekunder: en kvist knäcks, den stora gömmer sig bakom den lilla, som skäller till, och den stora vågar sig fram. Sedan springer de efter ljuset. */
-const KNAK = 1.55, GOMMER = KNAK + 0.4, SKALL = 2.95, FRAM = 3.75, SPRINGER = 5.2, SLUT = 11.3;
+/** När det händer, i sekunder: en kvist knäcks och båda hoppar till, den stora smyger fram intill den lilla, som skäller till, och ljuset får dem att räta på sig. Sedan springer de efter det. */
+const KNAK = 1.55, INTILL = KNAK + 0.55, SKALL = 2.95, FRAM = 3.35, SPRINGER = 5.2, SLUT = 11.3;
 /** De springer så här fort, i m/s, och är framme hit bort från starten när scenen hoppas över. */
 const FART = 7.1, HOPPA_TILL = SLUT - 3.3;
 const FOV = 36;
@@ -46,7 +46,7 @@ for (let z = 13.6, n = 0; z < 56; z += 4.3) for (const s of [-1, 1]) for (const 
 }
 
 /**
- * Slutet på resan till Lysande bokskogen, i kapitlets egen värld. Hundarna smyger mellan stammarna i mörkret. En kvist knäcks, och den stora gömmer sig bakom den lilla.
+ * Slutet på resan till Lysande bokskogen, i kapitlets egen värld. Hundarna smyger mellan stammarna i mörkret. En kvist knäcks, båda hoppar till, och den stora smyger fram intill den lilla.
  * Den lilla skäller till, och då tänds en svamp. Sedan en till, och en till, längre och längre in. Hundarna springer efter ljuset till platsen där kapitlet börjar.
  */
 export class Skogsankomst implements Framkomst {
@@ -70,14 +70,14 @@ export class Skogsankomst implements Framkomst {
   constructor(private v: Varld, private vy: Pick<Varldsvy, 'film' | 'puff' | 'rot' | 'uppdatera'>, private skall: (hund: number) => void = () => {}) {
     this.start = v.hundar.map((h) => ({ ...h }));
     this.fore = this.start;
-    const liten = this.start[this.vem(0)], stor = this.start[this.vem(1)], bit = (fran: number, till: number, smyg: number, p: P3[], o: Partial<Bit> = {}): Bit => ({ fran, till, k: kurva(...p), smyg, ...o }), E: P3 = [-0.18, 0, 31.2], K: P3 = [0.78, 0, 32.2], BAKOM: P3 = [-0.12, 0, 32.32], BREDVID: P3 = [0.74, 0, 31.5];
+    const liten = this.start[this.vem(0)], stor = this.start[this.vem(1)], bit = (fran: number, till: number, smyg: number, p: P3[], o: Partial<Bit> = {}): Bit => ({ fran, till, k: kurva(...p), smyg, ...o }), E: P3 = [-0.18, 0, 31.2], K: P3 = [0.78, 0, 32.2], BREDVID: P3 = [0.68, 0, 31.36];
     const hem = (fran: P3, h: HundLage, s: number): P3[] => [fran, [fran[0] * 0.5, 0, fran[2] - 4], [s * 0.45, 0, 20], [s * 0.5, 0, 9], [blanda(s * 0.5, h.x, 0.6), 0, h.z + 2.6], [h.x, 0, h.z]];
     const springer = (fran: number, p: P3[]) => { const k = kurva(...p); return { fran, till: fran + k.getLength() / FART + 0.45, k, smyg: 0 }; };
     this.vagar = [
       [bit(-1, KNAK + 0.02, 1.4, [[-0.1, 0, 34.6], [-0.25, 0, 32.8], E]), bit(KNAK + 0.04, KNAK + 0.28, 0.5, [E, [E[0], 0, E[2] - 0.05]], { hopp: 0.14, rakt: true }), springer(SPRINGER, hem([E[0], 0, E[2] - 0.05], liten, -1))],
       [
-        bit(-1, KNAK, 1.4, [[0.95, 0, 35.8], [0.9, 0, 33.9], K]), bit(KNAK, KNAK + 0.32, 0.2, [K, [K[0] + 0.02, 0, K[2] + 0.12]], { hopp: 0.34, rakt: true }), bit(GOMMER, GOMMER + 0.45, 1, [[K[0] + 0.02, 0, K[2] + 0.12], [0.45, 0, 32.62], BAKOM], { rakt: true }),
-        bit(FRAM, FRAM + 0.75, 0.3, [BAKOM, [0.32, 0, 32.35], BREDVID], { rakt: true }), springer(SPRINGER + 0.16, hem(BREDVID, stor, 1)),
+        bit(-1, KNAK, 1.4, [[0.95, 0, 35.8], [0.9, 0, 33.9], K]), bit(KNAK, KNAK + 0.3, 0.9, [K, [K[0] + 0.01, 0, K[2] + 0.08]], { hopp: 0.2, rakt: true }), bit(INTILL, INTILL + 0.85, 1.2, [[K[0] + 0.01, 0, K[2] + 0.08], BREDVID], { rakt: true }),
+        bit(FRAM, FRAM + 0.1, 0, [BREDVID, [BREDVID[0], 0, BREDVID[2] - 0.02]], { rakt: true }), springer(SPRINGER + 0.16, hem([BREDVID[0], 0, BREDVID[2] - 0.02], stor, 1)),
       ],
     ];
     const n = this.svamparna();
@@ -192,8 +192,7 @@ export class Skogsankomst implements Framkomst {
       if (nu.hopp) p.y += nu.hopp * 4 * q * (1 - q);
       const luft = !!nu.hopp && q > 0 && q < 1, gar = q < 1 && !nu.hopp, steg = Math.max(dt, 1e-3);
       const rikt = nu.rakt || (!sist && q >= 1) ? P : Math.atan2(r.x, r.z), slut = sist ? mjuk(t, nu.till, nu.till + 0.4) : 0;
-      // Den stora darrar bakom den lilla.
-      const darrar = n && t > GOMMER + 0.4 && t < FRAM ? Math.sin(t * 58) * 0.035 * (1 - 0.7 * mjuk(t, SKALL + 0.3, FRAM)) : 0, vinkel = rikt + vrid(hem.vinkel, rikt) * slut + darrar;
+      const vinkel = rikt + vrid(hem.vinkel, rikt) * slut;
       Object.assign(h, {
         x: sist && q >= 1 ? hem.x : p.x, y: hem.y * (sist ? mjuk(q, 0.9, 1) : 0) + p.y, z: sist && q >= 1 ? hem.z : p.z, vinkel, ombord: '', paMarken: !luft, smyg: sist ? 0 : nu.smyg,
         vx: gar ? (p.x - forr.x) / steg : 0, vz: gar ? (p.z - forr.z) / steg : 0, vy: luft ? (p.y - forr.y) / steg : 0,
@@ -237,11 +236,11 @@ export class Skogsankomst implements Framkomst {
     const liten = this.vem(0), stor = this.vem(1), gny = (hz: number, om = 0) => tonen(hz, hz * 0.72, 0.26, { typ: 'sine', styrka: 0.09, om });
     this.en('knak', KNAK, () => (spela('tra-knak', { styrka: 0.46, fart: 1.35 }) || ljud.knak(1), this.stank(0.8, 0.1, 31.72, '#b08a72', 5, 0.035)));
     // Någon stor svarar långt inne i skogen.
-    this.en('hoar', GOMMER, () => hoar(0, 0, 0.6, 0.2, 1000));
-    this.en('gny', GOMMER + 0.3, () => (gny(720), gny(660, 0.3)));
+    this.en('hoar', KNAK + 0.4, () => hoar(0, 0, 0.6, 0.2, 1000));
+    this.en('gny', INTILL + 0.1, () => gny(690));
     this.en('skall', SKALL, () => (ljud.skall(true, 0, 0.55), this.skall(liten)));
     STORA.forEach(([x, z, s, tid, ton], i) => this.en(`tand${i}`, tid, () => (spela('plopp', { styrka: i < 3 ? 0.24 : 0.16, fart: 1.2 + i * 0.12 }), glas(ton, 0, i < 3 ? 0.17 : 0.12, 1), i < 3 && tonen(130 * (1 + i * 0.12), 196, 0.4, { typ: 'sine', styrka: 0.08 }), this.stank(x, 0.86 * s, z, '#b8fff4', i < 3 ? 12 : 7, 0.045))));
-    this.en('glad', FRAM + 0.95, () => (ljud.skall(false, 0, 0.5), this.skall(stor)));
+    this.en('glad', SPRINGER - 0.5, () => (ljud.skall(false, 0, 0.5), this.skall(stor)));
     this.en('glad2', SPRINGER - 0.05, () => (ljud.skall(true, 0, 0.6), this.skall(liten)));
     [8, 10, 12].forEach((ton, i) => this.en(`vag${i}`, 6.15 + i * 0.2, () => (i || spela('glitter', { styrka: 0.1 }), glas(ton, 0, 0.07, 1.2))));
   }

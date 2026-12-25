@@ -24,7 +24,7 @@ const { ut: W, hojd: H, bukt: BUKT } = PORT;
 const sommen = (y: number) => 0.3 * sin(y * 2.3 + 0.7);
 const RAFFLOR = 9, NAV: [number, number] = [0.2, 0.75];
 /** Ögonens plats, i portens mått: x, y, radie och vilket skal de sitter på. */
-const OGON: { x: number; y: number; r: number; s: -1 | 1 }[] = [{ x: -1.95, y: 4.35, r: 0.5, s: -1 }, { x: 0.1, y: 6.05, r: 0.56, s: -1 }, { x: 1.95, y: 4.35, r: 0.5, s: 1 }];
+export const OGON: { x: number; y: number; r: number; s: -1 | 1 }[] = [{ x: -1.95, y: 4.35, r: 0.5, s: -1 }, { x: 0.1, y: 6.05, r: 0.56, s: -1 }, { x: 1.95, y: 4.35, r: 0.5, s: 1 }];
 
 /** En rund bit av ett klot, vänd framåt. */
 const kalott = (r: number, vid: number, f: string) => farga(new THREE.SphereGeometry(r, 26, 5, 0, 2 * P, 0, vid).rotateX(P / 2), f);

@@ -136,13 +136,10 @@ const rymd: Rymddata = {
     ],
     slag: [[0, 51.6], [-1.9, 52], [1.4, 51.4]],
   },
-  lyktor: [{ id: 'lyktan', x: 0, y: KLIPPAN.topp + 1.2, z: -15.1, r: 0.55 }, { id: 'lyktan2', x: 4.7, y: 1.2, z: -156.4, r: 0.55, vand: -2.4 }],
+  lyktor: [{ id: 'lyktan', x: 0, y: KLIPPAN.topp + 1.2, z: -15.1, r: 0.55 }, { id: 'lyktan2', x: 4.7, y: 1.2, z: -156.4, r: 0.55 }],
   stenar: [
-    // Hissen upp på klippan, och stenen som skymmer lyktan där uppe.
+    // Hissen upp på klippan.
     { id: 'hissen', x: -2.4, z: 10.7, r: 1.3, hiss: 0.45, ballong: [KLIPPAN.topp - 0.45, 0.5] },
-    { id: 'skymmer', x: 0, z: -9.4, r: 1, mark: KLIPPAN.topp, fjadrar: true, sta: [5.4, -7.4], bort: { lykta: 'lyktan', x: 6.2, z: -7.8 } },
-    // Spegeln som gungar ute över den stora kratern, framför stjärnbarnet som tittar bort. Kåda håller den still.
-    { id: 'vandaren', x: -1.2, z: -161.2, r: 0.95, plats: [-1.2, -161.2], mot: [4.7, 1.2, -156.4], gungar: 2.2, bort: { lykta: 'lyktan2', x: -9.6, z: -163 } },
     // Stjärnans tre väckningar: spegeln, proppen och den som vill uppåt.
     { id: 'spegeln', nar: 0, x: SPEGEL[0], z: SPEGEL[1], r: 0.95, plats: inne(7.8, -1.2), sta: inne(9.7, -2.9), mot: [1.1, 2.1, KRATERN.z - 2.2] },
     { id: 'proppen', nar: 1, x: PROPP[0], z: PROPP[1], r: 1.05, plats: runt(-1.75, 11), sta: inne(-10.3, -0.5) },
@@ -150,6 +147,14 @@ const rymd: Rymddata = {
     // Under den här hänger ett guldben.
     { id: 'gommer', x: HANGER[0], z: HANGER[1], r: 1, ballong: [7.6, 5.65] },
   ],
+  kraft: {
+    vippor: [{ x: 0, z: -6.5, topp: KLIPPAN.topp, sten: [6.2, -8.6] }, { x: 0, z: -421.6, topp: 0, sten: [6.6, -423] }],
+    barn: { lykta: 'lyktan', plats: [0, KLIPPAN.topp + 6.3, -10.8] },
+    skal: { lykta: 'lyktan2', plats: [-2.4, 2.6, -165], sida: 2.6 },
+    stoft: [[-4.6, -147.5], [-6.6, -422.4]],
+    kant: { kada: -156, echo: [1.4, -156.4] },
+    fyr: { id: 'fyren', stjarnor: [[-2.4, 4.6, -431], [2.2, 6.2, -436.5], [-1, 5.4, -442]] },
+  },
   svansar: [
     { id: 'svansen', lykta: 'lyktan', stopp: [[0, KLIPPAN.topp, -12.6], [MELLAN.x, MELLAN.topp, MELLAN.z], [0, 0, -54.4]], hojd: [2.4, 2.8], svavar: 1 },
     { id: 'svansen2', lykta: 'lyktan', extra: true, stopp: [[4.4, KLIPPAN.topp, 3.4], [KULLAR[0][0], KULLAR[0][1], KULLAR[0][2]], [KULLAR[1][0], KULLAR[1][1], KULLAR[1][2]]], hojd: [1.5, 2.6] },
@@ -191,24 +196,24 @@ const P = KLIPPAN.topp, under = Math.PI;
 const godis: Godis[] = [
   // 1. Landningen: fram till landaren, och sedan genom dalen. Där hänger de i ringarna, på krönen och sist högt uppe i det största hoppet.
   ...rad(0, 3, START - 4, START - 9.4, (k) => k - 1), ...bage(0, 3, START - 12.8, START - 17.6, 2),
-  dal(0, 2.9, 399.6), dal(0, 2.9, 386.4), ...rymd.bil.ringar.slice(0, 3).flatMap(([x, y, z]) => [dal(x - 0.5, y, z), dal(x + 0.5, y, z - 0.5)]), dal(0, 12, 116),
-  vid(0, 11, 0.7, START - 9, { dold: true }), vid(0, 10.8, 0.7, LANDAREN.z - 2.6, { dold: true }),
+  dal(0, 2.4, 399.6), dal(0, 2.4, 386.4), ...rymd.bil.ringar.slice(0, 3).flatMap(([x, y, z]) => [dal(x - 0.5, y, z), dal(x + 0.5, y, z - 0.5)]), dal(0, 12, 116),
+  vid(0, 11, 0.7, START - 9), vid(0, 12.3, 0.7, LANDAREN.z - 1.2),
   // 2. Stenregnet, klippan och svansen
   ...rad(1, 3, 78, 58, (k) => [2.6, -2.6, 2.6][k]), vid(1, 5.4, 0.7, 32.4), vid(1, -5.5, 0.7, 31.6), ...bage(1, 3, 29.2, 23.2, 2.1),
   vid(1, 3.6, 2.7, 11), vid(1, 3.6, 4.9, 10.6), vid(1, -4.6, P + 0.7, 3.4), vid(1, -1.1, P + 3, -20), vid(1, -1.9, P + 2.4, -26), vid(1, -0.6, 5.8, -43), vid(1, KULLAR[0][0], KULLAR[0][1] + 0.8, KULLAR[0][2]),
-  vid(1, 11.4, 0.7, 82, { dold: true }), vid(1, 11.6, P + 0.7, -11.6, { dold: true }),
+  vid(1, 11.4, 0.7, 82), vid(1, 11.6, P + 0.7, -11.6),
   // 3. Hoppbanan: Kådas ovanför rälsen, Echos i bågarna och på stenarna vid sidan om. Sedan bron och planeten med två sidor.
   ...[-75.4, -80.2, -94.5].map((z) => vid(2, rymd.hopp.rals.x, 3.3, z)), vid(2, -0.6, 3, -84.9), vid(2, -0.5, 2.9, -104), ...SIDOR.map((q) => vid(2, q.x, q.y + 0.8, q.z)),
   ...rad(2, 2, -127.4, -132, () => 0, 1.5), klot(1, 0.08), klot(1, under + 0.4), klot(2, -0.5), klot(2, under - 0.6), klot(3, 0.75),
-  vid(2, 12, 0.7, -60, { dold: true }), vid(2, -12, 0.7, -139.6, { dold: true }), vid(2, -10.6, 0.7, -154.4, { dold: true }),
+  vid(2, 12, 0.7, -60), vid(2, -12, 0.7, -139.6), vid(2, -10.6, 0.7, -154.4),
   // 4. Den fallna stjärnan
-  ...[[-3, -247], [3, -247], [3, -250.4], [0, -256]].map(([x, z]) => vid(3, x, 1.6, z)), vid(3, 0, 0.7, -280.6), vid(3, 9.6, 0.7, -290), vid(3, -6, 0.7, -301.6),
+  ...[[-2.2, -244.4], [-3, -247.2], [-3, -250.4], [0, -256]].map(([x, z]) => vid(3, x, 1.6, z)), vid(3, 0, 0.7, -280.6), vid(3, 9.6, 0.7, -290), vid(3, -6, 0.7, -301.6),
   pendel(-300), ...rymd.stjarna.ringar.map(([x, y, z]) => vid(3, x, y, z)),
-  vid(3, -12, 0.7, -225.8, { dold: true }), vid(3, 0, 0.7, -304.4, { dold: true }), vid(3, 8.6, 0.7, -298.8, { dold: true }),
+  vid(3, -12, 0.7, -225.8), vid(3, 0, 0.7, -304.4), vid(3, 8.6, 0.7, -298.8),
   // 5. Doften av hemma
-  ...rad(4, 2, -420, -424, (k) => 0.7 - k * 1.4), ...LJUSSTENAR.slice(1, 6).filter((_, k) => k !== 2).map(([x, z]) => vid(4, x, 1, z)), vid(4, 9.6, 0.7, -412.4), vid(4, -9.6, 0.7, -411.6), ...rad(4, 2, -447.8, -452, (k) => 0.8 - k * 1.6),
+  ...[5.4, -5.4].map((x) => vid(4, x, 0.7, -425.4)), ...LJUSSTENAR.slice(1, 6).filter((_, k) => k !== 2).map(([x, z]) => vid(4, x, 1, z)), vid(4, 9.6, 0.7, -412.4), vid(4, -9.6, 0.7, -411.6), ...rad(4, 2, -447.8, -452, (k) => 0.8 - k * 1.6),
   vid(4, -7.4, 0.7, -456.6), vid(4, 7.6, 0.7, -456.2), vid(4, -7.8, 0.7, -465.4), vid(4, 7.8, 0.7, -466),
-  vid(4, 12, 0.7, -419, { dold: true }), vid(4, 10.6, 0.7, -461, { dold: true }), vid(4, 0, 0.7, -473, { dold: true }),
+  vid(4, 12, 0.7, -419), vid(4, 10.6, 0.7, -461), vid(4, 0, 0.7, -473),
 ];
 
 // ---------- Momenten ----------
@@ -288,8 +293,8 @@ const moment: Moment[] = [
     },
   },
   {
-    // Kåda drar undan stenen som hänger i vägen, och Echo skäller rakt på lyktan bakom den.
-    id: 'lyktan', scen: 1, z: -8, klar: (v) => regler(v).vakna.has('lyktan'), skall: () => ({ x: 0, z: -4.6, nara: 0.4 }), klibb: hall('skymmer', 2.6, -8),
+    // Stjärnbarnet sover högt uppe. Kåda bär tyngdstenen och stampar på vippan, så att Echo flyger upp och kan skälla på det.
+    id: 'lyktan', scen: 1, z: -8, klar: (v) => regler(v).vakna.has('lyktan'), skall: (v) => regler(v).krafter.echosMal(0), klibb: (v) => regler(v).krafter.kadasMal(0),
   },
   svans('svansen2', 1, { extra: true, z: 0, klar: (v) => v.ben.has(0) || !regler(v).vakna.has('lyktan') }),
   svans('svansen', 1),
@@ -306,8 +311,8 @@ const moment: Moment[] = [
     klibb: (v) => { const b = regler(v).bro, [x, z] = b.plats(); return b.lage === 'klar' ? overBron(v, KADA) : { x, z, gor: 'hall', nara: b.lage === 'tom' ? 0.35 : 1.3 }; },
   },
   {
-    // Stjärnbarnet tittar ut mot rymden. Kåda håller spegeln framför det.
-    id: 'lyktan2', scen: 2, z: -155, klar: (v) => regler(v).vakna.has('lyktan2'), skall: () => ({ x: -0.6, z: -152.2, nara: 0.4 }), klibb: hall('vandaren', -3.6, -157),
+    // Stjärnbarnet sover i ett skal av kristall som glider ute över kratern. Kåda far dit som en komet och spräcker det, och Echo skäller innan det läker.
+    id: 'lyktan2', scen: 2, z: -155, klar: (v) => regler(v).vakna.has('lyktan2'), skall: () => { const [x, z] = rymd.kraft.kant.echo; return { x, z, nara: 0.4 }; }, klibb: (v) => regler(v).krafter.kadaUt(),
   },
   {
     id: 'planeten', scen: 2, z: -157, direkt: true, klar: (v) => regler(v).planet.nr > 4,
@@ -327,6 +332,10 @@ const moment: Moment[] = [
   {
     id: 'farden', scen: 3, z: KRATERN.z + 3.2, direkt: true, klar: (v) => regler(v).stjarnan.lage === 'klar',
     ...(() => { const mal = (v: Varld, h: H): Mal => { const [x, z] = rymd.stjarna.tar[h]; return regler(v).stjarnan.lage === 'vantar' ? { x, z, gor: 'skall', nara: 0.6 } : { x: x * 1.6, z: z + 1 }; }; return { skall: mal, klibb: mal }; })(),
+  },
+  {
+    // Fyren behöver båda krafterna på en gång: Echo är full av stjärnstoft och Kåda är tung när han stampar. Då far hon ut över kratern och tänder stjärnorna.
+    id: 'fyren', scen: 4, x: 0, z: -421, nara: 9, klar: (v) => regler(v).krafter.fyrklar, skall: (v) => regler(v).krafter.echosMal(1), klibb: (v) => regler(v).krafter.kadasMal(1),
   },
   { id: 'stenarna', scen: 4, z: STIGEN[0], klar: (v) => over(v, STIGEN[1] - 0.3), skall: () => ({ x: LJUSSTENAR[0][0], z: STIGEN[0] + 1.1 }), klibb: () => ({ x: LJUSSTENAR[1][0], z: STIGEN[0] + 1.1 }) },
   {
@@ -365,6 +374,6 @@ export const manen = tomBana({
     { x: 0, y: 0, z: START + 3, scen: 0 }, { x: 3, y: 0, z: 85, scen: 1 }, { x: 2.5, y: 0, z: -57, scen: 2 }, { x: 2.5, y: 0, z: -228.5, scen: 3 }, { x: 2.5, y: 0, z: -414.6, scen: 4 },
   ],
   sak: { x: RINGEN.x, z: RINGEN.z, typ: 'termos' }, vissling: 4.5,
-  egna: rymden(rymd, [{ id: 'landaren', z: LANDAREN.z - 6 }, { id: 'bilen', z: VRAKET.z }, { id: 'meteorerna', z: 54 }, { id: 'lyktan', z: -15 }, { id: 'svansen', z: -16 }, { id: 'hoppbanan', z: -111 }, { id: 'bron', z: -124 }, { id: 'lyktan2', z: -158 }, { id: 'planeten', z: -176 }, { id: 'tefatet', z: -264 }, { id: 'stjarnan', z: -409 }, { id: 'stenarna', z: -446 }]),
+  egna: rymden(rymd, [{ id: 'landaren', z: LANDAREN.z - 6 }, { id: 'bilen', z: VRAKET.z }, { id: 'meteorerna', z: 54 }, { id: 'lyktan', z: -15 }, { id: 'svansen', z: -16 }, { id: 'hoppbanan', z: -111 }, { id: 'bron', z: -124 }, { id: 'lyktan2', z: -158 }, { id: 'planeten', z: -176 }, { id: 'tefatet', z: -264 }, { id: 'stjarnan', z: -409 }, { id: 'fyren', z: -428 }, { id: 'stenarna', z: -446 }]),
   moment,
 });

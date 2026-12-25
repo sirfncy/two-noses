@@ -113,7 +113,7 @@ export function pappret({ vy, pensel, k, liten, stor }: Scen): Del {
   for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) { const f = KARAMELL[(r * 3 + i * 2) % 7], x = -0.84 + i * 0.56, y = 2.4 + r * 0.82; gods.push(pa(boll(0.21, f, 12), x, y, G0.d / 2 + 0.16), ...[-1, 1].map((s) => pa(farga(new THREE.ConeGeometry(0.13, 0.2, 7), f), x + s * 0.25, y, G0.d / 2 + 0.16, [0, 0, s * P / 2])), ...(i ? [] : [pa(lada(2.3, 0.06, 0.24, '#fff6e2', 0.03), 0, y - 0.25, G0.d / 2 + 0.14)])); }
   pensel.stort(G0.z, stall(ihop(gods), G0.x, 0, G0.z, 0.16));
   // Några karameller har rullat ut på golvet.
-  pensel.stort(-158, ...[[-9.7, -158.2, 0], [-10.4, -157.3, 1], [-8.9, -159.6, 3]].map(([x, z, i]) => pa(ihop([boll(0.24, KARAMELL[i], 14), ...[-1, 1].map((s) => pa(farga(new THREE.ConeGeometry(0.16, 0.24, 8), KARAMELL[i]), s * 0.3, 0, 0, [0, 0, s * P / 2]))]), x, 0.23, z, [0, i * 1.3 + 0.4, 0.2])));
+  pensel.stort(-182, ...[[-9.7, -182.2, 0], [-10.4, -181.3, 1], [-8.9, -183.6, 3]].map(([x, z, i]) => pa(ihop([boll(0.24, KARAMELL[i], 14), ...[-1, 1].map((s) => pa(farga(new THREE.ConeGeometry(0.16, 0.24, 8), KARAMELL[i]), s * 0.3, 0, 0, [0, 0, s * P / 2]))]), x, 0.23, z, [0, i * 1.3 + 0.4, 0.2])));
   const St = MOBLER.stall, bild = hangd('fabrik', 2.1, 0.03);
   bild.position.set(St.x, 3.1, St.z + 0.12);
   bild.rotation.set(-0.12, -0.12, 0);
@@ -153,9 +153,9 @@ export function pappret({ vy, pensel, k, liten, stor }: Scen): Del {
     const vidE = Math.hypot(v.hundar[liten].x - MATKNAPP.x, v.hundar[liten].z - KZ - 0.9) < 1.2, vidK = Math.hypot(v.hundar[stor].x, v.hundar[stor].z - PAPPERSKANT.z) < 1.9;
     const behovsE = !q.klar && v.hundar[liten].z > HAVET.z0 && !q.halls, behovsK = !q.klar && q.ut > 0.98 && v.hundar[stor].z < HAVET.z1;
     tassE.rita(t, dt, behovsE, vidE, q.matar);
-    overE.rita(t, dt, behovsE && !q.matar, vidE);
+    overE.rita(t, dt, k.rorpost.klar && behovsE && !q.matar, vidE);
     tassK.rita(t, dt, behovsK, vidK, q.halls);
-    overK.rita(t, dt, behovsK && !q.halls, vidK);
+    overK.rita(t, dt, k.rorpost.klar && behovsK && !q.halls, vidK);
     // Häftstiften.
     if (q.klar && fast < 9) fast += dt;
     if (!q.klar) fast = -1;

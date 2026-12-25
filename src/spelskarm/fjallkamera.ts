@@ -17,9 +17,9 @@ const MOLNEN = 11.4;
 const BREDVID = { ut: 17, y: 30.4, z: -536.6 }, KRONAN = [-Math.PI / 2, 0.235] as const;
 
 /** Vilket läge kameran har, dess plats, vad den tittar på och hur snabbt den följer med. */
-interface Vinkel { namn: 'gubben' | 'kanten' | 'aker' | 'hoppar' | 'toppen' | 'vaggen' | 'vinschen' | 'himlen' | 'gropen' | 'djupet' | 'bjornen' | 'gondolen' | 'krasch'; lage: P3; mal: P3; f: number; vikt: number; fov?: number }
+interface Vinkel { namn: 'gubben' | 'kanten' | 'aker' | 'hoppar' | 'toppen' | 'vaggen' | 'vinschen' | 'himlen' | 'gropen' | 'djupet' | 'bjornen' | 'gondolen' | 'krasch' | 'platan' | 'kriget'; lage: P3; mal: P3; f: number; vikt: number; fov?: number }
 /** Så många sekunder tar det att gå över till ett läge. `spelet` är den vanliga kameran. */
-const BYTE = { spelet: 1.9, gubben: 1.1, vaggen: 1.9, vinschen: 1.5, kanten: 1.3, aker: 1, hoppar: 1.25, toppen: 1.4, himlen: 1.3, gropen: 1.2, djupet: 1.3, bjornen: 1.7, gondolen: 1.5, krasch: 1.1 };
+const BYTE = { spelet: 1.9, gubben: 1.1, vaggen: 1.9, vinschen: 1.5, kanten: 1.3, aker: 1, hoppar: 1.25, toppen: 1.4, himlen: 1.3, gropen: 1.2, djupet: 1.3, bjornen: 1.7, gondolen: 1.5, krasch: 1.1, platan: 1.3, kriget: 1.3 };
 type Namn = keyof typeof BYTE;
 /** Så långt framför kameran ligger punkten den tittar på när två lägen blandas. */
 const BLICK = 20;
@@ -125,6 +125,18 @@ export class Fjallkamera {
     if (G === 'aker' || G === 'tippar') {
       const [gx, gy, gz] = pose.p.map((q, k) => mot(forr.p[k], q, vy.andel));
       return { namn: 'krasch', lage: [gx * 0.7 + 2.4, gy + 7.6, gz + 11.5 * smal], mal: [gx * 0.9 + 0.2, gy + 0.8, gz - 1], f: 4, vikt: 1 };
+    }
+    // Snöbollskriget: båda vallarna syns hela tiden, och kameran står still. Den ser ner brant, så att bågen vid isväggen inte är i vägen.
+    const { krig } = v.egna as Fjallet;
+    if (krig.lage !== 'vantar') {
+      const [kx, ky, kz] = krig.d.mitt, bort = Math.max(14.5, 9 / (0.325 * aspect));
+      return { namn: 'kriget', lage: [kx, ky + bort * 0.82, kz + bort * 0.58], mal: [kx, ky + 0.4, kz - 0.7], f: 2.6, vikt: 1 };
+    }
+    // Genom hålet i vallen och bort till släden är kameran nära och högt upp, innanför linbanans stolpe.
+    const { rulle } = v.egna as Fjallet;
+    if (rulle.klar && S.lage === 'vantar' && Math.max(a.z, o.z) < rulle.d.vall.fram + 3.5) {
+      const bort = (9.4 + Math.max(0, isar - 6) * 0.7) * smal;
+      return { namn: 'platan', lage: [x * 0.9, rulle.d.vall.y + 6.9 + (bort - 9.4) * 0.45, z + bort], mal: [x * 0.94, rulle.d.vall.y + 0.5, z - 2.2], f: 2.6, vikt: 1 };
     }
     // Hos björnen ligger den högt, så att ljuset och skuggorna bakom isblocken syns. När hon jagar är den längre bak, med henne mellan sig och hundarna.
     if (!bjornen.lost && z < -202.5 && z > -240 && Math.max(a.z, o.z) < -198) {

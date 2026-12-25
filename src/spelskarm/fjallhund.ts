@@ -186,6 +186,7 @@ export class Fjallhundar {
   private magar = [new Hundspar(), new Hundspar()];
   private nu = 0;
   private f: Fjallet;
+  private kurar = [0, 0];
   private lage: { typ: Typ; w: number; gick: number; sida: number; fore: THREE.Vector3; anda: number; sno: number; full: number; mossa: THREE.Object3D | null; pals: Snopals | null; tapp: number; horn: THREE.Object3D | null; hang: number }[];
   /** Vevens handtag och axel på vinschen, dit den som vevar sträcker sina tassar. */
   readonly vev = { tag: new V3(), axel: new V3(), vinkel: 0 };
@@ -401,6 +402,25 @@ export class Fjallhundar {
           d.huvud.rotation.y = mot(d.huvud.rotation.y, Math.sin(t * 13) * 0.16 * drar, w);
           this.glad(hund, w * 0.3);
         }
+      }
+      // I snöbollskriget kurar den som är skyddad bakom vallen. Den som blev träffad ryms i snögubben.
+      if (f.krig.lage !== 'vantar') {
+        const fryst = f.krig.frusen[i] > 0, s = fryst ? 0.5 : 1;
+        this.kurar[i] = mot(this.kurar[i], f.krig.skyddad(i as 0 | 1) && !fryst && h.paMarken ? 1 : 0, Math.min(1, dt * 12));
+        const mitt = new V3(h.x, h.y + (fryst ? 0.2 : 0), h.z);
+        d.g.position.sub(mitt).multiplyScalar(s).add(mitt);
+        d.g.scale.multiplyScalar(s).multiply(new V3(1, 1 - this.kurar[i] * 0.2, 1));
+        this.oron(hund, this.kurar[i], 0.7, -0.3, t, 0.05);
+        if (f.krig.lage === 'firar' && f.krig.vann === i) this.glad(hund, 1);
+      }
+      // I snöbollen sträcker hon på sig när bollen växer, så att nosen, tassarna och svansen alltid sticker ut.
+      if (h.ombord === f.rulle.d.id) {
+        const mitt = new V3(h.x, h.y + R.hojd / 2, h.z), s = 1.06 + Math.max(0, f.rulle.r - 0.8) * 1.05;
+        d.g.position.sub(mitt).multiplyScalar(s).add(mitt);
+        d.g.scale.multiplyScalar(s);
+        this.ben(hund, 1, (fram, sida) => ({ x: fram * -0.5 + Math.sin(t * 15 + sida * 2) * 0.22, z: 0.4 }));
+        this.oron(hund, 1, 0.8, -0.3, t, 0.2);
+        this.glad(hund, f.rulle.lage === 'rullar' ? 1 : 0.4);
       }
       if (this.mal.w > 0) {
         const { p, w: ser } = this.mal, s = Math.atan2(p.x - h.x, p.z - h.z) - nos, sida = klam(Math.atan2(Math.sin(s), Math.cos(s)), -1.15, 1.15);

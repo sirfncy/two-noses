@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { kontoret } from '../regler/kontoret';
 import type { Kapitelvy } from './kapitelvy';
-import { bubblorna } from './kontor/bubbelvy';
+import { blacket } from './kontor/blacketvy';
+import { akvariet } from './kontor/bubbelvy';
 import type { Del, Scen } from './kontor/del';
 import { dammen } from './kontor/dammen';
 import { dominon } from './kontor/dominovy';
@@ -13,8 +14,14 @@ import { flakten } from './kontor/flaktvy';
 import { garden } from './kontor/gardvy';
 import { hallen } from './kontor/hallvy';
 import { halslagaren } from './kontor/halslagsvy';
+import { rorposten } from './kontor/rorvy';
+import { hamstern } from './kontor/hamstervy';
 import { hissen } from './kontor/hissvy';
+import { jalusin } from './kontor/jalusivy';
 import { musiken, musikton, slingorna, spelaKontoret } from './kontor/kontorsljud';
+import { kaffet } from './kontor/kaffevy';
+import { kopian } from './kontor/kopiavy';
+import { krafterna } from './kontor/kraftvy';
 import { lamporna } from './kontor/lampvy';
 import { musen } from './kontor/musvy';
 import { papegojan } from './kontor/papegojvy';
@@ -38,7 +45,7 @@ export const kontorvy: Kapitelvy = {
   bygg(vy, bana, pensel) {
     const s: Scen = { vy, pensel, k: kontoret(vy.v), liten: vy.v.med('skall') as 0 | 1, stor: vy.v.med('klibb') as 0 | 1 };
     rummet(vy, bana, pensel);
-    delar = [musen(s), ...entren(s), papegojan(s), dammen(s), halslagaren(s), lamporna(s), bubblorna(s), pappret(s), flakten(s), planet(s), hallen(s), garden(s), hissen(s), dominon(s), robotrummen(s), stadroboten(s), trappan(s), sistaDorren(s), laset(s)];
+    delar = [musen(s), ...entren(s), papegojan(s), dammen(s), halslagaren(s), hamstern(s), lamporna(s), kaffet(s), kopian(s), krafterna(s), akvariet(s), rorposten(s), pappret(s), flakten(s), planet(s), hallen(s), garden(s), hissen(s), dominon(s), robotrummen(s), stadroboten(s), blacket(s), jalusin(s), trappan(s), sistaDorren(s), laset(s)];
     slutet = new Slutet(vy);
   },
   // Allt ritas av kapitlets egna filer. Blocken är bara kroppar.

@@ -27,9 +27,9 @@ const godis: Godis[] = [
   vid(0, 0, 0.7, -3), vid(0, 1.4, 0.7, -6), vid(0, -1, 0.7, -12), vid(0, -0.5, 1, -17.5), vid(0, 0.5, 1, -20.9), vid(0, 1, 0.7, -26.6),
   vid(0, 1.3, 1.6, -41.4), vid(0, -1.3, 1.6, -44.6), vid(0, -1, 0.7, -54), vid(0, 0, MUR.topp + 0.7, -70.1),
   vid(0, 10, HYLLA[0] + 0.7, -7), vid(0, 10, HYLLA[1] + 0.7, -10.2), vid(0, -11, 0.7, -9), ...[-1, 0, 1].map((i) => vid(0, 10.5 + i, 0.7, -57 - Math.abs(i) * 0.5)), vid(0, -10, HYLLA[0] + 0.7, -55), vid(0, -10.4, HYLLA[1] + 0.7, -58.1),
-  vid(0, 12, 0.7, -27, { dold: true }), vid(0, -6.4, 0.7, -56.4, { jord: true }), vid(0, 4.5, 0.7, -12, { jord: true }),
+  vid(0, 12, 0.7, -27), vid(0, -6.4, 0.7, -56.4, { jord: true }), vid(0, 4.5, 0.7, -12, { jord: true }),
   // 2. Grönsakslandet
-  vid(1, 0, 1.55, -73), vid(1, 0.9, 1, -80), vid(1, 0.9, 1, -86), vid(1, 2, 0.7, -92), vid(1, 0, 0.7, -97), vid(1, 2, 0.7, -103),
+  vid(1, 0, 1.55, -73), vid(1, 0.9, 1, -80), vid(1, 0.9, 1, -86), vid(1, 2, 0.7, -92), vid(1, 0, 0.7, -96, { egen: true }), vid(1, 2, 0.7, -103),
   // Slalom för båten. Den som lutar sig ensam hinner bara till den ena sidan.
   ...BATBEN.map(([x, z]) => vid(1, x, 1, z)), vid(1, 1, 0.7, -146),
   ...[-1, 0, 1].map((i) => vid(1, -10.5 + i, 0.7, -93 - Math.abs(i) * 0.5)), vid(1, 10.3, 3.1, -104.7), vid(1, 10.3, HYLLA[1] + 0.7, -107.6), vid(1, 10.9, 2.35, -143.7), vid(1, 12, 3.2, -146.6),
@@ -38,13 +38,15 @@ const godis: Godis[] = [
   // Bågen över hoppsvampen visar vägen. En ensam hund når det första benet, tillsammans når de resten och kommer över gräset.
   vid(2, -2, 0.7, -151), vid(2, 0, 2.9, -157.6), vid(2, 0, 5.5, -159.2), vid(2, 0, 6.9, -161), vid(2, -5, 0.7, -164), vid(2, 5, 0.7, -164), vid(2, -2.6, 1.8, -173.5), vid(2, 0, 2.85, -176.6), vid(2, 2.6, 3.9, -180.1), ...rad(2, 2, -184.5, -188, (i) => i * 2 - 1, 4.9),
   vid(2, TRAPPA.lag, 1.7, TRAPPA.z), vid(2, TRAPPA.hog, 3.7, TRAPPA.z), vid(2, 9, 4.9, -186), vid(2, -9, 4.9, -186), vid(2, 11, HYLLA[0] + 0.7, -172), vid(2, 11, HYLLA[1] + 0.7, -175.2),
-  vid(2, -11, 0.7, -181.2, { dold: true }), vid(2, 9.5, 0.7, -159, { jord: true }), vid(2, -10, 0.7, -166, { dold: true }), vid(2, 12, 4.9, -196, { dold: true }),
+  vid(2, -11, 0.7, -181.2), vid(2, 9.5, 0.7, -159, { jord: true }), vid(2, -10, 0.7, -166), vid(2, 12, 4.9, -196),
   // 4. Humlan: i luften och där den landar
   vid(3, -4, 7, -212), vid(3, -2, 6.5, -219), vid(3, 2, 7, -233), vid(3, 4.5, 8, -240), vid(3, -3, 10, -254), vid(3, 4, 5.8, -268), vid(3, 2, 9, -275), vid(3, 0, 11, -282), vid(3, -1, 0.7, -321),
   vid(3, 6, 10, -219), vid(3, -6, 11, -233), vid(3, 5, 6, -254), vid(3, -5, 6, -275), vid(3, 10.6, 5.2, TORN.z), vid(3, TORN.x, TORN.topp + 0.7, TORN.z), ...[-1, 1].map((i) => vid(3, -10.5 + i * 0.8, 0.7, -326)),
-  vid(3, -12, 0.7, -333, { dold: true }), vid(3, 7, 0.7, -337, { dold: true }), vid(3, 8.5, 0.7, -331, { jord: true }), vid(3, -5, 0.7, -336.5, { jord: true }),
+  vid(3, -12, 0.7, -333), vid(3, 7, 0.7, -337), vid(3, 8.5, 0.7, -331, { jord: true }), vid(3, -5, 0.7, -336.5, { jord: true }),
 ];
 
+/** Benet som myrorna bär på. */
+const MYRBENET = godis.findIndex((g) => g.egen);
 /** Godiset som bara den som kastas från gungbrädan når. */
 const ITORNET = godis.flatMap((g, n) => (g.scen === 3 && g.z === TORN.z ? [n] : []));
 
@@ -101,6 +103,12 @@ const moment: Moment[] = [
       return b.haller ? { x: b.b.x + b.dx, z: -80, nara: 0.4 } : { x: 0.3, z: -77 };
     },
     klibb: () => ({ x: -2.4, z: -75.6, gor: 'hall', nara: 1.2 }),
+  },
+  {
+    // Myrorna bär på ett ben. Skallet får dem att tappa det, och sedan är det bara att ta det.
+    id: 'myrorna', scen: 1, z: -96, extra: true, klar: (v) => v.godis.has(MYRBENET),
+    skall: (v) => { const m = spridare(v).myror!; return m.tappat < 0 ? { x: m.ben[0], z: m.ben[2], gor: 'skall', nara: 3.6 } : { x: m.ben[0], z: m.ben[2], nara: 0.3 }; },
+    klibb: () => null,
   },
   (() => {
     // Den som är över väntar på andra sidan i stället för att springa tillbaka.

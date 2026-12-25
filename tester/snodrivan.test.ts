@@ -46,6 +46,28 @@ test('datorns hund klarar båda rollerna', async () => {
   expect(n * INST.steg).toBeLessThan(4);
   expect(f(w).driva.missar).toBe(0);
 });
+test('ramlar den lilla ner igen släpper den stora grenen, så att repet går att använda', async () => {
+  const v = await vidDrivan(), stor = new Kompis();
+  for (let n = 0; n < 900 && !f(v).driva.redo(); n++) v.steg([STILLA, stor.las(v, 1)]);
+  expect(v.hundar[1].fast).toBe('snobron');
+  // Hon släpper även om knappen hålls nere.
+  stall(v, 0, 0, -29, 0);
+  for (let n = 0; n < 60; n++) v.steg([STILLA, HALL]);
+  expect(v.hundar[1].fast).not.toBe('snobron');
+  // Uppe vid repet igen: datorns hund håller i stolpen, och den lilla svingar över en gång till.
+  stall(v, 0, -3.2, -25, A);
+  for (let n = 0; n < 600 && f(v).rep.gor !== 'redo'; n++) v.steg([STILLA, stor.las(v, 1)]);
+  expect(f(v).rep.gor).toBe('redo');
+});
+test('har en bubbla burit över den stora går de vidare utan bron', async () => {
+  const v = await vidDrivan();
+  stall(v, 1, -2.5, -35.7, A);
+  v.steg([STILLA, STILLA]);
+  expect(v.moment()?.id).toBe('slungan');
+  const k = [new Kompis(), new Kompis(true)];
+  for (let n = 0; n < 40 / INST.steg && v.moment()?.id === 'slungan'; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+  expect(v.moment()?.id).toBe('snobollen');
+});
 test('en hund ensam får aldrig ner drivan', async () => {
   // Den lilla skäller allt den kan. Lite snö faller, men drivan ligger kvar.
   const v = await vidDrivan(), hande: string[] = [];
@@ -116,5 +138,8 @@ test('en gammal sparning där bron redan är klar har den på plats', async () =
   stall(v, 1, bro.x, bro.z, A);
   for (let n = 0; n < 60; n++) v.steg([STILLA, STILLA]);
   expect(v.hundar[1].y).toBeCloseTo(A, 1);
+  // Bara att gå över är kvar.
+  const hundar = [new Kompis(true), new Kompis(true)];
+  for (let n = 0; n < 60 * 12 && v.moment()!.id === 'snobron'; n++) v.steg([hundar[0].las(v, 0), hundar[1].las(v, 1)]);
   expect(v.moment()!.id).not.toBe('snobron');
 });

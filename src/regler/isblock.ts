@@ -129,7 +129,7 @@ export class Isen {
       q.skak = Math.max(0, q.skak - 2.4 * DT);
       q.bukt = [q.bukt[0] * (1 - 9 * DT), q.bukt[1] * (1 - 9 * DT)];
       this.tappar[n]?.steg(q);
-      for (const h of this.hogar[n]) h.steg(q, q.missar >= 2);
+      for (const h of this.hogar[n]) h.steg([q, ...this.block.filter((p) => p.d.id === q.d.med)], q.missar >= 2);
       if (q.klar) this.fardig(q);
       else if (q.ror) this.glid(q);
       else {
@@ -222,14 +222,19 @@ export class Isen {
       if (fram > halv * 0.7 && plats < ut.plats && Math.abs(dx * z - dz * x) < halv) Object.assign(ut, { plats, tapp: undefined, hog: undefined }, vad);
     };
     if (tapp?.star) mat(tapp.d.x, tapp.d.z, N_TAPP, { tapp });
-    for (const hog of this.hogarna(q)) if (hog.stoppar) mat(hog.d.x, hog.d.z, hog.d.r * 0.3, { hog });
+    for (const hog of this.hogar.flat()) if (hog.stoppar && Math.abs(hog.y - q.d.y) < 0.1) mat(hog.d.x, hog.d.z, hog.d.r * 0.3, { hog });
     return ut;
   }
 
+  /** Har ett av blocken i krocken åkt för långt eller fastnat på hemvägen? Ett som fastnade i snön på vägen dit står kvar, och går att knuffa vidare. */
+  private vilse(q: IsbitLage) {
+    const dit = Math.sign(q.d.mal.x - q.d.x);
+    return q.d.blir === 'krock' && (q.hem || (q.x - q.d.mal.x) * dit > q.d.mal.nog);
+  }
   /** Ett block som blev stående mitt i rännan glider hem av sig själv efter en stund, så att det alltid går att börja om. I kröken får det stå kvar. */
   private hemat(q: IsbitLage) {
     const dx = q.d.x - q.x, dz = q.d.z - q.z, r = this.ranna(q, dx > 0 ? 0 : 1);
-    if (q.d.hogar || q.ror || q.tryck.hall >= 0 || Math.abs(dx) < 0.25 || Math.abs(dz) > 0.5 || !r || q.d.rannor.some((w) => w.axel === 'z' && Math.abs(q.x - w.vid) < 0.3)) return void (q.vilat = 0);
+    if ((q.d.hogar && !this.vilse(q)) || q.ror || q.tryck.hall >= 0 || Math.abs(dx) < 0.25 || Math.abs(dz) > 0.5 || !r || q.d.rannor.some((w) => w.axel === 'z' && Math.abs(q.x - w.vid) < 0.3)) return void (q.vilat = 0);
     const x = Math.sign(dx), halv = q.d.b / 2;
     q.vilat += DT;
     if (q.vilat < (q.hem ? N.hem : N.hem * 3)) return;
@@ -248,7 +253,9 @@ export class Isen {
     // Hemma igen: där stannar det mjukt av sig själv.
     const hemma = q.d.x * x + q.d.z * z, stopp = q.hem && hemma > langs - 0.01 ? Math.min(slut, hemma) : slut;
     if (stopp - langs <= kvar) (kvar = Math.max(0, stopp - langs)), (mot = 'vall');
-    if (ivag.plats < kvar) (kvar = ivag.plats), (mot = ivag.tapp ? 'tapp' : 'hog');
+    // På hemvägen plogar det undan snön, annars skulle det bli stående där.
+    if (ivag.hog && q.hem) ivag.plats < kvar && ivag.hog.plogas();
+    else if (ivag.plats < kvar) (kvar = ivag.plats), (mot = ivag.tapp ? 'tapp' : 'hog');
     this.v.hundar.forEach((h, i) => {
       const rad = this.v.typer[i].kropp.radie, dx = h.x - q.x, dz = h.z - q.z, fram = dx * x + dz * z, sida = Math.abs(dx * z - dz * x);
       if (h.ombord || h.bubbla || h.y > q.d.y + q.d.h - 0.15 || h.y < q.d.y - 1 || fram < 0 || sida > halv + rad - 0.12) return;

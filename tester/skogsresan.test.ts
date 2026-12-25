@@ -58,10 +58,15 @@ describe('Scenen till Lysande bokskogen', () => {
     const varld = await Varld.skapa(HUNDAR, kapitel('bokskogen')!), vy = { film: false, puff: () => {}, rot: new THREE.Group(), uppdatera: [] }, fore = JSON.stringify(varld.hundar), a = new Skogsankomst(varld, vy as never), fel: string[] = [];
     expect(vy.film).toBe(true);
     let forra = varld.hundar.map((h) => ({ ...h }));
+    const vander = [0, 0], svang = [0, 0];
     while (!a.slut) {
       a.steg(1 / 60);
       varld.hundar.forEach((h, i) => {
         const fart = Math.hypot(h.x - forra[i].x, h.z - forra[i].z) * 60, r = varld.typer[i].kropp.radie;
+        // De går dit nosen pekar, aldrig i sidled, och kroppen skakar inte fram och tillbaka.
+        const dv = Math.atan2(Math.sin(h.vinkel - forra[i].vinkel), Math.cos(h.vinkel - forra[i].vinkel));
+        if (h.paMarken && fart > 0.4 && ((h.x - forra[i].x) * Math.sin(h.vinkel) + (h.z - forra[i].z) * Math.cos(h.vinkel)) * 60 < fart * 0.7) fel.push(`${a.t.toFixed(2)} s: hund ${i} glider i sidled`);
+        if (Math.abs(dv) > 0.003) (dv * svang[i] < 0 && vander[i]++, (svang[i] = dv));
         if (fart > 9) fel.push(`${a.t.toFixed(2)} s: hund ${i} springer ${fart.toFixed(1)} m/s`);
         for (const q of TRAD) if (Math.hypot(h.x - q.x, h.z - q.z) < q.r * 1.3 + r) fel.push(`${a.t.toFixed(2)} s: hund ${i} går in i ett träd`);
         if (Math.hypot(h.x - forra[1 - i].x, h.z - forra[1 - i].z) < 0.62) fel.push(`${a.t.toFixed(2)} s: hundarna går in i varandra`);
@@ -69,6 +74,7 @@ describe('Scenen till Lysande bokskogen', () => {
       forra = varld.hundar.map((h) => ({ ...h }));
     }
     expect(fel.slice(0, 6)).toEqual([]);
+    expect(Math.max(...vander)).toBeLessThan(8);
     a.stang();
     expect(JSON.stringify(varld.hundar)).toBe(fore);
   }, 60_000);

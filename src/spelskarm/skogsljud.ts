@@ -56,12 +56,18 @@ const LJUD: Partial<Record<Handelse['typ'], (h: Handelse) => Later>> = {
   'skog:knutloss': (h) => ({ in: [['svep', 0.4, 0, { fart: 1.3 }], ['klick', 0.3], ['tass-lov', 0.24, 0.1]], annars: () => brus(0.24, 2400, 0.32), ton: () => rad([3, 5, 7].map((n) => n + 2 * (h.nr ?? 0)), 0.07, 0, 0.16) }),
   // Stocken slår i marken: först den ena änden, sedan den andra.
   'skog:stocken': (h) => ({ in: [['tra-duns', 0.8, 0, { fart: 0.8 }], ['tra-knak', 0.46, 0.02, { fart: 0.65 }], ['tass-lov', 0.4, 0.08]], annars: () => brus(0.3, 400, 0.55), ton: () => (ljud.duns(0.7), h.nr && rad([0, 3, 5, 7, 8, 10], 0.09, 0.12, 0.14)) }),
+  // Lysbäret: den som svävar lyfter med en ton som glider uppåt, och varje svamp som vaknar har sin egen.
+  'skog:svavar': () => ({ in: [['svep', 0.22, 0, { fart: 1.4 }]], annars: () => brus(0.3, 2200, 0.2), ton: () => tonen(392, 784, 0.7, { typ: 'sine', styrka: 0.12 }) }),
+  'skog:lysstig': (h) => ({ in: [['plopp', 0.16, 0.03, { fart: 1.7 }]], ton: () => rad([5 + 2 * (h.nr ?? 0), 7 + 2 * (h.nr ?? 0)], 0.09, 0.03) }),
   // Knoppen på boken slår ut.
   'skog:knopp': () => ({ in: [['svep', 0.22, 0.05, { fart: 0.6 }], ['glitter', 0.14, 0.2]], annars: () => brus(0.4, 1300, 0.2), ton: () => rad([5, 7, 9, 10, 12], 0.09, 0.05, 0.13) }),
   // Skallet studsar runt inne i den ihåliga boken.
   'skog:ihalig': () => ({ in: [['eko', 0.7, 0.16, { fran: 0.3 }]], annars: () => (ljud.skall(true, 0.2, 0.42), ljud.skall(true, 0.42, 0.22), ljud.skall(true, 0.66, 0.1)) }),
-  'skog:fall': () => ({ in: [['glitter', 0.16, 0.05]], ton: () => rad([12, 10, 8, 7, 5], 0.08, 0, 0.1) }),
-  'skog:delas': () => ({ in: [['plask', 0.42, 0, { fart: 0.8 }], ['svep', 0.3, 0.1, { fart: 0.6 }]], annars: () => brus(1, 1300, 0.55), ton: () => (tonen(280, 620, 0.6, { typ: 'sine', styrka: 0.16 }), rad([5, 8, 10], 0.1, 0.3)) }),
+  // Luckan slår i bäcken, vattnet tar slut uppifrån och ner, och när den går upp igen kommer det farande.
+  'skog:luckan': () => ({ in: [['sten-duns', 0.62, 0, { fart: 0.8 }], ['tra-knak', 0.34, 0, { fart: 0.7 }], ['plask', 0.3, 0.03]], annars: () => brus(0.4, 420, 0.5), ton: () => ljud.duns(0.6) }),
+  'skog:torrt': () => ({ in: [['svep', 0.2, 0, { fart: 0.5 }]], annars: () => brus(0.6, 900, 0.16), ton: () => rad([10, 8, 7, 5, 3], 0.08, 0.05, 0.12) }),
+  'skog:forsar': () => ({ in: [['tra-knak', 0.3, 0, { fart: 0.9 }], ['plask', 0.42, 0.3, { fart: 0.75 }]], annars: () => brus(1, 1100, 0.45), ton: () => tonen(520, 260, 0.6, { typ: 'sine', styrka: 0.1 }) }),
+  'skog:blot': (h) => ({ in: [['plask', 0.5, 0, { fart: 1.15 }], ['skaka', 0.3, 0.5, { fart: h.hund ? 0.95 : 1.25 }]], annars: () => brus(0.4, 1700, 0.4), ton: () => tonen(480, 200, 0.22, { typ: 'sine', styrka: 0.12 }) }),
   // Den nyser, och så prasslar den i väg genom löven.
   'skog:igelkott': () => ({ in: [['snus', 0.3, 0.02, { fart: 1.5 }], ...[0.24, 0.36, 0.48, 0.6, 0.72].map((om): Rad => ['tass-lov', 0.2, om, { fart: 1.5 }])], annars: () => [0.24, 0.36, 0.48, 0.6, 0.72].forEach((om) => brus(0.05, 1700, 0.2, om)), ton: () => (tonen(1300, 1780, 0.09, { typ: 'sine', styrka: 0.09 }), tonen(1700, 1200, 0.08, { typ: 'sine', styrka: 0.07, om: 0.1 })) }),
   'skog:foljer': () => ({ in: [['glitter', 0.08, 0, { fart: 1.5 }]], ton: () => [0, 1, 2, 3, 4].forEach((i) => glas(10 + ((i * 3 + varv++) % 5), i * 0.055, 0.035, 0.3)) }),
@@ -155,7 +161,7 @@ const LJUD: Partial<Record<Handelse['typ'], (h: Handelse) => Later>> = {
 };
 /** Små moln där något händer: färgen, hur många och hur hårt. */
 const MOLN: Partial<Record<Handelse['typ'], [string, number, number]>> = {
-  'skog:vaknar': ['#8ffbe9', 6, 2.6], 'skog:ljus': ['#8ffbe9', 16, 4], 'skog:knut': ['#7cc48a', 18, 4.5], 'skog:fast': ['#ffb93b', 5, 2.2], 'skog:kronan': ['#7cc48a', 20, 4],  'skog:haller': ['#8fb9a0', 14, 3.4], 'skog:blad': ['#8fe0b8', 8, 2.6], 'skog:gungar': ['#9fd8b8', 6, 2.4], 'skog:knutloss': ['#8cc4ff', 12, 3.4], 'skog:stocken': ['#b9d8b0', 18, 4], 'skog:knopp': ['#ffd9a0', 12, 3], 'skog:delas': ['#d6fff8', 18, 5],
+  'skog:vaknar': ['#8ffbe9', 6, 2.6], 'skog:ljus': ['#8ffbe9', 16, 4], 'skog:knut': ['#7cc48a', 18, 4.5], 'skog:fast': ['#ffb93b', 5, 2.2], 'skog:kronan': ['#7cc48a', 20, 4],  'skog:haller': ['#8fb9a0', 14, 3.4], 'skog:blad': ['#8fe0b8', 8, 2.6], 'skog:gungar': ['#9fd8b8', 6, 2.4], 'skog:knutloss': ['#8cc4ff', 12, 3.4], 'skog:stocken': ['#b9d8b0', 18, 4], 'skog:knopp': ['#ffd9a0', 12, 3], 'skog:forsar': ['#d6fff8', 14, 4], 'skog:blot': ['#d6fff8', 20, 4.5], 'skog:luckan': ['#d6fff8', 8, 3],
   'skog:hack-darrar': ['#7cc48a', 5, 2.2], 'skog:hack-oppnar': ['#9fe3b4', 10, 3], 'skog:hack-framme': ['#7cc48a', 12, 3.4], 'skog:kittlar': ['#a6e3a8', 10, 3.6], 'skog:klocka': ['#9fd0ff', 12, 3], 'skog:rotport-upp': ['#8fb9a0', 8, 2.6], 'skog:skiva-darrar': ['#d6b98a', 8, 2.4], 'skog:skiva-framme': ['#d6b98a', 16, 3.6], 'skog:mitten': ['#8ffbe9', 16, 4],
   'skog:hylla': ['#8ffbe9', 6, 2.2], 'skog:lyfts': ['#d4fff8', 10, 4], 'skog:mjukt': ['#8ffbe9', 8, 2.4], 'skog:fangad': ['#ffe58a', 14, 3], 'skog:klykan': ['#7cc48a', 14, 3], 'skog:hjartat': ['#ffd98a', 18, 4], 'skog:vaknat': ['#ffe9a8', 40, 8], 'skog:nere': ['#f0b13e', 16, 4],
   'skog:lykta': ['#ffe58a', 14, 3], 'skog:tands': ['#ffd680', 16, 3.4], 'skog:hanger': ['#ffd680', 12, 3], 'skog:staller': ['#d6b98a', 6, 1.8], 'skog:rotport': ['#8fb9a0', 16, 4], 'skog:port': ['#ffffff', 18, 5], 'skog:ormbunke': ['#a6e3a8', 14, 4], 'skog:igelkott': ['#d6b98a', 6, 2.4], 'skog:slarupp': ['#ffd0b4', 20, 5], 'skog:lyfter': ['#d8c8a4', 28, 7], 'skog:landat': ['#e8d2b0', 22, 5],
@@ -188,7 +194,8 @@ export function nattljud(vy: Varldsvy, ugglan: Ugglan) {
     if (z < -40 && z > -255 && dags('ho', 15 + Math.random() * 8)) { const nara = Math.min(1, -z / 250); hoar(0, 0, 0.6, 0.12 + 0.2 * nara, 600 + 1600 * nara); }
     // Vattenfallet hörs redan innan det syns.
     const df = Math.hypot(x - fall.x, z - fall.z);
-    const forsar = Math.max(0, 1 - df / 17) * (s.fall.syns > 0 ? 1.5 : 1);
+    const forsar = Math.max(0, 1 - df / 17) * s.fall.flod;
+    if (df < 14 && s.fall.sinat > 0.9 && dags('dropp', 0.34)) tonen(1250, 720, 0.07, { typ: 'sine', styrka: 0.05 * (1 - df / 14) });
     if (!runt('fors', forsar * 0.13) && forsar > 0 && dags('fall', 0.4)) brus(1.3, 1100, 0.16 * forsar);
     // Hon andas in och blåser ut. Håller hon andan har hon hört något.
     const n = 1 - Math.abs(z - plats.z) / 44;

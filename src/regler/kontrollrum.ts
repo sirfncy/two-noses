@@ -191,10 +191,11 @@ export class Klon implements Tillagg {
   get oppen() {
     return !this.kula.inne && !this.klar && this.rum.klart('skopor');
   }
+  /** Bakom kulan står masten, så därifrån hoppar ingen in. */
   handling(h: HundLage, i: 0 | 1) {
     if (!this.oppen || this.rum.v.typer[i].storlek !== 'liten') return null;
     const [x, y, z] = this.plats;
-    return Math.abs(h.y - y) < 1 && Math.hypot(h.x - x, h.z - z) < this.d.r + 1.5 ? ({ typ: 'egen', id: 'klon' } as const) : null;
+    return Math.abs(h.y - y) < 1 && h.z > z - this.d.r * 0.4 && Math.hypot(h.x - x, h.z - z) < this.d.r + 1.5 ? ({ typ: 'egen', id: 'klon' } as const) : null;
   }
   gor(_h: HundLage, i: 0 | 1, id: string) {
     if (id !== 'klon') return;
@@ -383,7 +384,7 @@ export class Spritsen implements Tillagg {
   }
   handling(h: HundLage, i: 0 | 1) {
     const { x, z, r } = this.d.kula;
-    return !this.inne && !this.klar && this.rum.v.typer[i].storlek === 'stor' && Math.abs(h.y) < 1 && Math.hypot(h.x - x, h.z - z) < r + 1.7 ? ({ typ: 'egen', id: 'spritsen' } as const) : null;
+    return !this.inne && !this.klar && this.rum.v.typer[i].storlek === 'stor' && Math.abs(h.y) < 1 && h.z > z - r * 0.4 && Math.hypot(h.x - x, h.z - z) < r + 1.7 ? ({ typ: 'egen', id: 'spritsen' } as const) : null;
   }
   gor(_h: HundLage, i: 0 | 1, id: string) {
     if (id !== 'spritsen') return;

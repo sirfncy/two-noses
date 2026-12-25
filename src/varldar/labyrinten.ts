@@ -31,10 +31,10 @@ export const LAB: Labyrint = {
   fran: -419.5, till: GLANTAN.z1, rader: [...R], lykta: 1, krokar: [1, 2, 3],
   fasta: [
     // Raderna tvärs över.
-    tvars(-UT, X[2], R[0]), tvars(X[3], UT, R[0]), tvars(X[1], X[2], R[1]), tvars(X[4], X[5], R[1]), tvars(X[0], X[1], R[2]), tvars(X[3], X[4], R[2]), tvars(-UT, X[2], R[3]), tvars(X[3], UT, R[3]),
+    tvars(-UT, X[2], R[0]), tvars(X[3], UT, R[0]), tvars(X[0], X[1], R[1]), tvars(X[4], X[5], R[1]), tvars(X[1], X[2], R[2]), tvars(X[3], X[5], R[2]), tvars(-UT, X[2], R[3]), tvars(X[3], UT, R[3]),
     // Längs med, och korta stumpar som gör att man inte ser hela raden på en gång.
-    langs(R[0], R[3], X[0]), langs(R[0], R[3], X[5]), langs(R[1] + 1.3, R[2], X[1]),
-    langs(R[0], R[0] - 1.3, X[2]), langs(R[1] + 1.3, R[1], X[3]), langs(R[0], R[0] - 1.3, X[4]), langs(R[3] + 1.3, R[3], X[1]), langs(R[2], R[2] - 1.3, X[2]), langs(R[2], R[2] - 1.3, X[3]), langs(R[3] + 1.3, R[3], X[4]),
+    langs(R[0], R[3], X[0]), langs(R[0], R[3], X[5]), langs(R[1] + 1.3, R[1], X[1]), langs(R[1], R[1] - 1.3, X[4]),
+    langs(R[0], R[0] - 1.3, X[2]), langs(R[1] + 1.3, R[1], X[3]), langs(R[0], R[0] - 1.3, X[4]), langs(R[3] + 1.3, R[3], X[1]), langs(R[2], R[2] - 1.3, X[3]), langs(R[3] + 1.3, R[3], X[4]),
     // Gången från rotporten till skivan, kretsen runt den och fickan där öppningen pekar efter första varvet.
     langs(R[3], -441.2, X[2]), langs(R[3], -441.2, X[3]), ...bage(20, 45, 70), ...bage(110, 135, 160), ...bage(200, 228, 256, 284, 312, 340),
     tvars(4.2, FICKAN.x, FICKAN.z0), langs(FICKAN.z0, FICKAN.z1, FICKAN.x), tvars(4.2, FICKAN.x, FICKAN.z1),
@@ -47,8 +47,9 @@ export const LAB: Labyrint = {
   ],
   levande: [
     tvars(X[2], X[3], R[0], { id: 'bakom', undan: [-4.4, 0], oppen: true, knuff: [0, -1] }),
-    langs(R[1], R[2], X[4], { id: 'fel', oppen: true, knuff: [-1, 0] }), langs(R[1], R[2], X[3], { id: 'ratt' }),
-    tvars(X[2], X[3], R[1], { id: 'genvag1' }), tvars(X[2], X[3], R[2], { id: 'genvag2' }),
+    // Vägarna som de ser och som stängs mitt framför nosen, och de som öppnar sig i stället.
+    tvars(X[3], X[4], R[1], { id: 'lur1', oppen: true, snabb: true, knuff: [0, 1] }), langs(R[1], R[2], X[2], { id: 'lur2', oppen: true, snabb: true, knuff: [-1, 0] }), langs(R[2], R[3], X[2], { id: 'lur3', oppen: true, snabb: true, knuff: [-1, 0] }),
+    tvars(X[1], X[2], R[1], { id: 'vag1' }), tvars(X[0], X[1], R[2], { id: 'vag2' }), tvars(X[2], X[3], R[1], { id: 'genvag' }),
     tvars(-1.7, 1.7, -450.3, { id: 'dorr', oppen: true, knuff: [0, -1] }), langs(-450.9, GANG.slut, 0, { id: 'mitt', oppen: true }),
     tvars(-GANG.vagg, GANG.vagg, GANG.slut - 1.1, { id: 'sist', oppen: true, knuff: [0, -1] }),
   ],
@@ -70,6 +71,6 @@ export const LABSAKER: [x: number, z: number, r: number, h: number][] = [
 /** Lyktan som växer vid ingången, och krokarna där den stora hänger den när svansen behövs till annat. */
 export const LABLYKTA = { krokar: [{ id: 'ingangen', x: 3.2, y: 1.85, z: -421 }, { id: 'rotporten', x: -1.25, y: 1.85, z: -434.5 }, { id: 'gang1', x: 1.5, y: 1.85, z: -455.5 }, { id: 'gang2', x: 1.5, y: 1.85, z: -464.2 }, HJARTKROK] };
 /** Godiset ligger mest där det tar stopp, så att det lönar sig att gå vilse. */
-export const LABGODIS: Godis[] = [[-9.2, -429.4], [9, -424.8], [-9.2, -434.3], [9.2, -429.4], [8.6, -434.2], [7.3, -445.2]].map(([x, z]) => vid(3, x, 0.6, z));
+export const LABGODIS: Godis[] = [[-9.2, -424.9], [9, -424.8], [-9.2, -434.3], [9.2, -429.4], [8.6, -434.2], [7.3, -445.2]].map(([x, z]) => vid(3, x, 0.6, z));
 /** Löv som har blåst in i två av återvändsgränderna: x, z och radie. */
-export const LABLOV: [x: number, z: number, r: number][] = [[-9, -429.6, 1.35], [8.9, -425, 1.3]];
+export const LABLOV: [x: number, z: number, r: number][] = [[-9, -425.1, 1.3], [8.9, -425, 1.3]];

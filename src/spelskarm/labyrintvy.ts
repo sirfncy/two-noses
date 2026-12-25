@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import { iSkogen } from '../regler/skogen';
 import { mjuk } from '../regler/skogsmorker';
+import type { HundLage } from '../regler/varld';
 import { LABLYKTA } from '../varldar/labyrinten';
 import { hud, slump } from './former';
 import { hackarna } from './hackar';
@@ -38,14 +39,14 @@ function blomman(): G {
   const c = new THREE.Color(), krona = hud([[0.02, 0.5], [0.1, 0.5], [0.24, 0.5], [0.4, 0.56]].map(([r, y], n) => Array.from({ length: 15 }, (_, k): P3 => { const a = -(k / 15) * 2 * P, q = n === 3 ? r * [1, 0.92, 0.42][k % 3] : r; return [Math.sin(a) * q, y, Math.cos(a) * q]; })), true, false);
   return ihopLys([lys(fargaMed(krona, (x, _y, z) => c.set(Math.hypot(x, z) < 0.13 ? '#ffcf4a' : '#ffffff')), 0.8), lys(tjocktlov(0.62, '#4fae6a', 0.2, 0.3, 2).translate(0, 0.12, 0), 0.2)]);
 }
-/** När häckarna har sjunkit slår de ut i blom, i hundarnas färger och några till. */
+/** När häckarna har sjunkit slår de ut i blom, i hundarnas färger och några till. De syns bara långt uppifrån, och har därför ingen kant. */
 function blomrabatten(vy: Varldsvy, s: ReturnType<typeof iSkogen>, sankt: (x: number, z: number) => number) {
   const { d } = s.lab, TON = ['#7db8ff', '#ffc94f', '#fff1dc', '#ff9fc4', '#7db8ff', '#ffc94f'].map((f) => new THREE.Color(f)), alla: Plats[] = [];
   for (const { a, b } of [...d.fasta, ...d.levande]) {
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]), N = Math.max(1, Math.round(L / 0.95));
     for (let i = 0; i <= N; i++) { const u = i / N, k = alla.length, w = (slump(k, 91) - 0.5) * 0.8; alla.push({ x: a[0] + (b[0] - a[0]) * u - ((b[1] - a[1]) / L) * w, y: 0.12, z: a[1] + (b[1] - a[1]) * u + ((b[0] - a[0]) / L) * w, s: 0, vrid: slump(k, 92) * 6, luta: (slump(k, 93) - 0.5) * 0.4, farg: TON[Math.floor(slump(k, 94) * 5.99)], vaken: 1 }); }
   }
-  const klunga = new Klunga(vy, blomman(), alla, 0.028), stor = alla.map((_, k) => 1.1 + slump(k, 95) * 0.7);
+  const klunga = new Klunga(vy, blomman(), alla, 0), stor = alla.map((_, k) => 1.1 + slump(k, 95) * 0.7);
   vy.uppdatera.push(() => {
     if (s.trad.fas !== 'vaknar') return void (klunga.g.visible = false);
     alla.forEach((q, k) => { const f = klam(sankt(q.x, q.z) * 1.7 - 0.7); q.s = stor[k] * f * (1 + 0.35 * Math.sin(Math.min(1, f) * P)); });
@@ -64,6 +65,29 @@ function sparen(vy: Varldsvy, ljus: Sken, s: ReturnType<typeof iSkogen>) {
       // Ljuset springer samma väg som de gick.
       Object.assign(q, { x: a[0], z: a[2], styrka: 0.85 * klam((f - 2.6 - u * 1.9) * 4) * klam((9.2 - f) / 1.2) * (0.85 + 0.15 * Math.sin(t * 3 + k)) });
     }));
+  });
+}
+
+/** Öglorna av rot som den stora drar i. nu: den som gör nytta just nu, och vid: gäller knappen den? */
+export function rotoglor(vy: Varldsvy, grepp: { id: string; x: number; z: number }[], hittaNu: () => { id: string; x: number; z: number } | undefined, vid: (h: HundLage) => boolean, nara: () => boolean) {
+  const kl = vy.v.med('klibb'), oglor = new Strangar(vy, grepp.length, 24, 8, (k, i, j) => new THREE.Color((i + j + k) % 5 === 0 ? '#4f9c80' : (j + k) % 2 ? '#b09a86' : '#c4ad94'), { kant: 0.04, material: rotljus, egna: { glod: () => 0.55 } }), topp = grepp.map((q): P3 => [q.x, 1, q.z]), dras = grepp.map(() => 0);
+  const ringar = grepp.map((q) => vy.ring(0.85, 'klibb', 'hall', q.x, 0.05, q.z)), knapp = new Handlingsknapp('klibb', 0.8);
+  vy.lagg(knapp.g, 0, 3, 0);
+  grepp.forEach((q, n) => vy.grepp.set(q.id, () => ({ p: topp[n], r: 0.13, ut: 0.45 })));
+  vy.uppdatera.push((t, dt) => {
+    if (!nara()) { ringar.forEach((r) => r.rita(t, dt, { visa: false, nara: false })); return knapp.rita(t, dt, false, false); }
+    const h = vy.v.hundar[kl], nu = hittaNu();
+    grepp.forEach((q, n) => {
+      const drar = h.fast === q.id, l = Math.hypot(h.x - q.x, h.z - q.z) || 1, lockar = nu === q && !drar && vy.lockar(q.x, q.z, 5, (k) => k.formaga === 'klibb');
+      dras[n] += (+drar - dras[n]) * Math.min(1, dt * 7);
+      const o = dras[n] + (drar ? 0.03 * Math.sin(t * 17) : 0), dx = ((h.x - q.x) / l) * 0.42 * o, dz = ((h.z - q.z) / l) * 0.42 * o, y = 0.95 - 0.12 * o + (lockar ? 0.05 * Math.sin(t * 5) : 0);
+      topp[n] = [q.x + dx, y, q.z + dz];
+      oglor.satt(n, mjukVag([[q.x - 0.6, -0.25, q.z + 0.12], [q.x - 0.5 + dx * 0.4, 0.45, q.z + 0.08 + dz * 0.4], [q.x - 0.16 + dx, y, q.z + dz], [q.x + 0.18 + dx, y - 0.02, q.z + dz], [q.x + 0.5 + dx * 0.4, 0.42, q.z - 0.06 + dz * 0.4], [q.x + 0.56, -0.25, q.z - 0.14]], 24), (i) => 0.1 + 0.045 * Math.abs(i / 11.5 - 1));
+      ringar[n].rita(t, dt, { visa: nu === q, nara: lockar || drar, haller: drar });
+    });
+    oglor.klart();
+    if (nu) knapp.g.position.set(nu.x, 2.05, nu.z);
+    knapp.rita(t, dt, !!nu && !h.fast && vid(h) && Math.hypot(h.x - nu.x, h.z - nu.z) < 6, !!nu && Math.hypot(h.x - nu.x, h.z - nu.z) < INST.forma.radie);
   });
 }
 
@@ -98,25 +122,7 @@ export function labyrinten(vy: Varldsvy, ljus: Sken) {
   svarande(vy, krokar, -443, 48);
 
   // ---------- Det den stora drar i ----------
-  const oglor = new Strangar(vy, d.grepp.length, 24, 8, (k, i, j) => new THREE.Color((i + j + k) % 5 === 0 ? '#4f9c80' : (j + k) % 2 ? '#b09a86' : '#c4ad94'), { kant: 0.04, material: rotljus, egna: { glod: () => 0.55 } }), topp = d.grepp.map((q): P3 => [q.x, 1, q.z]), dras = d.grepp.map(() => 0);
-  const ringar = d.grepp.map((q) => vy.ring(0.85, 'klibb', 'hall', q.x, 0.05, q.z)), knapp = new Handlingsknapp('klibb', 0.8);
-  vy.lagg(knapp.g, 0, 3, 0);
-  d.grepp.forEach((q, n) => vy.grepp.set(q.id, () => ({ p: topp[n], r: 0.13, ut: 0.45 })));
-  vy.uppdatera.push((t, dt) => {
-    if (!nara()) { ringar.forEach((r) => r.rita(t, dt, { visa: false, nara: false })); return knapp.rita(t, dt, false, false); }
-    const h = vy.v.hundar[kl], nu = lab.grepp()[0];
-    d.grepp.forEach((q, n) => {
-      const drar = h.fast === q.id, l = Math.hypot(h.x - q.x, h.z - q.z) || 1, lockar = nu === q && !drar && vy.lockar(q.x, q.z, 5, (k) => k.formaga === 'klibb');
-      dras[n] += (+drar - dras[n]) * Math.min(1, dt * 7);
-      const o = dras[n] + (drar ? 0.03 * Math.sin(t * 17) : 0), dx = ((h.x - q.x) / l) * 0.42 * o, dz = ((h.z - q.z) / l) * 0.42 * o, y = 0.95 - 0.12 * o + (lockar ? 0.05 * Math.sin(t * 5) : 0);
-      topp[n] = [q.x + dx, y, q.z + dz];
-      oglor.satt(n, mjukVag([[q.x - 0.6, -0.25, q.z + 0.12], [q.x - 0.5 + dx * 0.4, 0.45, q.z + 0.08 + dz * 0.4], [q.x - 0.16 + dx, y, q.z + dz], [q.x + 0.18 + dx, y - 0.02, q.z + dz], [q.x + 0.5 + dx * 0.4, 0.42, q.z - 0.06 + dz * 0.4], [q.x + 0.56, -0.25, q.z - 0.14]], 24), (i) => 0.1 + 0.045 * Math.abs(i / 11.5 - 1));
-      ringar[n].rita(t, dt, { visa: nu === q, nara: lockar || drar, haller: drar });
-    });
-    oglor.klart();
-    if (nu) knapp.g.position.set(nu.x, 2.05, nu.z);
-    knapp.rita(t, dt, !!nu && !h.fast && lab.vidGrepp(h) && Math.hypot(h.x - nu.x, h.z - nu.z) < 6, !!nu && Math.hypot(h.x - nu.x, h.z - nu.z) < INST.forma.radie);
-  });
+  rotoglor(vy, d.grepp, () => lab.grepp()[0], (h) => lab.vidGrepp(h), nara);
 
   // ---------- Skivan och märkena ----------
   const skiva = svarande(vy, stubben(S.r), S.z, 10, 0.03);
