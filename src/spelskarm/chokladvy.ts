@@ -120,7 +120,7 @@ export function chokladvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   for (const { n } of kexluckor) vy.grepp.set(`rep${n}`, () => ({ p: K.knopp(n, K.akare[stor].u), r: 0.1, ut: 0.42 }));
 
   // Ringarna i rännorna och de två knapparna, som flyttas till det som står på tur.
-  const iRannan = (r: 0 | 1, u: number, ring: ReturnType<Varldsvy['ring']>) => { ring.g.position.set(...R.punkt(r, u, 0, 0.3)); ring.g.rotation.set(Math.atan(R.lut(r, u)[1]), 0, 0); return ring; };
+  const iRannan = (r: 0 | 1, u: number, ring: ReturnType<Varldsvy['ring']>) => { const p = R.punkt(r, u, 0, 0.3); ring.g.position.set(...p); vy.bitar.at(-1)!.z = p[2]; ring.g.rotation.set(Math.atan(R.lut(r, u)[1]), 0, 0); return ring; };
   const dragring = kexluckor.map(({ n }) => iRannan(1, K.repet(n)[0] + 1.6, vy.ring(1.05, 'klibb', 'hall', 0, 0, 0))), skallring = proppar.map(({ n }) => iRannan(0, K.trattU(n), vy.ring(0.95, 'skall', 'klick', 0, 0, 0)));
   const knapp = { skall: new Handlingsknapp('skall', 0.78, 34), klibb: new Handlingsknapp('klibb', 0.78, 34) };
   vy.rot.add(knapp.skall.g, knapp.klibb.g);

@@ -54,3 +54,18 @@ test('den som klättrar håller om stammen med alla fyra tassarna, och kroppen �
     expect(narmast, vem).toBeGreaterThan(-0.06);
   }
 });
+
+test('den som landar trycks ihop på några bilder, inte på en enda', async () => {
+  const v = await Varld.skapa(HUNDAR), scen = new THREE.Scene(), dt = 1 / 60;
+  for (const [i, k] of HUNDAR.entries()) {
+    const h = new Hund(scen, k, i), lage = { ...v.hundar[i], x: 0, z: 0, vx: 0, vz: 0, vinkel: 0 }, hojd: number[] = [];
+    for (let n = 0; n < 40; n++) {
+      const luft = n < 20, y = luft ? (20 - n) * 0.2 : 0, nu = { ...lage, y, vy: luft ? -12 : 0, paMarken: !luft };
+      h.rita({ ...nu, y: luft ? y + 0.2 : 0 }, nu, 1, n * dt, dt, 0, null, null);
+      hojd.push(h.f.g.scale.y);
+    }
+    const steg = hojd.slice(1).map((q, n) => Math.abs(q - hojd[n]));
+    expect(Math.min(...hojd), `${k.id} trycks ihop`).toBeLessThan(0.92);
+    expect(Math.max(...steg), `${k.id}, största ändringen på en bild`).toBeLessThan(0.2);
+  }
+});

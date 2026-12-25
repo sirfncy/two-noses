@@ -165,6 +165,7 @@ export function jattetradet(vy: Varldsvy, ljus: Sken) {
   kronkant.instanceMatrix = krona.instanceMatrix;
   krona.castShadow = true;
   krona.frustumCulled = kronkant.frustumCulled = false;
+  krona.count = kronkant.count = 0;
   vy.rot.add(kropp, krona, kronkant);
   // ---------- Greppen på kanten ----------
   const grepp: Plats[] = d.stam.grepp.map(([, y], n) => { const h = Math.min(y + 1.35, 12.1), [x, , z] = kanten(h, 1); const v = (n % 2 ? 1 : -1) * (0.3 + 0.16 * slump(n, 72)); return { x: x + Math.sin(v) * KANT, y: h + (slump(n, 73) - 0.5) * 0.2, z: z + Math.cos(v) * KANT * 0.99, s: 0.68 + 0.16 * slump(n, 74), vrid: v, luta: -0.07, rull: -v * 0.5, vaken: 0 }; }), droppar = new Klunga(vy, klump(), grepp, 0.045, { skugga: true }), nyss = grepp.map(() => 9), matt = grepp.map((q) => q.s);
@@ -189,7 +190,7 @@ export function jattetradet(vy: Varldsvy, ljus: Sken) {
   // ---------- Så här gör man ----------
   const [fx, fz] = d.stam.fot, fotring = vy.ring(0.95, 'klibb', 'hall', fx, 0.05, fz), dragring = vy.ring(0.8, 'klibb', 'hall', d.ogla.sta[0], KLYKAN.y + 0.06, d.ogla.sta[1]), stor = new Handlingsknapp('klibb', 0.8), liten = new Handlingsknapp('skall', 0.7);
   vy.lagg(stor.g, fx, 2.3, fz);
-  vy.lagg(liten.g, 0, 2, 0);
+  vy.rot.add(liten.g);
 
   vy.uppdatera.push((t, dt) => {
     const [h0, h1] = vy.v.hundar, zm = (h0.z + h1.z) / 2, nara = zm < d.glanta + 46, klar = trad.fas === 'klar', vaknar = trad.fas === 'vaknar', e_ = vy.v.hundar[sk], k = vy.v.hundar[kl], { lykta } = trad;
@@ -280,7 +281,7 @@ export function jattetradet(vy: Varldsvy, ljus: Sken) {
     liten.rita(t, dt, ropar && !trad.flyger && !trad.fangad, true);
   });
   // Klasarna ritas när kameran står på sin plats: de som är för nära viker undan för den.
-  let ritat = 0, syns = plats.length;
+  let ritat = 0, syns = 0;
   const bild = new THREE.Frustum(), runt = new THREE.Sphere();
   // De klasar som är i bild ligger först i listan. Resten, som hela kronan när man är nere i gläntan, kastar bara skugga.
   krona.onBeforeShadow = () => void (krona.count = plats.length);

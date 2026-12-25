@@ -8,7 +8,9 @@ import { KAPITELVYER } from './kapitelvy';
 import { LANDSKAP } from './landskap';
 import { ljud } from './ljud';
 import type { Oppning } from './oppning';
+import { Mjukstart } from './mjukstart';
 import { packa } from './packa';
+import { stadigSkugga } from './skuggan';
 import { Skarpa } from './skarpa';
 import { Doftspar } from './spar';
 import { underlag } from './underlag';
@@ -80,6 +82,12 @@ export class Vy {
   readonly skarpa = new Skarpa();
   private mitt = new THREE.Vector3();
   private avst = 13;
+  /** Hur långt kameran har sjunkit ner bakom humlan, från 0 till 1. */
+  private lagt = 0;
+  private start = new Mjukstart();
+  private startAvst = new Mjukstart();
+  private a = new THREE.Vector3();
+  private b = new THREE.Vector3();
   private sikt = 0;
   private nyss = true;
   /** 0 = nära bakom hundarna, 1 = på sin vanliga plats. */
@@ -249,8 +257,10 @@ export class Vy {
       this.hundar[i].rita(fore[i], b, andel, t, dt, v.bana.id === 'yta' ? 0 : v.under(i as 0 | 1), blick, this.varld?.fastpunkt(b.fast) ?? null);
     });
     if (this.varld) {
+      this.hundar.forEach((h, i) => h.munnen(this.varld!.munnar[i]));
       this.folj(v, fore, andel, t, dt, ut);
       KAPITELVYER[v.bana.miljo]?.rita?.(this.varld, { scen: this.scen, kam: this.kam, sol: this.sol, luft: this.luft, hundar: this.hundar }, t, dt);
+      stadigSkugga(this.sol);
     } else this.passaYta();
     if (hall?.stangd) return this.hallen(hall);
     this.mala(this.scen, this.kam);
@@ -345,11 +355,13 @@ export class Vy {
     this.langre += ((egen?.mer ?? 0) + (KAPITELVYER[v.bana.miljo]?.sikt?.(v) ?? 0) - this.langre) * (this.nyss ? 1 : Math.min(1, dt * 1.6));
     const avst = (12.5 + bort + Math.max(0, isar - 6) * 0.75) * smal, f = this.nyss ? 1 : Math.min(1, dt * (maskin ? 2.6 : 4));
     this.nyss = false;
-    this.mitt.lerp(mal, f);
-    this.avst += (avst - this.avst) * f * 0.7 + (f === 1 ? (avst - this.avst) * 0.3 : 0);
+    this.start.steg(this.mitt, mal, f, dt);
+    this.avst = this.startAvst.steg(this.a.set(this.avst, 0, 0), this.b.set(avst, 0, 0), f === 1 ? 1 : f * 0.7, dt).x;
+    // Under flygturen sjunker kameran ner bakom humlan. Det tar en stund, annars hoppar den flera meter när hon lyfter och landar.
+    this.lagt += (luft - this.lagt) * (f === 1 ? 1 : 1 - Math.exp(-dt * 1.7));
     const { x, y, z } = this.mitt, a = this.avst;
     this.kam.aspect = innerWidth / innerHeight;
-    this.kam.position.set(x * 0.85, y + a * (this.hojd - luft * 0.42), z + a);
+    this.kam.position.set(x * 0.85, y + a * (this.hojd - this.lagt * 0.42), z + a);
     if (this.glid < 1) {
       this.glid = Math.min(1, this.glid + dt / 2.4);
       const g = 1 - this.glid, nara = g * g * (3 - 2 * g);

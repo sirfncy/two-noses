@@ -242,6 +242,8 @@ const konst = {
   knak: (n: number) => { for (let i = 0; i < n; i++) (brus(0.045, 1500 + Math.random() * 2600, 0.55, i * 0.035 + Math.random() * 0.05), tonen(520 + Math.random() * 500, 160, 0.06, { typ: 'square', styrka: 0.07, om: i * 0.04 })); },
   kvack: (om: number, i: number) => (tonen(430 - i * 25, 250, 0.13, { typ: 'sawtooth', styrka: 0.07, om }), tonen(860, 520, 0.1, { typ: 'square', styrka: 0.02, om })),
 };
+/** När nästa puff i det konstgjorda spinnandet får komma. */
+let spinnTid = 0;
 /** Inspelningen om den finns, annars det som skapas här. */
 const riktigt = (namn: string, o: Sa, annars: () => unknown) => void (spela(namn, o) || annars());
 
@@ -317,6 +319,20 @@ export const ljud = {
   },
   /** En anka kvackar. */
   kvack: (n = 1) => { for (let i = 0; i < n; i++) riktigt('anka', { styrka: 0.4, om: i * 0.3, fart: 1.05 - i * 0.04 }, () => konst.kvack(i * 0.19, i)); },
+  /** Den stora kattens butter jamande. */
+  kattjam: () => riktigt('katt-jam', { styrka: 0.5 }, () => (tonen(170, 250, 0.25, { typ: 'sawtooth', styrka: 0.09 }), tonen(250, 140, 0.55, { typ: 'sawtooth', styrka: 0.09, om: 0.22 }))),
+  /** Ett kort, förnärmat fräsande. */
+  kattfras: () => riktigt('katt-fras', { styrka: 0.35 }, () => brus(0.55, 5200, 0.22)),
+  /** Kattens spinnande. Anropas i varje bild så länge han spinner, och styrkan 0 tystar det. */
+  kattspinn: (styrka: number) => {
+    if (runt('katt-spinn', styrka * 0.3, 1, 0.25) || !styrka || !ctx || ctx.currentTime < spinnTid) return;
+    spinnTid = ctx.currentTime + 0.045;
+    brus(0.04, 260, 0.5 * styrka);
+  },
+  /** Ett vänligt kurrande. */
+  kattmrr: () => riktigt('katt-mrr', { styrka: 0.45 }, () => [0, 0.07, 0.14, 0.21, 0.28].forEach((om, i) => tonen(150 + i * 14, 165 + i * 14, 0.08, { typ: 'triangle', styrka: 0.13, om }))),
+  /** En björn som brummar, dovt men snällt. */
+  bjorn: () => riktigt('bjorn', { styrka: 0.45 }, () => (tonen(75, 58, 0.9, { typ: 'sawtooth', styrka: 0.11 }), brus(0.9, 220, 0.5))),
   /** En krispig tugga sallad. */
   mums: () => riktigt('mums', { styrka: 0.34 }, () => [0, 0.05, 0.11].forEach((om, i) => brus(0.045, 3400 - i * 700, 0.16, om))),
   /** Ett ben landar i räknaren. Tonerna går uppåt och passar i alla kapitel. */
@@ -333,6 +349,8 @@ export const ljud = {
   steg: (mot: Underlag = 'tra', styrka = 0.3) => riktigt(`tass-${mot}`, { styrka, slump: 0.1 }, () => brus(0.06, 700, 0.12)),
   bil: () => riktigt('bil', { styrka: 0.42 }, () => (tonen(55, 95, 1.1, { typ: 'sawtooth', styrka: 0.1 }), tonen(95, 60, 1.8, { typ: 'sawtooth', styrka: 0.07, om: 1.1 }))),
   prat: (hz: number, n: number) => { for (let i = 0; i < n; i++) tonen(hz * (0.9 + Math.random() * 0.3), hz, 0.1, { typ: 'square', styrka: 0.035, om: i * 0.13 }); },
+  /** En medalj faller ner och hänger och svänger: skyltens duns, metallen som klingar och en liten treklang. */
+  medalj: () => (spela('bjallror', { styrka: 0.2 }), spela('glitter', { styrka: 0.22, om: 0.12 }), [523.25, 659.25, 783.99, 1046.5].forEach((hz, n) => klang(hz, 0.9, { styrka: 0.11, om: 0.1 + n * 0.09 }))),
   /** Ett ben tänds på slutskärmen, i en stigande treklang. */
   ben: (n: number) => (spela('glitter', { styrka: 0.2, nr: n }), tonen([523, 659, 784][n], [523, 659, 784][n], 0.5, { styrka: 0.22 }), tonen([1047, 1319, 1568][n], [1047, 1319, 1568][n], 0.35, { styrka: 0.1, om: 0.05 })),
   fanfar: () => [523, 659, 784, 1047].forEach((h, i) => tonen(h, h, 0.45, { styrka: 0.22, om: i * 0.14 })),

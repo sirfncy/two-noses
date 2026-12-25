@@ -30,8 +30,8 @@ const HOPPTON = [392, 440, 523.3, 587.3, 659.3, 784, 880, 1046.5, 1318.5];
 const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> = {
   // ---------- Hundarna ----------
   skall: (liten) => ({ in: [[liten ? 'skall-liten' : 'skall-stor', 0.62, 0, { dovt: 980 }]], annars: () => ljud.skall(liten, 0, 0.5) }),
-  // Svansen skjuter ut med ett mjukt sus.
-  klibb: () => ({ in: [['skall-stor', 0.4, 0, { dovt: 620 }], ['svep', 0.26, 0.06, { fart: 0.8, dovt: 2200 }]], annars: () => brus(0.18, 1200, 0.2), ton: () => glid(240, 560, 0.22, 0.12, 0.08) }),
+  // Tar den stora tag i något skjuter svansen ut med ett mjukt sus. Annars skäller den.
+  klibb: (liten, nr) => (nr ? { in: [['svep', 0.3, 0, { fart: 0.8, dovt: 2200 }]], annars: () => brus(0.18, 1200, 0.2), ton: () => glid(240, 560, 0.22, 0.12, 0.08) } : { in: [[liten ? 'skall-liten' : 'skall-stor', 0.62, 0, { dovt: 980 }]], annars: () => ljud.skall(liten, 0, 0.5) }),
   duns: () => ({ ton: () => mjukduns(0.17) }),
   // I rymden svarar ingen. Ylet ekar bort, två gånger till och allt svagare.
   'rymd:ylar': () => ({ in: [['yl-liten', 0.55, 0, { nr: 0 }], ['yl-stor', 0.55, 0.12, { nr: 0 }], ['yl-liten', 0.13, 0.95, { nr: 0, dovt: 1300 }], ['yl-stor', 0.13, 1.07, { nr: 0, dovt: 1000 }], ['yl-liten', 0.05, 1.9, { nr: 0, dovt: 800 }]], annars: () => (ljud.yl(620), ljud.yl(410, 0.12)) }),
@@ -88,6 +88,7 @@ const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> = {
   'rymd:raketer': (_, nr) => ({ in: [['raket-start', 0.34, 0, { fart: 1.25, dovt: 2400, langd: 0.8 }], ['svep', 0.3, 0, { fart: 0.7 }]], annars: () => brus(0.7, 800, 0.3), ton: () => (glid(196, 588, 0.7, 0.14), klockor([[392, 523.3, 659.3], [440, 587.3, 698.5], [493.9, 587.3, 784], [523.3, 659.3, 784]][(nr - 1 + 4) % 4], 0.12, 0.05, 0.09, 1)) }),
   'rymd:storhopp': () => ({ in: [['raket-start', 0.6, 0, { fart: 0.95, dovt: 2600, langd: 1.6 }], ['svep', 0.5, 0, { fart: 0.42 }], ['glitter', 0.24, 0.3]], annars: () => brus(1.3, 600, 0.4), ton: () => (ljud.mullra(1.1, 0.4), glid(131, 784, 1.5, 0.15), klockor([261.6, 392, 523.3, 659.3, 784, 1046.5], 0.14, 0.08, 0.1, 1.5)) }),
   'rymd:stjarnring': (_, nr) => ({ in: [['glitter', 0.3]], ton: () => klockor([[523.3, 659.3, 784], [587.3, 698.5, 880], [659.3, 784, 987.8], [784, 987.8, 1174.7], [880, 1046.5, 1318.5], [1046.5, 1318.5, 1568]][Math.min(5, Math.max(0, nr - 1))], 0.14, 0, 0.07, 1) }),
+  'rymd:allaringar': () => ({ in: [['glitter', 0.3, 0.2]], ton: () => klockor([523.3, 659.3, 784, 1046.5, 1318.5], 0.14, 0.24, 0.09, 1.4) }),
   // Rakt på alla hjulen klingar det till. Snett skramlar det.
   'rymd:bilduns': (_, nr) => ({ in: [['sten-duns', nr ? 0.22 : 0.4, 0, { dovt: 620 }], ['studs', 0.16, 0.02, { fart: 0.62, dovt: 900 }], ...(nr ? [] : [['skaka', 0.2, 0.04, { fart: 1.2, dovt: 1800, langd: 0.4 }] as [string, number, number, object]])], ton: () => (mjukduns(nr ? 0.26 : 0.4), nr > 1 && klockor([523.3, 784], 0.12, 0.03, 0.08, 0.7)) }),
   'rymd:bilgrop': () => ({ in: [['skal-duns', 0.24, 0, { fart: 0.7, dovt: 1200 }]], ton: () => (glid(294, 147, 0.4, 0.12), mjukduns(0.3, 0.05)) }),
