@@ -132,7 +132,7 @@ export class Termosvy {
   }
 
   rita(hundar: readonly Hund[], t: number, dt: number) {
-    const { q, vy } = this, { d } = q, { film, v } = vy, nara = d.termos[2] > Narflock.bak - 3 && d.termos[2] < Narflock.fram + 6, [tx, ty, tz] = d.termos, [mx, my, mz] = d.mugg, S = v.hundar[v.med('klibb')], L = v.hundar[v.med('skall')];
+    const { q, vy } = this, { d } = q, { film, v } = vy, nara = d.termos[2] > Narflock.bak - 3 && d.termos[2] < Narflock.fram + 6 && v.hundar.some((h) => h.z < -233.5), [tx, ty, tz] = d.termos, [mx, my, mz] = d.mugg, S = v.hundar[v.med('klibb')], L = v.hundar[v.med('skall')];
     for (const g of [this.termos, this.rem.g, this.sken]) g.visible = nara;
     this.rep.g.visible = nara && !(q.klar && (v.egna as Fjallet).slade.lage !== 'vantar');
     this.glod(hundar, t, dt);
