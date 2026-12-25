@@ -14,7 +14,6 @@ import type { Styrning } from './styrning';
 import type { Byggare, Egna, Kroppen, Tillagg } from './tillagg';
 import type { Handling, HundLage, Varld } from './varld';
 import { FallLage, type Fall } from './vattenfallet';
-import { LysbarLage, type Lysbar } from './lysbaren';
 
 /**
  * Reglerna som bara Lysande bokskogen har: svamparna som vaknar av ett skall, ljuset i pälsen, vägarna över klyftorna, eldflugorna och den sovande ugglan.
@@ -28,9 +27,9 @@ const fart = (h: HundLage) => Math.hypot(h.vx, h.vz);
 
 // ---------- Svamparna ----------
 /** En svamp som sover tills ljuset från klocksvampen når den. topp är ovansidan när den är vaken, och sover när den sover. */
-export interface Hatt { x: number; z: number; r: number; topp: number; sover: number; /** Den är mjuk och håller ingen när den sover. */ mjuk?: boolean; /** Svampen i samma stig som tråden kommer från. Utan det kommer den från klockan. */ efter?: number }
+export interface Hatt { x: number; z: number; r: number; topp: number; sover: number; /** Svampen i samma stig som tråden kommer från. Utan det kommer den från klockan. */ efter?: number }
 /** Klocksvampen hör skallet. Från den rinner ljuset ut i trådar i mossan till hattarna. I bädden bredvid växer svamparna som fastnar i en klibbig päls. Utan klocka vaknar hattarna bara av ljuset i pälsen. */
-export interface Stig { id: string; klocka?: [x: number, z: number]; hattar: Hatt[]; badd?: [x: number, z: number, r: number]; /** Hattarna hör till lysbäret, och bara vännen till den som svävar väcker dem. */ bar?: boolean }
+export interface Stig { id: string; klocka?: [x: number, z: number]; hattar: Hatt[]; badd?: [x: number, z: number, r: number]; /** Ljuset i pälsen väcker dem inte. */ baraSkall?: boolean }
 
 export class HattLage {
   /** Sekunder kvar som vaken. */
@@ -41,12 +40,15 @@ export class HattLage {
   private dit = 0;
   private sen = 0;
   private form: Kroppen;
+  /** Hur hög kroppen är. En hög svamp är en hel pelare, så att ingen hamnar under hatten. */
+  private hojd: number;
   /** Under vattnet bär den bara när den har rest sig. På land går det alltid att stå på den. */
   readonly iVatten: boolean;
   constructor(readonly h: Hatt, /** Så lång är tråden hit. */ readonly bort: number, bygg: Byggare) {
     this.y = h.sover;
     this.iVatten = h.sover < -0.5;
-    this.form = bygg.rund(h.x, h.sover, h.z, h.r, 0.5, !this.iVatten && !h.mjuk);
+    this.hojd = h.topp > 1.5 ? h.topp : 0.5;
+    this.form = bygg.rund(h.x, h.sover, h.z, h.r, this.hojd, !this.iVatten);
   }
   vack() {
     this.dit = Math.max(DT, this.bort / S.ljusfart);
@@ -56,11 +58,12 @@ export class HattLage {
     if (this.dit > 0 && (this.dit -= DT) <= 0) this.kvar = Math.max(this.kvar, this.sen);
     this.kvar = Math.max(ljus ? S.ljusKvar : 0, this.kvar - DT);
     const [[forst, hog], [sedan, lag]] = S.steg, mal = this.kvar > forst ? 1 : this.kvar > sedan ? hog : this.kvar > 0 ? lag : 0, fore = this.niva;
-    this.niva = klam(mal, this.niva - DT / S.sjunk, this.niva + DT / S.res);
+    const trog = Math.max(1, (this.h.topp - this.h.sover) / 1.3);
+    this.niva = klam(mal, this.niva - DT / (S.sjunk * trog), this.niva + DT / (S.res * trog));
     if (this.niva === fore) return;
     this.y = this.h.sover + (this.h.topp - this.h.sover) * this.niva;
-    this.form.form.setTranslation({ x: this.h.x, y: this.y - 0.25, z: this.h.z });
-    if (this.iVatten || this.h.mjuk) this.form.form.setEnabled(this.niva > 0.6);
+    this.form.form.setTranslation({ x: this.h.x, y: this.y - this.hojd / 2, z: this.h.z });
+    if (this.iVatten) this.form.form.setEnabled(this.niva > 0.6);
   }
 }
 export class StigLage {
@@ -223,7 +226,6 @@ export interface Skog {
   boken: { stam: Stam; bok: Bok };
   fall: Fall;
   paraply: Paraply;
-  bar: Lysbar;
   par: Lyktor[];
   uggla: Uggla;
   lov: Lovhog[];
@@ -271,7 +273,6 @@ export class Skogen implements Tillagg {
   /** Sekunder kvar av rullningen i bädden. */
   rullar = 0;
   readonly fall: FallLage;
-  readonly bar: LysbarLage;
   /** Paraplysvampen: så många gånger båda har studsat ihop, och hur mycket den har slagit upp. */
   readonly paraply = { tryck: 0, oppen: 0, studs: [-9, -9] as [number, number] };
   /** Sekunder sedan någon senast landade på varje ton, och sedan två landade ihop. */
@@ -331,7 +332,6 @@ export class Skogen implements Tillagg {
     d.toner.forEach((q) => bygg.rund(q.x, 0.45, q.z, q.r, 0.6, true));
     d.foremal.forEach(([x, z, r, topp]) => bygg.rund(x, topp, z, r, topp + 0.2, true));
     this.fall = new FallLage(d.fall, v, bygg);
-    this.bar = new LysbarLage(d.bar, this.stigar.find((q) => q.s.id === d.bar.stig)!, v, bygg, this.sk, this.kl, () => this.lyser);
     this.paraplyForm = bygg.rund(d.paraply.x, d.paraply.topp, d.paraply.z, d.paraply.r, d.paraply.topp + 0.2, true);
     this.uggleForm = bygg.rund(d.uggla.x, 5, d.uggla.z, d.uggla.r, 5, true);
     const slut = d.uggla.flyg.at(-1)!;
@@ -520,7 +520,6 @@ export class Skogen implements Tillagg {
     if (vad !== 'skall') return;
     this.ljuset.skall(h);
     this.natt.skall(h, i);
-    this.bar.skall(h, i);
     this.irr.skall(h, i);
     this.lab.skall(h, i);
     this.trad.skall(h, i);
@@ -561,7 +560,7 @@ export class Skogen implements Tillagg {
 
   /** Vad datorns hund trycker på medan den sitter på stammen: håller i så länge det finns ett ljus att klättra mot. Den hittar också ut ur grottan, och genom mörkret. */
   kompis(i: H, s: Styrning, ledare = false) {
-    const natt = this.irr.kompis(i, s, ledare) ?? this.natt.kompis(i, s, ledare) ?? this.lab.kompis(i, s, ledare) ?? this.trad.kompis(i, s, ledare) ?? this.bar.kompis(i, s);
+    const natt = this.irr.kompis(i, s, ledare) ?? this.natt.kompis(i, s, ledare) ?? this.lab.kompis(i, s, ledare) ?? this.trad.kompis(i, s, ledare);
     if (natt) return natt;
     const h = this.v.hundar[i], van = this.v.hundar[i ? 0 : 1], { fall } = this.d, ut = (x: number, z: number) => { const l = Math.hypot(x - h.x, z - h.z) || 1; return { ...s, x: (x - h.x) / l, z: (z - h.z) / l }; };
     if (!h.ombord && this.fall.inne(h) && (this.v.ben.has(fall.ben) || this.fall.forsar)) return ut(fall.x, fall.z + 2);
@@ -680,11 +679,6 @@ export class Skogen implements Tillagg {
     }
   }
 
-  /** Den som har ätit ett lysbär är lätt som ett frö. */
-  latt(h: HundLage, i: H) {
-    return this.bar.tyngd(h, i);
-  }
-
   // ---------- Varje steg ----------
   steg(styr: readonly [Styrning, Styrning]) {
     const { hundar, typer } = this.v;
@@ -692,8 +686,8 @@ export class Skogen implements Tillagg {
       q.kvar = Math.max(0, q.kvar - DT);
       for (const k of q.hattar) {
         const fore = k.y;
-        k.steg(q.s.bar ? this.bar.belyst(k) : this.belyst(k));
-        if (k.y <= fore || k.iVatten || k.h.mjuk) continue;
+        k.steg(!q.s.baraSkall && this.belyst(k));
+        if (k.y <= fore || k.iVatten) continue;
         // En svamp som reser sig lyfter den som står på den.
         hundar.forEach((h, i) => { if (Math.hypot(h.x - k.h.x, h.z - k.h.z) < k.h.r + typer[i].kropp.radie * 0.7 && h.y > fore - 0.4 && h.y < k.y + 0.02) this.lyft[i] = k.y; });
       }
@@ -718,7 +712,6 @@ export class Skogen implements Tillagg {
     this.trad.steg();
     if (this.vaketi > S.labyrint.sjunker && !this.lab.sjunkna) this.lab.sjunk();
     this.fall.steg();
-    this.bar.steg();
     this.paraplyn();
     this.ugglan(styr);
     this.hyssen();

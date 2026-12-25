@@ -217,10 +217,9 @@ const STENAR: [x: number, z: number, r: number][] = [
   [FALL.x - 3.4, FALL.z + 0.7, 0.5], [FALL.x - 2.2, FALL.z + 0.75, 0.34], [FALL.x + 1.8, FALL.z + 0.3, 0.32], [FALL.x + 3.8, FALL.z - 0.7, 0.5], [HALL.x - 2.2, HALL.z + 1.1, 0.5], [HALL.x - 1.6, HALL.z + 1.75, 0.32],
 ];
 /** Klocksvamparna i gläntan och vid mossen. */
-const KLOCKOR: [x: number, z: number][] = [[-3.4, -12], [-6.2, -26.6]];
-/** Lysbäret, och de höga svamparna med ben på: x, höjd, z och numret på benet. */
-const LYSBAR = { x: -12.1, z: -185.3 } as const;
-const LYSBEN: [x: number, topp: number, z: number, nr: number][] = [[-11, 2.3, -188.4, 44], [-6.2, 2.4, -192.4, 43], [-10.8, 2.5, -196.2, 59]];
+const KLOCKOR: [x: number, z: number][] = [[-3.4, -12], [-6.2, -26.6], [2.2, -191.6]];
+/** Svamplyften i Dimgläntan: x, höjden när de har rest sig, z och radien. Ett ben svävar över var och en. */
+const LYFTEN: [x: number, topp: number, z: number, r: number][] = [[-9.6, 2.5, -189, 1.12], [-5.6, 2.6, -192.6, 1.02], [-8.8, 2.7, -195.2, 1.18]];
 /** Fötterna till lyktblommorna. */
 const LYKTFOT: [x: number, z: number][] = [[-11.7, -202.4], [11.9, -203.4], [12.4, -235.4]];
 /** Allt som syns och står i vägen måste ha en kropp: x, z, radie och höjd. */
@@ -234,7 +233,6 @@ const foremal = (): [number, number, number, number][] => [
   [MOSSA.x, MOSSA.z, 1.2, 2.2],
   // En tjock rot från den stora stammen.
   [12.2, -27.9, 0.4, 0.45],
-  ...LYSBEN.map(([x, , z]): [number, number, number, number] => [x, z, 0.26, 1.7]),
   ...PELARE.map(([x, z]): [number, number, number, number] => [x, z, 0.62, 3.2]),
   ...IRRSAKER, ...LABSAKER, ...TRADKROPPAR,
 ];
@@ -244,9 +242,8 @@ const SKOG: Skog = {
     { id: 'glantan', klocka: KLOCKOR[0], hattar: [hiss(4.6, -15.4, 1.4), hiss(-7.8, -15.6, 1.25), hiss(1.2, -8.4, 1.3)] },
     { id: 'stigen', klocka: KLOCKOR[1], badd: [-1.6, -28.6, 1.7], hattar: [...STIGHATTAR, ...OSTER, ...VASTER] },
     { id: 'leden', hattar: [...LEDHATTAR.klibb, ...LEDHATTAR.skall] },
-    { id: 'lysbaren', bar: true, hattar: LYSBEN.map(([x, topp, z], i): Hatt => ({ x, z, r: [1.12, 1.02, 1.18][i], topp, sover: topp - 0.45, mjuk: true })) },
+    { id: 'lyften', klocka: KLOCKOR[2], baraSkall: true, hattar: LYFTEN.map(([x, topp, z, r]) => ({ x, z, r, topp, sover: 0.1 })) },
   ],
-  bar: { frukt: 0, stig: 'lysbaren', godis: LYSBEN.map(([, , , nr]) => nr), vagg: { x: 0, z: -204.4, b: 28 } },
   lian: { id: 'lianen', stig: 0, hatt: 0, port: port(PORT.z), topp: 3.72 },
   boj: BOJ, rot: ROTVAG, boken: { stam: BOKSTAM, bok: BOKKANT },
   fall: FALL,
@@ -265,8 +262,8 @@ const SKOG: Skog = {
 
 // ---------- Godis: 25 per scen ----------
 // Ordningen får inte ändras: sparningen pekar ut godiset med dess nummer.
-/** Benet över en av de höga svamparna. */
-const lysben = (n: number): Godis => { const [x, topp, z] = LYSBEN[n]; return vid(2, x, topp + 0.85, z); };
+/** Benet över en av svamplyften. */
+const lyftben = (n: number): Godis => { const [x, topp, z] = LYFTEN[n]; return vid(2, x, topp + 1.5, z); };
 const paStigen = (s: number, x = STIGEN.pa(s)[0], z = STIGEN.pa(s)[1]): Godis => vid(0, x, 0.85, z);
 const godis: Godis[] = [
   // 1. Stigen
@@ -278,9 +275,9 @@ const godis: Godis[] = [
   vid(1, -1.6, 0.7, -131.6), vid(1, IRRBEN.mitten[0], 0.7, IRRBEN.mitten[1]), vid(1, IRRBEN.vast[0], 0.7, IRRBEN.vast[1]), vid(1, -12, 0.7, -153.6), vid(1, -5.6, 6, -159.2), vid(1, -0.6, 6.1, -160.2), vid(1, 10.4, 0.7, -160.2), vid(1, 4.7, 1.4, -165.8), vid(1, 6.7, 1.4, -169.7),
   vid(1, 12.6, 0.7, -95), vid(1, -12.4, 0.7, -114), vid(1, 13, 0.7, -144), vid(1, IRRBEN.hogen[0], 0.7, IRRBEN.hogen[1], { jord: true }),
   // 3. Dimgläntan
-  vid(2, -0.7, 0.7, -181.5), lysben(1), lysben(0), vid(2, 11.6, 0.7, -193), vid(2, 0, 0.7, -208.6), vid(2, 5.5, 2.2, -213.5), vid(2, 9.8, 2.2, -212.4), vid(2, 12.4, 2.2, -216.2),
+  vid(2, -0.7, 0.7, -181.5), lyftben(1), lyftben(0), vid(2, 11.6, 0.7, -193), vid(2, 0, 0.7, -208.6), vid(2, 5.5, 2.2, -213.5), vid(2, 9.8, 2.2, -212.4), vid(2, 12.4, 2.2, -216.2),
   vid(2, -12.4, 0.7, -210.6), vid(2, 12.6, 0.7, -225), ...rad(2, 2, -225.5, -229, (i) => i * 2 - 1), vid(2, HIDET.x, 0.7, -230.4), vid(2, 8, 2.2, -232), vid(2, -3.6, 0.7, -245), vid(2, -11.6, 0.7, -252.6), vid(2, BACK.x, 0.8, -264),
-  lysben(2), vid(2, 12.6, 0.7, -204), vid(2, 12.4, 0.7, -247), vid(2, -12.2, 0.7, -223, { jord: true }),
+  lyftben(2), vid(2, 12.6, 0.7, -204), vid(2, 12.4, 0.7, -247), vid(2, -12.2, 0.7, -223, { jord: true }),
   // 4. Jätteugglan: innan hon vaknar, i luften, i labyrinten och i jätteträdet
   ...rad(3, 2, -272.6, -276.4, (i) => i * 2 - 1), vid(3, -3.5, 0.7, -287.4), vid(3, -3.1, 0.7, -294), vid(3, -10.4, 0.7, -292), vid(3, 10.8, 0.7, -297), vid(3, 11.8, 0.7, -275),
   ...Array.from({ length: 5 }, (_, i) => { const [x, y, z] = langsVagen(UGGLA.flyg, 4 + i * 3.1); return vid(3, x, y + 1, z); }), vid(3, 9.4, 0.7, -409.6, { jord: true }), ...LABGODIS, ...TRADGODIS,
@@ -484,12 +481,28 @@ const benen: Moment[] = [
     klibb: () => ({ x: -6.2, z: -98.8, nara: 0.5, gor: 'hall' }),
   },
   boken(),
-  { id: 'lysbaren', scen: 2, x: -10.6, z: -188.6, extra: true, klar: (v) => iSkogen(v).bar.klar, skall: (v, i) => iSkogen(v).bar.mal(i), klibb: (v, i) => iSkogen(v).bar.mal(i) },
   (() => {
     const { x, z } = SKOG.paraply, pa = (sida: number) => (v: Varld, i: H): Mal => (iSkogen(v).paraply.oppen >= 1 ? (i ? { x: x + 3, z: z + 1.5 } : { x, z, nara: 0.4 }) : { x: x + sida * 0.55, z, nara: 0.12 });
     return { id: 'paraplyn', scen: 2, x, z, extra: true, klar: (v: Varld) => v.ben.has(2), skall: pa(-1), klibb: pa(1) };
   })(),
 ];
+/** Svamplyften: den stora ställer sig på en sovande svamp, och den lilla väcker den med klocksvampen. */
+function lyften(): Moment {
+  const stig = SKOG.stigar.findIndex((q) => q.id === 'lyften'), [kx, kz] = KLOCKOR[2], nr = LYFTEN.map(([x, , z]) => godis.findIndex((g) => g.x === x && g.z === z));
+  const kvar = (v: Varld) => LYFTEN.filter((_, n) => !v.godis.has(nr[n]));
+  const tur = (v: Varld) => { const h = v.hundar[v.med('klibb')]; return kvar(v).sort((a, b) => nara(h, a[0], a[2]) - nara(h, b[0], b[2]))[0]; };
+  // Datorns hund hjälper bara den som vill dit: den lilla vid klocksvampen eller den stora på en svamp. Annars skulle den bli kvar här när spelaren går förbi.
+  const vill = (v: Varld) => {
+    const [sk, kl] = [v.med('skall'), v.med('klibb')], jag = v.ensam ?? (v.auto[0] === v.auto[1] ? null : v.auto[0] ? 1 : 0);
+    const vidKlockan = nara(v.hundar[sk], kx - 2.4, kz + 0.8) < 3.4, paSvampen = kvar(v).some(([x, , z]) => nara(v.hundar[kl], x, z) < 1.6);
+    return (jag === kl || vidKlockan) && (jag === sk || paSvampen);
+  };
+  return {
+    id: 'benlyften', scen: 2, x: -5, z: -191.6, extra: true, klar: (v) => !kvar(v).length || !vill(v),
+    skall: (v) => { const m = tur(v); return { x: kx - 2.4, z: kz + 0.8, nara: 0.5, gor: m && iSkogen(v).stigar[stig].kvar <= 0 && nara(v.hundar[v.med('klibb')], m[0], m[2]) < 0.6 ? 'skall' : undefined }; },
+    klibb: (v) => { const m = tur(v); return m ? { x: m[0], z: m[2], nara: 0.3 } : null; },
+  };
+}
 const ylar = (mal: Moment['skall']) => (v: Varld, i: H): Mal | null => (v.utanFramsteg > 4 ? { x: v.hundar[i].x, z: v.hundar[i].z, gor: 'skall' } : mal(v, i));
 const moment: Moment[] = [
   lianen(),
@@ -500,7 +513,7 @@ const moment: Moment[] = [
   benen[1],
   irrgangen(),
   roten(),
-  benen[3],
+  lyften(),
   lysa(0, 2, -195),
   benen[2],
   // Högst 14 m från guldbenet före, annars hoppar testernas hundar över det.
@@ -533,7 +546,6 @@ export const bokskogen = tomBana({
     ...([[-11.6, -2.5, 1.1], [11.4, -12.4, 1.2], [12.6, -29.5, 1], [-12.7, -24.6, 0.9], [12.4, -105.6, 1.1], [-12.2, -130.4, 1], [ROTSTAM.x, ROTSTAM.z, ROTSTAM.r], [-12.4, -180.6, 1.1], [12, -183, 1.2], [-12.6, -235.8, 0.9], [13, -219.6, 0.8], [-12, -273, 1.2], [12.6, -282, 1], [-12.4, -306, 1.2], [12.2, -309, 1.1], [11.9, -417.4, 1]] as const).map(([x, z, r]) => ({ typ: 'bok' as const, x, z, r, h: 12 })),
     { typ: 'bok', x: -7.2, z: UGGLA.z - 0.6, r: 2.5, h: 12 }, { typ: 'bok', x: 7.4, z: UGGLA.z - 1, r: 2.6, h: 12 },
   ],
-  frukter: [{ ...LYSBAR, sort: 'lysbar' }],
   godis,
   ben: [{ x: FALL.x, y: 0.7, z: FALL.z - 1.6 }, { x: KNOPPEN[0], y: KNOPPEN[1], z: KNOPPEN[2] }, { x: SKOG.paraply.x, y: 0.55, z: SKOG.paraply.z }],
   skalar: [

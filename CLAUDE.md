@@ -146,7 +146,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Vattenfallet (`vattenfallet.ts`) forsar tills den stora drar ner luckan i repet och håller den där. Lövhögarna är `lovhogar.ts` i reglerna och i bilden.
 - Rotlabyrinten är `irrgangen.ts` (regler, bana) och `irrgangsvy.ts`: återvändsgränder och två ställen där den ena öppnar för den andra. Inget rör sig av sig självt där.
 - Den levande labyrinten är `labyrinten.ts` (regler, bana), med häckarna i `hackar.ts` och resten i `labyrintvy.ts`. Vägen byts tre gånger (`byter`), och i varje läge finns det en väg fram från varje ruta, det testas. Jätteträdet är `jattetradet.ts` och `jattetradvy.ts`.
-- Lysbäret (`lysbaren.ts`, `lysbarvy.ts`) gör den som äter lätt som ett frö. De höga svamparna (`mjuk` på hatten) håller bara när vännen lyser på dem: Echo skäller, och Kåda ställer sig under. Den som svävar väcker dem aldrig själv.
+- Svamplyften i Dimgläntan (stigen `lyften`, momentet `benlyften`): tre höga svampar med ben ovanför. Echo skäller vid klocksvampen, och den som redan står på en svamp åker med upp. De vaknar bara av skallet, aldrig av ljuset i Kådas päls.
 - Alla ben i skogen ska synas från början och gå att ta, det provar `tester/bokskogen-benen.test.ts` ett ben i taget.
 - Under flykten och när trädet vaknar syns så mycket på en gång att det som är långt bort ritas enklare (`forenkla` i `skogskamera.ts`).
 - Scenen dit börjar vid den delade pumpan i `skogsresan.ts` och byter till kapitlets egen värld i mörkret bakom en stam. Resten är `skogsankomst.ts`, där svamparna tänds en efter en (`ljusfront`).

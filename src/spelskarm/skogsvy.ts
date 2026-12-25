@@ -15,7 +15,6 @@ import { rotterna } from './rotter';
 import { ljusfront, Sken } from './skogsljus';
 import { himlen } from './skogshimmel';
 import { jattetradet } from './jattetradvy';
-import { lysbaret } from './lysbarvy';
 import { lovhogarna } from './lovhogar';
 import { igelkotten } from './skogshyss';
 import { nyFilm, skogsfilmen, skogskameran } from './skogskamera';
@@ -92,7 +91,6 @@ export const skogsvyn: Kapitelvy = {
     skogsmarken(vy, b, pensel, upptaget);
     rotterna(pensel);
     stigarna(vy, ljus);
-    lysbaret(vy, ljus);
     hisstecknet(vy);
     roksvampar(vy, ljus);
     tonsvampar(vy, ljus);
