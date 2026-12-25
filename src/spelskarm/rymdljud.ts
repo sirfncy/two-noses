@@ -156,6 +156,21 @@ const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> = {
   'rymd:tand': (_, nr) => ({ in: [['glitter', 0.24]], ton: () => klockor([[392, 523.3, 659.3], [440, 587.3, 698.5], [523.3, 659.3, 784, 1046.5]][Math.min(2, Math.max(0, nr - 1))], 0.16, 0, 0.1, 1.2) }),
   'rymd:vander': () => ({ in: [['sten-rullar', 0.32, 0, { fart: 0.8, dovt: 480 }]], annars: () => brus(0.9, 220, 0.4), ton: () => glid(82, 123, 1.1, 0.2) }),
 
+  // ---------- Krafterna ----------
+  // Stenen är tung: allt glider nedåt. Stoftet är lätt: allt glittrar uppåt.
+  'rymd:tyngd': () => ({ in: [['sten-duns', 0.5, 0, { fart: 0.6, dovt: 700 }]], ton: () => (glid(196, 65, 0.6, 0.24), glid(98, 49, 0.8, 0.14, 0.1)) }),
+  'rymd:laddas': () => ({ in: [['glitter', 0.3], ['tass-sand', 0.24, 0, { fart: 0.9, dovt: 1600 }]], ton: () => klockor([523.3, 659.3, 784, 1046.5, 1318.5], 0.1, 0.05, 0.07, 0.8) }),
+  'rymd:slocknar': () => ({ in: [['svep', 0.12, 0, { fart: 0.8, dovt: 1800 }]], ton: () => glid(523, 262, 0.4, 0.07) }),
+  'rymd:skuttar': () => ({ in: [['svep', 0.2, 0, { fart: 1 }]], ton: () => glid(165, 330, 0.3, 0.12) }),
+  'rymd:stampar': () => ({ in: [['sten-duns', 0.9, 0, { fart: 0.5, dovt: 640 }], ['jordras', 0.3, 0.05, { fart: 0.9, dovt: 1200 }]], annars: () => brus(0.7, 280, 0.5), ton: () => (glid(110, 36, 0.7, 0.42), ljud.mullra(0.6, 0.34)) }),
+  'rymd:lattstamp': () => ({ in: [['studs', 0.24, 0, { fart: 0.9, dovt: 900 }]], ton: () => glid(220, 165, 0.18, 0.12) }),
+  'rymd:uppskjuten': () => ({ in: [['svep', 0.55, 0, { fart: 0.7 }]], ton: () => (glid(262, 1046, 0.7, 0.15), klocka(1046.5, 0.08, 0.6, 0.8)) }),
+  'rymd:komet': (liten) => ({ in: [['svep', 0.6, 0, { fart: 0.55 }], ['glitter', 0.3, 0.05]], ton: () => (glid(liten ? 330 : 220, liten ? 1318 : 880, 0.6, 0.16), glid(liten ? 165 : 110, liten ? 659 : 440, 0.6, 0.08)) }),
+  'rymd:skalspricker': () => ({ in: [['is-knak', 0.6, 0, { fart: 0.9 }], ['glitter', 0.34, 0.05]], annars: () => brus(0.3, 2400, 0.3), ton: () => klockor([1318.5, 1046.5, 1568, 880], 0.13, 0, 0.05, 0.7) }),
+  'rymd:skallaker': () => ({ in: [['glitter', 0.12, 0, { fart: 0.7 }]], ton: () => (glid(784, 392, 0.4, 0.08), klocka(392, 0.07, 0.35, 0.5)) }),
+  'rymd:fyrstjarna': (_, nr) => ({ in: [['glitter', 0.3]], ton: () => klockor([[523.3, 784], [659.3, 987.8], [784, 1046.5, 1318.5]][Math.min(2, Math.max(0, nr - 1))], 0.17, 0, 0.08, 1.2) }),
+  'rymd:fyren': () => ({ in: [['glitter', 0.34, 0.1], ['svep', 0.4, 0, { fart: 0.5 }]], ton: () => klockor([392, 523.3, 659.3, 784, 1046.5], 0.14, 0.15, 0.1, 1.5) }),
+
   // ---------- Bandet av ljus och tefatet ----------
   'rymd:hakar': () => ({ in: [['klafs', 0.18]], ton: () => (glid(262, 392, 0.2, 0.1), klocka(784, 0.07, 0.08, 0.5)) }),
   'rymd:over': () => ({ ton: () => (mjukduns(0.17), klocka(659.3, 0.06, 0, 0.5)) }),

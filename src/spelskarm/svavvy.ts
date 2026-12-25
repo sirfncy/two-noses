@@ -40,13 +40,13 @@ export function stenarna(m: Man) {
     }
     g.add(inre);
     // Över marken ligger ringen under stenen. Hänger den över en krater ligger ringen runt den, som runt Saturnus.
-    const mark = s.mark ?? (s.hiss ? null : vy.v.bana.block.some((b) => b.typ === 'mark' && abs(s.z - b.z) < b.d / 2) ? 0 : null), ring = new Ring(s.r + 0.5, 'klibb', 'hall');
+    const mark = !s.hiss && vy.v.bana.block.some((b) => b.typ === 'mark' && abs(s.z - b.z) < b.d / 2) ? 0 : null, ring = new Ring(s.r + 0.5, 'klibb', 'hall');
     ring.g.position.y = 0;
     const ringen = new THREE.Group();
     ringen.add(ring.g);
     vy.rot.add(ringen);
     if (s.plats && s.sta) {
-      const p = vy.lagg(markt(s.r), s.plats[0], (s.mark ?? 0) + 0.035 + m.mark.under(...s.plats), s.plats[1]);
+      const p = vy.lagg(markt(s.r), s.plats[0], 0.035 + m.mark.under(...s.plats), s.plats[1]);
       let lust = 0;
       vy.uppdatera.push((t, dt) => {
         lust = mot(lust, q.halls && !q.sitter ? 1 : 0, dt, 6);
@@ -93,7 +93,7 @@ export function stenarna(m: Man) {
 /** Behövs den inte längre? */
 function behovdes(m: Man, q: Svavsten) {
   const { r } = m, { s } = q;
-  return (s.fjadrar && r.vakna.size > 0) || (s.gungar !== undefined && r.vakna.size > 1) || (s.id === r.d.hangben.sten && r.v.ben.has(r.d.hangben.nr));
+  return s.id === r.d.hangben.sten && r.v.ben.has(r.d.hangben.nr);
 }
 
 // ---------- Skallet ----------
@@ -253,11 +253,12 @@ export class Stjarnbarn {
     return abs(sin(vaket * 6)) * glad * 0.75;
   }
 }
-/** De små stjärnorna som sover på kanten. Ett skall som når fram väcker dem, och den blå ringen säger att det är Echos sak. */
+/** De små stjärnorna som sover: en högt uppe på en sten och en i sitt skal. Ett skall som når fram väcker dem, och då flyger de till sin pall. */
 export function stjarnbarnen(m: Man) {
   const { vy, r, gnistor } = m;
   r.d.lyktor.forEach((l, nr) => {
-    const golv = r.bygg.golv(l.x, l.y, l.z) ?? 0, h = l.y - l.r * 0.86 - golv, g = vy.lagg(new THREE.Group(), l.x, golv, l.z), barn = new Stjarnbarn(l.r, nr, r.vakna.has(l.id)), inre = barn.g, krets = vy.ring(1.02, 'skall', 'klick', l.x, golv + 0.07, l.z);
+    const golv = r.bygg.golv(l.x, l.y, l.z) ?? 0, h = l.y - l.r * 0.86 - golv, g = vy.lagg(new THREE.Group(), l.x, golv, l.z), barn = new Stjarnbarn(l.r, nr, r.vakna.has(l.id)), inre = barn.g;
+    let kom = r.vakna.has(l.id) ? 1 : 0, fran: P3 = r.krafter.plats(l);
     let sett = r.v.hundar[r.echo].antalFormaga;
     g.add(pall(h, nr), inre);
     vy.uppdatera.push((t, dt) => {
@@ -265,13 +266,16 @@ export function stjarnbarnen(m: Man) {
       const vaken = r.vakna.has(l.id), e = r.v.hundar[r.echo], avst = hypot(e.x - l.x, e.z - l.z), fram = e.antalFormaga !== sett;
       // Den sover, men rycker till när någon skäller i närheten.
       if (fram) (sett = e.antalFormaga), avst < 12 && barn.rycker();
-      const hopp = barn.rita(t, dt, vaken), bort = l.vand ?? 0, mitt = Math.atan2((r.v.hundar[0].x + r.v.hundar[1].x) / 2 - l.x, (r.v.hundar[0].z + r.v.hundar[1].z) / 2 - l.z), mal = vaken ? klam(mitt, -0.9, 0.9) : bort;
-      // Vaken svävar den en bit över pallen och vänder sig mot hundarna.
+      const hopp = barn.rita(t, dt, vaken), mitt = Math.atan2((r.v.hundar[0].x + r.v.hundar[1].x) / 2 - l.x, (r.v.hundar[0].z + r.v.hundar[1].z) / 2 - l.z), mal = vaken ? klam(mitt, -0.9, 0.9) : 0;
+      // Den vaknar där den sov, snurrar ner till sin pall i en båge och vänder sig sedan mot hundarna.
+      if (vaken) kom = min(1, kom + dt / 1.5);
+      else fran = r.krafter.plats(l);
+      const f = mjuk((kom - 0.25) / 0.75), x = mellan(fran[0], l.x, f), z = mellan(fran[2], l.z, f);
       inre.rotation.y += Math.atan2(sin(mal - inre.rotation.y), cos(mal - inre.rotation.y)) * min(1, dt * (vaken ? 6 : 9));
       inre.rotation.z = sin(t * 1.3 + nr) * 0.05;
-      inre.position.y = l.y - golv + hopp + barn.ljus * (0.16 + 0.07 * sin(t * 1.8));
+      inre.position.set(x - l.x, mellan(fran[1], l.y, f) - golv + sin(f * PI) * 1.3 + hopp + barn.ljus * (0.16 + 0.07 * sin(t * 1.8)), z - l.z);
+      if (kom > 0 && kom < 1) gnistor.skicka([x, inre.position.y + golv, z], [0, 0.4, 0.3], 0.34, CITRON, 0.9);
       if (avst < 16) m.lampa.vid([l.x, l.y + 0.3, l.z + 0.9], barn.ljus * 0.34);
-      krets.rita(t, dt, { visa: !vaken && !vy.film && avst < 15 && abs(e.y - golv) < 2.5, nara: avst < 11 && l.vand === undefined && r.fri(e, l, true) });
       if (vaken && tick(t, dt) && slump(floor(t * 60), nr) > 0.93) gnistor.skicka([l.x + (slump(floor(t * 60), 3) - 0.5) * 1.3, l.y + hopp, l.z + 0.3], [(slump(floor(t * 60), 4) - 0.5) * 0.6, 0.35, 0.2], 0.24, CITRON, 1.8);
     });
   });

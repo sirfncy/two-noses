@@ -282,6 +282,19 @@ export const INST = {
       jatte: { r: 2, hojd: 7.4, faller: 3.1, marginal: 1.7, upp: 0.85, trycker: 0.4, djup: 0.42, hanger: 1.3, ner: 0.85, mot: 0.5, ater: 2.05, bage: 3.4, lagt: 1.4, litet: 1.1, fangar: 1.25, vid: 2.9, sta: 3.1, bred: 2.4 },
       klyvs: 1.5,
     },
+    /**
+     * Krafterna. `tung` är tyngdstenen som Kåda bär och `stoft` stjärnstoftet: hur länge de räcker och vad de gör med hunden. Efter två missar räcker stenen `snall` gånger så länge.
+     * Vippan: halva längden (`lang`), änden som är uppe och nere (`hog`, `lag`), hur nära änden Echo ska stå (`pa`) och Kådas skutt (`stamp`). `kast` är flykten rakt upp när han är tung och `litet` när han inte är det.
+     * `sikte` är hur nära barnets höjd Echo måste vara för att skallet ska nå, först och efter två missar. Så är det också med `traff` och `oppen`: hur nära man ska komma, och hur länge skalet är öppet.
+     */
+    kraft: {
+      snall: 1.4, sten: 0.6, hem: 0.9, langst: 14, lang: 2.2, hog: 0.62, lag: 0.08, pa: 0.95,
+      tung: { tid: 7, kraft: { fart: 0.72, hopp: 0.35 } }, stoft: { tid: 8, nar: 1.7, rullar: 0.8, kraft: { fart: 1.25 } },
+      stamp: { upp: 0.45, sitter: 0.4, av: 0.4, hojd: 1.1, nere: 0.75 }, kast: { tid: 1.9, hojd: 5.4 }, litet: { tid: 0.75, hojd: 0.7 }, sikte: [1.4, 2.4],
+      komet: { fart: 13, tid: 1.25, hojd: 2.2, sida: 7.5 }, studs: { tid: 1.05, hojd: 1.8 },
+      skal: { takt: 1.15, traff: [1.8, 2.5], oppen: [2.1, 3.4] },
+      fyr: { fart: 8.6, sida: 6.8, traff: [1.2, 1.9], efter: 2.4 },
+    },
     /** Bron av skall: hur länge Kåda flyger och hur högt. */
     bro: { tid: 1.9, hojd: 1.9 },
     /** Den som missar singlar ner, landar mjukt och bärs upp igen av en virvel av stoft. */
