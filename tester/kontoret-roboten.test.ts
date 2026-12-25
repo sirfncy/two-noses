@@ -197,3 +197,10 @@ test('blir hon tvättad alldeles framför skåpet knuffar roboten ändå iväg d
   kor(v, 12, STILLA, STILLA, () => q.oppna[1]);
   expect({ tvattad: q.tvattad[1] < 20, framme: q.skap, oppen: q.oppna[1] }).toEqual({ tvattad: true, framme: SKAPET.till, oppen: true });
 });
+test('står hon där roboten inte kommer åt ger den upp och åker hem, så att hon aldrig blir inklämd', async () => {
+  const { v, q } = await borja('slussen');
+  stall(v, 0, -9, -434), stall(v, 1, 5, -438.8);
+  Object.assign(q, { x: 5, z: -436.6, lage: 'foljer' }), (q.smuts[1] = 0.5), (q.spar.length = 0);
+  const t = kor(v, 10, STILLA, STILLA, () => Math.hypot(q.x - 5, q.z + 436.6) > 1.5);
+  expect({ bort: t < 6, tvattad: q.tvattad[1] < 20 }).toEqual({ bort: true, tvattad: false });
+});
