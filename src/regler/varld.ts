@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { INST } from '../installningar';
 import { yta } from '../varldar/yta';
-import { bon, fullt, iBoet, JORD, SKAL, skalX, kant, kanter, lostaFore, sparatGodis, type Bana, type Block, type Blomma, type Moment, type Morot, type Port, type Skal, type Tung } from './bana';
+import { bon, fullt, iBoet, JORD, SKAL, skalX, kant, kanter, lostaFore, sparadSkal, sparatGodis, type Bana, type Block, type Blomma, type Moment, type Morot, type Port, type Skal, type Tung } from './bana';
 import { Fallet, Rullmark, type Lada, type Rundel } from './bumling';
 import { holmkroppar } from './fotstenar';
 import { hoghorn, maskinhogar, type Hog } from './hogar';
@@ -87,6 +87,8 @@ export interface Sparat {
   klar: boolean;
   /** Så många små ben låg i banan när det sparades. Saknas det var de hundra. */
   antal?: number;
+  /** Så många skålar hade kapitlet då. */
+  skalar?: number;
 }
 
 const { rorelse: R, steg: DT, forma: F } = INST;
@@ -209,7 +211,8 @@ export class Varld {
   /** Frukterna på marken och krafterna de ger. */
   readonly frukt: Frukterna;
   private readonly krafter: [Kraft | null, Kraft | null] = [null, null];
-  private constructor(typer: readonly [HundTyp, HundTyp], readonly bana: Bana, sparat: Sparat | null) {
+  private constructor(typer: readonly [HundTyp, HundTyp], readonly bana: Bana, fran: Sparat | null) {
+    const sparat = fran && bana.skalar.length ? { ...fran, skal: sparadSkal(bana, fran) } : fran;
     this.luftTid = (R.hopplangd / R.fart) * (bana.tyngd?.tid ?? 1);
     this.vanliga = [0, 1].map((i) => ({ ...typer[i], hopphojd: typer[i].hopphojd * (bana.tyngd?.hojd ?? 1) })) as [HundTyp, HundTyp];
     this.typer = [...this.vanliga];
@@ -256,7 +259,7 @@ export class Varld {
     }
 
     // Kapitlets egna pussel före skålen är gjorda. Känner sparningen inte till alla är den från tiden innan kapitlet byggdes om.
-    const fore = sparat && bana.skalar.length ? lostaFore(bana, klam(sparat.skal, 0, bana.skalar.length - 1)) : [], gammal = fore.some((id) => !sparat!.losta.includes(id));
+    const fore = sparat && bana.skalar.length ? lostaFore(bana, sparat.skal) : [], gammal = fore.some((id) => !sparat!.losta.includes(id));
     const losta = new Set(sparat?.losta);
     this.blommor = bana.blommor.map((b) => ({ b, kvar: 0, haller: false, dx: 0, dragen: 0 }));
     this.blomForm = bana.blommor.map((b) => (b.tulpan ? null : rund(b.x, b.y, b.z, b.r, 0.4, false)));
@@ -414,7 +417,7 @@ export class Varld {
   /** Godis och guldben sparas direkt. Pusslen sparas som de var vid den senaste vattenskålen. */
   sparning(): Sparat {
     const tal = (s: Set<number>) => [...s].sort((a, b) => a - b);
-    return { v: 2, bana: this.bana.id, skal: this.skal, losta: this.lostVidSkal, godis: tal(this.godis), ben: tal(this.ben), klar: this.klar, antal: this.bana.godis.length };
+    return { v: 2, bana: this.bana.id, skal: this.skal, losta: this.lostVidSkal, godis: tal(this.godis), ben: tal(this.ben), klar: this.klar, antal: this.bana.godis.length, skalar: this.bana.skalar.length };
   }
   /** Så många ben har de samlat ihop. Ett stort guldben är värt flera, men det blir aldrig fler än det finns i kapitlet. */
   get samlat() {

@@ -107,7 +107,7 @@ test('fläckarna är både stora och små, och ligger aldrig där man ska stå, 
     ...repplatser.flatMap((r): [string, number, number, number][] => [['stolpen', r.stolpe[0], r.stolpe[2], 1.6], ['svingen', r.sving!.fran[0], r.sving!.fran[2], 1.4]]), ...bagar.flatMap((q): [string, number, number, number][] => [['knuten', q.knut[0], q.knut[2], 2], ['stjärnan', q.stjarna[0], q.stjarna[2], 2]]),
     ['slungan', slunga.mitt[0], slunga.mitt[2], slunga.r + 0.4], ...propp.hogar.map(([x, , z]): [string, number, number, number] => ['högen', x, z, 1.6]), ['repet i proppen', propp.anda[0], propp.anda[2], 1.8], ...isbitar.map((q): [string, number, number, number] => ['isblocket', q.x, q.z, 3]),
     ...kanor.flatMap((q): [string, number, number, number][] => [['kanan', q.vag[0][0], q.vag[0][2], 1.2], ['kanans slut', q.vag.at(-1)![0], q.vag.at(-1)![2], 1.6]]), ['släden', slade.x, slade.z, 3.2], ['landningen', slade.av[0][0], slade.av[0][2], 2], ['landningen', slade.av[1][0], slade.av[1][2], 2], ['släden på toppen', slade.slut[0], slade.slut[2], 2.4],
-    ...[-1, 1].map((s): [string, number, number, number] => ['halsduken', s * 2.4, -576, 2.6]), ...LYKTOR.map(([x, , z]): [string, number, number, number] => ['lyktan', x, z, 0.4]), ...GRANAR.map(([x, , z]): [string, number, number, number] => ['granen', x, z, 0.8]),
+    ...[-1, 1].map((s): [string, number, number, number] => ['halsduken', s * 2.4, -976, 2.6]), ...LYKTOR.map(([x, , z]): [string, number, number, number] => ['lyktan', x, z, 0.4]), ...GRANAR.map(([x, , z]): [string, number, number, number] => ['granen', x, z, 0.8]),
   ];
   const nara: string[] = [];
   for (const q of flackar) {

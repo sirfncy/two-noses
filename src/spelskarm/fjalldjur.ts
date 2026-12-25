@@ -72,8 +72,8 @@ export class Fjalldjur {
     const { slade } = this.f, z = this.vy.v.hundar.map((h) => h.z), fram = Math.min(...z), bak = Math.max(...z);
     if (fram > -34) return 'starten';
     if (bak < -59 && fram > -77) return 'kronet';
-    if (slade.lage === 'aker') return slade.z < -280 && slade.z > -340 ? 'dalen' : slade.z < -404 && slade.z > -462 ? 'sjon' : '';
-    return bak < -540 ? 'toppen' : '';
+    if (slade.lage === 'aker') return slade.z < -680 && slade.z > -740 ? 'dalen' : slade.z < -804 && slade.z > -862 ? 'sjon' : '';
+    return bak < -940 ? 'toppen' : '';
   }
   private flytta(plats: Plats) {
     this.plats = plats;
@@ -91,22 +91,22 @@ export class Fjalldjur {
     });
     // Före släden, längs foten av vallen, och sedan upp mellan granarna undan lavinen.
     if (plats === 'dalen') this.renar.forEach((r, i) => {
-      const x = 7.2 + (i % 2) * 0.9, z = -291 + [-5.2, -2.6, 0, 1.8][i] * 0.9;
+      const x = 7.2 + (i % 2) * 0.9, z = -691 + [-5.2, -2.6, 0, 1.8][i] * 0.9;
       this.stall(i, [x, z], Math.PI, 7.6);
       r.fart = 7;
-      r.vag = [[x - 0.2, -314], [x + 0.6, -319.5], [12.5, -322 - i * 0.7], [20, -321], [30, -318]];
+      r.vag = [[x - 0.2, -714], [x + 0.6, -719.5], [12.5, -722 - i * 0.7], [20, -721], [30, -718]];
     });
     // Tvärs över den frusna sjön, långt framför släden.
     if (plats === 'sjon') this.renar.forEach((r, i) => {
-      this.stall(i, [-11.6 - [0, 1.8, 3.4, 5.4][i], -428 + [0, 1.7, -1.2, 0.6][i]], Math.PI * 0.62, 9.6);
-      r.vag = [[2, -439 - (i % 2) * 1.4], [11.5, -446.5 - i * 0.5], [17.5, -449], [28, -450]];
+      this.stall(i, [-11.6 - [0, 1.8, 3.4, 5.4][i], -828 + [0, 1.7, -1.2, 0.6][i]], Math.PI * 0.62, 9.6);
+      r.vag = [[2, -839 - (i % 2) * 1.4], [11.5, -846.5 - i * 0.5], [17.5, -849], [28, -850]];
     });
     // På toppen står kalven och mamman och tittar på norrskenet. De andra betar lite längre bort.
     if (plats === 'toppen') {
-      this.stall(0, [-8.7, -576.4], 2.75);
-      this.stall(KALV, [-7.3, -577.2], 2.9);
-      this.stall(1, [9.6, -575.4], -2.4);
-      this.stall(2, [-11.2, -572.6], 2.2);
+      this.stall(0, [-8.7, -976.4], 2.75);
+      this.stall(KALV, [-7.3, -977.2], 2.9);
+      this.stall(1, [9.6, -975.4], -2.4);
+      this.stall(2, [-11.2, -972.6], 2.2);
     }
   }
 
@@ -271,9 +271,9 @@ export class Fjalldjur {
       if (topp && l < 11) r.vaken = Math.max(r.vaken, 0.3);
       // Kommer en hund för nära går den några steg åt sidan.
       if (topp && l < 2.8 && !r.vag.length) {
-        const u = Math.atan2(r.s.x - h.x, r.s.z - h.z), x = r.s.x + Math.sin(u) * 2.6, z = r.s.z + Math.cos(u) * 2.6, ut = Math.hypot(x, z + 567) / 12.4;
+        const u = Math.atan2(r.s.x - h.x, r.s.z - h.z), x = r.s.x + Math.sin(u) * 2.6, z = r.s.z + Math.cos(u) * 2.6, ut = Math.hypot(x, z + 967) / 12.4;
         r.takt = 3.4;
-        r.vag = [[x / Math.max(1, ut), -567 + (z + 567) / Math.max(1, ut)]];
+        r.vag = [[x / Math.max(1, ut), -967 + (z + 967) / Math.max(1, ut)]];
       }
       this.huvudet(r, i, t, dt, topp ? h : null);
     });

@@ -4,7 +4,7 @@ import type { Varldsvy } from './varldsvy';
 
 const klam = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 /** Hur mycket det snöar vid varje z, hur fort det faller och hur mycket det blåser i sidled. */
-const VADER: [z: number, mangd: number, fall: number, vind: number][] = [[14, 0.55, 1.1, 0.5], [-60, 0.6, 1.1, 0.6], [-92, 0.16, 0.7, 0.1], [-146, 0.14, 0.6, 0.1], [-160, 0.22, 0.35, 0.25], [-245, 0.26, 0.4, 0.35], [-262, 0.7, 1.3, 1.2], [-300, 0.75, 1.5, 1], [-505, 0.55, 1.4, 0.8], [-515, 0.12, 0.6, 0.3], [-540, 0, 0.5, 0.2]];
+const VADER: [z: number, mangd: number, fall: number, vind: number][] = [[14, 0.55, 1.1, 0.5], [-60, 0.6, 1.1, 0.6], [-92, 0.16, 0.7, 0.1], [-146, 0.14, 0.6, 0.1], [-160, 0.22, 0.35, 0.25], [-245, 0.26, 0.4, 0.35], [-262, 0.7, 1.3, 1.2], [-300, 0.45, 1.4, 1], [-500, 0.4, 1.2, 0.6], [-650, 0.6, 1.2, 1], [-700, 0.75, 1.5, 1], [-905, 0.55, 1.4, 0.8], [-915, 0.12, 0.6, 0.3], [-940, 0, 0.5, 0.2]];
 const LADA = new THREE.Vector3(34, 20, 34), ANTAL = 330;
 
 /** Snö som faller runt kameran. Flingorna slår om i kanten av en låda som följer med, så det räcker med ett ritanrop. */

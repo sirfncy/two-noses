@@ -12,7 +12,7 @@ export const spelare = (bana: Bana) => {
     v.auto[0] = v.auto[1] = true;
     return v;
   };
-  const vidSkal = (skal: number, losta: string[] = []): Sparat => ({ v: 2, bana: bana.id, skal, losta, godis: [], ben: [], klar: false });
+  const vidSkal = (skal: number, losta: string[] = []): Sparat => ({ v: 2, bana: bana.id, skal, losta, godis: [], ben: [], klar: false, skalar: bana.skalar.length });
   async function spela(o: { bara?: 0 | 1; sparat?: Sparat; sekunder?: number; extra?: boolean; till?: (v: Varld) => boolean; varje?: (v: Varld) => void } = {}) {
     const v = await skapa(o.sparat), k = [new Kompis(true, o.extra), new Kompis(true, o.extra)], slut = (o.sekunder ?? 300) / INST.steg;
     let n = 0;

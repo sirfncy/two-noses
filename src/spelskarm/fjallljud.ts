@@ -187,6 +187,22 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, lit
   // Isfläckarna: ett hisnande litet sus när hunden halkar till, och mjuk snö när den är av igen.
   halkar: (_, liten) => ({ in: [['svep', 0.3, 0, { fart: liten ? 1.15 : 0.95 }], ['is-knak', 0.12, 0, { fart: 1.5 }]], annars: () => brus(0.24, 2200, 0.2), ton: () => (sinus(liten ? 523 : 349, liten ? 1047 : 698, 0.24, 0.13), isklang(liten ? 1 : -2, 0.05, 0.05)) }),
   avisen: (_, liten) => ({ in: [['tass-sno', 0.42, 0, { fart: liten ? 1.05 : 0.85 }]], annars: () => brus(0.1, 900, 0.26), ton: () => pomf(liten ? 0.4 : 0.6) }),
+  // Lavinen i backen. Bommen släpper snön, och det mullrar tills muren tar emot den.
+  bommen: () => ({ in: [['tra-knak', 0.4, 0, { fart: 1.05, langd: 0.5 }], ['svep', 0.4, 0.02, { fart: 0.9 }], ['snoras', 0.3, 0.12, { fart: 1.3, langd: 0.7 }]], annars: () => brus(0.3, 1100, 0.4), ton: () => (sinus(220, 523, 0.24, 0.16), klang(skala(-3), 0.4, { styrka: 0.1, om: 0.12 })) }),
+  slapper: () => ({ in: [['is-knak', 0.6, 0, { fart: 0.6 }], ['jordras', 0.6, 0.2, { fart: 0.7 }], ['snoras', 0.8, 0.35, { fart: 0.55 }]], annars: () => (brus(0.1, 1200, 0.6), brus(2, 380, 0.7, 0.1)), ton: () => (ljud.mullra(2.6, 0.9), sinus(98, 49, 1.4, 0.3)) }),
+  vaggen: () => ({ in: [['is-klirr', 0.62, 0, { fart: 0.85 }], ['sten-duns', 0.6, 0, { fart: 0.8 }], ['snoras', 0.36, 0.05, { fart: 1.3, langd: 0.6 }]], annars: () => (brus(0.12, 900, 0.7), brus(0.25, 3400, 0.4)), ton: () => (sinus(160, 60, 0.22, 0.3), [0, 2, 4].forEach((k, i) => isklang(k - 3, 0.08, 0.05 + i * 0.06))) }),
+  tappregn: () => ({ in: [['is-klirr', 0.6, 0, { fart: 1.1 }], ['is-knak', 0.4, 0, { fart: 1.2 }], ['is-klirr', 0.4, 0.16, { fart: 1.35 }]], annars: () => brus(0.4, 4200, 0.4), ton: () => [8, 6, 7, 4, 5, 2, 3].forEach((k, i) => isklang(k - 4, 0.08, i * 0.045)) }),
+  porten: () => ({ in: [['tra-brak', 0.42, 0, { fart: 1.1 }], ['is-klirr', 0.4, 0.02, { fart: 0.95 }], ['tra-duns', 0.6, 0.16, { fart: 0.75 }]], annars: () => brus(0.3, 900, 0.6), ton: () => (sinus(131, 65, 0.24, 0.24), klart(0.05, 1, 0.1)) }),
+  skuttar: (_, liten) => ({ in: [['svep', 0.26, 0, { fart: liten ? 1.25 : 1 }]], annars: () => brus(0.14, 1700, 0.18), ton: () => sinus(liten ? 392 : 262, liten ? 784 : 523, 0.18, 0.12) }),
+  stot: (_, liten) => ({ in: [['tass-sno', 0.5, 0, { fart: 1.2 }], ['svep', 0.3, 0, { fart: 1.15 }]], annars: () => brus(0.12, 1000, 0.3), ton: () => sinus(liten ? 330 : 175, liten ? 196 : 98, 0.16, 0.14) }),
+  snubblar: (_, liten) => ({ in: [['snoras', 0.46, 0, { fart: liten ? 1.45 : 1.2, langd: 0.7 }], ['sten-duns', 0.24, 0, { fart: 1.1, dovt: 900 }]], annars: () => brus(0.25, 800, 0.5), ton: () => (pomf(1.1), sinus(330, 147, 0.26, 0.14)) }),
+  begravd: () => ({ in: [['snoras', 1, 0, { fart: 0.6 }], ['snoras', 0.7, 0.2, { fart: 0.85 }]], annars: () => brus(0.9, 460, 0.9), ton: () => (pomf(2.2), sinus(110, 44, 0.6, 0.3)) }),
+  gravfram: (_, liten) => ({ in: [['plopp', 0.6, 0, { fart: liten ? 0.95 : 0.7 }], ['snoras', 0.3, 0.02, { fart: 1.4, langd: 0.5 }], ['skaka', 0.44, 0.75, { fart: liten ? 1.2 : 0.95 }]], annars: () => brus(0.15, 900, 0.4), ton: () => sinus(liten ? 392 : 262, liten ? 880 : 587, 0.14, 0.16) }),
+  muren: () => ({ in: [['tra-duns', 0.9, 0, { fart: 0.55 }], ['jordras', 0.7, 0.02, { fart: 0.75 }], ['snoras', 1, 0.05, { fart: 0.6 }]], annars: () => (brus(0.2, 500, 0.9), brus(1.2, 420, 0.6, 0.1)), ton: () => (pomf(2.4), ljud.mullra(1.6, 0.8), klart(0.9, 0, 0.12)) }),
+  // Ankarliften.
+  bygeln: (_, liten) => ({ in: [['tra-duns', liten ? 0.34 : 0.5, 0, { fart: liten ? 1.2 : 0.95 }], ['rep-knak', 0.26, 0.05]], annars: () => brus(0.06, 1300, 0.3), ton: () => klang(skala(liten ? 0 : -5), 0.35, { styrka: 0.11 }) }),
+  liften: () => ({ in: [['lucka', 0.34, 0, { fart: 0.8 }], ['rep-knak', 0.5, 0.1, { fart: 0.7 }], ['svep', 0.3, 0.2, { fart: 0.6 }]], annars: () => (brus(0.1, 700, 0.5), brus(0.5, 1200, 0.2, 0.1)), ton: () => [0, 1, 2, 3].forEach((k) => klang(skala(k - 6), 0.35, { styrka: 0.1, om: 0.05 + k * 0.1 })) }),
+  avliften: () => ({ in: [['rep-knak', 0.4, 0, { fart: 1.2 }], ['svep', 0.36, 0, { fart: 0.9 }]], annars: () => brus(0.2, 1500, 0.3), ton: () => klart(0.1, 0, 0.1) }),
   // Sådant som bara är roligt.
   klocka: (h) => ({ ton: () => isklang((h.nr ?? 0) - 1, 0.15, 0, 1.5) }),
   ripa: () => ({ in: [['vingar', 0.5], ['vingar', 0.4, 0.3, { fart: 1.15 }], ['vingar', 0.28, 0.6, { fart: 1.2 }], ['tass-sno', 0.4, 0, { fart: 1.3 }]], annars: () => [0, 0.09, 0.18, 0.27, 0.36, 0.45].forEach((om) => brus(0.05, 1300, 0.26, om)), ton: ripan }),
@@ -255,6 +271,7 @@ export class Fjallslingor {
       if (hjul !== this.hjul && nara > 0) spela('tra-knak', { styrka: 0.14 * nara, fart: 1.5, langd: 0.12, pan: l.x / 14 });
       this.hjul = hjul;
     }
+    if (f.lift.lage === 'aker') glider(0.1, 0.9);
     if (f.rulle.lage === 'rullar') glider(0.12 + 0.02 * f.rulle.fart, 0.95 - 0.28 * (f.rulle.r - 0.8));
     if (f.gondolen.lage === 'aker') glider(0.14 + 0.02 * f.gondolen.farten, 0.6 + 0.04 * f.gondolen.farten);
     if (f.slunga.snurrar) glider(0.1 + (f.slunga.fart / N.slunga.max) * 0.18, 0.95 + (f.slunga.fart / N.slunga.max) * 0.55);
@@ -290,6 +307,19 @@ export class Fjallslingor {
         runt('fors', 0.1 + nara * 0.2, 0.42, 0.3);
         if (this.dags('lavin', 0.34, 0.7)) spela('sten-rullar', { styrka: 0.08 + nara * 0.14, fart: slumpa(0.5, 0.8), dovt: 900, pan: slumpa(-0.6, 0.6) });
       }
+    }
+
+    // Lavinen i backen: ett mullrande som växer ju närmare den kommer.
+    const V = f.lavin;
+    if (V.pagar) {
+      const nara = 1 - Math.min(1, Math.max(0, (V.avst - N.lavin.narmast) / 16)), kvar = V.lage === 'stannar' ? 0.35 : V.lage === 'skakar' ? 0.25 : 1;
+      runt('fors', (0.16 + nara * 0.24) * kvar, 0.4 + nara * 0.08, 0.3);
+      if (this.dags('backen', 0.24, 0.55)) spela('sten-rullar', { styrka: (0.1 + nara * 0.18) * kvar, fart: slumpa(0.45, 0.75), dovt: 900, pan: slumpa(-0.6, 0.6) });
+    }
+    // Liftens maskin tuffar nere i dalen, och hjulen klickar när bygeln går under en mast.
+    if (f.lift.lage === 'aker') {
+      runt('surr', 0.07, 0.62 + f.lift.fart * 0.02, 0.4);
+      if (this.dags('liften', 0.34, 0.36)) klang(skala(-10 + (Math.floor(this.tid * 2.9) % 2) * 2), 0.12, { styrka: 0.045 });
     }
 
     // Vinden tar i och ger efter, som om den andades.
