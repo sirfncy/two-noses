@@ -64,8 +64,8 @@ const hallonen: Bana = {
   ...tradgarden, frukter: [{ x: 8.6, z: -25.2, sort: 'hallon' }, { x: -7.6, z: -331.4, sort: 'hallon' }],
   godis: tradgarden.godis.map((g) => (g.x === 12 && g.z === -27 ? { ...g, x: 11, y: 4 } : g.x === -12 && g.z === -333 ? { ...g, x: -11, y: 4, z: -334 } : g)),
 };
-test('före kapitel 5 finns bara en kraft, rovan på Traktoråkern', () => {
-  expect(KAPITEL.slice(0, 4).flatMap((b) => (b.frukter ?? []).map((f) => [b.id, f.sort]))).toEqual([['storbygget', 'rova']]);
+test('före kapitel 5 finns bara två krafter, rovan på Traktoråkern och lysbäret i Bokskogen', () => {
+  expect(KAPITEL.slice(0, 4).flatMap((b) => (b.frukter ?? []).map((f) => [b.id, f.sort]))).toEqual([['storbygget', 'rova'], ['bokskogen', 'lysbar']]);
 });
 test('benen intill hallonen nås bara med hallonets hopp, av båda hundarna', async () => {
   for (const [frukt, f] of hallonen.frukter!.entries()) {
