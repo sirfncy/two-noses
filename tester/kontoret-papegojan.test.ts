@@ -137,3 +137,13 @@ test('det som syns har en kropp: buren, lurarna och rabatterna', async () => {
     expect({ x, i, narmast, utanfor: narmast > 0.5 + v.typer[i].kropp.radie * 0.8 }).toMatchObject({ utanfor: true });
   }
 });
+
+test('den som är kvar uppe i rabatten när vännen är vid dammen hämtas av en bubbla, även när vännen står på ett blad', async () => {
+  for (const i of HUND) {
+    const v = await skapa(vidSkal(0, [...FORE, 'glasdorrarna'])), van = i ? 0 : 1, h = v.hundar[i];
+    v.auto[0] = v.auto[1] = false;
+    stall(v, i, 5, -78, 2.45), stall(v, van, 0, GLASDORR.z - 4);
+    kor(v, 8, STILLA, STILLA, () => h.z < GLASDORR.z && !h.bubbla), kor(v, 1);
+    expect({ i, hamtad: h.z < GLASDORR.z, golv: h.y < 0.6 }).toEqual({ i, hamtad: true, golv: true });
+  }
+});
