@@ -70,7 +70,9 @@ export function ramphojd(q: Spricka, z: number) {
   return q.hopp * 4 * f * (1 - f);
 }
 
-/** Det stora hoppet förbi månen, där t går från 0 till 1: snabbt upp, nästan stilla högst upp, och snabbt ner. */
+/** Så långt in i det stora hoppet flammar norrskenet upp, från 0 till 1. Då är släden nästan högst upp. */
+export const FLAMMAR = 0.36;
+/** Det stora hoppet över molnen, där t går från 0 till 1: snabbt upp, nästan stilla högst upp, och snabbt ner. */
 export function flygvag({ hogst, till }: Sladbana['hopp'], fran: P3, t: number): P3 {
   const f = t + 0.115 * Math.sin(2 * Math.PI * t), g = 1 - f;
   return [0, 1, 2].map((k) => g * g * fran[k] + 2 * g * f * (2 * hogst[k] - (fran[k] + till[k]) / 2) + f * f * till[k]) as P3;
@@ -324,6 +326,7 @@ export class Sladen {
   private fran: P3 = [0, 0, 0];
   private flyg() {
     const t = Math.min(1, this.tid / this.d.hopp.tid), fore = [this.y, this.z];
+    if (t >= FLAMMAR && t - DT / this.d.hopp.tid < FLAMMAR) this.bygg.hand('fjall:flammar', this.x, this.y, this.z);
     [this.x, this.y, this.z] = flygvag(this.d.hopp, this.fran, t);
     this.stig += (Math.atan2(this.y - fore[0], fore[1] - this.z) * 0.8 - this.stig) * Math.min(1, 9 * DT);
     this.vinkel *= 1 - 3 * DT;

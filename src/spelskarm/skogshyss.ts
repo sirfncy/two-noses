@@ -1,51 +1,11 @@
 import * as THREE from 'three';
 import { iSkogen } from '../regler/skogen';
-import { SKOGEN } from '../varldar/bokskogen';
 import { boll, farga, ihop, sak, slump, utanSkugga } from './former';
-import { tjocktlov, type G } from './skogsform';
-import { Klunga, lys, type Plats } from './skogsljus';
-import type { Pensel, Varldsvy } from './varldsvy';
+import type { G } from './skogsform';
+import type { Varldsvy } from './varldsvy';
 
-/** Det som bara är roligt: lövhögarna att rusa igenom och igelkotten som rullar ihop sig. */
+/** Det som bara är roligt: igelkotten som rullar ihop sig. */
 const P = Math.PI, klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-
-interface Lov extends Plats { vx: number; vy: number; vz: number; hem: number; snurr: THREE.Vector3; vilar: boolean }
-/** Högar av torra kopparlöv. De yr upp där en hund springer och landar där de hamnar. */
-export function lovhogarna(vy: Varldsvy, { smatt }: Pensel) {
-  const TON = ['#ff9a45', '#ffc050', '#ee6f3c', '#ffdf80', '#d4566a', '#f58433'].map((f) => new THREE.Color(f)), alla: Lov[] = [], N = 118, q = new THREE.Quaternion(), e = new THREE.Euler();
-  SKOGEN.lov.forEach(([x, z, r], h) => {
-    // Under löven ligger en låg kulle, så att högen aldrig blir ihålig.
-    smatt(z, farga(new THREE.SphereGeometry(r * 0.66, 26, 8, 0, 2 * P, 0, P / 2), (px, py, pz) => ['#d9733f', '#ee8c48', '#bf5f3e'][Math.floor(slump(Math.round(px * 7), Math.round(pz * 7) + Math.round(py * 5)) * 3)]).scale(1, 0.2, 1).translate(x, 0.01, z));
-    for (let i = 0; i < N; i++) {
-      const n = i + h * 200, a = slump(n, 1) * 2 * P, d = Math.sqrt(slump(n, 2)) * r * 1.04, y = 0.05 + Math.max(0, 1 - (d / r) ** 2) * (0.12 + 0.52 * slump(n, 3));
-      alla.push({ x: x + Math.cos(a) * d, y, z: z + Math.sin(a) * d, s: 0.44 + slump(n, 4) * 0.2, vaken: 0, farg: TON[n % 6], q: new THREE.Quaternion().setFromEuler(new THREE.Euler((slump(n, 5) - 0.5) * 1.3, slump(n, 6) * 6.3, (slump(n, 7) - 0.5) * 1.3)), vx: 0, vy: 0, vz: 0, hem: 0.05 + slump(n, 8) * 0.1, snurr: new THREE.Vector3(slump(n, 9) - 0.5, slump(n, 10) - 0.5, slump(n, 11) - 0.5).multiplyScalar(9), vilar: true });
-    }
-  });
-  const klunga = new Klunga(vy, lys(tjocktlov(1, '#ffffff', 0.09, 0.3), 0), alla, 0.026, { skugga: true });
-  vy.uppdatera.push((t, dt) => {
-    const { hundar } = vy.v, z = (hundar[0].z + hundar[1].z) / 2;
-    if (SKOGEN.lov.every(([, lz]) => Math.abs(lz - z) > 60)) return void (klunga.g.visible = false);
-    const fart = hundar.map((h) => (h.y < 0.7 ? Math.hypot(h.vx, h.vz) : 0));
-    alla.forEach((l, i) => {
-      hundar.forEach((h, k) => {
-        const dx = l.x - h.x, dz = l.z - h.z, d = Math.hypot(dx, dz);
-        if (fart[k] < 1.4 || d > 0.85 || l.y > h.y + 0.9 || l.vy > 0.6) return;
-        const s = slump(i, Math.floor(t * 9)), ut = (0.7 + s) / Math.max(0.3, d);
-        (l.vx = dx * ut + h.vx * (0.2 + 0.3 * s)), (l.vz = dz * ut + h.vz * (0.2 + 0.3 * s)), (l.vy = 2 + s * 2.6), (l.vilar = false);
-      });
-      if (l.vilar) return;
-      // Ett löv faller långsamt och singlar åt sidorna.
-      const luft = Math.exp(-2.1 * dt);
-      (l.vx = l.vx * luft + Math.sin(t * 5 + i) * 1.6 * dt), (l.vz = l.vz * luft + Math.cos(t * 4.3 + i * 2) * 1.6 * dt), (l.vy = Math.max(-1.15, l.vy - 6.5 * dt));
-      (l.x += l.vx * dt), (l.y += l.vy * dt), (l.z += l.vz * dt);
-      l.q!.premultiply(q.setFromEuler(e.set(l.snurr.x * dt, l.snurr.y * dt, l.snurr.z * dt)));
-      if (l.y > l.hem || l.vy > 0) return;
-      (l.y = l.hem), (l.vx = l.vz = l.vy = 0), (l.vilar = true);
-      l.q!.setFromEuler(e.set((slump(i, 21) - 0.5) * 0.7, slump(i, Math.floor(t)) * 6.3, (slump(i, 23) - 0.5) * 0.7));
-    });
-    klunga.rita(z);
-  });
-}
 
 /** Taggar över en del av ett klot, ljusa i spetsen. fri säger var det inte växer några. */
 function taggar(r: [number, number, number], antal: number, l: number, fri: (x: number, y: number, z: number) => boolean): G[] {

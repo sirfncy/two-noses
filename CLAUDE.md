@@ -24,6 +24,7 @@ Samarbetsspel i 3D för två. Spelskärmen är en dator eller tv, telefonerna ä
 - `src/regler/maskiner.ts` – maskinerna för två och jättepumpans bana (`Rull`), utan fysik och bild. `MaskinLage.mal()` säger vart den som kör ska och hur redskapet ska vara. Pilarna i bilden och datorns hund läser samma svar. Plogen är ledad och släpar efter traktorn.
 - `src/regler/vallning.ts` – fåren som ska vallas (`vallningar` i banan). Skallet får dem att springa bort från hunden men helst mot sin grind, och den som kan hålla fast drar i spaken så att den lyfts. Är den stängd tittar de på den, ångrar sig och går hem. När alla är inne öppnas grinden över vägen. Allt som går att justera ligger i `INST.vall`.
 - `src/regler/bumling.ts` – stenar som rullar fritt (`Rullmark`), och hur de tippar över kanten, plaskar i och lägger sig på botten där de syns och går att stå på (`Fallet`).
+- `src/regler/appeltradet.ts` – äppelträdet och grisen på Traktoråkern (`akerns` i banan). Grisen sover i hålet i staketet. Den stora stöter i stammen, den lilla fångar äpplena med korgen på ryggen och tömmer dem i tråget, och då går grisen dit. Allt som går att justera ligger i `INST.appel`, platserna överst i filen, och bilden är `src/spelskarm/appelvy.ts`.
 - `src/regler/snigel.ts` – jättesnigeln i Trädgården (`snigel` på en tung sak). Ute håller den sig fast. Skallet får den att krypa in, och då går skalet att rulla. På sin `plats` sjunker det ner och blir ett trappsteg upp på muren. Alla tider ligger i `INST.snigel`.
 - `src/regler/spridaren.ts` – vattenspridaren i Trädgården. Vattnet knuffar tillbaka den som försöker gå förbi. Den stora står på plattan och klämmer slangen, och den lilla springer förbi och stänger av kranen genom att springa på ratten. Bilden är `spridarvy.ts` och tiderna ligger i `INST.spridare`.
 - `src/regler/tillagg.ts` – så kopplas reglerna in som bara ett kapitel har (`egna` i banan). De ligger i en egen fil per kapitel, till exempel `src/regler/skogen.ts`, och `varld.ts` känner inte till dem. Bilden och ljudet till dem kopplas in på samma sätt i `src/spelskarm/kapitelvy.ts`. Händelser som bara finns i ett kapitel heter `skog:…`, `hav:…`, `fabrik:…`, `fjall:…` eller `kontor:…`.
@@ -135,7 +136,9 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Reglerna ligger i `src/regler/skogen.ts` (läs dem med `iSkogen(v)`), tiderna och måtten i `INST.skog` och platserna i `SKOGEN` i banfilen. Stenar, lyktblommor och rötter ligger i listor där (`STENAR`, `LYKTFOT`, `BOKROT`), som både bilden och `foremal()` läser. `foremal()` ger dem en kropp, och datorns hund går runt dem.
 - Allt som lyser går genom `skogsljus.ts`. `lys()` säger hur mycket en form lyser och `vaken()` hur vaken den är, och det som sover är grått. `Sken` är glansen runt om och ljuset på marken. Hundarna ska alltid synas tydligt: glansen tunnas ut framför dem, och `bak` lägger den bakom saken.
 - `Klunga` ritar allt som är likadant i ett ritanrop. Det som är längst bort är litet och växer när man kommer närmare, så att inget dyker upp. Stora runda saker får `jamnkontur()`, som är lika tjock på alla avstånd.
-- Ugglan (`uggla.ts`) hör om båda rör sig. Märkena i marken visar vems tur det är att smyga. Snarkningen hör till spelet: tystnar den är hon på väg att titta upp.
+- Bitvis är det mörkt på riktigt (`src/regler/skogsmorker.ts`). Den stora bär en lykta i svansen, och skallet är en våg av ljus över marken. `upplyst()` säger var det går att gå, och bilden läser samma svar. Den som går ut i mörkret blir rädd och går själv tillbaka. `skogsvag.ts` är vägen genom mörkret, för datorns hund och för det som visar vägen.
+- Att klättra och att gå ovanpå något smalt är `src/regler/klattring.ts` (`StamLage` och `GangLage`). Vägarna över klyftorna är `skogsbroar.ts`: trädet som böjer sig under den stora, roten som gungar och den ihåliga boken.
+- Ugglan har sina regler i `src/regler/ugglan.ts` och bilden i `uggla.ts`. Hon tittar på sex sätt, alltid i samma ordning, så att det går att lära sig. Snarkningen hör till spelet: tystnar den är hon på väg att titta upp. Rör sig någon i ljuset blåser hon båda tillbaka till början av gläntan.
 - `skogskamera.ts` filmar när hon vaknar och flyger. Dimman lättar med hennes vingslag (`dimlatt`), så att ravinen växer fram mjukt. Då är bilden som tyngst, runt 790 000 trianglar: mät där om något läggs till.
 - Scenen dit börjar vid den delade pumpan i `skogsresan.ts` och byter till kapitlets egen värld i mörkret bakom en stam. Resten är `skogsankomst.ts`, där svamparna tänds en efter en (`ljusfront`).
 - Himlen är dyrast av allt i bilden. Därför ritas den efter allt som är tätt (`renderOrder` 5), så att bara det som syns av den målas.
@@ -144,6 +147,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 ## Korallrevet (kapitel 4)
 
 - Reglerna samlas i `src/regler/havet.ts`: `simning.ts` (simtagen och slangen som håller ihop hundarna), `revet.ts` (pusslen), `roddbat.ts`, `havshyss.ts`, `vraket.ts` (ubåten, vraket och färden upp) och `simhund.ts` (datorns hund). Allt som går att justera ligger i `INST.hav`.
+- Pärlorna sitter i tre snäckor med var sitt sätt att öppna dem (`src/regler/snackorna.ts`). De träs på slangen och lyser upp vägen (`parlband.ts`), väcker porten och blir ljuset i ubåtens lykta. Klipporna och bankarna står i `src/varldar/revvallar.ts`, som både kropparna och bilden läser.
 - Slangen drar aldrig med ett ryck. Den kan hakas fast i saker och lägger sig runt en stolpe (`krokar`) när hundarna simmar på var sin sida. Så fungerar alla pussel där båda drar.
 - Slangen i bild (`slangvy.ts`) går alltid runt hundarna och glaset, aldrig igenom: `inTill()` ger den sista biten in till hjälmen och `undvik()` rundar av böjarna. Scenen dit använder samma delar.
 - Bilden börjar i `src/spelskarm/havsvy.ts`. Allt under vattnet går genom `ihav()` i `havsfarg.ts`, som ger ljusnätet från ytan.
@@ -157,11 +161,14 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 ## Kapitel 5, Godisfabriken
 
 - Hundarna är ofta på olika platser och hjälper varandra på avstånd. Båda ska synas i samma bild, och det den ena gör ska synas direkt hos den andra.
-- `src/regler/fabriken.ts` håller ihop reglerna. Varje maskin är en egen del: `banden.ts`, `kontrollrum.ts` (klon, pressen och spritsen), `degrummet.ts` (kexet, flotten och degen), `snodden.ts`, `degmaskinen.ts` och `fabriksfynd.ts` (guldbenen, hyssen och lastporten). Tiderna ligger i `INST.fabrik` och platserna i `data` i banan. Bilden läser samma data, så flytta aldrig något bara i bilden.
+- `src/regler/fabriken.ts` håller ihop reglerna. Varje maskin är en egen del: `banden.ts`, `kontrollrum.ts` (klon, pressen och spritsen), `degrummet.ts` (kexet, flotten och degen), `snodden.ts`, `degmaskinen.ts`, `klibbet.ts`, `sockret.ts`, `chokladkanan.ts` och `fabriksfynd.ts` (guldbenen, hyssen och lastporten). Tiderna ligger i `INST.fabrik` och platserna i `data` i banan. Bilden läser samma data, så flytta aldrig något bara i bilden.
 - `passager` i banan är alla band och broar. Därifrån får datorns hund och tassarna på marken sin väg (`vag` i `tillagg.ts`). `finns` gömmer godis och ben som är inlåsta, `skjuts` bär hunden som ett band gör, och `nara` på ett moment låter datorns hund börja fast spelaren är långt borta.
 - Ingen kan ta sig vidare så att vännen blir kvar. Klons kula öppnas först när båda är uppe (`oppen`), hissen går först när gräddtrappan är klar, och såsen i rutschkanan rinner uppåt tills båda är där uppe (`samlas` på bandet).
 - Mellan `delat.fran` och `delat.till` har den lilla och den stora var sin väg. Den som hamnar på vännens studsar tillbaka till sin egen (`hemma` och `minns` i `fabriken.ts`). `vagg` i `tillagg.ts` säger var väggarna står, så att datorns hund inte letar sig rakt igenom dem.
 - Bilden börjar i `fabrikvy.ts` och formerna ligger i `fabriksform.ts`. `Skara` ritar många likadana saker i ett anrop. En svarvad form skrivs nerifrån och upp längs utsidan, annars blir den svart.
+- I sockerklibbet (`klibbet.ts`) kommer ingen loss själv: ett skall ger den stora karamellskal på tassarna, och den stora drar loss den lilla med svansen. Hjälper ingen smälter det av sig självt. En annan del kan lägga ut egna klickar i `flackar`, som på bandet.
+- Den som äter en sockerbit (`sockret.ts`) springer dubbelt så fort en liten stund. Det behövs för bandet som går för fort och för bron av rån som rasar. Efter två missar blir det lättare (`latt` i `INST.fabrik.socker`).
+- Finalen är chokladkanan (`chokladkanan.ts`), där hundarna åker i var sin ränna och öppnar luckorna för varandra i farten. `rannorna()` räknar ut var rännorna går, och reglerna, benen och bilden läser den.
 - Varje händelse `fabrik:…` har en rad i `LJUD` i `fabriksljud.ts`, det testas. Det som går runt ligger i `slingor` i samma fil. `plats` på en scen ger den en annan bakgrund än kapitlets.
 - Lamporna på degmaskinens mössa tänds en i taget när armarna sitter fast. Bakom maskinen skymmer mössan golvet, därför ligger jättegodiset (`fastnat`) där.
 - Från sista skålen går dagen mot kväll (`fabriksskymning.ts`). Lastkajens mintgröna golv, den röda kanten och snön utanför är platsen där nästa scen börjar.
@@ -169,17 +176,37 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 
 ## Kapitel 6, Norrskensfjället
 
-- Reglerna samlas i `src/regler/fjallet.ts` (läs dem med `v.egna as Fjallet`), en fil per idé: `repet.ts`, `slungan.ts`, `isproppen.ts`, `isblock.ts`, `blasten.ts`, `norrsken.ts`, `slade.ts` och `toppen.ts`. Tiderna ligger i `INST.fjall` och höjderna i `HOJD` i banfilen.
+- Reglerna samlas i `src/regler/fjallet.ts` (läs dem med `v.egna as Fjallet`), en fil per idé: `repet.ts`, `slungan.ts`, `isproppen.ts`, `isblock.ts`, `blasten.ts`, `norrsken.ts`, `slade.ts`, `toppen.ts`, `kulan.ts` (snögubbens huvud på isplätten), `snodrivan.ts` (drivan som blir en bro), `vinschen.ts` (Echo vevar upp Kåda), `bjornen.ts` och `gondolen.ts` (den trasiga linbanan). Tiderna ligger i `INST.fjall` och höjderna i `HOJD` i banfilen.
 - `fjallvy.ts` håller ihop bilden. Marken är osynliga block i banan och ritas av `fjallmark.ts`, fråga `yta(x, z)` hur hög den är. Snö och is målas med `kallt` i `fjallfarg.ts`.
 - `fjallkamera.ts` tar över kameran på norrskensvägen, släden och toppen, och `fjalljus.ts` byter ljus längs vägen (`VAGEN`). Ett nytt kameraläge får en tid i `BYTE`, så att bytet blir mjukt.
 - I blåsten är det lä bakom den stora. Den som bara håller spaken framåt stannar i läet, och blåser den lilla bort rullar den in i spåret. `storm` i `blastvy.ts` styr kameran, diset, snöfallet och vinden som hörs.
 - Den som har hamnat där den inte kommer vidare hämtas av en bubbla (`fel` på momentet i banfilen). `iGropen` gäller groparna: är vännen för långt bort får hunden inte gå omvägen till backen. `stup` i banfilen är platser som datorns hund aldrig letar väg förbi, och isblock som inte är framme går den runt.
 - Den som ramlar från norrskenet bärs tillbaka av ett moln dit den gick senast, så länge det lyser där (`plats` i `norrsken.ts`), annars till marken. Bandet väntar så länge molnet är på väg.
 - Isfläckarna (`isflackar.ts`, `flackar` i banfilen) går inte att styra på: `spaken` i `tillagg.ts` låser riktningen tills hunden är av isen. Tar det stopp får den skjuta ifrån åt ett nytt håll. Reglerna och bilden (`isflackvy.ts`) läser samma kant ur `flackkant`. Lägg dem aldrig där någon ska stå, vid en skål eller så att man glider över en kant, det testas i `tester/isflackarna.test.ts`. Den runda isen vid pålen och golvet i tunnlarna är en annan is (`is`), som är hal men går att styra på.
+- Isbjörnen ser den som är i det ljusa på snön. Den som har rullat sig i snö syns inte, och hundarna lockar henne åt varandra. Den som blir sedd blåses tillbaka ett steg. Efter två missar blir hon lugnare.
 - På toppen står en hög driva med något under (`toppdriva.ts`, platsen är `TOPPDRIVAN` i banfilen). Lite av snön rasar när hundarna ylar.
 - Scenen dit börjar på kajen där kapitel 5 slutar. `lastporten.ts` bygger den av Godisfabrikens egna former (`portform`, `kajform`, `kassen`), så ändras kajen där ändras den också här. Kör då `tester/linbaneresan.test.ts`.
 - Allt som klingar går i skalan F, G, A, C, D.
 - Kör `tester/norrskensfjallet.test.ts` när banan eller reglerna ändras och `tester/linbaneresan.test.ts` när scenen eller starten ändras.
+
+## Kapitel 7, Månen
+
+- Reglerna samlas i `src/regler/rymd.ts` (läs dem med `v.egna as Rymd`), en fil per idé: `landaren.ts`, `dalen.ts` och `manbilen.ts`, `meteorerna.ts`, `svavsten.ts`, `stjarnsvans.ts`, `hoppbanan.ts`, `skallbro.ts`, `planet.ts`, `tefat.ts`, `stjarnan.ts`, `ljussten.ts` och `doften.ts`. Räknehjälpen ligger i `rymdtal.ts`. Allt som går att justera ligger i `INST.rymd`, och platserna är konstanter överst i banfilen (`START`, `DALEN`, `HOPP`, `RINGEN` och så vidare). Bilden och testerna läser dem därifrån.
+- Hoppen är dubbelt så höga och tar dubbelt så lång tid (`tyngd`). Den som håller hoppet inne simmar en bit till i luften. Skallet syns som en ring (`Skallring`) som studsar mot stenar som Kåda håller.
+- Den som missar bärs alltid upp igen av en virvel av stjärnstoft (`fanga` i `rymd.ts`, `virveln.ts` i bilden). `till` säger vart, och platsen får röra sig under tiden.
+- Kapitlets hundar åker ofta med något. Då är `ombord` sakens id och `styr` i sakens fil flyttar hunden i varje steg.
+- Landaren: Echo klättrar in och vrider på knappen, Kåda riktar parabolen med svansen. Lamporna runt fönstret visar hur rätt den pekar.
+- Månbilen kör av sig själv genom dalen, som inte har några kroppar: fråga `bilen.mark(x, z)` hur hög marken är. Kåda styr med sin tyngd och trycker ner fjädrarna, Echo skäller igång raketerna precis före kanten (`fonster`). Ringarna i luften är värda ben. Stenarna som faller syns alltid som en ring på marken först.
+- Stenregnet till fots: Kåda bär bilens solcell som tak, Echo hämtar ungarna mellan slagen, och sist får de jättestenen att klyva berget. Efter två missar i rad blir takten lugnare (`snall`).
+- Hoppbanan: Echo hoppar och Kåda åker i vagnen, de byter aldrig roller. En sten tänds när Echo landar, ljuset går i kabeln, vagnen rullar ett steg (`station`) och då vaknar nästa sten. Kåda håller fast dem som snurrar och driver. Allt före den ligger `RAVINEN.langre` meter längre fram än förut, och `manmark.ts` drar ut sidorna lika mycket.
+- Färden under stjärnan: lutar sig båda åt samma håll svingar de igenom ringarna (`ringar`), och varje ring ger mer fart. Missar man dem kommer man ändå fram.
+- Slutet är två moment vid samma ring, `muggen` och `ylet`. Först ylar de utan svar, sedan lägger var och en sina tre saker bara genom att gå till sina platser, och muggen öppnar sig själv när ringen är hel. Kratern runt `RINGEN` är platsen där nästa scen börjar: ser den annorlunda ut ändras den också där.
+- Bilden börjar i `src/spelskarm/manen.ts`, som håller ihop allt och har kamerans lägen (`utsikten`). Varje läge har ett namn, och bytet mellan två glider. `sikten` säger var man ska se längre än vanligt. `rymdform.ts` har det gemensamma: `Man`, `Jamn` (mjuka mellanlägen), `Gnistor`, `Stoft`, stenar och färger. Det som måste komma efter hundarnas ställning läggs i `m.efter`.
+- Marken är en enda yta (`manmark.ts`) med kratrar, dalen och de djupa sprickorna. Fråga `mark.relief`, `mark.yta` och `mark.botten`.
+- Solen står lägre än i andra kapitel (`SOLEN` i `spelskarm/manen.ts`), så att skuggorna blir långa. Månen har inga moln.
+- Varje händelse `rymd:…` har en rad i `LATER` i `rymdljud.ts`, det testas. Alla toner går i C-dur, så att det som låter ihop stämmer. `MELODI` är melodin hem.
+- Scenen dit är `manresa.ts`, med raketen (`raket.ts`), kabinen (`raketkabin.ts`), himlen (`natthimmel.ts`) och landningen i kapitlets egen värld (`manlandning.ts`). Månen får inte synas före `BILD.glimt`, det testas.
+- Kör `tester/man*.test.ts` när banan eller reglerna ändras, `tester/manresan.test.ts` när scenen eller starten ändras och `tester/stjarnbron.test.ts` när kratern i slutet ändras.
 
 ## Kapitel 8, Kontoret
 
@@ -190,6 +217,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Bilden börjar i `src/spelskarm/kontorvy.ts`, med en `Del` per pussel i `src/spelskarm/kontor/`. `form.ts` har färgerna (`K`) och sakerna längs väggarna, `rum.ts` golven och fönstren, `stamning.ts` ljuset från morgon till skymning.
 - Allt som kan komma mellan kameran och en hund byggs med `snittsak()` i `snitt.ts` och rivs upp i ett titthål runt hunden. Använd det aldrig på något som hundarna står på, då blir det hål i golvet.
 - `Samling` ritar allt stelt som rör sig i ett ritanrop, `Stel` många likadana saker och `iEtt` i `dockor.ts` hela familjen.
+- Pappersflygplanet viks i `kontor/vikning.ts` och flygs i `kontor/flygning.ts`: hindren, vindpustarna och den bästa vägen står överst där. Städroboten (`kontor/roboten.ts`) följer smutsiga tassar, och det sista låset (`kontor/laset.ts`) går Echo runt i, medan Kåda drar i linorna utanför.
 - I glashissen tänder hundarna platserna i utsikten varannan gång och månen ihop (`kontor/hissen.ts`), och den första lampan under skrivbordet väcker de varannan gång (`kontor/lampor.ts`). `tur` säger vems tur det är, och både bilden och datorns hund läser den. Trycker ingen i hissen kommer de fram ändå.
 - Glashissen står still i reglerna. I bild är det allt utanför som sjunker (`hissvy.ts`), och utsikten är hela resan på riktiga avstånd (`utsikt.ts`).
 - `riktiga.ts` hämtar fabriken, ubåten och gondolerna ur de andra kapitlen i grövre form, till utsikten och hemresan. Ser de annorlunda ut där ändras de här också.

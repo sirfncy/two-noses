@@ -2,12 +2,13 @@ import { INST } from '../../installningar';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
 import { avst, DT, type Del, type I, type Rum } from './grund';
+import { KORTPLATS, type Musen } from './musen';
 
-/** Kortet ligger under soffans framkant. Läsaren och knappen står på var sin sida av spärrarna. */
-export const KORT = { x: -8.8, z: -27.6 } as const, LASARE = { x: -3.7, z: -42.2 } as const, KNAPP = { x: 3.7, z: -42.2 } as const, SPARR = { z: -44, bredd: 5 } as const;
+/** Läsaren och knappen står på var sin sida av spärrarna. */
+export const LASARE = { x: -3.7, z: -42.2 } as const, KNAPP = { x: 3.7, z: -42.2 } as const, SPARR = { z: -44, bredd: 5 } as const;
 const NARA = 1.35;
 
-/** Mattes passerkort. Den lilla hämtar det, håller upp det mot läsaren, och medan det lyser trycker den stora på knappen. Då går spärrarna upp för gott. */
+/** Mattes passerkort. När musen har bytt det mot osten tar den lilla det, håller upp det mot läsaren, och medan det lyser trycker den stora på knappen. Då går spärrarna upp för gott. */
 export class Passerkortet implements Del {
   /** Vem som bär kortet, eller −1. Det hänger kvar runt halsen hela kapitlet. */
   bar: -1 | I = -1;
@@ -21,7 +22,7 @@ export class Passerkortet implements Del {
   glipa: number;
   private grind;
 
-  constructor(private r: Rum) {
+  constructor(private r: Rum, private mus: Musen) {
     this.oppen = r.bygg.lost('sparrarna');
     this.glipa = +this.oppen;
     if (this.oppen) this.bar = r.liten;
@@ -31,7 +32,7 @@ export class Passerkortet implements Del {
   private vid(h: HundLage, i: I): '' | 'kortet' | 'lasaren' | 'knappen' {
     if (this.oppen) return '';
     if (i === this.r.stor) return avst(h, KNAPP.x, KNAPP.z) < NARA + 0.2 ? 'knappen' : '';
-    if (this.bar < 0) return avst(h, KORT.x, KORT.z) < 1.05 ? 'kortet' : '';
+    if (this.bar < 0) return this.mus.del === 4 && avst(h, ...KORTPLATS) < 1.15 ? 'kortet' : '';
     return avst(h, LASARE.x, LASARE.z) < NARA ? 'lasaren' : '';
   }
   handling(h: HundLage, i: I) {
@@ -41,6 +42,7 @@ export class Passerkortet implements Del {
   gor(h: HundLage, i: I, id: string) {
     if (id === 'kortet' && this.bar < 0) {
       this.bar = i;
+      this.mus.taget();
       this.r.bygg.hand('kontor:kort', h.x, 0.6, h.z, i);
       this.r.bygg.framsteg();
     }
@@ -67,8 +69,9 @@ export class Passerkortet implements Del {
   losta() { return this.oppen ? ['sparrarna'] : []; }
 
   mal(i: I) {
+    if (this.mus.del < 4) return this.mus.mal(i);
     if (i === this.r.stor) return { x: KNAPP.x, z: KNAPP.z + 0.9, nara: 0.4, gor: this.ljus >= 1 ? ('skall' as const) : undefined };
-    if (this.bar < 0) return { x: KORT.x, z: KORT.z + 0.5, nara: 0.35, gor: 'skall' as const };
+    if (this.bar < 0) return { x: KORTPLATS[0] + 0.3, z: KORTPLATS[1] + 0.3, nara: 0.4, gor: 'skall' as const };
     return { x: LASARE.x, z: LASARE.z + 0.9, nara: 0.4, gor: 'hall' as const };
   }
 }

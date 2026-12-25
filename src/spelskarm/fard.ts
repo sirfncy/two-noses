@@ -4,7 +4,7 @@ import type { Havet } from '../regler/havet';
 import { BLACKFISK, LUCKOR, MURANA, STIM, VRAK, type Ubat } from '../regler/vraket';
 import type { Bubblor } from './bubblor';
 import { boll, BRUS, dimma, farga, kantad, lada, pa, ring, ror, sak, slump, svarv } from './former';
-import { blekfarg, Flock, fonster, havskontur, ihav, lampljus, LINJESLUT, samman } from './havsfarg';
+import { Flock, havskontur, ihav, lampljus, samman } from './havsfarg';
 import { fiskform } from './havsliv';
 import type { Hund } from './hund';
 import { Uppstig, Visare } from './pilar';
@@ -16,8 +16,7 @@ import { KUPOL, Ubatsform } from './ubat';
 import type { Varldsvy } from './varldsvy';
 import { Lyktmaneter, Valen } from './uppat';
 import { vrakfarg, Vrakvy } from './vrakvy';
-import { BORDET, PLATS, YTAN } from '../varldar/korallrevet';
-import { bordkorall } from './korall';
+import { YTAN } from '../varldar/korallrevet';
 
 type P3 = readonly [number, number, number];
 const P = Math.PI, { sin, cos } = Math, U = INST.hav.ubat;
@@ -193,19 +192,9 @@ export class Fard {
   kamera = 0;
   /** Sant när bilden är ovanför ytan. Då följer spelets vanliga kamera hundarna igen. */
   ovan = false;
-  private vagg = 0;
   private styrka = 0.8;
   private ras = 0;
-  private over = 0;
-  private loss = 0;
-  /** Bordskorallen som ubåten har fastnat på, och hur mycket av den som har bleknat. */
-  private bordet = { value: 0 };
-  private bord: THREE.Group;
-  /** 1 när hundarna är framme vid ubåten. Då bleknar revet som kameran ska igenom. */
-  get revet() {
-    return mjuk(this.vagg);
-  }
-  /** 1 när kameran åker utmed vraket. Då bleknar allt som står framför det. */
+  /** 1 när kameran åker utmed vraket. Då är skuggorna svagare, så att rummen syns. */
   get snitt() {
     const u = this.hav.ubat!;
     return mjuk(this.kamera * 2.8) * (u.fas === 'upp' ? 1 - mjuk(u.tid / 1.6) : 1);
@@ -213,23 +202,24 @@ export class Fard {
   private fore = 0;
   private morker = 0;
   private bubbel = 0;
+  /** Sekunder sedan lampan tändes. Då vaknar ubåten med ett litet skutt. */
+  private vaknade = 9;
 
   constructor(private vy: Varldsvy, private hav: Havet, private bubblor: Bubblor, private moln: Sandmoln) {
     const u = hav.ubat!, { rot } = vy;
     this.vrak = new Vrakvy(rot, u);
-    this.form = new Ubatsform(rot);
+    this.form = new Ubatsform(rot, ihav, true);
+    this.form.tak = YTAN;
     this.radda = new Radda(this.vrak.inne, u);
     this.muranan = new Muranan(this.vrak.inne, u);
     this.blackfisken = new Blackfisken(this.vrak.inne, u);
     this.lyktor = new Lyktmaneter(vy, u);
     this.valen = new Valen(rot, u);
-    const mark = new THREE.Group();
-    mark.position.y = 1.12;
-    rot.add(mark, this.eko);
+    rot.add(this.eko);
     this.eko.scale.setScalar(9);
     this.eko.renderOrder = 7;
     this.eko.frustumCulled = false;
-    this.stiga = [0, 1].map((i) => new Uppstig(mark, vy.v.typer[i].formaga));
+    this.stiga = [0, 1].map((i) => new Uppstig(rot, vy.v.typer[i].formaga));
     this.pil.forEach((p) => rot.add(p.g));
     // En läcka: en spricka i glaset, ringen och knappen i den hundens färg. Efteråt sitter det ett plåster där.
     this.lackor = VEM.map((vem) => {
@@ -246,11 +236,7 @@ export class Fard {
     lg.add(lr.g, lk.g);
     rot.add(lg);
     this.lockring = { ring: lr, knapp: lk, g: lg };
-    this.bord = sak(bordkorall(BORDET.r, BORDET.topp, 1, '#ff7d73'), 0.05) as THREE.Group;
-    this.bord.traverse((o) => { if (o instanceof THREE.Mesh) o.material = o.userData.kontur ? havskontur(0.05, undefined, this.bordet) : blekfarg('bordet', this.bordet); });
-    this.bord.position.set(BORDET.x, 0, BORDET.z);
-    rot.add(this.bord);
-    if (u.framme) (this.kupol = [0, 0]), (this.vrak.g.visible = false), (this.loss = 1);
+    if (u.framme) (this.kupol = [0, 0]), (this.vrak.g.visible = false);
   }
   /** Var läckan sitter på kupolen, i världen: på den sida som vetter mot kameran. */
   private vid(n: number, ut: THREE.Vector3) {
@@ -261,6 +247,7 @@ export class Fard {
     const u = this.hav.ubat!, [px, py, pz] = [u.pos.x, u.pos.y, u.pos.z];
     if (typ === 'skall' && hund !== undefined && u.ombord(hund as 0 | 1) && u.fas !== 'vantar') this.ekotid = 0;
     if (typ === 'hav:dunk') (this.skak = 1), this.bubblor.moln(px + u.fart.u * 0.6, py, pz + 1, 12, 0.12, 2);
+    if (typ === 'hav:lampan') (this.vaknade = 0), this.bubblor.moln(px - 2.6, py, pz + 0.4, 16, 0.14, 1.8);
     if (typ === 'hav:inne') this.bubblor.moln(x, y + 0.4, pz, 14, 0.14, 1.6);
     if (typ === 'hav:lossa') this.bubblor.moln(px, py + 1.4, pz, 26, 0.18, 1.8);
     if (typ === 'hav:lucka') (this.skak = 0.35), this.bubblor.moln(x, y, pz + 0.6, 22, 0.17, 2.4), this.moln.runt(x, y - 1.6, pz, 6, 1.4, 0.6);
@@ -278,16 +265,10 @@ export class Fard {
   }
 
   rita(kam: THREE.PerspectiveCamera, hundar: readonly Hund[], slang: Slangvy, t: number, dt: number) {
-    const { vy, form } = this, u = this.hav.ubat!, { v } = vy, mitt = (v.hundar[0].z + v.hundar[1].z) / 2, nara = mitt < -222, tatt = mitt < -243;
+    const { vy, form } = this, u = this.hav.ubat!, { v } = vy, mitt = (v.hundar[0].z + v.hundar[1].z) / 2, nara = mitt < VRAK.z + 40, tatt = mitt < VRAK.z + 19;
     // Före blåsfisken står kammen i vägen. Då räcker skrovet.
     form.visa(tatt);
     this.vrak.inne.visible = tatt;
-    // När båda har simmat över kammen bleknar den helt, och korallen som ubåten satt fast på när färden börjar.
-    this.over = klam(this.over + (Math.max(v.hundar[0].z, v.hundar[1].z) < PLATS.kam + 0.5 ? dt : -dt) * 2.2, 0, 1);
-    this.loss = klam(this.loss + (u.fas === 'vantar' || (u.fas === 'start' && u.tid < 0.5) ? -dt : dt) * 1.3, 0, 1);
-    fonster.kammen.value = mjuk(this.over) * 1.05;
-    this.bordet.value = mjuk(this.loss) * 1.05;
-    this.bord.visible = mitt < -205 && this.loss < 1;
     if (!nara) {
       this.vrak.g.visible = false;
       this.stiga.forEach((s) => s.rita(t, dt, null, false));
@@ -296,12 +277,11 @@ export class Fard {
       this.lockring.g.visible = this.eko.visible = false;
       return;
     }
-    this.vagg = klam(this.vagg + (mitt < -251.6 && u.fas !== 'upp' ? dt : -dt) * 1.1, 0, 1);
     this.lyktor.rita(t, dt, this.ovan);
     this.valen.rita(t, dt, this.ovan);
     const aker = u.fas === 'vraket' || u.fas === 'upp', startad = u.fas !== 'vantar', start = u.fas === 'start' ? u.tid : startad ? 9 : 0;
     this.vrak.g.visible = u.glid.y > -33 && !u.framme;
-    this.vrak.linjen.visible = kam.position.z < VRAK.z + 1.7 + dimma.langt.value - LINJESLUT;
+    this.vrak.linjen.visible = kam.position.z < VRAK.z + 1.7 + dimma.langt.value;
     this.skak = Math.max(0, this.skak - dt * 2.4);
     if (this.vrak.g.visible) this.vrak.rita(t, dt), this.radda.rita(t, dt), this.muranan.rita(t, dt), this.blackfisken.rita(t, dt);
 
@@ -317,11 +297,11 @@ export class Fard {
     // Kupolerna: öppna tills båda sitter, och öppna igen vid stranden.
     const oppna = !startad || u.fas === 'strand' || start < 0.7 ? 1 : 0;
     this.kupol = this.kupol.map((k, i) => k + ((u.framme ? 0 : oppna) - k) * Math.min(1, dt * (oppna ? 9 : 7 - i * 1.4))) as [number, number];
-    const darr = this.skak * sin(t * 46) * 0.09, gung = u.fas === 'vantar' ? 0 : 1, yta = u.fas === 'ytan' || u.fas === 'strand' || u.fas === 'klar';
-    form.g.position.set(u.pos.x + darr, u.pos.y + sin(t * 1.7) * 0.05 * gung + (yta ? sin(t * 1.25) * 0.1 : 0) + darr * 0.6, u.pos.z);
+    const skutt = (this.vaknade += dt) < 0.7 ? sin((this.vaknade / 0.7) * P) * 0.34 : 0, darr = this.skak * sin(t * 46) * 0.09, gung = u.fas === 'vantar' ? 0 : 1, yta = u.fas === 'ytan' || u.fas === 'strand' || u.fas === 'klar';
+    form.g.position.set(u.pos.x + darr, u.pos.y + skutt + sin(t * 1.7) * 0.05 * gung + (yta ? sin(t * 1.25) * 0.1 : 0) + darr * 0.6, u.pos.z);
     form.g.rotation.y = u.kurs;
-    form.g.rotation.z = u.fas === 'vantar' ? 0 : yta ? sin(t * 1.05) * 0.06 : sin(t * 1.3) * 0.03;
-    form.rita(t, dt, { fart: start < 1.2 ? 0 : u.fas === 'klar' || u.fas === 'strand' ? 0 : 0.6 + Math.hypot(u.fart.u, u.fart.v, u.fart.z), lutning: u.lutning + (u.fas === 'vantar' ? -u.rull * 0.6 : 0) + (yta ? sin(t * 0.9) * 0.05 : 0), lampa: start > 1.5 && aker ? u.lampa : null, styrka: this.styrka * (1 - mjuk((u.pos.y - YTAN + 3.2) / 1.5)), oppen: this.kupol });
+    form.g.rotation.z = u.fas === 'vantar' || !u.tand ? 0 : yta ? sin(t * 1.05) * 0.06 : sin(t * 1.3) * 0.03;
+    form.rita(t, dt, { fart: start < 1.2 ? 0 : u.fas === 'klar' || u.fas === 'strand' ? 0 : 0.6 + Math.hypot(u.fart.u, u.fart.v, u.fart.z), lutning: u.lutning + (u.fas === 'vantar' ? -u.rull * 0.6 : 0) + (yta ? sin(t * 0.9) * 0.05 : 0), lampa: u.tand ? u.lampa : null, styrka: this.styrka * (1 - mjuk((u.pos.y - YTAN + 3.2) / 1.5)), oppen: this.kupol });
     // Hundarna sitter där ubåten är i bilden, och lutar med den.
     hundar.forEach((h, i) => {
       if (!u.ombord(i as 0 | 1) || (u.fas !== 'vantar' && u.fas !== 'strand' ? false : v.hundar[i].snurr > 0)) return;
@@ -346,12 +326,12 @@ export class Fard {
     for (; this.bubbel > 1; this.bubbel--) this.bubblor.ny(bak.x, bak.y, bak.z, 0.04 + Math.random() * 0.1, 0.5, 0.6);
 
     // Ljuset i vraket.
-    this.morker += ((u.fas === 'vraket' ? 0.92 : u.fas === 'start' ? mjuk((start - 1) / 1.4) * 0.92 : u.fas === 'vantar' ? 0.35 : 0.2) - this.morker) * Math.min(1, dt * 4);
+    this.morker += ((u.fas === 'vraket' ? 0.92 : u.fas === 'start' ? mjuk((start - 0.3) / 1.3) * 0.92 : u.fas === 'vantar' ? 0.35 : 0.2) - this.morker) * Math.min(1, dt * 4);
     lampljus.morker.value = this.morker;
-    lampljus.sken.value.set(u.pos.x, u.pos.y, u.fas === 'vantar' ? 0.5 : 1);
-    lampljus.lampan.value.set(form.ljus.x, form.ljus.y, u.lampa, start > 1.5 && aker ? 1 : 0);
+    lampljus.sken.value.set(u.pos.x, u.pos.y, 0.5 + 0.5 * form.ljusstyrka);
+    lampljus.lampan.value.set(form.ljus.x, form.ljus.y, u.lampa, form.ljusstyrka);
 
-    this.stiga.forEach((s, i) => { const h = v.hundar[i], [x, z] = u.plan.ombord[i]; s.rita(t, dt, u.fas === 'vantar' && !h.ombord && h.z < -251 ? [x, z] : null, u.kanOmbord(h, i as 0 | 1)); });
+    this.stiga.forEach((s, i) => { const h = v.hundar[i], [x, z] = u.plan.ombord[i]; s.rita(t, dt, u.fas === 'vantar' && !h.ombord && h.z < VRAK.z + 11 ? [x, z] : null, u.kanOmbord(h, i as 0 | 1)); });
     this.visaVagen(t, dt);
     this.ritaLackor(t, dt);
     this.ekotid += dt;
@@ -407,6 +387,12 @@ export class Fard {
     const se = u.glid.t > 0 && u.glid.t < 50 ? mjuk((u.glid.t - 1.1) / 1.3) * (1 - mjuk((u.glid.t - 4.6) / 2.2)) : 0;
     fran.add(new THREE.Vector3(4.2 * se, -0.6 * se, 7.5 * se));
     till.add(new THREE.Vector3(4.6 * se, -2.4 * se, 0));
+    // Medan pärlorna rullar in i lyktan är kameran nära, så att man ser dem landa. När den tänds backar den igen.
+    if (u.fas === 'start') {
+      const n = mjuk((u.tid - 0.3) / 0.9) * (1 - mjuk((u.tid - U.lampTid - 0.25) / 1));
+      fran.add(new THREE.Vector3(1.9 * n, 0.2 * n, -6.6 * n));
+      till.add(new THREE.Vector3(1.5 * n, 0.1 * n, 0));
+    }
     const titt = new THREE.Vector3(0, 0, -1).applyQuaternion(kam.quaternion).multiplyScalar(14).add(kam.position);
     kam.position.lerp(fran, k).add(new THREE.Vector3(sin(t * 41) * skak, cos(t * 37) * skak, 0));
     kam.lookAt(titt.lerp(till, k));

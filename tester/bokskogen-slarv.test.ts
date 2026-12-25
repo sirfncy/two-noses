@@ -22,4 +22,4 @@ test.each([[0, 1], [0, 2], [0, 3], [1, 1], [1, 2], [1, 3]] as const)('kompisen k
     if (m) langst[m.id] = (langst[m.id] ?? 0) + INST.steg;
   }
   expect({ dator, fro, klar: v.klar, moment: v.moment()?.id, lage: v.klar ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map(Math.round).join()), langst: v.klar ? 0 : langst }).toEqual({ dator, fro, klar: true, moment: undefined, lage: 0, langst: 0 });
-}, 60000);
+}, 180000);

@@ -89,7 +89,7 @@ function ankarform() {
   ]);
 }
 
-/** Ankaret, kedjan och sköldpaddan som är bunden till det. När ankaret lossnar simmar hon hem över hundarna, med ankaret dinglande under sig. */
+/** Ankaret, kedjan och sköldpaddan som är bunden till det. När ankaret lossnar stiger hon över reven och simmar hem åt det håll som hundarna ska, med ankaret dinglande under sig. */
 export function ankaret(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sandmoln) {
   const q = hav.revet.ankare;
   if (!q) return;
@@ -103,7 +103,7 @@ export function ankaret(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sandmo
   vy.lagg(fara.m, 0, 0, 0);
   vy.bitar[vy.bitar.length - 1].z = p.z - 2;
   const plats = new THREE.Vector3(p.padda.x, 3.2, p.padda.z), forr = plats.clone(), hanger = new THREE.Vector3(), hfart = new THREE.Vector3(), o = new THREE.Object3D(), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
-  const vag = new THREE.CatmullRomCurve3([[0, 3.2, 0], [0.2, 4.6, 0.6], [1.4, 6.2, 3], [4.4, 7.8, 7.4], [9, 9.6, 13], [15, 12, 20]].map(([x, y, z]) => new THREE.Vector3(p.padda.x + x, y, p.padda.z + z)));
+  const vag = new THREE.CatmullRomCurve3([[0, 3.2, 0], [0.1, 5.6, -0.1], [1.1, 8.6, -1.4], [4.6, 11.6, -5.4], [10.5, 14.2, -12.5], [18, 16.4, -21]].map(([x, y, z]) => new THREE.Vector3(p.padda.x + x, y, p.padda.z + z)));
   let borta = q.los, kurs = 0, lut = -0.62, puff = 0, seger = q.los ? 9 : 0;
   vy.uppdatera.push((t, dt) => {
     marken.rita(t, dt, !q.los);

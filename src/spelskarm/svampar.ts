@@ -3,10 +3,10 @@ import { INST } from '../installningar';
 import { iSkogen, type Hatt } from '../regler/skogen';
 import { SKOGEN } from '../varldar/bokskogen';
 import type { Bilden } from './kapitelvy';
-import { boll, dimma, glsl, hud, pa, prick, sak, slump, tiden } from './former';
+import { boll, dimma, glsl, hud, kantad, pa, prick, sak, slump, tiden } from './former';
 import { Handlingsknapp } from './symbol';
 import { tassmarke } from './ringar';
-import { ihopLys, Klunga, LJUS, lys, lysmalat, type Kalla, type Plats, type Sken, tant, vaken } from './skogsljus';
+import { ihopLys, Klunga, LJUS, lys, lysmalat, lysmaterial, type Kalla, type Plats, type Sken, vaket, vaken } from './skogsljus';
 import { fargaMed, type G, type P3 } from './skogsform';
 import type { Varldsvy } from './varldsvy';
 
@@ -14,14 +14,14 @@ import type { Varldsvy } from './varldsvy';
 const P = Math.PI, { skog: S } = INST;
 const klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 type Ton = [mitt: string, hatt: string, kant: string];
-export const TURKOS: Ton = ['#a6fff0', '#4ff0dc', '#1fb8b4'], GUL: Ton = ['#fff0b0', '#ffc24a', '#e88a28'];
+export const TURKOS: Ton = ['#a6fff0', '#4ff0dc', '#1fb8b4'], GUL: Ton = ['#fff0b0', '#ffc24a', '#e88a28'], STARKGUL: Ton = ['#ffee3a', '#ffcf00', '#ff9200'];
 
-interface Svamp { kupol?: number; platt?: number; langd?: number; stam?: [topp: number, fot: number]; ton?: Ton; prickar?: number; varv?: number; fro?: number; fot?: string; boj?: number; /** Färre hörn, för de allra minsta. */ enkel?: boolean }
+interface Svamp { kupol?: number; platt?: number; langd?: number; stam?: [topp: number, fot: number]; ton?: Ton; prickar?: number; varv?: number; fro?: number; fot?: string; prick?: string; boj?: number; /** Färre hörn, för de allra minsta. */ enkel?: boolean }
 /**
  * En svamp i ett stycke: foten, skivorna under och hatten. Ovansidan ligger i höjden 0, och måtten är andelar av radien.
  * `platt` är hur platt den är uppe: 2 är en halvboll, och 4 går att stå på.
  */
-export function svampform(r: number, { kupol = 0.32, platt = 3.4, langd = 1.7, stam = [0.2, 0.27], ton = TURKOS, prickar = 7, varv = 24, fro = 1, fot = '#7fc7c2', boj = 0, enkel = false }: Svamp = {}): G {
+export function svampform(r: number, { kupol = 0.32, platt = 3.4, langd = 1.7, stam = [0.2, 0.27], ton = TURKOS, prickar = 7, varv = 24, fro = 1, fot = '#7fc7c2', prick: prickton = LJUS.prick, boj = 0, enkel = false }: Svamp = {}): G {
   const [mitt, hatt, kant] = ton.map((f) => new THREE.Color(f)), c = new THREE.Color(), skiva = [new THREE.Color('#fff2df'), new THREE.Color('#bfe9dc')], ben = new THREE.Color(LJUS.fot), nere = new THREE.Color(fot);
   const topp = (x: number) => -kupol + kupol * (1 - Math.min(1, x) ** platt) ** (1 / platt);
   const profil: [number, number][] = [
@@ -39,10 +39,11 @@ export function svampform(r: number, { kupol = 0.32, platt = 3.4, langd = 1.7, s
     return d < 0.55 ? c.copy(mitt).lerp(hatt, klam(d / 0.55) ** 1.4) : c.copy(hatt).lerp(kant, klam((d - 0.55) / 0.45) ** 1.6);
   });
   lys(g, (x, y, z) => { const d = Math.hypot(x, z) / r; return y < -kupol * r * 1.02 && d < 0.42 ? 0.5 * Math.exp((y / r + kupol) * 1.4) : y < -kupol * r * 0.95 && d < 0.94 ? 1.25 : 0.86; });
-  const del = [g];
+  // Prickarna har ingen kontur. Med en ring runt sig ser de ut som ögon.
+  const del = [kantad(g)];
   for (let i = 0; i < prickar; i++) {
     const a = (i / prickar) * 2 * P + slump(fro, i) * 0.7, x = i % 3 ? 0.56 + slump(fro, i + 4) * 0.28 : 0.2 + slump(fro, i + 9) * 0.18, e = 0.01, lut = (topp(x + e) - topp(x - e)) / (2 * e);
-    del.push(lys(prick(new THREE.Vector3(Math.sin(a) * x * r, topp(x) * r, Math.cos(a) * x * r), new THREE.Vector3(-Math.sin(a) * lut, 1, -Math.cos(a) * lut).normalize(), r * (0.07 + slump(fro, i + 2) * 0.055), LJUS.prick, enkel ? 5 : 9), 1.15));
+    del.push(lys(kantad(prick(new THREE.Vector3(Math.sin(a) * x * r, topp(x) * r, Math.cos(a) * x * r), new THREE.Vector3(-Math.sin(a) * lut, 1, -Math.cos(a) * lut).normalize(), r * (0.07 + slump(fro, i + 2) * 0.055), prickton, enkel ? 4 : 9), 0), 1.15));
   }
   return ihopLys(del);
 }
@@ -155,8 +156,8 @@ export function stigarna(vy: Varldsvy, ljus: Sken) {
   const s = iSkogen(vy.v), { STRAND } = SKOGEN;
   // Alla hattar i samma ritanrop.
   const alla = s.stigar.flatMap((q) => q.hattar), platser: Plats[] = alla.map((k, i) => ({ x: k.h.x, y: k.h.sover, z: k.h.z, s: k.h.r, vrid: i * 1.7, hojd: 1, vaken: 0 }));
-  const hattar = new Klunga(vy, svampform(1, { prickar: 8, langd: 1.75 }), platser, 0.05);
-  const kallor = alla.map((k) => ljus.ny({ x: k.h.x, y: 0, z: k.h.z, golv: k.iVatten ? -1.13 : 0, r: k.h.r * (k.iVatten ? 2.1 : 1.9), gloria: k.h.r * 1.75, bak: true, farg: LJUS.svamp, lampa: 2.2 }));
+  const hattar = new Klunga(vy, svampform(1, { prickar: 7, langd: 2.9 }), platser, 0.05);
+  const kallor = alla.map((k) => ljus.ny({ x: k.h.x, y: 0, z: k.h.z, golv: k.iVatten ? -1.13 : 0, r: k.h.r * (k.iVatten ? 1.7 : 1.9), gloria: k.h.r * (k.iVatten ? 1.35 : 1.75), bak: true, farg: LJUS.svamp, lampa: k.iVatten ? 1.2 : 2.2 }));
   const tradarna = s.stigar.map((q, nr) => {
     const { klocka } = q.s;
     if (!klocka) return null;
@@ -172,7 +173,7 @@ export function stigarna(vy: Varldsvy, ljus: Sken) {
       q.hojd = k.iVatten ? 1 : 0.34 + 0.66 * n;
       q.vaken = Math.max(k.iVatten ? 0.06 : 0.16, n ** 1.5) * (1 + 0.06 * Math.sin(t * 4 + i));
       kallor[i].y = k.y + 0.1;
-      kallor[i].styrka = n * n * 0.5;
+      kallor[i].styrka = n * n * (k.iVatten ? 0.24 : 0.5);
     });
     hattar.rita(z);
     s.stigar.forEach((q, nr) => {
@@ -212,37 +213,68 @@ function badden(vy: Varldsvy, ljus: Sken) {
   });
 }
 
-/** Svamparna i Kådas päls. De sitter på ryggen, följer med i varje steg och lyser upp hela vägen runt omkring. */
+/** Var svamparna sitter i pälsen: från nacken och bakåt, och en mellan öronen. Den siste som somnar sitter mitt på ryggen. */
+const I_PALSEN: [x: number, z: number, storlek: number, huvud?: boolean][] = [[0.01, -0.09, 1.15], [0.07, -0.02, 0.86, true], [-0.21, 0.15, 1], [0.22, -0.34, 1], [0.21, 0.11, 0.92], [-0.22, -0.3, 0.96], [0, 0.36, 0.8]];
+/** Ren, stark färg utan akvarellens gräddton, så att den lyser både mot den vita och den svarta pälsen. */
+const starkt = (() => {
+  const m = lysmaterial('palsljus'), bas = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => {
+    bas.call(m, s, r);
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight=mix(outgoingLight,vColor.rgb*(.94+.14*akv)+vColor.rgb*kantljus*.4,min(1.,vGlod*1.2));\n#include <opaque_fragment>');
+  };
+  return m;
+})();
+/** Svamparna i Kådas päls: stora, gula och klart lysande, så att det syns direkt vem som bär ljuset. De studsar lite i varje steg, och somnar en efter en när ljuset tar slut. */
 export function palsen(vy: Varldsvy, ljus: Sken) {
-  const s = iSkogen(vy.v), i = vy.v.med('klibb'), platser: Plats[] = [], storlek: number[] = [];
-  const kalla: Kalla = ljus.ny({ x: 0, y: 0, z: 0, golv: 0, r: S.ljus, gloria: 1.5, farg: LJUS.kada, lampa: 5 });
-  let vaxt = s.ljus ? 9 : 0, klunga: Klunga | null = null;
-  vy.uppdatera.push((_, dt) => {
-    vaxt = s.ljus ? vaxt + dt : 0;
-    const h = vy.v.hundar[i];
-    Object.assign(kalla, { x: h.x, y: h.y + 1.9, z: h.z, golv: (vy.v.under(i) ?? -1.13) + 0.01 });
+  const s = iSkogen(vy.v), i = vy.v.med('klibb'), platser: (Plats & { fot: THREE.Vector3; huvud: boolean; st: number; vak: number; fodd: number })[] = [];
+  const marken: Kalla = ljus.ny({ x: 0, y: 0, z: 0, golv: 0, r: S.ljus, gloria: 0, farg: LJUS.kada, lampa: 5 }), runt: Kalla = ljus.ny({ x: 0, y: 0, z: 0, r: 0, gloria: 2.3, bak: true, farg: '#ffb800' });
+  let klunga: Klunga | null = null, gang = 0, vaken_ = s.lyser ? 1 : 0;
+  vy.uppdatera.push((t, dt) => {
+    const h = vy.v.hundar[i], mal = s.lyser ? 0.3 + (0.7 * s.palsen) / S.pals.antal : 0;
+    vaken_ += (mal - vaken_) * Math.min(1, dt * 4);
     // I luften skulle det lysa upp ugglans mage mer än något annat.
-    kalla.styrka += ((s.lyser ? (h.ombord === 'ugglan' ? 0.1 : 0.3) : 0) - kalla.styrka) * Math.min(1, dt * 4);
+    const styrka = vaken_ * (h.ombord === 'ugglan' ? 0.35 : 1) * (1 + 0.07 * Math.sin(t * 2.2));
+    Object.assign(marken, { x: h.x, y: h.y + 1.9, z: h.z, golv: (vy.v.under(i) ?? -1.13) + 0.01, styrka: styrka * 0.24 });
+    Object.assign(runt, { x: h.x, y: h.y + 0.95, z: h.z, mark: vy.v.under(i) ?? -1.13, styrka: styrka * 0.85 });
   });
+  let fore = -1;
   return (bild: Bilden, t: number) => {
-    const { kropp } = bild.hundar[i].f;
+    const { kropp, huvud } = bild.hundar[i].f, h = vy.v.hundar[i], dt = fore < 0 ? 0 : Math.min(0.1, Math.max(0, t - fore));
+    fore = t;
     if (!klunga) {
-      const ryggen = kropp.children[0] as THREE.Mesh, box = new THREE.Box3().setFromBufferAttribute(ryggen.geometry.attributes.position as THREE.BufferAttribute), matt = box.getSize(new THREE.Vector3()), mitt = box.getCenter(new THREE.Vector3());
-      const strale = new THREE.Raycaster(), mesh = new THREE.Mesh(ryggen.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
-      // Fäst där ryggen är: rakt ner från ovan, tills strålen träffar pälsen.
-      ([[0.02, -0.34, 1], [-0.16, -0.2, 0.8], [0.17, -0.12, 0.9], [0.02, -0.03, 1.15], [-0.2, 0.06, 0.75], [0.2, 0.12, 0.7], [-0.05, 0.18, 0.85], [0.1, -0.42, 0.7], [-0.12, -0.44, 0.65]] as const).forEach(([dx, dz, st]) => {
-        const o = new THREE.Vector3(mitt.x + dx * matt.x * 1.1, box.max.y + 1, mitt.z + dz * matt.z * 0.78);
-        strale.set(o, new THREE.Vector3(0, -1, 0));
-        const [t0] = strale.intersectObject(mesh);
-        if (!t0) return;
-        platser.push({ x: o.x, y: t0.point.y + ryggen.position.y, z: o.z, s: 0, luta: dz * 0.5, rull: -dx * 1.6, vaken: 1 });
-        storlek.push(0.1 * st);
-      });
-      mesh.material.dispose();
-      klunga = new Klunga(vy, svampform(1, { kupol: 0.85, platt: 2.2, langd: 1.5, stam: [0.24, 0.3], ton: GUL, prickar: 5, varv: 12, fot: '#e8c98a' }).translate(0, 1.1, 0) as G, platser, 0.14);
+      const under = new THREE.Vector3(0, -1, 0), strale = new THREE.Raycaster();
+      // Fäst där pälsen är: rakt ner från ovan, tills strålen träffar den.
+      for (const [dx, dz, st, pa_] of I_PALSEN) {
+        const del = (pa_ ? huvud : kropp).children[0] as THREE.Mesh, box = new THREE.Box3().setFromBufferAttribute(del.geometry.attributes.position as THREE.BufferAttribute), matt = box.getSize(new THREE.Vector3()), mitt = box.getCenter(new THREE.Vector3()), mesh = new THREE.Mesh(del.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+        const o = new THREE.Vector3(mitt.x + dx * matt.x * 1.1, box.max.y + 1, pa_ ? -0.02 : mitt.z + dz * matt.z * 0.78);
+        strale.set(o, under);
+        const [traff] = strale.intersectObject(mesh);
+        mesh.material.dispose();
+        if (!traff) continue;
+        const klar = s.ljus ? 9 : 0;
+        platser.push({ x: 0, y: 0, z: 0, s: 0, vaken: 1, q: new THREE.Quaternion(), fot: new THREE.Vector3(o.x, traff.point.y + del.position.y - 0.02, o.z), huvud: !!pa_, st: 0.205 * st, luta: pa_ ? -0.15 : dz * 0.45, rull: -dx * 1.7, vak: 1, fodd: klar });
+      }
+      klunga = new Klunga(vy, svampform(1, { kupol: 0.8, platt: 2.3, langd: 1.3, stam: [0.3, 0.38], ton: STARKGUL, prickar: 6, varv: 16, fot: '#ffb52e', prick: '#fffbd8' }).translate(0, 1.02, 0) as G, platser, 0.17, { material: starkt });
       klunga.g.matrixAutoUpdate = false;
     }
-    platser.forEach((q, n) => { const k = klam((vaxt - n * 0.07) / 0.3); q.s = storlek[n] * (k < 1 ? k * (1 + Math.sin(k * P) * 0.6) : 1) * (1 + 0.05 * Math.sin(t * 4 + n)); });
+    const fart = Math.hypot(h.vx, h.vz), springer = h.paMarken ? Math.min(1, fart / 5) : 0, e = new THREE.Euler(), egen = new THREE.Quaternion();
+    gang += fart * dt * 2.1;
+    huvud.updateMatrix();
+    platser.forEach((q, n) => {
+      const lyser = n < s.palsen;
+      q.fodd = s.ljus ? q.fodd + dt : 0;
+      q.vak += ((lyser ? 1 : 0) - q.vak) * Math.min(1, dt * (lyser ? 9 : 4));
+      const k = klam((q.fodd - n * 0.07) / 0.3), vaxt = k < 1 ? k * (1 + Math.sin(k * P) * 0.6) : 1, takt = Math.sin(gang + n * 1.9), stuts = springer * (0.5 + 0.5 * takt);
+      q.s = q.st * vaxt * (0.5 + 0.5 * q.vak) * (1 + 0.06 * q.vak * Math.sin(t * 2.6 + n * 1.3));
+      q.hojd = 1 + springer * takt * 0.16 + (h.paMarken ? 0 : klam(h.vy * 0.03, -0.18, 0.18));
+      q.vaken = q.vak * (1 + 0.1 * Math.sin(t * 2.6 + n * 1.3));
+      const v = q.fot.clone();
+      v.y += stuts * 0.045;
+      egen.setFromEuler(e.set((q.luta ?? 0) - springer * 0.12, n * 1.7, (q.rull ?? 0)));
+      if (q.huvud) v.applyMatrix4(huvud.matrix), q.q!.copy(huvud.quaternion).multiply(egen);
+      else q.q!.copy(egen);
+      Object.assign(q, { x: v.x, y: v.y, z: v.z });
+    });
     // De följer kroppen men hör till världen, så att de inte följer med till nästa kapitel.
     kropp.updateWorldMatrix(true, false);
     klunga.g.matrix.copy(kropp.matrixWorld);
@@ -268,7 +300,7 @@ export function hisstecknet(vy: Varldsvy) {
 // ---------- De små ----------
 /** Klungor av små svampar längs stigen och vid stammarna. Några lyser alltid svagt, och alla vaknar av ett skall och av ljuset i pälsen. */
 export function smasvampar(vy: Varldsvy, ljus: Sken, platser: [x: number, z: number, s: number][]) {
-  const s = iSkogen(vy.v), form = ihopLys(([[0, 0, 0.19, 2.1, 0.85], [0.27, 0.1, 0.13, 1.7, 0.7], [-0.22, 0.13, 0.145, 2.3, 0.95], [0.06, 0.3, 0.09, 1.5, 0.8]] as const).map(([x, z, r, langd, kupol], i) => svampform(r, { kupol, platt: 2.1, langd, stam: [0.2, 0.28], prickar: i ? 2 : 4, varv: 10, fro: i * 2 + 1, boj: x * 0.4, enkel: true }).translate(x, r * langd - 0.02, z)));
+  const s = iSkogen(vy.v), form = ihopLys(([[0, 0, 0.19, 2.1, 0.85], [0.27, 0.1, 0.13, 1.7, 0.7], [-0.22, 0.13, 0.145, 2.3, 0.95], [0.06, 0.3, 0.09, 1.5, 0.8]] as const).map(([x, z, r, langd, kupol], i) => svampform(r, { kupol, platt: 2.1, langd, stam: [0.2, 0.28], prickar: i ? 2 : 4, varv: i ? 8 : 10, fro: i * 2 + 1, boj: x * 0.4, enkel: true }).translate(x, r * langd - 0.02, z)));
   const alla: Plats[] = platser.map(([x, z, st], i) => ({ x, y: 0, z, s: st, vrid: (i * 2.3) % 1.6 - 0.8, vaken: 0 })), klunga = new Klunga(vy, form, alla, 0.03);
   const kallor = alla.map((q) => ljus.ny({ x: q.x, y: 0.42 * q.s, z: q.z + 0.1, golv: 0, r: 1.1 * q.s, gloria: 0.62 * q.s, farg: LJUS.svamp })), bas = alla.map((_, i) => (slump(i, 3) < 0.55 ? 0.34 + slump(i, 4) * 0.2 : 0.07)), v = alla.map((_, i) => bas[i]);
   const skall = vy.v.med('skall'), klibb = vy.v.med('klibb');
@@ -282,12 +314,31 @@ export function smasvampar(vy: Varldsvy, ljus: Sken, platser: [x: number, z: num
       // Skallet går som en ring genom mossan. Efter ett par sekunder somnar de i tre steg.
       const d = Math.hypot(q.x - vag.x, q.z - vag.z), sen = vag.t - d / 15, av = d < INST.forma.radie + 1.5 && sen > 0 ? (sen < 2.2 ? 1 : sen < 2.8 ? 0.7 : sen < 3.4 ? 0.4 : 0) : 0, pals = s.lyser ? klam((S.ljus + 1 - Math.hypot(q.x - k.x, q.z - k.z)) / 1.6) : 0, mal = Math.max(bas[i] * (1 + 0.18 * Math.sin(t * 0.9 + i * 1.7)), av, pals * 0.85);
       v[i] += (mal - v[i]) * Math.min(1, dt * (mal > v[i] ? 14 : 4));
-      q.vaken = v[i] * tant(q.z);
+      const vak = vaket(q.x, q.z);
+      q.vaken = v[i] * vak;
       // De sträcker på sig när de vaknar.
       q.hojd = 0.86 + 0.16 * q.vaken + (v[i] > bas[i] + 0.1 ? 0.03 * Math.sin(t * 7 + i) : 0);
-      kallor[i].styrka = v[i] * (0.62 - 0.34 * pals);
+      kallor[i].styrka = v[i] * vak * (0.62 - 0.34 * pals);
     });
     klunga.rita(z);
+  });
+}
+
+// ---------- Svampar som svarar ----------
+/** Små bleka svampar som sover i mörkret och svarar på skallet där den rätta vägen går. `nu` säger om de hör till vägen just nu. */
+export function svarssvampar(vy: Varldsvy, ljus: Sken, platser: { x: number; z: number; s?: number; nu?: () => boolean; vaken?: () => number }[]) {
+  const { ljuset } = iSkogen(vy.v), ton: Svamp['ton'] = ['#eafff4', '#8ff5cf', '#3fcfae'], form = ihopLys(([[0, 0, 0.2, 1.7, 0.95], [0.25, 0.12, 0.13, 1.5, 0.8], [-0.2, 0.16, 0.12, 1.9, 1]] as const).map(([x, z, r, langd, kupol], i) => svampform(r, { kupol, platt: 2.1, langd, stam: [0.24, 0.32], ton, prickar: 2, varv: 11, fro: i * 3 + 20, boj: x * 0.4, enkel: true }).translate(x, r * langd - 0.02, z)));
+  const alla: Plats[] = platser.map((q, i) => ({ x: q.x, y: 0, z: q.z, s: (q.s ?? 1) * (1 + slump(i, 6) * 0.25), vrid: slump(i, 7) * 6, vaken: 0 })), klunga = new Klunga(vy, form, alla, 0.03), kallor = alla.map((q) => ljus.ny({ x: q.x, y: 0.42 * q.s, z: q.z + 0.1, golv: 0.01, r: 1.15 * q.s, gloria: 0.75 * q.s, farg: '#7ff7c8', fri: true }));
+  vy.uppdatera.push((t, dt) => {
+    const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2;
+    alla.forEach((q, i) => {
+      if (Math.abs(q.z - z) > 60) return;
+      const p = platser[i], mal = Math.max(p.vaken?.() ?? 0, p.nu?.() === false ? 0 : ljuset.skalljus(q.x, q.z));
+      q.vaken += (mal - q.vaken) * Math.min(1, dt * (mal > q.vaken ? 16 : 6));
+      q.hojd = 0.8 + 0.25 * q.vaken + (q.vaken > 0.4 ? 0.03 * Math.sin(t * 7 + i) : 0);
+      kallor[i].styrka = q.vaken * 0.42;
+    });
+    klunga.rita(z, {}, 36, 12);
   });
 }
 

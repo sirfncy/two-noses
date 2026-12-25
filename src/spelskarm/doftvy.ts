@@ -3,18 +3,17 @@ import { SAKERNA } from '../regler/doften';
 import { INST } from '../installningar';
 import { glsl, ihop, kantad, malat, ror, sak, tiden } from './former';
 import type { Hund } from './hund';
-import { Ring, tassmarke } from './ringar';
-import { Band, BLATT, CITRON, GULT, Jamn, klam, kurvan, mellan, mjuk, mot, skenet, tick, VITT, type Man, type P3 } from './rymdform';
+import { tassmarke } from './ringar';
+import { Band, BLATT, CITRON, GULT, klam, kurvan, mellan, mjuk, mot, skenet, tick, VITT, type Man, type P3 } from './rymdform';
 import { Jorden } from './rymdhimmel';
 import { brostjarna } from './rymdljud';
 import { byggMugg, FORMER, HUSSE } from './sakerna';
 import type { Stjarnvyn } from './stjarnvy';
 import { Ljusringar, Stjarnbarn } from './svavvy';
-import { Handlingsknapp } from './symbol';
 
 /**
  * Doften av hemma i bild. Kåda ligger ner, Echo lägger tassen på hans, och stjärnbarnen kommer med kassen under paraplyet.
- * Varje sak tänder sin plats i ringen. När muggen öppnas syns doften som varma stråk, och när visslingen svarar ritar stjärnan en bro av stjärnor till jorden.
+ * Sakerna svävar ut ur kassen till var sin plats i ringen och väntar där. När rätt hund kommer sjunker de ner och tänder den. När muggen öppnas syns doften som varma stråk, och när visslingen svarar ritar stjärnan en bro av stjärnor till jorden.
  */
 const { sin, cos, PI, max, min, abs, hypot, atan2 } = Math, { rymd: { doft: I } } = INST, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), UPP = V(0, 1, 0);
 const VARMT = new THREE.Color('#ffb066'), PERSIKA = new THREE.Color('#ffd9a8'), ROSA = new THREE.Color('#ff9f9a');
@@ -225,13 +224,9 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
   kassen.children[0].add(knut);
   knut.rotation.y = -0.35;
   const barn = [0.5, 0.42].map((s, i) => { const b = new Stjarnbarn(s, 40 + i, true); b.g.visible = false; vy.rot.add(b.g); return b; }), tradar = [0, 1].map(() => { const b = new Band(14, 0.8); b.m.visible = false; vy.rot.add(b.m); return b; });
-  // Platsen intill den stora, och den plats där nästa sak ska ligga.
-  const [lx, lz] = d.ligger[1], intill = new THREE.Mesh(tassmarke('skall', 1.5), malat), har = [new THREE.Mesh(tassmarke('skall', 1.35), malat), new THREE.Mesh(tassmarke('klibb', 1.35), malat)];
+  // Platsen intill den stora, och tassarna där var och en ska lägga sina saker.
+  const [lx, lz] = d.ligger[1], intill = new THREE.Mesh(tassmarke('skall', 1.5), malat), har = (['skall', 'klibb'] as const).map((vem) => { const n = new THREE.InstancedMesh(tassmarke(vem, 1.35), malat, 3); n.frustumCulled = n.visible = false; vy.rot.add(n); return n; }), o = new THREE.Object3D();
   vy.lagg(intill, lx, 0.05, lz + 0.1);
-  har.forEach((h) => { vy.lagg(h, d.x, 0.06, d.z); h.visible = false; });
-  const platsring = [new Ring(0.98, 'skall', 'klick'), new Ring(0.98, 'klibb', 'klick')], muggring = new Ring(1.3, 'alla', 'klick'), knappar = [new Handlingsknapp('skall', 0.44), new Handlingsknapp('klibb', 0.44)];
-  vy.rot.add(...platsring.map((n) => n.g), muggring.g, ...knappar.map((n) => n.g));
-  muggring.g.position.set(d.x, 0.075, d.z);
   const lyster = skenet('#ffb45a', 5.4, 0), lu = (lyster.material as THREE.ShaderMaterial).uniforms.styrka;
   lyster.position.set(d.x, 1.1, d.z);
   vy.rot.add(lyster);
@@ -240,10 +235,10 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
   const bla = new Ljusringar(8), gula = new Ljusringar(16, ['#e08a10', '#ffc94a', '#fffbe6']), bro = new Stjarnbro(48);
   vy.rot.add(bla.m, gula.m, bro.g);
   bro.g.visible = false;
-  const jamn = new Jamn(r, () => [...q.svavar]), a = V(), b = V(), c = V(), w2 = V(), tryckt = V(1.35, 1.35, 1.35), w = Q(), fran = tingen.map(() => ({ q: Q(), s: 1 })), nosar = [V(), V()], stad = V();
-  const farger = [BLATT, GULT] as const, tur = (n: number) => (n % 2 ? kada : echo), smuts = '#c9ccde';
+  const a = V(), b = V(), c = V(), w2 = V(), tryckt = V(1.35, 1.35, 1.35), w = Q(), fran = tingen.map(() => ({ q: Q(), s: 1 })), nosar = [V(), V()], stad = V();
+  const farger = [BLATT, GULT] as const, smuts = '#c9ccde';
   let forr = q.lage, sitt = 0, tass = 0, lockar = 0, klarTid = 0, lagt = q.lagd.map((n) => n >= 0), puls = 0, landat = false, lyft = 0, brolang = 0;
-  const nosande = [0, 0], knapphojd = [2.35, 2.35], tassvaxt = [0, 0], ylplats = [0, 1].map(() => Array.from({ length: 4 }, () => ({ x: 0, y: 0, z: 0, v: 0 })));
+  const nosande = [0, 0], tassvaxt = SAKERNA.map(() => 0), ylplats = [0, 1].map(() => Array.from({ length: 4 }, () => ({ x: 0, y: 0, z: 0, v: 0 })));
   /** Där saken sitter i kassen just nu. */
   const iKassen = (n: number) => {
     const k = sitterI[n];
@@ -251,7 +246,7 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
     return { p: a.copy(k.p).multiply(kassen.scale).applyQuaternion(kassen.quaternion).add(kassen.position).clone(), q: kassen.quaternion.clone().multiply(k.q), s: k.s * min(1, kassen.scale.x) };
   };
   m.efter.push(({ hundar, kam }, t, dt) => {
-    const h = r.v.hundar, { lage, nr, ur, lagd } = q, nara = min(...h.map((n) => abs(n.z - d.z))) < 44, klar = r.v.klar, borjat = lage !== 'fore', saker = lage === 'saker' || lage === 'mugg' || lage === 'doft';
+    const h = r.v.hundar, { lage, lagd } = q, nara = min(...h.map((n) => abs(n.z - d.z))) < 44, klar = r.v.klar, borjat = lage !== 'fore', saker = lage === 'saker' || lage === 'doft';
     klarTid = klar ? klarTid + dt : 0;
     if (lage !== forr) {
       // Det första ylet: nosen mot himlen, och ringar av ljus som ingen svarar på.
@@ -266,7 +261,7 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
     morker.rita(dunkel * 0.8, a.set((h[0].x + h[1].x) / 2, 0.6, (h[0].z + h[1].z) / 2), kam);
     ut.varme = mot(ut.varme, lage === 'doft' ? 1 : saker ? 0.1 + antal * 0.07 : 0, dt, 1.8);
     if (!nara) {
-      for (const n of [...tingen, ...barn.map((x) => x.g), ...tradar.map((x) => x.m), ...strak.map((x) => x.m), ...platsring.map((x) => x.g), muggring.g, ...har, intill, lyster]) n.visible = false;
+      for (const n of [...tingen, ...barn.map((x) => x.g), ...tradar.map((x) => x.m), ...strak.map((x) => x.m), ...har, intill, lyster]) n.visible = false;
       return;
     }
 
@@ -326,11 +321,12 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
     // ---- Kassen seglar ner under paraplyet, med ett stjärnbarn på var sida ----
     const flygTid = lage === 'trost' ? klam((q.tass - 0.35) / (I.trost - 0.55)) : saker ? 1 : 0, uppe = 1 - flygTid, kasseMed = lage === 'trost' ? q.tass > 0.35 : saker;
     kassen.visible = kasseMed;
-    if (nr <= 4 && lagd[4] < 0 && !(lage === 'saker' && nr === 4)) {
+    if (q.ute(4) <= 0) {
       const sv = sin(t * 1.7) * uppe;
       kassen.position.set(kx + 9 * uppe ** 1.25 + sin(uppe * 5) * 1.1 * uppe, 9.5 * uppe ** 1.35, kz - 8 * uppe ** 1.2);
       kassen.quaternion.setFromEuler(new THREE.Euler(0.12 * sv, sin(uppe * 4) * 0.7, 0.2 * sv + 0.12 * uppe));
-      const duns = lage === 'saker' && nr === 0 ? max(0, 1 - q.t / 0.45) : 0, plopp = lage === 'saker' && ur < 0.42 ? sin((ur / 0.42) * PI) : 0, tryck = 0.16 * sin(duns * PI) - 0.13 * plopp;
+      // Den gungar till varje gång något hoppar ur den.
+      const duns = lage === 'saker' ? max(0, 1 - q.t / 0.45) : 0, plopp = max(0, ...[0, 1, 2, 3].map((n) => (q.ute(n) > 0 && q.ute(n) < 0.42 ? sin((q.ute(n) / 0.42) * PI) : 0))), tryck = 0.16 * sin(duns * PI) - 0.13 * plopp;
       kassen.scale.set(1 + tryck * 0.6, 1 - tryck, 1 + tryck * 0.6);
     }
     if (saker && !landat) {
@@ -341,7 +337,7 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
       n.g.visible = kasseMed;
       tradar[i].m.visible = kasseMed && lage === 'trost';
       if (!kasseMed) return;
-      const s = i ? 1 : -1, slappt = saker ? mjuk(q.lage === 'saker' && nr === 0 ? q.t / 1.2 : 1) : 0, v = t * 0.7 + i * PI;
+      const s = i ? 1 : -1, slappt = lage === 'saker' ? mjuk(q.t / 1.2) : saker ? 1 : 0, v = t * 0.7 + i * PI;
       b.set(kassen.position.x + s * 1.35, kassen.position.y + 2.05 + 0.1 * sin(t * 2 + i), kassen.position.z + 0.1);
       // När sakerna läggs ut svävar de ovanför och tittar på, och följer den sak som är på väg.
       c.set(d.x + sin(v) * 3.9, 3.1 + 0.3 * sin(t * 1.2 + i * 2), d.z - 1.6 + cos(v) * 1.1);
@@ -360,18 +356,17 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
     if (!kasseMed) barn.forEach((n) => (n.g.userData.ny = false));
 
     // ---- Sakerna ----
-    const svavar = jamn.lage(vy.andel) as P3;
     // Knuten på kassen lossnar, och halsduken växer ur den.
-    const lossar = !saker ? 0 : nr > 5 || lagd[5] >= 0 ? 1 : nr === 5 ? mjuk(ur / 0.3) : 0;
+    const lossar = mjuk(q.ute(5) / 0.3);
     knut.visible = lossar < 1;
     knut.scale.setScalar(1 - 0.85 * lossar);
     tingen.forEach((g, n) => {
-      const la = lagd[n], nu = lage === 'saker' && nr === n, [px, pz] = q.plats(n), egen = farger[n % 2];
-      if (n !== 4) g.visible = kasseMed && (n < 4 || la >= 0 || (nu && ur > 0));
+      const la = lagd[n], ute = q.ute(n), [px, pz] = q.plats(n), egen = farger[n % 2];
+      if (n !== 4) g.visible = kasseMed && (n < 4 || la >= 0 || ute > 0);
       if (la >= 0) {
         const f = klam(la / I.lagg), e = mjuk(f), stud = la > I.lagg ? Math.exp(-(la - I.lagg) * 7) * sin((la - I.lagg) * 24) * 0.16 : 0;
         a.set(...q.franPlats[n]);
-        g.position.set(mellan(a.x, px, e), mellan(a.y - 0.45, 0, e) + sin(f * PI) * 0.4, mellan(a.z, pz, e));
+        g.position.set(mellan(a.x, px, e), mellan(a.y - 0.45, 0, e), mellan(a.z, pz, e));
         g.quaternion.copy(fran[n].q).slerp(w.identity(), e);
         g.scale.set(1 + stud * 0.6, 1 - stud, 1 + stud * 0.6);
         if (la > I.lagg && !lagt[n]) {
@@ -381,48 +376,49 @@ export function doften(m: Man, stjarna: Stjarnvyn, jord: Jorden): Doftvyn {
         }
         return;
       }
-      if (nu && ur > 0) {
-        // Upp ur kassen, växer till sin riktiga storlek och svävar till den vars tur det är.
-        const hem = n === 4 ? null : iKassen(n), f = mjuk(ur / 0.95), vagg = w.setFromEuler(new THREE.Euler(0.1 * sin(t * 1.6), 0.35 * sin(t * 0.8), 0.13 * sin(t * 1.9))), s0 = hem?.s ?? (n === 5 ? 0.62 : 1);
-        a.set(svavar[0], svavar[1] - 0.45, svavar[2]);
+      if (ute > 0) {
+        // Upp ur kassen i en båge, växer till sin riktiga storlek och väntar svävande över sin plats.
+        const hem = n === 4 ? null : iKassen(n), f = mjuk(ute / I.flyger), vagg = w.setFromEuler(new THREE.Euler(0.1 * sin(t * 1.6 + n), 0.35 * sin(t * 0.8 + n * 1.7), 0.13 * sin(t * 1.9 + n * 2.3))), s0 = hem?.s ?? (n === 5 ? 0.62 : 1);
+        a.set(px, I.svavar - 0.45 + 0.09 * sin(t * 1.7 + n * 1.3) * f, pz);
         if (hem) g.position.copy(hem.p).lerp(a, f), g.quaternion.copy(hem.q).slerp(vagg, f);
         else if (n === 4) g.position.set(kx, 0, kz).lerp(a, f), g.quaternion.identity().slerp(vagg, f), g.scale.setScalar(1);
         else b.set(0, 0.55 * kassen.scale.y, 0.1).applyQuaternion(kassen.quaternion).add(kassen.position), g.position.copy(b).lerp(a, f), g.quaternion.copy(vagg);
-        g.position.y += sin(f * PI) * 0.5;
+        g.position.y += sin(f * PI) * 1.1;
         if (n !== 4) g.scale.setScalar(mellan(s0, 1, f) * (n === 5 ? mellan(0.2, 1, lossar) : 1));
         fran[n].q.copy(g.quaternion);
-        if (Math.random() < dt * 26) gnistor.skicka([g.position.x + (Math.random() - 0.5) * 0.9, g.position.y + Math.random() * 0.8, g.position.z + 0.2], [0, -0.35, 0.1], 0.24, Math.random() > 0.4 ? egen : VITT, 1.3);
+        // På väg dit glittrar den, och där den väntar rinner det ner lite ljus mot platsen under den.
+        if (Math.random() < dt * (f < 1 ? 26 : 9)) gnistor.skicka([g.position.x + (Math.random() - 0.5) * 0.9, g.position.y + Math.random() * 0.8, g.position.z + 0.2], [0, f < 1 ? -0.35 : -1.1, 0.1], 0.24, Math.random() > 0.4 ? egen : VITT, 1.3);
         return;
       }
       const hem = n < 4 && kasseMed ? iKassen(n) : null;
       if (hem) g.position.copy(hem.p), g.quaternion.copy(hem.q), g.scale.setScalar(hem.s);
     });
 
-    // ---- Ringen, platserna och knapparna ----
+    // ---- Ringen och platserna ----
     golv.styrka.value = mot(golv.styrka.value, saker ? 1 : lage === 'trost' && q.tass > 1.4 ? 0.6 : 0, dt, 3);
     golv.varm.value = ut.varme;
     lagd.forEach((n, i) => (golv.tand.value[i] = mot(golv.tand.value[i], n > I.lagg * 0.9 ? 1 : 0, dt, 5)));
     golv.mugg.value.set(mot(golv.mugg.value.x, +q.mugg[echo], dt, 6), mot(golv.mugg.value.y, +q.mugg[kada], dt, 6));
-    const vem = tur(nr), [nx, nz] = nr < 6 ? q.plats(nr) : [0, 0], redo = lage === 'saker' && ur > I.ur * 0.55, vid = redo && hypot(h[vem].x - nx, h[vem].z - nz) < 1.9;
-    platsring.forEach((n, i) => {
-      const min_ = lage === 'saker' && (i ? kada : echo) === vem;
-      if (min_) n.g.position.set(nx, 0.08, nz), har[i].position.set(nx, 0.07, nz);
-      tassvaxt[i] = mot(tassvaxt[i], min_ ? 1 : 0, dt, 11);
-      har[i].visible = tassvaxt[i] > 0.02;
-      har[i].scale.setScalar(max(0.01, tassvaxt[i]));
-      n.rita(t, dt, { visa: min_ && redo, nara: vid });
-      const tryck = (min_ && vid) || (lage === 'mugg' && !q.mugg[i ? kada : echo] && hypot(h[i ? kada : echo].x - d.x, h[i ? kada : echo].z - d.z) < 3.3), e = h[i ? kada : echo], hog = r.v.typer[i ? kada : echo].kropp.hojd;
-      knapphojd[i] = mot(knapphojd[i], lage === 'mugg' ? 0.95 : 2.35, dt, 9);
-      knappar[i].g.position.set(e.x, e.y + hog + knapphojd[i], e.z);
-      knappar[i].rita(t, dt, tryck);
-    });
-    muggring.rita(t, dt, { visa: lage === 'mugg', nara: true, fyllt: [+q.mugg[echo], +q.mugg[kada]] });
+    // En tass i rätt färg på varje plats som väntar på sin sak. Den andas när rätt hund är på väg dit.
+    har.forEach((n) => (n.visible = lage === 'saker'));
+    if (lage === 'saker') {
+      SAKERNA.forEach((_, n) => {
+        const vem = q.vems(n), [x, z] = q.plats(n), vantar = lagd[n] < 0 && q.ute(n) > I.flyger * 0.7;
+        tassvaxt[n] = mot(tassvaxt[n], vantar ? 1 : 0, dt, 9);
+        o.position.set(x, 0.07, z);
+        o.scale.setScalar(max(0.001, tassvaxt[n]) * (vantar && q.nasta(vem) === n ? 1 + 0.09 * sin(t * 4) : 1));
+        o.updateMatrix();
+        har[n % 2].setMatrixAt(n >> 1, o.matrix);
+      });
+      for (const n of har) n.instanceMatrix.needsUpdate = true;
+    }
 
     // ---- Muggen ----
     // Den trycks ihop i takt med ringarna. Takten växer fram och klingar av mjukt.
     const hel = ut.mugg.parent!.scale;
     hel.copy(tryckt.lerp(hel, 1 - Math.exp(-dt * 13)));
-    const lyfter = q.mugg.filter(Boolean).length, oppen = lage === 'doft' ? 1 + 0.16 * Math.exp(-q.t * 4) * cos(q.t * 13) : lyfter ? 0.13 + 0.03 * sin(t * 17) : 0;
+    // När bådas halvor är fyllda skramlar locket, och sedan åker det upp.
+    const lyfter = q.mugg.filter(Boolean).length, oppen = lage === 'doft' ? 1 + 0.16 * Math.exp(-q.t * 4) * cos(q.t * 13) : q.hel >= 0 ? 0.13 + 0.05 * sin(t * 19) + 0.08 * q.hel : lyfter ? 0.06 + 0.02 * sin(t * 13) : 0;
     lock.rotation.x = mot(lock.rotation.x, -1.95 * oppen, dt, lage === 'doft' ? 16 : 9);
     lu.value = mot(lu.value, lage === 'doft' ? 0.62 + 0.05 * sin(t * 2) + puls * 0.4 : saker ? 0.12 + antal * 0.035 : r.v.sakHittad ? 0.1 : 0.3 + 0.08 * sin(t * 2.2), dt, 3);
     if (borjat || r.v.sakHittad) m.lampa.vid([d.x, 1.9, d.z + 0.4], ut.varme * 0.95);

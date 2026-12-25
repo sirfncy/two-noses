@@ -25,13 +25,13 @@ const SKAL: [number, number][] = [[0.73, 0.75], [0.87, 1.15], [0.95, 1.65], [0.9
 const GUL = '#ffc933', ROD = '#e63f52';
 const kring = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), puckel = (x: number, bred: number) => Math.exp(-((x / bred) ** 2));
 
-/** Snön i drivan. Den lyser lite av sig själv, och längs kanterna faller månens varma ljus, för månen står bakom. */
+/** Snön i drivan. Den lyser lite av sig själv, och längs kanterna faller norrskenets ljus bakifrån. */
 export const drivfarg = kallt('fjalldriva', `
 vec3 Nv=normalize(vNv),sikt=normalize(cameraPosition-vP_);
 float sv=n3(vec3(vQ.x*.8+vQ.y*.35,vQ.y*.5,vQ.z*.8))*.65+n3(vec3(vQ.x*2.1,vQ.y*1.1+5.,vQ.z*2.1))*.35;
 diffuseColor.rgb*=mix(vec3(.82,.9,1.02),vec3(1.,1.01,1.02),smoothstep(.3,.62,sv));
 float kant=pow(1.-clamp(dot(Nv,sikt),0.,1.),2.4)*smoothstep(-.35,.5,dot(Nv,vec3(-.2,.3,-.93)));
-glod=diffuseColor.rgb*vec3(.05,.08,.13)+vec3(1.,.84,.52)*kant*.5;`, {
+glod=diffuseColor.rgb*vec3(.05,.08,.13)+vec3(.5,1.,.8)*kant*.42;`, {
   huvud: 'varying vec3 vNv;varying vec3 vP_;\n',
   horn: ['varying vec3 vNv;varying vec3 vP_;\n', 'vP_=(modelMatrix*vec4(position,1.)).xyz;vNv=normalize(mat3(modelMatrix)*normal);'],
 });

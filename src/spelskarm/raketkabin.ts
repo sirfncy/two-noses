@@ -102,6 +102,17 @@ function rummet(): THREE.Object3D {
   return g;
 }
 
+/** Vad som syns genom rutan: hur tätt molnen ligger, var de har en glipa och hur stor den är, imman på insidan, och två streck där tassarna har torkat (x och y från mitten av rutan, uppifrån och ner). */
+export interface Rutan { moln: number; glipa: readonly [x: number, y: number, storlek: number]; imma: number; torkat: readonly [x: number, y0: number, y1: number][] }
+const KLAR: Rutan = { moln: 0, glipa: [0, 0, 0], imma: 0, torkat: [] };
+const MOLNEN = `if(moln>.01){vec2 mq=vP*vec2(1.25,.8)+vec2(0.,tid*2.3);float mt=n3(vec3(mq*1.5,2.))*.6+n3(vec3(mq*3.3+4.,5.))*.28+n3(vec3(mq*8.,1.))*.12;
+vec2 gl=(vP-glipa.xy)*vec2(1.,.8);float tat=smoothstep(.36,.56,mt+(moln-.5)*.7-glipa.z*exp(-dot(gl,gl)*8.));
+c=mix(c,mix(${glsl('#3d549b')},${glsl('#8fa6dc')},smoothstep(.36,.74,mt)),tat);}`;
+const IMMAN = `if(imma>.01){float dt=9.;for(int i=0;i<2;i++){vec3 k=torkat[i];dt=min(dt,length(vec2(vP.x-k.x,vP.y-clamp(vP.y,k.z,k.y)))+step(k.y,k.z)*9.);}
+dt+=(n3(vec3(vP.x*22.,vP.y*3.,1.))-.5)*.05;float kvar=smoothstep(.115,.15,dt),dis=n3(vec3(vP*2.6,4.))*.7+n3(vec3(vP*17.,2.))*.3;
+c=mix(c,mix(${glsl('#9db4e2')},${glsl('#e4eeff')},dis),imma*kvar*(.8+.14*dis));
+// Vattnet samlas i en ljus kant runt det torkade.
+c=mix(c,vec3(.95,.98,1.),imma*(1.-smoothstep(.0,.022,abs(dt-.13)))*.6);}`;
 export interface Kabinlage { /** Hur långt ner knappen är tryckt, 0 till 1. */ tryck: number; /** Hur starkt varje lampa lyser. */ lampor: readonly number[]; /** Hur viktlöst allt är. */ svav: number; skak: number }
 export class Kabin {
   readonly g = new THREE.Group();
@@ -116,6 +127,7 @@ export class Kabin {
   private lampor: { m: THREE.Mesh<G, THREE.MeshBasicMaterial>; sken: THREE.Mesh }[] = [];
   private spakar: THREE.Group[] = [];
   readonly kasse = new THREE.Group();
+  private rutan = { moln: { value: 0 }, glipa: { value: new THREE.Vector3() }, imma: { value: 0 }, torkat: { value: [new THREE.Vector3(), new THREE.Vector3()] } };
   constructor(himmel: Natthimmel) {
     const k = KNAPPEN, f = FONSTRET;
     this.knapp = sak(svarv([[0, k.topp - 0.02], [0.14, k.topp], [0.28, k.topp - 0.025], [k.r - 0.06, k.topp - 0.09], [k.r, k.topp - 0.2], [k.r, 0.02]].reverse() as [number, number][], (x, y, z) => (y > k.topp - 0.12 && hypot(x + 0.13, z - 0.1) < 0.12 ? '#ff9a94' : y < k.topp - 0.19 ? '#c12f47' : ROD), 40), 0.035);
@@ -123,8 +135,8 @@ export class Kabin {
     this.glod.position.set(k.x, 0.4, k.z + 0.1);
     const ruta = new THREE.Mesh(new THREE.CircleGeometry(f.r + 0.04, 56), himmel.material(
       'varying vec3 vD;varying vec2 vP;void main(){vP=position.xy;vec4 w=modelMatrix*vec4(position,1.);vD=w.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*w;}',
-      `varying vec3 vD;varying vec2 vP;void main(){vec3 c=himmel_(normalize(vD*vec3(1.5,1.5,1.)));float a=1.,r=length(vP)/${(f.r + 0.04).toFixed(2)},s=vP.x*.7+vP.y;
-c=mix(c,vec3(1.),(smoothstep(.34,.36,s)*(1.-smoothstep(.62,.64,s))+smoothstep(.72,.74,s)*(1.-smoothstep(.8,.82,s))*.8)*.13);c=mix(c,${glsl('#5a3b52')},smoothstep(.9,1.02,r)*.7);`,
+      `uniform float moln,imma;uniform vec3 glipa,torkat[2];varying vec3 vD;varying vec2 vP;void main(){vec3 c=himmel_(normalize(vD*vec3(1.5,1.5,1.)));${MOLNEN}${IMMAN}float a=1.,r=length(vP)/${(f.r + 0.04).toFixed(2)},s=vP.x*.7+vP.y;
+c=mix(c,vec3(1.),(smoothstep(.34,.36,s)*(1.-smoothstep(.62,.64,s))+smoothstep(.72,.74,s)*(1.-smoothstep(.8,.82,s))*.8)*.13);c=mix(c,${glsl('#5a3b52')},smoothstep(.9,1.02,r)*.7);`, {}, this.rutan,
     ));
     ruta.position.set(0, f.y, f.z);
     for (const x of LAMPOR) {
@@ -150,7 +162,11 @@ c=mix(c,vec3(1.),(smoothstep(.34,.36,s)*(1.-smoothstep(.62,.64,s))+smoothstep(.7
     this.rum.add(rummet(), this.knapp, this.glod, ruta, this.kasse);
     this.g.add(this.rum);
   }
-  rita(t: number, { tryck, lampor, svav, skak }: Kabinlage) {
+  rita(t: number, { tryck, lampor, svav, skak }: Kabinlage, ruta = KLAR) {
+    const { moln, glipa, imma, torkat } = this.rutan;
+    (moln.value = ruta.moln), (imma.value = ruta.imma);
+    glipa.value.set(...ruta.glipa);
+    torkat.value.forEach((q, i) => q.set(...(ruta.torkat[i] ?? [0, 0, 1])));
     this.knapp.position.y = -tryck * KNAPPEN.ner;
     (this.glod.material as THREE.ShaderMaterial).uniforms.styrka.value = klam(tryck * 0.5 - svav * 0.4);
     this.lampor.forEach(({ m, sken }, i) => {

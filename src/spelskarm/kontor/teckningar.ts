@@ -271,3 +271,43 @@ export function ritaTavla(b: number, h: number, hal: readonly { x: number; y: nu
   t.anisotropy = 8;
   return t;
 }
+/** Skrivarens största ark, `b` gånger `d` meter med nosen överst: barnets teckning av ett pappersflygplan med hundarna i. I hörnen visar streckade linjer var det ska vikas. */
+export function ritaArket(b: number, d: number): THREE.CanvasTexture {
+  const duk = document.createElement('canvas'), W = 768, s = W / b, H = Math.round(d * s), M = '#35507a', B = '#4f86c6';
+  duk.width = W;
+  duk.height = H;
+  const c = duk.getContext('2d')!;
+  c.fillStyle = '#fffaf0';
+  c.fillRect(0, 0, W, H);
+  // Breda bleka ränder, som på gammalt skrivarpapper, och hål längs kanterna.
+  for (let i = 0; i < d / 0.8; i += 2) { c.fillStyle = '#e4f1f3'; c.fillRect(0, i * 0.8 * s, W, 0.8 * s); }
+  for (const x of [0.2, b - 0.2]) for (let y = 0.2; y < d; y += 0.4) { c.fillStyle = '#9db3c9'; c.beginPath(); c.arc(x * s, y * s, 0.075 * s, 0, 7); c.fill(); }
+  c.setLineDash([9, 8]);
+  c.strokeStyle = '#c3d3de';
+  c.lineWidth = 3;
+  for (const x of [0.42, b - 0.42]) { c.beginPath(); c.moveTo(x * s, 0); c.lineTo(x * s, H); c.stroke(); }
+  // Hjälplinjerna: var hörnen viks, och vingarna.
+  c.setLineDash([26, 17]);
+  c.strokeStyle = '#a9bfd6';
+  c.lineWidth = 8;
+  for (const q of [-1, 1]) { c.beginPath(); c.moveTo(W / 2, 0); c.lineTo(W / 2 + (q * W) / 2, W / 2); c.stroke(); }
+  c.setLineDash([]);
+  // Solen, molnen och slingan som planet har flugit.
+  sol(c, 0.21 * W, 0.86 * H, 40);
+  for (const [x, y, r] of [[0.75, 0.5, 30], [0.81, 0.485, 38], [0.87, 0.505, 28], [0.62, 0.89, 26], [0.68, 0.875, 34], [0.74, 0.895, 24]] as const) fyll(c, oval(x * W, y * H, r, r * 0.8), '#bfe0ee', [x * W - r, y * H - r, x * W + r, y * H + r], 8, r);
+  for (let i = 0; i < 12; i++) { const a = i / 12, x = (0.1 + 0.2 * a) * W, y = (0.8 - 0.13 * a + 0.03 * Math.sin(a * 9)) * H; krita(c, [[x, y], [x + 11, y - 8]], '#ff9fb8', 9, i); }
+  // Planet, snett från sidan med nosen uppåt höger: den bortre vingen, kölen och den närmaste vingen.
+  const X = (x: number) => (0.5 + x) * W, Y = (y: number) => (0.655 + y) * H, p = (...q: P2[]) => mangh(...q.map(([x, y]): P2 => [X(x), Y(y)])), linje = (...q: P2[]) => krita(c, q.map(([x, y]): P2 => [X(x), Y(y)]), M, 9, q.length * 3);
+  fyll(c, p([-0.27, -0.045], [0.34, -0.1], [-0.13, 0.03]), '#dcebf7', [X(-0.3), Y(-0.12), X(0.36), Y(0.06)], 9, 3);
+  hund(c, X(-0.075), Y(-0.045), 1.28, true);
+  hund(c, X(0.105), Y(-0.062), 0.86, false);
+  fyll(c, p([-0.13, 0.03], [0.34, -0.1], [-0.1, 0.125]), B, [X(-0.15), Y(-0.12), X(0.36), Y(0.14)], 9, 5);
+  fyll(c, p([-0.32, 0.075], [-0.13, 0.03], [0.34, -0.1], [-0.08, 0.075]), '#f4fbff', [X(-0.34), Y(-0.12), X(0.36), Y(0.1)], 9, 7);
+  linje([-0.27, -0.045], [0.34, -0.1], [-0.1, 0.125], [-0.13, 0.03]);
+  linje([-0.32, 0.075], [-0.13, 0.03], [0.34, -0.1], [-0.08, 0.075], [-0.32, 0.075]);
+  linje([-0.27, -0.045], [-0.13, 0.03]);
+  const t = new THREE.CanvasTexture(duk);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}

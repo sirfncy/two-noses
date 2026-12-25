@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import type { Havet } from '../regler/havet';
 import { BANK, YTAN } from '../varldar/korallrevet';
-import { boll, BRUS, cyl, dimma, farga, glsl, ihop, kantad, lada, malat, malatMaterial, pa, piller, ring, ror, sak, slump, stra, svarv, tiden, vajande, vattenmaterial } from './former';
-import { fonster, LJUSNAT, samman } from './havsfarg';
+import { fabriken, himlen, skorstensmoln } from './fabriksvik';
+import { boll, BRUS, dimma, farga, glsl, hud, kantad, malatMaterial, pa, piller, prick, ring, ror, sak, slump, stra, svarv, tiden, vajande, vattenmaterial } from './former';
+import { LJUSNAT, samman, vattnet } from './havsfarg';
 import { sten } from './klippor';
 import { sjostjarna } from './korall';
 import type { Varldsvy } from './varldsvy';
@@ -10,7 +11,6 @@ import type { Varldsvy } from './varldsvy';
 type G = THREE.BufferGeometry;
 type P3 = [number, number, number];
 const P = Math.PI, { sin, cos } = Math;
-const mjuk = (v: number) => { const q = Math.max(0, Math.min(1, v)); return q * q * (3 - 2 * q); };
 
 /** Sandbankens mitt och storlek. Strandlinjen är en ojämn oval, och bilden av vattnet räknar ut samma linje. */
 const MITT = (BANK.z0 + BANK.z1) / 2, RX = 13.6, RZ = 11.4;
@@ -33,80 +33,31 @@ float h=vQ.y-${YTAN.toFixed(2)},vat=.12*sin(tid*.9+n3(vec3(vQ.xz*.5,4.))*4.);
 sand=mix(sand,${glsl('#c08f4f')},smoothstep(.34,.2,h+vat*.5));
 vec3 klippa=mix(${glsl('#5a62a6')},${glsl('#8f7fc4')},smoothstep(.3,.7,n3(vQ*.6)));
 klippa=mix(klippa,${glsl('#5fb7ae')},smoothstep(.55,.7,n3(vQ*.5+7.))*.7);klippa=mix(klippa,${glsl('#1f6f9e')},smoothstep(-3.,-20.,h));
-diffuseColor.rgb=mix(sand,klippa,smoothstep(-.5,-1.8,h))*mix(1.,.86+.5*nat(vQ),under);`, { huvud: 'uniform float under;' + LJUSNAT, uniformer: { under: fonster.under } }));
+diffuseColor.rgb=mix(sand,klippa,smoothstep(-.5,-1.8,h))*mix(1.,.86+.5*nat(vQ),under);`, { huvud: 'uniform float under;' + LJUSNAT, uniformer: { under: vattnet.under } }));
   m.receiveShadow = true;
   return m;
 }
 
-/** Mattes paraply: orange med vita prickar. Det ligger uppfällt på sanden, med kanten och handtaget mot marken. */
+/** Mattes paraply: orange med vita prickar, samma som hundarna sitter under i nästa scen. Det ligger uppfällt på sanden, med kanten och handtaget mot marken. */
 export function paraplyet(): THREE.Group {
-  const R = 1.02, H = 0.56, N = 64, M = 14, c = new THREE.Color(), lage: number[] = [], index: number[] = [];
-  // Duken buktar mellan åtta spröt, och kanten hänger i bågar.
-  const punkt = (a: number, f: number, in_ = 0): P3 => { const k = Math.abs(sin(a * 4)), r = R * sin(f * P * 0.5) * (1 - 0.05 * k * f) - in_ * 0.02; return [cos(a) * r, H * cos(f * P * 0.5) + 0.05 * k * f * f - in_ * 0.045, sin(a) * r]; };
-  for (const in_ of [0, 1]) for (let k = 0; k <= M; k++) for (let i = 0; i <= N; i++) lage.push(...punkt((i / N) * 2 * P, in_ ? 1 - k / M : k / M, in_));
-  for (let k = 0; k < 2 * M + 1; k++) for (let i = 0; i < N; i++) { const a = k * (N + 1) + i, b = a + N + 1; index.push(a, a + 1, b, a + 1, b + 1, b); }
-  const duk = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(lage, 3)).setIndex(index);
-  duk.computeVertexNormals();
-  const TYG = '#f07a1c', MORK = '#d85f12', TRA = '#a9693a', prickar: G[] = [];
-    // Prickarna ligger på duken, i ringar.
-  for (const [f, n, r] of [[0.3, 4, 0.1], [0.58, 8, 0.115], [0.85, 12, 0.12]] as const) for (let i = 0; i < n; i++) {
-    const a = ((i + (n === 8 ? 0.5 : 0.25)) / n) * 2 * P, p = new THREE.Vector3(...punkt(a, f)), u = new THREE.Vector3(...punkt(a, f + 0.03)).sub(p), v = new THREE.Vector3(...punkt(a + 0.03, f)).sub(p), ut = v.cross(u).normalize();
-    if (ut.y < 0) ut.negate();
-    const g = farga(new THREE.SphereGeometry(r, 14, 8).scale(1, 1, 0.16), '#fffaf0');
-    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), ut)).translate(p.x, p.y, p.z);
-    prickar.push(kantad(g, 0));
+  const R = 1.02, N = 8, S = 8, TYG = '#f7973a', INUTI = '#ee8327', VITT = '#fffdf4', KAPP = '#fff6dc', TRA = '#8a4d24', TOPP = 0.92 * (R / 1.75), n = new THREE.Vector3(), c = new THREE.Color();
+  // Varje våd hänger lite mellan spröten och slutar i en båge. Tyget är en enda form, med ut- och insidan ihop vid kanten.
+  const tyg = (r: number, a: number, ner = 0): P3 => { const u = Math.abs(sin((a * N) / 2)), q = r * (1 - 0.1 * u * r * r); return [cos(a) * q * R, TOPP * Math.sqrt(1 - (r * 0.93) ** 2) - 0.064 * u * r ** 1.5 - ner, sin(a) * q * R]; };
+  const rad = (r: number, ner = 0) => Array.from({ length: N * S }, (_, i) => tyg(r, (i / (N * S)) * 2 * P, ner));
+  const delar: G[] = [farga(hud([...[0.03, 0.4, 0.75, 0.94].map((r) => rad(r, 0.035)), rad(1, 0.026), rad(1.012, 0.007), ...[0.98, 0.86, 0.7, 0.52, 0.34, 0.16, 0.01].map((r) => rad(r))], true, false), (x, y, z) => { const r = Math.min(1, Math.hypot(x, z) / R); return c.set(y < TOPP * Math.sqrt(1 - (r * 0.93) ** 2) - 0.03 - 0.064 * Math.abs(sin(Math.atan2(z, x) * 4)) * r ** 1.5 ? INUTI : TYG); })];
+  for (let i = 0; i < N; i++) for (const [r, u] of [[0.5, 0.5], [0.79, 0.26], [0.79, 0.74]] as const) {
+    const a = ((i + u) / N) * 2 * P, p = new THREE.Vector3(...tyg(r, a)), q = new THREE.Vector3(...tyg(r + 0.04, a)).sub(p);
+    n.set(...tyg(r, a + 0.04)).sub(p).cross(q).normalize();
+    delar.push(kantad(prick(p.addScaledVector(n, 0.008), n, 0.078, VITT, 14), 0));
   }
-  const delar = [farga(duk, (x, _y, z) => c.set(Math.abs(sin(Math.atan2(z, x) * 4)) < 0.12 ? MORK : TYG)), ...prickar, pa(svarv([[0.05, 0], [0.06, 0.05], [0.03, 0.16], [0, 0.19]], TRA, 10), 0, H - 0.02, 0), pa(piller(0.028, 1.2, '#e9edf2'), 0, -0.06, 0),
-    ror([[0, -0.62, 0], [0, -0.86, 0], [0.02, -1.02, 0], [0.13, -1.1, 0], [0.24, -1.02, 0], [0.25, -0.9, 0]], 0.05, TRA, 18, 9), pa(ring(0.052, 0.018, '#ffc933'), 0, -0.64, 0, [P / 2, 0, 0]),
-    ...Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * 2 * P + P / 8 * 0; return kantad(ror([[0, 0.02, 0], [cos(a) * 0.4, 0.2, sin(a) * 0.4], [...punkt(a, 0.72, 1.4)] as P3], 0.012, '#c3ccd6', 5, 4), 0); })];
-  const g = new THREE.Group(), h = sak(samman(delar), 0.028);
+  delar.push(pa(boll(0.055, KAPP, 10), 0, TOPP + 0.02, 0), pa(piller(0.028, 1.2, KAPP), 0, -0.1, 0), pa(ring(0.05, 0.018, '#ffc933'), 0, -0.66, 0, [P / 2, 0, 0]),
+    ror([[0, -0.64, 0], [0, -0.88, 0], [0.02, -1.04, 0], [0.13, -1.12, 0], [0.24, -1.04, 0], [0.25, -0.92, 0]], 0.05, TRA, 18, 9), pa(boll(0.05, TRA, 8), 0.25, -0.92, 0),
+    ...Array.from({ length: N }, (_, i) => { const a = (i / N) * 2 * P; return kantad(ror([[0, 0.02, 0], [cos(a) * 0.4, 0.2, sin(a) * 0.4], tyg(0.72, a, 0.045)], 0.012, '#d9c9a4', 5, 4), 0); }));
+  const g = new THREE.Group(), h = sak(samman(delar.map((q) => (q.attributes.uv && q.deleteAttribute('uv'), q))), 0.028);
   // Kant och handtag mot sanden.
   h.rotation.set(0, 0, -1.02);
   h.position.set(-0.42, 0.86, 0);
   g.add(h);
-  return g;
-}
-
-/** Fabriken på andra sidan viken: mintgrön, med godisröda tak och en skorsten som puffar rosa moln. */
-function fabriken(): THREE.Group {
-  const MINT = '#a5e6c8', MORK = '#7fcfae', ROTT = '#ff5f70', VITT = '#fff6ee', c = new THREE.Color(), g = new THREE.Group();
-  const hus = (x: number, b: number, h: number, d: number, z = 0) => pa(lada(b, h, d, (_x, y) => c.set(MINT).lerp(new THREE.Color(MORK), Math.max(0, -y / h) * 0.9), 0.5), x, h / 2, z);
-  // Taken är randiga karameller, delade på mitten.
-  const tak = (x: number, y: number, r: number, l: number, z = 0) => pa(farga(new THREE.CapsuleGeometry(r, l, 10, 48), (_x, yy, _z) => (yy > l / 2 && ((Math.atan2(_z, _x) / P) * 4 + Math.hypot(_x, _z) * 0.7 + 20) % 2 < 0.55 ? VITT : ROTT)), x, y, z, [P / 2, 0, 0], [1, 1, 0.72]);
-  const fonstret = (x: number, y: number, z: number, r = 0.62) => [pa(boll(r, '#ffe9a0', 14), x, y, z, [0, 0, 0], [1, 1, 0.2]), pa(ring(r, 0.13, VITT), x, y, z + 0.1)];
-  const skorsten = svarv([[1.9, 0], [1.5, 3], [1.28, 9], [1.2, 15], [1.62, 15.3], [1.62, 16.3], [1.2, 16.4], [1.1, 15.6], [0, 15.5]], (x, y, z) => ((y * 0.62 + Math.atan2(z, x) / (2 * P) * 1 + 20) % 1 < 0.5 ? ROTT : VITT), 30);
-  g.add(sak(samman([
-    hus(-7.2, 8, 6.4, 8), hus(0.4, 7.6, 8.6, 9, -0.6), hus(8.2, 8.2, 5.6, 8), ...[-9.2, -5.2].map((x) => tak(x, 6.5, 2.1, 5)), ...[-1.5, 2.3].map((x) => tak(x, 8.7, 2, 6, -0.6)), ...[6.2, 10.2].map((x) => tak(x, 5.7, 2.1, 5)),
-    skorsten.translate(5, 0, -3.4), ...[[-9.2, 3.9], [-6.8, 3.9], [-4.4, 3.9], [6.2, 3.4], [8.4, 3.4], [10.6, 3.4]].flatMap(([x, y]) => fonstret(x, y, 4)), ...[[-1.7, 6], [0.4, 6], [2.5, 6]].flatMap(([x, y]) => fonstret(x, y, 3.9, 0.7)),
-    pa(svarv([[0, 0], [1.5, 0], [1.5, 2.4], [1.2, 3.2], [0, 3.7]], ROTT, 20), 0.4, 0, 3.9, [0, 0, 0], [1, 1, 0.24]), pa(ror([[-1.7, 0, 0], [-1.7, 2.4, 0], [-1.2, 3.5, 0], [0, 4, 0], [1.2, 3.5, 0], [1.7, 2.4, 0], [1.7, 0, 0]], 0.2, VITT, 20, 8), 0.4, 0, 4.1),
-    // En rutschkana och två stora klubbor i backen.
-    ror([[12, 4.4, 0], [14, 4.2, 2], [15.4, 3, 3], [15.6, 1.4, 4], [17, 0.4, 5]], 0.55, '#ff9db5', 20, 10), ...[[-14.4, 4.6, '#ffd23f'], [-17, 3.2, '#ff8fb8']].flatMap(([x, h, f]) => [pa(cyl(0.16, 0.16, h as number, VITT, 8), x as number, (h as number) / 2, 2), pa(boll(1.35, (a, b) => ((Math.atan2(b, a) * 0.8 + Math.hypot(a, b) * 2.4 + 20) % 1.25 < 0.62 ? (f as string) : VITT), 18), x as number, (h as number) + 1, 2, [0, 0, 0], [1, 1, 0.32])]),
-  ]), 0.16));
-  return g;
-}
-
-/** Himlen över viken, kullarna på andra sidan och molnen: målade papperslager långt bort. */
-function fjarran(): THREE.Group {
-  const g = new THREE.Group(), c = new THREE.Color(), lager: G[] = [], platt = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
-  const himmel = new THREE.Mesh(new THREE.SphereGeometry(230, 32, 20), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `${BRUS}varying vec3 vP;void main(){vec3 d=normalize(vP);float pensel=n3(d*vec3(5.,16.,5.))-.5;
-vec3 f=mix(${glsl('#fff0d2')},${glsl('#a9e6f2')},smoothstep(-.01,.16,d.y+pensel*.05));f=mix(f,${glsl('#5cc0ea')},smoothstep(.12,.62,d.y+pensel*.09));
-float sol=dot(d,normalize(vec3(-.52,.36,-.78)));f=mix(f,vec3(1.,.95,.78),smoothstep(.8,1.,sol+pensel*.02)*.7);f=mix(f,vec3(1.,.985,.9),smoothstep(.9905,.9925,sol));
-gl_FragColor=vec4(f,1.);
-#include <colorspace_fragment>
-}`,
-  }));
-  himmel.renderOrder = -1;
-  const ko = (z: number, farg: string, ner: string, hojd: (x: number) => number) => {
-    const s = new THREE.Shape([new THREE.Vector2(-190, -3), ...Array.from({ length: 191 }, (_, i) => new THREE.Vector2(i * 2 - 190, hojd(i * 2 - 190))), new THREE.Vector2(190, -3)]);
-    lager.push(pa(farga(new THREE.ShapeGeometry(s), (_x, y) => c.set(ner).lerp(new THREE.Color(farg), Math.max(0, Math.min(1, y / 9)))), 0, 0, z));
-  };
-  ko(-150, '#c4eedd', '#e8f7e6', (x) => 9 + sin(x * 0.035) * 5 + sin(x * 0.09 + 1) * 1.6);
-  ko(-140, '#f9c4c9', '#fbe3dc', (x) => 5.4 + sin(x * 0.045 + 2.2) * 3.4 + sin(x * 0.12) * 0.9);
-  ko(-131, '#8fdcb8', '#c2efd2', (x) => 1.6 + 2.2 * Math.exp(-(((x - 18) / 34) ** 2)) + sin(x * 0.07 + 4) * 0.8);
-  for (let i = 0; i < 7; i++) for (let k = 0; k < 5; k++) { const r = 3.4 + slump(i, k + 60) * 3 - Math.abs(k - 2) * 0.7; lager.push(pa(farga(new THREE.CircleGeometry(r, 26), (_x, y) => (y > -r * 0.2 ? '#ffffff' : '#d9f1f6')), (i - 3) * 40 + k * 4.4 - 6, 34 + slump(i, 69) * 24 + slump(i, k + 64) * 1.8, -165 + k * 0.05 + i * 0.3, [0, 0, 0], [1, 0.6, 1])); }
-  g.add(himmel, new THREE.Mesh(ihop(lager), platt));
   return g;
 }
 
@@ -188,16 +139,17 @@ export class Ytan {
   private g = new THREE.Group();
   private under: THREE.Mesh;
   private bank = banken();
-  private fjarran = fjarran();
-  private fabrik = fabriken();
-  private puffar: THREE.InstancedMesh;
+  /** Fabriken på andra sidan viken, himlen och kullarna är samma som i nästa scen. */
+  private fjarran = new THREE.Group();
+  private fabrik = new THREE.Group();
+  private puffa: (t: number) => void;
   private skolj = new Skolj();
   private bat: THREE.Object3D;
   private dis = new THREE.Color();
   private solfarg: { sol: THREE.Color; styrka: number; himmel: THREE.Color; mark: THREE.Color; luft: number } | null = null;
 
   constructor(vy: Varldsvy, private hav: Havet, bat: THREE.Object3D) {
-    const stenar: [number, number, number][] = [[-9.4, -288.4, 1.25], [-11.6, -290.6, 0.8], [11.2, -300.2, 1.5], [13.4, -297.6, 0.9], [-8.6, -305.8, 1.15], [8.6, -287, 0.7]];
+    const stenar: [number, number, number][] = ([[-9.4, 2.4, 1.25], [-11.6, 4.6, 0.8], [11.2, 14.2, 1.5], [13.4, 11.6, 0.9], [-8.6, 19.8, 1.15], [8.6, 1, 0.7]] as const).map(([x, in_, r]) => [x, BANK.z0 - in_, r]);
     // Banken syns både underifrån och ovanifrån.
     vy.rot.add(this.bank);
     const vatten = new THREE.Mesh(new THREE.PlaneGeometry(420, 320, 1, 1).rotateX(-P / 2), vik(stenar.map(([x, z, r]) => [x, z, r * 0.96])));
@@ -206,19 +158,19 @@ export class Ytan {
     this.under.renderOrder = 1;
     vy.rot.add(this.under);
     this.fjarran.position.set(0, YTAN - 0.4, MITT + 8);
-    this.fabrik.position.set(17, YTAN + 2.6, MITT - 112);
-    this.fabrik.rotation.y = -0.16;
-    this.puffar = new THREE.InstancedMesh(boll(1, (_x, y) => (y > -0.2 ? '#ffc4d6' : '#f59bb8'), 16), malat, 9);
-    this.puffar.frustumCulled = false;
+    this.fjarran.add(...himlen());
+    this.fabrik.position.set(12, YTAN, MITT - 61);
+    this.fabrik.add(fabriken());
+    this.puffa = skorstensmoln(this.fabrik);
     const smatt: G[] = [
       ...stenar.map(([x, z, r], i) => pa(sten(r, i + 40, ['#a9a6c4', '#b9b3a6', '#c9a48f'][i % 3]), x, YTAN + 0.1, z, [0, i * 1.7, 0], [1, 0.82, 1])),
-      ...[[-10.2, -297.6, 7], [-9.4, -299, 5], [10.4, -292.4, 6], [3.4, -305.2, 7], [2.2, -305.9, 4]].flatMap(([x, z, n], k) => Array.from({ length: n }, (_, i) => { const a = i * 2.4 + k, r = 0.1 + i * 0.05, h = 0.7 + slump(i, k) * 0.7; return vajande(pa(stra(h, 0.35 + slump(k, i) * 0.4, i % 2 ? '#7fae5a' : '#9cc46a', 0.045, undefined, [5, 5]), x + cos(a) * r, BANK.topp - 0.05, z + sin(a) * r, [0, a, 0]), h, 0.1); })),
-      pa(sjostjarna(0.42, '#ff8a6b'), 4.8, BANK.topp + 0.02, -292.6, [0, 0.4, 0]), pa(sjostjarna(0.3, '#b48cf2'), -6.6, BANK.topp + 0.02, -302, [0, 1.4, 0]),
-      ...[[6.8, -303, 0.3], [-3.8, -304.6, 0.24], [-7.8, -293.2, 0.26]].map(([x, z, r]) => pa(svarv([[0, 0], [r, 0.02], [r * 0.95, r * 0.5], [r * 0.5, r * 0.85], [0, r * 0.95]], (a, _y, b) => (sin(Math.atan2(b, a) * 9) > 0 ? '#ffd9c2' : '#ff9fae'), 27), x, BANK.topp - 0.02, z, [0.3, x, 0.2])),
+      ...[[-10.2, 11.6, 7], [-9.4, 13, 5], [10.4, 6.4, 6], [3.4, 19.2, 7], [2.2, 19.9, 4]].flatMap(([x, in_, n], k) => { const z = BANK.z0 - in_; return Array.from({ length: n }, (_, i) => { const a = i * 2.4 + k, r = 0.1 + i * 0.05, h = 0.7 + slump(i, k) * 0.7; return vajande(pa(stra(h, 0.35 + slump(k, i) * 0.4, i % 2 ? '#7fae5a' : '#9cc46a', 0.045, undefined, [5, 5]), x + cos(a) * r, BANK.topp - 0.05, z + sin(a) * r, [0, a, 0]), h, 0.1); }); }),
+      pa(sjostjarna(0.42, '#ff8a6b'), 4.8, BANK.topp + 0.02, BANK.z0 - 6.6, [0, 0.4, 0]), pa(sjostjarna(0.3, '#b48cf2'), -6.6, BANK.topp + 0.02, BANK.z0 - 16, [0, 1.4, 0]),
+      ...[[6.8, 17, 0.3], [-3.8, 18.6, 0.24], [-7.8, 7.2, 0.26]].map(([x, in_, r]) => pa(svarv([[0, 0], [r, 0.02], [r * 0.95, r * 0.5], [r * 0.5, r * 0.85], [0, r * 0.95]], (a, _y, b) => (sin(Math.atan2(b, a) * 9) > 0 ? '#ffd9c2' : '#ff9fae'), 27), x, BANK.topp - 0.02, BANK.z0 - in_, [0.3, x, 0.2])),
     ];
     // Vingen: några måsar av två penseldrag långt borta.
     const mas = [[-16, 14, -60], [-11, 16.5, -66], [-21, 17, -70]].map(([x, y, z], i) => kantad(pa(ror([[-1.3, 0.35, 0], [-0.6, 0.5, 0], [0, 0, 0], [0.6, 0.5, 0], [1.3, 0.35, 0]], 0.09, '#ffffff', 14, 5), x, YTAN + y, MITT + z, [0, 0.2 * i, 0]), 0.5));
-    this.g.add(vatten, this.fjarran, this.fabrik, this.puffar, sak(samman([...smatt, ...mas]), 0.045));
+    this.g.add(vatten, this.fjarran, this.fabrik, sak(samman([...smatt, ...mas]), 0.045));
     this.bat = bat;
     this.g.add(bat);
     vy.rot.add(this.g);
@@ -231,7 +183,7 @@ export class Ytan {
     if (uppe && !this.ovan && this.skolj.f > 2) this.skolj.f = 0;
     if (this.skolj.rita(dt, kam.aspect) && uppe) this.ovan = 1;
     this.g.visible = this.ovan > 0;
-    fonster.under.value = 1 - this.ovan;
+    vattnet.under.value = 1 - this.ovan;
     this.under.visible = !this.ovan && kam.position.y > 7;
     // På långt håll är banken bara en låda i dimman.
     this.bank.visible = this.ovan > 0 || kam.position.z < BANK.z0 + 75;
@@ -249,10 +201,7 @@ export class Ytan {
       luft.color.set('#d5f4ff');
       luft.groundColor.set('#d9b98a');
       luft.intensity = 1.35;
-      // De rosa molnen ur skorstenen: de växer, stiger och driver åt sidan.
-      const o = new THREE.Object3D(), topp = new THREE.Vector3(5, 16.6, -3.4).applyEuler(this.fabrik.rotation).add(this.fabrik.position);
-      for (let i = 0; i < 9; i++) { const q = (t * 0.075 + i / 9) % 1, s = 0.7 + q * 3; o.position.set(topp.x - q * 13 + sin(i * 2.4 + t * 0.3) * q * 1.4, topp.y + q * 9.5 + Math.sqrt(q) * 2, topp.z); o.scale.set(s, s * 0.86, s).multiplyScalar(mjuk(q * 9) * (1 - mjuk((q - 0.8) / 0.2))); o.updateMatrix(); this.puffar.setMatrixAt(i, o.matrix); }
-      this.puffar.instanceMatrix.needsUpdate = true;
+      this.puffa(t);
       this.bat.position.y = YTAN + 0.02 + sin(t * 1.15 + 1) * 0.08;
       this.bat.rotation.z = sin(t * 0.95) * 0.06;
       this.bat.rotation.x = sin(t * 0.8 + 2) * 0.04;

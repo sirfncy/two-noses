@@ -163,7 +163,7 @@ export class Tefat {
     if (this.lage !== 'seglar') return this.lage === 'vantar' && this.langt(i ? 0 : 1) > 6 ? { ...s, hopp: 1 } : s;
     if (i !== kada) return { ...s, formaga: (this.halls ? this.rekyl > 1.05 : this.snubbel > 2.6 && this.rekyl > 2.6) ? 1 : 0 };
     const sten = this.d.stenar.find(([x, z, r]) => z < this.z && z > this.z - 6 && Math.abs(this.x - x) < r + I.r + 0.2);
-    const g = v.bana.godis.find((q, n) => !v.godis.has(n) && q.scen === 2 && Math.abs(q.x - this.d.x) < I.bred + 0.5 && q.z < this.z - 0.3 && q.z > this.z - 7 && q.z > this.d.z[1]);
+    const g = v.bana.godis.find((q, n) => !v.godis.has(n) && q.scen === 3 && Math.abs(q.x - this.d.x) < I.bred + 0.5 && q.z < this.z - 0.3 && q.z > this.z - 7 && q.z > this.d.z[1]);
     const mal = sten ? sten[0] + (this.x < sten[0] ? -1 : 1) * (sten[2] + I.r + 0.6) : g ? g.x : this.x;
     return { ...s, hallerFormaga: true, x: klam((mal - this.x) * 1.2, -1, 1) };
   }

@@ -3,7 +3,6 @@ import { iSkogen, mjukt } from '../regler/skogen';
 import { SKOGEN } from '../varldar/bokskogen';
 import { boll, hud, kontur, pa, slump } from './former';
 import { tassmarke } from './ringar';
-import { Handlingsknapp } from './symbol';
 import { flyttblock } from './rotter';
 import { ihopLys, Klunga, LJUS, lys, lysmalat, vaken, type Plats, type Sken } from './skogsljus';
 import { braken, fargaMed, LOV, rotform, tjocktlov, type G, type P3 } from './skogsform';
@@ -16,11 +15,11 @@ const mitten = (vy: Varldsvy) => (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2;
 const bezier = (p: readonly P3[], n: number): P3[] => Array.from({ length: n }, (_, i) => { const t = i / (n - 1), u = 1 - t; return [0, 1, 2].map((k) => u * u * u * p[0][k] + 3 * u * u * t * p[1][k] + 3 * u * t * t * p[2][k] + t * t * t * p[3][k]) as P3; });
 
 // ---------- Svärmarna ----------
-const EN = 24, VILDA = 150;
+const EN = 24, VILDA = 176;
 function svarmarna(vy: Varldsvy, ljus: Sken) {
   const s = iSkogen(vy.v), alla = s.par.flatMap((q) => q.svarmar), N = alla.length * EN, form = ihopLys([lys(boll(0.075, (_x, y) => (y > 0.02 ? '#ffe27a' : '#ffc53d'), 6).scale(0.9, 0.85, 1.35).translate(0, 0, 0.05), 1), boll(0.05, '#4a3b45', 4).translate(0, 0.01, -0.075)]);
   const platser: Plats[] = Array.from({ length: N + VILDA }, (_, i) => ({ x: 0, y: 1, z: 0, s: i < N ? 0.85 + slump(i, 1) * 0.35 : 0.7 + slump(i, 1) * 0.3, vaken: 1 })), klunga = new Klunga(vy, form, platser, 0.02);
-  const kallor = platser.map((_, i) => ljus.ny({ x: 0, y: 0, z: 0, r: 0, gloria: i < N ? 0.3 : 0.4, farg: i >= N && i % 3 === 0 ? '#8df5e4' : LJUS.eld })), spar = alla.map((q) => Array.from({ length: 34 }, (): P3 => [q.x, q.y, q.z])), hem = platser.map((_, i): P3 => [(slump(i, 3) - 0.5) * 27, 0.7 + slump(i, 4) * 2.6, 8 - ((i - N + slump(i, 5)) / VILDA) * 440]);
+  const kallor = platser.map((_, i) => ljus.ny({ x: 0, y: 0, z: 0, r: 0, gloria: i < N ? 0.3 : 0.4, farg: i >= N && i % 3 === 0 ? '#8df5e4' : LJUS.eld })), spar = alla.map((q) => Array.from({ length: 34 }, (): P3 => [q.x, q.y, q.z])), hem = platser.map((_, i): P3 => [(slump(i, 3) - 0.5) * 27, 0.7 + slump(i, 4) * 2.6, 8 - ((i - N + slump(i, 5)) / VILDA) * 520]);
   alla.forEach((q, k) => { for (let i = 0; i < EN; i++) Object.assign(platser[k * EN + i], { x: q.x, y: q.y, z: q.z }); });
   const sken = alla.map((q) => ljus.ny({ x: q.x, y: q.y, z: q.z, golv: 0.01, r: 2.4, gloria: 1.5, farg: '#ffcf5c', lampa: 6 }));
   vy.uppdatera.push((t, dt) => {
@@ -63,24 +62,19 @@ function lyktform() {
   return ihopLys([lys(kropp, 1), ...[0, 1, 2].map((k) => pa(tjocktlov(0.5, k % 2 ? '#4fa27a' : '#3f8f72', 0.16, 0.34), Math.sin(k * 2.1 + 0.6) * 0.2, 0.03, Math.cos(k * 2.1 + 0.6) * 0.2, [0.45, k * 2.1 + 0.6, 0]))]);
 }
 const fot = (n: number): P3 => [SKOGEN.LYKTFOT[n][0], -0.1, SKOGEN.LYKTFOT[n][1]];
-/** Skaften: roten, vägen upp och var blomman hänger. `boj` är hur långt den tredje är nerdragen. */
-const SKAFT: ((topp: number, boj: number) => P3[])[] = [
+/** Skaften: roten, vägen upp och var blomman hänger. */
+const SKAFT: ((topp: number) => P3[])[] = [
   (y) => [fot(0), [-12.1, 2.2, -202.2], [-11.4, y + 1.5, -201.5], [-10.3, y + 1.75, -200.8], [-9.6, y, -200.4]],
   (y) => [fot(1), [11.9, 1.9, -203.6], [11.6, y + 1.2, -202.8], [10.4, y + 1.9, -202], [9.4, y, -201.6]],
   (y) => [[SKOGEN.HIDET.x + 0.9, 2.55, SKOGEN.HIDET.z - 1.2], [SKOGEN.HIDET.x + 0.5, 2.7, SKOGEN.HIDET.z - 0.8], [SKOGEN.HIDET.x + 0.1, 2.5, SKOGEN.HIDET.z - 0.35], [SKOGEN.HIDET.x, y, SKOGEN.HIDET.z - 0.25]],
   (y) => [fot(2), [12.7, 2.6, -235.3], [12, y + 1.4, -234.6], [10.6, y + 1.7, -233.8], [9.6, y, -233.4]],
-  (y, b) => [fot(3), [9.9, 2.4 - 0.2 * b, -258.4], [9.3 - 0.1 * b, 5.2 - 1.5 * b, -257.5 + 0.4 * b], [7.8, 5.9 - 2 * b, -256.7 + 0.2 * b], [6.8, y, -256.2]],
 ];
 function lyktorna(vy: Varldsvy, ljus: Sken) {
   const s = iSkogen(vy.v), alla = s.par.flatMap((q) => q.p.lyktor.map((l, n) => ({ q, l, n, vem: (q.p.vem?.[n] ?? 'alla') as 'skall' | 'klibb' | 'alla' }))), R = 24, gron = ['#5f9d80', '#78b494', '#4c8a72'].map((f) => new THREE.Color(f));
-  const platser: Plats[] = alla.map(({ l }) => ({ x: l.x, y: 0, z: l.z, s: 1, vaken: 0 })), klunga = new Klunga(vy, lyktform(), platser, 0.045, { skugga: true }), skaft = new Strangar(vy, alla.length + 1, R, 7, (k, i, j) => gron[(i >> 2) % 5 === 0 ? 2 : (j + k) % 2], { kant: 0.04 });
+  const platser: Plats[] = alla.map(({ l }) => ({ x: l.x, y: 0, z: l.z, s: 1, vaken: 0 })), klunga = new Klunga(vy, lyktform(), platser, 0.045, { skugga: true }), skaft = new Strangar(vy, alla.length, R, 7, (k, i, j) => gron[(i >> 2) % 5 === 0 ? 2 : (j + k) % 2], { kant: 0.04 });
   const blad: Plats[] = alla.flatMap(({ l }, k) => Array.from({ length: k === 2 ? 0 : 5 }, (_, i) => ({ x: l.x, y: 0, z: l.z, s: 1.15 - i * 0.1 + slump(k, i) * 0.3, vaken: 0 }))), lov = new Klunga(vy, lys(tjocktlov(1.1, '#3f9a72', 0.18, 0.36).translate(0, 0, 0.55), 0), blad, 0.035, { skugga: true });
   const kallor = alla.map(({ l }) => ljus.ny({ x: l.x, y: 0, z: l.z, golv: 0.01, r: 3.6, gloria: 2.1, farg: LJUS.lykta, lampa: 9 })), fyllt = alla.map(() => 0), sving = alla.map(() => ({ a: 0, v: 0 }));
   const tassar = alla.map(({ l, vem }) => { const m = new THREE.Mesh(vaken(lys(tassmarke(vem, 1.7), 0.8), 0.4), lysmalat); return vy.lagg(m, l.x, 0.05, l.z + (l.over ? 1.1 : 0.1)); });
-  const ranka = alla.at(-1)!.l.ranka!, ring = vy.ring(0.95, 'klibb', 'hall', ranka.x, 0.05, ranka.z), knapp = new Handlingsknapp('klibb', 0.8), ande: P3 = [ranka.x, 1.7, ranka.z];
-  vy.lagg(knapp.g, ranka.x, 3, ranka.z);
-  vy.grepp.set(ranka.id, () => ({ p: [ande[0], ande[1] + 0.26, ande[2]], r: 0.1, ut: 0.42 }));
-  const lockar = () => { const sista = s.par[2]; return !sista.klar && s.par[1].klar && vy.lockar(ranka.x, ranka.z, 7, (k) => k.formaga === 'klibb'); };
   vy.uppdatera.push((t, dt) => {
     const z = mitten(vy), forsta = s.par.findIndex((q) => !q.klar);
     let b = 0;
@@ -93,7 +87,7 @@ function lyktorna(vy: Varldsvy, ljus: Sken) {
       if (Math.abs(l.z - z) > 70) { p.vaken = fyllt[k]; return void (b += k === 2 ? 0 : 5); }
       g.v += (-g.a * 26 - g.v * 2.2) * Math.min(dt, 0.03);
       g.a += g.v * Math.min(dt, 0.03);
-      const topp = q.hojd(n) + 0.68, vag = mjukVag(SKAFT[k](topp, l.ranka ? mjukt(q.boj[n]) : 0).map(([x, y, zz], i, a): P3 => [x + Math.sin(t * 0.9 + k * 2 + i) * 0.05 * (i / a.length) + (i === a.length - 1 ? g.a * 0.12 : 0), y, zz]), R);
+      const topp = l.y + 0.68, vag = mjukVag(SKAFT[k](topp).map(([x, y, zz], i, a): P3 => [x + Math.sin(t * 0.9 + k * 2 + i) * 0.05 * (i / a.length) + (i === a.length - 1 ? g.a * 0.12 : 0), y, zz]), R);
       skaft.satt(k, vag, (i) => 0.12 * (1 - 0.62 * (i / R)) * (k === 2 ? 0.6 : 1));
       Object.assign(p, { x: vag[R - 1][0], y: vag[R - 1][1] + 0.02, z: vag[R - 1][2], rull: g.a + Math.sin(t * 1.1 + k) * 0.05, luta: 0.04 * Math.sin(t * 0.8 + k * 3), s: (k === 2 ? 0.8 : 1.08) * (1 + 0.07 * fyllt[k] + 0.02 * Math.sin(t * 2 + k) * fyllt[k]), vaken: fyllt[k] });
       Object.assign(kallor[k], { x: p.x, y: p.y - 0.6, z: p.z, styrka: fyllt[k] * (0.44 + 0.03 * Math.sin(t * 2.2 + k)) });
@@ -102,22 +96,12 @@ function lyktorna(vy: Varldsvy, ljus: Sken) {
       const vantar = forsta >= 0 && s.par[forsta] === q && !full, kommer = q.svarmar.some((w) => w.foljer >= 0);
       tassar[k].visible = !q.klar && !vy.film;
       vaken(tassar[k].geometry, Math.round((vantar && kommer ? 0.7 + 0.3 * Math.sin(t * 5) : 0.35) * 16) / 16);
-      if (!l.ranka) return;
-      const boj = mjukt(q.boj[n]), h = vy.v.hundar[vy.v.med('klibb')], drar = h.fast === l.ranka.id, fran = vag[Math.round(R * 0.52)];
-      ande[0] = blanda(ranka.x, drar ? h.x : ranka.x, 0.5) + Math.sin(t * 1.4) * 0.04;
-      ande[1] = 1.72 - 0.88 * boj;
-      ande[2] = ranka.z;
-      skaft.satt(alla.length, mjukVag([fran, [fran[0] + 0.12, fran[1] - 0.5, fran[2] + 0.5], [ande[0] + 0.1, ande[1] + 1.2, ande[2] - 0.3], ande], R), () => 0.06);
-      const ledig = !q.klar && forsta === 2;
-      ring.rita(t, dt, { visa: ledig, nara: vy.lockar(ranka.x, ranka.z, 7, (w) => w.formaga === 'klibb'), haller: drar });
-      knapp.rita(t, dt, ledig && !drar && lockar(), Math.hypot(h.x - ranka.x, h.z - ranka.z) < 1.5);
     });
     skaft.klart();
     skaft.g.visible = Math.abs(z + 225) < 110;
     klunga.rita(z);
     lov.rita(z);
   });
-  return { plats: () => [ande[0], ande[1], ande[2]] as const, lockar, tand: () => !s.par[2].klar };
 }
 
 // ---------- Vitsipporna ----------
@@ -188,7 +172,7 @@ function sipporna(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel) {
 const TRADAR = 13, PER = 9, FRIA = 10;
 /** En halv nattfjäril. Den andra vingen är samma form vänd ett halvt varv. */
 function vingform(): G {
-  const c = new THREE.Color(), kant = new THREE.Color('#5a5378'), bas = new THREE.Color('#7f93d6'), ljus = new THREE.Color('#c9c4f2'), ytter: P3[] = [], N = 11;
+  const c = new THREE.Color(), kant = new THREE.Color('#5a5378'), bas = new THREE.Color('#7f93d6'), ljus = new THREE.Color('#c9c4f2'), ytter: P3[] = [], N = 8;
   // Ytterkanten: framvingen är spetsig och bakvingen rund, med ett hack emellan.
   const kontur_: [number, number][] = [[-1.4, 0.13], [-1.12, 0.36], [-0.8, 0.53], [-0.5, 0.52], [-0.15, 0.4], [0.2, 0.29], [0.5, 0.34], [0.85, 0.42], [1.18, 0.4], [1.5, 0.2]];
   for (let i = 0; i <= N; i++) { const a = -1.4 + (i / N) * 2.9, k = kontur_.findIndex(([v], n) => n && v >= a - 1e-6), [a0, r0] = kontur_[k - 1], [a1, r1] = kontur_[k], r = r0 + (r1 - r0) * mjukt((a - a0) / (a1 - a0)); ytter.push([Math.cos(a) * r + 0.015, 0, Math.sin(a) * r]); }
@@ -198,7 +182,7 @@ function vingform(): G {
   const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.computeVertexNormals();
   const vinge = fargaMed(g, (x, _y, zz) => { const r = Math.hypot(x, zz), a = Math.atan2(zz, x), yttre = a < 0.2 ? 0.44 : 0.33; return r > yttre * 0.96 ? kant : r > yttre * 0.62 ? c.copy(ljus) : c.copy(bas).lerp(ljus, klam(0.9 - r * 4)); });
-  return ihopLys([lys(vinge, 0.8), pa(boll(0.06, '#6b6384', 5), 0, 0, -0.02, [0, 0, 0], [0.9, 0.9, 3.4])]);
+  return ihopLys([lys(vinge, 0.8), pa(boll(0.062, '#6b6384', 4), 0, 0, -0.02, [0, 0, 0], [0.9, 0.9, 3.4])]);
 }
 /** Porten av nattfjärilar: de sover på trådarna och ser ut som löv, tills lyktorna tänds. Utan dem är trådarna lätta och rullar ihop sig. */
 function fjarilsporten(vy: Varldsvy, ljus: Sken, { stort }: Pensel) {
@@ -225,7 +209,7 @@ function fjarilsporten(vy: Varldsvy, ljus: Sken, { stort }: Pensel) {
         const p = Array.from({ length: R }, (_, i): P3 => { const v = i / (R - 1); if (v <= rakt) return [x + vaj(v), topp - L * v, zz]; const w = (v - rakt) * L * 5.2, r = 0.17 / (1 + w * 0.12), y0 = topp - L * rakt, sida = k % 2 ? 1 : -1; return [x + vaj(rakt) + sida * (0.17 - r * Math.cos(w)), y0 - r * Math.sin(w), zz + 0.004 * i]; });
         tradar.satt(k, p, () => 0.028);
         for (let j = 0; j < PER; j++) {
-          const i = k * PER + j, v = (j + 0.45 + 0.4 * slump(k, j)) / PER, hem: P3 = [x + vaj(v) + (j % 2 ? 0.09 : -0.09), topp - L * v, zz + 0.09 + (j % 3) * 0.02], l = lyktor[x + (slump(i, 3) - 0.5) < 0 ? 0 : 1], ly = l === lyktor[0] ? 3.5 : par.hojd(1);
+          const i = k * PER + j, v = (j + 0.45 + 0.4 * slump(k, j)) / PER, hem: P3 = [x + vaj(v) + (j % 2 ? 0.09 : -0.09), topp - L * v, zz + 0.09 + (j % 3) * 0.02], l = lyktor[x + (slump(i, 3) - 0.5) < 0 ? 0 : 1], ly = l === lyktor[0] ? 3.5 : lyktor[1].y;
           // De vaknar en efter en, lyfter och flyger bort till ljuset.
           const start = 0.05 + slump(i, 4) * 0.75, f = klam((tid - start) / (1.9 + slump(i, 5) * 1.3)), a = t * (0.7 + slump(i, 6) * 0.6) * (i % 2 ? 1 : -1) + i, rr = 0.95 + slump(i, 7) * 1.5, mal: P3 = [l.x + Math.cos(a) * rr, ly + Math.sin(t * 1.7 + i) * 0.5 + (slump(i, 8) - 0.35) * 1.4, l.z + 0.3 + Math.sin(a) * rr * 0.8];
           let pos = hem;
@@ -259,7 +243,7 @@ function fjarilsporten(vy: Varldsvy, ljus: Sken, { stort }: Pensel) {
 // ---------- Ormbunken över bäcken ----------
 /** Bladet som ligger ihoprullat vid stranden och rullar ut sig till en bro. Varje hörn har en plats längs bladet, ut åt sidan och uppåt. */
 function ormbunksbron(vy: Varldsvy, ljus: Sken, { stort }: Pensel) {
-  const par = iSkogen(vy.v).par[2], { x: X, fran } = SKOGEN.BACK, Z0 = fran + 0.75, L = 8.2, W = 1.3, Y = 0.075, lag: number[] = [], glod: number[] = [], col: number[] = [], c = new THREE.Color();
+  const natt = iSkogen(vy.v).natt, { x: X, fran } = SKOGEN.BACK, Z0 = fran + 0.75, L = 8.2, W = 1.3, Y = 0.075, lag: number[] = [], glod: number[] = [], col: number[] = [], c = new THREE.Color();
   const tri = (q: P3[], f: string, g = 0) => { c.set(f); for (const k of q) lag.push(...k), glod.push(g), col.push(c.r, c.g, c.b); };
   const PARN = 18;
   for (let i = 0; i < PARN; i++) for (const s of [-1, 1]) {
@@ -289,12 +273,13 @@ function ormbunksbron(vy: Varldsvy, ljus: Sken, { stort }: Pensel) {
   let ritad = -9;
   vy.uppdatera.push((t, dt) => {
     void dt;
-    const z = mitten(vy), front = Math.min(L, par.oppen * (L + 0.5)), nara = !par.klar && par.svarmar.some((q) => q.lykta >= 0), darr = par.klar ? 0 : nara ? Math.sin(t * 13) * 0.035 : Math.sin(t * 1.1) * 0.012, hall = front >= L ? 99 : front + darr;
-    kalla.styrka = 0.24 * (par.klar ? 1 : nara ? 0.7 : 0.25);
+    // Lyktan bredvid får den att darra. Ett skall utan ljus får den bara att gäspa: den sträcker på sig lite och somnar om.
+    const z = mitten(vy), front = Math.min(L, natt.utrullad * (L + 0.5)), nara = !natt.klar && natt.hanger, gasp = natt.klar ? 0 : 0.55 * Math.sin(klam(natt.gasp / 1.5) * P), darr = natt.klar ? 0 : nara ? Math.sin(t * 13) * 0.035 : Math.sin(t * 1.1) * 0.012, hall = front >= L ? 99 : front + gasp + darr;
+    kalla.styrka = 0.24 * (natt.klar ? 1 : nara ? 0.7 : 0.25 + gasp);
     kalla.z = Z0 - Math.min(front, 6) * 0.6;
     if (Math.abs(z - fran) > 60) return;
     SKOTT.forEach(([x, zz, h, sida], k) => {
-      const f = mjukt(klam(par.oppen * 1.5 - k * 0.08)), langs = h * 1.9, varv = blanda(9.5, 1.5, f) + 0.12 * Math.sin(t * 1.3 + k * 2);
+      const f = mjukt(klam(natt.utrullad * 1.5 - k * 0.08)), langs = h * 1.9, varv = blanda(9.5, 1.5, f) + 0.12 * Math.sin(t * 1.3 + k * 2);
       let v = 0.06 * Math.sin(t + k), px = x, py = -0.05;
       const p: P3[] = [];
       // Ju längre ut på skottet, desto hårdare är det rullat.
@@ -304,13 +289,13 @@ function ormbunksbron(vy: Varldsvy, ljus: Sken, { stort }: Pensel) {
     skott.klart();
     if (hall === ritad) return;
     ritad = hall;
-    const kvar = L - front, Rut = Math.sqrt(RM * RM + (STEG * kvar) / P), C = Y + Rut + 0.02;
+    const ut = Math.min(L, front + gasp), kvar = L - ut, Rut = Math.sqrt(RM * RM + (STEG * kvar) / P), C = Y + Rut + 0.02;
     for (let i = 0; i < n; i++) {
-      const s = lag[i * 3], u = lag[i * 3 + 1], h = lag[i * 3 + 2], q = s - front;
+      const s = lag[i * 3], u = lag[i * 3 + 1], h = lag[i * 3 + 2], q = s - ut;
       if (q <= 0) pos.setXYZ(i, X + u, Y + h * 0.9 + 0.03 * Math.sin((s / L) * P), Z0 - s);
       else {
         const r = Math.sqrt(Math.max(RM * RM * 0.2, Rut * Rut - (STEG * q) / P)), v = ((2 * P) / STEG) * (Rut - r) + darr * 2, smal = 1 - 0.5 * klam(q / 1.6), rr = r - h * smal - 0.3 * (u * smal) ** 2 * klam(q / 0.8);
-        pos.setXYZ(i, X + u * smal, C - rr * Math.cos(v), Z0 - front - rr * Math.sin(v));
+        pos.setXYZ(i, X + u * smal, C - rr * Math.cos(v), Z0 - ut - rr * Math.sin(v));
       }
     }
     pos.needsUpdate = true;
@@ -323,5 +308,5 @@ export function eldflugorna(vy: Varldsvy, ljus: Sken, pensel: Pensel) {
   sipporna(vy, ljus, pensel);
   fjarilsporten(vy, ljus, pensel);
   ormbunksbron(vy, ljus, pensel);
-  return lyktorna(vy, ljus);
+  lyktorna(vy, ljus);
 }

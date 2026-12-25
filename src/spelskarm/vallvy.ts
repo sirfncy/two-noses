@@ -21,9 +21,9 @@ const H = 2.15, RAD = [0.36, 0.84, 1.32, 1.8];
 /** Fårens grind: så hög är den, så högt lyfts den, och där sitter bjälken som den hänger i. */
 const HOG = 1.66, LYFT = 1.72, BALK = 4.05;
 
-const stolpe = (h: number, r: number, f: string, topp: string, n = 10): G[] => [cyl(r, r * 1.18, h, f, n).translate(0, h / 2 - 0.08, 0), pa(boll(r * 1.12, topp, n), 0, h - 0.07, 0, [0, 0, 0], [1, 0.55, 1])];
+export const stolpe = (h: number, r: number, f: string, topp: string, n = 10): G[] => [cyl(r, r * 1.18, h, f, n).translate(0, h / 2 - 0.08, 0), pa(boll(r * 1.12, topp, n), 0, h - 0.07, 0, [0, 0, 0], [1, 0.55, 1])];
 /** Ett brädstaket mellan två punkter. Brädorna sitter lite snett, som när någon har spikat för hand. */
-function staket([xa, za]: P2, [xb, zb]: P2, n: number, sist = true): G[] {
+export function staket([xa, za]: P2, [xb, zb]: P2, n: number, sist = true): G[] {
   const l = Math.hypot(xb - xa, zb - za), v = Math.atan2(za - zb, xb - xa), antal = Math.max(1, Math.round(l / 1.95)), d = l / antal, ut: G[] = [];
   for (let k = 0; k <= antal - (sist ? 0 : 1); k++) ut.push(...stolpe(H + slump(k, n) * 0.16, 0.12, TRA[(k + n) % 3], '#e7d6b6', 8).map((g) => pa(g, k * d, 0, 0, [0, 0, (slump(k, n + 1) - 0.5) * 0.05])));
   for (let k = 0; k < antal; k++) RAD.forEach((y, i) => ut.push(pa(brada(d + 0.14, 0.2, 0.07, TRA[(k * 2 + i + n) % 3]), (k + 0.5) * d, y + (slump(k * 4 + i, n) - 0.5) * 0.06, 0.13 + (k % 2) * 0.035, [0, 0, (slump(k * 4 + i, n + 2) - 0.5) * 0.045])));
@@ -141,11 +141,11 @@ function fargrinden(vy: Varldsvy, { stort }: Pensel, q: Vallning) {
   // Grinden i ett stycke: fyra brädor, en ram, en sned bräda och en skylt med ett får.
   const skylt = [pa(cyl(0.5, 0.5, 0.07, GUL, 28), g.b / 2 - 0.05, HOG / 2, 0.14, [P / 2, 0, 0]), kantad(pa(cyl(0.41, 0.41, 0.04, '#6fb04c', 28), g.b / 2 - 0.05, HOG / 2, 0.18, [P / 2, 0, 0]), 0.3), kantad(pa(farfigur(), g.b / 2 - 0.09, HOG / 2 - 0.27, 0.23, [0, 0, 0], [0.8, 0.8, 0.5]), 0.45)];
   const bladet = vy.lagg(sak(ihop([...blad(g.b - 0.1, HOG, VIT, GUL, 4), ...skylt].map((d) => kantad(d).translate(-g.b / 2 + 0.05, 0, 0))), 0.038), g.x, 0.1, g.z);
-  const spak = vy.lagg(sak(ihop([cyl(0.06, 0.075, ARM, '#8a5a34', 10).translate(0, ARM / 2, 0), pa(boll(0.2, GUL, 16), 0, ARM + 0.08, 0), pa(ring(0.085, 0.045, VIT), 0, ARM - 0.12, 0, [P / 2, 0, 0]), pa(ring(0.085, 0.04, JARN), 0, 0.72, 0, [P / 2, 0, 0])]), 0.035), rep.x, AXEL + 0.16, rep.z);
+  const spak = vy.lagg(utanSkugga(sak(ihop([cyl(0.06, 0.075, ARM, '#8a5a34', 10).translate(0, ARM / 2, 0), pa(boll(0.2, GUL, 16), 0, ARM + 0.08, 0), pa(ring(0.085, 0.045, VIT), 0, ARM - 0.12, 0, [P / 2, 0, 0]), pa(ring(0.085, 0.04, JARN), 0, 0.72, 0, [P / 2, 0, 0])]), 0.035)), rep.x, AXEL + 0.16, rep.z);
   // Trissorna snurrar när repet går, så att man ser åt vilket håll det drar.
   const trissor = manga(vy, ihop([pa(ring(HJUL, 0.055, JARN), 0, 0, 0), pa(cyl(HJUL - 0.02, HJUL - 0.02, 0.05, LJUSGUL, 20), 0, 0, 0, [P / 2, 0, 0]), ...[0, 1].map((k) => pa(lada(0.34, 0.06, 0.09, '#a5713f', 0.02), 0, 0, 0, [0, 0, k * (P / 2)])), pa(cyl(0.05, 0.05, 0.14, JARN, 10), 0, 0, 0, [P / 2, 0, 0])]), 2, 0.03);
   const hjul = new THREE.Group(), o = new THREE.Object3D(), T: [number, number][] = [[g.x + HJUL, BALK - 0.3], [g.x + S + 0.46, BALK - 0.3]];
-  trissor.m.frustumCulled = trissor.k.frustumCulled = false;
+  trissor.m.frustumCulled = trissor.k.frustumCulled = trissor.m.castShadow = false;
   hjul.add(trissor.m, trissor.k);
   vy.lagg(hjul, 0, 0, FRAM);
   stort(g.z, pa(lada(0.1, 0.1, 0.44, JARN, 0.02), T[0][0], T[0][1], g.z + 0.2), pa(lada(0.5, 0.12, 0.12, JARN, 0.02), T[1][0] - 0.2, T[1][1] + 0.02, g.z + 0.16), pa(lada(0.1, 0.1, 0.3, JARN, 0.02), T[1][0], T[1][1], g.z + 0.28));

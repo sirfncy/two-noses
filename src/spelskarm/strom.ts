@@ -36,10 +36,10 @@ vec4 mv=viewMatrix*vec4(p,1.);vD=-mv.z;vA=sin(f*3.1416)*(1.-abs(position.x)*1.2)
   vy.lagg(strimmor, 0, 0, 0);
   vy.bitar[vy.bitar.length - 1].z = z;
 
-  // Halsen i revet: en tjock läpp av korall runt ett mörkt hål.
-  const hal = 13.5, lapp = (x: number, y: number, c: number) => (brus(x * 2, y * 2, c * 2) > 0.55 ? '#ffb39c' : '#ff7d73');
+  // Halsen i revet: en tjock läpp av korall runt ett mörkt hål. Berget runt om är `nosform`.
+  const { hal } = p, lapp = (x: number, y: number, c: number) => (brus(x * 2, y * 2, c * 2) > 0.55 ? '#ffb39c' : '#ff7d73');
   vy.lagg(ihav(sak(ihop([
-    pa(farga(new THREE.TorusGeometry(1.42, 0.36, 9, 26), lapp), 0, 0, 0, [0, P / 2, 0]), pa(farga(new THREE.TorusGeometry(1.75, 0.4, 8, 22), (x, y) => (brus(x * 2 + 4, y * 2, 1) > 0.5 ? '#8b7bb0' : '#6d74ac')), 0.42, 0, 0, [0, P / 2, 0]),
+    pa(farga(new THREE.TorusGeometry(1.42, 0.36, 10, 34), lapp), 0, 0, 0, [0, P / 2, 0]), ...Array.from({ length: 9 }, (_, i) => { const a = i * 0.7 + slump(i, 3) * 0.3, s = 0.12 + slump(i, 5) * 0.12; return pa(boll(s, i % 3 ? '#ffb39c' : '#ffd84d', 9), -0.24 + slump(i, 7) * 0.1, cos(a) * (1.5 + slump(i, 9) * 0.2), sin(a) * (1.5 + slump(i, 9) * 0.2)); }),
     pa(svarv([[0, -1.4], [0.9, -1.2], [1.4, -0.2], [1.38, 0]], '#152a44', 20), 0.1, 0, 0, [0, 0, P / 2]),
   ]), 0.05)), hal, 1.45, z);
   // Kulan, kedjan och ringen på sin sten.

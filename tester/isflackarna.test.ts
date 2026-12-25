@@ -6,13 +6,13 @@ import { flackkant, innanfor, type Isflack } from '../src/regler/isflackar';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Byggare } from '../src/regler/tillagg';
 import type { Varld } from '../src/regler/varld';
-import { ELDEN, FJALL, GRANAR, LYKTOR, norrskensfjallet as bana } from '../src/varldar/norrskensfjallet';
+import { ELDEN, FJALL, GRANAR, HOJD, LYKTOR, norrskensfjallet as bana } from '../src/varldar/norrskensfjallet';
 import { medKompis, spelare, stall } from './spela';
 
 /** Isfläckarna på Norrskensfjället: den som rör en glider rakt fram och går inte att styra förrän den är av den. */
 const { skapa, vidSkal } = spelare(bana), glid = (v: Varld) => (v.egna as Fjallet).flackar;
-/** En värld vid skålen närmast fläcken. */
-const vid = (q: Isflack) => { const n = bana.skalar.reduce((a, s, k) => (Math.abs(s.z - q.z) < Math.abs(bana.skalar[a].z - q.z) ? k : a), 0); return skapa(vidSkal(n, lostaFore(bana, n))); };
+/** En värld vid skålen närmast fläcken. Snögubbens huvud har redan flugit hem, så att den stora isplätten är som de andra. */
+const vid = (q: Isflack) => { const n = bana.skalar.reduce((a, s, k) => (Math.abs(s.z - q.z) < Math.abs(bana.skalar[a].z - q.z) ? k : a), 0); return skapa(vidSkal(n, [...lostaFore(bana, n), 'kulan'])); };
 const spak = (x: number, z: number, mer: Partial<Styrning> = {}): Styrning => ({ ...STILLA, x, z, ...mer });
 const styr = (i: number, s: Styrning) => (i ? [STILLA, s] : [s, STILLA]) as [Styrning, Styrning];
 /** Ställer hunden bredvid fläcken, vänd mot den åt vinkeln a, och den andra ur vägen. */
@@ -25,7 +25,7 @@ function bredvid(v: Varld, i: 0 | 1, q: Isflack, a: number) {
   if (Math.hypot(van.x - q.x, van.z - q.z) < Math.max(q.b, q.d) + 2) stall(v, i ? 0 : 1, q.x > 0 ? -12.5 : 12.5, q.z, q.y);
   return [dx, dz] as const;
 }
-const [STOR] = FJALL.flackar;
+const STOR = FJALL.flackar.find((q) => q.y === HOJD.T && q.b > 2.5)!;
 
 test.each([0, 1] as const)('hund %i glider rakt fram över isen, och spaken gör ingenting förrän den är av', async (i) => {
   const v = await vid(STOR), h = v.hundar[i];
@@ -81,7 +81,8 @@ test.each([0, 1] as const)('hund %i som tar stopp mot något står still en stun
 test('den som står för långt från vännen bromsas mjukt på isen, och sitter aldrig fast', async () => {
   const v = await vid(STOR), h = v.hundar[1];
   bredvid(v, 1, STOR, Math.PI);
-  stall(v, 0, STOR.x, STOR.z + INST.isarMax - 0.6, STOR.y);
+  // Vännen står kvar nere på åsen.
+  stall(v, 0, STOR.x, STOR.z + INST.isarMax - 0.6, HOJD.AS);
   for (let n = 0; n < 120; n++) v.steg(styr(1, spak(0, -1)));
   expect(Math.hypot(h.vx, h.vz)).toBeLessThan(0.5);
   for (let n = 0; n < 60; n++) v.steg(styr(1, spak(0, 1)));

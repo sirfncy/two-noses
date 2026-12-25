@@ -37,6 +37,8 @@ export class Roret implements Tillagg {
   steg() {
     const mot = (nu: number, mal: number) => nu + Math.max(-DT * 5, Math.min(DT * 5, mal - nu));
     this.oppen = Math.max(0, this.oppen - DT);
+    // Benet börjar rulla när någon kommer, så att det syns och inte låter på långt håll.
+    if (this.f === 0 && !this.rum.v.hundar.some((h) => Math.abs(h.z - this.d.gul[2]) < 12)) return;
     this.gul = mot(this.gul, +klibbar(this.rum, 'ror'));
     this.bla = mot(this.bla, +(this.oppen > 0));
     const stopp = this.f < 1 ? 1 : this.f < 2 && this.f >= 1 && (this.f > 1 || this.gul > 0.8) ? 2 : this.f >= 2 && (this.f > 2 || this.bla > 0.8) ? 3 : this.f, forr = this.f;
@@ -99,8 +101,10 @@ export class Locket implements Tillagg {
   tid = 0;
   /** Så länge till väntar locket med att falla igen, tills den lilla är ute med svansen och allt. */
   private vantar = 0;
+  private lockform;
   constructor(private rum: Rum, readonly d: Fynddata['lock'], private fritt: () => boolean) {
     rum.bygg.rund(d.x, d.h, d.z, d.r * 1.05, d.h, true);
+    this.lockform = rum.bygg.rund(d.x, d.h + 0.6, d.z, d.r, 0.6, true);
   }
   /** Här ställer den lilla sig för att hoppa i. */
   get framfor(): [x: number, z: number] {
@@ -111,6 +115,7 @@ export class Locket implements Tillagg {
     this.vantar = this.vem !== null ? G.ut * 0.8 : Math.max(0, this.vantar - DT);
     const drar = klibbar(this.rum, 'lock') || this.vantar > 0, forr = this.oppet;
     this.oppet = Math.max(0, Math.min(1, this.oppet + (drar ? 2.6 : -1.6) * DT));
+    this.lockform.form.setEnabled(this.oppet < 0.1);
     if (forr > 0 && this.oppet === 0) this.rum.bygg.hand('fabrik:lock', this.d.x, this.d.h, this.d.z);
   }
   handling(h: HundLage, i: 0 | 1) {
@@ -204,8 +209,10 @@ export class Bubblan implements Tillagg {
   r = 0;
   antal = 0;
   constructor(private rum: Rum, readonly d: Fynddata['bubbla']) {
-    rum.bygg.rund(d.x, 1.7, d.z, 0.85, 1.7, true);
+    rum.bygg.rund(d.x, 3.6, d.z, 0.88, 3.6, true);
     rum.bygg.rund(d.spak[0], 0.9, d.spak[1], 0.3, 0.9, true);
+    // Slangen på golvet kliver de över.
+    rum.bygg.block({ x: (d.x + d.spak[0]) / 2, topp: 0.18, z: d.spak[1] + 0.2, b: d.x - d.spak[0] - 1, h: 0.18, d: 0.3, typ: 'hylla' });
   }
   steg() {
     this.r = Math.max(0, Math.min(1, this.r + (klibbar(this.rum, 'bubbla') ? 0.62 : -1.5) * DT));

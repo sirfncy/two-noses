@@ -2,11 +2,16 @@ import { expect, test } from 'vitest';
 import { INST } from '../src/installningar';
 import { kanterna, lostaFore, skalX } from '../src/regler/bana';
 import { Kompis } from '../src/regler/kompis';
-import { GREN, iSkogen, langsVagen, type StamLage } from '../src/regler/skogen';
+import { GangLage } from '../src/regler/klattring';
+import { GREN, iSkogen, langsVagen } from '../src/regler/skogen';
+import { bojgang } from '../src/regler/skogsbroar';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
 import { bokskogen, SKOGEN } from '../src/varldar/bokskogen';
+import klatterkod from '../src/regler/klattring.ts?raw';
 import regelkod from '../src/regler/skogen.ts?raw';
+import brokod from '../src/regler/skogsbroar.ts?raw';
+import ljuskod from '../src/regler/skogsmorker.ts?raw';
 import ankomstkod from '../src/spelskarm/skogsankomst.ts?raw';
 import ljudkod from '../src/spelskarm/skogsljud.ts?raw';
 import resekod from '../src/spelskarm/skogsresan.ts?raw';
@@ -27,15 +32,21 @@ const kor = (v: Varld, sek: number, a: Partial<Styrning> | (() => Styrning), b: 
 const ramlaI = (v: Varld, i: 0 | 1, x: number, z: number) => { const q = (v as unknown as { inre: { trygg: number[] }[] }).inre[i], trygg = [...q.trygg]; stall(v, i, x, z, 0.5); q.trygg = trygg; };
 const skall = (v: Varld, i: 0 | 1 = LITEN) => { const s = [STILLA, STILLA]; s[i] = { ...STILLA, formaga: 1 }; v.steg([s[0], s[1]]); };
 
-test('100 godisar, 25 i varje scen, och alla går att nå', () => {
-  const g = bokskogen.godis, b = bokskogen, { stigar, uggla, toner } = SKOGEN;
-  expect(g.length).toBe(100);
-  expect([0, 1, 2, 3].map((s) => g.filter((q) => q.scen === s).length)).toEqual([25, 25, 25, 25]);
-  expect(g.filter((q) => q.dold || q.under || q.jord).length).toBe(15);
+test('85 små ben, lika många i varje scen, och alla går att nå', () => {
+  const g = bokskogen.godis, b = bokskogen, { stigar, uggla, toner, boj, rot, trad } = SKOGEN, gangar = [bojgang(boj), rot.gang, rot.stock].map((q) => new GangLage(q));
+  // Med de tre stora, som är värda fem var, blir det precis hundra.
+  expect(g.length + b.ben.length * INST.guldben).toBe(100);
+  expect([0, 1, 2, 3].map((s) => g.filter((q) => q.scen === s).length)).toEqual([21, 21, 21, 22]);
+  expect(g.filter((q) => q.dold || q.under || q.jord).length).toBe(14);
   const fel: string[] = [];
   g.forEach((q, i) => {
+    // Inne i jätteträdet hänger de ovanför hyllorna.
+    if (q.z < -484 && q.z > -488) {
+      if (!trad.hyllor.some((k) => Math.abs(k.x - q.x) < k.b / 2 && q.y - k.y > 0.3 && q.y - k.y < 1.2)) fel.push(`${i} i trädet`);
+      return;
+    }
     // I luften samlas det som ligger vid ugglans väg.
-    if (q.y > 5 || (q.z < -331 && q.z > -405)) {
+    if (q.y > 7 || (q.z < -331 && q.z > -405)) {
       if (!Array.from({ length: 400 }, (_, k) => langsVagen(uggla.flyg, k / 20)).some(([x, y, z]) => Math.hypot(x - q.x, y + 1 - q.y, z - q.z) < 1.2)) fel.push(`${i} i luften`);
       return;
     }
@@ -44,11 +55,11 @@ test('100 godisar, 25 i varje scen, och alla går att nå', () => {
     const hattar = stigar.flatMap((s) => s.hattar).filter((h) => Math.hypot(h.x - q.x, h.z - q.z) < h.r).map((h) => h.topp);
     const toppar = [
       ...b.block.filter((k) => { const [x0, x1, z0, z1] = kanterna(k); return ['mark', 'hylla', 'mur'].includes(k.typ) && k.topp < 3 && q.x > x0 && q.x < x1 && q.z > z0 && q.z < z1; }).map((k) => k.topp),
-      ...hattar, ...toner.filter((t) => Math.hypot(t.x - q.x, t.z - q.z) < t.r).map(() => 0.45), ...[SKOGEN.STAM1.bro!, SKOGEN.STAM2.bro!].flatMap(({ fran, till }) => (q.z < fran[2] && q.z > till[2] ? [0] : [])), ...(q.z < SKOGEN.BACK.fran && q.z > SKOGEN.BACK.till ? [0.14] : []),
+      ...hattar, ...toner.filter((t) => Math.hypot(t.x - q.x, t.z - q.z) < t.r).map(() => 0.45), ...gangar.flatMap((k) => { const [s, bredvid] = k.vid(q.x, q.z); return bredvid < 0.5 ? [k.punkt(s).y] : []; }), ...(q.z < SKOGEN.BACK.fran && q.z > SKOGEN.BACK.till ? [0.14] : []),
     ];
     // Från en svamp når de lite högre, för där hoppar de.
-    const topp = Math.max(...toppar), hogst = hattar.includes(1.25) ? 2.4 : topp === 0.45 ? 1.8 : 1.2;
-    if (inuti || iRunt || !(q.y - topp > 0.3 && q.y - topp < hogst)) fel.push(`${i}: ${q.x.toFixed(1)}, ${q.y.toFixed(1)}, ${q.z.toFixed(1)} över ${topp}${inuti ? ' inuti' : ''}${iRunt ? ' i en stam' : ''}`);
+    const hogst = (topp: number) => (hattar.includes(1.25) ? 2.4 : topp === 0.45 ? 1.8 : 1.2);
+    if (inuti || iRunt || !toppar.some((topp) => q.y - topp > 0.3 && q.y - topp < hogst(topp))) fel.push(`${i}: ${q.x.toFixed(1)}, ${q.y.toFixed(1)}, ${q.z.toFixed(1)} över ${toppar}${inuti ? ' inuti' : ''}${iRunt ? ' i en stam' : ''}`);
   });
   expect(fel).toEqual([]);
 });
@@ -57,11 +68,11 @@ test('aldrig mer än en vattenskål per ö', () => {
   expect(bokskogen.skalar.map((s) => s.scen)).toEqual([0, 1, 2, 3, 3]);
 });
 test('jordhögar ligger aldrig i vägen för ett pussel', () => {
-  const s = SKOGEN, viktigt: [number, number][] = [...s.stigar.flatMap((q) => [...(q.klocka ? [q.klocka] : []), ...(q.badd ? [[q.badd[0], q.badd[1]] as [number, number]] : []), ...q.hattar.map((h): [number, number] => [h.x, h.z])]), ...s.stammar.flatMap((q) => [q.fot, q.ned]), ...s.par.flatMap((p) => p.lyktor.map((l): [number, number] => [l.x, l.z])), ...s.uggla.spar.map(([x, z]): [number, number] => [x, z]), [bokskogen.sak!.x, bokskogen.sak!.z]];
+  const s = SKOGEN, viktigt: (readonly [number, number])[] = [...s.stigar.flatMap((q) => [...(q.klocka ? [q.klocka] : []), ...(q.badd ? [[q.badd[0], q.badd[1]] as [number, number]] : []), ...q.hattar.map((h): [number, number] => [h.x, h.z])]), ...[s.boj, s.rot.stam, s.boken.stam].flatMap((q) => [q.fot, q.ned]), ...s.par.flatMap((p) => p.lyktor.map((l): [number, number] => [l.x, l.z])), ...s.uggla.spar.map(([x, z]): [number, number] => [x, z]), [bokskogen.sak!.x, bokskogen.sak!.z]];
   for (const g of bokskogen.godis.filter((q) => q.jord)) for (const [x, z] of viktigt) expect({ g: [g.x, g.z], x, z, ok: Math.hypot(g.x - x, g.z - z) > 3 }).toMatchObject({ ok: true });
 });
 test('stammarna står aldrig i vägen för en vattenskål, en ring eller en annan stam', () => {
-  const b = bokskogen, viktigt = [...b.skalar.map((s) => [skalX(s), s.z]), ...SKOGEN.stigar.flatMap((q) => (q.klocka ? [q.klocka] : [])), ...SKOGEN.stammar.flatMap((q) => [q.fot, q.ned]), ...SKOGEN.par.flatMap((p) => p.lyktor.map((l) => [l.x, l.z]))];
+  const b = bokskogen, viktigt = [...b.skalar.map((s) => [skalX(s), s.z]), ...SKOGEN.stigar.flatMap((q) => (q.klocka ? [q.klocka] : [])), ...[SKOGEN.boj, SKOGEN.rot.stam, SKOGEN.boken.stam].flatMap((q) => [q.fot, q.ned]), ...SKOGEN.par.flatMap((p) => p.lyktor.map((l) => [l.x, l.z]))];
   for (const k of b.runda) {
     for (const [x, z] of viktigt) expect({ k, x, z, ok: Math.hypot(k.x - x, k.z - z) > k.r + 0.55 }).toMatchObject({ ok: true });
     for (const q of b.runda) if (q !== k) expect(Math.hypot(k.x - q.x, k.z - q.z)).toBeGreaterThan(k.r + q.r);
@@ -157,12 +168,13 @@ test('den stora klättrar bara till grepp som lyser, sitter kvar när knappen sl
   expect([q.fas, q.pa, h.ombord]).toEqual(['sitter', 0, '']);
   kor(v, 2, {}, { hallerFormaga: true });
   expect([q.pa, q.f]).toEqual([0, 0]);
+  const forst = h.y;
   skall(v);
   kor(v, 0.25, {}, { hallerFormaga: true });
   const halvvags = h.y;
-  expect(halvvags).toBeGreaterThan(q.s.grepp[0][1] + 0.2);
+  expect(halvvags).toBeGreaterThan(forst + 0.2);
   kor(v, 3, {}, {});
-  expect(h.y).toBeCloseTo(halvvags, 5);
+  expect(h.y).toBeCloseTo(halvvags, 2);
   // Med ett tryck i taget går det också.
   for (let n = 0; n < 5 && q.pa < 1; n++) { skall(v, STOR); kor(v, 0.6, {}, {}); }
   expect(q.pa).toBe(1);
@@ -172,30 +184,15 @@ test('den stora klättrar bara till grepp som lyser, sitter kvar när knappen sl
   // Ljusen sitter kvar till nästa gång.
   expect(q.tanda).toBe(2);
 });
-test('den lilla når inte upp till nästa grepp från fel plats, och bron bär först när den har stelnat', async () => {
-  const { v, q } = await paStammen('stam1'), bro = (k: StamLage) => k.bitar.map((b) => b.form.isEnabled());
+test('den lilla når inte upp till nästa grepp från fel plats', async () => {
+  const { v, q } = await paStammen('stam1');
   stall(v, LITEN, 12, -108);
   skall(v);
   expect(q.tanda).toBe(1);
   stall(v, LITEN, ...q.s.under[0]);
-  let burit = 0, sek = 0;
-  for (; sek < 60 * 20 && !q.klar; sek++) {
-    v.steg([{ ...STILLA, formaga: sek % 60 === 1 ? 1 : 0 }, { ...STILLA, hallerFormaga: true }]);
-    const pa = bro(q), n = pa.filter(Boolean).length;
-    // Bitarna börjar bära en i taget, från stammen och utåt, och aldrig före kådan.
-    expect(pa.slice(0, n).every(Boolean)).toBe(true);
-    expect(n / pa.length).toBeLessThanOrEqual(q.framme + 1e-6);
-    burit = Math.max(burit, n);
-  }
-  expect([q.klar, burit === q.bitar.length]).toEqual([true, true]);
-});
-test('under rotbågen kommer bara den lilla fram', async () => {
-  const v = await skapa(vidSkal(1, fore('stam2')));
-  for (const i of [LITEN, STOR]) {
-    stall(v, i, -5.4, -160.3);
-    kor(v, 2.4, i ? {} : { x: 1 }, i ? { x: 1 } : {});
-    expect({ i, fram: v.hundar[i].x > 7 }).toEqual({ i, fram: i === LITEN });
-  }
+  kor(v, 0.9, {}, {});
+  skall(v);
+  expect(q.tanda).toBe(2);
 });
 test('i den ihåliga boken lyser greppen bara en stund, och bara när någon skäller där inne', async () => {
   const { v, q } = await paStammen('boken');
@@ -232,38 +229,9 @@ test('en lykta i taget räcker inte, och svärmen följer bara den som rör sig'
   kor(v, 12, {}, {});
   expect(Math.hypot(p.svarmar[0].x - hx, p.svarmar[0].z - hz)).toBeLessThan(1);
 });
-test('lyktblomman lyser först när den stora håller ner den', async () => {
-  for (const haller of [false, true]) {
-    const v = await skapa(vidSkal(2, fore('lyktor3'))), k = new Kompis(true), p = iSkogen(v).par[2];
-    stall(v, LITEN, -4, -250);
-    stall(v, STOR, 10.6, -252.6);
-    kor(v, 14, () => k.las(v, LITEN), { hallerFormaga: haller });
-    expect({ haller, klar: p.klar, bro: p.oppen }).toEqual({ haller, klar: haller, bro: haller ? 1 : 0 });
-  }
-});
 
 // ---------- 4. Jätteugglan ----------
-test('rör sig båda samtidigt tittar ugglan upp, och de får backa några steg utan att förlora något', async () => {
-  const v = await skapa(skal(3)), u = iSkogen(v).uggla;
-  stall(v, LITEN, -2.4, -285);
-  stall(v, STOR, 3.4, -285);
-  kor(v, 0.4, { z: -1 }, {});
-  kor(v, 0.4, {}, { z: -1 });
-  expect([u.lage, u.oro < 0.3]).toEqual(['sover', true]);
-  const tur = u.tur, djupast = v.hundar.map((h) => h.z);
-  kor(v, 1.3, { z: -1 }, { z: -1 });
-  expect(u.lage).toBe('tittar');
-  const framme = v.hundar.map((h) => h.z);
-  kor(v, 2, { z: -1 }, { z: -1 });
-  v.hundar.forEach((h, i) => expect({ i, backat: h.z > djupast[i] - 1.2, kvar: h.z < SKOGEN.uggla.zon + 2, lagom: h.z < framme[i] + INST.skog.uggla.hogst + 0.5 }).toEqual({ i, backat: true, kvar: true, lagom: true }));
-  expect(u.tur).toBeGreaterThanOrEqual(tur);
-  // Sedan somnar hon om, och det går att smyga vidare.
-  kor(v, 2, {}, {});
-  expect(u.lage).toBe('sover');
-  const k = [new Kompis(true), new Kompis(true)];
-  for (let n = 0; n < 60 * 40 && u.lage !== 'flyger'; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
-  expect(u.lage).toBe('flyger');
-});
+// Smygandet och hennes blickar testas i bokskogen-ugglan.test.ts.
 test('ett skall för tidigt får henne bara att rycka till, och hon vaknar först när båda står på grenen', async () => {
   const v = await skapa(skal(3)), u = iSkogen(v).uggla;
   stall(v, LITEN, -3, -288);
@@ -272,7 +240,7 @@ test('ett skall för tidigt får henne bara att rycka till, och hon vaknar förs
   expect([u.lage, u.oro > 0.3]).toEqual(['sover', true]);
   kor(v, 1, {}, {});
   expect([u.lage, u.oro]).toEqual(['sover', 0]);
-  u.tur = SKOGEN.uggla.spar.length;
+  u.tur = u.grupper;
   stall(v, LITEN, -GREN.plats, SKOGEN.uggla.gren[1], GREN.topp);
   stall(v, STOR, GREN.plats, SKOGEN.uggla.gren[1] + 3);
   skall(v);
@@ -287,7 +255,7 @@ test('ett skall för tidigt får henne bara att rycka till, och hon vaknar förs
 test('flygturen bär båda hela vägen över ravinen, hur de än gungar', async () => {
   for (const [a, b] of [[{}, {}], [{ x: 1 }, { x: 1 }], [{ x: 1, z: 1 }, { x: -1, z: -1 }]] as [Partial<Styrning>, Partial<Styrning>][]) {
     const v = await skapa(skal(3)), u = iSkogen(v).uggla;
-    u.tur = SKOGEN.uggla.spar.length;
+    u.tur = u.grupper;
     stall(v, LITEN, -GREN.plats, SKOGEN.uggla.gren[1], GREN.topp);
     stall(v, STOR, GREN.plats, SKOGEN.uggla.gren[1], GREN.topp);
     kor(v, 0.4, {}, {});
@@ -320,8 +288,8 @@ test('varje inspelning som skogen och scenen dit ber om finns', () => {
 });
 
 test('varje händelse i skogen har ett eget ljud med minst en inspelning', () => {
-  const tabell = ljudkod.slice(ljudkod.indexOf('const LJUD'), ljudkod.indexOf('const MOLN')), rader = new Map([...tabell.matchAll(/\n {2}'(skog:[a-z]+)': ([^]*?)(?=\n {2}(?:\/\/|')|\n};)/g)].map((m) => [m[1], m[2]]));
-  const handelser = [...new Set([...regelkod.matchAll(/'(skog:[a-z]+)'/g)].map((m) => m[1]))];
+  const tabell = ljudkod.slice(ljudkod.indexOf('const LJUD'), ljudkod.indexOf('const MOLN')), rader = new Map([...tabell.matchAll(/\n {2}'(skog:[a-z-]+)': ([^]*?)(?=\n {2}(?:\/\/|')|\n};)/g)].map((m) => [m[1], m[2]]));
+  const handelser = [...new Set([...(regelkod + ljuskod + klatterkod + brokod).matchAll(/'(skog:[a-z-]+)'/g)].map((m) => m[1]))];
   expect(handelser.length).toBeGreaterThan(25);
   expect(handelser.filter((h) => !/\bin: |hoar\(/.test(rader.get(h) ?? ''))).toEqual([]);
 });

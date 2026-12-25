@@ -40,12 +40,12 @@ export const LANDSKAP: Record<Bana['miljo'], Landskap> = {
     ],
   },
   skog: {
-    dis: '#1f4a63', topp: '#0f2338', glod: '#3f7f96', luft: ['#8db8f0', '#2a5550', 1.05], sol: ['#c4dcff', 1.75], moln: ['#2a5670', '#1c3f56'],
-    horn: 'radial-gradient(85% 75% at 8% -14%, rgb(150 205 255 / 0.13), transparent 70%), radial-gradient(75% 85% at 50% 48%, transparent 62%, rgb(12 22 58 / 0.24))',
+    dis: '#1a2c52', topp: '#0a1230', glod: '#335a8c', luft: ['#7f9df0', '#2b3566', 0.95], sol: ['#c2d2ff', 1.5], moln: ['#24386a', '#182a50'],
+    horn: 'radial-gradient(85% 75% at 8% -14%, rgb(150 190 255 / 0.12), transparent 70%), radial-gradient(75% 85% at 50% 48%, transparent 60%, rgb(9 12 44 / 0.34))',
     kullar: [
-      { farg: '#1f4760', z: -124, hojd: (x) => 15 + sin(x * 0.05) * 5 + sin(x * 0.13 + 1) * 2 },
-      { farg: '#1a3c50', z: -121, hojd: (x) => 9 + sin(x * 0.07 + 2) * 4 + sin(x * 0.19) * 1.2 },
-      { farg: '#17343f', z: -118, hojd: (x) => 4 + sin(x * 0.09 + 4) * 2.4 },
+      { farg: '#1c2f58', z: -124, hojd: (x) => 15 + sin(x * 0.05) * 5 + sin(x * 0.13 + 1) * 2 },
+      { farg: '#162649', z: -121, hojd: (x) => 9 + sin(x * 0.07 + 2) * 4 + sin(x * 0.19) * 1.2 },
+      { farg: '#121f3c', z: -118, hojd: (x) => 4 + sin(x * 0.09 + 4) * 2.4 },
     ],
   },
   hav: {
@@ -82,7 +82,7 @@ export const LANDSKAP: Record<Bana['miljo'], Landskap> = {
     ],
   },
   rymd: {
-    dis: '#1b1a38', topp: '#0d0c20', glod: '#2f2d5c', luft: ['#c6cbff', '#5d5a88', 1.15], sol: ['#fff4d8', 2.1], moln: ['#252347', '#1d1b3c'],
+    dis: '#161531', topp: '#07060f', glod: '#292754', luft: ['#c2c8ff', '#55528a', 1.05], sol: ['#fff4d8', 2.5], moln: ['#252347', '#1d1b3c'],
     horn: 'radial-gradient(90% 80% at 8% -12%, rgb(178 170 255 / 0.2), transparent 70%), radial-gradient(75% 85% at 50% 48%, transparent 62%, rgb(16 12 48 / 0.26))',
     kullar: [
       { farg: '#23213f', z: -124, hojd: (x) => 9 + sin(x * 0.045) * 4 + sin(x * 0.12 + 1) * 1.6 - 4 * Math.exp(-(((x + 45) / 15) ** 2)) },

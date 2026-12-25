@@ -8,7 +8,7 @@ const klam = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), m
 interface Stil { sim: number; vagg: number; pitch: number; roll: number; paddla: number; settTag: number; tagTid: number; sista: number; hojd: number; ner: number }
 const stilar = new WeakMap<Hund, Stil>();
 
-/** Hunden simmar: kroppen lägger sig framåt i farten och reser sig vid simtagen, och tassarna hundsimmar. På botten går den som vanligt, men i ultrarapid. */
+/** Hunden simmar: kroppen lägger sig framåt i farten och reser sig vid simtagen, och tassarna hundsimmar. På botten går den som vanligt, men i ultrarapid. Svaret är hur mycket den simmar, 0 till 1. */
 export function simstil(hund: Hund, k: Karaktar, h: HundLage, s: Simmare, t: number, dt: number) {
   const q = stilar.get(hund) ?? { sim: 0, vagg: 0, pitch: 0, roll: 0, paddla: 0, settTag: s.antal, tagTid: 9, sista: h.vinkel, hojd: 1, ner: hund.f.kropp.position.y }, { f } = hund;
   stilar.set(hund, q);
@@ -31,7 +31,7 @@ export function simstil(hund: Hund, k: Karaktar, h: HundLage, s: Simmare, t: num
   q.ner += (f.kropp.position.y - q.ner) * mjukt;
   f.g.scale.set(1 / Math.sqrt(q.hojd), q.hojd, 1 / Math.sqrt(q.hojd));
   f.kropp.position.y = q.ner;
-  if (q.sim < 0.01) return;
+  if (q.sim < 0.01) return 0;
   const a = q.sim, mitt = k.kropp.hojd * 0.5, p = q.pitch * a, nos = f.g.rotation.y;
   // Vrids runt kroppens mitt, inte runt tassarna. Det läggs ovanpå en volt, eller sättet att stå när den dricker.
   const v = f.g.rotation.x, skjut = (Math.sin(v + p) - Math.sin(v)) * mitt + q.vagg * a * k.kropp.hojd * 0.24;
@@ -46,4 +46,5 @@ export function simstil(hund: Hund, k: Karaktar, h: HundLage, s: Simmare, t: num
     m.rotation.x += (mal - m.rotation.x) * a;
     m.rotation.z = sida * a * (0.16 + tag * 0.35 + Math.cos(fas) * 0.12);
   }
+  return q.sim;
 }

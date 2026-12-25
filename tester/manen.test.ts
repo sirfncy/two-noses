@@ -4,7 +4,7 @@ import { kanterna, lostaFore, skalX } from '../src/regler/bana';
 import type { Rymd } from '../src/regler/rymd';
 import { STILLA } from '../src/regler/styrning';
 import type { Sparat, Varld } from '../src/regler/varld';
-import { LJUSSTENAR, manen, PLANET } from '../src/varldar/manen';
+import { DALEN, LJUSSTENAR, manen, PLANET, RAVINEN, STIGEN } from '../src/varldar/manen';
 import landningskod from '../src/spelskarm/manlandning.ts?raw';
 import resekod from '../src/spelskarm/manresa.ts?raw';
 import ljudkod from '../src/spelskarm/rymdljud.ts?raw';
@@ -20,16 +20,16 @@ test('två hundar klarar hela kapitlet, lika långt som de andra', async () => {
   const r = await spela({ varje: (v) => { const m = v.moment()?.id ?? 'slut'; if (m !== sist) tider[(sist = m)] = Math.round(v.stegNr * INST.steg); } });
   console.log(tider);
   expect({ klar: r.v.klar, moment: r.moment, lage: r.lage }).toMatchObject({ klar: true, moment: undefined });
-  expect(r.tid).toBeGreaterThan(148);
-  expect(r.tid).toBeLessThan(195);
+  expect(r.tid).toBeGreaterThan(205);
+  expect(r.tid).toBeLessThan(290);
 });
 test('två hundar hittar alla tre guldbenen', async () => {
   const r = await spela({ extra: true });
   expect({ klar: r.v.klar, moment: r.moment, ben: [...r.v.ben].sort() }).toEqual({ klar: true, moment: undefined, ben: [0, 1, 2] });
 });
 test('en hund ensam klarar ingen av öarna', async () => {
-  // Den första går att hoppa sig igenom fram till klippan. Sedan behövs båda överallt.
-  await Promise.all([[0, -46], [1, -124], [2, -238], [3, -424], [4, -460]].flatMap(([n, slut]) => ([0, 1] as const).map(async (bara) => {
+  // Den första går att hoppa sig igenom fram till landaren, och på den andra stannar man vid berget som ingen kan klyva själv. Sedan behövs båda överallt.
+  await Promise.all([[0, 434], [1, 48], [2, RAVINEN.bak], [3, -238], [4, STIGEN[0] - 2]].flatMap(([n, slut]) => ([0, 1] as const).map(async (bara) => {
     const r = await spela({ bara, sparat: skal(n), sekunder: 40 });
     expect({ n, bara, kvar: r.v.hundar[bara].z > slut - 4, klar: r.v.klar }).toEqual({ n, bara, kvar: true, klar: false });
   })));
@@ -66,18 +66,20 @@ for (const dator of [0, 1] as const)
     expect(Math.max(...Object.values(langst))).toBeLessThan(60);
   }, 60000);
 
-test('100 godisar, 25 i varje scen, och alla går att nå', () => {
-  const g = manen.godis, b = manen;
-  expect(g.length).toBe(100);
-  expect([0, 1, 2, 3].map((s) => g.filter((q) => q.scen === s).length)).toEqual([25, 25, 25, 25]);
-  expect(g.filter((q) => q.dold).length).toBe(15);
+test('85 godisar, 17 i varje scen, och alla går att nå', async () => {
+  const g = manen.godis, b = manen, { bilen } = (await skapa()).egna as Rymd;
+  expect(g.length).toBe(85);
+  expect([0, 1, 2, 3, 4].map((s) => g.filter((q) => q.scen === s).length)).toEqual([17, 17, 17, 17, 17]);
+  expect(g.filter((q) => q.dold).length).toBe(13);
   const fel: string[] = [];
   g.forEach((q, i) => {
     const namn = `${i}: ${q.x.toFixed(1)}, ${q.y.toFixed(1)}, ${q.z.toFixed(1)}`;
     // Runt planeten når man det som svävar en bit ovanför ytan.
     if (q.egen) {
       const avst = PLANET.z.some((z) => Math.abs(z - q.z) < 0.01) ? Math.hypot(q.x - PLANET.x, q.y - PLANET.y) - R.planet.r : 9;
-      if (avst < 0.4 || avst > 1.8) fel.push(namn);
+      // Genom dalen tar månbilen det: lågt över marken, i ringarna eller i det stora hoppet.
+      const over = q.z < DALEN.fram && q.z > DALEN.bak ? q.y - (bilen.mark(q.x, q.z) ?? DALEN.golv) : 9;
+      if ((avst < 0.4 || avst > 1.8) && (over < 0.6 || over > 13)) fel.push(namn);
       return;
     }
     // Under stjärnan, och över kratrarna där man flyger ihop eller hoppar.

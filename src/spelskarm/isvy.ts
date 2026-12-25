@@ -3,7 +3,7 @@ import { brus } from '../karaktarer/pals';
 import type { Fjallet } from '../regler/fjallet';
 import type { IsbitLage } from '../regler/isblock';
 import type { Handelse } from '../regler/varld';
-import { ELDEN, FJALL, HOJD } from '../varldar/norrskensfjallet';
+import { ELDEN, FJALL, HOJD, STUBBEN } from '../varldar/norrskensfjallet';
 import { varmtsken, type Kallpensel } from './fjall';
 import { isfargen, isgenom, KONTUR, NORR } from './fjallfarg';
 import { Narflock, type Klumpar } from './fjallflock';
@@ -16,11 +16,12 @@ import { Visare } from './pilar';
 import { isen, isform, isnat, kedja, R_REP, repfarg } from './repvy';
 import { halvor, type Vem } from './ringar';
 import { Slang } from './slang';
+import { Stoppvy } from './stoppvy';
 import { tvapil } from './tvapil';
 import type { Varldsvy } from './varldsvy';
 
 type G = THREE.BufferGeometry;
-const P = Math.PI, V3 = THREE.Vector3, VIT = '#fffaf0';
+const P = Math.PI, V3 = THREE.Vector3, VIT = '#fffaf0', KROKEN = STUBBEN.z;
 const klam = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mot = (a: number, b: number, f: number) => a + (b - a) * f, mjukt = (x: number) => { const t = klam(x); return t * t * (3 - 2 * t); };
 
 /** Ett isblock med runda hörn och lite buktiga sidor. Botten i origo. */
@@ -41,9 +42,10 @@ function bandet(b: number, y: number, halv: number, vem: Vem): G {
 
 /** Var man ska stå vid varje block: den som knuffar, den som är stopp, och märket där blocket passar. */
 const PLATSER: Record<string, { tryck: [number, number, Vem]; stopp?: [number, number, Vem]; mal: [number, number]; hall: number }> = {
-  stoppet: { tryck: [-8.2, -103.8, 'klibb'], stopp: [1.45, -103.8, 'skall'], mal: [0, -103.8], hall: -P / 2 },
-  kroken: { tryck: [8.6, -114.6, 'skall'], stopp: [-1.6, -114.6, 'klibb'], mal: [0, -114.6], hall: P / 2 },
-  benbiten: { tryck: [8.7, -133.4, 'alla'], stopp: [-3.9, -133.4, 'alla'], mal: [-2.6, -133.4], hall: P / 2 },
+  stoppet: { tryck: [-8.2, -103.8, 'klibb'], mal: [0, -103.8], hall: -P / 2 },
+  // I hörnet ställer sig den stora bakom blocket och den lilla framför det.
+  kroken: { tryck: [8.6, KROKEN, 'klibb'], stopp: [0, -112.6, 'skall'], mal: [0, KROKEN], hall: P / 2 },
+  benbiten: { tryck: [8.7, -133.4, 'skall'], stopp: [-4, -133.4, 'klibb'], mal: [-2.6, -133.4], hall: P / 2 },
   stora: { tryck: [-9.1, -144.2, 'klibb'], mal: [-1.1, -144.2], hall: -P / 2 },
   lilla: { tryck: [8.8, -144.2, 'skall'], mal: [0.95, -144.2], hall: P / 2 },
 };
@@ -94,9 +96,11 @@ export class Isvy {
   private tappar: Narflock;
   private tappfarg: THREE.InstancedBufferAttribute;
   private gnistor = 0;
+  private stoppen: Stoppvy;
 
   constructor(private vy: Varldsvy, kall: Kallpensel, private klumpar: Klumpar, private rok: Snorok) {
     this.f = vy.v.egna as Fjallet;
+    this.stoppen = new Stoppvy(vy, kall, klumpar, rok);
     this.block = this.f.isen.block.map((q, nr) => this.byggBlock(q, nr));
     this.propp = this.byggProppen();
 
@@ -145,7 +149,7 @@ export class Isvy {
     vy.rot.add(g);
     const [tx, tz, tv] = plats.tryck, pil = vem === 'alla' ? tvapil() : new Visare(vem);
     vy.rot.add(pil.g);
-    return { q, g, is, ben, pol, tass: new Golvtass(vy, tv, tx, y, tz), tass2: plats.stopp ? new Golvtass(vy, plats.stopp[2], plats.stopp[0], y, plats.stopp[1]) : null, tass3: id === 'kroken' ? new Golvtass(vy, 'skall', 0, y, -112.7) : null, ram: new Golvram(vy, b, plats.mal[0], y, plats.mal[1]), pil, vagt: 0 };
+    return { q, g, is, ben, pol, tass: new Golvtass(vy, tv, tx, y, tz), tass2: plats.stopp ? new Golvtass(vy, plats.stopp[2], plats.stopp[0], y, plats.stopp[1]) : null, tass3: id === 'kroken' ? new Golvtass(vy, 'klibb', 0, y, KROKEN + 2) : null, ram: new Golvram(vy, b, plats.mal[0], y, plats.mal[1]), pil, vagt: 0 };
   }
 
   private byggProppen() {
@@ -163,6 +167,7 @@ export class Isvy {
   }
 
   handelse(h: Handelse) {
+    this.stoppen.handelse(h);
     const { rok, vy, klumpar } = this, runt = (n: number, r: number, fart: number, s: number, liv: number, hojd = 0.15, a = 0.7) => { for (let k = 0; k < n; k++) { const v = (k / n) * 2 * P + slump(k, 1); rok.puff([h.x + Math.sin(v) * r, h.y + hojd, h.z + Math.cos(v) * r], [Math.sin(v) * fart, 0.5 + slump(k, 2) * 0.7, Math.cos(v) * fart], s * (0.8 + slump(k, 3) * 0.5), liv, a, 2.1); } };
     const skarvor = (n: number, langt: number, hojd: number, s: number) => { for (let k = 0; k < n; k++) { const v = slump(k, 5) * 2 * P, l = langt * (0.4 + slump(k, 6)); klumpar.kasta([h.x, h.y + 0.3, h.z], [h.x + Math.sin(v) * l, h.y - 0.3, h.z + Math.cos(v) * l], hojd * (0.5 + slump(k, 7)), 0.5 + slump(k, 8) * 0.3, s * (0.6 + slump(k, 9) * 0.8), 0, true); } };
     if (h.typ === 'fjall:knuff') runt(4, 0.2, 1, 0.16, 0.5, -0.3);
@@ -173,7 +178,7 @@ export class Isvy {
     if (h.typ === 'fjall:kil') { const y = h.y; for (const s of [-1, 1]) for (let k = 0; k < 6; k++) rok.puff([h.x + s * 1.3 + (slump(k, 1) - 0.5), y + 0.05, h.z + (slump(k, 2) - 0.5) * 4.6], [s * 1.2, 1.3 + slump(k, 3), 0], 0.34, 1, 0.75, 2.2); vy.puff(h.x, y + 0.2, h.z, '#ffffff', 20, 5); }
     if (h.typ === 'fjall:smalt') vy.puff(h.x, h.y + 0.6, h.z, '#ffd257', 20, 5), vy.puff(h.x, h.y + 0.4, h.z, '#cfeefa', 14, 4);
     if (h.typ === 'fjall:spricker' && h.nr) (this.propp.tid[h.nr - 1] = 0), skarvor(7, 3, 1.2, 0.11), vy.puff(h.x, h.y + 0.2, h.z + 1.6, '#dff5ff', 12, 4);
-    if (h.typ === 'fjall:darrar') runt(6, 1.7, 0.6, 0.2, 0.6, 1.2);
+    if (h.typ === 'fjall:darrar') h.z > -100 ? runt(6, 1.7, 0.6, 0.2, 0.6, 1.2) : runt(5, 0.3, 0.5, 0.16, 0.6, 0.7);
     if (h.typ === 'fjall:klocka') { const [x, y, z] = FJALL.klockor[h.nr ?? 0], f = NORR[(h.nr ?? 0) % NORR.length]; vy.puff(x, y - 0.2, z + 0.2, f[0], 5, 2.4), vy.puff(x, y - 0.2, z + 0.2, f[1], 3, 1.8); }
   }
 
@@ -197,6 +202,7 @@ export class Isvy {
   rita(t: number, dt: number) {
     const { vy, f } = this, { hundar } = vy.v;
     for (const b of this.block) this.ritaBlock(b, t, dt);
+    this.stoppen.rita(t, dt);
     this.ritaProppen(t, dt);
     // Istapparna svänger och lyser när de klingar.
     const o = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
@@ -225,13 +231,17 @@ export class Isvy {
   private ritaBlock(b: Blockvy, t: number, dt: number) {
     const { q, g, is } = b, { d } = q, { vy } = this, a = vy.andel, x = mot(q.forr.x, q.x, a), z = mot(q.forr.z, q.z, a), f = mot(q.forr.f, q.f, a), { hundar } = vy.v;
     g.visible = d.z < Narflock.fram + 4 && d.z > Narflock.bak;
-    const har = g.visible && !vy.film && !q.klar && hundar.some((h) => h.z > d.z - 3 && h.z < d.z + 12 && Math.abs(h.y - d.y) < 1.4), plats = PLATSER[d.id], horn = !!b.tass3 && !q.ror && Math.abs(q.x) < 0.3, hemma = !q.ror && Math.hypot(q.x - d.x, q.z - d.z) < 0.2, pa_ = (p: [number, number, Vem] | undefined, r = 1.15) => !p || hundar.some((h) => Math.hypot(h.x - p[0], h.z - p[1]) < r);
+    const langt = b.tass3 ? 13 : 3, har = g.visible && !vy.film && !q.klar && hundar.some((h) => h.z > d.z - langt && h.z < d.z + 12 && Math.abs(h.y - d.y) < 1.4), plats = PLATSER[d.id], horn = !!b.tass3 && !q.ror && Math.abs(q.x) < 0.3, hemma = !q.ror && Math.hypot(q.x - d.x, q.z - d.z) < 0.2, pa_ = (p: readonly [number, number, ...unknown[]] | undefined, r = 1.15) => !p || hundar.some((h) => Math.hypot(h.x - p[0], h.z - p[1]) < r);
+    // Pilen kommer när det går att knuffa: när vännen är på sin plats, eller när snön framför är borta.
+    const tapp = this.f.isen.tapp(q), hogar = this.f.isen.hogarna(q), fritt = tapp ? tapp.star || (tapp.lage === 'hanger' && pa_(tapp.d.ring, 2.2)) : b.tass3 ? !hogar.some((h) => h.stoppar && !h.d.drev) : pa_(plats.stopp);
     b.ram.rita(t, dt, har && !horn);
     b.tass.rita(t, dt, har && hemma);
-    b.tass2?.rita(t, dt, har && !horn);
+    b.tass2?.rita(t, dt, har && (b.tass3 ? horn && q.z > KROKEN - 1 : true));
+    if (b.tass3) b.tass3.m.position.z = q.z + 2;
     b.tass3?.rita(t, dt, har && horn);
-    b.pil.g.position.set(x, d.y + d.h + 0.95, z + 0.1);
-    b.pil.rita(t, dt, har && (horn ? hundar.some((h) => Math.hypot(h.x, h.z + 112.7) < 1.4) : hemma && pa_(plats.tryck, 1.4) && pa_(plats.stopp)), horn ? 0 : plats.hall);
+    // I hörnet ligger pilen på blockets närmaste kant, så att den lilla syns framför det.
+    b.pil.g.position.set(x, d.y + d.h + (horn ? 0.3 : 0.95), z + (horn ? 0.75 : 0.1));
+    b.pil.rita(t, dt, har && (horn ? pa_([0, q.z + 2], 1.4) && hundar.some((h) => h.z < q.z - 1.4 && Math.abs(h.x) < 2.4) : hemma && pa_(plats.tryck, 1.4) && fritt), horn ? 0 : plats.hall);
     if (!g.visible) return;
     // Det skakar till när det stannar, och buktar när det trycks mot vallen.
     const s = q.skak, dar = Math.sin(t * 46) * 0.03 * s, ner = d.blir === 'kil' ? mjukt(f) * (d.h - 0.06) : 0;

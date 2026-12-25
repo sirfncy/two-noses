@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { Bana, Block, Hyss } from '../regler/bana';
 import type { Handelse, Varld } from '../regler/varld';
+import { akervyn } from './appelvy';
 import { fabrikvy } from './fabrikvy';
 import { fjallvy } from './fjallvy';
 import { havsvy } from './havsvy';
@@ -15,7 +16,7 @@ import type { Resa, Scenbild, Vy } from './vy';
 
 /** Det som bilden ritas med: scenen, kameran, solen, ljuset från luften och hundarna. */
 export interface Bilden { scen: THREE.Scene; kam: THREE.PerspectiveCamera; sol: THREE.DirectionalLight; luft: THREE.HemisphereLight; hundar: readonly Hund[] }
-/** Bilden och ljudet som bara ett kapitel har. Varje kapitel har en egen fil och skrivs in i `KAPITELVYER`. Trädgården och åkern är äldre och ritas direkt i `varldsvy.ts`. */
+/** Bilden och ljudet som bara ett kapitel har. Varje kapitel har en egen fil och skrivs in i `KAPITELVYER`. Trädgården är äldre och ritas direkt i `varldsvy.ts`, och det mesta av åkern också. */
 export interface Kapitelvy {
   /** Marken, det som växer och allt som rör sig. Körs en gång, när världen byggs. */
   bygg(vy: Varldsvy, b: Bana, pensel: Pensel): void;
@@ -55,6 +56,7 @@ export interface Kapitelvy {
   slut?(vy: Vy): Resa;
 }
 export const KAPITELVYER: Partial<Record<Bana['miljo'], Kapitelvy>> = {
+  aker: akervyn,
   skog: skogsvyn,
   hav: havsvy,
   fabrik: fabrikvy,

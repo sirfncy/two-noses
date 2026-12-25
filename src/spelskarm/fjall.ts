@@ -143,13 +143,14 @@ function flanker(vy: Varldsvy, x0: number, z0: number) {
 
 /** Bygger marken och allt som står på den, och svarar på hur högt den ligger. `kall` är penseln för det som står still. Den stängs när hela kapitlet är byggt. */
 export function bygg(vy: Varldsvy, b: Bana) {
-  const m = new Marken(b.block, FJALL.slade), linje = kontur(0.05, KONTUR), kall = new Kallpensel(), bakom = new Kallpensel();
-  for (const [z0, z1, y0, langd, ruta] of [[24, -92.4, -2, 38, 0.36], [-91.8, -150.4, 6, 29, 0.36], [-149.8, -268.4, 7, 40, 0.36], [-267.8, -510, -6, 40, 0.46], [-546, -588, 19.4, 42, 0.42]]) for (const { g, kanter, z, d } of markbitar(m, z0, z1, y0, langd, slag, ruta)) {
+  const m = new Marken(b.block, FJALL.slade), linje = kontur(0.05, KONTUR), kall = new Kallpensel(), bakom = new Kallpensel(), plattor: { g: THREE.Object3D; bort: number }[] = [];
+  for (const [z0, z1, y0, langd, ruta] of [[24, -92.4, -2, 38, 0.36], [-91.8, -150.4, 6, 29, 0.36], [-149.8, -268.4, 9.2, 40, 0.42], [-267.8, -510, -6, 40, 0.52], [-546, -588, 19.4, 42, 0.42]]) for (const { g, kanter, z, d } of markbitar(m, z0, z1, y0, langd, slag, ruta)) {
     const f = new THREE.Mesh(g, marksno), k = new THREE.Mesh(kanter, linje), inre = new THREE.Group(), grupp = new THREE.Group();
     f.receiveShadow = k.castShadow = true;
     inre.add(f, k);
     grupp.add(inre);
     vy.rot.add(grupp);
+    plattor.push({ g: grupp, bort: z - d / 2 });
     // Öarna på norrskensvägen syns långt bortifrån, som blå skuggor mot molnen. Inifrån tunnlarna syns de inte.
     const o = z < -150 && z > -268;
     vy.bitar.push({ g: grupp, z, d: d + (o ? 90 : 0.6), klipp: o ? (fran, till) => (inre.visible = fran < -136 || z + d / 2 > till) : undefined });
@@ -158,12 +159,15 @@ export function bygg(vy: Varldsvy, b: Bana) {
 
   // ---------- Granar på vallarna ----------
   const tathet = (z: number) => (z > -92 ? 0.62 : z < -270 && z > -505 ? 0.8 : 0);
+  /** Där stammarna står, så att renarna kan springa mellan dem. */
+  const stammar: [x: number, z: number][] = GRANAR.map(([x, , z]) => [x, z]);
   for (let z = 18; z > -505; z -= 2.1) for (const s of [-1, 1]) for (const rad of [0, 1, 2]) {
     const n = Math.round(z * 10) + s * 7 + rad * 131;
     if (slump(n, 1) > tathet(z) * (rad ? (rad > 1 && z < -270 ? 0.55 : 0.75) : 1)) continue;
     const ut = z < -270 ? (Math.abs(z + 437) < 19 ? 14.6 : 10.8) : 15.2, x = s * (ut + rad * 3.6 + slump(n, 2) * 2.6), zz = z + slump(n, 3) * 1.8, h = (3.4 + slump(n, 4) * 2.6) * (rad ? 1.1 : 0.95);
     if (z < -270 && FJALL.slade.sprickor.some((q) => q.granar.some(({ gran: [gx, gz] }) => Math.hypot(gx - x, gz - zz) < 3))) continue;
     if (z > 11 && zz > bakkant(x) - 1.6) continue;
+    stammar.push([x, zz]);
     // I dalen kastar bara de främsta skugga på banan.
     (rad && z < -270 ? bakom : kall).lagg(zz, ...gran(h, Math.abs(n), rad ? 3 : h > 5 ? 5 : 4, rad > 0).map((g) => pa(g, x, m.yta(x, zz) - 0.12, zz, [(slump(n, 5) - 0.5) * 0.08, slump(n, 6) * 6, (slump(n, 7) - 0.5) * 0.1])));
   }
@@ -200,7 +204,7 @@ export function bygg(vy: Varldsvy, b: Bana) {
   runt(0, -226.5, 4.6, 4.6, 8, 4);
   for (let i = 0; i < 46; i++) { const s = i % 2 ? 1 : -1, z = -152 - (i / 46) * 104; tussar.push([s * (13 + slump(i, 51) * 26), 10.4 + slump(i, 52) * 0.9, z, 2.4 + slump(i, 53) * 3.2]); }
   for (let i = 0; i < 9; i++) tussar.push([(i - 4) * 5.4 + slump(i, 61) * 2, 10.6 + slump(i, 62), -247 - Math.abs(i - 4) * 0.4 + slump(i, 63) * 2, 2.6 + slump(i, 64) * 1.6]);
-  molntussar(vy, tussar);
+  molntussar(vy, tussar, true);
   molntussar(vy, Array.from({ length: 48 }, (_, i) => { const a = (i / 48) * Math.PI * 2 + slump(i, 71), r = 21 + slump(i, 72) * 32; return [Math.cos(a) * r, 10.4 + slump(i, 73) * 1.4, -567 + Math.sin(a) * r, 2.8 + slump(i, 74) * 3.6]; }));
   flanker(vy, 0, -567);
   // Drivor på båda sidor om luckan där släden åker ner, så att kanten inte är rak.
@@ -214,5 +218,7 @@ export function bygg(vy: Varldsvy, b: Bana) {
     // Himlen, de runda kullarna och skyarna hör till de andra kapitlen. Här finns allt det i en egen målning.
     vy.fjarran.children.slice(-3).forEach((g) => (g.visible = false));
   });
-  return { m, kall, toppmoln };
+  /** Marken som ligger helt bakom kameran, som här kan stå mycket längre fram än i de andra kapitlen, behöver inte ritas. */
+  const dolj = (kamera: number) => { for (const q of plattor) if (q.bort > kamera) q.g.visible = false; };
+  return { m, kall, toppmoln, dolj, stammar };
 }

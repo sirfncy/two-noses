@@ -325,7 +325,7 @@ export function marke(k: Karaktar) {
 }
 
 /** Såpbubblan: nästan osynlig i mitten, med skimrande kant, två glansfläckar och en yta som darrar. */
-const bubbelyta = new THREE.ShaderMaterial({
+export const bubbelyta = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, uniforms: { t: { value: 0 } },
   vertexShader: `uniform float t;varying vec3 vN,vV,vP;
 void main(){vP=position;vec3 p=position*(1.+.022*sin(position.y*4.+t*3.1)+.018*sin(position.x*5.-t*2.3+position.z*3.));
@@ -420,13 +420,17 @@ export class Hund {
     this.ylTid = 0;
   }
 
+  /** Ritar om den långa svansen när någon har flyttat hunden efter `rita`. `ur` är riktningen ut från rumpan. */
+  omSvansen(ur: THREE.Vector3, fast: Grepp | null, t: number) {
+    if (this.svans?.g.visible) this.svans.rita(this.f.svans.getWorldPosition(new THREE.Vector3()), ur, fast, t, 0);
+  }
   /** Så djupt har den gått ner i vattnet i kanalen, i meter. */
   sank = 0;
   /** Hur marken lutar under den, i radianer. Ringen på marken följer med. */
   backe = 0;
   /** Mellanläget mellan två fysiksteg ger mjuk rörelse på alla skärmar. */
   rita(a: HundLage, b: HundLage, andel: number, t: number, dt: number, golv: number | null, blick: P3 | null = null, fast: Grepp | null = null) {
-    const { f, k } = this, L = (x: number, y: number) => x + (y - x) * andel;
+    const { f, k } = this, L = (x: number, y: number) => x + (y - x) * andel, stor = L(a.skala ?? 1, b.skala ?? 1);
     const sant = L(a.y, b.y), fart = Math.min(1.1, Math.hypot(b.vx, b.vz) / INST.rorelse.fart), iLuften = !b.paMarken && !b.ombord && !b.bubbla;
     const vrid = Math.atan2(Math.sin(b.vinkel - a.vinkel), Math.cos(b.vinkel - a.vinkel)), nos = a.vinkel + vrid * andel;
     // Låga trappsteg blir en mjuk rörelse uppåt i stället för ett ryck.
@@ -461,7 +465,7 @@ export class Hund {
     f.g.rotation.set(0, nos, b.bubbla ? Math.sin(t * 2) * 0.3 : 0);
     if (this.rullTid < INST.handling.rullTid) {
       // Ner på sidan, över på rygg, åma sig en stund, runt igen och till sist en ordentlig ruskning.
-      const c = k.kropp.hojd * 0.42, ut = (Math.sin(rull.v) * 0.9 + Math.sin(t * 9) * 0.12 * rull.rygg) * c;
+      const c = k.kropp.hojd * stor * 0.42, ut = (Math.sin(rull.v) * 0.9 + Math.sin(t * 9) * 0.12 * rull.rygg) * c;
       f.g.position.x += Math.cos(nos) * ut;
       f.g.position.z -= Math.sin(nos) * ut;
       f.g.position.y += (1 - Math.cos(rull.v)) * c - Math.sin(rull.v / 2) ** 2 * c * 0.12;
@@ -471,24 +475,24 @@ export class Hund {
     const klattrar = b.klattrar ? L(a.klattrar ?? b.klattrar, b.klattrar) : 0;
     if (b.snurr || klattrar) {
       // En volt runt kroppens mitt, eller nosen uppåt längs det den klättrar i.
-      const c = k.kropp.hojd * 0.5, v = klattrar ? -1.5 * klattrar : a.snurr < b.snurr ? L(a.snurr, b.snurr) : b.snurr;
+      const c = k.kropp.hojd * stor * 0.5, v = klattrar ? L(a.snurr, b.snurr) - 1.5 * klattrar : a.snurr < b.snurr ? L(a.snurr, b.snurr) : b.snurr;
       f.g.rotation.x = v;
       f.g.position.x -= Math.sin(nos) * Math.sin(v) * c;
       f.g.position.z -= Math.cos(nos) * Math.sin(v) * c;
       f.g.position.y += (1 - Math.cos(v)) * c;
     }
-    f.g.scale.set(1 / Math.sqrt(strack), strack, 1 / Math.sqrt(strack));
+    f.g.scale.set(stor / Math.sqrt(strack), stor * strack, stor / Math.sqrt(strack));
     this.klatter.rita(f, klattrar, b.famn, k.kropp.radie / 0.45, blick, t, dt);
     const under = golv ?? -1.1;
     this.m.visible = !b.ombord;
     this.m.position.set(f.g.position.x, under - this.sank + 0.04 + Math.abs(this.m.rotation.x) * 0.12, f.g.position.z);
     this.m.rotation.x += (-this.backe - this.m.rotation.x) * Math.min(1, dt * 14);
-    this.m.scale.setScalar(k.kropp.radie * 3.6 * (1 - Math.min(0.3, Math.max(0, y - under) * 0.15)));
+    this.m.scale.setScalar(k.kropp.radie * stor * 3.6 * (1 - Math.min(0.3, Math.max(0, y - under) * 0.15)));
     this.bubbla.visible = b.bubbla > 0;
-    this.bubbla.position.copy(f.g.position).y += k.kropp.hojd * 0.5;
+    this.bubbla.position.copy(f.g.position).y += k.kropp.hojd * stor * 0.5;
     // Den blåses upp med en liten studs runt hunden.
     this.bubbelTid = b.bubbla > 0 ? this.bubbelTid + dt : 0;
-    this.bubbla.scale.setScalar(k.kropp.hojd * 1.02 * (1 - Math.exp(-this.bubbelTid * 7) * Math.cos(this.bubbelTid * 13)));
+    this.bubbla.scale.setScalar(k.kropp.hojd * stor * 1.02 * (1 - Math.exp(-this.bubbelTid * 7) * Math.cos(this.bubbelTid * 13)));
     bubbelyta.uniforms.t.value = t;
     if (b.antalFormaga !== this.sett) {
       this.sett = b.antalFormaga;
@@ -529,7 +533,7 @@ export class Hund {
       f.g.position.sub(tass).applyQuaternion(runt).add(tass);
       f.g.quaternion.premultiply(runt);
       this.m.position.set(0, 0.04 - (b.over ?? 0), 0).applyQuaternion(runt).add(tass);
-      this.m.scale.setScalar(k.kropp.radie * 3.6 * (1 - Math.min(0.3, (b.over ?? 0) * 0.15)));
+      this.m.scale.setScalar(k.kropp.radie * stor * 3.6 * (1 - Math.min(0.3, (b.over ?? 0) * 0.15)));
       this.m.rotation.set(0, 0, v);
     } else this.m.rotation.z = 0;
     // Svansen är lång så länge knappen hålls inne, och den vanliga göms under tiden.

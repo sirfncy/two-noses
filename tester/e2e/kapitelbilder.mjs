@@ -28,12 +28,12 @@ const BILDER = {
   },
   // Framför sköldpaddan som sitter fast i ankaret. Kameran står långt bort, för det som är nära bleknar under vattnet.
   korallrevet: {
-    skal: 0, losta: ['proppen'], hundar: [[-3.1, 1.85, -61.6, 0.5], [-0.5, 2.3, -61.9, 0.1]], kam: [0.2, 4.2, -50.6], mot: [-1.2, 3.8, -64], fov: 24.5, vanta: 3000,
+    skal: 0, losta: ['proppen'], hundar: [[-3.1, 1.85, -61.6, 0.5], [-0.5, 2.3, -61.9, 0.1]], kam: [0.2, 5.6, -54], mot: [-1.1, 3.5, -64], fov: 31, vanta: 3000,
     gor: (v) => v.egna.simning.sim.forEach((q) => (q.botten = false)),
   },
   godisfabriken: {
     skal: 3, losta: ['band1', 'upp1', 'ner1', 'upp2', 'ner2', 'skopor', 'klon', 'pressen', 'spritsen', 'kexet0', 'kexet1', 'flotten', 'snodden', 'degen'],
-    hundar: [[-2.6, 0, -322.6, 0.42], [-0.5, 0, -323.3, 0.12]], kam: [1.7, 1.5, -315.6], mot: [0.4, 3.35, -336], fov: 37, vanta: 1500,
+    hundar: [[-2.6, 0, -339.6, 0.42], [-0.5, 0, -340.3, 0.12]], kam: [1.7, 1.5, -332.6], mot: [0.4, 3.35, -353], fov: 37, vanta: 1500,
   },
   // På bron av norrsken, med hela himlen bakom sig.
   norrskensfjallet: {
@@ -51,9 +51,9 @@ const BILDER = {
       };
     },
   },
-  // Båda svävar i ett långsamt hopp, med raketen till höger och jorden till vänster. Vattenskålen ligger utanför bilden.
+  // Båda svävar i ett långsamt hopp framför den gamla månlandaren, med parabolen och jorden till vänster.
   manen: {
-    skal: 0, losta: [], hundar: [[-8.1, 0.6, 5.8, 0.45], [-6.8, 1, 4.6, 0.05]], kam: [-6.1, 1.1, 13.4], mot: [-7.39, 1.66, 3.48], fov: 23,
+    skal: 0, losta: [], hundar: [[-1.9, 0.75, 450.8, 0.35], [-0.2, 1.15, 449.6, -0.1]], kam: [-1.3, 1, 458.4], mot: [-0.75, 2.05, 448], fov: 30,
     gor: (v) => {
       v.hundar.forEach((h) => Object.assign(h, { paMarken: false, vy: 2.6 }));
       v.egna.simmar[0] = v.egna.simmar[1] = true;
@@ -71,18 +71,19 @@ const BILDER = {
 };
 const ut = new URL('../../src/spelskarm/kapitel/', import.meta.url).pathname, valda = process.argv.slice(2).filter((a) => a in BILDER);
 mkdirSync(ut, { recursive: true });
-const PORT = +(process.env.PORTAR ?? 4190);
+const PORT = +(process.env.PORTAR ?? 4190), TALAMOD = +(process.env.TALAMOD ?? 1);
 const server = await createServer({ server: { port: PORT, strictPort: true, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
 const chrome = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--ignore-gpu-blocklist', '--enable-gpu'] });
 const tagna = await Promise.all((valda.length ? valda : Object.keys(BILDER)).map(async (bana) => {
   const b = BILDER[bana], s = await (await chrome.newContext({ viewport: { width: 880, height: 400 }, deviceScaleFactor: 2 })).newPage();
-  await s.addInitScript(([bana, { skal, losta }]) => localStorage.setItem('tva-nosar-spar', JSON.stringify({ v: 2, bana, skal, losta, godis: Array.from({ length: 100 }, (_, i) => i), ben: [], klar: false })), [bana, b]);
+  s.setDefaultTimeout(30000 * TALAMOD);
+  await s.addInitScript(([bana, { skal, losta }]) => localStorage.setItem('tva-nosar-spar', JSON.stringify({ v: 2, bana, skal, losta, godis: Array.from({ length: 100 }, (_, i) => i), ben: [0, 1, 2], klar: false })), [bana, b]);
   await s.goto(`http://127.0.0.1:${PORT}/`);
-  await s.waitForSelector('#fortsatt:visible', { timeout: 30000 });
+  await s.waitForSelector('#fortsatt:visible', { timeout: 30000 * TALAMOD });
   await s.click('#fortsatt');
   await s.click('#vidare');
-  await s.waitForFunction(() => document.getElementById('rubrik').hidden && !document.getElementById('start') && window.tvaNosar.lage === 'spel', undefined, { timeout: 30000 });
+  await s.waitForFunction(() => document.getElementById('rubrik').hidden && !document.getElementById('start') && window.tvaNosar.lage === 'spel', undefined, { timeout: 30000 * TALAMOD });
   await s.addStyleTag({ content: 'body > :not(#duk):not(#papper):not(#stamning) { visibility: hidden !important; }' });
   await s.evaluate(({ gor, ...b }) => {
     const { varld: v, vy } = window.tvaNosar, rita = vy.r.render.bind(vy.r);

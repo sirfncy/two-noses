@@ -50,6 +50,8 @@ export class Flakten implements Del {
   /** Var foten är just nu, och sekunder sedan den stängdes av. */
   readonly fot: { x: number; z: number } = { x: FOT.x, z: FOT.z };
   av = 0;
+  /** Sekunder sedan den lilla väckte den igen, så att den rullar fram bakom pappersflygplanet och vänder sig om. −1 är aldrig. */
+  vackt = -1;
   private kropp;
   private gnallt = 0;
   constructor(private r: Rum) {
@@ -96,6 +98,13 @@ export class Flakten implements Del {
       const f = mjuk((this.av - F.rullar[0]) / (F.rullar[1] - F.rullar[0]));
       this.fot.x = blanda(FOT.x, FOT.till.x, f);
       this.fot.z = blanda(FOT.z, FOT.till.z, f) - Math.sin(Math.PI * f) * 1.1;
+      this.kropp.form.setTranslation({ x: this.fot.x, y: 1.5, z: this.fot.z });
+    }
+    if (this.vackt >= 0 && this.vackt < 9) {
+      this.vackt += DT;
+      const f = mjuk(this.vackt / INST.kontor.plan.rullar);
+      this.fot.x = blanda(FOT.till.x, FOT.x, f);
+      this.fot.z = blanda(FOT.till.z, FOT.z, f) - Math.sin(Math.PI * f) * 0.9;
       this.kropp.form.setTranslation({ x: this.fot.x, y: 1.5, z: this.fot.z });
     }
     // Det blåser i byar så fort den stora håller i sladden. Den första kommer när hon har hunnit en bit.

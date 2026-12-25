@@ -69,6 +69,8 @@ export class Uppstig {
     this.tass = new THREE.Mesh(tassmarke(vem, 1.25), malat);
     this.tass.receiveShadow = true;
     this.knapp = new Handlingsknapp(vem);
+    // Ingenting syns förrän någon ska hoppa upp.
+    this.ring.g.visible = this.tass.visible = false;
     rot.add(this.ring.g, this.tass, this.knapp.g);
   }
   /** plats är null när hunden redan sitter där uppe eller inget ska göras. */
