@@ -515,6 +515,21 @@ export const INST = {
     blacket: { uppe: [1.15, 0.95, 0.8], varv: [2.6, 2.3, 2], efter: 0.8, tid: 26, jatte: 2.2, pytte: 0.6, storjatte: 1.7, sits: 0.86, bla: 4 },
     jalusin: { kaffe: 6, fart: 6, upp: 0.3, uppe: 1.3, ner: 0.35, lugnare: 1.5 },
     ihop: { fonster: 0.35, efter: 2, lugnare: 1.6, sent: 0.5, svarar: 0.12, datorer: 0.45 },
+    /** Kontorsstolsracet. Meter, sekunder och meter per sekund. */
+    stolsrace: {
+      /** Så många missar på samma ställe innan just det blir lättare, hur mycket, och när det nästan går av sig själv. */ efter: 2, lugnare: 1.6, sjalv: 3,
+      /** Så lång tid tar det för startdörren att gå upp. */ start: 0.9,
+      /** Den stora skjuter: farten på plant golv och uppför, och hur fort hon får upp den. Hon bromsar med klorna, springande och när hon åker med. */ skjuter: { fart: 6.4, upp: 4.6, tar: 5.5 }, broms: [13, 9],
+      /** Så fort tappar den fart av sig själv: när hon springer bakom, när hon åker med, och uppför. */ rullar: [1.6, 0.8, 4.5],
+      /** Utför: så fort ökar farten, och så fort kan det gå. */ utfor: { drar: 2.1, hogst: 9.6 },
+      /** Åt sidan: högsta farten, hur fort stolen svarar, hur mycket den lilla styr själv, och hur mycket var och en gör när båda åker med. Lutar de åt samma håll går det bra mycket bättre. */ sida: { fart: 5.4, svarar: 5, ensam: 0.92, liten: 0.3, stor: 0.3, ihop: 0.4 },
+      /** Så långt efter krönet hinner hon hoppa på, i meter, så lång tid måste gå mellan två byten, så fort får det gå när hon kliver av, och så sakta rullar den när hon gör det av sig själv. */ hinner: 1.5, byte: 0.4, avfart: 7.4, kliverAv: 2,
+      /** Dörrarna: så långt bort hör de ett skall, hur fort de går upp och ner, och hur länge de vilar efteråt. */ dorr: { hor: 15, upp: 0.16, ner: 0.16, vilar: 0.7 },
+      /** Så mycket får stolen ta i en kant innan det blir en krock, från början och efter två missar. */ nad: [0.42, 1.2],
+      /** Så fort måste de köra uppför rampen, och så fort far de genom luften. */ rampfart: 4.2, luft: 8.2,
+      /** Efter en krock snurrar stolen så länge, och sedan drar hon den tillbaka så här fort. */ snurrar: 0.95, dras: 12,
+      /** Så länge snurrar de in i det sista rummet. */ mal: 2.6,
+    },
     /** Svängdörren: radianer per sekund när båda går, och hur mycket den ger efter för en ensam. */
     dorr: { fart: 1.25, ger: 0.14 },
     /** Kontorsstolarna: sitsens höjd, hur mycket fortare än hunden de far iväg, hur de studsar och bromsar, farten med någon på, och hur mycket den som sitter kan snurra och styra. */
