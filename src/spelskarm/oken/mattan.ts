@@ -157,6 +157,7 @@ export function mattan({ vy, o, liten, stor }: Scen): Del {
   // ---------- Kameran ----------
   const oga = new V(), dit = new V(), ku = new V(), kq = new THREE.Quaternion(), km = new THREE.Matrix4(), vanligp = new V(), vanligq = new THREE.Quaternion(), lagen = [nyttlage(), nyttlage(), nyttlage()], RX = new THREE.Quaternion().setFromAxisAngle(new V(1, 0, 0), 0.62), RING = new THREE.Quaternion().setFromAxisAngle(new V(1, 0, 0), PI / 2);
   let skakning = 0, sedd = 0, hemat = 9;
+  const luckor = M.hinder.filter((h) => h.typ === 'lucka').map((h) => h.s);
   const kamera = (kam: THREE.PerspectiveCamera, bild: Parameters<NonNullable<Del['rita']>>[0], t: number, dt: number) => {
     // Kvar i sin egen bana en stund efter landningen, och sedan mjukt över till den vanliga kameran.
     const med = M.lage === 'flyger' ? mjuk(M.tid, 0, 1.5) : M.framme ? 1 - mjuk(M.tid, 0.15, 1.9) : 0;
@@ -169,7 +170,9 @@ export function mattan({ vy, o, liten, stor }: Scen): Del {
     ram.vid(s + 3.2, b);
     ram.vid(s - bak * 0.4, c);
     const schakt = mjuk(ks, upp - 9, upp + 1), trangt = 1 - 0.45 * vikt;
-    oga.copy(a.p).addScaledVector(a.u, (2.35 - 0.9 * schakt)).addScaledVector(a.h, sedd * 0.5 * trangt * (1 - schakt));
+    // Öppningen i en lucka är lägre än kameran, så den duckar under karmen.
+    const duck = luckor.reduce((q, l) => max(q, mjuk(ks - l, -5, -0.6) * (1 - mjuk(ks - l, 0.6, 5))), 0);
+    oga.copy(a.p).addScaledVector(a.u, (2.35 - 0.9 * schakt - 0.95 * duck)).addScaledVector(a.h, sedd * 0.5 * trangt * (1 - schakt));
     dit.copy(b.p).addScaledVector(b.u, 0.35 * (1 - schakt)).addScaledVector(b.h, sedd * 0.75);
     ku.copy(c.u).addScaledVector(c.h, 0.16 * lut);
     // Ut ur toppen: kameran far ut åt sidan och ser hela bågen mot solnedgången.
