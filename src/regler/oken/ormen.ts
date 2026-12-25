@@ -101,9 +101,9 @@ export class Ormen {
     else if (this.lage === 'svarar' && this.tid > N.svar) {
       if (this.vers >= this.d.verser.length) (this.lage = 'uppe'), (this.tid = 0), this.bygg.hand('oken:trappa', this.d.korg[0], 5, this.d.korg[1]), this.bygg.framsteg();
       else this.rakna();
-    } else if (this.lage === 'gaspar' && this.tid > N.gasp) this.rakna(this.vers === this.d.verser.length - 1 && this.miss >= 4 ? 4 : 0);
+    } else if (this.lage === 'gaspar' && this.tid > N.gasp) this.rakna(this.lugnet.hjalper ? this.miss : this.vers === this.d.verser.length - 1 && this.miss >= 4 ? 4 : 0);
   }
-  /** Vilken ton det var som missades. */
+  /** Vilken ton det var som missades. Efter några missar börjar versen om just där, och inte från början. */
   private miss = 0;
   private visan() {
     const t = this.takt, w = N.marginal * this.lugnet.marginal, toner = this.toner;
