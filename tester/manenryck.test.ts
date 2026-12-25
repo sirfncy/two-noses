@@ -46,3 +46,14 @@ test('svansen lyfter mjukt fast den ena är mitt i sitt hopp', async () => {
     r.forEach((h) => expect(h.varst).toBeLessThan(0.2));
   }
 });
+test('Echo far mjukt från fyrens sista stjärna ner i virveln', async () => {
+  const v = await fore('fyren', 4), k = [new Kompis(true), new Kompis(true)], r = ryck(() => v.hundar[0]), x = R(v).krafter;
+  let flog = false;
+  for (let t = 0; t < 60 && !(flog && v.hundar[0].paMarken); t += INST.steg) {
+    v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+    flog ||= x.flyg[0]?.typ === 'fyr';
+    if (flog) r.matt();
+  }
+  expect(flog).toBe(true);
+  expect(r.varst).toBeLessThan(0.25);
+});

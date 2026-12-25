@@ -207,7 +207,7 @@ export class Mankrafter {
       }
     } else {
       const { stjarnor } = this.d.fyr, z = h.z - K.fyr.fart * DT, noder: P2[] = [[q.fran[2], q.fran[1]], ...stjarnor.map(([, y, d]): P2 => [d, y - 0.5]), [stjarnor[stjarnor.length - 1][2] - K.fyr.efter, 3]];
-      const k = Math.max(1, noder.findIndex(([d]) => d <= z)), [a, b] = [noder[k - 1], noder[k]], f = klam((a[0] - z) / (a[0] - b[0]), 0, 1);
+      const fram = noder.findIndex(([d]) => d <= z), k = fram < 0 ? noder.length - 1 : Math.max(1, fram), [a, b] = [noder[k - 1], noder[k]], f = klam((a[0] - z) / (a[0] - b[0]), 0, 1);
       q.t > 0 && (h.vx += (s.x * K.fyr.sida - h.vx) * Math.min(1, DT * 9));
       Object.assign(h, { x: klam(h.x + h.vx * DT, -7, 7), z, y: a[1] + (b[1] - a[1]) * (k === 1 ? Math.sin((f * Math.PI) / 2) : mjuk(f)) });
       mot = Math.PI - h.vx * 0.06;
