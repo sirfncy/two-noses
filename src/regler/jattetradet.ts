@@ -218,7 +218,7 @@ export class TradLage {
   }
   /** Uppåt i en mjuk båge. Överst svävar den en stund, så att det går att styra in över hyllan. */
   private iVinden(h: HundLage, i: H, s: Styrning, q: { t: number; fran: number }) {
-    const { d } = this, hylla = d.hyllor[d.flykt[1]], topp = hylla.y + T.over, upp = klam(q.t / T.flyger), ner = Math.max(0, q.t - T.flyger - T.svavar), y = q.fran + (topp - q.fran) * mjuk(0.5 + upp / 2) * 2 - (topp - q.fran) - ner * T.sjunker, x = klam(h.x + s.x * T.sidled * DT, -d.inne.b + 0.4, d.inne.b - 0.4);
+    const { d } = this, hylla = d.hyllor[d.flykt[1]], topp = hylla.y + T.over, upp = klam(q.t / T.flyger), ner = Math.max(0, q.t - T.flyger - T.svavar), y = q.fran + (topp - q.fran) * mjuk(0.5 + upp / 2) * 2 - (topp - q.fran) - ner * T.sjunker, x = klam(h.x + (Math.abs(s.x) > 0.2 ? s.x * T.sidled : klam((hylla.x - h.x) * 3, -1, 1) * T.drar) * DT, -d.inne.b + 0.4, d.inne.b - 0.4);
     q.t += DT;
     const pa = ner > 0 && y <= hylla.y && Math.abs(x - hylla.x) < hylla.b / 2 + 0.2;
     Object.assign(h, { vx: (x - h.x) / DT, x, y: pa ? hylla.y : y, z: h.z + (d.inne.z - h.z) * 0.08, vz: 0, vy: 0, paMarken: pa, knuffar: false, fast: '', snurr: pa ? 0 : Math.sin(Math.min(1, upp) * Math.PI) * 0.5 * Math.sin(q.t * 7) });
