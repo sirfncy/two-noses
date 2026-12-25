@@ -84,6 +84,8 @@ export class TradLage {
   gasp = 9;
   private former: Kroppen[];
   private framkant: Kroppen;
+  /** Hur länge den lilla har hängt på kanten av en hylla, och hur högt. */
+  private kant = { t: 0, y: 0 };
   private vantar: [number, number] = [0, 0];
   private narLange: [number, number] = [0, 0];
 
@@ -283,6 +285,14 @@ export class TradLage {
       this.senast = uppe ? d.hyllor.length : n;
       this.hogst = Math.max(this.hogst, this.senast);
       return;
+    }
+    // Nådde hoppet nästan ända upp hänger hon på kanten, och då lyfter eldflugorna upp henne.
+    this.kant = this.inne(e) && Math.abs(e.y - this.kant.y) < 0.01 ? { t: this.kant.t + DT, y: e.y } : { t: 0, y: e.y };
+    if (this.kant.t > T.kant) {
+      const n = d.hyllor.findIndex((k, m) => this.ute[m] > 0.6 && k.y > e.y && k.y - e.y < 0.5);
+      this.kant.t = 0;
+      this.fangad = { t: 0, fran: [e.x, e.y, e.z], till: this.plats(n < 0 ? this.senast : n) };
+      return bygg.hand('skog:fangad', e.x, e.y + 0.4, e.z, this.sk);
     }
     if (this.senast < 2 || !this.inne(e) || e.vy >= 0 || e.y > this.hojden(this.senast) - T.fangar) return;
     this.fangad = { t: 0, fran: [e.x, e.y, e.z], till: this.plats(this.senast) };

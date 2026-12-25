@@ -144,6 +144,7 @@ const ROTVAG: Rotvag = {
   gunga: { fran: paRoten(PELARE[1][0], PELARE[1][1]), ned: 1.5 },
   lianer: [{ s: 1.2, under: [2.25, -160.75] }, { s: 2.6, under: [4.5, -161] }, { s: 12.3 }],
   hanger: { nara: [1.95, 1.2, 0], borta: 2.6 },
+  land: -176, hem: [[-1.6, -159.6], [-6.6, -155.6]],
 };
 const tvars = (z: number, topp: number, d: number, x0: number, x1: number, hal: readonly number[], b: number, hojd: number): Block[] => {
   const kant = [x0, ...hal.flatMap((x) => [x - b / 2, x + b / 2]), x1];
@@ -364,9 +365,9 @@ function irrgangen(): Moment {
 }
 /** Den långa roten: den stora går ovanpå, och den lilla springer under och viker undan bladen. Ute över vattnet gungar den stora roten så att lianerna slaknar, och då väcker den lilla knutarna på stocken. */
 function roten(): Moment {
-  const { stam: { fot, id }, hinder, lianer } = SKOG.rot, LAND = -176, bortom: P2 = [9.2, LAND - 1.4];
+  const { stam: { fot, id }, hinder, lianer, land: LAND } = SKOG.rot, bortom: P2 = [9.2, LAND - 1.4];
   return {
-    id, scen: 1, x: fot[0], z: -148, nara: 13, direkt: true, klar: (v) => iSkogen(v).rot.klar && over(v, LAND),
+    id, scen: 1, x: fot[0], z: -148, nara: 13, direkt: true, klar: (v) => over(v, LAND), // Kommer båda över på något annat sätt är det också bra.
     skall: (v, i) => {
       const q = iSkogen(v).rot, stor = v.med('klibb'), a = q.gang.pa[stor], n = q.tur;
       const pa = q.stock.pa[i];
@@ -449,8 +450,8 @@ function smyga(): Moment {
       return tand > vid + 1 ? ga(tuvor[vid + 1][0], tuvor[vid + 1][1], 0.2) : jag;
     }
     if (n < 0) return vantar;
-    // I början smyger de ihop, och den går aldrig långt före sin vän.
-    if (!u.tur) return !s.smyger(van) && van.z > UGGLA.zon + 3 ? vantar : ga(x!, Math.max(z!, van.z - 1.3));
+    // I början smyger de ihop, och den går aldrig långt före sin vän. Har vännen redan varit vid sitt märke väntar den inte.
+    if (!u.tur) return !s.smyger(van) && van.z > UGGLA.zon + 3 ? vantar : ga(x!, UGGLA.spar.some((q, k) => q[2] !== min && u.aktiv(k)) ? Math.max(z!, van.z - 1.3) : z!);
     // Rör sig vännen hela tiden tar datorns hund några steg i taget. Så kort stund bryr hon sig inte om, och snart är det vännens tur igen.
     return !stilla(van) && !(v.auto[i] && v.stegNr % 72 < 18) && s.smyger(van) ? vantar : ga(x!, z!);
   };

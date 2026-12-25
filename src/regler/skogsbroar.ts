@@ -229,6 +229,9 @@ export interface Rotvag {
   /** Stockens ovansida när den ligger på plats. Så högt hänger den närmaste änden när noll, en och två knutar är borta, och så högt den bortre. */
   stock: Gang;
   hanger: { nara: readonly number[]; borta: number };
+  /** Härifrån är man över ån, och dit bärs den som kom över ensam: den lilla och den stora. */
+  land: number;
+  hem: [P2, P2];
 }
 export class RotLage {
   readonly gang: GangLage;
@@ -333,6 +336,8 @@ export class RotLage {
     if (this.slak <= 0) return this.bygg.hand('skog:sovknut', x, y, z, i, n);
     Object.assign(this, { missar: 0, slak: 0 });
     this.loss[n] = true;
+    // Nu ska den lilla ut på stocken. Ramlar den stora ner ska hon hitta tillbaka på egen hand, så bladen stannar undan.
+    if (this.tur === this.loss.length - 1) this.kvar.fill(Infinity);
     this.bygg.framsteg();
     this.bygg.hand('skog:knutloss', x, y, z, i, n);
     if (this.tur < 0) this.vb = -0.5;

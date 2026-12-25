@@ -64,6 +64,8 @@ export class Ljuset {
   mer: () => Ljuskalla[] = () => [];
   /** Så länge var och en har varit ute i mörkret, i sekunder. */
   readonly radd: [number, number] = [0, 0];
+  /** Så mycket var och en har irrat: växer i mörkret och minskar långsamt i ljuset. Den som går ut och vänder om och om igen hittar inte vägen själv. */
+  private readonly irrat: [number, number] = [0, 0];
   /** Var var och en har gått sedan den senast var i ljuset. */
   private spar: [P2[], P2[]] = [[], []];
   /** Vägen dit i närheten av hunden, och om en plats är fri att ställa lyktan på. */
@@ -143,29 +145,50 @@ export class Ljuset {
   /** Den som har gått ut i mörkret stannar, darrar och går tillbaka i sina egna spår. Ett skall lyser upp, och då vågar den igen. */
   private modet(h: HundLage, i: H, s: Styrning): Styrning {
     const spar = this.spar[i];
-    if (!this.parti(h.z) || this.modig(h)) return (spar.length = 0), (this.radd[i] = 0), s;
+    if (!this.parti(h.z) || this.modig(h)) return (spar.length = 0), (this.radd[i] = this.irrat[i] = 0), s;
     if (!h.paMarken) return s;
     if (this.upplyst(h.x, h.z) > 0.08) {
       const sist = spar.at(-1);
       if (!sist || bort(h, ...sist) > 0.5) spar.push([h.x, h.z]);
       if (spar.length > 90) spar.shift();
       this.radd[i] = 0;
+      this.irrat[i] = Math.max(0, this.irrat[i] - DT * M.glomt);
       return s;
     }
     const fore = this.radd[i], still = { ...s, x: 0, z: 0, hopp: 0 };
     this.radd[i] += DT;
+    this.irrat[i] += DT;
     if (this.radd[i] < M.radd) return s;
     if (fore < M.radd) this.bygg.hand('skog:radd', h.x, h.y + 0.8, h.z, i);
     if (this.radd[i] < M.radd + M.darrar) return still;
     while (spar.length > 1 && (bort(h, ...spar.at(-1)!) < 0.5 || this.upplyst(...spar.at(-1)!) < 0.05)) spar.pop();
-    const nara = [...this.ljusen()].sort((a, b) => bort(h, a.x, a.z) - bort(h, b.x, b.z))[0], sist = spar.at(-1), dit = sist && this.upplyst(...sist) > 0.05 ? sist : nara ? this.vagen(h.x, h.z, [nara.x, nara.z]) ?? [nara.x, nara.z] : null;
+    const nara = [...this.ljusen()].sort((a, b) => bort(h, a.x, a.z) - bort(h, b.x, b.z))[0], sist = spar.at(-1), hem: P2 | null = sist && this.upplyst(...sist) > 0.05 ? sist : nara ? [nara.x, nara.z] : null;
+    // Har den hoppat över något på vägen ut, eller har en häck stängts, går den runt.
+    const dit = hem && (this.vagen(h.x, h.z, hem) ?? hem);
     if (!dit) return still;
     const d = bort(h, ...dit) || 1;
     return { ...still, x: ((dit[0] - h.x) / d) * M.hem, z: ((dit[1] - h.z) / d) * M.hem };
   }
-  /** Har hunden varit ute i mörkret så länge att den inte kommer hem själv? Då hämtar en bubbla den till vännen. */
+  /** Har hunden varit ute i mörkret så länge att den inte kommer hem själv, eller vänt om gång på gång? Då hämtar en bubbla den till ljuset. */
   vilse(i: H) {
-    return this.radd[i] > M.hamtas;
+    return this.radd[i] > M.hamtas || this.irrat[i] > M.irrat;
+  }
+  /** Den har kommit till ljuset och börjar om. */
+  hittad(i: H) {
+    this.radd[i] = this.irrat[i] = 0;
+    this.spar[i].length = 0;
+  }
+  /** Platsen i ljuset dit den som har gått vilse bärs: bredvid lyktan, på samma sida som den. */
+  hos(z: number, fritt: (x: number, z: number, q: LyktLage) => boolean): [number, number, number] | null {
+    const p = this.parti(z), q = p && this.lyktor[this.partier.indexOf(p)];
+    if (!q) return null;
+    // Sover lyktan ännu är det ljust utanför.
+    if (q.tand < 0.5) return [klam(q.x, -3, 3), 0, p.fran + 1.2];
+    for (const d of [1.2, 0.8, 1.7]) for (let k = 0; k < 8; k++) {
+      const x = q.x + Math.sin((k * Math.PI) / 4) * d, z1 = q.z + Math.cos((k * Math.PI) / 4) * d;
+      if (fritt(x, z1, q)) return [x, 0, z1];
+    }
+    return null;
   }
 
   /** Efter steget. */
@@ -210,6 +233,18 @@ export function ga(v: Varld, i: H, nat: Vagnat, mal: Mal, s: Styrning, haller = 
   if (d < (mal.nara ?? 0.5)) return ut;
   const nasta = nat.nasta(h.x, h.z, [mal.x, mal.z]) ?? [mal.x, mal.z], l = bort(h, ...nasta) || 1, f = Math.min(1, 0.3 + d / 1.4);
   return { ...ut, x: ((nasta[0] - h.x) / l) * f, z: ((nasta[1] - h.z) / l) * f };
+}
+
+/** Står lyktan och lyser utanför mörkret, före grans? */
+export const uteMedLyktan = (q: LyktLage, grans: number) => q.vack && q.lage === 'star' && q.z > grans;
+/** Någon har burit ut lyktan ur mörkret, till före grans. Den stora hämtar den, bär in den om den leder och följer annars spelaren. */
+export function utanforMorkret(v: Varld, i: H, q: LyktLage, grans: number, s: Styrning, ledare: boolean): Styrning | null {
+  const h = v.hundar[i], van = v.hundar[i ? 0 : 1], bars = q.lage === 'bars';
+  // Den väntar tills spelaren vill in, eller står vid lyktan.
+  if (!bars && (!uteMedLyktan(q, grans) || (!ledare && van.z > grans && bort(van, q.x, q.z) > 3))) return null;
+  const [x, z, nara] = !bars ? [q.x, q.z, 1.5] : ledare ? [0, grans - 2, 0.5] : [van.x, van.z, 2.2], d = bort(h, x, z);
+  if (d < nara) return { ...s, hallerFormaga: true, formaga: bars || v.stegNr % 30 ? 0 : 1 };
+  return { ...s, x: (x - h.x) / d, z: (z - h.z) / d, hallerFormaga: bars };
 }
 
 // ---------- Första mörkret ----------
@@ -298,7 +333,9 @@ export class NattgangLage {
   /** Datorns hund härinne. Den väntar in spelaren vid lyktan, och bär den sedan dit spelaren går. */
   kompis(i: H, s: Styrning, ledare: boolean): Styrning | null {
     const { v, lykta: q, d } = this, h = v.hundar[i], van = v.hundar[i ? 0 : 1], bars = q.lage === 'bars';
-    if (!this.port() || h.ombord || h.bubbla || h.z > d.fran + 6 || h.z < d.till || (this.klar && this.utrullad < 1 && !ledare && van.z > d.till + 6)) return bars && i === this.kl ? { ...s, hallerFormaga: true } : null;
+    if (i === this.kl && this.port() && !this.klar && (h.z > d.fran + 6 || uteMedLyktan(q, d.fran + 6)) && !h.ombord && !h.bubbla) { const ut = utanforMorkret(v, i, q, d.fran + 6, s, ledare); if (ut) return ut; }
+    // Kanten vid bäcken hör också dit så länge ingen bro finns, annars blir den som bär stående där.
+    if (!this.port() || h.ombord || h.bubbla || h.z > d.fran + 6 || h.z < d.till - (this.klar ? 0 : 1.5) || (this.klar && this.utrullad < 1 && !ledare && van.z > d.till + 6)) return bars && i === this.kl ? { ...s, hallerFormaga: true } : null;
     if (this.klar) return null;
     // Spelaren ska hinna se lyktan först.
     this.narLange[i] = van.z < d.fran + 4 ? this.narLange[i] + 1 : 0;

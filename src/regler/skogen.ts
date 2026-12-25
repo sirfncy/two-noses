@@ -376,7 +376,17 @@ export class Skogen implements Tillagg {
     return [this.d.fall.rep, ...this.irr.grepp(), ...this.lab.grepp(), ...this.trad.grepp()];
   }
   utanfor(i: H, p: { x: number; y: number; z: number }) {
+    // Den som har gått vilse i mörkret bärs till lyktan, och den som har ramlat över ån ensam bärs tillbaka till sin vän.
+    if (p === this.v.hundar[i]) {
+      const hit = this.ljuset.vilse(i) ? this.ljuset.hos(p.z, (x, z, q) => { const nat = this.nat(x, z); return !!nat?.ledig(x, z) && (nat.langd(x, z, [q.x, q.z]) ?? 99) <= 3; }) : this.forFort(i);
+      if (hit) return hit;
+    }
     return this.irr.utanfor(i, p) ?? this.lab.utanfor(i, p) ?? this.trad.utanfor(i, p);
+  }
+  /** Ensam över ån innan stocken ligger på plats: då finns det ingen väg tillbaka. */
+  private forFort(i: H): [number, number, number] | null {
+    const { rot, d, v } = this, { land, hem } = d.rot, h = v.hundar[i], van = v.hundar[i ? 0 : 1];
+    return rot.klar || h.z > land || h.z < land - 24 || van.z < land || van.z > land + 40 || rot.gang.pa[i] || rot.stock.pa[i] ? null : [hem[i === this.sk ? 0 : 1][0], 0, hem[i === this.sk ? 0 : 1][1]];
   }
   /** Guldbenet i knoppen på bokens kant sticker upp hela tiden, men går att ta först när den har öppnat sig. */
   finns(vad: 'godis' | 'ben', nr: number) {
@@ -475,7 +485,12 @@ export class Skogen implements Tillagg {
       Object.assign(h, { x: h.x + h.vx * DT, y: upp, z: h.z + h.vz * DT, vy: 0, paMarken: true });
       return true;
     }
-    if (this.smyger(h)) h.smyg = 1;
+    if (this.smyger(h)) {
+      h.smyg = 1;
+      // Här hoppar ingen, så den som kom in på sin väns rygg glider ner vid sidan.
+      const van = this.v.hundar[i ? 0 : 1];
+      if (h.paMarken && h.y > van.y + 0.6 && !van.bubbla && bort(h, van.x, van.z) < 0.9) this.bygg.skjuts(i, h.x < van.x ? -S.uggla.glider : S.uggla.glider, 0);
+    }
     return false;
   }
 
@@ -561,6 +576,11 @@ export class Skogen implements Tillagg {
 
   /** Vad datorns hund trycker på medan den sitter på stammen: håller i så länge det finns ett ljus att klättra mot. Den hittar också ut ur grottan, och genom mörkret. */
   kompis(i: H, s: Styrning, ledare = false) {
+    const ut = this.styrd(i, s, ledare);
+    // Den lilla är inte rädd länge: står den i mörkret skäller den, och då blir det ljust att gå i.
+    return i === this.sk && this.ljuset.radd[i] > 0.2 && !this.v.hundar[i].bubbla && this.v.stegNr % 24 === 0 ? { ...(ut ?? s), formaga: 1 } : ut;
+  }
+  private styrd(i: H, s: Styrning, ledare: boolean) {
     const natt = this.irr.kompis(i, s, ledare) ?? this.natt.kompis(i, s, ledare) ?? this.lab.kompis(i, s, ledare) ?? this.trad.kompis(i, s, ledare) ?? this.bar.kompis(i, s);
     if (natt) return natt;
     const h = this.v.hundar[i], van = this.v.hundar[i ? 0 : 1], { fall } = this.d, ut = (x: number, z: number) => { const l = Math.hypot(x - h.x, z - h.z) || 1; return { ...s, x: (x - h.x) / l, z: (z - h.z) / l }; };
@@ -699,6 +719,7 @@ export class Skogen implements Tillagg {
       }
     }
     hundar.forEach((h, i) => {
+      if (h.bubbla > 0) this.ljuset.hittad(i as H);
       if (h.bubbla > 0 || !h.paMarken) return;
       const pa = this.iMossen.find((k) => Math.hypot(h.x - k.h.x, h.z - k.h.z) < k.h.r + 0.3 && Math.abs(h.y - k.y) < 0.2);
       if (pa || Math.abs(h.y) < 0.03) this.senast[i] = pa ?? null;
