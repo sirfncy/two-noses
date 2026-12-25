@@ -29,7 +29,7 @@ let ctx: AudioContext | null = null, ut: AudioNode;
 const bank = new Map<string, Klipp[]>(), senast = new Map<string, number>(), bestallda = new Set<string>();
 /** Ljud som går runt och börjar om, som en bäck eller en motor, och hur många sekunder ett varv är. Filen börjar KANT före varvet och slutar strax efter det, så att skarven inte hörs. */
 export const VARV: Record<string, number> = {
-  porla: 12, fors: 8, 'motor-gang': 2.49971, humla: 2.0032, vagor: 12.3, band: 6.88236, kugg: 4, slade: 6, raket: 6, surr: 6, hjul: 4, flakt: 4,
+  porla: 12, fors: 8, 'motor-gang': 2.49971, humla: 2.0032, vagor: 12.3, band: 6.88236, kugg: 4, slade: 6, raket: 6, surr: 6, hjul: 4, flakt: 4, 'katt-spinn': 3.48685,
   'miljo-tradgard': 19.45, 'miljo-aker': 20, 'miljo-natt': 20, 'miljo-hav': 22, 'miljo-fabrik': 19.65, 'miljo-vind': 22, 'miljo-kontor': 20, 'miljo-stad': 20.5,
 }, KANT = 0.12;
 /** Ljud som bara hörs i ett kapitel, eller i scenen före det. De hämtas först när det kapitlet byggs, så att spelet startar lika fort hur många kapitel det än har. */
@@ -39,11 +39,11 @@ export const KAPITLETS: Record<string, string[]> = {
   skog: ['uggla', 'vingar', 'snark', 'eko', 'vagor', 'mas', 'rep-knak', 'skaka'],
   hav: ['ekolod', 'plums-liten', 'tass-sand', 'mas', 'vagor', 'val', 'rep-knak', 'rap', 'anga', 'ding', 'snark', 'vingar', 'bjallror', 'is-klirr', 'surr', 'skratt', 'snoras'],
   fabrik: ['band', 'press', 'hicka', 'rap', 'kex', 'skaka', 'anga', 'ding', 'kugg', 'vagor', 'mas', 'tass-sand', 'tass-sno', 'is-klirr', 'is-knak', 'plums-liten', 'rep-knak'],
-  fjall: ['tass-sno', 'slade', 'is-knak', 'is-klirr', 'snoras', 'rep-knak', 'bjallror', 'vingar', 'anga', 'skaka', 'snark'],
+  fjall: ['tass-sno', 'slade', 'is-knak', 'is-klirr', 'snoras', 'rep-knak', 'bjallror', 'vingar', 'anga', 'skaka', 'snark', 'bjorn'],
   rymd: ['tass-sand', 'raket-start', 'raket', 'surr', 'snoras', 'tass-sno', 'is-knak', 'skaka', 'anga', 'snark', 'rep-knak'],
   oken: ['tass-sand', 'anga', 'snark', 'snoras', 'rap', 'vingar', 'uggla', 'ding', 'bjallror', 'is-klirr', 'is-knak', 'rep-knak', 'papper', 'plums-liten', 'slade', 'raket'],
   djungel: ['kugg', 'skaka', 'surr', 'anga', 'snark', 'snoras', 'rap', 'vingar', 'is-knak', 'rep-knak', 'bjallror', 'plums-liten', 'flakt', 'papper', 'ding', 'is-klirr', 'uggla', 'slade'],
-  kontor: ['hjul', 'flakt', 'skrivare', 'haft', 'tangenter', 'hissping', 'papper', 'persienn', 'bok', 'telefon', 'skratt', 'ding', 'surr', 'plums-liten', 'uggla', 'val', 'anga', 'bjallror', 'vingar', 'vagor', 'mas', 'ekolod', 'skaka', 'tass-sand'],
+  kontor: ['hjul', 'flakt', 'skrivare', 'haft', 'tangenter', 'hissping', 'papper', 'persienn', 'bok', 'telefon', 'skratt', 'ding', 'surr', 'plums-liten', 'uggla', 'val', 'anga', 'bjallror', 'vingar', 'vagor', 'mas', 'ekolod', 'skaka', 'tass-sand', 'katt-jam', 'katt-fras', 'katt-spinn', 'katt-mrr'],
 };
 /** Filerna till varje ljud, i ordning. */
 const namnen = new Map<string, string[]>();
