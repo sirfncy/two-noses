@@ -77,7 +77,7 @@ export class Ormen {
   private spela(i: 0 | 1) {
     if (this.lage !== 'spelar') return;
     const bit = this.v.typer[i].formaga === 'skall' ? 1 : 2, w = N.marginal * this.lugnet.marginal, t = this.takt, toner = this.toner;
-    const k = toner.findIndex((q, n) => Math.abs(this.tid - n * t) < w && !(this.klang[n] & bit) && (q === 'bada' || (q === 'bla') === (bit === 1)));
+    const k = toner.findIndex((q, n) => (n === this.stannat || Math.abs(this.tid - n * t) < w) && !(this.klang[n] & bit) && (q === 'bada' || (q === 'bla') === (bit === 1)));
     // Fel ton, eller fel ögonblick: ormen rynkar på nosen, men det kostar ingenting.
     if (k < 0) return this.bygg.hand('oken:falsk', this.v.hundar[i].x, 1.5, this.v.hundar[i].z, i);
     this.klang[k] |= bit;
@@ -105,13 +105,20 @@ export class Ormen {
   }
   /** Vilken ton det var som missades. Efter några missar börjar versen om just där, och inte från början. */
   private miss = 0;
+  /** Tonen som visan har stannat på och väntar på, eller -1. */
+  stannat = -1;
   private visan() {
     const t = this.takt, w = N.marginal * this.lugnet.marginal, toner = this.toner;
     this.ton = klam(Math.round(this.tid / t), 0, toner.length - 1);
+    this.stannat = -1;
     // Går någon därifrån mitt i väntar ormen tills båda är tillbaka.
     if (!this.nara(0, 3.4) || !this.nara(1, 3.4)) return void ((this.lage = 'sover'), (this.redo = 0), (this.tid = 0));
     const k = toner.findIndex((q, n) => this.tid > n * t + w && this.klang[n] !== 3 && !((q === 'bla' && this.klang[n] & 1) || (q === 'gul' && this.klang[n] & 2)));
-    if (k >= 0) {
+    if (k >= 0 && this.lugnet.hjalper) {
+      // Efter några missar stannar visan på tonen och väntar på den som är sen.
+      this.tid = k * t + w;
+      this.ton = this.stannat = k;
+    } else if (k >= 0) {
       this.miss = k;
       this.lage = 'gaspar';
       this.tid = 0;
@@ -179,6 +186,10 @@ export class Ormen {
     if (this.pa[i]) return { ...s, z: -1 };
     if (this.uppe && h.y < y + 0.6 && Math.hypot(h.x - x, h.z - z) < 1.7) return Math.hypot(h.x - x, h.z - z) < 1 ? { ...s, z: -1 } : ga(s, h, x, z);
     if (this.lage !== 'spelar' || !this.nara(i)) return null;
+    if (this.stannat >= 0) {
+      const q = this.toner[this.stannat], bit = this.v.typer[i].formaga === 'skall' ? 1 : 2, tur = !(this.klang[this.stannat] & bit) && (q === 'bada' || (q === 'bla') === (bit === 1)), nr = this.v.stegNr % 40;
+      return tur ? { ...s, formaga: +(nr === 0), hallerFormaga: nr < 20 } : s;
+    }
     const min = this.v.typer[i].formaga === 'skall' ? 'bla' : 'gul', t = this.takt, k = this.toner.findIndex((q, n) => (q === min || q === 'bada') && this.tid < n * t + (min === 'bla' ? DT : t * 0.55));
     if (k < 0) return s;
     const fas = this.tid - k * t;

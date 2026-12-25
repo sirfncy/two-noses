@@ -35,7 +35,7 @@ export class Ihop {
   readonly sedan: [number, number] = [9, 9];
   /** Så många gånger har den ena tryckt utan att den andra hann med. */
   missar = 0;
-  /** Kommer trycket strax efter att vännen slutade vänta hör det till samma miss, och räknas inte en gång till. */
+  /** Kommer trycket strax efter att vännen slutade vänta hör det till samma miss, och räknas inte en gång till. Nästa tryck efter det är ett nytt försök. */
   private sent = [false, false];
   constructor(private bas: number) {}
   /** Så länge väntar den första på den andra. */
@@ -44,7 +44,7 @@ export class Ihop {
   }
   tryck(i: 0 | 1) {
     const van = this.sedan[i ? 0 : 1];
-    this.sent[i] = van >= this.tid && van < this.tid + 0.9;
+    this.sent[i] = !this.sent[i ? 0 : 1] && van >= this.tid && van < this.tid + 0.9;
     this.sedan[i] = 0;
   }
   /** Har båda tryckt? Då börjar det om. */
