@@ -266,9 +266,10 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
         const ner = (x: number, y: number, z: number) => { a.set(x, y, z); figur.g.localToWorld(a); return a; }, vaj = sin(t * (lage === 'siktar' ? 6 : 1.4)), pk: V3[] = [];
         const lag = (...p: V3[]) => p.forEach((r) => { ner(...r); pk.push([a.x, max(0.42, a.y), a.z]); });
         if (D === 2 && !mage && lage !== 'hoppar' && lage !== 'valter') {
-          const v = G.svans, ux = sin(v), uz = -cos(v), z0 = B.z - 4;
+          // Är han nöjd viftar han med den i luften, och då går det att springa under.
+          const v = G.svans, ux = sin(v), uz = -cos(v), z0 = B.z - 4, res = mjuk(G.svansupp) * 1.25;
           pk.push([0, 1.6, B.z - 2.4]);
-          for (let n = 0; n < 5; n++) { const l = 7.2 * (n / 4), bo = sin((n / 4) * P) * -v * 0.7; pk.push([ux * l + cos(v) * bo, 0.44, z0 + uz * l]); }
+          for (let n = 0; n < 5; n++) { const l = 7.2 * (n / 4) * cos(res), y = 7.2 * (n / 4) * sin(res), bo = sin((n / 4) * P) * -v * 0.7 + res * sin(t * 5) * 0.12 * n; pk.push([ux * l + cos(v) * bo, 0.44 + y, z0 + uz * l]); }
         } else if (lage === 'sover' || lage === 'vaknar' || lage === 'sitter' || lage === 'istolen' || lage === 'snurrar') lag([2.4, 0.9, -1], [5, 0.2, 0.6], [6, -0.8, 2.4], [5.4, -1.5, 4.2], [4.6 + vaj * 0.4, -1.5, 5.4], [4.2 + vaj * 0.9, -0.6, 6.4]);
         else if (mage) lag([0, 0.5, 3.2], [2.2, 0.44, 5], [4.4, 0.44, 5.6], [6, 0.5, 5], [7.2, 0.9 + vaj * 0.3, 4.2], [8, 1.8 + vaj * 0.7, 3.6]);
         else if (lage === 'yr' || lage === 'glider') lag([0, 1.6, -4.4], [0.8, 0.6, -6], [2.2, 0.44, -7], [3.8, 0.44, -7], [5.2, 0.44, -6.4], [6.4, 0.6 + vaj * 0.3, -5.6]);

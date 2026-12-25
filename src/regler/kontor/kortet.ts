@@ -1,7 +1,7 @@
 import { INST } from '../../installningar';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, DT, type Del, type I, type Rum } from './grund';
+import { avst, DT, type Del, type I, type Rum, type Glid } from './grund';
 import { KORTPLATS, type Musen } from './musen';
 
 /** Läsaren och knappen står på var sin sida av spärrarna. */
@@ -66,6 +66,7 @@ export class Passerkortet implements Del {
     this.tryckt = Math.max(0, this.tryckt - DT);
     if (this.oppen) this.glipa = Math.min(1, this.glipa + DT / 0.7);
   }
+  glider(): Glid[] { return [[this, ['glipa']]]; }
   losta() { return this.oppen ? ['sparrarna'] : []; }
 
   mal(i: I) {

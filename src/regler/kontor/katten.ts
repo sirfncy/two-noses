@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { DT, HUND, klam, type Del, type I, type Lada, type Rum } from './grund';
+import { DT, HUND, klam, type Del, type Glid, type I, type Lada, type Rum } from './grund';
 import { Garnet } from './garnet';
 import { CHEFEN, HORNEN, Kattkropp, PEKAREN, UTGANG, type Omgang } from './kattkropp';
 import { Laserpekaren, YR } from './laserpekaren';
@@ -100,11 +100,11 @@ export class KungKatt implements Del {
   gor(h: HundLage, i: I, id: string) { this.nu?.gor?.(h, i, id); }
   grepp() { return this.nu?.grepp?.() ?? []; }
   /** Allt på honom och runt honom som bilden ritar rakt av. Tiderna är inte med, för de börjar om. */
-  glider(): [sak: object, tal: string[]][] {
+  glider(): Glid[] {
     const { kropp: k, tassar: t, garn: g, laser: l } = this;
     if (!this.del) return [];
-    return [[k, ['x', 'y', 'z', 'vinkel']], [k.stol, ['x', 'z', 'vinkel', 'spand']], ...k.tassar.map((q): [object, string[]] => [q, ['x', 'z']]), [t.skugga, ['x', 'z']], [t.arm, ['s', 'y']],
-      ...g.bollar.map((q): [object, string[]] => [q, ['x', 'z', 'rullat']]), [g.ande, ['x', 'z']], [g.nystan, ['x', 'z']], [g, ['svans', 'summa']], [g.tramp, ['x', 'z']], [l.prick, ['x', 'z']]];
+    return [[k, ['x', 'y', 'z', 'vinkel']], [k.stol, ['x', 'z', 'vinkel', 'spand']], ...k.tassar.map((q): Glid => [q, ['x', 'z']]), [t.skugga, ['x', 'z']], [t.arm, ['s', 'y']],
+      ...g.bollar.map((q): Glid => [q, ['x', 'z', 'rullat']]), [g.ande, ['x', 'z']], [g.nystan, ['x', 'z']], [g, ['svans', 'summa', 'svansupp']], [g.tramp, ['x', 'z']], [l.prick, ['x', 'z']]];
   }
   hinder(): Lada[] {
     if (HUND.every((i) => this.r.v.hundar[i].z > CHEFEN.z0 + 2)) return [];

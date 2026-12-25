@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, blanda, DT, HUND, klam, lugnet, mjuk, PI, vrid, type Del, type I, type Rum } from './grund';
+import { avst, blanda, DT, HUND, klam, lugnet, mjuk, PI, vrid, type Del, type I, type Rum, type Glid } from './grund';
 import { DRAPLATS, Hamstern, HJULPLATS, SNORET } from './hamstern';
 
 const H = INST.kontor.halslag, T = INST.kontor.hamster;
@@ -73,7 +73,7 @@ export class Halslagaren implements Del {
   uppstig = (i: I): [number, number] => [this.sida(i) * 1.9, this.z + HALSLAG.d / 2 + 0.85];
 
   // ---------- Hundarna ----------
-  grepp() { return !this.klar && this.slagna < 2 ? [{ id: 'froet', x: SNORET.x, z: SNORET.z, r: -3.4 }] : []; }
+  grepp() { return !this.klar && this.slagna < 2 ? [{ id: 'froet', x: DRAPLATS[0], z: DRAPLATS[1], r: -4, mun: [SNORET.x, SNORET.z - 0.6] as const }] : []; }
   handling(h: HundLage, i: I) {
     if (this.klar || h.y > 0.6 || this.plats[i]) return null;
     if (i === this.slar && this.redo && Math.abs(h.x) < HALSLAG.b / 2 + 0.6 && h.z > this.z && h.z < this.z + HALSLAG.d / 2 + 1.5) return { typ: 'egen' as const, id: 'halslagaren' };
@@ -189,6 +189,7 @@ export class Halslagaren implements Del {
     this.r.bygg.hand('kontor:hal', 0, 1.2, n < 2 ? ARK.z[n] : PAPPER.z, undefined, n);
     this.r.bygg.framsteg();
   }
+  glider(): Glid[] { return [[this, ['z', 'slag', 'dragen']], [this.hamster, ['varv', 'fro']]]; }
   losta() { return this.klar ? ['halslagaren'] : []; }
   runt(): [number, number, number][] { return [[-1.7, this.z, 2.1], [1.7, this.z, 2.1]]; }
 

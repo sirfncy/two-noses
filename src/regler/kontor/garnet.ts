@@ -47,6 +47,9 @@ export class Garnet implements Omgang {
   /** Svansens vinkel, noll är rakt bakåt, och dess takt. */
   svans = 0;
   private takt = 0;
+  /** Hur högt han lyfter den, från 0 (längs golvet) till 1 (rakt upp), och sekunder kvar som den är uppe. */
+  svansupp = 0;
+  private uppe = 0;
   /** Tassen som trampar mot den stora: skuggan och hur nära den är. */
   readonly tramp = { x: 0, z: 0, styrka: 0, lage: 'vilar' as 'vilar' | 'lurar' | 'laser' | 'nere', t: 0, sida: 0 as 0 | 1 };
   /** Studsmattan: hur högt de har kommit, andetaget (0–1), var de studsar, och hur länge sedan var och en tryckte rätt. */
@@ -172,11 +175,16 @@ export class Garnet implements Omgang {
     const { k } = this, { bygg, liten } = k.r;
     this.takt += (DT / (T.svans * k.lugn)) * (this.bar ? 1 : 0.6);
     this.svans = Math.sin(this.takt * 2 * PI) * this.sving;
+    this.uppe = Math.max(0, this.uppe - DT);
+    this.svansupp = klam(this.svansupp + (this.uppe > 0 ? DT / 0.35 : -DT / 0.6), 0, 1);
+    if (this.svansupp > 0.3) return;
     const ux = Math.sin(this.svans), uz = -Math.cos(this.svans), t = klam((L.x - SVANSEN.x) * ux + (L.z - SVANSEN.z) * uz, 0, SVANSEN.l), d = Math.hypot(L.x - SVANSEN.x - ux * t, L.z - SVANSEN.z - uz * t);
     if (t < 0.5 || L.y > SVANSEN.r * 1.35 || d > SVANSEN.r + 0.26 || !k.fri(liten)) return;
     // Den lilla snurrar runt ett varv och tappar farten, men behåller nystanet.
     if (!k.knuff(liten, SVANSEN.x, SVANSEN.z + 3, 1.6)) return;
     k.miss();
+    // Har den tagit honom flera gånger blir katten nöjd och viftar med den i luften en stund. Då är det fritt fram.
+    if (k.missar >= T.nojd) this.uppe = T.viftar;
     bygg.hand('kontor:kattsvans', L.x, 0.5, L.z, liten);
   }
   /** Han trampar mot den som håller i tråden, en tass i taget. Skuggan säger var. */

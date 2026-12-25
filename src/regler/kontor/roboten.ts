@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, blanda, DT, HUND, klam, mjuk, PI, vrid, type Del, type I, type Lada, type P2, type P3, type Rum } from './grund';
+import { avst, blanda, DT, HUND, klam, mjuk, PI, vrid, type Del, type I, type Lada, type P2, type P3, type Rum, type Glid } from './grund';
 import type { Finalen } from './trappan';
 
 const T = INST.kontor.robot;
@@ -138,6 +138,7 @@ export class Stadroboten implements Del {
       q.form.setEnabled(this.grind[n] < 0.6 && !this.klamd[n] && !hundar?.some((h, i) => Math.abs(h.z - GANGEN.z) < GANGEN.halv + 0.3 && (Math.abs(h.x - g) < typer[i].kropp.radie + 0.2 || (this.sving[n] > 0.1 && h.x < g && h.x > g - 1.3))));
     });
   }
+  glider(): Glid[] { return [[this, ['x', 'z', 'vinkel', 'skap']], [this.dorr, ['0', '1', '2']], [this.grind, ['0', '1']], [this.sving, ['0', '1']]]; }
   /** Ett steg i ett rum som är klart räcker inte för att komma vidare i nästa. */
   losta() { return ['vagen', 'slussen', 'yrsel'].filter((_, n) => this.oppna[n]); }
   runt(): [number, number, number][] { return [...KRUKOR.map((q): [number, number, number] => [q.x, q.z, KRUKA.r])]; }

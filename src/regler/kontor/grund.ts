@@ -109,11 +109,34 @@ export class Ihop {
   }
 }
 
+/** Sådant som bilden ritar rakt av och som därför ska glida mellan stegen: saken och vilka av dess tal. */
+export type Glid = [sak: object, tal: string[]];
+/**
+ * Ändras ett tal mer än så här på ett enda steg har saken börjat om någon annanstans, eller så har en vinkel slagit runt. Då får den hoppa, för mitt emellan är ingenstans.
+ * Inget på kontoret rör sig fortare än 40 meter i sekunden.
+ */
+const HOPPAR = 0.7;
+class Glidningen {
+  private forr = new WeakMap<object, number[]>();
+  private hoppade = new WeakSet<object>();
+  /** Efter varje steg i reglerna. */
+  minns(lista: Glid[]) {
+    for (const [sak, tal] of lista) {
+      const f = this.forr.get(sak), nu = tal.map((n) => (sak as Record<string, number>)[n]);
+      if (f && nu.some((x, i) => !(Math.abs(x - f[i]) < HOPPAR))) this.hoppade.add(sak);
+      else this.hoppade.delete(sak);
+      this.forr.set(sak, nu);
+    }
+  }
+  glider(lista: Glid[]) { return lista.filter(([sak]) => !this.hoppade.has(sak)); }
+}
+
 /** Slår ihop delarna till kapitlets regler. Den första som svarar får bestämma. */
 export function samman(delar: Del[]): Tillagg {
   const forst = <T>(f: (d: Del) => T | null | undefined | false) => { for (const d of delar) { const r = f(d); if (r) return r; } return null; };
+  const glid = new Glidningen(), allt = () => delar.flatMap((d) => d.glider?.() ?? []);
   return {
-    steg: (s) => delar.forEach((d) => d.steg?.(s)),
+    steg: (s) => { delar.forEach((d) => d.steg?.(s)); glid.minns(allt()); },
     styr: (h, i, s) => !!forst((d) => d.styr?.(h, i, s)),
     formaga: (h, i, vad) => delar.forEach((d) => d.formaga?.(h, i, vad)),
     handling: (h, i) => forst((d) => d.handling?.(h, i)),
@@ -124,6 +147,6 @@ export function samman(delar: Del[]): Tillagg {
     kompis: (i, s, ledare, extra) => forst((d) => d.kompis?.(i, s, ledare, extra)),
     kraft: (i) => forst((d) => d.kraft?.(i)),
     finns: (vad, nr) => delar.every((d) => d.finns?.(vad, nr) ?? true),
-    glider: () => delar.flatMap((d) => d.glider?.() ?? []),
+    glider: () => glid.glider(allt()),
   };
 }

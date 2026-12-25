@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Block, Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, DT, HUND, klam, PI, type Del, type I, type Lada, type P2, type Rum } from './grund';
+import { avst, DT, HUND, klam, PI, type Del, type I, type Lada, type P2, type Rum, type Glid } from './grund';
 import type { Laset } from './laset';
 
 const T = INST.kontor.trappa;
@@ -88,6 +88,7 @@ export class Finalen implements Del {
     this.vagnen.form.setTranslation({ x: this.vagn.x, y: PLATS.topp / 2, z: this.vagn.z });
     this.spak.form.setTranslation({ x: SISTA.handtag.x, y: SISTA.handtag.y - 0.2 - this.sankt, z: SISTA.handtag.z });
   }
+  glider(): Glid[] { return [[this, ['lutad', 'parmar', 'bocker', 'overst', 'ner']], [this.vagn, ['x', 'z', 'rullat']]]; }
   grepp() {
     return [
       ...(this.ylat && this.parmar < 0 ? [{ id: 'hyllbandet', x: PARMHYLLA.band[0], z: PARMHYLLA.band[1], r: -2 }] : []),

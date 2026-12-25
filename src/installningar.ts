@@ -663,7 +663,7 @@ export const INST = {
       garn: {
         /** Han hoppar ner från stolen. */ sats: 0.5, hopp: 0.8,
         /** Nystanen: farten och storleken på de små och de stora, och hur ofta han retas när ingen har tagit tråden. */ fart: [5.9, 5.3], radie: [0.42, 1.25], retas: 3,
-        /** Svansen: ett svep fram och tillbaka, och hur långt åt sidan den når, i radianer. */ svans: 3.5, sving: 0.95,
+        /** Svansen: ett svep fram och tillbaka, och hur långt åt sidan den når, i radianer. */ svans: 3.5, sving: 0.95, /** Efter så många missar lyfter han svansen när den har tagit den lilla, och så länge är den uppe. */ nojd: 3, viftar: 4.2,
         /** Trampet mot den stora: vilan, hur länge skuggan följer henne, hur länge den står still, och hur stor tassen är. */ trampvila: 0.7, tramplur: 1.2, tramplas: 0.85, trampradie: 1.5,
         /** Så länge har hon kvar tråden när knappen släpps. */ tapper: 0.35,
         /** Så fort går hon med tråden, och så långt från katten är hon när tråden är spänd. */ gar: 4.4, spand: 9,

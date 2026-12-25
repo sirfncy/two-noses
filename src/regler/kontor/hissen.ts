@@ -1,7 +1,7 @@
 import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { HundLage } from '../varld';
-import { avst, DT, HUND, klam, mjuk, type Del, type I, type Rum } from './grund';
+import { avst, DT, HUND, klam, mjuk, type Del, type I, type Rum, type Glid } from './grund';
 
 const H = INST.kontor.hiss, SISTA = H.plingar.length - 1;
 /** Månen och den sista platsen, vulkanen, tänder de ihop. De andra tänder de varannan gång. */
@@ -100,6 +100,7 @@ export class Glashissen implements Del {
     this.bak.form.setEnabled(false);
     bygg.hand('kontor:hissframme', HISS.x, 2, HISS.z);
   }
+  glider(): Glid[] { return [[this, ['tid', 'in', 'ut']]]; }
   losta() { return this.klar ? ['hissen'] : []; }
   /** Det som ligger uppe i korridoren finns inte förrän hissen är där. */
   finns(vad: 'godis' | 'ben', nr: number) { return this.klar || this.r.v.bana[vad][nr].z > HISS.z - HISS.d; }

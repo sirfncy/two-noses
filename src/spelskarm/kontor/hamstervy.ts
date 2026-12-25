@@ -46,7 +46,7 @@ export function hamstern({ vy, pensel, k, liten, stor }: Scen): Del {
   for (const r of [...snore, ...snodd]) vy.rot.add(r.g), vy.bitar.push({ g: r.g, z: -110, d: 12 });
   vy.grepp.set('froet', () => ({ p: handtag.position.toArray(), r: 0.22, ut: 0.3 }));
   const hall = new Tassplats(vy, 'klibb', DRAPLATS[0], 0, DRAPLATS[1], 'hall'), in_ = new Uppstig(vy.rot, 'skall'), a = new THREE.Vector3(), b = new THREE.Vector3();
-  let stracker = 0, tugg = 0, radd = 0, spring = 0, svans = 0;
+  let imun = 0, stracker = 0, tugg = 0, radd = 0, spring = 0, svans = 0;
   return { rita(_, t, dt) {
     if (!nara(vy, -103, -124)) return void ((hall.g.visible = false), in_.rita(t, dt, null, false));
     const H = vy.v.hundar, haller = H[stor].fast === 'froet', v = h.vinkeln(false);
@@ -65,7 +65,9 @@ export function hamstern({ vy, pensel, k, liten, stor }: Scen): Del {
     fro.visible = h.tuggar <= 0 && q.slagna < 2;
     fro.position.set(SPETS[0] - 0.16 * h.fro * h.nara + sin(svans) * 0.05 * h.fro, fy, SPETS[2] - 0.05);
     fro.rotation.z = P + sin(svans * 1.3) * 0.16 * h.fro;
-    handtag.position.set(SNORET.x + 0.12 * h.fro, 1.25 - 0.55 * h.fro + sin(t * 2) * 0.015, SNORET.z + 0.15 * h.fro);
+    // Hon tar handtaget i munnen och backar, och då följer snöret med.
+    imun = mot(imun, +haller, haller ? 12 : 7, dt);
+    handtag.position.set(SNORET.x, 1.25 + sin(t * 2) * 0.015, SNORET.z).lerp(vy.munnar[stor], imun);
     snore[0].satt(a.copy(handtag.position).setY(handtag.position.y + 0.36), b.set(...TRISSA), 0.02);
     snore[1].satt(a.set(...TRISSA), b.set(...SPETS), 0.03);
     snore[2].satt(a.set(...SPETS), b.copy(fro.position).setY(fy + 0.24), 0.04 * (1 - h.fro));

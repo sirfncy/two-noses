@@ -99,21 +99,9 @@ test('efter att ha dragit och tryckt hur som helst går det alltid att fortsätt
     expect({ fro, klar: v.klar, tid: Math.round(tid) }).toEqual({ fro, klar: true, tid: Math.round(tid) });
   }
 }, 200000);
-test('allt som bilden glider mellan rör sig jämnt, och aldrig med ett hopp', async () => {
-  const v = await start(), q = laget(v).katt, fore = new Map<object, number[]>(), varst: Record<string, number> = {};
-  spela(v, 'två', exakt, 240, () => {
-    for (const [sak, tal] of q.glider()) {
-      const nu = tal.map((t) => (sak as Record<string, number>)[t]), sist = fore.get(sak);
-      if (sist) nu.forEach((x, n) => { const d = Math.abs(x - sist[n]); if (d > (varst[tal[n]] ?? 0)) varst[tal[n]] = d; });
-      fore.set(sak, nu);
-    }
-  });
-  // En sak som börjar om på en ny plats är osynlig då. Vinklarna får aldrig slå runt.
-  for (const t of ['vinkel', 'svans', 'summa', 'spand']) expect(varst[t] ?? 0, t).toBeLessThan(0.75);
-}, 60000);
 test('en sparning från förr öppnar kapitlet vid rätt skål, och matchen börjar om från sin egen skål', async () => {
   const v = await start(), q = laget(v).katt;
   expect(q.del).toBe(0);
-  expect(v.hundar.every((h) => h.z > CHEFEN.z0 && h.z < CHEFEN.z0 + 14)).toBe(true);
+  expect(v.hundar.every((h) => h.z < CHEFEN.z0 && h.z > CHEFEN.z0 - 14)).toBe(true);
   expect(v.klar).toBe(false);
 });

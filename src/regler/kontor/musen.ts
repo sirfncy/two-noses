@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, blanda, DT, klam, PI, vrid, type Del, type I, type P2, type Rum } from './grund';
+import { avst, blanda, DT, klam, PI, vrid, type Del, type I, type P2, type Rum, type Glid } from './grund';
 
 const T = INST.kontor.mus;
 /** Kortet ligger framme på golvet, och musen lurar under soffan. */
@@ -98,6 +98,7 @@ export class Musen implements Del {
     return null;
   }
   gor() {}
+  glider(): Glid[] { return [[this, ['x', 'y', 'z', 'vinkel', 'lyft']]]; }
   grepp() { return this.del === 3 ? [{ id: 'ostkupan', x: OSTEN.x, z: OSTEN.z, r: -3.2 }] : []; }
   /** Hålet som en hund står framför, eller −1. */
   private vidHal(h: HundLage) { return h.y < 0.5 && h.z < LADAN.fram + 1.7 ? HAL.findIndex((x) => Math.abs(h.x - x) < 1) : -1; }
