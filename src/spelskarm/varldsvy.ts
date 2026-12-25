@@ -737,10 +737,14 @@ gl_FragColor=vec4(f,1.);
       const mal = Math.atan2(h.x - p.x, h.z - p.z) - d.g.rotation.y;
       d.g.rotation.y += Math.atan2(Math.sin(mal), Math.cos(mal)) * Math.min(1, dt * 5);
     }
-    const kvack = Math.max(0, Math.sin(t * (redo ? 5 : 1.8))) ** 2;
-    d.hals.scale.setScalar(0.75 + kvack * (redo ? 0.75 : 0.4));
+    // Halsen går fortare när någon är nära, men takten byts mjukt. Annars hoppar den mitt i ett andetag.
+    const q = (d.hals.userData.kvack ??= { fas: t * 1.8, iver: 0 }) as { fas: number; iver: number };
+    q.iver += ((redo ? 1 : 0) - q.iver) * Math.min(1, dt * 5);
+    q.fas += dt * (1.8 + 3.2 * q.iver);
+    const kvack = Math.max(0, Math.sin(q.fas)) ** 2;
+    d.hals.scale.setScalar(0.75 + kvack * (0.4 + 0.35 * q.iver));
     d.ogon.scale.y = (t * 0.29 + p.x) % 1 < 0.04 ? 0.12 : 1;
-    d.inre.scale.set(1.15 * (1 + (redo ? kvack * 0.05 : 0) - luft * 0.06), 1.15 * (1 - (redo ? kvack * 0.05 : 0) + luft * 0.16), 1.15);
+    d.inre.scale.set(1.15 * (1 + kvack * 0.05 * q.iver - luft * 0.06), 1.15 * (1 - kvack * 0.05 * q.iver + luft * 0.16), 1.15);
     for (const b of d.bak) b.rotation.x = luft * 1.35;
   }
 
