@@ -155,6 +155,17 @@ Enskilda klipp ur datasetet [FSD50K](https://zenodo.org/records/4060432), som an
 | snoras | [fotsteg i djupsnö 1.wav](https://freesound.org/people/Ryding/sounds/94322/) | Ryding |
 | rep-knak | [Rubber squeeze 8.wav](https://freesound.org/people/Adam_N/sounds/330247/) | Adam\_N |
 | miljo-kontor | [Laptop Keyboard](https://freesound.org/people/rylandbrooks/sounds/387930/) | rylandbrooks |
+| katt-jam | [kitten17.wav](https://freesound.org/people/Department64/sounds/64012/) | Department64 |
+| katt-jam | [kitten11.wav](https://freesound.org/people/Department64/sounds/64006/) | Department64 |
+| katt-jam | [Loud Cat Meowing](https://freesound.org/people/deleted_user_7146007/sounds/383777/) | deleted\_user\_7146007 |
+| katt-jam | [kitten19.wav](https://freesound.org/people/Department64/sounds/64014/) | Department64 |
+| katt-fras | [catHisses1.wav](https://freesound.org/people/Zabuhailo/sounds/146963/) | Zabuhailo |
+| katt-fras | [catHisses3.wav](https://freesound.org/people/Zabuhailo/sounds/146961/) | Zabuhailo |
+| katt-fras | [catHisses2.wav](https://freesound.org/people/Zabuhailo/sounds/146962/) | Zabuhailo |
+| katt-spinn | [Buddha Purr.WAV](https://freesound.org/people/Department64/sounds/64004/) | Department64 |
+| katt-mrr | [Cat Happy Purr/Twit3.wav](https://freesound.org/people/steffcaffrey/sounds/262308/) | steffcaffrey |
+| katt-mrr | [Cat trilling](https://freesound.org/people/jsbarrett/sounds/200336/) | jsbarrett |
+| bjorn | [lion_growls.wav](https://freesound.org/people/stratcat322/sounds/270383/) | stratcat322 |
 
 ### CC0 1.0 via Wikimedia Commons
 
