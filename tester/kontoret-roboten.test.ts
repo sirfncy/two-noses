@@ -158,3 +158,42 @@ test('den som blir kvar i gången går ut till höger, för grindarna svänger a
     expect({ i, x, ute: t < 8 }).toEqual({ i, x, ute: true });
   }
 });
+test('roboten hittar till varje avtryck, var den än står, även i hörnen bakom krukorna', async () => {
+  for (const [id, z0, z1, starter] of [['vagen', -430, -421.5, [[11.7, -423.3], [7.4, -424.4], [5.86, -429.65], [10.56, -429.65], [-9, -424]]], ['slussen', -437, -433, [[3.2, -435.2], [7.52, -435.97], [12.2, -439], [-9, -434]]]] as const) {
+    const { v, q } = await borja(id), fel: string[] = [];
+    stall(v, 0, -12, -412), stall(v, 1, 12, -412);
+    for (const [sx, sz] of starter) for (let x = -12; x <= 13; x++) for (let z = z0; z <= z1; z += 0.5) {
+      if (KRUKOR.some((k) => Math.hypot(x - k.x, z - k.z) < KRUKA.r + 0.9) || Math.abs(z - VAGGAR[0].z) < 2.4 || Math.abs(x) > 12.8) continue;
+      Object.assign(q, { x: sx, z: sz, fart: 0, lage: 'foljer', tid: 0 });
+      q.spar.length = 0;
+      q.spar.push({ x, z, vinkel: 0, i: 1, nr: 0 });
+      let t = 0, nara = 99;
+      for (; t < 9 && q.lage === 'foljer' && q.spar.length; t += DT) q.steg(), (nara = Math.min(nara, Math.hypot(q.x - x, q.z - z)));
+      if (nara > 1.1 || t >= 9) fel.push(`${sx} ${sz} till ${x} ${z}: ${nara.toFixed(1)} m ifrån efter ${t.toFixed(1)} s`);
+    }
+    expect({ id, fel }).toEqual({ id, fel: [] });
+  }
+}, 60000);
+test('den som just har grävt hinner undan, och efter tre tvättar i samma rum tvättar roboten ingen mer', async () => {
+  const { v, q } = await borja('slussen');
+  let tvattar = 0, forr = '';
+  for (let n = 0; n < 6; n++) {
+    kor(v, 8, STILLA, STILLA, () => q.lage !== 'tvattar' && v.hundar[1].paMarken);
+    const k = KRUKOR[1];
+    stall(v, 1, k.x - KRUKA.r - 0.6, k.z);
+    Object.assign(q, { x: k.x - KRUKA.r - 0.6, z: k.z - 2.9, lage: 'letar' });
+    kor(v, 0.1), v.steg([STILLA, KLICK]), kor(v, T.graver + 0.1);
+    expect(q.lage).not.toBe('tvattar');
+    // Hon går två steg ut på golvet och ställer sig där.
+    const ut = vagen(v, 1, [[4.6, -434.6]]);
+    kor(v, 6, STILLA, () => (q.lage === 'tvattar' && forr !== 'tvattar' && tvattar++, (forr = q.lage), ut()));
+  }
+  expect(tvattar).toBe(T.snall);
+});
+test('blir hon tvättad alldeles framför skåpet knuffar roboten ändå iväg det, och de kommer vidare', async () => {
+  const { v, q } = await borja('slussen');
+  stall(v, 0, -6.6, -437.4), stall(v, 1, SKAPET.x + SKAPET.b / 2 + 0.6, GANGEN.z);
+  Object.assign(q, { x: -0.1, z: GANGEN.z, vinkel: -Math.PI / 2, lage: 'foljer' }), (q.smuts[1] = 1);
+  kor(v, 12, STILLA, STILLA, () => q.oppna[1]);
+  expect({ tvattad: q.tvattad[1] < 20, framme: q.skap, oppen: q.oppna[1] }).toEqual({ tvattad: true, framme: SKAPET.till, oppen: true });
+});
