@@ -320,8 +320,8 @@ export const INST = {
     /** Det lilla molnet som fångar den som ramlar ner bland molnen, i sekunder. */
     moln: 2,
   },
-  /** Vattenskålen: så nära skålens fot måste hunden gå, i meter. Då dricker den av sig själv, så här länge och med så många klunkar. Den dricker igen först när den har varit så här långt därifrån. */
-  skal: { nara: 0.5, tid: 0.5, klunkar: 3, igen: 4 },
+  /** Vattenskålen: så nära skålens fot måste hunden gå, i meter. Då dricker den av sig själv, så här länge och med så många klunkar. Den dricker igen först när den har varit så här långt därifrån och det har gått så här många sekunder. */
+  skal: { nara: 0.5, tid: 0.5, klunkar: 3, igen: 4, vantar: 15 },
   /** Månen, kapitel 7. Sekunder, meter och meter per sekund. */
   rymd: {
     tyngd: { hojd: 2, tid: 2.3 }, // hoppen räknat i vanliga hopp
