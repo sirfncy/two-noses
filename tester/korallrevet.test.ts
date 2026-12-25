@@ -77,7 +77,8 @@ test('kompisen spelar sin del med en spelare som bara gör sin egen', async () =
   for (const dator of [0, 1] as const) {
     const { v, langst } = await medKompis(b, dator);
     expect({ dator, klar: v.klar, moment: v.moment()?.id, lage: v.klar ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map(Math.round).join()) }).toEqual({ dator, klar: true, moment: undefined, lage: 0 });
-    expect(Math.max(...Object.values(langst))).toBeLessThan(60);
+    // Ubåten är en hel färd, från vraket till sandbanken.
+    expect({ dator, langst: Object.entries(langst).filter(([id, t]) => t >= (id === 'ubaten' ? 70 : 60)) }).toEqual({ dator, langst: [] });
   }
 }, 60000);
 
@@ -372,6 +373,62 @@ test('båda har något att göra hela tiden i vraket, och de kommer ut i sista s
   // Vraket har redan börjat glida ner i djupet när ubåten är ute.
   expect(ute).toBeGreaterThan(1.2);
   expect(ute).toBeLessThan(5);
+});
+test('lampan stannar där den lilla riktade den, och vrider sig bara när den lilla styr', async () => {
+  const { v, u } = await ombord(), liten = v.med('skall'), styrt = (l: Tryck, k: Tryck, sek: number) => styr(v, liten ? k : l, liten ? l : k, sek);
+  styr(v, { formaga: 1 }, { formaga: 1 }, 1 / 60);
+  styr(v, {}, {}, 5, () => u.fas === 'vraket');
+  styrt({ z: -1 }, {}, 0.7);
+  expect(u.lampa).toBeCloseTo(Math.PI / 2, 1);
+  const dar = u.lampa;
+  // Den stora kör hit och dit, men ljuset ligger kvar.
+  styrt({}, { x: -1 }, 1.2), styrt({}, { x: 1 }, 1.2);
+  expect(u.lampa).toBe(dar);
+  // Ett halvt varv tar ungefär en halv sekund: fort nog att hinna, och lugnt nog att kunna sikta.
+  styrt({ z: 1 }, {}, 0.3);
+  expect(Math.abs(u.lampa - dar)).toBeLessThan(2);
+  styrt({ z: 1 }, {}, 0.8);
+  expect(u.lampa).toBeCloseTo(-Math.PI / 2, 1);
+});
+test('pilen i mörkret syns bara när de har varit vilse en stund, och då hjälper motorn till', async () => {
+  // Hur länge räknaren hinner gå i vraket när spelaren kör själv, och när den inte gör någonting.
+  const langst = async (kor: boolean) => {
+    const { v, u } = await ombord(), k = [new Kompis(), new Kompis()], stor = v.med('klibb'), jag = new Kompis(true);
+    v.ensam = stor;
+    let mest = 0, tid = 0;
+    for (; tid < 120 && u.fas !== 'upp'; tid += 1 / 60) {
+      const s = [k[0].las(v, 0), k[1].las(v, 1)] as [Styrning, Styrning];
+      s[stor] = u.fas !== 'vraket' || kor ? jag.las(v, stor) : STILLA;
+      v.steg(s);
+      if (u.fas === 'vraket') mest = Math.max(mest, u.vilse);
+    }
+    return { mest, tid };
+  };
+  const [van, stilla] = [await langst(true), await langst(false)];
+  expect(van.mest).toBeLessThan(H.ubat.vilse.efter);
+  expect(stilla.mest).toBeGreaterThan(H.ubat.vilse.efter);
+  // Även den som inte rör spaken kommer ut till slut.
+  expect(stilla.tid).toBeLessThan(90);
+  expect(van.tid).toBeLessThan(50);
+});
+test('datorns stora hund kör fort när spelaren lyser på vägen, och trevar sig fram när det är mörkt', async () => {
+  const kor = async (mot: number, till: number) => {
+    const { v, u } = await ombord(), k = new Kompis(), stor = v.med('klibb'), liten = v.med('skall');
+    v.ensam = liten;
+    styr(v, { formaga: 1 }, { formaga: 1 }, 1 / 60);
+    styr(v, {}, {}, 5, () => u.fas === 'vraket');
+    Object.assign(u.luckor[0], { last: false, oppen: 1 });
+    Object.assign(u, { stim: 1, murana: 1, punkt: 5, u: 3.4, v: 3, lampa: mot });
+    v.steg([STILLA, STILLA]);
+    let n = 0;
+    for (; n < 600 && u.u < till; n++) { const s = [STILLA, STILLA] as [Styrning, Styrning]; s[stor] = k.las(v, stor); u.lampa = mot; v.steg(s); }
+    return n / 60;
+  };
+  // Den första sekunden kör den på ändå, sedan trevar den sig fram långsammare. Den stannar aldrig helt.
+  const [rakt, bort] = [await kor(0, 10), await kor(Math.PI / 2, 10)];
+  expect(rakt).toBeLessThan(5);
+  expect(bort).toBeGreaterThan(rakt * 1.3);
+  expect(bort).toBeLessThan(10);
 });
 test('stimmet minns ljuset, så att det räcker att svepa över det några gånger', async () => {
   const { v, u } = await ombord(), liten = v.med('skall'), lys = (s: Tryck, sek: number) => styr(v, liten ? {} : s, liten ? s : {}, sek);
