@@ -22,7 +22,7 @@ export function lunden({ fast }: Scen) {
     // Varje stam har sin krona överst, så att träden är hela även uppifrån. Några kronor hänger lägre.
     const stam = (form: G, krona: G, lagg: typeof Q, tx: number, st: number, h: number, sk: number) => { lagg(form, tx, zz, v, st); lagg(krona, tx, zz, v, sk, yta(tx, zz) + h * st - sk * 0.9); };
     if (k % 3 === (s > 0 ? 1 : 0)) stam(trad[k % 3 ? 1 : (k / 3) % 3 | 0], krona[k % 2 ? 1 : (k / 2) % 3 | 0], Q, s * (x0 + 4.4 + r(8) * 3), 0.85 + r(9) * 0.4, 16, 0.95 + r(13) * 0.5);
-    if (k % 2) stam(bort[(k >> 1) % 2], langtbort[k % 3], B, s * (x0 + 11 + r(10) * 9), 0.9 + r(11) * 0.5, 17, 1.2 + r(16) * 0.6);
+    if (k % 3 === 1) stam(bort[k % 2], langtbort[(k / 3 | 0) % 3], B, s * (x0 + 11 + r(10) * 9), 0.9 + r(11) * 0.5, 17, 1.2 + r(16) * 0.6);
   }
   // Mindre saker intill stigen, där ingen har något att göra.
   for (let k = 0, z = 12; z > -474; k++, z -= 3.7) for (const s of [-1, 1]) {
