@@ -58,7 +58,7 @@ test('85 små ben, lika många i varje scen, och alla går att nå', () => {
       ...hattar, ...toner.filter((t) => Math.hypot(t.x - q.x, t.z - q.z) < t.r).map(() => 0.45), ...gangar.flatMap((k) => { const [s, bredvid] = k.vid(q.x, q.z); return bredvid < 0.5 ? [k.punkt(s).y] : []; }), ...(q.z < SKOGEN.BACK.fran && q.z > SKOGEN.BACK.till ? [0.14] : []),
     ];
     // Från en svamp når de lite högre, för där hoppar de.
-    const hogst = (topp: number) => (hattar.includes(1.25) ? 2.4 : topp > 2 ? 1.6 : topp === 0.45 ? 1.8 : 1.2);
+    const hogst = (topp: number) => (hattar.includes(1.25) ? 2.4 : topp === 0.45 ? 1.8 : 1.2);
     if (inuti || iRunt || !toppar.some((topp) => q.y - topp > 0.3 && q.y - topp < hogst(topp))) fel.push(`${i}: ${q.x.toFixed(1)}, ${q.y.toFixed(1)}, ${q.z.toFixed(1)} över ${toppar}${inuti ? ' inuti' : ''}${iRunt ? ' i en stam' : ''}`);
   });
   expect(fel).toEqual([]);
