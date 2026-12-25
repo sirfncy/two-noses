@@ -25,7 +25,9 @@ export const INST = {
   bubbla: { minst: 0.4, fart: 5, hamtar: 3, bar: 2.8, hojd: 4.4 },
   isarMax: 22, // m mellan hundarna
   /** satsTid är hur länge den tar sats, kastTid hur länge den skakar innan hundarna flyger av. */
-  humla: { fart: 5, sidled: 5.5, hojdled: 4.5, hjalpEfter: 8, satsTid: 0.95, kastTid: 0.7 },
+  humla: { fart: 5, sidled: 5.5, hojdled: 4.5, satsTid: 0.95, kastTid: 0.7 },
+  /** Hjälpen när humlan eller jättepumpan står still vid något: s innan den kommer första gången, hur mycket fortare för varje miss, som snabbast, s tills den drar för fullt, och s som räknas som en miss. */
+  hjalpen: { efter: 5, fortare: 0.6, minst: 0.7, mjuk: 0.6, miss: 0.4 },
   slut: { rakna: [0.6, 2.8], matare: 3.3, klar: 8.6 }, // s på slutskärmen: godiset räknas, sedan kommer mätaren fram, och när den är full börjar nästa kapitel
   benEfter: [30, 60, 90], // ben som ger ett, två och tre guldben på slutskärmen
   guldben: 5, // så många ben är ett av de stora guldbenen värt
@@ -39,7 +41,7 @@ export const INST = {
   /** Maskinerna för två: meter per sekund, radianer per sekund och sekunder. */
   maskin: { fart: 5.2, medPlog: 3.9, medLast: 2.2, vrid: 2.3, sving: 1.25, plog: 0.45, skopa: 0.75, arm: 0.6, dra: 1.7, byt: 0.85, vatten: 7, dike: 3.2, parkera: 5.4, /** m/s som traktorn backar när den har kommit för långt fram i spåret, och som den högst knuffas undan av något. */ backar: 2.6, glider: 5 },
   /** Jättepumpan: farten när ingen, en eller båda springer, och hur fort den går i sidled när båda styr åt samma håll. */
-  rull: { fart: [3, 4.6, 6.6], /** m/s åt sidan när båda styr åt samma håll, och hur stor del av det en ensam klarar. */ sidled: 6, ensam: 0.28, /** Så nära ett ben måste den rulla för att få med det. */ tar: 3, hjalpEfter: 6, undan: 2.9, /** Farten som grävmaskinens slag ger, och hur många sekunder den varar. */ small: 5, smallTid: 1.8 },
+  rull: { fart: [3, 4.6, 6.6], /** m/s åt sidan när båda styr åt samma håll, och hur stor del av det en ensam klarar. */ sidled: 6, ensam: 0.28, /** Så nära ett ben måste den rulla för att få med det. */ tar: 3, undan: 2.9, /** Farten som grävmaskinens slag ger, och hur många sekunder den varar. */ small: 5, smallTid: 1.8 },
   /** Fåren: farten när de springer och går, så länge ett skall skrämmer dem, hur snart de går tillbaka och hur nära grinden de följer efter varandra. */
   vall: { fart: 5, ga: 1.6, radd: 1.35, lugn: 3.2, sjalv: 3.4, vrid: 9, r: 0.6, skygg: 1.1, hopp: 0.85, hojd: 0.26, mellan: 0.46, grind: 0.35, vantar: 0.9 },
   /** Godisfabriken: meter, sekunder och meter per sekund. */

@@ -151,13 +151,13 @@ export class Varld {
   /** Hoppsvamparna som båda har studsat på tillsammans. De kastar högt för alla efter det. */
   readonly vakna: Set<number> = new Set();
   /** sats räknar upp innan den lyfter och kast ner medan den skakar av sig hundarna. skak är hur mycket den lutar just då. */
-  readonly humla = { x: 0, y: 0, z: 0, flyger: false, framme: false, fastnat: 0, vid: 0, aterigen: 0, fart: 0, tid: 0, sats: 0, kast: 0, skak: 0 };
+  readonly humla = { x: 0, y: 0, z: 0, flyger: false, framme: false, fastnat: 0, /** Så många gånger den har stannat vid något som var i vägen. För varje gång kommer hjälpen fortare. */ missar: 0, vid: 0, aterigen: 0, fart: 0, tid: 0, sats: 0, kast: 0, skak: 0 };
   /** Den enda spelaren, när datorn har den andra hunden. Då styr spelaren humlan åt alla håll. */
   ensam: 0 | 1 | null = null;
   readonly maskiner: MaskinLage[];
   readonly vallningar: Vallning[];
   /** Jättepumpan. rullat är hur långt den har rullat i meter, och sida hur fort den går åt sidan. */
-  readonly rull = { x: 0, y: 0, z: 0, fart: 0, sida: 0, rullat: 0, /** Riktningen den rullar åt: 0 är rakt fram och plus är åt höger. */ vinkel: 0, /** Farten som är kvar av grävmaskinens slag, från 1 till 0. */ small: 0, /** Hur långt den har kommit på vägen in i skogen, från 0 till 1. */ undan: 0, /** Sekunder sedan den smällde in i trädet, högst nio. */ krasch: 0, rullar: false, framme: false, fastnat: 0, springer: [false, false] as [boolean, boolean], /** Åt vilket håll var och en vill, från -1 till 1. */ vill: [0, 0] as [number, number], krossat: new Set<number>(), forr: { x: 0, y: 0, z: 0, rullat: 0 } };
+  readonly rull = { x: 0, y: 0, z: 0, fart: 0, sida: 0, rullat: 0, /** Riktningen den rullar åt: 0 är rakt fram och plus är åt höger. */ vinkel: 0, /** Farten som är kvar av grävmaskinens slag, från 1 till 0. */ small: 0, /** Hur långt den har kommit på vägen in i skogen, från 0 till 1. */ undan: 0, /** Sekunder sedan den smällde in i trädet, högst nio. */ krasch: 0, rullar: false, framme: false, fastnat: 0, missar: 0, springer: [false, false] as [boolean, boolean], /** Åt vilket håll var och en vill, från -1 till 1. */ vill: [0, 0] as [number, number], krossat: new Set<number>(), forr: { x: 0, y: 0, z: 0, rullat: 0 } };
   /** Reglerna som bara det här kapitlet har. */
   readonly egna: Tillagg;
   readonly godis: Set<number> = new Set();
@@ -1391,6 +1391,17 @@ export class Varld {
       this.spring(h, i, [q.x + ut * c - 1.15 * s, q.y + ut * s + 1.15 * c - ner, q.z + 0.1], Math.PI);
     });
   }
+  /** Humlan eller pumpan står still vid något. Den som bara nuddar kanten har inte missat. */
+  private fastnade(q: { fastnat: number; missar: number }) {
+    const fore = q.fastnat;
+    q.fastnat += DT;
+    if (fore < INST.hjalpen.miss && q.fastnat >= INST.hjalpen.miss) q.missar++;
+  }
+  /** Så mycket hjälp de får förbi det som är i vägen, från 0 till 1. Första gången får de prova en stund själva, och för varje miss kommer hjälpen fortare. */
+  private hjalpen(q: { fastnat: number; missar: number }) {
+    const I = INST.hjalpen;
+    return klam((q.fastnat - Math.max(I.minst, I.efter * I.fortare ** (q.missar - 1))) / I.mjuk, 0, 1);
+  }
   /** Två spelare delar på styrningen: en i sidled och en i höjdled. */
   private flygturen(b: NonNullable<Bana['humla']>, styr: readonly [Styrning, Styrning]) {
     const q = this.humla, H = INST.humla, sida = styr[this.ensam ?? this.med('skall')].x, upp = -styr[this.ensam ?? this.med('klibb')].z;
@@ -1403,15 +1414,15 @@ export class Varld {
       if (!ratt) {
         if (!q.fastnat) this.hand('duns', q.x, q.y, q.z);
         fram = 0;
-        q.fastnat += DT;
+        this.fastnade(q);
       } else q.fastnat = 0;
     }
     // Ingen kan fastna: efter en stund hjälper humlan till.
-    const hjalp = q.fastnat > H.hjalpEfter && nasta ? 1 : 0;
+    const hjalp = nasta ? this.hjalpen(q) : 0;
     // Inflygningen: den tar över styrningen mjukt och glider ner mot gräset, längre ner än den får vara annars.
     const kvar = q.z - b.slut, styrs = klam(kvar / 14, 0, 1);
-    q.x = klam(q.x + (sida * H.sidled * styrs + (hjalp ? klam(nasta!.x - q.x, -1, 1) * 2.5 : 0)) * DT, -b.bredd, b.bredd);
-    q.y = klam(q.y + (upp * H.hojdled * styrs + (hjalp ? klam(nasta!.y - q.y, -1, 1) * 2.5 : 0) + 3.4 * Math.max(0, 1 - q.tid / 0.9)) * DT, Math.min(b.yMin, Math.max(q.y, LANDAR)), b.yMax);
+    q.x = klam(q.x + (sida * H.sidled * styrs + (hjalp ? klam(nasta!.x - q.x, -1, 1) * 2.5 * hjalp : 0)) * DT, -b.bredd, b.bredd);
+    q.y = klam(q.y + (upp * H.hojdled * styrs + (hjalp ? klam(nasta!.y - q.y, -1, 1) * 2.5 * hjalp : 0) + 3.4 * Math.max(0, 1 - q.tid / 0.9)) * DT, Math.min(b.yMin, Math.max(q.y, LANDAR)), b.yMax);
     if (kvar < 14) {
       q.x += (0 - q.x) * DT * 2;
       q.y += Math.max(-7, (LANDAR + kvar * 0.4 - q.y) * 3) * Math.min(1, (14 - kvar) / 3) * DT;
@@ -1604,11 +1615,11 @@ export class Varld {
       const igenom = b.hinder.find((h) => Math.abs(q.z - h.z) < b.r * 0.8 && Math.abs(q.x - h.x) <= h.rx + 0.01);
       if (nasta && !igenom && q.z - nasta.z < b.r * 0.8 && Math.abs(q.x - nasta.x) > nasta.rx) {
         if (!q.fastnat) this.hand('duns', q.x, 2, q.z - b.r);
-        q.fastnat += DT;
+        this.fastnade(q);
         fart = 0;
         q.fart = 0;
       } else q.fastnat = 0;
-      const hjalp = q.fastnat > P.hjalpEfter && nasta ? klam(nasta.x - q.x, -1, 1) * 2.5 : 0, [a, c] = (q.vill = [styr[0].x, styr[1].x]);
+      const hjalp = nasta ? klam(nasta.x - q.x, -1, 1) * 2.5 * this.hjalpen(q) : 0, [a, c] = (q.vill = [styr[0].x, styr[1].x]);
       // Den svänger för fullt bara när båda vill åt samma håll. Drar de åt var sitt håll går den rakt fram.
       const samma = a * c > 0 ? Math.sign(a) * Math.min(Math.abs(a), Math.abs(c)) : 0, sida = klam(samma + P.ensam * (a + c - 2 * samma), -1, 1) * P.sidled + hjalp;
       q.fart += klam(fart - q.fart, -8 * DT, 5 * DT);

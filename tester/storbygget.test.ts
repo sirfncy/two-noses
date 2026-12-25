@@ -402,6 +402,6 @@ test('pumpan stannar vid höbalarna, men ingen kan fastna', async () => {
   styr(v, 0, { z: -1 }, { z: -1 }, 4);
   expect(v.rull.fastnat).toBeGreaterThan(0.5);
   expect(v.rull.z).toBeGreaterThan(forst.z);
-  styr(v, 0, { z: -1 }, { z: -1 }, INST.rull.hjalpEfter + 7);
+  styr(v, 0, { z: -1 }, { z: -1 }, INST.hjalpen.efter + 7);
   expect(v.rull.z).toBeLessThan(forst.z - 3);
 });
