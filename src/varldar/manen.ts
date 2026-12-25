@@ -191,24 +191,24 @@ const P = KLIPPAN.topp, under = Math.PI;
 const godis: Godis[] = [
   // 1. Landningen: fram till landaren, och sedan genom dalen. Där hänger de i ringarna, på krönen och sist högt uppe i det största hoppet.
   ...rad(0, 3, START - 4, START - 9.4, (k) => k - 1), ...bage(0, 3, START - 12.8, START - 17.6, 2),
-  dal(0, 2.9, 399.6), dal(0, 2.9, 386.4), ...rymd.bil.ringar.slice(0, 3).flatMap(([x, y, z]) => [dal(x - 0.5, y, z), dal(x + 0.5, y, z - 0.5)]), dal(0, 12, 116),
-  vid(0, 11, 0.7, START - 9, { dold: true }), vid(0, 10.8, 0.7, LANDAREN.z - 2.6, { dold: true }),
+  dal(0, 2.4, 399.6), dal(0, 2.4, 386.4), ...rymd.bil.ringar.slice(0, 3).flatMap(([x, y, z]) => [dal(x - 0.5, y, z), dal(x + 0.5, y, z - 0.5)]), dal(0, 12, 116),
+  vid(0, 11, 0.7, START - 9), vid(0, 12.3, 0.7, LANDAREN.z - 1.2),
   // 2. Stenregnet, klippan och svansen
   ...rad(1, 3, 78, 58, (k) => [2.6, -2.6, 2.6][k]), vid(1, 5.4, 0.7, 32.4), vid(1, -5.5, 0.7, 31.6), ...bage(1, 3, 29.2, 23.2, 2.1),
   vid(1, 3.6, 2.7, 11), vid(1, 3.6, 4.9, 10.6), vid(1, -4.6, P + 0.7, 3.4), vid(1, -1.1, P + 3, -20), vid(1, -1.9, P + 2.4, -26), vid(1, -0.6, 5.8, -43), vid(1, KULLAR[0][0], KULLAR[0][1] + 0.8, KULLAR[0][2]),
-  vid(1, 11.4, 0.7, 82, { dold: true }), vid(1, 11.6, P + 0.7, -11.6, { dold: true }),
+  vid(1, 11.4, 0.7, 82), vid(1, 11.6, P + 0.7, -11.6),
   // 3. Hoppbanan: Kådas ovanför rälsen, Echos i bågarna och på stenarna vid sidan om. Sedan bron och planeten med två sidor.
   ...[-75.4, -80.2, -94.5].map((z) => vid(2, rymd.hopp.rals.x, 3.3, z)), vid(2, -0.6, 3, -84.9), vid(2, -0.5, 2.9, -104), ...SIDOR.map((q) => vid(2, q.x, q.y + 0.8, q.z)),
   ...rad(2, 2, -127.4, -132, () => 0, 1.5), klot(1, 0.08), klot(1, under + 0.4), klot(2, -0.5), klot(2, under - 0.6), klot(3, 0.75),
-  vid(2, 12, 0.7, -60, { dold: true }), vid(2, -12, 0.7, -139.6, { dold: true }), vid(2, -10.6, 0.7, -154.4, { dold: true }),
+  vid(2, 12, 0.7, -60), vid(2, -12, 0.7, -139.6), vid(2, -10.6, 0.7, -154.4),
   // 4. Den fallna stjärnan
-  ...[[-3, -247], [3, -247], [3, -250.4], [0, -256]].map(([x, z]) => vid(3, x, 1.6, z)), vid(3, 0, 0.7, -280.6), vid(3, 9.6, 0.7, -290), vid(3, -6, 0.7, -301.6),
+  ...[[-2.2, -244.4], [-3, -247.2], [-3, -250.4], [0, -256]].map(([x, z]) => vid(3, x, 1.6, z)), vid(3, 0, 0.7, -280.6), vid(3, 9.6, 0.7, -290), vid(3, -6, 0.7, -301.6),
   pendel(-300), ...rymd.stjarna.ringar.map(([x, y, z]) => vid(3, x, y, z)),
-  vid(3, -12, 0.7, -225.8, { dold: true }), vid(3, 0, 0.7, -304.4, { dold: true }), vid(3, 8.6, 0.7, -298.8, { dold: true }),
+  vid(3, -12, 0.7, -225.8), vid(3, 0, 0.7, -304.4), vid(3, 8.6, 0.7, -298.8),
   // 5. Doften av hemma
   ...rad(4, 2, -420, -424, (k) => 0.7 - k * 1.4), ...LJUSSTENAR.slice(1, 6).filter((_, k) => k !== 2).map(([x, z]) => vid(4, x, 1, z)), vid(4, 9.6, 0.7, -412.4), vid(4, -9.6, 0.7, -411.6), ...rad(4, 2, -447.8, -452, (k) => 0.8 - k * 1.6),
   vid(4, -7.4, 0.7, -456.6), vid(4, 7.6, 0.7, -456.2), vid(4, -7.8, 0.7, -465.4), vid(4, 7.8, 0.7, -466),
-  vid(4, 12, 0.7, -419, { dold: true }), vid(4, 10.6, 0.7, -461, { dold: true }), vid(4, 0, 0.7, -473, { dold: true }),
+  vid(4, 12, 0.7, -419), vid(4, 10.6, 0.7, -461), vid(4, 0, 0.7, -473),
 ];
 
 // ---------- Momenten ----------
