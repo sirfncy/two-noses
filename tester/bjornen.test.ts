@@ -135,7 +135,7 @@ test('den som blir upphunnen i jakten får försöka igen från det andra gömst
   expect(b(v).undan(stor as 0 | 1)).toBe(true);
 });
 test('det som syns på platån går inte att springa igenom', async () => {
-  const saker: [string, number, number, number][] = [...D.block.map(([x, z, r], n): [string, number, number, number] => [`isblock ${n}`, x, z, r]), ['granen', ...D.gran.stam, 0.42], ['idet', D.ide.x, D.ide.z, D.ide.r], ['björnen vid kanten', ...D.stopp, 1.1]];
+  const saker: [string, number, number, number][] = [...D.block.map(([x, z, r], n): [string, number, number, number] => [`isblock ${n}`, x, z, r]), ['granen', ...D.gran.stam, 0.42], ['idet', D.ide.x, D.ide.z, D.ide.r], ['björnen hos sin unge', ...FJALL.unge.mammas.at(-1)!, 1.1]];
   for (const [namn, x, z, r] of saker) for (const i of [0, 1] as const) for (let n = 0; n < 6; n++) {
     const v = await skapa(vidSkal(2, [...FORE, 'bjornen', 'bjornungen', 'gondolen'])), a = (n / 6) * 2 * Math.PI, h = v.hundar[i];
     const sx = x + Math.sin(a) * (r + 1.6), sz = z + Math.cos(a) * (r + 1.6);

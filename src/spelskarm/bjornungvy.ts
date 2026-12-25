@@ -115,8 +115,8 @@ export class Bjornungvy {
     this.flak.add(avsno(skiva));
     this.flak.add(sak(ihop([0, 1, 2, 3, 4, 5].map((k) => kall(pa(klump(0.34, 0.24, 0.3, k + 3, true), Math.sin(k * 1.05) * 0.92, -0.08, Math.cos(k * 1.05) * 0.92)))), 0.03));
     // Bandet med prickar, i färgen på den som orkar knuffa det.
-    const ut = U.flak * 1.16, bandet = (r: number, h: number, f: string) => kantad(farga(new THREE.CylinderGeometry(r, r * 1.02, h, 40, 1, true).translate(0, 0.02, 0).toNonIndexed(), () => f), 0);
-    this.flak.add(sak(ihop([bandet(ut, 0.3, '#ffffff'), bandet(ut + 0.012, 0.22, BLA), ...Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * 2 * P, n = new V3(Math.sin(a), 0, Math.cos(a)); return kantad(prick(n.clone().multiplyScalar(ut + 0.02).setY(0.02), n, 0.065, '#ffffff', 9), 0); })].map(kall)), 0.02));
+    const ut = U.flak * 1.34, bandet = (r: number, h: number, f: string) => farga(new THREE.LatheGeometry([[r - 0.16, -h], [r, -h], [r + 0.02, 0], [r, h], [r - 0.16, h], [r - 0.16, -h]].map(([x, y]) => new THREE.Vector2(x, y)), 40).toNonIndexed(), () => f);
+    this.flak.add(sak(ihop([kantad(bandet(ut, 0.17, '#ffffff')), kantad(bandet(ut + 0.02, 0.11, BLA), 0), ...Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * 2 * P, n = new V3(Math.sin(a), 0, Math.cos(a)); return kantad(prick(n.clone().multiplyScalar(ut + 0.045), n, 0.06, '#ffffff', 9), 0); })].map(kall)), 0.025));
     vy.lagg(this.flak, q.flak.x, sjo + 0.1, q.flak.z);
     this.flakbit = vy.bitar.at(-1)!;
 
@@ -140,6 +140,8 @@ export class Bjornungvy {
       vy.lagg(lass, 0, y + h + 1.15, z);
       this.lass.push(lass);
     });
+    // Snö som har blåst ihop längs stranden, så att isen slutar mjukt.
+    [-8.8, -6.3, -4.4, 2.2, 4.3, 6.6, 9].forEach((x, k) => pensel.lagg(z1, pa(driva(1.5 + slump(k, 3) * 0.8, 0.2, 0.6 + slump(k, 4) * 0.4, k + 90), x, sjo + 0.02, z1 + 0.35 + slump(k, 5) * 0.4)));
     // Granar på mammas sida av vallen och ute vid kanten, så att vägen hem känns som en liten skog.
     for (const [x, z, h_, nr] of [[13.4, -236, 4, 71], [13.6, -250.5, 4.6, 72], [13.5, -266.5, 4.2, 73], [-9.4, -256.6, 3.8, 74], [-8.6, -262.8, 3.2, 75], [9.1, -263.6, 3.6, 76], [-9.3, -275.6, 4.4, 77], [-6.6, -278.6, 3, 78]] as const) pensel.lagg(z, ...gran(h_, nr).map((g) => pa(g, x, y - 0.06, z, [0, nr, 0])), pa(driva(1, 0.24, 0.9, nr), x, y, z));
     // Flaggor i den lillas färg vid valven: här behövs den.

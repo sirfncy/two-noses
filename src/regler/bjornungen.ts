@@ -372,6 +372,8 @@ export class Bjornungen {
   private valven() {
     const { d, unge: u } = this;
     d.valv.forEach((z, k) => {
+      // Bakom dem blir det fritt, så att snön aldrig skymmer dem.
+      if (this.v.hundar.every((h) => h.z < z - 0.8) || this.hemtid) return void (this.sno[k] = Math.max(0, this.sno[k] - 2 * DT));
       if (this.vantar[k] > 0) this.vantar[k] = Math.max(0, this.vantar[k] - DT);
       else if (this.sno[k] < 1) { const fore = this.sno[k]; this.sno[k] = Math.min(1, fore + DT / U.snoar); if (fore < 0.6 && this.sno[k] >= 0.6) this.bygg.hand('fjall:nysno', 0, d.y + 2.5, z, undefined, k); }
       if (this.sno[k] < 0.6) return;
@@ -450,8 +452,8 @@ export class Bjornungen {
       if (u.lage === 'flaket') {
         const [mx, mz] = kvar >= 0 ? d.vallar[kvar].star : d.lyft, ute = d.tjock - 1.4;
         // Den håller sig på den tjocka isen till vänster, och går ut på tungorna först när den är mitt för.
-        if (h.z > d.strand[1] + 0.4 && Math.abs(h.z - mz) > 0.8 && h.x > ute + 0.7) return till([ute, h.z - 0.3], undefined, 0.3);
-        if (h.z > d.strand[1] - 0.6 && h.z - mz > 0.8) return till([ute, Math.max(mz, d.strand[1] - 0.8)], undefined, 0.5);
+        if (h.z > d.strand[1] + 0.4 && Math.abs(h.z - mz) > 0.8 && h.x > ute + 0.7) return till([ute, h.z + Math.sign(mz - h.z) * 0.3], undefined, 0.3);
+        if (h.z > d.strand[1] - 0.6 && Math.abs(h.z - mz) > 0.8 && Math.hypot(h.x - mx, h.z - mz) > 1.6) return till([ute, Math.max(mz, d.strand[1] - 0.8)], undefined, 0.5);
         return kvar >= 0 ? till([mx, mz], 'skall', 1) : till([mx, mz], this.glapp < U.nar * 0.8 ? 'skall' : undefined, 0.8);
       }
       if (u.lage === 'marken' || u.lage === 'rymmer') return { ...till([u.x + (h.x > u.x ? 0.9 : -0.9), u.z], u.lage === 'marken' ? 'skall' : undefined, 0.5) };

@@ -131,6 +131,7 @@ test('med ungen i munnen kommer den stora inte upp på kanten förrän stocken l
   v.steg([tryck, STILLA]);
   for (let n = 0; n < 90; n++) (q.unge.humor = 1), v.steg([STILLA, STILLA]);
   expect(q.stock).toBe(1);
+  stall(v, S, d.stock.x, d.kant.z[0] + d.stock.langd + 0.8, d.y);
   expect(upp()).toBeLessThan(d.kant.z[0]);
 });
 test('ungen vrider sig loss om ingen får den att skratta, och går alltid att ta igen', async () => {
