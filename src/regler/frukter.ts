@@ -4,13 +4,13 @@ import type { HundLage, Varld } from './varld';
 
 /**
  * Frukter och godis som ger en kraft en stund. Hunden äter genom att springa in i dem, och så växer de ut igen.
- * Roven gör hunden jättestor, så att även den lilla orkar som en stor. I Godisfabriken gör jättekolan samma sak, tuggummit ger dubbelt så höga hopp och krympkolan gör hunden så liten att även den stora får plats i ett hål.
+ * Roven gör hunden jättestor, så att även den lilla orkar som en stor. Lysbäret i bokskogen gör hunden lätt som ett frö, se `lysbaren.ts`. I Godisfabriken gör jättekolan samma sak, tuggummit ger dubbelt så höga hopp och krympkolan gör hunden så liten att även den stora får plats i ett hål.
  */
-export type Fruktsort = 'rova' | 'tuggummi' | 'jattekola' | 'krympkola';
+export type Fruktsort = 'rova' | 'tuggummi' | 'jattekola' | 'krympkola' | 'lysbar';
 export interface Frukt { x: number; z: number; y?: number; sort: Fruktsort; /** Bara den lilla eller bara den stora äter den. Den har hundens färg. */ vem?: 'liten' | 'stor' }
 
 const F = INST.frukt;
-export const KRAFTER: Record<Fruktsort, Kraft> = { tuggummi: { hopp: F.hopp }, rova: { skala: F.skala, hopp: F.jattehopp, storlek: 'stor' }, jattekola: { skala: F.skala, hopp: F.jattehopp, storlek: 'stor' }, krympkola: { skala: F.krymp, storlek: 'liten' } };
+export const KRAFTER: Record<Fruktsort, Kraft> = { lysbar: { fart: F.lattfart, hopp: F.latthopp }, tuggummi: { hopp: F.hopp }, rova: { skala: F.skala, hopp: F.jattehopp, storlek: 'stor' }, jattekola: { skala: F.skala, hopp: F.jattehopp, storlek: 'stor' }, krympkola: { skala: F.krymp, storlek: 'liten' } };
 
 export class Frukterna {
   /** Hur moget var och en är: 1 är färdig att äta, och 0 är nyss uppäten. */
