@@ -168,6 +168,9 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Slangen går nästan ner till botten och delar sig där till hundarna, så att det syns när den går runt något.
 - `forsen.ts` är den forsande strömmen genom ringarna, `rockan.ts` jätterockan som båda rider på och `uppblast.ts` när den lilla sväljer en bubbla och blir en ballong (alla i `src/regler/`). Bilderna är `strom.ts`, `rockvy.ts` och `uppblastvy.ts`, och tiderna ligger i `INST.hav`. När rockan hoppar ur vattnet är det `ytan.ts` som ritas.
 - Ubåten ritas i `ubat.ts`, som andra scener kan använda. Färden i bild är `fard.ts`, och då syns vraket i genomskärning.
+- Inne i vraket är det svart (`vrakmorker.ts`): ett mörker över hela bilden med hål där lampan lyser och runt kupolerna. Ljuset stannar vid väggar, golv och stängda dörrar. Det som ska synas i mörkret, som ringar, knappar och pilar, ritas efter det (`renderOrder` 7 och genomskinligt material). Benen har bara ett svagt glitter tills lampan träffar dem.
+- Lampan är Echos jobb: den stannar där den riktades (`sikta` i `vraket.ts`). Motorn drar bara lite av sig själv. Kommer ubåten inte närmare på en stund (`vilse`, `INST.hav.ubat.vilse`) drar den mer, och först då syns pilen. Datorns Kåda kör fort bara när lampan visar vägen, och hämtar ben som spelaren lyser på.
+- Hajen är svårast första gången. För varje miss blir den långsammare och springan snällare (`kravs` och `samtidigt` i `hajen.ts`), tills den går för vem som helst. Vid den första dungen gör den en fint, men inte mot den som har blivit sedd två gånger.
 - Godis och guldben med `egen` delas ut av kapitlets regler, och `vy.egenplats` säger var de syns.
 - Scenen dit är `dyket.ts`, med bryggan och skogskanten i `gryning.ts`. Den spelas i kapitlets egen värld, ovanför ytan (`YTAN`). `tester/dyket.test.ts` mäter att inget skär i något annat.
 

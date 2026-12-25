@@ -455,15 +455,16 @@ export const INST = {
     haj: {
       tak: [1.4, 2.6], hojd: 2.2, // så högt kommer hundarna nere i ravinen, och så högt simmar hajen
       tat: 0.5, oppnas: 0.45, inne: 2.5, // tången dras för och går upp igen på så här lång tid, och så nära mitten är man gömd
-      ser: 13, vinkel: 0.5, synTid: 0.95, lugn: 0.35, nad: 2.4, // hajens blick: hur långt och brett den ser, hur länge man får synas, och hur mycket snällare den blir för varje gång den har sett dem
+      ser: 13, vinkel: 0.5, synTid: 0.8, lugn: 0.5, nad: 2.4, // hajens blick: hur långt och brett den ser, hur länge man får synas, och hur mycket snällare den blir för varje gång den har sett dem
+      fint: { forst: 1.2, sedan: 0.7 }, // vid den första dungen luktar den, låtsas ge sig, vänder och luktar en gång till
       nosar: 6.5, vridfart: 2.6, lockfart: 10.5, lockad: 1.9, lur: 1.5, // hur länge den luktar vid dungen, hur fort den vänder och far till luren, och hur länge den har nosen i tratten
       hugg: { sats: 0.35, svep: 0.85, landar: 1.5, slut: 2 },
-      /** Jakten: hur långt efter den börjar och hur länge den tar sats. Den håller farten när den är lage meter efter. Närmare än så blir den lite långsammare för varje meter, och längre bort mycket fortare (ikapp). Under tar har den tagit någon, och lugnare är hur mycket den saktar ner för varje gång efter den första. */
-      jakt: { start: 7, andas: 0.8, fart: 4.7, lage: 5.2, drag: 0.5, ikapp: 1.5, minst: 1.9, mest: 17, tar: 0.5, lugnare: 0.12 },
+      /** Jakten: hur långt efter den börjar och hur länge den tar sats. Den håller farten när den är lage meter efter. Närmare än så blir den lite långsammare för varje meter, och längre bort mycket fortare (ikapp). Under tar har den tagit någon, och lugnare är hur mycket den saktar ner för varje gång efter den första, aldrig till mindre än lugnast. */
+      jakt: { start: 6.3, andas: 0.8, fart: 5, lage: 5.2, drag: 0.5, ikapp: 1.5, minst: 1.9, mest: 17, tar: 0.5, lugnare: 0.16, lugnast: 0.3 },
       simtag: 2.6, simtagVila: 0.38, samtidigt: 0.3, takt: 1.7, // ett simtag framåt, och hur mycket fortare det går när båda tar det inom så här många sekunder
       ryck: [0.6, 0.85], smack: 1, bonk: 1.7, fisk: 3.6, laddad: 1.2, // hur länge den stora drar i varje gren, hur länge hajen är yr, och hur nära fisken man skäller
       slukar: { svalj: 0.35, grimas: 0.8, rapar: 1.45, om: 2, klar: 2.7 },
-      klams: { tid: 4.4, mer: 1.2, sparkar: 3, in: 0.45, samtidigt: 0.38, takt: 0.8 }, // springan: så länge har de på sig, och så många sparkar tillsammans behövs
+      klams: { tid: 4, mer: 1.5, sparkar: 3, in: 0.45, samtidigt: 0.34, langre: 0.2, takt: 0.8 }, // springan: så länge har de på sig, och så många sparkar tillsammans behövs
       ut: { hugg: 0.22, flyger: 0.8, langt: 4.6, klapp: [0.5, 0.95, 1.5, 2.1], stjarna: 1.5, nyser: 3.05, tittar: 3.4 }, // efter springan: hajen hugger och fastnar, sjöstjärnan sätter sig på nosen, och när den har nyst får hundarna simma själva igen
     },
     /** Ubåten: meter per sekund och sekunder. sjalv är farten när ingen styr, och flykt när vraket glider ner i djupet. */
@@ -472,6 +473,9 @@ export const INST = {
       nara: 3.4, inTid: 0.75, avTid: 0.85, startTid: 3.5, landTid: 2.8,
       parlorna: { fran: 0.45, mellan: 0.3, tid: 0.8 }, lampTid: 2.15, // pärlorna rullar in i lyktan en i taget när båda sitter, och sedan tänds den
       karm: { fram: 0.3, bredvid: 0.9, fart: 1.9, tar: 10 }, // är karmen så här nära framför den, och öppningen högst så här långt bredvid, leds den mjukt in
+      lampFart: 4.2, // radianer per sekund som lampan svänger när den lilla siktar
+      vilse: { efter: 6, minst: 0.2, ljust: 0.7, trevar: 1 }, // s utan att komma närmare innan motorn drar av sig själv och pilen syns, hur stor del av `sjalv` den drar annars, och hur rätt lampan ska peka för att datorns hund ska se vägen
+      dunk: [1.5, 1.2], luckNara: 3.4, // så hårt och så ofta en stöt i mörkret märks, och så nära en lucka syns den utan ljus
       ekolod: 7.5, luckTid: 0.8, stimTid: 1.1, blackTid: 1.5, lackTid: 8,
       glommer: 0.05, // så mycket av ljuset glömmer fiskarna per sekund, så att det räcker att svepa över dem några gånger
       kistDrag: 9, kistBroms: 0.7, kistR: 1.25, // kistan som glider när vraket rullar: hur fort, hur trögt och hur bred den är
