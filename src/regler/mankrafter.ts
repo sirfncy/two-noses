@@ -137,13 +137,16 @@ export class Mankrafter {
     if (this.flyg[i] || !h.paMarken) return null;
     if (i === this.r.kada)
       for (const [n, q] of this.d.vippor.entries()) {
-        if (this.klar(n) || Math.abs(h.y - q.topp) > 0.8) continue;
+        const upp = h.y - q.topp;
+        // Stenen går att ta även för den som har hoppat upp på den, annars står han där och trycker förgäves.
+        if (this.klar(n) || upp < -0.8 || upp > K.sten * 1.8 + 0.4) continue;
         if (this.tung <= 0 && this.stenar[n].hem >= 1 && Math.hypot(h.x - q.sten[0], h.z - q.sten[1]) < K.sten + 1.3) return `tyngd${n}`;
         const [x, z] = this.sats(n);
-        if (this.lut[n] < 0.05 && Math.hypot(h.x - x, h.z - z) < 1) return `stampa${n}`;
+        if (upp < 0.8 && this.lut[n] < 0.05 && Math.hypot(h.x - x, h.z - z) < 1) return `stampa${n}`;
       }
     if (this.hog(h, i) >= 0) return 'stoft';
-    return this.laddad[i] > 0 && !this.pa(1) ? 'komet' : null;
+    // Har Echo farit i väg med sitt stoft två gånger räcker det till vippan i stället, hur hon än trycker.
+    return this.laddad[i] > 0 && !this.pa(1) && (i === this.r.kada || this.miss[1] < 2) ? 'komet' : null;
   }
   gor(h: HundLage, i: H, id: string) {
     const { bygg } = this.r, fran: P3 = [h.x, h.y, h.z], n = id.endsWith('1') ? 1 : 0;
@@ -326,7 +329,8 @@ export class Mankrafter {
   kadasMal(n: 0 | 1): Mal {
     const { sten: [x, z] } = this.d.vippor[n], [a, b] = this.sats(n), { echo } = this.r, redo = this.pa(n) && (!n || this.full(echo, this.tung > 0 ? 0.6 : 3));
     if (this.tung > 0.9) return { x: a, z: b, nara: 0.45, gor: redo ? 'skall' : undefined };
-    return { x, z, nara: K.sten + 1, gor: redo && this.tung <= 0 ? 'skall' : undefined };
+    // Vid fyren tar han stenen så fort Echo är full av stoft. Väntar han tills hon står på plankan hinner stoftet slockna.
+    return { x, z, nara: K.sten + 1, gor: (redo || (n && this.full(echo, 3))) && this.tung <= 0 ? 'skall' : undefined };
   }
   /** Ut mot skalet: först i stoftet, sedan fram till kanten, och i väg när det glider in framför honom. */
   kadaUt(): Mal {
