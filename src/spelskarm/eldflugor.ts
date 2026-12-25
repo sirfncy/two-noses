@@ -116,7 +116,7 @@ function sipporna(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel) {
     [2.8, 0.3, 0.72, 1.3, 0.3, 3, 1.05, 0.9, 1.1, 0.04], [3, 0, 2.02, 1.4, 0.2, 4.05, 1.75, 0.65, 1.2, 0.1], [3.2, 0.15, 1.35, 2.35, 0.3, 3.3, 2.75, 0.6, 1.3, 0.14], [2.9, -0.35, 2.05, 3.25, 0, 3.95, 3.85, 0.3, 1.2, 0.08], [2.75, -0.5, 0.68, 3.2, -0.25, 2.85, 4.2, 0.15, 1.2, 0.22], [-3.05, -0.55, 0.02, 2.4, 0, -4.4, 3.3, 0.3, 1.15, 0.26],
   ] as const).map(([bx, bz, sx, sy, sz, ox, oy, oz, l, dr]) => ({ bas: [bx, -0.05, z + bz], st: [sx, sy, z + sz], sr: mot(-sx * 0.06 + (bx < 0 ? 0.16 : -0.16), -1, 0.26), op: [ox, oy, z + oz], or: mot(-ox * 0.1, 0.42, 1), l, dr, skaft: true }));
   // Blocken på sidorna, med små vitsippor i skrevorna.
-  for (const [k, [x, zz, b, d, h]] of ([[-4.5, -0.75, 3, 2.1, 2.1], [-7.1, -0.5, 3.4, 2.2, 2.75], [-10.2, -0.8, 3.6, 2.3, 2.35], [-13, -0.4, 3.2, 2.2, 3], [4.6, -0.7, 3.1, 2.1, 2.5], [7.6, -0.6, 3.7, 2.3, 2.05], [10.7, -0.5, 3.3, 2.2, 2.85], [13.4, -0.7, 3, 2.2, 2.3]] as const).entries()) {
+  for (const [k, [x, zz, b, d, h]] of ([[-4.5, -0.75, 3, 2.1, 1.3], [-7.1, -0.5, 3.4, 2.2, 1.85], [-10.2, -0.62, 3.6, 2.2, 1.6], [-13, -0.6, 3.2, 2.1, 2.1], [4.6, -0.7, 3.1, 2.1, 1.3], [7.6, -0.6, 3.7, 2.3, 1.45], [10.7, -0.5, 3.3, 2.2, 1.95], [13.4, -0.7, 3, 2.2, 1.6]] as const).entries()) {
     stort(z, flyttblock(b, d, h, 40 + k, ['#8d9aa6', '#8494a2', '#97a5b0'][k % 3]).rotateY((k % 3 - 1) * 0.16).translate(x, 0, z + zz + 0.4));
     for (const [i, u] of [-0.32, 0.3].entries()) {
       const fx = x + b * u, top = h - 0.12 - Math.abs(u) * 0.3, fz = z + zz + 0.4 + d * (0.26 + 0.1 * slump(k, i)), hoj = 0.5 + slump(k, i + 3) * 0.3;
@@ -134,22 +134,25 @@ function sipporna(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel) {
   const bladform = fargaMed(tjocktlov(1, '#ffffff', 0.2, 0.31).rotateX(-P / 2).translate(0, 0.5, 0), (_x, y, zz, _nx, _ny, nz) => (nz > 0.2 ? c.copy(vit).lerp(lila, 0.75 - y * 0.55) : c.copy(vit).lerp(lila, klam(0.22 - y * 0.5) + (zz > 0.1 ? 0.1 : 0)))), blad = new Klunga(vy, lys(bladform, 0.42), kron, 0.036, { skugga: true });
   const mitt: Plats[] = alla.map((q) => ({ x: 0, y: 0, z: q.st[2], s: q.l, vaken: 0, q: new THREE.Quaternion() })), mittform = ihopLys([lys(boll(0.13, '#9fd46a', 8).scale(1, 0.8, 1).translate(0, 0.06, 0), 0.6), ...Array.from({ length: 9 }, (_, i) => lys(boll(0.04, '#ffd23f', 4).translate(Math.sin(i * 2.4) * (0.14 + (i % 3) * 0.035), 0.14 + (i % 2) * 0.04, Math.cos(i * 2.4) * (0.14 + (i % 3) * 0.035)), 1))]), pistill = new Klunga(vy, mittform, mitt, 0.028);
   const kallor = [ljus.ny({ x: -3.1, y: 2.6, z: z + 1.2, golv: 0.01, r: 2.8, gloria: 3, farg: '#ffe9f4', lampa: 5 }), ljus.ny({ x: 3.2, y: 2.6, z: z + 1.2, golv: 0.01, r: 2.8, gloria: 3, farg: '#ffe9f4', lampa: 5 })], nu = alla.map(() => ({ f: par.oppen, v: 0 })), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), dir = new THREE.Vector3();
-  let forst = true;
+  let forst = true, bugar = 0;
   vy.uppdatera.push((t, dt) => {
     const mz = mitten(vy);
     if (Math.abs(mz - z) > 70) { if (!forst) return; }
     forst = false;
     const d = Math.min(dt, 0.03);
+    // När båda har gått igenom böjer de sig åt sidan, så att de aldrig skymmer hundarna.
+    bugar += ((vy.v.hundar.every((h) => h.z < z - 0.4) ? 1 : 0) - bugar) * Math.min(1, dt * 3.5);
     alla.forEach((b, k) => {
       const m = nu[k], mal = mjukt(klam((par.oppen - b.dr) / 0.62));
       // Stjälkarna är spänstiga: de svänger över och tillbaka när blomman reser sig.
       m.v += ((mal - m.f) * 95 - m.v * 11) * d;
       m.f = klam(m.f + m.v * d, -0.1, 1.12);
-      const f = m.f, vaj = Math.sin(t * 1.15 + k * 1.9) * 0.05, p: P3 = [blanda(b.st[0], b.op[0], f) + vaj * b.l, blanda(b.st[1], b.op[1], f), blanda(b.st[2], b.op[2], f)];
+      const f = m.f, vaj = Math.sin(t * 1.15 + k * 1.9) * 0.05, p: P3 = [blanda(b.st[0], b.op[0], f) + vaj * b.l, blanda(b.st[1], b.op[1], f), blanda(b.st[2], b.op[2], f)], porten = Math.abs(b.bas[0]) < 3.3 ? bugar * klam(f) : 0;
+      (p[0] += Math.sign(b.bas[0]) * 0.5 * porten), (p[1] *= 1 - 0.68 * porten);
       q0.slerpQuaternions(b.sr, b.or, klam(f));
       q0.multiply(q1.setFromAxisAngle(dir.set(0, 0, 1), vaj * 1.4));
       dir.set(0, 1, 0).applyQuaternion(q0);
-      const s = b.l, bort: P3 = [p[0] - dir.x * s * 0.75, p[1] - dir.y * s * 0.75, p[2] - dir.z * s * 0.75];
+      const s = b.l * (1 - 0.52 * porten), bort: P3 = [p[0] - dir.x * s * 0.75, p[1] - dir.y * s * 0.75, p[2] - dir.z * s * 0.75];
       skaft.satt(k, bezier([b.bas, [b.bas[0] * 1.02, b.bas[1] + (Math.max(p[1], bort[1]) - b.bas[1]) * 0.85, b.bas[2]], bort, p], R), (i) => 0.062 * s * (1.15 - 0.45 * (i / R)));
       const oppen = mjukt(klam((f - 0.35) / 0.6)), vk = 0.3 + 0.5 * oppen;
       for (let i = 0; i < KRON; i++) {

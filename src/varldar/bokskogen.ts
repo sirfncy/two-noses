@@ -74,7 +74,7 @@ const LEDHATTAR: Record<Klass, Hatt[]> = {
 /** Klippan runt vattenfallet, med en håla bakom. */
 const FALL = { x: -10.6, z: -102, b: 2.6, djup: 3.2, ben: 0, rep: { id: 'fallrepet', x: -7.5, z: -101 } };
 const KLIPPA: Block[] = [
-  { x: -12.95, topp: 3.9, z: -104.6, b: 2.1, h: 4.2, d: 5.2, typ: 'mur' }, { x: -8.3, topp: 3.9, z: -104.6, b: 2, h: 4.2, d: 5.2, typ: 'mur' }, { x: FALL.x, topp: 3.9, z: -106.4, b: 2.6, h: 4.2, d: 1.6, typ: 'mur' },
+  { x: -12.875, topp: 3.9, z: -104.6, b: 2.25, h: 4.2, d: 5.2, typ: 'mur' }, { x: -8.1, topp: 3.9, z: -104.6, b: 2.4, h: 4.2, d: 5.2, typ: 'mur' }, { x: FALL.x, topp: 3.9, z: -106.4, b: 2.6, h: 4.2, d: 1.6, typ: 'mur' },
 ];
 /** En stam som har fallit mot en annan. Den lutar så lite att hundarna kan springa upp. */
 const RAMP = { fran: [7.6, -109.6], till: [12.3, -112.6], topp: 2.3 } as const;
@@ -232,6 +232,8 @@ const foremal = (): [number, number, number, number][] => [
   ...Array.from({ length: 15 }, (_, i): [number, number, number, number] => [...vidBoken(2.4, 0.62 + (i / 14) * (2 * Math.PI - 1.24)), 0.44, 2.6]),
   ...BOKROT.flatMap(([a, l, v]): [number, number, number, number][] => [[...vidBoken(2.9, a), 0.42, 0.75], [...vidBoken(2.9 + l * 0.4, a + v * 0.4), 0.28, 0.36]]),
   [MOSSA.x, MOSSA.z, 1.2, 2.2],
+  // En tjock rot från den stora stammen.
+  [12.2, -27.9, 0.4, 0.45],
   ...LYSBEN.map(([x, , z]): [number, number, number, number] => [x, z, 0.26, 1.7]),
   ...PELARE.map(([x, z]): [number, number, number, number] => [x, z, 0.62, 3.2]),
   ...IRRSAKER, ...LABSAKER, ...TRADKROPPAR,
@@ -521,9 +523,9 @@ export const bokskogen = tomBana({
     // Dammens inre hörn är runda.
     ...[DAMM.z0, DAMM.z1].map((z, i): Block => ({ x: DAMM.x0 + 0.33, topp: 0, z: z + (i ? 0.33 : -0.33), b: 2.15, h: 3, d: 1.5, typ: 'osynlig', vrid: i ? Math.PI / 4 : -Math.PI / 4 })),
     mark(-175, BACK.fran), mark(BACK.till, -331), mark(-405, SLUT),
-    ...snar(PORT.z), ...tvars(ROTEN.z, ROTEN.topp, ROTEN.d, -14, 14, [(ROTEN.hal[0] + ROTEN.hal[1]) / 2], ROTEN.hal[1] - ROTEN.hal[0], 2.3),
+    ...snar(PORT.z, 0.7, 1.1), ...tvars(ROTEN.z, ROTEN.topp, ROTEN.d, -14, 14, [(ROTEN.hal[0] + ROTEN.hal[1]) / 2], ROTEN.hal[1] - ROTEN.hal[0], 2.3),
     ...KLIPPA, ...ramp(), ...bo(BOKEN.x, BOKEN.z),
-    ...LYKTOR.flatMap((q) => (q.port ? snar(q.port.z, 1, 1.3) : [])), ...bo(HIDET.x, HIDET.z), HALL, ...NATT.vallar,
+    ...LYKTOR.flatMap((q) => (q.port ? snar(q.port.z, 1.2, 1.6) : [])), ...bo(HIDET.x, HIDET.z), HALL, ...NATT.vallar,
     { x: 0, topp: 6, z: UGGLA.z - 2, b: 28, h: 6.5, d: 1, typ: 'osynlig' },
   ],
   runda: [

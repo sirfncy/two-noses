@@ -179,12 +179,13 @@ export class Klunga {
   readonly g = new THREE.Group();
   private m: THREE.InstancedMesh;
   private vak: THREE.InstancedBufferAttribute;
+  private skugga: boolean;
   constructor(vy: Varldsvy, form: G, readonly alla: Plats[], kant = 0.035, { skugga = false, material = lysmalat as THREE.Material, linje = undefined as THREE.Material | undefined, egna = [] as string[] } = {}) {
     this.vak = new THREE.InstancedBufferAttribute(new Float32Array(alla.length), 1);
     konturform(form).setAttribute('vaken', this.vak);
     for (const namn of egna) form.setAttribute(namn, new THREE.InstancedBufferAttribute(new Float32Array(alla.length), 1));
     this.m = new THREE.InstancedMesh(form, material, alla.length);
-    this.m.castShadow = skugga;
+    this.m.castShadow = this.skugga = skugga;
     this.m.receiveShadow = true;
     this.m.frustumCulled = false;
     // Färgerna ska finnas från början. Kommer de först när något syns måste grafikkortet göra om materialet mitt i spelet.
@@ -202,7 +203,7 @@ export class Klunga {
   /** Det som är längst fram är litet och växer när man kommer närmare, så att inget dyker upp när man ser långt. Med kameran, som då ska stå rätt, ritas bara det som syns. Det går bara för sådant som inte kastar skugga. bara väljer ut några av dem. */
   rita(z: number, egna: Record<string, (i: number) => number> = {}, fram = 62, bak = 20, kam?: THREE.Camera, bara?: (q: Plats) => boolean) {
     const d = new THREE.Object3D(), a = this.m.geometry.attributes, syns = kam && new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(kam.projectionMatrix, kam.matrixWorldInverse.copy(kam.matrixWorld).invert())), runt = new THREE.Sphere();
-    let n = 0;
+    let n = 0, narmast = -Infinity;
     this.alla.forEach((q, i) => {
       const s = q.s * Math.min(1, (q.z - z + fram) / 12);
       if (q.z > z + bak || s < 0.01 || (bara && !bara(q))) return;
@@ -216,9 +217,14 @@ export class Klunga {
       if (q.farg) this.m.setColorAt(n, q.farg);
       for (const namn in egna) (a[namn] as THREE.InstancedBufferAttribute).setX(n, egna[namn](i));
       this.vak.setX(n++, q.vaken);
+      narmast = Math.max(narmast, q.z);
     });
     for (const o of this.g.children) (o as THREE.InstancedMesh).count = n;
     this.g.visible = n > 0;
+    // Långt bort i diset är både konturen och skuggan för små för att synas, och då ritas de inte alls.
+    const nara = narmast > z - 40;
+    if (this.g.children[1]) this.g.children[1].visible = nara;
+    this.m.castShadow = this.skugga && nara;
     this.m.instanceMatrix.needsUpdate = this.vak.needsUpdate = true;
     if (this.m.instanceColor) this.m.instanceColor.needsUpdate = true;
     for (const namn in egna) (a[namn] as THREE.InstancedBufferAttribute).needsUpdate = true;
