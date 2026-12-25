@@ -491,8 +491,14 @@ function lyften(): Moment {
   const stig = SKOG.stigar.findIndex((q) => q.id === 'lyften'), [kx, kz] = KLOCKOR[2], nr = LYFTEN.map(([x, , z]) => godis.findIndex((g) => g.x === x && g.z === z));
   const kvar = (v: Varld) => LYFTEN.filter((_, n) => !v.godis.has(nr[n]));
   const tur = (v: Varld) => { const h = v.hundar[v.med('klibb')]; return kvar(v).sort((a, b) => nara(h, a[0], a[2]) - nara(h, b[0], b[2]))[0]; };
+  // Datorns hund hjälper bara den som vill dit: den lilla vid klocksvampen eller den stora på en svamp. Annars skulle den bli kvar här när spelaren går förbi.
+  const vill = (v: Varld) => {
+    const [sk, kl] = [v.med('skall'), v.med('klibb')], jag = v.ensam ?? (v.auto[0] === v.auto[1] ? null : v.auto[0] ? 1 : 0);
+    const vidKlockan = nara(v.hundar[sk], kx - 2.4, kz + 0.8) < 3.4, paSvampen = kvar(v).some(([x, , z]) => nara(v.hundar[kl], x, z) < 1.6);
+    return (jag === kl || vidKlockan) && (jag === sk || paSvampen);
+  };
   return {
-    id: 'benlyften', scen: 2, x: -5, z: -191.6, extra: true, klar: (v) => !kvar(v).length,
+    id: 'benlyften', scen: 2, x: -5, z: -191.6, extra: true, klar: (v) => !kvar(v).length || !vill(v),
     skall: (v) => { const m = tur(v); return { x: kx - 2.4, z: kz + 0.8, nara: 0.5, gor: m && iSkogen(v).stigar[stig].kvar <= 0 && nara(v.hundar[v.med('klibb')], m[0], m[2]) < 0.6 ? 'skall' : undefined }; },
     klibb: (v) => { const m = tur(v); return m ? { x: m[0], z: m[2], nara: 0.3 } : null; },
   };

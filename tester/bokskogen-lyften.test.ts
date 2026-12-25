@@ -8,14 +8,14 @@ import { mot, spelare, stall } from './spela';
 
 /** Svamplyften i Dimgläntan: den stora ställer sig på en svamp, och den lilla väcker den med sitt skall. */
 const { skapa, vidSkal } = spelare(bana), SEK = 1 / INST.steg, NR = SKOGEN.stigar.findIndex((q) => q.id === 'lyften'), { hattar, klocka } = SKOGEN.stigar[NR];
-const LOSTA = ['lianen', 'stigen', 'leden', 'stam1', 'stam2'], BENEN = hattar.map((h) => bana.godis.findIndex((g) => g.x === h.x && g.z === h.z)), moment = bana.moment.find((m) => m.id === 'benlyften')!;
+const LOSTA = ['lianen', 'stigen', 'leden', 'stam1', 'stam2'], BENEN = hattar.map((h) => bana.godis.findIndex((g) => g.x === h.x && g.z === h.z)), moment = bana.moment.find((m) => m.id === 'benlyften')!, tagna = (v: { godis: Set<number> }) => BENEN.every((n) => v.godis.has(n));
 
 test('tillsammans tar de alla tre benen, vem som än spelar', async () => {
   expect(BENEN.sort((a, b) => a - b)).toEqual([43, 44, 59]);
   const v = await skapa(vidSkal(2, LOSTA)), k = [new Kompis(true), new Kompis(true)];
   stall(v, 0, klocka![0] - 1.8, klocka![1] + 1), stall(v, 1, -4, -188);
   let n = 0;
-  for (; n < 40 * SEK && !moment.klar(v); n++) {
+  for (; n < 40 * SEK && !tagna(v); n++) {
     // Var och en går dit momentet säger, som en spelare gör.
     v.steg(k.map((_, i): Styrning => {
       const m = (i ? moment.klibb! : moment.skall!)(v, i as 0 | 1);
@@ -24,7 +24,7 @@ test('tillsammans tar de alla tre benen, vem som än spelar', async () => {
       return { ...(d > (m.nara ?? 0.3) ? mot(v, i as 0 | 1, m.x, m.z) : STILLA), formaga: d <= (m.nara ?? 0.3) && 'gor' in m && m.gor === 'skall' && n % 40 === 0 ? 1 : 0 };
     }) as [Styrning, Styrning]);
   }
-  expect({ klar: moment.klar(v), fort: n / SEK < 30 }).toEqual({ klar: true, fort: true });
+  expect({ klar: tagna(v), fort: n / SEK < 30 }).toEqual({ klar: true, fort: true });
 });
 
 test('datorns hund gör sin del när spelaren gör sin', async () => {
@@ -34,12 +34,12 @@ test('datorns hund gör sin del när spelaren gör sin', async () => {
     v.auto[jag] = false;
     stall(v, 0, klocka![0] - 1.8, klocka![1] + 1), stall(v, 1, -4, -188);
     let n = 0;
-    for (; n < 60 * SEK && !moment.klar(v); n++) {
-      const m = (jag ? moment.klibb! : moment.skall!)(v, jag)!, d = Math.hypot(m.x - v.hundar[jag].x, m.z - v.hundar[jag].z), framme = d <= (m.nara ?? 0.3);
+    for (; n < 60 * SEK && !tagna(v); n++) {
+      const m = (jag ? moment.klibb! : moment.skall!)(v, jag) ?? { x: v.hundar[jag].x, z: v.hundar[jag].z }, d = Math.hypot(m.x - v.hundar[jag].x, m.z - v.hundar[jag].z), framme = d <= (m.nara ?? 0.3);
       const s: Styrning = { ...(framme ? STILLA : mot(v, jag, m.x, m.z)), formaga: framme && 'gor' in m && m.gor === 'skall' && n % 40 === 0 ? 1 : 0 }, q = k.las(v, dator);
       v.steg(jag ? [q, s] : [s, q]);
     }
-    expect({ jag, klar: moment.klar(v) }).toEqual({ jag, klar: true });
+    expect({ jag, klar: tagna(v) }).toEqual({ jag, klar: true });
   }
 });
 

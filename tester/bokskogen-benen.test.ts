@@ -19,13 +19,13 @@ test('det är precis hundra, och inget ben är osynligt tills man skäller eller
   bana.godis.forEach((_, n) => expect(v.finns('godis', n), `ben ${n}`).toBe(true));
 });
 
-/** Klocksvampen vars hattar lyfter den som står på dem, för benen högst upp i gläntan. */
-const HATTAR = new Map(SKOGEN.stigar[0].hattar.map((h) => [bana.godis.findIndex((g) => Math.abs(g.x - h.x) < 0.1 && Math.abs(g.z - h.z) < 0.1), h] as const));
+/** Klocksvamparna vars hattar lyfter den som står på dem, för benen högst upp i gläntan och i Dimgläntan. */
+const HATTAR = new Map(SKOGEN.stigar.filter((q) => ['glantan', 'lyften'].includes(q.id)).flatMap((q) => q.hattar.map((h) => [bana.godis.findIndex((g) => Math.abs(g.x - h.x) < 0.1 && Math.abs(g.z - h.z) < 0.1), q.klocka!] as const)));
 
 /** Går till ett ben med vanliga steg och hopp, från en plats där datorns hundar har gått. */
 async function hamta(n: number, i: 0 | 1, start: [number, number, number], van: [number, number]) {
   const g = bana.godis[n], d = (1 - i) as 0 | 1, skal = bana.skalar.filter((s) => s.z > g.z).length - 1, v = await skapa(vidSkal(Math.max(0, skal), [...new Set([...lostaFore(bana, Math.max(0, skal)), ...bana.egna!.pussel.filter((p) => p.z > g.z - 12 || (p.id === 'tradet' && g.z < SKOGEN.lab.fran)).map((p) => p.id)])]));
-  const hatt = HATTAR.get(n), [kx, kz] = SKOGEN.stigar[0].klocka!;
+  const hatt = HATTAR.get(n), [kx, kz] = hatt ?? [0, 0];
   v.auto[0] = v.auto[1] = false;
   // De står kvar en stund, så att svamparna runt den stora hinner vakna.
   for (let s = 0; s < 45; s++) {

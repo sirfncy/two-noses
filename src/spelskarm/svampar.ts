@@ -186,7 +186,7 @@ export function stigarna(vy: Varldsvy, ljus: Sken) {
   // Tassen på den svamp som den stora ska ställa sig på, när någon är i närheten och det finns ben kvar.
   const lyftet = { visa: false }, moment = vy.v.bana.moment.find((m) => m.id === 'benlyften')!, tass = vy.lagg(new THREE.Mesh(tassmarke('klibb', 1.5), lysmalat), 0, 0, 0), stora = vy.v.med('klibb');
   vy.uppdatera.push((t) => {
-    const nara = vy.v.hundar.some((h) => Math.hypot(h.x - moment.x!, h.z - moment.z) < 11), m = nara && !moment.klar(vy.v) ? moment.klibb!(vy.v, stora) : null, k = m && alla.find((q) => q.h.x === m.x && q.h.z === m.z), h = vy.v.hundar[stora];
+    const nara = vy.v.hundar.some((h) => Math.hypot(h.x - moment.x!, h.z - moment.z) < 11), m = nara ? moment.klibb!(vy.v, stora) : null, k = m && alla.find((q) => q.h.x === m.x && q.h.z === m.z), h = vy.v.hundar[stora];
     lyftet.visa = !!k && k.kvar <= 0;
     tass.visible = lyftet.visa && Math.hypot(h.x - k!.h.x, h.z - k!.h.z) > k!.h.r;
     if (tass.visible) tass.position.set(k!.h.x, k!.y + 0.03, k!.h.z), tass.scale.setScalar(1 + 0.05 * Math.sin(t * 4));
