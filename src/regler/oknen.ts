@@ -209,11 +209,11 @@ export class Oknen implements Tillagg {
     const [mx, mz] = this.plan.mumie.marke, van = this.v.hundar[i ? 0 : 1], h = this.v.hundar[i], vill = !this.v.ben.has(2) && h.y > 5 && h.z < this.plan.sal.dorr.z - 1.4 && (ledare ? tarExtra && this.ping.klar && Math.abs(h.z - mz) < 12 : Math.hypot(van.x - mx, van.z - mz) < 3);
     return this.solur.kompis(i, s) ?? this.saft.kompis(i, s, ledare) ?? this.grotta.kompis(i, s) ?? this.kameler.kompis(i, s, ledare) ?? this.kamelerna(i, s, ledare, tarExtra) ?? this.los.kompis(i, s, ledare) ?? this.orm.kompis(i, s) ?? this.boll.kompis(i, s, ledare) ?? this.ping.kompis(i, s, ledare) ?? this.mumie.kompis(i, s, vill) ?? this.glas.kompis(i, s, ledare) ?? this.matta.kompis(i, s, ledare);
   }
-  /** Datorns hund vid de vilande kamelerna och i karavanen. Den är med när spelaren är det. */
+  /** Datorns hund vid de vilande kamelerna och i karavanen. Den är med när spelaren är det, och släpper dadlarna när spelaren har gått vidare. */
   private kamelerna(i: 0 | 1, s: Styrning, ledare: boolean, tarExtra: boolean): Styrning | null {
     const { v, karavan } = this, h = v.hundar[i], van = v.hundar[i ? 0 : 1], { dadel, hylla } = this.plan.vila, tagna = (nara: (g: { x: number; y: number; z: number }) => boolean) => v.bana.godis.every((g, n) => g.egen || !nara(g) || v.godis.has(n));
     const klar: [boolean, boolean] = [tagna((g) => g.y > 3.5 && Math.abs(g.z - dadel.z) < 4), tagna((g) => g.y > 3.5 && Math.abs(g.z - hylla.z) < 3)], [sx, sz] = this.plan.karavan.stolpe, sist = karavan.djur.at(-1)!;
-    const med = ledare ? tarExtra && h.z < hylla.z + 2 && h.z > this.plan.karavan.mur.z1 - 4 && (klar[1] || karavan.led !== null || karavan.uppe(h) || karavan.uppe(van)) : karavan.led !== null || karavan.mun || karavan.uppe(van) || (this.ritt.pa[i ? 0 : 1]?.kamel ?? -1) >= karavan.forsta || Math.hypot(van.x - sx, van.z - sz) < 3.2 || Math.hypot(van.x - sist.x, van.z - sist.z) < 2.6;
+    const med = ledare ? tarExtra && h.z < hylla.z + 2 && h.z > this.plan.karavan.mur.z1 - 4 && (klar[1] || karavan.led !== null || karavan.uppe(h) || karavan.uppe(van)) : van.z > this.plan.karavan.mur.z1 - 2 && (karavan.led !== null || karavan.mun || karavan.uppe(van) || (this.ritt.pa[i ? 0 : 1]?.kamel ?? -1) >= karavan.forsta || Math.hypot(van.x - sx, van.z - sz) < 3.2 || Math.hypot(van.x - sist.x, van.z - sist.z) < 2.6);
     // Uppe på hyllan: till benen som är kvar där.
     if (h.y > hylla.topp - 0.1 && h.x > hylla.kant - 0.2 && Math.abs(h.z - hylla.z) < 3) {
       const g = v.bana.godis.find((q, n) => !q.egen && q.y > hylla.topp && Math.abs(q.z - hylla.z) < 3 && !v.godis.has(n));
