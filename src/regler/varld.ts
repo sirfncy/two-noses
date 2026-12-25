@@ -502,7 +502,8 @@ export class Varld {
       h.antalFormaga++;
       q.vila = INST.skallPaus;
       q.ylTid = this.stegNr * DT;
-      this.hand(this.typer[i].formaga, h.x, h.y, h.z, i);
+      // Ettan betyder att den tar tag i något. Annars skäller den, vilken hund det än är.
+      this.hand(this.typer[i].formaga, h.x, h.y, h.z, i, this.typer[i].formaga === 'klibb' && h.paMarken && this.fastbart(h) ? 1 : 0);
       this.vack(h, this.typer[i].formaga);
       if (this.typer[i].formaga === 'skall') this.skall(h);
       this.egna.formaga?.(h, i as 0 | 1, this.typer[i].formaga);
