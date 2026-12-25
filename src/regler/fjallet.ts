@@ -5,6 +5,7 @@ import { Bjornen, type Bjornplats } from './bjornen';
 import { Blasten, type Blastplats } from './blasten';
 import { Chokladen, type Chokladplats } from './chokladen';
 import { inom, Kanor, kurva, Skuttare, type Kana, type P3 } from './fjallvagar';
+import { Glid } from './glid';
 import { Gondolen, type Gondolplats } from './gondolen';
 import { Isen, type Isbit } from './isblock';
 import { Isflackar, type Isflack } from './isflackar';
@@ -103,6 +104,7 @@ export class Fjallet implements Tillagg {
   /** Steget då datorns hund skällde senast. Svaret är detsamma hur många gånger man än frågar i samma steg. */
   private skallde = [-99, -99];
   private spak: readonly [Styrning, Styrning] = [STILLA, STILLA];
+  private glid: Glid;
 
   constructor(readonly v: Varld, private bygg: Byggare, readonly plan: Fjallplan) {
     this.kulan = new Kulan(v, bygg, plan.kula, this.skutt);
@@ -132,6 +134,16 @@ export class Fjallet implements Tillagg {
     bygg.rund(g.x, g.y + 0.62, g.z, g.r * 0.8, 1.2, true);
     this.gubbKropp = bygg.rund(g.x, g.y + 2.3, g.z, g.r * 0.72, 2.3, false);
     this.ripor = plan.ripor.map((p) => ({ p, plats: 0, flyger: 1 }));
+    // Släden, gondolen, snöbollen, isblocken, lavinen och liften minns själva sitt förra läge (`forr`), så de är inte med här.
+    const { slunga, lavin } = this;
+    this.glid = new Glid([
+      [this.kulan, ['tid'], 0.1], [this.bjornen, ['x', 'z'], 0.4], [this.bjornen, ['drag', 'sno'], 0.2], [this.driva, ['drag', 'sjunk', 'f'], 0.2],
+      [slunga, ['vinkel'], 0.4], [slunga.boll, ['x', 'y', 'z'], 0.6], [this.vinsch, ['inne', 'langd'], 0.3], [this.vinsch, ['vinkel'], 0.2], [this.rep, ['vinkel', 'spant'], 0.2], [this.propp, ['spant', 'ut'], 0.2],
+      [lavin.sida, ['0', '1'], 0.3], [lavin.fram, ['0', '1'], 0.3], [lavin, ['bom'], 0.2], [lavin.upp, lavin.upp.map((_, k) => `${k}`), 0.2], [this.halsduk, ['dragen', 'loss'], 0.2], [this.choklad, ['tippad', 'loss'], 0.2],
+    ]);
+  }
+  glider() {
+    return this.glid.lista();
   }
 
   // ---------- Så flyttar kapitlet hundarna ----------
@@ -288,6 +300,7 @@ export class Fjallet implements Tillagg {
     this.istapparna();
     if (this.gubbe.klar) this.gubbe.klar += DT;
     for (const q of this.ripor) q.flyger = Math.min(1, q.flyger + DT / 1.6);
+    this.glid.steg();
   }
   sakFramme() {
     return this.halsduk.loss > 0.9;

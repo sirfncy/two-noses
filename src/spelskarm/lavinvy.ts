@@ -205,7 +205,9 @@ export class Lavinvy {
     const nu = q.lage === 'springer' ? d.hinder.findIndex((h, k) => !q.tagna[k] && ['vagg', 'bom', 'tappar', 'port'].includes(h.typ) && h.z < z + 1) : -1, h = d.hinder[nu];
     for (const [vem, typer] of [['skall', ['bom', 'tappar', 'port']], ['klibb', ['vagg', 'port']]] as const) {
       const K = this.knappar[vem], visa = !!h && (typer as readonly string[]).includes(h.typ) && h.z > z - 15;
-      if (visa) K.g.position.set(h.typ === 'port' ? (vem === 'skall' ? 2.4 : -2.4) : 0, this.d(h.z) + (h.typ === 'bom' ? 1.9 : 2.5), h.z - 0.4);
+// Över hunden som ska trycka: på hindret skymmer den hundarna när de är nära.
+      const i = v.med(vem), hz = z - q.fram[i];
+      if (visa) K.g.position.set(q.sida[i], this.d(hz) + v.hundar[i].y - q.hojd(hz) + (i ? 2.5 : 1.9), hz);
       K.g.rotation.y = P * vand;
       K.rita(t, dt, visa, visa && q.dags(nu));
     }

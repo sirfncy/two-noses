@@ -63,7 +63,7 @@ const MARKEN: Block[] = [
   flak(-H, H, -250, -268, S), skalmark(-253.6, -264, S),
   // ---------- Lavinen utför och liften upp igen. Backen däremellan är en enda yta, se `BACKEN` ----------
   flak(-H, H, -485.6, -522, D), skalmark(-496, -514, D),
-  flak(-H, H, -646, -667.6, S), skalmark(-649, -664, S),
+  flak(-H, H, -646, -667.6, S),
   // ---------- Släden: fjällets högsta topp ----------
   { x: 0, z: -967, topp: TOPP, b: 27, d: 27, h: 6, typ: 'osynlig', rund: true }, { ...skalmark(-958, -975, TOPP), b: 17 },
 ];

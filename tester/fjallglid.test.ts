@@ -1,0 +1,37 @@
+import { expect, test } from 'vitest';
+import { echo } from '../src/karaktarer/echo';
+import { kada } from '../src/karaktarer/kada';
+import type { Fjallet } from '../src/regler/fjallet';
+import { STILLA } from '../src/regler/styrning';
+import { Varld } from '../src/regler/varld';
+import { Mellanlagen } from '../src/spelskarm/mellanlagen';
+import { norrskensfjallet } from '../src/varldar/norrskensfjallet';
+
+/** Så många bilder i rad som `las` står still medan saken rör sig i reglerna, på en skärm med 120 bilder i sekunden. */
+async function hackar(las: (f: Fjallet) => number, forbered: (v: Varld, f: Fjallet) => void, sekunder = 4) {
+  const v = await Varld.skapa(norrskensfjallet, [echo, kada]), f = v.egna as Fjallet, m = new Mellanlagen();
+  forbered(v, f);
+  let rorde = 0, stod = 0, forra = NaN;
+  for (let n = 0; n < sekunder * 60; n++) {
+    const fore = las(f);
+    m.minns(v);
+    v.steg([STILLA, STILLA]);
+    const ror = Math.abs(las(f) - fore) > 1e-4;
+    for (const andel of [0.5, 1]) m.rita(v, andel, () => {
+      const nu = las(f);
+      if (ror && Number.isFinite(forra)) (rorde++, Math.abs(nu - forra) < 1e-6 && stod++);
+      forra = nu;
+    });
+  }
+  return { rorde, stod };
+}
+
+test('björnen och snögubbens huvud glider mellan stegen, så att de inte hackar på en snabb skärm', async () => {
+  const b = await hackar((f) => f.bjornen.x, (v, f) => v.hundar.forEach((h, i) => Object.assign(h, { x: i ? 5 : -5, y: f.bjornen.d.y, z: f.bjornen.d.hogar[0][1] + 2 })));
+
+  expect(b.rorde).toBeGreaterThan(100);
+  expect(b.stod).toBe(0);
+  const k = await hackar((f) => f.kulan.tid, () => {}, 2);
+  expect(k.rorde).toBeGreaterThan(100);
+  expect(k.stod).toBe(0);
+});

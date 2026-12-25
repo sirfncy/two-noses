@@ -95,7 +95,8 @@ export class Fjallkamera {
     const { lavin, lift } = v.egna as Fjallet;
     if (this.vand > 0.001) {
       const zz = mot(lavin.forrZ, lavin.z, vy.andel), f = mjukt(this.vand), w = Math.PI * f, bort = mot(12.5, 15.5, f) * smal, kz = zz + Math.cos(w) * bort, mark = Math.max(lavin.hojd(kz), lavin.hojd(zz) - 3), sida = Math.sin(w);
-      const upp = mot(mot(8.5, 5.2, f), 9.2, sida), blick = lavin.lage === 'rasar' ? 5.5 : 1.6;
+      // När snön släpper är den låg, så att raset tornar upp sig. Sedan stiger den, så att hundarna syns över det som är i vägen.
+      const upp = mot(mot(8.5, lavin.lage === 'rasar' ? 5.2 : 8.2, f), 9.2, sida), blick = lavin.lage === 'rasar' ? 5.5 : 1.4;
       return { namn: 'lavinen', lage: [x * 0.4 + sida * bort * 0.92, mot(lavin.hojd(zz), mark, f) + upp, kz], mal: [x * 0.6, lavin.hojd(zz) + mot(0.9, blick, f), zz + mot(-3.2, 2.5, f)], f: 9, vikt: 1, fov: mot(36, 43, f) };
     }
     // Uppe på toppen ligger kameran lågt, med bergen och norrskenet rakt fram.
