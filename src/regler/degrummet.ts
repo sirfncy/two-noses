@@ -1,7 +1,7 @@
 import { INST } from '../installningar';
 import type { P3, Rum } from './fabriken';
 import type { Styrning } from './styrning';
-import type { Tillagg } from './tillagg';
+import type { Glid, Tillagg } from './tillagg';
 import type { HundLage } from './varld';
 
 /**
@@ -128,6 +128,9 @@ export class Kexet implements Tillagg {
     if (this.framme) this.form.form.setEnabled(false);
     rum.bygg.hand(this.framme ? 'fabrik:kexframme' : 'fabrik:kexstannar', kex.x, kex.y, kex.z);
     rum.bygg.framsteg();
+  }
+  glider(): Glid[] {
+    return [[this.kex, ['x', 'y', 'z', 'snurr']], [this, ['skutt']], ...this.bitar.flat().map((q): Glid => [q, ['t']])];
   }
   losta() {
     return Array.from({ length: this.nr }, (_, n) => `kexet${n}`);
@@ -272,6 +275,9 @@ export class Flotten implements Tillagg {
       Object.assign(rum.v.hundar[i], { x, y: y + (q ? 0 : gung), z, vx: 0, vz: 0, vy: 0, paMarken: false });
     });
   }
+  glider(): Glid[] {
+    return [[this, ['z', 'y', 'isar', 'ryck']], ...(this.sprang ? [[this.sprang, ['t']] as Glid] : []), ...this.bitar.map((q): Glid => [q, ['t']])];
+  }
   losta() {
     return this.klar ? ['flotten'] : [];
   }
@@ -324,6 +330,9 @@ export class Degen implements Tillagg {
     this.form.form.setEnabled(true);
     this.rum.bygg.hand('fabrik:jast', this.d.x, 0, (this.d.fran + this.d.till) / 2);
     this.rum.bygg.framsteg();
+  }
+  glider(): Glid[] {
+    return [[this, ['niva']]];
   }
   losta() {
     return this.klar ? ['degen'] : [];

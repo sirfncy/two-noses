@@ -2,7 +2,7 @@ import { INST } from '../installningar';
 import type { Mal } from './bana';
 import type { Rum } from './fabriken';
 import type { Styrning } from './styrning';
-import type { Kroppen, Tillagg } from './tillagg';
+import { medKlocka, type Glid, type Kroppen, type Tillagg } from './tillagg';
 import type { HundLage } from './varld';
 
 /**
@@ -63,7 +63,7 @@ export class Popcornet implements Tillagg {
     if (this.klar) Object.assign(this, { antal: GANGER, ranna: 1, drar: true, hojd: d.hylla.topp });
     bygg.rund(d.kittel.x, d.kittel.h, d.kittel.z, d.kittel.r, d.kittel.h, true);
     bygg.rund(d.lock.x, 0.2, d.lock.z, d.lock.r, 0.4, true);
-bygg.rund(d.kittel.x + 2.85, 1.7, d.lock.z, 0.45, 1.7, true);
+    bygg.rund(d.kittel.x + 2.85, 1.7, d.lock.z, 0.45, 1.7, true);
     bygg.rund(d.tratt.x, d.hylla.topp + 1.4, d.tratt.z, d.tratt.r, 1.4, true);
     bygg.rund(d.balg.x, 0.26, d.balg.z, d.balg.r, 0.5, true);
     // Kullen är låga trappsteg, och varje höjd har sin egen uppsättning.
@@ -87,7 +87,7 @@ bygg.rund(d.kittel.x + 2.85, 1.7, d.lock.z, 0.45, 1.7, true);
   }
   /** Så länge hoppar kornen innan kitteln tutar. */
   get fonster() {
-    return F.fonster[Math.min(this.antal, GANGER - 1)] + Math.min(3, this.missar) * F.latt;
+    return F.fonster[Math.min(this.antal, GANGER - 1)] + Math.min(INST.fabrik.mest, this.missar) * F.latt;
   }
   get tramp() {
     return F.tramp[Math.min(this.antal, GANGER - 1)];
@@ -141,7 +141,8 @@ bygg.rund(d.kittel.x + 2.85, 1.7, d.lock.z, 0.45, 1.7, true);
     bygg.hand('fabrik:popcorn', lock.x, 0.4, lock.z, this.E, this.antal);
     if (this.vidLocket(h)) this.rum.kasta(this.E, [lock.x + 0.4, hylla.topp, hylla.fran - 1.6], F.lyft);
     this.antal = Math.min(GANGER, this.antal + 1);
-    this.missar = 0;
+    // Nästa gång är svårare. Den som har haft det svårt får behålla hälften av hjälpen.
+    this.missar >>= 1;
     bygg.framsteg();
   }
   private miss(puff: boolean) {
@@ -206,6 +207,9 @@ bygg.rund(d.kittel.x + 2.85, 1.7, d.lock.z, 0.45, 1.7, true);
     this.kroppar();
     bygg.hand('fabrik:kullen', d.kulle.x, d.hylla.topp, d.kulle.z);
     bygg.framsteg();
+  }
+  glider(): Glid[] {
+    return [[this, ['varme', 'ranna', 'hojd']], ...medKlocka(this.sedan, ['tramp', 'sky', 'puff'])];
   }
   losta() {
     return this.klar ? ['popcornet'] : [];
