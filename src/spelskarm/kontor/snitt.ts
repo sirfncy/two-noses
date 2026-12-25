@@ -5,16 +5,19 @@ import type { G } from './form';
 import { klippt } from './klipp';
 
 /**
- * Titthål. Väggar och bordsskivor får inte gömma hundarna, så det som står mellan kameran och en hund rivs upp i en rund öppning med pappersvit kant, som ett hål i ett papper.
+ * Titthål. Väggar och bordsskivor får inte gömma hundarna, så det som står mellan kameran och en hund tunnas ut i ett runt titthål med mjuk kant.
  * Öppningen följer hunden. `iris` är en större öppning som går att öppna helt, till exempel när de går in under ett bord.
  */
 const s0 = { value: new THREE.Vector3(0, -99, 0) }, s1 = { value: new THREE.Vector3(0, -99, 0) };
 const HUVUD = 'uniform vec3 s0,s1;uniform vec4 iris;varying vec3 vV;\n';
 // Bara det som är högre än hundens tassar kan skymma den. Lådan den står på ska inte få något hål.
 const HAL = `float hal(vec3 D,float R,float b){if(vV.y<D.y-R*.34)return 9.;vec3 a=D-cameraPosition,q=vV-cameraPosition;float t=dot(q,a)/dot(a,a);return t>.965?9.:length(q-a*t)/(R*(.5+.5*t))+b;}
+// Ett jämnt mönster av små prickar, så att kanten bleknar i stället för att klippas av.
+float pr2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}
+float prickar(vec2 a){return pr2(a*.25)*.0625+pr2(a*.5)*.25+pr2(a);}
 `;
-const OPPET = `float rivet=(n3(vV*1.6)-.5)*.26+(n3(vV*5.)-.5)*.1,oppet=min(hal(s0,1.45,rivet),hal(s1,1.75,rivet));if(iris.w>.01)oppet=min(oppet,hal(iris.xyz,iris.w,rivet*.35));
-if(oppet<1.)discard;
+const OPPET = `float oppet=min(hal(s0,1.45,0.),hal(s1,1.75,0.));if(iris.w>.01)oppet=min(oppet,1.+(hal(iris.xyz,iris.w,0.)-1.)*3.);
+if(oppet<.72+.36*prickar(gl_FragCoord.xy))discard;
 `;
 /** Samma titthål i ett eget genomskinligt material, som vattnet i ett akvarium. `vV` är platsen i världen. */
 export const titthal = { huvud: `${BRUS}${HUVUD}${HAL}`, oppet: OPPET, uniformer: () => ({ s0, s1, iris: { value: new THREE.Vector4() } }) };
@@ -30,7 +33,7 @@ export interface Snitt { material: THREE.Material; kontur: (bredd: number) => TH
 export function snitt(extra = '', namn = 'snitt'): Snitt {
   const iris = { value: new THREE.Vector4() }, linjer = new Map<number, THREE.Material>();
   const material = malatMaterial(namn, `${extra}
-${OPPET}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.985,.94),1.-smoothstep(1.03,1.09,oppet));`, { huvud: HUVUD + HAL, uniformer: { s0, s1, iris }, horn: ['varying vec3 vV;\n', '\n#ifdef USE_SKINNING\nvV=(boneMatX*vec4(position,1.)).xyz;\n#else\nvV=(modelMatrix*vec4(position,1.)).xyz;\n#endif\n'] });
+${OPPET}`, { huvud: HUVUD + HAL, uniformer: { s0, s1, iris }, horn: ['varying vec3 vV;\n', '\n#ifdef USE_SKINNING\nvV=(boneMatX*vec4(position,1.)).xyz;\n#else\nvV=(modelMatrix*vec4(position,1.)).xyz;\n#endif\n'] });
   // Insidan syns i hålet.
   material.side = THREE.DoubleSide;
   return { material, iris, kontur: (bredd) => {
