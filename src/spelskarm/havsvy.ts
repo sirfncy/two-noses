@@ -144,7 +144,7 @@ export const havsvy: Kapitelvy = {
   },
   // Under vattnet hörs musiken dovt. När ubåten bryter ytan slår den ut i full styrka.
   musik: (v) => { const haj = havet(v)?.hajen; return haj ? hajmusik(v, haj) : 1; },
-  musikton: () => (vattnet.under.value > 0.5 ? 1500 : 0),
+  musikton: () => (vattnet.under.value > 0.5 ? 3400 : 0),
   handelse(vy, h, liten) {
     const q = vy.varld && alla.get(vy.varld);
     if (!q) return;
