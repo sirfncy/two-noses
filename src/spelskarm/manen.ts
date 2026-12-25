@@ -204,11 +204,11 @@ function utsikten(v: Varld): [vad: string, lage: Lage] {
   if (w.lage === 'final' || w.lage === 'klyvs' || (w.lage === 'klar' && w.t < 1.4)) return ['jättestenen', { x: mellan(mx, w.slaget[0], 0.4) * 0.7, y: 0, z: max(w.slaget[1] + 2.4, mz + 0.6), bort: 6.4, hojd: 0.34, titt: 3.5 }];
   if (w.lage === 'lyfter' || w.lage === 'bar') return ['stenregnet', { x: mx * 0.85, bort: 4.2, hojd: 0.47, titt: 2.1 }];
   if (w.lage === 'klar' && mz < B.fram + 3 && mz > B.bak - 15) return ['öppningen', { x: mx * 0.4, bort: -1.4, hojd: 0.6, titt: 0.9 }];
-  // Hoppbanan: kameran ligger högre, så att det syns var stenarna är, och följer Echo och vagnen. Bärs Echo upp ur djupet följer den inte med ner.
+  // Hoppbanan: kameran ligger högre, så att det syns var stenarna är, och följer Echo och vagnen. Bärs någon upp ur djupet lutar den sig fram, men den följer inte med ner.
   const { hopp: o } = r, { d: { kant }, vagn } = o;
   if (!o.klar && a.z < kant[0] + 9 && b.z < kant[0] + 9 && min(a.z, b.z) > kant[1] - 6) {
-    const e = v.hundar[r.echo], natt = o.natt >= 0 && o.natt < o.antal ? o.stenar[o.natt] : null, ez = r.virvel[r.echo] && natt && o.over(e) ? natt.z : e.z, f = mjuk((kant[0] + 9 - max(a.z, b.z)) / 8);
-    return [r.virvel[r.echo] ? 'hoppbanan, bärs' : 'hoppbanan', { x: mellan(mx, 0.9, 0.55), y: 0.2 * f, z: mellan(mz, min(ez, vagn.z + 2.4) * 0.5 + max(ez - 3, vagn.z) * 0.5, f), bort: 2.3, hojd: 0.56, titt: 1.35 }];
+    const e = v.hundar[r.echo], natt = o.natt >= 0 && o.natt < o.antal ? o.stenar[o.natt] : null, ez = r.virvel[r.echo] && natt && o.over(e) ? natt.z : e.z, f = mjuk((kant[0] + 9 - max(a.z, b.z)) / 8), djup = mjuk((-0.8 - min(a.y, b.y)) / 4.2);
+    return [r.virvel[r.echo] ? 'hoppbanan, bärs' : 'hoppbanan', { x: mellan(mx, 0.9, 0.55), y: 0.2 * f, z: mellan(mz, min(ez, vagn.z + 2.4) * 0.5 + max(ez - 3, vagn.z) * 0.5, f), bort: 2.3 + 0.6 * djup, hojd: mellan(0.56, 0.72, djup), titt: mellan(1.35, 0, djup) }];
   }
   // Trillar någon ner i en krater lutar sig kameran fram och tittar efter den.
   const [nere, bada] = v.hundar.filter((h) => !h.ombord && h.y < -0.6);

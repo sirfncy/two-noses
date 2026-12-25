@@ -36,11 +36,15 @@ const satt = (v: Varld, platser: [Plats, Plats]) => platser.forEach(([x, y, z], 
 
 test.each<[vad: string, id: string, skal: number, platser: [Plats, Plats]]>([
   ['vid fyren, när Echo är långt före', 'fyren', 4, [[-2.4, 4.9, -433.8], [3.5, 0, -421.6]]],
+  ['på hoppbanan, när Echo har fallit djupt', 'hoppbanan', 2, [[-1, -5.4, -70.5], [3.7, 0.5, -80.2]]],
+  ['vid hoppbanans början, när Kåda har fallit djupt', 'hoppbanan', 2, [[-0.6, 0, -73], [-2.1, -6, -70.6]]],
   ['vid landaren, när Kåda går långt åt sidan', 'landaren', 0, [[5.1, 2.5, 445.5], [-13.5, 0, 451.7]]],
 ])('båda hundarna är kvar i bilden %s', async (_, id, skal, platser) => {
   const v = await fore(id, skal), b = await visad(v);
   if (id === 'fyren') R(v).krafter.flyg[0] = { typ: 'fyr', t: 0, fran: [0, 0, 0] } as never;
   satt(v, platser);
+  // Den som har fallit djupt är på väg upp i virveln.
+  if (id === 'hoppbanan') { const i = platser[0][1] < -3 ? 0 : 1; R(v).hopp.natt = 1; R(v).virvel[i] = { t: 1, fran: platser[i], ner: [platser[i][0], platser[i][2]], till: () => [0, 0, -77] } as never; }
   for (let n = 0; n < 180; n++) b.rita();
   expect(v.hundar.map((h) => +kanten(b.kam, h).toFixed(2)).filter((q) => q > 0.95)).toEqual([]);
 }, 60000);
