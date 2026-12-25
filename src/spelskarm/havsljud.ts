@@ -69,8 +69,14 @@ export const HAVSLATER: Record<string, (h: Handelse, liten: boolean) => Later> =
     const hz = SKALA[(h.nr ?? 0) % SKALA.length] * (liten ? 2 : 1);
     return { in: [dovt('studs', 0.26, 0, { dovt: 620 }), ['bubblor', 0.14, 0.06]], ton: () => (ren(hz, 0.7, 0.26), ren(hz * 4, 0.12, 0.06), tonen(hz * 0.5, hz, 0.2, { typ: 'sine', styrka: 0.2 })) };
   },
-  // Den stora täpper till hålet med kroppen, och strömmen tystnar.
-  tyst: () => ({ in: [dovt('klafs', 0.42, 0, { fart: 0.7 }), ...porl(2, 0.3, 0.25, 0.5, 0.8)], annars: () => (brus(0.9, 520, 0.4), bubblor(6, 260, 0.3, 0.1)), ton: () => tonen(260, 92, 0.8, { typ: 'sine', styrka: 0.16 }) }),
+  // Strömmen suger tag i dem, och spottar ut dem igen.
+  fors: () => ({ in: [dovt('svep', 0.5, 0, { fart: 0.5, dovt: 1800 }), ...porl(3, 0.34, 0.1, 0.5, 0.8)], annars: () => (brus(1.1, 620, 0.4), bubblor(8, 260, 0, 0.1)), ton: () => (tonen(131, 523, 0.9, { typ: 'sine', styrka: 0.16 }), toner([261.63, 329.63, 392, 523.25], 0.5, 0.12, 0.1, 0.1, 'triangle')) }),
+  ut: () => ({ in: [dovt('plums-stor', 0.42, 0, { fart: 0.8 }), ...porl(3, 0.32, 0.1, 0.5, 1.1)], annars: () => (brus(0.8, 900, 0.3), bubblor(9, 420, 0.1, 0.1)), ton: () => toner([392, 523.25, 659.26, 783.99, 1046.5], 0.7, 0.13, 0.05, 0.08, 'triangle') }),
+  // Ringarna spelar skalan uppåt så länge man inte missar någon.
+  ring: (h) => { const hz = SKALA[(h.nr ?? 0) % SKALA.length] * 2; return { in: [['bubblor', 0.22, 0, { fart: 1.3 }], dovt('svep', 0.2, 0, { fart: 0.9, dovt: 2400 })], annars: () => bubblor(5, 520, 0, 0.08), ton: () => (ren(hz, 0.7, 0.24), ren(hz * 1.5, 0.5, 0.1, 0.06), ren(hz * 2, 0.6, 0.12, 0.1)) }; },
+  redo: (_, liten) => ({ in: [['plopp', 0.3, 0, { fart: liten ? 1.4 : 0.95 }]], annars: () => bubbla(liten ? 520 : 340, 0, 0.12), ton: () => ren(liten ? 783.99 : 523.25, 0.25, 0.12) }),
+  spak2: () => ({ in: [['tra-knak', 0.36, 0, { fart: 1.1, dovt: 2600 }], dovt('gnissel', 0.24, 0.1, { fart: 0.9, langd: 0.5 }), dovt('klafs', 0.3, 0.3)], annars: () => (knarr(150, 0, 0.09), tonen(180, 90, 0.2, { styrka: 0.2, om: 0.25 })), ton: () => toner([659.26, 1046.5], 0.4, 0.13, 0.12, 0.1, 'triangle') }),
+  stot: () => ({ in: [dovt('sten-duns', 0.42, 0, { fart: 0.9 }), ['bubblor', 0.24, 0.05]], annars: () => (tonen(140, 60, 0.2, { styrka: 0.26 }), bubblor(4, 340, 0.05, 0.08)) }),
   // Spärren i gångspelet klickar, lite högre för varje kugge, och slangen knarrar.
   spak: (h) => {
     const n = h.nr ?? 0;
@@ -177,7 +183,7 @@ export class Havsbrus {
     // Slangen är sträckt och drar i något: ett gummigt gnissel.
     if (simning.krok && simning.spand > 0.8 && igen('spand', 0.5, 0.9) && !spela('rep-knak', { styrka: slump(0.14, 0.22), fart: slump(0.85, 1.25), langd: 0.45, dovt: 2400 })) tonen(slump(300, 360), slump(420, 480), 0.16, { typ: 'triangle', styrka: 0.045 });
     // Allt som forsar: bubblorna ur hålet där korken satt, strömmen och läckorna. De är långt ifrån varandra.
-    const { propp, strom } = revet, s = revet.plan.strom, hal = propp?.borta ? klam(1.2 - Math.hypot(x - propp.p.x, mitt - propp.p.z) / 13) : 0, inne = s && strom ? klam(Math.min((s.z0 + 11 - mitt) / 5, (mitt - s.z1 + 9) / 5)) * (1 - strom.dampad * 0.85) : 0, lacker = u?.lackor.length ?? 0;
+    const { propp, fors } = revet, hal = propp?.borta ? klam(1.2 - Math.hypot(x - propp.p.x, mitt - propp.p.z) / 13) : 0, inne = fors ? (fors.fas === 'aker' ? 0.7 + 0.6 * klam(fors.fart / 13) : klam(1 - Math.max(mitt - fors.p.z0 - 3, fors.p.z1 - 3 - mitt) / 14) * +(mitt > fors.p.z0 - 1 || mitt < fors.p.z1 + 1)) : 0, lacker = u?.lackor.length ?? 0;
     if (hal > 0) runt('fors', 0.15 * hal, 1.45, 0.3);
     else if (inne > 0) runt('fors', 0.24 * inne, 0.72, 0.2);
     else if (lacker) runt('fors', 0.11 + 0.05 * lacker, 1.8, 0.1);

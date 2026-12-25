@@ -380,6 +380,12 @@ export const INST = {
       batPustar: 4, batVila: 0.3, batSkillnad: 0.5, batRinner: 0.6, batFri: 3.4, // roddbåten: antal pustar per ände, hur snett den får fyllas och hur högt den ska upp innan öppningen är fri
     },
     hyss: { blasPaus: 6, krabbTid: 11, krabbHem: 4, perukTid: 9 },
+    /** Strömmen. fart är den vanliga, och varje ring ger en puff. sida är hur fort de far åt sidan ihop och ensam den som är själv om det. isar är halva avståndet mellan hundarna, och halv hur långt ut mitten kommer. */
+    fors: {
+      fart: 9.2, puff: 1.3, mest: 13, minst: 6.5, broms: 0.16, tappar: 3, in: 0.9, hojd: 1.5,
+      sida: 6.4, ensam: 2.7, svar: 7, smalt: 2.4, isar: 0.95, halv: 3.3, ring: 1.45,
+      luckTid: 0.35, knuffTid: 0.5, volt: 0.7, vantar: 5, // vantar: så många meter dröjer datorns hund innan den trycker
+    },
     /** Hajen i ravinen. Sekunder, meter och meter per sekund. */
     haj: {
       tak: [1.4, 2.6], hojd: 2.2, // så högt kommer hundarna nere i ravinen, och så högt simmar hajen

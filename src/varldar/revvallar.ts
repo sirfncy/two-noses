@@ -47,17 +47,19 @@ export function vallhojd(q: Vall, x: number, z: number): number | null {
 export const revhojd = (vallar: readonly Vall[], x: number, z: number) => Math.max(0, ...vallar.map((q) => vallhojd(q, x, z) ?? 0));
 
 /** Klipporna längs sidorna. I ravinen går de ihop och blir höga, och vikarna är hål där något bor. */
-export interface Sidor { fran: number; till: number; ravin?: [z0: number, z1: number]; vikar: { sida: -1 | 1; z: number; halv: number }[] }
+export interface Sidor { fran: number; till: number; ravin?: [z0: number, z1: number]; /** Strömmens ränna: där går de ihop ännu mer, men de är inte lika höga. */ ranna?: [z0: number, z1: number]; vikar: { sida: -1 | 1; z: number; halv: number }[] }
 /** Hur mycket ravin det är här, 0 till 1. */
 export const iRavinen = (s: Sidor, z: number) => (s.ravin ? mjuk((s.ravin[0] + 4 - z) / 9) * mjuk((z - s.ravin[1] + 3) / 6) : 0);
+const iRannan = (s: Sidor, z: number) => (s.ranna ? mjuk((s.ranna[0] + 5 - z) / 8) * mjuk((z - s.ranna[1] + 4) / 7) : 0);
 /** Var klippan börjar, räknat från mitten. */
 export function sidkant(s: Sidor, sida: -1 | 1, z: number) {
   const oppen = 12.15 + 0.5 * Math.sin(z * 0.41 + sida * 1.7) + 0.22 * Math.sin(z * 0.73 + sida * 0.6), trang = 7.9 + 0.5 * Math.sin(z * 0.33 + sida * 2.1) + 0.25 * Math.sin(z * 0.71 + sida), vik = Math.max(0, ...s.vikar.map((q) => (q.sida === sida ? 1 - mjuk((Math.abs(z - q.z) - q.halv + 0.6) / 1.2) : 0)));
-  return oppen + (trang - oppen) * iRavinen(s, z) + (H + 1.5 - oppen) * vik;
+  const rak = 5.9 + 0.3 * Math.sin(z * 0.37 + sida * 1.3) + 0.15 * Math.sin(z * 0.83 + sida);
+  return oppen + (trang - oppen) * iRavinen(s, z) + (rak - oppen) * iRannan(s, z) + (H + 1.5 - oppen) * vik;
 }
 const sidvag = (s: Sidor, sida: -1 | 1, z: number) => {
   const lag = 3.1 + 1.15 * Math.sin(z * 0.19 + sida * 2.2) + 0.55 * Math.sin(z * 0.47 + sida), ute = mjuk((s.fran - 1 - z) / 4) * mjuk((z - s.till - 1) / 8);
-  return (lag + (9.6 + 0.7 * Math.sin(z * 0.27 + sida) - lag) * iRavinen(s, z)) * (0.15 + 0.85 * ute);
+  return (lag + (9.6 + 0.7 * Math.sin(z * 0.27 + sida) - lag) * iRavinen(s, z) + (4.7 + 0.8 * Math.sin(z * 0.23 + sida * 1.9) - lag) * iRannan(s, z)) * (0.15 + 0.85 * ute);
 };
 const BITEN = 3;
 /** Hur hög den är. I ravinen är den så hög att ingen kommer över. Mellan bitarna är den rak, precis som kropparna. */
