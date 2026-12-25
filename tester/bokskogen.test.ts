@@ -272,8 +272,29 @@ test('flygturen bär båda hela vägen över ravinen, hur de än gungar, och lut
     kor(v, 0.5, {}, {});
     v.hundar.forEach((h) => expect({ ombord: h.ombord, y: h.y < 0.4, z: h.z < -406, bubbla: h.bubbla }).toEqual({ ombord: '', y: true, z: true, bubbla: 0 }));
     // Aldrig ett ryck, och den som bara åker med når inget.
-    expect(fart).toBeLessThan(17);
+    expect(fart).toBeLessThan(13);
     expect(bokskogen.godis.filter((q, n) => q.z < -331 && q.z > -405 && v.godis.has(n))).toHaveLength(ben);
+  }
+});
+
+test('i luften lutar sig datorns hund med spelaren, och en som är ensam om att luta sig når inte fram', async () => {
+  // Spelaren lutar sig mot nästa ben, nästan en halv sekund för sent. Vännen är datorn, eller någon som bara åker med.
+  const mot = (t: number) => { const q = SKOGEN.uggla.luftben.find(([ben]) => ben > t - 0.5); return q && q[0] + 0.4 - t < 1.5 ? q[1] : 0; };
+  for (const jag of [LITEN, STOR]) for (const dator of [true, false]) {
+    const v = await skapa(skal(3)), u = iSkogen(v).uggla, k = new Kompis(false), van = jag ? LITEN : STOR;
+    u.tur = u.grupper;
+    stall(v, LITEN, -KORG.plats, SKOGEN.uggla.korg[1], KORG.topp), stall(v, STOR, KORG.plats, SKOGEN.uggla.korg[1], KORG.topp);
+    kor(v, 0.4, {}, {});
+    skall(v);
+    for (let tid = 0; tid < 60 * 40 && u.lage !== 'hemma'; tid++) {
+      const s: [Styrning, Styrning] = [STILLA, STILLA];
+      s[jag] = { ...STILLA, x: u.lage === 'flyger' ? mot(u.t) : 0 };
+      if (dator) s[van] = k.las(v, van);
+      v.steg(s);
+    }
+    const tagna = bokskogen.godis.filter((q, n) => q.z < -331 && q.z > -405 && v.godis.has(n)).length;
+    if (dator) expect(tagna, `spelaren är ${jag}`).toBeGreaterThanOrEqual(4);
+    else expect(tagna, `ensam är ${jag}`).toBeLessThanOrEqual(2);
   }
 });
 
