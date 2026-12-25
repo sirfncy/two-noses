@@ -183,8 +183,13 @@ const snackorna: Moment[] = [
     if (v.typer[i].formaga === 'klibb') return { ...p.hall!, y: p.y, nara: 0.45, gor: s.vaken > 0 ? 'hall' : undefined };
     return s.haller && s.glipa > 0.7 ? { x: p.x, z: p.z, y: p.y + 0.1, nara: 0.1 } : { x: fx, z: fz, y: p.y, nara: 0.7, gor: s.vaken < 2 && !s.haller ? 'skall' : undefined };
   }),
-  // Rymlingen: en på var sin sida.
-  snackan<Rymling>(2, (v, i, s) => { const [x, z] = s.plats(i); return s.gerUpp >= 0 ? kvar(v, i) : { x, z, nara: 0.3 }; }),
+  // Rymlingen: en på var sin sida. När den kniper bänder den stora upp den, och den lilla skäller in i glipan.
+  snackan<Rymling>(2, (v, i, s) => {
+    const [x, z] = s.plats(i);
+    if (s.gerUpp >= 0) return kvar(v, i);
+    if (s.kniper < 0) return { x, z, nara: 0.3 };
+    return v.typer[i].formaga === 'klibb' ? { x, z, nara: 0.9, gor: s.kniper > 0.6 ? 'hall' : undefined } : { x, z, nara: 1.4, gor: s.glant > INST.hav.portljus.svar ? 'skall' : undefined };
+  }),
 ];
 /** Ett pussel och vägen vidare när det är löst: `sedan` är vart hundarna ska då, och momentet är klart när båda är förbi z. */
 const ochVidare = (m: Moment, z: number, lost: (v: Varld) => boolean, sedan: (v: Varld, i: H2) => HavsMal | null): Moment => {
@@ -242,6 +247,15 @@ const moment: Moment[] = [
     return ochVidare({ id: 'baten', scen: 1, x: 0, z: PLATS.bat + 1.7, klar: () => false, skall: mal, klibb: mal }, FORBI.bat, (v) => revet(v).bat!.loss, (v, i) => (revet(v).bat!.fri ? { x: sid(i), z: PLATS.bat - 6 } : { x: sid(i) * 1.7, z: PLATS.bat + 4 }));
   })(),
   ...snackorna,
+  // Pärlljuset: den stora drar ner slangens kula, och den lilla skäller när den översta pärlan flammar.
+  (() => {
+    const mal = (v: Varld, i: H2): HavsMal => {
+      const q = revet(v).portljus!, x = sid(i) * 1.4, z = PLATS.port + 4.6;
+      if (!q.redo || !q.kvar) return { x, z, nara: 0.7 };
+      return v.typer[i].formaga === 'klibb' ? { x, z, nara: 1.4, gor: 'hall' } : { x, z, nara: 1.4, gor: q.flammar && q.topp > INST.hav.portljus.svar ? 'skall' : undefined };
+    };
+    return { id: 'porten', scen: 1, x: 0, z: PLATS.port + 4.6, klar: (v: Varld) => revet(v).oppen >= 1 || over(v, FORBI.port), skall: mal, klibb: mal };
+  })(),
   // Genom porten när hon har sett pärlorna. Den lilla sväljer bubblan, och den stora knuffar i väg honom.
   (() => {
     const B = PLAN.blas!, fram = (v: Varld, i: H2): HavsMal | null => (Math.max(v.hundar[0].z, v.hundar[1].z) > PLATS.port - 3 ? (revet(v).oppen >= 1 ? { x: sid(i), z: PLATS.port - 6 } : { x: sid(i) * 1.5, z: PLATS.port + 4 }) : null);
