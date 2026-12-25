@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { INST } from '../src/installningar';
+import { MaskinLage } from '../src/regler/maskiner';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import { LANDAR, type Varld } from '../src/regler/varld';
 import { storbygget } from '../src/varldar/storbygget';
@@ -71,3 +72,36 @@ for (const bana of [tradgarden, storbygget])
     } });
     expect(hopp).toEqual([]);
   });
+
+/** Räknar hur ofta något byter håll fram och tillbaka steg för steg. Rör den sig bara fram eller står still blir det noll. */
+function darr() {
+  let fx = NaN, fz = NaN, dx = 0, dz = 0, rad = 0, mest = 0;
+  return (x: number, z: number) => {
+    const nx = Number.isNaN(fx) ? 0 : x - fx, nz = Number.isNaN(fz) ? 0 : z - fz, l = Math.hypot(nx, nz);
+    rad = nx * dx + nz * dz < 0 && l > 0.012 ? rad + 1 : Math.max(0, rad - 0.34);
+    [fx, fz, dx, dz] = [x, z, nx, nz];
+    return (mest = Math.max(mest, rad));
+  };
+}
+const TAL = (fro: number) => { let q = fro * 7919 + 17; return () => (q = (q * 48271) % 2147483647) / 2147483647; };
+
+test('traktorn darrar inte och rycks inte tillbaka, hur de än kör', () => {
+  const m = storbygget.maskiner![0];
+  for (let fro = 1; fro <= 12; fro++) {
+    const q = new MaskinLage(m, 0, false), s = TAL(fro), mat = darr();
+    let x = 0, z = 0, sen = 0, langst = 0, skak = 0;
+    for (let n = 0; n < 60 / INST.steg && !q.klar; n++) {
+      if (sen-- <= 0) {
+        const a = s() * Math.PI * 2, ratt = q.styr(true);
+        [x, z] = s() < 0.4 ? [ratt.x, ratt.z] : [Math.sin(a), Math.cos(a)];
+        sen = 20 + s() * 150;
+      }
+      const fx = q.x, fz = q.z;
+      q.steg({ ...STILLA, x, z }, { ...STILLA, formaga: s() < 0.01 ? 1 : 0 }, () => {});
+      langst = Math.max(langst, Math.hypot(q.x - fx, q.z - fz));
+      skak = mat(q.x, q.z);
+    }
+    expect(langst, `längsta steget, frö ${fro}`).toBeLessThan(0.25);
+    expect(skak, `darr, frö ${fro}`).toBeLessThan(4);
+  }
+});

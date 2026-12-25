@@ -108,7 +108,9 @@ function jamnVag(tat: Punkt[]) {
   const nara = (x: number, z: number, fran = 0, till = langd) => {
     let bast = fran, minst = Infinity;
     for (let s = fran; s <= till + 1e-6; s += 0.05) { const [a, b] = vid(s), d = Math.hypot(a - x, b - z); if (d < minst) (minst = d), (bast = s); }
-    return bast;
+    // Det sista räknas ut exakt. Annars flyttar sig svaret fem centimeter i taget, och traktorn som väntar vid plogen darrar.
+    const [a, b] = vid(bast - 0.05), [c, d] = vid(bast + 0.05), l = (c - a) ** 2 + (d - b) ** 2 || 1;
+    return klam(bast - 0.05 + 0.1 * (((x - a) * (c - a) + (z - b) * (d - b)) / l), Math.max(fran, bast - 0.05), Math.min(till, bast + 0.05));
   };
   return { punkter: ut, bit, langd, vid, rikt, nara };
 }
@@ -387,6 +389,9 @@ export class MaskinLage {
       if (this.plog) this.undvik(h.x, h.z, h.r + PLOG.r, this.bakom(PLOG.bak));
     }
     if (this.nu?.gor === 'plog') this.vidSparet();
+    // Trycks den från flera håll på en gång glider den undan i stället för att hoppa.
+    const flytt = Math.hypot(this.x - fx, this.z - fz), hogst = (this.fart + M.glider) * DT;
+    if (flytt > hogst) (this.x = fx + ((this.x - fx) * hogst) / flytt), (this.z = fz + ((this.z - fz) * hogst) / flytt);
     this.x = klam(this.x, x0, x1);
     this.z = klam(this.z, z0, z1);
     this.rullat += bak ? this.fart * DT : Math.hypot(this.x - fx, this.z - fz);
@@ -424,8 +429,8 @@ export class MaskinLage {
     const [nx, nz] = this.nos(-BAKAXEL), fram = v.nara(nx, nz, this.f, this.f + 1.5);
     this.f = Math.min(grans, fram, v.langd);
     if (fram >= grans - 0.05 && grans < v.langd) {
-      // Traktorn väntar här tills plogen är nere, så att ingen behöver köra tillbaka.
-      const r = v.rikt(grans), for0 = Math.max(0, fram - grans);
+      // Traktorn väntar här tills plogen är nere, så att ingen behöver köra tillbaka. Kommer den in i spåret längre fram backar den lugnt hit. Gränsen är en rak linje tvärs över spåret, så att den står stadigt även i en kurva.
+      const r = v.rikt(grans), [gx, gz] = v.vid(grans), [ax, az] = this.nos(-BAKAXEL), for0 = klam((ax - gx) * Math.sin(r) + (az - gz) * Math.cos(r), 0, (this.fart + M.backar) * DT);
       this.x -= Math.sin(r) * for0;
       this.z -= Math.cos(r) * for0;
       if (Math.hypot(k.x, k.z) > 0.15) {
