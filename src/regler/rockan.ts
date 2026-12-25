@@ -71,6 +71,8 @@ export class Rockan {
     ({ x: this.x, z: this.z } = p);
     // Utan rockan kommer ingen längre in i dalen: vattnet för dem mjukt tillbaka till den.
     simning.vatten.push((h) => (this.fas === 'vantar' && h.z < p.z - 7 ? [0, 0, 2 + (p.z - 7 - h.z) * 3] : null));
+    // … och över kammen kommer ingen tillbaka från ravinen, för där hämtar ingen rocka en igen.
+    simning.vatten.push((h, i) => { const in_ = h.z - (p.z - p.hopp[1] - 4); return this.fas === 'klar' && in_ > 0 ? [0, 0, -Math.min(9, in_ * 4) / (simning.sim[i].botten && v.typer[i].storlek === 'stor' ? 0.12 : 1)] : null; });
     this.y = p.hojd[0][1];
     if (this.fas === 'klar') this.tid = 99;
     // Så länge den vilar går det inte att simma genom den.

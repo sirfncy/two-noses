@@ -48,6 +48,8 @@ export const FORSEN: Forsplan = {
   delat: { z0: in_(80), z1: in_(114), x: 3.1, fran: in_(83), spak: in_(100), lucka: in_(110) },
   tang: [in_(124), in_(148)],
 };
+/** Jättekrabban sitter i öppningen till strömmen, som en propp. */
+export const KRABBAN = { x: 0, z: FORSEN.z0 + 2.4 };
 /** Jätterockan: den vilar efter strömmen, dyker genom valven i dalen, hoppar ur vattnet över kammen och landar framför ravinen. */
 export const ROCKAN: Rockaplan = {
   x: 0, z: -399, langd: 128, yta: 24, hopp: [76, 104], sats: 22,
@@ -91,6 +93,7 @@ const PLAN: Havsplan = {
   ],
   // Svampen med bubblan står längst till vänster, så att hela vägen över maneterna syns. Flötet sitter fast på murens krön, med ett rep ner till nätet.
   blas: { svamp: { x: -7.6, z: -176.6, topp: 1.5 }, marke: { x: -9.6, z: -175.4 }, flote: [4.8, 9, -198.2], ner: [2.8, 0.4, -190.2], kant: { z: PLATS.mur2 + 2.8, topp: 7.2 } },
+  krabba: KRABBAN,
   fors: FORSEN,
   rocka: ROCKAN,
   // Dungarna ligger om varandra. Från den andra går en lur bort till en tratt bakom hundarna, och till den tredje får den lilla smita ut.
@@ -257,6 +260,11 @@ const moment: Moment[] = [
     const van = v.hundar[i ? 0 : 1];
     return van.y > 6 || van.z < PLATS.mur2 + 1 ? { x: h.x, z: PLATS.mur2, y: 5.4 } : { x: m.x + sid(i) * 0.8, z: m.z, y: m.y - 0.5, nara: 0.4 };
   }),
+  // Jättekrabban: den stora håller i klon som har fastnat, och den lilla smiter in och skäller till under magen. Resten sköter `jattekrabban.ts`.
+  (() => {
+    const mal = (_: Varld, i: H2): HavsMal => ({ x: KRABBAN.x + sid(i) * 1.7, z: KRABBAN.z + 5.4, nara: 0.4 });
+    return { id: 'krabban', scen: 2, x: KRABBAN.x, z: KRABBAN.z, direkt: true, klar: (v: Varld) => revet(v).krabban!.fas === 'borta', skall: mal, klibb: mal };
+  })(),
   // Strömmen tar dem så snart båda är vid mynningen.
   ihop('strommen', 2, FORSEN.z1 - 1, FORSEN.z0, (v, i) => ({ x: sid(i), z: v.hundar[i].z > FORSEN.z0 ? FORSEN.z0 - 0.5 : FORSEN.z1 - 5 })),
   // Upp på jätterockan. Resten sköter den, bara de lutar sig.
@@ -290,7 +298,7 @@ const STENAR: Rev[] = [
 const FRI: [x: number, z: number, r: number][] = [
   ...PLAN.spon.flatMap((q): [number, number, number][] => [[q.x, q.z, 1.2], [q.x + q.at * KLOCKNER, q.z, 1.6], [q.x + q.at * (SNORET + 0.6), q.z, 1.8]]), ...PLAN.snackor.map((q): [number, number, number] => [q.x, q.z, q.hage ? q.hage.r + 2.2 : 3.4]), ...PLAN.lockbeten.map(([x, , z]): [number, number, number] => [x, z, 1.8]),
   ...skalar.map((s): [number, number, number] => [s.x, s.z, 2.4]), ...godis.filter((g) => g.y < 1.6).map((g): [number, number, number] => [g.x, g.z, 1]), [PLAN.jatte!.x, PLAN.jatte!.z, 4.8], [PLAN.propp!.x, PLAN.propp!.z, 5.4],
-  ...[-1, 1].map((s): [number, number, number] => [s * PLAN.bat!.ut, PLAN.bat!.z + 1.7, 2]), [0, PLAN.bat!.z, 3], [PLAN.blas!.svamp.x, PLAN.blas!.svamp.z, 2], [PLAN.blas!.marke.x, PLAN.blas!.marke.z, 1.6], [0, -194, 3.4], [ROCKAN.x, ROCKAN.z, 4.6], [0, PLAN.ankare!.z, 3], [0, PLAN.ankare!.till, 3],
+  ...[-1, 1].map((s): [number, number, number] => [s * PLAN.bat!.ut, PLAN.bat!.z + 1.7, 2]), [0, PLAN.bat!.z, 3], [PLAN.blas!.svamp.x, PLAN.blas!.svamp.z, 2], [PLAN.blas!.marke.x, PLAN.blas!.marke.z, 1.6], [0, -194, 3.4], [ROCKAN.x, ROCKAN.z, 4.6], [KRABBAN.x, KRABBAN.z + 2, 5.4], [0, PLAN.ankare!.z, 3], [0, PLAN.ankare!.till, 3],
   ...DRAKEN.strommar.flatMap((_, n) => [-7, -4.5, -2, 0.5, 3, 5.5, 8, 10.5, 13].map((l): [number, number, number] => { const { x, z } = iDraken(n, l, 0); return [x, z, 2.7]; })),
   ...PLAN.haj!.dungar.map((d): [number, number, number] => [d.x, d.z, 3.4]), ...PLAN.haj!.lurar.flatMap((l) => l.ror.map(([x, z]): [number, number, number] => [x, z, 1.7])),
   ...FORSEN.stenar.map((q): [number, number, number] => [q.x, q.z, q.r + 0.4]),
