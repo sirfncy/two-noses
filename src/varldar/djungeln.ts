@@ -151,7 +151,7 @@ const moment: Moment[] = [
   { id: 'jakten', scen: 4, z: -508, nara: 14, direkt: true, klar: (v) => o(v).jakt.lage === 'framme', skall: (v, i) => o(v).jakt.dit(i), klibb: (v, i) => o(v).jakt.dit(i) },
   { id: 'lavan', scen: 4, z: fram(-511), nara: 14, klar: (v) => o(v).lava.bytt, skall: () => ({ x: 0, z: fram(-511.8), nara: 0.4 }), klibb: () => ({ x: 2, z: fram(-511.8), nara: 0.4 }) },
   { id: 'plattan', scen: 4, z: fram(-563), nara: 14, klar: (v) => o(v).lava.over, skall: () => ({ x: -1, z: fram(-583) }), klibb: () => ({ x: 1, z: fram(-583) }) },
-  { id: 'bonorna', scen: 5, z: fram(-585), nara: 14, klar: (v) => o(v).bonor.uppe, skall: () => ({ x: -3, z: fram(-584) }), klibb: () => ({ x: 3, z: fram(-584) }) },
+  { id: 'bonorna', scen: 5, z: fram(-585), nara: 14, klar: (v) => o(v).bonor.uppe, skall: () => ({ x: -3, z: fram(-584) }), klibb: () => ({ x: 3, z: fram(-584) }), fel: (v, i) => o(v).bonor.fel(i) },
   { id: 'helikoptern', scen: 5, z: fram(-614), nara: 14, klar: (v) => o(v).heli.lage === 'framme', skall: () => ({ x: -2.8, z: fram(-614) }), klibb: () => ({ x: 2.8, z: fram(-614) }) },
   ...fynd('fyndet', 5, SAK[1], SAK[0]),
 ];

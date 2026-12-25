@@ -178,6 +178,6 @@ export class Helikoptern extends Del {
     if (this.lage !== 'redo') return s;
     const x = d.plats[0] + (liten ? -1.6 : 1.6), z = d.plats[2] + 2.8;
     if (Math.hypot(h.x - x, h.z - z) > 0.6) return ga(s, h, x, z, 0.4);
-    return { ...s, z: ledare ? -0.15 : 0, hopp: +(ledare ? this.tid > 1.5 && this.v.stegNr % 60 === 0 : this.ihop.svara(i)) };
+    return { ...s, z: ledare && h.z > z - 0.3 ? -0.15 : 0, hopp: +(ledare ? this.tid > 1.5 && this.v.stegNr % 60 === 0 : this.ihop.svara(i)) };
   }
 }

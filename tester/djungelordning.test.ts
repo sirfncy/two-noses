@@ -269,3 +269,14 @@ test('lianerna: den lilla fångas mjukt, även om vännen gungar olika', async (
     expect([lutar, fangad, mat() < 0.4]).toEqual([lutar, true, true]);
   }
 }, 60000);
+
+test('hoppbönorna: den som blev kvar när vännen kom upp på annat sätt hämtas till den', async () => {
+  for (const [i, x, y, z] of [[0, 3, 8.7, -754.5], [1, 3, 8.7, -754.5], [0, 2, 17.4, -768], [1, 2, 17.4, -768]] as const) {
+    const v = await vid('bonorna', 4), van = v.hundar[i], jag = v.hundar[i ? 0 : 1];
+    stall(v, i, x, z, y);
+    stall(v, i ? 0 : 1, -4.3, -741, 0);
+    kor(v, 14, () => [STILLA, STILLA], () => jag.y > y - 0.3 && jag.paMarken);
+    expect([i, y, jag.y > y - 0.4, Math.hypot(jag.x - van.x, jag.z - van.z) < 4]).toEqual([i, y, true, true]);
+    expect(tva(v, 80, 'bonorna')).toBeLessThan(70);
+  }
+}, 60000);
