@@ -20,12 +20,13 @@ export function lysbaret(vy: Varldsvy, ljus: Sken) {
   const { bar } = iSkogen(vy.v), f = vy.v.frukt.lista[SKOGEN.bar.frukt], farg = FRUKTFARG.lysbar, barljus = ljus.ny({ x: f.x, y: 0.95, z: f.z, golv: 0, r: 2.2, gloria: 1.25, bak: true, farg, lampa: 2 });
   const kronor = VEM.map((_, i) => {
     const g = utanSkugga(sak(fro(), 0.02)), q = ljus.ny({ x: 0, y: 0, z: 0, golv: 0, r: 2, gloria: 1.5, bak: true, farg, lampa: 2 });
-    vy.lagg(g, 0, 0, 0).visible = false;
+    vy.rot.add(g);
+    g.visible = false;
     return { g, q, ut: 0, i };
   });
   // Tassen och knappen under svampen som ska väckas, i vännens färg.
-  const tassar = VEM.map((vem) => { const t = vy.lagg(new THREE.Mesh(tassmarke(vem, 1.5), lysmalat), 0, 0.04, 0); t.visible = false; return t; }), knapp = new Handlingsknapp('skall', 0.7), sk = vy.v.med('skall');
-  vy.lagg(knapp.g, 0, 1.9, 0);
+  const tassar = VEM.map((vem) => { const t = new THREE.Mesh(tassmarke(vem, 1.5), lysmalat); vy.rot.add(t); t.visible = false; return t; }), knapp = new Handlingsknapp('skall', 0.7), sk = vy.v.med('skall');
+  vy.rot.add(knapp.g);
   vy.uppdatera.push((t, dt) => {
     const { hundar, typer, frukt } = vy.v, van = bar.svavar;
     barljus.styrka = 0.55 * frukt.mogen[SKOGEN.bar.frukt] ** 3 * (0.94 + 0.06 * Math.sin(t * 2.2));

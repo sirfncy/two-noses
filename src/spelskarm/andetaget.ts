@@ -59,7 +59,7 @@ export function andetaget(vy: Varldsvy, ljus: Sken, trad: TradLage, sk: number) 
   // Hit ska den lilla, och nu ska hon hoppa. Den stora ska sitta för hålet.
   const hit = new Visare('skall'), upp = new Visare('skall'), sken = ljus.ny({ x: b.x, y: b.y + 0.25, z: INNE.z + 0.3, r: 1.6, gloria: 1.9, farg: VEMFARG.skall, fri: true }), ring = vy.ring(0.86, 'klibb', 'hall', hal.x, hal.y - 0.1, hal.z + 0.1);
   vy.lagg(hit.g, b.x, b.y + 1.75, INNE.z + 0.7);
-  vy.lagg(upp.g, 0, 0, 0);
+  vy.rot.add(upp.g);
   ring.g.rotation.x = P / 2;
   let syns = 0;
   const [inn, haller, utat] = T.andas;

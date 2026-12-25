@@ -6,7 +6,7 @@ export type Punkt = [x: number, z: number];
 /** En del av jobbet. Med `byt` hoppar hundarna över till varandras platser när den är klar. */
 export type Del = { byt?: boolean } & (
   /** Plöj längs vägen. De första metrarna, `borjat`, är redan grävda. Utanför vägen lyfts plogen av sig själv, utom i cirklarna `aven`, där något annat ska upp ur jorden. */
-  | { gor: 'plog'; vag: Punkt[]; borjat: number; aven?: [x: number, z: number, r: number][] }
+  | { gor: 'plog'; vag: Punkt[]; borjat: number; aven?: [x: number, z: number, r: number][]; /** Stenar i jorden, så många meter in på vägen och åt vilket håll de flyger: 1 är höger. Plogen studsar upp av dem och måste sänkas igen. */ stenar?: [s: number, sida: 1 | -1][] }
   /** Dra åt ett håll medan den andra håller repet spänt. */
   | { gor: 'dra'; mot: Punkt; langd: number }
   /** Kör in med skopan nere, eller tippa ut lasten. */
@@ -71,6 +71,8 @@ const FRONT = 0.5;
 export const PROPP = { r: 1.95, hojd: 1.2, sist: 0.5 };
 /** Från bakaxeln till framaxeln, och hur högt plogen lyfts. */
 export const AXLAR = 3.45, LYFT = 0.62;
+/** Stenarna i spåret: radien, hur högt de sticker upp, hur långt åt sidan de hamnar och hur länge plogen studsar. */
+export const PLOGSTEN = { r: 0.62, hojd: 0.26, bort: 2.3, studs: 0.3 };
 
 /** En mjuk väg genom punkterna. */
 export function mjukVag(p: Punkt[]) {
@@ -108,7 +110,9 @@ function jamnVag(tat: Punkt[]) {
   const nara = (x: number, z: number, fran = 0, till = langd) => {
     let bast = fran, minst = Infinity;
     for (let s = fran; s <= till + 1e-6; s += 0.05) { const [a, b] = vid(s), d = Math.hypot(a - x, b - z); if (d < minst) (minst = d), (bast = s); }
-    return bast;
+    // Det sista räknas ut exakt. Annars flyttar sig svaret fem centimeter i taget, och traktorn som väntar vid plogen darrar.
+    const [a, b] = vid(bast - 0.05), [c, d] = vid(bast + 0.05), l = (c - a) ** 2 + (d - b) ** 2 || 1;
+    return klam(bast - 0.05 + 0.1 * (((x - a) * (c - a) + (z - b) * (d - b)) / l), Math.max(fran, bast - 0.05), Math.min(till, bast + 0.05));
   };
   return { punkter: ut, bit, langd, vid, rikt, nara };
 }
@@ -134,7 +138,7 @@ const HORN: Record<Maskin['typ'], [fram: number, sida: number, r: number][]> = {
 /** Skopan som vilar på marken framför grävmaskinen: så långt närmare än `rack`, radien och höjden. */
 const VILAR = { skopa: { nara: 0.45, r: 0.62, h: 1 }, klo: { nara: 0.4, r: 0.85, h: 2.2 } };
 
-export type MaskinHandelse = 'motor' | 'byt' | 'nekad' | 'skop' | 'lass' | 'tipp' | 'rortag' | 'rorlagt' | 'fara' | 'ryck' | 'jordtipp' | 'tuta' | 'maskinklar' | 'flotte';
+export type MaskinHandelse = 'motor' | 'byt' | 'nekad' | 'skop' | 'lass' | 'tipp' | 'rortag' | 'rorlagt' | 'fara' | 'ryck' | 'jordtipp' | 'tuta' | 'maskinklar' | 'flotte' | 'plogsten';
 
 /** Var en maskin är och vad den gör. Helt utan fysik och bild. */
 export class MaskinLage {
@@ -166,6 +170,11 @@ export class MaskinLage {
   dike = 0;
   /** Hur många tag var och en av hundarna har kvar på jordhögen sist i kanalen. */
   readonly propp: [number, number] = [0, 0];
+  /** Stenarna i spåret, där de sitter och där de hamnar, och hur många som plogen har slagit upp. */
+  readonly stenar: { s: number; fran: Punkt; till: Punkt }[] = [];
+  lossa = 0;
+  /** Sekunder kvar som plogen studsar uppåt. Den som trycker under tiden sänker den direkt efteråt. */
+  private studs = 0;
   /** Så långt når vattnet innan högen är borta. */
   readonly stopp: number = Infinity;
   /** Sekunder kvar av platsbytet. */
@@ -201,6 +210,10 @@ export class MaskinLage {
       this.f = v.nara(...this.nos(-BAKAXEL));
       this.gravt = plog.borjat;
       this.vatten = Math.max(0, plog.borjat - FRONT);
+      this.stenar = (plog.stenar ?? []).map(([s, sida]) => {
+        const [x, z] = v.vid(s), a = v.rikt(s) - (sida * Math.PI) / 2;
+        return { s, fran: [x, z], till: [x + Math.sin(a) * PLOGSTEN.bort, z + Math.cos(a) * PLOGSTEN.bort] };
+      });
     }
     if (m.propp && this.kanal) {
       this.stopp = this.kanal.nara(...m.propp) - PROPP.r * 0.6;
@@ -212,6 +225,7 @@ export class MaskinLage {
     this.gravt = this.vatten = this.kanal?.langd ?? 0;
     this.dike = 1;
     this.efterat = 99;
+    this.lossa = this.stenar.length;
   }
 
   minns() {
@@ -342,7 +356,8 @@ export class MaskinLage {
       this.nere = false;
       hand('nekad', this.x, this.z);
     }
-    this.arm = klam(this.arm + ((this.nere ? -1 : 1) * DT) / (this.m.typ === 'traktor' ? M.plog : this.m.typ === 'lastare' ? M.skopa : M.arm), 0, 1);
+    this.studs -= DT;
+    this.arm = klam(this.arm + ((this.nere && this.studs <= 0 ? -1 : 1) * DT) / (this.m.typ === 'traktor' ? M.plog : this.m.typ === 'lastare' ? M.skopa : M.arm), 0, 1);
     const fore = this.del;
     if (d.gor === 'plog') this.plojer(k, hand);
     else if (d.gor === 'dra') this.drar(d, k, hand);
@@ -387,6 +402,9 @@ export class MaskinLage {
       if (this.plog) this.undvik(h.x, h.z, h.r + PLOG.r, this.bakom(PLOG.bak));
     }
     if (this.nu?.gor === 'plog') this.vidSparet();
+    // Trycks den från flera håll på en gång glider den undan i stället för att hoppa.
+    const flytt = Math.hypot(this.x - fx, this.z - fz), hogst = (this.fart + M.glider) * DT;
+    if (flytt > hogst) (this.x = fx + ((this.x - fx) * hogst) / flytt), (this.z = fz + ((this.z - fz) * hogst) / flytt);
     this.x = klam(this.x, x0, x1);
     this.z = klam(this.z, z0, z1);
     this.rullat += bak ? this.fart * DT : Math.hypot(this.x - fx, this.z - fz);
@@ -424,8 +442,8 @@ export class MaskinLage {
     const [nx, nz] = this.nos(-BAKAXEL), fram = v.nara(nx, nz, this.f, this.f + 1.5);
     this.f = Math.min(grans, fram, v.langd);
     if (fram >= grans - 0.05 && grans < v.langd) {
-      // Traktorn väntar här tills plogen är nere, så att ingen behöver köra tillbaka.
-      const r = v.rikt(grans), for0 = Math.max(0, fram - grans);
+      // Traktorn väntar här tills plogen är nere, så att ingen behöver köra tillbaka. Kommer den in i spåret längre fram backar den lugnt hit. Gränsen är en rak linje tvärs över spåret, så att den står stadigt även i en kurva.
+      const r = v.rikt(grans), [gx, gz] = v.vid(grans), [ax, az] = this.nos(-BAKAXEL), for0 = klam((ax - gx) * Math.sin(r) + (az - gz) * Math.cos(r), 0, (this.fart + M.backar) * DT);
       this.x -= Math.sin(r) * for0;
       this.z -= Math.cos(r) * for0;
       if (Math.hypot(k.x, k.z) > 0.15) {
@@ -436,6 +454,13 @@ export class MaskinLage {
     } else this.vantar = 0;
     // Kanalen är grävd dit plogen har nått.
     if (this.arm < 0.25) this.gravt = Math.max(this.gravt, this.f - SLAP);
+    const sten = this.stenar[this.lossa];
+    if (sten && this.arm < 0.25 && this.f - SLAP > sten.s - 0.3) {
+      this.lossa++;
+      this.nere = false;
+      this.studs = PLOGSTEN.studs;
+      hand('plogsten', ...sten.fran);
+    }
     if (this.f < v.langd - 0.01) return;
     this.del++;
     hand('fara', this.x, this.z);

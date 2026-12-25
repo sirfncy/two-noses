@@ -1,7 +1,7 @@
 import { BO, tomBana, type Block, type Godis, type Mal, type Moment } from '../regler/bana';
 import { GangLage, type Gang, type P3, type Stam } from '../regler/klattring';
 import type { Lovhog } from '../regler/lovhogar';
-import { GREN, iSkogen, langsVagen, skogen, type Hatt, type Lyktor, type ParLage, type Skog, type Uggla } from '../regler/skogen';
+import { iSkogen, KORG, langsVagen, skogen, type Hatt, type Lyktor, type ParLage, type Skog, type Uggla } from '../regler/skogen';
 import type { Bojtrad, Bok, Rotvag } from '../regler/skogsbroar';
 import type { Nattgang } from '../regler/skogsmorker';
 import { Led, type P2 } from '../regler/skogsvag';
@@ -183,13 +183,13 @@ const HALL: Block = rundel(8.9, -232.6, 1.5, 3.6, 'sten');
 
 // ---------- 4. Jätteugglan ----------
 const UGGLA: Uggla = {
-  x: 0, z: -320.4, r: 4.1, zon: -280, gren: [0, -313.6],
+  x: 0, z: -320.4, r: 4.1, zon: -280, korg: [0, -314],
   spar: [
     // Först smyger de ihop.
     [-3, -289, 'skall', 0], [3, -289.6, 'klibb', 0],
     // Sedan var sin gång.
     [-2.6, -293.6, 'skall', 1], [3.7, -295, 'klibb', 2], [-3.6, -298.6, 'skall', 3], [2.4, -301.2, 'klibb', 4],
-    [-GREN.plats, -313.6, 'skall', 5], [GREN.plats, -313.6, 'klibb', 5],
+    [-KORG.plats, -314, 'skall', 5], [KORG.plats, -314, 'klibb', 5],
   ],
   start: [[-1.15, -277.4], [1.05, -278]], delar: [1, 5],
   // Mossan ligger så tätt att den stora går från tuva till tuva.
@@ -199,7 +199,7 @@ const UGGLA: Uggla = {
     [{ typ: 'fint', vila: 1.8, tid: 0 }, { typ: 'hoger', vila: 1.5, tid: 1.4 }, { typ: 'bakat', vila: 1.7, tid: 3 }, { typ: 'svep', vila: 2.7, tid: 2.9 }, { typ: 'bada', vila: 2.4, tid: 1.3 }, { typ: 'vanster', vila: 1.4, tid: 1.2 }],
     [{ typ: 'bada', vila: 2.6, tid: 1.3 }, { typ: 'fint', vila: 2.1, tid: 0 }, { typ: 'svep', vila: 1.6, tid: 2.6 }, { typ: 'vanster', vila: 2.6, tid: 1.2 }, { typ: 'hoger', vila: 1.7, tid: 1.2 }, { typ: 'bakat', vila: 2.4, tid: 2.4 }],
   ],
-  flyg: [[0, 0, 0, -313.6], [1.5, 0, 1.6, -313.9], [3.4, 0.2, 6.4, -317], [5.8, 1.6, 13, -327.5], [8.2, 3, 16.6, -341.5], [10.8, 1.8, 16.2, -358.5], [13.6, -1.6, 12.2, -377], [16, -2.2, 6.8, -392.5], [18, -0.8, 2.2, -404.5], [19.6, 0, 0, -411]],
+  flyg: [[0, 0, 0, -314], [1.5, 0, 1.6, -314.3], [3.4, 0.2, 6.4, -317], [5.8, 1.6, 13, -327.5], [8.2, 3, 16.6, -341.5], [10.8, 1.8, 16.2, -358.5], [13.6, -1.6, 12.2, -377], [16, -2.2, 6.8, -392.5], [18, -0.8, 2.2, -404.5], [19.6, 0, 0, -411]],
 };
 const MOSSA = { x: -4.4, z: -506 };
 /** Här slutar skogen, vid havet. */
@@ -446,7 +446,7 @@ function smyga(): Moment {
     if (inne && u.lage !== 'sover' && !u.fritt) return jag;
     if (s.redoAttVacka()) return min === 'skall' ? { ...jag, gor: 'skall' } : jag;
     const n = UGGLA.spar.findIndex((q, k) => q[2] === min && u.aktiv(k)), [x, z] = UGGLA.spar[n] ?? [], ga = (x: number, z: number, nara = 0.3) => ({ x, z, nara }), vantar = inne ? jag : start;
-    // Någon har lämnat sin plats på grenen: gå tillbaka dit.
+    // Någon har lämnat sin plats i korgen: gå tillbaka dit.
     if (u.tur >= u.grupper) { const eget = UGGLA.spar.at(min === 'skall' ? -2 : -1)!; return nara(h, eget[0], eget[1]) > 1 ? ga(eget[0], eget[1], 0.35) : jag; }
     if (u.tur >= UGGLA.delar[1]) {
       // Bland kvistarna går den lilla före och tänder mossan, och den stora kommer efter.

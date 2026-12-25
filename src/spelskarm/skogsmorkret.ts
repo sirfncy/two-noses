@@ -3,11 +3,12 @@ import { INST } from '../installningar';
 import { HUNDAR } from '../karaktarer';
 import { iSkogen } from '../regler/skogen';
 import { mjuk, type LyktLage } from '../regler/skogsmorker';
-import { dimma, hud, kontur, konturform, ladan, lyktor, malatMaterial, pa } from './former';
+import { BLACK, dimma, hud, kontur, konturform, ladan, lyktor, malatMaterial, pa } from './former';
 import { halsband } from './hund';
 import type { Bilden } from './kapitelvy';
 import { LANDSKAP } from './landskap';
 import { klotfalt } from './mjuk';
+import { Ring } from './ringar';
 import { Handlingsknapp } from './symbol';
 import { fargaMed, rotform, tjocktlov, type G, type P3 } from './skogsform';
 import { ihopLys, Klunga, LJUS, lys, natten, type Plats, type Sken } from './skogsljus';
@@ -44,8 +45,10 @@ export function svarsmaterial(namn: string, extra = '', huvud = '', horn: [strin
 export const rotljus = svarsmaterial('rotljus');
 
 // ---------- Hur mörkt det är ----------
-/** Det mörka partiet som bilden visar nu: var det börjar och slutar, och hur mörkt det är från 0 till 1. */
-export const morkret = { fran: 0, till: -1, grad: 0 };
+/** Det mörka partiet som bilden visar nu: var det börjar och slutar, och hur mörkt det är från 0 till 1. djup är hur nära svart allt utanför ljuset blir: med 1 syns där bara det som lyser själv. */
+export const morkret = { fran: 0, till: -1, grad: 0, djup: 0 };
+/** I den levande labyrinten hittar ingen utan lyktan. Det första mörkret och gläntan vid jätteträdet är lättare, och i rotlabyrinten, där ingen har någon lykta än, är det bara skumt och pälsen lyser upp vägen. */
+const LATTARE = 0.35, DJUP: Record<string, number> = { morkret: LATTARE, labyrinten: 1 }, SKUMT = 0.6;
 /** Samma sak till skuggspråket. */
 export const morkgrad = { value: new THREE.Vector3(0, -1, 0) };
 export const hurMorkt = (z: number) => (morkret.grad <= 0 ? 0 : morkret.grad * mjuk((morkret.fran + 1.8 - z) / 3.6) * mjuk((z - morkret.till + 1.2) / 2.4));
@@ -62,32 +65,37 @@ function fruktform() {
 
 /** Allt ljus som hundarna bär med sig, och mörkret runt det. Svarar med det som ska ritas när hundarna står på sin plats i bilden. */
 export function skogsmorkret(vy: Varldsvy, ljus: Sken) {
-  const s = iSkogen(vy.v), { ljuset, uggla: ugglan } = s, kl = vy.v.med('klibb'), grader = new Map(ljuset.partier.map((p) => [p.id, p.nu() ? 1 : 0]));
-  let nu = 0, glanta = 0;
+  const s = iSkogen(vy.v), { ljuset, uggla: ugglan } = s, kl = vy.v.med('klibb'), { r } = s.d.irr;
+  const partier = [...ljuset.partier.map((p) => ({ ...p, hur: 1, djup: DJUP[p.id] ?? 0 })), { id: 'irrgangen', fran: r[0] + 2, till: r[4] - 1.5, nu: () => !s.irr.port.sista.vaken, hur: SKUMT, djup: 0 }], grader = new Map(partier.map((p) => [p.id, p.nu() ? 1 : 0]));
+  const glantan = s.d.trad.glanta;
+  let nu = 0, glanta = 0, djup = 0;
   natten.vaken = (x, z) => { const m = hurMorkt(z); return m < 0.01 ? 1 : 1 - m + m * ljuset.skalljus(x, z); };
   // ---------- Lyktorna ----------
   const alla = ljuset.lyktor, platser: Plats[] = alla.map((q) => ({ x: q.x, y: q.y, z: q.z, s: 1, vaken: q.tand })), frukter = new Klunga(vy, fruktform(), platser, 0.045, { skugga: true });
   const kallor = alla.map((q) => ljus.ny({ x: q.x, y: q.y, z: q.z, golv: 0.02, r: 3.6, gloria: 1.7, bak: true, farg: LJUS.lykta, lampa: 17, fri: true })), sving = alla.map((q) => ({ x: q.x, z: q.z, vx: 0, vz: 0, a: 0, b: 0, va: 0, vb: 0 }));
-  const ring = vy.ring(0.95, 'klibb', 'hall', 0, 0.05, 0), knapp = new Handlingsknapp('klibb', 0.8);
-  vy.lagg(knapp.g, 0, 3, 0);
+  // De följer lyktan. Läggs de med `ring` och `lagg` hör de till platsen där de lades, och syns bara när hundarna är där.
+  const ring = new Ring(0.95, 'klibb', 'hall'), knapp = new Handlingsknapp('klibb', 0.8);
+  vy.rot.add(ring.g, knapp.g);
   // Glittret från eldflugorna som flyger in när den tänds.
   vy.uppdatera.push((t, dt) => {
     const [a, b] = vy.v.hundar, z = (a.z + b.z) / 2;
     // Det mörka partiet närmast hundarna. När det är löst blir det ljust i mjuk takt.
-    let narmast: { p: (typeof ljuset.partier)[number]; d: number } | null = null;
-    for (const p of ljuset.partier) {
+    let narmast: { p: (typeof partier)[number]; d: number } | null = null;
+    for (const p of partier) {
       const g = grader.get(p.id)!, vill = +p.nu(), d = z > p.fran ? z - p.fran : z < p.till ? p.till - z : 0;
       grader.set(p.id, vill > g ? Math.min(vill, g + dt / 1.2) : Math.max(vill, g - dt / 2.6));
       if (grader.get(p.id)! > 0 && (!narmast || d < narmast.d)) narmast = { p, d };
     }
-    if (narmast && narmast.d < 60) Object.assign(morkret, { fran: narmast.p.fran, till: narmast.p.till, grad: mjuk(grader.get(narmast.p.id)!) });
+    if (narmast && narmast.d < 60) Object.assign(morkret, { fran: narmast.p.fran, till: narmast.p.till, grad: narmast.p.hur * mjuk(grader.get(narmast.p.id)!), djup: narmast.p.djup });
     else {
       // När ugglan rör på sig håller hela gläntan andan: allt som lyser tonar ner, och blicken syns desto tydligare.
       const { lage } = ugglan;
       glanta += ((lage === 'varnar' ? 0.5 : lage === 'tittar' ? 0.62 : lage === 'hoar' ? 0.66 : 0) - glanta) * Math.min(1, dt * (lage === 'sover' ? 2.2 : 5));
-      Object.assign(morkret, glanta > 0.01 ? { fran: ugglan.u.zon + 3, till: ugglan.u.z - 12, grad: glanta } : { grad: 0 });
+      Object.assign(morkret, glanta > 0.01 ? { fran: ugglan.u.zon + 3, till: ugglan.u.z - 12, grad: glanta, djup: 0 } : { grad: 0, djup: 0 });
     }
     nu = blanda(nu, hurMorkt(z - 1), Math.min(1, dt * 2.4));
+    const djupt = morkret.djup > LATTARE ? morkret.djup + (LATTARE - morkret.djup) * mjuk((glantan + 1 - z) / 5) : morkret.djup;
+    djup = blanda(djup, djupt * hurMorkt(z - 1), Math.min(1, dt * 1.8));
     // Skallets vågor, den senaste först.
     vagor.value.forEach((q, i) => { const w = ljuset.vagor.at(-1 - i); w ? q.set(w.x, w.z, w.t, 0.16 + 0.84 * hurMorkt(w.z)) : q.set(0, 0, 99, 0); });
     alla.forEach((q, i) => {
@@ -122,17 +130,17 @@ export function skogsmorkret(vy: Varldsvy, ljus: Sken) {
   vy.rot.add(svans.g);
   const band = HUNDAR.map((k) => { const f = klotfalt(k.figur.kropp), g = halsband(k, (x, y, z) => f(Math.abs(x), y, z)), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, color: new THREE.Color(1.5, 1.5, 1.5) })); return m; });
   const egna = HUNDAR.map((k) => ljus.ny({ x: 0, y: 0, z: 0, golv: 0.02, r: 1.5, gloria: 0.8, bak: true, farg: k.farg, fri: true }));
-  const natt = new THREE.Color('#0a1026'), dis = new THREE.Color(), bas = LANDSKAP.skog;
-  let klart = false;
+  const natt = new THREE.Color('#0a1026'), svart = new THREE.Color('#04050d'), linje = new THREE.Color(BLACK), dis = new THREE.Color(), bas = LANDSKAP.skog;
+  let klart = false, linjerna: THREE.Color[] = [];
   return (bild: Bilden, t: number, dt: number) => {
-    if (!klart) (klart = true), bild.hundar.forEach((h, i) => h.f.kropp.children[0].add(band[i]));
+    if (!klart) (klart = true), bild.hundar.forEach((h, i) => h.f.kropp.children[0].add(band[i])), (linjerna = konturfargerna(bild.scen));
     const h = vy.v.hundar[kl], bars = alla.find((q) => q.lage === 'bars'), { f } = bild.hundar[kl], n = alla.indexOf(bars!);
     if (!h.fast && !h.ombord) {
       const p = n >= 0 ? platser[n] : null, nos = f.g.rotation.y;
       f.svans.visible = !svans.rita(f.svans.getWorldPosition(new THREE.Vector3()), new THREE.Vector3(-Math.sin(nos), 0.3, -Math.cos(nos)), p ? { p: [p.x - Math.sin(p.rull ?? 0) * FRUKT.bygel, p.y + FRUKT.bygel * Math.cos(p.rull ?? 0) * Math.cos(p.luta ?? 0) + 0.1, p.z + Math.sin(p.luta ?? 0) * FRUKT.bygel], r: 0.06, ut: 0.26 } : null, t, dt);
     } else svans.g.visible = false;
     // Mörkret och hundarnas egna små ljus.
-    ladan.value.set(0, morkret.fran, 99, morkret.grad * 0.93);
+    ladan.value.set(0, morkret.fran, 99, morkret.grad * (0.93 + 0.11 * djup));
     morkgrad.value.set(morkret.fran, morkret.till, morkret.grad);
     lyktor.slut.value = morkret.till;
     lyktor.mjuk.value = 2.2;
@@ -140,9 +148,9 @@ export function skogsmorkret(vy: Varldsvy, ljus: Sken) {
     lyser ? lyktor.ljus.value[0].set(lyser.x, lyser.z, lyser.r * 1.22, mjuk(lyser.tand)) : lyktor.ljus.value[0].set(ugglan.u.x, ugglan.u.z + 3, 13, glanta > 0.01 ? 0.8 : 0);
     bild.hundar.forEach((q, i) => {
       const { x, y, z } = q.f.g.position, m = hurMorkt(z), radd = ljuset.radd[i as 0 | 1];
-      // Så länge svamparna i pälsen lyser går de med ett eget ljus in i mörkret.
+      // Så länge svamparna i pälsen lyser går de med ett eget ljus in i mörkret. Där det är som svartast syns hundarna desto bättre.
       const pals = i === kl ? s.palsen / INST.skog.pals.antal : 0;
-      lyktor.ljus.value[i + 1].set(x, z, 1.75 + 2.6 * pals, 0.6 + 0.4 * pals);
+      lyktor.ljus.value[i + 1].set(x, z, 1.75 + 2.6 * pals, 0.6 + 0.22 * djup * (1 - pals) + 0.4 * pals);
       Object.assign(egna[i], { x, y: y + vy.v.typer[i].kropp.hojd * 0.62, z, golv: y + 0.02, styrka: 0.4 * m });
       (band[i].material as THREE.MeshBasicMaterial).opacity = m;
       band[i].visible = m > 0.02;
@@ -155,13 +163,25 @@ export function skogsmorkret(vy: Varldsvy, ljus: Sken) {
     });
     // Diset och ljuset från himlen följer med ner i mörkret.
     const fog = bild.scen.fog as THREE.Fog;
-    dis.copy(fog.color).lerp(natt, nu * 0.85);
+    dis.copy(fog.color).lerp(natt, nu * 0.85).lerp(svart, djup * 0.94);
     fog.color.copy(dis);
     dimma.farg.value.copy(dis);
     if (bild.scen.background instanceof THREE.Color) bild.scen.background.copy(dis);
-    bild.luft.intensity = bas.luft[2] * (1 - 0.2 * nu);
-    bild.sol.intensity = bas.sol[1] * (1 - 0.35 * nu);
+    // Där bara lyktan lyser är det den träffar ljust, så att hundarna syns tydligt.
+    bild.luft.intensity = bas.luft[2] * (1 - 0.2 * nu + 0.3 * djup);
+    bild.sol.intensity = bas.sol[1] * (1 - 0.35 * nu + 0.35 * djup);
+    // I det svarta syns inga linjer. Färgen delas av alla kapitel, så den ändras bara medan den här bilden ritas.
+    if (djup > 0.01) {
+      bild.scen.onBeforeRender = () => linjerna.forEach((q) => q.copy(linje).lerp(svart, djup * 0.9));
+      bild.scen.onAfterRender = () => { linjerna.forEach((q) => q.copy(linje)); bild.scen.onBeforeRender = bild.scen.onAfterRender = () => {}; };
+    }
   };
+}
+/** Färgen på alla vanliga linjer i bilden. */
+function konturfargerna(rot: THREE.Object3D) {
+  const ut = new Set<THREE.Color>(), vanlig = new THREE.Color(BLACK);
+  rot.traverse((o) => { const q = ((o as THREE.Mesh).material as THREE.ShaderMaterial | undefined)?.uniforms?.kfarg?.value; if (q instanceof THREE.Color && q.equals(vanlig)) ut.add(q); });
+  return [...ut];
 }
 const avstand = (q: LyktLage, h: { x: number; z: number }) => Math.hypot(q.x - h.x, q.z - h.z);
 

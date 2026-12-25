@@ -93,7 +93,8 @@ export class Spridaren implements Tillagg {
       if (Math.abs(d) > 0.25) this.sida[i] = Math.sign(d);
       // Vattnet skjuter tillbaka den som går in i det, åt det håll den kom ifrån.
       if (this.torrt || h.ombord || h.bubbla || Math.abs(d) > S.bredd || h.y > 4) return;
-      this.bygg.skjuts(i as 0 | 1, 0, this.sida[i] * S.kraft * this.sprut);
+      // I kanten skjuter det svagare. Då står hunden stadigt och spjärnar emot i stället för att kastas ut och in.
+      this.bygg.skjuts(i as 0 | 1, 0, this.sida[i] * S.kraft * this.sprut * Math.min(1, (S.bredd - Math.abs(d)) / S.kant));
       if (this.blot[i] < S.skakar * 0.4) this.bygg.hand('tradgard:blot', h.x, h.y + 0.5, h.z, i);
       this.blot[i] = S.skakar;
     });

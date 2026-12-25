@@ -43,6 +43,12 @@ body.stilla { cursor: none; }
 /* De längsta titlarna får tätare bokstäver, texten får inte bli mindre än 40 px. */
 .kort .lang { letter-spacing: -0.045em; }
 .kort .spela { position: absolute; right: calc(var(--e) * 1.7); bottom: calc(var(--e) * 5.2); width: calc(var(--e) * 9.6); height: calc(var(--e) * 9.6); padding: calc(var(--e) * 1.2); border: var(--k) solid var(--ink); border-radius: 50%; background: linear-gradient(#ffe07a, #f7b52a 60%); box-shadow: inset 0 0 0 calc(var(--k) * 0.55) #fff2c4, 0 calc(var(--k) * 0.9) 0 rgb(58 34 13 / 0.45); transition: transform 0.16s; }
+/* Bästa resultatet i kapitlet: de tre benen och antalet. Den som har hittat allt får en gyllene ruta. */
+.kort .bast { position: absolute; left: calc(var(--e) * 1.2); bottom: calc(var(--e) * 8.2); display: flex; align-items: center; gap: calc(var(--e) * 0.25); padding: calc(var(--e) * 0.3) calc(var(--e) * 0.9) calc(var(--e) * 0.4) calc(var(--e) * 0.8); border-radius: calc(var(--e) * 2); font-weight: 700; font-variant-numeric: tabular-nums; --k: calc(var(--e) * 0.42); }
+.kort .bast svg { display: block; width: calc(var(--e) * 3.3); height: calc(var(--e) * 3.3); }
+.kort .bast .tom { filter: grayscale(1); opacity: 0.35; }
+.kort .bast i:last-of-type { margin-right: calc(var(--e) * 0.4); }
+.kort .allt { background: linear-gradient(#ffe88f, #f7b52a 70%); }
 .kort button:is(:hover, :focus-visible) { transform: translateY(calc(var(--e) * -0.5)) scale(1.02); }
 .kort button:is(:hover, :focus-visible) .spela { transform: scale(1.14); }
 .kort button:focus-visible { outline: calc(var(--e) * 0.7) solid #fff; outline-offset: calc(var(--e) * 0.35); }
@@ -52,6 +58,27 @@ body.stilla { cursor: none; }
 .kort .last .nr { background: #dcbd88; color: #6b4a27; border-color: #7d5a32; box-shadow: none; }
 .kort .last b { background: linear-gradient(#86613a, #75522d); border-color: #7d5a32; color: #ffe9bd; }
 .kort .last > svg { position: absolute; inset: calc(var(--e) * 3) 0 calc(var(--e) * 5); width: calc(var(--e) * 12); height: calc(var(--e) * 12); margin: auto; }
+/* Medaljerna: en knapp uppe till höger i menyn och en hylla med tio i varje rad. */
+#start #medaljknapp { position: absolute; right: calc(var(--e) * 4); top: calc(var(--e) * 3.2); height: calc(var(--e) * 9); display: flex; align-items: center; gap: calc(var(--e) * 1); padding: 0 calc(var(--e) * 2.6) 0 calc(var(--e) * 1.4); border-radius: calc(var(--e) * 4.5); font-size: calc(var(--e) * 5); line-height: 1; font-variant-numeric: tabular-nums; }
+#medaljknapp i { width: calc(var(--e) * 7); margin-top: calc(var(--e) * 1.6); }
+#medaljknapp small { font-size: var(--text); font-weight: 500; }
+#medaljer { position: absolute; inset: 0; margin: auto; width: min(100%, calc(var(--e) * 177.8)); height: calc(var(--e) * 100); padding: calc(var(--e) * 3.2) calc(var(--e) * 4) calc(var(--e) * 4); display: grid; grid-template-rows: auto 1fr auto; gap: calc(var(--e) * 2.4); }
+#medaljer h2 { height: calc(var(--e) * 9); display: grid; place-items: center; font-size: calc(var(--e) * 7.4); line-height: 1; }
+.hyllan { display: grid; grid-template: repeat(3, 1fr) / repeat(10, 1fr); gap: calc(var(--e) * 1.6) calc(var(--e) * 0.8); }
+#start .hyllan button { position: relative; padding: 0; border: 0; background: none; box-shadow: none; display: grid; place-items: center; animation: fram 0.35s calc(var(--i) * 0.015s) cubic-bezier(0.3, 0, 0.5, 1.4) backwards; outline: none; }
+.hyllan svg { height: calc(var(--e) * 20.4); transform-origin: 50% 0; transition: transform 0.16s; }
+.hyllan button:not(.vunnen) svg { filter: grayscale(0.85) sepia(0.55) brightness(1.1) contrast(0.62); opacity: 0.62; }
+.hyllan .vald svg { transform: scale(1.12); }
+/* Ett ljust sken bakom den som är vald. */
+.hyllan .vald::before { content: ''; position: absolute; inset: calc(var(--e) * 1) calc(var(--e) * -0.6) calc(var(--e) * -1.2); z-index: -1; border-radius: calc(var(--e) * 3); background: rgb(255 250 224 / 0.75); box-shadow: 0 0 0 calc(var(--k) * 0.7) #fff; }
+#medaljer .om { justify-self: center; display: flex; align-items: baseline; gap: calc(var(--e) * 2.4); padding: calc(var(--e) * 1.8) calc(var(--e) * 5) calc(var(--e) * 2.1); border-radius: calc(var(--e) * 3.4); line-height: 1.1; white-space: nowrap; }
+#medaljer .om b { font-size: calc(var(--e) * 5); color: #ffe3a6; }
+#medaljer .om.vunnen b { color: #ffc933; }
+/* En ny medalj medan man spelar: skylten faller ner överst, svänger lite och åker upp igen. */
+#medalj { position: fixed; left: 50%; top: calc(var(--e) * -1.2); z-index: 2; display: flex; align-items: center; gap: calc(var(--e) * 2); padding: calc(var(--e) * 2.6) calc(var(--e) * 4.6) calc(var(--e) * 1.6) calc(var(--e) * 2.4); border-top: 0; border-radius: 0 0 calc(var(--e) * 4) calc(var(--e) * 4); font-size: calc(var(--e) * 5.4); line-height: 1; color: #ffe3a6; white-space: nowrap; pointer-events: none; transform-origin: 50% 0; translate: -50% 0; animation: hangt var(--visas, 3.6s) both; }
+#medalj i { width: calc(var(--e) * 13); margin: calc(var(--e) * -1.4) 0 calc(var(--e) * -7); transform-origin: 50% 0; animation: gunga 1.8s 0.3s ease-out both; }
+@keyframes hangt { 0%, 100% { transform: translateY(-190%); } 0% { animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1.25); } 12%, 90% { transform: none; } 90% { animation-timing-function: ease-in; } }
+@keyframes gunga { 0% { transform: rotate(-16deg); } 25% { transform: rotate(11deg); } 50% { transform: rotate(-6deg); } 75% { transform: rotate(3deg); } }
 /* Esc: spelet pausar och frågar. Rutan ligger överst av allt. */
 #avsluta { margin: auto; padding: calc(var(--e) * 6) calc(var(--e) * 7) calc(var(--e) * 6.5); border-radius: calc(var(--e) * 5); text-align: center; }
 #avsluta[open] { display: grid; justify-items: center; gap: calc(var(--e) * 3); animation: fram 0.3s cubic-bezier(0.3, 0, 0.5, 1.4); }
@@ -181,7 +208,7 @@ body.stilla { cursor: none; }
 /* Mitt i bilden, som kapitlets skylt. */
 #slut { position: fixed; inset: 0; display: grid; place-content: center; pointer-events: none; }
 body:has(#slut:not([hidden]), #ljus.bygger) #skatt { visibility: hidden; }
-#slut > div { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: space-between; gap: 0 calc(var(--e) * 7); padding: calc(var(--e) * 7) calc(var(--e) * 10); border-radius: calc(var(--e) * 6); text-align: center; animation: fram 0.5s cubic-bezier(0.3, 0, 0.5, 1.4); --vaxer: 0.5s cubic-bezier(0.3, 0, 0.4, 1.3); margin-bottom: calc(var(--e) * 12.6); }
+#slut > div { position: relative; display: grid; grid-template-columns: auto auto; align-items: center; justify-content: space-between; gap: 0 calc(var(--e) * 7); padding: calc(var(--e) * 7) calc(var(--e) * 10); border-radius: calc(var(--e) * 6); text-align: center; animation: fram 0.5s cubic-bezier(0.3, 0, 0.5, 1.4); --vaxer: 0.5s cubic-bezier(0.3, 0, 0.4, 1.3); margin-bottom: calc(var(--e) * 12.6); }
 #slut h2, #slut .vidare { grid-column: 1 / -1; }
 #slut h2 { margin-bottom: calc(var(--e) * 3.6); font-size: calc(var(--e) * 9); line-height: 1; }
 #slut .tal { font-size: calc(var(--e) * 13); line-height: 1; font-weight: 700; color: #ffd257; font-variant-numeric: tabular-nums; }
@@ -193,6 +220,15 @@ body:has(#slut:not([hidden]), #ljus.bygger) #skatt { visibility: hidden; }
 #slut > .segern { grid-template-columns: auto; justify-content: center; margin: calc(var(--e) * 2.6) 0 0; padding: calc(var(--e) * 2.8) calc(var(--e) * 7) calc(var(--e) * 2.4); animation-name: landa; }
 #slut .segern h2 { margin-bottom: calc(var(--e) * 1.2); font-size: calc(var(--e) * 8); }
 #slut .segern .tal { font-size: calc(var(--e) * 11.5); }
+/* Slår ni ert eget rekord landar en gul lapp på skyltens hörn när allt är räknat. */
+#slut .rekord { position: absolute; right: calc(var(--e) * -4); top: calc(var(--e) * -4.5); padding: calc(var(--e) * 1) calc(var(--e) * 2.6) calc(var(--e) * 1.2); border: var(--k) solid var(--ink); border-radius: calc(var(--e) * 2.6); background: linear-gradient(#ffe88f, #f7b52a 70%); box-shadow: inset 0 0 0 calc(var(--k) * 0.55) #fff2c4, 0 calc(var(--k) * 0.9) 0 rgb(58 34 13 / 0.45); color: var(--ink); font-size: calc(var(--e) * 5); font-weight: 700; line-height: 1.1; rotate: 7deg; visibility: hidden; }
+#slut .rekord.fram { visibility: visible; animation: fick 0.6s cubic-bezier(0.3, 0, 0.4, 1.8) backwards; }
+/* Medaljerna man vann i kapitlet är fästa längs skyltens överkant. */
+#slut .vunna { position: absolute; left: 0; right: 0; top: calc(var(--e) * -13.4); display: flex; justify-content: center; gap: calc(var(--e) * 0.6); }
+#slut .vunna i { width: calc(var(--e) * 15); animation: fick 0.6s calc(0.3s + var(--i) * 0.16s) cubic-bezier(0.3, 0, 0.4, 1.8) backwards; }
+/* Den allra sista skylten sitter högst upp. Där hänger medaljerna bredvid. */
+#slut .segern .vunna { left: calc(100% + var(--e) * 1.6); right: auto; top: 0; flex-wrap: wrap; justify-content: flex-start; width: calc(var(--e) * 44); }
+#slut .segern .vunna i { width: calc(var(--e) * 13.6); }
 #slut .guld { display: flex; gap: calc(var(--e) * 1.5); }
 #slut .guld svg { display: block; width: calc(var(--e) * 11); height: calc(var(--e) * 11); }
 #slut .tom { filter: grayscale(1); opacity: 0.35; }
@@ -207,7 +243,7 @@ body:has(#slut:not([hidden]), #ljus.bygger) #skatt { visibility: hidden; }
 #slut .matare > * { grid-area: 1 / 1; display: grid; place-items: center; border-radius: 99px; font-style: normal; }
 #slut .matare i { background: linear-gradient(#ffe07a, #f7b52a 60%); color: var(--ink); clip-path: inset(0 calc(100% - max(calc(var(--e) * 6.8), var(--f, 0%))) 0 0 round 99px); }
 #scener { position: fixed; left: calc(var(--e) * 3); bottom: calc(var(--e) * 3); z-index: 3; display: flex; flex-wrap: wrap; gap: calc(var(--e) * 1.2); max-width: 60vw; padding: calc(var(--e) * 1.6); border-radius: calc(var(--e) * 3); }
-@media (prefers-reduced-motion: reduce) { #start .kort > *, #avsluta[open], .skylt, #skatt .nytt, #panel::after, #koppla, #koppla .tra, #koppla .tra::after, #rubrik.bort .skylt, .logga, .logga h1, .logga i, .logga svg { animation: none !important; } #slut > div, #slut .vidare, #panel { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #medalj, #medalj i, .hyllan button, #slut .vunna i, #start .kort > *, #avsluta[open], .skylt, #skatt .nytt, #panel::after, #koppla, #koppla .tra, #koppla .tra::after, #rubrik.bort .skylt, .logga, .logga h1, .logga i, .logga svg { animation: none !important; } #slut > div, #slut .vidare, #panel { transition: none; } }
 
 /* Solljus uppe till vänster och lite mörkare hörn, som ett målat uppslag. */
 #stamning { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(90% 80% at 8% -12%, rgb(255 240 186 / 0.4), transparent 70%), radial-gradient(75% 85% at 50% 48%, transparent 62%, rgb(66 40 92 / 0.18)); }

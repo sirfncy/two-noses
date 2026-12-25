@@ -1,6 +1,6 @@
 import { INST } from '../../installningar';
 import { klam, vand, type P3, type Skuttare } from '../fjallvagar';
-import { Ihop, Lugnet } from '../samspel';
+import { ga, Ihop, Lugnet } from '../samspel';
 import type { Styrning } from '../styrning';
 import type { Byggare } from '../tillagg';
 import type { HundLage, Varld } from '../varld';
@@ -114,13 +114,13 @@ export class Lianerna extends Del {
   private bak(n: number) {
     return this.d.plan[[0, 0, 1, 2, 2, 2][n]];
   }
-  /** Räcker det fram? */
+  /** Räcker det fram? Den stora når aldrig över själv från sin sista: då skulle den lilla bli kvar, för den kommer bara över med hennes hjälp. */
   nar(n: number, i: H, kast = 1) {
-    return this.landning(n, i, kast).z < this.fram(n).z0 + N.landar * this.lugnet.marginal;
+    return n !== 4 && this.landning(n, i, kast).z < this.fram(n).z0 + N.landar * this.lugnet.marginal;
   }
-  /** Släpper lianen och flyger så långt farten räcker. */
-  private slapp(n: number, i: H, kast = 1) {
-    const h = this.v.hundar[i], { z, t } = this.landning(n, i, kast), p = this.fram(n), fram = z < p.z0 + N.landar * this.lugnet.marginal;
+  /** Släpper lianen och flyger så långt farten räcker. Från den tjocka når båda fram eller ingen. */
+  private slapp(n: number, i: H, fram = this.nar(n, i)) {
+    const h = this.v.hundar[i], { z, t } = this.landning(n, i), p = this.fram(n);
     this.l[n].pa = this.l[n].pa.filter((k) => k !== i);
     h.ombord = '';
     h.antalHopp++;
@@ -128,7 +128,7 @@ export class Lianerna extends Del {
     if (fram) {
       this.lugnet.traff();
       this.skutt.ivag(h, i, [h.x, p.topp, klam(z, p.z1 + 0.8, p.z0 - 0.9)], Math.max(0.4, t), 2.5 * t * t, 1, () => { if (n > 2) this.over[i] = true; this.bygg.hand('dino:framlian', h.x, h.y, h.z, i, n); this.bygg.framsteg(); });
-    } else this.iLeran(h, i, z, t, this.bak(n));
+    } else this.iLeran(h, i, Math.max(z, p.z0 + 0.9), t, this.bak(n));
   }
   /** Ner på ett jätteblad i gyttjan, som studsar tillbaka hunden. */
   private iLeran(h: HundLage, i: H, z: number, t: number, p: { z0: number; z1: number; topp: number }) {
@@ -237,10 +237,12 @@ export class Lianerna extends Del {
     const t = this.l[2] as Lian;
     if (t.pa.length === 2 && this.ihop.bada) {
       this.ihop.glom();
-      const ok = this.nar(2, this.stor);
-      for (const i of [...t.pa]) this.slapp(2, i);
+      const ok = this.nar(2, 0) && this.nar(2, 1);
+      for (const i of [...t.pa]) this.slapp(2, i, ok);
       if (ok) this.bygg.hand('dino:flyger', 0, 4, this.ande(2)[2]);
     }
+    // Den som hänger ensam i den tjocka när vännen redan är över kommer ner igen, och sedan hämtar bubblan den.
+    for (const i of [...t.pa]) if (t.pa.length === 1 && this.langt(i ? 0 : 1) > 3) this.tillbaka(this.v.hundar[i], i, 2);
     this.ihop.steg();
     this.klar ||= this.v.hundar.every((h) => h.z < this.d.plan[3].z0 && !h.ombord && h.y > -0.3);
     const S = this.v.hundar[this.stor], L = this.v.hundar[this.liten];
@@ -263,6 +265,16 @@ export class Lianerna extends Del {
   override losta() {
     return this.over[0] && this.over[1] ? ['lianerna'] : [];
   }
+  /** Hur långt hunden har kommit: jämnt på plattformarna och udda i lianerna efter dem. */
+  private langt(i: H) {
+    const n = this.nr(i), h = this.v.hundar[i];
+    return n >= 0 ? [1, 1, 3, 5, 5, 5][n] : 2 * Math.max(0, this.d.plan.findLastIndex((p) => h.z < p.z0 + 0.6));
+  }
+  /** Lianen mellan dem bär bara två, eller så är det den lilla som är kvar. Då kommer hunden aldrig efter på egen hand. */
+  fel(i: H) {
+    const jag = this.langt(i), van = this.langt(i ? 0 : 1);
+    return !this.klar && ((jag === 2 && van > 3) || (jag === 4 && van > 5 && this.ar(i, 'liten')));
+  }
   dit(i: H) {
     const h = this.v.hundar[i], p = this.plan(h), liten = this.ar(i, 'liten');
     if (h.z < this.d.plan[3].z0 + 0.3) return liten && !this.lossad ? { x: this.d.knopp[0], z: this.d.plan[3].z0 - 1.6, nara: 0.5, gor: 'skall' as const } : null;
@@ -272,7 +284,11 @@ export class Lianerna extends Del {
   override kompis(i: H, s: Styrning, ledare: boolean): Styrning | null {
     const h = this.v.hundar[i], n = this.nr(i), van = this.v.hundar[i ? 0 : 1];
     if (h.ombord === 'fangad') return s;
-    if (n < 0) return null;
+    if (n < 0) {
+      // Har spelaren svingat sig i väg, eller väntar den på sista lianen, visar den redan vad den vill. Då kommer kompisen efter med en gång, hur långt bort den än är.
+      const mal = !ledare && !this.klar && h.paMarken && this.fri(h) && h.z < this.d.plan[0].z1 + 9 && (this.langt(i ? 0 : 1) > this.langt(i) || (this.langt(i) > 5 && !this.lossad)) ? this.dit(i) : null;
+      return mal && (Math.hypot(mal.x - h.x, mal.z - h.z) > mal.nara ? ga(s, h, mal.x, mal.z, 0.3) : { ...s, formaga: +(this.v.stegNr % 20 === 0) });
+    }
     const q = this.l[n], lut: Styrning = { ...s, z: Math.abs(q.w) > 0.05 ? Math.sign(q.w) : 0 }, fram = q.w < 0;
     if (n < 2) return { ...lut, hopp: +(fram && this.nar(n, i)) };
     if (n === 2) return { ...lut, hopp: +(ledare ? fram && q.pa.length === 2 && this.nar(n, i) && this.nar(n, i ? 0 : 1) && this.ihop.sedan[i] > 0.5 : this.ihop.svara(i)) };
