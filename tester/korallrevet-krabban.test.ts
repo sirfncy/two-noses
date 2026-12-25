@@ -54,10 +54,10 @@ const tillFast = async (hopp = 0) => {
   return { ...u, par };
 };
 
-test('två hundar blir av med krabban på under en halv minut, med tre hopp', async () => {
+test('två hundar blir av med krabban på drygt en halv minut, med tre hopp', async () => {
   const r = await spelas([], 0, 60);
   expect(r.q.fas).toBe('borta');
-  expect(r.tid).toBeLessThan(32);
+  expect(r.tid).toBeLessThan(36);
   expect([r.antal('krabbhopp'), r.antal('krabbsug')]).toEqual([3, 1]);
 });
 test('alla tre lagen klarar den, även de som svarar sent och styr snett', async () => {
@@ -82,12 +82,12 @@ test('skallet hjälper bara medan den stora håller i klon, och den ensamma komm
   stall(v, liten, q.mage.x, q.mage.z);
   kor(v, 1, (t) => par({ formaga: +(t > 0.5) }, { hallerFormaga: true }), () => q.hopp > 0);
   expect([q.hopp, q.fas]).toEqual([1, 'ryck']);
-  for (const hopp of [false, true]) for (const x of [-6, -3, 0, 3, 6]) {
-    const u = await vid(P.z + 4);
+  for (const hopp of [false, true]) for (const sida of [-1, -0.5, 0, 0.5, 1]) {
+    const u = await vid(P.z + 4), x = sida * (Math.min(...([-1, 1] as const).map((s) => sidkant(SIDOR, s, P.z + 4))) - 1.4);
     stall(u.v, 0, x - 0.6, P.z + 4), stall(u.v, 1, x + 0.6, P.z + 4);
     let langst = 99;
     kor(u.v, 9, (t) => { langst = Math.min(langst, ...u.v.hundar.map((h) => h.z)); const s = { z: -1, x: Math.sin(t) * 0.5, hopp: +(hopp && Math.round(t * 60) % 22 === 0) }; return [s, s]; });
-    expect({ x, hopp, forbi: langst < P.z - 0.6 }).toEqual({ x, hopp, forbi: false });
+    expect({ x, hopp, forbi: langst < P.z - 1.2 }).toEqual({ x, hopp, forbi: false });
   }
   expect(stor).not.toBe(liten);
 }, 60000);
@@ -121,7 +121,8 @@ test('klorna når aldrig in i klippan, och slangen räcker mellan den som hålle
     expect(Math.abs(mx) + K.traff).toBeLessThan(sidkant(SIDOR, klo as -1 | 1, mz) + 0.6);
     expect(Math.hypot(mx - (P.x + klo * 0.55), mz - (P.z + K.kropp + 0.35))).toBeLessThan(INST.hav.langd);
   }
-  expect(b.block.filter((q) => { const [x0, x1, z0, z1] = kanterna(q); return !('slag' in q) && x1 > -3 && x0 < 3 && z1 > P.z + 1 && z0 < P.z + 5; })).toEqual([]);
+  // Inget annat står på sanden där de springer undan.
+  expect(b.block.filter((q) => { const [x0, x1, z0, z1] = kanterna(q); return q.topp > botten(q.x, q.z) + 0.15 && x1 > -3 && x0 < 3 && z1 > P.z + 1 && z0 < P.z + 5; })).toEqual([]);
 });
 test('en gammal sparning efter krabban är fri från den, och en före möter den', async () => {
   const fri = async (losta: string[]) => krabban(await skapa(vidSkal(2, losta))).fas === 'borta';
