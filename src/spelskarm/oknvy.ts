@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { iOknen } from '../regler/oknen';
 import type { Kapitelvy } from './kapitelvy';
+import { film } from './kontor/film';
 import { titta } from './kontor/snitt';
 import { malat } from './former';
 import { bollen } from './oken/bollen';
@@ -66,5 +67,6 @@ export const oknvy: Kapitelvy = {
     ljuset(vy, bild, dt);
     delar.forEach((d) => d.rita?.(bild, t, dt));
     slingorna(vy, dt);
+    film.nu?.efter(vy, bild, t, dt);
   },
 };

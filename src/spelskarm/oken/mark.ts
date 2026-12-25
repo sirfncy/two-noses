@@ -25,8 +25,8 @@ function dyner(x: number, z: number) {
   const lugn = 1 - 0.65 * mjuk(z, -308, -324);
   return mjuk(u, 0, 8.5) * (stor * (0.45 + 0.55 * r) + u * 0.12) * lugn + mjuk(u, 0, 1.6) * 0.22;
 }
-/** Dynen bakom starten. Den börjar först bakom kameran. */
-const bakom = (x: number, z: number) => mjuk(z, 15, 44) * (9 + 5 * brus(x * 0.06, 1, 3)) + (z > 13 ? Math.max(0, z - 13) * 0.03 : 0);
+/** Den största dynen, bakom starten: där kommer stjärnan ner i scenen dit. Den börjar först bakom kameran och är nästan femtio meter hög. */
+const bakom = (x: number, z: number) => (z < 13 ? 0 : 46 * mjuk(z, 15, 135) * (1 - 0.3 * mjuk(z, 140, 200)) * (1 - mjuk(Math.abs(x), 22 + (z - 15) * 0.2, 60 + (z - 15) * 0.9)) + mjuk(z, 15, 40) * mjuk(Math.abs(x), 9, 20) * 2.4 * brus(x * 0.06, 1, z * 0.05));
 /** Hur djupt sjön är: 0 på stranden och 1 på botten. */
 const isjon = (x: number, z: number) => 1 - mjuk(Math.hypot((x - SJO.x) / SJO.rx, (z - SJO.z) / SJO.rz), 0.9, 1.01);
 /** Drivan mot den gamla muren: 1 där den är som högst. */
@@ -37,7 +37,7 @@ const losa = (x: number, z: number) => { const n = (brus(x * 0.34, 4, z * 0.5) -
 export function yta(x: number, z: number) {
   if (ruta(x, z, DAMM.x0, DAMM.x1, DAMM.z1, DAMM.z0) < -0.004) return -1.7;
   const vagor = (brus(x * 0.5, 2, z * 0.6) - 0.5) * 0.05;
-  return dyner(x, z) + bakom(x, z) - isjon(x, z) * SJO.djup + drivan(x, z) * DRIVA.topp - losa(x, z) * 0.62 + (Math.abs(x) < KANT ? vagor * 0.6 : vagor * 3);
+  return dyner(x, z) * (1 - 0.85 * mjuk(Math.abs(x), 60, 140)) + bakom(x, z) - isjon(x, z) * SJO.djup + drivan(x, z) * DRIVA.topp - losa(x, z) * 0.62 + (Math.abs(x) < KANT ? vagor * 0.6 : vagor * 3);
 }
 
 /** Hur varm, stenlagd och grön marken är, och hur djupt i skugga den ligger. Se `sandfarg`. */
@@ -70,8 +70,8 @@ function steg(fran: number, till: number, langd: number, kanter: number[]) {
 const UTE = [15.2, 16.6, 18.2, 20, 22, 24.4, 27, 30, 33.4, 37.4, 42, 48];
 const BIT = 24;
 /** Ett stycke mark mellan z0 och z1. */
-function stycke(z0: number, z1: number) {
-  const xs = [...UTE.map((x) => -x).reverse(), ...steg(-14, 14, 0.62, [DAMM.x0, DAMM.x1]), ...UTE], zs = steg(z0, z1, 0.62, [DAMM.z0, DAMM.z1, DRIVA.kron - 0.8].filter((k) => k > z0 && k < z1)), nx = xs.length, nz = zs.length;
+function stycke(z0: number, z1: number, grova?: number[]) {
+  const xs = grova ?? [...UTE.map((x) => -x).reverse(), ...steg(-14, 14, 0.62, [DAMM.x0, DAMM.x1]), ...UTE], zs = steg(z0, z1, grova ? 2.4 : 0.62, [DAMM.z0, DAMM.z1, DRIVA.kron - 0.8].filter((k) => k > z0 && k < z1)), nx = xs.length, nz = zs.length;
   const p = new Float32Array(nx * nz * 3), n = new Float32Array(nx * nz * 3), s = new Float32Array(nx * nz * 4), f = new Float32Array(nx * nz * 3).fill(1), i: number[] = [];
   zs.forEach((z, b) => xs.forEach((x, a) => {
     const q = b * nx + a, y = yta(x, z), e = 0.35, skarp = ruta(x, z, DAMM.x0, DAMM.x1, DAMM.z1, DAMM.z0) > -0.5 && ruta(x, z, DAMM.x0, DAMM.x1, DAMM.z1, DAMM.z0) < 0.5;
@@ -91,6 +91,15 @@ function stycke(z0: number, z1: number) {
 }
 /** Hela markens yta, i stycken som bara ritas där de syns. Sanden kastar aldrig skugga: skuggorna i kapitlet är vägen, och de ska bara komma från det som reglerna vet om. */
 export function marken(vy: Varldsvy) {
+  const lagg = (z0: number, z1: number, grova?: number[]) => {
+    const m = new THREE.Mesh(stycke(z0, z1, grova), sandfarg);
+    m.receiveShadow = true;
+    vy.rot.add(m);
+    vy.bitar.push({ g: m, z: (z0 + z1) / 2, d: z1 - z0 });
+  };
+  // Den stora dynen bakom starten syns bara i scenen dit, så den är grövre och mycket bredare.
+  const breda = [...UTE, 56, 66, 78, 92, 110, 132, 160].filter((x) => x > 16), grova = [...breda.map((x) => -x).reverse(), ...steg(-14, 14, 2.2, []), ...breda];
+  for (let z = 47.6; z < 215; z += 28) lagg(z, z + 28, grova);
   // Bergsryggen och grottan har sin egen sten, så där finns ingen sand.
   for (const [fran, till] of [[48, GROTTA.z0 - 0.7], [GROTTA.z1 + 0.9, AVSATS.z - 9]]) for (let z = fran; z > till; z -= BIT) {
     const z1 = Math.max(z - BIT, till), m = new THREE.Mesh(stycke(z1, z), sandfarg);

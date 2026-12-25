@@ -5,7 +5,7 @@ import { BRUS, glsl, tiden } from '../former';
  * Himlen över öknen, som en enda målning: solen, månen som glider framför den, stjärnorna i förmörkelsen, dynerna längst bort och pyramiden som växer när man kommer närmare.
  * Solen ritas lägre än den egentligen står, så att den syns i bilden. Åt vilket håll den står stämmer med skuggorna.
  */
-const HIMMEL = `uniform float tid,mork,storm,R,hogt,kvall;uniform vec3 topp,dis,glod,sold,pyr;uniform vec4 mane;varying vec3 vD;
+const HIMMEL = `uniform float tid,mork,storm,R,hogt,kvall,djup;uniform vec3 topp,dis,glod,sold,pyr;uniform vec4 mane;varying vec3 vD;
 float kulle_(float az,float f,float h){return h*(.35+.65*n3(vec3(az*f,f,2.)))+h*.35*abs(fract(az*f*.31+n3(vec3(az*f*.6,3.,f))*.7)-.5);}
 void main(){vec3 d=normalize(vD);float el=asin(clamp(d.y,-1.,1.)),az=atan(d.x,-d.z),pensel=n3(d*vec3(5.,17.,5.))-.5;
 vec3 c=mix(dis,topp,smoothstep(-.02,.52,el+pensel*.09));
@@ -31,7 +31,7 @@ c=mix(c,vec3(1.,.93,.66),(1.-smoothstep(R,R+.028,ut))*step(R,ut)*.6*(1.-mork));
 // Månen: blek på dagen, svart framför solen.
 if(mane.w>.001){float mu=acos(clamp(dot(d,mane.xyz),-1.,1.)),mr=R*1.05,sk=1.-smoothstep(mr-.003,mr+.002,mu);
 vec3 mf=mix(mix(topp,vec3(1.),.34),mix(vec3(.05,.04,.13),topp*.5,.3),smoothstep(.0,.5,mork));
-c=mix(c,mf,sk*mix(mane.w*.55,1.,smoothstep(0.,.35,mork)));
+mf=mix(mf,vec3(.98,.95,.84)*(.86+.14*n3(d*34.)),djup);c=mix(c,mf,sk*mix(mix(mane.w*.55,1.,djup),1.,smoothstep(0.,.35,mork)));
 c+=vec3(1.,.8,.7)*exp(-abs(mu-mr)*150.)*smoothstep(.8,1.,mork)*.8;}
 // Pyramiden långt bort, med en ljus och en mörk sida.
 if(pyr.x>.001){float px=abs(az)/pyr.y,h=pyr.x*(1.-px);if(el<h&&px<1.){float ljus=step(0.,(az+(.5-el/pyr.x)*pyr.y*.32)*sign(-sold.x+.001)),rad=smoothstep(.35,.5,abs(fract(el/pyr.x*15.+pensel*.12)-.5));
@@ -53,7 +53,7 @@ vec3 g=mix(sk,lj,sol*(.82+.18*n3(vec3(p*.2,1.))));g=mix(g,kn,kam*.85);
 vec2 q=(p-vec2(66.,-742.))/vec2(58.,30.);float r=length(q)+(n3(vec3(p*.06,5.))-.5)*.3;
 g=mix(g,mix(${glsl('#3f8f6a')},${glsl('#7fb86a')},sol),(1.-smoothstep(1.,1.35,r))*.85);g=mix(g,mix(${glsl('#58c4c0')},glod,.35+.4*smoothstep(.55,.75,n3(vec3(p.x*.05,p.y*.5+tid*.2,2.)))),1.-smoothstep(.86,.9,r));
 g=mix(g,mix(dis,glod,nara*.55),1.-exp(-t/640.));
-c=mix(c,g,hogt*smoothstep(.002,-.016,el));}
+g=mix(g,g*vec3(.3,.36,.74)+vec3(.02,.03,.1),djup);c=mix(c,g,hogt*smoothstep(.002,-.016,el));}
 c=mix(c,dis,storm);
 gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
@@ -61,7 +61,7 @@ gl_FragColor=vec4(c,1.);
 
 export class Okenhimmel {
   readonly u = {
-    tid: tiden, mork: { value: 0 }, /** Hur stor solen är, i radianer. */ R: { value: 0.062 }, /** 1 när diset gömmer allt långt bort, som inne i pyramiden. */ storm: { value: 0 }, /** 1 uppe på toppen, då marken syns långt där nere, och hur många stjärnor som har tänts när solen går ner. */ hogt: { value: 0 }, kvall: { value: 0 },
+    tid: tiden, mork: { value: 0 }, /** Hur stor solen är, i radianer. */ R: { value: 0.062 }, /** 1 när diset gömmer allt långt bort, som inne i pyramiden. */ storm: { value: 0 }, /** 1 uppe på toppen, då marken syns långt där nere, och hur många stjärnor som har tänts när solen går ner. */ hogt: { value: 0 }, kvall: { value: 0 }, /** 1 i natten i scenen dit. */ djup: { value: 0 },
     topp: { value: new THREE.Color('#5fb4e6') }, dis: { value: new THREE.Color('#ffd9b0') }, glod: { value: new THREE.Color('#fff1c4') },
     sold: { value: new THREE.Vector3(0, 0.2, -1) }, /** Pyramiden: hur högt och hur brett den når, i radianer. */ pyr: { value: new THREE.Vector3(0.18, 0.3, 0) }, mane: { value: new THREE.Vector4(0.3, 0.3, -1, 1) },
   };

@@ -17,12 +17,14 @@ import { Okenhimmel } from './himmel';
  */
 interface Stund { z: number; topp: string; dis: string; glod: string; upp: string; ner: string; luft: number; solf: string; sol: number; /** Hur högt solen ritas på himlen, i radianer. */ hojd: number; /** 1 när allt långt bort är gömt. */ inne: number }
 const MORGON = { topp: '#74bfe8', dis: '#ffdcb4', glod: '#fff3cd', upp: '#cfdcff', ner: '#e9a988', luft: 1.42, solf: '#ffe2b2', sol: 2.75, hojd: 0.2, inne: 0 }, MIDDAG = { topp: '#3fabe4', dis: '#fdeccb', glod: '#fffbe6', upp: '#d9ebff', ner: '#f0bf8c', luft: 1.5, solf: '#fff0cd', sol: 2.75, hojd: 0.42, inne: 0 };
+/** Natten i scenen dit, när stjärnan faller, och gryningen när den rutschar nerför dynen. */
+const NATT = { topp: '#12164a', dis: '#4a4f9e', glod: '#6f73c4', upp: '#6d85ff', ner: '#4a49a8', luft: 1.5, solf: '#9db4ff', sol: 1.5, hojd: -0.3, inne: 0 }, GRYNING = { topp: '#4a63b8', dis: '#f2a58e', glod: '#ffd9a0', upp: '#c3bdf5', ner: '#c98a86', luft: 1.3, solf: '#ffc49a', sol: 1.9, hojd: -0.02, inne: 0 };
 const GROTT = { topp: '#0b0716', dis: '#0b0716', glod: '#1a1026', upp: '#b9aee0', ner: '#a9765c', luft: 1.5, solf: '#ffd9a4', sol: 1.05, hojd: 0.3, inne: 1 };
 const GULD = { topp: '#170f2b', dis: '#1c1232', glod: '#3a2348', upp: '#9c8fe0', ner: '#8a5a3c', luft: 1.05, solf: '#ffd58a', sol: 1.15, hojd: 0.5, inne: 1 }, KVALL = { topp: '#5a63b8', dis: '#ff9f6b', glod: '#ffe08a', upp: '#c3b4ff', ner: '#ff9a78', luft: 1.3, solf: '#ffb469', sol: 2.7, hojd: 0.075, inne: 0 };
 /** Solen går ner medan tidsmaskinen kommer upp. */
 const SKYMNING = { topp: '#2a2f7e', dis: '#d9767c', glod: '#ffb074', upp: '#a7a2f2', ner: '#c87d8e', luft: 1.22, solf: '#d7a6ff', sol: 1.35, hojd: -0.05, inne: 0 };
 const STUNDER: Stund[] = [
-  { z: -34, ...MORGON }, { z: -42, ...MORGON, luft: 2.05 }, { z: -50, ...MORGON, luft: 2.05 }, { z: -58, ...MORGON }, { z: GROTTA.z0 + 5, ...MORGON }, { z: GROTTA.z0 - 3.4, ...GROTT }, { z: GROTTA.z1 + 1.6, ...GROTT }, { z: GROTTA.z1 - 2.4, ...MIDDAG, luft: 1.85 }, { z: GROTTA.z1 - 12, ...MIDDAG }, { z: -272, ...MIDDAG }, { z: -318, ...MIDDAG, sol: 2.6 }, { z: PYRAMID.port + 1, ...MIDDAG, sol: 2.3, luft: 1.35 }, { z: PYRAMID.port - 7, ...GULD, luft: 1.15 }, { z: PYRAMID.sal - 4, ...GULD },
+  { z: 100, ...NATT }, { z: 66, ...NATT }, { z: 32, ...GRYNING }, { z: 7, ...MORGON },  { z: -34, ...MORGON }, { z: -42, ...MORGON, luft: 2.05 }, { z: -50, ...MORGON, luft: 2.05 }, { z: -58, ...MORGON }, { z: GROTTA.z0 + 5, ...MORGON }, { z: GROTTA.z0 - 3.4, ...GROTT }, { z: GROTTA.z1 + 1.6, ...GROTT }, { z: GROTTA.z1 - 2.4, ...MIDDAG, luft: 1.85 }, { z: GROTTA.z1 - 12, ...MIDDAG }, { z: -272, ...MIDDAG }, { z: -318, ...MIDDAG, sol: 2.6 }, { z: PYRAMID.port + 1, ...MIDDAG, sol: 2.3, luft: 1.35 }, { z: PYRAMID.port - 7, ...GULD, luft: 1.15 }, { z: PYRAMID.sal - 4, ...GULD },
   { z: -395, ...GULD }, { z: -406, ...GULD, luft: 1.12, sol: 1.25 }, { z: -522, ...GULD, luft: 1.12, sol: 1.25 }, { z: -592, ...GULD, luft: 1.12, sol: 1.25 }, { z: -606, ...KVALL }, { z: -622, ...KVALL }, { z: -640, ...SKYMNING },
 ];
 const [c0, c1] = [new THREE.Color(), new THREE.Color()], [NATTTOPP, NATTDIS, NATTUPP, NATTNER, NATTSOL] = ['#1b1c55', '#c0637e', '#7484e6', '#6a4f9c', '#9fb2ff'].map((f) => new THREE.Color(f));
@@ -30,6 +32,9 @@ let nu = 1e9;
 export let himmel: Okenhimmel;
 /** Var i kapitlet ljuset är, och hur mörkt det är just nu. Andra delar läser det. */
 export const stund = { z: 0, inne: 0, mork: 0 };
+
+/** Hur långt morgonen har kommit: 0 är natt. Scenen dit flyttar den, och i spelet är den alltid 1. */
+export const gryning = { nu: 1 };
 
 /** Nästa bild får det nya ljuset direkt, i stället för att glida dit. */
 export const bytljus = () => { nu = 1e9; };
@@ -41,6 +46,7 @@ export function himlen(vy: Varldsvy) {
 }
 /** Platsen i kapitlet. Uppe på taket och under flygturen är det inte hur långt in de har gått som räknas. */
 function platsen(v: Varld) {
+  if (gryning.nu < 1) return 100 - 93 * gryning.nu;
   const { matta: M, grotta, maskin } = iOknen(v), H = v.hundar, m = (H[0].z + H[1].z) / 2, forst = Math.min(H[0].z, H[1].z);
   if (M.lage === 'framme' || H.every((h) => h.y > PYRAMID.tak - 2 && !h.ombord)) return -622 - 18 * mjuk(maskin.tid, 1.2, 5.4);
   // Inne i gångarna är det guldmörker hela vägen, och kvällen tar över just när mattan far ut genom toppen.
@@ -99,6 +105,10 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
   // Pyramiden växer ju närmare man kommer. Från dess egen topp syns den inte.
   const bort = Math.max(26, nu + 386);
   u.pyr.value.set(nu < AVSATS.z ? 0 : Math.atan(46 / bort), Math.atan(74 / bort), 0);
+  // Uppifrån dynen i scenen dit syns öknen under dem, blå av natten, och månen som de kom ifrån lyser.
+  const natt = 1 - mjuk(gryning.nu, 0.35, 0.95);
+  if (gryning.nu < 1) (u.hogt.value = 1 - mjuk(gryning.nu, 0.5, 1)), (u.kvall.value = natt);
+  u.djup.value = natt;
   dimma.farg.value.copy(dis);
   fog.color.copy(dis);
   (bild.scen.background as THREE.Color).copy(dis);
