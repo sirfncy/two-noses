@@ -50,7 +50,7 @@ export class Jattekrabba {
     this.fas = bygg.lost('krabban') || bygg.lost('strommen') ? 'borta' : 'sover';
     const sitter = this.fas !== 'borta';
     // Kroppen, benen på sidorna, och väggen som ingen kommer över eller förbi så länge den sitter där.
-    this.kroppar = [bygg.rund(p.x, 3, p.z, K.kropp, 3.2, sitter), ...[-1, 1].map((s) => bygg.rund(p.x + s * 2.7, 2.2, p.z + 0.3, 1.05, 2.4, sitter)), bygg.block({ x: p.x, z: p.z - 0.7, topp: 9, h: 9.4, b: 16, d: 0.8, typ: 'port' })];
+    this.kroppar = [bygg.rund(p.x, 3, p.z, K.kropp, 3.2, sitter), ...[-1, 1].map((s) => bygg.rund(p.x + s * 2.7, 2.2, p.z + 0.3, 1.05, 2.4, sitter)), bygg.block({ x: p.x, z: p.z - 0.7, topp: 12, h: 12.4, b: 44, d: 0.8, typ: 'port' })];
     this.kroppar[3].form.setEnabled(sitter);
     simning.vatten.push((h, i) => {
       const t = this.knuff[i] / K.knuffTid;
@@ -238,6 +238,9 @@ export class Jattekrabba {
     // Den hoppar till, och båda glider undan en bit.
     this.at = [[this.klo * 0.5, 1], [this.klo * 0.5, 1]];
     this.knuff[this.liten] = K.knuffTid * 0.35;
+  }
+  glider(): [object, string[]][] {
+    return this.tid < 1.5 * DT ? [] : [[this, ['tid', 'vakt']], [this.mal, ['x', 'z']]];
   }
   grepp(): Handtag[] {
     // Svansen når runt handleden, som sitter närmare krabban än klons spets.

@@ -1,4 +1,5 @@
 import { Hajen } from './hajen';
+import { havsglid } from './havsglid';
 import { Revet, type Havsplan } from './revet';
 import { Simhund } from './simhund';
 import { Simning, type H2 } from './simning';
@@ -36,6 +37,9 @@ export class Havet implements Tillagg {
     this.revet.steg();
     this.hajen?.steg();
     this.ubat?.steg(styr);
+  }
+  glider() {
+    return havsglid(this);
   }
   formaga(h: HundLage, i: H2, vad: 'skall' | 'klibb') {
     if (h.ombord) {

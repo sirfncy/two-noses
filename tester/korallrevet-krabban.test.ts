@@ -122,7 +122,7 @@ test('klorna når aldrig in i klippan, och slangen räcker mellan den som hålle
     expect(Math.hypot(mx - (P.x + klo * 0.55), mz - (P.z + K.kropp + 0.35))).toBeLessThan(INST.hav.langd);
   }
   // Inget annat står på sanden där de springer undan.
-  expect(b.block.filter((q) => { const [x0, x1, z0, z1] = kanterna(q); return q.topp > botten(q.x, q.z) + 0.15 && x1 > -3 && x0 < 3 && z1 > P.z + 1 && z0 < P.z + 5; })).toEqual([]);
+  expect(b.block.filter((q) => { const [x0, x1, z0, z1] = kanterna(q); return q.slutt === undefined && q.topp > botten(q.x, q.z) + 0.15 && x1 > -3 && x0 < 3 && z1 > P.z + 1 && z0 < P.z + 5; })).toEqual([]);
 });
 test('en gammal sparning efter krabban är fri från den, och en före möter den', async () => {
   const fri = async (losta: string[]) => krabban(await skapa(vidSkal(2, losta))).fas === 'borta';

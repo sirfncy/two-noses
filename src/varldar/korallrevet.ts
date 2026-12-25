@@ -293,6 +293,8 @@ const STENAR: Rev[] = [
   sten(PLATS.avsats.x, PLATS.avsats.z, PLATS.avsats.topp, PLATS.avsats.r, 'bord'),
   // De två stora stenarna som har kilat fast i klippan. Mellan dem är springan.
   ...[-1, 1].map((s) => sten(s * (SPRINGAN + 2.1), PLATS.springa, 5.4, 2.1)),
+  // Jättekrabban har byggt för öppningen med sten på båda sidor, och själv sitter den i mitten.
+  ...([[-5.6, 3.1, 1.55], [-8.1, 4.3, 1.7], [-10.6, 3.5, 1.6], [5.6, 3.4, 1.6], [8.2, 4, 1.7], [10.8, 3.2, 1.6]] as const).map(([x, t, r], n) => sten(x, KRABBAN.z - 0.2 + 0.35 * Math.sin(n * 2.3), t, r)),
 ];
 /** Där sanden ska vara tom: runt allt som går att göra något med, runt godiset som ligger på botten och där hundarna går. */
 const FRI: [x: number, z: number, r: number][] = [
