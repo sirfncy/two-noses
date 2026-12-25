@@ -145,3 +145,22 @@ test.each([['på vännens sida av dammen', 5, -17.3, []], ['bakom dammen', 3.9, 
     expect(n, `ledare ${ledare}`).toBeLessThan(steg(60));
   }
 }, 60000);
+
+test('timmarna: den som har ramlat i dammen och sedan bränner sig kommer till sin senaste skugga, inte hem till skålen', async () => {
+  const v = await skapa(vidSkal(0, ['visaren'])), O = iOknen(v), k = v.hundar[1];
+  stall(v, 0, OKEN.solur.o[0], OKEN.solur.o[1]);
+  stall(v, 1, OKEN.solur.vag.x, -12.4);
+  // De spelar tills Kåda står svalt i den tredje skuggan. Sedan går hon ut åt sidan, över kanten.
+  const ai = [new Kompis(true), new Kompis(true)], sval = () => k.paMarken && k.z < OKEN.solur.rad[2].z + 0.6 && !!O.sol.svalt(k.x, k.z);
+  for (let n = 0; n < steg(40) && !sval(); n++) v.steg([ai[0].las(v, 0), ai[1].las(v, 1)]);
+  for (let n = 0; n < 12; n++) v.steg([STILLA, STILLA]);
+  const { z } = k;
+  expect(sval()).toBe(true);
+  let badat = false;
+  for (let n = 0; n < steg(4) && !badat; n++) (v.steg([STILLA, { ...STILLA, x: -1 }]), (badat = !!k.bubbla));
+  expect(badat).toBe(true);
+  // Bubblan släpper henne vid kanten, i solen. Hon står kvar tills det bränner.
+  let langst = -99;
+  for (let n = 0; n < steg(9); n++) (v.steg([STILLA, STILLA]), (langst = Math.max(langst, k.z)));
+  expect(langst).toBeLessThan(z + 6);
+}, 60000);
