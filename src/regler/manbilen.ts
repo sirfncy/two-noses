@@ -344,7 +344,9 @@ export class Manbilen {
     if (m === null || fritt > m + 0.004) return void ((this.luft = true), (this.vy -= tung * DT), (this.y = fritt));
     this.vy = (m - forr) / DT;
     this.y = m;
-    this.nick += (Math.atan(this.lutning(this.x, this.z)) - this.nick) * Math.min(1, DT * 14);
+    // Utför stupet där dalen börjar flyger den rakt ut. Där finns ingen backe att tippa efter.
+    const backe = this.lutning(this.x, this.z);
+    this.nick += ((Math.abs(backe) > 2 ? 0 : Math.atan(backe)) - this.nick) * Math.min(1, DT * 14);
   }
   private svava(sx: number) {
     const tung = I.g * (this.tryck > 0.5 ? I.tungt : 1);
@@ -474,8 +476,8 @@ export class Manbilen {
   /** Den studsar, sladdar, tappar plattan och lägger sig på sidan med hjulen snurrande. Hundarna ramlar av. */
   private stannar() {
     const { v, bygg, echo, kada } = this.r, { slut, landar, av } = this.d, t = this.t, forr = t - DT, nyss = (q: number) => forr < q && t >= q;
-    if (nyss(DT)) this.fran = [this.x, this.lut, this.vinkel];
-    const [x0, lut0, vinkel0] = this.fran, f = 1 - (1 - klam(t / I.glider, 0, 1)) ** 2.2, tippar = mjuk((t - 1.15) / 0.75);
+    if (nyss(DT)) this.fran = [this.x, this.lut, this.vinkel, this.nick];
+    const [x0, lut0, vinkel0, nick0] = this.fran, f = 1 - (1 - klam(t / I.glider, 0, 1)) ** 2.2, tippar = mjuk((t - 1.15) / 0.75);
     this.x = x0 + (slut.x - x0) * mjuk(f);
     this.z = landar + (slut.z - landar) * f;
     // Tre studsar som blir mindre och mindre.
@@ -483,7 +485,7 @@ export class Manbilen {
     this.vinkel = vinkel0 + (slut.vinkel - vinkel0) * mjuk((t - 0.25) / 1.5);
     this.lut = lut0 * Math.exp(-t * 5) + 0.25 * Math.sin(t * 9) * (1 - tippar) * Math.min(1, t) + I.ligger * tippar * (1 + 0.12 * Math.sin((t - 1.9) * 9) * Math.exp(-Math.max(0, t - 1.9) * 4) * (t > 1.9 ? 1 : 0));
     this.y += Math.max(0, lyft(this.lut)) * tippar;
-    this.nick = 0.12 * Math.sin(t * 7) * Math.exp(-t * 2);
+    this.nick = nick0 * Math.exp(-t * 7) + 0.12 * Math.sin(t * 7) * Math.exp(-t * 2);
     this.u = 8 * (1 - klam(t / I.glider, 0, 1));
     this.small += DT;
     if (nyss(0.75) || nyss(1.3)) (this.small = 0), bygg.hand('rymd:bilduns', this.x, 0, this.z, undefined, 1);
@@ -495,7 +497,8 @@ export class Manbilen {
     this.kropparna();
     bygg.framsteg();
   }
-  private fran: P3 = [0, 0, 0];
+  /** Var den landade och hur den lutade då. */
+  private fran: [x: number, lut: number, vinkel: number, nick: number] = [0, 0, 0, 0];
 
   losta() {
     return this.lage === 'klar' ? [this.d.id] : [];
