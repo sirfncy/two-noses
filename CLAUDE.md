@@ -27,7 +27,7 @@ Samarbetsspel i 3D för två. Spelskärmen är en dator eller tv, telefonerna ä
 - `src/regler/appeltradet.ts` – äppelträdet och grisen på Traktoråkern (`akerns` i banan). Grisen sover i hålet i staketet. Den stora stöter i stammen, den lilla fångar äpplena med korgen på ryggen och tömmer dem i tråget, och då går grisen dit. Allt som går att justera ligger i `INST.appel`, platserna överst i filen, och bilden är `src/spelskarm/appelvy.ts`.
 - `src/regler/snigel.ts` – jättesnigeln i Trädgården (`snigel` på en tung sak). Ute håller den sig fast. Skallet får den att krypa in, och då går skalet att rulla. På sin `plats` sjunker det ner och blir ett trappsteg upp på muren. Alla tider ligger i `INST.snigel`.
 - `src/regler/spridaren.ts` – vattenspridaren i Trädgården. Vattnet knuffar tillbaka den som försöker gå förbi. Den stora står på plattan och klämmer slangen, och den lilla springer förbi och stänger av kranen genom att springa på ratten. Bilden är `spridarvy.ts` och tiderna ligger i `INST.spridare`.
-- `src/regler/tillagg.ts` – så kopplas reglerna in som bara ett kapitel har (`egna` i banan). De ligger i en egen fil per kapitel, till exempel `src/regler/skogen.ts`, och `varld.ts` känner inte till dem. Bilden och ljudet till dem kopplas in på samma sätt i `src/spelskarm/kapitelvy.ts`. Händelser som bara finns i ett kapitel heter `skog:…`, `hav:…`, `fabrik:…`, `fjall:…` eller `kontor:…`.
+- `src/regler/tillagg.ts` – så kopplas reglerna in som bara ett kapitel har (`egna` i banan). De ligger i en egen fil per kapitel, till exempel `src/regler/skogen.ts`, och `varld.ts` känner inte till dem. Bilden och ljudet till dem kopplas in på samma sätt i `src/spelskarm/kapitelvy.ts`. Händelser som bara finns i ett kapitel heter `skog:…`, `hav:…`, `fabrik:…`, `fjall:…`, `rymd:…`, `oken:…` eller `kontor:…`.
 - `src/varldar/` – banorna som data. `index.ts` har kapitlen i ordning (`KAPITEL`, bara de färdiga) och `delar.ts` det som flera banor använder. Kapitel 2 heter Traktoråkern, men filen och id:t är `storbygget`, för sparningens skull. `?bana=yta` öppnar den tomma ytan från etapp 1, som flera webbläsartester använder.
 - `src/karaktarer/` – en datafil per karaktär, även utseendet (`figur`). Fråga efter förmåga eller storlek, aldrig efter namn.
 - `src/natverk/` – `lank.ts` är gränssnittet, `peerjs.ts` och `trystero.ts` tjänsterna, `vard.ts` spelskärmens ände, `klient.ts` telefonens.
@@ -116,7 +116,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Tassar på marken som visar vägen (`spar.ts`) syns först efter 45 sekunder utan framsteg, och då bara 6 sekunder åt gången (`INST.hjalp`). De går samma väg som datorns hund skulle ha gått, runt det som är i vägen (`omvag`), och ligger på det man går på (`golvet`).
 - En platta i en hunds färg fungerar bara för den hunden. Står fel hund på den händer ingenting.
 - Planket i `staket.ts` är samma i spelet (`heltStaket`, `staket` i banan) och i resan (`Staket`), där hundarna slår sönder det.
-- Kapitelskärmen (`#kapitel`) har ett kort för varje kapitel (`TITLAR` i `src/varldar/index.ts`, åtta), med bild ur spelet, titel och playknapp. Kapitel som inte är byggda har titel och hänglås. Varje kapitel börjar med sin scen. Under bygget är alla byggda kapitel öppna. När spelet är klart ska ett kapitel öppnas först när man har klarat det en gång.
+- Kapitelskärmen (`#kapitel`) har ett kort för varje kapitel (`TITLAR` i `src/varldar/index.ts`, tio), med bild ur spelet, titel och playknapp. Kapitel som inte är byggda har titel och hänglås. Varje kapitel börjar med sin scen. Under bygget är alla byggda kapitel öppna. När spelet är klart ska ett kapitel öppnas först när man har klarat det en gång.
 - Bilden på kortet är `src/spelskarm/kapitel/<id>.jpg`. `npm run kapitelbilder` tar den i spelet. Nya kapitel skrivs in i `BILDER` i `tester/e2e/kapitelbilder.mjs`.
 - Varje steg i menyn har en bakåtknapp (`#tillbaka`) uppe till vänster. Den och Esc går ett steg åt gången (`gatt` i `main.ts`).
 - Esc under spelet pausar och frågar om ni vill avsluta (`#avsluta`, en `<dialog>`). Esc igen spelar vidare. En surfplatta har ingen Esc: den som rör skärmen eller musen får fram bakåtknappen (`#ut`) i några sekunder (`INST.skarm`), och sedan är bilden ren igen.
@@ -228,7 +228,19 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Scenen dit är `manresa.ts`, med raketen (`raket.ts`), kabinen (`raketkabin.ts`), himlen (`natthimmel.ts`) och landningen i kapitlets egen värld (`manlandning.ts`). Månen får inte synas före `BILD.glimt`, det testas.
 - Kör `tester/man*.test.ts` när banan eller reglerna ändras, `tester/manresan.test.ts` när scenen eller starten ändras och `tester/stjarnbron.test.ts` när kratern i slutet ändras.
 
-## Kapitel 8, Kontoret
+## Kapitel 8, Öknen
+
+- Reglerna samlas i `src/regler/oknen.ts` (läs dem med `iOknen(v)`), en fil per idé i `src/regler/oken/`. Tiderna ligger i `INST.oken` och platserna i `OKEN` och konstanterna överst i banfilen. `samspel.ts` är gemensam: `Lugnet` gör det snällare efter två missar och `Ihop` ser om båda trycker samtidigt.
+- Solen i bild är samma sol som i reglerna. Het sand är farlig bara där det är sol, så inget annat än stolparna i reglerna får kasta skugga på den.
+- Krafterna är kaktussaften (fart, `kaktussaft.ts`) och skarabén (styrka, `bollen.ts`). Glansen runt hunden är `Kraftglans` i `src/spelskarm/oken/krafter.ts`.
+- Bilden börjar i `src/spelskarm/oknvy.ts`, med en `Del` per pussel i `src/spelskarm/oken/`. `mark.ts` är hela sanden: fråga `yta(x, z)`. `stamning.ts` är ljuset och kamerans lägen, `himmel.ts` den målade himlen, `form.ts` och `tempel.ts` formerna, och `Stilla` lägger ihop allt som står still.
+- I grottan är det mörkt på riktigt: Kåda bär facklan i svansen, och det som lyser går genom `lyktor`. Nollställ dem när grottan är slut.
+- Tidsmaskinen (`tidsmaskin.ts`, `Kabin`) kommer upp på taket efter ylet. Där börjar nästa scen, därför är `slutEfter` längre än i andra kapitel.
+- Varje händelse `oken:…` har en rad i `LJUD` i `okenljud.ts`, det testas. Alla ben syns från början och går att ta, det testas i `tester/oknenbenen.test.ts`.
+- Scenen dit är `oken/stjarnfallet.ts` (månen, bron och soluppgången) och `oken/dynlandning.ts` (dynen bakom starten, i kapitlets egen värld). `gryning` i `stamning.ts` är natten där. `tester/stjarnfallet.test.ts` mäter att inget skär.
+- Kör `tester/oknen*.test.ts` när banan eller reglerna ändras.
+
+## Kapitel 10, Kontoret
 
 - Reglerna samlas i `src/regler/kontoret.ts` (läs dem med `kontoret(v)`), en fil per pussel i `src/regler/kontor/`. Tiderna ligger i `INST.kontor`. Platserna står som konstanter överst i varje regelfil, och banan, bilden och testerna läser dem därifrån.
 - `kontor/vagen.ts` hittar vägen runt allt som står på golvet, både för datorns hund och för tassarna som visar vägen. Står något nytt i vägen som rör sig eller faller läggs det i `hinder()` i sin regelfil. Ett måls `nara` får aldrig vara större än så långt som knappen når, annars står hunden och trycker i tomma luften.

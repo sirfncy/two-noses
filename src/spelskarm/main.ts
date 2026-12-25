@@ -24,6 +24,7 @@ import { Oppning } from './oppning';
 import { Resan } from './resan';
 import { Skogsresan } from './skogsresan';
 import { Stjarnbron } from './kontor/stjarnbron';
+import { Stjarnfallet } from './oken/stjarnfallet';
 import { hamta, spara } from './sparning';
 import { Tangentbord, TANGENTHUND } from './tangentbord';
 import type { Linje } from './spar';
@@ -162,7 +163,8 @@ const RESOR: Record<string, new (k: typeof HUNDAR, varld: Varld, vy: Vy) => Resa
   'Kapitel 5': Fabriksresan,
   'Kapitel 6': Linbaneresan,
   'Kapitel 7': Raketresan,
-  'Kapitel 8': Stjarnbron,
+  'Kapitel 8': Stjarnfallet,
+  'Kapitel 10': Stjarnbron,
 };
 type Lage = 'start' | 'oppning' | 'spel' | 'resa';
 let lage: Lage = provyta ? 'spel' : 'start';
@@ -728,9 +730,9 @@ void (async () => {
   const oppna = kort.filter((q) => q.matches('button')), rutnat = el('kapitel').querySelector<HTMLElement>('.kort')!;
   let senast: HTMLElement = oppna[0];
   rutnat.append(...kort);
-  // Pilarna går mellan korten, fyra i varje rad.
+  // Pilarna går mellan korten, fem i varje rad.
   rutnat.onkeydown = (e) => {
-    const steg = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 4, ArrowUp: -4 }[e.code], nu = oppna.findIndex((q) => q === document.activeElement);
+    const steg = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 5, ArrowUp: -5 }[e.code], nu = oppna.findIndex((q) => q === document.activeElement);
     if (steg) oppna[nu + steg]?.focus();
   };
   nytt.onclick = () => (provyta ? koppla() : (byt('kapitel'), oppna[0].focus()));

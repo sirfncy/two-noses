@@ -24,7 +24,7 @@ import type { HundLage, Varld } from '../regler/varld';
 import { blomvag, BREDD, mark, over, rad, vid } from './delar';
 
 /**
- * Kapitel 8: Kontoret, finalen. Allt de har lärt sig, i ett kontor sett med hundögon.
+ * Kapitel 10: Kontoret, finalen. Allt de har lärt sig, i ett kontor sett med hundögon.
  * Entrén och receptionen, kontorslandskapet med sju minnen, glashissen och till sist den stora dörren. Reglerna ligger i `src/regler/kontoret.ts`.
  */
 const H = BREDD / 2;
@@ -185,7 +185,7 @@ const moment: Moment[] = [
 ];
 
 export const kontoret = tomBana({
-  id: 'kontoret', namn: 'Kontoret', nr: 'Kapitel 8', miljo: 'kontor', bredd: BREDD, zMin: SISTA.z + 0.6, zMax: 9.5, start: [0, 0, 4.5],
+  id: 'kontoret', namn: 'Kontoret', nr: 'Kapitel 10', miljo: 'kontor', bredd: BREDD, zMin: SISTA.z + 0.6, zMax: 9.5, start: [0, 0, 4.5],
   scener: ['Receptionen', 'Kontorslandskapet', 'Glashissen', 'Den sista dörren'],
   block,
   blommor: [{ id: 'krukan1', x: -1.2, y: 0.12, z: -96, r: 1.1, tid: 7, vackare: 'skall' }, { id: 'krukan2', x: 1.2, y: 0.12, z: -99.4, r: 1.1, tid: 7, vackare: 'klibb' }, { id: 'krukan3', x: -0.6, y: 0.12, z: -102.8, r: 1.1, tid: 7, vackare: 'skall' }],

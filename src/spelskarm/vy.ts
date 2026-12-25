@@ -268,6 +268,8 @@ export class Vy {
       this.varma.add(scen);
       packa(scen);
       const svalna = varmUpp(scen, kam);
+      // Alla program beställs på en gång, så att grafikkortet gör dem samtidigt. Annars väntar bilden in dem ett i taget, och det tar dubbelt så lång tid.
+      this.r.compile(scen, kam);
       // Två gånger, för skuggorna: ritaren vet inte hur många ljus som finns förrän efter en bild.
       for (let i = 0; i < 2; i++) this.r.render(scen, kam);
       svalna();

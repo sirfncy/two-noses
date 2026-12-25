@@ -186,7 +186,7 @@ export interface Moment {
 export interface Bana {
   id: string;
   /** Vad världen är målad som. */
-  miljo: 'tradgard' | 'aker' | 'skog' | 'hav' | 'fabrik' | 'fjall' | 'rymd' | 'kontor';
+  miljo: 'tradgard' | 'aker' | 'skog' | 'hav' | 'fabrik' | 'fjall' | 'rymd' | 'oken' | 'kontor';
   namn: string;
   nr: string;
   /** Kapitlet efter det här. Skylten landar i slutet av resan dit. */
@@ -220,7 +220,7 @@ export interface Bana {
   skalar: Skal[];
   hyss: Hyss[];
   /** Den hittade saken i slutet, där hundarna ylar ihop. */
-  sak?: { x: number; z: number; /** Så högt ligger marken där. */ y?: number; typ?: 'stovel' | 'mossa' | 'paraply' | 'kasse' | 'halsduk' | 'termos' };
+  sak?: { x: number; z: number; /** Så högt ligger marken där. */ y?: number; typ?: 'stovel' | 'mossa' | 'paraply' | 'kasse' | 'halsduk' | 'termos' | 'solglasogon' };
   /** Planket där världen tar slut. */
   staket?: number;
   gard?: Gard;

@@ -168,9 +168,10 @@ export class Stjarnor {
   private readonly c = new THREE.Color();
 
   /** `storst` gör den sista stjärnan större, för den ska bära båda två. */
-  constructor(readonly vag: Luftvag, s0: number, s1: number, private r = 1.12, private storst = 1, mellan = 2.3) {
-    const n = max(2, Math.round((s1 - s0) / mellan) + 1);
-    for (let i = 0; i < n; i++) this.s.push(s0 + ((s1 - s0) * i) / (n - 1));
+  constructor(readonly vag: Luftvag, s0: number, s1: number, private r = 1.12, private storst = 1, mellan = 2.3, /** Stjärnor som ligger för sig själva efter bron, med långt emellan. */ egna: readonly number[] = []) {
+    const tata = max(2, Math.round((s1 - s0) / mellan) + 1), n = tata + egna.length;
+    for (let i = 0; i < tata; i++) this.s.push(s0 + ((s1 - s0) * i) / (tata - 1));
+    this.s.push(...egna);
     const form = konturform(stjarnform());
     this.m = new THREE.InstancedMesh(form, new THREE.MeshBasicMaterial({ vertexColors: true }), n);
     this.k = new THREE.InstancedMesh(form, kontur(0.075, '#5a3a22'), n);

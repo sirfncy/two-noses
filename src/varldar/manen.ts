@@ -349,7 +349,7 @@ const moment: Moment[] = [
 ];
 
 export const manen = tomBana({
-  id: 'manen', miljo: 'rymd', namn: 'Månen', nr: 'Kapitel 7', nasta: { nr: 'Kapitel 8', namn: 'Kontoret' }, bredd: BREDD, zMin: -476, zMax: START + 10, tyngd: { ...I.tyngd },
+  id: 'manen', miljo: 'rymd', namn: 'Månen', nr: 'Kapitel 7', nasta: { nr: 'Kapitel 8', namn: 'Öknen' }, bredd: BREDD, zMin: -476, zMax: START + 10, tyngd: { ...I.tyngd },
   scener: ['Landningen', 'Stenregnet', 'Två sidor', 'Den fallna stjärnan', 'Doften av hemma'],
   block: [
     mark(START + 10, START - 13), mark(START - 17.4, DALEN.fram), mark(DALEN.bak, 29), mark(23.4, 7), mark(KLIPPAN.z, KLIPPAN.slut, KLIPPAN.topp), mark(-52, RAVINEN.fram), mark(RAVINEN.bak, -123), mark(-136.5, -158), mark(-222, -237), mark(-263, -308), mark(-408, STIGEN[0]), mark(STIGEN[1], -476),
