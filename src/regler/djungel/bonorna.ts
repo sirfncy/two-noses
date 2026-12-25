@@ -19,8 +19,10 @@ export interface Bonplan {
 export class Bonorna extends Del {
   /** Sekunder kvar av kraften för den lilla och den stora. */
   readonly kvar = [0, 0];
-  /** Så öppen är varje kapsel, buske för buske: den lilla öppnar [n][0] och den stora [n][1]. */
-  readonly oppen: [number, number][];
+  /** Vilka kapslar som är öppnade, buske för buske: den lilla öppnar [n][0] och den stora [n][1]. Bönorna går att nå först när båda är det, så att ingen kommer i väg ensam. */
+  readonly oppen: [boolean, boolean][];
+  /** Sekunder tills det har vuxit ut nya bönor i kapseln. */
+  readonly vaxer: [number, number][];
   /** Är båda uppe på toppen? */
   uppe = false;
   /** Lavan stiger efter dem. */
@@ -29,8 +31,9 @@ export class Bonorna extends Del {
 
   constructor(v: Varld, bygg: Byggare, skutt: Skuttare, readonly d: Bonplan, private brinner: (h: HundLage, i: H, till: [number, number, number]) => void) {
     super(v, bygg, skutt);
-    this.oppen = d.buskar.map(() => [0, 0]);
     this.uppe = bygg.lost('bonorna');
+    this.oppen = d.buskar.map(() => [this.uppe, this.uppe]);
+    this.vaxer = d.buskar.map(() => [0, 0]);
     if (this.uppe) this.lava = this.hogst;
   }
   private get hogst() {
@@ -56,11 +59,15 @@ export class Bonorna extends Del {
   }
   private oppna(h: HundLage, i: H) {
     const n = this.n(i), b = this.nara(h, n, 3.6);
-    if (b < 0 || this.oppen[b][n] > 0) return;
-    this.oppen[b][n] = 6;
+    if (b < 0 || this.oppen[b][n]) return;
+    this.oppen[b][n] = true;
     const [x, z] = n ? this.d.buskar[b].stor : this.d.buskar[b].liten;
     this.bygg.hand('dino:kapsel', x, h.y + 1, z, i, b);
     this.bygg.framsteg();
+  }
+  /** Är båda kapslarna på busken öppna? */
+  klar(b: number) {
+    return this.oppen[b][0] && this.oppen[b][1];
   }
   override skall(h: HundLage, i: H) {
     this.oppna(h, i);
@@ -70,14 +77,14 @@ export class Bonorna extends Del {
   }
   steg() {
     const { v, d } = this;
-    this.oppen.forEach((q) => { q[0] = Math.max(0, q[0] - DT); q[1] = Math.max(0, q[1] - DT); });
+    this.vaxer.forEach((q) => { q[0] = Math.max(0, q[0] - DT); q[1] = Math.max(0, q[1] - DT); });
     v.hundar.forEach((h, k) => {
       const i = k as H, n = this.n(i), b = this.nara(h, n ? 0 : 1, 1.7), forut = this.kvar[n];
       this.kvar[n] = Math.max(0, forut - DT);
       if (forut > 0 && !this.kvar[n]) this.bygg.hand('dino:bonorslut', h.x, h.y, h.z, i);
       // Bönorna ligger i kapseln som vännen har öppnat.
-      if (b >= 0 && this.oppen[b][n ? 0 : 1] > 0 && this.fri(h) && h.paMarken) {
-        this.oppen[b][n ? 0 : 1] = 0;
+      if (b >= 0 && this.klar(b) && this.vaxer[b][n ? 0 : 1] <= 0 && this.kvar[n] < N.tid - 1 && this.fri(h) && h.paMarken) {
+        this.vaxer[b][n ? 0 : 1] = 0.8;
         this.kvar[n] = N.tid;
         this.bygg.hand('dino:bonor', h.x, h.y + 0.5, h.z, i);
         this.bygg.framsteg();
@@ -117,11 +124,8 @@ export class Bonorna extends Del {
     if (b < 0) return s;
     const [ox, oz] = n ? buskar[b].stor : buskar[b].liten, [bx, bz] = n ? buskar[b].liten : buskar[b].stor;
     // Först öppnar den åt vännen, sedan äter den sina egna.
-    if (this.oppen[b][n ? 0 : 1] > 0) return ga(s, h, bx, bz + 0.9, 0.3);
-    if (this.oppen[b][n] <= 0 && this.kvar[n ? 0 : 1] < 1) {
-      const d = Math.hypot(h.x - ox, h.z - oz);
-      return d > 2 ? ga(s, h, ox, oz + 1.2, 0.4) : { ...s, formaga: +(this.v.stegNr % 40 === 0) };
-    }
-    return s;
+    if (this.oppen[b][n]) return ga(s, h, bx, bz + 0.9, 0.3);
+    const d = Math.hypot(h.x - ox, h.z - oz);
+    return d > 2 ? ga(s, h, ox, oz + 1.2, 0.4) : { ...s, formaga: +(this.v.stegNr % 40 === 0) };
   }
 }

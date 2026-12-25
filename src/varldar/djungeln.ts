@@ -1,4 +1,5 @@
 import { tomBana, type Block, type Godis, type Mal, type Moment } from '../regler/bana';
+import { kurva } from '../regler/fjallvagar';
 import { djungelregler, iDjungeln, type Djungelplan } from '../regler/djungeln';
 import type { Varld } from '../regler/varld';
 import { BREDD, fynd, over } from './delar';
@@ -64,6 +65,7 @@ export const DJUNGEL: Djungelplan = {
     plats: [0, TOPPEN, -618], lianer: [[-3.4, -616.4], [3.4, -616.4], [-3.2, -619.8], [3.2, -619.8]], snore: [2.6, -616.6], gnista: [-2.8, -615.4],
     saten: [[-0.7, 0.5, 0.3], [0.8, 0.5, 0.3]], vag: [[3, TOPPEN + 5, -624], [5, TOPPEN + 6, -634], [2, TOPPEN + 3, -642]],
   },
+  noje: { blommor: [[-10, -8], [10.6, -354], [-10.4, -480]], gejsrar: [[0, -395], [0, -403]] },
   vaggar: [],
   hinder: [],
 };
@@ -92,7 +94,23 @@ const block: Block[] = [
 ];
 /** Där helikoptern svävar bredvid långhalsen i slutet. */
 const SAK = [DJUNGEL.heli.vag.at(-1)![0], DJUNGEL.heli.vag.at(-1)![2]] as const;
-const godis: Godis[] = [];
+/** Helikoptern på väg upp, så som reglerna flyger den. Där hänger de två sista benen. */
+const iLuften = (f: number) => kurva([[DJUNGEL.heli.plats[0], TOPPEN + 0.9, DJUNGEL.heli.plats[2]], ...DJUNGEL.heli.vag], f);
+const rad = (scen: number, ...p: [x: number, y: number, z: number][]): Godis[] => p.map(([x, y, z]) => ({ x, y, z, scen }));
+const godis: Godis[] = [
+  // Runt långhalsen, i luften där huvudet svänger, på klippan, stocken, det skallrande huvudet och gungan.
+  ...rad(0, [-9, 0.6, -3], [8.5, 0.6, 3], [9.5, 0.6, -6], [13, 4.4, -5.8], [10.3, 2.1, -17.3], [7.9, 3.5, -19.7], [-5, 2.4, -19], [5, 5, -29], [-8, 5, -33], [8, 5, -36], [-5, 4.5, -47], [-5, 4.5, -55.5], [4, 4.8, -46.5], [4, 4.6, -51], [0, 3.6, -63], [0, 4.2, -77.4]),
+  // Vid sidan av spåret, så att man får luta sig när man rider.
+  ...rad(1, [7, 0.6, -90], [-9, 0.6, -98], [-6.4, 2.9, -111], [6.4, 2.6, -108], [3.6, 2.6, -125], [-3.6, 2.9, -137], [6.4, 2.6, -146], [-6.4, 2.9, -154], [3.6, 2.6, -164], [-3.6, 2.9, -171], [-3.5, 2.9, -199], [6.5, 2.6, -210], [-6.5, 2.9, -222], [3.5, 2.6, -232], [-5, 2.9, -244], [6.5, 2.6, -251], [-3.5, 2.9, -261]),
+  // Ägget: i kröken, på stockarna, i hoppen över stenarna och vid vattenfallet.
+  ...rad(2, [8, 0.6, -287], [9, 0.6, -296], [-9, 0.6, -305], [-8.5, 0.6, -313], [-1.5, 0.75, -322], [1.5, 0.75, -326], [-1.5, 1.6, -335], [1.5, 1.6, -339], [6, 0.6, -348], [-7, 0.6, -352], [7, 0.6, -359], [-9, 0.6, -370], [4, 0.6, -380], [-9.5, 0.6, -382]),
+  // Mellan risen, och längst ner i varje svingtur.
+  ...rad(3, [-8, 0.6, -388], [8, 0.6, -393], [-8, 0.6, -397], [-7, 0.6, -401.2], [7, 0.6, -405], [10, 0.6, -411], [-4, 2.3, -421], [4, 1.9, -421], [5, 0.6, -430], [0, 2.8, -438], [-4, 0.6, -449], [-1.7, 3.2, -455.5], [1.7, 1.9, -459.6], [1.7, 2.3, -467]),
+  ...rad(4, [10, 0.6, -483], [-10, 0.6, -492], [6, 0.6, -503], [-8, 0.6, -503], [5, 0.6, -509], [-4.6, 0.6, -520], [4.6, 0.6, -530], [-4.6, 0.6, -539.5], [4.6, 0.6, -549], [-4.6, 0.6, -560], [-1.7, 0.8, -572], [1.2, 0.8, -574.5]),
+  // Uppför branten, på toppen och i luften.
+  ...rad(5, [3, 0.6, -583], [0, 0.6, -587], [-4, 3.5, -589.7], [4, 6.4, -593], [4.4, 9.3, -596], [-4, 12.2, -601.7], [4, 15.1, -605], [5, TOPPEN + 0.6, -612], [-5, TOPPEN + 0.6, -622], [5, TOPPEN + 0.6, -624]),
+  ...[0.35, 0.7].map((f): Godis => { const [x, y, z] = iLuften(f); return { x, y: y + 1.1, z: z + 0.3, scen: 5 }; }),
+];
 
 const o = iDjungeln;
 const moment: Moment[] = [
@@ -136,7 +154,7 @@ export const djungeln = tomBana({
   id: 'djungeln', miljo: 'djungel', nr: 'Kapitel 9', namn: 'Dinosauriedjungeln', nasta: { nr: 'Kapitel 10', namn: 'Kontoret' }, vissling: 5,
   start: [0, 0, 5], bredd: BREDD, zMin: -646, zMax: 12,
   scener: ['Långhalsen', 'Ritten', 'Ägget', 'Lianerna', 'Tyrannosaurien', 'Vulkanen'],
-  block, godis, ben: [{ x: 12.8, y: SIDOHYLLA.topp + 0.9, z: 0 }, { x: 12.9, y: 0.9, z: -375 }, { x: 9, y: 0.9, z: -498 }], skalar: [{ x: -6.4, y: 0, z: 1.5, scen: 0 }, { x: -5, y: 0, z: -95, scen: 1 }, { x: -6, y: 0, z: -285.5, scen: 2 }, { x: -6, y: 0, z: -378, scen: 3 }, { x: -7, y: 0, z: -487, scen: 4 }, { x: -4.4, y: 0, z: -583, scen: 5 }, { x: -4.4, y: TOPPEN, z: -609.4, scen: 5 }], hyss: [],
+  block, godis, ben: [{ x: 12.8, y: SIDOHYLLA.topp + 0.9, z: 0 }, { x: 12.9, y: 0.9, z: -375 }, { x: 9, y: 0.9, z: -498 }], skalar: [{ x: -6.4, y: 0, z: 1.5, scen: 0 }, { x: -5, y: 0, z: -95, scen: 1 }, { x: -6, y: 0, z: -285.5, scen: 2 }, { x: -6, y: 0, z: -378, scen: 3 }, { x: -7, y: 0, z: -487, scen: 4 }, { x: -4.4, y: 0, z: -583, scen: 5 }, { x: -4.4, y: TOPPEN, z: -609.4, scen: 5 }], hyss: [{ typ: 'pol', x: -8.6, z: -88, r: 1.9 }],
   sak: { x: SAK[0], y: TOPPEN + 3, z: SAK[1], typ: 'solhatt' },
   moment,
   egna: djungelregler(DJUNGEL, [{ id: 'melonen', z: KLIPPA.b0 }, { id: 'skallran', z: -50 }, { id: 'gungan', z: -75 }, { id: 'ritten', z: -200 }, { id: 'agget', z: -330 }, { id: 'chilin', z: -400 }, { id: 'lianerna', z: -460 }, { id: 'rexen', z: -500 }, { id: 'plattan', z: -580 }, { id: 'bonorna', z: -606.9 }]),

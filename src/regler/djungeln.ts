@@ -10,6 +10,7 @@ import { Klattervaggar, type Vagg } from './djungel/klattervagg';
 import { Kranen, type Kranplan } from './djungel/kranen';
 import { Lavan, type Lavaplan } from './djungel/lavan';
 import { Lianerna, type Lianplan } from './djungel/lianerna';
+import { Nojen, type Nojesplan } from './djungel/nojen';
 import { Rexen, type Rexplan } from './djungel/rexen';
 import { Ritten, type Rittplan } from './djungel/ritten';
 import { Skallran, type Skallerplan } from './djungel/skallran';
@@ -34,6 +35,7 @@ export interface Djungelplan {
   lava: Lavaplan;
   bonor: Bonplan;
   heli: Heliplan;
+  noje: Nojesplan;
   /** Rötter att klättra i. De som hör till ett pussel öppnas där. */
   vaggar: Vagg[];
   /** Runt som står i vägen. */
@@ -55,11 +57,12 @@ export class Djungeln implements Tillagg {
   readonly lava: Lavan;
   readonly bonor: Bonorna;
   readonly heli: Helikoptern;
+  readonly noje: Nojen;
   readonly klatter: Klattervaggar;
   readonly delar: Del[];
   private vila = [0, 0];
 
-  constructor(readonly v: Varld, bygg: Byggare, readonly plan: Djungelplan) {
+  constructor(readonly v: Varld, readonly bygg: Byggare, readonly plan: Djungelplan) {
     const { skutt } = this;
     this.kran = new Kranen(v, bygg, skutt, plan.kran);
     this.skallra = new Skallran(v, bygg, skutt, plan.skallra);
@@ -73,9 +76,10 @@ export class Djungeln implements Tillagg {
     this.lava = new Lavan(v, bygg, skutt, plan.lava);
     this.bonor = new Bonorna(v, bygg, skutt, plan.bonor, (h, i, till) => this.lava.brinner(h, i, till));
     this.heli = new Helikoptern(v, bygg, skutt, plan.heli);
+    this.noje = new Nojen(v, bygg, skutt, plan.noje);
     this.klatter = new Klattervaggar(v, bygg, skutt);
     this.klatter.vaggar.push(...plan.vaggar, { x: plan.kran.melon[0], z: plan.kran.halvor.at(-1)![1] - 2, b: 1.4, y0: 0.3, y1: plan.kran.topp, oppen: () => this.kran.framme });
-    this.delar = [this.kran, this.skallra, this.gunga, this.ritt, this.agg, this.fall, this.chili, this.lian, this.rex, this.lava, this.bonor, this.heli, this.klatter];
+    this.delar = [this.kran, this.skallra, this.gunga, this.ritt, this.agg, this.fall, this.chili, this.lian, this.rex, this.lava, this.bonor, this.heli, this.noje, this.klatter];
     for (const q of plan.hinder) bygg.rund(q.x, q.y + q.h, q.z, q.r, q.h, true);
   }
   styr(h: HundLage, i: H, s: Styrning): boolean {
