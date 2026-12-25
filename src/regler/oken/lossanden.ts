@@ -67,6 +67,12 @@ export class Lossanden {
     return this.v.typer[0].storlek === 'liten' ? 0 : 1;
   }
 
+  /** Är vännen redan över medan den här är kvar bakom virveln? Dit når varken svansen eller skallet, så då kommer en bubbla. */
+  kvar(i: 0 | 1) {
+    const [a, b] = [this.v.hundar[i], this.v.hundar[i ? 0 : 1]];
+    return this.plats[i ? 0 : 1] === this.sista && this.plats[i] < this.sista && this.stalle(b) === this.sista && a.z - b.z > INST.forma.radie && !this.skutt.nu[i];
+  }
+
   // ---------- Var det bär ----------
   /** Vilken fast mark är det här? -1 ute i den lösa sanden. */
   stalle(p: { x: number; z: number }) {

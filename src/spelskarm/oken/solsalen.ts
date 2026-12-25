@@ -247,7 +247,7 @@ export function solsalen(s: Scen): Del {
         l.tand = mot(l.tand, tand ? 1 : 0, 6, dt);
         l.av.visible = !tand;
         l.pa_.visible = tand;
-        l.g.rotation.z = sin(t * 1.1 + i * 2) * 0.03 + (tand ? darr(1 - l.tand, 9, 2) * 0.2 : 0);
+        l.g.rotation.z = sin(t * 1.1 + i * 2) * 0.03 + (l.tand > 0 && l.tand < 1 ? sin(l.tand * P * 2) * 0.16 : 0);
         l.sken.visible = l.tand > 0.02;
         l.sken.scale.setScalar(l.tand * (0.95 + 0.06 * sin(t * 6 + i)));
         l.r.rita(t, dt, { visa: q.del === 1 && !tand && (halls || q.lage === 'flyger'), nara: traffar, haller: false, fyllt: traffar ? 1 : 0 });

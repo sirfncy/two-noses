@@ -5,6 +5,8 @@ import { iOknen } from '../src/regler/oknen';
 import { solvektor } from '../src/regler/oken/solen';
 import type { Varld } from '../src/regler/varld';
 import { STILLA, type Styrning } from '../src/regler/styrning';
+import { LJUD } from '../src/spelskarm/oken/okenljud';
+import ljudkod from '../src/spelskarm/oken/okenljud.ts?raw';
 import { LOS, oken, OKEN } from '../src/varldar/oknen';
 import { spelare, stall } from './spela';
 
@@ -159,4 +161,15 @@ test('över virveln måste de hoppa ihop, med den lilla på vännens huvud', asy
   const tid = kor(v, 20, () => { const nu = +(q.paHuvudet && q.bubblan(S) > 0.8 && q.ihop.sedan[0] > 0.5); return [{ formaga: nu }, { formaga: nu }]; }, () => v.hundar.every((h) => h.z < LOS.z1 && h.paMarken));
   expect(tid).toBeLessThan(8);
   expect(v.handelser.filter((h) => h.typ === 'oken:sandskutt')).toHaveLength(3);
+});
+
+test('allt som händer i öknen låter, och varje inspelning finns', () => {
+  const regler = Object.values(import.meta.glob(['../src/regler/oken/*.ts', '../src/regler/oknen.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>).join('\n');
+  const hander = [...new Set([...regler.matchAll(/'oken:([a-z]+)'/g)].map((m) => m[1]))], finns = new Set(Object.keys(import.meta.glob('../src/ljud/effekter/*.m4a', { query: '?url' })).map((q) => q.replace(/^.*\/|(-\d+)?\.m4a$/g, '')));
+  expect(hander.length).toBeGreaterThan(100);
+  expect(hander.filter((q) => !LJUD[q])).toEqual([]);
+  expect(Object.keys(LJUD).filter((q) => !hander.includes(q))).toEqual([]);
+  const ur = Object.values(LJUD).flatMap((q) => [0, 1, 2, 7, 11].flatMap((nr) => [true, false].map((liten) => q({ nr, z: -40 }, liten)))).flatMap((q) => q.in ?? []).map(([namn]) => namn);
+  const direkt = [...ljudkod.matchAll(/(?:spela|runt)\('([a-z-]+)'/g)].map((m) => m[1]);
+  expect([...new Set([...ur, ...direkt])].filter((q) => !finns.has(q))).toEqual([]);
 });

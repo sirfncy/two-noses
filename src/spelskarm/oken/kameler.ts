@@ -37,7 +37,7 @@ export interface Kamelbild { g: THREE.Group; kropp: THREE.Group; hals: THREE.Obj
 
 /** Med `klockor` pinglar täcket: små klockor av mässing längs kanten. */
 export function kamelen(s: Samling, nr: number, k = 1, klockor = false): Kamelbild {
-  const p = PALSAR[nr], g = new THREE.Group(), kr = new THREE.Group(), rent = (q: G, t = 1) => kantad(q, t);
+  const p = PALSAR[nr], g = new THREE.Group(), kr = new THREE.Group(), rent = (q: G, t = 1) => kantad(q, t), grovt = klockor ? 1.32 : 1.08;
   g.scale.setScalar(k);
   g.add(kr);
   // Kroppen, med puckeln bakom sadeln.
@@ -45,7 +45,7 @@ export function kamelen(s: Samling, nr: number, k = 1, klockor = false): Kamelbi
     [[0, 0, -0.6], [0, 0.03, 0.55], 0.5, 0.47, 0.2], [[0.17, -0.04, -0.74], [0.17, -0.1, -0.7], 0.33, 0.3, 0.16], [[0.16, -0.02, 0.68], [0.14, -0.08, 0.66], 0.31, 0.3, 0.16],
     [[0, 0.36, -0.68], [0, 0.72, -0.7], 0.36, 0.17, 0.22], [[0, 0.06, 0.9], [0, 0.1, 1.05], 0.27, 0.22, 0.14],
   ];
-  const mage = mjukt('kropp', klot, 0.14, (x, y, z) => (y > 0.62 && z < -0.3 ? p.mork : y < -0.34 ? p.mage : z > 0.95 && y > 0.1 ? p.mork : Math.sin(x * 9 + z * 7) > 0.86 ? p.mellan : p.ljus));
+  const mage = mjukt(`kropp${grovt}`, klot, 0.14 * grovt, (x, y, z) => (y > 0.62 && z < -0.3 ? p.mork : y < -0.34 ? p.mage : z > 0.95 && y > 0.1 ? p.mork : Math.sin(x * 9 + z * 7) > 0.86 ? p.mellan : p.ljus));
   // Täcket och sadeln.
   const tacke: G[] = [];
   for (const [r, l, f] of [[0.56, 0.84, p.tacke[0]], [0.572, 0.66, p.tacke[1]], [0.584, 0.54, p.tacke[0]]] as const) tacke.push(rent(farga(new THREE.CylinderGeometry(r, r, l, 26, 1, true, P * 0.39, P * 1.22).rotateX(P / 2).translate(0, 0.0, 0.05), f), 0.4));
@@ -57,10 +57,10 @@ export function kamelen(s: Samling, nr: number, k = 1, klockor = false): Kamelbi
   svans.position.set(0, 0.16, -1.0);
   kr.add(svans);
   // Halsen går ner och upp i en båge.
-  const hals = s.sak([mjukt('hals', [[[0, -0.02, -0.06], [0, -0.05, 0.3], 0.25, 0.2, 0.14], [[0, -0.05, 0.3], [0, 0.36, 0.52], 0.2, 0.165, 0.14], [[0, 0.36, 0.52], [0, 0.86, 0.5], 0.165, 0.15, 0.1]], 0.115, (_x, y, z) => (z > 0.36 && y < 0.3 ? p.mork : z > 0.54 ? p.mage : p.ljus)), rent(pa(ring(0.2, 0.045, p.tacke[0], P * 2, [7, 18]), 0, 0.5, 0.52, [P / 2 - 0.1, 0, 0])), ...[-1, 0, 1].map((i) => rent(pa(boll(0.055, F.guld, 8), i * 0.11, 0.44, 0.7 - Math.abs(i) * 0.03)))]);
+  const hals = s.sak([mjukt(`hals${grovt}`, [[[0, -0.02, -0.06], [0, -0.05, 0.3], 0.25, 0.2, 0.14], [[0, -0.05, 0.3], [0, 0.36, 0.52], 0.2, 0.165, 0.14], [[0, 0.36, 0.52], [0, 0.86, 0.5], 0.165, 0.15, 0.1]], 0.115 * grovt, (_x, y, z) => (z > 0.36 && y < 0.3 ? p.mork : z > 0.54 ? p.mage : p.ljus)), rent(pa(ring(0.2, 0.045, p.tacke[0], P * 2, [7, 18]), 0, 0.5, 0.52, [P / 2 - 0.1, 0, 0])), ...[-1, 0, 1].map((i) => rent(pa(boll(0.055, F.guld, 8), i * 0.11, 0.44, 0.7 - Math.abs(i) * 0.03)))]);
   hals.position.set(0, 0.1, 0.86);
   const huvud = s.sak([
-    mjukt('huvud', [[[0, 0.1, 0], [0, 0.1, 0.1], 0.2, 0.18, 0.12], [[0, 0.06, 0.16], [0, 0, 0.44], 0.155, 0.13, 0.1], [[0.055, -0.01, 0.47], [0.06, -0.03, 0.52], 0.095, 0.085, 0.05]], 0.085, (_x, y, z) => (z > 0.42 ? p.mage : y > 0.22 && z < 0.12 ? p.mork : p.ljus)),
+    mjukt(`huvud${grovt}`, [[[0, 0.1, 0], [0, 0.1, 0.1], 0.2, 0.18, 0.12], [[0, 0.06, 0.16], [0, 0, 0.44], 0.155, 0.13, 0.1], [[0.055, -0.01, 0.47], [0.06, -0.03, 0.52], 0.095, 0.085, 0.05]], 0.085 * grovt, (_x, y, z) => (z > 0.42 ? p.mage : y > 0.22 && z < 0.12 ? p.mork : p.ljus)),
     ...[-1, 1].flatMap((x) => [
       rent(pa(boll(0.075, '#fffdf4', 10), x * 0.145, 0.15, 0.15, [0, x * 0.6, 0], [0.8, 1.05, 0.8]), 0.5), pa(boll(0.046, '#20131b', 9), x * 0.176, 0.135, 0.196, [0, x * 0.6, 0], [0.85, 1.1, 0.6]), pa(boll(0.014, '#fffdf4', 5), x * 0.17, 0.165, 0.222),
       rent(pa(boll(0.075, p.ljus, 9), x * 0.19, 0.24, -0.06, [0.3, 0, -x * 0.7], [0.7, 1.5, 0.5]), 0.7), pa(boll(0.02, '#5b3422', 6), x * 0.05, 0.035, 0.6),
@@ -76,7 +76,7 @@ export function kamelen(s: Samling, nr: number, k = 1, klockor = false): Kamelbi
     l.position.set(x * 0.145, 0.152, 0.15);
     return l;
   });
-  const kake = s.sak([mjukt('kake', [[[0, 0, 0], [0, -0.02, 0.26], 0.075, 0.07, 0.05], [[0.04, -0.02, 0.3], [0.04, -0.02, 0.3], 0.065, 0.065, 0.04]], 0.07, () => p.mage), rent(pa(boll(0.05, '#e98a8a', 8), 0, 0.045, 0.24, [0, 0, 0], [0.9, 0.35, 1.5]), 0)]);
+  const kake = s.sak([mjukt(`kake${grovt}`, [[[0, 0, 0], [0, -0.02, 0.26], 0.075, 0.07, 0.05], [[0.04, -0.02, 0.3], [0.04, -0.02, 0.3], 0.065, 0.065, 0.04]], 0.07, () => p.mage), rent(pa(boll(0.05, '#e98a8a', 8), 0, 0.045, 0.24, [0, 0, 0], [0.9, 0.35, 1.5]), 0)]);
   kake.position.set(0, -0.07, 0.2);
   huvud.add(...lock, kake);
   kr.add(hals);

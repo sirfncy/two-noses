@@ -291,6 +291,11 @@ vec3 fv=normalize(normalize(cameraPosition-vQ)+normalize(fackla.xyz-vQ));bv+=vec
       a.getWorldPosition(op); k[2].set(op.x + sin(L.vinkel) * 0.1, op.y + 0.12, op.z + cos(L.vinkel) * 0.1, 0.24);
       k[3].set(op.x + cos(L.vinkel) * 0.22, op.y + 0.12, op.z - sin(L.vinkel) * 0.22, 0.12); k[4].set(op.x - cos(L.vinkel) * 0.22, op.y + 0.12, op.z + sin(L.vinkel) * 0.22, 0.12);
       kropp(5, S, 0.2, 0.62, 0.3); kropp(6, S, -0.3, 0.62, 0.3); b.getWorldPosition(op); k[7].set(op.x, op.y + 0.05, op.z, 0.2);
+      // En enda gång går det en tredje skugga på väggen, med jättestora öron. Den är borta så fort de har gått förbi. Det var en liten räv, och den sitter där ute.
+      const fl = berg.fackla.value, smyg = q.tagen && !sl ? mjuk(-mz, 137.5, 139.5) * (1 - mjuk(-mz, 141.4, 142.6)) : 0, gx = fl.x - 1.5, gz = fl.z - 0.9, gung = 0.05 * Math.abs(sin(t * 5));
+      berg.okand.value = 0.55 * smyg;
+      k[8].set(gx, fl.y - 0.42 + gung, gz, 0.2); k[9].set(gx + 0.02, fl.y - 0.14 + gung, gz, 0.15);
+      for (const e of [0, 1]) k[10 + e].set(gx + 0.02, fl.y + 0.12 + gung, gz + (e ? 0.12 : -0.12), 0.075);
 
       // ---------- Väggen som sover vaknar till ----------
       vaknat = mot(vaknat, q.tagen && !q.over && bak > Z0 - 1.5 ? 1 : 0, bak > Z0 - 1.5 ? 1.6 : 12, dt);

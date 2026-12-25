@@ -113,13 +113,13 @@ export function tuva(r: number, h: number, n: number, f: readonly [string, strin
 }
 /** En rund kaktus med armar, räfflor och en blomma. */
 export function kaktus(h: number, fro = 0): G {
-  const ut: G[] = [], stam = (r: number, l: number, f: string): G[] => [kantad(pa(farga(new THREE.CapsuleGeometry(r, l, 7, 14), tona('#3f8f5c', f, -l / 2 - r, l / 2 + r)), 0, l / 2 + r * 0.6, 0)), ...Array.from({ length: 7 }, (_, i) => kantad(pa(ror([[0, r * 0.5, r * 0.98], [0, l * 0.5 + r * 0.6, r * 1.04], [0, l + r * 0.85, r * 0.86]], 0.035, '#bfe58a', 6, 5), 0, 0, 0, [0, (i / 7) * P * 2 + 0.2, 0]), 0.2))];
+  const ut: G[] = [], stam = (r: number, l: number, f: string): G[] => [kantad(pa(farga(new THREE.CapsuleGeometry(r, l, 5, 12), tona('#3f8f5c', f, -l / 2 - r, l / 2 + r)), 0, l / 2 + r * 0.6, 0)), ...Array.from({ length: 7 }, (_, i) => kantad(pa(ror([[0, r * 0.5, r * 0.98], [0, l * 0.5 + r * 0.6, r * 1.04], [0, l + r * 0.85, r * 0.86]], 0.035, '#bfe58a', 6, 5), 0, 0, 0, [0, (i / 7) * P * 2 + 0.2, 0]), 0.2))];
   ut.push(...stam(0.34, h - 0.55, '#7ccf74'));
   for (const s of [-1, 1]) {
     const y = h * (0.36 + slump(fro, s + 3) * 0.16), l = h * (0.24 + slump(fro, s + 6) * 0.12);
-    ut.push(kantad(ror([[s * 0.2, y, 0], [s * 0.6, y + 0.02, 0], [s * 0.72, y + 0.22, 0]], 0.2, '#5fb265', 10, 9)), ...stam(0.21, l, '#8ad97c').map((g) => pa(g, s * 0.72, y + 0.12, 0)));
+    ut.push(kantad(ror([[s * 0.2, y, 0], [s * 0.6, y + 0.02, 0], [s * 0.72, y + 0.22, 0]], 0.2, '#5fb265', 7, 7)), ...stam(0.21, l, '#8ad97c').map((g) => pa(g, s * 0.72, y + 0.12, 0)));
   }
-  ut.push(...Array.from({ length: 6 }, (_, i) => kantad(pa(boll(0.13, '#ff7fa0', 8), Math.sin((i / 6) * P * 2) * 0.13, h + 0.12, Math.cos((i / 6) * P * 2) * 0.13, [0, 0, 0], [1, 0.7, 1]), 0.5)), kantad(pa(boll(0.1, F.guld, 8), 0, h + 0.17, 0), 0.5));
+  ut.push(...Array.from({ length: 6 }, (_, i) => kantad(pa(boll(0.13, '#ff7fa0', 6), Math.sin((i / 6) * P * 2) * 0.13, h + 0.12, Math.cos((i / 6) * P * 2) * 0.13, [0, 0, 0], [1, 0.7, 1]), 0.5)), kantad(pa(boll(0.1, F.guld, 8), 0, h + 0.17, 0), 0.5));
   return ihop(ut);
 }
 
@@ -129,15 +129,15 @@ export function kruka(r: number, h: number, f: string, band: string = F.vit, mos
   const prof: [number, number][] = [[0.01, 0], [r * 0.54, 0], [r * 0.62, h * 0.03], [r * 0.86, h * 0.2], [r, h * 0.42], [r * 0.93, h * 0.6], [r * 0.6, h * 0.78], [r * 0.42, h * 0.86], [r * 0.46, h * 0.94], [r * 0.6, h * 0.985], [r * 0.56, h], [r * 0.38, h * 0.985], [r * 0.3, h * 0.84]];
   const ut: G[] = [kantad(svarv(prof, (_x, y) => (y > h * 0.85 ? band : c0.set(f).multiplyScalar(0.82 + 0.26 * klam(y / h))), 22))];
   const vid = (y: number) => { const q = y / h; let i = 1; while (i < 5 && prof[i + 1][1] < y) i++; const [a, b] = [prof[i], prof[i + 1]]; return a[0] + (b[0] - a[0]) * klam((q * h - a[1]) / (b[1] - a[1] || 1)); };
-  for (const [y, th] of [[0.27, 0.035], [0.56, 0.035], [0.63, 0.018]]) ut.push(kantad(pa(ring(vid(h * y) - r * 0.012, h * th * 0.8, band, P * 2, [6, 26]), 0, h * y, 0, [P / 2, 0, 0]), 0.2));
+  for (const [y, th] of [[0.27, 0.035], [0.56, 0.035], [0.63, 0.018]]) ut.push(kantad(pa(ring(vid(h * y) - r * 0.012, h * th * 0.8, band, P * 2, [4, 20]), 0, h * y, 0, [P / 2, 0, 0]), 0.2));
   const n = Math.max(8, Math.round(r * 16)), y = h * 0.415, R = r * 1.005;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * P * 2, q = new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
     if (moster === 'prick') ut.push(kantad(prick(q.clone().multiplyScalar(R).setY(y), q, r * 0.12, band), 0.2));
     else if (moster === 'tand') ut.push(kantad(pa(farga(new THREE.ConeGeometry(r * 0.17, h * 0.14, 3), band), q.x * R, y, q.z * R, [0, a, 0], [1, 1, 0.22]), 0.2));
   }
-  if (moster === 'vag') ut.push(kantad(pa(farga(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: n * 2 }, (_, i) => { const a = (i / (n * 2)) * P * 2; return new THREE.Vector3(Math.sin(a) * R, y + (i % 2 ? 1 : -1) * h * 0.05, Math.cos(a) * R); }), true), n * 5, r * 0.055, 5, true), band), 0, 0, 0), 0.2));
-  if (handtag) for (const s of [-1, 1]) ut.push(kantad(ror([[s * r * 0.44, h * 0.9, 0], [s * r * 0.86, h * 0.88, 0], [s * r * 0.96, h * 0.72, 0], [s * r * 0.8, h * 0.63, 0]], r * 0.085, band, 12, 6), 0.7));
+  if (moster === 'vag') ut.push(kantad(pa(farga(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: n * 2 }, (_, i) => { const a = (i / (n * 2)) * P * 2; return new THREE.Vector3(Math.sin(a) * R, y + (i % 2 ? 1 : -1) * h * 0.05, Math.cos(a) * R); }), true), n * 4, r * 0.055, 4, true), band), 0, 0, 0), 0.2));
+  if (handtag) for (const s of [-1, 1]) ut.push(kantad(ror([[s * r * 0.44, h * 0.9, 0], [s * r * 0.86, h * 0.88, 0], [s * r * 0.96, h * 0.72, 0], [s * r * 0.8, h * 0.63, 0]], r * 0.085, band, 8, 5), 0.7));
   return ihop(ut);
 }
 /** Slipade stenar i en hög, mjuka och olika stora. */

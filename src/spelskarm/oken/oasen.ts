@@ -122,7 +122,8 @@ export function oasen(s: Scen): Del {
   sto.forEach(([x, , z]) => fram.push(flytta(stolpe(5), x, 0, z)));
   for (const k of [0, 3]) for (const n of [0, 1]) fram.push(...girlang(sto[k + n], sto[k + n + 1], 0.9, 5, k + n * 2));
   fram.push(...girlang([-14.65, 4.9, -179.4], [14.65, 4.9, -179.4], -0.9, 11, 1));
-  skarm(vy, -193, 26, fram, 0.05, LUFT);
+  // Marknaden är bakom kameran när de har kommit runt sjön. Då behövs inte dess skuggor heller.
+  const marknaden = skarm(vy, -193, 26, fram, 0.05, LUFT);
   skarm(vy, -219, 28, bak, 0.05, LUFT);
   // Utanför banan, på dynerna.
   for (let i = 0; i < 15; i++) {
@@ -146,6 +147,7 @@ export function oasen(s: Scen): Del {
   return {
     rita(bild, t, dt) {
       [liten, stor].forEach((i, n) => hatt[n].rita(bild.hundar[i], q.hatt[i], q.bytte[i]));
+      if (Math.max(H[0].z, H[1].z) < -204.5) marknaden.visible = false;
       if (!nara(vy, -178, -282, 34, 14)) return;
       for (const v of vagor) v.z = Math.min(9, v.z + dt * 1.3);
       // Tassarna gör ringar i vattnet.

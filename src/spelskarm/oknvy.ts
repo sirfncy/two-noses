@@ -15,8 +15,10 @@ import { lossand } from './oken/lossand';
 import { marken } from './oken/mark';
 import { mattan } from './oken/mattan';
 import { mumien } from './oken/mumien';
+import { ekar, musiken, slingorna, spelaOknen, underlaget } from './oken/okenljud';
 import { oasen } from './oken/oasen';
 import { ormen } from './oken/ormen';
+import { pynt } from './oken/pynt';
 import { pyramiden } from './oken/pyramiden';
 import { solporten } from './oken/solporten';
 import { solsalen } from './oken/solsalen';
@@ -38,14 +40,19 @@ export const oknvy: Kapitelvy = {
     const s: Scen = { vy, pensel, o: iOknen(vy.v), liten: vy.v.med('skall') as 0 | 1, stor: vy.v.med('klibb') as 0 | 1, fast };
     himlen(vy);
     marken(vy);
-    delar = [hettan(s), soluret(s), solporten(s), kaktussaft(s), grottan(s), kamelloppet(s), oasen(s), vilkamelerna(s), karavanen(s), bollen(s), lossand(s), ormen(s), pyramiden(s), solsalen(s), mumien(s), timglaset(s), mattan(s), toppen(s)];
+    delar = [hettan(s), soluret(s), solporten(s), kaktussaft(s), grottan(s), kamelloppet(s), oasen(s), vilkamelerna(s), karavanen(s), bollen(s), lossand(s), ormen(s), pyramiden(s), solsalen(s), mumien(s), timglaset(s), mattan(s), toppen(s), pynt(s)];
     Object.values(fast).forEach((q) => q.bygg(vy));
   },
   // Allt ritas av kapitlets egna filer. Blocken är bara kroppar.
   block: () => true,
-  handelse(vy, h) {
+  handelse(vy, h, liten) {
     delar.forEach((d) => d.handelse?.(vy, h));
+    if (!vy.varld) return false;
+    ekar(h, liten);
+    return spelaOknen(vy.varld.v, h, liten);
   },
+  underlag: (v, i) => underlaget(v, i) ?? null,
+  musik: musiken,
   // Solglasögonen sitter på statyns nos, så `oken/toppen.ts` ritar dem och ringarna där man ylar.
   sak: () => ({ form: new THREE.Object3D(), vrid: 0 }),
   ylring: () => false,
@@ -58,5 +65,6 @@ export const oknvy: Kapitelvy = {
     titta(mitt[0].set(H[0].x, H[0].y + 0.5, H[0].z), mitt[1].set(H[1].x, H[1].y + 0.7, H[1].z));
     ljuset(vy, bild, dt);
     delar.forEach((d) => d.rita?.(bild, t, dt));
+    slingorna(vy, dt);
   },
 };

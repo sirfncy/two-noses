@@ -147,7 +147,7 @@ export function toppen({ vy, o, liten, stor }: Scen): Del {
       }
       if (q.typ === 'oken:skalv') for (let i = 0; i < 14; i++) { const a = (i / 14) * P * 2; vy.puff(MX + sin(a) * HAL, Y + 0.1, MZ + cos(a) * HAL, i % 2 ? '#f2d6a2' : '#e0b277', 4, 3); }
       if (q.typ === 'oken:kabinuppe') for (let i = 0; i < 8; i++) { const a = (i / 8) * P * 2; vy.puff(MX + sin(a) * 2.6, Y + 0.15, MZ + cos(a) * 2.6, '#fff4dc', 4, 2.4); }
-      if (q.typ === 'oken:kabindorr') for (let i = 0; i < 5; i++) vy.puff(MX - 0.8 + i * 0.4, Y + 0.3, MZ + 2.6, '#fffaf0', 3, 1.8);
+      if (q.typ === 'oken:kabindorr') for (const [dx, dy, n] of [[-1, 0.2, 5], [0.2, 0.1, 2], [0.9, 0.35, 4]]) vy.puff(MX + dx, Y + dy, MZ + 2.7, '#fff4e2', n, 2.6);
     },
     rita(bild, t, dt) {
       const flyger = M.lage === 'flyger', uppe = M.framme || H.every((h) => h.y > Y - 2 && !h.ombord);

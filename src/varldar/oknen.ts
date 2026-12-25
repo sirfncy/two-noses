@@ -349,6 +349,7 @@ const moment: Moment[] = [
   {
     // Den lilla springer över först, och den stora går ut dit hon sjunker lagom nära nästa pelare.
     id: 'lossanden', scen: 2, z: LOS.z0 + 2.8, direkt: true, klar: (v) => o(v).los.over || over(v, LOS.z1), skall: (v, i) => iSanden(v, i), klibb: (v, i) => iSanden(v, i),
+    fel: (v, i) => o(v).los.kvar(i),
   },
   {
     id: 'visan', scen: 2, z: -307.6, klar: (v) => o(v).orm.vers >= OKEN.orm.verser.length,
