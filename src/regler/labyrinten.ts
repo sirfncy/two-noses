@@ -135,7 +135,8 @@ export class RotportLage {
   ryck = 9;
   private form: Kroppen;
   private nyss = false;
-  constructor(readonly block: Block, readonly namn: string, bygg: Byggare) {
+  /** hem är den som inte har något bakom porten att göra förrän den är öppen för gott, och som därför alltid knuffas ut igen. */
+  constructor(readonly block: Block, readonly namn: string, bygg: Byggare, private hem?: H) {
     this.form = bygg.block(block);
   }
   get stangd() {
@@ -162,7 +163,7 @@ export class RotportLage {
       let tak = 0;
       v.hundar.forEach((h, i) => {
         if (h.bubbla || till(b, h.x, h.z) > v.typer[i].kropp.radie + 0.05) return;
-        b.b < b.d ? bygg.skjuts(i as H, (h.x < b.x + 0.1 ? -1 : 1) * L.knuff, 0) : bygg.skjuts(i as H, 0, (h.z < b.z + 0.1 ? -1 : 1) * L.knuff);
+        b.b < b.d ? bygg.skjuts(i as H, (h.x < b.x + 0.1 ? -1 : 1) * L.knuff, 0) : bygg.skjuts(i as H, 0, (h.z < b.z + 0.1 && i !== this.hem ? -1 : 1) * L.knuff);
         tak = 0.56;
       });
       this.oppen = Math.max(Math.min(tak, this.oppen), this.oppen - DT / L.stanger);
@@ -263,7 +264,7 @@ export class LabyrintLage {
     this.fasta = d.fasta.map((q) => hackblock(q));
     this.kroppar = this.fasta.map((b) => bygg.block(b));
     for (const q of d.levande) this.hack[q.id!] = new HackLage(q, bygg);
-    this.port = Object.fromEntries(Object.entries(d.portar).map(([namn, b]) => [namn, new RotportLage(b, namn as Portnamn, bygg)])) as Record<Portnamn, RotportLage>;
+    this.port = Object.fromEntries(Object.entries(d.portar).map(([namn, b]) => [namn, new RotportLage(b, namn as Portnamn, bygg, namn === 'port' ? kl : undefined)])) as Record<Portnamn, RotportLage>;
     this.skiva = new SkivLage(d.skiva, bygg);
     this.ratta = d.svampar.map(() => false);
     this.nat = new Vagnat(-12.5, 12.5, d.fran + 4, d.till, () => this.hinder(), () => this.nyckel());
@@ -435,6 +436,8 @@ export class LabyrintLage {
     if (this.delat) {
       // Hann den stora inte igenom medan porten var öppen? Efter två gånger står den öppen längre.
       if (p.stor2.kvar > 0 && k.z < g.b - 0.3) this.hann = true;
+      // Kom den stora tillbaka hit efter att den lilla gått vidare finns det ingen kvar som når blomman. Då står porten öppen.
+      if (!p.stor2.kvar && k.z > g.b && v.hundar[this.sk].z < g.b - 0.6) p.stor2.kvar = Infinity;
       const fore = p.stor2.kvar;
       // Den som har glömt lyktan på andra sidan ska kunna gå tillbaka.
       if (fore > 0 && fore <= DT && k.z < g.b && q.z > g.b && q.lage !== 'bars') p.stor2.kvar = Infinity;

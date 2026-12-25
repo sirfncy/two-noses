@@ -4,15 +4,16 @@ import { Kompis } from '../src/regler/kompis';
 import { iSkogen } from '../src/regler/skogen';
 import { STILLA } from '../src/regler/styrning';
 import { bokskogen } from '../src/varldar/bokskogen';
-import { egnaHopp, kaos, klattring, slarv } from './slump';
+import { egnaHopp, kaos, klattring, langsam, slarv } from './slump';
 import { spelare, stall } from './spela';
 
 /** Frön som en gång fastnade. Resten provas med npm run slump. */
-klattring('bokskogen', [2, 3, 37, 40]);
+klattring('bokskogen', [2, 3, 7, 17, 37, 40]);
 kaos('bokskogen', [16]);
 kaos('bokskogen', [35], 1);
-slarv('bokskogen', [3, 5, 6, 7, 9, 17]);
+slarv('bokskogen', [3, 5, 6, 7, 9, 17, 19]);
 egnaHopp('bokskogen');
+langsam('bokskogen', [1]);
 
 const { skapa, vidSkal } = spelare(bokskogen);
 /** Ställ hundarna någonstans, låt dem stå och se var bubblan lämnar dem. */

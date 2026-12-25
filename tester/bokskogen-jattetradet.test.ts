@@ -69,6 +69,12 @@ test('ramlar den lilla ner förbi vinden när den stora har klättrat förbi hå
   kor(v, T.bars * 2 + 0.3, {}, { hallerFormaga: true });
   expect({ hylla: trad.senast, bubbla: v.hundar[LITEN].bubbla }).toEqual({ hylla: till, bubbla: 0 });
 }, 180000);
+test('vinden bär även den som bara går ut från hyllan, utan att hoppa', async () => {
+  const { v, trad } = await ny(), [fran, till] = D.flykt;
+  tills(v, () => trad.senast === fran && trad.tackt > 0.9 && trad.vind === 0, 60);
+  for (let n = 0; n < 60 * 6 && trad.vind < 0.4; n++) kor(v, 1 / 60, {}, { hallerFormaga: true });
+  expect(kor(v, 0.8, { x: Math.sign(D.hyllor[till].x - D.hyllor[fran].x) }, { hallerFormaga: true })).toContain('skog:lyfts');
+}, 180000);
 test('den stora tappar aldrig taget så högt att någon ramlar, och står på mossan när hon är uppe', async () => {
   const { v, trad } = await ny(), svavar: string[] = [];
   let klattrat = 0;

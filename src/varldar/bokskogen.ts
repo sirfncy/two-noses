@@ -302,6 +302,8 @@ const langs = (v: Varld, h: HundLage, led: Led, hattar: readonly Hatt[], s: numb
   const [jag, ut] = led.vid(h.x, h.z), pa = (q: number, nara = 0.3): Mal => { const [x, z] = led.pa(q); return { x, z: q <= 0 ? z + 0.8 : q >= led.langd ? z - 1.3 : z, nara }; };
   // Ytterst på en udde i strandkanten går den först rakt in på land.
   if (ut > 1.1 && h.z > kant - 1.6 && h.z < kant + 0.1) return { x: h.x, z: kant + 0.9, nara: 0.2 };
+  // Den som ska tillbaka för att hämta sin vän går ända fram till den sista svampen, annars står den kvar på land.
+  if (ut > 1.1 && h.z < land + 0.6 && s < led.langd) { const [x, z] = led.pa(led.langd); return { x, z: z - 0.7, nara: 0.25 }; }
   if (ut > 1.1 && (h.z > kant || h.z < land + 0.6)) return pa(h.z > kant ? 0 : led.langd);
   const nu = Math.max(jag - 1.6, Math.min(jag + 1.6, s)), fram = Math.sign(nu - jag), dit = led.pa(nu + fram * 0.6), { iMossen } = iSkogen(v);
   const sover = iMossen.some((k) => k.niva < 0.75 && hattar.includes(k.h) && Math.hypot(k.h.x - dit[0], k.h.z - dit[1]) < k.h.r * 0.8 && Math.hypot(k.h.x - h.x, k.h.z - h.z) > k.h.r * 0.7);

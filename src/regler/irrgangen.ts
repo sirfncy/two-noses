@@ -108,6 +108,8 @@ export class IrrgangLage {
   utanfor(i: H, p: { x: number; z: number }): [number, number, number] | null {
     const { d, port: { forsta, sista } } = this, stor = i === this.kl, mal = !forsta.vaken ? d.vantar[0] : stor && !sista.vaken ? d.grepp.sta : null;
     if (!(stor && this.iHalet(p)) && !(mal && this.inne(p) && this.nat[i].langd(p.x, p.z, mal) === null)) return null;
+    // Står båda vid en jordhög får de gräva klart först.
+    if (this.v.jord.some((q) => !q.klar && this.v.hundar.every((h) => Math.hypot(h.x - q.x, h.z - q.z) < 3))) return null;
     const [x, z] = mal ?? d.vantar[0];
     return [x, 0, z];
   }

@@ -162,8 +162,8 @@ export class TradLage {
     if (this.fangad) return this.bars(h, i, this.fangad);
     if (this.flyger) return this.iVinden(h, i, s, this.flyger);
     const { d } = this, [fran] = d.flykt, y = this.hojden(fran);
-    // Ett hopp mitt i andetaget, när hålet är täppt: då bär det hela vägen upp.
-    if (this.vind > 0.25 && this.tackt > 0.8 && !h.paMarken && h.vy > 0 && this.inne(h) && h.y > y - 0.1 && h.y < y + 1.7) {
+    // Ett hopp eller ett steg ut från hyllan mitt i andetaget, när hålet är täppt: då bär det hela vägen upp.
+    if (this.vind > 0.25 && this.tackt > 0.8 && !h.paMarken && this.inne(h) && h.y > y - (h.vy > 0 ? 0.1 : 0.7) && h.y < y + 1.7) {
       this.flyger = { t: 0, fran: h.y };
       this.bygg.framsteg();
       this.bygg.hand('skog:lyfts', h.x, h.y + 0.5, h.z, i);
@@ -282,7 +282,7 @@ export class TradLage {
     const { d, bygg } = this;
     if (this.flyger || this.fangad || e.bubbla) return;
     if (e.paMarken) {
-      const n = this.inne(e) ? d.hyllor.findIndex((k, m) => this.ute[m] > 0.6 && Math.abs(e.y - k.y) < 0.15 && Math.abs(e.x - k.x) < k.b / 2 + 0.35) : -1, uppe = e.y > d.topp.y - 0.3;
+      const n = this.inne(e) ? d.hyllor.findIndex((k, m) => this.ute[m] > 0.6 && Math.abs(e.y - k.y) < 0.15 && Math.abs(e.x - k.x) < k.b / 2 + 0.35) : -1, uppe = this.inne(e) && e.y > d.topp.y - 0.3;
       if (uppe && this.senast < d.hyllor.length) bygg.framsteg();
       if (n >= 0 && n > this.senast) bygg.framsteg(), bygg.hand('skog:steg', e.x, e.y, e.z, this.sk, n);
       this.senast = uppe ? d.hyllor.length : n;
@@ -376,8 +376,9 @@ export class TradLage {
     if (!h.paMarken) return { ...kvar, x: klam(dx * 3, -1, 1) };
     // Halvvägs upp väntar den in andetaget.
     if (n === d.flykt[0] && this.ute[n + 1] > 0.6) {
+      if (this.vind > 0.4 && this.tackt > 0.8) return { ...kvar, x: Math.sign(dx), hopp: 1 };
       const x = d.hyllor[n].x - 0.5;
-      return Math.abs(x - h.x) > 0.2 ? { ...kvar, x: klam((x - h.x) * 2.5, -1, 1) } : { ...kvar, hopp: this.vind > 0.4 && this.tackt > 0.8 ? 1 : 0 };
+      return Math.abs(x - h.x) > 0.2 ? { ...kvar, x: klam((x - h.x) * 2.5, -1, 1) } : kvar;
     }
     if (n + 1 < d.hyllor.length ? this.ute[n + 1] > 0.9 : this.uppe) {
       // Stegen är jämna: fram till kanten, och över till nästa sida.

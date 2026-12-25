@@ -442,6 +442,8 @@ export class Skogen implements Tillagg {
     this.stam(id).hoppaUpp(h, i, this.bygg);
   }
 
+  /** Hur länge den har stått på sin väns rygg och velat därifrån. */
+  private readonly rygg = [0, 1].map(() => ({ x: 0, z: 0, tid: 0 }));
   spaken(h: HundLage, i: H, s: Styrning) {
     // Den som släpps ur bubblan landar först och går sedan. Med spaken framåt far den annars rakt ut i vattnet igen, om och om igen.
     if (this.faller[i]) return { ...s, x: 0, z: 0 };
@@ -489,12 +491,17 @@ export class Skogen implements Tillagg {
       Object.assign(h, { x: h.x + h.vx * DT, y: upp, z: h.z + h.vz * DT, vy: 0, paMarken: true });
       return true;
     }
-    if (this.smyger(h)) {
-      h.smyg = 1;
-      // Här hoppar ingen, så den som kom in på sin väns rygg glider ner vid sidan.
-      const van = this.v.hundar[i ? 0 : 1];
-      if (h.paMarken && h.y > van.y + 0.6 && !van.bubbla && bort(h, van.x, van.z) < 0.9) this.bygg.skjuts(i, h.x < van.x ? -S.uggla.glider : S.uggla.glider, 0);
+    const smyger = this.smyger(h), van = this.v.hundar[i ? 0 : 1], paRyggen = h.paMarken && h.y > van.y + 0.6 && !van.bubbla && bort(h, van.x, van.z) < 0.9;
+    if (smyger) h.smyg = 1;
+    // Den som vill ner från sin väns rygg men inte kommer någonstans glider ner vid sidan. Hos ugglan hoppar ingen, så där glider den på en gång.
+    // Två kroppar som har kilat fast sig i varandra flyttar sig inte hur fort de än vill, så det är platsen som räknas och inte farten.
+    const r = this.rygg[i], ut = h.x < van.x ? -S.uggla.glider : S.uggla.glider, still = bort(h, r.x, r.z) < 0.02;
+    Object.assign(r, { x: h.x, z: h.z, tid: paRyggen && (r.tid > S.rygg || (still && Math.hypot(s.x, s.z) > 0.3)) ? r.tid + DT : 0 });
+    if (r.tid > S.rygg) {
+      Object.assign(h, { x: h.x + ut * DT, vx: ut, vz: 0, vy: 0, paMarken: true });
+      return true;
     }
+    if (paRyggen && smyger) this.bygg.skjuts(i, ut, 0);
     return false;
   }
 
