@@ -243,7 +243,7 @@ const foremal = (): [number, number, number, number][] => [
 const SKOG: Skog = {
   stigar: [
     { id: 'glantan', klocka: KLOCKOR[0], hattar: [hiss(4.6, -15.4, 1.4), hiss(-7.8, -15.6, 1.25), hiss(1.2, -8.4, 1.3)] },
-    { id: 'stigen', klocka: KLOCKOR[1], badd: [-1.6, -28.6, 1.7], hattar: [...STIGHATTAR, ...OSTER, ...VASTER] },
+    { id: 'stigen', klocka: KLOCKOR[1], badd: [1.8, -30.6, 1.8], hattar: [...STIGHATTAR, ...OSTER, ...VASTER] },
     { id: 'leden', hattar: [...LEDHATTAR.klibb, ...LEDHATTAR.skall] },
     { id: 'lysbaren', bar: true, hattar: LYSBEN.map(([x, topp, z], i): Hatt => ({ x, z, r: [1.12, 1.02, 1.18][i], topp, sover: topp - 0.45, mjuk: true })) },
   ],
@@ -309,12 +309,12 @@ const langs = (v: Varld, h: HundLage, led: Led, hattar: readonly Hatt[], s: numb
   const sover = iMossen.some((k) => k.niva < 0.75 && hattar.includes(k.h) && Math.hypot(k.h.x - dit[0], k.h.z - dit[1]) < k.h.r * 0.8 && Math.hypot(k.h.x - h.x, k.h.z - h.z) > k.h.r * 0.7);
   return sover ? { x: h.x, z: h.z } : pa(nu);
 };
-/** Klocksvampen, bädden och stigen: den ena väcker ljuset, den andra bär det, och så går de tätt ihop. */
+/** Klocksvampen, bädden och stigen: den ena väcker ljuset, den andra går genom det och bär det i pälsen, och så går de tätt ihop. */
 function stigen(nr: number): Moment {
   const { fran, kant, over: land } = STRAND, slut = STIGEN.langd, { klocka, badd } = SKOG.stigar[nr], [kx, kz] = klocka!, [bx, bz] = badd!;
   const gor = (min: Klass) => (v: Varld, i: H): Mal | null => {
     const s = iSkogen(v), q = s.stigar[nr], h = v.hundar[i], van = v.hundar[i ? 0 : 1];
-    if (!s.ljus) return min === 'skall' ? { x: kx + 1.7, z: kz + 1.2, nara: 0.6, gor: q.kvar < 0.3 ? 'skall' : undefined } : { x: bx, z: bz, nara: 0.5, gor: q.kvar > 0.2 ? 'skall' : undefined };
+    if (!s.ljus) return min === 'skall' ? { x: kx + 1.7, z: kz + 1.2, nara: 0.6, gor: q.kvar < 0.3 ? 'skall' : undefined } : { x: bx, z: bz, nara: 0.5 };
     const jag = STIGEN.vid(h.x, h.z)[0], hans = STIGEN.vid(van.x, van.z)[0], ga = (till: number) => langs(v, h, STIGEN, STIGHATTAR, till, kant, land);
     // Den som lyser går först och håller sig strax före. Är vännen långt efter vänder den om.
     if (min === 'klibb') return h.z < land && hans > slut - 6 ? { x: 0.8, z: land - 2.4, nara: 0.4 } : hans < 1 && nara(van, fran[0], fran[1]) > 3.4 && h.z > kant ? { x: fran[0], z: fran[1], nara: 0.4 } : ga(hans < jag - 5.5 ? hans + 2.5 : Math.max(jag, Math.min(slut, hans + 3.4)));

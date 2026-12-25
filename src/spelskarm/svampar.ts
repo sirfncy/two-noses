@@ -159,10 +159,10 @@ export function stigarna(vy: Varldsvy, ljus: Sken) {
   const hattar = new Klunga(vy, svampform(1, { prickar: 7, langd: 2.9 }), platser, 0.05);
   const kallor = alla.map((k) => ljus.ny({ x: k.h.x, y: 0, z: k.h.z, golv: k.iVatten ? -1.13 : 0, r: k.h.r * (k.iVatten ? 1.7 : 1.9), gloria: k.h.r * (k.iVatten ? 1.35 : 1.75), bak: true, farg: LJUS.svamp, lampa: k.iVatten ? 1.2 : 2.2 }));
   const tradarna = s.stigar.map((q, nr) => {
-    const { klocka } = q.s;
+    const { klocka, badd } = q.s;
     if (!klocka) return null;
     const pa_ = (_x: number, z: number) => (nr === 1 && z < STRAND.kant + 0.1 && z > STRAND.over ? Math.max(-1.12, 0.03 - Math.max(0, STRAND.kant + 0.1 - z) * 2.6) : 0.03);
-    return tradar(vy, q.s.hattar.map((h) => { const fran = h.efter === undefined ? null : q.hattar[h.efter]; return { fran: fran ? fran.h : { x: klocka[0], z: klocka[1] }, till: h, bort: fran?.bort ?? 0 }; }), pa_, nr * 3 + 1);
+    return tradar(vy, q.s.hattar.map((h) => { const fran = h.efter === undefined ? null : q.hattar[h.efter]; return { fran: fran ? fran.h : badd ? { x: badd[0], z: badd[1] } : { x: klocka[0], z: klocka[1] }, till: h, bort: fran?.bort ?? q.tillBadden }; }).concat(badd ? [{ fran: { x: klocka[0], z: klocka[1] }, till: { ...q.s.hattar[0], x: badd[0], z: badd[1] }, bort: 0 }] : []), pa_, nr * 3 + 1);
   });
   vy.uppdatera.push((t) => {
     const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2;
@@ -187,29 +187,33 @@ export function stigarna(vy: Varldsvy, ljus: Sken) {
   badden(vy, ljus);
 }
 
-/** Bädden: små gula svampar som bara växer i klibbig päls. Rullar Kåda sig där när de är vakna följer de med. */
+/** Bädden: små gula svampar som bara växer i klibbig päls. De står som ett stort avtryck av Kådas tass, mitt i vägen. Går hon in i det när de är vakna rullar hon sig, och de följer med. */
 function badden(vy: Varldsvy, ljus: Sken) {
   const s = iSkogen(vy.v), stig = s.stigar.find((q) => q.s.badd)!, [x, z, r] = stig.s.badd!;
-  const platser: Plats[] = Array.from({ length: 30 }, (_, i) => { const a = i * 2.4, d = Math.sqrt((i + 0.4) / 30) * r, h = 0.2 + slump(i, 4) * 0.24; return { x: x + Math.sin(a) * d, y: h, z: z + Math.cos(a) * d * 0.86, s: 0.13 + slump(i, 3) * 0.11, vrid: i, vaken: 0 }; });
-  const alla = new Klunga(vy, svampform(1, { kupol: 0.85, platt: 2.2, langd: 2.4, stam: [0.24, 0.3], ton: GUL, prickar: 5, varv: 12, fot: '#8a9a7a' }), platser, 0.14);
-  const kalla = ljus.ny({ x, y: 0.4, z, golv: 0, r: r * 1.7, gloria: 1.6, farg: LJUS.kada, lampa: 4 }), ring = vy.ring(r + 0.1, 'klibb', 'klick', x, 0.05, z), knapp = new Handlingsknapp('klibb');
-  vy.lagg(knapp.g, x, 2.1, z);
+  // Avtrycket är samma tass som visar vägen i hela spelet. Runt trampdynan och de fyra tårna växer svamparna: mitten, bredden, djupet och hur många.
+  const DEL = [[0, 0.26, 0.42, 0.33, 13], [-0.72, -0.28, 0.11, 0.15, 3], [-0.27, -0.7, 0.12, 0.17, 3], [0.27, -0.7, 0.12, 0.17, 3], [0.72, -0.28, 0.11, 0.15, 3]] as const;
+  const platser: Plats[] = DEL.flatMap(([dx, dz, b, d, antal], del) => Array.from({ length: antal }, (_, k): Plats => { const i = del * 20 + k, a = k * (del ? 2.09 : 2.4) + del, u = Math.sqrt((k + 0.4) / antal); return { x: x + (dx + Math.sin(a) * u * b) * r, y: 0.17 + slump(i, 4) * 0.12, z: z + (dz + Math.cos(a) * u * d) * r, s: 0.125 + slump(i, 3) * 0.05, vrid: i, vaken: 0 }; })), storlek = platser.map((q) => q.s);
+  const alla = new Klunga(vy, svampform(1, { kupol: 0.85, platt: 2.2, langd: 2.4, stam: [0.24, 0.3], ton: GUL, prickar: 5, varv: 12, fot: '#8a9a7a' }), platser, 0.14), avtryck = vy.lagg(new THREE.Mesh(vaken(lys(tassmarke('klibb', r * 2), 0.9), 0), lysmalat), x, 0.03, z);
+  const kalla = ljus.ny({ x, y: 0.4, z, golv: 0, r: r * 1.8, gloria: 1.6, farg: LJUS.kada, lampa: 4 });
   let v = 0;
   const kvar = platser.map(() => 1);
   vy.uppdatera.push((t, dt) => {
-    const mal = stig.kvar > 0 ? 1 : 0.22, k = vy.v.hundar[vy.v.med('klibb')], inne = Math.hypot(k.x - x, k.z - z) < r + 0.4, vill = !s.ljus && stig.kvar > 0;
+    // Ljuset rinner i tråden från klocksvampen och når hit först. Sedan är bädden vaken tills någon har rullat sig i den.
+    const vaknar = stig.vackt && !s.ljus && (!stig.kvar || (S.vaken - stig.kvar) * S.ljusfart > stig.tillBadden), mal = vaknar ? 1 : 0.3, k = vy.v.hundar[vy.v.med('klibb')];
     v += (mal - v) * Math.min(1, dt * (mal > v ? 9 : 3));
     platser.forEach((q, i) => {
       // De som fastnar i pälsen är borta sedan, och några nya knoppar står kvar.
-      const mosad = s.rullar > 0 && Math.hypot(k.x - q.x, k.z - q.z) < 1.1;
+      const dx = q.x - k.x, dz = q.z - k.z, d = Math.hypot(dx, dz), mosad = s.rullar > 0 && d < 1.2, viker = s.rullar > 0 ? 0 : klam(1.1 - d) * 0.9;
       kvar[i] += ((mosad ? 0.25 : s.ljus && i % 3 ? 0 : 1) - kvar[i]) * Math.min(1, dt * (mosad ? 12 : 1.5));
-      q.s = (0.13 + slump(i, 3) * 0.11) * (0.3 + 0.7 * kvar[i]) * (1 + 0.07 * v * Math.sin(t * 5 + i));
+      q.s = storlek[i] * (0.3 + 0.7 * kvar[i]) * (1 + 0.07 * v * Math.sin(t * 5 + i));
+      // De viker undan för den som går där.
+      q.luta = (dz / (d || 1)) * viker;
+      q.rull = (-dx / (d || 1)) * viker;
       q.vaken = v;
     });
+    vaken(avtryck.geometry, Math.round(v * 20) / 20);
     alla.rita((vy.v.hundar[0].z + vy.v.hundar[1].z) / 2);
-    kalla.styrka = v * 0.8;
-    ring.rita(t, dt, { visa: !s.ljus && !s.rullar, nara: vill && inne });
-    knapp.rita(t, dt, vill && !s.rullar && !vy.film, inne);
+    kalla.styrka = v * (s.ljus ? 0.35 : 0.8);
   });
 }
 

@@ -123,14 +123,13 @@ test('ingen hinner över mossen på ett enda skall, men med ljuset i pälsen gå
   let n = 0;
   kor(v, 7, () => { const h = v.hundar[LITEN]; while (n < vag.length - 1 && Math.hypot(h.x - vag[n][0], h.z - vag[n][1]) < 1.1) n++; return { ...mot(v, LITEN, vag[n][0], vag[n][1]), hopp: n && h.paMarken ? 1 : 0 }; }, {});
   expect(v.hundar[LITEN].z).toBeGreaterThan(SKOGEN.STRAND.over);
-  // Kåda rullar sig i bädden, och sedan är stigen vaken runt den.
+  // När bädden är vaken rullar sig Kåda i den, utan att någon trycker, och sedan är stigen vaken runt henne.
   const w = await skapa(vidSkal(0, fore('stigen'))), s = iSkogen(w), [bx, bz] = SKOGEN.stigar[1].badd!;
   stall(w, LITEN, kx + 2, kz);
   stall(w, STOR, bx, bz);
-  expect(w.handling(STOR).typ).toBe('formaga');
+  kor(w, 1, {}, {});
+  expect([s.ljus, s.rullar]).toEqual([false, 0]);
   skall(w);
-  expect(w.handling(STOR)).toEqual({ typ: 'egen', id: 'badd' });
-  skall(w, STOR);
   kor(w, 2, {}, {});
   expect([s.ljus, s.losta().includes('stigen')]).toEqual([true, true]);
   kor(w, 5, {}, {});
