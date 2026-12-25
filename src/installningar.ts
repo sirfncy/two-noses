@@ -582,7 +582,7 @@ export const INST = {
       /** Så länge stannar den och lyssnar när den lilla skäller, så länge letar den efter mer smuts innan den åker hem, och så länge tar tvätten. */ lyssnar: 2.6, letar: 1.6, tvatt: 1.1,
       /** Så mycket av farten är kvar efter två tvättar i samma rum. */ lugnare: 0.64,
       /** Så länge får den som har grävt springa undan, från början och efter två tvättar, och efter så många tvättar i samma rum tvättar den ingen mer. */ nad: [0.6, 2], snall: 3,
-      /** Jalusierna, hur nära trampan man måste stå, hur fort grindarna går upp och ner, så länge trycker den på en stängd grind, så länge kan den vanka av och an innan den tar nästa avtryck, och hur fort den knuffar skåpet. */ jalusi: 1.1, trampa: 0.95, grind: [0.3, 0.5], trycker: 2.5, vankar: 1.5, knuff: 2,
+      /** Jalusierna, hur nära trampan man måste stå, hur fort grindarna går upp och ner, så länge trycker den på en stängd grind, så länge kan den vanka av och an innan den tar nästa avtryck, så länge struntar den i en hund som den inte kommer åt, och hur fort den knuffar skåpet. */ jalusi: 1.1, trampa: 0.95, grind: [0.3, 0.5], trycker: 2.5, vankar: 1.5, struntar: 5, knuff: 2,
       /** De som springer om varandra: så nära nosen måste man skära in, så länge snurrar den, så fort kanar den när den gör det, så länge jagar den innan den kan luras igen, så många byten tål den, så länge minns den dem, och så länge är den yr. */ nosen: 3.9, snurr: 0.85, kanar: 5, innan: 0.45, stjarnor: 6, falnar: 4.5, yr: 6,
       /** Farten när de åker på den, och hur långt i förväg datorns hund går. */ akfart: 6.2, forspang: 6.4,
     },

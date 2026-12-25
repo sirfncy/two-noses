@@ -87,6 +87,8 @@ export class Stadroboten implements Del {
   /** Var den var när den senast kom någon vart, och hur länge sedan det var. */
   private ankare: P2 = [0, 0];
   private trampat = 0;
+  /** Så länge till struntar den i hundar som den inte kommer åt. Nya avtryck följer den ändå. */
+  private struntar = 0;
   private slurp = 0;
   private rakt = 0;
   private forra: [P2 | null, P2 | null] = [null, null];
@@ -183,6 +185,7 @@ export class Stadroboten implements Del {
     const x0 = this.x, z0 = this.z;
     this.tid += DT;
     this.sedanByte += DT;
+    this.struntar -= DT;
     for (const i of HUND) this.tvattad[i] += DT;
     this.tassarna();
     if (this.lage === 'sover') { if (this.final.sedanYl > T.vaknar && this.smutsig()) this.vaknar(); }
@@ -212,7 +215,7 @@ export class Stadroboten implements Del {
   /** Den ser också den som står uppe på skåpet eller en kruka, men inte den som åker på dess egen rygg eller är bakom en stängd grind. Den den redan följer tappar den inte så lätt, för vägen dit kan gå åt andra hållet först. */
   private ser(i: I) {
     const h = this.r.v.hundar[i];
-    if (this.smuts[i] <= 0 || this.pa[i] || h.ombord || avst(h, this.x, this.z) > (this.lage === 'foljer' ? T.minns : T.sikt)) return false;
+    if (this.struntar > 0 || this.smuts[i] <= 0 || this.pa[i] || h.ombord || avst(h, this.x, this.z) > (this.lage === 'foljer' ? T.minns : T.sikt)) return false;
     return !(this.rum === 1 && this.r.v.hundar[i].z < GANGEN.z + GANGEN.halv && GANGEN.grindar.some((g, n) => h.x < g && this.x > g && this.grind[n] < 0.6));
   }
 
@@ -306,7 +309,7 @@ export class Stadroboten implements Del {
     if (!steget || !this.kor(...steget, this.tempo) || (this.trampat += DT) > T.vankar) {
       // Vid en stängd grind väntar den och trycker på. Annars ger den upp det avtrycket.
       const grinden = this.iGangen && GANGEN.grindar.some((g, n) => this.klamd[n] || (this.grind[n] < 0.85 && Math.abs(this.x - ROBOT.r - g - 0.12) < 0.05));
-      if ((this.stopp += DT) > (grinden ? T.trycker : 0.7)) { this.stopp = 0; if (grinden || !this.spar.length) return (this.spar.length = 0), this.byt('letar'); this.spar.shift(), (this.trampat = 0); }
+      if ((this.stopp += DT) > (grinden ? T.trycker : 0.7)) { this.stopp = 0; if (!grinden && !this.spar.length) this.struntar = T.struntar; if (grinden || !this.spar.length) return (this.spar.length = this.trampat = 0), this.byt('letar'); this.spar.shift(), (this.trampat = 0); }
     } else this.stopp = 0;
     if (!this.tarISkapet()) this.kanTvatta();
   }
