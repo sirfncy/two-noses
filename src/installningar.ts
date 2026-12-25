@@ -22,7 +22,7 @@ export const INST = {
   },
   samtidigt: 1, // s, värld 1–5
   /** Bubblan bär tillbaka den som har ramlat i och spricker så fort den är framme, dock aldrig före minst (s). fart och bar är hur snabbt den åker. Den som har hamnat på fel sida om något hämtas till vännen efter hamtar (s), i en båge så här högt (m). */
-  bubbla: { minst: 0.4, fart: 5, hamtar: 2, bar: 2.8, hojd: 4.4 },
+  bubbla: { minst: 0.4, fart: 5, hamtar: 3, bar: 2.8, hojd: 4.4 },
   isarMax: 22, // m mellan hundarna
   /** satsTid är hur länge den tar sats, kastTid hur länge den skakar innan hundarna flyger av. */
   humla: { fart: 5, sidled: 5.5, hojdled: 4.5, hjalpEfter: 8, satsTid: 0.95, kastTid: 0.7 },
@@ -332,12 +332,12 @@ export const INST = {
     /**
      * Månbilen. Farterna är i m/s. `tungt` är hur mycket tyngre den blir när Kåda trycker, `nedfor` och `uppfor` hur mycket backarna gör utan och med hans tyngd.
      * `lut`: hur fort den lutar i luften, hur trögt, hur mycket den glider åt sidan då och hur mycket den lutar som mest. Under `rakt` landar den på alla hjulen, och över `snett` vinglar den.
-     * `fonster` är hur långt före och efter kanten Echo får skälla, i sekunder. `hojd` och `stort` är flykternas höjd, och `fjader` hur mycket högre och längre det går när Kåda trycker.
+     * `fonster` är hur långt före och efter kanten Echo får skälla, i sekunder, och `sent` hur mycket mer efter rampens kant för varje miss från den andra, och som mest. `hojd` och `stort` är flykternas höjd, och `fjader` hur mycket högre och längre det går när Kåda trycker.
      */
     bil: {
       g: 5.4, tungt: 2.3, fart: 6.9, max: 11.5, motor: 1.2, rull: 0.13, nedfor: [1, 2.6], uppfor: [0.6, 2.2], sida: 4.8, bred: 5.2, fil: 3.5,
       lut: { kraft: 5.2, trog: 1.5, driv: 7, mest: 0.95 }, rakt: 0.24, snett: 0.52, kast: 1.15,
-      fonster: [0.3, 0.16], nos: 1.32, efter: 4, hojd: 2.6, fjader: [0.9, 2.5], litet: 2.1, stort: 8.5, storfart: 8, slir: 9,
+      fonster: [0.3, 0.16], sent: [0.08, 0.6], nos: 1.32, efter: 4, hojd: 2.6, fjader: [0.9, 2.5], litet: 2.1, stort: 8.5, storfart: 8, slir: 9,
       vikt: 0.55, platta: 1.3, pall: 1.85, kommer: 1.95, ut: 2.7, falls: 1, ramlar: 0.85, lossnar: 1.27, glider: 2.3, stannar: 2.7, ligger: -1.3, djupt: -11, virvel: 2.4, om: 16,
     },
     /**
@@ -390,11 +390,11 @@ export const INST = {
      * Hoppbanan över sprickan. Stenarna sover så djupt (`djupt`) och stiger på `stiger` sekunder, när vagnen har kommit en bit på väg (`borjar`). `puls` är ljusets väg genom kabeln, `rull` vagnens tid till nästa stopp och `fore` hur långt framför stenen den stannar.
      * Echo går i farten `ga` på en sten, fjädrar ner den när han landar (`dopp`) och får hjälp in (`sug`) när han är så nära kanten (`hjalp`). Så långt får en sten sjunka (`lagst`), och nedanför `grans` har man missat.
      * Från vagnen når svansen så långt (`nar`). En sten som driver (`driv`: åt sidan, ner och framåt) går att fånga när den är nära (`nara`). `nad` är hur länge en sten står still sedan han släppt, `snurr` hur fort den snurrar och `kastar` farten när ingen längre kan stå på den.
-     * Den som missar bärs upp till en sten som är lugn så länge (`lugn`). Efter tre missar på samma sten går allt `snall` gånger så fort.
+     * Den som missar bärs upp till en sten som är lugn så länge (`lugn`). Efter tre missar på samma sten går allt `snall` gånger så fort, och för varje miss når hjälpen `mer` längre. Vid miss nummer `vidare` bär virveln Echo till nästa sten.
      */
     hopp: {
       djupt: 7, tjock: 0.8, stiger: 0.8, borjar: 0.25, puls: 0.4, rull: 1.15, fore: 2.4,
-      ga: 4, dopp: 1.5, hjalp: 0.45, sug: 2.6, lagst: 1.9, ater: 1.1, grans: -1.7,
+      ga: 4, dopp: 1.5, hjalp: 0.45, sug: 2.6, mer: 0.25, vidare: 6, lagst: 1.9, ater: 1.1, grans: -1.7,
       nar: 6.2, nara: 0.32, driv: [2.7, 2.7, 0.5], nad: 0.95, snurr: 7, kastar: 2.6, lugn: 2.4, snall: 0.65,
       fall: { djup: 6, tid: 0.66 },
       vagn: { golv: 0.5, topp: 1, r: 0.85, nar: 1.9, skutt: 0.55, dopp: 1.6, hopp: 2.2, spak: 0.5 },
@@ -487,15 +487,16 @@ export const INST = {
     haj: {
       tak: [1.4, 2.6], hojd: 2.2, // så högt kommer hundarna nere i ravinen, och så högt simmar hajen
       tat: 0.5, oppnas: 0.45, inne: 2.5, // tången dras för och går upp igen på så här lång tid, och så nära mitten är man gömd
-      ser: 13, vinkel: 0.5, synTid: 0.95, lugn: 0.35, nad: 2.4, // hajens blick: hur långt och brett den ser, hur länge man får synas, och hur mycket snällare den blir för varje gång den har sett dem
+      ser: 13, vinkel: 0.5, synTid: 0.8, lugn: 0.5, nad: 2.4, // hajens blick: hur långt och brett den ser, hur länge man får synas, och hur mycket snällare den blir för varje gång den har sett dem
+      fint: { forst: 1.2, sedan: 0.7 }, // vid den första dungen luktar den, låtsas ge sig, vänder och luktar en gång till
       nosar: 6.5, vridfart: 2.6, lockfart: 10.5, lockad: 1.9, lur: 1.5, // hur länge den luktar vid dungen, hur fort den vänder och far till luren, och hur länge den har nosen i tratten
       hugg: { sats: 0.35, svep: 0.85, landar: 1.5, slut: 2 },
-      /** Jakten: hur långt efter den börjar och hur länge den tar sats. Den håller farten när den är lage meter efter. Närmare än så blir den lite långsammare för varje meter, och längre bort mycket fortare (ikapp). Under tar har den tagit någon, och lugnare är hur mycket den saktar ner för varje gång efter den första. */
-      jakt: { start: 7, andas: 0.8, fart: 4.7, lage: 5.2, drag: 0.5, ikapp: 1.5, minst: 1.9, mest: 17, tar: 0.5, lugnare: 0.12 },
+      /** Jakten: hur långt efter den börjar och hur länge den tar sats. Den håller farten när den är lage meter efter. Närmare än så blir den lite långsammare för varje meter, och längre bort mycket fortare (ikapp). Under tar har den tagit någon, och lugnare är hur mycket den saktar ner för varje gång efter den första, aldrig till mindre än lugnast. */
+      jakt: { start: 6.3, andas: 0.8, fart: 5, lage: 5.2, drag: 0.5, ikapp: 1.5, minst: 1.9, mest: 17, tar: 0.5, lugnare: 0.16, lugnast: 0.3 },
       simtag: 2.6, simtagVila: 0.38, samtidigt: 0.3, takt: 1.7, // ett simtag framåt, och hur mycket fortare det går när båda tar det inom så här många sekunder
       ryck: [0.6, 0.85], smack: 1, bonk: 1.7, fisk: 3.6, laddad: 1.2, // hur länge den stora drar i varje gren, hur länge hajen är yr, och hur nära fisken man skäller
       slukar: { svalj: 0.35, grimas: 0.8, rapar: 1.45, om: 2, klar: 2.7 },
-      klams: { tid: 4.4, mer: 1.2, sparkar: 3, in: 0.45, samtidigt: 0.38, takt: 0.8 }, // springan: så länge har de på sig, och så många sparkar tillsammans behövs
+      klams: { tid: 4, mer: 1.5, sparkar: 3, in: 0.45, samtidigt: 0.34, langre: 0.2, takt: 0.8 }, // springan: så länge har de på sig, och så många sparkar tillsammans behövs
       ut: { hugg: 0.22, flyger: 0.8, langt: 4.6, klapp: [0.5, 0.95, 1.5, 2.1], stjarna: 1.5, nyser: 3.05, tittar: 3.4 }, // efter springan: hajen hugger och fastnar, sjöstjärnan sätter sig på nosen, och när den har nyst får hundarna simma själva igen
     },
     /** Ubåten: meter per sekund och sekunder. sjalv är farten när ingen styr, och flykt när vraket glider ner i djupet. */
@@ -504,6 +505,9 @@ export const INST = {
       nara: 3.4, inTid: 0.75, avTid: 0.85, startTid: 3.5, landTid: 2.8,
       parlorna: { fran: 0.45, mellan: 0.3, tid: 0.8 }, lampTid: 2.15, // pärlorna rullar in i lyktan en i taget när båda sitter, och sedan tänds den
       karm: { fram: 0.3, bredvid: 0.9, fart: 1.9, tar: 10 }, // är karmen så här nära framför den, och öppningen högst så här långt bredvid, leds den mjukt in
+      lampFart: 4.2, // radianer per sekund som lampan svänger när den lilla siktar
+      vilse: { efter: 6, minst: 0.2, ljust: 0.7, trevar: 1 }, // s utan att komma närmare innan motorn drar av sig själv och pilen syns, hur stor del av `sjalv` den drar annars, och hur rätt lampan ska peka för att datorns hund ska se vägen
+      dunk: [1.5, 1.2], luckNara: 3.4, // så hårt och så ofta en stöt i mörkret märks, och så nära en lucka syns den utan ljus
       ekolod: 7.5, luckTid: 0.8, stimTid: 1.1, blackTid: 1.5, lackTid: 8,
       glommer: 0.05, // så mycket av ljuset glömmer fiskarna per sekund, så att det räcker att svepa över dem några gånger
       kistDrag: 9, kistBroms: 0.7, kistR: 1.25, // kistan som glider när vraket rullar: hur fort, hur trögt och hur bred den är
@@ -688,6 +692,31 @@ export const INST = {
     matta: { drag: 4, skakar: 1.5, fart: 9.2, uppat: 13, slung: 3, sidled: 5.2, ensam: 0.35, halv: 2.4, traff: 1.35, nos: 1.7, viker: 2.7, knuff: 7, hal: [12, 1.2], skall: 15, krok: 6.5 },
     /** Tidsmaskinen på toppen, i sekunder efter att de ylade: solstrålen, den första timmen som tänds och tiden mellan dem, när taket skakar, när kabinen börjar stiga, när den är uppe och när dörren öppnas. */
     maskin: { strale: 0.7, timmar: 1.3, timme: 0.11, skalv: 2.7, stiger: 3.35, uppe: 5.3, dorr: 5.7 },
+  },
+  dino: {
+    samtidigt: 0.35, // s mellan två tryck som ska komma ihop
+    /** Långhalsarna. Kranen: hur fort huvudet följer löven och som mest, hur länge det väntar när grenen släpps, och skall innan melonen lossnar. */
+    kran: { foljer: 2.4, fart: 4.2, vantar: 1.6, skall: 2, faller: 0.9 },
+    /** Skallerfrukterna: hur fort halsen sjunker under den stora vid varje frukt, hur högt ett skall lyfter den, hur länge den är på väg till nästa, och hur lågt den får komma. */
+    skallra: { sjunker: [0.42, 0.55, 0.68, 0.8], lyft: 1.7, dit: 0.9, lagst: 0.2, hogst: 2.7 },
+    /** Halsen som gunga: sekunder för ett varv, hur fort den stannar, hur mycket det ger att luta sig ihop, och hur långt ut de måste vara. */
+    gunga: { varv: 3.4, broms: 0.22, lutar: 0.37, ut: 0.72 },
+    /** Ritten: farten till fots och i galopp, hur långt åt sidan man kan styra, hur långt och hur fort trehorningen stångar, stenen som rullar, stocken som läggs, hur länge stockarna flyger och när de går att fånga. */
+    ritt: { fart: 5.2, galopp: 8.8, sida: 2, stang: [0.55, 11.5], rullar: 1.3, lagger: 0.8, flyger: [1.7, 2.1, 2.1], fangas: 0.74, marginal: 0.3, tatt: 0.95, fonster: [1.2, 8], snubbel: 0.75 },
+    /** Ägget: farten med bladet, hur långt isär de får vara, hur mycket ägget rullar när någon ligger efter, hur mycket det bromsas, vad ett skall gör och vad tjuvarna drar med. Så länge är det yrt när det har trillat, och så länge kläcks det. */
+    agg: { fart: 0.62, isar: [2.3, 3.5], rullar: 1.5, broms: 1.5, hem: 1.1, skall: 0.55, tjuv: 0.95, yrt: 1.5, hopp: 0.5, tjuvtid: 1, klacks: 4.2 },
+    /** Chilin: hur länge den bränner, hur mycket fortare den lilla springer, hur långt elden når, hur länge riset brinner, hur långt gejsern når och hur länge busken böjs tillbaka. Den tonar ut i tre steg. */
+    chili: { tid: 6.5, fart: 1.45, eld: 5.2, brinner: 0.9, gejser: 2.3, bojs: 0.6, tonar: 0.5, mer: 1.6 },
+    /** Lianerna: tyngdkraften, hur fort de stannar, vad det ger att luta sig i takt, hur långt de når som mest (rad), hur nära knoppen man får tag, och hur långt fel man får landa. Trapetsen: hur nära den stora fångar, och hur länge den lilla flyger. */
+    lian: { g: 14, broms: 0.1, takt: 0.95, mest: 0.95, tag: 1.7, landar: 1.3, tillbaka: 0.75, fangar: 4.2, flyger: 0.55, tom: 0.62 },
+    /** Tyrannosaurien: vila mellan stampen, tiden för ett stamp, hur fort ringen går och hur bred den är, hur länge den lyfter efter ett skall, och hur länge den stora drar. */
+    rex: { vilar: 1.5, stamp: 0.9, ring: 8.5, bred: 0.55, lyft: 2.7, drar: 1.15, yr: 0.85, takt: 0.75, marginal: 0.27 },
+    /** Lavan: hur länge stenen håller vid varje byte, hur lång tid det tar innan den går att gå på och innan det finns mer vatten. Hur mycket plattorna tippar, hur trögt, när man glider av, och hur fort flotten driver. */
+    lava: { haller: [3.4, 3.1, 2.8, 2.6, 2.4], stelnar: 0.35, fyller: 1.2, studs: [0.95, 3.4], tippar: 0.16, seg: 2.2, glider: 0.2, fart: 2.1 },
+    /** Hoppbönorna: hur länge de räcker, hur högt den lilla och den stora hoppar, och lavan som stiger efter dem: så långt under dem är den som närmast. */
+    bonor: { tid: 4.2, hopp: [2.75, 2.2], tonar: 0.5, lava: 2.7, stiger: 1.5 },
+    /** Helikoptern: sekunder för varje gång lianen spänns, hur mycket längre den hålls spänd efter varje skall i otakt, hur spänd den måste vara, hur långt startsnöret dras ut och när gnistan tänder. Färden upp och hatten som kastas. */
+    heli: { spanns: [1.5, 1.3, 1.15, 1], haller: 0.25, spand: 0.72, snore: 1.05, gnista: [0.78, 1.25], hostar: 1.2, lyfter: 3.6, hatt: 1.3, kokar: 5 },
   },
   yta: { bredd: 20, djup: 12 }, // m
   spak: { radie: 56, dodzon: 0.14 }, // radie i css-pixlar

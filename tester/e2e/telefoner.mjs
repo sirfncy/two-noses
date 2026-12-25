@@ -144,8 +144,8 @@ async function helaKapitlet(nr) {
   kolla('scenen leder in i kapitlet', (await tills(() => spelar(nr), 25000)) !== null);
   await s.locator('#rubrik').waitFor({ state: 'hidden' });
   await s.keyboard.press('ArrowLeft');
-  // Öknen är längst, med både grottan och oasen.
-  const r = await spelaKapitel(s, bild, nr === 8 ? 420 : 300);
+  // Öknen och Kontoret är längst. Två datorhundar får ta 330 sekunder på sig i Kontoret, och här spelar en av dem långsammare.
+  const r = await spelaKapitel(s, bild, nr === 8 || nr === 10 ? 420 : 300);
   kolla(`datorn och en spelare klarar hela kapitel ${nr}`, r.klar, r.text());
   if (nr === 10) return slutet(s, bild, r);
   // På månen drar stjärnan ut bron först, och i öknen kommer tidsmaskinen upp.
@@ -524,6 +524,7 @@ const DELAR = {
   varld6: () => helaKapitlet(6),
   varld7: () => helaKapitlet(7),
   varld8: () => helaKapitlet(8),
+  varld9: () => helaKapitlet(9),
   varld10: () => helaKapitlet(10),
 
   // Telefonen skannar innan spelskärmen är framme, till exempel medan datorn laddar om sidan.

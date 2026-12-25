@@ -15,6 +15,7 @@ import { Handlingsknapp } from './symbol';
 import { KUPOL, Ubatsform } from './ubat';
 import type { Varldsvy } from './varldsvy';
 import { Lyktmaneter, Valen } from './uppat';
+import { Vrakmorker } from './vrakmorker';
 import { vrakfarg, Vrakvy } from './vrakvy';
 import { YTAN } from '../varldar/korallrevet';
 
@@ -161,13 +162,16 @@ class Blackfisken {
 
 /** Ekolodets vågor: ringar som far ut från ubåten i bildens plan. */
 const ekoljus = () => new THREE.ShaderMaterial({
-  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { f: { value: 9 } },
+  transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { f: { value: 9 } },
   vertexShader: 'varying vec2 vU;void main(){vU=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: `${BRUS}uniform float f;varying vec2 vU;void main(){float r=length(vU)*9.,a=0.;for(int i=0;i<3;i++){float R=1.9+(f-float(i)*.13)*9.5;a+=step(1.9,R)*(1.-smoothstep(.0,.1+R*.012,abs(r-R)))*(1.-smoothstep(3.5,8.6,R))*(1.-float(i)*.25);}
 gl_FragColor=vec4(vec3(.2,.55,.95)*a*.75,1.);
 #include <colorspace_fragment>
 }`,
 });
+
+/** Ett märke som syns i mörkret, framför bjälkarna i vraket. */
+const overst = (r: Ring) => { r.g.renderOrder = 7; (r.g.material as THREE.Material).depthTest = false; };
 
 /** Allt som syns på ubåtsfärden: båten, vraket och de som bor där, läckorna och pilarna. Den flyttar också kameran. */
 export class Fard {
@@ -178,6 +182,7 @@ export class Fard {
   private valen: Valen;
   private radda: Radda;
   private muranan: Muranan;
+  private svart: Vrakmorker;
   private stiga: Uppstig[];
   private lapp: THREE.Group[] = [];
   private lackor: { ring: Ring; knapp: Handlingsknapp; g: THREE.Group; spricka: THREE.Object3D }[];
@@ -210,6 +215,7 @@ export class Fard {
     this.vrak = new Vrakvy(rot, u);
     this.form = new Ubatsform(rot, ihav, true);
     this.form.tak = YTAN;
+    this.svart = new Vrakmorker(vy, u);
     this.radda = new Radda(this.vrak.inne, u);
     this.muranan = new Muranan(this.vrak.inne, u);
     this.blackfisken = new Blackfisken(this.vrak.inne, u);
@@ -220,28 +226,32 @@ export class Fard {
     this.eko.renderOrder = 7;
     this.eko.frustumCulled = false;
     this.stiga = [0, 1].map((i) => new Uppstig(rot, vy.v.typer[i].formaga));
-    this.pil.forEach((p) => rot.add(p.g));
+    // Genomskinliga saker ritas sist, så pilarna räknas dit för att synas i mörkret.
+    this.pil.forEach((p) => (rot.add(p.g), p.g.traverse((o) => o instanceof THREE.Mesh && ((o.material as THREE.Material).transparent = true))));
     // En läcka: en spricka i glaset, ringen och knappen i den hundens färg. Efteråt sitter det ett plåster där.
     this.lackor = VEM.map((vem) => {
       const g = new THREE.Group(), r = new Ring(0.62, vem, 'klick'), knapp = new Handlingsknapp(vem), spricka = ihav(sak(samman(Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * 2 * P, l = 0.2 + slump(i, 1) * 0.16; return pa(farga(new THREE.ConeGeometry(0.045, l, 4), '#ffffff'), cos(a) * l * 0.5, sin(a) * l * 0.5, 0, [0, 0, a - P / 2]); })), 0.02), 0.02);
       r.g.rotation.x = P / 2;
       knapp.g.position.set(0, 1.5, 0.3);
+      // Märkena syns i mörkret.
+      overst(r);
       g.add(r.g, knapp.g, spricka);
       rot.add(g);
       return { ring: r, knapp, g, spricka };
     });
     const lr = new Ring(1.15, 'skall', 'klick'), lk = new Handlingsknapp('skall'), lg = new THREE.Group();
     lr.g.rotation.x = P / 2;
+    overst(lr);
     lk.g.position.set(0, 0, 0.4);
     lg.add(lr.g, lk.g);
     rot.add(lg);
     this.lockring = { ring: lr, knapp: lk, g: lg };
     if (u.framme) (this.kupol = [0, 0]), (this.vrak.g.visible = false);
   }
-  /** Var läckan sitter på kupolen, i världen: på den sida som vetter mot kameran. */
+  /** Var läckan sitter, i världen: där kupolen möter skrovet, på den sida som vetter mot kameran. Där skymmer varken den eller plåstret hunden. */
   private vid(n: number, ut: THREE.Vector3) {
     const k = KUPOL[n], s = sin(this.form.g.rotation.y) < 0 ? 1 : -1;
-    return this.form.kropp.localToWorld(ut.set(s * (k.r * 0.94), k.y + 0.12, k.z + 0.12));
+    return this.form.kropp.localToWorld(ut.set(s * (k.r + 0.02), k.y - 0.1, k.z + 0.12));
   }
   handelse(typ: string, hund: number | undefined, x: number, y: number) {
     const u = this.hav.ubat!, [px, py, pz] = [u.pos.x, u.pos.y, u.pos.z];
@@ -255,10 +265,11 @@ export class Fard {
     if (typ === 'hav:rullar') this.moln.runt(px, py - 1.6, pz - 1, 7, 3.4, 0.5);
     if (typ === 'hav:glider') (this.skak = 1.2), this.moln.runt(VRAK.x, 0.4, VRAK.z, 16, 9, 1.4);
     if (typ === 'hav:tat' && hund !== undefined) {
-      const n = this.vy.v.typer[hund].formaga === 'skall' ? 0 : 1, p = this.form.kropp.worldToLocal(this.vid(n, new THREE.Vector3())), g = ihav(sak(samman([-0.75, 0.75].map((r) => pa(lada(0.52, 0.17, 0.06, (x_) => (Math.abs(x_) < 0.09 ? '#fff2dc' : '#ffb98a'), 0.05), 0, 0, 0, [0, 0, r]))), 0.025) as THREE.Group, 0.025);
+      const n = this.vy.v.typer[hund].formaga === 'skall' ? 0 : 1, p = this.form.kropp.worldToLocal(this.vid(n, new THREE.Vector3())), g = ihav(sak(lada(0.4, 0.15, 0.06, (x_) => (Math.abs(x_) < 0.08 ? '#fffdf4' : '#ffd9b0'), 0.05), 0.02) as THREE.Group, 0.02);
       g.position.copy(p);
-      g.position.z += 0.16 * (this.lapp.length > 1 ? -1 : 1);
-      g.rotation.y = p.x < 0 ? -P / 2 : P / 2;
+      g.position.y -= 0.12;
+      g.position.z += 0.24 * (this.lapp.length > 1 ? -1 : 1);
+      g.rotation.set(0, p.x < 0 ? -P / 2 : P / 2, 0.3, 'YXZ');
       this.form.kropp.add(g);
       this.lapp.push(g);
     }
@@ -270,6 +281,7 @@ export class Fard {
     form.visa(tatt);
     this.vrak.inne.visible = tatt;
     if (!nara) {
+      this.svart.rita(kam, form, 0, 9);
       this.vrak.g.visible = false;
       this.stiga.forEach((s) => s.rita(t, dt, null, false));
       this.pil.forEach((p) => p.rita(t, dt, false, 0));
@@ -339,21 +351,27 @@ export class Fard {
     this.eko.position.set(u.pos.x, u.pos.y, u.pos.z + 1.4);
     (this.eko.material as THREE.ShaderMaterial).uniforms.f.value = this.ekotid;
     this.filma(kam, t, dt);
+    // Det blir svart medan pärlorna lyser i lyktan, och ljusnar igen när de kör ut genom fönstret.
+    this.svart.rita(kam, form, u.fas === 'start' ? mjuk((start - 0.5) / 1.4) : u.fas === 'vraket' ? 1 - mjuk((-13.4 - u.u) / 3.4) : 0, dt);
+    // Lampan når långt när det är svart runt om.
+    form.kagla.scale.setScalar(1 + 0.42 * this.svart.styrka);
+    // Och strålen själv är svagare där, för annars bleker den det som den lyser på.
+    (form.kagla.material as THREE.ShaderMaterial).uniforms.styrka.value *= 1 - 0.68 * this.svart.styrka;
   }
 
-  /** Pilarna: den blå dit lampan ska, och den gula dit båten ska när ingen styr. Runt en stängd lucka sitter ringen och knappen för ekolodet. */
+  /** Pilarna syns bara när de har letat en stund: den blå dit lampan ska, och den gula dit båten ska. Runt en stängd lucka som lampan har hittat sitter ringen och knappen för ekolodet. */
   private visaVagen(t: number, dt: number) {
     const u = this.hav.ubat!, i_ = u.fas === 'vraket', x = u.pos.x, y = u.pos.y;
     const mal: P3 | null = !i_ ? null : u.stim < 1 && u.punkt >= 2 && u.punkt < 5 ? [STIM.u, STIM.v, 0.5] : u.punkt >= 3 && u.punkt < 5 && u.u < MURANA.u && u.murana < 0.6 ? [MURANA.u, MURANA.v, 0.3] : u.blackfisk < 1 && u.u < -7.5 && u.v > 6 && u.u > -13 ? [BLACKFISK.u, BLACKFISK.v, 0.42] : null;
     if (mal) {
       const [a, b] = u.ut(mal[0], mal[1]), r = Math.atan2(b - y, a - x);
       this.pil[0].g.position.set(x + cos(r) * 3.7, y + sin(r) * 2.9 + 0.2, u.pos.z + 1.6);
-      this.pil[0].rita(t, dt, !u.lyser(mal[0], mal[1], mal[2], 12), r - P / 2);
+      this.pil[0].rita(t, dt, (u.letar > U.vilse.efter * 0.6 || (mal[0] === BLACKFISK.u && u.vilse > U.vilse.efter)) && !u.lyser(mal[0], mal[1], mal[2], 12), r - P / 2);
     } else this.pil[0].rita(t, dt, false, 0);
     const [mu, mv] = u.mal(), [a, b] = u.ut(mu, mv), r = Math.atan2(b - y, a - x);
     this.pil[1].g.position.set(x + cos(r) * 4, y + sin(r) * 3 + 0.2, u.pos.z + 1.6);
-    this.pil[1].rita(t, dt, i_ && u.stilla > 1.2, r - P / 2);
-    const q = i_ ? u.stangd() : null, { ring: lr, knapp, g } = this.lockring, visa = !!q && q.d < U.ekolod && !(q.nr === 3 && u.blackfisk < 1 && u.lyser(BLACKFISK.u, BLACKFISK.v, 0.42, 8));
+    this.pil[1].rita(t, dt, i_ && u.vilse > U.vilse.efter, r - P / 2);
+    const q = i_ ? u.stangd() : null, { ring: lr, knapp, g } = this.lockring, visa = !!q && u.sedda[q.nr] && q.d < U.ekolod && !(q.nr === 3 && u.blackfisk < 1 && u.lyser(BLACKFISK.u, BLACKFISK.v, 0.42, 8));
     g.visible = true;
     if (q) { const l = LUCKOR[q.nr], [lx, ly] = u.ut(l.u, l.v); g.position.set(lx, ly, VRAK.z + 2.2); }
     lr.rita(t, dt, { visa, nara: visa });
