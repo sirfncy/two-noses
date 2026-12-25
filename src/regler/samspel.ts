@@ -18,9 +18,9 @@ export class Lugnet {
   get tid() {
     return 1 + 0.16 * this.lugn;
   }
-  /** Så mycket större är marginalen. */
+  /** Så mycket större är marginalen. Den som missar gång på gång får ännu mer, så att ingen blir kvar. */
   get marginal() {
-    return 1 + 0.5 * this.lugn;
+    return 1 + 0.5 * this.lugn + 0.1 * Math.max(0, Math.min(5, this.missar - 4));
   }
 }
 

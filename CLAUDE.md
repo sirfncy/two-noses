@@ -102,6 +102,8 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Bredden och färgen på en `kontur()` är värden utifrån, så att alla konturer delar på ett program. Baka aldrig in tal i en skuggare i onödan.
 - En värld eller scen som är slut lämnar tillbaka sitt minne med `slapp()` i `former.ts`.
 - Block kan vridas (`vrid` i `Block`). Fråga `kanterna(block)` efter ytterkanterna, räkna dem aldrig själv.
+- Den som spelar med datorn reagerar sent och står aldrig på en exakt fläck. Datorns hund ska därför hjälpa till så fort det går att förstå vad spelaren vill, och ett svar räknas om den första av de två var i tid. `langsam` i `tester/slump.ts` spelar varje kapitel så. Ett nytt samarbete ska klaras av den.
+- Bubblan bär bara tillbaka hunden och spricker så fort den är framme (`INST.bubbla`).
 - `tester/oppning.test.ts` mäter att husse, matte och barnet inte skär i dörren, hundarna eller varandra. Kör den när scenen ändras.
 - Öppningen slutar i en kameraåkning utan klipp: `Vy.rita` ritar trädgården först och hallen ovanpå, så att den syns genom luckan. `Varldsvy.gard` är gräsmattan bakom starten och syns bara då. Ändras startplatsen måste `PLATS` i `oppning.ts` ses över.
 - Vinden: `vajande()` i `former.ts` ger en form hörnvärdet `vaj`. `ihop()` fyller i noll för det som står still.
