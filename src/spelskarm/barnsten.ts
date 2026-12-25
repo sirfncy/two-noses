@@ -3,7 +3,7 @@ import type { StamLage } from '../regler/klattring';
 import { iSkogen } from '../regler/skogen';
 import { bokradie, SKOGEN } from '../varldar/bokskogen';
 import { broarna } from './broarna';
-import { boll, hud, slump } from './former';
+import { benform, boll, hud, sak, slump } from './former';
 import { Handlingsknapp } from './symbol';
 import { tassmarke } from './ringar';
 import { ihopLys, Klunga, LJUS, lys, lysmalat, vaken, type Plats, type Sken } from './skogsljus';
@@ -39,6 +39,9 @@ function knoppen(vy: Varldsvy, ljus: Sken, { stort }: Pensel) {
   for (let i = 0; i < p.count; i++) f.lerpColors(bas, topp, Math.min(1, p.getY(i) / 0.62)).toArray(c.array as Float32Array, i * 3);
   const N = 9, platser: Plats[] = Array.from({ length: N }, () => ({ x, y: y - 0.3, z, s: 1, vaken: 0, q: new THREE.Quaternion() })), klunga = new Klunga(vy, lys(blad, 0.95), platser, 0.03, { skugga: true });
   const kalla = ljus.ny({ x, y: y + 0.1, z, r: 1, gloria: 1.6, bak: true, farg: '#ffd98a', lampa: 4 }), e = new THREE.Euler(0, 0, 0, 'YXZ');
+  // Benet sticker upp ur den slutna knoppen, så att man ser vad som väntar.
+  const ben = vy.lagg(sak(benform('#ffd257'), 0.03), x, y + 0.42, z);
+  ben.scale.setScalar(2.6);
   let o = 0, v = 0;
   vy.uppdatera.push((t, dt) => {
     const zz = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2;
@@ -46,6 +49,8 @@ function knoppen(vy: Varldsvy, ljus: Sken, { stort }: Pensel) {
     o += v * dt;
     platser.forEach((q, i) => { const inre = i % 3 === 2, a = (i / N) * 2 * P + ut; q.s = (inre ? 0.8 : 1) * (0.84 + 0.16 * o); q.q!.setFromEuler(e.set(0.1 + (inre ? 0.62 : 1.05) * o + 0.03 * Math.sin(t * 1.4 + i) * (1 - o), a, 0)); q.vaken = 0.22 + 0.78 * Math.max(0, Math.min(1, o)); });
     klunga.rita(zz);
+    ben.visible = !vy.v.ben.has(bok.d.ben) && bok.oppen <= 0.6;
+    ben.rotation.set(0.12 * Math.sin(t * 1.3), ut, P / 2 - 0.25 + 0.05 * Math.sin(t * 1.7));
     kalla.styrka = 0.6 * Math.max(0, o);
   });
 }

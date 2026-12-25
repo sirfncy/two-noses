@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { INST } from '../src/installningar';
 import { kanterna, skalX } from '../src/regler/bana';
+import { lovhojd } from '../src/regler/lovhogar';
 import { iSkogen } from '../src/regler/skogen';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
@@ -80,18 +81,8 @@ test('den lilla försvinner i den djupa högen men aldrig den stora, och i de sm
   steg(v, 1);
   expect(s.lov.gomd[LITEN]).toBeLessThan(0.4);
 });
-test('benen i en hög syns först när löven har flugit, och då går de att ta', async () => {
-  const { v } = await vid(), i = bokskogen.godis.flatMap((g, nr) => (Math.hypot(g.x - D.x, g.z - D.z) < D.r * 0.8 ? [nr] : []));
-  expect(i.length).toBeGreaterThan(0);
-  const finns = () => i.map((nr) => v.egna.finns!('godis', nr));
-  expect(new Set(finns())).toEqual(new Set([false]));
-  // Den som bara står i högen har inte hittat något.
-  stall(v, STOR, D.x, D.z);
-  steg(v, 1);
-  expect([new Set(finns()), i.some((nr) => v.godis.has(nr))]).toEqual([new Set([false]), false]);
-  // Springer den runt lite hittar den dem.
-  let t = 0;
-  steg(v, 3, () => STILLA, () => { t += 0.09; return mot(v, STOR, D.x + Math.sin(t) * 1.3, D.z + Math.cos(t) * 1.3); });
-  expect(new Set(finns())).toEqual(new Set([true]));
-  expect(i.filter((nr) => v.godis.has(nr)).length).toBeGreaterThan(1);
+test('benen i högarna sticker upp ur löven från början', () => {
+  const iHog = SKOGEN.lov.flatMap((q) => bokskogen.godis.filter((g) => !g.jord && Math.hypot(g.x - q.x, g.z - q.z) < q.r).map((g) => g.y - lovhojd(q, Math.hypot(g.x - q.x, g.z - q.z))));
+  expect(iHog.length).toBeGreaterThan(5);
+  for (const over of iHog) expect(over).toBeGreaterThan(-0.12), expect(over).toBeLessThan(0.75);
 });

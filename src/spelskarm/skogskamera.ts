@@ -22,6 +22,9 @@ export const bakom = (u: UgglaLage) => (u.lage === 'flyger' && u.t > 7 && u.t < 
 /** Avvikelsen från spelets vanliga kamera. */
 export function skogskameran(v: Varld) {
   const s = iSkogen(v), u = s.uggla, [a, b] = v.hundar, z = (a.z + b.z) / 2, y = Math.max(0, Math.min(a.y, b.y)), kl = v.hundar[v.med('klibb')];
+  // Vid vattenfallet ska stocken på krönet synas när den stora drar i repet.
+  const { rep, ben } = s.fall.d, kronet = kl.y < 0.5 && !v.ben.has(ben) ? mjukt(klam((6 - Math.hypot(kl.x - rep.x, kl.z - rep.z)) / 3.5)) : 0;
+  if (kronet > 0) return { y: 0.7 * kronet, bort: 2.6 * kronet, titt: 1.1 * kronet };
   // Den som är högt uppe och den som lyser nerifrån ska båda synas.
   if (kl.y > 0.05 && (s.stammar.some((q) => q.fas) || s.gangar.some((g) => g.pa[v.med('klibb')]))) return { y: Math.min(1.6, kl.y * 0.24), bort: kl.y * 0.42, titt: kl.y * 0.2 };
   // I jätteträdet ser den rakt in i stammen, och följer den som är längst ner uppåt.

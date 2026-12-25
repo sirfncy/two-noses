@@ -71,7 +71,7 @@ const LEDHATTAR: Record<Klass, Hatt[]> = {
 
 // ---------- 2. Rotlabyrinten ----------
 /** Klippan runt vattenfallet, med en håla bakom. */
-const FALL = { x: -10.6, z: -102, b: 2.6, djup: 3.2, ben: 0, gren: { id: 'grenen', x: -7.5, z: -101 } };
+const FALL = { x: -10.6, z: -102, b: 2.6, djup: 3.2, ben: 0, rep: { id: 'fallrepet', x: -7.5, z: -101 } };
 const KLIPPA: Block[] = [
   { x: -12.95, topp: 3.9, z: -104.6, b: 2.1, h: 4.2, d: 5.2, typ: 'mur' }, { x: -8.3, topp: 3.9, z: -104.6, b: 2, h: 4.2, d: 5.2, typ: 'mur' }, { x: FALL.x, topp: 3.9, z: -106.4, b: 2.6, h: 4.2, d: 1.6, typ: 'mur' },
 ];
@@ -263,17 +263,17 @@ const godis: Godis[] = [
   // 1. Stigen
   ...rad(0, 3, -0.5, -5.4, (i) => Math.sin(i * 1.3) * 1.5), vid(0, -7.8, 3.5, -15.6), vid(0, 1.2, 3.5, -8.4), vid(0, -11.5, 0.7, -8), vid(0, 11.8, 0.7, -5.5), vid(0, 0, 0.7, -22.8), vid(0, 9.4, 0.7, -25.4),
   vid(0, 2.2, 0.7, -30.4), paStigen(6.6), paStigen(14.5), paStigen(23), vid(0, OSTER.at(-1)!.x, 0.85, OSTER.at(-1)!.z), vid(0, VASTER.at(-1)!.x, 0.85, VASTER.at(-1)!.z), vid(0, 2, 2.1, -78.5), vid(0, -2.2, 0.8, -78.5),
-  vid(0, -12.3, 0.7, -12.6, { dold: true }), vid(0, 12.4, 0.7, -17.4, { dold: true }), vid(0, 12.4, 0.7, -61.2, { dold: true }), vid(0, -12, 0.7, -31, { jord: true }),
+  vid(0, -12.3, 0.7, -12.6), vid(0, 12.4, 0.7, -17.4), vid(0, 12.4, 0.7, -61.2), vid(0, -12, 0.7, -31, { jord: true }),
   // 2. Rotlabyrinten
   ...rad(1, 2, -96.5, -101, (i) => 1.2 - i * 1.2), vid(1, 6.6, 0.7, -100.4), vid(1, 8.3, 0.7, -101.2), vid(1, 9.2, 1.55, -110.6), vid(1, 12, 2.9, -112.4), vid(1, 2.95, 3, -122.6), vid(1, 2.15, 3.2, -126.3),
   ...rad(1, 2, -131.5, -138, (i) => i * 1.6 - 0.8), vid(1, -11.8, 0.7, -139), vid(1, -12, 0.7, -153.6), vid(1, -5.6, 6, -159.2), vid(1, -0.6, 6.1, -160.2), vid(1, 10.4, 0.7, -160.2), vid(1, 4.7, 1.4, -165.8), vid(1, 6.7, 1.4, -169.7),
-  vid(1, 12.6, 0.7, -95, { dold: true }), vid(1, -12.4, 0.7, -114, { dold: true }), vid(1, 13, 0.7, -144, { dold: true }), vid(1, -8.6, 0.7, -146.4, { jord: true }),
+  vid(1, 12.6, 0.7, -95), vid(1, -12.4, 0.7, -114), vid(1, 13, 0.7, -144), vid(1, -8.6, 0.7, -146.4, { jord: true }),
   // 3. Dimgläntan
   ...rad(2, 2, -181.5, -186, (i) => i * 1.4 - 0.7), vid(2, -11.6, 0.7, -191.6), vid(2, 11.6, 0.7, -193), vid(2, 0, 0.7, -208.6), vid(2, 5.5, 2.2, -213.5), vid(2, 9.8, 2.2, -212.4), vid(2, 12.4, 2.2, -216.2),
   vid(2, -12.4, 0.7, -210.6), vid(2, 12.6, 0.7, -225), ...rad(2, 2, -225.5, -229, (i) => i * 2 - 1), vid(2, HIDET.x, 0.7, -230.4), vid(2, 8, 2.2, -232), vid(2, -3.6, 0.7, -245), vid(2, -11.6, 0.7, -252.6), vid(2, BACK.x, 0.8, -264),
-  vid(2, -12.6, 0.7, -203, { dold: true }), vid(2, 12.6, 0.7, -204, { dold: true }), vid(2, 12.4, 0.7, -247, { dold: true }), vid(2, -12.2, 0.7, -223, { jord: true }),
+  vid(2, -12.6, 0.7, -203), vid(2, 12.6, 0.7, -204), vid(2, 12.4, 0.7, -247), vid(2, -12.2, 0.7, -223, { jord: true }),
   // 4. Jätteugglan: innan hon vaknar, i luften, i labyrinten och i jätteträdet
-  ...rad(3, 2, -272.6, -276.4, (i) => i * 2 - 1), vid(3, -3.5, 0.7, -287.4), vid(3, -3.1, 0.7, -294), vid(3, -10.4, 0.7, -292), vid(3, 10.8, 0.7, -297), vid(3, 11.8, 0.7, -275, { dold: true }),
+  ...rad(3, 2, -272.6, -276.4, (i) => i * 2 - 1), vid(3, -3.5, 0.7, -287.4), vid(3, -3.1, 0.7, -294), vid(3, -10.4, 0.7, -292), vid(3, 10.8, 0.7, -297), vid(3, 11.8, 0.7, -275),
   ...Array.from({ length: 5 }, (_, i) => { const [x, y, z] = langsVagen(UGGLA.flyg, 4 + i * 3.1); return vid(3, x, y + 1, z); }), vid(3, 9.4, 0.7, -409.6, { jord: true }), ...LABGODIS, ...TRADGODIS,
 ];
 
@@ -470,8 +470,9 @@ const UTRULLAD: Bro = { fran: [BACK.x, 0.1, BACK.fran + 0.4], till: [BACK.x, 0.1
 const benen: Moment[] = [
   {
     id: 'fallet', scen: 1, x: FALL.x, z: FALL.z + 1, extra: true, klar: (v) => v.ben.has(0),
-    skall: (v, i) => { const { fall } = iSkogen(v), h = v.hundar[i]; return fall.oppen > 0.7 ? { x: FALL.x, z: FALL.z - 2.5, nara: 0.2 } : { x: FALL.x, z: FALL.z + 1.6, nara: 0.4, gor: fall.syns < 0.5 && h.z > FALL.z ? 'skall' : undefined }; },
-    klibb: (v) => ({ x: -6.2, z: -98.8, nara: 0.5, gor: iSkogen(v).fall.syns > 0 ? 'hall' : undefined }),
+    // Den lilla väntar framför vattnet, utom räckhåll för stänket, och springer in när det är torrt.
+    skall: (v) => (iSkogen(v).fall.forsar ? { x: FALL.x, z: FALL.z + 2.6, nara: 0.4 } : { x: FALL.x, z: FALL.z - 2.5, nara: 0.2 }),
+    klibb: () => ({ x: -6.2, z: -98.8, nara: 0.5, gor: 'hall' }),
   },
   boken(),
   (() => {
@@ -521,7 +522,7 @@ export const bokskogen = tomBana({
     { typ: 'bok', x: -7.2, z: UGGLA.z - 0.6, r: 2.5, h: 12 }, { typ: 'bok', x: 7.4, z: UGGLA.z - 1, r: 2.6, h: 12 },
   ],
   godis,
-  ben: [{ x: FALL.x, y: 0.7, z: FALL.z - 2.7 }, { x: KNOPPEN[0], y: KNOPPEN[1], z: KNOPPEN[2] }, { x: SKOG.paraply.x, y: 0.55, z: SKOG.paraply.z }],
+  ben: [{ x: FALL.x, y: 0.7, z: FALL.z - 1.6 }, { x: KNOPPEN[0], y: KNOPPEN[1], z: KNOPPEN[2] }, { x: SKOG.paraply.x, y: 0.55, z: SKOG.paraply.z }],
   skalar: [
     // En per ö.
     { x: 0, y: 0, z: 3, scen: 0 }, { x: 2.5, y: 0, z: -93, scen: 1 }, { x: -2.7, y: 0, z: -179, scen: 2 }, { x: -2.5, y: 0, z: -270, scen: 3 }, { x: 2.5, y: 0, z: -416.5, scen: 3 },

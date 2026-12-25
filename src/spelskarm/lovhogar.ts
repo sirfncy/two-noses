@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { INST } from '../installningar';
 import { iSkogen } from '../regler/skogen';
-import type { Lovhog } from '../regler/lovhogar';
+import { lovhojd as hojden } from '../regler/lovhogar';
 import { farga, slump } from './former';
 import type { Bilden } from './kapitelvy';
 import { boklov, tjocktlov } from './skogsform';
@@ -13,8 +13,6 @@ const P = Math.PI, klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v
 /** Så många löv ritas som mest på en gång, och så långt bort och bakom hundarna syns en hög. */
 const HOGST = 640, BORT = 52, BAK = 12;
 interface Lov extends Plats { vx: number; vy: number; vz: number; hem: number; snurr: THREE.Vector3; vilar: boolean; nr: number; x0: number; y0: number; z0: number; q0: THREE.Quaternion }
-/** Så hög är högen så här långt från mitten. En djup hög når en liten hund till öronen. */
-const hojden = (q: Lovhog, d: number) => Math.max(0, 1 - (d / q.r) ** 2) * (0.3 + 0.12 * q.r + 0.2 * q.djup);
 
 export function lovhogarna(vy: Varldsvy, { smatt }: Pensel) {
   const s = iSkogen(vy.v), { lov } = s, TON = ['#ff9a45', '#ffc050', '#ee6f3c', '#ffdf80', '#d4566a', '#f58433'].map((f) => new THREE.Color(f)), q_ = new THREE.Quaternion(), e = new THREE.Euler(), liten = vy.v.med('skall');
