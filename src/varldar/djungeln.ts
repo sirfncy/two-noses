@@ -149,7 +149,7 @@ const moment: Moment[] = [
   { id: 'rexen', scen: 4, z: -492, nara: 14, klar: (v) => o(v).rex.port >= 1, skall: (v, i) => o(v).rex.dit(i), klibb: (v, i) => o(v).rex.dit(i) },
   { id: 'skatthogen', scen: 4, x: 9, z: -500, extra: true, klar: (v) => v.ben.has(2), skall: (v, i) => o(v).rex.mal(i), klibb: (v, i) => o(v).rex.mal(i) },
   { id: 'jakten', scen: 4, z: -508, nara: 14, direkt: true, klar: (v) => o(v).jakt.lage === 'framme', skall: (v, i) => o(v).jakt.dit(i), klibb: (v, i) => o(v).jakt.dit(i) },
-  { id: 'lavan', scen: 4, z: fram(-511), nara: 14, klar: (v) => o(v).lava.bytt, skall: () => ({ x: 0, z: fram(-511.8), nara: 0.4 }), klibb: () => ({ x: 2, z: fram(-511.8), nara: 0.4 }) },
+  { id: 'lavan', scen: 4, z: fram(-511), nara: 14, klar: (v) => o(v).lava.bytt, skall: () => ({ x: 0, z: fram(-511.8), nara: 0.4 }), klibb: () => ({ x: 2, z: fram(-511.8), nara: 0.4 }), fel: (v, i) => o(v).lava.fel(i) },
   { id: 'plattan', scen: 4, z: fram(-563), nara: 14, klar: (v) => o(v).lava.over, skall: () => ({ x: -1, z: fram(-583) }), klibb: () => ({ x: 1, z: fram(-583) }) },
   { id: 'bonorna', scen: 5, z: fram(-585), nara: 14, klar: (v) => o(v).bonor.uppe, skall: () => ({ x: -3, z: fram(-584) }), klibb: () => ({ x: 3, z: fram(-584) }), fel: (v, i) => o(v).bonor.fel(i) },
   { id: 'helikoptern', scen: 5, z: fram(-614), nara: 14, klar: (v) => o(v).heli.lage === 'framme', skall: () => ({ x: -2.8, z: fram(-614) }), klibb: () => ({ x: 2.8, z: fram(-614) }) },

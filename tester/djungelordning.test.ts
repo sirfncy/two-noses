@@ -271,6 +271,18 @@ test('lavan: Kåda tar källan som behövs, även när den andra är närmare', 
   }
 }, 60000);
 
+test('lavan: den som har sprungit två öar före får hjälpa vännen över ändå', async () => {
+  const oar = iDjungeln(await vid('lavan', 4)).lava.d.oar, mitt = (k: number) => (oar[k][0] + oar[k][1]) / 2;
+  // Echo är före på en ö, Kåda är före, och Echo är redan ute på plattan.
+  for (const [liten, stor] of [[4, 1], [1, 4], [6, 4]]) {
+    const v = await vid('lavan', 4), L = iDjungeln(v).lava, k = [new Kompis(true), new Kompis(true)];
+    stall(v, L.liten, 0.4, liten > 5 ? L.z : mitt(liten));
+    stall(v, L.stor, -0.4, mitt(stor));
+    const tid = kor(v, 60, () => [k[0].las(v, 0), k[1].las(v, 1)], () => L.bytt);
+    expect([liten, stor, L.bytt, tid < 50]).toEqual([liten, stor, true, true]);
+  }
+}, 90000);
+
 test('lavan: den som ramlar av plattan landar mjukt på den igen', async () => {
   for (const i of [0, 1] as const) {
     const v = await vid('plattan', 4), L = iDjungeln(v).lava, k = [new Kompis(true), new Kompis(true)];

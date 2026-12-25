@@ -69,6 +69,11 @@ export class Lavan extends Del {
   paPlattan(h: HundLage) {
     return Math.hypot(h.x, h.z - this.z) < this.d.platta.r + 0.15 && h.y > -0.2 && !h.bubbla;
   }
+  /** Två öar före vännen når ingen av dem en källa som hjälper den andra. Då hämtas den som är före. */
+  fel(i: H) {
+    const nr = (h: HundLage) => (this.paPlattan(h) ? this.d.oar.length - 1 : this.o(h)), h = this.v.hundar[i], den = nr(this.v.hundar[i ? 0 : 1]);
+    return !this.over && !this.skutt.nu[i] && den >= 0 && nr(h) > den + 1;
+  }
   /** Gapet som ska fyllas nu: det mellan dem, eller nästa om de står på samma ö. */
   private get tur() {
     const [a, b] = this.v.hundar.map((h) => this.o(h));
@@ -175,6 +180,8 @@ export class Lavan extends Del {
     const { oar, platta: p } = this.d, h = this.v.hundar[i], van = this.v.hundar[i ? 0 : 1], liten = this.ar(i, 'liten');
     if (h.z > oar[0][1] + 8 || h.z < this.slut || h.bubbla) return null;
     const jag = this.o(h), den = this.o(van), sist = oar.length - 1;
+    // Är vännen kvar på en ö går den tillbaka och hjälper till.
+    if (this.paPlattan(h) && h.z < oar[sist][1] && den >= 0 && den < sist) return ga(s, h, 0, oar[sist][1] + 1, 0.3);
     if (this.paPlattan(h) && h.z < oar[sist][1]) {
       if (this.z <= p.z1 + 0.1) return { ...ga(s, h, h.x, this.slut - 2.2), z: -1 };
       // På var sin sida: den stora lite närmare mitten, och den lilla väger emot.
