@@ -86,6 +86,8 @@ export class TradLage {
   private framkant: Kroppen;
   /** Hur länge den lilla har hängt på kanten av en hylla, och hur högt. */
   private kant = { t: 0, y: 0 };
+  /** Hur länge den lilla har stått under vinden utan att någon kan täppa till hålet. */
+  private nere = 0;
   private vantar: [number, number] = [0, 0];
   private narLange: [number, number] = [0, 0];
 
@@ -201,9 +203,10 @@ export class TradLage {
   /** Eldflugorna fångar den som ramlar och sätter tillbaka den på sin hylla. */
   private bars(h: HundLage, i: H, q: { t: number; fran: P3; till: P3 }) {
     q.t += DT;
-    const f = mjuk(q.t / T.bars), y = q.fran[1] + (q.till[1] + 0.25 - q.fran[1]) * f - (f >= 1 ? 0.25 : 0);
-    Object.assign(h, { x: q.fran[0] + (q.till[0] - q.fran[0]) * f, y, z: q.fran[2] + (q.till[2] - q.fran[2]) * f, vx: 0, vy: 0, vz: 0, paMarken: f >= 1, knuffar: false, fast: '', snurr: Math.sin(q.t * 9) * 0.16 * (1 - f) });
-    if (f < 1) return true;
+    // Är det långt upp bärs den först rakt upp genom stammen och sedan in över hyllan.
+    const langt = q.till[1] - q.fran[1] > 3, a = klam(q.t / (langt ? T.bars * 2 : T.bars)), f = mjuk(langt ? klam(a * 1.6) : a), inat = langt ? mjuk(klam(a * 2.2 - 1.2)) : f, y = q.fran[1] + (q.till[1] + 0.25 - q.fran[1]) * f - (a >= 1 ? 0.25 : 0);
+    Object.assign(h, { x: q.fran[0] + (q.till[0] - q.fran[0]) * inat, y, z: q.fran[2] + (q.till[2] - q.fran[2]) * f, vx: 0, vy: 0, vz: 0, paMarken: a >= 1, knuffar: false, fast: '', snurr: Math.sin(q.t * 9) * 0.16 * (1 - f) });
+    if (a < 1) return true;
     this.fangad = null;
     this.bygg.lyft(i);
     return true;
@@ -284,7 +287,13 @@ export class TradLage {
       if (n >= 0 && n > this.senast) bygg.framsteg(), bygg.hand('skog:steg', e.x, e.y, e.z, this.sk, n);
       this.senast = uppe ? d.hyllor.length : n;
       this.hogst = Math.max(this.hogst, this.senast);
-      return;
+      // Ramlade den ner förbi vinden när vännen redan har klättrat förbi hålet finns det ingen som kan täppa till det. Då bär eldflugorna upp den.
+      const [fran, till] = d.flykt, forbi = n === fran && this.hogst >= till && this.ute[till] > 0.6 && (this.uppe || (this.klatt.fas !== '' && this.klatt.pa > d.lufthal));
+      this.nere = forbi ? this.nere + DT : 0;
+      if (this.nere < T.nere) return;
+      this.nere = 0;
+      this.fangad = { t: 0, fran: [e.x, e.y, e.z], till: this.plats(till) };
+      return bygg.hand('skog:fangad', e.x, e.y + 0.4, e.z, this.sk);
     }
     // Nådde hoppet nästan ända upp hänger hon på kanten, och då lyfter eldflugorna upp henne.
     this.kant = this.inne(e) && Math.abs(e.y - this.kant.y) < 0.01 ? { t: this.kant.t + DT, y: e.y } : { t: 0, y: e.y };

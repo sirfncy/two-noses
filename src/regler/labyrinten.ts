@@ -367,6 +367,12 @@ export class LabyrintLage {
   utanfor(i: H, p: { x: number; z: number }): [number, number, number] | null {
     // Den stora kom över porten innan den lilla har öppnat den. Därinne kan den inte dra i roten, så den bärs tillbaka. Den lilla också, om lyktan fortfarande sover.
     if ((i === this.kl || !this.lykta.vack) && !this.klar && !this.port.port.vaken && this.port.port.stangd && p.z < this.d.rader[3] - 0.5 && p.z > this.d.gangar.fran) return [0.3, 0, this.d.rader[3] + 1.7];
+    // Har skivan vridit sig medan någon var utanför är öppningen på andra sidan. Då bärs den in till sitt märke.
+    const { skiva } = this;
+    if (this.port.port.vaken && !this.delat && !this.klar && skiva.varv && skiva.vrider < 0 && p.z < this.d.fran && p.z > this.d.gangar.slut && this.nat.langd(p.x, p.z, [skiva.d.x, skiva.d.z]) === null) {
+      const [x, z] = this.marke(i);
+      return [x, 0, z];
+    }
     if (!this.delat || this.port.slutS.oppen > 0.5) return null;
     const { gangar: g } = this.d, s = i === this.sk ? -1 : 1, h = this.v.hundar[i];
     if (p.z > g.fran || p.z < g.slut || Math.sign(p.x) === s) return null;

@@ -61,6 +61,14 @@ test('den lilla som ramlar inne i stammen bärs tillbaka till sin hylla av eldfl
   expect(Math.abs(v.hundar[LITEN].y - fore)).toBeLessThan(0.2);
   expect(v.hundar[LITEN].bubbla).toBe(0);
 }, 180000);
+test('ramlar den lilla ner förbi vinden när den stora har klättrat förbi hålet bär eldflugorna upp den igen', async () => {
+  const { v, trad } = await ny(), [fran, till] = D.flykt;
+  tills(v, () => trad.senast > till && trad.klatt.pa > D.lufthal, 60);
+  stall(v, LITEN, D.hyllor[fran].x, D.inne.z, D.hyllor[fran].y);
+  expect(kor(v, T.nere + 0.5, {}, { hallerFormaga: true })).toContain('skog:fangad');
+  kor(v, T.bars * 2 + 0.3, {}, { hallerFormaga: true });
+  expect({ hylla: trad.senast, bubbla: v.hundar[LITEN].bubbla }).toEqual({ hylla: till, bubbla: 0 });
+}, 180000);
 test('den stora tappar aldrig taget så högt att någon ramlar, och står på mossan när hon är uppe', async () => {
   const { v, trad } = await ny(), svavar: string[] = [];
   let klattrat = 0;

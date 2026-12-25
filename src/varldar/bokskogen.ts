@@ -368,7 +368,7 @@ function irrgangen(): Moment {
 }
 /** Den långa roten: den stora går ovanpå, och den lilla springer under och viker undan bladen. Ute över vattnet gungar den stora roten så att lianerna slaknar, och då väcker den lilla knutarna på stocken. */
 function roten(): Moment {
-  const { stam: { fot, id }, hinder, lianer, land: LAND } = SKOG.rot, bortom: P2 = [9.2, LAND - 1.4];
+  const { stam: { fot, id }, hinder, lianer, land: LAND } = SKOG.rot, bortom: P2 = [9.2, LAND - 1.4], bredvid: P2 = [6.8, LAND - 2];
   return {
     id, scen: 1, x: fot[0], z: -148, nara: 13, direkt: true, klar: (v) => over(v, LAND), // Kommer båda över på något annat sätt är det också bra.
     skall: (v, i) => {
@@ -383,7 +383,8 @@ function roten(): Moment {
       const [x, z] = a && a.s < hinder.at(-1)!.s ? hinder.at(-1)!.under : lianer[n].under!;
       return { x, z, nara: 0.5, gor: q.slak > 0 ? 'skall' : undefined };
     },
-    klibb: (v, i) => (iSkogen(v).rot.klar ? overGangen(iSkogen(v).rot.stock, bortom)(v, i) : { x: fot[0], z: fot[1], nara: 0.6, gor: 'skall' }),
+    // Den stora väntar en bit bort, så att den lilla får plats att kliva av stocken.
+    klibb: (v, i) => (iSkogen(v).rot.klar ? overGangen(iSkogen(v).rot.stock, bredvid)(v, i) : { x: fot[0], z: fot[1], nara: 0.6, gor: 'skall' }),
   };
 }
 /** Den ihåliga boken: den lilla lyser inifrån. Uppe på kanten öppnar sig knoppen när det lyser ur hålet, och bara den stora når den. */
