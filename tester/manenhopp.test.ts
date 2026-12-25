@@ -190,3 +190,16 @@ test('vagnen, bufferten och lyktan på land går att stöta emot, och rälsen g�
     expect(gar(i, [bx - 3, RAVINEN.fram + 1.6], [bx + 3, RAVINEN.fram + 1.6], 3).x).toBeGreaterThan(bx + 2);
   }
 });
+test('den som alltid börjar styra för sent i luften kommer över till slut, och ingen missar samma ställe hur många gånger som helst', async () => {
+  for (const sent of [0.45, 0.55, 0.65]) {
+    let luft = 0, flest = 0;
+    const { q, klar } = await kor({ sek: 300, varje: (v) => void (flest = Math.max(flest, hopp(v).forsok)), echo: (s, _q, v) => { luft = v.hundar[0].paMarken ? 0 : luft + 1; return luft && luft < sent / INST.steg ? { ...s, x: 0, z: 0 } : s; } });
+    expect({ sent, klar, natt: q.natt, svart: flest > 2, flest: flest <= I.vidare ? 'ok' : flest }).toEqual({ sent, klar: true, natt: HOPP.length, svart: true, flest: 'ok' });
+  }
+});
+test('hjälpen i luften växer först efter tre missar, och bara mot nästa sten', async () => {
+  const v = await skapa(vidSkal(2, lostaFore(manen, 2))), q = hopp(v);
+  expect([0, 1, 2, 3, 4].map((n) => ((q.forsok = n), q.mer(0)))).toEqual([0, 0, 0, I.mer, I.mer * 2]);
+  q.natt = 0;
+  expect([q.mer(0), q.mer(1)]).toEqual([0, I.mer * 2]);
+});
