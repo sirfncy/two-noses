@@ -86,7 +86,7 @@ test('chokladen: den lilla blir varm och kvick, isen smälter där den står och
 });
 test('två datorhundar klarar vallen och chokladen från alla håll, i alla roller', async () => {
   let s = 7; const slump = () => ((s = (s * 48271) % 2147483647), s / 2147483647), fel: string[] = [];
-  for (const [losta, z0, z1, klar, max] of [[[], -316, -312, 'vallen', 24], [['vallen', 'lavinen', 'liften'], -724.2, -710, 'chokladen', 26]] as [string[], number, number, string, number][]) for (const dator of [-1, 0, 1]) for (let n = 0; n < 8; n++) {
+  for (const [losta, z0, z1, klar, max] of [[[], -316, -312, 'vallen', 24], [['vallen', 'lavinen', 'liften'], -764.2, -750, 'chokladen', 26]] as [string[], number, number, string, number][]) for (const dator of [-1, 0, 1]) for (let n = 0; n < 8; n++) {
     const v = await skapa(vidSkal(SKALNR.kronet, [...lostaFore(bana, SKALNR.kronet), ...losta])), k = [new Kompis(dator !== 0), new Kompis(dator !== 1)];
     const p = [0, 1].map(() => [slump() * 22 - 11, z0 + slump() * (z1 - z0)]);
     if (f(v).runt().some(([x, z, r]) => p.some((q) => Math.hypot(q[0] - x, q[1] - z) < r + 0.6)) || v.bana.skalar.some((q) => p.some((w) => Math.hypot(w[0] - q.x, w[1] - q.z) < 1.8)) || Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) < 1) { n--; continue; }

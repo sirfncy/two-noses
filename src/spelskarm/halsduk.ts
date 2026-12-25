@@ -144,7 +144,7 @@ export class Toppvy {
     }
   }
   rita(hundar: readonly Hund[], t: number, dt: number) {
-    const { vy } = this, { v } = vy, f = v.egna as Fjallet, H = f.halsduk, [x, y, z] = H.plats, L = v.med('skall'), nara = v.hundar.some((h) => h.z < -978), syns = nara && v.hundar.some((h) => h.z < -1004);
+    const { vy } = this, { v } = vy, f = v.egna as Fjallet, H = f.halsduk, [x, y, z] = H.plats, L = v.med('skall'), nara = v.hundar.some((h) => h.z < -1018), syns = nara && v.hundar.some((h) => h.z < -1044);
     for (const q of [...this.halvor, ...this.hang]) q.g.visible = syns;
     this.hog.visible = this.marken.visible = syns;
     this.tofs.forEach((q) => (q.visible = syns));
@@ -238,7 +238,7 @@ export class Toppvy {
     // ---------- Var de ska stå ----------
     [L, 1 - L].forEach((i, n) => {
       const h = v.hundar[i], [ax, , az] = H.anden(i as 0 | 1, 0);
-      this.upp[n].rita(t, dt, !vy.film && !H.bitit[i] && !H.loss && !h.ombord && Math.hypot(h.x - ax, h.z - az) < 9 && h.z < -1018 ? [ax, az] : null, H.vid(h, i as 0 | 1));
+      this.upp[n].rita(t, dt, !vy.film && !H.bitit[i] && !H.loss && !h.ombord && Math.hypot(h.x - ax, h.z - az) < 9 && h.z < -1058 ? [ax, az] : null, H.vid(h, i as 0 | 1));
     });
   }
 }

@@ -332,8 +332,12 @@ export const INST = {
      * latt är hur mycket lättare det blir för varje miss, lugnt hur mycket långsammare, och efter `sjalv` missar på samma ställe löser det sig ändå. kropp är hur nära hindret man tar i det.
      */
     lavin: { rasar: 3.6, vitt: 1.2, skakar: 1.5, stannar: 1.1, snubblar: 0.6, fart: [5.5, 7.2], sidled: 5, langs: 4.4, spann: 2.4, avst: 12, langt: 34, traff: 6.2, hamtar: 0.75, narmast: 3, hopp: [1.15, 0.74], stot: { nar: 6, tid: 0.5, fart: 5, vila: 0.3 }, skall: 7, port: { nar: 9, ihop: 0.35 }, latt: 0.25, lugnt: 0.15, sjalv: 5, oppnas: 0.28, sten: 0.85, djup: 0.72, bom: 5, kropp: { vagg: 0.8, bom: 0.5, tappar: 0.6, spricka: 0.9, sten: 0.5, port: 0.8 } },
-    /** Ankarliften: farten upp (m/s), hur fort den kommer i gång, hur fort hundarna flyttar sig längs bygeln och hur långt ut de når. */
-    lift: { fart: 5.6, drar: 2.2, sidled: 2.6, ut: [0.45, 1.9] },
+    /**
+     * Ankarliften: farten upp (m/s), hur fort den kommer i gång, hur fort hundarna flyttar sig längs bygeln och hur långt ut de når (minus är över på vännens sida).
+     * Bygeln: hur mycket tyngre den stora är, hur snabbt det väger över, hur mycket det bromsar och reser sig självt, och vid vilken lutning den tippar. isar är hur nära varandra de får stå.
+     * hopp är farten uppåt och tyngdkraften. over är så långt över på vännens sida man ska vara för att klara en stolpe. kanar är farten ner på magen. stot är knuffen bygeln får av en miss. latt är hur mycket lättare allt blir för varje miss, och sent hur många sekunder för sent man då får hoppa och ducka.
+     */
+    lift: { fart: 4.8, drar: 2.2, sidled: 3, ut: [-0.6, 1.9], tung: 1.7, vager: 1.75, broms: 3.2, reser: 5, tippar: 0.52, isar: 0.86, hopp: [4.3, 14], over: -0.05, kanar: 9, stot: 1.9, latt: 0.14, sent: 0.08 },
     /** Isproppen i tunnelns mynning: hur snabbt repet spänns, hur spänt det ska vara för att den lilla ska få plats i glipan, hur nära den ska stå och hur fort den kryper in. */
     propp: { spann: 2.4, glipa: 0.6, nar: 1.3, kryper: 0.28 },
     /** Blåsten i skaret: farten bakåt för den lilla när den står still och när den springer emot, den storas fart framåt, hur brett det är lä bakom den, hur många meter den går innan den är insnöad, hur länge den står så innan den nyser loss sig själv, hur länge den lilla orkar emot innan den rullar iväg, hur länge det tar för blåsten att mojna, och hur länge den blåser på en ensam som är kvar. */

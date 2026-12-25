@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { type Ankarliften, LIFTMATT, linan, stolparna } from '../regler/ankarliften';
+import { type Ankarliften, type Lifthinder, LIFTMATT, linan, stolparna } from '../regler/ankarliften';
 import type { Fjallet } from '../regler/fjallet';
 import type { Handelse } from '../regler/varld';
 import type { Kallpensel } from './fjall';
@@ -7,8 +7,8 @@ import { SNO } from './fjallfarg';
 import { Narflock } from './fjallflock';
 import type { Snorok } from './fjallhund';
 import { paSno } from './fjalltecken';
-import { driva } from './fjallvaxt';
-import { farga, ihop, lada, pa, piller, ring, ror } from './former';
+import { driva, istapp, klump } from './fjallvaxt';
+import { farga, ihop, lada, pa, piller, ring, ror, slump } from './former';
 import type { P3 } from './mjuk';
 import { Handlingsknapp } from './symbol';
 import type { Varldsvy } from './varldsvy';
@@ -18,7 +18,8 @@ type G = THREE.BufferGeometry;
 const V3 = THREE.Vector3, P = Math.PI, M = LIFTMATT;
 const klam = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mot = (a: number, b: number, f: number) => a + (b - a) * f;
 const bland = (a: string, b: string, t: number) => new THREE.Color(a).lerp(new THREE.Color(b), klam(t));
-const ROD = '#cf5642', GRADDE = '#f3e5cd', JARN = '#4f587a', LJUSJARN = '#8f9ac0', TRA = '#b97f52', MORK = '#6e4531';
+const ROD = '#cf5642', GRADDE = '#f3e5cd', JARN = '#4f587a', LJUSJARN = '#8f9ac0', TRA = '#b97f52', MORK = '#6e4531', /** Det kalla ljuset gör gult till beige, därför är skyltarnas färger starkare än ringarnas. */
+  BLA = '#2b7df2', GUL = '#ffa800';
 const kall = (g: G): G => (g.index ? g.toNonIndexed() : g).deleteAttribute('uv');
 /** Så långt är det mellan byglarna på linan, och så långt framför hundarna deras egen sitter fast. */
 const EMELLAN = 17, FORE = 2.5;
@@ -62,6 +63,37 @@ function hus(): G[] {
   return s.map(kall);
 }
 
+/** En rund skylt i hundens färg med en pil som säger vad den ska göra: upp är hoppa, ner är ducka och åt sidan är att svänga över till vännen. */
+function skylt(farg: string, vinkel: number, fot = 1.7): G[] {
+  const d = new THREE.Shape([[-0.15, -0.3], [0.15, -0.3], [0.15, 0.02], [0.33, 0.02], [0, 0.36], [-0.33, 0.02], [-0.15, 0.02]].map(([x, y]) => new THREE.Vector2(x, y))), y = fot + 0.3;
+  return [
+    pa(piller(0.06, fot + 0.1, (_x, h) => bland(MORK, TRA, 0.6 + h * 0.2)), 0, fot / 2, 0), pa(farga(new THREE.CylinderGeometry(0.56, 0.56, 0.08, 26), GRADDE), 0, y, 0, [P / 2, 0, 0]), pa(ring(0.54, 0.06, farg), 0, y, 0.03),
+    pa(farga(new THREE.ExtrudeGeometry(d, { depth: 0.05, bevelEnabled: false }), farg), 0, y, 0.04, [0, 0, vinkel]), pa(driva(0.4, 0.13, 0.12, 11), 0, y + 0.5, 0), pa(driva(0.42, 0.24, 0.38, 8), 0, -0.02, 0),
+  ].map(kall);
+}
+/** Guppet: en slät våg av hårt packad snö tvärs över båda spåren. */
+const gupp = (): G[] => [pa(driva(2.75, 0.34, 0.95, 31), 0, -0.02, 0), pa(driva(1.2, 0.28, 0.75, 32), -2, 0, 0.1), pa(driva(1.1, 0.26, 0.7, 33), 2.1, 0, -0.1)].map(kall);
+/** Grenen kommer in från sidan, tung av snö, och slutar precis före bygelns rör. Den hänger så lågt att hunden måste ducka, och bandet har hundens färg. Origo är stammens fot. */
+const GRENFOT = 3.5, GRENHOJD = [0.98, 1.24];
+function gren(sida: number): G[] {
+  const h = GRENHOJD[sida < 0 ? 0 : 1], farg = sida < 0 ? BLA : GUL, bark = (_x: number, y: number, z: number) => bland(MORK, TRA, 0.45 + Math.sin(y * 9 + z * 20) * 0.2), ut = GRENFOT - 0.42, p: P3[] = [[0, h + 0.85, 0], [-ut * 0.3, h + 0.62, 0.03], [-ut * 0.65, h + 0.3, -0.02], [-ut, h + 0.14, 0.02]];
+  return [
+    ror(p, 0.12, bark, 16, 8), ror([[-ut * 0.42, h + 0.5, 0], [-ut * 0.62, h + 0.75, 0.12], [-ut * 0.74, h + 1.05, 0.16]], 0.05, bark, 8, 6), ror([[-ut * 0.7, h + 0.27, 0], [-ut * 0.84, h + 0.5, -0.14], [-ut * 0.9, h + 0.74, -0.2]], 0.045, bark, 8, 6),
+    pa(farga(new THREE.CylinderGeometry(0.17, 0.17, 0.44, 12), farg), -ut * 0.86, h + 0.21, 0, [0, 0, P / 2 - 0.2]),
+    ...[0.14, 0.36, 0.56, 0.74, 0.95].map((f, k) => pa(driva(0.42 + slump(k, 6) * 0.14, 0.24, 0.24, k + 40), -ut * f, h + 0.86 - 0.72 * f + (f > 0.9 ? 0.08 : 0.04), 0)), ...[0.3, 0.52, 0.72].map((f, k) => pa(istapp(0.2 + slump(k, 8) * 0.12, 0.05, k), -ut * f, h + 0.74 - 0.72 * f, 0)),
+  ].map((g) => kall(sida > 0 ? g : pa(g, 0, 0, 0, [0, P, 0])));
+}
+/** Stammen som grenen sitter på: en gammal björk med snö i klykan. */
+const stammen = (sida: number): G[] => {
+  const h = GRENHOJD[sida < 0 ? 0 : 1] + 0.85;
+  return [ror([[0, -0.3, 0], [sida * 0.08, h * 0.5, 0], [0, h, 0], [sida * 0.35, h + 1.2, -0.1], [sida * 0.5, h + 2.1, -0.15]], 0.19, (_x, y) => (Math.sin(y * 13) > 0.72 ? '#4b4358' : bland('#d9d3df', '#fbf7f2', 0.5 + Math.sin(y * 5) * 0.4)), 18, 10), pa(driva(0.62, 0.34, 0.58, 14), 0, 0, 0), pa(driva(0.34, 0.2, 0.3, 15), 0, h + 0.1, 0), ror([[sida * 0.2, h + 0.7, 0], [sida * 0.9, h + 1.3, 0.1], [sida * 1.3, h + 1.7, 0.1]], 0.06, '#e6e0e8', 8, 6)].map(kall);
+};
+/** Stolpen mitt i spåret, med tjock vaddering i hundens färg och en pil åt vännens håll. */
+const hinderstolpe = (sida: number): G[] => {
+  const farg = sida < 0 ? BLA : GUL;
+  return [...skylt(farg, sida < 0 ? -P / 2 : P / 2, 1.75), pa(farga(new THREE.CylinderGeometry(0.24, 0.24, 1.25, 16, 6), (_x, y) => (Math.abs(y) > 0.5 || Math.abs(y) < 0.1 ? GRADDE : farg)), 0, 0.78, 0), pa(klump(0.5, 0.3, 0.44, 3), 0.1, 0.02, 0.12)].map(kall);
+};
+
 /** Ankarliften upp för fjället. */
 export class Liftvy {
   private byglar: Narflock;
@@ -70,11 +102,17 @@ export class Liftvy {
   private ringar;
   private knappar = { skall: new Handlingsknapp('skall', 0.8, 30), klibb: new Handlingsknapp('klibb', 0.8, 30) };
   private gick = 0;
+  /** Grenarna gungar när någon slår i dem, och snön som ligger på dem rasar. */
+  private grenar: [Narflock, Narflock];
+  private small: Record<string, number> = {};
+  private blaser = 0;
   constructor(private vy: Varldsvy, private yta: (x: number, z: number) => number, pensel: Kallpensel, private rok: Snorok) {
     const { d } = this.q;
     this.byglar = new Narflock(vy, [{ g: bygelform(), kant: 0.04 }], 16);
     this.snoren = new Narflock(vy, [{ g: farga(new THREE.CylinderGeometry(0.026, 0.026, 1, 6).translate(0, 0.5, 0), JARN), kant: 0 }], 16);
     this.hjulen = new Narflock(vy, [{ g: vandhjul(), kant: 0.045 }], 2);
+    this.grenar = [-1, 1].map((s) => new Narflock(vy, [{ g: ihop(gren(s)), kant: 0.035 }], 8)) as [Narflock, Narflock];
+    d.hinder.forEach((q) => this.hinder(q, pensel));
     for (const k of [this.knappar.skall, this.knappar.klibb]) vy.rot.add(k.g);
     this.ringar = (['skall', 'klibb'] as const).map((vem) => { const [x, z] = this.q.plats(vy.v.med(vem) as 0 | 1); return paSno(vy.ring(0.72, vem, 'klick', x, this.q.hojd(z) + 0.05, z)); });
     // ---------- Masterna, linan och husen ----------
@@ -82,7 +120,7 @@ export class Liftvy {
     punkter.forEach(({ z, sida, fast }) => pensel.lagg(z, ...mast(sida, fast ? M.station : M.lina).map((g) => pa(g, d.x, this.q.hojd(z), z))));
     for (const lx of [0, M.retur]) for (let i = 1; i < punkter.length; i++) {
       const [a, b] = [punkter[i - 1].z, punkter[i].z], n = 7, p = Array.from({ length: n + 1 }, (_, k): P3 => { const z = mot(a, b, k / n); return [d.x + lx, linan(d, z), z]; });
-      pensel.lagg((a + b) / 2, kall(ror(p, 0.045, '#39415f', 14, 6)));
+      pensel.lagg((a + b) / 2, kall(ror(p, 0.03, '#4a5376', 14, 6)));
     }
     const [hx, hz] = M.hus, hy = this.q.hojd(d.bas + hz);
     pensel.lagg(d.bas + hz, ...hus().map((g) => pa(g, d.x + hx, hy, d.bas + hz)));
@@ -96,6 +134,14 @@ export class Liftvy {
     }
   }
   private get q(): Ankarliften { return (this.vy.v.egna as Fjallet).lift; }
+  /** Det som kommer emot dem, och skyltarna bredvid som säger vad man ska göra. */
+  private hinder(q: Lifthinder, pensel: Kallpensel) {
+    const { d } = this.q, lagg = (x: number, g: G[], z = q.z) => pensel.lagg(q.z, ...g.map((k) => pa(k, d.x + x, this.yta(d.x + x, z), z)));
+    if (q.typ === 'stolpe') return lagg(q.sida! * 1.02, hinderstolpe(q.sida!));
+    if (q.typ === 'gupp') lagg(0, gupp());
+    else for (const s of [-1, 1]) lagg(s * GRENFOT, stammen(s));
+    for (const s of [-1, 1]) lagg(s * (q.typ === 'gupp' ? 3.1 : 4.5), skylt(s < 0 ? BLA : GUL, q.typ === 'gupp' ? 0 : P, q.typ === 'gupp' ? 1.25 : 1.6), q.z + 0.25);
+  }
   /** Ett blankt skidspår, blåare i mitten. */
   private spar(rader: P3[][]): G {
     const Q: number[] = [], C: number[] = [], f = ['#dfeafb', '#a9c2ea', '#a9c2ea', '#dfeafb'].map((q) => new THREE.Color(q));
@@ -106,6 +152,18 @@ export class Liftvy {
   }
 
   handelse(h: Handelse) {
+    const { d } = this.q, runt = (n: number, r: number, upp: number, y = 0) => { for (let i = 0; i < n; i++) { const a = (i / n) * 2 * P; this.rok.puff([h.x + Math.sin(a) * 0.2, h.y + y, h.z + Math.cos(a) * 0.2], [Math.sin(a) * r, upp, Math.cos(a) * r], 0.2, 0.6, 0.5, 2, 1.4); } };
+    if (h.typ === 'fjall:smack' || h.typ === 'fjall:undergren') {
+      // Snön rasar från grenen, mest om någon slog i den.
+      const q = d.hinder.reduce((a, b) => (Math.abs(b.z - h.z) < Math.abs(a.z - h.z) ? b : a)), slog = h.typ === 'fjall:smack', sidor = slog ? [h.hund === this.vy.v.med('skall') ? -1 : 1] : [-1, 1];
+      for (const s of sidor) {
+        this.small[`${q.z}${s}`] = slog ? 1 : 0.3;
+        for (let i = 0; i < (slog ? 9 : 3); i++) this.rok.puff([d.x + s * (0.6 + i * 0.28), this.q.hojd(q.z) + 1.5, q.z], [s * 0.2, 0.4 - (i % 3) * 0.5, 0.6], slog ? 0.24 : 0.14, 0.9, 0.55, 1.6, 2.2);
+      }
+    }
+    if (h.typ === 'fjall:guppar' || h.typ === 'fjall:stolpen') runt(9, 1.7, 1.2);
+    if (h.typ === 'fjall:liftduns') runt(5, 1, 0.5);
+    if (h.typ === 'fjall:valter') runt(16, 2.4, 1.7, 0.3);
     if (h.typ === 'fjall:bygeln') for (let i = 0; i < 6; i++) this.rok.puff([h.x, h.y - 0.4, h.z], [Math.sin(i) * 1.1, 0.7, Math.cos(i) * 1.1], 0.18, 0.5, 0.5, 2, 1.2);
   }
 
@@ -121,8 +179,20 @@ export class Liftvy {
 
   rita(t: number, dt: number) {
     const { q, vy } = this, { d } = q, { andel, film, v } = vy, z = mot(q.forrZ, q.z, andel), nara = !film && v.hundar.some((h) => h.z < d.bas + 34 && h.z > d.topp - 30);
-    [this.byglar, this.snoren, this.hjulen].forEach((f) => f.borja());
+    const flockar = [this.byglar, this.snoren, this.hjulen, ...this.grenar];
+    flockar.forEach((f) => f.borja());
     if (nara) {
+      for (const h of d.hinder) if (h.typ === 'gren') [-1, 1].forEach((s, n) => {
+        const id = `${h.z}${s}`, slog = (this.small[id] = Math.max(0, (this.small[id] ?? 0) - dt * 0.55)), x = d.x + s * GRENFOT, a = Math.sin(t * 1.1 + h.z + s) * 0.012 + Math.sin((1 - slog) * 26) * slog * slog * 0.22;
+        this.grenar[n].lagg(h.z, new THREE.Matrix4().makeRotationZ(a).setPosition(x, q.hojd(h.z), h.z));
+      });
+      // Vindbyarna syns som snö som yr tvärs över spåret, redan innan de kommer fram.
+      const by = d.byar.find(([a, b]) => z < a + 7 && z > b);
+      this.blaser += by && q.lage === 'aker' ? dt * 46 : 0;
+      for (; this.blaser > 1 && by; this.blaser--) {
+        const s = Math.sign(by[2]), zz = Math.min(by[0], Math.max(by[1], z + 3 - Math.random() * 15)), y = Math.random();
+        this.rok.puff([d.x - s * (4 + Math.random() * 3), q.hojd(zz) + 0.2 + y * 2.4, zz], [s * (9 + Math.random() * 4), 0.1, 0.4], 0.1 + Math.random() * 0.12, 0.85, 0.42, 0.35, 1.2);
+      }
       const lut = mot(q.forrLut, q.lut, andel), x = d.x + mot(q.forrX, q.x, andel), pa_ = q.lage !== 'framme';
       if (pa_) this.bygel(0, z - FORE, new V3(x, q.hojd(z) + 0.52 + (q.lage === 'vantar' ? Math.sin(t * 1.7) * 0.02 : 0), z + 0.55), lut);
       // De tomma byglarna hänger högt, på väg upp till vänster och ner till höger.
@@ -139,11 +209,14 @@ export class Liftvy {
       if (this.gick > 1) { this.gick = 0; const [hx, hz] = M.hus; this.rok.puff([d.x + hx + 0.55, q.hojd(d.bas) + 3.4, d.bas + hz - 0.5], [0.25, 1.1, 0.1], 0.2, 1.8, 0.5, 2.8); }
     }
     for (const [n, vem] of (['skall', 'klibb'] as const).entries()) {
-      const i = v.med(vem) as 0 | 1, h = v.hundar[i], [x, pz] = q.plats(i), visa = !film && q.lage === 'vantar' && h.ombord !== d.id, l = Math.hypot(h.x - x, h.z - pz);
+      const i = v.med(vem) as 0 | 1, h = v.hundar[i], [x, pz] = q.plats(i), visa = !film && q.lage === 'vantar' && h.ombord !== d.id, l = Math.hypot(h.x - x, h.z - pz), fram = q.framfor;
       this.ringar[n].rita(t, dt, { visa: visa && nara, nara: l < 1.3 });
-      this.knappar[vem].g.position.set(x, q.hojd(pz) + 1.75, pz + 0.55);
-      this.knappar[vem].rita(t, dt, visa && l < 5, l < 1.3);
+      // På väg upp sitter knappen över hunden som ska hålla den nere: under en gren, när vännen svänger över och när bygeln håller på att tippa.
+      const nu = !film && q.lage === 'aker' && !q.upp[n] && (Math.abs(q.lut) > 0.3 || (!!fram && ((fram.q.typ === 'gren' && fram.om < 1.05) || (fram.q.typ === 'stolpe' && fram.om < 1.1 && (fram.q.sida === 1 ? 1 : 0) !== n)))), K = this.knappar[vem];
+      if (q.lage === 'vantar') K.g.position.set(x, q.hojd(pz) + 1.75, pz + 0.55);
+      else K.g.position.set(d.x + mot(q.forrX, q.x, andel) - d.x + (n ? 1 : -1) * q.ut[n], q.hojd(z) + (n ? 2.25 : 1.75), z);
+      K.rita(t, dt, (visa && l < 5) || nu, visa ? l < 1.3 : q.ner[n] > 0.5);
     }
-    [this.byglar, this.snoren, this.hjulen].forEach((f) => f.klar());
+    flockar.forEach((f) => f.klar());
   }
 }

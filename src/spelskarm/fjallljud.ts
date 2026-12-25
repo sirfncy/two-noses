@@ -226,6 +226,18 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, lit
   bygeln: (_, liten) => ({ in: [['tra-duns', liten ? 0.34 : 0.5, 0, { fart: liten ? 1.2 : 0.95 }], ['rep-knak', 0.26, 0.05]], annars: () => brus(0.06, 1300, 0.3), ton: () => klang(skala(liten ? 0 : -5), 0.35, { styrka: 0.11 }) }),
   liften: () => ({ in: [['lucka', 0.34, 0, { fart: 0.8 }], ['rep-knak', 0.5, 0.1, { fart: 0.7 }], ['svep', 0.3, 0.2, { fart: 0.6 }]], annars: () => (brus(0.1, 700, 0.5), brus(0.5, 1200, 0.2, 0.1)), ton: () => [0, 1, 2, 3].forEach((k) => klang(skala(k - 6), 0.35, { styrka: 0.1, om: 0.05 + k * 0.1 })) }),
   avliften: () => ({ in: [['rep-knak', 0.4, 0, { fart: 1.2 }], ['svep', 0.36, 0, { fart: 0.9 }]], annars: () => brus(0.2, 1500, 0.3), ton: () => klart(0.1, 0, 0.1) }),
+  // På väg upp: varje hinder som båda klarar är nästa ton i en liten trappa, och en miss är en mjuk duns.
+  liftskutt: (_, liten) => ({ in: [['svep', 0.2, 0, { fart: liten ? 1.35 : 1.1 }]], annars: () => brus(0.12, 1800, 0.14), ton: () => sinus(liten ? 440 : 294, liten ? 698 : 466, 0.14, 0.09) }),
+  liftduns: (_, liten) => ({ in: [['tass-sno', liten ? 0.36 : 0.5, 0, { fart: liten ? 1.15 : 0.85 }]], annars: () => brus(0.09, 900, 0.26), ton: () => pomf(liten ? 0.35 : 0.6) }),
+  overgupp: (h) => ({ ton: () => [0, 2].forEach((k, i) => klang(skala(-5 + ((h.nr ?? 0) % 8) + k), 0.4, { styrka: 0.1, om: i * 0.07 })) }),
+  undergren: (h) => ({ in: [['tass-lov', 0.2, 0, { fart: 1.2 }]], annars: () => brus(0.1, 2400, 0.14), ton: () => [0, 2].forEach((k, i) => klang(skala(-5 + ((h.nr ?? 0) % 8) + k), 0.4, { styrka: 0.1, om: i * 0.07 })) }),
+  svangde: (h) => ({ in: [['svep', 0.24, 0, { fart: 1.05 }]], annars: () => brus(0.16, 1500, 0.16), ton: () => [0, 2, 4].forEach((k, i) => klang(skala(-5 + ((h.nr ?? 0) % 8) + k), 0.4, { styrka: 0.09, om: i * 0.06 })) }),
+  guppar: (_, liten) => ({ in: [['studs', 0.42, 0, { fart: liten ? 1.2 : 0.9 }], ['tass-sno', 0.4, 0.03]], annars: () => brus(0.1, 800, 0.36), ton: () => sinus(262, 165, 0.18, 0.14) }),
+  smack: (_, liten) => ({ in: [['tra-duns', 0.34, 0, { fart: 1.3 }], ['tass-lov', 0.4, 0.02, { fart: 0.9 }], ['snoras', 0.3, 0.1, { fart: 1.5, langd: 0.5 }]], annars: () => brus(0.2, 1200, 0.4), ton: () => sinus(liten ? 392 : 262, liten ? 220 : 147, 0.2, 0.14) }),
+  stolpen: (_, liten) => ({ in: [['studs', 0.5, 0, { fart: 0.8 }], ['tra-duns', 0.36, 0, { fart: 1.1 }]], annars: () => brus(0.12, 700, 0.4), ton: () => sinus(liten ? 349 : 233, liten ? 175 : 117, 0.22, 0.15) }),
+  vippar: () => ({ in: [['rep-knak', 0.34, 0, { fart: 1.25 }]], annars: () => brus(0.08, 1100, 0.2), ton: () => [0, 0.14].forEach((om) => tonen(330, 294, 0.12, { styrka: 0.07, om })) }),
+  valter: () => ({ in: [['tra-duns', 0.5, 0, { fart: 0.9 }], ['snoras', 0.6, 0.05, { fart: 1.1 }], ['svep', 0.4, 0.2, { fart: 0.7 }]], annars: () => brus(0.5, 900, 0.5), ton: () => sinus(523, 131, 0.6, 0.16) }),
+  nybygel: () => ({ in: [['tra-duns', 0.3, 0, { fart: 1.1 }], ['rep-knak', 0.3, 0.05]], annars: () => brus(0.08, 1000, 0.3), ton: () => [0, 2].forEach((k, i) => klang(skala(k - 6), 0.35, { styrka: 0.1, om: i * 0.09 })) }),
   // Sådant som bara är roligt.
   klocka: (h) => ({ ton: () => isklang((h.nr ?? 0) - 1, 0.15, 0, 1.5) }),
   ripa: () => ({ in: [['vingar', 0.5], ['vingar', 0.4, 0.3, { fart: 1.15 }], ['vingar', 0.28, 0.6, { fart: 1.2 }], ['tass-sno', 0.4, 0, { fart: 1.3 }]], annars: () => [0, 0.09, 0.18, 0.27, 0.36, 0.45].forEach((om) => brus(0.05, 1300, 0.26, om)), ton: ripan }),
@@ -347,6 +359,8 @@ export class Fjallslingor {
     }
     // Liftens maskin tuffar nere i dalen, och hjulen klickar när bygeln går under en mast.
     if (f.lift.lage === 'aker') {
+      const blas = Math.min(1, Math.abs(f.lift.vinden(f.lift.z - 2)));
+      if (blas > 0.05) runt('miljo-vind', 0.12 + blas * 0.2, 1.1 + blas * 0.15, 0.25);
       runt('surr', 0.07, 0.62 + f.lift.fart * 0.02, 0.4);
       if (this.dags('liften', 0.34, 0.36)) klang(skala(-10 + (Math.floor(this.tid * 2.9) % 2) * 2), 0.12, { styrka: 0.045 });
     }

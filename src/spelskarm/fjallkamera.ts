@@ -14,12 +14,12 @@ const V3 = THREE.Vector3;
 /** Var molnen ligger. Åker kameran genom dem blir allt vitt en stund. */
 const MOLNEN = 11.4;
 /** I hoppet åker kameran med på höger sida: så långt från släden, så högt, och där släden är mitt i bilden. Kronan slår ut rakt bakom den. */
-const BREDVID = { ut: 17, y: 30.4, z: -994.6 }, KRONAN = [-Math.PI / 2, 0.235] as const;
+const BREDVID = { ut: 17, y: 30.4, z: -1034.6 }, KRONAN = [-Math.PI / 2, 0.235] as const;
 
 /** Vilket läge kameran har, dess plats, vad den tittar på och hur snabbt den följer med. */
-interface Vinkel { namn: 'gubben' | 'kanten' | 'aker' | 'hoppar' | 'toppen' | 'vaggen' | 'vinschen' | 'himlen' | 'gropen' | 'djupet' | 'bjornen' | 'gondolen' | 'krasch' | 'platan' | 'kriget' | 'lavinen' | 'sjon' | 'hem'; lage: P3; mal: P3; f: number; vikt: number; fov?: number }
+interface Vinkel { namn: 'gubben' | 'kanten' | 'aker' | 'hoppar' | 'toppen' | 'vaggen' | 'vinschen' | 'himlen' | 'gropen' | 'djupet' | 'bjornen' | 'gondolen' | 'krasch' | 'platan' | 'kriget' | 'lavinen' | 'sjon' | 'hem' | 'liften'; lage: P3; mal: P3; f: number; vikt: number; fov?: number }
 /** Så många sekunder tar det att gå över till ett läge. `spelet` är den vanliga kameran. */
-const BYTE = { spelet: 1.9, gubben: 1.1, vaggen: 1.9, vinschen: 1.5, kanten: 1.3, aker: 1, hoppar: 1.25, toppen: 1.4, himlen: 1.3, gropen: 1.2, djupet: 1.3, bjornen: 1.7, sjon: 1.5, hem: 1.6, gondolen: 1.5, krasch: 1.1, platan: 1.3, kriget: 1.3, lavinen: 1.2 };
+const BYTE = { spelet: 1.9, gubben: 1.1, vaggen: 1.9, vinschen: 1.5, kanten: 1.3, aker: 1, hoppar: 1.25, toppen: 1.4, himlen: 1.3, gropen: 1.2, djupet: 1.3, bjornen: 1.7, sjon: 1.5, hem: 1.6, gondolen: 1.5, krasch: 1.1, platan: 1.3, kriget: 1.3, lavinen: 1.2, liften: 1.8 };
 type Namn = keyof typeof BYTE;
 /** Så långt framför kameran ligger punkten den tittar på när två lägen blandas. */
 const BLICK = 20;
@@ -99,8 +99,13 @@ export class Fjallkamera {
       const upp = mot(mot(8.5, lavin.lage === 'rasar' ? 5.2 : 8.2, f), 9.2, sida), blick = lavin.lage === 'rasar' ? 5.5 : 1.4;
       return { namn: 'lavinen', lage: [x * 0.4 + sida * bort * 0.92, mot(lavin.hojd(zz), mark, f) + upp, kz], mal: [x * 0.6, lavin.hojd(zz) + mot(0.9, blick, f), zz + mot(-3.2, 2.5, f)], f: 9, vikt: 1, fov: mot(36, 43, f) };
     }
+    // I liften åker kameran bakom dem, strax över linan, så att det som kommer syns i god tid.
+    if (lift.lage === 'aker' || lift.lage === 'kanar') {
+      const zz = mot(lift.forrZ, lift.z, vy.andel), hx = mot(lift.forrX, lift.x, vy.andel), kz = zz + 10.6 * smal;
+      return { namn: 'liften', lage: [hx * 0.5 - 1.9, lift.hojd(zz) + 6.9, kz], mal: [hx * 0.7 - 0.2, lift.hojd(zz - 5) + 0.4, zz - 5], f: 5, vikt: 1 };
+    }
     // Uppe på toppen ligger kameran lågt, med bergen och norrskenet rakt fram.
-    if (z < -998) {
+    if (z < -1038) {
       const bort = (15.5 + Math.max(0, isar - 5) * 0.8) * smal, lugn = S.lage === 'landar' ? 3 : 2.2;
       return { namn: 'toppen', lage: [x * 0.7, S.d.slut[1] + 4.5, z + bort], mal: [x * 0.85, S.d.slut[1] + 2.9, z - 4], f: lugn, vikt: 1 };
     }
@@ -158,7 +163,7 @@ export class Fjallkamera {
     const U = ungen.d;
     if (bjornen.lost && !ungen.klar && Math.max(a.z, o.z) < U.strand[0] + 5 && z > U.mur.z - 4) {
       const iland = ungen.unge.lage !== 'flaket', slut = ungen.hemtid > 0, isar_ = Math.abs(a.z - o.z), bred = Math.abs(a.x - o.x) / 2 + 2.2, bort = Math.max(iland ? 12.5 : 13.5, bred / (0.325 * aspect), isar_ * 0.75 + 8);
-      if (slut) return { namn: 'hem', lage: [1.2, U.y + 5.2, U.hem[1] + 13.5], mal: [1, U.y + 1.1, U.hem[1] - 1], f: 2.4, vikt: 1 };
+      if (slut) return { namn: 'hem', lage: [0.7, U.y + 9.4, U.hem[1] + 11.5], mal: [0.8, U.y + 0.9, U.hem[1] - 1.4], f: 2.4, vikt: 1 };
       return { namn: iland ? 'hem' : 'sjon', lage: [x * 0.6, U.y + bort * (iland ? 0.6 : 0.82), z + bort * (iland ? 1 : 0.86)], mal: [x * 0.72, U.y + 0.2, z - (iland ? 2.6 : 2)], f: 2.6, vikt: 1 };
     }
     // I blåsten ser den ner på hundarna. När det mojnar sänker den sig, och himlen kommer fram.
@@ -211,7 +216,7 @@ export class Fjallkamera {
     himmel.mane.value.w = 0;
     this.motljus = flyger ? mjukt((f - 0.24) / 0.14) * (1 - mjukt((f - 0.78) / 0.17)) : 0;
     // Genom molnen: allt blir vitt en kort stund.
-    const inne = S.lage === 'aker' || flyger ? Math.exp(-(((kam.position.y - MOLNEN) / 1.7) ** 2)) * +(slade.z > -758 || slade.z < -964) : lavin.lage === 'vitt' ? 1 : 0;
+    const inne = S.lage === 'aker' || flyger ? Math.exp(-(((kam.position.y - MOLNEN) / 1.7) ** 2)) * +(slade.z > -798 || slade.z < -1004) : lavin.lage === 'vitt' ? 1 : 0;
     this.molnen += (inne - this.molnen) * Math.min(1, dt * (lavin.lage === 'vitt' ? 14 : 6));
     this.langst = Math.max(...vy.v.hundar.map((h) => kam.position.distanceTo(new V3(h.x, h.y, h.z))));
   }

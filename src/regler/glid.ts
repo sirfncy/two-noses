@@ -22,6 +22,9 @@ export class Glid {
     });
   }
   lista(): [object, string[]][] {
-    return this.saker.filter((_, i) => !this.hoppade[i]).map(([s, tal]) => [s, tal]);
+    // En sak kan stå med på flera rader. Bilden vill ha alla dess tal på en gång.
+    const ihop = new Map<object, string[]>();
+    this.saker.forEach(([s, tal], i) => !this.hoppade[i] && ihop.set(s, [...(ihop.get(s) ?? []), ...tal]));
+    return [...ihop];
   }
 }

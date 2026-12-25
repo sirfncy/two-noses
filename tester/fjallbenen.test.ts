@@ -31,7 +31,7 @@ function hamta(v: Varld, s: Spar, b: { x: number; y: number; z: number }, tagen:
 /** Åker släden en gång. Den stora styr mot nästa ben, och den lilla skäller fram ramperna. */
 async function slade() {
   const v = await skapa(vidSkal(SKALNR.dalen, ['vallen', 'lavinen', 'liften'])), q = f(v).slade, k = [new Kompis(true), new Kompis(true)];
-  stall(v, 0, -1.4, -709, HOJD.S), stall(v, 1, 1.4, -709, HOJD.S);
+  stall(v, 0, -1.4, -749, HOJD.S), stall(v, 1, 1.4, -749, HOJD.S);
   for (let n = 0; n < 70 / INST.steg && q.lage !== 'framme'; n++) {
     const s = ([0, 1] as const).map((i) => k[i].las(v, i)), nasta = bana.godis.filter((b, m) => b.scen === 3 && !v.godis.has(m) && b.z < q.z + 0.5 && b.z > FJALL.slade.hopp.fran[2]).sort((a, b) => b.z - a.z)[0], stor = v.med('klibb');
     if (q.lage === 'aker' && nasta) s[stor] = { ...s[stor], x: Math.max(-1, Math.min(1, (nasta.x - q.x) * 0.9 - (q as unknown as { sida: number }).sida * 0.12)) };

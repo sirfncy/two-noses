@@ -127,7 +127,7 @@ export class Toppdriva {
     if (h.typ === 'yl' && this.vy.v.klar) this.tid = 0;
   }
   rita(dt: number) {
-    this.g.visible = this.vy.v.hundar.some((h) => h.z < -958);
+    this.g.visible = this.vy.v.hundar.some((h) => h.z < -998);
     if (this.tid < 0) return;
     const fore = this.tid, N = INST.fjall.toppdriva;
     this.tid += dt;

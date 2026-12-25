@@ -54,7 +54,7 @@ export class Lavinen {
 
   /** `z` är där släden är. Vågen rullar in i bilden bakifrån först när kameran har kommit över kanten. */
   rita(t: number, dt: number, z: number) {
-    const s = (this.vy.v.egna as Fjallet).slade, igang = (s.lage === 'aker' && z < -749) || (s.lage === 'hoppar' && s.tid < 2.4), sista = s.d.hopp.fran[2] + 9;
+    const s = (this.vy.v.egna as Fjallet).slade, igang = (s.lage === 'aker' && z < -789) || (s.lage === 'hoppar' && s.tid < 2.4), sista = s.d.hopp.fran[2] + 9;
     const front = Math.max(sista, z + s.lavin), slut = s.lage === 'hoppar';
     if (slut && !this.slog) this.slar(sista);
     this.slog = slut ? this.slog + dt : 0;
