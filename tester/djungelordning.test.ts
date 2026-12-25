@@ -181,6 +181,15 @@ const lyft = async () => {
   return { v, A };
 };
 
+test('ritten: den som hamnar på fel sida efter galoppen bärs över', async () => {
+  for (const fel of [[0], [1], [0, 1]]) {
+    const v = await vid('agget', 2);
+    for (const i of [0, 1] as const) stall(v, i, i ? 1.5 : -1.5, fel.includes(i) ? -102 : -284);
+    kor(v, 14, () => [STILLA, STILLA], () => v.hundar.every((h) => h.z < -279 && !h.bubbla && h.paMarken));
+    expect([fel, v.hundar.map((h) => h.z < -279)]).toEqual([fel, [true, true]]);
+  }
+}, 60000);
+
 test('ägget: ingen går ner bredvid stocken, hur snett de än kommer', async () => {
   for (const x of [-6, 6]) {
     const { v, A } = await lyft();

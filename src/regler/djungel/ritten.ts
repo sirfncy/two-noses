@@ -250,6 +250,10 @@ export class Ritten extends Del {
       this.skutt.ivag(h, i, this.d.av[n], 0.6, 1.2, 1);
     }
   }
+  /** När flocken har gått finns det ingen väg över dalen. Den som ändå har hamnat på fel sida om den bärs över. */
+  override utanfor(i: H, p: { z: number }): P3 | null {
+    return this.lage === 'klar' && p.z < this.d.start + 9 && p.z > this.d.galopp.till + 1.5 ? this.d.av[this.nr(i) as 0 | 1] : null;
+  }
   override losta() {
     return this.lage === 'klar' ? ['ritten'] : [];
   }
