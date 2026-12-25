@@ -251,7 +251,8 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Tidsmaskinen (`tidsmaskin.ts`, `Kabin`) kommer upp på taket efter ylet. Där börjar nästa scen, därför är `slutEfter` längre än i andra kapitel.
 - Varje händelse `oken:…` har en rad i `LJUD` i `okenljud.ts`, det testas. Alla ben syns från början och går att ta, det testas i `tester/oknenbenen.test.ts`.
 - Scenen dit är `oken/stjarnfallet.ts` (månen, bron och soluppgången) och `oken/dynlandning.ts` (dynen bakom starten, i kapitlets egen värld). `gryning` i `stamning.ts` är natten där. `tester/stjarnfallet.test.ts` mäter att inget skär.
-- Kör `tester/oknen*.test.ts` när banan eller reglerna ändras.
+- `Lugnet` i `src/regler/samspel.ts` räknar missar för båda kapitlen: efter tre (`hjalper`) sparas trycket eller börjar det om där det gick fel. En träff tar bara bort en del av en miss, annars nollar datorns hund dem åt spelaren. Ett tryck i fel ögonblick måste räknas som en miss.
+- Kör `tester/oknen*.test.ts` när banan eller reglerna ändras. `oknenordning.test.ts` är det som bara människor gör: sena tryck, fel hund först och en som är långt före.
 
 ## Kapitel 9, Dinosauriedjungeln
 
@@ -266,6 +267,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - `Stilla.lagg(form, x, y, z)` lägger saken i det stycke av banan där `z` är. Baka aldrig in platsen i formen, då ritas den hela tiden.
 - Varje händelse `dino:…` har en rad i `LJUD` i `djungelljud.ts`, det testas. Alla ben syns från början och går att ta, det testas i `tester/djungelbenen.test.ts`.
 - Scenen dit är `djungel/tidsresan.ts` (inne i tidsmaskinen) och `djungel/nedslag.ts` (fallet ner genom träden, i kapitlets egen värld). Spillrorna efter maskinen (`spillror.ts`) ligger kvar bakom starten.
+- Kan en hund hamna där den aldrig kommer vidare säger `fel` på momentet eller `utanfor` i pusslets fil till, och då bär en bubbla den. `djungelordning.test.ts` provar det i varje pussel.
 - Kör `tester/djungel*.test.ts` när banan eller reglerna ändras och `tester/tidsresan.test.ts` när scenen eller starten ändras.
 
 ## Kapitel 10, Kontoret
