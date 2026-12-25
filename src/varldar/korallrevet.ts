@@ -1,6 +1,6 @@
 import { tomBana, type Bana, type Block, type Godis, type Moment } from '../regler/bana';
 import { havet, havsregler } from '../regler/havet';
-import type { Havsplan } from '../regler/revet';
+import { KLOCKNER, SNORET, type Havsplan } from '../regler/revet';
 import type { Kittlig, Rymling, Snacka, Snackplats, Tung } from '../regler/snackorna';
 import { VRAK, type Ubatsplan } from '../regler/vraket';
 import { forbiKroken, type HavsMal } from '../regler/simhund';
@@ -46,7 +46,7 @@ const SNACKOR: Snackplats[] = [
   { id: 'snacka2', slag: 'rymling', x: -4.6, y: 0, z: -146.6, vrid: 0.2, r: 0.72, hage: { x: -4.6, z: -146.6, r: 3 } },
 ];
 const PLAN: Havsplan = {
-  spon: [{ x: 0, z: -25.5, h: 3.1, godis: 9 }, { x: 3.4, z: -28.6, h: 3.6, godis: 10 }, { x: -3.2, z: -31.4, h: 3.3, godis: 11 }],
+  spon: [{ x: -0.6, z: -24, h: 3.2, at: 1, godis: 9 }, { x: 3.8, z: -28.4, h: 3.6, at: 1, godis: 10 }, { x: -3.6, z: -31, h: 3.4, at: -1, godis: 11 }],
   propp: { x: 0, z: -38.6, r: 0.6, ring: { x: -4.2, z: -38 }, pelare: { r: 2.7, topp: 6.7, fram: 9.5 } },
   ankare: { x: 0, z: -63.5, till: -67, padda: { x: 0, z: PLATS.padda, r: 3.3 } },
   jatte: { x: -8.4, z: -105.6, r: 1.75, ben: 0, ring: { x: -4.9, z: -105 }, svamp: { x: -10.8, z: -105, h: 0.5 } },
@@ -84,26 +84,26 @@ export const YTAN = 24, BANK = { z0: VRAK.z - 24, z1: VRAK.z - 44, topp: 24.4 };
 // ---------- Godis: 85 små ben ----------
 // Klockorna, ubåten och vägen upp pekar ut sina med numret i listan, så de räknas ut härifrån.
 /** Godis nära botten, även på bankerna. */
-const nere = (scen: number, x: number, z: number, o: Partial<Godis> = {}) => vid(scen, x, botten(x, z) + (o.dold ? 0.6 : 0.75), z, o);
+const nere = (scen: number, x: number, z: number) => vid(scen, x, botten(x, z) + 0.75, z);
 const REVGODIS: Godis[] = [
   // 1. Dyket
   ...bage(0, 6, [-1.4, 0.8, -4.5], [1.2, 0.8, -11.5], 2.4), ...rad(0, 3, -16.6, -16.6, (i) => i * 2.6 - 2.6, 3.3),
   ...PLAN.spon.map((p) => vid(0, p.x, p.h - 0.5, p.z, { egen: true })),
   ...[3, 6.4].map((y) => vid(0, 0, y, PLAN.propp!.z - 0.4)), vid(0, 0, 8.4, -44.6), nere(0, 10.4, -21.5), nere(0, 0, -75.4),
-  nere(0, -10.2, -8.5, { dold: true }), nere(0, 9.6, -33.5, { dold: true }), nere(0, 8.6, -62.5, { dold: true }),
+  nere(0, -10.2, -8.5), nere(0, 9.6, -33.5), nere(0, 8.6, -62.5),
   // 2. Korallporten: uppför terrasserna, ett simtag till bordet där den andra snäckan står, och ett till hem igen.
   ...[[-3.6, 1.8, -97.2], [4.6, 2, -96.4], [8.2, 3.2, -98.4], [4.2, 3.8, -102.6]].map(([x, y, z]) => vid(1, x, y, z)), ...[-1.8, 1.8].map((x) => nere(1, x, -117)),
   ...bage(1, 4, [-3.6, 0.8, -132.4], [4.4, 3.6, -136], 1.7), vid(1, 10.2, 3.9, -139), ...bage(1, 3, [5.2, 1.6, -141], [1.8, 1, -143.4], 2), nere(1, 0, -152.6), nere(1, 0, -161),
-  nere(1, -10, -94, { dold: true }), nere(1, 10.4, -107, { dold: true }), nere(1, -10.2, -127.8, { dold: true }), nere(1, 9.8, -148.4, { dold: true }),
+  nere(1, -10, -94), nere(1, 10.4, -107), nere(1, -10.2, -127.8), nere(1, 9.8, -148.4),
   // 3. Manetfältet: ett där varje studs är som högst, två över muren, tre i strömmen och resten runt gångspelet.
   nere(2, 0, -174.3), ...PLAN.maneter.slice(0, 4).map((m) => vid(2, m.x, 5, m.z - 2.2)), vid(2, 0, 7.4, -197), vid(2, 0, 8.4, -200.4),
   ...[-3.4, 0, 3.4].map((x, i) => nere(2, x, -207 - i * 1.6)), ...[[-6, -219.4], [-1, -223], [4, -226.6]].map(([x, z]) => nere(2, x, z)), ...[-4.6, 4.6].map((x) => nere(2, x, -234.4)), ...[-2.4, 2.4].map((x) => nere(2, x, -258)),
-  nere(2, 10.6, -231.6, { dold: true }), nere(2, -10.4, -189.5, { dold: true }), nere(2, -10.2, -242.4, { dold: true }),
+  nere(2, 10.6, -231.6), nere(2, -10.4, -189.5), nere(2, -10.2, -242.4),
 ];
 /** Ravinen: tre mitt emellan dungarna, där hajen kan se den som tar dem, och tre på jaktens väg. Sedan ett över kammen och resten på sandbanken och i smyg. */
 const SISTAGODIS: Godis[] = [
   ...[[1.2, -296], [-0.4, -305.4], [0.6, -314.6], [0, -338], [0, -349.5], [0, -360.2]].map(([x, z]) => nere(3, x, z)),
-  vid(3, 0.3, 8.8, PLATS.kam), vid(3, -3.6, BANK.topp + 0.7, BANK.z0 - 8.6), nere(3, 10.4, -268.6, { dold: true }), nere(3, -10.2, -270.6, { dold: true }), vid(3, 7.4, BANK.topp + 0.6, BANK.z0 - 15.4, { dold: true }),
+  vid(3, 0.3, 8.8, PLATS.kam), vid(3, -3.6, BANK.topp + 0.7, BANK.z0 - 8.6), nere(3, 10.4, -268.6), nere(3, -10.2, -270.6), vid(3, 7.4, BANK.topp + 0.6, BANK.z0 - 15.4),
 ];
 
 /** Numret på det första godiset i vraket. */
@@ -166,7 +166,17 @@ const musselmal = (v: Varld, i: H2): HavsMal => {
   return stor ? { x: ring.x - 1.25, z: ring.z, nara: 0.45, gor: 'hall' } : { x: svamp.x + 0.2, z: svamp.z + 0.8, nara: 0.3 };
 };
 
+/** En klocka på sitt spö: den stora håller i snöret, och den lilla skäller rakt under. */
+const klockan = (n: number): Moment => {
+  const p = PLAN.spon[n], q = (v: Varld) => revet(v).spon[n];
+  return {
+    id: `spo${n}`, scen: 0, x: p.x + p.at * KLOCKNER, z: p.z, extra: true, klar: (v) => q(v).tom,
+    klibb: (v, i): HavsMal => (q(v).ben.tid >= 0 ? kvar(v, i) : { x: p.x + p.at * (SNORET + 1.1), z: p.z, nara: 0.4, gor: Math.hypot(v.hundar[i ? 0 : 1].x - q(v).under[0], v.hundar[i ? 0 : 1].z - p.z) < 3 ? 'hall' : undefined }),
+    skall: (v): HavsMal => ({ x: q(v).under[0], z: p.z, nara: 0.4, gor: q(v).ner > 0.85 && q(v).ben.tid < 0 ? 'skall' : undefined }),
+  };
+};
 const moment: Moment[] = [
+  ...PLAN.spon.map((_, n) => klockan(n)),
   // Den stora håller emot i järnringen, och den lilla simmar varv runt korken. Sedan bär bubblorna dem över muren.
   (() => {
     const mal = (v: Varld, i: H2): HavsMal => {
@@ -239,7 +249,7 @@ const STENAR: Rev[] = [
 ];
 /** Där sanden ska vara tom: runt allt som går att göra något med, runt godiset som ligger på botten och där hundarna går. */
 const FRI: [x: number, z: number, r: number][] = [
-  ...PLAN.spon.map((q): [number, number, number] => [q.x, q.z, 1.2]), ...PLAN.snackor.map((q): [number, number, number] => [q.x, q.z, q.hage ? q.hage.r + 2.2 : 3.4]), ...PLAN.lockbeten.map(([x, , z]): [number, number, number] => [x, z, 1.8]),
+  ...PLAN.spon.flatMap((q): [number, number, number][] => [[q.x, q.z, 1.2], [q.x + q.at * KLOCKNER, q.z, 1.6], [q.x + q.at * (SNORET + 0.6), q.z, 1.8]]), ...PLAN.snackor.map((q): [number, number, number] => [q.x, q.z, q.hage ? q.hage.r + 2.2 : 3.4]), ...PLAN.lockbeten.map(([x, , z]): [number, number, number] => [x, z, 1.8]),
   ...skalar.map((s): [number, number, number] => [s.x, s.z, 2.4]), ...godis.filter((g) => g.y < 1.6).map((g): [number, number, number] => [g.x, g.z, 1]), [PLAN.jatte!.x, PLAN.jatte!.z, 4.8], [12.6, PLAN.strom!.ring.z, 3], [PLAN.propp!.x, PLAN.propp!.z, 5.4],
   ...[-1, 1].map((s): [number, number, number] => [s * PLAN.bat!.ut, PLAN.bat!.z + 1.7, 2]), [0, PLAN.bat!.z, 3], [PLAN.ballong!.x, PLAN.ballong!.z, 3.6], [PLAN.spel!.x, PLAN.spel!.z, 4.2], [0, PLAN.spel!.bro.z, 5], [0, PLAN.ankare!.z, 3], [0, PLAN.ankare!.till, 3],
   ...PLAN.haj!.dungar.map((d): [number, number, number] => [d.x, d.z, 3.4]), ...PLAN.haj!.lurar.flatMap((l) => l.ror.map(([x, z]): [number, number, number] => [x, z, 1.7])),

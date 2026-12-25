@@ -63,11 +63,11 @@ export const HAJLATER: Record<string, (h: Handelse, liten: boolean) => Later> = 
   nyser: () => ({ in: [dovt('snoras', 0.85, 0, { nr: 0, fart: 0.62, dovt: 2600 }), ['anga', 0.5, 0.02, { fart: 0.8, langd: 0.6, dovt: 2600 }], ...porl(11, 0.5, 0.02, 1)], annars: () => (brus(0.35, 2600, 0.7), bubblor(18, 420, 0.05, 0.13, 0.05)), ton: () => (tonen(523.25, 130.8, 0.24, { typ: 'triangle', styrka: 0.26 }), klocka(1046.5, 0.5, 0.05, 0.8)) }),
 };
 
-/** Musiken blir svagare nere i ravinen, så att man hör var hajen är. */
+/** Musiken blir lite svagare nere i ravinen, så att man hör var hajen är, men den tystnar aldrig. */
 export function hajmusik(v: Varld, haj: Hajen) {
   const z = (v.hundar[0].z + v.hundar[1].z) / 2;
   if (z > haj.p.mynning + 4 || z < haj.p.springa.z - 9) return 1;
-  return haj.fas === 'jagar' ? 0.75 : haj.fas === 'fast' ? 0.5 : 0.3;
+  return haj.fas === 'jagar' ? 1 : 0.75;
 }
 /** Hjärtat: ett C och ett G, tätare ju närmare hajen är. Är den långt borta slår det inte alls. */
 export class Hjartslag {

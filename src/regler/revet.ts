@@ -19,8 +19,8 @@ const BADA = [0, 1] as const;
 
 /** Allt som finns att göra i vattnet, som data. Det som saknas finns inte i banan. */
 export interface Havsplan {
-  /** Böjliga spön med en klocka i toppen. Slangen fastnar, böjer dem och släpper: pling. Godiset ligger i klockan. */
-  spon: { x: number; z: number; h: number; godis?: number }[];
+  /** Böjliga spön med en klocka i toppen, där godiset är kläppen. Den stora drar ner spöet i snöret, åt sidan `at`, och den lilla skäller i klockan så att benet ramlar ut. */
+  spon: { x: number; z: number; h: number; at: 1 | -1; godis: number }[];
   propp?: Korkplats;
   /** Ankaret som sitter fast i sanden, och sköldpaddan som är bunden till det och täpper till öppningen. */
   ankare?: { x: number; z: number; till: number; padda: { x: number; z: number; r: number } };
@@ -49,21 +49,56 @@ export interface Havsplan {
 /** kraft är farten uppåt för den lilla och den stora. */
 export interface Manetplats { x: number; y: number; z: number; r: number; kraft: [liten: number, stor: number] }
 
-/** Ett böjligt spö med en klocka. */
+/** Så långt från spöets fot hänger klockan när den är neddragen, och så långt bort står den stora och håller i snöret. */
+export const KLOCKNER = 1.7, SNORET = 3.2;
+/**
+ * Ett böjligt spö med en klocka. Från toppen hänger ett snöre med en ring. Håller den stora i ringen böjs spöet ner, så att klockan hänger strax ovanför den lilla.
+ * Ett skall under den, och benet lossnar och ramlar ner. Slangen kan också fastna i spöet: då böjs det och plingar när den släpper, men benet sitter kvar.
+ */
 export class Spo {
   readonly krok: Krok;
-  /** Så långt har toppen böjts åt sidan, i meter. */
+  /** Så långt har toppen böjts åt sidan, i meter, och hur neddraget spöet är, 0 till 1. */
   readonly boj: [number, number] = [0, 0];
-  private fart: [number, number] = [0, 0];
+  ner = 0;
+  private fart: [number, number, number] = [0, 0, 0];
   private vila = 0;
   private spant = 0;
   /** Så många gånger har den plingat. */
   ringt = 0;
+  /** Benet när det har lossnat: höjden, och sekunder sedan dess. */
+  ben = { y: 0, tid: -1 };
   constructor(readonly p: Havsplan['spon'][number], readonly nr: number, private r: Revet) {
-    this.krok = { id: `spo${nr}`, x: p.x, z: p.z, y: [0.2, p.h - 0.2], r: 0.12, kan: () => this.vila <= 0 };
+    this.krok = { id: `spo${nr}`, x: p.x, z: p.z, y: [0.2, p.h - 0.2], r: 0.12, kan: () => this.vila <= 0 && this.ner < 0.1 && !this.haller };
+  }
+  get tom() {
+    return this.r.v.godis.has(this.p.godis);
+  }
+  get haller() {
+    return this.r.v.hundar.some((h) => h.fast === `spo${this.nr}`);
+  }
+  /** Rakt under klockan när den är neddragen, där den lilla ska stå. */
+  get under(): [number, number] {
+    return [this.p.x + this.p.at * KLOCKNER, this.p.z];
+  }
+  /** Klockans topp just nu. Neddragen är den precis så högt upp att den lilla får plats under den. */
+  topp(): P3 {
+    const { p, boj, ner } = this, l = Math.hypot(...boj);
+    return [p.x + p.at * (0.45 + (KLOCKNER - 0.45) * ner) + boj[0], p.h - (p.h - 2.05) * ner - l * l * 0.13, p.z + boj[1]];
+  }
+  grepp(): Handtag[] {
+    return this.tom || this.ben.tid >= 0 ? [] : [{ id: `spo${this.nr}`, x: this.p.x + this.p.at * SNORET, z: this.p.z, r: P.nara, y: 0 }];
+  }
+  skall(h: HundLage) {
+    const [x, z] = this.under, { bygg } = this.r;
+    if (this.tom || this.ben.tid >= 0 || Math.hypot(h.x - x, h.z - z) > P.klockNara || h.y > 1.6) return;
+    this.ringt++;
+    bygg.hand('hav:klocka', x, 1.5, z, undefined, this.nr);
+    if (this.ner < 0.8) return;
+    this.ben = { y: this.topp()[1] - 0.66, tid: 0 };
+    bygg.framsteg();
   }
   steg() {
-    const { simning: s, v, bygg } = this.r, { boj, fart, p } = this, drar = s.krok === this.krok, mal = [0, 0];
+    const { simning: s, v, bygg } = this.r, { boj, fart, p, ben } = this, drar = s.krok === this.krok, mal = [0, 0], haller = this.haller;
     this.vila -= DT;
     if (drar) {
       const mx = (v.hundar[0].x + v.hundar[1].x) / 2 - p.x, mz = (v.hundar[0].z + v.hundar[1].z) / 2 - p.z, l = Math.hypot(mx, mz) || 1, langt = s.spand * P.spoBoj;
@@ -74,13 +109,21 @@ export class Spo {
         this.spant = 0;
         this.ringt++;
         bygg.hand('hav:klocka', p.x, p.h, p.z, undefined, this.nr);
-        this.r.ge(p.godis, p.x, p.h, p.z);
       }
     }
     for (const n of BADA) {
       fart[n] += ((mal[n] - boj[n]) * (drar ? 90 : 70) - fart[n] * (drar ? 14 : 2.6)) * DT;
       boj[n] += fart[n] * DT;
     }
+    if (haller && this.ner < 0.02) bygg.hand('hav:hakar', p.x + p.at * SNORET, 0.5, p.z);
+    fart[2] += ((haller ? 1 : 0) - this.ner) * 60 * DT - fart[2] * (haller ? 12 : 5) * DT;
+    this.ner += fart[2] * DT;
+    // Benet sjunker sakta ner till den som väntar under det.
+    if (ben.tid < 0 || this.tom) return;
+    ben.tid += DT;
+    ben.y = Math.max(0.55, ben.y - (0.5 + ben.tid * 2.2) * DT);
+    const [x, z] = this.under;
+    if (ben.tid > 0.3 && v.hundar.some((h, i) => Math.hypot(h.x - x, h.z - z) < v.typer[i].kropp.radie + 0.5 && Math.abs(h.y + 0.5 - ben.y) < 0.9)) this.r.ge(p.godis, x, ben.y, z);
   }
 }
 
@@ -191,7 +234,7 @@ export class Spel {
   constructor(readonly p: NonNullable<Havsplan['spel']>, private r: Revet) {
     this.klar = r.bygg.lost('spelet');
     if (this.klar) (this.dragen = 1), (this.tid = 99);
-    this.krok = { id: 'spelet', x: p.x, z: p.z, y: [0.2, 2.6], kant: true, fram: 2, r: p.r, kan: () => !this.klar };
+    this.krok = { id: 'spelet', x: p.x, z: p.z, y: [0.2, 2.6], kant: true, fram: 2, hatt: { y: 2.75, r: 1.12 }, r: p.r, kan: () => !this.klar };
     r.bygg.rund(p.x, 3.1, p.z, p.r * 0.92, 3.3, true);
     this.port = r.bygg.block(p.port);
     this.port.form.setEnabled(!this.klar);
@@ -392,7 +435,7 @@ export class Revet {
     this.bygg.framsteg();
   }
   skall(h: HundLage) {
-    for (const q of this.snackor) q.skall(h);
+    for (const q of [...this.spon, ...this.snackor]) q.skall(h);
     this.ballong?.skall(h);
     this.hyss?.skall(h);
     this.plan.lockbeten.forEach(([x, y, z], i) => {
@@ -404,7 +447,7 @@ export class Revet {
   grepp(): Handtag[] {
     const { strom, ballong: b } = this;
     return [
-      ...(this.propp?.grepp() ?? []), ...(this.jatte?.grepp() ?? []),
+      ...this.spon.flatMap((q) => q.grepp()), ...(this.propp?.grepp() ?? []), ...(this.jatte?.grepp() ?? []),
       ...this.snackor.flatMap((q) => (q instanceof Tung && !q.tagen && q.vaken > 0 ? [{ id: q.p.id, ...q.p.hall!, r: P.nara, y: q.p.y }] : [])),
       ...(strom ? [{ id: 'ringen', x: strom.p.ring.x, z: strom.p.ring.z, r: P.nara, y: 0 }] : []),
       // Svansen når upp till fisken: hunden hänger en bit under den.

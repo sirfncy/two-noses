@@ -137,7 +137,7 @@ export function jattemusslan(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: S
   let syns = 0;
   sken.m.position.set(0, 1.1, 0.3);
   g.add(lock, botten, sken.m);
-  let gap = q.tom ? 0.7 : 0, sett = q.tom, rysning = 0;
+  let gap = 0.3, sett = q.tom, rysning = 0;
   vy.uppdatera.push((t, dt) => {
     const { v } = vy, h = v.hundar[v.med('skall')], nara = Math.hypot(h.x - p.x, h.z - p.z), k = q.stor;
     fast.rita(t, dt, !q.tom);
@@ -153,8 +153,8 @@ export function jattemusslan(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: S
     }
     svamp.scale.set(1 + 0.1 * k * +(q.lage === 'vaxer'), 1 - 0.1 * k * +(q.lage === 'vaxer'), 1 + 0.1 * k * +(q.lage === 'vaxer'));
     if (!g.visible) return;
-    // Hon andas: då och då gläntar hon, och det skiner guld där inne.
-    const glant = q.tom ? 0.35 + 0.05 * sin(t) : 0.05 + 0.13 * Math.max(0, sin(t * 0.9)) ** 5;
+    // Hon sover med munnen på glänt, så att benet syns där inne. Glipan är för smal för en hund.
+    const glant = q.tom ? 0.35 + 0.05 * sin(t) : 0.3 + 0.05 * sin(t * 0.9);
     gap += (Math.max(glant, q.oppen) - gap) * Math.min(1, dt * 9);
     if (q.bar && q.haller) rysning = 1;
     rysning = Math.max(0, rysning - dt * 3);
@@ -163,5 +163,5 @@ export function jattemusslan(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: S
     sken.styrka(q.tom ? 0 : 0.35 + gap * 1.3);
     if (q.tom && !sett) (sett = true), bubblor.moln(p.x, 1.4, p.z + 0.8, 30, 0.24, 2.6, 1.6), moln.runt(p.x, 0.2, p.z + 1, 10, 2, 0.7);
   });
-  return { ben: (): P3 | null => (gap > 0.3 || q.tom ? [p.x, 1.2 + gap * 0.5, p.z + 0.35] : null) };
+  return { ben: (): P3 | null => [p.x, 0.86 + gap * 0.7, p.z + 0.6] };
 }

@@ -36,7 +36,7 @@ export class Propp {
     if (this.borta) this.tid = 99;
     const jag = this;
     // Midjan blir smalare, och slangen följer med in.
-    this.krok = { id: 'proppen', x: p.x, z: p.z, y: [0.2, 1.7], ligger: 0.6, kant: true, lindas: true, get r() { return p.r * (1 - 0.36 * jag.snord); }, kan: () => !this.borta };
+    this.krok = { id: 'proppen', x: p.x, z: p.z, y: [0.2, 1.7], get ligger() { return 0.72 + 0.16 * Math.floor((jag.lindat + 0.05) / Math.PI); }, kant: true, lindas: true, hatt: { y: 1.5, r: 1.08 }, get lindat() { return jag.lindat; }, get r() { return p.r * (1 - 0.36 * jag.snord); }, kan: () => !this.borta };
     this.kropp = r.bygg.rund(p.x, 2.2, p.z, p.r, 2.4, !this.borta);
     const [sx, sz] = stenplats(p.ring, p);
     r.bygg.rund(sx, 0.7, sz, 0.5, 1, true);

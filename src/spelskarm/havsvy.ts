@@ -142,9 +142,9 @@ export const havsvy: Kapitelvy = {
     const bas = Math.min(...v.hundar.map((h) => { const m = Math.max(botten(h.x, h.z), botten(h.x, h.z - 2.2) * mjuk((h.y - 4) / 2.6)); return m + (Math.max(h.y, m) - m) * 0.6; }));
     return { titt: 1.1 + 1.3 * vid, y: bas - 0.9 - 1.5 * vid };
   },
-  // Under vattnet hörs musiken dovt. När ubåten bryter ytan slår den ut i full styrka.
+  // Under vattnet är musiken lite mjukare, men lika stark. När ubåten bryter ytan slår den ut helt.
   musik: (v) => { const haj = havet(v)?.hajen; return haj ? hajmusik(v, haj) : 1; },
-  musikton: () => (vattnet.under.value > 0.5 ? 3400 : 0),
+  musikton: () => (vattnet.under.value > 0.5 ? 3200 : 0),
   handelse(vy, h, liten) {
     const q = vy.varld && alla.get(vy.varld);
     if (!q) return;
