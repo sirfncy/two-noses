@@ -8,7 +8,7 @@ import { ARKET, NOS, type Vikningen } from './vikning';
 
 const F = INST.kontor.plan;
 /** Den stora hallen som de flyger genom. Golvet slutar vid z0 och tar vid igen vid z1. */
-export const HALLEN = { z0: -206, z1: -305 } as const;
+export const HALLEN = { z0: -230, z1: -329 } as const;
 /** Så brant pekar nosen när den slår i. */
 const LUT = -0.95;
 /** Var hundarna sitter i planet, räknat från mitten: den lilla längst fram på nosen, som en galjonsfigur, och den stora längre bak i vecket. */
@@ -16,7 +16,7 @@ export const SATE: { liten: P3; stor: P3 } = { liten: [0, 0.18, -2.6], stor: [0,
 /** Där de står när de hoppar upp, var sin sida om planet. */
 export const UPP: { liten: P2; stor: P2 } = { liten: [-3.5, NOS + 3.2], stor: [3.75, NOS + 5] };
 /** Högen av pappersremsor som planet dyker ner i. */
-export const REMSOR = { x: -1.2, z: -312.2, r: 2.3, topp: 1 } as const;
+export const REMSOR = { x: -1.2, z: -336.2, r: 2.3, topp: 1 } as const;
 /** Där sitter de fast efteråt, med nosarna nere bland remsorna. */
 const FAST: { liten: P3; stor: P3 } = { liten: [REMSOR.x - 0.75, 0.55, REMSOR.z + 0.2], stor: [REMSOR.x + 0.6, 0.6, REMSOR.z + 0.7] };
 /** Planets mitt när nosen slår i, och när det sedan har fallit ner platt på golvet, tillknycklat. */
@@ -31,17 +31,17 @@ export const LUFTEN = { x: 7, ner: 0.7, upp: 7.6 } as const;
 /** Det som är i vägen. Lamporna hänger i sina sladdar, skrivbordet har en öppning mellan hurtsarna, tejprullen ett hål och häcken går att flyga över. */
 export type Hindret = { typ: 'lampa'; x: number; y: number; z: number; d: number } | { typ: 'bord'; x: number; z: number; d: number; halv: number; under: number } | { typ: 'rulle'; x: number; y: number; z: number; d: number; r: number } | { typ: 'hack'; z: number; d: number; topp: number };
 export const HINDER: readonly Hindret[] = [
-  { typ: 'lampa', x: -2.6, y: 4.7, z: -217, d: 1.8 }, { typ: 'lampa', x: 3, y: 4.2, z: -230, d: 1.8 },
-  { typ: 'bord', x: 0.6, z: -246, d: 10, halv: 6.6, under: 4.5 },
-  { typ: 'rulle', x: 2.3, y: 4.3, z: -260, d: 3.4, r: 3.9 },
-  { typ: 'hack', z: -277, d: 3.2, topp: 4.3 },
+  { typ: 'lampa', x: -2.6, y: 4.7, z: -241, d: 1.8 }, { typ: 'lampa', x: 3, y: 4.2, z: -254, d: 1.8 },
+  { typ: 'bord', x: 0.6, z: -270, d: 10, halv: 6.6, under: 4.5 },
+  { typ: 'rulle', x: 2.3, y: 4.3, z: -284, d: 3.4, r: 3.9 },
+  { typ: 'hack', z: -301, d: 3.2, topp: 4.3 },
 ];
 /** Lampskärmens radie. */
 export const SKARM = 1.05;
 /** Vindpustarna, och hur många gånger de måste hålla emot tillsammans. */
-export const PUSTAR: readonly { z: number; ganger: number }[] = [{ z: -270.5, ganger: 1 }, { z: -294.5, ganger: 2 }];
+export const PUSTAR: readonly { z: number; ganger: number }[] = [{ z: -294.5, ganger: 1 }, { z: -318.5, ganger: 2 }];
 /** Den bästa vägen: x, y och z. Datorns hund styr mot den, och godiset ligger längs den. */
-export const LEDEN: readonly P3[] = [[2.6, 3.2, -212], [2.6, 3.4, -221.5], [-2.6, 3.1, -228], [-2.4, 2.6, -234], [0.6, 1.7, -240], [0.6, 1.9, -251], [2.3, 3.4, -258], [2.3, 3.4, -262], [1, 4.4, -268], [0, 5.5, -274], [0, 5.6, -279], [-1.8, 4, -286], [0, 3.4, -294], [-0.6, 3.6, -300]];
+export const LEDEN: readonly P3[] = [[2.6, 3.2, -236], [2.6, 3.4, -245.5], [-2.6, 3.1, -252], [-2.4, 2.6, -258], [0.6, 1.7, -264], [0.6, 1.9, -275], [2.3, 3.4, -282], [2.3, 3.4, -286], [1, 4.4, -292], [0, 5.5, -298], [0, 5.6, -303], [-1.8, 4, -310], [0, 3.4, -318], [-0.6, 3.6, -324]];
 /** Var leden går vid ett visst z. */
 export function leden(z: number): P2 {
   let n = 0;

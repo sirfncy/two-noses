@@ -28,7 +28,7 @@ export class Havet implements Tillagg {
   }
   styr(h: HundLage, i: H2, s: Styrning) {
     if (h.ombord && this.ubat) return this.ubat.styr(h, i, s);
-    if (this.hajen?.styr(h, i, s)) return true;
+    if (this.hajen?.styr(h, i, s) || this.revet.fors?.styr(h, i, s) || this.revet.rockan?.styr(h, i, s)) return true;
     return !this.torrt && this.ubat?.fas !== 'strand' ? this.simning.styr(h, i, s) : false;
   }
   steg(styr: readonly [Styrning, Styrning]) {
@@ -43,13 +43,17 @@ export class Havet implements Tillagg {
       this.ubat?.tata(i);
     } else if (vad === 'skall') this.revet.skall(h), this.hajen?.skall(h);
   }
-  /** Handlingsknappen: pusta in luft under roddbåten, och hoppa in i ubåten. */
+  /** Handlingsknappen: pusta in luft under roddbåten, slå till spaken i strömmen, upp på rockan, ta sats på den och hoppa in i ubåten. */
   handling(h: HundLage, i: H2) {
     if (this.revet.bat?.kan(h, i)) return { typ: 'egen' as const, id: 'baten' };
+    if (this.revet.fors?.kan(i)) return { typ: 'egen' as const, id: 'strommen' };
+    if (this.revet.rockan?.kan(h, i)) return { typ: 'egen' as const, id: 'rockan' };
     return this.ubat?.kanOmbord(h, i) ? { typ: 'egen' as const, id: 'ubaten' } : null;
   }
   gor(h: HundLage, i: H2) {
     if (this.revet.bat?.kan(h, i)) this.revet.bat.pusta(h, i);
+    else if (this.revet.fors?.kan(i)) this.revet.fors.tryck(i);
+    else if (this.revet.rockan?.kan(h, i)) this.revet.rockan.tryck(h, i);
     else this.ubat?.hoppaIn(h, i);
   }
   grepp() {
@@ -61,7 +65,7 @@ export class Havet implements Tillagg {
   kompis(i: H2, s: Styrning, ledare: boolean, tarExtra: boolean): Styrning | null {
     if (this.torrt) return null;
     if (this.v.hundar[i].ombord && this.ubat) return this.ubat.kompis(i, s, ledare);
-    return this.hajen?.kompis(i, s, ledare) ?? this.hundar[i].las(s, ledare, tarExtra);
+    return this.hajen?.kompis(i, s, ledare) ?? this.revet.fors?.kompis(i, s, ledare) ?? this.revet.rockan?.kompis(i, s, ledare) ?? this.hundar[i].las(s, ledare, tarExtra);
   }
   /** Runda saker att simma runt: x, z, radie och höjd. */
   runt3(): [number, number, number, number][] {
@@ -75,6 +79,6 @@ export const havsregler = (plan: Havsplan, ubat?: Ubatsplan & { z: number }): Eg
   skapa: (v, bygg) => new Havet(v, bygg, plan, ubat),
   pussel: [
     ...(plan.propp ? [{ id: 'proppen', z: plan.propp.z }] : []), ...(plan.ankare ? [{ id: 'ankaret', z: plan.ankare.z }] : []), ...(plan.bat ? [{ id: 'baten', z: plan.bat.z }] : []),
-    ...plan.snackor.map((q) => ({ id: q.id, z: q.z })), ...(plan.spel ? [{ id: 'spelet', z: plan.spel.z }] : []), ...(plan.haj ? [{ id: 'hajen', z: plan.haj.springa.z }] : []), ...(ubat ? [{ id: 'ubaten', z: ubat.z }] : []),
+    ...plan.snackor.map((q) => ({ id: q.id, z: q.z })), ...(plan.fors ? [{ id: 'strommen', z: plan.fors.z1 }] : []), ...(plan.rocka ? [{ id: 'rockan', z: plan.rocka.z - plan.rocka.langd }] : []), ...(plan.haj ? [{ id: 'hajen', z: plan.haj.springa.z }] : []), ...(ubat ? [{ id: 'ubaten', z: ubat.z }] : []),
   ],
 });

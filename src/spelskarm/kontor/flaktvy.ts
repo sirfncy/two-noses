@@ -79,19 +79,19 @@ export function flakten({ vy, pensel, k, liten, stor }: Scen): Del {
   storm.frustumCulled = false;
   for (let i = 0; i < S; i++) storm.setColorAt(i, c.set(i % 9 === 0 ? K.lapp : i % 13 === 0 ? '#ffc2d8' : '#ffffff'));
   vy.rot.add(storm);
-  vy.bitar.push({ g: storm, z: -180, d: 34 });
-  const bitar = Array.from({ length: S }, (_, i) => { const z = -190 + slump(i, 1) * 26, br = FLAKT.halv + Math.max(0, z - FLAKT.z) * 0.62; return { x: (slump(i, 2) - 0.5) * 2 * br, y: k.flakt.klar ? 0.03 : 0.3 + slump(i, 3) * 3, z, vx: 0, vy: 0, vz: k.flakt.klar ? 0 : 6, fas: slump(i, 4) * 9, s: 0.7 + slump(i, 5) * 0.75 }; });
+  vy.bitar.push({ g: storm, z: -204, d: 34 });
+  const bitar = Array.from({ length: S }, (_, i) => { const z = -214 + slump(i, 1) * 26, br = FLAKT.halv + Math.max(0, z - FLAKT.z) * 0.62; return { x: (slump(i, 2) - 0.5) * 2 * br, y: k.flakt.klar ? 0.03 : 0.3 + slump(i, 3) * 3, z, vx: 0, vy: 0, vz: k.flakt.klar ? 0 : 6, fas: slump(i, 4) * 9, s: 0.7 + slump(i, 5) * 0.75 }; });
   // Vindstreck: långa ljusa drag i luften som visar var det blåser och åt vilket håll.
   const V = 12, strek = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.09, 3.4).rotateX(-P / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide }), V);
   strek.frustumCulled = false;
   strek.renderOrder = 3;
   vy.rot.add(strek);
-  vy.bitar.push({ g: strek, z: -182, d: 20 });
+  vy.bitar.push({ g: strek, z: -206, d: 20 });
   // Drivor längs kanterna, berg och en snögubbe av papper.
   const drivor: G[] = [];
-  for (let i = 0; i < 34; i++) { const s = i % 2 ? 1 : -1, z = -171.5 - slump(i, 31) * 17.6, x = s * (11.6 + slump(i, 32) * 2.4 - (i % 5 === 0 ? 2.6 : 0)), r = 0.9 + slump(i, 33) * 1.1; drivor.push(pa(boll(r, i % 3 ? '#fbfcff' : '#e3ebf8', 11), x, -0.06, z, [0, i, 0], [1.25, 0.2, 0.95])); }
+  for (let i = 0; i < 34; i++) { const s = i % 2 ? 1 : -1, z = -195.5 - slump(i, 31) * 17.6, x = s * (11.6 + slump(i, 32) * 2.4 - (i % 5 === 0 ? 2.6 : 0)), r = 0.9 + slump(i, 33) * 1.1; drivor.push(pa(boll(r, i % 3 ? '#fbfcff' : '#e3ebf8', 11), x, -0.06, z, [0, i, 0], [1.25, 0.2, 0.95])); }
   for (const s of [-1, 1]) for (let i = 0; i < 6; i++) drivor.push(pa(boll(0.9 + slump(i, 35) * 0.5, '#fbfcff', 11), s * (3.6 + i * 1.75), -0.05, FRAM + 0.45, [0, i, 0], [1.3, 0.24, 0.7]));
-  pensel.stort(-180, ...drivor);
+  pensel.stort(-204, ...drivor);
   for (const [q, h, fro] of [[MOBLER.topp1, 4.3, 3], [MOBLER.topp2, 4.9, 8], [MOBLER.topp3, 3.1, 14]] as const) pensel.stort(q.z, stall(berg(q.b * 0.66, h, fro), q.x, -0.05, q.z), stall(berg(q.b * 0.36, h * 0.5, fro + 4), q.x + (q.x < 0 ? 1.1 : -1.1), -0.05, q.z + 0.75));
   const M = MOBLER.snogubbe, blarand = (a: number) => (a % 2 ? '#2a62a8' : '#fffaf0');
   pensel.stort(M.z, stall(pappersboll(1.22, 3, '#fdfdff'), M.x, 1.02, M.z), stall(pappersboll(0.88, 7, '#fdfdff'), M.x + 0.05, 2.55, M.z), stall(pappersboll(0.62, 11, '#fdfdff'), M.x, 3.7, M.z),
@@ -101,9 +101,9 @@ export function flakten({ vy, pensel, k, liten, stor }: Scen): Del {
     stall(svarv([[0.42, 0], [0.5, 0.6], [0.52, 0.66], [0.46, 0.68], [0, 0.62]], '#fffaf0', 22), M.x, 4.12, M.z), stall(cyl(0.475, 0.455, 0.2, K.rod, 22), M.x, 4.4, M.z), ...[0.35, 0.85].map((y) => pa(boll(0.09, K.bla, 10), M.x + 0.05, 2.2 + y, M.z + 0.83)));
 
   // ---------- Laddsladden, knappen och kabeln till fläkten ----------
-  const punkter: V3[] = SLADD.map(([x, z]) => [x, 0.13, z]), slut: V3[] = [[7.5, 0.13, -188.7], [7.2, 0.4, FRAM + 0.12], [7.15, 1.1, FRAM + 0.12]];
+  const punkter: V3[] = SLADD.map(([x, z]) => [x, 0.13, z]), slut: V3[] = [[7.5, 0.13, -212.7], [7.2, 0.4, FRAM + 0.12], [7.15, 1.1, FRAM + 0.12]];
   const kurva = new THREE.CatmullRomCurve3([[SLADD[0][0] - 0.15, 0.13, SLADD[0][1] + 1] as V3, ...punkter].map((p) => new THREE.Vector3(...p))), gult = VEMFARG.klibb;
-  pensel.stort(-181, ror([[SLADD[0][0] - 0.15, 0.13, SLADD[0][1] + 1], ...punkter, ...slut], 0.15, gult, 110, 9), ...Array.from({ length: 26 }, (_, i) => { const p = kurva.getPoint((i + 0.5) / 26); return prick(p.clone().setY(p.y + 0.15), new THREE.Vector3(0, 1, 0), 0.075, '#fff6e2'); }),
+  pensel.stort(-205, ror([[SLADD[0][0] - 0.15, 0.13, SLADD[0][1] + 1], ...punkter, ...slut], 0.15, gult, 110, 9), ...Array.from({ length: 26 }, (_, i) => { const p = kurva.getPoint((i + 0.5) / 26); return prick(p.clone().setY(p.y + 0.15), new THREE.Vector3(0, 1, 0), 0.075, '#fff6e2'); }),
     // Kontakten sitter i ett grenuttag i golvet, och häftklamrar håller sladden på plats.
     pa(lada(0.44, 0.3, 0.8, '#fffaf0', 0.12), SLADD[0][0] - 0.2, 0.18, SLADD[0][1] + 1.6, [0, 0.12, 0]), pa(lada(0.8, 0.22, 1.5, '#fff6e2', 0.09), SLADD[0][0] - 0.33, 0.1, SLADD[0][1] + 2.6, [0, 0.12, 0]), pa(ring(0.24, 0.05, '#c3cad6', P * 2, [6, 20]), SLADD[0][0] - 0.37, 0.22, SLADD[0][1] + 2.9, [P / 2, 0, 0]), ...[-0.09, 0.09].map((x) => pa(cyl(0.04, 0.04, 0.03, '#4a4256', 8), SLADD[0][0] - 0.37 + x, 0.22, SLADD[0][1] + 2.9)),
     ...[2.2, 5.2, 8.4, 11.6].map((s) => { const q = langsSladden(s); return pa(ihop([pa(piller(0.055, 0.66, '#c3cad6'), 0, 0.34, 0, [0, 0, P / 2]), pa(piller(0.055, 0.3, '#c3cad6'), -0.33, 0.17, 0), pa(piller(0.055, 0.3, '#c3cad6'), 0.33, 0.17, 0)]), q.x, 0, q.z, [0, Math.atan2(q.rx, q.rz), 0]); }),
@@ -126,7 +126,7 @@ export function flakten({ vy, pensel, k, liten, stor }: Scen): Del {
   const PL = INST.kontor.plan;
   const p = new THREE.Vector3(), kv = new THREE.Vector3();
   return { rita(b, t, dt) {
-    if (!nara(vy, -171, -196, 34, 26)) return;
+    if (!nara(vy, -195, -220, 34, 26)) return;
     // Skallet väcker den: den rullar fram, vänder sig mot planet, drar in luft och nyser. Sedan somnar den om, nöjd.
     const q = k.flakt, v = vy.v, F = k.flyg, i_gang = q.vackt >= 0 && (F.fas === 'andas' || F.fas === 'flyger' && F.tid < 2.2);
     vaken = mot(vaken, +i_gang, i_gang ? 5 : 1.6, dt);
@@ -164,13 +164,13 @@ export function flakten({ vy, pensel, k, liten, stor }: Scen): Del {
     for (let i = 0; i < S; i++) {
       const e = bitar[i], w = q.vind(e.x, Math.min(e.z, FLAKT.storm - 1));
       // Bitarna far ut ur öppningen, virvlar och börjar om vid fläkten. Utan vind singlar de ner och blir liggande.
-      const bort = klam((-164 - e.z) / 8), m = w * bort;
+      const bort = klam((-188 - e.z) / 8), m = w * bort;
       e.vz += (m * (11 + q.by * 5 - q.andas * 3) - e.vz) * Math.min(1, dt * (e.y < 0.05 && m < 0.3 ? 9 : 2.6));
       e.vx += ((e.x * 0.42 + sin(t * 2.1 + e.fas) * 2.2) * m - e.vx) * Math.min(1, dt * 2.4);
       e.vy += ((m > 0.25 ? (1.7 + sin(t * 1.6 + e.fas) * 1.5 - e.y) * 2.6 : -1.15 + sin(t * 3 + e.fas) * 0.35) - e.vy) * Math.min(1, dt * 4);
       e.x += e.vx * dt; e.z += e.vz * dt; e.y = Math.max(0.03 + (i % 7) * 0.004, e.y + e.vy * dt);
       const ligger = e.y < 0.07 && m < 0.25;
-      if (fart > 0.35 && (e.z > -165.5 || (ligger && slump(i, Math.floor(t * 3)) > 0.985) || Math.abs(e.x) > 13)) { const a = slump(i, t) * 7, r = Math.sqrt(slump(i, t + 1)) * 1.9; e.x = sin(a) * r; e.y = 3 + cos(a) * r; e.z = FLAKT.z - 1.4; e.vz = 9; e.vx = 0; }
+      if (fart > 0.35 && (e.z > -189.5 || (ligger && slump(i, Math.floor(t * 3)) > 0.985) || Math.abs(e.x) > 13)) { const a = slump(i, t) * 7, r = Math.sqrt(slump(i, t + 1)) * 1.9; e.x = sin(a) * r; e.y = 3 + cos(a) * r; e.z = FLAKT.z - 1.4; e.vz = 9; e.vx = 0; }
       o.position.set(e.x, e.y, e.z);
       if (ligger) o.rotation.set(-P / 2 + sin(e.fas) * 0.14, 0, e.fas);
       else o.rotation.set(t * 5 + e.fas, t * 3.4 + e.fas * 2, 0);
@@ -204,8 +204,8 @@ export function flakten({ vy, pensel, k, liten, stor }: Scen): Del {
     });
 
     const vidK = Math.hypot(v.hundar[stor].x - SLADD[1][0], v.hundar[stor].z - FLAKT.storm - 0.4) < 2.2, vidE = Math.hypot(v.hundar[liten].x - ax, v.hundar[liten].z - AVKNAPP.z) < 1.5;
-    tassK.rita(t, dt, !q.klar && q.langs < 0 && v.hundar[stor].z > -181, vidK, false);
-    overK.rita(t, dt, !q.klar && q.langs < 0 && v.hundar[stor].z > -181 && v.hundar[stor].z < -169, vidK);
+    tassK.rita(t, dt, !q.klar && q.langs < 0 && v.hundar[stor].z > -205, vidK, false);
+    overK.rita(t, dt, !q.klar && q.langs < 0 && v.hundar[stor].z > -205 && v.hundar[stor].z < -193, vidK);
     tassE.rita(t, dt, !q.klar && (q.langs > 8 || vidE), vidE);
     overE.rita(t, dt, !q.klar && (q.langs > 8 || vidE), vidE);
     tryckt = mot(tryckt, +q.klar, 18, dt);

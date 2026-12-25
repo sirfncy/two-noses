@@ -104,6 +104,8 @@ export function ravinen(vy: Varldsvy, ljus: Sken, vingar: Ugglan['nu']) {
   });
 
   const hur = { material: lovverket, linje: jamnkontur(0.0032) }, kron = new Klunga(vy, tofskrona(3, 5), kronor, 0, hur), sidor = new Klunga(vy, tofskrona(5, 2, 9), langtUt, 0, hur), dal = new Klunga(vy, tofskrona(8, 4), nere, 0, hur);
+  // Samma kronor med färre kanter, till det som är långt bort.
+  const kronLangt = new Klunga(vy, tofskrona(3, 2), kronor, 0, hur), dalLangt = new Klunga(vy, tofskrona(8, 2), nere, 0, hur);
 
   // Svampar på hyllorna, två och två, som lyktor längs klipporna.
   const skenen: Kalla[] = [], lysande: Plats[] = [], hyllan = (x: number, z: number, y: number, s: number, k: number) => { lysande.push({ x, y, z, s, vrid: k, luta: 0.12, vaken: 1 }); if (k % 2 < 1) skenen.push(ljus.ny({ x, y: y + s * 0.7, z, r: 0, gloria: 2.6 * s, farg: '#4ff0dc' })); };
@@ -117,7 +119,7 @@ export function ravinen(vy: Varldsvy, ljus: Sken, vingar: Ugglan['nu']) {
     const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, u = iSkogen(vy.v).uggla, uppe = dimlatt(u) > 0;
     // Djupet syns först när dimman lättar.
     grupp.visible = uppe || z < -400;
-    for (const k of [kron, sidor, dal, hylla]) k.g.visible = false;
+    for (const k of [kron, kronLangt, sidor, dal, dalLangt, hylla]) k.g.visible = false;
     blas(u.x, u.z, vingar.slag * (u.lage === 'hemma' ? Math.max(0, 1 - u.t / 3) : 1));
     // Skenen tänds med svamparna. Annars sticker de upp som halvmånar över kanten när man går i skogen.
     for (const k of skenen) k.styrka = u.lage === 'flyger' ? 0.75 * Math.max(0, Math.min(1, (u.t - 2) / 1.5)) : 0;
@@ -126,8 +128,11 @@ export function ravinen(vy: Varldsvy, ljus: Sken, vingar: Ugglan['nu']) {
   return (kam: THREE.Camera) => {
     const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, u = iSkogen(vy.v).uggla, vaknar = iSkogen(vy.v).trad.fas === 'vaknar', uppe = vaknar || dimlatt(u) > 0, bak = vaknar ? 84 : bakom(u);
     kam.updateMatrixWorld();
-    if (uppe || z < -245) kron.rita(z, {}, vaknar ? 44 : uppe ? 130 : z < -268 ? 66 : 46, uppe ? bak : 16, kam);
-    if (uppe || z < -395) sidor.rita(z, {}, vaknar ? 44 : uppe ? 130 : 46, uppe ? bak : 30, kam);
-    if (uppe && !vaknar) dal.rita(z, {}, 130, 110, kam), hylla.rita(z, {}, 130, 90, kam);
+    // På slutet av flygturen är hon så lågt att skogen längst bort göms av den som är närmare.
+    const langt = 130 - 45 * mjukt(Math.max(0, Math.min(1, u.lage === 'flyger' ? (u.t - 11) / 4 : 1)));
+    const { x: kx, y: ky, z: kz } = kam.position, nara = (q: Plats) => (q.x - kx) ** 2 + (q.y - ky) ** 2 + (q.z - kz) ** 2 < 28 ** 2, borta = (q: Plats) => !nara(q);
+    if (uppe || z < -245) for (const [k, bara] of [[kron, nara], [kronLangt, borta]] as const) k.rita(z, {}, vaknar ? 44 : uppe ? langt : z < -268 ? 66 : 46, uppe ? bak : 16, kam, bara);
+    if (uppe || z < -395) sidor.rita(z, {}, vaknar ? 44 : uppe ? langt : 46, uppe ? bak : 30, kam);
+    if (uppe && !vaknar) dal.rita(z, {}, 130, 110, kam, nara), dalLangt.rita(z, {}, 130, 110, kam, borta), hylla.rita(z, {}, 130, 90, kam);
   };
 }

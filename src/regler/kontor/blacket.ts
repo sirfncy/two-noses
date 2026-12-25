@@ -1,0 +1,184 @@
+import { INST } from '../../installningar';
+import type { Mal } from '../bana';
+import type { Styrning } from '../styrning';
+import type { HundLage } from '../varld';
+import { avst, DT, HUND, Ihop, klam, type Del, type I, type P2, type Rum } from './grund';
+import type { Krafterna } from './krafterna';
+
+const B = INST.kontor.blacket;
+/** Glasplattorna i golvet, två och två. Trycker båda samtidigt sveper ljuset, och då byter de storlek. Den lilla står till vänster. */
+export const PLATTOR = { x: 1.9, r: 1.05, z: [-474.8, -497] } as const;
+/** Bläckdammen från en flaska som har vält. Den är för djup för alla utom den som är jättestor. */
+export const BLACK = { z0: -478.5, z1: -493.5, golv: -0.28 } as const;
+/** De tre stora stämplarna som dunkar ner i bläcket, tätare och tätare. `d` är hur tjocka de är. */
+export const STAMPLAR = { z: [-482.4, -486.8, -491.2], d: 1.5, y: 3.6 } as const;
+
+/**
+ * Kopiatorplattorna och bläcket. Den lilla blir jättestor och vadar, och den stora blir så liten att hon får rida på hans rygg.
+ * Stämplarna spärrar vägen. När en är högst upp skäller han loss haken medan hon drar i den med svansen, i samma ögonblick, och då blir stämpeln kvar där uppe.
+ */
+export class Blacket implements Del {
+  klar: boolean;
+  readonly ihop = new Ihop();
+  /** Sekunder sedan ljuset svepte över plattorna, för varje par, eller 99. */
+  readonly svep: [number, number] = [99, 99];
+  /** Den stora rider på den lillas rygg, eller är på väg upp. */
+  rider = false;
+  private upp = false;
+  /** Vilka stämplar som sitter fast där uppe, och takten som de går i. */
+  readonly fast: [boolean, boolean, boolean] = [false, false, false];
+  takt = 0;
+  /** Hur blå de är av bläcket, från 1 till 0. */
+  readonly bla: [number, number] = [0, 0];
+  /** Sekunder sedan ett försök vid stämpeln gick snett. */
+  miss = 99;
+  private spar;
+  private redo = 0;
+  private andra = 99;
+  constructor(private r: Rum, private krafter: Krafterna) {
+    this.klar = r.bygg.lost('blacket');
+    if (this.klar) this.fast.fill(true);
+    r.bygg.block({ x: 0, topp: BLACK.golv, z: (BLACK.z0 + BLACK.z1) / 2, b: 28, h: 0.4, d: BLACK.z0 - BLACK.z1 + 0.6, typ: 'osynlig' });
+    this.spar = STAMPLAR.z.map((z) => r.bygg.block({ x: 0, topp: 6, z, b: 28, h: 7, d: STAMPLAR.d, typ: 'osynlig' }));
+    this.lagg();
+  }
+  private lagg() { this.spar.forEach((q, n) => q.form.setEnabled(!this.fast[n])); }
+  private get lugn() { return this.ihop.lugn; }
+  iBlacket = (h: { z: number }) => h.z < BLACK.z0 && h.z > BLACK.z1;
+  get jatte() { const { v, liten } = this.r; return v.typer[liten].kropp.hojd > 1.4; }
+  /** Stämpeln som är närmast i tur, eller 3 när alla sitter fast. */
+  get nasta() { const n = this.fast.indexOf(false); return n < 0 ? 3 : n; }
+  /** Hur högt stämpel n är: 1 högst upp och 0 nere i bläcket. Den faller fort, vilar och reser sig sakta. */
+  hojd(n: number): number {
+    if (this.fast[n]) return 1;
+    const uppe = B.uppe[n] / B.varv[n], f = (this.takt / B.varv[n] + n * 0.37) % 1;
+    if (f < uppe) return 1;
+    const q = (f - uppe) / (1 - uppe);
+    return q < 0.16 ? 1 - (q / 0.16) ** 2 : q < 0.42 ? 0 : (q - 0.42) / 0.58;
+  }
+  /** Hur länge till den är högst upp, i sekunder. */
+  private kvar(n: number) { const f = (this.takt / B.varv[n] + n * 0.37) % 1; return this.fast[n] ? 9 : (B.uppe[n] / B.varv[n] - f) * B.varv[n]; }
+  /** Står de framför stämpeln som är i tur? */
+  get vid() { const n = this.nasta, L = this.r.v.hundar[this.r.liten]; return n < 3 && this.rider && L.z < STAMPLAR.z[n] + STAMPLAR.d / 2 + 2.6 && L.z > STAMPLAR.z[n]; }
+  /** Plattan hunden står på: 0 eller 1, annars −1. */
+  platta(h: HundLage, i: I) { return h.paMarken && h.y < 0.3 && !h.ombord ? PLATTOR.z.findIndex((z) => avst(h, (i === this.r.liten ? -1 : 1) * PLATTOR.x, z) < PLATTOR.r) : -1; }
+  private oppen(p: number) { return p >= 0 && this.svep[p] > 1.6 && (p === 0 ? !this.klar : true); }
+  handling(h: HundLage, i: I) {
+    const { liten, stor, v } = this.r;
+    if (this.vid) return { typ: 'egen' as const, id: 'stampel' };
+    if (this.oppen(this.platta(h, i))) return { typ: 'egen' as const, id: 'plattan' };
+    return i === stor && !this.rider && !this.klar && this.jatte && v.typer[stor].storlek === 'liten' && avst(h, v.hundar[liten].x, v.hundar[liten].z) < 2.4 ? { typ: 'egen' as const, id: 'ryggen' } : null;
+  }
+  /** Den som rider har sin vanliga knapp, och vid stämpeln drar hon i haken med den. */
+  formaga(h: HundLage, i: I) { if (this.rider && i === this.r.stor && this.vid) this.gor(h, i, 'stampel'); }
+  gor(h: HundLage, i: I, id: string) {
+    const { bygg, bagar, liten, v } = this.r;
+    if (id === 'ryggen') { const L = v.hundar[liten]; this.upp = true; bygg.hand('kontor:uppryggen', h.x, h.y, h.z, i); bagar.starta(i, [L.x, L.y + v.typer[liten].kropp.hojd * B.sits, L.z], 0.4, 0.5, { klart: () => { this.upp = false; if (this.jatte && !this.klar) (this.rider = true), (h.ombord = 'ryggen'); } }); }
+    if (id === 'plattan') {
+      const p = this.platta(h, i), van = this.platta(v.hundar[i ? 0 : 1], i ? 0 : 1);
+      bygg.hand('kontor:platta', h.x, 0.2, h.z, i);
+      if (van !== p || !this.ihop.tryck(i)) return;
+      this.svep[p] = 0;
+      bygg.hand('kontor:svep', 0, 0.4, PLATTOR.z[p]);
+    }
+    if (id === 'stampel') {
+      const n = this.nasta, z = STAMPLAR.z[n];
+      bygg.hand(i === liten ? 'kontor:hakskall' : 'kontor:hakdrag', h.x, 2.6, z, i);
+      if (this.kvar(n) <= 0) return void this.missa();
+      if (!this.ihop.tryck(i)) return;
+      this.fast[n] = true;
+      this.redo = 0;
+      this.lagg();
+      bygg.hand('kontor:stampelfast', 0, STAMPLAR.y, z, undefined, n);
+      bygg.framsteg();
+    }
+  }
+  private missa() {
+    if (this.miss < 0.6) return;
+    this.miss = 0;
+    this.ihop.missar++;
+    this.r.bygg.hand('kontor:nix', 0, 2, STAMPLAR.z[Math.min(2, this.nasta)]);
+  }
+  styr(h: HundLage, i: I, s: Styrning): boolean {
+    const { bygg, bagar, liten, stor, v } = this.r, L = v.hundar[liten];
+    if (i === stor && this.rider) {
+      const y = L.y + v.typer[liten].kropp.hojd * B.sits;
+      // Framme på andra sidan hoppar hon ner. Blir han vanlig igen ramlar hon av.
+      if (L.z < BLACK.z1 - 1 || !this.jatte || (s.hopp > 0 && !this.iBlacket(L))) {
+        this.rider = false;
+        bagar.starta(i, L.z < BLACK.z1 - 1 ? [L.x + (L.x > 0 ? -1.7 : 1.7), 0, L.z - 0.4] : [L.x + 1.6, 0, Math.max(L.z, BLACK.z0 + 1.4)], 0.45, 0.5);
+        return true;
+      }
+      Object.assign(h, { x: L.x - Math.sin(L.vinkel) * 0.12, y, z: L.z - Math.cos(L.vinkel) * 0.12, vx: L.vx, vy: 0, vz: L.vz, vinkel: L.vinkel, paMarken: true, ombord: 'ryggen', fast: '', knuffar: false });
+      bygg.knapp(i, s);
+      return true;
+    }
+    // Alla andra går till botten, och bläcket skvätter upp dem på land igen.
+    if (!this.iBlacket(h) || h.y > -0.2 || h.bubbla || this.klar || (i === liten && this.jatte)) return false;
+    this.bla[i] = 1;
+    bygg.hand('kontor:blackplums', h.x, 0, h.z, i);
+    bagar.starta(i, [klam(h.x, -5, 5), 0, BLACK.z0 + 1.7], 0.8, 1.9, { snurr: 1 });
+    return true;
+  }
+  steg() {
+    const { v, bygg, liten, stor } = this.r;
+    for (const i of HUND) if (this.bla[i] > 0 && v.hundar[i].paMarken) this.bla[i] = Math.max(0, this.bla[i] - DT / B.bla);
+    this.miss += DT;
+    for (const p of [0, 1]) {
+      const forr = this.svep[p];
+      this.svep[p] += DT;
+      if (forr >= B.efter || this.svep[p] < B.efter) continue;
+      // Först blir den lilla jättestor och den stora pytteliten, och vid de andra plattorna blir det tvärtom.
+      if (p === 0) this.krafter.kopiera(liten, B.jatte, B.tid * this.lugn), this.krafter.kopiera(stor, B.pytte, B.tid * this.lugn);
+      else this.krafter.vanlig(liten), this.krafter.kopiera(stor, B.storjatte, B.tid * this.lugn);
+      bygg.hand('kontor:vaxer', v.hundar[p ? stor : liten].x, 1, PLATTOR.z[p], p ? stor : liten);
+    }
+    const sent = this.ihop.steg() !== null;
+    if (this.klar || !v.hundar.some((h) => h.z < -468)) return;
+    const forr = STAMPLAR.z.map((_, n) => this.hojd(n));
+    this.takt += DT / this.lugn;
+    STAMPLAR.z.forEach((z, n) => { if (forr[n] > 0 && this.hojd(n) <= 0) bygg.hand('kontor:dunk', 0, 0.2, z, undefined, n); });
+    if (sent) this.miss = 0, bygg.hand('kontor:nix', 0, 2, STAMPLAR.z[Math.min(2, this.nasta)]);
+    // Tar kraften slut ute i bläcket räcker den ändå så länge de är där: båda ska upp först.
+    if (this.iBlacket(v.hundar[liten]) && this.jatte && this.rider) for (const i of HUND) this.krafter.kopia[i] = Math.max(this.krafter.kopia[i], 1);
+    if (this.nasta < 3 || !v.hundar.every((h) => h.z < BLACK.z1 - 0.4 && h.paMarken) || this.rider) return;
+    this.klar = true;
+    bygg.framsteg();
+  }
+  losta() { return this.klar ? ['blacket'] : []; }
+
+  // ---------- Datorns hund ----------
+  /** Trycker ihop med vännen när båda står rätt. `fritt` är om det är rätt ögonblick. */
+  private tryck(i: I, s: Styrning, ledare: boolean, redo: boolean, fritt: boolean): Styrning {
+    this.redo = redo ? this.redo + DT / 2 : 0;
+    const van = this.ihop.sedan[i ? 0 : 1] < 90;
+    return this.ihop.dator(i, ledare, fritt || van ? this.redo : 0) && (fritt || van) ? { ...s, formaga: 1 } : { ...s, x: 0, z: 0 };
+  }
+  kompis(i: I, s: Styrning, ledare: boolean): Styrning | null {
+    const { v, liten, stor } = this.r, h = v.hundar[i], van = v.hundar[i ? 0 : 1], id = v.moment()?.id;
+    this.andra += DT;
+    if (h.bubbla || (id !== 'blacket' && id !== 'jalusin')) return null;
+    const p = this.platta(h, i), vp = this.platta(van, i ? 0 : 1), behov = this.behov;
+    if (behov === p && p >= 0 && avst(h, (i === liten ? -1 : 1) * PLATTOR.x, PLATTOR.z[p]) < 0.6) return this.tryck(i, s, ledare, vp === p, this.svep[p] > 1.8);
+    if (this.klar || id !== 'blacket' || behov >= 0) return null;
+    if (this.vid) return this.tryck(i, s, ledare, true, this.kvar(this.nasta) > (ledare ? 0.38 : 0.1) && this.hojd(this.nasta) === 1);
+    if (i === stor) return !this.rider && !this.upp && avst(h, van.x, van.z) < 2.2 && van.z < PLATTOR.z[0] ? { ...s, formaga: 1 } : null;
+    // Den jättestora väntar in henne vid kanten och vadar sedan rakt fram till nästa stämpel.
+    if (!this.rider) return h.z < BLACK.z0 + 1.6 ? { ...s, x: 0, z: 0 } : null;
+    const mal: P2 = [0, this.nasta < 3 ? STAMPLAR.z[this.nasta] + STAMPLAR.d / 2 + 1.6 : BLACK.z1 - 2], d = avst(h, ...mal) || 1;
+    return { ...s, x: ((mal[0] - h.x) / d) * Math.min(1, d), z: ((mal[1] - h.z) / d) * Math.min(1, d) };
+  }
+  /** Vilka plattor de behöver ställa sig på nu, eller −1. */
+  get behov(): number {
+    const { v, liten, stor } = this.r, { kopia, gang } = this.krafter;
+    if (!this.klar) return !this.rider && !this.upp && !(this.jatte && kopia[liten] > 3 && v.typer[stor].storlek === 'liten' && kopia[stor] > 3) && this.svep[0] > B.efter ? 0 : -1;
+    return !(gang[stor] > 1 && kopia[stor] > 4) && this.svep[1] > B.efter && v.hundar[liten].z > -501 ? 1 : -1;
+  }
+  mal(i: I): Mal {
+    const { v, liten, stor } = this.r, { behov } = this;
+    if (behov >= 0) return { x: (i === liten ? -1 : 1) * PLATTOR.x, z: PLATTOR.z[behov], nara: 0.35 };
+    if (this.svep[0] < B.efter) return { x: v.hundar[i].x, z: v.hundar[i].z };
+    if (i === stor) return { x: v.hundar[liten].x + 1.3, z: Math.max(BLACK.z0 + 1, v.hundar[liten].z + 0.4), nara: 0.5 };
+    return { x: -0.4, z: this.rider ? BLACK.z1 - 2 : BLACK.z0 + 1.2, nara: 0.4 };
+  }
+}

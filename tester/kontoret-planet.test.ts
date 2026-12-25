@@ -20,7 +20,7 @@ const HALL: Styrning = { ...STILLA, hallerFormaga: true }, TRYCK: Styrning = { .
 const kor = (v: Varld, sek: number, e: Styrning | ((t: number) => Styrning), k: Styrning | ((t: number) => Styrning), till = () => false) => { let t = 0; for (; t < sek && !till(); t += DT) v.steg([typeof e === 'function' ? e(t) : e, typeof k === 'function' ? k(t) : k]); return t; };
 /** Springer rakt mot en punkt. */
 const spring = (v: Varld, i: 0 | 1, [x, z]: readonly [number, number]): Styrning => { const h = v.hundar[i], d = Math.hypot(x - h.x, z - h.z) || 1; return { ...STILLA, x: (x - h.x) / d, z: (z - h.z) / d }; };
-const arket = async () => { const v = await skapa(fore('vikningen')), q = laget(v).vikning; stall(v, 0, -5, -196), stall(v, 1, 5, -196); kor(v, V.singlar + 1, STILLA, STILLA, () => q.ligger); return { v, q }; };
+const arket = async () => { const v = await skapa(fore('vikningen')), q = laget(v).vikning; stall(v, 0, -5, -220), stall(v, 1, 5, -220); kor(v, V.singlar + 1, STILLA, STILLA, () => q.ligger); return { v, q }; };
 
 test('det första vecket: den stora måste sitta kvar på pappret medan den lilla springer hela strecket', async () => {
   const { v, q } = await arket(), [veck] = VECK;

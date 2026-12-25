@@ -13,6 +13,7 @@ import { dalen } from './dalvy';
 import type { Bilden, Kapitelvy } from './kapitelvy';
 import { locket } from './lockvy';
 import { manbilen } from './manbilvy';
+import { krafterna } from './kraftvy';
 import { landaren, stovelspar } from './landarvy';
 import { LANDSKAP } from './landskap';
 import { blaset, bollen, flaggan, osten, varelserna } from './manliv';
@@ -139,6 +140,7 @@ function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
   bron(m);
   tefatet(m);
   ljusstenarna(m);
+  krafterna(m);
   const planet = planeten(m), doft = doften(m, stjarnan(m), jord);
   dofter.set(vy, doft);
   muggen = doft.mugg;
@@ -211,6 +213,12 @@ function utsikten(v: Varld): [vad: string, lage: Lage] {
   // Trillar någon ner i en krater lutar sig kameran fram och tittar efter den.
   const nere = v.hundar.find((h) => !h.ombord && h.y < -0.6);
   if (nere) { const f = klam((-0.6 - nere.y) / 2); return ['nere', { y: -1.5 * f, z: mellan(mz, nere.z, 0.5) + 1.5 * f, bort: 2 + f, hojd: mellan(0.44, 0.75, f), titt: mellan(1.9, 0.6, f) }]; }
+  // Krafterna: vippan med det sovande barnet högt ovanför, skalet ute över kratern och fyrens stjärnor.
+  const { krafter: kr } = r, ec = v.hundar[r.echo], flyger = kr.flyg[r.echo]?.typ;
+  if (!r.vakna.has(kr.d.barn.lykta) && [a, b].every((h) => h.y > KLIPPAN.topp - 1 && h.z < 1.5)) return ['vippan', { x: mx * 0.35, y: KLIPPAN.topp, z: max(-4.4, mz + 1), bort: 5.6, hojd: 0.26, titt: 3.5 }];
+  if (!r.vakna.has(kr.d.skal.lykta) && mz < RAVINEN.bak - 34 && mz > -170) return ['skalet', { x: mx * 0.4 - 0.8, y: 0, z: max(mz, kr.d.kant.kada + 0.6), bort: 1.6, hojd: 0.36, titt: 1.9 }];
+  if (flyger === 'fyr') return ['fyren flyger', { x: ec.x * 0.7, y: max(0, ec.y - 2.6), z: ec.z + 0.4, bort: 2.8, hojd: 0.32, titt: 2 }];
+  if (!kr.fyrklar && r.stjarnan.lage === 'klar' && max(a.z, b.z) < -415 && mz > -430) return ['fyren', { x: mx * 0.4, y: 0, z: -420.4, bort: 5.6, hojd: 0.33, titt: 3.1 }];
   // I kratern syns hela stjärnan och stenen högt över den.
   if (q.lage !== 'klar' && q.lage !== 'flyger' && q.lage !== 'satter' && min(hypot(a.x - k.x, a.z - k.z), hypot(b.x - k.x, b.z - k.z)) < k.r + 0.5) return ['krater', { x: mx * 0.5, y: 0, z: max(k.z + 3, min(k.z + 6.5, mz)), bort: 4.6, hojd: 0.5, titt: 2.5 }];
   // Under resan genom rymden syns stjärnan, hundarna under den och bergen långt där nere.
@@ -264,9 +272,9 @@ function rita(vy: Varldsvy, bild: Bilden, t: number, dt: number) {
   // Den som flyger med svansen i bandet av ljus sträcker ut benen, med rumpan före.
   bild.hundar.forEach((h, i) => {
     const l = m.r.v.hundar[i], hanger = l.ombord === 'stjarna';
-    const skutt = m.r.planet.sprang[i];
+    const skutt = m.r.planet.sprang[i], far = m.r.krafter.flyg[i as 0 | 1]?.typ;
     // Inför hoppet upp på planeten kryper den ihop.
-    h.hallning = l.ombord === m.r.bro.d.id ? { luft: true, vy: 2.4 } : hanger ? { luft: true, vy: 0.4 } : skutt?.del === 'sats' ? { ligger: 0.62 * sin(klam(skutt.t / INST.rymd.planet.skutt.sats) * Math.PI * 0.62), fart: 0 } : {};
+    h.hallning = l.ombord === m.r.bro.d.id ? { luft: true, vy: 2.4 } : hanger ? { luft: true, vy: 0.4 } : far === 'komet' || far === 'fyr' ? { luft: true, vy: 1.6 } : skutt?.del === 'sats' ? { ligger: 0.62 * sin(klam(skutt.t / INST.rymd.planet.skutt.sats) * Math.PI * 0.62), fart: 0 } : {};
     // Den som simmar i luften eller hänger under stjärnan trampar med tassarna.
     if (hanger || m.r.simmar[i as 0 | 1]) for (const { m: ben, fram, sida } of h.f.ben) ben.rotation.x = sin(t * (hanger ? 6.5 : 15) + (sida * fram > 0 ? 0 : Math.PI) + i) * (hanger ? 0.5 : 0.85) - fram * 0.25;
     // Öronen och svansen flyter efter. De lyfter sakta i luften och sjunker först en stund efter landningen.
@@ -303,6 +311,8 @@ const handelse: NonNullable<Kapitelvy['handelse']> = (vy, h, liten) => {
   const { hundar: [a, b] } = vy.varld!.v;
   if (h.typ === 'rymd:stiger') vy.stot(0.35);
   if (h.typ === 'rymd:landar') vy.stot(0.25);
+  if (h.typ === 'rymd:stampar') vy.stot(0.55);
+  if (h.typ === 'rymd:skalspricker') vy.stot(0.4);
   if (h.typ === 'rymd:rampduns') vy.stot(0.3);
   if (h.typ === 'rymd:bilduns') vy.stot(h.nr ? 0.14 : 0.36);
   if (h.typ === 'rymd:bilgrop' || h.typ === 'rymd:nedslag') vy.stot(0.3);

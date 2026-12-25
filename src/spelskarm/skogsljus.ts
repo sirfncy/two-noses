@@ -199,13 +199,13 @@ export class Klunga {
     vy.rot.add(this.g);
   }
   /** `egna` är fler värden för varje sak, till det egna skuggspråket. */
-  /** Det som är längst fram är litet och växer när man kommer närmare, så att inget dyker upp när man ser långt. Med kameran, som då ska stå rätt, ritas bara det som syns. Det går bara för sådant som inte kastar skugga. */
-  rita(z: number, egna: Record<string, (i: number) => number> = {}, fram = 62, bak = 20, kam?: THREE.Camera) {
+  /** Det som är längst fram är litet och växer när man kommer närmare, så att inget dyker upp när man ser långt. Med kameran, som då ska stå rätt, ritas bara det som syns. Det går bara för sådant som inte kastar skugga. bara väljer ut några av dem. */
+  rita(z: number, egna: Record<string, (i: number) => number> = {}, fram = 62, bak = 20, kam?: THREE.Camera, bara?: (q: Plats) => boolean) {
     const d = new THREE.Object3D(), a = this.m.geometry.attributes, syns = kam && new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(kam.projectionMatrix, kam.matrixWorldInverse.copy(kam.matrixWorld).invert())), runt = new THREE.Sphere();
     let n = 0;
     this.alla.forEach((q, i) => {
       const s = q.s * Math.min(1, (q.z - z + fram) / 12);
-      if (q.z > z + bak || s < 0.01) return;
+      if (q.z > z + bak || s < 0.01 || (bara && !bara(q))) return;
       if (syns && !syns.intersectsSphere(runt.set(d.position.set(q.x, q.y, q.z), s * 1.2))) return;
       d.position.set(q.x, q.y, q.z);
       if (q.q) d.quaternion.copy(q.q);

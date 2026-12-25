@@ -8,7 +8,7 @@ import { LJUSVAG, medLjus, vagor } from './skogsmorkret';
 import type { Varldsvy } from './varldsvy';
 
 /**
- * Häckarna i den levande labyrinten. Var och en är en rad bitar av boklöv som står på trädets rötter. Alla ritas i fem anrop, också de som rör sig.
+ * Häckarna i den levande labyrinten. Var och en är en rad bitar av boklöv som står på trädets rötter. Alla ritas i fem anrop, också de som rör sig. På långt håll är de grövre, utan kanter och skuggor.
  * En häck som ska röra sig darrar och får färg först. Sedan springer den på sina rötter in i häcken bredvid, eller sjunker ner i jorden.
  */
 const P = Math.PI, klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -16,26 +16,30 @@ const P = Math.PI, klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v
 const BIT = 1.75, HOJD = 1.5, DJUPT = 1.95;
 /** Så långt bort det ritas i mörkret. Från luften syns hela labyrinten. */
 const BORT = 30;
+/** Närmare kameran än så här ritas häckarna med alla löv, kanter och skuggor. */
+const NARA = 23;
 
 /** Punkten på häckens yta vid vinkeln a: 0 är framsidan, en halv pi är ovansidan. */
 const ytan = (a: number, k = 1): [y: number, z: number] => { const c = Math.cos(a), s = Math.sin(a), b = TJOCK / 2 - 0.05; return [0.1 + (HOJD - 0.1) * (0.5 + 0.5 * Math.sign(s) * Math.abs(s) ** 0.5), Math.sign(c) * Math.abs(c) ** 0.62 * b * k]; };
 /** Kärnan: en rundad vall av mörka löv, och rötterna som den står på. */
-function karna(): G {
-  const c = new THREE.Color(), nere = new THREE.Color('#1c4650'), uppe = new THREE.Color('#2f7a6c'), us = [-0.54, -0.53, -0.49, -0.3, 0, 0.3, 0.49, 0.53, 0.54];
-  const vall = hud(us.map((u, i) => Array.from({ length: 12 }, (_, j): P3 => { const a = (j / 12) * 2 * P, k = [0, 0.62][Math.min(i, us.length - 1 - i)] ?? 1, v = 1 + 0.1 * Math.sin(i * 2.3 + j * 1.9), [y, z] = ytan(a, v); return [u * BIT, 0.75 + (y * (0.96 + 0.07 * Math.sin(i * 1.7 + j)) - 0.75) * k, z * k]; })), true, false);
+function karna(grov = false): G {
+  const c = new THREE.Color(), nere = new THREE.Color('#1c4650'), uppe = new THREE.Color('#2f7a6c'), us = grov ? [-0.54, -0.53, -0.4, 0.4, 0.53, 0.54] : [-0.54, -0.53, -0.49, -0.3, 0, 0.3, 0.49, 0.53, 0.54], M = grov ? 7 : 12;
+  const vall = hud(us.map((u, i) => Array.from({ length: M }, (_, j): P3 => { const a = (j / M) * 2 * P, k = [0, 0.62][Math.min(i, us.length - 1 - i)] ?? 1, v = 1 + 0.1 * Math.sin(i * 2.3 + j * 1.9), [y, z] = ytan(a, v); return [u * BIT, 0.75 + (y * (0.96 + 0.07 * Math.sin(i * 1.7 + j)) - 0.75) * k, z * k]; })), true, false);
   const rot = (p: P3[], r: number, n: number) => lys(rotform(p, (t) => r * (0.75 + 0.5 * Math.sin(t * P)), { n: n > 2 ? 4 : 7, sidor: 4, fro: n, mossa: 0.2, ton: n % 2 ? '#8b9a9c' : '#a2a0b0' }), 0.4);
+  const mitt = lys(fargaMed(vall, (_x, y) => c.copy(nere).lerp(uppe, klam(y / HOJD) ** 1.4)), 0.16);
+  if (grov) return ihopLys([mitt]);
   return ihopLys([
-    lys(fargaMed(vall, (_x, y) => c.copy(nere).lerp(uppe, klam(y / HOJD) ** 1.4)), 0.16),
+    mitt,
     rot([[-0.95, -0.14, 0.42], [-0.6, 0.17, 0.54], [-0.1, 0.09, 0.6], [0.35, 0.2, 0.53], [0.95, -0.12, 0.44]], 0.085, 1), rot([[-0.95, -0.1, -0.44], [-0.4, 0.18, -0.54], [0.2, 0.08, -0.58], [0.95, -0.12, -0.42]], 0.08, 2),
     rot([[-0.42, 0.5, 0.3], [-0.5, 0.42, 0.56], [-0.56, 0.12, 0.7], [-0.54, -0.16, 0.76]], 0.06, 3), rot([[0.5, 0.46, 0.32], [0.58, 0.36, 0.56], [0.62, 0.1, 0.68], [0.66, -0.16, 0.74]], 0.055, 4),
   ]);
 }
 /** Löven, som ligger om varandra och pekar ut och neråt. Svarar med ovansidorna, som målas, och undersidorna, som bara behövs till konturen. */
-function lovverk(): [G, G] {
-  const del: G[] = [], TON = ['#2f8576', '#43a183', '#5fbd8e', '#2c7480', '#86d09c', '#3a937e'], N = 40, n = new THREE.Vector3(), d = new THREE.Vector3(), s = new THREE.Vector3(), m = new THREE.Matrix4();
+function lovverk(N = 40, storre = 1, delar = 3): [G, G] {
+  const del: G[] = [], TON = ['#2f8576', '#43a183', '#5fbd8e', '#2c7480', '#86d09c', '#3a937e'], n = new THREE.Vector3(), d = new THREE.Vector3(), s = new THREE.Vector3(), m = new THREE.Matrix4();
   for (let i = 0; i < N; i++) {
     // Tätast ovanpå och på framsidorna, där kameran ser dem.
-    const u = ((i * 0.618034 + 0.13) % 1) - 0.5, v = (i * 0.754877 + 0.3) % 1, a = -0.12 + v * (P + 0.24), [y, z] = ytan(a), [y1, z1] = ytan(a + 0.12), [y0, z0] = ytan(a - 0.12), l = 0.5 + slump(i, 1) * 0.2, vrid = (slump(i, 2) - 0.5) * 1.5;
+    const u = ((i * 0.618034 + 0.13) % 1) - 0.5, v = (i * 0.754877 + 0.3) % 1, a = -0.12 + v * (P + 0.24), [y, z] = ytan(a), [y1, z1] = ytan(a + 0.12), [y0, z0] = ytan(a - 0.12), l = (0.5 + slump(i, 1) * 0.2) * storre, vrid = (slump(i, 2) - 0.5) * 1.5;
     n.set(0, -(z1 - z0), y1 - y0).normalize();
     if (n.y * Math.sin(a) < 0 || n.z * Math.cos(a) < 0) n.negate();
     // Neråt längs sidan, och ut åt kanterna ovanpå.
@@ -45,7 +49,7 @@ function lovverk(): [G, G] {
     n.addScaledVector(d, -n.dot(d)).normalize();
     s.crossVectors(n, d);
     m.makeBasis(s, n, d).setPosition(u * BIT + d.x * l * 0.34, y + d.y * l * 0.34 + n.y * 0.02, z + d.z * l * 0.34 + n.z * 0.02);
-    del.push(lys(tjocktlov(l, TON[(i * 5 + (y > 1.1 ? 2 : 0)) % 6], 0.16, 0.36, 3).applyMatrix4(m), 0.35 + 0.6 * slump(i, 4)));
+    del.push(lys(tjocktlov(l, TON[(i * 5 + (y > 1.1 ? 2 : 0)) % 6], 0.16, 0.36, delar).applyMatrix4(m), 0.35 + 0.6 * slump(i, 4)));
   }
   const hel = konturform(ihopLys(del));
   return [halva(hel, false), halva(hel, true)];
@@ -82,23 +86,29 @@ export function hackarna(vy: Varldsvy, lab: LabyrintLage, sankt: (x: number, z: 
   Object.values(lab.hack).forEach((q) => dela(q.d, q));
   for (let k = 0; k < d.skiva.bitar; k++) bitar.push({ x: 0, z: 0, v: 0, l: 0.9, h: 0.92 + slump(k, 3) * 0.1, ring: k, u: 0, n: 500 + k, vak: 0 });
 
-  const M = bitar.length, vak = new THREE.InstancedBufferAttribute(new Float32Array(M), 1), g = new THREE.Group(), alla: THREE.InstancedMesh[] = [];
-  let plats: THREE.InstancedBufferAttribute | null = null;
-  const lagg = (form: G, material: THREE.Material, skugga = false) => {
+  /** Allt som delar på samma platser. */
+  interface Lager { m: THREE.InstancedMesh[]; vak: THREE.InstancedBufferAttribute; n: number }
+  const M = bitar.length, g = new THREE.Group(), lager = (): Lager => ({ m: [], vak: new THREE.InstancedBufferAttribute(new Float32Array(M), 1), n: 0 }), nara = lager(), fjarran = lager();
+  const lagg = (l: Lager, form: G, material: THREE.Material, skugga = false) => {
     const m = new THREE.InstancedMesh(form, material, M);
-    plats ? (m.instanceMatrix = plats) : (plats = m.instanceMatrix);
+    if (l.m.length) m.instanceMatrix = l.m[0].instanceMatrix;
+    form.setAttribute('vaken', l.vak);
     m.frustumCulled = false;
     m.castShadow = skugga;
     m.receiveShadow = true;
-    alla.push(m);
+    l.m.push(m);
     g.add(m);
   };
   const kropp = konturform(karna()), [over, under] = lovverk();
-  for (const form of [kropp, over, under]) form.setAttribute('vaken', vak);
-  lagg(kropp, hackljus, true);
-  lagg(kropp, kontur(0.045));
-  lagg(over, hackljus);
-  lagg(under, kontur(0.026));
+  lagg(nara, kropp, hackljus);
+  // Skuggan kommer från en enkel vall, och kanten syns på löven. Själva kärnan är gömd under dem.
+  const skuggvall = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  lagg(nara, karna(true), skuggvall, true);
+  lagg(nara, over, hackljus);
+  lagg(nara, under, kontur(0.026));
+  const grova = lovverk(18, 1.45, 2)[0];
+  grova.deleteAttribute('kontur');
+  lagg(fjarran, ihopLys([karna(true), grova]), hackljus);
   vy.rot.add(g);
   const o = new THREE.Object3D(), syns = new THREE.Frustum(), runt = new THREE.Sphere(new THREE.Vector3(), 2.6);
   /** Ritas när kameran står på sin plats, så att bara det som syns kostar något. Marginalen är till för skuggorna. */
@@ -107,7 +117,7 @@ export function hackarna(vy: Varldsvy, lab: LabyrintLage, sankt: (x: number, z: 
     if (z - bort > d.fran || z < d.till - 60) return void (g.visible = false);
     kam.updateMatrixWorld();
     syns.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(kam.projectionMatrix, kam.matrixWorldInverse.copy(kam.matrixWorld).invert()));
-    let n = 0;
+    nara.n = fjarran.n = 0;
     for (const q of bitar) {
       let { x, z: pz, v } = q, y = 0, hojd = q.h, rull = 0, vill = 0;
       const { hack } = q;
@@ -138,15 +148,14 @@ export function hackarna(vy: Varldsvy, lab: LabyrintLage, sankt: (x: number, z: 
       o.rotation.set(0, v, rull);
       o.scale.set(q.l, hojd, 1);
       o.updateMatrix();
-      alla[0].setMatrixAt(n, o.matrix);
-      vak.setX(n++, Math.max(q.vak, 0.8 * guld(x, pz), Math.min(1, s * 3)));
+      const l = kam.position.distanceTo(o.position) > NARA ? fjarran : nara;
+      l.m[0].setMatrixAt(l.n, o.matrix);
+      l.vak.setX(l.n++, Math.max(q.vak, 0.8 * guld(x, pz), Math.min(1, s * 3)));
     }
-    // Högt uppifrån räcker löven själva, utan kanter och skuggor.
-    const hogt = kam.position.y > 22;
-    for (const m of alla) m.count = n;
-    alla[3].visible = !hogt;
-    alla[0].castShadow = !hogt;
-    g.visible = n > 0;
-    plats!.needsUpdate = vak.needsUpdate = true;
+    for (const l of [nara, fjarran]) {
+      for (const q of l.m) (q.count = l.n), (q.visible = l.n > 0);
+      l.m[0].instanceMatrix.needsUpdate = l.vak.needsUpdate = true;
+    }
+    g.visible = nara.n + fjarran.n > 0;
   };
 }

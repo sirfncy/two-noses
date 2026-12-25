@@ -31,7 +31,10 @@ export function frukterna(b: Varldsvy) {
     g.add(tuva, bar);
     b.uppdatera.push((t) => {
       const z = (b.v.hundar[0].z + b.v.hundar[1].z) / 2;
-      if (!(g.visible = f.z < z + 9 && f.z > z - 34)) return;
+      // Långt bort är de små och växer när man kommer närmare, så att inget dyker upp.
+      const nara = Math.min(1, (24 - (z - f.z)) / 6);
+      if (!(g.visible = f.z < z + 9 && nara > 0.02)) return;
+      g.scale.setScalar(nara);
       const m = frukt.mogen[n], s = m >= 1 ? 1 + Math.sin(t * 3.2 + n) * 0.045 : Math.max(0.001, (m - 0.55) / 0.45) * 0.85;
       bar.visible = m > 0.55;
       bar.scale.setScalar(s * 1.15);

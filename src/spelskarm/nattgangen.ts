@@ -77,7 +77,10 @@ export function rotportar(vy: Varldsvy, alla: { x: number; z: number; b: number;
       }
     });
     if (ny) rotter.klart();
-    rotter.g.visible = alla.some((q) => Math.abs(q.z - z) < 60);
+    const [form, linje] = rotter.g.children, langt = Math.min(...alla.map((q) => Math.abs(q.z - z)));
+    rotter.g.visible = langt < 60;
+    // Långt bort, när man flyger eller ser labyrinten uppifrån, syns varken kanter eller skuggor.
+    form.castShadow = linje.visible = langt < 28 && vy.v.hundar[0].y < 6;
   });
 }
 

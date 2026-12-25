@@ -25,6 +25,9 @@ export function skogskameran(v: Varld) {
   // Vid vattenfallet ska stocken på krönet synas när den stora drar i repet.
   const { rep, ben } = s.fall.d, kronet = kl.y < 0.5 && !v.ben.has(ben) ? mjukt(klam((6 - Math.hypot(kl.x - rep.x, kl.z - rep.z)) / 3.5)) : 0;
   if (kronet > 0) return { y: 0.7 * kronet, bort: 2.6 * kronet, titt: 1.1 * kronet };
+  // Mellan rötterna i rotlabyrinten ser den ner i gångarna.
+  const irr = mjukt(klam((s.irr.d.r[0] + 1.6 - z) / 3)) * (1 - mjukt(klam((s.irr.d.r[4] + 0.8 - z) / 3))) * (1 - mjukt(klam((Math.max(a.x, b.x) - s.irr.d.x[5]) / 2))) * +(Math.max(a.y, b.y) < 2);
+  if (irr > 0) return { bort: -0.6 * irr, hojd: 0.68 + 0.5 * irr, mer: -4 * irr };
   // Den som är högt uppe och den som lyser nerifrån ska båda synas.
   if (kl.y > 0.05 && (s.stammar.some((q) => q.fas) || s.gangar.some((g) => g.pa[v.med('klibb')]))) return { y: Math.min(1.6, kl.y * 0.24), bort: kl.y * 0.42, titt: kl.y * 0.2 };
   // I jätteträdet ser den rakt in i stammen, och följer den som är längst ner uppåt.
@@ -99,6 +102,21 @@ function lattare(scen: THREE.Scene, f: number) {
   dimma.nara.value = dis.near = dis.near + (48 - dis.near) * f;
   dimma.langt.value = dis.far = dis.far + (150 - dis.far) * f;
 }
+/** Det som är långt bort under flygturen ritas utan kanter och skuggor. De går ändå inte att se där. */
+const enkla = new Map<THREE.Object3D, THREE.Mesh[]>();
+function forenkla(g: THREE.Object3D, enkel: boolean) {
+  if (enkel === enkla.has(g)) return;
+  if (enkel) {
+    const alla: THREE.Mesh[] = [];
+    g.traverse((o) => { const q = o as THREE.Mesh; if (q.isMesh && q.visible && (q.castShadow || (q.material as THREE.Material).side === THREE.BackSide)) alla.push(q); });
+    for (const q of alla) q.castShadow ? (q.castShadow = false) : (q.visible = false);
+    return void enkla.set(g, alla);
+  }
+  for (const q of enkla.get(g)!) (q.material as THREE.Material).side === THREE.BackSide ? (q.visible = true) : (q.castShadow = true);
+  enkla.delete(g);
+}
+/** En ny värld börjar om från början. */
+export const nyFilm = () => enkla.clear();
 /** Flyttar kameran under flygturen, och låter natten bli morgon. */
 export function skogsfilmen(vy: Varldsvy, bild: Bilden) {
   const { scen, kam, sol, luft } = bild;
@@ -118,7 +136,11 @@ export function skogsfilmen(vy: Varldsvy, bild: Bilden) {
   if (u.vilar || u.lage === 'hoar') lattare(scen, 0.13 * mjukt(klam((-272 - z) / 8)));
   if (u.lage === 'hoar' || u.yr > 0) seddfilmen(u, bild);
   const { trad } = iSkogen(vy.v);
-  if (trad.fas === 'vaknar') return tradfilmen(vy, bild, trad.t);
+  if (trad.fas === 'vaknar') {
+    for (const q of vy.bitar) forenkla(q.g, Math.abs(q.z - z) > 24);
+    return tradfilmen(vy, bild, trad.t);
+  }
+  if (enkla.size && styr <= 0) for (const g of [...enkla.keys()]) forenkla(g, false);
   if (styr <= 0) return;
   const t = Math.min(T, LANDAR), mitt: [number, number, number] = u.lage === 'hemma' ? [u.u.flyg.at(-1)![1], 0, u.u.flyg.at(-1)![3]] : [u.x, u.y, u.z], p = langsVagen(VAR, t), m = langsVagen(MOT, t);
   egen.copy(kam.position);
@@ -132,5 +154,8 @@ export function skogsfilmen(vy: Varldsvy, bild: Bilden) {
   // Uppe i luften ser man långt. Allt som står nära ravinen ritas, även det som ligger bakom.
   const uppe = dimlatt(u);
   lattare(scen, uppe);
-  if (uppe > 0) for (const q of vy.bitar) if (q.z > SLUT - 8 && q.z - z < bakom(u) && z - q.z < 132) (q.g.visible = true), q.klipp?.(z + 46, z - 134, z - 64, z - 27, z + 46);
+  for (const q of vy.bitar) {
+    if (uppe > 0 && q.z > SLUT - 8 && q.z - z < bakom(u) && z - q.z < 132) (q.g.visible = true), q.klipp?.(z + 46, z - 134, z - 64, z - 27, z + 46);
+    forenkla(q.g, uppe > 0 && z - q.z - (q.d ?? 0) / 2 > 28);
+  }
 }

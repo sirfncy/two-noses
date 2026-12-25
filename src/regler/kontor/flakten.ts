@@ -8,11 +8,11 @@ const F = INST.kontor.flakt;
 /** Så långt bakom den stora är det lä, i meter. */
 const LA = 3.6;
 /** Väggen med öppningen som fläkten blåser ut ur, var stormen börjar, och knappen i lä bakom hörnet. */
-export const FLAKT = { x: 0, z: -190, halv: 2.6, storm: -177 } as const, AVKNAPP = { x: 8.3, z: -188.6 } as const;
+export const FLAKT = { x: 0, z: -214, halv: 2.6, storm: -201 } as const, AVKNAPP = { x: 8.3, z: -212.6 } as const;
 /** Fläktens fot, mitt i vägen en bit bakom öppningen. Den står på hjul: när den stängs av rullar den åt sidan och somnar i lä bakom väggen. */
-export const FOT = { x: 0, z: -193.4, r: 0.95, till: { x: -5.4, z: -192.9 } } as const;
+export const FOT = { x: 0, z: -217.4, r: 0.95, till: { x: -5.4, z: -216.9 } } as const;
 /** Laddsladden som ligger genom stormen, från urtaget till knappen. */
-export const SLADD: P2[] = [[2.6, -174.6], [2.9, -177.4], [4.3, -180.2], [4.7, -183], [5.9, -185.6], [7.2, -187.6]];
+export const SLADD: P2[] = [[2.6, -198.6], [2.9, -201.4], [4.3, -204.2], [4.7, -207], [5.9, -209.6], [7.2, -211.6]];
 const LANGD = SLADD.slice(1).map((p, n) => Math.hypot(p[0] - SLADD[n][0], p[1] - SLADD[n][1])), HELA = LANGD.reduce((a, b) => a + b);
 /** En punkt på sladden, och åt vilket håll den går där. */
 export function langsSladden(s: number): { x: number; z: number; rx: number; rz: number } {
@@ -139,7 +139,7 @@ export class Flakten implements Del {
     const S = v.hundar[stor], L = v.hundar[this.r.liten];
     // Är hon framme i hörnet men inte han går hon tillbaka och hämtar honom.
     if (i === stor) return this.langs < 0 && h.z < SLADD[SLADD.length - 1][1] + 0.9 && L.z < h.z + 3 ? { x: h.x, z: h.z } : { x: SLADD[1][0] - 0.2, z: FLAKT.storm + 0.9, nara: 0.4 };
-    if (h.z < -186.4 && h.x > 6 && !this.vind(h.x, h.z)) return { x: AVKNAPP.x - 0.2, z: AVKNAPP.z + 0.9, nara: 0.5, gor: 'skall' };
+    if (h.z < -210.4 && h.x > 6 && !this.vind(h.x, h.z)) return { x: AVKNAPP.x - 0.2, z: AVKNAPP.z + 0.9, nara: 0.5, gor: 'skall' };
     // I lä: tätt bakom, och de sista stegen förbi henne in i hörnet.
     if (this.langs > HELA - 0.6) return { x: AVKNAPP.x - 0.4, z: AVKNAPP.z + 1.1, nara: 0.3 };
     // Håller hon inte i sladden än väntar han vid början av den, där det är lugnt.
