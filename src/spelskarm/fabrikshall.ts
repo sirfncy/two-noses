@@ -51,7 +51,7 @@ diffuseColor.rgb=skum;`, { huvud: KUDDAR });
 /** Lastporten. Kajen och allt utanför räknas därifrån. */
 const PORT = data.port.z;
 /** Var scenerna börjar, så att golvet kan byta mönster i skarven där det ändå är ett hopp. Mellan degmaskinen och kajen går chokladkanan. */
-const SKARV = { kontroll: -77.5, deg: -182, maskin: (data.deg.fran + data.deg.till) / 2, kaj: PORT + 60 };
+const SKARV = { kontroll: -100.5, deg: -205, maskin: (data.deg.fran + data.deg.till) / 2, kaj: PORT + 60 };
 /** Här slutar lastkajen, i en karamellröd kant ut mot snön. */
 export const KAJKANT = PORT - 15;
 export const golvfarg = malatMaterial('fabriksgolv', `
@@ -102,7 +102,7 @@ f=mix(f,mix(${glsl('#bcd6f5')},${glsl('#ffffff')},smoothstep(lagg+.005,lagg+.05,
 diffuseColor.rgb=f*(.95+.1*fint);`);
 /** Glasyrens färg på golven i varje scen, och kakan under. */
 const GLASYR = [['#ef6d84', '#ffb1bf'], ['#63cba6', '#b8ecd8'], ['#6b3f28', '#a8714c'], ['#ef6d84', '#ffb1bf'], ['#e23b4e', '#ff7f8c']] as const;
-const scenen = (z: number) => (z > -78 ? 0 : z > -182 ? 1 : z > SKARV.maskin ? 2 : z > SKARV.kaj ? 3 : 4);
+const scenen = (z: number) => (z > -101 ? 0 : z > -205 ? 1 : z > SKARV.maskin ? 2 : z > SKARV.kaj ? 3 : 4);
 
 /** Så långt ner når glasyren mellan dropparna. */
 const RAND = 0.22;

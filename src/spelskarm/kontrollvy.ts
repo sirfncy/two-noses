@@ -67,7 +67,7 @@ function klovy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   for (const s of [-1, 1]) for (const [p, q] of [[z0, a[2]], [a[2], c[2]], [c[2], z1]]) pensel.stort((p + q) / 2, ror([[x + s * 0.72, hojd(p) + 0.12, p], [x + s * 0.72, hojd(q) + 0.12, q]], 0.12, TON.mint, 2, 9), pa(boll(0.13, TON.mint, 9), x + s * 0.72, hojd(p) + 0.12, p), pa(boll(0.13, TON.mint, 9), x + s * 0.72, hojd(q) + 0.12, q));
   for (let z = z0 - 0.4; z > z1; z -= 1.3) sliper.push([z, pa(cyl(0.11, 0.11, 2.1, TON.gradde, 8), x, hojd(z) + 0.02, z, [0, 0, P / 2])]);
   for (const [z, g] of sliper) pensel.stort(z, g);
-  for (let z = -98; z > -117; z -= 4.6) for (const s of [-1, 1]) pensel.stort(z, pa(cyl(0.14, 0.19, hojd(z) + 1.7, TON.gradde, 10), x + s * 0.72, (hojd(z) - 1.7) / 2, z), pa(ring(0.2, 0.07, TON.mint), x + s * 0.72, hojd(z) * 0.4 - 0.4, z, [P / 2, 0, 0]));
+  for (let z = -121; z > -140; z -= 4.6) for (const s of [-1, 1]) pensel.stort(z, pa(cyl(0.14, 0.19, hojd(z) + 1.7, TON.gradde, 10), x + s * 0.72, (hojd(z) - 1.7) / 2, z), pa(ring(0.2, 0.07, TON.mint), x + s * 0.72, hojd(z) * 0.4 - 0.4, z, [P / 2, 0, 0]));
   for (const z of [z0, z1]) pensel.stort(z, ...[-1, 1].map((s) => pa(boll(0.3, TON.rod, 14), x + s * 0.72, hojd(z) + 0.2, z)));
 
   // Styrspaken i kulan lutar åt samma håll som den lilla styr.

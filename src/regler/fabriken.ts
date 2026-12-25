@@ -6,6 +6,7 @@ import { Degmaskinen, type Maskindata } from './degmaskinen';
 import { Bubblan, Kroken, Lastporten, Locket, Orgeln, Roret, type Fynddata, type Portdata } from './fabriksfynd';
 import { Godiskrafter, type Kraftdata } from './godiskrafter';
 import { Klibbet, type Klibbdata } from './klibbet';
+import { Popcornet, type Popcorndata } from './popcornet';
 import { Sockret, type Sockerdata } from './sockret';
 import { Klon, type Klodata, Pressen, type Pressdata, Spritsen, type Spritsdata } from './kontrollrum';
 import { Snodden, type Snoddata } from './snodden';
@@ -32,7 +33,7 @@ export interface Pryl { sort: 'lykta' | 'burk' | 'sack' | 'gele' | 'kexstapel' |
  * Ett ställe där det bara går att ta sig fram på ett sätt: en bro, ett band eller en trappa, från det som är närmast kameran till det som är längst bort.
  * `efter` är pusslet som öppnar vägen, `vem` den som får plats, och `upp` det som bär en upp till våningen bortom.
  */
-export interface Passage { fran: number; till: number; x: number; b: number; efter?: string; vem?: 'liten' | 'stor'; upp?: 'skopor' | 'spritsen'; bara?: 'fram' }
+export interface Passage { fran: number; till: number; x: number; b: number; efter?: string; vem?: 'liten' | 'stor'; upp?: 'skopor' | 'spritsen' | 'popcornet'; bara?: 'fram' }
 
 /** En snödriva på kajen. Hundarna springer upp på den. */
 export interface Driva { x: number; z: number; r: number; h: number }
@@ -65,6 +66,7 @@ export interface Rum {
 export interface Fabriksdata {
   klibb: Klibbdata;
   krafter: Kraftdata;
+  popcorn: Popcorndata;
   reglage: Reglage[];
   band: Band[];
   lopband: Lopdata;
@@ -106,6 +108,7 @@ export class Fabriken implements Tillagg {
   readonly sprits: Spritsen;
   readonly sockret: Sockret;
   readonly krafter: Godiskrafter;
+  readonly popcornet: Popcornet;
   readonly kex: Kexet;
   readonly flotte: Flotten;
   readonly snodden: Snodden;
@@ -150,6 +153,7 @@ export class Fabriken implements Tillagg {
     this.delar = [
       (this.klibbet = new Klibbet(rum, data.klibb)),
       (this.band = new Banden(rum, data.band)),
+      (this.popcornet = new Popcornet(rum, data.popcorn)),
       (this.lopband = new Lopbandet(rum, data.lopband)),
       (this.skopor = new Skopverk(rum, data.skopor)),
       (this.press = new Pressen(rum, data.press)),
@@ -325,6 +329,7 @@ export class Fabriken implements Tillagg {
     const p = golv.sort((a, b) => (fram ? b.fran - a.fran : a.till - b.till))[0];
     if (!p || !this.gar(p)) return null;
     if (p.upp === 'skopor') return { x: this.skopor.plats[0], z: this.skopor.plats[1], nara: 0.5, gor: 'skall' };
+    if (p.upp === 'popcornet') return this.popcornet.uppfor(h);
     if (p.upp) return this.sprits.uppfor(h);
     const hall = fram ? 1 : -1, r = Math.max(0, p.b / 2 - kropp.radie - 0.25), x = Math.max(p.x - r, Math.min(p.x + r, h.x)), [nara, bort] = fram ? [p.fran, p.till] : [p.till, p.fran];
     // Står den inte mitt för går den dit först. Den som redan är på väg över håller sig bara på mitten.

@@ -40,9 +40,9 @@ test('varje ben går att ta', async () => {
   /** Klon: den lilla styr, och den stora hänger i den. */
   const klon = async (n: number) => {
     const v = await vid(1, 'skopor'), f = fabrik(v), { klo } = f, g = bana.godis[n];
-    klo.kula.nr = g.z > -105 ? 0 : 1;
+    klo.kula.nr = g.z > -128 ? 0 : 1;
     klo.kula.inne = true;
-    stall(v, K, g.z > -105 ? 0 : -1, g.z > -105 ? -93 : -106, g.z > -105 ? 3 : 1.5);
+    stall(v, K, g.z > -128 ? 0 : -1, g.z > -128 ? -116 : -129, g.z > -128 ? 3 : 1.5);
     let grep = false;
     for (let s = 0; s < 20 / INST.steg && !v.godis.has(n); s++) {
       const k = v.hundar[K], mal = klo.klo.har ? g : k, h = klo.klo, dx = mal.x - h.x - (h.har ? h.gx : 0), dz = mal.z - h.z - (h.har ? h.gz : 0);
@@ -70,14 +70,14 @@ test('varje ben går att ta', async () => {
   const kvar: string[] = [];
   for (const [n, g] of bana.godis.entries()) {
     if (tagna.has(n)) continue;
-    if (g.y > 5 && g.z < -95 && g.z > -118) {
+    if (g.y > 5 && g.z < -118 && g.z > -141) {
       if (!(await klon(n))) kvar.push(`${n} i klon`);
       continue;
     }
     // De närmaste platserna där någon har gått på samma golv.
     const skal = bana.skalar.filter((q) => q.z > g.z + 1).length - 1, v = await vid(Math.max(0, skal), ...sen(Math.max(0, skal)));
     // I rutschkanan kommer man uppifrån.
-    const kana = g.z < -180 && g.z > -192, nara = ([E, K] as const).flatMap((i) => gatt.filter((p) => p.i === i && (kana ? p.z > -179 && p.y > 2.9 : p.y < g.y + 0.2 && p.y > g.y - 1.6)).sort((a, b) => Math.hypot(a.x - g.x, a.z - g.z) - Math.hypot(b.x - g.x, b.z - g.z)).slice(0, 1));
+    const kana = g.z < -203 && g.z > -215, nara = ([E, K] as const).flatMap((i) => gatt.filter((p) => p.i === i && (kana ? p.z > -202 && p.y > 2.9 : p.y < g.y + 0.2 && p.y > g.y - 1.6)).sort((a, b) => Math.hypot(a.x - g.x, a.z - g.z) - Math.hypot(b.x - g.x, b.z - g.z)).slice(0, 1));
     let ok = false;
     for (const p of nara) ok ||= await ga(v, n, p.i, p);
     if (!ok) kvar.push(`${n} vid ${[g.x, g.y, g.z].map((q) => q.toFixed(1))} från ${nara.map((p) => [p.i, p.x, p.y, p.z].map((q) => q.toFixed(1)).join()).join(' | ')} slut ${v.hundar.map((h) => [h.x, h.y, h.z].map((q) => q.toFixed(1)).join())}`);

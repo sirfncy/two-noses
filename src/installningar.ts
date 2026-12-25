@@ -48,6 +48,16 @@ export const INST = {
     band: { mot: 8.4, med: 3.6, vand: 0.7, tid: 6.5, rutsch: 6, /** Så stor del av bandets fart framåt som blir kvar för den som springer mot pilarna. */ trots: 0.4 },
     /** Skumgodiset under banden: så djupt sjunker hunden, och så högt studsar den på väg tillbaka. */
     skum: { sjunk: 0.2, tid: 0.95, hojd: 2.7, varv: 1 },
+    /** Popcornkitteln, en gång i taget: så många tramp på bälgen tills kornen hoppar, och så många sekunder de hoppar innan kitteln tutar. */
+    popcorn: {
+      tramp: [6, 5, 4], fonster: [1.7, 1.15, 0.8], /** Så mycket längre blir det för varje miss, högst tre gånger. */ latt: 0.35,
+      /** Sekunder mellan två tramp, och hur fort det svalnar när ingen trampar. Ett skall så här strax före räknas ändå. */
+      vila: 0.26, svalnar: 0.07, nyss: 0.3,
+      /** Kitteln tutar så länge, och så varm är den sedan. Ett för tidigt skall kostar lite värme. */
+      tutar: 1, efter: 0.4, puff: 0.2,
+      /** Så nära locket når skallet, och så nära står den som lyfts. Lyftet, rännan ner och kullen som växer, i sekunder. */
+      hors: 5.4, nara: 2.6, lyft: { hojd: 2.2, tid: 0.95, varv: 1 }, ranna: 0.7, vaxer: 0.9,
+    },
     /** Löpbandet: hur mycket korgen stiger för varje meter hunden springer, och hur fort den sjunker när den stannar. */
     lopband: { upp: 0.13, ner: 0.7 },
     skopor: { upp: 2.4, ner: 1.5, avst: 2.3, tid: 9 },
