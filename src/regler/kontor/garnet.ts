@@ -7,10 +7,10 @@ import { CHEFEN, GOLVET, STOLEN, type Kattkropp, type Omgang } from './kattkropp
 
 const T = INST.kontor.katten.garn, M = INST.kontor.katten.mage;
 const [KX, KZ] = GOLVET;
-/** Här stannar nystanet med den lösa tråden, och här ligger trådens ände. */
-export const TRADEN = { ande: [4.6, KZ + 9.4], nystan: [-3.8, KZ + 9.2] } as const;
-/** Så långt från katten når tråden, och så nära får man gå. */
-export const RINGEN = { ut: 11.2, in: 5.4, basta: 7.6 } as const;
+/** Här stannar nystanet med den lösa tråden, och här ligger trådens ände: bredvid honom, så att båda hundarna syns på nära håll hela varvet runt. */
+export const TRADEN = { ande: [8.4, KZ + 4], nystan: [-1.6, KZ + 7.6] } as const;
+/** Så långt från katten når tråden för den lilla och för den stora, och så här långt ut går det bäst att springa. */
+export const RINGEN = { ut: 9.4, stor: 10.6, basta: 7.1 } as const;
 /** Varven som ska till. */
 export const VARV = 2;
 /** Svansen: var den sitter, hur lång den är och hur tjock. */
@@ -112,6 +112,8 @@ export class Garnet implements Omgang {
       if (Math.abs(b.x) > 13.6 - b.r) (b.vx = -Math.sign(b.x) * Math.abs(b.vx)), (b.x = Math.sign(b.x) * (13.6 - b.r));
       for (const i of HUND) {
         const h = v.hundar[i];
+        // Den som håller i tråden eller bär nystanet har fullt upp, och går fri.
+        if (this.lage === 'trad' && (i === k.r.stor ? this.haller : this.bar)) continue;
         if (!h.ombord && h.y < b.r * 0.95 && avst(h, b.x, b.z) < b.r * 0.7 + v.typer[i].kropp.radie * 0.5 && k.knuff(i, b.x, b.z, 3)) k.miss();
       }
     }
@@ -320,7 +322,7 @@ export class Garnet implements Omgang {
     const l = Math.hypot(s.x, s.z), q = l > 1 ? 1 / l : 1;
     let vx = s.x * q * T.gar, vz = s.z * q * T.gar;
     const dx = h.x - KX, dz = h.z - KZ, r = Math.hypot(dx, dz) || 1, ut = (vx * dx + vz * dz) / r;
-    if ((r > RINGEN.ut + 1.2 && ut > 0) || (r < 6.6 && ut < 0)) (vx -= (dx / r) * ut), (vz -= (dz / r) * ut);
+    if ((r > RINGEN.stor && ut > 0) || (r < 6.6 && ut < 0)) (vx -= (dx / r) * ut), (vz -= (dz / r) * ut);
     h.vx += (vx - h.vx) * Math.min(1, DT * 16);
     h.vz += (vz - h.vz) * Math.min(1, DT * 16);
     const p = bygg.glid(stor, h.vx * DT, 0, h.vz * DT);
@@ -383,22 +385,38 @@ export class Garnet implements Omgang {
     const a = Math.atan2(h.x - KX, h.z - KZ), r = avst(h, KX, KZ), hall = Math.abs(this.summa) > 0.2 ? Math.sign(this.summa) : -1, b = a + hall * 0.42, x = KX + Math.sin(b) * RINGEN.basta, z = KZ + Math.cos(b) * RINGEN.basta, d = Math.hypot(x - h.x, z - h.z) || 1;
     (s.x = (x - h.x) / d), (s.z = (z - h.z) / d);
     if (!h.paMarken) return s;
-    // Svansen: hur långt framför honom är den, och hur fort möts de?
-    const om = 0.27, sv = Math.sin((this.takt + om / (T.svans * this.k.lugn)) * 2 * PI) * this.sving, ux = Math.sin(sv), uz = -Math.cos(sv), px = h.x + s.x * 7 * om, pz = h.z + s.z * 7 * om, t = (px - SVANSEN.x) * ux + (pz - SVANSEN.z) * uz;
-    if (t > 0 && t < SVANSEN.l + 0.5 && Math.hypot(px - SVANSEN.x - ux * t, pz - SVANSEN.z - uz * t) < 1.15) s.hopp = 1;
+    // Svansen: springer han in i den snart hoppar han, om hoppet räcker över. Sveper den åt samma håll som han springer väntar han in den.
+    const snart = this.svansenTar(h, s.x * 7, s.z * 7, false, 0.42);
+    if (snart < 0.3 && this.svansenTar(h, s.x * 7, s.z * 7, true, 0.52) > 9) return (s.hopp = 1), s;
+    if (snart < 9) {
+      const star = this.svansenTar(h, 0, 0, false, 0.3);
+      if (star < 0.12 && this.svansenTar(h, 0, 0, true, 0.5) > 9) s.hopp = 1;
+      const bak = star < 9 ? -1 : 0;
+      return (s.x *= bak), (s.z *= bak), s;
+    }
     const kvar = vrid(a, Math.atan2(S.x - KX, S.z - KZ)) * hall * r;
     if (this.spand && kvar > 0 && kvar < 2.1 && this.varv > 0.25) s.hopp = 1;
     return s;
   }
-  /** Den stora håller i och flyttar sig undan när tassen trampar. */
+  /** Så många sekunder tills svansen tar den som springer åt det hållet, eller 99 om den går fri så länge. */
+  private svansenTar(h: HundLage, vx: number, vz: number, hoppar: boolean, tid: number): number {
+    if (this.svansupp > 0.3 || this.uppe > 0) return 99;
+    const luft = INST.rorelse.hopplangd / INST.rorelse.fart, hojd = this.k.r.v.typer[this.k.r.liten].hopphojd, takt = 1 / (T.svans * this.k.lugn);
+    for (let t = 0.02; t <= tid; t += 0.03) {
+      const u = hoppar && t < luft ? t / luft : 0, v = Math.sin((this.takt + t * takt) * 2 * PI) * this.sving, ux = Math.sin(v), uz = -Math.cos(v), px = h.x + vx * t - SVANSEN.x, pz = h.z + vz * t - SVANSEN.z, l = klam(px * ux + pz * uz, 0, SVANSEN.l);
+      if (l >= 0.5 && 4 * hojd * u * (1 - u) <= SVANSEN.r * 1.35 + 0.06 && Math.hypot(px - ux * l, pz - uz * l) < SVANSEN.r + 0.4) return t;
+    }
+    return 99;
+  }
+  /** Den stora håller i och flyttar sig undan när tassen trampar, framåt eller bakåt i rummet. */
   private haller2(h: HundLage, s: Styrning): Styrning {
     const q = this.tramp, r = T.trampradie + this.k.r.v.typer[this.k.r.stor].kropp.radie + 0.3, d = avst(h, q.x, q.z);
     s.hallerFormaga = true;
-    let x = klam(h.x, 2, 5.5), z = KZ + 9.6;
+    let x = (Math.sign(h.x) || 1) * 9.2, z = klam(h.z, KZ + 0.5, KZ + 5);
     if (q.lage === 'laser' && d < r + 0.3) {
-      // Ut åt det håll hon redan är på väg, annars dit det finns mest plats.
-      const at = Math.abs(h.x - q.x) > 0.25 ? Math.sign(h.x - q.x) : h.x > 3.6 ? -1 : 1;
-      (x = h.x + at * 4), (z = h.z);
+      // Åt det håll hon redan är på väg, annars dit det finns mest plats.
+      const at = Math.abs(h.z - q.z) > 0.25 ? Math.sign(h.z - q.z) : h.z > KZ + 2.8 ? -1 : 1;
+      (x = h.x), (z = h.z + at * 4);
     } else if (q.lage === 'laser') return s;
     const dx = x - h.x, dz = z - h.z, l = Math.hypot(dx, dz);
     if (l > 0.3) (s.x = dx / Math.max(1, l)), (s.z = dz / Math.max(1, l));

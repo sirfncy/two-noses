@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { armvag, langs, TEJPEN } from '../../regler/kontor/tassarna';
+import { langs, TEJPEN } from '../../regler/kontor/tassarna';
 import type { Boll } from '../../regler/kontor/garnet';
 import { CHEFEN, PEKAREN, STOLEN, UTGANG } from '../../regler/kontor/kattkropp';
 import { spaken, YR } from '../../regler/kontor/laserpekaren';
@@ -399,10 +399,9 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
       tassring.rita(t, dt, { visa: l1 === 'fast', nara: nara_(stk, tp.x, tp.z, 4), haller: T.hallen });
       upp.g.position.set(tp.x, 3.6, tp.z);
       upp.rita(t, dt, l1 === 'fast' && T.hallen && !T.arm.pa);
-      const sp = armvag(tp, T.sida)[4];
-      if (D === 1) bettknapp.g.position.set(sp[0] * 1.1 + (T.sida ? 1.9 : -1.9), sp[1] + 1.1, sp[2] + 1);
-      else bettknapp.g.position.set(1.8, 11.4, B.z - 4.4);
-      bettknapp.rita(t, dt, (l1 === 'fast' && T.arm.pa) || (D === 2 && G.lage === 'mage' && G.niva >= 2 && G.studs.flyger > 0), T.vidSpannet || D === 2);
+      if (D === 1) bettknapp.g.position.set(sm.x + (T.sida ? 1.5 : -1.5), sm.y + 1, sm.z + 0.4);
+      else bettknapp.g.position.set(sm.x - 1.5, sm.y + 0.9, sm.z + 0.3);
+      bettknapp.rita(t, dt, (l1 === 'fast' && T.arm.pa) || (D === 2 && G.lage === 'mage' && G.niva === 3 && G.studs.flyger > 0 && !G.studs.bitit), T.vidSpannet || G.nar);
       const tr = D === 2 && G.lage === 'trad';
       andring.g.position.set(G.ande.x, 0.1, G.ande.z);
       andring.rita(t, dt, { visa: tr && !G.haller, nara: nara_(stk, G.ande.x, G.ande.z, 4) });
@@ -417,12 +416,12 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
         magring[i].g.position.set(uppe ? h.x : G.studs.sidor[i], (uppe ? h.y : 5) + 0.12, uppe ? h.z : B.z + 0.9);
         magring[i].g.scale.setScalar(1.75 - 0.75 * topp);
         magring[i].rita(t, dt, { visa: studsa, nara: uppe });
-        magknapp[i].g.position.set(h.x, h.y + (i ? 3.4 : 2.7), h.z);
+        magknapp[i].g.position.set(h.x + (h.x < HH[i ? liten : stor].x ? -1.5 : 1.5), h.y + (i ? 1.3 : 0.9), h.z + 0.3);
         magknapp[i].rita(t, dt, studsa && uppe && pust > 0.72, true);
         const [bx, bz] = YR.band[i], vid = D === 3 && L.lage === 'yr';
         bandring[i].g.position.set(bx, 0.1, bz);
         bandring[i].rita(t, dt, { visa: vid, nara: L.vidBandet(h, hi) });
-        bandknapp[i].g.position.set(bx, i ? 3.2 : 2.7, bz + 0.2);
+        bandknapp[i].g.position.set(bx + (i ? 1.7 : -1.6), 1.5, bz + 0.4);
         bandknapp[i].rita(t, dt, vid, L.vidBandet(h, hi));
       });
       const lek = D === 3 && ['lek', 'siktar', 'hoppar', 'istolen', 'av'].includes(L.lage), [px, pz] = L.spaken;

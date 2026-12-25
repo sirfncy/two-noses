@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Klot } from '../../karaktarer/typ';
 import { boll, cyl, farga, pa, piller, ring, ror } from '../former';
-import { kropp } from '../gardsdjur';
+import { klotfalt, mala, nat, ruta } from '../mjuk';
 import { Slang } from '../slang';
 import { blanda, klam, mot } from './del';
 import type { G, V3 } from './form';
@@ -43,6 +43,11 @@ export interface Min { blund: number; arg: number; gap: number; glad: number; yr
 const kopia = (s: Stallning): Stallning => ({ ...s, kropp: [...s.kropp], skala: [...s.skala], huvud: [...s.huvud], fot: [...s.fot], tass: [...s.tass] });
 const strimma = (v: number, takt: number, hur: number) => sin(v * takt) > hur;
 
+/** Som djuren på gården, men med luft runt om. Så här stora klot buktar ut där de smälter ihop, och utan luften blir det ett hål i formen där. */
+const kropp = (lista: Klot[], steg: number, farg: (x: number, y: number, z: number) => string): G => {
+  const f = klotfalt(lista), [a, b] = ruta(lista, true), luft = steg * 2 + 0.5;
+  return mala(nat((x, y, z) => f(Math.abs(x), y, z), [[a[0] - luft, a[1] - luft, a[2] - luft], [b[0] + luft, b[1] + luft, b[2] + luft]], steg), farg);
+};
 /** Kroppen: magen, bröstet och låren smälter ihop. Origo är mitt i den. */
 function kroppen(): G {
   const lista: Klot[] = [[[0.9, -0.75, 0.3], [0.9, -0.75, 0.3], 3.15, 3.15, 2], [[0, 1.5, 0], [0, 2.1, 0.5], 2.9, 2.35, 2], [[2.6, -1.9, 0.2], [2.7, -2.1, 1], 1.55, 1.4, 1.2]];

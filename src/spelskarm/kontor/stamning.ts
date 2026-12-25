@@ -93,14 +93,40 @@ function flygkameran(f: Flygturen) {
   const lag = klam((fy + a * 0.5 - y) / 3, 0, 1), x = klam(f.x - 1.7 * lag, -4.6, 4.6), rx = RULLE.typ === 'rulle' ? RULLE.x / 0.85 : 0;
   return { x: x + (klam(x, rx - 1.7, rx + 1.7) - x) * inne, y: fy, z: fz, hojd: (y - fy) / a, titt: 0.35, bort };
 }
-/** Hos chefen: lågt framifrån när han smäller med tassarna, högt uppifrån när den lilla springer runt honom, och brett när pricken ska styras. */
+type Punkt = readonly [x: number, y: number, z: number];
+/**
+ * Kameran så nära det går, med alla punkterna i bild. `lut` är hur brant den tittar ner (radianer), `narmast` hur nära den närmaste punkten får komma, och `kant` hur stor del av bilden som är fri runt om.
+ * Avståndet bakåt är alltid detsamma, så att den glider jämnt mellan två lägen.
+ */
+const BAKAT = 16, HALV = Math.tan(Math.PI / 10);
+function rama(v: Varld, punkter: readonly Punkt[], lut: number, narmast: number, kant = 0.13) {
+  const [a, b] = v.hundar, form = innerWidth / innerHeight, smal = Math.max(1, 1.35 / form), isar = Math.max(0, Math.hypot(a.x - b.x, (a.z - b.z) * 1.5) - 6) * 0.75, s = Math.sin(lut), c = Math.cos(lut);
+  const spann = (p: readonly { hur: number; djup: number }[], k: number, kam: number) => {
+    let djup = kam;
+    for (const q of p) for (const r of p) djup = Math.min(djup, (q.djup + r.djup - (q.hur - r.hur) / k) / 2);
+    return djup;
+  };
+  const upp = punkter.map(([, y, z]) => ({ hur: y * c - z * s, djup: -y * s - z * c })), sida = punkter.map(([x], i) => ({ hur: x, djup: upp[i].djup })), ku = HALV * (1 - 2 * kant), ks = HALV * form * (1 - 2 * kant);
+  // Hur långt fram längs blicken kameran får stå, och sedan mitt emellan det som ska synas.
+  const djup = spann(sida, ks, spann(upp, ku, Math.min(...upp.map((q) => q.djup)) - narmast));
+  const mitt = (p: readonly { hur: number; djup: number }[], k: number) => (Math.max(...p.map((q) => q.hur - k * (q.djup - djup))) + Math.min(...p.map((q) => q.hur + k * (q.djup - djup)))) / 2;
+  const hojd = mitt(upp, ku), x = mitt(sida, ks), ky = hojd * c - djup * s, kz = -hojd * s - djup * c;
+  return { x: x / 0.93, y: 0, z: kz - BAKAT, bort: BAKAT / smal - 12.5 - isar, hojd: ky / BAKAT, titt: ky - 0.9 - (BAKAT + 3.2) * Math.tan(lut), mer: 10 };
+}
+/** En hund, med plats för öronen och svansen. */
+const hela = (v: Varld, i: 0 | 1): Punkt[] => { const { x, y, z } = v.hundar[i], q = v.typer[i].kropp, r = q.radie * 1.6; return [[x - r, y, z], [x + r, y, z], [x, y + q.hojd * 1.15, z]]; };
+/** Hos chefen: lågt framifrån när han smäller med tassarna, högt uppifrån när den lilla springer runt honom, och brett när pricken ska styras. Hundarna och det de har att göra med är alltid med. */
 function kattkameran(v: Varld) {
-  const q = kontoret(v).katt, [a, b] = v.hundar, isar = Math.max(0, Math.hypot(a.x - b.x, a.z - b.z) - 6) * 0.75, x = (a.x + b.x) / 2, Z = CHEFEN.z0;
-  const lage = (z: number, bort: number, hojd: number, titt: number, xs = 0.14) => ({ x: x * xs, y: 0, z: Z + z, bort: bort - isar, hojd, titt, mer: 10 });
-  if (!q.del) return Math.max(a.z, b.z) > Z - 1.5 ? null : lage(-12, 1.8, 0.56, 4.3);
-  if (q.del === 1) return lage(-12, 1.8, 0.56, 4.3);
-  if (q.del === 2) return q.garn.lage === 'trad' ? lage(-21, 10, 1.15, 0.2, 0.15) : ['valter', 'mage', 'biten'].includes(q.garn.lage) ? lage(-19, 7, 0.62, 3.4) : lage(-14, 5.5, 0.62, 2.4);
-  if (q.del === 3) return ['yr', 'glider', 'ruskar', 'reser'].includes(q.laser.lage) ? lage(-15.5, 4, 0.6, 2.4) : lage(-20, 8, 0.9, 1.2, 0.12);
+  const q = kontoret(v).katt, [a, b] = v.hundar, { x: kx, z: kz } = q.kropp, bada = [...hela(v, 0), ...hela(v, 1)], G = q.garn, L = q.laser;
+  const isar = Math.max(0, Math.hypot(a.x - b.x, (a.z - b.z) * 1.5) - 6) * 0.75, x = (a.x + b.x) * 0.07;
+  const lage = (z: number, bort: number, hojd: number, titt: number) => ({ x, y: 0, z: CHEFEN.z0 + z, bort: bort - isar, hojd, titt, mer: 10 });
+  if (q.del < 2) return !q.del && Math.max(a.z, b.z) > CHEFEN.z0 - 1.5 ? null : lage(-12, 1.8, 0.56, 4.3);
+  if (q.del === 2) {
+    if (G.lage === 'trad') return rama(v, [...bada, [G.nystan.x, 0.4, G.nystan.z], [G.ande.x, 0.4, G.ande.z], [kx, 5, kz + 3.5]], 0.93, 14);
+    if (G.lage === 'valter' || G.lage === 'mage' || G.lage === 'biten') return rama(v, [...bada, [kx - 2.6, 9.4, kz - 5.9], [kx + 2.6, 9.4, kz - 5.9], [kx, 1.4, kz + 5]], 0.42, 12.5, 0.1);
+    return rama(v, [...bada, [kx - 2.4, 9.4, kz + 3], [kx + 2.4, 9.4, kz + 3]], 0.44, 14, 0.11);
+  }
+  if (q.del === 3) return ['yr', 'glider', 'ruskar', 'reser'].includes(L.lage) ? rama(v, [...bada, [kx - 2.4, 9, kz + 2], [kx + 2.4, 9, kz + 2]], 0.44, 14, 0.1) : rama(v, [...bada, [L.prick.x, 0.2, L.prick.z], [kx - 2, 5, kz + 2], [kx + 2, 5, kz + 2]], 0.66, 15, 0.1);
   return lage(-15, 5, 0.42, 4.2);
 }
 export function kameran(v: Varld) {
