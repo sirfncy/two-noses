@@ -18,6 +18,16 @@ const ryck = (vad: () => Punkt) => {
   return { matt: () => { const { x, y, z } = vad(), d = forr ? Math.hypot(x - forr.x, y - forr.y, z - forr.z) : 0; if (forr) varst = Math.max(varst, d - steg); (steg = d), (forr = { x, y, z }); return varst; }, get varst() { return varst; } };
 };
 
+test('bilen står redan rätt inne i landaren, den snurrar inte runt när luckan har gått upp', async () => {
+  const v = await skapa(vidSkal(0, ['landningen'])), k = [new Kompis(true), new Kompis(true)], b = R(v).bilen;
+  let forr = b.vinkel, mest = 0;
+  for (let t = 0; t < 90 && b.lage !== 'vantar'; t += INST.steg) {
+    v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+    mest = Math.max(mest, Math.abs(Math.atan2(Math.sin(b.vinkel - forr), Math.cos(b.vinkel - forr))));
+    forr = b.vinkel;
+  }
+  expect([b.lage, mest < 0.2]).toEqual(['vantar', true]);
+});
 test('hundarna rycker aldrig till på bilen, varken utför stupet eller när den landar', async () => {
   const v = await skapa(vidSkal(0, ['landningen', 'landaren'])), k = [new Kompis(true), new Kompis(true)], b = R(v).bilen, r = v.hundar.map((h) => ryck(() => h));
   stall(v, 0, 3.4, BILEN.z), stall(v, 1, -3.4, BILEN.z + 1);

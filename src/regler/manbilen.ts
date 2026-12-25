@@ -113,6 +113,8 @@ export class Manbilen {
     this.fall = stenar.map(() => 0);
     this.slog = stenar.map(() => -1);
     [this.x, this.y, this.z] = d.ut[0];
+    // Redan inne i landaren står den med nosen utåt. Den syns så snart luckan går upp.
+    this.vinkel = Math.atan2(d.ut[0][0] - d.ut[1][0], d.ut[0][2] - d.ut[1][2]);
     // Kanterna i ordning: kratrarna, de som stenarna slår upp och till sist rampen.
     const over = (g: Grop, n: number, sten = -1): Hopp => ({ lapp: (x) => lappen(g, x), till: g.z - g.halv - I.efter, hojd: I.hojd, kast: n % 2 ? -1 : 1, sten, ramp: false });
     this.hopp = [
@@ -122,7 +124,7 @@ export class Manbilen {
     // Bilen är några runda kroppar, så att den går att gå runt men inte igenom.
     this.kroppar = Manbilen.runda('vantar').map(([, , r2]) => r.bygg.rund(0, 2, 0, r2, 2.4, false));
     if (r.bygg.lost(d.id)) (this.lage = 'klar'), (this.t = 99), this.fall.fill(1), this.slog.fill(99), Object.assign(this, { x: d.slut.x, y: lyft(I.ligger), z: d.slut.z, vinkel: d.slut.vinkel, lut: I.ligger, rampen: 1 });
-    else if (r.landaren.lage === 'klar') (this.lage = 'vantar'), ([this.x, this.y, this.z] = sist);
+    else if (r.landaren.lage === 'klar') (this.lage = 'vantar'), ([this.x, this.y, this.z] = sist), (this.vinkel = 0);
     this.kropparna();
   }
   /** Kropparna i bilens egna mått: åt sidan, framåt och radien. När den ligger på sidan sticker sätena ut åt vänster. */
