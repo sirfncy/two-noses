@@ -159,7 +159,8 @@ export class Helikoptern extends Del {
   override kompis(i: H, s: Styrning, ledare: boolean): Styrning | null {
     const h = this.v.hundar[i], liten = this.ar(i, 'liten'), { d } = this;
     if (h.y < d.plats[1] - 0.6 || h.bubbla || h.ombord) return null;
-    if (h.z > d.plats[2] + 11) return null;
+    // Vid skålen gör den som vanligt.
+    if (h.z > d.plats[2] + 6.4 || (!ledare && this.v.hundar[i ? 0 : 1].z > d.plats[2] + 7)) return null;
     if (this.lage === 'fast') {
       const [x, z] = d.lianer[this.loss], mx = x + Math.sign(x) * 0.6;
       if (liten) return { ...ga(s, h, -Math.sign(x) * 2.8, d.plats[2] + 2.6, 0.5), formaga: +(this.spand > 0.93 && this.drar) };

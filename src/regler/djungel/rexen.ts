@@ -108,7 +108,7 @@ export class Rexen extends Del {
       this.tass = klam(this.tass + (upp ? -DT / 0.4 : DT / 0.6), 0, 1);
       return;
     }
-    if (!v.hundar.some((h) => h.z < d.tagg[1] + 17)) return;
+    if (!v.hundar.some((h) => h.z < d.tagg[1] + 11)) return;
     this.yr = Math.max(0, this.yr - DT);
     const fore = this.fot;
     this.fot = klam(this.fot + (this.lyft > 0 || this.yr > 0 ? DT / 0.25 : -DT / 0.16), 0, 1);
@@ -158,7 +158,7 @@ export class Rexen extends Del {
     for (let k = this.ringar.length - 1; k >= 0; k--) {
       const q = this.ringar[k];
       q.r += N.ring * DT * (0.6 + 0.4 / this.lugnet.tid);
-      if (q.r > 15) { this.ringar.splice(k, 1); continue; }
+      if (q.r > 10.5) { this.ringar.splice(k, 1); continue; }
       this.v.hundar.forEach((h, i) => {
         const dx = h.x - q.x, dz = h.z - q.z, l = Math.hypot(dx, dz) || 1;
         if (q.traff[i as H] || h.bubbla || h.fast === 'tagg' || h.ombord || Math.abs(l - q.r) > N.bred || h.z < this.d.port) return;
@@ -202,7 +202,7 @@ export class Rexen extends Del {
   }
   override kompis(i: H, s: Styrning): Styrning | null {
     const h = this.v.hundar[i], [x, z] = this.d.tagg, liten = this.ar(i, 'liten');
-    if (this.lage !== 'arg' || h.z > z + 13 || !this.fri(h)) return null;
+    if (this.lage !== 'arg' || h.z > z + 13 || !this.fri(h) || this.v.hundar[i ? 0 : 1].z > z + 23) return null;
     const ring = this.ringar.some((q) => { const l = Math.hypot(h.x - q.x, h.z - q.z) - q.r; return l > 0 && l < 1.9; }), mal = this.dit(i)!, g = ga(s, h, mal.x, mal.z, 0.25), framme = Math.hypot(h.x - mal.x, h.z - mal.z) < 0.7, van = this.v.hundar[i ? 0 : 1];
     if (ring && h.paMarken) return { ...g, hopp: 1, hallerHopp: true };
     if (!liten) return { ...g, hallerFormaga: framme && this.fot > 0.3 };

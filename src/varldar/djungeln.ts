@@ -60,12 +60,12 @@ export const DJUNGEL: Djungelplan = {
   },
   rex: { plats: [0, -500.6], r: 2.3, tagg: [-2.4, -496.6], stamp: [2.6, -496.6], port: -505.4, hog: { x: 9, z: -498, r: 1.8, ben: 2 } },
   lava: { oar: OAR, halv: 6, sten: 1.5, ut: 3.6, platta: { z0: -567.4, z1: -577.6, r: 3.2, topp: 0.1 } },
-  bonor: { hyllor: HYLLOR, buskar: [{ hylla: 0, liten: [-3.6, -585.4], stor: [3.6, -585.4] }, { hylla: 3, liten: [-3.6, -597.4], stor: [3.6, -597.4] }] },
+  bonor: { hyllor: HYLLOR, buskar: [{ hylla: 0, liten: [-4.6, -586], stor: [4.6, -586] }, { hylla: 3, liten: [-3.6, -597.4], stor: [3.6, -597.4] }] },
   heli: {
     plats: [0, TOPPEN, -618], lianer: [[-3.4, -616.4], [3.4, -616.4], [-3.2, -619.8], [3.2, -619.8]], snore: [2.6, -616.6], gnista: [-2.8, -615.4],
     saten: [[-0.7, 0.5, 0.3], [0.8, 0.5, 0.3]], vag: [[3, TOPPEN + 5, -624], [5, TOPPEN + 6, -634], [2, TOPPEN + 3, -642]],
   },
-  noje: { blommor: [[-10, -8], [10.6, -354], [-10.4, -480]], gejsrar: [[0, -395], [0, -403]] },
+  noje: { blommor: [[-10, -8], [10.6, -354], [10.6, -478]], gejsrar: [[0, -395], [0, -403]] },
   vaggar: [],
   hinder: [],
 };
@@ -87,10 +87,10 @@ const block: Block[] = [
   ...[-1, 1].map((s) => flak(10, H, -375 + s * 2.1 + 0.4, -375 + s * 2.1 - 0.4, 5, 5.2)),
   // Riset och de trånga öppningarna med gejsrarna, och platåerna i gyttjan.
   flak(-H, H, -384, -415, 0), ...[-395, -403].flatMap((z): Block[] => [-1, 1].map((s) => ({ x: s * (H + 2.2) / 2, topp: 5, z, b: H - 2.2, h: 5.2, d: 1.4, typ: 'mur' }))),
-  flak(-7, 7, -428, -432.4, 0), flak(-5, 5, -447, -451, 0), flak(-H, H, -472, -484, 0), skalmark(-484, -490, 0), flak(-H, H, -490, -506.4, 0),
+  flak(-7, 7, -428, -432.4, 0), flak(-5, 5, -447, -451, 0), flak(-H, H, -472, -476.5, 0), skalmark(-476.5, -484, 0), flak(-H, H, -484, -506.4, 0),
   // Öarna i lavan och hyllorna uppför vulkanen.
   ...OAR.map(([z0, z1]) => flak(-6, 6, z0, z1, 0)),
-  skalmark(HYLLOR[0].z0, HYLLOR[0].z1, 0, 6), ...HYLLOR.slice(1, -1).map(({ z0, z1, topp }) => flak(-6, 6, z0, z1, topp)), skalmark(HYLLOR[6].z0, HYLLOR[6].z1, TOPPEN, 6),
+  skalmark(HYLLOR[0].z0, HYLLOR[0].z1, 0, 10), ...HYLLOR.slice(1, -1).map(({ z0, z1, topp }) => flak(-6, 6, z0, z1, topp)), skalmark(HYLLOR[6].z0, HYLLOR[6].z1, TOPPEN, 6),
 ];
 /** Där helikoptern svävar bredvid långhalsen i slutet. */
 const SAK = [DJUNGEL.heli.vag.at(-1)![0], DJUNGEL.heli.vag.at(-1)![2]] as const;
@@ -154,7 +154,7 @@ export const djungeln = tomBana({
   id: 'djungeln', miljo: 'djungel', nr: 'Kapitel 9', namn: 'Dinosauriedjungeln', nasta: { nr: 'Kapitel 10', namn: 'Kontoret' }, vissling: 5,
   start: [0, 0, 5], bredd: BREDD, zMin: -646, zMax: 12,
   scener: ['Långhalsen', 'Ritten', 'Ägget', 'Lianerna', 'Tyrannosaurien', 'Vulkanen'],
-  block, godis, ben: [{ x: 12.8, y: SIDOHYLLA.topp + 0.9, z: 0 }, { x: 12.9, y: 0.9, z: -375 }, { x: 9, y: 0.9, z: -498 }], skalar: [{ x: -6.4, y: 0, z: 1.5, scen: 0 }, { x: -5, y: 0, z: -95, scen: 1 }, { x: -6, y: 0, z: -285.5, scen: 2 }, { x: -6, y: 0, z: -378, scen: 3 }, { x: -7, y: 0, z: -487, scen: 4 }, { x: -4.4, y: 0, z: -583, scen: 5 }, { x: -4.4, y: TOPPEN, z: -609.4, scen: 5 }], hyss: [{ typ: 'pol', x: -8.6, z: -88, r: 1.9 }],
+  block, godis, ben: [{ x: 12.8, y: SIDOHYLLA.topp + 0.9, z: 0 }, { x: 12.9, y: 0.9, z: -375 }, { x: 9, y: 0.9, z: -498 }], skalar: [{ x: -6.4, y: 0, z: 1.5, scen: 0 }, { x: -2.8, y: 0, z: -95, scen: 1 }, { x: 2.8, y: 0, z: -286, scen: 2 }, { x: -2.8, y: 0, z: -378.5, scen: 3 }, { x: 2.8, y: 0, z: -480.5, scen: 4 }, { x: -2.8, y: 0, z: -583.2, scen: 5 }, { x: 2.8, y: TOPPEN, z: -609.8, scen: 5 }], hyss: [{ typ: 'pol', x: -8.6, z: -88, r: 1.9 }],
   sak: { x: SAK[0], y: TOPPEN + 3, z: SAK[1], typ: 'solhatt' },
   moment,
   egna: djungelregler(DJUNGEL, [{ id: 'melonen', z: KLIPPA.b0 }, { id: 'skallran', z: -50 }, { id: 'gungan', z: -75 }, { id: 'ritten', z: -200 }, { id: 'agget', z: -330 }, { id: 'chilin', z: -400 }, { id: 'lianerna', z: -460 }, { id: 'rexen', z: -500 }, { id: 'plattan', z: -580 }, { id: 'bonorna', z: -606.9 }]),
