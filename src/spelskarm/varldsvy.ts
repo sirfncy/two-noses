@@ -30,6 +30,7 @@ import { maskinerna } from './maskinvy';
 import { pulsen, Ring, tassmarke, VEMFARG, type Tryck, type Vem } from './ringar';
 import { heltStaket } from './staket';
 import { plasken, porlet, YTA } from './plask';
+import { frukterna } from './fruktvy';
 import { vattenskalar } from './vattenskal';
 import { jattesnigeln } from './snigel';
 import { mur } from './stenmur';
@@ -644,6 +645,7 @@ gl_FragColor=vec4(f,1.);
   // ---------- Vattenskålar, hyss och den hittade saken ----------
   private smatt() {
     vattenskalar(this);
+    frukterna(this);
     this.v.bana.hyss.forEach((h, nr) => {
       if (KAPITELVYER[this.v.bana.miljo]?.hyss?.(this, h, nr)) return;
       if (h.typ === 'pol') {

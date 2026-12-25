@@ -334,6 +334,15 @@ export const INST = {
   /** Går det trögt sänks bildens skärpa ett steg i taget. Tider i millisekunder: en bild som tar längre än `trog` är för långsam, och varje mätning tar `mat`. Har en bild inte blivit kortare än `hjalper` av vad den var så hjälpte det inte. Bilden blir aldrig lägre än `minst` bildpunkter. */
   skarpa: { steg: [1, 0.8, 0.64], trog: 21, mat: 1500, paus: 120, hjalper: 0.93, minst: 760 },
   /** Handlingsknappen vid en jordhög och i en lerpöl. */
+  /** Frukterna som ger en kraft en stund. */
+  frukt: {
+    tid: 7, // s som kraften räcker
+    vaxer: 5, // s tills frukten har vuxit ut igen
+    nara: 0.95, // m från frukten
+    hopp: 2, // hallonet: så många gånger högre hopp
+    fart: 1.9, // moroten: så många gånger fortare
+    skala: 1.6, jattehopp: 1.35, // roven
+  },
   handling: {
     /** Så många tag har var och en på en jordhög med ett ben, på den stora moroten och på högen som stänger kanalen. Ingen kan ta vännens. */
     tag: 2,

@@ -3,7 +3,11 @@ import { HUNDAR } from '../src/karaktarer';
 import { STILLA } from '../src/regler/styrning';
 import type { Kraft } from '../src/regler/tillagg';
 import { Varld } from '../src/regler/varld';
+import type { Bana } from '../src/regler/bana';
+import { storbygget } from '../src/varldar/storbygget';
+import { tradgarden } from '../src/varldar/tradgarden';
 import { yta } from '../src/varldar/yta';
+import { mot, spelare, stall } from './spela';
 
 /** En hund springer rakt fram i en sekund, eller hoppar, med en kraft. */
 async function prova(kraft: Kraft | null, i: 0 | 1 = 0) {
@@ -40,4 +44,32 @@ test('den lilla blir stor och den stora liten, och båda står kvar på marken',
     expect(q.storlek).toBe(HUNDAR[i].storlek);
     expect(Math.abs(q.y)).toBeLessThan(0.05);
   }
+});
+
+/** Springer till frukten och sedan mot benet, och hoppar hela tiden. Med `ut: false` går hunden inte via frukten. */
+async function viaFrukten(bana: Bana, frukt: number, ben: number, i: 0 | 1, ut = true) {
+  const { skapa, vidSkal } = spelare(bana), f = bana.frukter![frukt], g = bana.godis[ben], skal = bana.skalar.filter((s) => s.z > g.z).length - 1, v = await skapa(vidSkal(Math.max(0, skal)));
+  v.auto[0] = v.auto[1] = false;
+  if (!ut) v.frukt.mogen.fill(-99);
+  stall(v, i ? 0 : 1, f.x - Math.sign(f.x) * 5, f.z + 3), stall(v, i, f.x - Math.sign(f.x) * 2, f.z + 1);
+  const steg = (x: number, z: number, hopp: boolean) => { const s = mot(v, i, x, z, hopp); v.steg(i ? [STILLA, s] : [s, STILLA]); };
+  for (let n = 0; ut && n < 180 && !v.frukt.har[i]; n++) steg(f.x, f.z, false);
+  expect(!!v.frukt.har[i]).toBe(ut);
+  for (let n = 0; n < 60 * 6 && !v.godis.has(ben); n++) steg(g.x, g.z, true);
+  return v;
+}
+test('benen intill hallonen nås bara med hallonets hopp, av båda hundarna', async () => {
+  for (const [frukt, f] of tradgarden.frukter!.entries()) {
+    const ben = tradgarden.godis.findIndex((g) => g.y === 4 && Math.hypot(g.x - f.x, g.z - f.z) < 6);
+    expect(ben).toBeGreaterThan(-1);
+    for (const i of [0, 1] as const) for (const ut of [true, false]) expect({ frukt, i, ut, tagen: (await viaFrukten(tradgarden, frukt, ben, i, ut)).godis.has(ben) }).toEqual({ frukt, i, ut, tagen: ut });
+  }
+});
+test('med roven blir den lilla jättestor och når upp på hyllan, och sedan blir den sig själv igen', async () => {
+  const f = storbygget.frukter!.findIndex((q) => q.sort === 'rova'), ben = storbygget.godis.findIndex((g) => g.y > 2 && g.y < 3 && Math.hypot(g.x - storbygget.frukter![f].x, g.z - storbygget.frukter![f].z) < 7);
+  const v = await viaFrukten(storbygget, f, ben, 0);
+  expect({ ben, tagen: v.godis.has(ben), skala: v.hundar[0].skala, storlek: v.typer[0].storlek }).toEqual({ ben, tagen: true, skala: 1.6, storlek: 'stor' });
+  expect((await viaFrukten(storbygget, f, ben, 0, false)).godis.has(ben)).toBe(false);
+  for (let n = 0; n < 60 * 9; n++) v.steg([STILLA, STILLA]);
+  expect({ skala: v.hundar[0].skala, storlek: v.typer[0].storlek, mogen: v.frukt.mogen[f] }).toEqual({ skala: 1, storlek: 'liten', mogen: 1 });
 });

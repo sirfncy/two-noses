@@ -60,6 +60,9 @@ export const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> 
   blomma: () => ({ in: [['plopp', 0.24, 0.03, { fart: 0.8 }]], ton: () => tonen(330, 880, 0.3, { styrka: 0.12 }) }),
   knuffklar: () => ({ ton: () => ljud.duns(0.5) }),
   port: () => ({ in: [['gnissel', 0.26, 0, { langd: 0.8 }], ['tra-duns', 0.5, 0.62]], annars: () => brus(0.4, 900, 0.3) }),
+  // Ett krasigt bett och tre toner uppåt. När kraften tar slut går de neråt igen.
+  mumsar: () => ({ in: [['kex', 0.34, 0, { fart: 1.35 }]], annars: () => brus(0.08, 2600, 0.2), ton: () => toner([523.25, 659.25, 783.99, 1046.5], 0.17, 0.08, 0.075) }),
+  kraftslut: () => ({ ton: () => toner([783.99, 587.33, 523.25], 0.1, 0, 0.1) }),
   morot: () => ({ in: [['jordras', 0.3, 0, { fart: 1.5, langd: 0.7 }], ['plopp', 0.35, 0.36, { fart: 0.8 }]], ton: () => (tonen(180, 720, 0.4, { styrka: 0.2 }), tonen(720, 900, 0.2, { styrka: 0.2, om: 0.35 })) }),
   // Moroten lossnar med ett plopp.
   skott: () => ({ in: [['plopp', 1, 0, { fart: 0.66 }], ['jordras', 0.34, 0.04, { fart: 1.5, langd: 0.8 }]], annars: () => brus(0.3, 1300, 0.5), ton: () => (tonen(150, 980, 0.17, { typ: 'sine', styrka: 0.3 }), toner([659, 880, 1175], 0.13, 0.16, 0.08, 0.2)) }),

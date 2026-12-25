@@ -1,5 +1,6 @@
 import { INST } from '../installningar';
 import type { Maskin, Rull } from './maskiner';
+import type { Frukt } from './frukter';
 import type { Egna } from './tillagg';
 import type { Vall } from './vallning';
 import type { Sparat, Varld } from './varld';
@@ -226,6 +227,8 @@ export interface Bana {
   /** Husse svarar med en vissling när hundarna ylar vid det de har hittat. 1 är långt borta, och för varje kapitel kommer den närmare. */
   vissling?: number;
   moment: Moment[];
+  /** Frukter som ger en kraft en stund, se `frukter.ts`. */
+  frukter?: Frukt[];
   /** Reglerna som bara det här kapitlet har, se `tillagg.ts`. */
   egna?: Egna;
 }

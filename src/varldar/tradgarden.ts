@@ -27,7 +27,7 @@ const godis: Godis[] = [
   vid(0, 0, 0.7, -3), vid(0, 1.4, 0.7, -6), vid(0, -1, 0.7, -12), vid(0, -0.5, 1, -17.5), vid(0, 0.5, 1, -20.9), vid(0, 1, 0.7, -26.6),
   vid(0, 1.3, 1.6, -41.4), vid(0, -1.3, 1.6, -44.6), vid(0, -1, 0.7, -54), vid(0, 0, MUR.topp + 0.7, -70.1),
   vid(0, 10, HYLLA[0] + 0.7, -7), vid(0, 10, HYLLA[1] + 0.7, -10.2), vid(0, -11, 0.7, -9), ...[-1, 0, 1].map((i) => vid(0, 10.5 + i, 0.7, -57 - Math.abs(i) * 0.5)), vid(0, -10, HYLLA[0] + 0.7, -55), vid(0, -10.4, HYLLA[1] + 0.7, -58.1),
-  vid(0, 12, 0.7, -27), vid(0, -6.4, 0.7, -56.4, { jord: true }), vid(0, 4.5, 0.7, -12, { jord: true }),
+  vid(0, 11, 4, -27), vid(0, -6.4, 0.7, -56.4, { jord: true }), vid(0, 4.5, 0.7, -12, { jord: true }),
   // 2. Grönsakslandet
   vid(1, 0, 1.55, -73), vid(1, 0.9, 1, -80), vid(1, 0.9, 1, -86), vid(1, 2, 0.7, -92), vid(1, 0, 0.7, -97), vid(1, 2, 0.7, -103),
   // Slalom för båten. Den som lutar sig ensam hinner bara till den ena sidan.
@@ -42,7 +42,7 @@ const godis: Godis[] = [
   // 4. Humlan: i luften och där den landar
   vid(3, -4, 7, -212), vid(3, -2, 6.5, -219), vid(3, 2, 7, -233), vid(3, 4.5, 8, -240), vid(3, -3, 10, -254), vid(3, 4, 5.8, -268), vid(3, 2, 9, -275), vid(3, 0, 11, -282), vid(3, -1, 0.7, -321),
   vid(3, 6, 10, -219), vid(3, -6, 11, -233), vid(3, 5, 6, -254), vid(3, -5, 6, -275), vid(3, 10.6, 5.2, TORN.z), vid(3, TORN.x, TORN.topp + 0.7, TORN.z), ...[-1, 1].map((i) => vid(3, -10.5 + i * 0.8, 0.7, -326)),
-  vid(3, -12, 0.7, -333), vid(3, 7, 0.7, -337), vid(3, 8.5, 0.7, -331, { jord: true }), vid(3, -5, 0.7, -336.5, { jord: true }),
+  vid(3, -11, 4, -334), vid(3, 7, 0.7, -337), vid(3, 8.5, 0.7, -331, { jord: true }), vid(3, -5, 0.7, -336.5, { jord: true }),
 ];
 
 /** Godiset som bara den som kastas från gungbrädan når. */
@@ -244,6 +244,8 @@ export const tradgarden = tomBana({
     ],
   },
   godis,
+  // Benen intill hänger så högt att de bara nås med hallonets hopp.
+  frukter: [{ x: 8.6, z: -25.2, sort: 'hallon' }, { x: -7.6, z: -331.4, sort: 'hallon' }],
   ben: [{ x: -9, y: 0.8, z: -27.8, i: 'tulpan' }, { x: 10.5, y: 0.7, z: -167, under: 'kruka2' }, { x: -2, y: 8, z: -296 }],
   skalar: [
     // En per ö.

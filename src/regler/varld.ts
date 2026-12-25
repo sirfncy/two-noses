@@ -8,6 +8,7 @@ import { hoghorn, maskinhogar, type Hog } from './hogar';
 import { MaskinLage, PROPP, SLAG, type MaskinHandelse } from './maskiner';
 import { SnigelLage } from './snigel';
 import type { Styrning } from './styrning';
+import { Frukterna } from './frukter';
 import type { Kraft, Byggare, Tillagg } from './tillagg';
 import { Vallning, type VallHandelse } from './vallning';
 import { VippLage } from './vippa';
@@ -68,7 +69,7 @@ export interface HundLage {
   /** Numret på skålen den dricker ur eller nyss drack ur, eller -1 när den har gått därifrån. */
   skal: number;
 }
-export type Handelse = { typ: 'klunk' | 'skall' | 'klibb' | 'blomma' | 'plums' | 'torrt' | 'bubbla' | 'plask' | 'knuffklar' | 'port' | 'morot' | 'godis' | 'ben' | 'skal' | 'studs' | 'groda' | 'valter' | 'brister' | 'pol' | 'grav' | 'fynd' | 'rulla' | 'ombord' | 'duns' | 'landat' | 'avfard' | 'sak' | 'yl' | 'kross' | 'avstigning' | 'spricker' | 'svep' | 'small' | 'sats' | 'lyfter' | 'skakar' | 'kastas' | 'kullerbytta' | 'snigelin' | 'skalduns' | 'snigelut' | 'snigelhaller' | 'skalnere' | 'undan' | 'rullar' | 'kantar' | 'stenplask' | 'stenbotten' | 'skott' | 'vaknar' | 'storstuds' | 'bro' | 'paplats' | 'vipp' | 'vippkast' | MaskinHandelse | VallHandelse | `${'tradgard' | 'aker' | 'skog' | 'hav' | 'fabrik' | 'fjall' | 'rymd' | 'kontor'}:${string}`; x: number; y: number; z: number; hund?: number; /** Vilken i ordningen, när det finns flera likadana. */ nr?: number };
+export type Handelse = { typ: 'klunk' | 'skall' | 'klibb' | 'blomma' | 'plums' | 'torrt' | 'bubbla' | 'plask' | 'knuffklar' | 'port' | 'morot' | 'godis' | 'ben' | 'skal' | 'studs' | 'groda' | 'valter' | 'brister' | 'pol' | 'grav' | 'fynd' | 'rulla' | 'ombord' | 'duns' | 'landat' | 'avfard' | 'sak' | 'yl' | 'kross' | 'avstigning' | 'spricker' | 'svep' | 'small' | 'sats' | 'lyfter' | 'skakar' | 'kastas' | 'kullerbytta' | 'snigelin' | 'skalduns' | 'snigelut' | 'snigelhaller' | 'skalnere' | 'undan' | 'rullar' | 'kantar' | 'stenplask' | 'stenbotten' | 'skott' | 'vaknar' | 'storstuds' | 'bro' | 'paplats' | 'vipp' | 'vippkast' | 'mumsar' | 'kraftslut' | MaskinHandelse | VallHandelse | `${'tradgard' | 'aker' | 'skog' | 'hav' | 'fabrik' | 'fjall' | 'rymd' | 'kontor'}:${string}`; x: number; y: number; z: number; hund?: number; /** Vilken i ordningen, när det finns flera likadana. */ nr?: number };
 
 /** Det som räknas som att spelarna har kommit vidare. Då dröjer det innan hjälpen kommer. */
 /** Hur djupt jättepumpan ligger i jorden, räknat i dess egen radie. Bara en tredjedel sticker upp, tills traktorn drar loss den. */
@@ -206,6 +207,8 @@ export class Varld {
   /** Hundarna som de är just nu. En kraft kan ändra dem en stund. */
   readonly typer: readonly [HundTyp, HundTyp];
   private readonly vanliga: readonly [HundTyp, HundTyp];
+  /** Frukterna på marken och krafterna de ger. */
+  readonly frukt: Frukterna;
   private readonly krafter: [Kraft | null, Kraft | null] = [null, null];
   private constructor(typer: readonly [HundTyp, HundTyp], readonly bana: Bana, sparat: Sparat | null) {
     this.luftTid = (R.hopplangd / R.fart) * (bana.tyngd?.tid ?? 1);
@@ -329,6 +332,7 @@ export class Varld {
       golv: (x, y, z) => this.stralNer(0, x, z, y),
     };
     this.egna = bana.egna?.skapa(this, bygg) ?? {};
+    this.frukt = new Frukterna(this, bana.frukter ?? [], (typ, x, y, z, hund, nr) => this.hand(typ, x, y, z, hund, nr));
 
     this.lostVidSkal = this.losta();
 
@@ -432,6 +436,7 @@ export class Varld {
   steg(styr: readonly [Styrning, Styrning]) {
     this.stegNr++;
     for (const q of this.maskiner) q.minns();
+    this.frukt.steg();
     const { x, y, z, rullat } = this.rull;
     Object.assign(this.rull.forr, { x, y, z, rullat });
     this.hundar.forEach((h, i) => {
@@ -465,7 +470,7 @@ export class Varld {
   // ---------- Hundarna ----------
   /** Kapitlets krafter gör hunden snabbare, spänstigare, större eller mindre. Storleken ändras mjukt, och den växer aldrig in i en vägg. */
   private kraften(h: HundLage, i: 0 | 1) {
-    const k = this.egna.kraft?.(i) ?? null, forut = h.skala ?? 1, bas = this.vanliga[i], q = this.inre[i];
+    const k = this.egna.kraft?.(i) ?? this.frukt.kraft(i), forut = h.skala ?? 1, bas = this.vanliga[i], q = this.inre[i];
     if (!k && !this.krafter[i] && forut === 1) return;
     this.krafter[i] = k;
     const mal = k?.skala ?? 1, stall = (skala: number) => {
