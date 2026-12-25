@@ -80,6 +80,13 @@ export class Lianerna extends Del {
   private mest(n: number) {
     return (this.d.lianer[n].vem === 'bada' && !this.takt ? N.tom : N.mest) + 0.04;
   }
+  /** Den som har missat flera gånger kan trycka när som helst: hoppet sparas tills lianen är framme. */
+  private sparat: [boolean, boolean] = [false, false];
+  /** Har den stora sträckt sig efter den lilla sedan hon fångade den? */
+  private hollNyss = false;
+  private ihopSparat = false;
+  /** Gick det trögt nyss håller hon kvar den lilla tills den når fram, även om hon släpper för tidigt eller för sent. */
+  private snall = false;
   /** Lutar sig båda åt samma håll i den tjocka? */
   takt = false;
   private pendel(n: number, styr: readonly [Styrning, Styrning]) {
@@ -151,22 +158,27 @@ export class Lianerna extends Del {
     if (h.ombord !== 'lian') return false;
     const n = this.nr(i);
     if (n < 0) return (h.ombord = ''), false;
+    const hjalp = this.lugnet.hjalper;
     this.bygg.knapp(i, s);
     const [x, y, z] = this.plats(n, i), q = this.d.lianer[n];
     Object.assign(h, { vx: 0, vy: 0, vz: this.l[n].w * q.l, x, y, z, paMarken: false, fast: '' });
     vand(h, Math.PI, 8);
     if (this.ar(i, 'stor')) this.stracker = n === 4 && s.hallerFormaga;
-    if (s.hopp <= 0) return true;
+    if (s.hopp <= 0 && !(this.sparat[i] && q.vem !== 'bada')) return true;
     if (q.vem === 'bada') {
       if (this.l[n].pa.length < 2) this.tillbaka(h, i, n);
       else this.ihop.tryck(i), h.antalHopp++, this.bygg.hand('dino:redo', x, y, z, i);
       return true;
     }
+    // Fel ögonblick? Med hjälpen väntar hoppet in det rätta.
+    this.sparat[i] = hjalp && !(n === 3 ? this.traffar : n === 4 ? this.fangad || this.lossad : this.nar(n, i));
+    if (this.sparat[i]) return true;
     if (n === 3) return this.mot(h, i), true;
     if (n === 4) {
       const [, a, b] = this.ande(5), [, c, d] = this.ande(4);
       if (this.lossad && Math.hypot(a - c, b - d) < N.tag * 1.5 * this.lugnet.marginal) { this.byt(h, i); return true; }
       if (this.fangad) return true;
+      if (hjalp && this.lossad) return (this.sparat[i] = true);
     }
     this.slapp(n, i);
     return true;
@@ -213,8 +225,10 @@ export class Lianerna extends Del {
     this.motHenne = mal;
     this.skutt.ivag(h, i, mal, N.flyger, 0.7, 1, () => {
       // Hon måste sträcka sig efter den. Annars far den förbi.
-      if (this.stracker && this.l[4].pa.length) {
+      if ((this.stracker || this.lugnet.hjalper) && this.l[4].pa.length) {
         this.fangad = true;
+        this.hollNyss = false;
+        this.snall = this.lugnet.hjalper;
         h.ombord = 'fangad';
         this.lugnet.traff();
         this.bygg.hand('dino:fangar', h.x, h.y, h.z, this.stor);
@@ -242,9 +256,12 @@ export class Lianerna extends Del {
     if (this.motHenne && flyger?.till === this.motHenne) flyger.till = this.motHenne = this.sedan((1 - flyger.f) * flyger.tid);
     else this.motHenne = null;
     const t = this.l[2] as Lian;
-    if (t.pa.length === 2 && this.ihop.bada) {
+    const ok = t.pa.length === 2 && this.nar(2, 0) && this.nar(2, 1);
+    if (t.pa.length < 2) this.ihopSparat = false;
+    else if (this.ihop.bada && !ok && this.lugnet.hjalper) this.ihopSparat = true;
+    if (t.pa.length === 2 && (this.ihopSparat ? ok : this.ihop.bada)) {
       this.ihop.glom();
-      const ok = this.nar(2, 0) && this.nar(2, 1);
+      this.ihopSparat = false;
       for (const i of [...t.pa]) this.slapp(2, i, ok);
       if (ok) this.bygg.hand('dino:flyger', 0, 4, this.ande(2)[2]);
     }
@@ -255,7 +272,9 @@ export class Lianerna extends Del {
     const S = this.v.hundar[this.stor], L = this.v.hundar[this.liten];
     if (S.ombord !== 'lian') this.stracker = false;
     // Den lilla är fångad tills hon släpper knappen, eller tills den själv hoppar.
-    if (this.fangad && (L.ombord !== 'fangad' || S.ombord !== 'lian' || !this.stracker || styr[this.liten].hopp > 0)) {
+    this.hollNyss ||= this.stracker;
+    const kvar = this.snall && (!this.hollNyss || this.landning(4, this.liten, 1.3).z >= this.d.plan[3].z0 + N.landar * 0.6 || this.l[4].w > 0);
+    if (this.fangad && (L.ombord !== 'fangad' || S.ombord !== 'lian' || (!this.stracker && !kvar) || styr[this.liten].hopp > 0)) {
       this.fangad = false;
       if (L.ombord === 'fangad') {
         const i = this.liten, { z, t: tid } = this.landning(4, i, 1.3), p = this.d.plan[3];

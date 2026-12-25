@@ -294,6 +294,23 @@ test('lianerna: den lilla fångas mjukt, även om vännen gungar olika', async (
   }
 }, 60000);
 
+test('lianerna: den som alltid trycker för sent kommer över ändå, efter några missar', async () => {
+  for (const jag of [0, 1] as const) {
+    const v = await vid('lianerna', 3), k = [new Kompis(jag === 0), new Kompis(jag === 1)], ko: Styrning[] = [];
+    v.ensam = jag;
+    let fore = 0;
+    const tid = kor(v, 150, () => {
+      const s = [k[0].las(v, 0), k[1].las(v, 1)] as [Styrning, Styrning], h = v.hundar[jag];
+      ko.push(s[jag]);
+      const sen = ko.length > 26 ? ko.shift()! : STILLA, hopp = h.ombord ? +(!!sen.hopp && !fore) : s[jag].hopp;
+      fore = sen.hopp;
+      s[jag] = { ...s[jag], hopp, formaga: sen.formaga, hallerFormaga: sen.hallerFormaga };
+      return s;
+    }, () => v.moment()?.id !== 'lianerna');
+    expect([jag, tid < 110]).toEqual([jag, true]);
+  }
+}, 60000);
+
 test('hoppbönorna: den som blev kvar när vännen kom upp på annat sätt hämtas till den', async () => {
   for (const [i, x, y, z] of [[0, 3, 8.7, -754.5], [1, 3, 8.7, -754.5], [0, 2, 17.4, -768], [1, 2, 17.4, -768]] as const) {
     const v = await vid('bonorna', 4), van = v.hundar[i], jag = v.hundar[i ? 0 : 1];

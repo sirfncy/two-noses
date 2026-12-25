@@ -1,6 +1,6 @@
 import { INST } from '../installningar';
 import type { Styrning } from './styrning';
-import type { HundLage } from './varld';
+import type { HundLage, Varld } from './varld';
 
 const DT = INST.steg;
 
@@ -13,6 +13,10 @@ export class Lugnet {
   }
   traff() {
     this.missar = 0;
+  }
+  /** Har det gått fel flera gånger i rad? Då väntar det man har tryckt på till det rätta ögonblicket, där det går. */
+  get hjalper() {
+    return this.missar > 2;
   }
   /** Så mycket längre tid tar allt. */
   get tid() {
@@ -52,6 +56,19 @@ export class Ihop {
   svara(i: 0 | 1) {
     const van = this.sedan[i ? 0 : 1];
     return van >= 0.1 && van < 0.1 + DT * 1.5 && this.sedan[i] > this.tid;
+  }
+}
+
+/** Har datorns hund hamnat på vännens rygg hoppar den ner efter en liten stund. Däruppe kommer den ofta ingen vart, och vännen inte heller. */
+export class PaRyggen {
+  private tid = [0, 0];
+  kompis(v: Varld, i: 0 | 1, s: Styrning): Styrning | null {
+    const h = v.hundar[i], van = v.hundar[i ? 0 : 1], dx = h.x - van.x, dz = h.z - van.z, d = Math.hypot(dx, dz);
+    const pa = h.paMarken && van.paMarken && !h.ombord && !van.ombord && !h.fast && h.y > van.y + 0.4 && h.y < van.y + 1.6 && d < 0.9;
+    this.tid[i] = pa ? this.tid[i] + DT : Math.max(0, this.tid[i] - DT);
+    if (this.tid[i] < 0.8) return null;
+    // Rakt ner på den sida den redan står närmast, och kvar åt det hållet tills den har landat.
+    return d < 0.1 ? { ...s, x: v.stegNr % 240 < 120 ? 1 : -1, z: 0, hopp: +(v.stegNr % 30 === 0) } : { ...s, x: dx / d, z: dz / d, hopp: +(h.paMarken && v.stegNr % 30 === 0) };
   }
 }
 
