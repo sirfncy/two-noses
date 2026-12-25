@@ -4,6 +4,7 @@ import type { Ballongdata } from '../regler/tuggummiballongen';
 import type { Popcorndata } from '../regler/popcornet';
 import { rannorna, type Kandata } from '../regler/chokladkanan';
 import { handtaget } from '../regler/sockret';
+import { formad, inat } from '../regler/strand';
 import { fabrik, fabriken, type Fabriksdata, type Passage, type Pryl } from '../regler/fabriken';
 import type { Frukt } from '../regler/frukter';
 import { MUR, STALLEN, type Kraftdata } from '../regler/godiskrafter';
@@ -28,12 +29,37 @@ const M = { x: 0, z: -440 } as const, PORT = -666, KASSE = { x: 0, z: PORT - 9 }
 const FLOD = { fran: -258, till: -265.4, b: BREDD };
 /** Bandet som är för fort för den som inte har ätit socker, och bron av rån som rasar. */
 const RUS = { fran: -276, till: -290 }, BRO = { fran: -296, till: -316 };
-/** Golvet slutar här, och nästa tar vid där: mellan dem ligger banden, gapet, floderna och degen. */
+/**
+ * Golvet slutar här, och nästa tar vid där: mellan dem ligger banden, gapet, floderna och degen.
+ * Formen är som glasyr som har runnit ut: ingen är den andra lik. Där något ansluter är kanten rak, och vid murarna når golvet ända ut.
+ * Ett golv nedanför en våning går in en bit under den, så att det inte blir något hål där våningens kant buktar.
+ */
 const GOLV: Block[] = [
-  mark(12, -14), mark(-25, -40), mark(-40, -45, P), mark(-45, -59), o(6, -69, -74, U), o(-6, -68, -73), o(6, -84, -89, U), mark(-89, -101),
-  mark(-101, -146, V), o(-1, -153, -159, V / 2), mark(-167, -233), mark(-233, -244, V),
-  mark(-256, FLOD.fran), mark(FLOD.till, RUS.fran), mark(RUS.till, BRO.fran), mark(BRO.till, -337), mark(-369, -379), mark(-391, -399),
-  mark(-408, -449), mark(-449, -477), mark(-650, PORT), mark(PORT, PORT - 15),
+  // 1. Banden
+  formad(mark(12, -14), [[8, 6], [6, 9], [3, 3], [3, 3]], ['bak', -7, 4.4, 1.6], ['bak', 7.4, 4.6, -1.3], ['h', -3.6, 4, -0.9], ['v', 5.4, 4, -2.4]),
+  formad(mark(-25, -42), [0, 0, [9, 6], [5, 5]], ['fram', -7.4, 4.6, 1.7], ['fram', 5.4, 2.9, 0.9], ['v', -34.4, 3.8, -2.2], ['h', -36.6, 3.4, -1.8]),
+  formad(mark(-40, -45, P), [[4, 2.4], [5, 3], [2.5, 2], [5, 2.6]], ['fram', -6.8, 4.6, 1.5], ['bak', -8.4, 3.6, 0.7]),
+  formad(mark(-43, -59), [[4.5, 5.5], [3, 2.4], 0, 0], ['bak', 0, 3.6, 2], ['v', -48.8, 3.6, -2.6], ['h', -50, 4.4, -2.2]),
+  formad(o(6, -69, -74, U), [[1.2, 1.6], [1.2, 1.6], [1.2, 1.6], [1.2, 1.6]], ['h', -71.5, 2.6, 1.5], ['v', -71.5, 2.4, 0.5]),
+  formad(o(-6, -68, -73), [[0.4, 0.8], [0.6, 1.2], [0.9, 1.4], [0.9, 1.4]], ['v', -70.4, 2.6, 2], ['h', -70.8, 2.4, 0.5]),
+  formad(o(6, -84, -89, U), [[0.6, 0.6], [0.6, 0.6], [1.2, 1.7], [1.2, 1.7]], ['h', -86.8, 2.5, 1.7], ['v', -86.4, 2.4, 0.6]),
+  formad(mark(-89, -103), [0, 0, [4.5, 4], [3, 3]], ['fram', 0, 2.8, 1.8], ['v', -95.3, 2.9, -1.5], ['h', -96.8, 4, -3.4]),
+  // 2. Kontrollrummet
+  formad(mark(-101, -146, V), [[7, 6], [5, 4], [4.5, 3], [4, 3]], ['fram', -6.6, 4, 1.3], ['bak', -6.4, 4.4, 1.7], ['bak', 3.4, 4, -0.8], ['v', -114.6, 5.6, -3.4], ['h', -114.8, 5.4, -2.6], ['v', -128.4, 6.4, -2.4], ['h', -130, 5.4, -4], ['v', -139.8, 2.6, -1]),
+  formad(o(-1, -153, -159, V / 2), [[2, 2], [2.2, 2.2], [2, 2.2], [1.6, 1.8]], ['fram', -0.6, 2.8, 0.8], ['bak', -1.2, 2.8, 0.7], ['h', -155.6, 2.8, 1.1], ['v', -156.4, 2.8, 0.8]),
+  formad(mark(-167, -235), [0, 0, [4, 3], [6, 5]], ['fram', -5.4, 4.4, 1.7], ['fram', 3.4, 3.4, -0.7], ['v', -176.8, 2.5, -1.1], ['h', -175, 4.6, -3], ['v', -190.6, 5, -3.2], ['h', -189.6, 3.8, -2], ['v', -203.8, 5.4, -2], ['h', -203.4, 5.6, -3.6], ['h', -217.6, 6, -4], ['v', -228.6, 3.6, -1.8]),
+  formad(mark(-233, -244, V), [[3, 3.4], [7, 6], [3, 2.4], [5, 4]], ['fram', 4.6, 2.2, 0.5], ['bak', -7, 3.8, 1.2]),
+  // 3. Degrummet
+  formad(mark(-256, FLOD.fran), [0, 0, [4, 1.6], [6, 1.8]], ['fram', -8.4, 5, 1.8], ['fram', 7.6, 4, 1.1]),
+  formad(mark(FLOD.till, RUS.fran), [[4, 3], [3, 2.4], 0, 0], ['bak', -8, 4.6, 1.7], ['bak', 6.4, 3.8, -0.9], ['h', -269.6, 3.4, -1.3]),
+  formad(mark(RUS.till, BRO.fran), [[8, 4.2], [5, 2.6], [2.5, 2], [5, 3]], ['fram', -6.4, 3.8, 1], ['fram', 7.4, 4.8, 1.5], ['bak', 7, 4.2, 1.2]),
+  formad(mark(BRO.till, -337), [[6, 2.6], [4, 2], [6, 6], [8, 5.6]], ['fram', -5.6, 3.2, 0.8], ['v', -328.8, 4.2, -2], ['h', -329.6, 3.6, -0.7], ['bak', -7.4, 4, 1.4], ['bak', 7, 3.6, 0.8]),
+  formad(mark(-369, -379), [[6, 5], [9, 6.6], [7, 4], [4, 3]], ['fram', -7, 4.2, 1.2], ['bak', -5.8, 3.4, -1], ['bak', 5.6, 3.4, 0.9]),
+  formad(mark(-391, -399), [[7, 4.4], [5, 3], [6, 4.6], [5, 3.6]], ['fram', -6, 3.8, 1.3], ['fram', 5.8, 3.4, -0.7]),
+  // 4. Degmaskinen och kajen
+  formad(mark(-408, -449), [0, 0, [3, 2.6], [3.4, 2.6]], ['v', -421.6, 8, -2.8], ['h', -423.4, 8.4, -3.4]),
+  formad(mark(-449, -477), [[6, 5], [9, 8], 0, 0], ['v', -456.4, 6, -3], ['bak', -7, 3.4, 1], ['bak', 7.2, 3.6, 1.4]),
+  formad(mark(-650, PORT), [0, 0, [6, 5], [5, 4.4]], ['fram', 0, 6, 1]), mark(PORT, PORT - 15),
 ];
 /** Räcken tvärs över banan, med en glugg i mitten. */
 const racke = (z: number, glugg: number): Block[] => [-1, 1].map((sida) => ({ x: (sida * (BREDD / 2 + glugg)) / 2, topp: 5, z, b: BREDD / 2 - glugg, h: 5.5, d: 1, typ: 'mur' }));
@@ -86,7 +112,7 @@ const kraftgodis: Frukt[] = [
 const pryl = (sort: Pryl['sort'], x: number, y: number, z: number, r: number, h: number, nr = 0, vrid = 0): Pryl => ({ sort, x, y, z, r, h, nr, vrid });
 /** Ett geléberg med en liten klump bredvid. */
 const gelen = (x: number, z: number, nr: number): Pryl[] => [pryl('gele', x, 0, z, 1.1, 1.3, nr), pryl('gele', x + 1.16, 0, z + 0.38, 0.55, 0.58, nr + 2)];
-const lyktor = (y: number, ...z: number[]) => z.flatMap((q) => [-1, 1].map((s) => pryl('lykta', s * 13.1, y, q, 0.32, 3.7)));
+const lyktor = (y: number, ...z: number[]) => z.flatMap((q) => { const golv = GOLV.find((b) => b.topp === y && b.x === 0 && Math.abs(q - b.z) < b.d / 2)!; return [-1, 1].map((s) => { const [lx, lz] = inat(golv, s * 13.1, q, 0.9); return pryl('lykta', lx, y, lz, 0.32, 3.7); }); });
 const prylar: Pryl[] = [
   ...lyktor(0, 1, -12.6, -58, -90.4, -168.4, -257, -275, -291, -326, -336, -370.4, -392.4, -409.4, -448, -470, -653, PORT - 3.6, PORT - 13.4), ...lyktor(V, -102.4, -144.6, -234.4),
   // Banden

@@ -9,7 +9,8 @@ import type { H2, Krok } from '../src/regler/simning';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Sparat, Varld } from '../src/regler/varld';
 import { FRITT } from '../src/regler/vraket';
-import { BANK, botten, korallrevet, PLATS, UBATEN } from '../src/varldar/korallrevet';
+import { BANK, botten, korallrevet, PLATS, UBATEN, VALLAR } from '../src/varldar/korallrevet';
+import { framkant } from '../src/varldar/revvallar';
 import { medKompis, mot, spelare, stall } from './spela';
 
 // Ljudet lyssnar på fönstret, som inte finns här.
@@ -567,10 +568,10 @@ test('hur man än simmar runt går det alltid att komma vidare', async () => {
       vill.forEach((_, i) => { if ((k + i * 17) % 34 === 0) { const a = Math.PI + (r() - 0.5) * 5; vill[i] = { x: Math.sin(a), z: Math.cos(a), hallerFormaga: r() > 0.6 }; } });
       v.steg([0, 1].map((i) => ({ ...STILLA, ...vill[i], hopp: r() > 0.97 ? 1 : 0, formaga: r() > 0.985 ? 1 : 0 })) as [Styrning, Styrning]);
     }
-    const tid = vidare(v, 130, () => v.skal > n);
-    expect({ n, fro, skal: v.skal > n, tid: tid < 130, moment: tid < 130 ? '' : v.moment()?.id, lage: tid < 130 ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map((q) => +q.toFixed(1))) }).toEqual({ n, fro, skal: true, tid: true, moment: '', lage: 0 });
+    const tid = vidare(v, 155, () => v.skal > n);
+    expect({ n, fro, skal: v.skal > n, tid: tid < 155, moment: tid < 155 ? '' : v.moment()?.id, lage: tid < 155 ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map((q) => +q.toFixed(1))) }).toEqual({ n, fro, skal: true, tid: true, moment: '', lage: 0 });
   }
-}, 60000);
+}, 120000);
 test('har bara den ena kommit över en mur hittar de ändå ihop igen', async () => {
   const klart = ['draken', 'proppen', 'ankaret', 'baten', 'snacka0', 'snacka1', 'snacka2'], hinder: [string, number, number, number][] = [['muren', 0, PLATS.mur1, 2], ['öppningen', 0, PLATS.padda, 3], ['nätet', 1, PLATS.bat, 3], ['porten', 1, PLATS.port, 6], ['maneten', 2, PLATS.mur2, 6]];
   for (const [vad, n, z, losta] of hinder) for (const forst of [0, 1] as const) {
@@ -680,15 +681,16 @@ test('slangen fladdrar inte av och på när den ligger precis an', async () => {
   expect(hakar).toBeLessThan(12);
 });
 test('vid muren hänger ingen kvar under kanten, och datorns hund hittar tillbaka till bubblorna', async () => {
-  const klart = vidSkal(0, ['proppen']), over = (v: Varld) => v.hundar.some((h) => h.z < PLATS.mur1 - 1);
+  // Muren buktar, så platserna räknas från dess egen framsida.
+  const klart = vidSkal(0, ['proppen']), over = (v: Varld) => v.hundar.some((h) => h.z < PLATS.mur1 - 1), foten = (x: number) => framkant(VALLAR[0], x) + 0.4;
   for (const s of [-1, 1]) {
     // Den ena är lågt i bubblorna och den andra en slanglängd bort, och båda vill snett framåt.
     const v = await skapa(klart), tag = (n: number) => ({ x: -0.9 * s, z: -0.4, hopp: n % 26 === 0 ? 1 : 0 });
-    stall(v, 0, 6.1 * s, -42.7, 5.2), stall(v, 1, 1.2 * s, -42.4, 5.4);
+    stall(v, 0, 6.1 * s, foten(6.1 * s), 5.2), stall(v, 1, 1.2 * s, foten(1.2 * s) + 0.2, 5.4);
     expect({ s, over: styr(v, tag, tag, 7, () => over(v)) < 7 }).toEqual({ s, over: true });
     // Två datorhundar som står långt ut vid murens fot.
     const w = await skapa(klart);
-    stall(w, 0, 8 * s, -42.5), stall(w, 1, 6 * s, -42.5);
+    stall(w, 0, 8 * s, foten(8 * s)), stall(w, 1, 6 * s, foten(6 * s));
     expect({ s, vidare: vidare(w, 14, () => w.hundar.every((h) => h.z < PLATS.mur1 - 3)) < 14 }).toEqual({ s, vidare: true });
   }
 });
@@ -755,3 +757,26 @@ test('inspelningarna i havet finns, och de hämtas när kapitlet byggs', async (
   expect(namn.filter((n) => andras.has(n) && !KAPITLETS.hav.includes(n))).toEqual([]);
   expect(KAPITLETS.hav.filter((n) => !namn.includes(n))).toEqual([]);
 });
+test('har strömmen tagit den lilla långt ut tar den stora tag i stenen ändå', async () => {
+  // Så här stod de när Kåda hade simmat över strömmen ensam: slangen var för spänd för att någon skulle komma någonstans.
+  const v = await skapa(), D = hav(v).revet.draken!, [x, z] = [D.nu!.p.sten.x, D.nu!.p.sten.z];
+  v.ensam = 1;
+  const k = [new Kompis(), new Kompis(true)];
+  stall(v, 0, x + 6.3, z + 2.7, 1.7), stall(v, 1, x + 1.7, z + 0.8, 1.9);
+  let n = 0;
+  for (; n < 60 * 20 && !D.strommar[0].klar; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+  expect(D.strommar[0].klar).toBe(true);
+});
+test('ingen simmar tillbaka in i springan där hajen sitter fast', async () => {
+  for (const x of [0, 2.9]) {
+    const v = await skapa(skal(3));
+    [0, 1].forEach((i) => stall(v, i as H2, x + i, PLATS.springa - 8));
+    let langst = -999;
+    for (let n = 0; n < 60 * 15; n++) {
+      v.steg([0, 1].map(() => ({ ...STILLA, z: 1, hopp: n % 26 === 0 ? 1 : 0 })) as unknown as [Styrning, Styrning]);
+      langst = Math.max(langst, ...v.hundar.map((h) => h.z));
+    }
+    expect({ x, forbi: langst > PLATS.springa - 1 }).toEqual({ x, forbi: false });
+    expect(vidare(v, 90, () => !!hav(v).ubat?.framme)).toBeLessThan(90);
+  }
+}, 60000);

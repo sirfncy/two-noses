@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { kant, type Bana } from '../regler/bana';
+import type { Bana } from '../regler/bana';
+import { kant } from '../regler/kusten';
 import { mjukt } from '../regler/skogen';
-import { SKOGEN, SLUT } from '../varldar/bokskogen';
+import { bokskogen, SKOGEN, SLUT } from '../varldar/bokskogen';
 import { BRUS, dimma, farga, glsl, hud, ihop, kantad, malatMaterial, markkontur, pa, ror, sak, slump, stra, tiden, utanSkugga, boll, vattenmaterial } from './former';
 import { sten } from './klippor';
 import { flyttblock } from './rotter';
@@ -28,7 +29,7 @@ const langs = (fran: number, till: number, z: (x: number) => number): P2[] => {
 };
 /** Utanför banan går stranden i vikar. */
 const vik = (x: number, z: number) => { const u = Math.max(0, Math.abs(x) - 14); return Math.sin(x * 0.31 + z) * Math.min(1.7, u * 0.22) + Math.sin(x * 0.13 + z * 2) * Math.min(2.4, u * 0.16); };
-const fram = (z: number): P2[] => langs(-BRETT, BRETT, (x) => z + kant(z, x) + vik(x, z)), bak = (z: number): P2[] => langs(BRETT, -BRETT, (x) => z - kant(z, x) - vik(x, z));
+const fram = (z: number): P2[] => langs(-BRETT, BRETT, (x) => z + kant(bokskogen, z, x) + vik(x, z)), bak = (z: number): P2[] => langs(BRETT, -BRETT, (x) => z - kant(bokskogen, z, x) - vik(x, z));
 const rak = (z: number, x: number) => z + 0.15 * Math.sin(x * 0.85 + z) + 0.08 * Math.sin(x * 2.1) + (Math.abs(x) > 14 ? vik(x, z) : 0);
 const ov = (z0: number, z1: number): O => { const a = fram(z0), b = bak(z1); return { kanten: [...a, ...b], strander: [a, b] }; };
 /** Ön med dammen, som skär in från höger. */
@@ -317,7 +318,7 @@ gl_FragColor=vec4(mix(${glsl('#a9dcff')},${glsl('#ffc79a')},gry)*a,1.);
   stralar.renderOrder = 3;
   const plats = (z0: number, fram: number, L: number) => fram - ((((fram - z0) % L) + L) % L);
   vy.uppdatera.push((t) => {
-    const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2;
+    const z = (vy.hundpa[0].z + vy.hundpa[1].z) / 2;
     for (let i = 0; i < N; i++) {
       const s = i % 2 ? 1 : -1, pz = plats(i * (LANGT / N) + slump(i, 1) * 2, z + 6, LANGT);
       // På land håller den sig i kanterna, och över mossarna ligger den lågt på vattnet.
@@ -361,7 +362,7 @@ export function skogsmarken(vy: Varldsvy, b: Bana, pensel: Pensel, upptaget: Upp
   const liljan = ihopLys([...[0.2, 2.3, 4.3].map((v, k) => lys(linje(tjocktlov(0.92 - k * 0.12, ['#5cc096', '#78d3a4', '#4bab88'][k], 0.3, 0.3, 4).rotateX(-1.12 + k * 0.1).translate(0, 0.02, 0.05).rotateY(v), 0), 0.12)), lys(linje(klockan, 0), 0.1), ...n5.map((k) => { const t = 0.42 + k * 0.13; return lys(linje(boll(0.08 - k * 0.007, '#ffffff', 4).scale(1, 1.05, 1), 0.9), 0.85).translate(0.01 + (k % 2 ? 0.03 : -0.03), 0.36 + t * 0.5 - (t > 0.8 ? (t - 0.8) * 0.3 : 0), 0.06 + t ** 2.2 * 0.34); })]);
   const klungor = [new Klunga(vy, lys(ormbunken, 0.3), ormbunkar, 0), new Klunga(vy, liljan, liljor, 0.012)];
   // De är vakna så snart svamparna runt dem har tänts.
-  vy.uppdatera.push(() => klungor.forEach((k) => { for (const q of k.alla) q.vaken = vaket(q.x, q.z); k.rita((vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, {}, 44, 14); }));
+  vy.uppdatera.push(() => klungor.forEach((k) => { for (const q of k.alla) q.vaken = vaket(q.x, q.z); k.rita((vy.hundpa[0].z + vy.hundpa[1].z) / 2, {}, 44, 14); }));
   luften(vy);
 }
 export { LOV, rotform };

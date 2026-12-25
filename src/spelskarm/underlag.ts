@@ -1,4 +1,5 @@
 import type { Bana, Block } from '../regler/bana';
+import { inne } from '../regler/strand';
 import type { Varld } from '../regler/varld';
 import { KAPITELVYER } from './kapitelvy';
 
@@ -7,6 +8,7 @@ export type Underlag = 'gras' | 'jord' | 'tra' | 'sten' | 'vatten' | 'sand' | 'l
 const MARKEN: Partial<Record<Bana['miljo'], Underlag>> = { tradgard: 'gras', aker: 'jord', skog: 'lov', hav: 'sand', fabrik: 'sten', rymd: 'sand', oken: 'sand', djungel: 'gras', kontor: 'sten' };
 const FORMEN: Partial<Record<NonNullable<Block['form']>, Underlag>> = { stubbe: 'tra', bjork: 'tra', ronn: 'tra', lador: 'tra', slant: 'gras', bal: 'lov', balar: 'lov', rulle: 'lov' };
 const pa = (q: Block, x: number, z: number) => {
+  if (q.strand) return inne(q, x, z) > -0.15;
   const c = Math.cos(q.vrid ?? 0), s = Math.sin(q.vrid ?? 0), dx = x - q.x, dz = z - q.z, u = dx * c - dz * s, w = dx * s + dz * c;
   return q.rund ? Math.hypot(dx, dz) < q.b / 2 + 0.2 : Math.abs(u) < q.b / 2 + 0.15 && Math.abs(w) < q.d / 2 + 0.15;
 };

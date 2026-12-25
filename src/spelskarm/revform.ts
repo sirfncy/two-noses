@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
 import { framkant, iRavinen, kanjonkant, mjuk, RUNDNING, sidhojd, sidkant, type Sidor, type Vall } from '../varldar/revvallar';
+import type { Block } from '../regler/bana';
+import { jamntKanten } from '../regler/strand';
 import { bottenhojd } from './havsbotten';
 import { slump } from './former';
 
@@ -189,13 +191,15 @@ export function sidform(s: Sidor, sida: -1 | 1, halv: number): G {
   return ut.klar();
 }
 
-/** En fristående rund sten med plan ovansida, precis där hundarna landar. */
-export function stenform(x: number, z: number, r: number, topp: number): G {
-  const ut = new Hog(), n = Math.round(r * 15), D = 0.42, kant = Array.from({ length: n }, (_, i): Kant => { const a = -(i / n) * 2 * P; return { x: x + cos(a) * r, z: z + sin(a) * r, ut: [cos(a), sin(a)], topp }; });
+/** En fristående sten med plan ovansida, precis där hundarna landar. Den är rund, eller har samma form som kroppen (`strand`). */
+export function stenform(x: number, z: number, r: number, topp: number, block?: Block): G {
+  const ut = new Hog(), D = 0.42, form = block?.strand && jamntKanten(block, 0.42).reverse(), n = form ? form.length : Math.round(r * 15);
+  const kant = form ? form.map((k): Kant => ({ x: k.x, z: k.z, ut: [k.nx, k.nz], topp })) : Array.from({ length: n }, (_, i): Kant => { const a = -(i / n) * 2 * P; return { x: x + cos(a) * r, z: z + sin(a) * r, ut: [cos(a), sin(a)], topp }; });
   brant(ut, kant, D, true), flikar(ut, kant, D, true);
   ut.nat(kant.map((k): P3[] => {
     const f = ficka(k, D) + 0.1;
-    return [f, f + (r - f) * 0.22, f + (r - f) * 0.5, f + (r - f) * 0.78, r].map((in_, i): P3 => { const px = k.x - k.ut[0] * in_, pz = k.z - k.ut[1] * in_; return [px, topp + (i ? tuva(px, pz) : 0.015), pz]; });
+    // Från kanten och in mot mitten.
+    return [0, 0.22, 0.5, 0.78, 1].map((u, i): P3 => { const kx = k.x - k.ut[0] * f, kz = k.z - k.ut[1] * f, px = kx + (x - kx) * u, pz = kz + (z - kz) * u; return [px, topp + (i ? tuva(px, pz) : 0.015), pz]; });
   }), ([px, , pz]) => algfarg(px, pz, 0.66), () => MATTAN, false, true, 0);
   return ut.klar();
 }
