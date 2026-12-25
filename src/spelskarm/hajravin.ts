@@ -67,7 +67,8 @@ class Lurvy {
     const { haj, q, n, vy } = this, { v } = vy, lilla = v.hundar[v.med('skall')], ljud = haj.ljud[n], till = Math.hypot(lilla.x - q.mun[0], lilla.z - q.mun[1]), aktuell = haj.fas === 'smyger' && !vy.film && haj.dunge === q.dunge && haj.lockad < 0 && !haj.forbi(q.dunge);
     this.ring.rita(t, dt, { visa: aktuell && till < 9 && ljud > 1.5, nara: till < INST.hav.haj.lur });
     this.knapp.g.position.set(q.mun[0], 2, q.mun[1]);
-    this.knapp.rita(t, dt, aktuell && ljud > 1.5 && till < 5 && haj.tat[q.dunge] > 0.5, till < INST.hav.haj.lur);
+    // Aldrig medan hajen är alldeles utanför: då är det att ligga stilla som gäller.
+    this.knapp.rita(t, dt, aktuell && ljud > 1.5 && till < 5 && haj.tat[q.dunge] > 0.5 && Math.hypot(haj.x - q.mun[0], haj.z - q.mun[1]) > 4.5, till < INST.hav.haj.lur);
     // Bulan far genom röret, tratten blåses upp och ljudet far ut i vattnet.
     const f = ljud / Lurvy.FARD, efter = ljud - Lurvy.FARD;
     this.bula.visible = f < 1;
