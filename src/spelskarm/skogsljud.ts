@@ -56,6 +56,9 @@ const LJUD: Partial<Record<Handelse['typ'], (h: Handelse) => Later>> = {
   'skog:knutloss': (h) => ({ in: [['svep', 0.4, 0, { fart: 1.3 }], ['klick', 0.3], ['tass-lov', 0.24, 0.1]], annars: () => brus(0.24, 2400, 0.32), ton: () => rad([3, 5, 7].map((n) => n + 2 * (h.nr ?? 0)), 0.07, 0, 0.16) }),
   // Stocken slår i marken: först den ena änden, sedan den andra.
   'skog:stocken': (h) => ({ in: [['tra-duns', 0.8, 0, { fart: 0.8 }], ['tra-knak', 0.46, 0.02, { fart: 0.65 }], ['tass-lov', 0.4, 0.08]], annars: () => brus(0.3, 400, 0.55), ton: () => (ljud.duns(0.7), h.nr && rad([0, 3, 5, 7, 8, 10], 0.09, 0.12, 0.14)) }),
+  // Lysbäret: den som svävar lyfter med en ton som glider uppåt, och varje svamp som vaknar har sin egen.
+  'skog:svavar': () => ({ in: [['svep', 0.22, 0, { fart: 1.4 }]], annars: () => brus(0.3, 2200, 0.2), ton: () => tonen(392, 784, 0.7, { typ: 'sine', styrka: 0.12 }) }),
+  'skog:lysstig': (h) => ({ in: [['plopp', 0.16, 0.03, { fart: 1.7 }]], ton: () => rad([5 + 2 * (h.nr ?? 0), 7 + 2 * (h.nr ?? 0)], 0.09, 0.03) }),
   // Knoppen på boken slår ut.
   'skog:knopp': () => ({ in: [['svep', 0.22, 0.05, { fart: 0.6 }], ['glitter', 0.14, 0.2]], annars: () => brus(0.4, 1300, 0.2), ton: () => rad([5, 7, 9, 10, 12], 0.09, 0.05, 0.13) }),
   // Skallet studsar runt inne i den ihåliga boken.

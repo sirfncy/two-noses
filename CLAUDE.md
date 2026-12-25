@@ -143,6 +143,12 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Att klättra och att gå ovanpå något smalt är `src/regler/klattring.ts` (`StamLage` och `GangLage`). Vägarna över klyftorna är `skogsbroar.ts`: trädet som böjer sig under den stora, roten som gungar och den ihåliga boken.
 - Ugglan har sina regler i `src/regler/ugglan.ts` och bilden i `uggla.ts`. Hon tittar på sex sätt, alltid i samma ordning, så att det går att lära sig. Snarkningen hör till spelet: tystnar den är hon på väg att titta upp. Rör sig någon i ljuset blåser hon båda tillbaka till början av gläntan.
 - `skogskamera.ts` filmar när hon vaknar och flyger. Dimman lättar med hennes vingslag (`dimlatt`), så att ravinen växer fram mjukt. Då är bilden som tyngst, runt 790 000 trianglar: mät där om något läggs till.
+- Vattenfallet (`vattenfallet.ts`) forsar tills den stora drar ner luckan i repet och håller den där. Lövhögarna är `lovhogar.ts` i reglerna och i bilden.
+- Rotlabyrinten är `irrgangen.ts` (regler, bana) och `irrgangsvy.ts`: återvändsgränder och två ställen där den ena öppnar för den andra. Inget rör sig av sig självt där.
+- Den levande labyrinten är `labyrinten.ts` (regler, bana), med häckarna i `hackar.ts` och resten i `labyrintvy.ts`. Vägen byts tre gånger (`byter`), och i varje läge finns det en väg fram från varje ruta, det testas. Jätteträdet är `jattetradet.ts` och `jattetradvy.ts`.
+- Lysbäret (`lysbaren.ts`, `lysbarvy.ts`) gör den som äter lätt som ett frö. De höga svamparna (`mjuk` på hatten) håller bara när vännen lyser på dem: Echo skäller, och Kåda ställer sig under. Den som svävar väcker dem aldrig själv.
+- Alla ben i skogen ska synas från början och gå att ta, det provar `tester/bokskogen-benen.test.ts` ett ben i taget.
+- Under flykten och när trädet vaknar syns så mycket på en gång att det som är långt bort ritas enklare (`forenkla` i `skogskamera.ts`).
 - Scenen dit börjar vid den delade pumpan i `skogsresan.ts` och byter till kapitlets egen värld i mörkret bakom en stam. Resten är `skogsankomst.ts`, där svamparna tänds en efter en (`ljusfront`).
 - Himlen är dyrast av allt i bilden. Därför ritas den efter allt som är tätt (`renderOrder` 5), så att bara det som syns av den målas.
 - Kör `tester/bokskogen*.test.ts` när banan eller reglerna ändras och `tester/skogsresan.test.ts` när scenen eller starten ändras.

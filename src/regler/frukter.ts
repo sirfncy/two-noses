@@ -4,13 +4,13 @@ import type { HundLage, Varld } from './varld';
 
 /**
  * Frukter som ger en kraft en stund. Hunden äter genom att springa in i dem, och så växer de ut igen.
- * Hallonet ger dubbelt så höga hopp, moroten dubbel fart, och roven gör hunden jättestor, så att även den lilla orkar som en stor.
+ * Hallonet ger dubbelt så höga hopp, moroten dubbel fart, och roven gör hunden jättestor, så att även den lilla orkar som en stor. Lysbäret gör hunden lätt som ett frö, se `lysbaren.ts`.
  */
-export type Fruktsort = 'hallon' | 'morot' | 'rova';
+export type Fruktsort = 'hallon' | 'morot' | 'rova' | 'lysbar';
 export interface Frukt { x: number; z: number; y?: number; sort: Fruktsort }
 
 const F = INST.frukt;
-export const KRAFTER: Record<Fruktsort, Kraft> = { hallon: { hopp: F.hopp }, morot: { fart: F.fart }, rova: { skala: F.skala, hopp: F.jattehopp, storlek: 'stor' } };
+export const KRAFTER: Record<Fruktsort, Kraft> = { hallon: { hopp: F.hopp }, morot: { fart: F.fart }, rova: { skala: F.skala, hopp: F.jattehopp, storlek: 'stor' }, lysbar: { fart: F.lattfart, hopp: F.latthopp } };
 
 export class Frukterna {
   /** Hur moget var och en är: 1 är färdig att äta, och 0 är nyss uppäten. */
