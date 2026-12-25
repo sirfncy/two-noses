@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Fruktsort } from '../regler/frukter';
 import { boll, cyl, ihop, pa, sak, slump, utanSkugga, vajande } from './former';
+import { lys, lysmalat, vaken } from './skogsljus';
 import type { Varldsvy } from './varldsvy';
 
 const P = Math.PI;
@@ -29,7 +30,7 @@ const FORMER: Record<Fruktsort, () => THREE.BufferGeometry> = {
 export function frukterna(b: Varldsvy) {
   const { frukt } = b.v;
   frukt.lista.forEach((f, n) => {
-    const g = b.lagg(new THREE.Group(), f.x, f.y ?? 0, f.z), bar = sak(FORMER[f.sort]()), tuva = utanSkugga(sak(vajande(ihop([pa(boll(0.5, '#7a5232', 14).scale(1, 0.22, 1), 0, 0.02, 0), ...blad(8, 0.7, 0.6, '#4f9e38')]), 0, 0.5)));
+    const g = b.lagg(new THREE.Group(), f.x, f.y ?? 0, f.z), bar = f.sort === 'lysbar' ? sak(vaken(lys(FORMER.lysbar(), 1.15), 1), 0.05, lysmalat) : sak(FORMER[f.sort]()), tuva = utanSkugga(sak(vajande(ihop([pa(boll(0.5, '#7a5232', 14).scale(1, 0.22, 1), 0, 0.02, 0), ...blad(8, 0.7, 0.6, '#4f9e38')]), 0, 0.5)));
     g.add(tuva, bar);
     b.uppdatera.push((t) => {
       const z = (b.v.hundar[0].z + b.v.hundar[1].z) / 2;
