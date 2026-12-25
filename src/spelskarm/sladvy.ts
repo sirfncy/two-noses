@@ -235,9 +235,9 @@ export class Sladvy {
     this.sken.instanceMatrix.needsUpdate = true;
 
     // Tass och knapp där man ställer sig.
-    this.marken.visible = nara && S.lage === 'vantar' && !film;
+    this.marken.visible = nara && S.lage === 'vantar' && !S.bakom && !film;
     (['skall', 'klibb'] as const).forEach((vem, k) => {
-      const i = v.med(vem), h = v.hundar[i], p = S.uppstig(i), vantar = S.lage === 'vantar' && !h.ombord && !f.skutt.nu[i];
+      const i = v.med(vem), h = v.hundar[i], p = S.uppstig(i), vantar = S.lage === 'vantar' && !S.bakom && !h.ombord && !f.skutt.nu[i];
       this.upp[k].rita(t, dt, vantar && Math.hypot(h.x - d.x, h.z - d.z) < 13 ? p : null, S.vid(h));
     });
 

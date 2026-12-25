@@ -402,6 +402,15 @@ export class Fjallhundar {
           this.glad(hund, w * 0.3);
         }
       }
+      // I snöbollen sträcker hon på sig när bollen växer, så att nosen, tassarna och svansen alltid sticker ut.
+      if (h.ombord === f.rulle.d.id) {
+        const mitt = new V3(h.x, h.y + R.hojd / 2, h.z), s = 1.06 + Math.max(0, f.rulle.r - 0.8) * 1.05;
+        d.g.position.sub(mitt).multiplyScalar(s).add(mitt);
+        d.g.scale.multiplyScalar(s);
+        this.ben(hund, 1, (fram, sida) => ({ x: fram * -0.5 + Math.sin(t * 15 + sida * 2) * 0.22, z: 0.4 }));
+        this.oron(hund, 1, 0.8, -0.3, t, 0.2);
+        this.glad(hund, f.rulle.lage === 'rullar' ? 1 : 0.4);
+      }
       if (this.mal.w > 0) {
         const { p, w: ser } = this.mal, s = Math.atan2(p.x - h.x, p.z - h.z) - nos, sida = klam(Math.atan2(Math.sin(s), Math.cos(s)), -1.15, 1.15);
         d.huvud.rotation.y = mot(d.huvud.rotation.y, sida, ser);
