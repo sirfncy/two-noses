@@ -35,3 +35,13 @@ test('visan: efter några missar börjar versen om vid tonen som missades', asyn
   expect(missat.length).toBe(3);
   expect(fran).toBe(2);
 }, 60000);
+
+test('timglaset: datorns Kåda håller i snöret var hon än står under det', async () => {
+  const v = await skapa(vidSkal(3, [])), G = iOknen(v).glas;
+  for (const x of [0.9, 1.5, 2.1]) {
+    G.lage = 'klattrar';
+    G.inne[0] = { x: -3, y: G.d.start, vx: 0, vy: 0, mark: true, sand: 0, plopp: 0, a: 0, fran: [-3, G.d.start] };
+    G.inne[1] = { ...G.inne[0], x };
+    expect([x, G.kompis(1, STILLA, false)?.hallerFormaga]).toEqual([x, true]);
+  }
+}, 60000);
