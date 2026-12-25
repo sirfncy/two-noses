@@ -133,6 +133,9 @@ const LATT = 0.5;
 
 /** Fysiken startas en enda gång. Startas den två gånger samtidigt pekar den förstas former på fel minne. */
 let motorn: Promise<void> | undefined;
+/** Fysikmotorn är en egen fil i bygget (se vite.config.ts). Sidan ber om den så fort den öppnas, och tappas nätet just då provar den igen tills det går. */
+export const hamtaMotorn = (): Promise<void> =>
+  (motorn ??= RAPIER.init().catch(() => new Promise<void>((klar) => setTimeout(klar, 1000)).then(() => ((motorn = undefined), hamtaMotorn()))));
 
 /** Spelreglerna, helt utan bild. Samma styrning ger alltid samma resultat. */
 export class Varld {
@@ -203,7 +206,7 @@ export class Varld {
   private grodTid = 0;
 
   static async skapa(hundar: readonly [HundTyp, HundTyp], bana: Bana = yta, sparat?: Sparat | null) {
-    await (motorn ??= RAPIER.init());
+    await hamtaMotorn();
     return new Varld(hundar, bana, sparat ?? null);
   }
 

@@ -8,7 +8,7 @@ import { fullt, lostaFore, type Bana } from '../regler/bana';
 import { Kompis } from '../regler/kompis';
 import { Platser, type HundNr } from '../regler/platser';
 import { slaIhop, STILLA, type Styrning } from '../regler/styrning';
-import { Varld, type HundLage, type Sparat } from '../regler/varld';
+import { hamtaMotorn, Varld, type HundLage, type Sparat } from '../regler/varld';
 import { hallVaken } from '../vaken';
 import { KAPITEL, kapitel, nastaKapitel, TITLAR } from '../varldar';
 import { yta } from '../varldar/yta';
@@ -38,6 +38,7 @@ const KORT = import.meta.glob<string>('./kapitel/*.jpg', { eager: true, query: '
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const HUND: HundNr[] = [0, 1];
 const vakt = new Medaljvakt(KAPITEL);
+void hamtaMotorn();
 const logga = loggahundar(el('start').querySelector<HTMLElement>('.tva')!, HUNDAR);
 type Status = TelefonStatus | 'dator';
 
