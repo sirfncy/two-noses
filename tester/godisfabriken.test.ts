@@ -72,9 +72,9 @@ test('kompisen spelar sin del med en spelare som bara gör sin egen', async () =
     expect(Math.max(...Object.values(langst))).toBeLessThan(60);
   }
 }, 60000);
-test('godiset: åttiofem, jämnt över scenerna och femton gömda, och inget ligger inne i något', () => {
+test('godiset: åttiofem, jämnt över scenerna, inget gömt, och inget ligger inne i något', () => {
   expect([0, 1, 2, 3].map((n) => bana.godis.filter((g) => g.scen === n).length)).toEqual([21, 21, 21, 22]);
-  expect(bana.godis.filter((g) => g.dold).length).toBe(15);
+  expect(bana.godis.filter((g) => g.dold).length).toBe(0);
   for (const g of bana.godis) for (const b of bana.block.filter((q) => q.typ === 'mur')) {
     const [x0, x1, z0, z1] = kanterna(b);
     expect({ g, inne: g.x > x0 - 0.3 && g.x < x1 + 0.3 && g.z > z0 - 0.3 && g.z < z1 + 0.3 }).toEqual({ g, inne: false });
