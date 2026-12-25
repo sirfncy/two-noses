@@ -3,6 +3,7 @@ import { INST } from '../installningar';
 import { iSkogen } from '../regler/skogen';
 import { mjuk } from '../regler/skogsmorker';
 import { HJARTAT, HJARTKROK, INNE, KANT, kanten, KLYKAN, ROTBEN, TRAD } from '../varldar/jattetradet';
+import { andetaget } from './andetaget';
 import { klump } from './barnsten';
 import { boll, hud, ihop, kontur, konturform, malatMaterial, pa, slump } from './former';
 import { halva } from './hackar';
@@ -181,6 +182,7 @@ export function jattetradet(vy: Varldsvy, ljus: Sken) {
   let ogla: P3 = [d.ogla.x, 14.2, d.ogla.z], oppen = trad.lyft, drag = 0, stilla = 0;
   vy.grepp.set(d.ogla.id, () => ({ p: ogla, r: 0.09, ut: 0.4 }));
   // ---------- Andetaget och eldflugorna ----------
+  andetaget(vy, ljus, trad, sk);
   const M = 14, prickar = Array.from({ length: M }, (_, i) => ljus.ny({ x: 0, y: 0, z: 0, r: 1, gloria: 0.3 + 0.2 * slump(i, 80), farg: i % 3 ? '#c9fff4' : LJUS.eld, fri: true }));
   // ---------- Löven som de seglar ner på ----------
   const loven = [0, 1].map((i) => { const m = new THREE.Mesh(vaken(konturform(lys(tjocktlov(2.7, i ? '#f0b13e' : '#e5c64a', 0.2, 0.36, 7), 0.4)), 1), lysmalat), g = new THREE.Group(); g.add(m, new THREE.Mesh(m.geometry, kontur(0.045))); vy.rot.add(g); return g; });

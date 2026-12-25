@@ -75,6 +75,20 @@ test('vinden bär även den som bara går ut från hyllan, utan att hoppa', asyn
   for (let n = 0; n < 60 * 6 && trad.vind < 0.4; n++) kor(v, 1 / 60, {}, { hallerFormaga: true });
   expect(kor(v, 0.8, { x: Math.sign(D.hyllor[till].x - D.hyllor[fran].x) }, { hallerFormaga: true })).toContain('skog:lyfts');
 }, 180000);
+test('vinden räcker ända upp till den höga hyllan för den som bara hoppar rakt upp', async () => {
+  const [fran, till] = D.flykt;
+  for (const x of [0.6, 1.25, 1.9]) {
+    const { v, trad } = await ny();
+    v.auto[LITEN] = false;
+    const k = new Kompis(true), stor = new Kompis(true);
+    for (let n = 0; n < 60 * 40 && !(trad.senast === fran && trad.tackt > 0.9 && trad.vind === 0 && trad.andas > 1.2); n++) v.steg([trad.senast === fran ? { ...k.las(v, 0), x: 0, hopp: 0 } : k.las(v, 0), stor.las(v, 1)]);
+    stall(v, LITEN, x, D.inne.z, D.hyllor[fran].y);
+    for (let n = 0; n < 60 * 5 && trad.vind < 0.5; n++) kor(v, 1 / 60, {}, { hallerFormaga: true });
+    kor(v, 1 / 60, { hopp: 1 }, { hallerFormaga: true });
+    kor(v, 2.5, {}, { hallerFormaga: true });
+    expect({ x, senast: trad.senast }).toEqual({ x, senast: till });
+  }
+}, 60000);
 /** Den lilla rusar hela vägen upp i klykan, och den stora hänger kvar på det näst sista greppet i mörkret. */
 const forstUpp = async (x = 2, z = -486.2) => {
   const { v, trad } = await ny();
