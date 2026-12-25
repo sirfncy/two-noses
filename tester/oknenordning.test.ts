@@ -45,3 +45,19 @@ test('timglaset: datorns Kåda håller i snöret var hon än står under det', a
     expect([x, G.kompis(1, STILLA, false)?.hallerFormaga]).toEqual([x, true]);
   }
 }, 60000);
+
+test('solporten: mörkret tar slut av sig självt, och går att göra om', async () => {
+  const v = await skapa(vidSkal(0, ['visaren', 'timmarna', 'dynen'])), P = iOknen(v).port, k = [new Kompis(true), new Kompis(true)];
+  stall(v, 0, -5.6, -44.9);
+  stall(v, 1, 5.6, -44.9);
+  const morkt = (s: number, tills: () => boolean, styr = () => [k[0].las(v, 0), k[1].las(v, 1)] as [typeof STILLA, typeof STILLA]) => { for (let n = 0; n < steg(s) && !tills(); n++) v.steg(styr()); };
+  morkt(40, () => P.kvar > 0);
+  expect(P.kvar).toBeGreaterThan(0);
+  // Ingen gör något mer. Då blir det ljust igen och förblir det.
+  morkt(10, () => false, () => [STILLA, STILLA]);
+  expect([P.kvar, iOknen(v).sol.mork]).toEqual([0, 0]);
+  // Och tillsammans kan de göra det mörkt en gång till.
+  let n = 0;
+  morkt(12, () => P.kvar > 0, () => [{ ...STILLA, formaga: +(n++ % 24 === 0) }, { ...STILLA, x: v.hundar[1].fast ? 1 : 0, hallerFormaga: true }]);
+  expect(P.kvar).toBeGreaterThan(0);
+}, 60000);
