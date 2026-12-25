@@ -68,7 +68,8 @@ function rorvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     bit.visible = !R.ute && !klar;
     if (bit.visible) {
       const p = vid(R.f), m = mot(R.f), rullar = R.f % 1 > 0.01 ? 1 : 0;
-      bit.position.copy(p).y += Math.sin(t * 3) * 0.02 - 0.14;
+      // Från början sticker det upp ur tratten, så att man ser att det sitter ett ben där.
+      bit.position.copy(p).y += Math.sin(t * 3) * 0.02 - 0.14 + 1.25 * (1 - mjuk(R.f, 0, 0.3));
       Q.setFromUnitVectors(V.set(1, 0, 0), m);
       bit.quaternion.copy(Q).multiply(new THREE.Quaternion().setFromAxisAngle(V.set(1, 0, 0), -R.f * 9 * rullar));
     }
@@ -153,8 +154,8 @@ function lockvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     skrammel += ((nara || !lugn ? 1 : 0) - skrammel) * Math.min(1, dt * 4);
     const ner = mjuk(L.oppet, 0, 0.4);
     bit.visible = !klar && L.oppet <= 0.4;
-    bit.position.set(0.25 * (1 - ner), H + 0.16 + (godis + 0.3 - H - 0.16) * ner, r * 1.02 * (1 - ner));
-    bit.rotation.set(0, -P / 2 + 0.25 + ner * 1.2, -0.1);
+    bit.position.set(0.3 * (1 - ner), H + 0.2 + (godis + 0.1 - H) * ner, r * 1.08 * (1 - ner));
+    bit.rotation.set(0, -0.55 - ner * 0.6, -0.28);
     g.rotation.x = -PAGLANT - mjuk(L.oppet) * (1.25 - PAGLANT) - (L.oppet > 0 ? 0 : Math.max(0, Math.sin(t * 9) * Math.sin(t * 1.7)) * 0.07 * skrammel);
     // Grytan trycks ihop när någon landar i den eller tar sats, och gungar medan den rotar.
     if (rotar !== inne) (inne = rotar), (fart -= rotar ? 2.6 : 2);
