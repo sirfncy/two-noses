@@ -17,7 +17,7 @@ import { Barmoln } from './fjallmoln';
 import { ljuset } from './fjalljus';
 import { Kronan } from './kronan';
 import { fjallljud, Fjallslingor } from './fjallljud';
-import { malat } from './former';
+import { dimma, malat } from './former';
 import type { Kapitelvy } from './kapitelvy';
 import type { Marken } from './fjallmark';
 import { Norrskensvy } from './norrskensvy';
@@ -45,6 +45,7 @@ export const fjallvy: Kapitelvy = {
   egenLuft: true,
   bygg(vy, b) {
     const { m, kall, toppmoln, dolj, stammar } = bygg(vy, b);
+    vy.tillDimman = true;
     molnhavet = toppmoln;
     doljMarken = dolj;
     marken = m;
@@ -111,13 +112,16 @@ export const fjallvy: Kapitelvy = {
     kameran.rita(vy, kam, slade.plats, kronan, dt);
     kameran.ljuset(bild.sol, bild.luft, bild.scen);
     doljMarken(kam.position.z);
+    // Fram till blåsten är det trångt med saker: det som dimman redan har svalt ritas inte.
+    const trangt = a.z > -150 && !vy.film, grans = kam.position.z - dimma.langt.value + 4;
+    if (trangt) for (const b of vy.bitar) if ((b.d ?? 0) < 12 && b.z + (b.d ?? 0) / 2 < grans) b.g.visible = false;
     // Nerifrån dalen syns bara molnväggen, inte havets kant.
     if (kam.position.y < 12.5) molnhavet.visible = false;
     vy.fjarran.position.copy(kam.position);
     if (forsta) for (const b of vy.v.bana.ben) for (const g of vy.rot.children) if (g.position.x === b.x && g.position.z === b.z) g.traverse((q) => { if (q instanceof Mesh && q.material === malat) q.material = guldfarg; });
     forsta = false;
     Narflock.fram = kam.position.z + 3;
-    Narflock.bak = kam.position.z - 64;
+    Narflock.bak = trangt ? grans : kam.position.z - 64;
     skallsken.value.z += dt;
     kulan.rita(t, dt);
     vinschen.rita(t, dt);

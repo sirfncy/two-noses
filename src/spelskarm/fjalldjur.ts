@@ -280,7 +280,7 @@ export class Fjalldjur {
     this.flock.borja();
     for (const r of this.renar) {
       this.spring(r, dt);
-      if (this.plats) this.flock.lagg(r.s);
+      if (this.plats && Math.abs(r.s.x) < 27) this.flock.lagg(r.s);
     }
     this.flock.klar();
     this.alg.borja();

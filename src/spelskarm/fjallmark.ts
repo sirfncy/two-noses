@@ -291,7 +291,8 @@ export function markbitar(m: Marken, z0: number, z1: number, y0: number, langd: 
       const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
       for (const h of [a, b, d]) (N[h] += x), (N[h + 1] += y), (N[h + 2] += z);
     }
-    const nytt = new Int32Array(P.length / 3).fill(-1), pos: number[] = [], nor: number[] = [], slagen: number[] = [], index: number[] = [];
+    const nytt = new Int32Array(P.length / 3).fill(-1), pos: number[] = [], nor: number[] = [], slagen: number[] = [];
+    let index: number[] = [];
     for (let q = 0; q < egen.length; q++) if (egen[q]) for (let h = 0; h < 3; h++) {
       const g = I[q * 3 + h];
       if (nytt[g] < 0) {
@@ -304,6 +305,9 @@ export function markbitar(m: Marken, z0: number, z1: number, y0: number, langd: 
       index.push(nytt[g]);
     }
     if (!index.length) continue;
+    // Närmast först, så att bara de rader som syns behöver ritas.
+    const langst = (q: number) => pos[index[q * 3] * 3 + 2] + pos[index[q * 3 + 1] * 3 + 2] + pos[index[q * 3 + 2] * 3 + 2];
+    index = Array.from({ length: index.length / 3 }, (_, q) => [langst(q), q]).sort((p, q) => q[0] - p[0] || p[1] - q[1]).flatMap(([, q]) => [index[q * 3], index[q * 3 + 1], index[q * 3 + 2]]);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
