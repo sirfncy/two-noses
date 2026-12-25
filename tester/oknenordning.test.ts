@@ -5,7 +5,7 @@ import { Kompis } from '../src/regler/kompis';
 import { iOknen } from '../src/regler/oknen';
 import { Ihop, Lugnet } from '../src/regler/samspel';
 import { STILLA } from '../src/regler/styrning';
-import { oken } from '../src/varldar/oknen';
+import { DAMM, OKEN, oken } from '../src/varldar/oknen';
 import { spelare, stall } from './spela';
 
 /** Det som bara händer när människor spelar i Öknen: sena tryck, och en som missar gång på gång. */
@@ -94,3 +94,19 @@ test('båda på en gång: den som är sen får längre tid på sig för varje mi
   for (let n = 0; n < 4; n++) { q.tryck(0); for (let k = 0; k < steg(2); k++) { q.steg(); expect(q.bada).toBe(false); } }
   expect(q.missar).toBe(4);
 });
+
+test('dammen: den som ramlar i hämtas av en bubbla, var i vattnet det än är', async () => {
+  const v = await skapa(vidSkal(0, []));
+  stall(v, 1, -8, -28);
+  // Tätast mellan ön och det lilla soluret, och glesare i resten av dammen.
+  const [ox, oz] = OKEN.solur.o, rutor: [number, number][] = [];
+  for (let x = ox + 1.8; x < ox + 5; x += 0.12) for (let z = oz - 1.8; z < oz + 0.8; z += 0.12) rutor.push([x, z]);
+  for (let x = DAMM.x0 + 0.6; x < DAMM.x1; x += 0.5) for (let z = DAMM.z0 - 0.6; z > DAMM.z1; z -= 0.7) rutor.push([x, z]);
+  for (const [x, z] of rutor) {
+    stall(v, 0, x, z);
+    for (let n = 0; n < steg(0.8) && !v.hundar[0].bubbla; n++) v.steg([STILLA, STILLA]);
+    // Står den på något är det bra. Annars ska den redan vara på väg upp.
+    expect(v.hundar[0].bubbla || v.hundar[0].y > -0.2, `${x.toFixed(2)} ${z.toFixed(1)}: ${v.hundar[0].y.toFixed(2)}`).toBeTruthy();
+    v.hundar[0].bubbla = 0;
+  }
+}, 60000);

@@ -26,8 +26,8 @@ const SAND = { v0: -10.4, v1: -35, h0: -13, h1: -38, natt0: -57.6, natt1: -84.2 
 export const OBELISK: Stolpe = { id: 'obelisk', x: -4.5, z: -20.4, h: 8, r: 0.95, topp: 1.5 };
 const VISARE = { x: 3, z: -9, r: 2.5, fran: -0.17, till: -3.32 };
 const O: [number, number, number] = [-2.9, -29.75, 2.2];
-/** Det mindre soluret, som lyssnar efter skall. Det står i dammen bredvid ön: platsen, och hur högt tavlan sitter. */
-export const LYSSNAREN = [0.35, 1.05, -30.7] as const;
+/** Det mindre soluret, som lyssnar efter skall. Det står i dammen bredvid ön, så långt ut att den som ramlar i emellan får plats att sjunka: platsen, och hur högt tavlan sitter. */
+export const LYSSNAREN = [0.8, 1.05, -30.7] as const;
 /** Skuggorna tvärs över den högra vägen. Pelarna i dammen pekar åt höger och de bortom vägen åt vänster. */
 const RAD: Okenplan['solur']['rad'] = [{ id: 'skugga1', z: -16.55, timme: 0 }, { id: 'skugga2', z: -21.55, timme: 1 }, { id: 'skugga3', z: -27.05, timme: 0 }, { id: 'skugga4', z: -33.05, timme: 1 }];
 const PELARE: Stolpe[] = RAD.map(({ id, z, timme }) => ({ id, x: timme ? 4.1 : 14.9, z, h: 7.2, r: 0.95, topp: 1.1 }));
