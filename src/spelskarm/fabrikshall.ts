@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Bana, Block } from '../regler/bana';
 import { fabrik, type Pryl } from '../regler/fabriken';
+import { jamntKanten, langden, langsKanten, omkrets, type Kantpunkt } from '../regler/strand';
 import { data } from '../varldar/godisfabriken';
 import { boll, cyl, farga, glsl, hud, ihop, lada, malatMaterial, pa, ring, ror, slump, svarv } from './former';
 import { fonster, gele, geleform, glaset, karamell, kexform, klam, klubba, kragror, P, polkapinne, polkaror, Skara, skumform, TON, virvel, type G, type P3 } from './fabriksform';
@@ -114,8 +115,25 @@ function dropparna(langd: number, nr: number, lang: number): [number, number][] 
     return [[k * bit, RAND - 0.05], ...[-1.42, -1.13, -0.99, -0.86, -0.5, 0, 0.5, 0.86, 0.99, 1.13, 1.42].map((u): [number, number] => [mitt + u * r, RAND + (Math.abs(u) > 1.2 ? 0 : Math.abs(u) > 1 ? ner * 0.18 : rak + rund * Math.sqrt(1 - u * u))])];
   }).flat();
 }
+/** Punkterna runt ett golv med egen form. Glasyren droppar bara där kanten syns när man kommer springande mitt på banan, för varje droppe är många trianglar. */
+function formen(q: Block, tat: number, dropp: number): (Kantpunkt & { l: number })[] {
+  if (!dropp) return jamntKanten(q, tat).map((k) => ({ ...k, l: RAND }));
+  const tata = omkrets(q), framat = tata.map((k) => k.nz * 20 - k.nx * k.x > -2), hela = langden(q), platser: [number, number][] = [];
+  for (let i = 0; i < tata.length; ) {
+    let j = i;
+    while (j < tata.length && framat[j] === framat[i]) j++;
+    const s0 = tata[i].s, l = (j < tata.length ? tata[j].s : hela) - s0;
+    if (framat[i] && l > 0.5) for (const [vid, ner] of dropparna(l, q.z + i, dropp)) platser.push([s0 + vid, ner]);
+    else for (let k = 0, n = Math.max(1, Math.round(l / 0.6)); k < n; k++) platser.push([s0 + (l * k) / n, RAND]);
+    i = j;
+  }
+  const kant = langsKanten(q, platser.map(([s]) => s));
+  return kant.map((k, i) => ({ ...k, l: platser[i][1] }));
+}
 /** Punkterna runt ett golv med runda hörn, medsols sett uppifrån. s är hur långt man har gått och (nx, nz) pekar ut. */
-function kanten({ x, z, b, d }: Block, tat: number, hornet = 0.7, dropp = 0) {
+function kanten(q: Block, tat: number, hornet = 0.7, dropp = 0) {
+  if (q.strand) return formen(q, tat, dropp);
+  const { x, z, b, d } = q;
   const r = Math.min(hornet, b / 4, d / 4), hx = b / 2, hz = d / 2, ut: { x: number; z: number; nx: number; nz: number; s: number; /** Så långt ner glasyren når. */ l: number }[] = [];
   let s = 0;
   const rak = (x0: number, z0: number, x1: number, z1: number, nx: number, nz: number, steg: number) => {
@@ -150,7 +168,7 @@ export function golvbit(q: Block, platt: (x: number, z: number) => boolean) {
     const f = (((topp - y - 0.05) % 0.82) + 0.82) % 0.82, n = Math.floor((topp - y - 0.05) / 0.82);
     return f > 0.59 && f < 0.815 ? (n % 2 ? TARTA[3] : TARTA[1]) : slump(Math.round(x * 3), Math.round(z * 3 + y * 5)) > 0.8 ? '#e2ae69' : n % 2 ? TARTA[2] : TARTA[0];
   });
-  const yta = new THREE.ShapeGeometry(new THREE.Shape(kanten(q, 2, 0.7).map((k) => new THREE.Vector2(k.x, -k.z)).reverse())).rotateX(-P / 2).translate(0, topp, 0);
+  const yta = new THREE.ShapeGeometry(new THREE.Shape(kanten(q, q.strand ? 0.5 : 2, 0.7).map((k) => new THREE.Vector2(k.x, -k.z)).reverse())).rotateX(-P / 2).translate(0, topp, 0);
   return { stort: [glasyren, kaka], yta: farga(yta, '#fff') };
 }
 
@@ -203,9 +221,6 @@ const rorknippe = (nr: number): G[] => {
 /** Tuggummiglobens fot och kulor. Glaset ritas för sig. */
 const globfot = (r: number): G[] => [svarv([[0, -1.6], [r * 0.95, -1.6], [r * 0.95, 0.2], [r * 0.7, 0.6], [r * 0.6, 1.3], [r * 0.86, 1.62], [r * 0.7, 1.7], [0, 1.72]], TON.rod, 26), pa(fonster(r * 0.2), 0, 0.55, r * 0.74), pa(cyl(r * 0.4, r * 0.55, 0.3, TON.rod, 20), 0, 1.6 + r * 1.92, 0), pa(boll(0.22, TON.gradde, 10), 0, 1.85 + r * 1.92, 0),
   ...Array.from({ length: 30 }, (_, i) => { const y = -0.78 + Math.floor(i / 9) * 0.32, a = i * 2.4, q = Math.sqrt(Math.max(0.05, 1 - y * y)) * 0.76; return pa(boll(r * 0.2, GELE[i % 5], 9), Math.cos(a) * q * r, 1.6 + r + y * r, Math.sin(a) * q * r); })];
-
-/** Var golvet ligger vid en plats, eller null utanför. */
-export const golvhojd = (b: Bana, x: number, z: number) => b.block.find((q) => q.typ === 'mark' && Math.abs(x - q.x) <= q.b / 2 && Math.abs(z - q.z) <= q.d / 2)?.topp ?? null;
 
 /** Bygger hallen: allt som står still och skummet runt om. */
 export function hallen(vy: Varldsvy, b: Bana, pensel: Pensel) {

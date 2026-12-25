@@ -7,6 +7,7 @@ import { holmkroppar } from './fotstenar';
 import { hoghorn, maskinhogar, type Hog } from './hogar';
 import { MaskinLage, PROPP, SLAG, type MaskinHandelse } from './maskiner';
 import { SnigelLage } from './snigel';
+import { bitarna, inne } from './strand';
 import type { Styrning } from './styrning';
 import { Frukterna } from './frukter';
 import type { Kraft, Byggare, Tillagg } from './tillagg';
@@ -229,6 +230,13 @@ export class Varld {
     };
     for (const [n, b] of bana.block.entries()) {
       for (const q of holmkroppar(b, n)) rund(q.x, q.topp, q.z, q.r, q.topp + 0.2, true);
+      if (b.strand) {
+        // En ö med egen form: en stor låda i mitten och en krans av bitar ut till kanten.
+        const { mitt: [x0, x1, z0, z1], krans } = bitarna(b);
+        lada((x0 + x1) / 2, b.topp - b.h / 2, (z0 + z1) / 2, (x1 - x0) / 2, b.h / 2, (z1 - z0) / 2);
+        for (const horn of krans) { const form = RAPIER.ColliderDesc.convexHull(new Float32Array(horn.flatMap(([x, z]) => [x, b.topp, z, x, b.topp - b.h, z]))); if (form) v.createCollider(form); }
+        continue;
+      }
       const f = b.rund ? rund(b.x, b.topp, b.z, b.b / 2, b.h, true) : block(b);
       if (b.typ === 'hal') this.baraStor.add(f.form.handle);
       if (b.typ !== 'mark') continue;
@@ -921,7 +929,7 @@ export class Varld {
 
   /** Mark som alltid finns kvar, en bit från kanten. */
   private fastMark(x: number, z: number) {
-    return this.bana.block.some((b) => (b.typ === 'mark' || b.typ === 'osynlig') && Math.abs(x - b.x) < b.b / 2 - 0.5 && Math.abs(z - b.z) < b.d / 2 - 0.7);
+    return this.bana.block.some((b) => (b.typ === 'mark' || b.typ === 'osynlig') && (b.strand ? inne(b, x, z) > 0.7 : Math.abs(x - b.x) < b.b / 2 - 0.5 && Math.abs(z - b.z) < b.d / 2 - 0.7));
   }
 
   private iBubbla(h: HundLage, i: number) {

@@ -9,7 +9,8 @@ import type { H2, Krok } from '../src/regler/simning';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Sparat, Varld } from '../src/regler/varld';
 import { FRITT } from '../src/regler/vraket';
-import { BANK, botten, korallrevet, PLATS, UBATEN } from '../src/varldar/korallrevet';
+import { BANK, botten, korallrevet, PLATS, UBATEN, VALLAR } from '../src/varldar/korallrevet';
+import { framkant } from '../src/varldar/revvallar';
 import { medKompis, mot, spelare, stall } from './spela';
 
 // Ljudet lyssnar på fönstret, som inte finns här.
@@ -652,15 +653,16 @@ test('slangen fladdrar inte av och på när den ligger precis an', async () => {
   expect(hakar).toBeLessThan(12);
 });
 test('vid muren hänger ingen kvar under kanten, och datorns hund hittar tillbaka till bubblorna', async () => {
-  const klart = vidSkal(0, ['proppen']), over = (v: Varld) => v.hundar.some((h) => h.z < PLATS.mur1 - 1);
+  // Muren buktar, så platserna räknas från dess egen framsida.
+  const klart = vidSkal(0, ['proppen']), over = (v: Varld) => v.hundar.some((h) => h.z < PLATS.mur1 - 1), foten = (x: number) => framkant(VALLAR[0], x) + 0.4;
   for (const s of [-1, 1]) {
     // Den ena är lågt i bubblorna och den andra en slanglängd bort, och båda vill snett framåt.
     const v = await skapa(klart), tag = (n: number) => ({ x: -0.9 * s, z: -0.4, hopp: n % 26 === 0 ? 1 : 0 });
-    stall(v, 0, 6.1 * s, -42.7, 5.2), stall(v, 1, 1.2 * s, -42.4, 5.4);
+    stall(v, 0, 6.1 * s, foten(6.1 * s), 5.2), stall(v, 1, 1.2 * s, foten(1.2 * s) + 0.2, 5.4);
     expect({ s, over: styr(v, tag, tag, 7, () => over(v)) < 7 }).toEqual({ s, over: true });
     // Två datorhundar som står långt ut vid murens fot.
     const w = await skapa(klart);
-    stall(w, 0, 8 * s, -42.5), stall(w, 1, 6 * s, -42.5);
+    stall(w, 0, 8 * s, foten(8 * s)), stall(w, 1, 6 * s, foten(6 * s));
     expect({ s, vidare: vidare(w, 14, () => w.hundar.every((h) => h.z < PLATS.mur1 - 3)) < 14 }).toEqual({ s, vidare: true });
   }
 });

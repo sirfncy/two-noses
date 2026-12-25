@@ -1,6 +1,7 @@
 import { INST } from '../installningar';
 import type { Maskin, Rull } from './maskiner';
 import type { Frukt } from './frukter';
+import { ramen, type Strand } from './strand';
 import type { Egna } from './tillagg';
 import type { Vall } from './vallning';
 import type { Sparat, Varld } from './varld';
@@ -25,6 +26,8 @@ export interface Block {
   form?: 'stubbe' | 'sten' | 'torn' | 'stenmur' | 'slant' | 'bal' | 'balar' | 'rulle' | 'bjork' | 'ronn' | 'trumma' | 'lador' | 'ror' | 'pumpa' | 'karra' | 'rortrave';
   /** Muren är ett staket av trä i stället för en häck. */
   staket?: boolean;
+  /** Formen uppifrån på ett stycke mark: runda hörn, vikar och uddar, se `strand.ts`. Utan den är det en rektangel. */
+  strand?: Strand;
 }
 /** Boet är en ring av väggar: radien till väggens mitt och hur tjock den är. Hålet vetter mot kameran. */
 export const BO = { r: 2.05, tjock: 0.5 } as const;
@@ -32,7 +35,9 @@ export const BO = { r: 2.05, tjock: 0.5 } as const;
 export const bon = (b: Bana) => b.block.filter((q) => q.typ === 'hal' && q.topp < 4 && q.d < 1);
 export const iBoet = (p: { x: number; z: number; y?: number }, hal: { x: number; z: number }) => (p.y ?? 0) < 2.4 && Math.hypot(p.x - hal.x, p.z - hal.z + BO.r) < BO.r + 0.05;
 /** Blockets ytterkanter uppifrån, även när det är vridet: vänster, höger, längst bort och närmast. */
-export function kanterna({ x, z, b, d, vrid = 0 }: Block): [number, number, number, number] {
+export function kanterna(block: Block): [number, number, number, number] {
+  const { x, z, b, d, vrid = 0, strand } = block;
+  if (strand) return [...ramen(block)];
   const c = Math.abs(Math.cos(vrid)), s = Math.abs(Math.sin(vrid)), bx = (c * b + s * d) / 2, bz = (s * b + c * d) / 2;
   return [x - bx, x + bx, z - bz, z + bz];
 }

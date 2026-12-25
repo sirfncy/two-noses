@@ -1,6 +1,7 @@
 import { INST } from '../installningar';
-import { BO, bon, drickplats, iBoet, SKAL, skalX, type Mal, type Moment } from './bana';
+import { BO, bon, drickplats, iBoet, SKAL, skalX, type Block, type Mal, type Moment } from './bana';
 import type { MaskinLage } from './maskiner';
+import { inne } from './strand';
 import type { Styrning } from './styrning';
 import type { TungLage, Varld } from './varld';
 
@@ -104,7 +105,7 @@ export class Kompis {
   private druckit = -1;
   /** Till vattenskålen på samma ö, när spelaren just har druckit ur den eller har varit nära den en stund. */
   private torstig(v: Varld, i: 0 | 1): Mal | null {
-    const jag = v.hundar[i], van = v.hundar[i ? 0 : 1], pa = (b: { x: number; z: number; b: number; d: number }, q: { x: number; z: number }) => Math.abs(q.x - b.x) < b.b / 2 && Math.abs(q.z - b.z) < b.d / 2;
+    const jag = v.hundar[i], van = v.hundar[i ? 0 : 1], pa = (b: Block, q: { x: number; z: number }) => inne(b, q.x, q.z) > 0;
     if (jag.dricker) this.druckit = jag.skal;
     this.torst = jag.dricker || van.skal === this.druckit ? 0 : van.dricker && jag.skal !== van.skal ? steg(K.torstig) : this.torst - 1;
     // Den som redan har kommit långt förbi en skål vänder inte tillbaka, för då kan det ha hunnit bli en häck emellan.

@@ -296,6 +296,8 @@ export class Sockret implements Tillagg {
     const { hog, fat } = this.hammare[1], mitt = fat.find((f) => f.d.vem === this.storlek(i))!, vans = fat.find((f) => f !== mitt)!, vid = (w: HundLage, f: Fat) => Math.hypot(w.x - f.d.x, w.z - f.d.z) < F.nar;
     // Rakt fram i sin egen halva av bron.
     if ((this.rus[i] > 0 && h.z < bro.fran + 2.2) || (this.paBron(h) && !h.bubbla)) return { ...s, x: Math.max(-1, Math.min(1, (bro.x + Math.sign(mitt.d.x - bro.x) * 1.1 - h.x) * 1.6)), z: h.z > bro.fran + 0.4 && Math.abs(h.x - bro.x) > bro.b / 2 - 0.4 ? 0 : -1 };
+    // Har den hamnat uppe på fatet når den inte ner till godiset, så den hoppar av först.
+    if (h.y > 0.5 && vid(h, mitt)) { const dx = h.x - mitt.d.x || 1, dz = h.z - mitt.d.z, l = Math.hypot(dx, dz); return { ...s, x: dx / l, z: dz / l }; }
     // Den äter inte förrän bron ligger där igen, annars räcker ruset inte över.
     if (!hog || mitt.lage !== 'ligger' || !vid(h, mitt) || !(this.fas.nu === 'hel' || this.paBron(van))) return null;
     const nu = !!this.ater[j] || this.rus[j] > 0 || this.paBron(van) || this.overBron(van) || (ledare && vid(van, vans) && vans.lage === 'ligger');
