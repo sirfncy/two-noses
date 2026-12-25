@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { INST } from '../src/installningar';
 import { klam } from '../src/regler/fjallvagar';
+import { Kompis } from '../src/regler/kompis';
 import { iOknen } from '../src/regler/oknen';
 import { solvektor } from '../src/regler/oken/solen';
 import type { Varld } from '../src/regler/varld';
@@ -8,7 +9,7 @@ import { STILLA, type Styrning } from '../src/regler/styrning';
 import { LJUD } from '../src/spelskarm/oken/okenljud';
 import ljudkod from '../src/spelskarm/oken/okenljud.ts?raw';
 import { LOS, oken, OKEN } from '../src/varldar/oknen';
-import { spelare, stall } from './spela';
+import { mot, spelare, stall } from './spela';
 
 const { skapa } = spelare(oken), o = iOknen;
 
@@ -172,4 +173,26 @@ test('allt som händer i öknen låter, och varje inspelning finns', () => {
   const ur = Object.values(LJUD).flatMap((q) => [0, 1, 2, 7, 11].flatMap((nr) => [true, false].map((liten) => q({ nr, z: -40 }, liten)))).flatMap((q) => q.in ?? []).map(([namn]) => namn);
   const direkt = [...ljudkod.matchAll(/(?:spela|runt)\('([a-z-]+)'/g)].map((m) => m[1]);
   expect([...new Set([...ur, ...direkt])].filter((q) => !finns.has(q))).toEqual([]);
+});
+
+// Den som spelar Kåda själv kan stå var som helst och reagerar sent. Datorns Echo ska ändå skälla fram skuggorna i rätt ordning, och aldrig ta bort en skugga som ligger rätt.
+test.each([['vid kanten', 8.6, 0.5, 0.3, 0], ['två meter bort', 8.6, 2.2, 0.7, 0], ['där visaren slutar', 2.9, 1.1, 0.4, 0], ['snett', 6.5, 1, 0.6, 0.4], ['längst bak i skuggan', 8.6, 0.6, 0.4, 0.75], ['längst fram i skuggan', 8.6, 0.5, 0.6, -0.5]])('en spelare som är den stora kommer över sanden med datorns Echo: %s', async (_, x0, dz0, sen, dz) => {
+  const v = await skapa(), ai = new Kompis(false), q = o(v).solur, { vag, rad, o: on } = q.d;
+  v.auto[1] = false;
+  v.ensam = 1;
+  stall(v, 1, x0, vag.fran + dz0);
+  stall(v, 0, on[0], on[1]);
+  let sett = 0, t = 0, skall = 0, slog = 99;
+  for (; t < 45 && !q.forbi; t += INST.steg) {
+    const h = v.hundar[1], n = q.nr(h), nasta = rad[n + 1], redo = !nasta || o(v).sol.svalt(vag.x, nasta.z) === nasta.id;
+    sett = redo ? sett + INST.steg : 0;
+    const mal: [number, number] = !redo || sett < sen ? [n < 0 ? x0 : vag.x, n < 0 ? vag.fran + dz0 : rad[n].z + dz] : [vag.x, nasta ? nasta.z + dz : vag.till - 1.5];
+    // Runt muren innan den går ut på sanden.
+    if (n < 0 && redo && sett >= sen && Math.abs(h.x - vag.x) > 0.4 && h.z > vag.fran) mal[1] = vag.fran + 0.6;
+    v.steg([ai.las(v, 0), mot(v, 1, mal[0], mal[1], true)]);
+    if (q.slog < slog) skall++;
+    slog = q.slog;
+  }
+  expect({ forbi: q.forbi, skall }).toEqual({ forbi: true, skall: rad.length });
+  expect(t).toBeLessThan(25);
 });

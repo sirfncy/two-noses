@@ -931,7 +931,7 @@ export class Varld {
     this.bubblan(h, i);
   }
   private bubblan(h: HundLage, i: number) {
-    h.bubbla = INST.bubbla.spricker;
+    h.bubbla = INST.bubbla.minst;
     Object.assign(h, { vx: 0, vy: 0, vz: 0, fast: '', knuffar: false, paMarken: false });
     // Taket från det senaste hoppet får inte följa med: släpps hunden högre upp än så faller den rakt igenom marken.
     Object.assign(this.inre[i], { mal: null, latt: 1, volt: 0, tak: Infinity, blot: true });
@@ -991,14 +991,14 @@ export class Varld {
   }
 
   private svava(h: HundLage, i: number) {
-    const [x, y, z] = this.inre[i].trygg, a = this.hundar[i ? 0 : 1], lyft = this.hamtas[i];
+    const [x, y, z] = this.inre[i].trygg, lyft = this.hamtas[i];
     h.bubbla -= DT;
     // Den som hämtas flyger i en båge, över det som är i vägen.
-    const f = Math.min(1, DT * (lyft ? 1.9 : 4)), upp = lyft ? INST.bubbla.hojd * Math.min(1, Math.hypot(h.x - x, h.z - z) / 3) : 0;
+    const f = Math.min(1, DT * (lyft ? INST.bubbla.bar : INST.bubbla.fart)), upp = lyft ? INST.bubbla.hojd * Math.min(1, Math.hypot(h.x - x, h.z - z) / 3) : 0;
     this.satt(h, i, h.x + (x - h.x) * f, h.y + (y + 1.1 + upp - h.y) * (lyft ? Math.min(1, DT * 5) : f), h.z + (z - h.z) * f);
-    // Den spricker aldrig inne i något på vägen, utan svävar vidare ända fram.
+    // Den bär bara tillbaka hunden och spricker så fort den är framme, men aldrig inne i något på vägen.
     const kvar = Math.hypot(h.x - x, h.z - z), framme = kvar < 0.6 && (kvar < 0.1 || this.fritt(i, h.x, y, h.z));
-    if (framme && (h.bubbla <= 0 || (!a.bubbla && Math.hypot(a.x - h.x, a.z - h.z) < INST.bubbla.nudda && INST.bubbla.spricker - h.bubbla > 0.8))) {
+    if (framme && h.bubbla <= 0) {
       h.bubbla = 0;
       this.hamtas[i] = false;
       this.hand('bubbla', h.x, h.y, h.z, i);
