@@ -61,8 +61,9 @@ export class Lianerna extends Del {
   /** Lianen man når härifrån. */
   private vid(h: HundLage, i: H) {
     if (!this.fri(h) || !h.paMarken) return -1;
-    const p = this.plan(h);
-    return this.d.lianer.findIndex((q, n) => n < 5 && [0, 0, 1, 2, 2][n] === p && (q.vem === 'bada' || this.ar(i, q.vem)) && !this.l[n].pa.includes(i) && (q.vem === 'bada' || !this.l[n].pa.length) && Math.abs(this.l[n].v - q.vantar) < 0.12 && Math.hypot(h.x - q.x, h.z - this.ande(n)[2]) < 3.4);
+    // Den tjocka bär bara två. Är vännen redan över finns det ingen att gunga med.
+    const p = this.plan(h), ensam = p === 1 && this.langt(i ? 0 : 1) > 3;
+    return this.d.lianer.findIndex((q, n) => n < 5 && [0, 0, 1, 2, 2][n] === p && (q.vem === 'bada' ? !ensam : this.ar(i, q.vem)) && !this.l[n].pa.includes(i) && (q.vem === 'bada' || !this.l[n].pa.length) && Math.abs(this.l[n].v - q.vantar) < 0.12 && Math.hypot(h.x - q.x, h.z - this.ande(n)[2]) < 3.4);
   }
   override handling(h: HundLage, i: H) {
     return this.vid(h, i) >= 0 ? 'lian' : null;
@@ -186,6 +187,8 @@ export class Lianerna extends Del {
     this.foljer = [mal, i];
   }
   private foljer: [P3, H] | null = null;
+  /** Dit den lilla flyger när den kastar sig till vännen. Hon gungar vidare under tiden, så platsen räknas om hela vägen. */
+  private motHenne: P3 | null = null;
   /** Var den stora är om så här många sekunder. */
   private sedan(t: number): P3 {
     const p = this.d.lianer[4];
@@ -207,6 +210,7 @@ export class Lianerna extends Del {
     h.antalHopp++;
     this.bygg.hand('dino:kastarsig', h.x, h.y, h.z, i);
     const mal = this.sedan(N.flyger);
+    this.motHenne = mal;
     this.skutt.ivag(h, i, mal, N.flyger, 0.7, 1, () => {
       // Hon måste sträcka sig efter den. Annars far den förbi.
       if (this.stracker && this.l[4].pa.length) {
@@ -234,6 +238,9 @@ export class Lianerna extends Del {
       if (q?.till === mal) [mal[0], mal[1], mal[2]] = this.plats(5, i);
       else this.foljer = null;
     }
+    const flyger = this.skutt.nu[this.liten];
+    if (this.motHenne && flyger?.till === this.motHenne) flyger.till = this.motHenne = this.sedan((1 - flyger.f) * flyger.tid);
+    else this.motHenne = null;
     const t = this.l[2] as Lian;
     if (t.pa.length === 2 && this.ihop.bada) {
       this.ihop.glom();
@@ -274,6 +281,11 @@ export class Lianerna extends Del {
   fel(i: H) {
     const jag = this.langt(i), van = this.langt(i ? 0 : 1);
     return !this.klar && ((jag === 2 && van > 3) || (jag === 4 && van > 5 && this.ar(i, 'liten')));
+  }
+  /** Hänger vännen redan i en liana på andra sidan kommer bubblan ändå, och släpper hunden där lianen börjar. */
+  override utanfor(i: H, p: { x: number; y: number; z: number }): P3 | null {
+    const a = this.d.plan[1], b = this.d.plan[2], van = i ? 0 : 1;
+    return !this.klar && p.z < a.z0 + 0.6 && p.z > a.z1 - 0.6 && p.y > -0.3 && p.y < 1.5 && this.langt(van) > 3 && this.nr(van) > 2 ? [0, b.topp, b.z0 - 1.2] : null;
   }
   dit(i: H) {
     const h = this.v.hundar[i], p = this.plan(h), liten = this.ar(i, 'liten');

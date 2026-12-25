@@ -237,3 +237,35 @@ test('lavan: den som ramlar av plattan landar mjukt på den igen', async () => {
     expect([i, L.paPlattan(h), h.y > 0, mat() < 0.25]).toEqual([i, true, true, true]);
   }
 }, 60000);
+
+test('lianerna: är den ena kvar före den tjocka lianen hämtas den även om vännen redan hänger i nästa', async () => {
+  for (const i of [0, 1] as const) {
+    const v = await vid('lianerna', 3), T = iDjungeln(v).lian, van = i ? 0 : 1, h = v.hundar[i];
+    stall(v, i, i ? 1 : -1, -430);
+    stall(v, van, T.d.lianer[van === T.stor ? 4 : 3].x, T.d.plan[2].z1 + 0.9);
+    kor(v, 3, () => [STILLA, STILLA].map((s, k) => ({ ...s, formaga: +(k === van) })) as [Styrning, Styrning], () => v.hundar[van].ombord === 'lian');
+    expect([i, v.hundar[van].ombord]).toEqual([i, 'lian']);
+    // Den som är kvar trycker och trycker.
+    kor(v, 9, () => { const s = [STILLA, STILLA].map((q) => ({ ...q })); s[i].formaga = +(v.stegNr % 30 === 0); return s as [Styrning, Styrning]; }, () => h.z < T.d.plan[2].z0 && !h.bubbla && h.paMarken);
+    expect([i, h.z < T.d.plan[2].z0, h.y > -0.1]).toEqual([i, true, true]);
+  }
+}, 60000);
+
+test('lianerna: den lilla fångas mjukt, även om vännen gungar olika', async () => {
+  for (const lutar of [-1, 0, 1]) {
+    const v = await vid('lianerna', 3), T = iDjungeln(v).lian, k = [new Kompis(true), new Kompis(true)], L = v.hundar[T.liten];
+    stall(v, 0, -1.7, T.d.plan[2].z1 + 1.2);
+    stall(v, 1, 1.7, T.d.plan[2].z1 + 1.2);
+    const mat = ryck(v, T.liten);
+    let fangad = false;
+    kor(v, 40, () => {
+      mat();
+      const s = [k[0].las(v, 0), k[1].las(v, 1)] as [Styrning, Styrning];
+      if (v.egna && iDjungeln(v).skutt.nu[T.liten] && !L.ombord) s[T.stor] = { ...s[T.stor], z: lutar, hallerFormaga: true };
+      fangad ||= L.ombord === 'fangad';
+      return s;
+    }, () => fangad);
+    kor(v, 0.1, () => (mat(), [k[0].las(v, 0), k[1].las(v, 1)]));
+    expect([lutar, fangad, mat() < 0.4]).toEqual([lutar, true, true]);
+  }
+}, 60000);
