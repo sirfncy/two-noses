@@ -1,0 +1,140 @@
+import * as THREE from 'three';
+import { SKAL, skalX } from '../../regler/bana';
+import { kantad, pa, farga, ihop, slump } from '../former';
+import { Samling } from '../kontor/samling';
+import { darr, klam, mjuk, mot, type Del, type Scen } from './del';
+import { knaket, rexsteg, vingarna } from './djungelljud';
+import { JORD } from './farg';
+import { Flygare } from './flygarna';
+import { skalv } from './jaktvy';
+import { yta } from './mark';
+import { jattetrad, lov, P, type G } from './vaxter';
+
+/**
+ * Aningarna: långt innan tyrannosaurien syns hörs den gå. Träden knakar och böjer sig där den går, fåglar lyfter, marken skakar lite och vattnet i skålen får ringar.
+ * Varje gång är den närmare. Det finns bara i bild och ljud, och inget här går att röra.
+ */
+interface Aning { /** När hundarna är här börjar stegen. */ z: number; /** Sidan den går på, och hur nära den är, 0–1. */ sida: 1 | -1; nara: number; steg: number }
+const ANINGAR: Aning[] = [
+  { z: -46, sida: 1, nara: 0.16, steg: 2 }, { z: -93, sida: -1, nara: 0.3, steg: 3 }, { z: -285, sida: 1, nara: 0.45, steg: 3 }, { z: -345, sida: -1, nara: 0.55, steg: 3 },
+  { z: -376, sida: 1, nara: 0.68, steg: 4 }, { z: -431, sida: -1, nara: 0.8, steg: 3 }, { z: -475, sida: 1, nara: 0.95, steg: 5 },
+];
+/** Fotspåren: tre tår och en häl, så stora att en hund får plats i en tå. Vattnet i dem får också ringar. */
+const SPAR: [x: number, z: number, vrid: number][] = [[4.6, -90.6, 0.25], [-4.4, -289.4, -0.2], [4.8, -380.8, 0.2], [-4.6, -477.6, -0.15]];
+const BOTTEN = JORD.mork, KANT = JORD.ljus, VATTEN = '#6fb9cf';
+
+/** Ringar i vatten från mitten och ut, två för varje steg. Styrkan är hur tydliga de är. */
+class Stegringar {
+  private steg = [new THREE.Vector2(9, 0), new THREE.Vector2(9, 0), new THREE.Vector2(9, 0)];
+  private nr = 0;
+  readonly g: THREE.Mesh;
+  constructor(r: number) {
+    this.g = new THREE.Mesh(new THREE.CircleGeometry(r, 36).rotateX(-P / 2), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { d: { value: this.steg } },
+      vertexShader: 'varying vec2 vP;void main(){vP=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: `uniform vec2 d[3];varying vec2 vP;
+void main(){
+  float a=0.,r=length(vP);
+  for(int i=0;i<3;i++){
+    float t=d[i].x,k=d[i].y*(1.-smoothstep(.55,1.1,t));
+    if(k<=0.)continue;
+    // Tre täta ringar som går ut från mitten, tunnast ytterst.
+    for(int j=0;j<3;j++){float R=t*1.25-float(j)*.23;a=max(a,step(0.,R)*k*(1.-float(j)*.22)*(1.-smoothstep(.035,.07,abs(r-R))));}
+  }
+  if(a<.03)discard;
+  gl_FragColor=vec4(.96,1.,1.,a);
+  #include <colorspace_fragment>
+}`,
+    }));
+    this.g.renderOrder = 2;
+  }
+  nytt(styrka: number) {
+    this.steg[this.nr++ % 3].set(0, styrka);
+  }
+  tick(dt: number) {
+    for (const q of this.steg) q.x += dt;
+    this.g.visible = this.steg.some((q) => q.x < 1.1);
+  }
+}
+function fotspar(): G {
+  const taar: [number, number, number, number, number][] = [[0, -0.95, 0.42, 1.05, 0], [-0.72, -0.72, 0.36, 0.92, 0.5], [0.72, -0.72, 0.36, 0.92, -0.5], [0, 0.35, 0.78, 0.82, 0]];
+  const del = (ut: number, y: number, farg: string) => taar.map(([x, z, a, b, v]) => kantad(pa(farga(new THREE.CircleGeometry(1, 20).rotateX(-P / 2), farg), x, y, z, [0, v, 0], [a + ut, 1, b + ut]), 0));
+  return ihop([...del(0.2, 0.035, KANT), ...del(0.04, 0.05, BOTTEN), kantad(pa(farga(new THREE.CircleGeometry(1, 28).rotateX(-P / 2), VATTEN), 0, 0.065, 0.3, [0, 0, 0], [0.7, 1, 0.74]), 0), ...[-1, 0, 1].map((k) => kantad(pa(farga(new THREE.ConeGeometry(0.09, 0.3, 6), KANT), k * 1.18, 0.06, -1.42 - (k ? 0 : 0.52), [-P / 2, 0, k * 0.5], [1, 1, 0.5]), 0.5))]);
+}
+export function aningar(s: Scen): Del {
+  const { vy, d, fast } = s, H = vy.v.hundar, form = fotspar();
+  for (const [x, z, v] of SPAR) fast.pynt.lagg(form.clone(), x, yta(x, z), z, v, 1.15);
+  // Tre höga träd som flyttas med till nästa ställe när ingen ser dem, och fåglarna som sitter i dem.
+  const sam = new Samling(0.05), trad = [0, 1, 2].map((n) => { const g = sam.sak([jattetrad(17, 1.1, n * 3 + 2), pa(lov(4.4, n * 3 + 1, 0.55), 0, 16, 0), pa(lov(2.6, n * 3 + 2, 0.6), 2.2, 12.6, 0.6)]); vy.rot.add(g); return g; });
+  sam.bygg(vy, -230, 520);
+  const tradens = vy.bitar.at(-1)!.g, flock = new Flygare(vy, 7, -230, 520), iSkal = new Stegringar(0.78), iSpar = new Stegringar(0.8);
+  vy.rot.add(iSkal.g, iSpar.g);
+  const vantar = { nr: 0, steg: 0, om: 0, tid: 9, lyft: -1, oro: 0, vila: 0 };
+  // Den som börjar en bit in i banan ska inte få alla på en gång.
+  const mitt = () => (H[0].z + H[1].z) / 2;
+  while (vantar.nr < ANINGAR.length && mitt() < ANINGAR[vantar.nr].z - 6) vantar.nr++;
+  /** Ett steg: ju närmare den är, desto tydligare. */
+  function steget(nara: number, sida: number) {
+    const z = mitt();
+    skalv.nu = Math.max(skalv.nu, 0.12 + 0.5 * nara);
+    vantar.oro = 1;
+    vantar.tid = 0;
+    rexsteg(0.15 + 0.7 * nara, sida * 0.5);
+    for (const q of vy.v.bana.skalar) if (Math.abs(q.z - z) < 20) iSkal.g.position.set(skalX(q), q.y + SKAL.hojd - 0.045, q.z), iSkal.nytt(0.45 + 0.55 * nara);
+    const spar = SPAR.reduce((a, b) => (Math.abs(b[1] - z) < Math.abs(a[1] - z) ? b : a));
+    if (Math.abs(spar[1] - z) < 20) iSpar.g.position.set(spar[0] + Math.sin(spar[2]) * 0.34, yta(spar[0], spar[1]) + 0.09, spar[1] + 0.34), iSpar.nytt(0.45 + 0.55 * nara);
+  }
+  return {
+    rita(bild, _t, dt) {
+      const z = mitt(), v = vantar, aktiv = z < 20 && z > -486 && d.rex.lage === 'arg';
+      iSkal.tick(dt);
+      iSpar.tick(dt);
+      v.tid += dt;
+      v.oro = mot(v.oro, 0, 0.7, dt);
+      if (v.lyft >= 0) v.lyft += dt;
+      tradens.visible &&= aktiv;
+      flock.syns(aktiv && v.lyft < 5);
+      if (!aktiv) return;
+      const nu = Math.min(v.nr, ANINGAR.length - 1), a = ANINGAR[nu];
+      // Stegen kommer ett i taget. De börjar när hundarna kommer dit, men aldrig mitt i ett hopp eller en ritt.
+      if (v.nr < ANINGAR.length && z < a.z + 3 && (v.om -= dt) <= 0) {
+        if (v.steg < a.steg) {
+          steget(a.nara * (0.8 + 0.2 * (v.steg / a.steg)), a.sida);
+          v.steg++;
+          v.om = 1.15 - 0.3 * a.nara;
+          if (v.steg === 1) knaket(0.3 + 0.6 * a.nara, a.sida * 0.6);
+          if (v.steg === 2) (v.lyft = 0), vingarna(0.3 + 0.6 * a.nara, a.sida * 0.5);
+        } else if (z < a.z - 22 || (z < a.z - 8 && v.tid > 6)) (v.nr++), (v.steg = 0), (v.om = 0), (v.lyft = -1);
+      }
+      // Träden står en bit in i skogen, dit den går. Varje steg får dem att luta och svänga tillbaka.
+      trad.forEach((g, n) => {
+        const x = a.sida * (23 + n * 4.5 - a.nara * 2), tz = a.z - 15 - n * 5, sv = Math.max(-1, darr(Math.max(0, v.tid - n * 0.12), 5.5, 1.5)) * (0.03 + 0.07 * a.nara);
+        g.position.set(x, yta(x, tz) - 0.2, tz);
+        g.rotation.set(sv * 0.5, n * 2.1, -a.sida * sv);
+      });
+      flock.djur.forEach((_q, n) => {
+        const g = trad[n % 3], e = Math.max(0, v.lyft - n * 0.07), x = g.position.x + (slump(n, 2) - 0.5) * 4, y = g.position.y + 18.4 + slump(n, 4) * 0.5, gz = g.position.z + 1.5 + slump(n, 6) * 2;
+        if (v.lyft < 0 || !e) flock.stall(n, x, y, gz, slump(n, 7) * 6, 0, v.tid, 1.7);
+        else flock.stall(n, x - a.sida * e * (4 + n * 0.6), y + e * 2.6 + Math.sin(e * 3 + n) * 0.4, gz - e * (1.5 - n * 0.5), a.sida * -P * 0.55, 1, v.tid + n, 1.7);
+      });
+      // Hundarna stannar upp, spetsar öronen och tittar dit.
+      const oro = mjuk(klam(v.oro));
+      if (oro > 0.2 && v.nr < ANINGAR.length) H.forEach((h, i) => {
+        if (h.ombord || !h.paMarken || Math.hypot(h.vx, h.vz) > 0.8 || h.dricker) return;
+        const m = trad[1].position, sida = Math.atan2(m.x - h.x, m.z - h.z) - h.vinkel, s2 = Math.atan2(Math.sin(sida), Math.cos(sida));
+        bild.hundar[i].hallning = { ...bild.hundar[i].hallning, titta: { sida: klam(s2, -1.2, 1.2) * oro, upp: 0.35 * oro } };
+      });
+    },
+    handelse(_v, h) {
+      // När den syns på riktigt är det dess egna stamp som når ända bort till skålen.
+      if (h.typ !== 'dino:stamp') return;
+      skalv.nu = Math.max(skalv.nu, 0.5);
+      const q = vy.v.bana.skalar.reduce((a, b) => (Math.abs(b.z - h.z) < Math.abs(a.z - h.z) ? b : a));
+      iSkal.g.position.set(skalX(q), q.y + SKAL.hojd - 0.045, q.z);
+      iSkal.nytt(1);
+      const spar = SPAR.at(-1)!;
+      iSpar.g.position.set(spar[0] + Math.sin(spar[2]) * 0.34, yta(spar[0], spar[1]) + 0.09, spar[1] + 0.34);
+      iSpar.nytt(1);
+    },
+  };
+}

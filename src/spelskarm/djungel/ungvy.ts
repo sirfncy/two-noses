@@ -3,6 +3,7 @@ import { Samling } from '../kontor/samling';
 import { solhatt } from '../solhatt';
 import { blanda, klam, mjuk, mot, type Del, type Scen } from './del';
 import { SKINN, smadino, stallben, type Dino } from './dinos';
+import { OAR } from '../../varldar/djungeln';
 import { golvet } from './mark';
 import { Springare } from './rittvy';
 import { P } from './vaxter';
@@ -27,7 +28,7 @@ export function unge(s: Scen): Del {
   let yl = 9, vinkel = 0, ylar = 0, skutt = 9, hopp = 0, rider = 0, hoppat = 0;
   let luften: { t: number; tid: number; y?: number } | null = null, skarm = 0, lavaz = 0;
   /** Där det är gyttja, lava eller hyllor går det inte att springa. */
-  const farligt = (z: number) => (z < -412 && z > -476) || z < -503;
+  const farligt = (z: number) => (z < -412 && z > -476) || z < OAR[0][1] + 3;
   return {
     rita(_bild, t, dt) {
       const tid = agg.lage === 'klackt' ? agg.tid : -1, S = H[stor], narm = Math.min(Math.abs(H[0].z - bz), Math.abs(H[1].z - bz)), syns = tid >= 0 || narm < 40;
