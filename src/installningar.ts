@@ -491,6 +491,14 @@ export const INST = {
     },
     /** Så lång tid tar det för hålslagaren att rulla fram till nästa papper. */
     halslag: { rulla: 1.15 },
+    hamster: {
+      /** Så många sekunder måste hjulet gå för att dra upp skänkeln till varje slag, och så lång tid tar det för den att sjunka igen. */ dra: [2.1, 3.2, 2.6], sjunker: 2.4,
+      /** Så högt måste skänkeln vara för att slaget ska ta. */ topp: 0.92,
+      /** Så länge springer hamstern innan den får tag i fröet, vid det första och det andra slaget. */ nar: [3.4, 2.2],
+      /** Så länge rullar hjulet när ingen springer, så länge tuggar den, och hur fort hjulet snurrar i radianer per sekund. */ rullar: 0.9, tuggar: 2.2, snurr: 7.5,
+      /** När den lilla springer med: tiden upp till full fart, hur länge de orkar hålla den innan de slirar, och hur länge de åker runt. */ upp: 1.3, orkar: 1.4, runt: 1.25,
+      /** Efter två missar i rad går allt så här mycket lugnare. */ lugnare: 1.6,
+    },
     /** Krafterna: hur mycket snabbare och hur mycket högre den lilla hoppar av kaffet, och hur långt varje steg är när en kraft tonar ut, i sekunder. */
     kraft: { fart: 1.5, hopp: 1.35, steg: 1.2 },
     /** Kaffesjön. tid är hur länge en skvätt räcker, stanger hur snabbt kranen går igen, tryck hur länge maskinen tål det och pyser hur länge ventilen är öppen. */
@@ -500,7 +508,8 @@ export const INST = {
     /** Så länge en lampa är vaken efter ett rop, hur många rop den första vill ha av båda ihop, hur länge de två sista måste lysa på varandra, och hur lång tid de tar på sig att sträcka på sig när vägen öppnas. */
     lampa: { vaken: 2.6, rop: 4, moter: 1.5, stracker: 1.2 },
     /** Så lång tid tar det att fylla bubblan och att sväva över. */
-    bubbla: { fyll: 1, sjunker: 2.5, fard: 2.8 },
+    // Rörposten: hur länge man åker i det korta och det långa röret, hur länge den lilla springer innan suget är fullt och hur länge det håller sig innan ventilen pyser, för varje steg.
+    rorpost: { upp: 1.1, fard: 8.5, laddar: [1.5, 1.8, 2.1], topp: 0.8, haller: [2.2, 1.7, 1.3], sjunker: 1.6, pyser: 1, lugnare: 2, snurr: 0.7 },
     /** Så lång tid tar det för pappret att matas ut och dras in, och så länge väntar det först. */
     papper: { ut: 2.3, in: 1.7, vantar: 0.45 },
     /** Hur hårt fläkten blåser, hur fort den stora drar sig fram längs sladden, och hur länge den snurrar efteråt. */

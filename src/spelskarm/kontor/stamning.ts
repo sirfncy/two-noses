@@ -92,7 +92,9 @@ function flygkameran(f: Flygturen) {
   return { x: x + (klam(x, rx - 1.7, rx + 1.7) - x) * inne, y: fy, z: fz, hojd: (y - fy) / a, titt: 0.35, bort };
 }
 export function kameran(v: Varld) {
-  const { hiss: H, final: F, flyg, vikning, las, fagel } = kontoret(v);
+  const { hiss: H, final: F, flyg, vikning, las, fagel, halslag, rorpost } = kontoret(v);
+  // I rörposten följer den med genom hela varvet.
+  if (rorpost.plats.every((p) => p === 'roret')) return { x: (v.hundar[0].x + v.hundar[1].x) * 0.38, y: (v.hundar[0].y + v.hundar[1].y) / 2, z: Math.max(-172, Math.min(-159, (v.hundar[0].z + v.hundar[1].z) / 2)), hojd: 0.26, titt: 0, bort: 1.6 };
   if (flyg.fas === 'flyger' || flyg.fas === 'dyker' || flyg.fas === 'fast') return flygkameran(flyg);
   // Lite högre upp när de viker, så att hela strecket syns, och när fläkten rullar fram bakom planet.
   if (flyg.fas === 'andas') return { x: 0, z: -224.2, hojd: 0.92, titt: -0.3, bort: 1.6 };
@@ -106,7 +108,9 @@ export function kameran(v: Varld) {
   const upp = F.vagn.inne && F.bocker < 0, [a, b] = v.hundar;
   // Hos papegojan flyttar den sig lite åt höger, så att buren är med även på en gammal tv.
   const hoger = fagel.del === 1 ? klam(((a.z + b.z) / -2 - 60) / 10, 0, 1) * 1.3 : 0;
-  return m && { hojd: m(1) - (upp ? 0.05 : 0), titt: m(2) + (upp ? 1.5 : 0), bort: m(3), ...(upp ? { x: 1.6 } : hoger ? { x: (a.x + b.x) * 0.4 + hoger } : {}) };
+  // Hos hamstern flyttar den sig åt andra hållet, så att hela hjulet är med.
+  const hjulet = !halslag.klar ? klam(((a.z + b.z) / -2 - 98) / 6, 0, 1) * -1.6 : 0;
+  return m && { hojd: m(1) - (upp ? 0.05 : 0), titt: m(2) + (upp ? 1.5 : 0), bort: m(3), ...(upp ? { x: 1.6 } : hoger ? { x: (a.x + b.x) * 0.4 + hoger } : hjulet ? { x: (a.x + b.x) * 0.4 + hjulet } : {}) };
 }
 /** I den sista korridoren syns det längre bort, så att dörren finns där redan från början. */
 export const sikten = (v: Varld) => { const { hiss, flyg } = kontoret(v); return hiss.aker ? 0 : flyg.fas === 'flyger' ? 14 : laget(v)?.(4) ?? 0; };

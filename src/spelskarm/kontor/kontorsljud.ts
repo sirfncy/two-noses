@@ -78,6 +78,13 @@ export const LJUD: Record<string, (h: Pick<Handelse, 'nr' | 'z'>, liten: boolean
   halvslag: () => ({ in: [['studs', 0.24, 0, { fart: 1.3 }]], ton: () => (tonen(190, 150, 0.12, { styrka: 0.16 }), tonen(150, 210, 0.16, { styrka: 0.1, om: 0.12 })) }),
   // Båda på en gång: stansen smäller genom papperet.
   hal: (h) => ({ in: [['haft', 0.95, 0, { fart: 0.62 }], ['sten-duns', 0.55], ['papper', 0.3, 0.06, { langd: 0.3 }]], annars: () => (brus(0.05, 2600, 0.8), brus(0.16, 700, 0.8, 0.02)), ton: () => (ljud.duns(0.5, 'tra-duns'), ackord([skala(h.nr ?? 0, 392), skala((h.nr ?? 0) + 2, 392)], 0.1, 0.07, 0.17)) }),
+  // Hamstern: fröet i snöret, hjulet som tar fart, kinden som fylls och snodden som går av.
+  froet: () => ({ in: [['svep', 0.18, 0, { fart: 1.4 }]], ton: () => sinus(392, 587, 0.14, 0.1) }),
+  hamster: () => ({ in: [['kugg', 0.3, 0, { langd: 0.6, fart: 1.2 }]], ton: () => (tonen(880, 1175, 0.07, { styrka: 0.12 }), tonen(988, 1319, 0.08, { styrka: 0.12, om: 0.1 })) }),
+  nafsar: () => ({ in: [['klick', 0.4], ['klick', 0.3, 0.16], ['klick', 0.3, 0.32]], ton: () => (tonen(1175, 880, 0.12, { styrka: 0.14 }), tonen(1319, 988, 0.1, { styrka: 0.1, om: 0.16 })) }),
+  runt: () => ({ in: [['svep', 0.35, 0, { fart: 0.8 }], ['studs', 0.3, 0.7]], ton: () => (tonen(880, 1480, 0.3, { styrka: 0.16 }), sinus(784, 330, 0.8, 0.12, 0.3)) }),
+  spand: () => ({ in: [['klick', 0.6, 0, { fart: 0.8 }]], ton: () => ackord([659, 988], 0) }),
+  snodden: () => ({ in: [['studs', 0.8, 0, { fart: 0.7 }], ['svep', 0.4, 0.04]], ton: () => (sinus(140, 820, 0.4, 0.24), tonen(988, 1480, 0.16, { styrka: 0.12, om: 0.1 })) }),
   rullar: () => ({ in: [['tra-duns', 0.24]], annars: () => ljud.duns(0.2) }),
   framme: () => ({ in: [['klick', 0.4], ['tra-duns', 0.26]], annars: () => ljud.klick() }),
   kast: () => ({ in: [['svep', 0.4, 0, { fart: 1.15 }]], annars: () => brus(0.22, 1800, 0.3), ton: () => (sinus(300, 940, 0.3, 0.2), sinus(940, 620, 0.3, 0.1, 0.3)) }),
@@ -91,8 +98,15 @@ export const LJUD: Record<string, (h: Pick<Handelse, 'nr' | 'z'>, liten: boolean
   lampvaken: () => ({ in: [['gnissel', 0.12, 0, { fart: 1.3, langd: 0.5 }], ['glitter', 0.14, 0.1]], ton: () => ackord([392, 494, 587], 0.1) }),
   lampkar: () => ({ in: [['gnissel', 0.12, 0, { fart: 1.4, langd: 0.5 }], ['glitter', 0.18, 0.1]], ton: () => ackord([440, 554, 659, 880], 0.1) }),
   // ---------- Bubblorna ----------
-  blaser: () => ({ in: [['bubblor', 0.36, 0, { fart: 0.8 }]], ton: () => sinus(170, 390, 0.85, 0.13) }),
-  lyfter: () => ({ in: [['plopp', 0.5, 0, { fart: 0.62 }], ['bubblor', 0.3, 0.05], ['svep', 0.24, 0.05, { fart: 0.8 }]], ton: () => sinus(260, 780, 0.55, 0.2) }),
+  // Rörposten: luckan, suget upp till ratten, den stora som korkar igen röret, sprattlen och ventilen som pyser.
+  luckan: () => ({ in: [['klick', 0.5, 0, { fart: 0.8 }], ['svep', 0.2, 0.05]], ton: () => sinus(262, 392, 0.2, 0.1) }),
+  sugs: () => ({ in: [['svep', 0.5, 0, { fart: 0.9 }], ['plopp', 0.4]], ton: () => sinus(260, 1040, 0.8, 0.18) }),
+  korkar: () => ({ in: [['plopp', 0.8, 0, { fart: 0.55 }], ['studs', 0.3, 0.05]], annars: () => brus(0.12, 1200, 0.3), ton: () => sinus(440, 196, 0.24, 0.2) }),
+  sprattlar: () => ({ in: [['klafs', 0.25, 0, { fart: 1.3 }]], ton: () => sinus(247, 196, 0.12, 0.1) }),
+  enbit: (h) => ({ in: [['plopp', 0.6, 0, { fart: 0.7 + (h.nr ?? 1) * 0.15 }], ['gnissel', 0.18, 0, { langd: 0.25 }]], ton: () => ackord([[392, 523], [523, 659]][(h.nr ?? 1) - 1], 0, 0.07) }),
+  ploppupp: () => ({ in: [['plopp', 1, 0, { fart: 0.6 }], ['svep', 0.5, 0.05]], annars: () => brus(0.12, 2200, 0.4), ton: () => (sinus(180, 900, 0.2, 0.26), ackord([523, 659, 784, 1047], 0.16, 0.07)) }),
+  ventilen: () => ({ in: [['svep', 0.5, 0, { fart: 1.6 }]], annars: () => brus(0.7, 4200, 0.25), ton: () => sinus(1175, 392, 0.7, 0.13) }),
+  kapselsnurr: () => ({ in: [['svep', 0.25, 0, { fart: 1.5 }]], ton: () => sinus(659, 988, 0.16, 0.1) }),
   plopp: () => ({ in: [['plopp', 0.8, 0, { fart: 0.9 }], ['plums-liten', 0.3, 0.03]], annars: () => brus(0.12, 2600, 0.3), ton: () => (sinus(880, 1500, 0.07, 0.18), ackord([659, 880], 0.08, 0.07)) }),
 
   // ---------- Skrivaren ----------
@@ -283,7 +297,7 @@ export function spelaKontoret(v: Varld, h: Handelse, liten: boolean): boolean {
 /** 1 så länge något är närmare än `full`, och 0 bortom `tyst`. */
 const nar = (z: number, mal: number, full: number, tyst: number) => klam((tyst - Math.abs(z - mal)) / (tyst - full), 0, 1);
 const slagen = [0, 0, 0];
-let steg = -1, stilla = 0, skriver = 0, bubblar = 0, ringer = 9, knappar = 4, forrLyft = 0;
+let steg = -1, stilla = 0, skriver = 0, suger = 0, ringer = 9, knappar = 4, forrLyft = 0;
 /** Det som går runt: staden utanför, sorlet inne, hjulen, fläkten, vattnet och hissen. Anropas i varje bild. */
 export function slingorna(vy: Varldsvy, dt: number) {
   const v = vy.v, k = kontoret(v), z = (v.hundar[0].z + v.hundar[1].z) / 2;
@@ -297,7 +311,7 @@ export function slingorna(vy: Varldsvy, dt: number) {
   const P = k.flyg, vin = P.fas === 'flyger' || P.fas === 'dyker' ? klam(P.tid, 0, 1) * (P.i_pusten ? 0.34 : 0.13 + 0.012 * klam(P.fart, 0, 10)) : 0;
   runt('miljo-vind', Math.max(0.13 * i_hissen * hojd, vin), P.i_pusten ? 1.25 : 0.9, vin ? 0.25 : 0.9);
   // Hjulen under stolarna, hålslagaren, vagnen och dörren som går runt.
-  const stol = Math.max(...k.stolar.stolar.map((q) => Math.hypot(q.vx, q.vz))) * nar(z, -62, 24, 32), vagn = Math.abs(k.final.vagn.vx) * nar(z, -531, 20, 30), slag = k.halslag.gang > 0 && k.halslag.gang < 1 ? 0.55 : 0, dorr = Math.abs(k.dorr.fart) * 0.2 * nar(z, -13, 10, 18), rull = Math.max(klam(stol / 8, 0, 1), klam(vagn / 3.6, 0, 1), slag, dorr, k.las.del === 2 ? 0.2 + 0.4 * k.las.drift : k.las.inne ? 0.08 : 0);
+  const stol = Math.max(...k.stolar.stolar.map((q) => Math.hypot(q.vx, q.vz))) * nar(z, -62, 24, 32), vagn = Math.abs(k.final.vagn.vx) * nar(z, -531, 20, 30), slag = k.halslag.gang > 0 && k.halslag.gang < 1 ? 0.55 : 0, dorr = Math.abs(k.dorr.fart) * 0.2 * nar(z, -13, 10, 18), rull = Math.max(klam(stol / 8, 0, 1), klam(vagn / 3.6, 0, 1), slag, 0.75 * k.halslag.hamster.fart * nar(z, -110, 14, 26), dorr, k.las.del === 2 ? 0.2 + 0.4 * k.las.drift : k.las.inne ? 0.08 : 0);
   runt('hjul', rull > 0.03 ? 0.08 + 0.3 * rull : 0, 0.72 + rull * 0.5, 0.08);
   const vaken = k.flakt.vackt >= 0 && (P.fas === 'andas' || (P.fas === 'flyger' && P.tid < 1.5)) ? 0.75 : 0, snurr = Math.max(k.flakt.fart, vaken);
   runt('flakt', 0.25 * snurr * (1 + 0.45 * k.flakt.by) * nar(z, FLAKT.z, 14, 34), 0.55 + 0.5 * snurr + 0.22 * k.flakt.by - 0.16 * k.flakt.andas, 0.12);
@@ -313,11 +327,13 @@ export function slingorna(vy: Varldsvy, dt: number) {
   if (!lever) return;
   // Kolvarna i det sista låset spelar när kugghjulen går, var och en på sin ton och i sin takt, som en speldosa.
   if (k.las.del === 2 && k.las.drift > 0.4) FAS.forEach((f, n) => { const s = Math.floor(k.las.varv + f + 0.75); if (s !== slagen[n]) (slagen[n] = s), knack(KOLVTON[n] * 2, 0, 0.09 * k.las.drift); });
-  // Skrivaren matar så länge knappen är nere, och munstycket bubblar.
+  // Skrivaren matar så länge knappen är nere.
   skriver = k.papper.matar ? skriver - dt : 0;
   if (k.papper.matar && skriver <= 0) (skriver = 1.45), spela('skrivare', { styrka: 0.5 });
-  bubblar = k.bubblor.blaser ? bubblar - dt : 0.35;
-  if (k.bubblor.blaser && bubblar <= 0) (bubblar = 0.3), spela('bubblor', { styrka: 0.26, fart: 0.85 + k.bubblor.fyllt * 0.5 });
+  // Suget i rörposten låter högre upp ju starkare det är, och i röret visslar det förbi.
+  const iroret = k.rorpost.farden.some((f) => f >= 0);
+  suger = iroret || k.rorpost.fart > 0.3 || (k.rorpost.lucka > 0.5 && k.rorpost.plats[0] === '' && k.rorpost.plats[1] === '') ? suger - dt : 0;
+  if (suger < 0) (suger = iroret ? 0.55 : 0.42), spela('svep', { styrka: iroret ? 0.2 : 0.1 + k.rorpost.sug * 0.14, fart: iroret ? 1.15 : 0.7 + k.rorpost.sug * 0.7 });
   // Någon annan jobbar en bit bort: tangenter, och en telefon som ringer ibland.
   const folk = klam((-18 - z) / 10, 0, 1) * klam((z - FLAKT.z + 6) / 12, 0, 1);
   if ((knappar -= dt) < 0) (knappar = 7 + Math.random() * 9), folk > 0.1 && spela('tangenter', { styrka: 0.13 * folk, dovt: 2600, pan: Math.random() * 1.2 - 0.6 });

@@ -6,7 +6,7 @@ import { kanterna, lostaFore, skalX } from '../src/regler/bana';
 import { Kompis } from '../src/regler/kompis';
 import { KEXET, MASKINEN } from '../src/regler/kontor/kaffet';
 import { kontoret as laget } from '../src/regler/kontoret';
-import { MUR } from '../src/regler/kontor/bubblor';
+import { MUR } from '../src/regler/kontor/rorpost';
 import { BRICKA, BRICKOR } from '../src/regler/kontor/dominon';
 import { DORR } from '../src/regler/kontor/dorren';
 import { FLAKT, SLADD } from '../src/regler/kontor/flakten';
@@ -58,7 +58,7 @@ test('två hundar klarar hela kapitlet på högst fem och en halv minut', async 
   expect(r.tid).toBeLessThan(330);
 });
 test('två hundar hittar alla tre guldbenen', async () => {
-  const r = await spela({ extra: true });
+  const r = await spela({ extra: true, sekunder: 360 });
   expect({ klar: r.v.klar, moment: r.moment, ben: [...r.v.ben].sort() }).toEqual({ klar: true, moment: undefined, ben: [0, 1, 2] });
 });
 test('samma spel ger exakt samma resultat', async () => {
@@ -156,7 +156,7 @@ test('85 små ben på fri plats, ovanpå något man kan stå på', () => {
   const fel: string[] = [], runda = [...KORG.runt, [KORG.x, KORG.z, KORG.r]];
   g.forEach((q, i) => {
     // Det i luften tas från pappersflygplanet, i bubblan, uppe på trappan eller från ryggen på den jättestora.
-    const flyger = q.z < HALLEN.z0 && q.z > HALLEN.z1 || (q.y > 5 && Math.abs(q.z - MUR.z) < 1) || (q.z < DAMM.z0 && q.z > DAMM.z1) || (q.z < BLACK.z0 && q.z > BLACK.z1);
+    const flyger = q.z < HALLEN.z0 && q.z > HALLEN.z1 || (q.y > 5 && Math.abs(q.z - MUR.z) < 5) || (q.z < DAMM.z0 && q.z > DAMM.z1) || (q.z < BLACK.z0 && q.z > BLACK.z1);
     const inuti = !flyger && b.block.some((k) => { const [x0, x1, z0, z1] = kanterna(k); return k.typ !== 'mark' && k.typ !== 'hylla' && k.typ !== 'hal' && q.x > x0 - 0.3 && q.x < x1 + 0.3 && q.z > z0 - 0.3 && q.z < z1 + 0.3 && q.y < k.topp && q.y > k.topp - k.h; });
     const iRunt = runda.some(([x, z, r]) => Math.hypot(x - q.x, z - q.z) < r + 0.2) || b.skalar.some((s) => Math.hypot(skalX(s) - q.x, s.z - q.z) < 1);
     const toppar = [

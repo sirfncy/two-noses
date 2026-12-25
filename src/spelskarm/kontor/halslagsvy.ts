@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { ARK, HALSLAG, PAPPER } from '../../regler/kontor/halslag';
+import { INST } from '../../installningar';
+import { ARK, HALSLAG, PAPPER, PARMARNA } from '../../regler/kontor/halslag';
 import { MOBLER } from '../../varldar/kontoret';
 import { brada, cyl, farga, ihop, lada, pa, piller, ring, slump, svarv } from '../former';
 import { Uppstig } from '../pilar';
 import { darr, fjader, klam, knappover, mjuk, nara, type Del, type Scen } from './del';
-import { kloss, bok, K, mugg, P, penna, stall, tejprulle, type G } from './form';
+import { kloss, bok, K, mugg, P, parm, penna, stall, tejprulle, type G } from './form';
 import { Samling } from './samling';
 import { skarm } from './snitt';
 import { ritaTavla } from './teckningar';
@@ -97,6 +98,8 @@ export function halslagaren({ vy, pensel, k, liten, stor }: Scen): Del {
   bom.position.set(P0, H + 0.24, -114.6);
   vy.rot.add(bom);
   let uppfalld = +k.halslag.klar;
+  // Pärmarna i öppningen, så att ingen kilar in sig bredvid maskinen.
+  PARMARNA.z.forEach((z, n) => { for (const s of [-1, 1]) pensel.stort(z, ...[0, 1, 2].map((i) => stall(parm(0.54, 2.5 - ((i + n) % 3) * 0.16, 0.66, [K.gron, K.bla, K.gul, K.rosa][(i + n + (s > 0 ? 1 : 0)) % 4]), s * PARMARNA.x, 0, z + (i - 1) * 0.56, (-s * P) / 2))); });
   // Travarna: paket med papper i glada omslag, med lite av varje ovanpå.
   for (const [n, s] of [['traveV', -1], ['traveH', 1]] as const) {
     const q = MOBLER[n], delar: G[] = [], lager = s < 0 ? 5 : 4, h = q.topp / lager;
@@ -139,15 +142,15 @@ export function halslagaren({ vy, pensel, k, liten, stor }: Scen): Del {
     pennor.forEach((p, i) => { p.position.set(0, 0.29, (i - 1) * 1.5); p.rotation.x = -rull * 0.5 + i; });
     // Skänkeln lutar åt den som trycker, och går ner helt när båda gör det.
     const [a, c] = [mjuk(q.tryck[liten] / 0.3), mjuk(q.tryck[stor] / 0.3)], sats = q.klar && q.sedan > 0.3 ? darr(q.sedan - 0.3, 14, 4) * 0.4 : 0;
-    skanken.rotation.x = 0.33 * q.slag + 0.05 * (a + c) - sats;
+    skanken.rotation.x = 0.33 * q.slag - 0.42 * q.dragen + 0.05 * (a + c) - sats;
     skanken.rotation.z = (a - c) * 0.07;
-    g.rotation.x = q.pa[0] || q.pa[1] ? darr(q.sedan, 26, 7) * -0.03 : 0;
+    g.rotation.x = q.plats.includes('skanken') ? darr(q.sedan, 26, 7) * -0.03 : 0;
     kolv.position.z = -1.35 - q.slag * 1.35;
     banor.forEach((e, i) => { tid[i] = q.slagna > i ? (tid[i] < 0 ? 0 : tid[i] + dt) : -1; e.rita(tid[i], t); });
     [liten, stor].forEach((i, n) => {
-      const sitter = q.pa[i], [ux, uz] = q.uppstig(i), h = v.hundar[i], nar = Math.hypot(h.x - ux, h.z - uz) < 1.3;
-      upp[n].rita(t, dt, q.vantarPa && !sitter && h.z < -100 ? [ux, uz] : null, nar);
-      const [x, y, z] = q.sits(i), redo = sitter && q.gang >= 1 && q.sedan > 0.35 && !q.klar;
+      const sitter = q.plats[i] === 'skanken', [ux, uz] = q.uppstig(i), h = v.hundar[i], nar = Math.hypot(h.x - ux, h.z - uz) < 1.3;
+      upp[n].rita(t, dt, q.redo && i === q.slar && !sitter && !h.ombord && h.z < -100 ? [ux, uz] : null, nar);
+      const [x, y, z] = q.sits(i), redo = sitter && q.redo && q.dragen >= INST.kontor.hamster.topp;
       over[n].g.position.set(x, y + (n ? 2.35 : 1.95), z);
       over[n].rita(t, dt, redo && !q.tryck[i], true);
     });
