@@ -114,14 +114,16 @@ export class Vilkamelerna {
   }
   kompis(i: 0 | 1, s: Styrning, ledare: boolean, tarExtra: boolean, klar: [boolean, boolean]): Styrning | null {
     const h = this.v.hundar[i], van = i ? 0 : 1, min = this.ritt.pa[i], fram = (n: number, f = 1) => ({ x: Math.sin(this.djur[n].vinkel) * f, z: Math.cos(this.djur[n].vinkel) * f });
+    // Har spelaren gått vidare hoppar datorns hund av och följer efter.
+    const V = this.v.hundar[van], ensam = !ledare && Math.hypot(V.x - h.x, V.z - h.z) > 13;
     if (min?.kamel === 0) {
       // På ryggen: ut på halsen när kamelen står, hoppa efter benen, och sedan ner igen.
-      if (klar[0] || i === this.stor) return { ...s, x: 0, z: 1, hopp: 1 };
+      if (klar[0] || ensam || i === this.stor) return { ...s, x: 0, z: 1, hopp: 1 };
       if (this.f[0] < 0.98) return { ...s, ...fram(0, min.u > 0.15 ? -0.4 : 0) };
       return min.u > MULE - 0.12 ? { ...s, hopp: +(min.tid > 0.5) } : { ...s, ...fram(0) };
     }
     if (min?.kamel === 1) {
-      if (klar[1] || i === this.liten) return { ...s, x: -1, z: 0, hopp: 1 };
+      if (klar[1] || ensam || i === this.liten) return { ...s, x: -1, z: 0, hopp: 1 };
       // Mitt på sadeln är den som högst. Där tar hon sats åt hyllan till.
       if (this.f[1] < 0.98 || Math.abs(min.u) > 0.2) return { ...s, ...fram(1, Math.max(-0.7, Math.min(0.7, -min.u * 2.5))) };
       return { ...s, x: 1, z: 0, hopp: +(min.b * Math.cos(this.djur[1].vinkel) > 0.3 || min.ut > 0.05) };
