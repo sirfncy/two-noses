@@ -120,7 +120,6 @@ export class Skallran extends Del {
   override losta() {
     return this.klar ? ['skallran'] : [];
   }
-  private skallde = 0;
   override kompis(i: H, s: Styrning, ledare: boolean): Styrning | null {
     const h = this.v.hundar[i], stor = this.v.hundar[this.stor];
     if (this.klar) return null;
@@ -131,7 +130,6 @@ export class Skallran extends Del {
     if (Math.abs(h.x - sx) > 0.25 && h.z > this.d.platser[0][2]) return ga(s, h, sx, this.d.platser[0][2] + 1.8, 0.2);
     if (Math.hypot(h.x - sx, h.z - z) > 0.5) return ga(s, h, sx, z, 0.3);
     // Precis när ringen sluter tätt. Datorn som medspelare är lite tidig, precis som en vän.
-    this.skallde++;
     return { ...s, formaga: +(this.ifran < (ledare ? 0.05 : 0.12) && (!this.nr || this.y < N.hogst + 1.2) && this.skallrade[n] > 0.7) };
   }
 }

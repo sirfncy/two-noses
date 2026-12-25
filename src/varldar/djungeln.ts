@@ -44,6 +44,14 @@ export const DJUNGEL: Djungelplan = {
     tjuvar: [{ z: -347.5, sidor: [-1] }, { z: -352, sidor: [1] }, { z: -357, sidor: [-1, 1] }], bo: [0, -365],
   },
   fall: { x: 10.6, z: -375, b: 1.7, blad: [7.6, -371.4], ben: 1 },
+  chili: { buskar: [{ x: 4.4, z: -386, frukt: [1.6, -386.2] }, { x: 5.4, z: -400.4, frukt: [2.6, -400.6] }], snar: [-391, -399, -407], gejsrar: [[0, -395], [0, -403]] },
+  lian: {
+    lianer: [
+      { x: -4, y: 9.2, z: -421, l: 6.6, vantar: 0.7, vem: 'liten' }, { x: 4, y: 9.2, z: -421, l: 6.6, vantar: 0.7, vem: 'stor' }, { x: 0, y: 10.5, z: -438, l: 8, vantar: 0.62, vem: 'bada' },
+      { x: -1.7, y: 9, z: -455.5, l: 5.6, vantar: 0.72, vem: 'liten' }, { x: 1.7, y: 12, z: -459.6, l: 9.4, vantar: 0.86, vem: 'stor' }, { x: 1.7, y: 11, z: -467, l: 8, vantar: -0.82, vem: 'stor' },
+    ],
+    plan: [{ z0: -407, z1: -415, topp: 0 }, { z0: -428, z1: -432.4, topp: 0 }, { z0: -447, z1: -451, topp: 0 }, { z0: -472, z1: -480, topp: 0 }], knopp: [1.7, 5.4, -473],
+  },
   vaggar: [],
   hinder: [],
 };
@@ -63,6 +71,9 @@ const block: Block[] = [
   ...[-1.5, 1.5].flatMap((x): Block[] => [flak(x - 0.65, x + 0.65, -318, -330, 0.12, 0.9), ...[-333, -337, -341].map((z): Block => ({ x, topp: 0.25, z, b: 2, h: 1, d: 2, typ: 'osynlig', rund: true }))]),
   flak(-H, H, -344, -372, 0), skalmark(-372, -384, 0),
   ...[-1, 1].map((s) => flak(10, H, -375 + s * 2.1 + 0.4, -375 + s * 2.1 - 0.4, 5, 5.2)),
+  // Riset och de trånga öppningarna med gejsrarna, och platåerna i gyttjan.
+  flak(-H, H, -384, -415, 0), ...[-395, -403].flatMap((z): Block[] => [-1, 1].map((s) => ({ x: s * (H + 2.2) / 2, topp: 5, z, b: H - 2.2, h: 5.2, d: 1.4, typ: 'mur' }))),
+  flak(-7, 7, -428, -432.4, 0), flak(-5, 5, -447, -451, 0), flak(-H, H, -472, -500, 0),
 ];
 const godis: Godis[] = [];
 
@@ -87,7 +98,9 @@ const moment: Moment[] = [
   { id: 'ritten', scen: 1, z: -103, nara: 14, klar: (v) => o(v).ritt.lage === 'klar', skall: (v, i) => o(v).ritt.dit(i), klibb: (v, i) => o(v).ritt.dit(i) },
   { id: 'agget', scen: 2, z: -292, nara: 12, klar: (v) => o(v).agg.lage === 'klackt', skall: (v, i) => o(v).agg.dit(i), klibb: (v, i) => o(v).agg.dit(i) },
   { id: 'vattenfallet', scen: 2, x: 9, z: -374, extra: true, klar: (v) => v.ben.has(1), skall: (v, i) => o(v).fall.mal(i), klibb: (v, i) => o(v).fall.mal(i) },
-  ...fynd('fyndet', 2, -381),
+  { id: 'chilin', scen: 3, z: -387, nara: 12, klar: (v) => o(v).chili.klar, skall: (v, i) => o(v).chili.dit(i), klibb: (v, i) => o(v).chili.dit(i) },
+  { id: 'lianerna', scen: 3, z: -414, nara: 16, klar: (v) => o(v).lian.klar, skall: (v, i) => o(v).lian.dit(i), klibb: (v, i) => o(v).lian.dit(i) },
+  ...fynd('fyndet', 3, -490),
 ];
 /** Över melonens halvor och uppför rötterna. */
 function tillKlippan(v: Varld, i: 0 | 1): Mal | null {
@@ -98,10 +111,10 @@ function tillKlippan(v: Varld, i: 0 | 1): Mal | null {
 
 export const djungeln = tomBana({
   id: 'djungeln', miljo: 'djungel', nr: 'Kapitel 9', namn: 'Dinosauriedjungeln', nasta: { nr: 'Kapitel 10', namn: 'Kontoret' }, vissling: 5,
-  start: [0, 0, 5], bredd: BREDD, zMin: -384, zMax: 12,
-  scener: ['Långhalsen', 'Ritten', 'Ägget'],
-  block, godis, ben: [{ x: 12.8, y: SIDOHYLLA.topp + 0.9, z: 0 }, { x: 12.9, y: 0.9, z: -375 }], skalar: [{ x: -6.4, y: 0, z: 1.5, scen: 0 }, { x: -5, y: 0, z: -95, scen: 1 }, { x: -6, y: 0, z: -285.5, scen: 2 }, { x: -6, y: 0, z: -378, scen: 2 }], hyss: [],
-  sak: { x: 0, z: -381, typ: 'solhatt' },
+  start: [0, 0, 5], bredd: BREDD, zMin: -500, zMax: 12,
+  scener: ['Långhalsen', 'Ritten', 'Ägget', 'Lianerna'],
+  block, godis, ben: [{ x: 12.8, y: SIDOHYLLA.topp + 0.9, z: 0 }, { x: 12.9, y: 0.9, z: -375 }], skalar: [{ x: -6.4, y: 0, z: 1.5, scen: 0 }, { x: -5, y: 0, z: -95, scen: 1 }, { x: -6, y: 0, z: -285.5, scen: 2 }, { x: -6, y: 0, z: -378, scen: 3 }, { x: -7, y: 0, z: -482, scen: 3 }], hyss: [],
+  sak: { x: 0, z: -490, typ: 'solhatt' },
   moment,
-  egna: djungelregler(DJUNGEL, [{ id: 'melonen', z: KLIPPA.b0 }, { id: 'skallran', z: -50 }, { id: 'gungan', z: -75 }, { id: 'ritten', z: -200 }, { id: 'agget', z: -330 }]),
+  egna: djungelregler(DJUNGEL, [{ id: 'melonen', z: KLIPPA.b0 }, { id: 'skallran', z: -50 }, { id: 'gungan', z: -75 }, { id: 'ritten', z: -200 }, { id: 'agget', z: -330 }, { id: 'chilin', z: -400 }, { id: 'lianerna', z: -460 }]),
 });
