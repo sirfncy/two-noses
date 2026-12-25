@@ -1,0 +1,109 @@
+import { expect, test } from 'vitest';
+import { INST } from '../src/installningar';
+import { HALL, allaLagen, losning, rulla, starten } from '../src/regler/djungel/stenspar';
+import { bortom, rutan } from '../src/regler/djungel/stenarna';
+import { iDjungeln } from '../src/regler/djungeln';
+import { Kompis } from '../src/regler/kompis';
+import { STILLA, type Styrning } from '../src/regler/styrning';
+import type { Varld } from '../src/regler/varld';
+import { djungeln, RUINEN } from '../src/varldar/djungeln';
+import { spelare, stall } from './spela';
+
+const { skapa, vidSkal } = spelare(djungeln), FORE = ['melonen', 'melonvagen', 'skallran', 'gungan'], fram = (n: number) => [...FORE, ...['sten0', 'sten1', 'sten2'].slice(0, n)];
+const kor = (v: Varld, sekunder: number, styr: (n: number) => [Styrning, Styrning], till?: () => boolean) => { let n = 0; for (; n < sekunder / INST.steg && !till?.(); n++) v.steg(styr(n)); return n * INST.steg; };
+/** Vid rum n, med rummen före lösta. */
+async function vid(n: number) {
+  const v = await skapa(vidSkal(1, fram(n)));
+  stall(v, 0, -1, RUINEN[n].kant + 9.5);
+  stall(v, 1, 1, RUINEN[n].kant + 9.5);
+  v.steg([STILLA, STILLA]);
+  return v;
+}
+
+test('rummen går från lätt till svårt, och stenarna behöver varandra', () => {
+  expect(RUINEN.map((r) => losning(r, starten(r))?.length)).toEqual([2, 7, 9]);
+  for (const r of RUINEN) {
+    // Utan pelaren går inget rum att lösa, så båda hundarna behövs.
+    expect(losning({ ...r, pelare: [[-9, -9]] }, starten(r))).toBeNull();
+  }
+});
+
+test('från varje läge som går att nå finns en väg till bron, eller till snöret och därifrån till bron', () => {
+  for (const r of RUINEN) {
+    const alla = allaLagen(r);
+    let fast = 0;
+    for (const q of alla) {
+      if (losning(r, q)) continue;
+      fast++;
+      // Snöret: de som ligger i vattnet blir kvar om det går, annars rullar alla hem.
+      const vand = r.skiva?.vand ?? (0 as const), hem = [{ stenar: q.stenar.map((s, n) => s && r.stenar[n]), vand }, starten(r)];
+      expect(hem.some((l) => losning(r, l)), JSON.stringify(q)).toBe(true);
+    }
+    expect(fast).toBeLessThan(alla.length / 4);
+  }
+});
+
+test('den stora får plats bakom varje sten som går att putta, i alla lägen', () => {
+  for (const r of RUINEN) for (const q of allaLagen(r)) {
+    const runda = [...q.stenar.flatMap((s) => (s ? [rutan(r, s)] : []))], R = INST.dino.sten.r + 0.52;
+    q.stenar.forEach((s, n) => s && HALL.forEach(([dx, dz], h) => {
+      if (!rulla(r, q, n, h).length) return;
+      const [x, z] = rutan(r, s), [px, pz] = [x - dx * (R + 0.1), z - dz * (R + 0.1)];
+      expect(runda.every(([a, b]) => (a === x && b === z) || Math.hypot(a - px, b - pz) > R), JSON.stringify([q, n, h])).toBe(true);
+      expect(pz > r.kant + 0.4, JSON.stringify([q, n, h, pz - r.kant])).toBe(true);
+      expect(Math.abs(px)).toBeLessThan(11);
+    }));
+  }
+});
+
+test.each([[0, null], [0, 0], [0, 1], [1, null], [1, 0], [1, 1], [2, null], [2, 0], [2, 1]] as const)('rum %i går att klara, med datorns hund som %s', async (n, dator) => {
+  const v = await vid(n), k = ([0, 1] as const).map((i) => new Kompis(i !== dator)), q = iDjungeln(v).sten.rum[n];
+  const tid = kor(v, 110, () => [k[0].las(v, 0), k[1].las(v, 1)], () => v.hundar.every((h) => h.z < bortom(q.r)));
+  console.log(n, dator, tid.toFixed(1), q.nyckel, v.hundar.map((h) => [h.x.toFixed(1), h.z.toFixed(1)].join()));
+  expect(q.klar).toBe(true);
+  expect(tid).toBeLessThan([25, 60, 75][n]);
+});
+
+test('snöret rullar hem stenarna, även dem i vattnet när resten inte klarar sig utan dem', async () => {
+  const v = await vid(1), S = iDjungeln(v).sten, q = S.rum[1], L = v.med('skall') as 0 | 1, K = v.med('klibb') as 0 | 1;
+  // Sten A puttas i vattnet först. Då har sten B inget som stoppar den.
+  const [px, pz] = q.r.plattor[0];
+  const putta = async (n: number, x: number, z: number, vantar = false) => {
+    const s = q.stenar[n];
+    stall(v, K, s.x - x * 1.7, s.z - z * 1.7);
+    if (vantar) stall(v, L, px, pz);
+    kor(v, 0.6, () => [STILLA, STILLA]);
+    const st = { ...STILLA, x, z };
+    kor(v, 1, () => (K ? [STILLA, st] : [st, STILLA]), () => q.rullar);
+    kor(v, 4, () => [STILLA, STILLA], () => !q.rullar);
+  };
+  await putta(0, -1, 0, true);
+  expect(q.stenar[0].ruta).toEqual([2, 0]);
+  await putta(0, 0, -1);
+  expect([q.stenar[0].skal, q.plan]).toEqual([0, null]);
+  stall(v, L, ...q.r.snore);
+  kor(v, 0.3, () => [STILLA, STILLA]);
+  expect(v.handling(L)).toMatchObject({ id: 'sten:snore' });
+  const bit = { ...STILLA, formaga: 1 };
+  kor(v, 0.5, (n) => { const s = n > 2 ? bit : STILLA; return L ? [STILLA, s] : [s, STILLA]; });
+  kor(v, 2, () => [STILLA, STILLA]);
+  expect(q.stenar.map((s) => s.ruta)).toEqual(q.r.stenar);
+  expect(q.plan?.length).toBe(7);
+});
+
+test('den som väntar länge får se vilken sten det gäller, och sedan åt vilket håll', async () => {
+  const v = await vid(2), S = iDjungeln(v).sten, sag: string[] = [];
+  kor(v, 70, () => [STILLA, STILLA], () => { const l = S.ledtrad, t = l ? l.typ + ('hall' in l ? l.hall : '') : ''; if (t && sag.at(-1) !== t) sag.push(t); return false; });
+  expect(sag).toEqual(['sten-1', 'sten0']);
+});
+
+test('den som står i vägen för en sten skuttar åt sidan', async () => {
+  const v = await vid(0), q = iDjungeln(v).sten.rum[0], L = v.med('skall') as 0 | 1, K = v.med('klibb') as 0 | 1, s = q.stenar[0], z = s.z;
+  stall(v, L, s.x + 5, z);
+  stall(v, K, s.x - 1.7, z);
+  const hoger = { ...STILLA, x: 1 };
+  let narmast = 9;
+  kor(v, 3, () => (K ? [STILLA, hoger] : [hoger, STILLA]), () => { const h = v.hundar[L]; narmast = Math.min(narmast, Math.hypot(h.x - s.x, h.z - s.z, h.y + 0.4 - s.y)); return false; });
+  expect(narmast).toBeGreaterThan(1.1);
+  expect(Math.abs(v.hundar[L].z - z)).toBeGreaterThan(1.5);
+});

@@ -124,7 +124,7 @@ export function jakt(s: Scen): Del {
   return {
     rita(bild, t, dt) {
       skalv.nu = skak = mot(skak, 0, 5, dt);
-      if (!nara(vy, -470, D.ut, 40, 44)) return;
+      if (!nara(vy, -554, D.ut, 40, 44)) return;
       D.trad.forEach((_q, k) => ((fallit[k] += dt), stalltrad(k, t, dt)));
       if (sprack >= 0) sprack += dt;
       stockar.forEach((q) => {

@@ -70,29 +70,29 @@ function skoldpadda(s: Samling, n: number) {
 export function agget(s: Scen): Del {
   const { vy, d, liten, stor, fast } = s, { agg } = d, A = agg.d, H = vy.v.hundar, [bx, bz] = A.bo;
   // Snåren gör en krök. Den som hamnar bakom ett snår syns i ett titthål.
-  for (const [x, z, fro] of [[-8, -300, 3], [8, -309, 8]]) skarm(vy, z, 4, [snar(20, 3, fro).translate(x, 0, z)], 0.055);
+  for (const [x, z, fro] of [[-8, -384, 3], [8, -393, 8]]) skarm(vy, z, 4, [snar(20, 3, fro).translate(x, 0, z)], 0.055);
   [-1, 1].forEach((q) => fast.stort.lagg(pa(stocken(0.72, 13.4, q + 3), 0, 0, 0), q * A.stockar.ut, -0.62, (A.stockar.z0 + A.stockar.z1) / 2));
   fast.stort.lagg(boet(), bx, 0, bz);
   for (const [x, z, r] of [[-2.6, 1.2, 1.3], [2.7, 0.9, 1.1], [2.2, -1.9, 1.4], [-2, -2, 1.2]] as const) fast.pynt.lagg(ormbunke(r, Math.round(x * 7), 7), bx + x * 1.2, 0, bz + z);
   const sak = new Samling(0.04), hel = sak.lagg(vy, skalet('hel'), 0, 0, 0), under = sak.lagg(vy, skalet('under'), 0, 0, 0), over = sak.lagg(vy, skalet('over'), 0, 0, 0), blad = sak.lagg(vy, barblad(), 0, 0, 0);
   const paddor = A.stenar.flatMap((z, n) => [-1, 1].map((q) => { const p = skoldpadda(sak, n * 2 + q); p.g.position.set(q * A.stockar.ut, -1.4, z); vy.rot.add(p.g); return p; }));
-  sak.bygg(vy, -328, 90);
+  sak.bygg(vy, -412, 90);
   // Tjuvarna: små och nyfikna, tre åt gången som mest.
   const tj = new Samling(0.032), tjuvar = [0, 1, 2, 3].map((n) => { const q = new Springare(smadino(tj, [SKINN.sma2, SKINN.sma3, SKINN.sma][n % 3]), n); vy.rot.add(q.q.g); return q; });
-  tj.bygg(vy, -350, 40);
+  tj.bygg(vy, -434, 40);
   const knapp = [knappover(vy, 'skall', 0, 0, 0, 0.72), knappover(vy, 'klibb', 0, 0, 0, 0.72)], skallknapp = knappover(vy, 'skall', 0, 0, 0, 0.62);
   let rull = 0, sprack = 0;
   const a = new THREE.Vector3(), b = new THREE.Vector3(), mun = new THREE.Vector3();
   return {
     rita(bild, t, dt) {
-      if (!nara(vy, -290, -368, 30, 24)) return;
+      if (!nara(vy, -374, -452, 30, 24)) return;
       const par = [liten, stor] as const;
       // Bladets ändar sitter i munnen på den som håller. Annars ligger det på marken.
       par.forEach((i, n) => {
         const [x, y, z] = agg.ande(n as 0 | 1), v = n ? b : a, f = bild.hundar[i].f;
         if (agg.haller[n]) { bild.hundar[i].hallning.bar = true; bild.hundar[i].hallning.titta = { sida: n ? 0.3 : -0.3, upp: -0.05 }; f.g.updateMatrixWorld(true); f.huvud.localToWorld(v.copy(mun.set(0, f.gap.position.y + 0.02, f.gap.position.z + 0.06))); } else v.set(x, y + 0.34, z);
         knapp[n].g.position.set(x, 1.9, z);
-        knapp[n].rita(t, dt, agg.lage === 'ligger' && !agg.haller[n] && H[i].z < -281, Math.hypot(H[i].x - x, H[i].z - z) < 1.9);
+        knapp[n].rita(t, dt, agg.lage === 'ligger' && !agg.haller[n] && H[i].z < -365, Math.hypot(H[i].x - x, H[i].z - z) < 1.9);
       });
       const kvar = agg.lage === 'boet' || agg.lage === 'klackt', dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dz), klackt = agg.lage === 'klackt';
       blad.position.set((a.x + b.x) / 2, (a.y + b.y) / 2 + (kvar ? 0.1 : 0), (a.z + b.z) / 2);

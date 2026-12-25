@@ -15,6 +15,7 @@ import { Nojen, type Nojesplan } from './djungel/nojen';
 import { Rexen, type Rexplan } from './djungel/rexen';
 import { Ritten, type Rittplan } from './djungel/ritten';
 import { Skallran, type Skallerplan } from './djungel/skallran';
+import { Stenarna, type Stenplan } from './djungel/stenarna';
 import { Vattenfall, type Fallplan } from './djungel/vattenfall';
 import type { Mal } from './bana';
 import { PaRyggen } from './samspel';
@@ -29,6 +30,7 @@ export interface Djungelplan {
   kran: Kranplan;
   skallra: Skallerplan;
   gunga: Gungplan;
+  sten: Stenplan;
   ritt: Rittplan;
   agg: Aggplan;
   fall: Fallplan;
@@ -52,6 +54,7 @@ export class Djungeln implements Tillagg {
   readonly kran: Kranen;
   readonly skallra: Skallran;
   readonly gunga: Gungan;
+  readonly sten: Stenarna;
   readonly ritt: Ritten;
   readonly agg: Agget;
   readonly fall: Vattenfall;
@@ -73,6 +76,7 @@ export class Djungeln implements Tillagg {
     this.kran = new Kranen(v, bygg, skutt, plan.kran);
     this.skallra = new Skallran(v, bygg, skutt, plan.skallra);
     this.gunga = new Gungan(v, bygg, skutt, plan.gunga);
+    this.sten = new Stenarna(v, bygg, skutt, plan.sten);
     this.ritt = new Ritten(v, bygg, skutt, plan.ritt);
     this.agg = new Agget(v, bygg, skutt, plan.agg);
     this.fall = new Vattenfall(v, bygg, skutt, plan.fall);
@@ -86,7 +90,7 @@ export class Djungeln implements Tillagg {
     this.noje = new Nojen(v, bygg, skutt, plan.noje);
     this.klatter = new Klattervaggar(v, bygg, skutt);
     this.klatter.vaggar.push(...plan.vaggar, { x: plan.kran.melon[0], z: plan.kran.halvor.at(-1)![1] - 2, b: 1.4, y0: 0.3, y1: plan.kran.topp, oppen: () => this.kran.framme });
-    this.delar = [this.kran, this.skallra, this.gunga, this.ritt, this.agg, this.fall, this.chili, this.lian, this.rex, this.jakt, this.lava, this.bonor, this.heli, this.noje, this.klatter];
+    this.delar = [this.kran, this.skallra, this.gunga, this.sten, this.ritt, this.agg, this.fall, this.chili, this.lian, this.rex, this.jakt, this.lava, this.bonor, this.heli, this.noje, this.klatter];
     for (const q of plan.hinder) bygg.rund(q.x, q.y + q.h, q.z, q.r, q.h, true);
   }
   styr(h: HundLage, i: H, s: Styrning): boolean {
@@ -105,7 +109,7 @@ export class Djungeln implements Tillagg {
     for (const d of this.delar) d[vad](h, i);
   }
   handling(h: HundLage, i: H) {
-    for (const d of this.delar) { const id = d.handling(h, i); if (id) return { typ: 'egen' as const, id }; }
+    for (const d of this.delar) { const id = d.handling(h, i); if (id) { const bett = d.bett(id); return { typ: 'egen' as const, id, ...(bett && { bett }) }; } }
     return null;
   }
   gor(h: HundLage, i: H, id: string) {
@@ -127,7 +131,7 @@ export class Djungeln implements Tillagg {
   vag(i: H, mal: { x: number; z: number }): Mal | null {
     const h = this.v.hundar[i], { kran, skallra } = this.plan, x = kran.melon[0], [, , b1] = skallra.platser[0], b0 = kran.halvor.at(-1)![1] - 2, bort = skallra.av[2];
     if (h.z > b0 && h.y < kran.topp - 0.6 && mal.z < b0 && this.kran.framme) return h.z > kran.halvor[0][1] + 2.4 && Math.abs(h.x - x) > 0.5 ? { x, z: kran.halvor[0][1] + 2.9, nara: 0.3 } : Math.abs(h.x - x) > 0.5 && h.z < b0 + 2.5 ? { x, z: Math.max(h.z, b0 + 1.3), nara: 0.3 } : { x, z: b0 - 1, nara: 0.3 };
-    if (h.z < -200) return this.agg.vag(h, mal);
+    if (h.z < -284) return this.agg.vag(h, mal);
     if (!this.delar[0].ar(i, 'liten') || h.y < skallra.av[1] - 0.6 || h.z > b0 || h.z < bort - 6) return null;
     const [sx] = skallra.stock, fran = b1 + 1.6, hem = h.z < bort + 1.8, start = h.z > b1 - 0.3;
     if (start ? mal.z > b1 - 0.3 : hem && mal.z < bort + 1.8) return null;

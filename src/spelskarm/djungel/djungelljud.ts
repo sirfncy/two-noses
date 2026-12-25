@@ -53,6 +53,23 @@ export const LJUD: Record<string, Rad> = {
   hoppar: (_, liten) => ({ in: [['studs', 0.34, 0, { fart: liten ? 1.1 : 0.8 }]], ton: () => stav(liten ? s(8) : s(3), 0, 0.2) }),
   flyger: () => ({ in: [['svep', 0.6, 0, { fart: 0.6 }]], annars: () => brus(0.6, 900, 0.4), ton: () => (glid(262, 1046, 0.7, 0.12), spel([s(0), s(2), s(3), s(5), s(7), s(8)], 0.05, 0.07)) }),
   nackros: () => ({ in: [['plask', 0.3], ['plopp', 0.4, 0, { fart: 0.7 }]], ton: () => glid(196, 392, 0.2, 0.14) }),
+  // ---------- Ruinen med stenarna ----------
+  stenrull: () => ({ in: [['sten-rullar', 0.5, 0, { fart: 0.9, langd: 1.1 }], ['grus', 0.24]], annars: () => brus(0.8, 300, 0.4), ton: () => glid(98, 147, 0.4, 0.13) }),
+  stenstopp: () => ({ in: [['sten-duns', 0.6, 0, { fart: 0.85 }]], annars: () => ljud.duns(0.5), ton: () => (duns(0.24, 90), stav(s(0), 0, 0.14)) }),
+  stenratt: () => ({ in: [['sten-duns', 0.7, 0, { fart: 1 }], ['glitter', 0.24, 0.1]], annars: () => ljud.duns(0.5), ton: () => (duns(0.24, 98), spel([s(3), s(5), s(8)], 0.05, 0.08, 0.2)) }),
+  stenfast: () => ({ in: [['sten-duns', 0.24, 0, { fart: 1.4 }]], ton: () => (stav(233, 0, 0.12, 0.2), stav(220, 0.08, 0.1, 0.2)) }),
+  stenplatta: () => ({ in: [['sten-duns', 0.3, 0, { fart: 1.5 }], ['klick', 0.24]], ton: () => glid(330, 440, 0.18, 0.12) }),
+  pelaren: () => ({ in: [['sten-rullar', 0.4, 0, { fart: 1.3, langd: 0.3 }], ['sten-duns', 0.34, 0.12, { fart: 1.2 }]], annars: () => ljud.duns(0.3), ton: () => stav(s(5), 0.08, 0.2) }),
+  skivan: (h) => ({ in: [['kugg', 0.4, 0, { fart: 0.9, langd: 0.4 }], ['sten-rullar', 0.3, 0, { fart: 1.2, langd: 0.4 }]], ton: () => spel(h.nr ? [s(3), s(5)] : [s(5), s(3)], 0, 0.1) }),
+  stensvang: () => ({ in: [['grus', 0.3, 0, { fart: 1.2 }]], ton: () => glid(262, 392, 0.2, 0.1) }),
+  stenknuff: (_, liten) => ({ in: [['svep', 0.3, 0, { fart: 1.2 }]], ton: () => glid(liten ? 523 : 330, liten ? 784 : 494, 0.16, 0.11) }),
+  stenpek: () => ({ ton: () => stav(s(8), 0.12, 0.16) }),
+  snoret: () => ({ in: [['rep-knak', 0.5, 0, { langd: 0.4 }], ['sten-rullar', 0.4, 0.15, { fart: 0.8, langd: 0.9 }]], annars: () => ljud.knak(3), ton: () => spel([s(8), s(5), s(3), s(0)], 0.1, 0.09) }),
+  stenhem: () => ({ in: [['sten-duns', 0.4, 0, { fart: 1.1 }]], annars: () => ljud.duns(0.3), ton: () => stav(s(0), 0, 0.12) }),
+  stenut: () => ({ in: [['svep', 0.5, 0, { fart: 0.6 }]], annars: () => brus(0.3, 800, 0.3), ton: () => glid(196, 523, 0.4, 0.13) }),
+  stenstuds: (h) => ({ in: [['plask', 0.4, 0, { fart: 1.2 }], ['sten-duns', 0.3, 0, { fart: 1.2 }]], annars: () => brus(0.2, 1200, 0.4), ton: () => stav(s(5 + (h.nr ?? 0) * 2), 0, 0.2) }),
+  stenplask: (h) => ({ in: [['plums-stor', 0.6, 0, { fart: 0.8 }], ['plask', 0.5, 0.05]], annars: () => brus(0.5, 600, 0.5), ton: () => (glid(262, 110, 0.4, 0.14), spel([s(3 + (h.nr ?? 0) * 2), s(5 + (h.nr ?? 0) * 2)], 0.2, 0.08, 0.2)) }),
+  stenbro: () => ({ in: [['glitter', 0.4, 0.3]], ton: () => spel([s(0), s(3), s(5), s(8), s(10), s(13)], 0.35, 0.09, 0.2) }),
   // ---------- Ritten ----------
   rider: (_, liten) => ({ in: [['studs', 0.34, 0, { fart: liten ? 1.2 : 0.9 }]], ton: () => (brum(liten ? 1 : 0.8, 0.07, 0.08, 0.6), stav(liten ? s(5) : s(2), 0, 0.2)) }),
   stangar: () => ({ in: [['svep', 0.3, 0, { fart: 0.7 }], ['tass-jord', 0.6, 0, { fart: 0.7 }]], ton: () => brum(0.85, 0.06, 0, 0.35) }),
@@ -209,7 +226,7 @@ export function musiken(v: Varld): number {
 /** Vad de går på när det inte är gräs. */
 export function underlaget(v: Varld, i: number): Underlag | null {
   const h = v.hundar[i];
-  if (h.z < -484) return 'sten';
+  if (h.z < -568) return 'sten';
   if (h.ombord || h.y > 2.4) return 'lov';
   return Math.abs(h.x) < 2.4 ? 'jord' : null;
 }
