@@ -97,8 +97,20 @@ export const LJUD: Record<string, (h: Pick<Handelse, 'nr' | 'z'>, liten: boolean
 
   // ---------- Skrivaren ----------
   // I karamellhavet och i trädkronorna: mjukt och mycket på en gång.
+  // Kaffet: en klunk som sätter fart, ventilen som pyser, sockret som smälter och korken som till slut far till väders.
+  kaffe: () => ({ in: [['klunk', 0.6], ['klunk', 0.5, 0.18, { fart: 1.2 }]], ton: () => ackord([523, 659, 784, 1047], 0.3, 0.05) }),
+  kraftslut: (h) => ({ in: [], ton: () => (h.nr ? knack([0, 659, 784][h.nr], 0, 0.12) : (knack(523, 0, 0.12), knack(392, 0.12, 0.12))) }),
+  kranstangd: () => ({ in: [['gnissel', 0.3, 0, { fart: 1.3, langd: 0.5 }], ['klick', 0.4, 0.2]], ton: () => knack(392) }),
+  kranopen: () => ({ in: [['gnissel', 0.22, 0, { fart: 0.9, langd: 0.4 }], ['plopp', 0.3, 0.15, { fart: 0.7 }]] }),
+  ventil: () => ({ in: [['anga', 0.6]], ton: () => sinus(1100, 1500, 0.7, 0.07) }),
+  kaffeplums: () => ({ in: [['plums-liten', 0.7], ['bubblor', 0.3, 0.25]] }),
+  sockerbit: () => ({ in: [['plopp', 0.4, 0, { fart: 0.8 }], ['bubblor', 0.2, 0.1]] }),
+  nybit: () => ({ in: [['plopp', 0.35, 0, { fart: 1.2 }]] }),
+  kexet: () => ({ in: [['tra-duns', 0.3, 0, { fart: 1.4 }]], ton: () => ackord([659, 784]) }),
+  korkrycker: (h) => ({ in: [['tra-knak', 0.45, 0, { langd: 0.5 }]], ton: () => knack(skala(h.nr ?? 0), 0.05) }),
+  korkflyger: () => ({ in: [['plopp', 0.8, 0, { fart: 0.6 }], ['svep', 0.4, 0.05], ['klafs', 0.4, 0.2]], ton: () => ackord([523, 659, 784, 1047], 0.25) }),
   bollhav: (h) => ({
-    in: h.z < -195 ? [['tass-lov', 0.7], ['tass-lov', 0.6, 0.1], ['svep', 0.3]] : [0, 0.05, 0.12, 0.21].map((om, i): Rad => ['plopp', 0.42, om, { fart: [0.7, 1, 0.85, 1.2][i] }]),
+    in: h.z < -219 ? [['tass-lov', 0.7], ['tass-lov', 0.6, 0.1], ['svep', 0.3]] : [0, 0.05, 0.12, 0.21].map((om, i): Rad => ['plopp', 0.42, om, { fart: [0.7, 1, 0.85, 1.2][i] }]),
     annars: () => brus(0.3, 1500, 0.35), ton: () => (sinus(420, 130, 0.26, 0.2), sinus(150, 520, 0.32, 0.2, 0.3)),
   }),
   matar: () => ({ ton: () => ackord([659, 784], 0, 0.06, 0.1) }),
@@ -258,14 +270,14 @@ export function slingorna(vy: Varldsvy, dt: number) {
   // Står reglerna stilla är det paus. Då ska inget nytt börja låta.
   stilla = v.stegNr === steg ? stilla + dt : 0;
   steg = v.stegNr;
-  const lever = stilla < 0.2, H = k.hiss, hojd = H.lyft / (UPP.utsikt + UPP.vaning), ute = klam((z + 16) / 13, 0, 1), skymning = klam((-334 - z) / 24, 0, 1), i_hissen = H.aker ? mjuk(Math.min(H.tid, INST.kontor.hiss.tid - H.tid) / 1.2) : 0;
-  runt('miljo-stad', 0.2 * ute + 0.05 * nar(z, -313, 14, 24) * (1 - i_hissen) + 0.1 * i_hissen * (1 - hojd), 1, 0.8);
-  runt('miljo-kontor', 0.12 * (1 - ute) * (1 - 0.75 * nar(z, -313, 10, 24)) * (1 - i_hissen) * (1 - skymning), 1, 0.9);
+  const lever = stilla < 0.2, H = k.hiss, hojd = H.lyft / (UPP.utsikt + UPP.vaning), ute = klam((z + 16) / 13, 0, 1), skymning = klam((-358 - z) / 24, 0, 1), i_hissen = H.aker ? mjuk(Math.min(H.tid, INST.kontor.hiss.tid - H.tid) / 1.2) : 0;
+  runt('miljo-stad', 0.2 * ute + 0.05 * nar(z, -337, 14, 24) * (1 - i_hissen) + 0.1 * i_hissen * (1 - hojd), 1, 0.8);
+  runt('miljo-kontor', 0.12 * (1 - ute) * (1 - 0.75 * nar(z, -337, 10, 24)) * (1 - i_hissen) * (1 - skymning), 1, 0.9);
   // I luften viner det mer ju fortare det går, och mest i vindpustarna.
   const P = k.flyg, vin = P.fas === 'flyger' || P.fas === 'dyker' ? klam(P.tid, 0, 1) * (P.i_pusten ? 0.34 : 0.13 + 0.012 * klam(P.fart, 0, 10)) : 0;
   runt('miljo-vind', Math.max(0.13 * i_hissen * hojd, vin), P.i_pusten ? 1.25 : 0.9, vin ? 0.25 : 0.9);
   // Hjulen under stolarna, hålslagaren, vagnen och dörren som går runt.
-  const stol = Math.max(...k.stolar.stolar.map((q) => Math.hypot(q.vx, q.vz))) * nar(z, -62, 24, 32), vagn = Math.abs(k.final.vagn.vx) * nar(z, -449, 20, 30), slag = k.halslag.gang > 0 && k.halslag.gang < 1 ? 0.55 : 0, dorr = Math.abs(k.dorr.fart) * 0.2 * nar(z, -13, 10, 18), rull = Math.max(klam(stol / 8, 0, 1), klam(vagn / 3.6, 0, 1), slag, dorr, k.las.del === 2 ? 0.2 + 0.4 * k.las.drift : k.las.inne ? 0.08 : 0);
+  const stol = Math.max(...k.stolar.stolar.map((q) => Math.hypot(q.vx, q.vz))) * nar(z, -62, 24, 32), vagn = Math.abs(k.final.vagn.vx) * nar(z, -473, 20, 30), slag = k.halslag.gang > 0 && k.halslag.gang < 1 ? 0.55 : 0, dorr = Math.abs(k.dorr.fart) * 0.2 * nar(z, -13, 10, 18), rull = Math.max(klam(stol / 8, 0, 1), klam(vagn / 3.6, 0, 1), slag, dorr, k.las.del === 2 ? 0.2 + 0.4 * k.las.drift : k.las.inne ? 0.08 : 0);
   runt('hjul', rull > 0.03 ? 0.08 + 0.3 * rull : 0, 0.72 + rull * 0.5, 0.08);
   const vaken = k.flakt.vackt >= 0 && (P.fas === 'andas' || (P.fas === 'flyger' && P.tid < 1.5)) ? 0.75 : 0, snurr = Math.max(k.flakt.fart, vaken);
   runt('flakt', 0.25 * snurr * (1 + 0.45 * k.flakt.by) * nar(z, FLAKT.z, 14, 34), 0.55 + 0.5 * snurr + 0.22 * k.flakt.by - 0.16 * k.flakt.andas, 0.12);
@@ -277,7 +289,7 @@ export function slingorna(vy: Varldsvy, dt: number) {
   // Den stora städroboten har en djupare motor, som varvar upp när den får bråttom och stånkar när den knuffar.
   else if (stor > 0) runt('surr', (0.09 + 0.05 * klam(S.fart / 4, 0, 1)) * stor, S.lage === 'knuffar' ? 0.62 : S.lage === 'tvattar' ? 1.15 : 0.72 + 0.09 * S.fart, 0.12);
   else runt('surr', 0.12 * nar(z, k.hyss.damm.z, 5, 17), k.hyss.damm.pa.some(Boolean) ? 1.5 : 1.25, 0.2);
-  runt('porla', 0.13 * nar(z, -99.5, 7, 19), 1, 0.5);
+  runt('porla', Math.max(0.13 * nar(z, -99.5, 7, 19), (0.03 + 0.15 * k.kaffe.rinner) * (1 - k.kaffe.tomd) * nar(z, -152, 12, 24)), 1, 0.5);
   if (!lever) return;
   // Kolvarna i det sista låset spelar när kugghjulen går, var och en på sin ton och i sin takt, som en speldosa.
   if (k.las.del === 2 && k.las.drift > 0.4) FAS.forEach((f, n) => { const s = Math.floor(k.las.varv + f + 0.75); if (s !== slagen[n]) (slagen[n] = s), knack(KOLVTON[n] * 2, 0, 0.09 * k.las.drift); });
@@ -287,7 +299,7 @@ export function slingorna(vy: Varldsvy, dt: number) {
   bubblar = k.bubblor.blaser ? bubblar - dt : 0.35;
   if (k.bubblor.blaser && bubblar <= 0) (bubblar = 0.3), spela('bubblor', { styrka: 0.26, fart: 0.85 + k.bubblor.fyllt * 0.5 });
   // Någon annan jobbar en bit bort: tangenter, och en telefon som ringer ibland.
-  const folk = klam((-18 - z) / 10, 0, 1) * klam((z + 196) / 12, 0, 1);
+  const folk = klam((-18 - z) / 10, 0, 1) * klam((z - FLAKT.z + 6) / 12, 0, 1);
   if ((knappar -= dt) < 0) (knappar = 7 + Math.random() * 9), folk > 0.1 && spela('tangenter', { styrka: 0.13 * folk, dovt: 2600, pan: Math.random() * 1.2 - 0.6 });
   if ((ringer -= dt) < 0) (ringer = 26 + Math.random() * 20), folk > 0.1 && spela('telefon', { styrka: 0.1 * folk, dovt: 1500, pan: Math.random() < 0.5 ? -0.6 : 0.6 });
 }
@@ -302,5 +314,5 @@ export function musiken(v: Varld): number {
   const k = kontoret(v), q = k.final, z = (v.hundar[0].z + v.hundar[1].z) / 2;
   if (k.hiss.aker) return 0.5;
   if (q.ylat) return q.sedanYl < 1.9 ? 0.08 : q.sedanYl < 3 ? 0.55 : k.las.inne ? [0.5, 0.6, 0.75, 0.9][k.las.del - 1] : 1;
-  return 1 - 0.85 * klam((-359 - z) / 13, 0, 1);
+  return 1 - 0.85 * klam((-383 - z) / 13, 0, 1);
 }

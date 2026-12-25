@@ -9,7 +9,7 @@ export const IN = { gar: 0.15, hopp: [2.62, 2.4], luft: 0.72, blick: 3.4, spring
 /** Rummets skala när dörren är jättelik och när allt är som vanligt: då är hundarna 1,15 av människornas mått, precis som i öppningen. */
 export const STOR = 3.2, VANLIG = 1 / 1.15;
 /** Tröskelns mitt i världen, och var hundarna landar och var de möter familjen, i rummets mått. */
-export const TROSKEL: P3 = [0, 0, -465];
+export const TROSKEL: P3 = [0, 0, -489];
 const FRAN = { x: 0, z: -2.5 }, TILL = { x: -0.05, z: -8.15 };
 const { exp, cos, log } = Math;
 

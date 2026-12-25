@@ -6,9 +6,9 @@ import { avst, DT, HUND, klam, type Del, type I, type Lada, type Rum } from './g
 
 const K = INST.kontor.papper;
 /** Bollhavet som pappret går över, från hitre till bortre kanten. Skrivaren är låg och går att kliva över. */
-export const HAVET = { z0: -162, z1: -170.6 } as const;
-export const SKRIVARE = { x: 0, z: -161.1, b: 5.2, d: 1.5, h: 0.3 } as const, REMSA = { b: 3.6, y: 0.14 } as const;
-export const MATKNAPP = { x: -4.4, z: -160.4 } as const, PAPPERSKANT = { x: 0, z: -171.7 } as const;
+export const HAVET = { z0: -186, z1: -194.6 } as const;
+export const SKRIVARE = { x: 0, z: -185.1, b: 5.2, d: 1.5, h: 0.3 } as const, REMSA = { b: 3.6, y: 0.14 } as const;
+export const MATKNAPP = { x: -4.4, z: -184.4 } as const, PAPPERSKANT = { x: 0, z: -195.7 } as const;
 
 /** Fabrikens minne: skrivaren matar ut papper som ett band över bollhavet så länge den lilla håller i knappen. Den stora går först och håller kvar det på andra sidan. */
 export class Pappret implements Del {

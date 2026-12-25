@@ -455,6 +455,10 @@ export const INST = {
     },
     /** Så lång tid tar det för hålslagaren att rulla fram till nästa papper. */
     halslag: { rulla: 1.15 },
+    /** Krafterna: hur mycket snabbare och hur mycket högre den lilla hoppar av kaffet, och hur långt varje steg är när en kraft tonar ut, i sekunder. */
+    kraft: { fart: 1.5, hopp: 1.35, steg: 1.2 },
+    /** Kaffesjön. tid är hur länge en skvätt räcker, stanger hur snabbt kranen går igen, tryck hur länge maskinen tål det och pyser hur länge ventilen är öppen. */
+    kaffet: { tid: 8, stanger: 0.35, tryck: 4.6, pyser: 1.3, /** Hur fort och hur långt åt sidan den andra biten driver. */ driver: 1.5, ut: 3.6, loses: 0.75, ny: 1.6, skall: 2, toms: 2, brun: 3.5, lugnare: 1.5 },
     /** Så lång tid tar det för ljuset att rinna från kortläsaren till knappen, i sekunder. Först då går den att trycka på. */
     kort: { ljus: 0.9, slocknar: 1.3 },
     /** Så länge en lampa är vaken efter ett rop, hur många rop den första vill ha av båda ihop, hur länge de två sista måste lysa på varandra, och hur lång tid de tar på sig att sträcka på sig när vägen öppnas. */

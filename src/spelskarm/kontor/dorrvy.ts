@@ -17,11 +17,11 @@ export const TRA = '#b8693f';
 /** Sängjärnet sitter till vänster, och handtaget vrids runt sitt fäste till höger. Måtten räknas från gångjärnet. */
 export const HANGE = { x: -D.b / 2, z: D.z } as const, FASTE = { x: 3, y: H.y - 0.22 } as const;
 /** Lamporna sitter i par. De bortre är släckta tills någon svarar på ylet. */
-const LAMPOR = [-340, -348, -356, -364, -372, -384.5, -392, -401, -410, -418, -427, -435, -443, -451, -459] as const, LX = 13.5, LY = 4.7;
+const LAMPOR = [-364, -372, -380, -388, -396, -408.5, -416, -425, -434, -442, -451, -459, -467, -475, -483] as const, LX = 13.5, LY = 4.7;
 /** Så långt är det från hundarna till dörren, och en bit till. */
 const MORKT = YLPLATS.kant - D.z + 10;
 /** Teckningarna på väggarna: hela resan i ordning, var och en med tejp i hörnen. */
-const TAVLOR: [Teckning, sida: 1 | -1, z: number][] = [['tradgard', -1, -344], ['aker', 1, -352], ['skog', -1, -360], ['hav', 1, -368], ['fabrik', -1, -388.4], ['fjall', 1, -414], ['mane', -1, -431]];
+const TAVLOR: [Teckning, sida: 1 | -1, z: number][] = [['tradgard', -1, -368], ['aker', 1, -376], ['skog', -1, -384], ['hav', 1, -392], ['fabrik', -1, -412.4], ['fjall', 1, -438], ['mane', -1, -455]];
 
 /** Dörren som bild. Slutscenen tar över den när den går upp. */
 export interface Dorrbild { blad: THREE.Group; handtag: THREE.Group; golvljus: { styrka: { value: number }; oppen: { value: number } }; springa: THREE.Mesh }
@@ -185,11 +185,11 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
   return {
     rita(bild, t, dt) {
       const HH = vy.v.hundar;
-      if (!nara(vy, -336, D.z, 14, 14)) return void (vagor.visible = false);
+      if (!nara(vy, -360, D.z, 14, 14)) return void (vagor.visible = false);
       // Först far ylet bort i mörkret. Sedan kommer svaret, och då tänds lamporna, en i taget mot dörren.
       const mal = q.ylat ? (q.sedanYl > 90 ? 1 : mjuk(q.sedanYl, 1.7, 3.7)) : 0;
       tant = forst ? mal : mot(tant, mal, 14, dt);
-      const linje = YLPLATS.kant - 1.2 - tant * MORKT, m = klam((-352 - stund.z) / 12);
+      const linje = YLPLATS.kant - 1.2 - tant * MORKT, m = klam((-376 - stund.z) / 12);
       if (m > 0) {
         ladan.value.set(0, linje, 99, tant > 0.985 ? 0 : 1);
         lyktor.slut.value = -1e5;
@@ -197,7 +197,7 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
         // Skenet från dörren når en bit in över golvet även när det är mörkt.
         lyktor.ljus.value[0].set(0, D.z + 7.4, 7.2, 0.5);
         // När lamporna är tända är diset varmt och rummet ljusare.
-        const v = tant * klam((-364 - stund.z) / 10), fog = bild.scen.fog as THREE.Fog;
+        const v = tant * klam((-388 - stund.z) / 10), fog = bild.scen.fog as THREE.Fog;
         fog.color.lerp(c.set('#8a6272'), v);
         (bild.scen.background as THREE.Color).copy(fog.color);
         dimma.farg.value.copy(fog.color);

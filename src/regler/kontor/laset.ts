@@ -13,7 +13,7 @@ export const KOLVAR = [2.1, 0.5, -1.1] as const;
 /** Kugghjulen han springer på, från vänster till höger, och avsatsen under spärren. */
 export const KUGGAR = [-1.9, -0.3, 1.3] as const, AVSATS = 2.87;
 /** Linorna: rakt framför sin kolv, och den tjocka till regeln längst till vänster. `stor` är var hon står när hon drar. */
-export const LINOR = { x: [2.1, 0.5, -1.1, -2.7], z: -461.7, stor: -460.1 } as const;
+export const LINOR = { x: [2.1, 0.5, -1.1, -2.7], z: -485.7, stor: -484.1 } as const;
 /** Kolvarna går i otakt. */
 export const FAS = [0.62, 0.3, 0] as const;
 /** Så nära en kolv kommer han, räknat från mitt till mitt. */

@@ -64,7 +64,7 @@ export function trappan({ vy, pensel, k, liten, stor }: Scen): Del {
     bok(3.8, 1.5, 2.7, '#3f7fc4'), bok(3.7, 1.4, 2.6, '#ff8a3c'), bok(3.8, 1.5, 2.7, '#3f9a7a'),
     sagobok(3.8, TRAPPAN[4].topp, 2.7, '#5a56a8', '#484489', 6, 2.3), sagobok(TRAPPAN[5].b, TRAPPAN[5].topp, TRAPPAN[5].d, '#c2475c', '#9c3549', 7, 3.2),
     vagnen(), ...[0, 1, 2, 3].map(hjulet),
-  ], -449, 26, 0.05, VAGG);
+  ], -473, 26, 0.05, VAGG);
   // Var var och en står från början, var den landar och när den släpper och landar.
   interface Fall { nr: number; fran: Pose; till: Pose; t0: number; t1: number; hopp: number; hylla: 'V' | 'B' | 'O' }
   const S = TRAPPAN, FALL: Fall[] = [
@@ -98,7 +98,7 @@ export function trappan({ vy, pensel, k, liten, stor }: Scen): Del {
   const start: Record<'V' | 'O', number> = { V: 0.3, O: 0.3 };
   return {
     rita(_b, t, dt) {
-      if (!nara(vy, -438, -464, 46, 10)) return;
+      if (!nara(vy, -462, -488, 46, 10)) return;
       const H = vy.v.hundar, S1 = H[stor], L1 = H[liten];
       vick.forEach((v, i) => (vick[i] = v + dt));
       // Hyllorna lutar när bandet dras, och studsar tillbaka när det som stod där har glidit ner.
