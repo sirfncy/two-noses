@@ -252,6 +252,6 @@ test('alla tassar har korgens golv under sig från att hon vaknar tills de har l
     expect(langst, vad).toBeLessThan(0.9);
     expect(over, vad).toBeLessThan(0.09);
     // Mossan är mjuk, så en tass får sjunka ner lite i den.
-    expect(under, vad).toBeGreaterThan(-0.1);
+    expect(under, vad).toBeGreaterThan(-0.09);
   }
 });

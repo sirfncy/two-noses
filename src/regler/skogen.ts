@@ -696,6 +696,7 @@ export class Skogen implements Tillagg {
       this.bygg.hand('skog:lyfter', u.x, 1, u.z);
     } else if (u.lage === 'flyger') {
       const fore = [u.x, u.y, u.z], g = u.gung;
+      u.forr = [...fore, g.a, g.b];
       [u.x, u.y, u.z] = langsVagen(flyg, u.t);
       // Gungan svänger åt det håll båda lutar sig, och släpar efter när hon svänger.
       const iLuften = mjukt(u.y / 2.5), dra = (styr[0].x + styr[1].x) * S.uggla.gunga * iLuften, fram = (styr[0].z + styr[1].z) * S.uggla.gunga * iLuften;
@@ -709,6 +710,8 @@ export class Skogen implements Tillagg {
         this.v.godis.add(n);
         this.bygg.hand('godis', q.x, q.y, q.z);
       });
+      // Korgen har flyttat sig nu, och hundarna är med på en gång. Annars släpar de ett steg efter.
+      hundar.forEach((h, i) => { const [x, y, z] = u.plats(i === this.sk ? -1 : 1); Object.assign(h, { x, y, z, lutar: g.a }); });
       if (u.t < flyg.at(-1)![0]) return;
       this.landar();
       hundar.forEach((h, i) => Object.assign(h, { ombord: '', lutar: undefined, y: KORG.topp, x: u.x + (i === this.sk ? -1 : 1) * KORG.plats, z: u.z }));

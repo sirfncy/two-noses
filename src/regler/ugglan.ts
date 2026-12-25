@@ -85,6 +85,8 @@ export class UgglaLage {
   z: number;
   /** Gungans vinklar, åt sidan och framåt, och hur fort de ändras. */
   gung = { a: 0, b: 0, va: 0, vb: 0 };
+  /** Var hon och gungan var ett steg tidigare: x, y, z och de två vinklarna. */
+  forr: number[] = [];
   readonly grupper: number;
 
   constructor(readonly u: Uggla) {
@@ -96,9 +98,14 @@ export class UgglaLage {
     this.vila = this.blick.vila;
   }
   /** Platsen i korgen, medan den hänger och gungar. sida är -1 eller 1. */
-  plats(sida: number): [number, number, number] {
-    const { a, b } = this.gung, L = KORG.lina, s = sida * KORG.plats;
-    return [this.x + Math.sin(a) * L + Math.cos(a) * s, this.y + KORG.topp + L * (1 - Math.cos(a) * Math.cos(b)) + Math.sin(a) * s, this.z + Math.sin(b) * L];
+  plats(sida: number, { x, y, z, gung: { a, b } }: { x: number; y: number; z: number; gung: { a: number; b: number } } = this): [number, number, number] {
+    const L = KORG.lina, s = sida * KORG.plats;
+    return [x + Math.sin(a) * L + Math.cos(a) * s, y + KORG.topp + L * (1 - Math.cos(a) * Math.cos(b)) + Math.sin(a) * s, z + Math.sin(b) * L];
+  }
+  /** Hon och korgen mellan två steg, så att bilden rör sig lika mjukt som hundarna. */
+  nar(andel: number) {
+    const { a, b } = this.gung, nu = [this.x, this.y, this.z, a, b], [x, y, z, ga, gb] = nu.map((v, k) => (this.lage === 'flyger' ? v + ((this.forr[k] ?? v) - v) * (1 - andel) : v));
+    return { t: Math.max(0, this.t - (1 - andel) * DT), x, y, z, gung: { a: ga, b: gb } };
   }
 
   // ---------- Vad andra frågar ----------
