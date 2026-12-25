@@ -217,8 +217,8 @@ block.push(
   ...[-H - 0.4, H + 0.4].map((x): Block => ({ x, topp: PYRAMID.tak + 6, z: (TAK.z0 + TAK.z1) / 2, b: 0.8, h: 7, d: TAK.z0 - TAK.z1, typ: 'osynlig' })),
 );
 
-// ---------- Godis: 85 ben, 13 av dem gömda ----------
-const D = { dold: true }, flygvag = new Mattvag(OKEN.matta);
+// ---------- Godis: 85 ben som alla syns på håll ----------
+const flygvag = new Mattvag(OKEN.matta);
 /** På mattans väg: benet, meter in på det och hur långt åt höger. Det visar vägen förbi pelarna. */
 const paVagen = (...q: [ben: number, m: number, sida: number][]): Godis[] => q.map(([ben, m, sida]) => { const { p, vinkel } = flygvag.vid(flygvag.ben[ben] + m); return vid(4, p[0] - Math.cos(vinkel) * sida, p[1] + 0.9, p[2] + Math.sin(vinkel) * sida); });
 /** I varvet utanför pyramiden, räknat från 0 vid schaktet till 1 på taket. */
@@ -231,7 +231,7 @@ const godis: Godis[] = [
   // Soluret
   vid(0, -1.6, 0.7, 1.4), vid(0, 1.8, 0.7, 0.6), vid(0, O[0], 0.7, O[1] + 1.1), ...RAD.map(({ z }) => vid(0, OKEN.solur.vag.x, 0.7, z)),
   vid(0, 0.6, 0.7, -40.4), ...[-1, 1].flatMap((s) => [-63, -77].map((z) => vid(0, s * 3.4, 0.7, z))),
-  vid(0, 12.4, 0.7, -5, D), vid(0, -12.4, 0.7, -47.6, D), vid(0, 12.4, 0.7, -48, D),
+  vid(0, 12.4, 0.7, -5), vid(0, -12.4, 0.7, -47.6), vid(0, 12.4, 0.7, -48),
   // Grottan. Några ligger i kanten av ljuset, så att man får välja om man hinner.
   vid(1, -3.2, 0.7, inn(2.6)), vid(1, 3.4, 0.7, inn(6.6)), vid(1, 6.8, 0.7, inn(22.6)), vid(1, GALLER.mitt, 0.7, inn(26.6)), vid(1, 1.6, 0.7, inn(31)), vid(1, BRO.x, 0.8, inn(38)),
   vid(1, -11, 0.7, inn(42.4)), vid(1, 5.8, 0.7, inn(50)), vid(1, -5.6, 0.7, inn(57)), vid(1, 5.6, 0.7, inn(61.8)), vid(1, 2.6, 0.7, inn(74.6)),
@@ -243,17 +243,17 @@ const godis: Godis[] = [
   // Uppför dynen, och bakom muren när den har gått sönder.
   vid(2, 7.3, 2.3, -270.2), vid(2, 13, 2.8, -271.8), vid(2, 10.2, 0.7, -280.4), vid(2, ...((p) => [p[0], 0.7, p[1]] as [number, number, number])(OKEN.oas.hagring.at(-1)!)),
   ...LOS.pelare.map(([x, z]) => vid(2, x, LOS.topp + 0.7, z)), ...paOrmen(0.4, 0.76), vid(2, 3.4, G + 0.7, -328.6),
-  vid(2, -12.6, 0.7, -198.6, D), vid(2, 12.6, 0.7, -209.6, D), vid(2, -12.6, 0.7, -230, D), vid(2, 11.8, 0.7, -308, D),
+  vid(2, -12.6, 0.7, -198.6), vid(2, 12.6, 0.7, -209.6), vid(2, -12.6, 0.7, -230), vid(2, 11.8, 0.7, -308),
   // Pyramiden
   vid(3, 0.4, G + 0.7, -336.6), vid(3, -2.2, G + 0.7, -346), vid(3, 0, G + 0.7, -351), vid(3, 0, G + 0.7, -368.6),
   vid(3, -10.6, G + 0.7, -377), vid(3, 9.4, G + 0.7, -383),
   iGlaset(0), iGlaset(1, 7), iGlaset(2), iGlaset(3, 7), iGlaset(4), vid(3, -9.6, G + 0.7, -395.6),
-  vid(3, -12.4, G + 0.7, -348, D), vid(3, 12.4, G + 0.7, -367, D), vid(3, 12.4, G + 0.7, -395, D),
+  vid(3, -12.4, G + 0.7, -348), vid(3, 12.4, G + 0.7, -367), vid(3, 12.4, G + 0.7, -395),
   // Mattan
   vid(4, 2.6, G + 0.7, -409.6), vid(4, -4.4, G + 0.7, -414.4),
   ...paVagen([1, 4, 0], [2, 9, -1.1], [2, 19, 1.1], [3, 18.5, 0], [5, 7, 1.1], [5, 24.5, -1.1], [8, 14, 0], [10, 4, 0]),
   ...iLuften(0.46, 0.74),
-  vid(4, -12.4, G + 0.7, -424.6, D), vid(4, 12.4, G + 0.7, -406, D), vid(4, -12, PYRAMID.tak + 0.7, -472.6, D),
+  vid(4, -12.4, G + 0.7, -424.6), vid(4, 12.4, G + 0.7, -406), vid(4, -12, PYRAMID.tak + 0.7, -472.6),
 ];
 
 const o = iOknen;

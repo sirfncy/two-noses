@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GRAVKISTOR, GRAVKRUKOR, GULDHOG, OKEN, PYRAMID } from '../../varldar/oknen';
-import { boll, brada, cyl, farga, ihop, kantad, pa, prick, ring, ror, slump, svarv } from '../former';
+import { benform, boll, brada, cyl, farga, ihop, kantad, pa, prick, ring, ror, slump, svarv } from '../former';
 import { glans } from '../kontor/guldbandet';
 import { Samling } from '../kontor/samling';
 import { blanda, darr, fjader, klam, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
@@ -147,6 +147,9 @@ export function mumien({ vy, o, stor, fast }: Scen): Del {
   lock.add(s.sak([kantad(pa(halv, 0, 0, 0.5, [0, 0, 0], [1, 0.62, 1])), ...[-0.5, 0, 0.5].map((x) => kantad(pa(farga(new THREE.CylinderGeometry(0.525, 0.525, 0.13, 20, 1, false, -P / 2, P).rotateZ(P / 2), F.lapis), x, 0, 0.5, [0, 0, 0], [1, 0.63, 1]), 0.6)), kantad(pa(cyl(0.12, 0.12, 0.08, F.guldljus, 14), 0, 0.02, 1.03, [P / 2, 0, 0]), 0.7)]));
   lock.position.set(kx, G0 + 0.52, kz - 0.5);
   vy.rot.add(lock);
+  // Guldbenet är för stort för kistan: locket står på glänt, och ena änden sticker ut.
+  const spets = s.lagg(vy, kantad(benform('#ffd257').scale(1.5, 1.5, 1.5)), kx + 0.1, G0 + 0.7, kz + 0.5);
+  spets.rotation.set(0, 1.25, 0.12);
   s.bygg(vy, -382, 14, GULDSNITT);
 
   // ---------- Det som står längs sidorna ----------
@@ -214,7 +217,8 @@ export function mumien({ vy, o, stor, fast }: Scen): Del {
       const narmar = H.some((q) => Math.hypot(q.x - mx, q.z - mrz) < 9);
       marke.rita(t, dt, !klart && narmar && !vid, false);
       oppet = lage === 'oppnar' ? fjader(klam((tid - 0.15) / 0.7), 1.4) : nojd ? 1 : mot(oppet, 0, 8, dt);
-      lock.rotation.x = -1.95 * oppet + (lage === 'gar' && sedan < 1 ? darr(sedan, 20, 4) * 0.05 : 0);
+      lock.rotation.x = -0.4 - 1.55 * oppet + (lage === 'gar' && sedan < 1 ? darr(sedan, 20, 4) * 0.05 : 0);
+      spets.visible = !o.mumie.oppen && !vy.v.ben.has(2);
       kistsken.visible = oppet > 0.05 && d > 0.05;
       kistsken.scale.setScalar(Math.max(0.01, oppet * (0.95 + 0.06 * sin(t * 3))));
     },

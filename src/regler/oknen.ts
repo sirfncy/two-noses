@@ -191,11 +191,9 @@ export class Oknen implements Tillagg {
   utanfor(i: 0 | 1, p: { x: number; y: number; z: number }) {
     return this.solur.behovs(i, p) ?? this.grotta.utanfor(i, p) ?? (p === this.v.hundar[i] ? null : this.sol.narmast(p.x, p.z));
   }
+  /** Alla ben syns hela tiden. De stora i dynen och i kistan sticker upp ur dem, men går inte att ta förrän det är öppet. */
   finns(vad: 'godis' | 'ben', nr: number) {
-    if (vad === 'ben') return nr === 0 ? this.dyn.klar > INST.handling.fyndTid : nr === 1 || this.mumie.oppen;
-    // Där hägringen till sist löser upp sig ligger det ett ben på riktigt.
-    const g = this.v.bana.godis[nr], [x, z] = this.plan.oas.hagring.at(-1)!;
-    return g.x !== x || g.z !== z || this.oas.funnen;
+    return vad === 'godis' || (nr === 0 ? this.dyn.klar > INST.handling.fyndTid : nr === 1 || this.mumie.oppen);
   }
   /** Glasögonen sitter på statyn uppe på taket. Mattan flyger förbi rakt under dem först. */
   sakFramme() {
