@@ -172,3 +172,52 @@ test('ritten: galoppen börjar utan ryck', async () => {
   kor(v, 3, () => (mat.forEach((m) => m()), [k[0].las(v, 0), k[1].las(v, 1)]));
   expect(Math.max(...mat.map((m) => m()))).toBeLessThan(0.1);
 }, 60000);
+
+/** Kör tills de bär ägget mellan sig. */
+const lyft = async () => {
+  const v = await vid('agget', 2), A = iDjungeln(v).agg, k = [new Kompis(true), new Kompis(true)];
+  kor(v, 60, () => [k[0].las(v, 0), k[1].las(v, 1)], () => A.lage === 'bars');
+  expect(A.lage).toBe('bars');
+  return { v, A };
+};
+
+test('ägget: ingen går ner bredvid stocken, hur snett de än kommer', async () => {
+  for (const x of [-6, 6]) {
+    const { v, A } = await lyft();
+    stall(v, 0, x - 1.4, -315);
+    stall(v, 1, x + 1.4, -315);
+    let lagst = 0;
+    kor(v, 14, () => { lagst = Math.min(lagst, v.hundar[0].y, v.hundar[1].y); return [{ ...STILLA, z: -1 }, { ...STILLA, z: -1 }]; }, () => A.vidHopp);
+    expect([x, lagst > -0.3, A.vidHopp]).toEqual([x, true, true]);
+  }
+}, 60000);
+
+test('ägget: har den ena gått före runt häcken hittar de vägen ihop', async () => {
+  for (const [liten, stor] of [[[-1.33, -310.1], [1.33, -307.8]], [[-1.33, -307.9], [1.33, -310.2]]]) for (const dator of [0, 1] as const) {
+    const { v } = await lyft(), k = [new Kompis(dator !== 0), new Kompis(dator !== 1)];
+    v.ensam = dator ? 0 : 1;
+    stall(v, 0, liten[0], liten[1]);
+    stall(v, 1, stor[0], stor[1]);
+    kor(v, 25, () => [k[0].las(v, 0), k[1].las(v, 1)], () => v.hundar.every((h) => h.z < -312));
+    expect([dator, v.hundar.every((h) => h.z < -312)]).toEqual([dator, true]);
+  }
+}, 60000);
+
+test('ägget: har de bytt sida med varandra kommer de över floden ändå', async () => {
+  const { v, A } = await lyft(), k = [new Kompis(true), new Kompis(true)];
+  stall(v, 0, -0.2, -315.5);
+  stall(v, 1, -2.5, -315.5);
+  kor(v, 40, () => [k[0].las(v, 0), k[1].las(v, 1)], () => A.sten >= A.d.stenar.length);
+  expect(A.sten).toBe(A.d.stenar.length);
+}, 60000);
+
+test('ägget: den som har fått gå tillbaka kommer över floden utan ägget', async () => {
+  for (const dator of [0, 1] as const) {
+    const v = await vid('chilin', 2), k = [new Kompis(dator !== 0), new Kompis(dator !== 1)];
+    v.ensam = dator ? 0 : 1;
+    stall(v, 0, -0.6, -312);
+    stall(v, 1, 0.9, -312);
+    kor(v, 40, () => [k[0].las(v, 0), k[1].las(v, 1)], () => v.hundar.every((h) => h.z < -346));
+    expect([dator, v.hundar.map((h) => h.z < -346)]).toEqual([dator, [true, true]]);
+  }
+}, 60000);

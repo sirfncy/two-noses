@@ -62,6 +62,16 @@ export class Agget extends Del {
   get bars() {
     return this.haller[0] && this.haller[1];
   }
+  /** Går den lilla till höger om den stora? På de smala ställena håller var och en den sida den kom på, annars skulle de knuffa varandra. */
+  private vand = false;
+  /** Så långt ut från mitten hunden går på stockarna och paddorna. */
+  private sida(n: 0 | 1) {
+    return (!!n === this.vand ? -1 : 1) * this.d.stockar.ut;
+  }
+  /** Är hunden på stockarna, på paddorna eller precis framför dem? */
+  private smalt(h: { z: number }) {
+    return h.z < this.d.stockar.z0 + 0.6 && this.sten < this.d.stenar.length;
+  }
   /** Bladets ändar: den lillas och den storas. */
   ande(n: 0 | 1): P3 {
     const [x, z] = this.lage === 'boet' || this.lage === 'klackt' ? this.d.bo : this.d.start;
@@ -104,22 +114,23 @@ export class Agget extends Del {
     if (n) this.haller2 = s.hallerFormaga;
     const { stockar: S } = this.d, stilla = this.lage === 'trillat', hal = this.hal(h), drar = this.tjuvar.some((t) => t.lage === 'drar'), f = stilla ? 0 : FART * (drar ? 0.45 : 1), k = hal ? 1.7 : 9;
     // På smala ställen går var och en på sin sida.
-    const smalt = h.z < S.z0 + 0.6 && this.sten < this.d.stenar.length;
+    const smalt = this.smalt(h);
     v[0] += (s.x * f * (smalt ? 0 : 1) - v[0]) * Math.min(1, k * DT);
     v[1] += (s.z * f - v[1]) * Math.min(1, k * DT);
     let dx = v[0] * DT, dz = v[1] * DT;
-    if (smalt) dx = klam((n ? S.ut : -S.ut) - h.x, -2.4 * DT, 2.4 * DT);
+    if (smalt) dx = klam(this.sida(n) - h.x, -2.4 * DT, 2.4 * DT);
     const g = this.bygg.glid(i, dx, -0.06, dz);
     const x = h.x + g.x, y = h.y + g.y, gz = h.z + g.z;
     let z = gz;
     if (this.sten >= 0 && this.sten < this.d.stenar.length) z = klam(z, this.d.stenar[this.sten] - 0.45, this.d.stenar[this.sten] + 0.45);
-    else if (this.sten < 0) z = Math.max(z, S.z1 + 0.45);
+    // Ut på stocken först när hunden står mitt för den, annars går den ner bredvid.
+    else if (this.sten < 0) z = Math.max(z, h.z > S.z0 && Math.abs(x - this.sida(n)) > 0.3 ? S.z0 + 0.4 : S.z1 + 0.45);
     // Förbi boet bär de det aldrig.
     z = Math.max(z, this.d.bo[1] - 0.6);
     if (z !== gz) v[1] = 0;
     Object.assign(h, { vx: (x - h.x) / DT, vz: (z - h.z) / DT, vy: 0, x, y: y < 0 && y > -0.08 ? 0 : y, z, paMarken: true, fast: '' });
     // Nosen framåt, lite in mot ägget.
-    vand(h, Math.PI + (n ? 0.35 : -0.35) * -1, 6);
+    vand(h, Math.PI - Math.sign(this.sida(n)) * 0.35, 6);
     if (s.hopp > 0 && !stilla) {
       h.antalHopp++;
       this.studsa(2.6);
@@ -158,6 +169,7 @@ export class Agget extends Del {
       return;
     }
     this.hallIhop(L, S);
+    if (!this.smalt(L) && !this.smalt(S)) this.vand = L.x > S.x;
     if (this.lage === 'trillat') {
       if (this.tid > N.yrt) (this.lage = 'bars'), (this.u = this.w = 0), this.studsa(2.4), this.bygg.hand('dino:aggtillbaka', ...this.plats);
       return;
@@ -165,7 +177,7 @@ export class Agget extends Del {
     // Ägget rullar mot den som ligger efter eller står lägre, och annars sakta hem till mitten.
     let a = -N.rullar * klam((L.z - S.z) / 1.3, -1.3, 1.3) - N.rullar * 1.6 * klam(S.y - L.y, -0.6, 0.6) * -1;
     if (this.hal(L) || this.hal(S)) a *= 1.25;
-    for (const t of this.tjuvar) if (t.lage === 'drar') a += t.sida * N.tjuv * (this.haller2 ? 0.45 : 1);
+    for (const t of this.tjuvar) if (t.lage === 'drar') a += t.sida * (this.vand ? -1 : 1) * N.tjuv * (this.haller2 ? 0.45 : 1);
     this.w += (a / this.lugnet.marginal - this.u * N.hem) * DT;
     this.w -= this.w * Math.min(1, N.broms * (this.haller2 ? 2.6 : 1) * DT);
     this.flyt();
@@ -217,7 +229,7 @@ export class Agget extends Del {
     this.bygg.hand('dino:hopparihop', ...this.plats, undefined, this.sten);
     this.bygg.framsteg();
     this.lugnet.traff();
-    for (const n of [0, 1] as const) { const i = n ? this.stor : this.liten; this.v2[n][0] = this.v2[n][1] = 0; this.skutt.ivag(this.v.hundar[i], i, [n ? this.d.stockar.ut : -this.d.stockar.ut, topp, z], 0.48, 0.8); }
+    for (const n of [0, 1] as const) { const i = n ? this.stor : this.liten; this.v2[n][0] = this.v2[n][1] = 0; this.skutt.ivag(this.v.hundar[i], i, [this.sida(n), topp, z], 0.48, 0.8); }
   }
   private tjuvarna(L: HundLage, S: HundLage) {
     const z = (L.z + S.z) / 2;
@@ -240,6 +252,14 @@ export class Agget extends Del {
   override runt(): [number, number, number][] {
     return this.lage === 'ligger' ? [[...this.d.start, 0.9]] : this.lage === 'boet' || this.lage === 'klackt' ? [[...this.d.bo, 1.5]] : [];
   }
+  /** Vägen över floden för den som går utan ägget: rakt ut på stocken på sin sida, och sedan padda för padda. */
+  vag(h: HundLage, mal: { x: number; z: number }) {
+    const { stockar: S, stenar, land } = this.d, hall = Math.sign(mal.z - h.z), y = [S.z0 + 1, S.z1 + 0.5, ...stenar, land - 1.2];
+    if (this.uppe < 0.6 || Math.abs(mal.z - h.z) < 1 || h.z > S.z0 + 2.5 || h.z < land - 2.5 || (hall < 0 ? h.z <= y.at(-1)! : h.z >= y[0])) return null;
+    const x = (Math.sign(h.x) || 1) * S.ut, z = hall < 0 ? y.find((q) => q < h.z - 0.5) : y.findLast((q) => q > h.z + 0.5), land0 = h.z > S.z0 || h.z < land;
+    if (z === undefined) return null;
+    return land0 && Math.abs(h.x - x) > 0.25 ? { x, z: h.z > S.z0 ? S.z0 + 1 : land - 1.2, nara: 0.1 } : { x, z: hall < 0 ? Math.max(z, mal.z) : Math.min(z, mal.z), nara: 0.2 };
+  }
   dit(i: H) {
     const n = this.nr(i), [x, , z] = this.ande(n);
     return this.haller[n] || this.lage !== 'ligger' ? null : { x: x + (n ? 0.5 : -0.5), z: z + 0.2, nara: 0.5, gor: 'skall' as const };
@@ -251,7 +271,8 @@ export class Agget extends Del {
     const S = this.d.stockar, tjuv = this.tjuvar.some((t) => t.lage === 'drar' || (t.lage === 'kommer' && t.t > 0.6)), knapp = n ? { hallerFormaga: tjuv } : { formaga: +(tjuv && this.v.stegNr % 60 === 0) };
     if (this.vidHopp) return { ...s, ...knapp, z: ledare ? -1 : 0, hopp: +(ledare ? this.v.stegNr % 60 === 0 : this.ihop.svara(i)) };
     // Mitten av vägen, med vännen bredvid sig. Den som ligger före väntar in den andra.
-    const mz = (h.z + van.z) / 2, mal = this.d.vag.find(([, z]) => z < mz - 0.6) ?? this.d.bo, mx = mal[0] + (n ? 1.4 : -1.4), fore = van.z - h.z, dz = mz < this.d.bo[1] + 1.2 ? klam((this.d.bo[1] - mz) * 2, -1, 1) * 0.6 : ledare ? -1 : klam((van.vz / FART) * 1.05, -1, 1), dx = klam((mx - h.x) * 0.9, -1, 1);
+    // Båda går mot öppningen som den som är sist har framför sig, annars drar den första rakt in i häcken.
+    const mz = (h.z + van.z) / 2, sist = Math.max(h.z, van.z), mal = this.d.vag.find(([, z]) => z < sist - 0.6) ?? this.d.bo, mx = mal[0] + Math.sign(this.sida(n)) * 1.4, fore = van.z - h.z, dz = mz < this.d.bo[1] + 1.2 ? klam((this.d.bo[1] - mz) * 2, -1, 1) * 0.6 : ledare ? -1 : klam((van.vz / FART) * 1.05, -1, 1), dx = klam((mx - h.x) * 0.9, -1, 1);
     const l = Math.max(1, Math.abs(mx - h.x) / Math.max(1, h.z - mal[1]));
     return { ...s, ...knapp, x: h.z < S.z0 + 1 && this.sten < this.d.stenar.length ? 0 : dx, z: klam(dz / l + klam(fore, -1, 1) * 1.2, -1, 1) };
   }
