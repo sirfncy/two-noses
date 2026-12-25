@@ -3,7 +3,7 @@ import { INST } from '../installningar';
 import type { Klot } from '../karaktarer/typ';
 import { brus } from '../karaktarer/pals';
 import { appeltradet, GRISEN, KORGEN, TRADET, TRAGET, type Appeltradet } from '../regler/appeltradet';
-import { appeltrad, flack } from './bondgard';
+import { appeltrad, flack, KRONA } from './bondgard';
 import { boll, cyl, farga, ihop, lada, malat, pa, ring, ror, sak, slump, svarv, utanSkugga } from './former';
 import { kropp, manga, ogonen, rena } from './gardsdjur';
 import { bubbelyta } from './hund';
@@ -126,6 +126,7 @@ class Akerbild {
     // Fler äpplen på sidan mot kameran, så att det syns vad det är för ett träd.
     const fram = ([[-1.75, 3.55, 1.05], [-1.15, 4.25, 1.2], [-0.45, 3.2, 1.98], [0.35, 4.05, 1.62], [0.95, 3.35, 1.75], [1.7, 4.1, 1.25], [1.95, 3.3, 0.95], [-0.25, 5.05, 1.3], [0.85, 5.1, 1.05], [-1.9, 4.45, 0.7], [-1.15, 3.1, 1.15]] as const).map(([x, y, z], i) => pa(boll(0.19, i % 4 ? '#e23b2e' : '#f0573a', 10), x, y, z, [0, 0, 0], [1, 0.92, 1]));
     this.trad = vy.lagg(sak(ihop([...appeltrad().slice(0, -3), ...fram]), 0.05), TRADET.x, 0, TRADET.z);
+    vy.skymmare.push({ x: TRADET.x, z: TRADET.z, ...KRONA });
     vy.bitar.at(-1)!.d = 4;
 
     // ---------- Suggan ----------

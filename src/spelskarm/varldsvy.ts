@@ -29,6 +29,7 @@ import { halmfarg } from './halm';
 import { maskinerna } from './maskinvy';
 import { pulsen, Ring, tassmarke, VEMFARG, type Tryck, type Vem } from './ringar';
 import { heltStaket } from './staket';
+import { Sikten, type Skymmare } from './sikten';
 import { plasken, porlet, YTA } from './plask';
 import { frukterna } from './fruktvy';
 import { vattenskalar } from './vattenskal';
@@ -114,6 +115,9 @@ export class Varldsvy {
     const q = this.v.bana.block.find((q) => q.slutt !== undefined && Math.abs(z - q.z) < q.d / 2 - 0.1 && Math.abs(x - q.x) < q.b / 2 && y > q.slutt - 0.3 && y < q.topp + 0.3);
     return q ? Math.atan2(q.topp - q.slutt!, q.d) : 0;
   }
+  /** Det som kan gömma en hund utan att reglerna vet om det, som trädkronor. */
+  readonly skymmare: Skymmare[] = [];
+  private sikten: Sikten | null = null;
   private bollar;
   private partiklar: { x: number; y: number; z: number; vx: number; vy: number; vz: number; liv: number; s: number }[] = [];
 
@@ -142,6 +146,7 @@ export class Varldsvy {
     this.bollar.setColorAt(0, new THREE.Color('#fff'));
     this.rot.add(this.bollar);
     this.sken = this.byggStrale();
+    if (this.tillNederkanten) (this.sikten = new Sikten(v, this.rot, this.skymmare)).bygg();
   }
 
   /** Något faller i vattnet: en krona av vatten, droppar och ringar. */
@@ -592,6 +597,8 @@ gl_FragColor=vec4(f,1.);
     const kant = new THREE.InstancedMesh(m.geometry, kontur(0.022), n);
     kant.instanceMatrix = m.instanceMatrix;
     kant.frustumCulled = m.frustumCulled = false;
+    // Benen syns alltid, även mitt i ett titthål.
+    kant.userData.hel = true;
     this.rot.add(kant);
     const pos = new Float32Array(n * 3);
     punkt.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -854,6 +861,7 @@ gl_FragColor=vec4(f,a);
       if (b.g.visible) b.klipp?.(bak - 5, slut - 4, kam - dimma.langt.value + 6, kz - 27, Math.min(bak - 5, nederkant));
     }
     this.uppdatera.forEach((f) => f(t, dt));
+    if (this.sikten && this.kamera) this.sikten.rita(dt, this.kamera.position, this.film);
     const m = new THREE.Matrix4();
     let sist = 0;
     for (let i = 0; i < this.partiklar.length; i++) {
