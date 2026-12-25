@@ -10,7 +10,7 @@ import type { HundLage, Varld } from './varld';
  * Den levande labyrinten runt jätteträdet. Häckarna är trädets egna rötter, och det vill se om hundarna håller ihop.
  * Allt som ska röra sig darrar, knakar och glöder först. En häck stängs aldrig om en hund, den knuffar undan den och kittlas. Det finns alltid en väg framåt, och inget är slump.
  *
- * 1. Gångarna: häcken stängs bakom dem, skallet lyser upp svamparna där den rätta vägen går, och vägen de såg stängs mitt framför nosen medan en annan öppnar sig.
+ * 1. Gångarna: häcken stängs bakom dem, och skallet lyser upp svamparna där vägen går just nu. Tre gånger stängs vägen de såg mitt framför nosen medan en annan öppnar sig, och den sista gången är det en väg som de redan har sett stängas.
  * 2. Rotporten, som den stora håller uppe medan den lilla springer igenom och väcker blomman. Sedan den runda skivan, som vrider sig när båda står rätt.
  * 3. En häck växer upp mellan dem. De öppnar vägen för varandra i tur och ordning, och till sist ihop.
  */
@@ -18,7 +18,7 @@ const { steg: DT, skog: { labyrint: L, lykta: { hojd: LYKTHOJD } } } = INST;
 
 // ---------- Banan ----------
 /** En häck från a till b. Den som har ett namn lever. undan är hur långt den är från sin plats när den är öppen, och utan det sjunker den ner i jorden. */
-export interface Hack { a: P2; b: P2; id?: string; undan?: P2; /** Är den undan från början? */ oppen?: boolean; /** Åt det här hållet knuffar den den som står i vägen. */ knuff?: P2 }
+export interface Hack { a: P2; b: P2; id?: string; undan?: P2; /** Är den undan från början? */ oppen?: boolean; /** Åt det här hållet knuffar den den som står i vägen. */ knuff?: P2; /** Spärrar vägen redan när den darrar, så att ingen hinner smita igenom. */ snabb?: boolean }
 export const TJOCK = 1;
 /** Kroppen för en häck. Bilden är lägre: ingen kan hoppa över. */
 export const hackblock = ({ a, b }: Hack, topp = 4): Block => ({ x: (a[0] + b[0]) / 2, topp, z: (a[1] + b[1]) / 2, b: Math.hypot(b[0] - a[0], b[1] - a[1]) + TJOCK * 0.6, h: topp + 0.4, d: TJOCK, typ: 'osynlig', vrid: Math.atan2(-(b[1] - a[1]), b[0] - a[0]) });
@@ -66,8 +66,10 @@ export class HackLage {
     this.form.form.setEnabled(!d.oppen);
   }
   get stangd() {
-    return !this.borta && (this.mal ? this.uppe > 0.3 : this.uppe > 0.2);
+    return !this.borta && (this.mal ? this.uppe > 0.3 || this.spand : this.uppe > 0.2);
   }
+  /** En snabb häck spärrar vägen så snart ingen står mitt i den. */
+  private spand = false;
   /** Har den sjunkit ner i jorden för gott? */
   borta = false;
   bort() {
@@ -79,13 +81,13 @@ export class HackLage {
   }
   ror(mal: 0 | 1, bygg: Byggare, varning: number = L.darrar) {
     if (this.mal === mal) return;
-    Object.assign(this, { mal, darrar: varning, tid: 0 });
+    Object.assign(this, { mal, darrar: varning, tid: 0, spand: false });
     bygg.framsteg();
     bygg.hand('skog:hack-darrar', this.block.x, 1, this.block.z, undefined, mal);
   }
   /** Utan varning och utan att någon ser det. */
   satt(mal: 0 | 1) {
-    Object.assign(this, { mal, uppe: mal, darrar: 0, tid: 99 });
+    Object.assign(this, { mal, uppe: mal, darrar: 0, tid: 99, spand: false });
     this.form.form.setEnabled(!!mal);
   }
   steg(v: Varld, bygg: Byggare, lykta: LyktLage) {
@@ -94,30 +96,34 @@ export class HackLage {
     this.kittlar -= DT;
     if (this.darrar > 0) {
       if ((this.darrar -= DT) <= 0) bygg.hand(this.mal ? 'skog:hack-stanger' : 'skog:hack-oppnar', this.block.x, 0.8, this.block.z);
+      if (this.mal && this.d.snabb && !this.spand) (this.spand = !this.knuffar(v, bygg, lykta)), this.form.form.setEnabled(this.stangd);
       return;
     }
     if (this.uppe === this.mal) return;
-    let tak = 1;
-    if (this.mal) {
-      const { block: b, d } = this, c = Math.cos(b.vrid!), s = Math.sin(b.vrid!);
-      // Åt sidan, bort från häckens mitt, om inget annat är sagt.
-      const ut = (x: number, z: number): P2 => { if (d.knuff) return d.knuff; const sida = Math.sign((x - b.x) * s + (z - b.z) * c) || 1; return [s * sida, c * sida]; };
-      v.hundar.forEach((h, i) => {
-        if (h.bubbla || h.ombord || till(b, h.x, h.z) > v.typer[i].kropp.radie + 0.05) return;
-        const [x, z] = ut(h.x, h.z);
-        bygg.skjuts(i as H, x * L.knuff, z * L.knuff);
-        tak = 0.28;
-        if (this.kittlar <= 0) (this.kittlar = 1.2), bygg.hand('skog:kittlar', h.x, h.y + 0.6, h.z, i);
-      });
-      if (lykta.lage === 'star' && till(b, lykta.star[0], lykta.star[2]) < 0.45) {
-        const [x, z] = ut(lykta.star[0], lykta.star[2]);
-        lykta.star = [lykta.star[0] + x * 0.04, lykta.star[1], lykta.star[2] + z * 0.04];
-        tak = 0.28;
-      }
-    }
+    const tak = this.mal && !this.spand && this.knuffar(v, bygg, lykta) ? 0.28 : 1;
     this.uppe = this.mal ? Math.min(Math.max(tak, this.uppe), this.uppe + DT / L.ror) : Math.max(0, this.uppe - DT / L.ror);
     if (this.uppe === this.mal) bygg.hand('skog:hack-framme', this.block.x, 0.3, this.block.z, undefined, this.mal);
     this.form.form.setEnabled(this.stangd);
+  }
+  /** Den som står i vägen knuffas undan. Svarar om någon gör det. */
+  private knuffar(v: Varld, bygg: Byggare, lykta: LyktLage) {
+    const { block: b, d } = this, c = Math.cos(b.vrid!), s = Math.sin(b.vrid!);
+    let nagon = false;
+    // Åt sidan, bort från häckens mitt, om inget annat är sagt.
+    const ut = (x: number, z: number): P2 => { if (d.knuff) return d.knuff; const sida = Math.sign((x - b.x) * s + (z - b.z) * c) || 1; return [s * sida, c * sida]; };
+    v.hundar.forEach((h, i) => {
+      if (h.bubbla || h.ombord || till(b, h.x, h.z) > v.typer[i].kropp.radie + 0.05) return;
+      const [x, z] = ut(h.x, h.z);
+      bygg.skjuts(i as H, x * L.knuff, z * L.knuff);
+      nagon = true;
+      if (this.kittlar <= 0) (this.kittlar = 1.2), bygg.hand('skog:kittlar', h.x, h.y + 0.6, h.z, i);
+    });
+    if (lykta.lage === 'star' && till(b, lykta.star[0], lykta.star[2]) < 0.45) {
+      const [x, z] = ut(lykta.star[0], lykta.star[2]);
+      lykta.star = [lykta.star[0] + x * 0.04, lykta.star[1], lykta.star[2] + z * 0.04];
+      nagon = true;
+    }
+    return nagon;
   }
 }
 
@@ -250,6 +256,8 @@ export class LabyrintLage {
   private narmast = 999;
   private narLange: [number, number] = [0, 0];
   private hann = false;
+  /** Hur många gånger vägen har bytts, av tre. */
+  bytt = 0;
 
   constructor(readonly d: Labyrint, private v: Varld, private bygg: Byggare, readonly ljus: Ljuset, private sk: H, private kl: H, private fast: () => Sten[], private framme: () => boolean) {
     this.fasta = d.fasta.map((q) => hackblock(q));
@@ -407,10 +415,10 @@ export class LabyrintLage {
   }
 
   steg() {
-    const { v, bygg, d, hack, port: p, lykta: q } = this, k = v.hundar[this.kl], [r0, r1] = d.rader, g = d.gangar;
+    const { v, bygg, d, hack, port: p, lykta: q } = this, k = v.hundar[this.kl], [r0] = d.rader, g = d.gangar;
     if (this.klar) return this.rorAllt();
     if (!this.inne && this.forbi(r0 - 1.3)) hack.bakom.ror(1, bygg, 0.7);
-    if (this.inne && !p.port.vaken) this.iGangarna(r1);
+    if (!p.port.vaken) this.byter(), this.inne && this.iGangarna();
     if (p.port.vaken && !this.delat) this.paSkivan();
     if (this.skiva.varv === 2 && !this.delat && this.skiva.vrider < 0) this.delar();
     if (this.delat) {
@@ -432,13 +440,24 @@ export class LabyrintLage {
     p.liten2.steg(v, bygg, this.drar(2));
     for (const namn of ['stor1', 'stor2', 'slutL', 'slutS'] as const) p[namn].steg(v, bygg, false);
   }
-  /** Gångarna: vägen de såg stängs mitt framför nosen, och en annan öppnar sig. Den som har letat länge får hjälp. */
-  private iGangarna(r1: number) {
-    const { v, bygg, hack } = this, { hundar } = v, forbi = hundar.some((h) => h.x > hack.fel.block.x + 0.3 && h.z < r1);
-    if (hack.fel.mal === 0 && !forbi && hundar.some((h) => h.z < r1 - 0.9 && h.x > hack.ratt.block.x && h.x < hack.fel.block.x)) hack.fel.ror(1, bygg);
-    // Smet någon igenom i sista stund ångrar den sig.
-    if (hack.fel.mal === 1 && hack.fel.uppe < 0.3 && forbi) hack.fel.ror(0, bygg, 0.1);
-    if (hack.ratt.mal === 1 && (hack.fel.mal ? hack.fel.uppe > 0.6 : forbi)) hack.ratt.ror(0, bygg);
+  /** Vägen de såg stängs mitt framför nosen, och en annan öppnar sig. Tre gånger, och alltid så att båda är på samma sida. */
+  private byter() {
+    const { bygg, hack: { lur1, lur2, lur3, vag1, vag2 }, v: { hundar }, bytt: n, d: { rader: [, r1, r2] } } = this;
+    if (n > 2) return;
+    const stang = [lur1, lur2, lur3][n], oppna = [vag1, vag2, lur2][n], { x } = stang.block;
+    if (stang.mal) {
+      // Först när den har stängts öppnar sig nästa, så att man hinner se båda.
+      if (stang.uppe > 0.6) oppna.ror(0, bygg), this.bytt++, (this.narmast = 999);
+      return;
+    }
+    const forbi = hundar.some((h) => h.z < r1 - 0.6 && (!n || h.x > x));
+    // Är någon redan förbi får den vägen vara öppen.
+    if (forbi) return void this.bytt++;
+    if (hundar.some((h) => !h.bubbla && (n === 0 ? h.z > r1 && h.z < this.d.rader[0] && h.x > x - 1.9 : n === 1 ? h.z < r1 - 0.2 && h.z > r2 && h.x < x : h.z < r2 && h.x > x - 3.2))) stang.ror(1, bygg, L.snabb);
+  }
+  /** Den som har letat länge får hjälp: först av eldflugor, och sedan av en genväg. */
+  private iGangarna() {
+    const { v, bygg, hack } = this, { hundar } = v;
     if (v.stegNr % 12 === 0) {
       const mal = this.slut(), nu = Math.min(...hundar.map((h) => (this.nat.inne(h.x, h.z) ? this.nat.langd(h.x, h.z, mal) ?? 999 : 999)));
       if (nu < this.narmast - 2.5) (this.narmast = nu), bygg.framsteg();
@@ -447,7 +466,7 @@ export class LabyrintLage {
     const lange = v.utanFramsteg;
     if (!this.visar && lange > L.visar) (this.visar = true), bygg.hand('skog:visar', hundar[this.sk].x, 1.4, hundar[this.sk].z);
     if (lange < 1) this.visar = false;
-    if (lange > L.genvag) for (const [namn, z] of [['genvag1', r1], ['genvag2', this.d.rader[2]]] as const) if (hack[namn].mal && hundar.some((h) => h.z > z)) { hack[namn].ror(0, bygg); break; }
+    if (lange > L.genvag && hack.genvag.mal) hack.genvag.ror(0, bygg), (this.bytt = 3);
   }
   /** Skivan vrider sig när båda står på sina märken. Efter första varvet har märkena bytt sida. */
   private paSkivan() {

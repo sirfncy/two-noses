@@ -170,7 +170,7 @@ export function stigarna(vy: Varldsvy, ljus: Sken) {
       const q = platser[i], n = k.niva;
       q.y = k.y;
       // På land ligger den platt i mossan tills den reser sig.
-      q.hojd = k.iVatten ? 1 : 0.34 + 0.66 * n;
+      q.hojd = k.iVatten ? 1 : k.h.mjuk ? Math.max(1, k.h.topp / (2.9 * k.h.r)) * (0.94 + 0.06 * n) : 0.34 + 0.66 * n;
       q.vaken = Math.max(k.iVatten ? 0.06 : 0.16, n ** 1.5) * (1 + 0.06 * Math.sin(t * 4 + i));
       kallor[i].y = k.y + 0.1;
       kallor[i].styrka = n * n * (k.iVatten ? 0.24 : 0.5);

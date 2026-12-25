@@ -5,7 +5,7 @@ import type { Varldsvy } from './varldsvy';
 
 const P = Math.PI;
 /** Färgen på glittret runt den som har ätit. */
-export const FRUKTFARG: Record<Fruktsort, string> = { hallon: '#ff5f86', morot: '#ff9a3a', rova: '#c987e8' };
+export const FRUKTFARG: Record<Fruktsort, string> = { hallon: '#ff5f86', morot: '#ff9a3a', rova: '#c987e8', lysbar: '#f3a6ff' };
 
 /** Spetsiga blad i en krans, som lutar utåt. */
 const blad = (n: number, r: number, h: number, farg: string) => Array.from({ length: n }, (_, i) => {
@@ -21,6 +21,8 @@ const FORMER: Record<Fruktsort, () => THREE.BufferGeometry> = {
   ]),
   morot: () => ihop([pa(cyl(0.3, 0.05, 0.95, '#ff8a2b', 16), 0, -0.05, 0), pa(boll(0.3, '#ff9a3a', 14).scale(1, 0.45, 1), 0, 0.42, 0), ...blad(6, 0.25, 0.75, '#4fa53a').map((g) => pa(g, 0, 0.45, 0))]),
   rova: () => ihop([boll(0.42, '#f6ecff', 18), pa(boll(0.425, '#b56fd8', 18).scale(1, 0.62, 1), 0, 0.17, 0), pa(cyl(0.07, 0.01, 0.4, '#f6ecff', 8), 0, -0.5, 0), ...blad(6, 0.3, 0.8, '#58ad3e').map((g) => pa(g, 0, 0.38, 0))]),
+  // Fyra lysande bär i en klase, med en fjunboll överst.
+  lysbar: () => ihop([...([[-0.2, -0.12, 0.05, 0.24], [0.2, -0.16, 0.02, 0.22], [0, 0.1, 0.12, 0.27], [0.02, -0.3, -0.06, 0.2]] as const).flatMap(([x, y, z, r], i) => [pa(boll(r, i % 2 ? '#e27bff' : '#f59cff', 14), x, y, z), pa(boll(r * 0.32, '#fff4ff', 7), x - r * 0.35, y + r * 0.5, z + r * 0.72)]), pa(cyl(0.03, 0.04, 0.4, '#7fc7a2', 6), 0, 0.46, 0), ...Array.from({ length: 9 }, (_, i) => { const a = i * 2.4, u = 0.25 + (i / 9) * 0.75, p = Math.sqrt(1 - u * u); return pa(boll(0.075, '#ffffff', 6), Math.sin(a) * p * 0.2, 0.68 + u * 0.14, Math.cos(a) * p * 0.2); })]),
 };
 
 /** Frukterna på sina små tuvor. De guppar, växer ut igen när någon har ätit, och den som har ätit glittrar tills kraften är slut. */
