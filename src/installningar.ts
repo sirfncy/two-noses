@@ -446,8 +446,8 @@ export const INST = {
     fart: 4.6,
     /** Hur fort hunden kommer upp i fart och glider ut igen, i vattnet och med tassarna i botten. Högre är tvärare. */
     tar: 5, glid: 2.4, tarBotten: 8, glidBotten: 9, vrid: 9,
-    /** Ett simtag ger farten uppåt. Sedan bromsar vattnet, och hunden sjunker sakta. */
-    simtag: 4.7, simtagVila: 0.24, simtagBuffert: 0.16, sjunk: 1.25, trog: 1.7,
+    /** Ett simtag ger farten uppåt, och sedan bromsar vattnet. sjunk är den första siffran så länge hunden är på väg upp, så att simtagen bär högt, och den andra när den är på väg ner. */
+    simtag: 4.7, simtagVila: 0.24, simtagBuffert: 0.16, sjunk: [1.25, 3], trog: 1.7,
     /** Från den första höjden över botten tar simtagen allt sämre, och vid den andra lyfter de inte mer. */
     tak: [3.4, 5.6], tungre: 0.55,
     /** Slangen mellan hundarna: slak hit, och så här långt räcker den. */
@@ -481,8 +481,8 @@ export const INST = {
       sida: 6.4, ensam: 2.7, svar: 7, smalt: 2.4, isar: 0.95, halv: 3.3, ring: 1.45,
       luckTid: 0.35, knuffTid: 0.5, volt: 0.7, vantar: 5, // vantar: så många meter dröjer datorns hund innan den trycker
     },
-    /** Uppblåst. sval är hur fort han blir rund, vantar och flyg sekunderna med luft före och efter knuffen, arc och hog studsarna, stalle en studs på stället och fonster hur länge i förväg man får trycka. natFri är hur högt flötet har stigit när nätet är borta. */
-    blas: { nara: 1.7, vaxer: 0.9, sval: 0.5, vantar: 12, flyg: 8, arc: 1.05, hog: 3.3, stalle: 0.85, fonster: 0.5, pys: 2, natFri: 3.4 },
+    /** Uppblåst. sval är hur fort han blir rund, vantar och flyg sekunderna med luft före och efter knuffen, arc och hog studsarna, stalle en studs på stället och fonster hur länge i förväg man får trycka. sent är hur länge efter landningen ett tryck ändå räknas. natFri är hur högt flötet har stigit när nätet är borta. ut och fran är hur långt ut från muren och hur högt upp bubblorna tar en, och bar och over farten upp och över kanten. */
+    blas: { nara: 1.7, vaxer: 0.9, sval: 0.5, vantar: 12, flyg: 11, arc: 1.05, hog: 3.3, stalle: 0.85, fonster: 0.6, sent: 0.3, pys: 2, natFri: 3.4, ut: 2.7, fran: 1.9, bar: 5.4, over: 3.4 },
     /** Jätterockan. fart i dalen, på väg mot ljuset, i luften och när den bromsar in. sida och ensam som i strömmen. lagt och hogt är hoppet utan och med sats från båda. rygg är hur högt upp de sitter och isar halva avståndet mellan dem. */
     rocka: { nara: 3.4, uppTid: 0.7, isar: 1.15, rygg: 0.42, halv: 3.8, fart: 9.5, rusar: 13, iLuften: 10, sakta: 6.5, sida: 6, ensam: 2.4, lagt: 3.4, hogt: 7.6, vantar: 9 },
     /** Hajen i ravinen. Sekunder, meter och meter per sekund. */

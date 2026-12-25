@@ -79,7 +79,7 @@ const PLAN: Havsplan = {
     { x: 0, y: 2.1, z: -194, r: 2.3, kraft: [13.2, 8.6] },
   ],
   // Svampen med bubblan står längst till vänster, så att hela vägen över maneterna syns. Flötet sitter fast på murens krön, med ett rep ner till nätet.
-  blas: { svamp: { x: -7.6, z: -176.6, topp: 1.5 }, marke: { x: -9.6, z: -175.4 }, flote: [4.8, 9, -198.2], ner: [2.8, 0.4, -190.2] },
+  blas: { svamp: { x: -7.6, z: -176.6, topp: 1.5 }, marke: { x: -9.6, z: -175.4 }, flote: [4.8, 9, -198.2], ner: [2.8, 0.4, -190.2], kant: { z: PLATS.mur2 + 2.8, topp: 7.2 } },
   fors: FORSEN,
   rocka: ROCKAN,
   // Dungarna ligger om varandra. Från den andra går en lur bort till en tratt bakom hundarna, och till den tredje får den lilla smita ut.
@@ -224,7 +224,7 @@ const moment: Moment[] = [
     return {
       id: 'uppblast', scen: 2, x: B.svamp.x, z: B.svamp.z, klar: (v: Varld) => revet(v).blas!.fas === 'klar' || over(v, FORBI.mur2),
       skall: (v: Varld, i: H2) => fram(v, i) ?? { x: B.svamp.x + 1.2, z: B.svamp.z + 0.6, nara: 0.5, gor: revet(v).blas!.bubbla >= 1 ? 'skall' as const : undefined },
-      klibb: (v: Varld, i: H2) => fram(v, i) ?? (revet(v).blas!.lyfter ? { x: -2.6, z: -186, nara: 1 } : { ...B.marke, nara: 0.5, gor: revet(v).blas!.redo(v.hundar[i]) ? 'skall' as const : undefined }),
+      klibb: (v: Varld, i: H2) => fram(v, i) ?? (revet(v).blas!.lyfter ? { x: -2.6, z: -186, nara: 1 } : { ...B.marke, nara: 0.9, gor: revet(v).blas!.redo(v.hundar[i]) ? 'skall' as const : undefined }),
     };
   })(),
   // Sedan upp på den stora maneten.

@@ -42,7 +42,7 @@ export function uppblast(vy: Varldsvy, hav: Havet, bubblor: Bubblor) {
   const marke = new Startmarke(vy, 'klibb'), knappar = (['skall', 'klibb'] as const).map((vem) => new Handlingsknapp(vem, 0.62)), ringen = vy.ring(1.15, 'skall', 'klick', p.svamp.x, 0.07, p.svamp.z);
   vy.rot.add(bubblan, flote, nat, rep, ...knappar.map((k) => k.g));
   const a = new THREE.Vector3(), b = new THREE.Vector3(), upp = new THREE.Vector3(0, 1, 0);
-  let sett = q.los, boll_: ReturnType<typeof ballong> | null = null, r = 0, rf = 0, puff = 0;
+  let sett = q.los, boll_: ReturnType<typeof ballong> | null = null, r = 0, rf = 0, puff = 0, rida = 0;
   vy.uppdatera.push((t, dt) => {
     const liten = vy.v.med('skall') as 0 | 1, stor = (1 - liten) as 0 | 1, h = vy.v.hundar[liten], k = vy.v.hundar[stor], mitt = (h.z + k.z) / 2, nara = mitt < -150 && mitt > -222;
     // Flötet far mot ytan, repet följer med, och sedan lyfter nätet.
@@ -64,6 +64,11 @@ export function uppblast(vy: Varldsvy, hav: Havet, bubblor: Bubblor) {
     if (q.los >= 0 && sett < 0) bubblor.moln(fx, fy, fz, 16, 0.18, 2.6);
     sett = q.los;
     if (q.los >= 0 && S < 26 && (puff -= dt) < 0) (puff = 0.06), bubblor.ny(flote.position.x, flote.position.y - 0.9, flote.position.z, 0.07 + Math.random() * 0.1, 0.5);
+    // Där nätet satt fast i muren bubblar det sedan längs hela kanten, tätast där hundarna är.
+    if (q.bubblar && nara && mitt > p.kant.z - 4) for (rida += dt * 70; rida > 1; rida--) {
+      const vid = rida % 2 < 1 ? h.x : k.x, x = max(-12, min(12, Math.random() < 0.75 ? vid + (Math.random() - 0.5) * 5 : (Math.random() - 0.5) * 24));
+      bubblor.ny(x, Math.random() * p.kant.topp * 0.8, p.kant.z + 0.1 + Math.random() * 0.9, 0.05 + Math.random() ** 2 * 0.17, 0.2, 2.4);
+    }
     if (q.fas === 'pyser' && nara) for (let n = 0; n < 2; n++) bubblor.ny(h.x + (Math.random() - 0.5) * 0.5, h.y + 0.4, h.z + 0.2, 0.05 + Math.random() * 0.11, 1.2);
     // Bubblan växer ur svampen tills någon sväljer den.
     const v = q.bubbla;

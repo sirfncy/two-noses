@@ -11,7 +11,7 @@ const mjuk = (v: number) => { const q = klam(v); return q * q * (3 - 2 * q); };
 const mot = (k: number) => 1 - Math.exp(-k * DT);
 
 /** Svampen som blåser den stora bubblan, märket där den stora ställer sig, och flötet uppe på muren som håller nätet på plats. */
-export interface Blasplan { svamp: { x: number; z: number; topp: number }; marke: { x: number; z: number }; flote: P3; ner: P3 }
+export interface Blasplan { svamp: { x: number; z: number; topp: number }; marke: { x: number; z: number }; flote: P3; ner: P3; /** Framsidan på muren och hur hög den är. När nätet är borta stiger bubblor längs den. */ kant: { z: number; topp: number } }
 
 /**
  * Uppblåst: den lilla sväljer en stor luftbubbla och blir rund som en ballong. Den stora knuffar i väg honom, och han studsar mellan maneterna.
@@ -34,6 +34,8 @@ export class Uppblast {
   los = -1;
   stiget = 0;
   private forsok = 0;
+  /** Missar i rad på samma manet. */
+  private irad = 0;
   private fran: P3 = [0, 0, 0];
   private till: P3 = [0, 0, 0];
   private lang = 1;
@@ -47,7 +49,19 @@ export class Uppblast {
     bygg.rund(p.svamp.x, p.svamp.topp, p.svamp.z, 0.5, p.svamp.topp, true);
     // Så länge nätet ligger på är den stora maneten hoptryckt och kastar ingen.
     this.kropp = bygg.rund(m.p.x, m.p.y + 0.5, m.p.z, m.p.r * 0.92, m.p.y + 0.5, this.fas !== 'klar');
-    m.fri = () => this.stiget > U.natFri;
+    m.fri = () => this.bubblar;
+    simning.vatten.push((h) => this.langsMuren(h));
+  }
+  /** Är nätet borta? Då stiger det bubblor längs hela muren. */
+  get bubblar() {
+    return this.stiget > U.natFri;
+  }
+  /** Bubblorna bär den som har simmat upp en bit, och tar den över kanten. Ingen behöver träffa rätt eller hinna trycka i tid. */
+  private langsMuren(h: HundLage): P3 | null {
+    const { z, topp } = this.p.kant, ut = h.z - z;
+    if (!this.bubblar || ut > U.ut || ut < -3.5) return null;
+    const nara = mjuk((U.ut - ut) / 0.8), upp = mjuk((h.y - U.fran) / 0.8) * mjuk((topp + 1.5 - h.y) / 0.9), over = mjuk((h.y - topp + 0.35) / 0.5);
+    return [0, nara * upp * U.bar, -nara * over * U.over];
   }
   private get liten(): H2 {
     return this.v.med('skall') as H2;
@@ -61,7 +75,11 @@ export class Uppblast {
   }
   /** Är det dags att trycka för nästa studs? Efter två missar är det nästan alltid det. */
   get dags() {
-    return this.fas === 'flyger' && !this.tryckt && this.mal < this.maneter.length - 1 && this.lang - this.tid < (this.missar >= 2 ? 0.75 : U.fonster);
+    return this.fas === 'flyger' && !this.tryckt && this.mal < this.maneter.length - 1 && (this.nyss || this.lang - this.tid < (this.missar >= 2 ? 0.75 : U.fonster));
+  }
+  /** Har han nyss landat utan att ha tryckt? Då räknas ett sent tryck ändå, och han far vidare därifrån. */
+  private get nyss() {
+    return this.lang === U.stalle && this.tid < U.sent;
   }
   /** Står den stora där han kan knuffa? */
   redo(h: HundLage) {
@@ -76,7 +94,7 @@ export class Uppblast {
     const { bygg } = this;
     if (i !== this.liten) {
       const l = this.v.hundar[this.liten];
-      this.mal = 0;
+      this.mal = this.irad = 0;
       this.luft = U.flyg;
       this.fas = 'flyger';
       this.ivag([l.x, l.y, l.z], this.toppen(0), U.arc, 1.6);
@@ -91,8 +109,9 @@ export class Uppblast {
       bygg.hand('hav:svaljer', h.x, h.y, h.z, i);
       bygg.framsteg();
     } else {
-      this.tryckt = true;
       bygg.hand('hav:takten', h.x, h.y, h.z, i, this.mal);
+      if (this.nyss) this.vidare([h.x, h.y, h.z]);
+      else this.tryckt = true;
     }
   }
   private toppen(n: number): P3 {
@@ -101,6 +120,14 @@ export class Uppblast {
   }
   private ivag(fran: P3, till: P3, lang: number, hog: number) {
     Object.assign(this, { fran, till, lang, hog, tid: 0, tryckt: false });
+  }
+  /** Från en manet till nästa, och från den sista rakt på flötet. */
+  private vidare(fran: P3) {
+    const n = ++this.mal;
+    this.irad = 0;
+    this.bygg.framsteg();
+    if (n === this.maneter.length - 1) { const [a, b, c] = this.p.flote; this.ivag(fran, [a, b - 0.75, c + 0.75], U.arc * 1.25, 1.4); }
+    else this.ivag(fran, this.toppen(n), U.arc, U.hog);
   }
   private landa() {
     const sist = this.maneter.length - 1, { bygg } = this;
@@ -113,12 +140,8 @@ export class Uppblast {
     }
     const [x, y, z] = this.till;
     bygg.hand('hav:boing', x, y, z, this.liten, this.mal);
-    if (this.tryckt || this.missar >= 5 || this.forsok > 1) {
-      const n = ++this.mal;
-      bygg.framsteg();
-      if (n === sist) { const [a, b, c] = this.p.flote; this.ivag([x, y, z], [a, b - 0.75, c + 0.75], U.arc * 1.25, 1.4); }
-      else this.ivag([x, y, z], this.toppen(n), U.arc, U.hog);
-    } else this.missar++, this.ivag([x, y, z], [x, y, z], U.stalle, 1.5);
+    if (this.tryckt || this.irad >= 3 || this.forsok > 0) this.vidare([x, y, z]);
+    else this.missar++, this.irad++, this.ivag([x, y, z], [x, y, z], U.stalle, 1.5);
   }
   private pys() {
     const h = this.v.hundar[this.liten];
@@ -185,7 +208,7 @@ export class Uppblast {
       Object.assign(h, { vx: 0, vy: 0, vz: 0 });
       this.fas = this.los >= 0 ? 'klar' : 'vantar';
       this.tid = 0;
-    } else if (this.luft <= 0 && this.mal < this.maneter.length - 1) this.forsok++, this.pys();
+    } else if (this.luft <= 0 && !this.tryckt && this.mal < this.maneter.length - 1) this.forsok++, this.pys();
     else if (this.fas === 'flyger' && this.tid >= this.lang) this.landa();
   }
 

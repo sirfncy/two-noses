@@ -122,12 +122,19 @@ export class Kittlig extends Snacka {
   vila = 9;
   skrattar = -1;
   private narmast = 0;
+  /** Så långt ut har den som drar kommit, och hur länge det har tagit stopp där. */
+  private langst = 0;
+  private stopp = 0;
   /** Den som drog senast. Samma hund två gånger i rad kittlar inte. */
   private senast: H2 | -1 = -1;
   constructor(p: Snackplats, nr: number, r: Revet) {
     super(p, nr, r);
     r.bygg.rund(p.x, p.y + 1.15, p.z, p.r * 0.94, 1.6, true);
     this.krok = { id: p.id, x: p.x, z: p.z, y: [p.y + 0.2, p.y + 1.7], kant: true, fram: 2, r: p.r, ligger: p.y + 0.4, kan: () => !this.tagen && this.skrattar < 0 };
+  }
+  private borjaOm() {
+    this.narmast = 9;
+    this.langst = this.stopp = 0;
   }
   /** Åt vilket håll en hund ska dra: rakt ut, och lite framåt så att slangen ligger kvar. */
   ut(i: H2): [number, number] {
@@ -145,12 +152,17 @@ export class Kittlig extends Snacka {
     }
     if (s.krok !== this.krok) this.tur = -1;
     else {
-      if (this.tur < 0) (this.tur = this.langt(v.hundar[0]) <= this.langt(v.hundar[1]) ? 0 : 1), (this.narmast = 9);
+      if (this.tur < 0) (this.tur = this.langt(v.hundar[0]) <= this.langt(v.hundar[1]) ? 0 : 1), this.borjaOm();
       const i = this.tur as H2, d = this.langt(v.hundar[i]);
       this.narmast = Math.min(this.narmast, d);
-      if (d - this.narmast > P.kittlaDrag && s.drar(i, [Math.sign(v.hundar[i].x - this.x), 0])) {
+      const drar = s.drar(i, [Math.sign(v.hundar[i].x - this.x), 0]);
+      // Är slangen redan så långt ute som det går är det vännens tur, annars drog den i evighet utan att något hände.
+      if (!drar || s.spand < 1 || d > this.langst + 0.05) (this.stopp = 0), (this.langst = d);
+      else this.stopp += DT;
+      if (this.stopp > 0.5) (this.tur = i ? 0 : 1), this.borjaOm();
+      else if (d - this.narmast > P.kittlaDrag && drar) {
         this.tur = i ? 0 : 1;
-        this.narmast = 9;
+        this.borjaOm();
         if (this.senast !== i) {
           this.senast = i;
           this.drag++;
