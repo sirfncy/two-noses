@@ -53,8 +53,8 @@ const FILMEN: [t: number, kam: [number, number, number], mot: [number, number, n
   [-5, [0.4, 3.6, 14], [0, 3.6, -6.8]], [-3.7, [1.4, 2.3, 9.8], [0, 5.1, -6.8]], [-2.1, [0.9, 2, 11.5], [0, 5.3, -6]], [0, [-1, 1.8, 17], [0, 5.6, -1.5]], [2, [0.6, 2.4, 21], [0, 5.4, 0]],
   // Ut över kanten: rakt ner i djupet, och sedan ut åt sidan med månen bakom.
   [4, [3, 6, 21], [0, 4.4, -1]], [6, [10.5, 13, 15], [-0.5, 1.6, -6]], [7.2, [17, 10.5, 9], [-1, 3.2, -3]], [9, [22.5, 5.4, 1], [-1, 5.6, 0]], [11, [20.5, 5.4, -8], [-1, 5.2, 0]],
-  // In mot gryningen och havet.
-  [13.2, [14, 8.4, 12], [0, 4, -5]], [15.2, [4, 9, 20], [0, 2.8, -9]], [17.4, [0.2, 7, 17.5], [0, 2.4, -8]], [LANDAR, [0, 5.4, 14.5], [0, 2.4, -4]],
+  // In mot gryningen och havet. Långt nog från henne att vingen aldrig fyller bilden.
+  [12.1, [21, 8, 4], [-0.5, 4.6, -2]], [13.3, [16.5, 10.6, 15], [0, 3.6, -5]], [15.3, [5, 10.6, 22.5], [0, 2.8, -9]], [17.4, [0.2, 7, 17.5], [0, 2.4, -8]], [LANDAR, [0, 5.4, 14.5], [0, 2.4, -4]],
 ];
 /** När jätteträdet vaknar: nära hjärtat, bakåt medan kronan tänds, högt över labyrinten där de gick, och ner genom kronan till havet på andra sidan. */
 const VAKNAR_TRADET: [t: number, kam: [number, number, number], mot: [number, number, number]][] = [
