@@ -45,6 +45,8 @@ const DIT: Nyckel[] = [[0, [0.28, 4.66, 5.94], [0.34, 3.2, -0.44]], [1.1, [0.24,
 /** När allt har blivit vanligt stort: kramkalaset, och sedan sakerna som kommer hem. */
 const HEMMAKAM: Nyckel[] = [[8.4, [0.05, 1.95, -3.35], [0, 1.32, -9.4]], [10.7, [0.1, 1.85, -3.95], [0.05, 1.36, -9.4]], [12.3, [-0.1, 2.3, -2.6], [0, 1.08, -8.9]], [13.8, [-0.1, 2.3, -2.6], [0, 1.08, -8.9]], [14.9, [0.25, 2.1, -3.0], [0.4, 1.15, -8.9]], [16, [0.35, 2.25, -2.6], [0.08, 1.18, -8.9]], [17.4, [0.45, 2.22, -2.3], [0.08, 1.27, -8.9]], [22.1, [0.8, 2.18, -2.45], [0.06, 1.28, -8.9]], [23.8, [0.72, 2.08, -2.8], [0.04, 1.27, -9]]];
 const FOV = 36;
+/** Sekunder innan familjen börjar kasta skugga. Dörren har då öppnats några grader. */
+const SKUGGAN = 0.55;
 
 /** Slutets delar i ordning. Rummet spelas i kapitlets värld, och segerskärmen visas ovanpå det. Hemresan och morgonen har egna scener. */
 type Del = 'rummet' | 'segern' | 'hemat' | 'morgonen';
@@ -180,6 +182,8 @@ export class Slutet implements Resa, Framkomst, Filmen {
   }
   private rummet(dt: number) {
     const t = (this.t += dt), l = laget(t), H = this.v.v.hundar;
+    // Så länge dörren bara står på glänt syns inga skuggor där inne, och då är bilden som tyngst.
+    this.familjen.skinn.children[0].castShadow = t > SKUGGAN;
     this.fore = H.map((h) => ({ ...h }));
     H.forEach((h, i) => {
       const stor = i === this.stor, nr = stor ? 1 : 0, hopp = IN.hopp[nr], ner = iVarlden({ s: STOR, x: TROSKEL[0], z: TROSKEL[2] }, NER[nr]);

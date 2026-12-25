@@ -1,7 +1,7 @@
 import { INST } from '../installningar';
 import { stenplats } from './korken';
 import type { Revet } from './revet';
-import type { H2, Handtag, Krok } from './simning';
+import { sjunkfart, type H2, type Handtag, type Krok } from './simning';
 import type { HundLage } from './varld';
 
 const DT = INST.steg, P = INST.hav.pussel;
@@ -49,7 +49,7 @@ export class Jattemussla {
   /** Bubblan håller den lilla i mitten och bär den uppåt. */
   bubblan(h: HundLage, i: H2): [number, number, number] | null {
     if (!this.bar || this.r.v.typer[i].storlek !== 'liten') return null;
-    return [(this.p.svamp.x - h.x) * 11, (this.y - 0.45 - h.y) * 9 + INST.hav.sjunk, (this.p.svamp.z - h.z) * 11];
+    return [(this.p.svamp.x - h.x) * 11, (this.y - 0.45 - h.y) * 9 + sjunkfart(h.vy), (this.p.svamp.z - h.z) * 11];
   }
   private spricker() {
     // Den låter bara när någon är i närheten.

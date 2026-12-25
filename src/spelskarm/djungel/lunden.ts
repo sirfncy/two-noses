@@ -14,7 +14,7 @@ export function lunden({ fast }: Scen) {
   const buske = [0, 1].map((n) => lov(1.25, n * 5 + 2, 0.8)), blom = [jatteblomma(1.5, 0.95, F.rosa, F.gul, 6, 0.55, '#fff0d8'), jatteblomma(1.9, 0.85, F.orange, F.rod, 7, 0.35), jatteblomma(1.3, 0.9, F.lila, F.gul, 6, 0.7), jatteblomma(1.7, 0.9, F.turkos, F.vit, 6, 0.5)];
   const smatt = [blomklunga(5, 0.8, [F.rosa, F.vit], 1), blomklunga(5, 0.8, [F.gul, F.orange], 2), blomklunga(5, 0.8, [F.lila, F.bla], 3)], svampar = [svamp(0.8, 0.62, F.rod), svamp(0.5, 0.45, F.orange), svamp(1.1, 0.75, F.lila)], stenar = [0, 1, 2].map((n) => mossten(0.9 + n * 0.3, 0.8 + n * 0.3, n * 4));
   // Längs sidorna, tätt närmast vägen och glesare inåt skogen. Lavan har inga växter.
-  for (let k = 0, z = 34; z > -500; k++, z -= 2.55) for (const s of [-1, 1]) {
+  for (let k = 0, z = 34; z > OAR[0][1] + 13; k++, z -= 2.55) for (const s of [-1, 1]) {
     const r = (n: number) => slump(k * 2 + (s > 0 ? 1 : 0), n), vatten = VATTEN.some(([a, b]) => z < a + 0.6 && z > b - 0.6) || (z < -414 && z > -473), torr = z < -474, x0 = vatten ? 26 : 14.6, zz = z + r(1) * 1.8;
     const x = s * (x0 + r(2) * 1.9), v = r(3) * P * 2, val = Math.floor(r(4) * 10);
     if (val < 4) S(orm[val], x, zz, v, 0.85 + r(5) * 0.5); else if (val < 6) S(blad[val - 4], x, zz, v, 0.9 + r(5) * 0.4); else if (val < 7) S(hog[k % 2], x + s * 0.8, zz, v); else if (val < 9 && !torr) S(blom[(k + (s > 0 ? 2 : 0)) % 4], x, zz, v, 0.9 + r(5) * 0.35); else S(buske[k % 2], x, zz, v, 0.9 + r(5) * 0.4, yta(x, zz) + 0.45);
@@ -35,7 +35,7 @@ export function lunden({ fast }: Scen) {
     if (val < 3) Q(smatt[val], x, zz, r(4) * 6, 1, y); else if (val < 5) S(svampar[(k + val) % 3], x, zz, r(4) * 6, 0.7 + r(5) * 0.4, y); else if (val < 6) Q(orm[k % 4], x, zz, r(4) * 6, 0.5, y); else S(stenar[k % 3], x, zz, r(4) * 6, 0.62, y - 0.08);
   }
   // Lianer mellan träden, högt över vägen långt fram och nära sidorna.
-  for (let k = 0, z = 20; z > -498; k++, z -= 17) {
+  for (let k = 0, z = 20; z > OAR[0][1] + 15; k++, z -= 17) {
     const s = k % 2 ? 1 : -1, r = (n: number) => slump(k, n + 40);
     Q(lian([s * 21, 13 + r(1) * 3, 0], [s * 15.5, 11 + r(2) * 3, -7], 3 + r(3) * 2, 0.12, 8, k), 0, z, 0, 1, 0);
     Q(lian([s * 17, 14, -2], [s * 16.4, 3.5 + r(4) * 2, -2.6], 0, 0.09, 7, k + 3), 0, z, 0, 1, 0);

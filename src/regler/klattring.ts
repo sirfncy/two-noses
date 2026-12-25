@@ -276,7 +276,8 @@ export class GangLage {
     a.ut += (klam(tvars * this.g.halv + nara, -this.g.halv, this.g.halv) - a.ut) * Math.min(1, DT * 6);
     a.vingel = a.luft <= 0 && Math.abs(tvars) > 0.72 && Math.abs(langs) < 0.6 ? a.vingel + DT : Math.max(0, a.vingel - DT * 2.5);
     const sida = Math.sign(tvars) || 1;
-    if (a.vingel > G.ramlar) {
+    // Längst ut, där den ligger nästan på marken, kliver man bara av åt sidan.
+    if (a.vingel > (this.g.ramlar && q0.y < 0.45 && Math.min(a.s, this.langd - a.s) < 1 ? 0.15 : G.ramlar)) {
       const ner = this.g.ner?.(h.x, h.y, h.z, sida);
       if (ner) return this.hoppaNer(h, i, ner, bygg), true;
       if (this.g.ramlar) return this.av(h, i, fz * sida * 3.2, -fx * sida * 3.2, 3), h.antalHopp++, true;

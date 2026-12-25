@@ -146,6 +146,21 @@ export const HAVSLATER: Record<string, (h: Handelse, liten: boolean) => Later> =
   // Bubblan tar med sig den lilla, och till sist spricker den.
   lyfter: () => ({ in: [['plopp', 0.55, 0, { fart: 0.7 }], ...porl(3, 0.26, 0.1, 0.5)], annars: () => bubbla(260, 0, 0.2), ton: () => (tonen(261.63, 392, 0.4, { typ: 'sine', styrka: 0.16 }), ren(523.25, 0.4, 0.07, 0.3)) }),
   spricker: () => ({ in: [['plopp', 0.6, 0, { fart: 1.25 }], ...porl(5, 0.34, 0.03, 0.5)], annars: () => bubblor(8, 500, 0.02, 0.1), ton: () => tonen(784, 1318, 0.07, { typ: 'sine', styrka: 0.14 }) }),
+  // Draken: den lilla lyfter i slangen, och ett gnissel när den sträcks.
+  drake: () => ({ in: [dovt('svep', 0.36, 0, { fart: 0.8, dovt: 1800 }), ['rep-knak', 0.2, 0.05, { nr: 0, fart: 1.2, langd: 0.35, dovt: 2400 }]], annars: () => brus(0.4, 900, 0.25), ton: () => toner([392, 523.25, 659.26], 0.35, 0.12, 0, 0.08, 'triangle') }),
+  // Den stora släpper efter: slangen löper ut.
+  lopte: () => ({ in: [['rep-knak', 0.3, 0, { nr: 0, fart: 1.6, langd: 0.3, dovt: 2800 }], dovt('svep', 0.28, 0.02, { fart: 1.3, dovt: 2000 })], annars: () => brus(0.2, 1500, 0.2), ton: () => tonen(262, 523, 0.22, { typ: 'triangle', styrka: 0.12 }) }),
+  nadde: () => ({ in: [['klafs', 0.36, 0.22, { fart: 1.2 }], ['bubblor', 0.2, 0.2]], annars: () => bubblor(4, 520, 0.2, 0.08), ton: () => toner([523.25, 659.26, 783.99], 0.3, 0.14, 0.08, 0.07, 'triangle') }),
+  // Skallet kom, men slangen höll emot. Och: den for förbi ruskan.
+  spanns: () => ({ in: [['rep-knak', 0.3, 0, { nr: 0, fart: 0.9, langd: 0.4, dovt: 2200 }]], annars: () => knarr(160, 0, 0.08), ton: () => tonen(330, 294, 0.2, { typ: 'triangle', styrka: 0.1 }) }),
+  forbi: () => ({ in: [dovt('svep', 0.34, 0, { fart: 1.1, dovt: 1600 }), ...porl(3, 0.24, 0.1, 0.4)], annars: () => brus(0.3, 1000, 0.25), ton: () => tonen(392, 262, 0.34, { typ: 'triangle', styrka: 0.1 }) }),
+  // Pinnen rycks ut, och strax efter slår luckan i.
+  pinnen: (h) => ({ in: [['plopp', 0.5, 0, { fart: 0.9 }], dovt('tra-knak', 0.4, 0.02), dovt('gnissel', 0.2, 0.1, { fart: 0.8, langd: 0.3 }), dovt('tra-duns', 0.62, 0.42), dovt('sten-duns', 0.34, 0.43, { fart: 0.8 })], annars: () => (knarr(140, 0, 0.1), tonen(120, 55, 0.25, { styrka: 0.28, om: 0.42 })), ton: () => ren([523.25, 659.26, 783.99][(h.nr ?? 0) % 3], 0.6, 0.18, 0.05) }),
+  // Strömmen dör ut, och det blir stilla.
+  // Vattnet trycker upp luckorna i den sista strömmen igen, och till sist slår de i taket.
+  trycks: () => ({ in: [dovt('gnissel', 0.3, 0, { fart: 0.7, langd: 0.6 }), dovt('tra-knak', 0.3, 0.25, { fart: 0.8 })], annars: () => knarr(110, 0, 0.12), ton: () => tonen(196, 294, 0.7, { typ: 'triangle', styrka: 0.08 }) }),
+  uppigen: () => ({ in: [dovt('tra-duns', 0.6), dovt('tra-knak', 0.36, 0.05), dovt('svep', 0.36, 0.1, { fart: 0.8, dovt: 1300 })], annars: () => brus(0.4, 700, 0.3), ton: () => tonen(330, 196, 0.4, { typ: 'triangle', styrka: 0.1, om: 0.08 }) }),
+  lugnt: (h) => ({ in: [dovt('svep', 0.4, 0, { fart: 0.42, dovt: 900 }), ...porl(4, 0.28, 0.2, 0.9)], annars: () => brus(0.9, 480, 0.35), ton: () => toner([[392, 523.25, 659.26], [440, 587.33, 783.99], [523.25, 659.26, 783.99, 1046.5]][(h.nr ?? 0) % 3], 0.7, 0.15, 0.1, 0.1, 'triangle') }),
   ...HAJLATER,
 };
 
@@ -190,7 +205,10 @@ export class Havsbrus {
     if (simning.krok && simning.spand > 0.8 && igen('spand', 0.5, 0.9) && !spela('rep-knak', { styrka: slump(0.14, 0.22), fart: slump(0.85, 1.25), langd: 0.45, dovt: 2400 })) tonen(slump(300, 360), slump(420, 480), 0.16, { typ: 'triangle', styrka: 0.045 });
     // Allt som forsar: bubblorna ur hålet där korken satt, strömmen och läckorna. De är långt ifrån varandra.
     const { propp, fors } = revet, hal = propp?.borta ? klam(1.2 - Math.hypot(x - propp.p.x, mitt - propp.p.z) / 13) : 0, inne = fors ? (fors.fas === 'aker' ? 0.7 + 0.6 * klam(fors.fart / 13) : klam(1 - Math.max(mitt - fors.p.z0 - 3, fors.p.z1 - 3 - mitt) / 14) * +(mitt > fors.p.z0 - 1 || mitt < fors.p.z1 + 1)) : 0, lacker = u?.lackor.length ?? 0;
-    if (hal > 0) runt('fors', 0.15 * hal, 1.45, 0.3);
+    // Strömmarna i början hörs starkast bredvid den som är på tur.
+    const ur = revet.draken?.nu, drag = ur ? klam(1.25 - Math.abs(mitt - ur.p.sten.z) / 13) * ur.styrka : 0;
+    if (drag > 0) runt('fors', 0.2 * drag, 0.86, 0.2);
+    else if (hal > 0) runt('fors', 0.15 * hal, 1.45, 0.3);
     else if (inne > 0) runt('fors', 0.24 * inne, 0.72, 0.2);
     else if (lacker) runt('fors', 0.11 + 0.05 * lacker, 1.8, 0.1);
     if (!u || u.framme) return;

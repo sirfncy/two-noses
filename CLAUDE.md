@@ -150,6 +150,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Vattenfallet (`vattenfallet.ts`) forsar tills den stora drar ner luckan i repet och håller den där. Lövhögarna är `lovhogar.ts` i reglerna och i bilden.
 - Rotlabyrinten är `irrgangen.ts` (regler, bana) och `irrgangsvy.ts`: återvändsgränder och två ställen där den ena öppnar för den andra. Inget rör sig av sig självt där.
 - Den levande labyrinten är `labyrinten.ts` (regler, bana), med häckarna i `hackar.ts` och resten i `labyrintvy.ts`. Vägen byts tre gånger (`byter`), och i varje läge finns det en väg fram från varje ruta, det testas. Jätteträdet är `jattetradet.ts` och `jattetradvy.ts`.
+- Ingen blir kvar i skogen: `utanfor` i `skogen.ts` samlar allt som en bubbla hämtar ifrån. Den som har gått vilse i mörkret bärs till lyktan (`vilse` och `hos` i `skogsmorker.ts`), och den som har kommit förbi en port som bara öppnas från andra sidan bärs tillbaka. Frön som en gång fastnade ligger i `tester/bokskogen-slump.test.ts`, resten provar `npm run slump -- bokskogen`.
 - Lysbäret (`lysbaren.ts`, `lysbarvy.ts`) gör den som äter lätt som ett frö. De höga svamparna (`mjuk` på hatten) håller bara när vännen lyser på dem: Echo skäller, och Kåda ställer sig under. Den som svävar väcker dem aldrig själv.
 - Alla ben i skogen ska synas från början och gå att ta, det provar `tester/bokskogen-benen.test.ts` ett ben i taget.
 - Under flykten och när trädet vaknar syns så mycket på en gång att det som är långt bort ritas enklare (`forenkla` i `skogskamera.ts`).
@@ -160,6 +161,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 ## Korallrevet (kapitel 4)
 
 - Reglerna samlas i `src/regler/havet.ts`: `simning.ts` (simtagen och slangen som håller ihop hundarna), `revet.ts` (pusslen), `roddbat.ts`, `havshyss.ts`, `vraket.ts` (ubåten, vraket och färden upp) och `simhund.ts` (datorns hund). Allt som går att justera ligger i `INST.hav`.
+- Strömmarna före korken är `draken.ts` (bilden `drakvy.ts`, tiderna i `INST.hav.drake`, platserna i `DRAKEN` i banfilen). Den stora håller i stenen med svansen, den lilla svävar som en drake i slangen, och skallet och släppet ska komma tätt ihop, i vilken ordning som helst. I den tredje strömmen trycker vattnet upp luckorna igen (`oppnas`), högst två gånger. Varje miss gör det lättare.
 - Pärlorna sitter i tre snäckor med var sitt sätt att öppna dem (`src/regler/snackorna.ts`). De träs på slangen och lyser upp vägen (`parlband.ts`), väcker porten och blir ljuset i ubåtens lykta. Klipporna och bankarna står i `src/varldar/revvallar.ts`, som både kropparna och bilden läser.
 - Slangen drar aldrig med ett ryck. Den kan hakas fast i saker och lägger sig runt en stolpe (`krokar`) när hundarna simmar på var sin sida. Så fungerar alla pussel där båda drar.
 - Slangen i bild (`slangvy.ts`) går alltid runt hundarna och glaset, aldrig igenom: `inTill()` ger den sista biten in till hjälmen och `undvik()` rundar av böjarna. Scenen dit använder samma delar.
@@ -167,6 +169,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Ljuden ligger i `havsljud.ts`: `HAVSLATER` säger vilka inspelningar som hör till varje händelse, med toner i C-dur ovanpå, som musiken. `Havsbrus` sköter bakgrunden, som byts när ubåten bryter ytan. Tassarna är tysta när hunden simmar (`tass` i `havsvy.ts`).
 - Runt varje skål är det luft på riktigt (`INST.hav.luft`). Där faller hunden ner till skålen, glaset i hjälmen lyfter av sig självt och hänger i slangen (`glaset` i `slangvy.ts`), och det sätter sig på plats när hunden simmar ut.
 - Slangen går nästan ner till botten och delar sig där till hundarna, så att det syns när den går runt något.
+- `sjunk` i `INST.hav` är två farter: sakta så länge hunden är på väg upp, så att simtagen bär högt, och fort på väg ner (`sjunkfart` i `simning.ts`). När ballongen har slagit loss nätet bubblar det längs hela muren, och bubblorna bär båda över kanten (`langsMuren` i `uppblast.ts`), så att ingen behöver träffa rätt.
 - `forsen.ts` är den forsande strömmen genom ringarna, `rockan.ts` jätterockan som båda rider på och `uppblast.ts` när den lilla sväljer en bubbla och blir en ballong (alla i `src/regler/`). Bilderna är `strom.ts`, `rockvy.ts` och `uppblastvy.ts`, och tiderna ligger i `INST.hav`. När rockan hoppar ur vattnet är det `ytan.ts` som ritas.
 - Ubåten ritas i `ubat.ts`, som andra scener kan använda. Färden i bild är `fard.ts`, och då syns vraket i genomskärning.
 - Inne i vraket är det svart (`vrakmorker.ts`): ett mörker över hela bilden med hål där lampan lyser och runt kupolerna. Ljuset stannar vid väggar, golv och stängda dörrar. Det som ska synas i mörkret, som ringar, knappar och pilar, ritas efter det (`renderOrder` 7 och genomskinligt material). Benen har bara ett svagt glitter tills lampan träffar dem.
@@ -256,6 +259,8 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Chilin är kapitlets kraft (`chilin.ts`): den lilla blir snabb och får eld i munnen en kort stund. Elden bränner riset, men gejsrarna släcker den om inte den stora sitter på dem.
 - Lianerna (`lianerna.ts`): de första har en var, den tjocka bär båda, och i trapetsen fångar den stora den lilla i farten.
 - Den som sprutar vatten på lavan gör den till sten en kort stund (`lavan.ts`), så att vännen kan springa över.
+- Aningarna (`aningar.ts` i bilden) är stegen, träden som knakar och ringarna i skålens vatten långt innan tyrannosaurien syns. De finns bara i bild och ljud, och varje gång är den närmare (`ANINGAR`).
+- Jakten (`jakten.ts`, bilden `jaktvy.ts`, `INST.dino.jakt`): tyrannosaurien är glad och vill leka tafatt. Hundarna springer av sig själva, spelarna styr i sidled, hoppar och trycker. Den som missar studsar upp på dess nos och får en ny chans, och varje miss gör just det trädet lättare. Den stannar alltid bakom jättens stam och kommer aldrig fram till lavan. Allt efter porten ligger `JAKTEN` meter längre fram (`fram()` i banfilen), och bilden läser samma tal.
 - Bilden börjar i `src/spelskarm/djungelvy.ts`, med en `Del` per pussel i `src/spelskarm/djungel/`. `mark.ts` är marken: fråga `yta(x, z)`. `stamning.ts` är ljuset och kamerans lägen, `himmel.ts` vulkanen och det svarta hålet, `dinos.ts` djuren.
 - Det svarta hålet hänger över vulkanen från början och växer för varje del av banan. Där börjar nästa scen.
 - `Stilla.lagg(form, x, y, z)` lägger saken i det stycke av banan där `z` är. Baka aldrig in platsen i formen, då ritas den hela tiden.
@@ -287,7 +292,10 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Mattes solglasögon (`solglasogon.ts`) och barnets solhatt (`solhatt.ts`) ligger längst ner i kassen (`UNDERST` i `hemlamning.ts`) och är på hela vägen hem och nästa morgon. `PA_MATTE` och `PA_BARNET` säger var de sitter.
 - Segerskärmen räknar godiset ur `hamtaSkatten()`. Är allt godis i hela spelet hittat får hundarna gyllene halsband (`guldbandet.ts`).
 - Varje händelse `kontor:…` har en rad i `LJUD` i `kontorsljud.ts`, och slutets ljud ligger i listorna i `slutljud.ts`. Det testas. Bakgrunden byts från rum till rum, därför finns ingen rad i `BAKGRUND`.
-- Två datorhundar ska klara kapitlet på högst 330 sekunder. Kör `tester/kontoret*.test.ts` när banan eller reglerna ändras, `tester/svartahalet.test.ts` när scenen dit eller starten ändras och `tester/slutet.test.ts` när något efter sista dörren ändras.
+- Kontorsstolsracet (`kontor/stolsracet.ts`, bilden `kontor/racvy.ts`, tiderna i `INST.kontor.stolsrace`) ligger före den sista dörren. Kåda skjuter på, bromsar och hoppar upp, och Echo styr med sin tyngd och skäller upp dörrarna. Banan står i listorna överst i filen, och reglerna, bilden och datorns hund läser dem därifrån. Efter en krock börjar de om från närmaste plats i `STARTER`.
+- `lugnet` i `kontor/grund.ts` gör det lättare för varje miss. Ett försök som kommer för sent måste räknas som en miss, annars kommer hjälpen aldrig.
+- Vid sista dörren är bilden precis under 800 000 trianglar: lägg inget mer där.
+- Två datorhundar ska klara kapitlet på högst 390 sekunder. Kör `tester/kontoret*.test.ts` när banan eller reglerna ändras, `tester/svartahalet.test.ts` när scenen dit eller starten ändras och `tester/slutet.test.ts` när något efter sista dörren ändras.
 
 ## Ett nytt kapitel
 

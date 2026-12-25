@@ -73,6 +73,12 @@ test('utan tryck studsar han på stället, blir mindre i tre steg och pyser hem,
   vanta(v, 14, () => q.fas === 'klar' || q.fas === 'vantar');
   expect(q.fas).toBe('klar');
 });
+test('den som trycker strax efter landningen far ändå vidare, och luften tar aldrig slut mitt i ett språng', async () => {
+  const v = await ivag(), q = blas(v);
+  let landat = -1, n = 0;
+  const tid = vanta(v, 20, () => { const boing = v.handelser.filter((h) => (h.typ as string) === 'hav:boing').length; if (boing) landat = n; n++; v.handelser.length = 0; return q.fas === 'klar' || q.fas === 'vantar'; }, () => ({ formaga: n - landat === 10 && landat > 0 ? 1 : 0 }), () => ({}));
+  expect([q.fas, tid < 14]).toEqual(['klar', true]);
+});
 test('knuffar ingen pyser han hem efter en stund, och bubblan växer igen', async () => {
   const v = await redo(), q = blas(v);
   vanta(v, 3, () => q.bubbla >= 1);
