@@ -273,7 +273,7 @@ test('flygturen bär båda hela vägen över ravinen, hur de än gungar, och lut
     v.hundar.forEach((h) => expect({ ombord: h.ombord, y: h.y < 0.4, z: h.z < -406, bubbla: h.bubbla }).toEqual({ ombord: '', y: true, z: true, bubbla: 0 }));
     // Aldrig ett ryck, och den som bara åker med når inget.
     expect(fart).toBeLessThan(13);
-    expect(bokskogen.godis.filter((q, n) => q.z < -331 && q.z > -405 && v.godis.has(n))).toHaveLength(ben);
+    expect(iLuften(SKOGEN.uggla).filter(([x, , z]) => v.godis.has(bokskogen.godis.findIndex((q) => q.x === x && q.z === z)))).toHaveLength(ben);
   }
 });
 
@@ -292,7 +292,7 @@ test('i luften lutar sig datorns hund med spelaren, och en som är ensam om att 
       if (dator) s[van] = k.las(v, van);
       v.steg(s);
     }
-    const tagna = bokskogen.godis.filter((q, n) => q.z < -331 && q.z > -405 && v.godis.has(n)).length;
+    const tagna = iLuften(SKOGEN.uggla).filter(([x, , z]) => v.godis.has(bokskogen.godis.findIndex((q) => q.x === x && q.z === z))).length;
     if (dator) expect(tagna, `spelaren är ${jag}`).toBeGreaterThanOrEqual(4);
     else expect(tagna, `ensam är ${jag}`).toBeLessThanOrEqual(2);
   }

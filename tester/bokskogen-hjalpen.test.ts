@@ -18,23 +18,21 @@ test('de två första missarna märks inte, och sedan växer hjälpen för varje
   expect(h.at(-1)).toBe(4);
 });
 
-test('den som blir rädd om och om igen vågar sig längre ut i mörkret', async () => {
-  const v = await vid(4), s = iSkogen(v), tal: number[] = [];
-  Object.assign(s.lab.lykta, { vack: true, tand: 1 });
+test('den som blir rädd om och om igen får längre ljus av skallet', async () => {
+  const v = await vid(4), { ljuset } = iSkogen(v), tal: number[] = [];
   for (const n of [0, 2, 5, 20]) {
-    s.ljuset.skramd[0] = n;
-    s.ljuset.radd[0] = 0;
+    ljuset.skramd[0] = n;
+    ljuset.vagor.length = 0;
     const h = v.hundar[0];
-    Object.assign(h, { x: 0, z: SKOGEN_MORK, paMarken: true });
+    v.steg([{ ...STILLA, formaga: 1 }, STILLA]);
+    expect(ljuset.vagor.length).toBe(1);
     let t = 0;
-    while (t < 200 && s.ljuset.skramd[0] === n) (s.ljuset.spaken(h, 0, { ...STILLA, z: -1 })), t++;
-    tal.push(t);
+    while (t < 600 && (t < 30 || ljuset.skalljus(h.x, h.z - 3) > 0)) v.steg([STILLA, STILLA]), t++;
+    tal.push(t / 60);
   }
-  for (let n = 0; n < 3; n++) expect(tal[n + 1]).toBeGreaterThan(tal[n]);
-  expect(tal[0] / 60).toBeCloseTo(S.mork.radd, 1);
+  for (let n = 0; n < 3; n++) expect(tal[n + 1]).toBeGreaterThan(tal[n] + 0.2);
+  expect(tal[0]).toBeCloseTo(S.mork.skall.kvar + 3 / S.mork.skall.fart, 1);
 }, 60_000);
-/** Långt inne i labyrinten, där inget lyser. */
-const SKOGEN_MORK = -452;
 
 test('den som blir sedd av ugglan gång på gång får mer tid för varje gång', async () => {
   const v = await vid(3), u = iSkogen(v).uggla, varning: number[] = [];

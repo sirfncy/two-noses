@@ -161,7 +161,7 @@ export class Ljuset {
       this.irrat[i] = Math.max(0, this.irrat[i] - DT * M.glomt);
       return s;
     }
-    const fore = this.radd[i], tal = M.radd + M.modig * hjalpen(this.skramd[i]), still = { ...s, x: 0, z: 0, hopp: 0 };
+    const fore = this.radd[i], tal = M.radd, still = { ...s, x: 0, z: 0, hopp: 0 };
     this.radd[i] += DT;
     this.irrat[i] += DT;
     if (this.radd[i] < tal) return s;
@@ -201,7 +201,9 @@ export class Ljuset {
 
   /** Efter steget. */
   steg() {
-    for (const q of this.vagor) q.t += DT;
+    // Den som har blivit rädd gång på gång får längre ljus av skallet: tiden går långsammare medan det lyser som starkast. Bilden läser samma tid.
+    const seg = 1 + M.langre * hjalpen(Math.max(...this.skramd));
+    for (const q of this.vagor) q.t += q.t > 0.8 && q.t < 2.4 ? DT / seg : DT;
     while (this.vagor.length && this.vagor[0].t > M.skall.r / M.skall.fart + M.skall.kvar + 3) this.vagor.shift();
     const h = this.v.hundar[this.kl];
     for (const q of this.lyktor) {
