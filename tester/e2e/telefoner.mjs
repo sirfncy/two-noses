@@ -144,8 +144,8 @@ async function helaKapitlet(nr) {
   kolla('scenen leder in i kapitlet', (await tills(() => spelar(nr), 25000)) !== null);
   await s.locator('#rubrik').waitFor({ state: 'hidden' });
   await s.keyboard.press('ArrowLeft');
-  // Öknen och Kontoret är längst. Två datorhundar får ta 330 sekunder på sig i Kontoret, och här spelar en av dem långsammare.
-  const r = await spelaKapitel(s, bild, nr === 8 || nr === 10 ? 420 : 300);
+  // De tre sista kapitlen är längst. Två datorhundar får ta 330 sekunder på sig i Kontoret, och här spelar en av dem långsammare.
+  const r = await spelaKapitel(s, bild, nr >= 8 ? 420 : 300);
   kolla(`datorn och en spelare klarar hela kapitel ${nr}`, r.klar, r.text());
   if (nr === 10) return slutet(s, bild, r);
   // På månen drar stjärnan ut bron först, och i öknen kommer tidsmaskinen upp.
