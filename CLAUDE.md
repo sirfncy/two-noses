@@ -102,6 +102,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - En himmel målas efter allt som är tätt: `renderOrder` 5 och längst bort (`gl_Position.z=gl_Position.w*.99999`), så att bara det som syns av den räknas ut. Det som inte syns i en yta ska inte heller räknas ut, till exempel is där det bara finns snö.
 - Bredden och färgen på en `kontur()` är värden utifrån, så att alla konturer delar på ett program. Baka aldrig in tal i en skuggare i onödan.
 - En värld eller scen som är slut lämnar tillbaka sitt minne med `slapp()` i `former.ts`.
+- Fysikmotorn (Rapier) är inbakad som text i sitt paket och var nästan halva koden. `vite.config.ts` gör den till en egen fil i bygget, och `hamtaMotorn` i `varld.ts` hämtar den redan när sidan öppnas.
 - Block kan vridas (`vrid` i `Block`). Fråga `kanterna(block)` efter ytterkanterna, räkna dem aldrig själv.
 - Den som spelar med datorn reagerar sent och står aldrig på en exakt fläck. Datorns hund ska därför hjälpa till så fort det går att förstå vad spelaren vill, och ett svar räknas om den första av de två var i tid. `langsam` i `tester/slump.ts` spelar varje kapitel så. Ett nytt samarbete ska klaras av den.
 - Bubblan bär bara tillbaka hunden och spricker så fort den är framme (`INST.bubbla`).

@@ -88,6 +88,20 @@ test('datorns hund som trampar på samma ställe hämtas till spelaren, men en s
   }
 });
 
+test('sitter spelaren redan på maskinen hämtas datorns hund dit, om den har kört fast på vägen', async () => {
+  const { v } = await vid(AKERN, 'gravaren2'), jag = new Kompis(true), ai = new Kompis();
+  v.ensam = 0;
+  for (let t = 0; t < 12 && !v.hundar[0].ombord; t += INST.steg) v.steg([jag.las(v, 0), STILLA]);
+  expect(v.hundar[0].ombord).toBe('gravaren2');
+  // Den trampar på stället borta vid pumpan och ber om en bubbla. Förut kom den aldrig, och spelaren fick sitta kvar och vänta.
+  stall(v, 1, 6, -262);
+  v.steg([STILLA, { ...STILLA, hamtas: true }]);
+  expect(v.hundar[1].bubbla).toBeGreaterThan(0);
+  let t = 0;
+  for (; t < 12 && !v.hundar[1].ombord; t += INST.steg) v.steg([STILLA, ai.las(v, 1)]);
+  expect(v.hundar[1].ombord).toBe('gravaren2');
+});
+
 test('är vännen ute på blommorna bärs den som står fast tillbaka till land', async () => {
   const { v } = await vid(TRADGARDEN, 'bagen'), { inre } = v as unknown as { inre: { trygg: number[] }[] }, [b1, , b3] = v.blommor.filter((q) => q.b.id.startsWith('b'));
   for (const q of v.blommor) q.kvar = 99;

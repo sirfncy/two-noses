@@ -529,6 +529,23 @@ test('den som spelar ensam styr humlan åt alla håll, två delar på det', asyn
   expect((await flyg(null, 1, { z: -1 })).y).toBeGreaterThan(1.5);
   expect(Math.abs((await flyg(null, 0, { z: -1 })).y)).toBeLessThan(0.2);
 });
+test('missar de öppningarna i häcken kommer hjälpen fortare för varje gång, tills det går av sig självt', async () => {
+  const v = await skapa(vidSkal(4, ['droppe', 'snigel', 'arta', 'port0', 'kruka', 'morot0', 'morot1', 'morot2'])), h = tradgarden.humla!, stod: number[] = [];
+  stall(v, 0, h.x - 0.5, h.z + 0.4, 4.2);
+  stall(v, 1, h.x + 0.5, h.z + 0.4, 4.2);
+  let fast = 0, t = 0;
+  // Ingen styr alls.
+  for (; t < 90 && !v.humla.framme; t += INST.steg) {
+    v.steg(v.humla.flyger ? [STILLA, STILLA] : [mot(v, 0, h.x, h.z), mot(v, 1, h.x, h.z)]);
+    if (!v.humla.fastnat && fast > INST.hjalpen.miss) stod.push(fast);
+    fast = v.humla.fastnat;
+  }
+  expect(v.humla.framme).toBe(true);
+  expect(stod.length).toBeGreaterThan(2);
+  expect(Math.max(...stod)).toBeLessThan(8);
+  expect(stod.at(-1)!).toBeLessThan(stod[0] * 0.55);
+  expect(t).toBeLessThan(50);
+});
 test('humlan skakar av sig hundarna i en båge och de landar på marken', async () => {
   const v = await skapa(vidSkal(4, ['droppe', 'snigel', 'arta', 'port0', 'kruka', 'morot0', 'morot1', 'morot2'])), typer: string[] = [];
   v.hundar.forEach((h) => (h.ombord = 'humla'));
