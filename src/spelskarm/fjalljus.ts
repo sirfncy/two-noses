@@ -31,7 +31,7 @@ const KANTEN: Ljus = { ...NATT, dis: '#7d9ae0', norrsken: 0.9 };
 const DAL: Ljus = { ...NATT, dis: '#4868b4', topp: '#122560', kvall: 0, luft: ['#c6d8ff', '#5268bc', 1.3], sol: ['#eef0ff', 1.55], norrsken: 0.8, berg: ['#34509a', '#b4c9f4'], hav: ['#7f9ce0', 0], sjunk: 0 };
 export const TOPPEN: Ljus = { ...NATT, dis: '#33509e', topp: '#0a1642', kvall: 0, luft: ['#bdd0ff', '#4a5fb6', 1.2], sol: ['#eef4ff', 1.55], norrsken: 0.95, hav: ['#7c98dc', 1], sjunk: 0.12 };
 /** Vid varje z gäller ett ljus, och däremellan tonar det. */
-const VAGEN: [number, Ljus][] = [[-50, SKYMNING], [-62, VAGGEN], [-74, VAGGEN], [-92, TUNNEL], [-140, TUNNEL], [-158, OARNA], [-240, OARNA], [-256, KANTEN], [-275, KANTEN], [-330, DAL], [-540, DAL], [-625, KANTEN], [-672, KANTEN], [-692, DAL], [-900, DAL], [-936, TOPPEN]];
+const VAGEN: [number, Ljus][] = [[-50, SKYMNING], [-62, VAGGEN], [-74, VAGGEN], [-92, TUNNEL], [-140, TUNNEL], [-158, OARNA], [-298, OARNA], [-314, KANTEN], [-333, KANTEN], [-388, DAL], [-598, DAL], [-683, KANTEN], [-730, KANTEN], [-750, DAL], [-958, DAL], [-994, TOPPEN]];
 
 const F = (s: string) => new THREE.Color(s);
 /** Ljuset mellan a och b, som en rad av tal. */

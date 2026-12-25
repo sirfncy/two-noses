@@ -2,6 +2,7 @@ import { INST } from '../installningar';
 import { Ankarliften, type Liftplan } from './ankarliften';
 import type { Yta } from './bana';
 import { Bjornen, type Bjornplats } from './bjornen';
+import { Bjornungen, type Ungplan } from './bjornungen';
 import { Blasten, type Blastplats } from './blasten';
 import { Chokladen, type Chokladplats } from './chokladen';
 import { inom, Kanor, kurva, Skuttare, type Kana, type P3 } from './fjallvagar';
@@ -48,6 +49,7 @@ export interface Fjallplan {
   isbitar: Isbit[];
   bagar: Bage[];
   bjorn: Bjornplats;
+  unge: Ungplan;
   gondol: Gondolplats;
   slade: Sladbana;
   lavin: Lavinplan;
@@ -83,6 +85,7 @@ export class Fjallet implements Tillagg {
   readonly blast: Blasten;
   readonly driva: Snodrivan;
   readonly bjornen: Bjornen;
+  readonly ungen: Bjornungen;
   readonly gondolen: Gondolen;
   readonly rulle: Snorullen;
   readonly choklad: Chokladen;
@@ -120,7 +123,8 @@ export class Fjallet implements Tillagg {
     this.blast = new Blasten(v, bygg, plan.blast, this.skutt);
     this.driva = new Snodrivan(v, bygg, plan.driva, this.skutt);
     this.gondolen = new Gondolen(v, bygg, plan.gondol, this.skutt);
-    this.bjornen = new Bjornen(v, bygg, plan.bjorn, this.skutt, (i) => this.gondolen.iKorgen(i));
+    this.bjornen = new Bjornen(v, bygg, plan.bjorn, this.skutt, (i) => this.ungen.undan(i));
+    this.ungen = new Bjornungen(v, bygg, plan.unge, this.skutt, this.bjornen);
     this.rulle = new Snorullen(v, bygg, plan.rulle, this.skutt);
     this.choklad = new Chokladen(v, bygg, plan.choklad, this.slade);
     this.krig = new Snobollskriget(v, bygg, plan.krig);
@@ -139,7 +143,7 @@ export class Fjallet implements Tillagg {
     this.glid = new Glid([
       [this.kulan, ['tid'], 0.1], [this.bjornen, ['x', 'z'], 0.4], [this.bjornen, ['drag', 'sno'], 0.2], [this.driva, ['drag', 'sjunk', 'f'], 0.2],
       [slunga, ['vinkel'], 0.4], [slunga.boll, ['x', 'y', 'z'], 0.6], [this.vinsch, ['inne', 'langd'], 0.3], [this.vinsch, ['vinkel'], 0.2], [this.rep, ['vinkel', 'spant'], 0.2], [this.propp, ['spant', 'ut'], 0.2],
-      [lavin.sida, ['0', '1'], 0.3], [lavin.fram, ['0', '1'], 0.3], [lavin, ['bom'], 0.2], [lavin.upp, lavin.upp.map((_, k) => `${k}`), 0.2], [this.halsduk, ['dragen', 'loss'], 0.2], [this.choklad, ['tippad', 'loss'], 0.2],
+      ...this.ungen.glid(), [lavin.sida, ['0', '1'], 0.3], [lavin.fram, ['0', '1'], 0.3], [lavin, ['bom'], 0.2], [lavin.upp, lavin.upp.map((_, k) => `${k}`), 0.2], [this.halsduk, ['dragen', 'loss'], 0.2], [this.choklad, ['tippad', 'loss'], 0.2],
     ]);
   }
   glider() {
@@ -149,9 +153,9 @@ export class Fjallet implements Tillagg {
   // ---------- Så flyttar kapitlet hundarna ----------
   styr(h: HundLage, i: 0 | 1, s: Styrning): boolean {
     this.vila[i] -= DT;
-    const egen = this.buren(h, i, s) || this.skutt.steg(h, i) || this.kulan.styr(h, i) || this.kanor.steg(h, i, s) || this.vinsch.styr(h, i, s) || this.driva.styr(h, i, s) || this.rep.styr(h, i, s) || this.gondolen.styr(h, i, s) || this.propp.styr(h, i, s) || this.bjornen.styr(h, i, s) || this.rulle.styr(h, i, s) || this.lavin.styr(h, i, s) || this.lift.styr(h, i, s) || this.choklad.styr(h, i) || this.slade.styr(h, i, s) || this.slunga.styr(h, i, s) || this.halsduk.styr(h, i, s) || this.blast.styr(h, i, s);
+    const egen = this.buren(h, i, s) || this.skutt.steg(h, i) || this.kulan.styr(h, i) || this.kanor.steg(h, i, s) || this.vinsch.styr(h, i, s) || this.driva.styr(h, i, s) || this.rep.styr(h, i, s) || this.gondolen.styr(h, i, s) || this.propp.styr(h, i, s) || this.bjornen.styr(h, i, s) || this.ungen.styr(h, i, s) || this.rulle.styr(h, i, s) || this.lavin.styr(h, i, s) || this.lift.styr(h, i, s) || this.choklad.styr(h, i) || this.slade.styr(h, i, s) || this.slunga.styr(h, i, s) || this.halsduk.styr(h, i, s) || this.blast.styr(h, i, s);
     if (egen) return true;
-    if (this.gondolen.borda(h, i, s, this.bjornen.forbi())) return true;
+    if (this.gondolen.borda(h, i, s, this.ungen.klar)) return true;
     if (h.paMarken) {
       this.isen.trycker(h, i, s);
       const kana = this.plan.kanor.find((k) => Math.hypot(h.x - k.vag[0][0], h.z - k.vag[0][2]) < k.r && Math.abs(h.y - k.vag[0][1]) < 0.6);
@@ -167,7 +171,7 @@ export class Fjallet implements Tillagg {
     return false;
   }
   spaken(h: HundLage, i: 0 | 1, s: Styrning) {
-    return this.krig.spaken(i) ?? this.flackar.spaken(h, i, s);
+    return this.krig.spaken(i) ?? this.ungen.spaken(h, i, s) ?? this.flackar.spaken(h, i, s);
   }
   /** Mark som alltid finns kvar, en bit från kanten. */
   private fastMark(h: HundLage) {
@@ -206,6 +210,7 @@ export class Fjallet implements Tillagg {
     this.isen.skall(h, i);
     this.lavin.skall(h, i);
     this.bjornen.skall(h, i);
+    this.ungen.skall(h, i);
     if (!this.spelar && this.plan.klockor.some(([x, , z]) => Math.hypot(x - h.x, z - h.z) < INST.forma.radie)) this.spelar = DT;
     const nara = (p: P3, r = N.sken.radie) => Math.hypot(p[0] - h.x, p[2] - h.z) < r && Math.abs(p[1] - h.y) < 5;
     this.ripor.forEach((q, n) => {
@@ -226,6 +231,8 @@ export class Fjallet implements Tillagg {
     if (this.vinsch.vid(h, i)) return { typ: 'egen', id: 'vinschen' };
     if (this.bjornen.vid(h, i)) return { typ: 'egen', id: 'rullasno' };
     if (this.propp.vid(h, i)) return { typ: 'egen', id: 'proppen' };
+    const unge = this.ungen.handling(h, i);
+    if (unge) return unge;
     if (this.gubbe.tag[i] < g.tag && Math.abs(h.y - g.y) < 0.6 && Math.hypot(h.x - g.x, h.z - g.z) < g.r + 1.5) return { typ: 'egen', id: 'snogubbe' };
     return null;
   }
@@ -235,6 +242,8 @@ export class Fjallet implements Tillagg {
     if (this.vila[i] > 0) return;
     if (id === 'halsduken') return (this.vila[i] = 0.4), this.halsduk.bit(h, i);
     if (id === 'rullen2') return (this.vila[i] = 0.5), this.rulle.gor(h, i);
+    if (id === 'stocken' || id === 'stampa' || id === 'lyft') return (this.vila[i] = id === 'stampa' ? 0.45 : 0.3), this.ungen.gor(h, i, id);
+    if (id === 'bar') return;
     if (id === 'liften') return (this.vila[i] = 0.5), this.lift.gor(h, i);
     if (id === 'chokladen') return (this.vila[i] = 0.5), this.choklad.gor(h, i);
     if (id === 'slade') return (this.vila[i] = 0.6), this.slade.stigPa(h, i);
@@ -257,7 +266,7 @@ export class Fjallet implements Tillagg {
   }
   /** Varm choklad i magen gör den lilla kvick. */
   kraft(i: 0 | 1) {
-    return this.choklad.kraft(i);
+    return this.choklad.kraft(i) ?? this.ungen.kraft(i);
   }
   /** Till den höga stjärnan går bara ljuset som den stora håller i. Hämtades den dit skulle ingen av dem komma ner. */
   utanfor(i: 0 | 1, p: { x: number; y: number; z: number }): [number, number, number] | null {
@@ -291,6 +300,8 @@ export class Fjallet implements Tillagg {
     this.blast.steg();
     this.driva.steg();
     this.bjornen.steg();
+    this.ungen.steg(styr);
+    this.ungen.efterat();
     this.gondolen.steg();
     this.rulle.steg();
     this.choklad.steg();
@@ -320,6 +331,9 @@ export class Fjallet implements Tillagg {
     });
   }
   /** Guldbenet i isbiten går inte att ta förrän isen har smält. */
+  vagg(i: 0 | 1, x: number, z: number) {
+    return this.ungen.vagg(i, x, z);
+  }
   finns(vad: 'godis' | 'ben', nr: number) {
     if (vad === 'ben' && nr === 1) return this.isen.hitta('benbiten').f >= 1;
     return true;
@@ -329,14 +343,14 @@ export class Fjallet implements Tillagg {
     const vila = () => { const n = this.v.stegNr, nu = n === this.skallde[i] || n - this.skallde[i] > 54; if (nu) this.skallde[i] = n; return nu; };
     if (this.v.hundar[i].ombord === 'slade') return this.slade.kompis(i, s, vila);
     if (this.v.hundar[i].ombord === 'gondol') return this.gondolen.kompis(i, s, vila);
-    return this.lavin.kompis(i, s) ?? this.lift.kompis(i, s) ?? this.krig.kompis(i, s) ?? this.kulan.kompis(i, s, ledare) ?? this.blast.kompis(i, s, vila) ?? this.vinsch.kompis(i, s) ?? this.driva.kompis(i, s) ?? this.rep.kompis(i, s) ?? this.sken.kompis(i, s) ?? this.bjornen.kompis(i, s) ?? this.propp.kompis(i, s, vila) ?? this.slunga.kompis(i, s) ?? this.rulle.kompis(i, s) ?? this.choklad.kompis(i, s);
+    return this.lavin.kompis(i, s) ?? this.lift.kompis(i, s) ?? this.krig.kompis(i, s) ?? this.ungen.kompis(i, s) ?? this.kulan.kompis(i, s, ledare) ?? this.blast.kompis(i, s, vila) ?? this.vinsch.kompis(i, s) ?? this.driva.kompis(i, s) ?? this.rep.kompis(i, s) ?? this.sken.kompis(i, s) ?? this.bjornen.kompis(i, s) ?? this.propp.kompis(i, s, vila) ?? this.slunga.kompis(i, s) ?? this.rulle.kompis(i, s) ?? this.choklad.kompis(i, s);
   }
   losta() {
-    return [...this.kulan.losta(), ...this.driva.losta(), ...this.isen.losta(), ...this.sken.losta(), ...this.slade.losta(), ...this.propp.losta(), ...this.slunga.losta(), ...this.blast.losta(), ...this.bjornen.losta(), ...this.gondolen.losta(), ...this.rulle.losta(), ...this.choklad.losta(), ...this.lavin.losta(), ...this.lift.losta()];
+    return [...this.kulan.losta(), ...this.driva.losta(), ...this.isen.losta(), ...this.sken.losta(), ...this.slade.losta(), ...this.propp.losta(), ...this.slunga.losta(), ...this.blast.losta(), ...this.bjornen.losta(), ...this.ungen.losta(), ...this.gondolen.losta(), ...this.rulle.losta(), ...this.choklad.losta(), ...this.lavin.losta(), ...this.lift.losta()];
   }
   runt(): [number, number, number][] {
     const g = this.plan.snogubbe;
-    return [[g.x, g.z, g.r], ...this.kulan.runt(), ...this.vinsch.runt(), ...this.driva.runt(), ...this.bjornen.runt(), ...this.gondolen.runt(), ...this.slade.runt(), ...this.choklad.runt(), ...this.krig.runt(), ...this.isen.runt(), ...this.plan.stup, ...this.plan.hinder.map((q): [number, number, number] => [q.x, q.z, q.r])];
+    return [[g.x, g.z, g.r], ...this.kulan.runt(), ...this.vinsch.runt(), ...this.driva.runt(), ...this.bjornen.runt(), ...this.ungen.runt(), ...this.gondolen.runt(), ...this.slade.runt(), ...this.choklad.runt(), ...this.krig.runt(), ...this.isen.runt(), ...this.plan.stup, ...this.plan.hinder.map((q): [number, number, number] => [q.x, q.z, q.r])];
   }
 }
 

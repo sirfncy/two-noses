@@ -27,7 +27,7 @@ test('björnen går fram och tillbaka, stannar och nosar, och vandringen har ing
   expect(mest).toBeLessThan(0.03);
   expect([lagst, hogst]).toEqual([-1, 1]);
 });
-test.each([['två som kan', [true, true]], ['datorn är den första', [false, true]], ['datorn är den andra', [true, false]]] as [string, [boolean, boolean]][])('båda tar sig förbi och kastar sig i linbanan i sista stund (%s)', async (_, led) => {
+test.each([['två som kan', [true, true]], ['datorn är den första', [false, true]], ['datorn är den andra', [true, false]]] as [string, [boolean, boolean]][])('båda tar sig förbi och springer ut på isen i sista stund (%s)', async (_, led) => {
   const { v } = await borja(), k = [new Kompis(led[0]), new Kompis(led[1])], hande: Hand[] = [];
   let tid = 0, avstand = 99;
   for (; tid < 60 && !b(v).lost; tid += S) {
@@ -37,10 +37,10 @@ test.each([['två som kan', [true, true]], ['datorn är den första', [false, tr
   }
   expect(b(v).lost).toBe(true);
   expect(tid).toBeLessThan(30);
-  // I tur och ordning: båda rullar sig vita, den ena skäller, den andra drar i grenen, björnen märker dem och de hoppar i.
+  // I tur och ordning: båda rullar sig vita, den ena skäller, den andra drar i grenen, björnen märker dem och de springer ut på isen.
   const forst = (typ: string, nr?: number) => hande.findIndex((h) => h[0] === typ && (nr === undefined || h[2] === nr));
   expect(new Set(hande.filter((h) => h[0] === 'vit').map((h) => h[1]))).toEqual(new Set([0, 1]));
-  const ordning = [forst('vit'), forst('lockas', 0), forst('gren'), forst('ryter', 1), forst('ombord')];
+  const ordning = [forst('vit'), forst('lockas', 0), forst('gren'), forst('ryter', 1), forst('undan')];
   expect(ordning.every((n, i) => n >= 0 && (!i || n > ordning[i - 1])), ordning.join()).toBe(true);
   expect(hande.some((h) => h[0] === 'blases')).toBe(false);
   // Hon är nära, men hinner inte fram.
@@ -132,14 +132,14 @@ test('den som blir upphunnen i jakten får försöka igen från det andra gömst
   expect(stod).toBe(true);
   expect(b(v).lost).toBe(true);
   expect(hande.filter((h) => h[0] === 'ryter' && h[2] === 1).length).toBe(2);
-  expect(v.hundar[stor].ombord).toBe('gondol');
+  expect(b(v).undan(stor as 0 | 1)).toBe(true);
 });
 test('det som syns på platån går inte att springa igenom', async () => {
   const saker: [string, number, number, number][] = [...D.block.map(([x, z, r], n): [string, number, number, number] => [`isblock ${n}`, x, z, r]), ['granen', ...D.gran.stam, 0.42], ['idet', D.ide.x, D.ide.z, D.ide.r], ['björnen vid kanten', ...D.stopp, 1.1]];
   for (const [namn, x, z, r] of saker) for (const i of [0, 1] as const) for (let n = 0; n < 6; n++) {
-    const v = await skapa(vidSkal(2, [...FORE, 'bjornen', 'gondolen'])), a = (n / 6) * 2 * Math.PI, h = v.hundar[i];
+    const v = await skapa(vidSkal(2, [...FORE, 'bjornen', 'bjornungen', 'gondolen'])), a = (n / 6) * 2 * Math.PI, h = v.hundar[i];
     const sx = x + Math.sin(a) * (r + 1.6), sz = z + Math.cos(a) * (r + 1.6);
-    if (Math.abs(sx) > 9.6 || sz < -230.6) continue;
+    if (Math.abs(sx) > 9.6 || sz < -288.6) continue;
     stall(v, i, sx, sz, y), stall(v, i ? 0 : 1, 0, -203, y);
     let narmast = 9;
     for (let q = 0; q < 70; q++) { const s = mot(v, i, x, z); v.steg(i ? [STILLA, s] : [s, STILLA]); if (Math.abs(h.y - y) < 0.4) narmast = Math.min(narmast, Math.hypot(h.x - x, h.z - z)); }

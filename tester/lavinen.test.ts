@@ -5,10 +5,10 @@ import type { Fjallet } from '../src/regler/fjallet';
 import { Kompis } from '../src/regler/kompis';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
-import { FJALL, norrskensfjallet as bana } from '../src/varldar/norrskensfjallet';
+import { FJALL, SKALNR, norrskensfjallet as bana } from '../src/varldar/norrskensfjallet';
 import { spelare } from './spela';
 
-const { skapa, vidSkal } = spelare(bana), f = (v: Varld) => v.egna as Fjallet, SKAL = 3;
+const { skapa, vidSkal } = spelare(bana), f = (v: Varld) => v.egna as Fjallet, SKAL = SKALNR.kronet;
 const borja = () => skapa(vidSkal(SKAL, [...lostaFore(bana, SKAL), 'vallen']));
 type Spel = (v: Varld, i: 0 | 1) => Styrning;
 /** Spelar tills de är nere i dalen. Ger tiden från att bommen slår upp, och hur många gånger de missade och blev begravda. */
@@ -89,7 +89,7 @@ test('hinner snön i kapp dem börjar de om strax före, och resten av backen ä
 });
 test('alla ben i backen går att ta, och inget ligger inne i ett hinder', () => {
   const { hinder, bredd, mur } = FJALL.lavin;
-  const ben = bana.godis.filter((g) => g.z < -270 && g.z > mur);
+  const ben = bana.godis.filter((g) => g.z < -328 && g.z > mur);
   expect(ben.length).toBeGreaterThan(6);
   for (const g of ben) {
     expect(Math.abs(g.x)).toBeLessThan(bredd);
