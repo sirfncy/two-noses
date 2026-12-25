@@ -77,6 +77,8 @@ export class Meteorerna {
   spricka = 0;
   /** Sekunder sedan den träffade berget. */
   krasch = 99;
+  /** Slag i rad då taket har stått vid ungen utan att någon har grävt. Från det andra är varje slag en miss, för då hinner de inte. */
+  private forgaves = 0;
   private stenNr = 0;
   private sagt = -1;
   private readonly mitten: Kroppen;
@@ -152,7 +154,7 @@ export class Meteorerna {
     if (!id.startsWith('unge')) return false;
     const n = Number(id.slice(4)), q = this.ungar[n], { x, z } = this.d.ungar[n];
     if (q.t < I.unge.tag) return true;
-    (q.t = 0), q.tag++;
+    (q.t = 0), q.tag++, (this.forgaves = 0);
     h.antalGrav++;
     h.vinkel += vrid(h.vinkel, Math.atan2(x - h.x, z - h.z)) * 0.6;
     hand('rymd:gravfram', x, 0.4, z, i, q.tag);
@@ -313,6 +315,9 @@ export class Meteorerna {
     if (T.kvar > 0) return;
     this.sla();
     T.nr++;
+    const nasta = this.lage === 'bar' && this.bars < 0 ? this.d.ungar[this.nasta()] : undefined;
+    this.forgaves = nasta && Math.hypot(this.kada.x - nasta.x, this.kada.z - nasta.z) < I.unge.vid ? this.forgaves + 1 : 0;
+    if (this.forgaves > 1) this.missar++;
     T.hel = T.kvar = (this.uppe ? I.takt[Math.min(this.raddade, I.takt.length - 1)] : I.takt[0]) * this.snall;
   }
 
