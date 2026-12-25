@@ -8,7 +8,7 @@ import type { Laset } from './laset';
 const T = INST.kontor.trappa;
 /** Där hundarna ylar, och mörkret som ingen vågar gå in i förrän någon svarar. */
 export const YLPLATS = { z: -416, x: 1.7, kant: -420 } as const;
-/** Den sista dörren. Handtaget sitter så högt att det behövs en trappa. `bok` är den översta boken, där den stora står när hon drar i låsets linor. */
+/** Dörren in till chefens rum. Handtaget sitter så högt att det behövs en trappa. `bok` är den översta boken, där den stora står när hon drar i låsets linor. */
 export const SISTA = { x: 0, z: -947, b: 7.8, h: 14.8, handtag: { x: 1.1, y: 7.3, z: -945.2, b: 4.2, d: 1.3 }, bok: { x: 0.4, z: -941.4, topp: 6.3, b: 7, d: 3.4 } } as const;
 /** Trappstegen, nerifrån och upp: två pärmar, flyttlådan på sin vagn, en tjock bok, och till sist två till från översta hyllan. */
 export const TRAPPAN: Pick<Block, 'x' | 'z' | 'topp' | 'b' | 'd'>[] = [
@@ -54,6 +54,8 @@ export class Finalen implements Del {
   /** Låset i dörren. Handtaget sitter fast tills regeln är ute. */
   las: Laset | null = null;
   oppen = false;
+  /** Är båda inne hos chefen? */
+  inne = false;
   /** Sekunder sedan dörren gick upp. */
   sedan = 0;
   private morker;
@@ -67,6 +69,7 @@ export class Finalen implements Del {
     if (bygg.lost('parmarna')) this.parmar = 9;
     if (bygg.lost('bockerna')) this.bocker = 9;
     if (bygg.lost('overst')) this.overst = 9;
+    if (bygg.lost('handtaget')) (this.oppen = this.inne = true), (this.ner = 1), (this.sedan = 99);
     this.morker = bygg.block({ x: 0, topp: 6, z: YLPLATS.kant, b: 28, h: 7, d: 0.4, typ: 'osynlig' });
     this.morker.form.setEnabled(this.sedanYl < T.tands);
     this.steget = TRAPPAN.map((q) => bygg.block({ ...q, h: q.topp, typ: 'hylla' }));
@@ -195,7 +198,7 @@ export class Finalen implements Del {
   /** Handtaget ger efter lite för en hund och fjädrar sedan tillbaka. Landar båda inom en sekund går det ner en bit, och efter tre gånger är dörren öppen. */
   private handtaget() {
     const { v, bygg, bagar } = this.r, { x, y, b, d, z } = SISTA.handtag;
-    if (this.oppen) return void ((this.ner = Math.min(1, this.ner + DT / 0.25)), (this.sedan += DT));
+    if (this.oppen) return this.glidIn();
     this.sedanTag += DT;
     const uppe = HUND.map((i) => { const h = v.hundar[i]; return !bagar.pa[i] && h.paMarken && Math.abs(h.x - x) < b / 2 + 0.4 && Math.abs(h.z - z) < d / 2 + 0.5 && Math.abs(h.y - (y - this.sankt)) < 0.35; });
     for (const i of HUND) {
@@ -223,8 +226,7 @@ export class Finalen implements Del {
       bygg.hand('kontor:tag', x, y, z, undefined, this.tag);
       if (this.tag >= INST.kontor.handtag.ganger) {
         this.oppen = true;
-        v.klar = true;
-        bygg.hand('kontor:dorroppen', SISTA.x, 3, SISTA.z);
+        bygg.hand('kontor:chefsdorren', SISTA.x, 3, SISTA.z);
         return;
       }
     }
@@ -238,6 +240,15 @@ export class Finalen implements Del {
       const q = TRAPPAN[5];
       bagar.starta(i, [klam(v.hundar[i].x, q.x - 1.8, q.x + 1.8), q.topp, q.z + 0.2], 0.5, 0.9, { vinkel: PI });
     }
+  }
+  /** Dörren går upp med båda på handtaget, och de skuttar ner på golvet där inne. */
+  private glidIn() {
+    const { v, bagar } = this.r, fore = this.sedan;
+    this.ner = Math.min(1, this.ner + DT / 0.25);
+    this.sedan += DT;
+    if (fore > 90) return;
+    this.inne ||= HUND.every((i) => v.hundar[i].z < SISTA.z - 1);
+    for (const i of HUND) if (this.sedan > T.in && v.hundar[i].z > SISTA.z - 0.5 && v.hundar[i].z < SISTA.z + 12 && !bagar.pa[i]) bagar.starta(i, [i === this.r.stor ? 1.4 : -1.4, 0, SISTA.z - 3.4], 0.95, 0.7, { vinkel: PI });
   }
   /** Hur många meter handtaget har sjunkit just nu. */
   get sankt() { return this.ner * 0.7; }
@@ -253,7 +264,7 @@ export class Finalen implements Del {
   }
   /** Trappstegen som har landat, och lådan på sin vagn. */
   hinder(): Lada[] { return [...TRAPPAN.filter((_, n) => this.nere(n)), { ...PLATS, x: this.vagn.x }]; }
-  losta() { return [...(this.ylat ? ['ylet'] : []), ...(this.parmar > 1.1 ? ['parmarna'] : []), ...(this.bocker > 1 ? ['bockerna'] : []), ...(this.overst > 1.4 ? ['overst'] : [])]; }
+  losta() { return [...(this.ylat ? ['ylet'] : []), ...(this.parmar > 1.1 ? ['parmarna'] : []), ...(this.bocker > 1 ? ['bockerna'] : []), ...(this.overst > 1.4 ? ['overst'] : []), ...(this.inne ? ['handtaget'] : [])]; }
 
   // ---------- Datorns hund ----------
   mal(vad: 'ylet' | 'parmarna' | 'bockerna' | 'overst' | 'handtaget', i: I): Mal | null {
