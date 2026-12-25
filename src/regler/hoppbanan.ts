@@ -148,7 +148,7 @@ export class Hoppbanan {
   gar(k: number) {
     if (this.klar || !this.behover(k) || (k !== this.natt && k !== this.natt + 1)) return false;
     const q = this.stenar[k];
-    return q.upp > 0.9 && q.ut < I.nara && hypot(q.x - this.vagn.x, q.z - this.vagn.z) < I.nar;
+    return q.upp > 0.9 && q.ut < I.nara * (1 + 0.35 * q.missar) && hypot(q.x - this.vagn.x, q.z - this.vagn.z) < I.nar;
   }
   /** Bär den just nu, eller kastar den av sig den som landar? */
   stadig(k: number) {
@@ -336,7 +336,7 @@ export class Hoppbanan {
       if (k >= 0 && k !== this.haller) {
         (this.haller = k), (this.tagit = 0);
         bygg.hand('rymd:stenfangad', this.stenar[k].x, this.stenar[k].y, this.stenar[k].z, i, k);
-      } else if (k < 0 && this.behover(this.natt + 1) && this.stenar[this.natt + 1].upp > 0.4) (this.missat = 0), bygg.hand('rymd:svansmiss', h.x, h.y + 0.6, h.z, i);
+      } else if (k < 0 && this.behover(this.natt + 1) && this.stenar[this.natt + 1].upp > 0.4) (this.missat = 0), (this.stenar[this.natt + 1].missar += 0.5), bygg.hand('rymd:svansmiss', h.x, h.y + 0.6, h.z, i);
     }
     const sten = this.haller < 0 ? null : this.stenar[this.haller];
     h.fast = sten ? this.namn(this.haller) : '';
@@ -421,7 +421,7 @@ export class Hoppbanan {
     if (vaken && !q.upp) r.bygg.hand('rymd:stenupp', s.x, -1, s.z, undefined, k);
     if (vaken) q.upp = min(1, q.upp + DT / I.stiger);
     // De som är passerade ligger stilla och lyser.
-    const nu = !klar && (sida || k === natt || k === natt + 1), stilla = halls || q.lugn > 0, snall = q.missar > 2 ? I.snall : 1;
+    const nu = !klar && (sida || k === natt || k === natt + 1), stilla = halls || q.lugn > 0, snall = 1 - (1 - I.snall) * min(1.7, q.missar / 3);
     q.lugn = max(0, q.lugn - DT);
     q.liv = narmar(q.liv, nu ? 1 : 0, 3);
     q.takt = narmar(q.takt, stilla ? 0 : snall, 7);

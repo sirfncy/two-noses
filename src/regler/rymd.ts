@@ -64,6 +64,9 @@ export interface Virvel { t: number; fran: P3; ner: [number, number]; /** Dit de
 /** Hur långt ner hunden kommer, hur länge den faller och hur många sekunder den har varit på väg upp. */
 export const virveltal = ({ t, djupt }: Virvel) => { const { ner, vila, djup } = I.fall, tid = djupt?.tid ?? ner; return { djup: djupt?.djup ?? djup, ner: tid, upp: t - tid - vila }; };
 
+/** Hur mycket åt sidan en punkt ligger, sett från hundens nos. */
+const vidsidan = (h: HundLage, p: P3) => Math.abs(vrid(h.vinkel, Math.atan2(p[0] - h.x, p[2] - h.z)));
+
 export class Rymd implements Tillagg {
   readonly stenar: Svavsten[];
   readonly svansar: Stjarnsvans[];
@@ -173,7 +176,16 @@ export class Rymd implements Tillagg {
   }
   private borjaSingla(h: HundLage, i: H) {
     const sakta = (v: number) => klam(v, -7, 7) * I.fall.ner * 0.35, till: [number, number] = [h.x + sakta(h.vx), h.z + sakta(h.vz)];
-    this.fanga(h, i, undefined, undefined, this.djupt(...till) ? till : undefined);
+    this.fanga(h, i, undefined, this.ljusstenar.hem(h, i) ?? this.over(h, i), this.djupt(...till) ? till : undefined);
+  }
+  /** Så många gånger var och en har hoppat för kort över en krater. */
+  readonly korta: [number, number] = [0, 0];
+  /** Efter några försök bär virveln hunden till andra sidan i stället. */
+  private over(h: HundLage, i: H): (() => P3) | undefined {
+    const q = this.d.kratrar.find(([nara, bort]) => h.z < nara && h.z > bort && this.trygg[i][2] > nara), { x } = h;
+    if (!q || ++this.korta[i] < I.fall.over) return;
+    this.korta[i] = 0;
+    return () => [x, 0, q[1] - 1.2];
   }
   /** Virveln tar hand om hunden och bär den till sin senaste trygga plats, eller dit `till` säger. */
   fanga(h: HundLage, i: H, djupt?: Virvel['djupt'], till?: () => P3, ner: [number, number] = [h.x, h.z]) {
@@ -344,14 +356,22 @@ export class Rymd implements Tillagg {
     if (vad !== 'skall' || this.planet.pa[i]) return;
     if (h.ombord === this.landaren.d.id) return this.landaren.tryck();
     if (h.ombord === this.bilen.d.id) return this.bilen.skall();
+    const mal = this.siktmal(h);
+    // Den som gång på gång skäller åt fel håll behöver inte sikta lika noga.
+    this.felriktat = mal.length && mal.every((p) => vidsidan(h, p) > this.sikta) ? this.felriktat + 1 : 0;
     this.ringar.push(this.nyRing(h));
     this.bygg.hand('rymd:ring', h.x + Math.sin(h.vinkel) * 0.6, h.y + I.ring.hojd, h.z + Math.cos(h.vinkel) * 0.6, i);
     this.d.varelser.forEach(([x, z], k) => Math.hypot(x - h.x, z - h.z) < INST.forma.radie && this.skram(k, true));
     if (h.ombord === this.tefat.d.id) this.tefat.skall();
   }
+  private felriktat = 0;
+  /** Hur mycket snett det går att skälla och ändå träffa. */
+  private get sikta() {
+    return I.ring.sikta + 0.4 * this.felriktat;
+  }
   /** En ring rakt fram från hunden. Siktar man nästan rätt hjälper den till med det sista. Mot jättestenen är det bara platsen som avgör, inte vart han tittar. */
   nyRing(h: HundLage): Skallring {
-    const y = h.y + I.ring.hojd, jatten = this.regnet.siktmal(h), mal = jatten.length ? { p: jatten[0] } : this.siktmal(h).map((p) => ({ p, v: Math.abs(vrid(h.vinkel, Math.atan2(p[0] - h.x, p[2] - h.z))) })).filter((q) => q.v < I.ring.sikta).sort((a, b) => a.v - b.v)[0];
+    const y = h.y + I.ring.hojd, jatten = this.regnet.siktmal(h), mal = jatten.length ? { p: jatten[0] } : this.siktmal(h).map((p) => ({ p, v: vidsidan(h, p) })).filter((q) => q.v < this.sikta).sort((a, b) => a.v - b.v)[0];
     const d: P3 = mal ? mot([h.x, y, h.z], mal.p) : [Math.sin(h.vinkel), 0, Math.cos(h.vinkel)];
     return { nr: this.ringNr++, x: h.x + d[0] * 0.55, y: y + d[1] * 0.55, z: h.z + d[2] * 0.55, d, t: 0, studs: 0, langs: 0, slut: false, sist: '', jakt: !!mal && jatten.includes(mal.p) };
   }

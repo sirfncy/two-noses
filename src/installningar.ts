@@ -334,12 +334,12 @@ export const INST = {
     /**
      * Månbilen. Farterna är i m/s. `tungt` är hur mycket tyngre den blir när Kåda trycker, `nedfor` och `uppfor` hur mycket backarna gör utan och med hans tyngd.
      * `lut`: hur fort den lutar i luften, hur trögt, hur mycket den glider åt sidan då och hur mycket den lutar som mest. Under `rakt` landar den på alla hjulen, och över `snett` vinglar den.
-     * `fonster` är hur långt före och efter kanten Echo får skälla, i sekunder, och `sent` hur mycket mer efter rampens kant för varje miss från den andra, och som mest. `hojd` och `stort` är flykternas höjd, och `fjader` hur mycket högre och längre det går när Kåda trycker.
+     * `fonster` är hur långt före och efter kanten Echo får skälla, i sekunder, och `sent` och `tidigt` hur mycket mer efter och före rampens kant för varje miss från den andra, och som mest. `hojd` och `stort` är flykternas höjd, och `fjader` hur mycket högre och längre det går när Kåda trycker.
      */
     bil: {
       g: 5.4, tungt: 2.3, fart: 6.9, max: 11.5, motor: 1.2, rull: 0.13, nedfor: [1, 2.6], uppfor: [0.6, 2.2], sida: 4.8, bred: 5.2, fil: 3.5,
       lut: { kraft: 5.2, trog: 1.5, driv: 7, mest: 0.95 }, rakt: 0.24, snett: 0.52, kast: 1.15,
-      fonster: [0.3, 0.16], sent: [0.08, 0.6], nos: 1.32, efter: 4, hojd: 2.6, fjader: [0.9, 2.5], litet: 2.1, stort: 8.5, storfart: 8, slir: 9,
+      fonster: [0.3, 0.16], sent: [0.08, 0.6], tidigt: [0.12, 0.8], nos: 1.32, efter: 4, hojd: 2.6, fjader: [0.9, 2.5], litet: 2.1, stort: 8.5, storfart: 8, slir: 9,
       vikt: 0.55, platta: 1.3, pall: 1.85, kommer: 1.95, ut: 2.7, falls: 1, ramlar: 0.85, lossnar: 1.27, glider: 2.3, stannar: 2.7, ligger: -1.3, djupt: -11, virvel: 2.4, om: 16,
     },
     /**
@@ -350,35 +350,35 @@ export const INST = {
      */
     regn: {
       tak: 1.94, hojd: 2.02, fart: 3.5, lyft: 1, nar: 2.4, ligger: [1.3, 0.28], studs: 5.4,
-      takt: [4.2, 3.9, 3.6], forst: 2.6, syns: 2.1, siktar: 1.2, dator: 0.5, snall: 1.2, antal: 5, r: 1.2, sikte: 1.15, nere: 1.2,
+      takt: [4.2, 3.9, 3.6], forst: 2.6, syns: 2.1, siktar: 1.2, dator: 0.5, snall: 2.1, antal: 5, r: 1.2, sikte: 1.15, nere: 1.2,
       unge: { nar: 1.35, tag: 0.26, hopp: 0.45, lamnar: 1.4, flyr: 0.9, hem: 3.4 },
       kast: { tid: 1.15, hojd: 1.9, langd: 4.4, satt: 0.8 },
       jatte: { r: 2, hojd: 7.4, faller: 3.1, marginal: 1.7, upp: 0.85, trycker: 0.4, djup: 0.42, hanger: 1.3, ner: 0.85, mot: 0.5, ater: 2.05, bage: 3.4, lagt: 1.4, litet: 1.1, fangar: 1.25, vid: 2.9, sta: 3.1, bred: 2.4 },
       klyvs: 1.5,
     },
     /**
-     * Krafterna. `tung` är tyngdstenen som Kåda bär och `stoft` stjärnstoftet: hur länge de räcker och vad de gör med hunden. Efter två missar räcker stenen `snall` gånger så länge.
+     * Krafterna. `tung` är tyngdstenen som Kåda bär och `stoft` stjärnstoftet: hur länge de räcker och vad de gör med hunden. Där det står två tal är det första det vanliga, och för varje miss närmar det sig det andra.
      * Vippan: halva längden (`lang`), änden som är uppe och nere (`hog`, `lag`), hur nära änden Echo ska stå (`pa`) och Kådas skutt (`stamp`). `kast` är flykten rakt upp när han är tung och `litet` när han inte är det.
-     * `sikte` är hur nära barnets höjd Echo måste vara för att skallet ska nå, först och efter två missar. Så är det också med `traff` och `oppen`: hur nära man ska komma, och hur länge skalet är öppet.
+     * `sikte` är hur nära barnets höjd Echo måste vara för att skallet ska nå, `traff` hur nära man ska komma och `oppen` hur länge skalet är öppet.
      */
     kraft: {
-      snall: 1.4, sten: 0.6, hem: 0.9, langst: 14, lang: 2.2, hog: 0.62, lag: 0.08, pa: 0.95,
-      tung: { tid: 7, kraft: { fart: 0.72, hopp: 0.35 } }, stoft: { tid: 8, nar: 1.7, rullar: 0.8, kraft: { fart: 1.25 } },
-      stamp: { upp: 0.45, sitter: 0.4, av: 0.4, hojd: 1.1, nere: 0.75 }, kast: { tid: 1.9, hojd: 5.4 }, litet: { tid: 0.75, hojd: 0.7 }, sikte: [1.4, 2.4],
+      sten: 0.6, hem: 0.9, langst: 14, lang: 2.2, hog: 0.62, lag: 0.08, pa: 0.95,
+      tung: { tid: [7, 16], kraft: { fart: 0.72, hopp: 0.35 } }, stoft: { tid: [8, 18], nar: 1.7, rullar: 0.8, kraft: { fart: 1.25 } },
+      stamp: { upp: 0.45, sitter: 0.4, av: 0.4, hojd: 1.1, nere: 0.75 }, kast: { tid: [1.9, 3.2], hojd: 5.4 }, litet: { tid: 0.75, hojd: 0.7 }, sikte: [1.4, 7],
       komet: { fart: 13, tid: 1.25, hojd: 2.2, sida: 7.5 }, studs: { tid: 1.05, hojd: 1.8 },
-      skal: { takt: 1.15, traff: [1.8, 2.5], oppen: [2.1, 3.4] },
-      fyr: { fart: 8.6, sida: 6.8, traff: [1.2, 1.9], efter: 2.4 },
+      skal: { takt: 1.15, traff: [1.8, 7], oppen: [2.1, 6] },
+      fyr: { fart: 8.6, sida: 6.8, traff: [1.2, 9], efter: 2.4 },
     },
     /** Bron av skall: hur länge Kåda flyger och hur högt. */
     bro: { tid: 1.9, hojd: 1.9 },
-    /** Den som missar singlar ner, landar mjukt och bärs upp igen av en virvel av stoft. */
-    fall: { fran: -0.7, ner: 0.95, vila: 0.15, upp: 1, djup: 3.6 },
+    /** Den som missar singlar ner, landar mjukt och bärs upp igen av en virvel av stoft. Den som hoppar för kort så många gånger (`over`) bärs över kratern. */
+    fall: { fran: -0.7, ner: 0.95, vila: 0.15, upp: 1, djup: 3.6, over: 4 },
     /** Skallet som syns: ringens fart, hur länge den lever, hur stor den är och hur mycket snett man får sikta. */
     ring: { fart: 12, tid: 2.6, bort: 0.45, r: 0.45, sikta: 0.62, hojd: 0.85 },
     /** Stenarna som svävar: hur långt efter Kåda de hänger, hur fort han drar dem, hur nära sin plats de glider dit själva och hur högt över ett huvud hissen stannar. */
     sten: { band: 2, fart: 4.6, suger: 2.4, slapper: 5.2, huvud: 0.3 },
-    /** Svansen av stjärnstoff: avståndet mellan hundarna, det lilla hoppet när bara en hoppar, hur fort de flyger ihop och hur länge man styr åt ett annat håll innan man släpper. */
-    svans: { isar: 1.2, ensam: 0.8, ensamHojd: 0.9, fart: 7.6, minst: 1.5, slapper: 0.4 },
+    /** Svansen av stjärnstoff: avståndet mellan hundarna, det lilla hoppet när bara en hoppar, hur fort de flyger ihop hur länge man styr åt ett annat håll innan man släpper och hur långt det som mest får gå mellan hoppen, när de har missat varandra gång på gång. */
+    svans: { isar: 1.2, ensam: 0.8, ensamHojd: 0.9, fart: 7.6, minst: 1.5, slapper: 0.4, vantar: 6 },
     /** Planeten: radien, farten på den, hoppen och resan mellan pusslen. `skutt` är hoppet på och av, först Echos tal och sedan Kådas: satsen, tiden i luften, bågens höjd på väg upp och ner, hur långt ut åt sidan Kåda tar i, hur planeten gungar till, och hur långt resan ska ha gått när han springer upp till sidan igen. */
     planet: {
       r: 3.2, fart: 4.9, lop: 5.4, hopp: 1.35, hoppTid: 0.8, resa: 2.8, tapp: 0.8, lyft: 1.65, stig: 0.55, vrid: 1.5, visar: 2.1, langt: 15, lockas: 3,
@@ -386,13 +386,13 @@ export const INST = {
     },
     /** Tefatet: storleken, hur högt det svävar, knuffen av varje skall och hur fort det glider hem när ingen håller i. */
     tefat: { r: 1.7, topp: 0.35, hojd: 0.45, knuff: 4.2, max: 7.5, broms: 0.9, hem: 3, hemfart: 3.4, sida: 3.4, bred: 3.6 },
-    /** Stenarna som lyser: hur länge nästa väntar på vännen och hur fort de stiger och sjunker. Datorns hund: tiden i luften, hur långt den hoppar och hur länge den väntar på fel sten. */
-    ljussten: { kvar: 1.5, stiger: 0.5, sjunker: 1.2, luft: 0.97, nar: 6.5, vantar: 4 },
+    /** Stenarna som lyser: hur länge nästa väntar på vännen, först och efter många missar, och hur fort de stiger och sjunker. För varje miss når stenen `hjalp` meter längre, och vid nummer `vidare` bär virveln hunden till nästa. Datorns hund: tiden i luften, hur långt den hoppar och hur länge den väntar på fel sten. */
+    ljussten: { kvar: [1.5, 6], hjalp: 0.25, vidare: 6, stiger: 0.5, sjunker: 1.2, luft: 0.97, nar: 6.5, vantar: 4 },
     /**
      * Hoppbanan över sprickan. Stenarna sover så djupt (`djupt`) och stiger på `stiger` sekunder, när vagnen har kommit en bit på väg (`borjar`). `puls` är ljusets väg genom kabeln, `rull` vagnens tid till nästa stopp och `fore` hur långt framför stenen den stannar.
      * Echo går i farten `ga` på en sten, fjädrar ner den när han landar (`dopp`) och får hjälp in (`sug`) när han är så nära kanten (`hjalp`). Så långt får en sten sjunka (`lagst`), och nedanför `grans` har man missat.
      * Från vagnen når svansen så långt (`nar`). En sten som driver (`driv`: åt sidan, ner och framåt) går att fånga när den är nära (`nara`). `nad` är hur länge en sten står still sedan han släppt, `snurr` hur fort den snurrar och `kastar` farten när ingen längre kan stå på den.
-     * Den som missar bärs upp till en sten som är lugn så länge (`lugn`). Efter tre missar på samma sten går allt `snall` gånger så fort, och för varje miss når hjälpen `mer` längre. Vid miss nummer `vidare` bär virveln Echo till nästa sten.
+     * Den som missar bärs upp till en sten som är lugn så länge (`lugn`). Efter tre missar på samma sten går allt `snall` gånger så fort, och sedan lite saktare till, men den som snurrar kastar alltid av sig Echo om Kåda inte håller i, och för varje miss når hjälpen `mer` längre. Vid miss nummer `vidare` bär virveln Echo till nästa sten.
      */
     hopp: {
       djupt: 7, tjock: 0.8, stiger: 0.8, borjar: 0.25, puls: 0.4, rull: 1.15, fore: 2.4,
@@ -405,7 +405,7 @@ export const INST = {
       rals: { tjock: 0.13, buffert: 1.5, lykta: 1.28 },
       dator: { langst: 6.3, vantar: 0.25, igen: 1.1 },
     },
-    /** Stjärnan: storleken, hur fort den vänder sig bort, resan under den och pendeln. Varje ring de gungar igenom ger så mycket mer fart (`ringfart`), och missar de två i rad blir nästa så mycket större (`vidare`). */
+    /** Stjärnan: storleken, hur fort den vänder sig bort, resan under den och pendeln. Varje ring de gungar igenom ger så mycket mer fart (`ringfart`), och missar de två i rad blir nästa så mycket större (`vidare`), och sedan mer för varje. */
     stjarna: { r: 2.2, vander: 2.6, vaknar: 2.2, stiger: 2.2, fart: 5, ringfart: 0.95, vidare: 0.3, rep: 4.6, sving: 1.55, driv: 2.3, ensam: 0.075, trog: 0.9, max: 1.05, tar: 1.75, satter: 1.5 },
     /**
      * Doften av hemma: tystnaden efter ylet och hur länge tassen ligger kvar. Sakerna lämnar kassen efter var sin tid (`ur`), flyger så länge och väntar så högt över sin plats (`svavar`) tills rätt hund är så nära (`nara`). `kropp` är radien på det som ligger där.

@@ -75,6 +75,10 @@ export class Landaren {
   private get snall() {
     return Math.min(1, Math.max(0, this.missar - 1) * 0.4 + Math.max(0, this.sokt - 11) * 0.09);
   }
+  /** Går det ändå inte får den peka mer och mer fel. */
+  private get mer() {
+    return Math.max(0, this.missar - 4) * 0.5 + Math.max(0, this.sokt - 24) * 0.08;
+  }
   get halls() {
     return this.r.v.hundar[this.r.kada].fast === 'parabolen';
   }
@@ -208,7 +212,7 @@ export class Landaren {
     if (this.lage !== 'soker') return void (this.lampor = 0);
     const { snall } = this;
     if (this.ping > I.paus && this.inne) (this.sokt += DT), (this.fas += DT * this.d.sok[this.hittat][2] * (1 - 0.45 * snall));
-    const fel = Math.abs(this.a - this.mal), tal = I.tal * (1 + 0.7 * snall), forr = this.lampor;
+    const fel = Math.abs(this.a - this.mal), tal = I.tal * (1 + 0.7 * snall + this.mer), forr = this.lampor;
     this.lampor = !this.inne || this.ping < I.paus || this.blip < I.vila * (1 - 0.7 * snall) ? 0 : fel < tal ? LAMPOR : Math.max(0, LAMPOR - 1 - Math.floor((fel - tal) / I.lampa));
     if (this.lampor > forr) bygg.hand('rymd:lampa', this.d.x + 0.7, 2.8, this.d.z + 1.5, undefined, this.lampor);
     this.tand = this.lampor === LAMPOR ? this.tand + DT : 0;

@@ -1,5 +1,5 @@
 import { INST } from '../installningar';
-import { klam, mjuk, vrid, type H, type P3 } from './rymdtal';
+import { klam, latt, mjuk, snallt, vrid, type H, type P3 } from './rymdtal';
 import type { Styrning } from './styrning';
 import type { Byggare } from './tillagg';
 import type { HundLage, Varld } from './varld';
@@ -36,6 +36,8 @@ export class Stjarnsvans {
   dopp = 0;
   private doppfart = 0;
   private ensamma = 0;
+  /** Hopp som ingen följde med på. För varje får det gå lite längre mellan deras hopp. */
+  missar = 0;
   private fran: [P3, P3] = [[0, 0, 0], [0, 0, 0]];
   /** Hur högt över sin plats var och en var när svansen lyfte. Den som är mitt i hoppet fortsätter därifrån. */
   private hoppet: [number, number] = [0, 0];
@@ -93,11 +95,11 @@ export class Stjarnsvans {
     if (vill && q >= 1) {
       this.hoppade[i] = 0;
       h.antalHopp++;
-      if (this.tag[van] > 0.35 && this.hoppade[van] < INST.samtidigt) {
-        this.f = 0;
+      if (this.tag[van] > 0.35 && this.hoppade[van] < snallt([INST.samtidigt, S.vantar], latt(this.missar) ** 2)) {
+        this.f = this.missar = 0;
         for (const n of [0, 1] as const) this.hoppet[n] = v.hundar[n].y - this.plats(n)[1];
         hand('rymd:svansen', h.x, h.y + 1, h.z);
-      } else hand('rymd:rycker', h.x, h.y + 0.6, h.z, i);
+      } else (this.missar += +(this.tag[van] > 0.35)), hand('rymd:rycker', h.x, h.y + 0.6, h.z, i);
     } else if (q >= 1 && ((s.formaga > 0 && this.tag[i] > 0.6) || this.ifran[i] > S.slapper)) this.slapp(h, i);
   }
   steg(v: Varld, hand: Byggare['hand'], framme: () => void) {

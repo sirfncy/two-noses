@@ -224,14 +224,15 @@ export class Manbilen {
   tillKanten(q: Hopp) {
     return (this.z - I.nos - q.lapp(this.x)) / Math.max(3, this.u);
   }
-  /** Efter två missar i rad blir fönstret större. */
+  /** För varje miss i rad blir fönstret större. */
   private get snall() {
-    return 1 + 0.5 * klam(this.missar - 1, 0, 1);
+    return 1 + 0.25 * Math.min(6, this.missar);
   }
-  /** Så långt före och efter kanten går det att skälla, i sekunder. Vid rampen får den som missar gång på gång mer och mer tid efter kanten, så att ingen blir kvar. */
+  /** Så långt före och efter kanten går det att skälla, i sekunder. Vid rampen får den som missar gång på gång mer och mer tid, både före och efter kanten, så att ingen blir kvar. */
   private fonster(q: Hopp): [number, number] {
     const k = this.snall * (q.ramp ? 1.3 : 1);
-    return [I.fonster[0] * k, I.fonster[1] * k + (q.ramp ? Math.min(I.sent[1], I.sent[0] * Math.max(0, this.varv - 1)) : 0)];
+    const mer = q.ramp ? Math.max(0, this.varv - 1) : 0;
+    return [I.fonster[0] * k + Math.min(I.tidigt[1], I.tidigt[0] * mer), I.fonster[1] * k + Math.min(I.sent[1], I.sent[0] * mer)];
   }
   /** Är det dags att skälla? */
   get nu() {

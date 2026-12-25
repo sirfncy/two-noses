@@ -94,11 +94,12 @@ function stofthogen(m: Man, k: number) {
   const glans = skenet(farg, 4.4, 0.5), u = (glans.material as THREE.ShaderMaterial).uniforms.styrka;
   glans.position.y = 0.4;
   g.add(hog, glans);
-  let syns = 1, tagen = 0;
+  let syns = 1, tagen = 0, forr = 0;
   vy.uppdatera.push((t, dt) => {
     if (!g.visible) return;
     const klar = k ? q.fyrklar : r.vakna.has(q.d.skal.lykta);
-    tagen = q.laddad[i] > K.stoft.tid - 0.1 ? 1 : max(0, tagen - dt * 0.5);
+    tagen = q.laddad[i] > forr ? 1 : max(0, tagen - dt * 0.5);
+    forr = q.laddad[i];
     syns = mot(syns, klar ? 0.45 : 1 - 0.45 * tagen, dt, 7);
     hog.scale.set(1, syns, 1);
     u.value = mot(u.value, klar ? 0.06 : 0.42 + 0.1 * sin(t * 2.2), dt, 5);
