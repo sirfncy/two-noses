@@ -88,6 +88,11 @@ export const RUMMET: Ljudet[] = [
   [HEM.kast.halsduk[1], 0.4, hemma(4, [['svep', 0.4, 0, { fart: 0.9 }], ['tass-lov', 0.3, 0.14]])],
   [HEM.kast.mugg[0], 0.1, kast(784)],
   [HEM.kast.mugg[1], 0.4, hemma(6, [['klick', 0.42], ['lucka', 0.18, 0.02, { fart: 1.6, langd: 0.2 }], ['anga', 0.14, 0.25, { langd: 0.7 }]])],
+  // Solglasögonen till matte och solhatten till barnet.
+  [HEM.kast.brillor[0], 0.1, kast(880)],
+  [HEM.kast.brillor[1], -0.35, hemma(7, [['klick', 0.4, 0, { fart: 1.3 }]])],
+  [HEM.kast.hatt[0], 0.1, kast(988)],
+  [HEM.kast.hatt[1], 0.05, hemma(8, [['tass-lov', 0.42, 0, { fart: 1.1 }], ['svep', 0.18, 0, { fart: 1.6 }]])],
   // Till sist tittar Echo upp ur kassen, och barnet klappar händerna.
   [HEM.tittar, 0, { in: [['plopp', 0.4, 0, { fart: 0.9 }], ['tass-lov', 0.22]], ton: () => (sinus(420, 900, 0.16, 0.1), ackord([F[5], F[7], F[8]], 0.12, 0.08, 0.12)) }],
   [HEM.tittar + 0.42, 0, { ton: () => ljud.skall(true, 0, 0.8) }],

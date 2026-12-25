@@ -5,6 +5,7 @@ import { FLAKT } from '../../regler/kontor/flakten';
 import { HALLEN } from '../../regler/kontor/flygning';
 import { HISS } from '../../regler/kontor/hissen';
 import { GLASDORR } from '../../regler/kontor/papegojan';
+import { RACET } from '../../regler/kontor/stolsracet';
 import { SISTA, YLPLATS } from '../../regler/kontor/trappan';
 import type { Bana } from '../../regler/bana';
 import { BRUS, brada, farga, glsl, lada, malatMaterial, markkontur, pa, tiden } from '../former';
@@ -23,7 +24,7 @@ export const FONSTER: [fran: number, till: number][] = [[-14.5, -78.5], [-86.5, 
 const flisor = (skala: number, storlek: number, fro: number) => `{vec2 q=p*${skala.toFixed(2)},c=floor(q),d=fract(q)-.5;float n=h3(vec3(c,${fro}.)),a=n*6.283;d-=(vec2(h3(vec3(c,${fro + 1}.)),h3(vec3(c,${fro + 2}.)))-.5)*.5;d=mat2(cos(a),-sin(a),sin(a),cos(a))*d;d.x*=1.+.9*n;
 float r=${storlek.toFixed(2)}*(.5+h3(vec3(c,${fro + 3}.))),m=1.-smoothstep(r-.035,r,length(d)+.016*sin(atan(d.y,d.x)*3.+n*9.)+.02*sin(atan(d.y,d.x)*2.+n*5.));
 vec3 k=n<.24?${glsl('#5f97cf')}:n<.44?${glsl('#ffcf52')}:n<.6?${glsl('#ff9fb8')}:n<.76?${glsl('#7fcfae')}:${glsl('#8d94a8')};f=mix(f,k,m*step(.56,h3(vec3(c,${fro + 4}.)))*.62);}`;
-const golvfarg = malatMaterial('kontorsgolv', `
+export const golvfarg = malatMaterial('kontorsgolv', `
 vec2 p=vRum;float x=p.x,z=p.y;vec3 f;
 if(z>${DORR.z.toFixed(1)}){
   // Trottoaren. Längre bak, som bara syns i scenen dit, börjar gatan.
@@ -56,7 +57,12 @@ if(z>${DORR.z.toFixed(1)}){
   float k=abs(x)-2.75,g=1.-smoothstep(-.02,.03,k);g*=step(${(SISTA.z + 3.4).toFixed(1)},z)*step(z,-377.2);
   vec3 r=mix(${glsl('#35649c')},${glsl('#3d72ae')},smoothstep(.4,.6,n3(vec3(p*.7,6.))));r=mix(r,${glsl('#ffd35c')},(1.-smoothstep(.1,.13,abs(k+.42)))+(1.-smoothstep(.03,.055,abs(k+.72))));
   vec2 u=vec2(x,mod(z,3.4)-1.7);float romb=abs(u.x)*.9+abs(u.y);r=mix(r,${glsl('#7fb0dd')},(1.-smoothstep(.06,.1,abs(romb-.95)))+(1.-smoothstep(.3,.34,romb)));
-  f=mix(f,r*(.94+.12*n3(vec3(p*10.,3.))),g);
+  // Racerbanan: mjukt linoleum mellan skärmarna, röda och vita kanter, och schackrutor vid start och mål.
+  float b1=step(z,${(RACET.start - 0.3).toFixed(1)})*step(${(RACET.mal + 0.9).toFixed(1)},z);
+  f=mix(f,r*(.94+.12*n3(vec3(p*10.,3.))),g*(1.-b1));
+  if(b1>.5&&abs(x)<6.){f=mix(${glsl('#a3bfd3')},${glsl('#b6cfdf')},smoothstep(.4,.62,n3(vec3(p*vec2(.35,.16),7.))));f*=.96+.08*n3(vec3(p*7.,2.));float a=abs(x);
+    f=mix(f,mix(${glsl('#e2574f')},${glsl('#fff6e2')},step(.5,fract(z/2.4))),smoothstep(5.18,5.22,a));f=mix(f,${glsl('#fff6e2')},(1.-smoothstep(.05,.08,abs(a-5.05))));
+    float ruta=mod(floor(x/.6)+floor(z/.6),2.);if(z>${(RACET.start - 2.4).toFixed(1)}||(z<${(RACET.mal + 2.6).toFixed(1)}))f=mix(${glsl('#3a3540')},${glsl('#fffdf6')},ruta);}
 }
 diffuseColor.rgb=f;
 // Solen genom fönstren på vänster sida: fönstrens egen form, dragen snett över golvet, med skuggor av löv som rör sig.
@@ -125,7 +131,9 @@ export function rummet(vy: Varldsvy, b: Bana, pensel: Pensel) {
     // Den sista korridoren är två stycken i reglerna, för skålarnas skull, men ett enda golv i bild.
     const borjar = q.z + q.d / 2;
     if (borjar < YLPLATS.kant + 0.01 && borjar > BLACK.z0) continue;
-    const ute = q.z + q.d / 2 > 5, z0 = q.z + q.d / 2 + (ute ? 12 : 0), z1 = Math.abs(q.z - q.d / 2 - YLPLATS.kant) < 0.01 ? BLACK.z0 : q.z - q.d / 2, bredd = ute ? 64 : HALV * 2 + 1.5, g = lada(bredd, 1.4, z0 - z1, '#e8e4dc', 0.12), grupp = new THREE.Group(), m = new THREE.Mesh(g, golvfarg);
+    // Och från pappersremsan till den sista dörren likaså.
+    if (borjar < BLACK.z1 - 0.01) continue;
+    const ute = q.z + q.d / 2 > 5, z0 = q.z + q.d / 2 + (ute ? 12 : 0), z1 = Math.abs(q.z - q.d / 2 - YLPLATS.kant) < 0.01 ? BLACK.z0 : borjar < BLACK.z1 + 0.01 ? SISTA.z - 6 : q.z - q.d / 2, bredd = ute ? 64 : HALV * 2 + 1.5, g = lada(bredd, 1.4, z0 - z1, '#e8e4dc', 0.12), grupp = new THREE.Group(), m = new THREE.Mesh(g, golvfarg);
     m.receiveShadow = true;
     grupp.add(m, markkontur(g, 0.05));
     grupp.position.set(0, -0.7, (z0 + z1) / 2);

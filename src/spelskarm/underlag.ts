@@ -4,7 +4,7 @@ import { KAPITELVYER } from './kapitelvy';
 
 /** Vad en hund går på. Det avgör bara hur tassarna låter. */
 export type Underlag = 'gras' | 'jord' | 'tra' | 'sten' | 'vatten' | 'sand' | 'lov' | 'sno';
-const MARKEN: Partial<Record<Bana['miljo'], Underlag>> = { tradgard: 'gras', aker: 'jord', skog: 'lov', hav: 'sand', fabrik: 'sten', rymd: 'sand', oken: 'sand', kontor: 'sten' };
+const MARKEN: Partial<Record<Bana['miljo'], Underlag>> = { tradgard: 'gras', aker: 'jord', skog: 'lov', hav: 'sand', fabrik: 'sten', rymd: 'sand', oken: 'sand', djungel: 'gras', kontor: 'sten' };
 const FORMEN: Partial<Record<NonNullable<Block['form']>, Underlag>> = { stubbe: 'tra', bjork: 'tra', ronn: 'tra', lador: 'tra', slant: 'gras', bal: 'lov', balar: 'lov', rulle: 'lov' };
 const pa = (q: Block, x: number, z: number) => {
   const c = Math.cos(q.vrid ?? 0), s = Math.sin(q.vrid ?? 0), dx = x - q.x, dz = z - q.z, u = dx * c - dz * s, w = dx * s + dz * c;

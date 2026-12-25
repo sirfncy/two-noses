@@ -276,7 +276,7 @@ export class Musen implements Del {
   }
 
   /** Hur mycket långsammare allt går när det har gått fel två gånger i rad. */
-  private get lugn() { return this.missar >= 2 ? T.lugn : 1; }
+  private get lugn() { return this.missar >= 2 ? Math.max(0.55, T.lugn - 0.04 * (this.missar - 2)) : 1; }
   /** Vecket som den flyr mot: rakt bort från den lilla. Kommer den från ett stängt veck väljer den det som är längst från den stora. */
   private valj(bort: number): number {
     const { v, liten, stor } = this.r, L = v.hundar[liten], S = v.hundar[stor], d = avst(L, this.x, this.z) || 1;

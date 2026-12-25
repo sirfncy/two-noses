@@ -138,3 +138,14 @@ test('den som ligger i vägen när kamelen lägger sig knuffas undan, och den so
   expect(typer).toContain('oken:blot');
   for (const [x, z, r] of ringarna(q)) expect(Math.hypot(v.hundar[liten].x - x, v.hundar[liten].z - z)).toBeGreaterThan(r + v.typer[liten].kropp.radie - 0.05);
 });
+
+test('datorns stora hund släpper kamelen och kommer när spelaren har gått vidare', async () => {
+  const { v, o, liten: L, stor: S } = await nya(), k = new Kompis(), [sx, sz] = OKEN.karavan.stolpe;
+  v.ensam = L;
+  stall(v, S, sx + 1.4, sz);
+  stall(v, L, sx - 1.4, sz);
+  const kor = (sek: number, klart: () => boolean) => { for (let t = 0; t < sek && !klart(); t += INST.steg) { const st: [Styrning, Styrning] = [STILLA, STILLA]; st[S] = k.las(v, S); v.steg(st); } return klart(); };
+  expect(kor(20, () => o.karavan.led === S)).toBe(true);
+  stall(v, L, 9.5, -262);
+  expect(kor(25, () => v.hundar[S].z < -255 && o.karavan.led === null)).toBe(true);
+});

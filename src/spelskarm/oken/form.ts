@@ -23,8 +23,8 @@ export function skev(g: G, styrka: number, fro = 0): G {
   return g;
 }
 /** Ett stenblock med mjuka kanter: ljust upptill och varmare mot marken. Mitten ligger i botten. */
-export function sten(b: number, h: number, d: number, fro = 0, [upp, ned]: readonly [string, string] = [STEN.ljus, STEN.mellan], rund = 0.14): G {
-  const g = new RoundedBoxGeometry(b, h, d, 2, Math.min(rund, Math.min(b, h, d) * 0.3));
+export function sten(b: number, h: number, d: number, fro = 0, [upp, ned]: readonly [string, string] = [STEN.ljus, STEN.mellan], rund = 0.14, fin = 2): G {
+  const g = new RoundedBoxGeometry(b, h, d, fin, Math.min(rund, Math.min(b, h, d) * 0.3));
   skev(g, Math.min(0.035, Math.min(b, h, d) * 0.06), fro);
   const ton = 0.94 + slump(fro, 3) * 0.1;
   return pa(farga(g, (x, y) => c0.set(ned).lerp(c1.set(upp), klam(y / h + 0.55 + Math.sin(x * 1.7 + fro) * 0.08)).multiplyScalar(ton)), 0, h / 2, 0);

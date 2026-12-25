@@ -3,7 +3,7 @@ import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
 import type { Blacket } from './blacket';
-import { avst, DT, klam, type Del, type I, type Rum } from './grund';
+import { avst, DT, klam, lugnet, type Del, type I, type Rum } from './grund';
 import type { Krafterna } from './krafterna';
 
 const J = INST.kontor.jalusin;
@@ -38,7 +38,7 @@ export class Jalusin implements Del {
     this.form = r.bygg.block({ x: BAND.x, topp: JALUSI.h, z: JALUSI.z, b: BAND.b, h: JALUSI.h + 0.4, d: 0.4, typ: 'osynlig' });
     this.lagg();
   }
-  private get lugn() { return this.missar >= 2 ? J.lugnare : 1; }
+  private get lugn() { return lugnet(this.missar, J.lugnare); }
   private lagg() { this.form.form.setEnabled(this.oppen < 0.5); }
   paBandet = (h: { x: number; z: number; y: number }) => Math.abs(h.x - BAND.x) < BAND.b / 2 && h.z < BAND.z0 && h.z > BAND.z1 && h.y < 0.4;
   private get nar() { return this.r.v.typer[this.r.stor].kropp.hojd > 1.7; }

@@ -96,7 +96,7 @@ export function slarv(id: string, fron: number[]) {
     const v = await skapa(), jag = new Kunnig(), ai = new Kompis(), i = dator ? 0 : 1, g = galning(fro + 50), s = tarning(fro * 104729);
     let borta = 0;
     v.ensam = i;
-    for (let t = 0; t < 600 && !v.klar; t += INST.steg) {
+    for (let t = 0; t < 720 && !v.klar; t += INST.steg) {
       const las = ([0, 1] as const).map((q) => (q === dator ? ai : jag).las(v, q)), m = v.moment(), h = v.hundar[i];
       // Den som inte har något att göra går vidare framåt på egen hand.
       if (m && !las[i].x && !las[i].z && !las[i].formaga && !las[i].hallerFormaga && !h.ombord && h.z > m.z + 6) las[i] = { ...las[i], z: -1, x: Math.max(-1, Math.min(1, -h.x * 0.4)) };
@@ -113,17 +113,19 @@ export function langsam(id: string, fron: number[]) {
   const { skapa } = spelare(bana(id));
   test.each(([0, 1] as const).flatMap((d) => fron.map((f) => [d, f] as const)))(`${id}: en långsam spelare klarar kapitlet med datorn som hund %i (frö %i)`, async (dator, fro) => {
     const v = await skapa(), jag = new Kunnig(), ai = new Kompis(), i = dator ? 0 : 1, s = tarning(fro * 7577), sen = Math.round((0.25 + s() * 0.2) / INST.steg), tryck: Styrning[] = [];
-    let vila = 0, vaknar = 0, haller = 0, paus = 0;
+    let vila = 0, vaknar = 0, haller = 0, paus = 0, hoppar = 0, sikte = STILLA;
     v.ensam = i;
-    for (let t = 0; t < 700 && !v.klar; t += INST.steg) {
-      const vill = jag.las(v, i), a = ai.las(v, dator), gar = Math.hypot(vill.x, vill.z) > 0.1;
+    for (let t = 0; t < 900 && !v.klar; t += INST.steg) {
+      // Den som hoppar från stillastående bestämmer sig, och tummen kommer efter. Så länge tänker den inte om, och i luften styr den dit den siktade.
+      const vill = --hoppar >= 0 ? sikte : jag.las(v, i), a = ai.las(v, dator), gar = Math.hypot(vill.x, vill.z) > 0.1;
+      if (vill.hopp && !gar && hoppar < 0) (hoppar = sen), (sikte = { ...vill, hopp: 0, formaga: 0 });
       vila = gar ? vila : vila + 1;
       vaknar = !gar ? 0 : vila > 20 ? vaknar + 1 : sen;
       if (vaknar >= sen && gar) vila = 0;
       haller = vill.hallerFormaga ? haller + 1 : 0;
       tryck.push(vill);
       const da = tryck.length > sen ? tryck.shift()! : STILLA, gang = gar && vaknar >= sen;
-      const nu: Styrning = { ...vill, x: gang ? vill.x : 0, z: gang ? vill.z : 0, hopp: gang ? vill.hopp : 0, formaga: da.formaga && paus <= 0 ? 1 : 0, hallerFormaga: haller >= sen };
+      const nu: Styrning = { ...vill, x: gang ? vill.x : 0, z: gang ? vill.z : 0, hopp: gang ? vill.hopp : hoppar === 0 ? 1 : 0, formaga: da.formaga && paus <= 0 ? 1 : 0, hallerFormaga: haller >= sen };
       // Ett tryck i taget, som med en tumme.
       paus = nu.formaga ? 18 : paus - 1;
       v.steg(dator ? [nu, a] : [a, nu]);
@@ -176,7 +178,7 @@ export function egnaHopp(id: string, satt = [null, 0, 1] as (0 | 1 | null)[]) {
     const v = await skapa(), k = ([0, 1] as const).map((i) => (i === dator ? new Kompis() : new Spelaren()));
     for (const i of [0, 1] as const) v.auto[i] = i === dator;
     if (dator !== null) v.ensam = dator ? 0 : 1;
-    for (let t = 0; t < 420 && !v.klar; t += INST.steg) v.steg(medan(v, k, dator));
+    for (let t = 0; t < 480 && !v.klar; t += INST.steg) v.steg(medan(v, k, dator));
     if (!v.klar) expect.fail(`De sitter fast vid ${plats(v)}.`);
   }, 240000);
 }

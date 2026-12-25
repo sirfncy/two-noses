@@ -104,10 +104,13 @@ export class IrrgangLage {
       this.bygg.hand('skog:klocka', x, 1.2, z, i, n);
     });
   }
-  /** Bubblan lämnar aldrig den stora i rummet bakom hålet. */
+  /** Bubblan lämnar aldrig den stora i rummet bakom hålet, och ingen bakom en port som bara går att öppna från andra sidan. */
   utanfor(i: H, p: { x: number; z: number }): [number, number, number] | null {
-    if (i !== this.kl || !this.iHalet(p)) return null;
-    const [x, z] = this.d.vantar[0];
+    const { d, port: { forsta, sista } } = this, stor = i === this.kl, mal = !forsta.vaken ? d.vantar[0] : stor && !sista.vaken ? d.grepp.sta : null;
+    if (!(stor && this.iHalet(p)) && !(mal && this.inne(p) && this.nat[i].langd(p.x, p.z, mal) === null)) return null;
+    // Står båda vid en jordhög får de gräva klart först.
+    if (this.v.jord.some((q) => !q.klar && this.v.hundar.every((h) => Math.hypot(h.x - q.x, h.z - q.z) < 3))) return null;
+    const [x, z] = mal ?? d.vantar[0];
     return [x, 0, z];
   }
   steg() {

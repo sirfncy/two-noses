@@ -32,8 +32,8 @@ function klunk(liten: boolean): Later {
 export const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> = {
   // ---------- Hundarna ----------
   skall: (liten) => ({ ton: () => ljud.skall(liten) }),
-  // Ett mörkt voff och ett klibbigt sug.
-  klibb: (liten) => ({ in: [['klafs', 0.45, 0.14]], ton: () => (ljud.skall(liten, 0, 0.62), tonen(190, 520, 0.2, { typ: 'sine', styrka: 0.26, om: 0.14 }), tonen(420, 160, 0.14, { typ: 'sine', styrka: 0.18, om: 0.32 })) }),
+  // Den stora skäller lika starkt som den lilla. Tar den tag i något hörs bara greppet.
+  klibb: (liten, nr) => (nr ? { in: [['svep', 0.3, 0, { fart: 0.9 }], ['klafs', 0.3, 0.1]], annars: () => ljud.duns(0.4) } : { ton: () => ljud.skall(liten) }),
   yl: () => ({ ton: () => (ljud.yl(620), ljud.yl(410, 0.12)) }),
   plums: (liten) => ({ in: [['plums-stor', 0.75, 0, { fart: liten ? 1.2 : 1 }], ['bubblor', 0.3, 0.4]], annars: () => (tonen(500, 120, 0.3, { typ: 'sine' }), brus(0.35, 1200, 0.4)) }),
   torrt: () => ({ ton: () => ljud.duns(0.5) }),

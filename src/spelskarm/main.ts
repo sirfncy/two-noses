@@ -23,7 +23,8 @@ import { Raketresan } from './manresa';
 import { Oppning } from './oppning';
 import { Resan } from './resan';
 import { Skogsresan } from './skogsresan';
-import { Stjarnbron } from './kontor/stjarnbron';
+import { Svartahalet } from './kontor/svartahalet';
+import { Tidsresan } from './djungel/tidsresan';
 import { Stjarnfallet } from './oken/stjarnfallet';
 import { hamta, spara } from './sparning';
 import { Tangentbord, TANGENTHUND } from './tangentbord';
@@ -164,7 +165,8 @@ const RESOR: Record<string, new (k: typeof HUNDAR, varld: Varld, vy: Vy) => Resa
   'Kapitel 6': Linbaneresan,
   'Kapitel 7': Raketresan,
   'Kapitel 8': Stjarnfallet,
-  'Kapitel 10': Stjarnbron,
+  'Kapitel 9': Tidsresan,
+  'Kapitel 10': Svartahalet,
 };
 type Lage = 'start' | 'oppning' | 'spel' | 'resa';
 let lage: Lage = provyta ? 'spel' : 'start';
@@ -408,12 +410,14 @@ addEventListener('keydown', (e) => {
 // En surfplatta har ingen Esc. Den som rör skärmen eller musen får fram bakåtknappen en stund, och sedan är bilden ren igen.
 let rordes = 0;
 function rorSkarmen() {
+  rort = performance.now();
   clearTimeout(rordes);
   document.body.classList.remove('stilla');
   el('ut').classList.toggle('fram', framme);
   if (framme) rordes = window.setTimeout(() => (el('ut').classList.remove('fram'), document.body.classList.add('stilla')), INST.skarm.knappTid * 1000);
 }
 addEventListener('pointerdown', rorSkarmen);
+addEventListener('keydown', () => (rort = performance.now()));
 addEventListener('pointermove', (e) => { if (e.movementX || e.movementY) rorSkarmen(); });
 // Utan blur skulle mellanslag trycka på knappen igen.
 el('ut').onclick = () => (el('ut').blur(), vagenUt());
@@ -586,8 +590,8 @@ function varv(t: number) {
     if (s.some((q) => q.x || q.z || q.hopp || q.formaga || q.hallerFormaga)) rort = t;
     return s;
   };
-  // Den som styr med telefonen rör aldrig spelskärmen. Utan det här släcks en surfplatta mitt i spelet.
-  if (vaken !== (framme && t - rort < INST.skarm.slackEfter * 1000)) void hallVaken((vaken = !vaken));
+  // Den som styr med telefonen rör aldrig spelskärmen. Utan det här släcks en surfplatta, eller så går skärmsläckaren igång, mitt i spelet.
+  if (vaken !== (t - rort < INST.skarm.slackEfter * 1000)) void hallVaken((vaken = !vaken));
 
   if (!provyta) {
     // Inne i hallen hörs musiken dovt, och den slår ut i full styrka när kameran flyger genom luckan. Den sänks när resan börjar och tar fart igen när traktorn gör det.

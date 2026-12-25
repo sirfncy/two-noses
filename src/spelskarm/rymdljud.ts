@@ -30,8 +30,8 @@ const HOPPTON = [392, 440, 523.3, 587.3, 659.3, 784, 880, 1046.5, 1318.5];
 const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> = {
   // ---------- Hundarna ----------
   skall: (liten) => ({ in: [[liten ? 'skall-liten' : 'skall-stor', 0.62, 0, { dovt: 980 }]], annars: () => ljud.skall(liten, 0, 0.5) }),
-  // Svansen skjuter ut med ett mjukt sus.
-  klibb: () => ({ in: [['skall-stor', 0.4, 0, { dovt: 620 }], ['svep', 0.26, 0.06, { fart: 0.8, dovt: 2200 }]], annars: () => brus(0.18, 1200, 0.2), ton: () => glid(240, 560, 0.22, 0.12, 0.08) }),
+  // Tar den stora tag i något skjuter svansen ut med ett mjukt sus. Annars skäller den.
+  klibb: (liten, nr) => (nr ? { in: [['svep', 0.3, 0, { fart: 0.8, dovt: 2200 }]], annars: () => brus(0.18, 1200, 0.2), ton: () => glid(240, 560, 0.22, 0.12, 0.08) } : { in: [[liten ? 'skall-liten' : 'skall-stor', 0.62, 0, { dovt: 980 }]], annars: () => ljud.skall(liten, 0, 0.5) }),
   duns: () => ({ ton: () => mjukduns(0.17) }),
   // I rymden svarar ingen. Ylet ekar bort, två gånger till och allt svagare.
   'rymd:ylar': () => ({ in: [['yl-liten', 0.55, 0, { nr: 0 }], ['yl-stor', 0.55, 0.12, { nr: 0 }], ['yl-liten', 0.13, 0.95, { nr: 0, dovt: 1300 }], ['yl-stor', 0.13, 1.07, { nr: 0, dovt: 1000 }], ['yl-liten', 0.05, 1.9, { nr: 0, dovt: 800 }]], annars: () => (ljud.yl(620), ljud.yl(410, 0.12)) }),

@@ -34,7 +34,7 @@ const BILDER = {
   },
   godisfabriken: {
     skal: 3, losta: ['band1', 'upp1', 'ner1', 'upp2', 'ner2', 'skopor', 'klon', 'pressen', 'spritsen', 'kexet0', 'kexet1', 'flotten', 'snodden', 'degen'],
-    hundar: [[-2.6, 0, -360.6, 0.42], [-0.5, 0, -361.3, 0.12]], kam: [1.7, 1.5, -353.6], mot: [0.4, 3.35, -374], fov: 37, vanta: 1500,
+    hundar: [[-2.6, 0, -424.6, 0.42], [-0.5, 0, -425.3, 0.12]], kam: [1.7, 1.5, -417.6], mot: [0.4, 3.35, -438], fov: 37, vanta: 1500,
   },
   // På bron av norrsken, med hela himlen bakom sig.
   norrskensfjallet: {
@@ -70,6 +70,18 @@ const BILDER = {
       Object.assign(m, { lage: 'flyger', tid: 9, rull: 1, s: m.vag.upp + 48, sida: 0, lut: 0.1, vikt: 0, fart: 12 });
       m.forr = { s: m.s, sida: 0, lut: 0.1, vikt: 0 };
       v.hundar.forEach((h, i) => { const [x, y, z] = m.sits(i); Object.assign(h, { x, y, z, vinkel: m.nu().vinkel, ombord: 'matta', paMarken: false }); });
+    },
+  },
+  // I galopp på var sin dinosaurie, mot kameran.
+  djungeln: {
+    skal: 1, losta: [], hundar: [[-1.9, 2.3, -199, 3.14], [2, 2.05, -197.6, 3.14]], kam: [3.4, 3.1, -209.2], mot: [-0.35, 3.05, -197.5], fov: 34,
+    gor: (v) => {
+      const r = v.egna.ritt;
+      Object.assign(r, { lage: 'galopp', s: 6, fart: 12, tid: 1 });
+      r.pa[0] = r.pa[1] = true;
+      r.klart.fill(1);
+      [[-199, 3.1], [-197.6, -3]].forEach(([z, sida], n) => { Object.assign(r.djur[n], { z, sida, fart: 12 }); });
+      v.hundar.forEach((h) => Object.assign(h, { ombord: 'dino', paMarken: false }));
     },
   },
   // På var sin kontorsstol, i full fart mot kameran.

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { boll, brada, BRUS, cyl, farga, glsl, ihop, lada, pa, piller, ring, slump, svarv, tathet, tiden } from '../former';
+import { boll, brada, BRUS, cyl, farga, glsl, ihop, lada, pa, piller, ring, ror, slump, svarv, tathet, tiden } from '../former';
 import { VEMFARG } from '../ringar';
 import { klam, mjuk } from './del';
 import { KUPOL } from '../ubat';
@@ -48,15 +48,16 @@ const uni = { sol: { value: SOL }, kvall: { value: 0 }, tid: tiden };
 export interface Himlen { sol: { value: THREE.Vector3 }; kvall: { value: number }; tid: { value: number }; stor?: { value: number }; gry?: { value: number } }
 
 /** En plats i landskapet: allt som står där i en enda form, med lampor och fönster som tänds när platsen vaknar. */
-function plats(stilla: G[], lampor: G[]): { g: THREE.Group; vaken: { value: number } } {
-  const vaken = { value: 0 }, matt = (g: G, v: number) => g.setAttribute('lyser', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(v), 1));
+/** `dis` är hur mycket av diset som når dit: det som står längst bort får lite mindre, så att det syns när det har vaknat. */
+function plats(stilla: G[], lampor: G[], dis = 1): { g: THREE.Group; vaken: { value: number } } {
+  const vaken = { value: 0 }, lite = { value: dis }, matt = (g: G, v: number) => g.setAttribute('lyser', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(v), 1));
   const alla = [...stilla.map((g) => matt(g, 0)), ...lampor.map((g) => matt(g, 1))].map((g) => { const q = g.index ? g.toNonIndexed() : g; for (const n of Object.keys(q.attributes)) if (!['position', 'normal', 'color', 'lyser'].includes(n)) q.deleteAttribute(n); return q; }), form = ihop(alla);
   const m = new THREE.Mesh(form, new THREE.ShaderMaterial({
-    uniforms: { ...uni, vaken },
+    uniforms: { ...uni, vaken, lite },
     vertexShader: `attribute vec3 color;attribute float lyser;${HUVUD}void main(){vec4 p=modelMatrix*vec4(position,1.);vV=p.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vF=color;vLy=lyser;gl_Position=projectionMatrix*viewMatrix*p;}`,
-    fragmentShader: `${BRUS}${LJUS}uniform float vaken;${HUVUD}
+    fragmentShader: `${BRUS}${LJUS}uniform float vaken,lite;${HUVUD}
 void main(){vec3 s=vV-cameraPosition;float a=length(s);s/=a;vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;
-vec3 f=malaljus(vF*(.93+.14*n3(vL*1.7)),n,vL,.9);f=luften(f,s,a,vaken);
+vec3 f=malaljus(vF*(.93+.14*n3(vL*1.7)),n,vL,.9);f=luften(f,s,a*mix(1.,lite,vaken),vaken);
 if(vLy>.5){vec3 g=vF*(1.05+.05*sin(tid*2.+vL.x));f=mix(f*.7,mix(g,disfarg(s),.12),vaken);}
 gl_FragColor=vec4(f,1.);
 #include <colorspace_fragment>
@@ -64,9 +65,9 @@ gl_FragColor=vec4(f,1.);
   }));
   // Konturen är lika tjock på skärmen hur långt bort något än står, och löses upp i diset.
   const linje = new THREE.Mesh(form, new THREE.ShaderMaterial({
-    side: THREE.BackSide, uniforms: { ...uni, vaken },
+    side: THREE.BackSide, uniforms: { ...uni, vaken, lite },
     vertexShader: 'attribute float lyser;varying vec3 vV;void main(){vec4 p=modelMatrix*vec4(position,1.);float a=distance(p.xyz,cameraPosition);p.xyz+=normalize(mat3(modelMatrix)*normal)*min(.16,a*.0021)*(1.-lyser*.6);vV=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-    fragmentShader: `${BRUS}${LJUS}uniform float vaken;varying vec3 vV;void main(){vec3 s=vV-cameraPosition;float a=length(s);gl_FragColor=vec4(luften(${glsl('#2b2138')},s/a,a,vaken),1.);
+    fragmentShader: `${BRUS}${LJUS}uniform float vaken,lite;varying vec3 vV;void main(){vec3 s=vV-cameraPosition;float a=length(s);gl_FragColor=vec4(luften(${glsl('#2b2138')},s/a,a*mix(1.,lite,vaken),vaken),1.);
 #include <colorspace_fragment>
 }`,
   }));
@@ -232,8 +233,25 @@ export function utsikten(): Utsikt {
   const granar: G[] = [];
   for (let i = 0; i < 46; i++) { const x = -190 + (i % 16) * 13 + slump(i, 1) * 9, d = 268 + Math.floor(i / 16) * 11 + slump(i, 2) * 7; if (x < kust(d) - 16 && hypot(x + 58, d - 302) > 9) granar.push(...sta(x, d, gran(9 + slump(i, 3) * 5, i % 3 ? '#4a7384' : '#e9f0fb'))); }
   const fjall = plats([...granar, ...sta(-60, 303, pa(lada(10, 5.4, 7, '#a8674a', 0.3), 0, 2.7, 0), pa(tak(12.4, 5, 8.6, '#f6f7ff'), 0, 5.2, 0), pa(lada(1.4, 3.4, 1.4, '#8f8dbd', 0.1), 2.6, 9, 0))], sta(-60, 303, ...[-2.6, 2.6].map((x) => pa(lada(2.2, 2.2, 0.4, '#ffdf8a', 0.1), x, 3, 3.5))));
-  const platser = [trdg, farm, skogen, strand, fabrik, fjall];
-  g.add(...platser.map((q) => q.g), ubat.g, puff);
+  // 7 och 8. På andra sidan havet: öknen med pyramiden, och djungeln med en vulkan som glöder och en långhals vid vattnet.
+  const till = (x: number, d: number, y: number, ...q: G[]) => q.map((f) => pa(f, x, y, -d)), palm = (h: number, f = '#4f9a5a'): G => ihop([pa(ror([[0, 0, 0], [h * 0.06, h * 0.5, 0], [h * 0.2, h, 0]], h * 0.05, '#8a6248', 8, 6), 0, 0, 0), ...Array.from({ length: 6 }, (_, i) => pa(boll(h * 0.3, f, 8), h * 0.2 + cos(i * 1.047) * h * 0.26, h * 0.98, sin(i * 1.047) * h * 0.26, [0, -i * 1.047, -0.35], [1, 0.24, 0.42]))]);
+  const pyramid = (r: number, h: number): G => ihop([pa(farga(new THREE.ConeGeometry(r, h, 4), '#f0b561'), 0, h / 2, 0, [0, 0.5, 0]), pa(farga(new THREE.ConeGeometry(r * 0.215, h * 0.21, 4), '#fff0b8'), 0, h * 0.9, 0, [0, 0.5, 0])]);
+  const [OX, OD, VX, VD] = [92, 430, 212, 446], ute = (d: number) => OD + d;
+  const oken = plats([...till(OX, OD, -3, pa(boll(1, '#efc07c', 26), 0, 0, 0, [0, 0, 0], [40, 9, 26])), ...([[-24, 6, 14, 9], [22, 8, 17, 10], [4, 14, 22, 8], [-12, -12, 20, 13]] as const).flatMap(([x, z, r, h]) => till(OX + x, ute(-z), 1, pa(boll(1, '#e6ae66', 18), 0, 0, 0, [0, 0, 0], [r, h, r * 0.7]))),
+    ...till(OX - 4, ute(4), 3, pyramid(29, 42)), ...till(OX + 24, ute(9), 4, pyramid(16, 23)), ...till(OX - 31, ute(-14), 4, palm(13)), ...till(OX - 27, ute(-15), 4, palm(9))],
+  [...till(OX - 6, ute(-14), 6, pa(lada(4.4, 7, 1, '#ffd76a', 0.3), 0, 3, 0)), ...till(OX - 4, ute(4), 0, pa(farga(new THREE.OctahedronGeometry(2.6), '#fff3b0'), 0, 49, 0))], 0.42);
+  const DJ = ['#3f8f5c', '#57a862', '#2f7a5a', '#74b85e'], hals = ihop([pa(boll(4.6, '#7fb85c', 14), 0, 5.4, 0, [0, 0, 0], [1.5, 0.9, 0.8]), pa(ror([[4.5, 6, 0], [8.4, 9, 0], [9.6, 15, 0], [11, 19.5, 0]], 1.5, '#7fb85c', 12, 8), 0, 0, 0), pa(boll(2.1, '#8dc766', 10), 12.4, 20, 0, [0, 0, 0], [1.35, 0.85, 0.85]), pa(ror([[-5, 5.4, 0], [-9.6, 4, 0], [-14, 1.6, 0]], 1.3, '#7fb85c', 8, 7), 0, 0, 0), ...[-3.4, 3.2].map((x) => pa(cyl(1.2, 1.4, 6, '#6fa850', 9), x, 1.4, 1))]);
+  const lavan = (a: number, l: number) => ror([0, 0.35, 0.7, 1].map((t): [number, number, number] => { const r = 8.6 + t * l * 0.56, v = a + sin(t * 5) * 0.1; return [sin(v) * r, 55 - t * l, cos(v) * r]; }), 1.7, '#ff7a3a', 14, 7);
+  const djungel = plats([...till(VX, VD, -3, pa(boll(1, '#57965a', 26), 0, 0, 0, [0, 0, 0], [50, 10, 28])), ...till(VX, VD, 0, pa(cyl(9, 38, 56, '#7a5668', 22), 0, 28, 0), pa(ring(8.6, 1.5, '#5b3f56', P * 2, [7, 24]), 0, 56, 0, [P / 2, 0, 0])),
+    ...Array.from({ length: 26 }, (_, i) => { const x = -43 + (i % 13) * 7.1 + slump(i, 1) * 3, r = 5 + slump(i, 2) * 3; return till(VX + x, VD - 24 + (i > 12 ? 9 : 0) + slump(i, 3) * 4, 3 + (i > 12 ? 5 : 0), pa(boll(r, DJ[i % 4], 11), 0, 1.5, 0, [0, i, 0], [1.2, 0.95, 1])); }).flat(),
+    ...till(VX - 34, VD - 32, 3, palm(16, '#5fb06a')), ...till(VX + 26, VD - 32, 3, palm(18, '#5fb06a')), ...till(VX - 14, VD - 36, 0, hals),
+    ...[[0, 66, 7], [5, 75, 8.6], [13, 85, 10], [24, 93, 9]].flatMap(([x, y, r]) => till(VX + x, VD, y, pa(boll(r, '#b795a8', 12), 0, 0, 0, [0, 0, 0], [1.25, 0.85, 1])))],
+  till(VX, VD, 0, pa(cyl(7.6, 7.6, 2, '#ffd25a', 22), 0, 56.6, 0), lavan(-0.35, 42), lavan(0.5, 30), lavan(1.3, 24), ...[[-4, 61, 1.6], [6, 63, 1.3], [1, 68, 1.7], [-7, 69, 1.1], [10, 70, 1.2]].map(([x, y, r]) => pa(boll(r, '#ff9a3c', 8), x, y, 8))), 0.42);
+  const platser = [trdg, farm, skogen, strand, fabrik, fjall], andraSidan = [oken, djungel];
+  // Lite närmare än de är byggda, annars försvinner de i diset.
+  oken.g.scale.setScalar(0.72);
+  djungel.g.scale.setScalar(0.6);
+  g.add(...platser.map((q) => q.g), ...andraSidan.map((q) => q.g), ubat.g, puff);
 
   // Vägen genom hela landskapet, och ljusen som tänds längs den.
   const kurva = new THREE.CatmullRomCurve3(VAG.map(([x, d]) => new THREE.Vector3(x, 0, -d)), false, 'centripetal'), steg = kurva.getPoints(320), bp: number[] = [], bi: number[] = [];
@@ -276,11 +294,13 @@ gl_FragColor=vec4(mix(mix(${glsl('#ffb84a')},vagfarg,vG),${glsl('#fff7da')},karn
   ubat.vaken = strand.vaken;
   (ubat.g.children as THREE.Mesh[]).forEach((m) => ((m.material as THREE.ShaderMaterial).uniforms.vaken = strand.vaken));
   g.traverse((q) => { q.castShadow = q.receiveShadow = false; });
-  const bortom = [...platser.slice(1).map((q) => q.g), ubat.g, puff, stig, ljusen, faglar, knippe.g];
+  const bortom = [...andraSidan.map((q) => q.g), ...platser.slice(1).map((q) => q.g), ubat.g, puff, stig, ljusen, faglar, knippe.g];
 
   return { g, rita(t, _dt, l) {
     platser.forEach((q, i) => (q.vaken.value = l.vaken[i]));
-    vaken.value = l.vaken;
+    // Marken och himlen vaknar med de sju första. Öknen och djungeln har sin egen färg.
+    andraSidan.forEach((q, i) => (q.vaken.value = l.vaken[7 + i] ?? 1));
+    vaken.value = l.vaken.slice(0, 7);
     for (const q of bortom) q.visible = l.hela;
     uni.kvall.value = l.kvall;
     himmel.mane.value.set(MANX, -0.1 + l.mane * 0.235);

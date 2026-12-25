@@ -144,8 +144,8 @@ async function helaKapitlet(nr) {
   kolla('scenen leder in i kapitlet', (await tills(() => spelar(nr), 25000)) !== null);
   await s.locator('#rubrik').waitFor({ state: 'hidden' });
   await s.keyboard.press('ArrowLeft');
-  // Öknen är längst, med både grottan och oasen.
-  const r = await spelaKapitel(s, bild, nr === 8 ? 420 : 300);
+  // De tre sista kapitlen är längst. Två datorhundar får ta 330 sekunder på sig i Kontoret, och här spelar en av dem långsammare.
+  const r = await spelaKapitel(s, bild, nr >= 8 ? 420 : 300);
   kolla(`datorn och en spelare klarar hela kapitel ${nr}`, r.klar, r.text());
   if (nr === 10) return slutet(s, bild, r);
   // På månen drar stjärnan ut bron först, och i öknen kommer tidsmaskinen upp.
@@ -223,6 +223,27 @@ const DELAR = {
     const hopp = (await hund(s, 1)).antalHopp - hopp0, f = (await hund(s, 0)).antalFormaga - f0;
     kolla('fem hopptryck med spaken nere ger fem hopp', hopp === 5, `${hopp}`);
     kolla('fem förmågetryck med tappade paket ger fem skall', f === 5, `${f}, ${(await hund(s, 0)).info.tappade} paket tappade`);
+    await fb.upp(1);
+    await vanta(250);
+    // En iPhone glömmer ibland att säga att en tumme har lyfts. Då får spaken inte sitta kvar framåt.
+    const fart = async (i) => { const h = await hund(s, i); return [h.vx, h.vz]; };
+    await b.evaluate(() => window.addEventListener('pointerup', (e) => e.stopImmediatePropagation(), { capture: true }));
+    await b.evaluate(() => window.addEventListener('lostpointercapture', (e) => e.stopImmediatePropagation(), { capture: true }));
+    await fb.ner(1, 150, 180);
+    await fb.dra(1, 150, 120);
+    await vanta(250);
+    const [, framat] = await fart(1);
+    await fb.upp(1);
+    await vanta(350);
+    kolla('spaken släpper även när telefonen glömmer säga till', framat < -1 && Math.hypot(...(await fart(1))) < 0.1, `${framat.toFixed(1)} m/s innan`);
+    // Tummen har glidit långt förbi spaken. Då räcker det att dra tillbaka lite för att hunden ska vända.
+    await fb.ner(3, 150, 300);
+    await fb.dra(3, 150, 100);
+    await vanta(150);
+    await fb.dra(3, 150, 190);
+    await vanta(350);
+    kolla('spaken följer med tummen, så att hunden vänder direkt', (await fart(1))[1] > 1, `${(await fart(1))[1].toFixed(1)} m/s`);
+    await fb.upp(3);
     await s.keyboard.press('Digit0');
     await vanta(800);
     await s.screenshot({ path: `${bilder}9-info.png` });
@@ -369,7 +390,9 @@ const DELAR = {
       kolla('skärmen visar vem som har en telefon', (await tills(async () => (await text(1)) === 'Telefon kopplad')) !== null && (await text(0)) === 'Ingen telefon');
       await s.waitForTimeout(1200);
       await s.screenshot({ path: `${bilder}14-koppla-en.png` });
-      kolla('inget börjar förrän någon trycker på Fortsätt', (await s.evaluate(() => window.tvaNosar.lage)) === 'start' && (await s.evaluate(() => window.vakna)) === 0);
+      kolla('inget börjar förrän någon trycker på Fortsätt', (await s.evaluate(() => window.tvaNosar.lage)) === 'start');
+      // Safari säger bara ja precis efter ett tryck. Därför hålls skärmen vaken redan från det första trycket i menyn.
+      kolla('skärmen hålls vaken redan i menyn', (await s.evaluate(() => window.vakna)) === 1);
     });
     kolla('skärmen hålls vaken när spelet har börjat', (await tills(() => s2.evaluate(() => window.vakna === 1))) !== null);
     kolla('datorn tar den lediga hunden', (await tills(() => s2.evaluate(() => window.tvaNosar.dator === 0))) !== null);
@@ -524,6 +547,7 @@ const DELAR = {
   varld6: () => helaKapitlet(6),
   varld7: () => helaKapitlet(7),
   varld8: () => helaKapitlet(8),
+  varld9: () => helaKapitlet(9),
   varld10: () => helaKapitlet(10),
 
   // Telefonen skannar innan spelskärmen är framme, till exempel medan datorn laddar om sidan.
