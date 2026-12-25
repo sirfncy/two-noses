@@ -33,7 +33,7 @@ const kor = (v: Varld, o: { echo?: Spel; kada?: Spel; dator?: 0 | 1; sek?: numbe
 
 test('två som kan det flyger över alla fyra kratrarna, genom ringarna och till sist över den djupa', async () => {
   const v = await vidBilen(), r = kor(v);
-  expect({ klar: r.klar, raketer: r.antal('rymd:raketer'), stora: r.antal('rymd:storhopp'), ner: r.antal('rymd:bilgrop'), ringar: r.antal('rymd:stjarnring'), krock: r.antal('rymd:bilkrock') }).toEqual({ klar: true, raketer: 5, stora: 1, ner: 0, ringar: 6, krock: 0 });
+  expect({ klar: r.klar, raketer: r.antal('rymd:raketer'), stora: r.antal('rymd:storhopp'), ner: r.antal('rymd:bilgrop'), ringar: r.antal('rymd:stjarnring'), krock: r.antal('rymd:bilkrock'), alla: r.antal('rymd:allaringar'), virvel: r.antal('rymd:virvel') }).toEqual({ klar: true, raketer: 5, stora: 1, ner: 0, ringar: 6, krock: 0, alla: 1, virvel: 0 });
   expect(r.tid).toBeGreaterThan(30);
   expect(r.tid).toBeLessThan(45);
   // Bilen ligger där nästa moment börjar, och hundarna står bredvid den.

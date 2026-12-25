@@ -335,7 +335,7 @@ export const INST = {
     /** Blåset ur månvarelsernas hål: hur länge det fångar den som står där, och hur fort det bär uppåt. Så kort att den som skäller inte själv hinner dit. */
     blas: { tid: 0.5, fart: 7.5 },
     /** Månlandaren. Parabolen: hur fort den vrids (radianer per sekund), hur trög den är, hur långt den går, hur rätt den ska peka för att alla lamporna ska lysa och hur mycket fel varje lampa till är värd. Sedan sekunder: hur länge alla ska ha lyst innan ett tryck gäller, pausen efter en träff och efter en miss, när datorns hund trycker, varje steg upp till luckan, hoppet ut, och när Echo hoppar ut, landaren vaknar, rampen börjar falla, hur länge den faller och när allt är klart. */
-    landare: { /** Repet i armen: hur långt utanför armen änden ligger, och hur långt ut Kåda står när han har den i munnen. */ rep: [1, 1.55], vrid: 0.85, trog: 3.2, langst: 1.3, tal: 0.13, lampa: 0.17, fonster: 0.1, paus: 1.9, vila: 0.5, dator: 0.25, /** Stegen: skuttet upp, farten, över kanten, och hur långt från nederkanten och överkanten magen är som lägst och högst. */ stege: { hopp: 0.36, fart: 1.9, over: 0.46, fran: 0.36, kvar: 0.3 }, steg: 0.36, hoppUt: 1.1, ut: 0.9, vaken: 0.35, ramp: 0.75, fall: 0.7, klar: 4.6 },
+    landare: { /** Repet i armen: hur långt utanför armen änden ligger, och hur långt ut Kåda står när han har den i munnen. */ rep: [1, 1.55], vrid: 0.85, trog: 3.2, langst: 1.3, tal: 0.1, lampa: 0.17, fonster: 0.1, paus: 1.9, vila: 0.5, dator: 0.25, /** Stegen: skuttet upp, farten, över kanten, och hur långt från nederkanten och överkanten magen är som lägst och högst. */ stege: { hopp: 0.36, fart: 1.9, over: 0.46, fran: 0.36, kvar: 0.3 }, steg: 0.36, hoppUt: 1.1, ut: 0.9, vaken: 0.35, ramp: 0.75, fall: 0.7, klar: 4.6 },
     /**
      * Månbilen. Farterna är i m/s. `tungt` är hur mycket tyngre den blir när Kåda trycker, `nedfor` och `uppfor` hur mycket backarna gör utan och med hans tyngd.
      * `lut`: hur fort den lutar i luften, hur trögt, hur mycket den glider åt sidan då och hur mycket den lutar som mest. Under `rakt` landar den på alla hjulen, och över `snett` vinglar den.
@@ -371,8 +371,8 @@ export const INST = {
       tung: { tid: [7, 16], kraft: { fart: 0.72, hopp: 0.35 } }, stoft: { tid: [8, 18], nar: 1.7, rullar: 0.8, kraft: { fart: 1.25 } },
       stamp: { upp: 0.45, sitter: 0.4, av: 0.4, hojd: 1.1, nere: 0.75 }, kast: { tid: [1.9, 3.2], hojd: 5.4 }, litet: { tid: 0.75, hojd: 0.7 }, sikte: [1.4, 7],
       komet: { fart: 13, tid: 1.25, hojd: 2.2, sida: 7.5 }, studs: { tid: 1.05, hojd: 1.8 },
-      skal: { takt: 1.15, traff: [1.8, 7], oppen: [2.1, 6] },
-      fyr: { fart: 8.6, sida: 6.8, traff: [1.2, 9], efter: 2.4 },
+      skal: { takt: 1.15, traff: [1.8, 7], oppen: [1.6, 6] },
+      fyr: { fart: 8.6, sida: 6.8, traff: [1, 9], efter: 2.4 },
     },
     /** Bron av skall: hur länge Kåda flyger och hur högt. */
     bro: { tid: 1.9, hojd: 1.9 },
@@ -390,7 +390,7 @@ export const INST = {
       skutt: { sats: 0.26, tid: [1.45, 1.35], hojd: [3, 2.6], ner: [2.6, 1.6], ut: 0.9, stot: [1.1, 3], framme: 0.68 },
     },
     /** Tefatet: storleken, hur högt det svävar, knuffen av varje skall och hur fort det glider hem när ingen håller i. */
-    tefat: { r: 1.7, topp: 0.35, hojd: 0.45, knuff: 4.2, max: 7.5, broms: 0.9, hem: 3, hemfart: 3.4, sida: 3.4, bred: 3.6 },
+    tefat: { r: 1.7, topp: 0.35, hojd: 0.45, knuff: 4.2, max: 7.5, broms: 0.9, hem: 4, hemfart: 3.4, sida: 3.4, bred: 3.6 },
     /** Stenarna som lyser: hur länge nästa väntar på vännen, först och efter många missar, och hur fort de stiger och sjunker. För varje miss når stenen `hjalp` meter längre, och vid nummer `vidare` bär virveln hunden till nästa. Datorns hund: tiden i luften, hur långt den hoppar och hur länge den väntar på fel sten. */
     ljussten: { kvar: [1.5, 6], hjalp: 0.25, vidare: 6, stiger: 0.5, sjunker: 1.2, luft: 0.97, nar: 6.5, vantar: 4 },
     /**
