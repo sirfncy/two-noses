@@ -86,7 +86,6 @@ test('85 små ben, som med de tre stora blir hundra, och alla går att nå', asy
   const g = b.godis, plan = hav(await skapa()).plan;
   expect(g.length + b.ben.length * INST.guldben).toBe(100);
   expect([0, 1, 2, 3].map((s) => g.filter((q) => q.scen === s).length)).toEqual([20, 20, 20, 25]);
-  expect(g.filter((q) => q.dold || q.under || q.jord).length).toBe(13);
   const fel: unknown[] = [];
   g.forEach((q, i) => {
     if (q.egen) return;

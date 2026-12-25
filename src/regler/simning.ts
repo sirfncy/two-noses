@@ -24,6 +24,9 @@ export interface Krok {
   fram?: number;
   /** Slangen kan lindas runt den varv på varv, och det kostar ingen längd: den tänjs ut. */
   lindas?: boolean;
+  /** Så långt är den lindad utöver det första halva varvet, i radianer, och det som sticker ut ovanför varvet. Bara för bilden. */
+  readonly lindat?: number;
+  hatt?: { y: number; r: number };
   /** Så mycket längre får slangen bli här, i meter. */
   langre?: number;
   r: number;
