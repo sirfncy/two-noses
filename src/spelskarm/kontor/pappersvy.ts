@@ -153,9 +153,9 @@ export function pappret({ vy, pensel, k, liten, stor }: Scen): Del {
     const vidE = Math.hypot(v.hundar[liten].x - MATKNAPP.x, v.hundar[liten].z - KZ - 0.9) < 1.2, vidK = Math.hypot(v.hundar[stor].x, v.hundar[stor].z - PAPPERSKANT.z) < 1.9;
     const behovsE = !q.klar && v.hundar[liten].z > HAVET.z0 && !q.halls, behovsK = !q.klar && q.ut > 0.98 && v.hundar[stor].z < HAVET.z1;
     tassE.rita(t, dt, behovsE, vidE, q.matar);
-    overE.rita(t, dt, behovsE && !q.matar, vidE);
+    overE.rita(t, dt, k.rorpost.klar && behovsE && !q.matar, vidE);
     tassK.rita(t, dt, behovsK, vidK, q.halls);
-    overK.rita(t, dt, behovsK && !q.halls, vidK);
+    overK.rita(t, dt, k.rorpost.klar && behovsK && !q.halls, vidK);
     // Häftstiften.
     if (q.klar && fast < 9) fast += dt;
     if (!q.klar) fast = -1;

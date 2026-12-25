@@ -92,7 +92,9 @@ function flygkameran(f: Flygturen) {
   return { x: x + (klam(x, rx - 1.7, rx + 1.7) - x) * inne, y: fy, z: fz, hojd: (y - fy) / a, titt: 0.35, bort };
 }
 export function kameran(v: Varld) {
-  const { hiss: H, final: F, flyg, vikning, las, fagel, halslag } = kontoret(v);
+  const { hiss: H, final: F, flyg, vikning, las, fagel, halslag, rorpost } = kontoret(v);
+  // I rörposten följer den med genom hela varvet.
+  if (rorpost.plats.every((p) => p === 'roret')) return { x: (v.hundar[0].x + v.hundar[1].x) * 0.38, y: (v.hundar[0].y + v.hundar[1].y) / 2, z: Math.max(-172, Math.min(-159, (v.hundar[0].z + v.hundar[1].z) / 2)), hojd: 0.26, titt: 0, bort: 1.6 };
   if (flyg.fas === 'flyger' || flyg.fas === 'dyker' || flyg.fas === 'fast') return flygkameran(flyg);
   // Lite högre upp när de viker, så att hela strecket syns, och när fläkten rullar fram bakom planet.
   if (flyg.fas === 'andas') return { x: 0, z: -224.2, hojd: 0.92, titt: -0.3, bort: 1.6 };
