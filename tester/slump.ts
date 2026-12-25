@@ -115,7 +115,7 @@ export function langsam(id: string, fron: number[]) {
     const v = await skapa(), jag = new Kunnig(), ai = new Kompis(), i = dator ? 0 : 1, s = tarning(fro * 7577), sen = Math.round((0.25 + s() * 0.2) / INST.steg), tryck: Styrning[] = [];
     let vila = 0, vaknar = 0, haller = 0, paus = 0;
     v.ensam = i;
-    for (let t = 0; t < 700 && !v.klar; t += INST.steg) {
+    for (let t = 0; t < 900 && !v.klar; t += INST.steg) {
       const vill = jag.las(v, i), a = ai.las(v, dator), gar = Math.hypot(vill.x, vill.z) > 0.1;
       vila = gar ? vila : vila + 1;
       vaknar = !gar ? 0 : vila > 20 ? vaknar + 1 : sen;
