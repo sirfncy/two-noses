@@ -61,12 +61,16 @@ export class Helikoptern extends Del {
     const f = this.v.hundar[this.stor].fast;
     return f === 'startsnoret' || f.startsWith('helilian');
   }
+  /** Ett skall i fel ögonblick som väntar på det rätta, i sekunder. Så blir det efter några missar. */
+  private sparat = 0;
   override skall(h: HundLage, i: H) {
     if (Math.hypot(h.x - this.p[0], h.z - this.p[2]) > INST.forma.radie + 1) return;
+    this.sparat = this.lugnet.hjalper ? 2.5 : 0;
     if (this.lage === 'fast' && this.drar) {
       const [x, z] = this.d.lianer[this.loss];
       if (this.spand < 1 - (1 - N.spand) * this.lugnet.marginal) return (this.snett = Math.min(3, this.snett + 1)), this.lugnet.miss(), this.bygg.hand('dino:svajar', x, this.p[1] + 1, z, i);
       this.v.hundar[this.stor].fast = '';
+      this.sparat = 0;
       this.lugnet.traff();
       this.loss++;
       this.drog = this.spand = 0;
@@ -77,6 +81,7 @@ export class Helikoptern extends Del {
       const [a, b] = N.gnista, mitt = (a + b) / 2, halv = ((b - a) / 2) * this.lugnet.marginal;
       if (Math.abs(this.ut - mitt) > halv) return this.lugnet.miss(), this.bygg.hand('dino:klickar', ...this.p, i);
       this.v.hundar[this.stor].fast = '';
+      this.sparat = 0;
       this.lugnet.traff();
       this.forsok++;
       this.slappt = false;
@@ -107,6 +112,7 @@ export class Helikoptern extends Del {
   steg() {
     this.tid += DT;
     const { d, v } = this;
+    if (this.sparat > 0 && (this.sparat -= DT) > 0 && this.drar && (this.lage === 'fast' ? this.spand > 0.93 : this.lage === 'startar' && this.hostar <= 0 && this.ut > (N.gnista[0] + N.gnista[1]) / 2)) this.skall(v.hundar[this.liten], this.liten);
     if (this.lage === 'fast') {
       if (this.drar) {
         const fore = this.spand, hel = N.spanns[this.loss] * this.lugnet.tid, haller = N.haller * this.snett;

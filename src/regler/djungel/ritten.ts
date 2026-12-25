@@ -126,6 +126,8 @@ export class Ritten extends Del {
     vand(h, Math.PI, 8);
     return true;
   }
+  /** Ett snapp i fel ögonblick som väntar på stocken, i sekunder. Så blir det efter några missar. */
+  private snappar = 0;
   private tryck(n: 0 | 1, h: HundLage, i: H) {
     if (this.gjorde[n] < 0.4) return;
     this.gjorde[n] = 0;
@@ -144,7 +146,11 @@ export class Ritten extends Del {
     }
     // Snappar i luften efter stocken.
     const st = this.stockar.find((a) => a.lage === 'flyger' && Math.abs(a.t - a.rattTid) < N.marginal * this.lugnet.marginal);
-    if (!st) return this.bygg.hand('dino:snapp', h.x, 4, h.z, i);
+    if (!st) {
+      if (this.lugnet.hjalper) this.snappar = 6;
+      return this.bygg.hand('dino:snapp', h.x, 4, h.z, i);
+    }
+    this.snappar = 0;
     st.lage = 'laggs';
     st.l = 0;
     this.lugnet.traff();
@@ -168,6 +174,7 @@ export class Ritten extends Del {
     if (this.lage === 'galopp') return this.galoppen();
     if (!this.ombord) return;
     this.ny = Math.max(0, this.ny - DT);
+    if (this.snappar > 0 && (this.snappar -= DT) > 0 && this.gjorde[0] > 0.4 && this.stockar.some((a) => a.lage === 'flyger' && Math.abs(a.t - a.rattTid) < 0.06)) this.tryck(0, this.v.hundar[this.liten], this.liten);
     const k = this.nu, q = this.d.hinder[k];
     if (this.stangar > 0) {
       this.stangar -= DT;

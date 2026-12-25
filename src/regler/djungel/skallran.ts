@@ -94,6 +94,7 @@ export class Skallran extends Del {
     this.bra = ratt ? 1 : 0;
     this.bygg.hand(ratt ? 'dino:skallra' : 'dino:skramlar', x, y, z, i, n);
     if (this.pa === null || this.v.hundar[this.pa].ombord !== 'hals') return;
+    if (!ratt) this.lugnet.miss();
     this.dit = Math.min(N.hogst + 1.9, this.dit + (ratt ? N.lyft : N.lyft * 0.25));
     this.snett = klam(this.snett + (ratt ? -0.5 : 1), 0, 3);
     if (ratt && ++this.traffar >= (n < 2 ? 1 : 2) && !this.sist) (this.traffar = 0), this.nr++, this.bygg.framsteg();

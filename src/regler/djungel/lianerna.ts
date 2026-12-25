@@ -199,6 +199,8 @@ export class Lianerna extends Del {
     this.foljer = [mal, i];
   }
   private foljer: [P3, H] | null = null;
+  /** Har den stora släppt knappen en gång med den lilla i tassarna? */
+  private slappte = false;
   /** Dit den lilla flyger när den kastar sig till vännen. Hon gungar vidare under tiden, så platsen räknas om hela vägen. */
   private motHenne: P3 | null = null;
   /** Var den stora är om så här många sekunder. */
@@ -274,7 +276,9 @@ export class Lianerna extends Del {
     // Den lilla är fångad tills hon släpper knappen, eller tills den själv hoppar.
     this.hollNyss ||= this.stracker;
     const kvar = this.snall && (!this.hollNyss || this.landning(4, this.liten, 1.3).z >= this.d.plan[3].z0 + N.landar * 0.6 || this.l[4].w > 0);
-    if (this.fangad && (L.ombord !== 'fangad' || S.ombord !== 'lian' || (!this.stracker && !kvar) || styr[this.liten].hopp > 0)) {
+    // Släppte hon för sent, eller hoppade den lilla för tidigt, räknas det ändå: den far iväg i nästa rätta ögonblick.
+    this.slappte = this.fangad && this.snall && (this.slappte || (this.hollNyss && !this.stracker) || styr[this.liten].hopp > 0);
+    if (this.fangad && (L.ombord !== 'fangad' || S.ombord !== 'lian' || ((!this.stracker || this.slappte) && !kvar) || (!this.snall && styr[this.liten].hopp > 0))) {
       this.fangad = false;
       if (L.ombord === 'fangad') {
         const i = this.liten, { z, t: tid } = this.landning(4, i, 1.3), p = this.d.plan[3];
