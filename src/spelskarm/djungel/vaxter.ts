@@ -88,7 +88,7 @@ export function stenvagg(b: number, h: number, fro = 0, f: readonly [string, str
   for (let r = 0; r < rader; r++) {
     let x = -b / 2 - slump(r, fro) * 0.8;
     for (let i = 0; x < b / 2; i++) {
-      const w = (1.5 + slump(i, r + fro) * 1.5) * grov, g = sten(w, hh * 1.08, 1.1, i + r * 7 + fro, r === rader - 1 ? [f[1], f[1]] : [f[1], f[0]], 0.3);
+      const w = (1.5 + slump(i, r + fro) * 1.5) * grov, g = sten(w, hh * 1.08, 1.1, i + r * 7 + fro, r === rader - 1 ? [f[1], f[1]] : [f[1], f[0]], 0.3, 1);
       d.push(kantad(pa(g, x + w / 2, r * hh - 0.04, -0.38 + (slump(i, r + 3) - 0.5) * 0.2)));
       x += w * 0.97;
     }

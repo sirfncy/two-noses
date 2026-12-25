@@ -8,8 +8,8 @@ import { P, blomklunga, jatteblomma, jattetrad, lian, lov, mossten, mosskant, or
 
 /** Det som växer längs vägen: jätteträd, ormbunkar, lianer och blommor. Formerna räknas ut en gång och ställs ut många gånger. */
 export function lunden({ fast }: Scen) {
-  const S = (g: G, x: number, z: number, v = 0, s = 1, y = yta(x, z)) => fast.stort.lagg(g.clone(), x, y, z, v, s), Q = (g: G, x: number, z: number, v = 0, s = 1, y = yta(x, z)) => fast.pynt.lagg(g.clone(), x, y, z, v, s);
-  const trad = [0, 1, 2].map((n) => jattetrad(24, 1.15 + n * 0.22, n * 2.3)), bort = [0, 1].map((n) => jattetrad(26, 1.3, n * 3 + 1, ['#5d5a5e', '#8b8a7c'])), krona = [0, 1, 2].map((n) => lov(4.4, n * 3 + 1, 0.52, ['#2b6b50', '#458f4d', '#8fc253'], 2));
+  const S = (g: G, x: number, z: number, v = 0, s = 1, y = yta(x, z)) => fast.stort.lagg(g.clone(), x, y, z, v, s), Q = (g: G, x: number, z: number, v = 0, s = 1, y = yta(x, z)) => fast.pynt.lagg(g.clone(), x, y, z, v, s), B = (g: G, x: number, z: number, v = 0, s = 1, y = yta(x, z)) => fast.bort.lagg(g.clone(), x, y, z, v, s);
+  const trad = [0, 1, 2].map((n) => jattetrad(24, 1.15 + n * 0.22, n * 2.3)), bort = [0, 1].map((n) => jattetrad(26, 1.3, n * 3 + 1, ['#5d5a5e', '#8b8a7c'])), [krona, langtbort] = [1, 1].map((fin) => [0, 1, 2].map((n) => lov(4.4, n * 3 + 1, 0.52, ['#2b6b50', '#458f4d', '#8fc253'], fin)));
   const orm = [0, 1, 2, 3].map((n) => ormbunke(1.7 + n * 0.25, n * 5, 8, n % 2 ? [GRON.gras, GRON.ljus] : ['#57b06a', '#93d06c'])), hog = [0, 1].map((n) => tradormbunke(3.4 + n * 1.1, 2.5, n * 7)), blad = [0, 1, 2].map((n) => storblad_(2.3 + n * 0.4, n * 4));
   const buske = [0, 1].map((n) => lov(1.25, n * 5 + 2, 0.8)), blom = [jatteblomma(1.5, 0.95, F.rosa, F.gul, 6, 0.55, '#fff0d8'), jatteblomma(1.9, 0.85, F.orange, F.rod, 7, 0.35), jatteblomma(1.3, 0.9, F.lila, F.gul, 6, 0.7), jatteblomma(1.7, 0.9, F.turkos, F.vit, 6, 0.5)];
   const smatt = [blomklunga(5, 0.8, [F.rosa, F.vit], 1), blomklunga(5, 0.8, [F.gul, F.orange], 2), blomklunga(5, 0.8, [F.lila, F.bla], 3)], svampar = [svamp(0.8, 0.62, F.rod), svamp(0.5, 0.45, F.orange), svamp(1.1, 0.75, F.lila)], stenar = [0, 1, 2].map((n) => mossten(0.9 + n * 0.3, 0.8 + n * 0.3, n * 4));
@@ -20,13 +20,15 @@ export function lunden({ fast }: Scen) {
     if (val < 4) S(orm[val], x, zz, v, 0.85 + r(5) * 0.5); else if (val < 6) S(blad[val - 4], x, zz, v, 0.9 + r(5) * 0.4); else if (val < 7) S(hog[k % 2], x + s * 0.8, zz, v); else if (val < 9 && !torr) S(blom[(k + (s > 0 ? 2 : 0)) % 4], x, zz, v, 0.9 + r(5) * 0.35); else S(buske[k % 2], x, zz, v, 0.9 + r(5) * 0.4, yta(x, zz) + 0.45);
     if (k % 2 === 0) Q(orm[(k / 2) % 4], s * (x0 + 4 + r(6) * 3), zz, v, 1.3 + r(7) * 0.7);
     if (k % 3 === (s > 0 ? 1 : 0)) Q(trad[k % 3 ? 1 : (k / 3) % 3 | 0], s * (x0 + 4.4 + r(8) * 3), zz, v, 0.9 + r(9) * 0.35);
-    if (k % 2) Q(bort[(k >> 1) % 2], s * (x0 + 11 + r(10) * 9), zz, v, 1 + r(11) * 0.4);
+    if (k % 2) B(bort[(k >> 1) % 2], s * (x0 + 11 + r(10) * 9), zz, v, 1 + r(11) * 0.4);
     if (k % 3 === 0) Q(krona[(k / 3) % 3 | 0], s * (x0 + 5 + r(12) * 4), zz, v, 0.9 + r(13) * 0.5, yta(s * (x0 + 5), zz) + 10.5 + r(14) * 3.5);
-    if (k % 2 === 0) Q(krona[k % 3], s * (x0 + 12 + r(15) * 9), zz, v, 1.2 + r(16) * 0.6, yta(s * (x0 + 12), zz) + 11 + r(17) * 5);
+    if (k % 2 === 0) B(langtbort[k % 3], s * (x0 + 12 + r(15) * 9), zz, v, 1.2 + r(16) * 0.6, yta(s * (x0 + 12), zz) + 11 + r(17) * 5);
   }
   // Mindre saker intill stigen, där ingen har något att göra.
   for (let k = 0, z = 12; z > -474; k++, z -= 3.7) for (const s of [-1, 1]) {
     const r = (n: number) => slump(k * 2 + (s > 0 ? 1 : 0) + 700, n), x = s * (11.9 + r(1) * 1.7), zz = z + r(2) * 2.4;
+    // Bakom starten ligger tidsmaskinen, och där slår bladet ner.
+    if (zz > 5.5) continue;
     if (golvet(x, zz) !== 0 && golvet(x, zz) !== KLIPPA.b && golvet(x, zz) !== KLIPPA.c) continue;
     if (x > SIDOHYLLA.x0 - 0.6 && zz < SIDOHYLLA.z0 + 1 && zz > SIDOHYLLA.z1 - 1) continue;
     const val = Math.floor(r(3) * 7), y = golvet(x, zz) - 0.03;

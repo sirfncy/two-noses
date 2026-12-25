@@ -14,6 +14,7 @@ import { rex } from './djungel/rexvy';
 import { ritten } from './djungel/rittvy';
 import { himlen, kameran, ljuset } from './djungel/stamning';
 import { skrap } from './djungel/skrapvy';
+import { spillror } from './djungel/spillror';
 import { unge } from './djungel/ungvy';
 import { malat } from './former';
 import type { Kapitelvy } from './kapitelvy';
@@ -28,11 +29,11 @@ const mitt = [new THREE.Vector3(), new THREE.Vector3()];
 export const djungelvy: Kapitelvy = {
   egenLuft: true,
   bygg(vy, _bana, pensel) {
-    const fast: Fast = { stort: new Stilla(), pynt: new Stilla(malat, 0.05, false) };
+    const fast: Fast = { stort: new Stilla(), pynt: new Stilla(malat, 0.05, false), bort: new Stilla(malat, 0, false) };
     const s: Scen = { vy, pensel, d: iDjungeln(vy.v), liten: vy.v.med('skall') as 0 | 1, stor: vy.v.med('klibb') as 0 | 1, fast };
     himlen(vy);
     marken(vy);
-    delar = [langhalsarna(s), ritten(s), agget(s), chilin(s), lianerna(s), rex(s), lava(s), unge(s), helikoptern(s), skrap(s)];
+    delar = [langhalsarna(s), ritten(s), agget(s), chilin(s), lianerna(s), rex(s), lava(s), unge(s), helikoptern(s), skrap(s), spillror(s)];
     lunden(s);
     Object.values(fast).forEach((q: Stilla) => q.bygg(vy));
   },
