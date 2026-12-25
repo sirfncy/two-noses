@@ -721,7 +721,7 @@ void (async () => {
     const k = KAPITEL.find((b) => b.nr === `Kapitel ${i + 1}`), q: HTMLElement = document.createElement(k ? 'button' : 'div');
     q.className = k ? 'tra' : 'tra last';
     q.style.setProperty('--i', String(i));
-    q.innerHTML = `${k ? `<img src="${KORT[`./kapitel/${k.id}.jpg`]}" alt="">` : lasBild}<span class="nr bricka">Kapitel ${i + 1}</span><b>${titel}</b>${k ? `<i class="spela">${spelaBild}</i>` : ''}`;
+    q.innerHTML = `${k ? `<img src="${KORT[`./kapitel/${k.id}.jpg`]}" alt="">` : lasBild}<span class="nr bricka">Kapitel ${i + 1}</span><b${titel.length > 16 ? ' class="lang"' : ''}>${titel}</b>${k ? `<i class="spela">${spelaBild}</i>` : ''}`;
     q.ariaLabel = `${k ? 'Spela ' : ''}Kapitel ${i + 1}: ${titel}${k ? '' : ', låst'}`;
     if (k) q.onclick = () => ((senast = q), koppla(k));
     else q.role = 'group';
