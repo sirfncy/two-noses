@@ -6,14 +6,15 @@ import { fjader, gele, karamell, klam, mjuk, P, polkaror, Skara, synsVid, TON, v
 import { kexmur, polkastaket } from './fabrikshall';
 import { boll, cyl, ihop, lada, pa, ring, ror, svarv } from './former';
 import type { Hund } from './hund';
+import { Visare } from './pilar';
 import { tassmarke, VEMFARG } from './ringar';
 import { Repen } from './slang';
 import type { Pensel, Varldsvy } from './varldsvy';
 
 /** Krafterna i godiset i bild: kolorna och tuggummina, vågen med luckan, kuddarna med bubblan, gungbrädan med hinken och de tre grindarna. */
 const BLA = VEMFARG.skall, GUL = VEMFARG.klibb, LJUSBLA = '#cfe7fb', LJUSGUL = '#ffe7ad', TUGG = '#ff8fc0', V3 = THREE.Vector3;
-/** Grindens höjd, hur högt den lyfts och hur höga stolparna är. */
-const GRIND = 2.1, LYFT = 2.25, STOLPE = 4.55;
+/** Grindens höjd, hur högt underkanten lyfts och hur höga stolparna är. Uppe är grinden ihoptryckt som en jalusi, så att den inte skymmer hundarna när de har gått förbi. */
+const GRIND = 2.1, LYFT = 2.7, STOLPE = 3.62, hopfalld = (g: number) => 1 - 0.7 * g;
 
 /** Grinden: polkagrisar mellan två reglar, två meter åt vardera hållet. */
 const grindform = (b: number) => ihop([
@@ -23,7 +24,7 @@ const grindform = (b: number) => ihop([
 /** Stolparna som grinden glider mellan. */
 const stolparna = (z: number, b: number): G[] => [-1, 1].flatMap((s) => [polkaror([[s * (b + 0.2), 0, z], [s * (b + 0.2), STOLPE, z]], 0.21, { sidor: 14 }), pa(boll(0.32, TON.citron, 14), s * (b + 0.2), STOLPE + 0.16, z), pa(gele(0.5, 0.34, TON.mint), s * (b + 0.2), 0, z)]);
 /** En kudde: en tjock ring av gummi runt platsen där hunden står. Höjden är 1 och sträcks av luften. */
-const kuddform = (r: number) => svarv([[r - 0.42, 0], [r - 0.47, 0.5], [r - 0.36, 0.9], [r - 0.18, 1], [r, 0.88], [r + 0.1, 0.5], [r + 0.04, 0]], (_x, y) => (y > 0.93 ? '#ffffff' : '#f1f1f4'), 30);
+const kuddform = (r: number) => svarv([[r + 0.04, 0], [r + 0.1, 0.5], [r, 0.88], [r - 0.18, 1], [r - 0.36, 0.9], [r - 0.47, 0.5], [r - 0.42, 0]], (_x, y) => (y > 0.93 ? '#ffffff' : '#f1f1f4'), 30);
 /** Hinken: en muffinsform med handtag. Botten står i origo. */
 const hinkform = () => ihop([
   svarv([[0, 0], [0.5, 0], [0.78, 0.78], [0.86, 0.84], [0.78, 0.86], [0.7, 0.76], [0.44, 0.1], [0, 0.1]], (_x, y) => (y > 0.75 ? TON.gradde : y > 0.36 && y < 0.6 ? GUL : '#f3c46b'), 26),
@@ -46,7 +47,7 @@ export function godiskraftvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
       ror([[vag.x + 0.6, 0.09, vag.z - vag.r], [vag.x + 1, 0.1, z + 1.1], [-b - 0.9, 0.11, z + 0.78], [0, 0.1, z + 0.72], [b + 0.9, 0.11, z + 0.78], [hal.x - 1.5, 0.12, z + 0.8], [hal.x - 1.05, 0.5, z + 0.84], [hal.x - 0.86, 1.1, z + 0.86]], 0.1, BLA, 60, 9),
       ...[[-b - 0.9, z + 0.78], [b + 0.9, z + 0.78]].map(([x, c]) => pa(cyl(0.16, 0.16, 0.16, TON.gradde, 12), x, 0.11, c, [0, 0, P / 2])),
       // Ramen runt vågen.
-      pa(svarv([[vag.r, 0], [vag.r + 0.24, 0], [vag.r + 0.22, 0.09], [vag.r + 0.06, 0.1], [vag.r, 0.03]], (x, _y, c) => (Math.floor(((Math.atan2(c, x) / P + 1) * 12)) % 2 ? BLA : TON.gradde), 48), vag.x, 0, vag.z));
+      pa(svarv([[vag.r + 0.24, 0], [vag.r + 0.22, 0.09], [vag.r + 0.06, 0.1], [vag.r, 0.03], [vag.r, 0]], TON.gradde, 48), vag.x, 0, vag.z));
   }
   const platta = new Skara(vy, ihop([pa(cyl(byte.vag.r - 0.02, byte.vag.r - 0.02, 0.08, (x, _y, z) => (Math.hypot(x, z) > byte.vag.r - 0.2 ? '#7dbdf5' : TON.gradde), 40), 0, -0.04, 0), tassmarke('skall', 1.9).translate(0, 0.005, 0.05)]), 1, { kant: 0.03, skugga: false }), lucka = new Skara(vy, ihop([virvel(0.74, 0.22, { farger: [BLA, TON.gradde], rander: 4 }), pa(boll(0.13, BLA, 10), 0, 0, 0.12)]), 1);
 
@@ -70,7 +71,7 @@ export function godiskraftvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
   // Kranarmen med trissorna. Repet går från hinken, över till grinden och ner.
   stort(kast.z, polkaror([[kast.b + 0.95, 2, kast.z + 0.1], [kast.b + 1, 4.6, kast.z + 0.2], [kast.b + 1.5, 5.5, kast.z + 0.7], [trissa[0], trissa[1] + 0.42, trissa[2]]], 0.17, { sidor: 13 }), polkaror([[-kast.b - 0.2, STOLPE - 0.1, kast.z], [kast.b + 0.2, STOLPE - 0.1, kast.z]], 0.14, { sidor: 12 }),
     pa(cyl(0.3, 0.3, 0.16, GUL, 20), trissa[0], trissa[1] + 0.05, trissa[2], [P / 2, 0, 0]), pa(cyl(0.24, 0.24, 0.16, GUL, 20), 0, STOLPE + 0.1, kast.z + 0.12, [P / 2, 0, 0]));
-  const bradan = new Skara(vy, ihop([pa(lada(L + 1.2, 0.16, 1.3, (x) => (x < -L / 2 + 0.5 ? BLA : x > L / 2 - 0.5 ? GUL : '#e8ba78'), 0.07), 0, -0.08, 0), pa(tassmarke('skall', 1.25), -L / 2 + 0.05, 0.012, 0), pa(tassmarke('klibb', 1.05), L / 2 - 0.05, 0.012, 0)]), 1), fjadern = new Skara(vy, gele(0.5, 1, TON.gron, 20), 1), hinken = new Skara(vy, hinkform(), 1);
+  const bradan = new Skara(vy, ihop([pa(lada(L - 0.9, 0.16, 1.24, '#e8ba78', 0.05), 0, -0.08, 0), ...[-1, 1].map((s) => pa(lada(s < 0 ? 1.5 : 1.15, 0.17, 1.3, s < 0 ? BLA : GUL, 0.07), s * (L / 2) + (s < 0 ? 0.15 : 0), -0.08, 0)), pa(tassmarke('skall', 1.25), -L / 2 + 0.05, 0.012, 0), pa(tassmarke('klibb', 1.05), L / 2 - 0.05, 0.012, 0)]), 1), fjadern = new Skara(vy, gele(0.5, 1, TON.gron, 20), 1), hinken = new Skara(vy, hinkform(), 1);
 
   // ---------- Grindarna och repen ----------
   const grindar = new Skara(vy, grindform(byte.b), 3), rep = new Repen(60, 0.05), slang = new Repen(22, 0.1);
@@ -86,6 +87,10 @@ export function godiskraftvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
   frukt.lista.forEach((q) => stort(q.z, fat(q)));
   const A = new V3(), B = new V3(), mun = new V3(), rosa = new THREE.Color(), tuggar = new Skara(vy, boll(1, (x, y) => (Math.hypot(x + 0.4, y - 0.5) < 0.26 ? '#ffe6f1' : TUGG), 18), 2, { kant: 0.02 });
   const ringar = [vy.ring(byte.vag.r + 0.42, 'skall', 'hall', byte.vag.x, 0.06, byte.vag.z), ...pump.kuddar.map((q, i) => vy.ring(pump.r + 0.36, i ? 'klibb' : 'skall', 'klick', q.x, 0.06, q.z))];
+  // Pilen över den höga änden: nu sitter vännen rätt, hoppa.
+  const pil = new Visare('skall');
+  pil.g.position.set(brada.hog, 2.7, brada.z);
+  vy.rot.add(pil.g);
   const boj = [0, 0], blas = [0, 0];
   let tryck = 0;
 
@@ -105,13 +110,14 @@ export function godiskraftvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
     k.grind.forEach((g, n) => {
       if (!nara[n]) return;
       // Bubblan lyfter grinden en liten bit i taget redan medan de pumpar.
-      const y = mjuk(g) * LYFT + (n === 1 ? Math.max(0, tryck - 0.15) * 0.3 * (1 - mjuk(g)) : 0);
-      grindar.satt(0, y, murar[n].z);
-      if (n === 1) {
+      const g1 = mjuk(g), hel = hopfalld(g1), y = g1 * LYFT + (n === 1 ? Math.max(0, tryck - 0.15) * 0.3 * (1 - g1) : 0), topp = y + GRIND * hel;
+      grindar.satt(0, y, murar[n].z, [0, 0, 0], [1, hel, 1]);
+      // Bubblan spricker när grinden har hakat i där uppe.
+      if (n === 1 && g < 1) {
         tryck += (k.pump.tryck - tryck) * Math.min(1, dt * 9);
-        const r = 0.24 + Math.sqrt(k.klar[1] ? 1 : tryck) * 0.95 + (k.pump.vila < 0.4 ? Math.sin(k.pump.vila * 24) * 0.05 * (1 - k.pump.vila * 2.5) : 0), by = y + GRIND + 0.12 + r * 1.05, sid = Math.sin(t * 1.3) * 0.05;
+        const r = 0.24 + Math.sqrt(k.klar[1] ? 1 : tryck) * 0.95 + (k.pump.vila < 0.4 ? Math.sin(k.pump.vila * 24) * 0.05 * (1 - k.pump.vila * 2.5) : 0), by = topp + 0.12 + r * 1.05, sid = Math.sin(t * 1.3) * 0.05;
         bubbla.satt(sid, by, pump.z + 0.05, [0, 0, -sid], r);
-        for (const s of [-1, 1]) slang.lagg(A.set(s * (pump.b + 0.52), 2.25, pump.z + 0.4), B.set(sid + s * 0.1, y + GRIND + 0.2, pump.z + 0.2), 0.1 - g * 0.3);
+        for (const s of [-1, 1]) slang.lagg(A.set(s * (pump.b + 0.52), 2.25, pump.z + 0.4), B.set(sid + s * 0.1, topp + 0.2, pump.z + 0.2), 0.1 - g * 0.3);
       }
     });
     if (nara[0]) {
@@ -129,6 +135,7 @@ export function godiskraftvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
       const ned = k.pump.ned[i], puff = ned < 0.45 ? Math.sin(ned * 22) * 0.1 * (1 - ned / 0.45) : 0;
       kuddar.satt(q.x, 0.05, q.z, [0, 0, 0], [1 + (1 - boj[i]) * 0.05 + puff * 0.4, 0.14 + boj[i] * 0.42 - tung - puff, 1 + (1 - boj[i]) * 0.05 + puff * 0.4], i ? GUL : BLA);
     });
+    pil.rita(t, dt, !vy.film && !k.klar[2] && k.redo && k.kast.ihink === null && k.kast.slag > 1);
     if (nara[2]) {
       const { slag, tung } = k.kast, small = slag < 0.7 ? Math.sin(Math.min(1, slag / 0.09) * P * 0.5) * (1 - mjuk(slag, 0.16, 0.7)) * (tung ? 0.25 : 1) + (slag > 0.16 ? Math.sin(slag * 34) * 0.05 * (0.7 - slag) : 0) : 0, lut = LUT * (1 - small * 1.7);
       // Brädan vickar kring sin mitt. Ovansidan är där hundarna står när den är still.
@@ -137,10 +144,10 @@ export function godiskraftvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
       fjadern.satt(brada.hog + 0.2, 0, brada.z, [0, 0, 0], [1.25 - under * 0.4, Math.max(0.12, under), 1.25 - under * 0.4]);
       const y = k.hinky, gunga = k.kast.ihink !== null && k.kast.t < 1 ? Math.sin(k.kast.t * 13) * 0.1 * (1 - k.kast.t) : Math.sin(t * 1.1) * 0.02;
       hinken.satt(hink.x + gunga * 0.5, y, hink.z, [0, 0, gunga]);
-      const g = mjuk(k.grind[2]) * LYFT;
+      const g = mjuk(k.grind[2]);
       rep.lagg(A.set(hink.x + gunga * 0.2, y + 2.12, hink.z), B.set(...trissa).setY(trissa[1]), 0);
       rep.lagg(A.set(trissa[0], trissa[1] + 0.32, trissa[2]), B.set(0.1, STOLPE + 0.35, kast.z + 0.12), 0.12);
-      rep.lagg(A.set(0, STOLPE + 0.1, kast.z + 0.24), B.set(0, g + GRIND + 0.12, kast.z + 0.05), 0);
+      rep.lagg(A.set(0, STOLPE + 0.1, kast.z + 0.24), B.set(0, g * LYFT + GRIND * hopfalld(g) + 0.06, kast.z + 0.05), 0);
     }
     // Den som tuggar blåser en liten bubbla framför nosen. Den växer i varje hopp.
     v.hundar.forEach((h, i) => {

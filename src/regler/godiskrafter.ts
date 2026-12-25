@@ -96,6 +96,7 @@ export class Godiskrafter implements Tillagg {
   /** Grinden är uppe och stannar där. */
   private uppe(n: 0 | 1 | 2) {
     const { bygg } = this.rum, z = [this.d.byte, this.d.pump, this.d.kast][n].z;
+    if (n === 1 && this.grind[1] > 0) bygg.hand('fabrik:bubbla', 0, 4, z);
     this.klar[n] = true;
     this.grind[n] = 1;
     bygg.hand('fabrik:grinduppe', 0, 1.6, z, undefined, n);

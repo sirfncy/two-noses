@@ -410,7 +410,8 @@ export class Chokladkanan implements Tillagg {
     if (this.fas === 'klar') return;
     this.t += DT;
     if (this.fas === 'stilla') {
-      if (!this.lugn()) return;
+      // Händerna sträcker sig över muren först när grinden i den är öppen.
+      if (!this.lugn() || !this.rum.klart('kastet')) return;
       this.nyfas('redo');
       bygg.hand('fabrik:handerna', this.d.hander[0].ner[0], 1, this.d.hander[0].ner[2]);
     }

@@ -347,10 +347,10 @@ export function degmaskinsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
           kurva.v2.x += s * 5.6;
           kurva.v2.y += 0.9 * (1 - slapper);
         }
-        // På väg till kanan går armen ut åt sidan, högt över golvet, och in under handen bakifrån.
+        // På väg till kanan går armen ut åt sidan, i en hög båge över muren och hinken, och in under handen bakifrån.
         if (kan > 0) {
           kurva.v1.lerp(V.set(rot.x + sida * 8.4, 6.4 + py * 0.2, rot.z - 1), kan);
-          kurva.v2.lerp(V.set(p3.x + sida * 5.2, p3.y * 0.86 + 2.6, p3.z + 10), kan);
+          kurva.v2.lerp(V.set(p3.x + sida * 9, p3.y * 0.86 + 9.5, p3.z + 10), kan);
         }
         // Den som lindar in sig går runt stolpen på vägen till handen.
         const varv = a.sort === 'snor' && (L.lage === 'foljer' || sitter) ? L.varv * (1 - slapper) : 0, lindad = Math.min(0.55, Math.abs(varv) / 14), w1 = Math.atan2(p3.x - a.x, p3.z - a.z);
