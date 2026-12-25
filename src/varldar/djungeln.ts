@@ -145,7 +145,7 @@ const moment: Moment[] = [
   { id: 'agget', scen: 2, z: -292, nara: 12, klar: (v) => o(v).agg.lage === 'klackt', skall: (v, i) => o(v).agg.dit(i), klibb: (v, i) => o(v).agg.dit(i) },
   { id: 'vattenfallet', scen: 2, x: 9, z: -374, extra: true, klar: (v) => v.ben.has(1), skall: (v, i) => o(v).fall.mal(i), klibb: (v, i) => o(v).fall.mal(i) },
   { id: 'chilin', scen: 3, z: -387, nara: 12, klar: (v) => o(v).chili.klar, skall: (v, i) => o(v).chili.dit(i), klibb: (v, i) => o(v).chili.dit(i) },
-  { id: 'lianerna', scen: 3, z: -414, nara: 16, klar: (v) => o(v).lian.klar, skall: (v, i) => o(v).lian.dit(i), klibb: (v, i) => o(v).lian.dit(i) },
+  { id: 'lianerna', scen: 3, z: -414, nara: 16, klar: (v) => o(v).lian.klar, skall: (v, i) => o(v).lian.dit(i), klibb: (v, i) => o(v).lian.dit(i), fel: (v, i) => o(v).lian.fel(i) },
   { id: 'rexen', scen: 4, z: -492, nara: 14, klar: (v) => o(v).rex.port >= 1, skall: (v, i) => o(v).rex.dit(i), klibb: (v, i) => o(v).rex.dit(i) },
   { id: 'skatthogen', scen: 4, x: 9, z: -500, extra: true, klar: (v) => v.ben.has(2), skall: (v, i) => o(v).rex.mal(i), klibb: (v, i) => o(v).rex.mal(i) },
   { id: 'jakten', scen: 4, z: -508, nara: 14, direkt: true, klar: (v) => o(v).jakt.lage === 'framme', skall: (v, i) => o(v).jakt.dit(i), klibb: (v, i) => o(v).jakt.dit(i) },

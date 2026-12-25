@@ -333,6 +333,8 @@ export const ljud = {
   steg: (mot: Underlag = 'tra', styrka = 0.3) => riktigt(`tass-${mot}`, { styrka, slump: 0.1 }, () => brus(0.06, 700, 0.12)),
   bil: () => riktigt('bil', { styrka: 0.42 }, () => (tonen(55, 95, 1.1, { typ: 'sawtooth', styrka: 0.1 }), tonen(95, 60, 1.8, { typ: 'sawtooth', styrka: 0.07, om: 1.1 }))),
   prat: (hz: number, n: number) => { for (let i = 0; i < n; i++) tonen(hz * (0.9 + Math.random() * 0.3), hz, 0.1, { typ: 'square', styrka: 0.035, om: i * 0.13 }); },
+  /** En medalj faller ner och hänger och svänger: skyltens duns, metallen som klingar och en liten treklang. */
+  medalj: () => (spela('bjallror', { styrka: 0.2 }), spela('glitter', { styrka: 0.22, om: 0.12 }), [523.25, 659.25, 783.99, 1046.5].forEach((hz, n) => klang(hz, 0.9, { styrka: 0.11, om: 0.1 + n * 0.09 }))),
   /** Ett ben tänds på slutskärmen, i en stigande treklang. */
   ben: (n: number) => (spela('glitter', { styrka: 0.2, nr: n }), tonen([523, 659, 784][n], [523, 659, 784][n], 0.5, { styrka: 0.22 }), tonen([1047, 1319, 1568][n], [1047, 1319, 1568][n], 0.35, { styrka: 0.1, om: 0.05 })),
   fanfar: () => [523, 659, 784, 1047].forEach((h, i) => tonen(h, h, 0.45, { styrka: 0.22, om: i * 0.14 })),

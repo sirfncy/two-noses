@@ -18,11 +18,14 @@ export interface Tillagg {
   spaken?(h: HundLage, i: 0 | 1, s: Styrning): Styrning | null;
   /** En hund har skällt eller klibbat. */
   formaga?(h: HundLage, i: 0 | 1, vad: 'skall' | 'klibb'): void;
-  /** Gör handlingsknappen något eget där hunden står? Då anropas `gor` när någon trycker. */
+  /** Gör handlingsknappen något eget där hunden står? Då anropas `gor` när någon trycker. Med `bett` biter hunden i saken på den platsen i stället för att skälla. */
   handling?(h: HundLage, i: 0 | 1): Extract<Handling, { typ: 'egen' }> | null;
   gor?(h: HundLage, i: 0 | 1, id: string): void;
-  /** Mer som går att hålla fast i med svansen, utöver rötterna. Var svansen snor sig läggs i `vy.grepp`. */
-  grepp?(): { id: string; x: number; z: number; r?: number }[];
+  /**
+   * Mer som går att hålla fast i, utöver rötterna. Var svansen snor sig läggs i `vy.grepp`.
+   * Med `mun` tar hunden det i munnen i stället och backar med nosen mot platsen `mun`, dit repet går. x och z är då repets lösa ände (`Tamp` i `src/spelskarm/tamp.ts`), och r ska vara runt -4,2, så att den bara når när den står vid den.
+   */
+  grepp?(): { id: string; x: number; z: number; r?: number; mun?: readonly [x: number, z: number] }[];
   /** Runda saker som datorns hund ska gå runt: x, z och radie. */
   runt?(): [number, number, number][];
   /** Står det en vägg här för hunden? Datorns hund letar sig annars rakt igenom den när den går runt något. */

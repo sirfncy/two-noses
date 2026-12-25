@@ -19,6 +19,8 @@ import { spelaHandelse } from './handelseljud';
 import { Linbaneresan } from './linbaneresan';
 import { ljud } from './ljud';
 import { loggahundar } from './logga';
+import { medaljbild } from './medaljbilder';
+import { MEDALJER, Medaljvakt } from './medaljer';
 import { Raketresan } from './manresa';
 import { Oppning } from './oppning';
 import { Resan } from './resan';
@@ -27,7 +29,7 @@ import { Svartahalet } from './kontor/svartahalet';
 import { Tidsresan } from './djungel/tidsresan';
 import { Stjarnfallet } from './oken/stjarnfallet';
 import { Mellanlagen } from './mellanlagen';
-import { hamta, spara } from './sparning';
+import { hamta, hamtaSkatten, spara } from './sparning';
 import { Tangentbord, TANGENTHUND } from './tangentbord';
 import type { Linje } from './spar';
 import { Vy, type Resa } from './vy';
@@ -36,6 +38,7 @@ import { Vy, type Resa } from './vy';
 const KORT = import.meta.glob<string>('./kapitel/*.jpg', { eager: true, query: '?url', import: 'default' });
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const HUND: HundNr[] = [0, 1];
+const vakt = new Medaljvakt(KAPITEL);
 const logga = loggahundar(el('start').querySelector<HTMLElement>('.tva')!, HUNDAR);
 type Status = TelefonStatus | 'dator';
 
@@ -176,12 +179,18 @@ const forra = provyta ? null : hamta(), mittI = forra && !forra.klar ? kapitel(f
 let svav: { hem: boolean; t: number; y: number[] } | null = null, vilar = 0;
 let bana: Bana = provyta ? yta : mittI ?? KAPITEL[0], sparat: Sparat | null = mittI ? forra : null;
 const mellan = new Mellanlagen();
-let varld: Varld, fore: HundLage[] = [], rest = 0, oppning: Oppning | null = null, resa: Resa | null = null, resaOm = 0, rubrikTid = 0, slutTid = 0, laddar = false, framme = false, avslutat = false;
+let varld: Varld, fore: HundLage[] = [], rest = 0, oppning: Oppning | null = null, resa: Resa | null = null, resaOm = 0, rubrikTid = 0, slutTid = 0, rekord = 0, laddar = false, framme = false, avslutat = false;
 let sist = performance.now();
 const kopia = () => varld.hundar.map((h): HundLage => ({ ...h }));
 
+/** Det mesta ni har samlat i kapitlet i ett tidigare spel. Det som redan är med i sparningen är inget att slå. */
+const rekordet = (b: Bana, s: Sparat | null) => {
+  const mest = hamtaSkatten()[b.id] ?? 0;
+  return s && mest <= s.godis.length + s.ben.length * INST.guldben ? 0 : mest;
+};
 async function bytVarld(b: Bana, s: Sparat | null) {
   const forut = laddar, gammal = varld as Varld | undefined;
+  if (!s || gammal?.bana !== b) rekord = rekordet(b, s);
   laddar = true;
   bana = b;
   sparat = s;
@@ -193,6 +202,7 @@ async function bytVarld(b: Bana, s: Sparat | null) {
     return Varld.skapa(HUNDAR, bana, null);
   });
   gammal?.frigor();
+  if (!provyta) vakt.borja(bana, !sparat);
   vy.visa(varld);
   fore = kopia();
   rest = 0;
@@ -469,7 +479,7 @@ function visaSlut() {
   const vidare = bana.nasta && bana.nasta.nr in RESOR ? 'Nästa kapitel...' : 'Till startsidan...';
   el('slut').innerHTML = `<div class="tra hela"><h2>${bana.nr} är klart!</h2>
     <div class="tal"><span style="min-width:${String(varld.samlat).length}ch">0</span> <small>av ${fullt(bana)}</small></div>
-    <div class="guld">${INST.benEfter.map(() => `<div class="tom">${benBild}</div>`).join('')}</div><div class="vidare"><div class="matare" role="progressbar" aria-label="${vidare}"><span>${vidare}</span><i>${vidare}</i></div></div></div>`;
+    <div class="guld">${INST.benEfter.map(() => `<div class="tom">${benBild}</div>`).join('')}</div>${rekord > 0 && varld.samlat > rekord ? '<div class="rekord">Nytt rekord!</div>' : ''}<div class="vidare"><div class="matare" role="progressbar" aria-label="${vidare}"><span>${vidare}</span><i>${vidare}</i></div></div></div>`;
   el('slut').hidden = false;
   // Skylten mäts när den är som störst, så att hundarna syns under den hela tiden.
   const skylt = el('slut').firstElementChild as HTMLElement;
@@ -487,9 +497,32 @@ function slutetsGang(dt: number) {
     ben.classList.replace('tom', 'fick');
     ljud.ben(n);
   });
+  el('slut').querySelector('.rekord')?.classList.toggle('fram', gatt >= b);
   el('slut').firstElementChild!.classList.toggle('hela', gatt >= matare);
   el('slut').querySelector<HTMLElement>('.matare')!.style.setProperty('--f', `${Math.min(100, Math.max(0, ((gatt - matare) / (klar - matare)) * 100))}%`);
   if (slutTid <= 0) void (bana.nasta && bana.nasta.nr in RESOR ? startaResa(bana.nasta) : tillStart());
+}
+
+// ---------- Medaljerna ----------
+/** Sekunder kvar som en ny medalj hänger överst i bilden. */
+let hanger = 0;
+/** En ny medalj faller ner och hänger överst en stund, en i taget. De som vinns när kapitlet är klart sitter på slutskärmens skylt i stället. */
+function medaljerna(dt: number) {
+  const ruta = el('medalj'), skylt = el('slut').hidden ? null : el('slut').querySelector<HTMLElement>('.tra');
+  if (hanger > 0 && ((hanger -= dt) <= 0 || skylt)) (hanger = 0), (ruta.hidden = true);
+  if (skylt && vakt.nya.length) {
+    const nya = vakt.nya.splice(0);
+    skylt.querySelector('.vunna')?.remove();
+    skylt.insertAdjacentHTML('beforeend', `<div class="vunna" aria-label="Nya medaljer: ${nya.map((m) => m.namn).join(', ')}">${nya.map((m, n) => `<i style="--i:${n}">${medaljbild(m)}</i>`).join('')}</div>`);
+    ljud.medalj();
+  } else if (hanger <= 0 && lage === 'spel' && rubrikTid <= 0 && !varld.klar && vakt.nya.length) {
+    const m = vakt.nya.shift()!;
+    ruta.innerHTML = `<i>${medaljbild(m)}</i><b>${m.namn}</b>`;
+    ruta.hidden = false;
+    ruta.style.setProperty('--visas', `${INST.medalj.visas}s`);
+    hanger = INST.medalj.visas;
+    ljud.medalj();
+  }
 }
 
 /** Allt som hände i reglerna blir ljud, ett litet moln och ibland en sparning. */
@@ -505,6 +538,7 @@ const MOLN: Partial<Record<string, [string, number, number]>> = {
 function handelser() {
   let ska = false;
   for (const h of varld.handelser.splice(0)) {
+    if (lage === 'spel' && !provyta) vakt.handelse(h);
     const liten = h.hund !== undefined && HUNDAR[h.hund].storlek === 'liten';
     if (!KAPITELVYER[varld.bana.miljo]?.handelse?.(vy, h, liten)) spelaHandelse(h, liten, (h.x - (varld.hundar[0].x + varld.hundar[1].x) / 2) / 12);
     const m = KAPITELVYER[varld.bana.miljo]?.moln?.[h.typ] ?? MOLN[h.typ];
@@ -536,6 +570,7 @@ function handelser() {
   if ((ska || klart) && lage === 'spel' && !provyta) spara((sparat = varld.sparning()));
   if (klart) {
     avslutat = true;
+    if (lage === 'spel' && !provyta) vakt.klart(varld, HUND.filter((i) => vard.status(i) === 'ansluten').length);
     // Sista kapitlet slutar med en egen scen, utan klipp, i stället för slutskärmen.
     const slutscen = KAPITELVYER[varld.bana.miljo]?.slut?.(vy);
     if (slutscen && lage === 'spel') (resa = slutscen), (lage = 'resa'), tangenter.glom();
@@ -642,9 +677,11 @@ function varv(t: number) {
       // Hundarna väntar tills kapitlets skylt är borta.
       if (rubrikTid > 0) s = [STILLA, STILLA];
       varld.steg([s[0], s[1]]);
+      if (!provyta) vakt.steg(varld, INST.steg);
     }
   }
   handelser();
+  medaljerna(dt);
   hjalpen(t / 1000);
   visaSkatt();
   const andel = Math.min(1, rest / INST.steg);
@@ -699,19 +736,21 @@ void (async () => {
     }, 750);
   };
   // Menyns skärmar, och hur man kom till den man är på. Tillbaka och Esc går ett steg åt gången.
-  type Skarm = 'start' | 'kapitel' | 'koppla';
+  type Skarm = 'start' | 'kapitel' | 'koppla' | 'medaljer';
   const gatt: Skarm[] = ['start'];
   const byt = (till: Skarm) => {
     start.querySelectorAll<HTMLElement>('.logga, .under').forEach((e) => (e.hidden = till !== 'start'));
-    for (const s of ['kapitel', 'koppla']) el(s).hidden = till !== s;
+    for (const s of ['kapitel', 'koppla', 'medaljer']) el(s).hidden = till !== s;
+    el('medaljknapp').hidden = till !== 'start' && till !== 'kapitel';
     el('tillbaka').hidden = till === 'start';
     if (till !== gatt.at(-1)) gatt.push(till);
     logga.igen();
   };
   el('tillbaka').onclick = () => {
-    if (gatt.pop() === 'koppla') logga.hem();
+    const fran = gatt.pop();
+    if (fran === 'koppla') logga.hem();
     byt(gatt.at(-1)!);
-    (gatt.at(-1) === 'kapitel' ? senast : fortsatt.hidden ? nytt : fortsatt)?.focus();
+    (fran === 'medaljer' ? el('medaljknapp') : gatt.at(-1) === 'kapitel' ? senast : fortsatt.hidden ? nytt : fortsatt)?.focus();
   };
   /** Först kopplas telefonerna, den som vill. */
   const koppla = (b?: Namn) => {
@@ -725,12 +764,15 @@ void (async () => {
   };
   fortsatt.onclick = () => koppla(efter);
   // Ett kort med titel för varje kapitel. De som inte är byggda än har ett hänglås. Senare ska ett kapitel vara låst tills man har klarat det en gång.
-  const kort = TITLAR.map((titel, i) => {
+  const skatt = hamtaSkatten(), kort = TITLAR.map((titel, i) => {
     const k = KAPITEL.find((b) => b.nr === `Kapitel ${i + 1}`), q: HTMLElement = document.createElement(k ? 'button' : 'div');
     q.className = k ? 'tra' : 'tra last';
     q.style.setProperty('--i', String(i));
     q.innerHTML = `${k ? `<img src="${KORT[`./kapitel/${k.id}.jpg`]}" alt="">` : lasBild}<span class="nr bricka">Kapitel ${i + 1}</span><b${titel.length > 16 ? ' class="lang"' : ''}>${titel}</b>${k ? `<i class="spela">${spelaBild}</i>` : ''}`;
-    q.ariaLabel = `${k ? 'Spela ' : ''}Kapitel ${i + 1}: ${titel}${k ? '' : ', låst'}`;
+    // Bästa resultatet: benen man får vid 30, 60 och 90, och hur många av kapitlets godis ni har tagit som mest på en gång.
+    const bast = k ? Math.min(fullt(k), skatt[k.id] ?? 0) : 0;
+    if (k && bast) q.insertAdjacentHTML('beforeend', `<span class="bast bricka${bast === fullt(k) ? ' allt' : ''}">${INST.benEfter.map((n) => `<i${bast < n ? ' class="tom"' : ''}>${benBild}</i>`).join('')}${bast}</span>`);
+    q.ariaLabel = `${k ? 'Spela ' : ''}Kapitel ${i + 1}: ${titel}${k ? (bast ? `, rekord ${bast} av ${fullt(k)}` : '') : ', låst'}`;
     if (k) q.onclick = () => ((senast = q), koppla(k));
     else q.role = 'group';
     return q;
@@ -743,6 +785,31 @@ void (async () => {
     const steg = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 5, ArrowUp: -5 }[e.code], nu = oppna.findIndex((q) => q === document.activeElement);
     if (steg) oppna[nu + steg]?.focus();
   };
+  // Alla medaljer hänger på en hylla: kapitlen i de två första raderna och resten i den tredje. De som inte är vunna är urblekta, men det står hur man får dem.
+  const hylla = el('medaljer').querySelector<HTMLElement>('.hyllan')!, om = el('medaljer').querySelector<HTMLElement>('.om')!, visa = (n: number) => {
+    const m = MEDALJER[n], vunnen = vakt.vunna.has(m.id);
+    om.querySelector('b')!.textContent = m.namn;
+    om.querySelector('span')!.textContent = m.hur;
+    om.classList.toggle('vunnen', vunnen);
+    medaljer.forEach((q, i) => q.classList.toggle('vald', i === n));
+  }, medaljer = MEDALJER.map((m, n) => {
+    const q = document.createElement('button');
+    q.className = vakt.vunna.has(m.id) ? 'vunnen' : '';
+    q.style.setProperty('--i', String(n));
+    q.innerHTML = medaljbild(m);
+    q.ariaLabel = `${m.namn}: ${m.hur}${vakt.vunna.has(m.id) ? ', vunnen' : ''}`;
+    q.onfocus = q.onpointerenter = q.onclick = () => visa(n);
+    return q;
+  });
+  hylla.append(...medaljer);
+  hylla.onkeydown = (e) => {
+    const steg = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 10, ArrowUp: -10 }[e.code], nu = medaljer.findIndex((q) => q === document.activeElement);
+    if (steg) medaljer[nu + steg]?.focus();
+  };
+  el('medaljknapp').innerHTML = `<i>${medaljbild(MEDALJER.at(-1)!)}</i>${vakt.vunna.size}<small>av ${MEDALJER.length}</small>`;
+  el('medaljknapp').ariaLabel = `Medaljer: ${vakt.vunna.size} av ${MEDALJER.length}`;
+  el('medaljknapp').onclick = () => (byt('medaljer'), medaljer[Math.max(0, MEDALJER.findIndex((m) => !vakt.vunna.has(m.id)))].focus());
+  el('medaljknapp').hidden = provyta;
   nytt.onclick = () => (provyta ? koppla() : (byt('kapitel'), oppna[0].focus()));
 })();
 

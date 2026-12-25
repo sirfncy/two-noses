@@ -43,6 +43,10 @@ export interface HundLage {
   hallerFormaga: boolean;
   /** Det hunden håller fast, eller tomt. */
   fast: string;
+  /** Den håller i det med munnen, med nosen mot det. Annars är det svansen. */
+  mun?: boolean;
+  /** Hur många gånger den har bitit i något. */
+  antalBett?: number;
   knuffar: boolean;
   /** Sekunder kvar i bubblan. */
   bubbla: number;
@@ -69,7 +73,7 @@ export interface HundLage {
   /** Numret på skålen den dricker ur eller nyss drack ur, eller -1 när den har gått därifrån. */
   skal: number;
 }
-export type Handelse = { typ: 'klunk' | 'skall' | 'klibb' | 'blomma' | 'plums' | 'torrt' | 'bubbla' | 'plask' | 'knuffklar' | 'port' | 'morot' | 'godis' | 'ben' | 'skal' | 'studs' | 'groda' | 'valter' | 'brister' | 'pol' | 'grav' | 'fynd' | 'rulla' | 'ombord' | 'duns' | 'landat' | 'avfard' | 'sak' | 'yl' | 'kross' | 'avstigning' | 'spricker' | 'svep' | 'small' | 'sats' | 'lyfter' | 'skakar' | 'kastas' | 'kullerbytta' | 'snigelin' | 'skalduns' | 'snigelut' | 'snigelhaller' | 'skalnere' | 'undan' | 'rullar' | 'kantar' | 'stenplask' | 'stenbotten' | 'skott' | 'vaknar' | 'storstuds' | 'bro' | 'paplats' | 'vipp' | 'vippkast' | 'mumsar' | 'kraftslut' | MaskinHandelse | VallHandelse | `${'tradgard' | 'aker' | 'skog' | 'hav' | 'fabrik' | 'fjall' | 'rymd' | 'oken' | 'dino' | 'kontor'}:${string}`; x: number; y: number; z: number; hund?: number; /** Vilken i ordningen, när det finns flera likadana. */ nr?: number };
+export type Handelse = { typ: 'klunk' | 'bett' | 'skall' | 'klibb' | 'blomma' | 'plums' | 'torrt' | 'bubbla' | 'plask' | 'knuffklar' | 'port' | 'morot' | 'godis' | 'ben' | 'skal' | 'studs' | 'groda' | 'valter' | 'brister' | 'pol' | 'grav' | 'fynd' | 'rulla' | 'ombord' | 'duns' | 'landat' | 'avfard' | 'sak' | 'yl' | 'kross' | 'avstigning' | 'spricker' | 'svep' | 'small' | 'sats' | 'lyfter' | 'skakar' | 'kastas' | 'kullerbytta' | 'snigelin' | 'skalduns' | 'snigelut' | 'snigelhaller' | 'skalnere' | 'undan' | 'rullar' | 'kantar' | 'stenplask' | 'stenbotten' | 'skott' | 'vaknar' | 'storstuds' | 'bro' | 'paplats' | 'vipp' | 'vippkast' | 'mumsar' | 'kraftslut' | MaskinHandelse | VallHandelse | `${'tradgard' | 'aker' | 'skog' | 'hav' | 'fabrik' | 'fjall' | 'rymd' | 'oken' | 'dino' | 'kontor'}:${string}`; x: number; y: number; z: number; hund?: number; /** Vilken i ordningen, när det finns flera likadana. */ nr?: number };
 
 /** Det som räknas som att spelarna har kommit vidare. Då dröjer det innan hjälpen kommer. */
 /** Hur djupt jättepumpan ligger i jorden, räknat i dess egen radie. Bara en tredjedel sticker upp, tills traktorn drar loss den. */
@@ -121,7 +125,7 @@ export interface PortLage { p: Port; oppen: boolean; last: boolean; tryckt: bool
 /** En jordhög med ett ben i. Hundarna gräver var sin halva, den lilla till vänster och den stora till höger, och tag räknar vars och ens tag. tid räknar ner medan benet flyger upp. */
 export interface JordLage { godis: number; x: number; z: number; tag: [number, number]; tid: number; klar: boolean }
 /** Vad handlingsknappen gör just nu. */
-export type Handling = { typ: 'formaga' | 'rulla' } | { typ: 'stigpa'; id: string } | { typ: 'egen'; id: string } | { typ: 'grav'; x: number; z: number; jord?: JordLage; morot?: MorotLage; propp?: MaskinLage };
+export type Handling = { typ: 'formaga' | 'rulla' } | { typ: 'stigpa'; id: string } | { typ: 'egen'; id: string; bett?: { x: number; z: number; y?: number } } | { typ: 'grav'; x: number; z: number; jord?: JordLage; morot?: MorotLage; propp?: MaskinLage };
 /** tag räknar vars och ens tag när den grävs fram. */
 export interface MorotLage { m: Morot; vuxen: number; tag: [number, number] }
 /** Så hög är jordhögen över moroten som ska grävas fram. */
@@ -507,8 +511,9 @@ export class Varld {
       h.antalFormaga++;
       q.vila = INST.skallPaus;
       q.ylTid = this.stegNr * DT;
-      // Ettan betyder att den tar tag i något. Annars skäller den, vilken hund det än är.
-      this.hand(this.typer[i].formaga, h.x, h.y, h.z, i, this.typer[i].formaga === 'klibb' && h.paMarken && this.fastbart(h) ? 1 : 0);
+      // Ettan betyder att den tar tag i något med svansen och tvåan med munnen. Annars skäller den, vilken hund det än är.
+      const tar = this.typer[i].formaga === 'klibb' && h.paMarken ? this.greppunkt(this.fastbart(h)) : null, nr = !tar ? 0 : tar.mun ? 2 : 1;
+      this.hand(this.typer[i].formaga, h.x, h.y, h.z, i, nr);
       this.vack(h, this.typer[i].formaga);
       if (this.typer[i].formaga === 'skall') this.skall(h);
       this.egna.formaga?.(h, i as 0 | 1, this.typer[i].formaga);
@@ -549,10 +554,19 @@ export class Varld {
     if (q) return q.m.id;
     return rull && !this.rull.framme && !this.rull.rullar && this.maskin(rull.efter).klar && nara(this.rull.x, this.rull.z, rull.r + 1.4) ? 'rullen' : null;
   }
+  /** Ett snabbt bett: hunden vänder nosen mot saken, hugger till och rycker. */
+  private bit(h: HundLage, i: number, { x, z, y }: { x: number; z: number; y?: number }) {
+    if (Math.hypot(x - h.x, z - h.z) > 0.1) h.vinkel = Math.atan2(x - h.x, z - h.z);
+    h.antalBett = (h.antalBett ?? 0) + 1;
+    this.hand('bett', x, y ?? h.y + 0.4, z, i);
+  }
   private gorHandling(h: HundLage, i: number, gor: Handling) {
     const q = this.inre[i], H = INST.handling;
     if (gor.typ === 'stigpa') return this.stigPa(h, i, gor.id);
-    if (gor.typ === 'egen') return this.egna.gor?.(h, i as 0 | 1, gor.id);
+    if (gor.typ === 'egen') {
+      if (gor.bett) this.bit(h, i, gor.bett);
+      return this.egna.gor?.(h, i as 0 | 1, gor.id);
+    }
     if (gor.typ === 'rulla') {
       q.upptagen = H.rullTid;
       q.vand = null;
@@ -647,7 +661,7 @@ export class Varld {
     return (nara.find((q) => q.id === h.fast) ?? nara[0])?.id ?? '';
   }
 
-  private greppunkt(id: string) {
+  private greppunkt(id: string): { x: number; z: number; mun?: readonly [number, number] } | null {
     return id ? this.bana.rotter.find((r) => r.id === id) ?? this.bana.vallningar.find((q) => q.rep.id === id)?.rep ?? this.egna.grepp?.().find((q) => q.id === id) ?? this.blomma(id).b : null;
   }
 
@@ -829,10 +843,11 @@ export class Varld {
     const f = d > 0 ? Math.min(1, (R.acceleration * (this.egna.fotfaste?.(h, i as 0 | 1) ?? 1) * DT) / d) : 0;
     h.vx += dx * f;
     h.vz += dz * f;
-    const grepp = this.greppunkt(h.fast);
+    const grepp = this.greppunkt(h.fast), mun = grepp?.mun;
+    h.mun = !!mun;
     if (grepp) {
-      // Svansen håller i saken, så hunden vänder rumpan till.
-      const skillnad = Math.atan2(h.x - grepp.x, h.z - grepp.z) - h.vinkel;
+      // Svansen håller i saken, så hunden vänder rumpan till. Med munnen är det tvärtom: då backar den med nosen mot det den drar i.
+      const skillnad = (mun ? Math.atan2(mun[0] - h.x, mun[1] - h.z) : Math.atan2(h.x - grepp.x, h.z - grepp.z)) - h.vinkel;
       h.vinkel += Math.atan2(Math.sin(skillnad), Math.cos(skillnad)) * Math.min(1, R.vridfart * DT);
     } else if (skal || (langd > 0.05 && q.upptagen <= 0)) {
       const skillnad = (skal ? Math.atan2(skalX(skal) - h.x, skal.z - h.z) : Math.atan2(s.x, s.z)) - h.vinkel;

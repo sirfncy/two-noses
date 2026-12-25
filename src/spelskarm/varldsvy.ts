@@ -805,6 +805,8 @@ gl_FragColor=vec4(f,a);
     this.uppdatera.push((_, dt) => (g.visible = (t.value += dt) < 2.6));
     return { g, t };
   }
+  /** Var hundarnas munnar är i den här bilden, för det de håller i. */
+  readonly munnar = [new THREE.Vector3(), new THREE.Vector3()] as const;
   /** Var svansen snor sig runt det som hålls fast. */
   fastpunkt(id: string): Grepp | null {
     const g = this.grepp.get(id);

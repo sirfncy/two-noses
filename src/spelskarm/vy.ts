@@ -257,6 +257,7 @@ export class Vy {
       this.hundar[i].rita(fore[i], b, andel, t, dt, v.bana.id === 'yta' ? 0 : v.under(i as 0 | 1), blick, this.varld?.fastpunkt(b.fast) ?? null);
     });
     if (this.varld) {
+      this.hundar.forEach((h, i) => h.munnen(this.varld!.munnar[i]));
       this.folj(v, fore, andel, t, dt, ut);
       KAPITELVYER[v.bana.miljo]?.rita?.(this.varld, { scen: this.scen, kam: this.kam, sol: this.sol, luft: this.luft, hundar: this.hundar }, t, dt);
       stadigSkugga(this.sol);
