@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import { klam, vand, type P3, type Skuttare } from '../fjallvagar';
 import { Ihop, Lugnet } from '../samspel';
 import type { Styrning } from '../styrning';
-import type { Byggare } from '../tillagg';
+import type { Byggare, Kroppen } from '../tillagg';
 import type { HundLage, Varld } from '../varld';
 import { Del, type H } from './del';
 
@@ -44,12 +44,17 @@ export class Agget extends Del {
   private haller2 = false;
   private readonly v2 = [[0, 0], [0, 0]];
   trillade = 0;
+  /** Sköldpaddorna i floden, som kommer upp när de ser ägget: 0 är under vattnet och 1 uppe. Utan ägget går det inte att komma över. */
+  uppe = 0;
+  private skoldpaddor: Kroppen[];
 
   constructor(v: Varld, bygg: Byggare, skutt: Skuttare, readonly d: Aggplan) {
     super(v, bygg, skutt);
     const klar = bygg.lost('agget');
     if (klar) (this.lage = 'klackt'), (this.tid = 99);
     this.kom = d.tjuvar.map(() => klar);
+    this.uppe = +klar;
+    this.skoldpaddor = d.stenar.flatMap((z) => [-1, 1].map((s) => bygg.rund(s * d.stockar.ut, 0.25, z, 1, 1, klar)));
   }
   nr(i: H): 0 | 1 {
     return this.ar(i, 'liten') ? 0 : 1;
@@ -109,6 +114,8 @@ export class Agget extends Del {
     let z = gz;
     if (this.sten >= 0 && this.sten < this.d.stenar.length) z = klam(z, this.d.stenar[this.sten] - 0.45, this.d.stenar[this.sten] + 0.45);
     else if (this.sten < 0) z = Math.max(z, S.z1 + 0.45);
+    // Förbi boet bär de det aldrig.
+    z = Math.max(z, this.d.bo[1] - 0.6);
     if (z !== gz) v[1] = 0;
     Object.assign(h, { vx: (x - h.x) / DT, vz: (z - h.z) / DT, vy: 0, x, y: y < 0 && y > -0.08 ? 0 : y, z, paMarken: true, fast: '' });
     // Nosen framåt, lite in mot ägget.
@@ -139,7 +146,9 @@ export class Agget extends Del {
   }
   steg() {
     this.tid += DT;
-    const [L, S] = [this.v.hundar[this.liten], this.v.hundar[this.stor]];
+    const [L, S] = [this.v.hundar[this.liten], this.v.hundar[this.stor]], fore = this.uppe;
+    this.uppe = klam(this.uppe + (this.lage === 'klackt' || this.lage === 'boet' || (this.bars && Math.min(L.z, S.z) < this.d.stockar.z0 - 3) ? DT / 0.8 : -DT / 0.8), 0, 1);
+    if ((this.uppe > 0.6) !== (fore > 0.6)) this.skoldpaddor.forEach(({ form }) => form.setEnabled(this.uppe > 0.6)), this.uppe > fore && this.bygg.hand('dino:paddor', 0, 0, this.d.stenar[0]);
     if (this.lage === 'boet') {
       if (this.tid > N.klacks) (this.lage = 'klackt'), (this.tid = 0), this.bygg.hand('dino:klackt', this.d.bo[0], 0.8, this.d.bo[1]), this.bygg.framsteg();
       return;
@@ -242,7 +251,7 @@ export class Agget extends Del {
     const S = this.d.stockar, tjuv = this.tjuvar.some((t) => t.lage === 'drar' || (t.lage === 'kommer' && t.t > 0.6)), knapp = n ? { hallerFormaga: tjuv } : { formaga: +(tjuv && this.v.stegNr % 60 === 0) };
     if (this.vidHopp) return { ...s, ...knapp, hopp: +(ledare ? this.v.stegNr % 60 === 0 : this.ihop.svara(i)) };
     // Mitten av vägen, med vännen bredvid sig. Den som ligger före väntar in den andra.
-    const mz = (h.z + van.z) / 2, mal = this.d.vag.find(([, z]) => z < mz - 0.6) ?? this.d.bo, mx = mal[0] + (n ? 1.4 : -1.4), fore = van.z - h.z, dz = ledare ? -1 : klam((van.vz / FART) * 1.05, -1, 1), dx = klam((mx - h.x) * 0.9, -1, 1);
+    const mz = (h.z + van.z) / 2, mal = this.d.vag.find(([, z]) => z < mz - 0.6) ?? this.d.bo, mx = mal[0] + (n ? 1.4 : -1.4), fore = van.z - h.z, dz = mz < this.d.bo[1] + 1.2 ? klam((this.d.bo[1] - mz) * 2, -1, 1) * 0.6 : ledare ? -1 : klam((van.vz / FART) * 1.05, -1, 1), dx = klam((mx - h.x) * 0.9, -1, 1);
     const l = Math.max(1, Math.abs(mx - h.x) / Math.max(1, h.z - mal[1]));
     return { ...s, ...knapp, x: h.z < S.z0 + 1 && this.sten < this.d.stenar.length ? 0 : dx, z: klam(dz / l + klam(fore, -1, 1) * 1.2, -1, 1) };
   }

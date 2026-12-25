@@ -76,7 +76,7 @@ export class Bonorna extends Del {
     this.oppna(h, i);
   }
   steg() {
-    const { v, d } = this;
+    const { v, d } = this, topp = d.hyllor.at(-1)!;
     this.vaxer.forEach((q) => { q[0] = Math.max(0, q[0] - DT); q[1] = Math.max(0, q[1] - DT); });
     v.hundar.forEach((h, k) => {
       const i = k as H, n = this.n(i), b = this.nara(h, n ? 0 : 1, 1.7), forut = this.kvar[n];
@@ -95,11 +95,11 @@ export class Bonorna extends Del {
       const skold = h.z < d.hyllor[0].z0 + 1 && h.y < this.lava && this.fri(h) && !this.skutt.nu[i];
       if (this.utan[i] > 0.9 || skold) {
         this.utan[i] = 0;
-        const till = [...d.buskar].reverse().find((a) => d.hyllor[a.hylla].topp > this.lava && (skold || a.hylla <= Math.max(q, 0) || d.hyllor[0].topp < this.lava)) ?? d.buskar.at(-1)!, y = d.hyllor[till.hylla];
-        this.brinner(h, i, [klam(h.x, -4, 4), y.topp, (y.z0 + y.z1) / 2]);
+        // Till den närmaste busken som inte ligger under lavan, eller ända upp.
+        const till = this.uppe ? undefined : [...d.buskar].reverse().find((a) => d.hyllor[a.hylla].topp > this.lava && (skold || a.hylla <= Math.max(q, 0) || d.hyllor[0].topp < this.lava)), y = till ? d.hyllor[till.hylla] : topp;
+        this.brinner(h, i, [klam(h.x, -4, 4), y.topp, till ? (y.z0 + y.z1) / 2 : y.z0 - 1.6]);
       }
     });
-    const topp = d.hyllor.at(-1)!;
     this.uppe ||= v.hundar.every((h) => h.z < topp.z0 && h.y > topp.topp - 0.3);
     // Den hinner aldrig ifatt: den väntar alltid en bit under den som är längst ner.
     const uppe = v.hundar.map((h) => (h.z < d.hyllor[0].z0 + 0.3 && !h.bubbla ? h.y : -9)), mal = klam(Math.min(...uppe) - N.lava, -1, this.hogst);

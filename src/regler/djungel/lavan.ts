@@ -36,7 +36,7 @@ export class Lavan extends Del {
   private plattan: Kroppen;
   private stott = 0;
   /** Senaste ön eller plattan som hunden stod på. */
-  readonly hem: [number, number, number][] = [[0, 0, 0], [0, 0, 0]];
+  readonly hem: [number, number, number][];
   readonly svedd = [9, 9];
 
   constructor(v: Varld, bygg: Byggare, skutt: Skuttare, readonly d: Lavaplan) {
@@ -45,6 +45,7 @@ export class Lavan extends Del {
       const nara = k % 2 ? 'liten' : 'stor', bort = k % 2 ? 'stor' : 'liten', ut = (vem: string) => (vem === 'liten' ? -d.ut : d.ut);
       return [{ gap: k, vem: nara, x: ut(nara), z: d.oar[k][1] + 1.1, vatten: 1, rinner: 0 }, { gap: k, vem: bort, x: ut(bort), z: z0 - 1.1, vatten: 1, rinner: 0 }];
     });
+    this.hem = [0, 1].map(() => [0, 0, d.oar.at(-1)![0] - 3]);
     this.hard = d.oar.slice(1).map(() => 0);
     this.kroppar = d.oar.slice(1).map(([z0], k) => bygg.block({ x: 0, topp: 0, z: (z0 + d.oar[k][1]) / 2, b: d.sten * 2, h: 0.8, d: d.oar[k][1] - z0 + 0.3, typ: 'osynlig' }));
     this.kroppar.forEach(({ form }) => form.setEnabled(false));
@@ -119,8 +120,9 @@ export class Lavan extends Del {
     const { platta: p } = this.d, h = this.v.hundar, pa = h.map((q) => this.paPlattan(q) || (!!this.skutt.nu[h.indexOf(q)] && this.paVag)), langd = p.z0 - p.z1;
     let vill = 0;
     if (pa[0] && pa[1]) vill = -1;
-    else if (!pa[0] && !pa[1] && h.some((q) => q.z > p.z0 && q.z < p.z0 + 20) && !h.some((q) => q.z < p.z1 - p.r)) vill = 1;
-    else for (const i of [0, 1]) if (pa[i] && !pa[1 - i] && h[1 - i].z > p.z0 + p.r) vill = 1;
+    // Är ingen på flyter den till den som väntar, och är bara en på far den till vännen.
+    else if (!pa[0] && !pa[1]) vill = +h.some((q) => q.z > p.z0 && q.z < p.z0 + 20);
+    else for (const i of [0, 1]) if (pa[i] && !pa[1 - i]) vill = h[1 - i].z > p.z0 + p.r ? 1 : h[1 - i].z < p.z1 - p.r ? -1 : 0;
     this.fart += (vill * -N.fart - this.fart) * Math.min(1, 2 * DT);
     const fore = this.z;
     this.z = klam(this.z - this.fart * DT, p.z1, p.z0);
@@ -158,6 +160,7 @@ export class Lavan extends Del {
       return ga(s, h, liten ? klam(-van.x * 1.5 - this.lut * 6, -2.4, 2.4) : klam(1.1 - this.lut * 3, 0.4, 1.8), this.z, 0.12);
     }
     if (jag === sist && den === sist) return Math.abs(this.z - p.z0) < 0.1 ? ga(s, h, liten ? -1.4 : 1, p.z0 + 0.6, 0.3) : ga(s, h, liten ? -1.4 : 1, oar[sist][1] + 1, 0.3);
+    if (jag === sist && van.z < this.slut + 0.5) return Math.abs(this.z - p.z0) < 0.1 ? ga(s, h, 0, p.z0, 0.3) : ga(s, h, 0, oar[sist][1] + 1, 0.3);
     if (jag === sist && this.paPlattan(van)) return Math.abs(this.z - p.z0) < 0.1 ? ga(s, h, liten ? -1.4 : 1, p.z0 + 0.6, 0.3) : s;
     if (jag < 0) return this.svedd[i] < 1.2 ? s : { ...ga(s, h, 0, h.z - 3), x: klam(-h.x, -1, 1) };
     if (den < 0) return den < 0 && van.z > oar[0][0] ? null : this.sprutar(i) ? { ...s, hallerFormaga: true } : s;

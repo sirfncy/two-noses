@@ -80,9 +80,9 @@ const block: Block[] = [
   flak(-H, H, KLIPPA.c0, KLIPPA.c1, KLIPPA.c),
   flak(-H, H, KLIPPA.d, -92, 0), skalmark(-92, -104, 0),
   skalmark(-279, -291, 0), flak(-H, H, -291, -318, 0),
-  // Snårens krök, de två hala stockarna, stenarna och andra stranden.
+  // Snårens krök, de två hala stockarna och andra stranden.
   { x: (-H + 2) / 2, topp: 5, z: -300, b: H + 2, h: 5.2, d: 1.4, typ: 'mur' }, { x: (H - 2) / 2, topp: 5, z: -309, b: H + 2, h: 5.2, d: 1.4, typ: 'mur' },
-  ...[-1.5, 1.5].flatMap((x): Block[] => [flak(x - 0.65, x + 0.65, -318, -330, 0.12, 0.9), ...[-333, -337, -341].map((z): Block => ({ x, topp: 0.25, z, b: 2, h: 1, d: 2, typ: 'osynlig', rund: true }))]),
+  ...[-1.5, 1.5].map((x) => flak(x - 0.65, x + 0.65, -318, -330, 0.12, 0.9)),
   flak(-H, H, -344, -372, 0), skalmark(-372, -384, 0),
   ...[-1, 1].map((s) => flak(10, H, -375 + s * 2.1 + 0.4, -375 + s * 2.1 - 0.4, 5, 5.2)),
   // Riset och de trånga öppningarna med gejsrarna, och platåerna i gyttjan.

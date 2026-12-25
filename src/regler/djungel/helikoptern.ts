@@ -116,7 +116,7 @@ export class Helikoptern extends Del {
     }
     if (this.lage === 'startar') {
       this.hostar = Math.max(0, this.hostar - DT);
-      if (!this.drar) this.slappt = true;
+      if (!this.drar && this.ut <= 0) this.slappt = true;
       this.ut = this.drar && this.slappt ? this.ut + DT / (N.snore * this.lugnet.tid) : Math.max(0, this.ut - 4 * DT);
       // För långt: snöret slinter och åker in igen.
       if (this.ut > N.gnista[1] + 0.25) (v.hundar[this.stor].fast = ''), (this.slappt = false), this.lugnet.miss(), this.bygg.hand('dino:slinter', ...d.plats, this.stor);
