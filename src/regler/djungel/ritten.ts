@@ -263,7 +263,7 @@ export class Ritten extends Del {
     const stopp = this.stopp(n), a = this.d.hinder[this.nu], fram: Styrning = { ...s, x: klam(-q.sida, -1, 1) * 0.5, z: q.z > stopp + 0.1 ? -klam((q.z - stopp) * 0.6 + 0.2, 0, 1) : 0 }, van = this.djur[n ? 0 : 1];
     if (!a) return fram;
     if (n) {
-      const vantar = a.typ === 'flyg' && (van.z > a.fanga + 0.9 || this.ny > 0 || this.lagda[this.nu] + this.stockar.filter((b) => b.lage !== 'plums').length >= a.antal || this.stockar.some((b) => b.lage === 'plums'));
+      const vantar = this.igang[this.nu] || a.typ === 'flyg' && (van.z > a.fanga + 0.9 || this.ny > 0 || this.lagda[this.nu] + this.stockar.filter((b) => b.lage !== 'plums').length >= a.antal || this.stockar.some((b) => b.lage === 'plums'));
       if (a.typ === 'lagg' || q.z > stopp + 2.4) return { ...fram, z: a.typ === 'lagg' ? fram.z : -klam(q.z - stopp - 2, 0, 1) };
       return { ...fram, z: 0, formaga: +(!vantar && fri && this.stangar <= 0) };
     }

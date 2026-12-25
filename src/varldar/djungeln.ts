@@ -39,6 +39,11 @@ export const DJUNGEL: Djungelplan = {
     galopp: { fran: -191, till: -281, hinder: [{ typ: 'sten', z: -205 }, { typ: 'ravin', z: -216 }, { typ: 'sten', z: -227 }, { typ: 'ravin', z: -237 }, { typ: 'sten', z: -246.5 }, { typ: 'ravin', z: -255.5 }, { typ: 'sten', z: -266 }, { typ: 'ravin', z: -269 }] },
     av: [[-2.2, 0, -283.5], [2.2, 0, -283.5]],
   },
+  agg: {
+    start: [0, -290], vag: [[5.6, -300], [-5.2, -309], [0, -316], [0, -330], [0, -352], [0, -364]], stockar: { ut: 1.5, z0: -318, z1: -330 }, stenar: [-333, -337, -341], land: -344,
+    tjuvar: [{ z: -347.5, sidor: [-1] }, { z: -352, sidor: [1] }, { z: -357, sidor: [-1, 1] }], bo: [0, -365],
+  },
+  fall: { x: 10.6, z: -375, b: 1.7, blad: [7.6, -371.4], ben: 1 },
   vaggar: [],
   hinder: [],
 };
@@ -52,7 +57,12 @@ const block: Block[] = [
   flak(STOCK.x - 1.6, STOCK.x + 1.6, KLIPPA.b1 - 0.4, KLIPPA.b1 - 2.2, STOCK.topp + 2.8, 2.8, 'hal'),
   flak(-H, H, KLIPPA.c0, KLIPPA.c1, KLIPPA.c),
   flak(-H, H, KLIPPA.d, -92, 0), skalmark(-92, -104, 0),
-  skalmark(-279, -291, 0),
+  skalmark(-279, -291, 0), flak(-H, H, -291, -318, 0),
+  // Snårens krök, de två hala stockarna, stenarna och andra stranden.
+  { x: (-H + 2) / 2, topp: 5, z: -300, b: H + 2, h: 5.2, d: 1.4, typ: 'mur' }, { x: (H - 2) / 2, topp: 5, z: -309, b: H + 2, h: 5.2, d: 1.4, typ: 'mur' },
+  ...[-1.5, 1.5].flatMap((x): Block[] => [flak(x - 0.65, x + 0.65, -318, -330, 0.12, 0.9), ...[-333, -337, -341].map((z): Block => ({ x, topp: 0.25, z, b: 2, h: 1, d: 2, typ: 'osynlig', rund: true }))]),
+  flak(-H, H, -344, -372, 0), skalmark(-372, -384, 0),
+  ...[-1, 1].map((s) => flak(10, H, -375 + s * 2.1 + 0.4, -375 + s * 2.1 - 0.4, 5, 5.2)),
 ];
 const godis: Godis[] = [];
 
@@ -75,7 +85,9 @@ const moment: Moment[] = [
   },
   { id: 'gungan', scen: 0, z: KLIPPA.c1, nara: 16, klar: (v) => o(v).gunga.lage === 'klar' && over(v, KLIPPA.d), skall: () => ({ x: -0.9, z: KLIPPA.c1 + 0.9, nara: 0.4, gor: 'skall' }), klibb: () => ({ x: 0.9, z: KLIPPA.c1 + 0.9, nara: 0.4, gor: 'skall' }) },
   { id: 'ritten', scen: 1, z: -103, nara: 14, klar: (v) => o(v).ritt.lage === 'klar', skall: (v, i) => o(v).ritt.dit(i), klibb: (v, i) => o(v).ritt.dit(i) },
-  ...fynd('fyndet', 1, -288),
+  { id: 'agget', scen: 2, z: -292, nara: 12, klar: (v) => o(v).agg.lage === 'klackt', skall: (v, i) => o(v).agg.dit(i), klibb: (v, i) => o(v).agg.dit(i) },
+  { id: 'vattenfallet', scen: 2, x: 9, z: -374, extra: true, klar: (v) => v.ben.has(1), skall: (v, i) => o(v).fall.mal(i), klibb: (v, i) => o(v).fall.mal(i) },
+  ...fynd('fyndet', 2, -381),
 ];
 /** Över melonens halvor och uppför rötterna. */
 function tillKlippan(v: Varld, i: 0 | 1): Mal | null {
@@ -86,10 +98,10 @@ function tillKlippan(v: Varld, i: 0 | 1): Mal | null {
 
 export const djungeln = tomBana({
   id: 'djungeln', miljo: 'djungel', nr: 'Kapitel 9', namn: 'Dinosauriedjungeln', nasta: { nr: 'Kapitel 10', namn: 'Kontoret' }, vissling: 5,
-  start: [0, 0, 5], bredd: BREDD, zMin: -291, zMax: 12,
-  scener: ['Långhalsen', 'Ritten'],
-  block, godis, ben: [{ x: 12.8, y: SIDOHYLLA.topp + 0.9, z: 0 }], skalar: [{ x: -6.4, y: 0, z: 1.5, scen: 0 }, { x: -5, y: 0, z: -95, scen: 1 }, { x: -6, y: 0, z: -285.5, scen: 1 }], hyss: [],
-  sak: { x: 0, z: -288, typ: 'solhatt' },
+  start: [0, 0, 5], bredd: BREDD, zMin: -384, zMax: 12,
+  scener: ['Långhalsen', 'Ritten', 'Ägget'],
+  block, godis, ben: [{ x: 12.8, y: SIDOHYLLA.topp + 0.9, z: 0 }, { x: 12.9, y: 0.9, z: -375 }], skalar: [{ x: -6.4, y: 0, z: 1.5, scen: 0 }, { x: -5, y: 0, z: -95, scen: 1 }, { x: -6, y: 0, z: -285.5, scen: 2 }, { x: -6, y: 0, z: -378, scen: 2 }], hyss: [],
+  sak: { x: 0, z: -381, typ: 'solhatt' },
   moment,
-  egna: djungelregler(DJUNGEL, [{ id: 'melonen', z: KLIPPA.b0 }, { id: 'skallran', z: -50 }, { id: 'gungan', z: -75 }, { id: 'ritten', z: -200 }]),
+  egna: djungelregler(DJUNGEL, [{ id: 'melonen', z: KLIPPA.b0 }, { id: 'skallran', z: -50 }, { id: 'gungan', z: -75 }, { id: 'ritten', z: -200 }, { id: 'agget', z: -330 }]),
 });
