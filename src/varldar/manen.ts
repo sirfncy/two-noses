@@ -25,11 +25,11 @@ export const LANDAREN = { x: 5.4, z: START - 33.4, r: 4.15, mast: [-4.5, START -
 export const LANDFLAGGAN = { x: LANDAREN.x + 4.6, z: LANDAREN.z + 1.5 };
 /** Landarens fyra ben: riktningen dit foten står, och hur långt ut. */
 export const BENEN = [0, 1, 2, 3].map((k) => LANDAREN.stegen + (k * Math.PI) / 2), FOTEN = 3.5;
-/** Dalen som månbilen kör genom: tre kullar, en krater, tre till med ringar av stjärnor, och sedan stenregnet. Sist den djupa kratern, som bara går att flyga över. */
+/** Dalen som månbilen kör genom: två kullar, en krater, tre till med ringar av stjärnor, och sedan stenregnet. Sist den djupa kratern, som bara går att flyga över. */
 export const DALEN: Daldata = {
   fram: 426, slut: 125, bak: 104, golv: -3.6,
-  kullar: [[406, 1.3, 6.4], [393, 1.35, 6.2], [380, 1.3, 6.4], [342, 1.3, 6.6], [304, 1.35, 6.4], [266, 1.4, 6.4]],
-  gropar: [{ z: 360.4, halv: 5.6, djup: 1.9, kant: 0.34 }, { z: 322, halv: 6, djup: 2, kant: 0.36 }, { z: 284.5, halv: 6.5, djup: 2.1, kant: 0.36 }, { z: 246.5, halv: 7.5, djup: 2.3, kant: 0.4 }],
+  kullar: [[413, 1.3, 6.4], [396.5, 1.35, 6.2], [360.6, 1.3, 6.4], [342, 1.3, 6.6], [304, 1.35, 6.4], [266, 1.4, 6.4]],
+  gropar: [{ z: 378.6, halv: 5.6, djup: 1.9, kant: 0.34 }, { z: 322, halv: 6, djup: 2, kant: 0.36 }, { z: 284.5, halv: 6.5, djup: 2.1, kant: 0.36 }, { z: 246.5, halv: 7.5, djup: 2.3, kant: 0.4 }],
   nya: [{ z: 168, halv: 5.2, djup: 2, kant: 0.55, sten: 6 }],
 };
 /** Platsen där månbilen står när de hoppar på, och där den blir liggande. */
@@ -196,7 +196,7 @@ const P = KLIPPAN.topp, under = Math.PI;
 const godis: Godis[] = [
   // 1. Landningen: fram till landaren, och sedan genom dalen. Där hänger de i ringarna, på krönen och sist högt uppe i det största hoppet.
   ...rad(0, 3, START - 4, START - 9.4, (k) => k - 1), ...bage(0, 3, START - 12.8, START - 17.6, 2),
-  dal(0, 2.4, 399.6), dal(0, 2.4, 386.4), ...rymd.bil.ringar.slice(0, 3).flatMap(([x, y, z]) => [dal(x - 0.5, y, z), dal(x + 0.5, y, z - 0.5)]), dal(0, 12, 116),
+  dal(0, 2.4, 406.6), dal(0, 2.4, 389.9), ...rymd.bil.ringar.slice(0, 3).flatMap(([x, y, z]) => [dal(x - 0.5, y, z), dal(x + 0.5, y, z - 0.5)]), dal(0, 12, 116),
   vid(0, 11, 0.7, START - 9), vid(0, 12.3, 0.7, LANDAREN.z - 1.2),
   // 2. Stenregnet, klippan och svansen
   ...rad(1, 3, 78, 58, (k) => [2.6, -2.6, 2.6][k]), vid(1, 5.4, 0.7, 32.4), vid(1, -5.5, 0.7, 31.6), ...bage(1, 3, 29.2, 23.2, 2.1),

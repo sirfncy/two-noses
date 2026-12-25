@@ -330,7 +330,7 @@ export const INST = {
     /** Blåset ur månvarelsernas hål: hur länge det fångar den som står där, och hur fort det bär uppåt. Så kort att den som skäller inte själv hinner dit. */
     blas: { tid: 0.5, fart: 7.5 },
     /** Månlandaren. Parabolen: hur fort den vrids (radianer per sekund), hur trög den är, hur långt den går, hur rätt den ska peka för att alla lamporna ska lysa och hur mycket fel varje lampa till är värd. Sedan sekunder: hur länge alla ska ha lyst innan ett tryck gäller, pausen efter en träff och efter en miss, när datorns hund trycker, varje steg upp till luckan, hoppet ut, och när Echo hoppar ut, landaren vaknar, rampen börjar falla, hur länge den faller och när allt är klart. */
-    landare: { vrid: 0.85, trog: 3.2, langst: 1.3, tal: 0.13, lampa: 0.17, fonster: 0.1, paus: 1.9, vila: 0.5, dator: 0.25, /** Stegen: skuttet upp, farten, över kanten, och hur långt från nederkanten och överkanten magen är som lägst och högst. */ stege: { hopp: 0.36, fart: 1.9, over: 0.46, fran: 0.36, kvar: 0.3 }, steg: 0.36, hoppUt: 1.1, ut: 0.9, vaken: 0.35, ramp: 1.1, fall: 0.75, klar: 4.6 },
+    landare: { vrid: 0.85, trog: 3.2, langst: 1.3, tal: 0.13, lampa: 0.17, fonster: 0.1, paus: 1.9, vila: 0.5, dator: 0.25, /** Stegen: skuttet upp, farten, över kanten, och hur långt från nederkanten och överkanten magen är som lägst och högst. */ stege: { hopp: 0.36, fart: 1.9, over: 0.46, fran: 0.36, kvar: 0.3 }, steg: 0.36, hoppUt: 1.1, ut: 0.9, vaken: 0.35, ramp: 0.75, fall: 0.7, klar: 4.6 },
     /**
      * Månbilen. Farterna är i m/s. `tungt` är hur mycket tyngre den blir när Kåda trycker, `nedfor` och `uppfor` hur mycket backarna gör utan och med hans tyngd.
      * `lut`: hur fort den lutar i luften, hur trögt, hur mycket den glider åt sidan då och hur mycket den lutar som mest. Under `rakt` landar den på alla hjulen, och över `snett` vinglar den.
@@ -340,7 +340,7 @@ export const INST = {
       g: 5.4, tungt: 2.3, fart: 6.9, max: 11.5, motor: 1.2, rull: 0.13, nedfor: [1, 2.6], uppfor: [0.6, 2.2], sida: 4.8, bred: 5.2, fil: 3.5,
       lut: { kraft: 5.2, trog: 1.5, driv: 7, mest: 0.95 }, rakt: 0.24, snett: 0.52, kast: 1.15,
       fonster: [0.3, 0.16], sent: [0.08, 0.6], tidigt: [0.12, 0.8], nos: 1.32, efter: 4, hojd: 2.6, fjader: [0.9, 2.5], litet: 2.1, stort: 8.5, storfart: 8, slir: 9,
-      vikt: 0.55, platta: 1.3, pall: 1.85, kommer: 1.95, ut: 2.7, falls: 1, ramlar: 0.85, lossnar: 1.27, glider: 2.3, stannar: 2.7, ligger: -1.3, djupt: -11, virvel: 2.4, om: 16,
+      vikt: 0.55, platta: 1.3, pall: 1.85, kommer: 1.5, ut: 2.2, falls: 0.82, ramlar: 0.85, lossnar: 1.27, glider: 2.3, stannar: 2.7, ligger: -1.3, djupt: -11, virvel: 2.4, om: 16,
     },
     /**
      * Stenregnet till fots. `tak` är lockets radie, `hojd` hur högt det sitter, `fart` hur fort Kåda går med det, `lyft` hur länge han lyfter det, `nar` hur nära han måste stå och `ligger` lockets kropp på marken (radien och höjden).
