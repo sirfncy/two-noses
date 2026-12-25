@@ -272,11 +272,13 @@ function markhojd(x: number, z: number, under: number) {
     return b.topp + (b.slutt - b.topp) * (0.5 - langs / b.d);
   }).filter((y) => y < under + 0.4));
 }
-test('85 små ben och 3 stora, jämnt fördelade och 15 gömda, och alla går att nå', async () => {
+test('85 små ben och 3 stora, jämnt fördelade och 15 av dem sticker upp ur snön', async () => {
   const g = bana.godis;
   expect([0, 1, 2, 3].map((s) => g.filter((q) => q.scen === s).length)).toEqual([21, 21, 22, 21]);
   expect(fullt(bana)).toBe(100);
-  expect(g.filter((q) => q.dold).length).toBe(15);
+  expect(g.filter((q) => q.sticker).length).toBe(15);
+  // Alla syns från början.
+  expect(g.filter((q) => q.dold || q.under || q.jord || q.egen)).toEqual([]);
   for (const q of g) for (const s of bana.skalar) expect(Math.hypot(skalX(s) - q.x, s.z - q.z)).toBeGreaterThan(1);
   // Det som hundarna inte tog på vägen ska ligga en bit över marken, eller mitt på slädens bana.
   const tagna = (await spela({ extra: true })).v.godis, fel: string[] = [];

@@ -502,28 +502,29 @@ const iHoppet = (...t: number[]): Godis[] => t.map((q) => { const [x, y, z] = fl
 const iSvingen = (nr: number, ...vinklar: number[]): Godis[] => vinklar.map((v) => { const { krok: [x, y], sving } = FJALL.repplatser[nr], l = Math.hypot(sving!.fran[0] - x, sving!.fran[1] - y); return vid(0, x + Math.sin(v) * l, y - Math.cos(v) * l + 0.6, sving!.ut[2]); });
 /** I linbanan, så långt åt sidan att bara den som väger emot vindbyn når det: `g` är hur långt gondolen har kommit. */
 const iByn = (g: number, sida: number): Godis => { const { fran, till } = FJALL.gondol, f = g / Math.hypot(till[1] - fran[1], till[2] - fran[2]); return vid(2, fran[0] + sida * 1.6, fran[1] + (till[1] - fran[1]) * f + 0.5, fran[2] + (till[2] - fran[2]) * f - 0.3); };
-const D = { dold: true };
+/** Halvt begravt i en liten hög med snö, så att ena änden sticker upp. */
+const iDrivan = (scen: number, x: number, mark: number, z: number): Godis => vid(scen, x, mark + 0.5, z, { sticker: true });
 const godis: Godis[] = [
   // Isväggen
   ...[-1, 1].flatMap((s) => [-5.2, -12.6].map((z) => vid(0, s * 2, A + 0.7, z))), vid(0, 0, A + 0.7, -15.4), ...iSvingen(0, -0.2, 0.3), vid(0, 1, 0.7, -20),
-  ...paKanan(0.3, 0.75), vid(0, 11, 7, -44.6),
+  ...paKanan(0.3, 0.75), vid(0, 10.1, 7, -44.6),
   ...iSvingen(1, -0.1, 0.35), vid(0, 11.6, HY + 0.7, -71.8), vid(0, 12.7, HY + 0.7, -70.2), ...rad(0, 2, -78.4, -82, (i) => 1.2 - i * 1.6, T + 0.7),
-  vid(0, 12, A + 0.7, 5, D), vid(0, 2.6, 0.7, -30.6, D), vid(0, 12.2, A + 0.7, -31, D), vid(0, -12, T + 0.7, -87, D),
+  iDrivan(0, 12, A, 5), iDrivan(0, 2.6, 0, -30.6), iDrivan(0, 12.2, A, -31), iDrivan(0, -12, T, -87),
   // Istunnlarna
   ...rad(1, 2, -95.4, -98.4, () => 0, T + 0.7), vid(1, -4.6, T + 0.7, -99.6), vid(1, 5.2, T + 0.7, -100.4), vid(1, 10.4, T + 0.7, -98), vid(1, -10.6, T + 0.7, -97.6),
   vid(1, -9, R2 + 0.7, -108), vid(1, 9, R2 + 0.7, -108), vid(1, 4.4, R2 + 0.7, -111.4), vid(1, -6, R2 + 0.7, -117), vid(1, -10.4, R2 + 0.7, -113.4),
   vid(1, 0, R2 + 0.9, -123.6), vid(1, 3.4, R2 + 0.7, -128.6), vid(1, 2.4, R2 + 0.7, -139.4), vid(1, -3.2, R2 + 0.7, -141),
   ...rad(1, 3, -149, -153.4, (i) => Math.sin(i * 1.5) * 1.4 - 0.5, R3 + 0.7),
-  vid(1, 12.2, T + 0.7, -102.6, D), vid(1, -12.2, R2 + 0.7, -107.6, D), vid(1, 12.2, R2 + 0.7, -138, D),
+  iDrivan(1, 12.2, T, -102.6), iDrivan(1, -12.2, R2, -107.6), iDrivan(1, 12.2, R2, -138),
   // Norrskensvägen
   vid(2, 4.6, 13.1, -169), ...paBagen(0, 0, 0.25, 0.5, 0.75), ...paBagen(1, 0, 0.2, 0.5, 0.8), ...paBagen(1, 1, 0.45, 0.75),
   vid(2, -9.2, STJARN + 0.7, -199.4), vid(2, 6, I2 + 0.7, -208.2), vid(2, -6, I2 + 0.7, -208.2), vid(2, 6, I2 + 0.7, -215), vid(2, -6, I2 + 0.7, -215), vid(2, 1.6, I2 + 1.25, -222.9), vid(2, 1.6, I2 + 1.25, -226.7), iByn(6.4, -1), iByn(8.6, 1),
-  vid(2, -11.6, 13.1, -168, D), vid(2, -5, R3 + 0.7, -186.2, D), vid(2, -9.4, I2 + 0.7, -202.6, D), vid(2, 9.4, I2 + 0.7, -221, D),
+  iDrivan(2, -11.6, 12.4, -168), iDrivan(2, -5, R3, -186.2), iDrivan(2, -9.4, I2, -202.6), iDrivan(2, 9.4, I2, -221),
   // Släden
   vid(3, 6.4, S + 0.7, -262), paBanan(-1.5, -293), iLuften(0, -3), paBanan(3, -319), iLuften(1, 3.2), paBanan(0.6, -370.4), iLuften(2, -3.6), paBanan(0, -400),
-  iLuften(3, 0, 1.4), iLuften(3, 0, -1.4), paBanan(0.4, -433), iLuften(4, 1.8), iLuften(4, -3.8), paBanan(0.6, -479),
+  iLuften(3, 0, 1.4), iLuften(3, 0, -1.4), paBanan(0.4, -433), iLuften(4, 1.8, 1.1), iLuften(4, 1.8, -1.3), paBanan(0.6, -479),
   ...iHoppet(0.3, 0.65), vid(3, 3.6, TOPP + 0.7, -569),
-  vid(3, -11.6, S + 0.7, -253.6, D), vid(3, 11.4, S + 0.7, -264, D), vid(3, 9.4, TOPP + 0.7, -572, D), vid(3, -9, TOPP + 0.7, -569, D),
+  iDrivan(3, -11.6, S, -253.6), iDrivan(3, 11.4, S, -264), iDrivan(3, 9.4, TOPP, -572), iDrivan(3, -9, TOPP, -569),
 ];
 
 export const norrskensfjallet = tomBana({

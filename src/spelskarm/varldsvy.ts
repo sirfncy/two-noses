@@ -590,6 +590,7 @@ gl_FragColor=vec4(f,1.);
         const syns = fram[i] > 0.03 && z - zMitt < 18 && zMitt - z < 60 && tagen[i] < 1 && (!g.dold || this.v.avslojat[i] > 0) && !(g.under && !this.v.tung(g.under).klar) && (!g.egen || !!egen) && (tagen[i] > 0 || this.v.finns('godis', i));
         d.position.set(x, y + Math.sin(t * 1.8 + i) * 0.1 + tagen[i] * 2, z);
         d.rotation.set(0, t * 1.1 + i, 0.5);
+        if (g.sticker) (d.position.y = y + tagen[i] * 2), d.rotation.set(0, i * 2.1 + tagen[i] * 5, 1.12);
         const k = jord.get(i), j = k?.j;
         if (j && !j.klar) {
           const sitter = benet(this, j, t);

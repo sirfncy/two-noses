@@ -114,6 +114,8 @@ export interface Godis {
   dold?: boolean;
   /** Ligger under en tung sak. */
   under?: string;
+  /** Sitter fast och sticker upp ur något, som en snödriva. Då står det still och lutar i stället för att snurra. Högen ritar kapitlet. */
+  sticker?: boolean;
   /** Ligger nergrävt i en jordhög, med ena änden uppe ur jorden. */
   jord?: boolean;
   /** Ligger under åkern och kommer upp när plogen går över. */

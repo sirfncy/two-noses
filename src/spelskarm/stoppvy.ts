@@ -31,7 +31,7 @@ function tappform(l: number): G {
   return farga(svarva([...p, [0.3, OVAN * l + 0.05], [0.001, OVAN * l + 0.07]], IS.ljus, 16), (x, y, z) => mork.clone().lerp(ljus, klam(0.25 + (y / l) * 0.6 + Math.sin(y * 23 + 1) * 0.16 - x * 0.5 + z * 0.3)));
 }
 /** En hög med lös snö: några mjuka klumpar som har blåst ihop, vita och runda så att de inte ser ut som stenar. En enhet bred och hög. */
-function snohog(): G {
+export function snohog(): G {
   const g = nat(klotfalt([[[0, 0.12, 0], [0.04, 0.5, -0.02], 0.62, 0.36, 0.2], [[-0.5, 0.02, 0.26], [-0.46, 0.16, 0.24], 0.36, 0.28, 0.16], [[0.5, 0.04, 0.2], [0.44, 0.24, 0.14], 0.36, 0.28, 0.16], [[0.1, 0, 0.55], [0.08, 0.1, 0.5], 0.34, 0.24, 0.16], [[-0.2, 0.04, -0.5], [-0.2, 0.26, -0.42], 0.36, 0.26, 0.16], [[0.42, 0, -0.42], [0.4, 0.1, -0.4], 0.32, 0.24, 0.16]]), [[-1.05, -0.24, -1.05], [1.05, 1.05, 1.05]], 0.1), skugga = new THREE.Color(SNO.mellan), ljus = new THREE.Color('#ffffff');
   return mala(g, (_x, y) => `#${skugga.clone().lerp(ljus, klam(0.35 + y * 1.5)).getHexString()}`);
 }
