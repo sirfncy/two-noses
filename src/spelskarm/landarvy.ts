@@ -6,9 +6,11 @@ import { boll, cyl, dimma, farga, glsl, hud, ihop, kantad, kontur, malat, malatM
 import { Uppstig, Visare } from './pilar';
 import { Ring, tassmarke, VEMFARG } from './ringar';
 import { Jamn, klam, MAN, mellan, mjuk, mot, skenet, tick, VITT, type Man, type P3 } from './rymdform';
+import { Rep } from './slang';
 import type { Gammalt } from './stoft';
 import { Ljusringar } from './svavvy';
 import { Handlingsknapp } from './symbol';
+import { Tamp } from './tamp';
 
 /**
  * Den gamla månlandaren, parabolen på sin mast, kabeln mellan dem, flaggan som står stel i sitt stag och den lilla satelliten.
@@ -160,7 +162,7 @@ function vridform(arm: number): G {
     kantad(cyl(0.44, 0.44, 0.16, '#d98a1c', 28).translate(0, 2.02, 0)), ...kuggar, kantad(cyl(0.16, 0.2, 0.62, KRAM, 20).translate(0, 2.36, 0)),
     ...[-1, 1].map((q) => kantad(ror([[0, 2.56, 0], [q * 0.3, 2.66, 0], [q * 0.36, TALLRIK.y, 0]], 0.07, STAL, 12, 8), 0.8)), kantad(pa(piller(0.075, 0.78, STAL), 0, TALLRIK.y, 0, [0, 0, PI / 2]), 0.8),
     kantad(ror(arma, 0.085, STAL, 26, 10)), kantad(boll(0.17, MAN.vit, 16).translate(0, 0.7, arm + 0.2)),
-    // Bandet med prickar: det här tar Kåda tag i.
+    // Bandet med prickar, där repet är knutet.
     kantad(pa(cyl(0.125, 0.125, 0.36, VEMFARG.klibb, 18), 0, 0.735, arm - 0.14, [PI / 2 + 0.17, 0, 0]), 0.8),
     ...[-1, 0, 1].flatMap((k) => [0, 1, 2, 3, 4].map((i) => { const a = i * 1.2566 + k, n = new THREE.Vector3(sin(a), cos(a), 0); return kantad(prick(n.clone().multiplyScalar(0.125).add(new THREE.Vector3(0, 0.735 - k * 0.02, arm - 0.14 + k * 0.11)), n, 0.032, MAN.vit), 0); })),
   ]);
@@ -274,7 +276,13 @@ vec3 ljus=${glsl('#8af0d2')};diffuseColor.rgb=mix(diffuseColor.rgb,ljus,clamp(ga
   // Den som börjar längre fram har inget här att göra.
   tass.visible = hall.g.visible = false;
   vy.rot.add(knapp.g, hall.g, tass, pil.g);
-  vy.grepp.set('parabolen', () => { const [x, z] = l.pa(d.arm - 0.12); return { p: [x, 0.735, z], r: 0.13, ut: 0.5 }; });
+  // Repet i armens ände, som Kåda tar i munnen. Änden följer med på marken när armen svänger.
+  const vila: [number, number, number] = [0, 0, 0], armen = V(), tampen = new Tamp(vy, 'klibb', vila), anden = () => { const [x, z] = l.pa(d.arm + I.rep[0]); vila[0] = x; vila[1] = mark.under(x, z); vila[2] = z; };
+  anden();
+  // Snöret från taket innanför fönstret, med en knopp som Echo biter i.
+  const [nx, ny, nz] = d.snore, snore = new Rep(0.026, 9), tak = new THREE.Vector3(d.x + nx * 0.82, 4.3, d.z + nz * 0.82), hanger = new THREE.Vector3(d.x + nx, ny, d.z + nz), nu = hanger.clone();
+  const knopp = sak(ihop([kantad(boll(0.115, VEMFARG.skall, 18)), ...Array.from({ length: 6 }, (_, i) => { const n = new THREE.Vector3(sin(i * 1.05), i % 2 ? 0.4 : -0.4, cos(i * 1.05)).normalize(); return prick(n.clone().multiplyScalar(0.115), n, 0.028, '#fff6e2'); })]), 0.03);
+  vy.rot.add(snore.g, knopp);
   const [fx, , fz] = kring(LANDAREN.fonster, 1, 0), p = V(), ut = V();
   let lut = l.lage === 'sover' ? -0.5 : 0.2, tand = Array<number>(N).fill(0), fall = inne ? 1 : 0, uppe = 0, tryckt = 9, visad = 0, trog = l.a;
   m.efter.push(({ hundar }, t, dt) => {
@@ -336,17 +344,26 @@ vec3 ljus=${glsl('#8af0d2')};diffuseColor.rgb=mix(diffuseColor.rgb,ljus,clamp(ga
     if (forr < 0.97 && fall >= 0.97 && lage === 'vaknar' && tid < 0.9) { const [x, , z] = kring(LANDAREN.ramp, RAMP.ut + RAMP.l * 0.94, 0); stoft.krans(d.x + x, 0, d.z + z, 14, 0.7, 2.4, 0.4, 1.4); }
     if (lage === 'vaknar' && l.t < 1.4 && tick(t, dt) && floor(t * 60) % 3 === 0) { const n = floor(t * 60), v = slump(n, 1) * 2 * PI; stoft.puff(p.set(d.x + sin(v) * 1.5, 4.6 + slump(n, 2) * 0.6, d.z + cos(v) * 1.5), [sin(v) * 1.3, 0.1, cos(v) * 1.3], 0.26, 1.1, '#b9bbd0'); }
     if (inuti) {
-      // Han står vid fönstret, tittar efter det de söker och sätter upp tassen när han trycker.
+      // Han står vid fönstret och tittar efter det de söker.
       const q = hundar[r.echo];
       q.ring.g.visible = q.m.visible = false;
-      if (vid) {
-        const nu = l.blip < 0.02 || l.ping < 0.02;
-        if (nu && tryckt > 0.3) tryckt = 0;
-        tryckt += dt;
-        const lyft = tryckt < 0.45 ? sin((tryckt / 0.45) * PI) : 0;
-        for (const { m: ben, fram, sida } of q.f.ben) if (fram > 0 && sida > 0) ben.rotation.x = -1.5 * lyft;
-      }
     }
+    // Biter Echo i snöret följer knoppen med i munnen ett ögonblick. Sedan pendlar den hem.
+    snore.g.visible = knopp.visible = langt < 40;
+    if (min(l.blip, l.ping) < 0.02 && tryckt > 0.2) tryckt = 0;
+    tryckt += dt;
+    const drar = vid && tryckt > 0.09 && tryckt < 0.36, gunga = tryckt < 3 ? Math.exp(-(tryckt - 0.36) * 1.9) * 0.16 : 0;
+    p.copy(hanger);
+    if (drar) p.copy(vy.munnar[r.echo]);
+    else if (tryckt >= 0.36) p.x += sin((tryckt - 0.36) * 8) * gunga, p.y -= gunga * 0.3, p.z += cos((tryckt - 0.36) * 8) * gunga * 0.5;
+    if (vid && l.redo) p.y += 0.02 * sin(t * 9);
+    nu.lerp(p, 1 - Math.exp(-dt * (drar ? 34 : 16)));
+    knopp.position.copy(nu);
+    snore.satt(tak, nu, 0);
+    // Repet i armen.
+    anden();
+    armen.set(mx - sin(trog) * (d.arm - 0.1), mark.under(mx, mz) + 0.74, mz + cos(trog) * (d.arm - 0.1));
+    tampen.rita(t, dt, armen, l.halls ? r.kada : null);
     // Tecknen syns bara när de behövs.
     const kan = !vy.film && (lage === 'sover' || lage === 'soker'), [sx, , sz] = d.stege, [ax, az] = l.vidArmen(), nara = hypot(k.x - ax, k.z - az) < 1.4;
     stegen.rita(t, dt, kan && !inuti && e.z < d.z + 13 ? [d.x + sx, d.z + sz] : null, hypot(e.x - d.x - sx, e.z - d.z - sz) < 1.6);

@@ -110,7 +110,7 @@ const rymd: Rymddata = {
   landare: {
     id: 'landaren', x: LANDAREN.x, z: LANDAREN.z, r: LANDAREN.r, mast: LANDAREN.mast, arm: LANDAREN.arm, fran: 1.15,
     // Uppför stegen till verandan, in genom luckan och fram till fönstret.
-    stege: kring(LANDAREN.stegen, 4.75, 0), pinnar: [kring(LANDAREN.stegen, 3.46, 0.22), kring(LANDAREN.stegen, 2.96, 2.45)], upp: [...[[2.42, 2.45], [1.15, 2.47]].map(([ut, y]) => kring(LANDAREN.stegen, ut, y)), kring(LANDAREN.fonster, 0.98, 2.47)], ut: [1, 6.2],
+    stege: kring(LANDAREN.stegen, 4.75, 0), pinnar: [kring(LANDAREN.stegen, 3.46, 0.22), kring(LANDAREN.stegen, 2.96, 2.45)], upp: [...[[2.42, 2.45], [1.15, 2.47]].map(([ut, y]) => kring(LANDAREN.stegen, ut, y)), kring(LANDAREN.fonster, 0.98, 2.47)], ut: [1, 6.2], snore: kring(LANDAREN.fonster + 0.2, 1.72, 3.12),
     // Först jorden, som hänger still. Sedan den lilla satelliten, som far fram och tillbaka allt fortare.
     sok: [[JORDEN, 0, 0], [0.16, 0.34, 0.8], [0.02, 0.5, 1.25]],
   },
@@ -258,7 +258,7 @@ const overBron = (v: Varld, h: H): Mal => { const { x, z } = v.hundar[h], [nara,
 const moment: Moment[] = [
   vidare('landningen', 0),
   {
-    // Echo kryper in i landaren och trycker på knappen. Kåda håller i armen och vrider parabolen rätt.
+    // Echo kryper in i landaren och drar i snöret vid fönstret. Kåda tar repet i munnen och vrider parabolen rätt.
     id: 'landaren', scen: 0, x: 0, z: LANDAREN.z, nara: 14, direkt: true, klar: (v) => regler(v).landaren.lage === 'klar',
     skall: (v, h) => regler(v).landaren.echosMal(h),
     klibb: (v) => { const { landaren: l } = regler(v), [x, z] = l.vidArmen(); return l.lage === 'vaknar' ? { x: -1.6, z: LANDAREN.z + 4.4 } : hall('parabolen', x, z, 0.45)(v); },

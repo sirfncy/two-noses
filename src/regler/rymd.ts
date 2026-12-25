@@ -324,6 +324,11 @@ export class Rymd implements Tillagg {
     if (!this.ost.klar && this.ost.bett[i] < I.hyss.ost && h.y < 0.6 && Math.hypot(h.x - x, h.z - z) < r + 1) return { typ: 'egen' as const, id: 'osten' };
     return null;
   }
+  /** Ett bett i något. Hunden vänder sig dit mjukt i egna regler, så här hugger den bara till. */
+  hugg(h: HundLage, i: H, [x, y, z]: P3) {
+    h.antalBett = (h.antalBett ?? 0) + 1;
+    this.bygg.hand('bett', x, y, z, i);
+  }
   gor(h: HundLage, i: H, id: string) {
     const svans = this.svansar.find((q) => q.s.id === id);
     if (svans) {
@@ -334,7 +339,7 @@ export class Rymd implements Tillagg {
       const { x, z } = this.d.ost;
       this.ost.bett[i]++;
       this.tuggar[i] = 0.3;
-      h.antalGrav++;
+      this.hugg(h, i, [x, 0.8, z]);
       this.bygg.hand('rymd:nafs', x, 0.8, z, i, this.ost.bett[0] + this.ost.bett[1]);
       if (this.ost.bett.every((n) => n >= I.hyss.ost)) (this.ost.klar = true), this.ostkropp.form.setEnabled(false), this.bygg.hand('rymd:manskara', x, 1.4, z);
       return;
@@ -354,7 +359,8 @@ export class Rymd implements Tillagg {
   // ---------- Skallet som syns ----------
   formaga(h: HundLage, i: H, vad: 'skall' | 'klibb') {
     if (vad !== 'skall' || this.planet.pa[i]) return;
-    if (h.ombord === this.landaren.d.id) return this.landaren.tryck();
+    // I landaren hörs det bara inne i kapseln.
+    if (h.ombord === this.landaren.d.id) return;
     if (h.ombord === this.bilen.d.id) return this.bilen.skall();
     const mal = this.siktmal(h);
     // Den som gång på gång skäller åt fel håll behöver inte sikta lika noga.

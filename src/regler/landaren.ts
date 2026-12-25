@@ -8,8 +8,8 @@ import type { HundLage } from './varld';
 
 /**
  * Den gamla månlandaren. Echo är liten nog att krypa in genom luckan och står vid det runda fönstret, där lamporna sitter.
- * Kåda går runt masten med den tunga armen i svansen, så att parabolen vrider sig. Ju rättare den pekar, desto fler lampor lyser.
- * Lyser alla trycker Echo på knappen. Efter tre sökningar vaknar landaren, fäller ner rampen och släpper ut månbilen.
+ * Kåda tar repet i den tunga armen i munnen och går runt masten, så att parabolen vrider sig. Ju rättare den pekar, desto fler lampor lyser.
+ * Lyser alla biter Echo i snöret som hänger vid fönstret och drar till. Efter tre sökningar vaknar landaren, fäller ner rampen och släpper ut månbilen.
  */
 const { rymd: { landare: I }, steg: DT } = INST;
 export interface Landardata {
@@ -22,6 +22,8 @@ export interface Landardata {
   pinnar: [P3, P3];
   upp: P3[];
   ut: P2;
+  /** Knoppen på snöret som Echo biter i, vid fönstret. */
+  snore: P3;
   /** Masten med parabolen, och hur långt armen räcker. */
   mast: P2;
   arm: number;
@@ -43,6 +45,8 @@ export class Landaren {
   /** Åt vilket håll parabolen pekar, och hur fort den vrids. */
   a: number;
   va = 0;
+  /** Tills Echo kan bita igen. */
+  private vila = 0;
   /** Så många lampor lyser, och hur länge alla har gjort det. */
   lampor = 0;
   tand = 0;
@@ -106,10 +110,10 @@ export class Landaren {
     return true;
   }
   grepp() {
-    const [x, z] = this.pa(this.d.arm);
-    return this.lage === 'sover' || this.lage === 'soker' ? [{ id: 'parabolen', x, z, r: 0.3 }] : [];
+    const [x, z] = this.pa(this.d.arm + I.rep[0]);
+    return this.lage === 'sover' || this.lage === 'soker' ? [{ id: 'parabolen', x, z, r: -4.2, mun: this.pa(this.d.arm) }] : [];
   }
-  /** Echo tryckte på knappen vid fönstret. */
+  /** Echo drog i snöret vid fönstret. */
   tryck() {
     if (!this.inne || this.lage !== 'soker' || this.ping < I.paus) return;
     const { bygg } = this.r, [x, y, z] = this.steget(this.d.upp.length - 1);
@@ -127,25 +131,29 @@ export class Landaren {
     if (h.fast !== 'parabolen') return false;
     this.r.bygg.knapp(i, s);
     if (!h.hallerFormaga || !this.grepp().length) return void (h.fast = ''), false;
-    // Han går runt masten med armen i svansen. Den är tung, så den kommer igång och stannar långsamt.
+    h.mun = true;
+    // Han går runt masten med repet i munnen. Den är tung, så den kommer igång och stannar långsamt.
     const l = Math.max(1, Math.hypot(s.x, s.z)), vill = (-(s.x * Math.cos(this.a) + s.z * Math.sin(this.a)) / l) * I.vrid;
     this.va += (vill - this.va) * Math.min(1, DT * I.trog);
     this.a = klam(this.a + this.va * DT, -I.langst, I.langst);
     if (Math.abs(this.a) >= I.langst) this.va = 0;
-    const [x, z] = this.pa(this.d.arm + 0.62), dx = x - h.x, dz = z - h.z, d = Math.hypot(dx, dz), f = d > 5 * DT ? (5 * DT) / d : 1, forr = [h.x, h.z];
+    const [x, z] = this.vidArmen(), dx = x - h.x, dz = z - h.z, d = Math.hypot(dx, dz), f = d > 5 * DT ? (5 * DT) / d : 1, forr = [h.x, h.z];
     Object.assign(h, { x: h.x + dx * f, z: h.z + dz * f, y: 0, vy: 0, paMarken: true, knuffar: false });
     (h.vx = (h.x - forr[0]) / DT), (h.vz = (h.z - forr[1]) / DT);
-    // Rumpan mot armen, och nosen åt det håll han drar.
-    const ut = Math.atan2(-Math.sin(this.a), Math.cos(this.a)), at = Math.hypot(s.x, s.z) > 0.2 ? klam(vrid(ut, Math.atan2(h.vx, h.vz)), -0.95, 0.95) : 0;
-    h.vinkel += vrid(h.vinkel, ut + at) * Math.min(1, DT * 7);
+    // Nosen mot armen, och rumpan åt det håll han drar.
+    const inat = Math.atan2(Math.sin(this.a), -Math.cos(this.a)), at = Math.hypot(s.x, s.z) > 0.2 ? klam(vrid(inat, Math.atan2(-h.vx, -h.vz)), -0.6, 0.6) : 0;
+    h.vinkel += vrid(h.vinkel, inat + at) * Math.min(1, DT * 7);
     return true;
   }
   /** Upp för stegen, in genom luckan och fram till fönstret, eller samma väg ut igen. */
   private echo(h: HundLage, i: H, s: Styrning) {
     const q = this.kliver, { bygg } = this.r, sist = this.d.upp.length - 1;
     if (!q) {
-      const [x, y, z] = this.steget(sist);
-      bygg.knapp(i, s);
+      const [x, y, z] = this.steget(sist), [dx, dy, dz] = this.d.snore;
+      this.vila -= DT;
+      // Medan de söker biter han i snöret i stället för att skälla.
+      if (this.lage !== 'soker') bygg.knapp(i, s);
+      else if (s.formaga > 0 && this.vila <= 0) (this.vila = INST.skallPaus), this.r.hugg(h, i, [this.d.x + dx, dy, this.d.z + dz]), this.tryck();
       Object.assign(h, { x, y, z, vx: 0, vz: 0, vy: 0, paMarken: true, knuffar: false });
       h.vinkel += vrid(h.vinkel, 0) * Math.min(1, DT * 9);
       if ((s.hopp > 0 && this.lage !== 'vaknar') || (this.lage === 'vaknar' && this.t > I.ut)) this.kliver = { t: 0, fran: [x, y, z], ut: true };
@@ -223,7 +231,7 @@ export class Landaren {
     v.hundar.forEach((h, i) => {
       if (i === kada || h.ombord || !h.paMarken) return;
       const dx = h.x - this.d.mast[0], dz = h.z - this.d.mast[1], langs = dx * ut[0] + dz * ut[1], tvars = dx * ut[1] - dz * ut[0], bred = v.typer[i].kropp.radie + (langs > this.d.arm ? 0.5 : 0.2);
-      if (langs < 0.3 || langs > this.d.arm + 1.3 || Math.abs(tvars) > bred) return;
+      if (langs < 0.3 || langs > this.d.arm + I.rep[1] + 0.7 || Math.abs(tvars) > bred) return;
       const sida = tvars < 0 ? -1 : 1, fart = 2.4 + Math.abs(this.va) * langs;
       bygg.skjuts(i as H, ut[1] * sida * fart, -ut[0] * sida * fart);
     });
@@ -236,9 +244,9 @@ export class Landaren {
   }
 
   // ---------- Datorns hund ----------
-  /** Dit Kåda ska för att ta tag i armen. */
+  /** Dit Kåda ska för att ta tag i repet. */
   vidArmen(): P2 {
-    return this.pa(this.d.arm + 0.62);
+    return this.pa(this.d.arm + I.rep[1]);
   }
   echosMal(v: H): Mal | null {
     const h = this.r.v.hundar[this.r.echo], k = this.r.v.hundar[this.r.kada], [x, , z] = this.d.stege;

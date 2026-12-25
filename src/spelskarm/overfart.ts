@@ -5,6 +5,7 @@ import { manga } from './gardsdjur';
 import { Uppstig } from './pilar';
 import { Ring, tassmarke, VEMFARG } from './ringar';
 import { BLATT, CITRON, GULT, Jamn, klam, malad, MAN, manssten, manton, mjuk, mot, skenet, SKALLJUS, tick, VITT, type Man } from './rymdform';
+import { Rep } from './slang';
 import { Ljusringar } from './svavvy';
 import { Handlingsknapp } from './symbol';
 
@@ -41,11 +42,12 @@ export function bron(m: Man) {
   vy.rot.add(band, ogla, sken, ringar.m);
   // Två runda stenar vid varje kant håller i bandet.
   for (const [z, s] of [[nara + 0.55, 1], [bort - 0.55, -1]]) vy.lagg(sak(ihop([-1, 1].map((sida) => kantad(pa(manssten(0.36, 40 + sida * 2 + s, { platt: 0.82, grovt: 0.1 }), sida * 1.28, 0.16, 0)))), 0.045), x, 0, z);
-  const [tx, tz] = b.plats(false), tass = vy.lagg(new THREE.Mesh(tassmarke('klibb', 1.7), malat), tx, 0.05 + m.mark.under(tx, tz), tz), har = vy.ring(1.1, 'klibb', 'hall', tx, 0.07, tz), dar = vy.ring(0.8, 'klibb', 'hall', x, 0.07, bort - 0.25);
+  const [tx, tz] = b.plats(false), tass = vy.lagg(new THREE.Mesh(tassmarke('klibb', 1.7), malat), tx, 0.05 + m.mark.under(tx, tz), tz), har = vy.ring(1.1, 'klibb', 'hall', tx, 0.07, tz), dar = vy.ring(0.8, 'klibb', 'hall', x, 0.07, bort - 1.35);
   tass.receiveShadow = true;
-  vy.grepp.set(b.d.id, () => ({ p: [x, 0.52, bort + 0.1], r: 0.1, ut: 0.62 }));
-  // Öglan som håller i bandet, och där själva bandet slutar.
-  const vilar = new THREE.Vector3(x, 0.42, bort + 0.1), kanten = new THREE.Vector3(x, 0.02, bort - 0.45), slut = vilar.clone(), ande = kanten.clone(), a = V(), bak = new THREE.Vector3(0, 0, -1);
+  // Öglan som håller i bandet, det korta repet till den och där själva bandet slutar.
+  const rep = new Rep(0.05, 10);
+  vy.rot.add(rep.g);
+  const vilar = new THREE.Vector3(x, 0.14, bort - 0.95), kanten = new THREE.Vector3(x, 0.02, bort - 0.45), slut = vilar.clone(), ande = kanten.clone(), a = V(), bak = new THREE.Vector3(0, 0, -1);
   let tat = b.lage === 'klar' ? 1 : 0, spand = b.spand, tid = 0, hang = 0, vag = 0.25;
   m.efter.push(({ hundar }, t, dt) => {
     const k = r.v.hundar[r.kada], langt = min(abs(k.z - nara), abs(k.z - bort));
@@ -55,15 +57,16 @@ export function bron(m: Man) {
     band.visible = (lage !== 'tom' || tat > 0.03) && langt < 52;
     tass.visible = tass.visible && lage === 'tom';
     har.rita(t, dt, { visa: lage === 'tom' && !vy.film && k.z < nara + 13 && k.z > nara - 1, nara: hypot(k.x - tx, k.z - tz) < 1.5, haller: b.beredd });
-    dar.rita(t, dt, { visa: lage === 'slak', nara: hypot(k.x - x, k.z - bort) < INST.forma.radie, haller: b.haller });
+    dar.rita(t, dt, { visa: lage === 'slak', nara: hypot(k.x - x, k.z - bort + 1.3) < 1.8, haller: b.haller });
     ogla.visible = sken.visible = band.visible;
+    rep.g.visible = band.visible && lage !== 'tom' && !flyger;
     ogla.scale.setScalar(lage === 'tom' ? tat : 1);
     if (!band.visible || lage === 'tom') return void ringar.klart();
     tid = flyger ? tid + dt : 0;
-    // Under flykten sitter bandet fast i svansen. Sedan hänger det i öglan på andra sidan.
-    const mjukt = 1 - exp(-dt * 13);
+    // Under flykten sitter bandet fast i svansen. Sedan ligger öglan på andra sidan, och där tar han den i munnen.
+    const biter = lage === 'slak' && b.haller, mjukt = 1 - exp(-dt * (biter ? 26 : 13));
     if (flyger) hundar[r.kada].f.svans.getWorldPosition(slut), (slut.z -= 0.35), ande.copy(slut);
-    else slut.lerp(vilar, mjukt), ande.lerp(kanten, mjukt);
+    else slut.lerp(biter ? vy.munnar[r.kada] : vilar, mjukt), ande.lerp(kanten, mjukt), rep.satt(ande, slut, biter ? 0 : 0.08);
     spand = mot(spand, b.spand, dt, 16);
     // Landade han nyss studsar det till, och släpper han bleknar det i lugna steg.
     tat = mot(tat, lage === 'klar' || flyger || b.haller ? 1 : 0.72, dt, 8);
@@ -74,7 +77,7 @@ export function bron(m: Man) {
     u.hang.value = hang = mot(hang, flyger ? 0.5 : 1.7 * (1 - spand), dt, 13);
     u.vag.value = vag = mot(vag, flyger ? 1.4 : 1.2 - spand * 0.95, dt, 13);
     ogla.position.copy(slut);
-    ogla.rotation.set(flyger ? 0.2 : 0, 0, t * 0.7);
+    ogla.rotation.set(flyger ? 0.2 : biter ? 0.35 + 0.05 * sin(t * 17) : lage === 'slak' ? -1.35 : 0, 0, t * 0.7);
     sken.position.copy(slut);
     if (flyger) for (let i = 0; i < 3; i++) ringar.lagg(a.copy(slut).addScaledVector(bak, 0.25 - i * 0.4), bak, 0.62 * (1 - i * 0.18), 1 - i * 0.3);
     ringar.klart();
