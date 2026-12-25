@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { INST } from '../src/installningar';
+import { lostaFore } from '../src/regler/bana';
 import { Kompis } from '../src/regler/kompis';
 import { iOknen } from '../src/regler/oknen';
 import { Lugnet } from '../src/regler/samspel';
@@ -60,4 +61,15 @@ test('solporten: mörkret tar slut av sig självt, och går att göra om', async
   let n = 0;
   morkt(12, () => P.kvar > 0, () => [{ ...STILLA, formaga: +(n++ % 24 === 0) }, { ...STILLA, x: v.hundar[1].fast ? 1 : 0, hallerFormaga: true }]);
   expect(P.kvar).toBeGreaterThan(0);
+}, 60000);
+
+test('lössanden: datorns Echo går längs kanten till pelaren, var den än kommer ifrån', async () => {
+  for (const x of [8, 0, -10]) {
+    const v = await skapa(vidSkal(2, lostaFore(oken, 2).concat('skaraben'))), L = iOknen(v).los, k = [new Kompis(true), new Kompis(true)];
+    stall(v, 0, x, L.d.z0 + 2);
+    stall(v, 1, -3, L.d.z0 + 1);
+    let n = 0;
+    for (; n < steg(15) && L.stalle(v.hundar[0]) < 1; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+    expect([x, n < steg(7)]).toEqual([x, true]);
+  }
 }, 60000);
