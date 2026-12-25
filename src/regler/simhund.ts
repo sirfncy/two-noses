@@ -11,14 +11,14 @@ const klam = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 /** Vart en hund ska i vattnet: som på land, men också hur högt upp, och åt vilket håll den ska dra i slangen. */
 export interface HavsMal extends Mal {
   y?: number;
-  /** Simma uppåt, tag efter tag. */
-  upp?: boolean;
   /** Simma åt det här hållet, även när slangen håller emot. */
   drag?: [number, number];
   /** Slangen ska lägga sig runt den här: simma förbi den på var sin sida, nära botten. */
   krok?: Krok;
-  /** Simma runt mitten, åt samma håll som vännen. */
-  runt?: { x: number; z: number; r: number };
+  /** Simma förbi kroken på den här sidan: -1 är till vänster. Annars tar den som är längst till vänster den. */
+  sida?: number;
+  /** Simma runt mitten, åt samma håll som vännen. `hall` är åt vilket håll när det redan är bestämt, och 0 är åt det vanliga. */
+  runt?: { x: number; z: number; r: number; hall?: number };
 }
 
 /** Vilken sida om kroken en hund ska simma förbi på: den som är längst till vänster tar vänster. */
@@ -162,7 +162,7 @@ export class Simhund {
 
   /** Vägen förbi en krok. Först samlas de framför den, sedan simmar de förbi på var sin sida. Gick slangen över eller bredvid börjar de om. */
   private kroken(mal: HavsMal, k: Krok): HavsMal {
-    const { v } = this.hav, h = v.hundar[this.i], s = sidan(v, this.i), sida = k.x + s * (k.r + 1.6), fel = Math.sign(h.x - k.x) !== s;
+    const { v } = this.hav, h = v.hundar[this.i], s = mal.sida ?? sidan(v, this.i), sida = k.x + s * (k.r + 1.6), fel = Math.sign(h.x - k.x) !== s;
     if (v.hundar.every((q) => q.z < k.z - 0.7) || (h.z < k.z + 0.6 && fel)) this.om = true;
     if (h.z > k.z + 1.2) this.om = false;
     if (this.om) return { x: fel ? k.x - s * (k.r + 1.6) : sida, z: k.z + 2, nara: 0.2 };
@@ -171,9 +171,10 @@ export class Simhund {
   }
 
   /** Runt gångspelet: åt det håll som vännen simmar, annars motsols. */
-  private varvet(q: { x: number; z: number; r: number }, s: Styrning, ledare: boolean): Styrning {
-    const { v, revet } = this.hav, h = v.hundar[this.i], van = revet.spel!.runt(this.i ? 0 : 1), dx = h.x - q.x, dz = h.z - q.z, l = Math.hypot(dx, dz) || 1, in_ = (q.r - l) * 0.5;
-    if (!ledare) this.hall = Math.abs(van) > 0.3 ? Math.sign(van) : this.hall;
+  private varvet(q: NonNullable<HavsMal['runt']>, s: Styrning, ledare: boolean): Styrning {
+    const { v, revet } = this.hav, h = v.hundar[this.i], van = q.hall === undefined ? revet.spel!.runt(this.i ? 0 : 1) : 0, dx = h.x - q.x, dz = h.z - q.z, l = Math.hypot(dx, dz) || 1, in_ = (q.r - l) * 0.5;
+    if (q.hall !== undefined) this.hall = q.hall || 1;
+    else if (!ledare) this.hall = Math.abs(van) > 0.3 ? Math.sign(van) : this.hall;
     s.x = (this.hall * dz + dx * in_) / l;
     s.z = (-this.hall * dx + dz * in_) / l;
     return s;
@@ -189,9 +190,7 @@ export class Simhund {
       s.x = (dx / d) * f;
       s.z = (dz / d) * f;
     }
-    if (mal.upp && framme) {
-      if (this.hav.simning.sim[i].tag > 0.42) s.hopp = 1;
-    } else if (mal.y !== undefined) this.hojd(s, mal.y);
+    if (mal.y !== undefined) this.hojd(s, mal.y);
     if (framme && mal.gor === 'skall' && this.vila <= 0) {
       s.formaga = 1;
       this.vila = Math.round((INST.skallPaus + 0.3) / DT);

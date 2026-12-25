@@ -37,7 +37,7 @@ export const KAPITLETS: Record<string, string[]> = {
   tradgard: ['skaka'],
   aker: ['snark'],
   skog: ['uggla', 'vingar', 'snark', 'eko', 'vagor', 'mas', 'rep-knak'],
-  hav: ['ekolod', 'plums-liten', 'tass-sand', 'mas', 'vagor', 'val', 'rep-knak', 'rap', 'anga', 'ding', 'snark', 'vingar', 'bjallror', 'is-klirr', 'surr', 'skratt'],
+  hav: ['ekolod', 'plums-liten', 'tass-sand', 'mas', 'vagor', 'val', 'rep-knak', 'rap', 'anga', 'ding', 'snark', 'vingar', 'bjallror', 'is-klirr', 'surr', 'skratt', 'snoras'],
   fabrik: ['band', 'press', 'hicka', 'rap', 'kex', 'skaka', 'anga', 'ding', 'kugg', 'vagor', 'mas', 'tass-sand', 'tass-sno', 'is-klirr', 'is-knak', 'plums-liten', 'rep-knak'],
   fjall: ['tass-sno', 'slade', 'is-knak', 'is-klirr', 'snoras', 'rep-knak', 'bjallror', 'vingar', 'anga', 'skaka', 'snark'],
   rymd: ['tass-sand', 'raket-start', 'raket', 'surr', 'snoras', 'tass-sno', 'is-knak', 'skaka', 'anga', 'snark', 'rep-knak'],

@@ -15,10 +15,15 @@ export interface Vall {
   topp: number;
   /** En kanjon rakt igenom, så här bred åt varje håll från mitten. Den är öppen uppåt hela vägen. */
   hal?: number;
+  /** Där banken tar slut viker den undan från vägen i en mjuk båge, så här långt och så här brett. Annars blir den en vass kil. */
+  utlopp: { langd: number; bredd: number };
+  /** Ryggarna i ravinen, som ingen når upp på: så här mycket högre och lägre är krönet i bilden, som en rad knölar. */
+  knolar?: number;
 }
 /** Så mycket banken sjunker per meter. Kameran ser 0,57 meter ner per meter, så allt under 0,55 syns hela vägen. */
 export const LUT = 0.5;
-export const vallen = (id: string, z: number, topp: number, hal?: number): Vall => ({ id, z, topp, hal, fram: z + 2, kron: z - 0.4, slut: z - 0.4 - topp / LUT });
+/** lut är hur brant banken är. Bara där kameran är högre upp får den vara brantare än `LUT`. */
+export const vallen = (id: string, z: number, topp: number, hal?: number, lut = LUT): Vall => ({ id, z, topp, hal, fram: z + 2, kron: z - 0.4, slut: z - 0.4 - topp / lut, utlopp: lut > LUT ? { langd: 2.2, bredd: 1.5 } : { langd: 4.6, bredd: 3 } });
 
 const H = BREDD / 2;
 /** Hur runt hörnet in mot en kanjon är. */
@@ -28,12 +33,10 @@ const slump = (a: number, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) 
 
 /** Murens framsida. Den buktar ut och in, men är rak i mitten och vid kanjonen, där något ska hända. */
 export const framkant = (q: Vall, x: number) => q.fram + mjuk((Math.abs(x) - (q.hal ?? 2.6) - RUNDNING - 0.3) / 3) * (0.6 * Math.sin(x * 0.45 + q.z) + 0.3 * Math.sin(x * 0.97 + q.z * 1.7));
-/** Där banken tar slut viker den undan från vägen i en mjuk båge, så här långt och så här brett. Annars blir den en vass kil. */
-export const UTLOPP = { langd: 4.6, bredd: 3 };
 /** Var kanjonens sida är på det här djupet. Hörnet är runt, och det är slutet på banken också. */
 export const kanjonkant = (q: Vall, z: number) => {
-  const in_ = q.fram - z, t = 1 - Math.max(0, Math.min(1, (z - q.slut) / UTLOPP.langd));
-  return q.hal! + (in_ < RUNDNING ? RUNDNING - Math.sqrt(Math.max(0, RUNDNING ** 2 - (RUNDNING - Math.max(0, in_)) ** 2)) : 0) + UTLOPP.bredd * (1 - Math.sqrt(1 - t * t));
+  const in_ = q.fram - z, t = 1 - Math.max(0, Math.min(1, (z - q.slut) / q.utlopp.langd));
+  return q.hal! + (in_ < RUNDNING ? RUNDNING - Math.sqrt(Math.max(0, RUNDNING ** 2 - (RUNDNING - Math.max(0, in_)) ** 2)) : 0) + q.utlopp.bredd * (1 - Math.sqrt(1 - t * t));
 };
 /** Murens höjd i en punkt, eller null utanför den. */
 export function vallhojd(q: Vall, x: number, z: number): number | null {
@@ -79,9 +82,9 @@ export function vallkroppar(q: Vall): Block[] {
   else for (const s of [-1, 1] as const) {
     const inre = s * (hal + RUNDNING), ytter = s * (H + 1);
     framsida(Math.min(inre, ytter), Math.max(inre, ytter));
-    ut.push(kub(s * hal, ytter, fram - RUNDNING, kron, topp), { ...kub(inre - RUNDNING, inre + RUNDNING, fram, fram - 2 * RUNDNING, topp), rund: true }, banken(s * hal, ytter, kron, slut + UTLOPP.langd));
+    ut.push(kub(s * hal, ytter, fram - RUNDNING, kron, topp), { ...kub(inre - RUNDNING, inre + RUNDNING, fram, fram - 2 * RUNDNING, topp), rund: true }, banken(s * hal, ytter, kron, slut + q.utlopp.langd));
     // Slutet av banken viker undan från vägen, skiva för skiva.
-    const kvar = [UTLOPP.langd, 3.1, 2.1, 1.4, 0.9, 0.5, 0.2, 0];
+    const kvar = [1, 0.674, 0.457, 0.304, 0.196, 0.109, 0.043, 0].map((v) => v * q.utlopp.langd);
     for (let i = 1; i < kvar.length; i++) ut.push(banken(s * (kanjonkant(q, slut + (kvar[i - 1] + kvar[i]) / 2) - 0.06), ytter, slut + kvar[i - 1], slut + kvar[i]));
   }
   return ut;
@@ -101,7 +104,8 @@ export interface Bukett extends Block { slag: 'bukett'; n: number }
 /** Buketterna: längs klipporna, vid murarnas fot och på bankerna. fri(x, z) är sant där det ska vara tomt. */
 export function buketter(vallar: readonly Vall[], s: Sidor, fri: (x: number, z: number) => boolean): Bukett[] {
   const ut: Bukett[] = [];
-  const satt = (x: number, z: number, y: number, r: number, h: number, n: number) => { if (!fri(x, z) && !ut.some((q) => Math.hypot(q.x - x, q.z - z) < q.b / 2 + r + 0.5)) ut.push({ x, z, topp: y + h, h: h + 0.3, b: 2 * r, d: 2 * r, typ: 'hylla', rund: true, slag: 'bukett', n }); };
+  // Aldrig inne i klippan längs sidan.
+  const satt = (x: number, z: number, y: number, r: number, h: number, n: number) => { if (!fri(x, z) && Math.abs(x) < sidkant(s, x < 0 ? -1 : 1, z) - r * 0.45 && !ut.some((q) => Math.hypot(q.x - x, q.z - z) < q.b / 2 + r + 0.5)) ut.push({ x, z, topp: y + h, h: h + 0.3, b: 2 * r, d: 2 * r, typ: 'hylla', rund: true, slag: 'bukett', n }); };
   // Vid murarnas fot, i vikarna där framsidan går in, och på bankerna långt ut åt sidorna.
   vallar.forEach((q, i) => {
     for (const sida of [-1, 1]) {

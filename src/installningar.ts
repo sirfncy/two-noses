@@ -330,7 +330,7 @@ export const INST = {
     /** Från den första höjden över botten tar simtagen allt sämre, och vid den andra lyfter de inte mer. */
     tak: [3.4, 5.6], tungre: 0.55,
     /** Slangen mellan hundarna: slak hit, och så här långt räcker den. */
-    slapp: 3.4, langd: 5,
+    slapp: 3.4, langd: 5, lindat: 2, // lindat: så mycket av det som ligger runt något räknas till längden, i radianer
     /** Den som sitter fast bakom något när slangen är spänd lyfts över. lyftUt är hur länge till den lyfts när den har kommit loss, i sekunder. Så här nära en mur (vidMur) måste vännen vara högre upp eller på andra sidan. */
     lyftEfter: 0.35, lyft: 2.8, lyftUt: 0.3, vidMur: 5,
     kant: 9.6, // m, högre än så är det en vägg och ingen kant att lyftas över
@@ -343,9 +343,9 @@ export const INST = {
     /** Pusslen på revet. Tiderna är hur länge båda måste dra, i sekunder. */
     pussel: {
       spoBoj: 1.5, spoSlapp: 0.14, // hur långt ett spö böjer sig, och hur länge det är spänt innan slangen glider av
-      proppTid: 1.7, pelare: 7, pelareFram: 4.2, // korken, och hur fort bubblorna bär uppåt och framåt
+      snorVarv: 2, snorNara: 3.4, snorGlider: 1, pelare: 7, pelareFram: 4.2, // korken: antal varv, hur nära den lilla ska simma och hur fort slangen glider av när ingen håller emot, och hur fort bubblorna bär uppåt och framåt
       ankarFart: 1.5, paddaBort: 1.5, // hur fort ankaret släpar, och när sköldpaddan är ur vägen
-      musslaTid: 1.6,
+      musslaTid: 0.8, bubblaVaxer: 1.4, bubblaVila: 0.8, bubblaFart: 1.5, bubblaTopp: 4.4, // jättemusslan: hur lång tid locket tar på sig, och bubblan som växer, stiger och spricker
       nara: 0, snackR: 1.25, vaken: 12, spott: 7, // den tunga snäckan: hur länge den är vaken och hur hårt den spottar, och radien på dem som bara rapar
       kittlaDrag: 0.9, kittlaAntal: 6, kittlaEmot: 0.72, kittlaMinns: 3, skrattTid: 0.75, // den kittliga: hur långt ett drag är i meter, hur många som behövs, hur starkt den drar som inte har turen, och hur länge den fnissar
       skuttTid: 0.42, skuttLangd: 2.6, skuttVila: 0.5, skuttTrott: 0.13, skuttMycket: 7, radd: 2.9, // rymlingen: skutten, vilan mellan dem och hur mycket längre den blir för varje skutt
@@ -356,6 +356,21 @@ export const INST = {
       batPustar: 4, batVila: 0.3, batSkillnad: 0.5, batRinner: 0.6, batFri: 3.4, // roddbåten: antal pustar per ände, hur snett den får fyllas och hur högt den ska upp innan öppningen är fri
     },
     hyss: { blasPaus: 6, krabbTid: 11, krabbHem: 4, perukTid: 9 },
+    /** Hajen i ravinen. Sekunder, meter och meter per sekund. */
+    haj: {
+      tak: [1.4, 2.6], hojd: 2.2, // så högt kommer hundarna nere i ravinen, och så högt simmar hajen
+      tat: 0.5, oppnas: 0.45, inne: 2.5, // tången dras för och går upp igen på så här lång tid, och så nära mitten är man gömd
+      ser: 13, vinkel: 0.5, synTid: 0.95, lugn: 0.35, nad: 2.4, // hajens blick: hur långt och brett den ser, hur länge man får synas, och hur mycket snällare den blir för varje gång den har sett dem
+      nosar: 6.5, vridfart: 2.6, lockfart: 10.5, lockad: 1.9, lur: 1.5, // hur länge den luktar vid dungen, hur fort den vänder och far till luren, och hur länge den har nosen i tratten
+      hugg: { sats: 0.35, svep: 0.85, landar: 1.5, slut: 2 },
+      /** Jakten: hur långt efter den börjar och hur länge den tar sats. Den håller farten när den är lage meter efter. Närmare än så blir den lite långsammare för varje meter, och längre bort mycket fortare (ikapp). Under tar har den tagit någon, och lugnare är hur mycket den saktar ner för varje gång efter den första. */
+      jakt: { start: 7, andas: 0.8, fart: 4.7, lage: 5.2, drag: 0.5, ikapp: 1.5, minst: 1.9, mest: 17, tar: 0.5, lugnare: 0.12 },
+      simtag: 2.6, simtagVila: 0.38, samtidigt: 0.3, takt: 1.7, // ett simtag framåt, och hur mycket fortare det går när båda tar det inom så här många sekunder
+      ryck: [0.6, 0.85], smack: 1, bonk: 1.7, fisk: 3.6, laddad: 1.2, // hur länge den stora drar i varje gren, hur länge hajen är yr, och hur nära fisken man skäller
+      slukar: { svalj: 0.35, grimas: 0.8, rapar: 1.45, om: 2, klar: 2.7 },
+      klams: { tid: 4.4, mer: 1.2, sparkar: 3, in: 0.45, samtidigt: 0.38, takt: 0.8 }, // springan: så länge har de på sig, och så många sparkar tillsammans behövs
+      ut: { hugg: 0.22, flyger: 0.8, langt: 4.6, klapp: [0.5, 0.95, 1.5, 2.1], stjarna: 1.5, nyser: 3.05, tittar: 3.4 }, // efter springan: hajen hugger och fastnar, sjöstjärnan sätter sig på nosen, och när den har nyst får hundarna simma själva igen
+    },
     /** Ubåten: meter per sekund och sekunder. sjalv är farten när ingen styr, och flykt när vraket glider ner i djupet. */
     ubat: {
       fart: 2.3, sjalv: 1.2, tar: 2.4, flykt: 7.5, uppFart: 1.35, lyktTid: 0.7, lyktRad: 6.5, uppSida: 3.4, lacker: 0.6,

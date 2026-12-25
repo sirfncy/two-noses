@@ -61,6 +61,8 @@ export function ballongfisken(vy: Varldsvy, hav: Havet, bubblor: Bubblor) {
     rot.copy(plats).add(new THREE.Vector3(0, -(0.5 + 0.62 * Math.max(0, upp)), 0.1));
     vill.set(slapp < 2.4 ? rot.x - vx * 0.12 : q.x, slapp < 2.4 ? rot.y - 0.9 : q.y - INST.hav.pussel.ballongUnder, slapp < 2.4 ? rot.z - vz * 0.12 : q.z);
     slut.lerp(vill, Math.min(1, dt * (q.haller ? 24 : 6)));
+    // Ett slakt snöre är aldrig längre än så här, hur fort fisken än far i väg.
+    if (!q.haller) { const l = slut.distanceTo(rot); if (l > 1.5) slut.sub(rot).multiplyScalar(1.5 / l).add(rot); }
     const spand = q.haller ? 0 : 0.16;
     led.forEach((p, i) => { const f = i / (N - 1); p.lerpVectors(rot, slut, f); p.x += sin(t * 1.8 + f * 5) * spand * sin(f * Math.PI); p.z += cos(t * 1.4 + f * 4) * spand * sin(f * Math.PI); });
     snore.satt(0, led, (i) => (i > N - 6 ? 0.1 : 0.05 + 0.02 * (i % 2)) * (i === N - 1 ? 0.45 : 1));
