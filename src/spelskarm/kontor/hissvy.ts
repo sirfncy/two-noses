@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { HISS, UPP } from '../../regler/kontor/hissen';
+import { INST } from '../../installningar';
+import { HISS, IHOP, MANEN, UPP } from '../../regler/kontor/hissen';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { boll, cyl, farga, ihop, kantad, lada, pa, piller, ring, ror, sak, svarv, utanSkugga } from '../former';
 import { manga } from '../gardsdjur';
@@ -15,7 +16,7 @@ import { utsikten, type Utsikt } from './utsikt';
 /** Glashissen, den lugna stunden. I reglerna står den still. I bild är det allt utanför som sjunker: först ljusgården, sedan landskapet, och till sist kommer våningen ner och ställer sig framför. */
 const { sin } = Math, X = HISS.b, FRAM = HISS.z + HISS.d, BAK = HISS.z - HISS.d, HOJD = 7.8, HELA = UPP.utsikt + UPP.vaning, DORR = 3;
 /** En pärla för varje plats på resan, i platsens färg. */
-const PARLOR = ['#8fd36a', '#ffc24a', '#7ff0e4', '#5cb4f0', '#ff9fc0', '#f4f8ff', '#ffe99a'];
+const PARLOR = ['#8fd36a', '#ffc24a', '#7ff0e4', '#5cb4f0', '#ff9fc0', '#f4f8ff', '#ffe99a', '#f0b060', '#ff7a4a'], PLATSER = INST.kontor.hiss.plingar, N = PLATSER.length, SISTA = PLATSER[N - 1];
 const [c0, c1, v0] = [new THREE.Color(), new THREE.Color(), new THREE.Vector3()];
 
 export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
@@ -69,11 +70,11 @@ export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
     return { g, tass: new Tassplats(vy, vem, x, 0.19, z, null, 0.8, 1.1), knapp, farg: new THREE.Color(VEMFARG[vem]) };
   });
   // Pärlorna på stolpen tänds en i taget, en för varje plats.
-  const parlor = new THREE.InstancedMesh(farga(new THREE.SphereGeometry(0.155, 18, 12), (_x, y) => c0.set('#ffffff').multiplyScalar(0.86 + 0.14 * klam(y * 5 + 0.3))), new THREE.MeshBasicMaterial({ vertexColors: true }), 7), parlkant = new THREE.InstancedMesh(new THREE.SphereGeometry(0.187, 18, 12), new THREE.MeshBasicMaterial({ color: '#2b2138', side: THREE.BackSide }), 7), o = new THREE.Object3D();
+  const parlor = new THREE.InstancedMesh(farga(new THREE.SphereGeometry(0.155, 18, 12), (_x, y) => c0.set('#ffffff').multiplyScalar(0.86 + 0.14 * klam(y * 5 + 0.3))), new THREE.MeshBasicMaterial({ vertexColors: true }), N), parlkant = new THREE.InstancedMesh(new THREE.SphereGeometry(0.187, 18, 12), new THREE.MeshBasicMaterial({ color: '#2b2138', side: THREE.BackSide }), N), o = new THREE.Object3D();
   // Färgerna finns från början, så att kortet gör i ordning rätt material redan när kapitlet byggs.
-  for (let i = 0; i < 7; i++) parlor.setColorAt(i, c0.set('#ffffff'));
+  for (let i = 0; i < N; i++) parlor.setColorAt(i, c0.set('#ffffff'));
   parlor.frustumCulled = parlkant.frustumCulled = false;
-  for (let i = 0; i < 7; i++) parlor.setColorAt(i, c0.set('#8a7f94'));
+  for (let i = 0; i < N; i++) parlor.setColorAt(i, c0.set('#8a7f94'));
   korg.add(fast, parlor, parlkant);
   vy.rot.add(korg);
 
@@ -86,8 +87,8 @@ export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
   }
   W.push(pa(lada(DORR * 2 + 1.2, V - 6.3, 0.56, VAGG, 0.1), 0, 6.3 + (V - 6.3) / 2, zv), pa(lada(DORR * 2 + 1.5, 0.5, 0.8, '#fffaf0', 0.14), 0, 6.5, zv));
   vaning.add(snittsak(ihop(W), 0.05, VAGGSNITT));
-  // Ovanför dörrarna: en solfjäder av glas med sju rutor, en för varje plats.
-  const sol: G[] = Array.from({ length: 7 }, (_, i) => { const a = P - (i + 0.5) * (P / 7), f = new THREE.Shape(); f.absarc(0, 0, 1.95, a - 0.19, a + 0.19, false); f.absarc(0, 0, 0.7, a + 0.16, a - 0.16, true); f.closePath(); return pa(farga(new THREE.ExtrudeGeometry(f, { depth: 0.08, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 1, curveSegments: 8 }), PARLOR[i]), 0, 6.9, zv + 0.3); });
+  // Ovanför dörrarna: en solfjäder av glas med en ruta, för varje plats.
+  const sol: G[] = Array.from({ length: N }, (_, i) => { const a = P - (i + 0.5) * (P / N), f = new THREE.Shape(); f.absarc(0, 0, 1.95, a - 0.148, a + 0.148, false); f.absarc(0, 0, 0.7, a + 0.12, a - 0.12, true); f.closePath(); return pa(farga(new THREE.ExtrudeGeometry(f, { depth: 0.08, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 1, curveSegments: 8 }), PARLOR[i]), 0, 6.9, zv + 0.3); });
   vaning.add(utanSkugga(snittsak(ihop([...sol, pa(boll(0.42, GULD, 16), 0, 6.95, zv + 0.32, [0, 0, 0], [1, 1, 0.5])]), 0.035, VAGGSNITT)));
   // Det som lyser: lampetterna, och ljuset i dörrarnas runda fönster.
   const lampor: THREE.Mesh[] = [], lyser = (g: G) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); lampor.push(m); return m; };
@@ -106,7 +107,7 @@ export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
   utsikt.g.visible = false;
   vy.rot.add(utsikt.g);
   const vagfarg = new THREE.Color('#fff7da');
-  let w = 0, vag = -1, sedan: number[] = Array(7).fill(9), sitter = [0, 0], still = [0, 0], far = false, ljus = 0;
+  let w = 0, vag = -1, sedan: number[] = Array(N).fill(9), sitter = [0, 0], still = [0, 0], far = false, ljus = 0;
   const egna = new Set<THREE.Object3D>();
   plattor.forEach((p) => egna.add(p.tass.g));
   const ljuset = (b: Bilden, q: number, kv: number) => {
@@ -135,15 +136,15 @@ export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
     korg.position.y = lyft;
     vaning.position.y = uppe ? 0 : HELA;
     for (const a of vy.bitar) if (!egna.has(a.g) && (uppe ? a.z > BAK && a.z < -214 : a.z < BAK - 0.2)) a.g.visible = false;
-    const tid = q.aker ? q.tid : 0, kv = mjuk(tid, 5, 15.4), P0 = [3, 5.6, 7.8, 9.8, 11.8, 13.6, 15.4];
-    w = q.aker && tid < 17.6 ? mot(w, 1, 1.4, dt) : mot(w, 0, 1.6, dt);
+    const tid = q.aker ? q.tid : 0, kv = mjuk(tid, 5, PLATSER[MANEN]), P0 = PLATSER.slice(0, MANEN + 1);
+    w = q.aker && tid < SISTA + 2.2 ? mot(w, 1, 1.4, dt) : mot(w, 0, 1.6, dt);
     if (w > 0.005) ljuset(b, w, kv);
     if (syns) {
       vag = vag < 0 ? -1 : vag > 1.4 ? -1 : vag + dt / 2.1;
       // Ljusen längs vägen är framme vid en plats precis när den vaknar.
       const n = P0.findIndex((x) => tid < x), i = n < 0 ? 7 : n, a = i ? P0[i - 1] : 1.4;
       ljus = i >= 7 ? 7 : i + klam((tid - a) / (P0[i] - a));
-      utsikt.rita(t, dt, { vaken: P0.map((x) => mjuk(tid, x - 0.2, x + 1.9)), kvall: kv, mane: mjuk(tid, 12.2, 17.2), ljus: Math.max(0, ljus - 1), vag, vagfarg, upp: lyft, hela: q.aker });
+      utsikt.rita(t, dt, { vaken: PLATSER.map((x) => mjuk(tid, x - 0.2, x + 1.9)), kvall: kv, mane: mjuk(tid, 12.2, 17.3), ljus: Math.max(0, ljus - 1), vag, vagfarg, upp: lyft, hela: q.aker });
     }
 
     // Dörrarna: in stängs de framifrån, ut öppnas de med våningens egna.
@@ -168,25 +169,25 @@ export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
       // Den som står still sätter sig och tittar ut.
       const ror = Math.hypot(h.vx, h.vz) > 0.4;
       still[i] = ror || !q.aker ? 0 : still[i] + dt;
-      sitter[i] = mot(sitter[i], still[i] > 0.7 && tid < 20.4 ? 1 : 0, still[i] > 0.7 ? 3.4 : 9, dt);
+      sitter[i] = mot(sitter[i], still[i] > 0.7 && tid < 24.8 ? 1 : 0, still[i] > 0.7 ? 3.4 : 9, dt);
       if (sitter[i] > 0.01) {
         sitt(b.hundar[i], sitter[i]);
         // De ser mot det som just har tänts, och en gång på varandra.
-        const pa2 = tid > 16 && tid < 17.6, sida = pa2 ? (i === liten ? -1 : 1) * 0.8 : [0.25, -0.2, 0.35, -0.3, 0.1, 0.25, -0.35][Math.min(6, Math.max(0, Math.floor(ljus)))];
+        const pa2 = tid > 16.4 && tid < 17.5, sida = pa2 ? (i === liten ? -1 : 1) * 0.8 : [0.25, -0.2, 0.35, -0.3, 0.1, 0.25, -0.35][Math.min(6, Math.max(0, Math.floor(ljus)))];
         b.hundar[i].hallning.titta = { sida, upp: pa2 ? 0 : 0.16 };
       }
     });
-    for (let i = 0; i < 7; i++) {
-      sedan[i] = q.aker && tid >= P0[i] ? tid - P0[i] : -1;
+    for (let i = 0; i < N; i++) {
+      sedan[i] = q.aker && tid >= PLATSER[i] ? tid - PLATSER[i] : -1;
       const pa_ = uppe ? 1 : sedan[i] < 0 ? 0 : mjuk(sedan[i], 0, 0.35), s0 = (0.82 + 0.18 * pa_) * (1 + darr(sedan[i], 16, 4) * 0.35 * +(sedan[i] >= 0));
-      // Den som står på tur har färgen på hunden som ska trycka. Månen är bådas och får sin egen färg redan då.
+      // Den som står på tur har färgen på hunden som ska trycka. Månen och vulkanen är bådas och får sin egen färg redan då.
       const tur = i === q.tanda ? (q.tur(liten) ? 1 : 0) + (q.tur(stor) ? 2 : 0) : 0, s = s0 * (tur ? 1.12 + 0.1 * sin(t * 5) : 1);
-      o.position.set(X - 0.1, 1.9 + i * 0.43, BAK + 0.32);
+      o.position.set(X - 0.1, 1.75 + i * 0.36, BAK + 0.32);
       o.scale.setScalar(s);
       o.updateMatrix();
       parlor.setMatrixAt(i, o.matrix);
       parlkant.setMatrixAt(i, o.matrix);
-      parlor.setColorAt(i, tur ? c0.copy(i === 6 ? c1.set(PARLOR[6]) : plattor[tur - 1].farg) : c0.set('#8a7f94').lerp(c1.set(PARLOR[i]), pa_));
+      parlor.setColorAt(i, tur ? c0.copy(IHOP.includes(i) ? c1.set(PARLOR[i]) : plattor[tur - 1].farg) : c0.set('#8a7f94').lerp(c1.set(PARLOR[i]), pa_));
     }
     parlor.instanceMatrix.needsUpdate = parlkant.instanceMatrix.needsUpdate = parlor.instanceColor!.needsUpdate = true;
   }, handelse(_, h) {

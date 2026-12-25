@@ -254,30 +254,26 @@ test('hissen väntar på båda, och ingen kan bli kvar utanför', async () => {
   expect(hiss.klar).toBe(true);
   v.hundar.forEach((h) => expect(Math.abs(h.x) < HISS.b && Math.abs(h.z - HISS.z) < HISS.d).toBe(true));
 });
-test('på väg upp i hissen tänder hundarna platserna varannan gång var, och månen tänder de ihop', async () => {
-  const v = await skapa(fore('hissen', 3)), { hiss } = laget(v), platser = INST.kontor.hiss.plingar.length, liten = v.med('skall'), stor = v.med('klibb');
+test('på väg upp i hissen tänder hundarna platserna varannan gång var, och månen och vulkanen tänder de ihop', async () => {
+  const v = await skapa(fore('hissen', 3)), { hiss } = laget(v), platser = INST.kontor.hiss.plingar.length, liten = v.med('skall'), stor = v.med('klibb'), ordning: string[] = [];
   const tryck = (i: 0 | 1) => ensam(v, i, { ...STILLA, formaga: 1 }), vanta = (sek: number, till = () => false) => { for (let t = 0; t < sek && !till(); t += DT) v.steg([STILLA, STILLA]); };
   HUND.forEach((i) => stall(v, i, ...(hiss.platta(i) as [number, number])));
-  for (let n = 0; n < platser - 1; n++) {
-    const vem = n % 2 ? stor : liten, van = n % 2 ? liten : stor;
-    vanta(4, () => hiss.tur(vem));
-    expect({ n, vem: hiss.tur(vem), van: hiss.tur(van), tanda: hiss.tanda }).toEqual({ n, vem: true, van: false, tanda: n });
-    // Vännens tryck tänder inget, och hissen väntar.
-    tryck(van);
+  for (let n = 0; n < platser; n++) {
+    vanta(4, () => hiss.tur(liten) || hiss.tur(stor));
+    expect(hiss.tanda).toBe(n);
+    const ihop = hiss.tur(liten) && hiss.tur(stor), vem = hiss.tur(stor) ? stor : liten, van = vem === stor ? liten : stor;
+    ordning.push(ihop ? 'ihop' : vem === liten ? 'liten' : 'stor');
+    if (ihop) vanta(INST.skallPaus);
+    // Ett tryck från vännen tänder inget när det är den andras tur, och hissen väntar. Ska de göra det ihop räcker inte ett.
+    tryck(ihop ? vem : van);
     vanta(1.5);
     expect(hiss.tanda).toBe(n);
     expect(hiss.tid).toBeLessThan(INST.kontor.hiss.plingar[n]);
-    tryck(vem);
+    if (ihop) expect([hiss.tur(vem), hiss.tur(van)]).toEqual([false, true]);
+    tryck(ihop ? van : vem);
     expect(hiss.tanda).toBe(n + 1);
   }
-  vanta(4, () => hiss.tur(liten));
-  expect([hiss.tur(0), hiss.tur(1)]).toEqual([true, true]);
-  vanta(INST.skallPaus);
-  tryck(stor);
-  vanta(1.5);
-  expect([hiss.tanda, hiss.tur(stor), hiss.tur(liten)]).toEqual([platser - 1, false, true]);
-  tryck(liten);
-  expect(hiss.tanda).toBe(platser);
+  expect(ordning).toEqual(['liten', 'stor', 'liten', 'stor', 'liten', 'stor', 'ihop', 'liten', 'ihop']);
   vanta(10, () => hiss.klar);
   expect(hiss.klar).toBe(true);
 });

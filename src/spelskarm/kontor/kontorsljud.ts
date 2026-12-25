@@ -1,5 +1,6 @@
 import { FLAKT } from '../../regler/kontor/flakten';
 import { klam, mjuk } from '../../regler/kontor/grund';
+import { BRICKOR } from '../../regler/kontor/dominon';
 import { UPP } from '../../regler/kontor/hissen';
 import { FAS } from '../../regler/kontor/laset';
 import { kontoret } from '../../regler/kontoret';
@@ -24,9 +25,9 @@ const nekad = () => (tonen(247, 233, 0.12, { typ: 'square', styrka: 0.04 }), ton
 /** När lamporna i den sista korridoren tänds, i sekunder efter ylet. Bilden räknar ut samma sak i `dorrvy.ts`. */
 const TANDS = [1.87, 2.02, 2.21, 2.37, 2.49, 2.63, 2.74, 2.86, 2.98];
 /** Varje plats som man ser från hissen låter svagt på håll: fågeln, fåret, ugglan, valen, ångan, bjällrorna och stjärnorna. */
-const PLATSER: Rad[] = [['fagel', 0.22], ['far', 0.13], ['uggla', 0.24], ['val', 0.24], ['anga', 0.12, 0, { langd: 0.9 }], ['bjallror', 0.16], ['glitter', 0.24]];
+const PLATSER: Rad[] = [['fagel', 0.22], ['far', 0.13], ['uggla', 0.24], ['val', 0.24], ['anga', 0.12, 0, { langd: 0.9 }], ['bjallror', 0.16], ['glitter', 0.24], ['svep', 0.16, 0, { fart: 0.5 }], ['sten-duns', 0.22, 0, { fart: 0.6 }]];
 
-const VANING = [392, 440, 523, 587, 659, 784, 1047];
+const VANING = [392, 440, 523, 587, 659, 784, 880, 988, 1047];
 /** Tonen för var och en av låsets tre kolvar. */
 const KOLVTON = [523, 659, 784];
 
@@ -202,8 +203,8 @@ export const LJUD: Record<string, (h: Pick<Handelse, 'nr' | 'z'>, liten: boolean
   domino: (h) => {
     const n = h.nr ?? 0;
     if (n < 0) return { in: [['tra-knak', 0.34, 0, { fart: 0.8 }], ['svep', 0.3, 0.05, { fart: 0.5 }]], annars: () => ljud.duns(0.3), ton: () => sinus(196, 147, 0.4, 0.14) };
-    if (n > 7) return { in: [['tra-duns', 0.8, 0, { fart: 0.85 }], ['tra-knak', 0.3, 0.05]], annars: () => brus(0.2, 700, 0.8), ton: () => (ljud.duns(0.6), ackord([523, 659, 784, 1047], 0.12, 0.1)) };
-    return { in: [['bok', 0.66, 0, { fart: 1 - n * 0.035, slump: 0.02 }], ['sten-duns', 0.1 + n * 0.03]], annars: () => brus(0.14, 700, 0.5), ton: () => (sinus(120, 48, 0.2, 0.2 + n * 0.015), knack(skala(n, 262), 0.01, 0.17)) };
+    if (n >= BRICKOR.length) return { in: [['tra-duns', 0.8, 0, { fart: 0.85 }], ['tra-knak', 0.3, 0.05]], annars: () => brus(0.2, 700, 0.8), ton: () => (ljud.duns(0.6), ackord([523, 659, 784, 1047], 0.12, 0.1)) };
+    return { in: [['bok', 0.66, 0, { fart: 1 - n * 0.03, slump: 0.02 }], ['sten-duns', 0.1 + n * 0.03]], annars: () => brus(0.14, 700, 0.5), ton: () => (sinus(120, 48, 0.2, 0.2 + n * 0.015), knack(skala(n, 262), 0.01, 0.17)) };
   },
 
   // ---------- Den sista dörren ----------

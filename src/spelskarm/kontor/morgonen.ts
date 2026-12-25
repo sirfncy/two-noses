@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { blanda, klam, mellan, mjuk } from '../kameravag';
 import { ljud } from '../ljud';
 import { Oppning } from '../oppning';
+import { PA_BARNET, solhatt } from '../solhatt';
+import { PA_MATTE, solglasogon } from '../solglasogon';
 import { iEtt } from './dockor';
 import { P } from './form';
 import { Dis, MORGONLJUS } from './overgang';
@@ -50,6 +52,8 @@ export class Morgonen {
   private readonly ensamljud = ENSAMLJUD(VILA);
   constructor(readonly o: Oppning) {
     this.o.t = FRAN;
+    // Matte har sina solglasögon och barnet sin solhatt, nu när de har fått tillbaka dem.
+    for (const [form, { plats, vrid }, vem] of [[solglasogon(), PA_MATTE, this.o.matte], [solhatt(), PA_BARNET, this.o.barn]] as const) { form.position.fromArray(plats); form.rotation.set(vrid[0], vrid[1], vrid[2]); vem.huvud.add(form); }
     // Familjen ritas ihop i ett enda anrop, precis som i kramkalaset.
     this.o.scen.updateMatrixWorld(true);
     this.familjen = iEtt([this.o.husse.g, this.o.matte.g, this.o.barn.g], 0.03, (m, n) => (n > 30000 ? 0.022 : n > 9000 ? 0.014 : 0) / m.getWorldScale(new THREE.Vector3()).x);

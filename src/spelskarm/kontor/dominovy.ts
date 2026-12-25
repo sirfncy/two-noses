@@ -45,6 +45,8 @@ export function liggparm(b: number, h: number, d: number, f: string, hal: G[] | 
   ]);
 }
 
+/** Så många pärmar står i raden. Linjalen kommer efter dem. */
+const B = BRICKOR.length;
 const [M, N] = [new THREE.Matrix4(), new THREE.Matrix4()];
 /** Något som står på golvet och välter över sin nederkant, bort från kameran när vinkeln är plus. */
 export function valter(x: number, z: number, vrid: number, d: number, v: number) {
@@ -60,10 +62,10 @@ export function dominon({ vy, pensel, k, stor }: Scen): Del {
   // Böckerna i den understa. De ligger kvar när den dras ut, och de andra pärmarna vilar på dem.
   const bocker = ([['#ffc933', 2.72, 0, 0.012], ['#5fc2a8', 2.6, 0.04, -0.02], ['#ff9fb8', 2.68, -0.02, 0.015]] as const).map(([f, b, x, v], n) => pa(bok(b, 0.36, 2.76, f), T.stod.x - T.x + 0.55 + x, n * 0.36 - 1.095, 0, [0, v, 0]));
   const alla = [
-    ihop([bricka(0), ...band(0.72, VEMFARG.skall), ...band(1.24, VEMFARG.klibb)]), ...[1, 2, 3, 4, 5, 6, 7].map(bricka), linjal(),
+    ihop([bricka(0), ...band(0.72, VEMFARG.skall), ...band(1.24, VEMFARG.klibb)]), ...BRICKOR.slice(1).map((_, n) => bricka(n + 1)), linjal(),
     liggparm(T.b, 1.1, T.d, '#3f7fc4', ringen), ihop([liggparm(T.b, 1.08, T.d, '#e8604c'), ...bocker]), liggparm(T.b - 0.5, 1.08, T.d - 0.7, '#3f9a7a'),
   ], stel = new Stel(vy, alla, (BRICKOR[0].z + BRADA.z) / 2 - 3, 26, 0.045, VAGG);
-  T.steg.forEach((_, n) => stel.stall(9 + n, [T.x - n * 0.55, 1.1 * n, T.z - Math.max(0, n - 1) * 0.35], [0, [0, 0.035, -0.05][n], 0]));
+  T.steg.forEach((_, n) => stel.stall(B + 1 + n, [T.x - n * 0.55, 1.1 * n, T.z - Math.max(0, n - 1) * 0.35], [0, [0, 0.035, -0.05][n], 0]));
   let ut = 0;
   vy.grepp.set('parmringen', () => ({ p: [T.x + 1.35 + ut * T.ut, 0.32, T.z + T.d / 2 + 0.2], r: 0.3, ut: 0.45 }));
   const tassR = new Tassplats(vy, 'klibb', T.ring[0] + 0.6, 0, T.ring[1] - 0.2, 'hall', 0.95);
@@ -102,11 +104,11 @@ export function dominon({ vy, pensel, k, stor }: Scen): Del {
         const v = f > 0 ? Math.max(lut, f * LUTAR) - (sedan > 0 ? Math.abs(darr(sedan, 15, 6)) * 0.07 : 0) : lut + (n === 0 && q.trycker.some(Boolean) ? sin(t * 34) * 0.008 : 0);
         stel.satt(n, valter(b.x, b.z, b.vinkel + P, BRICKA.d, v));
       });
-      const f = q.fallit(8), sedan = tid < 0 || tid > 90 ? -1 : tid - (8 * D.mellan + D.bradan), slut = Math.atan2(BRADA.z - L.z - L.d / 2, L.topp);
-      stel.satt(8, valter(BRADA.x, BRADA.z, 0, 0.17, f * slut - (sedan > 0 ? Math.abs(darr(sedan, 17, 5)) * 0.09 : 0)));
+      const f = q.fallit(B), sedan = tid < 0 || tid > 90 ? -1 : tid - (B * D.mellan + D.bradan), slut = Math.atan2(BRADA.z - L.z - L.d / 2, L.topp);
+      stel.satt(B, valter(BRADA.x, BRADA.z, 0, 0.17, f * slut - (sedan > 0 ? Math.abs(darr(sedan, 17, 5)) * 0.09 : 0)));
       // Den nedersta pärmen dras ut och blir ett trappsteg.
       ut = k.gomt.utdragen;
-      stel.stall(9, [T.x + ut * T.ut, 0, T.z]);
+      stel.stall(B + 1, [T.x + ut * T.ut, 0, T.z]);
       stel.klart();
       const drar = vy.v.hundar[stor].fast === 'parmringen';
       tassR.rita(t, dt, !vy.v.ben.has(2) && vy.v.hundar.some((h) => Math.abs(h.z - T.z) < 11), vy.lockar(T.ring[0] + 0.6, T.ring[1] - 0.2, 1.5), drar);
@@ -117,10 +119,10 @@ export function dominon({ vy, pensel, k, stor }: Scen): Del {
       if (h.typ !== 'kontor:domino') return;
       const nr = h.nr ?? -1;
       if (nr < 0) return;
-      const sist = nr === 8;
+      const sist = nr === B;
       sc.stot(sist ? 0.55 : 0.1 + nr * 0.02);
       sc.varld?.puff(h.x, 0.25, h.z, '#e9dcc6', sist ? 16 : 7, sist ? 3.4 : 2.2);
-      for (let i = 0; i < (sist ? 9 : 3); i++) sc.varld?.kasta(h.x + sin(i * 2.4) * 0.8, sist ? 2.4 : 0.8, h.z + cos(i * 2.4) * 0.8, sin(i * 2.4 + nr) * 2.2, 3 + (i % 3), cos(i * 2.4 + nr) * 2, sist ? '#fffaf0' : KAPITELFARG[klam(nr, 0, 7)], 0.09);
+      for (let i = 0; i < (sist ? 9 : 3); i++) sc.varld?.kasta(h.x + sin(i * 2.4) * 0.8, sist ? 2.4 : 0.8, h.z + cos(i * 2.4) * 0.8, sin(i * 2.4 + nr) * 2.2, 3 + (i % 3), cos(i * 2.4 + nr) * 2, sist ? '#fffaf0' : KAPITELFARG[klam(nr, 0, B - 1)], 0.09);
     },
   };
 }

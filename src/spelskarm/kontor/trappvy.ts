@@ -62,7 +62,7 @@ export function trappan({ vy, pensel, k, liten, stor }: Scen): Del {
     pa(lada(6, 0.28, 4, TRA, 0.1), 0, -0.14, 0), pa(lada(7.2, 0.3, 7.4, TRA, 0.1), 0, -0.15, 0),
     liggparm(4, 1.1, 3, '#e8604c'), liggparm(3.8, 1.1, 2.8, '#8a62b8'), liggparm(3.8, 1.1, 2.8, '#ffc933'),
     bok(3.8, 1.5, 2.7, '#3f7fc4'), bok(3.7, 1.4, 2.6, '#ff8a3c'), bok(3.8, 1.5, 2.7, '#3f9a7a'),
-    sagobok(3.8, TRAPPAN[4].topp, 2.7, '#5a56a8', '#484489', 6, 2.3), sagobok(TRAPPAN[5].b, TRAPPAN[5].topp, TRAPPAN[5].d, '#c2475c', '#9c3549', 7, 3.2),
+    sagobok(3.8, TRAPPAN[4].topp, 2.7, '#5a56a8', '#484489', 6, 2.3), sagobok(TRAPPAN[5].b, TRAPPAN[5].topp, TRAPPAN[5].d, '#c2475c', '#9c3549', 9, 3.2),
     vagnen(), ...[0, 1, 2, 3].map(hjulet),
   ], -531, 26, 0.05, VAGG);
   // Var var och en står från början, var den landar och när den släpper och landar.

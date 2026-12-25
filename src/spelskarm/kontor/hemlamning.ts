@@ -6,8 +6,17 @@ import { stallning, type Andring } from './dockor';
 import type { Familjen } from './familjen';
 import { P } from './form';
 import { resSig } from './pose';
+import { PA_BARNET, solhatt } from '../solhatt';
+import { PA_MATTE, solglasogon } from '../solglasogon';
 import { halsduken, KASSE, kassen, Paraply } from './sakerna';
 import { form, matris, PACKAD, type Packning, type Stalle } from './vaskan';
+
+/** Mattes solglasögon och barnets solhatt ligger längst ner i kassen och syns först när Echo kastar ut dem. */
+export type Sak = Packning | 'brillor' | 'hatt';
+const UNDERST: Record<Exclude<Sak, Packning>, Stalle> = { brillor: { p: [0.2, 0.42, 0.02], r: [0.3, 0.4, 0], s: 0.9 }, hatt: { p: [-0.05, 0.28, 0], r: [0, 0, 0.1], s: 0.42 } };
+const FORM: Record<Sak, () => THREE.Object3D> = { ...form, brillor: solglasogon, hatt: solhatt }, SAKERNA = [...Object.keys(PACKAD), ...Object.keys(UNDERST)] as Sak[];
+/** Det som de har på sig i bilen. Resten ligger i bagaget. */
+const PASIG: readonly Sak[] = ['mossa', 'brillor', 'hatt'];
 
 /**
  * Sakerna som familjen har tappat kommer hem. Kåda hämtar kassen och lägger handsken i husses hand. Sedan dyker Echo ner i kassen och kastar ut resten,
@@ -16,9 +25,9 @@ import { form, matris, PACKAD, type Packning, type Stalle } from './vaskan';
 const V = THREE.Vector3, { sin, cos, abs, max, min, exp } = Math;
 /** När Kåda springer och hämtar kassen, när handsken byter ägare, när Echo dyker och tittar upp, och när varje sak kastas och landar. */
 export const HEM = {
-  ut: 11.05, in: 12.3, framme: 13.62, tar: 14.05, ger: 14.85, pahand: 15.25, dyk: 15.35, i: 15.75, tittar: 20.95,
-  kast: { stovel: [16.05, 16.7], mossa: [16.95, 17.6], paraply: [17.95, 18.5], halsduk: [19.0, 19.55], mugg: [19.95, 20.5] },
-  stamp: 17, knuff: 17.98, fall: 18.72, torr: 19.05, klapp: 21.2, slut: 22.6,
+  ut: 11.05, in: 12.3, framme: 13.62, tar: 14.05, ger: 14.85, pahand: 15.25, dyk: 15.35, i: 15.75, tittar: 22.35,
+  kast: { stovel: [16.05, 16.7], mossa: [16.95, 17.6], paraply: [17.95, 18.5], halsduk: [19.0, 19.55], mugg: [19.95, 20.5], brillor: [20.75, 21.3], hatt: [21.55, 22.15] },
+  stamp: 17, knuff: 17.98, fall: 18.72, torr: 19.05, klapp: 22.6, slut: 24,
 } as const;
 // ---------- Hundarna ----------
 export interface Hundlage { x: number; y: number; z: number; v: number; res: number; sitt: number; dyk: number; nick: number; titt: number }
@@ -106,18 +115,18 @@ const MITTEN = new V(0, -0.95, 0);
 export class Hemlamning {
   readonly rigg = new THREE.Group();
   readonly kasse = new THREE.Group();
-  readonly saker: Record<Packning, THREE.Group>;
+  readonly saker: Record<Sak, THREE.Group>;
   readonly paraply = new Paraply();
   readonly paHalsen = new THREE.Group();
   constructor() {
     this.kasse.add(kassen());
-    this.saker = Object.fromEntries((Object.keys(PACKAD) as Packning[]).map((n) => { const o = new THREE.Group(); o.add(n === 'paraply' ? this.paraply.g : form[n]()); return [n, o]; })) as Record<Packning, THREE.Group>;
+    this.saker = Object.fromEntries(SAKERNA.map((n) => { const o = new THREE.Group(); o.add(n === 'paraply' ? this.paraply.g : FORM[n]()); return [n, o]; })) as Record<Sak, THREE.Group>;
     this.paHalsen.add(halsduken());
     this.paraply.oppna(0);
     // Duken har två sidor nära varandra och får inte göras enklare.
     this.paraply.g.traverse((q) => (q.userData.hel = true));
-    // Hemma i bilen syns bara mössan och halsduken.
-    for (const o of [this.kasse, ...(Object.keys(this.saker) as Packning[]).filter((n) => n !== 'mossa').map((n) => this.saker[n])]) o.userData.goms = true;
+    // Hemma i bilen syns bara det som de har på sig.
+    for (const o of [this.kasse, ...SAKERNA.filter((n) => !PASIG.includes(n)).map((n) => this.saker[n])]) o.userData.goms = true;
     this.rigg.add(this.kasse, this.paHalsen, ...Object.values(this.saker));
   }
   /** Var svansen håller i kassen, i rummets mått. */
@@ -141,7 +150,7 @@ export class Hemlamning {
     const H = fam.husse.p;
     // ---------- Var varje sak hör hemma ----------
     const knuffad = mjuk(t, HEM.knuff, HEM.knuff + 0.25);
-    const mal: Record<Packning, () => THREE.Matrix4> = {
+    const mal: Record<Sak, () => THREE.Matrix4> = {
       stovel: () => till(H.vader[1], lokal([0, -0.785, -0.09], [0, 0, 0], 0.8)),
       // Mössan landar långt ner över ögonen, och husse knuffar upp den.
       mossa: () => till(H.huvud, lokal([0, 0.3 + 0.14 * knuffad, 0.02 - 0.05 * knuffad], [0.16 - 0.32 * knuffad, 0, 0.07 * (1 - knuffad)], 1)),
@@ -149,9 +158,11 @@ export class Hemlamning {
       halsduk: () => till(H.over, lokal([0, 1.36, 0.05], [0, 0, 0], 1)),
       mugg: () => { const h = fam.husse.hand(1, rum); return new M4().compose(new V(h.x - 0.12, h.y - 0.3, h.z + 0.1), new Q().setFromEuler(new THREE.Euler(0, 2.6, 0)), new V(1, 1, 1)); },
       paraply: () => { const h = fam.matte.hand(1, rum), lut = -0.16; return new M4().compose(new V(h.x + sin(-lut) * 1.55, h.y + cos(lut) * 1.55, h.z), new Q().setFromEuler(new THREE.Euler(0.12, 0.4, lut)), new V(0.94, 0.94, 0.94)); },
+      brillor: () => till(fam.matte.p.huvud, lokal(PA_MATTE.plats, PA_MATTE.vrid)),
+      hatt: () => till(fam.barnet.p.huvud, lokal(PA_BARNET.plats, PA_BARNET.vrid)),
     };
     const a = new V(), b = new V(), qa = new Q(), qb = new Q(), sa = new V(), sb = new V();
-    for (const namn of Object.keys(saker) as Packning[]) {
+    for (const namn of SAKERNA) {
       const o = saker[namn], i = new M4().multiplyMatrices(kasse.matrix, matris(this.packad(namn, t)));
       o.visible = !(namn === 'halsduk' && t > HEM.kast.halsduk[1]);
       if (namn === 'handske') {
@@ -164,7 +175,7 @@ export class Hemlamning {
       const [t0, t1] = HEM.kast[namn], f = klam((t - t0) / (t1 - t0)), slut = f > 0 ? mal[namn]() : i;
       this.mellan(o, i, slut, f, a, b, qa, qb, sa, sb);
       if (f <= 0) continue;
-      const nr = Object.keys(HEM.kast).indexOf(namn), hojd = 4 * [1.5, 1.35, 1.1, 1.3, 1.2][nr] * f * (1 - f);
+      const nr = Object.keys(HEM.kast).indexOf(namn), hojd = 4 * [1.5, 1.35, 1.1, 1.3, 1.2, 0.9, 1.3][nr] * f * (1 - f);
       o.position.y += hojd;
       if (namn === 'paraply') {
         // Det är långt. Därför vänder det sig ett halvt varv runt sin mitt, med handtaget ner i handen, och sveper aldrig förbi någons ansikte.
@@ -188,21 +199,23 @@ export class Hemlamning {
     fam.h.strumpa.visible = t < HEM.kast.stovel[1];
     fam.h.lugg.visible = t < HEM.kast.mossa[1] - 0.04;
   }
-  /** På väg hem har husse mössan och halsduken på sig. Resten ligger i bagaget. */
+  /** På väg hem har husse mössan och halsduken på sig, matte solglasögonen och barnet solhatten. Resten ligger i bagaget. */
   iBilen(fam: Familjen) {
     const { rigg, saker, kasse, paHalsen } = this, rum = rigg.parent!, H = fam.husse.p;
     rigg.visible = true;
     kasse.visible = false;
-    for (const namn of Object.keys(saker) as Packning[]) saker[namn].visible = namn === 'mossa';
+    for (const namn of SAKERNA) saker[namn].visible = PASIG.includes(namn);
     paHalsen.visible = true;
     rum.updateWorldMatrix(true, false);
     const hem = new M4().copy(rum.matrixWorld).invert(), pa = (o: THREE.Object3D, p: THREE.Object3D, m: THREE.Matrix4) => { p.updateWorldMatrix(true, false); new M4().multiplyMatrices(hem, p.matrixWorld).multiply(m).decompose(o.position, o.quaternion, o.scale); };
     pa(saker.mossa, H.huvud, lokal([0, 0.44, -0.03], [-0.16, 0, 0]));
+    pa(saker.brillor, fam.matte.p.huvud, lokal(PA_MATTE.plats, PA_MATTE.vrid));
+    pa(saker.hatt, fam.barnet.p.huvud, lokal(PA_BARNET.plats, PA_BARNET.vrid));
     pa(paHalsen, H.over, lokal([0, 1.36, 0.05]));
   }
   /** Sakerna sjunker ner lite när Echo dyker, så att han får plats. */
-  private packad(namn: Packning, t: number): Stalle {
-    const q = namn === 'paraply' ? RAKT : PACKAD[namn], ner = mjuk(t, HEM.dyk + 0.1, HEM.i) * 0.32;
+  private packad(namn: Sak, t: number): Stalle {
+    const under = namn === 'brillor' || namn === 'hatt', q = under ? UNDERST[namn] : namn === 'paraply' ? RAKT : PACKAD[namn], ner = mjuk(t, HEM.dyk + 0.1, HEM.i) * (under ? 0.1 : 0.32);
     return { p: [q.p[0], q.p[1] - ner, q.p[2]], r: q.r, s: q.s };
   }
   private mellan(o: THREE.Object3D, fran: THREE.Matrix4, till: THREE.Matrix4, f: number, a: THREE.Vector3, b: THREE.Vector3, qa: THREE.Quaternion, qb: THREE.Quaternion, sa: THREE.Vector3, sb: THREE.Vector3) {
