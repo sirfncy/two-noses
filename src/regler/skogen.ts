@@ -417,7 +417,13 @@ export class Skogen implements Tillagg {
 
   // ---------- Hundarna ----------
   handling(h: HundLage, i: H): Extract<Handling, { typ: 'egen' }> | null {
-    if (i !== this.kl || this.lab.vidGrepp(h) || this.trad.hanger) return null;
+    if (i === this.sk) {
+      // Det som ska loss biter den lilla i, med samma knapp som skallet.
+      if (this.boj.narSpetsen(h)) return { typ: 'egen', id: 'spetsen', bett: { x: this.boj.d.tipp[0], z: this.boj.d.tipp[1], y: 0.35 } };
+      const bett = this.rot.bitbar(h, i, this.kl);
+      return bett && { typ: 'egen', id: 'knuten', bett };
+    }
+    if (this.lab.vidGrepp(h) || this.trad.hanger) return null;
     if (this.ljuset.vid(h, i)) return { typ: 'egen', id: 'lykta' };
     if (this.narLianen(h)) return { typ: 'egen', id: this.d.lian.id };
     if (this.rot.ute(i)) return { typ: 'egen', id: 'gunga' };
@@ -433,6 +439,8 @@ export class Skogen implements Tillagg {
     return this.stammar.find((q) => q.ledig && h.y < 0.6 && Math.hypot(q.s.fot[0] - h.x, q.s.fot[1] - h.z) < 1.5);
   }
   gor(h: HundLage, i: H, id: string) {
+    if (id === 'spetsen') return this.boj.bit(i);
+    if (id === 'knuten') return this.rot.bit(i);
     if (id === 'lykta') {
       const q = this.ljuset.vid(h, i);
       return void (q && q.lage !== 'bars' && this.ljuset.ta(q, i));
@@ -583,7 +591,6 @@ export class Skogen implements Tillagg {
       this.bygg.framsteg();
       this.bygg.hand('skog:grepp', p.x, p.y + 0.8, p.z, i, q.tanda++);
     }
-    this.boj.skall(h, i);
     this.rot.skall(h, i);
     if (this.bok.klatt.lyser === S.vaken) this.bok.skall(i);
     const [gx, gz] = this.igelkotten();

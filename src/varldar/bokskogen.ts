@@ -72,7 +72,7 @@ const LEDHATTAR: Record<Klass, Hatt[]> = {
 
 // ---------- 2. Rotlabyrinten ----------
 /** Klippan runt vattenfallet, med en håla bakom. */
-const FALL = { x: -10.6, z: -102, b: 2.6, djup: 3.2, ben: 0, rep: { id: 'fallrepet', x: -7.5, z: -101 } };
+const FALL = { x: -10.6, z: -102, b: 2.6, djup: 3.2, ben: 0, rep: { id: 'fallrepet', x: -5.5, z: -100.3, r: -4.2, mun: [-7.5, -101] as const } };
 const KLIPPA: Block[] = [
   { x: -12.875, topp: 3.9, z: -104.6, b: 2.25, h: 4.2, d: 5.2, typ: 'mur' }, { x: -8.1, topp: 3.9, z: -104.6, b: 2.4, h: 4.2, d: 5.2, typ: 'mur' }, { x: FALL.x, topp: 3.9, z: -106.4, b: 2.6, h: 4.2, d: 1.6, typ: 'mur' },
 ];
@@ -86,7 +86,7 @@ const ramp = (): Block[] => Array.from({ length: 9 }, (_, i) => {
 const BOJ: Bojtrad = {
   id: 'stam1', fot: [4.1, -116.6], ned: [3, -131.6], vinkel: Math.PI, grepp: [], under: [[1.9, -117.2]],
   rot: [3.8, -118.6], hall: Math.atan2(-2.95, -13.65), langd: 15, vila: [0.5, 0.2, 0.06, 0], ner: [0.95, 1.4, 1.75, 2.05], langs: [1.4, 3, 4.6, 6.2, 13.2],
-  rotter: [1, -131.3], skjuts: [0, 0, -115.2], slut: 11.2, av: [-0.7, 0, -130.9],
+  rotter: [1, -131.3], tipp: [0.1, -131.15], skjuts: [0, 0, -115.2], slut: 11.2, av: [-0.7, 0, -130.9],
 };
 /** Den ihåliga boken. Bara den lilla kommer in, och guldbenet ligger högst upp. */
 const BOKEN = { x: 9.8, z: -137, mitt: [9.8, -137 + 1.8 - BO.r] } as const;
@@ -142,7 +142,7 @@ const ROTVAG: Rotvag = {
   stam: STAM2, gang: ROTGANG, stock: STOCKGANG,
   hinder: ([[-4.5, -159.4, -159.7, 0], [-1.2, -160, -160.3, 3.4], [1.75, -161.1, -160.2, 2.8]] as const).map(([x, z, under, kvar]) => ({ s: paRoten(x, z), under: [x > 0 ? 2.1 : x, under], kvar })),
   gunga: { fran: paRoten(PELARE[1][0], PELARE[1][1]), ned: 1.5 },
-  lianer: [{ s: 1.2, under: [2.25, -160.75] }, { s: 2.6, under: [4.5, -161] }, { s: 12.3 }],
+  lianer: [{ s: 1.2, under: [2.25, -160.75], bit: [2.8, -161.3] }, { s: 2.6, under: [4.5, -161], bit: [4.32, -161.75] }, { s: 12.3 }],
   hanger: { nara: [1.95, 1.2, 0], borta: 2.6 },
   land: -176, hem: [[-1.6, -159.6], [-6.6, -155.6]],
 };
@@ -345,7 +345,7 @@ const overGangen = (g: GangLage, bortom: P2) => (v: Varld, i: H): Mal => {
 };
 /** Ytterst på en udde i strandkanten går den rakt in på land först. Annars genar den över vattnet, om och om igen. */
 const franUdden = (h: HundLage, strand: number): Mal | null => (h.paMarken && Math.abs(h.y) < 0.1 && h.z < strand - 0.1 && h.z > strand - 2.4 ? { x: h.x, z: strand + 0.6, nara: 0.3 } : null);
-/** Det smala trädet: den lilla tänder greppen, den stora klättrar ut i toppen och böjer ner det med sin tyngd, och den lilla springer över och väcker rötterna som håller kvar det. */
+/** Det smala trädet: den lilla tänder greppen, den stora klättrar ut i toppen och böjer ner det med sin tyngd, och den lilla springer över och biter i roten så att den griper tag i kronan. */
 function bojen(): Moment {
   const { fot, under: [[ux, uz]], rotter: [rx, rz], ned } = SKOG.boj, LAND = -130.2;
   return {
@@ -355,7 +355,7 @@ function bojen(): Moment {
     skall: (v, i) => {
       const q = iSkogen(v).boj, h = v.hundar[i], inat = franUdden(h, -120);
       if (inat && !q.gang.pa[i]) return inat;
-      if (h.z < -128.6 && !q.gang.pa[i]) return q.klar ? { x: -0.6, z: -132.6, nara: 0.6 } : { x: rx - 1.7, z: rz + 0.3, nara: 0.9, gor: q.vakna <= 0 ? 'skall' : undefined };
+      if (h.z < -128.6 && !q.gang.pa[i]) return q.klar ? { x: -0.6, z: -132.6, nara: 0.6 } : { x: rx - 1.7, z: rz + 0.3, nara: 0.5, gor: q.vakna <= 0 ? 'skall' : undefined };
       if (q.landat) return overGangen(q.gang, [q.d.av[0], q.d.av[2] - 1])(v, i);
       // Den tänder bara nästa grepp, när den som klättrar behöver det.
       return { x: ux, z: uz, nara: 0.5, gor: q.fas === 'sitter' && q.tanda < q.sist && q.tanda <= q.pa + 1 ? 'skall' : undefined };
@@ -368,7 +368,7 @@ function irrgangen(): Moment {
   const ga = (v: Varld, i: H): Mal => iSkogen(v).irr.mal(i);
   return { id: 'irrgangen', scen: 1, x: -6, z: -142.5, nara: 9, klar: (v) => over(v, IRRGANG.r[4] - 0.4), skall: ga, klibb: ga };
 }
-/** Den långa roten: den stora går ovanpå, och den lilla springer under och viker undan bladen. Ute över vattnet gungar den stora roten så att lianerna slaknar, och då väcker den lilla knutarna på stocken. */
+/** Den långa roten: den stora går ovanpå, och den lilla springer under och viker undan bladen. Ute över vattnet gungar den stora roten så att lianerna slaknar, och då biter den lilla upp knutarna på stocken. */
 function roten(): Moment {
   const { stam: { fot, id }, hinder, lianer, land: LAND } = SKOG.rot, bortom: P2 = [9.2, LAND - 1.4], bredvid: P2 = [6.8, LAND - 2];
   return {
@@ -376,7 +376,7 @@ function roten(): Moment {
     skall: (v, i) => {
       const q = iSkogen(v).rot, stor = v.med('klibb'), a = q.gang.pa[stor], n = q.tur;
       const pa = q.stock.pa[i];
-      if (pa && n === lianer.length - 1 && pa.s > lianer[n].s - 0.8) { const { x, z } = q.stock.punkt(lianer[n].s); return { x, z, nara: 0.9, gor: q.slak > 0 ? 'skall' : undefined }; }
+      if (pa && n === lianer.length - 1 && pa.s > lianer[n].s - 0.8) { const { x, z } = q.stock.punkt(lianer[n].s); return { x, z, nara: 0.6, gor: q.slak > 0 ? 'skall' : undefined }; }
       if (pa || (q.stock.oppen && n < 0)) return overGangen(q.stock, bortom)(v, i);
       if (n === lianer.length - 1) return q.stock.oppen ? overGangen(q.stock, bortom)(v, i) : { x: lianer[1].under![0], z: lianer[1].under![1], nara: 0.4 };
       const stangt = hinder.findIndex((k, m) => q.vikt[m] < 0.5 && (!a || a.s < k.s));
@@ -488,7 +488,7 @@ const benen: Moment[] = [
     id: 'fallet', scen: 1, x: FALL.x, z: FALL.z + 1, extra: true, klar: (v) => v.ben.has(0),
     // Den lilla väntar framför vattnet, utom räckhåll för stänket, och springer in när det är torrt.
     skall: (v) => (iSkogen(v).fall.forsar ? { x: FALL.x, z: FALL.z + 2.6, nara: 0.4 } : { x: FALL.x, z: FALL.z - 2.5, nara: 0.2 }),
-    klibb: () => ({ x: -6.2, z: -98.8, nara: 0.5, gor: 'hall' }),
+    klibb: () => ({ x: FALL.rep.x + 0.3, z: FALL.rep.z + 0.1, nara: 0.5, gor: 'hall' }),
   },
   boken(),
   { id: 'lysbaren', scen: 2, x: -10.6, z: -188.6, extra: true, klar: (v) => iSkogen(v).bar.klar, skall: (v, i) => iSkogen(v).bar.mal(i), klibb: (v, i) => iSkogen(v).bar.mal(i) },
