@@ -755,3 +755,26 @@ test('inspelningarna i havet finns, och de hämtas när kapitlet byggs', async (
   expect(namn.filter((n) => andras.has(n) && !KAPITLETS.hav.includes(n))).toEqual([]);
   expect(KAPITLETS.hav.filter((n) => !namn.includes(n))).toEqual([]);
 });
+test('har strömmen tagit den lilla långt ut tar den stora tag i stenen ändå', async () => {
+  // Så här stod de när Kåda hade simmat över strömmen ensam: slangen var för spänd för att någon skulle komma någonstans.
+  const v = await skapa(), D = hav(v).revet.draken!, [x, z] = [D.nu!.p.sten.x, D.nu!.p.sten.z];
+  v.ensam = 1;
+  const k = [new Kompis(), new Kompis(true)];
+  stall(v, 0, x + 6.3, z + 2.7, 1.7), stall(v, 1, x + 1.7, z + 0.8, 1.9);
+  let n = 0;
+  for (; n < 60 * 20 && !D.strommar[0].klar; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+  expect(D.strommar[0].klar).toBe(true);
+});
+test('ingen simmar tillbaka in i springan där hajen sitter fast', async () => {
+  for (const x of [0, 2.9]) {
+    const v = await skapa(skal(3));
+    [0, 1].forEach((i) => stall(v, i as H2, x + i, PLATS.springa - 8));
+    let langst = -999;
+    for (let n = 0; n < 60 * 15; n++) {
+      v.steg([0, 1].map(() => ({ ...STILLA, z: 1, hopp: n % 26 === 0 ? 1 : 0 })) as unknown as [Styrning, Styrning]);
+      langst = Math.max(langst, ...v.hundar.map((h) => h.z));
+    }
+    expect({ x, forbi: langst > PLATS.springa - 1 }).toEqual({ x, forbi: false });
+    expect(vidare(v, 90, () => !!hav(v).ubat?.framme)).toBeLessThan(90);
+  }
+}, 60000);

@@ -479,7 +479,7 @@ export const INST = {
     drake: {
       fart: 6, ut: 2.6, bredd: 1.9, stopp: 1.1, // strömmen: hur fort den bär, hur mycket den trycker tillbaka mot hundarna, halva bredden, och så långt in kommer man
       sten: 0.46, nara: 2.4, // ankarstenens radie, och så nära den når svansen
-      kort: 2.9, langt: 5.3, loper: 3.2, hem: 3.4, hojd: 1.2, // slangen när den är hållen och när den har löpt ut, och hur fort det går
+      kort: 2.9, langt: 5.3, nar: 0.5, loper: 3.2, hem: 3.4, hojd: 1.2, // slangen när den är hållen och när den har löpt ut, hur mycket längre bort den lilla ändå fångas upp, och hur fort det går
       styr: 1.5, mitten: 0.4, kast: 0.3, vidd: 0.78, vajTakt: 1.5, // draken: hur fort den svänger, hur mycket den dras mot mitten och kastas, och hur långt ut den kommer
       oppnasMer: 4, oppnasMest: 2, // i den sista strömmen orkar luckorna hålla emot så mycket längre för varje gång de har tryckts upp, och efter så många gånger ligger de kvar
       lange: 4, langeMer: 0.04, // och efter så här många sekunder i slangen räcker det att ligga lite sämre för varje sekund
@@ -505,6 +505,7 @@ export const INST = {
       fint: { forst: 1.2, sedan: 0.7 }, // vid den första dungen luktar den, låtsas ge sig, vänder och luktar en gång till
       nosar: 6.5, vridfart: 2.6, lockfart: 10.5, lockad: 1.9, lur: 1.5, // hur länge den luktar vid dungen, hur fort den vänder och far till luren, och hur länge den har nosen i tratten
       vanare: { tang: 1.4, inne: 1.8, lur: 1, blind: 1.2 }, // den som har blivit sedd många gånger: så mycket längre står tången tät, så mycket längre ut är man gömd, så mycket längre från munstycket hörs skallet, och så mycket sämre ser hajen
+      fnyser: { fran: 2.6, kraft: 7, mest: 9 }, // vattnet ur springan när den sitter fast: så långt ifrån det börjar trycka, och hur hårt
       misstro: 0.85, // vid den sista luren tror den inte på tutan den första gången: så länge tittar den på tratten innan den vänder
       hugg: { sats: 0.35, svep: 0.85, landar: 1.5, slut: 2 },
       /** Jakten: hur långt efter den börjar och hur länge den tar sats. Den håller farten när den är lage meter efter. Närmare än så blir den lite långsammare för varje meter, och längre bort mycket fortare (ikapp). Under tar har den tagit någon, och lugnare är hur mycket den saktar ner för varje gång efter den första, aldrig till mindre än lugnast. */

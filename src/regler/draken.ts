@@ -230,7 +230,7 @@ export class Draken {
     if (this.fas === 'fri') {
       this.skallt = this.slappt = -1;
       const [langs, sida] = this.in_(q.p, liten.x, liten.z), d = Math.hypot(liten.x - stor.x, liten.z - stor.z);
-      if (!this.haller || langs < 0.2 || Math.abs(sida) > D.bredd || d > D.langt || d < 0.5) return;
+      if (!this.haller || langs < 0.2 || Math.abs(sida) > D.bredd || d > D.langt + D.nar || d < 0.5) return;
       this.fas = 'drake';
       Object.assign(this, { tid: 0, r: d, v: kortast(Math.atan2(liten.z - stor.z, liten.x - stor.x) - this.p.vinkel), vv: 0, y: liten.y, utan: 0 });
       bygg.hand('hav:drake', liten.x, liten.y, liten.z, this.liten);
@@ -310,8 +310,9 @@ export class Draken {
     const q = this.nu, van = this.v_.hundar[i ? 0 : 1], h = this.v_.hundar[i];
     if (!q) return null;
     if (i === this.stor) {
-      // Vill vännen någon annanstans släpper den, annars sitter vännen fast i slangen.
-      if (!this.nara(h) || Math.hypot(van.x - h.x, van.z - h.z) > D.langt - 0.4 || (this.fas === 'fri' && !this.haller && this.v_.moment()?.id !== `drake${q.nr}`)) return null;
+      // Vill vännen någon annanstans släpper den, annars sitter vännen fast i slangen. Har strömmen tagit vännen håller den ändå: annars drar de i slangen åt var sitt håll och kommer ingenstans.
+      const [langs, sida] = this.in_(q.p, van.x, van.z), nar = langs > 0.2 && Math.abs(sida) < D.bredd ? D.langt + D.nar : D.langt - 0.4;
+      if (!this.nara(h) || Math.hypot(van.x - h.x, van.z - h.z) > nar || (this.fas === 'fri' && !this.haller && this.v_.moment()?.id !== `drake${q.nr}`)) return null;
       s.x = s.z = 0;
       s.hallerFormaga = !(this.fas === 'biter' || (this.fas === 'drake' && ((this.skallt > D.svar && this.traff) || this.slappt >= 0)));
       return s;

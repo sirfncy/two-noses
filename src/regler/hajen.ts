@@ -128,6 +128,11 @@ export class Hajen {
     for (const b of p.lurar.flatMap(lurkroppar)) bygg.block(b);
     // Springan är för trång för en ensam hund, och sedan sitter hajens nos i den.
     bygg.block({ x: 0, z: p.springa.z - 0.5, topp: 6.4, h: 7, b: 2 * p.springa.halv + 0.8, d: 1, typ: 'port' });
+    // Hajen fnyser ut vatten genom springan när den sitter fast. Ingen simmar tillbaka förbi den, för där kommer man inte ut igen.
+    simning.vatten.push((h, i) => {
+      const in_ = h.z - (p.springa.z - J.fnyser.fran);
+      return !this.klar || this.tid <= J.ut.tittar || in_ <= 0 ? null : [0, 0, -Math.min(J.fnyser.mest, in_ * J.fnyser.kraft) / (v.typer[i].storlek === 'stor' && simning.sim[i].botten ? 0.12 : 1)];
+    });
     if (bygg.lost('hajen')) this.byt('fast', 99), this.iSpringan(1);
     else this.borjaRond(this.ronder(0));
   }
