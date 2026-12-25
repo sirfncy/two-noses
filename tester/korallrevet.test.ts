@@ -255,6 +255,34 @@ test('roddbåten tippar om bara ena änden fylls, och flyter upp när båda är 
     expect(vidare(v, 12, () => q.fri)).toBeLessThan(12);
   }
 });
+test('ingen fastnar under kanten efter ballongen: bubblorna bär även den som trycker sent och styr snett', async () => {
+  const losta = [...lostaFore(b, 2), 'uppblast'];
+  for (const x0 of [-6, 0, 6]) for (const snett of [-0.4, 0, 0.4]) for (const takt of [35, 60, 90]) {
+    const v = await skapa(vidSkal(2, losta));
+    v.auto[0] = v.auto[1] = false;
+    stall(v, 0, x0 - 1, -189), stall(v, 1, x0 + 1, -188.5);
+    let n = 0;
+    for (; n < 60 * 8 && !v.hundar.every((h) => h.z < PLATS.mur2 - 2); n++) v.steg([0, 1].map((i) => ({ ...STILLA, x: snett + 0.3 * Math.sin(n / 40 + i), z: -1, hopp: (n + i * 17) % takt === 0 ? 1 : 0 })) as never);
+    expect({ x0, snett, takt, over: n < 60 * 8 }).toEqual({ x0, snett, takt, over: true });
+  }
+  // Så länge nätet ligger kvar bär ingenting.
+  const v = await skapa(vidSkal(2, lostaFore(b, 2)));
+  v.auto[0] = v.auto[1] = false;
+  stall(v, 0, -1, -189), stall(v, 1, 1, -188.5);
+  for (let n = 0; n < 60 * 8; n++) v.steg([0, 1].map((i) => ({ ...STILLA, z: -1, hopp: (n + i * 17) % 35 === 0 ? 1 : 0 })) as never);
+  expect(v.hundar.every((h) => h.z > PLATS.mur2 + 1)).toBe(true);
+});
+test('man sjunker fort men simtagen bär lika högt som förut', async () => {
+  const v = await skapa(vidSkal(2, lostaFore(b, 2)));
+  v.auto[0] = v.auto[1] = false;
+  stall(v, 0, -1, -168), stall(v, 1, 1, -168);
+  let hogst = 0, n = 0;
+  styr(v, {}, {}, 0.5);
+  styr(v, { hopp: 1 }, {}, 1 / 60);
+  for (; n < 300 && !(n > 20 && v.hundar[0].y < 0.1); n++) v.steg([STILLA, STILLA]), (hogst = Math.max(hogst, v.hundar[0].y));
+  expect(hogst).toBeGreaterThan(1.3);
+  expect(n / 60).toBeLessThan(2.1);
+});
 test('den stora maneten kastar den lilla över muren, och slangen drar upp den stora', async () => {
   const v = await skapa(vidSkal(2, [...lostaFore(b, 2), 'uppblast'])), m = hav(v).plan.maneter.at(-1)!, liten = v.med('skall') as H2, stor = (1 - liten) as H2;
   stall(v, stor, m.x + 3.4, m.z + 1.5), stall(v, liten, m.x, m.z, m.y + 0.5);
@@ -687,7 +715,6 @@ test('det som står på botten går inte att stå i: kropparna är där sakerna 
     ...p.snackor.filter((q) => q.slag !== 'rymling').map((q): [string, number, number, number] => [q.id, q.x, q.z, q.y + 0.8]), ...p.lockbeten.map(([x, y, z], i): [string, number, number, number] => [`lockbete ${i}`, x, z, y + 0.8]),
   ] : [
     ...H_.lurar.flatMap((q, i): [string, number, number, number][] => [[`tratt ${i}`, q.tratt.x - Math.sin(q.tratt.vrid) * 0.35, q.tratt.z - Math.cos(q.tratt.vrid) * 0.35, 1.8], [`munstycke ${i}`, q.mun[0], q.mun[1], 0.6]]),
-    ...p.skalen!.map((q, i): [string, number, number, number] => [`portens skal ${i}`, q.x, q.z, 5]),
   ];
   const fel: unknown[] = [];
   for (const o of ['fore', 'efter'] as const) {
@@ -701,6 +728,12 @@ test('det som står på botten går inte att stå i: kropparna är där sakerna 
     }
   }
   expect(fel).toEqual([]);
+  // Portens skal är höga väggar när de har slagit upp sig. Den som simmar rakt mot dem kommer inte in i dem.
+  const w = await skapa(vidSkal(2, L));
+  for (const q of p.skalen!) for (const sida of [1, -1]) {
+    stall(w, 0, q.x, q.z + sida * 3.2, 1.5), stall(w, 1, q.x + sida * 1.2, q.z + sida * 4, 1.5);
+    for (let n = 0; n < 90; n++) w.steg([{ ...STILLA, z: -sida }, STILLA]), expect(Math.abs(w.hundar[0].x - q.x) < q.b / 2 && Math.abs(w.hundar[0].z - q.z) < q.d / 2).toBe(false);
+  }
   // Stenarna och korallerna är block i banan med samma mått som bilden läser, och inget av dem står i vägen för en vattenskål.
   for (const q of b.block.filter((q) => 'slag' in q)) for (const s of b.skalar) expect(Math.hypot(q.x - skalX(s), q.z - s.z)).toBeGreaterThan(q.b / 2 + 1.2);
 });
