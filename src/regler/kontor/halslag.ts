@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, blanda, DT, HUND, klam, mjuk, PI, vrid, type Del, type I, type Rum } from './grund';
+import { avst, blanda, DT, HUND, klam, lugnet, mjuk, PI, vrid, type Del, type I, type Rum } from './grund';
 import { DRAPLATS, Hamstern, HJULPLATS, SNORET } from './hamstern';
 
 const H = INST.kontor.halslag, T = INST.kontor.hamster;
@@ -62,7 +62,7 @@ export class Halslagaren implements Del {
     this.tavlan = lucka(0, PAPPER.z, PAPPER.b);
     for (const q of [...this.lapparna, this.tavlan]) q.form.setEnabled(!this.klar);
   }
-  private get lugn() { return this.missar >= 2 ? T.lugnare : 1; }
+  private get lugn() { return lugnet(this.missar, T.lugnare); }
   /** Vem som ska slå till: den lilla de två första gångerna, och den tunga till sist. */
   get slar(): I { return this.slagna < 2 ? this.r.liten : this.r.stor; }
   /** Maskinen står still framför nästa papper och går att använda. */

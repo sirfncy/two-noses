@@ -61,6 +61,8 @@ export class Bagar {
 }
 
 const S = INST.kontor.ihop;
+/** Hur mycket lugnare det går: som vanligt från början, lugnare efter två missar och sedan lite till för varje miss, så att ingen blir kvar. */
+export const lugnet = (missar: number, lugnare: number): number => (missar < S.efter ? 1 : lugnare + S.vaxer * Math.min(S.flest, missar - S.efter));
 /**
  * Två tryck i samma ögonblick. Den som trycker först väntar på vännen så länge fönstret är öppet. Hinner vännen inte är det en miss, och då får båda försöka igen.
  * Efter två missar i rad blir fönstret större, utan att det syns.
@@ -72,7 +74,7 @@ export class Ihop {
   /** Sekunder kvar som ett tryck kommer för sent. Det hör till missen som just var och räknas inte som en till. */
   private sent: [number, number] = [0, 0];
   /** Hur mycket lugnare allt går just nu: 1 är som vanligt. */
-  get lugn() { return this.missar >= S.efter ? S.lugnare : 1; }
+  get lugn() { return lugnet(this.missar, S.lugnare); }
   get fonster() { return S.fonster * this.lugn; }
   /** En hund tryckte. Sant när vännens tryck kom nyss. */
   tryck(i: I): boolean {

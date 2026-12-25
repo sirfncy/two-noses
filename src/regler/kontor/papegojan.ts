@@ -169,6 +169,11 @@ export class Papegojan implements Del {
     this.r.bygg.framsteg();
   }
   losta() { return this.del === 2 ? ['glasdorrarna'] : []; }
+  /** Har någon klättrat upp i en rabatt när vännen redan är vid dammen hämtar en bubbla den till andra sidan av dörren. */
+  utanfor(_: I, p: { x: number; y: number; z: number }): [number, number, number] | null {
+    const uppe = this.del === 2 && p.y > 1.8 && RABATTER.some((q) => p.x > q.x0 - 0.2 && p.x < q.x1 + 0.2 && p.z < q.z0 + 0.2 && p.z > q.z1 - 0.2);
+    return uppe && this.r.v.hundar.some((h) => h.z < GLASDORR.z - 0.8) ? [0.9, 0, GLASDORR.z - 1.5] : null;
+  }
 
   // ---------- Datorns hund ----------
   mal(i: I): Mal | null {

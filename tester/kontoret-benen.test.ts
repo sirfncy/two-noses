@@ -36,7 +36,7 @@ test('ingen möbel står mellan kameran och ett ben', () => {
 test('vart och ett av de 85 små och de 3 stora benen går att ta', async () => {
   // Två som bara löser pusslen tar en del på vägen. Var de har stått på golvet minns vi.
   const stod: { i: 0 | 1; x: number; y: number; z: number }[] = [];
-  const { v } = await spela({ sekunder: 420, extra: true, varje: (w) => w.stegNr % 20 || w.hundar.forEach((h, i) => h.paMarken && !h.ombord && !h.bubbla && stod.push({ i: i as 0 | 1, x: h.x, y: h.y, z: h.z })) }), kvar = bana.godis.flatMap((_, n) => (v.godis.has(n) ? [] : [n])), fel: string[] = [];
+  const { v } = await spela({ sekunder: 500, extra: true, varje: (w) => w.stegNr % 20 || w.hundar.forEach((h, i) => h.paMarken && !h.ombord && !h.bubbla && stod.push({ i: i as 0 | 1, x: h.x, y: h.y, z: h.z })) }), kvar = bana.godis.flatMap((_, n) => (v.godis.has(n) ? [] : [n])), fel: string[] = [];
   expect({ klar: v.klar, ben: [...v.ben].sort() }).toEqual({ klar: true, ben: [0, 1, 2] });
   // Till de andra går en hund från den närmaste platsen på vägen, när allt före benet är löst, och det som står precis bredvid, som fläkten.
   for (const n of kvar) {

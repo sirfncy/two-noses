@@ -11,7 +11,7 @@ import { spelare, stall } from './spela';
 
 /** Den sista dörrens lås: den lilla är inne i urverket och den stora drar i linorna utanför. */
 const { skapa, vidSkal } = spelare(kontoret), DT = INST.steg, T = INST.kontor.las, pussel = kontoret.egna!.pussel, HUND = [0, 1] as const;
-const fore = (id: string) => vidSkal(5, pussel.slice(0, pussel.findIndex((q) => q.id === id)).map((q) => q.id));
+const fore = (id: string) => vidSkal(kontoret.skalar.length - 1, pussel.slice(0, pussel.findIndex((q) => q.id === id)).map((q) => q.id));
 const KLICK: Styrning = { ...STILLA, formaga: 1 }, HALL: Styrning = { ...STILLA, hallerFormaga: true }, VANSTER: Styrning = { ...STILLA, x: -1 }, HOGER: Styrning = { ...STILLA, x: 1 }, HOPP: Styrning = { ...HOGER, hopp: 1 };
 type S = Styrning | (() => Styrning);
 /** Den lilla är hund 0 och den stora hund 1. */

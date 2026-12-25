@@ -3,6 +3,7 @@ import { HINDER, REMSOR, type Flygturen } from '../../regler/kontor/flygning';
 import { klam } from '../../regler/kontor/grund';
 import { FLAKT } from '../../regler/kontor/flakten';
 import { HISS } from '../../regler/kontor/hissen';
+import { PORTAR } from '../../regler/kontor/stolsracet';
 import { BORDET } from '../../regler/kontor/lampor';
 import { kontoret } from '../../regler/kontoret';
 import type { Varld } from '../../regler/varld';
@@ -70,7 +71,7 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
 type Lage = [z: number, hojd: number, titt: number, bort: number, mer?: number];
 const BORD: Lage[] = [[-43, 0.68, 0, 0], [-49, 0.55, 1.1, -0.6], [-57, 0.55, 1.1, -0.6], [-63, 0.58, 0.9, -1.2], [-69, 0.6, 0.7, -1.2], [-75, 0.56, 0.8, 0.6], [-83, 0.58, 0.6, 1], [-90, 0.68, 0, 0], [-101, 0.68, 0, 0], [-109, 0.62, 0.7, 0], [-118, 0.5, 1.9, 0], [-124, 0.44, 1.6, 0], [-137, 0.44, 0.9, 0], [-144, 0.62, 0.3, 0], [-158, 0.68, 0.1, -0.4], [-169, 0.66, 0.2, 0], [-174, 0.68, 0, 0], [-344, 0.68, 0, 0], [-349, 0.92, -0.1, -1.4], [-357, 0.92, -0.1, -1.4], [-362, 0.68, 0, 0]];
 /** Den sista korridoren: tätt bakom dem när de tittar in i mörkret, och sedan längre bort och högre upp för varje trappsteg. */
-const KORRIDOR: Lage[] = [[-396, 0.68, 0, 0, 0], [-407.5, 0.66, 0.2, 0, 8], [-412, 0.5, 1, -2.2, 26], [-416, 0.37, 1.25, -3.2, 38], [-418, 0.38, 1.3, -2.8, 38], [-422, 0.6, 0.5, 0.4, 24], [-427, 0.72, 0, 1.6, 14], [-435, 0.76, -0.1, 2.2, 12], [-445, 0.74, -0.1, 2, 12], [-452, 0.76, 0, 3, 12], [-459, 0.7, 0.2, 1.6, 16], [-467, 0.6, 0.8, 0.4, 24], [-474, 0.66, 0.5, 0.6, 20], [-480, 0.5, 1.3, -1.2, 20], [-492, 0.5, 1.3, -1.2, 20], [-498, 0.62, 0.5, 0.4, 20], [-504, 0.62, 0.6, 2, 20], [-512, 0.62, 0.6, 1, 20], [-518, 0.62, 1.1, 1.5, 16], [-525, 0.62, 1.5, 3.4, 12], [-533, 0.58, 2, 4.4, 10], [-541, 0.5, 2.7, 4.8, 8], [-546, 0.48, 2.8, 4.8, 8]];
+const KORRIDOR: Lage[] = [[-396, 0.68, 0, 0, 0], [-407.5, 0.66, 0.2, 0, 8], [-412, 0.5, 1, -2.2, 26], [-416, 0.37, 1.25, -3.2, 38], [-418, 0.38, 1.3, -2.8, 38], [-422, 0.6, 0.5, 0.4, 24], [-427, 0.72, 0, 1.6, 14], [-435, 0.76, -0.1, 2.2, 12], [-445, 0.74, -0.1, 2, 12], [-452, 0.76, 0, 3, 12], [-459, 0.7, 0.2, 1.6, 16], [-467, 0.6, 0.8, 0.4, 24], [-474, 0.66, 0.5, 0.6, 20], [-480, 0.5, 1.3, -1.2, 20], [-492, 0.5, 1.3, -1.2, 20], [-498, 0.62, 0.5, 0.4, 20], [-504, 0.62, 0.6, 2, 20], [-512, 0.62, 0.6, 1, 20], [-518, 0.62, 0.9, 0.5, 18], [-522, 0.72, 0.4, -3.2, 18], [-532, 0.6, 0.9, -1, 18], [-917, 0.6, 1.3, 2.4, 16], [-925, 0.62, 1.5, 3.4, 12], [-933, 0.58, 2, 4.4, 10], [-941, 0.5, 2.7, 4.8, 8], [-946, 0.48, 2.8, 4.8, 8]];
 /** Läget där hundarna är nu, mellan två rader. Null: som vanligt. */
 function laget(v: Varld) {
   const z = (v.hundar[0].z + v.hundar[1].z) / 2, K = z < KORRIDOR[0][0] ? KORRIDOR : BORD;
@@ -92,7 +93,7 @@ function flygkameran(f: Flygturen) {
   return { x: x + (klam(x, rx - 1.7, rx + 1.7) - x) * inne, y: fy, z: fz, hojd: (y - fy) / a, titt: 0.35, bort };
 }
 export function kameran(v: Varld) {
-  const { hiss: H, final: F, flyg, vikning, las, fagel, halslag, rorpost } = kontoret(v);
+  const { race, hiss: H, final: F, flyg, vikning, las, fagel, halslag, rorpost } = kontoret(v);
   // I rörposten följer den med genom hela varvet.
   if (rorpost.plats.every((p) => p === 'roret')) return { x: (v.hundar[0].x + v.hundar[1].x) * 0.38, y: (v.hundar[0].y + v.hundar[1].y) / 2, z: Math.max(-172, Math.min(-159, (v.hundar[0].z + v.hundar[1].z) / 2)), hojd: 0.26, titt: 0, bort: 1.6 };
   if (flyg.fas === 'flyger' || flyg.fas === 'dyker' || flyg.fas === 'fast') return flygkameran(flyg);
@@ -100,9 +101,14 @@ export function kameran(v: Varld) {
   if (flyg.fas === 'andas') return { x: 0, z: -224.2, hojd: 0.92, titt: -0.3, bort: 1.6 };
   if (vikning.ligger || (vikning.klar && !flyg.klar && v.hundar.every((h) => h.z < -216))) return { hojd: 0.86, titt: 0, bort: 0.4 };
   // I hissen: lågt bakom hundarna, med blicken ut genom glaset. När våningen kommer ner går den tillbaka.
-  if (H.aker) return H.tid < 19.6 ? { x: Math.sin(H.tid * 0.24) * 0.9, y: 0, z: HISS.z, hojd: 0.27, titt: 1.2, bort: -1.5 } : { x: 0, y: 0, z: HISS.z };
+  if (H.aker) return H.tid < 24 ? { x: Math.sin(H.tid * 0.24) * 0.9, y: 0, z: HISS.z, hojd: 0.27, titt: 1.2, bort: -1.5 } : { x: 0, y: 0, z: HISS.z };
   // Vid låset: lågt och rakt framifrån, så att hela urverket syns ovanför den stora.
-  if (las.inne || (las.del === 0 && v.hundar.every((h) => h.y > 6))) return { x: 0.1, y: 6.3, z: -543.4, hojd: 0.26, titt: 2.45, bort: -1.25 };
+  if (las.inne || (las.del === 0 && v.hundar.every((h) => h.y > 6))) return { x: 0.1, y: 6.3, z: -943.4, hojd: 0.26, titt: 2.45, bort: -1.25 };
+  // I racet ligger den lågt bakom stolen och tittar framåt, lägre under skrivborden och högre i backarna.
+  if (race.fas !== 'star' && race.fas !== 'klar') {
+    const under = PORTAR.reduce((b, q) => (q.typ === 'bord' ? Math.max(b, klam((q.z + 7 - race.z) / 5, 0, 1) * klam((race.z - q.z + q.d + 5) / 5, 0, 1)) : b), 0), mal = race.fas === 'mal';
+    return { x: race.x * (mal ? 0.5 : 0.55), y: Math.max(0, race.y * 0.9), z: race.z - (mal ? 0 : 0.2 + race.fart * 0.22), hojd: 0.56 - under * 0.2, titt: 0.9 - under * 0.1, bort: 1.4 - under * 1.4 };
+  }
   const m = laget(v);
   // Medan böckerna ska ner från den höga hyllan tittar den uppåt och lite åt höger.
   const upp = F.vagn.inne && F.bocker < 0, [a, b] = v.hundar;
@@ -113,4 +119,4 @@ export function kameran(v: Varld) {
   return m && { hojd: m(1) - (upp ? 0.05 : 0), titt: m(2) + (upp ? 1.5 : 0), bort: m(3), ...(upp ? { x: 1.6 } : hoger ? { x: (a.x + b.x) * 0.4 + hoger } : hjulet ? { x: (a.x + b.x) * 0.4 + hjulet } : {}) };
 }
 /** I den sista korridoren syns det längre bort, så att dörren finns där redan från början. */
-export const sikten = (v: Varld) => { const { hiss, flyg } = kontoret(v); return hiss.aker ? 0 : flyg.fas === 'flyger' ? 14 : laget(v)?.(4) ?? 0; };
+export const sikten = (v: Varld) => { const { race, hiss, flyg } = kontoret(v); return race.fas !== 'star' && race.fas !== 'klar' ? 22 : hiss.aker ? 0 : flyg.fas === 'flyger' ? 14 : laget(v)?.(4) ?? 0; };
