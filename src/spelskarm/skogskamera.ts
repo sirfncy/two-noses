@@ -25,6 +25,9 @@ export function skogskameran(v: Varld) {
   // Vid vattenfallet ska stocken på krönet synas när den stora drar i repet.
   const { rep, ben } = s.fall.d, kronet = kl.y < 0.5 && !v.ben.has(ben) ? mjukt(klam((6 - Math.hypot(kl.x - rep.x, kl.z - rep.z)) / 3.5)) : 0;
   if (kronet > 0) return { y: 0.7 * kronet, bort: 2.6 * kronet, titt: 1.1 * kronet };
+  // Mellan rötterna i rotlabyrinten ser den ner i gångarna.
+  const irr = mjukt(klam((s.irr.d.r[0] + 1.6 - z) / 3)) * (1 - mjukt(klam((s.irr.d.r[4] + 0.8 - z) / 3))) * (1 - mjukt(klam((Math.max(a.x, b.x) - s.irr.d.x[5]) / 2))) * +(Math.max(a.y, b.y) < 2);
+  if (irr > 0) return { bort: -0.6 * irr, hojd: 0.68 + 0.5 * irr, mer: -4 * irr };
   // Den som är högt uppe och den som lyser nerifrån ska båda synas.
   if (kl.y > 0.05 && (s.stammar.some((q) => q.fas) || s.gangar.some((g) => g.pa[v.med('klibb')]))) return { y: Math.min(1.6, kl.y * 0.24), bort: kl.y * 0.42, titt: kl.y * 0.2 };
   // I jätteträdet ser den rakt in i stammen, och följer den som är längst ner uppåt.

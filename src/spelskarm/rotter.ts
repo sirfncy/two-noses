@@ -41,17 +41,6 @@ function jatteroten({ stort, smatt }: Pensel) {
   for (const [x, s] of [[2, 1], [5.5, 0.7], [-7, 0.8], [10.4, 0.9]] as const) smatt(z, pa(boll(0.6 * s, (_x, y) => (y > 0.3 ? '#8fd0ae' : MOSSA[1]), 14), x, topp - 0.17, z, [0, x, 0], [1.6, 0.34, 0.95]));
 }
 
-/** De låga rötterna tvärs över vägen: ett valv för varje tunnel. */
-function lagrotter({ stort, smatt }: Pensel) {
-  SKOGEN.ROTTER.forEach(({ z, x0, x1, hal }, nr) => {
-    const valv = (x: number) => hal.reduce((s, h) => Math.max(s, Math.exp(-(((x - h) / 0.78) ** 4))), 0), n = Math.round((x1 - x0 + 5) * 3.2), L = x1 - x0 + 5.4, bort = (x: number) => mjuk((x - x1 + 0.9) / 1.6);
-    const vag = Array.from({ length: n }, (_, i): P3 => { const x = x0 - 4 + (i / (n - 1)) * L; return [x, 0.5 + valv(x) * 0.56 - bort(x) * (nr ? 2.3 : 0.95) + 0.05 * Math.sin(x * 1.9), z + 0.13 * Math.sin(x * 0.8 + nr * 2) + bort(x) * 0.5]; });
-    stort(z, rotform(vag, (t) => { const x = x0 - 4 + t * L; return 0.52 - 0.25 * valv(x) - 0.2 * bort(x); }, { n: n * 2, sidor: 10, fro: nr * 5 + 2, mossa: 0.46, sken: (_x, y) => 0.22 * Math.exp(-Math.max(0, y) * 2) }));
-    // Valvens ben är grenar av samma rot som går ner i marken.
-    for (const h of hal) for (const s of [-1, 1]) stort(z, rotform([[h + s * 0.55, 0.98, z], [h + s * 0.82, 0.7, z + 0.12], [h + s * 0.95, 0.3, z + 0.34], [h + s * 1.12, -0.16, z + 0.62]], (t) => 0.23 - 0.08 * t, { n: 8, sidor: 7, fro: h + s }), rotform([[h + s * 0.6, 0.95, z - 0.1], [h + s * 0.86, 0.6, z - 0.25], [h + s * 0.98, -0.16, z - 0.5]], (t) => 0.2 - 0.07 * t, { n: 6, sidor: 6, fro: h - s }));
-    for (let i = 0; i < n / 4; i++) { const x = x0 + 0.5 + slump(nr, i) * (x1 - x0 - 1.4); if (valv(x) > 0.05) continue; smatt(z, pa(boll(0.3 + slump(i, nr) * 0.2, (_x, y) => (y > 0.12 ? MOSSA[1] : MOSSA[0]), 11), x, 0.94, z, [0, i, 0], [1.5, 0.36, 1])); if (i % 2) smatt(z, tvasidig(ormbunke(0.5, i + nr, 5)).translate(x + 0.4, 0.9, z)); }
-  });
-}
 
 // ---------- Stammarna man klättrar på ----------
 /** Så tjock är den långa roten u meter ut. */
@@ -154,7 +143,6 @@ function rampen({ stort, smatt }: Pensel) {
 export function rotterna(pensel: Pensel) {
   for (const s of [-1, 1]) snaret(SKOGEN.PORT.z, s < 0 ? -15 : 2.75, s < 0 ? -2.75 : 15, 3 + s, pensel);
   jatteroten(pensel);
-  lagrotter(pensel);
   rotstammen(pensel);
   hansbok(pensel);
   rotkorgen(pensel);

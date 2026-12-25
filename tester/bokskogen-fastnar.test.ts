@@ -110,7 +110,9 @@ test('datorns Kåda hoppar ner ur den ihåliga boken när spelaren har gått vid
   stall(v, LITEN, ...SKOGEN.BOKEN.mitt);
   v.steg([STILLA, { ...STILLA, formaga: 1 }]);
   kor(v, () => q.fas === 'sitter', () => [STILLA, { ...STILLA, hallerFormaga: true }]);
-  stall(v, LITEN, -4, -144);
+  // Rotlabyrinten är löst, och spelaren väntar på andra sidan.
+  Object.values(iSkogen(v).irr.port).forEach((p) => p.satt());
+  stall(v, LITEN, -5, -153);
   expect(kor(v, () => m.klar(v), styr)).toMatchObject({ klar: true });
 });
 

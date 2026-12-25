@@ -24,13 +24,14 @@ import { skogsmarken, tillStigen, type Upptaget } from './skogsmark';
 import { hisstecknet, palsen, paraplyet, roksvampar, smasvampar, stigarna, tonsvampar } from './svampar';
 import { jatteugglan } from './uggla';
 import { uggleglantan } from './uggleglantan';
+import { irrgangen } from './irrgangsvy';
 import { vattenfallet } from './vattenfall';
 
 /** Bilden av Lysande bokskogen. Varje del har sin egen fil, och den här kopplar ihop dem. */
 
 /** Allt som behövs i spelet har luft omkring sig: där växer det inget. */
 function upptagna(b: Bana): Upptaget {
-  const { stigar, boj, rot, boken, fall, paraply, par, uggla, lov, puffar, igelkott: { fran, till }, toner, BOKEN, HIDET, HALL, VALLAR, BACK, RAMP, ROTTER, PORT, DAMM } = SKOGEN, u: Upptaget = [];
+  const { stigar, boj, rot, boken, fall, paraply, par, uggla, lov, puffar, igelkott: { fran, till }, toner, BOKEN, HIDET, HALL, VALLAR, BACK, RAMP, irr, PORT, DAMM } = SKOGEN, u: Upptaget = [];
   const linje = (x0: number, z0: number, x1: number, z1: number, r: number) => { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0)); for (let i = 0; i <= n; i++) u.push([x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n, r]); };
   for (const q of stigar) u.push(...(q.klocka ? [[...q.klocka, 1.9] as [number, number, number]] : []), ...(q.badd ? [q.badd] : []), ...q.hattar.map((h): [number, number, number] => [h.x, h.z, h.r + 0.2]));
   for (const q of [boj, rot.stam, boken.stam]) u.push([...q.fot, 1.3], [...q.ned, 1], ...q.under.map((p): [number, number, number] => [...p, 0.8]));
@@ -41,7 +42,8 @@ function upptagna(b: Bana): Upptaget {
   linje(VALLAR.stang, VALLAR.b, VALLAR.stang, BACK.fran, 0.9);
   for (const [x, z] of SKOGEN.natt.svampar) u.push([x, z, 0.5]);
   u.push([...SKOGEN.natt.klocka, 1.2] as [number, number, number], ...SKOGEN.lyktor.flatMap((q) => q.krokar.map((k): [number, number, number] => [k.x, k.z, 1.6])));
-  for (const q of ROTTER) linje(q.x0, q.z, q.x1, q.z, 0.9);
+  for (const [a, b] of irr.vaggar) linje(...a, ...b, 1);
+  for (let z = irr.r[0] - 1.6; z > irr.r[4]; z -= 1.8) linje(irr.x[0], z, z > irr.r[3] ? irr.x[5] : irr.x[3], z, 1.3);
   linje(...RAMP.fran, ...RAMP.till, 0.9);
   // I labyrinten växer det bara bakom häckarna.
   const { lab } = SKOGEN;
@@ -96,6 +98,7 @@ export const skogsvyn: Kapitelvy = {
     barnstenen(vy, ljus, pensel);
     tofsar(vy, ljus, [lianporten(vy, pensel), vattenfallet(vy, ljus, pensel)]);
     eldflugorna(vy, ljus, pensel);
+    irrgangen(vy, ljus);
     nattgangen(vy, ljus);
     const hackar = labyrinten(vy, ljus), lovverket = jattetradet(vy, ljus);
     const loven = lovhogarna(vy, pensel);
