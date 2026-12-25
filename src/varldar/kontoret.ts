@@ -9,7 +9,8 @@ import { DORR } from '../regler/kontor/dorren';
 import { FLAKT } from '../regler/kontor/flakten';
 import { HALLEN, leden, REMSOR } from '../regler/kontor/flygning';
 import { KORG, NISCH, TRAVE } from '../regler/kontor/gomt';
-import { ARK, PAPPER } from '../regler/kontor/halslag';
+import { ARK, PAPPER, PARMARNA } from '../regler/kontor/halslag';
+import { HJUL } from '../regler/kontor/hamstern';
 import { HISS } from '../regler/kontor/hissen';
 import { KOPPAR, KRANEN, MASKINEN, SJON } from '../regler/kontor/kaffet';
 import { SPARR } from '../regler/kontor/kortet';
@@ -54,7 +55,7 @@ export const MOBLER = {
   bokstapel: rund(10.6, -379.1, 2.6, 2.1), glob: rund(-11.6, -467.5, 2.3, 3), lador: mobel(12.2, -523.7, 2.8, 2.2, 2.6), palm: rund(-11.4, -533.4, 2, 1.4),
   kaffemaskin: mobel(MASKINEN.x, MASKINEN.z, MASKINEN.b, MASKINEN.d, MASKINEN.h), kopp: rund(KOPPAR[0].x, KOPPAR[0].z, 1, 0.5), kranfot: rund(KRANEN.x, KRANEN.z, 0.7, 1.5),
   automat: mobel(-7.4, -172.7, 2.5, 2.2, 5), spak: rund(SPAKAR.nara.x, SPAKAR.nara.z, 0.8, 1),
-  traveV: mobel(-9, -115.8, 10, 4.6, 3.4), traveH: mobel(9, -115.8, 10, 4.6, 2.7),
+  hamster: mobel(HJUL.x, HJUL.z - 0.1, 3.9, 2.1, 4.2), traveV: mobel(-9, -115.8, 10, 4.6, 3.4), traveH: mobel(9, -115.8, 10, 4.6, 2.7),
 } satisfies Record<string, Block>;
 /** De låga bänkarna längs väggarna i salen, på var sin sida om glasväggen: sidan, var de börjar och slutar, och antalet delar. */
 export const BANKAR = [{ s: -1, z0: -47.4, z1: -58.7, n: 3 }, { s: 1, z0: -47.4, z1: -58.7, n: 3 }, { s: -1, z0: -59.3, z1: -76.3, n: 4 }, { s: 1, z0: -59.3, z1: -70.05, n: 3 }] as const;
@@ -77,6 +78,7 @@ const block: Block[] = [
   ...[[-SLUSS.b / 2, SLUSS.x - SLUSS.dorr / 2], [SLUSS.x + SLUSS.dorr / 2, SLUSS.b / 2]].map(([a, b]) => osynlig((a + b) / 2, SLUSS.z0, b - a, 0.4)),
   { x: BUREN.x, topp: BUREN.y + BUREN.h, z: BUREN.z, b: BUREN.r * 2, h: BUREN.h, d: BUREN.r * 2, typ: 'osynlig', rund: true },
   // 2. Pappren, hurtsarna under bordet, arkivlådorna, skrivaren och väggen med fläkten.
+  ...[-1, 1].flatMap((s) => PARMARNA.z.map((z) => osynlig(s * PARMARNA.x, z, PARMARNA.b, PARMARNA.d, 2.6))),
   ...ARK.z.flatMap((z) => vagg(z, 0.4, [-ARK.b / 2, ARK.b / 2])), ...vagg(PAPPER.z, 0.5, [-PAPPER.b / 2, PAPPER.b / 2]),
   ...GLIPOR.flatMap((q) => vagg(q.z, 1.6, [q.x - q.b / 2, q.x + q.b / 2])),
   ...vagg(MUR.z, MUR.d),
@@ -112,7 +114,7 @@ const godis: Godis[] = [
   ...rad(0, 2, -46.4, -50.2), vid(0, -11, 0.7, -56), vid(0, 11.6, 0.7, -55), vid(0, -4.4, 0.7, -66), vid(0, -11.4, 0.7, -69), vid(0, -10.8, 0.7, -75.2), vid(0, 9, 0.7, -83.4), vid(0, 0, 0.7, -84.2),
   // 2. Kontorslandskapet. Över dammen hänger de i bågen mellan krukorna, där hopparen flyger.
   ...rad(1, 2, -87.5, -91.5), vid(1, 0, 1.5, -97.7), vid(1, 0.3, 1.5, -101.1), vid(1, -0.5, 1.4, -104), vid(1, -9.4, 0.7, -91),
-  vid(1, -7.6, 0.7, -109), vid(1, 8, 0.7, -110.6), vid(1, -2.1, 0.8, -119.4), vid(1, 2.1, 0.8, -119.4),
+  vid(1, -5.2, 0.7, -111.8), vid(1, 8, 0.7, -110.6), vid(1, -2.1, 0.8, -119.4), vid(1, 2.1, 0.8, -119.4),
   vid(1, 5.6, 0.7, -124), vid(1, -6, 0.7, -131), vid(1, 2.6, 0.7, -137.6),
   vid(1, -2.6, 5.4, -175.4), vid(1, -0.8, 0.95, -157.2), vid(1, 8, 0.7, -168.4),
   vid(1, 0, 0.85, -188), vid(1, 0, 0.85, -190.3), vid(1, 0, 0.85, -192.6), vid(1, -8.4, 0.7, -212.4), vid(1, 0, 0.7, -210.4),

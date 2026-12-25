@@ -14,6 +14,7 @@ import { flakten } from './kontor/flaktvy';
 import { garden } from './kontor/gardvy';
 import { hallen } from './kontor/hallvy';
 import { halslagaren } from './kontor/halslagsvy';
+import { hamstern } from './kontor/hamstervy';
 import { hissen } from './kontor/hissvy';
 import { jalusin } from './kontor/jalusivy';
 import { musiken, musikton, slingorna, spelaKontoret } from './kontor/kontorsljud';
@@ -43,7 +44,7 @@ export const kontorvy: Kapitelvy = {
   bygg(vy, bana, pensel) {
     const s: Scen = { vy, pensel, k: kontoret(vy.v), liten: vy.v.med('skall') as 0 | 1, stor: vy.v.med('klibb') as 0 | 1 };
     rummet(vy, bana, pensel);
-    delar = [musen(s), ...entren(s), papegojan(s), dammen(s), halslagaren(s), lamporna(s), kaffet(s), kopian(s), krafterna(s), bubblorna(s), pappret(s), flakten(s), planet(s), hallen(s), garden(s), hissen(s), dominon(s), robotrummen(s), stadroboten(s), blacket(s), jalusin(s), trappan(s), sistaDorren(s), laset(s)];
+    delar = [musen(s), ...entren(s), papegojan(s), dammen(s), halslagaren(s), hamstern(s), lamporna(s), kaffet(s), kopian(s), krafterna(s), bubblorna(s), pappret(s), flakten(s), planet(s), hallen(s), garden(s), hissen(s), dominon(s), robotrummen(s), stadroboten(s), blacket(s), jalusin(s), trappan(s), sistaDorren(s), laset(s)];
     slutet = new Slutet(vy);
   },
   // Allt ritas av kapitlets egna filer. Blocken är bara kroppar.

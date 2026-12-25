@@ -458,6 +458,14 @@ export const INST = {
     },
     /** Så lång tid tar det för hålslagaren att rulla fram till nästa papper. */
     halslag: { rulla: 1.15 },
+    hamster: {
+      /** Så många sekunder måste hjulet gå för att dra upp skänkeln till varje slag, och så lång tid tar det för den att sjunka igen. */ dra: [2.1, 3.2, 2.6], sjunker: 2.4,
+      /** Så högt måste skänkeln vara för att slaget ska ta. */ topp: 0.92,
+      /** Så länge springer hamstern innan den får tag i fröet, vid det första och det andra slaget. */ nar: [3.4, 2.2],
+      /** Så länge rullar hjulet när ingen springer, så länge tuggar den, och hur fort hjulet snurrar i radianer per sekund. */ rullar: 0.9, tuggar: 2.2, snurr: 7.5,
+      /** När den lilla springer med: tiden upp till full fart, hur länge de orkar hålla den innan de slirar, och hur länge de åker runt. */ upp: 1.3, orkar: 1.4, runt: 1.25,
+      /** Efter två missar i rad går allt så här mycket lugnare. */ lugnare: 1.6,
+    },
     /** Krafterna: hur mycket snabbare och hur mycket högre den lilla hoppar av kaffet, och hur långt varje steg är när en kraft tonar ut, i sekunder. */
     kraft: { fart: 1.5, hopp: 1.35, steg: 1.2 },
     /** Kaffesjön. tid är hur länge en skvätt räcker, stanger hur snabbt kranen går igen, tryck hur länge maskinen tål det och pyser hur länge ventilen är öppen. */

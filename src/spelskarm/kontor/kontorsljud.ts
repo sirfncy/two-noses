@@ -78,6 +78,13 @@ export const LJUD: Record<string, (h: Pick<Handelse, 'nr' | 'z'>, liten: boolean
   halvslag: () => ({ in: [['studs', 0.24, 0, { fart: 1.3 }]], ton: () => (tonen(190, 150, 0.12, { styrka: 0.16 }), tonen(150, 210, 0.16, { styrka: 0.1, om: 0.12 })) }),
   // Båda på en gång: stansen smäller genom papperet.
   hal: (h) => ({ in: [['haft', 0.95, 0, { fart: 0.62 }], ['sten-duns', 0.55], ['papper', 0.3, 0.06, { langd: 0.3 }]], annars: () => (brus(0.05, 2600, 0.8), brus(0.16, 700, 0.8, 0.02)), ton: () => (ljud.duns(0.5, 'tra-duns'), ackord([skala(h.nr ?? 0, 392), skala((h.nr ?? 0) + 2, 392)], 0.1, 0.07, 0.17)) }),
+  // Hamstern: fröet i snöret, hjulet som tar fart, kinden som fylls och snodden som går av.
+  froet: () => ({ in: [['svep', 0.18, 0, { fart: 1.4 }]], ton: () => sinus(392, 587, 0.14, 0.1) }),
+  hamster: () => ({ in: [['kugg', 0.3, 0, { langd: 0.6, fart: 1.2 }]], ton: () => (tonen(880, 1175, 0.07, { styrka: 0.12 }), tonen(988, 1319, 0.08, { styrka: 0.12, om: 0.1 })) }),
+  nafsar: () => ({ in: [['klick', 0.4], ['klick', 0.3, 0.16], ['klick', 0.3, 0.32]], ton: () => (tonen(1175, 880, 0.12, { styrka: 0.14 }), tonen(1319, 988, 0.1, { styrka: 0.1, om: 0.16 })) }),
+  runt: () => ({ in: [['svep', 0.35, 0, { fart: 0.8 }], ['studs', 0.3, 0.7]], ton: () => (tonen(880, 1480, 0.3, { styrka: 0.16 }), sinus(784, 330, 0.8, 0.12, 0.3)) }),
+  spand: () => ({ in: [['klick', 0.6, 0, { fart: 0.8 }]], ton: () => ackord([659, 988], 0) }),
+  snodden: () => ({ in: [['studs', 0.8, 0, { fart: 0.7 }], ['svep', 0.4, 0.04]], ton: () => (sinus(140, 820, 0.4, 0.24), tonen(988, 1480, 0.16, { styrka: 0.12, om: 0.1 })) }),
   rullar: () => ({ in: [['tra-duns', 0.24]], annars: () => ljud.duns(0.2) }),
   framme: () => ({ in: [['klick', 0.4], ['tra-duns', 0.26]], annars: () => ljud.klick() }),
   kast: () => ({ in: [['svep', 0.4, 0, { fart: 1.15 }]], annars: () => brus(0.22, 1800, 0.3), ton: () => (sinus(300, 940, 0.3, 0.2), sinus(940, 620, 0.3, 0.1, 0.3)) }),
@@ -297,7 +304,7 @@ export function slingorna(vy: Varldsvy, dt: number) {
   const P = k.flyg, vin = P.fas === 'flyger' || P.fas === 'dyker' ? klam(P.tid, 0, 1) * (P.i_pusten ? 0.34 : 0.13 + 0.012 * klam(P.fart, 0, 10)) : 0;
   runt('miljo-vind', Math.max(0.13 * i_hissen * hojd, vin), P.i_pusten ? 1.25 : 0.9, vin ? 0.25 : 0.9);
   // Hjulen under stolarna, hålslagaren, vagnen och dörren som går runt.
-  const stol = Math.max(...k.stolar.stolar.map((q) => Math.hypot(q.vx, q.vz))) * nar(z, -62, 24, 32), vagn = Math.abs(k.final.vagn.vx) * nar(z, -531, 20, 30), slag = k.halslag.gang > 0 && k.halslag.gang < 1 ? 0.55 : 0, dorr = Math.abs(k.dorr.fart) * 0.2 * nar(z, -13, 10, 18), rull = Math.max(klam(stol / 8, 0, 1), klam(vagn / 3.6, 0, 1), slag, dorr, k.las.del === 2 ? 0.2 + 0.4 * k.las.drift : k.las.inne ? 0.08 : 0);
+  const stol = Math.max(...k.stolar.stolar.map((q) => Math.hypot(q.vx, q.vz))) * nar(z, -62, 24, 32), vagn = Math.abs(k.final.vagn.vx) * nar(z, -531, 20, 30), slag = k.halslag.gang > 0 && k.halslag.gang < 1 ? 0.55 : 0, dorr = Math.abs(k.dorr.fart) * 0.2 * nar(z, -13, 10, 18), rull = Math.max(klam(stol / 8, 0, 1), klam(vagn / 3.6, 0, 1), slag, 0.75 * k.halslag.hamster.fart * nar(z, -110, 14, 26), dorr, k.las.del === 2 ? 0.2 + 0.4 * k.las.drift : k.las.inne ? 0.08 : 0);
   runt('hjul', rull > 0.03 ? 0.08 + 0.3 * rull : 0, 0.72 + rull * 0.5, 0.08);
   const vaken = k.flakt.vackt >= 0 && (P.fas === 'andas' || (P.fas === 'flyger' && P.tid < 1.5)) ? 0.75 : 0, snurr = Math.max(k.flakt.fart, vaken);
   runt('flakt', 0.25 * snurr * (1 + 0.45 * k.flakt.by) * nar(z, FLAKT.z, 14, 34), 0.55 + 0.5 * snurr + 0.22 * k.flakt.by - 0.16 * k.flakt.andas, 0.12);

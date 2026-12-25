@@ -58,7 +58,7 @@ test('två hundar klarar hela kapitlet på högst fem och en halv minut', async 
   expect(r.tid).toBeLessThan(330);
 });
 test('två hundar hittar alla tre guldbenen', async () => {
-  const r = await spela({ extra: true });
+  const r = await spela({ extra: true, sekunder: 360 });
   expect({ klar: r.v.klar, moment: r.moment, ben: [...r.v.ben].sort() }).toEqual({ klar: true, moment: undefined, ben: [0, 1, 2] });
 });
 test('samma spel ger exakt samma resultat', async () => {
