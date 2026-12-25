@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, blanda, DT, HUND, klam, mjuk, PI, vrid, type Del, type I, type P2, type P3, type Rum } from './grund';
+import { avst, blanda, DT, HUND, klam, lugnet, mjuk, PI, vrid, type Del, type I, type P2, type P3, type Rum } from './grund';
 import type { Krafterna } from './krafterna';
 
 const R = INST.kontor.stolsrace;
@@ -144,7 +144,7 @@ export class Stolsracet implements Del {
     this.parkerad.form.setEnabled(true);
   }
   /** 1 är som vanligt. Efter två missar på samma ställe går det lugnare till där. */
-  lugn = (id: string) => ((this.missar[id] ?? 0) >= R.efter ? R.lugnare : 1);
+  lugn = (id: string) => lugnet(this.missar[id] ?? 0, R.lugnare);
   private sjalv = (id: string) => (this.missar[id] ?? 0) >= R.sjalv;
   /** Sekunder tills stolens framkant är vid ett z, med farten de har nu. */
   private om = (z: number) => (this.z - STOLEN.r - z) / Math.max(1.5, this.fart);
