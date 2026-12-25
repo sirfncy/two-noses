@@ -223,6 +223,27 @@ const DELAR = {
     const hopp = (await hund(s, 1)).antalHopp - hopp0, f = (await hund(s, 0)).antalFormaga - f0;
     kolla('fem hopptryck med spaken nere ger fem hopp', hopp === 5, `${hopp}`);
     kolla('fem förmågetryck med tappade paket ger fem skall', f === 5, `${f}, ${(await hund(s, 0)).info.tappade} paket tappade`);
+    await fb.upp(1);
+    await vanta(250);
+    // En iPhone glömmer ibland att säga att en tumme har lyfts. Då får spaken inte sitta kvar framåt.
+    const fart = async (i) => { const h = await hund(s, i); return [h.vx, h.vz]; };
+    await b.evaluate(() => window.addEventListener('pointerup', (e) => e.stopImmediatePropagation(), { capture: true }));
+    await b.evaluate(() => window.addEventListener('lostpointercapture', (e) => e.stopImmediatePropagation(), { capture: true }));
+    await fb.ner(1, 150, 180);
+    await fb.dra(1, 150, 120);
+    await vanta(250);
+    const [, framat] = await fart(1);
+    await fb.upp(1);
+    await vanta(350);
+    kolla('spaken släpper även när telefonen glömmer säga till', framat < -1 && Math.hypot(...(await fart(1))) < 0.1, `${framat.toFixed(1)} m/s innan`);
+    // Tummen har glidit långt förbi spaken. Då räcker det att dra tillbaka lite för att hunden ska vända.
+    await fb.ner(3, 150, 300);
+    await fb.dra(3, 150, 100);
+    await vanta(150);
+    await fb.dra(3, 150, 190);
+    await vanta(350);
+    kolla('spaken följer med tummen, så att hunden vänder direkt', (await fart(1))[1] > 1, `${(await fart(1))[1].toFixed(1)} m/s`);
+    await fb.upp(3);
     await s.keyboard.press('Digit0');
     await vanta(800);
     await s.screenshot({ path: `${bilder}9-info.png` });

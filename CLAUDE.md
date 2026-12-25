@@ -133,7 +133,8 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Musiken börjar på startskärmen, men ljud kräver ett tryck på spelskärmen först, det är webbläsarens regel. På pekskärmar räknas trycket när fingret lyfts, och musiken måste starta i samma tryck (`vackLjudet` i `ljud.ts`). Döljs sidan tystnar allt.
 - Ljud som går runt, som motorn, bäcken och fåglarna (`runt` i `inspelat.ts`), måste begäras i varje bild. Slutar någon be om dem tonar de ut av sig själva, och i menyer och paus är de tysta.
 - Nya ljud måste vara CC0 eller public domain och skrivs in med källa i `LICENSER.md`, det testas. Ljuden ligger under musiken: puttrande och porlande minst 3 dB lägre, och bara det som är viktigt i spelet lika starkt som musikens toppar.
-- `src/vaken.ts` håller skärmen vaken, både på telefonen och på spelskärmen. Den som styr med telefonen rör aldrig spelskärmen, så annars släcks en surfplatta mitt i spelet. Har ingen rört något på tio minuter (`slackEfter`) får den släckas.
+- `src/vaken.ts` håller skärmen vaken, både på telefonen och på spelskärmen. Den som styr med telefonen rör aldrig spelskärmen, så annars släcks en surfplatta mitt i spelet. Har ingen rört något på tio minuter (`slackEfter`) får den släckas. Safari säger bara ja precis efter ett tryck, och med två telefoner börjar spelet utan att någon trycker. Därför frågar den redan vid det första trycket på sidan.
+- Telefonen glömmer ibland att säga till när en tumme lyfts. `plattan.ts` litar därför på listan över fingrar som ligger på skärmen (`touches`), och den senaste tummen gäller. Glider tummen för långt följer spaken med.
 - Former som bara är till för att slås ihop ska släppas efteråt (`delar.length = 0`). Något som ritas minns annars hela listan, och då tar världen dubbelt så mycket minne.
 - iPhone saknar vibration och helskärm. Svara med ljud och blink.
 
