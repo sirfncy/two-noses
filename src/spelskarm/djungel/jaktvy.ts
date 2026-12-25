@@ -27,7 +27,7 @@ function stam(r: number, langd: number, fro: number): [G[], G[]] {
   ];
 }
 /** Bandet på stammen säger vem som ska göra något där. */
-const band = (r: number, vem: 'skall' | 'klibb', x: number, b = 0.5): G[] => [kantad(pa(cyl(r + 0.06, r + 0.06, b, VEMFARG[vem], 14), x, 0, 0, [0, 0, P / 2]), 0.7)];
+const band = (r: number, vem: 'skall' | 'klibb', x: number, b = 0.62, y = vem === 'skall' ? 0.1 : 0.02): G[] => [kantad(pa(cyl(r + 0.08, r + 0.08, b, vem === 'skall' ? '#2f9fff' : VEMFARG[vem], 14), x, y, y * 1.15, [0, 0, P / 2]), 0.7)];
 
 interface Tradbild { rot: THREE.Object3D; topp: THREE.Object3D; r: number; hog: number; kross: number; x: number; y: number; vrid: number }
 
@@ -114,9 +114,10 @@ export function jakt(s: Scen): Del {
     if (b.kross < 0 && J.klart[k] && !jatte && J.lage !== 'framme' && R.z < q.z + 2.6) { b.kross = 0; skak = Math.max(skak, 0.7); vy.puff(REXSPAR, 1.2, q.z, '#e8c894', 14, 6); vy.puff(REXSPAR + 2, 1.6, q.z, GRON.gras, 12, 7); }
     if (b.kross >= 0) b.kross += dt;
     const e = Math.max(0, b.kross), m = MITT - ROT, c = Math.cos(vinkel), si = Math.sin(vinkel);
-    b.topp.visible = e < 1.5 && !(b.kross < 0 && J.lage === 'framme' && !jatte);
-    b.topp.position.set(ROT + c * m + e * 9, b.hog + si * m + e * 8 - e * e * 11, q.z - e * 3);
-    b.topp.rotation.set(-e * 3, -e * 1.6, vinkel + e * 1.3);
+    b.topp.visible = e < 0.75 && !(b.kross < 0 && J.lage === 'framme' && !jatte);
+    // Åt höger och ut ur bilden, aldrig mot kameran.
+    b.topp.position.set(ROT + c * m + e * 30, b.hog + si * m + e * 7 - e * e * 9, q.z - e * 6);
+    b.topp.rotation.set(-e * 2, e * 0.9, vinkel - e * 0.5);
     if (J.lage === 'framme' && fagel_) b.rot.rotation.z = rak * 0.8;
   }
   const v = new THREE.Vector3();
