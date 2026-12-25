@@ -59,13 +59,13 @@ async function viaFrukten(bana: Bana, frukt: number, ben: number, i: 0 | 1, ut =
   for (let n = 0; n < 60 * 6 && !v.godis.has(ben); n++) steg(g.x, g.z, true);
   return v;
 }
-/** De första fyra kapitlen har inga krafter. Frukterna prövas därför på lånade banor, där ett ben hänger högt vid varje hallon. */
+/** Trädgården har inga krafter. Hallonen prövas därför på en lånad bana, där ett ben hänger högt vid varje hallon. */
 const hallonen: Bana = {
   ...tradgarden, frukter: [{ x: 8.6, z: -25.2, sort: 'hallon' }, { x: -7.6, z: -331.4, sort: 'hallon' }],
   godis: tradgarden.godis.map((g) => (g.x === 12 && g.z === -27 ? { ...g, x: 11, y: 4 } : g.x === -12 && g.z === -333 ? { ...g, x: -11, y: 4, z: -334 } : g)),
-}, rovan: Bana = { ...storbygget, frukter: [{ x: 7, z: -203.5, sort: 'rova' }] };
-test('krafterna börjar inte före kapitel 5', () => {
-  for (const b of KAPITEL.slice(0, 4)) expect({ id: b.id, frukter: b.frukter ?? [] }).toEqual({ id: b.id, frukter: [] });
+};
+test('före kapitel 5 finns bara en kraft, rovan på Traktoråkern', () => {
+  expect(KAPITEL.slice(0, 4).flatMap((b) => (b.frukter ?? []).map((f) => [b.id, f.sort]))).toEqual([['storbygget', 'rova']]);
 });
 test('benen intill hallonen nås bara med hallonets hopp, av båda hundarna', async () => {
   for (const [frukt, f] of hallonen.frukter!.entries()) {
@@ -75,10 +75,10 @@ test('benen intill hallonen nås bara med hallonets hopp, av båda hundarna', as
   }
 });
 test('med roven blir den lilla jättestor och når upp på hyllan, och sedan blir den sig själv igen', async () => {
-  const f = rovan.frukter!.findIndex((q) => q.sort === 'rova'), ben = rovan.godis.findIndex((g) => g.y > 2 && g.y < 3 && Math.hypot(g.x - rovan.frukter![f].x, g.z - rovan.frukter![f].z) < 7);
-  const v = await viaFrukten(rovan, f, ben, 0);
+  const f = storbygget.frukter!.findIndex((q) => q.sort === 'rova'), ben = storbygget.godis.findIndex((g) => g.y > 2 && g.y < 3 && Math.hypot(g.x - storbygget.frukter![f].x, g.z - storbygget.frukter![f].z) < 7);
+  const v = await viaFrukten(storbygget, f, ben, 0);
   expect({ ben, tagen: v.godis.has(ben), skala: v.hundar[0].skala, storlek: v.typer[0].storlek }).toEqual({ ben, tagen: true, skala: 1.6, storlek: 'stor' });
-  expect((await viaFrukten(rovan, f, ben, 0, false)).godis.has(ben)).toBe(false);
+  expect((await viaFrukten(storbygget, f, ben, 0, false)).godis.has(ben)).toBe(false);
   for (let n = 0; n < 60 * 9; n++) v.steg([STILLA, STILLA]);
   expect({ skala: v.hundar[0].skala, storlek: v.typer[0].storlek, mogen: v.frukt.mogen[f] }).toEqual({ skala: 1, storlek: 'liten', mogen: 1 });
 });
