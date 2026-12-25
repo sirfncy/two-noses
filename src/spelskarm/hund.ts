@@ -196,6 +196,7 @@ export class Rorelse {
   private svansUpp = new Fjader(60, 9);
   private oron = [0, 1].map(() => ({ ut: new Fjader(130, 7.5), bak: new Fjader(110, 7) }));
   private press = 0;
+  private strack = 1;
   private skallTid = 9;
   private gravTid = 9;
   private luft = false;
@@ -295,7 +296,9 @@ export class Rorelse {
     const blink = (t * 0.31 + this.fro * 0.37) % 1;
     // Den blundar av välbehag när den kliar sig på ryggen.
     f.ogon.scale.y = blink < 0.035 || skall > 0.6 || rygg > 0.6 || skakar > 0.3 || ylar > 0.5 || dricker.huvud > 0.15 ? 0.12 : 1;
-    return { studs: Math.abs(Math.cos(g)) * 0.09 * Math.min(1, fart), strack: 1 + (h.luft ? klam(Math.abs(vy) * 0.02, 0.14) : 0) - this.press * this.press * 0.24 };
+    // Hoptryckningen när den landar tar några bilder. Hoppar formen dit på en enda ser det ut som ett hack.
+    this.strack += (1 + (h.luft ? klam(Math.abs(vy) * 0.02, 0.14) : 0) - this.press * this.press * 0.32 - this.strack) * (1 - Math.exp(-dt * 34));
+    return { studs: Math.abs(Math.cos(g)) * 0.09 * Math.min(1, fart), strack: this.strack };
   }
   private hojd() {
     return (this.f.kropp.userData.y ??= this.f.kropp.position.y) as number;
