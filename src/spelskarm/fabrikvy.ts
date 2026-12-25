@@ -15,6 +15,7 @@ import type { Kapitelvy } from './kapitelvy';
 import { prylvy, trampolin } from './fabriksprylar';
 import { godiskraftvy } from './godiskraftvy';
 import { kontrollvy } from './kontrollvy';
+import { lakritsvy } from './lakritsvy';
 import { popcornvy } from './popcornvy';
 import { kladdvy } from './kladdvy';
 import { klibbvy } from './klibbvy';
@@ -45,6 +46,7 @@ export const fabrikvy: Kapitelvy = {
     skopvy(vy, f, pensel);
     framsidor(pensel, f);
     popcornvy(vy, f, pensel);
+    lakritsvy(vy, f, pensel);
     kontrollvy(vy, f, pensel);
     degrumsvy(vy, f, pensel);
     degmaskinsvy(vy, f, pensel);

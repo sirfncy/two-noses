@@ -58,11 +58,23 @@ export const INST = {
       /** Så nära locket når skallet, och så nära står den som lyfts. Lyftet, rännan ner och kullen som växer, i sekunder. */
       hors: 5.4, nara: 2.6, lyft: { hojd: 2.2, tid: 0.95, varv: 1 }, ranna: 0.7, vaxer: 0.9,
     },
+    /** Lakritssnöret: så långt den stora backar (meter) och så lång tid det tar, och hur spänt det måste vara för att nå muren. */
+    lakrits: {
+      drag: 2.6, tid: 1, racker: 0.6,
+      /** Luckorna i de två murarna: hur länge var och en är öppen och hur länge allt är stängt innan nästa öppnas. */
+      oppen: [1.5, 0.8], stangd: [1.5, 0.75],
+      /** Flygturen. Ett släpp räknas om luckan är öppen någon gång under tiden. */
+      flyg: { hojd: 0.85, tid: 0.75 }, studs: { hojd: 1.1, tid: 0.6 },
+      /** Siktet: meter i sekunden vid muren, hur långt ut det går och hur nära en lucka det räcker att sikta. */
+      sikt: { fart: 7, ut: 4.4, nara: 1.3 },
+      /** Efter varje miss, högst tre gånger: luckorna är öppna längre och siktet behöver inte vara lika rätt. */
+      latt: { oppen: 0.35, sikt: 0.8 }, grind: 0.8,
+    },
     /** Löpbandet: hur mycket korgen stiger för varje meter hunden springer, och hur fort den sjunker när den stannar. */
     lopband: { upp: 0.13, ner: 0.7 },
     skopor: { upp: 2.4, ner: 1.5, avst: 2.3, tid: 9 },
     /** Gripklon: farten åt sidan, ner och upp, hur nära vännen den tar tag, hur högt den hänger över kulans golv, och kulans fart på skenan. */
-    klo: { fart: 7.5, ner: 9, upp: 5.5, tar: 2.6, tak: 5.4, skena: 6.5, hang: 1.95 },
+    klo: { fart: 9, ner: 12, upp: 8, tar: 2.6, tak: 5.4, skena: 9, hang: 1.95 },
     /** Glaskulornas lock går upp så här många sekunder innan hunden hoppar ut. */
     lock: 0.32,
     /** Pressen: hur många formar i sekunden bordet snurrar förbi, och hur lång tid figuren är i luften. */
