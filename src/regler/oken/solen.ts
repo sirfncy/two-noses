@@ -43,8 +43,12 @@ export class Solen {
   private platser: [Plats[], Plats[]] = [[], []];
   /** Står hunden i solen på het sand just nu? */
   readonly gassar: [boolean, boolean] = [false, false];
+  /** Sanden är sval en stund till där en skugga just låg, så här många sekunder för var och en. Annars hinner ingen börja springa när skuggan flyttar sig. */
+  readonly kvar: [number, number] = [0, 0];
   private puff = [0, 0];
   private stilla = [0, 0];
+  /** Skuggan som just far sin väg. */
+  private lamnar: [string, string] = ['', ''];
 
   constructor(private v: Varld, private bygg: Byggare, readonly d: Hetta, private skutt: Skuttare) {
     for (const [x, z, r, h] of d.socklar) bygg.rund(x, h, z, r, h + 3, true);
@@ -133,6 +137,14 @@ export class Solen {
     return this.platser[i].at(-1)?.id ?? 'mark';
   }
 
+  /** Skuggorna far till andra sidan. Den som står i en av dem hinner i väg. */
+  byter() {
+    this.v.hundar.forEach((h, i) => {
+      const vad = this.svalt(h.x, h.z);
+      if (vad && this.d.stolpar.some((q) => q.id === vad)) (this.lamnar[i] = vad), (this.kvar[i] = H.kvar);
+    });
+  }
+
   steg() {
     this.dir = pavag(this.dir, this.mal, this.fart * DT);
     this.v.hundar.forEach((h, i) => this.kann(h, i as 0 | 1));
@@ -148,7 +160,13 @@ export class Solen {
       if (this.gassar[i] && this.het[i] > 0.45) this.bygg.hand('oken:sval', h.x, h.y, h.z, i);
       this.gassar[i] = false;
       this.het[i] = Math.max(0, this.het[i] - DT * H.svalnar);
+      if (vad !== this.lamnar[i]) this.kvar[i] = 0;
       this.minns(i, h, vad);
+      return;
+    }
+    if (this.kvar[i] > 0) {
+      this.kvar[i] -= DT;
+      this.gassar[i] = false;
       return;
     }
     if (this.skydd[i]) {

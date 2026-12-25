@@ -296,10 +296,10 @@ const moment: Moment[] = [
   },
   {
     id: 'timmarna', scen: 0, x: O[0], z: O[1], nara: 26, direkt: true, klar: (v) => o(v).solur.forbi,
-    // Den lilla skäller när vännen står längst fram i sin skugga. Är vännen över går den själv vidare.
+    // Den lilla skäller när vännen står svalt och väntar på nästa skugga. Är vännen över går den själv vidare.
     skall: (v) => {
       const q = o(v).solur, van = v.hundar[v.med('klibb')];
-      return van.z < SAND.h1 ? { x: O[0] - 1, z: SAND.v1 - 1.6 } : { x: O[0], z: O[1], nara: 0.9, gor: q.redo > 0.3 ? 'skall' : undefined };
+      return van.z < SAND.h1 ? { x: O[0] - 1, z: SAND.v1 - 1.6 } : { x: O[0], z: O[1], nara: 0.9, gor: q.redo > 0.6 ? 'skall' : undefined };
     },
     klibb: (v, i) => {
       const q = o(v).solur, h = v.hundar[i], n = q.nr(h), nu = RAD[n], nasta = RAD[n + 1], x = OKEN.solur.vag.x;

@@ -152,7 +152,7 @@ export function soluret(s: Scen): Del {
       tryck.rita(t, dt, pa && !q.forbi && q.redo > 0.35, true);
       const nr = rad.findIndex((r) => S.z > r.z + 0.9 && o.sol.svalt(vag.x, r.z) === r.id), n = nr < 0 ? null : rad[nr];
       if (n) nastaskugga.g.position.z = n.z;
-      nastaskugga.rita(t, dt, !!n && q.lage === 'timmar' && S.z < vag.fran + 7 && S.x > DAMM.x1 - 3 && Math.abs(S.z - n.z) < 8);
+      nastaskugga.rita(t, dt, !!n && q.lage === 'timmar' && S.z < vag.fran + 7 && Math.abs(S.z - n.z) < 8);
       // Tavlan skakar till, och visaren på den slår över åt andra hållet.
       const ut = darr(q.slog, 30, 4), mal = q.lage === 'timmar' ? (q.timme ? -1 : 1) * 1.15 : 0.2;
       tavla.rotation.z = ut * 0.12;
