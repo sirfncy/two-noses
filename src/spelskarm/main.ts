@@ -28,6 +28,7 @@ import { Skogsresan } from './skogsresan';
 import { Svartahalet } from './kontor/svartahalet';
 import { Tidsresan } from './djungel/tidsresan';
 import { Stjarnfallet } from './oken/stjarnfallet';
+import { Mellanlagen } from './mellanlagen';
 import { hamta, hamtaSkatten, spara } from './sparning';
 import { Tangentbord, TANGENTHUND } from './tangentbord';
 import type { Linje } from './spar';
@@ -178,6 +179,7 @@ let lage: Lage = provyta ? 'spel' : 'start';
 const forra = provyta ? null : hamta(), mittI = forra && !forra.klar ? kapitel(forra.bana) : undefined, efter = forra?.klar ? nastaKapitel(forra.bana) : undefined;
 let svav: { hem: boolean; t: number; y: number[] } | null = null, vilar = 0;
 let bana: Bana = provyta ? yta : mittI ?? KAPITEL[0], sparat: Sparat | null = mittI ? forra : null;
+const mellan = new Mellanlagen();
 let varld: Varld, fore: HundLage[] = [], rest = 0, oppning: Oppning | null = null, resa: Resa | null = null, resaOm = 0, rubrikTid = 0, slutTid = 0, rekord = 0, laddar = false, framme = false, avslutat = false;
 let sist = performance.now();
 const kopia = () => varld.hundar.map((h): HundLage => ({ ...h }));
@@ -670,6 +672,7 @@ function varv(t: number) {
     while (rest >= INST.steg) {
       rest -= INST.steg;
       fore = kopia();
+      mellan.minns(varld);
       let s = las();
       if (dator !== null) s[dator] = slaIhop(kompis.las(varld, dator), s[dator]);
       // Hundarna väntar tills kapitlets skylt är borta.
@@ -682,7 +685,8 @@ function varv(t: number) {
   medaljerna(dt);
   hjalpen(t / 1000);
   visaSkatt();
-  vy.rita(varld, fore, Math.min(1, rest / INST.steg), t / 1000, dt);
+  const andel = Math.min(1, rest / INST.steg);
+  mellan.rita(varld, andel, () => vy.rita(varld, fore, andel, t / 1000, dt));
 
   bilder++;
   if (t - fpsTid > 500) {
