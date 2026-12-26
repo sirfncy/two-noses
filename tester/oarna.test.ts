@@ -9,7 +9,7 @@ import { tillSanden } from '../src/regler/oken/sandkant';
 import { HUNDAR } from '../src/karaktarer';
 import { KAPITEL, kapitel } from '../src/varldar';
 import { djungeln, RUINEN } from '../src/varldar/djungeln';
-import { fjalluddar } from '../src/varldar/fjallkust';
+import { fjalluddar, norrskenskanten } from '../src/varldar/fjallkust';
 import { HOJD } from '../src/varldar/norrskensfjallet';
 import { OKEN } from '../src/varldar/oknen';
 
@@ -80,7 +80,7 @@ test('vattnen i ruinen ringlar men blir aldrig så smala att någon kan hoppa ö
 });
 
 test('uddarna på fjället sitter på sin avsats, begraver ingenting och gör ingen klyfta så smal att någon kan hoppa över', () => {
-  const b = kapitel('norrskensfjallet')!, uddar = fjalluddar(HOJD), fel: string[] = [], stor = (q: Block) => q.typ === 'osynlig' && !q.rund && q.slutt === undefined;
+  const b = kapitel('norrskensfjallet')!, uddar = fjalluddar(HOJD, norrskenskanten(b.block)), fel: string[] = [], stor = (q: Block) => q.typ === 'osynlig' && !q.rund && q.slutt === undefined;
   const avstand = (u: Block, q: Block) => Math.hypot(Math.max(Math.abs(u.x - q.x) - q.b / 2, 0), Math.max(Math.abs(u.z - q.z) - q.d / 2, 0)) - u.b / 2;
   for (const u of uddar) {
     const namn = `udden vid ${u.x}, ${u.z}`, hemma = b.block.filter((q) => !uddar.includes(q) && q.typ === 'osynlig' && q.slutt === undefined && Math.abs(q.topp - u.topp) < 0.01 && (q.rund ? Math.hypot(u.x - q.x, u.z - q.z) < q.b / 2 : avstand(u, q) <= -u.b / 2));

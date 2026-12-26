@@ -295,7 +295,7 @@ export const INST = {
     /** Isen: hur bra tassarna får fäste när spaken är släppt, när hunden tar fart och när den bromsar. Sedan hur snabbt blocken glider, hur länge man knuffar innan de släpper, hur länge isbiten smälter och hur länge ett block står fel innan det glider hem. */
     is: { fotfaste: [0.12, 0.2, 0.42], fart: 6.6, knuff: 0.16, smalt: 2.6, hem: 1.1 },
     /** Det som stoppar isblocken. Istappen, i sekunder: hur länge den faller, står kvar (och efter två missar), välter och växer ut igen, och hur tjock den är. Snöhögarna: hur länge de är borta innan drevet lägger dit dem igen (och efter två missar), hur fort de växer och hur mycket som blir kvar när den stora trampar i dem. */
-    isstopp: { tapp: { faller: 0.3, star: 2.4, snall: 3.8, valter: 0.5, vaxer: 1.1, r: 0.2 }, hog: { drev: 2.4, snall: 4, vaxer: 0.7, kvar: 0.4 } },
+    isstopp: { tapp: { faller: 0.3, star: 2.4, snall: 3.8, mer: 1.6, valter: 0.5, vaxer: 1.1, r: 0.2 }, hog: { drev: 2.4, snall: 4, vaxer: 0.7, kvar: 0.4 } },
     /** Isfläckarna i snön: hur bra tassarna får fäste, hur mycket fortare än vanligt det går (m/s) och hur länge den som tar stopp mot något står still. */
     flack: { fotfaste: 0.12, extra: 1.2, vila: 0.35 },
     /** Norrskenet: sekunder för bågen att sänka sig och att lyfta igen, så långt ett skall lyser upp den och hur snabbt den svänger mellan två mål. */
@@ -312,7 +312,7 @@ export const INST = {
      */
     gondol: { kant: 1.35, ut: 1.5, rullar: 1.5, steg: 0.66, tag: 0.76, vila: 0.35, skall: 2.7, hjul: 0.42, ryck: 0.55, slinter: 0.8, lut: 0.4, karvar: 0.17, glid: 0.4, sidled: 3.4, by: { varsel: 1, jamn: 1.5, langst: 4.5, efter: 0.5 }, kana: 8.4 },
     /** Släden: farten, hur fort den går i sidled, farten nere i en spricka, hur långt skallet når framåt och så nära lavinen kommer. */
-    slade: { fart: 8.6, sidled: 6.2, spricka: 5, skall: 19, lavin: 5, vicka: 6.5 },
+    slade: { fart: 8.6, sidled: 6.2, spricka: 5, skall: 19, lavin: 5, vicka: 6.5, /** I det stora hoppet: farten i sidled när båda lutar sig åt samma håll, när en gör det, och så långt ut den kommer. */ luft: { ihop: 4.2, ensam: 0.8, langst: 3.8 } },
     /** Slungan: hur snabbt den lilla får fart runt pålen, hur mycket vännen hjälper till, farten när repet släpper (radianer per sekund), och snöbollens storlek före och efter den har rullat och hur länge den faller. */
     slunga: { driv: 0.95, hjalp: 0.35, max: 4.6, liten: 0.72, stor: 1.3, fall: 0.62 },
     /**
@@ -355,6 +355,11 @@ export const INST = {
      * Efter trogt sekunder utan framsteg blir det lite lättare.
      */
     kanon: { nar: [3.5, 16.5], tag: 0.3, pyser: 0.42, vrider: 0.8, vid: 0.6, arm: [2.35, 1.85], pump: 0.85, r: 1.8, traff: 1.55, fyller: 1.9, packar: 1.7, star: 15, smalter: 5, trogt: 9 },
+    /**
+     * Den blanka isen för två. ruta är rutornas storlek i meter, fart hur fort hundarna glider (från och till) och drag hur fort farten växer, vila en liten paus när det tar stopp, och faller sekunderna innan en istapp står i isen.
+     * sten är curlingstenen: farten och hur stor den är. ledtrad är sekunderna utan framsteg innan en pil växer fram i isen, först och när den har behövts många gånger. tanker är hur länge datorns hund tänker före varje drag, den lilla och den stora.
+     */
+    blank: { namn: 'blankis', ruta: 2.4, fart: [6.5, 10], drag: 7, vila: 0.12, faller: 0.35, sten: { fart: 3, r: 0.75 }, ledtrad: [14, 4], tanker: [0.4, 0.7] },
     /**
      * Ankarliften: farten upp (m/s), hur fort den kommer i gång, hur fort hundarna flyttar sig längs bygeln och hur långt ut de når (minus är över på vännens sida).
      * Bygeln: hur mycket tyngre den stora är, hur snabbt det väger över, hur mycket det bromsar och reser sig självt, och vid vilken lutning den tippar. isar är hur nära varandra de får stå.

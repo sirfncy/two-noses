@@ -114,6 +114,10 @@ export class Sladen {
   private nasta = 0;
   private faller: boolean[][];
   private spak: Styrning = STILLA;
+  /** Åt vilket håll var och en lutar sig, och hur långt åt sidan släden har svängt i det stora hoppet. */
+  readonly lutning: [number, number] = [0, 0];
+  svang = 0;
+  private svangfart = 0;
   /** Hur den stod i förra steget. Bilden ritar rörelsen däremellan. */
   forr = { x: 0, y: 0, z: 0, vinkel: 0, lut: 0, stig: 0, snurr: 0 };
   /** Hur många ramper de har träffat. */
@@ -190,6 +194,7 @@ export class Sladen {
     }
     if (s.hopp > 0) h.antalHopp++;
     if (vem === 'klibb') this.spak = s;
+    this.lutning[i] = s.x;
     const [x, y, z] = this.sits(vem);
     // I luften lättar de lite från sina platser.
     const latt = this.lage === 'hoppar' ? Math.sin(Math.min(1, this.tid / this.d.hopp.tid) * Math.PI) * (vem === 'skall' ? 0.75 : 0.35) : Math.max(0, this.over) * 0.16;
@@ -339,9 +344,14 @@ export class Sladen {
     const t = Math.min(1, this.tid / this.d.hopp.tid), fore = [this.y, this.z];
     if (t >= FLAMMAR && t - DT / this.d.hopp.tid < FLAMMAR) this.bygg.hand('fjall:flammar', this.x, this.y, this.z);
     [this.x, this.y, this.z] = flygvag(this.d.hopp, this.fran, t);
+    // I luften styr de med sin tyngd: lutar de sig åt samma håll svänger släden ordentligt, ensam bara lite. Mot slutet rätar den upp sig, så att den alltid landar mitt på toppen.
+    const [a, b] = this.lutning, ihop = a * b > 0 && Math.min(Math.abs(a), Math.abs(b)) > 0.3, hem = klam((t - 0.74) / 0.2, 0, 1), vill = (ihop ? Math.sign(a) * N.luft.ihop : ((a + b) / 2) * N.luft.ensam) * (1 - hem) - this.svang * 7 * hem;
+    this.svangfart += (vill - this.svangfart) * Math.min(1, 5 * DT);
+    this.svang = klam(this.svang + this.svangfart * DT, -N.luft.langst, N.luft.langst);
+    this.x += this.svang * (1 - mjuk(klam((t - 0.8) / 0.2, 0, 1)));
     this.stig += (Math.atan2(this.y - fore[0], fore[1] - this.z) * 0.8 - this.stig) * Math.min(1, 9 * DT);
-    this.vinkel *= 1 - 3 * DT;
-    this.lut = Math.sin(t * Math.PI * 2) * 0.12;
+    this.vinkel += (klam(-this.svangfart / 9, -0.4, 0.4) - this.vinkel) * Math.min(1, 5 * DT);
+    this.lut += (Math.sin(t * Math.PI * 2) * 0.12 + klam(this.svangfart / 12, -0.36, 0.36) - this.lut) * Math.min(1, 8 * DT);
     this.lavin += 6 * DT;
     if (t < 1) return;
     this.lage = 'landar';
@@ -371,9 +381,14 @@ export class Sladen {
     return this.lage === 'framme' ? ['sladen'] : [];
   }
   /** Datorns hund: den stora styr mot rampen och den lilla skäller på nästa gran. */
-  kompis(i: 0 | 1, s: Styrning, vila: () => boolean): Styrning | null {
+  kompis(i: 0 | 1, s: Styrning, vila: () => boolean, ledare = false): Styrning | null {
     if (this.v.hundar[i].ombord !== 'slade') return null;
     if (this.lage === 'vickar' && this.v.typer[i].formaga === 'skall') return { ...s, formaga: this.tid > 2.6 && vila() ? 1 : 0 };
+    // I luften lutar den sig med vännen, och annars mot nästa ben.
+    if (this.lage === 'hoppar') {
+      const van = this.lutning[i ? 0 : 1], ben = this.v.bana.godis.filter((b, m) => !this.v.godis.has(m) && b.z < this.z - 0.5 && b.z > this.d.hopp.till[2] && b.y > this.d.hopp.till[1] + 1).sort((p, q) => q.z - p.z)[0];
+      return { ...s, x: ledare || Math.abs(van) < 0.3 ? (ben ? klam((ben.x - this.x) * 0.7, -1, 1) : 0) : Math.sign(van) };
+    }
     if (this.lage !== 'aker') return s;
     const n = this.d.sprickor.findIndex((q) => q.z + q.d / 2 < this.z), q = this.d.sprickor[n];
     if (this.v.typer[i].formaga === 'klibb') {
