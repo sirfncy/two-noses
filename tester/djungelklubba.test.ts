@@ -45,6 +45,16 @@ test('den stora måste hoppa över klubban, annars blir det en kullerbytta och i
   }
 });
 
+test('den som skjuter på lite snett hålls bakom stenen och glider inte av den', async () => {
+  for (const snett of [-0.35, 0, 0.35]) {
+    const { v, K, L, S } = await framme(), d = K.d;
+    stall(v, S, d.start + N.r + 0.7, d.plats[1] + snett * 0.6);
+    kor(v, 6, () => par(L, STILLA, { ...STILLA, x: -0.93, z: snett }));
+    expect(K.haller, `snett ${snett}`).toBe(true);
+    expect(K.f).toBeGreaterThan(0.97);
+  }
+});
+
 test('ingen kommer runt porten, och ödlan går inte att klättra upp på', async () => {
   const { v, L, S } = await framme();
   for (const x of [-12, -6, 0, 2, 5, 12]) {
