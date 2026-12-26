@@ -30,7 +30,7 @@ export class TappLage {
   tid = 0;
   /** Skakar till av ett skall eller när blocket slår i: från 1 ner till 0. */
   skak = 0;
-  /** Så många gånger i rad den har vält till ingen nytta. Efter två står den längre. */
+  /** Så många gånger i rad den har vält till ingen nytta, eller kom för sent. Efter två står den längre, och sedan längre för varje gång, tills det räcker för vem som helst. */
   missar = 0;
   private kropp: Kroppen;
   constructor(private v: Varld, private bygg: Byggare, readonly d: Tapp, klar: boolean) {
@@ -46,7 +46,7 @@ export class TappLage {
     return this.lage === 'fast' ? 99 : this.lage === 'star' ? this.lange - this.tid : 0;
   }
   private get lange() {
-    return this.missar >= 2 ? N.tapp.snall : N.tapp.star;
+    return this.missar >= 2 ? N.tapp.snall + (this.missar - 2) * N.tapp.mer : N.tapp.star;
   }
   private till(lage: TappLage['lage']) {
     this.lage = lage;
@@ -63,6 +63,10 @@ export class TappLage {
     if (this.under()) return this.bygg.hand('fjall:darrar', x, rot - 0.6, z, i);
     this.till('faller');
     this.bygg.hand('fjall:tappen', x, rot, z, i);
+  }
+  /** Blocket åkte förbi innan den hade fallit. Det är också en miss. */
+  forSent() {
+    if (this.lage !== 'fast' && !this.star) this.missar++;
   }
   /** Blocket slog i den. Sitter det där det ska står de kvar så för gott. */
   slog(framme: boolean) {

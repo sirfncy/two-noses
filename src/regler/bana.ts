@@ -228,6 +228,8 @@ export interface Bana {
   godis: Godis[];
   ben: Guldben[];
   skalar: Skal[];
+  /** Har kapitlet fått fler skålar sedan en sparning gjordes: så många skålar som fanns då, och vilken skål var och en av dem är nu. Den första listan gäller också sparningar som inte säger hur många det var. */
+  forrSkalar?: { antal: number; nu: number[] }[];
   hyss: Hyss[];
   /** Den hittade saken i slutet, där hundarna ylar ihop. */
   sak?: { x: number; z: number; /** Så högt ligger marken där. */ y?: number; typ?: 'stovel' | 'mossa' | 'paraply' | 'kasse' | 'halsduk' | 'termos' | 'solglasogon' | 'solhatt' };
@@ -250,6 +252,11 @@ export const tomBana = (o: Partial<Bana> & Pick<Bana, 'id' | 'namn' | 'nr' | 'br
 /** Allt som måste vara löst för att stå vid en viss vattenskål. Används av menyn som hoppar mellan scener. */
 /** Så många ben är hela kapitlet värt: de små, och de stora som är värda flera var. */
 export const fullt = (b: Bana) => Math.min(INST.fullt, b.godis.length + b.ben.length * INST.guldben);
+/** Vilken skål en sparning gäller, även om kapitlet har fått fler skålar sedan dess. */
+export function sparadSkal(b: Bana, s: Pick<Sparat, 'skal' | 'skalar'>): number {
+  const forr = s.skalar === b.skalar.length ? undefined : s.skalar === undefined ? b.forrSkalar?.[0] : b.forrSkalar?.find((q) => q.antal === s.skalar);
+  return Math.max(0, Math.min(b.skalar.length - 1, forr ? forr.nu[s.skal] ?? 0 : s.skal));
+}
 /**
  * Godiset i en sparning pekas ut med nummer. Har kapitlet fått en ny lista sedan det sparades pekar numren fel.
  * Då får man igen lika stor del av godiset, och det är det första på vägen fram till skålen som räknas som taget.

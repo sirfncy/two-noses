@@ -204,9 +204,9 @@ export class Klon implements Tillagg {
     const k = this.rum.v.hundar[this.bar], nasta = this.d.golv[this.kula.nr + 1];
     return this.kula.nr < 2 && !this.klo.har && k.paMarken && k.z < nasta.fran;
   }
-  /** Går det att hoppa in? Inte förrän båda har kommit upp på våningen, för den som sitter i kulan kan inte hjälpa vännen upp. */
+  /** Går det att hoppa in? Inte förrän grinden i den sista muren är öppen, för den som sitter i kulan kan inte hjälpa vännen igenom. */
   get oppen() {
-    return !this.kula.inne && !this.klar && this.rum.klart('skopor');
+    return !this.kula.inne && !this.klar && this.rum.klart('lak2');
   }
   /** Bakom kulan står masten, så därifrån hoppar ingen in. */
   handling(h: HundLage, i: 0 | 1) {
@@ -289,6 +289,11 @@ export class Klon implements Tillagg {
   private get tar() {
     return F.klo.tar + Math.min(INST.fabrik.mest, this.missar) * F.klo.latt;
   }
+  /** Skulle klon få tag i vännen om någon tryckte nu? Knappen i bilden visar samma svar. */
+  get nar() {
+    const k = this.rum.v.hundar[this.bar], { klo } = this;
+    return !klo.har && this.gripbar && Math.hypot(k.x - klo.x, k.z - klo.z) < this.tar;
+  }
   /** Går vännen att lyfta? Den får gärna hoppa under tiden. Den som redan är framme på nästa golv får stå kvar där. */
   private get gripbar() {
     const k = this.rum.v.hundar[this.bar], golv = this.golv(k.x, k.z);
@@ -306,7 +311,7 @@ export class Klon implements Tillagg {
   steg() {
     const { klo, kula, rum } = this, k = rum.v.hundar[this.bar], tak = this.plats[1] + F.klo.tak;
     if (klo.lage === 'ner') {
-      const nara = Math.hypot(k.x - klo.x, k.z - klo.z), over = !klo.har && nara < this.tar && this.gripbar;
+      const nara = Math.hypot(k.x - klo.x, k.z - klo.z), over = this.nar;
       // Står vännen nästan rätt söker klon sig dit själv.
       const sok = (9 + this.missar * 2) * DT;
       if (over) (klo.x = mot(klo.x, k.x, sok)), (klo.z = mot(klo.z, k.z, sok));

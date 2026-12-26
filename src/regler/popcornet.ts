@@ -107,7 +107,7 @@ export class Popcornet implements Tillagg {
     if (this.klar) return null;
     if (i === this.K && this.paBalgen(h)) return { typ: 'egen', id: 'balgen' } as const;
     const { x, z } = this.d.ranna;
-    return i === this.E && !this.drar && this.uppe(h) && Math.hypot(h.x - x, h.z - z) < 1.7 ? ({ typ: 'egen', id: 'rannan' } as const) : null;
+    return i === this.E && !this.drar && this.uppe(h) && Math.hypot(h.x - x, h.z - z) < 1.7 ? ({ typ: 'egen', id: 'rannan', bett: { x, z, y: this.d.hylla.topp + 0.6 } } as const) : null;
   }
   gor(h: HundLage, _i: H, id: string) {
     if (id === 'balgen') this.trampa(h);

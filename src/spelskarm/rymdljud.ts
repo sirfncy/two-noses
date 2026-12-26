@@ -115,6 +115,7 @@ const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> = {
   } }),
   'rymd:platt': () => ({ in: [['skal-duns', 0.46, 0, { fart: 0.62, dovt: 1300 }], ['gnissel', 0.16, 0.1, { fart: 0.7, dovt: 1500 }]], ton: () => (glid(196, 82, 0.42, 0.24), tonen(147, 196, 0.5, { typ: 'triangle', styrka: 0.1, om: 0.75 })) }),
   'rymd:tarimot': () => ({ in: [['sten-duns', 0.2, 0, { fart: 1.3, dovt: 1300 }]], ton: () => klocka(294, 0.07, 0, 0.3) }),
+  'rymd:tappstuds': (liten) => ({ in: [['studs', 0.36, 0, { fart: liten ? 1.05 : 0.75 }]], ton: () => glid(liten ? 262 : 196, liten ? 659 : 523, 0.24, 0.14) }),
   'rymd:studsmatta': () => ({ in: [['studs', 0.42, 0, { fart: 0.8 }]], ton: () => (glid(196, 523, 0.26, 0.17), klocka(784, 0.08, 0.05, 0.5)) }),
   'rymd:bonk': () => ({ in: [['studs', 0.2, 0, { fart: 1.3, dovt: 1500 }]], ton: () => klocka(440, 0.1, 0, 0.25) }),
   'rymd:gravfram': (_, nr) => ({ in: [['grus', 0.3, 0, { fart: 1 + nr * 0.1, dovt: 1800, langd: 0.22 }], ['sten-duns', 0.14, 0.03, { fart: 1.5, dovt: 1500 }]], annars: () => brus(0.16, 900, 0.18), ton: () => klocka([392, 440, 523.3][Math.min(2, Math.max(0, nr - 1))], 0.08, 0, 0.3) }),

@@ -26,8 +26,8 @@ const SAND = { v0: -10.4, v1: -35, h0: -13, h1: -38, natt0: -57.6, natt1: -84.2 
 export const OBELISK: Stolpe = { id: 'obelisk', x: -4.5, z: -20.4, h: 8, r: 0.95, topp: 1.5 };
 const VISARE = { x: 3, z: -9, r: 2.5, fran: -0.17, till: -3.32 };
 const O: [number, number, number] = [-2.9, -29.75, 2.2];
-/** Det mindre soluret, som lyssnar efter skall. Det står i dammen bredvid ön: platsen, och hur högt tavlan sitter. */
-export const LYSSNAREN = [0.35, 1.05, -30.7] as const;
+/** Det mindre soluret, som lyssnar efter skall. Det står i dammen bredvid ön, så långt ut att den som ramlar i emellan får plats att sjunka: platsen, och hur högt tavlan sitter. */
+export const LYSSNAREN = [0.8, 1.05, -30.7] as const;
 /** Skuggorna tvärs över den högra vägen. Pelarna i dammen pekar åt höger och de bortom vägen åt vänster. */
 const RAD: Okenplan['solur']['rad'] = [{ id: 'skugga1', z: -16.55, timme: 0 }, { id: 'skugga2', z: -21.55, timme: 1 }, { id: 'skugga3', z: -27.05, timme: 0 }, { id: 'skugga4', z: -33.05, timme: 1 }];
 const PELARE: Stolpe[] = RAD.map(({ id, z, timme }) => ({ id, x: timme ? 4.1 : 14.9, z, h: 7.2, r: 0.95, topp: 1.1 }));
@@ -153,7 +153,8 @@ export const OKEN: Okenplan = {
       { ben: 8, m: 9, sida: 0, typ: 'lucka' },
     ],
     trangt: [[4, 5, 27], [6, 3, 16]],
-    upp: [[0, 38.6, -462.4], [0, 42, -463.6], [0, 47.5, -463.6], [0, 54.2, -463.2], [-5.6, 57.6, -469.5], [-3, 56, -478.5], [6.4, 53, -478], [9.2, 49.4, -466], [4.6, 46.8, -455.6], [0.6, 45.2, -454.8], [0, PYRAMID.tak + 0.3, -460]],
+    // Den lutar framåt hela vägen upp. Annars byter framåt och bakåt plats, och hundarna med dem.
+    upp: [[0, 38.6, -462.4], [0, 42, -463.3], [0, 47.5, -463.6], [0, 54.2, -465], [-5.6, 57.6, -469.5], [-3, 56, -478.5], [6.4, 53, -478], [9.2, 49.4, -466], [4.6, 46.8, -455.6], [0.6, 45.2, -454.8], [0, PYRAMID.tak + 0.3, -460]],
     vila: [-6.8, -457.6, Math.PI - 0.5],
     av: [[-2.3, PYRAMID.tak, -463.6], [2.3, PYRAMID.tak, -463.6]], tak: PYRAMID.tak,
   },
@@ -291,14 +292,23 @@ const moment: Moment[] = [
   {
     id: 'visaren', scen: 0, x: VISARE.x, z: VISARE.z, nara: 16, klar: (v) => o(v).solur.framme || over(v, SAND.h1),
     // Den lilla går i skuggan, nästan längst ut.
-    skall: (v) => { const [ax, az, bx, bz] = o(v).sol.skuggan(OBELISK), f = 0.93; return { x: ax + (bx - ax) * f, z: az + (bz - az) * f, nara: 0.35 }; },
+    skall: (v, i) => {
+      const [ax, az, bx, bz] = o(v).sol.skuggan(OBELISK), f = 0.93, h = v.hundar[i];
+      // Står den på vännens sida av dammen går den runt hörnet först.
+      if (h.x > DAMM.x1 - 1 && h.z < DAMM.z0 + 0.6) return { x: DAMM.x1 + 0.9, z: DAMM.z0 + 1.6, nara: 0.4 };
+      return { x: ax + (bx - ax) * f, z: az + (bz - az) * f, nara: 0.35 };
+    },
     klibb: (v) => { const [x, z] = o(v).solur.spets(0.4); return { x, z, nara: 0.5, gor: 'hall' }; },
   },
   {
     id: 'timmarna', scen: 0, x: O[0], z: O[1], nara: 26, direkt: true, klar: (v) => o(v).solur.forbi,
+    // Bakom dammen kommer den lilla ingen vart om vännen är kvar långt före: så långt ifrån varandra får de inte gå.
+    fel: (v, i) => { const h = v.hundar[i], van = v.hundar[i ? 0 : 1]; return i === v.med('skall') && h.z < DAMM.z1 + 0.5 && h.x > DAMM.x0 - 0.5 && van.z > SAND.h1 && Math.hypot(van.x - h.x, van.z - h.z) > 22; },
     // Den lilla skäller när vännen står svalt och väntar på nästa skugga. Är vännen över går den själv vidare.
     skall: (v) => {
-      const q = o(v).solur, van = v.hundar[v.med('klibb')];
+      const q = o(v).solur, van = v.hundar[v.med('klibb')], h = v.hundar[v.med('skall')];
+      // Kommer den bakifrån går den runt dammens hörn först.
+      if (van.z >= SAND.h1 && h.z < DAMM.z1 + 0.5 && h.x > DAMM.x0 - 0.5) return h.z > DAMM.z1 - 0.9 ? { x: h.x, z: DAMM.z1 - 1.4, nara: 0.2 } : { x: DAMM.x0 - 1.1, z: DAMM.z1 - 1.4, nara: 0.4 };
       return van.z < SAND.h1 ? { x: O[0] - 1, z: SAND.v1 - 1.6 } : { x: O[0], z: O[1], nara: 0.9, gor: q.redo > 0.6 ? 'skall' : undefined };
     },
     klibb: (v, i) => {
@@ -355,7 +365,8 @@ const moment: Moment[] = [
     id: 'visan', scen: 2, z: -307.6, klar: (v) => o(v).orm.vers >= OKEN.orm.verser.length,
     skall: () => ({ x: OKEN.orm.liten[0], z: OKEN.orm.liten[1], nara: 0.4 }), klibb: () => ({ x: OKEN.orm.stor[0], z: OKEN.orm.stor[1], nara: 0.4 }),
   },
-  { id: 'trappan', scen: 2, x: ORMVAG[0][0], z: ORMVAG[0][2], direkt: true, klar: (v) => v.hundar.every((h) => h.z < AVSATS.z && h.y > AVSATS.topp - 0.5), skall: uppfor, klibb: uppfor },
+  // Den som redan står uppe på hyllan är långt från svansen. Datorns hund ska komma efter ändå, uppför ormen.
+  { id: 'trappan', scen: 2, x: ORMVAG[0][0], z: ORMVAG[0][2], nara: 30, direkt: true, klar: (v) => v.hundar.every((h) => h.z < AVSATS.z && h.y > AVSATS.topp - 0.5), skall: uppfor, klibb: uppfor },
   {
     id: 'salen', scen: 3, z: -354.6, klar: (v) => o(v).ping.klar && o(v).ping.tid > INST.oken.ping.smalter,
     skall: () => ({ x: OKEN.sal.platser[0][0], z: OKEN.sal.platser[0][1], nara: 0.4 }), klibb: () => ({ x: OKEN.sal.platser[1][0], z: OKEN.sal.platser[1][1], nara: 0.4 }),

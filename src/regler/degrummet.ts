@@ -1,7 +1,7 @@
 import { INST } from '../installningar';
 import type { P3, Rum } from './fabriken';
 import type { Styrning } from './styrning';
-import type { Glid, Tillagg } from './tillagg';
+import { medKlocka, type Glid, type Tillagg } from './tillagg';
 import type { HundLage } from './varld';
 
 /**
@@ -130,7 +130,7 @@ export class Kexet implements Tillagg {
     rum.bygg.framsteg();
   }
   glider(): Glid[] {
-    return [[this.kex, ['x', 'y', 'z', 'snurr']], [this, ['skutt']], ...this.bitar.flat().map((q): Glid => [q, ['t']])];
+    return [[this.kex, ['x', 'y', 'z', 'snurr']], [this, ['skutt']], ...this.bitar.flat().flatMap((q) => medKlocka(q, ['t']))];
   }
   losta() {
     return Array.from({ length: this.nr }, (_, n) => `kexet${n}`);
@@ -276,7 +276,7 @@ export class Flotten implements Tillagg {
     });
   }
   glider(): Glid[] {
-    return [[this, ['z', 'y', 'isar', 'ryck']], ...(this.sprang ? [[this.sprang, ['t']] as Glid] : []), ...this.bitar.map((q): Glid => [q, ['t']])];
+    return [[this, ['z', 'y', 'isar', 'ryck']], ...(this.sprang ? [[this.sprang, ['t']] as Glid] : []), ...this.bitar.flatMap((q) => medKlocka(q, ['t']))];
   }
   losta() {
     return this.klar ? ['flotten'] : [];
@@ -291,6 +291,9 @@ export interface Degdata {
   /** Fliken på degen som man håller i. */
   flik: [x: number, z: number];
 }
+/** Degens flik ligger snett åt vänster på golvet. `langt` är hur långt från fästet: 1 är snibben som den stora tar i munnen, 2 är där hon står. */
+export const degflik = ({ flik: [x, z] }: Degdata, langt = 1): [x: number, z: number] => [x - 0.87 * langt, z + 0.5 * langt];
+
 export class Degen implements Tillagg {
   /** Hur högt degen har jäst, 0–1, och hur högt den syns just nu. */
   mal = 0;
@@ -308,7 +311,8 @@ export class Degen implements Tillagg {
     return this.rum.v.hundar[this.rum.v.med('klibb')].fast === 'degen';
   }
   grepp() {
-    return this.klar ? [] : [{ id: 'degen', x: this.d.flik[0], z: this.d.flik[1] }];
+    const [x, z] = degflik(this.d);
+    return this.klar ? [] : [{ id: 'degen', x, z, r: -3.9, mun: this.d.flik }];
   }
   formaga(h: HundLage, _i: 0 | 1, vad: 'skall' | 'klibb') {
     const { d } = this, dx = Math.max(0, Math.abs(h.x - d.x) - d.b / 2), dz = Math.max(0, h.z - d.fran, d.till - h.z);

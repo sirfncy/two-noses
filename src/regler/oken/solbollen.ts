@@ -97,6 +97,7 @@ export class Solbollen {
     this.lage = 'flyger';
     this.tid = 0;
     this.flyg = tid * this.lugnet.tid;
+    this.svavar = 0;
     const slut = kant(till, sida ? -0.75 : 0.75);
     // En låg båge rakt över, så att bollen går att följa med ögonen.
     this.vag = mellan.length ? [fran, ...mellan, slut] : [fran, [(fran[0] * 2 + slut[0]) / 3, Math.max(fran[1], slut[1]) + 0.75, (fran[2] * 2 + slut[2]) / 3], [(fran[0] + slut[0] * 2) / 3, Math.max(fran[1], slut[1]) + 0.75, (fran[2] + slut[2] * 2) / 3], slut];
@@ -121,9 +122,13 @@ export class Solbollen {
     this.via = -1;
     this.skicka(sida ? 0 : 1, this.takt(), fran);
   }
+  /** Så länge har bollen svävat framför spegeln och väntat på den som är sen. */
+  private svavar = 0;
   /** Den stora släpper bollen: via lampan hon siktar på, rakt över till vännen, eller rakt in i väggen. */
   private slapp() {
-    const w = N.traff * this.lugnet.marginal, n = this.vinklar.findIndex((a) => Math.abs(a - this.sikte) < w), fran = this.plats();
+    // Med hjälpen räcker det att ha siktat förbi lampan: bollen söker sig till den närmaste som är släckt.
+    const w = N.traff * this.lugnet.marginal, slackt = this.vinklar.map((a, k) => (this.tanda[k] ? 9 : Math.abs(a - this.sikte))), sokt = slackt.indexOf(Math.min(...slackt));
+    const n = this.lugnet.hjalper && this.sikte > N.traff + 0.06 ? sokt : this.vinklar.findIndex((a) => Math.abs(a - this.sikte) < w), fran = this.plats();
     if (n < 0 && this.sikte > N.traff + 0.06) return this.missa(1);
     this.via = n;
     this.returer++;
@@ -195,7 +200,11 @@ export class Solbollen {
         this.bygg.framsteg();
         if (this.tanda.every(Boolean)) (this.del = 2), (this.antal = 0);
       }
-      if (this.kvar() < -N.efter * this.lugnet.marginal) this.missa(this.sida);
+      if (this.kvar() < -N.efter * this.lugnet.marginal) {
+        // Efter några missar svävar den kvar framför spegeln en stund.
+        if (this.lugnet.hjalper && (this.svavar += DT) < N.svavar) this.tid -= DT;
+        else this.missa(this.sida);
+      }
     } else if (this.lage === 'halls') {
       const haller = this.v.hundar[this.hund(1)].fast === 'spegeln';
       if (haller) this.holl = true;

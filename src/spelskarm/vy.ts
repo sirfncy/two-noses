@@ -380,8 +380,9 @@ export class Vy {
     this.kam.setViewOffset(innerWidth, innerHeight, 0, -innerHeight * this.lutar, innerWidth, innerHeight);
     // Solens skuggor och det som ritas hör till det bilden visar. I spelet är det hundarna.
     const sx = mix(utsikt?.x ?? x, x, hem), sz = mix(utsikt?.z ?? z, z, hem);
-    this.sol.position.set(sx - 14, y + 34, sz + 12);
-    this.sol.target.position.set(sx, y, sz - 8);
+    const vand = KAPITELVYER[v.bana.miljo]?.vand?.(v) ?? 0;
+    this.sol.position.set(sx - 14, y + 34, sz + 12 + 20 * vand);
+    this.sol.target.position.set(sx, y, sz - 8 + 20 * vand);
     // Bakom sin vanliga plats ser kameran lika långt in i banan som annars, varken mer eller mindre.
     const bakom = utsikt ? 0 : Math.max(0, this.kam.position.z - hemma);
     // Dimman ligger nära på marken. Under flygturen syns det lite längre, så att man hinner väja.
@@ -393,6 +394,7 @@ export class Vy {
     if (!utsikt) {
       // Så långt framför kameran börjar bilden för något som är sju meter högt. Det som ligger närmare behöver bara kasta skugga.
       const ner = Math.asin(-this.kam.getWorldDirection(this.blick).y) + ((this.kam.fov / 2 + 6) * Math.PI) / 180, nara = ner < 1.5 ? (this.kam.position.y - y - 7) / Math.tan(Math.max(0.2, ner)) : -9;
+      if (vand > 0) return this.varld!.rita(t, dt, andel, z, x, vand > 0.95 ? 27 : dis.far - bakom - a, kz + 10 + vand * 34, kz);
       return this.varld!.rita(t, dt, andel, z, x, dis.far - bakom - a, kz + 10, kz, kz - nara + 3);
     }
     // Tittar kameran åt sidan eller bakåt syns också det som ligger bakom den.

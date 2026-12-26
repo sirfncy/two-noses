@@ -14,7 +14,7 @@ import type { HundLage } from './varld';
 const F = INST.fabrik.socker, DT = INST.steg;
 /** Radien på faten. De står på en fot, så att ingen kliver i dem. */
 export const FAT = 0.34;
-/** Vikten hänger i det stora hjulet och handtaget i det lilla på samma axel. Därför går vikten dubbelt så långt som handtaget, och därför är den så tung att dra. */
+/** Vikten hänger i det stora hjulet, och repet som den stora drar i går över det lilla på samma axel. Därför går vikten dubbelt så långt som hon backar, och därför är den så tung att dra. */
 export const HJUL = { stort: 0.42, litet: 0.21 } as const;
 export interface Hammardata {
   id: string;
@@ -22,7 +22,7 @@ export interface Hammardata {
   x: number;
   z: number;
   r: number;
-  /** Så högt sitter axeln, och där hänger handtaget i sidled. */
+  /** Så högt sitter axeln, och där hänger repet i sidled. Den stora backar bort från vikten med änden i munnen. */
   h: number;
   rep: number;
   /** Faten dit bitarna flyger. Bara den som fatet är till för äter ur det. */
@@ -46,6 +46,8 @@ export interface Hammare {
   topp: number;
   /** Sekunder kvar som den är sprucken. */
   spricka: number;
+  /** Hur många gånger sprickorna har flutit ihop igen utan att vännen hann skälla. */
+  missar: number;
   /** Sekunder sedan slaget, och sedan toppen gick sönder. */
   slag: number;
   sonder: number;
@@ -58,6 +60,12 @@ export interface Droppe { flack: Flack; fall: number }
 export interface Ran { ligger: boolean; /** Sekunder sedan den föll eller lades dit. */ t: number }
 /** Handtagets plats, och de två stolparna som bär axeln. */
 export const handtaget = ({ rep, z }: Hammardata): [x: number, z: number] => [rep, z - HJUL.stort - HJUL.litet];
+/** Åt vilket håll hon backar: bort från vikten. */
+const HALL = ({ x, rep }: Hammardata) => Math.sign(rep - x);
+/** Här ligger repets lösa ände. */
+export const repanden = (d: Hammardata): [x: number, z: number] => [d.rep + HALL(d) * 1.2, d.z + 0.1];
+/** Här står den stora när hon tar änden i munnen, och så här långt har hon backat när vikten är `lyft` på väg upp. */
+export const backar = (d: Hammardata, lyft = 0): [x: number, z: number] => [d.rep + HALL(d) * (2.2 + lyft * F.backar), d.z + 0.55];
 export const stolpar = ({ x, z, r }: Hammardata): [x: number, z: number, r: number][] => [-1, 1].map((s) => [x + s * (r + 0.3), z - HJUL.stort, 0.17]);
 
 export class Sockret implements Tillagg {
@@ -80,7 +88,7 @@ export class Sockret implements Tillagg {
   constructor(private rum: Rum, readonly d: Sockerdata, private band: Banden, private klibbet: Klibbet) {
     const { bygg } = rum, { bro } = d, bit = (bro.fran - bro.till) / bro.antal;
     this.klar = bygg.lost('ranbron');
-    this.hammare = d.hammare.map((q) => ({ d: q, lyft: 0, faller: false, topp: 1, spricka: 0, slag: 9, sonder: 9, hog: false, fat: q.fat.map((k) => ({ d: k, lage: 'tomt', t: 0 })) }));
+    this.hammare = d.hammare.map((q) => ({ d: q, lyft: 0, faller: false, topp: 1, spricka: 0, missar: 0, slag: 9, sonder: 9, hog: false, fat: q.fat.map((k) => ({ d: k, lage: 'tomt', t: 0 })) }));
     for (const q of d.hammare) {
       bygg.rund(q.x, q.h, q.z, q.r, q.h, true);
       for (const [x, z, r] of stolpar(q)) bygg.rund(x, q.h, z, r, q.h, true);
@@ -99,8 +107,8 @@ export class Sockret implements Tillagg {
   /** Står hunden på golvet bortom bandet, eller bortom bron? */
   overBandet = (h: HundLage) => h.z < this.bandet.b.till[0] - 0.2 && h.y > -0.3;
   overBron = (h: HundLage) => h.z < this.d.bro.till - 0.2 && h.y > -0.3;
-  /** Det går lättare efter två missar. */
-  private snallt = (n: 0 | 1) => this.missar[n] >= 2;
+  /** Det går lite lättare för varje miss. */
+  private hjalp = (n: 0 | 1) => Math.min(INST.fabrik.mest, this.missar[n]);
 
   steg() {
     const { v, bygg } = this.rum;
@@ -123,7 +131,7 @@ export class Sockret implements Tillagg {
     const { v, bygg } = this.rum, { d } = q, haller = v.hundar.some((h) => h.fast === d.id);
     q.slag += DT;
     q.sonder += DT;
-    q.spricka = Math.max(0, q.spricka - DT);
+    if (q.spricka > 0 && (q.spricka = Math.max(0, q.spricka - DT)) <= 0) q.missar++;
     if (!q.hog && q.sonder > F.ny * 0.5) q.topp = Math.min(1, q.topp + DT / (F.ny * 0.5));
     if (q.faller) {
       q.lyft -= DT / F.faller;
@@ -150,7 +158,7 @@ export class Sockret implements Tillagg {
     bygg.hand('fabrik:hammaren', d.x, d.stor ? 1.9 : 1.3, d.z, undefined, +d.stor);
     if (q.topp < 1 || q.hog) return;
     if (!d.stor) return this.krossa(q);
-    q.spricka = F.sprucken;
+    q.spricka = F.sprucken + Math.min(INST.fabrik.mest, q.missar) * F.latt.sprucken;
     bygg.hand('fabrik:krack', d.x, 1.2, d.z);
     bygg.framsteg();
   }
@@ -183,9 +191,18 @@ export class Sockret implements Tillagg {
     this.rum.bygg.hand('fabrik:mums', h.x, h.y + 0.4, h.z, i);
     this.rum.bygg.framsteg();
   }
-  /** Den som äter står still med nosen i fatet, och sedan bär det av. */
-  styr(h: HundLage, i: 0 | 1) {
-    const q = this.ater[i];
+  /** Den som äter står still med nosen i fatet, och sedan bär det av. Den som har tagit repet i munnen backar, och vikten går upp lika mycket. */
+  styr(h: HundLage, i: 0 | 1, s: Styrning) {
+    const q = this.ater[i], tung = this.hammare.find((w) => w.d.id === h.fast);
+    if (tung && this.storlek(i) === 'stor') {
+      if (!s.hallerFormaga || h.bubbla || h.ombord) return (h.fast = ''), false;
+      const { d } = tung, [x, z] = backar(d, tung.lyft), [rx, rz] = handtaget(d), f = Math.min(1, DT * 10), sida = Math.atan2(rx - h.x, rz - h.z) - h.vinkel, dx = (x - h.x) * f;
+      h.x += dx;
+      h.z += (z - h.z) * f;
+      h.vinkel += Math.atan2(Math.sin(sida), Math.cos(sida)) * f;
+      Object.assign(h, { vx: Math.abs(dx) > 0.004 ? 1.8 * Math.sign(dx) : 0, vz: 0, vy: 0, snurr: 0, knuffar: false, paMarken: true, mun: true, hallerFormaga: true });
+      return true;
+    }
     if (!q) return false;
     if (h.bubbla || h.ombord) return (this.ater[i] = null), false;
     q.t += DT;
@@ -194,7 +211,7 @@ export class Sockret implements Tillagg {
     Object.assign(h, { vx: 0, vz: 0, vy: 0, snurr: 0, knuffar: false, fast: '', hallerFormaga: false });
     if (q.t < F.ater) return true;
     this.ater[i] = null;
-    this.rus[i] = this.hela[i] = F.rus + (q.fat === this.faten[0] && this.snallt(0) ? F.latt.rus : 0);
+    this.rus[i] = this.hela[i] = F.rus + (q.fat === this.faten[0] ? this.hjalp(0) * F.latt.rus : 0);
     this.rum.bygg.hand('fabrik:rus', h.x, h.y + 0.4, h.z, i);
     return true;
   }
@@ -219,7 +236,7 @@ export class Sockret implements Tillagg {
     if (klar || fart > -1 || !this.rum.v.hundar.some((h) => h.z < b.fran[0] + 12 && h.z > b.till[0] - 8)) return;
     this.tills -= DT;
     if (this.tills > 0) return;
-    this.tills = F.dropp.mellan * (this.snallt(0) ? F.latt.mellan : 1);
+    this.tills = F.dropp.mellan * (1 + this.hjalp(0) * F.latt.mellan);
     this.sida = -this.sida;
     droppar.push({ fall: 0, flack: { x: b.x + this.sida * F.dropp.sida, z: d.dropp.z, r: F.dropp.r, vz: 0 } });
   }
@@ -229,10 +246,10 @@ export class Sockret implements Tillagg {
   paBron = (h: HundLage) => Math.abs(h.x - this.d.bro.x) < this.d.bro.b / 2 + 0.5 && h.z < this.d.bro.fran && h.z > this.d.bro.till && h.y > -0.5;
   /** Hur långt bron har rasat. Den väntar en liten stund på den som är sist, och sedan går det undan. När båda springer faller rånen precis bakom tassarna på den sista. */
   get front() {
-    const { v } = this.rum, { fas, d: { bro } } = this, { vantar, fart } = this.snallt(1) ? F.latt : F.bro;
+    const { v } = this.rum, { fas, d: { bro } } = this, vantar = F.bro.vantar + this.hjalp(1) * F.latt.vantar;
     if (fas.nu !== 'rasar') return 0;
     const sist = v.hundar.every(this.overBron) ? 99 : v.hundar.every((h) => this.paBron(h) || this.overBron(h)) ? bro.fran - Math.max(...v.hundar.map((h) => h.z)) - F.bro.halar : 0;
-    return Math.max(0, (fas.t - vantar) * fart, sist);
+    return Math.max(0, (fas.t - vantar) * F.bro.fart, sist);
   }
   private rasa() {
     const { v, bygg } = this.rum, { ran, fas, former, d: { bro } } = this, bit = (bro.fran - bro.till) / bro.antal, nagon = v.hundar.some(this.paBron);
@@ -272,14 +289,14 @@ export class Sockret implements Tillagg {
   }
 
   grepp() {
-    return this.d.hammare.map((d) => { const [x, z] = handtaget(d); return { id: d.id, x, z }; });
+    return this.d.hammare.map((d) => { const [x, z] = repanden(d); return { id: d.id, x, z, mun: handtaget(d), r: -3.9 }; });
   }
   runt() {
     const { hammare, dropp: { tunna } } = this.d;
     return [[tunna.x, tunna.z, tunna.r] as [number, number, number], ...hammare.flatMap((q): [number, number, number][] => [[q.x, q.z, q.r], ...stolpar(q), ...q.fat.map((f): [number, number, number] => [f.x, f.z, FAT])])];
   }
   glider(): Glid[] {
-    return [...this.hammare.flatMap((q): Glid[] => [...medKlocka(q, ['slag', 'sonder'], ['lyft', 'topp']), ...q.fat.map((r): Glid => [r, r.lage === 'flyger' ? ['t'] : []])]), ...this.droppar.map((q): Glid => [q, ['fall']]), ...this.ran.map((q): Glid => [q, q.t > 0 ? ['t'] : []])];
+    return [...this.hammare.flatMap((q): Glid[] => [...medKlocka(q, ['slag', 'sonder'], ['lyft', 'topp']), ...q.fat.filter((r) => r.lage === 'flyger').flatMap((r) => medKlocka(r, ['t']))]), ...this.droppar.map((q): Glid => [q, ['fall']]), ...this.ran.flatMap((q) => medKlocka(q, ['t']))];
   }
   losta() {
     return this.klar ? ['ranbron'] : [];

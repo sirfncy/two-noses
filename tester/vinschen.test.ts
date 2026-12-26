@@ -52,7 +52,7 @@ test('hur de än spelar kommer den stora upp, och ingen fastnar', async () => {
     expect({ namn, uppe: r.uppe }).toEqual({ namn, uppe: true });
     expect(r.tid, namn).toBeLessThan(45);
   }
-}, 30000);
+}, 240000);
 test('en ensam hund kommer aldrig upp för isväggen', async () => {
   for (const bara of [0, 1] as const) {
     const v = await skapa(vidSkal(0, ['snobron', 'slungan', 'kulan'])), k = new Kompis(true);

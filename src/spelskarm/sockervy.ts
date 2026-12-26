@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import { HUNDAR } from '../karaktarer';
 import type { Fabriken } from '../regler/fabriken';
-import { HJUL, handtaget, stolpar, type Hammardata } from '../regler/sockret';
+import { HJUL, repanden, stolpar, type Hammardata } from '../regler/sockret';
 import { oron } from './chokladhund';
 import { fjader, klam, mjuk, P, polkapinne, polkaror, Skara, synsVid, TON, virvel, type G, type P3 } from './fabriksform';
 import { boll, brada, cyl, farga, hud, ihop, kantad, lada, pa, piller, ring, ror, slump, svarv } from './former';
@@ -10,6 +10,7 @@ import type { Hund } from './hund';
 import { VEMFARG } from './ringar';
 import { Repen } from './slang';
 import { Handlingsknapp } from './symbol';
+import { Tamp } from './tamp';
 import type { Pensel, Varldsvy } from './varldsvy';
 
 /** Sockerruset i bild: vikterna som krossar sockertopparna, faten, klibbet som droppar på bandet, bron av rån och det som syns på den som har ätit. */
@@ -27,13 +28,11 @@ const viktform = () => ihop([
   svarv([[0, 0], [0.62, 0], [0.7, 0.05], [0.69, 0.12], [0.655, 0.27], [0.67, 0.275], [0.645, 0.4], [0.625, 0.405], [0.54, 0.66], [0.5, 0.72], [0.4, 0.75], [0.395, 0.755], [0, 0.76]], (x, y, z) => (y > 0.272 && y < 0.402 ? GUL : y > 0.752 || (y < 0.06 && Math.hypot(x, z) > 0.65) ? '#6d5a72' : TON.lakrits), 30),
   pa(cyl(0.1, 0.16, 0.08, '#6d5a72', 14), 0, 0.78, 0), pa(ring(0.15, 0.055, TON.gradde), 0, 0.86, 0),
 ]);
-/** Axeln: en polkagris med det stora hjulet över vikten i origo och det lilla över handtaget, `l` meter bort längs x. */
+/** Axeln: en polkagris med det stora hjulet över vikten i origo och det lilla över repet som den stora drar i, `l` meter bort längs x. */
 const axelform = (r: number, l: number) => {
   const hjul = (x: number, R: number, b: number) => [pa(cyl(R, R, b, TON.lakrits, 20), x, 0, 0, [0, 0, P / 2]), ...[-1, 1].map((s) => pa(virvel(R * 1.36, 0.1, { rander: 4, vrid: 0.7, n: 6 }).rotateY((s * P) / 2), x + s * (b / 2 + 0.04), 0, 0))];
   return ihop([polkaror([[-r - 0.62, 0, 0], [l + 0.45, 0, 0]], 0.1, { rander: 2, varv: 0.55, sidor: 12 }), ...hjul(0, HJUL.stort, 0.24), ...hjul(l, HJUL.litet, 0.18)]);
 };
-/** Handtaget: en gul stång med en kula nertill, så att svansen inte glider av. Repet sitter i öglan upptill, i origo. */
-const handtagsform = () => ihop([pa(cyl(0.095, 0.095, 0.62, (_x, y) => (Math.abs(y) < 0.09 ? TON.gradde : GUL), 12), 0, -0.42, 0), pa(boll(0.19, GUL, 14), 0, -0.76, 0), pa(boll(0.13, '#ffd277', 12), 0, -0.1, 0), pa(ring(0.09, 0.035, TON.gradde), 0, 0.03, 0)]);
 /** Sockertoppen i sitt papper. Det är blått om den lilla äter den, och delat i båda färgerna om båda behövs. */
 function toppform({ r, h }: (typeof TOPP)[number], stor: boolean): G {
   const N = 44, profil: [number, number][] = [[0, 0], [r * 0.96, 0], [r, h * 0.05], [r * 0.95, h * 0.2], [r * 0.8, h * 0.45], [r * 0.58, h * 0.7], [r * 0.38, h * 0.88], [r * 0.24, h * 0.965], [r * 0.1, h * 0.995], [0, h]];
@@ -124,7 +123,7 @@ export function sockervy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
 
   // ---------- Det som rör sig ----------
   const L = Math.abs(hammare[0].rep - hammare[0].x), r0 = hammare[0].r;
-  const axlar = new Skara(vy, axelform(r0, L), 2), vikter = new Skara(vy, viktform(), 2, { kant: 0.045 }), handtag = new Skara(vy, handtagsform(), 2, { kant: 0.035, skugga: false }), rep = new Repen(46, 0.05);
+  const axlar = new Skara(vy, axelform(r0, L), 2), vikter = new Skara(vy, viktform(), 2, { kant: 0.045 }), rep = new Repen(24, 0.05);
   vy.rot.add(rep.g);
   const toppar = TOPP.map((q, i) => new Skara(vy, toppform(q, !!i), 1)), hogen = new Skara(vy, hogform(), 1), skarvor = new Skara(vy, farga(new THREE.IcosahedronGeometry(1, 0), (x, y) => (x + y > 0.3 ? '#ffffff' : '#dbe7f8')), 34, { kant: 0.025, skugga: false });
   const sprickor = new THREE.Mesh(sprickform(TOPP[1]), new THREE.MeshBasicMaterial({ vertexColors: true })), hel = sprickor.geometry.index!.count;
@@ -136,10 +135,7 @@ export function sockervy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
   const ranen = new Skara(vy, ranform(bro.b / 2 - 0.02, bit - 0.07), bro.antal * 2, { kant: 0.035 });
   const strossel = new Skara(vy, piller(0.05, 0.13, '#ffffff'), 90, { kant: 0.014, skugga: false, farger: true }), blank = new Skara(vy, blankform(), 6, { kant: 0, skugga: false, material: new THREE.MeshBasicMaterial({ vertexColors: true }) });
 
-  const lage = S.hammare.map((q, i) => ({ q, i, y: BORD + TOPP[i].h, v: 0, hand: vy.ring(1.15, 'klibb', 'hall', q.d.rep, 0.05, handtaget(q.d)[1]) }));
-  /** Vikten hänger i det stora hjulet och handtaget i det lilla, så handtaget går hälften så långt åt andra hållet. */
-  const drag = (h: Hammardata, y: number) => (h.stor ? 2.35 : 2.3) - (y - BORD) * (HJUL.litet / HJUL.stort);
-  for (const l of lage) vy.grepp.set(l.q.d.id, () => { const [x, z] = handtaget(l.q.d); return { p: [x, drag(l.q.d, l.y) - 0.42, z], r: 0.1, ut: 0.55 }; });
+  const lage = S.hammare.map((q, i) => ({ q, i, y: BORD + TOPP[i].h, v: 0, hand: vy.ring(1.15, 'klibb', 'hall', repanden(q.d)[0], 0.05, repanden(q.d)[1]), tamp: new Tamp(vy, 'klibb', [repanden(q.d)[0], 0, repanden(q.d)[1]], 0.05) }));
   const spranga = vy.ring(hammare[1].r + 0.45, 'skall', 'klick', hammare[1].x, 0.05, hammare[1].z), knapp = new Handlingsknapp('skall', 0.8, 34);
   // Den sitter framför bordet, så att både vikten och toppen syns.
   knapp.g.position.set(hammare[1].x, 0.95, hammare[1].z + hammare[1].r + 0.75);
@@ -149,7 +145,7 @@ export function sockervy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
   const A = new V3(), B = new V3();
 
   /** Vikten, axeln, repen och toppen i en av hammarna. */
-  const rita = (l: (typeof lage)[number], dt: number) => {
+  const rita = (l: (typeof lage)[number], t: number, dt: number) => {
     const { q, i } = l, { d } = q, topp = TOPP[i], s = VIKT[i], hogst = d.h - 0.62 - VIKTH * s, sida = Math.sign(d.rep - d.x), axel = d.z - HJUL.stort;
     // Den lilla toppen kläms ihop under vikten. Den stora håller emot och sjunker bara en aning.
     const vila = BORD + (q.hog ? 0.42 : q.faller && !d.stor ? 0.02 : q.topp * topp.h * 0.985), mal = vila + (hogst - vila) * q.lyft - (d.stor && !q.hog && q.slag < 0.3 ? 0.1 * Math.sin(q.slag * 30) * Math.exp(-q.slag * 12) : 0);
@@ -157,10 +153,9 @@ export function sockervy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
     else (l.y = mal), (l.v = 0);
     vikter.satt(d.x, l.y, d.z, [0, 0.2, 0], s);
     axlar.satt(d.x, d.h, axel, [(l.y / HJUL.stort) * -sida, sida < 0 ? P : 0, 0], [Math.abs(d.rep - d.x) / L, 1, 1]);
-    const hy = drag(d, l.y), hz = axel - HJUL.litet;
-    handtag.satt(d.rep, hy, hz);
     rep.lagg(A.set(d.x, d.h, d.z), B.set(d.x, l.y + 0.86 * s, d.z), 0);
-    rep.lagg(A.set(d.rep, d.h, hz), B.set(d.rep, hy + 0.05, hz), 0);
+    // Repet över det lilla hjulet ligger på golvet, tills hon tar det i munnen och backar.
+    l.tamp.rita(t, dt, B.set(d.rep, d.h, axel - HJUL.litet), vy.v.hundar[K].fast === d.id ? K : null);
     const hojd = Math.min(q.topp * topp.h, l.y - BORD + 0.015);
     if (!q.hog && q.topp > 0.02 && hojd > 0.03) {
       // En ny topp kommer upp genom bordet och lyfter vikten.
@@ -177,13 +172,13 @@ export function sockervy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
 
   vy.uppdatera.push((t, dt) => {
     const syns = synsVid(vy, mittz, 60, 44);
-    for (const k of [axlar, vikter, handtag, ...toppar, hogen, skarvor, bitar.skall, bitar.klibb, droppar, ranen]) k.borja();
+    for (const k of [axlar, vikter, ...toppar, hogen, skarvor, bitar.skall, bitar.klibb, droppar, ranen]) k.borja();
     rep.borja();
     const { klar: over, fart } = S.bandet, [liten, stor] = [E, K].map((i) => vy.v.hundar[i]), [forsta, andra] = S.hammare;
-    if (syns) for (const l of lage) if (synsVid(vy, l.q.d.z, 40, 16)) rita(l, dt);
-    // Handtagens ringar: den första när vännen behöver en bit, och den andra tills toppen är krossad.
+    if (syns) for (const l of lage) if (synsVid(vy, l.q.d.z, 40, 16)) rita(l, t, dt);
+    // Repens ringar: den första när vännen behöver en bit, och den andra tills toppen är krossad.
     const behovs = [!over && forsta.fat[0].lage === 'tomt' && !S.rus[E] && !S.ater[E] && !S.overBandet(liten), !andra.hog && !S.klar];
-    lage.forEach((l, i) => l.hand.rita(t, dt, { visa: behovs[i] && !vy.film, nara: vy.lockar(l.q.d.rep, handtaget(l.q.d)[1], 3, (k) => k.formaga === 'klibb'), haller: stor.fast === l.q.d.id }));
+    lage.forEach((l, i) => l.hand.rita(t, dt, { visa: behovs[i] && !vy.film, nara: vy.lockar(...repanden(l.q.d), 3, (k) => k.formaga === 'klibb'), haller: stor.fast === l.q.d.id }));
     // Knappen över den stora toppen gungar medan vikten är på väg, och när den spricker är det nu.
     const nu = andra.spricka > 0, snart = (nu || andra.lyft > 0.2) && !vy.film;
     knapp.rita(t, dt, snart, nu);
@@ -221,7 +216,7 @@ export function sockervy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
         if (kvar > 0.02) ranen.satt(bro.x + s * (halv + arm - Math.cos(a) * arm + fall * 0.9), y - Math.sin(Math.min(a, 1.5)) * arm * (1 - klam(fall * 2)), mal - fall * (slump(n, 4) - 0.5) * 2, [fall * (slump(n, s + 3) - 0.5) * 5, 0, s * a], kvar);
       }
     });
-    for (const k of [axlar, vikter, handtag, ...toppar, hogen, skarvor, bitar.skall, bitar.klibb, droppar, ranen]) k.klar();
+    for (const k of [axlar, vikter, ...toppar, hogen, skarvor, bitar.skall, bitar.klibb, droppar, ranen]) k.klar();
     rep.klar();
   });
 

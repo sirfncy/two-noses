@@ -37,7 +37,8 @@ test('det som rör sig i reglerna rör sig i varje bild, även på en snabb skä
       if (!s) kvar.set(sak, (s = new Map()));
       s.set(namn, r.get(namn)! > 10 && Math.abs(mitt[i] - b) < 1e-9 ? (s.get(namn) ?? 0) + 1 : 0);
       if (s.get(namn)! > 4 && !OSYNLIGT.test(vag)) still.set(vag, (still.get(vag) ?? 0) + 1);
-      if (Math.abs(mitt[i] - b) > 1e-9 && Math.abs(b - a) > 0.6) hopp.set(vag, Math.max(hopp.get(vag) ?? 0, Math.abs(b - a)));
+      // Ett ryck från noll till ett får glida, men en plats eller en klocka som börjar om får det inte.
+      if (Math.abs(mitt[i] - b) > 1e-9 && Math.abs(b - a) > 1) hopp.set(vag, Math.max(hopp.get(vag) ?? 0, Math.abs(b - a)));
     });
   }
   expect(v.klar).toBe(true);

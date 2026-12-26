@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { INST } from '../installningar';
-import { FLYTER, SKUMBIT, type Bit } from '../regler/degrummet';
+import { degflik, FLYTER, SKUMBIT, type Bit } from '../regler/degrummet';
 import type { Fabriken } from '../regler/fabriken';
 import { LANDAR, RULLE, rullens } from '../regler/snodden';
 import { boll, farga, glsl, hud, ihop, pa, ring, ror, sak, slump, svarv, utanSkugga } from './former';
@@ -253,18 +253,25 @@ const bulle = (): G => {
 function degvy(vy: Varldsvy, f: Fabriken) {
   const { deg: D } = f, { x, b, fran, till, flik } = D.d, zm = (fran + till) / 2, d = fran - till, skall = vy.v.med('skall');
   const NX = 5, NZ = 3, bx = b / NX, bz = (d + 0.5) / NZ, bullar = new Skara(vy, bulle(), NX * NZ, { kant: 0.05 }), lage = Array.from({ length: NX * NZ }, () => ({ h: D.niva, v: 0, tyngd: 0 }));
-  // Fliken hänger upp över kanten, och den stora håller i den.
+  // Fliken hänger upp över kanten, och den stora drar i den med munnen.
   const tunga = grupp(vy, flik[0], 0, flik[1], 4), lapp = sak(farga(hud(([[0.74, 0.06, 0.06], [0.62, 0.09, 0.3], [0.35, 0.11, 0.44], [-0.05, 0.12, 0.52], [-0.45, 0.02, 0.6], [-0.9, -0.5, 0.66], [-1.5, -0.95, 0.72]] as const).map(([c, y, br]) => Array.from({ length: 16 }, (_, i): P3 => { const a = (i / 16) * 2 * P; return [Math.cos(a) * br, y + Math.sin(a) * 0.13 * Math.min(1, br * 2.4), c]; })), true, false), (_a, y) => (y > 0.14 ? '#fff3d6' : '#f3d5a2')), 0.045);
   tunga.add(lapp);
+  tunga.rotation.order = 'YXZ';
   let drag = 0;
-  vy.grepp.set('degen', () => ({ p: [flik[0], 0.2, flik[1] + 0.62 + drag * 0.35], r: 0.2, ut: 0.45 }));
-  const krets = vy.ring(1.05, 'klibb', 'hall', flik[0], 0.05, flik[1] + 1.35), antal = Math.ceil(1 / F.deg.skall), skallring = vy.ring(1.15, 'skall', 'flera', 1.4, 0.05, fran + 1.7, antal), knapp = new Handlingsknapp('skall', 0.8), over = grupp(vy, 1.4, 2.5, fran + 1.7, 4);
+  const [snibbx, snibbz] = degflik(D.d), stor = vy.v.med('klibb'), snett = Math.atan2(snibbx - flik[0], snibbz - flik[1]), spets = { snett, upp: 0, langd: 1 };
+  const krets = vy.ring(1.05, 'klibb', 'hall', snibbx, 0.05, snibbz), antal = Math.ceil(1 / F.deg.skall), skallring = vy.ring(1.15, 'skall', 'flera', 1.4, 0.05, fran + 1.7, antal), knapp = new Handlingsknapp('skall', 0.8), over = grupp(vy, 1.4, 2.5, fran + 1.7, 4);
   over.add(knapp.g);
   vy.uppdatera.push((t, dt) => {
     bullar.borja();
     if (synsVid(vy, zm, 46, 18)) {
       drag += ((D.hallet ? 1 : 0) - drag) * Math.min(1, dt * 8);
-      lapp.scale.set(1 - drag * 0.14, 1 + drag * 0.1, 1 + drag * 0.42);
+      if (D.hallet) {
+        // Snibben följer med munnen, och degen töjs ut dit.
+        const m = vy.munnar[stor], bort = Math.hypot(m.x - flik[0], m.z - flik[1]);
+        Object.assign(spets, { snett: Math.atan2(m.x - flik[0], m.z - flik[1]), upp: Math.atan2(m.y - 0.06, bort), langd: Math.hypot(bort, m.y) / 0.74 });
+      }
+      tunga.rotation.set(-spets.upp * drag, snett + Math.atan2(Math.sin(spets.snett - snett), Math.cos(spets.snett - snett)) * drag, 0);
+      lapp.scale.set(1 - drag * 0.2, 1 + drag * 0.1, 1 + drag * (spets.langd - 1));
       lage.forEach((q, n) => {
         // Varje bulle jäser för sig: de närmast den som skäller först, och alla dallrar.
         const i = n % NX, j = Math.floor(n / NX), px = x + (i - (NX - 1) / 2) * bx, pz = fran + 0.25 - (j + 0.5) * bz, sen = 0.42 * klam((Math.abs(px - 1.4) / 9 + (fran - pz) / d) * 0.62), mal = mjuk(D.niva, sen, 1 - 0.42 + sen + 0.02);
@@ -276,7 +283,7 @@ function degvy(vy: Varldsvy, f: Fabriken) {
         bullar.satt(px, -1.34, pz, [0, 0, 0], [(bx / 2) * (0.7 + 0.315 * q.h) * (2 - puls), (0.3 + q.h * 1.07) * puls * ner, (bz / 2) * (0.7 + 0.315 * q.h) * (2 - puls)]);
       });
       const kan = !D.klar && !vy.film, nara = vy.lockar(1.4, fran + 1.7, 4.5, (k) => k.formaga === 'skall');
-      krets.rita(t, dt, { visa: kan, nara: vy.lockar(flik[0], flik[1] + 1.3, 3, (k) => k.formaga === 'klibb'), haller: D.hallet });
+      krets.rita(t, dt, { visa: kan, nara: vy.lockar(snibbx, snibbz, 3, (k) => k.formaga === 'klibb'), haller: D.hallet });
       skallring.rita(t, dt, { visa: kan, nara: nara && D.hallet, fyllt: D.mal / F.deg.skall });
       knapp.rita(t, dt, kan && D.hallet && Math.hypot(vy.v.hundar[skall].x - 1.4, vy.v.hundar[skall].z - fran - 1.7) < 5, true);
     }

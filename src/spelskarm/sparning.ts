@@ -9,12 +9,16 @@ const lagret = (l?: Lager): Lager => l ?? localStorage;
 /** I den första versionen hade trädgården tio vattenskålar. Här är den skål som ligger på samma ö nu. */
 const GAMLA_SKALAR = [0, 1, 2, 2, 3, 3, 4, 4, 4, 5];
 
+/** Skålar som har kommit till mitt i ett kapitel: numret som skålen efter dem hade, och pusslet som alla nyare sparningar därifrån känner till. */
+const NYA_SKALAR: Record<string, [fran: number, pussel: string][]> = { djungeln: [[2, 'sten0'], [5, 'flygodlorna']] };
+
 export function lasSparat(text: string | null): Sparat | null {
   try {
     const s = JSON.parse(text ?? '');
     if (s?.v === 1) Object.assign(s, { v: 2, skal: GAMLA_SKALAR[s.skal] ?? 0 });
     const tal = (a: unknown) => Array.isArray(a) && a.every((n) => Number.isInteger(n) && n >= 0);
     const ok = s?.v === 2 && typeof s.bana === 'string' && Number.isInteger(s.skal) && s.skal >= 0 && Array.isArray(s.losta) && s.losta.every((l: unknown) => typeof l === 'string') && tal(s.godis) && tal(s.ben) && typeof s.klar === 'boolean';
+    if (ok) for (const [fran, pussel] of NYA_SKALAR[s.bana] ?? []) if (s.skal >= fran && !s.losta.includes(pussel)) s.skal++;
     return ok ? s : null;
   } catch {
     return null;

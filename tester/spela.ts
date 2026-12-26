@@ -12,9 +12,9 @@ export const spelare = (bana: Bana) => {
     v.auto[0] = v.auto[1] = true;
     return v;
   };
-  const vidSkal = (skal: number, losta: string[] = []): Sparat => ({ v: 2, bana: bana.id, skal, losta, godis: [], ben: [], klar: false });
+  const vidSkal = (skal: number, losta: string[] = []): Sparat => ({ v: 2, bana: bana.id, skal, losta, godis: [], ben: [], klar: false, skalar: bana.skalar.length });
   async function spela(o: { bara?: 0 | 1; sparat?: Sparat; sekunder?: number; extra?: boolean; till?: (v: Varld) => boolean; varje?: (v: Varld) => void } = {}) {
-    const v = await skapa(o.sparat), k = [new Kompis(true, o.extra), new Kompis(true, o.extra)], slut = (o.sekunder ?? 300) / INST.steg;
+    const v = await skapa(o.sparat), k = [new Kompis(true, o.extra), new Kompis(true, o.extra)], slut = (o.sekunder ?? 480) / INST.steg;
     let n = 0;
     for (; n < slut && !v.klar && !o.till?.(v); n++) {
       const s = ([0, 1] as const).map((i): Styrning => (o.bara === undefined || o.bara === i ? k[i].las(v, i) : STILLA));
@@ -23,7 +23,9 @@ export const spelare = (bana: Bana) => {
     }
     return { v, tid: n * INST.steg, moment: v.moment()?.id, lage: v.hundar.map((h) => [h.x, h.y, h.z].map((q) => +q.toFixed(1))) };
   }
-  return { skapa, vidSkal, spela };
+  /** Skålen närmast före ett moment. */
+  const skalFore = (id: string) => { const m = bana.moment.find((q) => q.id === id)!; return bana.skalar.filter((s) => s.z > m.z).length - 1; };
+  return { skapa, vidSkal, spela, skalFore };
 };
 /** Går mot en punkt och hoppar hela tiden om det behövs. */
 export const mot = (v: Varld, i: 0 | 1, x: number, z: number, hopp = false): Styrning => {
@@ -39,7 +41,7 @@ export const stall = (v: Varld, i: 0 | 1, x: number, z: number, y = 0) => {
   w.inre[i].trygg = [x, y, z];
 };
 /** Spelaren går framåt själv när momentet inte kräver något, som en människa skulle göra. Datorn är en vanlig kompis. */
-export async function medKompis(bana: Bana, dator: 0 | 1, sekunder = 400) {
+export async function medKompis(bana: Bana, dator: 0 | 1, sekunder = 560) {
   const v = await spelare(bana).skapa(), jag = new Kompis(true), ai = new Kompis(), langst: Record<string, number> = {};
   let sist = -1, still = 0;
   for (let n = 0; n < sekunder / INST.steg && !v.klar; n++) {
