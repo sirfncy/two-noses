@@ -43,6 +43,8 @@ export class Krokodilfloden extends Del {
   readonly hem: [number, number] = [0, 0];
   private ryggar: Kroppen[];
   private gapen: Kroppen[];
+  /** Ligger hunden i floden? Varje plums är en miss, så att hjälpen växer även för den som ramlar i. */
+  private blot = [false, false];
 
   constructor(v: Varld, bygg: Byggare, skutt: Skuttare, readonly d: Krokplan) {
     super(v, bygg, skutt);
@@ -110,6 +112,7 @@ export class Krokodilfloden extends Del {
   steg() {
     const { d, v } = this, S = v.hundar[this.stor], pa = v.hundar.map((h) => this.pa(h));
     v.hundar.forEach((h, i) => { const n = d.strander.findIndex(([a, b]) => h.z < a + 0.1 && h.z > b - 0.1); if (n >= 0 && h.paMarken && h.y < 0.2 && h.y > -0.1) this.hem[i] = n; });
+    v.hundar.forEach((h, i) => { const ner = !this.klar && h.y < -0.6 && h.z < d.strander[0][1] && h.z > d.strander[3][0]; if (ner && !this.blot[i]) this.lugnet.miss(); this.blot[i] = ner; });
     if (!this.klar && v.hundar.every((h) => h.z < d.strander[3][0] && h.y > -0.3 && !h.bubbla)) {
       this.klar = true;
       this.bygg.hand('dino:floden', 0, 1, d.strander[3][0]);
@@ -124,7 +127,7 @@ export class Krokodilfloden extends Del {
     this.krokar.forEach((q, k) => {
       const p = d.krokar[k], x = q.x, lugn = this.klar;
       if (p.etapp === 1) q.x = d.bort + (p.x - d.bort) * mjuk(this.drag);
-      if (p.etapp === 2) { const u = p.rad ? this.fas * 2 : this.fas * 2 - 1; q.x = p.x + (u > 0 && u < 1 ? Math.sin(Math.PI * u) * mjuk(klam(Math.min(u, 1 - u) * 5)) * N.simmar * (p.ut ?? 1) : 0); }
+      if (p.etapp === 2) { const u = p.rad ? this.fas * 2 : this.fas * 2 - 1; q.x = p.x + (u > 0 && u < 1 ? Math.sin(Math.PI * u) * mjuk(klam(Math.min(u, 1 - u) * 5)) * (N.simmar / this.lugnet.marginal) * (p.ut ?? 1) : 0); }
       pa.forEach((n, i) => { if (n === k) this.bygg.skjuts(i as H, (q.x - x) / DT, 0); });
       this.gapet(q, k, pa);
       // Tyngden: den stora får dem att vakna.
@@ -145,6 +148,8 @@ export class Krokodilfloden extends Del {
     // Den öppnar aldrig när någon står på nosen, och vid tredje missen väntar den tills den stora är över.
     const nos = pa.some((n, i) => n === k && this.v.hundar[i].z > q.z + 1), S = this.v.hundar[this.stor], vantar = this.lugnet.hjalper && q.stangt > 0 && S.z > q.z;
     if (!vantar) q.stangt = Math.max(nos ? 0.3 : 0, q.stangt - DT);
+    // Är den lilla redan över når inget skall hit. Då håller de stängt, så att den stora inte blir kvar för alltid.
+    if (this.hem[this.liten] > 2 && this.hem[this.stor] < 3) q.stangt = Math.max(q.stangt, 1.2);
     const mal = q.stangt > 0.75 ? 0 : q.stangt > 0 ? 0.14 : 1, fore = q.gap;
     q.gap += klam(mal - q.gap, -DT / 0.12, DT / 0.5);
     if (fore <= 0.3 && q.gap > 0.3) this.bygg.hand('dino:gapar', q.x, 0.8, q.z + KROK.gap, undefined, k);
@@ -208,7 +213,15 @@ export class Krokodilfloden extends Del {
   private echo(h: HundLage, i: H, s: Styrning, pa: number): Styrning | null {
     const { d } = this, van = this.v.hundar[i ? 0 : 1], e = Math.min(this.hem[i ? 0 : 1], 2) as 0 | 1 | 2, tryck = { formaga: +(this.v.stegNr % 14 === 0) };
     if (van.z > d.strander[0][1] + 5) return ga(s, h, -0.8, d.strander[0][1] + 1, 0.4);
-    if (this.hem[i ? 0 : 1] > 2) return this.fram(h, s, pa, d.strander[3][0] - 1.6);
+    if (this.hem[i ? 0 : 1] > 2) {
+      // Är vännen redan över ställer hon sig mitt för en rad först. Annars går hon rakt ut i floden mellan dem, gång på gång.
+      const n = this.hem[i], start = d.strander[n][1];
+      if (pa < 0 && n !== 1 && n < 3 && h.z > start) {
+        const rad = n ? this.valjer(i) : 0, x = rad === null ? 0 : d.krokar[this.rad(n as 0 | 2, rad)[0]].x;
+        if (rad === null || Math.abs(h.x - x) > 0.35) return ga(s, h, x, start + 0.9, 0.3);
+      }
+      return this.fram(h, s, pa, d.strander[3][0] - 1.6);
+    }
     if (e === 1) {
       if (pa >= 0 && d.krokar[pa].etapp !== 1) return this.fram(h, s, pa, d.strander[1][0] - 1);
       if (this.fast) return h.z > d.strander[2][0] ? this.fram(h, s, pa, d.strander[2][0] - 1) : ga(s, h, -0.8, d.strander[2][1] + 1.6, 0.5);
