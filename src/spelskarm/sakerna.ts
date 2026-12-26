@@ -40,7 +40,8 @@ export function byggMugg(): Mugg {
   const ora = ror([[0.44, 0.9, 0], [0.66, 0.92, 0], [0.8, 0.76, 0], [0.8, 0.52, 0], [0.66, 0.34, 0], [0.43, 0.34, 0]], 0.072, HUSSE.mork, 30, 12);
   form.add(sak(ihop([kantad(kropp), kantad(ora)]), 0.034));
   // Locket sitter på ett gångjärn vid kanten bakom.
-  const L = svarv([[0, 0], [0.53, 0], [0.545, 0.05], [0.535, 0.13], [0.46, 0.2], [0.2, 0.235], [0, 0.24]], (_, y) => (y > 0.17 ? '#2a5288' : HUSSE.mork), 40);
+  // Undersidan har en ljus krage som passar ner i muggen, så att det syns att det är ett lock även när det står öppet.
+  const L = svarv([[0, -0.05], [0.31, -0.05], [0.314, -0.07], [0.37, -0.07], [0.395, -0.05], [0.4, -0.004], [0.404, 0], [0.53, 0], [0.545, 0.05], [0.535, 0.13], [0.46, 0.2], [0.2, 0.235], [0, 0.24]], (x, y, z) => (y > 0.17 ? '#2a5288' : y < -0.002 && Math.hypot(x, z) > 0.312 ? HUSSE.vit : HUSSE.mork), 40);
   const l = sak(ihop([kantad(L), kantad(pa(piller(0.075, 0.12, HUSSE.vit), 0, 0.27, 0.24, [0.3, 0, 0]), 0.8), kantad(pa(boll(0.085, HUSSE.vit, 14), 0, 0.27, -0.06, [0, 0, 0], [1, 0.7, 1]), 0.8)]), 0.034);
   l.position.z = 0.5;
   lock.position.set(0, H - 0.01, -0.5);
