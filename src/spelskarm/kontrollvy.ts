@@ -304,7 +304,8 @@ function spritsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     klick.borja();
     stross.borja();
     klickar.forEach((q, n) => {
-      const antal = lager[n], platt = 1 - (1 - F.sprits.kvar) * sprits.platt[n], hel = (q.topp * platt) / antal, f0 = fyllt[n] * antal, bred = 1 + 0.2 * sprits.platt[n], skak = sprits.skakar(n), vagg = Math.sin(t * 17 + n) * 0.05 * skak;
+      // Den som sjunker får bara bli lite bredare. Kroppen är lika smal som förut, och den lilla står tätt intill.
+      const antal = lager[n], platt = 1 - (1 - F.sprits.kvar) * sprits.platt[n], hel = (q.topp * platt) / antal, f0 = fyllt[n] * antal, bred = 1 + 0.05 * sprits.platt[n], skak = sprits.skakar(n), vagg = Math.sin(t * 17 + n) * 0.05 * skak;
       for (let i = 0; i < antal && f0 > i; i++) { const s = klam(f0 - i), sist = i === antal - 1; const br = (0.5 + 0.5 * mjuk(s)) * (1.07 - 0.12 * (i / Math.max(1, antal - 1))), hj = ((hel + (sist ? 0.04 : 0.15)) / 0.5) * mjuk(s); klick.satt(q.x + vagg * (i / antal), i * hel - 0.05, q.z, [0, i * -VRID * 0.77 + n, 0], [br * bred, hj, br * bred]); }
       klar[n] = fyllt[n] >= 1 ? Math.min(1, klar[n] + dt * 2.2) : 0;
       if (klar[n] > 0) for (let i = 0; i < 7; i++) { const a = i * 0.9 + n, d = 0.78 + slump(i, n) * 0.24; stross.satt(q.x + Math.cos(a) * d + vagg, q.topp * platt + 0.03 + (1 - klar[n]) * 1.4, q.z + Math.sin(a) * d, [0, a * 3, 0], klar[n], STROSSEL[(i + n) % 5]); }

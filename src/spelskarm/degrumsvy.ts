@@ -185,7 +185,8 @@ function snoddvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   allt.add(snodd.g, skal);
   skal.add(ogla);
   vy.grepp.set('snodden', () => { const [a, b, c] = S.sked; return { p: [a, b + 0.12, c + 1.06], r: 0.13, ut: 0.5 }; });
-  hoppain(vy, 'skall', 0, z, 'skeden', () => (S.vem === null && !S.klar && vy.v.hundar[vy.v.med('skall')].z > z - 6 ? [x + 1.35, Math.max(z + 1.15, S.sked[2])] : null), 6);
+  // Medan den lilla flyger över floden är knappen borta.
+  hoppain(vy, 'skall', 0, z, 'skeden', () => (S.vem === null && !S.klar && S.sedan > 1.4 && vy.v.hundar[vy.v.med('skall')].z > z - 6 ? [x + 1.35, Math.max(z + 1.15, S.sked[2])] : null), 6);
   const krets = vy.ring(1.05, 'klibb', 'hall', x, 0.05, z + 1.95), punkter = Array.from({ length: N }, () => new THREE.Vector3()), parlor = new Skara(vy, boll(0.13, '#ffffff', 8), 16, { kant: 0.03, skugga: false, farger: true });
   let syns = 0;
   vy.uppdatera.push((t, dt) => {
