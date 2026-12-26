@@ -125,7 +125,7 @@ export function oasen(s: Scen): Del {
   // Marknaden är bakom kameran när de har kommit runt sjön. Då behövs inte dess skuggor heller.
   // Det som ligger på borden och hänger i snörena är så litet att skuggan inte syns, men den kostar lika mycket som sakerna själva.
   const marknaden = [skarm(vy, -193, 26, fram, 0.05, LUFT), skarm(vy, -193, 26, smatt, 0.05, LUFT, false)];
-  skarm(vy, -219, 28, bak, 0.05, LUFT);
+  skarm(vy, -233, 52, bak, 0.05, LUFT);
   // Utanför banan, på dynerna.
   for (let i = 0; i < 15; i++) {
     const sida = i % 2 ? 1 : -1, z = -180 - i * 4.4 - slump(i, 2) * 2, x = sida * (16.4 + slump(i, 5) * 6.5), y = yta(x, z) - 0.1;

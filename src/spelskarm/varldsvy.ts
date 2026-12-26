@@ -93,7 +93,7 @@ export class Varldsvy {
   tillNederkanten = false;
   /** Rita inga skuggor från det som ligger långt fram i diset. */
   naraSkuggor = false;
-  readonly bitar: { g: THREE.Object3D; z: number; d?: number; klipp?: Klipp; ring?: THREE.Object3D; skuggor?: THREE.Object3D[] }[] = [];
+  readonly bitar: { g: THREE.Object3D; z: number; d?: number; klipp?: Klipp; ring?: THREE.Object3D; skuggor?: THREE.Object3D[]; hem?: [plats: number, z: number] }[] = [];
   readonly uppdatera: ((t: number, dt: number) => void)[] = [];
   /** Hur långt bilden har kommit mellan två steg i reglerna, 0–1. */
   andel = 1;
@@ -874,10 +874,16 @@ gl_FragColor=vec4(f,a);
     this.fjarran.position.set(kx * 0.8, 0, kz);
     const slut = this.tillDimman ? Math.max(kz - sikt, kam - dimma.langt.value) : kz - sikt, narmast = this.tillNederkanten ? Math.min(bak, nederkant + 5) : bak;
     for (const b of this.bitar) {
-      const z = b.ring ? b.g.position.z + b.ring.position.z : b.z;
-      b.g.visible = z - (b.d ?? 0) / 2 < (b.klipp ? bak : narmast) && z + (b.d ?? 0) / 2 > slut;
+      const syns = (z: number) => z - (b.d ?? 0) / 2 < (b.klipp ? bak : narmast) && z + (b.d ?? 0) / 2 > slut;
+      let z = b.ring ? b.g.position.z + b.ring.position.z : b.z;
+      b.g.visible = syns(z);
+      // Har saken flyttat sig sedan den byggdes syns den också där den är nu, annars försvinner den mitt framför hundarna.
+      if (b.hem?.[1] !== b.z) b.hem = [b.g.position.z, b.z];
+      const bort = b.ring ? 0 : b.g.position.z - b.hem[0];
+      if (bort && !b.g.visible && syns(z + bort)) (b.g.visible = true), (z += bort);
       // Det som ligger nedanför bilden kastar ändå skugga några meter in i den.
-      if (b.g.visible) b.klipp?.(bak - 5, slut - 4, kam - dimma.langt.value + 6, kz - 27, Math.min(bak - 5, nederkant));
+      const n = Math.max(0, -bort), l = Math.max(0, bort);
+      if (b.g.visible) b.klipp?.(bak - 5 + n, slut - 4 - l, kam - dimma.langt.value + 6 - l, kz - 27 - l, Math.min(bak - 5, nederkant) + n);
       // Långt fram i diset syns ingen skugga. Det som är hopslaget slutar kasta sin på samma avstånd, se raden ovanför.
       if (!(this.tillNederkanten || this.naraSkuggor) || !b.g.visible || b.klipp || z + Math.min(b.d ?? 0, 4) / 2 > kz - 27 === !b.skuggor) continue;
       if (b.skuggor) b.skuggor.forEach((o) => (o.castShadow = true)), (b.skuggor = undefined);

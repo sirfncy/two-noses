@@ -26,6 +26,7 @@ const duk: unknown = new Proxy(() => {}, { get: (_, n) => (n === Symbol.toPrimit
 const sidan = globalThis as Record<string, unknown>;
 sidan.document ??= { createElement: () => ({ style: {}, getContext: () => duk }), getElementById: () => ({ style: {} }), addEventListener() {}, hidden: false };
 sidan.addEventListener ??= () => {};
+sidan.Path2D ??= class { constructor() { return duk as object; } };
 sidan.matchMedia ??= () => ({ matches: false });
 Object.assign(sidan, { innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1 });
 
