@@ -76,7 +76,7 @@ export function flygodlorna(s: Scen): Del {
   const frukter = D.hinder.flatMap((q, k) => {
     if (q.typ !== 'frukt') return [];
     // Lianen över ravinen som stjälken hänger i.
-    fast.stort.lagg(ihop([lian([-13.4, 0, 0], [13.4, 0, 0], 1.1, 0.13, 12, k), lian([q.x, -0.95, 0], [q.x, -7.3, 0], 0, 0.055, 7, k + 4)]), 0, 13.6, q.z);
+    fast.stort.lagg(ihop([lian([-13.4, 0, 0], [13.4, 0, 0], 1.1, 0.13, 12, k), lian([q.x, -0.95, 0], [q.x, -10.5, 0], 0, 0.055, 7, k + 4)]), 0, 16.8, q.z);
     const m = sam.sak(klase());
     vy.rot.add(m);
     return [{ m, q, k, tagen: R.rojt[k] === 1 ? 9 : 0, fran: new THREE.Vector3(q.x, 6.1, q.z) }];
