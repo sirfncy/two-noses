@@ -353,6 +353,27 @@ test('degen jäser bara klart när vännen håller i fliken, och sjunker annars 
   const tid = kor(v, 8, (n) => [n % 54 ? STILLA : SKALL, HALL], () => f.deg.klar);
   expect(tid).toBeLessThan(6);
 });
+test('den fjärde armen fastnar när hon släpper precis efter skallet, och annars far den upp med henne igen', async () => {
+  const spela = async (slapper: number, mest: number) => {
+    const { v, f } = await vid(3, 'arm0', 'arm1', 'arm2'), m = f.maskin, q = m.armar[3], { x, z } = q.a;
+    stall(v, K, x - 1.7, z + 0.6), stall(v, E, x - 2.6, z + 1.6);
+    let sedan = -1, uppe = 0, skall = 0;
+    for (let n = 0; n < mest / INST.steg && q.lage !== 'fast'; n++) {
+      const skaller = q.lage === 'lyfter' && q.kvar <= 0 && q.t > 0.8;
+      if (skaller) (sedan = 0), skall++;
+      else if (sedan >= 0) sedan += INST.steg;
+      uppe = Math.max(uppe, v.hundar[K].y);
+      v.steg([skaller ? SKALL : STILLA, sedan >= slapper && sedan < slapper + 0.3 ? STILLA : HALL]);
+    }
+    return { fast: q.lage === 'fast', skall, uppe, missar: q.missar };
+  };
+  const ratt = await spela(0.4, 8), sen = await spela(1.1, 3.4), aldrig = await spela(99, 40);
+  expect(ratt).toMatchObject({ fast: true, skall: 1, missar: 0 });
+  expect(ratt.uppe).toBeGreaterThan(1);
+  expect(sen.fast).toBe(false);
+  // Den som aldrig släpper kommer också vidare, men det tar tid.
+  expect(aldrig).toMatchObject({ fast: true, missar: INST.fabrik.maskin.sjalv });
+});
 test('varje arm på degmaskinen kräver båda: ensam får ingen fast den', async () => {
   const { maskin } = fabrik(await skapa());
   for (const n of [0, 1, 2, 3]) for (const bara of [E, K]) {
