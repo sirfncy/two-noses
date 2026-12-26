@@ -17,7 +17,7 @@ const typer = (v: Varld) => v.handelser.splice(0).filter((h) => h.typ.startsWith
 /** Båda på platån, precis efter bågen. */
 const borja = async () => {
   const v = await skapa(vidSkal(2, FORE)), liten = v.med('skall'), stor = v.med('klibb');
-  stall(v, liten, 5.2, -202.8, y), stall(v, stor, 3.9, -202.6, y);
+  stall(v, liten, 5.2, -234.8, y), stall(v, stor, 3.9, -234.6, y);
   return { v, liten, stor, bada: (l: Styrning, s: Styrning) => v.steg(liten === 0 ? [l, s] : [s, l]) };
 };
 
@@ -50,7 +50,7 @@ test.each([['två som kan', [true, true]], ['datorn är den första', [false, tr
 test('den som är mörk syns i det ljusa, men inte den som har rullat sig i snön', async () => {
   for (const vit of [false, true]) {
     const { v, liten } = await borja();
-    stall(v, liten, 0, -209.5, y);
+    stall(v, liten, 0, -241.5, y);
     if (vit) b(v).vit[liten] = 1;
     const hande: Hand[] = [];
     // Snön sitter kvar några sekunder, men inte hur länge som helst.
@@ -74,7 +74,7 @@ test('ett tryck vid snöhögen gör hunden vit, och det tar mindre än två seku
   }
 });
 test('en miss kostar bara ett steg: den som blir upptäckt rullar tillbaka till sitt senaste gömställe', async () => {
-  for (const [rad, x, z] of [[0, 0, -208.6], [1, 1, -214]] as const) {
+  for (const [rad, x, z] of [[0, 0, -240.6], [1, 1, -246]] as const) {
     const { v, liten } = await borja();
     if (rad) {
       // Den lilla har redan kommit till det första isblocket.
@@ -98,7 +98,7 @@ test('en miss kostar bara ett steg: den som blir upptäckt rullar tillbaka till 
 test('efter två missar i rad blir björnen långsammare, och det går över när någon kommer vidare', async () => {
   const { v, liten } = await borja();
   for (let n = 0; n < 2; n++) {
-    stall(v, liten, 0, -208.8, y);
+    stall(v, liten, 0, -240.8, y);
     for (let t = 0; t < 12 && !(b(v).missar > n && b(v).lage === 'vaktar'); t += S) v.steg([STILLA, STILLA]);
     expect({ n, missar: b(v).missar, lugn: b(v).lugn }).toEqual({ n, missar: n + 1, lugn: n > 0 });
   }
@@ -139,8 +139,8 @@ test('det som syns på platån går inte att springa igenom', async () => {
   for (const [namn, x, z, r] of saker) for (const i of [0, 1] as const) for (let n = 0; n < 6; n++) {
     const v = await skapa(vidSkal(2, [...FORE, 'bjornen', 'bjornungen', 'gondolen'])), a = (n / 6) * 2 * Math.PI, h = v.hundar[i];
     const sx = x + Math.sin(a) * (r + 1.6), sz = z + Math.cos(a) * (r + 1.6);
-    if (Math.abs(sx) > 9.6 || sz < -288.6) continue;
-    stall(v, i, sx, sz, y), stall(v, i ? 0 : 1, 0, -203, y);
+    if (Math.abs(sx) > 9.6 || sz < -320.6) continue;
+    stall(v, i, sx, sz, y), stall(v, i ? 0 : 1, 0, -235, y);
     let narmast = 9;
     for (let q = 0; q < 70; q++) { const s = mot(v, i, x, z); v.steg(i ? [STILLA, s] : [s, STILLA]); if (Math.abs(h.y - y) < 0.4) narmast = Math.min(narmast, Math.hypot(h.x - x, h.z - z)); }
     expect(narmast, `${namn}, hund ${i} från håll ${n}`).toBeGreaterThan(r * 0.9);

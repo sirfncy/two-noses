@@ -89,7 +89,7 @@ test('hinner snön i kapp dem börjar de om strax före, och resten av backen ä
 });
 test('alla ben i backen går att ta, och inget ligger inne i ett hinder', () => {
   const { hinder, bredd, mur } = FJALL.lavin;
-  const ben = bana.godis.filter((g) => g.z < -328 && g.z > mur);
+  const ben = bana.godis.filter((g) => g.z < -360 && g.z > mur);
   expect(ben.length).toBeGreaterThan(6);
   for (const g of ben) {
     expect(Math.abs(g.x)).toBeLessThan(bredd);

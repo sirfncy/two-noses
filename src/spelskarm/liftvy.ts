@@ -64,7 +64,7 @@ function hus(): G[] {
 }
 
 /** En rund skylt i hundens färg med en pil som säger vad den ska göra: upp är hoppa, ner är ducka och åt sidan är att svänga över till vännen. */
-function skylt(farg: string, vinkel: number, fot = 1.7): G[] {
+export function skylt(farg: string, vinkel: number, fot = 1.7): G[] {
   const d = new THREE.Shape([[-0.15, -0.3], [0.15, -0.3], [0.15, 0.02], [0.33, 0.02], [0, 0.36], [-0.33, 0.02], [-0.15, 0.02]].map(([x, y]) => new THREE.Vector2(x, y))), y = fot + 0.3;
   return [
     pa(piller(0.06, fot + 0.1, (_x, h) => bland(MORK, TRA, 0.6 + h * 0.2)), 0, fot / 2, 0), pa(farga(new THREE.CylinderGeometry(0.56, 0.56, 0.08, 26), GRADDE), 0, y, 0, [P / 2, 0, 0]), pa(ring(0.54, 0.06, farg), 0, y, 0.03),
