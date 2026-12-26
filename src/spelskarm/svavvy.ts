@@ -335,7 +335,7 @@ function svansen(m: Man, q: Stjarnsvans) {
       knappar[i].rita(t, dt, vill && !pafot ? false : vill, pafot);
       // Håller båda i: hoppa, på samma gång. Den som nyss har hoppat lyser tills vännen också hinner.
       const bada = q.tag.every((n) => n > 0.35) && !flyger;
-      kvar[i] = mot(kvar[i], q.hoppade[i] < INST.samtidigt ? 1 : 0, dt, 12);
+      kvar[i] = mot(kvar[i], q.hoppade[i] < q.fonster ? 1 : 0, dt, 12);
       takt[i] += dt * (1 - kvar[i]);
       pilar[i].g.position.set(x, y + 2.7, zz);
       pilar[i].rita(takt[i], dt, bada, ditat);
