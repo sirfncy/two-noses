@@ -134,9 +134,9 @@ export function unge(s: Scen): Del {
         hatt.scale.setScalar(HATT * (1 + Math.max(0, 0.18 - Math.abs(tid - 1.95)) * 0.8));
       }
       function plats(): [number, number] {
-        // Den springer i hundarnas spår, två meter efter den som är sist, och aldrig framför någon.
+        // Den springer i hundarnas spår, två meter efter den som är sist, och aldrig framför någon. Går hunden längst ut stannar ungen en bit in.
         const sist = H[0].z > H[1].z ? H[0] : H[1], z = sist.z + 1.5;
-        if (skymmer(sist.x + sida, sist.y, z) || Math.abs(sist.x + sida) > 9) sida = fritt([2.4, -2.4, 3.6, -3.6].map((k) => sist.x + k).filter((x) => Math.abs(x) < 9), sist.y, z) - sist.x;
+        if (skymmer(sist.x + sida, sist.y, z) || Math.abs(sist.x + sida) > 9) sida = fritt([2.4, -2.4, 3.6, -3.6].map((k) => klam(sist.x + k, -9, 9)), sist.y, z) - sist.x;
         const x = sist.x + sida;
         return [klam(x, -11, 11), Math.min(z, bz + 3)];
       }
