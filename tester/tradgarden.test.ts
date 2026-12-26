@@ -412,6 +412,18 @@ test('datorns hund bestämmer sig vid bäcken, den byter inte mål fram och till
   expect(v.hundar[1].z).toBeLessThanOrEqual(-36);
   expect(byten).toBeLessThan(8);
 });
+test('den lilla som står på högen och tar det sista taget själv åker med upp, den hamnar aldrig inne i moroten', async () => {
+  const v = await skapa(vidSkal(4, ['droppe', 'snigel', 'arta', 'port0', 'kruka', 'morot0', 'morot1'])), m = tradgarden.kanna!.morotter[2], q = v.morotter[2];
+  v.auto[0] = v.auto[1] = false;
+  stall(v, 0, m.x - 0.6, m.z + 0.6, 0.55);
+  stall(v, 1, m.x, m.z + 1.8);
+  for (let n = 0; n < 60 * 8 && q.vuxen < 1; n++) v.steg([{ ...STILLA, formaga: q.tag[1] >= 3 && n % 30 === 15 ? 1 : 0 }, { ...STILLA, formaga: n % 30 ? 0 : 1 }]);
+  expect(q.vuxen).toBe(1);
+  for (let n = 0; n < 30; n++) {
+    expect(v.hundar[0].y).toBeGreaterThan(m.topp - 0.1);
+    v.steg([STILLA, STILLA]);
+  }
+});
 test('den som står på högen när moroten skjuter upp åker med upp', async () => {
   const v = await skapa(vidSkal(4, ['droppe', 'snigel', 'arta', 'port0', 'kruka', 'morot0', 'morot1'])), m = tradgarden.kanna!.morotter[2];
   v.auto[0] = v.auto[1] = false;

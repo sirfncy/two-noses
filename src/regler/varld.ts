@@ -1391,6 +1391,8 @@ export class Varld {
       if (h.ombord || h.bubbla || h.y < forr - 0.3 || h.y > topp || Math.hypot(h.x - q.m.x, h.z - q.m.z) > q.m.r + this.typer[i].kropp.radie) return;
       // Skjuter den upp under tassarna blir det ett skutt.
       this.satt(h, i, h.x, topp + 0.02, h.z);
+      // Den som gräver sista taget själv flyttas senare i samma steg, och då räknas det från kroppens plats.
+      this.inre[i].kropp.setTranslation({ x: h.x, y: h.y + this.inre[i].mitt, z: h.z }, true);
       this.inre[i].tak = Infinity;
       if (topp - forr > 0.6) (h.vy = Math.sqrt(2 * this.tyngd(this.typer[i].hopphojd) * 1.1)), (h.paMarken = false);
     });

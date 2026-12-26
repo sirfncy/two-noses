@@ -466,17 +466,19 @@ gl_FragColor=vec4(f,1.);
     const [x, z] = q.t.till, till = q.t.farja![1];
     const rosor = new Nackrosor(z, till), blad = this.lagg(rosor.g, x, 0, 0);
     Object.assign(this.bitar.at(-1)!, { z: (z + till) / 2, d: z - till });
-    const fiskar = ['#ff8f4d', '#ffc23d', '#ff7a6b'].map((f, i) => ({ g: this.lagg(byggFisk(f), x, -9, z), fran: 0.12 + i * 0.24, s: i % 2 ? 1 : -1, uppe: false, bredvid: 0 }));
+    const fiskar = ['#ff8f4d', '#ffc23d', '#ff7a6b'].map((f, i) => ({ g: this.lagg(byggFisk(f), x, -9, z), fran: 0.12 + i * 0.24, s: i % 2 ? 1 : -1, uppe: false, over: false, bredvid: 0 }));
     fiskar.forEach((_, i) => Object.assign(this.bitar.at(-1 - i)!, { z: (z + till) / 2, d: z - till }));
     this.uppdatera.push((_, dt) => {
       if (blad.visible) rosor.rita(q.x - x, q.klar ? q.z : 99, q.t.r, dt);
       for (const f of fiskar) {
         const k = q.over > 0 && q.over < 1 ? (q.over - f.fran) / 0.17 : -1, uppe = k > 0 && k < 1, fx = (uppe && !f.uppe ? (f.bredvid = q.x) : f.bredvid) + f.s * (2.1 + k * 0.9), fz = z + (till - z) * (f.fran + 0.1) - 1.5 - k * 2.6;
-        if (uppe !== f.uppe) this.puff(fx, -0.95, fz, '#e4f9fd', 7, 3);
-        f.uppe = uppe;
+        // Den tänds och släcks djupt nere, så att den kommer upp genom vattnet och dyker ner i det igen.
+        const fy = -2.1 + Math.sin(k * P) * 3.2, over = uppe && fy > -1.2;
+        if (over !== f.over) this.puff(fx, -0.95, fz, '#e4f9fd', 7, 3);
+        (f.uppe = uppe), (f.over = over);
         f.g.visible = uppe;
         f.g.scale.setScalar(1.25);
-        f.g.position.set(fx, -1.1 + Math.sin(k * P) * 2.2, fz);
+        f.g.position.set(fx, fy, fz);
         f.g.rotation.set(-Math.cos(k * P) * 1.1, P - f.s * 0.33, 0, 'YXZ');
       }
     });
