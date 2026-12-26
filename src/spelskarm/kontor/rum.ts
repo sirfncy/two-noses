@@ -85,9 +85,9 @@ else{vec2 r=mat2(.82,.57,-.57,.82)*q;float d=max(abs(r.x)-.2,abs(r.y)-.05);for(i
 diffuseColor.rgb=f;}`;
 export const tapet = malatMaterial('kontorstapet', TAPETKOD);
 
-/** Staden utanför fönstren. Husen ligger på riktiga avstånd bakom rutan, så att de glider förbi olika fort. */
+/** Staden utanför fönstren. Husen ligger på riktiga avstånd bakom rutan, så att de glider förbi olika fort. Långt bort tonar den ut i diset, annars slutar den med en rak kant när kameran är högt upp i rören. */
 const stad = () => new THREE.ShaderMaterial({
-  uniforms: { tid: tiden, kvall: dagen.kvall }, side: THREE.DoubleSide,
+  uniforms: { tid: tiden, kvall: dagen.kvall }, side: THREE.DoubleSide, transparent: true,
   vertexShader: 'varying vec3 vV;void main(){vV=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vV,1.);}',
   fragmentShader: `${BRUS}uniform float tid,kvall;varying vec3 vV;
 vec3 bakom(float d){vec3 s=vV-cameraPosition;float t=(vV.x+sign(vV.x)*d-cameraPosition.x)/(abs(s.x)<.01?.01:s.x);return cameraPosition+s*t;}
@@ -100,7 +100,7 @@ if(q.y<tak&&u>.03&&u<.97){vec3 k=n<.25?${glsl('#e9b28d')}:n<.5?${glsl('#f1d9a8')
 vec2 v=vec2(u*bred,q.y);vec2 c=floor(v/vec2(1.5,1.7)),e=abs(fract(v/vec2(1.5,1.7))-.5);float ruta=step(e.x,.24)*step(e.y,.3)*step(q.y,hojd-.6);
 k=mix(k,mix(${glsl('#7ba6c4')},h3(vec3(c,n*9.))>.42?${glsl('#ffe28a')}:${glsl('#5a5f8f')},kvall),ruta);
 k*=mix(vec3(1.),vec3(.62,.52,.78),kvall);k=mix(k,ner,i==0?.55:.22);if(u<.05||u>.95||abs(q.y-tak)<.12)k*=.72;f=mix(f,k,1.);}}
-gl_FragColor=vec4(f,1.);
+gl_FragColor=vec4(f,1.-smoothstep(65.,140.,distance(vV,cameraPosition)));
 #include <colorspace_fragment>
 }`,
 });
@@ -163,6 +163,8 @@ export function rummet(vy: Varldsvy, b: Bana, pensel: Pensel) {
   const utsikt = stad();
   for (const [s, z0, z1] of [[-1, -13, -367], [1, -214, -367]] as const) {
     const g = new THREE.Mesh(new THREE.PlaneGeometry(z0 - z1, 26).rotateY(P / 2), utsikt);
+    // Före allt annat som är genomskinligt, så att rören och glaset hamnar framför.
+    g.renderOrder = -1;
     vy.rot.add(g);
     g.position.set(s * 19, 5, (z0 + z1) / 2);
     vy.bitar.push({ g, z: (z0 + z1) / 2, d: z0 - z1 });

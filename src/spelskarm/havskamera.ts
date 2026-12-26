@@ -40,7 +40,7 @@ export class Hajkamera {
   constructor(private rida: Bubbelrida) {}
   /** `plats` är där hajen ritades. */
   rita(vy: Varldsvy, kam: THREE.PerspectiveCamera, haj: Hajen, plats: THREE.Vector3, t: number, dt: number) {
-    const T = haj.tid, smal = max(1, 1.35 / kam.aspect), M = J.slukar, S = haj.p.springa.z;
+    const T = haj.tid, smal = max(1, 1.55 / kam.aspect), M = J.slukar, S = haj.p.springa.z;
     let vikt = 0;
     if (!vy.film && haj.fas === 'slukar' && T < M.om) {
       // Ner framför hajen, så att man ser vad den tycker om det den har i munnen.
