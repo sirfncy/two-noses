@@ -4,7 +4,7 @@ import { HINDER, REMSOR, type Flygturen } from '../../regler/kontor/flygning';
 import { klam } from '../../regler/kontor/grund';
 import { MAGEN } from '../../regler/kontor/garnet';
 import type { KungKatt } from '../../regler/kontor/katten';
-import { CHEFEN, UTGANG, type Kattkropp } from '../../regler/kontor/kattkropp';
+import { CHEFEN, UTGANG, type Kattkropp, STOLEN } from '../../regler/kontor/kattkropp';
 import { FLAKT } from '../../regler/kontor/flakten';
 import { HISS } from '../../regler/kontor/hissen';
 import { PORTAR } from '../../regler/kontor/stolsracet';
@@ -144,14 +144,14 @@ const SKOTT = {
   tassar: () => [[[-3, 12.4, CHEFEN.z0 - 31], [3, 12.4, CHEFEN.z0 - 31], [TEJPEN.x[0] - 2.4, 0, TEJPEN.z + 1.4], [TEJPEN.x[1] + 2.4, 0, TEJPEN.z + 1.4]], 0.17, 12, 0.11],
   // Han står på golvet.
   star: (k) => [[[k.x - 2.4, 9.6, k.z + 3], [k.x + 2.4, 9.6, k.z + 3]], 0.44, 14, 0.12],
-  // Den lilla springer runt honom med garnet: högt uppifrån, så att ingen är gömd bakom honom.
-  traden: (k, { garn: G }) => { const v = Math.atan2(G.nystan.x - k.x, G.nystan.z - k.z) + (G.bar ? Math.sign(G.summa || 1) * 0.55 : 0); return [[[G.nystan.x, 0.4, G.nystan.z], [G.ande.x, 0.4, G.ande.z], [k.x, 6, k.z + 2], [k.x + Math.sin(v) * 7.6, 2.4, k.z + Math.cos(v) * 7.6]], 1.08, 14, 0.12]; },
+  // Den lilla springer runt honom med garnet: snett uppifrån, så att man ser att det är en hund som springer. Bakom honom syns den i hålet.
+  traden: (k, { garn: G }) => { const v = Math.atan2(G.nystan.x - k.x, G.nystan.z - k.z) + (G.bar ? Math.sign(G.summa || 1) * 0.55 : 0); return [[[G.nystan.x, 0.4, G.nystan.z], [G.ande.x, 0.4, G.ande.z], [k.x, 7.4, k.z + 2], [k.x + Math.sin(v) * 7.6, 2.4, k.z + Math.cos(v) * 7.6]], 0.64, 14, 0.1]; },
   // På magen. Bilden vidgas redan innan de når så högt.
   magen: (k, { garn: G }) => { const topp = G.studs.flyger > 0 ? MAGEN.y + INST.kontor.katten.mage.kast[Math.max(0, G.niva - 1)] + 2 : 9.4; return [[[k.x - 2.6, topp, k.z - (G.niva === 3 ? 5.9 : 2)], [k.x + 2.6, 9.4, k.z - 5.9], [k.x, 3, k.z + 3]], 0.42, 12, 0.1]; },
   // De rutschar ner på golvet framför honom.
   ner: (k) => [[[k.x - 4.4, 0, k.z + 9.6], [k.x + 4.4, 0, k.z + 9.6], [k.x, 9.4, k.z - 3]], 0.44, 14, 0.12],
-  // Han jagar pricken: hundarna, pricken och honom.
-  jakten: (k, { laser: L }) => [[[L.prick.x, 0.2, L.prick.z], [k.x - 2, 6, k.z + 2], [k.x + 2, 6, k.z + 2]], 0.86, 15, 0.12],
+  // Han jagar pricken: hundarna, pricken och hela honom, ända upp till kronan. Hoppar han upp i stolen följer bilden med uppåt.
+  jakten: (k, { laser: L }) => { const topp = k.y + 8.4 + 1.9 * Math.min(1, k.y / STOLEN.sits); return [[[L.prick.x, 0.2, L.prick.z], [k.x - 2.8, topp, k.z + 1], [k.x + 2.8, topp, k.z + 1]], 0.56, 15, 0.09]; },
   // Kronan flyger, och han går och öppnar dörren.
   slutet: (k) => [[[k.x - 2.4, 11, k.z + 2], [k.x + 2.4, 11, k.z + 2], [UTGANG.x - 2.5, 5, UTGANG.z], [UTGANG.x + 2.5, 5, UTGANG.z]], 0.3, 12, 0.12],
 } satisfies Record<string, (k: Kattkropp, q: KungKatt) => [Punkt[], number, number, number]>;

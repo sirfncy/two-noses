@@ -76,6 +76,13 @@ test('hoppar hon av strax efter bläcket kommer hon ner på samma sida som han',
   v.steg([STILLA, { ...STILLA, hopp: 1 }]), kor(v, 1.5);
   expect({ over: v.hundar.every((h) => h.z < BLACK.z1 && h.y > -0.05), klar: b.klar }).toEqual({ over: true, klar: true });
 });
+test('är båda över bläcket vänder datorns hundar inte om, fast kraften nästan är slut', async () => {
+  const { v, k, b } = await redo(), d = [new Kompis(true), new Kompis()];
+  b.fast.fill(true), b.forbi.fill(true), (b as unknown as { lagg(): void }).lagg(), kor(v, 8, FRAM, STILLA, () => v.hundar[0].z < BLACK.z1 - 0.3);
+  k.krafter.kopia[0] = k.krafter.kopia[1] = 1;
+  expect(kor(v, 4, () => d[0].las(v, 0), () => d[1].las(v, 1), () => b.klar)).toBeLessThan(2);
+  expect(b.klar).toBe(true);
+});
 test('haken slinter efter en stund, och för varje gång håller den längre', async () => {
   const { v, b } = await framTill(0), langd: number[] = [];
   for (let n = 0; n < 4; n++) {

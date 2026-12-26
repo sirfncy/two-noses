@@ -16,7 +16,7 @@ import { film } from './film';
 import { glans } from './guldbandet';
 import { gung, Kattfigur, kronan, RAND, spannet, STALLNING, stjarna, type Min, type Stallning } from './kattfigur';
 import { Samling } from './samling';
-import { VAGG } from './snitt';
+import { genomsnitt, VAGG } from './snitt';
 
 /** Kung Katt och hans rum i bild. Reglerna ligger i `src/regler/kontor/katten.ts`, figuren i `kattfigur.ts` och rummet i `chefsrum.ts`. */
 const { sin, cos, abs, max, min, exp, hypot, sign } = Math, V = THREE.Vector3, KRONA = 1.72;
@@ -63,7 +63,7 @@ const zat = (s: number) => [pa(brada(s, s * 0.22, s * 0.16, '#fff6e2'), 0, s * 0
 const [a, b, c] = [new V(), new V(), new V()], q0 = new THREE.Quaternion(), e0 = new THREE.Euler();
 
 export function kungkatten({ vy, k, liten, stor }: Scen): Del {
-  const q = k.katt, B = q.kropp, T = q.tassar, G = q.garn, L = q.laser, HH = vy.v.hundar, S = new Samling(0.075), rum = new THREE.Group();
+  const q = k.katt, B = q.kropp, T = q.tassar, G = q.garn, L = q.laser, HH = vy.v.hundar, S = new Samling(0.075), SAKER = new Samling(0.075), KATTSNITT = genomsnitt('kattsnitt'), rum = new THREE.Group();
   rum.visible = false;
   vy.rot.add(rum);
   const fritt = chefsrummet(rum);
@@ -83,37 +83,39 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
   rum.add(krona);
   const FARGER = [VEMFARG.skall, VEMFARG.klibb].map((f) => new THREE.Color(f)), VIT = new THREE.Color('#fff6e2'), banden = [0, 1].map((i) => new Slang(12, 7, (n) => (n > 9 || n % 4 === 3 ? VIT : FARGER[i]), 0.045)), bandp = [0, 1].map(() => Array.from({ length: 12 }, () => new V()));
   rum.add(...banden.map((s) => s.g));
-  const stol = new THREE.Group(), sits = new THREE.Group(), fjadern = S.sak(stolsfjadern(), 0.04), [sx, sz] = spaken(1, 0), spak = new THREE.Group();
-  sits.add(S.sak(stolssitsen()));
+  const stol = new THREE.Group(), sits = new THREE.Group(), fjadern = SAKER.sak(stolsfjadern(), 0.04), [sx, sz] = spaken(1, 0), spak = new THREE.Group();
+  sits.add(SAKER.sak(stolssitsen()));
   sits.position.y = STOLEN.sits;
   fjadern.position.y = 0.75;
   // Spaken pekar alltid in mot mitten av rummet, så den finns åt båda hållen.
-  const spakar = [1, -1].map((s) => { const g = S.sak(stolsspaken((sx - 1) * s, sz)); spak.add(g); return g; });
-  stol.add(S.sak(stolsfoten()), sits, fjadern, spak);
+  const spakar = [1, -1].map((s) => { const g = SAKER.sak(stolsspaken((sx - 1) * s, sz)); spak.add(g); return g; });
+  stol.add(SAKER.sak(stolsfoten()), sits, fjadern, spak);
   rum.add(stol);
   // ---------- Garnet ----------
   // Det som bara är framme ibland ligger för sig, så att det inte kostar något när det är borta.
   const L2 = new Samling(0.075), ibland: THREE.Object3D[] = [];
   const SMA = 5, bollar = [...Array.from({ length: SMA }, (_, i) => L2.sak(garnboll(0.46, ['#f28aa6', '#f0b93f', '#5fc4ae'][i % 3], '#fff0d8', true), 0.045)), ...Array.from({ length: 4 }, (_, i) => L2.sak(garnboll(1.25, ['#e2577c', '#7a68c8', '#e58a3a'][i % 3], '#ffd8e2')))], vilken = new WeakMap<Boll, THREE.Object3D>();
-  const nystan = L2.sak(garnboll(0.62, '#ff8f4a', '#ffd0a0'), 0.05), GARN = new THREE.Color('#ff8f4a'), GARN2 = new THREE.Color('#ffc08a'), TR = 90, traden = new Slang(TR, 6, (n) => (n % 2 ? GARN : GARN2), 0.035), tradp = Array.from({ length: TR }, () => new V());
+  const nystan = L2.sak(garnboll(0.62, '#ff8f4a', '#ffd0a0'), 0.05), GARN = new THREE.Color('#ff8f4a'), GARN2 = new THREE.Color('#ffc08a'), TR = 90, KOPPEL = 9, traden = new Slang(TR, 6, (n) => (n % 2 ? GARN : GARN2), 0.035), tradp = Array.from({ length: TR }, () => new V());
   bollar.forEach((m) => { m.visible = false; m.rotation.order = 'YXZ'; rum.add(m); });
   rum.add(nystan, traden.g);
   // ---------- Pekaren, stjärnorna, snarkningen och pälsen som ryser ----------
-  const ror = S.sak(pekarroret()), kula = S.sak(pekarkulan()), ljus = lasern(rum);
+  const ror = SAKER.sak(pekarroret()), kula = SAKER.sak(pekarkulan()), ljus = lasern(rum);
   ror.position.set(PEKAREN.x, 0, PEKAREN.z);
   kula.position.set(PEKAREN.x, 0.62, PEKAREN.z - 2.15);
   rum.add(ror, kula);
   const stjarnor = Array.from({ length: 5 }, (_, i) => { const m = L2.sak(stjarna(0.5, i % 2 ? '#fff3b8' : '#ffd23f'), 0.05); rum.add(m); return m; }), zz = [0.7, 0.95, 1.25].map((s) => { const m = L2.sak(zat(s), 0.05); rum.add(m); return m; });
   const rysning = L2.sak([pa(ring(1.28, 0.3, RAND, P * 2, [7, 26]), 0, 0, 0), ...Array.from({ length: 14 }, (_, i) => { const v = (i / 14) * P * 2; return pa(piller(0.09, 0.5, '#c5cdea'), cos(v) * 1.55, sin(v) * 1.55, 0.1, [0.5, 0, v - P / 2]); })]);
   rum.add(rysning);
-  // Den som är bakom honom syns i ett titthål, som genom kontorets väggar.
-  S.bygg(vy, (CHEFEN.z0 + CHEFEN.z1) / 2, CHEFEN.z0 - CHEFEN.z1, VAGG);
-  figur.genom(VAGG);
+  // Den som är bakom honom syns i ett runt hål rakt igenom honom. Stolen och pekaren har samma titthål som väggarna.
+  S.bygg(vy, (CHEFEN.z0 + CHEFEN.z1) / 2, CHEFEN.z0 - CHEFEN.z1, KATTSNITT);
+  figur.genom(KATTSNITT);
   // Allt i rummet hör till gruppen, och är gömt tills dörren dit har gått upp.
   const { g: allt } = vy.bitar.pop()!;
+  SAKER.bygg(vy, (CHEFEN.z0 + CHEFEN.z1) / 2, CHEFEN.z0 - CHEFEN.z1, VAGG);
+  const { g: saker } = vy.bitar.pop()!;
   L2.bygg(vy, (CHEFEN.z0 + CHEFEN.z1) / 2, CHEFEN.z0 - CHEFEN.z1);
   const { g: losa } = vy.bitar.pop()!;
-  rum.add(allt, losa);
+  rum.add(allt, saker, losa);
   ibland.push(...bollar, nystan, ...stjarnor, ...zz, rysning);
   // I slutet åker kameran förbi honom och in genom dörren. När varken han eller stolen syns ritas de inte.
   const rutor = [new THREE.Box3(), new THREE.Box3()], synfalt = new THREE.Frustum(), vyn = new THREE.Matrix4(), c0 = new V(), c1 = new V();
@@ -122,7 +124,7 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
     rutor[1].set(c0.set(stol.position.x - 3.1, 0, stol.position.z - 3.1), c1.set(stol.position.x + 3.1, 12.5, stol.position.z + 3.1));
     synfalt.setFromProjectionMatrix(vyn.multiplyMatrices(kam.projectionMatrix, kam.matrixWorldInverse));
     const syns = rutor.some((r) => synfalt.intersectsBox(r));
-    for (const m of [allt, ...figur.slangar]) m.visible = syns;
+    for (const m of [allt, saker, ...figur.slangar]) m.visible = syns;
     fritt.castShadow = syns || kam.position.z > -980;
   };
   // ---------- Det som visar vad man ska göra ----------
@@ -166,7 +168,7 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
       const oppen = k.final.oppen || HH.some((h) => h.z < CHEFEN.z0);
       rum.visible = oppen && nara(vy, CHEFEN.z0 + 6, CHEFEN.z1, 60, 80);
       dorr.visible = rum.visible;
-      if (!rum.visible) return void ((forst = true), (VAGG.iris.value.w = gavelsnitt.tapet.iris.value.w = gavelsnitt.karm.iris.value.w = 0));
+      if (!rum.visible) return void ((forst = true), (forstaVaggen.borta = 0), (VAGG.iris.value.w = gavelsnitt.tapet.iris.value.w = gavelsnitt.karm.iris.value.w = 0));
       const FO = bild.hundar.map((h) => h.f), D = q.del, lage = B.lage, bada = HH.every((h) => h.z < CHEFEN.z0 - 1.5);
       if (forst) inne = +(D > 0 || bada);
       // ---------- Rummet: ljuset blir varmt, och den första dörren fälls helt åt sidan ----------
@@ -176,7 +178,8 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
       // Kameran står i dörröppningen eller strax utanför, och där skulle karmen och väggen skymma. När båda är inne tunnas de ut från mitten, tills hela väggen är borta.
       vaggoppen = forst ? +(D > 0 || bada) : mot(vaggoppen, +(D > 0 || bada), 1.5, dt);
       for (const q of [gavelsnitt.tapet, gavelsnitt.karm]) q.iris.value.set((HH[0].x + HH[1].x) / 2, 2, CHEFEN.z0 - 3, vaggoppen * vaggoppen * 24);
-      if (vaggoppen > 0.99) forstaVaggen.nu!.visible = forstaVaggen.bocker!.visible = false;
+      forstaVaggen.borta = vaggoppen;
+      if (vaggoppen > 0.99) forstaVaggen.nu!.visible = forstaVaggen.bocker!.visible = forstaVaggen.lampor!.visible = false;
       // Springan lyser bara så länge dörren är stängd.
       if (dorrslag > 0.01) forstaSpringa.visible = false;
       if (inne > 0.01) {
@@ -196,12 +199,14 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
       const lucka = D === 4 ? mjuk(q.sedan, INST.kontor.katten.slut.oppnar - 0.75, INST.kontor.katten.slut.oppnar) * GLANT : 0, slut_ = film.nu as { t?: number } | null, sl = D === 5 ? slut_?.t ?? 0 : 0;
       if (D < 5) (dorr.rotation.y = lucka), (golv.u.oppen.value = lucka * 4);
 
-      // Den som springer bakom honom, eller håller i spaken på andra sidan av honom, syns i ett större titthål.
-      const skymd = D === 2 && G.lage === 'trad' ? HH[liten] : D === 3 && ['lek', 'siktar', 'hoppar', 'istolen'].includes(L.lage) ? HH[stor] : null, hal = VAGG.iris.value;
-      if (skymd) hal.set(skymd.x, skymd.y + 0.5, skymd.z, hal.w);
-      hal.w = mot(hal.w, skymd ? 2.5 : 0, 5, dt);
+      // Den som han skymmer syns i ett runt hål genom honom. Det öppnas först när han verkligen är i vägen.
+      for (const n of [0, 1] as const) {
+        const w = KATTSNITT.hal[n], h = HH[n];
+        w.set(h.x, h.y + 0.55, h.z, forst ? 0 : mot(w.w, D < 4 && figur.skymmer(a.set(h.x, h.y + 0.55, h.z), bild.kam.position) ? HALET[+(n === stor)] : 0, 7, dt));
+      }
+      const hal = VAGG.iris.value;
       // Böckerna och hyllorna framför dörren tunnas ut tillsammans med väggen.
-      if (!skymd && vaggoppen > 0) hal.copy(gavelsnitt.karm.iris.value), (hal.w *= +(vaggoppen < 0.99));
+      if (vaggoppen > 0) hal.copy(gavelsnitt.karm.iris.value), (hal.w *= +(vaggoppen < 0.99));
 
       // ---------- Hur han sitter och ser ut ----------
       slag += dt; ryck += dt; traff += dt;
@@ -389,14 +394,18 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
       traden.g.visible = tradar;
       if (tradar) {
         const M = vy.munnar[liten], Ms = vy.munnar[stor], spring = G.lage === 'trad';
-        if (G.bar) nystan.position.lerp(a.copy(M).setY(M.y - 0.05), min(1, dt * 22)); else nystan.position.set(G.nystan.x, 0.6, G.nystan.z);
+        // Han har den lösa tråden i munnen, och nystanet studsar efter honom. Då syns det att det är en hund som springer.
+        const lh = HH[liten], bakom = G.bar && spring;
+        if (bakom) nystan.position.lerp(a.set(lh.x - sin(lh.vinkel) * 1.5, 0.46 + abs(sin(t * 11)) * 0.22 * klam(hypot(lh.vx, lh.vz) / 4), lh.z - cos(lh.vinkel) * 1.5), min(1, dt * 13)); else nystan.position.set(G.nystan.x, 0.6, G.nystan.z);
+        nystan.scale.setScalar(mot(nystan.scale.x, bakom ? 0.74 : 1, 8, dt));
         nystan.rotation.set(-G.summa * 6, 0, G.summa * 3);
         const A = spring ? a.set(G.haller ? Ms.x : G.ande.x, G.haller ? Ms.y : 0.12, G.haller ? Ms.z : G.ande.z) : a.set(3, 0.2, B.z + 6), E = spring ? b.copy(nystan.position) : b.set(-3, 0.2, B.z + 6);
         const va = Math.atan2(A.x - B.x, A.z - B.z), vb = Math.atan2(E.x - B.x, E.z - B.z), kort = Math.atan2(sin(vb - va), cos(vb - va)), hel = kort + 2 * P * Math.round((G.summa - kort) / (2 * P)), ra = hypot(A.x - B.x, A.z - B.z), re = hypot(E.x - B.x, E.z - B.z);
         // Tråden går rakt tills den lilla har kommit en bit runt, och ligger sedan om magen i varv.
         const lind = spring ? mjuk(abs(hel), 0.9, 2.2) : 1, R = 4.35, tot = spring ? hel : sign(G.summa || 1) * 2 * P * max(1, G.varv);
         tradp.forEach((r, n) => {
-          const f = n / (TR - 1), v = va + tot * mjuk(f, 0.06, 0.94), u = mjuk(f, 0, 0.13) * (1 - mjuk(f, 0.87, 1)), rad = blanda(blanda(ra, re, f), R, u * lind);
+          if (bakom && n >= TR - KOPPEL) { const g = (n - TR + KOPPEL) / (KOPPEL - 1); r.lerpVectors(nystan.position, M, g); r.y -= sin(g * P) * 0.12; return; }
+          const f = n / (TR - 1 - (bakom ? KOPPEL : 0)), v = va + tot * mjuk(f, 0.06, 0.94), u = mjuk(f, 0, 0.13) * (1 - mjuk(f, 0.87, 1)), rad = blanda(blanda(ra, re, f), R, u * lind);
           const liggande = mage || lage === 'valter' ? 1 : 0;
           if (liggande) { const w = f * tot; r.set(B.x + sin(w) * 4.15, 2.5 + cos(w) * 2.72 * (1 + 0.2 * pust) + 0.1, B.z + 1.4 - f * 2.6); if (r.y < 0.15) r.y = 0.15; return; }
           r.set(B.x + sin(v) * rad, blanda(blanda(A.y, E.y, f), 2 + f * 2 + sin(v * 2) * 0.12, u * lind), B.z + cos(v) * rad);
@@ -469,6 +478,8 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
     },
   };
 }
+/** Hålets radie genom katten, för den lilla och den stora. */
+const HALET = [2.1, 2.3] as const;
 const farg = new THREE.Color(), start = new V();
 /** Var kronan sitter på den storas huvud, och hur stor den är där. */
 export const KRONPLATS = { y: 0.36, z: -0.02, s: 0.3, fram: -0.12, sned: 0.13 } as const;

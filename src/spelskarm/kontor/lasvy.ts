@@ -144,6 +144,14 @@ if(lucka>.02){if(ro<lucka)discard;diffuseColor.rgb=mix(diffuseColor.rgb,${glsl('
   const hopp = new THREE.Mesh(tassmarke('skall', 0.9), malat), pil = new Visare('skall'), pilK = new Visare('klibb'), tryckL = knappover(vy, 'skall', 0, 0, 0, 0.42), tryckS = knappover(vy, 'klibb', 0, 0, 0, 0.5);
   vy.rot.add(pil.g, pilK.g, hopp);
 
+  // Där inne är ringen på golvet dold av ramen. Därför har den lilla sin blå ring runt sig, med en ljus skiva i, så att den syns mot allt mörkt och brunt.
+  const runtom = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { farg: { value: new THREE.Color(VEMFARG.skall) }, styrka: { value: 0 } },
+    vertexShader: 'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'uniform vec3 farg;uniform float styrka;varying vec2 vP;void main(){float d=length(vP),r=1.-smoothstep(.05,.085,abs(d-.92)),s=1.-smoothstep(.86,.93,d);vec3 f=mix(vec3(1.,.97,.86),farg,r);float a=max(r,s*.78)*styrka;if(a<.01)discard;gl_FragColor=vec4(f,a);\n#include <colorspace_fragment>\n}',
+  }));
+  runtom.visible = false;
+  vy.rot.add(runtom);
   const hoj = [1, 1, 1, 1], fas = [0, 0, 0], syn = { fram: 0, lucka: 0, slag: 9, skram: 9, snurr: 0, hak: [0, 0] };
   /** En lina mellan två punkter. */
   const spann = (s: Stel, n: number, a: THREE.Vector3, c: THREE.Vector3) => { const l = va.copy(c).sub(a).length(); s.stall(n, a, qv.setFromUnitVectors(UPP, va.divideScalar(l || 1)), [1, max(0.001, l), 1]); };
@@ -224,6 +232,10 @@ if(lucka>.02){if(ro<lucka)discard;diffuseColor.rgb=mix(diffuseColor.rgb,${glsl('
       }
 
       // ---------- Hundarna ----------
+      const synlig = runtom.material.uniforms.styrka;
+      synlig.value = mot(synlig.value, iLaset && q.del > 0 && q.del < 5 && L.z < FRAM - 0.1 ? 1 : 0, 8, dt);
+      runtom.visible = synlig.value > 0.02;
+      runtom.position.set(bild.hundar[liten].f.g.position.x, bild.hundar[liten].f.g.position.y + 0.42, BAK + 0.1);
       const f = bild.hundar[liten].f, W = bild.hundar[stor].f;
       if (q.klamd > 0) {
         // Kolven trycker ner honom, och svansen viftar bakom.

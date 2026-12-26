@@ -29,7 +29,7 @@ const TAVLOR: [Teckning, sida: 1 | -1, z: number][] = [['tradgard', -1, -382], [
 export interface Dorrbild { blad: THREE.Group; handtag: THREE.Group; golvljus: { styrka: { value: number }; oppen: { value: number } }; springa: THREE.Mesh }
 export const dorrbild: { nu: Dorrbild | null } = { nu: null };
 /** Väggen och karmen runt dörren med låset. */
-export const forstaVaggen: { nu: THREE.Group | null; /** Böckerna och hyllorna framför dörren, där kameran står sedan. */ bocker: THREE.Object3D | null } = { nu: null, bocker: null };
+export const forstaVaggen: { nu: THREE.Group | null; /** Böckerna och hyllorna framför dörren, där kameran står sedan. */ bocker: THREE.Object3D | null; /** Lamporna i korridoren. De två stora hänger på väggen och försvinner med den. */ lampor: THREE.Object3D | null; /** Hur mycket av väggen som är borta, 0–1. */ borta: number } = { nu: null, bocker: null, lampor: null, borta: 0 };
 /** Väggen och karmen har egna titthål, som öppnas helt när båda har gått in. Annars står kameran kvar bakom väggen och ser bara den. */
 export const gavelsnitt = { tapet: snitt(TAPETKOD, 'gavelsnitt'), karm: snitt() };
 
@@ -183,6 +183,7 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
     arm.m.instanceMatrix.needsUpdate = true;
   };
   vy.rot.add(grupp);
+  forstaVaggen.lampor = grupp;
   vy.bitar.push({ g: grupp, z: (LAMPOR[0] + D.z) / 2, d: LAMPOR[0] - D.z });
   const tavlor = TAVLOR.map(([vilken, s, z]) => pa(rita(vilken, 5, 0.015), s * 13.52, 8.1, z, [0, -s * P / 2, s * (z % 16 ? 0.04 : -0.03)])), tejp = TAVLOR.flatMap(([, s, z], i) => [-1, 1].map((d) => pa(brada(0.06, 0.5, 1.15, ['#ffe45c', '#ff9fc0', '#8fe0b0'][(i + (d > 0 ? 1 : 0)) % 3]), s * 13.5, 7.95, z + d * 2.2, [d * s * 0.7, 0, 0])));
   const vagg = new THREE.Mesh(ihop(tavlor), papper);
@@ -242,8 +243,9 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
           ljus.styrka.setX((i * 2 + j) * 3 + 2, 0.15 * s);
           if (i < LAMPOR.length - 1) continue;
           lykta.setColorAt(ANTAL - 2 + j, c);
-          ljus.styrka.setX((ANTAL - 2 + j) * 3, 0.27 * s);
-          ljus.styrka.setX((ANTAL - 2 + j) * 3 + 1, 0.15 * s);
+          const kvar = s * (1 - forstaVaggen.borta);
+          ljus.styrka.setX((ANTAL - 2 + j) * 3, 0.27 * kvar);
+          ljus.styrka.setX((ANTAL - 2 + j) * 3 + 1, 0.15 * kvar);
         }
       });
       lykta.instanceColor!.needsUpdate = ljus.styrka.needsUpdate = true;

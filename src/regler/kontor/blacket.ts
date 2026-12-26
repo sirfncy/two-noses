@@ -49,6 +49,8 @@ export class Blacket implements Del {
   private spar;
   private redo = 0;
   private andra = 99;
+  /** Så många slag stämpeln har gjort medan de har stått framför den. */
+  private slagit = 0;
   constructor(private r: Rum, private krafter: Krafterna) {
     this.klar = r.bygg.lost('blacket');
     if (this.klar) this.fast.fill(true), this.forbi.fill(true);
@@ -104,7 +106,7 @@ export class Blacket implements Del {
       if (!this.ihop.tryck(i)) return;
       this.fast[n] = true;
       this.slinter[n] = 0;
-      this.redo = 0;
+      this.redo = this.slagit = 0;
       this.lagg();
       bygg.hand('kontor:stampelfast', 0, STAMPLAR.y, z, undefined, n);
       bygg.framsteg();
@@ -197,6 +199,8 @@ export class Blacket implements Del {
       if (forr[n] <= 0 || this.hojd(n) > 0) return;
       bygg.hand('kontor:dunk', 0, 0.2, z, undefined, n);
       if (n === this.nasta) Object.assign(this.vagen, { z: z + STAMPLAR.d / 2, pa: true, hog: n ? 1 : 0.45 });
+      // Den som alltid är sen trycker när vågen redan kommer, och det syns inte som ett försök. Därför är också varje slag efter det andra en miss.
+      if (n === this.nasta && this.vid && ++this.slagit > 2) this.ihop.missar++;
     });
     this.vaga();
     if (sent) this.miss = 0, bygg.hand('kontor:nix', 0, 2, STAMPLAR.z[Math.min(2, this.nasta)]);
@@ -237,6 +241,8 @@ export class Blacket implements Del {
   /** Vilka plattor de behöver ställa sig på nu, eller −1. */
   get behov(): number {
     const { v, liten, stor } = this.r, { kopia, gang } = this.krafter;
+    // Är båda redan över ska ingen vända om, fast kraften nästan är slut.
+    if (!this.klar && this.nasta === 3 && v.hundar.every((h) => h.z < BLACK.z1)) return -1;
     if (!this.klar) return !this.rider && !this.upp && !(this.jatte && kopia[liten] > 3 && v.typer[stor].storlek === 'liten' && kopia[stor] > 3) && this.svep[0] > B.efter ? 0 : -1;
     return !(gang[stor] > 1 && kopia[stor] > 4) && this.svep[1] > B.efter && v.hundar[liten].z > -501 ? 1 : -1;
   }
@@ -245,6 +251,6 @@ export class Blacket implements Del {
     if (behov >= 0) return { x: (i === liten ? -1 : 1) * PLATTOR.x, z: PLATTOR.z[behov], nara: 0.35 };
     if (this.svep[0] < B.efter) return { x: v.hundar[i].x, z: v.hundar[i].z };
     if (i === stor) return { x: v.hundar[liten].x + 1.3, z: Math.max(BLACK.z0 + 1, v.hundar[liten].z + 0.4), nara: 0.5 };
-    return { x: -0.4, z: this.rider ? BLACK.z1 - 2 : BLACK.z0 + 1.2, nara: 0.4 };
+    return { x: -0.4, z: this.rider || (this.nasta === 3 && v.hundar[i].z < BLACK.z1) ? BLACK.z1 - 2 : BLACK.z0 + 1.2, nara: 0.4 };
   }
 }

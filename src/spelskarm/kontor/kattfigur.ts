@@ -146,6 +146,14 @@ export class Kattfigur {
   }
   /** Hundarna syns genom honom i ett titthål när de är bakom honom. */
   genom(q: Snitt) { for (const s of [...this.armar, this.svans]) s.g.children.forEach((m, i) => ((m as THREE.Mesh).material = i ? q.kontur(0.06) : q.material)); }
+  /** Är han mellan kameran och punkten? Han räknas som några klot: magen, huvudet, kronan, tassarna och armarna. */
+  skymmer(p: THREE.Vector3, kam: THREE.Vector3): boolean {
+    const langd = g0.subVectors(p, kam).length();
+    g0.divideScalar(langd);
+    const i_vagen = (m: THREE.Vector3, r: number) => { const t = a0.subVectors(m, kam).dot(g0), d2 = a0.lengthSq() - t * t; return d2 < r * r && t - Math.sqrt(r * r - d2) < langd - 0.5; };
+    if (i_vagen(this.kropp.getWorldPosition(b0), 3.9) || i_vagen(this.huvud.getWorldPosition(b0), 3.3) || i_vagen(this.hjassa.getWorldPosition(b0).setY(b0.y + 1), 2.7)) return true;
+    return this.tassar.some((t, i) => i_vagen(t.position, 1.9) || [4, 6, 8].some((n) => i_vagen(this.punkter[i][n], 1.4)));
+  }
   get slangar() { return [...this.armar, this.svans].map((s) => s.g); }
   set synlig(v: boolean) { this.g.visible = this.svans.g.visible = v; this.tassar.forEach((t) => (t.visible = v)); this.armar.forEach((a) => (a.g.visible = v)); }
   /** En knuff i magen, så att den dallrar. */
