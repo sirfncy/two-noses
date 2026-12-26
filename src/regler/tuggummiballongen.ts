@@ -2,7 +2,7 @@ import { INST } from '../installningar';
 import type { Mal } from './bana';
 import type { P3, Rum } from './fabriken';
 import type { Styrning } from './styrning';
-import type { Tillagg } from './tillagg';
+import type { Glid, Tillagg } from './tillagg';
 import type { HundLage } from './varld';
 
 /**
@@ -57,6 +57,8 @@ export class Tuggummiballongen implements Tillagg {
   private paus = 0;
   /** Sekunder kvar som den studsar bort från ett kugghjul. */
   private studs = 0;
+  /** Sekunder tills nästa studs räknas som en ny miss. */
+  private nyss = 0;
   private bom: { form: { setEnabled(a: boolean): void } };
   readonly E: H;
   readonly K: H;
@@ -73,8 +75,9 @@ export class Tuggummiballongen implements Tillagg {
     this.bom = bygg.block({ x: 0, topp: 5, z: d.grind.z, b: d.grind.b * 2, h: 5.5, d: 0.6, typ: 'mur' });
     this.bom.form.setEnabled(!this.klar);
   }
+  /** Varje miss gör det lättare, ända tills det går för vem som helst. */
   private get lattnad() {
-    return Math.min(3, this.missar);
+    return Math.min(INST.fabrik.mest, this.missar);
   }
   /** Bubblans radie. Den växer ju högre den är. */
   get r() {
@@ -82,7 +85,7 @@ export class Tuggummiballongen implements Tillagg {
   }
   /** Så mycket mindre räknas kugghjulen efter varje miss. */
   get mindre() {
-    return this.lattnad * F.latt.kugg;
+    return Math.min(F.latt.minst, this.lattnad * F.latt.kugg);
   }
   /** Hur länge den stora får blåsa medan bubblan dallrar. */
   get frist() {
@@ -143,8 +146,9 @@ export class Tuggummiballongen implements Tillagg {
     h.antalFormaga++;
     this.paus = INST.skallPaus;
     bygg.hand('skall', h.x, h.y, h.z, this.E);
+    // Långt ifrån kugghjulen, och när de redan är på väg isär, är det bara ett skall. Annars kommer den som skäller hela tiden aldrig upp i luften.
+    if (Math.abs(this.x - this.d.par.x) > F.hors || this.oppet > 0) return;
     Object.assign(this, { dallrar: F.dallrar, blast: 0 });
-    if (Math.abs(this.x - this.d.par.x) > F.hors) return;
     this.oppet = F.oppet + this.lattnad * F.latt.oppet;
     if (this.par < 0.1) bygg.hand('fabrik:kuggisar', this.d.par.x, 3, this.d.z);
     bygg.framsteg();
@@ -167,11 +171,16 @@ export class Tuggummiballongen implements Tillagg {
     this.paus -= DT;
     this.blaser = rum.drivs('ballongen') && !this.knapp;
     this.dallrar = Math.max(0, this.dallrar - DT);
+    this.nyss = Math.max(0, this.nyss - DT);
     this.oppet = Math.max(0, this.oppet - DT);
     const forr = this.par, ar = Math.abs(this.x - d.par.x) < d.par.r + 0.7 && this.vem !== null;
     // Kugghjulen går aldrig ihop om den som är på väg emellan.
     this.par = mot(this.par, +(this.oppet > 0 || (ar && this.par > 0.9)), DT / F.isar);
-    if (forr >= 1 && this.par < 1) bygg.hand('fabrik:kuggihop', d.par.x, 3, d.z);
+    if (forr >= 1 && this.par < 1) {
+      bygg.hand('fabrik:kuggihop', d.par.x, 3, d.z);
+      // Hann den inte igenom räknas det också, så nästa gång är de isär längre.
+      if (this.vem !== null && this.x < d.par.x) this.missar++;
+    }
     if (this.vem === null) {
       if (!this.knapp) {
         this.fylld = Math.min(1, this.fylld + DT / F.ny);
@@ -179,7 +188,8 @@ export class Tuggummiballongen implements Tillagg {
         this.vy = 0;
       }
     } else if (!rum.flyger(this.vem)) {
-      const upp = this.blaser && this.dallrar <= 0 ? F.upp : -F.ner;
+      // En bubbla som dallrar sjunker långsammare för den som har missat några gånger, och faller aldrig ur springan mellan hjulen.
+      const upp = this.blaser && this.dallrar <= 0 ? F.upp : -F.ner / (1 + this.lattnad * F.latt.sjunk);
       this.vy += (upp - this.vy) * Math.min(1, DT * F.trog);
       this.y = Math.max(0, Math.min(F.tak, this.y + this.vy * DT));
       this.x = Math.max(d.start[0] - 0.8, this.x + this.vx * DT);
@@ -199,6 +209,8 @@ export class Tuggummiballongen implements Tillagg {
       if (this.missar < F.latt.studs) return this.spricker(0);
       // Har den spruckit några gånger är gummit segare: då studsar den bara tillbaka.
       if (this.studs <= 0) bygg.hand('fabrik:ballongstuds', this.x, by, d.z, this.vem);
+      if (this.nyss <= 0) this.missar++;
+      this.nyss = 1.2;
       const l = Math.hypot(this.x - traff.x, by - traff.y) || 1;
       this.studs = 0.3;
       this.vx = ((this.x - traff.x) / l) * 2.2;
@@ -219,6 +231,10 @@ export class Tuggummiballongen implements Tillagg {
     if (h.y > d.hylla.topp - 0.4 && !h.ombord) rum.kasta(this.E, [d.hylla.x - d.hylla.b / 2 - 1.4, 0, d.z + 0.9], { hojd: 1.3, tid: 0.7 });
     bygg.hand('fabrik:ballongklar', 0, 1.4, d.grind.z);
     bygg.framsteg();
+  }
+  /** I steget då den spricker byts bubblan mot en ny vid plattan, och den glider inte dit. */
+  glider(): Glid[] {
+    return this.small.t > 0 ? [[this, ['x', 'y', 'vx', 'vy', 'fylld', 'par', 'ute']], [this.small, ['t']]] : [];
   }
   losta() {
     return this.klar ? ['ballongen'] : [];

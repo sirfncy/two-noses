@@ -46,6 +46,8 @@ test('bara den stora får äpplena att falla, och bara den lilla tar korgen', as
   stall(v, 0, KORGEN.x, KORGEN.z + 1);
   kor(v, 0.6, () => [tryck(2), tryck(2)]);
   expect(q.bar).toBe(0);
+  // Den tar korgen med tänderna i stället för att skälla.
+  expect([v.hundar[0].antalBett, v.hundar[1].antalBett ?? 0]).toEqual([1, 0]);
   expect(q.applen.length).toBe(1);
   // Ingen fångar det, så det blir liggande i gräset och korgen är tom.
   kor(v, 3, () => [tryck(2), tryck(2)]);

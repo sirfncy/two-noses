@@ -7,7 +7,7 @@ import { manga } from './gardsdjur';
 import { nat, type Falt } from './mjuk';
 import { Uppstig } from './pilar';
 import { tassmarke } from './ringar';
-import { Ansikte, Band, BLATT, CITRON, GULT, type Humor, Jamn, klam, Kudde, kurvan, malad, type Man, MAN, manssten, manton, type Min, mjuk, mot, SKALLJUS, skenet, tick, VITT } from './rymdform';
+import { Ansikte, Band, BLATT, CITRON, GULT, type Humor, Jamn, Marke, klam, Kudde, kurvan, malad, type Man, MAN, manssten, manton, type Min, mjuk, mot, SKALLJUS, skenet, tick, VITT } from './rymdform';
 import { Stjarnbarn } from './svavvy';
 
 /**
@@ -191,6 +191,7 @@ export function stjarnan(m: Man): Stjarnvyn {
   const upp = VEM.map((n) => new Uppstig(vy.rot, n)), barn = [0.5, 0.42].map((s, i) => { const b = new Stjarnbarn(s, 20 + i, true, true); vy.rot.add(b.g); return { b, p: V(), klar: false }; });
   vy.rot.add(slap.m, ...slingor.map((s) => s.m));
   const jamn = new Jamn(r, () => [q.x, q.y, q.z, q.vand, q.upp, q.phi]), andar = [V(), V()], mitten = [V(), V()], a = V(), b = V(), slapp = Array.from({ length: 22 }, V);
+  const marke = new Marke(0);
   let ljus = q.vaken / 3, slok = 1 - q.vaken / 3, sett = q.vaken, langd = 0, forst = true, drag = 0, prick = -1, stracks = 0, vinks = 0, vantar = 0, iLuften = 0, gungar = 0;
   m.efter.push(({ hundar, kam }, t, dt) => {
     const [x0, y0, z0, vand0, uppat, phi] = jamn.lage(vy.andel), { lage, vaken, vackt, trumpen } = q, st = ut.styr, h = r.v.hundar;
@@ -210,6 +211,7 @@ export function stjarnan(m: Man): Stjarnvyn {
       upp.forEach((n) => n.rita(t, dt, null, false));
       krets.rita(t, dt, { visa: false });
       tass.visible = false;
+      marke.syns = 0;
       ljus = vaken / 3;
       slok = 1 - ljus;
       return;
@@ -253,11 +255,12 @@ export function stjarnan(m: Man): Stjarnvyn {
     if (trumpen < dt * 1.5 && lage === 'ligger') for (const s of [-1, 1]) stoft.puff(a.set(x + sin(vand) * 1.3 + cos(vand) * s * 0.7, y + 0.1, z + cos(vand) * 1.3 - sin(vand) * s * 0.7), [cos(vand) * s * 1.6 + sin(vand), 0.7, cos(vand) - sin(vand) * s * 1.6], 0.34, 1.1, '#e6e8f4');
 
     // ---- Var Echo ska stå ----
-    const sten = q.stenen, redo = q.redo && !vy.film, [ex, ez] = d.echo[min(2, vaken)], tur = redo && !!sten?.stilla, framme = hypot(e.x - ex, e.z - ez) < 1.3;
+    const sten = q.stenen, redo = q.redo && !vy.film, syns_ = marke.steg(redo && nara < 22 ? min(2, vaken) : null, dt), [ex, ez] = d.echo[marke.pa], tur = redo && !!sten?.stilla, framme = hypot(e.x - ex, e.z - ez) < 1.3;
     for (const n of [tass, krets.g.parent!]) n.position.x = ex, n.position.z = ez;
-    tass.visible = redo && hypot(e.x - ex, e.z - ez) < 22;
+    tass.visible = syns_ > 0.03;
+    tass.scale.setScalar(max(0.001, syns_));
     kretsen.z = ez;
-    krets.rita(t, dt, { visa: tur && !framme, nara: true });
+    krets.rita(t, dt, { visa: tur && !framme && marke.pa === min(2, vaken), nara: true });
     v.u.styrka.value = mot(v.u.styrka.value, redo && vaken === 1 ? 1 : 0, dt, 3);
     v.u.tat.value = mot(v.u.tat.value, sten?.stilla && vaken === 1 ? 1 : 0, dt, 6);
     // Genom gluggen sugs glittret ut, tills stenen sitter där.

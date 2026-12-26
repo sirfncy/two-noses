@@ -39,7 +39,7 @@ test('varje ben går att ta', async () => {
   const tagna = new Set(hela.godis), sen = (n: number) => bana.moment.filter((m) => m.z > (bana.skalar[n + 1]?.z ?? -1031)).map((m) => m.id);
   /** Klon: den lilla styr, och den stora hänger i den. */
   const klon = async (n: number) => {
-    const v = await vid(1, 'skopor'), f = fabrik(v), { klo } = f, g = bana.godis[n];
+    const v = await vid(1, 'skopor', 'lak1', 'lak2'), f = fabrik(v), { klo } = f, g = bana.godis[n];
     klo.kula.nr = g.z > -155 ? 0 : 1;
     klo.kula.inne = true;
     stall(v, K, g.z > -155 ? 0 : -1, g.z > -155 ? -143 : -156, g.z > -155 ? 3 : 1.5);
