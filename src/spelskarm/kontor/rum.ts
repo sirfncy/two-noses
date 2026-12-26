@@ -75,13 +75,15 @@ diffuseColor.rgb*=1.+i*min(s,1.)*sol*(1.-lov*.72)*vec3(.34,.27,.1);
 diffuseColor.rgb*=mix(vec3(1.),vec3(.9,.93,1.02),(1.-i*min(s,1.))*step(z,${DORR.z.toFixed(1)})*.6);}`, { huvud: 'uniform float sol;\n' + STADSMARK, uniformer: { sol: dagen.sol } });
 
 /** Tapeten i den sista korridoren. `vQ` är platsen på väggen, så samma mönster går runt hörnet. */
-export const tapet = malatMaterial('kontorstapet', `
+/** Målningskoden för tapeten, så att en vägg med titthål kan få samma. */
+export const TAPETKOD = `
 {vec2 t=vec2(abs(vQ.x)>abs(vQ.z)?vQ.x:vQ.z,vQ.y);float b=t.x/1.7,n=floor(b),u=fract(b)-.5,jamn=mod(n,2.);
 vec3 f=mix(${glsl('#ecd9bd')},${glsl('#dfc6a6')},jamn);f=mix(f,${glsl('#c9a97f')},1.-smoothstep(.012,.03,.5-abs(u)));
 vec2 q=vec2(u*1.7,fract(t.y/1.9+n*.25)*1.9-.95);
 if(jamn>.5){float d=length(q*vec2(.92,1.05)+vec2(0.,.12))-.17;d=min(d,length(q-vec2(-.25,.03))-.072);d=min(d,length(q-vec2(-.095,.17))-.08);d=min(d,length(q-vec2(.095,.17))-.08);d=min(d,length(q-vec2(.25,.03))-.072);f=mix(f,${glsl('#cba982')},1.-smoothstep(-.01,.015,d));}
 else{vec2 r=mat2(.82,.57,-.57,.82)*q;float d=max(abs(r.x)-.2,abs(r.y)-.05);for(int i=0;i<4;i++){vec2 k=vec2(i<2?-.21:.21,mod(float(i),2.)<.5?-.065:.065);d=min(d,length(r-k)-.082);}f=mix(f,${glsl('#d8bf98')},1.-smoothstep(-.01,.015,d));}
-diffuseColor.rgb=f;}`);
+diffuseColor.rgb=f;}`;
+export const tapet = malatMaterial('kontorstapet', TAPETKOD);
 
 /** Staden utanför fönstren. Husen ligger på riktiga avstånd bakom rutan, så att de glider förbi olika fort. */
 const stad = () => new THREE.ShaderMaterial({

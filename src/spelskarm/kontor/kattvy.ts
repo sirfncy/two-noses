@@ -10,7 +10,7 @@ import { Ring, VEMFARG } from '../ringar';
 import { Slang } from '../slang';
 import { chefsrummet, garnboll, pekarkulan, pekarroret, stolsfjadern, stolsfoten, stolssitsen, stolsspaken, utgangsdorren } from './chefsrum';
 import { blanda, darr, fjader, klam, knappover, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
-import { dorrbild, forstaVaggen, golvljuset } from './dorrvy';
+import { dorrbild, forstaVaggen, gavelsnitt, golvljuset } from './dorrvy';
 import { P, type V3 } from './form';
 import { film } from './film';
 import { glans } from './guldbandet';
@@ -68,7 +68,7 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
   vy.rot.add(rum);
   const fritt = chefsrummet(rum);
   // ---------- Den sista dörren, som slutscenen tar över ----------
-  const forsta = dorrbild.nu!.blad, dorr = utgangsdorren(), springa = new THREE.Mesh(new THREE.PlaneGeometry(UTGANG.b, 0.42), new THREE.MeshBasicMaterial({ color: '#fff0b8', fog: false })), golv = golvljuset();
+  const forsta = dorrbild.nu!.blad, forstaSpringa = dorrbild.nu!.springa, dorr = utgangsdorren(), springa = new THREE.Mesh(new THREE.PlaneGeometry(UTGANG.b, 0.42), new THREE.MeshBasicMaterial({ color: '#fff0b8', fog: false })), golv = golvljuset();
   springa.position.set(0, 0.24, UTGANG.z - 0.1);
   golv.m.position.z = UTGANG.z + 0.35 + 6.5;
   // Dörren ligger för sig, för den följer med in i slutet när rummet göms.
@@ -140,7 +140,7 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
 
   const tass = [new V(-3, 4, -976), new V(3, 4, -976)], tvinkel = [new V(), new V()], gang = { fas: 0, x: B.x, z: B.z }, min_: Min = { blund: 1, arg: 0, gap: 0, glad: 0, yr: 0, pupill: 0.5 };
   const svansen: V3[] = Array.from({ length: 6 }, () => [0, 0, 0]);
-  let inne = 0, dorrslag = 0, slag = 9, senast: 0 | 1 = 0, kronlut = 0, krontilt = 0, ryck = 9, spand = 0, ute = 0, forst = true, traff = 9;
+  let inne = 0, dorrslag = 0, vaggoppen = 0, slag = 9, senast: 0 | 1 = 0, kronlut = 0, krontilt = 0, ryck = 9, spand = 0, ute = 0, forst = true, traff = 9;
   const ettan = (i: 0 | 1, x: number, y: number, z: number, fart: number, dt: number) => tass[i].lerp(a.set(x, y, z), fart > 50 ? 1 : min(1, fart * dt));
   const luta = (i: 0 | 1, x: number, y: number, z: number, dt: number) => tvinkel[i].lerp(b.set(x, y, z), min(1, dt * 12));
   const lokalt = (o: THREE.Object3D, x: number, y: number, z: number, ut: THREE.Vector3) => o.localToWorld(ut.set(x, y, z));
@@ -166,15 +166,19 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
       const oppen = k.final.oppen || HH.some((h) => h.z < CHEFEN.z0);
       rum.visible = oppen && nara(vy, CHEFEN.z0 + 6, CHEFEN.z1, 60, 80);
       dorr.visible = rum.visible;
-      if (!rum.visible) return void ((forst = true), (VAGG.iris.value.w = 0));
+      if (!rum.visible) return void ((forst = true), (VAGG.iris.value.w = gavelsnitt.tapet.iris.value.w = gavelsnitt.karm.iris.value.w = 0));
       const FO = bild.hundar.map((h) => h.f), D = q.del, lage = B.lage, bada = HH.every((h) => h.z < CHEFEN.z0 - 1.5);
       if (forst) inne = +(D > 0 || bada);
       // ---------- Rummet: ljuset blir varmt, och den första dörren fälls helt åt sidan ----------
       inne = mot(inne, +(D > 0 || HH[0].z < CHEFEN.z0 - 1 || HH[1].z < CHEFEN.z0 - 1), 1.8, dt);
       dorrslag = forst ? +(D > 0 || bada) : mot(dorrslag, +(D > 0 || bada), 3, dt);
       if (dorrslag > 0.01) (forsta.rotation.y = 1.5 + dorrslag * 1.5), (forsta.visible = dorrslag < 0.9);
-      // Kameran står i dörröppningen eller strax utanför, och där skulle karmen och väggen skymma. Den göms först när den är utanför bilden.
-      if (D > 0 || bild.kam.position.z < CHEFEN.z0 + 5) forstaVaggen.nu!.visible = false;
+      // Kameran står i dörröppningen eller strax utanför, och där skulle karmen och väggen skymma. När båda är inne tunnas de ut från mitten, tills hela väggen är borta.
+      vaggoppen = forst ? +(D > 0 || bada) : mot(vaggoppen, +(D > 0 || bada), 1.5, dt);
+      for (const q of [gavelsnitt.tapet, gavelsnitt.karm]) q.iris.value.set((HH[0].x + HH[1].x) / 2, 2, CHEFEN.z0 - 3, vaggoppen * vaggoppen * 24);
+      if (vaggoppen > 0.99) forstaVaggen.nu!.visible = forstaVaggen.bocker!.visible = false;
+      // Springan lyser bara så länge dörren är stängd.
+      if (dorrslag > 0.01) forstaSpringa.visible = false;
       if (inne > 0.01) {
         const fog = bild.scen.fog as THREE.Fog;
         ladan.value.w *= 1 - inne;
@@ -196,6 +200,8 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
       const skymd = D === 2 && G.lage === 'trad' ? HH[liten] : D === 3 && ['lek', 'siktar', 'hoppar', 'istolen'].includes(L.lage) ? HH[stor] : null, hal = VAGG.iris.value;
       if (skymd) hal.set(skymd.x, skymd.y + 0.5, skymd.z, hal.w);
       hal.w = mot(hal.w, skymd ? 2.5 : 0, 5, dt);
+      // Böckerna och hyllorna framför dörren tunnas ut tillsammans med väggen.
+      if (!skymd && vaggoppen > 0) hal.copy(gavelsnitt.karm.iris.value), (hal.w *= +(vaggoppen < 0.99));
 
       // ---------- Hur han sitter och ser ut ----------
       slag += dt; ryck += dt; traff += dt;
