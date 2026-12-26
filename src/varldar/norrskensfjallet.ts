@@ -119,14 +119,11 @@ const LAVINEN: Lavinplan = {
   is: [[-483, -488.5], [-536.5, -541], [-578, -582.5]],
   platser: [-396, -435.5, -457, -482, -503, -528, -547, -568, -594],
 };
-/** Först guppen och grenarna var för sig, sedan stolparna, vindbyarna med ben åt sidorna och till sist två saker tätt efter varandra. */
+/** Hopp och duckning visas en gång var. Resten är det som bara liften har: att hålla bygeln rak med sin tyngd när det blåser från sidorna och när den ena måste över på vännens sida. */
 const LIFTEN: Liftplan = {
   id: 'liften', x: 0, bas: -644.4, topp: -813, hojd: BACKEN, av: [[-1.6, S, -815.6], [1.6, S, -815.2]],
-  hinder: [
-    { typ: 'gupp', z: -664 }, { typ: 'gren', z: -677 }, { typ: 'gupp', z: -689 }, { typ: 'stolpe', z: -702, sida: -1 }, { typ: 'gren', z: -714 }, { typ: 'stolpe', z: -739, sida: 1 },
-    { typ: 'gupp', z: -751 }, { typ: 'gupp', z: -756.5 }, { typ: 'gren', z: -767 }, { typ: 'gupp', z: -774 }, { typ: 'stolpe', z: -786, sida: -1 }, { typ: 'gren', z: -793.5 },
-  ],
-  byar: [[-717, -727, 1.1], [-727, -737, -0.8]],
+  hinder: [{ typ: 'gupp', z: -667 }, { typ: 'gren', z: -682 }, { typ: 'stolpe', z: -716, sida: -1 }, { typ: 'stolpe', z: -761, sida: 1 }, { typ: 'gren', z: -799 }],
+  byar: [[-690, -705, 1.25], [-724, -737, -1.35], [-737, -750, 1.6], [-768, -779, -1.5], [-779, -791, 1.7]],
 };
 /** Skålarna i ordning, så att ingen behöver räkna dem. */
 export const SKALNR = { start: 0, vaggen: 1, blasten: 2, bjornen: 3, kronet: 4, dalen: 5, toppen: 6 } as const;
@@ -656,7 +653,7 @@ const godis: Godis[] = [
   iDrivan(2, -11.6, 12.4, -236), iDrivan(2, -5, R3, -254.2), iDrivan(2, -9.4, I2, -270.6), iDrivan(2, 8.3, I2, -324.8),
   // Släden
   vid(3, 6.4, S + 0.7, -388),
-  ...iBacken([2.4, -410], [-1.4, -443, 1.5], [3.4, -462.5], [-2.6, -486], [1.6, -499.5, 1.25]), vid(2, -5.4, I2 + 1.8, -327.4), ...iBacken([0.8, -539], [-1.6, -573, 1.5], [2.6, -580.4]), vid(3, 3.4, D + 0.7, -629), ...paLiften([-1.85, -722], [1.5, -732]),
+  ...iBacken([2.4, -410], [-1.4, -443, 1.5], [3.4, -462.5], [-2.6, -486], [1.6, -499.5, 1.25]), vid(2, -5.4, I2 + 1.8, -327.4), ...iBacken([0.8, -539], [-1.6, -573, 1.5], [2.6, -580.4]), vid(3, 3.4, D + 0.7, -629), ...paLiften([-1.85, -697.5], [1.5, -773.5]),
   paBanan(-1.5, -859), iLuften(0, -3), iLuften(1, 3.2), paBanan(0.6, -936.4), iLuften(2, -3.6), 
   iLuften(3, 0, 1.4), paBanan(0.4, -999), iLuften(4, 1.8, 1.1), paBanan(0.6, -1045),
   ...iHoppet([0.24, -2.4], [0.68, 2.5], [0.38, -2.8]),
