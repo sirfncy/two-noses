@@ -72,12 +72,13 @@ export function nyckelpigan(vy: Varldsvy) {
   g.add(inre);
   g.scale.setScalar(STORLEK);
   g.rotation.order = 'YXZ';
+  g.name = 'nyckelpigan';
   vy.rot.add(g);
 
   let n = PLATSER.findIndex((q) => q[2] < mitt() - 5), lage: 'sitter' | 'lyfter' | 'flyger' = 'flyger', tid = 0, tar = 1.7, topp = 1.2, slinga = 0, vinkel = 0, oppen = 1, sett = skallare.antalFormaga, promenad = 3, vek = 0, vager = 0;
   if (n < 0) n = PLATSER.length - 1;
   // Första gången kommer den flygande in i bilden från sidan.
-  const fran = new THREE.Vector3(PLATSER[n][0] + Math.sign(PLATSER[n][0]) * 13, PLATSER[n][1] + 5, PLATSER[n][2] + 3), till = new THREE.Vector3(...PLATSER[n]), nu = fran.clone(), forra = nu.clone();
+  const fran = new THREE.Vector3(PLATSER[n][0] + Math.sign(PLATSER[n][0]) * 13, PLATSER[n][1] + 5, PLATSER[n][2] + 3), till = new THREE.Vector3(...PLATSER[n]), nu = fran.clone(), forra = nu.clone(), utanfor = fran.clone(), plats = n;
   const flyg = (z: number) => {
     fran.copy(nu);
     // Så långt fram att man inte ser den lönar det sig inte att flyga. Då tar den en sväng och landar där den satt.
@@ -95,7 +96,11 @@ export function nyckelpigan(vy: Varldsvy) {
     const z = mitt(), skall = skallare.antalFormaga !== sett;
     sett = skallare.antalFormaga;
     g.visible = !vy.gard.visible && !vy.film && Math.abs(nu.z - z) < 46;
-    if (vy.gard.visible || vy.film) return;
+    if (vy.gard.visible || vy.film) {
+      // Så länge ingen ser den väntar den utanför bilden. Annars sitter den redan mitt i den när spelet börjar.
+      if (n === plats) (lage = 'flyger'), (tid = 0), (slinga = 0), (tar = 1.7), (topp = 1.2), fran.copy(utanfor), till.set(...PLATSER[n]), nu.copy(fran), forra.copy(nu), (oppen = 1);
+      return;
+    }
     tid += dt;
     const nara = v.hundar.reduce((a, b) => (Math.hypot(a.x - nu.x, a.z - nu.z) < Math.hypot(b.x - nu.x, b.z - nu.z) ? a : b)), avst = Math.hypot(nara.x - nu.x, nara.z - nu.z);
     if (lage === 'sitter' && tid > 0.5) {

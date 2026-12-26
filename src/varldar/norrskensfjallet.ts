@@ -221,8 +221,8 @@ export const FJALL: Fjallplan = {
     // Isbiten med guldbenet i är tunn och lätt. Den lilla knuffar, och den stora tar emot den vid elden.
     { id: 'benbiten', x: 7.2, z: -169.4, y: R2, b: 1.8, h: 1.5, vem: 'skall', rannor: [{ axel: 'x', vid: -169.4, fran: 7.2, till: -8 }], mal: { x: -2.6, z: -169.4, nog: 0.9 }, blir: 'smalter' },
     // Krocken: två block från varsitt håll möts och blir en trappa. Drevet ligger i vägen för båda, så den lilla sprätter först undan snön, springer till sitt block och knuffar samtidigt som vännen.
-    { id: 'stora', x: -7.4, z: -180.2, y: R2, b: 2.2, h: 2.2, vem: 'klibb', rannor: [{ axel: 'x', vid: -180.2, fran: -7.4, till: 7.4 }], mal: { x: -1.1, z: -180.2, nog: 2.2 }, blir: 'krock', med: 'lilla', hogar: [{ x: -3.7, z: -180.15, r: 0.66, drev: 3.4 }] },
-    { id: 'lilla', x: 7.4, z: -180.2, y: R2, b: 1.9, h: 1.1, vem: 'skall', rannor: [{ axel: 'x', vid: -180.2, fran: -7.4, till: 7.4 }], mal: { x: 0.95, z: -180.2, nog: 2.2 }, blir: 'krock', med: 'stora', hogar: [{ x: 3.8, z: -180.25, r: 0.6, drev: 3.4 }] },
+    { id: 'stora', x: -7.4, z: -180.2, y: R2, b: 2.2, h: 2.2, vem: 'klibb', rannor: [{ axel: 'x', vid: -180.2, fran: -7.4, till: 7.4 }], mal: { x: -1.1, z: -180.2, nog: 2.2 }, blir: 'krock', med: 'lilla', hogar: [{ x: -3.7, z: -180.15, r: 0.66, drev: 4 }] },
+    { id: 'lilla', x: 7.4, z: -180.2, y: R2, b: 1.9, h: 1.1, vem: 'skall', rannor: [{ axel: 'x', vid: -180.2, fran: -7.4, till: 7.4 }], mal: { x: 0.95, z: -180.2, nog: 2.2 }, blir: 'krock', med: 'stora', hogar: [{ x: 3.8, z: -180.25, r: 0.6, drev: 4 }] },
   ],
   bagar: [
     { id: 'bage1', knut: [-2.7, R3, -232], bredd: 3, stjarna: [2.6, R3, -246.4], vagar: [[[0, R3, -233.8], [0, R3 + 0.7, -236.4], [0, R3 + 1, -239], [0, R3 + 0.7, -241.6], [0, R3, -244.2]]] },

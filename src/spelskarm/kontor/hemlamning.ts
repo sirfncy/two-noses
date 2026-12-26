@@ -56,7 +56,7 @@ const KADA_GOR: A = [
 const ECHO: Hundlage = { ...HAL, x: -1.46, y: 0.36, z: -9.08, v: P + 1.05, res: 0.98 };
 const ECHO_GOR: A = [
   [11.2, 0.4, { res: 0, y: 0, x: -1.0, z: -8.35, v: 6.75 }], [11.7, 0.4, { sitt: 1 }], [12.8, 0.4, { sitt: 0, x: -1.95, z: -7.6, v: 7.1 }], [HEM.framme + 0.3, 0.3, { v: 7.65 }],
-  [HEM.dyk, HEM.i - HEM.dyk, { x: KASSEN[0], z: KASSEN[2], v: 2 * P + LANGS, dyk: 1 }], [HEM.tittar - 0.04, 0.2, { v: 2 * P + 0.12 }],
+  [HEM.dyk, HEM.i - HEM.dyk, { x: KASSEN[0], z: KASSEN[2], v: 2 * P + LANGS, dyk: 1 }], [HEM.tittar + 0.44 * 0.42 - 0.02, 0.02, { v: 2 * P + 0.12 }],
 ];
 /** Var hunden är och hur den står. `gang` är farten den springer i, för benen. */
 export function hundens(t: number, stor: boolean): Hundlage & { gang: number } {
@@ -80,20 +80,25 @@ export function hundens(t: number, stor: boolean): Hundlage & { gang: number } {
   }
   return { ...a, y, gang: min(1, Math.hypot(b.x - a.x, b.z - a.z) / 0.03 / 6.5) };
 }
-/** Hunden med huvudet nere i kassen: rumpan upp, bakbenen sparkar och svansen viftar. Till sist kommer han upp igen på rätt håll. */
+/** Så länge tar det för Echo att vända sig i kassen, och när han är helt nere. */
+const VANDER = 0.44, NERE = 0.42;
+/** Hunden med huvudet nere i kassen: rumpan upp, bakbenen sparkar och svansen viftar. Till sist dyker han ner helt, vänder där inget syns och tittar upp på rätt håll. */
 export function iKassen(h: Pick<Hund, 'f'>, t: number, dyk: number, skala: number) {
-  const { f } = h, upp = mjuk(t, HEM.tittar, HEM.tittar + 0.22), ner = dyk * (1 - upp), gung = sin(t * 13) * 0.05;
+  const { f } = h, vand = klam((t - HEM.tittar) / VANDER), upp = vand >= NERE, ner = upp ? 0 : dyk, gung = sin(t * 13) * 0.05;
+  const djupt = upp ? 1 - mjuk(vand, NERE, 1) : mjuk(vand, 0, NERE);
   // Öronen ligger ihopvikta så länge huvudet är där nere, annars går de genom tyget.
-  for (const { m } of f.oron) m.scale.setScalar(1 - 0.8 * ner);
+  for (const { m } of f.oron) m.scale.setScalar(1 - 0.8 * Math.max(ner, dyk * djupt));
   if (dyk <= 0.001) return;
-  const v = f.g.rotation.y, langs = (0.35 * upp - 0.45 * ner) * skala;
+  const v = f.g.rotation.y, langs = (upp ? 0.35 * (1 - djupt) ** 2 : -0.45 * ner) * skala;
   f.g.position.x += sin(v) * langs;
   f.g.position.z += cos(v) * langs;
-  if (upp > 0) {
+  f.g.position.y -= 1.25 * djupt * skala;
+  if (upp) {
     // Upp igen på rätt håll: tassarna på kanten och huvudet över den, med en liten studs.
-    f.g.position.y += (0.27 + 0.3 * max(0, sin(klam((t - HEM.tittar) / 0.45) * P)) + 0.012 * sin(t * 3)) * upp * skala + 0.98 * ner * skala;
-    resSig(h, 1.2 * upp, 0.62, 0.35);
-    f.huvud.rotation.x += 0.98 * upp;
+    f.g.position.y += (0.27 + 0.2 * max(0, sin(klam((vand - 0.7) / 0.6) * P)) + 0.012 * sin(t * 3)) * skala;
+    // Tassarna är inne vid magen tills han är över kanten.
+    resSig(h, 1.2, 0.62 - 1.1 * Math.min(1, djupt * 2), 0.35 * (1 - djupt));
+    f.huvud.rotation.x += 0.98;
     f.svans.rotation.y += sin(t * 18) * 0.6;
     return;
   }

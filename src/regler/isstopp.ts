@@ -114,6 +114,8 @@ export class HogLage {
   borta = 0;
   /** Gungar till när den stora kliver i den eller blocket fastnar: från 1 ner till 0. */
   skak = 0;
+  /** Så många gånger har snön hunnit lägga sig igen innan blocket kom förbi. För varje gång dröjer det längre. */
+  private igen = 0;
   private inne = [false, false];
   constructor(private v: Varld, private bygg: Byggare, readonly d: Snohog, readonly y: number, private nr: number, klar: boolean) {
     if (klar) this.f = 0;
@@ -129,7 +131,11 @@ export class HogLage {
       this.borta += DT;
       // Under blocket får ingen ny hög plats, och när det är framme behövs det inga fler.
       if (under) this.f = this.stoppar ? this.f : 0;
-      else if (drev && !blocken[0].klar && this.borta > (typeof drev === 'number' ? drev : H.drev) + (snall ? H.snall - H.drev : 0)) this.f = Math.min(1, this.f + DT / H.vaxer);
+      else if (drev && !blocken[0].klar && this.borta > (typeof drev === 'number' ? drev : H.drev) + (snall ? H.snall - H.drev : 0) + H.mer * Math.min(5, this.igen)) {
+        const forr = this.stoppar;
+        this.f = Math.min(1, this.f + DT / H.vaxer);
+        if (!forr && this.stoppar) this.igen++;
+      }
     }
     this.v.hundar.forEach((h, i) => {
       const inne = !h.ombord && !h.bubbla && Math.abs(h.y - this.y) < 0.7 && Math.hypot(h.x - x, h.z - z) < r * 0.75 + this.v.typer[i].kropp.radie, ny = inne && !this.inne[i];

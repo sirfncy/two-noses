@@ -125,6 +125,8 @@ test('drevet lägger dit snön igen på den sista biten, så den lilla måste sp
   // Sprätter den undan den första högen och springer vidare före blocket faller det ner i sprickan.
   stall(v, liten, 1.8, -114.4, R2);
   kor(2, () => [mot(v, liten, 0.1, -114.6), STILLA], () => !hogar[2].f);
+  // Isen är hal, så den lilla får hejda sig innan den stora knuffar igång.
+  kor(0.4, () => [mot(v, liten, 0, -115.6), STILLA]);
   kor(10, () => [mot(v, liten, 0, -120.2), FRAM], () => block.klar);
   kor(2, () => [STILLA, STILLA]);
   expect(hande).toContain('kil');
@@ -160,7 +162,7 @@ test('krocken: snön stoppar båda blocken, den stora trampar bara ihop den, och
   expect(ha.stoppar).toBe(true);
   // Den lilla springer rakt igenom, och efter en stund har det drivit igen.
   stall(v, stor, 0, -174, R2), stall(v, liten, ha.d.x + 2, ha.d.z, R2);
-  kor(0.5, VANSTER, STILLA);
+  kor(0.8, VANSTER, STILLA);
   expect(ha.f).toBeLessThan(0.1);
   stall(v, liten, 0, -176, R2);
   kor(6, STILLA, STILLA);
