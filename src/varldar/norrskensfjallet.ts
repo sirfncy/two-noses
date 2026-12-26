@@ -12,6 +12,7 @@ import { banhojd, flygvag, hojdlinje, ramphojd, type Sladbana } from '../regler/
 import type { Varld } from '../regler/varld';
 import { bradan, type Isrum } from '../regler/blankisen';
 import { BREDD, fynd, over, rad, vid } from './delar';
+import { fjallkust } from './fjallkust';
 
 /**
  * Kapitel 6: Norrskensfjället. Ett rött rep mellan hundarna: den stora är ankare och den lilla svingar.
@@ -43,7 +44,7 @@ export const BLANKA: Isrum[] = [
 ];
 /** Muren av snö bortom ett rum, med öppningen där man kommer ut. */
 const vallarna = (d: Isrum): Block[] => { const b = bradan(d), x = b.x(d.ut); return [flak(-8.4, x - 1.2, b.slut, b.slut - 0.7, R2 + 1), flak(x + 1.2, 8.4, b.slut, b.slut - 0.7, R2 + 1)]; };
-const MARKEN: Block[] = [
+const MARKEN: Block[] = fjallkust(HOJD, [
   flak(-H, H, 14, -17, A), skalmark(9, -7, A), flak(-H, -2.2, -17, -28, A),
   // Den första klyftan, med mjuk snö i botten och en backe upp igen.
   flak(-H, H, -17, -33.5, 0), backe(8, 14, -17, -22.5, A, 0),
@@ -87,7 +88,7 @@ const MARKEN: Block[] = [
   flak(-H, H, -812, -833.6, S),
   // ---------- Släden: fjällets högsta topp ----------
   { x: 0, z: -1133, topp: TOPP, b: 27, d: 27, h: 6, typ: 'osynlig', rund: true }, { ...skalmark(-1124, -1141, TOPP), b: 17 },
-];
+]);
 /** Banan utför: över kanten, ner genom molnen, genom dalen och upp för hoppbacken till fjällets högsta topp. */
 const SLADEN: Sladbana = {
   x: 0.6, y: S, z: -831.2, kant: -833.5, bredd: 5.5,
@@ -139,6 +140,8 @@ const UNGEN: Ungplan = {
   hem: [2.2, -344.6], mammas: [[1.6, -297.6], [7.5, -296.8], [12.2, -299.5], [12.5, -313], [12.4, -330], [11.8, -341], [8.6, -345.4], [4.4, -345.8]],
   mur: { z: -348.7, h: 2.6 },
 };
+/** Linbanans stolpar bortom gapet, en på var sida om backen. */
+const GONDOLSTOLPAR: [number, number][] = [[-12.9, -376], [12.9, -376]];
 /** Lyktor med varmt ljus, granar och stenar som står där man kan gå: x, höjden på marken, z och för granarna hur höga de är. Allt har en kropp. */
 export const LYKTOR: P3[] = [[5.6, A, 1.4], [-7.4, A, -21.9], [-9.2, A, -66.4], [5.6, T, -84.6], [-6.4, T, -91.2], [-5.4, R3, -191.4], [-6.3, R3, -250.6], [-8.4, I2, -271.4], [5.2, S, -380.6]];
 export const GRANAR: [...P3, number][] = [[-12, A, -0.4, 4.4], [12.4, A, -0.8, 3.6], [-12.9, A, -23, 5], [12.4, A, -49.4, 4.2], [-12.4, A, -47.6, 5.2], [-12.6, A, -68.6, 4.6], [11.8, T, -80.6, 4.4], [-12.4, T, -82.6, 5], [12.3, R3, -188.4, 3.8], [-12.2, R3, -196.6, 4.4], [-11.8, S, -385.6, 4.2], [11.9, S, -381.4, 3.6]];
@@ -238,7 +241,7 @@ export const FJALL: Fjallplan = {
   },
   unge: UNGEN,
   gondol: {
-    id: 'gondolen', fran: [1.6, I2, -360.2], till: [1.6, B + 0.55, -372.9], master: [[1.6, 19.85, -357.9], [1.6, 25.82, -375.6]],
+    id: 'gondolen', fran: [1.6, I2, -360.2], till: [1.6, B + 0.55, -372.9], master: [[1.6, 19.85, -357.9], [1.6, 25.82, -375.6]], stolpar: GONDOLSTOLPAR,
     klumpar: [2.9, 4.6, 6.9, 8.9, 10.2, 11.4, 12.4], byar: [{ at: 5.2, sida: 1 }, { at: 7.4, sida: -1 }, { at: 10.4, sida: 1 }], tradar: [9.3, 10.5, 11.6, 12.6, 13.2],
     kana: [[1.6, B, -372.9], [1.4, B - 0.33, -374.2], [0.2, 19.17, -376.2], [-2.2, 18.12, -378.1], [-5, 17.68, -378.9], [-7.4, S, -379.2]],
     slut: { vrid: 1.35, stig: -0.42, lut: -0.3 }, ut: [[-6.4, S, -382.4], [-4.9, S, -382.9]], nara: 3.8,
@@ -253,8 +256,8 @@ export const FJALL: Fjallplan = {
     id: 'chokladen', termos: [-5.3, S, -829], mugg: [-3.9, S, -828.9], rem: [-7.2, S, -828.9],
     is: [[-0.45, -828.6, 0.5], [0.6, -830.5, 0.5], [1.65, -828.6, 0.5]], rep: [4.5, S, -831.4], pale: [2.4, S, -832.4], bak: 2.4,
   },
-  // Isbågens två ben, iskroken, stammen som lutar ut över kanten och linbanans två stolpar med sina stag.
-  hinder: [...liftkroppar(LIFTEN), TOPPDRIVAN, STUBBEN, { x: -0.65, y: I2, z: -357.9, r: 0.2, h: 3 }, { x: 3.9, y: S, z: -376, r: 0.24, h: 5 }, { x: 5.9, y: S, z: -378.2, r: 0.14, h: 1.6 }, { x: 0, y: A, z: -44.2, r: 0.35, h: 1.6 }, { x: -3.3, y: A, z: -27, r: 0.55, h: 3 }, { x: 6.7, y: A, z: -27.6, r: 0.55, h: 3 },
+  // Isbågens två ben, iskroken, stammen som lutar ut över kanten och linbanans stolpar.
+  hinder: [...liftkroppar(LIFTEN), TOPPDRIVAN, STUBBEN, { x: -0.65, y: I2, z: -357.9, r: 0.2, h: 3 }, ...GONDOLSTOLPAR.map(([x, z]) => ({ x, y: S, z, r: 0.26, h: 5 })), { x: 0, y: A, z: -44.2, r: 0.35, h: 1.6 }, { x: -3.3, y: A, z: -27, r: 0.55, h: 3 }, { x: 6.7, y: A, z: -27.6, r: 0.55, h: 3 },
     { x: KROKAR.rep2[0], y: T, z: KROKAR.rep2[1], r: 0.6, h: 3 }, { x: KROKAR.rep3[0], y: T, z: KROKAR.rep3[1], r: 0.35, h: 3 }, { x: -6.2, y: A, z: -24.6, r: 0.16, h: 1 }, { x: -6.4, y: A, z: -70.4, r: 0.16, h: 1 }, { x: 2.6, y: T, z: -75.4, r: 0.16, h: 1 }, { x: ELDEN[0], y: ELDEN[1], z: ELDEN[2], r: 0.55, h: 0.9 },
     ...algkropp, ...LYKTOR.map(([x, y, z]) => ({ x, y, z, r: 0.16, h: 2.2 })), ...GRANAR.map(([x, y, z]) => ({ x, y, z, r: 0.45, h: 3 })), ...STENAR.map(([x, y, z, r]) => ({ x, y, z, r: r * 0.85, h: r * 1.1 }))],
   // Bakom den höga drivan på toppen.

@@ -1,5 +1,5 @@
 import { INST } from '../installningar';
-import { inom, Skuttare } from './fjallvagar';
+import { Skuttare } from './fjallvagar';
 import { okenglid } from './oken/glid';
 import { Bollen, type Bollplan } from './oken/bollen';
 import { Dynen, type Dynplan } from './oken/dynen';
@@ -16,6 +16,7 @@ import { Oasritten, type Rittplan } from './oken/oasritten';
 import { Ormen, type Ormplan } from './oken/ormen';
 import { Ryggarna } from './oken/rygg';
 import { Solbollen, type Solsal } from './oken/solbollen';
+import { paSanden } from './oken/sandkant';
 import { Solen, type Hetta } from './oken/solen';
 import { Soluren, type Solurplan } from './oken/soluren';
 import { Tidsmaskin, type Tidsplan } from './oken/tidsmaskin';
@@ -247,7 +248,7 @@ export class Oknen implements Tillagg {
   /** Den följer aldrig med ut på het sand. */
   folj(i: 0 | 1): [number, number] | null {
     const van = this.v.hundar[i ? 0 : 1];
-    return this.plan.hetta.falt.some((y) => inom(y, van)) ? [0, 0] : null;
+    return this.plan.hetta.falt.some((y) => paSanden(y, van)) ? [0, 0] : null;
   }
   runt(): [number, number, number][] {
     const k = this.plan.orm.korg;

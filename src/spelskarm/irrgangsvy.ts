@@ -12,15 +12,17 @@ import { Handlingsknapp } from './symbol';
 import { Tamp } from './tamp';
 import type { Varldsvy } from './varldsvy';
 
+/** Så höga ser väggarna ut. */
+export const VAGGHOJD = 1.3;
 /** Rotlabyrinten i bild: väggarna av rötter, hålet, portarna, blommorna och rötterna som leder dit. */
 export function irrgangen(vy: Varldsvy, ljus: Sken) {
   const { irr } = iSkogen(vy.v), { d } = irr, { r, x, hal: H, portar } = d, mitten = () => (vy.hundpa[0].z + vy.hundpa[1].z) / 2, nara = () => { const z = mitten(); return z < r[0] + 30 && z > r[4] - 25; };
 
   // ---------- Väggarna, i tre bitar på djupet ----------
-  const HOJD = 1.3, bitar: G[][] = [[], [], []], vid = (z: number) => bitar[z > r[1] - 1 ? 0 : z > r[2] - 1 ? 1 : 2];
-  d.vaggar.forEach(([a, b], n) => vid((a[1] + b[1]) / 2).push(...rotvall(a, b, 40 + n, HOJD, 0.52)));
+  const bitar: G[][] = [[], [], []], vid = (z: number) => bitar[z > r[1] - 1 ? 0 : z > r[2] - 1 ? 1 : 2];
+  d.vaggar.forEach(([a, b], n) => vid((a[1] + b[1]) / 2).push(...rotvall(a, b, 40 + n, VAGGHOJD, 0.52)));
   const oppet = H.b / 2 + TJOCKT / 2;
-  vid(H.z).push(...rotvall([H.x, H.fran], [H.x, H.z + oppet - 0.3], 71, HOJD, 0.52), ...rotvall([H.x, H.z - oppet + 0.3], [H.x, H.till], 72, HOJD, 0.52));
+  vid(H.z).push(...rotvall([H.x, H.fran], [H.x, H.z + oppet - 0.3], 71, VAGGHOJD, 0.52), ...rotvall([H.x, H.z - oppet + 0.3], [H.x, H.till], 72, VAGGHOJD, 0.52));
   // Över hålet böjer sig tre rötter till ett valv, precis så högt att den lilla kommer under.
   for (const [dx, h, fro] of [[-0.24, 1.2, 1], [0.05, 1.36, 2], [0.28, 1.22, 3]] as const) vid(H.z).push(lys(rotform([[H.x + dx * 1.4, -0.25, H.z + oppet + 0.25], [H.x + dx, 0.75, H.z + oppet - 0.1], [H.x + dx, h, H.z + 0.32], [H.x + dx, h + 0.02, H.z - 0.32], [H.x + dx, 0.75, H.z - oppet + 0.1], [H.x + dx * 1.4, -0.25, H.z - oppet - 0.25]], () => 0.16, { n: 20, sidor: 6, fro, mossa: 0.4, ton: '#a2a0b0' }), 0.25));
   bitar.forEach((g, n) => svarande(vy, g, (r[n] + r[n + 1]) / 2, n > 1 ? 11 : 6));

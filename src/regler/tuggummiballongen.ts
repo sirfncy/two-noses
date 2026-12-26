@@ -59,6 +59,9 @@ export class Tuggummiballongen implements Tillagg {
   private studs = 0;
   /** Sekunder tills nästa studs räknas som en ny miss. */
   private nyss = 0;
+  /** Så långt den här bubblan har kommit, och hur länge den inte har kommit längre. */
+  private langst = -99;
+  private vantat = 0;
   private bom: { form: { setEnabled(a: boolean): void } };
   readonly E: H;
   readonly K: H;
@@ -162,7 +165,7 @@ export class Tuggummiballongen implements Tillagg {
     this.vem = null;
     // Den dalar mjukt ner bredvid plattan där nästa bubbla blåses upp.
     rum.kasta(i, [d.start[this.platta] + (this.platta ? 0.9 : -0.9), 0, d.z + 1.5], { hojd: 0.35, tid: 0.95 });
-    Object.assign(this, { x: d.start[this.platta], y: 0, vx: 0, vy: 0, fylld: 0, dallrar: 0, blast: 0, oppet: 0, studs: 0 });
+    Object.assign(this, { x: d.start[this.platta], y: 0, vx: 0, vy: 0, fylld: 0, dallrar: 0, blast: 0, oppet: 0, studs: 0, langst: -99, vantat: 0 });
   }
   steg() {
     const { rum, d, small } = this, { bygg, v } = rum;
@@ -189,7 +192,12 @@ export class Tuggummiballongen implements Tillagg {
       }
     } else if (!rum.flyger(this.vem)) {
       // En bubbla som dallrar sjunker långsammare för den som har missat några gånger, och faller aldrig ur springan mellan hjulen.
-      const upp = this.blaser && this.dallrar <= 0 ? F.upp : -F.ner / (1 + this.lattnad * F.latt.sjunk);
+      let upp = this.blaser && this.dallrar <= 0 ? F.upp : -F.ner / (1 + this.lattnad * F.latt.sjunk);
+      // Har det gått fel många gånger drar den lite mot höjden där det går att komma fram. Den stiger ändå bara när någon blåser.
+      const [fran, till, fart] = F.latt.drar, drar = Math.max(0, Math.min(1, (this.lattnad - fran) / (till - fran))) * fart, [lagst, hogst] = this.lagom;
+      if (drar > 0) upp = Math.min(this.blaser ? F.upp : 0, upp + Math.max(-drar, Math.min(drar, ((lagst + hogst) / 2 - this.y) * 2.5)));
+      if (this.x > this.langst + 0.2) (this.langst = this.x), (this.vantat = 0);
+      else if ((this.vantat += DT) > F.latt.vantar) (this.vantat = 0), this.missar++;
       this.vy += (upp - this.vy) * Math.min(1, DT * F.trog);
       this.y = Math.max(0, Math.min(F.tak, this.y + this.vy * DT));
       this.x = Math.max(d.start[0] - 0.8, this.x + this.vx * DT);

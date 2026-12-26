@@ -3,7 +3,7 @@ import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { Byggare } from '../tillagg';
 import type { HundLage } from '../varld';
-import { avst, DT, HUND, klam, type Del, type I, type P2, type Rum } from './grund';
+import { avst, DT, HUND, klam, type Del, type I, type P2, type Rum, type Glid } from './grund';
 
 const T = INST.kontor.papegoja;
 /** Glasväggen tvärs över salen, med dörren långt till höger, och den stora glasdörren längst bort. Framför den står en sluss: en låda av glas med en dörr i varje ände. */
@@ -90,6 +90,7 @@ export class Papegojan implements Del {
     const l = this.rum(this.r.v.hundar[this.r.liten]), s = this.rum(this.r.v.hundar[this.r.stor]);
     return this.del === 2 || s === 2 || l >= 2 || (this.del === 0 && s < l) ? -1 : s === 3 ? 2 : this.del === 0 ? s : 1;
   }
+  glider(): Glid[] { return [[this, ['glipa', 'duk']], ...this.dorrar.map((q): Glid => [q, ['glipa']])]; }
   grepp() { return this.del === 2 ? [] : DUKEN.map((q, n) => ({ id: `duken${n}`, x: q.x, z: q.z, r: -3.2 })); }
 
   formaga(h: HundLage, i: I, vad: 'skall' | 'klibb') {

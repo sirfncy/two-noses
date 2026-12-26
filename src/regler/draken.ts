@@ -272,7 +272,8 @@ export class Draken {
     const { bygg } = this, tid = (q.p.oppnas ?? 0) + q.igen * D.oppnasMer;
     if (!q.p.oppnas || q.klar || q.igen >= D.oppnasMest || this.fas === 'biter' || q.tagna.every((t) => t < 0)) return void (q.lyft = Math.max(0, q.lyft - DT / D.lucka));
     const fore = q.lyft;
-    q.sedan += DT;
+    // För den som har missat går det långsammare, så att luckorna inte hinner ikapp.
+    q.sedan += DT / (1 + this.missar * D.oppnasMiss);
     q.lyft = klam((q.sedan / tid - 0.4) / 0.6);
     if (fore === 0 && q.lyft > 0) bygg.hand('hav:trycks', q.p.hal.x, 1.4, q.p.hal.z, undefined, q.nr);
     if (q.lyft < 1) return;
@@ -293,8 +294,8 @@ export class Draken {
     const { bygg } = this, h = this.v_.hundar[this.liten];
     if (this.tid > D.fram + 0.18 && q.tagna[this.mal] < 0) (q.tagna[this.mal] = q.sedan = 0), bygg.hand('hav:pinnen', q.p.hal.x, 2.6, q.p.hal.z, this.liten, this.mal);
     if (this.tid < D.biter) return;
-    // Hälften av lättnaden är kvar till nästa ruska, så att den som har det svårt inte börjar om från början varje gång.
-    this.missar >>= 1;
+    // Nästan all lättnad är kvar till nästa ruska. Den som alltid är sen missar då högst en gång till, och den som bara hade otur är snart tillbaka.
+    this.missar = Math.max(0, this.missar - 1);
     bygg.framsteg();
     if (q.tagna.some((t) => t < 0)) return void Object.assign(this, { fas: 'drake', tid: 0, utan: -1 });
     q.klar = true;

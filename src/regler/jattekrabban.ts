@@ -230,8 +230,8 @@ export class Jattekrabba {
   skall(h: HundLage) {
     if (this.fas !== 'halls' || h !== this.v.hundar[this.liten] || !this.vidMagen(h)) return;
     this.hopp++;
-    // Halva lättnaden är kvar till nästa gång.
-    this.missar >>= 1;
+    // Nästan all lättnad är kvar till nästa gång.
+    this.missar = Math.max(0, this.missar - 1);
     this.byt('ryck');
     this.hand('hav:krabbhopp', this.mage.x, 1, this.mage.z, this.liten, this.hopp - 1);
     this.bygg.framsteg();
