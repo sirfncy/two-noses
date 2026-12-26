@@ -624,6 +624,8 @@ export const INST = {
     foljFran: 3.2,
     stannaVid: 2,
     gorPlats: 1.1,
+    gerUpp: 0.8, // s som den försöker ta sig tillbaka till vännen när vattnet är i vägen, innan den väntar där den är …
+    vantarHar: 4, // … tills vännen har flyttat sig så många meter
     harmaHopp: 0.25,
     harmaFormaga: 0.5,
     gravNara: 4, // m, så nära jordhögen ska vännen vara för att den ska komma och gräva sin halva …
