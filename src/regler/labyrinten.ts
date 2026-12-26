@@ -484,7 +484,7 @@ export class LabyrintLage {
   }
   /** Skivan vrider sig när båda står på sina märken. Efter första varvet har märkena bytt sida. */
   private paSkivan() {
-    const { v, bygg, skiva: s, lykta: q } = this, vid = ([0, 1] as const).every((i) => { const h = v.hundar[i]; return h.paMarken && !h.bubbla && bort(h, ...this.marke(i)) < 0.75; });
+    const { v, bygg, skiva: s, lykta: q } = this, vid = ([0, 1] as const).every((i) => { const h = v.hundar[i]; return !h.bubbla && bort(h, ...this.marke(i)) < 0.75; });
     if (s.vrider >= 0) {
       s.vrid(v, bygg, q, ((s.varv + 1) * Math.PI) / 2, L.skiva.vrider);
       if (s.vrider < 1) return;
@@ -501,12 +501,16 @@ export class LabyrintLage {
     s.still = vid && med ? s.still + DT : 0;
     if (s.still > L.skiva.still) (s.still = 0), (s.darrar = L.skiva.darrar), bygg.framsteg(), bygg.hand('skog:skiva-darrar', s.d.x, 0.4, s.d.z);
   }
+  /** Är lyktan med dem förbi häcken som stängs? Annars måste den stora hämta den först. */
+  private get rattLykta() {
+    return this.lykta.lage === 'bars' || this.lykta.z < this.d.gangar.fran - 0.5;
+  }
   /** När de står på var sitt märke stängs vägen tillbaka, och häcken växer upp mellan dem. */
   private delar() {
-    const { v, bygg, d: { gangar: g }, lykta: q, hack: { mitt, dorr } } = this, sida = (i: H) => (i === this.sk ? -1 : 1), rattLykta = q.lage === 'bars' || q.z < g.fran - 0.5;
+    const { v, bygg, d: { gangar: g }, lykta: q, hack: { mitt, dorr }, rattLykta } = this, sida = (i: H) => (i === this.sk ? -1 : 1);
     const ratt = rattLykta && ([0, 1] as const).every((i) => { const h = v.hundar[i]; return !h.bubbla && h.z < g.fran - 0.3 && h.x * sida(i) > 0.9; });
     if (!mitt.mal) {
-      const pa = ratt && mitt.uppe <= 0 && ([0, 1] as const).every((i) => { const [x, z] = g.marken[i === this.sk ? 0 : 1], h = v.hundar[i]; return h.paMarken && bort(h, x, z) < 0.8; });
+      const pa = ratt && mitt.uppe <= 0 && ([0, 1] as const).every((i) => { const [x, z] = g.marken[i === this.sk ? 0 : 1], h = v.hundar[i]; return bort(h, x, z) < 0.8; });
       this.still = pa ? this.still + DT : 0;
       if (this.still > L.skiva.still) {
         this.still = 0;
@@ -554,7 +558,7 @@ export class LabyrintLage {
       return { x, z, nara: 0.3 };
     }
     if (!this.delat) {
-      if (!liten && q.lage !== 'bars' && q.z > g.fran) return hamta();
+      if (!liten && !this.rattLykta) return hamta();
       const [x, z] = g.marken[liten ? 0 : 1];
       return { x, z, nara: 0.3 };
     }

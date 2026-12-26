@@ -74,6 +74,8 @@ export class BojLage extends StamLage {
   vakna = 0;
   /** Sekunder som den stora har haft greppet löst. */
   private lost = 0;
+  /** Så många gånger den har tappat taget. För varje gång sitter den kvar lite längre utan att hålla i. */
+  private tappat = 0;
   /** Den som far tillbaka till stranden: vem, varifrån och hur länge. */
   kast: { i: H; fran: P3; tid: number } | null = null;
   kurva: Mitt[];
@@ -120,6 +122,7 @@ export class BojLage extends StamLage {
   }
   protected override sitter(h: HundLage, i: H, s: Styrning, bygg: Byggare) {
     const fore = this.pa;
+    const hoppar = s.hopp > 0 && !this.vill;
     super.sitter(h, i, { ...s, hopp: this.ute ? 0 : s.hopp }, bygg);
     if (this.pa > fore && this.iToppen) bygg.hand('skog:knakar', h.x, h.y, h.z, i, 9);
     if (this.klar) {
@@ -127,8 +130,8 @@ export class BojLage extends StamLage {
       if (!this.vill || this.tid > J.kvar || s.hopp > 0) this.slapp(this.d.ned);
       return;
     }
-    this.lost = this.ute && (!this.vill || s.hopp > 0) ? this.lost + DT : 0;
-    if (this.lost > J.slapper || (this.ute && s.hopp > 0)) (this.fas = 'glider'), (this.tid = 0), (this.lost = 0), bygg.hand('skog:reser', h.x, h.y, h.z, i);
+    this.lost = this.ute && !this.vill ? this.lost + DT : 0;
+    if (this.lost > J.slapper + J.lugnt * hjalpen(this.tappat) || (this.ute && hoppar)) this.tappat++, (this.fas = 'glider'), (this.tid = 0), (this.lost = 0), bygg.hand('skog:reser', h.x, h.y, h.z, i);
   }
   /** Det ljuset i barken som skallet kan tända. Ute i toppen finns inget. */
   get nasta(): Hall | null {
