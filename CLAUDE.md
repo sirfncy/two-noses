@@ -201,6 +201,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Allt i kapitlet som rör sig glider mellan stegen genom listan i `havsglid.ts`. Får en regel något nytt som rör sig läggs det till där, det testas i `tester/korallrevet-glider.test.ts`.
 - En ström som hindrar någon från att simma tillbaka gäller bara en bit (`in_ < 26` i `rockan.ts`), annars trycker den på hundarna i hela kapitlet.
 - Varje miss gör det lättare, och när det går bra försvinner bara ett steg av lättnaden. Då kommer även den fram som alltid trycker för sent, det testas i `tester/korallrevet-sena.test.ts`.
+- Kameran ligger lågt bakom rockan och följer med under valven (`valv` i `ROCKAN`). Där rockan börjar stiga får inget högt stå mitt i vägen, för då hamnar det mellan kameran och hundarna när knapparna visas. Därför är det sista valvet rasat (`rasat`). I jakten ligger kameran nära och backar bara så mycket som hajen är efter (`bakifran` i `havskamera.ts`). `tester/korallrevet-bilden.test.ts` mäter i 16:9 och 4:3 att hundarna är kvar i bilden och inte skyms.
 - Godis och guldben med `egen` delas ut av kapitlets regler, och `vy.egenplats` säger var de syns.
 - Scenen dit är `dyket.ts`, med bryggan och skogskanten i `gryning.ts`. Den spelas i kapitlets egen värld, ovanför ytan (`YTAN`). `tester/dyket.test.ts` mäter att inget skär i något annat.
 

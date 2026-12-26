@@ -15,6 +15,8 @@ import type { Varldsvy } from './varldsvy';
 
 const P = Math.PI, { sin, cos, min, max, abs, exp } = Math, R = INST.hav.rocka;
 const klam = (v: number, a = 0, b = 1) => max(a, min(b, v)), mjuk = (v: number) => { const q = klam(v); return q * q * (3 - 2 * q); };
+/** Valven i dalen, från mitten till stenarnas mitt: åt sidorna och uppåt. */
+const VALV = { ut: 8, upp: 12.4 };
 const VEM = ['skall', 'klibb'] as const, SIDA = [-1, 1] as const;
 
 /** Halva bredden på en bit av rockan, från nosen (0) till svansroten (1). Vingarna är bredast en bit bakom huvudet. */
@@ -83,14 +85,18 @@ class Rockform {
   }
 }
 
-/** Dalen som rockan bär dem genom: valvet av sten, skogen av kelp och stora bordskoraller, långt ner under vägen upp mot ljuset. */
+/** Dalen som rockan bär dem genom: två höga valv av sten, resterna av ett tredje, skogen av kelp och stora bordskoraller, långt ner under vägen upp mot ljuset. */
 export function dalen(pensel: Havspensel, p: Rockaplan) {
-  const vid_ = (d: number) => p.z - d;
-  for (const [d, r, f] of [[34, 7.4, 0], [56, 7.6, 3]] as const) for (let k = 0; k <= 12; k++) {
-    const a = (k / 12) * P, z = vid_(d) + (slump(k, d) - 0.5) * 0.6, s = 1.25 + 0.35 * slump(k, 3 + d) + 0.35 * abs(cos(a));
-    pensel.stort(z, pa(sten(s, k + d, BERG[(k + f) % 4]), cos(a) * r, sin(a) * (r + 1.6), z, [0, k, a], [1, 1, 0.9]));
-    if (k % 3 === 1) pensel.stort(z, pa([grenkorall, rorsvamp, solfjader][k % 2](1, KORALL[(k + f) % 6], k), cos(a) * (r + s * 0.6), sin(a) * (r + 1.6) + s * 0.75, z));
-  }
+  const vid_ = (d: number) => p.z - d, N = 15;
+  // Valven är högre än kameran, som följer med under dem. Där rockan börjar stiga skulle ett valv hamna mellan kameran och hundarna, så av det sista står bara fötterna kvar.
+  [...p.valv, p.rasat].forEach((d, n) => {
+    for (let k = 0; k <= N; k++) {
+      const a = (k / N) * P, z = vid_(d) + (slump(k, d) - 0.5) * 0.6, s = 1.2 + 0.3 * slump(k, 3 + d) + 0.35 * abs(cos(a)), helt = n < p.valv.length;
+      if (!helt && sin(a) > 0.45) continue;
+      pensel.stort(z, pa(sten(s, k + d, BERG[(k + n * 3) % 4]), cos(a) * VALV.ut, sin(a) * VALV.upp, z, [0, k, a], [1, 1, 0.9]));
+      if (k % 3 === 1 && sin(a) < 0.95) pensel.stort(z, pa([grenkorall, rorsvamp, solfjader][k % 2](1, KORALL[(k + n * 3) % 6], k), cos(a) * (VALV.ut + s * 0.6), sin(a) * VALV.upp + s * 0.75, z));
+    }
+  });
   for (let k = 0; k < 40; k++) {
     const s = k % 2 ? 1 : -1, d = 20 + k * 2.9 + slump(k, 2) * 2, x = s * (7.4 + slump(k, 4) * 3.6), z = vid_(d);
     if (d > 128) continue;

@@ -60,7 +60,7 @@ return mix(s,${glsl('#c58a4e')},smoothstep(.25,.8,as)*.34*smoothstep(.45,.7,bred
  * Revet. `yta` i hörnen säger vad det är: 0 är koraller som de är, 1 är berg, 2 är mattan av alger ovanpå och 3 är sand. Mellan 2 och 3 glesnar mattan i flikar.
  * Berget har vågräta penseldrag och fläckar av korallskorpa, och mattan har ljusa och mörka duttar, som gräset i trädgården.
  */
-const revfarg = havsmaterial('rev', `if(vYta>1.5){
+export const revfarg = havsmaterial('rev', `if(vYta>1.5){
 float dutt=n3(vec3(vQ.x*2.5+vQ.z*.6,4.,vQ.z*1.5)),bred=n3(vec3(vQ.xz*.3,2.).xzy);
 diffuseColor.rgb*=mix(vec3(.84,.92,.98),vec3(1.1,1.06,.94),smoothstep(.3,.7,bred));
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.6,.78,.82),smoothstep(.64,.7,dutt)*.6);
