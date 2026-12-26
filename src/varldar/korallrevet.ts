@@ -254,7 +254,8 @@ const moment: Moment[] = [
     const mal = (v: Varld, i: H2): HavsMal => {
       const q = revet(v).portljus!, x = sid(i) * 1.4, z = PLATS.port + 4.6;
       if (!q.redo || !q.kvar) return { x, z, nara: 0.7 };
-      return v.typer[i].formaga === 'klibb' ? { x, z, nara: 1.4, gor: 'hall' } : { x, z, nara: 1.4, gor: q.flammar && q.topp > INST.hav.portljus.svar ? 'skall' : undefined };
+      // Den lilla ställer sig en bit bort, så att den inte skyms av den som drar.
+      return v.typer[i].formaga === 'klibb' ? { x, z, nara: 1.4, gor: 'hall' } : { x: sid(i) * 2.6, z: z - 0.3, nara: 0.7, gor: q.flammar && q.topp > INST.hav.portljus.svar ? 'skall' : undefined };
     };
     return { id: 'porten', scen: 1, x: 0, z: PLATS.port + 4.6, klar: (v: Varld) => revet(v).oppen >= 1 || over(v, FORBI.port), skall: mal, klibb: mal };
   })(),

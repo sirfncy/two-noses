@@ -90,6 +90,8 @@ export class Varldsvy {
   tillDimman = false;
   /** Rita inget bakom bildens nederkant. När hundarna är långt ifrån varandra står kameran högt, och då börjar bilden långt framför den. Kräver att det som är långt har sitt `d`. */
   tillNederkanten = false;
+  /** Rita inga skuggor från det som ligger långt fram i diset. */
+  naraSkuggor = false;
   readonly bitar: { g: THREE.Object3D; z: number; d?: number; klipp?: Klipp; ring?: THREE.Object3D; skuggor?: THREE.Object3D[] }[] = [];
   readonly uppdatera: ((t: number, dt: number) => void)[] = [];
   /** Hur långt bilden har kommit mellan två steg i reglerna, 0–1. */
@@ -870,7 +872,7 @@ gl_FragColor=vec4(f,a);
       // Det som ligger nedanför bilden kastar ändå skugga några meter in i den.
       if (b.g.visible) b.klipp?.(bak - 5, slut - 4, kam - dimma.langt.value + 6, kz - 27, Math.min(bak - 5, nederkant));
       // Långt fram i diset syns ingen skugga. Det som är hopslaget slutar kasta sin på samma avstånd, se raden ovanför.
-      if (!this.tillNederkanten || !b.g.visible || b.klipp || z + Math.min(b.d ?? 0, 4) / 2 > kz - 27 === !b.skuggor) continue;
+      if (!(this.tillNederkanten || this.naraSkuggor) || !b.g.visible || b.klipp || z + Math.min(b.d ?? 0, 4) / 2 > kz - 27 === !b.skuggor) continue;
       if (b.skuggor) b.skuggor.forEach((o) => (o.castShadow = true)), (b.skuggor = undefined);
       else b.g.traverse((o) => o.castShadow && (b.skuggor ??= []).push(o)), (b.skuggor ??= []).forEach((o) => (o.castShadow = false));
     }
