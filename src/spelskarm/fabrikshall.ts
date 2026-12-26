@@ -3,7 +3,8 @@ import type { Bana, Block } from '../regler/bana';
 import { fabrik, type Pryl } from '../regler/fabriken';
 import { jamntKanten, langden, langsKanten, omkrets, type Kantpunkt } from '../regler/strand';
 import { data } from '../varldar/godisfabriken';
-import { boll, cyl, farga, glsl, hud, ihop, lada, malatMaterial, pa, ring, ror, slump, svarv } from './former';
+import { fjarran } from './fabriksfjarran';
+import { boll, cyl, farga, glsl, hud, ihop, kantad, lada, malatMaterial, pa, ring, ror, slump, svarv } from './former';
 import { fonster, gele, geleform, glaset, karamell, kexform, klam, klubba, kragror, P, polkapinne, polkaror, Skara, skumform, TON, virvel, type G, type P3 } from './fabriksform';
 import type { Pensel, Varldsvy } from './varldsvy';
 
@@ -38,9 +39,14 @@ if(kyla>.001)skum=mix(skum,mix(${glsl('#a9c9e8')},mix(${glsl('#d3e6f7')},${glsl(
 if(chok+degen>.001){
 vec2 q=vec2(p.x*.32+tid*.1+1.3*n3(vec3(p*.24,tid*.05)),p.y*.62+.9*n3(vec3(p*.33+4.,1.)));
 float a=n3(vec3(q,3.)),b=n3(vec3(q.x*1.2,q.y*3.2,tid*.08));
-vec3 choklad=mix(${glsl('#5f3520')},${glsl('#7d4a2c')},smoothstep(.35,.6,a));
-choklad=mix(choklad,${glsl('#a56a40')},smoothstep(.62,.7,b)*.7);
-choklad=mix(choklad,${glsl('#f1d3b0')},smoothstep(.78,.82,b+a*.12)*.75);
+// Chokladen är marmorerad: breda mjuka band, tunna slingor av grädde och en blänkande våg här och där.
+vec3 choklad=mix(${glsl('#5a321e')},${glsl('#7d4a2c')},smoothstep(.32,.62,a));
+float slinga=abs(b+a*.3-.66),vag=smoothstep(.56,.8,b);
+choklad=mix(choklad,${glsl('#a0633c')},vag*.75);
+// Långt bort blir slingorna smalare än en bildpunkt. Där tonas de ut, annars skimrar de.
+float fin=fwidth(b+a*.3);
+choklad=mix(choklad,${glsl('#f3d9b8')},(1.-smoothstep(.012,.05+fin,slinga))*smoothstep(.36,.6,a)*.72*min(1.,.05/(.02+fin)));
+choklad=mix(choklad,${glsl('#d9a877')},smoothstep(.84,.9,b+a*.1)*.8);
 vec3 deg=mix(${glsl('#e9c78c')},${glsl('#fbe6bd')},smoothstep(.25,.6,v));
 deg=mix(deg,${glsl('#fff6dd')},smoothstep(.6,.75,v));
 skum=mix(mix(skum,deg,step(.5,degen)),choklad,step(.5,chok));
@@ -55,6 +61,20 @@ const PORT = data.port.z;
 const SKARV = { kontroll: -100.5, deg: -246, maskin: (data.deg.fran + data.deg.till) / 2, kaj: PORT + 60 };
 /** Här slutar lastkajen, i en karamellröd kant ut mot snön. */
 export const KAJKANT = PORT - 15;
+/** Det som gör att golven ser ut som bakverk i stället för mönster: rundade plattor med ljus och skugga i kanterna, och strössel som någon har tappat. */
+const RELIEF = `
+vec3 kudde(vec3 f,vec2 m,float fog,vec2 nr,vec2 p){
+float ut=max(abs(m.x),abs(m.y)),kant=smoothstep(.62,.9,ut)*(1.-fog),sida=dot(m/max(ut,.01),vec2(-.62,-.78));
+f*=1.+kant*(sida>0.?.05:.1)*sida;
+return f*(.975+.05*fract(sin(dot(nr,vec2(12.7,78.2)))*437.5));}
+vec3 strossel(vec3 f,vec2 o,vec2 nr,float b){
+float h=fract(sin(dot(nr,vec2(27.1,61.7)))*4375.5);
+if(h<.8)return f;
+for(int i=0;i<5;i++){float k=float(i),v=k*2.4+h*40.;vec2 q=o-vec2(cos(v)*.42,.42+sin(v*1.7)*.2);float a=v*3.;q=vec2(cos(a)*q.x-sin(a)*q.y,sin(a)*q.x+cos(a)*q.y);
+float d=length(vec2(max(abs(q.x)-.06,0.),q.y));vec3 c=i==0?${glsl('#f7a3b8')}:i==1?${glsl('#ffd98a')}:i==2?${glsl('#c4a8ef')}:i==3?${glsl('#8fcdf0')}:${glsl('#f7a3b8')};
+f=mix(f,f*.86,1.-smoothstep(.03,.06,length(vec2(max(abs(q.x)-.06,0.),q.y-.015))));f=mix(f,c,1.-smoothstep(.022,.034,d));}
+return f;}
+`;
 export const golvfarg = malatMaterial('fabriksgolv', `
 vec2 p=vQ.xz;vec3 f;
 float fint=n3(vec3(p*.5,3.));
@@ -64,18 +84,28 @@ vec2 r=p/1.75,c=floor(r),q=abs(fract(r)-.5);
 float fog=smoothstep(.43,.465,length(max(q-.33,0.))+.33);
 f=mix(${glsl('#fdf4e4')},${glsl('#f9cbd4')},mod(c.x+c.y,2.));
 f=mix(f,${glsl('#fffdf6')},fog*.75);
+f=kudde(f,(fract(r)-.5)*2.,fog,c,p);
 }else if(vQ.z>${SKARV.deg.toFixed(1)}){
 // Fjäll, som glasyr spritsad i rader.
-vec2 r=vec2(p.x/1.9,p.y/.95);float rad=floor(r.y),b=9.;float ton=0.;
-for(int k=0;k<2;k++){float n=rad+float(k),x=r.x+.5*mod(n,2.);vec2 m=vec2((fract(x)-.5)*1.9,(r.y-n)*.95);float d=length(m);if(d<.95&&b>8.){b=d;ton=mod(floor(x)+n,3.);}}
+vec2 r=vec2(p.x/1.9,p.y/.95),o=vec2(0.),nr=o;float rad=floor(r.y),b=9.;float ton=0.;
+for(int k=0;k<2;k++){float n=rad+float(k),x=r.x+.5*mod(n,2.);vec2 m=vec2((fract(x)-.5)*1.9,(r.y-n)*.95);float d=length(m);if(d<.95&&b>8.){b=d;o=m;nr=vec2(floor(x),n);ton=mod(floor(x)+n,3.);}}
 f=ton<.5?${glsl('#d3f2e4')}:ton<1.5?${glsl('#fdf6ea')}:${glsl('#bfe9d8')};
+// Varje fjäll är en spritsad klick: mörkast där raden framför ligger ovanpå, räfflad utåt och ljus i kanten.
+float under=o.y/.95,raffla=sin(atan(o.x,max(o.y,-.2)+.35)*11.);
+f*=1.-.13*smoothstep(.42,.0,under)*(1.-smoothstep(.7,.8,b));
+f*=1.+.028*raffla*smoothstep(.25,.6,b)*(1.-smoothstep(.74,.8,b));
 f=mix(f,${glsl('#ffffff')},smoothstep(.8,.86,b)*.8);
+f*=1.-.09*smoothstep(.76,.8,b)*(1.-smoothstep(.8,.835,b));
+f=strossel(f,o,nr,b);
 }else if(vQ.z>${SKARV.maskin.toFixed(1)}){
 // Våffla, med mjöl utspillt här och där.
 vec2 r=mat2(.7071,-.7071,.7071,.7071)*p/1.15,q=abs(fract(r)-.5);
 float kant=smoothstep(.36,.42,max(q.x,q.y));
 f=mix(${glsl('#f0cb8e')},${glsl('#fbe3b4')},kant);
 f=mix(f,${glsl('#e3b673')},(1.-smoothstep(.0,.09,abs(max(q.x,q.y)-.35)))*.5);
+// Rutorna är gropar. Ljuset kommer snett uppifrån, så två av väggarna ligger i skugga och de andra två lyser.
+vec2 g=fract(r)-.5;float inne=1.-smoothstep(.35,.38,max(q.x,q.y)),vagg=smoothstep(.2,.36,max(q.x,q.y))*inne,sida=q.x>q.y?sign(g.x):sign(g.y);
+f=mix(f,sida<0.?${glsl('#d59f58')}:${glsl('#fff0cc')},vagg*(sida<0.?.6:.55));
 float mjol=n3(vec3(p*.42,8.))*.7+n3(vec3(p*1.9,2.))*.3;
 f=mix(f,${glsl('#fffaf0')},smoothstep(.6,.68,mjol)*.8);
 }else if(vQ.z>${SKARV.kaj.toFixed(1)}){
@@ -83,7 +113,9 @@ f=mix(f,${glsl('#fffaf0')},smoothstep(.6,.68,mjol)*.8);
 vec2 d=p-vec2(${data.maskin.x.toFixed(1)},${data.maskin.z.toFixed(1)});float r=length(d)/1.9,n=floor(r),a=atan(d.y,d.x)/6.2831853*floor(6.2831*(n+.5)*.62+.5)*2.;
 vec2 q=abs(vec2(fract(r),fract(a))-.5);
 f=mix(${glsl('#fdf4e4')},${glsl('#f7bfca')},mod(n+floor(a),2.));
-f=mix(f,${glsl('#fffdf6')},max(smoothstep(.455,.485,q.x),smoothstep(.465,.49,q.y))*.75);
+float fog=max(smoothstep(.455,.485,q.x),smoothstep(.465,.49,q.y));
+f=mix(f,${glsl('#fffdf6')},fog*.75);
+f=kudde(f,(vec2(fract(a),fract(r))-.5)*2.,fog,vec2(floor(a),n),p);
 }else{
 // Lastkajen: stora mintgröna plattor med runda hörn, och en karamellröd kant ut mot snön.
 vec2 r=vec2(p.x/3.2,p.y/2.1);r.x+=.5*mod(floor(r.y),2.);
@@ -100,7 +132,7 @@ float sno=n3(vec3(p*.42,4.))*.68+n3(vec3(p*1.7,6.))*.32;
 f=mix(f,${glsl('#dcecfb')},kyla*.18);
 f=mix(f,mix(${glsl('#bcd6f5')},${glsl('#ffffff')},smoothstep(lagg+.005,lagg+.05,sno)),smoothstep(lagg-.012,lagg+.012,sno));
 }
-diffuseColor.rgb=f*(.95+.1*fint);`);
+diffuseColor.rgb=f*(.95+.1*fint);`, { huvud: RELIEF });
 /** Glasyrens färg på golven i varje scen, och kakan under. */
 const GLASYR = [['#ef6d84', '#ffb1bf'], ['#63cba6', '#b8ecd8'], ['#6b3f28', '#a8714c'], ['#ef6d84', '#ffb1bf'], ['#e23b4e', '#ff7f8c']] as const;
 const scenen = (z: number) => (z > -101 ? 0 : z > -246 ? 1 : z > SKARV.maskin ? 2 : z > SKARV.kaj ? 3 : 4);
@@ -246,6 +278,7 @@ export function hallen(vy: Varldsvy, b: Bana, pensel: Pensel) {
   vy.rot.add(golvet, hav);
   guppar(vy, f.data.bad, f.data.port.z);
   sidorna(vy, pensel);
+  fjarran(vy, b, YTA, SLUT);
   // Lyktorna längs kanterna, och prylarna som har egna kroppar i reglerna.
   for (const q of f.data.prylar) {
     const { stort, smatt } = q.sort === 'lykta' ? { stort: lykta(Math.sign(q.x)), smatt: [] } : pryl(q.sort, q.r, q.h, q.nr ?? 0), flytta = (g: G) => g.rotateY(q.vrid ?? 0).translate(q.x, q.y, q.z);
@@ -288,16 +321,29 @@ function sidorna(vy: Varldsvy, pensel: Pensel) {
   vy.rot.add(m);
 }
 
-/** En mur av kexbitar, från x0 till x1. Ovansidan är vågig av glasyr. */
-export function kexmur(x0: number, x1: number, z: number, h: number, nr: number, glasyr: readonly [string, string] = GLASYR[0]): G[] {
+/** Spritsen på framsidan av en mur: en girland av grädde från skarv till skarv, en kula i varje skarv och en godisknapp mitt på varannan bit. */
+function murpynt(x0: number, br: number, n: number, z: number, h: number, nr: number): G[] {
+  const KNAPP = [TON.rosamork, '#7fd257', TON.rod, '#b48cf2'], ut = (i: number) => (slump(i, nr + 4) - 0.5) * 0.1, y = (i: number) => h * (0.94 + slump(i, nr) * 0.1);
+  // Så långt fram är muren vid vinkeln a på en bit.
+  const p = (i: number, a: number, hojd: number, fram = 0): P3 => [x0 + (i + 0.5) * br + Math.sin(a) * br * 0.52, hojd, z + ut(i) + Math.cos(a) * 0.46 + fram], bitar: G[] = [];
+  for (let i = 0; i < n; i++) {
+    const topp = y(i) - 0.42;
+    bitar.push(kantad(ror([-1.22, -0.75, 0, 0.75, 1.22].map((a) => p(i, a, topp - 0.2 * Math.cos(a) * h * 0.5, 0.01)), 0.045, '#fff6e6', 9, 5), 0.45));
+    if (i) bitar.push(kantad(pa(boll(0.09, '#ffffff', 8), x0 + i * br, topp - 0.02, z + 0.3), 0.45));
+    if ((i + nr) % 2) bitar.push(kantad(pa(boll(0.19, KNAPP[(i + nr) % 4 >> 1 | (nr % 2) << 1], 10), ...p(i, 0, h * 0.36, 0), [0, 0, 0], [1, 1, 0.55]), 0.6));
+  }
+  return bitar;
+}
+/** En mur av kexbitar, från x0 till x1. Ovansidan är vågig av glasyr. `pynt` är spritsen på framsidan, som inte tål att muren vrids efteråt. */
+export function kexmur(x0: number, x1: number, z: number, h: number, nr: number, glasyr: readonly [string, string] = GLASYR[0], pynt = true): G[] {
   const n = Math.max(1, Math.round((x1 - x0) / 1.7)), br = (x1 - x0) / n;
-  return Array.from({ length: n }, (_, i): G[] => {
+  return [...(pynt ? murpynt(x0, br, n, z, h, nr) : []), ...Array.from({ length: n }, (_, i): G[] => {
     const x = x0 + (i + 0.5) * br, hojd = h * (0.94 + slump(i, nr) * 0.1), ut = (slump(i, nr + 4) - 0.5) * 0.1;
     return [
       pa(svarv([[0, 0], [0.96, 0], [1, 0.03], [1, 0.97], [0.96, 1], [0, 1]], (_x, y) => (y > 0.5 ? '#f0c98c' : '#e8ba78'), 18), x, 0, z + ut, [0, 0, 0], [br * 0.52, hojd, 0.46]),
       pa(svarv([[0, 0], [1, 0], [1.08, 0.4], [0.9, 0.86], [0, 1]], (_x, y) => (y > 0.7 ? glasyr[1] : glasyr[0]), 18), x, hojd - 0.16, z + ut, [0, 0, 0], [br * 0.54, 0.34, 0.5]),
     ];
-  }).flat();
+  }).flat()];
 }
 /** Ett staket av polkagrisar med lakritsrep emellan. */
 export function polkastaket(x0: number, x1: number, z: number, h: number, y0 = 0): G[] {

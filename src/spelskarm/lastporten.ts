@@ -8,7 +8,7 @@ import { kajlampor, lampsken } from './fabriksskymning';
 import { fabriken } from './fabriksvik';
 import { snofarg } from './fjallfarg';
 import { driva, gran } from './fjallvaxt';
-import { boll, farga, hud, ihop, pa, ring, ror, sak, slump } from './former';
+import { boll, farga, hud, ihop, kantad, pa, ring, ror, sak, slump } from './former';
 import { mjuk } from './kameravag';
 import { avsno } from './snovy';
 
@@ -45,8 +45,10 @@ function kajen(): Record<'alltid' | 'inat', THREE.Object3D[]> {
   const { form, vrid } = kassen();
   form.position.set(SAK.x, -0.12, SAK.z);
   form.rotation.y = vrid;
-  return { alltid: [yta, sak(ihop([...golv.flatMap((q) => q.stort), ...delar.filter(ute)]), 0.05)], inat: [sak(ihop(delar.filter((g) => !ute(g))), 0.05), form] };
+  return { alltid: [yta, sak(hela([...golv.flatMap((q) => q.stort), ...delar.filter(ute)]), 0.05)], inat: [sak(hela(delar.filter((g) => !ute(g))), 0.05), form] };
 }
+/** Spritsen på muren har tunnare linjer än resten, och då måste alla delar ha sin linje klar innan de slås ihop. */
+const hela = (delar: G[]) => ihop(delar.map((g) => kantad(g)));
 const platt = (g: G) => { const u = g.index ? g.toNonIndexed() : g; u.deleteAttribute('uv'); return u; };
 /** Dalen nedanför: en snöig sluttning med granar, som försvinner i diset. */
 function dalen(): THREE.Object3D[] {

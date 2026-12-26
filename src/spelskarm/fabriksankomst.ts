@@ -49,11 +49,11 @@ export class Fabriksankomst implements Framkomst {
     this.liten = v.typer.findIndex((k) => k.storlek === 'liten');
     const { z } = INTAG, g: G[] = [...luckport().map((q) => q.translate(0, 0, z))];
     // Väggen runt luckan: höga kex med fönster där solen lyser in, och rör som går längs den.
-    g.push(...kexmur(-21, -3.9, z + 0.2, 5.4, 3, ['#ffd3dc', '#fff6ee']).map((q) => q.translate(0, -1.2, 0)), ...kexmur(3.9, 21, z + 0.2, 5.4, 8, ['#ffd3dc', '#fff6ee']).map((q) => q.translate(0, -1.2, 0)));
+    g.push(...kexmur(-21, -3.9, z + 0.2, 5.4, 3, ['#ffd3dc', '#fff6ee'], false).map((q) => q.translate(0, -1.2, 0)), ...kexmur(3.9, 21, z + 0.2, 5.4, 8, ['#ffd3dc', '#fff6ee'], false).map((q) => q.translate(0, -1.2, 0)));
     for (const [x, r] of [[-6.4, 0.78], [6.6, 0.84], [-12.6, 0.9], [12.9, 0.8]]) g.push(fonster(r).rotateY(P).translate(x, 2.2, z - 0.32));
     g.push(kragror([[-3.4, 5.6, z - 0.7], [-5, 5.1, z - 0.8], [-9, 4.9, z - 0.8], [-10.2, 4, z - 0.8], [-10.2, -1.6, z - 0.8]], 0.3, TON.gron, TON.gronmork, { sidor: 10, var_: 2 }), kragror([[3.4, 5.6, z - 0.7], [5, 4.6, z - 0.9], [9.6, 4.5, z - 0.9], [10.4, 3.6, z - 0.9], [10.4, -1.6, z - 0.9]], 0.26, '#ffcf4d', '#eda92a', { sidor: 10, var_: 2.4 }));
     // Muren går vidare runt hörnet, med tankar och kittlar framför.
-    g.push(...kexmur(-26, -7, 0, 5.4, 5, ['#ffd3dc', '#fff6ee']).map((q) => q.rotateY(P / 2).translate(-21.6, -1.2, 0)));
+    g.push(...kexmur(-26, -7, 0, 5.4, 5, ['#ffd3dc', '#fff6ee'], false).map((q) => q.rotateY(P / 2).translate(-21.6, -1.2, 0)));
     for (const [d, x, zz] of [[silo(2.1, 6.6, TON.mintljus, TON.gradde, 2), -14.4, 22.2], [kittel(2.4, '#ff8fab', 1), -16.8, 16.6], [silo(1.8, 5.4, '#ffd9e2', '#fff3ea', 4), -18.2, 11.2]] as const) g.push(...d.map((q) => q.translate(x, 0, zz)));
     for (const [x, zz, r, f] of [[-5.6, 22.6, 1.3, '#ff8fab'], [5.9, 23, 1.5, '#7fd257'], [-9.6, 19.4, 1.7, '#ffd257'], [-9.2, 14.6, 1.1, '#6fc7dd'], [9.4, 19.4, 1.6, '#b48cf2']] as const) g.push(gele(r, r * 1.3 + 0.9, f, 20).translate(x, -1.6, zz));
     // Armen som håller sikten över bandet.
