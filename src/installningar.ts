@@ -21,8 +21,8 @@ export const INST = {
     rankan: [0.15, 0.2], // s innan den första blomman på en ranka öppnas, och sedan mellan varje
   },
   samtidigt: 1, // s, värld 1–5
-  /** Bubblan bär tillbaka den som har ramlat i och spricker så fort den är framme, dock aldrig före minst (s). fart och bar är hur snabbt den åker. Den som har hamnat på fel sida om något hämtas till vännen efter hamtar (s), i en båge så här högt (m). */
-  bubbla: { minst: 0.4, fart: 5, hamtar: 3, bar: 2.8, hojd: 4.4 },
+  /** Bubblan bär tillbaka den som har ramlat i och spricker så fort den är framme, dock aldrig före minst (s). fart och bar är hur snabbt den åker. Den som har hamnat på fel sida om något hämtas till vännen efter hamtar (s), i en båge så här högt (m). Sitter vännen på något som inte har åkt längre än sitter (m) väntar det, och då bärs hunden dit. */
+  bubbla: { minst: 0.4, fart: 5, hamtar: 3, bar: 2.8, hojd: 4.4, sitter: 6.5 },
   isarMax: 22, // m mellan hundarna
   /** satsTid är hur länge den tar sats, kastTid hur länge den skakar innan hundarna flyger av. */
   humla: { fart: 5, sidled: 5.5, hojdled: 4.5, satsTid: 0.95, kastTid: 0.7 },
@@ -95,7 +95,7 @@ export const INST = {
     /** Glaskulornas lock går upp så här många sekunder innan hunden hoppar ut. */
     lock: 0.32,
     /** Pressen: hur många formar i sekunden bordet snurrar förbi, och hur lång tid figuren är i luften. */
-    press: { varv: 1.45, stannar: 0.42, flyger: 0.8, /** Så länge går pressen inte att trycka ner igen efter fel form. */ vilar: 1.9, /** Så mycket längre stannar rätt form efter varje fel form. */ latt: 0.3 },
+    press: { varv: 1.45, stannar: 0.42, flyger: 0.8, /** Efter fel form går pressen inte att trycka ner igen på så länge, om inte rätt form ligger där. */ vilar: 3.6, /** Så mycket längre stannar rätt form efter varje fel form. */ latt: 0.3 },
     /**
      * Spritsen: sekunder för att fylla en klick, munstyckets fart till nästa och sekunder för hissen upp. En färdig klick står i `star` sekunder
      * och sjunker sedan ihop på `sjunker` sekunder, ner till resten `kvar` av höjden. `latt` är hur mycket längre den står för varje gång den lilla inte hann.

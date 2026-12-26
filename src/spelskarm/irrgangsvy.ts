@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { TJOCKT } from '../regler/irrgangen';
 import { iSkogen } from '../regler/skogen';
+import { kantad } from './former';
 import { klockblommor, ledningar, loper } from './klockblomma';
 import { nattdjur } from './nattdjur';
 import { rotportar, rotvall } from './nattgangen';
@@ -25,11 +26,12 @@ export function irrgangen(vy: Varldsvy, ljus: Sken) {
   vid(H.z).push(...rotvall([H.x, H.fran], [H.x, H.z + oppet - 0.3], 71, VAGGHOJD, 0.52), ...rotvall([H.x, H.z - oppet + 0.3], [H.x, H.till], 72, VAGGHOJD, 0.52));
   // Över hålet böjer sig tre rötter till ett valv, precis så högt att den lilla kommer under.
   for (const [dx, h, fro] of [[-0.24, 1.2, 1], [0.05, 1.36, 2], [0.28, 1.22, 3]] as const) vid(H.z).push(lys(rotform([[H.x + dx * 1.4, -0.25, H.z + oppet + 0.25], [H.x + dx, 0.75, H.z + oppet - 0.1], [H.x + dx, h, H.z + 0.32], [H.x + dx, h + 0.02, H.z - 0.32], [H.x + dx, 0.75, H.z - oppet + 0.1], [H.x + dx * 1.4, -0.25, H.z - oppet - 0.25]], () => 0.16, { n: 20, sidor: 6, fro, mossa: 0.4, ton: '#a2a0b0' }), 0.25));
-  bitar.forEach((g, n) => svarande(vy, g, (r[n] + r[n + 1]) / 2, n > 1 ? 11 : 6));
   // Blå blommor runt hålet på båda sidor, för in kommer bara den blå hunden.
   const blommor: G[] = [], smatt = (_z: number, ...g: G[]) => void blommor.push(...g);
   for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const u = i / 8, a = (u - 0.5) * 2; blomma(smatt, H.z, H.x + s * 0.5, 0.35 + 1.05 * Math.sqrt(Math.max(0, 1 - a * a * 0.92)), H.z + a * 0.95, 0.12 + (i % 3) * 0.02, i, (s * Math.PI) / 2); }
-  svarande(vy, blommor.map((g) => lys(g, 0.7)), H.z, 4, 0.02);
+  // Blommorna ritas ihop med väggen, men med en tunnare kant.
+  vid(H.z).push(...blommor.map((g) => kantad(lys(g, 0.7), 0.45)));
+  bitar.forEach((g, n) => svarande(vy, g.map((q) => (q.attributes.kontur ? q : kantad(q))), (r[n] + r[n + 1]) / 2, n > 1 ? 11 : 6));
 
   // ---------- Portarna och det som öppnar dem ----------
   rotportar(vy, (['forsta', 'halls', 'sista'] as const).map((namn) => { const b = portar[namn], q = irr.port[namn], langsZ = b.b < b.d; return { x: b.x, z: b.z, b: (langsZ ? b.d : b.b) - 0.2, langsZ, oppen: () => q.oppen }; }), 6);

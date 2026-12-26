@@ -92,6 +92,8 @@ export class Ryggarna {
     }
     const q = this.djur[r.kamel], fx = sin(q.vinkel), fz = cos(q.vinkel);
     r.tid += DT;
+    // Datorns hund som har kört fast på ryggen släpper den, så att bubblan kan hämta den.
+    if (s.hamtas) return this.av(i, q), false;
     if (s.hopp > 0 && r.tid > 0.06) {
       // Hoppet är ett vanligt hopp, med kamelens fart.
       this.av(i, q);

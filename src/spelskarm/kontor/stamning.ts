@@ -200,8 +200,8 @@ export function kameran(v: Varld) {
   if (vikning.ligger || (vikning.klar && !flyg.klar && v.hundar.every((h) => h.z < -216))) return { hojd: 0.86, titt: 0, bort: 0.4 };
   // I hissen: lågt bakom hundarna, med blicken ut genom glaset. När våningen kommer ner går den tillbaka.
   if (H.aker) return H.tid < INST.kontor.hiss.tid - 2.4 ? { x: Math.sin(H.tid * 0.24) * 0.9, y: 0, z: HISS.z, hojd: 0.27, titt: 1.2, bort: -1.5 } : { x: 0, y: 0, z: HISS.z };
-  // Vid låset: lågt och rakt framifrån, så att hela urverket syns ovanför den stora. Ramlar hon ner följer den med henne.
-  if ((las.inne || las.del === 0) && v.hundar.every((h) => h.y > 5.5)) return { x: 0.1, y: 6.3, z: -943.4, hojd: 0.26, titt: 2.45, bort: -1.25 };
+  // Vid låset: lågt och rakt framifrån, så att hela urverket syns ovanför den stora. Har någon ramlat ner följer den med dit. I helikoptern på väg hit är de också högt upp, men långt därifrån.
+  if ((las.inne || las.del === 0) && v.hundar.every((h) => h.y > 5.5 && h.z < -925)) return { x: 0.1, y: 6.3, z: -943.4, hojd: 0.26, titt: 2.45, bort: -1.25 };
   // I racet ligger den lågt bakom stolen och tittar framåt, lägre under skrivborden och högre i backarna.
   if (race.fas !== 'star' && race.fas !== 'klar') {
     const under = PORTAR.reduce((b, q) => (q.typ === 'bord' ? Math.max(b, klam((q.z + 7 - race.z) / 5, 0, 1) * klam((race.z - q.z + q.d + 5) / 5, 0, 1)) : b), 0), mal = race.fas === 'mal';

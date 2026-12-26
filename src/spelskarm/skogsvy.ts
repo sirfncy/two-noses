@@ -115,6 +115,7 @@ export const skogsvyn: Kapitelvy = {
     sistKameran = (kam, dt) => (kronor(kam), hackar(kam, dt), lovverket(kam));
     himlen(vy);
     skogssikten(vy);
+    vy.naraSkuggor = true;
     const natten = nattljud(vy, ugglan);
     paHundarna = [loven, palsen(vy, ljus), (_bild, t) => natten(t)];
     sistIBilden = morkret;
