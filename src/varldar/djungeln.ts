@@ -60,9 +60,9 @@ export const DJUNGEL: Djungelplan = {
     spar: [-5, 5], start: -185.5, rygg: [2.3, 2.05],
     hinder: [
       { typ: 'sten', z: -201, grop: -205 }, { typ: 'lagg', z: -211, ravin: -216 },
-      { typ: 'flyg', z: -225, fanga: -228, ravin: -233.5, antal: 1 }, { typ: 'flyg', z: -242, fanga: -245, ravin: -250.5, antal: 1 }, { typ: 'flyg', z: -259, fanga: -262, ravin: -267.5, antal: 2 },
+      { typ: 'flyg', z: -225, fanga: -228, ravin: -233.5, antal: 1 }, { typ: 'flyg', z: -242, fanga: -245, ravin: -250.5, antal: 2 },
     ],
-    galopp: { fran: -275, till: -365, hinder: [{ typ: 'sten', z: -289 }, { typ: 'ravin', z: -300 }, { typ: 'sten', z: -311 }, { typ: 'ravin', z: -321 }, { typ: 'sten', z: -330.5 }, { typ: 'ravin', z: -339.5 }, { typ: 'sten', z: -350 }, { typ: 'ravin', z: -353 }] },
+    galopp: { fran: -254, till: -365, hinder: [{ typ: 'sten', z: -284 }, { typ: 'ravin', z: -300 }, { typ: 'sten', z: -316 }, { typ: 'ravin', z: -333 }, { typ: 'sten', z: -350 }, { typ: 'ravin', z: -353 }] },
     av: [[-2.2, 0, -367.5], [2.2, 0, -367.5]],
   },
   agg: {
