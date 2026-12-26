@@ -53,6 +53,8 @@ export interface Kapitelvy {
   tass?(v: Varld, i: number): { mot?: Underlag; styrka: number };
   /** Kapitlet har sin egen luft: inga fjärilar och inget pollen. */
   egenLuft?: boolean;
+  /** Hamnar en hund bakom något öppnas ett titthål i det, se `sikten.ts`. Det som reglerna inte har bland block och runda kroppar läggs i `vy.skymmare`. */
+  titthal?: boolean;
   /** Scenen efter kapitlet, i stället för slutskärmen. Den tar vid precis där hundarna står när kapitlet är klart, och leder till startskärmen. */
   slut?(vy: Vy): Resa;
 }

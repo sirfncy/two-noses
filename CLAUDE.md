@@ -167,6 +167,8 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Lysbäret (`lysbaren.ts`, `lysbarvy.ts`) gör den som äter lätt som ett frö. De höga svamparna (`mjuk` på hatten) håller bara när vännen lyser på dem: Echo skäller, och Kåda ställer sig under. Den som svävar väcker dem aldrig själv.
 - Alla ben i skogen ska synas från början och gå att ta, det provar `tester/bokskogen-benen.test.ts` ett ben i taget.
 - Under flykten och när trädet vaknar syns så mycket på en gång att det som är långt bort ritas enklare (`forenkla` i `skogskamera.ts`).
+- Den som trycker om och om igen räknas som att den håller knappen inne (`stadig` och `hamrar` i `skogen.ts`, `INST.skog.tryck`), och hoppet släpper aldrig ett grepp. Lyktan ställs alltid på det som finns under den, även när den stora själv står på en rot.
+- Går en hund in bakom något stort öppnas ett titthål (`titthal` i kapitelvyn, `sikten.ts`). Står något nytt högt i skogen utan att vara ett block eller en rund kropp i banan läggs det till i `skogsskymmare` i `skogssikt.ts`.
 - Scenen dit börjar vid den delade pumpan i `skogsresan.ts` och byter till kapitlets egen värld i mörkret bakom en stam. Resten är `skogsankomst.ts`, där svamparna tänds en efter en (`ljusfront`).
 - Himlen är dyrast av allt i bilden. Därför ritas den efter allt som är tätt (`renderOrder` 5), så att bara det som syns av den målas.
 - Kör `tester/bokskogen*.test.ts` när banan eller reglerna ändras och `tester/skogsresan.test.ts` när scenen eller starten ändras.
