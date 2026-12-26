@@ -1,6 +1,7 @@
 import { INST } from '../installningar';
 import type { Maskin, Rull } from './maskiner';
 import type { Frukt } from './frukter';
+import { ramen, type Strand } from './strand';
 import type { Egna } from './tillagg';
 import type { Vall } from './vallning';
 import type { Sparat, Varld } from './varld';
@@ -25,6 +26,10 @@ export interface Block {
   form?: 'stubbe' | 'sten' | 'torn' | 'stenmur' | 'slant' | 'bal' | 'balar' | 'rulle' | 'bjork' | 'ronn' | 'trumma' | 'lador' | 'ror' | 'pumpa' | 'karra' | 'rortrave';
   /** Muren är ett staket av trä i stället för en häck. */
   staket?: boolean;
+  /** Formen uppifrån på ett stycke mark: runda hörn, vikar och uddar, se `strand.ts`. Utan den är det en rektangel. */
+  strand?: Strand;
+  /** På en ö som går tvärs över banan: så långt in hörnen är rundade, bortre vänstra, bortre högra, främre högra och främre vänstra. Resten av stranden står i `kusten.ts`. */
+  horn?: readonly [bv: number, bh: number, fh: number, fv: number];
 }
 /** Boet är en ring av väggar: radien till väggens mitt och hur tjock den är. Hålet vetter mot kameran. */
 export const BO = { r: 2.05, tjock: 0.5 } as const;
@@ -32,7 +37,9 @@ export const BO = { r: 2.05, tjock: 0.5 } as const;
 export const bon = (b: Bana) => b.block.filter((q) => q.typ === 'hal' && q.topp < 4 && q.d < 1);
 export const iBoet = (p: { x: number; z: number; y?: number }, hal: { x: number; z: number }) => (p.y ?? 0) < 2.4 && Math.hypot(p.x - hal.x, p.z - hal.z + BO.r) < BO.r + 0.05;
 /** Blockets ytterkanter uppifrån, även när det är vridet: vänster, höger, längst bort och närmast. */
-export function kanterna({ x, z, b, d, vrid = 0 }: Block): [number, number, number, number] {
+export function kanterna(block: Block): [number, number, number, number] {
+  const { x, z, b, d, vrid = 0, strand } = block;
+  if (strand) return [...ramen(block)];
   const c = Math.abs(Math.cos(vrid)), s = Math.abs(Math.sin(vrid)), bx = (c * b + s * d) / 2, bz = (s * b + c * d) / 2;
   return [x - bx, x + bx, z - bz, z + bz];
 }
@@ -195,6 +202,8 @@ export interface Bana {
   bredd: number;
   /** Golven slutar tvärt, som inomhus. Annars buktar markens kanter som en strand. */
   raka?: boolean;
+  /** Det som kapitlets egna regler har i vattnet, som svampar att gå på: ytorna [x0, x1, z0, z1]. Där får stranden inga stora uddar. */
+  lugnt?: readonly (readonly [x0: number, x1: number, z0: number, z1: number])[];
   /** Hur höga hoppen är och hur länge de varar, räknat i vanliga hopp. På månen är båda större. */
   tyngd?: { hojd: number; tid: number };
   zMin: number;
@@ -272,13 +281,6 @@ export function lostaFore(b: Bana, skal: number): string[] {
   ];
 }
 
-/** Så långt strandkanten kan bukta ut. Mitt i banan, där pusslen räknar med exakta mått, är den alltid 0. */
-const BUKT = 1.6;
-/** Hur mycket marken buktar ut vid kanten z, x meter från mitten. Samma kurva för bilden och för fysiken. */
-export function kant(z: number, x: number) {
-  const f = Math.max(0, Math.min(1, (Math.abs(x) - 3) / 3.5));
-  return BUKT * f * f * (3 - 2 * f) * (0.5 + 0.32 * Math.sin(x * 0.62 + z * 1.7) + 0.18 * Math.sin(x * 1.25 + z * 0.9));
-}
 /** Vilka av markens två kanter som buktar: inte den som döljs av ett annat stycke mark. */
 export function kanter(b: Bana, m: Block) {
   if (b.raka) return { fram: false, bak: false };

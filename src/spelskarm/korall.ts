@@ -134,7 +134,7 @@ function bukett(q: Rev, n: number, pensel: Havspensel) {
 export function revblock(q: Rev, n: number, pensel: Havspensel) {
   if (q.slag === 'bukett') return bukett(q, n, pensel);
   if (q.slag === 'bord') return pensel.stort(q.z, bordkorall(q.b / 2, q.topp, n, ['#ff6f61', '#b06cf0', '#ff9a3c'][n % 3]).translate(q.x, 0, q.z));
-  pensel.stort(q.z, stenform(q.x, q.z, q.b / 2, q.topp));
+  pensel.stort(q.z, stenform(q.x, q.z, q.b / 2, q.topp, q));
 }
 
 /** Det som växer längs hela vägen: på sanden, uppe på reven, och de stora korallerna och kelpen i sluttningarna där ingen kommer åt. fri(x, z) är sant där det ska vara tomt och hojd(x, z) är hur hög marken är. */

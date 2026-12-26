@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { kant, kanter, type Bana } from '../regler/bana';
+import { kanter, type Bana } from '../regler/bana';
+import { kant } from '../regler/kusten';
 import { vagen } from '../regler/skogskant';
 import { angsblomma, blomform, boll, cyl, farga, glsl, ihop, kontur, malat, malatMaterial, markkontur, pa, sak, skumfarg, skummaterial, slump, stra, utanSkugga, vajande, vattenfarg, vattenmaterial, type Farg } from './former';
 import { DIKE, kanalkarta, KARTAN, UTLOPP, utlopp } from './kanal';
@@ -183,7 +184,7 @@ export function aker(vy: Varldsvy, b: Bana, pensel: Pensel) {
     const { q, z0, z1 } = m, fri = { fram: m.fri.fram && q !== marker[0], bak: m.fri.bak && q !== sista };
     const kontur = (ut: number) => {
       const xs = [...Array.from({ length: 27 }, (_, i) => -BRETT + i * 2), ...Array.from({ length: 65 }, (_, i) => -16 + i * 0.5), ...Array.from({ length: 27 }, (_, i) => 18 + i * 2)];
-      return [...xs.map((x) => [x, z0 + (fri.fram ? kant(z0, x) + ut : 0)]), ...xs.reverse().map((x) => [x, z1 - (fri.bak ? kant(z1, x) + ut : 0)])] as [number, number][];
+      return [...xs.map((x) => [x, z0 + (fri.fram ? kant(b, z0, x) + ut : 0)]), ...xs.reverse().map((x) => [x, z1 - (fri.bak ? kant(b, z1, x) + ut : 0)])] as [number, number][];
     };
     const lager = (ut: number, y: number, h: number, farg: Farg) => pa(farga(new THREE.ExtrudeGeometry(new THREE.Shape(kontur(ut).map(([x, z]) => new THREE.Vector2(x, -z))), { depth: h, bevelEnabled: false }), farg), 0, y, 0, [-P / 2, 0, 0]);
     const g = new THREE.Group(), matta = lager(0, q.topp - 0.4, 0.4, '#d9ab5c');
@@ -242,7 +243,7 @@ export function aker(vy: Varldsvy, b: Bana, pensel: Pensel) {
     }
     // Dikeskanterna: högt gräs och kaveldun, men inte mitt på där hundarna går över.
     for (const [ja, z, rikt] of [[fri.fram, z0, 1], [fri.bak && nr < 20, z1, -1]] as const) if (ja) for (let k = 0; k < 46; k++) {
-      const s = k % 2 ? 1 : -1, x = s * (7 + slump(k, z) * 26), zk = z + rikt * (kant(z, x) - 0.25 - slump(k, z + 3) * 0.7), h = 0.9 + slump(k, z + 6) * 0.9;
+      const s = k % 2 ? 1 : -1, x = s * (7 + slump(k, z) * 26), zk = z + rikt * (kant(b, z, x) - 0.25 - slump(k, z + 3) * 0.7), h = 0.9 + slump(k, z + 6) * 0.9;
       stort(z - rikt, ...[-1, 0, 1].map((i) => pa(stra(h * (0.8 + slump(k, i) * 0.4), i * 0.3, GRON[(k + i + 3) % 3], 0.08, GUL, [4, 3]), x + i * 0.16, -0.1, zk, [0, slump(k, 2) * 2, 0])));
       if (k % 5 === 0) stort(z - rikt, vajande(ihop([pa(cyl(0.03, 0.045, h * 1.9, '#6f9a3f', 5), 0, h * 0.95, 0), pa(farga(new THREE.CapsuleGeometry(0.1, 0.36, 2, 8), '#8a5a34'), 0, h * 1.9, 0)]), h * 1.9, 0.03).translate(x + 0.4, -0.9, zk + rikt * 0.9));
     }
@@ -255,7 +256,7 @@ export function aker(vy: Varldsvy, b: Bana, pensel: Pensel) {
     vatten.position.y = -1.15;
     // Skummet följer dikets båda kanter.
     const rand = (z: number, rikt: number, ut: number, y: number, f: string) => {
-      const x = Array.from({ length: 65 }, (_, i) => -32 + i), s = new THREE.Shape([...x.map((q) => new THREE.Vector2(q, -(z - rikt * (kant(z, q) + ut + 0.1 * Math.sin(q * 1.9))))), ...x.reverse().map((q) => new THREE.Vector2(q, -(z + rikt * 1.5)))]);
+      const x = Array.from({ length: 65 }, (_, i) => -32 + i), s = new THREE.Shape([...x.map((q) => new THREE.Vector2(q, -(z - rikt * (kant(b, z, q) + ut + 0.1 * Math.sin(q * 1.9))))), ...x.reverse().map((q) => new THREE.Vector2(q, -(z + rikt * 1.5)))]);
       return farga(new THREE.ShapeGeometry(s).rotateX(-P / 2).translate(0, y, 0), f);
     };
     const skum = new THREE.Mesh(ihop([rand(fran, 1, 0.5, -1.13, '#8fdaf0'), rand(till, -1, 0.5, -1.13, '#8fdaf0'), rand(fran, 1, 0.2, -1.11, '#e4f9fd'), rand(till, -1, 0.2, -1.11, '#e4f9fd')]), fyller ? strandskum : skumfarg);

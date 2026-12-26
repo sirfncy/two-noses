@@ -211,7 +211,8 @@ export const tradgarden = tomBana({
   id: 'tradgarden', egna: tradgardens, namn: 'Trädgården', nr: 'Kapitel 1', nasta: { nr: 'Kapitel 2', namn: 'Traktoråkern' }, bredd: BREDD, zMin: -340.4, zMax: 10,
   scener: ['Gräsdjungeln', 'Grönsakslandet', 'Vattenkannan', 'Humlan'],
   block: [
-    mark(11, -15), mark(-24, -36), mark(-50, -78), mark(-88, -114), mark(-136, -183), mark(-183, -198, 4.2), mark(-312, -347),
+    // Hörnen är olika mycket rundade, så att ingen ö har samma form som den före.
+    mark(11, -15, 0, [4, 1.5, 0, 0]), mark(-24, -36, 0, [2.6, 4, 1.6, 2.4]), mark(-50, -78, 0, [0, 2, 3, 2.2]), mark(-88, -114, 0, [4, 3, 3.4, 1.6]), mark(-136, -183, 0, [0, 0, 1.8, 3.6]), mark(-183, -198, 4.2, [4.2, 1.5, 0, 0]), mark(-312, -347, 0, [0, 0, 3, 4]),
     ...hack(-30, [-1.7, 1.7]), ...hack(SNIGEL.z, [-1.7, 1.7]),
     // Den gamla stenmuren, och slänten bakom den.
     { x: 0, topp: MUR.topp, z: (MUR.fram + MUR.bak) / 2, b: BREDD, h: MUR.topp + 0.5, d: MUR.fram - MUR.bak, typ: 'hylla', form: 'stenmur' }, { x: 0, topp: MUR.topp, slutt: 0, z: (MUR.bak + MUR.slut) / 2, b: BREDD, h: MUR.topp + 0.5, d: MUR.bak - MUR.slut, typ: 'hylla', form: 'slant' },
