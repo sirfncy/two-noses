@@ -61,7 +61,7 @@ export class Snorullevy {
   }
 
   rita(t: number, dt: number) {
-    const { q, vy } = this, { d } = q, { andel, film } = vy, o = new THREE.Matrix4(), Q = new THREE.Quaternion(), upp = new V3(0, 1, 0), nara = d.vall.fram > Narflock.bak - 4 && vy.v.hundar.some((h) => h.z < -291.5);
+    const { q, vy } = this, { d } = q, { andel, film } = vy, o = new THREE.Matrix4(), Q = new THREE.Quaternion(), upp = new V3(0, 1, 0), nara = d.vall.fram > Narflock.bak - 4 && vy.v.hundar.some((h) => h.z < -323.5);
     // Nerifrån björnens ö skymmer klippan allt på platån.
     this.vall.borja();
     if (nara) q.bitar.forEach((b, k) => {
@@ -90,7 +90,7 @@ export class Snorullevy {
       if (q.lage === 'rullar' && Math.random() < dt * 40) this.rok.puff([x + (Math.random() - 0.5) * r, q.y + 0.15, q.z + r * 0.7], [(Math.random() - 0.5) * 2, 0.9, 1.6], 0.24 + r * 0.1, 0.6, 0.6, 2);
     } else this.sida = 0;
     const S = vy.v.hundar[i], L = vy.v.hundar[1 - i], [tx, ty, tz] = d.topp;
-    this.ihop.rita(t, dt, { visa: !film && q.lage === 'vantar' && S.z < -301, nara: Math.hypot(S.x - tx, S.z - tz) < 1.6 && Math.abs(S.y - ty) < 1 });
+    this.ihop.rita(t, dt, { visa: !film && q.lage === 'vantar' && S.z < -333, nara: Math.hypot(S.x - tx, S.z - tz) < 1.6 && Math.abs(S.y - ty) < 1 });
     this.putta.rita(t, dt, { visa: !film && q.lage === 'vickar', nara: Math.hypot(L.x - tx, L.z - tz - 1.35) < 1.5 && Math.abs(L.y - ty) < 1 });
     // Pilen pekar på nästa hög. Den som väntar på krönet ser den första.
     const n = d.hogar.findIndex(([, z], k) => !q.tagna[k] && z < q.z), h = d.hogar[Math.max(0, n)];

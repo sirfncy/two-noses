@@ -45,9 +45,9 @@ const PLATSER: Record<string, { tryck: [number, number, Vem]; stopp?: [number, n
   stoppet: { tryck: [-8.2, -103.8, 'klibb'], mal: [0, -103.8], hall: -P / 2 },
   // I hörnet ställer sig den stora bakom blocket och den lilla framför det.
   kroken: { tryck: [8.6, KROKEN, 'klibb'], stopp: [0, -112.6, 'skall'], mal: [0, KROKEN], hall: P / 2 },
-  benbiten: { tryck: [8.7, -133.4, 'skall'], stopp: [-4, -133.4, 'klibb'], mal: [-2.6, -133.4], hall: P / 2 },
-  stora: { tryck: [-9.1, -144.2, 'klibb'], mal: [-1.1, -144.2], hall: -P / 2 },
-  lilla: { tryck: [8.8, -144.2, 'skall'], mal: [0.95, -144.2], hall: P / 2 },
+  benbiten: { tryck: [8.7, -169.4, 'skall'], stopp: [-4, -169.4, 'klibb'], mal: [-2.6, -169.4], hall: P / 2 },
+  stora: { tryck: [-9.1, -180.2, 'klibb'], mal: [-1.1, -180.2], hall: -P / 2 },
+  lilla: { tryck: [8.8, -180.2, 'skall'], mal: [0.95, -180.2], hall: P / 2 },
 };
 interface Blockvy { q: IsbitLage; g: THREE.Group; is: THREE.Object3D; ben: THREE.Object3D | null; pol: THREE.Mesh | null; tass: Golvtass; tass2: Golvtass | null; tass3: Golvtass | null; ram: Golvram; pil: Visare; vagt: number }
 
@@ -106,9 +106,9 @@ export class Isvy {
 
     // Istapparna hänger under en våg av is som frös mitt i ett språng.
     const { klockor } = FJALL, y0 = HOJD.R2 + 2.75;
-    const vag = isen(isform(kedja([[-15.2, y0 - 1.4, -131.2, 1.5], [-13.6, y0 + 0.5, -130.4, 0.78], [-11.6, y0 + 0.42, -130, 0.5], [-9, y0 + 0.36, -130.55, 0.44], [-6.6, y0 + 0.3, -130.15, 0.36], [-4.9, y0 + 0.02, -129.5, 0.24], [-4.5, y0 - 0.3, -129.3, 0.13]], 0.5), [[-15.6, y0 - 3, -133.4], [-3.9, y0 + 1.7, -128.4]], 0.16));
+    const vag = isen(isform(kedja([[-15.2, y0 - 1.4, -167.2, 1.5], [-13.6, y0 + 0.5, -166.4, 0.78], [-11.6, y0 + 0.42, -166, 0.5], [-9, y0 + 0.36, -166.55, 0.44], [-6.6, y0 + 0.3, -166.15, 0.36], [-4.9, y0 + 0.02, -165.5, 0.24], [-4.5, y0 - 0.3, -165.3, 0.13]], 0.5), [[-15.6, y0 - 3, -169.4], [-3.9, y0 + 1.7, -164.4]], 0.16));
     vy.lagg(vag, 0, 0, 0);
-    Object.assign(vy.bitar.at(-1)!, { z: -130.4, d: 5 });
+    Object.assign(vy.bitar.at(-1)!, { z: -166.4, d: 5 });
     this.tappar = new Narflock(vy, [{ g: istapp(1, 0.2, 3), kant: 0.036, material: isfargen }], klockor.length);
     this.tappfarg = this.tappar.farga();
 
