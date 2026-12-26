@@ -62,11 +62,12 @@ export function blomvag(id: string, scen: number, fran: number, till: number, bl
     /** Numret på nästa blomma. Den hunden står på är den före. */
     const nasta = (z: number) => { const n = alla.findIndex((q) => z > q.b.z + 0.5); return n < 0 ? alla.length : n; };
     if (h.z < land && van.z < land) return null;
-    if (h.z > fran + 1.6) return { x: sida * 1.4, z: fran + 0.8, nara: 0.45 };
-    const n = nasta(h.z), m = nasta(van.z), jag = { x: h.x, z: h.z };
     // Längre bort på stranden är det vatten mellan hunden och den första blomman. Gå dit först, annars står den och trampar vid kanten. Stranden buktar ut, så den kan stå långt fram.
-    const start = { x: alla[0].b.x + sida * 0.7, z: fran + 0.7, nara: 0.4 };
-    if (!n && Math.abs(h.x - alla[0].b.x) > alla[0].b.r + 1) return start;
+    const start = { x: alla[0].b.x + sida * 0.7, z: fran + 0.7, nara: 0.4 }, langtFran = (x: number) => Math.abs(x - alla[0].b.x) > alla[0].b.r + 1;
+    // Är platsen där den brukar vänta för långt från blomman går den till starten med en gång. Annars byter den mål fram och tillbaka mitt på stranden.
+    if (h.z > fran + 1.6) return langtFran(sida * 1.4) ? start : { x: sida * 1.4, z: fran + 0.8, nara: 0.45 };
+    const n = nasta(h.z), m = nasta(van.z), jag = { x: h.x, z: h.z };
+    if (!n && langtFran(h.x)) return start;
     // Långt ute på en udde, bredvid blommorna. Är det den bortre strandens udde är den redan över.
     if (h.paMarken && alla.every((q) => Math.abs(h.x - q.b.x) > q.b.r + 1)) return h.z > (fran + till) / 2 ? start : { x: sida, z: till - 1.8 };
     // Är vännen kvar långt bakom och behöver mig går jag tillbaka, så långt att skallet når.

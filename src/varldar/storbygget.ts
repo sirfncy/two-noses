@@ -40,8 +40,8 @@ const LERA = [-272, -370] as const;
 /** Häcken med gluggen som balen ligger i, och halva gluggen. */
 const HACKEN = -196, GLUGGEN = 1.7;
 const bortomHacken = (v: Varld, i: H) => !v.tung('balen').klar && v.hundar[i].z < HACKEN - 0.7;
-/** Balen knuffas av båda. Den som står på andra sidan häcken går tillbaka genom gluggen först. */
-const runtBalen = (v: Varld, i: H, sida: number): Mal => (bortomHacken(v, i) && v.hundar[i].z < v.tung('balen').z + 1 ? { x: Math.sign(v.hundar[i].x || sida) * 1.15, z: HACKEN + 1, nara: 0.3 } : knuffa(v, i, 'balen', sida));
+/** Balen knuffas av båda. Den som står på andra sidan häcken går tillbaka genom gluggen först. Den runda formen skjuter dem utåt, så de håller emot i sidled, annars glider de av och springer tillbaka om och om igen. */
+const runtBalen = (v: Varld, i: H, sida: number): Mal => (bortomHacken(v, i) && v.hundar[i].z < v.tung('balen').z + 1 ? { x: Math.sign(v.hundar[i].x || sida) * 1.15, z: HACKEN + 1, nara: 0.3 } : { ...knuffa(v, i, 'balen', sida), sidled: 2 });
 /** Där pumpan stannar vid skogskanten. */
 const SLUT = -376;
 /** Husses stövel står till vänster om vägen, så att pumpan kan rulla förbi. */

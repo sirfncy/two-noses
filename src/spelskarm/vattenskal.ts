@@ -51,8 +51,8 @@ void main(){
   for(int i=0;i<${DROPPAR};i++){
     float t=d[i].z/${RINGTID.toFixed(1)};
     if(t>=1.)continue;
-    // Två ringar efter varandra som blir tunnare ju längre ut de kommer.
-    float r=length(vP-d[i].xy),R=.06+(1.-pow(1.-t,2.))*.85,w=.045*(1.-t)+.008,k=1.-t*t;
+    // Två ringar efter varandra som blir tunnare ju längre ut de kommer. De växer fram ur en punkt, annars blinkar en vit prick till.
+    float r=length(vP-d[i].xy),R=.01+(1.-pow(1.-t,2.))*.9,w=(.045*(1.-t)+.008)*min(1.,.25+t*9.),k=(1.-t*t)*min(1.,t*9.);
     a=max(a,k*(1.-smoothstep(w*.7,w,abs(r-R))));
     a=max(a,k*.6*(1.-smoothstep(w*.5,w*.8,abs(r-R*.55))));
   }

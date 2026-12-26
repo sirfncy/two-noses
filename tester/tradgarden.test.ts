@@ -399,6 +399,19 @@ test('varje hund vattnar sin egen morot från sin egen platta, och den sista gr�
   expect(vuxna()).toEqual([true, true, true]);
   expect(v.hundar.every((h) => Math.hypot(h.x - m.x, h.z - m.z) >= m.r)).toBe(true);
 });
+test('datorns hund bestämmer sig vid bäcken, den byter inte mål fram och tillbaka på stranden', async () => {
+  const v = await skapa(), k = [new Kompis(true), new Kompis(true)];
+  let byten = 0, forr = 0;
+  for (let n = 0; n < 60 * 30 && v.hundar[1].z > -36; n++) {
+    const s = [k[0].las(v, 0), k[1].las(v, 1)] as const, at = Math.sign(s[1].x);
+    v.steg([s[0], s[1]]);
+    if (v.moment()?.id !== 'bagen' || Math.abs(s[1].x) < 0.15) continue;
+    if (at === -forr) byten++;
+    forr = at;
+  }
+  expect(v.hundar[1].z).toBeLessThanOrEqual(-36);
+  expect(byten).toBeLessThan(8);
+});
 test('den som står på högen när moroten skjuter upp åker med upp', async () => {
   const v = await skapa(vidSkal(4, ['droppe', 'snigel', 'arta', 'port0', 'kruka', 'morot0', 'morot1'])), m = tradgarden.kanna!.morotter[2];
   v.auto[0] = v.auto[1] = false;

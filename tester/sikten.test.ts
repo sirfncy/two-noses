@@ -35,3 +35,14 @@ test.each([['Trädgården', tradgarden], ['Traktoråkern', storbygget]] as const
     expect(kropp.material).toBe(malat);
   }
 });
+
+test('Traktoråkern: den som har hoppat av bakom traktorn syns genom ett titthål', async () => {
+  const { Sikten } = await import('../src/spelskarm/sikten'), { skapa, vidSkal } = spelare(storbygget), v = await skapa(vidSkal(0)), s = new Sikten(v, new THREE.Group(), []);
+  // Så står traktorn när de just har hoppat av, och Kåda är på väg till sin halva av jordhögen.
+  const q = v.maskiner[0], kam = { x: 3.9, y: 8.8, z: -38.6 };
+  [q.x, q.z, q.vinkel] = [9.5, -49.4, 1.99];
+  stall(v, 1, 8.1, -52);
+  expect(s.skymd(1, kam, 3)).toBe(true);
+  stall(v, 1, 3.4, -51);
+  expect(s.skymd(1, kam, 1)).toBe(false);
+});

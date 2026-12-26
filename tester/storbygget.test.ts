@@ -178,8 +178,15 @@ test('höbalen rullar igenom häcken i ett svep, var hundarna än börjar', asyn
     stall(v, 0, a, -188);
     stall(v, 1, b, -186.5);
     let n = 0;
-    for (; n < 60 * 20 && !v.tung('balen').klar; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+    // Den som knuffar håller sig på sin plats. Förr gled de av den runda formen och vände fram och tillbaka tio gånger i sekunden.
+    const forr = [0, 0], byten = [0, 0];
+    for (; n < 60 * 20 && !v.tung('balen').klar; n++) {
+      const s = [k[0].las(v, 0), k[1].las(v, 1)] as const;
+      v.steg([s[0], s[1]]);
+      if (v.tung('balen').f > 0) s.forEach(({ z }, i) => { if (Math.sign(z) === -forr[i]) byten[i]++; forr[i] = Math.sign(z) || forr[i]; });
+    }
     expect({ a, b, klar: v.tung('balen').klar, snabbt: n < 60 * 8 }).toEqual({ a, b, klar: true, snabbt: true });
+    expect(Math.max(...byten), `${a} ${b}: ${byten}`).toBeLessThan(4);
   }
 });
 test('gården ligger bredvid banan och aldrig där hundarna springer', () => {

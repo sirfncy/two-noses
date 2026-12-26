@@ -151,14 +151,18 @@ function tunnel(o: Hinder, n: number, sida: 1 | -1) {
   return hacken(del, malade, 0.06);
 }
 
+/** Så många sekunder tar det för ett hinder att dra sig undan. Kameran kommer dit ungefär en sekund efter humlan. */
+const RIDA = 0.7;
 /** Allt humlan ska igenom. Så fort den är förbi drar sig hindret undan åt båda håll, som en ridå, annars skulle det skymma kameran. */
 export function hindren(b: Varldsvy, h: Humla) {
   const forsta = b.bitar.length;
   const rida = (z: number, delar: { o: THREE.Object3D; x?: number; y?: number }[]) => {
-    let f = 0;
+    let tid = 0;
     b.uppdatera.push((_, dt) => {
       const q = b.v.humla;
-      f += ((q.framme || q.z < z - 0.9 ? 1 : 0) - f) * Math.min(1, dt * 7);
+      // Ridån tar fart och bromsar in. Med full fart på en gång hoppade häcken isär två meter i en enda bild.
+      tid = Math.max(0, Math.min(1, tid + (q.framme || q.z < z - 0.9 ? dt : -dt) / RIDA));
+      const f = tid * tid * (3 - 2 * tid);
       for (const { o, x = 0, y = 0 } of delar) o.position.set(x * f, y * f + (o.userData.y ?? 0), z);
     });
   };

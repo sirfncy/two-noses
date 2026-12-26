@@ -92,7 +92,7 @@ export function maskinerna(vy: Varldsvy) {
   const knappar = typer.map((f) => { const p = new Handlingsknapp(f); vy.rot.add(p.g); return p; }), rok = new Rok();
   vy.rot.add(rok.m);
   // Tre pilar på marken i varje färg räcker, för bara en maskin i taget körs.
-  const markpilar = pilar.map((f) => [0, 1, 2].map(() => f.fri(vy.rot))), visare = typer.map((f) => { const p = new Visare(f); vy.rot.add(p.g); return p; }), uppstig = typer.map((f) => new Uppstig(vy.rot, f));
+  const markpilar = pilar.map((f) => ({ o: [0, 1, 2].map(() => ({ o: f.fri(vy.rot), s: 0 })), visa: false, syns: 0, dit: null as [number, number] | null })), visare = typer.map((f) => { const p = new Visare(f); vy.rot.add(p.g); return p; }), uppstig = typer.map((f) => new Uppstig(vy.rot, f));
 
   const vyer = alla.map((q, nr) => {
     const { m } = q, b = BYGGE[m.typ], g = new THREE.Group(), kropp = new THREE.Group();
@@ -184,14 +184,15 @@ export function maskinerna(vy: Varldsvy) {
       // Vad som ska göras: pilarna visar vägen och redskapet när de kör.
       if (!kor || m.sjalv) return void (vantat = 0);
       const redo = q.byter <= 0;
-      markpilar[q.kor].forEach((o, i) => {
-        // Pilarna ligger längs vägen och rullar framåt en bit i taget.
-        const steg = 1.55, s = (((t * 0.9) % 1) + i) * steg + (m.typ === 'gravare' ? 0.4 : 0.2), [x, z] = framat(q, nu, mal.dit, s), [x2, z2] = framat(q, nu, mal.dit, s + 0.6), tona = Math.sin(klam((((t * 0.9) % 1) + i) / 3) * P);
-        o.visible = redo && !(q.framme() && m.typ !== 'traktor');
-        o.position.set(x, 0.12, z);
-        o.rotation.y = Math.atan2(x2 - x, z2 - z) + P;
-        o.scale.setScalar(Math.max(0.001, tona));
-        o.updateMatrixWorld();
+      const mp = markpilar[q.kor], nyttMal = !!mp.dit && mp.syns > 0.05 && Math.hypot(mp.dit[0] - mal.dit[0], mp.dit[1] - mal.dit[1]) > 1.5;
+      mp.visa = redo && !nyttMal && !(q.framme() && m.typ !== 'traktor');
+      if (mp.visa) mp.dit = mal.dit;
+      if (mp.visa) mp.o.forEach((p, i) => {
+        // Pilarna ligger längs vägen och rullar framåt en bit i taget. De som skulle hamna på målet bleknar, annars ligger de i en hög och sticker upp ur gruset eller jorden.
+        const steg = 1.55, s = (((t * 0.9) % 1) + i) * steg + (m.typ === 'gravare' ? 0.4 : 0.2), [x, z] = framat(q, nu, mal.dit, s), [x2, z2] = framat(q, nu, mal.dit, s + 0.6), fram = Math.hypot(x2 - x, z2 - z), kvar = m.typ === 'gravare' ? Math.hypot(x - mal.dit[0], z - mal.dit[1]) - 2 : 9;
+        p.s = Math.sin(klam((((t * 0.9) % 1) + i) / 3) * P) * klam(fram / 0.5) * klam(kvar / 0.9);
+        p.o.position.set(x, 0.12, z);
+        if (fram > 0.05) p.o.rotation.y = Math.atan2(x2 - x, z2 - z) + P;
       });
       // Målet har en pil över sig tills de är framme, för marken bakom maskinen syns inte.
       const d = q.nu;
@@ -215,10 +216,19 @@ export function maskinerna(vy: Varldsvy) {
   }
   vy.uppdatera.push((t, dt) => {
     visas.fill(false);
-    markpilar.flat().forEach((o) => (o.visible = false));
+    markpilar.forEach((p) => (p.visa = false));
     if (!alla.some((q) => !q.m.sjalv && v.hundar.every((h) => h.ombord === q.m.id) && !q.klar)) knappar.forEach((p) => p.rita(t, dt, false));
     vyer.forEach((f) => f(t, dt));
     visare.forEach((p, i) => p.rita(t, dt, visas[i]));
+    // Pilarna på marken växer fram och krymper bort där de ligger.
+    for (const p of markpilar) {
+      p.syns = klam(p.syns + (p.visa ? dt : -dt) / 0.22);
+      for (const { o, s } of p.o) {
+        o.visible = p.syns * s > 0.02;
+        o.scale.setScalar(Math.max(0.001, p.syns * s));
+        o.updateMatrixWorld();
+      }
+    }
     // Var de ställer sig för att hoppa upp på nästa maskin, och till sist på pumpan.
     // Märket på marken växer fram ungefär när knappen ovanför gör det. Längre bort syns det ändå knappt i diset.
     const upp = vy.film ? null : v.uppstigning(), nog = ([x, z]: readonly number[]) => Math.hypot(x - ogat.x, ogat.y, z - ogat.z) < 44;

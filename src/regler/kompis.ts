@@ -257,8 +257,9 @@ export class Kompis {
     const framme = d < (mal.nara ?? 0.8);
     if (mal.gor === 'knuffa' && framme && mal.mot) {
       // Tryck framåt och håll dig mitt bakom.
-      s.x = mal.mot[0] + dx * 0.6;
-      s.z = mal.mot[1] + dz * 0.6;
+      const [rx, rz] = mal.mot, ur = ((mal.sidled ?? 0.6) - 0.6) * (dz * rx - dx * rz);
+      s.x = rx + dx * 0.6 - rz * ur;
+      s.z = rz + dz * 0.6 + rx * ur;
     } else if (!framme) {
       const f = Math.min(1, 0.25 + d / 1.6);
       s.x = (dx / d) * f;

@@ -173,6 +173,8 @@ export interface Mal {
   mot?: [number, number];
   /** Så nära räknas som framme. */
   nara?: number;
+  /** Hur hårt den som knuffar drar sig in mot sin plats i sidled, 0,6 om inget sägs. */
+  sidled?: number;
 }
 export interface Moment {
   id: string;

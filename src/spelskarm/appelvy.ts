@@ -282,7 +282,8 @@ class Akerbild {
 
   private applena(t: number, dt: number) {
     const { q, vy, applen: { m }, o, p } = this;
-    let n = 0, tass = 0;
+    let n = 0;
+    for (const w of this.marke) w.kvar = false;
     const satt = (x: number, y: number, z: number, s = 1, vrid = 0, lut = 0, dov = 1, platt = 1) => {
       o.position.set(x, y, z);
       o.rotation.set(lut, vrid, lut * 0.6);
@@ -307,12 +308,19 @@ class Akerbild {
       const hanger = a.lage === 'faller' && a.tid < A.darrar, w = hanger ? klam(a.tid / A.darrar) : 0;
       if (a.tid < 0) { satt(a.x, a.y, a.z); continue; }
       satt(a.x + (hanger ? Math.sin(t * 46) * 0.05 * w : 0), a.y + (a.lage === 'faller' ? a.vy * INST.steg * (1 - vy.andel) : 0), a.z, 1, a.dit[0] * 3, a.lage === 'mark' ? 0.5 + (a.x + a.z) * 2.2 : hanger ? Math.sin(t * 40) * 0.25 * w : a.tid * 1.6);
-      if (a.lage !== 'faller' || tass > 3) continue;
+      if (a.lage !== 'faller') continue;
       // En tass i den lillas färg växer fram där äpplet kommer att landa.
-      const f = klam(a.tid / (A.darrar + 0.9));
-      o.position.set(TRADET.x + a.dit[0], 0.035, TRADET.z + a.dit[1]);
+      const f = klam(a.tid / (A.darrar + 0.9)), ledig = this.marke.find((k) => k.vem === a) ?? this.marke.find((k) => !k.s);
+      if (ledig) Object.assign(ledig, { vem: a, kvar: true, x: TRADET.x + a.dit[0], z: TRADET.z + a.dit[1], s: Math.max(0.001, mjuk(f * 3) * (1.25 - 0.25 * f)) });
+    }
+    // När äpplet är taget eller har landat krymper tassen bort, den försvinner aldrig i en enda bild.
+    let tass = 0;
+    for (const w of this.marke) {
+      if (!w.kvar) (w.vem = null), (w.s = Math.max(0, w.s - dt / 0.16));
+      if (!w.s) continue;
+      o.position.set(w.x, 0.035, w.z);
       o.rotation.set(0, 0, 0);
-      o.scale.set(mjuk(f * 3) * (1.25 - 0.25 * f), 1, mjuk(f * 3) * (1.25 - 0.25 * f));
+      o.scale.set(w.s, 1, w.s);
       o.updateMatrix();
       this.marken.setMatrixAt(tass++, o.matrix);
     }
@@ -329,6 +337,8 @@ class Akerbild {
     this.marken.count = tass;
     this.marken.instanceMatrix.needsUpdate = true;
   }
+  /** Tassarna där äpplena landar: vilket äpple de hör till och hur stora de är just nu. */
+  private marke = Array.from({ length: 4 }, () => ({ vem: null as object | null, kvar: false, x: 0, z: 0, s: 0 }));
   private tanda = 0;
   /** Var äpple nummer i ligger i tråget. */
   private plats(i: number): [number, number, number] {

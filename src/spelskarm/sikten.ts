@@ -18,6 +18,8 @@ export function skymmer({ x, z, r, botten, topp }: Skymmare, fran: P3, till: P3)
   const in_ = Math.max(0, (-b - Math.sqrt(q)) / a), ut = Math.min(1, (-b + Math.sqrt(q)) / a);
   return ut > in_ && Math.min(fran.y + dy * in_, fran.y + dy * ut) < topp && Math.max(fran.y + dy * in_, fran.y + dy * ut) > botten;
 }
+/** Så högt når maskinernas motorhuv och bakhjul. Med ett lägre tal syntes inte den som hade hoppat av på andra sidan traktorn. */
+const MASKINHOG = 2.8;
 /** Kronan på träden ute på åkern. */
 const LOVET = { r: 2.3, botten: 3.2, topp: 6.8 };
 /** Allt i banan som är stort nog att gömma en hund, där det står just nu. Maskiner som någon kör räknas inte, för då sitter hunden på dem, och inte heller en gräsbank, för den går man på. */
@@ -34,7 +36,7 @@ export function skymmare(v: Varld): Skymmare[] {
     else if (!fall) till(t.bro.x, t.bro.z - t.bro.d / 2, 1.25, 10.5);
   }
   for (const q of v.morotter) if (q.vuxen >= 1) till(q.m.x, q.m.z, q.m.r + 0.2, q.m.topp + 0.6);
-  for (const q of v.maskiner) if (!v.hundar.some((h) => h.ombord === q.m.id)) for (const [x, z, r] of q.kropp()) till(x, z, r, 1.9);
+  for (const q of v.maskiner) if (!v.hundar.some((h) => h.ombord === q.m.id)) for (const [x, z, r, h] of q.kropp()) till(x, z, r, Math.min(h, MASKINHOG));
   return ut;
 }
 
