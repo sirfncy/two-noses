@@ -33,8 +33,6 @@ export function langs(p: readonly THREE.Vector3[], s: number, ut: THREE.Vector3)
 // ---------- Rännorna ----------
 /** Rännan i genomskärning, ett varv runt: ut över kanten, runt under och in igen. */
 const PROFIL = [[-1.2, 0.2], [-1.42, 0.4], [-1.6, 0.34], [-1.56, 0.02], [-1.15, -0.3], [-0.5, -0.45], [0, -0.48], [0.5, -0.45], [1.15, -0.3], [1.56, 0.02], [1.6, 0.34], [1.42, 0.4], [1.2, 0.2], [0.6, 0], [0, -0.07], [-0.6, 0]] as const;
-/** Undersidan på rännan, räknat från chokladens mitt. */
-export const UNDER = 0.48;
 export const rannbit = (R: Rannor, r: Ranna, u0: number, u1: number, farg: string): G => farga(hud([u0, (u0 + u1) / 2, u1].map((u) => { const m = stall(R, r, u); return PROFIL.map(([w, y]) => lista(hit(m, w, y, 0))); }), true, false), farg);
 /** Väggen längst bak. */
 export const gavel = (farg: string): G => farga(new THREE.ExtrudeGeometry(new THREE.Shape(PROFIL.slice(1, 12).map(([w, y]) => new THREE.Vector2(w, y))), { depth: 0.16, bevelEnabled: false }), farg);

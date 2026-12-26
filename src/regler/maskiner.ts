@@ -129,6 +129,8 @@ function bagen([x0, z0]: Punkt, v0: number, [x1, z1]: Punkt, v1: number, k = 1.1
 /** Grävmaskinens slag, i sekunder: armen dras bakåt, träffar och är till sist tillbaka igen. */
 export const SLAG = { sats: 0.75, traff: 1.02, klar: 2.7 };
 
+/** Så högt sitter föraren på hjullastaren. Den lilla ska synas bakifrån, över ryggstödet. */
+export const LASTSATE = 3.34;
 /** Kroppen uppifrån: hur långt den når framåt och bakåt, och halva bredden. Hundarna hoppar upp en bit utanför. */
 export const LADA: Record<Maskin['typ'], [fram: number, bak: number, halv: number]> = { traktor: [3, 2.7, 1.85], lastare: [5, 2.9, 1.7], gravare: [2.3, 2.3, 1.9] };
 /** Kroppen är två runda bitar: framåt och radie. Bakom traktorn hänger plogen i sin led. */
@@ -621,7 +623,7 @@ export class MaskinLage {
       const led = vrid(this.plogvinkel, this.vinkel);
       return [-Math.sin(led) * SKAR, 1.02 + upp * LYFT, -LED - Math.cos(led) * SKAR];
     }
-    if (this.m.typ === 'lastare') return roll === 'kor' ? [0, 3.02, -1.5] : [0, 2.5 + upp * 0.35, 1.1];
+    if (this.m.typ === 'lastare') return roll === 'kor' ? [0, LASTSATE, -1.5] : [0, 2.5 + upp * 0.35, 1.1];
     return roll === 'kor' ? [-0.95, 3.5, 0.2] : [0.95, 2.85, -0.6];
   }
   private roll(h: 0 | 1) {
