@@ -5,6 +5,7 @@ import { glans } from '../kontor/guldbandet';
 import { klam, mjuk, mot, nara, type Del, type Scen } from './del';
 import { F, STEN } from './farg';
 import { P, sten, tona, type G } from './form';
+import { malbagge, malfagel, malhund, relief } from './malning';
 import { Lagor } from './lagor';
 import { Solboll } from './solboll';
 import { paSockel } from './statyer';
@@ -48,6 +49,11 @@ export function pyramiden({ vy, o, fast }: Scen): Del {
   }
   // En fris med tecken i guld och blått längs sockeln.
   fast.sten.lagg(ihop([kantad(pa(farga(brada(92, 0.16, 0.1, '#fff'), F.guld), 0, 8.02, 0), 0.5), kantad(pa(farga(brada(92, 0.34, 0.08, '#fff'), F.lapis), 0, 7.74, 0), 0.4), kantad(pa(farga(brada(92, 0.1, 0.1, '#fff'), F.korall), 0, 7.48, 0), 0.4)]), 0, 0, AVSATS.z + 0.03);
+  // På muren bakom ormen finns en gammal relief: två hundar som följer skalbaggen med solen.
+  const ockra = { a: '#c9774a', b: '#a45a3a', c: '#8a4f3c', d: '#e0a070' };
+  for (const [g, x, y, s] of [[relief((q) => malhund(q, true, ockra), 0.9), -14.5, 1.3, 1.7], [relief((q) => malhund(q, false, ockra), 2.1), -11.2, 1.3, 1.6], [relief(malbagge, 0.4), -8.9, 1.3, 1.45], [relief((q) => malfagel(q, ockra), 0.5), -8.4, 5.6, 1.3], [relief((q) => malfagel(q, ockra), 1.3), -12.4, 5.9, 1.0]] as const) fast.pynt.lagg(g, x, y, AVSATS.z + 0.02, 0, [s, s, 0.8]);
+  // Marken som de går på.
+  fast.pynt.lagg(kantad(pa(farga(brada(9.6, 0.12, 0.1, '#fff'), '#c99468'), 0, 0, 0), 0.4), -11.9, 1.22, AVSATS.z + 0.03);
   // Trappstegen upp mot himlen. På mitten, där salarna ligger, börjar de först ovanför porten.
   for (let k = 0; k < 8; k++) {
     const y = G0 + k * 2.4, z = PYRAMID.port - 0.7 - k * 1.9;

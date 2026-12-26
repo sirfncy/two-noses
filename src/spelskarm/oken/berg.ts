@@ -65,6 +65,9 @@ outgoingLight+=diffuseColor.rgb*vec3(1.5,.62,.16)*wt*gk*sk*exp(-gl*gl*.16);}
 /** Bakom den som är sist tonar berget ut i samma färg som mörkret, sist av allt. Klippan utanför gör det aldrig, men väggarna inne i gången (`vQ`) ända ut i munnen. */
 const BAKOM = (W: string) => `#include <fog_fragment>
 #ifdef USE_FOG
+// Långt från facklan ligger en låg blå dimma som driver sakta över golvet.
+if(${W}.z<${(Z0 - 2).toFixed(1)}&&${W}.y<2.4&&${W}.y>-1.){float md=smoothstep(4.2,10.,distance(${W}.xz,fackla.xz))*(1.-smoothstep(.1,2.3,${W}.y))*smoothstep(.02,.35,fackla.w);
+if(md>.002){float mn=n3(vec3(${W}.x*.2+tid*.09,${W}.y*.7,${W}.z*.36-tid*.05)),mf=n3(vec3(${W}.x*.7-tid*.12,${W}.y*1.6+tid*.05,${W}.z*1.1));gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.25,.25,.47),md*smoothstep(.34,.74,mn*.75+mf*.25)*.62);}}
 gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(bak+2.6,bak+5.4,${W}.z+n3(${W}*3.1)*.8)*step(${W}.z,${(W === 'vQ' ? Z0 + 0.6 : Z0 - 0.6).toFixed(2)}));
 // De två sista rummen är smalare än det förra. Där tonar den första biten ut, annars syns kanten på golvet och väggarna.
 if(dar<-142.&&dar>-1e4)gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,min(1.,borta)*smoothstep(max(bak+.6,dar-2.2),max(bak+1.6,dar-.3),${W}.z+n3(${W}*2.3)*.7-.35));

@@ -87,6 +87,9 @@ function eldglans(farg: string, r: number, styrka: number) {
   return g;
 }
 
+/** De som bor i grottan: plats, storlek och färg på ögonen (0 gulgrön, 1 bärnsten). */
+const VAKNA: [number, number, number, number, number][] = [[-9.4, 3.1, -121.5, 0.62, 1], [6.6, 3.4, -124.5, 0.5, 0], [8.2, 1.1, -131, 0.56, 1], [-6.2, 3.2, -141.2, 0.6, 0], [-1.6, 3.6, -141.4, 0.44, 1], [5.6, 3.2, -141.3, 0.5, 0], [-6.6, 3.3, -155.4, 0.58, 1], [6.8, 3.0, -154, 0.48, 0], [-6.9, 1.2, -158.6, 0.5, 1]];
+
 export function grottan(s: Scen): Del {
   const { vy, o, liten, stor, fast } = s, q = o.grotta, H = vy.v.hundar;
   // ---------- Berget: golv, sidor, stenar och droppstenar, ett stycke per rum ----------
@@ -190,12 +193,12 @@ vec3 fv=normalize(normalize(cameraPosition-vQ)+normalize(fackla.xyz-vQ));bv+=vec
 
   // ---------- Elden, ögonen, fladdermössen och dagsljuset ----------
   const lagor = new Lagor([...fat.map(([x, z]): V3 => [x, 1.5, z]), [0, -50, 0]], 0.8), sken = [...fat.map(([x, z]) => { const g = eldglans('#ff9f38', 2.4, 0.5); g.position.set(x, 1.4, z); return g; }), eldglans('#ffb04a', 2.2, 0.55)], gnista = new Korn(46);
-  const styrka = fat.map((_, n): number => (q.eld[n] ? 1 : 0)), ogon = new Ogon(18), moss = new Fladdermossen(q, svarmhem), dag = dagsljus(8.6, 6.4), vitt = blandning();
+  const styrka = fat.map((_, n): number => (q.eld[n] ? 1 : 0)), ogon = new Ogon(18 + VAKNA.length), moss = new Fladdermossen(q, svarmhem), dag = dagsljus(8.6, 6.4), vitt = blandning();
   dag.g.position.set(0, 2.7, Z1 - 0.35);
   for (const g of [lagor.g, ...sken, gnista.g, ogon.g, moss.g, ...moss.ringar.map((r) => r.g), vitt.g]) vy.rot.add(g);
   vy.rot.add(dag.g);
   const LEDIGA: V3[] = [[-4.3, 1.3, -105], [4.3, 2.2, -110.5], [-4.2, 0.6, -113], [8.7, 1.5, -119.5], [8.5, 0.6, -126.5], [-7.6, 0.5, -116], [8.8, 2.3, -135], [-13, 1.6, -139], [-7.8, 0.6, -145.6], [7.8, 1.6, -149], [7.7, 0.5, -155.4], [-7.8, 2.3, -153.5], [7.8, 0.9, -160], [-4, 0.7, -168], [4, 1.5, -165]];
-  const blick = LEDIGA.map(() => 0), op = new THREE.Vector3(), mun = new THREE.Vector3(), topp = new THREE.Vector3(), hall = new THREE.Vector3(), kv = new THREE.Quaternion(), UPP = new THREE.Vector3(0, 1, 0), slapp = new THREE.Vector3();
+  const vakna = VAKNA.map(() => 0), blick = LEDIGA.map(() => 0), op = new THREE.Vector3(), mun = new THREE.Vector3(), topp = new THREE.Vector3(), hall = new THREE.Vector3(), kv = new THREE.Quaternion(), UPP = new THREE.Vector3(0, 1, 0), slapp = new THREE.Vector3();
 
   // ---------- Ringarna och knapparna ----------
   const grav = hogar.map((h) => { const r = new Ring(0.95, 'skall', 'flera', N.hog); r.g.position.set(h.x, 0.07, h.z + h.d / 2 + 0.95); return r; }), bett = new Ring(0.52, 'skall', 'flera', N.gnag), lyfter = new Ring(1.75, 'klibb', 'hall');
@@ -384,6 +387,13 @@ vec3 fv=normalize(normalize(cameraPosition-vQ)+normalize(fackla.xyz-vQ));bv+=vec
         if (mork > 0.02) { const v = i * 2.4 + 0.4, d = 5.6 - 2.5 * mjuk(q.slocknat, 0.1, 1.05) + slump(i, 2) * 2.2; p.lerp(langt.set(mz ? (L.x + S.x) / 2 + cos(v) * d : 0, 0.5 + slump(i, 5) * 1.7, mz + sin(v) * d * 0.7 - 1), mork); }
         const blund = (t * (0.21 + slump(i, 3) * 0.12) + slump(i, 4)) % 1 < 0.035 ? 0.08 : 1, dx = (L.x + S.x) / 2 - p.x, dy = 0.6 - p.y;
         ogon.satt(i, p, (0.24 + slump(i, 1) * 0.16) * (0.5 + 0.5 * blick[i]), blick[i] * blund, klam(dx / 5, -1, 1), klam(dy / 2 - 0.2, -1, 1), Math.floor(slump(i, 6) * 3));
+      });
+      // De här sitter alltid kvar högt uppe, på hyllor och bakom droppstenar. De är större, tittar efter den som bär facklan och blundar sakta när ljuset kommer.
+      VAKNA.forEach(([x, y, z, r, ton], i) => {
+        const vill = q.tagen && !q.klar && !sl && Math.abs(z - mz) < 19 && z < bak + 1.5 && q.morkt(op.set(x, y, z)).d > 0.35 ? 1 : 0;
+        vakna[i] = mot(vakna[i], vill, vill ? 1.5 : 3.2, dt);
+        const u = (t * (0.13 + slump(i, 13) * 0.07) + slump(i, 14)) % 1, blund = u < 0.06 ? 1 - 0.95 * sin((u / 0.06) * P) : 1;
+        ogon.satt(18 + i, op, r, vakna[i] * blund, klam((S.x - x) / 5, -1, 1), klam((0.6 - y) / 3, -1, 0.4), ton);
       });
       // Stenhundens egna ögon glöder till när någon tar facklan ur fatet.
       ogon.satt(15, op.set(0, 7.93 + 0.12 * vaknat, fram + 2.02), 1.95, vaknat * 0.62 * (sin(t * 0.7) > 0.985 ? 0.1 : 1), klam((S.x + L.x) / 8, -1, 1), -0.9, 1);

@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { brada, cyl, farga, kantad, pa } from '../former';
+import { brada, cyl, farga, ihop, kantad, pa } from '../former';
 import type { Samling } from '../kontor/samling';
 import { snitt } from '../kontor/snitt';
 import { F } from './farg';
 import { P, type G } from './form';
+import { flytta } from './stilla';
 
 /**
  * Målningarna på pyramidens väggar: platta figurer, som huggna i relief. När de sover har de stenens färg. När solen når dem får de färg, lyser och börjar röra sig som pappersdockor.
@@ -105,6 +106,19 @@ export const malkamel = (s: Samling): Figur => figuren(s, (f) => [
   { vid: [0.56, 1.1], g: [plan([[-0.1, -0.12], [0.18, -0.06], [0.42, 0.3], [0.5, 0.66], [0.86, 0.7], [0.92, 0.84], [0.6, 0.98], [0.38, 0.92], [0.28, 0.5], [0.02, 0.18]], f.a), oga(0.56, 0.84, 0.04)] },
   ...[[0.46, 0.04], [0.3, -0.05], [-0.56, 0.04], [-0.72, -0.05]].map(([x, z], i): Bit => ({ vid: [x, 0.96, z], g: [ben(0.96, 0.085, i % 2 ? f.b : f.a)] })),
 ], farger.korall, (l, t, fart) => { const a = t * fart, w = Math.sin(a) * 0.36; l(1).rotation.z = Math.sin(a * 2) * 0.09; [w, -w, -w, w].forEach((q, i) => (l(2 + i).rotation.z = q)); });
+
+/**
+ * Samma figurer som står still och är huggna i en vägg ute i solen, i en enda form. `tid` är var i steget de har stannat.
+ * Färgen har bleknat: den är till största delen stenens, så att de aldrig ser ut som något att trycka på.
+ */
+export function relief(figur: (s: Samling) => Figur, tid = 0.8, kvar = 0.42): G {
+  const former = new Map<THREE.Object3D, G>(), hog = { sak(g: G | G[]) { const o = new THREE.Object3D(); former.set(o, Array.isArray(g) ? ihop(g) : g); return o; } } as unknown as Samling, f = figur(hog), ut: G[] = [], c = new THREE.Color(), sten = new THREE.Color('#e3b88a');
+  f.ror(tid, 1);
+  for (const led of f.led[1]) for (const o of led.children) { const g = former.get(o); if (g) ut.push(flytta(g, led.position.x, led.position.y, led.position.z, [0, 0, led.rotation.z])); }
+  const g = ihop(ut), farg_ = g.attributes.color as THREE.BufferAttribute;
+  for (let i = 0; i < farg_.count; i++) { c.fromBufferAttribute(farg_, i); c.lerp(sten, 1 - kvar), farg_.setXYZ(i, c.r, c.g, c.b); }
+  return kantad(g, 0.55);
+}
 
 /** Materialet till målningarna. Det som har fått färg lyser av sig självt, även i mörkret. */
 export function malfarg() {

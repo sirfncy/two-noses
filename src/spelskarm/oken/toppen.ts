@@ -17,6 +17,7 @@ import { Lagor } from './lagor';
 import { KVALLSAZ } from './stamning';
 import { hundstaty } from './statyer';
 import { block, lys, takfarg } from './tempel';
+import { tidsljus } from './tidsljus';
 import { Kabin, kabinljus } from './tidsmaskin';
 
 /**
@@ -130,6 +131,9 @@ export function toppen({ vy, o, liten, stor }: Scen): Del {
 
   // ---------- Ljuset ----------
   const lagor = new Lagor(TAK.fat.map(([x, z]): [number, number, number] => [x, Y + 1.78, z]), 1.25), korn = new Korn(74), solstrale = new Ljusband('#ffca78'), visare = new Ljusband('#ffe2a0'), skimmer = TAK.fat.map(([x, z]) => { const g = glans('#ffb347', 2.7, 0.42); g.position.set(x, Y + 1.8, z); return g; });
+  const tidens = tidsljus(MX, Y, MZ, HAL), dorrglans = glans('#ffc265', 3.4, 0.6);
+  dorrglans.position.set(MX, Y + 1.7, MZ + HAL + 0.15);
+  rot.add(tidens.g, dorrglans);
   lagor.satt(0, 1); lagor.satt(1, 1);
   rot.add(lagor.g, korn.g, solstrale.g, visare.g, ...skimmer);
   const solen = new V(sin(KVALLSAZ) * 60, 5.4, -cos(KVALLSAZ) * 60), disk = new V(), fot = new V();
@@ -194,6 +198,10 @@ export function toppen({ vy, o, liten, stor }: Scen): Del {
       kabin.varm.value = mjuk(T0, T.stiger + 0.5, T.uppe);
       kabinljus.value = kabin.varm.value * (0.94 + 0.04 * sin(t * 2.3));
       if (kabin.g.visible) kabin.rita(dt);
+      // Strålarna ur hålet lägger sig när den är uppe. Sedan är det dörren som lyser.
+      tidens.rita(mjuk(T0, T.skalv + 0.2, T.stiger + 0.5) * (1 - mjuk(T0, T.uppe - 0.2, T.uppe + 1.8)), kabin.dorr * (0.95 + 0.05 * sin(t * 2.3)));
+      dorrglans.visible = kabin.dorr > 0.01;
+      dorrglans.scale.setScalar(max(0.01, kabin.dorr) * (0.97 + 0.03 * sin(t * 2.3)));
       staty.position.set(MX, undan > 0 ? ky + KABIN.topp : Y + 0.03, MZ);
       // Skivan blixtrar till när strålen träffar, och lyser sedan lugnt.
       const straler = mjuk(T0, T.strale - 0.35, T.strale) * (1 - mjuk(T0, T.skalv + 0.2, T.skalv + 1));

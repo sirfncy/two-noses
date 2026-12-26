@@ -21,9 +21,13 @@ float b=length(p-bubbla.xy)/bubbla.w;h+=bubbla.z*pow(max(0.,1.-b*b),1.4);return 
 const losfarg = varmt('okenlos', `
 vec2 lq=(vRum-vec2(0.,${VZ.toFixed(2)}))/vec2(11.,5.6);float lr=length(lq),vir=1.-smoothstep(.7,1.2,lr),ln=n3(vec3(vRum*.55,3.))-.5;
 float sp=sin(lr*13.+atan(lq.y,lq.x)*3.+tid*1.3+ln*2.4),vg=sin(vRum.y*2.3+ln*5.+sin(vRum.x*.6)*1.4-tid*.5),lm=mix(vg,sp,vir);
-vec3 lc=mix(${glsl('#f2d9a2')},${glsl('#e3b476')},smoothstep(-.35,.75,lm)*.9);
-lc=mix(lc,${glsl('#c18a4f')},smoothstep(.62,.95,lm)*(.35+.45*vir));lc=mix(lc,${glsl('#fff0c8')},smoothstep(.7,1.,-lm)*.7);
-lc*=mix(1.,.8,vir*(1.-smoothstep(0.,.55,lr)));
+float stor=n3(vec3(vRum.x*.13+tid*.02,6.,vRum.y*.2)),fin=sin((vRum.y*3.1+vRum.x*.5+ln*7.)*3.1416)*.5+.5;
+vec3 lc=mix(${glsl('#f3cd8c')},${glsl('#dc9c5e')},smoothstep(-.35,.75,lm)*.95);
+lc=mix(lc,${glsl('#e8a182')},smoothstep(.45,.75,stor)*.5);lc*=1.-.07*fin*(1.-vir);
+lc=mix(lc,${glsl('#a9683f')},smoothstep(.55,.95,lm)*(.42+.4*vir));lc=mix(lc,${glsl('#ffecbd')},smoothstep(.62,1.,-lm)*.85);
+lc=mix(lc,${glsl('#7f5248')},vir*(1.-smoothstep(0.,.6,lr))*.55);
+// Där en pelare har sjunkit är sanden mörkare runt om, och en ljus ring har dragits upp mot kanten.
+${LOS.pelare.map(([x, z, r]) => `{float pd=length(vRum-vec2(${x.toFixed(2)},${z.toFixed(2)}))-${r.toFixed(2)};lc=mix(lc,${glsl('#8f5a40')},exp(-max(pd,0.)*3.2)*.6);lc=mix(lc,${glsl('#fff0c8')},(1.-smoothstep(.0,.22,abs(pd-.82+ln*.3)))*.5);}`).join('\n')}
 for(int i=0;i<2;i++){float d=length(vRum-grop[i].xy),rk=sin(d*8.-tid*4.);lc=mix(lc,${glsl('#b98148')},smoothstep(.5,.95,rk)*exp(-d*.7)*grop[i].z);lc=mix(lc,vec3(1.,.98,.9),smoothstep(.5,.95,-rk)*exp(-d*.7)*grop[i].z);}
 float bk=length(vRum-bubbla.xy)/bubbla.w;lc=mix(lc,vec3(1.,.985,.93),(1.-smoothstep(.2,1.05,bk))*smoothstep(.02,.2,bubbla.z)*.7);
 // Ytterst är den som marken bredvid, så att kanten är mjuk.
