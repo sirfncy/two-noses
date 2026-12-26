@@ -9,8 +9,8 @@ import { spelare, stall } from './spela';
 
 /** Kameran på Kontoret: den står aldrig inne i eller bakom en vägg, och hundarna är alltid i bild. */
 Object.assign(globalThis, { innerWidth: 1600, innerHeight: 900 });
-const { skapa, vidSkal } = spelare(kontoret), pussel = kontoret.egna!.pussel, SIST = kontoret.skalar.length - 1;
-const fore = (id: string) => vidSkal(SIST, pussel.slice(0, pussel.findIndex((q) => q.id === id)).map((q) => q.id));
+const { skapa, vidSkal, skalFore } = spelare(kontoret), pussel = kontoret.egna!.pussel;
+const fore = (id: string) => vidSkal(skalFore(id), pussel.slice(0, pussel.findIndex((q) => q.id === id)).map((q) => q.id));
 /** Där kameran stannar till slut, räknat som i `vy.ts`. */
 async function kameran(v: Varld) {
   const { kameran: egen } = await import('../src/spelskarm/kontor/stamning'), q = egen(v), [a, b] = v.hundar, k = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 400);

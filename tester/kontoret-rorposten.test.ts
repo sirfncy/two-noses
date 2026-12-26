@@ -87,7 +87,13 @@ test('luckan i den enas rör öppnas bara av den andra, i rätt ögonblick, och 
   for (let n = 0; n < 40; n++) tryck(0);
   till(VAXLAR[1].vid - 0.05), tryck(1), till(VAXLAR[1].vid + 0.02);
   expect({ vaxel: q.vaxel, missar: q.missar }).toEqual({ vaxel: 2, missar: 2 });
+  // Sedan är det hans tur igen, och hennes sist.
+  for (const [n, vem] of [[2, 0], [3, 1]] as const) till(VAXLAR[n].vid - 0.05), tryck(vem), till(VAXLAR[n].vid + 0.02), expect({ n, vaxel: q.vaxel, missar: q.missar }).toEqual({ n, vaxel: n + 1, missar: 2 });
 }, 20000);
+test('i rören går det högst två sekunder mellan luckorna, och var och en öppnar varannan', () => {
+  VAXLAR.forEach((q, n) => { if (n) expect({ n, tid: (q.vid - VAXLAR[n - 1].vid) * T.fard < 2, tur: q.stors !== VAXLAR[n - 1].stors }).toEqual({ n, tid: true, tur: true }); });
+  expect((1 - VAXLAR[VAXLAR.length - 1].vid) * T.fard).toBeLessThan(2.5);
+});
 test('den som aldrig öppnar för sin vän kommer ändå fram, efter tre studsar', async () => {
   const { v, q } = await iroren();
   expect(kor(v, 30, STILLA, STILLA, () => q.klar)).toBeLessThan(T.fard + 7);

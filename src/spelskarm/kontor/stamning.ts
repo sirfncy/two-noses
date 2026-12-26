@@ -4,7 +4,7 @@ import { HINDER, REMSOR, type Flygturen } from '../../regler/kontor/flygning';
 import { klam } from '../../regler/kontor/grund';
 import { MAGEN } from '../../regler/kontor/garnet';
 import type { KungKatt } from '../../regler/kontor/katten';
-import { CHEFEN, UTGANG, type Kattkropp } from '../../regler/kontor/kattkropp';
+import { CHEFEN, UTGANG, type Kattkropp, STOLEN } from '../../regler/kontor/kattkropp';
 import { FLAKT } from '../../regler/kontor/flakten';
 import { HISS } from '../../regler/kontor/hissen';
 import { PORTAR } from '../../regler/kontor/stolsracet';
@@ -144,14 +144,14 @@ const SKOTT = {
   tassar: () => [[[-3, 12.4, CHEFEN.z0 - 31], [3, 12.4, CHEFEN.z0 - 31], [TEJPEN.x[0] - 2.4, 0, TEJPEN.z + 1.4], [TEJPEN.x[1] + 2.4, 0, TEJPEN.z + 1.4]], 0.17, 12, 0.11],
   // Han står på golvet.
   star: (k) => [[[k.x - 2.4, 9.6, k.z + 3], [k.x + 2.4, 9.6, k.z + 3]], 0.44, 14, 0.12],
-  // Den lilla springer runt honom med garnet: högt uppifrån, så att ingen är gömd bakom honom.
-  traden: (k, { garn: G }) => { const v = Math.atan2(G.nystan.x - k.x, G.nystan.z - k.z) + (G.bar ? Math.sign(G.summa || 1) * 0.55 : 0); return [[[G.nystan.x, 0.4, G.nystan.z], [G.ande.x, 0.4, G.ande.z], [k.x, 6, k.z + 2], [k.x + Math.sin(v) * 7.6, 2.4, k.z + Math.cos(v) * 7.6]], 1.08, 14, 0.12]; },
+  // Den lilla springer runt honom med garnet: snett uppifrån, så att man ser att det är en hund som springer. Bakom honom syns den i hålet.
+  traden: (k, { garn: G }) => { const v = Math.atan2(G.nystan.x - k.x, G.nystan.z - k.z) + (G.bar ? Math.sign(G.summa || 1) * 0.55 : 0); return [[[G.nystan.x, 0.4, G.nystan.z], [G.ande.x, 0.4, G.ande.z], [k.x, 7.4, k.z + 2], [k.x + Math.sin(v) * 7.6, 2.4, k.z + Math.cos(v) * 7.6]], 0.64, 14, 0.1]; },
   // På magen. Bilden vidgas redan innan de når så högt.
   magen: (k, { garn: G }) => { const topp = G.studs.flyger > 0 ? MAGEN.y + INST.kontor.katten.mage.kast[Math.max(0, G.niva - 1)] + 2 : 9.4; return [[[k.x - 2.6, topp, k.z - (G.niva === 3 ? 5.9 : 2)], [k.x + 2.6, 9.4, k.z - 5.9], [k.x, 3, k.z + 3]], 0.42, 12, 0.1]; },
   // De rutschar ner på golvet framför honom.
   ner: (k) => [[[k.x - 4.4, 0, k.z + 9.6], [k.x + 4.4, 0, k.z + 9.6], [k.x, 9.4, k.z - 3]], 0.44, 14, 0.12],
-  // Han jagar pricken: hundarna, pricken och honom.
-  jakten: (k, { laser: L }) => [[[L.prick.x, 0.2, L.prick.z], [k.x - 2, 6, k.z + 2], [k.x + 2, 6, k.z + 2]], 0.86, 15, 0.12],
+  // Han jagar pricken: hundarna, pricken och hela honom, ända upp till kronan. Hoppar han upp i stolen följer bilden med uppåt.
+  jakten: (k, { laser: L }) => { const topp = k.y + 8.4 + 1.9 * Math.min(1, k.y / STOLEN.sits); return [[[L.prick.x, 0.2, L.prick.z], [k.x - 2.8, topp, k.z + 1], [k.x + 2.8, topp, k.z + 1]], 0.56, 15, 0.09]; },
   // Kronan flyger, och han går och öppnar dörren.
   slutet: (k) => [[[k.x - 2.4, 11, k.z + 2], [k.x + 2.4, 11, k.z + 2], [UTGANG.x - 2.5, 5, UTGANG.z], [UTGANG.x + 2.5, 5, UTGANG.z]], 0.3, 12, 0.12],
 } satisfies Record<string, (k: Kattkropp, q: KungKatt) => [Punkt[], number, number, number]>;
@@ -170,14 +170,17 @@ let stegNr = 0;
 const BAKAT = 16, BYTET = 0.95;
 /** Hos chefen: hundarna och det de har att göra med är alltid med. */
 function kattkameran(v: Varld) {
-  const q = kontoret(v).katt, [a, b] = v.hundar;
-  if (Math.max(a.z, b.z) > CHEFEN.z0 - 1.5 && !q.del) return void (byten.length = 0);
+  const { katt: q, final } = kontoret(v), [a, b] = v.hundar;
+  // Den börjar följa med redan när dörren går upp, för hundarna faller fort från handtaget ner på golvet där inne.
+  if (Math.max(a.z, b.z) > (final.oppen && Math.min(a.y, b.y) > 3 ? CHEFEN.z0 + 4 : CHEFEN.z0 - 1.5) && !q.del) return void (byten.length = 0);
   const nu = skottet(q), dt = (v.stegNr - stegNr) / 60;
   stegNr = v.stegNr;
   if (dt < 0 || dt > 0.5) byten.length = 0;
   mat(v, Math.max(0, Math.min(0.1, dt)));
   if (byten.at(-1)?.skott !== nu) byten.push({ skott: nu, f: byten.length ? 0 : 1 });
-  const bada = [...hela(v, 0), ...hela(v, 1)], p: Pose = { x: 0, y: 0, z: 0, lut: 0 };
+  // På väg ner från handtaget är golvet där de landar med hela tiden. Så länge de är kvar i dörren står boktrappan framför det.
+  const bada = [...hela(v, 0), ...hela(v, 1)], ner = !q.del && final.sedan < 2 && Math.max(a.z, b.z) < CHEFEN.z0 + 0.4 ? 1.4 : 0, p: Pose = { x: 0, y: 0, z: 0, lut: 0 };
+  if (ner) bada.push([-ner, 0, CHEFEN.z0 - 4], [ner, 0, CHEFEN.z0 - 4]);
   byten.forEach((s, i) => {
     s.f = Math.min(1, s.f + Math.max(0, dt) / BYTET);
     const [punkter, ...hur] = SKOTT[s.skott](q.kropp, q), r = inunder([...bada, ...punkter], ...hur), f = i ? s.f * s.f * (3 - 2 * s.f) : 1;

@@ -650,8 +650,11 @@ export const INST = {
   kontor: {
     /** Två tryck är samtidiga när de kommer så här nära varandra. Efter så många missar i rad går allt så många gånger lugnare. Ett tryck som kommer så här långt efter en miss hör till den. Datorns hund svarar så lång tid efter spelaren, och två datorer trycker när båda har varit redo så länge. */
     /** Finalen: plattorna som byter storlek, stämplarna i bläcket, rullbandet och jalusin. Sekunder, gånger och meter per sekund. */
-    blacket: { uppe: [0.9, 0.75, 0.65], varv: [2.4, 2, 1.7], efter: 0.8, tid: 26, jatte: 2.2, pytte: 0.6, storjatte: 1.7, sits: 0.86, bla: 4 },
-    jalusin: { kaffe: 6, fart: 6, upp: 0.3, uppe: 0.8, ner: 0.35, lugnare: 1.5 },
+    blacket: { uppe: [0.8, 0.62, 0.5], varv: [2.2, 1.8, 1.5], /** Så länge håller haken stämpeln uppe innan den slinter, och hur mycket längre när det har gått fel två gånger. */ haller: [1.15, 0.88, 0.7], lugnare: 1.7,
+      /** Vågen när stämpeln slår ner: farten, hur högt han måste hoppa, så långt sköljs han bakåt, så länge efter att hon har släppt räknas det ändå, hur mycket lugnare den går efter två missar, och efter så många gör den ingenting mer. */ vag: { fart: 4.6, hojd: 0.35, bort: 2.2, nad: 0.2, lugnare: 1.5, sista: 5 },
+      efter: 0.8, tid: 26, jatte: 2.2, pytte: 0.6, storjatte: 1.7, sits: 0.86, bla: 4 },
+    jalusin: { kaffe: 6, fart: 6, upp: 0.3, uppe: 0.48, ner: 0.35, lugnare: 1.5,
+      /** Pennorna på bandet: så långt är det mellan två, så lång tid tar det för en att falla ner från hyllan, så tjocka är de, och efter så många missar kommer det inga fler. Sekunder och meter. */ pennor: { mellan: 1.05, faller: 0.5, tjock: 0.42, sista: 4 } },
     ihop: { fonster: 0.35, efter: 2, lugnare: 1.8, /** Så mycket lugnare till för varje miss efter det, högst så många gånger. */ vaxer: 0.6, flest: 5, sent: 0.5, svarar: 0.12, datorer: 0.45 },
     /** Kontorsstolsracet. Meter, sekunder och meter per sekund. */
     stolsrace: {
@@ -706,7 +709,7 @@ export const INST = {
     /** Så lång tid tar det för pappret att matas ut och dras in, och så länge väntar det först. */
     papper: { ut: 2.3, in: 1.7, vantar: 0.45, /** För varje gång det har hunnit dras in igen, högst fem: så mycket längre väntar skrivaren, och så mycket långsammare drar den in det. */ varje: [1, 0.5] },
     /** Hur hårt fläkten blåser, hur fort den stora drar sig fram längs sladden, och hur länge den snurrar efteråt. */
-    flakt: { vind: 9, drar: 2.6, stannar: 1.8, /** Byarna: så långt är det mellan dem, så länge varar de, så länge drar fläkten in luft innan, och så mycket av farten längs sladden är kvar då. */ by: { var: 2, langd: 1.1, andas: 0.5, kvar: 0.12 }, /** När foten börjar rulla åt sidan och när den står still, i sekunder efter att den stängdes av. */ rullar: [0.5, 2.3], /** För varje gång någon har blåst bort, högst fem: så mycket längre och bredare är läet, så mycket svagare är vinden och så mycket av farten längs sladden är kvar i byarna. */ varje: [0.6, 0.25, 0.08, 0.12] },
+    flakt: { vind: 9, drar: 2.6, stannar: 1.8, /** Byarna: så långt är det mellan dem, så länge varar de, så länge drar fläkten in luft innan, och så mycket av farten längs sladden är kvar då. */ by: { var: 2, langd: 1.1, andas: 0.5, kvar: 0.12, /** så stor del av läet försvinner i en by */ la: 0.45 }, /** När foten börjar rulla åt sidan och när den står still, i sekunder efter att den stängdes av. */ rullar: [0.5, 2.3], /** För varje gång någon har blåst bort, högst fem: så mycket längre och bredare är läet, så mycket svagare är vinden och så mycket av farten längs sladden är kvar i byarna. */ varje: [0.6, 0.25, 0.08, 0.12] },
     /** Pappersflygplanet viks: så lång tid efter att fläkten stängdes av släpper arket från den, så länge singlar det ner, så långt från strecket får den lilla springa, så lång tid har han på sig vid det andra vecket innan pappret fjädrar tillbaka, så länge håller de upp vingarna, och så lång tid tar det för planet att resa sig. */
     vika: { slapper: 0.4, singlar: 1.7, vidd: 1.2, loper: 1.5, vingar: 1.2, reser: 0.9, fjadrar: 3 },
     /** Pappersflygplanet flyger. Meter per sekund om inget annat står. */
@@ -767,11 +770,11 @@ export const INST = {
     /** Låset i den sista dörren. Sekunder och meter per sekund. */
     las: {
       /** Den lillas fart i gången och uppför kuggstången, skuttet mellan kugghjulen, och så länge tar det att få igång maskineriet. */ fart: 4.4, klattrar: 1.9, skutt: 0.38, start: 0.7,
-      /** Så länge orkar den stora hålla emot fjädern: i gången och när kugghjulen går. Sedan vilar svansen en stund. */ haller: [1.3, 1.05], trott: 0.45,
+      /** Så länge orkar den stora hålla emot fjädern: i gången och när kugghjulen går. Sedan vilar svansen en stund. */ haller: [1.15, 0.92], trott: 0.45,
       /** Så fort far en kolv upp när hon drar och ner när fjädern vinner, och så högt måste den vara för att han ska komma under. */ upp: 0.2, ner: 0.2, oppen: 0.8,
       /** Så länge sitter han fast under en kolv, och så länge står den sista haken öppen. */ klamd: 1, hake: 1.9,
       /** Varvet för axeln som pumpar kolvarna, vid varje kugghjul och sedan efter varje hack, hur högt den lyfter dem, och hur högt en kolv måste vara för att knoppen ska gå att nå. Ett tryck räknas så här långt i förväg. */ varv: [1.55, 1.35, 1.15, 1, 0.88], lyfter: 0.62, nar: 0.38, buffert: 0.22,
-      /** Regeln: sekunder mellan oronas slag, så länge varar ett ryck, och så långt efter det kastar rekylen tillbaka den lilla. */ takt: [1.2, 1, 0.8], ryck: 0.4, rekyl: 0.24,
+      /** Regeln: sekunder mellan oronas slag, så länge varar ett ryck, och så långt efter det kastar rekylen tillbaka den lilla. */ takt: [1.1, 0.92, 0.75], ryck: 0.4, rekyl: 0.24,
       /** När han far ut: allt skallrar, han faller, han flyger, och låset stängs. */ ut: { skallrar: 0.75, faller: 0.36, flyger: 0.68, stangs: 0.9 },
     },
     /** Den stora städroboten. Meter, sekunder och meter per sekund. */
@@ -791,7 +794,7 @@ export const INST = {
     /** Hur fort den på glaset vrider sig, så länge den kan dra spaken åt sidan innan den hoppar ner, dammsugarens fart, och så länge väntar ringklockan på den andra hundens tryck, i sekunder. Så länge gör handlingsknappen ingenting för den som nyss har kommit upp (nyss). */
     hyss: { vrid: 3, drar: 0.9, nyss: 0.6, damm: 1.7, klocka: 5 },
     /** Kopiatorn som byter storlek på hundarna, och kassaskåpet. Sekunder, gånger, meter och meter per sekund. */
-    kopian: { tid: 13, stor: 1.6, liten: 0.62, efter: 0.9, racker: 5, bom: 0.35, vilar: 1.3, lossnar: 2, fart: 1.3, sjalv: 1.8, lugnare: 1.6 },
+    kopian: { tid: 11.5, stor: 1.6, liten: 0.62, efter: 0.9, racker: 5, bom: 0.35, vilar: 1.3, lossnar: 2, fart: 1.3, sjalv: 1.8, lugnare: 1.6 },
   },
   /** Kapitel 8, Öknen. Meter, sekunder, radianer och meter per sekund. */
   oken: {

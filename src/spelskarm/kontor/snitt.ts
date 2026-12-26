@@ -29,18 +29,28 @@ export function skymmer(p: THREE.Vector3, kam: THREE.Vector3): number {
   return m;
 }
 export interface Snitt { material: THREE.Material; kontur: (bredd: number) => THREE.Material; iris: { value: THREE.Vector4 } }
+/**
+ * Hål rakt igenom något som är tjockt, som Kung Katt: en för varje hund, med platsen och radien. Allt innanför cirkeln försvinner, även det som är bakom hunden, så att insidan aldrig syns.
+ * Den som ritar öppnar dem själv, och bara när hunden verkligen är skymd. Annars blir det hål bakom den som står framför.
+ */
+export interface Genomsnitt extends Snitt { hal: [THREE.Vector4, THREE.Vector4] }
+export function genomsnitt(namn: string): Genomsnitt {
+  const hal: [THREE.Vector4, THREE.Vector4] = [new THREE.Vector4(), new THREE.Vector4()], rund = (n: number) => `if(k${n}.w>.02){vec3 a=k${n}.xyz-cameraPosition,q=vV-cameraPosition;float t=max(.05,dot(q,a)/dot(a,a));oppet=min(oppet,length(q-a*t)/(k${n}.w*t));}`;
+  return { ...snitt('', namn, { oppet: `float oppet=9.;${rund(0)}${rund(1)}\nif(oppet<.78+.3*prickar(gl_FragCoord.xy))discard;\n`, huvud: 'uniform vec4 k0,k1;\n', uniformer: { k0: { value: hal[0] }, k1: { value: hal[1] } } }), hal };
+}
 /** Ett eget par av material, med en egen stor öppning. De flesta väggar delar på `VAGG`. */
-export function snitt(extra = '', namn = 'snitt'): Snitt {
+interface Eget { oppet: string; huvud: string; uniformer: Record<string, { value: unknown }> }
+export function snitt(extra = '', namn = 'snitt', eget: Eget = { oppet: OPPET, huvud: '', uniformer: {} }): Snitt {
   const iris = { value: new THREE.Vector4() }, linjer = new Map<number, THREE.Material>();
   const material = malatMaterial(namn, `${extra}
-${OPPET}`, { huvud: HUVUD + HAL, uniformer: { s0, s1, iris }, horn: ['varying vec3 vV;\n', '\n#ifdef USE_SKINNING\nvV=(boneMatX*vec4(position,1.)).xyz;\n#else\nvV=(modelMatrix*vec4(position,1.)).xyz;\n#endif\n'] });
+${eget.oppet}`, { huvud: HUVUD + eget.huvud + HAL, uniformer: { s0, s1, iris, ...eget.uniformer }, horn: ['varying vec3 vV;\n', '\n#ifdef USE_SKINNING\nvV=(boneMatX*vec4(position,1.)).xyz;\n#else\nvV=(modelMatrix*vec4(position,1.)).xyz;\n#endif\n'] });
   // Insidan syns i hålet.
   material.side = THREE.DoubleSide;
   return { material, iris, kontur: (bredd) => {
     let m = linjer.get(bredd);
     if (!m) linjer.set(bredd, (m = new THREE.ShaderMaterial({
       side: THREE.BackSide, shadowSide: THREE.BackSide,
-      uniforms: { tid: tiden, df: dimma.farg, dn: dimma.nara, dl: dimma.langt, s0, s1, iris, kbredd: { value: bredd }, kfarg: { value: new THREE.Color(BLACK) } },
+      uniforms: { tid: tiden, df: dimma.farg, dn: dimma.nara, dl: dimma.langt, s0, s1, iris, ...eget.uniformer, kbredd: { value: bredd }, kfarg: { value: new THREE.Color(BLACK) } },
       vertexShader: `${BRUS}
 #include <skinning_pars_vertex>
 uniform float kbredd;attribute vec3 kontur;varying float vD;varying vec3 vV;
@@ -51,8 +61,8 @@ vV=(getBoneMatrix(skinIndex.x)*p).xyz;
 vV=(modelMatrix*p).xyz;
 #endif
 vec4 mv=viewMatrix*vec4(vV,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
-      fragmentShader: `${BRUS}uniform vec3 df,kfarg;uniform float dn,dl;varying float vD;${HUVUD}${HAL}
-void main(){${OPPET}gl_FragColor=vec4(mix(kfarg,df,smoothstep(dn,dl,vD)),1.);
+      fragmentShader: `${BRUS}uniform vec3 df,kfarg;uniform float dn,dl;varying float vD;${HUVUD}${eget.huvud}${HAL}
+void main(){${eget.oppet}gl_FragColor=vec4(mix(kfarg,df,smoothstep(dn,dl,vD)),1.);
 #include <colorspace_fragment>
 }`,
     })));

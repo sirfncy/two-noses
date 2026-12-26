@@ -162,7 +162,7 @@ export function rorposten({ vy, pensel, k, liten, stor }: Scen): Del {
     if (!w) return;
     if (h.typ === 'kontor:plopp') { w.puff(h.x, h.y, h.z, '#dff4fb', 12, 3.8); for (let i = 0; i < 9; i++) w.kasta(h.x, h.y, h.z, sin(i * 0.7) * 3.4, 2.4 + (i % 3), cos(i * 0.7) * 3.4, i % 2 ? '#a6ecf0' : '#ffffff', 0.7); }
     if (h.typ === 'kontor:sugs' || h.typ === 'kontor:korkar') w.puff(h.x, 0.3, h.z, '#ffffff', 10, 3);
-    if (h.typ === 'kontor:luckduns') { const l = luckor[h.z < -150 && Math.hypot(h.x - luckor[0].m.position.x, h.z - luckor[0].m.position.z) < 3 ? 0 : 1]; l.skak = 0; sc.stot(0.25); w.puff(h.x, h.y, h.z, '#ffffff', 12, 3); }
+    if (h.typ === 'kontor:luckduns') { luckor[Math.min(VAXLAR.length - 1, q.vaxel)].skak = 0; sc.stot(0.25); w.puff(h.x, h.y, h.z, '#ffffff', 12, 3); }
     if (h.typ === 'kontor:luckforbi') for (let i = 0; i < 12; i++) w.kasta(h.x, h.y, h.z, sin(i * 0.52) * 3.4, 1 + (i % 3), cos(i * 0.52) * 3.4, i % 2 ? '#fff6e2' : h.hund === stor ? VEMFARG.skall : VEMFARG.klibb, 0.7);
     if (h.typ === 'kontor:enbit' || h.typ === 'kontor:ploppupp') { sc.stot(h.typ === 'kontor:enbit' ? 0.15 : 0.4); for (let i = 0; i < 12; i++) w.kasta(h.x, h.y, h.z, sin(i * 0.52) * 3.6, 0.5 + (i % 3) * 1.2, cos(i * 0.52) * 3.6, i % 2 ? VEMFARG.klibb : '#ffffff', 0.8); }
   } };

@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { BAND, HANDTAGET, JALUSI, KOPPEN, SPARREN } from '../../regler/kontor/jalusin';
+import { INST } from '../../installningar';
+import { BAND, HANDTAGET, HYLLAN, JALUSI, KOPPEN, SPARREN } from '../../regler/kontor/jalusin';
 import { boll, cyl, glsl, ihop, lada, malatMaterial, pa, piller, ring, slump } from '../former';
 import { VEMFARG } from '../ringar';
 import { Rep } from '../slang';
 import { darr, knappover, mot, nara, Tassplats, type Del, type Scen } from './del';
-import { K, kartong, P, pappershog, stall, vaxt, type G } from './form';
+import { K, kartong, P, pappershog, penna, stall, vaxt, type G } from './form';
 import { koppen } from './kaffevy';
 import { Samling } from './samling';
 import { skarm } from './snitt';
@@ -45,6 +46,9 @@ float v=fract((z+abs(p.x)*.8)/3.);f=mix(f,${glsl('#ffd35c')},smoothstep(.0,.02,v
   // Spärren på andra sidan: en blå spak med en vajer upp till lådan.
   pensel.stort(SPARREN.z, pa(cyl(0.5, 0.6, 0.24, RAM, 24), SPARREN.x + 2.9, 0.12, SPARREN.z), pa(piller(0.12, 1, RAM), SPARREN.x + 2.9, 0.7, SPARREN.z));
   const spak = s.lagg(vy, [pa(piller(0.09, 0.9, K.metall), 0, 0.45, 0), pa(boll(0.24, VEMFARG.skall, 16), 0, 0.98, 0), pa(cyl(0.2, 0.2, 0.3, GULD, 16), 0, 0, 0, [P / 2, 0, 0])], SPARREN.x + 2.9, 1.2, SPARREN.z);
+  pensel.stort(zv, ...['#7fd0a8', '#ffc42e'].map((f, i) => pa(penna(BAND.b - 0.3, 0.2, f), i ? 0.12 : -0.1, HYLLAN.y, HYLLAN.z - 0.42 * (i + 1))));
+  // Pennorna som bandet skakar ner från hyllan ovanför jalusin. De ligger tvärs över hela bandet, så det går bara att hoppa.
+  const pennor = ['#ffc42e', '#7fd0a8', '#ff8f7a'].map((f) => s.lagg(vy, penna(BAND.b - 0.3, INST.kontor.jalusin.pennor.tjock / 2, f), 0, -9, HYLLAN.z, 0.04));
   s.bygg(vy, MITT, L + 16);
   pensel.stort(KOPPEN.z, pa(cyl(0.7, 0.8, 0.12, '#d8a56c', 26), KOPPEN.x, 0.04, KOPPEN.z), stall(koppen(K.gul), KOPPEN.x, 0.08, KOPPEN.z));
   const rep = Array.from({ length: 4 }, () => { const r = new Rep(0.05, 14); vy.rot.add(r.g); vy.bitar.push({ g: r.g, z: MITT, d: L + 6 }); return r; });
@@ -63,6 +67,7 @@ float v=fract((z+abs(p.x)*.8)/3.);f=mix(f,${glsl('#ffd35c')},smoothstep(.0,.02,v
     // Lamellerna åker upp i lådan en efter en.
     const skak = q.duns < 0.6 ? darr(q.duns, 40, 7) * 0.12 : 0, hojd = JALUSI.h / LAMELL, upp = q.oppen * (JALUSI.h - 0.1);
     lameller.forEach((m, i) => { const y = hojd * (i + 0.5) + upp; m.position.set(0, Math.min(y, JALUSI.h + 0.4), zv + skak * sin((y / JALUSI.h) * P)); });
+    pennor.forEach((m, i) => { const p = q.pennor[i]; m.visible = p.pa; m.position.set(0, p.y, p.z); m.rotation.set(p.ny < 0.5 ? (0.5 - p.ny) * 5 : 0, 0, p.ny < 0.75 ? sin(p.ny * 26) * 0.05 * (0.75 - p.ny) : 0); });
     rep[0].satt(a.copy(handtag.position).setY(handtag.position.y + 0.55), b.set(...T1), 0);
     rep[1].satt(a.set(...T1), b.set(...T2), 0.5 * (1 - ner));
     rep[2].satt(a.set(...T2), b.set(...T3), 0.12 * (1 - ner));
@@ -78,6 +83,8 @@ float v=fract((z+abs(p.x)*.8)/3.);f=mix(f,${glsl('#ffd35c')},smoothstep(.0,.02,v
     const w = vy_.varld;
     if (!w) return;
     if (h.typ === 'kontor:jalusiduns') { vy_.stot(0.4); w.puff(h.x, 0.7, h.z + 0.6, '#ffffff', 7, 2.2); }
+    if (h.typ === 'kontor:snubblar') { vy_.stot(0.2); w.puff(h.x, 0.4, h.z, '#ffffff', 6, 1.6); }
+    if (h.typ === 'kontor:penna') w.puff(0, 0.1, h.z, '#cfc7bb', 3, 1);
     if (h.typ === 'kontor:jalusiner') w.puff(0, 0.1, h.z + 0.4, '#cfc7bb', 4, 1.2);
     if (h.typ === 'kontor:sparren') for (let i = 0; i < 12; i++) w.kasta((slump(i) - 0.5) * 4, 3, h.z + 3, (slump(i, 2) - 0.5) * 3, 2 + slump(i, 3) * 3, (slump(i, 4) - 0.5) * 3, [VEMFARG.skall, VEMFARG.klibb, '#fffdf6'][i % 3], 1);
   } };
