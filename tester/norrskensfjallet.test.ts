@@ -32,11 +32,11 @@ test('en hund ensam klarar ingen av scenerna', async () => {
     const r = await spela({ bara, sparat: skal(n, losta), sekunder: 40 });
     expect({ n, bara, kvar: r.v.hundar[bara].z > slut - 1, klar: r.v.klar }).toEqual({ n, bara, kvar: true, klar: false });
   }
-}, 30000);
+});
 test('samma spel ger exakt samma resultat', async () => {
   const [a, b] = await Promise.all([spela({ sekunder: 70 }), spela({ sekunder: 70 })]), bild = (v: Varld) => JSON.stringify([v.hundar, f(v).isen.block, f(v).slunga.boll, f(v).sken.bagar.map((q) => q.bitar)]);
   expect(bild(a.v)).toBe(bild(b.v));
-}, 20000);
+});
 test('varje vattenskål går att spara vid och fortsätta från', async () => {
   const spar: Sparat[] = [];
   let sist = 0;
@@ -51,7 +51,7 @@ test('varje vattenskål går att spara vid och fortsätta från', async () => {
     const r = await spela({ sparat: s });
     expect({ skal: s.skal, klar: r.v.klar, moment: r.moment }).toEqual({ skal: s.skal, klar: true, moment: undefined });
   }
-}, 30000);
+});
 test('bara en vattenskål per ö', () => {
   const oar = bana.block.filter((b) => b.typ === 'mark').map((b) => bana.skalar.filter((s) => Math.abs(s.z - b.z) < b.d / 2).length);
   expect(oar).toEqual(oar.map(() => 1));
@@ -61,7 +61,7 @@ test.each([0, 1] as const)('kompisen spelar sin del med en spelare som bara gör
   const { v, langst } = await medKompis(bana, dator);
   expect({ dator, klar: v.klar, moment: v.moment()?.id, lage: v.klar ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map(Math.round).join()) }).toEqual({ dator, klar: true, moment: undefined, lage: 0 });
   expect(Math.max(...Object.values(langst))).toBeLessThan(60);
-}, 60000);
+});
 /** Två nya datorhundar tar över och ska klara så här många moment till. */
 async function vidare(v: Varld, antal: number, sekunder: number) {
   const k = [new Kompis(true), new Kompis(true)], klara = () => bana.moment.filter((m) => !m.extra && m.klar(v)).length, fore = klara();
@@ -91,7 +91,7 @@ test('den som ramlar ner i ett hål kommer alltid upp och vidare', async () => {
     if (!(await vidare(v, 1, 45))) fel.push(`hund ${i} från ${[hx, hy, hz]} står kvar vid ${v.moment()?.id} ${[v.hundar[i].x, v.hundar[i].y, v.hundar[i].z].map(Math.round)}`);
   }
   expect(fel).toEqual([]);
-}, 60000);
+});
 test.each([0, 1, 2, 3])('slumpade tryck kan aldrig låsa något (från vattenskål %i)', async (n) => {
   const fel: string[] = [];
   for (let fro = 1; fro <= 6; fro++) {
@@ -114,7 +114,7 @@ test.each([0, 1, 2, 3])('slumpade tryck kan aldrig låsa något (från vattensk�
     if (!(await vidare(v, 2, 75))) fel.push(`frö ${fro}: ${v.moment()?.id} ${v.hundar.map((h) => [h.x, h.y, h.z].map(Math.round).join())}`);
   }
   expect(fel).toEqual([]);
-}, 60000);
+});
 test('den som har hamnat på fel sida hämtas till vännen av en bubbla, men aldrig den som kan ta sig dit själv', async () => {
   const { A, T, R2, R3 } = HOJD, liten = 0, stor = 1, bada = [liten, stor];
   // Skålen, det som är löst, vem som står fel, var den står, var vännen står och om en bubbla ska komma.
@@ -142,7 +142,7 @@ test('den som har hamnat på fel sida hämtas till vännen av en bubbla, men ald
     const bubbla = v.handelser.some((q) => q.typ === 'bubbla' && q.hund === i), hos = Math.hypot(h.x - van.x, h.z - van.z) < 3 && Math.abs(h.y - van.y) < 0.2;
     expect({ n, i, fran: [x, y, z], bubbla, hos }).toEqual({ n, i, fran: [x, y, z], bubbla: ska, hos: ska });
   }
-}, 20000);
+});
 test('båda kommer upp på släden, var de än börjar runt den', async () => {
   const S = FJALL.slade, fel: string[] = [];
   for (const i of [0, 1] as const) for (let n = 0; n < 12; n++) {
@@ -163,7 +163,7 @@ test('båda kommer upp på släden, var de än börjar runt den', async () => {
   v.steg([{ ...STILLA, formaga: 1 }, STILLA]);
   for (let q = 0; q < 60; q++) v.steg([STILLA, STILLA]);
   expect({ fel, uppe: v.hundar[0].ombord }).toEqual({ fel: [], uppe: 'slade' });
-}, 20000);
+});
 test('datorns hund går runt isblocket och den höga drivan, och bubblan släpper aldrig någon i en stam', async () => {
   const { R2 } = HOJD, tid = (v: Varld, klar: () => boolean, k: Kompis[], hogst = 15) => { let t = 0; for (; t < hogst && !klar(); t += INST.steg) v.steg([k[0].las(v, 0), k[1].las(v, 1)]); return t; };
   // Båda står bakom isblocket som ska skjutas, så den stora måste runt det för att kunna ta emot.
@@ -191,7 +191,7 @@ test('datorns hund går runt isblocket och den höga drivan, och bubblan släppe
   stall(v, 1, 10.5, -20, 1.9), stall(v, 0, gran[0] - 1.8, gran[2], HOJD.A);
   for (let q = 0; q < 6 / INST.steg; q++) v.steg([STILLA, STILLA]);
   expect({ hos: Math.hypot(h.x - v.hundar[0].x, h.z - v.hundar[0].z) < 2, fritt: Math.hypot(h.x - gran[0], h.z - gran[2]) > 1.3 }).toEqual({ hos: true, fritt: true });
-}, 20000);
+});
 test('släpper den stora taget mitt i en sving landar den lilla mjukt, kommer upp och kommer över', async () => {
   const utfall: unknown[] = [], efter = [0.2, 0.4, 0.6, 0.7];
   // Svingen över varje klyfta i den första scenen: det som redan är löst och var den lilla ska landa. Den stora släpper olika sent.
@@ -208,7 +208,7 @@ test('släpper den stora taget mitt i en sving landar den lilla mjukt, kommer up
     utfall.push({ x, e, mjukt, over });
   }
   expect(utfall).toEqual([5.6, 6].flatMap((x) => efter.map((e) => ({ x, e, mjukt: 1, over: true }))));
-}, 30000);
+});
 test('den som rycks upp för isväggen går aldrig genom isen, var den än står', async () => {
   const fel: string[] = [], hojd = 0.8;
   // Nere i klyftan, på hyllan vid vinschen och inne i nischen.
@@ -226,7 +226,7 @@ test('den som rycks upp för isväggen går aldrig genom isen, var den än står
     if (!klar || Math.abs(h.y - sy) > 0.1) fel.push(`från ${x},${y},${z}: kom inte upp`);
   }
   expect(fel).toEqual([]);
-}, 30000);
+});
 test('i blåsten kommer den lilla bara fram i lä, och den stora blir en snögubbe tills någon skäller', async () => {
   const N = INST.fjall.blast, { yta: [, , z0, z1], y } = FJALL.blast, fram: Styrning = { ...STILLA, z: -1 };
   /** Den lilla och den stora på var sin plats, och en funktion som spelar en stund och säger vad som hände. */

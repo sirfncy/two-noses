@@ -485,7 +485,7 @@ test('stenen tippar över kanten, plaskar i och ligger sedan kvar på botten dä
     for (let n = 0; n < 60; n++) v.steg([STILLA, STILLA]);
     expect({ id, x, star: v.hundar[1].paMarken && v.hundar[1].bubbla === 0 && v.hundar[1].y > -1.2 }).toEqual({ id, x, star: true });
   }
-}, 30_000);
+});
 test('hur stenarna än puttas går det alltid att komma åt dem', async () => {
   for (const [id, skal] of [['snigel', 2], ['sten', 4]] as const) {
     const v = await skapa(vidSkal(skal, skal === 4 ? ['droppe', 'snigel', 'arta', 'port0', 'kruka'] : ['droppe'])), q = v.tung(id), halv = tradgarden.bredd / 2;

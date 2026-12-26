@@ -42,7 +42,7 @@ test('istappen: skäller den lilla i rätt stund slår blocket i den och blir et
   expect(hande.filter((h) => h.startsWith('tapp'))).toEqual(['tappen', 'tappstar', 'tappslag']);
   expect(block.x).toBeCloseTo(0, 1);
   expect(tapp.lage).toBe('fast');
-}, 20000);
+});
 test('istappen: för tidigt välter den och för sent går blocket förbi, och då kommer allt tillbaka av sig självt', async () => {
   const tidigt = await vidTappen();
   tidigt.kor(T.tapp.faller + T.tapp.star + T.tapp.valter + 0.3, (n) => [skall(n), STILLA]);
@@ -61,7 +61,7 @@ test('istappen: för tidigt välter den och för sent går blocket förbi, och d
   sent.kor(6, (n) => [skall(n), STILLA], () => !sent.block.ror && Math.abs(sent.block.x + 6.4) < 0.3);
   expect(sent.block.klar).toBe(false);
   expect(sent.hande).toContain('studs');
-}, 20000);
+});
 test('istappen faller aldrig på någon', async () => {
   const { v, liten, stor, kor, hande, tapp } = await vidTappen();
   stall(v, stor, tapp.d.x, tapp.d.z, GOLV);
@@ -71,7 +71,7 @@ test('istappen faller aldrig på någon', async () => {
   stall(v, stor, -8.1, -103.8, GOLV), stall(v, liten, tapp.d.x, tapp.d.z, GOLV);
   kor(1, (n) => [skall(n), STILLA]);
   expect(tapp.lage).toBe('hanger');
-}, 20000);
+});
 test('den lilla är för lätt för att stoppa det stora blocket: den skuttar upp och åker med', async () => {
   const { v, liten, L, kor, hande, block } = await vidTappen();
   stall(v, liten, 0.4, -103.8, GOLV);
@@ -80,7 +80,7 @@ test('den lilla är för lätt för att stoppa det stora blocket: den skuttar up
   expect(hande).toContain('hoppsan');
   expect(hande).not.toContain('stopp');
   expect(L.y).toBeGreaterThan(GOLV + 1);
-}, 20000);
+});
 
 /** Den stora bakom det andra blocket. */
 const vidKroken = async () => {
@@ -108,7 +108,7 @@ test('snöhögarna: blocket kör fast i dem, den stora trampar bara ihop dem och
   kor(6, () => [STILLA, STILLA]);
   expect([hogar[0].f, hogar[1].f]).toEqual([0, 0]);
   expect(hande).toContain('horn');
-}, 20000);
+});
 test('drevet lägger dit snön igen på den sista biten, så den lilla måste springa precis före blocket', async () => {
   const { v, liten, stor, kor, hande, block, hogar } = await vidKroken();
   for (const h of hogar.slice(0, 2)) h.f = 0;
@@ -129,7 +129,7 @@ test('drevet lägger dit snön igen på den sista biten, så den lilla måste sp
   kor(2, () => [STILLA, STILLA]);
   expect(hande).toContain('kil');
   expect(block.z).toBeCloseTo(-123.6, 1);
-}, 20000);
+});
 test('ingen klarar tunnlarna ensam, och datorns hund klarar båda rollerna', async () => {
   const tid = (v: Varld, k: (Kompis | null)[], till: () => boolean, hogst: number) => { let t = 0; for (; t < hogst && !till(); t += S) v.steg([k[0]?.las(v, 0) ?? STILLA, k[1]?.las(v, 1) ?? STILLA]); return t; };
   for (const bara of [0, 1]) for (const losta of [[], ['stoppet']]) {
@@ -143,7 +143,7 @@ test('ingen klarar tunnlarna ensam, och datorns hund klarar båda rollerna', asy
     expect(t, `datorn är hund ${dator}`).toBeLessThan(32);
     expect(ner, `datorn är hund ${dator}`).toEqual([]);
   }
-}, 60000);
+});
 test('krocken: snön stoppar båda blocken, den stora trampar bara ihop den, och den lilla sprätter undan den så att de möts', async () => {
   const bara = (id: string) => vidSkal(1, [...FORE, 'stoppet', 'upp1', 'kroken', 'over2', id]);
   const v = await skapa(bara('elden')), liten = v.med('skall'), stor = v.med('klibb'), a = is(v).hitta('stora'), b = is(v).hitta('lilla'), [ha] = is(v).hogarna(a), [hb] = is(v).hogarna(b);
@@ -165,7 +165,7 @@ test('krocken: snön stoppar båda blocken, den stora trampar bara ihop den, och
   stall(v, liten, 0, -140, R2);
   kor(6, STILLA, STILLA);
   expect(ha.stoppar).toBe(true);
-}, 20000);
+});
 test('krocken: ett block som har studsat och blivit stående, eller åkt för långt, glider hem genom snön', async () => {
   // Slumpspelarna hittade det: blocket stod kvar mitt i rännan, och datorns hund väntade för evigt på att det skulle åka hem.
   for (const [id, x, hem] of [['stora', -2.4, true], ['stora', 4.8, true], ['stora', 2.5, false], ['lilla', 2.6, true], ['lilla', -2.6, false]] as const) {
@@ -179,7 +179,7 @@ test('krocken: ett block som har studsat och blivit stående, eller åkt för l�
     for (let n = 0; n < 40 / S && !q.klar; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
     expect(q.klar).toBe(true);
   }
-}, 60000);
+});
 test('gamla sparningar öppnas: blocken som var framme ligger där de ska, utan snö och med tappen i isen', async () => {
   for (const losta of [['stoppet', 'upp1'], ['stoppet', 'upp1', 'kroken', 'over2']]) {
     const { v, kor } = await borja(...losta), kroken = is(v).hitta('kroken');
@@ -189,4 +189,4 @@ test('gamla sparningar öppnas: blocken som var framme ligger där de ska, utan 
     expect(kroken.klar).toBe(losta.includes('kroken'));
     expect(is(v).hogarna(kroken).every((h) => (h.f === 0) === kroken.klar)).toBe(true);
   }
-}, 20000);
+});

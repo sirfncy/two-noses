@@ -65,7 +65,7 @@ test('alla tre lagen klarar den, även de som svarar sent och styr snett', async
     const r = await spelas(jag, sen, hogst);
     expect({ jag, sen, fas: r.q.fas }).toEqual({ jag, sen, fas: 'borta' });
   }
-}, 120000);
+});
 test('den som flyttar sig undan skuggan blir aldrig träffad, och den som står kvar knuffas bara undan', async () => {
   const { v, q } = await vid(P.z + 5), kvar = kor(v, 6, () => [{}, {}], () => q.fas === 'loss' || q.fas === 'fast');
   expect([q.fas, q.missar, kvar.antal('klonk') > 0]).toEqual(['loss', 1, true]);
@@ -90,7 +90,7 @@ test('skallet hjälper bara medan den stora håller i klon, och den ensamma komm
     expect({ x, hopp, forbi: langst < P.z - 1.2 }).toEqual({ x, hopp, forbi: false });
   }
   expect(stor).not.toBe(liten);
-}, 60000);
+});
 test('varje miss gör den lite snällare, och det tar aldrig slut', async () => {
   const { q } = await vid();
   for (const hopp of [0, 1, 2]) {

@@ -30,7 +30,7 @@ test('lianerna: Kåda kommer aldrig över ensam, så att Echo blir kvar', async 
   expect(v.hundar[1].z).toBeGreaterThan(-472);
   // Och det går att klara tillsammans efteråt.
   expect(tva(v, 60, 'lianerna')).toBeLessThan(45);
-}, 60000);
+});
 
 test('lianerna: från den tjocka når båda fram eller ingen, när de än släpper', async () => {
   let fram = 0, bort = 0;
@@ -48,7 +48,7 @@ test('lianerna: från den tjocka når båda fram eller ingen, när de än släpp
   }
   expect(fram).toBeGreaterThan(3);
   expect(bort).toBeGreaterThan(3);
-}, 60000);
+});
 
 test('lianerna: den som ändå har blivit kvar hämtas av en bubbla', async () => {
   // Var den lilla och den stora är, och vem som ska hämtas.
@@ -67,7 +67,7 @@ test('lianerna: den som ändå har blivit kvar hämtas av en bubbla', async () =
   stall(v, 1, 1.7, -449);
   kor(v, 12, () => [STILLA, STILLA]);
   expect(v.hundar[0].z).toBeLessThan(-446);
-}, 60000);
+});
 
 test('lianerna: svingar sig spelaren i väg kommer datorns hund efter', async () => {
   for (const jag of [0, 1] as const) {
@@ -82,4 +82,4 @@ test('lianerna: svingar sig spelaren i väg kommer datorns hund efter', async ()
     }, () => L.l[2].pa.length === 2);
     expect([jag, L.l[2].pa.length]).toEqual([jag, 2]);
   }
-}, 60000);
+});

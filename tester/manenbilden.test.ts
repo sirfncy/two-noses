@@ -47,7 +47,7 @@ test.each<[vad: string, id: string, skal: number, platser: [Plats, Plats]]>([
   if (id === 'hoppbanan') { const i = platser[0][1] < -3 ? 0 : 1; R(v).hopp.natt = 1; R(v).virvel[i] = { t: 1, fran: platser[i], ner: [platser[i][0], platser[i][2]], till: () => [0, 0, -77] } as never; }
   for (let n = 0; n < 180; n++) b.rita();
   expect(v.hundar.map((h) => +kanten(b.kam, h).toFixed(2)).filter((q) => q > 0.95)).toEqual([]);
-}, 60000);
+});
 
 /** Det största rycket kameran gör: så mycket ändras farten mellan två bildrutor, i meter per ruta. */
 async function kamerarycket(v: Varld, steg: number, var_: (f: number) => [Plats, Plats]) {
@@ -69,11 +69,11 @@ async function kamerarycket(v: Varld, steg: number, var_: (f: number) => [Plats,
 test('kameran backar inte till början av hoppbanan när Echo kommer över först', async () => {
   const v = await fore('hoppbanan', 2);
   expect(await kamerarycket(v, 200, (f) => [[1.5, 0.3, RAVINEN.bak + 6 - 12 * f], [3.9, 0.5, RAVINEN.bak + 5]])).toBeLessThan(0.15);
-}, 60000);
+});
 test('kameran rycker inte när båda har trillat och den ena kommer upp före den andra', async () => {
   const v = await fore('stenarna', 4);
   expect(await kamerarycket(v, 120, (f) => [[-1.5, -2.5 + 3 * f, -441], [1.6, -2.2, -427]])).toBeLessThan(0.15);
-}, 60000);
+});
 
 /** Spelar med datorns hundar och letar efter det som flyttar sig tvärt i bild: tassar, stenar och annat som inte är en hund. */
 async function hopparTill(v: Varld, sekunder: number, klart: (v: Varld) => boolean) {
@@ -97,4 +97,4 @@ async function hopparTill(v: Varld, sekunder: number, klart: (v: Varld) => boole
 test('stenen på Kådas rygg, tassen på nästa sten och allt annat byter aldrig plats tvärt', async () => {
   const vippan = await hopparTill(await fore('lyktan', 1), 60, (v) => R(v).vakna.has('lyktan')), hoppen = await hopparTill(await fore('hoppbanan', 2), 14, () => false);
   expect({ ...vippan, hoppen: hoppen.fel }).toEqual({ fel: [], klart: true, hoppen: [] });
-}, 120000);
+});

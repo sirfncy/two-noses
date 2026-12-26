@@ -39,4 +39,4 @@ test('datorns Kåda tar tyngdstenen vid fyren så fort Echo är full av stoft, �
   for (; t < 40 && !q.fyrklar; t += DT) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
   expect(q.fyrklar).toBe(true);
   v.frigor();
-}, 60_000);
+});

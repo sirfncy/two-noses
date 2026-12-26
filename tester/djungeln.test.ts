@@ -23,7 +23,7 @@ test('två datorhundar klarar hela djungeln, och ingen väntar länge', async ()
   expect(tid).toBeGreaterThan(170);
   expect(tid).toBeLessThan(260);
   expect(langst).toBeLessThan(10);
-}, 120000);
+});
 
 test('från varje skål går det att komma till slutet', async () => {
   for (const skal of [2, 4, 5, 6]) {
@@ -82,7 +82,7 @@ test('lavan stiger bara under dem, aldrig över, och helikoptern lyfter precis f
   expect(typer.indexOf('dino:rinnerover')).toBeGreaterThan(typer.indexOf('dino:hopparpa'));
   expect(H.lava).toBe(2);
   expect(Math.min(...v.hundar.map((h) => h.y))).toBeGreaterThan(TOPPEN);
-}, 60000);
+});
 
 test('allt som händer i djungeln låter, och varje inspelning finns', () => {
   const regler = Object.values(import.meta.glob(['../src/regler/djungel/*.ts', '../src/regler/djungeln.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>).join('\n');

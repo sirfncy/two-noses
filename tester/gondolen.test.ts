@@ -124,7 +124,7 @@ test('från skålen efteråt ligger gondolen kvar i drivan, och gamla sparningar
     for (let t = 0; t < 150 && !v.klar; t += S) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
     expect({ klar: v.klar, moment: v.moment()?.id }).toEqual({ klar: true, moment: undefined });
   }
-}, 30000);
+});
 test('stolparna och stagen har kroppar där de står i bilden', async () => {
   for (const [x, z, topp] of [[-0.65, -231.9, HOJD.I2], [3.9, -250, 19.2]]) for (let n = 0; n < 6; n++) {
     const v = await skapa(vidSkal(3, lostaFore(bana, 3))), a = (n / 6) * 2 * Math.PI, sx = x + Math.sin(a) * 1.7, sz = z + Math.cos(a) * 1.7, h = v.hundar[1];

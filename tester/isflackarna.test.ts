@@ -60,7 +60,7 @@ test('från alla håll, på alla fläckar och med båda hundarna kommer man av i
       expect({ q: [q.x, q.z], i, k, av: !glid(v).nu[i], pa: h.paMarken, bubbla: h.bubbla, ombord: h.ombord, hojd: Math.abs(h.y - q.y) < 1.7 }).toEqual({ q: [q.x, q.z], i, k, av: true, pa: true, bubbla: 0, ombord: '', hojd: true });
     }
   }
-}, 60000);
+});
 test.each([0, 1] as const)('hund %i som tar stopp mot något står still en stund, och skjuter sedan ifrån åt vilket håll den vill', async (i) => {
   const v = await vid(STOR), h = v.hundar[i];
   (v.egna as unknown as { bygg: Byggare }).bygg.block({ typ: 'osynlig', x: STOR.x, z: STOR.z, b: 3, d: 0.6, topp: STOR.y + 2, h: 2 });
@@ -132,9 +132,9 @@ test('fläckarna är både stora och små, och ligger aldrig där man ska stå, 
 test.each([0, 1] as const)('datorn som hund %i spelar hela kapitlet med isfläckarna', async (dator) => {
   const { v } = await medKompis(bana, dator);
   expect({ klar: v.klar, moment: v.moment()?.id }).toEqual({ klar: true, moment: undefined });
-}, 60000);
+});
 test('hundarna halkar också när de bara springer genom kapitlet', async () => {
   const typer = new Set<string>();
   await spelare(bana).spela({ sekunder: 60, varje: (v) => { for (const h of v.handelser) typer.add(h.typ); v.handelser.length = 0; } });
   expect([...typer].filter((t) => t === 'fjall:halkar' || t === 'fjall:avisen').sort()).toEqual(['fjall:avisen', 'fjall:halkar']);
-}, 30000);
+});

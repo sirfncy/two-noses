@@ -96,7 +96,7 @@ test('två datorhundar klarar vallen och chokladen från alla håll, i alla roll
     if (t >= max) fel.push(`${klar} dator ${dator} från ${JSON.stringify(p.map((q) => q.map(Math.round)))}: ${JSON.stringify(v.hundar.map((h) => [h.x, h.y, h.z].map((q) => +q.toFixed(1))))} ${f(v).choklad.is.map((q) => q.toFixed(1))} varm ${f(v).choklad.varm.toFixed(1)}`);
   }
   expect(fel).toEqual([]);
-}, 60000);
+});
 test('från toppen är allt redan gjort, och en gammal sparning vid släden går att spela vidare', async () => {
   const v = await skapa(vidSkal(4, lostaFore(bana, 4)));
   expect([f(v).rulle.klar, f(v).choklad.klar, f(v).slade.lage]).toEqual([true, true, 'framme']);
