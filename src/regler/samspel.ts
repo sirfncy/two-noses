@@ -46,6 +46,8 @@ export class Ihop {
     const van = this.sedan[i ? 0 : 1];
     this.sent[i] = !this.sent[i ? 0 : 1] && van >= this.tid && van < this.tid + 0.9;
     this.sedan[i] = 0;
+    // Var båda i tid är det en träff, och då är inget av trycken en miss när de sedan går ut.
+    if (this.bada) this.sent[0] = this.sent[1] = true;
   }
   /** Har båda tryckt? Då börjar det om. */
   get bada() {

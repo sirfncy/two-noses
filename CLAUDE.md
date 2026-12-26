@@ -199,6 +199,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Jättekrabban (`jattekrabban.ts`, bilden `krabbvy.ts`, `INST.hav.krabba`) sitter i öppningen till strömmen. Skuggan på sanden visar var klon slår ner. Missar den fastnar den i sanden, och då håller den stora i klon medan den lilla skäller under magen. Tre gånger, och varje miss gör den lättare. Väggen på sidorna är osynlig, därför ligger stenar framför den.
 - Allt i kapitlet som rör sig glider mellan stegen genom listan i `havsglid.ts`. Får en regel något nytt som rör sig läggs det till där, det testas i `tester/korallrevet-glider.test.ts`.
 - En ström som hindrar någon från att simma tillbaka gäller bara en bit (`in_ < 26` i `rockan.ts`), annars trycker den på hundarna i hela kapitlet.
+- Varje miss gör det lättare, och när det går bra försvinner bara ett steg av lättnaden. Då kommer även den fram som alltid trycker för sent, det testas i `tester/korallrevet-sena.test.ts`.
 - Godis och guldben med `egen` delas ut av kapitlets regler, och `vy.egenplats` säger var de syns.
 - Scenen dit är `dyket.ts`, med bryggan och skogskanten i `gryning.ts`. Den spelas i kapitlets egen värld, ovanför ytan (`YTAN`). `tester/dyket.test.ts` mäter att inget skär i något annat.
 
@@ -225,7 +226,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Lägg benen framför saker, aldrig bakom (`tester/fabriksben.test.ts`). `fabrikskroppar.test.ts` jämför bilden med kropparna och följer varje språng.
 - Varje händelse `fabrik:…` har en rad i `LJUD` i `fabriksljud.ts`, det testas. Det som går runt ligger i `slingor` i samma fil. `plats` på en scen ger den en annan bakgrund än kapitlets.
 - Den fjärde armen på degmaskinen (`lyfter` i `degmaskinen.ts`) lyfter Kåda. Skallet skrämmer ner den till stolpen, och släpper hon just då smäller den fast. Tiderna är `nere`, `nereLatt` och `sjalv` i `INST.fabrik.maskin`.
-- Den som trycker hela tiden får aldrig låsa en maskin för vännen: tratten vid de två banden vilar (`vilar` på reglaget) och pressen vilar efter fel form (`INST.fabrik.press.vilar`). Den som hoppar hela tiden räknas som framme ändå (`over` i `Klon`, `tung` vid `bytet`).
+- Den som trycker hela tiden får aldrig låsa en maskin för vännen: tratten vid de två banden vilar (`vilar` på reglaget) och pressen vilar efter fel form (`INST.fabrik.press.vilar`). Den som hoppar hela tiden räknas som framme ändå (`over` i `Klon`, `tung` vid `bytet`, `sedan` vid maskinens händer).
 - Lamporna på degmaskinens mössa tänds en i taget när armarna sitter fast. Bakom maskinen skymmer mössan golvet, därför ligger jättegodiset (`fastnat`) där.
 - Från sista skålen går dagen mot kväll (`fabriksskymning.ts`). Lastkajens mintgröna golv, den röda kanten och snön utanför är platsen där nästa scen börjar.
 - Scenen dit är `fabriksresan.ts` (stranden, ubåten och kajen) och `fabriksankomst.ts` (bandet in genom luckan). `tester/fabriksresan.test.ts` mäter att inget skär. Kör den när scenen eller början av banan ändras.
