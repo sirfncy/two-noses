@@ -108,6 +108,27 @@ export function slarv(id: string, fron: number[]) {
     if (!v.klar) expect.fail(`De sitter fast vid ${plats(v)}.`);
   }, 240000);
 }
+/** Här är det släppet som räknas, så den som hamrar slutar när den ska släppa. Annars fortsätter den en sekund för länge. */
+const SLAPPER = ['stolsracet', 'lianerna'];
+/** Från varje skål till nästa, med en hund som hamrar på knappen varje gång den borde hålla den inne. */
+export function hamrar(id: string) {
+  const b = bana(id), { skapa, vidSkal } = spelare(b);
+  test.each([0, 1] as const)(`${id}: hund %i kommer vidare fast den hamrar på knappen`, async (hund) => {
+    for (let n = 0; n < b.skalar.length; n++) {
+      const v = await skapa(vidSkal(n, lostaFore(b, n))), hundar = [new Kompis(true), new Kompis(true)];
+      let vill = 0, m = '', t = 0;
+      for (let steg = 0; !v.klar && v.skal <= n; steg++, t += INST.steg) {
+        const nu = v.moment()?.id ?? '';
+        if (nu !== m) (m = nu), (t = 0);
+        const s: [Styrning, Styrning] = [hundar[0].las(v, 0), hundar[1].las(v, 1)], q = s[hund];
+        vill = q.hallerFormaga ? (SLAPPER.includes(m) ? 1 : 60) : vill - 1;
+        if (vill > 0) s[hund] = { ...q, formaga: +(steg % 14 === 0), hallerFormaga: steg % 14 < 7 };
+        v.steg(s);
+        if (t > 150) expect.fail(`Den som hamrar sitter fast vid ${plats(v)}.`);
+      }
+    }
+  }, 240000);
+}
 /** Hela kapitlet med datorns hund och en spelare som kan vägen men är sen med allt den ska komma på: den står still en stund innan den går vidare, och trycker och håller för sent. Datorn får aldrig kräva att spelaren reagerar på en tiondel. */
 export function langsam(id: string, fron: number[]) {
   const { skapa } = spelare(bana(id));
@@ -199,5 +220,6 @@ export function slumpa(id: string, fron = [1, 2, 3, 4, 5, 6]) {
   klattring(id, fron.slice(0, 4));
   slarv(id, fron);
   langsam(id, fron.slice(0, 3));
+  hamrar(id);
   egnaHopp(id);
 }
