@@ -68,8 +68,12 @@ const DIT: Nyckel[] = [[0, [0.28, 4.66, 5.94], [0.34, 3.2, -0.44]], [0.6, [-0.1,
 /** När allt har blivit vanligt stort: kramkalaset, och sedan sakerna som kommer hem. */
 const HEMMAKAM: Nyckel[] = [[8.4, [0.05, 1.95, -3.35], [0, 1.32, -9.4]], [10.7, [0.1, 1.85, -3.95], [0.05, 1.36, -9.4]], [12.3, [-0.1, 2.3, -2.6], [0, 1.08, -8.9]], [13.8, [-0.1, 2.3, -2.6], [0, 1.08, -8.9]], [14.9, [0.25, 2.1, -3.0], [0.4, 1.15, -8.9]], [16, [0.35, 2.25, -2.6], [0.08, 1.18, -8.9]], [17.4, [0.45, 2.22, -2.3], [0.08, 1.27, -8.9]], [22.1, [0.8, 2.18, -2.45], [0.06, 1.28, -8.9]], [23.8, [0.72, 2.08, -2.8], [0.04, 1.27, -9]]];
 const FOV = 36;
-/** Sekunder innan familjen börjar kasta skugga. Dörren har då öppnats några grader. */
-const SKUGGAN = 0.55;
+/** Sekunder innan familjen börjar kasta skugga. Då har kameran kommit förbi katten. */
+const SKUGGAN = 2.7;
+/** Så länge är det bara ljus där inne, och familjen syns inte. */
+const FAMILJEN = 1.1;
+/** Innan kameran har kommit förbi katten är familjen bara gestalter i ljuset. Då växer deras linjer fram. */
+const LINJERNA = [2.62, 3.1] as const;
 
 /** Slutets delar i ordning. Rummet spelas i kapitlets värld, och segerskärmen visas ovanpå det. Hemresan och morgonen har egna scener. */
 type Del = 'rummet' | 'segern' | 'hemat' | 'morgonen';
@@ -85,6 +89,9 @@ export class Slutet implements Resa, Framkomst, Filmen {
   readonly hem = new Hemlamning();
   /** Hallen från öppningen. Familjen i rummet är tvillingar till dem som står där, så att de bara behöver byggas en gång. */
   private readonly hallen = new Oppning([HUNDAR[0], HUNDAR[1]]);
+  private linjer: THREE.Mesh;
+  private linjebredd = { value: 0 };
+  private bredast: number;
   readonly familjen = new Familjen([this.hem.rigg], [tvilling(this.hallen.husse), tvilling(this.hallen.matte), tvilling(this.hallen.barn)]);
   readonly hemresan = new Hemresan([HUNDAR[0], HUNDAR[1]]);
   readonly morgonen = new Morgonen(this.hallen);
@@ -119,6 +126,12 @@ export class Slutet implements Resa, Framkomst, Filmen {
     this.segern = new Segern(varld);
     this.rum.g.add(this.familjen.rigg, this.hem.rigg, this.segern.g, this.flod.g);
     this.familjen.skinn.visible = false;
+    // Familjens linjer får en egen bredd, men dimman och allt annat delar de med de andra.
+    this.linjer = this.familjen.skinn.children.find((m) => m.userData.kontur) as THREE.Mesh;
+    const linje = this.linjer.material as THREE.ShaderMaterial, egen = linje.clone();
+    this.bredast = this.linjebredd.value = linje.uniforms.kbredd.value;
+    egen.uniforms = { ...linje.uniforms, kbredd: this.linjebredd };
+    this.linjer.material = egen;
     varld.rot.add(this.rum.g, this.familjen.skinn, this.remmen.g);
   }
 
@@ -213,7 +226,7 @@ export class Slutet implements Resa, Framkomst, Filmen {
   }
   private rummet(dt: number) {
     const t = (this.t += dt), l = laget(t), H = this.v.v.hundar;
-    // Så länge dörren bara står på glänt syns inga skuggor där inne, och då är bilden som tyngst.
+    // Medan både katten och familjen syns är bilden som tyngst.
     this.familjen.skinn.children[0].castShadow = t > SKUGGAN;
     this.fore = H.map((h) => ({ ...h }));
     H.forEach((h, i) => {
@@ -274,7 +287,13 @@ export class Slutet implements Resa, Framkomst, Filmen {
 
   efter(vy: Varldsvy, bild: Bilden, tid: number, dt: number) {
     const { t } = this, l = laget(t), d = dorrbild.nu!, inne = this.kameranInne(bild);
-    if (this.del === 'rummet') this.rum.g.visible = this.familjen.skinn.visible = this.bilder++ < 2 || t >= IN.gar;
+    if (this.del === 'rummet') {
+      const forst = this.bilder++ < 2;
+      this.rum.g.visible = forst || t >= IN.gar;
+      this.familjen.skinn.visible = forst || t >= FAMILJEN;
+      this.linjer.visible = forst || t >= LINJERNA[0];
+      this.linjebredd.value = this.bredast * (forst ? 1 : mjuk(t, ...LINJERNA));
+    }
     this.rum.g.position.set(l.x, 0, l.z);
     this.rum.g.scale.setScalar(l.s);
     // Dörren hör till rummet och krymper med det.
@@ -283,6 +302,7 @@ export class Slutet implements Resa, Framkomst, Filmen {
     d.blad.scale.setScalar(k);
     d.blad.rotation.y = max(GLANT, dorren(t));
     kattrummet.nu && (kattrummet.nu.visible = !inne && !krymper);
+    kattrummet.forbi(bild.kam);
     d.handtag.rotation.z *= 1 - mjuk(t, 2.45, 2.7);
     d.golvljus.oppen.value = mjuk(t, IN.gar, 1.8);
     d.golvljus.styrka.value = 1.5 * (1 - mjuk(t, 2.6, 4));

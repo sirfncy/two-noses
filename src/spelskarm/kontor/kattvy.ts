@@ -66,7 +66,7 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
   const q = k.katt, B = q.kropp, T = q.tassar, G = q.garn, L = q.laser, HH = vy.v.hundar, S = new Samling(0.075), rum = new THREE.Group();
   rum.visible = false;
   vy.rot.add(rum);
-  chefsrummet(rum);
+  const fritt = chefsrummet(rum);
   // ---------- Den sista dörren, som slutscenen tar över ----------
   const forsta = dorrbild.nu!.blad, dorr = utgangsdorren(), springa = new THREE.Mesh(new THREE.PlaneGeometry(UTGANG.b, 0.42), new THREE.MeshBasicMaterial({ color: '#fff0b8', fog: false })), golv = golvljuset();
   springa.position.set(0, 0.24, UTGANG.z - 0.1);
@@ -92,8 +92,10 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
   stol.add(S.sak(stolsfoten()), sits, fjadern, spak);
   rum.add(stol);
   // ---------- Garnet ----------
-  const SMA = 5, bollar = [...Array.from({ length: SMA }, (_, i) => S.sak(garnboll(0.46, ['#f28aa6', '#f0b93f', '#5fc4ae'][i % 3], '#fff0d8'), 0.045)), ...Array.from({ length: 4 }, (_, i) => S.sak(garnboll(1.25, ['#e2577c', '#7a68c8', '#e58a3a'][i % 3], '#ffd8e2')))], vilken = new WeakMap<Boll, THREE.Object3D>();
-  const nystan = S.sak(garnboll(0.62, '#ff8f4a', '#ffd0a0'), 0.05), GARN = new THREE.Color('#ff8f4a'), GARN2 = new THREE.Color('#ffc08a'), TR = 90, traden = new Slang(TR, 6, (n) => (n % 2 ? GARN : GARN2), 0.035), tradp = Array.from({ length: TR }, () => new V());
+  // Det som bara är framme ibland ligger för sig, så att det inte kostar något när det är borta.
+  const L2 = new Samling(0.075), ibland: THREE.Object3D[] = [];
+  const SMA = 5, bollar = [...Array.from({ length: SMA }, (_, i) => L2.sak(garnboll(0.46, ['#f28aa6', '#f0b93f', '#5fc4ae'][i % 3], '#fff0d8', true), 0.045)), ...Array.from({ length: 4 }, (_, i) => L2.sak(garnboll(1.25, ['#e2577c', '#7a68c8', '#e58a3a'][i % 3], '#ffd8e2')))], vilken = new WeakMap<Boll, THREE.Object3D>();
+  const nystan = L2.sak(garnboll(0.62, '#ff8f4a', '#ffd0a0'), 0.05), GARN = new THREE.Color('#ff8f4a'), GARN2 = new THREE.Color('#ffc08a'), TR = 90, traden = new Slang(TR, 6, (n) => (n % 2 ? GARN : GARN2), 0.035), tradp = Array.from({ length: TR }, () => new V());
   bollar.forEach((m) => { m.visible = false; m.rotation.order = 'YXZ'; rum.add(m); });
   rum.add(nystan, traden.g);
   // ---------- Pekaren, stjärnorna, snarkningen och pälsen som ryser ----------
@@ -101,15 +103,28 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
   ror.position.set(PEKAREN.x, 0, PEKAREN.z);
   kula.position.set(PEKAREN.x, 0.62, PEKAREN.z - 2.15);
   rum.add(ror, kula);
-  const stjarnor = Array.from({ length: 5 }, (_, i) => { const m = S.sak(stjarna(0.5, i % 2 ? '#fff3b8' : '#ffd23f'), 0.05); rum.add(m); return m; }), zz = [0.7, 0.95, 1.25].map((s) => { const m = S.sak(zat(s), 0.05); rum.add(m); return m; });
-  const rysning = S.sak([pa(ring(1.28, 0.3, RAND, P * 2, [7, 26]), 0, 0, 0), ...Array.from({ length: 14 }, (_, i) => { const v = (i / 14) * P * 2; return pa(piller(0.09, 0.5, '#c5cdea'), cos(v) * 1.55, sin(v) * 1.55, 0.1, [0.5, 0, v - P / 2]); })]);
+  const stjarnor = Array.from({ length: 5 }, (_, i) => { const m = L2.sak(stjarna(0.5, i % 2 ? '#fff3b8' : '#ffd23f'), 0.05); rum.add(m); return m; }), zz = [0.7, 0.95, 1.25].map((s) => { const m = L2.sak(zat(s), 0.05); rum.add(m); return m; });
+  const rysning = L2.sak([pa(ring(1.28, 0.3, RAND, P * 2, [7, 26]), 0, 0, 0), ...Array.from({ length: 14 }, (_, i) => { const v = (i / 14) * P * 2; return pa(piller(0.09, 0.5, '#c5cdea'), cos(v) * 1.55, sin(v) * 1.55, 0.1, [0.5, 0, v - P / 2]); })]);
   rum.add(rysning);
   // Den som är bakom honom syns i ett titthål, som genom kontorets väggar.
   S.bygg(vy, (CHEFEN.z0 + CHEFEN.z1) / 2, CHEFEN.z0 - CHEFEN.z1, VAGG);
   figur.genom(VAGG);
   // Allt i rummet hör till gruppen, och är gömt tills dörren dit har gått upp.
   const { g: allt } = vy.bitar.pop()!;
-  rum.add(allt);
+  L2.bygg(vy, (CHEFEN.z0 + CHEFEN.z1) / 2, CHEFEN.z0 - CHEFEN.z1);
+  const { g: losa } = vy.bitar.pop()!;
+  rum.add(allt, losa);
+  ibland.push(...bollar, nystan, ...stjarnor, ...zz, rysning);
+  // I slutet åker kameran förbi honom och in genom dörren. När varken han eller stolen syns ritas de inte.
+  const rutor = [new THREE.Box3(), new THREE.Box3()], synfalt = new THREE.Frustum(), vyn = new THREE.Matrix4(), c0 = new V(), c1 = new V();
+  kattrummet.forbi = (kam) => {
+    rutor[0].set(c0.set(B.x - 3.1, 0, B.z - 4), c1.set(B.x + 4, 11, B.z + 5));
+    rutor[1].set(c0.set(stol.position.x - 3.1, 0, stol.position.z - 3.1), c1.set(stol.position.x + 3.1, 12.5, stol.position.z + 3.1));
+    synfalt.setFromProjectionMatrix(vyn.multiplyMatrices(kam.projectionMatrix, kam.matrixWorldInverse));
+    const syns = rutor.some((r) => synfalt.intersectsBox(r));
+    for (const m of [allt, ...figur.slangar]) m.visible = syns;
+    fritt.castShadow = syns || kam.position.z > -980;
+  };
   // ---------- Det som visar vad man ska göra ----------
   const skuggor = [tasskugga(rum), tasskugga(rum)], platser = TEJPEN.x.map((x, i) => new Tassplats(vy, i ? 'klibb' : 'skall', x, 0.08, TEJPEN.z)), nr = (r: number, vem: 'skall' | 'klibb', hur: 'hall' | 'klick') => { const g = new Ring(r, vem, hur); rum.add(g.g); return g; };
   const tassring = nr(2.1, 'klibb', 'hall'), andring = nr(0.95, 'klibb', 'hall'), nystring = nr(0.95, 'skall', 'klick'), magring = [nr(1.05, 'skall', 'klick'), nr(1.2, 'klibb', 'klick')], pekring = nr(1, 'skall', 'klick'), spakring = nr(1.05, 'klibb', 'hall'), bandring = [nr(1, 'skall', 'klick'), nr(1.1, 'klibb', 'klick')];
@@ -443,6 +458,7 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
       figur.huvud.getWorldPosition(b);
       stjarnor.forEach((m, i) => { const v = t * 2.6 + (i / 5) * P * 2, k_ = mot(m.scale.x, +yr, 7, dt); m.visible = k_ > 0.03; m.scale.setScalar(k_); m.position.set(b.x + sin(v) * 4.1, b.y + 3.1 + sin(t * 3 + i) * 0.25, b.z + cos(v) * 3.4); m.rotation.set(0, t * 2 + i, 0); });
       zz.forEach((m, i) => { const f = (t * 0.32 + i / 3) % 1; m.visible = lage === 'sover'; m.position.set(b.x + 2.6 + f * 2.4 + sin(t + i) * 0.2, b.y + 0.6 + f * 4, b.z + 2.4); m.scale.setScalar(sin(f * P) * fjader(1) + 0.001); m.rotation.z = sin(t * 1.4 + i) * 0.2; });
+      losa.visible = ibland.some((m) => m.visible);
       forst = false;
     },
   };
@@ -462,4 +478,4 @@ export const pakronan = (f: { huvud: THREE.Object3D }) => f.huvud.add(hundkronan
 /** Dörren står på glänt så här mycket när han har puttat till den. Slutscenen tar vid där. */
 export const GLANT = 0.1;
 /** Allt i rummet utom dörren. Slutscenen gömmer det när hundarna är igenom. */
-export const kattrummet: { nu: THREE.Group | null } = { nu: null };
+export const kattrummet: { nu: THREE.Group | null; forbi: (kam: THREE.Camera) => void } = { nu: null, forbi: () => {} };

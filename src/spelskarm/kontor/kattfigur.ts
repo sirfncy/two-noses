@@ -146,6 +146,7 @@ export class Kattfigur {
   }
   /** Hundarna syns genom honom i ett titthål när de är bakom honom. */
   genom(q: Snitt) { for (const s of [...this.armar, this.svans]) s.g.children.forEach((m, i) => ((m as THREE.Mesh).material = i ? q.kontur(0.06) : q.material)); }
+  get slangar() { return [...this.armar, this.svans].map((s) => s.g); }
   set synlig(v: boolean) { this.g.visible = this.svans.g.visible = v; this.tassar.forEach((t) => (t.visible = v)); this.armar.forEach((a) => (a.g.visible = v)); }
   /** En knuff i magen, så att den dallrar. */
   dallra(hur: number) { this.dallfart += hur; }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CHEFEN, HORNEN, PEKAREN, STOLEN, UTGANG } from '../../regler/kontor/kattkropp';
 import { TEJPEN } from '../../regler/kontor/tassarna';
-import { boll, brada, cyl, farga, ihop, lada, malat, malatMaterial, markkontur, pa, piller, prick, ring, ror, sak, svarv } from '../former';
+import { boll, brada, cyl, farga, ihop, lada, malat, malatMaterial, markkontur, pa, piller, prick, ring, ror, sak, svarv, utanSkugga } from '../former';
 import { VEMFARG } from '../ringar';
 import { dorrblad } from './dorrvy';
 import { K, kloss, P, skiva, stall, type G, type V3 } from './form';
@@ -11,14 +11,15 @@ import { HALV } from './rum';
 /** Chefens rum bakom dörren med låset: parkett, en rund matta, porträtten av kungen själv och klösträdet i hörnet. Allt är stort som hus, för det är kattens. */
 const { sin, cos, max } = Math, GULD = '#ffc933', TRA = '#8a4f35', TRALJUS = '#a9683f', Z0 = CHEFEN.z0, Z1 = CHEFEN.z1, MITT = (Z0 + Z1) / 2, LANGD = Z0 - Z1;
 /** Garn i nystan: ett klot med varv åt alla håll. */
-export function garnboll(r: number, f: string, ljus: string): G {
+export function garnboll(r: number, f: string, ljus: string, liten = false): G {
+  const n: [number, number] = liten ? [4, 14] : [5, 18];
   const varv = [[0.2, 0.3], [1.1, 0.9], [2.1, -0.7], [0.7, 1.9], [2.7, 2.4], [1.6, -1.6]];
-  return ihop([boll(r * 0.95, f, 20), ...varv.map(([a, b], i) => pa(ring(r * (0.95 - (i % 2) * 0.03), r * 0.075, i % 2 ? f : ljus, P * 2, [6, 26]), 0, 0, 0, [a, b, 0])), ...varv.slice(0, 4).map(([a, b]) => pa(ring(r * 0.86, r * 0.07, ljus, P * 2, [6, 24]), sin(b) * r * 0.36, cos(a) * r * 0.36, sin(a + b) * r * 0.36, [a, b, 0]))]);
+  return ihop([boll(r * 0.95, f, liten ? 12 : 16), ...varv.map(([a, b], i) => pa(ring(r * (0.95 - (i % 2) * 0.03), r * 0.075, i % 2 ? f : ljus, P * 2, n), 0, 0, 0, [a, b, 0])), ...varv.slice(0, 4).map(([a, b]) => pa(ring(r * 0.86, r * 0.07, ljus, P * 2, n), sin(b) * r * 0.36, cos(a) * r * 0.36, sin(a + b) * r * 0.36, [a, b, 0]))]);
 }
 /** Kungen i guldram. `n` säger hur han poserar. */
 function portratt(n: number): G {
   const b = 5.4, h = 6.6, mitt = ['#c8574f', '#3f8f86', '#7a5aa6', '#d9913a'][n % 4], s = [1, 0.8, 1.12, 0.92][n % 4], luta = [0, 0.16, -0.12, 0.08][n % 4];
-  const huvud: G[] = [pa(boll(1.35, PALS, 20), 0, 0, 0, [0, 0, 0], [1.12, 0.95, 0.16]), pa(boll(1.7, PALS, 18), 0, -2.1, -0.02, [0, 0, 0], [1.15, 0.8, 0.1]), pa(boll(1.0, LJUS, 14), 0, -2.1, 0.06, [0, 0, 0], [0.9, 0.8, 0.12]), pa(boll(0.55, LJUS, 14), 0, -0.45, 0.14, [0, 0, 0], [1.3, 0.85, 0.2]), pa(boll(0.13, ROSA, 8), 0, -0.24, 0.27, [0, 0, 0], [1.4, 0.8, 0.5])];
+  const huvud: G[] = [pa(boll(1.35, PALS, 16), 0, 0, 0, [0, 0, 0], [1.12, 0.95, 0.16]), pa(boll(1.7, PALS, 14), 0, -2.1, -0.02, [0, 0, 0], [1.15, 0.8, 0.1]), pa(boll(1.0, LJUS, 12), 0, -2.1, 0.06, [0, 0, 0], [0.9, 0.8, 0.12]), pa(boll(0.55, LJUS, 10), 0, -0.45, 0.14, [0, 0, 0], [1.3, 0.85, 0.2]), pa(boll(0.13, ROSA, 8), 0, -0.24, 0.27, [0, 0, 0], [1.4, 0.8, 0.5])];
   for (const q of [-1, 1]) {
     huvud.push(pa(farga(new THREE.ConeGeometry(0.42, 0.85, 4), PALS), q * 0.95, 1.12, 0, [0, 0, -q * 0.4], [1, 1, 0.3]), pa(boll(0.19, '#2c2440', 10), q * 0.52, 0.16, 0.2, [0, 0, 0], [n === 1 ? 1.3 : 0.7, n === 1 ? 0.25 : 1, 0.4]), pa(brada(0.62, 0.13, 0.06, '#48507c'), q * 0.54, 0.52, 0.22, [0, 0, -q * (n === 2 ? 0.35 : -0.25)]), pa(brada(0.5, 0.16, 0.05, RAND), q * 1.25, -0.1, 0.12));
   }
@@ -64,27 +65,31 @@ const tapeten = malatMaterial('chefstapet', `
 {float u=vQ.x+vQ.z,b=fract(u/2.4);diffuseColor.rgb*=mix(1.,.9,step(.5,b));vec2 q=vec2(abs(fract(u/2.4+.25)-.5)*2.4,abs(fract(vQ.y/2.6)-.5)*2.6);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.83,.5),step(q.x*1.5+q.y,.3)*.8);}`);
 
 /** Allt som står still i rummet. Det ligger i en egen grupp, som bara syns när dörren dit har gått upp. */
-export function chefsrummet(rot: THREE.Group) {
+/** Lämnar tillbaka det som står fritt på golvet. */
+export function chefsrummet(rot: THREE.Group): THREE.Object3D {
   const golv = new THREE.Group(), g = lada(HALV * 2 + 1.5, 1.4, LANGD + 0.4, '#b06a44', 0.1), m = new THREE.Mesh(g, golvet);
   m.receiveShadow = true;
   golv.add(m, markkontur(g, 0.05));
   golv.position.set(0, -0.7, MITT - 0.3);
   rot.add(golv);
   // Väggarna: panel av mörkt trä och tapet ovanför, med dörrhålet i bortre väggen.
-  const VAGG = '#dd9d58', v: G[] = [], stort: G[] = [], bak = UTGANG.z - 0.4, sidb = HALV + 0.6 - UTGANG.b / 2;
+  const VAGG = '#dd9d58', v: G[] = [], stort: G[] = [], platt: G[] = [], bak = UTGANG.z - 0.4, sidb = HALV + 0.6 - UTGANG.b / 2;
   for (const s of [-1, 1]) {
     v.push(pa(farga(new THREE.PlaneGeometry(LANGD, 19).rotateY((-s * P) / 2), VAGG), s * (HALV - 0.01), 9.5, MITT), pa(farga(new THREE.PlaneGeometry(sidb, 19), VAGG), s * (UTGANG.b / 2 + sidb / 2), 9.5, bak + 0.36));
     stort.push(pa(brada(0.3, 3.9, LANGD, TRA), s * HALV, 1.95, MITT), pa(lada(0.66, 0.36, LANGD, TRALJUS, 0.08), s * HALV, 4, MITT), pa(lada(0.6, 0.6, LANGD, TRALJUS, 0.08), s * HALV, 0.3, MITT));
     stort.push(pa(brada(sidb, 3.9, 0.6, TRA), s * (UTGANG.b / 2 + sidb / 2), 1.95, bak + 0.2), pa(lada(sidb, 0.36, 0.9, TRALJUS, 0.08), s * (UTGANG.b / 2 + sidb / 2), 4, bak + 0.24), pa(lada(sidb, 0.6, 0.86, TRALJUS, 0.08), s * (UTGANG.b / 2 + sidb / 2), 0.3, bak + 0.24));
     for (let i = 0; i < 7; i++) stort.push(pa(lada(0.12, 2.6, 5, '#7b442d', 0.04), s * (HALV - 0.17), 2.15, Z0 - 4.6 - i * 6.05));
-    stort.push(pa(lada(1.05, UTGANG.h + 0.7, 1.1, K.vit, 0.2), s * (UTGANG.b / 2 + 0.52), (UTGANG.h + 0.7) / 2, UTGANG.z - 0.12), pa(fonster(s), s * 9.3, 10.6, bak + 0.5));
-    for (const [i, z] of [-957.5, -967.8, -978.1].entries()) stort.push(pa(portratt(i + (s > 0 ? 2 : 0)), s * (HALV - 0.2), 9.6, z, [0, (-s * P) / 2, 0]));
+    stort.push(pa(lada(1.05, UTGANG.h + 0.7, 1.1, K.vit, 0.2), s * (UTGANG.b / 2 + 0.52), (UTGANG.h + 0.7) / 2, UTGANG.z - 0.12));
+    platt.push(pa(fonster(s), s * 9.3, 10.6, bak + 0.5));
+    for (const [i, z] of [-957.5, -967.8, -978.1].entries()) platt.push(pa(portratt(i + (s > 0 ? 2 : 0)), s * (HALV - 0.2), 9.6, z, [0, (-s * P) / 2, 0]));
   }
   stort.push(pa(lada(UTGANG.b + 3, 1.1, 1.3, K.vit, 0.22), 0, UTGANG.h + 0.75, UTGANG.z - 0.1), pa(lada(UTGANG.b + 3.6, 0.34, 1.6, K.vit, 0.12), 0, UTGANG.h + 1.4, UTGANG.z - 0.1), pa(lada(UTGANG.b + 0.2, 0.08, 1.1, '#e9b44c', 0.04), 0, 0.03, UTGANG.z), pa(brada(UTGANG.b + 2, 4.4, 0.7, VAGG), 0, UTGANG.h + 2.9, bak));
   stort.push(stall(klostrad(), HORNEN.klos.x, 0, HORNEN.klos.z), stall(garnkorg(), HORNEN.korg.x, 0, HORNEN.korg.z));
   const vagg = new THREE.Mesh(ihop(v), tapeten);
   vagg.receiveShadow = true;
-  rot.add(vagg, sak(ihop(stort), 0.05));
+  // Det som hänger platt mot väggen kastar ingen skugga.
+  const fritt = sak(ihop(stort), 0.05);
+  rot.add(vagg, fritt, utanSkugga(sak(ihop(platt), 0.05)));
   // Tejpremsorna, med klistret uppåt och en flik som har rullat ihop sig ytterst. Kanten har den hunds färg som ska locka där.
   const tejp: G[] = [];
   TEJPEN.x.forEach((x, i) => {
@@ -95,6 +100,7 @@ export function chefsrummet(rot: THREE.Group) {
   const remsor = new THREE.Mesh(ihop(tejp), malat);
   remsor.receiveShadow = true;
   rot.add(remsor);
+  return fritt.children[0];
 }
 /** Den allra sista dörren. Origo är gångjärnet. */
 export function utgangsdorren() {

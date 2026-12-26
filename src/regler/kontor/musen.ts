@@ -233,6 +233,8 @@ export class Musen implements Del {
     if (this.inne) {
       this.tittar = Math.max(0, this.tittar - DT * 6);
       const n = L.x < this.x ? 1 : 0;
+      // Har den lurat dem några gånger hinner den inte ut igen när han redan sitter där inne och väntar.
+      if (this.missar >= 3 && this.plugg >= 0 && Math.abs(L.x - this.x) < 1.35 && L.z < LADAN.z + 0.2) return this.flyger(L);
       if (this.plugg !== n) {
         if (this.mot(HAL[n], LADAN.z, T.lada * 1.35)) this.smiterUr(n);
         return;
@@ -397,7 +399,10 @@ export class Musen implements Del {
     const till = (x: number, z: number) => { const l = Math.hypot(x - h.x, z - h.z) || 1; s.x = (x - h.x) / l; s.z = (z - h.z) / l; return s; };
     if (this.del === 1) {
       const n = this.halet(i);
+      // Är den ute igen kryper han också ut, så att han kan komma in bakom den.
+      if (this.inne && this.plugg >= 0 && this.lage !== 'inne') { s.x = klam((HAL[1 - this.plugg] - h.x) * 3, -0.7, 0.7); s.z = 1; return s; }
       if (this.inne) { s.x = Math.sign(this.x - h.x); return s; }
+      if (this.lage !== 'inne') return null;
       if (this.plugg < 0 || this.plugg === n || Math.abs(h.x - HAL[n]) > 0.5 || h.z > LADAN.fram + 1.3) return null;
       s.x = klam((HAL[n] - h.x) * 3, -0.4, 0.4);
       s.z = -1;
