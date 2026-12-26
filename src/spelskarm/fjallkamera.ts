@@ -235,7 +235,7 @@ export class Fjallkamera {
     himmel.mane.value.w = 0;
     this.motljus = flyger ? mjukt((f - 0.24) / 0.14) * (1 - mjukt((f - 0.78) / 0.17)) : 0;
     // Genom molnen: allt blir vitt en kort stund.
-    const inne = S.lage === 'aker' || flyger ? Math.exp(-(((kam.position.y - MOLNEN) / 1.7) ** 2)) * +(slade.z > -866 || slade.z < -1072) : lavin.lage === 'vitt' ? 1 : 0;
+    const inne = S.lage === 'aker' || flyger ? Math.exp(-(((kam.position.y - MOLNEN) / 1.7) ** 2)) * +(slade.z > -866 || slade.z < -1072) : lavin.lage === 'vitt' && lavin.avst < 2 ? 1 : 0;
     this.molnen += (inne - this.molnen) * Math.min(1, dt * (lavin.lage === 'vitt' ? 14 : 6));
     this.langst = Math.max(...vy.v.hundar.map((h) => kam.position.distanceTo(new V3(h.x, h.y, h.z))));
   }

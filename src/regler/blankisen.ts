@@ -234,7 +234,7 @@ export class Blankis {
     const ut = q.b.x(q.b.w - 1), v = (q.klar ? 0 : N.sten.fart / (1 + 0.22 * q.missar)) * DT;
     c.x += c.mot * v;
     c.vrid += c.mot * v * 0.5;
-    if (Math.abs(c.x) > ut) (c.x = klam(c.x, -ut, ut)), (c.mot = c.x > 0 ? -1 : 1), this.bygg.hand('fjall:stensnur', c.x, this.plan.y, c.z);
+    if (Math.abs(c.x) > ut) (c.x = klam(c.x, -ut, ut)), (c.mot = c.x > 0 ? -1 : 1), this.v.hundar.some((h) => Math.abs(h.z - c.z) < 20) && this.bygg.hand('fjall:stensnur', c.x, this.plan.y, c.z);
     ([0, 1] as const).forEach((i) => {
       const p = this.pa[i], h = this.v.hundar[i], nara = N.sten.r + 0.45 - Math.min(0.5, q.missar * 0.08);
       if (!p || p.rum !== k || p.fri || Math.abs(h.z - c.z) > nara || Math.abs(h.x - c.x) > nara) return;

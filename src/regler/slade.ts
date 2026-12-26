@@ -120,6 +120,8 @@ export class Sladen {
   private svangfart = 0;
   /** Hur den stod i förra steget. Bilden ritar rörelsen däremellan. */
   forr = { x: 0, y: 0, z: 0, vinkel: 0, lut: 0, stig: 0, snurr: 0 };
+  /** Så många sprickor de har åkt ner i. För varje räknas nästa ramp som bredare. */
+  missar = 0;
   /** Hur många ramper de har träffat. */
   traffar = 0;
 
@@ -243,7 +245,7 @@ export class Sladen {
   /** Rampen som släden är på väg mot, om snön har rasat där. */
   private ligger(n: number) {
     const q = this.d.sprickor[n];
-    return q.granar.some((g, k) => this.ras[n][k] > 0.3 && Math.abs(g.ramp - this.x) < q.b / 2 + 0.5);
+    return q.granar.some((g, k) => this.ras[n][k] > 0.3 && Math.abs(g.ramp - this.x) < q.b / 2 + 0.35 + 0.35 * this.missar);
   }
 
   steg() {
@@ -302,6 +304,7 @@ export class Sladen {
       this.traffar++;
       this.bygg.hand('fjall:ramp', this.x, this.y, this.z, undefined, this.nasta);
     } else if (q && this.hoppar < 0 && this.z < q.z + q.d / 2 - 0.4) {
+      this.missar++;
       this.bygg.hand('fjall:dopp', this.x, this.y, this.z, undefined, this.nasta);
       this.nasta++;
     }

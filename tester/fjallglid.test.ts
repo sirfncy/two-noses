@@ -2,11 +2,15 @@ import { expect, test } from 'vitest';
 import { echo } from '../src/karaktarer/echo';
 import { kada } from '../src/karaktarer/kada';
 import type { Fjallet } from '../src/regler/fjallet';
+import { lostaFore } from '../src/regler/bana';
+import { Kompis } from '../src/regler/kompis';
 import { STILLA } from '../src/regler/styrning';
 import { Varld } from '../src/regler/varld';
 import { Mellanlagen } from '../src/spelskarm/mellanlagen';
-import { norrskensfjallet } from '../src/varldar/norrskensfjallet';
-import { stall } from './spela';
+import { norrskensfjallet, SKALNR } from '../src/varldar/norrskensfjallet';
+import { spelare, stall } from './spela';
+
+const { skapa, vidSkal } = spelare(norrskensfjallet);
 
 /** Så många bilder i rad som `las` står still medan saken rör sig i reglerna, på en skärm med 120 bilder i sekunden. */
 async function hackar(las: (f: Fjallet) => number, forbered: (v: Varld, f: Fjallet) => void, sekunder = 4) {
@@ -41,3 +45,20 @@ test('björnen, curlingstenen och snögubbens huvud glider mellan stegen, så at
   // I det allra första steget finns inget läge att glida ifrån.
   expect(k.stod).toBeLessThan(3);
 });
+
+test('lavinen rullar närmare när någon snubblar, men den hoppar aldrig till', async () => {
+  const v = await skapa(vidSkal(SKALNR.kronet, [...lostaFore(norrskensfjallet, SKALNR.kronet), 'vallen'])), q = (v.egna as Fjallet).lavin, k = [new Kompis(true), new Kompis(true)];
+  let mest = 0, begravd = 0, hund = 0;
+  for (let n = 0; n < 60 * 60; n++) {
+    const { lage, avst } = q, y = v.hundar.map((h) => h.y);
+    // Ingen av dem gör något när snön väl har släppt, så de snubblar på allt.
+    v.steg(lage === 'springer' ? [STILLA, STILLA] : [k[0].las(v, 0), k[1].las(v, 1)]);
+    begravd += v.handelser.splice(0).filter((h) => h.typ === 'fjall:begravd').length;
+    if (q.lage !== lage && !(lage === 'springer' && q.lage === 'vitt')) continue;
+    mest = Math.max(mest, Math.abs(q.avst - avst));
+    if (lage === 'springer' || lage === 'vitt') hund = Math.max(hund, ...v.hundar.map((h, i) => Math.abs(h.y - y[i])));
+  }
+  expect(begravd).toBeGreaterThan(1);
+  expect(mest).toBeLessThan(0.5);
+  expect(hund).toBeLessThan(0.25);
+}, 30000);
