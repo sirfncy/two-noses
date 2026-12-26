@@ -238,6 +238,19 @@ test('blommorna turas om: varje väg på tid behöver båda hundarnas knapp', as
     expect(['a1', 'a2'].map((id) => v.blomma(id).kvar > 0)).toEqual(i === v.med('skall') ? [true, false] : [false, true]);
   }
 });
+test('datorns lilla hund hittar till rankans blommor, var på stranden den än står', async () => {
+  const rot = tradgarden.rotter[0];
+  for (const [x, z] of [[-3.8, -77.6], [-2.9, -77.8], [-8, -76.5], [5, -77.4]]) {
+    const v = await skapa(vidSkal(2, ['droppe', 'snigel'])), k = new Kompis();
+    v.auto[1] = false;
+    v.ensam = 1;
+    stall(v, 0, x, z);
+    stall(v, 1, rot.x, rot.z);
+    // Spelaren håller i rankan hela tiden.
+    for (let n = 0; n < 60 * 20 && v.hundar[0].z > -87.6; n++) v.steg([k.las(v, 0), { ...STILLA, formaga: n === 60 ? 1 : 0, hallerFormaga: n >= 60 }]);
+    expect({ x, z, over: v.hundar[0].z < -87 }).toEqual({ x, z, over: true });
+  }
+});
 test('blommorna på rankan öppnas av den som håller i den, utan skall', async () => {
   const v = await skapa(vidSkal(2, ['droppe', 'snigel'])), rot = tradgarden.rotter[0], pa = tradgarden.blommor.filter((b) => b.rot === rot.id).map((b) => v.blomma(b.id));
   v.auto[0] = v.auto[1] = false;
