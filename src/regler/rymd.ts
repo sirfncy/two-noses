@@ -374,7 +374,7 @@ export class Rymd implements Tillagg {
     if (h.ombord === this.bilen.d.id) return this.bilen.skall();
     const mal = this.siktmal(h);
     // Den som gång på gång skäller åt fel håll behöver inte sikta lika noga.
-    this.felriktat = mal.length && mal.every((p) => vidsidan(h, p) > this.sikta) ? this.felriktat + 1 : 0;
+    this.felriktat = mal.length && mal.every((p) => vidsidan(h, p) > this.sikta) ? this.felriktat + 1 : Math.max(0, this.felriktat - 1);
     this.ringar.push(this.nyRing(h));
     this.bygg.hand('rymd:ring', h.x + Math.sin(h.vinkel) * 0.6, h.y + I.ring.hojd, h.z + Math.cos(h.vinkel) * 0.6, i);
     this.d.varelser.forEach(([x, z], k) => Math.hypot(x - h.x, z - h.z) < INST.forma.radie && this.skram(k, true));
@@ -405,7 +405,7 @@ export class Rymd implements Tillagg {
   private siktmal(h: HundLage): P3[] {
     const ut = [...this.stjarnan.siktmal(h)], kada = this.v.hundar[this.kada];
     for (const l of this.d.lyktor) if (!this.vakna.has(l.id) && this.krafter.sikt(l, h)) ut.push(this.krafter.plats(l));
-    if (this.bro.beredd && Math.hypot(kada.x - h.x, kada.z - h.z) < 12) ut.push([kada.x, h.y + I.ring.hojd, kada.z]);
+    if (this.bro.vidKanten && Math.hypot(kada.x - h.x, kada.z - h.z) < 12) ut.push([kada.x, h.y + I.ring.hojd, kada.z]);
     return ut;
   }
   /** Ett steg för en ring. Samma väg räknas ut i förväg för prickarna. Då är `pa` falskt, och inget händer på riktigt. */
@@ -562,6 +562,7 @@ export class Rymd implements Tillagg {
     if (this.bars[i]) return { ...s, z: -1 };
     const flyger = this.krafter.kompis(i, s);
     if (flyger) return flyger;
+    if (i === this.kada && this.bro.kommer) return { ...s, hallerFormaga: true };
     const svans = this.svansar.find((q) => q.s.id === h.ombord);
     if (svans) {
       // Den hoppar strax efter vännen. Är den ledare börjar den själv när båda håller i.
@@ -599,7 +600,6 @@ export class Rymd implements Tillagg {
     const [gx, gz] = runtom([h.x, h.z], [x, z], runda, [], () => true, () => true), dx = gx - h.x, dz = gz - h.z, d = Math.hypot(dx, dz) || 1, f = Math.min(1, 0.25 + kvar / 1.6);
     return { ...s, x: (dx / d) * f, z: (dz / d) * f };
   }
-  /** Över en krater: bara lite på snedden, för längre räcker inte hoppet. Aldrig tätt längs kanten på banan, och aldrig rakt på vännen som står på andra sidan. */
   /** Runt det kluvna berget: först fram till öppningen och sedan rakt igenom den. Den som står långt ut åt sidan skulle annars gå rakt in i berget. */
   private genomBerget(h: HundLage, mal: { x: number; z: number }): Mal | null {
     const { fram, bak, hal } = this.d.regn.berg, at = mal.z < h.z ? -1 : 1, [nara, bort] = at < 0 ? [fram + 1.6, bak - 1.6] : [bak - 1.6, fram + 1.6];
@@ -608,6 +608,7 @@ export class Rymd implements Tillagg {
     if ((!fore || vid(nara)) && vid(bort)) return null;
     return Math.abs(h.x) > hal - 1.4 ? { x: Math.sign(h.x) * (hal - 2), z: nara, nara: 0.3 } : { x: klam(h.x, 2 - hal, hal - 2), z: bort, nara: 0.3 };
   }
+  /** Över en krater: bara lite på snedden, för längre räcker inte hoppet. Aldrig tätt längs kanten på banan, och aldrig rakt på vännen som står på andra sidan. */
   vag(i: H, mal: { x: number; z: number }): Mal | null {
     const h = this.v.hundar[i], van = this.v.hundar[i ? 0 : 1], fram = mal.z < h.z, genom = this.genomBerget(h, mal);
     if (genom) return genom;
@@ -643,7 +644,7 @@ export class Rymd implements Tillagg {
     const kada = this.v.hundar[this.kada], redan = (id: string) => this.siktar === id, avst = (q: { x: number; z: number }) => Math.hypot(q.x - h.x, q.z - h.z);
     // Skalet är öppet bara en kort stund, så ljuset måste hinna fram.
     const lykta = this.d.lyktor.filter((l) => !this.vakna.has(l.id) && l.id === this.d.kraft.skal.lykta && this.krafter.oppen > 0 && this.krafter.sikt(l, h)).map((l) => this.krafter.plats(l))[0];
-    const bro = this.bro.beredd && h.z > kada.z + (redan('bro') ? 1.5 : 2.5) && avst(kada) < (redan('bro') ? 9 : 8);
+    const bro = this.bro.dags && h.z > kada.z + (redan('bro') ? 1.5 : 2.5) && avst(kada) < (redan('bro') ? 9 : 8);
     this.siktar = lykta ? 'skalet' : bro ? 'bro' : '';
     return lykta ?? (bro ? [kada.x, 1, kada.z] : null);
   }

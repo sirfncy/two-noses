@@ -305,10 +305,10 @@ const moment: Moment[] = [
     klibb: (v) => ({ x: rymd.hopp.rals.x - 1.5, z: rymd.hopp.rals.fran + 0.1, nara: 0.4, gor: v.hundar[ECHO].z < RAVINEN.fram + 11 ? 'skall' : undefined }),
   },
   {
-    // Kåda står beredd vid kanten och följer med skallet över. Så länge han håller i kan Echo springa på bandet efter dem.
+    // Kåda står vid kanten, hakar i skallet när det kommer och följer med över. Så länge han håller i kan Echo springa på bandet efter dem.
     id: 'bron', scen: 2, z: -122, klar: (v) => over(v, -136.7), fel: (v, i) => v.hundar[i].z > RAVINEN.fram - 0.5,
     skall: (v) => { const b = regler(v).bro; return b.lage === 'tom' ? { x: 0, z: -117.6, nara: 0.4 } : b.spand > 0.7 ? overBron(v, ECHO) : { x: 0, z: -121.2, nara: 0.3 }; },
-    klibb: (v) => { const b = regler(v).bro, [x, z] = b.plats(); return b.lage === 'klar' ? overBron(v, KADA) : { x, z, gor: 'hall', nara: b.lage === 'tom' ? 0.35 : 1.3 }; },
+    klibb: (v) => { const b = regler(v).bro, [x, z] = b.plats(); return b.lage === 'klar' ? overBron(v, KADA) : b.lage === 'tom' ? { x, z, nara: 0.35 } : { x, z, gor: 'hall', nara: 1.3 }; },
   },
   {
     // Stjärnbarnet sover i ett skal av kristall som glider ute över kratern. Kåda far dit som en komet och spräcker det, och Echo skäller innan det läker.
