@@ -81,7 +81,8 @@ function gronska(bredd: number, upp: 1 | -1, djup: number, n: number) {
     const rund = upp < 0 && sist, bana = new THREE.Path().moveTo(-b, rund ? R - ner : -ner).lineTo(-b, -R).quadraticCurveTo(-b, 0, -b + R, 0).lineTo(b - R, 0).quadraticCurveTo(b, 0, b, -R).lineTo(b, rund ? R - ner : -ner);
     if (rund) bana.quadraticCurveTo(b, -ner, b - R, -ner).lineTo(-b + R, -ner).quadraticCurveTo(-b, -ner, -b, R - ner);
     const rand = bulig(bana, n + k * 17, k ? 0.5 : STEG).map(([x, y]): P2 => [x, upp * (y - in0)]);
-    const kant = rand.filter(([x, y]) => Math.abs(x) < b - 0.8 && upp * y > -in0 - 1.9).sort((p, q) => p[0] - q[0]), vid = (x: number) => kant.reduce((p, q) => (Math.abs(q[0] - x) < Math.abs(p[0] - x) ? q : p))[1], bakom = ton;
+    // Den översta raden kan vara så låg att båda dess kanter är nära. Bara den som vetter mot öppningen ger skugga.
+    const kant = rand.filter(([x, y]) => Math.abs(x) < b - 0.8 && upp * y > -in0 - (rund ? Math.min(1.9, ner / 2) : 1.9)).sort((p, q) => p[0] - q[0]), vid = (x: number) => kant.reduce((p, q) => (Math.abs(q[0] - x) < Math.abs(p[0] - x) ? q : p))[1], bakom = ton;
     // Färgen räknas inåt från kanten, åt samma håll som raden växer.
     const den = tonen(k, 0, Math.max(3.4, ner)), har = (ton = (y: number) => den(upp * y + in0));
     del.push(kropp(upp > 0 ? rand : [...rand].reverse(), z, har, k ? 1 : 2));
