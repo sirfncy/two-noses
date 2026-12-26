@@ -107,6 +107,7 @@ export class Slutet implements Resa, Framkomst, Filmen {
   /** När scenen börjar. Den som har långt till dörren behöver mer än noll sekunder på sig. */
   private forsta = 0;
   private forst = true;
+  private smala = new Map<THREE.BufferGeometry, { start: number; count: number }>();
   /** Rummet är med i de första bilderna, så att allt i det är hämtat när dörren går upp. Sedan ritas det inte förrän det syns. */
   private bilder = 0;
   /** Tiden i den förra bilden. */
@@ -285,10 +286,26 @@ export class Slutet implements Resa, Framkomst, Filmen {
     return { x: l.mitt.x, z: min(kam.position.z - 8, l.mitt.z), riktning: -1, mer: 60, hem: 0 };
   }
 
+  /** Rummet och familjen med bara sin första triangel. De får tillbaka resten i den tredje bilden, eller när scenen går vidare. */
+  private enaTriangeln() {
+    for (const o of [this.rum.g, this.familjen.skinn]) o.traverse((m) => {
+      if (!(m instanceof THREE.Mesh) || this.smala.has(m.geometry)) return;
+      this.smala.set(m.geometry, { ...m.geometry.drawRange });
+      m.geometry.setDrawRange(0, 3);
+    });
+  }
+  private helaIgen() {
+    this.smala.forEach(({ start, count }, g) => g.setDrawRange(start, count));
+    this.smala.clear();
+  }
+
   efter(vy: Varldsvy, bild: Bilden, tid: number, dt: number) {
+    if (this.smala.size && (this.bilder >= 2 || this.del !== 'rummet')) this.helaIgen();
     const { t } = this, l = laget(t), d = dorrbild.nu!, inne = this.kameranInne(bild);
     if (this.del === 'rummet') {
+      // De två första bilderna gör i ordning grafikkortet. En triangel av varje form räcker till det.
       const forst = this.bilder++ < 2;
+      if (this.bilder === 1) this.enaTriangeln();
       this.rum.g.visible = forst || t >= IN.gar;
       this.familjen.skinn.visible = forst || t >= FAMILJEN;
       this.linjer.visible = forst || t >= LINJERNA[0];
