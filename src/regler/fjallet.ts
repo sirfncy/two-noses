@@ -342,6 +342,8 @@ export class Fjallet implements Tillagg {
       }
     });
   }
+  /** Datorns hund som håller flaket mot en vall väntar, den har inte kört fast. */
+  trampar(i: 0 | 1) { return this.ungen.trampar(i); }
   /** Guldbenet i isbiten går inte att ta förrän isen har smält. */
   vagg(i: 0 | 1, x: number, z: number) {
     return this.ungen.vagg(i, x, z) || this.gondolen.vagg(x, z);
