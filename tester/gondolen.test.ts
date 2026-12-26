@@ -97,6 +97,25 @@ test('den som har hoppat i väntar tryggt på vännen, och gondolen går inte ut
     expect({ forst, lage: g(v).lage }).toEqual({ forst, lage: 'rullar' });
   }
 });
+test('i backen till sist lutar sig båda inåt i svängen: då står gondolen rakt och åker fortare, men ner kommer den alltid', async () => {
+  const tider: number[] = [], sned: number[] = [];
+  for (const x of [[-1, -1], [0, 0], [1, 1]]) {
+    const { v, kor, hande } = await borja(), q = g(v);
+    q.borta.fill(true);
+    Object.assign(q, { gatt: q.langd - 0.3, byar: D.byar.length });
+    kor(6, () => [STILLA, HALL], () => q.lage === 'aker');
+    expect(q.motvikt()).toBe(-1);
+    let mest = 0;
+    tider.push(kor(8, () => [{ ...STILLA, x: x[0] }, { ...STILLA, x: x[1] }], () => { mest = Math.max(mest, Math.abs(q.lut)); return q.lage !== 'aker'; }));
+    sned.push(mest);
+    kor(3, () => [STILLA, STILLA], () => q.lage === 'framme');
+    expect({ x, lage: q.lage, trasiga: hande.includes('brister') }).toEqual({ x, lage: 'framme', trasiga: true });
+  }
+  expect(tider[0]).toBeLessThan(tider[1] - 0.15);
+  expect(sned[0]).toBeLessThan(sned[1] * 0.4);
+  expect(sned[1]).toBeGreaterThan(0.15);
+  expect(Math.max(...tider)).toBeLessThan(4);
+});
 test('hundarna står alltid innanför kanten, hur de än drar i spaken', async () => {
   const { v, kor, liten, stor } = await borja();
   let mest = 0, hopp = 0, forr = v.hundar.map((h) => [h.x, h.y, h.z]);

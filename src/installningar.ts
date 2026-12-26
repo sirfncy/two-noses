@@ -314,9 +314,9 @@ export const INST = {
     bjorn: { vit: 6, rullar: 1.3, snoar: 4, drar: 0.7, ljus: 11.2, vid: 2.15, smal: 0.62, marker: 0.6, varnar: 1.5, lockar: 2.9, dunsar: 4.2, nosar: 2.5, gar: 3.2, ga: [2, 1.7], varv: 6.4, nara: 2.3, skydd: 1.35, andas: 0.7, ryter: 0.95, reser: 1.35, fart: 10.6, hem: 6, tar: 2.8, kast: [0.95, 1.9], lugn: [0.25, 0.07] },
     /**
      * Gondolen: hur långt farten från språnget räcker och hur lång tid det tar, ett tag i draglinan (meter och sekunder) och vilan för den som bara håller inne knappen. Hur långt ett skall når längs vajern, hur nära isen hjulet stannar, hur länge rycket är och hur långt den slinter.
-     * lut är hur mycket en vindby lutar den, karvar när hjulet nyper fast och glid hur fort den då glider bakåt. sidled är hundarnas fart åt sidan. Vindbyn: varning, hur länge de ska hålla den rak, som längst och efteråt. kana är farten i backen.
+     * lut är hur mycket en vindby lutar den, karvar när hjulet nyper fast och glid hur fort den då glider bakåt. sidled är hundarnas fart åt sidan. Vindbyn: varning, hur länge de ska hålla den rak, som längst och efteråt. kana är farten i backen när den står rakt i svängen.
      */
-    gondol: { kant: 1.35, ut: 1.5, rullar: 1.5, steg: 0.66, tag: 0.76, vila: 0.35, skall: 2.7, hjul: 0.42, ryck: 0.55, slinter: 0.8, lut: 0.4, karvar: 0.17, glid: 0.4, sidled: 3.4, by: { varsel: 0.6, jamn: 1.5, langst: 4.5, efter: 0.5 }, kana: 8.4 },
+    gondol: { kant: 1.35, ut: 1.5, rullar: 1.1, steg: 0.66, tag: 0.76, vila: 0.35, skall: 2.7, hjul: 0.42, ryck: 0.55, slinter: 0.8, lut: 0.4, karvar: 0.17, glid: 0.4, sidled: 3.4, by: { varsel: 0.6, jamn: 1.5, langst: 4.5, efter: 0.5 }, kana: 9.4 },
     /** Släden: farten, hur fort den går i sidled, farten nere i en spricka, hur långt skallet når framåt och så nära lavinen kommer. */
     slade: { fart: 8.6, sidled: 6.2, spricka: 5, skall: 16, lavin: 5, vicka: 6.5, /** I det stora hoppet: farten i sidled när båda lutar sig åt samma håll, när en gör det, och så långt ut den kommer. */ luft: { ihop: 4.2, ensam: 0.8, langst: 3.8 } },
     /** Slungan: hur snabbt den lilla får fart runt pålen, hur mycket vännen hjälper till, farten när repet släpper (radianer per sekund), och snöbollens storlek före och efter den har rullat och hur länge den faller. */
@@ -347,7 +347,7 @@ export const INST = {
      */
     unge: {
       ruta: 1.45, haller: 1.3, tung: 0.14, efter: 0.35, fryser: 3.8, flak: 0.95, knuff: 1.75, driver: 0.3, strandat: 5, slag: 2, vallen: 3.4, trogt: 0.3, lugnar: 6, nar: 0.6, lyfter: 0.55, bar: [0.7, 0.42], glad: 3.6, ledsen: 0.38, hors: 6, springer: 3.2,
-      nas: 4.2, oppet: 2, snoar: 0.7, snodd: 0.7, latt: 0.16, hemma: 2.1, mamma: 7.5, hem: { nosar: 1, gar: 1.5, slag: [2.8, 3.8] },
+      nas: 4.2, oppet: 2, snoar: 0.7, snodd: 0.7, latt: 0.16, hemma: 2.1, mamma: 7.5, hem: { nosar: 0.8, gar: 1.2, slag: [2.3, 3.2] },
     },
     /**
      * Lavinen. Sekunder: när snön släpper och hundarna vänder sig om, när allt är vitt, när de skakar av sig, när de bromsar bakom muren, och hur länge den som snubblar är ur spel. fart är från början till slut (m/s), sidled och langs hur fort spaken flyttar dem.

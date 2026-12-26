@@ -8,7 +8,7 @@ import type { HundLage, Varld } from './varld';
  * Den gamla linbanan över gapet. Den stora står på golvet och drar gondolen framåt i draglinan med svansen, ett tag i taget.
  * Den lilla står på taket och skäller loss isen från vajern innan hjulet når fram till den.
  * Tre steg: lugnt med en klump i taget, vindbyar som båda måste väga emot, och till sist går vajern av tråd för tråd.
- * Den brister precis när de är framme, och gondolen blir en kälke sista biten. Ingen kan ramla ner.
+ * Den brister precis när de är framme, och gondolen blir en kälke sista biten. Lutar sig båda inåt i svängen står den rakt och går fort. Ingen kan ramla ner.
  */
 const DT = INST.steg, G = INST.fjall.gondol;
 export interface Gondolplats {
@@ -141,7 +141,7 @@ export class Gondolen {
     this.bygg.knapp(i, drar && !stor ? s : { ...s, formaga: 0 });
     if (s.hopp > 0) h.antalHopp++;
     // Spaken flyttar dem åt sidan. Släpper man den går de in till mitten igen.
-    const mal = drar && Math.abs(s.x) > 0.3 ? Math.sign(s.x) : 0;
+    const mal = (drar || this.lage === 'aker') && Math.abs(s.x) > 0.3 ? Math.sign(s.x) : 0;
     this.sidor[i] += klam(mal - this.sidor[i], -G.sidled * DT, G.sidled * DT);
     // Den stora drar baklänges, med svansen framåt runt linan. I backen tittar båda framåt.
     const linan = stor && (drar || (this.lage === 'rullar' && this.tid > 0.7));
@@ -273,12 +273,16 @@ export class Gondolen {
   /** Hur hundarnas tyngd fördelar sig: den stora väger dubbelt så mycket som den lilla. */
   private vikt() { return (this.sidor[this.stor] * 2 + this.sidor[this.liten]) / 3; }
   private gunga() {
-    const vind = this.vind(), mal = this.lage === 'drar' ? G.lut * (vind + this.vikt() * (0.25 + 0.75 * Math.abs(vind))) : 0;
+    const vind = this.vind(), mal = this.lage === 'drar' ? G.lut * (vind + this.vikt() * (0.25 + 0.75 * Math.abs(vind))) : this.lage === 'aker' ? this.kast() : 0;
     this.lutfart += ((mal - this.lut) * 26 - this.lutfart * 5.2) * DT;
     this.lut += this.lutfart * DT;
     this.sviktfart += (-this.svikt * 130 - this.sviktfart * 7) * DT;
     this.svikt += this.sviktfart * DT;
-    if (this.lage === 'faller' || this.lage === 'aker' || this.lage === 'tippar') this.lut *= 1 - 8 * DT;
+    if (this.lage === 'faller' || this.lage === 'tippar') this.lut *= 1 - 8 * DT;
+  }
+  /** Svängen i backen går åt vänster och slänger gondolen åt höger, tills hundarnas tyngd väger emot. */
+  private kast() {
+    return G.lut * Math.sin(Math.PI * klam(this.akt / this.kanlangd, 0, 1)) * klam(1 + this.vikt(), 0, 1.3);
   }
   private stallning(): Gondolpose {
     const { d } = this, [x, y, z] = this.punkt(Math.min(this.gatt, this.langd));
@@ -297,7 +301,8 @@ export class Gondolen {
   farten = 0;
   akt = 0;
   private aka() {
-    this.farten = Math.min(G.kana, this.farten + 7.5 * DT);
+    // På sned skrapar den i snön.
+    this.farten = Math.min(G.kana * (1 - 0.4 * klam(this.lut / G.lut, 0, 1)), this.farten + 7.5 * DT);
     const kvar = this.kanlangd - this.akt;
     this.akt += Math.min(this.farten, Math.max(1.4, kvar * 4.5)) * DT;
     if (kvar > 0.12) return;
@@ -309,6 +314,7 @@ export class Gondolen {
     const { kana, slut } = this.d, f = this.lage === 'aker' ? klam(this.akt / this.kanlangd, 0, 1) : 1, a = kurva(kana, Math.max(0, f - 0.05)), b = kurva(kana, Math.min(1, f + 0.05)), p = kurva(kana, f), l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
     // Först ligger den plant på krönet. Till sist kör den nosen i drivan och blir stående på sned.
     const in_ = mjuk(klam(f * 5, 0, 1)), vrid = Math.atan2(-(b[0] - a[0]), -(b[2] - a[2])) * in_, stig = Math.atan2(b[1] - a[1], l) * in_, n = this.lage === 'aker' ? 0 : this.lage === 'framme' ? 1 : mjuk(klam(this.tid / 0.55, 0, 1));
+    p[1] += Math.abs(Math.sin(this.lut)) * M.r * 0.75 * (1 - n); // på sned vilar den på kanten
     return { p, vrid: vrid + (slut.vrid - vrid) * n, stig: stig + (slut.stig - stig) * n, lut: this.lut * (1 - n) + slut.lut * n };
   }
   private framme() {
@@ -317,9 +323,10 @@ export class Gondolen {
   }
 
   // ---------- Datorns hund ----------
-  /** Åt vilket håll båda ska väga emot just nu: -1, 1 eller 0 när det inte blåser. */
+  /** Åt vilket håll båda ska väga emot just nu: -1, 1 eller 0 när det varken blåser eller svänger. */
   motvikt() {
     const q = this.by;
+    if (this.lage === 'aker') return this.akt < this.kanlangd * 0.8 ? -1 : 0;
     return q && !q.klar && q.tid > 0.3 ? -this.d.byar[q.nr].sida : 0;
   }
   kompis(i: 0 | 1, s: Styrning, vila: () => boolean): Styrning | null {
