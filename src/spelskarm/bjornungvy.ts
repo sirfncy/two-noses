@@ -143,7 +143,7 @@ export class Bjornungvy {
     // Snö som har blåst ihop längs stranden, så att isen slutar mjukt.
     [-8.8, -6.3, -4.4, 2.2, 4.3, 6.6, 9].forEach((x, k) => pensel.lagg(z1, pa(driva(1.5 + slump(k, 3) * 0.8, 0.2, 0.6 + slump(k, 4) * 0.4, k + 90), x, sjo + 0.02, z1 + 0.35 + slump(k, 5) * 0.4)));
     // Granar på mammas sida av vallen och ute vid kanten, så att vägen hem känns som en liten skog.
-    for (const [x, z, h_, nr] of [[13.4, -236, 4, 71], [13.6, -250.5, 4.6, 72], [13.5, -266.5, 4.2, 73], [-9.4, -256.6, 3.8, 74], [-8.6, -262.8, 3.2, 75], [9.1, -263.6, 3.6, 76], [-9.3, -275.6, 4.4, 77], [-6.6, -278.6, 3, 78]] as const) pensel.lagg(z, ...gran(h_, nr).map((g) => pa(g, x, y - 0.06, z, [0, nr, 0])), pa(driva(1, 0.24, 0.9, nr), x, y, z));
+    for (const [x, z, h_, nr] of [[13.4, -268, 4, 71], [13.6, -282.5, 4.6, 72], [13.5, -298.5, 4.2, 73], [-9.4, -288.6, 3.8, 74], [-8.6, -294.8, 3.2, 75], [9.1, -295.6, 3.6, 76], [-9.3, -307.6, 4.4, 77], [-6.6, -310.6, 3, 78]] as const) pensel.lagg(z, ...gran(h_, nr).map((g) => pa(g, x, y - 0.06, z, [0, nr, 0])), pa(driva(1, 0.24, 0.9, nr), x, y, z));
     // Flaggor i den lillas färg vid valven: här behövs den.
     d.valv.forEach((z, n) => [-1, 1].forEach((s) => pensel.lagg(z, pa(kall(piller(0.045, 1.5, (_x, y_) => bland(MORK, TRA, 0.5 + y_ * 0.3))), s * 2.7, y + 2.9, z + 0.1, [0, 0, -s * 0.12]), pa(kall(lada(0.72, 0.36, 0.05, BLA)), s * 3.14, y + 3.35, z + 0.1, [0, 0, 0.05 * (n + 1)]))));
 

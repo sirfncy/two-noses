@@ -31,7 +31,7 @@ function hamta(v: Varld, s: Spar, b: { x: number; y: number; z: number }, tagen:
 /** Åker släden en gång. Den stora styr mot nästa ben, och den lilla skäller fram ramperna. */
 async function slade() {
   const v = await skapa(vidSkal(SKALNR.dalen, ['vallen', 'lavinen', 'liften'])), q = f(v).slade, k = [new Kompis(true), new Kompis(true)];
-  stall(v, 0, -1.4, -749, HOJD.S), stall(v, 1, 1.4, -749, HOJD.S);
+  stall(v, 0, -1.4, -781, HOJD.S), stall(v, 1, 1.4, -781, HOJD.S);
   for (let n = 0; n < 70 / INST.steg && q.lage !== 'framme'; n++) {
     const s = ([0, 1] as const).map((i) => k[i].las(v, i)), nasta = bana.godis.filter((b, m) => b.scen === 3 && !v.godis.has(m) && b.z < q.z + 0.5 && b.z > FJALL.slade.hopp.fran[2]).sort((a, b) => b.z - a.z)[0], stor = v.med('klibb');
     if (q.lage === 'aker' && nasta) s[stor] = { ...s[stor], x: Math.max(-1, Math.min(1, (nasta.x - q.x) * 0.9 - (q as unknown as { sida: number }).sida * 0.12)) };
@@ -55,7 +55,7 @@ async function lavinen(varv: number) {
 test('alla 85 små ben och 3 stora går att ta', async () => {
   const spar: Spar[] = [], r = await spela({ extra: true, varje: (v) => { if (v.stegNr % 20 === 0) v.hundar.forEach((h, i) => h.paMarken && !h.ombord && !h.bubbla && spar.push({ i: i as 0 | 1, x: h.x, y: h.y, z: h.z })); } });
   // Ner i groparna ramlar man, och därifrån går det en backe upp. Isbacken går att hoppa upp på i två steg.
-  for (const [x, y, z] of [[2, 0, -20], [-3, 0, -31], [6, 12.4, -172], [-6, 12.4, -172], [6, 4, -44.4], [8, 5.1, -44.4]]) for (const i of [0, 1] as const) spar.push({ i, x, y, z, fast: true });
+  for (const [x, y, z] of [[2, 0, -20], [-3, 0, -31], [6, 12.4, -204], [-6, 12.4, -204], [6, 4, -44.4], [8, 5.1, -44.4]]) for (const i of [0, 1] as const) spar.push({ i, x, y, z, fast: true });
   const smatt = new Set(r.v.godis), kvar: string[] = [];
   (await slade()).godis.forEach((n) => smatt.add(n));
   (await lavinen(0)).godis.forEach((n) => smatt.add(n));

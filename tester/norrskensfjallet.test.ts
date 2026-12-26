@@ -29,7 +29,7 @@ test('två hundar hittar alla tre guldbenen', async () => {
   expect({ klar: r.v.klar, moment: r.moment, ben: [...r.v.ben].sort() }).toEqual({ klar: true, moment: undefined, ben: [0, 1, 2] });
 });
 test('en hund ensam klarar ingen av scenerna', async () => {
-  for (const [n, slut, ...losta] of [[0, -7], [0, -33, 'kulan'], [1, -93], [2, -176], [SKALNR.kronet, -325]] as [number, number, ...string[]][]) for (const bara of [0, 1] as const) {
+  for (const [n, slut, ...losta] of [[0, -7], [0, -33, 'kulan'], [1, -93], [2, -208], [SKALNR.kronet, -357]] as [number, number, ...string[]][]) for (const bara of [0, 1] as const) {
     const r = await spela({ bara, sparat: skal(n, losta), sekunder: 40 });
     expect({ n, bara, kvar: r.v.hundar[bara].z > slut - 1, klar: r.v.klar }).toEqual({ n, bara, kvar: true, klar: false });
   }
@@ -78,11 +78,11 @@ test('den som ramlar ner i ett hål kommer alltid upp och vidare', async () => {
     // Bakom åsen innan snöbollen har rullat ner. Där är väggen i vägen om man går rakt mot bollen.
     [0, ['snobron'], [-3, 4, -48], [2.6, 0.2, -65], [9, 0.2, -70]],
     [1, is, [0, 12.8, -117], [-10, 8, -123.5], [2, 8, -123.5]],
-    [2, [], [0, 16.1, -160], [-9, 12.5, -171], [12, 12.5, -175.3]],
-    [2, ['bage1'], [0, 16.1, -182], [2, 12.5, -174], [-11, 12, -183], [2, 12, -195]],
-    [2, ['bage1', 'bage2'], [4, 16.8, -203], [8.5, 12, -195], [12.4, 12, -213], [-12.4, 12, -222]],
+    [2, [], [0, 16.1, -160], [-9, 12.5, -203], [12, 12.5, -207.3]],
+    [2, ['bage1'], [0, 16.1, -214], [2, 12.5, -206], [-11, 12, -215], [2, 12, -227]],
+    [2, ['bage1', 'bage2'], [4, 16.8, -235], [8.5, 12, -227], [12.4, 12, -245], [-12.4, 12, -254]],
     // I gapet under linbanan, medan vännen väntar vid kanten.
-    [2, ['bage1', 'bage2'], [0, 16.8, -203], [3, 12, -294], [-6, 12, -298]],
+    [2, ['bage1', 'bage2'], [0, 16.8, -235], [3, 12, -326], [-6, 12, -330]],
   ];
   for (const [n, losta, [x, y, z], ...ner] of hal) for (const [hx, hy, hz] of ner) for (const i of [0, 1] as const) {
     const v = await skapa(vidSkal(n, [...lostaFore(bana, n), ...losta]));
@@ -129,11 +129,11 @@ test('den som har hamnat på fel sida hämtas till vännen av en bubbla, men ald
     // Bakom isproppen och uppe i nästa tunnel, efter ett hopp från vännens rygg.
     [1, [], bada, [5, T, -98], [0, T, -88], true], [1, ['proppen'], bada, [3, R2, -108], [0, T, -98], true],
     // I snögropen under den första bågen, med vännen längst fram på ön. Är den nära går det att gå upp för backen.
-    [2, ['bage1'], bada, [9, 13.9, -169.2], [0.6, R3, -189.4], true], [2, ['bage1'], bada, [9, 13.9, -169.2], [0.6, R3, -179], false],
+    [2, ['bage1'], bada, [9, 13.9, -201.2], [0.6, R3, -221.4], true], [2, ['bage1'], bada, [9, 13.9, -201.2], [0.6, R3, -211], false],
     // Och i samma grop, medan vännen är kvar nedanför trappsteget före blåsten.
-    [1, ['proppen', 'stoppet', 'kroken', 'stora', 'lilla'], bada, [-10.9, 12.4, -167.2], [-10.6, R2, -144.1], true],
+    [1, ['proppen', 'stoppet', 'kroken', 'stora', 'lilla'], bada, [-10.9, 12.4, -199.2], [-10.6, R2, -144.1], true],
     // Står vännen före blåsten hämtas bara den lilla. Har den stora gått igenom lägger sig vinden av sig själv i stället.
-    [1, ['proppen', 'stoppet', 'kroken', 'stora', 'lilla'], [liten], [9, 13.9, -169.2], [0, R3, -147], true], [1, ['proppen', 'stoppet', 'kroken', 'stora', 'lilla'], [stor], [9, 13.9, -169.2], [0, R3, -147], false],
+    [1, ['proppen', 'stoppet', 'kroken', 'stora', 'lilla'], [liten], [9, 13.9, -201.2], [0, R3, -147], true], [1, ['proppen', 'stoppet', 'kroken', 'stora', 'lilla'], [stor], [9, 13.9, -201.2], [0, R3, -147], false],
   ];
   for (const [n, losta, vilka, [x, y, z], [vx, vy, vz], ska] of fall) for (const i of vilka as (0 | 1)[]) {
     const v = await skapa(vidSkal(n, [...lostaFore(bana, n), ...losta])), h = v.hundar[i], van = v.hundar[i ? 0 : 1];
@@ -182,9 +182,9 @@ test('datorns hund går runt isblocket och den höga drivan, och bubblan släppe
   // Bakom drivan är det smalt ut mot kanten. Där går ingen, oavsett vilken sida den kommer ifrån.
   for (const i of [0, 1] as const) for (let n = 0; n < 8; n++) {
     const a = (n / 8) * 2 * Math.PI, x = TOPPDRIVAN.x + Math.sin(a) * 2.2, z = TOPPDRIVAN.z + Math.cos(a) * 2.2;
-    if (Math.hypot(x, z + 1065) > 13) continue;
+    if (Math.hypot(x, z + 1097) > 13) continue;
     const v = await skapa(skal(SKALNR.toppen));
-    stall(v, i, x, z, TOPPDRIVAN.y), stall(v, i ? 0 : 1, 0, -1072, TOPPDRIVAN.y);
+    stall(v, i, x, z, TOPPDRIVAN.y), stall(v, i ? 0 : 1, 0, -1104, TOPPDRIVAN.y);
     expect(tid(v, () => f(v).halsduk.loss > 0, [new Kompis(true), new Kompis(true)]), `hund ${i} från håll ${n}`).toBeLessThan(10);
   }
   // Platsen bredvid vännen är mitt i granens stam. Då kommer bubblan ner hos vännen i stället.
@@ -293,7 +293,7 @@ test('85 små ben och 3 stora, jämnt fördelade och 15 av dem sticker upp ur sn
   v.godis.forEach((n) => tagna.add(n));
   g.forEach((q, n) => {
     if (tagna.has(n)) return;
-    const slade = FJALL.slade, paBanan = q.scen === 3 && q.z < -766 && q.z > slade.hopp.fran[2], topp = paBanan ? banhojd(slade, q.z) + BOJ * q.x * q.x * rannan(slade, q.z) : markhojd(q.x, q.z, q.y), ramp = slade.sprickor.find((k) => Math.abs(k.z - q.z) < 2);
+    const slade = FJALL.slade, paBanan = q.scen === 3 && q.z < -798 && q.z > slade.hopp.fran[2], topp = paBanan ? banhojd(slade, q.z) + BOJ * q.x * q.x * rannan(slade, q.z) : markhojd(q.x, q.z, q.y), ramp = slade.sprickor.find((k) => Math.abs(k.z - q.z) < 2);
     const over = q.y - topp - (paBanan && ramp ? ramphojd(ramp, q.z) : 0);
     if (over < 0.3 || over > 1.3 || (paBanan && Math.abs(q.x) > slade.bredd)) fel.push(`${n}: ${[q.x, q.y, q.z].map((k) => k.toFixed(1))} är ${over.toFixed(1)} över marken`);
   });
@@ -359,5 +359,5 @@ test('drivan på toppen har en kropp, och står fritt från halsduken och godise
   }
   // Den som drar i halsduken står längst ut åt höger, med svansen bakåt.
   expect(Math.hypot(hx + INST.fjall.halsduk.lang + 0.6 - D.x, hz - D.z)).toBeGreaterThan(D.r + 0.3);
-  for (const g of bana.godis) if (g.z < -1038 && g.y < D.y + 2) expect(Math.hypot(g.x - D.x, g.z - D.z)).toBeGreaterThan(D.r + 1);
+  for (const g of bana.godis) if (g.z < -1070 && g.y < D.y + 2) expect(Math.hypot(g.x - D.x, g.z - D.z)).toBeGreaterThan(D.r + 1);
 });

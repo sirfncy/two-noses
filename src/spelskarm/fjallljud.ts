@@ -222,6 +222,15 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, lit
   begravd: () => ({ in: [['snoras', 1, 0, { fart: 0.6 }], ['snoras', 0.7, 0.2, { fart: 0.85 }]], annars: () => brus(0.9, 460, 0.9), ton: () => (pomf(2.2), sinus(110, 44, 0.6, 0.3)) }),
   gravfram: (_, liten) => ({ in: [['plopp', 0.6, 0, { fart: liten ? 0.95 : 0.7 }], ['snoras', 0.3, 0.02, { fart: 1.4, langd: 0.5 }], ['skaka', 0.44, 0.75, { fart: liten ? 1.2 : 0.95 }]], annars: () => brus(0.15, 900, 0.4), ton: () => sinus(liten ? 392 : 262, liten ? 880 : 587, 0.14, 0.16) }),
   muren: () => ({ in: [['tra-duns', 0.9, 0, { fart: 0.55 }], ['jordras', 0.7, 0.02, { fart: 0.75 }], ['snoras', 1, 0.05, { fart: 0.6 }]], annars: () => (brus(0.2, 500, 0.9), brus(1.2, 420, 0.6, 0.1)), ton: () => (pomf(2.4), ljud.mullra(1.6, 0.8), klart(0.9, 0, 0.12)) }),
+  // Snökanonen: pumpen pyser, snön dunsar på plats och varje hylla som är klar är en ton högre.
+  kanontag: (_, liten) => ({ in: [['klafs', 0.2, 0, { fart: liten ? 1.4 : 1.1 }], ['tra-knak', 0.3, 0.03, { fart: 1.2, langd: 0.4 }]], annars: () => brus(0.06, 1300, 0.24), ton: () => klang(skala(liten ? 0 : -5), 0.3, { styrka: 0.09 }) }),
+  pumpar: (_, liten) => ({ in: [['svep', 0.34, 0, { fart: liten ? 1.5 : 1.05 }], ['tra-duns', liten ? 0.24 : 0.46, 0, { fart: liten ? 1.35 : 0.9 }]], annars: () => brus(0.16, liten ? 2400 : 1500, 0.3), ton: () => sinus(liten ? 262 : 147, liten ? 392 : 220, 0.13, 0.12) }),
+  snohylla: () => ({ in: [['tass-sno', 0.4, 0, { fart: 0.8 }]], annars: () => brus(0.12, 800, 0.3), ton: () => pomf(0.5) }),
+  hyllan: (h) => ({ in: [['tass-sno', 0.6, 0, { fart: 0.65 }]], annars: () => brus(0.16, 700, 0.4), ton: () => [0, 2, 4].forEach((k, i) => klang(skala((h.nr ?? 0) * 2 - 3 + k), 0.45, { styrka: 0.1, om: i * 0.07 })) }),
+  smalter: () => ({ in: [['snoras', 0.4, 0, { fart: 1.25, langd: 0.8 }], ['plask-stor', 0.4, 0.3, { fart: 1.1 }]], annars: () => (brus(0.4, 700, 0.4), brus(0.3, 1600, 0.4, 0.3)), ton: () => sinus(330, 131, 0.5, 0.13) }),
+  sjunker: () => ({ in: [['snoras', 0.55, 0, { fart: 1.1, langd: 0.8 }], ['plask-stor', 0.5, 0.25]], annars: () => (brus(0.4, 600, 0.5), brus(0.3, 1500, 0.4, 0.25)), ton: () => sinus(262, 98, 0.5, 0.15) }),
+  kallan: (_, liten) => ({ in: [['plask-stor', 0.7, 0, { fart: liten ? 1.2 : 0.9 }], ['svep', 0.4, 0.25, { fart: 0.7 }]], annars: () => (brus(0.3, 1300, 0.6), brus(0.4, 700, 0.3, 0.1)), ton: () => (sinus(liten ? 392 : 262, 131, 0.3, 0.14), sinus(147, liten ? 784 : 523, 0.5, 0.12, 0.3)) }),
+  over: () => ({ in: [['bjallror', 0.3, 0]], annars: () => brus(0.2, 1500, 0.2), ton: () => klart(0.1, 0, 0.11) }),
   // Ankarliften.
   bygeln: (_, liten) => ({ in: [['tra-duns', liten ? 0.34 : 0.5, 0, { fart: liten ? 1.2 : 0.95 }], ['rep-knak', 0.26, 0.05]], annars: () => brus(0.06, 1300, 0.3), ton: () => klang(skala(liten ? 0 : -5), 0.35, { styrka: 0.11 }) }),
   liften: () => ({ in: [['lucka', 0.34, 0, { fart: 0.8 }], ['rep-knak', 0.5, 0.1, { fart: 0.7 }], ['svep', 0.3, 0.2, { fart: 0.6 }]], annars: () => (brus(0.1, 700, 0.5), brus(0.5, 1200, 0.2, 0.1)), ton: () => [0, 1, 2, 3].forEach((k) => klang(skala(k - 6), 0.35, { styrka: 0.1, om: 0.05 + k * 0.1 })) }),
@@ -358,6 +367,8 @@ export class Fjallslingor {
       if (this.dags('backen', 0.24, 0.55)) spela('sten-rullar', { styrka: (0.1 + nara * 0.18) * kvar, fart: slumpa(0.45, 0.75), dovt: 900, pan: slumpa(-0.6, 0.6) });
     }
     // Liftens maskin tuffar nere i dalen, och hjulen klickar när bygeln går under en mast.
+    // Snön forsar ur kanonen, ljusare ju högre trycket är.
+    f.kanon.stral.forEach((q, k) => { if (q > 0.1) runt('fors', 0.16 * q, 0.95 + f.kanon.tryck[k] * 0.35 + k * 0.1, 0.14); });
     if (f.lift.lage === 'aker') {
       const blas = Math.min(1, Math.abs(f.lift.vinden(f.lift.z - 2)));
       if (blas > 0.05) runt('miljo-vind', 0.12 + blas * 0.2, 1.1 + blas * 0.15, 0.25);
