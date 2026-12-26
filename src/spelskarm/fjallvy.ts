@@ -131,7 +131,12 @@ export const fjallvy: Kapitelvy = {
   // I lavinen springer kameran före hundarna och tittar bakåt.
   vand: () => kameran?.vand ?? 0,
   // På den blanka isen handlar bilden om hela rummet, så att snön framför det ritas även när båda är längst bort.
-  kamera(v) { const rum = blankrum(v); return rum && { z: (rum.d.z + rum.b.slut) / 2 }; },
+  // Likadant vid snökanonen, annars försvinner stranden med pumparna så fort båda är på väg över.
+  kamera(v) {
+    const rum = blankrum(v), { kanon } = v.egna as Fjallet, [k0, k1] = kanon.d.kant, zz = v.hundar.map((h) => h.z);
+    if (!rum && !kanon.klar && Math.max(...zz) < k0 + 7.5 && (zz[0] + zz[1]) / 2 > k1 - 5) return { z: (k0 + k1) / 2 + 4 };
+    return rum && { z: (rum.d.z + rum.b.slut) / 2 };
+  },
   // Halsduken ligger inte löst på marken: den dras upp ur snön, och `Toppvy` ritar den hela vägen.
   sak: () => ({ form: new Group(), vrid: 0 }),
   rita(vy, bild, t, dt) {
