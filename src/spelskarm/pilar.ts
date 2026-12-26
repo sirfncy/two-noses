@@ -39,6 +39,9 @@ export class Visare {
   readonly g = new THREE.Group();
   private pil;
   private syns = 0;
+  private hall = Math.PI;
+  private har = new THREE.Vector3();
+  private flytt = new THREE.Vector3();
   constructor(vem: Vem) {
     // Genomskinlig i kön, annars målas isen, glaset och glansen över pilen: de ritas efter allt som är tätt.
     this.pil = new THREE.Mesh(pilform(vem, 1.15), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthTest: false, transparent: true }));
@@ -49,12 +52,19 @@ export class Visare {
   }
   /** hall är åt vilket håll den pekar i bilden: 0 är uppåt, pi nedåt och en halv pi åt vänster. */
   rita(t: number, dt: number, visa: boolean, hall = Math.PI) {
-    this.syns += ((visa ? 1 : 0) - this.syns) * Math.min(1, dt * 8);
+    // Ska den till ett annat ställe eller peka åt ett annat håll bleknar den där den är och kommer fram där i stället, precis som knappen. Den hoppar aldrig dit.
+    const bort = this.syns > 0.03 && (this.g.position.distanceTo(this.har) > 1 || (visa && Math.cos(hall - this.hall) < 0.6));
+    if (!bort) {
+      this.har.copy(this.g.position);
+      if (visa) this.hall = hall;
+    }
+    this.syns += ((visa && !bort ? 1 : 0) - this.syns) * Math.min(1, dt * (bort ? 18 : 10));
     this.g.visible = this.syns > 0.03;
     if (!this.g.visible) return;
-    if (visa) this.pil.rotation.y = hall;
-    const k = Math.abs(Math.sin(t * 3.2)) * (hall === Math.PI ? -0.45 : 0.45);
-    this.pil.position.set(-Math.sin(hall) * k, Math.cos(hall) * k, 0);
+    this.pil.rotation.y = this.hall;
+    const k = Math.abs(Math.sin(t * 3.2)) * (this.hall === Math.PI ? -0.45 : 0.45);
+    this.flytt.copy(this.har).sub(this.g.position).divideScalar(this.syns).applyQuaternion(this.g.quaternion.clone().invert());
+    this.pil.position.set(-Math.sin(this.hall) * k, Math.cos(this.hall) * k, 0).add(this.flytt);
     this.g.scale.setScalar(this.syns);
   }
 }
