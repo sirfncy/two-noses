@@ -69,6 +69,11 @@ export class Bonorna extends Del {
   klar(b: number) {
     return this.oppen[b][0] && this.oppen[b][1];
   }
+  /** Är vännen redan högre upp utan att ha öppnat kapseln åt hunden? Då kommer den aldrig upp på egen hand. */
+  fel(i: H) {
+    const q = Math.max(0, this.hylla(this.v.hundar[i])), p = this.hylla(this.v.hundar[i ? 0 : 1]), b = this.d.buskar.findIndex((a) => a.hylla === q);
+    return !this.uppe && p > q && b >= 0 && !this.klar(b) && this.kvar[this.n(i)] <= 0;
+  }
   override skall(h: HundLage, i: H) {
     this.oppna(h, i);
   }

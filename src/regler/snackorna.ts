@@ -1,6 +1,6 @@
 import { INST } from '../installningar';
 import type { Revet } from './revet';
-import type { H2, Krok } from './simning';
+import type { H2, Handtag, Krok } from './simning';
 import type { Kroppen } from './tillagg';
 import type { HundLage } from './varld';
 
@@ -183,9 +183,19 @@ export class Kittlig extends Snacka {
 
 /**
  * Rymlingen: en kammussla som klappar med skalen och skuttar undan. Den hoppar alltid dit det är längst till hundarna, så en ensam hund hinner aldrig i kapp den.
- * Står de på var sin sida vågar den inte hoppa åt något håll, och efter en liten stund ger den upp. För varje skutt blir den tröttare.
+ * Står de på var sin sida vågar den inte hoppa åt något håll. För varje skutt blir den tröttare.
+ * Till sist kniper den ihop om pärlan. Den stora tar tag i kanten med svansen och bänder, men orkar bara hålla den på glänt en kort stund. Skäller den lilla in i glipan just då ger den upp.
+ * Annars smäller den igen, och för varje gång orkar den hålla emot lite sämre.
  */
 export class Rymling extends Snacka {
+  /** Har den slutat hoppa och knipit ihop? Sekunder sedan dess, eller -1. */
+  kniper = -1;
+  /** Sekunder som den har stått på glänt, eller -1 när den är stängd. Och sekunder kvar tills det går att ta tag i den igen. */
+  glant = -1;
+  hal = 0;
+  private skramd = 0;
+  /** Så många gånger har den smällt igen. */
+  missar = 0;
   /** Hur långt den har kommit i skuttet, 1 är framme. */
   skutt = 1;
   /** Sekunder på samma ställe, och hur många skutt det har blivit. */
@@ -240,6 +250,7 @@ export class Rymling extends Snacka {
       if (this.gerUpp > P.skrattTid) this.ta();
       return;
     }
+    if (this.kniper >= 0) return this.knip();
     if (this.skutt < 1) {
       this.skutt = Math.min(1, this.skutt + DT / P.skuttTid);
       const f = this.skutt * (2 - this.skutt);
@@ -260,7 +271,7 @@ export class Rymling extends Snacka {
     // Den flämtar mellan skutten, och darrar när den inte vet vart den ska.
     this.glipa = narma(this.glipa, inne ? 0.1 : 0.16 + 0.1 * Math.sin(v.stegNr * DT * 7), 2);
     if (this.instangd >= 1) {
-      this.gerUpp = 0;
+      this.kniper = 0;
       bygg.hand('hav:fangad', this.x, this.p.y + 1, this.z, undefined, this.nr);
       bygg.framsteg();
       return;
@@ -276,6 +287,46 @@ export class Rymling extends Snacka {
     this.antal++;
     this.kropp.form.setEnabled(false);
     bygg.hand('hav:skuttar', this.x, this.p.y + 0.6, this.z, undefined, this.antal);
+  }
+  /** Så länge orkar den stora hålla den på glänt. */
+  get glantTid() {
+    return P.knip.glant + P.knip.mer * this.missar;
+  }
+  private knip() {
+    const { v, bygg } = this.r, haller = v.hundar[v.med('klibb')].fast === this.p.id;
+    this.kniper += DT;
+    this.hal = Math.max(0, this.hal - DT);
+    this.skramd -= DT;
+    if (this.glant >= 0 && this.skramd > 0) return this.uppskramd();
+    if (this.glant >= 0) {
+      this.glant += DT;
+      if (this.glant > this.glantTid) {
+        this.missar = Math.min(P.knip.mest, this.missar + 1);
+        this.glant = -1;
+        this.hal = P.knip.hal;
+        bygg.hand('hav:knep', this.x, this.p.y + 0.8, this.z, undefined, this.nr);
+      }
+    } else if (haller && !this.hal) {
+      this.glant = 0;
+      bygg.hand('hav:knarr', this.x, this.p.y + 1, this.z, undefined, this.nr);
+    }
+    this.glipa = narma(this.glipa, this.glant >= 0 ? 0.42 : 0, 5, 9);
+  }
+  /** Greppet i kanten. Strax efter att den har smällt igen halkar svansen av. */
+  grepp(): Handtag[] {
+    return this.kniper < 0 || this.gerUpp >= 0 || this.tagen || this.hal > 0 ? [] : [{ id: this.p.id, x: this.x, z: this.z, r: this.p.r * 0.6, y: this.p.y }];
+  }
+  override skall(h: HundLage) {
+    if (this.kniper < 0 || this.gerUpp >= 0 || this.tagen || this.langt(h) > INST.forma.radie || Math.abs(h.y - this.p.y) > 3) return;
+    // Den som skäller strax innan den har öppnat sig helt är också i tid.
+    if (this.glant < 0) return void (this.skramd = P.knip.fore);
+    this.uppskramd();
+  }
+  private uppskramd() {
+    this.gerUpp = 0;
+    this.glant = -1;
+    this.r.bygg.hand('hav:hoppsan', this.x, this.p.y + 1, this.z, this.r.v.med('skall'), this.nr);
+    this.r.bygg.framsteg();
   }
 }
 

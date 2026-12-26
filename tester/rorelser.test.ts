@@ -67,7 +67,8 @@ for (const bana of [tradgarden, storbygget])
       const nu = lage(v);
       nu.forEach((h, i) => {
         const f = forr?.[i], d = f ? Math.hypot(h.x - f.x, h.y - f.y, h.z - f.z) : 0;
-        if (d > (h.ombord ? SPRANG : TILLATET)) hopp.push(`${i} ${d.toFixed(2)} m vid ${h.x.toFixed(1)} ${h.y.toFixed(1)} ${h.z.toFixed(1)}, ${f!.ombord || '-'} till ${h.ombord || '-'}, ${v.moment()?.id}`);
+        // Bubblan är snabb med flit, och den syns hela vägen.
+        if (d > (h.ombord ? SPRANG : TILLATET) && !h.bubbla) hopp.push(`${i} ${d.toFixed(2)} m vid ${h.x.toFixed(1)} ${h.y.toFixed(1)} ${h.z.toFixed(1)}, ${f!.ombord || '-'} till ${h.ombord || '-'}, ${v.moment()?.id}`);
       });
       forr = nu;
     } });

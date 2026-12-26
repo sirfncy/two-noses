@@ -38,6 +38,8 @@ export interface Applet {
 export class Appeltradet implements Tillagg {
   klar: boolean;
   readonly applen: Applet[] = [];
+  /** Äpplena som har missat korgen. Varje miss gör nästa lättare att fånga. */
+  private missar = 0;
   /** Äpplena i korgen. */
   antal = 0;
   /** Vem som bär korgen, och var den står när ingen gör det. */
@@ -111,10 +113,10 @@ export class Appeltradet implements Tillagg {
         if (q.y <= A.r) (q.vy = Math.abs(q.vy) > 0.8 ? -q.vy * 0.4 : 0), (q.vx *= 1 - DT * 3), (q.vz *= 1 - DT * 3);
         continue;
       }
-      if (q.tid < A.darrar) continue;
+      if (q.tid < A.darrar + A.vanare.vantar * this.missar) continue;
       q.vy = Math.min(A.fall, q.vy + A.tyngd * DT);
       q.y -= q.vy * DT;
-      if (h && !this.full && q.y < h.y + A.korg + 0.25 && q.y > h.y && Math.hypot(h.x - q.x, h.z - q.z) < A.fangar) {
+      if (h && !this.full && q.y < h.y + A.korg + 0.25 && q.y > h.y && Math.hypot(h.x - q.x, h.z - q.z) < A.fangar + A.vanare.bredare * this.missar) {
         q.lage = 'korg';
         this.antal++;
         this.bygg.hand(this.full ? 'aker:full' : 'aker:fangat', q.x, q.y, q.z, this.bar!, this.antal);
@@ -122,6 +124,7 @@ export class Appeltradet implements Tillagg {
       } else if (q.y <= A.r) {
         const ut = Math.hypot(q.dit[0], q.dit[1]) || 1;
         Object.assign(q, { y: A.r, lage: 'mark', vy: 2.6, vx: (q.dit[0] / ut) * 1.1, vz: (q.dit[1] / ut) * 1.1 });
+        if (h && !this.full) this.missar = Math.min(A.vanare.mest, this.missar + 1);
         this.bygg.hand('aker:miss', q.x, 0.1, q.z);
       }
     }
@@ -202,7 +205,7 @@ export class Appeltradet implements Tillagg {
     if (this.klar || h.y > 0.6 || this.stot) return null;
     const stor = this.v.typer[i].storlek === 'stor';
     if (stor) return Math.hypot(h.x - TRADET.x, h.z - TRADET.z) < A.nara ? { typ: 'egen', id: 'tradet' } : null;
-    if (this.bar === null) return Math.hypot(h.x - this.korg.x, h.z - this.korg.z) < KORGEN.r + 1.2 ? { typ: 'egen', id: 'korgen' } : null;
+    if (this.bar === null) return Math.hypot(h.x - this.korg.x, h.z - this.korg.z) < KORGEN.r + 1.2 ? { typ: 'egen', id: 'korgen', bett: { x: this.korg.x, z: this.korg.z, y: 0.5 } } : null;
     return this.bar === i && this.full && Math.hypot(h.x - TRAGET.x, h.z - TRAGET.z) < A.vidTraget ? { typ: 'egen', id: 'traget' } : null;
   }
   gor(h: HundLage, i: 0 | 1, id: string) {

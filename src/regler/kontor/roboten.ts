@@ -638,7 +638,8 @@ export class Stadroboten implements Del {
         return n === 2 ? { x: GANGEN.till - 1.2, z: -437.4, nara: 0.6 } : { x: GANGEN.trampor[n][0], z: GANGEN.trampor[n][1], nara: 0.2 };
       }
       if (this.gravt[i] <= T.graver || this.lage === 'knuffar') return h.y > 0.6 || this.lage !== 'knuffar' ? { x: h.x, z: h.z } : { x: this.skap, z: GANGEN.z, nara: 0.4 };
-      if (this.smuts[i] < 0.12) return { x: KRUKOR[1].x + 0.3, z: KRUKOR[1].z - KRUKA.r - 0.6, nara: 0.35, gor: avst(van, ...GANGEN.trampor[0]) < 1.6 && this.lage !== 'tvattar' && !this.iGangen ? 'skall' : undefined };
+      // Har roboten gett upp och kört hem börjar den om, även om tassarna inte är helt rena.
+      if (this.smuts[i] < 0.12 || (this.gravt[i] > 8 && (this.lage === 'sover' || this.lage === 'hem'))) return { x: KRUKOR[1].x + 0.3, z: KRUKOR[1].z - KRUKA.r - 0.6, nara: 0.35, gor: avst(van, ...GANGEN.trampor[0]) < 1.6 && this.lage !== 'tvattar' && !this.iGangen ? 'skall' : undefined };
       return this.leder(h, [[11.6, -436.4], [12.2, -439], [11.4, GANGEN.z], [GANGEN.grindar[1] + 0.75, GANGEN.z], [-0.6, GANGEN.z], [this.skap, GANGEN.z]]);
     }
     if (this.oppna[2]) return { x: h.x, z: VAGGAR[2].z - 4 };

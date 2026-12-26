@@ -265,6 +265,8 @@ export class Slangvy {
   over = 0;
   /** Den lilla svävar som en drake: då delar sig slangen strax ovanför den stora, och grenen till den lilla är draksnöret. 0 till 1. */
   drake = 0;
+  /** Hit har den stora dragit ner kulan med svansen, när den gör det. */
+  greppad: { x: number; y: number; z: number } | null = null;
   /** Mitten på luftbubblorna runt vattenskålarna. Där inne lyfter glaset av sig självt och hänger i slangen, så att hunden kan dricka. */
   luft: THREE.Vector3[] = [];
   /** Glaset lyfter, eller sätter sig på plats igen. */
@@ -339,6 +341,8 @@ export class Slangvy {
     mal.x += Math.sin(t * 0.9) * 0.05;
     mal.z += 0.45 * (1 - mjuk((isar - 1) / 1.6)) + this.fram * 3.4;
     if (!this.fram) utanfor(mal, hinder, 0.3);
+    const { greppad } = this;
+    if (greppad) mal.set(greppad.x, greppad.y + 0.5, greppad.z);
     // Ligger slangen runt något går den dit i stället. Släpper den glider den först upp längs kanten och sedan över den, aldrig rakt igenom.
     if (krok) this.runt = { x: krok.x, z: krok.z, y: krok.y, mitt: krok.ligger ?? (krok.y[0] + krok.y[1]) / 2, r: krok.r, hatt: krok.hatt, varv: s.varv + Math.sign(s.varv) * 2 * P * Math.max(0, Math.round((P + (krok.lindat ?? 0) - Math.abs(s.varv)) / (2 * P))), lindad: klam(s.runt / 0.6), t: 0 };
     else if (this.runt && (this.runt.t += dt) > AV.upp + AV.over) this.runt = null;
@@ -360,7 +364,7 @@ export class Slangvy {
     }
     if (this.forsta) (this.delning.copy(mal), this.fart.set(0, 0, 0));
     for (let kvar = Math.min(dt, 0.1); kvar > 0; kvar -= 1 / 120) {
-      const h = Math.min(kvar, 1 / 120), k = K ? 260 : 60, broms = K ? 26 : 9;
+      const h = Math.min(kvar, 1 / 120), k = K ? 260 : greppad ? 130 : 60, broms = K ? 26 : greppad ? 17 : 9;
       this.fart.addScaledVector(mal.clone().sub(this.delning), k * h).multiplyScalar(Math.exp(-broms * h));
       this.delning.addScaledVector(this.fart, h);
     }

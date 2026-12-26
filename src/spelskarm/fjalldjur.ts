@@ -28,8 +28,16 @@ const KRONET = -76.7;
 /** Hur stora de är, och hornen och huvudet i förhållande till det. */
 const STORLEK = [[1, 1, 1], [0.92, 0.7, 1], [1.06, 1.14, 1], [0.6, 0.34, 1.26]] as const;
 
+/** På flykt undan lavinen: vilken sida av backen, hur långt ut på vallen, och hur långt bakom hundarna de är när de har sprungit så här många meter. Den sista är älgen. */
+const FLYKT: { sida: number; ut: number; vag: P2[] }[] = [
+  { sida: -1, ut: 7.4, vag: [[4, 11], [26, 1.5], [62, -1.5], [96, -24]] },
+  { sida: 1, ut: 7.9, vag: [[8, 11], [34, 3], [74, 0.5], [106, -24]] },
+  { sida: -1, ut: 8.7, vag: [[10, 11], [40, 4.4], [84, 2], [120, -24]] },
+  { sida: 1, ut: 7.1, vag: [[16, 10.5], [44, 5.2], [98, 4.4], [140, -24]] },
+  { sida: 1, ut: 8.3, vag: [[108, 11.5], [128, 3.4], [164, 1.6], [202, -24]] },
+];
 interface Ren { s: Hovstallning; fart: number; takt: number; vag: P2[]; vanta: number; vaken: number; bort: number; skutt: number; damm: number }
-type Plats = 'starten' | 'kronet' | 'dalen' | 'sjon' | 'toppen' | '';
+type Plats = 'starten' | 'kronet' | 'lavinen' | 'dalen' | 'sjon' | 'toppen' | '';
 
 export class Fjalldjur {
   private f: Fjallet;
@@ -37,6 +45,7 @@ export class Fjalldjur {
   private alg: Hovflock;
   private renar: Ren[];
   private bjassen = vila();
+  private bjassen2 = vila();
   private plats: Plats = '';
   private tid = 0;
   private skall = 9;
@@ -69,11 +78,12 @@ export class Fjalldjur {
   }
   /** Var flocken ska vara, efter hur långt hundarna har kommit. */
   private var_(): Plats {
-    const { slade } = this.f, z = this.vy.v.hundar.map((h) => h.z), fram = Math.min(...z), bak = Math.max(...z);
+    const { slade, lavin } = this.f, z = this.vy.v.hundar.map((h) => h.z), fram = Math.min(...z), bak = Math.max(...z);
     if (fram > -34) return 'starten';
     if (bak < -59 && fram > -77) return 'kronet';
-    if (slade.lage === 'aker') return slade.z < -280 && slade.z > -340 ? 'dalen' : slade.z < -404 && slade.z > -462 ? 'sjon' : '';
-    return bak < -540 ? 'toppen' : '';
+    if (lavin.pagar) return 'lavinen';
+    if (slade.lage === 'aker') return slade.z < -778 && slade.z > -838 ? 'dalen' : slade.z < -902 && slade.z > -960 ? 'sjon' : '';
+    return bak < -1038 ? 'toppen' : '';
   }
   private flytta(plats: Plats) {
     this.plats = plats;
@@ -91,22 +101,22 @@ export class Fjalldjur {
     });
     // Före släden, längs foten av vallen, och sedan upp mellan granarna undan lavinen.
     if (plats === 'dalen') this.renar.forEach((r, i) => {
-      const x = 7.2 + (i % 2) * 0.9, z = -291 + [-5.2, -2.6, 0, 1.8][i] * 0.9;
+      const x = 7.2 + (i % 2) * 0.9, z = -789 + [-5.2, -2.6, 0, 1.8][i] * 0.9;
       this.stall(i, [x, z], Math.PI, 7.6);
       r.fart = 7;
-      r.vag = [[x - 0.2, -314], [x + 0.6, -319.5], [12.5, -322 - i * 0.7], [20, -321], [30, -318]];
+      r.vag = [[x - 0.2, -812], [x + 0.6, -817.5], [12.5, -820 - i * 0.7], [20, -819], [30, -816]];
     });
     // Tvärs över den frusna sjön, långt framför släden.
     if (plats === 'sjon') this.renar.forEach((r, i) => {
-      this.stall(i, [-11.6 - [0, 1.8, 3.4, 5.4][i], -428 + [0, 1.7, -1.2, 0.6][i]], Math.PI * 0.62, 9.6);
-      r.vag = [[2, -439 - (i % 2) * 1.4], [11.5, -446.5 - i * 0.5], [17.5, -449], [28, -450]];
+      this.stall(i, [-11.6 - [0, 1.8, 3.4, 5.4][i], -926 + [0, 1.7, -1.2, 0.6][i]], Math.PI * 0.62, 9.6);
+      r.vag = [[2, -937 - (i % 2) * 1.4], [11.5, -944.5 - i * 0.5], [17.5, -947], [28, -948]];
     });
     // På toppen står kalven och mamman och tittar på norrskenet. De andra betar lite längre bort.
     if (plats === 'toppen') {
-      this.stall(0, [-8.7, -576.4], 2.75);
-      this.stall(KALV, [-7.3, -577.2], 2.9);
-      this.stall(1, [9.6, -575.4], -2.4);
-      this.stall(2, [-11.2, -572.6], 2.2);
+      this.stall(0, [-8.7, -1074.4], 2.75);
+      this.stall(KALV, [-7.3, -1075.2], 2.9);
+      this.stall(1, [9.6, -1073.4], -2.4);
+      this.stall(2, [-11.2, -1070.6], 2.2);
     }
   }
 
@@ -249,6 +259,31 @@ export class Fjalldjur {
     }
   }
 
+  // ---------- På flykt undan lavinen ----------
+  /** De springer åt samma håll som hundarna, uppe på vallarna. Först kommer renarna ikapp och skenar förbi, kalven sist, och sedan älgen. */
+  private medLavinen(dt: number) {
+    const { lavin: q } = this.f, z0 = q.forrZ + (q.z - q.forrZ) * this.vy.andel, sprungit = q.d.start - z0;
+    FLYKT.forEach(({ sida, ut, vag }, i) => {
+      const alg = i > KALV, s = alg ? this.bjassen2 : this.renar[i].s, art = alg ? this.alg.art : this.flock.art, n = Math.max(1, vag.findIndex(([m]) => m > sprungit)), [a, b] = [vag[n - 1], vag[n]], f = klam((sprungit - a[0]) / (b[0] - a[0]));
+      s.skala = alg ? 1.05 : s.skala;
+      if (sprungit < vag[0][0] || sprungit > vag.at(-1)![0]) return;
+      const z = z0 + a[1] + (b[1] - a[1]) * f * f * (3 - 2 * f), fart = klam((s.z - z) / Math.max(dt, 0.004), 0, 14), x = sida * (ut + 0.35 * Math.sin(z * 0.21 + i * 2));
+      s.vinkel = Math.PI + klam((x - s.x) / Math.max(0.02, s.z - z), -0.35, 0.35) * -1;
+      Object.assign(s, { x, z });
+      s.y = this.yta(x, z);
+      s.fas += (fart * dt) / (art.galopp * s.skala);
+      s.gar += (klam(fart / 2) - s.gar) * Math.min(1, dt * 8);
+      s.galopp += (klam(fart / 4) - s.galopp) * Math.min(1, dt * 8);
+      // Ett skutt då och då, kalven oftast.
+      s.hopp = Math.max(0, Math.sin(z * (i === KALV ? 0.62 : 0.4) + i * 2.1) - 0.72) * 1.7 * s.galopp;
+      s.nick += (0.05 - s.nick) * Math.min(1, dt * 5);
+      s.vrid += (0 - s.vrid) * Math.min(1, dt * 5);
+      const r = this.renar[Math.min(i, KALV)];
+      if (fart > 3 && (r.damm -= dt) < 0) (r.damm = 0.08), this.hundarna.rok.puff([x, s.y + 0.12, z + 0.8], [(slump(z, 1) - 0.5) * 1.4, 0.9, 1.2], 0.34 * s.skala, 0.65, 0.5, 2.3);
+      (alg ? this.alg : this.flock).lagg(s);
+    });
+  }
+
   rita(t: number, dt: number) {
     if (dt > 0.1) dt = 0.1;
     const plats = this.var_();
@@ -271,19 +306,20 @@ export class Fjalldjur {
       if (topp && l < 11) r.vaken = Math.max(r.vaken, 0.3);
       // Kommer en hund för nära går den några steg åt sidan.
       if (topp && l < 2.8 && !r.vag.length) {
-        const u = Math.atan2(r.s.x - h.x, r.s.z - h.z), x = r.s.x + Math.sin(u) * 2.6, z = r.s.z + Math.cos(u) * 2.6, ut = Math.hypot(x, z + 567) / 12.4;
+        const u = Math.atan2(r.s.x - h.x, r.s.z - h.z), x = r.s.x + Math.sin(u) * 2.6, z = r.s.z + Math.cos(u) * 2.6, ut = Math.hypot(x, z + 1065) / 12.4;
         r.takt = 3.4;
-        r.vag = [[x / Math.max(1, ut), -567 + (z + 567) / Math.max(1, ut)]];
+        r.vag = [[x / Math.max(1, ut), -1065 + (z + 1065) / Math.max(1, ut)]];
       }
       this.huvudet(r, i, t, dt, topp ? h : null);
     });
     this.flock.borja();
-    for (const r of this.renar) {
+    this.alg.borja();
+    if (this.plats === 'lavinen') this.medLavinen(dt);
+    else for (const r of this.renar) {
       this.spring(r, dt);
       if (this.plats && Math.abs(r.s.x) < 27) this.flock.lagg(r.s);
     }
     this.flock.klar();
-    this.alg.borja();
     const nara = Math.min(...this.vy.v.hundar.map((h) => Math.abs(h.z - this.bjassen.z)));
     if (nara < 34) this.algen(t, dt);
     this.alg.klar();

@@ -332,6 +332,11 @@ export class Gondolen {
   losta() {
     return this.lage === 'framme' || this.lage === 'tippar' ? [this.d.id] : [];
   }
+  /** Stupet på var sida om gondolen, så att datorns hund inte letar sig fram längs kanten. */
+  vagg(x: number, z: number) {
+    const { fran } = this.d;
+    return this.lage === 'vantar' && z < fran[2] + 2.2 && z > fran[2] - 4 && Math.abs(x - fran[0]) > 2.6;
+  }
   runt(): [number, number, number][] {
     const [x, , z] = this.d.kana.at(-1)!;
     return this.lage === 'framme' ? [[x, z, 1.6]] : [];

@@ -63,7 +63,6 @@ export class Bjornvy {
   private andning = 0;
   private bromsat = 9;
   private yr = 9;
-  private titt = 0;
   private droppe = 0;
 
   constructor(private vy: Varldsvy, kall: Kallpensel, private klumpar: Klumpar, private hundarna: Fjallhundar) {
@@ -215,7 +214,7 @@ void main(){
       for (let k = 0; k < 26; k++) { const a = (k / 26) * 2 * P, u = 3.5 + slump(k, 1) * 2.5; rok.puff([h.x + Math.sin(a) * 0.9, y + 0.15 + slump(k, 2) * 0.5, h.z + Math.cos(a) * 0.9], [Math.sin(a) * u, 0.35, Math.cos(a) * u], 0.45, 0.9 + slump(k, 3) * 0.5, 0.6, 2.6); }
     }
     if (h.typ === 'fjall:blases') for (let k = 0; k < 12; k++) { const a = slump(k, 1) * 2 * P; rok.puff([h.x, h.y, h.z], [Math.sin(a) * 2.4, 0.9, Math.cos(a) * 2.4], 0.4, 0.8, 0.7, 2.4); }
-    if (h.typ === 'fjall:snohund' && h.z < -200 && h.z > -232) for (let k = 0; k < 14; k++) { const a = (k / 14) * 2 * P, u = 0.8 + slump(k, 1) * 0.7; this.klumpar.kasta([h.x, h.y + 0.5, h.z], [h.x + Math.sin(a) * u, y + 0.05, h.z + Math.cos(a) * u], 0.5, 0.45 + slump(k, 2) * 0.15, 0.12 + slump(k, 3) * 0.12); }
+    if (h.typ === 'fjall:snohund' && h.z < -200 && h.z > -290) for (let k = 0; k < 14; k++) { const a = (k / 14) * 2 * P, u = 0.8 + slump(k, 1) * 0.7; this.klumpar.kasta([h.x, h.y + 0.5, h.z], [h.x + Math.sin(a) * u, y + 0.05, h.z + Math.cos(a) * u], 0.5, 0.45 + slump(k, 2) * 0.15, 0.12 + slump(k, 3) * 0.12); }
     if (h.typ === 'fjall:galopp') for (let k = 0; k < 5; k++) rok.puff([h.x + (slump(k, 1) - 0.5) * 1.2, y + 0.1, h.z + 0.6], [(slump(k, 2) - 0.5) * 2, 0.9, 1.8], 0.4, 0.7, 0.6, 2.2);
     if (h.typ === 'fjall:bjornsteg') rok.puff([h.x, y + 0.06, h.z], [0, 0.25, 0.1], 0.3, 0.5, 0.35, 1.8);
     if (h.typ === 'fjall:bromsar') this.bromsat = 0;
@@ -223,7 +222,7 @@ void main(){
 
   rita(t: number, dt: number) {
     const { b, vy } = this, { d } = b, v = vy.v, film = vy.film, L = v.med('skall'), S = v.med('klibb'), liten = v.hundar[L], stor = v.hundar[S];
-    const nara = d.hem[1] < Narflock.fram + 26 && d.hem[1] > Narflock.bak - 8;
+    const nara = b.z < Narflock.fram + 26 && b.z > Narflock.bak - 8 || (d.hem[1] < Narflock.fram + 26 && d.hem[1] > Narflock.bak - 8);
     this.rytt += dt;
     this.bromsat += dt;
     this.yr += dt;
@@ -274,7 +273,7 @@ void main(){
       const o = v.hundar[n ? L : S], jagad = b.lage === 'reser' || b.lage === 'jagar' || b.forbi(), fri = b.lage === 'lockad' && b.lock && b.lock.i !== i;
       this.tassar[0][n].rita(t, dt, borjat && pa_(h) && (b.natt[i] ? b.natt[i] === 1 && !b.iSkydd(h, 0, i) && h.z > d.skydd[0][0][1] : b.vit[i] > 0.4) && !b.rullar[i]);
       this.tassar[1][n].rita(t, dt, borjat && !jagad && b.natt[i] === 1 && !!fri && pa_(o));
-      this.vidGondolen[n].rita(t, dt, borjat && jagad && !b.iKorgen(i) && !v.hundar[i].bubbla);
+      this.vidGondolen[n].rita(t, dt, borjat && jagad && !b.undan(i) && !v.hundar[i].bubbla);
     });
     const locka = borjat && b.natt[L] === 1 && b.natt[S] === 1 && b.lage !== 'reser' && b.lage !== 'ryter' && !(b.lage === 'lockad' && b.lock && b.lock.kvar > 1.6), hos = b.iSkydd(liten, 0, L);
     this.ringSkall.rita(t, dt, { visa: locka, nara: hos });
@@ -292,7 +291,7 @@ void main(){
   }
 
   private bjornen(t: number, dt: number) {
-    const { b, hon: s } = this, { d } = b, mjuk = (nu: number, till: number, fart: number) => nu + (till - nu) * Math.min(1, dt * fart), jagar = b.lage === 'jagar', reser = b.lage === 'reser', sitter = b.lost && b.tid > 1.1 && b.fart < 0.05, framme = b.lage === 'lockad' && b.fart < 0.5;
+    const { b, hon: s } = this, { d } = b, mjuk = (nu: number, till: number, fart: number) => nu + (till - nu) * Math.min(1, dt * fart), jagar = b.lage === 'jagar', slar = b.pose === 'reser' && b.egen, reser = b.lage === 'reser' || slar, sitter = b.lost && b.tid > 1.1 && b.fart < 0.05 && b.pose === 'sitter', framme = b.lage === 'lockad' && b.fart < 0.5;
     s.x = b.x;
     s.z = b.z;
     s.y = d.y;
@@ -301,7 +300,9 @@ void main(){
     s.fas += (farten * dt) / (spring ? 3.4 : 1.5);
     s.gar = mjuk(s.gar, klam(farten / (spring ? 4 : 1)), 8);
     s.galopp = mjuk(s.galopp, spring ? 1 : 0, 6);
-    s.reser = mjuk(s.reser, reser && b.tid > 0.12 ? 1 : 0, reser ? 7 : 6);
+    // Inför varje slag på muren reser hon sig, och sedan faller hon framåt med hela sin tyngd.
+    const { hemtid } = (this.vy.v.egna as Fjallet).ungen, slag = slar ? INST.fjall.unge.hem.slag.some((q) => hemtid > q - 0.55 && hemtid < q - 0.07) : false;
+    s.reser = mjuk(s.reser, slar ? (slag ? 1 : 0) : reser && b.tid > 0.12 ? 1 : 0, slar ? (slag ? 9 : 16) : reser ? 7 : 6);
     s.sitter = mjuk(s.sitter, sitter ? 1 : 0, 3);
     s.andas = this.andning;
     // Vart huvudet pekar: dit hon tittar, eller mot den hon ryter åt.
@@ -309,7 +310,7 @@ void main(){
     // Går hon och nosar har hon huvudet nere vid snön, och tittar upp när hon vänder.
     const nosar = b.lage === 'vaktar' ? mjukt(0.5 + Math.sin(t * 1.1) * 1.1) * (1 - mjukt(Math.max(...b.marker) * 3)) : framme ? 0.75 + 0.25 * Math.sin(t * 5) : 0;
     s.vrid = mjuk(s.vrid, klam(narmare(blick - b.vinkel), -1.15, 1.15) * (1 - nosar * 0.45), 5);
-    s.nick = mjuk(s.nick, ryter ? -0.42 * ryter : nosar * 0.75 + (b.lost && b.tid > 1.5 ? 0.1 : 0), 9);
+    s.nick = mjuk(s.nick, ryter ? -0.42 * ryter : b.pose === 'nosar' ? 0.7 + 0.08 * Math.sin(t * 7) : nosar * 0.75 + (b.lost && b.tid > 1.5 ? 0.1 : 0), 9);
     s.gap = mjuk(s.gap, Math.max(ryter, jagar ? 0.35 + 0.2 * Math.sin(t * 9) : b.lost && b.tid < 7 && b.tid > 1 ? 0.28 + 0.12 * Math.sin(t * 6) : 0), 16);
     s.upp = mjuk(s.upp, ryter && this.rytmot !== 1 ? 0.12 * ryter : 0, 9);
     s.sjunk = mjuk(s.sjunk, framme ? 0.1 : b.lost && b.fart > 0.3 && this.bromsat < 1 ? 0.2 : 0, 6);
@@ -322,27 +323,31 @@ void main(){
     if (this.bromsat < 0.5) for (let j = 0; j < 2; j++) { const q = slump(k % 97, j); this.hundarna.rok.puff([b.x + (q - 0.5) * 1.6, d.y + 0.12, b.z - 0.7], [(q - 0.5) * 3, 1.4, -2.6], 0.42, 0.8, 0.65, 2.4); }
   }
 
-  /** Ungen tittar ut ur idet. När hundarna är undan kommer den ut till sin mamma. */
+  /** Ungen: på flaket, i den storas mun, på rymmen eller hemma hos mamma. Var den är säger `bjornungen.ts`. */
   private barnet(t: number, dt: number) {
-    const { b, ungen: s } = this, { d } = b, { ide } = d, ut = (u: number): [number, number] => [ide.x + Math.sin(ide.vinkel) * u, ide.z + Math.cos(ide.vinkel) * u], klar = b.lost && b.tid > 1.6, [mx, mz] = [d.stopp[0] - 1.75, d.stopp[1] + 0.55];
-    this.titt += dt;
+    const { ungen: s } = this, q = (this.vy.v.egna as Fjallet).ungen, { unge: u } = q, mjuk = (nu: number, till: number, fart: number) => nu + (till - nu) * Math.min(1, dt * fart);
+    const dx = u.x - s.x, dz = u.z - s.z, fart = s.x ? klam(Math.hypot(dx, dz) / Math.max(dt, 0.004), 0, 6) : 0, bars = u.lage === 'mun' || (u.lage === 'lyfts' && u.tid > 0.3), ledsen = u.lage === 'mun' && u.humor < INST.fjall.unge.ledsen, skrattar = u.skratt < 1.3;
     s.skala = 0.42;
     s.huvud = 1.42;
-    if (!s.x) [s.x, s.z] = b.lost && b.tid > 20 ? [mx, mz] : ut(0.1);
-    // Den vaggar fram och tillbaka i öppningen. När mamma ryter gömmer den sig.
-    const radd = b.lage === 'ryter' || b.lage === 'reser' || b.lage === 'jagar', [x, z] = klar ? [mx, mz] : ut(radd ? -0.35 : 0.35 + 0.42 * mjukt(Math.sin(this.titt * 0.7) * 1.4)), dx = x - s.x, dz = z - s.z, l = Math.hypot(dx, dz), fart = klar ? Math.min(2.7, l * 3) : Math.min(1.1, l * 3);
-    if (l > 0.02) (s.x += (dx / l) * fart * dt), (s.z += (dz / l) * fart * dt);
-    const gar = l > 0.12 ? klam(fart) : 0, mal = klar ? (l > 0.3 ? Math.atan2(dx, dz) : Math.PI - 0.35) : ide.vinkel;
-    s.y = d.y;
-    s.vinkel += narmare(mal - s.vinkel) * Math.min(1, dt * 6);
-    s.fas += (fart * dt) / 0.62;
-    s.gar += (gar - s.gar) * Math.min(1, dt * 8);
-    s.galopp = klar && l > 0.8 ? 0.7 : 0;
-    s.sitter += ((klar && l < 0.3 ? 1 : 0) - s.sitter) * Math.min(1, dt * 4);
+    // Hon hänger i den storas mun, precis där tänderna håller i nackskinnet.
+    const mun = this.vy.munnar[this.vy.v.med('klibb')], i_mun = bars && mun.lengthSq() > 1, fram = i_mun ? 0.1 : 0;
+    Object.assign(s, i_mun ? { x: mun.x + Math.sin(u.vinkel) * fram, z: mun.z + Math.cos(u.vinkel) * fram } : { x: u.x, z: u.z });
+    // I munnen hänger den i nackskinnet, med magen ner och tassarna dinglande. Är den ledsen sprattlar den.
+    s.y = mjuk(s.y || u.y, (i_mun ? mun.y - 0.62 : u.y) + (bars ? (ledsen ? 0.05 * Math.abs(Math.sin(t * 13)) : 0) : skrattar ? 0.1 * Math.abs(Math.sin(u.skratt * 11)) : 0), bars ? 30 : 14);
+    const [a, o] = this.vy.v.hundar, van = Math.hypot(a.x - s.x, a.z - s.z) < Math.hypot(o.x - s.x, o.z - s.z) ? a : o;
+    // På flaket tittar den mot hundarna när de kommer, annars mot sin mamma.
+    const mot_ = u.lage === 'flaket' ? (Math.hypot(van.x - s.x, van.z - s.z) < 7 ? van : this.b) : null, mal = mot_ ? Math.atan2(mot_.x - s.x, mot_.z - s.z) : u.lage === 'hemma' && fart < 0.2 ? Math.atan2(this.b.x - s.x, this.b.z - s.z) + 0.7 : u.vinkel;
+    s.vinkel += narmare(mal - s.vinkel) * Math.min(1, dt * (bars ? 18 : 6));
+    const gar = u.lage === 'rymmer' || u.lage === 'hemma' ? klam(fart / 1.5) : ledsen ? 1 : 0;
+    s.fas += u.lage === 'rymmer' || u.lage === 'hemma' ? (fart * dt) / 0.62 : ledsen ? dt * 4.2 : 0;
+    s.gar = mjuk(s.gar, gar, 8);
+    s.galopp = mjuk(s.galopp, u.lage === 'rymmer' && fart > 1.5 ? 0.8 : 0, 8);
+    s.sitter = mjuk(s.sitter, u.lage === 'marken' || u.lage === 'flaket' || (u.lage === 'hemma' && fart < 0.2) ? 1 : 0, 6);
     s.andas = t * 3;
-    s.vrid = klar && l < 0.3 ? Math.sin(t * 0.9) * 0.6 : klam(narmare(Math.atan2(this.vy.v.hundar[0].x - s.x, this.vy.v.hundar[0].z - s.z) - s.vinkel), -0.8, 0.8) * 0.7;
-    s.nick = klar && l < 0.3 ? -0.12 + 0.1 * Math.sin(t * 1.7) : 0.06 * Math.sin(t * 2);
-    s.gap = klar && Math.sin(t * 0.8) > 0.8 ? 0.4 : 0;
+    const gnyr = u.lage === 'flaket' || u.lage === 'marken' || ledsen ? Math.max(0, Math.sin(t * 2.6)) ** 3 : 0;
+    s.vrid = mjuk(s.vrid, bars ? Math.sin(t * (ledsen ? 9 : 1.7)) * (ledsen ? 0.35 : 0.2) : Math.sin(t * 0.9) * 0.35, 10);
+    s.nick = mjuk(s.nick, skrattar ? -0.35 + 0.12 * Math.sin(u.skratt * 22) : gnyr * -0.35 + 0.05 * Math.sin(t * 1.7), 12);
+    s.gap = mjuk(s.gap, skrattar ? 0.75 : gnyr * 0.6, 14);
     this.flock.lagg(s);
   }
 }

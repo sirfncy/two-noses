@@ -1,4 +1,5 @@
 import { INST } from '../../installningar';
+import { vand } from '../fjallvagar';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
 import { Del, type H } from './del';
@@ -16,7 +17,8 @@ export class Klattervaggar extends Del {
     let q = this.pa[i];
     if (!q) {
       if (!this.fri(h) || s.z > -0.3) return false;
-      const ny = this.vaggar.find((w) => Math.abs(h.x - w.x) < w.b && h.z > w.z && h.z < w.z + halv + 0.5 && h.y > w.y0 - 0.6 && h.y < w.y1 - 0.35 && (w.oppen?.() ?? true));
+      // Från hela det runda bladet nedanför når den väggen, även längst ut åt sidorna där kanten ligger längre bort.
+      const ny = this.vaggar.find((w) => Math.abs(h.x - w.x) < w.b && h.z > w.z && h.z < w.z + halv + 1 && h.y > w.y0 - 0.6 && h.y < w.y1 - 0.35 && (w.oppen?.() ?? true));
       if (!ny) return false;
       this.pa[i] = q = ny;
       this.bygg.hand('dino:klattrar', h.x, h.y, h.z, i);
@@ -27,7 +29,8 @@ export class Klattervaggar extends Del {
     h.y = Math.max(q.y0, h.y + upp * UPPFOR * DT);
     h.x += (Math.max(q.x - q.b + 0.3, Math.min(q.x + q.b - 0.3, h.x + s.x * 1.2 * DT)) - h.x);
     h.z += (q.z + halv - h.z) * Math.min(1, 12 * DT);
-    Object.assign(h, { vx: 0, vy: 0, vz: 0, snurr: 0, vinkel: Math.PI, paMarken: false, klattrar: 1, famn: undefined, fast: '' });
+    Object.assign(h, { vx: 0, vy: 0, vz: 0, snurr: 0, paMarken: false, klattrar: 1, famn: undefined, fast: '' });
+    vand(h, Math.PI, 12);
     if (h.y < q.y1 - 0.25) return true;
     this.pa[i] = null;
     this.skutt.ivag(h, i, [h.x, q.y1, q.z - 0.9], 0.3, 0.25);

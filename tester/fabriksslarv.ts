@@ -84,10 +84,13 @@ export interface Start { id: string; sparat: Sparat | undefined }
 const klara = (v: Varld) => v.hundar.every((h) => (h.paMarken && !h.ombord && !h.bubbla) || v.moment()?.id === 'pressen');
 export async function starter(): Promise<Start[]> {
   const v = await skapa(), k = [new Kompis(true), new Kompis(true)], ut: Start[] = [];
-  let nu = '', sparat: Sparat | undefined, skal = 0;
+  let nu = '', forr: Start = { id: '', sparat: undefined }, sparat: Sparat | undefined, skal = 0;
   for (let n = 0; n < 340 / S && !v.klar; n++) {
     const m = v.moment()?.id ?? '';
     if (v.skal !== skal) (skal = v.skal), (sparat = JSON.parse(JSON.stringify(v.sparning())));
+    // Ett moment där någon åker med något hela tiden, som i pressen, räknas med när det är slut.
+    if (forr.id && m !== forr.id && forr.id !== nu) ut.push(forr);
+    if (m !== forr.id) forr = { id: m, sparat };
     if (m && m !== nu && klara(v)) (nu = m), ut.push({ id: m, sparat });
     v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
   }

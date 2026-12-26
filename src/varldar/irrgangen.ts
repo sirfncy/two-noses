@@ -42,8 +42,7 @@ export const IRRGANG: Irrgang = {
 };
 /** Benen i återvändsgränderna: ett i var och en, så att det lönar sig att gå vilse. Det sista ligger i en jordhög. */
 export const IRRBEN = { vast: [-12.4, -139.8], mitten: [-9.2, -135.8], hogen: [0.7, -143.5] } as const;
-/** Allt som står på golvet: blommornas stjälkar och öglan av rot som den stora drar i. */
+/** Allt som står på golvet: blommornas stjälkar. Lianens lösa ände ligger på marken och har ingen kropp. */
 export const IRRSAKER: [x: number, z: number, r: number, h: number][] = [
   ...IRRGANG.klockor.map(({ p: [x, z] }): [number, number, number, number] => [x - 0.18, z, 0.2, 1.9]),
-  ...[[-0.5, 0.08, 0.16], [0, 0, 0.3], [0.5, -0.08, 0.16]].map(([dx, dz, r]): [number, number, number, number] => [IRRGANG.grepp.x + dx, IRRGANG.grepp.z + dz, r, 1]),
 ];

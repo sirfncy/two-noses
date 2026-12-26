@@ -19,7 +19,7 @@ const f = (v: number) => v.toFixed(3);
  * Ljuset stannar vid golven och väggarna. Det går bara vidare genom öppningarna, och bara när dörren är öppen.
  */
 export class Vrakmorker {
-  private u = { tid: tiden, dunkel: { value: 0 }, inv: { value: new THREE.Matrix4() }, oga: { value: new THREE.Vector3() }, lampan: { value: new THREE.Vector4() }, kup: { value: new THREE.Vector4() }, vrak: { value: new THREE.Vector4() }, dorr: { value: new THREE.Vector4() } };
+  private u = { tid: tiden, dunkel: { value: 0 }, inv: { value: new THREE.Matrix4() }, oga: { value: new THREE.Vector3() }, lampan: { value: new THREE.Vector4() }, kup: { value: new THREE.Vector4() }, vrak: { value: new THREE.Vector4() }, spets: { value: new THREE.Vector3() }, rot: { value: new THREE.Vector2() }, dorr: { value: new THREE.Vector4() } };
   private m: THREE.Mesh;
   private glitter: Glitter;
   /** Hur mörkt det är just nu, 0 till 1. */
@@ -29,7 +29,7 @@ export class Vrakmorker {
     this.m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, depthTest: false, uniforms: this.u,
       vertexShader: 'varying vec2 vP;void main(){vP=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader: `${BRUS}uniform float tid,dunkel;uniform mat4 inv;uniform vec3 oga;uniform vec4 lampan,kup,vrak,dorr;varying vec2 vP;
+      fragmentShader: `${BRUS}uniform float tid,dunkel;uniform mat4 inv;uniform vec3 oga;uniform vec4 lampan,kup,vrak,dorr;uniform vec3 spets;uniform vec2 rot;varying vec2 vP;
 vec2 inne(vec2 p){p-=vrak.xy;return vec2(p.x*vrak.z+p.y*vrak.w,p.y*vrak.z-p.x*vrak.w);}
 // Hur mycket ljus som kommer förbi en vägg vid k, om det korsar den vid s: mitt och halv är öppningen, och bort hur långt bakom väggen punkten ligger.
 float vagg(float a,float b,float k,float s,float mitt,float halv,float oppen){if((a-k)*(b-k)>=0.)return 1.;return mix(1.,(1.-smoothstep(halv-.3,halv+.12,abs(s-mitt)))*oppen,smoothstep(.12,.5,abs(b-k)));}
@@ -43,6 +43,8 @@ ljus*=vagg(a.y,b.y,5.8,g1.x,${f(LUCKOR[1].u)},2.9,dorr.y)*vagg(a.y,b.y,11.4,0.,9
 // Skenet runt kupolerna, och lite svagare runt resten av båten.
 vec2 k=p-kup.xy;float langs=dot(k,kup.zw),bred=length(k-kup.zw*clamp(langs,-.85,.85)),hel=length(k-kup.zw*clamp(langs,-2.6,2.1)+vec2(0.,.55));
 float sken=max(1.-smoothstep(.85,2.,bred),.62*(1.-smoothstep(.95,2.1,hel)));
+// Bläckfiskens arm lyser själv, från dörren ut till spetsen.
+vec2 ar=spets.xy-rot,av=p-rot;sken=max(sken,.92*spets.z*(1.-smoothstep(.55,1.6,length(av-ar*clamp(dot(av,ar)/max(dot(ar,ar),.01),0.,1.)))));
 gl_FragColor=vec4(.001,.004,.011,dunkel*.985*(1.-max(ljus,sken)));
 #include <colorspace_fragment>
 }`,
@@ -55,6 +57,8 @@ gl_FragColor=vec4(.001,.004,.011,dunkel*.985*(1.-max(ljus,sken)));
     vy.rot.add(this.m, this.glitter.m);
   }
 
+  /** Bläckfiskens arm som är framme: var den kommer ut och var spetsen är, i världen, och hur starkt den lyser. */
+  readonly arm = { rot: new THREE.Vector3(), spets: new THREE.Vector3(), styrka: 0 };
   get styrka() {
     return this.d;
   }
@@ -74,6 +78,10 @@ gl_FragColor=vec4(.001,.004,.011,dunkel*.985*(1.-max(ljus,sken)));
     const a = form.kropp.localToWorld(new THREE.Vector3(0, 0.78, 1.15)), c = form.kropp.localToWorld(new THREE.Vector3(0, 0.78, -0.55)), l = Math.hypot(a.x - c.x, a.y - c.y) || 1;
     u.kup.value.set((a.x + c.x) / 2, (a.y + c.y) / 2, (a.x - c.x) / l, (a.y - c.y) / l);
     u.vrak.value.set(VRAK.x + b.glid.x, VRAK.y + b.glid.y, Math.cos(b.rull), Math.sin(b.rull));
+    // Armen är närmare kameran än planet som ljuset räknas ut i.
+    const { rot, spets, styrka } = this.arm, platt = (p: THREE.Vector3): [number, number] => { const k = (PLANET - kam.position.z) / (p.z - kam.position.z); return [kam.position.x + (p.x - kam.position.x) * k, kam.position.y + (p.y - kam.position.y) * k]; };
+    if (styrka > 0) u.rot.value.set(...platt(rot)), u.spets.value.set(...platt(spets), styrka);
+    else u.spets.value.z = 0;
     u.dorr.value.set(b.luckor[0].oppen, b.luckor[1].oppen, b.luckor[2].oppen, b.luckor[3].oppen);
   }
 }
