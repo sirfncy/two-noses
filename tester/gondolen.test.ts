@@ -124,10 +124,10 @@ test('från skålen efteråt ligger gondolen kvar i drivan, och gamla sparningar
     expect({ klar: v.klar, moment: v.moment()?.id }).toEqual({ klar: true, moment: undefined });
   }
 }, 240000);
-test('stolparna och stagen har kroppar där de står i bilden', async () => {
-  for (const [x, z, topp] of [[-0.65, -357.9, HOJD.I2], [3.9, -376, 19.2]]) for (let n = 0; n < 6; n++) {
+test('stolparna har kroppar där de står i bilden', async () => {
+  for (const [x, z, topp] of [[-0.65, -357.9, HOJD.I2], [-12.9, -376, 19.2], [12.9, -376, 19.2]]) for (let n = 0; n < 6; n++) {
     const v = await skapa(vidSkal(SKALNR.kronet, lostaFore(bana, SKALNR.kronet))), a = (n / 6) * 2 * Math.PI, sx = x + Math.sin(a) * 1.7, sz = z + Math.cos(a) * 1.7, h = v.hundar[1];
-    if (sz < -358.3 && sz > -366) continue;
+    if ((sz < -358.3 && sz > -366) || Math.abs(sx) > 13.4) continue;
     v.auto[0] = v.auto[1] = false;
     stall(v, 0, -3, -382.5, HOJD.S), stall(v, 1, sx, sz, z > -366 ? topp : HOJD.B - Math.max(0, -373.6 - sz) * 0.55 + 0.1);
     let narmast = 9;
