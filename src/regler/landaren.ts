@@ -244,6 +244,13 @@ export class Landaren {
   }
 
   // ---------- Datorns hund ----------
+  /** Den som står inne bland benen går rakt ut mellan två av dem först. Kortaste vägen går ofta rakt in i ett ben. */
+  utUr({ x, y, z }: HundLage, mal: { x: number; z: number }): Mal | null {
+    const { d } = this, dx = x - d.x, dz = z - d.z, ute = d.r + 0.6, kvart = Math.PI / 2;
+    if (y > 0.5 || Math.hypot(dx, dz) > d.r || Math.hypot(mal.x - d.x, mal.z - d.z) < d.r) return null;
+    const ben = Math.atan2(d.stege[0], d.stege[2]), lucka = ben + (Math.floor((Math.atan2(dx, dz) - ben) / kvart) + 0.5) * kvart;
+    return { x: d.x + Math.sin(lucka) * ute, z: d.z + Math.cos(lucka) * ute, nara: 0.3 };
+  }
   /** Dit Kåda ska för att ta tag i repet. */
   vidArmen(a = this.a): P2 {
     return this.pa(this.d.arm + I.rep[1], a);

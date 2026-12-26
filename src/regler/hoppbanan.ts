@@ -208,6 +208,12 @@ export class Hoppbanan {
     this.star(h, i, s, k);
     return true;
   }
+  /** En bubbla hämtar hunden. Då bär ingen sten den längre. */
+  hamtas(i: H) {
+    this.flyger[i] = null;
+    this.pa[i] = -1;
+    if (i === this.r.kada) this.bar = null;
+  }
   /** Stenen som hunden står på, eller -1. */
   private under(h: HundLage) {
     return h.paMarken && h.z < this.d.kant[0] + 0.6 && h.z > this.d.kant[1] - 0.6 ? this.stenar.findIndex((q) => q.upp > 0.8 && hypot(h.x - q.x, h.z - q.z) < q.s.r + 0.32 && abs(h.y - q.y) < 0.4) : -1;
