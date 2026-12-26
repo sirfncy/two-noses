@@ -61,7 +61,7 @@ export function rovodlorna(s: Scen): Del {
   S(kantad(pa(cyl(0.13, 0.13, 9.4, '#8a6240', 12), 0, 0, 0, [0, 0, P / 2])), px + 2.3, RALS + 0.24, pz - 0.75);
   for (const x of [px - 2.35, px + halv + 0.35, px + 6.9]) S(kantad(cyl(0.17, 0.2, RALS + 0.4, F.bark, 10)), x, (RALS + 0.4) / 2, pz - 1.05);
   S(kantad(cyl(0.2, 0.26, RALS + 0.5, F.bark, 10)), bx - 0.5, (RALS + 0.5) / 2, pz - 0.42);
-  for (const [x, z, r] of [[-12.6, -470.4, 1.5], [12.7, -483.6, 1.6], [-12.4, -489.8, 1.4], [11.8, -491.6, 1.3]] as const) fast.pynt.lagg(lov(r, Math.round(x + z), 0.8), x, 0, z);
+  for (const [x, z, r] of [[-12.6, -638.4, 1.5], [12.7, -651.6, 1.6], [-12.4, -657.8, 1.4], [11.8, -659.6, 1.3]] as const) fast.pynt.lagg(lov(r, Math.round(x + z), 0.8), x, 0, z);
   // Allt som visar vem som gör vad.
   const rep = new Repen(210, 0.05), tampar = D.burar.flatMap(({ rep: r }) => (r ? [new Tamp(vy, 'klibb', [r[0], 0, r[1]])] : [])), slapp = D.slapp.map(([x, z], n) => new Tamp(vy, n ? 'skall' : 'klibb', [x, 0, z]));
   vy.rot.add(rep.g);

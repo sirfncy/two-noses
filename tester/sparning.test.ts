@@ -105,3 +105,11 @@ test('spelet går att spela även när webbläsaren har spärrat lagringen', () 
     else Reflect.deleteProperty(globalThis, 'localStorage');
   }
 });
+
+test('en sparning från djungeln före ravinen hamnar vid rätt skål efter den', () => {
+  const l = lager(), fore = ['melonvagen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'klubban', 'ritten', 'agget'], sparat = (skal: number, losta: string[]) => (spara({ v: 2, bana: 'djungeln', skal, losta, godis: [], ben: [], klar: false }, l), hamta(l)?.skal);
+  // Skålen före ravinen är densamma. Skålen efter chilin och lianerna har fått ett nummer till.
+  expect(sparat(4, fore)).toBe(4);
+  expect(sparat(5, [...fore, 'chilin', 'lianerna'])).toBe(6);
+  expect(sparat(5, [...fore, 'flygodlorna'])).toBe(5);
+});

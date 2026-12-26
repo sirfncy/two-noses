@@ -11,8 +11,8 @@ const { skapa, vidSkal, skalFore } = spelare(djungeln), N = INST.dino.krok, EFTE
 const kor = (v: Varld, sekunder: number, styr: (n: number) => [Styrning, Styrning], till?: () => boolean) => { let n = 0; for (; n < sekunder / INST.steg && !till?.(); n++) v.steg(styr(n)); return n * INST.steg; };
 async function framme() {
   const v = await skapa(vidSkal(skalFore('chilin'), FORE)), R = iDjungeln(v).krok;
-  stall(v, 0, -1.5, -589);
-  stall(v, 1, 1.5, -589);
+  stall(v, 0, -1.5, -757);
+  stall(v, 1, 1.5, -757);
   v.steg([STILLA, STILLA]);
   return { v, R, L: v.med('skall') as 0 | 1, S: v.med('klibb') as 0 | 1 };
 }
@@ -44,7 +44,7 @@ test('den lilla får stå hur länge som helst, men under den stora sjunker den 
   expect(tid).toBeGreaterThan(N.sjunker - 0.1);
   expect(tid).toBeLessThan(N.sjunker + 0.3);
   kor(v, 1.5, () => [STILLA, STILLA]);
-  expect(v.hundar[S].z).toBeGreaterThan(-592);
+  expect(v.hundar[S].z).toBeGreaterThan(-760);
   expect(v.hundar[S].bubbla).toBe(0);
   // För varje miss orkar de lite längre.
   const forr = R.orkar;
@@ -55,34 +55,34 @@ test('den lilla får stå hur länge som helst, men under den stora sjunker den 
 test('ingen kommer förbi ett öppet gap, och den som faller i kommer inte längre fram i bubblan', async () => {
   const { v, R, L, S } = await framme();
   for (const i of [L, S]) {
-    stall(v, i, 0, -591);
+    stall(v, i, 0, -759);
     kor(v, 3, (n) => { const s = { ...STILLA, z: -1, hopp: Math.floor(n / 25), hallerHopp: n % 50 < 25 }; return i ? [STILLA, s] : [s, STILLA]; }, () => v.hundar[i].bubbla > 0);
     expect(v.hundar[i].z).toBeGreaterThan(R.krokar[0].z);
-    stall(v, i, i ? 1.5 : -1.5, -589);
+    stall(v, i, i ? 1.5 : -1.5, -757);
   }
   // Den lilla är på första ön när den stora ramlar i.
-  stall(v, L, 0, -610);
+  stall(v, L, 0, -778);
   kor(v, 0.3, () => [STILLA, STILLA]);
   // I spelet är den senaste trygga platsen alltid en strand, men `stall` sparar platsen den ställer på.
-  stall(v, S, 1.5, -590.8);
+  stall(v, S, 1.5, -758.8);
   kor(v, 0.2, () => [STILLA, STILLA]);
   const trygg = [...(v as unknown as { inre: { trygg: number[] }[] }).inre[S].trygg];
-  stall(v, S, 4, -600, 0.3);
+  stall(v, S, 4, -768, 0.3);
   (v as unknown as { inre: { trygg: number[] }[] }).inre[S].trygg = trygg;
   kor(v, 9, () => [STILLA, STILLA]);
   expect(v.hundar[S].bubbla).toBe(0);
   expect(v.hundar[S].paMarken).toBe(true);
-  expect(v.hundar[S].z).toBeGreaterThan(-592.2);
+  expect(v.hundar[S].z).toBeGreaterThan(-760.2);
 });
 
 test('den lilla blir inte kvar på andra sidan när repet släpps', async () => {
   const { v, R, L, S } = await framme();
-  stall(v, S, 0, -590);
+  stall(v, S, 0, -758);
   kor(v, 0.3, () => [STILLA, STILLA]);
-  stall(v, L, 1, -620);
+  stall(v, L, 1, -788);
   kor(v, 9, () => [STILLA, STILLA]);
   expect(R.fast).toBe(false);
-  expect(v.hundar[L].z).toBeGreaterThan(-613);
+  expect(v.hundar[L].z).toBeGreaterThan(-781);
   expect(v.hundar[L].bubbla).toBe(0);
   expect(par(L, STILLA, STILLA).length).toBe(2);
 });

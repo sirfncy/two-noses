@@ -26,7 +26,7 @@ test.each([null, 0, 1] as const)('alla tre lockas in och öppnar sedan porten, m
     // Ingen av dem flyttar sig någonsin mer än den hinner på ett steg.
     R.odlor.forEach((q, n) => { hopp = Math.max(hopp, Math.hypot(q.x - forr[n][0], q.z - forr[n][1])); forr[n] = [q.x, q.z]; });
     return [k[0].las(v, 0), k[1].las(v, 1)];
-  }, () => v.hundar.every((h) => h.z < -495));
+  }, () => v.hundar.every((h) => h.z < -663));
   expect(R.oppen).toBe(true);
   expect(tid).toBeLessThan(35);
   expect(hopp).toBeLessThan(0.36);
@@ -89,10 +89,10 @@ test('den andra hör tassar och slickar den som springer, och den tredje den som
 test('ingen kommer förbi muren innan porten är öppen, och ingen fastnar under en bur', async () => {
   const { v, R, L, S } = await framme();
   for (const x of [-12, -7, -5, 0, 3, 5.4, 12]) {
-    stall(v, S, x, -489.4);
-    stall(v, L, x, -490.6);
+    stall(v, S, x, -657.4);
+    stall(v, L, x, -658.6);
     kor(v, 3, (n) => { const s = { ...STILLA, z: -1, hopp: Math.floor(n / 25), hallerHopp: n % 50 < 25 }; return [s, s]; });
-    expect(v.hundar.every((h) => h.z > -493.2)).toBe(true);
+    expect(v.hundar.every((h) => h.z > -661.2)).toBe(true);
   }
   // Någon står mitt under den tredje buren när den faller.
   R.fangna = 2;
