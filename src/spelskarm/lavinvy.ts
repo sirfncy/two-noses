@@ -83,6 +83,7 @@ export class Lavinvy {
   private hojd = 0;
   /** Hur mycket som ligger kvar över hundarna när de sticker upp ur snön. */
   private over = 0;
+  private skakat = 0;
 
   constructor(private vy: Varldsvy, private yta: (x: number, z: number) => number, pensel: Kallpensel, private klumpar: Klumpar, private rok: Snorok) {
     const { d } = this.q, [bx, by, bz] = d.bom, l = HALV * 2 + 0.5;
@@ -218,13 +219,15 @@ export class Lavinvy {
   private snohogarna(z: number, dt: number, o: THREE.Matrix4, Q: THREE.Quaternion, e: THREE.Euler) {
     const { q } = this, { v } = this.vy;
     if (q.lage === 'vitt') this.over = q.tackt;
-    else if (q.lage === 'skakar') this.over = 1 - mjukt((q.tid / N.skakar - 0.55) / 0.25);
+    else if (q.lage === 'skakar') this.over = 1 - mjukt((q.skakat - 0.55) / 0.25);
     else this.over = Math.max(0, this.over - dt * 3);
     if (this.over > 0.02) for (const i of [0, 1] as const) {
       const hz = z - q.fram[i], y = this.yta(q.sida[i], hz), s = v.typer[i].kropp.radie * 3.1;
       this.hogar.lagg(hz, o.compose(new V3(q.sida[i], y - 0.06, hz), Q.setFromEuler(e.set(0, i * 2, 0)), new V3(s, 0.42 * v.typer[i].kropp.hojd * this.over + 0.02, s * 0.9)));
     }
-    if (q.lage !== 'skakar' || q.tid / N.skakar <= 0.6 || (q.tid - dt) / N.skakar > 0.6) return;
+    const forr = this.skakat;
+    this.skakat = q.skakat;
+    if (q.skakat <= 0.6 || forr > 0.6) return;
     for (const i of [0, 1] as const) for (let k = 0; k < 12; k++) {
       const hz = z - q.fram[i], y = this.d(hz) + 0.4, a = (k / 12) * 2 * P;
       this.klumpar.kasta([q.sida[i], y, hz], [q.sida[i] + Math.sin(a) * (1 + slump(k, 1)), y - 0.4, hz + Math.cos(a) * (1 + slump(k, 2))], 0.9, 0.7, 0.14 + slump(k, 3) * 0.12);

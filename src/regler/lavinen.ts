@@ -53,6 +53,8 @@ export class Lavinen {
   readonly upp: number[];
   readonly tagna: boolean[];
   readonly missar: number[];
+  /** Så många gånger snön har hunnit i kapp dem. */
+  begravda = 0;
   /** För varje hund: åt sidan, framåt, farten i sidled, sekunder i luften, i stöten, sedan den snubblade och sedan den tryckte. */
   readonly sida = [0, 0];
   readonly fram = [0, 0];
@@ -86,9 +88,11 @@ export class Lavinen {
   /** Hindret de är på väg mot. */
   get nu() { const k = this.d.hinder.findIndex((_, n) => !this.forbi[n].every(Boolean)); return k < 0 ? this.d.hinder.length - 1 : k; }
   /** Så mycket lättare är det, efter varje miss där. */
-  latt(k = this.nu) { return 1 + N.latt * Math.min(8, this.missar[k]); }
+  latt(k = this.nu) { return 1 + N.latt * Math.min(8, this.svart(k)); }
+  /** Missarna vid ett hinder. Har snön hunnit i kapp dem flera gånger på vägen räknas det också, så att den som alltid är sen inte behöver lära sig varje hinder för sig. */
+  private svart(k: number) { return this.missar[k] + N.vidare * this.begravda; }
   /** Så hårt har det gått: det sköts av sig självt. */
-  sjalv(k: number) { return this.missar[k] >= N.sjalv; }
+  sjalv(k: number) { return this.svart(k) >= N.sjalv; }
   hundZ(i: H) { return this.z - this.fram[i]; }
   hopphojd(i: H) { const f = this.luft[i] / N.hopp[1]; return f < 0 || f > 1 ? 0 : 4 * N.hopp[0] * f * (1 - f); }
   paIs(z: number) { return this.d.is.some(([a, b]) => z < a && z > b); }
@@ -154,7 +158,7 @@ export class Lavinen {
       vinkel = this.tid < 0.5 || this.tid > N.rasar - 1.3 ? Math.PI : i ? 0.3 : -0.3;
     } else if (this.lage === 'vitt' || this.lage === 'skakar') {
       // Bara huvudena och en svans sticker upp ur snön. Sedan skakar de av sig och hoppar upp.
-      const f = this.lage === 'vitt' ? 0 : klam((this.tid / N.skakar - 0.6) / 0.4, 0, 1);
+      const f = this.lage === 'vitt' ? 0 : klam((this.skakat - 0.6) / 0.4, 0, 1);
       y += -N.djup * this.v.typer[i].kropp.hojd * (1 - mjuk(f)) * this.tackt + Math.sin(f * Math.PI) * 0.5;
       skakar = this.lage === 'skakar' && f < 1 ? 1 : 0;
     } else {
@@ -181,6 +185,11 @@ export class Lavinen {
     const kant = this.nasta('spricka'), hoppa = s.hopp > 0 || (kant >= 0 && this.sjalv(kant) && this.kvar(i, kant) < 2.2);
     if (hoppa && this.luft[i] < 0 && !faller) (this.luft[i] = 0), h.antalHopp++, this.bygg.hand('fjall:skuttar', h.x, h.y, h.z, i);
   }
+
+  /** Från den tredje gången går det fortare att komma upp ur snön och iväg igen. */
+  private get igen() { return this.begravda > 2 ? 0.65 : 1; }
+  /** Så långt de har kommit med att skaka av sig snön, från 0 till 1. */
+  get skakat() { return this.lage === 'skakar' ? klam(this.tid / (N.skakar * this.igen), 0, 1) : 0; }
 
   // ---------- Snön och hindren ----------
   steg() {
@@ -218,12 +227,12 @@ export class Lavinen {
       this.fart *= 1 - 14 * DT;
       this.z -= this.fart * DT;
       this.avst = Math.max(-6, this.avst - N.over * DT);
-      if (this.tid < N.vitt) return;
+      if (this.tid < N.vitt * this.igen) return;
       this.borjaOm();
       return;
     }
     if (this.lage === 'skakar') {
-      if (this.tid >= N.skakar) this.byt('springer'), (this.fart = 3.4), this.bygg.framsteg();
+      if (this.tid >= N.skakar * this.igen) this.byt('springer'), (this.fart = 3.4), this.bygg.framsteg();
       return;
     }
     if (this.lage === 'stannar') {
@@ -242,7 +251,7 @@ export class Lavinen {
   private springer() {
     const { d } = this, k = this.nu, [f0, f1] = N.fart, vag = klam((d.start - this.z) / (d.start - d.mur), 0, 1), snubblar = this.snubbel.some((t) => t < N.snubblar);
     // Från den andra missen på samma ställe går det långsammare, och lite långsammare till för varje miss.
-    const vill = ((f0 + (f1 - f0) * vag) / (1 + N.lugnt * Math.max(0, this.missar[k] - 1))) * (snubblar ? 0.62 : 1);
+    const vill = ((f0 + (f1 - f0) * vag) / (1 + N.lugnt * Math.max(0, this.svart(k) - 1))) * (snubblar ? 0.62 : 1);
     this.fart += (vill - this.fart) * Math.min(1, 3 * DT);
     this.z -= this.fart * DT;
     const narmare = Math.min(this.skuld, N.rullar * DT);
@@ -290,6 +299,7 @@ export class Lavinen {
   }
   private fast(k: number) {
     this.missar[k] = Math.max(1, this.missar[k]);
+    this.begravda++;
     this.senast = k;
     this.skuld = 0;
     this.byt('vitt');

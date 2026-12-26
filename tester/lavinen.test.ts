@@ -54,6 +54,12 @@ test('två långsamma spelare klarar den också', async () => {
   const r = await utfor(sen(0.45), 200, await igang());
   expect({ lage: r.q.lage, lang: r.tid > 150 }).toEqual({ lage: 'framme', lang: false });
 });
+test('den som alltid är 0,8 sekunder för sen behöver inte lära sig varje hinder för sig', async () => {
+  for (const i of [0, 1]) {
+    const r = await utfor((k) => (k === i ? sen(0.8)() : dator(false)()), 200, await igang());
+    expect({ i, lage: r.q.lage, lang: r.tid > 75, begravda: r.begravda > 6 }).toEqual({ i, lage: 'framme', lang: false, begravda: false });
+  }
+});
 test('hjälpen växer för varje miss, så att till och med två som står stilla kommer ner', async () => {
   const still = (): Spel => () => STILLA, v = await borja(), k = [new Kompis(true), new Kompis(true)], q = f(v).lavin;
   while (q.lage !== 'springer') v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
