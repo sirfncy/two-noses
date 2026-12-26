@@ -449,6 +449,15 @@ test('stenen rullar åt det håll man puttar, och kan aldrig fastna', async () =
   };
   putta(0, -1, 62);
   expect(q.klar).toBe(true);
+  // När den är undan rullar den i vattnet av sig själv, så att den inte ligger kvar framför blommorna.
+  const egen = await skapa(vidSkal(1)), ivag = egen.tung('droppe');
+  stall(egen, 1, 0, -28);
+  for (let n = 0; n < 62; n++) egen.steg([STILLA, { ...STILLA, z: -1 }]);
+  expect([ivag.klar, ivag.borta]).toEqual([true, false]);
+  for (let n = 0; n < 240; n++) egen.steg([STILLA, STILLA]);
+  expect(ivag.borta).toBe(true);
+  // Resten provar en som ligger på plan mark.
+  (q.t as { sluttar?: number }) = { ...q.t, sluttar: undefined };
   for (let n = 0; n < 200; n++) v.steg([STILLA, STILLA]);
   expect(q.borta).toBe(false);
   const [x0, z0] = [q.x, q.z], [x1, z1] = putta(1, 0, 60);

@@ -78,6 +78,8 @@ export interface Tung {
   utseende: 'sten' | 'arta' | 'kruka' | 'bat' | 'bal' | 'snigel';
   /** Rullar åt det håll någon puttar. Den räknas som undan när den har kommit lika långt från sin plats som `till` ligger. */
   fri?: boolean;
+  /** Så nära stranden sluttar marken ner mot vattnet. När saken är undan rullar den i av sig själv därifrån, så att den aldrig blir liggande framför nästa pussel. */
+  sluttar?: number;
   bro?: Block;
   /** En båt: när båda hundarna är på åker den hit av sig själv. */
   farja?: [number, number];
