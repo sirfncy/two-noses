@@ -26,17 +26,30 @@ export function unge(s: Scen): Del {
   const u: Unge = (ungen = { q, hatt, g: q.g, plats: null, hattpa: agg.lage === 'klackt', vinka: 0, hoppa: () => (rider = 0) });
   const p = new THREE.Vector3(bx, 0, bz), mal = new THREE.Vector3(), v = new THREE.Vector3(), fran = new THREE.Vector3();
   let yl = 9, vinkel = 0, ylar = 0, skutt = 9, hopp = 0, rider = 0, hoppat = 0;
-  let luften: { t: number; tid: number; at: number; y?: number } | null = null, skarm = 0, lavaz = 0, skymt = 0, sida = 2.4;
-  /** Kameran är bakom hundarna. Därför ställer ungen sig aldrig rakt bakom någon av dem, utan så långt åt sidan att båda syns. */
-  const skymmer = (x: number, z: number) => H.some((h) => Math.abs(h.x - x) < 1 && z > h.z - 0.3 && z < h.z + 4);
-  const fritt = (x: number, halv: number, ut: number[]) => {
-    const bra = (k: number) => Math.min(1.5, ...H.map((h) => Math.abs(h.x - x - k))) - Math.abs(x + k - p.x) * 0.02 - Math.max(0, Math.abs(x + k) - halv) * 9;
-    return ut.reduce((m, k) => (bra(k) > bra(m) ? k : m));
+  let luften: { t: number; tid: number; x: number; y?: number } | null = null, skarm = 0, lavaz = 0, skymt = 0, sida = 2.4;
+  const kam = new THREE.Vector3(0, 9, 99);
+  /** Så långt vid sidan av linjen från kameran till närmaste hund är platsen, högst tre meter. */
+  const bredvid = (x: number, y: number, z: number) => Math.min(3, ...H.map((h) => {
+    const f = (z - h.z) / (kam.z - h.z), hojd = h.y + 0.4 + (kam.y - h.y - 0.4) * f;
+    return f > 0.95 || z < h.z - 0.6 || hojd > y + 2 ? 3 : Math.abs(x - h.x - (kam.x - h.x) * Math.max(0, f));
+  }));
+  /** Ungen ställer sig aldrig mellan kameran och någon av hundarna, utan så långt åt sidan att båda syns. */
+  const skymmer = (x: number, y: number, z: number) => bredvid(x, y, z) < 1.1;
+  /** Den friaste platsen, helst på den sida där den redan är. */
+  const fritt = (xx: number[], y: number, z: number) => {
+    const bra = (x: number) => Math.min(2.2, bredvid(x, y, z)) - Math.abs(x - p.x) * 0.06;
+    return xx.reduce((m, x) => (bra(x) > bra(m) ? x : m));
+  };
+  /** Där den kan landa bredvid hunden: ute vid sidorna av ön, så att den inte är i vägen när de ska vidare därifrån. */
+  const landar = (h: { x: number; y: number; z: number }, halv: number, flott: boolean) => {
+    const z = h.z + 0.5, sidor = flott ? [] : [-5, -4.2, -3.4, 3.4, 4.2, 5].filter((x) => Math.abs(golvet(x, z) - h.y) < 0.3);
+    return fritt(sidor.length ? sidor : [1.7, -1.7, 2.7, -2.7, 3.6, -3.6].map((k) => klam(h.x + k, -halv, halv)), h.y, z);
   };
   /** Där det är gyttja, lava eller hyllor går det inte att springa. */
   const farligt = (z: number) => (z < -695 && z > -805) || z < OAR[0][1] + 3;
   return {
-    rita(_bild, t, dt) {
+    rita(bild, t, dt) {
+      kam.copy(bild.kam.position);
       const tid = agg.lage === 'klackt' ? agg.tid : -1, S = H[stor], narm = Math.min(Math.abs(H[0].z - bz), Math.abs(H[1].z - bz)), syns = tid >= 0 || narm < 40;
       q.g.visible = tid >= 0;
       hatt.visible = syns;
@@ -65,12 +78,12 @@ export function unge(s: Scen): Del {
           lavaz = d.lava.z;
           const l = Math.hypot(sist.x - p.x, (sist.y - p.y) * 2, sist.z - p.z);
           const flott = d.lava.paPlattan(sist), halv = flott ? 2.4 : sist.z < -760 && sist.z > -805 ? 8 : 4.4;
-          skymt = skymmer(p.x, p.z) ? skymt + dt : 0;
-          if (!luften && fast2 && (l > 3.3 || skymt > 0.35)) (luften = { t: 0, tid: 0.7 + Math.min(2, l / 11), at: fritt(sist.x, halv, [1.7, -1.7, 2.7, -2.7, 3.6, -3.6]) }), fran.copy(p);
+          skymt = skymmer(p.x, p.y, p.z) ? skymt + dt : 0;
+          if (!luften && fast2 && (l > 3.3 || skymt > 0.35)) (luften = { t: 0, tid: 0.7 + Math.min(2, l / 11), x: landar(sist, halv, flott) }), fran.copy(p);
           if (luften) {
             luften.t += dt;
             const e = klam(luften.t / luften.tid);
-            mal.set(klam(sist.x + luften.at, -halv, halv), fast2 ? sist.y : luften.y ?? sist.y, flott ? klam(sist.z + 0.5, d.lava.z - 1.5, d.lava.z + 1.5) : sist.z + 0.5);
+            mal.set(luften.x, fast2 ? sist.y : luften.y ?? sist.y, flott ? klam(sist.z + 0.5, d.lava.z - 1.5, d.lava.z + 1.5) : sist.z + 0.5);
             if (fast2) luften.y = sist.y;
             p.lerpVectors(fran, mal, e);
             p.y = blanda(fran.y, mal.y, mjuk(e, 0, 0.5)) + Math.sin(e ** 0.7 * P) * (1.3 + luften.tid * 0.9);
@@ -123,7 +136,7 @@ export function unge(s: Scen): Del {
       function plats(): [number, number] {
         // Den springer i hundarnas spår, två meter efter den som är sist, och aldrig framför någon.
         const sist = H[0].z > H[1].z ? H[0] : H[1], z = sist.z + 1.5;
-        if (skymmer(sist.x + sida, z) || Math.abs(sist.x + sida) > 9) sida = fritt(sist.x, 9, [2.4, -2.4, 3.6, -3.6]);
+        if (skymmer(sist.x + sida, sist.y, z) || Math.abs(sist.x + sida) > 9) sida = fritt([2.4, -2.4, 3.6, -3.6].map((k) => sist.x + k).filter((x) => Math.abs(x) < 9), sist.y, z) - sist.x;
         const x = sist.x + sida;
         return [klam(x, -11, 11), Math.min(z, bz + 3)];
       }
