@@ -32,8 +32,8 @@ export function rex(s: Scen): Del {
   const guld: G[] = [kantad(farga(new THREE.SphereGeometry(1.75, 22, 9, 0, P * 2, 0, P / 2).scale(1, 0.42, 1), (x, y, z) => (Math.sin(x * 5 + z * 3) + Math.sin(z * 7 - y * 9) > 0.7 ? '#b98a5c' : '#8d6448')))];
   for (let i = 0; i < 15; i++) { const a2 = i * 2.4, r = 0.7 + slump(i, 3) * 1.1; guld.push(kantad(pa(farga(new THREE.DodecahedronGeometry(0.2 + slump(i, 5) * 0.12), ['#ffd55e', '#ff9ab8', '#8fd8e8', '#fff0c0'][i % 4]), Math.cos(a2) * r, 0.75 - r * 0.32, Math.sin(a2) * r, [i, i * 2, 0]), 0.7)); }
   fast.stort.lagg(ihop(guld), D.hog.x, 0, D.hog.z);
-  // Klor och ben från middagar ligger runt om, och två stora stenar som den lutar sig mot.
-  for (const [x, z, r, h] of [[-5.4, -832.4, 1.7, 2.2], [5.2, -832.6, 1.5, 1.8], [-8.6, -829, 0.9, 0.9]] as const) fast.stort.lagg(mossten(r, h, Math.round(x * 3), [VULKAN.mork, VULKAN.mellan, VULKAN.ljus]), x, 0, z);
+  // Klor och ben från middagar ligger runt om, och två stora stenar som den lutar sig mot. De ligger utanför banan där hundarna springer.
+  for (const [x, z, r, h] of [[-6.6, -832.4, 1.7, 2.2], [6.3, -832.6, 1.5, 1.8], [-8.6, -829, 0.9, 0.9]] as const) fast.stort.lagg(mossten(r, h, Math.round(x * 3), [VULKAN.mork, VULKAN.mellan, VULKAN.ljus]), x, 0, z);
   // Den följer med i jakten och står kvar vid jättens stam, så den ritas hela vägen.
   sam.bygg(vy, (-816 + d.jakt.d.ut) / 2, -816 - d.jakt.d.ut);
   // Ringarna som går ut i marken: en vall av sten och damm.

@@ -47,7 +47,7 @@ export const DISK = { x: 9, z: -22.6, b: 7, d: 3, topp: 2.3 } as const;
 /** Det som står i rummen och går att springa in i. Bilden ritar sakerna på samma platser. De runda har bredden tvärs över. */
 const mobel = (x: number, z: number, b: number, d: number, topp: number): Block => osynlig(x, z, b, d, topp), rund = (x: number, z: number, b: number, topp = 3): Block => ({ ...osynlig(x, z, b, b, topp), rund: true });
 export const MOBLER = {
-  bil: mobel(-10.2, 1.4, 6.8, 3.4, 3.1), trad: rund(11.7, -6.6, 2.1, 4), tradV: rund(-11.6, -11.6, 2.1, 4),
+  bil: { ...mobel(-10.2, 1.4, 6.8, 3.4, 3.1), vrid: -0.1 }, trad: rund(11.7, -6.6, 2.1, 4), tradV: rund(-11.6, -11.6, 2.1, 4),
   vaxt1: rund(-12.7, -18.3, 1.9), vaxt2: rund(12.7, -18.6, 1.8), vaxt3: rund(-12.3, -36.2, 1.9), vaxt4: rund(12.9, -38.8, 1.7), lampa: rund(-13, -32.2, 1.3, 4), ost: rund(OSTEN.x, OSTEN.z, OSTEN.r * 2, 1.7), ladaV: mobel(-9.2, -43.05, 7.6, 1.2, 1.4), ladaH: mobel(9.2, -43.05, 7.6, 1.2, 1.4),
   lur0: rund(LURAR[0].x, LURAR[0].z, 1.7, 2.6), lur1: rund(LURAR[1].x, LURAR[1].z, 1.7, 2.6), lur2: rund(LURAR[2].x, LURAR[2].z, 1.7, 2.6),
   tavla: mobel(9.2, -91.2, 5.6, 0.5, 5), vaxt7: rund(-12.3, -88.2, 2), vaxt8: rund(12.9, -86.4, 1.7), vaxt9: rund(-12.6, -107.6, 1.9), vaxt10: rund(12.9, -106.9, 1.6),

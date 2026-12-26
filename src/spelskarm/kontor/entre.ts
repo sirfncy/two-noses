@@ -70,7 +70,7 @@ function gatan({ vy, pensel }: Scen): Del {
   const { bil, trad, tradV } = MOBLER;
   const b = bilen();
   b.g.position.set(bil.x, 0, bil.z);
-  b.g.rotation.y = -0.1;
+  b.g.rotation.y = bil.vrid ?? 0;
   vy.rot.add(b.g);
   vy.bitar.push({ g: b.g, z: bil.z, d: 6 });
   // Kassen står kvar vid trottoarkanten där bron satte ner dem. Medan scenen pågår är det scenens egen kasse som syns.

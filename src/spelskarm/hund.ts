@@ -174,6 +174,8 @@ function rullning(f: number) {
   const mjuk = (a: number, b: number) => { const q = klam01((f - a) / (b - a)); return q * q * (3 - 2 * q); };
   return { v: Math.PI * (mjuk(0, 0.24) + mjuk(0.56, 0.78)), rygg: mjuk(0.1, 0.24) - mjuk(0.56, 0.7), skakar: mjuk(0.76, 0.82) - mjuk(0.88, 1) };
 }
+/** På rygg lyfter hunden huvudet mot magen och halsen rätas ut, annars hamnar huvudet under marken: det sitter ju högre än ryggen. */
+const PA_RYGG = { upp: 0.15, kropp: 0.12, nick: 0.5, hals: [0.25, 0.08] };
 const klam01 = (v: number) => Math.max(0, Math.min(1, v));
 const TORR = { kropp: 0, huvud: 0, tunga: 0 };
 /** Så står den lilla hunden när den dricker, för den når inte annars: ett skutt intill skålen, baktassarna på marken, framtassarna på kanten och hakan över den. Vinklarna är uträknade så att nosen når vattnet utan att magen går in i skålen. */
@@ -273,7 +275,7 @@ export class Rorelse {
 
     // Kroppen gungar fram och tillbaka i steget, lutar i svängar och stupar i luften.
     const bojd = this.stup.steg(h.luft ? klam(-vy * 0.055, 0.42) : Math.sin(g * 2 + 0.6) * 0.085 * gar + (h.knuffar ? 0.12 : 0) + (h.haller ? 0.16 + Math.sin(t * 7) * 0.035 : 0) + mun * (0.24 + Math.sin(t * 8) * 0.04) + this.press * 0.12, dt) - skall * 0.24 * (1 - ner) + graver * 0.34 + nosar * 0.2 - ylar * 0.16;
-    f.kropp.rotation.x = bojd + dricker.kropp;
+    f.kropp.rotation.x = bojd + dricker.kropp + rygg * PA_RYGG.kropp;
     f.kropp.rotation.z = this.roll.steg(-svang * 0.028 * Math.min(1, fart * 1.5) + Math.sin(g) * 0.06 * gar, dt);
     // På rygg åmar sig hela kroppen från sida till sida.
     f.kropp.rotation.y = Math.sin(g) * 0.07 * gar + Math.sin(t * 9) * 0.2 * rygg;
@@ -292,7 +294,7 @@ export class Rorelse {
     const upp = ser ? klam(ser.upp, 0.5) : this.blick.upp * fri;
     f.huvud.rotation.y = this.sida.steg(sida, dt);
     f.huvud.rotation.z = this.lut.steg(-svang * 0.02 + this.blick.lut * fri - Math.sin(g) * 0.05 * gar, dt);
-    f.huvud.rotation.x = this.nick.steg(-bojd * 0.6 + Math.sin(g * 2 - 0.7) * 0.15 * gar - upp + (h.knuffar ? 0.3 : 0) + (h.haller ? 0.28 : 0) + ner * 0.2 + (h.luft ? klam(-vy * 0.035, 0.3) : 0) + this.press * 0.25, dt) - skall * 0.42 + graver * (0.3 + Math.sin(this.gravTid * 17) * 0.12) - rygg * (0.42 + Math.sin(t * 9 + 1) * 0.12) + nosar * (0.62 + Math.max(0, Math.sin(t * 15)) * 0.09) - ylar * (0.85 + Math.sin(t * 5) * 0.05);
+    f.huvud.rotation.x = this.nick.steg(-bojd * 0.6 + Math.sin(g * 2 - 0.7) * 0.15 * gar - upp + (h.knuffar ? 0.3 : 0) + (h.haller ? 0.28 : 0) + ner * 0.2 + (h.luft ? klam(-vy * 0.035, 0.3) : 0) + this.press * 0.25, dt) - skall * 0.42 + graver * (0.3 + Math.sin(this.gravTid * 17) * 0.12) + rygg * (PA_RYGG.nick + Math.sin(t * 9 + 1) * 0.12) + nosar * (0.62 + Math.max(0, Math.sin(t * 15)) * 0.09) - ylar * (0.85 + Math.sin(t * 5) * 0.05);
     f.huvud.rotation.x += dricker.huvud;
     f.huvud.rotation.z += Math.sin(t * 9 + 0.8) * 0.28 * rygg + Math.sin(t * 46 + 0.9) * 0.3 * skakar;
     f.huvud.position.z = f.huvud.userData.z ??= f.huvud.position.z;
@@ -510,7 +512,7 @@ export class Hund {
       const c = k.kropp.hojd * stor * 0.42, ut = (Math.sin(rull.v) * 0.9 + Math.sin(t * 9) * 0.12 * rull.rygg) * c;
       f.g.position.x += Math.cos(nos) * ut;
       f.g.position.z -= Math.sin(nos) * ut;
-      f.g.position.y += (1 - Math.cos(rull.v)) * c - Math.sin(rull.v / 2) ** 2 * c * 0.12;
+      f.g.position.y += (1 - Math.cos(rull.v)) * c + Math.sin(rull.v / 2) ** 2 * c * PA_RYGG.upp;
       f.g.rotation.z = rull.v + Math.sin(t * 9 + 0.6) * 0.16 * rull.rygg + Math.sin(t * 46) * 0.13 * rull.skakar;
     }
     if (b.skakar) f.g.rotation.z += Math.sin(t * 46) * 0.13 * b.skakar;
@@ -542,6 +544,8 @@ export class Hund {
     }
     this.ring.rita(f.g.position.x, under, f.g.position.z, dt);
     f.huvud.position.y = f.huvud.userData.y ??= f.huvud.position.y;
+    f.huvud.position.y -= rull.rygg * PA_RYGG.hals[0];
+    f.huvud.position.z += rull.rygg * PA_RYGG.hals[1];
     if (uppe && ner) {
       f.g.rotation.x = K.vrid * ner;
       f.g.position.x += Math.sin(nos) * K.fram * ner;

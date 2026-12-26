@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { visad } from './vyn';
 import * as THREE from 'three';
 import { INST } from '../src/installningar';
@@ -8,6 +8,7 @@ import { Kompis } from '../src/regler/kompis';
 import { STILLA } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
 import { FJALL, SKALNR, norrskensfjallet as bana } from '../src/varldar/norrskensfjallet';
+import { Slang } from '../src/spelskarm/slang';
 import { spelare, stall } from './spela';
 
 /** Det som syns på fjället, mätt i hela bilden. */
@@ -70,3 +71,26 @@ test('på toppen är halsduken stor i bild när de drar, och när kapitlet är k
     expect({ i, nere: nere < 0.945, uppe: uppe > 0.77 }).toEqual({ i, nere: true, uppe: true });
   }
 }, 120000);
+test('gondolens draglina är knuten i pålen på kanten, från det att den syns tills vajern har brustit', async () => {
+  const d = FJALL.gondol, v = await skapa(vidSkal(2, [...lostaFore(bana, 2), 'snokanonen', ...FJALL.bagar.map((q) => q.id), 'bjornen', 'bjornungen'])), k = [new Kompis(true), new Kompis(true)];
+  stall(v, L, 3, -353, d.fran[1]), stall(v, S, 0, -353, d.fran[1]);
+  // Var varje rep slutar just nu.
+  const andar = new Map<Slang, THREE.Vector3>(), satt = vi.spyOn(Slang.prototype, 'satt').mockImplementation(function (this: Slang, p) { andar.set(this, p.at(-1)!.clone()); });
+  const b = await visad(v), pale = new THREE.Vector3(...d.linpale);
+  let langst = 0, bilder = 0;
+  for (let n = 0; n < 60 / INST.steg && f(v).gondolen.lage !== 'framme'; n++) {
+    v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+    v.handelser.length = 0;
+    andar.clear();
+    b.rita();
+    if (n < 30 || n % 6 || f(v).gondolen.lage !== 'drar') continue;
+    // Avståndet till pålen, som är 1,4 meter hög och 0,12 meter tjock.
+    langst = Math.max(langst, Math.min(...[...andar.values()].map((p) => Math.hypot(p.x - pale.x, p.z - pale.z) + Math.max(0, p.y - pale.y - 1.4, pale.y - p.y))));
+    bilder++;
+  }
+  satt.mockRestore();
+  expect(bilder).toBeGreaterThan(50);
+  expect(langst).toBeLessThan(0.16);
+  // Den som springer förbi ska inte gå rakt igenom pålen.
+  expect(FJALL.hinder.some((h) => h.x === pale.x && h.z === pale.z && h.r >= 0.12)).toBe(true);
+});

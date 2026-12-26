@@ -42,15 +42,17 @@ export function dorrarna(vy: Varldsvy) {
   });
 }
 
-/** Plattan sjunker när någon står på den, och bredvid sitter öglan som repet är knutet i. */
+/** Plattan sjunker när någon står på den, och bredvid sitter öglan som repet är knutet i. Svaret är knuten överst i ringen, som följer med ner. */
 function plattan(vy: Varldsvy, q: PortLage, till: V): V {
   const { knapp } = q.p, dit = Math.atan2(till.z - knapp.z, till.x - knapp.x), fast = v3(knapp.x + Math.cos(dit) * (knapp.r + 0.32), 0.24, knapp.z + Math.sin(dit) * (knapp.r + 0.32));
   const skiva = vy.lagg(platta(knapp.r, knapp.vem), knapp.x, 0.1, knapp.z), ogla = vy.lagg(utanSkugga(sak(ihop([pa(ring(0.2, 0.065, STOLPE), 0, 0.08, 0, [0, -dit, 0]), pa(cyl(0.26, 0.34, 0.18, '#a5763f', 12), 0, -0.1, 0)]), 0.03)), fast.x, fast.y - 0.02, fast.z);
+  const knut = v3(fast.x + Math.cos(dit) * 0.14, ogla.position.y + 0.22, fast.z + Math.sin(dit) * 0.14);
   vy.uppdatera.push((_, dt) => {
     skiva.position.y = mot(skiva.position.y, q.tryckt ? 0 : 0.1, dt * 15);
     ogla.position.y = mot(ogla.position.y, fast.y - 0.02 - (q.tryckt ? 0.07 : 0), dt * 15);
+    knut.y = ogla.position.y + 0.22;
   });
-  return fast;
+  return knut;
 }
 /** Hur öppen den är, 0–1. Den slår upp med lite fjädring. */
 function fjader(q: PortLage, styv: number) {

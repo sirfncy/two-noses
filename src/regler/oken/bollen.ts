@@ -6,6 +6,8 @@ import type { Styrning } from '../styrning';
 import type { Byggare, Kraft, Kroppen } from '../tillagg';
 import type { HundLage, Varld } from '../varld';
 
+/** Kroppens radie jämfört med bollens. Är den mindre hamnar den som knuffar med huvudet inne i sanden. */
+const KANT = 1;
 const DT = INST.steg, N = INST.oken.boll;
 
 /** Bollen av sand vid dynens fot, muren tvärs över öknen som den ska igenom, och blomman där skarabén vilar. */
@@ -62,7 +64,7 @@ export class Bollen {
   constructor(private v: Varld, private bygg: Byggare, readonly d: Bollplan) {
     this.z = this.hogst = d.z;
     this.y = 0;
-    this.kropp = bygg.rund(d.x, d.r * 1.62, d.z, d.r * 0.9, d.r * 1.62, true);
+    this.kropp = bygg.rund(d.x, d.r * 1.62, d.z, d.r * KANT, d.r * 1.62, true);
     this.toppen = bygg.rund(d.x, d.r * 2, d.z, d.r * 0.56, d.r * 1.2, true);
     this.mur = [
       bygg.block({ x: d.x, topp: d.mur.topp, z: d.mur.z, b: d.mur.b, h: d.mur.topp - d.topp + 0.3, d: d.mur.d, typ: 'osynlig' }),
@@ -113,7 +115,7 @@ export class Bollen {
   /** Står hunden bakom bollen, så nära att den rör vid den? */
   bakom(i: 0 | 1) {
     const h = this.v.hundar[i], { x, r } = this.d, dz = h.z - this.z;
-    return !h.ombord && !h.bubbla && dz > r * 0.45 && Math.hypot(h.x - x, dz) < r * 0.9 + this.v.typer[i].kropp.radie + 0.35 && h.y < this.mark(h.z) + 1;
+    return !h.ombord && !h.bubbla && dz > r * 0.45 && Math.hypot(h.x - x, dz) < r * KANT + this.v.typer[i].kropp.radie + 0.35 && h.y < this.mark(h.z) + 1;
   }
   private stall() {
     const { x, r } = this.d;
@@ -166,7 +168,7 @@ export class Bollen {
     this.hogst = Math.min(this.hogst, this.z);
     v.hundar.forEach((h, i) => {
       // Ingen kläms: den som står framför glider undan åt sidan, och den som står bakom följer med ner.
-      const dx = h.x - d.x, nara = Math.hypot(dx, h.z - this.z) < d.r * 0.9 + v.typer[i].kropp.radie + 0.15;
+      const dx = h.x - d.x, nara = Math.hypot(dx, h.z - this.z) < d.r * KANT + v.typer[i].kropp.radie + 0.15;
       if (nara && h.z < this.z && this.fart < -0.1) this.bygg.skjuts(i as 0 | 1, (dx < 0 ? -1 : 1) * 4, 0);
       if (nara && h.z > this.z && this.fart > 0.1) this.bygg.skjuts(i as 0 | 1, 0, this.fart + 0.4);
     });
@@ -202,7 +204,7 @@ export class Bollen {
     if (this.lage !== 'ligger') return h.z < d.mur.z ? null : { x, z: d.slut - 0.6, nara: 0.3 };
     const [bx, , bz] = d.blomma;
     if (liten && this.stark <= 0 && this.bagge !== 'till' && this.z < d.fot) return { x: bx + 1.4, z: bz + 1.2, nara: 0.5, gor: 'skall' };
-    return { x, z: this.z + d.r * 0.9 + 0.35, nara: 0.4, gor: liten && this.stark <= 0 ? 'skall' : undefined };
+    return { x, z: this.z + d.r * KANT + 0.35, nara: 0.4, gor: liten && this.stark <= 0 ? 'skall' : undefined };
   }
   /** Datorns hund: den stora lutar sig mot bollen hela tiden, och den lilla hämtar skarabén så snart vännen står rätt. */
   kompis(i: 0 | 1, s: Styrning, ledare: boolean): Styrning | null {
@@ -213,7 +215,7 @@ export class Bollen {
       return h.z > d.kron + 0.8 ? ga(s, h, x, d.kron + 0.4, 0.2) : { ...s, x: klam((x - h.x) * 0.8, -1, 1), z: -1 };
     }
     if (this.lage !== 'ligger' || h.z > d.z + 9 || h.z < d.mur.z || (ledare ? v.moment()?.id !== 'skaraben' : langt > 13)) return null;
-    const x = d.x + (liten ? -0.72 : 0.72), bak = this.z + d.r * 0.9 + v.typer[i].kropp.radie;
+    const x = d.x + (liten ? -0.72 : 0.72), bak = this.z + d.r * KANT + v.typer[i].kropp.radie;
     if (liten && this.stark <= 0 && this.bagge !== 'till') {
       const redo = this.z > d.fot ? langt < d.r + 2.6 : this.haller || this.fart > 1;
       const [bx, , bz] = this.bagge === 'hem' ? d.blomma : this.sits(), mal: [number, number] = this.bagge === 'boll' ? [x, bak + 0.5] : [bx + 1.4, bz + 1.2];
@@ -225,6 +227,6 @@ export class Bollen {
     return { ...s, x: klam((x - h.x) * 0.8, -1, 1), z: -1 };
   }
   runt(): [number, number, number][] {
-    return this.lage === 'ligger' ? [[this.d.x, this.z, this.d.r * 0.9]] : [];
+    return this.lage === 'ligger' ? [[this.d.x, this.z, this.d.r * KANT]] : [];
   }
 }

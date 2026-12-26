@@ -29,6 +29,8 @@ const ROD = '#cf5642', SLITEN = '#e39a80', ROST = '#8c5340', GRADDE = '#f3e5cd',
 const LYKTA: P3 = [-1.24, 1.4, -0.42];
 /** Linan som den stora drar i går in över kanten till vänster och ut mitt fram, ovanför ryggen. */
 const IN: P3 = [-1.22, 1.56, 0.62], UT: P3 = [0.04, 1.62, -1.42];
+/** Så högt upp på pålen sitter draglinans knut. */
+const LINKNUT = 1.12;
 /** Så långt före det bortre fästet som vajern är nött. */
 const NOTT = 1.35;
 
@@ -161,13 +163,18 @@ export class Gondolvy {
       pa(driva(0.24, 0.2, 0.24, 5), vid[0] + 0.1, a[1] + 0.86, vid[1]), pa(driva(0.5, 0.16, 0.2, 6), a[0] - 0.8, a[1] + 0.38, a[2]), pa(driva(0.7, 0.36, 0.6, 7), vid[0], golv, vid[1]), pa(driva(0.4, 0.3, 0.36, 8), vid[0] - 1.7, golv, vid[1] + 1.9));
     // Vajern hänger ner mot hjulet, som sitter i ett järn under den.
     for (const [x, z] of d.stolpar) {
+      // Marken sluttar bakåt, så staget går längre ner än stolpen.
       const s = Math.sign(x), bag = [0, 0.25, 0.5, 0.75, 1].map((f): P3 => [x + (b[0] - x) * f, topp - 0.65 * (1 - (1 - f) ** 2), z + (b[2] - z) * f]);
       kall.lagg(z,
         stock([x, mark - 0.8, z], [x + s * 0.12, topp + 0.35, z], 0.17), ror(bag, 0.05, '#4a5376', 16, 6), pa(boll(0.13, JARN, 10), x - s * 0.12, topp, z),
-        ror([[x + s * 0.1, topp, z], [x + s * 1.1, mark + 3.4, z - 1.2], [x + s * 1.9, mark - 0.6, z - 2.1]], 0.035, '#8b93b8', 10, 6),
+        ror([[x + s * 0.1, topp, z], [x + s * 1.1, mark + 3.4, z - 1.2], [x + s * 1.9, mark - 1.3, z - 2.1]], 0.035, '#8b93b8', 10, 6),
         pa(driva(0.27, 0.22, 0.27, 9 + s), x + s * 0.12, topp + 0.45, z), pa(driva(0.9, 0.4, 0.8, 11 + s), x, mark, z + 0.1));
     }
     kall.lagg(b[2], pa(boll(0.19, JARN, 12), b[0], b[1] + 0.1, b[2], [0, 0, 0], [0.7, 1, 1.5]), stock([b[0], b[1] + 0.1, b[2]], [b[0], topp - 0.62, b[2]], 0.05, JARN), pa(driva(0.2, 0.1, 0.16, 10), b[0], topp - 0.58, b[2]));
+    // Pålen som draglinan är knuten i, med två varv runt.
+    const [lx, ly, lz] = d.linpale;
+    kall.lagg(lz, stock([lx, ly - 0.4, lz], [lx + 0.05, ly + 1.4, lz], 0.12), stock([lx + 0.75, ly - 0.2, lz - 0.75], [lx + 0.05, ly + 0.95, lz - 0.02], 0.065),
+      ...[0, 1].map((k) => pa(farga(new THREE.TorusGeometry(0.135, 0.038, 6, 14), () => '#d8b97a'), lx + 0.03, ly + LINKNUT + k * 0.075, lz, [P / 2, 0, 0])), pa(driva(0.2, 0.15, 0.2, 13), lx + 0.05, ly + 1.44, lz), pa(driva(0.5, 0.24, 0.44, 14), lx, ly, lz));
     // Drivan där den kör in nosen.
     const [sx, sy, sz] = d.kana.at(-1)!;
     kall.lagg(sz, pa(farga(snonat([[[-0.2, 0.2, 0], [-1.5, 0.3, 0.2], 1, 1.25, 0.5], [[-0.9, 0.2, -1.2], [-0.9, 0.3, 1.4], 1, 0.85, 0.5], [[-1.7, 0.7, -0.3], [-1.7, 0.7, -0.3], 0.95, 0.95, 0.5]], [[-3.6, -0.15, -2.8], [1.3, 2.1, 2.7]], 0.2).toNonIndexed(), (x, y, z) => bland(SNO.mellan, '#ffffff', y * 0.7 + 0.12 + (brus(x, y, z) - 0.5) * 0.4)), sx, sy, sz));
@@ -317,7 +324,7 @@ export class Gondolvy {
     this.tradar.klar();
 
     // Linan går från stolpen, in över kanten, förbi den storas svans och vidare till nästa stolpe.
-    const start = new V3(A.x - 2.18, d.fran[1] + 1.62, A.z), slut = new V3(B.x + 2.2, B.y - 2.75, B.z - 0.4), in_ = i(IN), ut = i(UT), stor = this.vy.v.hundar[this.vy.v.med('klibb')];
+    const start = new V3(A.x - 2.18, d.fran[1] + 1.62, A.z), slut = new V3(d.linpale[0] - 0.06, d.linpale[1] + LINKNUT, d.linpale[2] + 0.1), in_ = i(IN), ut = i(UT), stor = this.vy.v.hundar[this.vy.v.med('klibb')];
     // Svansen håller på samma ställe i linan medan gondolen dras dit, och tar sedan ett nytt tag längre fram.
     const drag = klam(q.tag / 0.75), langs = q.tag ? mot(1.28, 0.42, mjukt(drag)) + 0.86 * mjukt((q.tag - 0.75) / 0.25) : 1.28;
     this.tag += (langs - this.tag) * Math.min(1, dt * 30);
@@ -330,7 +337,9 @@ export class Gondolvy {
     }), () => 0.034);
     else {
       const f0 = mjukt(brast / 0.9);
-      this.lina.satt(Array.from({ length: 16 }, (_, k) => { const f = k / 15; return new V3(mot(mot(start.x, slut.x, f), slut.x - 0.3 * f, f0), mot(mot(start.y, slut.y, f), slut.y - (1 - f) * 3.6, f0), mot(mot(start.z, slut.z, f), slut.z + 0.5 * (1 - f), f0)); }), () => 0.034);
+      // Den fallna linan sitter kvar i pålen, ligger ut till kanten och hänger ner utför stupet.
+      const [px, py, pz] = d.linpale, vila = new THREE.CatmullRomCurve3([[px - 0.35, py - 3.2, pz + 1.22], [px - 0.3, py - 1.4, pz + 1.18], [px - 0.28, py + 0.02, pz + 1.04], [px - 0.2, py + 0.06, pz + 0.6], slut.toArray()].map((p) => new V3(...(p as P3))));
+      this.lina.satt(Array.from({ length: 16 }, (_, k) => start.clone().lerp(slut, k / 15).lerp(vila.getPoint(k / 15), f0)), () => 0.034);
     }
   }
 }

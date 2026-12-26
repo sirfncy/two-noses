@@ -167,7 +167,8 @@ vec3 fv=normalize(normalize(cameraPosition-vQ)+normalize(fackla.xyz-vQ));bv+=vec
     ...[-1, 1].map((k) => kantad(pa(cyl(0.17, 0.22, RAM.y + 2, '#8a5a34', 11), k * RAM.x, RAM.y / 2 - 1, 0))), kantad(pa(cyl(0.17, 0.17, RAM.x * 2 + 0.9, '#a06c3e', 11), 0, RAM.y, 0, [0, 0, P / 2])),
     ...[-1, 1].map((k) => kantad(pa(cyl(0.09, 0.09, 1.5, '#a06c3e', 9), k * (RAM.x - 0.5), RAM.y - 0.5, 0, [0, 0, k * P / 4]))), ...[-1, 1].flatMap((k) => [0, 1, 2].map((i) => kantad(pa(ring(0.2, 0.035, '#ecd9a6', P * 2, [6, 18]), k * RAM.x, RAM.y - 0.12 + i * 0.09, 0, [P / 2, 0, 0]), 0.4))), kantad(pa(cyl(0.03, 0.03, 0.4, '#6b7390', 7), 0, RAM.y - 0.22, 0.24), 0.5),
   ]), BRO.x, 0, RAM.z);
-  fast.sten.lagg(ihop([kantad(pa(cyl(0.09, 0.12, 1.0, '#8a5a34', 10), 0, 0.42, 0)), kantad(pa(boll(0.13, F.guldmork, 10), 0, 0.94, 0), 0.7), kantad(pa(cyl(0.03, 0.03, 0.62, '#6b7390', 7), GA.mitt - GA.rep[0], hjul1.y + 0.28, -0.05), 0.5)]), GA.rep[0], 0, GA.rep[2]);
+  // Pinnen som repet är knutet i, och järnet som den första trissan hänger i. Det går ända upp i berget.
+  fast.sten.lagg(ihop([kantad(pa(cyl(0.09, 0.12, 1.0, '#8a5a34', 10), 0, 0.42, 0)), kantad(pa(boll(0.13, F.guldmork, 10), 0, 0.94, 0), 0.7), kantad(pa(cyl(0.03, 0.03, 1.5, '#6b7390', 7), GA.mitt - GA.rep[0], hjul1.y + 0.72, -0.05), 0.5)]), GA.rep[0], 0, GA.rep[2]);
   // Bjälken som de sovande fladdermössen hänger i.
   const saker = new Samling(0.045), bro = saker.lagg(vy, bron(), BRO.x, 0, BRO.z0 + 0.04), snurr = [hjul1, hjul2].map((p) => saker.lagg(vy, trissa(), p.x, p.y, p.z)), eld = saker.lagg(vy, facklan(), fat[0][0], 1.1, fat[0][1]);
   saker.bygg(vy, (Z0 + Z1) / 2, Z0 - Z1 + 12);
