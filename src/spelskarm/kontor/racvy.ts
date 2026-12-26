@@ -152,11 +152,34 @@ function dorrarna({ vy, k }: Scen) {
   });
 }
 
+/** Pyntet på väggen vid starten: vimplar i bågar, en målad rand som drar mot porten och två affischer med stolen och bucklan. */
+function startpynt(z: number, b: number): G[] {
+  const del: G[] = [], VIMPEL = ['#e0564b', CREME, '#3f8fc8', GULD], platta = (s: THREE.Shape, f: string) => farga(new THREE.ShapeGeometry(s, 10), f);
+  const flagga = (f: string) => platta(new THREE.Shape().moveTo(-0.34, 0).lineTo(0.34, 0).lineTo(0, -0.86).closePath() as THREE.Shape, f);
+  for (const q of [-1, 1]) {
+    // Två bågar på var sida om skylten, med ett snöre som hänger i mitten.
+    for (const [a, c] of [[3.6, 8.6], [8.6, 13.6]]) {
+      const y = (u: number) => 5.75 - 0.95 * (1 - (2 * u - 1) ** 2);
+      del.push(ror(Array.from({ length: 9 }, (_, i): [number, number, number] => [q * blanda(a, c, i / 8), y(i / 8), z + 0.05]), 0.04, '#6b4a3c', 12, 4), pa(boll(0.13, GULD, 8), q * a, y(0), z + 0.08));
+      for (let i = 0; i < 6; i++) { const u = (i + 0.5) / 6; del.push(pa(flagga(VIMPEL[(i + (a > 5 ? 2 : 0)) % 4]), q * blanda(a, c, u), y(u), z + 0.07, [0, 0, q * (2 * u - 1) * 0.3])); }
+    }
+    // Randen är röd med en smal ljus kant, och pilarna i den pekar mot porten.
+    del.push(pa(brada(14 - b - 0.9, 0.72, 0.04, '#d9544a'), (q * (14 + b + 0.9)) / 2, 2.05, z), pa(brada(14 - b - 0.9, 0.12, 0.05, CREME), (q * (14 + b + 0.9)) / 2, 2.52, z));
+    for (let i = 0; i < 6; i++) del.push(pa(platta(new THREE.Shape().moveTo(0, 0.26).lineTo(0.28, 0.26).lineTo(0.6, 0).lineTo(0.28, -0.26).lineTo(0, -0.26).lineTo(0.32, 0).closePath() as THREE.Shape, CREME), q * (13.2 - i * 1.6), 2.05, z + 0.05, [0, q > 0 ? P : 0, 0]));
+    // Affischerna.
+    const x = q * 8.6, y = 3.55, f = q > 0 ? '#3f8fc8' : '#e8a27c';
+    del.push(pa(brada(1.9, 1.7, 0.05, CREME), x, y, z + 0.02, [0, 0, q * 0.04]), pa(brada(1.66, 1.46, 0.06, f), x, y, z + 0.03, [0, 0, q * 0.04]));
+    if (q > 0) del.push(pa(platta(new THREE.Shape().moveTo(-0.42, 0.48).lineTo(0.42, 0.48).quadraticCurveTo(0.4, -0.12, 0.08, -0.18).lineTo(0.08, -0.4).lineTo(0.3, -0.54).lineTo(-0.3, -0.54).lineTo(-0.08, -0.4).lineTo(-0.08, -0.18).quadraticCurveTo(-0.4, -0.12, -0.42, 0.48).closePath() as THREE.Shape, '#ffd23f'), x, y, z + 0.08), ...[-1, 1].map((s) => pa(ring(0.17, 0.045, '#ffd23f', P * 2, [4, 14]), x + s * 0.46, y + 0.2, z + 0.07, [0, 0, 0], [1, 1, 0.3])));
+    else del.push(pa(brada(0.7, 0.62, 0.03, '#5d6884'), x - 0.12, y + 0.26, z + 0.08), pa(brada(0.92, 0.2, 0.03, '#5d6884'), x, y - 0.16, z + 0.08), pa(brada(0.1, 0.3, 0.03, K.mork), x, y - 0.38, z + 0.08), ...[-0.3, 0, 0.3].map((d) => pa(farga(new THREE.CircleGeometry(0.09, 12), K.mork), x + d, y - 0.55, z + 0.1)), ...[0, 1, 2].map((i) => pa(brada(0.3, 0.05, 0.03, CREME), x - 0.66 + i * 0.05, y + 0.3 - i * 0.24, z + 0.08)));
+  }
+  return del;
+}
+
 /** Startdörren som rullar upp, och branddörren i mål som slår igen bakom dem. Väggarna går tvärs över hela rummet. */
 function andarna({ vy, k }: Scen) {
   const T = 6.2, vagg = (z: number, b: number, h: number, f: string): G[] => [...[-1, 1].flatMap((s) => [pa(lada(14 - b, T, 0.5, f, 0.08), s * (b + (14 - b) / 2), T / 2, z), pa(lada(14 - b, 1.1, 0.58, '#8fa9c4', 0.08), s * (b + (14 - b) / 2), 0.55, z), pa(lada(0.4, h, 0.8, RAM, 0.09), s * (b + 0.1), h / 2, z)]), pa(lada(b * 2 + 0.3, T - h, 0.52, f, 0.08), 0, (T + h) / 2, z), pa(lada(28, 0.3, 0.8, CREME, 0.08), 0, T, z)];
   const z0 = RACET.start, z1 = RACET.mal + 0.6, b0 = 2.9, h0 = 3.8, rutor = (z: number, y: number) => Array.from({ length: 24 }, (_, i) => pa(brada(0.5, 0.42, 0.06, (i % 12 + (i > 11 ? 1 : 0)) % 2 ? '#fffdf6' : K.mork), ((i % 12) - 5.5) * 0.5, y + (i > 11 ? 0.42 : 0), z));
-  skarmen(vy, z0, 2, [...vagg(z0, b0, h0, '#ecd9bd'), pa(lada(6.6, 1.3, 0.3, CREME, 0.1), 0, h0 + 0.95, z0 + 0.34), ...rutor(z0 + 0.52, h0 + 0.74)], 0.05, malet);
+  skarmen(vy, z0, 2, [...vagg(z0, b0, h0, '#ecd9bd'), pa(lada(6.6, 1.3, 0.3, CREME, 0.1), 0, h0 + 0.95, z0 + 0.34), ...rutor(z0 + 0.52, h0 + 0.74), ...startpynt(z0 + 0.36, b0)], 0.05, malet);
   const S = new Samling(0.05), L = 9, port = S.lagg(vy, Array.from({ length: L }, (_, i) => pa(kloss(b0 * 2 - 0.1, h0 / L + 0.01, 0.16, i % 2 ? K.rod : CREME, 0.05), 0, -(i + 0.5) * (h0 / L), 0)), 0, h0, z0);
   S.bygg(vy, z0, 3, malet);
   // Branddörrarna i mål är öppna tills de har farit igenom.

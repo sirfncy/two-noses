@@ -25,12 +25,15 @@ function portratt(n: number): G {
   }
   huvud.push(pa(ihop(kronan()), 0, 1.12, 0.06, [0, 0, luta], [0.72, 0.72, 0.16]));
   const ram: G[] = [pa(brada(b, h, 0.12, mitt), 0, 0, 0), ...[-1, 1].flatMap((q) => [pa(lada(0.5, h + 0.5, 0.42, GULD, 0.16), (q * b) / 2, 0, 0.08), pa(lada(b + 0.5, 0.5, 0.42, GULD, 0.16), 0, (q * h) / 2, 0.08)]), ...[-1, 1].flatMap((x) => [-1, 1].map((y) => pa(boll(0.42, '#ffe28a', 12), (x * b) / 2, (y * h) / 2, 0.22, [0, 0, 0], [1, 1, 0.6])))];
-  return ihop([...ram, pa(ihop(huvud), 0, -0.1, 0.14, [0, 0, luta * 0.5], [s, s, 1])]);
+  // Magen slutar bakom ramen, också på de största porträtten.
+  const kung = pa(ihop(huvud), 0, -0.1, 0.14, [0, 0, luta * 0.5], [s, s, 1]), p = kung.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, max(p.getY(i), -h / 2));
+  return ihop([...ram, kung]);
 }
 /** Klösträdet: en påle med rep, tre plattor och en boll som hänger. */
 function klostrad(): G {
   const del: G[] = [pa(kloss(3.9, 0.6, 3.9, '#c8574f', 0.2), 0, 0.3, 0), pa(cyl(0.72, 0.72, 11, '#e2bd84', 18), 0, 6, 0)];
-  for (let i = 0; i < 15; i++) del.push(pa(ring(0.74, 0.13, i % 2 ? '#d1a566' : '#ecd0a0', P * 2, [5, 20]), 0, 1 + i * 0.36, 0, [P / 2, 0, 0]));
+  for (let i = 0; i < 15; i++) del.push(pa(ring(0.74, 0.13, i % 2 ? '#d1a566' : '#ecd0a0', P * 2, [4, 17]), 0, 1 + i * 0.36, 0, [P / 2, 0, 0]));
   for (const [y, r, x] of [[6.6, 1.9, 0.5], [11.5, 1.7, -0.2]] as const) del.push(pa(skiva(r, 0.5, '#c8574f', 26), x, y, 0.2), pa(ring(r - 0.1, 0.24, LJUS, P * 2, [7, 28]), x, y + 0.45, 0.2, [P / 2, 0, 0]));
   return ihop([...del, pa(cyl(0.04, 0.04, 1.6, '#fff3e3', 6), 1.9, 5.9, 0.9), pa(boll(0.4, GULD, 14), 1.9, 5, 0.9)]);
 }
@@ -43,7 +46,7 @@ function garnkorg(): G {
 }
 /** Ett fönster med natten utanför: stjärnor och en måne. */
 function fonster(s: number): G {
-  const del: G[] = [pa(brada(4.6, 8.6, 0.1, '#2b2f63'), 0, 0, 0), pa(boll(0.95, '#fff0c0', 18), s * 0.9, 2.2, 0.06, [0, 0, 0], [1, 1, 0.05])];
+  const del: G[] = [pa(brada(4.6, 8.6, 0.1, '#2b2f63'), 0, 0, 0), pa(farga(new THREE.CircleGeometry(0.95, 24), '#fff0c0'), s * 0.9, 2.2, 0.09)];
   for (let i = 0; i < 11; i++) del.push(pa(boll(0.07 + (i % 3) * 0.03, '#fff6d8', 6), sin(i * 7.3) * 1.9, cos(i * 4.1) * 3.7, 0.07, [0, 0, 0], [1, 1, 0.2]));
   for (const x of [-2.4, 0, 2.4]) del.push(pa(lada(x ? 0.4 : 0.2, 9, 0.3, '#fffaf0', 0.08), x, 0, 0.12));
   for (const y of [-4.4, 0.9, 4.4]) del.push(pa(lada(5.2, y === 0.9 ? 0.2 : 0.4, 0.3, '#fffaf0', 0.08), 0, y, 0.12));
@@ -52,17 +55,26 @@ function fonster(s: number): G {
   del.push(pa(piller(0.14, 8, GULD), 0, 4.95, 0.42, [0, 0, P / 2]));
   return ihop(del);
 }
+/** Var porträtten hänger längs väggarna, och hur högt lamporna över dem sitter. */
+const LAMPZ = [-957.5, -967.8, -978.1], LAMPY = 13.9;
 const golvet = malatMaterial('chefsgolv', `
 {vec2 w=vRum-vec2(0.,${(Z0 - 19.5).toFixed(1)}),q=mat2(.7071,-.7071,.7071,.7071)*w/2.3;vec2 ruta=floor(q),f=fract(q);float o=mod(ruta.x+ruta.y,2.),s=o<.5?f.x:f.y,l=o<.5?f.y:f.x,n=floor(s*4.);
 float ton=h3(vec3(ruta*1.7+n,o)+.5);vec3 tra=mix(vec3(.56,.31,.19),vec3(.72,.44,.27),ton);float k=min(min(fract(s*4.),1.-fract(s*4.))*.25,min(l,1.-l));tra*=mix(.62,1.,smoothstep(.0,.022,k));
 float d=length(w/vec2(12.2,10.6)),v=atan(w.x/12.2,w.y/10.6);
+tra*=mix(1.06,.66,smoothstep(1.,1.75,d));
 vec3 m=mix(vec3(.66,.13,.2),vec3(.74,.19,.25),step(.5,fract(d*9.)));
 m=mix(m,vec3(1.,.72,.2),smoothstep(.012,.0,abs(d-.93)-.016)+smoothstep(.012,.0,abs(d-.6)-.01));
 // En krans av små kronor.
 float a=v*14./6.2832;vec2 c=vec2((fract(a)-.5)*3.6,(d-.765)*11.);float topp=.34+.42*abs(fract(c.x*1.5+.25)-.5)*2.;m=mix(m,vec3(1.,.72,.2),step(abs(c.x),.66)*step(-.42,c.y)*step(c.y,topp-.1));
-diffuseColor.rgb=mix(m,tra,smoothstep(.992,1.,d));}`);
+// Mitten ligger i ljuset, och längs kanten sitter en frans av tjocka trådar.
+m*=mix(1.13,.84,smoothstep(.05,1.,d));
+diffuseColor.rgb=mix(mix(m,tra,smoothstep(.992,1.,d)),vec3(.97,.84,.6)*mix(.8,1.,fract(v*22.)),smoothstep(.992,.997,d)*(1.-smoothstep(1.02,1.028,d))*smoothstep(.2,.3,abs(fract(v*22.)-.5)+.12));}`);
 const tapeten = malatMaterial('chefstapet', `
-{float u=vQ.x+vQ.z,b=fract(u/2.4);diffuseColor.rgb*=mix(1.,.9,step(.5,b));vec2 q=vec2(abs(fract(u/2.4+.25)-.5)*2.4,abs(fract(vQ.y/2.6)-.5)*2.6);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.83,.5),step(q.x*1.5+q.y,.3)*.8);}`);
+{float u=vQ.x+vQ.z,b=fract(u/2.4);diffuseColor.rgb*=mix(1.,.9,step(.5,b));vec2 q=vec2(abs(fract(u/2.4+.25)-.5)*2.4,abs(fract(vQ.y/2.6)-.5)*2.6);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.83,.5),step(q.x*1.5+q.y,.3)*.8);
+// Varje porträtt har en lampa av mässing, och ljuset faller ner över väggen. Högst upp är det mörkt.
+diffuseColor.rgb*=mix(.9,.6,smoothstep(8.5,17.,vQ.y));
+float sida=step(abs(abs(vQ.x)-${(HALV - 0.01).toFixed(2)}),.005)*step(abs(vQ.z-(${LAMPZ[1].toFixed(1)})),15.4),z=abs(mod(vQ.z-(${LAMPZ[0].toFixed(1)})+5.15,10.3)-5.15),h=${LAMPY.toFixed(1)}-vQ.y;
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.8,.42),.72*sida*(1.-smoothstep(min(h*.3+1.4,3.),min(h*.5+2.6,5.1),z))*smoothstep(-.1,.3,h)*exp(-max(h,0.)*.07));}`);
 
 /** Allt som står still i rummet. Det ligger i en egen grupp, som bara syns när dörren dit har gått upp. */
 /** Lämnar tillbaka det som står fritt på golvet. */
@@ -81,7 +93,7 @@ export function chefsrummet(rot: THREE.Group): THREE.Object3D {
     for (let i = 0; i < 7; i++) stort.push(pa(lada(0.12, 2.6, 5, '#7b442d', 0.04), s * (HALV - 0.17), 2.15, Z0 - 4.6 - i * 6.05));
     stort.push(pa(lada(1.05, UTGANG.h + 0.7, 1.1, K.vit, 0.2), s * (UTGANG.b / 2 + 0.52), (UTGANG.h + 0.7) / 2, UTGANG.z - 0.12));
     platt.push(pa(fonster(s), s * 9.3, 10.6, bak + 0.5));
-    for (const [i, z] of [-957.5, -967.8, -978.1].entries()) platt.push(pa(portratt(i + (s > 0 ? 2 : 0)), s * (HALV - 0.2), 9.6, z, [0, (-s * P) / 2, 0]));
+    for (const [i, z] of LAMPZ.entries()) platt.push(pa(portratt(i + (s > 0 ? 2 : 0)), s * (HALV - 0.2), 9.6, z, [0, (-s * P) / 2, 0]), pa(brada(0.5, 0.3, 2.6, GULD), s * (HALV - 0.95), LAMPY, z, [0, 0, s * 0.35]), pa(brada(0.8, 0.12, 0.16, '#c8902a'), s * (HALV - 0.45), LAMPY + 0.1, z), pa(brada(0.4, 0.05, 2.4, '#fff3c4'), s * (HALV - 1), LAMPY - 0.17, z, [0, 0, s * 0.35]));
   }
   stort.push(pa(lada(UTGANG.b + 3, 1.1, 1.3, K.vit, 0.22), 0, UTGANG.h + 0.75, UTGANG.z - 0.1), pa(lada(UTGANG.b + 3.6, 0.34, 1.6, K.vit, 0.12), 0, UTGANG.h + 1.4, UTGANG.z - 0.1), pa(lada(UTGANG.b + 0.2, 0.08, 1.1, '#e9b44c', 0.04), 0, 0.03, UTGANG.z), pa(brada(UTGANG.b + 2, 4.4, 0.7, VAGG), 0, UTGANG.h + 2.9, bak));
   stort.push(stall(klostrad(), HORNEN.klos.x, 0, HORNEN.klos.z), stall(garnkorg(), HORNEN.korg.x, 0, HORNEN.korg.z));
@@ -124,6 +136,10 @@ export function stolssitsen(): G[] {
   rygg.moveTo(-b, 0).lineTo(-b, 6.6).quadraticCurveTo(-b, 9.4, 0, 9.6).quadraticCurveTo(b, 9.4, b, 6.6).lineTo(b, 0).closePath();
   const ut = (d: number, s: number, f: string, z: number) => pa(farga(new THREE.ExtrudeGeometry(rygg, { depth: d, bevelEnabled: true, bevelSize: 0.16, bevelThickness: 0.16, bevelSegments: 2, curveSegments: 12 }), f), 0, 0.1, z, [0, 0, 0], [s, s, 1]);
   del.push(ut(0.7, 1, GULD, -3.55), ut(0.5, 0.93, ROD, -3.05));
+  // Baksidan syns när stolen snurrar: rött tyg i guldram, med kungens krona på.
+  const bakpa = (s: THREE.Shape, f: string, z: number, [x, y, k]: V3) => pa(farga(new THREE.ShapeGeometry(s, 8), f), x, y, z, [0, P, 0], [k, k, 1]), krona = new THREE.Shape();
+  krona.moveTo(-1.3, 0).lineTo(-1.6, 1.7).lineTo(-0.75, 1).lineTo(0, 2.1).lineTo(0.75, 1).lineTo(1.6, 1.7).lineTo(1.3, 0).closePath();
+  del.push(bakpa(rygg, MORK, -3.73, [0, 0.75, 0.86]), bakpa(rygg, ROD, -3.74, [0, 0.95, 0.81]), bakpa(krona, GULD, -3.76, [0, 3.7, 1]), ...[-1.6, 0, 1.6].map((x) => pa(farga(new THREE.CircleGeometry(0.24, 12), '#ffe28a'), x, x ? 5.5 : 5.95, -3.77, [0, P, 0])));
   for (const y of [2.4, 4.6, 6.8]) for (const x of [-1.6, 0, 1.6]) del.push(pa(boll(0.16, GULD, 8), x, y, -2.36));
   for (const x of [-b, b]) del.push(pa(boll(0.55, GULD, 14), x * 0.98, 8.4, -3.1));
   for (const s of [-1, 1]) del.push(pa(piller(0.55, 3.6, MORK), s * 3.35, 2, -0.5, [P / 2, 0, 0]), pa(cyl(0.2, 0.2, 2.1, GULD, 10), s * 3.3, 0.8, 0.6));

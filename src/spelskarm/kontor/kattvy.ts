@@ -14,6 +14,7 @@ import { dorrbild, forstaVaggen, gavelsnitt, golvljuset } from './dorrvy';
 import { P, type V3 } from './form';
 import { film } from './film';
 import { glans } from './guldbandet';
+import { kattglans } from './kattglans';
 import { gung, Kattfigur, kronan, RAND, spannet, STALLNING, stjarna, type Min, type Stallning } from './kattfigur';
 import { Samling } from './samling';
 import { genomsnitt, VAGG } from './snitt';
@@ -139,10 +140,11 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
   const liten_krona = hundkronan(), sken = glans('#ffca45', 0.9, 0);
   liten_krona.visible = false;
   rum.add(sken);
+  const G_ = kattglans(rum);
 
   const tass = [new V(-3, 4, -976), new V(3, 4, -976)], tvinkel = [new V(), new V()], gang = { fas: 0, x: B.x, z: B.z }, min_: Min = { blund: 1, arg: 0, gap: 0, glad: 0, yr: 0, pupill: 0.5 };
   const svansen: V3[] = Array.from({ length: 6 }, () => [0, 0, 0]);
-  let inne = 0, dorrslag = 0, vaggoppen = 0, slag = 9, senast: 0 | 1 = 0, kronlut = 0, krontilt = 0, ryck = 9, spand = 0, ute = 0, forst = true, traff = 9;
+  let inne = 0, dorrslag = 0, vaggoppen = 0, slag = 9, senast: 0 | 1 = 0, kronlut = 0, krontilt = 0, ryck = 9, spand = 0, ute = 0, forst = true, traff = 9, stral = 0, glad = 0;
   const ettan = (i: 0 | 1, x: number, y: number, z: number, fart: number, dt: number) => tass[i].lerp(a.set(x, y, z), fart > 50 ? 1 : min(1, fart * dt));
   const luta = (i: 0 | 1, x: number, y: number, z: number, dt: number) => tvinkel[i].lerp(b.set(x, y, z), min(1, dt * 12));
   const lokalt = (o: THREE.Object3D, x: number, y: number, z: number, ut: THREE.Vector3) => o.localToWorld(ut.set(x, y, z));
@@ -150,18 +152,19 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
   return {
     handelse(sc, h) {
       const typ = h.typ.slice(7);
-      if (typ === 'kattsmack' || typ === 'kattfast') { sc.stot(typ === 'kattfast' ? 0.5 : 0.75); slag = 0; sc.varld?.puff(h.x, 0.3, h.z + 1, '#f4e2c4', 9, 4); }
-      if (typ === 'kattduns') sc.stot(1.3), figur.dallra(3.4), sc.varld?.puff(h.x, 0.3, h.z + 3, '#f4e2c4', 14, 6);
-      if (typ === 'kattvalter') figur.dallra(2);
+      if (typ === 'kattsmack' || typ === 'kattfast') { sc.stot(typ === 'kattfast' ? 0.5 : 0.75); slag = 0; sc.varld?.puff(h.x, 0.3, h.z + 1, '#f4e2c4', 9, 4); G_.damm(h.x, h.z, typ === 'kattfast' ? 3.2 : 4); }
+      if (typ === 'kattduns') G_.damm(B.x, B.z, 9, 0.9), sc.stot(1.3), figur.dallra(3.4), sc.varld?.puff(h.x, 0.3, h.z + 3, '#f4e2c4', 14, 6);
+      if (typ === 'kattvalter') figur.dallra(2), G_.damm(B.x, B.z + 2, 7);
+      if (typ === 'kattrygg') G_.damm(B.x, B.z, 10, 0.95), sc.stot(0.9), figur.dallra(3), sc.varld?.puff(B.x, 0.3, B.z + 5, '#f4e2c4', 12, 5);
       if (typ === 'kattstuds' || typ === 'kattmage') figur.dallra(2.4);
       if (typ === 'kattplopp') figur.dallra(1.1);
       if (typ === 'kattbett' || typ === 'kronryck') (ryck = 0), figur.dallra(1.4), sc.varld?.puff(h.x, h.y + 0.6, h.z + 0.6, '#ffe28a', 9, 3.4);
-      if (typ === 'kattyr' || typ === 'katthaka') figur.dallra(2.6), sc.stot(0.7), sc.varld?.puff(h.x, 0.3, h.z + 2, '#f4e2c4', 10, 5);
-      if (typ === 'kattistolen') figur.dallra(2.6), sc.stot(0.4);
-      if (typ === 'spannet') (ryck = 0), sc.varld?.puff(h.x, h.y, h.z + 4, '#ffe28a', 12, 4);
+      if (typ === 'kattyr' || typ === 'katthaka') G_.damm(B.x, B.z + 1, 7), figur.dallra(2.6), sc.stot(0.7), sc.varld?.puff(h.x, 0.3, h.z + 2, '#f4e2c4', 10, 5);
+      if (typ === 'kattistolen') G_.damm(B.stol.x, B.stol.z, 5.5), figur.dallra(2.6), sc.stot(0.4);
+      if (typ === 'spannet') (ryck = 0), (stral = 1), sc.stot(0.4), G_.stjarnor(krona.position.x, krona.position.y + 0.6, krona.position.z + 1.6, 14, 6), sc.varld?.puff(h.x, h.y, h.z + 4, '#ffe28a', 12, 4);
       if (typ === 'kattknuff') sc.varld?.puff(h.x, h.y, h.z, '#fff3e0', 6, 3);
-      if (typ === 'kronan') sc.stot(0.6), sc.varld?.puff(h.x, h.y + 2, h.z, '#ffe28a', 18, 6);
-      if (typ === 'kronanpa') (traff = 0), sc.varld?.puff(h.x, h.y + 0.4, h.z, '#ffe28a', 14, 3.4);
+      if (typ === 'kronan') (stral = 1), G_.stjarnor(krona.position.x, krona.position.y + 0.6, krona.position.z + 1.6, 26, 8), sc.stot(0.6), sc.varld?.puff(h.x, h.y + 2, h.z, '#ffe28a', 18, 6);
+      if (typ === 'kronanpa') (traff = 0), G_.stjarnor(h.x, h.y + 1.3, h.z - 0.6, 12, 4.8, 0.62), G_.damm(h.x, h.z, 2.4, 0.6), sc.varld?.puff(h.x, h.y + 0.4, h.z, '#ffe28a', 14, 3.4);
       if (typ === 'garnvarv') sc.varld?.puff(h.x, h.y, h.z, '#ffd0a0', 4, 2);
     },
     rita(bild, t, dt) {
@@ -193,6 +196,11 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
         bild.luft.intensity += (1.42 - bild.luft.intensity) * inne;
         bild.sol.color.lerp(farg.set('#ffe2b4'), inne);
         bild.sol.intensity += (1.75 - bild.sol.intensity) * inne;
+        // När kronan är av blir hela rummet varmare och ljusare.
+        glad = forst ? +(D >= 4) : mot(glad, +(D >= 4), 0.9, dt);
+        fog.color.lerp(farg.set('#b87a55'), glad * 0.6);
+        bild.luft.color.lerp(farg.set('#fff4d2'), glad * 0.7);
+        bild.luft.intensity += 0.16 * glad;
       }
       golv.u.styrka.value = 0.75 + 0.05 * sin(t * 1.3);
       golv.u.fot.value.set(sin(t * 0.7) * 2.2, 2 - cos(t * 0.5) * 1.3, 0);
@@ -342,7 +350,7 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
         H.updateWorldMatrix(true, false);
         H.localToWorld(b.set(0, KRONPLATS.y, KRONPLATS.z));
         if (!ute) (ute = 1), start.copy(krona.position);
-        krona.position.set(blanda(start.x, b.x, mjuk(f)), blanda(start.y, b.y, f * f) + sin(f * P) * 7.5, blanda(start.z, b.z, mjuk(f)));
+        krona.position.set(blanda(start.x, b.x, mjuk(f)), blanda(start.y, b.y, f * f) + sin(f ** 0.7 * P) * 5.2, blanda(start.z, b.z, mjuk(f)) + sin(f * P) * 1.8);
         krona.rotation.set(f * P * 4, f * 3, 0.36 * (1 - f));
         krona.scale.setScalar(blanda(1, KRONPLATS.s / KRONA, mjuk(f, 0.25, 0.95)));
         krona.visible = f < 1;
@@ -355,6 +363,19 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
       sken.position.copy(krona.position);
       (sken.material as THREE.ShaderMaterial).uniforms.styrka.value = D >= 4 ? 0.7 * exp(-max(0, q.sedan - 2)) : 0;
       sken.visible = D === 4;
+      // Strålarna står bakom kronan: ett ögonblick för varje spänne, hela vägen genom luften, och en stund till på den storas huvud. Sedan lyser de i springan när dörren går upp.
+      stral = mot(stral, 0, 1.5, dt);
+      const pahuvudet = D === 4 && B.krona >= 3 && q.sedan >= INST.kontor.katten.slut.landar, vid = lucka > 0 || D === 5, i_luften = D === 4 && B.krona >= 3 && !pahuvudet;
+      if (vid) G_.stralar.position.set(UTGANG.b / 2 - 0.5, 4.6, UTGANG.z + 0.5), (G_.u.bak.value = -3.5), (G_.u.r.value = 11), (G_.u.styrka.value = 0.8 * mjuk(lucka, 0, GLANT) * +(D === 4) + 0.8 * +(D === 5) * (1 - mjuk(sl, 0.4, 1.6)));
+      else {
+        // I luften ligger de bakom hela katten, och först när kronan har lämnat honom följer de med fram. Däremellan är de svaga, för då går ytan genom honom.
+        const fram = i_luften ? mjuk(q.sedan / INST.kontor.katten.slut.landar, 0.5, 0.95) : 0;
+        if (pahuvudet) G_.stralar.position.copy(b); else G_.stralar.position.copy(krona.position);
+        G_.u.bak.value = pahuvudet ? 0.8 : D === 4 ? blanda(10, 0.8, fram) : 4.5;
+        G_.u.r.value = pahuvudet ? 4.5 : blanda(D === 4 ? 12 : 9, 4.5, fram);
+        G_.u.styrka.value = i_luften ? 0.9 * (1 - 0.8 * sin(fram * P)) : pahuvudet ? 0.9 * (1 - mjuk(q.sedan, INST.kontor.katten.slut.landar + 0.3, INST.kontor.katten.slut.landar + 1.7)) : 0.9 * stral;
+      }
+      G_.rita(t, dt);
       spannen.forEach((g, i) => (g.rotation.x = B.krona > i ? 1.1 : 0));
       banden.forEach((band, i) => {
         const s_ = i ? 1 : -1, p = bandp[i], los = B.krona > i, H = figur.huvud;

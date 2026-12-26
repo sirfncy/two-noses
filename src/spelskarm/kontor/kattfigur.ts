@@ -55,12 +55,25 @@ const kropp = (lista: Klot[], steg: number, farg: (x: number, y: number, z: numb
 };
 /** Kroppen: magen, bröstet och låren smälter ihop. Origo är mitt i den. */
 const KROPPEN: Klot[] = [[[0.9, -0.75, 0.3], [0.9, -0.75, 0.3], 3.15, 3.15, 2], [[0, 1.5, 0], [0, 2.1, 0.5], 2.9, 2.35, 2], [[2.6, -1.9, 0.2], [2.7, -2.1, 1], 1.55, 1.4, 1.2]], PALSEN = klotfalt(KROPPEN);
+/** Punkten på magens päls rakt framför (x, y), en aning utanför. */
+function magpunkt(x: number, y: number): V3 {
+  let z = 7;
+  while (z > 0 && PALSEN(Math.abs(x), y, z) > 0) z -= 0.02;
+  return [x, y, z + 0.02];
+}
+/** Magen är ljusast i mitten och varmare utåt, så att man ser hur rund den är. */
+const MAGEN_ = Array.from({ length: 9 }, (_, i) => '#' + new THREE.Color(LJUS).lerp(new THREE.Color('#ecc4a2'), (i / 8) ** 1.6 * 0.7).getHexString());
 function kroppen(): G {
   return kropp(KROPPEN, 0.27, (x, y, z) => {
-    const bib = hypot(x * 0.8, (y + 0.3) * 0.62);
-    if (z > 1.2 && bib < 2.05 + sin(Math.atan2(y, x) * 9) * 0.16) return LJUS;
+    const bib = hypot(x * 0.8, (y + 0.3) * 0.62), kant = 2.05 + sin(Math.atan2(y, x) * 9) * 0.16;
+    if (z > 1.2 && bib < kant) return MAGEN_[Math.round(8 * max(0, min(1, (bib - 0.9) / (kant - 0.95))))];
     return z < 1.9 && strimma(y + Math.abs(x) * 0.18 + z * 0.12, 2.9, 0.5) ? RAND : PALS;
   });
+}
+/** Tofsar av päls på magen, och en navel. */
+function tofsarna(): G[] {
+  const tofs = (x: number, y: number, s: number) => [-1, 1].map((q) => ror([magpunkt(x + q * 0.24 * s, y + 0.26 * s), magpunkt(x + q * 0.1 * s, y + 0.08 * s), magpunkt(x, y - 0.12 * s)], 0.035, '#cf9f86', 5, 4));
+  return [...tofs(0.05, 1.75, 1), ...tofs(-0.42, 1.38, 0.9), ...tofs(0.5, 1.3, 0.95), ...tofs(-1.05, -1.75, 0.9), ...tofs(-0.62, -2.15, 1), ror([magpunkt(-0.17, -0.42), magpunkt(0, -0.52), magpunkt(0.17, -0.42)], 0.05, '#b57f72', 6, 4)];
 }
 function skallen(): G {
   const lista: Klot[] = [[[0.75, 0.25, 0], [0.75, 0.25, 0.1], 2.35, 2.35, 1.4], [[1.65, -0.85, 0.55], [1.65, -0.85, 0.7], 1.5, 1.45, 1], [[0.48, -0.8, 2.15], [0.5, -0.8, 2.3], 0.78, 0.74, 0.5], [[0, -1.6, 1.7], [0, -1.6, 1.8], 0.72, 0.7, 0.6]];
@@ -114,7 +127,7 @@ export class Kattfigur {
   constructor(S: Samling, rot: THREE.Object3D) {
     const { g, kropp: K, huvud: H, hjassa } = this, led = (del: G | G[], p: V3, i: THREE.Object3D, kant?: number) => { const q = S.sak(del, kant); q.position.set(...p); i.add(q); return q; };
     K.rotation.order = H.rotation.order = 'YXZ';
-    K.add(S.sak(kroppen()));
+    K.add(S.sak(kroppen()), S.sak(tofsarna(), 0.001));
     g.add(K, H);
     H.add(S.sak(skallen()));
     this.oron = [-1, 1].map((s) => { const q = led(orat(), [s * 1.75, 2.05, -0.25], H); q.rotation.z = -s * 0.42; return q; });
