@@ -122,8 +122,10 @@ export class Bjornen {
   /** Spår för den lilla är 0 och för den stora 1. */
   private spar(i: number) { return i === this.stor ? 1 : 0; }
   private annan(i: 0 | 1) { return this.v.hundar[i ? 0 : 1]; }
-  /** Efter två missar i rad blir hon lite långsammare. */
-  get lugn() { return this.missar > 1; }
+  /** För varje miss lyssnar hon längre och behöver längre tid på sig för att se någon. */
+  get talamod() { return 1 + B.lugn[0] * Math.min(12, this.missar); }
+  /** Så mycket av farten har hon kvar i jakten. Den blir lite lägre för varje miss. */
+  get iver() { return Math.max(0.5, 1 - B.lugn[1] * this.missar); }
   /** Har båda kommit förbi henne? Då är det bara jakten kvar. */
   forbi() { return this.natt.every((n, i) => n > 1 || this.undan(i as 0 | 1)); }
   iSkydd(h: { x: number; z: number }, rad: 0 | 1, i: 0 | 1) {
@@ -187,7 +189,7 @@ export class Bjornen {
     this.locka(h.x, h.z, B.lockar, 'skall', i);
   }
   private locka(x: number, z: number, kvar: number, vem: 'skall' | 'gren', i: 0 | 1) {
-    this.lock = { x, z, kvar: kvar * (this.lugn ? B.lugn[0] : 1), vem, i };
+    this.lock = { x, z, kvar: kvar * this.talamod, vem, i };
     if (this.lage !== 'lockad') this.till('lockad');
     this.bygg.hand('fjall:lockas', this.x, this.d.y + 1.5, this.z, i, vem === 'gren' ? 1 : 0);
     this.bygg.framsteg();
@@ -237,7 +239,8 @@ export class Bjornen {
       this.forr[i] = h.z;
       for (const rad of [0, 1] as const) if (this.natt[i] <= rad && this.iSkydd(h, rad, i as 0 | 1) && h.paMarken && !this.skutt.nu[i as 0 | 1]) {
         this.natt[i] = rad + 1;
-        this.missar = 0;
+        // Hälften av hjälpen är kvar till nästa bit.
+        this.missar = this.missar >> 1;
         this.bygg.framsteg();
       }
     });
@@ -316,7 +319,7 @@ export class Bjornen {
       // Alldeles i kanten av ljuset morrar hon bara, så att man hinner backa.
       const hogst = nara || bakom || inne > B.varnar ? 1 : 0.7;
       const vill = pa && (nara || bakom || syns);
-      this.marker[i] = klam(this.marker[i] + (vill ? DT / (nara || bakom ? 0.32 : B.marker * (this.lugn ? B.lugn[0] : 1)) : -DT / 0.4), 0, Math.max(hogst, this.marker[i]));
+      this.marker[i] = klam(this.marker[i] + (vill ? DT / (nara || bakom ? 0.32 : B.marker * this.talamod) : -DT / 0.4), 0, Math.max(hogst, this.marker[i]));
       if (vill && this.marker[i] > 0.35 && !this.morrat[i]) (this.morrat[i] = true), this.bygg.hand('fjall:morrar', this.x, this.d.y + 1.5, this.z, i);
       if (this.marker[i] < 0.1) this.morrat[i] = false;
       if (this.marker[i] >= 1) this.sag(h, i);
@@ -366,7 +369,7 @@ export class Bjornen {
     const { d } = this, kvar = this.v.hundar.map((h, i) => ({ h, i: i as 0 | 1 })).filter(({ i }) => !this.undan(i) && !this.skutt.nu[i]);
     const jagad = kvar.filter(({ h }) => !h.ombord && !h.bubbla && Math.abs(h.y - d.y) < 3).sort((a, b) => b.h.z - a.h.z)[0], [sx, sz] = d.stopp;
     if (!jagad) return void this.ga(sx, Math.max(sz, this.z - 3), 3);
-    const { h, i } = jagad, l = Math.hypot(h.x - this.x, h.z - this.z), lugn = this.lugn ? B.lugn[1] : 1;
+    const { h, i } = jagad, l = Math.hypot(h.x - this.x, h.z - this.z), lugn = this.iver;
     const vill = klam((7.2 + (l - B.tar - 0.9) * 1.5) * lugn, 3.4, B.fart * lugn), a = Math.atan2(h.x - this.x, h.z - this.z);
     this.fart += (vill - this.fart) * Math.min(1, 5 * DT);
     this.vandMot(a, 6);

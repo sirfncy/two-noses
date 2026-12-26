@@ -60,7 +60,7 @@ test('hundarna skär varken i sakerna på kajen, gondolen eller varandra, och re
   expect(genom).toBeGreaterThan(50);
   expect(nara).toBeGreaterThan(2);
   expect(isar).toBeGreaterThan(0.8);
-}, 60000);
+});
 const nar = new Map<string, string>();
 
 const allt = (v: Varld) => JSON.stringify(v.hundar);
@@ -86,7 +86,7 @@ test('scenen slutar i kapitlet med allt på sin plats, även när någon hoppar 
     if (hoppa) expect(sekunder - hoppa).toBeLessThan(5);
     else expect(sekunder).toBeGreaterThan(18), expect(sekunder).toBeLessThan(28);
   }
-}, 60000);
+});
 
 test('de kravlar ut ur gondolen, åker på magen och springer till sin plats utan att gå in i något', async () => {
   const { v, r, fore } = await ankomst(), skal = norrskensfjallet.skalar[0], hem = JSON.parse(fore) as { x: number; z: number }[], kam = new THREE.PerspectiveCamera(36, 16 / 9);
@@ -115,4 +115,4 @@ test('de kravlar ut ur gondolen, åker på magen och springer till sin plats uta
   expect(nara).toBeGreaterThan(1.6);
   expect(isar).toBeGreaterThan(0.7);
   expect(kana).toBeGreaterThan(100);
-}, 60000);
+});

@@ -64,7 +64,7 @@ for (const dator of [0, 1] as const)
     console.log(dator, langst);
     expect({ dator, klar: v.klar, moment: v.moment()?.id, lage: v.klar ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map(Math.round).join()) }).toEqual({ dator, klar: true, moment: undefined, lage: 0 });
     expect(Math.max(...Object.values(langst))).toBeLessThan(60);
-  }, 60000);
+  });
 
 test('85 godisar, 17 i varje scen, och alla går att nå', async () => {
   const g = manen.godis, b = manen, { bilen } = (await skapa()).egna as Rymd;

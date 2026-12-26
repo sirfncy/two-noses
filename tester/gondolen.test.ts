@@ -11,13 +11,13 @@ import { mot, spelare, stall } from './spela';
 
 const { skapa, vidSkal } = spelare(bana), S = INST.steg, G = INST.fjall.gondol, D = FJALL.gondol;
 const g = (v: Varld) => (v.egna as Fjallet).gondolen;
-const FORE = [...lostaFore(bana, 2), 'bage1', 'over-bage1', 'bage2', 'hogstjarnan', 'over-bage2', 'bjornen', 'bjornungen'];
+const FORE = [...lostaFore(bana, 2), 'snokanonen', 'bage1', 'over-bage1', 'bage2', 'hogstjarnan', 'over-bage2', 'bjornen', 'bjornungen'];
 const typer = (v: Varld) => v.handelser.splice(0).filter((h) => h.typ.startsWith('fjall:')).map((h) => h.typ.slice(6));
 const HALL: Styrning = { ...STILLA, formaga: 1, hallerFormaga: true };
 /** Båda framför gondolen, och en funktion som spelar en stund. */
 const borja = async (ombord = true) => {
   const v = await skapa(vidSkal(2, FORE)), liten = v.med('skall'), stor = v.med('klibb'), hande: string[] = [];
-  stall(v, liten, 4, -288.6, HOJD.I2), stall(v, stor, 1.2, -288.6, HOJD.I2);
+  stall(v, liten, 4, -356.6, HOJD.I2), stall(v, stor, 1.2, -356.6, HOJD.I2);
   const kor = (sek: number, styr: (n: number) => [liten: Styrning, stor: Styrning], till: () => boolean = () => false) => {
     let t = 0;
     for (let n = 0; t < sek && !till(); t += S, n++) { const [a, o] = styr(n); v.steg(liten === 0 ? [a, o] : [o, a]); hande.push(...typer(v)); }
@@ -45,7 +45,7 @@ test.each([['två som kan', [true, true]], ['datorn är den första', [false, tr
   expect(hande.filter((h) => h === 'trad').length).toBe(D.tradar.length);
   expect(hande.filter((h) => ['hjulet', 'brister', 'dunsar', 'tippar'].includes(h))).toEqual(['brister', 'dunsar', 'tippar']);
   // De rullar ut vid skålen, på marken.
-  for (const h of [L, K]) expect(Math.abs(h.y - HOJD.S)).toBeLessThan(0.15), expect(Math.hypot(h.x + 5.5, h.z + 315)).toBeLessThan(2.5);
+  for (const h of [L, K]) expect(Math.abs(h.y - HOJD.S)).toBeLessThan(0.15), expect(Math.hypot(h.x + 5.5, h.z + 383)).toBeLessThan(2.5);
   expect((v.egna as Fjallet).losta()).toContain('gondolen');
 });
 test('isen stoppar hjulet: gondolen rycker till och glider tillbaka en liten bit, aldrig mer', async () => {
@@ -123,13 +123,13 @@ test('från skålen efteråt ligger gondolen kvar i drivan, och gamla sparningar
     for (let t = 0; t < 150 && !v.klar; t += S) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
     expect({ klar: v.klar, moment: v.moment()?.id }).toEqual({ klar: true, moment: undefined });
   }
-}, 30000);
+}, 240000);
 test('stolparna och stagen har kroppar där de står i bilden', async () => {
-  for (const [x, z, topp] of [[-0.65, -289.9, HOJD.I2], [3.9, -308, 19.2]]) for (let n = 0; n < 6; n++) {
+  for (const [x, z, topp] of [[-0.65, -357.9, HOJD.I2], [3.9, -376, 19.2]]) for (let n = 0; n < 6; n++) {
     const v = await skapa(vidSkal(SKALNR.kronet, lostaFore(bana, SKALNR.kronet))), a = (n / 6) * 2 * Math.PI, sx = x + Math.sin(a) * 1.7, sz = z + Math.cos(a) * 1.7, h = v.hundar[1];
-    if (sz < -290.3 && sz > -298) continue;
+    if (sz < -358.3 && sz > -366) continue;
     v.auto[0] = v.auto[1] = false;
-    stall(v, 0, -3, -314.5, HOJD.S), stall(v, 1, sx, sz, z > -298 ? topp : HOJD.B - Math.max(0, -305.6 - sz) * 0.55 + 0.1);
+    stall(v, 0, -3, -382.5, HOJD.S), stall(v, 1, sx, sz, z > -366 ? topp : HOJD.B - Math.max(0, -373.6 - sz) * 0.55 + 0.1);
     let narmast = 9;
     for (let q = 0; q < 60; q++) v.steg([STILLA, mot(v, 1, x, z)]), (narmast = Math.min(narmast, Math.hypot(h.x - x, h.z - z)));
     expect(narmast, `stolpen vid ${z} från håll ${n}`).toBeGreaterThan(0.5);

@@ -10,13 +10,15 @@ import { spelare, stall } from './spela';
 const { skapa, vidSkal } = spelare(manen), DT = INST.steg;
 const SENA: [moment: string, skal: number, sen: number, vem: (0 | 1)[], hogst: number][] = [
   ['landaren', 0, 1.5, [0], 30], ['bilen', 0, 0.7, [0], 95], ['meteorerna', 1, 1.5, [0], 60], ['meteorerna', 1, 1.8, [0], 65], ['meteorerna', 1, 0.8, [1], 80], ['meteorerna', 1, 0.8, [0, 1], 85],
-  ['lyktan', 1, 0.8, [0], 20], ['hoppbanan', 2, 0.6, [1], 55], ['hoppbanan', 2, 0.8, [1], 65], ['hoppbanan', 2, 1.2, [1], 65], ['lyktan2', 2, 1.5, [0], 30], ['tefatet', 3, 1.2, [0, 1], 25], ['bron', 2, 0.5, [1], 25], ['bron', 2, 1, [1], 30], ['bron', 2, 2, [1], 35], ['bron', 2, 1.5, [0], 25], ['fyren', 4, 1.5, [0], 25], ['fyren', 4, 1, [1], 25],
+  ['lyktan', 1, 0.8, [0], 20], ['hoppbanan', 2, 0.6, [1], 55], ['hoppbanan', 2, 0.8, [1], 65], ['hoppbanan', 2, 1.2, [1], 65], ['lyktan2', 2, 1.5, [0], 30], ['tefatet', 3, 1.2, [0, 1], 25], ['bron', 2, 0.5, [1], 25], ['bron', 2, 1, [1], 30], ['bron', 2, 2, [1], 35], ['bron', 2, 1.5, [0], 25], ['vackning3', 3, 1.5, [0], 45], ['vackning3', 3, 1, [0, 1], 45], ['fyren', 4, 1.5, [0], 25], ['fyren', 4, 1, [1], 25],
 ];
 test.each(SENA)('%s från skål %i går att klara %f s för sent för hund %j på högst %i s', async (moment, skal, sen, vem, hogst) => {
-  const v = await skapa(vidSkal(skal, manen.moment.slice(0, manen.moment.findIndex((m) => m.id === moment)).map((m) => m.id)));
+  // Stjärnan vaknar i tre steg efter varandra, så dit spelar de sig fram.
+  const v = await skapa(vidSkal(skal, manen.moment.slice(0, manen.moment.findIndex((m) => m.id === (moment === 'vackning3' ? 'vackning1' : moment))).map((m) => m.id)));
   const k = [new Kompis(true), new Kompis(true)], ko: Styrning[][] = [[], []], n = Math.round(sen / DT);
   let inne = 0;
-  while (v.moment()?.id !== moment) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+  for (let n = 0; v.moment()?.id !== moment && n < 60 / DT; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+  expect(v.moment()?.id).toBe(moment);
   for (; inne < hogst + 5 && v.moment()?.id === moment; inne += DT) {
     const s: [Styrning, Styrning] = [k[0].las(v, 0), k[1].las(v, 1)];
     for (const i of vem) {
@@ -39,7 +41,7 @@ test('datorns Kåda tar tyngdstenen vid fyren så fort Echo är full av stoft, �
   for (; t < 40 && !q.fyrklar; t += DT) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
   expect(q.fyrklar).toBe(true);
   v.frigor();
-}, 60_000);
+});
 
 test('bron av skall: den som trycker när ringen kommer åker med, men den som bara håller inne missar ringen de första gångerna', async () => {
   const borja = async () => {
@@ -67,7 +69,7 @@ test('bron av skall: den som trycker när ringen kommer åker med, men den som b
   for (let n = 0; n < 1500 && bro.lage === 'tom'; n++) v.steg([{ ...STILLA, formaga: n % 100 === 90 ? 1 : 0 }, { ...STILLA, hallerFormaga: true }]);
   expect([bro.lage, bro.missar]).toEqual(['flyger', 6]);
   v.frigor();
-}, 120_000);
+});
 
 test('planetens hjärta fjädrar: den som står där ensam studsar av, och två som landar nästan samtidigt klarar det', async () => {
   const borja = async () => {
@@ -117,3 +119,34 @@ test('planetens hjärta fjädrar: den som står där ensam studsar av, och två 
     w.frigor();
   }
 }, 240_000);
+
+test('den tredje väckningen: ballongen sliter sig om Echo dröjer, men den som skäller i tid hinner', async () => {
+  const prova = async (sen: number, sek: number) => {
+    const v = await skapa(vidSkal(3, manen.moment.slice(0, manen.moment.findIndex((m) => m.id === 'vackning3')).map((m) => m.id))), { stjarnan: q, stenar } = v.egna as Rymd, b = stenar.find((s) => s.s.id === 'ballongen')!;
+    Object.assign(q, { vaken: 2, vackt: 9, vand: 0, upp: 1 });
+    stall(v, 0, ...q.d.echo[2]), stall(v, 1, b.s.x + 1.2, b.s.z + 0.8);
+    v.auto[0] = v.auto[1] = false;
+    v.hundar[0].vinkel = Math.atan2(b.s.x - v.hundar[0].x, b.s.z - v.hundar[0].z);
+    let nere = 0, t = 0, slet = 0, hogst = 0;
+    for (; t < sek && q.vaken === 2; t += DT) {
+      nere = b.stilla ? nere + DT : 0;
+      v.handelser.length = 0;
+      v.steg([{ ...STILLA, formaga: nere >= sen && nere < sen + DT ? 1 : 0 }, { ...STILLA, hallerFormaga: true }]);
+      slet += v.handelser.filter((h) => h.typ === 'rymd:sliter').length;
+      if (slet) hogst = Math.max(hogst, v.hundar[1].y);
+    }
+    const ut = { klar: q.vaken === 3, slet, tid: t, hogst };
+    v.frigor();
+    return ut;
+  };
+  expect(await prova(0.6, 8)).toMatchObject({ klar: true, slet: 0 });
+  const sen = await prova(1.7, 40), aldrig = await prova(99, 12);
+  expect(sen.klar).toBe(true);
+  expect(sen.slet).toBeGreaterThan(0);
+  expect(sen.slet).toBeLessThan(4);
+  expect(aldrig.klar).toBe(false);
+  expect(aldrig.slet).toBeGreaterThan(1);
+  // Han far upp en bit med den, men inte mer än ett litet hopp.
+  expect(aldrig.hogst).toBeGreaterThan(0.2);
+  expect(aldrig.hogst).toBeLessThan(2);
+});

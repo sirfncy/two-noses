@@ -21,6 +21,9 @@ const FALL: [string, Lag[], Satt[]][] = [
   ['ranbron', ['mE', 'mm'], ['rusar']],
   // Den som höll i snodden medan vännen satte sig i skeden kunde aldrig skjuta iväg den, och fastnade i den när hon skulle vidare.
   ['snodden', LAG, ['haller', 'rusar']],
+  // Trappan av grädde sjunker ihop under den som är sen, och kolan mellan flottens kex släpper innan skallet kommer.
+  ['spritsen', LAG, ['haller', 'mosar', 'segE', 'segK', 'segast']],
+  ['flotten', LAG, ['haller', 'mosar', 'segE', 'segK', 'segast']],
   // Den som alltid är för sen kommer genom kanan ändå.
   ['kanan', ['mm', 'mK'], ['segast']],
 ];

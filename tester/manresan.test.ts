@@ -75,7 +75,7 @@ test('hundarna skär inte i raketen, kabinen, snön eller varandra', () => {
   expect(Object.fromEntries([...fel].map(([k, v]) => [k, `${v.toFixed(2)} vid ${nar.get(k)!.toFixed(2)}`]))).toEqual({});
   expect(inne).toEqual([true, true]);
   expect(FONSTER.y).toBeGreaterThan(LUCKA.y + LUCKA.h);
-}, 60000);
+});
 
 test('halsduken faller av den stora, följer med in genom luckan, hänger ut när den stängs och sugs sedan in', () => {
   const r = new Raketresan(HUNDAR), { duk, kragar } = r, q = new THREE.Vector3(), ute = (i: number) => { const p = r.raket.kropp.worldToLocal(q.copy(duk.p[i])); return Math.hypot(p.x, p.z) - radie(Math.max(0.6, p.y)); }, N = duk.p.length;
@@ -115,7 +115,7 @@ test('månen syns inte förrän de är uppe i molnen: först en skymt genom ruta
   expect(storst.glimt).toBeGreaterThan(0.02);
   expect(storst.glimt).toBeLessThan(0.08);
   expect(storst.rymd).toBeGreaterThan(storst.glimt * 5);
-}, 60000);
+});
 
 const allt = (v: Varld) => JSON.stringify({ hundar: v.hundar, simmar: (v.egna as unknown as { simmar: boolean[] }).simmar });
 /** Kapitlet som resan slutar i, och det lilla av bilden som landningen använder. */

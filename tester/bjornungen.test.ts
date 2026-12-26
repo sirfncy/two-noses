@@ -12,7 +12,7 @@ const { skapa, vidSkal } = spelare(bana), f = (v: Varld) => v.egna as Fjallet, d
 const tryck: Styrning = { ...STILLA, formaga: 1 };
 /** Björnen har stannat vid sjön, och hundarna står på stranden. */
 async function borja() {
-  const v = await skapa(vidSkal(SKALNR.blasten, [...lostaFore(bana, SKALNR.blasten), ...FJALL.bagar.map((q) => q.id), 'bjornen']));
+  const v = await skapa(vidSkal(SKALNR.blasten, [...lostaFore(bana, SKALNR.blasten), 'snokanonen', ...FJALL.bagar.map((q) => q.id), 'bjornen']));
   stall(v, L, 4.5, d.strand[0] + 1.4, d.y);
   stall(v, S, -4.2, d.strand[0] + 1.4, d.y);
   for (let n = 0; n < 90; n++) v.steg([STILLA, STILLA]);

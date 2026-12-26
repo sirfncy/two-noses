@@ -273,7 +273,7 @@ export class Vinschen {
   private lossna(q: TungLage, n: number) {
     if (q.av >= V.hogst) return;
     const fore = this.spets(q), { t, kropp } = q;
-    q.av = Math.min(V.hogst, q.av + V.lossnar);
+    q.av = Math.min(V.hogst, q.av + V.lossnar * Math.max(1, q.missar - 1));
     const nu = this.spets(q), bak = this.d.hylla[2];
     kropp.form.setHalfExtents({ x: Math.abs(t.rot - nu) / 2, y: (t.over - t.under) / 2, z: (t.fram - bak) / 2 });
     kropp.form.setTranslation({ x: (t.rot + nu) / 2, y: (t.over + t.under) / 2, z: (t.fram + bak) / 2 });

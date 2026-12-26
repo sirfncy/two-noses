@@ -39,7 +39,7 @@ test('två hundar tar sig igenom på första försöket, och hela vägen är det
   expect(r.tid).toBeLessThan(40);
   expect(g(r.v).forsok).toEqual([0, 0, 0, 0]);
   expect(morkast).toBeLessThan(N.mod);
-}, 30000);
+});
 test('den som står still får det svart, och står sedan vid det senaste eldfatet igen. Tredje försöket räcker facklan längre', async () => {
   for (const [n, antal] of [[0, 1], [1, 1], [2, 1], [3, 4]]) {
     const { v, q } = await vidFatet(n), tider: number[] = [], [x, z] = GROTTA.fat[n];
@@ -58,7 +58,7 @@ test('den som står still får det svart, och står sedan vid det senaste eldfat
     expect(tider[2]).toBeGreaterThan(tider[1] + 1.5);
     expect(tider[3]).toBeGreaterThan(tider[2] + 1.5);
   }
-}, 30000);
+});
 test('det som hör till delen får göras om när facklan slocknar, men inget eldfat slocknar', async () => {
   const { v, q } = await vidFatet(1);
   Object.assign(q, { gnag: N.gnag, bron: 9, kvar: 0.05 });
@@ -79,7 +79,7 @@ test('ingen vågar gå ut i mörkret, men alla kan gå tillbaka till ljuset', as
     kor(v, 0.5, () => [{ x: (m.x - h.x) / l, z: (m.z - h.z) / l }, {}]);
     expect(q.morkt(h).d, `${n} ${k} tillbaka`).toBeLessThan(m.d - 0.5);
   }
-}, 30000);
+});
 for (const i of [L, S] as const) test(`${i ? 'den stora' : 'den lilla'} kommer inte igenom ensam, varken med eller utan fackla`, async () => {
   for (let k = 0; k < 4; k++) {
     const v = await skapa(FORE), q = g(v), h = v.hundar[i], d = new Kompis(true);
@@ -93,7 +93,7 @@ for (const i of [L, S] as const) test(`${i ? 'den stora' : 'den lilla'} kommer i
     expect(langst, `${i} ${k}`).toBeGreaterThan(i === S ? GROTTA.hogar[0].z : GROTTA.z0 - 5.5);
     expect(q.del).toBe(0);
   }
-}, 60000);
+});
 test('bakom gallret går den lilla bara dit den stora lyser, och tar hon facklan därifrån hämtar en bubbla honom', async () => {
   const { v, q } = await vidFatet(1), { x, mitt, z0, z1 } = GROTTA.galler, fram = (i: 0 | 1, z: number) => Math.max(-1, Math.min(1, (z - v.hundar[i].z) * 2));
   stall(v, S, x + 1.2, z0);

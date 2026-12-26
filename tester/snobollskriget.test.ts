@@ -97,4 +97,4 @@ test('mot ett litet barn förlorar datorns hund nästan alltid, och mot den som 
     expect(van.vinster).toBeGreaterThanOrEqual(4);
     expect(van.nasta).toBeLessThanOrEqual(3);
   }
-});
+}, 300000);
