@@ -550,7 +550,7 @@ export const INST = {
       glommer: 0.05, // så mycket av ljuset glömmer fiskarna per sekund, så att det räcker att svepa över dem några gånger
       kistDrag: 9, kistBroms: 0.7, kistR: 1.25, // kistan som glider när vraket rullar: hur fort, hur trögt och hur bred den är
       muranaIn: 0.45, muranaUt: 0.9, muranaVantar: 1.1, // muränan: hur fort den drar in huvudet i ljuset, kommer ut igen, och hur länge den väntar med det
-      armar: { hit: -1.7, nara: 0.6, strom: 1.2, vaxer: 0.35, fonster: [1.15, 1, 0.85], mer: 0.3, mest: 20, traff: 0.09, halv: 0.26, vila: 0.5, knuff: 5, svar: 0.3 }, // bläckfisken som håller igen dörren: så långt fram kommer ubåten, hur nära den ska vara, strömmen den måste gasa mot, hur fort armen växer, hur länge den är framme (första, andra och tredje), hur mycket längre för varje miss, hur länge och hur rätt ljuset ska ligga, pausen mellan armarna, hur hårt den puttar och hur fort datorns hund svarar
+      armar: { hit: -0.6, nara: 0.6, strom: 1.2, vaxer: 0.35, fonster: [1.15, 1, 0.85], mer: 0.3, mest: 20, traff: 0.09, halv: 0.26, vila: 0.5, knuff: 5, svar: 0.3 }, // bläckfisken som håller igen dörren: så långt fram kommer ubåten, hur nära den ska vara, strömmen den måste gasa mot, hur fort armen växer, hur länge den är framme (första, andra och tredje), hur mycket längre för varje miss, hur länge och hur rätt ljuset ska ligga, pausen mellan armarna, hur hårt den puttar och hur fort datorns hund svarar
       gung: 5, // grader som vraket vaggar när ubåten har kommit upp på det övre däcket
       tar_: 2, // m från ubåtens mitt som den når godiset
       sits: [[1.12, 0.34], [-0.52, 0.1]], // m framför och bakom mitten sitter den lilla och den stora

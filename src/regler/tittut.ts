@@ -2,7 +2,7 @@ import { INST } from '../installningar';
 
 const DT = INST.steg, A = INST.hav.ubat.armar;
 /** Där armarnas spetsar sticker fram runt dörren, i vrakets mått: under taket, mitt för och nere vid golvet. */
-export const ARMAR = [{ u: -4, v: 10.7 }, { u: -5.1, v: 8.6 }, { u: -4.8, v: 6.9 }] as const;
+export const ARMAR = [{ u: -4, v: 10.8 }, { u: -4.4, v: 8.7 }, { u: -4, v: 6.9 }] as const;
 /** I vilken ordning de tittar fram. Aldrig samma två gånger i rad, så att lampan alltid måste flytta sig. */
 const ORDNING = [1, 0, 2, 0, 1, 2, 1, 2, 0] as const;
 /** Det som händer: en arm kommer fram, den släpper dörren, den puttar bort ubåten eller så drar den sig bara in igen. */

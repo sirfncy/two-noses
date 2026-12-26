@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { ARMAR } from '../regler/tittut';
 import type { Ubat } from '../regler/vraket';
-import { havskontur } from './havsfarg';
+import { havskontur, havsmaterial } from './havsfarg';
 import { Ring } from './ringar';
 import { Knippe } from './slangvy';
-import { vrakfarg } from './vrakvy';
+import type { Vrakmorker } from './vrakmorker';
 
 /**
  * Bläckfiskens tre armar runt dörren till kaptenens hytt. De håller i dörrens kant, och en i taget sträcker sig fram mot ubåten med en lysande spets.
@@ -15,19 +15,21 @@ const mjuk = (v: number) => { const q = Math.max(0, Math.min(1, v)); return q * 
 /** Där armarna kommer runt dörrens kant, i vrakets mått. */
 const KANT = [10.1, 8.7, 7.2] as const, U0 = -6;
 
+/** Armarna lyser svagt av sig själva, annars syns de inte i mörkret. */
+const sjalvlysande = havsmaterial('vrakarm', 'diffuseColor.rgb*=vec3(1.25,1.12,1.35);');
+
 export class Armvy {
   private armar: Knippe;
   private rad = ARMAR.map(() => Array.from({ length: LED }, () => new THREE.Vector3()));
   private sken: THREE.InstancedMesh;
   private ring: Ring;
   private tass = new THREE.Vector3();
-  private varld = new THREE.Vector3();
   /** Den som senast var framme. Det är den som puttar. */
   private forra = -1;
-  /** spets får platsen och styrkan för ljuset runt den arm som är framme, i världen. */
-  constructor(private vrak: THREE.Group, private u: Ubat, private spets: THREE.Vector3) {
+  /** iMorkret får platsen och styrkan för ljuset längs den arm som är framme, i världen. */
+  constructor(private vrak: THREE.Group, private u: Ubat, private iMorkret: Vrakmorker['arm']) {
     const c = new THREE.Color(), LILA = new THREE.Color('#9a63d6'), ROSA = new THREE.Color('#ffc9e6'), SPETS = new THREE.Color('#8ff0ff');
-    this.armar = new Knippe(ARMAR.map(() => LED), 8, (_, i, j) => (i > LED - 3 ? SPETS : j === 3 || j === 4 ? ROSA : (i * 3 + j * 5) % 11 < 2 ? c.set('#7d47bd').clone() : LILA), vrakfarg, havskontur(0.035));
+    this.armar = new Knippe(ARMAR.map(() => LED), 8, (_, i, j) => (i > LED - 3 ? SPETS : j === 3 || j === 4 ? ROSA : (i * 3 + j * 5) % 11 < 2 ? c.set('#7d47bd').clone() : LILA), sjalvlysande, havskontur(0.035));
     // Glansen runt spetsen syns också när det är svart.
     this.sken = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
@@ -47,7 +49,7 @@ export class Armvy {
   rita(t: number, dt: number) {
     const { u, armar, sken } = this, q = u.tittut, syns = u.fas === 'vraket' && u.v > 5 && u.u < 6 && q.slappt.some((s) => s < 0.7), m = new THREE.Matrix4();
     armar.g.visible = sken.visible = syns;
-    this.spets.z = 0;
+    this.iMorkret.styrka = 0;
     if (!syns) return void this.ring.rita(t, dt, { visa: false, nara: false });
     let visa = false;
     ARMAR.forEach((mal, i) => {
@@ -71,9 +73,10 @@ export class Armvy {
     });
     sken.instanceMatrix.needsUpdate = true;
     if (visa) this.ring.g.position.copy(this.tass);
-    if (q.ute >= 0) {
-      const { x, y } = this.vrak.localToWorld(this.varld.copy(this.tass));
-      this.spets.set(x, y, mjuk(q.fram[q.ute]));
+    if (this.forra >= 0) {
+      const { rot, spets } = this.iMorkret, rad = this.rad[this.forra];
+      this.vrak.localToWorld(rot.copy(rad[LED - 7])), this.vrak.localToWorld(spets.copy(rad[LED - 1]));
+      this.iMorkret.styrka = mjuk(q.fram[this.forra]);
     }
     this.ring.rita(t, dt, { visa, nara: true, haller: visa && q.lyst > 0 });
   }

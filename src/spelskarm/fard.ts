@@ -222,7 +222,7 @@ export class Fard {
     this.radda = new Radda(this.vrak.inne, u);
     this.muranan = new Muranan(this.vrak.inne, u);
     this.blackfisken = new Blackfisken(this.vrak.inne, u);
-    this.armar = new Armvy(this.vrak.inne, u, this.svart.spets);
+    this.armar = new Armvy(this.vrak.inne, u, this.svart.arm);
     this.lyktor = new Lyktmaneter(vy, u);
     this.valen = new Valen(rot, u);
     rot.add(this.eko);
