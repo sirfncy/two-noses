@@ -23,6 +23,14 @@ const skap = (b: number, n: number): G[] => {
 /** En hund i siluett för skylten: en prick med öron, liten eller stor. */
 export const hundprick = (r: number, f: string): G[] => [pa(cyl(r, r, 0.05, f, 26), 0, 0, 0, [P / 2, 0, 0]), ...[-1, 1].map((s) => pa(cyl(r * 0.42, r * 0.3, 0.05, f, 16), s * r * 0.82, r * 0.72, -0.004, [P / 2, 0, 0])), ...[-1, 1].map((s) => pa(cyl(r * 0.12, r * 0.12, 0.05, K.mork, 10), s * r * 0.36, r * 0.12, 0.012, [P / 2, 0, 0])), pa(cyl(r * 0.19, r * 0.19, 0.05, K.mork, 12), 0, -r * 0.26, 0.012, [P / 2, 0, 0])];
 
+const SKYLTZ = KOPIATOR.z - 2.1;
+/** Skylten över kopiatorn: den lilla blir stor och den stora liten. Ritas ihop med krukorna i `gardvy.ts`. */
+export function skylten(): G[] {
+  const sx = KOPIATOR.x, sz = SKYLTZ;
+  return [...[-1.4, 1.4].map((x) => pa(piller(0.08, 4, K.metall), sx + x, 2, sz)), pa(lada(3.9, 1.7, 0.14, K.bla, 0.16), sx, 4.4, sz), pa(lada(3.66, 1.46, 0.14, '#fffaf0', 0.12), sx, 4.4, sz + 0.03),
+    ...([[0.4, 0.15, 0.34, BLA], [-0.36, 0.34, 0.15, GUL]] as const).flatMap(([y, fran, till, f]) => [...hundprick(fran, f).map((g) => pa(g, sx - 1.15, 4.4 + y, sz + 0.12)), pa(lada(0.7, 0.11, 0.05, K.mork, 0.02), sx - 0.1, 4.4 + y, sz + 0.12), pa(new THREE.ConeGeometry(0.17, 0.26, 3).toNonIndexed(), sx + 0.36, 4.4 + y, sz + 0.12, [0, 0, -P / 2]), ...hundprick(till, f).map((g) => pa(g, sx + 1.15, 4.4 + y, sz + 0.12))].map((g) => (g.attributes.color ? g : farga(g, K.mork))))];
+}
+
 export function kopian({ vy, pensel, k, liten, stor }: Scen): Del {
   const q = k.kopian, zv = ARKIV.z;
   // Skåpen, i tre stycken med luckan och kassaskåpets öppning emellan.
@@ -67,11 +75,7 @@ export function kopian({ vy, pensel, k, liten, stor }: Scen): Del {
   const T1: V3 = [LUCKAN.x, 3, LUCKAN.slut - 0.12], T2: V3 = [LUCKAN.x, 3.05, zv - 0.2], T3: V3 = [KASSAN.x - 0.9, 3.35, zv - 0.4], trissa = (p: V3) => pa(ihop([cyl(0.24, 0.24, 0.12, GULV, 20), pa(cyl(0.09, 0.09, 0.2, K.mork, 12), 0, 0, 0)]), p[0], p[1], p[2], [P / 2, 0, 0]);
   pensel.stort(zm, pa(piller(0.09, 2.3, '#5d6884'), T1[0], 2.05, T1[2] - 0.08), trissa(T1), pa(piller(0.09, 0.8, '#5d6884'), T2[0], 2.75, T2[2] - 0.12), trissa(T2), pa(piller(0.09, 1.1, '#5d6884'), T3[0] - 0.9, 2.9, T3[2]), pa(piller(0.09, 1, '#5d6884'), T3[0] - 0.4, 3.4, T3[2], [0, 0, P / 2]), trissa(T3));
   const rep = Array.from({ length: 4 }, () => { const r = new Rep(0.05, 12); vy.rot.add(r.g); vy.bitar.push({ g: r.g, z: zv, d: 14 }); return r; });
-  // Skylten över kopiatorn: den lilla blir stor och den stora liten.
-  const sx = KOPIATOR.x, sz = KOPIATOR.z - 2.1;
-  pensel.stort(sz, ...[-1.4, 1.4].map((x) => pa(piller(0.08, 4, K.metall), sx + x, 2, sz)), pa(lada(3.9, 1.7, 0.14, K.bla, 0.16), sx, 4.4, sz), pa(lada(3.66, 1.46, 0.14, '#fffaf0', 0.12), sx, 4.4, sz + 0.03),
-    ...([[0.4, 0.15, 0.34, BLA], [-0.36, 0.34, 0.15, GUL]] as const).flatMap(([y, fran, till, f]) => [...hundprick(fran, f).map((g) => pa(g, sx - 1.15, 4.4 + y, sz + 0.12)), pa(lada(0.7, 0.11, 0.05, K.mork, 0.02), sx - 0.1, 4.4 + y, sz + 0.12), pa(new THREE.ConeGeometry(0.17, 0.26, 3).toNonIndexed(), sx + 0.36, 4.4 + y, sz + 0.12, [0, 0, -P / 2]), ...hundprick(till, f).map((g) => pa(g, sx + 1.15, 4.4 + y, sz + 0.12))].map((g) => (g.attributes.color ? g : farga(g, K.mork)))));
-  pensel.smatt(sz, pa(lapp(0.5, K.lapp), sx - 3.2, 0.02, sz + 1.2, [0, 0.4, 0]));
+  pensel.smatt(SKYLTZ, pa(lapp(0.5, K.lapp), KOPIATOR.x - 3.2, 0.02, SKYLTZ + 1.2, [0, 0.4, 0]));
 
   const inTass = new Tassplats(vy, 'klibb', LUCKAN.x, 0, zv + 1.5, null, 0.8, 1), dra = new Tassplats(vy, 'klibb', KOPIERING.x, 0, KOPIERING.z + 0.75, 'hall', 0.62, 0.7), knuff = new Tassplats(vy, 'skall', KASSAN.x, 0, zv + 1.9, null);
   const a = new THREE.Vector3(), b = new THREE.Vector3(), blixt = lagg(vy, [svarv([[0, 0], [1, 0], [1, 0.03], [0, 0.03]], '#fffdf0', 30)], 0, 0, 0, { kant: 0, skugga: false });

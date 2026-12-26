@@ -4,6 +4,7 @@ import { boll, brada, cyl, farga, ihop, lada, pa, piller, ror, sak, skummaterial
 import { manga } from '../gardsdjur';
 import { nara, type Del, type Scen } from './del';
 import { kloss, K, P, stall, vaxt, type G } from './form';
+import { medTitthal, skarm } from './snitt';
 import { teckning, teckningsmaterial } from './teckningar';
 
 /** Trädgårdens minne: en damm inne på kontoret, med blommor i krukor som öppnas i hundarnas färger. På vattnet guppar båtar som barnet har vikt. */
@@ -17,8 +18,8 @@ export const bat = (f: string): G => ihop([
   pa(vik([[-0.6, 0.3], [0.6, 0.3], [0, 1.18]], f, 0.09), 0, 0, 0), pa(lada(1.24, 0.06, 0.3, f, 0.02), 0, 0.05, 0),
 ]);
 /** Teckningen i större format, med tejp i hörnen. Den hänger på plats i sin grupp. */
-export function hangd(vilken: Parameters<typeof teckning>[0], b: number, krull = 0.1): THREE.Group {
-  const g = new THREE.Group(), m = new THREE.Mesh(teckning(vilken, b, krull), teckningsmaterial());
+export function hangd(vilken: Parameters<typeof teckning>[0], b: number, krull = 0.1, skymmer = false): THREE.Group {
+  const g = new THREE.Group(), m = new THREE.Mesh(teckning(vilken, b, krull), skymmer ? medTitthal(teckningsmaterial()) : teckningsmaterial());
   g.add(m, sak(ihop([[-1, 0.5], [1, -0.4]].map(([s, v]) => pa(brada(b * 0.2, b * 0.075, 0.02, '#ffe9a0'), s * b * 0.45, -b * 0.04, 0.03, [0, 0, v]))), 0));
   return utanSkugga(g);
 }
@@ -56,22 +57,24 @@ export function dammen({ vy, pensel }: Scen): Del {
   }
   pensel.stort(m, ...blad);
   for (const [x, z] of [[-12.6, DAMM.z0 - 1.3], [12.4, DAMM.z0 - 1.1], [-12.9, DAMM.z1 + 1.4], [13, DAMM.z1 + 1.2]] as const) pensel.vaxt(z, { stort: Array.from({ length: 9 }, (_, i) => pa(ihop([pa(ror([[0, 0, 0], [0.04, 1, 0.05], [0.12, 1.9 + (i % 3) * 0.3, 0.12]], 0.05, '#5f9f55', 6, 5), 0, 0, 0), ...(i % 2 ? [pa(piller(0.13, 0.42, '#8a5a36'), 0.12, 2 + (i % 3) * 0.3, 0.12)] : [])]), x + (slump(i, z) - 0.5) * 1.9, YTA, z + (slump(i, x) - 0.5) * 1, [0, i, 0])), smatt: Array.from({ length: 6 }, (_, i) => pa(storblad(1.7, 0.4, '#6fae5c', [5, 5]), x + (slump(i, 7) - 0.5) * 1.8, YTA, z + (slump(i, 8) - 0.5), [0.2, i * 1.1, 0])) });
-  // Stora växter runt dammen.
-  for (const n of ['vaxt7', 'vaxt8', 'vaxt9', 'vaxt10'] as const) { const q = MOBLER[n]; pensel.stort(q.z, stall(vaxt(q.b / 2, 2.6 + slump(q.x, 3) * 1.3, 12, [K.vit, '#ff9f8a', K.bla, '#ffcf52'][Math.floor(slump(q.z, 5) * 4)], undefined, q.x), q.x, 0, q.z)); }
+  // Stora växter runt dammen. De och tavlan har titthål, för de kan stå mellan kameran och en hund.
+  const hoga: G[] = [];
+  for (const n of ['vaxt7', 'vaxt8', 'vaxt9', 'vaxt10'] as const) { const q = MOBLER[n]; hoga.push(stall(vaxt(q.b / 2, 2.6 + slump(q.x, 3) * 1.3, 12, [K.vit, '#ff9f8a', K.bla, '#ffcf52'][Math.floor(slump(q.z, 5) * 4)], undefined, q.x), q.x, 0, q.z)); }
   // Tavlan på hjul, med barnets första teckning.
   const T = MOBLER.tavla, bred = T.b - 0.3;
-  pensel.stort(T.z,
+  hoga.push(
     pa(lada(bred, 3.7, 0.2, K.vit, 0.1), T.x, 3.05, T.z), ...[-1, 1].flatMap((s) => [pa(lada(0.22, 4.5, 0.3, K.metall, 0.08), T.x + s * bred / 2, 2.75, T.z), pa(lada(0.24, 0.18, 1.7, K.metall, 0.07), T.x + s * bred / 2, 0.42, T.z), ...[-0.7, 0.7].map((c) => pa(cyl(0.2, 0.2, 0.16, K.mork, 14), T.x + s * bred / 2, 0.2, T.z + c, [0, 0, P / 2]))]),
     ...[1.16, 4.94].map((y) => pa(lada(bred, 0.2, 0.3, K.metall, 0.07), T.x, y, T.z)), pa(lada(bred * 0.7, 0.1, 0.42, K.metall, 0.04), T.x, 1.24, T.z + 0.26),
     ...[K.rod, K.bla, K.gron].map((f, i) => pa(piller(0.09, 0.5, f), T.x - 0.9 + i * 0.75, 1.38, T.z + 0.3, [0, 0, P / 2])),
   );
-  const bild = hangd('tradgard', 3.2, 0.05);
+  const bild = hangd('tradgard', 3.2, 0.05, true);
   bild.position.set(T.x - 0.35, 4.75, T.z + 0.14);
   bild.rotation.z = -0.03;
   vy.rot.add(bild);
   vy.bitar.push({ g: bild, z: T.z });
   // Barnets egna krumelurer bredvid, direkt på tavlan.
-  pensel.smatt(T.z, pa(ror([[1.55, 2.1, 0], [1.95, 2.5, 0], [2.3, 2.1, 0], [1.95, 1.8, 0], [1.6, 2.1, 0]], 0.035, K.rod, 24, 5), T.x, 0.1, T.z + 0.12), pa(ror([[1.55, 3.3, 0], [1.72, 3.7, 0], [1.9, 3.3, 0], [2.1, 3.75, 0], [2.3, 3.3, 0]], 0.035, K.bla, 24, 5), T.x, 0, T.z + 0.12), pa(ror([[1.5, 4.5, 0], [1.7, 4.62, 0], [1.9, 4.4, 0], [2.1, 4.62, 0], [2.3, 4.45, 0]], 0.035, K.gron, 24, 5), T.x, 0, T.z + 0.12));
+  hoga.push(pa(ror([[1.55, 2.1, 0], [1.95, 2.5, 0], [2.3, 2.1, 0], [1.95, 1.8, 0], [1.6, 2.1, 0]], 0.035, K.rod, 24, 5), T.x, 0.1, T.z + 0.12), pa(ror([[1.55, 3.3, 0], [1.72, 3.7, 0], [1.9, 3.3, 0], [2.1, 3.75, 0], [2.3, 3.3, 0]], 0.035, K.bla, 24, 5), T.x, 0, T.z + 0.12), pa(ror([[1.5, 4.5, 0], [1.7, 4.62, 0], [1.9, 4.4, 0], [2.1, 4.62, 0], [2.3, 4.45, 0]], 0.035, K.gron, 24, 5), T.x, 0, T.z + 0.12));
+  skarm(vy, -97, 25, hoga);
 
   // Båtarna guppar och driver undan när någon hoppar förbi.
   const B = [[-6.2, m + 3, 1.25, 0.5], [5.4, m - 1.8, 1.4, -0.7], [-8.6, m - 3, 1.1, 2.2], [8.2, m + 3.4, 1.05, 1.4]] as const, batar = manga(vy, bat('#ffffff'), B.length, 0.035, [K.vit, K.lapp, '#ffb3c8', '#a9d8ee']), g = new THREE.Group(), o = new THREE.Object3D();

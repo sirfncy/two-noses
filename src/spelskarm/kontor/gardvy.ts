@@ -8,6 +8,7 @@ import { Rep } from '../slang';
 import { Tamp } from '../tamp';
 import { darr, klam, lagg, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { K, P, stall, vaxt, type G } from './form';
+import { skylten } from './kopiavy';
 import { Samling } from './samling';
 import { skarm } from './snitt';
 
@@ -54,7 +55,9 @@ function kopiebild() {
 
 export function garden({ vy, pensel, k, stor }: Scen): Del {
   // ---------- Träden i sina krukor ----------
-  for (const [q, h, fro] of [[MOBLER.kruka1, 4.4, 2], [MOBLER.kruka2, 3.5, 5]] as const) pensel.vaxt(q.z, { stort: [stall(vaxt(q.b * 0.44, h, 7, fro === 2 ? '#fffaf0' : '#f2c14e', ['#7cc070', '#93cf7e', '#69b072'], fro), q.x, 0, q.z)], smatt: [] });
+  const kruka = (q: { x: number; z: number; b: number }, h: number, fro: number, f: string) => stall(vaxt(q.b * 0.44, h, 7, f, ['#7cc070', '#93cf7e', '#69b072'], fro), q.x, 0, q.z);
+  // De och skylten över kopiatorn kan stå framför en hund, så de har titthål. Allt ihop är en enda sak.
+  skarm(vy, -342, 13, [kruka(MOBLER.kruka1, 4.4, 2, '#fffaf0'), kruka(MOBLER.kruka2, 3.5, 5, '#f2c14e'), ...skylten()]);
 
   // ---------- Fönsternischen: en liten koja med dyna, rund glugg och persienn ----------
   const N = NISCH, zF = N.z + N.d / 2 + 0.16, zB = N.z - N.d / 2 - 0.16, xH = N.x + N.b / 2 - 0.1, HO = 4.5, xm = N.x - 0.35, B = N.b + 0.75;

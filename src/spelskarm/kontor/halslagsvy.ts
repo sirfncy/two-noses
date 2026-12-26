@@ -65,7 +65,7 @@ if(kant<.05)diffuseColor.rgb*=.35;`);
   }
 }
 
-export function halslagaren({ vy, pensel, k, liten, stor }: Scen): Del {
+export function halslagaren({ vy, k, liten, stor }: Scen): Del {
   const { b, d } = HALSLAG, g = new THREE.Group(), skanken = new THREE.Group(), S = new Samling(0.045);
   // Kroppen: en tung platta, ett runt hus framtill och två hylsor där kolvarna kommer ut.
   g.add(S.sak(ihop([
@@ -92,14 +92,13 @@ export function halslagaren({ vy, pensel, k, liten, stor }: Scen): Del {
   const banor = ARK.z.map((z) => { const q = new Bana(z, ARK.b - 0.5); vy.rot.add(q.g); vy.bitar.push({ g: q.g, z }); return q; }), klam_: G[] = [], bommar: G[] = [], P0 = -ARK.b / 2 - 0.2;
   for (const z of ARK.z) bommar.push(pa(piller(0.085, ARK.b + 0.7, K.metall), 0, H + 0.24, z, [0, 0, P / 2]), ...[-2.7, 0, 2.7].flatMap((x) => [pa(lada(0.46, 0.36, 0.16, K.mork, 0.06), x, H + 0.12, z), pa(ring(0.11, 0.03, K.metall), x - 0.12, H + 0.38, z), pa(ring(0.11, 0.03, K.metall), x + 0.12, H + 0.38, z)]));
   for (const s of [-1, 1]) klam_.push(pa(lada(0.34, H + 0.8, 4.4, K.vit, 0.12), s * (ARK.b / 2 + 0.2), H + 0.1, -114.7, [0, 0, 0], [1, 0.12, 1]), ...ARK.z.map((z) => pa(cyl(0.17, 0.2, H + 0.4, K.vit, 14), s * (ARK.b / 2 + 0.2), (H + 0.4) / 2, z)));
-  skarm(vy, -114.6, 6, klam_);
   // Stängerna med klämmorna fälls upp som bommar när tavlan har fallit. Då är vägen fri, och inget skymmer.
   const bom = S.sak(ihop(bommar).translate(-P0, -H - 0.24, 114.6), 0.05);
   bom.position.set(P0, H + 0.24, -114.6);
   vy.rot.add(bom);
   let uppfalld = +k.halslag.klar;
   // Pärmarna i öppningen, så att ingen kilar in sig bredvid maskinen.
-  PARMARNA.z.forEach((z, n) => { for (const s of [-1, 1]) pensel.stort(z, ...[0, 1, 2].map((i) => stall(parm(0.54, 2.5 - ((i + n) % 3) * 0.16, 0.66, [K.gron, K.bla, K.gul, K.rosa][(i + n + (s > 0 ? 1 : 0)) % 4]), s * PARMARNA.x, 0, z + (i - 1) * 0.56, (-s * P) / 2))); });
+  PARMARNA.z.forEach((z, n) => { for (const s of [-1, 1]) klam_.push(...[0, 1, 2].map((i) => stall(parm(0.54, 2.5 - ((i + n) % 3) * 0.16, 0.66, [K.gron, K.bla, K.gul, K.rosa][(i + n + (s > 0 ? 1 : 0)) % 4]), s * PARMARNA.x, 0, z + (i - 1) * 0.56, (-s * P) / 2))); });
   // Travarna: paket med papper i glada omslag, med lite av varje ovanpå.
   for (const [n, s] of [['traveV', -1], ['traveH', 1]] as const) {
     const q = MOBLER[n], delar: G[] = [], lager = s < 0 ? 5 : 4, h = q.topp / lager;
@@ -108,10 +107,12 @@ export function halslagaren({ vy, pensel, k, liten, stor }: Scen): Del {
       const antal = 2 + (i % 2), fel = slump(i, s) * 0.3;
       for (let j = 0; j < antal; j++) { const l = q.b / antal; delar.push(stall(ihop([pa(kloss(l - 0.08, h - 0.05, q.d - fel, ['#4f97dd', '#fff3dc', '#ff9f7a', '#8fd0b0', '#ffd257'][(i * 2 + j + (s > 0 ? 1 : 0)) % 5], 0.09), 0, h / 2, 0), pa(lada((l - 0.08) * 0.46, h * 0.52, 0.06, '#fffaf0', 0.05), 0, h / 2, (q.d - fel) / 2 + 0.01), pa(lada((l - 0.08) * 0.3, h * 0.12, 0.03, i % 2 ? K.rod : K.bla, 0.03), 0, h * 0.5, (q.d - fel) / 2 + 0.05)]), x + l / 2, i * h, q.z)); x += l; }
     }
-    pensel.stort(q.z, ...delar);
-    if (s < 0) pensel.stort(q.z, stall(tejprulle(0.95, 0.7), q.x + 1.2, q.topp, q.z + 0.5, 0.5), stall(bok(2.4, 0.42, 1.7, K.gron), q.x - 2.4, q.topp, q.z + 0.2, 0.2), stall(bok(2.2, 0.36, 1.6, K.rosa), q.x - 2.3, q.topp + 0.42, q.z + 0.2, -0.1));
-    else pensel.stort(q.z, stall(mugg(0.62, 1.05, '#ff9f8a', '#6b4230'), q.x - 1.6, q.topp, q.z + 0.4, 0.6), stall(bok(2.3, 0.4, 1.7, K.bla), q.x + 1.7, q.topp, q.z + 0.1, -0.15));
+    klam_.push(...delar);
+    if (s < 0) klam_.push(stall(tejprulle(0.95, 0.7), q.x + 1.2, q.topp, q.z + 0.5, 0.5), stall(bok(2.4, 0.42, 1.7, K.gron), q.x - 2.4, q.topp, q.z + 0.2, 0.2), stall(bok(2.2, 0.36, 1.6, K.rosa), q.x - 2.3, q.topp + 0.42, q.z + 0.2, -0.1));
+    else klam_.push(stall(mugg(0.62, 1.05, '#ff9f8a', '#6b4230'), q.x - 1.6, q.topp, q.z + 0.4, 0.6), stall(bok(2.3, 0.4, 1.7, K.bla), q.x + 1.7, q.topp, q.z + 0.1, -0.15));
   }
+  // Bakom travarna går det att gå, så de får titthål.
+  skarm(vy, -115.3, 7, klam_);
   // Tavlan: barnets traktor, målad direkt på kartongen. Hålen kommer mitt i hjulen.
   const tavla = new THREE.Group(), form = new THREE.Shape([[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([x, y]) => new THREE.Vector2((x * PAPPER.b) / 2, y * PAPPER.h)));
   const skiva = (hal: boolean) => { const s = form.clone(); if (hal) s.holes.push(...PAPPER.hal.map((q) => new THREE.Path().absarc(q.x, q.y, q.r, 0, P * 2, true) as THREE.Path)); const e = new THREE.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: false, curveSegments: 30 }); return farga(e.translate(0, 0, -0.08), '#d8a873'); };

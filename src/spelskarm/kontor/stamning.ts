@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { INST } from '../../installningar';
-import { HINDER, REMSOR, type Flygturen } from '../../regler/kontor/flygning';
+import { HALLEN, HINDER, REMSOR, type Flygturen } from '../../regler/kontor/flygning';
 import { klam } from '../../regler/kontor/grund';
 import { MAGEN } from '../../regler/kontor/garnet';
 import type { KungKatt } from '../../regler/kontor/katten';
@@ -217,9 +217,12 @@ export function kameran(v: Varld) {
   const upp = F.vagn.inne && F.bocker < 0, [a, b] = v.hundar;
   // Hos papegojan flyttar den sig lite åt höger, så att buren är med även på en gammal tv.
   const hoger = fagel.del === 1 ? klam(((a.z + b.z) / -2 - 60) / 10, 0, 1) * 1.3 : 0;
+  // Efter landningen, om de är långt ifrån varandra, stannar den under flyghallens tak i stället för att titta ner på det.
+  const isar = Math.max(0, Math.hypot(a.x - b.x, (a.z - b.z) * 1.5) - 6) * 0.75, langt = 12.5 + (m?.(3) ?? 0) + isar, inne = klam(((a.z + b.z) / 2 + langt - HALLEN.z1) / 3, 0, 1), hojd = m ? m(1) - (upp ? 0.05 : 0) : 0;
+  const under = flyg.klar && a.z < HALLEN.z1 && b.z < HALLEN.z1 ? (Math.min(hojd, 10.6 / langt) - hojd) * inne : 0;
   // Hos hamstern flyttar den sig åt andra hållet, så att hela hjulet är med.
   const hjulet = !halslag.klar ? klam(((a.z + b.z) / -2 - 98) / 6, 0, 1) * -1.6 : 0;
-  return m && { hojd: m(1) - (upp ? 0.05 : 0), titt: m(2) + (upp ? 1.5 : 0), bort: m(3), ...(upp ? { x: 1.6 } : hoger ? { x: (a.x + b.x) * 0.4 + hoger } : hjulet ? { x: (a.x + b.x) * 0.4 + hjulet } : {}) };
+  return m && { hojd: hojd + under, titt: m(2) + (upp ? 1.5 : 0), bort: m(3), ...(upp ? { x: 1.6 } : hoger ? { x: (a.x + b.x) * 0.4 + hoger } : hjulet ? { x: (a.x + b.x) * 0.4 + hjulet } : {}) };
 }
 /** I den sista korridoren syns det längre bort, så att dörren finns där redan från början. */
 export const sikten = (v: Varld) => { const { race, hiss, flyg } = kontoret(v); return race.fas !== 'star' && race.fas !== 'klar' ? 22 : hiss.aker ? 0 : flyg.fas === 'flyger' ? 14 : laget(v)?.(4) ?? 0; };

@@ -52,9 +52,11 @@ export interface Himlen { sol: { value: THREE.Vector3 }; kvall: { value: number 
 function plats(stilla: G[], lampor: G[], dis = 1): { g: THREE.Group; vaken: { value: number } } {
   const vaken = { value: 0 }, lite = { value: dis }, matt = (g: G, v: number) => g.setAttribute('lyser', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(v), 1));
   const alla = [...stilla.map((g) => matt(g, 0)), ...lampor.map((g) => matt(g, 1))].map((g) => { const q = g.index ? g.toNonIndexed() : g; for (const n of Object.keys(q.attributes)) if (!['position', 'normal', 'color', 'lyser'].includes(n)) q.deleteAttribute(n); return q; }), form = ihop(alla);
+  // Långt bort, i öknen och djungeln, sitter ljuset högst upp gömt i toppen tills platsen vaknar och kliver då upp. Annars svävar det som en mörk fläck framför månen.
+  const kliver = 'uniform float vaken,lite;vec3 klivet(vec3 q,float l){q.y-=(1.-smoothstep(.05,.9,vaken))*l*step(lite,.9)*smoothstep(40.,47.,q.y)*12.;return q;}';
   const m = new THREE.Mesh(form, new THREE.ShaderMaterial({
     uniforms: { ...uni, vaken, lite },
-    vertexShader: `attribute vec3 color;attribute float lyser;${HUVUD}void main(){vec4 p=modelMatrix*vec4(position,1.);vV=p.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vF=color;vLy=lyser;gl_Position=projectionMatrix*viewMatrix*p;}`,
+    vertexShader: `attribute vec3 color;attribute float lyser;${kliver}${HUVUD}void main(){vec4 p=modelMatrix*vec4(klivet(position,lyser),1.);vV=p.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vF=color;vLy=lyser;gl_Position=projectionMatrix*viewMatrix*p;}`,
     fragmentShader: `${BRUS}${LJUS}uniform float vaken,lite;${HUVUD}
 void main(){vec3 s=vV-cameraPosition;float a=length(s);s/=a;vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;
 vec3 f=malaljus(vF*(.93+.14*n3(vL*1.7)),n,vL,.9);f=luften(f,s,a*mix(1.,lite,vaken),vaken);
@@ -66,7 +68,7 @@ gl_FragColor=vec4(f,1.);
   // Konturen är lika tjock på skärmen hur långt bort något än står, och löses upp i diset.
   const linje = new THREE.Mesh(form, new THREE.ShaderMaterial({
     side: THREE.BackSide, uniforms: { ...uni, vaken, lite },
-    vertexShader: 'attribute float lyser;varying vec3 vV;void main(){vec4 p=modelMatrix*vec4(position,1.);float a=distance(p.xyz,cameraPosition);p.xyz+=normalize(mat3(modelMatrix)*normal)*min(.16,a*.0021)*(1.-lyser*.6);vV=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
+    vertexShader: `attribute float lyser;${kliver}varying vec3 vV;void main(){vec4 p=modelMatrix*vec4(klivet(position,lyser),1.);float a=distance(p.xyz,cameraPosition);p.xyz+=normalize(mat3(modelMatrix)*normal)*min(.16,a*.0021)*(1.-lyser*.6);vV=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
     fragmentShader: `${BRUS}${LJUS}uniform float vaken,lite;varying vec3 vV;void main(){vec3 s=vV-cameraPosition;float a=length(s);gl_FragColor=vec4(luften(${glsl('#2b2138')},s/a,a*mix(1.,lite,vaken),vaken),1.);
 #include <colorspace_fragment>
 }`,
@@ -144,7 +146,8 @@ float nx=q.x*2.6+.35*sin(q.x*5.+tid*.22)+.12*sin(q.x*13.-tid*.35),nb=.2+.045*sin
 f=mix(f,mix(${glsl('#7dffc8')},${glsl('#a99bff')},smoothstep(.0,.13,nd)),nr*.85*vaken[5]);
 // Månen: varm och stor, med kratrar, en ring av ljus och en liten raket som står kvar.
 vec2 mq=(q-mane)/(.074*stor);float ml=length(mq);f+=vec3(.5,.42,.3)*exp(-max(0.,ml-1.)*1.5)*.55*vaken[6];
-float disk=1.-smoothstep(.985,1.01,ml);vec3 mf=mix(${glsl('#fff1c4')},${glsl('#ffe08e')},smoothstep(.2,.95,length(mq-vec2(-.3,.3))));
+// Längst ner vid havet tonar den ut i kvällens dis. Annars är den avskuren rakt av när den går upp.
+float disk=(1.-smoothstep(.985,1.01,ml))*smoothstep(.0,.062,h);vec3 mf=mix(${glsl('#fff1c4')},${glsl('#ffe08e')},smoothstep(.2,.95,length(mq-vec2(-.3,.3))));
 float kr=0.;kr=max(kr,1.-smoothstep(.2,.23,length(mq-vec2(.3,.32))));kr=max(kr,1.-smoothstep(.13,.16,length(mq-vec2(-.4,.05))));kr=max(kr,1.-smoothstep(.17,.2,length(mq-vec2(.05,-.42))));kr=max(kr,1.-smoothstep(.08,.1,length(mq-vec2(.55,-.18))));kr=max(kr,1.-smoothstep(.07,.09,length(mq-vec2(-.18,.52))));
 mf=mix(mf,${glsl('#e9c274')},kr*.75);mf=mix(mf,${glsl('#5b4a70')},smoothstep(.93,.97,ml)*.85);f=mix(f,mf,disk);
 vec2 rq=mat2(.82,.57,-.57,.82)*(mq-vec2(-.62,.86));rq.y-=.2;float kropp=1.-smoothstep(.0,.02,length(vec2(rq.x*1.9,rq.y-clamp(rq.y,-.08,.1)))-.13),fena=step(abs(rq.x),.13-(rq.y+.2)*.6)*step(-.22,rq.y)*step(rq.y,-.02);
@@ -176,6 +179,8 @@ float bryt=c-3.-2.2*sin(p.y*.21+tid*.5)-3.*(v-.5);if(p.y<420.)f=mix(f,vec3(1.,.9
 // Ljusgatan under månen.
 float mx=(s.x/max(.05,-s.z)-mane.x),upp=smoothstep(-.02,.06,mane.y);float gata=(1.-smoothstep(.02,.075,abs(mx)+.03*(v2-.5)))*smoothstep(.46,.6,n3(vec3(p.x*.045,p.y*.42/(1.+a*.003),tid*.9)));f=mix(f,${glsl('#fff0c0')},gata*upp*.9);
 f=luften(f,s,a*.55,vaken[3]);
+// Skenet från månen lyser på vattnet genom diset, annars är det en rak kant mellan himlens glans och havet.
+f+=vec3(.5,.42,.3)*exp(-max(0.,length(vec2(mx,mane.y))/.074-1.)*1.5)*.55*vaken[6];f=mix(f,${glsl('#ffe9b4')},gata*upp*.6*vaken[6]*smoothstep(200.,520.,a));
 gl_FragColor=vec4(f,1.);
 #include <colorspace_fragment>
 }`,

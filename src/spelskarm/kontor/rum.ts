@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BLACK } from '../../regler/kontor/blacket';
 import { DORR } from '../../regler/kontor/dorren';
 import { FLAKT } from '../../regler/kontor/flakten';
@@ -8,7 +9,7 @@ import { GLASDORR } from '../../regler/kontor/papegojan';
 import { RACET } from '../../regler/kontor/stolsracet';
 import { SISTA, YLPLATS } from '../../regler/kontor/trappan';
 import type { Bana } from '../../regler/bana';
-import { BRUS, brada, farga, glsl, lada, malatMaterial, markkontur, pa, tiden } from '../former';
+import { BRUS, brada, dimma, farga, glsl, lada, malatMaterial, markkontur, pa, tiden } from '../former';
 import type { Pensel, Varldsvy } from '../varldsvy';
 import { kloss, K, P } from './form';
 import { STADSMARK } from './gatan';
@@ -88,10 +89,10 @@ export const tapet = malatMaterial('kontorstapet', TAPETKOD);
 
 /** Staden utanför fönstren. Husen ligger på riktiga avstånd bakom rutan, så att de glider förbi olika fort. Långt bort tonar den ut i diset, annars slutar den med en rak kant när kameran är högt upp i rören. Himlen ovanför taken tonar ut uppåt av samma skäl. */
 const stad = () => new THREE.ShaderMaterial({
-  uniforms: { tid: tiden, kvall: dagen.kvall }, side: THREE.DoubleSide, transparent: true,
+  uniforms: { tid: tiden, kvall: dagen.kvall, df: dimma.farg, dn: dimma.nara, dl: dimma.langt }, side: THREE.DoubleSide, transparent: true,
   vertexShader: 'varying vec3 vV;void main(){vV=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vV,1.);}',
-  fragmentShader: `${BRUS}uniform float tid,kvall;varying vec3 vV;
-vec3 bakom(float d){vec3 s=vV-cameraPosition;float t=(vV.x+sign(vV.x)*d-cameraPosition.x)/(abs(s.x)<.01?.01:s.x);return cameraPosition+s*t;}
+  fragmentShader: `${BRUS}uniform vec3 df;uniform float tid,kvall,dn,dl;varying vec3 vV;
+vec3 bakom(float d){vec3 s=vV-cameraPosition;float t=(sign(vV.x)*(19.+d)-cameraPosition.x)/(abs(s.x)<.01?.01:s.x);return cameraPosition+s*t;}
 void main(){vec3 s=normalize(vV-cameraPosition);float hus=0.;
 vec3 upp=mix(${glsl('#7fbdea')},${glsl('#4b4c8f')},kvall),ner=mix(${glsl('#dcecf4')},${glsl('#ffb27a')},kvall),f=mix(ner,upp,smoothstep(-.12,.42,s.y));
 vec3 m=bakom(90.);float moln=smoothstep(.52,.6,n3(vec3(m.z*.05+tid*.02,m.y*.12,3.))*.65+n3(vec3(m.z*.16+tid*.03,m.y*.3,1.))*.35);f=mix(f,mix(vec3(1.),${glsl('#ffd2b0')},kvall),moln*.8);
@@ -101,7 +102,9 @@ if(q.y<tak&&u>.03&&u<.97){vec3 k=n<.25?${glsl('#e9b28d')}:n<.5?${glsl('#f1d9a8')
 vec2 v=vec2(u*bred,q.y);vec2 c=floor(v/vec2(1.5,1.7)),e=abs(fract(v/vec2(1.5,1.7))-.5);float ruta=step(e.x,.24)*step(e.y,.3)*step(q.y,hojd-.6);
 k=mix(k,mix(${glsl('#7ba6c4')},h3(vec3(c,n*9.))>.42?${glsl('#ffe28a')}:${glsl('#5a5f8f')},kvall),ruta);
 k*=mix(vec3(1.),vec3(.62,.52,.78),kvall);k=mix(k,ner,i==0?.55:.22);if(u<.05||u>.95||abs(q.y-tak)<.12)k*=.72;f=k;hus=1.;}}
-gl_FragColor=vec4(f,(1.-smoothstep(65.,140.,distance(vV,cameraPosition)))*(1.-mix(smoothstep(9.5,16.5,vV.y),smoothstep(16.,18.,vV.y),hus)));
+// Samma dis som på väggarna, lite längre bort. Annars står husen skarpa kvar när väggen omkring dem redan har bleknat.
+vec3 ruta0=bakom(0.);float borta=distance(ruta0,cameraPosition);f=mix(f,df,smoothstep(dn*1.1,dl*1.3,borta)*.9);
+gl_FragColor=vec4(f,(1.-smoothstep(65.,140.,borta))*(1.-mix(smoothstep(9.5,16.5,ruta0.y),smoothstep(16.,18.,ruta0.y),hus)));
 #include <colorspace_fragment>
 }`,
 });
@@ -167,7 +170,9 @@ export function rummet(vy: Varldsvy, b: Bana, pensel: Pensel) {
   const utsikt = stad();
   // Den når förbi hörnet vid hissen, för genom den sista rutan ser man snett bakåt.
   for (const [s, z0, z1] of [[-1, -13, -380], [1, -214, -380]] as const) {
-    const g = new THREE.Mesh(new THREE.PlaneGeometry(z0 - z1, 26).rotateY(P / 2), utsikt);
+    // I hörnet vid hissen ligger en bit precis utanför rutan. Annars sticker trädgården bakom hissen fram framför husen. Husen räknas ut från samma plan, så skarven syns inte.
+    const horna = new THREE.PlaneGeometry(10, 26).rotateY(P / 2).translate(-s * 4.05, 0, -361.3 - (z0 + z1) / 2);
+    const g = new THREE.Mesh(mergeGeometries([new THREE.PlaneGeometry(z0 - z1, 26).rotateY(P / 2), horna]), utsikt);
     // Före allt annat som är genomskinligt, så att rören och glaset hamnar framför.
     g.renderOrder = -1;
     vy.rot.add(g);

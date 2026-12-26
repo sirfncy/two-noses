@@ -21,6 +21,17 @@ if(oppet<.72+.36*prickar(gl_FragCoord.xy))discard;
 `;
 /** Samma titthål i ett eget genomskinligt material, som vattnet i ett akvarium. `vV` är platsen i världen. */
 export const titthal = { huvud: `${BRUS}${HUVUD}${HAL}`, oppet: OPPET, uniformer: () => ({ s0, s1, iris: { value: new THREE.Vector4(0, 0, 0, 0) } }) };
+/** En kopia av ett vanligt material som också får titthål, som barnets teckning på tavlan. */
+export function medTitthal<M extends THREE.Material>(m: M): M {
+  const q = m.clone() as M;
+  q.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, titthal.uniformer());
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vV;').replace('#include <project_vertex>', '#include <project_vertex>\nvV=(modelMatrix*vec4(position,1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${titthal.huvud}`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${titthal.oppet}`);
+  };
+  q.customProgramCacheKey = () => 'titthal';
+  return q;
+}
 /** Hur nära en punkt är att skymma någon av hundarna, sett från kameran: 0 mitt framför, 1 och uppåt helt fri. */
 const [sa, sq] = [new THREE.Vector3(), new THREE.Vector3()];
 export function skymmer(p: THREE.Vector3, kam: THREE.Vector3): number {

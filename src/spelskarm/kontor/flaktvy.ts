@@ -92,14 +92,17 @@ export function flakten({ vy, pensel, k, liten, stor }: Scen): Del {
   for (let i = 0; i < 34; i++) { const s = i % 2 ? 1 : -1, z = -195.5 - slump(i, 31) * 17.6, x = s * (11.6 + slump(i, 32) * 2.4 - (i % 5 === 0 ? 2.6 : 0)), r = 0.9 + slump(i, 33) * 1.1; drivor.push(pa(boll(r, i % 3 ? '#fbfcff' : '#e3ebf8', 11), x, -0.06, z, [0, i, 0], [1.25, 0.2, 0.95])); }
   for (const s of [-1, 1]) for (let i = 0; i < 6; i++) drivor.push(pa(boll(0.9 + slump(i, 35) * 0.5, '#fbfcff', 11), s * (3.6 + i * 1.75), -0.05, FRAM + 0.45, [0, i, 0], [1.3, 0.24, 0.7]));
   pensel.stort(-204, ...drivor);
+  const hoga: G[] = [];
   // Bergen är inte bredare än sina kroppar, annars går hundarna in i foten på dem.
-  for (const [q, h, fro] of [[MOBLER.topp1, 4.3, 3], [MOBLER.topp2, 4.9, 8], [MOBLER.topp3, 3.1, 14]] as const) pensel.stort(q.z, stall(berg(q.b * 0.54, h, fro), q.x, -0.05, q.z), stall(berg(q.b * 0.26, h * 0.42, fro + 4), q.x + (q.x < 0 ? 0.65 : -0.65), -0.05, q.z + 0.5));
+  for (const [q, h, fro] of [[MOBLER.topp1, 4.3, 3], [MOBLER.topp2, 4.9, 8], [MOBLER.topp3, 3.1, 14]] as const) hoga.push(stall(berg(q.b * 0.54, h, fro), q.x, -0.05, q.z), stall(berg(q.b * 0.26, h * 0.42, fro + 4), q.x + (q.x < 0 ? 0.65 : -0.65), -0.05, q.z + 0.5));
   const M = MOBLER.snogubbe, blarand = (a: number) => (a % 2 ? '#2a62a8' : '#fffaf0');
-  pensel.stort(M.z, stall(pappersboll(1.22, 3, '#fdfdff'), M.x, 1.02, M.z), stall(pappersboll(0.88, 7, '#fdfdff'), M.x + 0.05, 2.55, M.z), stall(pappersboll(0.62, 11, '#fdfdff'), M.x, 3.7, M.z),
+  hoga.push(stall(pappersboll(1.22, 3, '#fdfdff'), M.x, 1.02, M.z), stall(pappersboll(0.88, 7, '#fdfdff'), M.x + 0.05, 2.55, M.z), stall(pappersboll(0.62, 11, '#fdfdff'), M.x, 3.7, M.z),
     ...[-0.2, 0.22].map((x) => pa(boll(0.085, '#241f2c', 10), M.x + x, 3.84, M.z + 0.56)), pa(farga(new THREE.ConeGeometry(0.12, 0.6, 8), K.orange), M.x + 0.02, 3.66, M.z + 0.82, [P / 2, 0, 0]), ...[-0.22, -0.08, 0.08, 0.22].map((x, i) => pa(boll(0.05, '#241f2c', 8), M.x + x, 3.42 - (i === 0 || i === 3 ? 0 : 0.05), M.z + 0.57)),
     ...Array.from({ length: 12 }, (_, i) => pa(lada(0.4, 0.26, 0.2, blarand(i), 0.08), M.x + sin(i * 0.5236) * 0.62, 3.14, M.z + cos(i * 0.5236) * 0.62, [0, i * 0.5236, 0])), ...[0, 1, 2, 3].map((i) => pa(lada(0.3, 0.25, 0.12, blarand(i), 0.05), M.x + 0.42 + i * 0.03, 2.95 - i * 0.24, M.z + 0.82)),
     pa(penna(1.7, 0.1, K.gul), M.x + 1.25, 2.75, M.z + 0.1, [0, 0, 0.5]), pa(penna(1.6, 0.1, K.bla), M.x - 1.2, 2.4, M.z + 0.1, [0, 0, P - 0.35]),
     stall(svarv([[0.42, 0], [0.5, 0.6], [0.52, 0.66], [0.46, 0.68], [0, 0.62]], '#fffaf0', 22), M.x, 4.12, M.z), stall(cyl(0.475, 0.455, 0.2, K.rod, 22), M.x, 4.4, M.z), ...[0.35, 0.85].map((y) => pa(boll(0.09, K.bla, 10), M.x + 0.05, 2.2 + y, M.z + 0.83)));
+  // Det går att gå bakom bergen och snögubben, så de har titthål.
+  skarm(vy, -202.3, 13, hoga);
 
   // ---------- Laddsladden, knappen och kabeln till fläkten ----------
   const punkter: V3[] = SLADD.map(([x, z]) => [x, 0.13, z]), slut: V3[] = [[7.5, 0.13, -212.7], [7.2, 0.4, FRAM + 0.12], [7.15, 1.1, FRAM + 0.12]];
