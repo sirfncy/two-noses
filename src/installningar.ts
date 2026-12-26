@@ -433,7 +433,7 @@ export const INST = {
       fyr: { fart: 8.6, sida: 6.8, traff: [1, 9], efter: 2.4 },
     },
     /** Bron av skall: `tid` och `hojd` är Kådas flykt. `fore` och `efter` är hur länge innan och efter att ringen kommer som Kåda får trycka, första gången och efter sex missar. Datorns Echo `vantar` så länge mellan skällen, och knappen `syns` när ringen är så nära. */
-    bro: { tid: 1.9, hojd: 1.9, fore: [0.6, 3], efter: [0.3, 1], vantar: 1, syns: 7 },
+    bro: { tid: 1.9, hojd: 1.9, fore: [0.6, 3], efter: [0.4, 1], vantar: 1, syns: 7 },
     /** Den som missar singlar ner, landar mjukt och bärs upp igen av en virvel av stoft. Den som hoppar för kort så många gånger (`over`) bärs över kratern. */
     fall: { fran: -0.7, ner: 0.95, vila: 0.15, upp: 1, djup: 3.6, over: 4 },
     /** Skallet som syns: ringens fart, hur länge den lever, hur stor den är och hur mycket snett man får sikta. */
