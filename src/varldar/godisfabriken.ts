@@ -455,8 +455,8 @@ const BAGE: Block = { x: 6, topp: 5, z: -59.6, b: 4.2, h: 5.6, d: 1, typ: 'hal' 
 export const godisfabriken = tomBana({
   id: 'godisfabriken', miljo: 'fabrik', namn: 'Godisfabriken', nr: 'Kapitel 5', nasta: { nr: 'Kapitel 6', namn: 'Norrskensfjället' }, bredd: BREDD, raka: true, zMin: PORT - 16, zMax: 10,
   scener: ['Banden', 'Kontrollrummet', 'Degrummet', 'Degmaskinen'],
-  // Magen fyller hela gluggen vid maskinen tills den har rapat. Sedan går man förbi på var sin sida om foten. Porten fyller den sista.
-  block: [...GOLV, BAGE, ...lakrits.steg.flatMap(lakmur), ...muren(ballong.grind), ...racke(data.press.port.z, data.press.port.b), ...racke(data.kex.hogar[0].z, 2.4), ...muren(krafter.byte, krafter.byte.hal), ...muren(krafter.pump), ...muren(krafter.kast), ...racke(M.z, 6.8), { x: M.x, topp: 5, z: M.z, b: 6.6, h: 5.5, d: 0.4, typ: 'mur' }, ...racke(PORT, data.port.b)],
+  // Magen fyller hela gluggen vid maskinen tills den har rapat. Sedan går man förbi på var sin sida, utanför maskinens ben: mellan benet och magen får ingen plats. Porten fyller den sista.
+  block: [...GOLV, BAGE, ...lakrits.steg.flatMap(lakmur), ...muren(ballong.grind), ...racke(data.press.port.z, data.press.port.b), ...racke(data.kex.hogar[0].z, 2.4), ...muren(krafter.byte, krafter.byte.hal), ...muren(krafter.pump), ...muren(krafter.kast), ...racke(M.z, 6.8), { x: M.x, topp: 5, z: M.z, b: 9, h: 5.5, d: 0.4, typ: 'mur' }, ...racke(PORT, data.port.b)],
   godis, frukter: kraftgodis,
   ben: [{ x: data.fynd.ror.ut[0], y: 0.7, z: data.fynd.ror.ut[1] }, { x: data.fynd.krok.x, y: data.fynd.krok.ner, z: data.fynd.krok.z }, { x: data.fynd.lock.x, y: data.fynd.lock.godis, z: data.fynd.lock.z, egen: true }],
   skalar: [
