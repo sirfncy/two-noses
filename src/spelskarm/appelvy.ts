@@ -23,6 +23,8 @@ import type { Pensel, Varldsvy } from './varldsvy';
  */
 type G = THREE.BufferGeometry;
 const P = Math.PI, SKALA = 1.62, HY = '#f8bcb0', MORK = '#94683f', TRA = ['#b98d5c', '#a67a4c', '#c79b69'], LJUS = '#fff6e0', BLA = VEMFARG.skall, { appel: A } = INST;
+/** Så länge dröjer det innan tänderna har tag i korgen, i sekunder. */
+const HUGGET = 0.15;
 const klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mjuk = (f: number) => { const q = klam(f); return q * q * (3 - 2 * q); }, mellan = (a: number, b: number, f: number) => a + (b - a) * f;
 
 // ---------- Formerna ----------
@@ -256,10 +258,11 @@ class Akerbild {
     this.forrSkak = q.skak;
   }
 
-  /** På marken eller på ryggen. Däremellan gör den ett skutt. */
+  /** På marken eller på ryggen. Hunden hugger i kanten med tänderna, och först när de har slagit ihop (`HUGGET`) slänger den upp korgen. */
   private korgen(hundar: Bilden['hundar'], dt: number) {
     const { q, korg } = this, bar = q.bar;
-    this.uppe = klam(this.uppe + (bar === null ? -dt : dt) / 0.32);
+    this.hugget = bar === null ? 0 : this.hugget + dt;
+    this.uppe = klam(this.uppe + (bar === null ? -dt : this.hugget > HUGGET ? dt : 0) / 0.32);
     const f = mjuk(this.uppe), vem = bar ?? this.sist, h = hundar[vem].f;
     this.sist = vem;
     korg.position.set(q.korg.x, 0, q.korg.z);
@@ -275,6 +278,7 @@ class Akerbild {
     korg.updateMatrixWorld();
   }
   private sist: 0 | 1 = 0;
+  private hugget = 0;
 
   private applena(t: number, dt: number) {
     const { q, vy, applen: { m }, o, p } = this;
