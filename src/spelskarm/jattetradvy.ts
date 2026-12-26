@@ -187,13 +187,14 @@ export function jattetradet(vy: Varldsvy, ljus: Sken) {
   const M = 14, prickar = Array.from({ length: M }, (_, i) => ljus.ny({ x: 0, y: 0, z: 0, r: 1, gloria: 0.3 + 0.2 * slump(i, 80), farg: i % 3 ? '#c9fff4' : LJUS.eld, fri: true }));
   // ---------- Löven som de seglar ner på ----------
   const loven = [0, 1].map((i) => { const m = new THREE.Mesh(vaken(konturform(lys(tjocktlov(2.7, i ? '#f0b13e' : '#e5c64a', 0.2, 0.36, 7), 0.4)), 1), lysmalat), g = new THREE.Group(); g.add(m, new THREE.Mesh(m.geometry, kontur(0.045))); vy.rot.add(g); return g; });
+  const lovvinkel = [P, P];
   // ---------- Så här gör man ----------
   const [fx, fz] = d.stam.fot, fotring = vy.ring(0.95, 'klibb', 'hall', fx, 0.05, fz), dragring = vy.ring(0.8, 'klibb', 'hall', d.ogla.sta[0], KLYKAN.y + 0.06, d.ogla.sta[1]), stor = new Handlingsknapp('klibb', 0.8), liten = new Handlingsknapp('skall', 0.7);
   vy.lagg(stor.g, fx, 2.3, fz);
   vy.rot.add(liten.g);
 
   vy.uppdatera.push((t, dt) => {
-    const [h0, h1] = vy.v.hundar, zm = (h0.z + h1.z) / 2, nara = zm < d.glanta + 46, klar = trad.fas === 'klar', vaknar = trad.fas === 'vaknar', e_ = vy.v.hundar[sk], k = vy.v.hundar[kl], { lykta } = trad;
+    const [h0, h1] = vy.v.hundar, zm = (h0.z + h1.z) / 2, nara = zm < d.glanta + 46, klar = trad.fas === 'klar', vaknar = trad.fas === 'vaknar', e_ = vy.hundpa[sk], k = vy.v.hundar[kl], { lykta } = trad;
     // Kameran flyger ner genom kronan. Då är stammen bakom den, och där nere är rötterna kvar.
     const dolt = klar || (vaknar && trad.t > 8.7);
     stam.userData.dolt = dolt;
@@ -263,9 +264,10 @@ export function jattetradet(vy: Varldsvy, ljus: Sken) {
     loven.forEach((q, i) => {
       const h = vy.v.hundar[i];
       q.visible = h.ombord === 'lovet' && vaknar;
-      if (!q.visible) return;
-      q.position.set(h.x, h.y - 0.1, h.z);
-      q.rotation.set(0.12 * Math.sin(t * 2.3 + i), h.vinkel + P + 0.1 * Math.sin(t * 1.7), 0.16 * Math.sin(t * 2 + i * 2));
+      if (!q.visible) return void (lovvinkel[i] = h.vinkel);
+      lovvinkel[i] += Math.atan2(Math.sin(h.vinkel - lovvinkel[i]), Math.cos(h.vinkel - lovvinkel[i])) * Math.min(1, dt * 9);
+      q.position.set(vy.hundpa[i].x, vy.hundpa[i].y - 0.1, vy.hundpa[i].z);
+      q.rotation.set(0.12 * Math.sin(t * 2.3 + i), lovvinkel[i] + P + 0.1 * Math.sin(t * 1.7), 0.16 * Math.sin(t * 2 + i * 2));
     });
     // Ringarna och knapparna.
     const vidFoten = trad.fas === 'sover' && !trad.uppe && !klatt.fas && lykta.lage === 'bars' && zm < d.glanta + 2, vidOglan = trad.hanger && trad.fas === 'sover', nf = Math.hypot(k.x - fx, k.z - fz), no = Math.hypot(k.x - d.ogla.sta[0], k.z - d.ogla.sta[1]);

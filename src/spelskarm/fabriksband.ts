@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { INST } from '../installningar';
+import type { Block } from '../regler/bana';
 import type { Fabriken, ReglageLage } from '../regler/fabriken';
 import type { Band } from '../regler/banden';
+import { framkanten } from '../regler/strand';
 import { benform, boll, brada, cyl, farga, glsl, hud, ihop, konturform, lada, malat, malatMaterial, pa, ring, ror, sak, slump, svarv, utanSkugga } from './former';
 import { fonster, gele, geleform, grupp, karamell, klam, kragror, P, polkapinne, polkaror, Skara, synsVid, TON, virvel, type G, type P3 } from './fabriksform';
 import { tassmarke, VEMFARG } from './ringar';
@@ -421,12 +423,15 @@ export function skopvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
 }
 
 /** Fronten på en övervåning: runda fönster med varmt ljus, ränder och rör, så att den höga kanten inte är tom. */
-export function framsidor(pensel: Pensel, f: Fabriken) {
-  const z = f.data.skopor.z + 0.1, V = f.data.skopor.topp;
-  for (const x of [-11.2, -9, -2.9, 2.9, 5.1, 10.4, 12.4]) pensel.stort(z, fonster(0.62, TON.gradde).translate(x, V * 0.46, z + 0.05));
-  pensel.stort(z, kragror([[-13.4, -1, z + 0.35], [-13.4, 1.6, z + 0.35], [-12.6, 2.2, z + 0.35], [-7.6, 2.25, z + 0.35], [-6.9, 1.6, z + 0.35], [-6.9, -1, z + 0.35]], 0.26, '#ffcf4d', '#eda92a', { var_: 2 }));
+export function framsidor(pensel: Pensel, f: Fabriken, golv: Block[]) {
+  const V = f.data.skopor.topp;
+  const sida = (z: number, ljus: string, fonstren: number[], ...ror: Parameters<typeof kragror>) => {
+    // Allt sitter på våningens egen kant och följer den när den buktar.
+    const vaning = golv.find((q) => q.typ === 'mark' && q.topp === V && Math.abs(q.z + q.d / 2 - z) < 0.5)!, [vag, ...resten] = ror;
+    for (const x of fonstren) { const k = framkanten(vaning, x); pensel.stort(z, fonster(0.62, ljus).rotateY(Math.atan2(k.nx, k.nz)).translate(k.x + k.nx * 0.13, V * 0.46, k.z + k.nz * 0.13)); }
+    pensel.stort(z, kragror(vag.map(([x, y, ut]): P3 => { const k = framkanten(vaning, x); return [k.x + k.nx * ut, y, k.z + k.nz * ut]; }), ...resten));
+  };
+  sida(f.data.skopor.z, TON.gradde, [-11.2, -9, -2.9, 2.9, 5.1, 10.4], [[-12.2, -1, 0.45], [-12.2, 1.6, 0.45], [-11.6, 2.2, 0.45], [-10.4, 2.25, 0.45], [-9, 2.25, 0.45], [-7.6, 2.25, 0.45], [-6.9, 1.6, 0.45], [-6.9, -1, 0.45]], 0.26, '#ffcf4d', '#eda92a', { var_: 2 });
   // Våningen efter kontrollrummet: samma sak, men i mint.
-  const z2 = -233 + 0.12;
-  for (const x of [-12, -10, 1.6, 6.4, 8.6, 12]) pensel.stort(z2, fonster(0.62, TON.mintljus).translate(x, V * 0.46, z2 + 0.05));
-  pensel.stort(z2, kragror([[4.2, -1, z2 + 0.35], [4.2, 1.7, z2 + 0.35], [4.9, 2.3, z2 + 0.35], [9.6, 2.3, z2 + 0.35], [10.4, 1.6, z2 + 0.35], [10.4, -1, z2 + 0.35]], 0.26, '#ff9bb0', '#e2647f', { var_: 2 }));
+  sida(-233, TON.mintljus, [-10.6, -8.4, 1.6, 6.4, 8.6], [[4.2, -1, 0.47], [4.2, 1.7, 0.47], [4.9, 2.3, 0.47], [6.4, 2.3, 0.47], [8, 2.3, 0.47], [9.6, 2.3, 0.47], [10.4, 1.6, 0.47], [10.4, -1, 0.47]], 0.26, '#ff9bb0', '#e2647f', { var_: 2 });
 }

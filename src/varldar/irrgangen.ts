@@ -34,7 +34,8 @@ export const IRRGANG: Irrgang = {
     sista: { x: (x2 + x3) / 2, topp: 4, z: r3, b: x3 - x2 - 0.5, h: 4.4, d: 0.8, typ: 'osynlig' },
   },
   klockor: [{ p: [-9.9, -140.2], sta: [-9, -139.5] }, { p: [-9.6, -148], sta: [-8.8, -147.4] }],
-  grepp: { id: 'irrgreppet', x: -2.7, z: -144.7, sta: [-3, -143.7] },
+  // Lianens lösa ände, som den stora tar i munnen, och roten den är knuten i.
+  grepp: { id: 'irrgreppet', x: -2.4, z: -144.5, r: -4.2, mun: [-4.4, -144.8], sta: [-2.3, -144.3] },
   // Framför den första porten, framför den som hålls uppe, och ute på andra sidan.
   vantar: [[-5.4, -140.1], [-9.3, -143.6]], ute: [-6, -151.8],
   damm: { x: 5.4, z: -153, b: 17.2, d: 14 },

@@ -10,7 +10,7 @@ const UT = 0.42;
 
 /**
  * En repände att ta i munnen: den ligger på marken med en knut och en tofs i hundens färg, och hoppar upp i munnen när hunden biter tag.
- * `vila` är var änden ligger, och `farger` är repets ljusa och mörka ton om det inte är ett vanligt rep. `rita` får veta var repet sitter fast och om någon håller i det, och `vem` är den hundens nummer.
+ * `vila` är var änden ligger, och `repfarg` två färger för en liana eller ett snöre som inte är av vanligt rep. `rita` får veta var repet sitter fast och om någon håller i det, och `vem` är den hundens nummer.
  */
 export class Tamp {
   private slang: Slang;
@@ -20,14 +20,18 @@ export class Tamp {
   private mitt = Array.from({ length: N }, () => new THREE.Vector3());
   private a = new THREE.Vector3();
   private b = new THREE.Vector3();
-  constructor(private vy: Varldsvy, vem: 'skall' | 'klibb', readonly vila: P3, private r = 0.06, [ljusa, morka] = [LJUS, MORK]) {
-    const farg = new THREE.Color(VEMFARG[vem]), ljus = farg.clone().lerp(new THREE.Color('#fff6e2'), 0.55);
-    this.slang = new Slang(N, 7, (i, j) => (i < N - KNUT ? ((i + j) % 3 ? ljusa : morka) : i < N - 4 ? farg : j % 2 ? ljus : farg), 0.03);
+  constructor(private vy: Varldsvy, vem: 'skall' | 'klibb', readonly vila: P3, private r = 0.06, repfarg: readonly [string, string] | null = null) {
+    const farg = new THREE.Color(VEMFARG[vem]), [ljust, morkt] = repfarg ? repfarg.map((f) => new THREE.Color(f)) : [LJUS, MORK], ljus = farg.clone().lerp(new THREE.Color('#fff6e2'), 0.55);
+    this.slang = new Slang(N, 7, (i, j) => (i < N - KNUT ? ((i + j) % 3 ? ljust : morkt) : i < N - 4 ? farg : j % 2 ? ljus : farg), 0.03);
     this.mun.set(...vila);
+    // Repet ritas först när det syns. Den som frågar efter änden innan dess ska inte få mitten av världen.
+    for (const p of this.mitt) p.set(...vila);
     vy.rot.add(this.slang.g);
     vy.bitar.push({ g: this.slang.g, z: vila[2], d: 6 });
   }
   get g() { return this.slang.g; }
+  /** Spetsen på repet, på marken eller hängande ur munnen. */
+  get ande() { return this.mitt[N - 1].toArray() as unknown as P3; }
   /** fast är var repet sitter i saken, och vem numret på hunden som håller i änden, eller null. */
   rita(t: number, dt: number, fast: THREE.Vector3, vem: number | null) {
     if (vem !== null) this.mun.copy(this.vy.munnar[vem]);

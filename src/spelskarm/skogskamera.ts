@@ -82,7 +82,7 @@ function seddfilmen(u: UgglaLage, { scen, kam, hundar }: Bilden) {
 }
 /** Skogen vaknar. Filmen slutar mjukt i den vanliga kameran, som då är på andra sidan trädet. */
 function tradfilmen(vy: Varldsvy, { scen, kam }: Bilden, t: number) {
-  const slut = INST.skog.trad.vaknar, f = mjukt(klam(t / 0.9)) * (1 - mjukt(klam((t - slut + 1.3) / 1.3))), p = langsVagen(TVAR, Math.min(t, slut)), m = langsVagen(TMOT, Math.min(t, slut)), z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2;
+  const slut = INST.skog.trad.vaknar, f = mjukt(klam(t / 0.9)) * (1 - mjukt(klam((t - slut + 1.3) / 1.3))), p = langsVagen(TVAR, Math.min(t, slut)), m = langsVagen(TMOT, Math.min(t, slut)), z = (vy.hundpa[0].z + vy.hundpa[1].z) / 2;
   egen.copy(kam.position);
   egenQ.copy(kam.quaternion);
   hjalp.position.set(...p);
@@ -120,7 +120,7 @@ export const nyFilm = () => enkla.clear();
 /** Flyttar kameran under flygturen, och låter natten bli morgon. */
 export function skogsfilmen(vy: Varldsvy, bild: Bilden) {
   const { scen, kam, sol, luft } = bild;
-  const u = iSkogen(vy.v).uggla, nar = u.nar(vy.andel), z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, T = u.lage === 'vaknar' ? nar.t - VAKNAR : u.lage === 'flyger' ? nar.t : LANDAR + nar.t;
+  const u = iSkogen(vy.v).uggla, nar = u.nar(vy.andel), z = (vy.hundpa[0].z + vy.hundpa[1].z) / 2, T = u.lage === 'vaknar' ? nar.t - VAKNAR : u.lage === 'flyger' ? nar.t : LANDAR + nar.t;
   const styr = u.lage === 'vaknar' ? mjukt(klam(nar.t / 1.5)) : u.lage === 'flyger' ? 1 : u.lage === 'hemma' ? 1 - mjukt(klam(nar.t / 3)) : 0;
   // Gryningen kommer när jätteträdet har vaknat, och är kvar sedan.
   const g = mjukt(klam((iSkogen(vy.v).vaketi - 0.6) / 5));

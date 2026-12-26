@@ -1,5 +1,6 @@
 import { INST } from '../installningar';
-import { JORD, kant, kanter, kanterna, SKAL, skalX, type Bana, type Tung } from './bana';
+import { JORD, kanter, kanterna, SKAL, skalX, type Bana, type Tung } from './bana';
+import { kant } from './kusten';
 
 const DT = INST.steg;
 /** Så mycket luft behöver en hund för att komma in bakom en sten och knuffa den därifrån. */
@@ -51,7 +52,7 @@ export class Rullmark {
   over(q: Rullande, t: Tung): Fallet {
     const r = stenradie(t), halv = this.bana.bredd / 2 - r;
     const [mot, z0] = this.mark.flatMap((m): [number, number][] => [[1, m.fram], [-1, m.bak]]).reduce((a, b) => (Math.abs(b[1] - q.z) < Math.abs(a[1] - q.z) ? b : a));
-    const strand = (x: number) => z0 + mot * kant(z0, x);
+    const strand = (x: number) => z0 + mot * kant(this.bana, z0, x);
     const broar = [...this.bana.tunga, ...this.bana.maskiner].flatMap((b) => (b.bro ? [b.bro] : []));
     const ledig = (x: number) => {
       const z = strand(x) + mot * UT;
@@ -66,7 +67,7 @@ export class Rullmark {
   private land(x: number, z: number) {
     let langd = -1, mot = 0;
     for (const { fram, bak, fri } of this.mark) {
-      const a = fram + (fri.fram ? kant(fram, x) : 0) - z, b = z - bak + (fri.bak ? kant(bak, x) : 0);
+      const a = fram + (fri.fram ? kant(this.bana, fram, x) : 0) - z, b = z - bak + (fri.bak ? kant(this.bana, bak, x) : 0);
       if (a < 0 || b < 0) continue;
       const da = fri.fram ? a : 99, db = fri.bak ? b : 99;
       if (Math.min(da, db) > langd) (langd = Math.min(da, db)), (mot = da < db ? 1 : -1);

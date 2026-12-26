@@ -11,7 +11,7 @@ import type { Pensel, Varldsvy } from './varldsvy';
 
 /** Dimgläntan: eldflugorna som följer efter, lyktblommorna de flyger in i, och växterna som tror att det har blivit morgon. */
 const P = Math.PI, klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), blanda = (a: number, b: number, f: number) => a + (b - a) * f, UPP = new THREE.Vector3(0, 1, 0);
-const mitten = (vy: Varldsvy) => (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2;
+const mitten = (vy: Varldsvy) => (vy.hundpa[0].z + vy.hundpa[1].z) / 2;
 const bezier = (p: readonly P3[], n: number): P3[] => Array.from({ length: n }, (_, i) => { const t = i / (n - 1), u = 1 - t; return [0, 1, 2].map((k) => u * u * u * p[0][k] + 3 * u * u * t * p[1][k] + 3 * u * t * t * p[2][k] + t * t * t * p[3][k]) as P3; });
 
 // ---------- Svärmarna ----------
