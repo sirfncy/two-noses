@@ -37,4 +37,4 @@ test('två som spelar vanligt är gömda högst tre sekunder i taget, så att h�
   }
   expect(v.klar).toBe(true);
   expect(Math.max(...langst)).toBeLessThan(3);
-}, 120_000);
+});

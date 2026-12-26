@@ -31,7 +31,7 @@ const slappar = (paus: number, hel: number) => (s: Styrning, n: number) => ({ ha
 test('den stora kommer över klyftan fast hon tappar taget om det smala trädet gång på gång', async () => {
   expect(await genom('stam1', 1, STOR, slappar(45, 100))).not.toBeNull();
   expect(await genom('stam1', 1, STOR, slappar(150, 300))).not.toBeNull();
-}, 120_000);
+});
 
 test('den som trycker om och om igen i stället för att hålla inne håller ändå porten öppen', async () => {
   expect(await genom('irrgangen', 1, STOR, (_s, n) => ({ formaga: n % 13 ? 0 : 1, hallerFormaga: n % 13 < 6 }))).not.toBeNull();
@@ -42,7 +42,7 @@ test('den som trycker om och om igen i stället för att hålla inne håller än
   expect(q.lage).toBe('bars');
   v.steg([STILLA, STILLA]);
   expect(q.lage).not.toBe('bars');
-}, 120_000);
+});
 
 test('den som hoppar medan hon håller i stammen sitter kvar, och utan knappen kommer hon ner', async () => {
   const v = await vid(1), q = iSkogen(v).stam('stam1'), [x, z] = q.s.fot, hall = { ...STILLA, hallerFormaga: true };
@@ -55,7 +55,7 @@ test('den som hoppar medan hon håller i stammen sitter kvar, och utan knappen k
   for (let n = 0; n < 60; n++) v.steg([STILLA, STILLA]);
   v.steg([STILLA, { ...STILLA, hopp: 1 }]);
   expect(q.fas).toBe('ner');
-}, 60_000);
+});
 
 test('den som hoppar mot stammen med knappen nere tar tag i den i luften', async () => {
   const v = await vid(1), q = iSkogen(v).stam('stam1'), [x, z] = q.s.fot;
@@ -66,7 +66,7 @@ test('den som hoppar mot stammen med knappen nere tar tag i den i luften', async
   expect(q.fas).toBe('');
   v.steg([STILLA, { ...STILLA, hallerFormaga: true }]);
   expect(q.fas).toBe('upp');
-}, 60_000);
+});
 
 /** Spelar med båda hundarna tills villkoret är uppfyllt. */
 function tills(v: Varld, villkor: () => boolean, sek: number, andra?: (s: Styrning[], n: number) => void) {
@@ -91,18 +91,18 @@ test('lyktan som ställs i häcken innan vägarna delar sig hämtas, så att ing
     expect(tills(v, () => q.lage === 'bars', 6), `lyktan ${dz} m från häcken`).toBe(true);
   }
   expect(tills(v, () => lab.delat, 12)).toBe(true);
-}, 60_000);
+});
 
 test('den som hoppar på sitt märke räknas också, så att skivan vrider sig', async () => {
   const v = await vid(4), { lab } = iSkogen(v);
   expect(tills(v, () => v.moment()?.id === 'skivan', 60)).toBe(true);
   expect(tills(v, () => lab.skiva.varv > 0, 25, (s, n) => (s[LITEN].hopp = n % 40 ? 0 : 1))).toBe(true);
-}, 60_000);
+});
 
 test('den som trycker om och om igen får ändå upp lyktan på kroken, och den blir kvar där', async () => {
   expect(await genom('skilda', 4, STOR, (_s, n) => ({ formaga: n % 13 ? 0 : 1, hallerFormaga: n % 13 < 6 }))).not.toBeNull();
   expect(await genom('kronan', 4, STOR, (_s, n) => ({ formaga: n % 13 ? 0 : 1, hallerFormaga: n % 13 < 6 }))).not.toBeNull();
-}, 120_000);
+});
 
 test('tar datorn över den stora medan hon bär lyktan över bron ställer hon ner den och går vidare', async () => {
   const v = await vid(2), { ljuset, natt } = iSkogen(v), q = ljuset.lyktor[0];
@@ -115,7 +115,7 @@ test('tar datorn över den stora medan hon bär lyktan över bron ställer hon n
   for (let n = 0; n < 60 * 6 && h.z > natt.d.till - 1; n++) v.steg([STILLA, { ...STILLA, formaga: 1, hallerFormaga: true, ...(q.lage === 'bars' ? { x: Math.max(-1, Math.min(1, (natt.d.bro[0].x - h.x) * 2)), z: -1 } : {}) }]);
   expect(q.lage).toBe('bars');
   expect(tills(v, () => v.moment()?.id !== 'morkret', 20)).toBe(true);
-}, 120_000);
+});
 
 test('släpper den stora lyktan uppe på en av jätteträdets rötter hamnar den på marken, där det går att ta den igen', async () => {
   const v = await vid(4), { ljuset } = iSkogen(v), q = ljuset.lyktor[1];
@@ -129,4 +129,4 @@ test('släpper den stora lyktan uppe på en av jätteträdets rötter hamnar den
     expect(q.lage).toBe('star');
     expect(q.star[1], `lyktan vid ${x}, ${z}`).toBeLessThan(0.8);
   }
-}, 60_000);
+});
