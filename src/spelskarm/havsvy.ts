@@ -48,7 +48,7 @@ import { paraplyet, Ytan } from './ytan';
 
 /** En scen som spelas i kapitlets egen värld. Den får sista ordet om bilden. */
 export interface Havsscen { rita(bild: Bilden, hav: Hav, dt: number): void }
-export interface Hav { strom: { fart: number }; drake: { drake: number }; rund: (hundar: readonly Hund[], dt: number) => void; ringar: Simring[]; brus: Havsbrus; bubblor: Bubblor; moln: Sandmoln; slang: Slangvy | null; parlor: Parlband; portljus: Portljusvy | null; fard: Fard | null; ytan: Ytan | null; djupet: { visible: boolean } | null; oga: THREE.Vector3; havet: { visa(v: boolean): void }; scen: Havsscen | null; hajen: { vy: Hajvy; ravin: Ravinen; kam: Hajkamera; ljus: Djupljus; hjarta: Hjartslag } | null }
+export interface Hav { strom: { fart: number }; drake: { drake: number }; rund: (hundar: readonly Hund[], dt: number) => void; ringar: Simring[]; brus: Havsbrus; bubblor: Bubblor; moln: Sandmoln; slang: Slangvy | null; parlor: Parlband; portljus: Portljusvy | null; fard: Fard | null; ytan: Ytan | null; djupet: ReturnType<typeof djupet> | null; oga: THREE.Vector3; havet: { visa(v: boolean): void }; scen: Havsscen | null; hajen: { vy: Hajvy; ravin: Ravinen; kam: Hajkamera; ljus: Djupljus; hjarta: Hjartslag } | null }
 const alla = new WeakMap<Varldsvy, Hav>();
 /** Allt som rör sig i kapitlets bild, för scenen som leder dit. */
 export const havsbild = (vy: Varldsvy) => alla.get(vy);
@@ -242,7 +242,7 @@ export const havsvy: Kapitelvy = {
     q.havet.visa(!uppe);
     if (q.hajen && hav.hajen) q.hajen.kam.rita(vy, kam, hav.hajen, q.hajen.vy.plats, t, dt), q.hajen.ljus.rita(bild, hav.hajen, (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, uppe, dt);
     q.oga.copy(kam.position);
-    if (q.djupet) q.djupet.visible = !uppe && kam.position.z < VRAK.z + 34;
+    q.djupet?.rita(uppe ? 0 : kam.position.z);
     vy.fjarran.visible = q.bubblor.g.visible = !uppe;
     q.scen?.rita(bild, q, dt);
   },
