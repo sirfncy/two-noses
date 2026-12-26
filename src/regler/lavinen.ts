@@ -43,6 +43,10 @@ export class Lavinen {
   /** Så långt bakom dem snön är. */
   avst: number = N.avst;
   forrAvst: number = N.avst;
+  /** Så många meter till ska snön rulla fram efter en miss. Den tar in dem på en liten stund, aldrig med ett hopp. */
+  private skuld = 0;
+  /** Hur mycket snön täcker hundarna när den har hunnit ikapp, från 0 till 1. */
+  get tackt() { return this.lage === 'vitt' ? klam((2.5 - this.avst) / 3, 0, 1) : this.lage === 'skakar' ? 1 : 0; }
   /** Bommen på platån, 0 är nere och 1 är uppe. */
   bom = 0;
   /** Så öppet är varje hinder, 0–1: hur mycket väggen har rasat, hur högt bommen har svängt upp och hur långt istapparna har fallit. */
@@ -151,7 +155,7 @@ export class Lavinen {
     } else if (this.lage === 'vitt' || this.lage === 'skakar') {
       // Bara huvudena och en svans sticker upp ur snön. Sedan skakar de av sig och hoppar upp.
       const f = this.lage === 'vitt' ? 0 : klam((this.tid / N.skakar - 0.6) / 0.4, 0, 1);
-      y += -N.djup * this.v.typer[i].kropp.hojd * (1 - mjuk(f)) + Math.sin(f * Math.PI) * 0.5;
+      y += -N.djup * this.v.typer[i].kropp.hojd * (1 - mjuk(f)) * this.tackt + Math.sin(f * Math.PI) * 0.5;
       skakar = this.lage === 'skakar' && f < 1 ? 1 : 0;
     } else {
       if (springer) this.spring(h, i, s);
@@ -210,7 +214,10 @@ export class Lavinen {
       return;
     }
     if (this.lage === 'vitt') {
-      this.avst = Math.max(-6, this.avst - 9 * DT);
+      // De tvärnitar, och snön rullar över dem.
+      this.fart *= 1 - 14 * DT;
+      this.z -= this.fart * DT;
+      this.avst = Math.max(-6, this.avst - N.over * DT);
       if (this.tid < N.vitt) return;
       this.borjaOm();
       return;
@@ -238,7 +245,9 @@ export class Lavinen {
     const vill = ((f0 + (f1 - f0) * vag) / (1 + N.lugnt * Math.max(0, this.missar[k] - 1))) * (snubblar ? 0.62 : 1);
     this.fart += (vill - this.fart) * Math.min(1, 3 * DT);
     this.z -= this.fart * DT;
-    this.avst += Math.max(-9 * DT, Math.min(N.hamtar * DT, N.avst - this.avst));
+    const narmare = Math.min(this.skuld, N.rullar * DT);
+    this.skuld -= narmare;
+    this.avst += narmare ? -narmare : Math.max(-9 * DT, Math.min(N.hamtar * DT, N.avst - this.avst));
     for (const i of [0, 1] as const) d.hinder.forEach((q, n) => { if (!this.forbi[n][i] && this.kvar(i, n) < N.kropp[q.typ]) this.moter(i, n); });
     if (this.lage !== 'springer') return;
     if (this.hundZ(0) < d.mur - 1.4 && this.hundZ(1) < d.mur - 1.4) {
@@ -275,13 +284,14 @@ export class Lavinen {
     this.missar[k]++;
     this.snubbel[i] = 0;
     this.luft[i] = -1;
-    this.avst -= N.traff / this.latt(k);
+    this.skuld += N.traff / this.latt(k);
     this.bygg.hand('fjall:snubblar', h.x, h.y + 0.4, h.z, i, k);
-    if (this.avst < N.narmast) this.fast(k);
+    if (this.avst - this.skuld < N.narmast) this.fast(k);
   }
   private fast(k: number) {
     this.missar[k] = Math.max(1, this.missar[k]);
     this.senast = k;
+    this.skuld = 0;
     this.byt('vitt');
     this.bygg.hand('fjall:begravd', 0, this.hojd(this.z), this.z, undefined, k);
   }
