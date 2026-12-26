@@ -164,7 +164,7 @@ export class Repvy {
 
   constructor(private vy: Varldsvy, kall: Kallpensel, private vinsch: Vinschvy) {
     this.f = vy.v.egna as Fjallet;
-    const ogla = () => sak(ihop([pa(ring(0.15, 0.05, ROD), 0, -0.15, 0), pa(boll(0.08, MORK, 10), 0, 0.02, 0)]), 0.026);
+    const ogla = () => utanSkugga(sak(ihop([pa(ring(0.15, 0.05, ROD), 0, -0.15, 0), pa(boll(0.08, MORK, 10), 0, 0.02, 0)]), 0.026));
     const marke = (s: number) => { const m = new THREE.Mesh(tassmarke('skall', s), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); m.renderOrder = 1; return m; };
     this.lagen = this.f.rep.platser.map((p) => {
       const slang = new Slang(SIDA_A + RUNT + SIDA_B, 7, repfarg, 0.024), { g, hjul } = trissa(), [knutA, knutB] = [ogla(), ogla()], [x, y, z] = p.stolpe, [kx, ky, kz] = p.krok;
