@@ -36,6 +36,8 @@ export class Formorkelsen {
   readonly lugnet = new Lugnet();
   private sedan = 0;
   private orkar = 0;
+  /** Efter ett mörker måste halvorna isär innan de kan mötas igen. Annars börjar det om av sig självt. */
+  private isar = true;
   private port: Kroppen;
 
   constructor(private v: Varld, private bygg: Byggare, readonly d: Solport, private sol: Solen) {
@@ -55,7 +57,7 @@ export class Formorkelsen {
   private skym() {
     this.kvar = N.tid * this.lugnet.tid;
     this.lugnet.traff();
-    this.haller = false;
+    this.haller = this.isar = false;
     this.bygg.hand('oken:formorkelse', this.d.sol[0], this.d.sol[1], this.d.z + 1, undefined, 0);
     this.bygg.framsteg();
     if (this.oppen) return;
@@ -86,7 +88,8 @@ export class Formorkelsen {
         this.gul = Math.max(0, this.gul - DT / N.hem);
         if (stor.fast !== 'halvmanen' || this.gul < 0.3) this.orkar = 0;
       }
-      if (this.bla > N.hack - 0.3 && this.gul > 0.94 && !this.over) this.skym();
+      if (this.gul < 0.6 || this.bla < N.hack - 1) this.isar = true;
+      if (this.isar && this.bla > N.hack - 0.3 && this.gul > 0.94 && !this.over) this.skym();
     }
     this.sol.mork = klam(this.sol.mork + (this.kvar > 0 ? DT / 0.4 : -DT / 0.6), 0, 1);
   }

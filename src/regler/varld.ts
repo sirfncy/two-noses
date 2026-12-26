@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { INST } from '../installningar';
 import { yta } from '../varldar/yta';
-import { bon, fullt, iBoet, JORD, SKAL, skalX, kanter, lostaFore, sparatGodis, type Bana, type Block, type Blomma, type Moment, type Morot, type Port, type Skal, type Tung } from './bana';
+import { bon, fullt, iBoet, JORD, SKAL, skalX, kanter, lostaFore, sparadSkal, sparatGodis, type Bana, type Block, type Blomma, type Moment, type Morot, type Port, type Skal, type Tung } from './bana';
 import { Fallet, Rullmark, type Lada, type Rundel } from './bumling';
 import { holmkroppar } from './fotstenar';
 import { indraget, kant, paOn } from './kusten';
@@ -93,10 +93,13 @@ export interface Sparat {
   klar: boolean;
   /** Så många små ben låg i banan när det sparades. Saknas det var de hundra. */
   antal?: number;
+  /** Så många skålar hade kapitlet då. */
+  skalar?: number;
 }
 
 const { rorelse: R, steg: DT, forma: F } = INST;
 /** Luft mellan hunden och marken som Rapier behöver för att räkna stabilt. */
+const HUVUD_R = 0.6; // snigelns huvud
 const GLIPA = 0.05;
 /** Så högt över vattnet ligger en sten eller båtens däck, räknat från marken. */
 const BATDACK = 0.25;
@@ -222,7 +225,8 @@ export class Varld {
   /** Frukterna på marken och krafterna de ger. */
   readonly frukt: Frukterna;
   private readonly krafter: [Kraft | null, Kraft | null] = [null, null];
-  private constructor(typer: readonly [HundTyp, HundTyp], readonly bana: Bana, sparat: Sparat | null) {
+  private constructor(typer: readonly [HundTyp, HundTyp], readonly bana: Bana, fran: Sparat | null) {
+    const sparat = fran && bana.skalar.length ? { ...fran, skal: sparadSkal(bana, fran) } : fran;
     this.luftTid = (R.hopplangd / R.fart) * (bana.tyngd?.tid ?? 1);
     this.vanliga = [0, 1].map((i) => ({ ...typer[i], hopphojd: typer[i].hopphojd * (bana.tyngd?.hojd ?? 1) })) as [HundTyp, HundTyp];
     this.typer = [...this.vanliga];
@@ -281,7 +285,7 @@ export class Varld {
     }
 
     // Kapitlets egna pussel före skålen är gjorda. Känner sparningen inte till alla är den från tiden innan kapitlet byggdes om.
-    const fore = sparat && bana.skalar.length ? lostaFore(bana, klam(sparat.skal, 0, bana.skalar.length - 1)) : [], gammal = fore.some((id) => !sparat!.losta.includes(id));
+    const fore = sparat && bana.skalar.length ? lostaFore(bana, sparat.skal) : [], gammal = fore.some((id) => !sparat!.losta.includes(id));
     const losta = new Set(sparat?.losta);
     this.blommor = bana.blommor.map((b) => ({ b, kvar: 0, haller: false, dx: 0, dragen: 0 }));
     this.blomForm = bana.blommor.map((b) => (b.tulpan ? null : rund(b.x, b.y, b.z, b.r, 0.4, false)));
@@ -293,7 +297,7 @@ export class Varld {
       return { snigel: t.snigel ? new SnigelLage(k) : null, t, x, z, f: k ? 1 : 0, klar: k, knuffas: false, grodTid: null, over: k ? 1 : 0, vx: 0, vz: 0, rullat: 0, borta: false, fallet: null, sparr: k && t.fri ? this.rullmark.hacken(t.x, t.z) : [], fall: k ? FALL.length : 0, fart: 0, last: k && !!t.snigel, bat: { sida: 0, lut: 0, vill: [0, 0] } };
     });
     this.tungForm = this.tunga.map((q) => rund(q.x, this.skaltopp(q), q.z, q.t.r, q.t.h, true));
-    this.huvudForm = this.tunga.map((q) => (q.t.snigel ? rund(q.x + q.t.snigel.huvud[0], 2, q.z + q.t.snigel.huvud[1], 0.6, 2, !q.klar) : null));
+    this.huvudForm = this.tunga.map((q) => (q.t.snigel ? rund(q.x + q.t.snigel.huvud[0], 2, q.z + q.t.snigel.huvud[1], HUVUD_R, 2, !q.klar) : null));
     this.broForm = bana.tunga.map((t) => (t.bro ? block(t.bro) : null));
     this.tunga.forEach((q, i) => {
       this.broForm[i]?.form.setEnabled(q.klar);
@@ -407,6 +411,8 @@ export class Varld {
       ...(this.bana.kanna ? [[this.bana.kanna.x, this.bana.kanna.z, this.bana.kanna.r] as [number, number, number]] : []),
       ...(this.egna.runt?.() ?? []),
       ...this.tunga.flatMap((q) => (q.t.fri && !q.borta && !q.snigel?.sjunk ? [[q.x, q.z, q.t.r] as [number, number, number]] : [])),
+      // Snigelns huvud, när den tittar ut. Mellan det och skalet är det trångt.
+      ...this.tunga.flatMap(({ x, z, t: { snigel } }, n) => (snigel && this.huvudForm[n]!.form.isEnabled() ? [[x + snigel.huvud[0], z + snigel.huvud[1], HUVUD_R] as [number, number, number]] : [])),
     ];
   }
   /** Sover den, väntar den på en annan maskin? */
@@ -440,7 +446,7 @@ export class Varld {
   /** Godis och guldben sparas direkt. Pusslen sparas som de var vid den senaste vattenskålen. */
   sparning(): Sparat {
     const tal = (s: Set<number>) => [...s].sort((a, b) => a - b);
-    return { v: 2, bana: this.bana.id, skal: this.skal, losta: this.lostVidSkal, godis: tal(this.godis), ben: tal(this.ben), klar: this.klar, antal: this.bana.godis.length };
+    return { v: 2, bana: this.bana.id, skal: this.skal, losta: this.lostVidSkal, godis: tal(this.godis), ben: tal(this.ben), klar: this.klar, antal: this.bana.godis.length, skalar: this.bana.skalar.length };
   }
   /** Så många ben har de samlat ihop. Ett stort guldben är värt flera, men det blir aldrig fler än det finns i kapitlet. */
   get samlat() {
@@ -672,7 +678,7 @@ export class Varld {
 
   /** Det som går att hålla fast just nu: det närmaste inom räckhåll. */
   private fastbart(h: HundLage) {
-    const val = [...this.bana.rotter.map((r) => ({ id: r.id, d: Math.hypot(r.x - h.x, r.z - h.z) })), ...this.blommor.filter((q) => q.b.tulpan).map(({ b }) => ({ id: b.id, d: Math.hypot(b.x - h.x, b.z - h.z) - b.r })), ...this.vallningar.filter((q) => !q.klar).map(({ v: { rep } }) => ({ id: rep.id, d: Math.hypot(rep.x - h.x, rep.z - h.z) })), ...(this.egna.grepp?.() ?? []).map((q) => ({ id: q.id, d: Math.hypot(q.x - h.x, q.z - h.z) - (q.r ?? 0) }))];
+    const val = [...this.bana.rotter.map((r) => ({ id: r.id, d: Math.hypot(r.x - h.x, r.z - h.z) - (r.r ?? 0) })), ...this.blommor.filter((q) => q.b.tulpan).map(({ b }) => ({ id: b.id, d: Math.hypot(b.x - h.x, b.z - h.z) - b.r })), ...this.vallningar.filter((q) => !q.klar).map(({ v: { rep } }) => ({ id: rep.id, d: Math.hypot(rep.x - h.x, rep.z - h.z) })), ...(this.egna.grepp?.() ?? []).map((q) => ({ id: q.id, d: Math.hypot(q.x - h.x, q.z - h.z) - (q.r ?? 0) }))];
     // Den som redan håller i något släpper inte för att något annat råkar vara närmare.
     const nara = val.filter((q) => q.d < F.radie).sort((a, b) => a.d - b.d);
     return (nara.find((q) => q.id === h.fast) ?? nara[0])?.id ?? '';
@@ -817,6 +823,14 @@ export class Varld {
       else {
         q.mal = null;
         if (val === 'stanna') h.vx = h.vz = sx = sz = 0;
+      }
+    }
+    // Datorns hund som ramlar utan att ha hoppat, till exempel när vännen den stod på hoppar vidare, har inget att landa på framför sig. Bär det ut över vattnet faller den rakt ner i stället.
+    if (this.auto[i] && !h.paMarken && !q.mal && q.tak === Infinity && h.vy <= 0 && langd > 0.2) {
+      const under = this.stralNer(i, h.x, h.z, h.y + 0.3);
+      if (under !== null && under > -0.5) {
+        const d = (R.fart * (h.vy + Math.sqrt(Math.max(0, h.vy * h.vy + 2 * g * (h.y - under))))) / g + 0.1;
+        if ((this.stralNer(i, h.x + (sx / langd) * d, h.z + (sz / langd) * d, h.y + 0.3) ?? -99) < -0.5) sx = sz = 0;
       }
     }
     const l2 = Math.hypot(sx, sz);
@@ -1010,7 +1024,7 @@ export class Varld {
     const fel = this.moment()?.fel, ar = this.hundar.map((h, i) => !!fel && !h.ombord && !h.bubbla && fel(this, i as 0 | 1));
     this.hundar.forEach((h, i) => {
       this.vilse[i] = (ar[i] && !ar[i ? 0 : 1]) || (!h.ombord && !h.bubbla && this.utanfor(h, i)) ? this.vilse[i] + DT * VAR : 0;
-      if (this.vilse[i] >= INST.bubbla.hamtar && this.hamtaTill(h, i)) this.vilse[i] = 0;
+      if (this.vilse[i] >= INST.bubbla.hamtar && this.hamtaTill(h, i, 0)) this.vilse[i] = 0;
     });
   }
   /** Är platsen inne i ett bo, där den stora inte kommer ut genom hålet, eller på något annat ställe som bara vännen tar sig ifrån? Då är det här utanför. */
@@ -1020,14 +1034,14 @@ export class Varld {
     const hal = this.typer[i].storlek === 'stor' && bon(this.bana).find((q) => iBoet(p, q));
     return hal ? [hal.x, 0, hal.z + 1.4] : null;
   }
-  /** En bubbla hämtar hunden till vännen, en bit bort. Är vännen inte på fast mark bärs den tillbaka till land i stället. */
-  private hamtaTill(h: HundLage, i: number): boolean {
+  /** En bubbla hämtar hunden till vännen, en bit bort. Är vännen inte på fast mark bärs den tillbaka till land i stället. Är de närmare än `narmast` går den själv, om den kan. */
+  private hamtaTill(h: HundLage, i: number, narmast = 3): boolean {
     const van = this.hundar[i ? 0 : 1], [x, y, z] = this.inre[i ? 0 : 1].trygg, [ex, , ez] = this.inre[i].trygg, instangd = this.utanfor(h, i), ute = instangd ?? this.utanfor(van, i);
     // Sitter vännen på en maskin väntar den där tills båda är med. Då bärs hunden till platsen där vännen klev på.
     const vantar = this.maskiner.some((q) => q.m.id === van.ombord);
     if (h.ombord || h.bubbla || (!instangd && ((van.ombord && !vantar) || van.bubbla))) return false;
     if (ute) {
-      if (!instangd && Math.hypot(ute[0] - h.x, ute[2] - h.z) < 3) return false;
+      if (!instangd && Math.hypot(ute[0] - h.x, ute[2] - h.z) < narmast) return false;
       this.inre[i].trygg = ute;
     } else if (!vantar && Math.hypot(x - van.x, z - van.z) > 3) {
       // Är det nära går den några steg in på land i stället. Ute på kanten är det vatten åt alla håll den vill.
@@ -1037,7 +1051,7 @@ export class Varld {
         return false;
       }
     } else {
-      if (Math.hypot(x - h.x, z - h.z) < 3) return false;
+      if (Math.hypot(x - h.x, z - h.z) < narmast) return false;
       // Bredvid vännen, inåt mitten av banan. Är det något där, eller ingen mark i samma höjd, blir det på samma ställe som vännen.
       const bredvid = x - (Math.sign(x) || 1) * 1.4, mark = this.stralNer(i, bredvid, z, y + 0.5);
       this.inre[i].trygg = [mark !== null && Math.abs(mark - y) < 0.3 && this.fastMark(bredvid, z) && this.fritt(i, bredvid, y, z) ? bredvid : x, y, z];

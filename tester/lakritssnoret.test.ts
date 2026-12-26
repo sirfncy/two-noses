@@ -67,7 +67,7 @@ test('ett slappt snöre ger bara ett litet skutt, och den lilla kan hoppa ur', a
   expect(L.snoren[0].vem).toBe(E);
   kor(v, 0.25, () => [STILLA, DRAR]);
   kor(v, 1, () => [STILLA, STILLA]);
-  expect({ vem: L.snoren[0].vem, z: v.hundar[E].z > g.mur, pa: v.hundar[E].paMarken, miss: L.missar[0] }).toEqual({ vem: null, z: true, pa: true, miss: 0 });
+  expect({ vem: L.snoren[0].vem, z: v.hundar[E].z > g.mur, pa: v.hundar[E].paMarken, miss: L.missar[0] }).toEqual({ vem: null, z: true, pa: true, miss: 1 });
   stall(v, E, g.x, g.z + 0.9, V);
   kor(v, 0.6, (k) => [k ? STILLA : TRYCK, STILLA]);
   kor(v, 0.8, (k) => [k ? STILLA : { ...STILLA, hopp: 1 }, STILLA]);

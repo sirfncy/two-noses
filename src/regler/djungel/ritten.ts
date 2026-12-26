@@ -34,7 +34,7 @@ export interface Stock { n: number; nr: number; t: number; tid: number; /** Där
 
 export class Ritten extends Del {
   /** Var och en: hur långt fram, hur långt åt sidan från spåret, farten, och hur långt in i en stångning trehorningen är. */
-  readonly djur = [0, 1].map(() => ({ z: 0, sida: 0, fart: 0, snubblar: 0 }));
+  readonly djur = [0, 1].map(() => ({ z: 0, sida: 0, fart: 0, snubblar: 0, efter: 0 }));
   readonly pa = [false, false];
   stangar = 0;
   private traff = false;
@@ -126,6 +126,8 @@ export class Ritten extends Del {
     vand(h, Math.PI, 8);
     return true;
   }
+  /** Ett snapp i fel ögonblick som väntar på stocken, i sekunder. Så blir det efter några missar. */
+  private snappar = 0;
   private tryck(n: 0 | 1, h: HundLage, i: H) {
     if (this.gjorde[n] < 0.4) return;
     this.gjorde[n] = 0;
@@ -144,7 +146,11 @@ export class Ritten extends Del {
     }
     // Snappar i luften efter stocken.
     const st = this.stockar.find((a) => a.lage === 'flyger' && Math.abs(a.t - a.rattTid) < N.marginal * this.lugnet.marginal);
-    if (!st) return this.bygg.hand('dino:snapp', h.x, 4, h.z, i);
+    if (!st) {
+      if (this.lugnet.hjalper) this.snappar = 6;
+      return this.bygg.hand('dino:snapp', h.x, 4, h.z, i);
+    }
+    this.snappar = 0;
     st.lage = 'laggs';
     st.l = 0;
     this.lugnet.traff();
@@ -168,6 +174,7 @@ export class Ritten extends Del {
     if (this.lage === 'galopp') return this.galoppen();
     if (!this.ombord) return;
     this.ny = Math.max(0, this.ny - DT);
+    if (this.snappar > 0 && (this.snappar -= DT) > 0 && this.gjorde[0] > 0.4 && this.stockar.some((a) => a.lage === 'flyger' && Math.abs(a.t - a.rattTid) < 0.06)) this.tryck(0, this.v.hundar[this.liten], this.liten);
     const k = this.nu, q = this.d.hinder[k];
     if (this.stangar > 0) {
       this.stangar -= DT;
@@ -183,6 +190,8 @@ export class Ritten extends Del {
       this.lage = 'galopp';
       this.tid = this.s = 0;
       this.fart = 2;
+      // Den som inte hann ända fram tar in det i galoppen, utan ryck.
+      for (const a of this.djur) a.efter = a.z - this.d.galopp.fran;
       this.bygg.hand('dino:flocken', 0, 1, this.d.galopp.fran);
       this.bygg.framsteg();
     }
@@ -225,7 +234,7 @@ export class Ritten extends Del {
     const g = this.d.galopp, snubblar = Math.max(...this.djur.map((q) => q.snubblar)), vill = N.galopp * (snubblar > 0 ? 0.5 : 1);
     this.fart += (vill - this.fart) * Math.min(1, 3 * DT);
     this.s += this.fart * DT;
-    for (const q of this.djur) (q.snubblar = Math.max(0, q.snubblar - DT)), (q.fart = this.fart), (q.z = g.fran - this.s);
+    for (const q of this.djur) (q.snubblar = Math.max(0, q.snubblar - DT)), (q.efter -= q.efter * Math.min(1, 1.5 * DT)), (q.fart = this.fart), (q.z = g.fran - this.s + q.efter);
     g.hinder.forEach((q, k) => {
       if (this.rojt[k] || g.fran - this.s > q.z + 0.6) return;
       // Missar de går det ändå: stenen splittras mot magen och ravinen är ett skutt genom vattnet.
@@ -247,6 +256,10 @@ export class Ritten extends Del {
       this.pa[n] = false;
       this.skutt.ivag(h, i, this.d.av[n], 0.6, 1.2, 1);
     }
+  }
+  /** När flocken har gått finns det ingen väg över dalen. Den som ändå har hamnat på fel sida om den bärs över. */
+  override utanfor(i: H, p: { z: number }): P3 | null {
+    return this.lage === 'klar' && p.z < this.d.start + 9 && p.z > this.d.galopp.till + 1.5 ? this.d.av[this.nr(i) as 0 | 1] : null;
   }
   override losta() {
     return this.lage === 'klar' ? ['ritten'] : [];

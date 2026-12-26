@@ -1,3 +1,4 @@
+import { INST } from '../installningar';
 import type { Havet } from '../regler/havet';
 import type { Handelse } from '../regler/varld';
 import { VRAK } from '../regler/vraket';
@@ -57,6 +58,16 @@ export const HAVSLATER: Record<string, (h: Handelse, liten: boolean) => Later> =
   fangad: () => ({ in: [['klick', 0.3, 0, { fart: 0.7, dovt: 3000 }], ['anga', 0.16, 0.3, { fart: 1.3, langd: 0.6, dovt: 1800 }], ...porl(3, 0.3, 0.3, 0.4)], annars: () => brus(0.5, 900, 0.2, 0.3), ton: () => (tonen(880, 1318.5, 0.14, { typ: 'sine', styrka: 0.16 }), tonen(1046.5, 392, 0.55, { typ: 'sine', styrka: 0.13, om: 0.22 })) }),
   // Ett öga i porten får syn på sin pärla.
   oga: (h) => ({ in: [dovt('klafs', 0.34, 0, { fart: 0.8 }), ['glitter', 0.16, 0.08, { langd: 0.8, dovt: 4600 }], ['bubblor', 0.2, 0.1]], annars: () => bubblor(4, 420, 0.05, 0.09), ton: () => (ren(PARLOR[h.nr ?? 0], 1.4, 0.16, 0.05), ren(PARLOR[h.nr ?? 0] * 2, 0.8, 0.05, 0.1), tonen(58, 50, 0.5, { styrka: 0.12 })) }),
+  // Pärlljuset: en ton för varje pärla som tänds, och den högsta är den som flammar.
+  parlljus: (h) => ({ in: [['glitter', 0.08 + 0.05 * (h.nr ?? 0), 0, { langd: 0.35, dovt: 4600 }]], ton: () => (ren(PARLOR[Math.max(0, h.nr ?? 0)] * 2, h.nr === 2 ? 0.9 : 0.4, h.nr === 2 ? 0.2 : 0.13)) }),
+  // … skallet kom fel: ljuset rinner ner igen.
+  parlslocknar: () => ({ in: [['anga', 0.12, 0, { fart: 1.5, langd: 0.35, dovt: 1800 }]], annars: () => brus(0.25, 900, 0.14), ton: () => tonen(523.25, 261.6, 0.32, { typ: 'sine', styrka: 0.11 }) }),
+  // … och den kom rätt: pärlan far in i porten, som knakar till.
+  parlskott: (h) => ({ in: [['plopp', 0.6, 0, { fart: 1.1 }], dovt('svep', 0.3, 0.02, { fart: 1.3 }), dovt('gnissel', 0.34, INST.hav.portljus.flyger - 0.05, { fart: 0.42, langd: 0.7, dovt: 1000 }), dovt('sten-duns', 0.34, INST.hav.portljus.flyger, { fart: 0.8, dovt: 1100 })], annars: () => (bubblor(6, 420, 0.03, 0.1), brus(0.3, 300, 0.4, 0.8)), ton: () => (ren(PARLOR[h.nr ?? 0] * 2, 1.3, 0.18, 0.03), ren(PARLOR[h.nr ?? 0], 1.5, 0.14, INST.hav.portljus.flyger)) }),
+  // Rymlingen kniper ihop runt svansen igen …
+  knep: () => ({ in: [['klick', 0.42, 0, { fart: 0.62, dovt: 3000 }], ['skal-duns', 0.26, 0.01], ['bubblor', 0.2, 0.05]], annars: () => (brus(0.05, 2400, 0.45), bubblor(3, 460, 0.05, 0.09)), ton: () => tonen(392, 261.6, 0.14, { typ: 'triangle', styrka: 0.12 }) }),
+  // … och hoppar till när någon skäller rakt in i glipan.
+  hoppsan: () => ({ in: [['klick', 0.3, 0, { fart: 1.1, dovt: 3400 }], ['bubblor', 0.3, 0.04, { fart: 1.3 }]], annars: () => bubblor(5, 620, 0.02, 0.08), ton: () => (tonen(784, 1568, 0.16, { typ: 'sine', styrka: 0.16 }), tonen(1046.5, 392, 0.55, { typ: 'sine', styrka: 0.12, om: 0.28 })) }),
   // Porten: en jättemussla vaknar och slår upp sig, långsamt och stort.
   port: () => ({
     in: [dovt('gnissel', 0.36, 0, { fart: 0.36, langd: 1.6, dovt: 900 }), dovt('sten-rullar', 0.5, 0.1, { fart: 0.62, dovt: 1000 }), dovt('jordras', 0.6, 0.3, { fart: 0.8, langd: 1.9, dovt: 900 }), dovt('sten-duns', 0.55, 2.35, { fart: 0.62, dovt: 1100 }), ['glitter', 0.28, 1.3], ...porl(9, 0.36, 0.2, 2.2)], annars: () => (brus(2.2, 260, 0.9), bubblor(16, 300, 0.3, 0.1, 0.12)),
@@ -167,6 +178,10 @@ export const HAVSLATER: Record<string, (h: Handelse, liten: boolean) => Later> =
   klolyft: () => ({ in: [dovt('svep', 0.34, 0, { fart: 0.7, dovt: 1300 }), dovt('tra-knak', 0.22, 0.05, { fart: 0.8 })], annars: () => brus(0.35, 800, 0.25), ton: () => tonen(196, 392, 0.5, { typ: 'triangle', styrka: 0.11 }) }),
   kloslag: () => ({ in: [dovt('sten-duns', 0.72, 0, { fart: 0.75 }), ['klafs', 0.36, 0.03, { fart: 0.8 }], ['bubblor', 0.26, 0.08]], annars: () => brus(0.25, 420, 0.9), ton: () => tonen(110, 48, 0.24, { typ: 'sine', styrka: 0.4 }) }),
   kloloss: () => ({ in: [['klafs', 0.4, 0, { fart: 1.1 }], dovt('svep', 0.32, 0.04, { fart: 1.1, dovt: 1700 })], annars: () => brus(0.25, 1100, 0.35), ton: () => tonen(294, 196, 0.28, { typ: 'triangle', styrka: 0.11 }) }),
+  // Bläckfiskens armar: en smyger fram, en får ljus på sig och slinker in, och en puttar till ubåten.
+  armen: (h) => ({ in: [dovt('klafs', 0.3, 0, { fart: 1.15 }), ['bubblor', 0.22, 0.05, { fart: 1.2 }]], annars: () => bubblor(3, 420, 0.02, 0.09), ton: () => tonen(SKALA[(h.nr ?? 0) + 1], SKALA[(h.nr ?? 0) + 3], 0.22, { typ: 'triangle', styrka: 0.12 }) }),
+  armslapp: (h) => ({ in: [['plopp', 0.5, 0, { fart: 1.2 }], dovt('svep', 0.26, 0.02, { fart: 1.3 })], annars: () => bubblor(5, 520, 0.02, 0.08), ton: () => (tonen(988, 494, 0.2, { typ: 'sine', styrka: 0.13 }), ren(PARLOR[h.nr ?? 0] * 2, 0.8, 0.16, 0.08)) }),
+  armputt: () => ({ in: [dovt('klafs', 0.5, 0, { fart: 0.75 }), dovt('skopa', 0.32, 0.03, { fart: 0.72, dovt: 1100 })], annars: () => brus(0.12, 500, 0.5), ton: () => (ljud.duns(0.5), tonen(196, 130.8, 0.24, { styrka: 0.14 })) }),
   kloklapp: () => ({ in: [['klick', 0.34, 0, { fart: 0.62, dovt: 3000 }], ['klick', 0.26, 0.09, { fart: 0.74, dovt: 3000 }]], annars: () => (brus(0.03, 2600, 0.4), brus(0.03, 2600, 0.3, 0.09)) }),
   klonk: () => ({ in: [['plopp', 0.45, 0, { fart: 0.85 }], dovt('skal-duns', 0.4, 0), ['bubblor', 0.28, 0.06]], annars: () => (brus(0.1, 700, 0.6), bubblor(4, 480, 0.05, 0.1)), ton: () => tonen(330, 165, 0.2, { styrka: 0.16 }) }),
   // Skallet under magen: den hoppar högt, och tonerna stiger för varje gång.

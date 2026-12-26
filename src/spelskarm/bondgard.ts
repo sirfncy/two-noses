@@ -169,6 +169,8 @@ export function gardsgard(punkter: [number, number][]): G[] {
   }
   return ut;
 }
+/** Hur stor plats kronan tar, för den som hamnar bakom den. */
+export const KRONA = { r: 2.2, botten: 2.4, topp: 5.6 };
 /** Ett äppelträd: knotig stam med grenar, och en krona av klungor med ljusa toppar och mogna äpplen. */
 export function appeltrad(): G[] {
   const klungor: [number, number, number, number][] = [[0, 4.4, 0, 1.55], [1.35, 3.75, 0.35, 1.15], [-1.4, 3.85, 0.2, 1.2], [0.3, 3.6, 1.15, 1.05], [-0.2, 3.7, -1.2, 1.1], [0.75, 4.9, 0.3, 0.95], [-0.8, 4.95, -0.1, 0.95]];
@@ -191,6 +193,7 @@ function hagen(vy: Varldsvy, { stort, smatt }: Pensel, { ruta, djur, antal }: Ga
   // Äppelträdet i bortre hörnet.
   const tx = yttre - s * 2.6, tz = z0 + 3.4;
   stort(tz, ...appeltrad().map((g) => g.translate(tx, 0, tz)));
+  vy.skymmare.push({ x: tx, z: tz, ...KRONA });
   // Tråget och saltstenen.
   const qx = inre + s * 1.7, qz = z1 - 2.6;
   stort(qz, ...[pa(lada(0.75, 0.5, 2.2, '#9a6b40', 0.05), 0, 0.42, 0), pa(lada(0.56, 0.06, 2, '#7fcbe6', 0.02), 0, 0.68, 0), ...[-0.8, 0.8].map((d) => pa(lada(0.9, 0.22, 0.18, '#7a5236', 0.03), 0, 0.12, d))].map((g) => g.translate(qx, 0, qz)));

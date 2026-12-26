@@ -41,6 +41,8 @@ export interface Kapitelvy {
   slutEfter?: number;
   /** Vart bilden tittar och hur långt bort, när kapitlet vill något annat än att följa hundarna. Det som saknas blir som vanligt. */
   kamera?(v: Varld): { x?: number; y?: number; z?: number; bort?: number; titt?: number; /** Hur högt över hundarna kameran står, räknat i avståndet till dem. 0,68 är som vanligt. */ hojd?: number; /** Hur många meter längre bort det syns, i en lång korridor till exempel. */ mer?: number } | null;
+  /** Hur långt runt hundarna kameran har gått, 0–1. Vid 1 står den framför dem och tittar bakåt, och då ritas det som ligger bakom dem i stället. */
+  vand?(v: Varld): number;
   /** Hur många meter längre bort det syns just nu, i en lång korridor till exempel. */
   sikt?(v: Varld): number;
   /** Hur stark musiken är just nu, från 0 till 1. */

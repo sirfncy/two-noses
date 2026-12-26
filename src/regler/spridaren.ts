@@ -38,6 +38,8 @@ export class Spridaren implements Tillagg {
   bula = 0;
   /** Hur långt ratten har snurrat, i varv. */
   varv = 0;
+  /** Så många gånger har någon blivit blöt. Varje gång rätar slangen ut sig lite långsammare när den stora släpper den. */
+  private blota = 0;
   /** Sekunder kvar som var och en skakar av sig vattnet. */
   readonly blot: [number, number] = [0, 0];
   /** Vem som springer på ratten, och hur länge. */
@@ -80,7 +82,7 @@ export class Spridaren implements Tillagg {
     this.myror?.steg();
     const { hundar, typer } = this.v;
     const forr = this.klam, tryck = Math.max(0, ...hundar.map((h, i) => (h.paMarken && !h.ombord && !h.bubbla && Math.hypot(h.x - T.x, h.z - T.z) < S.nara ? (typer[i].storlek === 'stor' ? 1 : S.latt) : 0)));
-    this.klam = mot(this.klam, tryck, DT / S.klam);
+    this.klam = mot(this.klam, tryck, DT / (tryck < this.klam ? S.klam + S.vanare.langre * this.blota : S.klam));
     this.platta.form.setTranslation({ x: T.x, y: this.plattan - 0.25, z: T.z });
     if (!this.klar && forr < 1 && this.klam >= 1) this.bygg.hand('tradgard:klams', T.x, 0.2, T.z);
     if (!this.klar && forr >= 1 && this.klam < 1) this.bygg.hand('tradgard:slapps', T.x, 0.2, T.z);
@@ -95,6 +97,7 @@ export class Spridaren implements Tillagg {
       if (this.torrt || h.ombord || h.bubbla || Math.abs(d) > S.bredd || h.y > 4) return;
       // I kanten skjuter det svagare. Då står hunden stadigt och spjärnar emot i stället för att kastas ut och in.
       this.bygg.skjuts(i as 0 | 1, 0, this.sida[i] * S.kraft * this.sprut * Math.min(1, (S.bredd - Math.abs(d)) / S.kant));
+      if (!this.blot[i]) this.blota = Math.min(S.vanare.mest, this.blota + 1);
       if (this.blot[i] < S.skakar * 0.4) this.bygg.hand('tradgard:blot', h.x, h.y + 0.5, h.z, i);
       this.blot[i] = S.skakar;
     });

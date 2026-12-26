@@ -242,7 +242,7 @@ test('blommorna på rankan öppnas av den som håller i den, utan skall', async 
   const v = await skapa(vidSkal(2, ['droppe', 'snigel'])), rot = tradgarden.rotter[0], pa = tradgarden.blommor.filter((b) => b.rot === rot.id).map((b) => v.blomma(b.id));
   v.auto[0] = v.auto[1] = false;
   stall(v, 0, 0.3, -77);
-  stall(v, 1, rot.x, rot.z + 1);
+  stall(v, 1, rot.x - 0.4, rot.z);
   const steg = (e: Partial<Styrning>, k: Partial<Styrning>, s: number) => { for (let n = 0; n < s * 60; n++) v.steg([{ ...STILLA, ...(n ? {} : e) }, { ...STILLA, ...k }]); };
   const oppna = () => pa.map((q) => q.kvar > 0);
   // Varken ett skall eller ett kort tryck räcker.
@@ -253,6 +253,9 @@ test('blommorna på rankan öppnas av den som håller i den, utan skall', async 
   steg({}, { hallerFormaga: true }, 3);
   expect(oppna()).toEqual([true, true, true]);
   expect(pa.every((q) => q.haller)).toBe(true);
+  // Rankan tas i munnen, med nosen mot ormbunken där den växer.
+  expect([v.hundar[1].fast, v.hundar[1].mun]).toEqual(['rot', true]);
+  expect(Math.sin(v.hundar[1].vinkel)).toBeGreaterThan(0.95);
   steg({}, {}, 1.2);
   expect(oppna(), 'släppt').toEqual([false, false, false]);
   // De har färgen på den som öppnar dem.
@@ -842,4 +845,17 @@ test('nyckelpigan landar alltid fritt på marken, och alltid längre fram', () =
     for (const [sx, sz, r] of saker) expect(Math.hypot(x - sx, z - sz) - r).toBeGreaterThan(0.95);
     if (i) expect(z).toBeLessThan(PLATSER[i - 1][2]);
   });
+});
+
+test('den som har klämt sig in mellan snigelns skal och huvud går ut igen, både datorns hund och den som kan vägen', async () => {
+  for (const ledare of [true, false]) for (const [x, z] of [[1.99, -61.13], [2.3, -61.1], [2.1, -61.3]] as const) {
+    const v = await skapa(vidSkal(1, ['droppe'])), k = new Kompis(ledare), snigel = v.tung('snigel').snigel!;
+    v.ben.add(0);
+    stall(v, 0, x, z);
+    stall(v, 1, -1, -57);
+    v.steg([STILLA, STILLA]);
+    let t = 0;
+    for (; t < 12 && !snigel.radd; t += INST.steg) v.steg([k.las(v, 0), STILLA]);
+    expect(t, `${ledare ? 'spelaren' : 'datorn'} från ${x}, ${z}: ${v.hundar[0].x.toFixed(2)}, ${v.hundar[0].z.toFixed(2)} vid ${v.moment()?.id}`).toBeLessThan(12);
+  }
 });

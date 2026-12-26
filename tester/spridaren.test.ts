@@ -99,3 +99,22 @@ test('datorns hund gör sin del, vilken av dem den än är', async () => {
   kor(v, 2, () => [mot(v, 0, -1.6, z - 2.5), STILLA]);
   expect(v.hundar[0].z).toBeLessThan(z - 1.5);
 });
+
+test('för varje gång någon har blivit blöt kommer vattnet tillbaka lite senare', async () => {
+  const v = await vid(), q = spridare(v), torrt: number[] = [];
+  for (let varv = 0; varv < 3; varv++) {
+    stall(v, 0, 0, z + 3);
+    stall(v, 1, tass.x, tass.z);
+    kor(v, 1.2, () => [STILLA, STILLA]);
+    expect(q.torrt).toBe(true);
+    // Den stora går av slangen. Hur länge är det torrt?
+    stall(v, 1, tass.x + 3, tass.z);
+    let t = 0;
+    for (; t < 5 && q.torrt; t += INST.steg) v.steg([STILLA, STILLA]);
+    torrt.push(t);
+    // Den lilla går rakt in i vattnet två gånger.
+    for (let n = 0; n < 2; n++) (stall(v, 0, 0, z + 2), kor(v, 1.2, () => [{ ...STILLA, z: -1 }, STILLA]), kor(v, 1.5, () => [STILLA, STILLA]));
+  }
+  expect(torrt[1]).toBeGreaterThan(torrt[0] + 0.1);
+  expect(torrt[2]).toBeGreaterThan(torrt[1] + 0.1);
+});

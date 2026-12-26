@@ -15,7 +15,7 @@ import { Snodden, type Snoddata } from './snodden';
 import { lostaFore, type Block, type Mal } from './bana';
 import { inat, inne } from './strand';
 import type { Styrning } from './styrning';
-import type { Byggare, Egna, Tillagg } from './tillagg';
+import type { Byggare, Egna, Glid, Tillagg } from './tillagg';
 import type { HundLage, Varld } from './varld';
 
 /**
@@ -347,6 +347,9 @@ export class Fabriken implements Tillagg {
   }
   finns(vad: 'godis' | 'ben', nr: number) {
     return this.delar.every((d) => d.finns?.(vad, nr) ?? true);
+  }
+  glider(): Glid[] {
+    return this.delar.flatMap((d) => d.glider?.() ?? []);
   }
   kompis(i: 0 | 1, s: Styrning, ledare: boolean, tarExtra: boolean) {
     if (this.flykt[i]) return s;

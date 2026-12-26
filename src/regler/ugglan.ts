@@ -1,6 +1,6 @@
 import { INST } from '../installningar';
 import { mjukt, vridTill } from './klattring';
-import { bort, farten, klam, type H } from './skogsmorker';
+import { bort, farten, hjalpen, klam, type H } from './skogsmorker';
 import type { P2 } from './skogsvag';
 import type { Byggare } from './tillagg';
 import type { HundLage, Varld } from './varld';
@@ -43,7 +43,11 @@ export interface Uggla {
   korg: [x: number, z: number];
   /** Flygturen: sekunder och var korgen är då. */
   flyg: [t: number, x: number, y: number, z: number][];
+  /** Benen ute i luften: när korgen är vid dem och på vilken sida, -1 till vänster och 1 till höger. De ligger i takt med hur korgen gungar, så att den ena svingen ger fart till nästa. */
+  luftben: [t: number, sida: -1 | 1][];
 }
+/** Var benen hänger. Dit når korgen bara om båda lutar sig åt samma håll. */
+export const iLuften = (u: Uggla): [number, number, number][] => u.luftben.map(([t, sida]) => { const [x, y, z] = langsVagen(u.flyg, t); return [x + sida * U.luftben.ut, y + KORG.topp + U.luftben.upp, z]; });
 
 /** Halva kägelns bredd på marken, så här långt från henne. */
 export const kaglebredd = (d: number) => U.kagla[0] + U.kagla[1] * Math.max(0, d);
@@ -117,9 +121,13 @@ export class UgglaLage {
   aktiv(n: number) {
     return this.vilar && this.u.spar[n][3] === this.tur && !this.nadd[n];
   }
-  /** Så länge är varningen: längst i början, och längre för den som har blivit sedd ett par gånger. */
+  /** Så mycket lugnare är hon mot den som har blivit sedd ett par gånger. Det växer för varje gång. */
+  private get lugn() {
+    return hjalpen(this.miss);
+  }
+  /** Så länge är varningen: längst i början, och längre för den som har blivit sedd. */
   get varning() {
-    return (this.del ? U.varnar : U.lar) * (this.miss > 1 ? U.lugnare : 1);
+    return (this.del ? U.varnar : U.lar) * (1 + (U.lugnare - 1) * this.lugn);
   }
   /** Ögonens ljus på marken, det vänstra och det högra. */
   kaglorna(): Kagla[] {
@@ -168,7 +176,7 @@ export class UgglaLage {
   private somna() {
     const { blickar } = this.u;
     this.blick = blickar[this.del][this.nr++ % blickar[this.del].length];
-    Object.assign(this, { lage: 'sover', t: 0, oro: 0, vila: this.blick.vila * (this.miss > 1 ? U.lugnare : 1), iLjuset: [0, 0] });
+    Object.assign(this, { lage: 'sover', t: 0, oro: 0, vila: this.blick.vila * (1 + (U.lugnare - 1) * this.lugn), iLjuset: [0, 0] });
   }
   /** Någon rörde sig i ljuset. */
   private ser(v: Varld, i: H, bygg: Byggare) {
@@ -210,9 +218,9 @@ export class UgglaLage {
     if (this.lage === 'tittar') {
       const ljus = this.kaglorna().filter((k) => k.f > 0.6);
       for (const i of [0, 1] as const) {
-        const h = v.hundar[i], ror = smyger[i] && this.t > U.nad && farten(h) > U.ror && ljus.some((k) => utanfor(k, h.x, h.z) < 0);
+        const h = v.hundar[i], ror = smyger[i] && this.t > U.nad * (1 + this.lugn) && farten(h) > U.ror && ljus.some((k) => utanfor(k, h.x, h.z) < 0);
         this.iLjuset[i] = ror ? this.iLjuset[i] + DT : 0;
-        if (this.iLjuset[i] > U.ser) return this.ser(v, i, bygg);
+        if (this.iLjuset[i] > U.ser * (1 + this.lugn)) return this.ser(v, i, bygg);
       }
       if (this.t >= this.blick.tid) this.somna();
       return;
