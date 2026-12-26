@@ -46,8 +46,8 @@ export function lunden({ fast }: Scen) {
   branterna(fast);
 }
 /** Rankor med blad och blommor som hänger ner från kanten på en brant. */
-function rankor(fast: Scen['fast'], b: number, y: number, z: number, n: number) {
-  for (let x = -b / 2, k = 0; x < b / 2; k++, x += 1.6 + slump(k, n) * 2.6) {
+function rankor(fast: Scen['fast'], b: number, y: number, z: number, n: number, glest = 1) {
+  for (let x = -b / 2, k = 0; x < b / 2; k++, x += (1.6 + slump(k, n) * 2.6) * glest) {
     const l = (y + 1) * (0.3 + slump(k, n + 1) * 0.55);
     fast.pynt.lagg(lian([x, y, 0.24], [x + (slump(k, n + 2) - 0.5) * 0.5, y - l, 0.3], 0, 0.06, Math.round(l * 2.2), k + n), 0, 0, z);
     if (k % 3 === 0) fast.pynt.lagg(jatteblomma(0.1, 0.42, k % 2 ? F.rosa : F.gul, F.vit, 5, 0.4), x, y - l * 0.6, z + 0.36, [1.1, 0, 0]);
@@ -56,7 +56,11 @@ function rankor(fast: Scen['fast'], b: number, y: number, z: number, n: number) 
 /** Stenväggarna under klipporna, sidohyllan, stockarna vid vattnet och vulkanens trappsteg. */
 function branterna(fast: Scen['fast']) {
   const S = (g: G, x: number, y: number, z: number, v = 0) => fast.stort.lagg(g, x, y, z, v);
-  for (const [z, y, n] of [[KLIPPA.b0, KLIPPA.b, 1], [KLIPPA.c0, KLIPPA.c, 2], [KLIPPA.d, 0, 3], [-428, 0, 4], ...RUINEN.map((r, k) => [bortom(r), 0, 7 + k] as const)] as const) { S(stenvagg(52, y + 2.1, n * 9), 0, -2.1, z - 0.1); S(mosskant(52, n * 5), 0, y, z); rankor(fast, 50, y, z, n); }
+  for (const [z, y, n] of [[KLIPPA.b0, KLIPPA.b, 1], [KLIPPA.c0, KLIPPA.c, 2], [KLIPPA.d, 0, 3], [-428, 0, 4], ...RUINEN.map((r, k) => [bortom(r), 0, 7 + k] as const)] as const) {
+    // Ruinens tre kanter syns samtidigt och har därför större och färre stenar.
+    const glest = n >= 7;
+    S(stenvagg(52, y + 2.1, n * 9, undefined, glest ? 1.3 : 1), 0, -2.1, z - 0.1); S(mosskant(52, n * 5), 0, y, z); rankor(fast, 50, y, z, n, glest ? 1.7 : 1);
+  }
   for (const [z0, halv, n] of [[-711, 7, 5], [-730, 5, 6]] as const) { S(stenvagg(halv * 2 - 0.8, 2, n * 9), 0, -2, z0 - 0.12); S(mosskant(halv * 2 - 0.6, n * 5), 0, 0, z0 - 0.05); }
   S(stenvagg(52, 2, 71), 0, -2, -755.1); S(mosskant(52, 37), 0, 0, -755);
   // Sidohyllan vid starten: en egen klippa i kanten av djungeln, med det stora benet på.

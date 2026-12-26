@@ -39,6 +39,7 @@ export const djungelvy: Kapitelvy = {
   bygg(vy, _bana, pensel) {
     const fast: Fast = { stort: new Stilla(), pynt: new Stilla(malat, 0.05, false), bort: new Stilla(malat, 0, false) };
     const s: Scen = { vy, pensel, d: iDjungeln(vy.v), liten: vy.v.med('skall') as 0 | 1, stor: vy.v.med('klibb') as 0 | 1, fast };
+    vy.tillDimman = vy.naraSkuggor = true;
     himlen(vy);
     marken(vy);
     delar = [langhalsarna(s), ruinen(s), klubban(s), ritten(s), agget(s), flygodlorna(s), rovodlorna(s), chilin(s), lianerna(s), krokodilfloden(s), rex(s), jakt(s), aningar(s), lava(s), unge(s), helikoptern(s), avskedet(s), skrap(s), spillror(s)];

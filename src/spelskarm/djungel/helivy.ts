@@ -27,6 +27,7 @@ export function helikoptern(s: Scen): Del {
   const gron = new THREE.Color('#79b446'), ljus = new THREE.Color('#a5d45c'), mork = new THREE.Color('#4c8a3a'), rep = new THREE.Color('#ecd9a6'), rep2 = new THREE.Color('#cfae6e');
   const slangar = D.lianer.map((_, n) => { const q = new Slang(14, 7, (i, j) => ((i * 2 + j + n) % 5 === 0 ? mork : (i + j) % 3 ? gron : ljus), 0.035); vy.rot.add(q.g); return q; }), snore = new Slang(10, 6, (i, j) => ((i + j) % 3 ? rep : rep2), 0.028);
   vy.rot.add(snore.g);
+  snore.g.visible = false;
   const sam = new Samling(0.045), band = D.lianer.map(() => { const g = sam.sak([kantad(cyl(0.2, 0.2, 0.44, VEMFARG.klibb, 12)), ...[-1, 1].map((k) => kantad(pa(cyl(0.225, 0.225, 0.07, '#fff3d6', 12), 0, k * 0.22, 0), 0.6)), pa(lov(0.3, 3, 0.7, undefined, 1), 0, 0.4, 0)]); vy.rot.add(g); return g; });
   const handtag = sam.sak([kantad(pa(cyl(0.09, 0.09, 0.5, VEMFARG.klibb, 10), 0, 0, 0, [P / 2, 0, 0])), kantad(pa(cyl(0.12, 0.12, 0.1, '#fff3d6', 10), 0, 0, 0, [P / 2, 0, 0]), 0.6)]);
   vy.rot.add(handtag);

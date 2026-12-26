@@ -15,20 +15,20 @@ const UPP = new THREE.Vector3(0, 1, 0);
 
 /** En rund, huggen sten med den storas band runt magen. Bandet har prickar, så att man ser att den rullar. */
 export function stenen(nr: number): G {
-  const r = N.r, g = skev(farga(new THREE.IcosahedronGeometry(r * 0.97, 5), (x, y, z) => { const v = slump(Math.round(x * 5) + nr * 7, Math.round(y * 5) + Math.round(z * 5) * 3); return v > 0.72 ? BERG.mossa : v > 0.35 ? '#cdb795' : '#b89c80'; }), 0.03, nr);
-  const band = (y0: number, y1: number, ut: number, f: string) => svarv([0, 0.5, 1].map((t): [number, number] => { const y = y0 + (y1 - y0) * t; return [Math.sqrt(r * r - y * y) + ut, y]; }), f, 40);
+  const r = N.r, g = skev(farga(new THREE.IcosahedronGeometry(r * 0.97, 4), (x, y, z) => { const v = slump(Math.round(x * 5) + nr * 7, Math.round(y * 5) + Math.round(z * 5) * 3); return v > 0.72 ? BERG.mossa : v > 0.35 ? '#cdb795' : '#b89c80'; }), 0.03, nr);
+  const band = (y0: number, y1: number, ut: number, f: string) => svarv([0, 0.5, 1].map((t): [number, number] => { const y = y0 + (y1 - y0) * t; return [Math.sqrt(r * r - y * y) + ut, y]; }), f, 30);
   return ihop([
     kantad(g), kantad(band(-0.3, 0.3, 0.005, VIT), 0), kantad(band(-0.23, 0.23, 0.018, GUL), 0),
     ...Array.from({ length: 11 }, (_, i) => { const a = (i / 11) * P * 2, n = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)); return kantad(prick(n.clone().multiplyScalar(r + 0.02), n, 0.09, VIT), 0); }),
     // En spiral på var sida, så att det syns åt vilket håll den snurrar.
-    ...[-1, 1].map((s) => kantad(pa(ring(0.34, 0.045, '#8a6a58', P * 1.5, [5, 18]), 0, s * r * 0.95, 0, [P / 2, 0, 0]), 0)),
+    ...[-1, 1].map((s) => kantad(pa(ring(0.34, 0.045, '#8a6a58', P * 1.5, [4, 13]), 0, s * r * 0.95, 0, [P / 2, 0, 0]), 0)),
   ]);
 }
 /** Spåret mellan två rutor: en huggen ränna i golvet med ljusa kanter. */
 function rannan(l: number): G[] {
   return [kantad(farga(new THREE.BoxGeometry(l, 0.03, 1.72), LJUS), 0), kantad(pa(farga(new THREE.BoxGeometry(l, 0.034, 1.42), SPAR), 0, 0.004, 0), 0), kantad(pa(farga(new THREE.BoxGeometry(l, 0.036, 0.7), DJUP), 0, 0.007, 0), 0)];
 }
-const rund = (): G[] => [kantad(cyl(0.86, 0.86, 0.03, LJUS, 26), 0), kantad(pa(cyl(0.71, 0.71, 0.034, SPAR, 26), 0, 0.004, 0), 0), kantad(pa(cyl(0.35, 0.35, 0.036, DJUP, 20), 0, 0.007, 0), 0)];
+const rund = (): G[] => [kantad(cyl(0.86, 0.86, 0.03, LJUS, 20), 0), kantad(pa(cyl(0.71, 0.71, 0.034, SPAR, 20), 0, 0.004, 0), 0), kantad(pa(cyl(0.35, 0.35, 0.036, DJUP, 14), 0, 0.007, 0), 0)];
 /** Skylten vid snöret: en sten och en pil som går tillbaka. */
 const skylten = (): G => ihop([
   kantad(pa(cyl(0.11, 0.14, 2.7, F.bark, 9), 0, 1.35, 0)), kantad(pa(cyl(0.07, 0.07, 1.1, F.barkljus, 8), 0.45, 2.5, 0, [0, 0, P / 2])),
@@ -83,12 +83,12 @@ export function ruinen(s: Scen): Del {
     // Utloppet: två låga stenar vid kanten, och skålarna i vattnet som väntar på stenarna.
     const [ux] = skalen(r, 0);
     for (const k of [-1, 1]) fast.stort.lagg(mossten(0.42, 0.62, nr * 5 + k), ux + k * 1.35, 0, r.kant + 0.35);
-    r.stenar.forEach((_, k) => { const [x, z] = skalen(r, k); fast.pynt.lagg(ihop(Array.from({ length: 11 }, (_, i) => { const a = (i / 11) * P * 2; return kantad(pa(mossten(0.27, 0.62, i + k * 3), Math.sin(a) * 1.24, -0.4, Math.cos(a) * 1.24), 0.8); })), x, -1.1, z); });
+    r.stenar.forEach((_, k) => { const [x, z] = skalen(r, k); fast.pynt.lagg(ihop(Array.from({ length: 11 }, (_, i) => { const a = (i / 11) * P * 2; return kantad(pa(mossten(0.27, 0.62, i + k * 3, undefined, 1), Math.sin(a) * 1.24, -0.4, Math.cos(a) * 1.24), 0.8); })), x, -1.1, z); });
     // Pelarna från förr längs sidorna: några hela och några som har fallit.
     for (const sida of [-1, 1]) for (let k = 0; k < 3; k++) {
       const x = sida * (12.7 + (k % 2) * 0.5), z = r.kant + 1.4 + k * 4.4, h = [4.6, 2.2, 3.4][(k + nr + (sida > 0 ? 1 : 0)) % 3];
-      fast.stort.lagg(ihop([kantad(pa(skev(cyl(0.62, 0.72, h, FALT, 12), 0.05, k + nr), 0, h / 2, 0)), kantad(pa(lada(1.7, 0.4, 1.7, BERG.ljus, 0.1), 0, 0.2, 0)), ...(h > 3 ? [kantad(pa(lada(1.7, 0.42, 1.7, BERG.ljus, 0.1), 0, h + 0.1, 0))] : []), ...[0.3, 0.6].map((q) => kantad(pa(ring(0.68, 0.05, BERG.mossa, P * 2, [5, 20]), 0, h * q, 0, [P / 2, 0, 0]), 0))]), x, 0, z);
-      fast.pynt.lagg(ormbunke(0.9, k + nr * 3, 7), x - sida * 1.1, 0, z + 0.7);
+      fast.stort.lagg(ihop([kantad(pa(skev(cyl(0.62, 0.72, h, FALT, 12), 0.05, k + nr), 0, h / 2, 0)), kantad(pa(lada(1.7, 0.24, 1.7, BERG.ljus, 0.1), 0, 0.12, 0)), ...(h > 3 ? [kantad(pa(lada(1.7, 0.24, 1.7, BERG.ljus, 0.1), 0, h + 0.1, 0))] : []), ...[0.3, 0.6].map((q) => kantad(pa(ring(0.68, 0.05, BERG.mossa, P * 2, [4, 12]), 0, h * q, 0, [P / 2, 0, 0]), 0))]), x, 0, z);
+      fast.pynt.lagg(ormbunke(0.9, k + nr * 3, 5), x - sida * 1.1, 0, z + 0.7);
     }
     fast.stort.lagg(stenvagg(4.2, 1.1, nr * 11 + 2, [BERG.mork, BERG.ljus, BERG.mossa]), -12.4, 0, r.kant + 10.6, 0.3);
     fast.pynt.lagg(lian([-13, 5, 0], [-12.6, 1.2, 0.4], 0.6, 0.08, 7, nr), 0, 0, r.kant + 1.4);

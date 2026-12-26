@@ -52,6 +52,8 @@ export function ritten(s: Scen): Del {
   vy.rot.add(langa.g, horn.g);
   // Dinosaurierna rör sig genom hela ritten, och ritas därför så länge någon är i närheten.
   djur.bygg(vy, (R.start + R.galopp.till) / 2, Math.abs(R.galopp.till - R.start) + 40);
+  // Halsen och svansarna är egna slangar.
+  for (const { g } of [langa, horn]) vy.bitar.push({ g, z: (R.start + R.galopp.till) / 2, d: Math.abs(R.galopp.till - R.start) + 40 });
   const knapp = [knappover(vy, 'skall', 0, 0, 0, 0.8), knappover(vy, 'klibb', 0, 0, 0, 0.8)], fangring = new Taktring(1.05, 'skall');
   vy.rot.add(fangring.g);
   // Hindren: stenen med sprickan i, stocken som ligger redo och de som ska upp i luften.
