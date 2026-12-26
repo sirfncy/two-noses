@@ -20,7 +20,14 @@ const borja = async (mer: string[] = []) => { const v = await skapa(vidSkal(5, [
 const plattor = (v: Varld, p: number, isar = 0) => { stall(v, 0, -PLATTOR.x, PLATTOR.z[p]), stall(v, 1, PLATTOR.x, PLATTOR.z[p]), kor(v, 0.3), v.steg([TRYCK, isar ? STILLA : TRYCK]); if (isar) kor(v, isar), v.steg([STILLA, TRYCK]); };
 /** Den stora rider på den jättestora, framför den första stämpeln. */
 const redo = async () => { const q = await borja(); plattor(q.v, 0), kor(q.v, 1.4), stall(q.v, 0, 0, BLACK.z0 + 1.2), stall(q.v, 1, 1.4, BLACK.z0 + 1.4), kor(q.v, 0.2), q.v.steg([STILLA, TRYCK]), kor(q.v, 0.8); return q; };
-const vanta = (v: Varld, till: () => boolean) => kor(v, 6, STILLA, STILLA, till);
+/** Han hoppar över vågen i bläcket och hon håller i sig hela tiden. Med `till` väntar de så tills något har hänt. */
+const over = (v: Varld, s: Styrning = STILLA) => () => { const w = laget(v).blacket.vagen, d = v.hundar[0].z - w.z; return { ...s, hopp: +(w.pa && v.hundar[0].paMarken && d > 0 && d < 1.3) }; };
+const vanta = (v: Varld, till: () => boolean, sek = 6) => kor(v, sek, over(v), HALL, till);
+/** Han hoppar över pennorna på bandet. */
+const hoppar = (v: Varld) => () => ({ ...FRAM, hopp: +(v.hundar[0].paMarken && laget(v).jalusin.pennor.some((p) => p.pa && p.y < 0.5 && v.hundar[0].z - p.z > 0 && v.hundar[0].z - p.z < 3)) });
+/** De sätter fast stämplarna före nummer n och går fram till den. */
+const framTill = async (n: number) => { const q = await redo(); for (let i = 0; i < n; i++) q.b.fast[i] = q.b.forbi[i] = true; (q.b as unknown as { lagg(): void }).lagg(); kor(q.v, 8, over(q.v, FRAM), HALL, () => q.b.vid); return q; };
+const antal = (v: Varld, typ: string) => v.handelser.filter((h) => h.typ === typ).length;
 
 test('tre par klarar hela finalen på rimlig tid', async () => {
   for (const spelare of [[true, true], [true, false], [false, true]] as const) {
@@ -58,16 +65,51 @@ test('stämpeln fastnar bara när båda trycker medan den är högst upp', async
   // Båda, men när den är nere, räcker inte heller. Det kostar inget annat än tiden.
   vanta(v, () => b.hojd(0) < 0.5), v.steg([TRYCK, TRYCK]), kor(v, 0.7);
   expect({ n: b.nasta, rider: b.rider }).toEqual({ n: 0, rider: true });
-  for (const n of [0, 1, 2]) { kor(v, 2.5, FRAM, STILLA, () => b.vid), kor(v, 0.4), vanta(v, () => b.hojd(n) < 1), vanta(v, upp), v.steg([TRYCK, STILLA]), kor(v, 0.15), v.steg([STILLA, TRYCK]), kor(v, 0.1); expect(b.nasta).toBe(n + 1); }
-  kor(v, 3, FRAM), kor(v, 1);
+  for (const n of [0, 1, 2]) { kor(v, 4, over(v, FRAM), HALL, () => b.vid), vanta(v, () => b.hojd(n) < 1), vanta(v, upp), v.steg([TRYCK, HALL]), kor(v, 0.15, STILLA, HALL), v.steg([STILLA, TRYCK]); expect(b.nasta).toBe(n + 1); }
+  kor(v, 4, FRAM, STILLA, () => b.klar), kor(v, 1);
   expect({ klar: b.klar, over: v.hundar.every((h) => h.z < BLACK.z1) }).toEqual({ klar: true, over: true });
 });
 test('hoppar hon av strax efter bläcket kommer hon ner på samma sida som han', async () => {
   const { v, b } = await redo();
-  b.fast.fill(true), (b as unknown as { lagg(): void }).lagg(), kor(v, 8, FRAM, STILLA, () => v.hundar[0].z < BLACK.z1 - 0.3);
+  b.fast.fill(true), b.forbi.fill(true), (b as unknown as { lagg(): void }).lagg(), kor(v, 8, FRAM, STILLA, () => v.hundar[0].z < BLACK.z1 - 0.3);
   expect(b.rider).toBe(true);
   v.steg([STILLA, { ...STILLA, hopp: 1 }]), kor(v, 1.5);
   expect({ over: v.hundar.every((h) => h.z < BLACK.z1 && h.y > -0.05), klar: b.klar }).toEqual({ over: true, klar: true });
+});
+test('haken slinter efter en stund, och för varje gång håller den längre', async () => {
+  const { v, b } = await framTill(0), langd: number[] = [];
+  for (let n = 0; n < 4; n++) {
+    vanta(v, () => b.hojd(0) < 1), vanta(v, () => b.hojd(0) === 1), v.steg([TRYCK, TRYCK]);
+    expect({ n, fast: b.fast[0], forbi: b.forbi[0] }).toEqual({ n, fast: true, forbi: false });
+    langd.push(vanta(v, () => !b.fast[0], 9));
+    expect({ missar: b.haken.missar, nasta: b.nasta }).toEqual({ missar: n + 1, nasta: 0 });
+  }
+  expect(langd[0]).toBeCloseTo(K.blacket.haller[0], 1);
+  expect(langd[3]).toBeGreaterThan(langd[0] * 2);
+  // Går han under med en gång sitter den kvar där uppe, även när de har kommit långt förbi.
+  vanta(v, () => b.hojd(0) < 1), vanta(v, () => b.hojd(0) === 1), v.steg([TRYCK, TRYCK]), kor(v, 4, over(v, FRAM), HALL, () => b.vid && b.nasta === 1), vanta(v, () => false, 6);
+  expect({ forbi: b.forbi[0], fast: b.fast[0], missar: b.haken.missar }).toEqual({ forbi: true, fast: true, missar: 4 });
+});
+test('vågen: han måste hoppa och hon måste hålla i sig, och efter fem missar gör den inget mer', async () => {
+  const { v, b } = await framTill(1), nasta = () => { kor(v, 5, STILLA, HALL, () => !b.vagen.pa); kor(v, 5, STILLA, HALL, () => b.vagen.pa); };
+  // Båda gör rätt.
+  nasta(), v.handelser.length = 0, kor(v, 4, over(v), HALL, () => !b.vagen.pa || antal(v, 'kontor:overvagen') > 0);
+  expect({ missar: b.vagen.missar, over: antal(v, 'kontor:overvagen') }).toEqual({ missar: 0, over: 1 });
+  // Hon har släppt: hon far upp i luften och landar på hans rygg igen.
+  nasta(), kor(v, 4, over(v), STILLA, () => b.vagen.missar > 0);
+  expect({ missar: b.vagen.missar, rider: b.rider }).toEqual({ missar: 1, rider: false });
+  kor(v, 1.2, over(v), HALL), expect(b.rider).toBe(true);
+  // Han hoppar inte: då sköljs han en bit bakåt, och hon sitter kvar.
+  for (let n = 2; n <= K.blacket.vag.sista; n++) {
+    kor(v, 4, over(v, FRAM), HALL, () => b.vid);
+    const z = v.hundar[0].z;
+    kor(v, 14, () => (v.hundar[0].z > z ? FRAM : STILLA), HALL, () => b.vagen.missar === n), kor(v, 0.6, STILLA, HALL);
+    expect({ n, missar: b.vagen.missar, bak: v.hundar[0].z > z + 1, rider: b.rider }).toEqual({ n, missar: n, bak: true, rider: true });
+  }
+  kor(v, 4, FRAM, STILLA, () => b.vid);
+  const z = v.hundar[0].z;
+  kor(v, 8);
+  expect({ missar: b.vagen.missar, kvar: Math.abs(v.hundar[0].z - z) < 0.3 }).toEqual({ missar: K.blacket.vag.sista, kvar: true });
 });
 test('ett barn som trycker hela tiden kommer också förbi stämplarna', async () => {
   const { v, b } = await redo();
@@ -83,7 +125,7 @@ test('bandet går bara att vinna över med kaffe, och jalusin bara med en jätte
     if (kaffe) k.krafter.drick(0, K.jalusin.kaffe);
     stall(v, 0, 0, BAND.z0 + 1), stall(v, 1, HANDTAGET.x, HANDTAGET.z + 2), kor(v, 0.2);
     let langst = 0;
-    kor(v, 5, FRAM, () => (v.hundar[0].z < drar ? HALL : STILLA), () => { langst = Math.min(langst, v.hundar[0].z); return v.hundar[0].z < JALUSI.z - 1; });
+    kor(v, 5, hoppar(v), () => (v.hundar[0].z < drar ? HALL : STILLA), () => { langst = Math.min(langst, v.hundar[0].z); return v.hundar[0].z < JALUSI.z - 1; });
     return { fram: langst < BAND.z1 + 1.5, igenom: v.hundar[0].z < JALUSI.z - 0.9, j, v };
   };
   const pick = ({ fram, igenom }: { fram: boolean; igenom: boolean }) => ({ fram, igenom });
@@ -103,8 +145,31 @@ test('en studs mot jalusin kostar några meter, och efter två räcker allt län
   plattor(v, 1), kor(v, 1.4), stall(v, 1, HANDTAGET.x, HANDTAGET.z + 2);
   const uppe = () => { let t = 0; kor(v, 1.5); kor(v, 6, STILLA, HALL, () => { t += j.oppen > 0.5 ? DT : 0; return false; }); return t; };
   const forst = uppe();
-  for (let n = 0; n < 2; n++) { k.krafter.drick(0, 6), stall(v, 0, 0, BAND.z0 + 1), kor(v, 5, FRAM, STILLA, () => j.missar > n); expect(j.missar).toBe(n + 1); kor(v, 0.7); expect(v.hundar[0].z).toBeLessThan(JALUSI.z + 9); kor(v, 3); }
+  for (let n = 0; n < 2; n++) { k.krafter.drick(0, 6), stall(v, 0, 0, BAND.z0 + 1), kor(v, 5, hoppar(v), STILLA, () => j.missar > n); expect(j.missar).toBe(n + 1); kor(v, 0.7); expect(v.hundar[0].z).toBeLessThan(JALUSI.z + 9); kor(v, 3); }
   expect(uppe()).toBeGreaterThan(forst * 1.25);
   expect(v.hundar[0].y).toBeGreaterThan(-0.1);
   expect(Math.hypot(KOPPEN.x, 0)).toBeGreaterThan(BAND.b / 2);
+});
+
+test('pennorna på bandet: den som inte hoppar snubblar bakåt, och efter fyra missar kommer det inga fler', async () => {
+  const { v, k, j } = await borja(['blacket']), snubblat = () => antal(v, 'kontor:snubblar');
+  plattor(v, 1), kor(v, 1.4), stall(v, 1, HANDTAGET.x, HANDTAGET.z + 2);
+  const spring = (e: S) => { k.krafter.drick(0, 9), stall(v, 0, 0, BAND.z0 + 1), v.handelser.length = 0; let langst = 0; kor(v, 3, e, STILLA, () => { langst = Math.min(langst, v.hundar[0].z); return snubblat() > 0 || langst < JALUSI.z + 1.5; }); return langst; };
+  expect({ framme: spring(hoppar(v)) < JALUSI.z + 1.5, snubblat: snubblat() }).toEqual({ framme: true, snubblat: 0 });
+  j.missar = 0;
+  for (let n = 1; n <= K.jalusin.pennor.sista; n++) {
+    spring(FRAM);
+    expect({ n, snubblat: snubblat(), missar: j.missar }).toEqual({ n, snubblat: 1, missar: n });
+    kor(v, 0.6), expect(v.hundar[0].y).toBeGreaterThan(-0.1), kor(v, 2.5);
+  }
+  expect(j.pennor.some((p) => p.pa)).toBe(false);
+  expect({ framme: spring(FRAM) < JALUSI.z + 1.5, snubblat: snubblat() }).toEqual({ framme: true, snubblat: 0 });
+});
+test('ett barn som trycker hela tiden kommer också igenom jalusin', async () => {
+  const { v, k, j } = await borja(['blacket']);
+  plattor(v, 1), kor(v, 1.4), stall(v, 1, HANDTAGET.x, HANDTAGET.z + 2), stall(v, 0, 0, BAND.z0 + 1);
+  let n = 0;
+  // Han håller spaken framåt och hoppar i ett, och hon rycker och släpper utan att titta.
+  const tid = kor(v, 60, () => { n++; if (n % 240 === 1) k.krafter.drick(0, K.jalusin.kaffe); return { ...FRAM, x: -v.hundar[0].x * 0.3, hopp: +(n % 25 === 0) }; }, () => ({ ...STILLA, hallerFormaga: n % 70 < 40 }), () => v.hundar[0].z < JALUSI.z - 0.9);
+  expect({ igenom: v.hundar[0].z < JALUSI.z - 0.9, tid: tid < 40, missar: j.missar < 14 }).toEqual({ igenom: true, tid: true, missar: true });
 });

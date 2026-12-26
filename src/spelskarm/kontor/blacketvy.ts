@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { INST } from '../../installningar';
 import { BLACK, PLATTOR, STAMPLAR } from '../../regler/kontor/blacket';
 import { boll, cyl, glsl, ihop, lada, malatMaterial, pa, piller, prick, ring, slump, svarv, utanSkugga } from '../former';
 import { VEMFARG } from '../ringar';
@@ -55,6 +56,8 @@ diffuseColor.rgb=f;}`, { huvud: 'uniform vec4 plask;\n', uniformer: u }));
   const s = new Samling(0.055), stampel = STAMPLAR.z.map((z, n) => s.lagg(vy, stampeln(n), 0, 0, z));
   const hake = STAMPLAR.z.map((z) => s.lagg(vy, [pa(lada(1.5, 0.26, 0.26, BLA, 0.09), 0.7, 0, 0), pa(cyl(0.24, 0.24, 0.34, K.mork, 16), 0, 0, 0, [P / 2, 0, 0]), pa(boll(0.2, '#fff6e2', 12), 1.55, 0, 0)], -B / 2 - 0.3, 4.4, z + 0.55));
   const ringar = STAMPLAR.z.map((z) => s.lagg(vy, [pa(ring(0.3, 0.09, GUL), 0, 0, 0), pa(boll(0.13, K.metall, 10), 0, 0.36, 0)], 2.5, 2.4, z + 1.15));
+  // Vågen som rullar ut när en stämpel slår ner: en lång mjuk rygg med en ljus kam.
+  const vag = s.lagg(vy, [pa(cyl(1, 1, B - 0.1, '#4a60c4', 20), 0, 0, 0, [0, 0, P / 2], [0.5, 1, 0.62]), pa(cyl(1, 1, B - 0.3, '#aebcf5', 14), 0, 0.42, 0.12, [0, 0, P / 2], [0.16, 1, 0.2])], 0, -9, MITT, 0.03);
   s.bygg(vy, MITT, LANGD + 24);
   STAMPLAR.z.forEach((z) => pensel.stort(z, ...[-1, 1].map((v) => pa(lada(0.5, 4.9, 0.6, '#5d6884', 0.12), v * (B / 2 + 0.36), 2.85, z))));
   const rep = STAMPLAR.z.map((z) => { const r = new Rep(0.055, 10); utanSkugga(r.g); vy.rot.add(r.g); vy.bitar.push({ g: r.g, z, d: 4 }); return r; });
@@ -76,19 +79,26 @@ diffuseColor.rgb=f;}`, { huvud: 'uniform vec4 plask;\n', uniformer: u }));
     u.plask.value.w += dt;
     STAMPLAR.z.forEach((z, n) => {
       sedan[n] += dt;
-      lyft[n] = q.fast[n] ? min(1, lyft[n] + dt * 1.5) : 0;
-      const y = -0.12 + q.hojd(n) * STAMPLAR.y + lyft[n] * lyft[n] * (3 - 2 * lyft[n]) * (HOGT - STAMPLAR.y), dar = !q.fast[n] && q.hojd(n) === 1 ? 0 : 1;
+      lyft[n] = q.fast[n] && q.forbi[n] ? min(1, lyft[n] + dt * 1.5) : 0;
+      // Så länge haken bara håller på nåder sjunker stämpeln och skakar mer och mer.
+      const slinter = q.fast[n] && !q.forbi[n] ? q.slinter[n] : 0;
+      const y = -0.12 + q.hojd(n) * STAMPLAR.y - 0.3 * slinter * slinter + sin(t * 34) * 0.035 * slinter + lyft[n] * lyft[n] * (3 - 2 * lyft[n]) * (HOGT - STAMPLAR.y), dar = !q.fast[n] && q.hojd(n) === 1 ? 0 : 1;
       stampel[n].position.set(0, y + (q.hojd(n) === 1 && !q.fast[n] ? sin(t * 26) * 0.015 : 0), z);
       // Där uppe är den borta, så att kameran får plats.
       stampel[n].visible = lyft[n] < 1;
       const drag = sedan[n] < 0.8 ? sin(min(1, sedan[n] / 0.8) * P) : 0;
       ringar[n].position.set(2.5, 2.5 - drag * 1.1 + sin(t * 2 + n) * 0.03 + lyft[n] * lyft[n] * 14, z + 1.15);
-      hake[n].rotation.z = lyft[n] * 1.5 + (1 - lyft[n]) * (dar ? 0.5 : -0.12) + (sedan[n] < 0.4 ? sin(sedan[n] * 40) * 0.12 : 0);
+      hake[n].rotation.z = lyft[n] * 1.5 + (1 - lyft[n]) * (q.fast[n] ? 1.1 - slinter * 0.6 : dar ? 0.5 : -0.12) + (sedan[n] < 0.4 ? sin(sedan[n] * 40) * 0.12 : 0);
       rep[n].satt(a.copy(ringar[n].position).setY(ringar[n].position.y + 0.42), b.set(2.5, 19, z + 1.15), 0);
     });
-    // Knapparna syns bara när stämpeln är högst upp: tryck nu, båda två.
-    const n = q.nasta, nu = q.vid && n < 3 && q.hojd(n) === 1;
-    knappar.forEach((m, i) => { m.g.position.set(i ? 1.35 : -1.35, 3.1, STAMPLAR.z[min(2, n)] + 1); m.rita(t, dt, nu, nu); });
+    // Vågen reser sig ur bläcket och lägger sig igen när den har kommit en bit.
+    const w = q.vagen, bort = w.z - STAMPLAR.z[min(2, q.nasta)] - STAMPLAR.d / 2, hog = w.pa ? w.hog * min(1, max(0, bort) / 0.7) * min(1, max(0, 6.5 - bort) / 2) : 0;
+    vag.visible = hog > 0.02;
+    vag.position.set(0, -0.62 + hog * 0.5, w.z);
+    vag.scale.set(1, 0.4 + hog * 0.6, 1);
+    // Knapparna syns när stämpeln är högst upp: tryck nu, båda två. Hennes syns också när vågen kommer, för då ska hon hålla i sig.
+    const n = q.nasta, nu = q.vid && n < 3 && q.hojd(n) === 1, hall = q.rider && w.pa && w.hog === 1 && w.missar < INST.kontor.blacket.vag.sista && L.z - w.z < 2.4 && L.z > w.z - 0.4;
+    knappar.forEach((m, i) => { if (i && hall) m.g.position.set(L.x + 1.5, L.y + 3, L.z + 0.6); else m.g.position.set(i ? 1.35 : -1.35, 3.1, STAMPLAR.z[min(2, n)] + 1); m.rita(t, dt, nu || (!!i && hall), nu || q.haller); });
     const redo = !q.klar && !q.rider && q.jatte && behov < 0 && L.z > BLACK.z0 - 1;
     upp.g.position.set(L.x, L.y + 2.9, L.z);
     upp.rita(t, dt, redo, redo && Math.hypot(H[stor].x - L.x, H[stor].z - L.z) < 2.4);
@@ -105,6 +115,8 @@ diffuseColor.rgb=f;}`, { huvud: 'uniform vec4 plask;\n', uniformer: u }));
     if (!w) return;
     if (h.typ === 'kontor:dunk') { if (vy.v.hundar.some((d) => Math.abs(d.z - h.z) < 14)) vy_.stot(0.18); for (let i = 0; i < 8; i++) w.kasta((i - 3.5) * 0.95, 0.1, h.z + 0.9, (slump(i) - 0.5) * 2, 2 + slump(i, 2) * 2.4, 1 + slump(i, 3) * 2, i % 3 ? '#4a60c4' : '#93a8f0', 0.8); }
     if (h.typ === 'kontor:stampelfast') { sedan[h.nr ?? 0] = 0; vy_.stot(0.35); for (let i = 0; i < 12; i++) w.kasta((slump(i) - 0.5) * 6, 3.4, h.z, (slump(i, 2) - 0.5) * 4, 2 + slump(i, 3) * 3, 2, i % 2 ? BLA : GUL, 1); }
+    if (h.typ === 'kontor:vagtraff') { vy_.stot(0.25); for (let i = 0; i < 16; i++) w.kasta(h.x + (slump(i) - 0.5) * 2.4, 0.2, h.z, (slump(i, 2) - 0.5) * 5, 3 + slump(i, 3) * 3.5, 1 + slump(i, 4) * 2.5, i % 3 ? '#4a60c4' : '#93a8f0', 0.9); }
+    if (h.typ === 'kontor:hakslinter') for (let i = 0; i < 6; i++) w.kasta(-B / 2 + 0.6, 4.4, h.z + 0.6, 1 + slump(i) * 2, 1 + slump(i, 2) * 2, (slump(i, 3) - 0.5) * 2, i % 2 ? BLA : '#fff6e2', 0.7);
     if (h.typ === 'kontor:blackplums') { w.puff(h.x, 0.2, h.z, '#6f86e0', 8, 2); for (let i = 0; i < 14; i++) w.kasta(h.x, 0.1, h.z, cos(i * 2.4) * 2.6, 3 + slump(i, 2) * 4, sin(i * 2.4) * 2.6 + 1, i % 3 ? BLACKET : '#7f95e6', 1); }
     if (h.typ === 'kontor:svep') for (let i = 0; i < 6; i++) w.puff((i - 2.5) * 1.1, 0.4, h.z, '#fffbe0', 2, max(1, i % 3));
   } };

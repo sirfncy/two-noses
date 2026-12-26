@@ -30,7 +30,7 @@ test('pappret: varje gång det har dragits in igen väntar skrivaren längre och
 });
 test('fläkten: blåser han bort når läet längre nästa gång, och vinden är svagare', async () => {
   const { v, k } = await borja('flakten'), S = langsSladden(2);
-  const bort = () => { stall(v, 1, 9, FLAKT.z + 20), stall(v, 0, 0, FLAKT.z + 8), kor(v, 0.8, { ...STILLA, z: -1 }); return v.hundar[0].z; };
+  const bort = () => { stall(v, 1, 5, FLAKT.z + 18), stall(v, 0, 0, FLAKT.z + 8), kor(v, 0.8, { ...STILLA, z: -1 }); return v.hundar[0].z; };
   const forst = bort();
   kor(v, 3);
   for (let n = 0; n < 4; n++) bort(), kor(v, 4.2);

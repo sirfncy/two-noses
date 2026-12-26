@@ -34,16 +34,16 @@ export function langs(p: readonly P3[], antal: number): P3[] {
 const N = 160, VAGEN = [langs(RORLILLA, N), langs(RORSTORA, N), langs(RORTILL, 40)] as const;
 /**
  * Luckorna som sitter tvärs över rören: hur långt fram, i vems rör, och vem som öppnar den.
- * Linan till luckan hänger i vännens rör. Den som åker där tar tag i den i farten.
+ * Linan till luckan hänger i vännens rör. Den som åker där tar tag i den i farten. De öppnar varannan gång, så ingen bara åker med.
  */
-export const VAXLAR = [{ vid: 0.32, stors: true }, { vid: 0.7, stors: false }] as const;
+export const VAXLAR = [{ vid: 0.26, stors: true }, { vid: 0.42, stors: false }, { vid: 0.58, stors: true }, { vid: 0.74, stors: false }] as const;
 /** Var i röret man är, från 0 till 1. */
 const iroret = (v: readonly P3[], s: number): P3 => { const q = klam(s, 0, 1) * (v.length - 1), i = Math.min(v.length - 2, Math.floor(q)); return [0, 1, 2].map((k) => blanda(v[i][k], v[i + 1][k], q - i)) as P3; };
 
 /**
  * Rörposten: den stora håller i spaken, och då öppnas luckan så att den lilla sugs upp till fläkten på muren. Den stora är för stor och fastnar med baken utanför.
  * Den lilla springer på ratten så att suget växer, och den stora sprattlar när mätaren är på grönt. Tre gånger, och sedan åker de i var sitt rör runt hela rummet.
- * På vägen sitter en lucka i vars ett rör, och den går bara att öppna från vännens. Är den stängd studsar båda tillbaka en bit med luften och kommer strax igen.
+ * På vägen sitter två luckor i vars ett rör, och de går bara att öppna från vännens. Är den stängd studsar båda tillbaka en bit med luften och kommer strax igen.
  */
 export class Rorposten implements Del {
   /** Hur öppen luckan är, hur starkt suget är och hur långt in i röret den stora har kommit, från 0 till 3. */
@@ -64,7 +64,7 @@ export class Rorposten implements Del {
   readonly farden: [number, number] = [-1, -1];
   /** Nästa lucka på färden, hur öppen var och en är, och sekunder kvar innan den slår igen. */
   vaxel = 0;
-  readonly oppen: [number, number] = [0, 0];
+  readonly oppen: number[] = VAXLAR.map(() => 0);
   private glugg = 0;
   /** Luftens fart i rören: 1 är framåt. Sekunder kvar av en studs bakåt. */
   private vind = 1;
@@ -114,7 +114,7 @@ export class Rorposten implements Del {
     this.vind += ((this.studsar > 0 ? -T.lucka.bakat : 1) - this.vind) * Math.min(1, DT * 9);
     this.glugg -= DT;
     // Den man har åkt förbi står kvar öppen.
-    for (const j of [0, 1]) this.oppen[j] = klam(this.oppen[j] + (j < n || (j === n && this.glugg > 0) ? DT / 0.12 : -DT / 0.16), 0, 1);
+    for (const j of VAXLAR.keys()) this.oppen[j] = klam(this.oppen[j] + (j < n || (j === n && this.glugg > 0) ? DT / 0.12 : -DT / 0.16), 0, 1);
     if (!q || s < q.vid - 0.02 || this.studsar > 0) return;
     const [x, y, z] = Rorposten.lucka(n);
     if (this.glugg > 0 || this.missar >= T.lucka.sjalv) {
@@ -206,7 +206,7 @@ export class Rorposten implements Del {
       bygg.hand('kontor:ventilen', RATT.x - 1.6, MUR.h + 1.4, MUR.z);
     }
   }
-  glider(): Glid[] { return [[this, ['lucka', 'varv', 'loss', 'over']], [this.farden, ['0', '1']], [this.oppen, ['0', '1']]]; }
+  glider(): Glid[] { return [[this, ['lucka', 'varv', 'loss', 'over']], [this.farden, ['0', '1']], [this.oppen, VAXLAR.map((_, j) => `${j}`)]]; }
   losta() { return this.klar ? ['bubblorna'] : []; }
   trampar(i: I) { return this.plats[i] === 'ratten'; }
 

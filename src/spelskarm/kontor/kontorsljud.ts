@@ -128,6 +128,13 @@ export const LJUD: Record<string, (h: Pick<Handelse, 'nr' | 'z'>, liten: boolean
   hakskall: () => ({ in: [['klick', 0.5]], ton: () => knack(784) }),
   hakdrag: () => ({ in: [['kugg', 0.4, 0, { langd: 0.3 }]], ton: () => knack(523) }),
   stampelfast: (h) => ({ in: [['las', 0.6], ['svep', 0.4, 0.05, { fart: 0.8 }]], ton: () => ackord([[392, 523, 659], [440, 587, 740], [523, 659, 784, 1047]][h.nr ?? 0], 0.08) }),
+  // Haken slinter ur, en penna landar på bandet och någon snubblar på den.
+  hakslinter: () => ({ in: [['kugg', 0.5, 0, { langd: 0.3, fart: 0.8 }], ['lucka', 0.35, 0.08]], ton: nekad }),
+  // Vågen i bläcket: hon tappar taget eller han sköljs bakåt, eller så är de över den.
+  vagtraff: () => ({ in: [['plums-liten', 0.7, 0, { fart: 0.8 }], ['klafs', 0.4, 0.05]], ton: nekad }),
+  overvagen: () => ({ in: [['klafs', 0.2]], ton: () => knack(659) }),
+  penna: () => ({ in: [['klick', 0.4, 0, { fart: 0.7 }], ['tra-duns', 0.2, 0, { fart: 1.5 }]] }),
+  snubblar: () => ({ in: [['studs', 0.5], ['tra-duns', 0.3, 0, { fart: 1.4 }]], ton: nekad }),
   blackplums: () => ({ in: [['plums-liten', 0.7, 0, { fart: 0.85 }], ['bubblor', 0.3, 0.25]] }),
   jalusiupp: () => ({ in: [['kugg', 0.5, 0, { langd: 0.5 }], ['svep', 0.3]], ton: () => sinus(330, 660, 0.25, 0.1) }),
   jalusiner: () => ({ in: [['lucka', 0.5, 0.05, { fart: 0.8 }], ['tra-duns', 0.4, 0.2]] }),
