@@ -162,18 +162,22 @@ export class Vy {
   /** Så långt ner i bilden når skylten när ett kapitel är klart, från 0 till 1. Då lutar kameran uppåt, så att hundarna syns under den. */
   skylt = 0;
   private lutar = 0;
-  /** Så stor del av höjden behöver bilden flyttas ner för att båda hundarna ska synas under skylten. */
-  private lutning() {
-    if (!this.skylt) return 0;
+  private vidd = 1;
+  /** Där hundarna ritades senast. Ett kapitel kan ha flyttat dem sist av allt, som när de sitter i helikoptern. */
+  private ritade: THREE.Vector3[] = [];
+  /** Så stor del av höjden behöver bilden flyttas ner för att båda hundarna ska synas hela under skylten. Står de för långt ifrån varandra för att rymmas där vidgas bilden också. */
+  private lutning(): [ner: number, vidd: number] {
+    if (!this.skylt) return [0, 1];
     this.kam.updateMatrixWorld();
     const halva = Math.tan((this.kam.fov * Math.PI) / 360), ner = (i: number, upp: number) => {
-      const p = this.hundar[i].f.g.position.clone();
+      const p = (this.ritade[i] ?? this.hundar[i].f.g.position).clone();
       p.y += upp;
       p.applyMatrix4(this.kam.matrixWorldInverse);
-      return 0.5 + (0.5 * p.y) / p.z / halva;
+      return (0.5 * p.y) / p.z / halva;
     };
-    const behovs = Math.max(...this.karaktarer.map((k, i) => this.skylt + 0.03 - ner(i, k.kropp.hojd * 1.15))), ryms = Math.min(...this.karaktarer.map((_, i) => 0.975 - ner(i, 0)));
-    return Math.max(0, Math.min(0.36, behovs, ryms));
+    const hogst = Math.min(...this.karaktarer.map((k, i) => ner(i, k.kropp.hojd * 1.15))), lagst = Math.max(...this.karaktarer.map((_, i) => ner(i, 0)));
+    const overst = this.skylt + 0.035, nederst = 0.965, vidd = Math.max(1, Math.min(1.5, (lagst - hogst) / (nederst - overst)));
+    return [Math.max(0, Math.min(0.36, overst - 0.5 - hogst / vidd, nederst - 0.5 - lagst / vidd)), vidd];
   }
 
   /** Byter till en annan värld. */
@@ -185,6 +189,8 @@ export class Vy {
     this.nyss = true;
     this.skylt = 0;
     this.lutar = 0;
+    this.vidd = 1;
+    this.ritade = [];
     const { dis, luft: [upp, ner, ljus], sol, horn } = LANDSKAP[v.bana.miljo];
     document.getElementById('stamning')!.style.background = horn ?? '';
     this.luft.color.set(upp);
@@ -264,6 +270,7 @@ export class Vy {
       this.folj(v, fore, andel, t, dt, ut);
       const varld = this.varld, kapitel = KAPITELVYER[v.bana.miljo];
       if (kapitel?.rita) tryggt(kapitel, () => kapitel.rita!(varld, { scen: this.scen, kam: this.kam, sol: this.sol, luft: this.luft, hundar: this.hundar }, t, dt));
+      if (this.skylt) this.ritade = this.hundar.map((h) => h.f.g.position.clone());
       stadigSkugga(this.sol);
     } else this.passaYta();
     if (hall?.stangd) return this.hallen(hall);
@@ -381,7 +388,10 @@ export class Vy {
     this.kam.fov = 36 + this.fart * 5;
     const hemma = this.kam.position.z, utsikt = ut?.flyg(this.kam) ?? null, hem = utsikt ? utsikt.hem : 1;
     this.varld!.gard.visible = !!ut && !utsikt;
-    this.lutar += (this.lutning() - this.lutar) * Math.min(1, dt * 2.6);
+    const [ner, vidd] = this.lutning(), mjukt = Math.min(1, dt * 2.6);
+    this.lutar += (ner - this.lutar) * mjukt;
+    this.vidd += (vidd - this.vidd) * mjukt;
+    if (this.vidd > 1) this.kam.fov = (Math.atan(Math.tan((this.kam.fov * Math.PI) / 360) * this.vidd) * 360) / Math.PI;
     this.kam.setViewOffset(innerWidth, innerHeight, 0, -innerHeight * this.lutar, innerWidth, innerHeight);
     // Solens skuggor och det som ritas hör till det bilden visar. I spelet är det hundarna.
     const sx = mix(utsikt?.x ?? x, x, hem), sz = mix(utsikt?.z ?? z, z, hem);

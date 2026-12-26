@@ -485,7 +485,7 @@ function visaSlut() {
   el('slut').hidden = false;
   // Skylten mäts när den är som störst, så att hundarna syns under den hela tiden.
   const skylt = el('slut').firstElementChild as HTMLElement;
-  vy.skylt = 0.5 + skylt.offsetHeight / 2 / innerHeight;
+  vy.skylt = (skylt.offsetTop + skylt.offsetHeight) / innerHeight;
   skylt.classList.remove('hela');
   slutTid = INST.slut.klar;
 }

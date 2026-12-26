@@ -54,7 +54,7 @@ export class Hajkamera {
       vikt = 1;
       const ute = haj.fas === 'fast' ? mjuk(T / 1.1) : 0, fram = haj.fas === 'klams' ? klam(T / haj.klamTid) : 1, skak = haj.fas === 'fast' ? 0.16 * exp(-max(0, T - J.ut.hugg) * 5) * (T > J.ut.hugg ? 1 : 0) : 0;
       this.lage.set(mix(-0.9, -1.9, ute), mix(2.9, 2.5, ute) + skak * sin(t * 47), S - mix(8.4 - 1.2 * fram, 11.6, ute) * max(1, 1.72 / kam.aspect));
-      this.mal.set(mix(0, 0.35, ute), mix(1.65, 1.6, ute), S + 0.4);
+      this.mal.set(mix(0, 0.35, ute), mix(1.2, 1.6, ute), S + 0.4);
     }
     // Till springan byts platsen med ett klipp, och tillbaka bakom bubblorna. Bara till hajens mage åker den dit.
     if (vikt > 0) {

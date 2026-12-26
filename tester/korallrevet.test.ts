@@ -623,6 +623,24 @@ test('längs en slät vägg lyfter slangen ingen, och ingen hamnar bakom vraket'
     v.hundar.forEach((h) => expect(h.z).toBeGreaterThan(UBATEN.z - 2));
   }
 });
+test('avgrunden till höger om vraket går inte att simma ut över, och ingen fastnar vid kanten', async () => {
+  const kant = UBATEN.z - 3 + 4.5 + 5.7; // väggens framsida
+  for (const [vad, [x0, x1], sida, takt] of [['rakt mot', [6, 9], 0, 0], ['rakt mot, med simtag', [11, 7], 0, 26], ['längs den utåt', [0.5, 2.5], 1, 26], ['längs den inåt', [14, 12], -1, 26], ['isär vid hörnet', [5, 2], 0.7, 40]] as const) {
+    const v = await skapa(skal(3));
+    v.auto[0] = v.auto[1] = false;
+    stall(v, 0, x0, kant + 4), stall(v, 1, x1, kant + 4.6);
+    let langst = Infinity, ute = 0;
+    const tag = (i: H2) => (k: number): Tryck => ({ x: vad === 'isär vid hörnet' ? (i ? -sida : sida) : sida, z: -1, hopp: takt && k % takt === 0 ? k / takt + 1 : 0 });
+    styr(v, tag(0), tag(1), 14, () => {
+      for (const h of v.hundar) if (h.x > 4.2) (langst = Math.min(langst, h.z)), (ute = Math.max(ute, h.x));
+      return false;
+    });
+    expect({ vad, framme: langst < kant + 1.2, stopp: langst > kant - 0.1, inne: ute < 16 }).toEqual({ vad, framme: true, stopp: true, inne: true });
+    // Därifrån hittar de fram till ubåten av sig själva.
+    const tid = vidare(v, 40, () => v.hundar.every((h) => h.ombord));
+    expect({ vad, ombord: v.hundar.map((h) => !!h.ombord), snabbt: tid < 25 }).toEqual({ vad, ombord: [true, true], snabbt: true });
+  }
+});
 test('är båda förbi en mur räknas det som öppnar den som löst', async () => {
   for (const [n, z, id] of [[0, PLATS.mur1, 'proppen'], [0, PLATS.padda, 'ankaret'], [1, PLATS.bat, 'baten'], [1, PLATS.port, 'snacka0']] as const) {
     const v = await skapa(vidSkal(n, lostaFore(b, n)));

@@ -86,8 +86,8 @@ export function fiskstim(vy: Varldsvy, stim: readonly Stim[], skramd = new THREE
   return oga;
 }
 
-/** Solstrålarna från ytan och det lilla som svävar i vattnet. Båda följer med kameran i en slinga, så att de aldrig tar slut. */
-export function ljusivattnet(vy: Varldsvy, topp: number) {
+/** Solstrålarna från ytan och det lilla som svävar i vattnet. Båda följer med kameran i en slinga, så att de aldrig tar slut. Vid `klippa` slutar strålarna, annars syns bara den bit som råkar sticka ut ur berget. */
+export function ljusivattnet(vy: Varldsvy, topp: number, klippa: number) {
   const N = 13, SLINGA = 66, form = new THREE.PlaneGeometry(1, 1, 1, 8), slumpen = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4), mitt = { value: 0 }, styrka = { value: 1 };
   for (let i = 0; i < N; i++) slumpen.setXYZW(i, slump(i, 1), (i + slump(i, 2) * 0.7) / N, slump(i, 3), slump(i, 4));
   form.setAttribute('s', slumpen);
@@ -96,7 +96,7 @@ export function ljusivattnet(vy: Varldsvy, topp: number) {
     vertexShader: `uniform float tid,mitt;attribute vec4 s;varying vec2 vU;varying float vA,vD;
 void main(){float z=mitt-${(SLINGA * 0.72).toFixed(1)}+mod(s.y*${SLINGA.toFixed(1)}-mitt,${SLINGA.toFixed(1)}),h=position.y+.5,b=(1.1+s.z*2.6)*(1.-h*.45);
 vec3 p=vec3((s.x-.5)*34.+position.x*b-h*(3.4+s.w*2.),h*${topp.toFixed(1)},z+h*1.5);
-vec4 mv=viewMatrix*vec4(p,1.);vU=vec2(position.x+.5,h);vD=-mv.z;vA=.55+.45*sin(tid*(.35+s.w*.4)+s.x*40.);gl_Position=projectionMatrix*mv;}`,
+vec4 mv=viewMatrix*vec4(p,1.);vU=vec2(position.x+.5,h);vD=-mv.z;vA=(.55+.45*sin(tid*(.35+s.w*.4)+s.x*40.))*smoothstep(${klippa.toFixed(1)},${(klippa + 3).toFixed(1)},z);gl_Position=projectionMatrix*mv;}`,
     fragmentShader: `${BRUS}uniform float tid,styrka,dl;varying vec2 vU;varying float vA,vD;
 void main(){float k=sin(vU.x*3.1416),r=.6+.4*n3(vec3(vU.x*7.,tid*.2+vA*3.,1.)),a=k*k*r*vA*smoothstep(.0,.5,vU.y)*(1.-smoothstep(.62,.95,vU.y))*.17*styrka*smoothstep(4.,11.,vD)*(1.-smoothstep(dl*.75,dl*1.15,vD));
 gl_FragColor=vec4(vec3(.87,1.,1.)*a,1.);}`,

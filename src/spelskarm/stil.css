@@ -205,8 +205,8 @@ body.stilla { cursor: none; }
 #rubrik.bort .skylt { animation: lyfta 0.28s ease-in both; }
 @keyframes lyfta { to { transform: translateY(-40%) scale(0.8); opacity: 0; } }
 @keyframes landa { from { transform: translateY(-90vh) scale(1.3); } }
-/* Mitt i bilden, som kapitlets skylt. */
-#slut { position: fixed; inset: 0; display: grid; place-content: center; pointer-events: none; }
+/* Lite ovanför mitten, så att hundarna får plats under skylten också i ett brett fönster. */
+#slut { position: fixed; inset: 0; display: grid; place-content: center; padding-bottom: calc(var(--e) * 10); pointer-events: none; }
 body:has(#slut:not([hidden]), #ljus.bygger) #skatt { visibility: hidden; }
 #slut > div { position: relative; display: grid; grid-template-columns: auto auto; align-items: center; justify-content: space-between; gap: 0 calc(var(--e) * 7); padding: calc(var(--e) * 7) calc(var(--e) * 10); border-radius: calc(var(--e) * 6); text-align: center; animation: fram 0.5s cubic-bezier(0.3, 0, 0.5, 1.4); --vaxer: 0.5s cubic-bezier(0.3, 0, 0.4, 1.3); margin-bottom: calc(var(--e) * 12.6); }
 #slut h2, #slut .vidare { grid-column: 1 / -1; }

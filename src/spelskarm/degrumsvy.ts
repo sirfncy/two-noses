@@ -3,7 +3,7 @@ import { INST } from '../installningar';
 import { degflik, FLYTER, SKUMBIT, type Bit } from '../regler/degrummet';
 import type { Fabriken } from '../regler/fabriken';
 import { LANDAR, RULLE, rullens } from '../regler/snodden';
-import { boll, farga, glsl, hud, ihop, pa, ring, ror, sak, slump, svarv, utanSkugga } from './former';
+import { boll, farga, glsl, hud, ihop, konturform, pa, ring, ror, sak, slump, svarv, utanSkugga } from './former';
 import { hoppain } from './fabriksband';
 import { polkastaket } from './fabrikshall';
 import { knutform } from './lakritsvy';
@@ -211,7 +211,9 @@ function snoddvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
 
   // Mattan: ett surt godisband i regnbågens färger. Den ligger hoprullad och rullar ut sig över floden.
   const L = m.till - m.fran, FARGER = ['#ff6276', '#ffab3d', '#ffe267', '#8edb6a', '#6cc0f2', '#bb95f4'], bandfarg = (a: number) => FARGER[klam(Math.floor((a / m.b + 0.5) * 6), 0, 5)];
-  const remsa = grupp(vy, x, 0, m.fran + L / 2, L + 3), band = sak(farga(new THREE.BoxGeometry(m.b, 0.07, 1, 24, 1, 1).translate(0, 0.002, 0.5), bandfarg), 0.045);
+  const remsa = grupp(vy, x, 0, m.fran + L / 2, L + 3), tyg = konturform(farga(new THREE.BoxGeometry(m.b, 0.07, 1, 24, 1, 1).translate(0, 0.002, 0.5), bandfarg)), linje = tyg.attributes.kontur, band = sak(tyg, 0.045);
+  // Bandet dras ut på längden, och då får linjen i ändarna inte följa med: den låg annars en halv meter framför mattan.
+  for (let i = 0; i < linje.count; i++) linje.setZ(i, linje.getZ(i) / L);
   remsa.add(band);
   band.position.z = -L / 2;
   const skiva = (s: number) => farga(new THREE.RingGeometry(0.02, 1, 34, 9).rotateY((s * P) / 2).translate((s * m.b) / 2, 0, 0), (_a, b, c) => { const r = Math.hypot(b, c), v = Math.atan2(b, c * s) / (2 * P); return ((((r * 4.2 + v) % 1) + 1) % 1) < 0.24 ? '#7a3350' : s < 0 ? FARGER[0] : FARGER[5]; });

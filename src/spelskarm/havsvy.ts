@@ -118,7 +118,7 @@ export const havsvy: Kapitelvy = {
     const rida = new Bubbelrida(), haj = hav.hajen && { vy: new Hajvy(vy, hav.hajen, bubblor, moln, rida), ravin: new Ravinen(vy, hav.hajen, bubblor, moln), kam: new Hajkamera(rida), ljus: new Djupljus(vy), hjarta: new Hjartslag() };
     if (haj) vy.rot.add(rida.m);
     const oga = fiskstim(vy, STIM, haj?.vy.skramd);
-    const ljus = ljusivattnet(vy, YTAN - 1);
+    const ljus = ljusivattnet(vy, YTAN - 1, BANK.z0 + 4);
     roddbaten(vy, hav, bubblor, moln);
     skalbubblor(vy, YTAN - 2);
     const fard = hav.ubat ? new Fard(vy, hav, bubblor, moln) : null, plan = hav.ubat?.plan;
