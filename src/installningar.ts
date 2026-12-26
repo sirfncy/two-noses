@@ -221,6 +221,7 @@ export const INST = {
   },
   /** Lysande bokskogen, kapitel 3. Sekunder, meter och meter per sekund. */
   skog: {
+    tryck: { antal: 3, glapp: 0.45, hanger: 3 }, // så många tryck tätt i rad på handlingsknappen räknas som att hålla den inne, och s mellan dem
     vaken: 4, // s som svamparna är vakna efter ett skall
     vakenMer: 0.8, // s längre för varje steg av hjälpen, när någon har ramlat i två gånger
     ljusfart: 30, // m/s som ljuset rinner i trådarna från klocksvampen
@@ -239,7 +240,7 @@ export const INST = {
     /** Så länge får den som vill ner från sin väns rygg stå kvar där utan att komma någonstans, innan den glider ner (s). */
     rygg: 1.2,
     /** Det smala trädet: så mycket gungar det till när den stora tar tag, så långt ut börjar det böja sig, hur styvt och trögt det är, så länge taget får vara löst, farten ner igen, så länge rötterna är vakna och tar på sig att sno sig runt kronan, så länge den stora ligger kvar sedan och skjutsen tillbaka till stranden. */
-    boj: { ruska: 0.55, borjar: 2.4, styv: 15, daempar: 4.2, slapper: 0.4, glider: 7.5, vakna: 6, griper: 1.5, kvar: 1.3, kast: 0.95, bit: 1.7 },
+    boj: { ruska: 0.55, borjar: 2.4, styv: 15, daempar: 4.2, slapper: 0.4, lugnt: 0.65, glider: 7.5, vakna: 6, griper: 1.5, kvar: 1.3, kast: 0.95, bit: 1.7 },
     /** Roten: så nära lianens fäste måste den stora landa, stöten när den gör det, tyngden när den står, hur styv och trög roten är, så länge lianen är slak och hur mycket längre efter två missar, så nära ett blad måste skallet vara, så nära en knut måste den lilla stå för att nå den med tänderna, och hur fort stocken faller. */
     rot: { ute: 1.5, small: 5.6, vikt: 0.2, styv: 46, daempar: 5.2, slak: 0.95, lugnt: 0.55, under: 2.3, bit: 1.7, fall: 17 },
     bok: { ljus: 3.4 }, // s som knoppen på kanten är öppen efter ett skall inne i boken

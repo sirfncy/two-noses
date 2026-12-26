@@ -125,21 +125,33 @@ export class Ljuset {
     this.bygg.framsteg();
     this.bygg.hand('skog:lyktan', q.x, q.y, q.z, i);
   }
+  /** Numret på den lediga kroken där hunden står, annars -1. */
+  private krokVid(q: LyktLage, h: HundLage) {
+    return q.d.krokar.findIndex((k) => bort(h, k.x, k.z) < L.krok && Math.abs(h.y - k.y + 1.4) < 1.6 && this.krokFri(q, k));
+  }
+  /** Bär hunden en lykta precis vid en ledig krok, en annan än den som lyktan nyss togs från? Då räcker det att släppa en kort stund för att den ska hänga sig. */
+  vidKrok(h: HundLage, i: H) {
+    const q = i === this.kl ? this.lyktor.find((k) => k.lage === 'bars') : undefined;
+    const n = q ? this.krokVid(q, h) : -1;
+    return n >= 0 && n !== q!.krok;
+  }
   /** Den hänger sig på en krok i närheten, och annars ställs den på marken. */
   slapp(q: LyktLage, h: HundLage, i: H) {
-    const n = q.d.krokar.findIndex((k) => bort(h, k.x, k.z) < L.krok && Math.abs(h.y - k.y + 1.4) < 1.6 && this.krokFri(q, k)), k = q.d.krokar[n];
+    const n = this.krokVid(q, h), k = q.d.krokar[n];
     Object.assign(q, { lage: k ? 'hanger' : 'star', krok: k ? n : -1, tid: 0, fran: [q.x, q.y, q.z], star: k ? [k.x, k.y, k.z] : this.bredvid(h) });
     if (k) this.bygg.framsteg();
     this.bygg.hand(k ? 'skog:hanger' : 'skog:staller', q.star[0], q.star[1], q.star[2], i, Math.max(0, n));
   }
-  /** Strax bakom hunden, eller bredvid den om det står något där. */
+  /** Strax bakom hunden, eller bredvid den om det står något där. Den står alltid på det som finns där under, även när hunden själv är uppe på en rot. */
   private bredvid(h: HundLage): P3 {
     const hinder = this.hinder(h.z), fritt = (x: number, z: number) => hinder.every((q) => till(q, x, z) > 0.42);
-    for (const d of [0.85, 0.6]) for (const a of [Math.PI, 2.2, -2.2, 1.4, -1.4, 0]) {
+    const golv = (x: number, z: number) => Math.min(h.y, this.bygg.golv(x, h.y + 0.4, z) ?? h.y) + L.hojd;
+    // Uppe på en tjock rot är det längre till marken, och där når ingen lyktan nerifrån.
+    for (const d of h.y > 0.6 ? [0.85, 0.6, 1.4, 2] : [0.85, 0.6]) for (const a of [Math.PI, 2.2, -2.2, 1.4, -1.4, 0]) {
       const x = h.x + Math.sin(h.vinkel + a) * d, z = h.z + Math.cos(h.vinkel + a) * d;
-      if (fritt(x, z)) return [x, h.y + L.hojd, z];
+      if (fritt(x, z)) return [x, golv(x, z), z];
     }
-    return [h.x, h.y + L.hojd, h.z];
+    return [h.x, golv(h.x, h.z), h.z];
   }
   /** Vad spaken gör: den som bär går långsamt och hoppar inte, och den som har gått ut i mörkret vänder själv. Ändrar aldrig styrningen den får. */
   spaken(h: HundLage, i: H, s: Styrning): Styrning {
@@ -349,6 +361,8 @@ export class NattgangLage {
   kompis(i: H, s: Styrning, ledare: boolean): Styrning | null {
     const { v, lykta: q, d } = this, h = v.hundar[i], van = v.hundar[i ? 0 : 1], bars = q.lage === 'bars';
     if (i === this.kl && this.port() && !this.klar && (h.z > d.fran + 6 || uteMedLyktan(q, d.fran + 6)) && !h.ombord && !h.bubbla) { const ut = utanforMorkret(v, i, q, d.fran + 6, s, ledare); if (ut) return ut; }
+    // När bron är utrullad behövs inte lyktan mer. Tog spelaren den med sig innan datorn fick hunden ställer den ner den, annars blev den stående på bron.
+    if (this.klar && bars && i === this.kl) return { ...s, hallerFormaga: false };
     // Kanten vid bäcken hör också dit så länge ingen bro finns, annars blir den som bär stående där.
     if (!this.port() || h.ombord || h.bubbla || h.z > d.fran + 6 || h.z < d.till - (this.klar ? 0 : 1.5) || (this.klar && this.utrullad < 1 && !ledare && van.z > d.till + 6)) return bars && i === this.kl ? { ...s, hallerFormaga: true } : null;
     if (this.klar) return null;
