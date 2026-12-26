@@ -25,11 +25,11 @@ export const LANDAREN = { x: 5.4, z: START - 33.4, r: 4.15, mast: [-4.5, START -
 export const LANDFLAGGAN = { x: LANDAREN.x + 4.6, z: LANDAREN.z + 1.5 };
 /** Landarens fyra ben: riktningen dit foten står, och hur långt ut. */
 export const BENEN = [0, 1, 2, 3].map((k) => LANDAREN.stegen + (k * Math.PI) / 2), FOTEN = 3.5;
-/** Dalen som månbilen kör genom: tre kullar, en krater, tre till med ringar av stjärnor, och sedan stenregnet. Sist den djupa kratern, som bara går att flyga över. */
+/** Dalen som månbilen kör genom: två kullar, en krater, tre till med ringar av stjärnor, och sedan stenregnet. Sist den djupa kratern, som bara går att flyga över. */
 export const DALEN: Daldata = {
   fram: 426, slut: 125, bak: 104, golv: -3.6,
-  kullar: [[406, 1.3, 6.4], [393, 1.35, 6.2], [380, 1.3, 6.4], [342, 1.3, 6.6], [304, 1.35, 6.4], [266, 1.4, 6.4]],
-  gropar: [{ z: 360.4, halv: 5.6, djup: 1.9, kant: 0.34 }, { z: 322, halv: 6, djup: 2, kant: 0.36 }, { z: 284.5, halv: 6.5, djup: 2.1, kant: 0.36 }, { z: 246.5, halv: 7.5, djup: 2.3, kant: 0.4 }],
+  kullar: [[413, 1.3, 6.4], [396.5, 1.35, 6.2], [360.6, 1.3, 6.4], [342, 1.3, 6.6], [304, 1.35, 6.4], [266, 1.4, 6.4]],
+  gropar: [{ z: 378.6, halv: 5.6, djup: 1.9, kant: 0.34 }, { z: 322, halv: 6, djup: 2, kant: 0.36 }, { z: 284.5, halv: 6.5, djup: 2.1, kant: 0.36 }, { z: 246.5, halv: 7.5, djup: 2.3, kant: 0.4 }],
   nya: [{ z: 168, halv: 5.2, djup: 2, kant: 0.55, sten: 6 }],
 };
 /** Platsen där månbilen står när de hoppar på, och där den blir liggande. */
@@ -50,7 +50,7 @@ export const RAVINEN = { fram: -69, bak: -110, langre: 54 };
 /** Echos stenar över sprickan, i ordning: x, höjden, z och radien, och hur de rör sig. De första visar en sak i taget, och de sista gör allt på en gång. */
 export const HOPP: Hoppsten[] = [
   { x: -0.6, y: 0, z: -73, r: 1.35 },
-  { x: -1.6, y: 0.35, z: -77.8, r: 1.2, glid: [1.9, 0, 4.4] },
+  { x: -1.6, y: 0.35, z: -77.8, r: 1.2, driver: 5.4 },
   { x: 0.2, y: 0.8, z: -82.5, r: 1.15, sjunker: 0.45 },
   { x: -1.3, y: 0.3, z: -87.3, r: 1.15, snurrar: true },
   { x: 0.4, y: 0.7, z: -92.1, r: 1.1, driver: 4.4 },
@@ -110,7 +110,7 @@ const rymd: Rymddata = {
   landare: {
     id: 'landaren', x: LANDAREN.x, z: LANDAREN.z, r: LANDAREN.r, mast: LANDAREN.mast, arm: LANDAREN.arm, fran: 1.15,
     // Uppför stegen till verandan, in genom luckan och fram till fönstret.
-    stege: kring(LANDAREN.stegen, 4.75, 0), pinnar: [kring(LANDAREN.stegen, 3.46, 0.22), kring(LANDAREN.stegen, 2.96, 2.45)], upp: [...[[2.42, 2.45], [1.15, 2.47]].map(([ut, y]) => kring(LANDAREN.stegen, ut, y)), kring(LANDAREN.fonster, 0.98, 2.47)], ut: [1, 6.2],
+    stege: kring(LANDAREN.stegen, 4.75, 0), pinnar: [kring(LANDAREN.stegen, 3.46, 0.22), kring(LANDAREN.stegen, 2.96, 2.45)], upp: [...[[2.42, 2.45], [1.15, 2.47]].map(([ut, y]) => kring(LANDAREN.stegen, ut, y)), kring(LANDAREN.fonster, 0.98, 2.47)], ut: [1, 6.2], snore: kring(LANDAREN.fonster + 0.2, 1.72, 3.12),
     // Först jorden, som hänger still. Sedan den lilla satelliten, som far fram och tillbaka allt fortare.
     sok: [[JORDEN, 0, 0], [0.16, 0.34, 0.8], [0.02, 0.5, 1.25]],
   },
@@ -196,7 +196,7 @@ const P = KLIPPAN.topp, under = Math.PI;
 const godis: Godis[] = [
   // 1. Landningen: fram till landaren, och sedan genom dalen. Där hänger de i ringarna, på krönen och sist högt uppe i det största hoppet.
   ...rad(0, 3, START - 4, START - 9.4, (k) => k - 1), ...bage(0, 3, START - 12.8, START - 17.6, 2),
-  dal(0, 2.4, 399.6), dal(0, 2.4, 386.4), ...rymd.bil.ringar.slice(0, 3).flatMap(([x, y, z]) => [dal(x - 0.5, y, z), dal(x + 0.5, y, z - 0.5)]), dal(0, 12, 116),
+  dal(0, 2.4, 406.6), dal(0, 2.4, 389.9), ...rymd.bil.ringar.slice(0, 3).flatMap(([x, y, z]) => [dal(x - 0.5, y, z), dal(x + 0.5, y, z - 0.5)]), dal(0, 12, 116),
   vid(0, 11, 0.7, START - 9), vid(0, 12.3, 0.7, LANDAREN.z - 1.2),
   // 2. Stenregnet, klippan och svansen
   ...rad(1, 3, 78, 58, (k) => [2.6, -2.6, 2.6][k]), vid(1, 5.4, 0.7, 32.4), vid(1, -5.5, 0.7, 31.6), ...bage(1, 3, 29.2, 23.2, 2.1),
@@ -258,7 +258,7 @@ const overBron = (v: Varld, h: H): Mal => { const { x, z } = v.hundar[h], [nara,
 const moment: Moment[] = [
   vidare('landningen', 0),
   {
-    // Echo kryper in i landaren och trycker på knappen. Kåda håller i armen och vrider parabolen rätt.
+    // Echo kryper in i landaren och drar i snöret vid fönstret. Kåda tar repet i munnen och vrider parabolen rätt.
     id: 'landaren', scen: 0, x: 0, z: LANDAREN.z, nara: 14, direkt: true, klar: (v) => regler(v).landaren.lage === 'klar',
     skall: (v, h) => regler(v).landaren.echosMal(h),
     klibb: (v) => { const { landaren: l } = regler(v), [x, z] = l.vidArmen(); return l.lage === 'vaknar' ? { x: -1.6, z: LANDAREN.z + 4.4 } : hall('parabolen', x, z, 0.45)(v); },

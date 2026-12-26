@@ -6,7 +6,7 @@ import type { HundLage } from './varld';
 
 /**
  * Skallet blir en bro. Kåda ställer sig vid kanten med svansen beredd, och när Echos ring kommer hakar han i den och följer med över kratern.
- * Efter dem dras ett band av ljus. Så länge han håller i på andra sidan är det spänt, och då kan Echo springa över. Sedan sitter det kvar.
+ * Efter dem dras ett band av ljus. På andra sidan tar han öglan i munnen och drar. Så länge är det spänt, och då kan Echo springa över. Sedan sitter det kvar.
  */
 const { rymd: { bro: B }, steg: DT } = INST;
 export interface Brodata { id: string; x: number; /** Kanterna: den nära och den bortre. */ z: [number, number]; b: number }
@@ -42,7 +42,7 @@ export class Skallbro {
     return this.lage === 'klar' || this.r.v.hundar[this.r.kada].fast === this.d.id;
   }
   grepp() {
-    return this.lage === 'slak' ? [{ id: this.d.id, x: this.d.x, z: this.d.z[1] + 0.1, r: 0.3 }] : [];
+    return this.lage === 'slak' ? [{ id: this.d.id, x: this.d.x, z: this.d.z[1] - 1.3, r: -4.2, mun: [this.d.x, this.d.z[0]] as const }] : [];
   }
   /** Kommer ringen förbi honom medan han är beredd hakar han i. */
   fanga(q: Skallring, pa: boolean) {

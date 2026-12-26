@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { INST } from '../installningar';
 import { GangLage, mjukt } from '../regler/klattring';
 import { iSkogen, type Skogen } from '../regler/skogen';
 import { bojkurva, bojradie, type Bojtrad, type Rotvag } from '../regler/skogsbroar';
@@ -10,7 +9,7 @@ import { tassmarke } from './ringar';
 import { rotradie } from './rotter';
 import { ihopLys, Klunga, lys, lysmalat, vaken, type Plats, type Sken } from './skogsljus';
 import { bark, BARK, fargaMed, LOV, MOSSA, ormbunke, rotform, tjocktlov, tvasidig, type G, type P3 } from './skogsform';
-import { Strangar } from './strangar';
+import { mjukVag, Strangar } from './strangar';
 import { Handlingsknapp } from './symbol';
 import type { Pensel, Varldsvy } from './varldsvy';
 
@@ -101,7 +100,7 @@ function bojtradet(vy: Varldsvy, ljus: Sken, s: Skogen, klump: G, { stort, smatt
   const kallor = grepp.map(() => ljus.ny({ x: rx, y: 1, z: rz, r: 1, gloria: 1.15, farg: '#ffb52e', lampa: 2.2 })), bas = new THREE.Matrix4();
 
   // ---------- Rötterna på andra sidan ----------
-  const RING = 16, FAST = [[11.7, 1, 0.1], [12.15, -1, 0.085], [14.1, 1, 0.08], [14.5, -1, 0.09], [12.6, 1, 0.06]] as const, nere = bojkurva(d, 1), ton = ['#9fb0a6', '#7f938a', MOSSA[1]].map((f) => new THREE.Color(f));
+  const RING = 16, FAST = [[11.7, 1, 0.1], [12.15, -1, 0.085], [14.1, 1, 0.08], [14.5, -1, 0.09], [12.6, 1, 0.06], [13.3, -1, 0.07]] as const, nere = bojkurva(d, 1), ton = ['#9fb0a6', '#7f938a', MOSSA[1]].map((f) => new THREE.Color(f));
   const rotter = new Strangar(vy, FAST.length, RING, 7, (k, i, j) => ton[slump(k * 31 + i, j) < 0.22 ? 2 : (i + k) % 3 ? 0 : 1], { kant: 0.03 });
   const vila: P3[][] = [], haller: P3[][] = [];
   for (const [k, [ls, sida, r]] of FAST.entries()) {
@@ -115,7 +114,11 @@ function bojtradet(vy: Varldsvy, ljus: Sken, s: Skogen, klump: G, { stort, smatt
       return [mix(fot.x, v.x, f), mix(fot.y, v.y, t < 0.26 ? f : 1), mix(fot.z, v.z, f)];
     }));
   }
-  const kalla = ljus.ny({ x: d.rotter[0], y: 0.7, z: d.rotter[1], golv: 0.01, r: 2.4, gloria: 1.3, bak: true, farg: BLA, lampa: 3 }), ring = vy.ring(0.95, 'skall', 'klick', d.rotter[0] - 1.7, 0.05, d.rotter[1] + 0.35), hall = new Handlingsknapp('klibb', 0.7);
+  // Den sista ligger framme på marken med en blå knopp i spetsen. När den lilla har bitit i den far den tillbaka och snor sig som de andra.
+  const FRAMME = FAST.length - 1, [tx, tz] = d.tipp;
+  vila[FRAMME] = mjukVag([[d.rotter[0] + 0.1, -0.2, d.rotter[1] - 0.15], [d.rotter[0] - 0.15, 0.12, d.rotter[1] - 0.12], [mix(d.rotter[0], tx, 0.6), 0.07, tz - 0.22], [tx + 0.14, 0.12, tz - 0.05], [tx, 0.34, tz]], RING).map(([x, y, z]): P3 => [x, y, z]);
+  const spets: Plats[] = [{ x: tx, y: 0.34, z: tz, s: 1, vaken: 0 }], spetsen = new Klunga(vy, knoppform(), spets, 0.03);
+  const kalla = ljus.ny({ x: d.rotter[0], y: 0.7, z: d.rotter[1], golv: 0.01, r: 2.4, gloria: 1.3, bak: true, farg: BLA, lampa: 3 }), ring = vy.ring(0.8, 'skall', 'klick', d.tipp[0], 0.05, d.tipp[1]), hall = new Handlingsknapp('klibb', 0.7);
   // Det som flyttar sig läggs aldrig med `lagg`: då tror bilden att det står där det lades, och visar det när hundarna är där.
   vy.rot.add(hall.g);
 
@@ -125,7 +128,7 @@ function bojtradet(vy: Varldsvy, ljus: Sken, s: Skogen, klump: G, { stort, smatt
     if (rz - 13 > z + 26 || rz < z - 66) return;
     // Trädet vajar när det är ledigt. När någon håller i det är det tyngden som bestämmer, och i toppen darrar det av att hållas nere.
     vind += ((boj.fas || boj.landat ? 0 : 1) - vind) * Math.min(1, dt * 3);
-    const b = mix(boj.forr, boj.b, vy.andel) + vind * (0.01 + 0.012 * Math.sin(t * 1.1)) + (boj.landat && !boj.klar ? -0.003 + 0.003 * Math.sin(t * 23) : 0), kurva = bojkurva(d, b);
+    const b = boj.b + vind * (0.01 + 0.012 * Math.sin(t * 1.1)) + (boj.landat && !boj.klar ? -0.003 + 0.003 * Math.sin(t * 23) : 0), kurva = bojkurva(d, b);
     if (Math.abs(b - sist) > 1e-5) form.lagg(kurva), (sist = b);
     platser.forEach((q, n) => {
       const { c, S, T, N, r } = ram(d, kurva, grepp[n]), tand = boj.lyst(n) && !boj.klar, fore = q.vaken;
@@ -143,14 +146,18 @@ function bojtradet(vy: Varldsvy, ljus: Sken, s: Skogen, klump: G, { stort, smatt
     tag = boj.klar ? 1 : boj.griper;
     FAST.forEach(([, sida, r], n) => {
       const p = vila[n].map((q, i): P3 => {
-        const u = i / (RING - 1), f = mjukt(klam(tag * 2.1 - u * 0.75 - n * 0.07)), vaj = (0.05 + 0.13 * vink) * u * u * Math.sin(t * (1.3 + 3.2 * vink) + n * 1.4 - u * 2), upp = 0.35 * vink * u * (1 - f), h = haller[n][i];
+        const u = i / (RING - 1), f = mjukt(klam(tag * 2.1 - u * 0.75 - n * 0.07)), lugn = n === FRAMME ? 0.15 : 1, vaj = (0.05 + 0.13 * vink) * lugn * u * u * Math.sin(t * (1.3 + 3.2 * vink) + n * 1.4 - u * 2), upp = 0.35 * vink * lugn * u * (1 - f), h = haller[n][i];
         return [mix(q[0] + vaj - sida * upp * 0.7, h[0], f), mix(q[1] + upp, h[1], f) + Math.sin(f * P) * 0.35 * u, mix(q[2] + vaj * 0.6, h[2], f)];
       });
       rotter.satt(n, p, (i) => r * 1.25 * (1 - 0.72 * (i / (RING - 1)) ** 1.3));
+      if (n === FRAMME) [spets[0].x, spets[0].y, spets[0].z] = p[RING - 1];
     });
     rotter.klart();
-    const nara = Math.hypot(e.x - d.rotter[0], e.z - d.rotter[1]) < INST.forma.radie * 0.55, vantar = boj.landat && !boj.klar && boj.vakna <= 0 && !vy.film;
+    const nara = Math.hypot(e.x - d.tipp[0], e.z - d.tipp[1]) < 1.7, vantar = boj.landat && !boj.klar && boj.vakna <= 0 && !vy.film;
     ring.rita(t, dt, { visa: vantar, nara });
+    Object.assign(spets[0], { s: 1 + (vantar && nara ? 0.14 * Math.sin(t * 7) : 0), rull: vantar ? 0.12 * Math.sin(t * 5) : 0 });
+    spets[0].vaken += ((boj.klar ? 0.35 : vantar ? 1.1 : 0.45) - spets[0].vaken) * Math.min(1, dt * 6);
+    spetsen.rita(z);
     kalla.styrka += ((boj.klar ? 0.1 : boj.vakna > 0 ? 0.5 : vantar ? 0.22 + 0.08 * Math.sin(t * 3) : 0.1) - kalla.styrka) * Math.min(1, dt * 6);
     // Där ute gäller det att hålla i sig.
     const { c, N } = ram(d, kurva, boj.langs());
@@ -170,6 +177,8 @@ function sovblad(): G {
     lys(blad.rotateX(-P / 2).translate(0, 0.16 + l / 2, 0), 0.42), lys(rotform([[0, -0.1, 0], [0, 0.35, -0.035], [0, 0.8, -0.035], [0, 1.18, 0]], (t) => 0.055 * (1 - 0.7 * t), { n: 8, sidor: 6, ton: '#a8e6c0', mossa: 0 }), 0.8),
   ]);
 }
+/** En blå knopp med fem blad, lika stor som en nos. Den sitter i änden av allt som den lilla ska bita i. */
+export const knoppform = (): G => ihopLys([lys(boll(0.12, (_x, y) => (y > 0.03 ? '#9fd0ff' : BLA), 12).scale(1, 1.2, 1), 1.4), ...[0, 1, 2, 3, 4].map((k) => lys(tjocktlov(0.24, k % 2 ? '#3f8fe8' : '#6fb6ff', 0.3, 0.42, 4).rotateX(0.7).translate(0, 0.05, 0.13).rotateY(k * 1.257), 0.9))]);
 /** En knut: lianen flera varv om sig själv, med en sovande blå knopp mitt i. */
 function knutform(): G {
   const varv = (r: number, y: number, v: number, n: number) => rotform(Array.from({ length: 9 }, (_, i): P3 => { const a = (i / 8) * 2 * P; return [Math.sin(a) * r, y + 0.05 * Math.sin(a + n), Math.cos(a) * r * 0.8]; }), () => 0.085, { n: 16, sidor: 7, ton: '#9a8a63', mossa: 0.25, fro: n }).rotateZ(v);
@@ -251,6 +260,8 @@ function rotvagen(vy: Varldsvy, ljus: Sken, s: Skogen, { stort }: Pensel) {
   // ---------- Lianerna: ett varv runt roten, ner och under stocken och upp igen ----------
   const RING = 34, KNUT = 11, H = new THREE.Vector3(-dz, 0, dx).multiplyScalar(-dz > 0 ? 1 : -1), liana = [new THREE.Color('#6fae7c'), new THREE.Color('#4f8f6a')], repen = new Strangar(vy, d.lianer.length, RING, 6, (_k, i, j) => liana[(i + (j >> 1)) % 3 ? 0 : 1], { kant: 0.026 });
   const lianer = d.lianer.map((q, n) => ({ ...q, rot: ramen(stilla, rot.fasten[n]), form: rot.form(rot.fasten[n]), slapp: rot.loss[n] ? 9 : 0, spann: 0 })), kplatser: Plats[] = lianer.map(() => ({ x: 0, y: 0, z: z0, s: 1, vaken: 0 })), knutar = new Klunga(vy, knutform(), kplatser, 0.03, { skugga: true });
+  // Från varje knut hänger en lös ände med en blå knopp. Så länge lianen är spänd hänger den utom räckhåll, och när den slaknar svänger den in till den lilla.
+  const SVANS = 12, svansar = new Strangar(vy, lianer.length, SVANS, 6, (_k, i, j) => liana[(i + (j >> 1)) % 3 ? 0 : 1], { kant: 0.024 }), knoppar: Plats[] = lianer.map(() => ({ x: 0, y: 0, z: z0, s: 1, vaken: 0 })), knoppen = new Klunga(vy, knoppform(), knoppar, 0.028), ner = lianer.map(() => 0), nfart = lianer.map(() => 0);
   const kkallor = lianer.map(() => ljus.ny({ x: 0, y: 0, z: z0, r: 1, gloria: 1, farg: BLA, lampa: 2 })), kring = vy.ring(0.95, 'skall', 'klick', 0, 0.05, z0), skall = new Handlingsknapp('skall', 0.7), hopp = new Handlingsknapp('klibb', 0.7), tass = vy.lagg(new THREE.Mesh(vaken(lys(tassmarke('klibb', 1.35), 0.9), 1), lysmalat), 0, 0, z0), blatass = vy.lagg(new THREE.Mesh(vaken(lys(tassmarke('skall', 1.6), 0.9), 1), lysmalat), 0, 0, z0);
   vy.rot.add(skall.g, hopp.g);
   // Lövhögen och marken där den stora landar hör till lövhögarna. Under stockens ändar ligger det mossa.
@@ -259,9 +270,9 @@ function rotvagen(vy: Varldsvy, ljus: Sken, s: Skogen, { stort }: Pensel) {
   let forraDopp = -9;
   const lage = new THREE.Vector3(), mark = new THREE.Vector3();
   vy.uppdatera.push((t, dt) => {
-    const e = vy.v.hundar[vy.v.med('skall')], k = vy.v.hundar[vy.v.med('klibb')], z = (e.z + k.z) / 2, i = vy.v.med('klibb'), a = rot.gang.pa[i], f = vy.andel, tur = rot.tur;
+    const e = vy.v.hundar[vy.v.med('skall')], k = vy.v.hundar[vy.v.med('klibb')], z = (e.z + k.z) / 2, i = vy.v.med('klibb'), a = rot.gang.pa[i], tur = rot.tur;
     if (z0 - 16 > z + 26 || z0 < z - 66) return;
-    const vind = rot.klar ? 0 : 0.012 * Math.sin(t * 0.9), dopp = mix(rot.forr.dopp, rot.dopp, f) + vind, nara = mix(rot.forr.nara, rot.nara, f), borta = mix(rot.forr.borta, rot.borta, f);
+    const vind = rot.klar ? 0 : 0.012 * Math.sin(t * 0.9), dopp = rot.dopp + vind, { nara, borta } = rot;
     if (Math.abs(dopp - forraDopp) > 1e-4) {
       forraDopp = dopp;
       const p = pos.array as Float32Array;
@@ -319,9 +330,17 @@ function rotvagen(vy: Varldsvy, ljus: Sken, s: Skogen, { stort }: Pensel) {
       Object.assign(q_, { x: kx, y: ky, z: kz, s: (rot.loss[n] ? 0.62 : 1) * (1 + (redo ? 0.16 * Math.sin(t * 16) : 0)), vrid: Math.atan2(H.x, H.z), rull: redo ? 0.12 * Math.sin(t * 21) : 0 });
       q_.vaken += ((rot.loss[n] ? 0.35 : redo ? 1.25 : ar ? 0.55 + 0.12 * Math.sin(t * 3) : 0.22) - q_.vaken) * Math.min(1, dt * 12);
       Object.assign(kkallor[n], { x: kx + H.x * 0.2, y: ky, z: kz + H.z * 0.2, styrka: q_.vaken * 0.5 });
+      // Den lösa änden.
+      nfart[n] += ((+redo - ner[n]) * 420 - nfart[n] * 26) * Math.min(dt, 0.03);
+      ner[n] += nfart[n] * Math.min(dt, 0.03);
+      const dit = rot.ande(n), h_ = n < lianer.length - 1 ? 1.65 : 0.5, gupp = 0.06 * Math.sin(t * 1.5 + n * 2), ex = mix(kx + H.x * 0.18 + gupp, dit.x, ner[n]), ey = mix(Math.max(ky - h_, dit.y), dit.y, ner[n]), ez = mix(kz + H.z * 0.18, dit.z, ner[n]);
+      svansar.satt(n, Array.from({ length: SVANS }, (_, j): P3 => { const u = j / (SVANS - 1); return [mix(kx, ex, u ** 1.5), mix(ky, ey, u), mix(kz, ez, u ** 1.5)]; }), (j) => 0.05 - 0.018 * (j / SVANS));
+      Object.assign(knoppar[n], { x: ex, y: ey, z: ez, vaken: q_.vaken, s: 1 + (redo ? 0.18 * Math.sin(t * 18) : 0), rull: gupp * 2 });
     });
     repen.klart();
+    svansar.klart();
     knutar.rita(z);
+    knoppen.rita(z);
     // ---------- Märkena: gul tass där den stora ska hoppa, blå där den lilla ska stå ----------
     const sista = d.lianer.length - 1, dit = !rot.klar && tur >= 0 && !vy.film && !!a && a.s > d.hinder.at(-1)!.s, mal = tur >= 0 ? d.lianer[tur] : null, redo = dit && rot.narKnuten(e, vy.v.med('skall'), tur);
     tass.visible = blatass.visible = dit;

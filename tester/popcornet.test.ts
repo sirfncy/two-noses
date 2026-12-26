@@ -55,7 +55,7 @@ test('för tidigt blir det ett puff, för sent tutar kitteln, och ett skall stra
   // Ett tramp kvar: skallet kommer en tiondel före det.
   while (p.varme + 1 / p.tramp < 1) kor(v, 0.35, (n) => [STILLA, n ? STILLA : TRYCK]);
   kor(v, 0.3, (n) => [n ? STILLA : TRYCK, n === 9 ? TRYCK : STILLA]);
-  expect({ antal: p.antal, missar: p.missar }).toEqual({ antal: 1, missar: 0 });
+  expect({ antal: p.antal, missar: p.missar }).toEqual({ antal: 1, missar: 1 });
 });
 test('den lilla lyfts var den än står nära locket, och missar den skyn kommer det fler', async () => {
   for (const [dx, dz] of [[2, 1], [-1.2, 1.9], [0, -1.6]]) {

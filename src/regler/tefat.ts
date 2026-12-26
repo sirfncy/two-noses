@@ -1,6 +1,6 @@
 import { INST } from '../installningar';
 import type { Rymd } from './rymd';
-import { klam, mjuk, skutt, vrid, type H, type P3 } from './rymdtal';
+import { klam, latt, mjuk, skutt, type H, type P3, vrid } from './rymdtal';
 import type { Styrning } from './styrning';
 import type { HundLage } from './varld';
 
@@ -35,6 +35,9 @@ export class Tefat {
   readonly sprang: [{ fran: P3; till: P3; av: boolean; f: number } | null, { fran: P3; till: P3; av: boolean; f: number } | null] = [null, null];
   /** Sekunder sedan Echo knuffade det framåt, och sedan han for iväg för att ingen höll i. */
   rekyl = 9;
+  /** Så många gånger har det singlat hela vägen tillbaka. För varje gång drar det svagare hemåt. */
+  missar = 0;
+  private bort = 0;
   snubbel = 9;
   constructor(private r: Rymd, readonly d: Tefatdata) {
     const klar = r.bygg.lost(d.id);
@@ -124,7 +127,7 @@ export class Tefat {
     }
     if (this.lage === 'klar') return;
     const { halls } = this;
-    this.v -= this.v * I.broms * DT + (halls ? 0 : I.hem * DT);
+    this.v -= this.v * I.broms * DT + (halls ? 0 : I.hem * (1 - 0.75 * latt(this.missar)) * DT);
     this.v = Math.max(this.v, -I.hemfart);
     this.vx += ((halls ? klam(styr[kada].x, -1, 1) * I.sida : 0) - this.vx) * Math.min(1, DT * 4);
     this.z = Math.max(till, this.z - this.v * DT);
@@ -138,7 +141,10 @@ export class Tefat {
       this.x += Math.sign(dx) * Math.min(minst - d, 4 * DT);
       this.v = Math.min(this.v, 1.8);
     }
+    this.bort = Math.max(this.bort, fran - this.z);
     if (this.z > fran) {
+      if (this.bort > 1.5) this.missar++;
+      this.bort = 0;
       if (this.v < -0.8) bygg.hand('rymd:bollduns', this.x, 0, this.z);
       this.z = fran;
       this.v = 0;

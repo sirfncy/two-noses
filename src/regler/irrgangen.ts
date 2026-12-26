@@ -24,7 +24,7 @@ export interface Irrgang {
   hal: { x: number; z: number; b: number; fran: number; till: number };
   portar: Record<'forsta' | 'halls' | 'sista', Block>;
   klockor: { p: P2; sta: P2 }[];
-  grepp: { id: string; x: number; z: number; sta: P2 };
+  grepp: { id: string; x: number; z: number; r: number; mun: P2; sta: P2 };
   /** Där den stora och den lilla väntar framför var sin port, och platsen utanför. */
   vantar: [P2, P2];
   ute: P2;

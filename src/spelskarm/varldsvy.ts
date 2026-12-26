@@ -123,6 +123,7 @@ export class Varldsvy {
   private partiklar: { x: number; y: number; z: number; vx: number; vy: number; vz: number; liv: number; s: number }[] = [];
 
   constructor(private scen: THREE.Scene, readonly v: Varld) {
+    this.hundpa = v.hundar;
     const b = v.bana;
     scen.add(this.rot);
     this.fast(b);
@@ -837,6 +838,8 @@ gl_FragColor=vec4(f,a);
   }
   /** Var hundarnas munnar är i den här bilden, för det de håller i. */
   readonly munnar = [new THREE.Vector3(), new THREE.Vector3()] as const;
+  /** Var hundarna står i den här bilden, mellan två steg i reglerna, för det som ska följa med dem utan att hacka. */
+  hundpa: readonly { x: number; y: number; z: number }[];
   /** Var svansen snor sig runt det som hålls fast. */
   fastpunkt(id: string): Grepp | null {
     const g = this.grepp.get(id);

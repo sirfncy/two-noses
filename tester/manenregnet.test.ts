@@ -109,10 +109,11 @@ describe('vad ett misstag kostar', () => {
     expect(ute).toBeLessThan(2.4);
     expect({ klar: r.klar, raddade: r.q.raddade }).toEqual({ klar: true, raddade: 3 });
   });
-  test('håller Kåda inte emot trycks han ner en stund, och jättestenen kommer aldrig iväg', async () => {
-    const r = await kor({ kada: (s) => ({ ...s, hallerFormaga: false }), sek: 60 });
-    expect({ lage: r.q.lage, slag: r.antal('rymd:ivag'), spricka: r.q.spricka }).toEqual({ lage: 'final', slag: 0, spricka: 0 });
-    expect(r.antal('rymd:platt')).toBeGreaterThan(3);
+  test('håller Kåda inte emot trycks han ner en stund, och jättestenen far inte i väg förrän efter många försök', async () => {
+    const vid: number[] = [], r = await kor({ kada: (s) => ({ ...s, hallerFormaga: false }), sek: 120, varje: (v, nya) => { if (nya.includes('rymd:ivag')) vid.push(regnet(v).t); } });
+    expect(r.antal('rymd:platt')).toBeGreaterThan(5);
+    expect(vid[0]).toBeGreaterThan(8);
+    expect({ klar: r.klar, spricka: r.q.spricka }).toEqual({ klar: true, spricka: 3 });
     expect(I.nere).toBeLessThan(1.5);
   });
   test('ett skall åt fel håll skickar ner stenen på taket igen, och det går att försöka på nytt', async () => {
@@ -138,7 +139,7 @@ describe('vad ett misstag kostar', () => {
     Object.assign(q, { lage: 'bar', t: 0 });
     q.takt.kvar = INST.steg;
     v.steg([STILLA, STILLA]);
-    expect(q.takt.hel).toBeCloseTo(I.takt[0] * I.snall, 5);
+    expect(q.takt.hel).toBeCloseTo(I.takt[0] * (1 + (I.snall - 1) / 3), 5);
   });
 });
 test('man ser alltid i god tid var en sten slår ner, och ingen faller på en unge eller en hög sten', async () => {
