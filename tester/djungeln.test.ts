@@ -32,7 +32,7 @@ test('från varje skål går det att komma till slutet', async () => {
     const { v } = await spela({ sparat: vidSkal(skal, klara), sekunder: 420 });
     expect([skal, v.klar]).toEqual([skal, true]);
   }
-}, 240000);
+});
 
 test('ingen kommer förbi något på egen hand', async () => {
   for (const [id, skal] of FORE) for (const i of [0, 1] as const) {
@@ -48,7 +48,7 @@ test('ingen kommer förbi något på egen hand', async () => {
     });
     expect([id, i, m.klar(v)]).toEqual([id, i, false]);
   }
-}, 240000);
+});
 
 test('kommer den lilla fram utan den stora får hon vänta vid lavan, och stenen smälter igen', async () => {
   const v = await skapa(vidSkal(skalFore('lavan'), fore('lavan'))), L = iDjungeln(v).lava, S = v.med('klibb') as 0 | 1, l = (1 - S) as 0 | 1, q = L.kallor.find((a) => a.vem === 'stor')!;
