@@ -1,11 +1,14 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { beforeAll, expect, test } from 'vitest';
 import { skalX, type Block } from '../src/regler/bana';
-import { bitarna, inat, inne, omkrets, yta } from '../src/regler/strand';
+import { INST } from '../src/installningar';
+import { bortom, skalen } from '../src/regler/djungel/stenarna';
+import { bitarna, inat, inne, kantlinje, omkrets, yta } from '../src/regler/strand';
 import { Varld } from '../src/regler/varld';
 import { tillSanden } from '../src/regler/oken/sandkant';
 import { HUNDAR } from '../src/karaktarer';
 import { KAPITEL, kapitel } from '../src/varldar';
+import { djungeln, RUINEN } from '../src/varldar/djungeln';
 import { fjalluddar } from '../src/varldar/fjallkust';
 import { HOJD } from '../src/varldar/norrskensfjallet';
 import { OKEN } from '../src/varldar/oknen';
@@ -60,7 +63,20 @@ test('den som står ytterst på kanten hittar in på ön', () => {
 });
 
 test('två öar efter varandra har aldrig samma form', () => {
-  for (const b of BANOR) for (const [n, q] of b.block.entries()) { const o = b.block[n + 1]; if (q.strand && o?.strand) expect(JSON.stringify([q.strand.horn, q.strand.bukter?.map((k) => k[0])])).not.toBe(JSON.stringify([o.strand.horn, o.strand.bukter?.map((k) => k[0])])); }
+  // Sidornas bukter har sin plats i banan, så där räknas bara hur stora de är.
+  const formen = ({ strand }: Block) => JSON.stringify([strand!.horn, strand!.bukter?.map((k) => [k[0], ...k.slice(k[0] === 'v' || k[0] === 'h' ? 2 : 1)])]);
+  for (const b of BANOR) for (const [n, q] of b.block.entries()) { const o = b.block[n + 1]; if (q.strand && o?.strand) expect(formen(q)).not.toBe(formen(o)); }
+});
+
+test('vattnen i ruinen ringlar men blir aldrig så smala att någon kan hoppa över utan stenarna', () => {
+  const lika = (a: number, b: number) => Math.abs(a - b) < 0.01, X = Array.from({ length: 109 }, (_, i) => -13.5 + i / 4);
+  for (const r of RUINEN) {
+    const har = djungeln.block.find((b) => b.strand && b.b > 26 && lika(b.z - b.d / 2, r.kant))!, dar = djungeln.block.find((b) => b.strand && b.b > 26 && lika(b.z + b.d / 2, bortom(r)))!;
+    const smalast = Math.min(...X.flatMap((x) => X.map((u) => Math.hypot(x - u, kantlinje(har, 'bak', x) - kantlinje(dar, 'fram', u)))));
+    expect(smalast, `vid ${r.kant}`).toBeGreaterThan(INST.rorelse.hopplangd + INST.rorelse.fart * INST.rorelse.kantTid + 0.9);
+    // Där stenarna ligger är stranden rak, så att språnget är lika långt som förut.
+    for (const dx of [-1, 0, 1]) { const x = skalen(r, 0)[0] + dx; expect(kantlinje(har, 'bak', x)).toBeCloseTo(r.kant, 1); expect(kantlinje(dar, 'fram', x)).toBeCloseTo(bortom(r), 1); }
+  }
 });
 
 test('uddarna på fjället sitter på sin avsats, begraver ingenting och gör ingen klyfta så smal att någon kan hoppa över', () => {

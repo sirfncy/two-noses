@@ -23,7 +23,9 @@ export const spelare = (bana: Bana) => {
     }
     return { v, tid: n * INST.steg, moment: v.moment()?.id, lage: v.hundar.map((h) => [h.x, h.y, h.z].map((q) => +q.toFixed(1))) };
   }
-  return { skapa, vidSkal, spela };
+  /** Skålen närmast före ett moment. */
+  const skalFore = (id: string) => { const m = bana.moment.find((q) => q.id === id)!; return bana.skalar.filter((s) => s.z > m.z).length - 1; };
+  return { skapa, vidSkal, spela, skalFore };
 };
 /** Går mot en punkt och hoppar hela tiden om det behövs. */
 export const mot = (v: Varld, i: 0 | 1, x: number, z: number, hopp = false): Styrning => {

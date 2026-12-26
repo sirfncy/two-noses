@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { DJUNGEL, KLIPPA, OAR, SIDOHYLLA } from '../../varldar/djungeln';
+import { bortom } from '../../regler/djungel/stenarna';
+import { DJUNGEL, KLIPPA, OAR, RUINEN, SIDOHYLLA } from '../../varldar/djungeln';
 import { kantad, pa, slump } from '../former';
 import type { Scen } from './del';
 import { BERG, F, GRON, VULKAN } from './farg';
@@ -16,7 +17,7 @@ export function lunden({ fast }: Scen) {
   const smatt = [blomklunga(5, 0.8, [F.rosa, F.vit], 1), blomklunga(5, 0.8, [F.gul, F.orange], 2), blomklunga(5, 0.8, [F.lila, F.bla], 3)], svampar = [svamp(0.8, 0.62, F.rod), svamp(0.5, 0.45, F.orange), svamp(1.1, 0.75, F.lila)], stenar = [0, 1, 2].map((n) => mossten(0.9 + n * 0.3, 0.8 + n * 0.3, n * 4));
   // Längs sidorna, tätt närmast vägen och glesare inåt skogen. Lavan har inga växter.
   for (let k = 0, z = 34; z > OAR[0][1] + 13; k++, z -= 2.55) for (const s of [-1, 1]) {
-    const r = (n: number) => slump(k * 2 + (s > 0 ? 1 : 0), n), vatten = VATTEN.some(([a, b]) => z < a + 0.6 && z > b - 0.6) || (z < -414 && z > -473), torr = z < -474, x0 = vatten ? 26 : 14.6, zz = z + r(1) * 1.8;
+    const r = (n: number) => slump(k * 2 + (s > 0 ? 1 : 0), n), vatten = VATTEN.some(([a, b]) => z < a + 0.6 && z > b - 0.6) || (z < -498 && z > -557), torr = z < -558, x0 = vatten ? 26 : 14.6, zz = z + r(1) * 1.8;
     const x = s * (x0 + r(2) * 1.9), v = r(3) * P * 2, val = Math.floor(r(4) * 10);
     if (val < 4) S(orm[val], x, zz, v, 0.85 + r(5) * 0.5); else if (val < 6) S(blad[val - 4], x, zz, v, 0.9 + r(5) * 0.4); else if (val < 7) S(hog[k % 2], x + s * 0.8, zz, v); else if (val < 9 && !torr) S(blom[(k + (s > 0 ? 2 : 0)) % 4], x, zz, v, 0.9 + r(5) * 0.35); else S(buske[k % 2], x, zz, v, 0.9 + r(5) * 0.4, yta(x, zz) + 0.45);
     if (k % 2 === 0) Q(orm[(k / 2) % 4], s * (x0 + 4 + r(6) * 3), zz, v, 1.3 + r(7) * 0.7);
@@ -26,10 +27,12 @@ export function lunden({ fast }: Scen) {
     if (k % 3 === 1) stam(bort[k % 2], langtbort[(k / 3 | 0) % 3], B, s * (x0 + 11 + r(10) * 9), 0.9 + r(11) * 0.5, 17, 1.2 + r(16) * 0.6);
   }
   // Mindre saker intill stigen, där ingen har något att göra.
-  for (let k = 0, z = 12; z > -474; k++, z -= 3.7) for (const s of [-1, 1]) {
+  for (let k = 0, z = 12; z > -558; k++, z -= 3.7) for (const s of [-1, 1]) {
     const r = (n: number) => slump(k * 2 + (s > 0 ? 1 : 0) + 700, n), x = s * (11.9 + r(1) * 1.7), zz = z + r(2) * 2.4;
     // Bakom starten ligger tidsmaskinen, och där slår bladet ner.
     if (zz > 5.5) continue;
+    // Ruinen har sina egna pelare och ormbunkar längs sidorna.
+    if (RUINEN.some((r) => zz < r.kant + 12 && zz > r.kant - 1) || (zz < -150 && zz > -172)) continue;
     if (golvet(x, zz) !== 0 && golvet(x, zz) !== KLIPPA.b && golvet(x, zz) !== KLIPPA.c) continue;
     // Inte ytterst på en udde eller i en vik.
     if (golvet(x, zz + 0.6) !== golvet(x, zz) || golvet(x, zz - 0.6) !== golvet(x, zz)) continue;
@@ -58,7 +61,7 @@ function branterna(fast: Scen['fast']) {
   const S = (g: G, x: number, y: number, z: number, v = 0) => fast.stort.lagg(g, x, y, z, v);
   // Klipporna följer uddarna och vikarna.
   const klippan = (z: number, y: number, a: number, b: number) => { const kant = tvars(26, (x) => z + avstand(z, x)); S(stenlangs(kant, -2.1, y, z, a), 0, 0, z); S(mossalangs(kant, y, z, b), 0, 0, z); };
-  for (const [z, y, n] of [[KLIPPA.b0, KLIPPA.b, 1], [KLIPPA.c0, KLIPPA.c, 2], [KLIPPA.d, 0, 3], [-344, 0, 4]] as const) { klippan(z, y, n * 9, n * 5); rankor(fast, 50, y, z, n); }
+  for (const [z, y, n] of [[KLIPPA.b0, KLIPPA.b, 1], [KLIPPA.c0, KLIPPA.c, 2], [KLIPPA.d, 0, 3], [DJUNGEL.agg.land, 0, 4], ...RUINEN.map((r, k) => [bortom(r), 0, 7 + k] as const)] as const) { klippan(z, y, n * 9, n * 5); rankor(fast, 50, y, z, n); }
   klippan(DJUNGEL.lian.plan[3].z0, 0, 71, 37);
   // Sidohyllan vid starten: en egen klippa i kanten av djungeln, med det stora benet på.
   const { x0, z0, z1, topp } = SIDOHYLLA, b = 17 - x0;

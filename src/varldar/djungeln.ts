@@ -1,6 +1,7 @@
 import { tomBana, type Block, type Godis, type Mal, type Moment } from '../regler/bana';
 import { kurva } from '../regler/fjallvagar';
 import { djungelregler, iDjungeln, type Djungelplan } from '../regler/djungeln';
+import { bortom, skalen, type Stenrum } from '../regler/djungel/stenarna';
 import type { Varld } from '../regler/varld';
 import { BREDD, fynd, over } from './delar';
 import { djungelkust } from './djungelkust';
@@ -26,9 +27,19 @@ export const JAKTEN = 156;
 const fram = (z: number) => z - JAKTEN;
 
 /** Hyllorna uppför vulkanen. Bara hoppbönorna räcker från den ena till nästa. */
-export const HYLLOR = [[-581, -588], [-588, -591.4], [-591.4, -594.8], [-594.8, -600], [-600, -603.4], [-603.4, -606.8], [-606.8, -626]].map(([z0, z1], n) => ({ z0: fram(z0), z1: fram(z1), topp: n * 2.9 }));
+export const HYLLOR = [[-665, -672], [-672, -675.4], [-675.4, -678.8], [-678.8, -684], [-684, -687.4], [-687.4, -690.8], [-690.8, -710]].map(([z0, z1], n) => ({ z0: fram(z0), z1: fram(z1), topp: n * 2.9 }));
 export const TOPPEN = HYLLOR.at(-1)!.topp;
-export const OAR: [number, number][] = [[-506, -513], [-518, -522.6], [-527.6, -532.2], [-537.2, -541.8], [-546.8, -551.4], [-556.4, -564]].map(([z0, z1]) => [fram(z0), fram(z1)]);
+export const OAR: [number, number][] = [[-590, -597], [-602, -606.6], [-611.6, -616.2], [-621.2, -625.8], [-630.8, -635.4], [-640.4, -648]].map(([z0, z1]) => [fram(z0), fram(z1)]);
+
+/**
+ * Ruinen med de runda stenarna. Först en sten och en pelare, sedan två stenar där den ena är stopp för den andra, och sist tre stenar och skivan som vänder dem.
+ * I det sista rummet måste en sten flyttas undan för att bli rätt. `losning` i `stenspar.ts` visar att det går, och provet går igenom alla lägen.
+ */
+export const RUINEN: readonly Stenrum[] = [
+  { kant: -99, x0: -4.6, ut: 2, spar: [[[0, 1], [4, 1]], [[2, -1], [2, 1]]], stenar: [[0, 1]], pelare: [[3, 1]], plattor: [[7.6, -92.4]], snore: [-9, -93] },
+  { kant: -114.5, x0: -5.75, ut: 2, spar: [[[1, 0], [4, 0]], [[1, 1], [4, 1]], [[2, -1], [2, 1]], [[3, 0], [3, 2]]], stenar: [[4, 0], [4, 1]], pelare: [[1, 0]], plattor: [[-9.2, -110.6]], snore: [9.4, -108.4] },
+  { kant: -134.5, x0: -5.75, ut: 3, spar: [[[2, 1], [5, 1]], [[0, 2], [4, 2]], [[3, -1], [3, 2]], [[4, 1], [4, 3]]], stenar: [[2, 1], [5, 1], [0, 2]], pelare: [[4, 3]], skiva: { ruta: [3, 2], vand: 0 }, plattor: [[9, -126.4]], vev: [-1.6, -124.8], snore: [-9.4, -126.4] },
+];
 
 export const DJUNGEL: Djungelplan = {
   kran: {
@@ -41,43 +52,45 @@ export const DJUNGEL: Djungelplan = {
     stock: [STOCK.x, STOCK.topp], av: [4, KLIPPA.c, -61.8], nar: 2.3,
   },
   gunga: { vila: [0, KLIPPA.c, -67.4], mitt: [0, 3.4, -74.6], langd: 7, av: [[-1.7, 0, -85], [1.7, 0, -85]], nackros: [0, -0.5, -78] },
+  sten: { rum: RUINEN },
+  klubba: { plats: [-0.8, -157.5], start: 9.6, port: [2, -169, 2.2] },
   ritt: {
-    spar: [-5, 5], start: -101.5, rygg: [2.3, 2.05],
+    spar: [-5, 5], start: -185.5, rygg: [2.3, 2.05],
     hinder: [
-      { typ: 'sten', z: -117, grop: -121 }, { typ: 'lagg', z: -127, ravin: -132 },
-      { typ: 'flyg', z: -141, fanga: -144, ravin: -149.5, antal: 1 }, { typ: 'flyg', z: -158, fanga: -161, ravin: -166.5, antal: 1 }, { typ: 'flyg', z: -175, fanga: -178, ravin: -183.5, antal: 2 },
+      { typ: 'sten', z: -201, grop: -205 }, { typ: 'lagg', z: -211, ravin: -216 },
+      { typ: 'flyg', z: -225, fanga: -228, ravin: -233.5, antal: 1 }, { typ: 'flyg', z: -242, fanga: -245, ravin: -250.5, antal: 1 }, { typ: 'flyg', z: -259, fanga: -262, ravin: -267.5, antal: 2 },
     ],
-    galopp: { fran: -191, till: -281, hinder: [{ typ: 'sten', z: -205 }, { typ: 'ravin', z: -216 }, { typ: 'sten', z: -227 }, { typ: 'ravin', z: -237 }, { typ: 'sten', z: -246.5 }, { typ: 'ravin', z: -255.5 }, { typ: 'sten', z: -266 }, { typ: 'ravin', z: -269 }] },
-    av: [[-2.2, 0, -283.5], [2.2, 0, -283.5]],
+    galopp: { fran: -275, till: -365, hinder: [{ typ: 'sten', z: -289 }, { typ: 'ravin', z: -300 }, { typ: 'sten', z: -311 }, { typ: 'ravin', z: -321 }, { typ: 'sten', z: -330.5 }, { typ: 'ravin', z: -339.5 }, { typ: 'sten', z: -350 }, { typ: 'ravin', z: -353 }] },
+    av: [[-2.2, 0, -367.5], [2.2, 0, -367.5]],
   },
   agg: {
-    start: [0, -290], vag: [[5.6, -300], [-5.2, -309], [0, -316], [0, -330], [0, -352], [0, -364]], stockar: { ut: 1.5, z0: -318, z1: -330 }, stenar: [-333, -337, -341], land: -344,
-    tjuvar: [{ z: -347.5, sidor: [-1] }, { z: -352, sidor: [1] }, { z: -357, sidor: [-1, 1] }], bo: [0, -365],
+    start: [0, -374], vag: [[5.6, -384], [-5.2, -393], [0, -400], [0, -414], [0, -436], [0, -448]], stockar: { ut: 1.5, z0: -402, z1: -414 }, stenar: [-417, -421, -425], land: -428,
+    tjuvar: [{ z: -431.5, sidor: [-1] }, { z: -436, sidor: [1] }, { z: -441, sidor: [-1, 1] }], bo: [0, -449],
   },
-  fall: { x: 10.6, z: -375, b: 1.7, blad: [7.6, -371.4], ben: 1 },
-  chili: { buskar: [{ x: 4.4, z: -386, frukt: [1.6, -386.2] }, { x: 5.4, z: -400.4, frukt: [2.6, -400.6] }], snar: [-391, -399, -407], gejsrar: [[0, -395], [0, -403]] },
+  fall: { x: 10.6, z: -459, b: 1.7, blad: [7.6, -455.4], ben: 1 },
+  chili: { buskar: [{ x: 4.4, z: -470, frukt: [1.6, -470.2] }, { x: 5.4, z: -484.4, frukt: [2.6, -484.6] }], snar: [-475, -483, -491], gejsrar: [[0, -479], [0, -487]] },
   lian: {
     lianer: [
-      { x: -4, y: 9.2, z: -421, l: 6.6, vantar: 0.7, vem: 'liten' }, { x: 4, y: 9.2, z: -421, l: 6.6, vantar: 0.7, vem: 'stor' }, { x: 0, y: 10.5, z: -438, l: 8, vantar: 0.62, vem: 'bada' },
-      { x: -1.7, y: 9, z: -455.5, l: 5.6, vantar: 0.72, vem: 'liten' }, { x: 1.7, y: 12, z: -459.6, l: 9.4, vantar: 0.86, vem: 'stor' }, { x: 1.7, y: 11, z: -467, l: 8, vantar: -0.82, vem: 'stor' },
+      { x: -4, y: 9.2, z: -505, l: 6.6, vantar: 0.7, vem: 'liten' }, { x: 4, y: 9.2, z: -505, l: 6.6, vantar: 0.7, vem: 'stor' }, { x: 0, y: 10.5, z: -522, l: 8, vantar: 0.62, vem: 'bada' },
+      { x: -1.7, y: 9, z: -539.5, l: 5.6, vantar: 0.72, vem: 'liten' }, { x: 1.7, y: 12, z: -543.6, l: 9.4, vantar: 0.86, vem: 'stor' }, { x: 1.7, y: 11, z: -551, l: 8, vantar: -0.82, vem: 'stor' },
     ],
-    plan: [{ z0: -407, z1: -415, topp: 0 }, { z0: -428, z1: -432.4, topp: 0 }, { z0: -447, z1: -451, topp: 0 }, { z0: -472, z1: -480, topp: 0 }], knopp: [1.7, 5.4, -473],
+    plan: [{ z0: -491, z1: -499, topp: 0 }, { z0: -512, z1: -516.4, topp: 0 }, { z0: -531, z1: -535, topp: 0 }, { z0: -556, z1: -564, topp: 0 }], knopp: [1.7, 5.4, -557],
   },
-  rex: { plats: [0, -500.6], r: 2.3, tagg: [-2.4, -496.6], stamp: [2.6, -496.6], port: -505.4, hog: { x: 9, z: -498, r: 1.8, ben: 2 } },
+  rex: { plats: [0, -584.6], r: 2.3, tagg: [-2.4, -580.6], stamp: [2.6, -580.6], port: -589.4, hog: { x: 9, z: -582, r: 1.8, ben: 2 } },
   jakt: {
-    start: -510.5, hinder: -517.5, spar: [-4.4, -0.4],
-    trad: [{ typ: 'stock', z: -537 }, { typ: 'lian', z: -557 }, { typ: 'faglar', z: -575 }, { typ: 'lian', z: -594 }, { typ: 'faglar', z: -598.5 }, { typ: 'stock', z: -616 }, { typ: 'lian', z: -630 }, { typ: 'jatten', z: -648 }], ut: -653.5,
+    start: -594.5, hinder: -601.5, spar: [-4.4, -0.4],
+    trad: [{ typ: 'stock', z: -621 }, { typ: 'lian', z: -641 }, { typ: 'faglar', z: -659 }, { typ: 'lian', z: -678 }, { typ: 'faglar', z: -682.5 }, { typ: 'stock', z: -700 }, { typ: 'lian', z: -714 }, { typ: 'jatten', z: -732 }], ut: -737.5,
   },
-  lava: { oar: OAR, halv: 6, sten: 1.5, ut: 3.6, platta: { z0: fram(-567.4), z1: fram(-577.6), r: 3.2, topp: 0.1 } },
-  bonor: { hyllor: HYLLOR, buskar: [{ hylla: 0, liten: [-4.6, fram(-586)], stor: [4.6, fram(-586)] }, { hylla: 3, liten: [-3.6, fram(-597.4)], stor: [3.6, fram(-597.4)] }] },
+  lava: { oar: OAR, halv: 6, sten: 1.5, ut: 3.6, platta: { z0: fram(-651.4), z1: fram(-661.6), r: 3.2, topp: 0.1 } },
+  bonor: { hyllor: HYLLOR, buskar: [{ hylla: 0, liten: [-4.6, fram(-670)], stor: [4.6, fram(-670)] }, { hylla: 3, liten: [-3.6, fram(-681.4)], stor: [3.6, fram(-681.4)] }] },
   heli: {
-    plats: [0, TOPPEN, fram(-618)], lianer: [[-3.4, fram(-616.4)], [3.4, fram(-616.4)], [-3.2, fram(-619.8)], [3.2, fram(-619.8)]], snore: [2.6, fram(-616.6)], gnista: [-2.8, fram(-615.4)],
-    saten: [[-0.7, 0.5, 0.3], [0.8, 0.5, 0.3]], vag: [[3, TOPPEN + 5, fram(-624)], [5, TOPPEN + 6, fram(-634)], [2, TOPPEN + 3, fram(-642)]],
+    plats: [0, TOPPEN, fram(-702)], lianer: [[-3.4, fram(-700.4)], [3.4, fram(-700.4)], [-3.2, fram(-703.8)], [3.2, fram(-703.8)]], snore: [2.6, fram(-700.6)], gnista: [-2.8, fram(-699.4)],
+    saten: [[-0.7, 0.5, 0.3], [0.8, 0.5, 0.3]], vag: [[3, TOPPEN + 5, fram(-708)], [5, TOPPEN + 6, fram(-718)], [2, TOPPEN + 3, fram(-726)]],
   },
-  noje: { blommor: [[-10, -8], [10.6, -354], [10.6, -478]], gejsrar: [[0, -395], [0, -403]] },
+  noje: { blommor: [[-10, -8], [10.6, -438], [10.6, -562]], gejsrar: [[0, -479], [0, -487]] },
   vaggar: [],
   // Det som har ramlat ur virveln: kontorsstolen, muggen och pennan. Sist tidsmaskinen, som gick i bitar bakom starten.
-  hinder: [{ x: -11.4, y: 0, z: -383, r: 0.7, h: 0.8 }, { x: 11.6, y: 0, z: -290, r: 0.42, h: 0.8 }, { x: -11.4, y: 0, z: -92, r: 0.16, h: 1.9 }, { x: -10.2, y: 0, z: 10.4, r: 2.4, h: 2.4 }],
+  hinder: [{ x: -11.4, y: 0, z: -467, r: 0.7, h: 0.8 }, { x: 11.6, y: 0, z: -374, r: 0.42, h: 0.8 }, { x: -11.4, y: 0, z: -176, r: 0.16, h: 1.9 }, { x: -10.2, y: 0, z: 10.4, r: 2.4, h: 2.4 }],
 };
 
 const block = djungelkust([
@@ -88,16 +101,17 @@ const block = djungelkust([
   flak(STOCK.x - STOCK.b / 2, STOCK.x + STOCK.b / 2, KLIPPA.b1, KLIPPA.c0, STOCK.topp, 0.9),
   flak(STOCK.x - 1.6, STOCK.x + 1.6, KLIPPA.b1 - 0.4, KLIPPA.b1 - 2.2, STOCK.topp + 2.8, 2.8, 'hal'),
   flak(-H, H, KLIPPA.c0, KLIPPA.c1, KLIPPA.c),
-  flak(-H, H, KLIPPA.d, -92, 0), skalmark(-92, -104, 0),
-  skalmark(-279, -291, 0), flak(-H, H, -291, -318, 0),
+  flak(-H, H, KLIPPA.d, -87, 0), skalmark(-87, RUINEN[0].kant, 0), flak(-H, H, bortom(RUINEN[0]), RUINEN[1].kant, 0), flak(-H, H, bortom(RUINEN[1]), RUINEN[2].kant, 0), flak(-H, H, bortom(RUINEN[2]), -176, 0),
+  skalmark(-176, -188, 0), { x: (-H - 0.2) / 2, topp: 5, z: -169, b: H - 0.2, h: 5.2, d: 1.6, typ: 'mur' }, { x: (H + 4.2) / 2, topp: 5, z: -169, b: H - 4.2, h: 5.2, d: 1.6, typ: 'mur' },
+  skalmark(-363, -375, 0), flak(-H, H, -375, -402, 0),
   // Snårens krök, de två hala stockarna och andra stranden.
-  { x: (-H + 2) / 2, topp: 5, z: -300, b: H + 2, h: 5.2, d: 1.4, typ: 'mur' }, { x: (H - 2) / 2, topp: 5, z: -309, b: H + 2, h: 5.2, d: 1.4, typ: 'mur' },
-  ...[-1.5, 1.5].map((x) => flak(x - 0.65, x + 0.65, -318, -330, 0.12, 0.9)),
-  flak(-H, H, -344, -372, 0), skalmark(-372, -384, 0),
-  ...[-1, 1].map((s) => flak(10, H, -375 + s * 2.1 + 0.4, -375 + s * 2.1 - 0.4, 5, 5.2)),
+  { x: (-H + 2) / 2, topp: 5, z: -384, b: H + 2, h: 5.2, d: 1.4, typ: 'mur' }, { x: (H - 2) / 2, topp: 5, z: -393, b: H + 2, h: 5.2, d: 1.4, typ: 'mur' },
+  ...[-1.5, 1.5].map((x) => flak(x - 0.65, x + 0.65, -402, -414, 0.12, 0.9)),
+  flak(-H, H, -428, -456, 0), skalmark(-456, -468, 0),
+  ...[-1, 1].map((s) => flak(10, H, -459 + s * 2.1 + 0.4, -459 + s * 2.1 - 0.4, 5, 5.2)),
   // Riset och de trånga öppningarna med gejsrarna, och platåerna i gyttjan.
-  flak(-H, H, -384, -415, 0), ...[-395, -403].flatMap((z): Block[] => [-1, 1].map((s) => ({ x: s * (H + 2.2) / 2, topp: 5, z, b: H - 2.2, h: 5.2, d: 1.4, typ: 'mur' }))),
-  flak(-7, 7, -428, -432.4, 0), flak(-5, 5, -447, -451, 0), flak(-H, H, -472, -476.5, 0), skalmark(-476.5, -484, 0), flak(-H, H, -484, OAR[0][1], 0),
+  flak(-H, H, -468, -499, 0), ...[-479, -487].flatMap((z): Block[] => [-1, 1].map((s) => ({ x: s * (H + 2.2) / 2, topp: 5, z, b: H - 2.2, h: 5.2, d: 1.4, typ: 'mur' }))),
+  flak(-7, 7, -512, -516.4, 0), flak(-5, 5, -531, -535, 0), flak(-H, H, -556, -560.5, 0), skalmark(-560.5, -568, 0), flak(-H, H, -568, OAR[0][1], 0),
   // Öarna i lavan och hyllorna uppför vulkanen.
   ...OAR.map(([z0, z1]) => flak(-6, 6, z0, z1, 0)),
   skalmark(HYLLOR[0].z0, HYLLOR[0].z1, 0, 10), ...HYLLOR.slice(1, -1).map(({ z0, z1, topp }) => flak(-6, 6, z0, z1, topp)), skalmark(HYLLOR[6].z0, HYLLOR[6].z1, TOPPEN, 6),
@@ -110,17 +124,17 @@ const iLuften = (f: number) => kurva([[DJUNGEL.heli.plats[0], TOPPEN + 0.9, DJUN
 const rad = (scen: number, ...p: [x: number, y: number, z: number, scen?: number][]): Godis[] => p.map(([x, y, z, q]) => ({ x, y, z, scen: q ?? scen }));
 const godis: Godis[] = [
   // Runt långhalsen, i luften där huvudet svänger, på klippan, stocken, det skallrande huvudet och gungan.
-  ...rad(0, [-9, 0.6, -3], [8.5, 0.6, 3], [-4.4, 1.6, -537, 4], [13, 4.4, -5.8], [10.3, 2.1, -17.3], [7.9, 3.5, -19.7], [-5, 2.4, -19], [5, 5, -29], [-8, 5, -33], [8, 5, -36], [-5, 4.5, -47], [-5, 4.5, -55.5], [4, 4.8, -46.5], [4, 4.6, -51], [-0.4, 1.6, -537, 4], [0, 4.2, -77.4]),
+  ...rad(0, [-9, 0.6, -3], [8.5, 0.6, 3], [-4.4, 1.6, -621, 4], [13, 4.4, -5.8], [10.3, 2.1, -17.3], [7.9, 3.5, -19.7], [-5, 2.4, -19], [-7.6, 0.6, -97, 6], [-8, 5, -33], [8, 5, -36], [-5, 4.5, -47], [-5, 4.5, -55.5], [4, 4.8, -46.5], [8.6, 0.6, -98, 6], [-0.4, 1.6, -621, 4], [0, 4.2, -77.4]),
   // Vid sidan av spåret, så att man får luta sig när man rider.
-  ...rad(1, [7, 0.6, -90], [-6, 0.7, -547, 4], [-6.4, 2.9, -111], [6.4, 2.6, -108], [3.6, 2.6, -125], [-3.6, 2.9, -137], [6.4, 2.6, -146], [-6.4, 2.9, -154], [3.6, 2.6, -164], [-3.6, 2.9, -171], [1.2, 0.7, -566, 4], [6.5, 2.6, -210], [-6.5, 2.9, -222], [3.5, 2.6, -232], [-5, 2.9, -244], [6.5, 2.6, -251], [-3.5, 2.9, -261]),
+  ...rad(1, [7, 0.6, -174], [-6, 0.7, -631, 4], [-6.4, 2.9, -195], [6.4, 2.6, -192], [-7, 0.6, -106, 6], [-3.6, 2.9, -221], [6.4, 2.6, -230], [-6.4, 2.9, -238], [3.6, 2.6, -248], [-1.15, 1.2, -118.4, 6], [1.2, 0.7, -650, 4], [6.5, 2.6, -294], [-6.5, 2.9, -306], [3.5, 2.6, -316], [-5, 2.9, -328], [6.5, 2.6, -335], [-3.5, 2.9, -345]),
   // Ägget: i kröken, på stockarna, i hoppen över stenarna och vid vattenfallet.
-  ...rad(2, [8, 0.6, -287], [-4.4, 0.7, -584, 4], [-9, 0.6, -305], [-8.5, 0.6, -313], [-1.5, 0.75, -322], [1.5, 0.75, -326], [-1.5, 1.6, -335], [1.5, 1.6, -339], [6, 0.6, -348], [-7, 0.6, -352], [7, 0.6, -359], [-9, 0.6, -370], [4, 0.6, -380], [-9.5, 0.6, -382]),
+  ...rad(2, [8, 0.6, -371], [-4.4, 0.7, -668, 4], [-9, 0.6, -389], [-8.5, 0.6, -397], [-1.5, 0.75, -406], [1.5, 0.75, -410], [-1.5, 1.6, -419], [1.5, 1.6, -423], [7, 0.6, -113, 6], [-7, 0.6, -436], [7, 0.6, -443], [-9, 0.6, -454], [4, 0.6, -464], [-7.6, 0.6, -132.4, 6]),
   // Mellan risen, och längst ner i varje svingtur.
-  ...rad(3, [-8, 0.6, -388], [8, 0.6, -393], [-8, 0.6, -397], [-7, 0.6, -401.2], [7, 0.6, -405], [-2.4, 0.7, -606, 4], [-4, 2.3, -421], [4, 1.9, -421], [5, 0.6, -430], [0, 2.8, -438], [-4, 0.6, -449], [-1.7, 3.2, -455.5], [1.7, 1.9, -459.6], [1.7, 2.3, -467]),
+  ...rad(3, [-8, 0.6, -472], [8, 0.6, -477], [8.4, 0.6, -131.6, 6], [-7, 0.6, -485.2], [1.15, 1.2, -139.8, 6], [-2.4, 0.7, -690, 4], [-4, 2.3, -505], [4, 1.9, -505], [5, 0.6, -514], [0, 2.8, -522], [-4, 0.6, -533], [-1.7, 3.2, -539.5], [1.7, 1.9, -543.6], [1.7, 2.3, -551]),
   // Hos tyrannosaurien, i jakten och på öarna i lavan.
-  ...rad(4, [10, 0.6, -483], [-10, 0.6, -492], [-5.8, 1.6, -616], [-8, 0.6, -503], [1, 1.6, -616], [-4.6, 0.6, fram(-520)], [-0.4, 0.7, -639], [4.6, 0.6, fram(-539.5)], [-4.4, 0.7, -640], [-4.6, 0.6, fram(-560)], [-1.7, 0.8, fram(-572)], [1.2, 0.8, fram(-574.5)]),
+  ...rad(4, [10, 0.6, -567], [-10, 0.6, -576], [-5.8, 1.6, -700], [-8, 0.6, -587], [1, 1.6, -700], [-4.6, 0.6, fram(-604)], [-0.4, 0.7, -723], [4.6, 0.6, fram(-623.5)], [-4.4, 0.7, -724], [-4.6, 0.6, fram(-644)], [-1.7, 0.8, fram(-656)], [1.2, 0.8, fram(-658.5)]),
   // Uppför branten, på toppen och i luften.
-  ...rad(5, [3, 0.6, fram(-583)], [0, 0.6, fram(-587)], [-4, 3.5, fram(-589.7)], [4, 6.4, fram(-593)], [4.4, 9.3, fram(-596)], [-4, 12.2, fram(-601.7)], [4, 15.1, fram(-605)], [5, TOPPEN + 0.6, fram(-612)], [-5, TOPPEN + 0.6, fram(-622)], [5, TOPPEN + 0.6, fram(-624)]),
+  ...rad(5, [-9, 0.6, -148, 6], [0, 0.6, fram(-671)], [-4, 3.5, fram(-673.7)], [4, 6.4, fram(-677)], [4.4, 9.3, fram(-680)], [-4, 12.2, fram(-685.7)], [4, 15.1, fram(-689)], [5, TOPPEN + 0.6, fram(-696)], [-5, TOPPEN + 0.6, fram(-706)], [5, TOPPEN + 0.6, fram(-708)]),
   ...[0.35, 0.7].map((f): Godis => { const [x, y, z] = iLuften(f); return { x, y: y + 1.1, z: z + 0.3, scen: 5 }; }),
 ];
 
@@ -133,27 +147,29 @@ const moment: Moment[] = [
     klibb: (v) => { const [x, z] = o(v).kran.ande; return { x, z, nara: 0.4 }; },
   },
   {
-    id: 'melonvagen', scen: 0, x: -5, z: KLIPPA.b0, direkt: true, klar: (v) => v.hundar.every((h) => h.z < KLIPPA.b1 || (h.z < KLIPPA.b0 && h.y > KLIPPA.b - 1)),
+    id: 'melonvagen', scen: 0, x: -5, z: KLIPPA.b0, direkt: true, nara: 40, klar: (v) => v.hundar.every((h) => h.z < KLIPPA.b1 || (h.z < KLIPPA.b0 && h.y > KLIPPA.b - 1)),
     skall: (v, i) => tillKlippan(v, i), klibb: (v, i) => tillKlippan(v, i),
   },
   {
-    id: 'skallran', scen: 0, z: KLIPPA.b1, nara: 16, klar: (v) => o(v).skallra.klar && over(v, KLIPPA.c0),
+    id: 'skallran', scen: 0, z: KLIPPA.b1, nara: 16, klar: (v) => over(v, KLIPPA.c0),
     skall: (v, i) => (v.hundar[i].z < KLIPPA.b1 - 0.5 || o(v).skallra.klar ? { x: STOCK.x, z: KLIPPA.c0 - 1.5 } : { x: STOCK.x, z: KLIPPA.b1 + 1.6, nara: 0.4 }),
-    klibb: () => ({ x: 4, z: KLIPPA.b1 + 1, nara: 0.5, gor: 'skall' }),
+    klibb: (v) => (o(v).skallra.klar ? { x: 4, z: KLIPPA.c0 - 1.8, nara: 0.5 } : { x: 4, z: KLIPPA.b1 + 1, nara: 0.5, gor: 'skall' }),
   },
-  { id: 'gungan', scen: 0, z: KLIPPA.c1, nara: 16, klar: (v) => o(v).gunga.lage === 'klar' && over(v, KLIPPA.d), skall: () => ({ x: -0.9, z: KLIPPA.c1 + 0.9, nara: 0.4, gor: 'skall' }), klibb: () => ({ x: 0.9, z: KLIPPA.c1 + 0.9, nara: 0.4, gor: 'skall' }) },
-  { id: 'ritten', scen: 1, z: -103, nara: 14, klar: (v) => o(v).ritt.lage === 'klar', skall: (v, i) => o(v).ritt.dit(i), klibb: (v, i) => o(v).ritt.dit(i) },
-  { id: 'agget', scen: 2, z: -292, nara: 12, klar: (v) => o(v).agg.lage === 'klackt', skall: (v, i) => o(v).agg.dit(i), klibb: (v, i) => o(v).agg.dit(i) },
-  { id: 'vattenfallet', scen: 2, x: 9, z: -374, extra: true, klar: (v) => v.ben.has(1), skall: (v, i) => o(v).fall.mal(i), klibb: (v, i) => o(v).fall.mal(i) },
-  { id: 'chilin', scen: 3, z: -387, nara: 12, klar: (v) => o(v).chili.klar, skall: (v, i) => o(v).chili.dit(i), klibb: (v, i) => o(v).chili.dit(i) },
-  { id: 'lianerna', scen: 3, z: -414, nara: 16, klar: (v) => o(v).lian.klar, skall: (v, i) => o(v).lian.dit(i), klibb: (v, i) => o(v).lian.dit(i), fel: (v, i) => o(v).lian.fel(i) },
-  { id: 'rexen', scen: 4, z: -492, nara: 14, klar: (v) => o(v).rex.port >= 1, skall: (v, i) => o(v).rex.dit(i), klibb: (v, i) => o(v).rex.dit(i) },
-  { id: 'skatthogen', scen: 4, x: 9, z: -500, extra: true, klar: (v) => v.ben.has(2), skall: (v, i) => o(v).rex.mal(i), klibb: (v, i) => o(v).rex.mal(i) },
-  { id: 'jakten', scen: 4, z: -508, nara: 14, direkt: true, klar: (v) => o(v).jakt.lage === 'framme', skall: (v, i) => o(v).jakt.dit(i), klibb: (v, i) => o(v).jakt.dit(i) },
-  { id: 'lavan', scen: 4, z: fram(-511), nara: 14, klar: (v) => o(v).lava.bytt, skall: () => ({ x: 0, z: fram(-511.8), nara: 0.4 }), klibb: () => ({ x: 2, z: fram(-511.8), nara: 0.4 }) },
-  { id: 'plattan', scen: 4, z: fram(-563), nara: 14, klar: (v) => o(v).lava.over, skall: () => ({ x: -1, z: fram(-583) }), klibb: () => ({ x: 1, z: fram(-583) }) },
-  { id: 'bonorna', scen: 5, z: fram(-585), nara: 14, klar: (v) => o(v).bonor.uppe, skall: () => ({ x: -3, z: fram(-584) }), klibb: () => ({ x: 3, z: fram(-584) }) },
-  { id: 'helikoptern', scen: 5, z: fram(-614), nara: 14, klar: (v) => o(v).heli.lage === 'framme', skall: () => ({ x: -2.8, z: fram(-614) }), klibb: () => ({ x: 2.8, z: fram(-614) }) },
+  { id: 'gungan', scen: 0, z: KLIPPA.c1, nara: 16, klar: (v) => o(v).gunga.lage === 'klar' && over(v, KLIPPA.d), skall: () => ({ x: -0.9, z: KLIPPA.c1 + 0.9, nara: 0.4, gor: 'skall' }), klibb: () => ({ x: 0.9, z: KLIPPA.c1 + 0.9, nara: 0.4, gor: 'skall' }), fel: (v, i) => o(v).gunga.fel(i) },
+  ...RUINEN.map((r, n): Moment => ({ id: `sten${n}`, scen: 6, x: skalen(r, 0)[0], z: r.kant, nara: 15, direkt: true, klar: (v) => o(v).sten.over(n), skall: (v, i) => o(v).sten.dit(n, i), klibb: (v, i) => o(v).sten.dit(n, i), fel: (v, i) => o(v).sten.fel(n, i) })),
+  { id: 'klubban', scen: 6, x: 0, z: -169, nara: 24, direkt: true, klar: (v) => o(v).klubba.oppen && v.hundar.every((h) => h.z < -170.6), skall: (v, i) => o(v).klubba.dit(i), klibb: (v, i) => o(v).klubba.dit(i) },
+  { id: 'ritten', scen: 1, z: -187, nara: 14, klar: (v) => o(v).ritt.lage === 'klar', skall: (v, i) => o(v).ritt.dit(i), klibb: (v, i) => o(v).ritt.dit(i) },
+  { id: 'agget', scen: 2, z: -376, nara: 12, klar: (v) => o(v).agg.lage === 'klackt', skall: (v, i) => o(v).agg.dit(i), klibb: (v, i) => o(v).agg.dit(i) },
+  { id: 'vattenfallet', scen: 2, x: 9, z: -458, extra: true, klar: (v) => v.ben.has(1), skall: (v, i) => o(v).fall.mal(i), klibb: (v, i) => o(v).fall.mal(i) },
+  { id: 'chilin', scen: 3, z: -471, nara: 12, klar: (v) => o(v).chili.klar, skall: (v, i) => o(v).chili.dit(i), klibb: (v, i) => o(v).chili.dit(i) },
+  { id: 'lianerna', scen: 3, z: -498, nara: 16, klar: (v) => o(v).lian.klar, skall: (v, i) => o(v).lian.dit(i), klibb: (v, i) => o(v).lian.dit(i), fel: (v, i) => o(v).lian.fel(i) },
+  { id: 'rexen', scen: 4, z: -576, nara: 14, klar: (v) => o(v).rex.port >= 1, skall: (v, i) => o(v).rex.dit(i), klibb: (v, i) => o(v).rex.dit(i) },
+  { id: 'skatthogen', scen: 4, x: 9, z: -584, extra: true, klar: (v) => v.ben.has(2), skall: (v, i) => o(v).rex.mal(i), klibb: (v, i) => o(v).rex.mal(i) },
+  { id: 'jakten', scen: 4, z: -592, nara: 14, direkt: true, klar: (v) => o(v).jakt.lage === 'framme', skall: (v, i) => o(v).jakt.dit(i), klibb: (v, i) => o(v).jakt.dit(i) },
+  { id: 'lavan', scen: 4, z: fram(-595), nara: 14, klar: (v) => o(v).lava.bytt, skall: () => ({ x: 0, z: fram(-595.8), nara: 0.4 }), klibb: () => ({ x: 2, z: fram(-595.8), nara: 0.4 }), fel: (v, i) => o(v).lava.fel(i) },
+  { id: 'plattan', scen: 4, z: fram(-647), nara: 14, klar: (v) => o(v).lava.over, skall: () => ({ x: -1, z: fram(-667) }), klibb: () => ({ x: 1, z: fram(-667) }) },
+  { id: 'bonorna', scen: 5, z: fram(-669), nara: 14, klar: (v) => o(v).bonor.uppe, skall: () => ({ x: -3, z: fram(-668) }), klibb: () => ({ x: 3, z: fram(-668) }), fel: (v, i) => o(v).bonor.fel(i) },
+  { id: 'helikoptern', scen: 5, z: fram(-698), nara: 14, klar: (v) => o(v).heli.lage === 'framme', skall: () => ({ x: -2.8, z: fram(-698) }), klibb: () => ({ x: 2.8, z: fram(-698) }) },
   ...fynd('fyndet', 5, SAK[1], SAK[0]),
 ];
 /** Över melonens halvor och uppför rötterna. */
@@ -165,10 +181,10 @@ function tillKlippan(v: Varld, i: 0 | 1): Mal | null {
 
 export const djungeln = tomBana({
   id: 'djungeln', miljo: 'djungel', nr: 'Kapitel 9', namn: 'Dinosauriedjungeln', nasta: { nr: 'Kapitel 10', namn: 'Kontoret' }, vissling: 5,
-  start: [0, 0, 5], bredd: BREDD, zMin: fram(-646), zMax: 12,
-  scener: ['Långhalsen', 'Ritten', 'Ägget', 'Lianerna', 'Tyrannosaurien', 'Vulkanen'],
-  block, godis, ben: [{ x: 12.8, y: SIDOHYLLA.topp + 0.9, z: 0 }, { x: 12.9, y: 0.9, z: -375 }, { x: 9, y: 0.9, z: -498 }], skalar: [{ x: -6.4, y: 0, z: 1.5, scen: 0 }, { x: -2.8, y: 0, z: -95, scen: 1 }, { x: 2.8, y: 0, z: -286, scen: 2 }, { x: -2.8, y: 0, z: -378.5, scen: 3 }, { x: 2.8, y: 0, z: -480.5, scen: 4 }, { x: -2.8, y: 0, z: fram(-583.2), scen: 5 }, { x: 2.8, y: TOPPEN, z: fram(-609.8), scen: 5 }], hyss: [{ typ: 'pol', x: -8.6, z: -88, r: 1.9 }],
+  start: [0, 0, 5], bredd: BREDD, zMin: fram(-730), zMax: 12,
+  scener: ['Långhalsen', 'Ritten', 'Ägget', 'Lianerna', 'Tyrannosaurien', 'Vulkanen', 'Ruinen'],
+  block, godis, ben: [{ x: 12.8, y: SIDOHYLLA.topp + 0.9, z: 0 }, { x: 12.9, y: 0.9, z: -459 }, { x: 9, y: 0.9, z: -582 }], skalar: [{ x: -6.4, y: 0, z: 1.5, scen: 0 }, { x: 2.8, y: 0, z: -90, scen: 6 }, { x: -2.8, y: 0, z: -179, scen: 1 }, { x: 2.8, y: 0, z: -370, scen: 2 }, { x: -2.8, y: 0, z: -462.5, scen: 3 }, { x: 2.8, y: 0, z: -564.5, scen: 4 }, { x: -2.8, y: 0, z: fram(-667.2), scen: 5 }, { x: 2.8, y: TOPPEN, z: fram(-693.8), scen: 5 }], hyss: [{ typ: 'pol', x: -8.6, z: -172, r: 1.9 }],
   sak: { x: SAK[0], y: TOPPEN + 3, z: SAK[1], typ: 'solhatt' },
   moment,
-  egna: djungelregler(DJUNGEL, [{ id: 'melonen', z: KLIPPA.b0 }, { id: 'skallran', z: -50 }, { id: 'gungan', z: -75 }, { id: 'ritten', z: -200 }, { id: 'agget', z: -330 }, { id: 'chilin', z: -400 }, { id: 'lianerna', z: -460 }, { id: 'rexen', z: -500 }, { id: 'jakten', z: -640 }, { id: 'plattan', z: fram(-580) }, { id: 'bonorna', z: fram(-606.9) }]),
+  egna: djungelregler(DJUNGEL, [{ id: 'melonen', z: KLIPPA.b0 }, { id: 'skallran', z: -50 }, { id: 'gungan', z: -75 }, ...RUINEN.map((r, n) => ({ id: `sten${n}`, z: r.kant - 3 })), { id: 'klubban', z: -170 }, { id: 'ritten', z: -284 }, { id: 'agget', z: -414 }, { id: 'chilin', z: -484 }, { id: 'lianerna', z: -544 }, { id: 'rexen', z: -584 }, { id: 'jakten', z: -724 }, { id: 'plattan', z: fram(-664) }, { id: 'bonorna', z: fram(-690.9) }]),
 });

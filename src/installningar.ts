@@ -737,7 +737,7 @@ export const INST = {
      */
     boll: { hor: 5.4, flyger: 0.4, hem: 0.9, stark: 3.6, skala: 1.3, tonar: 0.35, fart: 1.9, glider: 0.1, tillbaka: 3, spricker: 0.6, ras: [0.3, 0.6, 1, 1.4] },
     /** Solpingisen: så länge flyger bollen i varje del, och i början och slutet av duellen. Returerna i första och sista delen, sekunder före och efter som räknas som träff, så länge den stora orkar hålla kvar den, hur fort hon vrider spegeln och hur nära lampan hon måste sikta. */
-    ping: { flyg: [1.25, 1.1, 0.95, 0.6], faller: 1.7, viaLampa: 1.4, rakt: 4, duell: 6, fore: 0.26, efter: 0.36, halls: 4.5, sikte: 1.05, traff: 0.13, studs: 1.5, stiger: 0.9, smalter: 0.9 },
+    ping: { flyg: [1.25, 1.1, 0.95, 0.6], faller: 1.7, viaLampa: 1.4, rakt: 4, duell: 6, fore: 0.26, efter: 0.36, halls: 4.5, sikte: 1.05, traff: 0.13, studs: 1.5, stiger: 0.9, smalter: 0.9, svavar: 1.5 },
     /** Mumien: hur fort den går och hur länge den tittar. */
     mumie: { fart: 1.5, tittar: 2.4 },
     /** Timglaset: hur fort sanden stiger och läcker, sekunder som gonggongen håller luckan öppen, hur länge man kan stå still utan att begravas, hur nära repet den stora måste stå och hur fort glaset snurrar. */
@@ -755,6 +755,14 @@ export const INST = {
     skallra: { sjunker: [0.42, 0.55, 0.68, 0.8], lyft: 1.7, dit: 0.9, lagst: 0.2, hogst: 2.7 },
     /** Halsen som gunga: sekunder för ett varv, hur fort den stannar, hur mycket det ger att luta sig ihop, och hur långt ut de måste vara. */
     gunga: { varv: 3.4, broms: 0.22, lutar: 0.37, ut: 0.72 },
+    /**
+     * Stenpusslet: sidan på en ruta, stenens radie, hur långt in från kanten rad 0 ligger, farten (från och till) och hur fort den ökar, och hur länge den stora trycker innan stenen släpper.
+     * Ute i vattnet: hur långt från kanten den första stenen lägger sig, avståndet mellan dem, tiden för ett skutt och höjden på stenens mitt där. Pelarens höjd, så länge den står kvar när den lilla går, och hur nära plattan, veven och snöret hon måste stå.
+     * Datorns hund väntar `vantar` sekunder innan den gör något som spelaren inte har börjat med. `ledtrad`: sekunder utan framsteg innan stenen vickar, och innan det syns åt vilket håll.
+     */
+    // Pansarödlan: klubbans radie, vinkeln den vilar i, och för varje slag hur länge den laddar och hur fort den far (radianer per sekund). `over` är hur högt man måste hoppa och `kvar` hur länge stenen ligger i skålen när ingen håller i den.
+    klubba: { r: 0.8, langd: 5.4, vilar: 0.8, halvt: 2.2, laddar: [1, 0.8, 0.65], fart: [5.6, 5.8, 6.6], retar: 3.4, nar: 1.6, over: 0.42, nara: 0.12, kvar: 0.55, vantar: 3, puttar: 3.4, tillbaka: 2.2, upp: 0.1, flyger: 0.55, kommer: 0.8 },
+    sten: { ruta: 2.3, r: 1, fram: 2.5, fart: [2.6, 7.2], okar: 9, trycker: 0.26, kast: 2.6, mellan: 2.7, skutt: 0.5, nere: -0.86, stolpe: 1.15, kvar: 0.35, platta: 0.95, nar: 1.25, hem: 0.9, pekar: 2.8, vantar: 4.5, ledtrad: [45, 62] },
     /** Ritten: farten till fots och i galopp, hur långt åt sidan man kan styra, hur långt och hur fort trehorningen stångar, stenen som rullar, stocken som läggs, hur länge stockarna flyger och när de går att fånga. */
     ritt: { fart: 5.2, galopp: 8.8, sida: 2, stang: [0.55, 11.5], rullar: 1.3, lagger: 0.8, flyger: [1.7, 2.1, 2.1], fangas: 0.74, marginal: 0.3, tatt: 0.95, fonster: [1.2, 8], snubbel: 0.75 },
     /** Ägget: farten med bladet, hur långt isär de får vara, hur mycket ägget rullar när någon ligger efter, hur mycket det bromsas, vad ett skall gör och vad tjuvarna drar med. Så länge är det yrt när det har trillat, och så länge kläcks det. */

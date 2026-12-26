@@ -260,7 +260,9 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Tidsmaskinen (`tidsmaskin.ts`, `Kabin`) kommer upp på taket efter ylet. Där börjar nästa scen, därför är `slutEfter` längre än i andra kapitel.
 - Varje händelse `oken:…` har en rad i `LJUD` i `okenljud.ts`, det testas. Alla ben syns från början och går att ta, det testas i `tester/oknenbenen.test.ts`.
 - Scenen dit är `oken/stjarnfallet.ts` (månen, bron och soluppgången) och `oken/dynlandning.ts` (dynen bakom starten, i kapitlets egen värld). `gryning` i `stamning.ts` är natten där. `tester/stjarnfallet.test.ts` mäter att inget skär.
-- Kör `tester/oknen*.test.ts` när banan eller reglerna ändras.
+- `Lugnet` i `src/regler/samspel.ts` räknar missar för båda kapitlen: efter tre (`hjalper`) sparas trycket eller börjar det om där det gick fel. En träff tar bara bort en del av en miss, annars nollar datorns hund dem åt spelaren. Ett tryck i fel ögonblick måste räknas som en miss.
+- Kör `tester/oknen*.test.ts` när banan eller reglerna ändras. `oknenordning.test.ts` är det som bara människor gör: sena tryck, fel hund först och en som är långt före.
+- `sena.test.ts` spelar varje moment i kapitel 8 och 9 som kräver tajming med en hund som alltid är 0,8 s sen. Efter tre missar ska spelet vänta på den: visan stannar på tonen, bollen i salen svävar kvar och trycket sparas till rätt ögonblick.
 
 ## Kapitel 9, Dinosauriedjungeln
 
@@ -269,6 +271,9 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Lianerna (`lianerna.ts`): de första har en var, den tjocka bär båda, och i trapetsen fångar den stora den lilla i farten.
 - Den som sprutar vatten på lavan gör den till sten en kort stund (`lavan.ts`), så att vännen kan springa över.
 - Aningarna (`aningar.ts` i bilden) är stegen, träden som knakar och ringarna i skålens vatten långt innan tyrannosaurien syns. De finns bara i bild och ljud, och varje gång är den närmare (`ANINGAR`).
+- Ruinen (`stenarna.ts`, bilden `stenvy.ts`, `INST.dino.sten`): tre rum med runda stenar i spår, som blir en bro. `stenspar.ts` är ren räkning: reglerna, ledtråden och provet läser samma `losning`. Rummen står i `RUINEN` i banfilen, och `tester/djungelstenar.test.ts` går igenom alla lägen. Ändras ett rum måste det provet vara grönt.
+- Pansarödlan (`svansklubban.ts`, bilden `klubbvy.ts`, `INST.dino.klubba`): den stora håller stenen i skålen, den lilla retar, och klubban slår stenen in i porten. Den stora hoppar när klubban kommer, och från andra slaget hoppar båda.
+- En ny skål mitt i ett kapitel behöver en rad i `NYA_SKALAR` i `sparning.ts`, så att gamla sparningar hamnar rätt.
 - Jakten (`jakten.ts`, bilden `jaktvy.ts`, `INST.dino.jakt`): tyrannosaurien är glad och vill leka tafatt. Hundarna springer av sig själva, spelarna styr i sidled, hoppar och trycker. Den som missar studsar upp på dess nos och får en ny chans, och varje miss gör just det trädet lättare. Den stannar alltid bakom jättens stam och kommer aldrig fram till lavan. Allt efter porten ligger `JAKTEN` meter längre fram (`fram()` i banfilen), och bilden läser samma tal.
 - Bilden börjar i `src/spelskarm/djungelvy.ts`, med en `Del` per pussel i `src/spelskarm/djungel/`. `mark.ts` är marken: fråga `yta(x, z)`. `stamning.ts` är ljuset och kamerans lägen, `himmel.ts` vulkanen och det svarta hålet, `dinos.ts` djuren.
 - Det svarta hålet hänger över vulkanen från början och växer för varje del av banan. Där börjar nästa scen.
@@ -276,6 +281,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - `Stilla.lagg(form, x, y, z)` lägger saken i det stycke av banan där `z` är. Baka aldrig in platsen i formen, då ritas den hela tiden.
 - Varje händelse `dino:…` har en rad i `LJUD` i `djungelljud.ts`, det testas. Alla ben syns från början och går att ta, det testas i `tester/djungelbenen.test.ts`.
 - Scenen dit är `djungel/tidsresan.ts` (inne i tidsmaskinen) och `djungel/nedslag.ts` (fallet ner genom träden, i kapitlets egen värld). Spillrorna efter maskinen (`spillror.ts`) ligger kvar bakom starten.
+- Kan en hund hamna där den aldrig kommer vidare säger `fel` på momentet eller `utanfor` i pusslets fil till, och då bär en bubbla den. `djungelordning.test.ts` provar det i varje pussel.
 - Kör `tester/djungel*.test.ts` när banan eller reglerna ändras och `tester/tidsresan.test.ts` när scenen eller starten ändras.
 
 ## Kapitel 10, Kontoret

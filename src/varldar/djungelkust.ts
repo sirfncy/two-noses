@@ -1,5 +1,6 @@
 import type { Djungelplan } from '../regler/djungeln';
 import type { Block } from '../regler/bana';
+import { bortom, type Stenrum } from '../regler/djungel/stenarna';
 import { formad, type Bukt, type Strand } from '../regler/strand';
 
 /**
@@ -10,11 +11,12 @@ type Vag = readonly [mitt: number, halv: number, ut: number];
 interface Klippa { a: number; b0: number; b1: number; c0: number; c1: number; d: number }
 
 /** Kanterna som går tvärs över banan. Plus är ut över vattnet. */
-const kanterna = (K: Klippa, D: Djungelplan, lavan: number): Partial<Record<'fram' | 'bak', [z: number, ...Vag[]][]>> => ({
+const kanterna = (K: Klippa, D: Djungelplan, lavan: number): Record<'fram' | 'bak', [z: number, ...Vag[]][]> => ({
   bak: [
     [K.a, [-11.8, 3.8, 2.3], [2, 4, 1.7], [8.4, 4.2, -1.5], [14, 3.4, 2]],
     [K.b1, [-11.2, 4.1, 2.5], [-0.2, 2.6, 1.3], [9.8, 4.2, -1.6], [14, 2.6, 1.6]],
     [K.c1, [-8.2, 5.4, 1.9], [-14, 2.6, -0.7], [6.6, 4, -1.1], [12, 4, 1.7]],
+    ...D.sten.rum.map((r: Stenrum, n): [number, ...Vag[]] => [r.kant, ...ruinens[n].har]),
     [D.agg.stockar.z0, [-9.2, 5.6, 2.6], [7, 3.8, -1.3], [13, 3.6, 2.2]],
     [D.lian.plan[0].z1, [-10.6, 4, 2.4], [0, 1.5, 0.7], [9.7, 3.1, -1.4], [14, 3, 2]],
     [lavan, [-10.8, 4.6, 2.4], [10, 3.8, -1.5], [14, 2.8, 1.8]],
@@ -23,10 +25,18 @@ const kanterna = (K: Klippa, D: Djungelplan, lavan: number): Partial<Record<'fra
     [K.b0, [-12.6, 4.4, -1.6], [2, 4, 1.5], [9.6, 4.6, 2.3], [14, 2.4, -0.9]],
     [K.c0, [-12, 4.6, -0.6], [-5.4, 2.4, 0.7], [-0.2, 2.6, 1], [9.8, 4.2, 1.8]],
     [K.d, [-7, 4.4, -1.5], [-13, 3.6, 2.2], [7, 4.4, 2.4], [13.4, 3, -1.2]],
+    ...D.sten.rum.map((r: Stenrum, n): [number, ...Vag[]] => [bortom(r), ...ruinens[n].bortom]),
     [D.agg.land, [-8, 4.8, 2.1], [-14, 3, -1.2], [8.4, 5, -1.5], [14, 3, 1.7]],
     [D.lian.plan[3].z0, [-8.6, 6.6, 2.2], [9.6, 4.4, -1.3], [14, 2.6, 1.6]],
   ],
 });
+
+/** Vattnen i ruinen ringlar: går den ena stranden ut går den andra in, så att det aldrig blir smalare. Rakt där stenarna rullar ut. Golvet i spåren ligger ända ut till kanten, så där är det inga vikar. */
+const ruinens: { har: Vag[]; bortom: Vag[] }[] = [
+  { har: [[-9.8, 3.6, -0.9], [8.8, 4.8, 1.2]], bortom: [[-9.8, 3.6, 0.8], [8.8, 4.8, -1.3]] },
+  { har: [[-9.8, 4.8, 1.9], [8.9, 3.2, -1.3]], bortom: [[-9.8, 5, -1.7], [9, 4.4, 1.4]] },
+  { har: [[-7.6, 5.4, 2.1], [11.4, 4, 1.4]], bortom: [[-12.4, 3.6, 1.5], [-5.6, 3.4, -0.9], [8.6, 5.4, 2]] },
+];
 
 type Form = [horn: Strand['horn'], ...bukter: Bukt[]];
 /** Öarna i gyttjan: två mossiga kullar som är runda på varsitt sätt. */
@@ -65,7 +75,7 @@ export function djungelkust(block: Block[], K: Klippa, D: Djungelplan): Block[] 
     const [z0, z1] = [b.z + b.d / 2, b.z - b.d / 2], form = b.x === 0 && b.typ !== 'mur' ? sma.get(nyckel(z0, z1, b.topp)) : undefined;
     if (form) return formad(b, ...form);
     if (b.b < 26 || b.typ === 'mur') return b;
-    const bukter = (['fram', 'bak'] as const).flatMap((sida) => (breda[sida]!.find(([z]) => nara(z, sida === 'fram' ? z0 : z1)) ?? [0]).slice(1).map((q): Bukt => [sida, ...(q as Vag)]));
+    const bukter = (['fram', 'bak'] as const).flatMap((sida) => (breda[sida].find(([z]) => nara(z, sida === 'fram' ? z0 : z1)) ?? [0]).slice(1).map((q): Bukt => [sida, ...(q as Vag)]));
     return bukter.length ? formad(b, [0, 0, 0, 0], ...bukter) : b;
   });
 }

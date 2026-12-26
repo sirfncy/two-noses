@@ -38,6 +38,8 @@ export class Lavan extends Del {
   /** Senaste ön eller plattan som hunden stod på. */
   readonly hem: [number, number, number][];
   readonly svedd = [9, 9];
+  /** Är hunden på väg genom luften till plattan? */
+  private tillPlattan = [false, false];
 
   constructor(v: Varld, bygg: Byggare, skutt: Skuttare, readonly d: Lavaplan) {
     super(v, bygg, skutt);
@@ -67,11 +69,23 @@ export class Lavan extends Del {
   paPlattan(h: HundLage) {
     return Math.hypot(h.x, h.z - this.z) < this.d.platta.r + 0.15 && h.y > -0.2 && !h.bubbla;
   }
+  /** Två öar före vännen når ingen av dem en källa som hjälper den andra. Då hämtas den som är före. */
+  fel(i: H) {
+    const nr = (h: HundLage) => (this.paPlattan(h) ? this.d.oar.length - 1 : this.o(h)), h = this.v.hundar[i], den = nr(this.v.hundar[i ? 0 : 1]);
+    return !this.over && !this.skutt.nu[i] && den >= 0 && nr(h) > den + 1;
+  }
+  /** Gapet som ska fyllas nu: det mellan dem, eller nästa om de står på samma ö. */
+  private get tur() {
+    const [a, b] = this.v.hundar.map((h) => this.o(h));
+    return a < 0 || b < 0 ? -1 : Math.min(a, b);
+  }
   override grepp() {
-    return this.kallor.flatMap((q, n) => (q.vem === 'stor' ? [{ id: `vatten${n}`, x: q.x, z: q.z, r: -3.6 }] : []));
+    // Står hon mellan två källor tar hon den som behövs, inte bara den som är närmast.
+    const h = this.v.hundar[this.stor], ratt = this.kallor.find((q) => q.vem === 'stor' && q.gap === this.tur && Math.hypot(h.x - q.x, h.z - q.z) < 3.6);
+    return this.kallor.flatMap((q, n) => (q.vem === 'stor' && (!ratt || q === ratt || h.fast === `vatten${n}`) ? [{ id: `vatten${n}`, x: q.x, z: q.z, r: -3.6 }] : []));
   }
   override skall(h: HundLage, i: H) {
-    const q = this.kallor.find((k) => k.vem === 'liten' && Math.hypot(h.x - k.x, h.z - k.z) < 2.4 && k.vatten > 0.95);
+    const nara = this.kallor.filter((k) => k.vem === 'liten' && Math.hypot(h.x - k.x, h.z - k.z) < 2.4 && k.vatten > 0.95), q = nara.find((k) => k.gap === this.tur) ?? nara[0];
     if (!q || q.rinner > 0) return;
     q.rinner = this.haller(q.gap);
     this.bygg.hand('dino:kallan', q.x, 0.5, q.z, i, q.gap);
@@ -100,9 +114,16 @@ export class Lavan extends Del {
         if (this.hem[i][2] !== h.z && o > 0 && this.hem[i][2] > d.oar[o][0] + 1) this.bygg.framsteg();
         this.hem[i] = [klam(h.x, -d.halv + 1, d.halv - 1), 0, klam(h.z, d.oar[o][1] + 1, d.oar[o][0] - 1)];
       }
-      if (h.y < -0.45 && h.z < d.oar[0][1] + 0.2 && h.z > this.slut - 0.6 && this.fri(h) && !this.skutt.nu[i]) this.brinner(h, i as H, this.paVag ? [0, d.platta.topp, this.z] : this.hem[i]);
+      // Den som får fotfäste i kanten på plattan står också i lavan.
+      if ((h.y < -0.45 || (h.paMarken && h.y < -0.12)) && h.z < d.oar[0][1] + 0.2 && h.z > this.slut - 0.6 && this.fri(h) && !this.skutt.nu[i]) this.brinner(h, i as H, this.paVag ? [this.sida(i as H), d.platta.topp, this.z] : this.hem[i]), (this.tillPlattan[i] = this.paVag);
     });
     this.flotten();
+    // Plattan flyter vidare under tiden, och hunden landar där den är då.
+    v.hundar.forEach((_, i) => {
+      const q = this.skutt.nu[i];
+      if (!q) this.tillPlattan[i] = false;
+      else if (this.tillPlattan[i]) q.till[2] = this.z;
+    });
     this.bytt ||= v.hundar.every((h) => h.z < d.oar.at(-1)![0] + 0.2 && h.paMarken);
     this.over ||= v.hundar.every((h) => h.z < this.slut + 0.2 && h.y > -0.2);
   }
@@ -111,6 +132,10 @@ export class Lavan extends Del {
     this.svedd[i] = 0;
     this.bygg.hand('dino:svedd', h.x, h.y, h.z, i);
     this.skutt.ivag(h, i, [...till], N.studs[0], N.studs[1], 1, () => this.bygg.hand('dino:landar', h.x, h.y, h.z, i));
+  }
+  /** Den lilla landar till vänster på plattan och den stora till höger, så att de aldrig hamnar på varandra. */
+  private sida(i: H) {
+    return this.ar(i, 'liten') ? -0.8 : 0.8;
   }
   /** Är plattan på väg med båda på? */
   get paVag() {
@@ -136,7 +161,8 @@ export class Lavan extends Del {
     this.lut += this.lutfart * DT;
     this.plattan.form.setTranslation({ x: 0, y: p.topp - 0.3, z: this.z });
     h.forEach((q, i) => {
-      if (!this.paPlattan(q)) return;
+      // Den som är i luften ovanför åker inte med, annars läggs allt på hög och den rycker till när den landar.
+      if (!this.paPlattan(q) || this.skutt.nu[i]) return;
       if (dz) this.bygg.skjuts(i as H, 0, dz / DT);
       if (Math.abs(this.lut) > N.glider && this.paVag) this.bygg.skjuts(i as H, Math.sign(this.lut) * (Math.abs(this.lut) - N.glider) * 26, 0);
     });
@@ -154,6 +180,8 @@ export class Lavan extends Del {
     const { oar, platta: p } = this.d, h = this.v.hundar[i], van = this.v.hundar[i ? 0 : 1], liten = this.ar(i, 'liten');
     if (h.z > oar[0][1] + 8 || h.z < this.slut || h.bubbla) return null;
     const jag = this.o(h), den = this.o(van), sist = oar.length - 1;
+    // Är vännen kvar på en ö går den tillbaka och hjälper till.
+    if (this.paPlattan(h) && h.z < oar[sist][1] && den >= 0 && den < sist) return ga(s, h, 0, oar[sist][1] + 1, 0.3);
     if (this.paPlattan(h) && h.z < oar[sist][1]) {
       if (this.z <= p.z1 + 0.1) return { ...ga(s, h, h.x, this.slut - 2.2), z: -1 };
       // På var sin sida: den stora lite närmare mitten, och den lilla väger emot.

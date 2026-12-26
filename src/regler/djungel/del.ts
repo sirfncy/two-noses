@@ -33,6 +33,10 @@ export abstract class Del {
     return null;
   }
   gor(_h: HundLage, _i: H, _id: string): void {}
+  /** Platsen den biter i när den gör det, eller null när den bara trycker. */
+  bett(_id: string): { x: number; z: number; y?: number } | null {
+    return null;
+  }
   grepp(): { id: string; x: number; z: number; r?: number }[] {
     return [];
   }

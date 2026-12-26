@@ -6,6 +6,7 @@ import { Kraftglans } from '../oken/krafter';
 import { Lagor } from '../oken/lagor';
 import { VEMFARG } from '../ringar';
 import { blanda, darr, klam, knappover, mjuk, nara, Tassplats, type Del, type Scen } from './del';
+import { skarm } from '../kontor/snitt';
 import { snar } from './aggvy';
 import { F, GRON } from './farg';
 import { mossten, ormbunke, P, type G, type V3 } from './vaxter';
@@ -74,11 +75,11 @@ export function chilin(s: Scen): Del {
   const ris = C.snar.map((z, n) => sam.lagg(vy, snar(28, 3, n + 20, true), 0, 0, z));
   const hal = C.gejsrar.map(([x, z], n) => { S(ihop([kantad(pa(farga(new THREE.TorusGeometry(0.86, 0.3, 8, 20).rotateX(P / 2), (_x, y) => (y > 0.12 ? '#ffe3b0' : n ? '#e8935c' : '#d98a62')), 0, 0.02, 0, [0, 0, 0], [1, 0.62, 1])), kantad(pa(cyl(0.62, 0.62, 0.06, '#5b8f8f', 18), 0, 0.03, 0), 0)]), x, 0, z); return sam.lagg(vy, kantad(farga(new THREE.SphereGeometry(0.6, 16, 8, 0, P * 2, 0, P / 2).scale(1, 0.6, 1), '#c9f4ee')), x, 0.04, z); });
   const vida = new Samling(0.045), blommor = noje.d.blommor.map(([x, z]) => { const q = nysblomma(), g = vida.lagg(vy, q.stjalk, x, 0, z), h = vida.sak(q.huvud); h.position.set(0, 1.75, 0.05); g.add(h); return { g, h }; });
-  sam.bygg(vy, -391, 60);
+  sam.bygg(vy, -475, 60);
   // Blommorna som nyser står längs hela vägen.
-  vida.bygg(vy, -243, 520);
+  vida.bygg(vy, -285, 610);
   // Snåren med den trånga öppningen vid varje gejser.
-  for (const [k, [, z]] of C.gejsrar.entries()) for (const q of [-1, 1]) S(snar(24, 3, k * 5 + q + 30), q * 13.1, 0, z);
+  for (const [k, [, z]] of C.gejsrar.entries()) skarm(vy, z, 4, [-1, 1].map((q) => snar(24, 3, k * 5 + q + 30).translate(q * 13.1, 0, z)), 0.055);
   const stralar = C.gejsrar.map(([x, z]) => { const q = strom(-2.6), m = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.5, 1, 18, 1, true).translate(0, 0.5, 0), q.m), g = new THREE.Group(); m.renderOrder = 6; g.add(m); g.position.set(x, 0.1, z); vy.rot.add(g); vy.bitar.push({ g, z }); return { g, m, u: q.u }; });
   const sitt = C.gejsrar.map(([x, z]) => new Tassplats(vy, 'klibb', x, 0.32, z, 'hall', 1.15, 0.9)), fruktknapp = C.buskar.map((b) => knappover(vy, 'skall', b.frukt[0], 2.5, b.frukt[1], 0.7)), hallknapp = C.buskar.map((b) => knappover(vy, 'klibb', b.x, 4.2, b.z, 0.74)), bladknapp = knappover(vy, 'klibb', lx, 4.4, lz, 0.7);
   const eld = new Lagor(Array.from({ length: 30 }, () => [0, -50, 0]), 1), glans = new Kraftglans(vy, '#ff6a26', '#ffd65a', 0.55);
@@ -105,7 +106,7 @@ export function chilin(s: Scen): Del {
         h.scale.setScalar(1 + drar * 0.24 - Math.abs(nys) * 0.12);
         g.rotation.z = Math.sin(t * 0.9 + n) * 0.05;
       });
-      if (!nara(vy, -366, -410, 34, 22)) return;
+      if (!nara(vy, -450, -494, 34, 22)) return;
       vatten.u.delad.value = mjuk(fall.bojt);
       bladet.rotation.x = blanda(-0.12 + Math.sin(t * 1.3) * 0.03, 0.98, mjuk(fall.bojt));
       bladknapp.rita(t, dt, !fall.haller && !vy.v.ben.has(V.ben) && Math.hypot(G.x - lx, G.z - lz) < 7, Math.hypot(G.x - lx, G.z - lz) < 3);
@@ -148,7 +149,7 @@ export function chilin(s: Scen): Del {
         topp2.position.set(x, 0.05 + h * 0.97, z);
         topp2.scale.set(1.5 + 0.12 * Math.sin(t * 11), 0.9 + 0.2 * Math.sin(t * 8 + 1), 1.5 + 0.12 * Math.cos(t * 10)).multiplyScalar(0.35 + 0.65 * k);
         if (tryck > 0) { const pafloden = bild.hundar[stor].f.g; pafloden.position.y += 0.1 + Math.sin(t * 38) * 0.035 * tryck; }
-        sitt[n].rita(t, dt, !chili.klar && chili.nasta <= n + 1 && G.z < -386, k < 0.5, k < 0.5);
+        sitt[n].rita(t, dt, !chili.klar && chili.nasta <= n + 1 && G.z < -470, k < 0.5, k < 0.5);
       });
       eld.g.visible = chili.eld < 0.42 || chili.brinner.some((b, n) => b && chili.brunnet[n] < 1);
     },

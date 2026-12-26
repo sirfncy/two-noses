@@ -131,6 +131,8 @@ export class Kaktussaft {
   kompis(i: 0 | 1, s: Styrning, ledare: boolean): Styrning | null {
     const { v, d } = this, h = v.hundar[i], van = v.hundar[i ? 0 : 1], liten = i === v.med('skall'), nyser = (k: number) => +(liten && this.flaska[k] <= 0 && Math.hypot(h.x - d.par[k].flaska[0], h.z - d.par[k].flaska[1]) < INST.forma.radie - 0.3);
     if (h.z > d.port - 0.8 || h.z < d.slut) return null;
+    // Är vännen kvar långt före porten går den tillbaka och hjälper till där.
+    if (!ledare && this.inne < 0.6 && van.z > d.port + 13) return null;
     const mal = this.dit(i)!, fort = this.kvar[i] > 0;
     // I full fart: rakt mot målet utan att sakta in, och ett skall mitt för flaskan.
     if (h.z < d.borjan && !fort) return { ...s, z: h.z > d.par[1].kudde[1] ? 1 : -1 };

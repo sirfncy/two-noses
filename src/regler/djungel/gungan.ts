@@ -34,6 +34,7 @@ export class Gungan extends Del {
   /** Så högt var och en har skuttat på stället. */
   readonly y = [0, 0];
   private vy = [0, 0];
+  private missFas = -9;
 
   constructor(v: Varld, bygg: Byggare, skutt: Skuttare, readonly d: Gungplan) {
     super(v, bygg, skutt);
@@ -62,7 +63,7 @@ export class Gungan extends Del {
   }
   override handling(h: HundLage, i: H) {
     const [x, y, z] = this.d.vila;
-    return this.lage === 'vilar' && this.fri(h) && !this.pa[i] && h.paMarken && Math.abs(h.y - y) < 1.2 && Math.hypot(h.x - x, h.z - z) < 2.8 ? 'gungan' : null;
+    return this.lage === 'vilar' && this.fri(h) && !this.pa[i] && h.paMarken && Math.abs(h.y - y) < 1.2 && Math.hypot(h.x - x, h.z - z) < 3.3 ? 'gungan' : null;
   }
   override gor(h: HundLage, i: H) {
     this.skutt.ivag(h, i, this.plats(i), 0.35, 0.8, 0, () => {
@@ -92,11 +93,27 @@ export class Gungan extends Del {
     }
     if (!this.y[i]) this.vy[i] = 4.2;
     if (this.nu) this.ihop.tryck(i), this.bygg.hand('dino:hoppar', x, y, z, i);
-    else this.bygg.hand('dino:skutt', x, y, z, i);
+    else {
+      this.bygg.hand('dino:skutt', x, y, z, i);
+      // Ett hopp för tidigt eller för sent när det gungar högt är också en miss, en gång per varv. Annars blir det aldrig lättare.
+      if (this.ut > N.ut && Math.sin(this.fas) > 0 && this.fas - this.missFas > 3) (this.missFas = this.fas), this.lugnet.miss();
+    }
     return true;
+  }
+  /** Står hunden kvar på den här sidan? */
+  private kvar(i: H) {
+    const h = this.v.hundar[i], z = (this.d.vila[2] + this.d.av[i][2]) / 2;
+    return !h.ombord && !h.bubbla && h.paMarken && h.z > z;
+  }
+  /** Huvudet bär bara två. Är vännen redan över kommer hunden aldrig efter på egen hand, till exempel om en bubbla tog den i luften. */
+  fel(i: H) {
+    return this.lage === 'klar' && this.kvar(i);
   }
   steg() {
     this.tid += DT;
+    // Tog en bubbla den som var på väg upp är platsen ledig igen. Och är båda tillbaka på klippan kommer huvudet också dit.
+    for (const i of [0, 1] as const) if (this.pa[i] && this.lage === 'vilar' && this.v.hundar[i].ombord !== 'gunga' && !this.skutt.nu[i]) this.pa[i] = false;
+    if (this.lage === 'klar' && this.kvar(0) && this.kvar(1) && this.v.hundar[0].z < this.d.vila[2] + 12) (this.lage = 'vilar'), (this.tid = this.ut = this.fas = 0), this.ihop.glom();
     if (this.lage === 'lyfter' && this.tid > 1.2) (this.lage = 'gungar'), (this.tid = 0);
     if (this.lage !== 'gungar') return;
     this.fas += (2 * Math.PI * DT) / (N.varv * this.lugnet.tid);

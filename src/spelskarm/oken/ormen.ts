@@ -287,7 +287,7 @@ export function ormen(s: Scen): Del {
     rita(_b, t, dt) {
       if (!nara(vy, KZ + 12, KZ - 8, 44, 18)) { pilar.forEach((p) => (p.g.visible = false)); return; }
       strang += dt; skall += dt; falsk += dt; svar += dt;
-      const slut = q.vers >= D.verser.length, spelar = q.lage === 'spelar', vers = q.lage === 'svarar' ? q.vers - 1 : Math.min(q.vers, D.verser.length - 1), rad_ = D.verser[vers], b = q.tid / q.takt, gasp = q.lage === 'gaspar' ? sin(klam(q.tid / N.gasp) * P) : 0;
+      const slut = q.vers >= D.verser.length, spelar = q.lage === 'spelar', vers = q.lage === 'svarar' ? q.vers - 1 : Math.min(q.vers, D.verser.length - 1), rad_ = D.verser[vers], b = q.stannat >= 0 && spelar ? q.stannat : q.tid / q.takt, gasp = q.lage === 'gaspar' ? sin(klam(q.tid / N.gasp) * P) : 0;
       vaken = mot(vaken, q.lage === 'sover' && !slut ? 0 : 1, q.lage === 'sover' ? 1.4 : 3.2, dt);
       L = mot(L, 6.1 + 7.1 * Math.min(q.rest, 0.61) - gasp * 0.5, 4, dt);
       if (slut && (q.uppe || q.tid > 0.45)) kl = Math.min(1.7, kl + dt / 1.15);
