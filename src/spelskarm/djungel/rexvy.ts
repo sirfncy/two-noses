@@ -67,8 +67,8 @@ export function rex(s: Scen): Del {
   }
   return {
     rita(_bild, t, dt) {
-      // Svansen är en egen form. Utan det här ritades den genom hela kapitlet, långt bortom diset.
-      const syns = (svans.g.visible = nara(vy, -809, d.jakt.d.ut, 44, 44));
+      // Den ställer sig rätt medan den ännu är gömd i diset. Svansen är en egen form, och utan det här ritades den genom hela kapitlet.
+      const syns = (svans.g.visible = nara(vy, -809, d.jakt.d.ut, 64, 44));
       if (!syns) return;
       if (d.jakt.lage !== 'vantar') {
         jakten?.rex(q, t, dt);
