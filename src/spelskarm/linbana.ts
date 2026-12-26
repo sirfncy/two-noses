@@ -210,13 +210,14 @@ class Raden {
   }
   /** Varje gondol har ett nummer, och numret bestämmer färgen. */
   satt(platser: [nr: number, m: THREE.Matrix4][]) {
-    const tom = new THREE.Matrix4().makeScale(0, 0, 0);
     this.sorter.forEach(({ kropp, kant }, k) => {
       const mina = platser.filter(([nr]) => ((nr % 3) + 3) % 3 === k);
-      for (let i = 0; i < kropp.count; i++) { const m = mina[i]?.[1] ?? tom; kropp.setMatrixAt(i, m); kant.setMatrixAt(i, m); }
+      kropp.count = kant.count = Math.min(mina.length, kropp.instanceMatrix.count);
+      for (let i = 0; i < kropp.count; i++) { kropp.setMatrixAt(i, mina[i][1]); kant.setMatrixAt(i, mina[i][1]); }
       kropp.instanceMatrix.needsUpdate = kant.instanceMatrix.needsUpdate = true;
     });
-    for (let i = 0; i < this.glas.count; i++) this.glas.setMatrixAt(i, platser[i]?.[1] ?? tom);
+    this.glas.count = Math.min(platser.length, this.glas.instanceMatrix.count);
+    for (let i = 0; i < this.glas.count; i++) this.glas.setMatrixAt(i, platser[i][1]);
     this.glas.instanceMatrix.needsUpdate = true;
   }
 }
@@ -231,6 +232,7 @@ export class Linbana {
   s = 0;
   private klubba: THREE.Group;
   private rad: Raden;
+  private alla: [number, THREE.Matrix4][] = [];
   /** `mitt` är klubbans mitt, `stiger` hur brant linan är, `langd` hur lång den är och `avstand` hur tätt gondolerna hänger. */
   constructor(private mitt: P3, private stiger: number, private vand: boolean, private o: { langd: number; stang: number; avstand?: number; fram?: number; bak?: number }) {
     const { langd, stang, fram = 4, bak = 4 } = o, vag: THREE.Vector3[] = [];
@@ -255,7 +257,15 @@ export class Linbana {
       const q = plats(s), gung = new THREE.Euler(Math.sin(t * 1.3 + k * 2.1) * 0.05, q.vinkel, Math.sin(t * 1.7 + k) * 0.06, 'YXZ');
       alla.push([k, new THREE.Matrix4().compose(new V3(...q.p), new THREE.Quaternion().setFromEuler(gung), new V3(1, 1, 1)).multiply(new THREE.Matrix4().makeTranslation(0, -lina, 0))]);
     }
+    this.alla = alla;
     this.rad.satt(alla);
+  }
+  /** Ritar bara de gondoler som kameran ser. Kallas när den står på sin plats för bilden. */
+  bara(kam: THREE.PerspectiveCamera) {
+    kam.updateMatrixWorld();
+    this.g.updateMatrixWorld();
+    const ser = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(kam.projectionMatrix, kam.matrixWorldInverse));
+    this.rad.satt(this.alla.filter(([, m]) => ser.intersectsSphere(new THREE.Sphere(new V3().applyMatrix4(m).applyMatrix4(this.g.matrixWorld), R + lina))));
   }
   /** Mitten av karamellen när den hänger stilla, i världens mått. */
   mitten(s = this.s): P3 {

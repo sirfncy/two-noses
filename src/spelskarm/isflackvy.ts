@@ -15,7 +15,7 @@ const snovit = (t: number) => new THREE.Color(SNO.mellan).lerp(new THREE.Color('
 type Yta = (x: number, z: number) => number;
 
 /** Isen i en fläck: ljusare än den stora banan, med frost längs kanten, sprickor och sneda ljusstråk som flyttar sig när kameran åker förbi. */
-const flackis = kallt('isflack', `
+export const flackis = kallt('isflack', `
 float kn=vK+(n3(vP_*1.9)-.5)*.3;
 float djup=n3(vec3(vP_.x*.6,1.,vP_.z*.6))*.6+n3(vec3(vP_.x*1.8,4.,vP_.z*1.2))*.4;
 vec3 b_=mix(${glsl('#9fdcf8')},${glsl('#4aa6e4')},clamp(smoothstep(.05,1.5,kn)*.55+smoothstep(.3,.7,djup)*.55,0.,1.));

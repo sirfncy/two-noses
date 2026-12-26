@@ -1,11 +1,14 @@
 import { INST } from '../installningar';
 import { tomBana, type Block, type Godis, type Mal, type Moment, type Yta } from '../regler/bana';
+import type { Ungplan } from '../regler/bjornungen';
 import { Fjallet, fjallet, type Fjallplan } from '../regler/fjallet';
 import { klam, kurva, type P3 } from '../regler/fjallvagar';
 import type { IsbitLage } from '../regler/isblock';
 import type { Isflack } from '../regler/isflackar';
 import type { BageLage } from '../regler/norrsken';
-import { banhojd, flygvag, ramphojd, type Sladbana } from '../regler/slade';
+import type { Lavinplan } from '../regler/lavinen';
+import { type Liftplan, liftkroppar } from '../regler/ankarliften';
+import { banhojd, flygvag, hojdlinje, ramphojd, type Sladbana } from '../regler/slade';
 import type { Varld } from '../regler/varld';
 import { BREDD, fynd, over, rad, vid } from './delar';
 
@@ -15,7 +18,7 @@ import { BREDD, fynd, over, rad, vid } from './delar';
  */
 const H = BREDD / 2;
 /** Så högt ligger varje avsats. */
-export const HOJD = { A: 4, AS: 6.4, T: 10.5, R2: 12.8, R3: 16.1, I2: 16.8, STJARN: 19.8, B: 20.6, S: 17.5, TOPP: 24 } as const;
+export const HOJD = { A: 4, AS: 6.4, T: 10.5, R2: 12.8, R3: 16.1, I2: 16.8, STJARN: 19.8, SJO: 16, B: 20.6, S: 17.5, TOPP: 24, D: 1.2 } as const;
 /** Ett stycke mark mellan x0 och x1 och från z0 (närmast kameran) till z1. Bilden till det ritas i `fjall.ts`. */
 const flak = (x0: number, x1: number, z0: number, z1: number, topp: number, h = topp + 3, typ: Block['typ'] = 'osynlig'): Block => ({ x: (x0 + x1) / 2, topp, z: (z0 + z1) / 2, b: x1 - x0, h, d: z0 - z1, typ });
 /** Marken runt en vattenskål. Bara den här sortens mark vet datorns hund att den kan dricka på. */
@@ -23,7 +26,7 @@ const skalmark = (z0: number, z1: number, topp: number) => flak(-H + 0.5, H - 0.
 /** En backe som sluttar bortåt, från `topp` närmast kameran till `slutt`. */
 const backe = (x0: number, x1: number, z0: number, z1: number, topp: number, slutt: number): Block => ({ ...flak(x0, x1, z0, z1, topp, Math.max(topp, slutt) + 3), slutt });
 
-const { A, AS, T, R2, R3, I2, STJARN, B, S, TOPP } = HOJD;
+const { A, AS, T, R2, R3, I2, SJO, STJARN, B, S, TOPP, D } = HOJD;
 /** En vall av is på en avsats, med en öppning i mitten där man kommer upp. Den är för hög att hoppa över och så låg att hundarna syns bakom den. */
 const iskant = (z: number, halv: number, topp: number, hojd = 1): Block[] => [flak(-H, -halv, z, z - 0.7, topp + hojd), flak(halv, H, z, z - 0.7, topp + hojd)];
 // ---------- Isväggen ----------
@@ -55,34 +58,76 @@ const MARKEN: Block[] = [
   flak(-H, H, -166, -176, 12.4), backe(8, H, -166, -171, R3, 12.4),
   { x: 0, z: -182.5, topp: R3, b: 14.6, d: 14.6, h: 6, typ: 'osynlig', rund: true }, { x: -8.5, z: -198.5, topp: STJARN, b: 4, d: 4, h: 3, typ: 'osynlig', rund: true },
   // Isbjörnens platå. Kanterna av snö, rampen och vallarna på den hör till `bjornen.ts`.
-  flak(-10.5, 10.5, -200.9, -232.4, I2),
+  flak(-10.5, 10.5, -200.9, -231.2, I2), flak(10.5, H, -227, -231.2, I2),
+  // Sjön med den tunna isen, och stranden på andra sidan. Mammans väg går till höger om den, bakom vallen. Flaket, stocken och muren hör till `bjornungen.ts`.
+  flak(-10.5, 10.5, -231.2, -252.2, SJO), backe(-10.5, 10.5, -252.2, -254.4, SJO, I2), flak(10.5, H, -231.2, -282, I2),
+  flak(-10.5, 10.5, -254.4, -290.4, I2), { ...skalmark(-281.8, -286.2, I2), b: 19 }, flak(10.3, 11, -227.5, -280, I2 + 1.05),
+  // En kant av snö som man måste upp på, och de två valven där snön ligger tung ovanför öppningen.
+  flak(-10.5, 10.5, -258.6, -260.4, I2 + 1.1), backe(-10.5, 10.5, -260.4, -264.2, I2 + 1.1, I2), ...[-266.65, -271.85].flatMap((z) => [flak(-10.5, -1.75, z, z - 0.7, I2 + 2.2), flak(1.75, 10.4, z, z - 0.7, I2 + 2.2)]),
   // Andra sidan gapet: krönet där vajern brister, och backen ner till släden.
-  flak(-H, H, -245.6, -247.6, B), backe(-H, H, -247.6, -253.2, B, S),
-  flak(-H, H, -250, -267.6, S), skalmark(-253.6, -264, S),
+  flak(-H, H, -303.6, -305.6, B), backe(-H, H, -305.6, -311.2, B, S),
+  flak(-H, H, -308, -326, S), skalmark(-311.6, -322, S),
+  // ---------- Lavinen utför och liften upp igen. Backen däremellan är en enda yta, se `BACKEN` ----------
+  flak(-H, H, -543.6, -580, D), skalmark(-554, -572, D),
+  flak(-H, H, -744, -765.6, S),
   // ---------- Släden: fjällets högsta topp ----------
-  { x: 0, z: -567, topp: TOPP, b: 27, d: 27, h: 6, typ: 'osynlig', rund: true }, { ...skalmark(-558, -575, TOPP), b: 17 },
+  { x: 0, z: -1065, topp: TOPP, b: 27, d: 27, h: 6, typ: 'osynlig', rund: true }, { ...skalmark(-1056, -1073, TOPP), b: 17 },
 ];
 /** Banan utför: över kanten, ner genom molnen, genom dalen och upp för hoppbacken till fjällets högsta topp. */
 const SLADEN: Sladbana = {
-  x: 0.6, y: S, z: -265.2, kant: -267.5, bredd: 5.5,
-  hojd: [[-266, S], [-269, 17], [-279, 10.4], [-289, 8], [-307, 7.2], [-323, 5.2], [-339, 4.8], [-381, 3], [-399, 2.6], [-415, 1.4], [-423, 1], [-453, 1], [-467, 0.6], [-480, 0.2], [-494, 0.6], [-502, 3.2], [-508, 8.2]],
+  x: 0.6, y: S, z: -763.2, kant: -765.5, bredd: 5.5,
+  hojd: [[-764, S], [-767, 17], [-777, 10.4], [-787, 8], [-805, 7.2], [-821, 5.2], [-837, 4.8], [-879, 3], [-897, 2.6], [-913, 1.4], [-921, 1], [-951, 1], [-965, 0.6], [-978, 0.2], [-992, 0.6], [-1000, 3.2], [-1006, 8.2]],
   sprickor: [
-    { z: -302, d: 5, b: 3.4, hopp: 1, granar: [{ gran: [-8.6, -298], ramp: -3 }] },
-    { z: -330, d: 5.6, b: 3.4, hopp: 1.4, granar: [{ gran: [8.8, -325.5], ramp: 3.2 }] },
-    { z: -384, d: 6, b: 3, hopp: 1.9, granar: [{ gran: [-8.8, -379], ramp: -3.6 }, { gran: [8.8, -380.5], ramp: 3.6 }] },
-    { z: -412, d: 6.6, b: 6.4, hopp: 2.6, granar: [{ gran: [-9.4, -406.5], ramp: 0 }] },
-    { z: -464, d: 5.4, b: 3.2, hopp: 1.5, granar: [{ gran: [8.6, -459], ramp: 1.8 }, { gran: [-8.6, -461], ramp: -3.8 }] },
+    { z: -800, d: 5, b: 3.4, hopp: 1, granar: [{ gran: [-8.6, -796], ramp: -3 }] },
+    { z: -828, d: 5.6, b: 3.4, hopp: 1.4, granar: [{ gran: [8.8, -823.5], ramp: 3.2 }] },
+    { z: -882, d: 6, b: 3, hopp: 1.9, granar: [{ gran: [-8.8, -877], ramp: -3.6 }, { gran: [8.8, -878.5], ramp: 3.6 }] },
+    { z: -910, d: 6.6, b: 6.4, hopp: 2.6, granar: [{ gran: [-9.4, -904.5], ramp: 0 }] },
+    { z: -962, d: 5.4, b: 3.2, hopp: 1.5, granar: [{ gran: [8.6, -957], ramp: 1.8 }, { gran: [-8.6, -959], ramp: -3.8 }] },
   ],
-  ranna: [-343, -371], ridan: -347.5,
-  sjo: [-423, -452],
-  gubbar: [[1.6, -314], [-2.6, -368], [2.4, -396.5], [-1.8, -475]],
-  hopp: { fran: [0, 8.2, -508], hogst: [0, 33.5, -536], till: [0, TOPP + 0.1, -557.4], tid: 5.2, alle: [[-7.4, -484], [7.4, -487], [-7, -490.5], [7, -494], [-6.6, -497.5], [6.6, -501]] },
-  slut: [6.9, TOPP, -563.6], av: [[-1.5, TOPP, -560], [1.5, TOPP, -560.6]],
+  ranna: [-841, -869], ridan: -845.5,
+  sjo: [-921, -950],
+  gubbar: [[1.6, -812], [-2.6, -866], [2.4, -894.5], [-1.8, -973]],
+  hopp: { fran: [0, 8.2, -1006], hogst: [0, 33.5, -1034], till: [0, TOPP + 0.1, -1055.4], tid: 5.2, alle: [[-7.4, -982], [7.4, -985], [-7, -988.5], [7, -992], [-6.6, -995.5], [6.6, -999]] },
+  slut: [6.9, TOPP, -1061.6], av: [[-1.5, TOPP, -1058], [1.5, TOPP, -1058.6]],
+};
+/** Fjällsidan där lavinen går, dalen under molnen och backen upp där liften går: z och hur högt det är där. */
+export const BACKEN: [z: number, y: number][] = [[-324, S], [-327, 16.8], [-343, 13.9], [-357, 12.5], [-376, 10.2], [-394, 9.4], [-410, 7.9], [-430, 5.9], [-448, 5], [-466, 4], [-486, 2.9], [-506, 2.3], [-524, 1.6], [-542, D], [-580, D], [-592, 2], [-614, 4.7], [-640, 7.3], [-666, 9.9], [-692, 12.5], [-718, 15.1], [-733, 16.6], [-743, S], [-748, S]];
+/** Snön släpper när bommen har slagit upp. Hindren kommer i otakt, och de två sista kräver båda på en gång. */
+const LAVINEN: Lavinplan = {
+  id: 'lavinen', bom: [0, S, -322.4], start: -324, hojd: BACKEN, bredd: 4.3, mur: -544, slut: -551.5,
+  hinder: [
+    { typ: 'vagg', z: -350 }, { typ: 'bom', z: -364 }, { typ: 'spricka', z: -375 }, { typ: 'vagg', z: -386 }, { typ: 'sten', z: -394.5, x: 1.6 }, { typ: 'tappar', z: -402.5 }, { typ: 'vagg', z: -410 },
+    { typ: 'bom', z: -425 }, { typ: 'spricka', z: -431.5 }, { typ: 'sten', z: -441, x: -1.8 }, { typ: 'tappar', z: -450 }, { typ: 'bom', z: -457.5 }, { typ: 'vagg', z: -465 }, { typ: 'spricka', z: -476.5 },
+    { typ: 'sten', z: -484, x: 0 }, { typ: 'vagg', z: -490 }, { typ: 'bom', z: -497 }, { typ: 'spricka', z: -505 }, { typ: 'port', z: -522 }, { typ: 'spricka', z: -532 }, { typ: 'port', z: -544 },
+  ],
+  is: [[-415, -420.5], [-468.5, -473], [-510, -514.5]],
+  platser: [-328, -367.5, -389, -414, -435, -460, -479, -500, -526],
+};
+/** Först guppen och grenarna var för sig, sedan stolparna, vindbyarna med ben åt sidorna och till sist två saker tätt efter varandra. */
+const LIFTEN: Liftplan = {
+  id: 'liften', x: 0, bas: -576.4, topp: -745, hojd: BACKEN, av: [[-1.6, S, -747.6], [1.6, S, -747.2]],
+  hinder: [
+    { typ: 'gupp', z: -596 }, { typ: 'gren', z: -609 }, { typ: 'gupp', z: -621 }, { typ: 'stolpe', z: -634, sida: -1 }, { typ: 'gren', z: -646 }, { typ: 'stolpe', z: -671, sida: 1 },
+    { typ: 'gupp', z: -683 }, { typ: 'gupp', z: -688.5 }, { typ: 'gren', z: -699 }, { typ: 'gupp', z: -706 }, { typ: 'stolpe', z: -718, sida: -1 }, { typ: 'gren', z: -725.5 },
+  ],
+  byar: [[-649, -659, 1.1], [-659, -669, -0.8]],
+};
+/** Skålarna i ordning, så att ingen behöver räkna dem. */
+export const SKALNR = { start: 0, vaggen: 1, blasten: 2, bjornen: 3, kronet: 4, dalen: 5, toppen: 6 } as const;
+/** Sjön där björnens unge sitter på sitt flak, och vägen hem till mamman. */
+const UNGEN: Ungplan = {
+  id: 'bjornungen', y: I2, sjo: SJO, strand: [-231.2, -252.2], halv: 10.4, tjock: -3.6,
+  tungor: [[6.3, -237.3, 1.6], [-1.9, -244.9, 2.75], [-4.2, -249, 2.3]],
+  ranna: [[5.4, SJO, -239.2], [4.6, SJO, -241.6], [2.6, SJO, -244.4], [0.6, SJO, -247], [-0.9, SJO, -249.2], [-1.5, SJO, -251.3]],
+  vallar: [{ vid: 0.44, star: [0.3, -245] }, { vid: 0.82, star: [-2.7, -248.9] }], lyft: [-1.6, -253.3],
+  kant: { z: [-258.6, -260.4, -264.2], h: 1.1 }, stock: { x: 1.3, b: 1.5, langd: 3.8 }, valv: [-267, -272.2], oppning: 1.75,
+  hem: [2.2, -276.6], mammas: [[1.6, -229.6], [7.5, -228.8], [12.2, -231.5], [12.5, -245], [12.4, -262], [11.8, -273], [8.6, -277.4], [4.4, -277.8]],
+  mur: { z: -280.7, h: 2.6 },
 };
 /** Lyktor med varmt ljus, granar och stenar som står där man kan gå: x, höjden på marken, z och för granarna hur höga de är. Allt har en kropp. */
-export const LYKTOR: P3[] = [[5.6, A, 1.4], [-7.4, A, -21.9], [-9.2, A, -66.4], [5.6, T, -84.6], [-6.4, T, -91.2], [-5.4, R3, -155.4], [-6.3, R3, -182.6], [-8.4, I2, -203.4], [5.2, S, -254.6]];
-export const GRANAR: [...P3, number][] = [[-12, A, -0.4, 4.4], [12.4, A, -0.8, 3.6], [-12.9, A, -23, 5], [12.4, A, -49.4, 4.2], [-12.4, A, -47.6, 5.2], [-12.6, A, -68.6, 4.6], [11.8, T, -80.6, 4.4], [-12.4, T, -82.6, 5], [12.3, R3, -152.4, 3.8], [-12.2, R3, -160.6, 4.4], [-11.8, S, -259.6, 4.2], [11.9, S, -255.4, 3.6]];
-export const STENAR: [...P3, number][] = [[10.2, A, 1.2, 0.9], [-12.7, A, -15.2, 0.7], [-10.4, A, -39.4, 0.9], [11.6, A, -56.2 + 4, 0.8], [9.8, 0, -66.4, 0.9], [9.4, T, -89, 0.8], [-10.6, R3, -152, 0.9], [9.8, R3, -161.6, 0.8], [12.6, S, -261.4, 0.7]];
+export const LYKTOR: P3[] = [[5.6, A, 1.4], [-7.4, A, -21.9], [-9.2, A, -66.4], [5.6, T, -84.6], [-6.4, T, -91.2], [-5.4, R3, -155.4], [-6.3, R3, -182.6], [-8.4, I2, -203.4], [5.2, S, -312.6]];
+export const GRANAR: [...P3, number][] = [[-12, A, -0.4, 4.4], [12.4, A, -0.8, 3.6], [-12.9, A, -23, 5], [12.4, A, -49.4, 4.2], [-12.4, A, -47.6, 5.2], [-12.6, A, -68.6, 4.6], [11.8, T, -80.6, 4.4], [-12.4, T, -82.6, 5], [12.3, R3, -152.4, 3.8], [-12.2, R3, -160.6, 4.4], [-11.8, S, -317.6, 4.2], [11.9, S, -313.4, 3.6]];
+export const STENAR: [...P3, number][] = [[10.2, A, 1.2, 0.9], [-12.7, A, -15.2, 0.7], [-10.4, A, -39.4, 0.9], [11.6, A, -56.2 + 4, 0.8], [9.8, 0, -66.4, 0.9], [9.4, T, -89, 0.8], [-10.6, R3, -152, 0.9], [9.8, R3, -161.6, 0.8], [12.6, S, -319.4, 0.7]];
 /** Älgen som står mellan granarna uppe på väggen och tuggar. Den står på samma ställe hela tiden, så den har en kropp: bakdelen och bogen. */
 export const ALGEN = { x: 11.7, y: T, z: -84.1, vinkel: -1.22 };
 const algkropp = [-0.62, 0.56].map((fram) => ({ x: ALGEN.x + Math.sin(ALGEN.vinkel) * fram, y: ALGEN.y, z: ALGEN.z + Math.cos(ALGEN.vinkel) * fram, r: 0.6, h: 1.15 }));
@@ -98,7 +143,7 @@ const ISEN: Isflack = { x: 0, y: A, z: -8.9, b: 15, d: 5.2, jamn: 0.35 };
 const KROKEN = -109.5;
 export const STUBBEN = { x: -1.78, y: R2, z: KROKEN, r: 0.62, h: 0.95 };
 /** Den höga, spetsiga drivan längst bort på toppen, och åt vilket håll det som skymtar i den vetter. */
-export const TOPPDRIVAN = { x: 4.6, y: TOPP, z: -577.9, r: 1.35, h: 4.4, vinkel: -0.02 };
+export const TOPPDRIVAN = { x: 4.6, y: TOPP, z: -1075.9, r: 1.35, h: 4.4, vinkel: -0.02 };
 /** Hit upp drar repet den lilla innan den flyger in över kanten. */
 const UNDER_KROKEN: P3 = [8.8, T + 1.1, -71.7];
 export const FJALL: Fjallplan = {
@@ -129,7 +174,7 @@ export const FJALL: Fjallplan = {
     bro: flak(-8.4, -4.6, -27.6, -33.9, A, 4), biten: { p: [-10.6, A, -25.7], vrid: 0.4, l: 2.1 },
   },
   snogubbe: { x: -7.8, y: A, z: 0.6, r: 1.15, tag: 3 },
-  ripor: [[[8.4, A, -0.9], [-10.5, A, -40], [-10, T, -79], [9.6, R2, -109.4], [-9.4, R3, -150], [5.4, R3, -183], [7, S, -260]], [[-4.6, TOPP, -574]]],
+  ripor: [[[8.4, A, -0.9], [-10.5, A, -40], [-10, T, -79], [9.6, R2, -109.4], [-9.4, R3, -150], [5.4, R3, -183], [7, S, -318]], [[-4.6, TOPP, -1072]]],
   kanor: [{ id: 'iskanan', vag: [[11.4, 6.3, -43.3], [12.5, 5.9, -41.4], [12, 5.1, -38.8], [9.4, 4.5, -36.7], [6.2, A, -36.2]], bredd: 0.35, r: 1.05, fart: 7 }],
   is: [
     { yta: [-5.4, 5.4, -49.6, -38.8], y: A, r: 5.4, sno: [[0, -44.2, 1.1]] },
@@ -144,8 +189,8 @@ export const FJALL: Fjallplan = {
     { x: -6.6, y: 5.2, z: -60.4, b: 2.9, d: 2.8 },
     { x: -8.5, y: T, z: -87.4, b: 1.3, d: 1.1 }, { x: 9, y: T, z: -85.4, b: 1.2, d: 1 },
     { x: -8.2, y: R3, z: -160.4, b: 1.3, d: 1.1 },
-    { x: 2.1, y: S, z: -256.2, b: 2.6, d: 1.6, vrid: 0.1 },
-    { x: 2.4, y: TOPP, z: -568.6, b: 3, d: 1.8, vrid: -0.1 }, { x: -6.6, y: TOPP, z: -569.6, b: 1.3, d: 1.1 }, { x: 8.1, y: TOPP, z: -570.4, b: 1.1, d: 0.9 },
+    { x: 2.5, y: S, z: -314.2, b: 2.6, d: 1.6, vrid: 0.1 },
+    { x: 2.4, y: TOPP, z: -1066.6, b: 3, d: 1.8, vrid: -0.1 }, { x: -6.6, y: TOPP, z: -1067.6, b: 1.3, d: 1.1 }, { x: 8.1, y: TOPP, z: -1068.4, b: 1.1, d: 0.9 },
   ],
   isbitar: [
     // Stoppet: den stora knuffar, och när blocket är på väg skäller den lilla ner en istapp mitt för öppningen. Blocket slår i den och blir ett trappsteg.
@@ -169,30 +214,33 @@ export const FJALL: Fjallplan = {
   bjorn: {
     id: 'bjornen', y: I2, hem: [0, -216.5], ruta: [-2.6, 2.6, -217.6, -214.9], hogar: [[4.4, -205.2], [-4.4, -205.2]], hogR: 0.95,
     skydd: [[[6, -211.4], [-6, -211.4]], [[6, -218.6], [-6, -218.6]]], skakar: -210.2,
-    block: [[4.4, -212.5, 1], [-4.4, -212.5, 1], [4.3, -218.7, 1], [-3.8, -218.2, 0.95]], kanter: [-222.6, -226.4], ramp: { x: [2.9, 5.2], z: [-228.7, -231.2, -232.3], h: 0.9 },
+    block: [[4.4, -212.5, 1], [-4.4, -212.5, 1], [4.3, -218.7, 1], [-3.8, -218.2, 0.95]], kanter: [-222.6, -226.4], ramp: { x: [2.9, 5.2], z: [-286.7, -289.2, -290.3], h: 0.9 },
     gran: { stam: [-8.3, -220.2], spets: [-6.3, I2 + 1.3, -219.35], duns: [-3.5, -217.3] },
-    stopp: [1.6, -230.2], ide: { x: -8.4, z: -225.1, r: 1.35, vinkel: 0.9 }, vallar: [[[-8.8, -228.4], [-0.8, -231.7]], [[9.4, -228.4], [5.9, -231.4]]],
+    stopp: [1.6, -229.6], ide: { x: 7.8, z: -278, r: 1.35, vinkel: -0.9 }, vallar: [[[-8.8, -286.4], [-0.8, -289.7]], [[9.4, -286.4], [5.9, -289.4]]],
   },
+  unge: UNGEN,
   gondol: {
-    id: 'gondolen', fran: [1.6, I2, -234.2], till: [1.6, B + 0.55, -246.9], master: [[1.6, 19.85, -231.9], [1.6, 25.82, -249.6]],
+    id: 'gondolen', fran: [1.6, I2, -292.2], till: [1.6, B + 0.55, -304.9], master: [[1.6, 19.85, -289.9], [1.6, 25.82, -307.6]],
     klumpar: [2.9, 4.6, 6.9, 8.9, 10.2, 11.4, 12.4], byar: [{ at: 5.2, sida: 1 }, { at: 7.4, sida: -1 }, { at: 10.4, sida: 1 }], tradar: [9.3, 10.5, 11.6, 12.6, 13.2],
-    kana: [[1.6, B, -246.9], [1.4, B - 0.33, -248.2], [0.2, 19.17, -250.2], [-2.2, 18.12, -252.1], [-5, 17.68, -252.9], [-7.4, S, -253.2]],
-    slut: { vrid: 1.35, stig: -0.42, lut: -0.3 }, ut: [[-6.4, S, -256.4], [-4.9, S, -256.9]], nara: 3.8,
+    kana: [[1.6, B, -304.9], [1.4, B - 0.33, -306.2], [0.2, 19.17, -308.2], [-2.2, 18.12, -310.1], [-5, 17.68, -310.9], [-7.4, S, -311.2]],
+    slut: { vrid: 1.35, stig: -0.42, lut: -0.3 }, ut: [[-6.4, S, -314.4], [-4.9, S, -314.9]], nara: 3.8,
   },
   slade: SLADEN,
+  lavin: LAVINEN,
+  lift: LIFTEN,
   // På den lugna platsen ovanför isväggen, på var sin sida om vägen till skålen.
   krig: { mitt: [0, T, -79.3], vall: 4.9, hund: 6.3, langd: 1.3, h: 0.72, stolpar: [4.9, 7.7] },
-  rulle: { id: 'vallen', topp: [9, B, -246.9], sidor: [7.4, 10.3], hogar: [[7.8, -249.4], [10.1, -252], [7.9, -254.8]], vall: { fram: -258.7, bak: -260.2, x: [-14, 14], y: S, h: 1.95 }, stannar: -262.2 },
+  rulle: { id: 'vallen', topp: [9, B, -304.9], sidor: [7.4, 10.3], hogar: [[7.8, -307.4], [10.1, -310], [7.9, -312.8]], vall: { fram: -316.7, bak: -318.2, x: [-14, 14], y: S, h: 1.95 }, stannar: -320.2 },
   choklad: {
-    id: 'chokladen', termos: [-5.3, S, -263], mugg: [-3.9, S, -262.9], rem: [-7.2, S, -262.9],
-    is: [[-0.45, -262.6, 0.5], [0.6, -264.5, 0.5], [1.65, -262.6, 0.5]], rep: [4.1, S, -264.7], pale: [2.4, S, -266.4], bak: 2.4,
+    id: 'chokladen', termos: [-5.3, S, -761], mugg: [-3.9, S, -760.9], rem: [-7.2, S, -760.9],
+    is: [[-0.45, -760.6, 0.5], [0.6, -762.5, 0.5], [1.65, -760.6, 0.5]], rep: [4.1, S, -762.7], pale: [2.4, S, -764.4], bak: 2.4,
   },
   // Isbågens två ben, iskroken, stammen som lutar ut över kanten och linbanans två stolpar med sina stag.
-  hinder: [TOPPDRIVAN, STUBBEN, { x: -0.65, y: I2, z: -231.9, r: 0.2, h: 3 }, { x: 3.9, y: S, z: -250, r: 0.24, h: 5 }, { x: 5.9, y: S, z: -252.2, r: 0.14, h: 1.6 }, { x: 0, y: A, z: -44.2, r: 0.35, h: 1.6 }, { x: -3.3, y: A, z: -27, r: 0.55, h: 3 }, { x: 6.7, y: A, z: -27.6, r: 0.55, h: 3 },
+  hinder: [...liftkroppar(LIFTEN), TOPPDRIVAN, STUBBEN, { x: -0.65, y: I2, z: -289.9, r: 0.2, h: 3 }, { x: 3.9, y: S, z: -308, r: 0.24, h: 5 }, { x: 5.9, y: S, z: -310.2, r: 0.14, h: 1.6 }, { x: 0, y: A, z: -44.2, r: 0.35, h: 1.6 }, { x: -3.3, y: A, z: -27, r: 0.55, h: 3 }, { x: 6.7, y: A, z: -27.6, r: 0.55, h: 3 },
     { x: KROKAR.rep2[0], y: T, z: KROKAR.rep2[1], r: 0.6, h: 3 }, { x: KROKAR.rep3[0], y: T, z: KROKAR.rep3[1], r: 0.35, h: 3 }, { x: -6.2, y: A, z: -24.6, r: 0.16, h: 1 }, { x: -6.4, y: A, z: -70.4, r: 0.16, h: 1 }, { x: 2.6, y: T, z: -75.4, r: 0.16, h: 1 }, { x: ELDEN[0], y: ELDEN[1], z: ELDEN[2], r: 0.55, h: 0.9 },
     ...algkropp, ...LYKTOR.map(([x, y, z]) => ({ x, y, z, r: 0.16, h: 2.2 })), ...GRANAR.map(([x, y, z]) => ({ x, y, z, r: 0.45, h: 3 })), ...STENAR.map(([x, y, z, r]) => ({ x, y, z, r: r * 0.85, h: r * 1.1 }))],
   // Bakom den höga drivan på toppen.
-  stup: [[5.4, -579.8, 0.6]],
+  stup: [[5.4, -1077.8, 0.6]],
   // Skaret mellan tunnlarna och norrskenet, där det blåser rakt emot.
   blast: { id: 'blasten', yta: [-H - 1, H + 1, -157.2, -148.4], y: R3 },
   slunga: { id: 'slungan', mitt: [0, A, -44.2], r: 5.4, rep: 4.5, till: [4.6, AS, -54.8], as: [-H, H, -57, -52], topp: AS, boll: [1.2, -54], steg: 1.2 },
@@ -379,30 +427,47 @@ const moment: Moment[] = [
   { id: 'hogstjarnan', scen: 2, z: -188, x: -2.4, extra: true, nara: 20, klar: (v) => v.ben.has(2), skall: ljusvagen('bage2', 1, [-8.5, -198.5]), klibb: (v, i) => (bage(v, 'bage2').klar ? null : hallbandet('bage2')(v, i)) },
   // Isbjörnen: rulla dig vit, locka åt varandra och spring mot linbanan när hon har märkt er.
   { id: 'bjornen', scen: 2, z: -212, direkt: true, nara: LANGT, klar: (v) => f(v).bjornen.lost, skall: (v, i) => langsBagen(v, i, 'bage2') ?? f(v).bjornen.mal(i), klibb: (v, i) => langsBagen(v, i, 'bage2') ?? f(v).bjornen.mal(i) },
+  // Björnens unge: den lilla knuffar flaket i land, och den stora bär ungen hem. Allt styrs av `bjornungen.ts`.
+  { id: 'bjornungen', scen: 2, z: -262, direkt: true, nara: LANGT, klar: (v) => f(v).ungen.klar, skall: (v, i) => f(v).ungen.mal(i), klibb: (v, i) => f(v).ungen.mal(i) },
   // Linbanan: den stora drar och den lilla skäller loss isen. Allt styrs av `gondolen.ts`.
-  { id: 'gondolen', scen: 2, z: -236, direkt: true, nara: LANGT, klar: (v) => f(v).gondolen.lage === 'framme' && v.hundar.every((h) => h.ombord !== 'gondol'), skall: () => null, klibb: () => null },
+  { id: 'gondolen', scen: 2, z: -294, direkt: true, nara: LANGT, klar: (v) => f(v).gondolen.lage === 'framme' && v.hundar.every((h) => h.ombord !== 'gondol'), skall: (v, i) => tillGondolen(v, i), klibb: (v, i) => tillGondolen(v, i) },
   // ---------- Scen 4: Släden ----------
   // Vallen: den stora rullar ihop sig på krönet, den lilla puttar, och bollen växer hela vägen ner tills den går rakt igenom.
-  medVagen({ id: 'vallen', scen: 3, z: -257, nara: LANGT, klar: (v) => f(v).rulle.klar, fel: (v, i) => v.hundar[i].z < -259.4 && !v.hundar[i].ombord,
-    skall: (v, i) => { const q = f(v).rulle, [x, , z] = q.d.topp; return uppfran(v.hundar[i]) ?? (q.lage === 'vickar' ? { x, z: z + 1.3, gor: 'skall', nara: 0.7 } : q.lage === 'rullar' ? { x: q.x, z: -256, nara: 1.5 } : { x: x - 1.9, z: z + 0.6, nara: 0.4 }); },
+  medVagen({ id: 'vallen', scen: 3, z: -315, nara: LANGT, klar: (v) => f(v).rulle.klar, fel: (v, i) => v.hundar[i].z < -317.4 && !v.hundar[i].ombord,
+    skall: (v, i) => { const q = f(v).rulle, [x, , z] = q.d.topp; return uppfran(v.hundar[i]) ?? (q.lage === 'vickar' ? { x, z: z + 1.3, gor: 'skall', nara: 0.7 } : q.lage === 'rullar' ? { x: q.x, z: -314, nara: 1.5 } : { x: x - 1.9, z: z + 0.6, nara: 0.4 }); },
     klibb: (v, i) => { const [x, , z] = f(v).rulle.d.topp; return v.hundar[i].ombord ? null : uppfran(v.hundar[i]) ?? { x, z, gor: 'skall', nara: 0.7 }; } },
-  -260.3, (v, i) => (v.hundar[i].z < -260.3 ? null : v.hundar[i].z > -258 && Math.abs(v.hundar[i].x - f(v).rulle.hal) > 0.9 ? { x: f(v).rulle.hal, z: -257.4, nara: 0.5 } : { x: f(v).rulle.hal, z: -261.6, nara: 0.4 })),
+  -318.3, (v, i) => (v.hundar[i].z < -318.3 ? null : v.hundar[i].z > -316 && Math.abs(v.hundar[i].x - f(v).rulle.hal) > 0.9 ? { x: f(v).rulle.hal, z: -315.4, nara: 0.5 } : { x: f(v).rulle.hal, z: -319.6, nara: 0.4 })),
+  // Lavinen: den lilla skäller upp bommen, och skallet får hela fjället att släppa. Allt styrs av `lavinen.ts`.
+  { id: 'lavinen', scen: 3, z: -322, direkt: true, nara: LANGT, klar: (v) => f(v).lavin.lage === 'framme',
+    skall: (v) => (f(v).lavin.lage === 'vantar' ? { x: LAVINEN.bom[0] - 0.6, z: LAVINEN.bom[2] + 1.8, gor: 'skall', nara: 0.8 } : null), klibb: (v) => (f(v).lavin.lage === 'vantar' ? { x: LAVINEN.bom[0] + 1.6, z: LAVINEN.bom[2] + 2.6, nara: 0.8 } : null) },
+  // Ankarliften: var och en ställer sig på sin sida om bygeln och trycker.
+  { id: 'liften', scen: 3, z: -577, nara: LANGT, klar: (v) => f(v).lift.lage === 'framme', skall: (v, i) => tillLiften(v, i), klibb: (v, i) => tillLiften(v, i) },
   // Släden har frusit fast: den stora tippar termosen, den lilla dricker och smälter isen, och så drar den stora loss den innan det fryser igen.
-  { id: 'chokladen', scen: 3, z: -263, nara: 14, klar: (v) => f(v).choklad.klar, skall: (v, i) => smalta(v, i), klibb: (v) => { const q = f(v).choklad; return q.mugg < 1 && !q.varm && !q.loss ? { x: q.d.rem[0], z: q.d.rem[2], gor: 'hall', nara: 0.7 } : { x: q.d.rep[0], z: q.d.rep[2], gor: 'hall', nara: 0.7 }; } },
-  { id: 'sladen', scen: 3, z: -265, klar: (v) => f(v).slade.lage !== 'vantar', skall: (v, i) => vidSladen(v, i), klibb: (v, i) => vidSladen(v, i) },
-  { id: 'aket', scen: 3, z: -543, direkt: true, nara: LANGT, klar: (v) => f(v).slade.lage === 'framme' && v.hundar.every((h) => h.z < -551), skall: () => null, klibb: () => null },
+  { id: 'chokladen', scen: 3, z: -761, nara: 14, klar: (v) => f(v).choklad.klar, skall: (v, i) => smalta(v, i), klibb: (v) => { const q = f(v).choklad; return q.mugg < 1 && !q.varm && !q.loss ? { x: q.d.rem[0], z: q.d.rem[2], gor: 'hall', nara: 0.7 } : { x: q.d.rep[0], z: q.d.rep[2], gor: 'hall', nara: 0.7 }; } },
+  { id: 'sladen', scen: 3, z: -763, klar: (v) => f(v).slade.lage !== 'vantar', skall: (v, i) => vidSladen(v, i), klibb: (v, i) => vidSladen(v, i) },
+  { id: 'aket', scen: 3, z: -1041, direkt: true, nara: LANGT, klar: (v) => f(v).slade.lage === 'framme' && v.hundar.every((h) => h.z < -1049), skall: () => null, klibb: () => null },
   // Två ändar sticker upp ur snön. Var och en biter i sin, och så drar de fram halsduken.
-  { id: 'halsduken', scen: 3, z: -576, klar: (v) => f(v).halsduk.loss > 0, skall: (v, i) => vidHalsduken(v, i), klibb: (v, i) => vidHalsduken(v, i) },
-  ...fynd('fyndet', 3, -576, 0),
+  { id: 'halsduken', scen: 3, z: -1074, klar: (v) => f(v).halsduk.loss > 0, skall: (v, i) => vidHalsduken(v, i), klibb: (v, i) => vidHalsduken(v, i) },
+  ...fynd('fyndet', 3, -1074, 0),
 ];
 moment.forEach((m) => (m.skall = runtVannen(m.skall)));
 function vidHalsduken(v: Varld, i: 0 | 1): Mal | null {
   const [x, , z] = f(v).halsduk.anden(i, 0);
   return v.hundar[i].ombord ? null : { x: x * 1.15, z: z + 0.3, gor: 'skall', nara: 0.5 };
 }
+/** Uppför rampen och ut mot kanten, där de kastar sig i. */
+function tillGondolen(v: Varld, i: 0 | 1): Mal | null {
+  const { gondolen: g } = f(v), [x, , z] = FJALL.gondol.fran, h = v.hundar[i], sida = i === v.med('skall') ? 0.7 : -0.5;
+  if (g.lage !== 'vantar' || g.iKorgen(i)) return null;
+  // Den som står vid kanten bredvid gondolen går inåt först, annars leder den raka vägen ut över stupet.
+  return h.z > z + 6.5 || Math.abs(h.x - x) > 3 ? { x: x + sida, z: z + 5.6, nara: 0.5 } : { x: x + sida * 0.6, z: z + 1.2, nara: 0.2 };
+}
+function tillLiften(v: Varld, i: 0 | 1): Mal | null {
+  return v.hundar[i].ombord ? null : f(v).lift.mal(i);
+}
 /** Upp till krönet från platån: ut till höger först, förbi stolpen och dess stag. */
 function uppfran(h: { x: number; z: number }): Mal | null {
-  return h.z < -248.6 && h.z > -258.8 && h.x < 7.2 ? { x: 8.6, z: Math.min(h.z, -254.2), nara: 0.8 } : null;
+  return h.z < -306.6 && h.z > -316.8 && h.x < 7.2 ? { x: 8.6, z: Math.min(h.z, -312.2), nara: 0.8 } : null;
 }
 /** Till muggen när den är full, och sedan runt släden till den klump som är hårdast. */
 function smalta(v: Varld, i: 0 | 1): Mal | null {
@@ -522,6 +587,9 @@ function trappan(v: Varld, i: 0 | 1): Mal | null {
 /** Mitt på en ramp, i luften där släden flyger. */
 const iLuften = (nr: number, ramp: number, dz = 0): Godis => { const q = SLADEN.sprickor[nr]; return vid(3, ramp, banhojd(SLADEN, q.z + dz) + ramphojd(q, q.z + dz) + 1, q.z + dz); };
 const paBanan = (x: number, z: number): Godis => vid(3, x, banhojd(SLADEN, z) + 1, z);
+/** I backen där lavinen går: x, z och hur högt över marken, om man ska hoppa. */
+const iBacken = (...p: [x: number, z: number, y?: number][]): Godis[] => p.map(([x, z, y = 0.7]) => vid(3, x, hojdlinje(BACKEN, z) + y, z));
+const paLiften = (...p: [x: number, z: number][]): Godis[] => p.map(([x, z]) => vid(3, x, hojdlinje(BACKEN, z) + 0.7, z));
 /** På en båge av norrsken. */
 const paBagen = (nr: number, vag: number, ...f: number[]): Godis[] => f.map((q) => { const [x, y, z] = kurva(FJALL.bagar[nr].vagar[vag], q); return vid(2, x, y + 0.8, z); });
 const paKanan = (...f: number[]): Godis[] => f.map((q) => { const [x, y, z] = kurva(FJALL.kanor[0].vag, q); return vid(0, x, y + 0.7, z); });
@@ -535,34 +603,38 @@ const iByn = (g: number, sida: number): Godis => { const { fran, till } = FJALL.
 const iDrivan = (scen: number, x: number, mark: number, z: number): Godis => vid(scen, x, mark + 0.5, z, { sticker: true });
 const godis: Godis[] = [
   // Isväggen
-  ...[-1, 1].flatMap((s) => [-5.2, -12.6].map((z) => vid(0, s * 2, A + 0.7, z))), vid(0, 0, A + 0.7, -15.4), ...iSvingen(0, -0.2, 0.3), vid(0, 1, 0.7, -20),
+  ...[-1, 1].flatMap((s) => [-5.2, -12.6].map((z) => vid(0, s * 2, A + 0.7, z))), ...iSvingen(0, -0.2, 0.3), vid(0, 1, 0.7, -20),
   ...paKanan(0.3, 0.75), vid(0, 10.1, 7, -44.6),
-  ...iSvingen(1, -0.1, 0.35), vid(0, 11.6, HY + 0.7, -71.8), vid(0, 12.7, HY + 0.7, -70.2), ...rad(0, 2, -78.4, -82, (i) => 1.2 - i * 1.6, T + 0.7),
+  ...iSvingen(1, -0.1, 0.35), vid(0, 11.6, HY + 0.7, -71.8), vid(0, 12.7, HY + 0.7, -70.2), vid(0, 1.2, T + 0.7, -78.4),
   iDrivan(0, 12, A, 5), iDrivan(0, 2.6, 0, -30.6), iDrivan(0, 12.2, A, -31), iDrivan(0, -12, T, -87),
   // Istunnlarna
-  ...rad(1, 2, -95.4, -98.4, () => 0, T + 0.7), vid(1, -4.6, T + 0.7, -99.6), vid(1, 5.2, T + 0.7, -100.4), vid(1, 10.4, T + 0.7, -98), vid(1, -10.6, T + 0.7, -97.6),
-  vid(1, -9, R2 + 0.7, -108), vid(1, 9, R2 + 0.7, -108), vid(1, 4.4, R2 + 0.7, -111.4), vid(1, -6, R2 + 0.7, -117), vid(1, -10.4, R2 + 0.7, -113.4),
-  vid(1, 0, R2 + 0.9, -123.6), vid(1, 3.4, R2 + 0.7, -128.6), vid(1, 2.4, R2 + 0.7, -139.4), vid(1, -3.2, R2 + 0.7, -141),
-  ...rad(1, 3, -149, -153.4, (i) => Math.sin(i * 1.5) * 1.4 - 0.5, R3 + 0.7),
+  ...rad(1, 2, -95.4, -98.4, () => 0, T + 0.7), vid(1, -4.6, T + 0.7, -99.6), vid(1, 5.2, T + 0.7, -100.4), vid(1, 10.4, T + 0.7, -98),
+  vid(1, -9, R2 + 0.7, -108), vid(1, 9, R2 + 0.7, -108), vid(1, 4.4, R2 + 0.7, -111.4), vid(1, -10.4, R2 + 0.7, -113.4),
+  vid(1, 0, R2 + 0.9, -123.6), vid(1, 2.4, R2 + 0.7, -139.4), vid(1, -3.2, R2 + 0.7, -141),
+  ...rad(1, 2, -149, -153.4, (i) => Math.sin(i * 1.5) * 1.4 - 0.5, R3 + 0.7),
   iDrivan(1, 12.2, T, -102.6), iDrivan(1, -12.2, R2, -107.6), iDrivan(1, 12.2, R2, -138),
   // Norrskensvägen
-  vid(2, 4.6, 13.1, -169), ...paBagen(0, 0, 0.25, 0.5, 0.75), ...paBagen(1, 0, 0.2, 0.5, 0.8), ...paBagen(1, 1, 0.45, 0.75),
-  vid(2, -9.2, STJARN + 0.7, -199.4), vid(2, 6, I2 + 0.7, -208.2), vid(2, -6, I2 + 0.7, -208.2), vid(2, 6, I2 + 0.7, -215), vid(2, -6, I2 + 0.7, -215), vid(2, 1.6, I2 + 1.25, -222.9), vid(2, 1.6, I2 + 1.25, -226.7), iByn(6.4, -1), iByn(8.6, 1),
-  iDrivan(2, -11.6, 12.4, -168), iDrivan(2, -5, R3, -186.2), iDrivan(2, -9.4, I2, -202.6), iDrivan(2, 9.4, I2, -221),
+  vid(2, 4.6, 13.1, -169), ...paBagen(0, 0, 0.25, 0.5, 0.75), ...paBagen(1, 0, 0.3, 0.7), ...paBagen(1, 1, 0.45, 0.75),
+  vid(2, -9.2, STJARN + 0.7, -199.4), vid(2, 6, I2 + 0.7, -208.2), vid(2, -6, I2 + 0.7, -208.2), vid(2, 8.4, SJO + 0.7, -243), vid(2, -8.6, SJO + 0.7, -240.6), vid(2, 1.6, I2 + 1.25, -226.7), iByn(6.4, -1), iByn(8.6, 1),
+  iDrivan(2, -11.6, 12.4, -168), iDrivan(2, -5, R3, -186.2), iDrivan(2, -9.4, I2, -202.6), iDrivan(2, 8.3, I2, -256.8),
   // Släden
-  vid(3, 6.4, S + 0.7, -262), paBanan(-1.5, -293), iLuften(0, -3), paBanan(3, -319), iLuften(1, 3.2), paBanan(0.6, -370.4), iLuften(2, -3.6), paBanan(0, -400),
-  iLuften(3, 0, 1.4), iLuften(3, 0, -1.4), paBanan(0.4, -433), iLuften(4, 1.8, 1.1), iLuften(4, 1.8, -1.3), paBanan(0.6, -479),
-  ...iHoppet(0.3, 0.65), vid(3, 3.6, TOPP + 0.7, -569),
-  iDrivan(3, -11.6, S, -253.6), iDrivan(3, 11.4, S, -264), iDrivan(3, 9.4, TOPP, -572), iDrivan(3, -9, TOPP, -569),
+  vid(3, 6.4, S + 0.7, -320),
+  ...iBacken([2.4, -342], [-1.4, -375, 1.5], [3.4, -394.5], [-2.6, -418], [1.6, -431.5, 1.25]), vid(2, -5.4, I2 + 1.8, -259.4), ...iBacken([0.8, -471], [-1.6, -505, 1.5], [2.6, -512.4]), vid(3, 3.4, D + 0.7, -561), ...paLiften([-1.85, -654], [1.5, -664]),
+  paBanan(-1.5, -791), iLuften(0, -3), iLuften(1, 3.2), paBanan(0.6, -868.4), iLuften(2, -3.6), 
+  iLuften(3, 0, 1.4), paBanan(0.4, -931), iLuften(4, 1.8, 1.1), paBanan(0.6, -977),
+  ...iHoppet(0.3, 0.65), vid(3, 3.6, TOPP + 0.7, -1067),
+  iDrivan(3, -11.6, S, -311.6), iDrivan(3, 11.4, S, -762), iDrivan(3, 9.4, TOPP, -1070), iDrivan(3, -9, TOPP, -1067),
 ];
 
 export const norrskensfjallet = tomBana({
   id: 'norrskensfjallet', miljo: 'fjall', nr: 'Kapitel 6', namn: 'Norrskensfjället', nasta: { nr: 'Kapitel 7', namn: 'Månen' }, vissling: 3.5,
-  start: [0, A, 0], bredd: BREDD, zMin: -584, zMax: 12,
+  start: [0, A, 0], bredd: BREDD, zMin: -1082, zMax: 12,
   scener: ['Isväggen', 'Istunnlarna', 'Norrskensvägen', 'Släden'],
   block: MARKEN, godis, ben: [{ x: 10.2, y: 7.5, z: -74.3 }, { x: -2.6, y: R2 + 0.5, z: -133.4 }, { x: -8.5, y: STJARN + 0.5, z: -198.9 }],
-  skalar: [{ x: 3.2, y: A, z: 3, scen: 0 }, { x: -3.1, y: T, z: -83, scen: 1 }, { x: 3, y: R3, z: -160, scen: 2 }, { x: -3, y: S, z: -255.5, scen: 3 }, { x: -3, y: TOPP, z: -564, scen: 3 }],
-  sak: { x: 0, y: TOPP, z: -576, typ: 'halsduk' },
+  // Kapitlet hade fem skålar till och med den 25 december 2026.
+  forrSkalar: [{ antal: 5, nu: [SKALNR.start, SKALNR.vaggen, SKALNR.blasten, SKALNR.kronet, SKALNR.toppen] }, { antal: 6, nu: [SKALNR.start, SKALNR.vaggen, SKALNR.blasten, SKALNR.kronet, SKALNR.dalen, SKALNR.toppen] }],
+  skalar: [{ x: 3.2, y: A, z: 3, scen: 0 }, { x: -3.1, y: T, z: -83, scen: 1 }, { x: 3, y: R3, z: -160, scen: 2 }, { x: -3.1, y: I2, z: -284, scen: 2 }, { x: -3, y: S, z: -313.5, scen: 3 }, { x: -3, y: D, z: -563, scen: 3 }, { x: -3, y: TOPP, z: -1062, scen: 3 }],
+  sak: { x: 0, y: TOPP, z: -1074, typ: 'halsduk' },
   moment,
-  egna: fjallet(FJALL, [{ id: 'kulan', z: -9 }, { id: 'snobron', z: -34 }, { id: 'slungan', z: -52 }, { id: 'proppen', z: -93 }, { id: 'stoppet', z: -104 }, { id: 'kroken', z: -123 }, { id: 'stora', z: -144 }, { id: 'lilla', z: -144 }, { id: 'blasten', z: -158 }, ...FJALL.bagar.map((q) => ({ id: q.id, z: q.knut[2] - 1 })), { id: 'bjornen', z: -212 }, { id: 'gondolen', z: -236 }, { id: 'vallen', z: -259 }, { id: 'chokladen', z: -264 }, { id: 'sladen', z: -543 }]),
+  egna: fjallet(FJALL, [{ id: 'kulan', z: -9 }, { id: 'snobron', z: -34 }, { id: 'slungan', z: -52 }, { id: 'proppen', z: -93 }, { id: 'stoppet', z: -104 }, { id: 'kroken', z: -123 }, { id: 'stora', z: -144 }, { id: 'lilla', z: -144 }, { id: 'blasten', z: -158 }, ...FJALL.bagar.map((q) => ({ id: q.id, z: q.knut[2] - 1 })), { id: 'bjornen', z: -212 }, { id: 'bjornungen', z: -262 }, { id: 'gondolen', z: -294 }, { id: 'vallen', z: -317 }, { id: 'lavinen', z: -544 }, { id: 'liften', z: -578 }, { id: 'chokladen', z: -762 }, { id: 'sladen', z: -1041 }]),
 });

@@ -6,6 +6,7 @@ import { ELDEN, FJALL, GRANAR, HOJD, LYKTOR, STENAR } from '../varldar/norrskens
 import { kallt, KANT, KONTUR, marksno, snofarg, styrka } from './fjallfarg';
 import { himlen, himmel, molnhav, NORRSKEN } from './fjallhimmel';
 import { molntussar } from './fjallmoln';
+import { BACKENS, backbitar } from './backmark';
 import { bakkant, Marken, markbitar, type Slag } from './fjallmark';
 import { driva, gran, klump, LYKTA, lyktglas, lyktstolpe } from './fjallvaxt';
 import { glsl, kontur, pa, remsa, slump, tiden, utanSkugga } from './former';
@@ -20,7 +21,7 @@ const STIGAR: P2[][] = [
   [[0.6, -50], [1.2, -54], [-1.4, -58], [-4.6, -64], [-5, -69.6]],
   [[2.4, -75], [1, -79], [0, -85], [0, -92], [0, -96]], [[0, -105], [0, -110]], [[0, -126.4], [0, -131.4]], [[0, -135.4], [0, -138]],
   [[-0.4, -145.6], [0, -152], [0.4, -159], [0, -166]], [[0, -176], [0.6, -181], [1.6, -188]], [[4.6, -201.4], [4.8, -208.6]],
-  [[0, -250.6], [0.4, -257], [0.6, -262]], [[0, -556], [0, -566], [0, -575]],
+  [[0, -308.6], [0.4, -315], [0.6, -320]], [[0, -1054], [0, -1064], [0, -1073]],
 ];
 /** Varma ljus i kylan: var de är och hur långt skenet når på snön. */
 export const LJUS: [x: number, y: number, z: number, r: number][] = [...LYKTOR.map(([x, y, z]): [number, number, number, number] => [x + LYKTA[0], y + 0.9, z, 4.2]), [ELDEN[0], ELDEN[1] + 0.4, ELDEN[2], 5.4]];
@@ -36,8 +37,8 @@ const tillStig = (x: number, z: number) => {
 };
 const slag: Slag = (x, y, z, ny) => {
   const is = z > -147 ? 1 : -1;
-  const niva = z > -73.2 ? 4 : z < -165.5 && z > -176.5 ? 16.1 : z < -268 && z > -510 ? banhojd(FJALL.slade, z) + 0.05 : 99;
-  const ner = niva > 90 ? 0 : klam((niva - y - 0.1) / (z < -268 ? 1.6 : 3.8), 0, 2);
+  const niva = z > -73.2 ? 4 : z < -165.5 && z > -176.5 ? 16.1 : z < -766 && z > -1008 ? banhojd(FJALL.slade, z) + 0.05 : 99;
+  const ner = niva > 90 ? 0 : klam((niva - y - 0.1) / (z < -766 ? 1.6 : 3.8), 0, 2);
   let varm = 0;
   for (const [lx, ly, lz, r] of LJUS) varm = Math.max(varm, 1 - Math.hypot(x - lx, (y - ly) * 1.2, z - lz) / r);
   return [is, ner, varm, ny > 0.6 && Math.abs(x) < 13 ? 1 - klam((tillStig(x, z) - 0.7) / 1.5) : 0];
@@ -152,7 +153,8 @@ function flanker(vy: Varldsvy, x0: number, z0: number) {
 /** Bygger marken och allt som står på den, och svarar på hur högt den ligger. `kall` är penseln för det som står still. Den stängs när hela kapitlet är byggt. */
 export function bygg(vy: Varldsvy, b: Bana) {
   const m = new Marken(b.block, FJALL.slade), linje = kontur(0.05, KONTUR), kall = new Kallpensel(), bakom = new Kallpensel(), plattor: { g: THREE.Object3D; bort: number }[] = [];
-  for (const [z0, z1, y0, langd, ruta] of [[24, -92.4, -2, 39, 0.36], [-91.8, -150.4, 6, 30, 0.36], [-149.8, -268.4, 9.2, 40, 0.42], [-267.8, -510, -6, 41, 0.52], [-546, -588, 19.4, 42, 0.42]]) for (const { g, kanter, z, d } of markbitar(m, z0, z1, y0, langd, slag, ruta)) {
+  const bitar = [[24, -92.4, -2, 39, 0.36], [-91.8, -150.4, 6, 30, 0.36], [-149.8, BACKENS[0] - 1, 9.2, 40, 0.42], [BACKENS[1] + 1, -766.4, 9.2, 40, 0.42], [-765.8, -1008, -6, 41, 0.52], [-1044, -1086, 19.4, 42, 0.42]].flatMap(([z0, z1, y0, langd, ruta]) => markbitar(m, z0, z1, y0, langd, slag, ruta));
+  for (const { g, kanter, z, d } of [...bitar, ...backbitar(slag)]) {
     const f = new THREE.Mesh(g, marksno), k = new THREE.Mesh(kanter, linje), inre = new THREE.Group(), grupp = new THREE.Group();
     f.receiveShadow = k.castShadow = true;
     inre.add(f, k);
@@ -160,12 +162,12 @@ export function bygg(vy: Varldsvy, b: Bana) {
     vy.rot.add(grupp);
     plattor.push({ g: grupp, bort: z - d / 2 });
     // Öarna på norrskensvägen syns långt bortifrån, som blå skuggor mot molnen. Inifrån tunnlarna syns de inte.
-    const o = z < -150 && z > -268, ytan = rader(g), kanten = rader(kanter), nu = { fran: 0, skugga: 0, syns: 0, kontur: 0 };
+    const o = z < -150 && z > BACKENS[0], ytan = rader(g), kanten = rader(kanter), nu = { fran: 0, skugga: 0, syns: 0, kontur: 0 };
     k.onBeforeShadow = () => kanten(nu.fran, nu.skugga);
     k.onAfterShadow = () => kanten(nu.syns, nu.kontur);
     // Bara raderna från bildens nederkant till dimman ritas. Det som ligger nedanför bilden kastar ändå skugga in i den.
     vy.bitar.push({ g: grupp, z, d: d + (o ? 98 : 0.6), klipp: (fran, till, kontur, skugga, syns = fran) => {
-      const langst = o ? -999 : till;
+      const langst = o ? -1097 : till;
       inre.visible = (!o || fran < -136 || z + d / 2 > till);
       Object.assign(nu, { fran, syns, skugga: o ? langst : Math.max(till, skugga), kontur: o ? langst : Math.max(till, kontur) });
       f.visible = ytan(syns, langst);
@@ -177,18 +179,18 @@ export function bygg(vy: Varldsvy, b: Bana) {
   for (const q of FJALL.is) isyta(vy, q);
 
   // ---------- Granar på vallarna ----------
-  const tathet = (z: number) => (z > -92 ? 0.62 : z < -270 && z > -505 ? 0.8 : 0);
+  const tathet = (z: number) => (z > -92 ? 0.62 : z < -768 && z > -1003 ? 0.8 : 0);
   /** Där stammarna står, så att renarna kan springa mellan dem. */
   const stammar: [x: number, z: number][] = GRANAR.map(([x, , z]) => [x, z]);
-  for (let z = 18; z > -505; z -= 2.1) for (const s of [-1, 1]) for (const rad of [0, 1, 2]) {
+  for (let z = 18; z > -1003; z -= 2.1) for (const s of [-1, 1]) for (const rad of [0, 1, 2]) {
     const n = Math.round(z * 10) + s * 7 + rad * 131;
-    if (slump(n, 1) > tathet(z) * (rad ? (rad > 1 && z < -270 ? 0.55 : 0.75) : 1)) continue;
-    const ut = z < -270 ? (Math.abs(z + 437) < 19 ? 14.6 : 10.8) : 15.2, x = s * (ut + rad * 3.6 + slump(n, 2) * 2.6), zz = z + slump(n, 3) * 1.8, h = (3.4 + slump(n, 4) * 2.6) * (rad ? 1.1 : 0.95);
-    if (z < -270 && FJALL.slade.sprickor.some((q) => q.granar.some(({ gran: [gx, gz] }) => Math.hypot(gx - x, gz - zz) < 3))) continue;
+    if (slump(n, 1) > tathet(z) * (rad ? (rad > 1 && z < -768 ? 0.55 : 0.75) : 1)) continue;
+    const ut = z < -768 ? (Math.abs(z + 935) < 19 ? 14.6 : 10.8) : 15.2, x = s * (ut + rad * 3.6 + slump(n, 2) * 2.6), zz = z + slump(n, 3) * 1.8, h = (3.4 + slump(n, 4) * 2.6) * (rad ? 1.1 : 0.95);
+    if (z < -768 && FJALL.slade.sprickor.some((q) => q.granar.some(({ gran: [gx, gz] }) => Math.hypot(gx - x, gz - zz) < 3))) continue;
     if (z > 11 && zz > bakkant(x) - 1.6) continue;
     stammar.push([x, zz]);
     // I dalen kastar bara de främsta skugga på banan.
-    (rad && z < -270 ? bakom : kall).lagg(zz, ...gran(h, Math.abs(n), rad ? 3 : h > 5 ? 5 : 4, rad > 0).map((g) => pa(g, x, m.yta(x, zz) - 0.12, zz, [(slump(n, 5) - 0.5) * 0.08, slump(n, 6) * 6, (slump(n, 7) - 0.5) * 0.1])));
+    (rad && z < -768 ? bakom : kall).lagg(zz, ...gran(h, Math.abs(n), rad ? 3 : h > 5 ? 5 : 4, rad > 0).map((g) => pa(g, x, m.yta(x, zz) - 0.12, zz, [(slump(n, 5) - 0.5) * 0.08, slump(n, 6) * 6, (slump(n, 7) - 0.5) * 0.1])));
   }
   bakom.klar(vy, 0.045, false);
   GRANAR.forEach(([x, y, z, h], i) => { kall.lagg(z, ...gran(h, i + 40).map((g) => pa(g, x, y - 0.08, z, [0, i, 0])), pa(driva(1.05, 0.26, 0.95, i), x, y, z)); });
@@ -213,8 +215,9 @@ export function bygg(vy: Varldsvy, b: Bana) {
 
   // ---------- Himlen ----------
   himlen(vy);
-  molnhav(vy, -140, -300, HOJD.R3 - 5.4, (z) => (z > -146.5 ? 20 : z < -262 ? 13 : 0));
-  const toppmoln = molnhav(vy, -505, -640, HOJD.R3 - 5.4);
+  molnhav(vy, -140, -376, HOJD.R3 - 5.4, (z) => (z > -146.5 ? 20 : z < -320 ? 13 : 0));
+  molnhav(vy, -646, -798, HOJD.R3 - 5.4, () => 13);
+  const toppmoln = molnhav(vy, -1003, -1138, HOJD.R3 - 5.4);
   // Tussarna ligger tätt runt öarnas fötter och glesare längre ut.
   const tussar: [number, number, number, number][] = [];
   const runt = (x: number, z: number, rx: number, rz: number, antal: number, nr: number) => { for (let i = 0; i < antal; i++) { const a = (i / antal) * Math.PI * 2 + slump(nr, i) * 0.8, s = 1.9 + slump(nr, i + 40) * 1.9; tussar.push([x + Math.cos(a) * (rx + s * 0.5), 10.6 + slump(nr, i + 20) * 0.8, z + Math.sin(a) * (rz + s * 0.4), s]); } };
@@ -223,14 +226,14 @@ export function bygg(vy: Varldsvy, b: Bana) {
   runt(-8.5, -198.5, 3.4, 3.4, 7, 3);
   runt(0, -226.5, 4.6, 4.6, 8, 4);
   for (let i = 0; i < 46; i++) { const s = i % 2 ? 1 : -1, z = -152 - (i / 46) * 104; tussar.push([s * (13 + slump(i, 51) * 26), 10.4 + slump(i, 52) * 0.9, z, 2.4 + slump(i, 53) * 3.2]); }
-  for (let i = 0; i < 9; i++) tussar.push([(i - 4) * 5.4 + slump(i, 61) * 2, 10.6 + slump(i, 62), -247 - Math.abs(i - 4) * 0.4 + slump(i, 63) * 2, 2.6 + slump(i, 64) * 1.6]);
+  for (let i = 0; i < 9; i++) tussar.push([(i - 4) * 5.4 + slump(i, 61) * 2, 10.6 + slump(i, 62), -305 - Math.abs(i - 4) * 0.4 + slump(i, 63) * 2, 2.6 + slump(i, 64) * 1.6]);
   molntussar(vy, tussar, true);
-  molntussar(vy, Array.from({ length: 48 }, (_, i) => { const a = (i / 48) * Math.PI * 2 + slump(i, 71), r = 21 + slump(i, 72) * 32; return [Math.cos(a) * r, 10.4 + slump(i, 73) * 1.4, -567 + Math.sin(a) * r, 2.8 + slump(i, 74) * 3.6]; }));
-  flanker(vy, 0, -567);
+  molntussar(vy, Array.from({ length: 48 }, (_, i) => { const a = (i / 48) * Math.PI * 2 + slump(i, 71), r = 21 + slump(i, 72) * 32; return [Math.cos(a) * r, 10.4 + slump(i, 73) * 1.4, -1065 + Math.sin(a) * r, 2.8 + slump(i, 74) * 3.6]; }));
+  flanker(vy, 0, -1065);
   // Drivor på båda sidor om luckan där släden åker ner, så att kanten inte är rak.
-  for (const [x, b, h] of [[-3.9, 1.5, 0.62], [-6.4, 2.1, 1.05], [-9.3, 1.9, 0.8], [-12, 2.4, 1.2], [4.6, 1.6, 0.7], [7.3, 2.3, 1.15], [10.4, 1.9, 0.75], [12.9, 2.3, 1.1]]) kall.lagg(-268.3, pa(driva(b, h, 1.15, Math.round(x * 7) + 200), x, m.yta(x, -268.3) - 0.1, -268.3));
+  for (const [x, b, h] of [[-3.9, 1.5, 0.62], [-6.4, 2.1, 1.05], [-9.3, 1.9, 0.8], [-12, 2.4, 1.2], [4.6, 1.6, 0.7], [7.3, 2.3, 1.15], [10.4, 1.9, 0.75], [12.9, 2.3, 1.1]]) kall.lagg(-766.3, pa(driva(b, h, 1.15, Math.round(x * 7) + 200), x, m.yta(x, -766.3) - 0.1, -766.3));
   // En vägg av moln bakom hoppbacken, som släden flyger rakt igenom.
-  molntussar(vy, Array.from({ length: 39 }, (_, i) => { const rad = Math.floor(i / 13); return [((i % 13) - 6 + (rad % 2) * 0.5) * 4.7 + slump(i, 81) * 2.4, 0.6 + rad * 4 + slump(i, 82) * 1.5, -515.5 - slump(i, 83) * 4 - rad * 1.6, 4.6 + slump(i, 84) * 2.2]; }));
+  molntussar(vy, Array.from({ length: 39 }, (_, i) => { const rad = Math.floor(i / 13); return [((i % 13) - 6 + (rad % 2) * 0.5) * 4.7 + slump(i, 81) * 2.4, 0.6 + rad * 4 + slump(i, 82) * 1.5, -1013.5 - slump(i, 83) * 4 - rad * 1.6, 4.6 + slump(i, 84) * 2.2]; }));
   let egna = false;
   vy.uppdatera.push(() => {
     if (egna) return;
