@@ -109,6 +109,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - `packa` (`packa.ts`) slår ihop likadana hörn i en ny värld före den första bilden, så att formerna tar en tredjedel av minnet. En form som ändras medan man spelar ska därför ha `setUsage(THREE.DynamicDrawUsage)` på listorna som skrivs om, annars pekar de fel.
 - En himmel målas efter allt som är tätt: `renderOrder` 5 och längst bort (`gl_Position.z=gl_Position.w*.99999`), så att bara det som syns av den räknas ut. Det som inte syns i en yta ska inte heller räknas ut, till exempel is där det bara finns snö.
 - Bredden och färgen på en `kontur()` är värden utifrån, så att alla konturer delar på ett program. Baka aldrig in tal i en skuggare i onödan.
+- Lägg aldrig material, funktioner eller formler i ett materials `userData`. `clone()` kopierar det som text, och då stannar spelet när kopian ritas. Använd en `WeakMap` (`recepten` i `former.ts`, `tvillingar` i `sikten.ts`).
 - En värld eller scen som är slut lämnar tillbaka sitt minne med `slapp()` i `former.ts`.
 - Fysikmotorn (Rapier) är inbakad som text i sitt paket och var nästan halva koden. `vite.config.ts` gör den till en egen fil i bygget, och `hamtaMotorn` i `varld.ts` hämtar den redan när sidan öppnas.
 - Block kan vridas (`vrid` i `Block`). Fråga `kanterna(block)` efter ytterkanterna, räkna dem aldrig själv.
@@ -345,5 +346,6 @@ Banan i `src/varldar/`, reglerna i `src/regler/` och bilden i `src/spelskarm/` f
 ## Kommandon
 
 - `npm run dev`, `npm test` (reglerna), `npm run typer`, `npm run build`
+- `npm run scener` – startar alla kapitel från sina kort i det färdiga bygget och spolar igenom scenerna på en minut. Kör det före varje push: ett material som går sönder i ett kapitel märks ofta först i ett annat.
 - `npm run test:e2e` – riktig Chrome och riktiga anslutningstjänster, kräver bygge och nät. Bilder hamnar i `tester/e2e/bilder/`: granska dem innan något kallas klart.
 - Push till `main` testar, bygger och publicerar på GitHub Pages. Tangenten 0 visar mätvärden i spelet.
