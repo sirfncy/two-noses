@@ -105,6 +105,10 @@ export function jakt(s: Scen): Del {
     // Den vajar och knakar innan den faller, slår i och studsar till.
     const ner = fagel_ ? mjuk(fall, 0.35, 1) : jatte ? fall : fall ** 2.1, landat = fallit[k], vaj = fall > 0 ? 0 : Math.sin(t * 1.3 + k) * 0.012 * (1 + 2 * mjuk(D.trad[k].z + 40 - J.z, 0, 20));
     let vinkel = rak * (1 - ner) + vaj + (fagel_ ? 0 : Math.max(0, darr(landat, 17, 6)) * 0.035);
+    // Den svingar in från träden vid sidan när man kommer närmare. Annars står alla stammar på rad i diset, som bleka ränder framför vulkanen.
+    const langt = fall === 0 && vy.kamera ? vy.kamera.position.z - q.z : 0;
+    vinkel += 0.85 * mjuk(langt, 43, 52);
+    b.rot.visible = langt < 53;
     // Den som har gått itu faller ner igen.
     if (q.typ === 'lian') vinkel += 0.29 * mjuk(upp) * (1 - mjuk(b.kross, 0, 0.45));
     if (fagel_) vinkel += (rak * 0.8) * (upp > 0 ? 1 - Math.cos(Math.min(1, upp) * P * 0.5) : 0) + (upp >= 1 ? darr(skramd[fagelk.indexOf(k)] - 0.4, 6, 2) * 0.12 : 0) + (upp ? 0 : Math.sin(t * 3) * 0.012 * ner);
@@ -114,7 +118,7 @@ export function jakt(s: Scen): Del {
     if (b.kross < 0 && J.klart[k] && !jatte && J.lage !== 'framme' && R.z < q.z + 2.6) { b.kross = 0; skak = Math.max(skak, 0.7); vy.puff(REXSPAR, 1.2, q.z, '#e8c894', 14, 6); vy.puff(REXSPAR + 2, 1.6, q.z, GRON.gras, 12, 7); }
     if (b.kross >= 0) b.kross += dt;
     const e = Math.max(0, b.kross), m = MITT - ROT, c = Math.cos(vinkel), si = Math.sin(vinkel);
-    b.topp.visible = e < 0.75 && !(b.kross < 0 && J.lage === 'framme' && !jatte);
+    b.topp.visible = b.rot.visible && e < 0.75 && !(b.kross < 0 && J.lage === 'framme' && !jatte);
     // Åt höger och ut ur bilden, aldrig mot kameran.
     b.topp.position.set(ROT + c * m + e * 30, b.hog + si * m + e * 7 - e * e * 9, q.z - e * 6);
     b.topp.rotation.set(-e * 2, e * 0.9, vinkel - e * 0.5);

@@ -105,7 +105,8 @@ export function ruinen(s: Scen): Del {
     });
     let skiva: Rumsvy['skiva'];
     if (r.skiva && r.vev) {
-      const [x, z] = rutan(r, r.skiva.ruta), v = linjen(r.vev, [x, z]), R = N.ruta / 2;
+      // Linjen börjar under rattens fot, så att man ser att den hör dit.
+      const [x, z] = rutan(r, r.skiva.ruta), v: [number, number][] = [[r.vev[0], r.vev[1] - 0.7], ...linjen(r.vev, [x, z])], R = N.ruta / 2;
       inlagd(v);
       // Två bågar i skivan, en på var sida om den höga listen: så går stenen runt hörnet.
       const bagen = (k: number) => kantad(pa(farga(new THREE.RingGeometry(R - 0.42, R + 0.42, 20, 1, k ? P / 2 : -P / 2, P / 2).rotateX(-P / 2), SPAR), k ? R : -R, 0.075, k ? R : -R), 0);

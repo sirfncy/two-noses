@@ -156,7 +156,7 @@ export function chilin(s: Scen): Del {
     },
     handelse(_v, h) {
       if (h.typ === 'dino:nyser') for (let i = 0; i < 4; i++) vy.puff(h.x + (i - 1.5) * 0.8, h.y + 0.3, h.z + 1, ['#ffe27a', '#ffb6d2', '#fff6d8', '#ffd05a'][i], 9, 5);
-      if (h.typ === 'dino:aska') for (let i = -5; i <= 5; i++) vy.puff(i * 2.2, 0.5, h.z, i % 2 ? '#6f625e' : '#b9a79a', 3, 3);
+      if (h.typ === 'dino:aska') for (let i = 0; i < 16; i++) vy.puff((Math.random() - 0.5) * 23, 0.3 + Math.random() * 1.1, h.z + (Math.random() - 0.5) * 1.2, ['#6f625e', '#b9a79a', '#ff9a3c'][i % 3], 2, 2 + Math.random() * 2);
       if (h.typ === 'dino:slackt') vy.puff(h.x, h.y + 0.4, h.z, '#eafaf6', 14, 4);
       if (h.typ === 'dino:chili') vy.puff(h.x, h.y + 0.3, h.z, '#ff7a3a', 12, 4);
       if (h.typ === 'dino:raket') vy.puff(h.x, 0.3, h.z, '#d5f7f2', 24, 9);

@@ -60,6 +60,8 @@ export function ritten(s: Scen): Del {
   const saker = new Samling(0.05), sten = R.hinder.map((h) => (h.typ === 'sten' ? saker.lagg(vy, [mossten(1.55, 2.9, 3).translate(0, -1.45, 0)], XS, 1.4, h.z) : null));
   const broar = R.hinder.map((h, k) => (h.typ === 'sten' ? [] : Array.from({ length: h.typ === 'lagg' ? 1 : h.antal }, (_, n) => saker.lagg(vy, stocken(h.typ === 'lagg' ? 0.95 : h.antal > 1 ? 0.62 : 0.9, 6.4, k + n), XS, 0.6, h.z))));
   const stenar = R.galopp.hinder.map((h, k) => (h.typ === 'sten' ? [0, 1, 2, 3].map((n) => saker.lagg(vy, [mossten(n ? 0.72 : 1.25, n ? 1.2 : 2.1, k * 4 + n).translate(0, n ? -0.6 : -1.05, 0)], XS, 0, h.z)) : []));
+  /** Hur länge varje stock har väntat i sin hållare, i sekunder. */
+  const vantat = broar.map((b) => b.map(() => 9));
   const kast = R.galopp.hinder.map((h, k) => (h.typ === 'ravin' ? [0, 1, 2, 3].map((n) => saker.lagg(vy, stocken(0.5, 4.3, k * 5 + n), 0, 0, h.z)) : []));
   saker.bygg(vy, (R.start + R.galopp.till) / 2, Math.abs(R.galopp.till - R.start) + 10);
   R.hinder.forEach((h, k) => {
@@ -184,14 +186,17 @@ export function ritten(s: Scen): Del {
           q.position.set(blanda(XL + 1.2, mal, e), blanda(6.1, y1, e) + Math.sin(e * P) * 0.6, blanda(h.fanga - 1.4, h.ravin, e));
           q.rotation.set(0, blanda(0.97, 0, e), n * e);
         } else if (plums) {
+          vantat[k][n] = 0;
           const e = plums.t - plums.tid;
           q.position.set(XL + 1.4 - e * 2, Math.max(-2.6, 2.4 - e * e * 9), h.ravin - 0.4);
           q.rotation.set(0.3, 1 + e * 3, e * 5);
         } else {
           // Nästa stock väntar i hållaren.
           const fore = ritt.lagda[k] + ritt.stockar.filter((a) => a.n === k && a.lage !== 'plums').length, plats = n - fore;
-          q.position.set(XS, 0.66 + Math.max(0, plats) * 1.16, h.z - 0.1);
-          q.rotation.set(0, P / 2, Math.sin(t * 1.1 + n) * 0.03);
+          // Har den förra plumsat i glider en ny in från buskarna vid sidan och slår emot klackarna.
+          const inne = (vantat[k][n] += dt), e = mjuk(inne, 0, 0.6);
+          q.position.set(XS + (1 - e) * 11, 0.66 + Math.max(0, plats) * 1.16 + Math.sin(e * P) * 0.25, h.z - 0.1);
+          q.rotation.set(0, P / 2, Math.sin(t * 1.1 + n) * 0.03 + Math.max(0, darr(inne - 0.55, 20, 6)) * 0.12);
         }
       });
     });

@@ -4,7 +4,8 @@ import { solhatt } from '../solhatt';
 import { blanda, klam, mjuk, mot, type Del, type Scen } from './del';
 import { SKINN, smadino, stallben, type Dino } from './dinos';
 import { OAR } from '../../varldar/djungeln';
-import { golvet } from './mark';
+import { nackrosblad } from './langhalsvy';
+import { FLODYTA, golvet } from './mark';
 import { Springare } from './rittvy';
 import { P } from './vaxter';
 
@@ -19,7 +20,10 @@ export let ungen: Unge | null = null;
 
 export function unge(s: Scen): Del {
   const { vy, d, stor } = s, H = vy.v.hundar, { agg } = d, [bx, bz] = agg.d.bo, sam = new Samling(0.034), q = smadino(sam, SKINN.unge, 1), gar = new Springare(q, 1, 0.9);
-  vy.rot.add(q.g);
+  // Näckrosbladet som den landar på när hundarna hoppar på krokodilerna. Annars står den mitt i vattnet.
+  const blad = sam.sak(nackrosblad(0.78, 3)), dar = { x: 0, z: 0, s: 0 }, vattnet = (x: number, z: number) => z < -760 && z > -805 && golvet(x, z) < -1;
+  blad.visible = false;
+  vy.rot.add(q.g, blad);
   sam.bygg(vy, -707, 1146);
   const hatt = solhatt();
   vy.rot.add(hatt);
@@ -40,9 +44,12 @@ export function unge(s: Scen): Del {
     const bra = (x: number) => Math.min(2.2, bredvid(x, y, z)) - Math.abs(x - p.x) * 0.06;
     return xx.reduce((m, x) => (bra(x) > bra(m) ? x : m));
   };
+  /** Källorna på öarna och kapslarna med bönor. Där får den inte landa, för då står den mitt i dem. */
+  const saker = [...d.lava.kallor.map((q) => [q.x, 0, q.z]), ...d.bonor.d.buskar.flatMap((b) => [b.liten, b.stor].map(([x, z]) => [x, d.bonor.d.hyllor[b.hylla].topp, z]))];
+  const upptaget = (x: number, y: number, z: number) => saker.some(([a, b, c]) => Math.abs(b - y) < 1 && Math.hypot(a - x, c - z) < 1.45);
   /** Där den kan landa bredvid hunden: ute vid sidorna av ön, så att den inte är i vägen när de ska vidare därifrån. */
   const landar = (h: { x: number; y: number; z: number }, halv: number, flott: boolean) => {
-    const z = h.z + 0.5, sidor = flott ? [] : [-5, -4.2, -3.4, 3.4, 4.2, 5].filter((x) => Math.abs(golvet(x, z) - h.y) < 0.3);
+    const z = h.z + 0.5, sidor = flott ? [] : [-5, -4.2, -3.4, -2.2, 2.2, 3.4, 4.2, 5].filter((x) => Math.abs(golvet(x, z) - h.y) < 0.3 && !upptaget(x, h.y, z));
     return fritt(sidor.length ? sidor : [1.7, -1.7, 2.7, -2.7, 3.6, -3.6].map((k) => klam(h.x + k, -halv, halv)), h.y, z);
   };
   /** Där det är gyttja, lava eller hyllor går det inte att springa. */
@@ -83,8 +90,9 @@ export function unge(s: Scen): Del {
           if (luften) {
             luften.t += dt;
             const e = klam(luften.t / luften.tid);
-            mal.set(luften.x, fast2 ? sist.y : luften.y ?? sist.y, flott ? klam(sist.z + 0.5, d.lava.z - 1.5, d.lava.z + 1.5) : sist.z + 0.5);
-            if (fast2) luften.y = sist.y;
+            const hoj = vattnet(luften.x, sist.z + 0.5) ? FLODYTA + 0.09 : sist.y;
+            mal.set(luften.x, fast2 ? hoj : luften.y ?? hoj, flott ? klam(sist.z + 0.5, d.lava.z - 1.5, d.lava.z + 1.5) : sist.z + 0.5);
+            if (fast2) luften.y = hoj;
             p.lerpVectors(fran, mal, e);
             p.y = blanda(fran.y, mal.y, mjuk(e, 0, 0.5)) + Math.sin(e ** 0.7 * P) * (1.3 + luften.tid * 0.9);
             vinkel = Math.atan2(mal.x - fran.x, mal.z - fran.z);
@@ -117,6 +125,12 @@ export function unge(s: Scen): Del {
           gar.rita(p.x, p.y + Math.sin(hopp * P) * 0.7, p.z, vinkel, t, dt, tid < 2.6 && tid > 1.6 ? Math.abs(Math.sin(t * 9)) * 0.12 : 0);
         }
       }
+      const vill = u.plats || !vattnet(p.x, p.z) && !(luften && vattnet(mal.x, mal.z)) ? null : luften ? mal : p, samma = !!vill && Math.hypot(vill.x - dar.x, vill.z - dar.z) < 0.7;
+      if (vill && dar.s < 0.03) (dar.x = vill.x), (dar.z = vill.z);
+      dar.s = mot(dar.s, +samma, samma ? 5 : 11, dt);
+      blad.visible = dar.s > 0.03;
+      blad.position.set(dar.x, FLODYTA + 0.01 + Math.sin(t * 1.7) * 0.02, dar.z);
+      blad.scale.setScalar(Math.max(0.01, dar.s));
       ylar = mot(ylar, +(yl < 1.6), 7, dt);
       yl += dt;
       q.huvud.rotation.x -= ylar * 0.9;

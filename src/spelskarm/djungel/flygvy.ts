@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { INST } from '../../installningar';
+import { brus } from '../../karaktarer/pals';
 import { boll, farga, ihop, kantad, pa, ring, ror, slump, svarv } from '../former';
 import { Samling } from '../kontor/samling';
 import { Taktring } from '../oken/taktring';
@@ -52,6 +53,17 @@ const pelaren = (fro: number): G => ihop([
   pa(lov(0.75, fro + 8, 0.5, undefined, 1), 0.5, 16.3, 0.1), lian([-0.9, 15.4, 0.7], [-1, 9.5, 0.75], 0, 0.06, 5, fro),
 ]);
 
+/** En lian som ligger över kanten på en mossig sten (`mossten` med samma mått) och hänger ner längs sidan, åt höger eller vänster (`sida`). */
+function overkanten(r: number, h: number, fro: number, sida: number, ner: number, n: number): G {
+  // Samma form som stenens, så att lianen vilar på den hela vägen.
+  const pa_ = (a: number): V3 => { const x = Math.cos(a) * sida, y = Math.sin(a), k = 1 + (brus(x * 1.5 + fro, y * 1.5, 1.5 * 0.12) - 0.5) * 0.5; return [x * k * r * 1.02, (y * k * 0.5 + 0.42) * h + 0.05, 0.12 * k * r]; };
+  const vag: V3[] = [1.15, 0.95, 0.7, 0.45, 0.22].map(pa_), [x, y, z] = vag[vag.length - 1];
+  // Den växer ut ur stenen, så att ingen ände sticker upp i luften.
+  vag[0][0] *= 0.6; vag[0][1] -= h * 0.12;
+  for (let i = 1; i < 4; i++) vag.push([x + sida * 0.12 * i, y - (ner * i) / 3, z + Math.sin(i * 2 + n) * 0.12]);
+  return ihop([kantad(ror(vag, 0.09, '#6fa84a', 16, 5), 0.6), ...vag.slice(1).map(([a, b, c], i) => kantad(pa(boll(0.24, i % 2 ? GRON.gras : GRON.mellan, 6), a + sida * 0.08, b - 0.1, c + (i % 2 ? 0.16 : -0.14), [slump(i, n + 2), i, 0.6], [0.62, 1.2, 0.26]), 0.4))]);
+}
+
 /** Flygödlorna: ravinen, den som bär var hund, lianen mellan dem och allt som är i vägen. */
 export function flygodlorna(s: Scen): Del {
   const { vy, d, liten, stor, fast } = s, R = d.odla, D = R.d, H = vy.v.hundar, [z0, z1] = RAVIN, hund = [liten, stor] as const, langd = z0 - z1;
@@ -60,7 +72,7 @@ export function flygodlorna(s: Scen): Del {
     const r = (n: number) => slump(k * 2 + (q > 0 ? 1 : 0), n + 60), h = 16 + r(1) * 7;
     fast.stort.lagg(mossten(5.6, h, k * 3 + q), q * (16.6 + r(2) * 1.2), RAVINDJUP, z);
     if (k % 2 === 0) fast.stort.lagg(mossten(2.7, 5 + r(3) * 7, k * 5 + q), q * (12.2 + r(4)), RAVINDJUP, z - 3.4);
-    if (k % 2) fast.pynt.lagg(lian([0, 0, 0], [0.2, -5 - r(4) * 4, 0], 0, 0.08, 7, k), q * 11.8, RAVINDJUP + h * 0.92, z);
+    if (k % 2) fast.pynt.lagg(overkanten(5.6, h, k * 3 + q, -q, 4 + r(4) * 3, k), q * (16.6 + r(2) * 1.2), RAVINDJUP, z);
     if (k % 4 === 0) fast.stort.lagg(mossten(1.4 + r(6), 2 + r(7) * 2, k), q * (6 + r(8) * 4), RAVINDJUP, z);
   }
   const sam = new Samling(0.05), odlor = [flygodla(sam, SKINN.unglang, 'skall'), flygodla(sam, SKINN.sma3, 'klibb')];

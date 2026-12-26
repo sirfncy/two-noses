@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { bortom } from '../../regler/djungel/stenarna';
-import { DJUNGEL, KLIPPA, OAR, RUINEN, SIDOHYLLA } from '../../varldar/djungeln';
+import { DJUNGEL, KLIPPA, OAR, RAVIN, RUINEN, SIDOHYLLA } from '../../varldar/djungeln';
 import { kantad, pa, slump } from '../former';
 import type { Scen } from './del';
 import { BERG, F, GRON, VULKAN } from './farg';
@@ -44,8 +44,10 @@ export function lunden({ fast }: Scen) {
   // Lianer mellan träden, högt över vägen långt fram och nära sidorna.
   for (let k = 0, z = 20; z > OAR[0][1] + 15; k++, z -= 17) {
     const s = k % 2 ? 1 : -1, r = (n: number) => slump(k, n + 40);
-    Q(lian([s * 21, 13 + r(1) * 3, 0], [s * 15.5, 11 + r(2) * 3, -7], 3 + r(3) * 2, 0.12, 8, k), 0, z, 0, 1, 0);
-    Q(lian([s * 17, 14, -2], [s * 16.4, 3.5 + r(4) * 2, -2.6], 0, 0.09, 7, k + 3), 0, z, 0, 1, 0);
+    // Vid ravinerna står träden längre ut. Där följer lianerna med, annars sticker de upp ur klipporna utan att hänga i något.
+    const ut = s * ([RAVIN, [-697, -756]].some(([a, b]) => z - 7 < a && z > b) ? 11.4 : 0);
+    Q(lian([s * 21, 13 + r(1) * 3, 0], [s * 15.5, 11 + r(2) * 3, -7], 3 + r(3) * 2, 0.12, 8, k), ut, z, 0, 1, 0);
+    Q(lian([s * 17, 14, -2], [s * 16.4, 3.5 + r(4) * 2, -2.6], 0, 0.09, 7, k + 3), ut, z, 0, 1, 0);
   }
   branterna(fast);
 }
