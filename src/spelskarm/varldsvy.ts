@@ -380,6 +380,8 @@ gl_FragColor=vec4(f,1.);
       // Tas den med munnen står ormbunken där rankan går ner i jorden, och den lösa änden ligger på marken bredvid.
       const [fx, fz] = r.mun ?? [r.x, r.z], tamp = r.mun ? new Tamp(this, 'klibb', [r.x, 0, r.z]) : null, fast = new THREE.Vector3();
       const g = this.lagg(sak(ihop([ror(snurra, 0.11, '#4f9f3c', 60), pa(boll(0.29, BARN, 16), R + 0.02, 1.24, 0.12), pa(boll(0.07, '#fff0b8', 8), R - 0.08, 1.36, 0.35), ...[0, 1, 2].map((i) => pa(storblad(0.9, 0.5, BUSK[i]), 0, -0.02, 0, [0, i * 2.1 + 0.6, 0]))]), 0.045), fx, 0, fz);
+      // Ormbunken syns på lika långt håll som repet, annars hänger repet i luften.
+      if (tamp) this.bitar.at(-1)!.d = 6;
       const krets = this.ring(1.05, 'klibb', 'hall', r.x, 0.06, r.z);
       this.rotvy.set(r.id, g);
       const vag: [number, number, number][] = [[fx, 0.06, fz], [fx + 0.7, 0.08, fz - 0.9]];

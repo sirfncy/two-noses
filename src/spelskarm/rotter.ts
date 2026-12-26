@@ -133,8 +133,11 @@ function klippan({ stort, smatt }: Pensel) {
 function rampen({ stort, smatt }: Pensel) {
   const { fran: [x0, z0], till: [x1, z1], topp } = SKOGEN.RAMP, dx = x1 - x0, dz = z1 - z0, vid = (t: number, ned: number): P3 => [x0 + dx * t, topp * t + 0.12 - ned, z0 + dz * t], r = 0.62;
   stort(z0, rotform([vid(-0.14, 0.5), vid(0.05, r - 0.02), vid(0.3, r), vid(0.6, r), vid(1, r), vid(1.35, r + 0.05), vid(1.8, r + 0.1), vid(2.4, r)], (t) => r * (0.94 - 0.16 * t), { n: 34, sidor: 14, fro: 200, ton: BARK, mossa: 0.42 }));
-  // Rötterna i ändan, och en stam som den lutar sig mot.
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * P, v = Math.atan2(dx, dz); stort(z0, rotform([[0, 0], [0.7, 0.4], [1.2, 0.9]].map(([d, u], k): P3 => [x0 - Math.sin(v) * (0.35 + u * 0.6) + Math.cos(v) * Math.cos(a) * d * 0.7, 0.05 + Math.max(-0.15, Math.sin(a) * d * 0.75 + 0.1) - k * 0.02, z0 - Math.cos(v) * (0.35 + u * 0.6) - Math.sin(v) * Math.cos(a) * d * 0.7]), (t) => 0.24 - 0.17 * t, { n: 7, sidor: 6, fro: 210 + i })); }
+  // Rötterna i ändan ligger som en solfjäder längs marken. Hundarna springer in över dem, så de når aldrig högre än ett trappsteg.
+  for (let i = 0; i < 6; i++) {
+    const a = Math.atan2(-dx, -dz) + (i - 2.5) * 0.44, lang = 0.85 + slump(i, 92) * 0.45, vrid = (slump(i, 93) - 0.5) * 0.5;
+    stort(z0, rotform([0, 0.45, 1].map((f): P3 => [x0 + Math.sin(a + vrid * f) * (0.1 + lang * f), 0.05 - f * 0.08, z0 + Math.cos(a + vrid * f) * (0.1 + lang * f)]), (t) => 0.2 - 0.13 * t, { n: 7, sidor: 6, fro: 210 + i }));
+  }
   for (const [t, s, k] of [[0.35, 1, 0.3], [0.52, 1, 0.24], [0.7, 1, 0.28], [0.44, -1, 0.26]] as const) { const [px, py, pz] = vid(t, r * 0.95), l = Math.hypot(dx, dz); stort(z0, pa(boll(k, (_x, q) => (q > 0.02 ? '#d9b48c' : '#fff1d8'), 12), px - (dz / l) * s * -r * 0.98, py, pz + (dx / l) * s * r * 0.98, [0, Math.atan2(dx, dz), 0], [1.1, 0.42, 1.2])); }
   for (let i = 0; i < 8; i++) { const [px, py, pz] = vid(0.1 + i * 0.115, 0); smatt(z0, pa(boll(0.34, (_x, y) => (y > 0.12 ? '#7cc4a2' : MOSSA[1]), 10), px + (slump(i, 90) - 0.5) * 0.4, py - 0.12, pz + (slump(i, 91) - 0.5) * 0.3, [0, i, 0], [1.5, 0.4, 1.1])); }
 }

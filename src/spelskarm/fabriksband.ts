@@ -335,8 +335,8 @@ export function lopbandvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     ror([[-0.88, 0.56, 0], [-0.8, 1.1, 0], [-0.44, 1.75, 0], [0, 2.02, 0], [0.44, 1.75, 0], [0.8, 1.1, 0], [0.88, 0.56, 0]], 0.045, TON.lakrits, 26, 7), pa(ring(0.12, 0.04, TON.gradde), 0, 2.12, 0),
   ])), g = grupp(vy, korg.x, 0, korg.z, 4), skal = sak(form, 0.035), linan = new THREE.Mesh(cyl(0.05, 0.05, 1, TON.lakrits, 7).translate(0, 0.5, 0), malat);
   g.add(skal, linan);
-  // Ett hundkex hänger framför nosen på den som springer.
-  const kex = grupp(vy, x, 2.5, fram + 0.35, 3), ben = utanSkugga(sak(ihop([pa(benform('#f0b264'), 0, -0.95, 0, [0, 0, 0], [1.25, 1.25, 1.25]), ror([[0, 0, 0], [0, -0.72, 0]], 0.025, TON.lakrits, 2, 6)]), 0.03));
+  // Ett hundkex hänger framför nosen på den som springer, i ett snöre från bågen.
+  const kex = grupp(vy, x, 2.5, fram + 0.35, 3), ben = utanSkugga(sak(ihop([pa(benform('#f0b264'), 0, -0.95, 0, [0, 0, 0], [1.25, 1.25, 1.25]), ror([[0, 0.12, -0.45], [0, 0.02, -0.16], [0, -0.3, 0], [0, -0.72, 0]], 0.025, TON.lakrits, 10, 6)]), 0.03));
   kex.add(ben);
   // Två gula tassar visar var den stora ska springa, och bandet självt rör sig lite.
   const tass = grupp(vy, x, 0.19, z + 0.2, 3), mark = new THREE.Mesh(tassmarke('klibb', 1.7), malat);

@@ -293,10 +293,11 @@ function spritsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     const kl = tryck * 0.24 + (sprits.sprutar ? Math.sin(t * 19) * 0.02 : 0);
     tyg.scale.set(1 - kl, 1 - kl * 0.35, 1 - kl);
     kurva.v0.set(kula.x + kapsel.mast[0], y + kapsel.mast[1], kula.z + kapsel.mast[2]);
-    kurva.v3.set(nu.x + darr, nu.y + 2.74 - kl * 0.8, nu.z);
+    // Slangen sitter i påsens hals, även när påsen lutar.
+    kurva.v3.set(0, 2.74 - kl * 0.8, 0).applyEuler(pase.rotation).add(pase.position);
     const l = kurva.v0.distanceTo(kurva.v3);
     kurva.v1.copy(kurva.v0).addScaledVector(UPP, 1.5 + l * 0.16);
-    kurva.v2.copy(kurva.v3).addScaledVector(UPP, 1.4 + l * 0.12);
+    kurva.v2.set(0, 1.4 + l * 0.12, 0).applyEuler(pase.rotation).add(kurva.v3);
     punkter.forEach((p, i) => kurva.getPoint(i / 25, p));
     // En klump grädde vandrar genom slangen när det trycks.
     slang.satt(punkter, (i) => 0.15 + (sprits.sprutar ? 0.055 * Math.max(0, Math.sin(i * 0.9 - t * 15)) : 0));

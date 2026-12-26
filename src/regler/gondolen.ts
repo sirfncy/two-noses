@@ -18,6 +18,8 @@ export interface Gondolplats {
   till: P3;
   /** Vajerns fästen på varje sida. */
   master: [P3, P3];
+  /** Foten på pålen som draglinan är knuten i. */
+  linpale: P3;
   /** Stolparna på andra sidan, en på var kant av backen. Mellan dem går vajern som håller i hjulet, så att ingen stolpe står framför hundarna där. */
   stolpar: [x: number, z: number][];
   /** Isen på vajern, i meter från starten. */

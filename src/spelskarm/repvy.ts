@@ -322,7 +322,10 @@ export class Repvy {
     this.ute += ((behovs ? 1 : 0) - this.ute) * Math.min(1, dt * (behovs ? 7 : 12));
     this.mellan.g.visible = this.ute > 0.03;
     if (!this.mellan.g.visible) return behovs;
-    const A = rygg(S), B = rygg(L).lerp(A, 1 - this.ute), { n } = this.mellan, mark = kulan.d.y + 0.09, langd = A.distanceTo(B), drar = kulan.ryck.some(Boolean), slak = drar ? 0 : klamrad((6.4 - langd) / 3.4), tvar = new V3(B.z - A.z, 0, A.x - B.x).normalize();
+    const A = rygg(S), B = rygg(L).lerp(A, 1 - this.ute), { n } = this.mellan, mark = kulan.d.y + 0.09;
+    // Medan det rullas ut eller in släpar den lösa änden på snön, i stället för att stå rakt ut i luften.
+    B.y += (mark - B.y) * Math.sin(Math.min(1, this.ute * 1.04) * P);
+    const langd = A.distanceTo(B), drar = kulan.ryck.some(Boolean), slak = drar ? 0 : klamrad((6.4 - langd) / 3.4), tvar = new V3(B.z - A.z, 0, A.x - B.x).normalize();
     this.mellan.satt(Array.from({ length: n }, (_, i) => {
       const f = i / (n - 1), u = new V3().lerpVectors(A, B, f), hang = 4 * f * (1 - f);
       u.addScaledVector(tvar, Math.sin(f * P) * Math.sin(f * 6.1) * 0.55 * slak);

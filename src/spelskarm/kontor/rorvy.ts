@@ -58,8 +58,8 @@ export function rorposten({ vy, pensel, k, liten, stor }: Scen): Del {
   const FX = -1.25, FY = H + 1.05, FZ = Z - 0.1;
   pensel.stort(Z,
     pa(lada(4.6, 0.16, 2, '#4d9fb4', 0.07), -0.4, H + 0.06, Z), pa(cyl(0.3, 0.36, 0.2, K.mork, 20), RATT.x, H + 0.2, RATT.z),
-    // Stagen som håller rören uppe.
-    ...([[-13.7, 11.9, -160, -10.6, 11.6, -160], [-13.7, 8.3, -166, -10.8, 8.2, -166], [13.7, 11.2, -160, 10.8, 11, -160], [13.7, 10.2, -166, 11.1, 10, -166]] as const).map(([x, y, z, x2, y2, z2]) => ror([[x, y, z], [(x + x2) / 2, (y + y2) / 2 + 0.05, (z + z2) / 2], [x2, y2, z2]], 0.09, STAL, 8, 8)));
+    // Stagen som håller rören uppe. De sitter i väggarna, som är 9,4 m höga, och sträcker sig upp till de rör som ligger högre.
+    ...([[-13.8, 9.2, -160, -10.55, 11.4, -160], [-13.8, 8.3, -166, -10.8, 8.2, -166], [13.8, 9.2, -160, 10.75, 10.8, -160], [13.8, 9.2, -166, 11.05, 9.85, -166]] as const).map(([x, y, z, x2, y2, z2]) => ror([[x, y, z], [(x + x2) / 2, (y + y2) / 2 + 0.05, (z + z2) / 2], [x2, y2, z2]], 0.09, STAL, 8, 8)));
   // Kameran ser över muren när de har landat på andra sidan. Därför tunnas fläkten ut framför dem.
   const flakt = new Samling(0.045);
   flakt.lagg(vy, [

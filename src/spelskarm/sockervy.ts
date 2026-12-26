@@ -118,7 +118,8 @@ export function sockervy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
   for (const s of [-1, 1]) {
     const x = bro.x + s * (bro.b / 2 - 0.42);
     stort((bro.fran + bro.till) / 2, ror([[x, -0.36, bro.fran + 0.3], [x, -0.42, (bro.fran + bro.till) / 2], [x, -0.36, bro.till - 0.3]], 0.075, TON.lakrits, 30, 8));
-    for (const z of [bro.fran + 0.45, bro.till - 0.45]) stort(z, pa(cyl(0.16, 0.2, 0.55, TON.gradde, 14), bro.x + s * (bro.b / 2 + 0.3), 0.27, z), pa(boll(0.24, s < 0 ? BLA : GUL, 14), bro.x + s * (bro.b / 2 + 0.3), 0.66, z), ror([[bro.x + s * (bro.b / 2 + 0.3), 0.4, z], [bro.x + s * (bro.b / 2 + 0.05), 0.12, z + (z > -230 ? -0.4 : 0.4)], [x, -0.36, z + (z > -230 ? -0.75 : 0.75)]], 0.06, TON.lakrits, 8, 7));
+    // Från knoppen går snöret ut över kanten och ner till bron, alltså åt var sitt håll på de två sidorna.
+    for (const [z, ut] of [[bro.fran + 0.45, -1], [bro.till - 0.45, 1]]) stort(z, pa(cyl(0.16, 0.2, 0.55, TON.gradde, 14), bro.x + s * (bro.b / 2 + 0.3), 0.27, z), pa(boll(0.24, s < 0 ? BLA : GUL, 14), bro.x + s * (bro.b / 2 + 0.3), 0.66, z), ror([[bro.x + s * (bro.b / 2 + 0.3), 0.4, z], [bro.x + s * (bro.b / 2 + 0.05), 0.12, z + ut * 0.4], [x, -0.36, z + ut * 0.75]], 0.06, TON.lakrits, 8, 7));
   }
 
   // ---------- Det som rör sig ----------
