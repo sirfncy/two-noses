@@ -208,6 +208,8 @@ export class Norrskensvy {
   private knutar: { g: THREE.Group; hall: ReturnType<Varldsvy['ring']>; pil: Visare | null }[];
   private skall;
   private guld: number;
+  /** Så länge har bandet pekat mot klippan utan att någon har tagit guldbenet. */
+  private kvar = 0;
   private flamma = 0;
 
   constructor(private vy: Varldsvy, kall: Kallpensel) {
@@ -236,7 +238,7 @@ export class Norrskensvy {
       this.stjarnor.push({ p, bagar: [q], g, m, lyser: q.klar ? 1 : 0, sedan: 9 });
     }
     // Guldbenet på ön vid sidan av får också en glans, annars är det grått på håll.
-    this.guld = vy.v.bana.ben.findIndex((q) => bagar.some(({ d }) => Math.hypot(q.x - d.stjarna[0], q.z - d.stjarna[2]) < 16));
+    this.guld = vy.v.bana.ben.findIndex((q) => bagar.some(({ d: { vagar } }) => vagar[1] && Math.hypot(q.x - vagar[1].at(-1)![0], q.z - vagar[1].at(-1)![2]) < 6));
     this.sken = varmtsken(this.stjarnor.length + 1);
     vy.rot.add(this.sken);
     this.skall = paSno(vy.ring(1.15, 'skall', 'klick', 0, 0, 0));
@@ -276,10 +278,12 @@ export class Norrskensvy {
       const mig = Math.hypot(stor.x - kx, stor.z - kz);
       hall.rita(t, dt, { visa: !film && syns && n === nasta && mig < 14 && Math.abs(stor.y - ky) < 1.6, nara: mig < 2, haller: q.haller });
       if (!pil) return;
-      // Bandet når två platser. Pilen visar åt vilket håll det går att svänga.
-      const till = q.d.vagar.map((w) => w.at(-1)![0]), andra = Math.round(q.sikte) ? 0 : 1, hoger = till[andra] > till[1 - andra];
+      // Bandet når två platser: vidare, och upp till klippan med guldbenet. Pilen säger dit bandet ska svängas nu: till klippan så länge benet finns där, och annars vidare. Pekar det redan rätt syns ingen pil.
+      const vantar = v.bana.ben[this.guld] && !v.ben.has(this.guld), till = q.d.vagar.map((w) => w.at(-1)![0]), at = Math.round(q.sikte), andra = at ? 0 : 1, hoger = till[andra] > till[1 - andra];
+      this.kvar = q.haller && at && vantar ? this.kvar + dt : 0;
+      const svang = vantar ? !at || this.kvar > 8 : !!at;
       pil.g.position.set(kx + (hoger ? 1.3 : -1.3), ky + 2.1, kz);
-      pil.rita(t, dt, !film && syns && q.haller && !q.klar && !f.sken.pa.some((p) => p?.[0] === n), hoger ? -P / 2 : P / 2);
+      pil.rita(t, dt, !film && syns && svang && q.haller && !q.klar && !f.sken.pa.some((p) => p?.[0] === n), hoger ? -P / 2 : P / 2);
     });
 
     // Ringen för den som skäller ligger där ljuset tar slut, eller vid stjärnan när hela vägen lyser.

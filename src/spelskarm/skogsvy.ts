@@ -12,7 +12,7 @@ import { mossan } from './mossan';
 import { nattgangen } from './nattgangen';
 import { ravinen } from './ravinen';
 import { rotterna } from './rotter';
-import { ljusfront, Sken } from './skogsljus';
+import { LJUS, ljusfront, Sken } from './skogsljus';
 import { himlen } from './skogshimmel';
 import { jattetradet } from './jattetradvy';
 import { lysbaret } from './lysbarvy';
@@ -27,7 +27,7 @@ import { skogsmarken, tillStigen, type Upptaget } from './skogsmark';
 import { hisstecknet, palsen, paraplyet, roksvampar, smasvampar, stigarna, tonsvampar } from './svampar';
 import { jatteugglan } from './uggla';
 import { uggleglantan } from './uggleglantan';
-import { irrgangen } from './irrgangsvy';
+import { irrgangen, VAGGHOJD } from './irrgangsvy';
 import { vattenfallet } from './vattenfall';
 
 /** Bilden av Lysande bokskogen. Varje del har sin egen fil, och den här kopplar ihop dem. */
@@ -77,6 +77,12 @@ function smaPlatser(b: Bana, upptaget: Upptaget) {
   return ut;
 }
 
+/** Öppningen in i rotlabyrinten syns på håll: på båda ändarna av väggen växer svampar som lyser hela tiden, som två lyktor, och de lyser upp marken emellan. */
+function oppningen(ljus: Sken): [number, number, number, number, number][] {
+  const { x, r } = SKOGEN.irr, [va, ho, z] = [x[3], x[4], r[0]];
+  ljus.ny({ x: (va + ho) / 2, y: 0.5, z: z + 0.2, golv: 0, r: 2.7, gloria: 0, farg: LJUS.svamp, styrka: 0.42 });
+  return [[va - 0.35, z + 0.1, 2.1, VAGGHOJD - 0.25, 0.95], [ho + 0.35, z + 0.1, 2.1, VAGGHOJD - 0.25, 0.95]];
+}
 /** Det som ritas när hundarna redan står på sin plats i bilden. */
 let paHundarna: ((bild: Bilden, t: number) => void)[] = [];
 /** Trädkronorna och häckarna ritas sist, när kameran har flyttat sig. */
@@ -92,7 +98,7 @@ export const skogsvyn: Kapitelvy = {
     nyFilm();
     vy.uppdatera.unshift(() => langtBort(vy));
     const ljus = new Sken(vy), upptaget = upptagna(b), morkret = skogsmorkret(vy, ljus);
-    smasvampar(vy, ljus, smaPlatser(b, upptaget));
+    smasvampar(vy, ljus, [...smaPlatser(b, upptaget), ...oppningen(ljus)]);
     skogsmarken(vy, b, pensel, upptaget);
     rotterna(pensel);
     stigarna(vy, ljus);

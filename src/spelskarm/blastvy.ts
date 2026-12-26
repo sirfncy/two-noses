@@ -16,7 +16,9 @@ export const storm = { value: 0 };
 
 /** Vinden viker av runt den stora: `hund` är platsen och hur mycket den tar emot. Bakom den blir det ett lugnt spår. */
 const VIKER = 'uniform vec4 hund;float bakom(float z,float y){float b=hund.w*smoothstep(hund.z-3.6,hund.z+.5,z)*(1.-.35*smoothstep(3.,10.,z-hund.z))*(1.-smoothstep(1.5,3.4,y-hund.y));return b*b;}';
-const uniformer = { tid: tiden, kraft: storm, hund: { value: new THREE.Vector4(0, 0, 0, 0) }, df: dimma.farg, dn: dimma.nara, dl: dimma.langt };
+/** Kastbyn: var dess vägg av snö är just nu, och hur tät den är. */
+const vagg = { value: new THREE.Vector2(0, 0) };
+const uniformer = { tid: tiden, kraft: storm, vagg, hund: { value: new THREE.Vector4(0, 0, 0, 0) }, df: dimma.farg, dn: dimma.nara, dl: dimma.langt };
 
 /** Vita streck som far med vinden. Vart och ett håller sig på sin sida om den stora, hela vägen. Vissa slår en kullerbytta bort från hunden, vänd mot kameran så att man ser hela slingan. */
 function strecken(y0: number, [fran, till]: [number, number], antal = 30, delar = 34): THREE.Mesh {
@@ -55,13 +57,17 @@ function drevet(yta: (x: number, z: number) => number, y0: number, [fran, till]:
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: uniformer,
     vertexShader: 'varying vec3 vP;varying float vZ;void main(){vP=position;vec4 m=modelViewMatrix*vec4(position,1.);vZ=-m.z;gl_Position=projectionMatrix*m;}',
-    fragmentShader: `${BRUS}${VIKER}uniform vec3 df;uniform float tid,kraft,dn,dl;varying vec3 vP;varying float vZ;
+    fragmentShader: `${BRUS}${VIKER}uniform vec3 df;uniform vec2 vagg;uniform float tid,kraft,dn,dl;varying vec3 vP;varying float vZ;
 void main(){float b=bakom(vP.z,vP.y),d=vP.x-hund.x,q=d*d-1.5*b,la=1.-b*(1.-smoothstep(-.2,1.1,q)),x=hund.x+(d<0.?-1.:1.)*sqrt(max(q,0.));
 float a=n3(vec3(x*1.1+sin(vP.z*.35+tid*.8)*.35,1.,vP.z*.19-tid*2.2)),c=n3(vec3(x*2.6,5.,vP.z*.33-tid*4.1)),e=n3(vec3(x*.3,9.,vP.z*.12-tid*1.1));
 float t=smoothstep(.5,.86,a*.6+c*.42+e*.22-.1)*la*kraft;t*=smoothstep(${fran.toFixed(1)},${(fran + 2.4).toFixed(1)},vP.z)*(1.-smoothstep(${(till - 1.6).toFixed(1)},${till.toFixed(1)},vP.z));
 // En vall av snö yr upp framför den som går först.
 vec2 n=vP.xz-hund.xz;float vall=hund.w*exp(-pow((length(n*vec2(1.,1.25))-.95)/.34,2.))*smoothstep(.5,-.5,n.y)*(.55+.45*c)*kraft;
-t=max(t*.86,vall*.8);if(t<.01)discard;gl_FragColor=vec4(mix(vec3(.985,.995,1.),df,smoothstep(dn,dl,vZ)*.8),t);
+// Kastbyns vägg rullar fram längs marken.
+float wz=vP.z-vagg.x-.55*sin(x*.8+tid*1.3)-1.1*(a-.5),w=min(vagg.y*exp(-pow(wz/(wz>0.?1.15:2.1),2.))*(.8+.5*c)*mix(la,1.,.35),.96);
+// Längst fram ligger den i skugga, så att den syns mot allt det vita.
+vec3 sno=mix(vec3(.985,.995,1.),vec3(.45,.61,.92),w*smoothstep(-.1,1.3,wz)*.95);
+t=max(max(t*.86,vall*.8),w);if(t<.01)discard;gl_FragColor=vec4(mix(sno,df,smoothstep(dn,dl,vZ)*.8),t);
 #include <colorspace_fragment>
 }`,
   }));
@@ -83,6 +89,8 @@ export class Blastvy {
   private vall: THREE.Group;
   private tassar: Golvtass[];
   private knapp = new Handlingsknapp('skall', 0.95);
+  private knappStor = new Handlingsknapp('klibb', 0.95);
+  private yr = 0;
   private lyft = 0;
   private sprut = 0;
   private hade = 0;
@@ -92,7 +100,7 @@ export class Blastvy {
     this.drev = drevet(yta, y, [z0 - 8.6, z1 + 2]);
     this.vall = avsno(snovallen(), 0.035);
     this.tassar = [new Golvtass(vy, 'klibb', 0, y, z1 + 0.1, 1.35), new Golvtass(vy, 'skall', 0, y, z1 + 1.6)];
-    vy.rot.add(this.streck, this.drev, this.vall, this.knapp.g);
+    vy.rot.add(this.streck, this.drev, this.vall, this.knapp.g, this.knappStor.g);
   }
 
   handelse(h: Handelse) {
@@ -113,6 +121,11 @@ export class Blastvy {
       for (let i = 0; i < 12; i++) { const s = slump(i, 91) * 2 - 1; rok.puff([h.x + s * 0.35, h.y - 0.35 + slump(i, 92) * 0.5, h.z], [s * 1.6, 0.8 + slump(i, 93), 2 + slump(i, 94) * 3], 0.2 + slump(i, 95) * 0.14, 0.75, 0.8, 2, 1.5); }
       if (h.hund !== undefined) this.hundarna.snoa(h.hund, 2.5);
     }
+    if (h.typ === 'fjall:bytar') {
+      // Väggen slår i den som går först, och delar sig runt den när den står emot.
+      for (let i = 0; i < 16; i++) { const s = slump(i, 101) * 2 - 1, k = Math.sign(s) || 1; rok.puff([h.x + s * 0.7, h.y + 0.15 + slump(i, 102) * 1.1, h.z - 0.7], [k * (1.6 + slump(i, 103) * 2.6), 0.5 + slump(i, 104) * 1.2, 1.5 + slump(i, 105) * 3], 0.28 + slump(i, 106) * 0.2, 0.7, 0.8, 2.2, 1.2); }
+    }
+    if (h.typ === 'fjall:stodemot') for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.3; rok.puff([h.x + Math.sin(a) * 0.4, h.y - 0.3, h.z + Math.cos(a) * 0.4], [Math.sin(a) * 1.5, 0.5, Math.cos(a) * 1.5], 0.14, 0.55, 0.7, 1.9, 1.5); }
     if (h.typ === 'fjall:mojnar' && this.hade > 0.2) this.hundarna.snoa(stor, 1.4);
   }
 
@@ -146,11 +159,24 @@ export class Blastvy {
     this.knapp.g.position.set(p.x + 0.1, p.y + 2.35 + Math.sin(t * 2.4) * 0.08, p.z - 0.2);
     this.knapp.rita(t, dt, !film && B.fast > 0.25, true);
 
+    // Kastbyn: en vägg av snö som rullar fram, är framme när den tar i och far förbi. Knappen säger till den stora att ta spjärn.
+    const by = !film && B.by ? B.by : 0, kvar = by / B.varnar;
+    if (by) vagg.value.set(kvar < 1 ? S.z - 1 - 9 * (1 - kvar) : S.z - 0.6 + (by - B.varnar) * 9, mjukt(kvar * 4) * (kvar < 1 ? 1 : 1 - mjukt((by - B.varnar - 0.5) / 0.6)));
+    else vagg.value.y = 0;
+    this.yr = by ? this.yr + dt * (kvar < 1 ? 34 : 60) : 0;
+    for (; this.yr > 1; this.yr--) {
+      const x = S.x + (Math.random() * 2 - 1) * 8, z_ = kvar < 1 ? vagg.value.x + Math.random() : S.z - 2 - Math.random() * 4;
+      if (Math.abs(x - S.x) < 1.1 && kvar >= 1) continue;
+      this.hundarna.rok.puff([x, B.d.y + 0.15 + Math.random() * (0.5 + kvar), z_], [(Math.random() * 2 - 1) * 0.6, 0.3 + Math.random() * 0.8, 8 + Math.random() * 4], 0.34 + Math.random() * 0.34, 0.7, 0.85, 2, 0.6);
+    }
+    this.knappStor.g.position.set(p.x + 0.1, p.y + 2.35 + Math.sin(t * 2.4) * 0.08, p.z - 0.2);
+    this.knappStor.rita(t, dt, by > 0.2 && !B.spjarn && !B.kastad, true);
+
     // Den lilla sparkar upp snö när den springer på stället.
     const [a, o] = [B.tar[v.med('skall')], B.tar[i]];
-    this.sprut += dt * ((a > 0.4 && L.vz < -1 ? 22 : 0) + (o > 0.4 && S.vz < -0.5 ? 9 : 0));
+    this.sprut += dt * ((a > 0.4 && L.vz < -1 ? 22 : 0) + (o > 0.4 && S.vz < -0.5 ? 9 : 0) + (B.kastad && B.by ? 40 : 0));
     for (; this.sprut > 1; this.sprut--) {
-      const h = a > 0.4 ? L : S, k = Math.random() * 2 - 1;
+      const h = B.kastad && B.by ? (Math.random() < 0.5 ? L : S) : a > 0.4 ? L : S, k = Math.random() * 2 - 1;
       this.hundarna.rok.puff([h.x + k * 0.3, h.y + 0.08, h.z + 0.2], [k * 0.8, 0.7 + Math.random() * 0.6, 3 + Math.random() * 2.5], 0.12 + Math.random() * 0.1, 0.5, 0.7, 2, 2);
     }
   }

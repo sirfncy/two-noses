@@ -9,6 +9,7 @@ import type { HundLage, Varld } from './varld';
 /**
  * Björnens unge har kommit bort. Den sitter på ett löst isflak ute på sjön, och isen håller inte för mamman.
  * 1. Den lilla är så lätt att den tunna isen håller en stund. Den springer ut och knuffar flaket mot land. Två vallar av tjock is spärrar vägen, och dem stampar den stora sönder.
+ *    Det sista slaget ska komma när flaket är framme, för vallen fryser snart ihop igen. Och smällen skrämmer ungen så att flaket gungar och går trögt, tills den lilla skäller så att den skrattar.
  * 2. Den stora lyfter ungen i nackskinnet och bär den hem. Då kan den varken hoppa högt eller springa fort. Den lilla går före: biter loss stocken som blir en brygga,
  *    skäller ner snön från valven precis innan de kommer, och får ungen att skratta när den blir ledsen.
  * 3. Mamman får tillbaka sin unge och slår sönder muren av is som spärrar vägen vidare.
@@ -17,6 +18,8 @@ const DT = INST.steg, U = INST.fjall.unge;
 type XZ = [x: number, z: number];
 /** Så högt över isen flaket är, och hur hög kroppen är med ungen på. Ingen ska kunna hoppa upp på ungen. */
 export const FLAKHOJD = 0.4;
+/** Vallarnas halva bredd. */
+const VALL = 0.95;
 const FLAKTOPP = 1.8;
 export interface Ungplan {
   id: string;
@@ -56,7 +59,7 @@ export type Unglage = 'flaket' | 'lyfts' | 'mun' | 'marken' | 'rymmer' | 'hemma'
 export class Bjornungen {
   klar: boolean;
   /** Ungen: var den är, åt vilket håll den tittar och hur glad den är (0–1). */
-  readonly unge = { lage: 'flaket' as Unglage, x: 0, y: 0, z: 0, vinkel: 0, humor: 1, skratt: 9, tid: 0 };
+  readonly unge = { lage: 'flaket' as Unglage, x: 0, y: 0, z: 0, vinkel: 0, humor: 1, skratt: 9, tid: 0, /** Så länge den har varit rädd på flaket, i sekunder, eller 0. */ radd: 0 };
   /** Flaket: hur långt in i rännan det är, i meter, farten, och hur länge ingen har knuffat. */
   readonly flak = { x: 0, z: 0, u: 0, fart: 0, vila: 9 };
   readonly langd: number;
@@ -64,6 +67,8 @@ export class Bjornungen {
   private kol = 0;
   /** Slagen på varje vall. */
   readonly slag: number[];
+  /** Sekunder kvar tills vallen har frusit ihop igen, eller 0. När flaket har kommit förbi stannar den öppen. */
+  readonly oppen: number[];
   /** Stocken: 0 står den, 1 ligger den. */
   stock = 0;
   private faller = false;
@@ -88,6 +93,7 @@ export class Bjornungen {
     this.klar = bygg.lost(d.id);
     this.langd = vaglangd(d.ranna);
     this.slag = d.vallar.map(() => (this.klar ? U.slag : 0));
+    this.oppen = d.vallar.map(() => 0);
     this.sno = d.valv.map(() => 1);
     this.vantar = d.valv.map(() => 0);
     const { strand: [z0, z1], halv, y, sjo, kant, stock, mur } = d;
@@ -99,7 +105,7 @@ export class Bjornungen {
     for (let z = z0 - R / 2; z > z1 + 0.2; z -= R) for (let k = 0; k < this.kol; k++) this.rutor.push({ x: -halv + (k + 0.5) * R, z, sprack: 0, hal: -1, snart: 0, fast: false });
     const osynlig = (x: number, z: number, topp: number, b: number, dj: number, h: number) => bygg.block({ typ: 'osynlig', x, z, topp, b, d: dj, h });
     this.flakkropp = bygg.rund(this.flak.x, sjo + FLAKTOPP, this.flak.z, U.flak, 2, true);
-    this.vallkroppar = d.vallar.map((q) => { const [x, , z] = kurva(d.ranna, q.vid); return bygg.rund(x, sjo + 0.62, z, 0.95, 0.8, !this.klar); });
+    this.vallkroppar = d.vallar.map((q) => { const [x, , z] = kurva(d.ranna, q.vid); return bygg.rund(x, sjo + 0.62, z, VALL, 0.8, !this.klar); });
     this.brygga = bygg.block({ typ: 'osynlig', x: stock.x, z: kant.z[0] + stock.langd / 2, topp: y, slutt: y + kant.h, b: stock.b, d: stock.langd, h: 0.6 });
     this.brygga.form.setEnabled(this.klar);
     // Mammans väg går utanför, bakom en vall som hundarna inte kommer över.
@@ -144,7 +150,7 @@ export class Bjornungen {
       if (nu !== fore && fore >= 0) { const q = this.rutor[fore]; if (q.hal < 0 && q.sprack > 0.1 && !q.snart) q.snart = U.efter; }
       this.pa[i] = nu;
       if (nu < 0) return;
-      const q = this.rutor[nu], orkar = i === this.stor ? U.tung : this.svart(h.x, h.z) ? 0.3 : U.haller * this.mer;
+      const q = this.rutor[nu], orkar = i === this.stor ? U.tung : this.svart(h.x, h.z) ? 0.3 : U.haller * this.mer * (this.lutar(h) ? 3.5 : 1);
       if (q.hal >= 0) return this.plumsar(h, i);
       if (q.fast && i === this.liten) return;
       const innan = q.sprack;
@@ -185,6 +191,8 @@ export class Bjornungen {
     Object.assign(this.flak, { x, z });
     if (this.unge.lage === 'flaket') Object.assign(this.unge, { x, z, y: this.d.sjo + FLAKHOJD });
   }
+  /** Tar en vall emot står den lilla med tassarna mot flaket och väntar. Då håller isen längre. */
+  private lutar(h: HundLage) { return this.unge.lage === 'flaket' && this.stopp < this.langd && this.flak.u > this.stopp - 0.3 && Math.hypot(h.x - this.flak.x, h.z - this.flak.z) < U.flak + 0.75; }
   /** Så långt får flaket komma innan en vall tar emot. */
   get stopp() {
     const k = this.slag.findIndex((s) => s < U.slag);
@@ -200,7 +208,7 @@ export class Bjornungen {
     if (this.unge.lage !== 'flaket' && this.unge.lage !== 'lyfts') return;
     const bakom = (dx * tx + dz * tz) / l, knuffar = l < U.flak + 0.75 && bakom > 0.45 && s.x * tx + s.z * tz > 0.3 && h.paMarken && h.y < this.d.sjo + 0.3, fore = q.u;
     q.vila = knuffar ? 0 : q.vila + DT;
-    const vill = knuffar ? U.knuff * Math.min(1.3, 0.9 + 0.1 * this.mer) : q.vila > (q.u > this.langd - 0.1 ? U.strandat : 0.7) ? -U.driver / this.mer : 0;
+    const vill = knuffar ? U.knuff * Math.min(1.3, 0.9 + 0.1 * this.mer) * (this.unge.radd ? U.trogt : 1) : q.vila > (q.u > this.langd - 0.1 ? U.strandat : 0.7) ? -U.driver / this.mer : 0;
     q.fart += (vill - q.fart) * Math.min(1, (knuffar ? 6 : 3) * DT);
     q.u = klam(q.u + q.fart * DT, Math.min(q.u, this.backar), Math.max(q.u, this.stopp));
     if (q.u === fore) q.fart = 0;
@@ -266,15 +274,33 @@ export class Bjornungen {
     this.bygg.hand('fjall:stampar', x, this.d.sjo + 0.4, z, i, this.slag[k]);
     if (this.slag[k] < U.slag) return;
     this.vallkroppar[k].form.setEnabled(false);
+    this.oppen[k] = U.vallen * this.mer;
     this.bygg.framsteg();
     this.bygg.hand('fjall:isvallen', x, this.d.sjo + 0.4, z, i);
+    // Smällen skrämmer ungen.
+    if (this.unge.lage === 'flaket') (this.unge.radd = DT), (this.unge.skratt = 9), (this.gnallt = 0.25);
+  }
+  /** Vallarna fryser ihop igen, om flaket inte har kommit förbi. Men aldrig medan flaket eller en hund är i öppningen. */
+  private vallarna() {
+    this.d.vallar.forEach((w, k) => {
+      if (!this.oppen[k]) return;
+      const fram = this.flak.u - w.vid * this.langd;
+      if (fram > 0 || this.unge.lage !== 'flaket') return void (this.oppen[k] = 0);
+      const [x, , z] = this.punkt(w.vid * this.langd), upptaget = fram > -U.flak - 0.7 || this.v.hundar.some((h) => Math.hypot(h.x - x, h.z - z) < VALL + 0.9);
+      this.oppen[k] = Math.max(upptaget ? 1 : 0, this.oppen[k] - DT);
+      if (this.oppen[k]) return;
+      this.slag[k] = 0;
+      this.vallkroppar[k].form.setEnabled(true);
+      this.miss();
+      this.bygg.hand('fjall:vallfryser', x, this.d.sjo + 0.4, z, undefined, k);
+    });
   }
   /** Ett skall: ungen skrattar, och snön på ett valv rasar. */
   skall(h: HundLage, i: 0 | 1) {
     const { d, unge: u } = this;
     if (!this.igang()) return;
-    if ((u.lage === 'mun' || u.lage === 'marken') && Math.hypot(h.x - u.x, h.z - u.z) < U.hors) {
-      u.skratt = 0;
+    if ((u.lage === 'mun' || u.lage === 'marken' || u.radd) && Math.hypot(h.x - u.x, h.z - u.z) < U.hors) {
+      u.skratt = u.radd = 0;
       u.humor = 1;
       this.bygg.framsteg();
       this.bygg.hand('fjall:skrattar', u.x, u.y + 0.5, u.z, i);
@@ -312,6 +338,7 @@ export class Bjornungen {
     this.bommat += DT;
     this.snodd = Math.max(0, this.snodd - DT);
     this.isen();
+    this.vallarna();
     this.flaket(styr);
     this.ungen();
     this.valven();
@@ -330,6 +357,11 @@ export class Bjornungen {
     const u = this.unge, { d } = this, h = this.v.hundar[this.stor];
     u.tid += DT;
     u.skratt += DT;
+    if (u.radd) {
+      // Den gnyr tills någon får den att skratta. Efter en stund lugnar den sig själv.
+      if ((this.gnallt -= DT) <= 0) (this.gnallt = 1.15), this.bygg.hand('fjall:gnyr', u.x, u.y + 0.4, u.z, undefined, 1);
+      u.radd = u.lage === 'flaket' && u.radd < U.lugnar / this.mer ? u.radd + DT : 0;
+    }
     if (u.lage === 'lyfts' && u.tid > U.lyfter) (u.lage = 'mun'), (u.tid = 0);
     if (u.lage === 'mun') {
       const f = h.skala ?? 1, vinkel = h.vinkel;
@@ -454,7 +486,8 @@ export class Bjornungen {
         // Den håller sig på den tjocka isen till vänster, och går ut på tungorna först när den är mitt för.
         if (h.z > d.strand[1] + 0.4 && Math.abs(h.z - mz) > 0.8 && h.x > ute + 0.7) return till([ute, h.z + Math.sign(mz - h.z) * 0.3], undefined, 0.3);
         if (h.z > d.strand[1] - 0.6 && Math.abs(h.z - mz) > 0.8 && Math.hypot(h.x - mx, h.z - mz) > 1.6) return till([ute, Math.max(mz, d.strand[1] - 0.8)], undefined, 0.5);
-        return kvar >= 0 ? till([mx, mz], 'skall', 1) : till([mx, mz], this.glapp < U.nar * 0.8 ? 'skall' : undefined, 0.8);
+        // Ett slag spräcker vallen. Det andra sparar den tills flaket är framme.
+        return kvar >= 0 ? till([mx, mz], !this.slag[kvar] || this.flak.u > this.stopp - U.knuff * 0.7 ? 'skall' : undefined, 1) : till([mx, mz], this.glapp < U.nar * 0.8 ? 'skall' : undefined, 0.8);
       }
       if (u.lage === 'marken' || u.lage === 'rymmer') return { ...till([u.x + (h.x > u.x ? 0.9 : -0.9), u.z], u.lage === 'marken' ? 'skall' : undefined, 0.5) };
       return this.barhem(h);
@@ -467,7 +500,7 @@ export class Bjornungen {
     const { d, unge: u } = this;
     // Den lilla: ut på isen, bakom flaket.
     if (u.lage === 'flaket' || u.lage === 'lyfts') {
-      const redo = kvar < 0 || (kvar === this.slag.length - 1 && Math.hypot(o.x - d.vallar[kvar].star[0], o.z - d.vallar[kvar].star[1]) < 3) || this.flak.u > 1;
+      const redo = kvar < 0 || Math.hypot(o.x - d.vallar[kvar].star[0], o.z - d.vallar[kvar].star[1]) < 7 || (this.flak.u > 1 && this.flak.u < this.stopp - 0.3);
       if (u.lage === 'lyfts' || this.glapp < 0.05) return till([d.stock.x + 0.2, d.kant.z[0] + 1.6]);
       const [sx, sz] = d.tungor[0], bakom = Math.hypot(h.x - sx, h.z - sz) < 1.2;
       if (!redo) return till(bakom ? [h.x, h.z] : [sx, sz + 0.3], undefined, 0.6);
@@ -512,9 +545,9 @@ export class Bjornungen {
   }
   /** Bakom flaket knuffar datorns hund på. */
   kompis(i: 0 | 1, s: Styrning): Styrning | null {
-    if (i !== this.liten || !this.igang() || this.unge.lage !== 'flaket' || (this.flak.u >= this.stopp - 0.05 && this.stopp < this.langd)) return null;
+    if (i !== this.liten || !this.igang() || this.unge.lage !== 'flaket' || (this.flak.u >= this.stopp - 0.05 && this.stopp < this.langd && !this.lutar(this.v.hundar[i]))) return null;
     const mot = this.rakt(this.v.hundar[i], 0.95, 0.6);
-    return mot && { ...s, x: mot[0], z: mot[1], hopp: 0, formaga: 0 };
+    return mot && { ...s, x: mot[0], z: mot[1], hopp: 0, formaga: this.unge.radd > 0.4 ? 1 : 0 };
   }
   runt(): [number, number, number][] {
     if (this.klar || !this.mamma.lost) return [];

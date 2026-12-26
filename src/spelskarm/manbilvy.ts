@@ -6,7 +6,7 @@ import { sitter } from './doftvy';
 import { farga, glsl, sak, slump, svarv, tiden } from './former';
 import { manga } from './gardsdjur';
 import { MORK, STAL } from './landarvy';
-import { Uppstig, Visare } from './pilar';
+import { Uppstig, Vridpil } from './pilar';
 import { Ring, VEMFARG } from './ringar';
 import { Jamn, klam, mellan, mjuk, mot, SKALLJUS, tick, VITT, type Man } from './rymdform';
 import { Slang } from './slang';
@@ -23,6 +23,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const plopp = (f: number) => { const q = klam(f); return 1 + 2.1 * (q - 1) ** 3 + 1.1 * (q - 1) ** 2; };
 /** Så mycket längre ner ligger bilen när hjulen är infällda. */
 const HOPFALLD = 0.3;
+/** Så mycket får den luta i luften innan pilen kommer. */
+const SNETT = 0.46;
 
 /** Elden ur raketerna: en droppe av ljus som fladdrar. */
 function lagan() {
@@ -63,7 +65,7 @@ export function manbilen(m: Man) {
   kropp.add(antenn.g, vimpel);
   let spetsNy = true;
   // Tecknen.
-  const upp = (['skall', 'klibb'] as const).map((v) => new Uppstig(vy.rot, v)), hall = new Ring(0.66, 'klibb', 'hall'), knappar = (['skall', 'klibb'] as const).map((v) => new Handlingsknapp(v, 0.78, 60)), pil = new Visare('klibb');
+  const upp = (['skall', 'klibb'] as const).map((v) => new Uppstig(vy.rot, v)), hall = new Ring(0.66, 'klibb', 'hall'), knappar = (['skall', 'klibb'] as const).map((v) => new Handlingsknapp(v, 0.78, 60)), pil = new Vridpil('klibb', 2.75);
   kropp.add(hall.g);
   vy.rot.add(knappar[0].g, knappar[1].g, pil.g);
   vy.grepp.set(d.id, () => { const p = kropp.localToWorld(V(BIL.stolpe[0], 1.56, BIL.stolpe[1])); return { p: [p.x, p.y, p.z], r: 0.09, ut: 0.4 }; });
@@ -71,13 +73,13 @@ export function manbilen(m: Man) {
   const o = new THREE.Object3D(), hjul = [0, 1, 2, 3].map(() => ({ y: 0, varv: 0 })), nav = [0, 1, 2, 3].map(() => V()), p = V(), q = V(), slack = new THREE.Color('#9a93a6'), varm = new THREE.Color('#fff0c2');
   const forrSpar = new THREE.Vector2(b.x, b.z), virveln = new Virvel(m);
   vy.rot.add(virveln.g);
-  let sjunk = 0, vsjunk = 0, svav = [0, 0], tand = b.lage === 'gomd' ? 0 : 1, lyser = 0, snurr = 0, forrSmall = 9, forrX = b.x, sistaSpar = b.z, styrs = 0, spolad = 9;
+  let sjunk = 0, vsjunk = 0, svav = [0, 0], tand = b.lage === 'gomd' ? 0 : 1, lyser = 0, snurr = 0, vickar = false, forrSmall = 9, forrX = b.x, sistaSpar = b.z, styrs = 0, spolad = 9;
 
   m.efter.push(({ hundar, kam }, t, dt) => {
     const h = r.v.hundar, langt = min(...h.map((k) => abs(k.z - b.z))), vaknar = r.landaren.lage === 'vaknar', { lage } = b;
     const syns = (lage !== 'gomd' || vaknar) && langt < 95;
     g.visible = lock.g.visible = syns;
-    if (!syns) { knappar.forEach((k) => k.rita(t, dt, false)); pil.rita(t, dt, false); upp.forEach((u) => u.rita(t, dt, null, false)); return; }
+    if (!syns) { knappar.forEach((k) => k.rita(t, dt, false)); pil.rita(t, dt, false, 1); upp.forEach((u) => u.rita(t, dt, null, false)); return; }
     const [x, y, z, lut, nick, vinkel, vikt, tryck] = jamn.lage(vy.andel), kor = lage === 'kor', iLuften = b.luft || !!b.bage;
     // Hopfälld i garaget, och utfälld en del i taget på vägen ut.
     const tid = lage === 'gomd' ? -1 : lage === 'ut' ? b.t - I.falls : 99;
@@ -242,10 +244,10 @@ export function manbilen(m: Man) {
       knappar[0].rita(t, dt, kor && fri && b.ljus >= 3 && !b.bage, b.ljus === 4);
       knappar[1].g.position.set(k.x, k.y + 2.25, k.z);
       knappar[1].rita(t, dt, fri && (ramp || (brant && b.z > d.dal.fram - 54)) && !K.hallerFormaga);
-      // Pilen: åt det här hållet ska Kåda luta sig för att räta upp bilen.
-      const S = Math.sign(lut) || 1;
-      pil.g.position.set(x - S * 2.9, y + 1.9, z);
-      pil.rita(t, dt, kor && fri && iLuften && abs(lut) > 0.24 && (!b.bage || b.bage.f > 0.12), S > 0 ? PI / 2 : -PI / 2);
+      // Vickar den så mycket att den snart välter visar en böjd pil runt den hur Kåda ska räta upp den. Annars syns ingenting, så att ringen av stjärnor är det enda målet.
+      vickar = kor && fri && iLuften && abs(lut) > (vickar ? 0.3 : SNETT);
+      pil.g.position.set(x, y + 1.35, z + 0.5);
+      pil.rita(t, dt, vickar, lut < 0 ? -1 : 1);
     }
   });
 }

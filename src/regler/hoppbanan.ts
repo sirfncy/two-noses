@@ -146,9 +146,13 @@ export class Hoppbanan {
   behover(k: number) {
     return k >= 0 && k < this.antal && (!!this.stenar[k].s.snurrar || !!this.stenar[k].s.driver);
   }
+  /** Har Kåda någon nytta av att hålla i den? En som sjunker måste han inte hålla, men gör han det ligger den still och stiger igen medan Echo står på den. */
+  gripbar(k: number) {
+    return this.behover(k) || (k >= 0 && k < this.antal && !!this.stenar[k].s.sjunker);
+  }
   /** Går den att ta tag i från vagnen just nu? */
   gar(k: number) {
-    if (this.klar || !this.behover(k) || (k !== this.natt && k !== this.natt + 1)) return false;
+    if (this.klar || !(this.behover(k) || (this.gripbar(k) && k === this.natt && this.pa[this.r.echo] === k)) || (k !== this.natt && k !== this.natt + 1)) return false;
     const q = this.stenar[k];
     return q.upp > 0.9 && q.ut < I.nara * (1 + 0.35 * q.missar) && hypot(q.x - this.vagn.x, q.z - this.vagn.z) < I.nar;
   }
@@ -208,9 +212,20 @@ export class Hoppbanan {
     this.star(h, i, s, k);
     return true;
   }
+  /** En bubbla hämtar hunden. Då bär ingen sten den längre. */
+  hamtas(i: H) {
+    this.flyger[i] = null;
+    this.pa[i] = -1;
+    if (i === this.r.kada) this.bar = null;
+  }
   /** Stenen som hunden står på, eller -1. */
   private under(h: HundLage) {
     return h.paMarken && h.z < this.d.kant[0] + 0.6 && h.z > this.d.kant[1] - 0.6 ? this.stenar.findIndex((q) => q.upp > 0.8 && hypot(h.x - q.x, h.z - q.z) < q.s.r + 0.32 && abs(h.y - q.y) < 0.4) : -1;
+  }
+  /** Står hunden på andra sidan? Stranden där har uddar, så det räcker inte att fråga efter den raka kanten. */
+  private framme(h: HundLage) {
+    const [nara, bort] = this.d.kant;
+    return h.paMarken && !h.ombord && h.z < (nara + bort) / 2 && this.under(h) < 0;
   }
   private landar(h: HundLage, i: H, k: number) {
     const q = this.stenar[k];
@@ -387,7 +402,7 @@ export class Hoppbanan {
     const k = this.pa[r.echo];
     if (k === this.natt + 1 && k < antal && this.stadig(k)) this.tander(k);
     // Framme på andra sidan. Hoppade Echo över den sista stenen tänds den ändå.
-    if (this.natt >= antal - 2 && this.natt < antal && echo.paMarken && !echo.ombord && echo.z < this.d.kant[1] - 0.2) while (this.natt < antal) this.tander(this.natt + 1);
+    if (this.natt >= antal - 2 && this.natt < antal && this.framme(echo)) while (this.natt < antal) this.tander(this.natt + 1);
     if (this.haller >= 0 && (this.haller < this.natt || this.natt >= antal)) this.slapp();
     if (vagn.rull < 0 && vagn.station <= this.natt && this.tand[vagn.station] > I.puls && kada.del === 'sitter') (vagn.rull = 0), bygg.hand('rymd:vagnrull', vagn.x, 0.4, vagn.z, undefined, vagn.station);
     if (vagn.rull >= 0) {
@@ -501,7 +516,7 @@ export class Hoppbanan {
     if (this.flyger[r.echo]) return s;
     if (!h.paMarken) return this.sikte >= 0 ? this.styrMot(h, s, this.sikte) : null;
     // Framme på andra sidan går han en bit in och väntar på vagnen.
-    if (pa < 0 && !this.klar && natt >= antal && h.z < kant[1] + 1) {
+    if (!this.klar && this.framme(h)) {
       this.sikte = -1;
       const dx = klam(h.x, -2.6, 0.2) - h.x, dz = kant[1] - 2.6 - h.z, l = hypot(dx, dz);
       return l > 0.3 ? { ...s, x: (dx / l) * min(1, l), z: (dz / l) * min(1, l) } : s;

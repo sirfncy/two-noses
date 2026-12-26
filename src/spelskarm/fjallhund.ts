@@ -187,13 +187,13 @@ export class Fjallhundar {
   private nu = 0;
   private f: Fjallet;
   private kurar = [0, 0];
-  private lage: { typ: Typ; w: number; gick: number; sida: number; fore: THREE.Vector3; anda: number; sno: number; full: number; mossa: THREE.Object3D | null; pals: Snopals | null; tapp: number; horn: THREE.Object3D | null; hang: number }[];
+  private lage: { typ: Typ; w: number; gick: number; sida: number; fore: THREE.Vector3; anda: number; sno: number; full: number; mossa: THREE.Object3D | null; pals: Snopals | null; tapp: number; horn: THREE.Object3D | null; hang: number; spjarn: number }[];
   /** Vevens handtag och axel på vinschen, dit den som vevar sträcker sina tassar. */
   readonly vev = { tag: new V3(), axel: new V3(), vinkel: 0 };
 
   constructor(private vy: Varldsvy, private yta: (x: number, z: number) => number) {
     this.f = vy.v.egna as Fjallet;
-    this.lage = vy.v.hundar.map((_, i) => ({ typ: '', w: 0, gick: 0, sida: 1, fore: new V3(), anda: 1 + i * 1.1, sno: 0, full: 1.9, mossa: null, pals: null, tapp: 0, horn: null, hang: 0 }));
+    this.lage = vy.v.hundar.map((_, i) => ({ typ: '', w: 0, gick: 0, sida: 1, fore: new V3(), anda: 1 + i * 1.1, sno: 0, full: 1.9, mossa: null, pals: null, tapp: 0, horn: null, hang: 0, spjarn: 0 }));
     // Den snöiga pälsen syns först i blåsten. Ett gömt prov av den gör att materialet är klart från början, se `varmUpp`.
     const prov = new THREE.Mesh(new THREE.BoxGeometry(), snopalsen());
     prov.visible = false;
@@ -267,6 +267,16 @@ export class Fjallhundar {
           const k = f.blast.tar[i] * w, emot = Math.max(0, -Math.cos(nos)), fast = stor && f.blast.fast > 0, bas = d.g.position.clone();
           this.kring(hund, bas, hoger, 0.2 * k * emot);
           d.huvud.rotation.x += 0.16 * k * emot;
+          // I en kastby tar den spjärn: ner med bröstet och tassarna brett isär.
+          if (stor) q.spjarn += (+(f.blast.spjarn && !f.blast.mojnar) - q.spjarn) * Math.min(1, dt * 13);
+          if (stor && q.spjarn > 0.01) {
+            const e = mjukt(q.spjarn) * w;
+            this.ben(hund, e, (fram) => ({ x: fram > 0 ? -0.42 : 0.5, z: 0.2 }));
+            this.kring(hund, bas, hoger, 0.1 * e);
+            d.g.position.y -= 0.07 * e;
+            d.huvud.rotation.x += 0.22 * e;
+            d.g.rotation.z += Math.sin(t * 27) * 0.012 * e * f.blast.byn;
+          }
           this.oron(hund, k, 0.3, -1.3 * emot, t, fast ? 0.02 : 0.17);
           // Insnöad står den alldeles still och huttrar, och drar in luft innan den nyser.
           if (fast) {

@@ -232,12 +232,16 @@ export class Ankarliften {
     const q = this.d.hinder[this.nasta];
     return q && this.lage === 'aker' ? { q, om: (this.z - q.z) / Math.max(2, this.fart) } : null;
   }
+  /** Så långt ut hunden ska stå för att bygeln ska vara rak i vinden och med vännen där den är. Pilarna i bilden och datorns hund läser samma svar. */
+  jamnt(n: number, by = this.vinden(this.z - 1)) {
+    return n ? klam((0.5 * (this.ut[0] - by)) / N.tung + 0.375, 0.45, 1.5) : klam(N.tung * this.ut[1] + by, 0.6, 1.9);
+  }
   kompis(i: H, s: Styrning): Styrning | null {
     const h = this.v.hundar[i];
     if (h.ombord !== this.d.id) return null;
-    const n = this.nr(i), o = n ? 0 : 1, fram = this.framfor, by = this.vinden(this.z - 1), ut = { ...s, x: 0, z: 0, hopp: 0, formaga: 0, hallerFormaga: false };
+    const n = this.nr(i), o = n ? 0 : 1, fram = this.framfor, ut = { ...s, x: 0, z: 0, hopp: 0, formaga: 0, hallerFormaga: false };
     if (this.lage !== 'aker') return ut;
-    let vill = n ? klam(0.5 * (this.ut[0] - by) / N.tung + 0.375, 0.45, 1.5) : klam(N.tung * this.ut[1] + by, 0.6, 1.9);
+    let vill = this.jamnt(n);
     if (fram) {
       const { q, om } = fram, min = q.typ === 'stolpe' && (q.sida === 1 ? 1 : 0) === n;
       if (q.typ === 'gupp' && (om < 0.27 || (this.upp[o] > 0 && om < 0.6))) ut.hopp = this.upp[n] ? 0 : 1;

@@ -279,9 +279,11 @@ export class Gondolvy {
     this.skall.rita(t, dt, visa && nu, nu);
     this.drag.g.position.set(x + 2.15, y + 1.2, z + 0.9);
     this.drag.rita(t, dt, drar && !q.tag && !q.ryck && !q.hanger() && bort > hjul + 0.3, true);
-    const at = q.motvikt(), hall = at > 0 ? -P / 2 : P / 2, snett = drar && at !== 0;
+    const at = q.motvikt(), hall = at > 0 ? -P / 2 : P / 2, aker = q.lage === 'aker', snett = (drar || (aker && !film)) && at !== 0;
     this.pilar[0].g.position.set(vy.v.hundar[L].x + at * 1.35, y + 3, z - 0.2);
     this.pilar[1].g.position.set(stor.x + at * 1.55, y + 0.95, z + 1);
+    // I backen svänger gondolen, så där sitter pilarna ovanför hundarna.
+    if (aker) this.pilar[0].g.position.copy(i([0, M.tak + 1.75, 0])).x -= 1.1, this.pilar[1].g.position.copy(i([0, 0.95, 0])).add(new V3(-1.7, 0, 0.9));
     this.pilar[0].rita(t, dt, snett && q.sidor[L] * at < 0.7, hall);
     this.pilar[1].rita(t, dt, snett && q.sidor[S] * at < 0.7, hall);
     const { bjornen } = vy.v.egna as Fjallet;

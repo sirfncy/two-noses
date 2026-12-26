@@ -75,6 +75,7 @@ export class Bjornungvy {
   private slagen = 9;
   private lossad = 0;
   private gungar = 9;
+  private oro = 0;
   private stampringar;
   private lyftring;
   private stockring;
@@ -189,7 +190,9 @@ export class Bjornungvy {
     }
     const f = q.flak;
     this.flak.position.set(f.x, sjo + 0.1 + Math.sin(t * 1.7) * 0.02 - 0.12 * Math.exp(-this.gungar * 3) * Math.sin(this.gungar * 16), f.z);
-    this.flak.rotation.set(Math.sin(t * 1.3) * 0.03 - klam(f.fart, -1, 2) * 0.03, 0, Math.cos(t * 1.1) * 0.03);
+    // Är ungen rädd kränger flaket fram och tillbaka.
+    this.oro += ((q.unge.radd ? 1 : 0) - this.oro) * Math.min(1, dt * 5);
+    this.flak.rotation.set(Math.sin(t * 1.3) * 0.03 - klam(f.fart, -1, 2) * 0.03 + Math.sin(t * 5.2) * 0.07 * this.oro, 0, Math.cos(t * 1.1) * 0.03 + Math.sin(t * 6.4) * 0.1 * this.oro);
     this.flakbit.z = f.z;
 
     // ---------- Vallarna över rännan, och muren ----------
@@ -205,7 +208,9 @@ export class Bjornungvy {
       const hel = q.slag[k] < U.slag;
       this.vallborta[k] = hel ? 0 : this.vallborta[k] + dt;
       const [x, , z] = q.punkt(w.vid * q.langd), [tx, tz] = q.riktning(w.vid * q.langd), skakar = hel && q.slag[k] ? 0.05 : 0;
-      for (let i = 0; i < 5; i++) { const s = (i - 2) * 0.52; kloss(x - tz * s + skakar * Math.sin(i * 5), sjo + 0.26 + (i % 2) * 0.2 - skakar * (i % 3) * 2, z + tx * s, 0.68 + slump(i, k) * 0.22, i + k * 9, hel ? -1 : this.vallborta[k], [(slump(i, 6) - 0.5) * 3, 2.6, (slump(i, 7) - 0.5) * 3]); }
+      // Strax innan den är stängd igen växer isen upp ur rännan.
+      const upp = hel || !q.oppen[k] ? 1 : mjukt(1 - q.oppen[k]), vaxer = !hel && upp > 0 && upp < 1;
+      for (let i = 0; i < 5; i++) { const s = (i - 2) * 0.52; kloss(x - tz * s + skakar * Math.sin(i * 5), sjo + 0.26 + (i % 2) * 0.2 - skakar * (i % 3) * 2, z + tx * s, (0.68 + slump(i, k) * 0.22) * (vaxer ? upp : 1), i + k * 9, hel || vaxer ? -1 : this.vallborta[k], [(slump(i, 6) - 0.5) * 3, 2.6, (slump(i, 7) - 0.5) * 3]); }
     });
     this.murborta = q.klar ? this.murborta + dt : 0;
     const spricka = q.murslag === 1 ? 0.06 : 0, skak = this.slagen < 0.3 ? Math.sin(this.slagen * 60) * 0.05 * (1 - this.slagen / 0.3) : 0;
@@ -246,8 +251,10 @@ export class Bjornungvy {
     const ledsen = igang && (u.lage === 'mun') && u.humor < U.ledsen, valv = igang && u.lage === 'mun' ? d.valv.findIndex((z, k) => q.sno[k] > 0.6 && S.z > z && S.z - z < 6.5 && Math.hypot(L.x, L.z - z) < U.nas) : -1;
     const K = this.knappar;
     K.skall.g.position.set(L.x, L.y + 1.75, L.z);
-    K.skall.rita(t, dt, (ledsen && Math.hypot(L.x - u.x, L.z - u.z) < U.hors) || valv >= 0, true);
+    K.skall.rita(t, dt, ((ledsen || (flaket && u.radd > 0.35)) && Math.hypot(L.x - u.x, L.z - u.z) < U.hors) || valv >= 0, true);
     K.klibb.g.position.set(S.x, S.y + 2.35, S.z);
-    K.klibb.rita(t, dt, igang && ((hos && nas) || (u.lage === 'marken' && Math.hypot(S.x - u.x, S.z - u.z) < 1.7)), true);
+    // Det sista slaget på vallen ska komma när flaket är nästan framme.
+    const dags = flaket && kvar >= 0 && q.slag[kvar] === U.slag - 1 && q.flak.u > q.stopp - U.knuff * 0.7 && Math.hypot(S.x - d.vallar[kvar].star[0], S.z - d.vallar[kvar].star[1]) < 1.9;
+    K.klibb.rita(t, dt, dags || (igang && ((hos && nas) || (u.lage === 'marken' && Math.hypot(S.x - u.x, S.z - u.z) < 1.7))), true);
   }
 }

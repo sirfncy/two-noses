@@ -5,7 +5,7 @@ import { lockvag, type Meteorerna } from '../regler/meteorerna';
 import { LOCKET } from '../varldar/manen';
 import { SOLCELL } from './bilform';
 import { glsl } from './former';
-import { klam, mellan, mjuk, mot, type Man, type P3 } from './rymdform';
+import { klam, mellan, mjuk, mot, skenet, type Man, type P3 } from './rymdform';
 
 /**
  * Solcellen från månbilen. När bilen tippar lossnar den, studsar och rullar iväg som ett mynt på högkant. Sedan ligger den lutad på sin fjäder tills Kåda lyfter upp den.
@@ -51,7 +51,9 @@ export function locket(m: Man) {
     return vrid.setFromUnitVectors(UPP, n).multiply(q2.setFromAxisAngle(UPP, (f * strackan) / R));
   };
   const w = r.regnet, { yta, u } = lugnet(), hem = V(w.d.undan[0], VILAR.p.y, w.d.undan[1]), svans = V(), fjadern = V(), uppat = new THREE.Quaternion(), lutat = new THREE.Quaternion(), slappt = V();
-  m.vy.rot.add(yta);
+  // Taket lyser svagt nedåt, så att den mörka hunden syns under det.
+  const sken = skenet('#ffe3a6', 3.6, 0), styrka = (sken.material as THREE.ShaderMaterial).uniforms.styrka;
+  m.vy.rot.add(yta, sken);
   m.vy.grepp.set('locket', () => ({ p: [svans.x, svans.y, svans.z], r: 0.33, ut: 0.66 }));
   let puff = 0, langd = FRI, gung = 0, syns = 0;
   m.efter.push(({ hundar }, t, dt) => {
@@ -61,6 +63,10 @@ export function locket(m: Man) {
     yta.visible = syns > 0.02;
     u.syns.value = syns;
     if (yta.visible) yta.position.set(kada.x, m.mark.under(kada.x, kada.z) + 0.05, kada.z);
+    sken.visible = yta.visible;
+    styrka.value = 0.42 * syns;
+    sken.position.set(kada.x, 1.05, kada.z - 0.75);
+    if (syns > 0.02) m.lampa.vid([kada.x, 1.55, kada.z + 1], 0.3 * syns);
     if (bars || w.lage === 'klyvs' || w.lage === 'klar') {
       const { g } = lock, h = r.v.hundar[r.kada], ner = tryckt(w), f = w.lage === 'lyfter' ? klam((w.t - (1 - m.vy.andel) * INST.steg) / N.lyft) : 1;
       lock.ut = 1;
