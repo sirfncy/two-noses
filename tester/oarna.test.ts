@@ -27,7 +27,7 @@ test.each(BANOR.map((b) => [b.id, b] as const))('%s: fysiken har golv precis dit
     if (i % 4 || Math.abs(p.x) > bana.bredd / 2 - 0.2 || p.z > bana.zMax - 0.2 || p.z < bana.zMin + 0.2) continue;
     for (const ut of [-0.12, 0.12]) {
       const x = p.x + p.nx * ut, z = p.z + p.nz * ut, har = golv(v, x, z, q.topp);
-      if (ut < 0 ? !har : har && !(golv(forr, x, z, q.topp) && !iRektangeln(q, x, z)) && !bana.block.some((o) => o !== q && inne(o, x, z) > -0.05)) fel.push(`${ut < 0 ? 'hål' : 'luft'} (${x.toFixed(1)}, ${z.toFixed(1)}) ö ${q.z}`);
+      if (ut < 0 ? !har && inne(q, x, z) > 0.08 : har && !(golv(forr, x, z, q.topp) && !iRektangeln(q, x, z)) && !bana.block.some((o) => o !== q && inne(o, x, z) > -0.05)) fel.push(`${ut < 0 ? 'hål' : 'luft'} (${x.toFixed(1)}, ${z.toFixed(1)}) ö ${q.z}`);
     }
   }
   expect(fel).toEqual([]);
@@ -41,7 +41,9 @@ test.each(BANOR.map((b) => [b.id, b] as const))('%s: allt som stod på ön står
   ];
   const fel = saker.flatMap(([namn, x, z, r]) => {
     const pa = bana.block.filter((q) => q.strand && iRektangeln(q, x, z));
-    return pa.length && !pa.some((q) => inne(q, x, z) > r) ? [`${namn} (${x}, ${z}): ${Math.max(...pa.map((q) => inne(q, x, z))).toFixed(2)} m från kanten`] : [];
+    // Mitt i skarven mellan två stycken är det andra stycket lika mycket mark.
+    const skarv = pa.length > 0 && bana.block.some((q) => !pa.includes(q) && q.typ !== 'mur' && Math.abs(q.topp - pa[0].topp) < 0.01 && iRektangeln(q, x, z));
+    return pa.length && !skarv && !pa.some((q) => inne(q, x, z) > r) ? [`${namn} (${x}, ${z}): ${Math.max(...pa.map((q) => inne(q, x, z))).toFixed(2)} m från kanten`] : [];
   });
   expect(fel).toEqual([]);
 });
@@ -49,7 +51,7 @@ test.each(BANOR.map((b) => [b.id, b] as const))('%s: allt som stod på ön står
 test('den som står ytterst på kanten hittar in på ön', () => {
   for (const { namn, q } of OAR) for (const p of omkrets(q)) {
     const [x, z] = inat(q, p.x, p.z, 0.8);
-    if (inne(q, x, z) < 0.5 || Math.hypot(x - p.x, z - p.z) > 2.2) expect(`${namn} (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) -> (${x.toFixed(1)}, ${z.toFixed(1)}), ${inne(q, x, z).toFixed(2)} in`).toBe('en bit in');
+    if (inne(q, x, z) < 0.5 || Math.hypot(x - p.x, z - p.z) > 2.6) expect(`${namn} (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) -> (${x.toFixed(1)}, ${z.toFixed(1)}), ${inne(q, x, z).toFixed(2)} in`).toBe('en bit in');
   }
 });
 

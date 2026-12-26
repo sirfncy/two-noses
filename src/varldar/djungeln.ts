@@ -3,6 +3,7 @@ import { kurva } from '../regler/fjallvagar';
 import { djungelregler, iDjungeln, type Djungelplan } from '../regler/djungeln';
 import type { Varld } from '../regler/varld';
 import { BREDD, fynd, over } from './delar';
+import { djungelkust } from './djungelkust';
 
 /**
  * Kapitel 9: Dinosauriedjungeln. Långhalsarna är kran, hiss och gunga, och sedan rider hundarna var sin dinosaurie.
@@ -79,7 +80,7 @@ export const DJUNGEL: Djungelplan = {
   hinder: [{ x: -11.4, y: 0, z: -383, r: 0.7, h: 0.8 }, { x: 11.6, y: 0, z: -290, r: 0.42, h: 0.8 }, { x: -11.4, y: 0, z: -92, r: 0.16, h: 1.9 }, { x: -10.2, y: 0, z: 10.4, r: 2.4, h: 2.4 }],
 };
 
-const block: Block[] = [
+const block = djungelkust([
   skalmark(14, -3, 0), flak(-H, H, -3, KLIPPA.a, 0),
   flak(SIDOHYLLA.x0, H, SIDOHYLLA.z0, SIDOHYLLA.z1, SIDOHYLLA.topp),
   flak(-H, H, KLIPPA.b0, KLIPPA.b1, KLIPPA.b),
@@ -96,11 +97,11 @@ const block: Block[] = [
   ...[-1, 1].map((s) => flak(10, H, -375 + s * 2.1 + 0.4, -375 + s * 2.1 - 0.4, 5, 5.2)),
   // Riset och de trånga öppningarna med gejsrarna, och platåerna i gyttjan.
   flak(-H, H, -384, -415, 0), ...[-395, -403].flatMap((z): Block[] => [-1, 1].map((s) => ({ x: s * (H + 2.2) / 2, topp: 5, z, b: H - 2.2, h: 5.2, d: 1.4, typ: 'mur' }))),
-  flak(-7, 7, -428, -432.4, 0), flak(-5, 5, -447, -451, 0), flak(-H, H, -472, -476.5, 0), skalmark(-476.5, -484, 0), flak(-H, H, -484, fram(-506.4), 0),
+  flak(-7, 7, -428, -432.4, 0), flak(-5, 5, -447, -451, 0), flak(-H, H, -472, -476.5, 0), skalmark(-476.5, -484, 0), flak(-H, H, -484, OAR[0][1], 0),
   // Öarna i lavan och hyllorna uppför vulkanen.
   ...OAR.map(([z0, z1]) => flak(-6, 6, z0, z1, 0)),
   skalmark(HYLLOR[0].z0, HYLLOR[0].z1, 0, 10), ...HYLLOR.slice(1, -1).map(({ z0, z1, topp }) => flak(-6, 6, z0, z1, topp)), skalmark(HYLLOR[6].z0, HYLLOR[6].z1, TOPPEN, 6),
-];
+], KLIPPA, DJUNGEL);
 /** Där helikoptern svävar bredvid långhalsen i slutet. */
 const SAK = [DJUNGEL.heli.vag.at(-1)![0], DJUNGEL.heli.vag.at(-1)![2]] as const;
 /** Helikoptern på väg upp, så som reglerna flyger den. Där hänger de två sista benen. */

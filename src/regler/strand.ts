@@ -142,10 +142,16 @@ function gles(p: Kantpunkt[], fel: number): Kantpunkt[] {
 /** Platsen, eller den närmaste som ligger minst `marg` meter in från kanten. */
 export function inat(b: Block, x: number, z: number, marg: number): [x: number, z: number] {
   if (!b.strand) { const f = (q: number, mitt: number, halv: number) => Math.max(mitt - halv, Math.min(mitt + halv, q)); return [f(x, b.x, Math.max(0, b.b / 2 - marg)), f(z, b.z, Math.max(0, b.d / 2 - marg))]; }
+  const [x0, z0] = [x, z];
   for (let varv = 0; varv < 6; varv++) {
     if (inne(b, x, z) >= marg - 0.02) break;
     const p = omkrets(b).reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a));
     (x = p.x - p.nx * marg), (z = p.z - p.nz * marg);
+  }
+  // I en spets, som där en udde möter banans sida, pekar kanten åt två håll på en gång. Då letar den runt om i stället.
+  if (inne(b, x, z) < marg * 0.65) for (let r = 0.3; r < 4; r += 0.3) for (let k = 0; k < 16; k++) {
+    const [u, w] = [x0 + Math.sin((k * Math.PI) / 8) * r, z0 + Math.cos((k * Math.PI) / 8) * r];
+    if (inne(b, u, w) >= marg * 0.7) return [u, w];
   }
   return [x, z];
 }
@@ -153,3 +159,22 @@ export function inat(b: Block, x: number, z: number, marg: number): [x: number, 
 export const framkanten = (b: Block, x: number) => omkrets(b).filter((p) => p.nz > 0.1).reduce((a, p) => (Math.abs(p.x - x) < Math.abs(a.x - x) ? p : a));
 /** Ett stycke mark med egen form. */
 export const formad = (b: Block, horn: Strand['horn'], ...bukter: Bukt[]): Block => ({ ...b, strand: { horn, bukter } });
+const linjer = new WeakMap<Block, Partial<Record<'fram' | 'bak', Float32Array>>>();
+/** Den främre eller bortre kanten vid x, på ett stycke som går tvärs över banan och bara har vikar och uddar. */
+export function kantlinje(b: Block, sida: 'fram' | 'bak', x: number): number {
+  const fanns = linjer.get(b) ?? {}, n = Math.round(b.b * 10);
+  linjer.set(b, fanns);
+  let l = fanns[sida];
+  if (!l) {
+    const s = sida === 'fram' ? 1 : -1, p = omkrets(b).filter((q) => q.nz * s > 0.05).sort((a, c) => a.x - c.x);
+    let i = 0;
+    l = fanns[sida] = Float32Array.from({ length: n + 1 }, (_, k) => {
+      const hit = b.x - b.b / 2 + k / 10;
+      while (i < p.length - 2 && p[i + 1].x <= hit) i++;
+      const a = p[i], c = p[i + 1], f = Math.max(0, Math.min(1, (hit - a.x) / (c.x - a.x || 1)));
+      return a.z + (c.z - a.z) * f;
+    });
+  }
+  const t = Math.max(0, Math.min(n - 0.001, (x - b.x + b.b / 2) * 10)), i = Math.floor(t);
+  return l[i] + (l[i + 1] - l[i]) * (t - i);
+}

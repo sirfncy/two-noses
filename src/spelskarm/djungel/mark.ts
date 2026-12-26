@@ -1,10 +1,13 @@
 import * as THREE from 'three';
 import { brus } from '../../karaktarer/pals';
-import { DJUNGEL, HYLLOR, KLIPPA, OAR, SIDOHYLLA } from '../../varldar/djungeln';
-import { utanSkugga } from '../former';
+import type { Block } from '../../regler/bana';
+import { inne, kantlinje } from '../../regler/strand';
+import { DJUNGEL, djungeln, HYLLOR, KLIPPA, OAR, SIDOHYLLA } from '../../varldar/djungeln';
+import { ihop, utanSkugga } from '../former';
 import type { Varldsvy } from '../varldsvy';
 import { gyttjefarg, lavafarg, markfarg, vattenfarg } from './farg';
 import { klam, mjuk } from './del';
+import { ovansida } from './oform';
 
 /**
  * Djungelns mark: en enda yta med branter, raviner, gyttja och vulkanens trappa, precis så hög som i reglerna där hundarna kan gå.
@@ -23,19 +26,45 @@ const GYTTJA: [number, number] = [L.plan[0].z1, L.plan[3].z0], LAVA0 = OAR[0][1]
 export const LAVAYTA = -0.5;
 /** Höjden längs banan där det är lika högt tvärs över. */
 const NIVA: [z0: number, z1: number, y: number][] = [[KLIPPA.b0, KLIPPA.b1, KLIPPA.b], [KLIPPA.c0, KLIPPA.c1, KLIPPA.c], ...VATTEN.map(([a, b]): [number, number, number] => [a, b, DJUPT])];
-const HYLLKANT = HYLLOR.map((_, n) => (n ? 6 : 10));
 /** Raderna där marken har en skarp kant. */
-const KANTZ = [...NIVA.flatMap(([a, b]) => [a, b]), GYTTJA[0], GYTTJA[1], ...L.plan.slice(1, 3).flatMap((p) => [p.z0, p.z1]), LAVA0, ...HYLLOR.flatMap((h) => [h.z0, h.z1])];
-const KANTX = (z: number) => (z < HYLLOR[0].z0 + 1 ? [-10, -6, 6, 10] : z < LAVA0 + 6 && z > OAR.at(-1)![1] - 6 ? [-6, 6] : z < GYTTJA[0] + 1 && z > GYTTJA[1] - 1 ? [-7, -5, 5, 7] : []);
-/** En fyrkant med runda hörn: minus inuti. */
-const rund = (x: number, z: number, halv: number, z0: number, z1: number, r = 1.1) => { const dx = Math.abs(x) - halv + r, dz = Math.abs(z - (z0 + z1) / 2) - (z0 - z1) / 2 + r; return Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dz), 0) - r; };
+const KANTZ = [...new Set([...NIVA.flatMap(([a, b]) => [a, b]), GYTTJA[0], GYTTJA[1], LAVA0])].sort((a, b) => b - a);
+/** Öarna med egen form: kullarna i gyttjan, öarna i lavan och hyllorna uppför vulkanen. De ritas för sig (`oform.ts`), och marken under dem är botten. */
+export const OARNA: Block[] = djungeln.block.filter((b) => b.strand && b.b < 26);
+
+// ---------- Uddarna och vikarna ----------
+/** Hur långt kanten vid z = k har flyttats vid x. Formen står på blocken, så bilden och kropparna är alltid lika. */
+const KUST = KANTZ.map((k, n) => {
+  const nara = (a: number) => Math.abs(a - k) < 0.01, b = djungeln.block.find((q) => q.strand && q.b >= 26 && (nara(q.z + q.d / 2) || nara(q.z - q.d / 2)));
+  return { k, W: Math.min(5, ...[KANTZ[n - 1], KANTZ[n + 1]].filter((q) => q !== undefined).map((q) => Math.abs(q - k) / 2)), b, sida: b && nara(b.z + b.d / 2) ? ('fram' as const) : ('bak' as const) };
+});
+export function avstand(k: number, x: number) {
+  const q = KUST.find((a) => Math.abs(a.k - k) < 0.01);
+  return q?.b ? kantlinje(q.b, q.sida, klam(x, -KANT, KANT)) - q.k : 0;
+}
+/** Marken räknas ut som om alla kanter vore raka och böjs sedan, mest vid kanten. Från den raka banan till den böjda och tillbaka. */
+function bojd(x: number, u: number) {
+  const q = KUST.find((a) => Math.abs(u - a.k) < a.W);
+  return q ? u + avstand(q.k, x) * (1 - Math.abs(u - q.k) / q.W) : u;
+}
+export function rakt(x: number, z: number) {
+  for (const { k, W, b } of KUST) {
+    if (!b || Math.abs(z - k) >= W) continue;
+    const d = avstand(k, x), v = z - k - d;
+    return k + v / (1 + (v >= 0 ? -d : d) / W);
+  }
+  return z;
+}
 
 /** Höjden på det man går på, innanför banans kanter. */
 export function golvet(x: number, z: number) {
+  const o = z < GYTTJA[0] ? OARNA.filter((b) => inne(b, x, z) > -0.02) : [];
+  return o.length ? Math.max(...o.map((b) => b.topp)) : botten(x, rakt(x, z));
+}
+/** Marken utan öarna, räknad på den raka banan. */
+function botten(x: number, z: number) {
   for (const [a, b, y] of NIVA) if (z <= a && z >= b) return y;
-  if (z < GYTTJA[0] && z > GYTTJA[1]) return L.plan.slice(1, 3).some((p, n) => rund(x, z, n ? 5 : 7, p.z0, p.z1) <= 0.02) ? 0 : DJUPT;
-  if (z < LAVA0 && z > HYLLOR[0].z0) return OAR.slice(1).some(([a, b]) => rund(x, z, 6, a, b, 1.3) <= 0.02) ? 0 : DJUPT;
-  if (z <= HYLLOR[0].z0) { const n = HYLLOR.findIndex((h) => z <= h.z0 && z >= h.z1); return n < 0 || Math.abs(x) > HYLLKANT[n] ? DJUPT - 4 : HYLLOR[n].topp; }
+  if (z < GYTTJA[0] && z > GYTTJA[1]) return DJUPT;
+  if (z < LAVA0) return z > HYLLOR[0].z0 ? DJUPT : DJUPT - 4;
   let y = 0;
   for (const r of RAVINER) if (Math.abs(z - r.z) < r.d + 1) y = Math.min(y, -1.9 * mjuk(r.d + 0.35 - Math.abs(z - r.z), 0, 0.7) * (r.sida ? mjuk(x * r.sida, 0.4, 1.4) : 1));
   const g = Math.hypot((x - GROP[0]) / 1.9, (z - GROP[1]) / 1.5);
@@ -49,14 +78,16 @@ function slant(x: number, z: number) {
   return (mjuk(u, 0, 7) * h + u * 0.16) * (1 + lava * 0.9) + (vatten ? mjuk(u, 0, 2.2) * 2.4 : 0);
 }
 /** Marken i en punkt. Grenarna ut från kapitlets vy läser den, så att inget växer i luften. */
-export function yta(x: number, z: number) {
+export const yta = (x: number, z: number) => golvet(klam(x, -KANT, KANT), z) + kullar(x, rakt(x, z), z);
+/** Det som ligger ovanpå golvet: slänterna, vågorna och backen bakom starten. u är platsen på den raka banan. */
+function kullar(x: number, u: number, z: number) {
   const ute = Math.abs(x) - KANT, vagor = (brus(x * 0.5, 2, z * 0.6) - 0.5) * 0.06;
   // Bakom starten reser sig djungeln, och där landar de i scenen dit.
   const bakom = z > 14 ? mjuk(z, 15, 60) * 9 * mjuk(Math.abs(x), 3, 16) : 0;
-  return golvet(klam(x, -KANT, KANT), z) + slant(x, z) + bakom + (ute < 0 ? vagor * 0.6 : vagor * 3) - (ute > 0 && z < LAVA0 && z > HYLLOR[0].z0 ? 0 : 0);
+  return slant(x, u) + bakom + (ute < 0 ? vagor * 0.6 : vagor * 3);
 }
 /** Stigen, gyttjan, askan och skuggan i en punkt. */
-function slag(x: number, z: number): [number, number, number, number] {
+function slag(x: number, z: number, djup = botten(klam(x, -KANT, KANT), z)): [number, number, number, number] {
   const n = brus(x * 0.4, 6, z * 0.4) - 0.5, a = Math.abs(x), aska = mjuk(z, -474, -496);
   // Stigen ringlar fram dit man ska. I ritten är den två hjulspår av dinosauriefötter.
   let mitt = Math.sin(z * 0.09) * 1.6, bredd = 2.5;
@@ -65,22 +96,22 @@ function slag(x: number, z: number): [number, number, number, number] {
   else if (z < -503 && z > LAVA0) (mitt = -2.2), (bredd = 3.6);
   const dit = z < -92 && z > -281 ? Math.abs(a - mitt) : Math.abs(x - mitt), stig = 1 - mjuk(dit + n * 1.6, bredd - 0.9, bredd + 0.9);
   const strand = VATTEN.some(([p, q]) => (z > p && z < p + 1.4) || (z < q && z > q - 1.4)) || (z < GYTTJA[0] + 1.6 && z > GYTTJA[1] - 1.6) ? 0.75 : 0;
-  const djup = golvet(klam(x, -KANT, KANT), z);
   return [Math.max(stig, strand * 0.8) * (djup > -0.5 ? 1 : 0.4), djup < -0.6 ? 0.9 : z < GYTTJA[0] + 1 && z > GYTTJA[1] - 1.2 ? 0.55 : 0, aska, klam((djup < -0.6 ? 0.35 : 0) + (a > KANT ? mjuk(a, 15, 26) * 0.55 : 0))];
 }
 function steg(fran: number, till: number, langd: number, kanter: number[]) {
   const ut: number[] = [], n = Math.ceil((till - fran) / langd);
   for (let i = 0; i <= n; i++) { const q = fran + ((till - fran) * i) / n; if (!kanter.some((k) => Math.abs(k - q) < langd * 0.45)) ut.push(q); }
-  for (const k of new Set(kanter)) if (k > fran && k < till) ut.push(k - 0.004, k + 0.004);
+  for (const k of new Set(kanter)) if (k >= fran && k <= till) ut.push(k - 0.004, k + 0.004);
   return ut.sort((a, b) => a - b);
 }
 const UTE = [15, 16.4, 18, 20, 22.4, 25, 28, 32, 38, 46], BIT = 24;
 function stycke(z0: number, z1: number) {
-  const xs = [...UTE.map((x) => -x).reverse(), ...steg(-14, 14, 0.74, KANTX((z0 + z1) / 2)), ...UTE], zs = steg(z1, z0, 0.7, KANTZ.filter((k) => k > z1 && k < z0)), nx = xs.length, nz = zs.length;
+  const xs = [...UTE.map((x) => -x).reverse(), ...(z0 < LAVA0 ? [-14, -7, 0, 7, 14] : steg(-14, 14, 0.74, [])), ...UTE], zs = steg(z1, z0, 0.7, KANTZ.filter((k) => k >= z1 && k <= z0)), nx = xs.length, nz = zs.length;
   const p = new Float32Array(nx * nz * 3), s = new Float32Array(nx * nz * 4), i: number[] = [];
   zs.forEach((z, b) => xs.forEach((x, a) => {
     const q = b * nx + a;
-    p.set([x, yta(x, z), z], q * 3);
+    const Z = bojd(x, z);
+    p.set([x, botten(klam(x, -KANT, KANT), z) + kullar(x, z, Z), Z], q * 3);
     s.set(slag(x, z), q * 4);
     if (a < nx - 1 && b < nz - 1) i.push(q, q + nx, q + 1, q + 1, q + nx, q + nx + 1);
   }));
@@ -100,7 +131,7 @@ function stycke(z0: number, z1: number) {
     });
   }
   r.setAttribute('normal', new THREE.BufferAttribute(nr, 3));
-  return r;
+  return ihop([r, ...OARNA.filter((b) => b.z <= z0 && b.z > z1).map((b) => ovansida(b, (u, v) => slag(u, v, 0)))]);
 }
 const plan = (vy: Varldsvy, m: THREE.Material, z0: number, z1: number, y: number, halv = 34) => {
   const g = new THREE.Mesh(new THREE.PlaneGeometry(halv * 2, z0 - z1).rotateX(-Math.PI / 2), m);
@@ -118,10 +149,11 @@ export function marken(vy: Varldsvy) {
     vy.rot.add(m);
     vy.bitar.push({ g: m, z: z - BIT / 2, d: BIT });
   }
-  for (const [a, b] of VATTEN) plan(vy, vattenfarg, a + 0.1, b - 0.1, -1.15);
+  // Vattnet, gyttjan och lavan når in under uddarna och ut i vikarna.
+  for (const [a, b] of VATTEN) plan(vy, vattenfarg, a + 2, b - 2, -1.15);
   for (const r of RAVINER) plan(vy, vattenfarg, r.z + r.d + 0.6, r.z - r.d - 0.6, -1.3, 20);
-  plan(vy, gyttjefarg, GYTTJA[0] + 0.1, GYTTJA[1] - 0.1, -1.05);
-  plan(vy, lavafarg, LAVA0 + 0.1, HYLLOR[0].z0 + 0.5, LAVAYTA, 44);
+  plan(vy, gyttjefarg, GYTTJA[0] + 2, GYTTJA[1] - 2, -1.05);
+  plan(vy, lavafarg, LAVA0 + 2, HYLLOR[0].z0 + 0.5, LAVAYTA, 44);
   lavan = plan(vy, lavafarg, HYLLOR[0].z0 + 6, HYLLOR.at(-1)!.z1 - 26, LAVAYTA, 44);
   utanSkugga(lavan);
 }
