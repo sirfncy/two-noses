@@ -41,6 +41,8 @@ export function klubban(s: Scen): Del {
   // Muren på båda sidor, stolparna och bågen över porten.
   const f: [string, string, string] = [BERG.mork, BERG.mellan, BERG.mossa];
   for (const [a, b, n] of [[-26, px - halv - 0.3, 3], [px + halv + 0.3, 26, 5]] as const) { fast.stort.lagg(passa(stenvagg(b - a, 4.6, n * 9, f, 1.25), b - a), (a + b) / 2, 0, pz + 0.7); fast.pynt.lagg(mosskant(b - a, n * 5), (a + b) / 2, 4.6, pz + 0.75); }
+  // Bakom stolparna fyller en slät sten ut där muren slutar ojämnt.
+  for (const k of [-1, 1]) fast.stort.lagg(skev(lada(2.6, 4.5, 0.7, BERG.mellan, 0.14), 0.04, k + 6), px + k * (halv + 1.5), 2.25, pz + 0.32);
   for (const k of [-1, 1]) fast.stort.lagg(ihop([kantad(pa(skev(lada(1.1, 5.1, 1.5, LJUS, 0.16), 0.05, k + 3), 0, 2.55, 0)), kantad(pa(ring(0.26, 0.05, '#ffb24a', P * 1.6, [6, 18]), 0, 3.4, 0.77), 0)]), px + k * (halv + 0.55), 0, pz + 0.2);
   fast.stort.lagg(skev(lada(halv * 2 + 3.4, 1, 1.7, LJUS, 0.2), 0.06, 9), px, 5.4, pz + 0.2);
   const skallknapp = knappover(vy, 'skall', 0, 0, 0, 0.76), takt = [new Taktring(0.85, 'skall'), new Taktring(1.05, 'klibb')];
