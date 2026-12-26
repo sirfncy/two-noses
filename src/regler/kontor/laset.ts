@@ -80,6 +80,8 @@ export class Laset implements Del {
   get klart() { return this.del === 5 && this.stangt > T.ut.stangs; }
   get inne() { return this.del > 0 && this.del < 5; }
   get lugn() { return lugnet(this.missar, INST.kontor.ihop.lugnare); }
+  /** Det gick. Den som först har missat tre gånger i rad behåller hjälpen i resten av låset. */
+  private minns() { this.missar = this.ihop.missar = this.missar > 2 ? this.missar : 0; }
   /** Kolven som är näst på tur att lyftas, eller −1. */
   get nasta() { return this.del === 1 ? (this.rum < 3 ? this.rum : -1) : this.del === 2 ? 2 - this.hjul : -1; }
   /** Hänger knoppen så lågt att den stora når den? I gången gör den alltid det. När kugghjulen går dansar knopparna upp och ner. */
@@ -112,8 +114,10 @@ export class Laset implements Del {
   private slar(i: I) {
     const { bygg, v, liten, stor } = this.r;
     this.slog[i] = 0;
+    this.missar = this.ihop.missar;
     if (!this.ihop.tryck(i)) return bygg.hand('kontor:spanner', v.hundar[i].x, v.hundar[i].y + 0.6, v.hundar[i].z, i);
     this.slog[liten] = this.slog[stor] = 0;
+    this.minns();
     this.hack++;
     this.redo = 0;
     bygg.hand('kontor:regeln', 3.6, 11.9, LAS.z, undefined, this.hack);
@@ -171,7 +175,7 @@ export class Laset implements Del {
     // Förbi är han först när kolven inte längre kan ta honom.
     this.rum = KOLVAR.filter((k) => h.x < k - 0.2).length;
     if (this.rum > forr) {
-      this.missar = 0;
+      this.minns();
       bygg.framsteg();
       bygg.hand('kontor:forbi', h.x, h.y, h.z, liten, this.rum);
     }
@@ -188,7 +192,7 @@ export class Laset implements Del {
     h.klattrar = 0;
     this.del = 2;
     this.hjul = 0;
-    this.missar = 0;
+    this.minns();
     bygg.framsteg();
     bygg.hand('kontor:kugg', h.x, h.y, h.z, liten, 0);
     bagar.starta(liten, [KUGGAR[0], LAS.hjul, LAS.z], 0.34, 0.1, { vinkel: PI / 2 });
@@ -217,7 +221,7 @@ export class Laset implements Del {
     bagar.starta(liten, [till, LAS.hjul, LAS.z], T.skutt, 0.12, { vinkel: PI / 2, klart: () => {
       this.skuttar = -1;
       this.hjul++;
-      this.missar = 0;
+      this.minns();
       bygg.framsteg();
       bygg.hand('kontor:kugg', till, LAS.hjul, LAS.z, liten, this.hjul);
       if (this.hjul === 3) this.del = 3;
@@ -294,6 +298,9 @@ export class Laset implements Del {
     this.hallen = S.fast.startsWith('lina') ? +S.fast[4] : -1;
     const k = this.hallen;
     this.hallit = k >= 0 && k === forr ? this.hallit + DT : 0;
+    // Kom hon så sent att svansen tog grannens lina, eller släppte hon innan han hann under, är det också en miss.
+    const n = this.nasta, bommade = k >= 0 ? this.del === 2 && k !== n : forr === n && !this.last[n] && this.trott <= 0;
+    if (k !== forr && n >= 0 && this.skuttar < 0 && bommade) this.missar++;
     if (k >= 0 && k !== forr) bygg.hand(this.last[k] && this.del === 1 ? 'kontor:kolvlast' : this.del === 2 ? 'kontor:linan' : 'kontor:kolvupp', KOLVAR[k], LAS.golv + 1, LAS.z, stor, k);
     // Fjädern är stark. Efter en stund orkar hon inte hålla emot längre.
     if (k >= 0 && this.hallit > T.haller[this.del === 2 ? 1 : 0] * this.lugn && this.skuttar < 0) {
