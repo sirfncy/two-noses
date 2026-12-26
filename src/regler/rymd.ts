@@ -64,6 +64,9 @@ export interface Virvel { t: number; fran: P3; ner: [number, number]; /** Dit de
 /** Hur långt ner hunden kommer, hur länge den faller och hur många sekunder den har varit på väg upp. */
 export const virveltal = ({ t, djupt }: Virvel) => { const { ner, vila, djup } = I.fall, tid = djupt?.tid ?? ner; return { djup: djupt?.djup ?? djup, ner: tid, upp: t - tid - vila }; };
 
+/** Hur mycket åt sidan en punkt ligger, sett från hundens nos. */
+const vidsidan = (h: HundLage, p: P3) => Math.abs(vrid(h.vinkel, Math.atan2(p[0] - h.x, p[2] - h.z)));
+
 export class Rymd implements Tillagg {
   readonly stenar: Svavsten[];
   readonly svansar: Stjarnsvans[];
@@ -86,6 +89,8 @@ export class Rymd implements Tillagg {
   readonly doften: Doften;
   /** Osten: hur många tuggor var och en har tagit. */
   readonly ost = { bett: [0, 0] as [number, number], klar: false };
+  /** Sekunder kvar som den som tog en tugga vänder sig mot osten. */
+  private readonly tuggar: [number, number] = [0, 0];
   private ostkropp: Kroppen;
   readonly boll: { x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number };
   /** Månvarelserna: sekunder kvar som de gömmer sig. */
@@ -171,7 +176,16 @@ export class Rymd implements Tillagg {
   }
   private borjaSingla(h: HundLage, i: H) {
     const sakta = (v: number) => klam(v, -7, 7) * I.fall.ner * 0.35, till: [number, number] = [h.x + sakta(h.vx), h.z + sakta(h.vz)];
-    this.fanga(h, i, undefined, undefined, this.djupt(...till) ? till : undefined);
+    this.fanga(h, i, undefined, this.ljusstenar.hem(h, i) ?? this.over(h, i), this.djupt(...till) ? till : undefined);
+  }
+  /** Så många gånger var och en har hoppat för kort över en krater. */
+  readonly korta: [number, number] = [0, 0];
+  /** Efter några försök bär virveln hunden till andra sidan i stället. */
+  private over(h: HundLage, i: H): (() => P3) | undefined {
+    const q = this.d.kratrar.find(([nara, bort]) => h.z < nara && h.z > bort && this.trygg[i][2] > nara), { x } = h;
+    if (!q || ++this.korta[i] < I.fall.over) return;
+    this.korta[i] = 0;
+    return () => [x, 0, q[1] - 1.2];
   }
   /** Virveln tar hand om hunden och bär den till sin senaste trygga plats, eller dit `till` säger. */
   fanga(h: HundLage, i: H, djupt?: Virvel['djupt'], till?: () => P3, ner: [number, number] = [h.x, h.z]) {
@@ -296,6 +310,16 @@ export class Rymd implements Tillagg {
     if (upp < 0.12 || Math.hypot(h.x - x, h.z - z) > r + 0.9 || (this.blaser <= 0 && h.vy < 0.6)) (this.bars[i] = false), (h.vy = Math.min(h.vy, 1.5));
   }
 
+  /**
+   * Det bilden ritar rakt av och som ska glida mellan stegen. Allt som bär hundarna har redan sina mellanlägen i bilden (`Jamn` i `rymdform.ts`): bilen, vagnen, stenarna, planeten, tefatet och stjärnan.
+   * En tid som just har börjat om får vara, annars far den baklänges i en bild.
+   */
+  glider(): [object, string[]][] {
+    const { landaren, bilen, regnet, stjarnan, doften, ljusstenar } = this, tider = [landaren, bilen, stjarnan, ...this.virvel, bilen.virvel].filter((q): q is NonNullable<typeof q> => !!q && q.t > 1.5 * DT);
+    const lista = (q: number[]): [object, string[]] => [q, q.flatMap((t, n) => (t > 1.5 * DT ? [`${n}`] : []))];
+    return [...this.krafter.glider(), ...tider.map((q): [object, string[]] => [q, ['t']]), ...(doften.t > 1.5 * DT ? [[doften, ['t', 'tass', 'ligger']] as [object, string[]]] : []), ...(regnet.traff.sen > 1.5 * DT ? [[regnet.traff, ['sen']] as [object, string[]]] : []), lista(doften.lagd), lista(ljusstenar.tand), [ljusstenar.upp, ljusstenar.upp.map((_, n) => `${n}`)]];
+  }
+
   // ---------- Handlingsknappen ----------
   handling(h: HundLage, i: H) {
     // Med taket på ryggen håller han bara emot.
@@ -310,6 +334,11 @@ export class Rymd implements Tillagg {
     if (!this.ost.klar && this.ost.bett[i] < I.hyss.ost && h.y < 0.6 && Math.hypot(h.x - x, h.z - z) < r + 1) return { typ: 'egen' as const, id: 'osten' };
     return null;
   }
+  /** Ett bett i något. Hunden vänder sig dit mjukt i egna regler, så här hugger den bara till. */
+  hugg(h: HundLage, i: H, [x, y, z]: P3) {
+    h.antalBett = (h.antalBett ?? 0) + 1;
+    this.bygg.hand('bett', x, y, z, i);
+  }
   gor(h: HundLage, i: H, id: string) {
     const svans = this.svansar.find((q) => q.s.id === id);
     if (svans) {
@@ -319,8 +348,8 @@ export class Rymd implements Tillagg {
     if (id === 'osten') {
       const { x, z } = this.d.ost;
       this.ost.bett[i]++;
-      h.vinkel = Math.atan2(x - h.x, z - h.z);
-      h.antalGrav++;
+      this.tuggar[i] = 0.3;
+      this.hugg(h, i, [x, 0.8, z]);
       this.bygg.hand('rymd:nafs', x, 0.8, z, i, this.ost.bett[0] + this.ost.bett[1]);
       if (this.ost.bett.every((n) => n >= I.hyss.ost)) (this.ost.klar = true), this.ostkropp.form.setEnabled(false), this.bygg.hand('rymd:manskara', x, 1.4, z);
       return;
@@ -340,16 +369,25 @@ export class Rymd implements Tillagg {
   // ---------- Skallet som syns ----------
   formaga(h: HundLage, i: H, vad: 'skall' | 'klibb') {
     if (vad !== 'skall' || this.planet.pa[i]) return;
-    if (h.ombord === this.landaren.d.id) return this.landaren.tryck();
+    // I landaren hörs det bara inne i kapseln.
+    if (h.ombord === this.landaren.d.id) return;
     if (h.ombord === this.bilen.d.id) return this.bilen.skall();
+    const mal = this.siktmal(h);
+    // Den som gång på gång skäller åt fel håll behöver inte sikta lika noga.
+    this.felriktat = mal.length && mal.every((p) => vidsidan(h, p) > this.sikta) ? this.felriktat + 1 : 0;
     this.ringar.push(this.nyRing(h));
     this.bygg.hand('rymd:ring', h.x + Math.sin(h.vinkel) * 0.6, h.y + I.ring.hojd, h.z + Math.cos(h.vinkel) * 0.6, i);
     this.d.varelser.forEach(([x, z], k) => Math.hypot(x - h.x, z - h.z) < INST.forma.radie && this.skram(k, true));
     if (h.ombord === this.tefat.d.id) this.tefat.skall();
   }
+  private felriktat = 0;
+  /** Hur mycket snett det går att skälla och ändå träffa. */
+  private get sikta() {
+    return I.ring.sikta + 0.4 * this.felriktat;
+  }
   /** En ring rakt fram från hunden. Siktar man nästan rätt hjälper den till med det sista. Mot jättestenen är det bara platsen som avgör, inte vart han tittar. */
   nyRing(h: HundLage): Skallring {
-    const y = h.y + I.ring.hojd, jatten = this.regnet.siktmal(h), mal = jatten.length ? { p: jatten[0] } : this.siktmal(h).map((p) => ({ p, v: Math.abs(vrid(h.vinkel, Math.atan2(p[0] - h.x, p[2] - h.z))) })).filter((q) => q.v < I.ring.sikta).sort((a, b) => a.v - b.v)[0];
+    const y = h.y + I.ring.hojd, jatten = this.regnet.siktmal(h), mal = jatten.length ? { p: jatten[0] } : this.siktmal(h).map((p) => ({ p, v: vidsidan(h, p) })).filter((q) => q.v < this.sikta).sort((a, b) => a.v - b.v)[0];
     const d: P3 = mal ? mot([h.x, y, h.z], mal.p) : [Math.sin(h.vinkel), 0, Math.cos(h.vinkel)];
     return { nr: this.ringNr++, x: h.x + d[0] * 0.55, y: y + d[1] * 0.55, z: h.z + d[2] * 0.55, d, t: 0, studs: 0, langs: 0, slut: false, sist: '', jakt: !!mal && jatten.includes(mal.p) };
   }
@@ -448,6 +486,12 @@ export class Rymd implements Tillagg {
     this.doften.steg(styr);
     this.bollen();
     this.taHangben();
+    this.tuggar.forEach((kvar, i) => {
+      if (kvar <= 0) return;
+      const h = this.v.hundar[i];
+      this.tuggar[i] -= DT;
+      h.vinkel += vrid(h.vinkel, Math.atan2(this.d.ost.x - h.x, this.d.ost.z - h.z)) * Math.min(1, DT * 14);
+    });
     this.radda.forEach((_, n) => {
       this.radda[n] = Math.max(0, this.radda[n] - DT);
       const [x, z] = this.d.varelser[n];

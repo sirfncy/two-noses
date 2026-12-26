@@ -128,3 +128,15 @@ test('kapitlet fortsätter förbi fåren med två datorer', async () => {
   const r = await spela({ sparat: vidSkal(2, lostaFore(storbygget, 2)), sekunder: 60, till: (v) => v.vallning('faren').klar && v.hundar.every((h) => h.z < -146) });
   expect(r.tid, r.lage.join(' ')).toBeLessThan(30);
 });
+
+test('för varje gång fåren har gått hem igen väntar de längre innan de går nästa gång', async () => {
+  const { v, q } = await vidFaren(), gick: number[] = [], [hx, hz] = VALL.hem[0], bort = () => Math.hypot(q.far[0].x - hx, q.far[0].z - hz);
+  for (let varv = 0; varv < 3; varv++) {
+    let t = 0, langst = 0, gatt = 0;
+    kor(v, 18, (n) => [n === 5 ? SKALL : STILLA, STILLA], () => { t += INST.steg; langst = Math.max(langst, bort()); if (!gatt && bort() < langst - 0.3) gatt = t; });
+    expect(langst).toBeGreaterThan(3);
+    gick.push(gatt);
+  }
+  expect(gick[1]).toBeGreaterThan(gick[0] + 1);
+  expect(gick[2]).toBeGreaterThan(gick[1] + 1);
+});

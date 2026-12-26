@@ -69,6 +69,8 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr'>, fasta: numbe
   igenom: () => ({ in: [['glitter', 0.26]], annars: () => kling(1319, 0), ton: () => ackord([659, 784, 1047], 0.02, 0.06, 0.16) }),
   luckduns: () => ({ in: [['tra-duns', 0.5], ['studs', 0.4, 0.04, { fart: 0.8 }]], annars: () => ljud.duns(0.4), ton: () => sinus(330, 165, 0.35, 0.16) }),
   lakgrind: () => ({ in: [['hydraulik', 0.3, 0, { langd: 0.8 }], ['tra-knak', 0.2, 0.1]], annars: () => brus(0.5, 700, 0.3), ton: () => ackord([523, 659, 784], 0.1, 0.09, 0.15) }),
+  // Den lilla biter av ett snöre: en smäll, och så far änden iväg.
+  snoretav: () => ({ in: [['rep-knak', 0.3, 0, { langd: 0.25, fart: 1.5 }], ['svep', 0.4, 0.06, { fart: 1.6 }]], annars: () => brus(0.2, 2100, 0.35), ton: () => sinus(523, 1175, 0.2, 0.16) }),
   // Tuggummiballongen: varje andetag är en ton, högre ju högre upp bubblan är.
   pabubblan: () => ({ in: [['studs', 0.3, 0, { fart: 1.3 }], ['bubblor', 0.2]], annars: () => plopp(1.4, 0, 0.2), ton: () => sinus(392, 587, 0.18, 0.16) }),
   blaser: (h) => ({ in: [['svep', 0.26, 0, { fart: 0.6 + (h.nr ?? 0) * 0.05 }]], annars: () => brus(0.25, 700 + (h.nr ?? 0) * 120, 0.2), ton: () => sinus(skala(h.nr ?? 0, 262), skala(h.nr ?? 0, 262) * 1.12, 0.3, 0.12) }),
@@ -244,7 +246,7 @@ const MOLN: Partial<Record<string, readonly [farg: string, antal: number, kraft:
   press: ['#ffe3ea', 22, 5], iporten: ['#ffd257', 16, 5], boing: ['#ffffff', 6, 3], portner: ['#ffd257', 26, 6], kloslapp: ['#ffffff', 6, 2.5], gradde: ['#fffaf0', 14, 4], kranframme: ['#ffd257', 10, 4],
   kexskutt: ['#e2aa66', 7, 2.6], kexstannar: ['#e2aa66', 16, 4], kexframme: ['#e2aa66', 24, 5], kexisar: ['#e2aa66', 18, 4.5], strike: ['#ffffff', 20, 6], mjukduns: ['#ffffff', 5, 2], flottplask: ['#8a5537', 22, 6], krasch: ['#e2aa66', 30, 7],
   sked: ['#ffffff', 6, 2.5], snodd: ['#ffd9e2', 14, 6], mattan: ['#ffd257', 14, 4], degpuff: ['#fff0cf', 10, 3], degplask: ['#fff0cf', 9, 3.4], traff: ['#fff6dd', 18, 5], skakar: ['#fff6dd', 20, 6], miss: ['#fff0cf', 16, 5], splat: ['#fff0cf', 18, 5], snord: ['#fff0cf', 14, 4],
-  balgen: ['#fff6ea', 4, 2], ballongpoff: ['#ff8fb4', 24, 6], ballongklar: ['#ffd257', 20, 5], plattan: ['#fff6ea', 8, 3], igenom: ['#ffd257', 14, 4], luckduns: ['#e2aa66', 12, 3.5], lakgrind: ['#ffd257', 14, 4], popcorn: ['#fffaf0', 22, 7], puffar: ['#fffaf0', 7, 3], tutar: ['#ffffff', 16, 4.5], rannanere: ['#fff6ea', 8, 3], kullen: ['#ffd257', 20, 5],
+  balgen: ['#fff6ea', 4, 2], ballongpoff: ['#ff8fb4', 24, 6], ballongklar: ['#ffd257', 20, 5], plattan: ['#fff6ea', 8, 3], igenom: ['#ffd257', 14, 4], luckduns: ['#e2aa66', 12, 3.5], lakgrind: ['#ffd257', 14, 4], snoretav: ['#fff3dc', 8, 3.5], popcorn: ['#fffaf0', 22, 7], puffar: ['#fffaf0', 7, 3], tutar: ['#ffffff', 16, 4.5], rannanere: ['#fff6ea', 8, 3], kullen: ['#ffd257', 20, 5],
   vag: ['#fff6ea', 5, 2], grinduppe: ['#ffd257', 18, 5], pumpar: ['#ffb7d6', 8, 3.5], pyser: ['#ffffff', 5, 2], bubblalyfter: ['#ffb7d6', 14, 4], brada: ['#fff6ea', 10, 4], hink: ['#ffd257', 10, 4],
   hammaren: ['#fff6ea', 8, 4], krack: ['#ffd257', 8, 4], krossas: ['#ffffff', 20, 6], fatet: ['#ffffff', 4, 2], mums: ['#ffffff', 5, 1.8], pust: ['#ffffff', 6, 2], dropp: ['#ff86b6', 4, 2], ran: ['#e2aa66', 7, 3], ranlagg: ['#e2aa66', 3, 2], ranklar: ['#ffd257', 22, 6],
   fastnar: ['#ff86b6', 6, 2.6], karamell: ['#ffd9e8', 9, 4], slapper: ['#ff86b6', 14, 5], smalter: ['#ff86b6', 12, 3], stelnar: ['#ffe9f2', 26, 6],

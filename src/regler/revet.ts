@@ -2,6 +2,7 @@ import { INST } from '../installningar';
 import { Draken, type Drakplan } from './draken';
 import { Forsen, type Forsplan } from './forsen';
 import { Jattekrabba, type Krabbplan } from './jattekrabban';
+import { Portljuset } from './portljuset';
 import type { Block } from './bana';
 import type { Hajplan } from './hajen';
 import { Havshyss, type Hyssplan } from './havshyss';
@@ -9,7 +10,7 @@ import { Jattemussla, type Musselplats } from './jattemusslan';
 import { Propp, type Korkplats } from './korken';
 import { Rockan, type Rockaplan } from './rockan';
 import { Roddbat, type Batplan } from './roddbat';
-import { Kittlig, nySnacka, Tung, type Snacka, type Snackplats } from './snackorna';
+import { Kittlig, nySnacka, Rymling, Tung, type Snacka, type Snackplats } from './snackorna';
 import type { Handtag, Krok, P3, Simning } from './simning';
 import type { Byggare, Kroppen } from './tillagg';
 import { Uppblast, type Blasplan } from './uppblast';
@@ -231,6 +232,8 @@ export class Revet {
   readonly rockan?: Rockan;
   readonly hyss?: Havshyss;
   private portkropp?: Kroppen;
+  /** Pärlljuset som väcker porten, när banan har någon port. */
+  portljus?: Portljuset;
   /** Skalen när de står öppna, längs väggarna. */
   private skalen: Kroppen[] = [];
   /** Sekunder sedan porten senast slog upp ett öga. */
@@ -253,7 +256,8 @@ export class Revet {
     if (plan.rocka) this.rockan = new Rockan(plan.rocka, v, bygg, simning);
     if (plan.port) {
       this.portkropp = bygg.block(plan.port);
-      this.oppen = +this.snackor.every((q) => q.tagen);
+      this.oppen = +bygg.lost('porten');
+      this.portljus = new Portljuset(v, bygg, this.snackor.length, this.oppen >= 1);
       this.portkropp.form.setEnabled(this.oppen < 1);
       this.skalen = (plan.skalen ?? []).map((q) => bygg.block(q));
       for (const q of this.skalen) q.form.setEnabled(this.oppen >= 1);
@@ -305,7 +309,10 @@ export class Revet {
       this.bygg.hand('hav:oga', port.x, 4, port.z, undefined, i);
       this.bygg.framsteg();
     }
-    if (!this.oppen && (langt > P.portNara || !this.ogon.every(Boolean) || this.blick < P.ogaVila)) return;
+    const ljuset = this.portljus!;
+    ljuset.redo = langt < P.portNara && this.ogon.every(Boolean) && this.blick > P.ogaVila;
+    ljuset.steg();
+    if (!this.oppen && !ljuset.klar) return;
     if (!this.oppen) this.bygg.hand('hav:port', port.x, 3, port.z);
     this.oppen = Math.min(1, this.oppen + DT / P.portTid);
     if (this.oppen < 1) return;
@@ -317,6 +324,7 @@ export class Revet {
     for (const q of [...this.spon, ...this.snackor]) q.skall(h);
     this.draken?.skall(h);
     this.krabban?.skall(h);
+    this.portljus?.skall(h);
     this.hyss?.skall(h);
     this.plan.lockbeten.forEach(([x, y, z], i) => {
       if (Math.hypot(h.x - x, h.z - z) > INST.forma.radie || this.rap[i] < 1.4) return;
@@ -326,8 +334,8 @@ export class Revet {
   }
   grepp(): Handtag[] {
     return [
-      ...this.spon.flatMap((q) => q.grepp()), ...(this.propp?.grepp() ?? []), ...(this.jatte?.grepp() ?? []), ...(this.krabban?.grepp() ?? []),
-      ...this.snackor.flatMap((q) => (q instanceof Tung && !q.tagen && q.vaken > 0 ? [{ id: q.p.id, ...q.p.hall!, r: P.nara, y: q.p.y }] : [])),
+      ...this.spon.flatMap((q) => q.grepp()), ...(this.propp?.grepp() ?? []), ...(this.jatte?.grepp() ?? []), ...(this.krabban?.grepp() ?? []), ...(this.portljus?.grepp() ?? []),
+      ...this.snackor.flatMap((q) => (q instanceof Tung && !q.tagen && q.vaken > 0 ? [{ id: q.p.id, ...q.p.hall!, r: P.nara, y: q.p.y }] : q instanceof Rymling ? q.grepp() : [])),
     ];
   }
   /** Runda saker att simma runt, för datorns hund: x, z, radie och hur höga de är. */
@@ -344,7 +352,7 @@ export class Revet {
   }
   losta() {
     return [
-      ...(this.draken && !this.draken.nu ? ['draken'] : []), ...(this.propp?.borta ? ['proppen'] : []), ...(this.ankare?.los ? ['ankaret'] : []), ...(this.bat?.loss ? ['baten'] : []), ...this.snackor.filter((q) => q.tagen).map((q) => q.p.id), ...(this.blas?.fas === 'klar' ? ['uppblast'] : []), ...(this.krabban?.fas === 'borta' ? ['krabban'] : []), ...(this.fors?.fas === 'klar' ? ['strommen'] : []), ...(this.rockan?.fas === 'klar' ? ['rockan'] : []),
+      ...(this.draken && !this.draken.nu ? ['draken'] : []), ...(this.propp?.borta ? ['proppen'] : []), ...(this.ankare?.los ? ['ankaret'] : []), ...(this.bat?.loss ? ['baten'] : []), ...this.snackor.filter((q) => q.tagen).map((q) => q.p.id), ...(this.plan.port && this.oppen >= 1 ? ['porten'] : []), ...(this.blas?.fas === 'klar' ? ['uppblast'] : []), ...(this.krabban?.fas === 'borta' ? ['krabban'] : []), ...(this.fors?.fas === 'klar' ? ['strommen'] : []), ...(this.rockan?.fas === 'klar' ? ['rockan'] : []),
     ];
   }
 }

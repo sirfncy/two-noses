@@ -1,7 +1,7 @@
 import { INST } from '../installningar';
 import type { P3, Rum } from './fabriken';
 import { STILLA, type Styrning } from './styrning';
-import type { Tillagg } from './tillagg';
+import { medKlocka, type Glid, type Tillagg } from './tillagg';
 import type { HundLage } from './varld';
 
 /**
@@ -129,7 +129,7 @@ export class Chokladkanan implements Tillagg {
   readonly rannor;
   /** Virveln: hur snabbt den går runt, hur många gånger de har lyckats ihop, och sekunder sedan skallet och draget. */
   readonly virvel = { fart: F.virvel, traff: 0, missar: 0, skall: 99, drag: 99, ryck: 99, takt: -1 };
-  /** Hur många gånger någon har studsat mot en stängd lucka. Efter två går allt lite lugnare. */
+  /** Hur många gånger någon har studsat mot en stängd lucka. För varje gång går allt lite lugnare. */
   missar = 0;
   private tva = 0;
   private gjort = true;
@@ -149,8 +149,16 @@ export class Chokladkanan implements Tillagg {
   hund(r: Ranna) {
     return this.rum.v.med(r ? 'klibb' : 'skall') as 0 | 1;
   }
-  private get lugnt() {
-    return this.missar > 1 || this.virvel.missar > 1;
+  /** Hjälpen växer lite för varje miss, i rännan och i virveln. */
+  private get hjalp() {
+    return Math.min(INST.fabrik.mest, this.missar + this.virvel.missar);
+  }
+  /** Så nära sin sak räcker det att vara i virveln, och så nära varandra ska de göra sitt. */
+  private get fonster() {
+    return Math.min(F.latt.brettast, F.fonster + this.hjalp * F.latt.fonster);
+  }
+  private get samtidigt() {
+    return F.samtidigt + this.hjalp * F.latt.samtidigt;
   }
   /** Var maskinens hand är medan den lyfter: rakt upp först och sedan framåt. */
   hand(r: Ranna, f = this.fas === 'lyfter' ? this.t / F.lyft : this.fas === 'stilla' || this.fas === 'redo' ? 0 : 1): P3 {
@@ -257,7 +265,7 @@ export class Chokladkanan implements Tillagg {
       bygg.hand('fabrik:taget', h.x, h.y + 0.6, h.z, i, a.rep);
       bygg.framsteg();
     }
-    let mal = klam(F.fart[0] - dy * F.lut, F.fart[0] * 0.8, F.fart[1]) * (this.lugnt ? 0.85 : 1);
+    let mal = klam(F.fart[0] - dy * F.lut, F.fart[0] * 0.8, F.fart[1]) * (1 - this.hjalp * F.latt.fart);
     // Den som leder väntar in vännen, och den som är efter får mer fart.
     if (fore > F.lika) mal *= klam(1 - (fore - F.lika) / (F.fore - F.lika));
     else if (fore < -F.lika) mal *= 1 + Math.min(0.4, (-fore - F.lika) * 0.16);
@@ -375,13 +383,13 @@ export class Chokladkanan implements Tillagg {
   }
   /** Är hunden vid sin sak just nu? */
   inom(r: Ranna) {
-    return Math.abs(this.vidSaken(r)) < F.fonster * (this.lugnt ? 1.35 : 1) && !this.gjort;
+    return Math.abs(this.vidSaken(r)) < this.fonster && !this.gjort;
   }
   private slar(vad: 'skall' | 'drag', h: HundLage) {
     const v = this.virvel, { bygg } = this.rum, annan = vad === 'skall' ? v.drag : v.skall;
     v[vad] = 0;
     bygg.hand(vad === 'skall' ? 'fabrik:kantratt' : 'fabrik:taget', h.x, h.y + 0.6, h.z, this.hund(vad === 'skall' ? 0 : 1), 9);
-    if (annan > F.samtidigt * (this.lugnt ? 1.8 : 1)) return;
+    if (annan > this.samtidigt) return;
     this.lossnar();
   }
   /** Båda på samma gång: proppen hoppar ut en bit, och andra gången far den iväg. */
@@ -460,7 +468,7 @@ export class Chokladkanan implements Tillagg {
     q.sedan += DT;
     // Den som står och väntar framför luckan får hjälp av chokladen, som stiger tills den trycker upp den.
     q.vantat = !this.oppen(q) && till.lage === 'ranna' && till.u > q.d.u - NOS - 0.6 && till.u < q.d.u ? q.vantat + DT : 0;
-    if (q.vantat > F.sjalv * (this.lugnt ? 0.7 : 1)) q.sjalv = true;
+    if (q.vantat > F.sjalv * (1 - this.hjalp * F.latt.sjalv)) q.sjalv = true;
     if (q.d.vem === 'skall') {
       if (q.oppen || !(q.sjalv || (q.skall >= (q.d.skall ?? 1) && q.sedan > IRORET))) return;
       q.oppen = 1;
@@ -474,11 +482,11 @@ export class Chokladkanan implements Tillagg {
   }
   /** Varv efter varv, tills båda har gjort sin sak på samma gång två gånger. */
   private runtrunt() {
-    const v = this.virvel, { bygg } = this.rum, f = this.vidSaken(0), bred = F.fonster * (this.lugnt ? 1.35 : 1);
+    const v = this.virvel, { bygg } = this.rum, f = this.vidSaken(0), bred = this.fonster;
     v.skall += DT;
     v.drag += DT;
     v.ryck += DT;
-    v.fart += (F.virvel * (this.lugnt ? 0.8 : v.traff ? 1.12 : 1) - v.fart) * Math.min(1, DT * 2);
+    v.fart += (F.virvel * (v.traff && !v.missar ? 1.12 : 1) * (1 - this.hjalp * F.latt.virvel) - v.fart) * Math.min(1, DT * 2);
     // Trumman räknar in: tre slag, och så nu.
     const takt = f > -2.2 && f < 0.05 && Math.abs(kort(f - this.vidSaken(1))) < 0.7 ? Math.min(3, Math.floor((f + 2.1) / 0.7)) : -1;
     if (takt !== v.takt && takt >= 0) bygg.hand('fabrik:trumma', this.d.sjo.x, 3, this.d.sjo.z, undefined, takt);
@@ -492,6 +500,9 @@ export class Chokladkanan implements Tillagg {
     const k = this.akare[this.hund(1)], h = this.rum.v.hundar[this.hund(1)];
     if (k.rep >= 0) { const [x, , z] = this.knopp(k.rep, k.u); return [{ id: `rep${k.rep}`, x, z }]; }
     return h.fast === 'virvelrep' ? [{ id: 'virvelrep', x: this.d.sjo.x + this.d.sjo.r, z: this.d.sjo.z }] : [];
+  }
+  glider(): Glid[] {
+    return [...medKlocka(this, ['t'], ['ner', 'front']), ...medKlocka(this.virvel, ['skall', 'drag', 'ryck']), ...this.luckor.map((q): Glid => [q, ['oppen', 'drag']]), ...this.akare.flatMap((a): Glid[] => (a.lage === 'ranna' ? [[a, ['u', 'w', 'upp', 'studs']]] : a.lage === 'sjo' ? [[a, ['teta', 'rho']]] : []))];
   }
   losta() {
     return this.fas === 'klar' ? ['kanan'] : [];

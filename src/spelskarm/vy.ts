@@ -201,6 +201,7 @@ export class Vy {
       dimma.farg.value.set(dis);
       this.varld = new Varldsvy(this.scen, v);
       this.varld.hundpa = this.hundar.map((h) => h.f.g.position);
+      this.varld.kamera = this.kam;
       Object.assign(this.sol.shadow.camera, { left: -26, right: 26, top: 24, bottom: -24, near: 1, far: 80 });
     }
     this.sol.shadow.camera.updateProjectionMatrix();

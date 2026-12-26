@@ -3,7 +3,7 @@ import { INST } from '../src/installningar';
 import { lostaFore } from '../src/regler/bana';
 import { fabrik } from '../src/regler/fabriken';
 import { Kompis } from '../src/regler/kompis';
-import { handtaget } from '../src/regler/sockret';
+import { backar } from '../src/regler/sockret';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
 import { godisfabriken as bana } from '../src/varldar/godisfabriken';
@@ -45,8 +45,8 @@ const ge = (s: Awaited<ReturnType<typeof vidBandet>>['s'], ...vilka: (0 | 1)[]) 
 
 // ---------- Hammaren ----------
 test('den stora hissar karamellen, och när den slår ner far en bit till vännens fat. Släpper hon för tidigt sjunker den bara', async () => {
-  const { v, s } = await vidBandet(), [h] = s.hammare, [x, z] = handtaget(h.d);
-  stall(v, K, x + 0.6, z + 1.3);
+  const { v, s } = await vidBandet(), [h] = s.hammare, [x, z] = backar(h.d);
+  stall(v, K, x, z);
   stall(v, E, 6, -270);
   kor(v, 0.1);
   handelser(v);
@@ -55,6 +55,12 @@ test('den stora hissar karamellen, och när den slår ner far en bit till vänne
   expect(h.lyft).toBeGreaterThan(0.2);
   kor(v, 2);
   expect({ lyft: h.lyft, fat: h.fat[0].lage, slag: handelser(v).includes('fabrik:hammaren') }).toEqual({ lyft: 0, fat: 'tomt', slag: false });
+  // Hon har repet i munnen och backar bort från vikten medan den går upp.
+  kor(v, F.lyft * 0.8, () => [STILLA, HALL]);
+  expect({ mun: v.hundar[K].mun, backat: (v.hundar[K].x - x) * Math.sign(h.d.rep - h.d.x) > F.backar * 0.5 }).toEqual({ mun: true, backat: true });
+  kor(v, 2);
+  h.fat[0].lage = 'tomt';
+  handelser(v);
   // Hela vägen upp, och då faller den av sig själv.
   const tid = kor(v, 3, () => [STILLA, HALL], () => h.fat[0].lage === 'ligger');
   expect(tid).toBeGreaterThan(F.lyft);
@@ -65,8 +71,8 @@ test('den stora hissar karamellen, och när den slår ner far en bit till vänne
   expect(handelser(v).filter((t) => t === 'fabrik:fatet').length).toBe(0);
 });
 test('den lilla kan inte dra i repet, och ingen äter ur den andras fat', async () => {
-  const { v, s, e, k } = await vidBandet(), [h, stor] = s.hammare, [x, z] = handtaget(h.d);
-  stall(v, E, x + 0.6, z + 1.3);
+  const { v, s, e, k } = await vidBandet(), [h, stor] = s.hammare, [x, z] = backar(h.d);
+  stall(v, E, x, z);
   stall(v, K, 6, -270);
   kor(v, 4, (n) => [tryck({ formaga: +(n % 50 === 0), hallerFormaga: true }), STILLA]);
   expect({ lyft: h.lyft, fat: h.fat[0].lage }).toEqual({ lyft: 0, fat: 'tomt' });
@@ -143,7 +149,7 @@ test('den som springer rakt in i en klick på bandet åker tillbaka och skrapas 
   fat.lage = 'ligger';
   stall(v, E, fat.d.x - 0.9, fat.d.z + 0.5);
   kor(v, F.ater + 0.1, (n) => [n ? STILLA : TRYCK, STILLA]);
-  expect(s.rus[E]).toBeGreaterThan(F.rus + F.latt.rus - 0.2);
+  expect(s.rus[E]).toBeGreaterThan(F.rus + 2 * F.latt.rus - 0.2);
   handelser(v);
   kor(v, 14);
   expect(handelser(v).filter((t) => t === 'fabrik:dropp').length).toBeLessThan(6);
@@ -164,8 +170,8 @@ test('från andra sidan vänder den lilla bandet, och då går den stora över u
 
 // ---------- Den stora toppen ----------
 test('den stora toppen kräver båda: slaget spräcker den, och skallet måste komma innan sprickorna flyter ihop', async () => {
-  const { v, s } = await vidBron(), h = s.hammare[1], [x, z] = handtaget(h.d);
-  const borja = () => { stall(v, K, x - 0.6, z + 1.4); stall(v, E, 1.8, -293); };
+  const { v, s } = await vidBron(), h = s.hammare[1], [x, z] = backar(h.d);
+  const borja = () => { stall(v, K, x, z); stall(v, E, 4, -290.8); };
   borja();
   // Skallet ensamt gör ingenting.
   kor(v, 3, (n) => [tryck({ formaga: +(n % 50 === 0) }), STILLA]);
@@ -174,6 +180,8 @@ test('den stora toppen kräver båda: slaget spräcker den, och skallet måste k
   expect(kor(v, 3, () => [STILLA, HALL], () => h.spricka > 0)).toBeGreaterThan(0);
   kor(v, F.sprucken + 0.1);
   expect({ spricka: h.spricka, hog: h.hog }).toEqual({ spricka: 0, hog: false });
+  // Den som skällde för sent får lite längre på sig nästa gång.
+  expect(h.missar).toBe(1);
   kor(v, 0.3, (n) => [n ? STILLA : TRYCK, STILLA]);
   expect(h.hog).toBe(false);
   // Ett slag och ett skall i rätt ögonblick.

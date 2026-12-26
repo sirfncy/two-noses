@@ -137,7 +137,7 @@ function klovy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     }
     fingrar.klar();
     // Siktet på golvet, och knappen när vännen står rätt eller när golvet är där.
-    const bar = vy.v.hundar[hall], golv = K.golv(klo.x, klo.z), over = !klo.har && Math.hypot(bar.x - klo.x, bar.z - klo.z) < F.klo.tar && bar.paMarken, visa = K.kula.inne && !hopfalld && klo.lage === 'fri' && K.kula.f === 0 && !K.over && !vy.film;
+    const bar = vy.v.hundar[hall], golv = K.golv(klo.x, klo.z), over = K.nar, visa = K.kula.inne && !hopfalld && klo.lage === 'fri' && K.kula.f === 0 && !K.over && !vy.film;
     syn += ((visa ? 1 : 0) - syn) * Math.min(1, dt * 8);
     siktet.position.set(klo.x, (golv ?? -0.95) + 0.07, klo.z);
     sikte.rita(t, dt, { visa, nara: klo.har ? golv !== null && golv !== K.d.golv[K.kula.nr].y : over });

@@ -150,7 +150,8 @@ export class Kompis {
     if (Math.hypot(mal.x - v.hundar[i].x, mal.z - v.hundar[i].z) < 0.9) return mal;
     const jag = v.hundar[i], hall = Math.sign(mal.z - jag.z), r = v.typer[i].kropp.radie + 0.1, stang = (q: { x: number; b: number }) => [q.x - q.b / 2, q.x + q.b / 2];
     const hackar = v.bana.block.filter((b) => b.topp >= 4 && (b.typ === 'mur' || (b.typ === 'hal' && v.typer[i].storlek === 'stor')));
-    const z = hackar.map((b) => b.z).filter((q) => (q - jag.z) * hall > -0.9 && (mal.z - q) * hall > 0.4).sort((a, b) => (a - b) * hall)[0];
+    // Först när hela hunden har kommit ut på andra sidan är häcken inte i vägen längre.
+    const z = hackar.filter((q) => (q.z - jag.z) * hall > -(q.d / 2 + v.typer[i].kropp.radie + 0.04) && (mal.z - q.z) * hall > 0.4).map((b) => b.z).sort((a, b) => (a - b) * hall)[0];
     if (z === undefined) return mal;
     const fyllt = [...hackar.filter((b) => b.z === z), ...v.portar.filter((p) => !p.oppen && p.p.block.z === z).map((p) => p.p.block), ...v.vallningar.filter((q) => !q.klar && q.v.vag.z === z).map((q) => q.v.vag)].map(stang).sort((a, b) => a[0] - b[0]);
     const halv = v.bana.bredd / 2, hal: [number, number][] = [];
@@ -244,7 +245,7 @@ export class Kompis {
   private runtHindret(v: Varld, i: 0 | 1, hit: Mal): Mal | null {
     const jag = v.hundar[i];
     if (this.ledare) return null;
-    if (this.trampat === steg(K.letarEfter) || this.trampat === steg(K.letarEfter * 3)) (this.omvag = v.omvag(i, hit) ?? []), (this.omvagTid = steg(4));
+    if (this.trampat === steg(K.letarEfter) || (this.trampat && this.trampat % steg(K.letarEfter * 3) === 0)) (this.omvag = v.omvag(i, hit) ?? []), (this.omvagTid = steg(4));
     while (this.omvag.length && Math.hypot(this.omvag[0][0] - jag.x, this.omvag[0][1] - jag.z) < 0.3) this.omvag.shift();
     if (this.omvagTid-- <= 0 || jag.ombord || jag.bubbla) this.omvag = [];
     return this.omvag.length ? { x: this.omvag[0][0], z: this.omvag[0][1], nara: 0.05 } : null;

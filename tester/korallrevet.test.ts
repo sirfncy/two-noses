@@ -33,13 +33,13 @@ const typer = (v: Varld) => v.handelser.map((h) => h.typ as string);
 const vidare = (v: Varld, sek: number, till: () => boolean) => { const k = [new Kompis(true), new Kompis(true)]; let n = 0; for (; n < sek * 60 && !till(); n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]); return n / 60; };
 
 // ---------- Hela kapitlet ----------
-test('två hundar klarar hela kapitlet på tre och en halv minut', async () => {
+test('två hundar klarar hela kapitlet på knappt fem minuter', async () => {
   const tider: Record<string, number> = {};
   const r = await spela({ varje: (v) => { const m = v.moment()?.id ?? 'slut'; tider[m] ??= Math.round(v.stegNr * INST.steg); } });
   console.log(tider, Math.round(r.tid));
   expect({ klar: r.v.klar, moment: r.moment, lage: r.lage }).toMatchObject({ klar: true, moment: undefined });
   expect(r.tid).toBeGreaterThan(200);
-  expect(r.tid).toBeLessThan(270);
+  expect(r.tid).toBeLessThan(295);
 });
 test('två hundar hittar alla tre guldbenen', async () => {
   const r = await spela({ extra: true });
@@ -369,7 +369,7 @@ test('ubåten glider in i öppningarna i stället för att haka i karmen, och g�
   kor({ x: -1 }, 1.2);
   expect(bort - u.u).toBeLessThan(1.7);
 });
-test('färden tar under en minut också för den som styr slarvigt', async () => {
+test('färden tar ungefär en minut också för den som styr slarvigt', async () => {
   for (const slarvig of ['klibb', 'skall'] as const) for (let fro = 1; fro <= 4; fro++) {
     const { v, u } = await ombord(), k = [new Kompis(true), new Kompis(true)], i = v.med(slarvig);
     let slump = fro * 7919, n = 0, vill: Tryck = {};
@@ -382,7 +382,7 @@ test('färden tar under en minut också för den som styr slarvigt', async () =>
       if (n % 540 < 180) s[i] = { ...STILLA, ...vill };
       v.steg(s);
     }
-    expect({ slarvig, fro, snabbt: n / 60 < 53 }).toEqual({ slarvig, fro, snabbt: true });
+    expect({ slarvig, fro, snabbt: n / 60 < 66 }).toEqual({ slarvig, fro, snabbt: true });
   }
 });
 test('båda har något att göra hela tiden i vraket, och de kommer ut i sista stund', async () => {

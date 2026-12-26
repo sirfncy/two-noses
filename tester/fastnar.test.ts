@@ -54,6 +54,23 @@ test('Kåda har skuttat över snigeln från Echos huvud: en bubbla hämtar tillb
   expect(s).toMatchObject({ klar: true, hamtad: 1 });
 });
 
+test('den som har kommit förbi häcken medan höbalen fyller gluggen kommer tillbaka till vännen', async () => {
+  for (const i of [0, 1] as const) for (const z of [-196.9, -197.3, -197.7, -198.1]) for (const [x, bakom] of [[-1.8, -0.4], [1.8, -0.5], [0, -3.2], [-5, -1.5]]) {
+    const { v, m } = await vid(AKERN, 'balen'), q = v.tung('balen'), j = i ? 0 : 1;
+    stall(v, 0, -0.7, -192);
+    stall(v, 1, 0.7, -192);
+    vidare(v, () => q.z < z);
+    v.ensam = j;
+    stall(v, j, 0, z + 2.2);
+    stall(v, i, x, Math.min(-197.2, z + bakom));
+    // Den som spelar knuffar på som man ska, och det är datorns hund som står på fel sida.
+    const k = [new Kompis(true), new Kompis(true)];
+    k[i] = new Kompis();
+    expect({ i, z, x, ...vidare(v, () => m.klar(v), k, 30) }).toMatchObject({ i, z, x, klar: true });
+    v.frigor();
+  }
+});
+
 test('är det Echo som har hamnat bakom snigeln går det bra att skälla därifrån', async () => {
   const { v, m } = await vid(TRADGARDEN, 'snigeln');
   stall(v, 0, 1.5, -63.5);

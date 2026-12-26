@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
+import { INST } from '../installningar';
 import type { Havet } from '../regler/havet';
 import type { Bubblor } from './bubblor';
 import { boll, farga, hud, ihop, konturform, pa, ror, sak, slump } from './former';
@@ -11,7 +12,7 @@ import type { Varldsvy } from './varldsvy';
 
 /**
  * Porten: en jättelik mussla som står på högkant i kanjonen och sover. Skalen möts i en vågig söm mitt på vägen, och räfflorna går ut från gångjärnen nere vid väggarna.
- * Den har tre ögon, ett i färgen på varje pärla. Lyser pärlan i närheten öppnas ögat. När alla tre är vakna slår den upp sig som två dörrar, inåt längs kanjonens sidor.
+ * Den har tre ögon, ett i färgen på varje pärla. Lyser pärlan i närheten öppnas ögat. För varje pärla som far in i sitt öga knakar porten till och går upp på glänt, och efter den tredje slår den upp sig som två dörrar, inåt längs kanjonens sidor.
  */
 type G = THREE.BufferGeometry;
 type P3 = [number, number, number];
@@ -89,10 +90,13 @@ export function musselporten(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: S
   vy.bitar[vy.bitar.length - 1].z = q.z;
   const oppna = OGON.map((_, i) => (revet.ogon[i] ? 1 : 0)), fart = OGON.map(() => 0), o = new THREE.Object3D(), inne = new THREE.Object3D();
   o.add(inne);
-  let vinkel = revet.oppen >= 1 ? 1 : 0, vfart = 0, slog = revet.oppen >= 1, blas = 1;
+  let vinkel = revet.oppen >= 1 ? 1 : 0, vfart = 0, slog = revet.oppen >= 1, blas = 1, sett = 0;
   vy.uppdatera.push((t, dt) => {
     if (!dorrar[0].led.visible) return;
-    const h = Math.min(dt, 0.04), mal = mjuk(revet.oppen);
+    // Varje pärla som landar får den att spricka upp en bit till.
+    const h = Math.min(dt, 0.04), ljuset = revet.portljus, landat = ljuset ? ljuset.inne.filter((s) => s >= INST.hav.portljus.flyger * 0.9).length : 0, mal = Math.max(mjuk(revet.oppen), landat * 0.045);
+    if (landat > sett && revet.oppen < 1) (vfart += 0.55), bubblor.moln(q.x + sommen(3.4), 3.2, q.z + 0.6, 9, 0.16, 1.1), moln.runt(q.x, 0.2, q.z + 0.5, 6, 1.4, 0.5);
+    sett = landat;
     vfart += ((mal - vinkel) * 34 - vfart * 9) * h;
     vinkel += vfart * h;
     // Den andas i sömnen, och ruskar på sig när den vaknar.
