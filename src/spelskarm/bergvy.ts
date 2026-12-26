@@ -4,10 +4,9 @@ import { brus } from '../karaktarer/pals';
 import { BERGET, bergbak, bergfram, HOGA } from '../varldar/manen';
 import { glsl, kontur, malatMaterial, slump } from './former';
 import { Samling } from './kontor/samling';
-import { snitt, snittsak, titta } from './kontor/snitt';
+import { skarm, snitt, snittsak, titta } from './kontor/snitt';
 import { mala, nat, smalt, type Falt } from './mjuk';
 import { Jamn, klam, malad, manssten, manton, mellan, mjuk, mot, skenet, tick, utanFot, type Man, type P3 } from './rymdform';
-import type { Pensel } from './varldsvy';
 
 /**
  * Berget tvärs över vägen och de höga stenarna på fältet framför.
@@ -16,6 +15,9 @@ import type { Pensel } from './varldsvy';
 type G = THREE.BufferGeometry;
 const { sin, cos, abs, max, min, hypot, exp, atan2, PI } = Math, { rymd: { regn: I } } = INST;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), smax = (a: number, b: number, k: number) => -smalt(-a, -b, k);
+
+/** Berget och de höga stenarna delar på samma titthål. */
+const HAL = snitt();
 
 // ---------- De höga stenarna ----------
 /** En hög sten: några kantiga knölar på varandra, med hyllor och skåror runt om. Den är aldrig bredare än sin kropp i reglerna. */
@@ -32,8 +34,10 @@ function hogsten(r: number, h: number, nr: number): G {
   };
   return utanFot(malad(nat(falt, [[-r * 1.3, -0.6, -r * 1.3], [r * 1.3, h * 1.12, r * 1.3]], 0.2), (x, y, z) => manton(0.7 - (y / h) * 0.8 + (brus(x * 2.1 + nr, y * 3.1, z * 2.1) - 0.5) * 0.9, x + nr, y, z, new THREE.Color())), 0, 0.55);
 }
-export function hogstenarna(m: Man, pensel: Pensel) {
-  HOGA.forEach(([x, z, r, h], i) => pensel.stort(z, hogsten(r, h, i + 3).translate(x, m.mark.under(x, z), z).toNonIndexed()));
+/** De står mellan kameran och hundarna när de springer in bakom dem. Därför öppnas ett titthål i dem. */
+export function hogstenarna(m: Man) {
+  const alla = HOGA.map(([x, z, r, h], i) => ({ z, g: hogsten(r, h, i + 3).translate(x, m.mark.under(x, z), z) }));
+  for (const [fran, till] of [[0, 3], [3, 7], [7, HOGA.length]]) { const q = alla.slice(fran, till), zs = q.map((s) => s.z), mitt = (min(...zs) + max(...zs)) / 2; skarm(m.vy, mitt, max(...zs) - mitt + 1, q.map((s) => s.g), 0.055, HAL); }
 }
 
 // ---------- Berget ----------
@@ -93,7 +97,7 @@ function kvar(s: number): G {
 interface Flygande { led: THREE.Object3D; fran: THREE.Vector3; till: THREE.Vector3; sist: THREE.Quaternion; axel: THREE.Vector3; varv: number; tid: number; hojd: number; vanta: number; r: number; landat: boolean }
 
 export function berget(m: Man) {
-  const { vy, r, stoft, gnistor, mark } = m, q = r.regnet, samling = new Samling(0.055), glans = { value: 0 }, titthal = snitt();
+  const { vy, r, stoft, gnistor, mark } = m, q = r.regnet, samling = new Samling(0.055), glans = { value: 0 }, titthal = HAL;
   const material = malatMaterial('bergsten', `float gl=clamp(vGlod*glans*(.7+.55*n3(vec3(vQ.xy*1.5,tid*.7))),0.,1.);vec3 ljuset=mix(${glsl('#ff8436')},${glsl('#ffeeb0')},smoothstep(.15,.95,gl));diffuseColor.rgb=mix(diffuseColor.rgb,ljuset,gl);totalEmissiveRadiance+=ljuset*gl*.95;`, { huvud: 'uniform float glans;varying float vGlod;\n', uniformer: { glans }, horn: ['attribute float glod;varying float vGlod;\n', 'vGlod=glod;'] });
   const topp = (x: number, z: number) => (z < bergfram(x) && z > bergbak(x) ? hojden(x) : mark.relief(x, z));
   const flyger = (led: THREE.Object3D, fran: P3, [x, z]: [number, number], lyft: number, sist: THREE.Euler, i: number, r0: number, tid: number, hojd: number, vanta = 0): Flygande => ({

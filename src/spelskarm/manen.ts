@@ -131,7 +131,7 @@ function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
   dalen(m, bitar);
   manbilen(m);
   locket(m);
-  hogstenarna(m, pensel);
+  hogstenarna(m);
   berget(m);
   ungarna(m, pensel);
   regnet(m);
