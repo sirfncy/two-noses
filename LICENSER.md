@@ -166,6 +166,8 @@ Enskilda klipp ur datasetet [FSD50K](https://zenodo.org/records/4060432), som an
 | katt-mrr | [Cat Happy Purr/Twit3.wav](https://freesound.org/people/steffcaffrey/sounds/262308/) | steffcaffrey |
 | katt-mrr | [Cat trilling](https://freesound.org/people/jsbarrett/sounds/200336/) | jsbarrett |
 | bjorn | [lion_growls.wav](https://freesound.org/people/stratcat322/sounds/270383/) | stratcat322 |
+| ren | [Reindeer.mp3](https://freesound.org/people/Stillerzzy/sounds/676278/) | Stillerzzy |
+| alg | [Moose\_Elk.mp3](https://freesound.org/people/gleith/sounds/486554/) | gleith |
 
 ### CC0 1.0 via Wikimedia Commons
 

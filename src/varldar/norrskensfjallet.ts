@@ -40,7 +40,7 @@ const HYLLAN: Yta = [5.2, H, -73, -68.9], HY = 5.2;
  */
 export const BLANKA: Isrum[] = [
   { id: 'blank1', z: -129, ut: 5, karta: ['.#....i', '.......', '...#.#.', '.......', '..##...', '.......'] },
-  { id: 'blank2', z: -147, ut: 2, curling: 3, karta: ['.......', '.n.....', 'i....#.', '.......', '#......', '.......', '#.#...#'] },
+  { id: 'blank2', z: -147, ut: 2, curling: 3, karta: ['.......', 'i....#.', '...n...', '.......', '..##...', '#..#...', '.......'] },
 ];
 /** Muren av snö bortom ett rum, med öppningen där man kommer ut. */
 const vallarna = (d: Isrum): Block[] => { const b = bradan(d), x = b.x(d.ut); return [flak(-8.4, x - 1.2, b.slut, b.slut - 0.7, R2 + 1), flak(x + 1.2, 8.4, b.slut, b.slut - 0.7, R2 + 1)]; };

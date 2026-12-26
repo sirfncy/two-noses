@@ -11,10 +11,9 @@ export class Mjukstart {
   steg(plats: THREE.Vector3, mal: THREE.Vector3, del: number, dt: number) {
     if (del >= 1 || dt <= 0) return this.fart.set(0, 0, 0), dt <= 0 ? plats : plats.copy(mal);
     const vill = this.vill.subVectors(mal, plats).multiplyScalar(del / dt);
-    if (vill.length() > this.fart.length()) {
-      const okning = vill.distanceTo(this.fart);
-      if (okning > OKAR * dt) vill.lerpVectors(this.fart, vill, (OKAR * dt) / okning);
-    }
+    // Står målet still bromsar den redan mjukt av sig själv. Hoppar målet mitt i farten får bromsen inte heller komma på en enda bild.
+    const langd = this.fart.length(), okar = vill.length() > langd, hogst = (OKAR + (okar ? 0 : langd * (del / dt) * 1.5)) * dt, andring = vill.distanceTo(this.fart);
+    if (andring > hogst) vill.lerpVectors(this.fart, vill, hogst / andring);
     return plats.addScaledVector(this.fart.copy(vill), dt);
   }
 }

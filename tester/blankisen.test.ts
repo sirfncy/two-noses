@@ -96,7 +96,7 @@ test('den som bara provar sig fram får se pilen, och gör den som pilen säger 
 });
 
 test('curlingstenen knuffar tillbaka den som är i vägen, och för varje gång går den långsammare', async () => {
-  const v = await skapa(vidSkal(1, [...FORRUT, BLANKA[0].id])), q = isen(v), rum = q.rum[1], c = rum.curling!, kol = 3, farter: number[] = [];
+  const v = await skapa(vidSkal(1, [...FORRUT, BLANKA[0].id])), q = isen(v), rum = q.rum[1], c = rum.curling!, kol = 4, farter: number[] = [];
   stall(v, 1, 9, BLANKA[1].z + 2, HOJD.R2);
   for (let k = 0; k < 4; k++) {
     stall(v, 0, rum.b.x(kol), BLANKA[1].z + 1, HOJD.R2);

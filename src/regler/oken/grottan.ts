@@ -81,6 +81,8 @@ export class Grottan {
   private hem: [boolean, boolean] = [false, false];
   private buffad = [0, 0];
   private tryckte = [-99, -99];
+  /** Var datorns hund var när den började springa på stället, hur länge den har gjort det, hur länge den står still, hur länge allt har hållit på, och var vännen var. */
+  private stopp = { x: 0, z: 0, sprang: 0, star: 0, tid: 0, van: [0, 0] };
   private kropp: { hog: Kroppen[]; uppe: Kroppen; nere: Kroppen; svarm: Kroppen[] };
 
   constructor(private v: Varld, private bygg: Byggare, readonly d: Grottplan) {
@@ -143,14 +145,18 @@ export class Grottan {
     const { x, z0, z1 } = this.d.galler;
     return p.x < x && p.z < z0 && p.z > z1;
   }
+  /** Håller hon facklan alldeles utanför gallret, så att det lyser där inne? */
+  private get vidGallret() {
+    const { x, z0, z1 } = this.d.galler, S = this.v.hundar[this.stor];
+    return this.radie > 0 && S.x > x && S.x < x + N.vidGaller && S.z < z0 + 2 && S.z > z1 - 2;
+  }
   /** Så långt utanför skenet är en plats, och var ljuset finns. Minus är inne i det. */
   morkt(p: { x: number; z: number }): { d: number; x: number; z: number } {
     const { z0, fat, hogar, galler } = this.d, S = this.v.hundar[this.stor], bast = { d: 99, x: 0, z: z0 };
     if (this.klar) return { d: -9, x: p.x, z: p.z };
     // Bakom gallret faller ljuset bara in där facklan är alldeles utanför.
     if (this.iGallret(p)) {
-      const utanfor = this.radie && S.x > galler.x && S.x < galler.x + N.vidGaller && S.z < galler.z0 + 2 && S.z > galler.z1 - 2;
-      return { d: Math.abs(p.z - S.z) - (utanfor ? N.strimma * (0.65 + 0.35 * this.laga) : -2), x: p.x, z: this.radie ? S.z : galler.z0 + 2 };
+      return { d: Math.abs(p.z - S.z) - (this.vidGallret ? N.strimma * (0.65 + 0.35 * this.laga) : -2), x: p.x, z: this.radie ? S.z : galler.z0 + 2 };
     }
     const prova = (x: number, z: number, r: number) => { const d = Math.hypot(p.x - x, p.z - z) - r; if (r && d < bast.d) Object.assign(bast, { d, x, z }); };
     if (z0 - 3.5 - p.z < bast.d) Object.assign(bast, { d: z0 - 3.5 - p.z, x: p.x, z: z0 + 4 });
@@ -404,17 +410,26 @@ export class Grottan {
   }
   /** Härnäst för den lilla. */
   lilla(): Mal {
-    const { hogar, galler, z1 } = this.d, h = this.v.hundar[this.liten], n = this.del;
+    const { hogar, galler, bro, z1 } = this.d, h = this.v.hundar[this.liten], S = this.v.hundar[this.stor], n = this.del, inne = this.iGallret(h);
     const vid = (q: { x: number; z: number; d: number }): Mal => ({ x: q.x, z: q.z + q.d / 2 + 0.7, nara: 0.4 });
     let mal: Mal;
     if (this.klar) mal = { x: -0.8, z: z1 - 2.6 };
     else if (n === 0) mal = this.hog[0] < N.hog ? vid(hogar[0]) : this.vidFat(1, -1);
     else if (n === 3) mal = vid(hogar[1]);
     else if (n === 2) mal = this.vidSvarm(-1);
-    else if (this.iGallret(h) || (Math.abs(h.x - galler.mitt) < 0.4 && h.z < galler.z0 + 2.2 && h.z > galler.z1 - 1.6 && (this.gnag < N.gnag || h.z > galler.z1))) mal = this.gnag < N.gnag ? { x: galler.rep[0] - 0.1, z: galler.rep[2] + 0.8, nara: 0.3 } : { x: galler.mitt, z: galler.z1 - 2, nara: 0.3 };
+    // Går hon därifrån med ljuset går han ut igen på hennes sida, eller står kvar tills hon kommer tillbaka.
+    else if (inne && !this.vidGallret) return S.z > galler.z0 - 1 ? { x: galler.mitt, z: galler.z0 + 1.6, nara: 0.3 } : this.gnag >= N.gnag && S.z < galler.z1 + 1 ? { x: galler.mitt, z: galler.z1 - 2, nara: 0.3 } : { x: h.x, z: h.z, nara: 1 };
+    else if (inne || (this.vidGallret && Math.abs(h.x - galler.mitt) < 0.4 && h.z < galler.z0 + 2.2 && h.z > galler.z1 - 1.6 && (this.gnag < N.gnag || h.z > galler.z1))) mal = this.gnag < N.gnag ? { x: galler.rep[0] - 0.1, z: galler.rep[2] + 0.8, nara: 0.3 } : { x: galler.mitt, z: galler.z1 - 2, nara: 0.3 };
     else if (this.gnag < N.gnag) mal = { x: galler.mitt, z: galler.z0 + 1.8, nara: 0.15 };
-    else mal = this.overBron(h, -1);
-    return this.iSkenet(mal);
+    // Ute ur gången på hennes sida: runt hörnet först, inte in igen.
+    else if (!inne && Math.abs(h.x - galler.mitt) < 0.8 && h.z > galler.z0 - 0.1 && h.z < galler.z0 + 1.5) mal = { x: galler.x + 1.4, z: galler.z0 + 2.4, nara: 0.4 };
+    else {
+      mal = this.overBron(h, -1);
+      // Når ljuset inte ut på bron väntar han bredvid den.
+      if (h.z > bro.z0 && mal.z < bro.z0 && this.iSkenet(mal).z > bro.z0 - 0.4) mal = { x: bro.x - 0.8, z: bro.z0 + 1.5, nara: 0.4 };
+    }
+    const dit = this.iSkenet(mal);
+    return inne ? { ...dit, x: mal.x } : dit;
   }
   private vidSvarm(sida: number): Mal {
     const q = this.svarm.find((s, k) => k < 2 && s.lage !== 'borta');
@@ -445,6 +460,20 @@ export class Grottan {
     if (nu) this.tryckte[i] = n;
     return nu;
   }
+  /** Kommer datorns hund ingen vart, för att ljuset tar slut på fel sida av en vägg, står den still i stället för att springa på stället. Den provar igen när vännen har flyttat sig, och hjälper det inte ber den om en bubbla. */
+  private tarStopp(h: HundLage, van: HundLage, s: Styrning): boolean {
+    const q = this.stopp, B = N.stopp;
+    if (Math.hypot(h.x - q.x, h.z - q.z) > 0.25) return Object.assign(q, { x: h.x, z: h.z, sprang: 0, star: 0, tid: 0 }), false;
+    if (q.tid || q.sprang > B.efter) q.tid += DT;
+    if (q.star > 0) {
+      q.star = Math.hypot(van.x - q.van[0], van.z - q.van[1]) > 0.8 ? 0 : q.star - DT;
+      if (q.tid > B.hamtas && Math.hypot(van.x - h.x, van.z - h.z) > 3) (s.hamtas = true), (q.tid = 0);
+      return true;
+    }
+    q.sprang = Math.hypot(h.vx, h.vz) > 1 ? q.sprang + DT : 0;
+    if (q.sprang > B.efter) (q.sprang = 0), (q.star = B.star), (q.van = [van.x, van.z]), (q.tid ||= DT);
+    return q.star > 0;
+  }
   /** Datorns hund trycker i rätt ögonblick. Resten av tiden går den dit `lilla` och `stora` säger. */
   kompis(i: 0 | 1, s: Styrning): Styrning | null {
     if (this.over || !this.bar || this.v.hundar[i].bubbla) return null;
@@ -463,7 +492,7 @@ export class Grottan {
       return s;
     }
     const q = this.svarm.find((k) => k.lage === 'virvlar' && Math.hypot(h.x - k.x, h.z - k.z) < M.hor - 0.3);
-    if (!q || q.samlad < M.tatt + 0.12) return null;
+    if (!q || q.samlad < M.tatt + 0.12) return this.tarStopp(h, van, s) ? s : null;
     if (this.tryck(i, 54)) s.formaga = 1;
     return s;
   }

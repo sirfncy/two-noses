@@ -194,7 +194,7 @@ export class Fjalldjur {
         // Är hundarna redan över isen är det bara vallen kvar.
         const over = s.z < -11.5, alla = over ? q.upp : h.z < -8 ? [] : q.bort;
         if (!this.vy.film && alla.length && Math.abs(s.x) < 16) {
-          this.lat('gris', s, 0.26, 0.62);
+          this.lat('ren', s, 0.3, 1);
           STARTEN.forEach((k, j) => { const o = this.renar[j]; if (o.bort <= 0 && !o.vag.length && Math.abs(o.s.x) < 16) this.skram(j, o.s.z < -11.5 ? k.upp : k.bort, 8.2, j === i ? 0.05 : 0.2 + slump(j, t) * 0.35); });
         }
       }
@@ -218,7 +218,7 @@ export class Fjalldjur {
       const u = Math.atan2(s.x - h.x, s.z - h.z), till: P2 = [klam(s.x + Math.sin(u) * 3, 4, 15), har ? klam(s.z + Math.cos(u) * 3, -4.8, 6) : klam(s.z + Math.cos(u) * 3, -16, -12.8)];
       k.vag = [till];
       k.takt = 7.8;
-      if (!k.skutt) (k.skutt = 1), this.lat('gris', s, 0.14, 1.25);
+      if (!k.skutt) (k.skutt = 1), this.lat('ren', s, 0.16, 1.7);
     } else if (har !== dit) {
       if (k.vag.length < 2 || k.vag.at(-1)![1] !== mz) k.vag = [...(dit ? [...RUNT].reverse() : RUNT).filter(([, z]) => (dit ? z > s.z - 0.5 : z < s.z + 0.5)), [mx, mz]];
     } else if (langt > (nyfiken ? 1.5 : 0.8)) k.vag = [[mx, mz]];
@@ -234,10 +234,10 @@ export class Fjalldjur {
     // Den står och tuggar på grankvistar, tittar upp när någon kommer och slänger med hornen när det skäller.
     const ser = l < 12.5;
     this.stirrar = ser ? this.stirrar + dt : 0;
-    if (ser && this.stirrar === dt) this.lat('ko', s, 0.24, 0.52);
+    if (ser && this.stirrar === dt) this.lat('alg', s, 0.26, 0.74);
     if (this.skall === 0 && Math.hypot(this.skallplats[0] - s.x, this.skallplats[1] - s.z) < 15 && this.kastar > 1.6) {
       this.kastar = 0;
-      this.lat('gris', s, 0.3, 0.45);
+      this.lat('alg', s, 0.3, 0.92);
     }
     const fore = this.kastar;
     this.kastar += dt;
