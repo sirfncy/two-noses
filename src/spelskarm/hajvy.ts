@@ -113,8 +113,12 @@ export class Hajvy {
     this.skramd.w = 0;
     const varnar = vy.film ? null : this.varna(z, dt), L: Lage = varnar ?? haj, nere = z < haj.p.mynning + 22, syns = !!varnar || (nere && haj.z < z + 27 && haj.z > z - 66);
     form.g.visible = syns;
-    // Den som är i magen syns inte.
-    hundar.forEach((h, i) => { if (haj.borta(i as 0 | 1)) h.f.g.visible = h.m.visible = false; else if (haj.fas === 'slukar' || haj.tid < 0.5) h.f.g.visible = true; });
+    // Den som är i magen syns inte. Ut ur gapet växer hunden fram, i stället för att stå där i full storlek i en enda bild.
+    hundar.forEach((h, i) => {
+      if (haj.borta(i as 0 | 1)) h.f.g.visible = h.m.visible = false;
+      else if (haj.fas === 'slukar' || haj.tid < 0.5) h.f.g.visible = true;
+      if (haj.fas === 'slukar' && haj.tid > J.slukar.rapar) h.f.g.scale.multiplyScalar(0.15 + 0.85 * mjuk((haj.tid - J.slukar.rapar) / 0.24));
+    });
     this.knapparna(t, dt, hundar);
     if (!syns) return void (this.stjarna.visible = this.yrsel.g.visible = false);
 

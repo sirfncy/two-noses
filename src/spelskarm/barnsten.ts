@@ -4,6 +4,7 @@ import { iSkogen } from '../regler/skogen';
 import { bokradie, SKOGEN } from '../varldar/bokskogen';
 import { broarna } from './broarna';
 import { benform, boll, hud, sak, slump } from './former';
+import { Flytt } from './mjukstart';
 import { Handlingsknapp } from './symbol';
 import { Ring, tassmarke } from './ringar';
 import { ihopLys, Klunga, LJUS, lys, lysmalat, vaken, type Plats, type Sken } from './skogsljus';
@@ -68,7 +69,7 @@ export function barnstenen(vy: Varldsvy, ljus: Sken, pensel: Pensel) {
     const [fx, fz] = q.s.fot, inne = q.s.inne, knapp = new Handlingsknapp('klibb', 0.8), skall = new Handlingsknapp('skall', 0.7), tass = new THREE.Mesh(vaken(lys(tassmarke('skall', 1.6), 0), 0), lysmalat), under = new Ring(0.85, 'skall', 'klick'), [ux, uz] = inne ?? q.s.under[0] ?? [fx, fz];
     vy.lagg(knapp.g, fx, 2.1, fz + 0.3);
     vy.rot.add(skall.g, tass, under.g);
-    return { q, inne, fot: vy.ring(0.95, 'klibb', 'hall', fx, 0.05, fz), under, knapp, skall, tass, x: ux, z: uz };
+    return { q, inne, fot: vy.ring(0.95, 'klibb', 'hall', fx, 0.05, fz), under, knapp, skall, tass, plats: new Flytt(9), x: ux, z: uz };
   });
   vy.uppdatera.push((t, dt) => {
     const [e, k] = [vy.v.hundar[vy.v.med('skall')], vy.v.hundar[vy.v.med('klibb')]], z = (e.z + k.z) / 2;
@@ -91,9 +92,11 @@ export function barnstenen(vy: Varldsvy, ljus: Sken, pensel: Pensel) {
       m.x = ux;
       m.z = uz;
       m.under.g.position.set(m.x, 0.05, m.z);
-      m.tass.position.set(m.x, 0.06, m.z);
+      m.plats.steg(dt, ropar && !(m.inne && framme), { x: m.x, y: 0.06, z: m.z });
+      m.tass.position.copy(m.plats.har);
+      m.tass.scale.setScalar(Math.max(0.001, m.plats.syns));
       m.under.rita(t, dt, { visa: ropar && !(m.inne && framme), nara: framme });
-      m.tass.visible = ropar && !(m.inne && framme);
+      m.tass.visible = m.plats.syns > 0.04;
       m.skall.g.position.set(m.x, m.inne ? 2.3 : 1.75, m.inne ? SKOGEN.BOKEN.z + 2.2 : m.z);
       m.skall.rita(t, dt, ropar, framme);
     }

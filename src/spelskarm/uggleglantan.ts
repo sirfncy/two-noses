@@ -3,6 +3,7 @@ import { INST } from '../installningar';
 import { iSkogen } from '../regler/skogen';
 import type { Uggla } from '../regler/ugglan';
 import { boll, dimma, farga, hud, kantad, pa, slump } from './former';
+import { Flytt } from './mjukstart';
 import { tassmarke } from './ringar';
 import { boklov, fargaMed, rotform, tvasidig, type G, type P3 } from './skogsform';
 import { ihopLys, Klunga, lys, lysmalat, vaken, type Plats, type Sken } from './skogsljus';
@@ -92,7 +93,7 @@ export function uggleglantan(vy: Varldsvy, ljus: Sken, pensel: Pensel, ugglan: U
   const platser = tuvor.map(([x, z, r], i): Plats => ({ x, y: 0.01, z, s: r, vrid: i * 1.7, vaken: 0 })), kuddar = new Klunga(vy, mosskudde(), platser, 0.035), sken = tuvor.map(([x, z]) => ljus.ny({ x, y: 0.3, z, golv: 0.03, r: 1.5, gloria: 0, farg: '#ffdc7a' })), glod = tuvor.map(() => 0);
   const tass = new THREE.Mesh(vaken(lys(tassmarke('skall', 1.25), 0.9), 1), lysmalat);
   vy.rot.add(tass);
-  let tassen = 0;
+  const tassen = new Flytt(), tassmal = new THREE.Vector3();
   // Vindstöten: löv som far förbi, löv som virvlar runt hundarna, och vita drag i luften.
   const TON = ['#ff9a45', '#ffc050', '#ee6f3c', '#ffdf80', '#d4566a', '#e9d2a4'].map((f) => new THREE.Color(f)), RUNT = 36, yr = Array.from({ length: 150 }, (_, i): Plats => ({ x: 0, y: -40, z: u.u.z, s: 0.32 + 0.26 * slump(i, 1), vaken: 0.3, farg: TON[i % 6], q: new THREE.Quaternion() })), vinden = new Klunga(vy, lys(farga(tvasidig(boklov(1, '#ffffff', 0.2)), '#ffffff'), 0.4), yr, 0), e = new THREE.Euler();
   const drag = Array.from({ length: 9 }, (_, i): Plats => ({ x: 0, y: -40, z: u.u.z, s: 0.9 + 0.7 * slump(i, 21), vaken: 0, vrid: (slump(i, 27) - 0.5) * 0.5 + (i % 2 ? P : 0) * 0, farg: new THREE.Color(0, 0, 0) })), dragen = new Klunga(vy, vinddrag(), drag, 0, { material: luftdrag });
@@ -117,9 +118,11 @@ export function uggleglantan(vy: Varldsvy, ljus: Sken, pensel: Pensel, ugglan: U
       sken[i].styrka = nara ? 0.62 * klam((glod[i] - 0.1) / 0.9) : 0;
     });
     kuddar.rita(z);
-    tassen = mot(tassen, sist && nasta >= 0 && !vy.film ? 1 : 0, 7, dt);
-    tass.visible = nara && tassen > 0.03 && nasta >= 0;
-    if (tass.visible) tass.position.set(tuvor[nasta][0], 0.2, tuvor[nasta][1]), tass.scale.setScalar(tassen * (1 + 0.08 * Math.sin(t * 4)));
+    // Är tuvan tänd bleknar tassen där och kommer fram på nästa.
+    if (nasta >= 0) tassmal.set(tuvor[nasta][0], 0.2, tuvor[nasta][1]);
+    tassen.steg(dt, sist && nasta >= 0 && !vy.film, tassmal);
+    tass.visible = nara && tassen.syns > 0.03;
+    if (tass.visible) tass.position.copy(tassen.har), tass.scale.setScalar(tassen.syns * (1 + 0.08 * Math.sin(t * 4)));
     // Vindstöten.
     const w = arg ? u.t - U.stot + 0.12 : u.yr > 0 ? U.blaser + 0.12 + U.yr - u.yr : -1;
     vinden.g.visible = dragen.g.visible = w > 0 && w < 2.7;

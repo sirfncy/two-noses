@@ -188,7 +188,7 @@ export function jattetradet(vy: Varldsvy, ljus: Sken) {
   const M = 14, prickar = Array.from({ length: M }, (_, i) => ljus.ny({ x: 0, y: 0, z: 0, r: 1, gloria: 0.3 + 0.2 * slump(i, 80), farg: i % 3 ? '#c9fff4' : LJUS.eld, fri: true }));
   // ---------- Löven som de seglar ner på ----------
   const loven = [0, 1].map((i) => { const m = new THREE.Mesh(vaken(konturform(lys(tjocktlov(2.7, i ? '#f0b13e' : '#e5c64a', 0.2, 0.36, 7), 0.4)), 1), lysmalat), g = new THREE.Group(); g.add(m, new THREE.Mesh(m.geometry, kontur(0.045))); vy.rot.add(g); return g; });
-  const lovvinkel = [P, P];
+  const lovvinkel = [P, P], lovstor = [0, 0];
   // ---------- Så här gör man ----------
   const [fx, fz] = d.stam.fot, fotring = vy.ring(0.95, 'klibb', 'hall', fx, 0.05, fz), dragring = vy.ring(0.8, 'klibb', 'hall', d.ogla.sta[0], KLYKAN.y + 0.06, d.ogla.sta[1]), stor = new Handlingsknapp('klibb', 0.8), liten = new Handlingsknapp('skall', 0.7);
   vy.lagg(stor.g, fx, 2.3, fz);
@@ -196,14 +196,15 @@ export function jattetradet(vy: Varldsvy, ljus: Sken) {
 
   vy.uppdatera.push((t, dt) => {
     const [h0, h1] = vy.v.hundar, zm = (h0.z + h1.z) / 2, nara = zm < d.glanta + 46, klar = trad.fas === 'klar', vaknar = trad.fas === 'vaknar', e_ = vy.hundpa[sk], k = vy.v.hundar[kl], { lykta } = trad;
-    // Kameran flyger ner genom kronan. Då är stammen bakom den, och där nere är rötterna kvar.
-    const dolt = klar || (vaknar && trad.t > 8.7);
+    // Kameran flyger ner genom kronan. Just när löven täcker nästan hela bilden sjunker stammen undan, för sedan åker kameran rakt igenom den, och där nere är rötterna kvar.
+    const dolt = klar || (vaknar && trad.t > 9.08), sjunker = vaknar ? -24 * Math.min(1, Math.max(0, (trad.t - 8.9) / 0.18)) ** 2 : 0;
     for (const [q, bort] of [[stam, dolt], [rotben, dolt], [lagaben, !dolt]] as const) (q.userData.dolt = bort), bort && (q.visible = false);
     for (const q of [kropp, krona, kronkant, droppar.g, knopp.g, rep.g]) q.visible = nara;
     // Kronan göms av dimman tills man är halvvägs genom labyrinten.
     krona.visible = kronkant.visible = zm < d.glanta + 30;
     if (!nara) { fotring.rita(t, dt, { visa: false, nara: false }); dragring.rita(t, dt, { visa: false, nara: false }); stor.rita(t, dt, false, false); liten.rita(t, dt, false, false); for (const q of [...sken, ...prickar, karna, krokljus]) q.styrka = 0; loven.forEach((q) => (q.visible = false)); return; }
     kropp.visible = !dolt;
+    for (const q of [stam, rotben, kropp, knopp.g, rep.g, droppar.g]) q.position.y = sjunker;
     lampa.value.set(lykta.x, lykta.y, lykta.z);
     rost.value = e_.y + 0.5;
     hojt.value += ((trad.hogst < 0 ? -2 : trad.hojden(Math.min(trad.hogst, d.hyllor.length)) + 1.1) - hojt.value) * Math.min(1, dt * 2.5);
@@ -263,8 +264,12 @@ export function jattetradet(vy: Varldsvy, ljus: Sken) {
     });
     loven.forEach((q, i) => {
       const h = vy.v.hundar[i];
-      q.visible = h.ombord === 'lovet' && vaknar;
-      if (!q.visible) return void (lovvinkel[i] = h.vinkel);
+      const seglar = h.ombord === 'lovet' && vaknar;
+      // När de har landat krymper lövet bort under tassarna.
+      lovstor[i] += (+seglar - lovstor[i]) * Math.min(1, dt * 13);
+      q.visible = lovstor[i] > 0.03;
+      q.scale.setScalar(lovstor[i]);
+      if (!seglar) return void (lovvinkel[i] = h.vinkel);
       lovvinkel[i] += Math.atan2(Math.sin(h.vinkel - lovvinkel[i]), Math.cos(h.vinkel - lovvinkel[i])) * Math.min(1, dt * 9);
       q.position.set(vy.hundpa[i].x, vy.hundpa[i].y - 0.1, vy.hundpa[i].z);
       q.rotation.set(0.12 * Math.sin(t * 2.3 + i), lovvinkel[i] + P + 0.1 * Math.sin(t * 1.7), 0.16 * Math.sin(t * 2 + i * 2));

@@ -283,8 +283,8 @@ export class Fard {
 
   rita(kam: THREE.PerspectiveCamera, hundar: readonly Hund[], slang: Slangvy, t: number, dt: number) {
     const { vy, form } = this, u = this.hav.ubat!, { v } = vy, mitt = (v.hundar[0].z + v.hundar[1].z) / 2, nara = mitt < VRAK.z + 40, tatt = mitt < VRAK.z + 19;
-    // Före blåsfisken står kammen i vägen. Då räcker skrovet.
-    form.visa(tatt);
+    // Före blåsfisken står kammen i vägen. Då räcker skrovet på vraket, men ubåten ska stå där redan när de kommer ut genom springan.
+    form.visa(nara);
     this.vrak.inne.visible = tatt;
     if (!nara) {
       this.svart.rita(kam, form, 0, 9);

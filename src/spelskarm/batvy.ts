@@ -96,7 +96,7 @@ export function roddbaten(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sand
     g.add(m);
     vy.lagg(g, px, 0.07, pz);
     vy.lagg(knapp.g, px + (n ? 0.5 : -0.5), 4.35, pz);
-    return { g, knapp, ring: vy.ring(1.15, vem, 'flera', px, 0.06, pz, INST.hav.pussel.batPustar), px, pz, mal: new THREE.Vector3(), forr: 9, vobbel: 0 };
+    return { g, knapp, ring: vy.ring(1.15, vem, 'flera', px, 0.06, pz, INST.hav.pussel.batPustar), px, pz, mal: new THREE.Vector3(), forr: 9, vobbel: 0, syns: q.loss ? 0 : 1, luft: q.luft[n] };
   });
   let borta = q.loss, ryck = 0, fria = q.fri;
   const rad = (t: number) => {
@@ -145,7 +145,9 @@ export function roddbaten(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sand
     if (!uppe) rad(t);
     platser.forEach((p, n) => {
       const e = n ? 1 : -1, i = vy.v.typer[0].formaga === (n ? 'klibb' : 'skall') ? 0 : 1, h = vy.v.hundar[i], pa_ = q.kan(h, i as 0 | 1), l = q.luft[n];
-      p.g.visible = !klar;
+      p.syns += (+!klar - p.syns) * Math.min(1, dt * 9);
+      p.g.visible &&= p.syns > 0.03;
+      p.g.scale.setScalar(p.syns);
       p.ring.rita(t, dt, { visa: !klar && Math.abs(h.z - z) < 16, nara: pa_, fyllt: l * INST.hav.pussel.batPustar });
       // Den som är klar ser sin knapp slockna, så att det syns vem som är kvar.
       p.knapp.rita(t, dt, !klar && Math.hypot(h.x - p.px, h.z - p.pz) < 11 && l < 0.99, pa_);
@@ -157,10 +159,11 @@ export function roddbaten(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sand
       }
       p.forr = q.pust[n];
       p.vobbel *= Math.exp(-dt * 3.4);
-      const m = fickor[n], s = Math.max(0.001, Math.sqrt(l)) * (1 + 0.16 * p.vobbel * sin(t * 21)), pl = 1 - 0.13 * p.vobbel * sin(t * 21) + 0.03 * sin(t * 3 + n);
-      m.visible = l > 0.01;
+      p.luft += (l - p.luft) * Math.min(1, dt * 9);
+      const m = fickor[n], s = Math.max(0.001, Math.sqrt(p.luft)) * (1 + 0.16 * p.vobbel * sin(t * 21)), pl = 1 - 0.13 * p.vobbel * sin(t * 21) + 0.03 * sin(t * 3 + n);
+      m.visible = p.luft > 0.01;
       m.scale.set(1.3 * s, 0.56 * s * pl, 0.82 * s);
-      m.position.set(e * (1.6 - 0.12 * l), 0.44 - 0.2 * s, 0.3);
+      m.position.set(e * (1.6 - 0.12 * p.luft), 0.44 - 0.2 * s, 0.3);
       if (q.rinner[n] || (klar && q.tid > 0.5 && q.y < 9 && Math.random() < 0.6)) { v.set(e * 2.7, 0.1, 0.4).applyMatrix4(lut.matrixWorld); bubblor.ny(v.x, v.y, v.z, 0.06 + Math.random() * 0.14, 0.8); }
     });
     if (klar && !borta) {

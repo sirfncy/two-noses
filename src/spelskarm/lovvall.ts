@@ -60,7 +60,7 @@ export function lovvallen(vy: Varldsvy, pensel: Pensel): () => Plats[] {
     ute = nara ? loven : [];
     karna.visible = nara && vall.oppen < 0.4;
     // Hela vallen häver sig när det puffar under den.
-    karna.scale.set(1, Math.max(0.01, (1 + 0.1 * (fjadrar(vall.tid[0]) + fjadrar(vall.tid[1]))) * (1 - mjuk(vall.oppen * 2.6))), 1 - 0.4 * mjuk(vall.oppen));
+    karna.scale.set(1, Math.max(0.01, (1 + 0.1 * (fjadrar(vall.tid[0]) + fjadrar(vall.tid[1]))) * (1 - mjuk(vall.oppen * 2.6))), (1 - 0.4 * mjuk(vall.oppen)) * Math.sqrt(1 - mjuk(vall.oppen * 2.6)) + 0.001);
     if (!nara) return;
     bollar.forEach(([bx], n) => {
       const ny = vall.tid[n] < fore[n];

@@ -12,7 +12,7 @@ import { Krokmarken } from './vagvisare';
 import type { Varldsvy } from './varldsvy';
 
 type G = THREE.BufferGeometry;
-const P = Math.PI, { sin, cos } = Math;
+const P = Math.PI, { sin, cos } = Math, mjuk = (v: number) => { const q = Math.max(0, Math.min(1, v)); return q * q * (3 - 2 * q); };
 const HUD = '#8fd6a0', MORK = '#4f9f79', MAGE = '#f6e6b0';
 
 /** Skalets sköldar: en mitt på toppen, sex runt om och tolv längs kanten. */
@@ -104,7 +104,9 @@ export function ankaret(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sandmo
   vy.bitar[vy.bitar.length - 1].z = p.z - 2;
   const plats = new THREE.Vector3(p.padda.x, 3.2, p.padda.z), forr = plats.clone(), hanger = new THREE.Vector3(), hfart = new THREE.Vector3(), o = new THREE.Object3D(), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
   const vag = new THREE.CatmullRomCurve3([[0, 3.2, 0], [0.1, 5.6, -0.1], [1.1, 8.6, -1.4], [4.6, 11.6, -5.4], [10.5, 14.2, -12.5], [18, 16.4, -21]].map(([x, y, z]) => new THREE.Vector3(p.padda.x + x, y, p.padda.z + z)));
-  let borta = q.los, kurs = 0, lut = -0.62, puff = 0, seger = q.los ? 9 : 0;
+  // Var hon var och hur ankaret lutade när det lossnade. Därifrån glider hon över i sin väg upp.
+  const avvek = new THREE.Vector3();
+  let lutade = 0, borta = q.los, kurs = 0, lut = -0.62, puff = 0, seger = q.los ? 9 : 0;
   vy.uppdatera.push((t, dt) => {
     marken.rita(t, dt, !q.los);
     // `bitar` har redan sagt om de är nära nog för att synas.
@@ -126,12 +128,13 @@ export function ankaret(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sandmo
       padda.rita(t, dt, 0.75 + spann * 0.25, false, [0.3 + st * 0.12, sin(t * 0.9) * 0.18]);
     } else {
       const f = Math.min(1, q.tid / 4.4);
-      if (!seger) (seger = 1), bubblor.moln(p.x, 0.6, q.z, 16, 0.2, 2), hanger.copy(ank.position);
-      vag.getPoint(f * f * (1.5 - 0.5 * f), plats);
+      if (!seger) (seger = 1), bubblor.moln(p.x, 0.6, q.z, 16, 0.2, 2), hanger.copy(ank.position), avvek.copy(forr).sub(vag.getPoint(0, plats)), (lutade = ank.rotation.x);
+      const kvar = 1 - mjuk(q.tid / 0.8);
+      vag.getPoint(f * f * (1.5 - 0.5 * f), plats).addScaledVector(avvek, kvar);
       d.copy(plats).sub(forr);
-      if (d.length() > 0.004) {
+      if (d.length() > 0.4 * dt && q.tid > 0.15) {
         const mal = Math.atan2(d.x, d.z), h = Math.atan2(d.y, Math.hypot(d.x, d.z));
-        kurs += Math.atan2(sin(mal - kurs), cos(mal - kurs)) * Math.min(1, dt * 4);
+        kurs += Math.max(-2.6 * dt, Math.min(2.6 * dt, Math.atan2(sin(mal - kurs), cos(mal - kurs)) * Math.min(1, dt * 4)));
         lut += (-h * 0.8 - lut) * Math.min(1, dt * 4);
       }
       padda.g.position.copy(plats);
@@ -142,7 +145,7 @@ export function ankaret(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sandmo
       hfart.addScaledVector(mal.sub(hanger), 26 * h).multiplyScalar(Math.exp(-3.2 * h));
       hanger.addScaledVector(hfart, h);
       ank.position.copy(hanger);
-      ank.rotation.set((plats.z - hanger.z) * 0.1, 0, -(plats.x - hanger.x) * 0.12);
+      ank.rotation.set((plats.z - hanger.z) * 0.1 * (1 - kvar) + lutade * kvar, 0, -(plats.x - hanger.x) * 0.12);
       if (Math.random() < 0.5) bubblor.ny(plats.x, plats.y - 0.6, plats.z, 0.06 + Math.random() * 0.1, 1);
       borta = f >= 1;
     }

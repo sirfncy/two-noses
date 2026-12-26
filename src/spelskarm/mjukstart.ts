@@ -17,3 +17,20 @@ export class Mjukstart {
     return plats.addScaledVector(this.fart.copy(vill), dt);
   }
 }
+
+/** Ett märke eller en ring som flyttas mellan olika ställen. Det bleknar där det är och kommer fram på det nya stället, som knappen och pilen gör, i stället för att hoppa dit. */
+export class Flytt {
+  /** Hur mycket det syns, från 0 till 1. */
+  syns = 0;
+  /** Där det är just nu. */
+  readonly har = new THREE.Vector3();
+  /** Hur fort det bleknar när det ska flytta. En `Ring` tonar själv med farten 9. */
+  constructor(private fort = 18) {}
+  /** Svarar om det ska synas där det är nu. */
+  steg(dt: number, visa: boolean, mal: { x: number; y: number; z: number }) {
+    const { har } = this, bort = this.syns > 0.04 && Math.hypot(mal.x - har.x, mal.y - har.y, mal.z - har.z) > 1, fram = visa && !bort;
+    if (!bort) har.set(mal.x, mal.y, mal.z);
+    this.syns += (+fram - this.syns) * Math.min(1, dt * (bort ? this.fort : 9));
+    return fram;
+  }
+}

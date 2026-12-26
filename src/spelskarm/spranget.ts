@@ -61,7 +61,8 @@ export class Spranget {
   rita(dt: number, lut: number, slag: number) {
     const { q, o } = this, { p } = q, f = (q.d - p.hopp[0]) / (p.hopp[1] - p.hopp[0]);
     // Först när skummet har täckt bilden och vattnet är borta.
-    this.visa(q.hoppar && vattnet.under.value < 0.5);
+    // Efter hoppet finns allt kvar tills skummet täcker bilden igen.
+    this.visa((q.hoppar || this.bage.visible) && vattnet.under.value < 0.5);
     if (!this.bage.visible) return void (this.ute.fill(false), (this.tid = 0));
     this.tid += dt;
     this.bage.position.set(q.x * 0.3 - 15, p.yta - 3, q.z - 150);
@@ -76,7 +77,7 @@ export class Spranget {
       }
       o.position.set(x, y, z);
       o.rotation.set(-Math.atan2(h * 4 * (1 - 2 * u) / (VARV * UTE), q.fart + 3), P - s * (0.5 - 0.3 * u), s * 0.25 + sin(this.tid * 9 + k) * 0.1);
-      o.scale.setScalar(ute ? 1.25 + 0.35 * slump(k, 75) : 0.0001);
+      o.scale.setScalar(ute ? (1.25 + 0.35 * slump(k, 75)) * min(1, 0.05 + 12 * min(u, 1 - u)) : 0.0001);
       o.updateMatrix();
       this.fiskar.m.setMatrixAt(k, o.matrix);
     }

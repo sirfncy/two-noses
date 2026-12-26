@@ -63,6 +63,11 @@ export class Uppblast {
     const nara = mjuk((U.ut - ut) / 0.8), upp = mjuk((h.y - U.fran) / 0.8) * mjuk((topp + 1.5 - h.y) / 0.9), over = mjuk((h.y - topp + 0.35) / 0.5);
     return [0, nara * upp * U.bar, -nara * over * U.over];
   }
+  /** Hur långt varvet hade hunnit när han tryckte, och hur han låg när luften började gå ur. Annars far han runt i en enda bild. */
+  private vande = 0;
+  private lag = 0;
+  /** Dit den stora vänder sig när han knuffar. */
+  private knuff: { i: H2; mot: number; kvar: number } | null = null;
   private get liten(): H2 {
     return this.v.med('skall') as H2;
   }
@@ -98,7 +103,7 @@ export class Uppblast {
       this.luft = U.flyg;
       this.fas = 'flyger';
       this.ivag([l.x, l.y, l.z], this.toppen(0), U.arc, 1.6);
-      h.vinkel = Math.atan2(l.x - h.x, l.z - h.z);
+      this.knuff = { i, mot: Math.atan2(l.x - h.x, l.z - h.z), kvar: 0.25 };
       bygg.hand('hav:knuffar', l.x, l.y, l.z, i);
       bygg.framsteg();
     } else if (this.fas === 'vantar') {
@@ -111,7 +116,7 @@ export class Uppblast {
     } else {
       bygg.hand('hav:takten', h.x, h.y, h.z, i, this.mal);
       if (this.nyss) this.vidare([h.x, h.y, h.z]);
-      else this.tryckt = true;
+      else (this.tryckt = true), (this.vande = this.mal ? 0 : mjuk(klam(this.tid / this.lang)));
     }
   }
   private toppen(n: number): P3 {
@@ -119,7 +124,7 @@ export class Uppblast {
     return [p.x, p.y + 0.15, p.z];
   }
   private ivag(fran: P3, till: P3, lang: number, hog: number) {
-    Object.assign(this, { fran, till, lang, hog, tid: 0, tryckt: false });
+    Object.assign(this, { fran, till, lang, hog, tid: 0, tryckt: false, vande: 0 });
   }
   /** Från en manet till nästa, och från den sista rakt på flötet. */
   private vidare(fran: P3) {
@@ -146,6 +151,7 @@ export class Uppblast {
   private pys() {
     const h = this.v.hundar[this.liten];
     this.fas = 'pyser';
+    this.lag = kortast(h.snurr);
     this.fran = [h.x, h.y, h.z];
     this.till = this.los >= 0 ? this.p.ner : [this.p.svamp.x + 2.2, 0.5, this.p.svamp.z + 1.4];
     this.tid = 0;
@@ -164,14 +170,14 @@ export class Uppblast {
       vinkel = 0.4 + 0.4 * Math.sin(t * 1.3);
     } else if (this.fas === 'flyger') {
       p = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + 4 * f * (1 - f) * this.hog, a[2] + (b[2] - a[2]) * f];
-      snurr = this.tryckt || this.mal ? mjuk(f) * 2 * PI * (a[0] === b[0] ? 0 : 1) : 0;
+      snurr = (this.tryckt || this.mal) && a[0] !== b[0] ? klam((mjuk(f) - this.vande) / Math.max(0.01, 1 - this.vande)) * 2 * PI : 0;
       // Nosen mot kameran, så att man ser hans min.
       if (a[0] !== b[0]) vinkel = Math.atan2(b[0] - a[0], 9);
     } else {
       // Luften går ur: hit och dit i öglor som blir mindre och mindre, och till sist ner på botten.
       const g = klam(this.tid / U.pys), q = g * g * (3 - 2 * g), vid = (1 - g) * mjuk(g * 6), v = g * 6 * PI;
       p = [a[0] + (this.till[0] - a[0]) * q + Math.sin(v) * 2.3 * vid, a[1] + (this.till[1] - a[1]) * q + (1 - Math.cos(v * 1.5)) * 0.9 * vid, a[2] + (this.till[2] - a[2]) * q + Math.sin(v * 0.7) * 1.1 * vid];
-      snurr = q * 6 * PI;
+      snurr = q * 6 * PI + this.lag * (1 - q);
       vinkel = h.vinkel + 9 * DT * (1 - g);
     }
     h.vx = (p[0] - h.x) / DT;
@@ -190,6 +196,11 @@ export class Uppblast {
   steg() {
     this.tid += DT;
     this.simning.utanDrag = this.lyfter;
+    if (this.knuff) {
+      const h = this.v.hundar[this.knuff.i];
+      h.vinkel += kortast(this.knuff.mot - h.vinkel) * mot(16);
+      if ((this.knuff.kvar -= DT) <= 0) this.knuff = null;
+    }
     // Tre tydliga storlekar på slutet, så att man ser att det snart är slut.
     const kvar = this.luft, mal = this.fas === 'rund' || this.fas === 'flyger' ? (kvar > 3 ? 1 : kvar > 2 ? 0.78 : kvar > 1 ? 0.56 : 0.36) : 0;
     this.rund += (mal - this.rund) * mot(this.fas === 'pyser' ? 1.9 : 9);

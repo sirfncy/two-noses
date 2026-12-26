@@ -19,7 +19,7 @@ import { lysbaret } from './lysbarvy';
 import { lovhogarna } from './lovhogar';
 import { lovvallen } from './lovvall';
 import { igelkotten } from './skogshyss';
-import { langtBort, nyFilm, skogsfilmen, skogskameran } from './skogskamera';
+import { bildplats, langtBort, nyFilm, skogsfilmen, skogskameran } from './skogskamera';
 import { nattljud, skogshandelse } from './skogsljud';
 import { skogssikten } from './skogssikt';
 import { skogsmorkret } from './skogsmorkret';
@@ -138,6 +138,7 @@ export const skogsvyn: Kapitelvy = {
     skogsfilmen(vy, bild);
     sistIBilden(bild, t, dt);
     sistKameran(bild.kam, dt);
+    bildplats.copy(bild.kam.position);
     slackUtanfor(vy, bild.kam);
   },
 };

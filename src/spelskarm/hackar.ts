@@ -146,14 +146,14 @@ export function hackarna(vy: Varldsvy, lab: LabyrintLage, sankt: (x: number, z: 
       }
       if (hack) {
         const { undan } = hack.d, skakar = hack.darrar > 0;
-        if (!skakar && hack.uppe <= 0) continue;
+        if (!skakar && !hack.mal && hack.uppe <= 0) continue;
         // En lång häck reser sig bit för bit, som en våg.
         const lang = hack.block.b > 8, e = lang ? klam(hack.uppe * 1.8 - 0.8 * (hack.mal ? q.u : 1 - q.u)) : hack.uppe, f = mjuk(e);
         vill = skakar ? 0.72 + 0.28 * Math.sin(t * 9 + q.n) : hack.uppe !== hack.mal ? 1 : Math.exp(-hack.tid * 0.9);
         if (skakar) (rull = Math.sin(t * 43 + q.n * 3) * 0.045), (x += Math.sin(t * 37 + q.n) * 0.03), (pz += Math.cos(t * 41 + q.n) * 0.03);
         if (undan) (x += undan[0] * (1 - f)), (pz += undan[1] * (1 - f)), (y = e > 0 && e < 1 ? Math.abs(Math.sin(e * P * 3 + q.n)) * 0.09 : 0), (rull += e > 0 && e < 1 ? Math.sin(e * P * 6 + q.n) * 0.05 : 0);
-        // De nya löven sticker upp ur jorden redan när den darrar.
-        else y = -DJUPT * (1 - f - (e > 0.6 && e < 1 ? Math.sin((e - 0.6) * 2.5 * P) * 0.05 : 0)) + (skakar && hack.uppe <= 0 ? 0.42 * mjuk(1 - hack.darrar) : 0);
+        // De nya löven sticker upp ur jorden redan när den darrar, och står kvar där tills resten av häcken hinner ikapp dem.
+        else y = Math.max(-DJUPT * (1 - f - (e > 0.6 && e < 1 ? Math.sin((e - 0.6) * 2.5 * P) * 0.05 : 0)), hack.mal ? -DJUPT + 0.42 * mjuk(1 - Math.max(0, hack.darrar)) : -99);
       }
       runt.center.set(x, 0.75, pz);
       if (pz < z - bort || !syns.intersectsSphere(runt)) continue;

@@ -160,7 +160,13 @@ test('den som blir tagen spottas ut, och jakten börjar om från början på tv�
   expect(n / 60).toBeGreaterThan(1.2);
   expect(n / 60).toBeLessThan(5);
   let m = 0;
-  for (; m < 600 && H.fas === 'slukar'; m++) v.steg([STILLA, STILLA]);
+  // Den som har varit i magen syns först när den är på väg ut i sin bubbla, aldrig upp och ner där den låg.
+  const svalda = [false, false], forTidigt: number[] = [];
+  for (; m < 600 && H.fas === 'slukar'; m++) {
+    v.steg([STILLA, STILLA]);
+    v.hundar.forEach((h, i) => { if (H.borta(i as 0 | 1)) svalda[i] = true; else if (svalda[i] && H.fas === 'slukar' && !h.bubbla) forTidigt.push(m); });
+  }
+  expect([svalda, forTidigt]).toEqual([[true, true], []]);
   expect(m / 60).toBeGreaterThan(2);
   expect(m / 60).toBeLessThan(3);
   expect(typer(v).filter((t) => ['hav:sluk', 'hav:gulp', 'hav:kurrar', 'hav:rapar'].includes(t))).toEqual(['hav:sluk', 'hav:gulp', 'hav:gulp', 'hav:kurrar', 'hav:rapar']);

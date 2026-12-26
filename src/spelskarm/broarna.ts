@@ -5,6 +5,7 @@ import { bojkurva, bojradie, type Bojtrad, type Rotvag } from '../regler/skogsbr
 import { SKOGEN } from '../varldar/bokskogen';
 import { boll, hud, ihop, kantad, konturform, kontur, malat, pa, slump } from './former';
 import { klockblommor, ledningar, loper } from './klockblomma';
+import { Flytt } from './mjukstart';
 import { tassmarke } from './ringar';
 import { rotradie } from './rotter';
 import { ihopLys, Klunga, lys, lysmalat, vaken, type Plats, type Sken } from './skogsljus';
@@ -276,7 +277,7 @@ function rotvagen(vy: Varldsvy, ljus: Sken, s: Skogen, { stort }: Pensel) {
   for (const [x, z] of [[x0, z0], [x1, z1]] as const) for (let i = 0; i < 3; i++) stort(z, pa(boll(0.3 + slump(i, x) * 0.12, (_x, y) => (y > 0.1 ? '#7cc4a2' : MOSSA[1]), 10), x + H.x * (i - 1) * 0.75, 0.02, z + H.z * (i - 1) * 0.75 + (z === z0 ? 0.35 : -0.35), [0, i, 0], [1.4, 0.45, 1.1]));
 
   let forraDopp = -9;
-  const lage = new THREE.Vector3(), mark = new THREE.Vector3();
+  const lage = new THREE.Vector3(), mark = new THREE.Vector3(), gulmark = new THREE.Vector3(), gulplats = new Flytt(), blaplats = new Flytt(9);
   vy.uppdatera.push((t, dt) => {
     const e = vy.v.hundar[vy.v.med('skall')], k = vy.v.hundar[vy.v.med('klibb')], z = (e.z + k.z) / 2, i = vy.v.med('klibb'), a = rot.gang.pa[i], tur = rot.tur;
     if (z0 - 16 > z + 26 || z0 < z - 66) return;
@@ -351,20 +352,27 @@ function rotvagen(vy: Varldsvy, ljus: Sken, s: Skogen, { stort }: Pensel) {
     knoppen.rita(z);
     // ---------- Märkena: gul tass där den stora ska hoppa, blå där den lilla ska stå ----------
     const sista = d.lianer.length - 1, dit = !rot.klar && tur >= 0 && !vy.film && !!a && a.s > d.hinder.at(-1)!.s, mal = tur >= 0 ? d.lianer[tur] : null, redo = dit && rot.narKnuten(e, vy.v.med('skall'), tur);
-    tass.visible = blatass.visible = dit;
     if (dit && mal) {
       const u = rot.fasten[tur], q = stilla.punkt(u), h = rot.form(u) * dopp * d.gunga.ned;
-      tass.position.set(q.x, q.y - h + 0.06, q.z);
-      tass.rotation.y = q.hall + P;
+      gulmark.set(q.x, q.y - h + 0.06, q.z);
+      if (gulplats.syns < 0.05 || gulplats.har.distanceTo(gulmark) < 1) tass.rotation.y = q.hall + P;
       lage.set(k.x, k.y + 2.1, k.z);
       hopp.g.position.copy(lage);
       if (mal.under) mark.set(mal.under[0], 0.06, mal.under[1]);
       else { const w = linje.punkt(mal.s - 0.5); mark.set(w.x, w.y + nara * (1 - (mal.s - 0.5) / M) + borta * ((mal.s - 0.5) / M) + 0.06, w.z); }
-      blatass.position.copy(mark);
-      kring.g.parent!.position.copy(mark);
       skall.g.position.set(mark.x, mark.y + 1.75, mark.z);
     }
-    kring.rita(t, dt, { visa: dit && (tur < sista || rot.stock.oppen), nara: redo });
+    // Byter de lian bleknar märkena där de är och kommer fram vid nästa.
+    gulplats.steg(dt, dit, gulmark);
+    const synlig = blaplats.steg(dt, dit, mark);
+    tass.position.copy(gulplats.har);
+    blatass.position.copy(blaplats.har);
+    kring.g.parent!.position.copy(blaplats.har);
+    tass.scale.setScalar(Math.max(0.001, gulplats.syns));
+    blatass.scale.setScalar(Math.max(0.001, blaplats.syns));
+    tass.visible = gulplats.syns > 0.04;
+    blatass.visible = blaplats.syns > 0.04;
+    kring.rita(t, dt, { visa: synlig && (tur < sista || rot.stock.oppen), nara: redo });
     hopp.rita(t, dt, dit && rot.ratt(i) && redo && rot.slak <= 0, true);
     skall.rita(t, dt, dit && redo && rot.slak > 0, true);
   });

@@ -4,6 +4,7 @@ import { SKOGEN } from '../varldar/bokskogen';
 import { boll, hud, kontur, pa, slump } from './former';
 import { tassmarke } from './ringar';
 import { flyttblock } from './rotter';
+import { bildplats } from './skogskamera';
 import { ihopLys, Klunga, LJUS, lys, lysmalat, vaken, type Plats, type Sken } from './skogsljus';
 import { braken, fargaMed, LOV, rotform, tjocktlov, type G, type P3 } from './skogsform';
 import { mjukVag, Strangar } from './strangar';
@@ -47,7 +48,7 @@ function svarmarna(vy: Varldsvy, ljus: Sken) {
       if (Math.abs(hz - z) > 62) { (p.z = hz), (kallor[i].styrka = 0); continue; }
       const v = klam(Math.sin(t * 0.55 + i * 2.7) * 1.6 + 0.5), nx = hx + Math.sin(t * 0.31 + i) * 1.6 + Math.sin(t * 0.83 + i * 2) * 0.5, nz = hz + Math.cos(t * 0.27 + i * 1.4) * 1.6;
       p.vrid = Math.atan2(-(nx - p.x), -(nz - p.z));
-      const ny = hy + Math.sin(t * 0.7 + i * 3) * 0.4, k = vy.kamera?.position, fri = k ? mjukt(klam((Math.hypot(nx - k.x, ny - k.y, nz - k.z) - 5) / 4)) : 1;
+      const ny = hy + Math.sin(t * 0.7 + i * 3) * 0.4, k = vy.kamera?.position, hit = (q: THREE.Vector3) => Math.hypot(nx - q.x, ny - q.y, nz - q.z), fri = k ? mjukt(klam((Math.min(hit(k), hit(bildplats)) - 5) / 4)) : 1;
       // Den som kommer för nära kameran krymper undan, annars far en stor svart klump förbi framför hundarna när den är släckt.
       Object.assign(p, { x: nx, y: ny, z: nz, vaken: v, s: (0.7 + slump(i, 1) * 0.3) * fri * (0.62 + 0.38 * v) });
       Object.assign(kallor[i], { x: p.x, y: p.y, z: p.z, styrka: v * 0.62 * fri });

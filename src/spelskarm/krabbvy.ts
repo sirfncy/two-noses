@@ -168,11 +168,12 @@ export function krabban(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sandmo
     forra = fas;
     // Skuggan på marken: den blir mindre och mörkare ju närmare slaget är.
     const siktar = fas === 'siktar' || fas === 'slar', nu = siktar ? (fas === 'slar' ? 1 : klam(tid / max(0.2, q.siktTid))) : 0;
-    morkt += ((siktar ? 0.3 + 0.38 * nu : 0) - morkt) * min(1, dt * 12);
+    // Slår den två gånger bleknar skuggan där den är och kommer fram på det nya stället.
+    const bort = morkt > 0.05 && Math.hypot(skugga.position.x - q.mal.x, skugga.position.z - q.mal.z) > 1;
+    morkt += ((siktar && !bort ? 0.3 + 0.38 * nu : 0) - morkt) * min(1, dt * (bort ? 30 : 12));
     skugga.visible = morkt > 0.02;
     const mark = (x: number, z: number) => { const g = max(0, botten(x, z)); return [g, Math.atan2(max(0, botten(x, z - 0.6)) - max(0, botten(x, z + 0.6)), 1.2)] as const; }, [gy, gl] = mark(q.mal.x, q.mal.z);
-    skugga.position.set(q.mal.x, gy + 0.06, q.mal.z);
-    skugga.rotation.x = gl;
+    if (!bort) skugga.position.set(q.mal.x, gy + 0.06, q.mal.z), (skugga.rotation.x = gl);
     skugga.scale.set(K.traff * (1.5 - 0.42 * nu), 1, K.traff * (1.5 - 0.42 * nu));
     (skugga.material as THREE.MeshBasicMaterial).opacity = morkt;
     // Tecknen: gult runt klon som sitter fast, blått under magen när den stora håller.

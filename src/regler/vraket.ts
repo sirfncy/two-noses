@@ -182,7 +182,8 @@ export class Ubat {
     if (q) {
       const till = q.till ?? plats, tid = q.till ? U.avTid : U.inTid;
       q.f = Math.min(1, q.f + DT / tid);
-      const f = q.f, hojd = q.till ? 2 : 1.7;
+      // De väntar en liten stund på varandra, och sitter still så länge.
+      const f = Math.max(0, q.f), hojd = q.till ? 2 : 1.7;
       h.x = q.fran[0] + (till[0] - q.fran[0]) * f;
       h.y = q.fran[1] + (till[1] - q.fran[1]) * f + Math.sin(f * PI) * hojd;
       h.z = q.fran[2] + (till[2] - q.fran[2]) * f;

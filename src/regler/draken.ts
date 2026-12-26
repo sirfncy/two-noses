@@ -176,7 +176,9 @@ export class Draken {
       // Spaken styr tvärs över strömmen, som med en drake. Släpper man den driver den sakta in mot mitten igen.
       const u = klam(-Math.sin(a) * s.x + Math.cos(a) * s.z, -1, 1), vill = u * D.styr - this.v * D.mitten + D.kast * Math.sin(t * 1.9) * Math.sin(t * 0.7);
       this.vv += (vill - this.vv) * mot(8);
-      this.v = klam(this.v + this.vv * DT, -D.vidd, D.vidd);
+      // Hängde han längre ut åt sidan när det började svänger han in dit draken når, i stället för att hoppa.
+      const vidd = Math.max(D.vidd, Math.abs(this.v) - 2.5 * DT);
+      this.v = klam(this.v + this.vv * DT, -vidd, vidd);
       const langd = this.fas === 'ut' || (this.slappt >= 0 && !this.haller) ? D.langt : D.kort;
       this.r += (langd - this.r) * mot(langd > this.r ? D.loper : D.hem);
       const b = this.p.vinkel + this.v;

@@ -91,6 +91,8 @@ export class Ubatsform {
   private lykta: THREE.Group;
   private snurr = 0;
   private plats = 0;
+  /** Åt vilket håll lampan pekar. Är den släckt vrider den sig hem i lugn takt. */
+  private riktad = 0;
   private tand = 0;
 
   /** kla gör föremålen klara för världen de ska vara i. Under vattnet får de ljusnätet. tom är en lykta utan ljus: ett mörkt hål bakom glas, där pärlorna får plats. */
@@ -142,7 +144,8 @@ export class Ubatsform {
     this.kupoler.forEach((k, i) => (k.rotation.x = -q.oppen[i] * 1.95));
     this.g.updateMatrixWorld(true);
     // Lampan glider längs rälsen till den punkt som ligger åt rätt håll.
-    const hall = sin(this.g.rotation.y) < 0 ? -1 : 1, a = q.lampa ?? (hall > 0 ? 0 : P), l = q.lutning, dx = cos(a) * hall, dy = sin(a), fram = dx * cos(l) + dy * sin(l), upp = dy * cos(l) - dx * sin(l), mal = Math.atan2(upp / RALS.h, fram / RALS.l);
+    // När båten vänder går den upp över ryggen, så att den aldrig byter ände i ett enda ryck.
+    const sida = sin(this.g.rotation.y), hall = sida < 0 ? -1 : 1, hem = hall > 0 ? 0 : P, a = (this.riktad = q.lampa ?? this.riktad + Math.atan2(sin(hem - this.riktad), cos(hem - this.riktad)) * Math.min(1, dt * 5)), l = q.lutning, dx = cos(a) * hall, dy = sin(a), fram = dx * cos(l) + dy * sin(l), upp = dy * cos(l) - dx * sin(l), over = q.lampa === null ? 0 : 1 - Math.abs(sida), mal = Math.atan2(upp / RALS.h + 1.2 * over, (fram * (1 - over)) / RALS.l);
     this.plats += Math.atan2(sin(mal - this.plats), cos(mal - this.plats)) * Math.min(1, dt * 13);
     this.tand += ((q.lampa === null ? 0 : 1) - this.tand) * Math.min(1, dt * 4);
     this.lykta.position.copy(this.kropp.localToWorld(new THREE.Vector3(0, RALS.y + sin(this.plats) * RALS.h, cos(this.plats) * RALS.l)));

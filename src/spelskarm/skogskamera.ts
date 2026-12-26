@@ -19,6 +19,8 @@ export const dimlatt = (u: UgglaLage) => (u.lage === 'hemma' ? 1 - mjukt(klam(u.
 /** Så långt bakom hundarna det behöver ritas under flygturen. Bakåt tittar kameran bara mitt i turen, när månen står bakom henne. */
 export const bakom = (u: UgglaLage) => (u.lage === 'flyger' && u.t > 7 && u.t < 14.5 ? 90 : 34);
 
+/** Där bilden togs senast. Under filmerna är det långt från spelets vanliga kamera, som är den som `vy.kamera` visar medan världen läggs ut. */
+export const bildplats = new THREE.Vector3();
 /** Avvikelsen från spelets vanliga kamera. */
 export function skogskameran(v: Varld) {
   const s = iSkogen(v), u = s.uggla, [a, b] = v.hundar, z = (a.z + b.z) / 2, y = Math.max(0, Math.min(a.y, b.y)), kl = v.hundar[v.med('klibb')];

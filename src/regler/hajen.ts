@@ -632,7 +632,8 @@ export class Hajen {
   private svald = (i: H2) => J.slukar.svalj + (i === this.bytet ? 0 : 0.32);
   /** Den som är svald syns inte. */
   borta(i: H2) {
-    return this.fas === 'slukar' && this.tid > this.svald(i) && this.tid < J.slukar.rapar;
+    // Klockan går ett steg före hundarna. Utan det steget syns de en enda bild upp och ner, där de låg i magen.
+    return this.fas === 'slukar' && this.tid > this.svald(i) && this.tid < J.slukar.rapar + 1.5 * DT;
   }
 
   skall(h: HundLage) {
