@@ -66,6 +66,8 @@ export class Rexen extends Del {
   get sista() {
     return this.drag === 2;
   }
+  /** Ett skall i otakt som väntar på nästa slag, i sekunder. Så blir det efter några missar. */
+  private sparat = 0;
   override grepp() {
     return this.lage === 'arg' && this.fot > 0.6 ? [{ id: 'tagg', x: this.d.tagg[0], z: this.d.tagg[1], r: -3 }] : [];
   }
@@ -75,13 +77,18 @@ export class Rexen extends Del {
     if (this.lage !== 'arg' || this.yr > 0 || Math.hypot(h.x - x, h.z - z) > 4.4) return;
     if (this.lyft <= 0) {
       if (!this.stampat) return this.bygg.hand('dino:otakt', x, 1, z, i);
-      this.lyft = N.lyft * (this.sista ? 0.75 : 1) * this.lugnet.tid;
+      this.lyft = N.lyft * (this.sista ? 0.75 : 1) * Math.max(this.lugnet.tid, this.lugnet.marginal * 0.85);
       this.uppe = 0;
       return this.bygg.hand('dino:foten', x, 1, z, i, this.drag);
     }
     // Ett skall på något som hålls fast blir dubbelt så starkt.
     if (!this.sista || this.v.hundar[this.stor].fast !== 'tagg') return;
-    if (this.ifran * N.takt > N.marginal * this.lugnet.marginal) return this.bygg.hand('dino:otakt', x, 1, z, i);
+    if (this.ifran * N.takt > N.marginal * this.lugnet.marginal) {
+      if (this.lugnet.hjalper) this.sparat = N.takt * 2;
+      this.lugnet.miss();
+      return this.bygg.hand('dino:otakt', x, 1, z, i);
+    }
+    this.sparat = 0;
     this.drar += 0.26;
     this.lyft = Math.max(this.lyft, N.takt * 2 + 0.7);
     this.bygg.hand('dino:takt', x, 1, z, i, Math.round(this.drar * 4));
@@ -115,6 +122,7 @@ export class Rexen extends Del {
     if (this.lyft > 0) {
       this.uppe += DT;
       this.lyft -= DT;
+      if (this.sparat > 0 && (this.sparat -= DT) > 0 && this.ifran * N.takt < 0.05) this.skall(v.hundar[this.liten], this.liten);
       if (stor.fast === 'tagg') {
         if (!this.sista) this.drar += DT / N.drar;
         if (this.drar >= 1) return this.draget();

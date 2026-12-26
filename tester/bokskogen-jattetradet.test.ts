@@ -33,13 +33,13 @@ test('två hundar väcker trädet tillsammans, våning för våning, utan en end
   expect(typer.filter((q) => q === 'skog:grepp').length).toBeGreaterThan(5);
   tills(v, () => v.klar, 30);
   expect(v.klar).toBe(true);
-}, 180000);
+});
 test('datorns hund klarar båda rollerna när en spelare har den andra', async () => {
   for (const dator of [LITEN, STOR]) {
     const { v, trad } = await ny(), tid = tills(v, () => trad.fas === 'klar', 90, [new Kompis(dator !== LITEN), new Kompis(dator !== STOR)]);
     expect({ dator, fas: trad.fas, snabbt: tid < 60 }).toEqual({ dator, fas: 'klar', snabbt: true });
   }
-}, 180000);
+});
 test('ingen kommer upp ensam', async () => {
   for (const bara of [LITEN, STOR]) {
     const { v, trad } = await ny(), k = new Kompis(true);
@@ -47,7 +47,7 @@ test('ingen kommer upp ensam', async () => {
     for (let n = 0; n < 60 * 30; n++) { v.steg([bara === LITEN ? k.las(v, 0) : STILLA, bara === STOR ? k.las(v, 1) : STILLA]); hogst = Math.max(hogst, v.hundar[bara].y); }
     expect({ bara, fas: trad.fas, lagt: hogst < 3.2 }).toEqual({ bara, fas: 'sover', lagt: true });
   }
-}, 180000);
+});
 test('den lilla som ramlar inne i stammen bärs tillbaka till sin hylla av eldflugorna', async () => {
   const { v, trad } = await ny();
   tills(v, () => trad.senast === 6, 40);
@@ -60,7 +60,7 @@ test('den lilla som ramlar inne i stammen bärs tillbaka till sin hylla av eldfl
   kor(v, T.bars + 0.3, {}, { hallerFormaga: true });
   expect(Math.abs(v.hundar[LITEN].y - fore)).toBeLessThan(0.2);
   expect(v.hundar[LITEN].bubbla).toBe(0);
-}, 180000);
+});
 test('ramlar den lilla ner förbi vinden när den stora har klättrat förbi hålet bär eldflugorna upp den igen', async () => {
   const { v, trad } = await ny(), [fran, till] = D.flykt;
   tills(v, () => trad.senast > till && trad.klatt.pa > D.lufthal, 60);
@@ -68,13 +68,13 @@ test('ramlar den lilla ner förbi vinden när den stora har klättrat förbi hå
   expect(kor(v, T.nere + 0.5, {}, { hallerFormaga: true })).toContain('skog:fangad');
   kor(v, T.bars * 2 + 0.3, {}, { hallerFormaga: true });
   expect({ hylla: trad.senast, bubbla: v.hundar[LITEN].bubbla }).toEqual({ hylla: till, bubbla: 0 });
-}, 180000);
+});
 test('vinden bär även den som bara går ut från hyllan, utan att hoppa', async () => {
   const { v, trad } = await ny(), [fran, till] = D.flykt;
   tills(v, () => trad.senast === fran && trad.tackt > 0.9 && trad.vind === 0, 60);
   for (let n = 0; n < 60 * 6 && trad.vind < 0.4; n++) kor(v, 1 / 60, {}, { hallerFormaga: true });
   expect(kor(v, 0.8, { x: Math.sign(D.hyllor[till].x - D.hyllor[fran].x) }, { hallerFormaga: true })).toContain('skog:lyfts');
-}, 180000);
+});
 test('vinden räcker ända upp till den höga hyllan för den som bara hoppar rakt upp', async () => {
   const [fran, till] = D.flykt;
   for (const x of [0.6, 1.25, 1.9]) {
@@ -88,7 +88,7 @@ test('vinden räcker ända upp till den höga hyllan för den som bara hoppar ra
     kor(v, 2.5, {}, { hallerFormaga: true });
     expect({ x, senast: trad.senast }).toEqual({ x, senast: till });
   }
-}, 60000);
+});
 /** Den lilla rusar hela vägen upp i klykan, och den stora hänger kvar på det näst sista greppet i mörkret. */
 const forstUpp = async (x = 2, z = -486.2) => {
   const { v, trad } = await ny();
@@ -110,12 +110,12 @@ test('den lilla som är först i klykan lyser upp resten av vägen för den stor
   expect(trad.uppe).toBe(true);
   tills(v, () => trad.fas === 'vaknar', 20);
   expect(trad.fas).toBe('vaknar');
-}, 60000);
+});
 test('skäller ingen lyser eldflugorna till slut upp det sista själva', async () => {
   const { v, trad } = await forstUpp();
   kor(v, T.sjalv + 4, {}, { hallerFormaga: true });
   expect(trad.uppe).toBe(true);
-}, 60000);
+});
 test('den stora kommer upp även om den lilla står precis där hon ska häva sig över kanten, och båda kan gå därifrån', async () => {
   const [ux, , uz] = D.stam.upp!.till;
   for (const [x, z] of [[ux, uz], [ux - 0.5, uz + 0.6], [ux + 0.6, uz + 0.5], [ux, D.topp.z + D.topp.r - 0.35], [ux + 1.4, uz], [1.2, uz]] as const) {
@@ -127,7 +127,7 @@ test('den stora kommer upp även om den lilla står precis där hon ska häva si
     tills(v, () => trad.fas === 'vaknar', 25);
     expect({ x, z, fas: trad.fas }).toEqual({ x, z, fas: 'vaknar' });
   }
-}, 180000);
+});
 test('den stora som ramlar från klykan ner i den ihåliga stammen bärs upp igen', async () => {
   const { v, trad } = await ny();
   tills(v, () => trad.uppe, 60);
@@ -139,7 +139,7 @@ test('den stora som ramlar från klykan ner i den ihåliga stammen bärs upp ige
   }
   tills(v, () => trad.fas === 'vaknar', 25);
   expect(trad.fas).toBe('vaknar');
-}, 60000);
+});
 test('ingen kommer förbi trädet innan det har vaknat', async () => {
   const { v } = await ny();
   // Längs hela kanten av gläntan, in mot trädet och ut i hörnen.
@@ -148,7 +148,7 @@ test('ingen kommer förbi trädet innan det har vaknat', async () => {
     for (const z of [-1, -0.7]) for (const sid of [-0.7, 0.7]) kor(v, 1.5, i ? {} : { x: sid, z }, i ? { x: sid, z } : {});
     expect({ x, forbi: v.hundar[i].z < D.inne.z - 1 && Math.abs(v.hundar[i].x) > 3 }).toEqual({ x, forbi: false });
   }
-}, 60000);
+});
 /** Två som inte vet hur man gör: den lilla skyndar upp så långt det går, och den stora håller, släpper och trycker om vartannat. */
 test('hur de än bär sig åt i kronan kommer båda upp till slut', async () => {
   for (const fro of [6, 14, 19, 36, 63, 254]) {
@@ -171,7 +171,7 @@ test('hur de än bär sig åt i kronan kommer båda upp till slut', async () => 
     tills(v, () => trad.fas !== 'sover', 90);
     expect({ fro, vaknat: trad.fas !== 'sover' }).toEqual({ fro, vaknat: true });
   }
-}, 180000);
+});
 test('den stora tappar aldrig taget så högt att någon ramlar, och står på mossan när hon är uppe', async () => {
   const { v, trad } = await ny(), svavar: string[] = [];
   let klattrat = 0;
@@ -189,7 +189,7 @@ test('den stora tappar aldrig taget så högt att någon ramlar, och står på m
   kor(v, 0.3, {}, { hallerFormaga: true });
   const h = v.hundar[STOR];
   expect({ y: +h.y.toFixed(1), pa: Math.hypot(h.x - KLYKAN.x, h.z - KLYKAN.z) < KLYKAN.r, klattrar: h.klattrar ?? 0 }).toEqual({ y: KLYKAN.y, pa: true, klattrar: 0 });
-}, 180000);
+});
 test('hyllorna går att hoppa mellan, och den lilla får plats under varje', () => {
   const { hyllor, flykt: [fran, till] } = D;
   for (let n = 1; n < hyllor.length; n++) {

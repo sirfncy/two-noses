@@ -3,7 +3,8 @@ import { HAL, type Lakritsdata } from '../regler/lakritssnoret';
 import type { Ballongdata } from '../regler/tuggummiballongen';
 import type { Popcorndata } from '../regler/popcornet';
 import { rannorna, type Kandata } from '../regler/chokladkanan';
-import { handtaget } from '../regler/sockret';
+import { degflik } from '../regler/degrummet';
+import { backar } from '../regler/sockret';
 import { formad, inat } from '../regler/strand';
 import { fabrik, fabriken, type Fabriksdata, type Passage, type Pryl } from '../regler/fabriken';
 import type { Frukt } from '../regler/frukter';
@@ -70,11 +71,11 @@ const popcorn: Popcorndata = {
   hylla: { fran: -40, till: -45, topp: P }, ranna: { x: 7.1, z: -42 }, kulle: { x: 6.2, z: -40.1, r: 4.2 }, trappa: { b: 7, till: -49.5 },
 };
 
-/** Lakritssnöret, två gånger: först en lucka rakt fram, sedan två som turas om. Den lilla flyger igenom och öppnar grinden inifrån. */
+/** Lakritssnöret, två gånger: först en lucka rakt fram, sedan två som turas om. Den lilla flyger igenom och biter av snöret som håller uppe grinden. Kilen och landningen ligger så långt bakom muren att båda syns över den. */
 const lakrits: Lakritsdata = {
   topp: V, steg: [
-    { x: 0, z: -116.4, mur: -121.6, luckor: [0], till: -125, grind: -5, b: 1.35 },
-    { x: 0, z: -131.4, mur: -136.6, luckor: [-3.6, 3.6], till: -140, grind: 0, b: 1.35 },
+    { x: 0, z: -116.4, mur: -121.6, luckor: [0], till: -126.8, grind: -5, b: 1.35, kil: [-2.2, -126.4] },
+    { x: 0, z: -131.4, mur: -136.6, luckor: [-3.6, 3.6], till: -141.8, grind: 0, b: 1.35, kil: [2.2, -141.4] },
   ],
 };
 /** Muren vid ett lakritssnöre, med en öppning där grinden sitter och ett hål i varje lucka. */
@@ -131,14 +132,14 @@ const prylar: Pryl[] = [
   pryl('lada', -9.6, 0, PORT - 6.6, 1.2, 2.2, 0, 0.3), pryl('tunna', -11.6, 0, PORT - 12.6, 0.85, 1.7, 1), pryl('sack', -9, 0, PORT - 10.2, 1, 1.9, 1, 0.3), pryl('lada', -8.2, 0, PORT - 13.4, 1.2, 1.1, 1, 0.4),
 ];
 
-/** Chokladkanan: först en lucka i taget, sedan korsar rännorna varandra två gånger och luckorna kommer tätare, och sist en hos var och en på samma gång. */
+/** Chokladkanan: den första proppen kommer strax efter skuttet ner. Sedan en lucka i taget, sedan korsar rännorna varandra två gånger och luckorna kommer tätare, och sist en hos var och en på samma gång. */
 const kanan: Kandata = {
   hander: [{ ner: [-3.3, 0, -471.8], upp: [-2.6, 16.9, -480.4] }, { ner: [3.3, 0, -471.8], upp: [2.6, 16.9, -480.4] }],
   z: -481.4, langd: 145,
   vag: [[0, 0, 16.8], [8, 0, 16.2], [22, 2.6, 13.9], [38, -2.6, 13.2], [56, 2.6, 11.8], [68, 0, 10], [78, 0, 9.1], [92, -2.8, 7.2], [104, 2, 5.9], [112, 0, 4.9], [122, 0, 4.25], [136, -2.2, 2.95], [145, 0, 2.45]],
   isar: [[0, -2.4], [68, -2.4], [78, 2.5], [112, 2.5], [122, -2.4], [145, -2.4]],
   over: [[0, 0], [48, 0], [69, 0.95], [77, 0.95], [95, 0], [97, 0], [113, -0.9], [121, -0.9], [141, 0], [145, 0]],
-  luckor: [{ u: 36, vem: 'klibb' }, { u: 56, vem: 'skall' }, { u: 92, vem: 'klibb' }, { u: 102, vem: 'skall', skall: 2, tratt: -3.5 }, { u: 135, vem: 'klibb' }, { u: 135.5, vem: 'skall' }],
+  luckor: [{ u: 19, vem: 'skall', tratt: -3 }, { u: 36, vem: 'klibb' }, { u: 56, vem: 'skall' }, { u: 92, vem: 'klibb' }, { u: 102, vem: 'skall', skall: 2, tratt: -3.5 }, { u: 135, vem: 'klibb' }, { u: 135.5, vem: 'skall' }],
   godis: [[0, 13, -1.25, 0.7], [1, 16, 1.25, 0.7], [0, 27, 1.25, 0.7], [1, 46, -1.25, 0.7], [0, 48, 0, 2.05], [1, 68, 0, 2.05], [0, 84, 1.25, 0.7], [1, 108, -1.25, 0.7], [0, 114, -1.25, 0.7]],
   sjo: { x: 0, y: 1.4, z: -633.6, r: 7.6 }, gradde: { x: 0, z: -654.4, r: 2.3 }, ut: [[-1.8, 0, -658.4], [1.8, 0, -658.4]],
 };
@@ -164,9 +165,9 @@ export const data: Fabriksdata = {
     { id: 's-band1', typ: 'spak', x: 4.2, y: 0, z: -11.4, till: 'band1' }, { id: 't-band1', typ: 'tratt', x: -4.2, y: 0, z: -28, till: 'band1' },
     { id: 's-upp1', typ: 'spak', x: -1, y: 0, z: -56.4, till: 'upp1' }, { id: 't-ner1', typ: 'tratt', x: 8.1, y: U, z: -72.4, till: 'ner1' },
     { id: 's-upp2', typ: 'spak', x: -8.1, y: 0, z: -71.4, till: 'upp2' }, { id: 't-ner2', typ: 'tratt', x: 8.1, y: U, z: -87.4, till: 'ner2' },
-    { id: 't-skopor', typ: 'tratt', x: 3.6, y: V, z: -103.4, till: 'skopor', tid: INST.fabrik.skopor.tid }, { id: 't-lak1', typ: 'tratt', x: -2.3, y: V, z: -124.6, till: 'lak1' }, { id: 't-lak2', typ: 'tratt', x: 0, y: V, z: -140.4, till: 'lak2' },
+    { id: 't-skopor', typ: 'tratt', x: 3.6, y: V, z: -103.4, till: 'skopor', tid: INST.fabrik.skopor.tid },
     { id: 's-kran1', typ: 'spak', x: -3.2, y: V / 2, z: -157.9, till: 'kran1' }, { id: 's-kran2', typ: 'spak', x: 2.6, y: 0, z: -171.6, till: 'kran2' },
-    { id: 't-rus', typ: 'tratt', x: -3.6, y: 0, z: -292.4, till: 'rus' }, { id: 't-mattan', typ: 'tratt', x: 3.4, y: 0, z: -394, till: 'mattan' }, { id: 's-ballong', typ: 'spak', x: ballong.spak[0], y: 0, z: ballong.spak[1], till: 'ballongen' }, { id: 's-bytet', typ: 'spak', x: krafter.byte.spak[0], y: 0, z: krafter.byte.spak[1], till: 'bytet' }, { id: 't-hissen', typ: 'tratt', x: 4.4, y: V, z: -236.4, till: 'hissen' },
+    { id: 't-rus', typ: 'tratt', x: -3.6, y: 0, z: -292.4, till: 'rus' }, { id: 's-ballong', typ: 'spak', x: ballong.spak[0], y: 0, z: ballong.spak[1], till: 'ballongen' }, { id: 's-bytet', typ: 'spak', x: krafter.byte.spak[0], y: 0, z: krafter.byte.spak[1], till: 'bytet' }, { id: 't-hissen', typ: 'tratt', x: 4.4, y: V, z: -236.4, till: 'hissen' },
   ],
   band: [
     { id: 'band1', x: 0, b: 4.4, fran: [-14, 0], till: [-25, 0], vem: 'stor' },
@@ -345,7 +346,7 @@ const moment: Moment[] = [
   // Den stora backar med snöret och släpper när luckan är öppen. `Lakritsen.kompis` siktar och släpper.
   ...([0, 1] as const).map((n): Moment => ({
     id: `lak${n + 1}`, scen: 1, z: lakrits.steg[n].z, nara: 17, direkt: true, klar: (v) => F(v).lakritsen.ute[n] >= 1,
-    klibb: (v, i) => F(v).lakritsen.mal(n, i), skall: (v, i) => (F(v).lakritsen.over(n, v.hundar[i]) ? vidR(`t-lak${n + 1}`, n ? 1.5 : 1.4, 0.4)() : F(v).lakritsen.mal(n, i)),
+    klibb: (v, i) => F(v).lakritsen.mal(n, i), skall: (v, i) => F(v).lakritsen.mal(n, i),
   })),
   {
     id: 'klon', scen: 1, x: 5, z: -142, nara: 17, klar: (v) => F(v).klo.klar || F(v).klo.kula.nr > 1,
@@ -386,8 +387,8 @@ const moment: Moment[] = [
     // Bandet går för fort. Den stora slår loss en sockerbit åt vännen, som springer över med rus i benen och vänder bandet åt henne.
     id: 'rus', scen: 2, z: RUS.fran, nara: 17, direkt: true, klar: (v) => F(v).sockret.bandet.klar,
     klibb: (v, i) => {
-      const S = F(v).sockret, j = i ? 0 : 1, [{ fat: [fat], d }] = S.hammare, [x, z] = handtaget(d);
-      return S.overBandet(v.hundar[j]) ? aka('rus')(v, i) : { x: x + 0.6, z: z + 1.3, nara: 0.4, gor: fat.lage === 'tomt' && !S.rus[j] && !S.ater[j] ? 'hall' : undefined };
+      const S = F(v).sockret, j = i ? 0 : 1, [{ fat: [fat], d, lyft }] = S.hammare, [x, z] = backar(d, lyft);
+      return S.overBandet(v.hundar[j]) ? aka('rus')(v, i) : { x, z, nara: 0.4, gor: fat.lage === 'tomt' && !S.rus[j] && !S.ater[j] ? 'hall' : undefined };
     },
     skall: (v, i) => {
       const S = F(v).sockret, [{ lage, d }] = S.faten, h = v.hundar[i];
@@ -397,8 +398,8 @@ const moment: Moment[] = [
   {
     // Den stora toppen spricker bara av slaget, och skallet tar resten. Sedan äter de samtidigt och springer sida vid sida.
     id: 'ranbron', scen: 2, z: BRO.fran, nara: 17, direkt: true, klar: (v) => F(v).sockret.klar,
-    klibb: tillFatet({ x: 3.6, z: -292.3, nara: 0.4, gor: 'hall' }),
-    skall: (v, i) => tillFatet({ x: 1.6, z: -293, nara: 0.6, gor: F(v).sockret.hammare[1].spricka > 0 ? 'skall' : undefined })(v, i),
+    klibb: (v, i) => { const { d, lyft } = F(v).sockret.hammare[1], [x, z] = backar(d, lyft); return tillFatet({ x, z, nara: 0.4, gor: 'hall' })(v, i); },
+    skall: (v, i) => tillFatet({ x: 4, z: -290.8, nara: 0.6, gor: F(v).sockret.hammare[1].spricka > 0 ? 'skall' : undefined })(v, i),
   },
   // Tuggummi under tassarna, och så varannan gång på kuddarna.
   kraftmoment(1, 2, krafter.pump.z),
@@ -409,18 +410,18 @@ const moment: Moment[] = [
     skall: (v) => ({ x: data.kex.stopp[0][0] + 0.6, z: data.kex.stopp[0][1] + 3.8, nara: 0.7, gor: F(v).kex.still ? 'skall' : undefined }),
   },
   ...(['flotten'] as const).map((id): Moment => {
-    const pa = (sida: number, gor: 'skall' | 'hall') => (v: Varld, i: H): Mal => (v.hundar[i].ombord ? { ...har(v, i), gor } : { x: sida, z: data.flotte.strand + 1.3, nara: 0.6, gor: F(v).kex.framme && v.handling(i).typ === 'egen' ? 'skall' : undefined });
+    const pa = (sida: number, gor: 'skall' | 'hall') => (v: Varld, i: H): Mal => (v.hundar[i].ombord ? { ...har(v, i), gor: gor === 'skall' && !((F(v).flotte.tag ?? 0) > 0.2 && F(v).flotte.kvar > 0.1) ? undefined : gor } : { x: sida, z: data.flotte.strand + 1.3, nara: 0.6, gor: F(v).kex.framme && v.handling(i).typ === 'egen' ? 'skall' : undefined });
     return { id, scen: 2, z: data.flotte.strand, klar: (v) => F(v).flotte.klar, skall: pa(1.2, 'skall'), klibb: pa(-1.2, 'hall') };
   }),
   {
     // Den ena skjuter iväg den andra över floden, och den som flög rullar ut en matta tillbaka.
     id: 'snodden', scen: 2, z: data.snodd.z, nara: 22, klar: (v) => F(v).snodden.klar && over(v, data.snodd.matta.fran + 0.4),
-    skall: (v, i) => { const { x, z } = data.snodd, h = v.hundar[i]; return F(v).snodden.klar ? { x: -1.2, z: data.snodd.matta.fran - 1.8 } : h.ombord ? har(v, i) : h.z < z - 6 ? vidR('t-mattan', -1.6, 0.4)() : { x: x + 1.2, z: z + 1.1, nara: 0.5, gor: 'skall' }; },
+    skall: (v, i) => { const { x, z } = data.snodd, h = v.hundar[i]; return F(v).snodden.klar ? { x: -1.2, z: data.snodd.matta.fran - 1.8 } : h.ombord ? har(v, i) : h.z < z - 6 ? { x: 3, z: F(v).snodden.knuten[2] - 0.4, nara: 0.45, gor: F(v).snodden.loss ? undefined : 'skall' } : { x: x + 1.2, z: z + 1.1, nara: 0.5, gor: 'skall' }; },
     klibb: (v) => (F(v).snodden.klar ? { x: 1.2, z: data.snodd.matta.fran - 1.8 } : { x: data.snodd.x, z: data.snodd.z + 1.75, nara: 0.45, gor: F(v).snodden.vem !== null ? 'hall' : undefined }),
   },
   {
     id: 'degen', scen: 2, z: data.deg.fran, klar: (v) => F(v).deg.klar,
-    klibb: () => ({ x: data.deg.flik[0], z: data.deg.flik[1] + 1.4, nara: 0.5, gor: 'hall' }), skall: () => ({ x: 1.4, z: data.deg.fran + 1.6, nara: 0.6, gor: 'skall' }),
+    klibb: () => { const [x, z] = degflik(data.deg, 1.9); return { x, z, nara: 0.5, gor: 'hall' }; }, skall: () => ({ x: 1.4, z: data.deg.fran + 1.6, nara: 0.6, gor: 'skall' }),
   },
   arm(0, 'armen som slår', (v) => ({ x: data.maskin.armar[0].x - 0.6, z: data.maskin.armar[0].z + 2.4, nara: 0.6, gor: F(v).maskin.armar[0].lage === 'vajar' ? 'skall' : undefined })),
   arm(1, 'armen som lindar sig', runtStolpen(1)),
@@ -428,7 +429,7 @@ const moment: Moment[] = [
   arm(3, 'armen som lyfter', (v) => ({ x: data.maskin.armar[3].x - 2.6, z: data.maskin.armar[3].z + 1.6, nara: 0.6, gor: F(v).maskin.armar[3].lage === 'lyfter' ? 'skall' : undefined }), (v, i) => ({ ...(F(v).maskin.armar[3].lage === 'lyfter' ? har(v, i) : { x: data.maskin.armar[3].x - 1.7, z: data.maskin.armar[3].z + 0.6 }), nara: 0.5, gor: 'hall' })),
   { id: 'rapen', scen: 3, z: M.z + 8, klar: (v) => F(v).maskin.lugn, skall: (v) => ({ x: -1.2, z: M.z + 9.4, nara: 0.6, gor: F(v).maskin.huv > 0.6 ? 'skall' : undefined }), klibb: (v) => ({ x: 1.9, z: M.z + 7.8, nara: 0.5, gor: F(v).maskin.redo ? 'hall' : undefined }) },
   // Godiset regnar. Datorns hund springer runt och fångar det, på sin egen sida.
-  { id: 'regnet', scen: 3, z: M.z + 9, direkt: true, klar: (v) => { const { fas, t } = F(v).maskin; return fas === 'lugn' && (t > 4 || iRegnet(v).length === 0); }, skall: fanga(-1), klibb: fanga(1) },
+  { id: 'regnet', scen: 3, z: M.z + 9, direkt: true, klar: (v) => { const { fas, t } = F(v).maskin; return fas === 'lugn' && (t > 1.5 || iRegnet(v).length === 0); }, skall: fanga(-1), klibb: fanga(1) },
   {
     id: 'grytan', scen: 3, x: data.fynd.lock.x, z: data.fynd.lock.z, extra: true, klar: (v) => v.ben.has(2) || !F(v).maskin.lugn,
     klibb: () => ({ x: data.fynd.lock.x + 2.2, z: data.fynd.lock.z + 1, nara: 0.6, gor: 'hall' }), skall: (v) => ({ x: F(v).locket.framfor[0], z: F(v).locket.framfor[1], nara: 0.5, gor: F(v).locket.oppet > 0.6 ? 'skall' : undefined }),
@@ -454,8 +455,8 @@ const BAGE: Block = { x: 6, topp: 5, z: -59.6, b: 4.2, h: 5.6, d: 1, typ: 'hal' 
 export const godisfabriken = tomBana({
   id: 'godisfabriken', miljo: 'fabrik', namn: 'Godisfabriken', nr: 'Kapitel 5', nasta: { nr: 'Kapitel 6', namn: 'Norrskensfjället' }, bredd: BREDD, raka: true, zMin: PORT - 16, zMax: 10,
   scener: ['Banden', 'Kontrollrummet', 'Degrummet', 'Degmaskinen'],
-  // Magen fyller hela gluggen vid maskinen tills den har rapat. Sedan går man förbi på var sin sida om foten. Porten fyller den sista.
-  block: [...GOLV, BAGE, ...lakrits.steg.flatMap(lakmur), ...muren(ballong.grind), ...racke(data.press.port.z, data.press.port.b), ...racke(data.kex.hogar[0].z, 2.4), ...muren(krafter.byte, krafter.byte.hal), ...muren(krafter.pump), ...muren(krafter.kast), ...racke(M.z, 6.8), { x: M.x, topp: 5, z: M.z, b: 6.6, h: 5.5, d: 0.4, typ: 'mur' }, ...racke(PORT, data.port.b)],
+  // Magen fyller hela gluggen vid maskinen tills den har rapat. Sedan går man förbi på var sin sida, utanför maskinens ben: mellan benet och magen får ingen plats. Porten fyller den sista.
+  block: [...GOLV, BAGE, ...lakrits.steg.flatMap(lakmur), ...muren(ballong.grind), ...racke(data.press.port.z, data.press.port.b), ...racke(data.kex.hogar[0].z, 2.4), ...muren(krafter.byte, krafter.byte.hal), ...muren(krafter.pump), ...muren(krafter.kast), ...racke(M.z, 6.8), { x: M.x, topp: 5, z: M.z, b: 9, h: 5.5, d: 0.4, typ: 'mur' }, ...racke(PORT, data.port.b)],
   godis, frukter: kraftgodis,
   ben: [{ x: data.fynd.ror.ut[0], y: 0.7, z: data.fynd.ror.ut[1] }, { x: data.fynd.krok.x, y: data.fynd.krok.ner, z: data.fynd.krok.z }, { x: data.fynd.lock.x, y: data.fynd.lock.godis, z: data.fynd.lock.z, egen: true }],
   skalar: [

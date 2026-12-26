@@ -1,7 +1,7 @@
 import { INST } from '../installningar';
 import type { P3, Rum } from './fabriken';
 import type { Styrning } from './styrning';
-import type { Tillagg } from './tillagg';
+import { medKlocka, type Glid, type Tillagg } from './tillagg';
 import type { HundLage } from './varld';
 
 /**
@@ -129,6 +129,9 @@ export class Kexet implements Tillagg {
     rum.bygg.hand(this.framme ? 'fabrik:kexframme' : 'fabrik:kexstannar', kex.x, kex.y, kex.z);
     rum.bygg.framsteg();
   }
+  glider(): Glid[] {
+    return [[this.kex, ['x', 'y', 'z', 'snurr']], [this, ['skutt']], ...this.bitar.flat().flatMap((q) => medKlocka(q, ['t']))];
+  }
   losta() {
     return Array.from({ length: this.nr }, (_, n) => `kexet${n}`);
   }
@@ -160,6 +163,10 @@ export class Flotten implements Tillagg {
   smallar = 0;
   ryck = 0;
   private isarV = 0;
+  /** Hur länge den stora har haft sitt tag. Under noll samlar hon sig för ett nytt, och null är att hon inte håller alls. */
+  tag: number | null = null;
+  /** Hur många skall som har kommit när kexen inte satt ihop. */
+  missar = 0;
   constructor(private rum: Rum, readonly d: Flottdata) {
     this.klar = rum.bygg.lost('flotten');
     this.z = this.klar ? d.till : d.fran;
@@ -208,11 +215,23 @@ export class Flotten implements Tillagg {
     const { v } = this.rum;
     return v.hundar[v.med('klibb')].hallerFormaga && this.pa[v.med('klibb')];
   }
+  /** Sitter kexen ihop just nu? Kolan håller bara en liten stund i taget, så skallet måste komma medan den gör det. */
+  get ihop() {
+    return this.tag !== null && this.tag > 0;
+  }
+  /** Hur länge till kolan håller, i sekunder. */
+  get kvar() {
+    return this.ihop ? this.haller - this.tag! : 0;
+  }
+  private get haller() {
+    return F.flotte.ihop - F.flotte.kortare * this.antal + Math.min(INST.fabrik.mest, this.missar) * F.flotte.latt;
+  }
   formaga(_h: HundLage, i: 0 | 1, vad: 'skall' | 'klibb') {
     const { d, rum } = this;
     if (vad !== 'skall' || !this.pa[i] || !this.pa[i ? 0 : 1] || this.sprang || this.klar) return;
-    if (!this.hallet) {
-      // Ingen håller ihop kexen, så skallet går rakt igenom mitten. De glider isär och kommer tillbaka.
+    if (!this.ihop) {
+      // Kexen sitter inte ihop, så skallet går rakt igenom mitten. De glider isär och kommer tillbaka.
+      this.missar++;
       this.isarV = 3.4;
       this.sprang = { fran: this.z, till: this.z, t: 0, tid: 0.35, hojd: 0.25 };
       return rum.bygg.hand('fabrik:kexisar', d.x, 0, this.z);
@@ -235,7 +254,12 @@ export class Flotten implements Tillagg {
       b.t += DT;
       if (forr < b.tid && b.t >= b.tid) rum.bygg.hand('fabrik:plopp', ...b.till);
     }
-    this.isarV += (-this.isar * 34 - this.isarV * 4.5) * DT;
+    // Hon trycker ihop kexen, och kolan mellan dem håller en stund. Sedan släpper den, och hon får ta ett nytt tag. Efter ett hopp behövs det också ett nytt.
+    if (!this.hallet || this.klar) this.tag = null;
+    else if (this.tag === null) this.tag = DT;
+    else if (!q && (this.tag += DT) >= this.haller) this.tag = -F.flotte.nytt;
+    const vila = this.pa[0] && this.pa[1] && !this.klar && !this.ihop ? F.flotte.glapp : 0;
+    this.isarV += ((vila - this.isar) * (this.ihop ? 150 : 34) - this.isarV * (this.ihop ? 20 : 4.5)) * DT;
     this.isar = Math.max(0, this.isar + this.isarV * DT);
     if (this.isar === 0 && this.isarV < 0) this.isarV = 0;
     if (q) {
@@ -252,6 +276,7 @@ export class Flotten implements Tillagg {
       if (q.t >= 1) {
         this.sprang = null;
         this.y = 0;
+        if (this.tag !== null) this.tag = -F.flotte.nytt;
         if (this.antal >= F.flotte.sista) {
           this.klar = true;
           rum.bygg.hand('fabrik:krasch', d.x, 0, this.z);
@@ -272,6 +297,9 @@ export class Flotten implements Tillagg {
       Object.assign(rum.v.hundar[i], { x, y: y + (q ? 0 : gung), z, vx: 0, vz: 0, vy: 0, paMarken: false });
     });
   }
+  glider(): Glid[] {
+    return [[this, ['z', 'y', 'isar', 'ryck']], ...(this.sprang ? [[this.sprang, ['t']] as Glid] : []), ...this.bitar.flatMap((q) => medKlocka(q, ['t']))];
+  }
   losta() {
     return this.klar ? ['flotten'] : [];
   }
@@ -285,6 +313,9 @@ export interface Degdata {
   /** Fliken på degen som man håller i. */
   flik: [x: number, z: number];
 }
+/** Degens flik ligger snett åt vänster på golvet. `langt` är hur långt från fästet: 1 är snibben som den stora tar i munnen, 2 är där hon står. */
+export const degflik = ({ flik: [x, z] }: Degdata, langt = 1): [x: number, z: number] => [x - 0.87 * langt, z + 0.5 * langt];
+
 export class Degen implements Tillagg {
   /** Hur högt degen har jäst, 0–1, och hur högt den syns just nu. */
   mal = 0;
@@ -302,7 +333,8 @@ export class Degen implements Tillagg {
     return this.rum.v.hundar[this.rum.v.med('klibb')].fast === 'degen';
   }
   grepp() {
-    return this.klar ? [] : [{ id: 'degen', x: this.d.flik[0], z: this.d.flik[1] }];
+    const [x, z] = degflik(this.d);
+    return this.klar ? [] : [{ id: 'degen', x, z, r: -3.9, mun: this.d.flik }];
   }
   formaga(h: HundLage, _i: 0 | 1, vad: 'skall' | 'klibb') {
     const { d } = this, dx = Math.max(0, Math.abs(h.x - d.x) - d.b / 2), dz = Math.max(0, h.z - d.fran, d.till - h.z);
@@ -324,6 +356,9 @@ export class Degen implements Tillagg {
     this.form.form.setEnabled(true);
     this.rum.bygg.hand('fabrik:jast', this.d.x, 0, (this.d.fran + this.d.till) / 2);
     this.rum.bygg.framsteg();
+  }
+  glider(): Glid[] {
+    return [[this, ['niva']]];
   }
   losta() {
     return this.klar ? ['degen'] : [];

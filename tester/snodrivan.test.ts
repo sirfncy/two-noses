@@ -83,7 +83,7 @@ test('en hund ensam får aldrig ner drivan', async () => {
   for (let n = 0; n < 60; n++) w.steg([STILLA, HALL]);
   expect(w.hundar[1].fast).toBe('rep1');
 });
-test('den som är för tidig får bara lite snö, och efter två försök blir det lättare', async () => {
+test('den som är för tidig får bara lite snö, och för varje försök blir det lättare', async () => {
   const v = await vidDrivan(), d = f(v).driva;
   // Skallet kommer precis när grenen har lossnat. Drivan har inte hunnit sjunka än.
   for (let n = 0; n < 300 && d.sjunk < 0.1; n++) v.steg([STILLA, HALL]);
@@ -95,7 +95,8 @@ test('den som är för tidig får bara lite snö, och efter två försök blir d
   for (let n = 0; n < 60; n++) v.steg([STILLA, STILLA]);
   expect({ drag: d.drag, mindre: d.sjunk < sjunk, missar: d.missar, hande: typer(v).includes('fjadrar') }).toEqual({ drag: 0, mindre: true, missar: 2, hande: true });
   // Nu räcker det att den har börjat sjunka.
-  for (let n = 0; n < 300 && d.sjunk < INST.fjall.driva.lattare + 0.02; n++) v.steg([STILLA, HALL]);
+  const nu = INST.fjall.driva.redo - 2 * INST.fjall.driva.lattare;
+  for (let n = 0; n < 300 && d.sjunk < nu + 0.02; n++) v.steg([STILLA, HALL]);
   expect(d.sjunk).toBeLessThan(INST.fjall.driva.redo);
   v.steg([SKALL, HALL]);
   expect(d.faller).toBe(true);

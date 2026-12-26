@@ -221,6 +221,8 @@ export class Linbaneankomst implements Framkomst {
     kam.position.set(m[0] + (p[0] - m[0]) * bort, m[1] + (p[1] - m[1]) * bort, m[2] + (p[2] - m[2]) * bort);
     kam.fov = blanda(44, FOV, mjuk(t, 1.5, 6));
     kam.lookAt(...m);
+    kam.updateProjectionMatrix();
+    if (this.bana.g.visible) this.bana.bara(kam);
     const dx = m[0] - kam.position.x, dz = m[2] - kam.position.z, l = Math.hypot(dx, dz) || 1, ut = Math.min(11, l);
     return { x: kam.position.x + (dx / l) * ut, z: kam.position.z + (dz / l) * ut, riktning: dz / l, mer: 26 * (1 - mjuk(t, 3, HEM + 0.6)), hem: mjuk(t, HEM + 0.4, SLUT) };
   }

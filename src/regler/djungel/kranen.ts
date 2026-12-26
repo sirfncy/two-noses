@@ -140,6 +140,9 @@ export class Kranen extends Del {
     // Släpper den stora glider grenen hem igen, men först när den lilla har hunnit kliva av.
     if (!this.haller && this.slappt > N.vantar && !this.framme) this.vinkel += klam(this.d.vinklar[1] - this.vinkel, -0.5 * DT, 0.5 * DT);
     if (this.framme) this.vinkel += klam(this.d.vinklar[2] - this.vinkel, -0.4 * DT, 0.4 * DT);
+    // Den som är på väg upp landar där huvudet är då, inte där det var när den hoppade.
+    const upp = this.pa !== null && this.skutt.nu[this.pa];
+    if (upp) upp.till = this.hjassa;
     const mal = (this.vinkel - this.huvud) * N.foljer, mest = N.fart / this.d.hals;
     this.huvud += klam(mal, -mest, mest) * DT;
     if (this.skallen >= N.skall && this.fall < 1) {

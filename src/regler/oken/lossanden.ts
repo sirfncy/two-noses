@@ -314,6 +314,9 @@ export class Lossanden {
       if (d > INST.forma.radie - 0.15) return this.narmare(jag, van, ga);
       return liten ? { ...s, formaga: +(this.uppe(j) && vq.tid > 0.35) } : vq.tid > 0.45 ? { ...s, formaga: 1, hallerFormaga: true } : s;
     }
+    // Längs kanten på den fasta marken tills den är mitt för den första pelaren. Snett över sanden är det för långt.
+    const start = this.d.pelare[0][0] + (liten ? 0.4 : 2.6), kanten = this.d.z0 + 0.9;
+    if (jag < 0 && liten && !min && !vq && h.z > this.d.z0 - 2 && Math.abs(h.x - start) > 2.2) return ga(h.x + klam(start - h.x, -1.5, 1.5), kanten, 0.1);
     if (jag < 0) return liten && !this.kort(this.dit(min + 1, h).d + 1.2, h.z) && hennes === min && !vq ? ut(min) : ut(min + 1);
     if (this.skutt.nu[j] || (jag >= this.sista && hennes < jag)) return s;
     if (jag >= this.sista) return null;
@@ -323,11 +326,11 @@ export class Lossanden {
     const vagen = this.dit(jag + 1, jag ? h : { x: this.d.pelare[0][0], z: this.d.z0 }).d, sjalv = this.kort(vagen, h.z);
     // Den lilla springer över där det räcker, och den stora går ut när vännen är framme, eller när bara hon kan bli en sten att kliva på.
     const gar = liten ? samma && sjalv && this.vantat[i] > (ledare ? 0.1 : 0.7) : hennes > jag ? this.vantat[i] > 0.3 : samma && !sjalv && this.vantat[i] > (ledare ? 0.3 : 1.1);
-    if (gar) return ut(jag + 1);
+    if (gar && !(liten && !jag && Math.abs(h.x - start) > 2.2)) return ut(jag + 1);
     if (hennes < jag || (liten && hennes === jag && !sjalv)) return s;
     if (jag) return s;
     // Vid kanten, mitt för den första pelaren.
-    return ga(this.d.pelare[0][0] + (liten ? 0.4 : 2.6), this.d.z0 + 0.9, 0.4);
+    return ga(start, kanten, 0.4);
   }
   /** Fram till kanten av den fasta marken, närmast vännen. */
   private narmare(n: number, van: HundLage, ga: (x: number, z: number, nara?: number) => Styrning) {

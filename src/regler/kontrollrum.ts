@@ -3,7 +3,7 @@ import { slumpen } from './degrummet';
 import type { Mal } from './bana';
 import type { P3, Rum } from './fabriken';
 import type { Styrning } from './styrning';
-import type { Tillagg } from './tillagg';
+import type { Glid, Tillagg } from './tillagg';
 import type { HundLage } from './varld';
 
 /**
@@ -54,6 +54,10 @@ export class Pressen implements Tillagg {
   /** Sekunder kvar som bordet står still med en form under pressen, och hur länge någon har hållit i det. */
   private star = 0;
   hallit = 0;
+  /** Fel former i porten, och rätta former som snurrade förbi. För varje gång står bordet still längre när rätt form ligger där. */
+  missar = 0;
+  /** Sitter vännen i kulan vid pressen? Innan dess gör det inget att formerna går förbi. */
+  redo = false;
   constructor(private rum: Rum, readonly d: Pressdata) {
     this.klar = rum.bygg.lost('pressen');
     this.sjunkit = +this.klar;
@@ -97,11 +101,14 @@ export class Pressen implements Tillagg {
     if (this.lage === 'uppe' && this.y < 0.1) {
       const forr = Math.floor(this.varv + 0.001), fore = this.varv;
       if (this.star > 0) this.star -= DT;
-      else if (this.snurrar) this.varv += F.press.varv * DT;
+      else if (this.snurrar) {
+        if (this.varv === Math.floor(this.varv) && this.redo && this.passar && this.hallit > 1) this.missar++;
+        this.varv += F.press.varv * DT;
+      }
       else if (this.varv - Math.floor(this.varv) > 0.02) this.varv = Math.min(Math.ceil(this.varv), this.varv + F.press.varv * DT);
       if (Math.floor(this.varv + 0.001) > forr) {
         this.varv = Math.floor(this.varv + 0.001);
-        this.star = F.press.stannar;
+        this.star = F.press.stannar + (this.passar ? Math.min(INST.fabrik.mest, this.missar) * F.press.latt : 0);
         rum.bygg.hand('fabrik:tick', d.bord.x, 0.8, d.bord.z);
       }
       // Den som står på bordet åker karusell.
@@ -128,7 +135,7 @@ export class Pressen implements Tillagg {
         this.fyllt[q.hal] = true;
         this.flyger = null;
         rum.bygg.framsteg();
-      }
+      } else this.missar++;
     } else if (q.t >= 2.2) this.flyger = null;
     if (!this.fyllt.every(Boolean)) return;
     this.klar = true;
@@ -147,6 +154,9 @@ export class Pressen implements Tillagg {
   runt(): [number, number, number][] {
     return [[this.d.bord.x, this.d.bord.z, this.d.bord.r]];
   }
+  glider(): Glid[] {
+    return [[this, ['varv', 'y', 'sjunkit']], ...(this.flyger ? [[this.flyger, ['t']] as Glid] : [])];
+  }
   losta() {
     return this.klar ? ['pressen'] : [];
   }
@@ -157,9 +167,13 @@ export class Klon implements Tillagg {
   /** nr är hållplatsen kulan står vid, och f hur långt den har åkt mot nästa. */
   readonly kula = { nr: 0, f: 0, inne: false, fart: 0 };
   klar = false;
+  /** Tomma nyp och tapp över gapet. För varje gång når klon längre, och efter två öppnar den sig inte över gapet. */
+  missar = 0;
   private form;
   private lock = 0;
   private paus = 0;
+  /** Där vännen lyftes. Precis där ställs den inte ner igen. */
+  private tog: [number, number] = [0, 0];
   constructor(private rum: Rum, readonly d: Klodata, private press: Pressen) {
     this.klar = rum.bygg.lost('klon');
     if (this.klar) this.kula.nr = 2;
@@ -180,16 +194,19 @@ export class Klon implements Tillagg {
   }
   /** Golvet under en plats: höjden, eller null över skumgodiset. */
   golv(x: number, z: number) {
-    return this.d.golv.find((q) => Math.abs(x - q.x) < q.b && z < q.fran && z > q.till)?.y ?? null;
+    return this.d.golv[this.golvnr(x, z)]?.y ?? null;
+  }
+  private golvnr(x: number, z: number) {
+    return this.d.golv.findIndex((q) => Math.abs(x - q.x) < q.b && z < q.fran && z > q.till);
   }
   /** Har vännen kommit till golvet bortom hållplatsen? */
   get over() {
     const k = this.rum.v.hundar[this.bar], nasta = this.d.golv[this.kula.nr + 1];
     return this.kula.nr < 2 && !this.klo.har && k.paMarken && k.z < nasta.fran;
   }
-  /** Går det att hoppa in? Inte förrän båda har kommit upp på våningen, för den som sitter i kulan kan inte hjälpa vännen upp. */
+  /** Går det att hoppa in? Inte förrän grinden i den sista muren är öppen, för den som sitter i kulan kan inte hjälpa vännen igenom. */
   get oppen() {
-    return !this.kula.inne && !this.klar && this.rum.klart('skopor');
+    return !this.kula.inne && !this.klar && this.rum.klart('lak2');
   }
   /** Bakom kulan står masten, så därifrån hoppar ingen in. */
   handling(h: HundLage, i: 0 | 1) {
@@ -217,6 +234,7 @@ export class Klon implements Tillagg {
       const { bord } = this.press.d, d = (kula.nr < 2 ? Math.atan2(klo.x - x, klo.z - z) : Math.atan2(bord.x - x, bord.z - z)) - h.vinkel;
       h.vinkel += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, DT * 6);
       this.styrKlon(s);
+      this.press.redo = kula.nr >= 2;
       // Vid den sista hållplatsen är klon hopfälld, och samma knapp trycker ner pressen i stället.
       if (kula.nr >= 2 && s.formaga > 0) this.press.tryck();
       // Locket går upp först, och sedan hoppar den ut.
@@ -241,9 +259,10 @@ export class Klon implements Tillagg {
     return false;
   }
   private styrKlon(s: Styrning) {
-    const { klo, d, kula } = this, l = Math.hypot(s.x, s.z), k = l > 1 ? 1 / l : 1, fri = klo.lage === 'fri' && kula.nr < 2, [, , pz] = this.plats, [x0, x1, z] = d.nar;
+    // På väg upp går den också att styra. Annars står klon still för den som trycker hela tiden.
+    const { klo, d, kula } = this, l = Math.hypot(s.x, s.z), k = (l > 1 ? 1 / l : 1) * F.klo.fart, fri = klo.lage === 'fri' && kula.nr < 2, gar = klo.lage !== 'ner' && kula.nr < 2, [, , pz] = this.plats, [x0, x1, z] = d.nar;
     this.paus -= DT;
-    const vx = fri ? s.x * k * F.klo.fart : 0, vz = fri ? s.z * k * F.klo.fart : 0, fx = klo.vx, fz = klo.vz;
+    const vx = gar ? s.x * k : 0, vz = gar ? s.z * k : 0, fx = klo.vx, fz = klo.vz;
     klo.vx += (vx - klo.vx) * Math.min(1, DT * 6);
     klo.vz += (vz - klo.vz) * Math.min(1, DT * 6);
     // Armen följer med när kulan åker.
@@ -255,9 +274,30 @@ export class Klon implements Tillagg {
     klo.gx = Math.max(-1.3, Math.min(1.3, klo.gx + klo.sx * DT));
     klo.gz = Math.max(-1.3, Math.min(1.3, klo.gz + klo.sz * DT));
     if (s.formaga <= 0 || !fri || this.paus > 0 || kula.f > 0) return;
-    if (klo.har && this.golv(klo.x, klo.z) === null) this.slapp(null);
-    else klo.lage = 'ner';
+    this.paus = F.klo.paus;
+    if (klo.har) {
+      // Där vännen lyftes ställs den inte ner igen, och över gapet släpper klon bara de två första gångerna. Så är den aldrig svår att få över, inte ens för den som trycker hela tiden.
+      const nr = this.golvnr(klo.x, klo.z), hemma = nr === kula.nr, bort = Math.hypot(klo.x - this.tog[0], klo.z - this.tog[1]) > F.klo.kvar;
+      if ((nr < 0 || hemma) && (this.missar > 1 || !bort)) return this.rum.bygg.hand('fabrik:kloklick', klo.x, klo.y, klo.z);
+      if (nr < 0 || hemma) this.missar++;
+      if (nr < 0) this.slapp(null);
+      else klo.lage = 'ner';
+    } else klo.lage = 'ner';
     this.rum.bygg.hand('fabrik:kloner', klo.x, klo.y, klo.z);
+  }
+  /** Så nära vännen räcker det att klon är. */
+  private get tar() {
+    return F.klo.tar + Math.min(INST.fabrik.mest, this.missar) * F.klo.latt;
+  }
+  /** Skulle klon få tag i vännen om någon tryckte nu? Knappen i bilden visar samma svar. */
+  get nar() {
+    const k = this.rum.v.hundar[this.bar], { klo } = this;
+    return !klo.har && this.gripbar && Math.hypot(k.x - klo.x, k.z - klo.z) < this.tar;
+  }
+  /** Går vännen att lyfta? Den får gärna hoppa under tiden. Den som redan är framme på nästa golv får stå kvar där. */
+  private get gripbar() {
+    const k = this.rum.v.hundar[this.bar], golv = this.golv(k.x, k.z);
+    return !k.ombord && !k.bubbla && !this.rum.flyger(this.bar) && golv !== null && this.golvnr(k.x, k.z) === this.kula.nr && k.y > golv - 0.3 && k.y < golv + 2.4;
   }
   /** Öppnar klon. Över golvet står vännen kvar, och över gapet faller den ner i det mjuka och studsar tillbaka. */
   private slapp(golv: number | null) {
@@ -271,20 +311,25 @@ export class Klon implements Tillagg {
   steg() {
     const { klo, kula, rum } = this, k = rum.v.hundar[this.bar], tak = this.plats[1] + F.klo.tak;
     if (klo.lage === 'ner') {
-      const nara = Math.hypot(k.x - klo.x, k.z - klo.z), over = !klo.har && nara < F.klo.tar && k.paMarken && !k.ombord;
+      const nara = Math.hypot(k.x - klo.x, k.z - klo.z), over = this.nar;
       // Står vännen nästan rätt söker klon sig dit själv.
-      if (over) (klo.x = mot(klo.x, k.x, 9 * DT)), (klo.z = mot(klo.z, k.z, 9 * DT));
+      const sok = (9 + this.missar * 2) * DT;
+      if (over) (klo.x = mot(klo.x, k.x, sok)), (klo.z = mot(klo.z, k.z, sok));
       const golv = this.golv(klo.x, klo.z), botten = (over ? k.y : golv ?? -0.6) + F.klo.hang;
       klo.y = Math.max(botten, klo.y - F.klo.ner * (klo.har ? 0.6 : 1) * DT);
       if (klo.y <= botten) {
         klo.lage = 'upp';
         if (klo.har) this.slapp(golv ?? 0);
-        else if (over && nara < 1) {
+        else if (over && nara < 1.2) {
           klo.har = true;
+          this.tog = [klo.x, klo.z];
           Object.assign(klo, { gx: k.x - klo.x, gz: k.z - klo.z, sx: 0, sz: 0 });
           rum.bygg.hand('fabrik:klotag', k.x, k.y + 1, k.z, this.bar);
           rum.bygg.framsteg();
-        } else rum.bygg.hand('fabrik:kloklick', klo.x, klo.y, klo.z);
+        } else {
+          if (kula.inne && !this.over) this.missar++;
+          rum.bygg.hand('fabrik:kloklick', klo.x, klo.y, klo.z);
+        }
       }
     } else if (klo.lage === 'upp') {
       klo.y = Math.min(tak, klo.y + F.klo.upp * DT);
@@ -301,6 +346,7 @@ export class Klon implements Tillagg {
       kula.f = 0;
       kula.fart = 0;
       kula.nr++;
+      this.missar >>= 1;
       rum.bygg.hand('fabrik:kranframme', ...this.plats);
       rum.bygg.framsteg();
     }
@@ -320,17 +366,21 @@ export class Klon implements Tillagg {
       if (this.press.passar && (!this.press.snurrar || this.press.hallit > 5) && !this.press.flyger && v.stegNr % 20 === 0) s.formaga = 1;
       return s;
     }
-    if (this.over || klo.lage !== 'fri' || kula.f > 0) return s;
-    const k = v.hundar[this.bar], redo = klo.har || (k.paMarken && !k.ombord), [x, z] = klo.har ? this.d.mal[kula.nr] : [k.x, k.z], dx = x - klo.x, dz = z - klo.z, d = Math.hypot(dx, dz);
+    if (this.over || klo.lage === 'ner' || kula.f > 0) return s;
+    const k = v.hundar[this.bar], redo = klo.har || this.gripbar, [x, z] = klo.har ? this.d.mal[kula.nr] : [k.x, k.z], dx = x - klo.x, dz = z - klo.z, d = Math.hypot(dx, dz);
     if (!redo) return s;
     s.x = Math.max(-1, Math.min(1, dx * 0.55));
     s.z = Math.max(-1, Math.min(1, dz * 0.55));
-    if (d < 0.7 && Math.hypot(klo.vx, klo.vz) < 3.5) s.formaga = 1;
+    if (d < 0.7 && klo.lage === 'fri' && Math.hypot(klo.vx, klo.vz) < 3.5) s.formaga = 1;
     return s;
   }
   runt(): [number, number, number][] {
     const [x, , z] = this.plats;
     return [[x, z, this.d.r]];
+  }
+  /** När kulan är framme börjar `f` om från noll vid nästa hållplats, och dit glider den inte. */
+  glider(): Glid[] {
+    return [[this.klo, ['x', 'y', 'z', 'gx', 'gz', 'grip']], ...(this.kula.f > 0 ? [[this.kula, ['f']] as Glid] : [])];
   }
   losta() {
     return this.klar ? ['klon'] : [];
@@ -352,6 +402,14 @@ export class Spritsen implements Tillagg {
   tryck = 0;
   /** Hur full varje klick är, 0–1. */
   readonly fyllt: number[];
+  /** Hur mycket varje klick har sjunkit ihop, 0–1, och hur länge den har stått färdig. */
+  readonly platt: number[];
+  private stod: number[];
+  /** Klicken som munstycket är vid, och den som den lilla senast stod på. */
+  nr = 0;
+  private fot = -1;
+  /** Hur många gånger ett trappsteg har sjunkit ihop innan den lilla hann vidare. */
+  missar = 0;
   readonly munstycke: { x: number; y: number; z: number };
   hiss = 0;
   sprutar = false;
@@ -362,21 +420,36 @@ export class Spritsen implements Tillagg {
     this.klar = rum.bygg.lost('spritsen');
     this.hiss = +this.klar;
     this.fyllt = d.klickar.map(() => +this.klar);
+    this.platt = d.klickar.map(() => 0);
+    this.stod = d.klickar.map(() => 0);
+    if (this.klar) this.nr = d.klickar.length;
     this.former = d.klickar.map((q, n) => { const f = rum.bygg.rund(q.x, 0, q.z, q.r, q.topp + 0.6, this.klar); this.flytta(f, n); return f; });
     this.munstycke = { ...this.overKlick(0) };
     this.kulform = rum.bygg.rund(d.kula.x, 3 + this.hiss * d.topp, d.kula.z, d.kula.r, 3, true);
   }
-  get nr() {
-    const n = this.fyllt.findIndex((f) => f < 1);
-    return n < 0 ? this.fyllt.length : n;
+  /** Hur hög en klick är just nu. */
+  hojd(n: number) {
+    return this.d.klickar[n].topp * this.fyllt[n] * (1 - (1 - F.sprits.kvar) * this.platt[n]);
+  }
+  /** Hur mycket den skakar strax innan den sjunker, 0–1. */
+  skakar(n: number) {
+    return this.fyllt[n] < 1 || this.platt[n] > 0 || this.klar || this.hiss > 0 ? 0 : Math.max(0, Math.min(1, 1 - (this.star - this.stod[n]) / 0.6));
+  }
+  private get star() {
+    return F.sprits.star + Math.min(INST.fabrik.mest, this.missar) * F.sprits.latt;
+  }
+  /** Har den lilla kommit ända upp på våningen? */
+  private get uppe() {
+    const h = this.rum.v.hundar[this.rum.v.med('skall')];
+    return h.y > this.d.topp - 0.4 && h.z < this.d.klickar.at(-1)!.z - 1;
   }
   private overKlick(n: number) {
     const q = this.d.klickar[Math.min(n, this.d.klickar.length - 1)];
-    return { x: q.x, y: q.topp * (this.fyllt[n] ?? 1) + 1.1, z: q.z };
+    return { x: q.x, y: (n < this.fyllt.length ? this.hojd(n) : q.topp) + 1.1, z: q.z };
   }
   private flytta(f: { form: { setTranslation(p: { x: number; y: number; z: number }): void } }, n: number) {
     const q = this.d.klickar[n];
-    f.form.setTranslation({ x: q.x, y: q.topp * this.fyllt[n] - (q.topp + 0.6) / 2, z: q.z });
+    f.form.setTranslation({ x: q.x, y: this.hojd(n) - (q.topp + 0.6) / 2, z: q.z });
   }
   get dorr(): [number, number] {
     const { x, z, r } = this.d.kula;
@@ -411,10 +484,13 @@ export class Spritsen implements Tillagg {
     this.sprutar = spruta;
     this.tryck = mot(this.tryck, spruta ? 0.15 + this.fyllt[n] * 0.85 : 0, DT * (spruta ? 3 : 4.5));
     if (spruta) {
-      this.fyllt[n] = Math.min(1, this.fyllt[n] + DT / F.sprits.klick);
+      // Har den sjunkit ihop fluffas den upp igen, och det går fortare än att spruta en ny.
+      if (this.fyllt[n] < 1) this.fyllt[n] = Math.min(1, this.fyllt[n] + DT / F.sprits.klick);
+      else this.platt[n] = Math.max(0, this.platt[n] - (DT * 2) / F.sprits.klick);
+      this.stod[n] = 0;
       this.former[n].form.setEnabled(this.fyllt[n] > 0.25);
       this.flytta(this.former[n], n);
-      if (this.fyllt[n] >= 1) {
+      if (this.fyllt[n] >= 1 && this.platt[n] <= 0) {
         bygg.hand('fabrik:gradde', klickar[n].x, klickar[n].topp, klickar[n].z, undefined, n);
         bygg.framsteg();
       }
@@ -430,31 +506,64 @@ export class Spritsen implements Tillagg {
   }
   steg() {
     const { v, bygg } = this.rum, { klickar, topp, kula } = this.d;
+    this.sjunk();
     // Den som står där grädden växer flyttas varsamt åt sidan.
     klickar.forEach((q, n) => {
-      if (this.fyllt[n] <= 0 || this.fyllt[n] >= 1) return;
+      if (this.fyllt[n] <= 0 || (this.fyllt[n] >= 1 && !(this.sprutar && n === this.nr))) return;
       v.hundar.forEach((h, i) => {
         const dx = h.x - q.x, dz = h.z - q.z, d = Math.hypot(dx, dz) || 1;
-        if (!h.ombord && d < q.r + v.typer[i].kropp.radie && h.y < q.topp * this.fyllt[n] - 0.1) bygg.skjuts(i as 0 | 1, (dx / d) * 5, (dz / d) * 5);
+        if (!h.ombord && d < q.r + v.typer[i].kropp.radie && h.y < this.hojd(n) - 0.1) bygg.skjuts(i as 0 | 1, (dx / d) * 5, (dz / d) * 5);
       });
     });
-    // Hissen går först när trappan är klar. Annars blir vännen kvar nere.
-    if (this.inne && this.hiss < 1 && (this.hiss > 0 || (this.nr >= klickar.length && this.rum.drivs('hissen')))) {
+    // Hissen går först när den lilla är uppe och ropar. Annars blir vännen kvar nere.
+    if (this.inne && this.hiss < 1 && (this.hiss > 0 || (this.uppe && this.rum.drivs('hissen')))) {
       if (this.hiss === 0) bygg.hand('fabrik:hiss', kula.x, 0, kula.z);
       this.hiss = Math.min(1, this.hiss + DT / F.sprits.hiss);
       this.kulform.form.setTranslation({ x: kula.x, y: 1.5 + this.hiss * topp, z: kula.z });
     }
   }
+  /** En färdig klick står en liten stund och sjunker sedan ihop, så den lilla får hoppa vidare medan den stora sprutar nästa. När hissen går stelnar de. */
+  private sjunk() {
+    const { v, bygg } = this.rum, { klickar } = this.d, h = v.hundar[v.med('skall')], sitter = this.inne && !this.klar && this.hiss <= 0;
+    if (h.paMarken && !h.ombord) this.fot = klickar.findIndex((q, n) => Math.hypot(h.x - q.x, h.z - q.z) < q.r + 0.3 && h.y > Math.max(0.2, this.hojd(n) - 0.25));
+    klickar.forEach((_, n) => {
+      const forr = this.platt[n];
+      // Kom den lilla upp utan den sista klicken växer den fram ändå, så att trappan är hel för den som ramlar ner.
+      if (this.fyllt[n] < 1 && (this.klar || this.hiss > 0)) {
+        this.fyllt[n] = Math.min(1, this.fyllt[n] + DT / F.sprits.klick);
+        this.former[n].form.setEnabled(this.fyllt[n] > 0.25);
+        return this.flytta(this.former[n], n);
+      }
+      if (this.fyllt[n] < 1 || (this.sprutar && n === this.nr)) return;
+      if (!sitter) this.platt[n] = Math.max(0, forr - DT);
+      else if ((this.stod[n] += DT) > this.star) {
+        this.platt[n] = Math.min(1, forr + DT / F.sprits.sjunker);
+        if (forr === 0) bygg.hand('fabrik:sjunker', klickar[n].x, klickar[n].topp, klickar[n].z, undefined, n);
+        if (forr < 0.5 && this.platt[n] >= 0.5 && !this.uppe && (n === this.fot || n === this.fot + 1)) this.missar++;
+      }
+      if (this.platt[n] !== forr) this.flytta(this.former[n], n);
+    });
+    // Den som står på en klick som fluffas upp följer med den.
+    if (this.sprutar && this.fot === this.nr && h.paMarken && !h.ombord) h.y = Math.max(h.y, this.hojd(this.fot) + 0.01);
+    // Munstycket går till nästa steg framför den lilla, men gör klart det som det har börjat med. Har steget under honom sjunkit ihop är det det som behövs.
+    const fran = this.fot - +(this.fot >= 0 && this.platt[this.fot] > 0.4), behovs = (n: number) => this.fyllt[n] < 1 || this.platt[n] > 0.3;
+    if (this.klar || this.hiss > 0 || this.uppe) this.nr = klickar.length;
+    else if (!this.sprutar || this.nr < this.fot || !(this.fyllt[this.nr] < 1 || this.platt[this.nr] > 0)) {
+      const n = klickar.findIndex((_, k) => k > fran && behovs(k));
+      this.nr = n < 0 ? klickar.length : n;
+    }
+  }
   /** Uppför klickarna, en i taget allt eftersom de blir färdiga, och till sist fram på våningen. */
   uppfor(h: { x: number; y: number; z: number }): Mal {
-    const { klickar } = this.d, pa = klickar.findIndex((q) => Math.hypot(h.x - q.x, h.z - q.z) < q.r + 0.3 && h.y > q.topp - 0.25), n = pa + 1, q = klickar[n];
+    const { klickar } = this.d, pa = klickar.findIndex((q, k) => Math.hypot(h.x - q.x, h.z - q.z) < q.r + 0.3 && h.y > Math.max(0.2, this.hojd(k) - 0.25)), n = pa + 1, q = klickar[n];
     if (!q) return { x: -0.4, z: klickar[pa].z - 4.5 };
-    if (this.fyllt[n] < 1) return pa < 0 ? { x: klickar[0].x + 1.6, z: klickar[0].z + 2.8 } : { x: h.x, z: h.z };
+    if (this.fyllt[n] < 0.9 || this.platt[n] > 0.35) return pa < 0 ? { x: klickar[0].x + 1.6, z: klickar[0].z + 2.8 } : { x: h.x, z: h.z };
     return { x: q.x, z: q.z, nara: 0.25 };
   }
   kompis(i: 0 | 1, s: Styrning) {
     if (!this.inne || this.rum.v.typer[i].storlek !== 'stor') return null;
-    s.hallerFormaga = this.nr < this.d.klickar.length;
+    // Den ligger aldrig mer än två steg före vännen, annars hinner trappan sjunka ihop.
+    s.hallerFormaga = this.nr < this.d.klickar.length && this.nr <= this.fot + 2;
     return s;
   }
   runt(): [number, number, number][] {
@@ -462,6 +571,9 @@ export class Spritsen implements Tillagg {
     // Från golvet är klickarna i vägen. För den som är på väg uppför dem är de en trappa.
     if (this.rum.v.hundar.some((h) => !h.ombord && h.y > 0.4 && klickar.some((q) => Math.hypot(h.x - q.x, h.z - q.z) < 1.8))) return runda;
     return [...runda, ...klickar.filter((_, n) => this.fyllt[n] > 0.25).map((q): [number, number, number] => [q.x, q.z, q.r])];
+  }
+  glider(): Glid[] {
+    return [[this, ['tryck', 'hiss']], [this.munstycke, ['x', 'y', 'z']], [this.fyllt, this.fyllt.map((_, n) => `${n}`)], [this.platt, this.platt.map((_, n) => `${n}`)]];
   }
   losta() {
     return this.klar ? ['spritsen'] : [];

@@ -1,5 +1,5 @@
 import { INST } from '../installningar';
-import { klam, type H, type P3 } from './rymdtal';
+import { klam, latt, snallt, type H, type P3 } from './rymdtal';
 import type { Kroppen } from './tillagg';
 import type { Varld } from './varld';
 
@@ -18,6 +18,8 @@ export interface Stendata {
   ballong?: [fri: number, nere: number];
   /** En ballong att åka på: hur långt det är från mitten till ovansidan. */
   hiss?: number;
+  /** Drar så hårt uppåt att den sliter sig efter en stund. Echo måste skälla innan dess. */
+  sliter?: boolean;
   /** Under vilken väckning av stjärnan den behövs. */
   nar?: number;
   /** Dit datorns hund går med den. */
@@ -39,6 +41,10 @@ export class Svavsten {
   fardig = false;
   /** Gungar till när ett skall träffar den. */
   stot = 0;
+  /** Gånger som den har slitit sig, och sekunder kvar tills den går att ta igen. */
+  missar = 0;
+  loss = 0;
+  private tag = 0;
   private t = 0;
   constructor(readonly s: Stendata, private kropp: Kroppen) {
     this.x = s.x;
@@ -54,6 +60,10 @@ export class Svavsten {
     const { ballong } = this.s;
     return this.halls && (ballong ? this.y < ballong[1] + 0.25 : this.sitter && Math.hypot(this.x - this.s.plats![0], this.z - this.s.plats![1]) < 0.5);
   }
+  /** Hur nära den är att slita sig, 0 till 1. */
+  get spand() {
+    return this.s.sliter && !this.fardig ? klam(this.tag / snallt(I.sliter, latt(this.missar)), 0, 1) : 0;
+  }
   get topp() {
     return this.y + (this.s.hiss ?? this.s.r);
   }
@@ -65,6 +75,7 @@ export class Svavsten {
     const { s } = this, h = v.hundar[i];
     this.t += DT;
     this.stot = Math.max(0, this.stot - DT);
+    this.loss = Math.max(0, this.loss - DT);
     this.halls = h.fast === s.id;
     if (s.ballong) this.ballong(v, s.ballong);
     else {
@@ -96,7 +107,9 @@ export class Svavsten {
   /** Den vill uppåt och vaggar, men blir stilla när någon håller ner den. */
   private ballong(v: Varld, [fri, nere]: [number, number]) {
     const { s } = this, vagg = this.halls || s.hiss ? 0 : Math.sin(this.t * 1.1) * 1.1;
-    let mal = this.halls ? nere : fri;
+    this.tag = this.stilla ? this.tag + DT : 0;
+    // Den darrar och drar sig uppåt, mer och mer, tills den sliter sig.
+    let mal = this.halls ? nere + (0.17 + 0.05 * Math.sin(this.t * 24)) * this.spand ** 2 : fri;
     // Står någon under den stannar den strax ovanför huvudet. Vilade den mot det skulle hunden sitta fast.
     if (s.hiss) v.hundar.forEach((h, n) => { if (h.y < this.y - s.hiss! && Math.hypot(h.x - this.x, h.z - this.z) < s.r + 0.2) mal = Math.max(mal, h.y + v.typer[n].kropp.hojd + s.hiss! + I.huvud); });
     const y = this.y;

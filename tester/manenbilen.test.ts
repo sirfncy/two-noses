@@ -33,7 +33,7 @@ const kor = (v: Varld, o: { echo?: Spel; kada?: Spel; dator?: 0 | 1; sek?: numbe
 
 test('två som kan det flyger över alla fyra kratrarna, genom ringarna och till sist över den djupa', async () => {
   const v = await vidBilen(), r = kor(v);
-  expect({ klar: r.klar, raketer: r.antal('rymd:raketer'), stora: r.antal('rymd:storhopp'), ner: r.antal('rymd:bilgrop'), ringar: r.antal('rymd:stjarnring'), krock: r.antal('rymd:bilkrock') }).toEqual({ klar: true, raketer: 5, stora: 1, ner: 0, ringar: 6, krock: 0 });
+  expect({ klar: r.klar, raketer: r.antal('rymd:raketer'), stora: r.antal('rymd:storhopp'), ner: r.antal('rymd:bilgrop'), ringar: r.antal('rymd:stjarnring'), krock: r.antal('rymd:bilkrock'), alla: r.antal('rymd:allaringar'), virvel: r.antal('rymd:virvel') }).toEqual({ klar: true, raketer: 5, stora: 1, ner: 0, ringar: 6, krock: 0, alla: 1, virvel: 0 });
   expect(r.tid).toBeGreaterThan(30);
   expect(r.tid).toBeLessThan(45);
   // Bilen ligger där nästa moment börjar, och hundarna står bredvid den.
@@ -104,18 +104,25 @@ test('det sista hoppet kräver båda: utan tyngden slirar bilen ner från rampen
   expect({ klar: b.klar, virvlar: b.antal('rymd:virvel') > 2, stora: b.antal('rymd:storhopp'), kvar: bilen(w).z > DALEN.bak }).toEqual({ klar: false, virvlar: true, stora: 0, kvar: true });
   expect(djupast).toBeGreaterThan(I.djupt - 3);
 });
-test('efter två missar i rad är det lättare att träffa rätt, och lamporna visar det', async () => {
+test('för varje miss i rad är det lättare att träffa rätt, och lamporna visar det', async () => {
   const v = await vidBilen(), b = bilen(v), fonster = (missar: number) => {
     b.missar = missar;
     let n = 0;
     for (let t = 1; t > -1; t -= 0.01) { b.z = b.kanten!.lapp(b.x) + I.nos + t * 6; b.u = 6; if (b.nu) n++; }
     return n * 0.01;
   };
-  kor(v, { sek: 12, varje: () => b.lage === 'kor' && b.z < 384 });
+  kor(v, { sek: 12, varje: () => b.lage === 'kor' && b.z < DALEN.gropar[0].z + 14 });
   expect(b.lage).toBe('kor');
-  const [forst, sedan] = [fonster(0), fonster(2)];
+  const [forst, sedan, sist] = [fonster(0), fonster(2), fonster(6)];
   expect(forst).toBeGreaterThan(0.4);
   expect(sedan / forst).toBeGreaterThan(1.4);
+  expect(sist / sedan).toBeGreaterThan(1.4);
+});
+test('den första kratern kommer snart: högst åtta sekunder efter att bilen har startat', async () => {
+  let start = 0, t = 0;
+  kor(await vidBilen(), { sek: 30, varje: (_v, nya) => { t += INST.steg; if (nya.includes('rymd:bilstart')) start = t; return nya.includes('rymd:raketer'); } });
+  expect(start).toBeGreaterThan(0);
+  expect(t - start).toBeLessThan(8);
 });
 for (const dator of [0, 1] as const)
   test(`datorns hund gör sin del på bilen när en spelare har den andra: datorn är nummer ${dator}`, async () => {
@@ -161,4 +168,4 @@ test('det går att gå runt bilen men inte igenom den, varken när den väntar e
       expect({ lage, i, k, utanfor: narmast > v.typer[i].kropp.radie * 0.6, kvar: Math.hypot(h.x - b.x, h.z - b.z) < 6 }).toEqual({ lage, i, k, utanfor: true, kvar: true });
     }
   }
-}, 30000);
+});

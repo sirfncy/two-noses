@@ -188,7 +188,7 @@ export class Mattan {
     if (s.hopp > 0 && !q[0] && this.lage === 'flyger') {
       q[1] = 6;
       h.antalHopp++;
-      this.ihop.tryck(i);
+      if (!this.ratat) this.ihop.tryck(i);
       this.bygg.hand('oken:mattskutt', h.x, h.y, h.z, i);
     }
     if (q[0] || q[1]) (q[0] = Math.max(0, q[0] + q[1] * DT)), (q[1] = q[0] ? q[1] - 22 * DT : 0);

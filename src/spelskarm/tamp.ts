@@ -20,7 +20,7 @@ export class Tamp {
   private mitt = Array.from({ length: N }, () => new THREE.Vector3());
   private a = new THREE.Vector3();
   private b = new THREE.Vector3();
-  constructor(private vy: Varldsvy, vem: 'skall' | 'klibb', readonly vila: P3, private r = 0.06, repfarg: readonly [string, string] | null = null) {
+  constructor(private vy: Varldsvy, vem: 'skall' | 'klibb', readonly vila: P3, private r = 0.06, repfarg: readonly [THREE.ColorRepresentation, THREE.ColorRepresentation] | null = null) {
     const farg = new THREE.Color(VEMFARG[vem]), [ljust, morkt] = repfarg ? repfarg.map((f) => new THREE.Color(f)) : [LJUS, MORK], ljus = farg.clone().lerp(new THREE.Color('#fff6e2'), 0.55);
     this.slang = new Slang(N, 7, (i, j) => (i < N - KNUT ? ((i + j) % 3 ? ljust : morkt) : i < N - 4 ? farg : j % 2 ? ljus : farg), 0.03);
     this.mun.set(...vila);

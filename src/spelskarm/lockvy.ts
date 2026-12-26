@@ -56,7 +56,7 @@ export function locket(m: Man) {
   let puff = 0, langd = FRI, gung = 0, syns = 0;
   m.efter.push(({ hundar }, t, dt) => {
     // Kåda bär det, eller har precis skakat det av sig.
-    const kada = hundar[r.kada].f.g.position, sedan = w.lage === 'klyvs' ? w.t : w.lage === 'klar' ? w.t + N.klyvs : 99, bars = w.lage === 'lyfter' || w.uppe;
+    const kada = hundar[r.kada].f.g.position, sedan = w.lage === 'klyvs' ? max(0, w.t - (1 - m.vy.andel) * INST.steg) : w.lage === 'klar' ? w.t - (1 - m.vy.andel) * INST.steg + N.klyvs : 99, bars = w.lage === 'lyfter' || w.uppe;
     syns = mot(syns, w.uppe ? 1 : 0, dt, 7);
     yta.visible = syns > 0.02;
     u.syns.value = syns;

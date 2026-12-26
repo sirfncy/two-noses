@@ -46,6 +46,8 @@ test('bara den stora får äpplena att falla, och bara den lilla tar korgen', as
   stall(v, 0, KORGEN.x, KORGEN.z + 1);
   kor(v, 0.6, () => [tryck(2), tryck(2)]);
   expect(q.bar).toBe(0);
+  // Den tar korgen med tänderna i stället för att skälla.
+  expect([v.hundar[0].antalBett, v.hundar[1].antalBett ?? 0]).toEqual([1, 0]);
   expect(q.applen.length).toBe(1);
   // Ingen fångar det, så det blir liggande i gräset och korgen är tom.
   kor(v, 3, () => [tryck(2), tryck(2)]);
@@ -114,4 +116,25 @@ test('från skålen efter är grisen redan vid tråget och vägen fri', async ()
   stall(v, 1, 1, -216);
   kor(v, 2, () => [{ ...STILLA, z: -1 }, STILLA]);
   expect(v.hundar[0].z).toBeLessThan(GRISEN.z - 2);
+});
+
+test('för varje äpple som missar korgen blir nästa lättare att fånga', async () => {
+  const v = await vid(), q = appeltradet(v), fangat: number[] = [];
+  stall(v, 1, TRADET.x + 1.3, TRADET.z + 0.9);
+  stall(v, 0, KORGEN.x, KORGEN.z + 1);
+  kor(v, 0.3, () => [tryck(1), STILLA]);
+  expect(q.bar).toBe(0);
+  // Den lilla ställer sig lite för långt från där äpplet faller, om och om igen.
+  for (let n = 0; n < 7; n++) {
+    const forr = q.antal;
+    v.steg([STILLA, tryck(1)]);
+    for (let t = 0; t < 4; t += INST.steg) {
+      const [a] = q.iLuften;
+      if (a) stall(v, 0, a.x + 1.6, a.z);
+      v.steg([STILLA, STILLA]);
+    }
+    fangat.push(q.antal - forr);
+  }
+  expect(fangat.slice(0, 2)).toEqual([0, 0]);
+  expect(fangat.at(-1)).toBeGreaterThan(0);
 });

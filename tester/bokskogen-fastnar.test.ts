@@ -103,7 +103,7 @@ test('var spelaren än står och väntar kommer datorns hund igång med sin del'
     }
     expect({ id: m.id, dator, ...kor(v, () => m.klar(v), medDatorn(v, dator), 60) }).toMatchObject({ id: m.id, dator, klar: true });
   }
-}, 120000);
+});
 
 test('datorns Kåda hoppar ner ur den ihåliga boken när spelaren har gått vidare', async () => {
   const { v, m } = await vid('stam2', 1), q = iSkogen(v).stam('boken'), styr = medDatorn(v, STOR);

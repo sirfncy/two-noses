@@ -35,10 +35,14 @@ export const ladan = { value: new THREE.Vector4() };
 /** Mörkret kan ta slut igen längre bort, vid `slut` (z), och lyktor lyser upp det: x, z, radie och styrka. `mjuk` är hur långsamt det mörknar, där 1 är en skarp kant. */
 export const lyktor = { slut: { value: -1e5 }, mjuk: { value: 1 }, ljus: { value: [0, 1, 2].map(() => new THREE.Vector4()) } };
 /** Eget skuggspråk till ett material: deklarationer för bildpunkterna, värden utifrån, och deklarationer och kod för hörnen. */
-interface Tillagg { huvud?: string; uniformer?: Record<string, { value: unknown }>; horn?: [deklarationer: string, kod: string] }
+interface Tillagg { nyckel?: string; huvud?: string; uniformer?: Record<string, { value: unknown }>; horn?: [deklarationer: string, kod: string] }
+/** Hur ett målat material är gjort, så att det går att göra om med något mer i. */
+interface Recept { namn: string; extra: string; tillagg: Tillagg }
+export const recepten = new WeakMap<THREE.Material, Recept>();
 /** Färgen ligger i hörnen, så att mycket kan slås ihop till ett ritanrop. Akvarellen och de streckade skuggorna läggs på här. */
-export function malatMaterial(namn = 'malat', extra = '', { huvud = '', uniformer = {}, horn = ['', ''] }: Tillagg = {}) {
-  const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp });
+export function malatMaterial(namn = 'malat', extra = '', tillagg: Tillagg = {}) {
+  const { nyckel = namn, huvud = '', uniformer = {}, horn = ['', ''] } = tillagg, m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp });
+  recepten.set(m, { namn, extra, tillagg });
   m.onBeforeCompile = (s) => {
     s.uniforms.tid = tiden;
     s.uniforms.tathet = tathet;
@@ -67,7 +71,7 @@ for(int i=0;i<3;i++)ly=max(ly,lyktor[i].w*(1.-smoothstep(.3,1.,length(vRum-lykto
 outgoingLight*=mix(mix(vec3(1.),vec3(.06,.045,.11),sv),vec3(1.2,1.04,.78),ly*smoothstep(0.,.2,sv));}
 #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => namn;
+  m.customProgramCacheKey = () => nyckel;
   return m;
 }
 export const malat = malatMaterial();
@@ -155,6 +159,7 @@ void main(){gl_FragColor=vec4(mix(kfarg,df,smoothstep(dn,dl,vD)),1.);
 #include <colorspace_fragment>
 }`,
     });
+    m.userData.linje = true;
     linjer.set(nyckel, m);
   }
   return m;

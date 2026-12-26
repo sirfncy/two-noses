@@ -137,7 +137,7 @@ function klovy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     }
     fingrar.klar();
     // Siktet på golvet, och knappen när vännen står rätt eller när golvet är där.
-    const bar = vy.v.hundar[hall], golv = K.golv(klo.x, klo.z), over = !klo.har && Math.hypot(bar.x - klo.x, bar.z - klo.z) < F.klo.tar && bar.paMarken, visa = K.kula.inne && !hopfalld && klo.lage === 'fri' && K.kula.f === 0 && !K.over && !vy.film;
+    const bar = vy.v.hundar[hall], golv = K.golv(klo.x, klo.z), over = K.nar, visa = K.kula.inne && !hopfalld && klo.lage === 'fri' && K.kula.f === 0 && !K.over && !vy.film;
     syn += ((visa ? 1 : 0) - syn) * Math.min(1, dt * 8);
     siktet.position.set(klo.x, (golv ?? -0.95) + 0.07, klo.z);
     sikte.rita(t, dt, { visa, nara: klo.har ? golv !== null && golv !== K.d.golv[K.kula.nr].y : over });
@@ -274,7 +274,7 @@ function spritsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   let tryck = 0, darr = 0;
   vy.uppdatera.push((t, dt) => {
     if (!synsVid(vy, kula.z, 46, 24)) return void (klick.g.visible = stross.g.visible = false);
-    const { munstycke: m, fyllt, hiss: upp } = sprits, y = upp * topp, over = sprits.nr >= klickar.length, sitter = sprits.inne && vy.v.hundar[vy.v.med('klibb')].ombord === 'spritsen';
+    const { munstycke: m, fyllt, hiss: upp } = sprits, y = upp * topp, over = upp > 0 || sprits.klar, sitter = sprits.inne && vy.v.hundar[vy.v.med('klibb')].ombord === 'spritsen';
     kapsel.g.position.y = y + (upp > 0 && upp < 1 ? Math.sin(t * 34) * 0.015 : 0);
     kapsel.steg(dt, sitter && upp < 1);
     hiss.scale.y = Math.max(0.01, y + 0.05);
@@ -303,17 +303,17 @@ function spritsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     klick.borja();
     stross.borja();
     klickar.forEach((q, n) => {
-      const antal = lager[n], hel = q.topp / antal, f0 = fyllt[n] * antal;
-      for (let i = 0; i < antal && f0 > i; i++) { const s = klam(f0 - i), sist = i === antal - 1; const br = (0.5 + 0.5 * mjuk(s)) * (1.07 - 0.12 * (i / Math.max(1, antal - 1))), hj = ((hel + (sist ? 0.04 : 0.15)) / 0.5) * mjuk(s); klick.satt(q.x, i * hel - 0.05, q.z, [0, i * -VRID * 0.77 + n, 0], [br, hj, br]); }
+      const antal = lager[n], platt = 1 - (1 - F.sprits.kvar) * sprits.platt[n], hel = (q.topp * platt) / antal, f0 = fyllt[n] * antal, bred = 1 + 0.2 * sprits.platt[n], skak = sprits.skakar(n), vagg = Math.sin(t * 17 + n) * 0.05 * skak;
+      for (let i = 0; i < antal && f0 > i; i++) { const s = klam(f0 - i), sist = i === antal - 1; const br = (0.5 + 0.5 * mjuk(s)) * (1.07 - 0.12 * (i / Math.max(1, antal - 1))), hj = ((hel + (sist ? 0.04 : 0.15)) / 0.5) * mjuk(s); klick.satt(q.x + vagg * (i / antal), i * hel - 0.05, q.z, [0, i * -VRID * 0.77 + n, 0], [br * bred, hj, br * bred]); }
       klar[n] = fyllt[n] >= 1 ? Math.min(1, klar[n] + dt * 2.2) : 0;
-      if (klar[n] > 0) for (let i = 0; i < 7; i++) { const a = i * 0.9 + n, d = 0.78 + slump(i, n) * 0.24; stross.satt(q.x + Math.cos(a) * d, q.topp + 0.03 + (1 - klar[n]) * 1.4, q.z + Math.sin(a) * d, [0, a * 3, 0], klar[n], STROSSEL[(i + n) % 5]); }
+      if (klar[n] > 0) for (let i = 0; i < 7; i++) { const a = i * 0.9 + n, d = 0.78 + slump(i, n) * 0.24; stross.satt(q.x + Math.cos(a) * d + vagg, q.topp * platt + 0.03 + (1 - klar[n]) * 1.4, q.z + Math.sin(a) * d, [0, a * 3, 0], klar[n], STROSSEL[(i + n) % 5]); }
       krets[n].rita(t, dt, { visa: sitter && n === sprits.nr && !vy.film, nara: true, haller: sprits.sprutar });
     });
     klick.klar();
     stross.klar();
     stralen.visible &&= sprits.sprutar;
     const n = sprits.nr;
-    if (n < klickar.length) (stralen.position.set(m.x, m.y + 0.04, m.z)), (strale.scale.set(1 + Math.sin(t * 30) * 0.1, Math.max(0.05, m.y - klickar[n].topp * fyllt[n] + 0.1), 1));
+    if (n < klickar.length) (stralen.position.set(m.x, m.y + 0.04, m.z)), (strale.scale.set(1 + Math.sin(t * 30) * 0.1, Math.max(0.05, m.y - sprits.hojd(n) + 0.1), 1));
   });
 }
 

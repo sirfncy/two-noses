@@ -52,6 +52,8 @@ const ITORNET = godis.flatMap((g, n) => (g.scen === 3 && g.z === TORN.z ? [n] : 
 
 // ---------- Momenten i ordning ----------
 /** Hoppsvampen, och gräset som är för högt för att ta sig över på något annat sätt. */
+/** Ormbunken som rankan med blommorna växer från, och rankans lösa ände. Kåda tar den i munnen och backar. */
+const ORMBUNKEN: [number, number] = [-2.4, -76.4], RANKAN: [number, number] = [-4.5, -76.1];
 const SVAMP = { x: 0, z: -157.6 }, GRASMUR = -160.8;
 /** Hundarnas var sin platta vid vattenkannan. */
 const PLATTOR = [{ x: -8.7, z: -169.6, r: 1.35, vem: 'liten' }, { x: -5.3, z: -170.6, r: 1.55, vem: 'stor' }] as const;
@@ -99,10 +101,12 @@ const moment: Moment[] = [
       const h = v.hundar[i], b = v.blomma('c1');
       // Framme hos grodan: skäll på den, så välter den ärtskidan.
       if (h.z < -87.6) return v.tung('arta').grodTid === null ? { x: 5.6, z: -92.4, gor: 'skall', nara: 1.5 } : { x: 1.4, z: -90.8 };
+      // Bredvid blommorna är det vatten mellan stranden och den första. Gå dit längs stranden, annars står hunden och trampar vid kanten.
+      if (h.z > -79.5 && Math.abs(h.x - b.b.x) > b.b.r + 1 && b.haller) return { x: b.b.x, z: -77.1, nara: 0.4 };
       if (h.z < -78) { const n = ['c1', 'c2', 'c3'].map((q) => v.blomma(q)).find((q) => h.z > q.b.z + 0.5); return n ? { x: n.b.x + n.dx, z: n.b.z, nara: 0.4 } : { x: 0, z: -90 }; }
       return b.haller ? { x: b.b.x + b.dx, z: -80, nara: 0.4 } : { x: 0.3, z: -77 };
     },
-    klibb: () => ({ x: -2.4, z: -75.6, gor: 'hall', nara: 1.2 }),
+    klibb: () => ({ x: RANKAN[0] - 0.4, z: RANKAN[1], gor: 'hall', nara: 0.5 }),
   },
   {
     // Myrorna bär på ett ben. Skallet får dem att tappa det, och sedan är det bara att ta det.
@@ -230,7 +234,7 @@ export const tradgarden = tomBana({
     { id: 'c1', x: 0.9, y: 0.1, z: -80, r: 1, tid: 1, rot: 'rot', vackare: 'klibb' }, { id: 'c2', x: -0.9, y: 0.1, z: -83, r: 1, tid: 1, rot: 'rot', vackare: 'klibb' }, { id: 'c3', x: 0.9, y: 0.1, z: -86, r: 1, tid: 1, rot: 'rot', vackare: 'klibb' },
     { id: 'tulpan', x: -9, y: 0, z: -27.8, r: 0.9, tid: 1, tulpan: true },
   ],
-  rotter: [{ id: 'rot', x: -2.4, z: -76.4 }],
+  rotter: [{ id: 'rot', x: RANKAN[0], z: RANKAN[1], r: -4.2, mun: ORMBUNKEN }],
   tunga: [
     { id: 'droppe', x: 0, z: -30, r: 1.4, h: 2.6, till: [0, -32.6], behov: 'stor', blir: 'kvar', utseende: 'sten', fri: true },
     { id: 'snigel', x: SNIGEL.x, z: SNIGEL.z, r: 1.4, h: 2.6, till: [0, -64.6], plats: SNIGEL.plats, behov: 'stor', blir: 'kvar', utseende: 'snigel', fri: true, snigel: { huvud: [1.35, 1.6], topp: SNIGEL.topp } },
@@ -259,6 +263,6 @@ export const tradgarden = tomBana({
     { x: 0, y: 0, z: 3, scen: 0 }, { x: 2.5, y: 0, z: -26, scen: 0 }, { x: 2.5, y: 0, z: -53, scen: 0 }, { x: -2.5, y: 0, z: -91, scen: 1 }, { x: 2.5, y: 0, z: -139, scen: 2 }, { x: 2.5, y: 0, z: -319, scen: 3 },
   ],
   hyss: [{ typ: 'svamp', x: -6, z: -7, r: 1.2 }, { typ: 'pol', x: -9, z: -1.5, r: 2.2 }, { typ: 'groda', x: 7.8, z: -91.6, r: 1 }, { typ: 'svamp', x: 10.3, z: -103.8, r: 1.2 }, { typ: 'pol', x: 7, z: -151.5, r: 2.4 }, { typ: 'groda', x: -7, z: -321, r: 1 }, { typ: 'svamp', ...SVAMP, r: 1.5, hopp: [2.4, 6.2] }],
-  sak: HANDSKEN, runda: [...fyndkropp('handske', HANDSKEN), { x: 6.5, z: -90.4, r: 0.66, h: 0.5, typ: 'kropp' }, { x: -2.4, z: -76.4, r: 0.26, h: 1.3, typ: 'kropp' }], staket: -340.8,
+  sak: HANDSKEN, runda: [...fyndkropp('handske', HANDSKEN), { x: 6.5, z: -90.4, r: 0.66, h: 0.5, typ: 'kropp' }, { x: ORMBUNKEN[0], z: ORMBUNKEN[1], r: 0.26, h: 1.3, typ: 'kropp' }], staket: -340.8,
   moment,
 });

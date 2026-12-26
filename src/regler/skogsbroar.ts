@@ -1,6 +1,6 @@
 import { INST } from '../installningar';
 import { GangLage, StamLage, vridTill, type Gang, type Hall, type P3, type Stam } from './klattring';
-import { bort, klam, type H } from './skogsmorker';
+import { bort, hjalpen, klam, type H } from './skogsmorker';
 import type { P2 } from './skogsvag';
 import type { Styrning } from './styrning';
 import type { Byggare, Kroppen } from './tillagg';
@@ -309,7 +309,7 @@ export class RotLage {
     if (this.klar || this.form(s) < 0.03) return;
     this.vd += V.small;
     const ratt = this.ratt(i), p = this.gang.punkt(s);
-    if (ratt) (this.slak = V.slak + (this.missar >= 2 ? V.lugnt : 0)), this.bygg.framsteg();
+    if (ratt) (this.slak = V.slak + V.lugnt * hjalpen(this.missar)), this.bygg.framsteg();
     this.bygg.hand('skog:gungar', p.x, p.y, p.z, i, +ratt);
   }
   /** Har den stora kommit förbi bladet? */
@@ -321,7 +321,7 @@ export class RotLage {
     this.d.hinder.forEach((q, n) => {
       if (h.y > 3 || bort(h, ...q.under) > V.under) return;
       if (this.kvar[n] <= 0) this.bygg.framsteg();
-      this.kvar[n] = q.kvar ? q.kvar + (this.missar >= 2 ? V.lugnt * 1.5 : 0) : Infinity;
+      this.kvar[n] = q.kvar ? q.kvar + V.lugnt * 1.5 * hjalpen(this.missar) : Infinity;
       const p = this.gang.punkt(q.s);
       this.bygg.hand('skog:blad', p.x, p.y, p.z, i, n);
     });
@@ -339,7 +339,8 @@ export class RotLage {
   bit(i: H) {
     const n = this.tur, { x, y, z } = this.stock.punkt(this.d.lianer[n].s);
     if (this.slak <= 0) return this.bygg.hand('skog:sovknut', x, y, z, i, n);
-    Object.assign(this, { missar: 0, slak: 0 });
+    // Den som behövde hjälp har en del av den kvar till nästa knut.
+    Object.assign(this, { missar: Math.max(0, this.missar - 1), slak: 0 });
     this.loss[n] = true;
     // Nu ska den lilla ut på stocken. Ramlar den stora ner ska hon hitta tillbaka på egen hand, så bladen stannar undan.
     if (this.tur === this.loss.length - 1) this.kvar.fill(Infinity);

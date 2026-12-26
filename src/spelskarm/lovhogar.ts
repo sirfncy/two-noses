@@ -11,10 +11,11 @@ import type { Pensel, Varldsvy } from './varldsvy';
 /** Högar av torra kopparlöv. De yr upp där en hund springer, sprutar upp i en krans när någon landar och virvlar runt när båda gör det samtidigt. Alla löv i hela skogen ritas i ett enda anrop, och bara de högar som är nära räknas ut. */
 const P = Math.PI, klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 /** Så många löv ritas som mest på en gång, och så långt bort och bakom hundarna syns en hög. */
-const HOGST = 640, BORT = 52, BAK = 12;
+const HOGST = 900, BORT = 52, BAK = 12;
 interface Lov extends Plats { vx: number; vy: number; vz: number; hem: number; snurr: THREE.Vector3; vilar: boolean; nr: number; x0: number; y0: number; z0: number; q0: THREE.Quaternion }
 
-export function lovhogarna(vy: Varldsvy, { smatt }: Pensel) {
+/** `vallen` är löven i den höga vallen (`lovvall.ts`), som ritas i samma anrop. */
+export function lovhogarna(vy: Varldsvy, { smatt }: Pensel, vallen: () => Plats[]) {
   const s = iSkogen(vy.v), { lov } = s, TON = ['#ff9a45', '#ffc050', '#ee6f3c', '#ffdf80', '#d4566a', '#f58433'].map((f) => new THREE.Color(f)), q_ = new THREE.Quaternion(), e = new THREE.Euler(), liten = vy.v.med('skall');
   const hogar = lov.d.map((q, h) => {
     // Under löven ligger en låg kulle av löv som aldrig rör sig, så att högen aldrig blir ihålig eller slät.
@@ -107,6 +108,7 @@ export function lovhogarna(vy: Varldsvy, { smatt }: Pensel) {
         ut.push(b > 0 ? { ...l, y: l.y + b + 0.02 * Math.sin(t * 17 + l.nr) } : l);
       }
     });
+    for (const l of vallen()) if (ut.length < HOGST - 1) ut.push(l);
     // ---------- Hundarna sjunker ner i löven, och den lilla kommer upp med ett på huvudet ----------
     hundar.forEach((k, i) => {
       const q = lov.d[lov.i[i]];

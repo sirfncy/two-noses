@@ -95,7 +95,7 @@ test('kexluckan går bara upp av repet, och proppen spricker bara av skallet', a
 });
 test('i virveln räcker det inte med bara skallet, bara draget eller för långt isär', async () => {
   // Datorn kör fram till sjön, sedan trycker var och en på sin egen tid, räknat från mitten av sin sak.
-  const prova = async (skall: number | null, drag: number | null) => {
+  const prova = async (skall: number | null, drag: number | null, tak = 13) => {
     const d = dator(), sist = [-9, -9], tryckt = [0, 0];
     let n = 0;
     const { k } = await kor((v, i, nr) => {
@@ -107,13 +107,14 @@ test('i virveln räcker det inte med bara skallet, bara draget eller för långt
       sist[i] = n;
       tryckt[i]++;
       return { ...STILLA, formaga: 1, hallerFormaga: r === 1 };
-    }, (q) => q.fas === 'virvlar' && (q.t > 13 || q.virvel.traff > 0), 60);
+    }, (q) => q.fas === 'virvlar' && (q.t > tak || q.virvel.traff > 0), 60);
     return { traff: k.virvel.traff, tryckt: tryckt.map((q) => q > 0) };
   };
   expect(await prova(0, null)).toEqual({ traff: 0, tryckt: [true, false] });
   expect(await prova(null, 0)).toEqual({ traff: 0, tryckt: [false, true] });
-  // För tidigt och för sent är utanför ringen, och då händer ingenting.
-  expect(await prova(-0.95, -0.95)).toEqual({ traff: 0, tryckt: [true, true] });
+  // För tidigt och för sent är utanför ringen, och då händer ingenting. Ringen växer lite för varje miss, så att det till slut går för vem som helst.
+  expect(await prova(-0.95, -0.95, 7)).toEqual({ traff: 0, tryckt: [true, true] });
+  expect(await prova(-0.95, -0.95, 40)).toEqual({ traff: 1, tryckt: [true, true] });
   expect(await prova(0, 0)).toEqual({ traff: 1, tryckt: [true, true] });
   expect(await prova(-0.25, 0.25)).toEqual({ traff: 1, tryckt: [true, true] });
 });
@@ -128,7 +129,7 @@ test('slumpad styrning fastnar aldrig, och hundarna är aldrig utanför rännan'
     }, slut, 200, (q) => q.akare.forEach((a, i) => a.lage === 'ranna' && expect({ fro, i, inne: Math.abs(a.w) <= F.brett && a.w + 0.5 < RANNA + 0.1 }).toEqual({ fro, i, inne: true })));
     expect({ fro, fas: k.fas }).toEqual({ fro, fas: 'klar' });
   }
-}, 60000);
+});
 const ups = dator();
 test('chokladen rinner alltid nedåt, och där rännorna korsas får hunden plats under den andra', async () => {
   const { rannor, d } = fabrik(await skapa(borjan())).kanan;

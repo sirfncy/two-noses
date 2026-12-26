@@ -2,7 +2,7 @@ import { INST } from '../installningar';
 import type { Mal } from './bana';
 import type { Rum } from './fabriken';
 import type { Styrning } from './styrning';
-import type { Kroppen, Tillagg } from './tillagg';
+import { medKlocka, type Glid, type Kroppen, type Tillagg } from './tillagg';
 import type { HundLage } from './varld';
 
 /**
@@ -73,7 +73,7 @@ export class Godiskrafter implements Tillagg {
       const h = v.hundar[i], q = frukt.har[i], n = q ? GODISNR.findIndex((g) => (g as readonly number[]).includes(q.nr ?? -1)) : -1, forr = this.hade[i];
       if (q && forr === null && n >= 0) {
         bygg.framsteg();
-        if (this.missar[n] >= 2) q.kvar += F.latt;
+        q.kvar += Math.min(INST.fabrik.mest, this.missar[n]) * F.latt;
       }
       // Förbi muren tar kraften slut av sig själv.
       if (q && n >= 0 && this.klar[n]) q.kvar = Math.min(q.kvar, F.efter);
@@ -140,7 +140,7 @@ export class Godiskrafter implements Tillagg {
         q.mal = i === this.E ? 1 : 0;
         q.vila = 0;
         q.ned[i] = 0;
-        q.tryck = Math.min(1, q.tryck + 1 / (this.missar[1] >= 2 ? F.pump.latt : F.pump.tryck) + 1e-6);
+        q.tryck = Math.min(1, q.tryck + 1 / Math.max(F.pump.minst, F.pump.tryck - this.missar[1]) + 1e-6);
         bygg.hand('fabrik:pumpar', k.x, 0.4, k.z, i, Math.round(q.tryck * 7));
         bygg.framsteg();
       }
@@ -213,6 +213,9 @@ export class Godiskrafter implements Tillagg {
     return true;
   }
 
+  glider(): Glid[] {
+    return [[this.grind, ['0', '1', '2']], [this.byte, ['vag', 'lucka']], [this.pump, ['luft', 'tryck']], ...medKlocka(this.pump.ned, ['0', '1']), ...medKlocka(this.kast, ['slag'], ['ner'])];
+  }
   losta() {
     return STALLEN.filter((_, n) => this.klar[n]);
   }

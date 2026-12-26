@@ -17,8 +17,9 @@ import { himlen } from './skogshimmel';
 import { jattetradet } from './jattetradvy';
 import { lysbaret } from './lysbarvy';
 import { lovhogarna } from './lovhogar';
+import { lovvallen } from './lovvall';
 import { igelkotten } from './skogshyss';
-import { nyFilm, skogsfilmen, skogskameran } from './skogskamera';
+import { langtBort, nyFilm, skogsfilmen, skogskameran } from './skogskamera';
 import { nattljud, skogshandelse } from './skogsljud';
 import { skogsmorkret } from './skogsmorkret';
 import { skogsmarken, tillStigen, type Upptaget } from './skogsmark';
@@ -32,14 +33,14 @@ import { vattenfallet } from './vattenfall';
 
 /** Allt som behövs i spelet har luft omkring sig: där växer det inget. */
 function upptagna(b: Bana): Upptaget {
-  const { stigar, boj, rot, boken, fall, paraply, par, uggla, lov, puffar, igelkott: { fran, till }, toner, BOKEN, HIDET, HALL, VALLAR, BACK, RAMP, irr, PORT, DAMM } = SKOGEN, u: Upptaget = [];
+  const { stigar, boj, rot, boken, fall, paraply, par, uggla, lov, vall, puffar, igelkott: { fran, till }, toner, BOKEN, HIDET, HALL, VALLAR, BACK, RAMP, irr, PORT, DAMM } = SKOGEN, u: Upptaget = [];
   const linje = (x0: number, z0: number, x1: number, z1: number, r: number) => { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0)); for (let i = 0; i <= n; i++) u.push([x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n, r]); };
   for (const q of stigar) u.push(...(q.klocka ? [[...q.klocka, 1.9] as [number, number, number]] : []), ...(q.badd ? [q.badd] : []), ...q.hattar.map((h): [number, number, number] => [h.x, h.z, h.r + 0.2]));
   for (const q of [boj, rot.stam, boken.stam]) u.push([...q.fot, 1.3], [...q.ned, 1], ...q.under.map((p): [number, number, number] => [...p, 0.8]));
   u.push(...klyftorna, ...[...rot.hinder, ...rot.lianer].flatMap((q) => (q.under ? [[...q.under, 0.9] as [number, number, number]] : [])));
   for (const [x, , z] of [rot.stock.linje[0], rot.stock.linje.at(-1)!]) u.push([x, z, 1.6]);
   for (const q of par) for (const l of q.lyktor) u.push([l.x, l.z, 1.4]);
-  for (const z of [PORT.z, ...par.map((q) => q.port.z), VALLAR.a, VALLAR.b]) linje(-14, z, 14, z, 1.1);
+  for (const z of [PORT.z, vall.z, ...par.map((q) => q.port.z), VALLAR.a, VALLAR.b]) linje(-14, z, 14, z, 1.1);
   linje(VALLAR.stang, VALLAR.b, VALLAR.stang, BACK.fran, 0.9);
   for (const [x, z] of SKOGEN.natt.svampar) u.push([x, z, 0.5]);
   u.push([...SKOGEN.natt.klocka, 1.2] as [number, number, number], ...SKOGEN.lyktor.flatMap((q) => q.krokar.map((k): [number, number, number] => [k.x, k.z, 1.6])));
@@ -54,7 +55,7 @@ function upptagna(b: Bana): Upptaget {
   for (let z = DAMM.z0 - 1.2; z > DAMM.z1; z -= 2.4) linje(DAMM.x0 + 1.2, z, 24, z, 1.7);
   linje(...fran, ...till, 0.6);
   u.push([fall.x, fall.z - 1.4, 4], [fall.rep.x, fall.rep.z, 1.4], [paraply.x, paraply.z, 2.5], [BOKEN.x, BOKEN.z, 2.9], [HIDET.x, HIDET.z, 2.9], [HALL.x, HALL.z, 2.3], [uggla.x, uggla.z + 2, 7]);
-  u.push(...toner.map((q): [number, number, number] => [q.x, q.z, q.r + 0.2]), ...lov.map((q): [number, number, number] => [q.x, q.z, q.r]), ...puffar.map(([x, z, r]): [number, number, number] => [x, z, r + 0.35]), ...uggla.spar.map(([x, z]): [number, number, number] => [x, z, 0.9]));
+  u.push(...toner.map((q): [number, number, number] => [q.x, q.z, q.r + 0.2]), ...lov.map((q): [number, number, number] => [q.x, q.z, q.r]), ...[...puffar, ...vall.bollar].map(([x, z, r]): [number, number, number] => [x, z, r + 0.35]), ...uggla.spar.map(([x, z]): [number, number, number] => [x, z, 0.9]));
   u.push(...b.skalar.map((q): [number, number, number] => [q.x, q.z, 1.2]), ...b.godis.filter((q) => q.y < 1.2).map((q): [number, number, number] => [q.x, q.z, 0.45]), ...(b.sak ? [[b.sak.x, b.sak.z, 2] as [number, number, number]] : []));
   return u;
 }
@@ -87,6 +88,7 @@ export const skogsvyn: Kapitelvy = {
   moln: { duns: ['#7db8ad', 8, 3] },
   bygg(vy, b, pensel) {
     nyFilm();
+    vy.uppdatera.unshift(() => langtBort(vy));
     const ljus = new Sken(vy), upptaget = upptagna(b), morkret = skogsmorkret(vy, ljus);
     smasvampar(vy, ljus, smaPlatser(b, upptaget));
     skogsmarken(vy, b, pensel, upptaget);
@@ -103,7 +105,7 @@ export const skogsvyn: Kapitelvy = {
     irrgangen(vy, ljus);
     nattgangen(vy, ljus);
     const hackar = labyrinten(vy, ljus), lovverket = jattetradet(vy, ljus);
-    const loven = lovhogarna(vy, pensel);
+    const loven = lovhogarna(vy, pensel, lovvallen(vy, pensel));
     igelkotten(vy);
     const ugglan = jatteugglan(vy, ljus, pensel);
     uggleglantan(vy, ljus, pensel, ugglan);

@@ -3,7 +3,7 @@ import { INST } from '../src/installningar';
 import { kanterna, lostaFore, skalX } from '../src/regler/bana';
 import { Kompis } from '../src/regler/kompis';
 import { GangLage } from '../src/regler/klattring';
-import { KORG, iSkogen, langsVagen } from '../src/regler/skogen';
+import { iLuften, KORG, iSkogen } from '../src/regler/skogen';
 import { bojgang } from '../src/regler/skogsbroar';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
@@ -45,9 +45,9 @@ test('85 små ben, lika många i varje scen, och alla går att nå', () => {
       if (!trad.hyllor.some((k) => Math.abs(k.x - q.x) < k.b / 2 && q.y - k.y > 0.3 && q.y - k.y < 1.2)) fel.push(`${i} i trädet`);
       return;
     }
-    // I luften samlas det som ligger vid ugglans väg.
+    // I luften hänger de på var sin sida om ugglans väg.
     if (q.y > 7 || (q.z < -331 && q.z > -405)) {
-      if (!Array.from({ length: 400 }, (_, k) => langsVagen(uggla.flyg, k / 20)).some(([x, y, z]) => Math.hypot(x - q.x, y + 1 - q.y, z - q.z) < 1.2)) fel.push(`${i} i luften`);
+      if (!iLuften(uggla).some(([x, y, z]) => x === q.x && y === q.y && z === q.z)) fel.push(`${i} i luften`);
       return;
     }
     const inuti = b.block.some((k) => { const [x0, x1, z0, z1] = kanterna(k); return !['mark', 'hylla', 'port', 'osynlig'].includes(k.typ) && q.x > x0 - 0.3 && q.x < x1 + 0.3 && q.z > z0 - 0.3 && q.z < z1 + 0.3 && q.y < k.topp && q.y > k.topp - k.h && k.typ !== 'hal'; });
@@ -149,7 +149,7 @@ test('ramlar en i var som helst på mossarna kommer båda ändå över', async (
     for (; sek < 60 * 50 && v.hundar.some((h) => h.z > land); sek++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
     expect({ id, i, n, over: v.hundar.every((h) => h.z <= land), lage: v.hundar.every((h) => h.z <= land) ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map(Math.round).join()) }).toEqual({ id, i, n, over: true, lage: 0 });
   }
-}, 60000);
+});
 
 // ---------- 2. Rotlabyrinten ----------
 /** Den stora sitter på stammen, och den lilla står där den når. */
@@ -251,8 +251,11 @@ test('ett skall för tidigt får henne bara att rycka till, och hon vaknar förs
   skall(v);
   expect(u.lage).toBe('vaknar');
 });
-test('flygturen bär båda hela vägen över ravinen, hur de än gungar', async () => {
-  for (const [a, b] of [[{}, {}], [{ x: 1 }, { x: 1 }], [{ x: 1, z: 1 }, { x: -1, z: -1 }]] as [Partial<Styrning>, Partial<Styrning>][]) {
+test('flygturen bär båda hela vägen över ravinen, hur de än gungar, och lutar de sig ihop når korgen benen på sidorna', async () => {
+  // Mot nästa ben, en halv sekund för sent.
+  const mot = (t: number) => { const q = SKOGEN.uggla.luftben.find(([ben]) => ben > t - 0.6); return { x: q && q[0] - t < 1 ? q[1] : 0 }; };
+  type Hur = (t: number) => Partial<Styrning>;
+  for (const [a, b, ben] of [[() => ({}), () => ({}), 0], [() => ({ x: 1 }), () => ({ x: 1 }), 2], [() => ({ x: 1, z: 1 }), () => ({ x: -1, z: -1 }), 0], [mot, mot, 5]] as [Hur, Hur, number][]) {
     const v = await skapa(skal(3)), u = iSkogen(v).uggla;
     u.tur = u.grupper;
     stall(v, LITEN, -KORG.plats, SKOGEN.uggla.korg[1], KORG.topp);
@@ -262,14 +265,36 @@ test('flygturen bär båda hela vägen över ravinen, hur de än gungar', async 
     let tid = 0, fart = 0;
     for (; tid < 60 * 40 && u.lage !== 'hemma'; tid++) {
       const fore = v.hundar.map((h) => ({ x: h.x, y: h.y, z: h.z }));
-      v.steg([{ ...STILLA, ...a }, { ...STILLA, ...b }]);
+      const t = u.lage === 'flyger' ? u.t : 0;
+      v.steg([{ ...STILLA, ...a(t) }, { ...STILLA, ...b(t) }]);
       if (u.lage === 'flyger' && u.t > 0.5) v.hundar.forEach((h, i) => (fart = Math.max(fart, Math.hypot(h.x - fore[i].x, h.y - fore[i].y, h.z - fore[i].z) * 60)));
     }
     kor(v, 0.5, {}, {});
     v.hundar.forEach((h) => expect({ ombord: h.ombord, y: h.y < 0.4, z: h.z < -406, bubbla: h.bubbla }).toEqual({ ombord: '', y: true, z: true, bubbla: 0 }));
-    // Aldrig ett ryck, och allt godis på vägen följer med.
+    // Aldrig ett ryck, och den som bara åker med når inget.
     expect(fart).toBeLessThan(13);
-    expect(bokskogen.godis.filter((q, n) => q.z < -331 && q.z > -405 && !v.godis.has(n))).toEqual([]);
+    expect(iLuften(SKOGEN.uggla).filter(([x, , z]) => v.godis.has(bokskogen.godis.findIndex((q) => q.x === x && q.z === z)))).toHaveLength(ben);
+  }
+});
+
+test('i luften lutar sig datorns hund med spelaren, och en som är ensam om att luta sig når inte fram', async () => {
+  // Spelaren lutar sig mot nästa ben, nästan en halv sekund för sent. Vännen är datorn, eller någon som bara åker med.
+  const mot = (t: number) => { const q = SKOGEN.uggla.luftben.find(([ben]) => ben > t - 0.5); return q && q[0] + 0.4 - t < 1.5 ? q[1] : 0; };
+  for (const jag of [LITEN, STOR]) for (const dator of [true, false]) {
+    const v = await skapa(skal(3)), u = iSkogen(v).uggla, k = new Kompis(false), van = jag ? LITEN : STOR;
+    u.tur = u.grupper;
+    stall(v, LITEN, -KORG.plats, SKOGEN.uggla.korg[1], KORG.topp), stall(v, STOR, KORG.plats, SKOGEN.uggla.korg[1], KORG.topp);
+    kor(v, 0.4, {}, {});
+    skall(v);
+    for (let tid = 0; tid < 60 * 40 && u.lage !== 'hemma'; tid++) {
+      const s: [Styrning, Styrning] = [STILLA, STILLA];
+      s[jag] = { ...STILLA, x: u.lage === 'flyger' ? mot(u.t) : 0 };
+      if (dator) s[van] = k.las(v, van);
+      v.steg(s);
+    }
+    const tagna = iLuften(SKOGEN.uggla).filter(([x, , z]) => v.godis.has(bokskogen.godis.findIndex((q) => q.x === x && q.z === z))).length;
+    if (dator) expect(tagna, `spelaren är ${jag}`).toBeGreaterThanOrEqual(4);
+    else expect(tagna, `ensam är ${jag}`).toBeLessThanOrEqual(2);
   }
 });
 

@@ -39,8 +39,8 @@ function vippan(m: Man, n: 0 | 1) {
   sten.add(sak(ihop([form, ...stenband((y) => sqrt(max(0.01, R * R - y * y)), -0.1, 0.1, VEMFARG.klibb, 10)]), 0.05));
   const glans = skenet('#a86bff', 3.4, 0.5), u = (glans.material as THREE.ShaderMaterial).uniforms.styrka;
   vy.rot.add(sten, glans);
-  const hem = new THREE.Vector3(v.sten[0], v.topp + R * 0.92 + m.mark.under(...v.sten), v.sten[1]), p = new THREE.Vector3(), fran = new THREE.Vector3();
-  let nere = 0, stot = 0;
+  const hem = new THREE.Vector3(v.sten[0], v.topp + R * 0.92 + m.mark.under(...v.sten), v.sten[1]), p = new THREE.Vector3(), fran = hem.clone(), taget = hem.clone();
+  let nere = 0, stot = 0, upp = 0, storlek = 1, burits = false;
   m.efter.push(({ hundar }, t, dt) => {
     const lage = q.stenar[n], bars = q.buren === n, nara = abs((r.v.hundar[0].z + r.v.hundar[1].z) / 2 - v.z) < 34;
     sten.visible = glans.visible = nara;
@@ -57,16 +57,23 @@ function vippan(m: Man, n: 0 | 1) {
     hall.rotation.z = Math.atan2(hog - lag, K.lang * 2) + sin(t * 40) * 0.012 * stot;
     // På ryggen sjunker den ner lite för varje steg han tar. Sedan flyger den hem i en båge.
     const rygg = hundar[r.kada].f.g.position, styrka = bars ? kvar(q.tung) : 0;
+    upp = bars ? min(1, upp + dt / 0.3) : 0;
     if (bars) p.set(rygg.x, rygg.y + 1.56 + 0.04 * sin(t * 9) * klam(hypot(r.v.hundar[r.kada].vx, r.v.hundar[r.kada].vz) / 2), rygg.z + 0.05);
     else {
       const f = mjuk(lage.hem);
-      p.lerpVectors(fran.set(...lage.fran), hem, f);
+      if (burits) fran.copy(sten.position);
+      p.lerpVectors(fran, hem, f);
       p.y += sin(f * PI) * 1.6 * (lage.hem < 1 ? 1 : 0);
     }
-    if (sten.position.distanceTo(p) > 6 || lage.hem < 1) sten.position.lerp(p, bars && sten.position.distanceTo(p) < 6 ? min(1, dt * 18) : 1);
+    // När han tar den far den i en liten båge upp på ryggen, och sedan sitter den fast där. Därifrån flyger den hem.
+    if (bars && upp < 1) sten.position.lerpVectors(taget, p, mjuk(upp)).setY(mellan(taget.y, p.y, mjuk(upp)) + sin(upp * PI) * 0.5);
     else sten.position.copy(p);
-    sten.rotation.set(0, bars ? r.v.hundar[r.kada].vinkel : t * 0.12 * (1 - lage.hem) + n, 0);
-    sten.scale.setScalar(bars ? 0.86 : 1);
+    if (!bars) taget.copy(p);
+    burits = bars;
+    const vrid = (bars ? hundar[r.kada].f.g.rotation.y : n) - sten.rotation.y;
+    sten.rotation.y += Math.atan2(sin(vrid), cos(vrid)) * (upp === 1 ? 1 : min(1, dt * 8));
+    storlek = mot(storlek, bars ? 0.86 : 1, dt, 12);
+    sten.scale.setScalar(storlek);
     glans.position.copy(sten.position);
     u.value = mot(u.value, bars ? 0.2 + 0.7 * styrka : q.klar(n) ? 0 : 0.3 + 0.08 * sin(t * 2), dt, 9);
     // Medan han är tung dras stoftet in mot stenen.
@@ -87,11 +94,12 @@ function stofthogen(m: Man, k: number) {
   const glans = skenet(farg, 4.4, 0.5), u = (glans.material as THREE.ShaderMaterial).uniforms.styrka;
   glans.position.y = 0.4;
   g.add(hog, glans);
-  let syns = 1, tagen = 0;
+  let syns = 1, tagen = 0, forr = 0;
   vy.uppdatera.push((t, dt) => {
     if (!g.visible) return;
     const klar = k ? q.fyrklar : r.vakna.has(q.d.skal.lykta);
-    tagen = q.laddad[i] > K.stoft.tid - 0.1 ? 1 : max(0, tagen - dt * 0.5);
+    tagen = q.laddad[i] > forr ? 1 : max(0, tagen - dt * 0.5);
+    forr = q.laddad[i];
     syns = mot(syns, klar ? 0.45 : 1 - 0.45 * tagen, dt, 7);
     hog.scale.set(1, syns, 1);
     u.value = mot(u.value, klar ? 0.06 : 0.42 + 0.1 * sin(t * 2.2), dt, 5);
@@ -202,9 +210,9 @@ function fyren(m: Man) {
 function knapparna(m: Man) {
   const { vy, r } = m, q = r.krafter, knappar = VEM.map((v) => new Handlingsknapp(v, 0.78));
   knappar.forEach((k) => (utanSkugga(k.g), vy.rot.add(k.g)));
-  m.efter.push((_, t, dt) => {
+  m.efter.push(({ hundar }, t, dt) => {
     const h = r.v.hundar, e = h[r.echo], k = h[r.kada], nara = (a: { x: number; z: number }, x: number, z: number) => hypot(a.x - x, a.z - z);
-    const over = (a: { x: number; y: number; z: number }, upp: number): P3 => [a.x, a.y + upp, a.z];
+    const over = (i: 0 | 1, upp: number): P3 => { const { x, y, z } = hundar[i].f.g.position; return [x, y + upp, z]; };
     let blatt: [P3, boolean] | null = null, gult: [P3, boolean] | null = null;
     q.d.vippor.forEach((v, n) => {
       if (q.klar(n) || abs(e.y - v.topp) > 7 || max(nara(e, v.x, v.z), nara(k, v.x, v.z)) > 13) return;
@@ -214,12 +222,12 @@ function knapparna(m: Man) {
       if (n && !q.full(r.echo) && !q.flyg[r.echo]) blatt = [[q.d.stoft[1][0], 1.9, q.d.stoft[1][1]], nara(e, ...q.d.stoft[1]) < K.stoft.nar];
       // På toppen av flykten: skäll nu.
       const lykta = r.d.lyktor.find((l) => l.id === q.d.barn.lykta)!;
-      if (!n && q.flyg[r.echo]?.typ === 'kast' && q.sikt(lykta, e)) blatt = [over(e, 1.7), true];
+      if (!n && q.flyg[r.echo]?.typ === 'kast' && q.sikt(lykta, e)) blatt = [over(r.echo, 1.7), true];
     });
     const { skal, stoft, kant } = q.d, [x, , z] = q.skalet(0.75);
     if (!r.vakna.has(skal.lykta) && k.z < stoft[0][1] + 12 && k.z > z - 2) {
-      if (q.oppen > 0) blatt = [over(e, 1.7), true];
-      else if (!q.flyg[r.kada]) gult = q.full(r.kada) ? [over(k, 2.6), k.z < kant.kada + 2.5 && abs(k.x - x) < 3] : [[stoft[0][0], 2, stoft[0][1]], nara(k, ...stoft[0]) < K.stoft.nar];
+      if (q.oppen > 0) blatt = [over(r.echo, 1.7), true];
+      else if (!q.flyg[r.kada]) gult = q.full(r.kada) ? [over(r.kada, 2.6), k.z < kant.kada + 2.5 && abs(k.x - x) < 3] : [[stoft[0][0], 2, stoft[0][1]], nara(k, ...stoft[0]) < K.stoft.nar];
     }
     [blatt, gult].forEach((s, i) => {
       if (s) knappar[i].g.position.set(...(s as [P3, boolean])[0]);

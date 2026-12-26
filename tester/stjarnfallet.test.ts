@@ -107,7 +107,7 @@ test('stjärnfallet: ingen skär i den andra, i kassen, i kamelen eller i sanden
   expect(Object.fromEntries(Object.entries(langst).filter(([namn, [fart]]) => fart > MEST[namn]))).toEqual({});
   expect(r.t).toBeGreaterThan(18);
   expect(r.t).toBeLessThan(28);
-}, 60000);
+});
 
 test('scenen slutar med allt på sin plats, även när någon hoppar över den', async () => {
   for (const hoppa of [0, 3.2, TID.klipp + 2, TID.klipp + LAND.pling]) for (const helt of hoppa ? [false, true] : [false]) {
@@ -126,4 +126,4 @@ test('scenen slutar med allt på sin plats, även när någon hoppar över den',
     if (hoppa) expect(sekunder - hoppa).toBeLessThan(helt ? 0.1 : 3.2);
   }
   expect(NEDSLAG).toBeLessThan(UPPE);
-}, 60000);
+});

@@ -54,6 +54,23 @@ test('Kåda har skuttat över snigeln från Echos huvud: en bubbla hämtar tillb
   expect(s).toMatchObject({ klar: true, hamtad: 1 });
 });
 
+test('den som har kommit förbi häcken medan höbalen fyller gluggen kommer tillbaka till vännen', async () => {
+  for (const i of [0, 1] as const) for (const z of [-196.9, -197.3, -197.7, -198.1]) for (const [x, bakom] of [[-1.8, -0.4], [1.8, -0.5], [0, -3.2], [-5, -1.5]]) {
+    const { v, m } = await vid(AKERN, 'balen'), q = v.tung('balen'), j = i ? 0 : 1;
+    stall(v, 0, -0.7, -192);
+    stall(v, 1, 0.7, -192);
+    vidare(v, () => q.z < z);
+    v.ensam = j;
+    stall(v, j, 0, z + 2.2);
+    stall(v, i, x, Math.min(-197.2, z + bakom));
+    // Den som spelar knuffar på som man ska, och det är datorns hund som står på fel sida.
+    const k = [new Kompis(true), new Kompis(true)];
+    k[i] = new Kompis();
+    expect({ i, z, x, ...vidare(v, () => m.klar(v), k, 30) }).toMatchObject({ i, z, x, klar: true });
+    v.frigor();
+  }
+});
+
 test('är det Echo som har hamnat bakom snigeln går det bra att skälla därifrån', async () => {
   const { v, m } = await vid(TRADGARDEN, 'snigeln');
   stall(v, 0, 1.5, -63.5);
@@ -137,7 +154,7 @@ test('ett bo släpper bara in den lilla: är vännen därinne landar den storas 
 
 test('den stora hämtas aldrig dit där bara den lilla kommer därifrån', async () => {
   // Den höga stjärnan på Norrskensfjället.
-  for (const [id, x, y, z, skal] of [['norrskensfjallet', -8.5, 19.8, -198.9, 2]] as const) {
+  for (const [id, x, y, z, skal] of [['norrskensfjallet', -8.5, 19.8, -266.9, 2]] as const) {
     const bana = kapitel(id)!, { skapa, vidSkal } = spelare(bana), v = await skapa(vidSkal(skal, lostaFore(bana, skal)));
     stall(v, 0, x, z, y);
     for (let t = 0; t < 7; t += INST.steg) v.steg([STILLA, { ...STILLA, hamtas: t < 0.5 }]);

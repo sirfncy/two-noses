@@ -72,7 +72,7 @@ test('kompisen spelar sin del med en spelare som bara gör sin egen', async () =
     expect({ dator, klar: v.klar, moment: v.moment()?.id, lage: v.klar ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map(Math.round).join()) }).toEqual({ dator, klar: true, moment: undefined, lage: 0 });
     expect(Math.max(...Object.values(langst))).toBeLessThan(60);
   }
-}, 60000);
+});
 test('pumpan sitter djupt i jorden tills traktorn drar, och rullar först när grävmaskinen slår till', async () => {
   const b = storbygget.rull!, spar = { grop: 0, dragen: 1, small: 0, sidled: 0, innan: 0 };
   await spela({ sparat: skal(3), sekunder: 120, till: (v) => v.rull.rullar && v.rull.z < b.hinder[0].z - b.r + 0.3, varje: (v) => {
@@ -151,6 +151,25 @@ test('ramlar en i vid blommorna kommer båda ändå över', async () => {
     stall(v, i ? 0 : 1, q.b.x, q.b.z, q.b.y);
     for (let n = 0; n < 60 * 40 && v.hundar.some((h) => h.z > -244.5); n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
     expect({ i, pa, over: v.hundar.every((h) => h.z < -244) }).toEqual({ i, pa, over: true });
+  }
+});
+test('datorns hund som står på vännens rygg plumsar inte i när vännen hoppar till nästa blomma', async () => {
+  const FRAM: Styrning = { ...STILLA, z: -1 };
+  for (const i of [0, 1] as const) {
+    const van = i ? 0 : 1, v = await skapa(vidSkal(2, lostaFore(storbygget, 3).filter((id) => id !== 'pumpblommorna'))), q = v.blomma('p2').b;
+    v.auto[i] = true;
+    v.auto[van] = false;
+    stall(v, van, q.x, q.z - 0.4, q.y);
+    stall(v, i, q.x, q.z - 0.3, q.y + v.typer[van].kropp.hojd + 0.05);
+    for (let n = 0; n < 100 && v.hundar[i].z > -240.5; n++) {
+      v.blommor.forEach((b) => (b.kvar = 7));
+      const s = [STILLA, STILLA];
+      (s[van] = { ...FRAM, hopp: n === 12 ? 1 : 0 }), (s[i] = n > 8 ? FRAM : STILLA);
+      if (n < 12) s[van] = STILLA;
+      v.steg(s as [Styrning, Styrning]);
+      expect({ i, n, bubbla: v.hundar[i].bubbla > 0, y: v.hundar[i].y > -0.3 }).toEqual({ i, n, bubbla: false, y: true });
+    }
+    expect(v.hundar[i].z).toBeLessThan(-240);
   }
 });
 test('höbalen rullar igenom häcken i ett svep, var hundarna än börjar', async () => {

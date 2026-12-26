@@ -314,7 +314,7 @@ export class Stjarnan {
     this.tand.forEach((q, n) => q >= 0 && (this.tand[n] = q + DT));
     this.d.ringar.forEach(([x, y, z, r], n) => {
       if (this.tand[n] >= 0 || forr < z || this.z >= z) return;
-      const [a, b] = [this.hanger(0), this.hanger(1)], stor = r * (this.missat > 1 ? 1 + S.vidare : 1);
+      const [a, b] = [this.hanger(0), this.hanger(1)], stor = r * (1 + S.vidare * Math.max(0, this.missat - 1));
       if (Math.hypot((a[0] + b[0]) / 2 - x, (a[1] + b[1]) / 2 - y) > stor) return void this.missat++;
       (this.tand[n] = 0), (this.missat = 0);
       this.r.bygg.framsteg();
@@ -347,8 +347,13 @@ export class Stjarnan {
     if (i !== echo || !this.redo || this.lokalt(h.x, h.z)[0] > this.d.krater.r) return null;
     const q = this.stenen!, [x, z] = this.d.echo[this.vaken];
     // Den tar ett par steg när den vänder sig. Då får den inte börja om med att gå till sin plats.
-    this.siktar = q.stilla && Math.hypot(h.x - x, h.z - z) < (this.siktar ? 1.2 : 0.5);
+    this.siktar = (q.stilla || !!q.s.sliter) && Math.hypot(h.x - x, h.z - z) < (this.siktar ? 1.2 : 0.5);
     if (!this.siktar) return null;
+    if (!q.stilla) {
+      // Ballongen går bara att hålla nere en kort stund. Därför vänder den sig åt rätt håll redan innan.
+      const v = Math.atan2(q.x - h.x, q.z - h.z);
+      return Math.abs(vrid(h.vinkel, v)) > 0.3 ? { ...s, x: Math.sin(v) * 0.22, z: Math.cos(v) * 0.22 } : s;
+    }
     const [mal] = this.siktmal(h);
     return mal ? this.r.skallMot(h, s, mal) : s;
   }
