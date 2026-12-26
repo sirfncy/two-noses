@@ -205,8 +205,8 @@ export class Repvy {
     const A = HOJD.A, T = HOJD.T, vy = this.vy;
     const bagen: [number, number, number, number][] = [[-3.3, A - 0.5, -27, 0.78], [-3.35, A + 1.6, -27, 0.56], [-2.7, 8.3, -26.7, 0.5], [-0.9, 10.2, -25.9, 0.44], [1.2, 10.86, -25.3, 0.42], [3.6, 10.2, -25.9, 0.44], [5.8, 8.4, -27, 0.5], [6.75, A + 1.6, -27.6, 0.58], [6.7, A - 0.5, -27.6, 0.82]], bage = isen(isform(kedja(bagen, 0.5), [[-4.6, A - 1.2, -29], [8, 11.8, -24.2]]));
     vy.lagg(bage, 0, 0, 0);
-    vy.skymmare.push(...bagskymd(bagen));
     Object.assign(vy.bitar.at(-1)!, { z: -26, d: 6 });
+    vy.skymmare.push(...bagskymd(bagen));
     const [kx, kz] = KROKAR.rep2, krok = isen(isform(kedja([[kx, T - 0.6, kz, 0.86], [kx - 0.3, T + 1.4, kz + 0.1, 0.6], [kx + 0.3, 13.3, kz + 0.5, 0.5], [kx + 1.6, 14.3, -72.3, 0.42], [0.3, 14.3, -71.2, 0.34], [0.95, 13.72, -70.75, 0.26]], 0.4), [[-4.4, T - 0.8, -75.4], [2, 15.4, -70]], 0.14));
     vy.lagg(krok, 0, 0, 0);
     Object.assign(vy.bitar.at(-1)!, { z: -73, d: 8 });
