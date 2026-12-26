@@ -333,7 +333,8 @@ const vidStora = (v: Varld) => { const q = isbit(v, 'stora'), h = stor(v); retur
 /** Först vännens hög, sedan sin egen på vägen till sitt block. Den börjar när vännen står redo, annars ligger snön där igen. */
 const sopaKrocken = (v: Varld): Mal | null => {
   const s = isbit(v, 'stora'), l = isbit(v, 'lilla'), a = iVagen(v, 'stora'), b = iVagen(v, 'lilla'), h = liten(v), egen = f(v).isen.hogarna(l)[0].d, bort = egen.r * 0.75 + 0.2;
-  if (s.vx || l.vx) return null;
+  // Har dess eget block åkt för långt går den undan, så att det kan glida hem.
+  if (s.vx || l.vx || forbi(l, -1)) return null;
   if ((a || b) && !vidStora(v)) return { x: -1.6, z: -178.4, nara: 0.5 };
   if (a) return { x: a.d.x + a.d.r * 0.75 + 0.2, z: a.d.z, nara: 0.1 };
   // Rakt igenom sin egen hög på vägen, även om det bara har hunnit lägga sig lite snö där.
@@ -354,8 +355,11 @@ const krokvagen = (v: Varld, i: 0 | 1): Mal | null => {
  */
 const medVagen = (m: Moment, forbi: number, ga: Moment['skall'], ga2 = ga, fel?: Moment['fel']): Moment => {
   let lost = false;
+  // Har båda en gång kommit förbi räcker det, så länge ingen har gått långt tillbaka. Annars backar datorns hund undan för vännen, över gränsen, och hoppar fram igen, om och om igen.
+  const varit = new WeakSet<Varld>();
+  const forbi_ = (v: Varld) => { if (over(v, forbi)) varit.add(v); else if (!over(v, forbi + 2.5)) varit.delete(v); return varit.has(v); };
   return {
-    ...m, klar: (v) => (lost = m.klar(v)) && over(v, forbi),
+    ...m, klar: (v) => (lost = m.klar(v)) && forbi_(v),
     skall: (v, i) => (m.klar(v) ? ga : m.skall)(v, i), klibb: (v, i) => (m.klar(v) ? ga2 : m.klibb)(v, i), fel: (v, i) => !!(m.klar(v) ? fel : m.fel)?.(v, i),
     get direkt() { return lost || m.direkt; },
     get nara() { return lost ? LANGT : m.nara; },

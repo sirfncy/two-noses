@@ -239,7 +239,7 @@ export class Isen {
   /** Ett block som blev stående mitt i rännan glider hem av sig själv efter en stund, så att det alltid går att börja om. I kröken får det stå kvar. */
   private hemat(q: IsbitLage) {
     const dx = q.d.x - q.x, dz = q.d.z - q.z, r = this.ranna(q, dx > 0 ? 0 : 1);
-    if ((q.d.hogar && !this.vilse(q)) || q.ror || q.tryck.hall >= 0 || Math.abs(dx) < 0.25 || Math.abs(dz) > 0.5 || !r || q.d.rannor.some((w) => w.axel === 'z' && Math.abs(q.x - w.vid) < 0.3)) return void (q.vilat = 0);
+    if ((q.d.hogar && !this.vilse(q)) || q.ror || (q.tryck.hall >= 0 && this.ranna(q, q.tryck.hall)) || Math.abs(dx) < 0.25 || Math.abs(dz) > 0.5 || !r || q.d.rannor.some((w) => w.axel === 'z' && Math.abs(q.x - w.vid) < 0.3)) return void (q.vilat = 0);
     const x = Math.sign(dx), halv = q.d.b / 2;
     q.vilat += DT;
     if (q.vilat < (q.hem ? N.hem : N.hem * 3)) return;
