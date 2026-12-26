@@ -228,3 +228,13 @@ test('muren rasar undan åt vänster när bollen slår igenom, så att hundarna 
   expect(hojd(13.5)).toBeCloseTo(RAMUR.topp, 1);
   v.frigor();
 });
+
+test('bilden på väggen: datorns Echo som står tätt intill Kåda backar, tar sats och kommer upp', async () => {
+  const v = await skapa(vidSkal(3, [...lostaFore(oken, 3), 'solsalen'])), M = iOknen(v).mumie, k = [new Kompis(true, true), new Kompis(true, true)], [x, z] = OKEN.mumie.marke;
+  stall(v, 1, x - 0.1, z + 0.07, OKEN.mumie.golv);
+  stall(v, 0, x + 0.55, z + 0.45, OKEN.mumie.golv);
+  let uppe = false;
+  for (let n = 0; n < steg(15) && !uppe; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]), (uppe = M.somPaBilden());
+  expect(uppe).toBe(true);
+  v.frigor();
+});
