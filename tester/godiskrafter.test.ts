@@ -109,7 +109,7 @@ test('tar kraften slut i hålet får hon komma ut först, och efter två missar 
   const g = v.frukt.lista[GODISNR[0][0]];
   stall(v, E, g.x, g.z);
   kor(v, 0.1, () => [STILLA, STILLA]);
-  expect(v.frukt.har[E]!.kvar).toBeGreaterThan(INST.frukt.tid + INST.fabrik.krafter.latt - 0.3);
+  expect(v.frukt.har[E]!.kvar).toBeGreaterThan(INST.frukt.tid + 2 * INST.fabrik.krafter.latt - 0.3);
 });
 test('var och en äter bara sitt eget godis, och det är borta när muren är öppen', async () => {
   const { v } = await framfor(0), [a, b] = GODISNR[0].map((n) => v.frukt.lista[n]);
