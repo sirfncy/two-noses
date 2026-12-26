@@ -3,8 +3,10 @@ import { beforeAll, expect, test } from 'vitest';
 import { skalX, type Block } from '../src/regler/bana';
 import { bitarna, inat, inne, omkrets, yta } from '../src/regler/strand';
 import { Varld } from '../src/regler/varld';
+import { tillSanden } from '../src/regler/oken/sandkant';
 import { HUNDAR } from '../src/karaktarer';
 import { KAPITEL } from '../src/varldar';
+import { OKEN } from '../src/varldar/oknen';
 
 // Öarnas form (`strand`): kropparna, bilden och datorns hund läser samma kant, och den får aldrig ta bort golvet under något.
 beforeAll(() => RAPIER.init());
@@ -57,4 +59,8 @@ test('den som står ytterst på kanten hittar in på ön', () => {
 
 test('två öar efter varandra har aldrig samma form', () => {
   for (const b of BANOR) for (const [n, q] of b.block.entries()) { const o = b.block[n + 1]; if (q.strand && o?.strand) expect(JSON.stringify([q.strand.horn, q.strand.bukter?.map((k) => k[0])])).not.toBe(JSON.stringify([o.strand.horn, o.strand.bukter?.map((k) => k[0])])); }
+});
+
+test('vikarna i den heta sanden gör den bara mindre: det som var svalt är fortfarande svalt', () => {
+  for (const y of OKEN.hetta.falt) for (let x = -13.8; x <= 13.8; x += 0.3) for (let z = y[2] - 3; z <= y[3] + 3; z += 0.3) if (tillSanden(y, x, z) < 0) expect(x >= y[0] && x <= y[1] && z >= y[2] && z <= y[3], `(${x.toFixed(1)}, ${z.toFixed(1)})`).toBe(true);
 });

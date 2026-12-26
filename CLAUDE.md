@@ -250,6 +250,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 
 - Reglerna samlas i `src/regler/oknen.ts` (läs dem med `iOknen(v)`), en fil per idé i `src/regler/oken/`. Tiderna ligger i `INST.oken` och platserna i `OKEN` och konstanterna överst i banfilen. `samspel.ts` är gemensam: `Lugnet` gör det snällare efter två missar och `Ihop` ser om båda trycker samtidigt.
 - Solen i bild är samma sol som i reglerna. Het sand är farlig bara där det är sol, så inget annat än stolparna i reglerna får kasta skugga på den.
+- Kanten runt den heta sanden är vikar (`src/regler/oken/sandkant.ts`), och reglerna och bilden läser samma. Fråga `paSanden()`, aldrig fältets raka mått. Vid soluret är vikarna grunda: en meter djupare och någon hinner över utan sin vän, det testas.
 - Krafterna är kaktussaften (fart, `kaktussaft.ts`) och skarabén (styrka, `bollen.ts`). Glansen runt hunden är `Kraftglans` i `src/spelskarm/oken/krafter.ts`.
 - Bilden börjar i `src/spelskarm/oknvy.ts`, med en `Del` per pussel i `src/spelskarm/oken/`. `mark.ts` är hela sanden: fråga `yta(x, z)`. `stamning.ts` är ljuset och kamerans lägen, `himmel.ts` den målade himlen, `form.ts` och `tempel.ts` formerna, och `Stilla` lägger ihop allt som står still.
 - I grottan är det mörkt på riktigt: Kåda bär facklan i svansen, och det som lyser går genom `lyktor`. Nollställ dem när grottan är slut.
