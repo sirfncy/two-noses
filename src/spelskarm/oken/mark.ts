@@ -33,7 +33,10 @@ const isjon = (x: number, z: number) => 1 - mjuk(Math.hypot((x - SJO.x) / SJO.rx
 /** Drivan mot den gamla muren: 1 där den är som högst. */
 const drivan = (x: number, z: number) => (z > DRIVA.fot || z < DRIVA.kron - 0.8 ? 0 : (x > DRIVA.x0 ? 1 : x < DRIVA.kant ? 0 : (1 - Math.cos(((x - DRIVA.kant) / (DRIVA.x0 - DRIVA.kant)) * Math.PI)) / 2) * klam((DRIVA.fot - z) / (DRIVA.fot - DRIVA.kron)));
 /** Den lösa sanden ritas för sig, i `lossand.ts`. Där går den vanliga marken ner under den, i en ojämn kant. */
-const losa = (x: number, z: number) => { const n = (brus(x * 0.34, 4, z * 0.5) - 0.5) * 1.1 + (brus(x * 1.1, 7, 2) - 0.5) * 0.5; return mjuk(Math.min(LOS.z0 - z, z - LOS.z1) - 0.2 + n, -0.4, 0.4) * (1 - mjuk(Math.abs(x) - vik(x, z), 14.1, 14.7)); };
+const losin = (x: number, z: number) => Math.min(LOS.z0 - z, z - LOS.z1) - 0.2 + (brus(x * 0.34, 4, z * 0.5) - 0.5) * 1.1 + (brus(x * 1.1, 7, 2) - 0.5) * 0.5;
+const losa = (x: number, z: number) => mjuk(losin(x, z), -0.4, 0.4) * (1 - mjuk(Math.abs(x) - vik(x, z), 14.1, 14.7));
+/** Så mycket av den lösa sandens egen färg som syns: 0 vid kanten, där den ser ut som marken bredvid, och 1 en bit in. */
+export const loston = (x: number, z: number) => mjuk(Math.min(losin(x, z), KANT - 0.2 - Math.abs(x) + vik(x, z)), -0.3, 1.3);
 /** Marken i en punkt. */
 export function yta(x: number, z: number) {
   if (ruta(x, z, DAMM.x0, DAMM.x1, DAMM.z1, DAMM.z0) < -0.004) return -1.7;

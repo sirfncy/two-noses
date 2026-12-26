@@ -6,8 +6,9 @@ import { Samling } from '../kontor/samling';
 import { Visare } from '../pilar';
 import { Ring } from '../ringar';
 import { klam, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
-import { F, STEN, varmt } from './farg';
+import { F, SANDGRUND, STEN, varmt } from './farg';
 import { kruka, obelisk, P, tona, type G, type V3 } from './form';
+import { loston } from './mark';
 
 /** Den lösa sanden: blek, sidenlen och aldrig helt stilla. Den ger efter under tassarna, bubblar av luft och snurrar långsamt i en virvel på slutet. */
 const { sin, cos } = Math, VZ = (LOS.virvel + LOS.z1) / 2 - 0.4;
@@ -25,6 +26,9 @@ lc=mix(lc,${glsl('#c18a4f')},smoothstep(.62,.95,lm)*(.35+.45*vir));lc=mix(lc,${g
 lc*=mix(1.,.8,vir*(1.-smoothstep(0.,.55,lr)));
 for(int i=0;i<2;i++){float d=length(vRum-grop[i].xy),rk=sin(d*8.-tid*4.);lc=mix(lc,${glsl('#b98148')},smoothstep(.5,.95,rk)*exp(-d*.7)*grop[i].z);lc=mix(lc,vec3(1.,.98,.9),smoothstep(.5,.95,-rk)*exp(-d*.7)*grop[i].z);}
 float bk=length(vRum-bubbla.xy)/bubbla.w;lc=mix(lc,vec3(1.,.985,.93),(1.-smoothstep(.2,1.05,bk))*smoothstep(.02,.2,bubbla.z)*.7);
+// Ytterst är den som marken bredvid, så att kanten är mjuk.
+if(vColor.r<.999){const float stenlagt=0.;${SANDGRUND}
+lc=mix(sand,lc,vColor.r);}
 diffuseColor.rgb=lc;`, { huvud: 'uniform vec4 grop[2],bubbla;\n', uniformer: { grop: { value: grop }, bubbla: { value: bubbla } }, horn: [`${HOJD}\n`, `
 float le=.16,l0=losh(position.xz);transformed.y+=l0;vNormal=normalize(normalMatrix*vec3((l0-losh(position.xz+vec2(le,0.)))/le,1.,(l0-losh(position.xz+vec2(0.,le)))/le));
 `] });
@@ -43,7 +47,9 @@ export function lossand(s: Scen): Del {
   const { vy, o, liten, stor, fast } = s, q = o.los, H = vy.v.hundar, saker = new Samling(0.045);
   // Själva sanden: ett nät som ger efter. Marken runt om går ner under den i en ojämn kant.
   const g = new THREE.PlaneGeometry(37.6, LOS.z0 - LOS.z1 + 2.2, 104, 72).rotateX(-P / 2).translate(0, 0, (LOS.z0 + LOS.z1) / 2);
-  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3));
+  const pg = g.attributes.position, ton = new Float32Array(pg.count * 3);
+  for (let i = 0; i < pg.count; i++) ton.fill(loston(pg.getX(i), pg.getZ(i)), i * 3, i * 3 + 3);
+  g.setAttribute('color', new THREE.BufferAttribute(ton, 3));
   const m = new THREE.Mesh(g, losfarg);
   m.receiveShadow = true;
   m.frustumCulled = false;

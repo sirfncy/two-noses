@@ -47,6 +47,8 @@ export function hangSvans(hund: Hund, till: THREE.Vector3, sving: number, strack
 /** Lianerna över gyttjan: grenarna de hänger i, knopparna man griper i, och bladen som studsar tillbaka den som släpper för tidigt. */
 export function lianerna(s: Scen): Del {
   const { vy, d, liten, stor, fast } = s, LUFT = snitt('', 'djungelgren'), { lian: L } = d, D = L.d, H = vy.v.hundar, sam = new Samling(0.045);
+  // Den extra öppningen är öppen från början. Stängs den inte blir det ett hål i grenen rakt framför kameran.
+  LUFT.iris.value.w = 0;
   // Grova grenar tvärs över ravinen, från jätteträden på var sin sida. Ingen lian hänger i luften.
   const farg = (x: number, y: number, z: number) => (y > 0.1 && brus(x * 0.7, 3, z) > 0.52 ? '#93c455' : brus(x * 0.9, y * 3, z * 3) > 0.55 ? F.barkmork : F.bark);
   const grenar: { g: THREE.Object3D; z: number; upp: number }[] = [];
@@ -86,6 +88,8 @@ export function lianerna(s: Scen): Del {
   const marken = [new Tassplats(vy, 'skall', -1, 0, 0, 'hall', 1, 1.1), new Tassplats(vy, 'klibb', 1, 0, 0, 'hall', 1.1, 1.2)];
   const lera = [{ x: 0, z: -50, t: 9 }, { x: 0, z: -50, t: 9 }];
   let strack = 0, los = 0;
+  // Den som hänger i nästa lian gungar tillbaka över gränsen. Då ska det som redan är på väg upp inte komma ner igen.
+  const forbi = (z: number, redan: boolean) => H.every((h) => h.z < z || (redan && !!h.ombord));
   return {
     rita(bild, t, dt) {
       lera.forEach((q) => (q.t += dt));
@@ -93,18 +97,20 @@ export function lianerna(s: Scen): Del {
       strack = mot(strack, +(L.stracker || L.fangad), 9, dt);
       // Den lossade lianen väntar in den stora innan den svingar ut. Så länge guppar den, så att det syns att skallet hjälpte.
       los = mot(los, L.lossad && !L.l[5].pa.length && !L.l[5].w ? 0.1 : 0, 5, dt);
+      // Grenen sviktar upp ur bilden när båda har släppt den och är förbi, aldrig medan någon hänger i den. Lianerna följer med, annars hänger de kvar i luften.
+      for (const q of grenar) (q.upp = mot(q.upp, +(D.lianer.every((p, n) => p.z !== q.z || !L.l[n].pa.length) && forbi(q.z - 6.5, q.upp > 0)), 1.6, dt)), (q.g.position.y = q.upp * 8);
       slangar.forEach((q, n) => {
-        const p = D.lianer[n], l = L.l[n], tom = !l.pa.length;
+        const p = D.lianer[n], l = L.l[n], tom = !l.pa.length, lyft = 8 * (grenar.find((g) => g.z === p.z)?.upp ?? 0);
         q.slap = mot(q.slap, klam(l.w * 0.32, -0.6, 0.6), 7, dt);
         // När båda har kommit förbi drar den ihop sig upp mot grenen, så att den inte hänger framför kameran.
-        q.bort = mot(q.bort, +(tom && Math.max(H[0].z, H[1].z) < p.z - 6), 3, dt);
+        q.bort = mot(q.bort, +(tom && forbi(p.z - 6, q.bort > 0)), 3, dt);
         q.sl.g.visible &&= q.bort < 0.97;
         const vaj = (tom ? Math.sin(t * 1.1 + n * 1.7) * 0.03 : 0) + (n === 5 ? Math.sin(t * 4.2) * los : 0);
         // Mitten av lianen kommer lite efter änden, så att den kröker sig.
-        q.punkter.forEach((u, i) => { const k = i / 11, v = l.v + vaj * k - q.slap * 0.34 * Math.sin(k * P) * (tom ? 0.4 : 1), r = (p.l + 0.5) * k * (1 - q.bort); u.set(p.x + Math.sin(k * 9 + n) * 0.05, p.y + 0.3 - Math.cos(v) * r, p.z + Math.sin(v) * r); });
+        q.punkter.forEach((u, i) => { const k = i / 11, v = l.v + vaj * k - q.slap * 0.34 * Math.sin(k * P) * (tom ? 0.4 : 1), r = (p.l + 0.5) * k * (1 - q.bort); u.set(p.x + Math.sin(k * 9 + n) * 0.05, p.y + lyft + 0.3 - Math.cos(v) * r, p.z + Math.sin(v) * r); });
         q.sl.satt(q.punkter, (i) => q.tjock * (1.25 - 0.35 * (i / 11)) + (i % 3 === 0 ? 0.016 : 0));
         const vinkel = l.v + vaj;
-        q.grepp.forEach((g, k) => { const [x, y, z] = L.ande(n, q.grepp.length > 1 && !k ? 1.7 : 0.12, vinkel); g.g.position.set(x, y + q.bort * p.l, z); g.g.visible = q.bort < 0.5; g.g.rotation.x = -vinkel; const vill = !L.klar && knappar[n]?.[g.vem === 'skall' ? 0 : 1] && !l.pa.includes(g.vem === 'skall' ? liten : stor); g.g.scale.setScalar(1 + (vill ? 0.07 + 0.07 * Math.sin(t * 4 + n) : 0)); });
+        q.grepp.forEach((g, k) => { const [x, y, z] = L.ande(n, q.grepp.length > 1 && !k ? 1.7 : 0.12, vinkel); g.g.position.set(x, y + lyft + q.bort * p.l, z); g.g.visible = q.bort < 0.5; g.g.rotation.x = -vinkel; const vill = !L.klar && knappar[n]?.[g.vem === 'skall' ? 0 : 1] && !l.pa.includes(g.vem === 'skall' ? liten : stor); g.g.scale.setScalar(1 + (vill ? 0.07 + 0.07 * Math.sin(t * 4 + n) : 0)); });
         q.topp.position.copy(q.punkter[11]);
         q.topp.visible = q.bort < 0.5;
         q.topp.rotation.x = -vinkel;
@@ -115,13 +121,11 @@ export function lianerna(s: Scen): Del {
           k.rita(t, dt, !L.klar && !L.over[i] && !l.pa.includes(i) && !h.ombord && h.z > p.z && h.z < p.z + 13, Math.hypot(h.x - x, h.z - z) < 3.2);
         });
       });
-      // Grenen sviktar upp ur bilden när båda har släppt den och är förbi.
-      for (const q of grenar) (q.upp = mot(q.upp, +(Math.max(H[0].z, H[1].z) < q.z - 6.5), 1.6, dt)), (q.g.position.y = q.upp * 8);
       // Den sista lianen är fastbunden i knoppen tills den lilla skäller.
       knopp.scale.setScalar(L.lossad ? 0.7 : 1 + 0.06 * Math.sin(t * 4));
       knopp.rotation.z = L.lossad ? 0 : Math.sin(t * 2.2) * 0.08;
       // När båda är förbi sviktar kvisten upp ur bilden, så att den inte skymmer den stora dinosaurien.
-      kvist.position.y = 7 * mjuk(-Math.max(H[0].z, H[1].z), 465, 477);
+      kvist.position.y = 7 * mjuk(kz - Math.max(H[0].z, H[1].z), -8, 4);
       knopp.position.y = ky + kvist.position.y;
       skallknapp.rita(t, dt, !L.lossad && L.over[liten], Math.hypot(H[liten].x - kx, H[liten].z - kz) < 6);
       for (const i of [liten, stor]) {

@@ -117,7 +117,7 @@ export function langhalsarna(s: Scen): Del {
   // Melonen hänger i en gren över vattnet, och blir en väg.
   const melon = ett.lagg(vy, [kantad(farga(new THREE.SphereGeometry(1.35, 26, 16).scale(1, 0.9, 1), meloncolor)), kantad(pa(cyl(0.07, 0.12, 0.4, '#6a9a3f', 7), 0, 1.35, 0), 0.7)], ...K.melon);
   const halvor = K.halvor.map(([x, z, r], n) => ett.lagg(vy, n === 1 ? [halvmelon(r), pa(vattenring(r * 1.05), 0, -1.38, 0)] : [halvmelon(r), pa(vattenring(r * 1.05), 0, -1.38, 0)], x, -4, z));
-  fast.stort.lagg(ihop([kantad(ror([[-22, 9, -23], [-15, 10.6, -22.4], [-9, 10.9, -21.8], [-3.6, 10.6, -21.4]], 0.34, (x, y, z) => (brus(x, y * 3, z * 3) > 0.55 ? F.barkmork : F.bark), 14, 8)), ...[-12, -8, -5.4, -3.2].map((x, i) => pa(lov(1.1 + (i % 2) * 0.3, i, 0.6), x, 11.1, -21.8))]), 0, 0, 0);
+  fast.stort.lagg(ihop([kantad(ror([[-22, 9, -23], [-15, 10.6, -22.4], [-9, 10.9, -21.8], [-3.6, 10.6, -21.4]], 0.34, (x, y, z) => (brus(x, y * 3, z * 3) > 0.55 ? F.barkmork : F.bark), 14, 8)), ...[-12, -8, -5.4, -3.2].map((x, i) => pa(lov(1.1 + (i % 2) * 0.3, i, 0.6, undefined, 5), x, 11.1, -21.8))]), 0, 0, 0);
   ett.bygg(vy, -14, 34);
   const snoren = new Repen(90, 0.06);
   vy.rot.add(snoren.g);
@@ -126,7 +126,7 @@ export function langhalsarna(s: Scen): Del {
   const S = skallra.d, frukter = S.frukter.map((q, n) => tva.lagg(vy, [
     kantad(pa(farga(new THREE.SphereGeometry(0.62, 18, 12), (_x, y) => (y > 0.3 ? '#8fd0ff' : Math.abs(y) < 0.1 ? '#fff6df' : n > 1 ? '#2f74d6' : '#3f97ee')), 0, 0, 0)), kantad(pa(cyl(0.05, 0.16, 0.34, GRON.mellan, 7), 0, 0.68, 0), 0.7), ...[0, 1, 2, 3].map((i) => kantad(pa(boll(0.2, GRON.gras, 7), Math.sin(i * 1.57) * 0.24, 0.55, Math.cos(i * 1.57) * 0.24, [0.5, i * 1.57, 0], [0.6, 0.3, 1.2]), 0.5)),
   ], ...q));
-  S.frukter.forEach(([x, y, z], n) => fast.stort.lagg(ihop([kantad(ror([[-23, y + 4, z + 1], [-16, y + 5, z + 0.4], [x - 2, y + 4.6, z], [x + 1.6, y + 4.1, z]], 0.26, (a, b, e) => (brus(a, b * 3, e * 3 + n) > 0.55 ? F.barkmork : F.bark), 12, 7)), ...[-0.6, 1.2].map((u, i) => pa(lov(0.9, i + n * 2, 0.6), x + u, y + 4.6, z + 0.2))]), 0, 0, 0));
+  S.frukter.forEach(([x, y, z], n) => fast.stort.lagg(ihop([kantad(ror([[-23, y + 4, z + 1], [-16, y + 5, z + 0.4], [x - 2, y + 4.6, z], [x + 1.6, y + 4.1, z]], 0.26, (a, b, e) => (brus(a, b * 3, e * 3 + n) > 0.55 ? F.barkmork : F.bark), 12, 7)), ...[-0.6, 1.2].map((u, i) => pa(lov(0.9, i + n * 2, 0.6, undefined, 5), x + u, y + 4.6, z + 0.2))]), 0, 0, 0));
   const takt = new Taktring(0.86, 'skall');
   vy.rot.add(takt.g);
   const skallknapp = knappover(vy, 'skall', 0, 0, 0, 0.66), pahuvudet = knappover(vy, 'klibb', 0, 0, 0, 0.78);

@@ -48,16 +48,19 @@ outgoingLight+=vec3(1.,.86,.5)*pow(max(dot(normal,hv),0.),26.)*.55;`);
 /** Det som lyser helt av sig själv: lampor, tecken och solens boll. Färgen i hörnen är ljuset. */
 export const ljusfarg = new THREE.MeshBasicMaterial({ vertexColors: true });
 
+/** Den vanliga sandens färg, `sand`. Den lösa sanden läser samma, så att den kan gå över i marken utan en skarp kant. */
+export const SANDGRUND = `float vd=n3(vec3(vQ.x*.15+vQ.z*.05,2.,vQ.z*.27)),st=n3(vec3(vQ.x*.055+3.,9.,vQ.z*.07)),fi=n3(vec3(vQ.x*1.4+vQ.z*.3,5.,vQ.z*3.1));
+float ri=sin((vQ.z*1.55+vQ.x*.5+n3(vec3(vQ.x*.22,4.,vQ.z*.22))*5.2)*3.1416),kr=smoothstep(.25,.95,ri)*smoothstep(.36,.62,n3(vec3(vQ.x*.09+7.,6.,vQ.z*.1)));
+vec3 sand=mix(${glsl(SAND.mellan)},${glsl(SAND.ljus)},smoothstep(.2,.8,vd*.7+fi*.3));
+sand=mix(sand,${glsl(SAND.rosa)},smoothstep(.5,.82,st)*.62);
+sand*=mix(vec3(1.),vec3(.95,.86,.83),kr*(1.-stenlagt)*.8);`;
 /**
  * Sanden. I varje hörn ligger `slag`: het i solen, stenlagd, hur grönt det är och hur djupt i en sänka det ligger.
  * Het sand i solen är orange och darrar. I skuggan är samma sand blå och alldeles lugn, så att det syns var man kan gå.
  */
 export const sandfarg = varmt('okensand', `
-float vd=n3(vec3(vQ.x*.15+vQ.z*.05,2.,vQ.z*.27)),st=n3(vec3(vQ.x*.055+3.,9.,vQ.z*.07)),fi=n3(vec3(vQ.x*1.4+vQ.z*.3,5.,vQ.z*3.1));
-float ri=sin((vQ.z*1.55+vQ.x*.5+n3(vec3(vQ.x*.22,4.,vQ.z*.22))*5.2)*3.1416),kr=smoothstep(.25,.95,ri)*smoothstep(.36,.62,n3(vec3(vQ.x*.09+7.,6.,vQ.z*.1)));
-vec3 sand=mix(${glsl(SAND.mellan)},${glsl(SAND.ljus)},smoothstep(.2,.8,vd*.7+fi*.3));
-sand=mix(sand,${glsl(SAND.rosa)},smoothstep(.5,.82,st)*.62);
-sand*=mix(vec3(1.),vec3(.95,.86,.83),kr*(1.-vS.y)*.8);
+float stenlagt=vS.y;
+${SANDGRUND}
 sand=mix(sand,${glsl(SAND.mork)},vS.w*.55);
 // Stenläggningen: plattor i ojämna rader, var och en med sin egen ton.
 float plan=smoothstep(.42,.58,vS.y+(fi-.5)*.3);
