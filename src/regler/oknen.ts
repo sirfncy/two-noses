@@ -132,7 +132,7 @@ export class Oknen implements Tillagg {
   }
   handling(h: HundLage, i: 0 | 1): Extract<Handling, { typ: 'egen' }> | null {
     const klase = this.karavan.handling(h, i);
-    if (klase) return { typ: 'egen', id: klase };
+    if (klase) return { typ: 'egen', id: klase, ...(klase === 'klasen' && { bett: { x: this.karavan.d.mur.klase[0], z: this.karavan.d.mur.klase[1], y: this.karavan.d.mur.topp + 0.8 } }) };
     if (this.ritt.pa[i]) return null;
     if (this.kameler.vid(h, i)) return { typ: 'egen', id: 'kamel' };
     if (this.oasritt.vid(h)) return { typ: 'egen', id: 'oasritt' };

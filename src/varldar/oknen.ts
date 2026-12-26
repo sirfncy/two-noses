@@ -101,7 +101,7 @@ export const OKEN: Okenplan = {
     socklar: [[OBELISK.x, OBELISK.z, 2.2, 1.9]],
   },
   solur: { visare: VISARE, o: O, lyssnar: { x: O[0], z: O[1], r: 2.4 }, rad: RAD, vag: { x: 8.6, vanster: DAMM.x1, fran: SAND.h0, till: SAND.h1 }, fram: SAND.v0, bortom: SAND.v1 },
-  port: { z: -51, b: 6, sol: [0, 8.6, 2.6], snacka: [-6.4, -46.6], rep: [6.6, -46.8], slut: SAND.natt1 },
+  port: { z: -51, b: 6, sol: [0, 8.6, 2.6], snacka: [-6.4, -46.6], rep: [4.4, -46.7], trissa: [5.85, -49.85], slut: SAND.natt1 },
   // Två par kaktusar: ett på den svala platsen innanför porten och ett mitt ute på den heta sanden.
   saft: { port: -51.6, borjan: SAND.natt0, slut: SAND.natt1, spar: 3.6, par: [{ flaska: [-6.6, -55.4], kudde: [4.2, -54.8] }, { flaska: [-7, -69.4], kudde: [3.6, -68.6] }] },
   dyn: { x: 12.7, z: -33.05, r: 0.9, stolpe: 'skugga4', tag: 2 },
@@ -331,7 +331,7 @@ const moment: Moment[] = [
     id: 'solporten', scen: 0, z: -46.6, klar: (v) => o(v).port.oppen > 0,
     // Den lilla skäller upp sin halva tre hack, och det sista när vännens halva är på väg in.
     skall: (v) => { const q = o(v).port; return { x: OKEN.port.snacka[0] + 0.3, z: OKEN.port.snacka[1] + 1.7, nara: 0.6, gor: q.hack < INST.oken.mane.hack - 1 || q.gul > 0.6 ? 'skall' : undefined }; },
-    klibb: (v) => { const q = o(v).port; return { x: OKEN.port.rep[0] - 0.4, z: OKEN.port.rep[1] + 1.4, nara: 0.4, gor: q.hack >= 2 || q.haller ? 'hall' : undefined }; },
+    klibb: (v) => { const q = o(v).port; return { x: OKEN.port.rep[0] - 0.2, z: OKEN.port.rep[1] + 0.35, nara: 0.4, gor: q.hack >= 2 || q.haller ? 'hall' : undefined }; },
   },
   {
     // De ger varandra saft, springer ihop och ger varandra mer mitt på fältet.
