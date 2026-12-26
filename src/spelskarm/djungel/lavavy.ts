@@ -45,7 +45,7 @@ export function lava(s: Scen): Del {
   }));
   sam.bygg(vy, -879 - JAKTEN, 116);
   // Vattnet som sprutar: två strålar räcker, för bara en källa i taget är i gång.
-  const vit = new THREE.Color('#d8f6ff'), bla = new THREE.Color('#38b6ea'), stralar = [0, 1].map(() => { const q = new Slang(14, 8, (i, j) => ((i + j * 2) % 5 < 1 ? vit : bla), 0.03); vy.rot.add(q.g); return q; });
+  const vit = new THREE.Color('#d8f6ff'), bla = new THREE.Color('#38b6ea'), stralar = [0, 1].map(() => { const q = new Slang(14, 8, (i, j) => ((i + j * 2) % 5 < 1 ? vit : bla), 0.03); vy.rot.add(q.g); q.g.visible = false; return q; });
   const knappar = L.kallor.map((q) => knappover(vy, q.vem === 'liten' ? 'skall' : 'klibb', q.x, 2.9, q.z, 0.68)), kapselknapp = buskar.map((b) => b.map((q) => knappover(vy, q.vem, q.x, 0, q.z, 0.66)));
   const glans = [new Kraftglans(vy, '#a8f04a', '#f6ffb8', 0.52), new Kraftglans(vy, '#a8f04a', '#f6ffb8', 0.75)], sitt = [new Tassplats(vy, 'skall', 0, 0, 0, null, 1, 1), new Tassplats(vy, 'klibb', 0, 0, 0, null, 1, 1)];
   L.kallor.forEach((q, n) => { if (q.vem === 'stor') vy.grepp.set('vatten' + n, () => ({ p: [q.x, 0.72, q.z], r: 0.58, ut: 0.5 })); });

@@ -44,7 +44,7 @@ test.each(LAGEN)('lag %s klarar alla tre omgångarna, i ordning, på ett par min
   for (const n of [1, 2, 3]) expect(tider[n], `omgång ${n}`).toBeGreaterThan(14), expect(tider[n], `omgång ${n}`).toBeLessThan(70);
   expect(tid).toBeGreaterThan(60), expect(tid).toBeLessThan(170);
   for (const t of ['spannet1', 'spannet2', 'spannet3', 'kronan', 'kronanpa', 'dorroppen']) expect(typer.has(`kontor:${t}`), t).toBe(true);
-}, 60000);
+});
 test('han sover tills båda är inne i rummet', async () => {
   const v = await start(), q = laget(v).katt;
   for (const i of HUND) {
@@ -63,7 +63,7 @@ test('ingen klarar en omgång ensam', async () => {
     for (let t = 0; t < 45; t += DT) v.steg(i ? [STILLA, k.las(v, 1)] : [k.las(v, 0), STILLA]);
     expect({ i, del: q.del }).toEqual({ i, del: 1 });
   }
-}, 60000);
+});
 test('dörren öppnas av honom, efter att kronan har landat på den storas huvud', async () => {
   const v = await start(), q = laget(v).katt, tid: Record<string, number> = {};
   spela(v, 'två', exakt, 240, (t) => { for (const h of v.handelser) if (/kronan|dorroppen|spinner/.test(h.typ)) tid[h.typ.slice(7)] = t; });
@@ -71,13 +71,13 @@ test('dörren öppnas av honom, efter att kronan har landat på den storas huvud
   expect(tid.dorroppen).toBeGreaterThan(tid.kronanpa);
   // Han har gått åt sidan, så att vägen till dörren är fri.
   expect(Math.abs(q.kropp.x - UTGANG.x)).toBeGreaterThan(5);
-}, 60000);
+});
 test.each(LAGEN)('lag %s: den som är sen, eller trycker på allt, klarar det också', async (lag) => {
   for (const [namn, ny, hogst] of [['0,25 s sen', () => sen(0.25), 170], ['0,45 s sen', () => sen(0.45), 220], ['0,8 s sen', () => sen(0.8), 280], ['hamrar', hamrar, 220]] as [string, (f: number) => Spelare, number][]) {
     const v = await start(lag), q = laget(v).katt, tid = spela(v, lag, ny, hogst);
     expect({ lag, namn, klar: v.klar, del: q.del, tid: Math.round(tid) }).toEqual({ lag, namn, klar: true, del: 5, tid: Math.round(tid) });
   }
-}, 200000);
+});
 test('en miss tar aldrig ifrån dem en omgång som är klar, och hjälpen växer för varje miss', async () => {
   const v = await start(), q = laget(v).katt;
   let hogst = 0;
@@ -88,7 +88,7 @@ test('en miss tar aldrig ifrån dem en omgång som är klar, och hjälpen växer
   // Från den andra missen blir han lugnare för varje gång.
   expect(lugn[1]).toBe(1);
   for (let n = 2; n < 6; n++) expect(lugn[n]).toBeGreaterThan(lugn[n - 1]);
-}, 60000);
+});
 test('ingen hund står inne i tassen som ligger på golvet', async () => {
   const v = await start(), q = laget(v).katt, T = K.tass, inne = [0, 0];
   let langst = 0, varv = 0;
@@ -105,7 +105,7 @@ test('ingen hund står inne i tassen som ligger på golvet', async () => {
   expect(varv).toBeGreaterThan(300);
   // Ett ögonblick, medan den trycker undan dem.
   expect(langst).toBeLessThan(0.35);
-}, 60000);
+});
 test('efter att ha dragit och tryckt hur som helst går det alltid att fortsätta', async () => {
   for (const fro of [1, 2, 3, 4]) {
     const v = await start(), q = laget(v).katt;
@@ -115,7 +115,7 @@ test('efter att ha dragit och tryckt hur som helst går det alltid att fortsätt
     const tid = spela(v, 'två', exakt, 200);
     expect({ fro, klar: v.klar, tid: Math.round(tid) }).toEqual({ fro, klar: true, tid: Math.round(tid) });
   }
-}, 200000);
+});
 test('en sparning från förr öppnar kapitlet vid rätt skål, och matchen börjar om från sin egen skål', async () => {
   const v = await start(), q = laget(v).katt;
   expect(q.del).toBe(0);

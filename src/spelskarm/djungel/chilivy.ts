@@ -1,25 +1,25 @@
 import * as THREE from 'three';
 import { INST } from '../../installningar';
-import { BRUS, boll, cyl, farga, ihop, kantad, pa, ror, slump, tiden } from '../former';
+import { boll, cyl, farga, ihop, kantad, pa, ror, slump, tiden } from '../former';
 import { Samling } from '../kontor/samling';
 import { Kraftglans } from '../oken/krafter';
 import { Lagor } from '../oken/lagor';
 import { VEMFARG } from '../ringar';
 import { blanda, darr, klam, knappover, mjuk, nara, Tassplats, type Del, type Scen } from './del';
-import { skarm } from '../kontor/snitt';
+import { skarm, titthal } from '../kontor/snitt';
 import { snar } from './aggvy';
 import { F, GRON } from './farg';
 import { mossten, ormbunke, P, type G, type V3 } from './vaxter';
 
 const N = INST.dino.chili;
-/** Vatten som faller eller sprutar: vita och blågröna stråk. `delad` öppnar en lucka i mitten, och `mangd` är hur mycket det är. */
+/** Vatten som faller eller sprutar: vita och blågröna stråk, med ett titthål när en hund är bakom det. `delad` öppnar en lucka i mitten, och `mangd` är hur mycket det är. */
 export function strom(ner: number, ljus = '#f2fffb', mork = '#5cc4c0') {
-  const u = { tid: tiden, delad: { value: 0 }, mangd: { value: 1 }, ner: { value: ner }, a: { value: new THREE.Color(ljus) }, b: { value: new THREE.Color(mork) } };
+  const u = { tid: tiden, delad: { value: 0 }, mangd: { value: 1 }, ner: { value: ner }, a: { value: new THREE.Color(ljus) }, b: { value: new THREE.Color(mork) }, ...titthal.uniformer() };
   return { u, m: new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: u,
     vertexShader: 'varying vec2 vU;varying vec3 vV;void main(){vU=uv;vec4 q=modelMatrix*vec4(position,1.);vV=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
-    fragmentShader: `${BRUS}uniform float tid,delad,mangd,ner;uniform vec3 a,b;varying vec2 vU;varying vec3 vV;
-void main(){float x=abs(vU.x-.5)*2.,lucka=delad*.72,h=smoothstep(lucka-.04,lucka+.1,x+smoothstep(.45,.62,vU.y)*2.);
+    fragmentShader: `${titthal.huvud}uniform float tid,delad,mangd,ner;uniform vec3 a,b;varying vec2 vU;
+void main(){${titthal.oppet}float x=abs(vU.x-.5)*2.,lucka=delad*.72,h=smoothstep(lucka-.04,lucka+.1,x+smoothstep(.45,.62,vU.y)*2.);
 float s=n3(vec3(vU.x*9.,vU.y*1.6+tid*ner,2.)),t=n3(vec3(vU.x*26.,vU.y*3.4+tid*ner*1.7,7.));
 vec3 c=mix(b,a,smoothstep(.36,.64,s*.6+t*.5));c=mix(c,vec3(1.),smoothstep(.16,.0,vU.y)*.8);
 float o=(.62+.34*smoothstep(.4,.6,t))*h*smoothstep(1.,.93,x)*step(vU.y,mangd+.12*(t-.5));if(o<.02)discard;gl_FragColor=vec4(c,o);
@@ -142,7 +142,8 @@ export function chilin(s: Scen): Del {
       stralar.forEach((q, n) => {
         const k = chili.sprutar[n], [x, z] = C.gejsrar[n], tryck = noje.tryck[n];
         q.g.visible = k > 0.03;
-        const h = (3.3 + Math.sin(t * 7 + n) * 0.25 + Math.sin(t * 3.1) * 0.2) * k;
+        // När båda har kommit förbi sjunker strålen, annars står den mellan kameran och dem.
+        const h = (3.3 + Math.sin(t * 7 + n) * 0.25 + Math.sin(t * 3.1) * 0.2) * k * (1 - 0.86 * mjuk(z - Math.max(L.z, G.z), -0.2, 1));
         q.m.scale.set(1 + 0.1 * Math.sin(t * 9), Math.max(0.05, h), 1 + 0.1 * Math.cos(t * 8));
         // Kronan i toppen.
         const topp2 = hal[n];

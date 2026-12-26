@@ -105,10 +105,10 @@ export class Fjallkamera {
       const upp = mot(mot(8.5, lavin.lage === 'rasar' ? 5.2 : 8.2, f), 9.2, sida), blick = lavin.lage === 'rasar' ? 5.5 : 1.4;
       return { namn: 'lavinen', lage: [x * 0.4 + sida * bort * 0.92, mot(lavin.hojd(zz), mark, f) + upp, kz], mal: [x * 0.6, lavin.hojd(zz) + mot(0.9, blick, f), zz + mot(-3.2, 2.5, f)], f: 9, vikt: 1, fov: mot(36, 43, f) };
     }
-    // I liften åker kameran bakom dem, strax över linan, så att det som kommer syns i god tid.
+    // I liften åker kameran bakom dem, strax över linan och till vänster om den, så att det som kommer syns i god tid och ingen bjälke går framför hundarna.
     if (lift.lage === 'aker' || lift.lage === 'kanar') {
       const zz = mot(lift.forrZ, lift.z, vy.andel), hx = mot(lift.forrX, lift.x, vy.andel), kz = zz + 10.6 * smal;
-      return { namn: 'liften', lage: [hx * 0.5 - 1.9, lift.hojd(zz) + 6.9, kz], mal: [hx * 0.7 - 0.2, lift.hojd(zz - 5) + 0.4, zz - 5], f: 5, vikt: 1 };
+      return { namn: 'liften', lage: [hx * 0.5 - 2.4, lift.hojd(zz) + 6.9, kz], mal: [hx * 0.7 - 0.3, lift.hojd(zz - 5) + 0.4, zz - 5], f: 5, vikt: 1 };
     }
     // Uppe på toppen ligger kameran lågt, med bergen och norrskenet rakt fram.
     if (z < -1106) {
@@ -160,12 +160,13 @@ export class Fjallkamera {
       const bort = (9.4 + Math.max(0, isar - 6) * 0.7) * smal;
       return { namn: 'platan', lage: [x * 0.9, rulle.d.vall.y + 6.9 + (bort - 9.4) * 0.45, z + bort], mal: [x * 0.94, rulle.d.vall.y + 0.5, z - 2.2], f: 2.6, vikt: 1 };
     }
-    // På den blanka isen ligger den högt, så att hela rummet syns och man kan räkna ut var man stannar.
+    // På den blanka isen syns hela rummet först, så att man kan räkna ut var man stannar. Den kommer närmare när hundarna har kommit längre in, och ser hela tiden det som är kvar.
     const rum = blankrum(v);
     if (rum) {
-      // Från tre meter snö framför isen till en bit bakom den bortre väggen, i sextio graders lutning.
-      const { y } = (v.egna as Fjallet).blank.plan, hojd = ((rum.d.z - rum.b.slut + 6) / 0.897) * smal, kz = rum.d.z + 3 + hojd * 0.2126;
-      return { namn: 'blanken', lage: [x * 0.12, y + hojd, kz], mal: [x * 0.12, y, kz - hojd * 0.577], f: 2.2, vikt: 1 };
+      // Från tre meter snö framför isen till en bit bakom den bortre väggen, i 52 graders lutning.
+      const { y } = (v.egna as Fjallet).blank.plan, fram = rum.d.z + 3, bak = rum.b.slut - 3, nu = klam(Math.max(a.z, o.z) + 4.5, mot(bak, fram, 0.64), fram), nara = (fram - nu) / (fram - bak) / 0.36, kx = x * mot(0.12, 0.6, nara);
+      const ut = Math.max(Math.abs(a.x - kx), Math.abs(o.x - kx)) + 1.5, hojd = Math.max(((nu - bak) / 1.119) * smal, ut / (0.374 * aspect)), kz = nu + hojd * 0.364;
+      return { namn: 'blanken', lage: [kx, y + hojd, kz], mal: [kx, y, kz - hojd * 0.781], f: 1.8, vikt: 1 };
     }
     // Vid snökanonen syns hela trappan och båda stränderna, även när hundarna är på var sin sida.
     const { kanon } = v.egna as Fjallet;

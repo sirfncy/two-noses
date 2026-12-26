@@ -150,7 +150,7 @@ export class Varldsvy {
     this.bollar.setColorAt(0, new THREE.Color('#fff'));
     this.rot.add(this.bollar);
     this.sken = this.byggStrale();
-    if (this.tillNederkanten) (this.sikten = new Sikten(v, this.rot, this.skymmare)).bygg();
+    if (this.tillNederkanten || KAPITELVYER[b.miljo]?.titthal) (this.sikten = new Sikten(v, this.rot, this.skymmare)).bygg();
   }
 
   /** Något faller i vattnet: en krona av vatten, droppar och ringar. */

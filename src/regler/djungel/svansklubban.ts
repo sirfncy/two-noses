@@ -104,6 +104,11 @@ export class Svansklubban extends Del {
     this.slagen = false;
     this.bygg.hand('dino:retad', this.d.plats[0] - 3, 1.6, this.d.plats[1], undefined, this.traffar);
   }
+  /** Den som skjuter på ungefär rakt hålls mitt bakom stenen, annars glider den av den runda sidan medan ödlan laddar. */
+  override spaken(h: HundLage, i: H, s: Styrning): Styrning | null {
+    if (i !== this.stor || !this.haller || s.x > -0.5 || Math.abs(s.z) > 0.5) return null;
+    return { ...s, z: klam((this.d.plats[1] - h.z) * 3, -0.5, 0.5) };
+  }
   steg(styr: readonly [Styrning, Styrning]) {
     this.tid += DT;
     this.small += DT;

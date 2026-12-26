@@ -164,7 +164,7 @@ test('hundarna springer från sina platser, förbi katten och in genom dörren, 
     // Då är båda inne, och de har stått still en liten stund.
     for (const i of [liten, stor]) expect(v.hundar[i].z).toBeLessThan(DORREN - 7);
   }
-}, 60000);
+});
 
 /** Hur långt en punkt är från en yta, i världens mått. Minus när den är innanför. */
 function fran(m: THREE.Mesh, punkt: THREE.Vector3) {

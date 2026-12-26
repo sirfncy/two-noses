@@ -107,7 +107,7 @@ function palmblad(l: number, ner: number, f: string): G {
 /** En rund tuva av spetsiga blad. */
 export function tuva(r: number, h: number, n: number, f: readonly [string, string] = [F.bladmork, F.bladljus], fro = 0): G {
   return ihop(Array.from({ length: n }, (_, i) => {
-    const a = (i / n) * P * 2 + slump(i, fro), k = 0.7 + slump(i, fro + 2) * 0.5, ut = r * (0.6 + slump(i, fro + 4) * 0.5), g = pa(farga(new THREE.ConeGeometry(0.075, h * k, 5, 3).translate(0, (h * k) / 2, 0), tona(f[0], f[1], 0, h)), 0, 0, 0, [0, 0, 0], [1.5, 1, 0.7]);
+    const a = (i / n) * P * 2 + slump(i, fro), k = 0.7 + slump(i, fro + 2) * 0.5, ut = r * (0.6 + slump(i, fro + 4) * 0.5), g = pa(farga(new THREE.ConeGeometry(0.075, h * k, 5, 3, true).translate(0, (h * k) / 2, 0), tona(f[0], f[1], 0, h)), 0, 0, 0, [0, 0, 0], [1.5, 1, 0.7]);
     return vajande(kantad(pa(g, Math.sin(a) * r * 0.16, 0, Math.cos(a) * r * 0.16, [Math.cos(a) * ut * 0.8 / h, a, -Math.sin(a) * ut * 0.8 / h]), 0.32), h, 0.05);
   }));
 }
@@ -142,7 +142,7 @@ export function kruka(r: number, h: number, f: string, band: string = F.vit, mos
 }
 /** Slipade stenar i en hög, mjuka och olika stora. */
 export function stenar(n: number, r: number, fro = 0, f: readonly [string, string] = [STEN.ljus, STEN.mork]): G {
-  return ihop(Array.from({ length: n }, (_, i) => { const s = r * (1 - i * 0.22) * (0.85 + slump(fro, i) * 0.3), a = i * 2.3 + fro; return pa(farga(skev(new THREE.IcosahedronGeometry(s, 3), s * 0.12, fro + i), tona(f[1], f[0], -s, s * 0.7)), i ? Math.sin(a) * r * 0.95 : 0, s * 0.42, i ? Math.cos(a) * r * 0.8 : 0, [0, a, 0], [1.15, 0.78, 1]); }));
+  return ihop(Array.from({ length: n }, (_, i) => { const s = r * (1 - i * 0.22) * (0.85 + slump(fro, i) * 0.3), a = i * 2.3 + fro; return pa(farga(skev(new THREE.IcosahedronGeometry(s, s < 0.45 ? 2 : 3), s * 0.12, fro + i), tona(f[1], f[0], -s, s * 0.7)), i ? Math.sin(a) * r * 0.95 : 0, s * 0.42, i ? Math.cos(a) * r * 0.8 : 0, [0, a, 0], [1.15, 0.78, 1]); }));
 }
 /** Guldring med rund profil, liggande. */
 export const guldring = (R: number, r: number, f: Farg = F.guld, runt = 48): G => pa(ring(R, r, f, P * 2, [8, runt]), 0, 0, 0, [P / 2, 0, 0]);

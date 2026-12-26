@@ -190,8 +190,8 @@ export class Ormen {
     if (this.uppe && h.y < y + 0.6 && Math.hypot(h.x - x, h.z - z) < 1.7) return Math.hypot(h.x - x, h.z - z) < 1 ? { ...s, z: -1 } : ga(s, h, x, z);
     if (this.lage !== 'spelar' || !this.nara(i)) return null;
     if (this.stannat >= 0) {
-      const q = this.toner[this.stannat], bit = this.v.typer[i].formaga === 'skall' ? 1 : 2, tur = !(this.klang[this.stannat] & bit) && (q === 'bada' || (q === 'bla') === (bit === 1)), nr = this.v.stegNr % 40;
-      return tur ? { ...s, formaga: +(nr === 0), hallerFormaga: nr < 20 } : s;
+      const q = this.toner[this.stannat], bit = this.v.typer[i].formaga === 'skall' ? 1 : 2, tur = !(this.klang[this.stannat] & bit) && (q === 'bada' || (q === 'bla') === (bit === 1)), nr = this.v.stegNr % 90;
+      return tur ? { ...s, formaga: +(nr % 45 === 0), hallerFormaga: nr < 60 } : s;
     }
     const min = this.v.typer[i].formaga === 'skall' ? 'bla' : 'gul', t = this.takt, k = this.toner.findIndex((q, n) => (q === min || q === 'bada') && this.tid < n * t + (min === 'bla' ? DT : t * 0.55));
     if (k < 0) return s;

@@ -7,7 +7,7 @@ import { Tamp } from '../tamp';
 import { blanda, klam, knappover, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { blunda, oga, ogonlock } from './dinos';
 import { F } from './farg';
-import { FLODEN, FLODYTA } from './mark';
+import { FLODEN, FLODYTA, golvet } from './mark';
 import { P, jatteblomma, mossten, type G, type V3 } from './vaxter';
 
 const LED = 0.72;
@@ -59,7 +59,7 @@ export function krokodilfloden(s: Scen): Del {
   fast.stort.lagg(mossten(0.7, 0.8, 5), D.rep[0] - 1.9, 0, D.rep[1] + 0.8);
   // Näckrosor och vass vid sidorna, aldrig där krokodilerna simmar.
   const blad = [nackros(0.9, false), nackros(1.2, true), nackros(0.7, false)], vass = ihop(Array.from({ length: 7 }, (_, i) => { const x = (slump(i, 3) - 0.5) * 1.6, z = (slump(i, 4) - 0.5) * 1.1, h = 1.5 + slump(i, 5) * 1.1; return ihop([kantad(ror([[x, -0.6, z], [x * 1.05, h * 0.5, z], [x * 1.25, h, z * 1.2]], 0.05, '#7cb657', 5, 5), 0.5), kantad(pa(cyl(0.11, 0.11, 0.46, '#8a5a3a', 8), x * 1.22, h, z * 1.18), 0.6)]); }));
-  FLODEN.forEach(([a, b], f) => { for (let k = 0; k < Math.round((a - b) / 1.5); k++) for (const q of [-1, 1]) { const r = (n: number) => slump(k * 2 + (q > 0 ? 1 : 0) + f * 40, n), x = q * ((f === 1 ? 14.5 : 9) + r(1) * 13), z = b + 0.9 + r(2) * (a - b - 1.8); if (k % 4 === 3) fast.pynt.lagg(vass.clone(), x + q * 3, FLODYTA, z, r(3) * 6, 0.9 + r(4) * 0.4); else fast.pynt.lagg(blad[k % 3].clone(), x, FLODYTA + 0.02, z, r(3) * 6, 0.8 + r(4) * 0.5); } });
+  FLODEN.forEach(([a, b], f) => { for (let k = 0; k < Math.round((a - b) / 1.5); k++) for (const q of [-1, 1]) { const r = (n: number) => slump(k * 2 + (q > 0 ? 1 : 0) + f * 40, n), x = q * ((f === 1 ? 14.5 : 9) + r(1) * 13), z = b + 0.9 + r(2) * (a - b - 1.8); if (golvet(x, z) > -0.5 || golvet(x, z + 0.8) > -0.5 || golvet(x, z - 0.8) > -0.5) continue; if (k % 4 === 3) fast.pynt.lagg(vass.clone(), x + q * 3, FLODYTA, z, r(3) * 6, 0.9 + r(4) * 0.4); else fast.pynt.lagg(blad[k % 3].clone(), x, FLODYTA + 0.02, z, r(3) * 6, 0.8 + r(4) * 0.5); } });
   const tamp = new Tamp(vy, 'klibb', [D.rep[0], 0, D.rep[1]]), rep = new Repen(26, 0.06);
   vy.rot.add(rep.g);
   vy.bitar.push({ g: rep.g, z: D.strander[2][0], d: 14 });

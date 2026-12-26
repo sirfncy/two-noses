@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { brus } from '../../karaktarer/pals';
 import { AVSATS, DAMM, DRIVA, GROTTA, LOS, OKEN, SJO } from '../../varldar/oknen';
+import { tillSanden } from '../../regler/oken/sandkant';
 import type { Varldsvy } from '../varldsvy';
 import { klam, mjuk } from './del';
 import { sandfarg } from './farg';
@@ -44,7 +45,7 @@ export function yta(x: number, z: number) {
 function slag(x: number, z: number): [number, number, number, number] {
   const n = brus(x * 0.4, 6, z * 0.4) - 0.5, falt = OKEN.hetta.falt, r = (cx: number, cz: number) => Math.hypot(x - cx, z - cz);
   let het = 0;
-  for (const [x0, x1, z0, z1] of falt) het = Math.max(het, 1 - mjuk(ruta(x, z, x0, x1, z0, z1), -0.45, 0.45));
+  for (const y of falt) het = Math.max(het, 1 - mjuk(tillSanden(y, x, z), -0.45, 0.45));
   // Dynerna utanför är varma i färgen men darrar inte.
   het *= 1 - mjuk(Math.abs(x), 14.5, 19);
   // Stenläggningen: runt soluret, vid solporten, runt ormens korg och vid pyramidens fot.
