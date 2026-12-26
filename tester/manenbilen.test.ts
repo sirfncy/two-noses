@@ -115,8 +115,8 @@ test('för varje miss i rad är det lättare att träffa rätt, och lamporna vis
   expect(b.lage).toBe('kor');
   const [forst, sedan, sist] = [fonster(0), fonster(2), fonster(6)];
   // Svårast första gången, men ändå så länge att den som ser den mittersta lampan tändas hinner.
-  expect(forst).toBeGreaterThan(0.35);
-  expect(forst).toBeLessThan(0.45);
+  expect(forst).toBeGreaterThan(0.3);
+  expect(forst).toBeLessThan(0.4);
   expect(sedan / forst).toBeGreaterThan(1.4);
   expect(sist / sedan).toBeGreaterThan(1.4);
 });
