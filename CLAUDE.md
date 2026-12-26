@@ -224,6 +224,8 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Finalen är chokladkanan (`chokladkanan.ts`), där hundarna åker i var sin ränna och öppnar luckorna för varandra i farten. `rannorna()` räknar ut var rännorna går, och reglerna, benen och bilden läser den.
 - Lägg benen framför saker, aldrig bakom (`tester/fabriksben.test.ts`). `fabrikskroppar.test.ts` jämför bilden med kropparna och följer varje språng.
 - Varje händelse `fabrik:…` har en rad i `LJUD` i `fabriksljud.ts`, det testas. Det som går runt ligger i `slingor` i samma fil. `plats` på en scen ger den en annan bakgrund än kapitlets.
+- Den fjärde armen på degmaskinen (`lyfter` i `degmaskinen.ts`) lyfter Kåda. Skallet skrämmer ner den till stolpen, och släpper hon just då smäller den fast. Tiderna är `nere`, `nereLatt` och `sjalv` i `INST.fabrik.maskin`.
+- Den som trycker hela tiden får aldrig låsa en maskin för vännen: tratten vid de två banden vilar (`vilar` på reglaget) och pressen vilar efter fel form (`INST.fabrik.press.vilar`). Den som hoppar hela tiden räknas som framme ändå (`over` i `Klon`, `tung` vid `bytet`).
 - Lamporna på degmaskinens mössa tänds en i taget när armarna sitter fast. Bakom maskinen skymmer mössan golvet, därför ligger jättegodiset (`fastnat`) där.
 - Från sista skålen går dagen mot kväll (`fabriksskymning.ts`). Lastkajens mintgröna golv, den röda kanten och snön utanför är platsen där nästa scen börjar.
 - Scenen dit är `fabriksresan.ts` (stranden, ubåten och kajen) och `fabriksankomst.ts` (bandet in genom luckan). `tester/fabriksresan.test.ts` mäter att inget skär. Kör den när scenen eller början av banan ändras.

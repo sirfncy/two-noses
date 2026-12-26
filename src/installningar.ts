@@ -95,7 +95,7 @@ export const INST = {
     /** Glaskulornas lock går upp så här många sekunder innan hunden hoppar ut. */
     lock: 0.32,
     /** Pressen: hur många formar i sekunden bordet snurrar förbi, och hur lång tid figuren är i luften. */
-    press: { varv: 1.45, stannar: 0.42, flyger: 0.8, /** Så mycket längre stannar rätt form efter varje fel form. */ latt: 0.3 },
+    press: { varv: 1.45, stannar: 0.42, flyger: 0.8, /** Så länge går pressen inte att trycka ner igen efter fel form. */ vilar: 1.9, /** Så mycket längre stannar rätt form efter varje fel form. */ latt: 0.3 },
     /**
      * Spritsen: sekunder för att fylla en klick, munstyckets fart till nästa och sekunder för hissen upp. En färdig klick står i `star` sekunder
      * och sjunker sedan ihop på `sjunker` sekunder, ner till resten `kvar` av höjden. `latt` är hur mycket längre den står för varje gång den lilla inte hann.
@@ -151,7 +151,7 @@ export const INST = {
     /** Grytan med godis: skuttet in över kanten, hur länge den lilla rotar runt, när den hittar benet och skuttet ut igen, i sekunder. */
     gryta: { in: 0.62, rota: 1.25, ben: 0.72, ut: 0.7 },
     /** Degmaskinen: hur länge degen sitter kvar på stolpen, hur länge man håller för att den ska stelna, och hur ofta den hickar. */
-    maskin: { kladd: 4, haller: 1.2, hicka: 4.4, flyger: 1.45, traff: 1.15, vit: 2.6, mullrar: 1.4, rapar: 2.6, regn: 1.9, /** Så mycket längre sitter degen kvar efter varje gång den har lossnat. */ latt: 0.7 },
+    maskin: { kladd: 2.6, haller: 1.2, /** Den fjärde armen: så länge är den nere vid stolpen efter ett skall, så mycket längre för varje miss, och efter så många missar fastnar den även om hon håller kvar. */ nere: 0.8, nereLatt: 0.3, sjalv: 6, hicka: 4.4, flyger: 1.45, traff: 1.15, vit: 2.6, mullrar: 1.4, rapar: 2.6, regn: 1.9, /** Så mycket längre sitter degen kvar efter varje gång den har lossnat. */ latt: 0.7 },
     /** Chokladkanan, kapitlets final. */
     kanan: {
       /** Maskinens händer: radien, sekunder upp, skuttet ner i rännan och hur långt ner i den man landar. Chokladen rinner fram i m/s. */

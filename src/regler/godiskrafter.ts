@@ -106,7 +106,8 @@ export class Godiskrafter implements Tillagg {
   // ---------- Bytet ----------
   private bytet() {
     const { v, bygg, drivs } = this.rum, { byte: q, d: { byte: d } } = this, stor = v.typer.map((t) => t.storlek === 'stor');
-    const tung = v.hundar.some((h, i) => stor[i] && h.paMarken && h.y < 0.5 && Math.hypot(h.x - d.vag.x, h.z - d.vag.z) < d.vag.r);
+    // Har hon väl tryckt ner den hinner den inte upp för att hon hoppar till på den.
+    const tung = v.hundar.some((h, i) => stor[i] && !h.ombord && !h.bubbla && (h.paMarken ? h.y < 0.5 : q.tung && h.y < 2.4) && Math.hypot(h.x - d.vag.x, h.z - d.vag.z) < d.vag.r);
     if (tung !== q.tung) bygg.hand('fabrik:vag', d.vag.x, 0.2, d.vag.z, undefined, +tung);
     q.tung = tung;
     q.vag = klam(q.vag + (tung ? DT : -DT) / F.byte.vag);

@@ -13,14 +13,16 @@ const FALL: [string, Lag[], Satt[]][] = [
   ['ner2', LAG, ['mosar', 'haller', 'klocka']],
   // Den stora sprang in under trappan när hon gick tillbaka, och blev stående där.
   ['ner1', ['mK'], ['bakat']],
-  // Klon stod still för den som tryckte hela tiden, och ställde ner vännen där den tog den.
-  ['klon', LAG, ['mosar', 'haller', 'klocka', 'segE']],
-  // En form som snurrade förbi räknades aldrig som en miss.
-  ['pressen', LAG, ['segK', 'segast']],
+  // Klon stod still för den som tryckte hela tiden, och ställde ner vännen där den tog den. Hoppade den stora vid spaken räknades hon inte som framme.
+  ['klon', LAG, ['mosar', 'haller', 'klocka', 'segE', 'hoppar']],
+  // Varje litet hopp lyfte vågen, så den som aldrig kan stå still fick aldrig upp luckan.
+  ['bytet', LAG, ['hoppar']],
+  // En form som snurrade förbi räknades aldrig som en miss, och den som tryckte ner pressen hela tiden lät aldrig bordet snurra.
+  ['pressen', LAG, ['segK', 'segast', 'mosar', 'klocka']],
   // Den som skällde hela tiden fick bubblan att dallra redan på marken, och hjälpen växte inte när hjulen gick ihop. Den som aldrig slutade blåsa hängde kvar under taket.
   ['ballongen', LAG, ['vanlig', 'mosar', 'klocka', 'segE', 'segK', 'haller', 'segast']],
-  // Var den stora redan över floden nådde hon inte den lilla.
-  ['klibbet', LAG, ['rusar', 'klocka']],
+  // Var den stora redan över floden nådde hon inte den lilla, och gick hon längst ut vid sidan stod datorns lilla kvar i mitten och skällde aldrig.
+  ['klibbet', LAG, ['rusar', 'klocka', 'fel']],
   // Den stora som väntade vid hammaren gick aldrig över bron när den lilla hade rusat i förväg.
   ['ranbron', ['mE', 'mm'], ['rusar']],
   // Den som höll i snodden medan vännen satte sig i skeden kunde aldrig skjuta iväg den, och fastnade i den när hon skulle vidare.
@@ -28,6 +30,8 @@ const FALL: [string, Lag[], Satt[]][] = [
   // Trappan av grädde sjunker ihop under den som är sen, och kolan mellan flottens kex släpper innan skallet kommer.
   ['spritsen', LAG, ['haller', 'mosar', 'segE', 'segK', 'segast']],
   ['flotten', LAG, ['haller', 'mosar', 'segE', 'segK', 'segast']],
+  // Hon ska släppa precis när skallet har skrämt ner den fjärde armen, och den som är sen får längre tid på sig.
+  ['armen som lyfter', LAG, ['haller', 'mosar', 'segE', 'segK', 'segast', 'hoppar']],
   // Den som alltid är för sen kommer genom kanan ändå.
   ['kanan', ['mm', 'mK'], ['segast']],
 ];
