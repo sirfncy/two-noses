@@ -17,6 +17,8 @@ export interface Band {
   till: [z: number, y: number];
   /** En bom tvärs över bandet, vid det här z. Den står stilla medan bandet går under den. */
   bom?: number;
+  /** Bandet som måste vara klart först. Den som springer ut på det här innan kommer varken fram eller tillbaka förbi bommen, så en bubbla bär den till spaken som driver det andra. */
+  fore?: string;
   /** Den vars väg det är. När den hunden har kommit över går bandet framåt för alltid, så att ingen kan bli kvar. */
   vem?: 'liten' | 'stor';
   /** Rutschkanan är för båda. Den går neråt först när båda är uppe där den börjar, eller har kommit förbi det här z. Annars rinner den uppåt, så att ingen åker ifrån en vän som inte kan komma efter. */

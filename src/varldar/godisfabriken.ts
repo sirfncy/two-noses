@@ -174,7 +174,7 @@ export const data: Fabriksdata = {
     { id: 'upp1', x: 6, b: 3.4, fran: [-59, 0], till: [-69, U], vem: 'liten' }, { id: 'ner1', x: -6, b: 4, fran: [-59, 0], till: [-68, 0], vem: 'stor' },
     { id: 'upp2', x: 6, b: 3.4, fran: [-74, U], till: [-84, U], vem: 'liten' }, 
     // Två band sida vid sida som alltid går åt var sitt håll, med en bom på vart och ett. Man måste byta band på vägen, och då måste vännen vända dem.
-    { id: 'ner2', x: -7.4, b: 2.8, fran: [-73, 0], till: [-89, 0], vem: 'stor', fram: true, bom: BOM[0] }, { id: 'ner2b', grupp: 'ner2', x: -4.4, b: 2.8, fran: [-73, 0], till: [-89, 0], vem: 'stor', bom: BOM[1] },
+    { id: 'ner2', x: -7.4, b: 2.8, fran: [-73, 0], till: [-89, 0], vem: 'stor', fram: true, bom: BOM[0], fore: 'upp2' }, { id: 'ner2b', grupp: 'ner2', x: -4.4, b: 2.8, fran: [-73, 0], till: [-89, 0], vem: 'stor', bom: BOM[1], fore: 'upp2' },
     { id: 'rus', x: 0, b: 4.4, fran: [RUS.fran, 0], till: [RUS.till, 0], vem: 'stor' },
     // Så länge någon är kvar på golvet nedanför rinner såsen uppåt.
     { id: 'rutschen', x: 0, b: 6, fran: [-244, V], till: [-256, 0], samlas: -233 },
