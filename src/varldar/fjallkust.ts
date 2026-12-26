@@ -1,0 +1,21 @@
+import type { Block } from '../regler/bana';
+
+/**
+ * Snön som buktar ut från fjällets avsatser, så att ingen av dem är en rak bricka. Varje udde är en rund bit mark i samma höjd som avsatsen den sitter på:
+ * hundarna kan stå på den, och `fjallmark.ts` smälter ihop de två till en enda mjuk kant. Ingen ligger där ett rep, en bro, en båge eller ett isblock ska fram.
+ */
+type Udde = [x: number, z: number, r: number];
+const uddar = (topp: number, ...lista: Udde[]): Block[] => lista.map(([x, z, r]) => ({ x, z, topp, b: r * 2, d: r * 2, h: topp + 3, typ: 'osynlig', rund: true }));
+
+export const fjalluddar = ({ A, AS, T, R3, I2 }: Record<'A' | 'AS' | 'T' | 'R3' | 'I2', number>): Block[] => [
+  // Runt den första klyftan: en på varje sida, och en längst bort.
+  ...uddar(A, [-3.2, -19.8, 2.2], [5.7, -31.2, 2.2], [0.6, -35.1, 2.5]),
+  // Åsen och isväggen, där de möter snön nedanför.
+  ...uddar(AS, [-10.4, -53.5, 2.7], [8.5, -53.4, 2.1]),
+  ...uddar(T, [-10, -74.9, 3.3]),
+  // Kanten ut mot norrskenet, och snögropen under den.
+  ...uddar(R3, [-8, -163.8, 3.3], [5.4, -164.4, 2.4], [-5.3, -185, 3.5]),
+  ...uddar(12.4, [-10.2, -174.3, 3.2], [11.2, -174.9, 2.6]),
+  // Björnens platå är en sky av snö med rundade sidor. Bakom de låga kanterna är den rak, så att ingen går runt dem.
+  ...uddar(I2, [-8.7, -204.7, 4.1], [-3.2, -203.3, 3.3], [9.1, -206.6, 4], [-9.3, -213.2, 3.1], [9.8, -214.8, 3]),
+];

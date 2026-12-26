@@ -5,7 +5,9 @@ import { bitarna, inat, inne, omkrets, yta } from '../src/regler/strand';
 import { Varld } from '../src/regler/varld';
 import { tillSanden } from '../src/regler/oken/sandkant';
 import { HUNDAR } from '../src/karaktarer';
-import { KAPITEL } from '../src/varldar';
+import { KAPITEL, kapitel } from '../src/varldar';
+import { fjalluddar } from '../src/varldar/fjallkust';
+import { HOJD } from '../src/varldar/norrskensfjallet';
 import { OKEN } from '../src/varldar/oknen';
 
 // Öarnas form (`strand`): kropparna, bilden och datorns hund läser samma kant, och den får aldrig ta bort golvet under något.
@@ -59,6 +61,24 @@ test('den som står ytterst på kanten hittar in på ön', () => {
 
 test('två öar efter varandra har aldrig samma form', () => {
   for (const b of BANOR) for (const [n, q] of b.block.entries()) { const o = b.block[n + 1]; if (q.strand && o?.strand) expect(JSON.stringify([q.strand.horn, q.strand.bukter?.map((k) => k[0])])).not.toBe(JSON.stringify([o.strand.horn, o.strand.bukter?.map((k) => k[0])])); }
+});
+
+test('uddarna på fjället sitter på sin avsats, begraver ingenting och gör ingen klyfta så smal att någon kan hoppa över', () => {
+  const b = kapitel('norrskensfjallet')!, uddar = fjalluddar(HOJD), fel: string[] = [], stor = (q: Block) => q.typ === 'osynlig' && !q.rund && q.slutt === undefined;
+  const avstand = (u: Block, q: Block) => Math.hypot(Math.max(Math.abs(u.x - q.x) - q.b / 2, 0), Math.max(Math.abs(u.z - q.z) - q.d / 2, 0)) - u.b / 2;
+  for (const u of uddar) {
+    const namn = `udden vid ${u.x}, ${u.z}`, hemma = b.block.filter((q) => !uddar.includes(q) && q.typ === 'osynlig' && q.slutt === undefined && Math.abs(q.topp - u.topp) < 0.01 && (q.rund ? Math.hypot(u.x - q.x, u.z - q.z) < q.b / 2 : avstand(u, q) <= -u.b / 2));
+    if (!hemma.length) fel.push(`${namn} sitter löst`);
+    if (Math.abs(u.x) + u.b / 2 > 14) fel.push(`${namn} når utanför banan`);
+    const iAvsatsen = (x: number, z: number) => hemma.some((q) => (q.rund ? Math.hypot(x - q.x, z - q.z) < q.b / 2 : Math.abs(x - q.x) < q.b / 2 && Math.abs(z - q.z) < q.d / 2));
+    for (const [vad, lista] of [['ben', b.godis], ['guldben', b.ben]] as const) lista.forEach((g, n) => { if (Math.hypot(g.x - u.x, g.z - u.z) < u.b / 2 + 0.4 && (g.y ?? 0) < u.topp && !iAvsatsen(g.x, g.z)) fel.push(`${vad} ${n} ligger i ${namn}`); });
+    // Mark lika högt på andra sidan en klyfta: där får det inte bli trängre än fem meter.
+    const lika = b.block.filter((q) => stor(q) && Math.abs(q.topp - u.topp) < 0.6), ihop = new Set(hemma), nuddar = (p: Block, q: Block) => Math.abs(p.x - q.x) <= (p.b + q.b) / 2 + 0.01 && Math.abs(p.z - q.z) <= (p.d + q.d) / 2 + 0.01;
+    for (const p of ihop) for (const q of lika) if (nuddar(p, q)) ihop.add(q);
+    const nara = lika.filter((q) => !ihop.has(q)).map((q) => avstand(u, q)).filter((d) => d > 0.3), minst = Math.min(9, ...nara);
+    if (minst < 5) fel.push(`${namn}: bara ${minst.toFixed(1)} m till nästa avsats`);
+  }
+  expect(fel).toEqual([]);
 });
 
 test('vikarna i den heta sanden gör den bara mindre: det som var svalt är fortfarande svalt', () => {

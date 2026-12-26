@@ -8,6 +8,7 @@ import type { BageLage } from '../regler/norrsken';
 import { banhojd, flygvag, ramphojd, type Sladbana } from '../regler/slade';
 import type { Varld } from '../regler/varld';
 import { BREDD, fynd, over, rad, vid } from './delar';
+import { fjalluddar } from './fjallkust';
 
 /**
  * Kapitel 6: Norrskensfjället. Ett rött rep mellan hundarna: den stora är ankare och den lilla svingar.
@@ -61,6 +62,7 @@ const MARKEN: Block[] = [
   flak(-H, H, -250, -267.6, S), skalmark(-253.6, -264, S),
   // ---------- Släden: fjällets högsta topp ----------
   { x: 0, z: -567, topp: TOPP, b: 27, d: 27, h: 6, typ: 'osynlig', rund: true }, { ...skalmark(-558, -575, TOPP), b: 17 },
+  ...fjalluddar(HOJD),
 ];
 /** Banan utför: över kanten, ner genom molnen, genom dalen och upp för hoppbacken till fjällets högsta topp. */
 const SLADEN: Sladbana = {
