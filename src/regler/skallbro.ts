@@ -111,7 +111,8 @@ export class Skallbro {
     this.holl = holl;
     this.statt = this.vidKanten ? this.statt + DT : 0;
     this.paus += DT;
-    if (this.ring?.slut) this.ring = null;
+    // Hoppar han eller går han undan medan ringen är hos honom är den förbi. Annars minns han den för alltid, och då når ingen ny ring fram.
+    if (this.ring && (this.ring.slut || !this.vidKanten || !this.r.ringar.includes(this.ring))) this.ring = null;
     const mal = this.lage === 'klar' || (this.lage === 'slak' && this.haller) ? 1 : 0, liten = this.r.v.hundar[this.r.echo], kada = this.r.v.hundar[this.r.kada];
     // Har han hamnat på den nära sidan igen, till exempel i en bubbla, får de göra om det.
     if (this.lage === 'slak' && kada.paMarken && kada.z > (this.d.z[0] + this.d.z[1]) / 2 && liten.z > this.d.z[1]) (this.lage = 'tom'), (this.spand = 0), this.kropp.form.setEnabled(false);
