@@ -82,6 +82,12 @@ export class Stadroboten implements Del {
   readonly pa: [boolean, boolean] = [false, false];
   /** Varje tvätt i samma rum gör den lite lugnare efter den andra. */
   private missar = 0;
+  /** Så många gånger den har gett upp i samma rum, och om någon har grävt sig smutsig sedan dess. */
+  private bommar = 0;
+  private forsokt = false;
+  /** Så många gånger de har tappat fart när den ska bli yr. För varje gång minns den bytena längre, och är yr längre. */
+  private tappat = 0;
+  private get talamod() { return 1 + Math.min(5, this.tappat) * T.varje[3]; }
   /** Så många gånger har skallet kommit när den just har åkt av vågen. */
   private sena = 0;
   private stilla = 0;
@@ -127,6 +133,9 @@ export class Stadroboten implements Del {
   get rum(): 0 | 1 | 2 | 3 { return this.oppna[2] ? 3 : this.oppna[1] ? 2 : this.oppna[0] ? 1 : 0; }
   get iGangen() { return this.z < GANGEN.z + 0.7 && this.x < GANGEN.fran + UT && this.x > GANGEN.till - UT; }
   private get lugn() { return this.missar >= 2 ? T.lugnare : 1; }
+  /** Hjälpen som växer för varje miss i samma rum. */
+  private hjalpt(n: 0 | 1 | 2) { return 1 + Math.min(5, this.missar + this.bommar) * T.varje[n]; }
+  private bom() { this.bommar += +this.forsokt, (this.forsokt = false); }
   private kroppar() {
     this.kropp.form.setTranslation({ x: this.x, y: ROBOT.topp / 2, z: this.z });
     this.jalusi.forEach((q, n) => q.form.setEnabled(!this.oppna[n]));
@@ -197,7 +206,7 @@ export class Stadroboten implements Del {
     else if (this.lage === 'foljer') this.foljer();
     else if (this.lage === 'knuffar') this.knuffar();
     else if (this.lage === 'lyssnar') { this.fart = 0; this.backar(); this.vinkel += vrid(this.vinkel, this.rakt) * Math.min(1, DT * 9); if (this.tid > T.lyssnar) this.byt('foljer'); }
-    else if (this.lage === 'letar') { this.fart = 0; if (this.smutsig()) this.byt('foljer'); else if (this.tid > T.letar) this.byt('hem'); }
+    else if (this.lage === 'letar') { this.fart = 0; if (this.smutsig()) this.byt('foljer'); else if (this.tid > T.letar) this.bom(), this.byt('hem'); }
     else if (this.lage === 'hem') this.hem();
     else if (this.lage === 'tvattar') this.tvattar();
     else if (this.lage === 'yr') this.yr();
@@ -232,6 +241,7 @@ export class Stadroboten implements Del {
       this.gravt[i] += DT;
       if (forr <= T.graver && this.gravt[i] > T.graver) {
         this.smuts[i] = 1;
+        this.forsokt = true;
         this.forra[i] = null;
         this.led = 0;
         this.r.bygg.hand('kontor:smutsig', h.x, h.y + 0.3, h.z, i);
@@ -241,7 +251,7 @@ export class Stadroboten implements Del {
       const f = this.forra[i], d = f ? Math.hypot(h.x - f[0], h.z - f[1]) : 99;
       if (d < T.steg) continue;
       // Den lösa jorden i det sista rummet sitter i längre.
-      if (f) this.smuts[i] = Math.max(0, this.smuts[i] - d / (T.racker * (this.rum === 2 ? 1.9 : 1)));
+      if (f) this.smuts[i] = Math.max(0, this.smuts[i] - d / (T.racker * (this.rum === 2 ? 1.9 : this.hjalpt(2))));
       this.forra[i] = [h.x, h.z];
       this.spar.push({ x: h.x, z: h.z, vinkel: Math.hypot(h.vx, h.vz) > 0.5 ? Math.atan2(h.vx, h.vz) : h.vinkel, i, nr: this.nr++ });
       if (this.spar.length > T.flest) this.spar.shift();
@@ -323,7 +333,7 @@ export class Stadroboten implements Del {
     if (!steget || !this.kor(...steget, this.tempo) || (this.trampat += DT) > T.vankar) {
       // Vid en stängd grind väntar den och trycker på. Annars ger den upp det avtrycket.
       const grinden = this.iGangen && GANGEN.grindar.some((g, n) => this.klamd[n] || (this.grind[n] < 0.85 && Math.abs(this.x - ROBOT.r - g - 0.12) < 0.05));
-      if ((this.stopp += DT) > (grinden ? T.trycker : 0.7)) { this.stopp = 0; if (!grinden && !this.spar.length) this.struntar = T.struntar; if (grinden || !this.spar.length) return (this.spar.length = this.trampat = 0), this.byt('letar'); this.spar.shift(), (this.trampat = 0); }
+      if ((this.stopp += DT) > (grinden ? T.trycker * this.hjalpt(1) : 0.7)) { this.stopp = 0; if (grinden) this.bom(); if (!grinden && !this.spar.length) this.struntar = T.struntar; if (grinden || !this.spar.length) return (this.spar.length = this.trampat = 0), this.byt('letar'); this.spar.shift(), (this.trampat = 0); }
     } else this.stopp = 0;
     if (!this.tarISkapet()) this.kanTvatta();
   }
@@ -446,7 +456,8 @@ export class Stadroboten implements Del {
     this.dorr[0] = this.stilla > 0.12 ? this.dorr[0] + DT / T.jalusi : har ? Math.min(Math.max(0.3, this.dorr[0]), this.dorr[0] + DT / T.jalusi) : Math.max(0, this.dorr[0] - DT / 0.5);
     if (this.dorr[0] < 1) return;
     this.oppna[0] = true;
-    this.missar = 0;
+    this.missar = this.bommar = 0;
+    this.forsokt = false;
     bygg.framsteg();
     bygg.hand('kontor:jalusin', VAGGAR[0].x, 1.4, VAGGAR[0].z, undefined, 0);
     this.byt('foljer');
@@ -456,7 +467,7 @@ export class Stadroboten implements Del {
     for (const n of HUND) {
       const g = GANGEN.grindar[n], [tx, tz] = GANGEN.trampor[n], pa = this.oppna[1] || (h.paMarken && h.y < 0.2 && !h.ombord && avst(h, tx, tz) < T.trampa), under = this.z < GANGEN.z + 1 && Math.abs(this.x - g) < ROBOT.r + 0.1;
       if (pa !== this.trampad[n]) (this.trampad[n] = pa), bygg.hand('kontor:trampan', tx, 0.1, tz, liten, +pa);
-      this.grind[n] = pa ? Math.min(1, this.grind[n] + DT / T.grind[0]) : Math.max(under ? 0.46 : 0, this.grind[n] - DT / T.grind[1]);
+      this.grind[n] = pa ? Math.min(1, this.grind[n] + DT / T.grind[0]) : Math.max(under ? 0.46 : 0, this.grind[n] - DT / (T.grind[1] * this.hjalpt(0)));
       const klamd = under && this.grind[n] <= 0.47 && this.lage !== 'hem';
       if (klamd && !this.klamd[n]) bygg.hand('kontor:bonk', g, ROBOT.topp, GANGEN.z, liten);
       this.klamd[n] = klamd;
@@ -480,7 +491,8 @@ export class Stadroboten implements Del {
     if (this.skap > SKAPET.till + 0.001) return;
     this.x = Math.max(this.x, SKAPET.till + SKAPET.b / 2 + ROBOT.r);
     this.oppna[1] = true;
-    this.missar = 0;
+    this.missar = this.bommar = 0;
+    this.forsokt = false;
     // Allt smutsigt är glömt så länge, och det sista av jorden har torkat. Den kör in i nästa rum och lägger sig mitt på golvet.
     this.spar.length = 0;
     for (const i of HUND) if (this.smuts[i] > 0) (this.smuts[i] = 0), bygg.hand('kontor:ren', this.r.v.hundar[i].x, this.r.v.hundar[i].y + 0.2, this.r.v.hundar[i].z, i, 0);
@@ -506,7 +518,7 @@ export class Stadroboten implements Del {
     const { v, bygg } = this.r, d = (i: I) => avst(v.hundar[i], this.x, this.z), kan = HUND.filter((i) => this.smuts[i] > 0 && !v.hundar[i].ombord && v.hundar[i].z < VAGGAR[1].z);
     for (let k = this.spar.length - 1; k >= 0; k--) if (avst(this, this.spar[k].x, this.spar[k].z) < T.under) this.spar.splice(k, 1);
     if (!kan.length) return this.byt('letar');
-    if (this.stjarnor > 0 && this.sedanByte > T.falnar) (this.stjarnor--, (this.sedanByte = T.falnar - 1.5)), bygg.hand('kontor:stjarnfall', this.x, 1.8, this.z, undefined, this.stjarnor);
+    if (this.stjarnor > 0 && this.sedanByte > T.falnar * this.talamod) this.tappat++, (this.stjarnor--, (this.sedanByte = T.falnar * this.talamod - 1.5)), bygg.hand('kontor:stjarnfall', this.x, 1.8, this.z, undefined, this.stjarnor);
     const van: I = this.vem === 0 ? 1 : 0;
     if (this.vem < 0 || !kan.includes(this.vem as I)) this.vem = kan.sort((a, b) => d(a) - d(b))[0];
     else if (this.snurrar <= 0 && this.sedanByte > T.snurr + T.innan && kan.includes(van) && this.lurad(van)) {
@@ -548,7 +560,8 @@ export class Stadroboten implements Del {
     }
     if (this.pa[0] && this.pa[1]) return this.avfard();
     // Tiden räknas först när den sista har hunnit fram, så att ingen behöver stressa.
-    if (this.tid < T.yr) return;
+    if (this.tid < T.yr * this.talamod) return;
+    this.tappat++;
     this.stjarnor = T.stjarnor - 2;
     this.sedanByte = 0;
     bygg.hand('kontor:skakar', this.x, 1.2, this.z);

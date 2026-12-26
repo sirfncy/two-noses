@@ -106,7 +106,7 @@ export class Blacket implements Del {
       // Framme på andra sidan hoppar hon ner. Blir han vanlig igen ramlar hon av.
       if (L.z < BLACK.z1 - 1 || !this.jatte || (s.hopp > 0 && !this.iBlacket(L))) {
         this.rider = false;
-        bagar.starta(i, L.z < BLACK.z1 - 1 ? [L.x + (L.x > 0 ? -1.7 : 1.7), 0, L.z - 0.4] : [L.x + 1.6, 0, Math.max(L.z, BLACK.z0 + 1.4)], 0.45, 0.5);
+        bagar.starta(i, L.z < BLACK.z1 ? [L.x + (L.x > 0 ? -1.7 : 1.7), 0, Math.min(L.z, BLACK.z1 - 0.7) - 0.4] : [L.x + 1.6, 0, Math.max(L.z, BLACK.z0 + 1.4)], 0.45, 0.5);
         return true;
       }
       Object.assign(h, { x: L.x - Math.sin(L.vinkel) * 0.12, y, z: L.z - Math.cos(L.vinkel) * 0.12, vx: L.vx, vy: 0, vz: L.vz, vinkel: L.vinkel, paMarken: true, ombord: 'ryggen', fast: '', knuffar: false });
@@ -117,7 +117,9 @@ export class Blacket implements Del {
     if (!this.iBlacket(h) || h.y > -0.2 || h.bubbla || this.klar || (i === liten && this.jatte)) return false;
     this.bla[i] = 1;
     bygg.hand('kontor:blackplums', h.x, 0, h.z, i);
-    bagar.starta(i, [klam(h.x, -5, 5), 0, BLACK.z0 + 1.7], 0.8, 1.9, { snurr: 1 });
+    // Är alla stämplar uppe och vännen redan över hamnar den på samma sida som vännen, så att ingen behöver börja om.
+    const over = this.nasta === 3 && v.hundar[i ? 0 : 1].z < BLACK.z1;
+    bagar.starta(i, [klam(h.x, -5, 5), 0, over ? BLACK.z1 - 1.7 : BLACK.z0 + 1.7], 0.8, 1.9, { snurr: 1 });
     return true;
   }
   steg() {

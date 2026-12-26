@@ -19,6 +19,9 @@ export class Pappret implements Del {
   klar: boolean;
   /** Så hårt det drar tillbaka, i sekunder. */
   private slakt = 0;
+  /** Så många gånger det har hunnit dras in igen, och hur långt ut det var som mest sedan dess. */
+  private missar = 0;
+  private langst = 0;
   private form;
   constructor(private r: Rum) {
     this.klar = r.bygg.lost('pappret');
@@ -52,7 +55,9 @@ export class Pappret implements Del {
     if (this.halls && !holl) bygg.hand('kontor:halls', PAPPERSKANT.x, 0.4, PAPPERSKANT.z, stor);
     this.slakt = this.matar || this.halls ? 0 : this.slakt + DT;
     if (this.matar) this.ut = Math.min(1, this.ut + DT / K.ut);
-    else if (this.slakt > K.vantar) this.ut = Math.max(0, this.ut - DT / K.in);
+    else if (this.slakt > K.vantar + this.missar * K.varje[0]) this.ut = Math.max(0, this.ut - DT / (K.in * (1 + this.missar * K.varje[1])));
+    this.langst = Math.max(this.langst, this.ut);
+    if (this.ut === 0 && this.langst > 0.4) (this.missar = Math.min(5, this.missar + 1)), (this.langst = 0);
     this.lagg();
     if (HUND.every((i) => v.hundar[i].z < HAVET.z1 - 0.3 && v.hundar[i].paMarken)) {
       this.klar = true;

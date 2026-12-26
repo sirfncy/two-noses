@@ -88,6 +88,12 @@ export class Laset implements Del {
   nar(k: number) { return this.del !== 2 || this.lyft[k] >= T.nar; }
   /** Har den stora kommit upp på den sista boken? */
   private uppe = (h: HundLage) => h.y > OVERST;
+  /** De som har varit uppe på den sista boken. */
+  private varit: [boolean, boolean] = [false, false];
+  /** Den som ramlar ner medan vännen är där uppe eller inne i låset behöver inte klättra hela vägen igen. En bubbla hämtar den, så att vännen slipper vänta. */
+  fallit(i: I) { const h = this.r.v.hundar[i], van = this.r.v.hundar[i ? 0 : 1]; return this.varit[i] && h.y < OVERST - 2 && !(i === this.r.liten && this.inne) && (this.uppe(van) || this.inne); }
+  /** Bubblan till den som är inne i låset stannar utanför, på den sista boken. */
+  utanfor(i: I, p: { y: number; z: number }): [number, number, number] | null { return i === this.r.stor && this.inne && p.y > OVERST && p.z < LAS.z + 0.3 ? [LINOR.x[2], SISTA.bok.topp, SISTA.bok.z + 0.3] : null; }
 
   grepp() {
     if (this.del === 5 || this.trott > 0 || !this.uppe(this.r.v.hundar[this.r.stor])) return [];
@@ -291,6 +297,7 @@ export class Laset implements Del {
     const { bygg, stor, v } = this.r, S = v.hundar[stor], forr = this.hallen;
     this.slog[0] += DT;
     this.slog[1] += DT;
+    v.hundar.forEach((h, i) => (this.varit[i] ||= this.uppe(h) && h.paMarken));
     if (this.del === 5) return void ((this.stangt += DT), (this.regel = 1), this.sank());
     this.tryckt = styr[stor].formaga > 0 ? 0 : this.tryckt + DT;
     this.trott = Math.max(0, this.trott - DT);

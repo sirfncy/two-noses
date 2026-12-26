@@ -22,7 +22,7 @@ export const INST = {
   },
   samtidigt: 1, // s, värld 1–5
   /** Bubblan bär tillbaka den som har ramlat i och spricker så fort den är framme, dock aldrig före minst (s). fart och bar är hur snabbt den åker. Den som har hamnat på fel sida om något hämtas till vännen efter hamtar (s), i en båge så här högt (m). Sitter vännen på något som inte har åkt längre än sitter (m) väntar det, och då bärs hunden dit. */
-  bubbla: { minst: 0.4, fart: 5, hamtar: 3, bar: 2.8, hojd: 4.4, sitter: 3.5 },
+  bubbla: { minst: 0.4, fart: 5, hamtar: 3, bar: 2.8, hojd: 4.4, sitter: 6.5 },
   isarMax: 22, // m mellan hundarna
   /** satsTid är hur länge den tar sats, kastTid hur länge den skakar innan hundarna flyger av. */
   humla: { fart: 5, sidled: 5.5, hojdled: 4.5, satsTid: 0.95, kastTid: 0.7 },
@@ -701,9 +701,9 @@ export const INST = {
       /** Luckorna i rören: så länge innan går det att nå linan, så länge står luckan öppen, och så långt och fort studsar de bakåt. Efter så många missar går den upp av sig själv. */
       lucka: { nar: 1.5, haller: 0.6, studs: 0.55, bakat: 1.3, sjalv: 3 } },
     /** Så lång tid tar det för pappret att matas ut och dras in, och så länge väntar det först. */
-    papper: { ut: 2.3, in: 1.7, vantar: 0.45 },
+    papper: { ut: 2.3, in: 1.7, vantar: 0.45, /** För varje gång det har hunnit dras in igen, högst fem: så mycket längre väntar skrivaren, och så mycket långsammare drar den in det. */ varje: [1, 0.5] },
     /** Hur hårt fläkten blåser, hur fort den stora drar sig fram längs sladden, och hur länge den snurrar efteråt. */
-    flakt: { vind: 9, drar: 2.6, stannar: 1.8, /** Byarna: så långt är det mellan dem, så länge varar de, så länge drar fläkten in luft innan, och så mycket av farten längs sladden är kvar då. */ by: { var: 2, langd: 1.1, andas: 0.5, kvar: 0.12 }, /** När foten börjar rulla åt sidan och när den står still, i sekunder efter att den stängdes av. */ rullar: [0.5, 2.3] },
+    flakt: { vind: 9, drar: 2.6, stannar: 1.8, /** Byarna: så långt är det mellan dem, så länge varar de, så länge drar fläkten in luft innan, och så mycket av farten längs sladden är kvar då. */ by: { var: 2, langd: 1.1, andas: 0.5, kvar: 0.12 }, /** När foten börjar rulla åt sidan och när den står still, i sekunder efter att den stängdes av. */ rullar: [0.5, 2.3], /** För varje gång någon har blåst bort, högst fem: så mycket längre och bredare är läet, så mycket svagare är vinden och så mycket av farten längs sladden är kvar i byarna. */ varje: [0.6, 0.25, 0.08, 0.12] },
     /** Pappersflygplanet viks: så lång tid efter att fläkten stängdes av släpper arket från den, så länge singlar det ner, så långt från strecket får den lilla springa, så lång tid har han på sig vid det andra vecket innan pappret fjädrar tillbaka, så länge håller de upp vingarna, och så lång tid tar det för planet att resa sig. */
     vika: { slapper: 0.4, singlar: 1.7, vidd: 1.2, loper: 1.5, vingar: 1.2, reser: 0.9, fjadrar: 3 },
     /** Pappersflygplanet flyger. Meter per sekund om inget annat står. */
@@ -780,6 +780,7 @@ export const INST = {
       /** Så länge stannar den och lyssnar när den lilla skäller, så länge letar den efter mer smuts innan den åker hem, och så länge tar tvätten. */ lyssnar: 2.6, /** Kommer skallet när den just har rullat av vågen backar den dit igen när det har hänt förut, så här mycket längre för varje gång, och så här fort. */ backar: [1.1, 2.2], letar: 1.6, tvatt: 1.1,
       /** Så mycket av farten är kvar efter två tvättar i samma rum. */ lugnare: 0.64,
       /** Så länge får den som har grävt springa undan, från början och efter två tvättar, och efter så många tvättar i samma rum tvättar den ingen mer. */ nad: [0.5, 2], snall: 3,
+      /** För varje tvätt och varje gång den har gett upp i samma rum, högst fem: så mycket långsammare stängs grindarna, så mycket längre väntar den vid dem, och så mycket längre räcker jorden på tassarna. Den sista är för varje byte den hinner glömma: så mycket längre minns den dem och är yr. */ varje: [0.9, 0.5, 0.15, 0.3],
       /** Jalusierna, hur nära trampan man måste stå, hur fort grindarna går upp och ner, så länge trycker den på en stängd grind, så länge kan den vanka av och an innan den tar nästa avtryck, så länge struntar den i en hund som den inte kommer åt, och hur fort den knuffar skåpet. */ jalusi: 1.1, trampa: 0.95, grind: [0.3, 0.5], trycker: 2.5, vankar: 1.5, struntar: 5, knuff: 2,
       /** De som springer om varandra: så nära nosen måste man skära in, så länge snurrar den, så fort kanar den när den gör det, så länge jagar den innan den kan luras igen, så många byten tål den, så länge minns den dem, och så länge är den yr. */ nosen: 3.9, snurr: 0.85, kanar: 5, innan: 0.45, stjarnor: 6, falnar: 4.5, yr: 6,
       /** Farten när de åker på den, och hur långt i förväg datorns hund går. */ akfart: 6.2, forspang: 6.4,

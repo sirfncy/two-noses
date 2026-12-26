@@ -24,7 +24,7 @@ const ogonform = () => ihopLys([-1, 1].flatMap((s): G[] => [lys(pa(boll(0.105, '
 export interface Djurplats { x: number; y: number; z: number; s?: number; vrid?: number }
 export function nattdjur(vy: Varldsvy, ljus: Sken, alla: Djurplats[]) {
   const kropp: Plats[] = alla.map((q, i) => ({ x: q.x, y: q.y, z: q.z, s: (q.s ?? 1) * (0.92 + slump(i, 3) * 0.2), vrid: q.vrid ?? 0, vaken: 0 })), ogon: Plats[] = kropp.map((q) => ({ ...q, vaken: 1 }));
-  const ungar = new Klunga(vy, ungform(), kropp, 0.028, { skugga: true }), blickar = new Klunga(vy, ogonform(), ogon, 0.012), sken = alla.map((q) => ljus.ny({ x: q.x, y: q.y, z: q.z, r: 0, gloria: 0.55, farg: '#ffe9a0', fri: true })), glad = alla.map(() => 0);
+  const ungar = new Klunga(vy, ungform(), kropp, 0.028), blickar = new Klunga(vy, ogonform(), ogon, 0.012), sken = alla.map((q) => ljus.ny({ x: q.x, y: q.y, z: q.z, r: 0, gloria: 0.55, farg: '#ffe9a0', fri: true })), glad = alla.map(() => 0);
   vy.uppdatera.push((t, dt) => {
     const [a, b] = vy.v.hundar, z = (a.z + b.z) / 2;
     alla.forEach((q, i) => {
