@@ -32,6 +32,8 @@ export class Lianerna extends Del {
   fangad = false;
   /** Har den lilla skällt loss den sista lianen? */
   lossad = false;
+  /** Har den lossade lianen släppt taget? Den väntar tills den stora gungar så att de möts, annars kan det dröja en kvart minut. */
+  private svanger = false;
   /** Sträcker sig den stora efter vännen? */
   stracker = false;
   readonly over = [false, false];
@@ -91,7 +93,7 @@ export class Lianerna extends Del {
   /** Lutar sig båda åt samma håll i den tjocka? */
   takt = false;
   private pendel(n: number, styr: readonly [Styrning, Styrning]) {
-    const p = this.d.lianer[n], q = this.l[n], g = N.g / p.l, bada = p.vem === 'bada', sista = n === 5 && this.lossad;
+    const p = this.d.lianer[n], q = this.l[n], g = N.g / p.l, bada = p.vem === 'bada', sista = n === 5 && this.svanger;
     if (!q.pa.length && !sista) {
       q.w = 0;
       q.v += klam(p.vantar - q.v, -1.6 * DT, 1.6 * DT);
@@ -249,6 +251,9 @@ export class Lianerna extends Del {
     this.bygg.framsteg();
   }
   steg(styr: readonly [Styrning, Styrning]) {
+    const fyra = this.l[4], bade = this.lossad && !!fyra.pa.length;
+    if (!fyra.pa.length && !this.l[5].pa.length && !this.foljer) this.svanger = false;
+    else if (bade && !this.svanger && ((fyra.w < 0 && (fyra.v > 0.55 || (fyra.v < -0.45 && fyra.v > -0.85))) || (fyra.w > 0 && fyra.v > 0.93))) (this.svanger = true), (this.l[5].w = 0);
     this.l.forEach((_, n) => this.pendel(n, styr));
     if (this.foljer) {
       const [mal, i] = this.foljer, q = this.skutt.nu[i];

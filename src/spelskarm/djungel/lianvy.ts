@@ -85,19 +85,21 @@ export function lianerna(s: Scen): Del {
   // Märkena där de kommer att landa. De fylls när farten räcker.
   const marken = [new Tassplats(vy, 'skall', -1, 0, 0, 'hall', 1, 1.1), new Tassplats(vy, 'klibb', 1, 0, 0, 'hall', 1.1, 1.2)];
   const lera = [{ x: 0, z: -50, t: 9 }, { x: 0, z: -50, t: 9 }];
-  let strack = 0;
+  let strack = 0, los = 0;
   return {
     rita(bild, t, dt) {
       lera.forEach((q) => (q.t += dt));
       if (!nara(vy, -690, -763, 40, 22)) return;
       strack = mot(strack, +(L.stracker || L.fangad), 9, dt);
+      // Den lossade lianen väntar in den stora innan den svingar ut. Så länge guppar den, så att det syns att skallet hjälpte.
+      los = mot(los, L.lossad && !L.l[5].pa.length && !L.l[5].w ? 0.1 : 0, 5, dt);
       slangar.forEach((q, n) => {
         const p = D.lianer[n], l = L.l[n], tom = !l.pa.length;
         q.slap = mot(q.slap, klam(l.w * 0.32, -0.6, 0.6), 7, dt);
         // När båda har kommit förbi drar den ihop sig upp mot grenen, så att den inte hänger framför kameran.
         q.bort = mot(q.bort, +(tom && Math.max(H[0].z, H[1].z) < p.z - 6), 3, dt);
         q.sl.g.visible &&= q.bort < 0.97;
-        const vaj = tom ? Math.sin(t * 1.1 + n * 1.7) * 0.03 : 0;
+        const vaj = (tom ? Math.sin(t * 1.1 + n * 1.7) * 0.03 : 0) + (n === 5 ? Math.sin(t * 4.2) * los : 0);
         // Mitten av lianen kommer lite efter änden, så att den kröker sig.
         q.punkter.forEach((u, i) => { const k = i / 11, v = l.v + vaj * k - q.slap * 0.34 * Math.sin(k * P) * (tom ? 0.4 : 1), r = (p.l + 0.5) * k * (1 - q.bort); u.set(p.x + Math.sin(k * 9 + n) * 0.05, p.y + 0.3 - Math.cos(v) * r, p.z + Math.sin(v) * r); });
         q.sl.satt(q.punkter, (i) => q.tjock * (1.25 - 0.35 * (i / 11)) + (i % 3 === 0 ? 0.016 : 0));

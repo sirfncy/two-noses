@@ -399,3 +399,16 @@ test('lianerna: datorns lilla hund väntar på andra sidan medan den stora gunga
   kor(v, 20, () => [ai.las(v, 0), STILLA], () => { bubbla ||= !!L.bubbla; return false; });
   expect({ bubbla, over: L.z < P[3].z0 }).toEqual({ bubbla: false, over: true });
 });
+test('lianerna: den lossade lianen svingar ut så att den stora når den inom tio sekunder, när den lilla än skäller', async () => {
+  for (const vantar of [0, 0.6, 1.2, 1.8, 2.4, 3, 3.6]) {
+    const v = await vid('lianerna'), T = iDjungeln(v).lian, P = T.d.plan, S = v.hundar[T.stor], L = v.hundar[T.liten], ai = new Kompis(true);
+    T.over[T.liten] = true;
+    stall(v, T.liten, T.d.knopp[0], P[3].z0 - 1.6);
+    stall(v, T.stor, T.d.lianer[4].x, P[2].z1 + 0.9);
+    T.l[4].pa = [T.stor];
+    S.ombord = 'lian';
+    const tid = kor(v, 30, (n) => [{ ...STILLA, formaga: +(n >= (3 + vantar) / INST.steg && !T.lossad) }, ai.las(v, 1)], () => S.z < P[3].z0 && S.paMarken) - 3 - vantar;
+    expect({ vantar, over: S.z < P[3].z0, lilla: L.z < P[3].z0 }).toEqual({ vantar, over: true, lilla: true });
+    expect(tid).toBeLessThan(10);
+  }
+});
