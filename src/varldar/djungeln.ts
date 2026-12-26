@@ -206,7 +206,11 @@ const moment: Moment[] = [
 function tillKlippan(v: Varld, i: 0 | 1): Mal | null {
   const h = v.hundar[i], [x] = o(v).kran.d.melon;
   if (h.z < KLIPPA.b1 || (h.z < KLIPPA.b0 && h.y > KLIPPA.b - 1)) return null;
-  return h.z > KLIPPA.a + 0.5 && Math.abs(h.x - x) > 0.5 ? { x, z: KLIPPA.a + 1, nara: 0.3 } : { x, z: KLIPPA.b0 - 1, nara: 0.3 };
+  // Vägen börjar mitt för melonen. Den som står på en udde vid sidan om går tillbaka dit först, för rakt fram finns bara vatten.
+  const bredvid = Math.abs(h.x - x), sida = Math.sign(h.x - x);
+  // Längst ut på en udde går den först inåt land, för mellan uddarna är det vikar.
+  if (bredvid > 3 && h.z > KLIPPA.a - 4) return h.z < KLIPPA.a + 1 ? { x: h.x - sida * 1.2, z: KLIPPA.a + 2.4, nara: 0.3 } : { x: x + sida, z: KLIPPA.a + 2, nara: 0.3 };
+  return bredvid > (h.z > KLIPPA.a + 0.5 ? 0.5 : 1.8) && h.z > KLIPPA.a - 4 ? { x, z: KLIPPA.a + 1, nara: 0.3 } : { x, z: KLIPPA.b0 - 1, nara: 0.3 };
 }
 
 export const djungeln = tomBana({

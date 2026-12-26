@@ -412,3 +412,20 @@ test('lianerna: den lossade lianen svingar ut så att den stora når den inom ti
     expect(tid).toBeLessThan(10);
   }
 });
+
+test('melonen: från en udde vid sidan om går datorns hund tillbaka till melonens halvor och över', async () => {
+  let platser = 0;
+  for (const i of [0, 1] as const) for (const x of [-14, -13, -11.5, -10, -8, -2, 1, 4, 6, 8, 10, 11, 12, 13, 14]) {
+    const v = await vid('melonvagen', 0), h = v.hundar[i], ai = new Kompis(true);
+    stall(v, i ? 0 : 1, -5, -28, 4.4);
+    // Så långt ut på udden som det finns mark.
+    let z = -12;
+    while (z > -16.5 && (v.golvet(i, x, z - 0.6, 0.5) ?? -9) > -0.3) z -= 0.3;
+    if (z > -13.5) continue;
+    platser++;
+    stall(v, i, x, z);
+    kor(v, 14, () => { const s = ai.las(v, i); return i ? [STILLA, s] : [s, STILLA]; }, () => h.y > 4 && h.z < -24);
+    expect([i, x, h.y > 4 && h.z < -24]).toEqual([i, x, true]);
+  }
+  expect(platser).toBeGreaterThan(3);
+});
