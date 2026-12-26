@@ -34,9 +34,8 @@ import { Tangentbord, TANGENTHUND } from './tangentbord';
 import type { Linje } from './spar';
 import { Vy, type Resa } from './vy';
 import { tryggt } from './tryggt';
+import { kapitelbild } from './kapitelbild';
 
-/** Kapitlens bilder, tagna ur spelet av `npm run kapitelbilder`. */
-const KORT = import.meta.glob<string>('./kapitel/*.jpg', { eager: true, query: '?url', import: 'default' });
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const HUND: HundNr[] = [0, 1];
 const vakt = new Medaljvakt(KAPITEL);
@@ -773,7 +772,7 @@ void (async () => {
     const k = KAPITEL.find((b) => b.nr === `Kapitel ${i + 1}`), q: HTMLElement = document.createElement(k ? 'button' : 'div');
     q.className = k ? 'tra' : 'tra last';
     q.style.setProperty('--i', String(i));
-    q.innerHTML = `${k ? `<img src="${KORT[`./kapitel/${k.id}.jpg`]}" alt="">` : lasBild}<span class="nr bricka">Kapitel ${i + 1}</span><b${titel.length > 16 ? ' class="lang"' : ''}>${titel}</b>${k ? `<i class="spela">${spelaBild}</i>` : ''}`;
+    q.innerHTML = `${k ? `<img src="${kapitelbild(k.id).url}" style="object-position: ${kapitelbild(k.id).x * 100}%" alt="">` : lasBild}<span class="nr bricka">Kapitel ${i + 1}</span><b${titel.length > 16 ? ' class="lang"' : ''}>${titel}</b>${k ? `<i class="spela">${spelaBild}</i>` : ''}`;
     // Bästa resultatet: benen man får vid 30, 60 och 90, och hur många av kapitlets godis ni har tagit som mest på en gång.
     const bast = k ? Math.min(fullt(k), skatt[k.id] ?? 0) : 0;
     if (k && bast) q.insertAdjacentHTML('beforeend', `<span class="bast bricka${bast === fullt(k) ? ' allt' : ''}">${INST.benEfter.map((n) => `<i${bast < n ? ' class="tom"' : ''}>${benBild}</i>`).join('')}${bast}</span>`);

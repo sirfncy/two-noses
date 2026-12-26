@@ -1,7 +1,7 @@
+import { kapitelbild } from './kapitelbild';
 import { type Medalj } from './medaljer';
 
 const BLACK = '#3a220d', K = `stroke="${BLACK}" stroke-linejoin="round" stroke-linecap="round" stroke-width="3.6"`;
-const KORT = import.meta.glob<string>('./kapitel/*.jpg', { eager: true, query: '?url', import: 'default' });
 
 /** Ett ben. */
 const ben = (x: number, y: number, s: number, v: number, f = '#ffc933') => `<g transform="translate(${x} ${y}) rotate(${v}) scale(${s})"><path d="M-16-7a9 9 0 1 0-10 7 9 9 0 1 0 10 7h32a9 9 0 1 0 10-7 9 9 0 1 0-10-7z" fill="${f}" ${K} stroke-width="${3.6 / s}"/></g>`;
@@ -42,7 +42,7 @@ let nr = 0;
 /** En medalj i sitt band, till vänster blått och till höger gult: båda har vunnit den. */
 export function medaljbild({ id, bana }: Medalj): string {
   const [bak, bild] = BILDER[id] ?? ['#ffe08f', ''], klipp = `m${nr++}`;
-  const inne = bild || !bana ? bild : `<image href="${KORT[`./kapitel/${bana}.jpg`]}" x="-52" y="-34" width="104" height="68" preserveAspectRatio="xMidYMid slice"/>`;
+  const inne = bild || !bana ? bild : `<image href="${kapitelbild(bana).url}" x="${-34 - kapitelbild(bana).x * 81.6}" y="-34" width="149.6" height="68"/>`;
   return `<svg viewBox="0 0 100 126" aria-hidden="true"><g ${K}><path d="M18 3h22l16 34-17 12z" fill="${BLATT}"/><path d="M82 3H60L44 37l17 12z" fill="${GULT}"/></g>
 <circle cx="50" cy="80" r="43" fill="#f7b52a" ${K}/><circle cx="50" cy="80" r="39" fill="none" stroke="#fff2c4" stroke-width="3"/><clipPath id="${klipp}"><circle r="33"/></clipPath>
 <g transform="translate(50 80)"><circle r="33" fill="${bak}"/><g clip-path="url(#${klipp})">${inne}</g><circle r="33" fill="none" ${K}/></g></svg>`;
