@@ -375,8 +375,8 @@ export const INST = {
     lift: { fart: 4.8, drar: 2.2, sidled: 3, ut: [-0.6, 1.9], tung: 1.7, vager: 1.75, broms: 3.2, reser: 5, tippar: 0.52, isar: 0.86, hopp: [4.3, 14], over: -0.05, kanar: 9, stot: 1.9, latt: 0.14, sent: 0.08 },
     /** Isproppen i tunnelns mynning: hur snabbt repet spänns, hur spänt det ska vara för att den lilla ska få plats i glipan, hur nära den ska stå och hur fort den kryper in. */
     propp: { spann: 2.4, glipa: 0.6, nar: 1.3, kryper: 0.28 },
-    /** Blåsten i skaret: farten bakåt för den lilla när den står still och när den springer emot, den storas fart framåt, hur brett det är lä bakom den, hur många meter den går innan den är insnöad, hur länge den står så innan den nyser loss sig själv, hur länge den lilla orkar emot innan den rullar iväg, hur länge det tar för blåsten att mojna, och hur länge den blåser på en ensam som är kvar. */
-    blast: { liten: [3.2, 8.6], stor: 2, la: 1.05, snoar: 2.45, nyser: 4.5, orkar: 1.1, mojnar: 2.6, ensam: 7 },
+    /** Blåsten i skaret: farten bakåt för den lilla när den står still och när den springer emot, den storas fart framåt, hur brett det är lä bakom den, hur många meter den går innan den är insnöad, hur länge den står så innan den nyser loss sig själv, hur länge den lilla orkar emot innan den rullar iväg, hur länge det tar för blåsten att mojna, och hur länge den blåser på en ensam som är kvar. by är kastbyn: så mycket snö har den stora på sig när den kommer, hur länge den syns innan, hur sent man får trycka, hur länge ett enda tryck räcker, hur länge det blåser, farten bakåt för den som inte tar spjärn, och efter så många missar gör den det av sig själv. */
+    blast: { liten: [3.2, 8.6], stor: 2, la: 1.05, snoar: 2.45, nyser: 4.5, orkar: 1.1, mojnar: 2.6, ensam: 7, by: { vid: 0.5, varnar: 0.95, sent: 0.3, tryck: 0.6, blaser: 0.95, kastar: 6, sjalv: 4 } },
     /** Halsduken på toppen: hur långt från mitten de biter, hur långt de backar och hur lång tid det tar. */
     halsduk: { kort: 1.25, lang: 3.3, tid: 3.2 },
     /** Drivan på toppen: när i ylet snön släpper, och när hundarna tittar dit och bort igen. */

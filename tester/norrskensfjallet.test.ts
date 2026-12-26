@@ -246,20 +246,57 @@ test('i blåsten kommer den lilla bara fram i lä, och den stora blir en snögub
   expect(langst).toBeGreaterThan(z1 - 3);
   expect(e.hande.filter((h) => h === 'fjall:blasibort').length).toBeGreaterThan(2);
   // Bakom den stora går det bra. Den stora blir stående tills den lilla skäller, och då mojnar det snart.
-  const t = await borja([0.2, z1 + 1.4], [0, z1 + 0.2]);
-  t.kor(N.snoar / N.stor + 1, () => [fram, fram]);
+  const t = await borja([0.2, z1 + 1.4], [0, z1 + 0.2]), emot = (): Styrning => ({ ...fram, hallerFormaga: t.B.by > 0 }); // spjärn i kastbyn
+  t.kor(N.snoar / N.stor + 1 + N.by.varnar + N.by.blaser, () => [fram, emot()]);
   expect({ fast: t.B.fast > 0, bakom: t.L.z - t.S.z > 0.4 && t.L.z - t.S.z < 1.6, blastBort: t.hande.includes('fjall:blasibort') }).toEqual({ fast: true, bakom: true, blastBort: false });
   const forr = t.S.z;
   t.kor(0.5, () => [STILLA, fram]);
   expect(t.S.z).toBe(forr);
   t.kor(INST.steg, () => [{ ...STILLA, formaga: 1 }, fram]);
   expect(t.B.fast).toBe(0);
-  t.kor(9, (v) => [{ ...fram, formaga: +(t.B.fast > 0.5 && v.stegNr % 60 === 0) }, fram]);
+  t.kor(14, (v) => [{ ...fram, formaga: +(t.B.fast > 0.5 && v.stegNr % 60 === 0) }, emot()]);
   expect({ klart: t.B.losta(), lugnt: t.B.kraft, igenom: t.L.z < z0 && t.S.z < z0 }).toEqual({ klart: ['blasten'], lugnt: 0, igenom: true });
   // Går den stora ensam nyser den loss sig själv, och till slut mojnar det för den som blev kvar.
   const s = await borja([2, z1 + 2], [0, z1 + 0.2]);
-  s.kor((z1 - z0) / N.stor + Math.floor((z1 - z0) / N.snoar) * N.nyser + N.ensam + 2, () => [STILLA, fram]);
+  s.kor((z1 - z0) / N.stor + Math.floor((z1 - z0) / N.snoar) * (N.nyser + N.by.varnar + N.by.blaser) + N.ensam + 2, () => [STILLA, { ...fram, hallerFormaga: s.B.by > 0 }]);
   expect({ nos: s.hande.includes('fjall:loss'), klart: s.B.losta() }).toEqual({ nos: true, klart: ['blasten'] });
+});
+
+test('kastbyn i blåsten: den stora tar spjärn och ger lä, den som missar blåser tillbaka, och varje miss gör det lättare', async () => {
+  const B = INST.fjall.blast.by, { yta: [, , z0, z1], y } = FJALL.blast, fram: Styrning = { ...STILLA, z: -1 };
+  /** Den lilla går bakom den stora och skäller loss snön. `stor` är hur den stora spelas. */
+  const kor = async (stor: (b: Fjallet['blast'], n: number) => Styrning, mest = 60) => {
+    const v = await skapa(vidSkal(1, lostaFore(bana, 2).filter((k) => k !== 'blasten'))), l = v.med('skall'), s = v.med('klibb'), b = f(v).blast, hande: { typ: string; tid: number; z: number; lilla: number }[] = [];
+    stall(v, l, 0.2, z1 + 1.4, y), stall(v, s, 0, z1 + 0.2, y);
+    let t = 0;
+    for (let n = 0; t < mest && !b.losta().length; n++, t += INST.steg) {
+      const a: Styrning = { ...fram, formaga: +(b.fast > 0.5 && n % 60 === 0) }, o = stor(b, n);
+      v.steg(l === 0 ? [a, o] : [o, a]);
+      for (const h of v.handelser.splice(0)) if (h.typ.startsWith('fjall:')) hande.push({ typ: h.typ, tid: t, z: v.hundar[s].z, lilla: v.hundar[l].z });
+    }
+    return { t, b, v, antal: (typ: string) => hande.filter((h) => h.typ === `fjall:${typ}`).length, forsta: (typ: string) => hande.find((h) => h.typ === `fjall:${typ}`)! };
+  };
+  // Den som håller knappen från att byn syns står kvar, och den lilla är hela tiden i lä.
+  const bra = await kor((b) => ({ ...fram, hallerFormaga: b.by > 0.4 }));
+  expect({ klart: bra.b.losta(), emot: bra.antal('stodemot') > 1, tog: bra.antal('bytog'), bort: bra.antal('blasibort') }).toEqual({ klart: ['blasten'], emot: true, tog: 0, bort: 0 });
+  expect(bra.t).toBeLessThan(20);
+  // Man ser den i god tid innan den är framme.
+  expect(bra.forsta('bytar').tid - bra.forsta('kastby').tid).toBeGreaterThan(0.8);
+  // Ett enda tryck räcker, om det kommer när byn är framme.
+  let forr = 0;
+  const tryck = await kor((b) => { const nu = +(b.by > b.varnar - 0.15 && forr <= b.varnar - 0.15); forr = b.by; return { ...fram, formaga: nu }; });
+  expect([tryck.antal('bytog'), tryck.b.losta()]).toEqual([0, ['blasten']]);
+  // Den som hoppar över spjärnen glider tillbaka med vännen, och det går aldrig fortare. Efter några missar står den emot av sig själv.
+  const slarv = await kor(() => fram);
+  expect({ tog: slarv.antal('bytog'), klart: slarv.b.losta() }).toEqual({ tog: B.sjalv, klart: ['blasten'] });
+  expect(slarv.t).toBeGreaterThan(bra.t);
+  expect(slarv.t).toBeLessThan(30);
+  // Den som alltid är 0,8 sekunder sen klarar det också.
+  let sedan = 0;
+  const sen = await kor((b) => { sedan = b.by > 0.25 ? sedan + INST.steg : 0; return { ...fram, hallerFormaga: sedan > 0.8 }; });
+  expect(sen.b.losta()).toEqual(['blasten']);
+  expect(sen.antal('bytog')).toBeLessThan(3);
+  expect(z0).toBeLessThan(z1);
 });
 /** Högsta marken under en punkt, av allt som går att stå på när allt är löst. */
 function markhojd(x: number, z: number, under: number) {
