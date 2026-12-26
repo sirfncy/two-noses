@@ -7,10 +7,12 @@ import type { Kallpensel } from './fjall';
 import { type Klumpar, Narflock } from './fjallflock';
 import type { Snorok } from './fjallhund';
 import { paSno } from './fjalltecken';
+import { SNO } from './fjallfarg';
 import { bagskymd } from './fjallsikt';
 import { driva, klump, svarva } from './fjallvaxt';
 import { farga, ihop, pa, piller, ring, ror, slump } from './former';
 import { flackis } from './isflackvy';
+import { kristallerna } from './iskristall';
 import type { P3 } from './mjuk';
 import { Visare } from './pilar';
 import { isen, isform, kedja } from './repvy';
@@ -40,6 +42,14 @@ function isgolv({ b, d }: Rumlage, y: number): G {
   g.computeVertexNormals();
   return g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(Pn.length).fill(1), 3));
 }
+/** En sten på den blanka isen: blå och violett berg i lager, med en mössa av snö som har runnit ner olika långt. */
+function stenform(nr: number): G {
+  const varm = slump(nr, 31), grund = bland('#5b6fb8', '#7a68b0', varm), ljus = bland('#8fb4ea', '#a99ee6', varm), hex = (c: THREE.Color) => `#${c.getHexString()}`, [a, b] = [hex(grund), hex(ljus)];
+  return farga(klump(1.02, 0.92, 0.98, nr, true), (x, y, z) => {
+    const v = Math.atan2(z, x), kant = 0.3 + Math.sin(v * 3 + nr) * 0.07 + Math.sin(v * 7 + nr * 2) * 0.045, t = y / 0.92, lager = 0.5 + 0.5 * Math.sin((y + Math.sin(v * 2 + nr) * 0.08) * 17);
+    return t > kant ? bland(SNO.mellan, '#ffffff', (t - kant) * 6) : bland('#3d4a92', a, (t + 0.55) * 1.5).lerp(new THREE.Color(b), lager * 0.45 * klam(t + 0.75));
+  });
+}
 /** Curlingstenen: rund och tung, med ett rött handtag. Origo är på isen. */
 const curlingform = (): G => ihop([
   svarva([[0.001, 0.02], [0.4, 0.02], [0.68, 0.12], [0.76, 0.26], [0.76, 0.36], [0.68, 0.5], [0.4, 0.58], [0.001, 0.6]], (_x, y) => (Math.abs(y - 0.31) < 0.075 ? '#eef4fb' : bland('#4f4a5c', '#9d95a3', y * 1.6)), 30),
@@ -68,7 +78,7 @@ export class Blankisvy {
       vy.rot.add(golv);
       vy.bitar.push({ g: golv, z: mitt, d: d.z - b.slut + 1 });
       const plats = (n: number): [number, number] => [b.x(n % b.w), b.z(Math.floor(n / b.w))];
-      b.stenar.forEach((n) => { const [x, z] = plats(n), nr = n + k * 50; pensel.lagg(z, pa(klump(1.02, 0.92, 0.98, nr, true), x, y + 0.36, z, [0, n, 0]), pa(driva(1.2, 0.2, 1.1, nr + 5), x + 0.06, y, z + 0.1), pa(klump(0.3, 0.24, 0.28, nr + 9, true), x + (n % 2 ? 0.86 : -0.86), y + 0.06, z + 0.66)); });
+      b.stenar.forEach((n) => { const [x, z] = plats(n), nr = n + k * 50; pensel.lagg(z, pa(stenform(nr), x, y + 0.36, z, [0, n, 0]), pa(driva(1.2, 0.2, 1.1, nr + 5), x + 0.06, y, z + 0.1), pa(klump(0.3, 0.24, 0.28, nr + 9, true), x + (n % 2 ? 0.86 : -0.86), y + 0.06, z + 0.66)); });
       // Isen som inte går att flytta på: armarna som istapparna hänger i, och valvet.
       const is = [...b.valv.map((n) => { const [x, z] = plats(n); return valvform(x, y, z); }), ...rum.tappar.map(({ x, z }) => {
         const s = Math.sign(x), rot = y + ROT;
@@ -91,6 +101,7 @@ export class Blankisvy {
       // Spåret som curlingstenen har nött, med en vall av snö i var ände.
       if (rum.curling) for (const s of [-1, 1]) pensel.lagg(rum.curling.z, pa(driva(0.7, 0.62, 1.15, 40 + s), s * (b.w * R * 0.5 + 0.35), y, rum.curling.z));
     });
+    kristallerna(vy, pensel);
     this.curling = new Narflock(vy, [{ g: curlingform(), kant: 0.04 }], q.rum.length);
     vy.rot.add(this.pilar.skall.g, this.pilar.klibb.g, this.knapp.g);
   }

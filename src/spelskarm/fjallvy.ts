@@ -6,7 +6,8 @@ import { Gondolvy } from './gondolvy';
 import { Bendrivor } from './bendrivor';
 import { Termosvy } from './termosvy';
 import { Blastvy } from './blastvy';
-import { bygg } from './fjall';
+import { bygg, varmtsken } from './fjall';
+import { Fjallbyn } from './fjallbyn';
 import { isfargen, kallt, skallsken } from './fjallfarg';
 import { Klumpar, Narflock } from './fjallflock';
 import { Fjallhundar } from './fjallhund';
@@ -42,6 +43,7 @@ import type { Varldsvy } from './varldsvy';
 /** Norrskensfjället i bild. */
 export const reglerna = (vy: Varldsvy) => vy.v.egna as Fjallet;
 export let marken: Marken;
+let byn: Fjallbyn;
 let ungen: Bjornungvy, kanonen: Snokanonvy, blanka: Blankisvy, liften: Liftvy, lavinen: Lavinvy, rullen: Snorullevy, chokladen: Termosvy, kriget: Snokrigvy, rep: Repvy, hundarna: Fjallhundar, klumpar: Klumpar, sno: Snovy, isar: Isvy, skenet: Norrskensvy, kameran: Fjallkamera, kronan: Kronan, molnen: Barmoln, slade: Sladvy, molnhavet: Mesh, toppen: Toppvy, snofall: Snofall, slingor: Fjallslingor, drivan: Toppdriva, bjornen: Bjornvy, djuren: Fjalldjur, gondolen: Gondolvy, snodrivan: Snodrivvy, blasten: Blastvy, flackarna: Isflackvy, vinschen: Vinschvy, kulan: Kulvy, benen: Bendrivor, doljMarken: (kamera: number) => void;
 /** Första bilden i ett nytt bygge. */
 let forsta = true;
@@ -76,6 +78,7 @@ export const fjallvy: Kapitelvy = {
     kanonen = new Snokanonvy(vy, kall, klumpar, hundarna.rok);
     blanka = new Blankisvy(vy, kall, klumpar, hundarna.rok);
     liften = new Liftvy(vy, (x, z) => m.yta(x, z), kall, hundarna.rok);
+    byn = new Fjallbyn(vy, kall, hundarna.rok, varmtsken);
     chokladen = new Termosvy(vy, kall, klumpar, hundarna);
     kriget = new Snokrigvy(vy, kall, klumpar, hundarna.rok);
     kameran = new Fjallkamera();
@@ -176,6 +179,7 @@ export const fjallvy: Kapitelvy = {
     rullen.rita(t, dt);
     lavinen.rita(t, dt, vand);
     liften.rita(t, dt);
+    byn.rita(dt);
     kanonen.rita(hundar, t, dt);
     blanka.rita(t, dt);
     chokladen.rita(hundar, t, dt);

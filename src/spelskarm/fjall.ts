@@ -7,6 +7,7 @@ import { kallt, KANT, KONTUR, marksno, snofarg, styrka } from './fjallfarg';
 import { himlen, himmel, molnhav, NORRSKEN } from './fjallhimmel';
 import { molntussar } from './fjallmoln';
 import { BACKENS, backbitar } from './backmark';
+import { BYLJUS } from './fjallbyn';
 import { bakkant, Marken, markbitar, type Slag } from './fjallmark';
 import { driva, gran, klump, LYKTA, lyktglas, lyktstolpe } from './fjallvaxt';
 import { granskymd } from './fjallsikt';
@@ -25,7 +26,7 @@ const STIGAR: P2[][] = [
   [[0, -376.6], [0.4, -383], [0.6, -388]], [[0, -1122], [0, -1132], [0, -1141]],
 ];
 /** Varma ljus i kylan: var de är och hur långt skenet når på snön. */
-export const LJUS: [x: number, y: number, z: number, r: number][] = [...LYKTOR.map(([x, y, z]): [number, number, number, number] => [x + LYKTA[0], y + 0.9, z, 4.2]), [ELDEN[0], ELDEN[1] + 0.4, ELDEN[2], 5.4]];
+export const LJUS: [x: number, y: number, z: number, r: number][] = [...LYKTOR.map(([x, y, z]): [number, number, number, number] => [x + LYKTA[0], y + 0.9, z, 4.2]), [ELDEN[0], ELDEN[1] + 0.4, ELDEN[2], 5.4], ...BYLJUS];
 
 const klam = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const tillStig = (x: number, z: number) => {
@@ -45,7 +46,7 @@ const slag: Slag = (x, y, z, ny) => {
   const niva = z > -73.2 ? 4 : z < -233.5 && z > -244.5 ? 16.1 : z < -834 && z > -1076 ? banhojd(FJALL.slade, z) + 0.05 : 99;
   const ner = kant ? kantskugga(y - HOJD.I2, z) : niva > 90 ? 0 : klam((niva - y - 0.1) / (z < -834 ? 1.6 : 3.8), 0, 2);
   let varm = 0;
-  for (const [lx, ly, lz, r] of LJUS) varm = Math.max(varm, 1 - Math.hypot(x - lx, (y - ly) * 1.2, z - lz) / r);
+  for (const [lx, ly, lz, r] of LJUS) if (Math.abs(z - lz) < r) varm = Math.max(varm, 1 - Math.hypot(x - lx, (y - ly) * 1.2, z - lz) / r);
   return [is, ner, varm, ny > 0.6 && Math.abs(x) < 13 ? 1 - klam((tillStig(x, z) - 0.7) / 1.5) : 0];
 };
 

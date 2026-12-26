@@ -23,6 +23,14 @@ float s1=abs(n3(vec3(vP_.x*.95+vP_.z*.5,3.,vP_.z*1.05-vP_.x*.25))-.5),strak=smoo
 b_=mix(b_,vec3(.95,.99,1.),smoothstep(.022,.007,s1)*(.2+.55*strak));
 float st=fract(((vP_.x-cameraPosition.x*.3)*.82-vP_.z*.57+(n3(vP_*1.3+9.)-.5)*.35)*.3),bred=smoothstep(.0,.035,st)*smoothstep(.235,.2,st)+smoothstep(.29,.31,st)*smoothstep(.375,.355,st);
 b_=mix(b_,vec3(.97,1.,1.),bred*.42*smoothstep(.15,.7,kn));
+// Luftbubblor som har frusit fast på väg upp: små skivor under varandra, som glider isär när kameran åker förbi.
+vec2 ned=(vP_.xz-cameraPosition.xz)/max(2.,cameraPosition.y-vP_.y);float bub=0.;
+for(int i=0;i<3;i++){
+  float fi_=float(i);vec2 q_=(vP_.xz+ned*(.12+fi_*.16))*1.15,c_=floor(q_),f_=fract(q_)-.5;float h_=h3(vec3(c_,2.));
+  float r_=(.07+.13*h3(vec3(c_,4.)))*(1.-fi_*.22),l_=length(f_-(vec2(h3(vec3(c_,6.)),h3(vec3(c_,8.)))-.5)*.5);
+  bub=max(bub,step(.7,h_)*(smoothstep(r_,r_-.03,l_)*.4+smoothstep(.03,.0,abs(l_-r_+.02))*.5)*(1.-fi_*.27));
+}
+b_=mix(b_,vec3(.93,.99,1.),bub*.75*smoothstep(.25,.7,kn));
 b_=mix(${glsl('#edf7ff')},b_,smoothstep(.0,.42,kn));
 diffuseColor.rgb=b_;diffuseColor.a=smoothstep(-.1,.04,kn);
 glod=b_*.16+vec3(.2,.5,.55)*vag_(vP_)*.6;`, {

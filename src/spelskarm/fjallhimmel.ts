@@ -61,14 +61,18 @@ vec3 krona_(float az,float el){
   float s1=n3(vec3(v*5.5,tid*.2)),s2=n3(vec3(v*17.,tid*.45+3.)),stral=.24+.9*s1*s1+.5*s1*s2;
   // Mitten har ingen kant: ljuset når olika långt åt varje håll.
   vec3 s=mix(${glsl('#58f7a6')},${glsl('#bdffe0')},exp(-r*r*60.))*exp(-pow(r/(.15+.2*s1+.06*s2),2.))*1.2;
+  // Skenet fyller hela rummet innanför den första ridån, med strålar ända in till hjärtat.
+  s+=mix(${glsl('#4df0a4')},${glsl('#ffe9b8')},exp(-r*r*34.))*exp(-r*r*13.)*(.2+.62*s2*smoothstep(.0,.12,r)+.12*exp(-r*r*90.));
   for(int i=0;i<3;i++){
     float f=float(i),k1=n3(vec3(v*1.7+f*2.7,tid*.12+f)),k2=n3(vec3(v*4.8+f,tid*.2+f*5.));
-    float kant=.13+f*.19+(.13+f*.07)*(k1-.5)*2.+.07*(k2-.5),u=r-kant;
-    if(u<-.004)continue;
-    float hojd=(.13+.34*n3(vec3(v*3.6+f*4.,tid*.16+f*2.)))*(1.+.45*v.y),band=smoothstep(-.004,.018,u)*(exp(-max(0.,u)/hojd)*stral+exp(-max(0.,u)*34.)*.32);
+    float kant=.13+f*.19+(.13+f*.07)*(k1-.5)*2.+.07*(k2-.5),u=r-kant,mjuk_=i==0?.1:i==1?.02:.012;
+    if(u<-mjuk_)continue;
+    float hojd=(.13+.34*n3(vec3(v*3.6+f*4.,tid*.16+f*2.)))*(1.+.45*v.y),band=smoothstep(-mjuk_,mjuk_*1.6,u)*(exp(-max(0.,u)/hojd)*stral+exp(-max(0.,u)*34.)*.32);
     vec3 nere=i==0?${glsl(NORR[0][0])}:i==1?${glsl(NORR[1][0])}:${glsl(NORR[3][0])},uppe=i==0?${glsl(NORR[0][1])}:i==1?${glsl(NORR[1][1])}:${glsl(NORR[3][1])};
     s+=mix(nere,uppe,smoothstep(0.,1.1,u/hojd))*band*(1.15-f*.12);
   }
+  // Längst ut går det gröna över i rosa och violett, olika långt ut i varje stråle.
+  s*=mix(vec3(1.),vec3(1.7,.5,1.3),smoothstep(.2,.68,r+(s1-.5)*.5));
   // Fronten är ljusast medan den slår ut. Det allra ljusaste blir aldrig vitt, utan behåller sin färg.
   s*=krona.z*1.25*smoothstep(0.,.24,kvar)*(1.+1.2*smoothstep(.34,.08,kvar));
   return s/(1.+.3*max(s.g,max(s.r,s.b)));
