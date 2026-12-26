@@ -37,17 +37,19 @@ export class Ring {
   private syns = 0;
   private lust = 0;
   private haller = 0;
+  /** Där den ritas just nu. */
+  private har = new THREE.Vector3();
 
   constructor(r: number, vem: Vem, hur: Tryck, delar = 1) {
     const [vanster, hoger] = halvor(vem);
     this.u = {
       fv: { value: new THREE.Color(vanster) }, fh: { value: new THREE.Color(hoger) }, R: { value: r }, hur: { value: HUR[hur] }, delar: { value: delar }, fyllt: { value: 0 }, fylltv: { value: 0 }, var_sin: { value: 0 },
-      nara: { value: 0 }, haller: { value: 0 }, puls: { value: 0 }, vagen: { value: 1 }, syns: { value: 0 }, dn: dimma.nara, dl: dimma.langt,
+      nara: { value: 0 }, haller: { value: 0 }, puls: { value: 0 }, vagen: { value: 1 }, syns: { value: 0 }, flytt: { value: new THREE.Vector3() }, dn: dimma.nara, dl: dimma.langt,
     };
     const s = 2 * (r * 1.4 + 0.35);
     this.g = new THREE.Mesh(new THREE.PlaneGeometry(s, s).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: this.u,
-      vertexShader: 'varying vec2 vP;varying float vD;void main(){vP=position.xz;vec4 mv=modelViewMatrix*vec4(position,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}',
+      vertexShader: 'uniform vec3 flytt;varying vec2 vP;varying float vD;void main(){vP=position.xz;vec4 mv=viewMatrix*(modelMatrix*vec4(position,1.)+vec4(flytt,0.));vD=-mv.z;gl_Position=projectionMatrix*mv;}',
       fragmentShader: `${BRUS}uniform vec3 fv,fh;uniform float R,hur,delar,fyllt,fylltv,var_sin,nara,haller,puls,vagen,syns,dn,dl;varying vec2 vP;varying float vD;
 const float VARV=6.2831853;
 void main(){
@@ -89,7 +91,11 @@ void main(){
 
   rita(t: number, dt: number, { visa, nara = false, haller = false, fyllt = 0 }: Ringlage) {
     const u = this.u, mjukt = (fran: number, till: number, fart: number) => fran + (till - fran) * Math.min(1, dt * fart), q = (t / TAKT) % 1;
-    this.syns = mjukt(this.syns, visa ? 1 : 0, 9);
+    // Ska den till ett annat ställe bleknar den där den är och kommer fram där i stället, som knappen. Den hoppar aldrig dit.
+    const bort = this.syns > 0.04 && this.g.position.distanceTo(this.har) > 1;
+    if (!bort) this.har.copy(this.g.position);
+    u.flytt.value.copy(this.har).sub(this.g.position);
+    this.syns = mjukt(this.syns, visa && !bort ? 1 : 0, bort ? 18 : 9);
     this.lust = mjukt(this.lust, nara ? 1 : 0, 6);
     this.haller = mjukt(this.haller, haller ? 1 : 0, 14);
     this.g.visible = this.syns > 0.02;
