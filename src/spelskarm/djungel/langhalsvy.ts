@@ -32,6 +32,8 @@ export class Jatte {
   blund = 0.12;
   nick = 0;
   luta = 0;
+  /** Så mycket den gapar efter något gott, 0–1. */
+  gap = 0;
   constructor(vy: Varldsvy, s: Samling, p0: Skinn, private bas: V3, vrid: number, readonly r: number, k: number, private upp: number, private ut: number, private n: number) {
     // Kroppen: en rund kulle med ben som pelare och en lång svans. Halsens fot är i `bas`.
     const f = (x: number, y: number, z: number) => { const q = brus(x * 0.8 + n * 3, y * 0.8, z * 0.8); return y < -1 + (q - 0.5) ? p0.mage : q > 0.6 ? p0.mork : y > 1.1 + (q - 0.5) * 1.2 ? p0.mellan : p0.ljus; };
@@ -62,7 +64,7 @@ export class Jatte {
     h.rotation.order = 'YXZ';
     h.rotation.set(this.nick + this.luta, vinkel, 0);
     h.position.set(x - Math.sin(vinkel) * 0.25 * r, y - 0.64 * r, z - Math.cos(vinkel) * 0.25 * r);
-    this.delar.kake.rotation.x = 0.04 + Math.max(0, Math.sin(t * 6)) * 0.3 * this.tugg;
+    this.delar.kake.rotation.x = 0.04 + Math.max(0, Math.sin(t * 6)) * 0.3 * this.tugg + 0.34 * this.gap;
     this.delar.kake.position.x = Math.sin(t * 6 + 1) * 0.06 * this.tugg * r;
     blunda({ lock: this.delar.lock }, blink(t, this.n * 0.37, this.blund));
     const a: V3 = [this.bas[0], this.bas[1], this.bas[2]], nx = -Math.sin(vinkel), nz = -Math.cos(vinkel), b: V3 = [h.position.x + nx * 0.2 * r, h.position.y - 0.05 * r, h.position.z + nz * 0.2 * r];
@@ -79,6 +81,13 @@ function halvmelon(r: number): G {
   const skal = farga(new THREE.SphereGeometry(r, 24, 9, 0, P * 2, P / 2, P / 2), meloncolor), kott = farga(new THREE.CircleGeometry(r * 0.99, 30).rotateX(-P / 2), (x, _y, z) => { const q = Math.hypot(x, z) / r; return q > 0.93 ? '#dff2b4' : q > 0.86 ? '#ffd9c9' : '#ff6f7d'; });
   return ihop([kantad(skal), kantad(kott, 0), ...Array.from({ length: 11 }, (_, i) => { const a = i * 2.4, q = r * (0.25 + 0.5 * Math.sqrt(i / 11)); return kantad(pa(boll(0.075, '#3b2233', 6), Math.sin(a) * q, 0.015, Math.cos(a) * q, [0, a, 0], [0.7, 0.35, 1.2]), 0); })]);
 }
+/** Frukterna i klasen längst ut på pinnen: plats och storlek. */
+const KLASEN: [number, number, number, number][] = [[-0.66, -0.78, 0.16, 0.66], [0.64, -0.74, 0.26, 0.62], [0, -1.18, -0.34, 0.7], [0.02, -0.52, 0.62, 0.5]];
+/** En mogen frukt: röd som en solmogen persika, gul vid skaftet, med en glansig fläck. */
+function mogen(r: number, n: number): G[] {
+  const skal = farga(new THREE.SphereGeometry(r, 18, 13).scale(1, 1.06, 1), (x, y, z) => { const q = y / r + (brus(x * 3 + n * 4, y * 3, z * 3) - 0.5) * 0.5; return q > 0.62 ? '#ffd75e' : q > 0.2 ? '#ff9a4a' : '#f4513f'; });
+  return [kantad(skal), kantad(pa(boll(r * 0.2, '#fff4d6', 8), -r * 0.42, r * 0.44, r * 0.74, [0, 0, 0.6], [1, 0.62, 0.4]), 0), kantad(pa(boll(r * 0.09, '#fff4d6', 6), -r * 0.1, r * 0.66, r * 0.75, [0, 0, 0], [1, 0.8, 0.5]), 0), ...[-1, 1].map((k) => kantad(pa(boll(r * 0.36, GRON.gras, 7), k * r * 0.26, r * 1.02, 0, [0, 0, k * 0.5], [1.1, 0.22, 0.55]), 0.6))];
+}
 export function langhalsarna(s: Scen): Del {
   const { vy, d, liten, stor, fast } = s, H = vy.v.hundar, { kran, skallra, gunga } = d;
   const ett = new Samling(0.06), tva = new Samling(0.06);
@@ -86,13 +95,19 @@ export function langhalsarna(s: Scen): Del {
   // Grenen med löv ligger över en stubbe med klyka.
   const K = kran.d, gren = ett.sak([
     kantad(ror([[0, 0, -K.arm - 0.35], [0, 0.04, 0], [0.12, 0.05, K.lov * 0.5], [0, 0, K.lov]], 0.15, (x, y, z) => (brus(x * 4, y * 4, z * 1.1) > 0.55 ? F.barkmork : F.bark), 16, 8)),
-    ...[0.3, 0.55, 0.78].map((f, i) => kantad(ror([[0, 0, K.lov * f], [(i % 2 ? 1 : -1) * 0.5, 0.35, K.lov * f + 0.7]], 0.06, F.bark, 4, 5), 0.7)), ...[0.36, 0.61, 0.84].map((f, i) => pa(lov(0.5, i + 3, 0.7, undefined, 1), (i % 2 ? 1 : -1) * 0.5, 0.45, K.lov * f + 0.2)),
+    ...[0.3, 0.55, 0.78].map((f, i) => kantad(ror([[0, 0, K.lov * f], [(i % 2 ? 1 : -1) * 0.5, 0.35, K.lov * f + 0.7]], 0.06, F.bark, 4, 5), 0.7)), ...[0.34, 0.6].map((f, i) => pa(lov(0.5, i + 3, 0.7, undefined, 1), (i % 2 ? 1 : -1) * 0.5, 0.45, K.lov * f + 0.2)),
     // Där den stora håller sitter ett band i hennes färg.
     kantad(pa(cyl(0.21, 0.21, 0.42, VEMFARG.klibb, 12), 0, 0, -K.arm + 0.05, [P / 2, 0, 0]), 0.8), ...[-1, 1].map((k) => kantad(pa(ring(0.21, 0.035, '#fff3d6', P * 2, [6, 14]), 0, 0, -K.arm + 0.05 + k * 0.22), 0.5)),
   ]);
-  const lovruska = ett.sak([pa(storblad_(1.7, 4, 6, ['#9bdc4f', '#c7ee6a', '#7fcf4f']), 0, 0.1, 0, [P, 0, 0]), pa(lov(0.85, 9, 0.7, ['#5cab49', '#9bd84f', '#dcf57c'], 2), 0, -0.1, 0), ...[0, 1, 2].map((i) => kantad(pa(boll(0.17, F.korall, 8), Math.sin(i * 2.1) * 0.6, -0.55, Math.cos(i * 2.1) * 0.6), 0.7))]);
+  // Längst ut hänger något gott: en klase stora mogna frukter. Därför följer långhalsen med vart pinnen än går.
+  const lovruska = ett.sak([
+    pa(storblad_(0.95, 4, 5, ['#9bdc4f', '#c7ee6a', '#7fcf4f']), 0, 0.14, 0, [P, 0, 0]),
+    ...KLASEN.flatMap(([x, y, z, r], n) => mogen(r, n).map((f) => pa(f, x, y, z, [Math.cos(n * 2.1) * 0.22, 0, -Math.sin(n * 2.1) * 0.22]))),
+    ...KLASEN.map(([x, y, z, r]) => kantad(ror([[0, 0.05, 0], [x * 0.4, y * 0.3, z * 0.4], [x, y + r * 0.86, z]], 0.055, '#6a9a3f', 6, 6), 0.7)),
+  ]);
   gren.add(lovruska);
-  lovruska.position.z = K.lov;
+  // En bit in på pinnen, så att nosen når fram till frukterna men inte in i dem.
+  lovruska.position.z = K.lov - 0.95;
   gren.rotation.order = 'YXZ';
   gren.position.set(K.klyka[0], 1.3, K.klyka[1]);
   vy.rot.add(gren);
@@ -142,10 +157,15 @@ export function langhalsarna(s: Scen): Del {
       snoren.borja();
       if (nara1) {
         const [hx, hy, hz] = kran.hjassa, iv = kran.huvud + P, van = kran.pa !== null;
-        mamma.tugg = mot(mamma.tugg, Math.abs(kran.vinkel - kran.huvud) < 0.05 && !van ? 1 : 0, 3, dt);
+        // Den tittar på klasen med stora ögon och gapar efter den så länge pinnen far iväg, och mumsar när den har hunnit fram.
+        const efter = klam(Math.abs(kran.vinkel - kran.huvud) / 0.12);
+        mamma.tugg = mot(mamma.tugg, efter < 0.4 ? 1 : 0, 3, dt);
+        mamma.gap = mot(mamma.gap, efter, 5, dt);
+        mamma.blund = mot(mamma.blund, efter > 0.3 ? -0.1 : 0.12, 5, dt);
         mamma.nick = Math.sin(t * 0.9) * 0.03;
         mamma.rita(hx, hy + Math.sin(t * 1.3) * (van ? 0 : 0.05), hz, iv, t);
-        gren.rotation.set(-Math.atan2(hy + 0.6 - 1.3, K.lov), kran.vinkel, 0);
+        // Klasen hänger under pinnen och får aldrig släpa i marken.
+        gren.rotation.set(-Math.atan2(Math.max(2.1, hy + 0.9) - 1.3, K.lov), kran.vinkel, 0);
         lovruska.rotation.x = -gren.rotation.x;
         lovruska.rotation.z = Math.sin(t * 1.4) * 0.06 + (kran.vinkel - kran.huvud) * 2;
         const [ax, az] = kran.ande;

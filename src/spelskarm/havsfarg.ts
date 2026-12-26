@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BLACK, glsl, ihop, kontur, konturform, malatMaterial, remsa } from './former';
+import { BLACK, dela, glsl, ihop, kontur, konturform, malatMaterial, remsa } from './former';
 import type { Varldsvy } from './varldsvy';
 
 type G = THREE.BufferGeometry;
@@ -127,11 +127,13 @@ export class Havspensel {
   private stora = new Map<number, { z: number; g: G }[]>();
   private sma = new Map<number, { z: number; g: G }[]>();
   private till(vart: Map<number, { z: number; g: G }[]>, z: number, g: G[]) {
-    const n = Math.floor(z / BIT), rad = vart.get(n) ?? [];
-    vart.set(n, rad);
     for (const q of g) {
       if (vart === this.stora && !q.attributes.yta) q.setAttribute('yta', new THREE.BufferAttribute(new Float32Array(q.attributes.position.count), 1));
-      rad.push({ z, g: q });
+      for (const d of dela(q, z, vart === this.stora)) {
+        const n = Math.floor(d.z / BIT), rad = vart.get(n) ?? [];
+        vart.set(n, rad);
+        rad.push(d);
+      }
     }
   }
   stort = (z: number, ...g: G[]) => this.till(this.stora, z, g);

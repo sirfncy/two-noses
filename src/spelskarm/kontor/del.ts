@@ -53,7 +53,8 @@ export class Tassplats {
     if (this.ring) this.g.add(this.ring.g);
     this.g.position.set(x, y + 0.03, z);
     vy.rot.add(this.g);
-    vy.bitar.push({ g: this.g, z });
+    // Flyttas den medan man spelar syns den där den är, inte där den byggdes.
+    vy.bitar.push({ g: this.g, z, ring: this.m });
   }
   rita(t: number, dt: number, visa: boolean, framme = false, haller = false, fyllt: number | [number, number] = 0) {
     this.syns = mot(this.syns, +visa, 8, dt);

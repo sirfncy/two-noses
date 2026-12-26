@@ -318,6 +318,32 @@ export const utanSkugga = <T extends THREE.Object3D>(g: T): T => {
   g.traverse((o) => (o.castShadow = false));
   return g;
 };
+const LANGT = 9, SKIVA = 4;
+/**
+ * Var formen är på riktigt längs banan, i skivor om den är lång. Det som inte syns släcks efter den platsen.
+ * Säger någon fel plats, eller är en stock så lång att ena änden syns när mitten är förbi, skulle den annars försvinna mitt i bilden.
+ * `linje` är sant för det som ska ha en kontur. Den räknas ut för hela formen, så att den inte spricker mellan skivorna.
+ */
+export function dela(g: G, z: number, linje = false): { z: number; g: G }[] {
+  g.computeBoundingBox();
+  const { min, max } = g.boundingBox!;
+  if (max.z - min.z <= LANGT) return [{ z: THREE.MathUtils.clamp(z, min.z, max.z), g }];
+  if (linje) konturform(g);
+  const av = new Map<number, number[]>(), tre = (g.index ? g.toNonIndexed() : g), q = tre.attributes.position;
+  for (let i = 0; i < q.count; i += 3) {
+    const a = q.getZ(i), b = q.getZ(i + 1), c = q.getZ(i + 2), n = Math.floor((Math.min(a, b, c) + Math.min(SKIVA, Math.max(a, b, c) - Math.min(a, b, c)) / 2) / SKIVA);
+    av.get(n)?.push(i) ?? av.set(n, [i]);
+  }
+  return [...av].map(([n, fran]) => {
+    const ut = new THREE.BufferGeometry();
+    for (const [namn, a] of Object.entries(tre.attributes) as [string, THREE.BufferAttribute][]) {
+      const m = a.itemSize, ny = new (a.array.constructor as Float32ArrayConstructor)(fran.length * 3 * m);
+      fran.forEach((i, k) => ny.set((a.array as Float32Array).subarray(i * m, (i + 3) * m), k * 3 * m));
+      ut.setAttribute(namn, new THREE.BufferAttribute(ny, m, a.normalized));
+    }
+    return { z: (n + 0.5) * SKIVA, g: ut };
+  });
+}
 /** Hur mycket av en remsa som syns: från det närmaste z till det bortersta. Konturerna bleknar bort tidigare, och skuggorna når inte lika långt. */
 export type Klipp = (fran: number, till: number, kontur: number, skugga: number, syns?: number) => void;
 /** Mycket som står i rad längs banan, som ett enda ritanrop. Bara den del som syns ritas, för delarna ligger i ordning bortåt från z0. */

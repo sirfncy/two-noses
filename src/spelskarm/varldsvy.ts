@@ -43,7 +43,7 @@ import { vallningen } from './vallvy';
 import { spridaren } from './spridarvy';
 import { vattning } from './vattning';
 import { gungbrada } from './vippvy';
-import { benform, BRUS, boll, cyl, dimma, farga, glsl, ihop, type Klipp, kontur, konturform, malat, pa, piller, remsa, ring, ror, sak, slapp, slump, storblad, stra, tiden, vattenfarg, vinddrag } from './former';
+import { benform, BRUS, boll, cyl, dela, dimma, farga, glsl, ihop, type Klipp, kontur, konturform, malat, pa, piller, remsa, ring, ror, sak, slapp, slump, storblad, stra, tiden, vattenfarg, vinddrag } from './former';
 import { tryggt } from './tryggt';
 
 type G = THREE.BufferGeometry;
@@ -201,9 +201,11 @@ export class Varldsvy {
   private fast(b: Bana) {
     const F = new Map<number, { z: number; g: G }[]>(), tuvor: typeof F = new Map(), balar: typeof F = new Map();
     const till = (vart: typeof F) => (z: number, ...g: G[]) => {
-      const n = Math.floor(z / BIT), rad = vart.get(n) ?? [];
-      vart.set(n, rad);
-      for (const q of g) rad.push({ z, g: q });
+      for (const q of g) for (const d of dela(q, z, vart !== tuvor)) {
+        const n = Math.floor(d.z / BIT), rad = vart.get(n) ?? [];
+        vart.set(n, rad);
+        rad.push(d);
+      }
     };
     const in_ = till(F), smatt = till(tuvor), halm = till(balar);
     const vaxt = (z: number, d: Delar) => (in_(z, ...d.stort), smatt(z, ...d.smatt), halm(z, ...(d.halm ?? [])));
@@ -667,6 +669,8 @@ gl_FragColor=vec4(f,1.);
       s.scale.setScalar(0.72); // lagom, så att det aldrig når ner i marken och får en rak kant
       g.add(s);
       this.lagg(g, b.x, b.y, b.z);
+      // Ett ben som åker med något, som på Månens lilla planet, syns där det är och inte där det började.
+      this.bitar.at(-1)!.ring = g.children[0];
       let borta = this.v.ben.has(i) ? 1 : 0;
       this.uppdatera.push((t, dt) => {
         if (this.v.ben.has(i)) borta = Math.min(1, borta + dt * 1.5);
