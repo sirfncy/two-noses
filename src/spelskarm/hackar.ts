@@ -17,8 +17,8 @@ export const HOJD = 1.5;
 const BIT = 1.75, DJUPT = 1.95;
 /** Så långt bort det ritas i mörkret. Från luften syns hela labyrinten. */
 const BORT = 30;
-/** Närmare kameran än så här ritas häckarna med alla löv, kanter och skuggor. */
-const NARA = 23;
+/** Närmare kameran än så här ritas häckarna med alla löv, kanter och skuggor: först medan ugglan landar, då bilden är som tyngst, och sedan inne i labyrinten, där skallet lyser upp dem långt bort. */
+const NARA = [23, 29] as const;
 
 /** Punkten på häckens yta vid vinkeln a: 0 är framsidan, en halv pi är ovansidan. */
 const ytan = (a: number, k = 1): [y: number, z: number] => { const c = Math.cos(a), s = Math.sin(a), b = TJOCK / 2 - 0.05; return [0.1 + (HOJD - 0.1) * (0.5 + 0.5 * Math.sign(s) * Math.abs(s) ** 0.5), Math.sign(c) * Math.abs(c) ** 0.62 * b * k]; };
@@ -131,12 +131,15 @@ export function hackarna(vy: Varldsvy, lab: LabyrintLage, sankt: (x: number, z: 
     kam.updateMatrixWorld();
     syns.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(kam.projectionMatrix, kam.matrixWorldInverse.copy(kam.matrixWorld).invert()));
     nara.n = fjarran.n = 0;
+    const grans = NARA[z < d.fran - 6 ? 1 : 0];
     for (const q of bitar) {
       let { x, z: pz, v } = q, y = 0, hojd = q.h, rull = 0, vill = 0;
       const { hack } = q;
       if (q.ring !== undefined) {
         const s = lab.skiva, w = s.vinkel + s.bit(q.ring);
         (x = d.skiva.x + Math.sin(w) * d.skiva.ring), (pz = d.skiva.z + Math.cos(w) * d.skiva.ring), (v = w);
+        // Den sida som vetter mot kameran är lägre, så att tassen på skivan syns bakom den.
+        hojd *= 1 - 0.42 * klam(Math.cos(w)) ** 2;
         vill = s.vrider >= 0 ? 0.85 : s.darrar > 0 ? 0.6 + 0.3 * Math.sin(t * 9 + q.n) : 0;
         if (s.darrar > 0) rull = Math.sin(t * 40 + q.n * 3) * 0.03;
         if (s.vrider >= 0) y = Math.abs(Math.sin(t * 11 + q.n * 1.9)) * 0.06;
@@ -161,7 +164,7 @@ export function hackarna(vy: Varldsvy, lab: LabyrintLage, sankt: (x: number, z: 
       o.rotation.set(0, v, rull);
       o.scale.set(q.l, hojd, 1);
       o.updateMatrix();
-      const l = kam.position.distanceTo(o.position) > NARA ? fjarran : nara;
+      const l = kam.position.distanceTo(o.position) > grans ? fjarran : nara;
       l.m[0].setMatrixAt(l.n, o.matrix);
       l.vak.setX(l.n++, Math.max(q.vak, 0.8 * guld(x, pz), Math.min(1, s * 3)));
     }

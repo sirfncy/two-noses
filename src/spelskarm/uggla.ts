@@ -375,10 +375,22 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
       else g.quaternion.setFromEuler(new THREE.Euler(0, sida * 0.2, 0));
       const fast: P3 = [korg.position.x + Math.cos(lutar) * sida * HANDTAG.x - Math.sin(lutar) * HANDTAG.y, korg.position.y + Math.sin(lutar) * sida * HANDTAG.x + Math.cos(lutar) * HANDTAG.y, korg.position.z];
       const klo: P3 = [g.position.x, g.position.y + 0.1, g.position.z + (vrid > 1.5 ? -0.25 : 0.25)], slak: P3 = L || lage === 'vaknar' ? [UX + sida * 1.4, 0.16, UZ + 4.3] : [fast[0] + sida * 0.7, 0.1, fast[2] + 1.8], ande: P3 = [0, 1, 2].map((k) => blanda(slak[k], klo[k], tagit * (1 - slappt))) as P3, str = tagit * (1 - slappt), hang = (1 - str) * 0.28;
-      lianer.satt(i, mjukVag([fast, [blanda(fast[0], ande[0], 0.33) + sida * 0.35 * (1 - str), Math.max(0.09, blanda(fast[1], ande[1], 0.33) - hang), blanda(fast[2], ande[2], 0.33)], [blanda(fast[0], ande[0], 0.66) - sida * 0.25 * (1 - str), Math.max(0.09, blanda(fast[1], ande[1], 0.66) - hang), blanda(fast[2], ande[2], 0.66)], ande], 26), () => 0.075);
+      lianer.satt(i, mjukVag([fast, [blanda(fast[0], ande[0], 0.33) + sida * 0.35 * (1 - str), Math.max(0.09, blanda(fast[1], ande[1], 0.33) - hang), blanda(fast[2], ande[2], 0.33)], [blanda(fast[0], ande[0], 0.66) - sida * 0.25 * (1 - str), Math.max(0.09, blanda(fast[1], ande[1], 0.66) - hang), blanda(fast[2], ande[2], 0.66)], ande], 26).map((p) => (iLuft > 0 && str > 0.5 ? utanpa(p) : p)), () => 0.075);
     });
     lianer.klart();
   });
+  /** När hon vänder sig i luften kommer klorna runt på andra sidan av magen. Då lägger sig lianen längs magen, i stället för att gå rakt igenom den. */
+  function utanpa(p: P3): P3 {
+    const e = 0.05;
+    v1.set(...p).sub(C).applyQuaternion(qa.copy(R).invert()).add(C0);
+    for (let n = 0; n < 3; n++) {
+      const { x, y, z } = v1, d = kroppsfalt(x, y, z) - 0.12;
+      if (d >= 0) break;
+      v1.addScaledVector(v2.set(kroppsfalt(x + e, y, z) - kroppsfalt(x - e, y, z), kroppsfalt(x, y + e, z) - kroppsfalt(x, y - e, z), kroppsfalt(x, y, z + e) - kroppsfalt(x, y, z - e)).normalize(), -d);
+    }
+    v1.sub(C0).applyQuaternion(R).add(C);
+    return [v1.x, v1.y, v1.z];
+  }
   /** Vägen hem efter landningen, från 0 till 1. */
   function mjukVagen(k: number): P3 {
     const p = hemvag.getPoint(k);
