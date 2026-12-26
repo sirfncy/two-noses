@@ -7,7 +7,7 @@ import type { Handelse } from '../regler/varld';
 import { FJALL } from '../varldar/norrskensfjallet';
 import type { Kallpensel } from './fjall';
 import { IS, kallt, SNO } from './fjallfarg';
-import type { Klumpar } from './fjallflock';
+import { Narflock, type Klumpar } from './fjallflock';
 import type { Snorok } from './fjallhund';
 import { Golvtass } from './fjalltecken';
 import { driva, slata, svarva } from './fjallvaxt';
@@ -168,6 +168,7 @@ export class Kulvy {
     const { d, huvud, forr } = this, q = this.f.kulan, film = kulfilm.tid !== null, tid = kulfilm.tid ?? q.tid, hemma = film ? tid < -K.faller : q.hemma, flyger = !film && q.lost && !q.hemma;
     const l: Rullage = film ? rullar(d, tid) : q.nu();
     huvud.position.set(l.x, l.y, l.z);
+    huvud.visible = l.z > Narflock.bak - 2 && l.z < Narflock.fram + 2;
     this.skakar = Math.max(0, this.skakar - dt * 1.6);
     // Innan det ramlar av vickar det på halsen, mer och mer. När det har kommit hem nickar det och tittar efter hundarna.
     const vicka = film && hemma ? klam((tid + K.faller + 0.9) / 0.9) : 0, h = this.vy.v.hundar, titt = hemma && !film ? klam(((h[0].x + h[1].x) / 2 - l.x) * 0.05, -0.1, 0.5) : 0;
@@ -197,6 +198,7 @@ export class Kulvy {
   private famla(l: Rullage, hemma: boolean, t: number, dt: number) {
     const q = this.f.kulan, bx = this.d.kropp.x, langt = Math.hypot(l.x - bx, l.z - this.d.kropp.z), nara = 1 - klam((langt - 10) / 9), sedan = q.lost ? q.hem - K.hem : 0;
     for (const { g, s } of this.armar) {
+      if (!(g.visible = g.position.z > Narflock.bak - 2 && g.position.z < Narflock.fram + 2)) continue;
       // Vridningen utåt och uppåt, och hur mycket armen pekar mot huvudet.
       let upp = 0.05 + Math.sin(t * 2.3 + s) * 0.22, fram = 0.5 + Math.sin(t * 1.7 + s * 2) * 0.35;
       if (!hemma) (upp += nara * (0.35 + Math.sin(t * 9 + s) * 0.16)), (fram += nara * 0.35);
