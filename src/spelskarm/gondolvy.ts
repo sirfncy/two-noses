@@ -302,23 +302,25 @@ export class Gondolvy {
     const { q } = this, { d } = q, [A, B] = d.master.map((p) => new V3(...p)), nott = new V3(...this.nott()), brast = this.sedan.brast, syns = nara || d.fran[2] > Narflock.bak + 4 && d.fran[2] < Narflock.fram + 16;
     for (const s of [this.vajer, this.stump, this.lina]) s.g.visible = syns && (uppe || s === this.stump || brast < 4);
     if (!syns) return;
-    const bak = i([0, M.lina, 0.29]), fram = i([0, M.lina, -0.29]), tunn = 1 - 0.13 * q.trasiga;
+    const bak = i([0, M.lina, 0.29]), fram = i([0, M.lina, -0.29]), tunn = 1 - 0.13 * q.trasiga, spets = new V3();
     if (uppe) {
       // Före hjulet, över hjulet och fram till det nötta stället.
       this.vajer.satt(Array.from({ length: 20 }, (_, k) => { const f = k / 19; if (f < 0.3) return A.clone().lerp(bak, f / 0.3); if (f < 0.42) return bak.clone().lerp(fram, (f - 0.3) / 0.12); const u = (f - 0.42) / 0.58, p = fram.clone().lerp(nott, u); p.y -= 0.05 * Math.sin(u * P) * (1 + 0.4 * Math.sin(t * 9)) ; return p; }), (k) => 0.048 * (k === 19 ? tunn : 1));
       this.stump.satt(Array.from({ length: 7 }, (_, k) => nott.clone().lerp(B, k / 6)), (k) => 0.048 * (k < 2 ? tunn : 1));
     } else {
       // Den ena änden svingar ner i gapet och den andra piskar till och blir hängande från stolpen.
-      const vinkel = (tid: number, takt: number) => mot(0.335, -P / 2, studs(tid, takt)), l = A.distanceTo(nott), v = vinkel(brast * 0.9, 2.4), w = Math.PI - 0.335 + (P / 2 + 0.335) * studs(brast * 1.6, 6);
+      const vinkel = (tid: number, takt: number) => mot(0.335, -P / 2, studs(tid, takt)), l = A.distanceTo(nott), v = vinkel(brast * 0.9, 2.4), w = Math.PI - 0.335 - (P / 2 - 0.335) * studs(brast * 1.6, 6);
       this.vajer.satt(Array.from({ length: 20 }, (_, k) => { const f = k / 19, b = v + (1 - f) * 0.35 * Math.exp(-brast * 2) + Math.sin(f * 7 - brast * 12) * 0.1 * Math.exp(-brast * 1.5); return new V3(A.x + Math.sin(f * 5 + brast * 5) * 0.2 * f * Math.exp(-brast), A.y + Math.sin(b) * l * f, A.z - Math.cos(b) * l * f); }), () => 0.048);
-      this.stump.satt(Array.from({ length: 7 }, (_, k) => { const f = 1 - k / 6; return new V3(B.x + Math.sin(f * 4) * 0.12 * f, B.y + Math.sin(-w) * NOTT * f * 1.05, B.z - Math.cos(w) * NOTT * f * 1.05); }), () => 0.045);
+      const hanger = (f: number) => new V3(B.x + Math.sin(f * 4) * 0.12 * f, B.y - Math.sin(w) * NOTT * f * 1.05, B.z - Math.cos(w) * NOTT * f * 1.05);
+      this.stump.satt(Array.from({ length: 7 }, (_, k) => hanger(1 - k / 6)), () => 0.045);
+      spets.copy(hanger(1));
     }
     // Trådarna som har gått av krullar ihop sig runt det nötta stället.
     this.tradar.borja();
     this.gick.forEach((s, n) => {
       if (s < 0 || (!uppe && brast > 0.8 && s < 99 && n % 2)) return;
       this.gick[n] = s += dt;
-      const k = studs(s, 16), slut = uppe ? nott : B.clone().add(new V3(0, -NOTT, 0));
+      const k = studs(s, 16), slut = uppe ? nott : spets;
       this.tradar.lagg(slut.z, new THREE.Matrix4().compose(slut.clone().add(new V3(0, 0, uppe ? (n % 2 ? 0.12 : -0.1) * (n + 1) * 0.5 : 0)), new THREE.Quaternion().setFromEuler(new THREE.Euler(n % 2 ? 0 : P, 0, (n / 5) * 2 * P + 0.5 + Math.sin(t * 4 + n) * 0.08, 'ZYX')), new V3(k, k, k)));
     });
     this.tradar.klar();

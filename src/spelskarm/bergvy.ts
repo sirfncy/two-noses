@@ -99,7 +99,8 @@ interface Flygande { led: THREE.Object3D; fran: THREE.Vector3; till: THREE.Vecto
 export function berget(m: Man) {
   const { vy, r, stoft, gnistor, mark } = m, q = r.regnet, samling = new Samling(0.055), glans = { value: 0 }, titthal = HAL;
   const material = malatMaterial('bergsten', `float gl=clamp(vGlod*glans*(.7+.55*n3(vec3(vQ.xy*1.5,tid*.7))),0.,1.);vec3 ljuset=mix(${glsl('#ff8436')},${glsl('#ffeeb0')},smoothstep(.15,.95,gl));diffuseColor.rgb=mix(diffuseColor.rgb,ljuset,gl);totalEmissiveRadiance+=ljuset*gl*.95;`, { huvud: 'uniform float glans;varying float vGlod;\n', uniformer: { glans }, horn: ['attribute float glod;varying float vGlod;\n', 'vGlod=glod;'] });
-  const topp = (x: number, z: number) => (z < bergfram(x) && z > bergbak(x) ? hojden(x) : mark.relief(x, z));
+  // I öppningen finns inget berg kvar att landa på, där ligger stenarna på marken.
+  const topp = (x: number, z: number) => (abs(x) > BERGET.hal && z < bergfram(x) && z > bergbak(x) ? hojden(x) : mark.relief(x, z));
   const flyger = (led: THREE.Object3D, fran: P3, [x, z]: [number, number], lyft: number, sist: THREE.Euler, i: number, r0: number, tid: number, hojd: number, vanta = 0): Flygande => ({
     led, fran: V(...fran), till: V(x, topp(x, z) + lyft, z), sist: new THREE.Quaternion().setFromEuler(sist), axel: V(slump(i, 1) - 0.5, slump(i, 2) - 0.5, slump(i, 3) - 0.5).normalize(), varv: (i % 2 ? 1 : -1) * (0.7 + slump(i, 4) * 0.8), tid, hojd, vanta, r: r0, landat: false,
   });

@@ -1,13 +1,15 @@
 import * as THREE from 'three';
+import { brus } from '../karaktarer/pals';
 import type { Fjallet } from '../regler/fjallet';
 import { banhojd, BOJ } from '../regler/slade';
 import type { Handelse } from '../regler/varld';
-import { isfargen } from './fjallfarg';
+import { isfargen, SNO } from './fjallfarg';
 import { type Klumpar, Narflock } from './fjallflock';
 import type { Fjallhundar } from './fjallhund';
 import { istapp } from './fjallvaxt';
-import { ihop, slump } from './former';
+import { farga, ihop, slump } from './former';
 import { isen, isform, kedja } from './repvy';
+import { avsno } from './snovy';
 import type { Varldsvy } from './varldsvy';
 
 /** Så långt efter släden rasar valvet, och hur mycket senare de yttersta bitarna faller. */
@@ -26,7 +28,7 @@ export class Isport {
   private z: number;
   private y: number;
 
-  constructor(private vy: Varldsvy, private klumpar: Klumpar, private hundarna: Fjallhundar) {
+  constructor(private vy: Varldsvy, yta: (x: number, z: number) => number, private klumpar: Klumpar, private hundarna: Fjallhundar) {
     const { d } = (vy.v.egna as Fjallet).slade, z = (this.z = d.ridan), y = (this.y = banhojd(d, z)), under = (x: number) => 4.9 - 0.026 * x * x - 0.0009 * x ** 4;
     // Benen lutar framåt och står på marken framför slänten, med foten en bit ner i snön. Valvet är byggt av fem stycken, som ett riktigt valv av is.
     type Punkt = [number, number, number, number];
@@ -38,6 +40,17 @@ export class Isport {
     this.bitar = former.map(({ mitt, g }) => { const m = isen(g, 0.055); m.visible = false; vy.rot.add(m); return { g: m, x: mitt[0], y: y + mitt[1], z: z + mitt[2], klar: false }; });
     this.hel = isen(ihop(former.map(({ mitt, g }) => g.clone().translate(mitt[0], mitt[1], mitt[2]))), 0.055);
     vy.lagg(this.hel, 0, y, z);
+    // Snön har drivit upp runt fötterna, annars ser de runda ändarna ut att sväva framför slänten. Drivorna ligger kvar när valvet har rasat.
+    const drivor = [-1, 1].map((s) => {
+      const g = new THREE.PlaneGeometry(2, 2, 18, 14), p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const u = p.getX(i), w = -p.getY(i), a = u * Math.sqrt(1 - (w * w) / 2), b = w * Math.sqrt(1 - (u * u) / 2), r = Math.min(1, a * a + b * b), x = s * 7.25 + a * (a * s > 0 ? 0.95 : 1.9), dz = 4.5 + b * 1.6;
+        p.setXYZ(i, x, yta(x, z + dz) - y + 0.95 * (1 - r) ** 0.75 * (0.8 + brus(x * 0.9, 4, dz * 0.9) * 0.4) - 0.16, dz);
+      }
+      g.deleteAttribute('uv').computeVertexNormals();
+      return farga(g, () => SNO.ljus);
+    });
+    vy.lagg(avsno(ihop(drivor)), 0, y, z);
     this.tappar = Array.from({ length: 15 }, (_, n) => {
       const x = (n - 7) * 0.76 + (slump(n, 1) - 0.5) * 0.24, golv = BOJ * x * x, topp = under(x) + 0.35, spets = golv + 1.05 + slump(n, 2) * 0.75;
       return { x, z: z + (n % 2 ? 0.3 : -0.25) + (slump(n, 3) - 0.5) * 0.2, topp: y + topp, l: Math.max(0.7, topp - spets), r: 0.8 + slump(n, 4) * 0.5, fot: y + golv, klar: false };
