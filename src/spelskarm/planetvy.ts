@@ -222,7 +222,7 @@ vec3 hf=mix(vila,tand,glod);diffuseColor.rgb=hf*.55;totalEmissiveRadiance+=hf*(.
   g.add(hallen);
   vy.grepp.set('tappen', () => { const [x, y, z] = p.punkt(p.tappvinkel(1, kada), p.tapp[1][1] * 0.55); return { p: [x, y, z + 0.1], r: 0.3, ut: 0.95 }; });
   // Ett svagt sken bakom Kåda, så att han syns tydligt mot det mörka under planeten.
-  const bakom = skenet('#8fe6d2', 4.4, 0), bakstyrka = (bakom.material as THREE.ShaderMaterial).uniforms.styrka, tassar = andar.map((q) => q.getObjectByName('tass')), vill = [0, 0, 0, 0, 0, 0];
+  const bakom = skenet('#8fe6d2', 5.4, 0), bakstyrka = (bakom.material as THREE.ShaderMaterial).uniforms.styrka, tassar = andar.map((q) => q.getObjectByName('tass')), vill = [0, 0, 0, 0, 0, 0];
   vy.rot.add(bakom);
   const a = new THREE.Vector3(), b = new THREE.Vector3();
   let forr = p.nr, slag = 0, kramas = 0;
@@ -255,7 +255,7 @@ vec3 hf=mix(vila,tand,glod);diffuseColor.rgb=hf*.55;totalEmissiveRadiance+=hf*(.
       q.rotation.z = -v;
     });
     p.tapp.forEach((q, i) => { const fart = abs(q[0] - tapp[i * 2]) + abs(q[1] - tapp[i * 2 + 1]); flode.value[i] = mot(flode.value[i], fart > 0.002 || (i === 2 && p.nr > 3) ? 1 : 0, dt, 6); valda.value[i] = mot(valda.value[i], n === i || (n < 0 && p.nr > 0 && p.nr - 1 === i) || p.nr > 3 ? 1 : 0, dt, 4); });
-    if (bakom.visible) (bakstyrka.value = mot(bakstyrka.value, p.pa[kada] && !p.sprang[kada] ? 0.34 : 0, dt, p.sprang[kada] ? 12 : 3));
+    if (bakom.visible) (bakstyrka.value = mot(bakstyrka.value, p.pa[kada] && !p.sprang[kada] ? 0.62 : 0, dt, p.sprang[kada] ? 12 : 3));
     // Tassen på den tapp som gäller växer och krymper i lugn takt, tills hunden står där.
     tassar.forEach((q, i) => { const m = i >> 1, sida = (i % 2 ? kada : echo) as 0 | 1, ska = n === m && !p.vander && !(m === 1 ? h[kada].fast === 'tappen' : p.star(sida, m)); vill[i] = mot(vill[i], ska ? 1 : 0, dt, 5); q?.scale.setScalar(1 + vill[i] * (0.24 + 0.16 * sin(t * 4.2))); });
     knappar.forEach((k, i) => {

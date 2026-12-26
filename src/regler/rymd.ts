@@ -146,7 +146,7 @@ export class Rymd implements Tillagg {
 
   // ---------- Hundarna ----------
   styr(h: HundLage, i: H, s: Styrning) {
-    if (h.bubbla > 0) return false;
+    if (h.bubbla > 0) return this.hamtas(i), false;
     if (h.lutar !== undefined && !this.planet.pa[i] && !h.ombord) h.lutar = h.over = undefined;
     if (this.virvel[i]) return this.singla(h, i), true;
     if (this.bars[i]) return this.blas(h, i, s), true;
@@ -161,6 +161,14 @@ export class Rymd implements Tillagg {
       if (h.y > -0.1) this.minns(h, i);
     } else if (h.y < I.fall.fran && !this.hopp.over(h) && this.djupt(h.x, h.z)) this.borjaSingla(h, i);
     return !!this.virvel[i];
+  }
+  /** En bubbla bär hunden till vännen. Då släpper allt som höll i den, annars drar det tillbaka den när bubblan har spruckit. */
+  private hamtas(i: H) {
+    this.virvel[i] = null;
+    this.bars[i] = false;
+    this.regnet.kast[i] = null;
+    this.hopp.hamtas(i);
+    this.planet.hamtas(i);
   }
   /** Den senaste trygga platsen, en bit in från kanten. Dit bärs den som har singlat ner. */
   private minns(h: HundLage, i: H) {
@@ -621,7 +629,7 @@ export class Rymd implements Tillagg {
   }
   /** Över en krater: bara lite på snedden, för längre räcker inte hoppet. Aldrig tätt längs kanten på banan, och aldrig rakt på vännen som står på andra sidan. */
   vag(i: H, mal: { x: number; z: number }): Mal | null {
-    const h = this.v.hundar[i], van = this.v.hundar[i ? 0 : 1], fram = mal.z < h.z, genom = this.genomBerget(h, mal);
+    const h = this.v.hundar[i], van = this.v.hundar[i ? 0 : 1], fram = mal.z < h.z, genom = this.genomBerget(h, mal) ?? (h.ombord ? null : this.landaren.utUr(h, mal));
     if (genom) return genom;
     const q = this.d.kratrar.find(([nara, bort]) => (fram ? h.z < nara + 3 && h.z > bort && mal.z < bort : h.z > bort - 3 && h.z < nara && mal.z > nara));
     if (!q || h.ombord) return null;
