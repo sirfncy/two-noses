@@ -20,7 +20,7 @@ const OPPET = `float oppet=min(hal(s0,1.45,0.),hal(s1,1.75,0.));if(iris.w>.01)op
 if(oppet<.72+.36*prickar(gl_FragCoord.xy))discard;
 `;
 /** Samma titthål i ett eget genomskinligt material, som vattnet i ett akvarium. `vV` är platsen i världen. */
-export const titthal = { huvud: `${BRUS}${HUVUD}${HAL}`, oppet: OPPET, uniformer: () => ({ s0, s1, iris: { value: new THREE.Vector4() } }) };
+export const titthal = { huvud: `${BRUS}${HUVUD}${HAL}`, oppet: OPPET, uniformer: () => ({ s0, s1, iris: { value: new THREE.Vector4(0, 0, 0, 0) } }) };
 /** Hur nära en punkt är att skymma någon av hundarna, sett från kameran: 0 mitt framför, 1 och uppåt helt fri. */
 const [sa, sq] = [new THREE.Vector3(), new THREE.Vector3()];
 export function skymmer(p: THREE.Vector3, kam: THREE.Vector3): number {
@@ -35,13 +35,13 @@ export interface Snitt { material: THREE.Material; kontur: (bredd: number) => TH
  */
 export interface Genomsnitt extends Snitt { hal: [THREE.Vector4, THREE.Vector4] }
 export function genomsnitt(namn: string): Genomsnitt {
-  const hal: [THREE.Vector4, THREE.Vector4] = [new THREE.Vector4(), new THREE.Vector4()], rund = (n: number) => `if(k${n}.w>.02){vec3 a=k${n}.xyz-cameraPosition,q=vV-cameraPosition;float t=max(.05,dot(q,a)/dot(a,a));oppet=min(oppet,length(q-a*t)/(k${n}.w*t));}`;
+  const hal: [THREE.Vector4, THREE.Vector4] = [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)], rund = (n: number) => `if(k${n}.w>.02){vec3 a=k${n}.xyz-cameraPosition,q=vV-cameraPosition;float t=max(.05,dot(q,a)/dot(a,a));oppet=min(oppet,length(q-a*t)/(k${n}.w*t));}`;
   return { ...snitt('', namn, { oppet: `float oppet=9.;${rund(0)}${rund(1)}\nif(oppet<.78+.3*prickar(gl_FragCoord.xy))discard;\n`, huvud: 'uniform vec4 k0,k1;\n', uniformer: { k0: { value: hal[0] }, k1: { value: hal[1] } } }), hal };
 }
-/** Ett eget par av material, med en egen stor öppning. De flesta väggar delar på `VAGG`. */
+/** Ett eget par av material, med en egen stor öppning. De flesta väggar delar på `VAGG`. En tom `Vector4` har w = 1, därför skrivs nollorna ut: annars är öppningen aldrig riktigt stängd. */
 interface Eget { oppet: string; huvud: string; uniformer: Record<string, { value: unknown }> }
 export function snitt(extra = '', namn = 'snitt', eget: Eget = { oppet: OPPET, huvud: '', uniformer: {} }): Snitt {
-  const iris = { value: new THREE.Vector4() }, linjer = new Map<number, THREE.Material>();
+  const iris = { value: new THREE.Vector4(0, 0, 0, 0) }, linjer = new Map<number, THREE.Material>();
   const material = malatMaterial(namn, `${extra}
 ${eget.oppet}`, { huvud: HUVUD + eget.huvud + HAL, uniformer: { s0, s1, iris, ...eget.uniformer }, horn: ['varying vec3 vV;\n', '\n#ifdef USE_SKINNING\nvV=(boneMatX*vec4(position,1.)).xyz;\n#else\nvV=(modelMatrix*vec4(position,1.)).xyz;\n#endif\n'] });
   // Insidan syns i hålet.
