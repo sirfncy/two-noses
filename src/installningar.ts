@@ -416,7 +416,8 @@ export const INST = {
       fyr: { fart: 8.6, sida: 6.8, traff: [1, 9], efter: 2.4 },
     },
     /** Bron av skall: hur länge Kåda flyger och hur högt. */
-    bro: { tid: 1.9, hojd: 1.9 },
+    /** Bron av skall: `fore` och `efter` är hur länge innan och efter att ringen kommer som Kåda får trycka, första gången och efter sex missar. Datorns Echo `vantar` så länge mellan skällen, och knappen `syns` när ringen är så nära. */
+    bro: { tid: 1.9, hojd: 1.9, fore: [0.9, 3], efter: [0.45, 1], vantar: 1, syns: 7 },
     /** Den som missar singlar ner, landar mjukt och bärs upp igen av en virvel av stoft. Den som hoppar för kort så många gånger (`over`) bärs över kratern. */
     fall: { fran: -0.7, ner: 0.95, vila: 0.15, upp: 1, djup: 3.6, over: 4 },
     /** Skallet som syns: ringens fart, hur länge den lever, hur stor den är och hur mycket snett man får sikta. */
@@ -429,6 +430,8 @@ export const INST = {
     planet: {
       r: 3.2, fart: 4.9, lop: 5.4, hopp: 1.35, hoppTid: 0.8, resa: 2.8, tapp: 0.8, lyft: 1.65, stig: 0.55, vrid: 1.5, visar: 2.1, langt: 15, lockas: 3,
       skutt: { sats: 0.26, tid: [1.45, 1.35], hojd: [3, 2.6], ner: [2.6, 1.6], ut: 0.9, stot: [1.1, 3], framme: 0.68 },
+      /** Den sista tappen: så länge håller fjädern den som står där ensam (första gången och efter sex missar), så fort studsar den upp honom, och så länge väntar datorns hund innan den visar hur man gör. */
+      hjarta: { haller: [0.9, 3], kastar: 5.4, vantar: 6 },
     },
     /** Tefatet: storleken, hur högt det svävar, knuffen av varje skall och hur fort det glider hem när ingen håller i. */
     tefat: { r: 1.7, topp: 0.35, hojd: 0.45, knuff: 4.2, max: 7.5, broms: 0.9, hem: 4, hemfart: 3.4, sida: 3.4, bred: 3.6 },

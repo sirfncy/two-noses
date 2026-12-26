@@ -42,11 +42,11 @@ export function bron(m: Man) {
   vy.rot.add(band, ogla, sken, ringar.m);
   // Två runda stenar vid varje kant håller i bandet.
   for (const [z, s] of [[nara + 0.55, 1], [bort - 0.55, -1]]) vy.lagg(sak(ihop([-1, 1].map((sida) => kantad(pa(manssten(0.36, 40 + sida * 2 + s, { platt: 0.82, grovt: 0.1 }), sida * 1.28, 0.16, 0)))), 0.045), x, 0, z);
-  const [tx, tz] = b.plats(false), tass = vy.lagg(new THREE.Mesh(tassmarke('klibb', 1.7), malat), tx, 0.05 + m.mark.under(tx, tz), tz), har = vy.ring(1.1, 'klibb', 'hall', tx, 0.07, tz), dar = vy.ring(0.8, 'klibb', 'hall', x, 0.07, bort - 1.35);
+  const [tx, tz] = b.plats(false), tass = vy.lagg(new THREE.Mesh(tassmarke('klibb', 1.7), malat), tx, 0.05 + m.mark.under(tx, tz), tz), har = vy.ring(1.1, 'klibb', 'klick', tx, 0.07, tz), nu = new Handlingsknapp('klibb', 0.8), dar = vy.ring(0.8, 'klibb', 'hall', x, 0.07, bort - 1.35);
   tass.receiveShadow = true;
   // Öglan som håller i bandet, det korta repet till den och där själva bandet slutar.
   const rep = new Rep(0.05, 10);
-  vy.rot.add(rep.g);
+  vy.rot.add(rep.g, nu.g);
   const vilar = new THREE.Vector3(x, 0.14, bort - 0.95), kanten = new THREE.Vector3(x, 0.02, bort - 0.45), slut = vilar.clone(), ande = kanten.clone(), a = V(), bak = new THREE.Vector3(0, 0, -1);
   let tat = b.lage === 'klar' ? 1 : 0, spand = b.spand, tid = 0, hang = 0, vag = 0.25;
   m.efter.push(({ hundar }, t, dt) => {
@@ -57,6 +57,10 @@ export function bron(m: Man) {
     band.visible = (lage !== 'tom' || tat > 0.03) && langt < 52;
     tass.visible = tass.visible && lage === 'tom';
     har.rita(t, dt, { visa: lage === 'tom' && !vy.film && k.z < nara + 13 && k.z > nara - 1, nara: hypot(k.x - tx, k.z - tz) < 1.5, haller: b.beredd });
+    // Knappen kommer när skallet är på väg: tryck nu.
+    const { x: kx, y: ky, z: kz } = hundar[r.kada].f.g.position;
+    nu.g.position.set(kx, ky + 2.35, kz);
+    nu.rita(t, dt, b.kommer && !b.beredd && !vy.film);
     dar.rita(t, dt, { visa: lage === 'slak', nara: hypot(k.x - x, k.z - bort + 1.3) < 1.8, haller: b.haller });
     ogla.visible = sken.visible = band.visible;
     rep.g.visible = band.visible && lage !== 'tom' && !flyger;

@@ -1,11 +1,12 @@
 import { INST } from '../installningar';
 import type { Rymd, Skallring } from './rymd';
-import { klam, vrid, type P3 } from './rymdtal';
+import { klam, latt, snallt, vrid, type P3 } from './rymdtal';
 import type { Kroppen } from './tillagg';
 import type { HundLage } from './varld';
 
 /**
- * Skallet blir en bro. Kåda ställer sig vid kanten med svansen beredd, och när Echos ring kommer hakar han i den och följer med över kratern.
+ * Skallet blir en bro. Kåda ställer sig vid kanten, och precis när Echos ring kommer förbi hakar han i den med svansen och följer med över kratern.
+ * Trycker han för tidigt eller för sent far ringen ut utan honom, och då får de lite bättre tid på sig nästa gång. Till slut räcker det att hålla svansen beredd.
  * Efter dem dras ett band av ljus. På andra sidan tar han öglan i munnen och drar. Så länge är det spänt, och då kan Echo springa över. Sedan sitter det kvar.
  */
 const { rymd: { bro: B }, steg: DT } = INST;
@@ -18,6 +19,16 @@ export class Skallbro {
   ut = 0;
   /** Hur spänt det är, från 0 till 1. Bilden låter det hänga. */
   spand = 0;
+  /** Ringar som har farit förbi honom. */
+  missar = 0;
+  /** Sekunder sedan han tryckte, sedan han ställde sig vid kanten och sedan ringen for förbi. */
+  private tryckt = 99;
+  private statt = 0;
+  private paus = 99;
+  private holl = false;
+  /** Ringen som är hos honom just nu, och hur länge den har varit det. */
+  private ring: Skallring | null = null;
+  private hos = 0;
   private kropp: Kroppen;
   private fran: P3 = [0, 0, 0];
   constructor(private r: Rymd, readonly d: Brodata) {
@@ -30,13 +41,23 @@ export class Skallbro {
   plats(bort = this.lage !== 'tom'): [number, number] {
     return [this.d.x, bort ? this.d.z[1] - 1.5 : this.d.z[0] + 1.1];
   }
-  private get vidKanten() {
+  get vidKanten() {
     const h = this.r.v.hundar[this.r.kada], [x, z] = this.plats(false);
     return this.lage === 'tom' && h.paMarken && !h.ombord && Math.hypot(h.x - x, h.z - z) < 1.5;
   }
-  /** Är han beredd vid kanten, med svansen ut? */
+  /** Tryckte han nyss, så att svansen är ute? */
   get beredd() {
-    return this.vidKanten && this.r.v.hundar[this.r.kada].hallerFormaga;
+    const f = latt(this.missar);
+    return this.vidKanten && (this.tryckt < snallt(B.fore, f) || (f >= 1 && this.r.v.hundar[this.r.kada].hallerFormaga));
+  }
+  /** Ska datorns Echo skälla? Så fort Kåda trycker, och annars i lugn takt när han står på sin plats. */
+  get dags() {
+    return this.vidKanten && (this.beredd || (this.statt > B.vantar && this.paus > B.vantar));
+  }
+  /** Kommer ringen just nu, så att Kåda ska trycka? */
+  get kommer() {
+    const h = this.r.v.hundar[this.r.kada];
+    return this.vidKanten && this.r.ringar.some((q) => !q.slut && (q === this.ring || (q.z > h.z && q.d[2] < -0.8 && Math.hypot(q.x - h.x, q.z - h.z) < B.syns)));
   }
   get haller() {
     return this.lage === 'klar' || this.r.v.hundar[this.r.kada].fast === this.d.id;
@@ -44,13 +65,23 @@ export class Skallbro {
   grepp() {
     return this.lage === 'slak' ? [{ id: this.d.id, x: this.d.x, z: this.d.z[1] - 1.3, r: -4.2, mun: [this.d.x, this.d.z[0]] as const }] : [];
   }
-  /** Kommer ringen förbi honom medan han är beredd hakar han i. */
+  /** Trycker han när ringen är hos honom hakar han i. En kort stund efteråt når han den också. */
   fanga(q: Skallring, pa: boolean) {
-    if (!this.beredd) return false;
-    const h = this.r.v.hundar[this.r.kada];
-    if (Math.hypot(q.x - h.x, q.z - h.z) > 1.1) return false;
+    if (!this.vidKanten) return false;
+    const h = this.r.v.hundar[this.r.kada], nara = Math.hypot(q.x - h.x, q.z - h.z) < 1.1;
+    if (!pa) return nara && (q.slut = true);
+    if (nara && !this.ring) (this.ring = q), (this.hos = 0);
+    if (this.ring !== q) return false;
+    this.hos += DT;
+    if (!this.beredd) {
+      if (this.hos < snallt(B.efter, latt(this.missar))) return false;
+      this.missar++;
+      (this.ring = null), (this.paus = 0);
+      this.r.bygg.hand('rymd:svansmiss', h.x, h.y + 0.6, h.z, this.r.kada);
+      return (q.slut = true);
+    }
+    this.ring = null;
     q.slut = true;
-    if (!pa) return true;
     this.lage = 'flyger';
     this.ut = 0;
     this.fran = [h.x, h.y, h.z];
@@ -75,6 +106,12 @@ export class Skallbro {
     return true;
   }
   steg() {
+    const holl = this.vidKanten && this.r.v.hundar[this.r.kada].hallerFormaga;
+    this.tryckt = holl && !this.holl ? 0 : this.tryckt + DT;
+    this.holl = holl;
+    this.statt = this.vidKanten ? this.statt + DT : 0;
+    this.paus += DT;
+    if (this.ring?.slut) this.ring = null;
     const mal = this.lage === 'klar' || (this.lage === 'slak' && this.haller) ? 1 : 0, liten = this.r.v.hundar[this.r.echo], kada = this.r.v.hundar[this.r.kada];
     // Har han hamnat på den nära sidan igen, till exempel i en bubbla, får de göra om det.
     if (this.lage === 'slak' && kada.paMarken && kada.z > (this.d.z[0] + this.d.z[1]) / 2 && liten.z > this.d.z[1]) (this.lage = 'tom'), (this.spand = 0), this.kropp.form.setEnabled(false);
