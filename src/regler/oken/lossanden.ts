@@ -46,6 +46,8 @@ export class Lossanden {
   readonly lugnet = new Lugnet();
   /** Hoppen som de har gjort ihop i rad. */
   hopp = 0;
+  /** Den som har missat flera gånger får sitt tryck sparat tills bubblan är uppe. Så länge ligger det kvar, i sekunder. */
+  private sparat = [0, 0];
   private luft = [0, 0];
   private vantat = [0, 0];
 
@@ -208,7 +210,7 @@ export class Lossanden {
     const j = i ? 0 : 1, van = this.nere[j], stor = this.liten ? 0 : 1;
     if (this.paHuvudet) {
       // Båda på en gång, när bubblan är som störst: då far de fram ihop. Annars guppar det bara till. Var vännen i tid räcker det att svara, även om bubblan hinner sjunka undan.
-      if (!this.uppe(stor) && this.ihop.vantar !== j) return this.lugnet.miss();
+      if (!this.uppe(stor) && this.ihop.vantar !== j) return this.missar(i);
       this.ihop.tryck(i);
       if (this.ihop.bada) this.framat(stor);
       else this.bygg.hand('oken:guppar', h.x, 0.4, h.z, i);
@@ -218,6 +220,12 @@ export class Lossanden {
     if (this.uppe(j)) return this.upp(j, i, 'oken:kork');
     const { x, z } = this.v.hundar[j];
     this.bygg.hand('oken:guppar', x, 0.4, z, j);
+    this.missar(i);
+  }
+  /** Trycket kom när bubblan var nere. Har det hänt flera gånger ligger det kvar tills nästa bubbla, annars kan den som alltid är lite sen träffa fel varje gång. */
+  private missar(i: 0 | 1) {
+    this.lugnet.miss();
+    if (this.lugnet.hjalper) this.sparat[i] = 1.6;
   }
   /** Den ena får upp den andra, som far genom luften och landar bredvid. */
   private upp(i: 0 | 1, van: 0 | 1, typ: 'oken:kork' | 'oken:drasupp') {
@@ -276,6 +284,13 @@ export class Lossanden {
   }
   steg() {
     this.ihop.steg();
+    for (const i of [0, 1] as const) {
+      if (this.sparat[i] <= 0) continue;
+      this.sparat[i] -= DT;
+      const upp = this.paHuvudet ? this.liten ? 0 : 1 : i ? 0 : 1;
+      if (!this.nere[upp]?.fast) this.sparat[i] = 0;
+      else if (this.uppe(upp)) (this.sparat[i] = 0), this.formaga(this.v.hundar[i], i, i === this.liten ? 'skall' : 'klibb');
+    }
   }
   /** Den lilla som sitter fast är något att hålla i, som en rot: svansen snor sig om henne. */
   grepp() {

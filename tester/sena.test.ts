@@ -5,6 +5,7 @@ import { iDjungeln } from '../src/regler/djungeln';
 import { Kompis } from '../src/regler/kompis';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import { djungeln } from '../src/varldar/djungeln';
+import { kontoret } from '../src/varldar/kontoret';
 import { oken } from '../src/varldar/oknen';
 import { spelare } from './spela';
 
@@ -28,18 +29,26 @@ async function framme(bana: Bana, id: string) {
   return { v, a };
 }
 /** Spelar ett moment med en hund vars knappar alltid är så här många sekunder sena. Svarar hur lång tid det tog. */
-async function sen(bana: Bana, id: string, hund: 0 | 1, sekunder: number, langst: number) {
-  const { v, a } = await framme(bana, id), ko: Styrning[] = [], vantar = Math.round(sekunder / DT);
+async function sen(bana: Bana, id: string, hund: 0 | 1 | 'båda', sekunder: number, langst: number) {
+  const { v, a } = await framme(bana, id), ko: [Styrning[], Styrning[]] = [[], []], vantar = Math.round(sekunder / DT);
   let t = 0;
   for (; t < langst && v.moment()?.id === id; t += DT) {
     const s: [Styrning, Styrning] = [a[0].las(v, 0), a[1].las(v, 1)];
-    ko.push(s[hund]);
-    const forr = ko.length > vantar ? ko.shift()! : STILLA;
-    s[hund] = { ...s[hund], formaga: forr.formaga, hallerFormaga: forr.hallerFormaga, hopp: forr.hopp };
+    for (const i of [0, 1] as const) {
+      if (hund !== 'båda' && hund !== i) continue;
+      ko[i].push(s[i]);
+      const forr = ko[i].length > vantar ? ko[i].shift()! : STILLA;
+      s[i] = { ...s[i], formaga: forr.formaga, hallerFormaga: forr.hallerFormaga, hopp: forr.hopp };
+    }
     v.steg(s);
   }
   return t;
 }
+
+// I lössanden kom trycken annars varje gång just när bubblan var nere, och på kopiatorn åkte hunden ner igen av trycket som bar upp den.
+test.each<[string, number, number, Bana]>([['lossanden', 0.6, 45, oken], ['lossanden', 0.9, 45, oken], ['kopian', 0.6, 60, kontoret], ['kopian', 0.9, 60, kontoret]])('%s: båda är %f s sena men kommer vidare inom %i s', async (id, sekunder, langst, bana) => {
+  expect(await sen(bana, id, 'båda', sekunder, langst)).toBeLessThan(langst - 1);
+});
 
 test.each<[string, 0 | 1, number, Bana]>([
   ['visan', 0, 75, oken], ['visan', 1, 75, oken], ['oasritten', 0, 35, oken], ['oasritten', 1, 35, oken], ['vakterna', 0, 40, oken], ['vakterna', 1, 40, oken], ['salen', 0, 65, oken], ['salen', 1, 65, oken], ['timglaset', 0, 75, oken], ['timglaset', 1, 75, oken],

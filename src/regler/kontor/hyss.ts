@@ -21,6 +21,8 @@ export class Hyssen implements Del {
   private legat = 0;
   /** Så länge spaken har hållits åt sidan där uppe. Lite vrider bara hunden, men den som drar vill ner. */
   private drar = 0;
+  /** Sekunder sedan den tryckte senast. */
+  private tyst = 0;
   kopierar = 99;
   readonly kopior: I[] = [];
   readonly damm: { x: number; z: number; vinkel: number; snurr: number; pa: [boolean, boolean]; vander: number } = { x: DAMMSUGARE.x, z: DAMMSUGARE.z, vinkel: 0.7, snurr: 0, pa: [false, false], vander: 0 };
@@ -46,7 +48,7 @@ export class Hyssen implements Del {
     if (id === 'glaset') {
       bygg.hand('kontor:upp', h.x, 1, h.z, i);
       this.paVag = i;
-      bagar.starta(i, KOPIATOR.glas, 0.36, 0.7, { vinkel: 0.6, klart: () => { this.pagglas = i; this.drar = 0; this.r.v.hundar[i].ombord = 'kopiatorn'; } });
+      bagar.starta(i, KOPIATOR.glas, 0.36, 0.7, { vinkel: 0.6, klart: () => { this.pagglas = i; this.drar = 0; this.tyst = 0; this.r.v.hundar[i].ombord = 'kopiatorn'; } });
     }
     if (id === 'kopiera') {
       const vem = this.pagglas;
@@ -63,8 +65,10 @@ export class Hyssen implements Del {
     Object.assign(h, { x, y, z, vx: 0, vy: 0, vz: 0, paMarken: true, ombord: 'kopiatorn', knuffar: false, fast: '' });
     h.vinkel += s.x * Y.vrid * DT;
     this.drar = sida ? this.drar + DT : 0;
-    // Den som trycker en gång till precis när den har kommit upp åker inte ner igen, och medan ljuset sveper ligger den kvar.
-    const lyser = this.kopierar < this.legat && this.kopierar < INST.kontor.kopian.efter + 0.1, ner = s.hopp > 0 || (s.formaga > 0 && this.legat > Y.nyss) || Math.abs(s.z) > 0.6 || this.drar > Y.drar;
+    // Trycken som bar upp den kan fortsätta komma en stund. Därför räknas bara ett nytt tryck, efter en paus, och medan ljuset sveper ligger den kvar.
+    const nytt = s.formaga > 0 && this.tyst > Y.nyss;
+    this.tyst = s.formaga > 0 ? 0 : this.tyst + DT;
+    const lyser = this.kopierar < this.legat && this.kopierar < INST.kontor.kopian.efter + 0.1, ner = s.hopp > 0 || nytt || Math.abs(s.z) > 0.6 || this.drar > Y.drar;
     if (ner && !lyser) (this.pagglas = -1), (h.ombord = ''), this.r.bagar.starta(i, [KOPIATOR.upp[0], 0, KOPIATOR.upp[1] + 0.4], 0.3, 0.4);
     return true;
   }

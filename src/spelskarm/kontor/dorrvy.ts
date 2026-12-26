@@ -198,7 +198,7 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
   pensel.vaxt(palm.z, { stort: [stall(vaxt(0.95, 3, 8, '#ffc933', undefined, 4), palm.x, 0, palm.z)], smatt: [] });
 
   // ---------- Ylet som far iväg, och svaret som kommer tillbaka ----------
-  const VAGOR = 9, vagor = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.035, 6, 48), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), VAGOR);
+  const VAGOR = 15, vagor = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.035, 6, 48), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), VAGOR);
   vagor.frustumCulled = false;
   for (let i = 0; i < VAGOR; i++) vagor.setColorAt(i, c.setScalar(0));
   vy.rot.add(vagor);
@@ -285,7 +285,12 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
         vagor.setMatrixAt(nr, o.matrix);
         vagor.setColorAt(nr, c.set(farg).multiplyScalar(styrka * Math.min(1, p * 8) * (1 - p) ** 0.7));
       };
-      for (let i = 0; i < 6; i++) vag(i, S < 0 ? (ylen[i > 2 ? 1 : 0] - (i % 3) * 0.16) * 1.3 : (S - (i % 3) * 0.17) / 1.15, YLPLATS.z - 0.8, S < 0 ? YLPLATS.z - 9 : D.z + 1, 0.4, S < 0 ? 2.6 : i < 3 ? 6.8 : 5.7, 1.5, S < 0 ? 3 : 6.5, S < 0 ? 0 : (i < 3 ? -1 : 1) * YLPLATS.x, i < 3 ? '#6fb2ff' : '#ffcb6a', S < 0 ? 0.6 : 0.8);
+      for (let i = 0; i < 6; i++) {
+        const v = i < 3 ? 0 : 1, x0 = (v ? 1 : -1) * YLPLATS.x, farg = v ? '#ffcb6a' : '#6fb2ff';
+        vag(i, S < 0 ? 0 : (S - (i % 3) * 0.17) / 1.15, YLPLATS.z - 0.8, D.z + 1, 0.4, v ? 5.7 : 6.8, 1.5, 6.5, x0, farg, 0.8);
+        // Det ensamma ylet har egna ringar, så att det får klinga ut när det gemensamma börjar.
+        vag(9 + i, (ylen[v] - (i % 3) * 0.16) * 1.3, YLPLATS.z - 0.8, YLPLATS.z - 9, 0.4, 2.6, 1.5, 3, x0, farg, 0.6);
+      }
       for (let i = 6; i < 9; i++) vag(i, S < 0 ? 0 : (S - 1.35 - (i - 6) * 0.2) / 1.3, D.z + 1.5, YLPLATS.z + 1, 5.5, 1.4, 5.5, 1.6, 0, '#ffc266', 0.9);
       vagor.visible = S >= 0 || Math.min(...ylen) < 1.6;
       vagor.instanceMatrix.needsUpdate = true;
