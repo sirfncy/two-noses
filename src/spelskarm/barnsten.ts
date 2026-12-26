@@ -55,6 +55,8 @@ function knoppen(vy: Varldsvy, ljus: Sken, { stort }: Pensel) {
   });
 }
 
+/** Så nära den ihåliga boken är den stora när knappen kommer fram, i meter. */
+const NARA_BOKEN = 3.2;
 /** Bärnstenen, vägarna över klyftorna och märkena där hundarna ska stå. */
 export function barnstenen(vy: Varldsvy, ljus: Sken, pensel: Pensel) {
   const s = iSkogen(vy.v), form = klump(), fasta = [s.rot.klatt, s.bok.klatt], alla = fasta.flatMap((q) => klumparna(q).map((k, n) => ({ q, n, ...k })));
@@ -79,9 +81,10 @@ export function barnstenen(vy: Varldsvy, ljus: Sken, pensel: Pensel) {
     });
     klunga.rita(z);
     for (const m of marken) {
-      const { q } = m, last = q.sist, uppe = s.gangar.some((g) => g.pa[vy.v.med('klibb')]), borjan = q.ledig && !uppe && !(m.inne && vy.v.ben.has(s.bok.d.ben)) && !vy.film, vantar = q.fas === 'sitter' && q.pa < last && !q.lyst(q.pa + 1), [fx, fz] = q.s.fot, vid = Math.hypot(k.x - fx, k.z - fz) < 1.5;
-      m.fot.rita(t, dt, { visa: borjan, nara: Math.hypot(k.x - fx, k.z - fz) < 5, haller: q.fas === 'upp' });
-      m.knapp.rita(t, dt, borjan && Math.hypot(k.x - fx, k.z - fz) < 7, vid);
+      const { q } = m, last = q.sist, uppe = s.gangar.some((g) => g.pa[vy.v.med('klibb')]), borjan = q.ledig && !uppe && !(m.inne && vy.v.ben.has(s.bok.d.ben)) && !vy.film, vantar = q.fas === 'sitter' && q.pa < last && !q.lyst(q.pa + 1), [fx, fz] = q.s.fot, langt = Math.hypot(k.x - fx, k.z - fz), vid = langt < 1.5;
+      // Den ihåliga boken är ett sidospår: på håll drar bara benet i toppen, annars ser det ut som vägen vidare.
+      m.fot.rita(t, dt, { visa: borjan && (!m.inne || langt < NARA_BOKEN + 0.8), nara: langt < 5, haller: q.fas === 'upp' });
+      m.knapp.rita(t, dt, borjan && langt < (m.inne ? NARA_BOKEN : 7), vid);
       const [ux, uz] = m.inne ? [m.inne[0], SKOGEN.BOKEN.z + 2.6] : q.s.under[0] ?? q.s.fot, framme = m.inne ? Math.hypot(e.x - m.inne[0], e.z - m.inne[1]) < m.inne[2] : Math.hypot(e.x - ux, e.z - uz) < 1.3;
       // I den ihåliga boken behövs skallet också när den stora har kommit fram till knoppen.
       const kant = m.inne ? s.bok.gang.pa[vy.v.med('klibb')] : null, ropar = vantar || (!!kant && !kant.sprang && s.bok.oppen < 0.3 && !vy.v.ben.has(s.bok.d.ben));

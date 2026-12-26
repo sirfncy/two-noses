@@ -86,8 +86,9 @@ test('från varje ruta i gångarna går det att komma till porten, hur häckarna
 test('en häck stängs aldrig om en hund: den knuffar undan den, och det kittlas', async () => {
   for (const [id, lx, lz] of [['bakom', 1.2, -425], ['lur1', 4.4, -425.4], ['lur2', -4, -429.6], ['dorr', 0.6, -452.4], ['mitt', 2, -458.4], ['sist', 1.6, -470.6]] as const) for (const i of [LITEN, STOR]) {
     const { v, lab } = await ny(), q = lab.hack[id], b = q.block, handelser: string[] = [];
-    // Den andra väntar utanför, och lyktan lyser på marken bredvid så att ingen blir rädd.
-    stall(v, i ? LITEN : STOR, 0, D.fran + 4);
+    // Den andra väntar utanför, och lyktan lyser på marken bredvid så att ingen blir rädd. Häcken vid ingången stängs bara när båda är inne.
+    if (id === 'bakom') stall(v, i ? LITEN : STOR, 0, -426);
+    else stall(v, i ? LITEN : STOR, 0, D.fran + 4);
     Object.assign(lab.lykta, { lage: 'star', krok: -1, vack: true, tand: 1, star: [lx, 0.3, lz], x: lx, y: 0.3, z: lz });
     stall(v, i, b.x, b.z);
     if (q.mal) q.satt(0);
@@ -296,4 +297,17 @@ test('blommorna och öglorna har kroppar, och varje händelse har ett ljud', () 
   const typer = [...new Set([...regelkod.matchAll(/'(skog:[a-z-]+)'/g)].map((m) => m[1]))];
   expect(typer.length).toBeGreaterThan(12);
   expect(typer.filter((t) => !ljudkod.slice(0, ljudkod.indexOf('const MOLN')).includes(`'${t}': (`))).toEqual([]);
+});
+test('smiter någon ut medan häcken stängs bakom dem öppnar den sig igen, och stängs när alla är inne', async () => {
+  for (const i of [LITEN, STOR]) for (const lyktan of ['inne', 'ute']) {
+    const { v, lab } = await ny(), { bakom } = lab.hack, z = lyktan === 'inne' ? r0 - 1.9 : r0 + 1.6, star = [1.6, 0.5, z] as const;
+    Object.assign(lab.lykta, { lage: 'star', vack: true, tand: 1, x: 1.6, y: 0.5, z, star, fran: star, krok: -1 });
+    stall(v, i, 1, r0 + 1.3);
+    stall(v, i ? LITEN : STOR, 0.3, r0 - 2.4);
+    bakom.satt(1);
+    kor(v, 3);
+    expect({ i, lyktan, stangd: bakom.stangd }).toEqual({ i, lyktan, stangd: false });
+    const tid = tills(v, () => lab.port.port.vaken, 60, [new Kompis(i !== LITEN), new Kompis(i !== STOR)]);
+    expect({ i, lyktan, framme: lab.port.port.vaken, bakom: bakom.mal, snabbt: tid < 45 }).toEqual({ i, lyktan, framme: true, bakom: 1, snabbt: true });
+  }
 });
