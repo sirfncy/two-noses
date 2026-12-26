@@ -7,6 +7,7 @@ import { VEMFARG } from '../ringar';
 import { klam, knappover, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { K, P, skiva, stall, type G, type V3 } from './form';
 import { Samling } from './samling';
+import { VAGG } from './snitt';
 
 /** Rörposten: genomskinliga rör runt hela rummet, fläkten med sin ratt på muren, mätaren, och spaken med linan till luckan. */
 const { sin, cos, max } = Math, R = 0.82, FRAM = MUR.z + MUR.d / 2, T = INST.kontor.rorpost, STAL = '#dfe5ee', MASSING = '#f0b84a';
@@ -57,16 +58,20 @@ export function rorposten({ vy, pensel, k, liten, stor }: Scen): Del {
   const FX = -1.25, FY = H + 1.05, FZ = Z - 0.1;
   pensel.stort(Z,
     pa(lada(4.6, 0.16, 2, '#4d9fb4', 0.07), -0.4, H + 0.06, Z), pa(cyl(0.3, 0.36, 0.2, K.mork, 20), RATT.x, H + 0.2, RATT.z),
+    // Stagen som håller rören uppe.
+    ...([[-13.7, 11.9, -160, -10.6, 11.6, -160], [-13.7, 8.3, -166, -10.8, 8.2, -166], [13.7, 11.2, -160, 10.8, 11, -160], [13.7, 10.2, -166, 11.1, 10, -166]] as const).map(([x, y, z, x2, y2, z2]) => ror([[x, y, z], [(x + x2) / 2, (y + y2) / 2 + 0.05, (z + z2) / 2], [x2, y2, z2]], 0.09, STAL, 8, 8)));
+  // Kameran ser över muren när de har landat på andra sidan. Därför tunnas fläkten ut framför dem.
+  const flakt = new Samling(0.045);
+  flakt.lagg(vy, [
     pa(ring(0.86, 0.2, '#f6fafb', P * 2, [12, 36]), FX, FY, FZ + 0.1), pa(cyl(0.86, 0.86, 0.5, '#31566a', 32), FX, FY, FZ - 0.25, [P / 2, 0, 0]), pa(lada(1.3, 0.4, 0.9, '#f6fafb', 0.12), FX, H + 0.22, FZ),
     ...[0, 1, 2].map((i) => pa(piller(0.03, 1.62, STAL), FX, FY, FZ + 0.32, [0, 0, (i * P) / 3])),
     // Luften går från fläkten in i den storas rör.
     pa(ror([[FX - 0.5, FY, FZ - 0.3], [-2.3, FY + 0.1, -174.6], [STORA.x, 4.7, -173.2], [STORA.x, 4.9, -172]], 0.3, '#8fd3e0', 24, 14), 0, 0, 0), pa(ring(0.36, 0.09, STAL, P * 2, [6, 20]), STORA.x, 4.9, -172.05),
     // Ventilen som pyser.
     pa(cyl(0.11, 0.11, 0.5, MASSING, 14), FX - 0.35, FY + 0.95, FZ - 0.2), pa(cyl(0.2, 0.2, 0.1, MASSING, 16), FX - 0.35, FY + 1.2, FZ - 0.2),
-    // Stagen som håller rören uppe.
-    ...([[-13.7, 11.9, -160, -10.6, 11.6, -160], [-13.7, 8.3, -166, -10.8, 8.2, -166], [13.7, 11.2, -160, 10.8, 11, -160], [13.7, 10.2, -166, 11.1, 10, -166]] as const).map(([x, y, z, x2, y2, z2]) => ror([[x, y, z], [(x + x2) / 2, (y + y2) / 2 + 0.05, (z + z2) / 2], [x2, y2, z2]], 0.09, STAL, 8, 8)));
+  ], 0, 0, 0);
   const ratten = S.lagg(vy, [skiva(RATT.r, 0.16, VEMFARG.skall, 40), pa(cyl(0.7, 0.7, 0.05, '#e8f3fc', 34), 0, 0.17, 0), ...Array.from({ length: 12 }, (_, i) => { const v = (i / 12) * P * 2; return stall(lada(0.1, 0.05, 0.34, '#ffffff', 0.02), sin(v) * 0.8, 0.18, cos(v) * 0.8, v); })], RATT.x, RATT.y - 0.18, RATT.z);
-  const propeller = S.lagg(vy, [pa(boll(0.17, MASSING, 14), 0, 0, 0.1), ...[0, 1, 2, 3].map((i) => pa(boll(0.3, i % 2 ? '#ffffff' : '#a6dff0', 12), cos((i * P) / 2) * 0.42, sin((i * P) / 2) * 0.42, 0, [0.35, 0, (i * P) / 2], [1.25, 0.62, 0.16]))], FX, FY, FZ + 0.14);
+  const propeller = flakt.lagg(vy, [pa(boll(0.17, MASSING, 14), 0, 0, 0.1), ...[0, 1, 2, 3].map((i) => pa(boll(0.3, i % 2 ? '#ffffff' : '#a6dff0', 12), cos((i * P) / 2) * 0.42, sin((i * P) / 2) * 0.42, 0, [0.35, 0, (i * P) / 2], [1.25, 0.62, 0.16]))], FX, FY, FZ + 0.14);
   // Remmen mellan ratten och fläkten är två kugghjul som griper i varandra.
   const kuggar = [0.34, 0.34].map((r, i) => S.lagg(vy, [cyl(r, r, 0.12, i ? STAL : MASSING, 20), ...Array.from({ length: 10 }, (_, j) => stall(lada(0.13, 0.12, 0.12, i ? STAL : MASSING, 0.03), sin((j * P) / 5) * r, 0, cos((j * P) / 5) * r, (j * P) / 5))], i ? -0.42 : RATT.x - 0.36, H + 0.24, Z + 0.86));
   // ---------- Mätaren på murens framsida ----------
@@ -97,6 +102,7 @@ export function rorposten({ vy, pensel, k, liten, stor }: Scen): Del {
   // Där man landar ligger två mjuka mattor.
   for (const [x, f] of [[-2.6, VEMFARG.klibb], [2.7, VEMFARG.skall]] as const) pensel.stort(-179.9, stall(skiva(1.5, 0.09, '#4d9fb4', 40), x, 0, -179.9), stall(skiva(1.15, 0.12, '#fff6e2', 36), x, 0, -179.9), stall(skiva(0.8, 0.15, f, 32), x, 0, -179.9));
   S.bygg(vy, -172, 26);
+  flakt.bygg(vy, Z, 5, VAGG);
 
   const plats = [new Tassplats(vy, 'skall', LILLA.x, 0, LILLA.z, null, 0.9, 1.1), new Tassplats(vy, 'klibb', STORA.x, 0, STORA.z, null, 1, 1.3)], spakring = new Tassplats(vy, 'klibb', SPAKEN.x - 1, 0, SPAKEN.z + 0.7, 'hall', 1), knapp = [knappover(vy, 'klibb', SPAKEN.x, 3.35, SPAKEN.z), knappover(vy, 'klibb', STORA.x - 1.6, 2.6, STORA.z + 0.6)];
   let drag = 0, mat = 0, bak = 0;
