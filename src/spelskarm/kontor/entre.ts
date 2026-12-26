@@ -15,7 +15,7 @@ import { VEMFARG } from '../ringar';
 import { bilen } from './bil';
 import { film } from './film';
 import { blanda, darr, fjader, klam, knappover, lagg, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
-import { kloss, bok, GLAS, glasram, K, knappform, P, pappersboll, prickband, rakband, skiva, stall, tejprulle, vaxt, type G, type V3 } from './form';
+import { kloss, bok, GLAS, glasram, K, knappform, P, pappersboll, prickband, rakband, rundmatta, skiva, stall, tejprulle, vaxt, type G, type V3 } from './form';
 import { HALV } from './rum';
 import { snittsak } from './snitt';
 import { packadKasse } from './vaskan';
@@ -140,7 +140,7 @@ function svangdorren({ vy, k, liten, stor }: Scen): Del {
   vy.rot.add(g);
   vy.bitar.push({ g, z, d: r * 2 });
   // Dörrmattan utanför, med en tass för var och en, och pilarna runt på golvet när de står i sina fack.
-  lagg(vy, ihop([pa(lada(6.2, 0.07, 1.9, '#5b6488', 0.05), 0, 0.03, 0), pa(lada(5.7, 0.08, 1.45, '#7b86ae', 0.05), 0, 0.035, 0)]), 0, 0, z + r + 1.25, { kant: 0.04, skugga: false });
+  lagg(vy, ihop([rundmatta(6.2, 1.9, 0.065, '#5b6488'), rundmatta(5.75, 1.45, 0.075, '#7b86ae')]), 0, 0, z + r + 1.25, { kant: 0.04, skugga: false });
   const tass = [new Tassplats(vy, 'skall', -1.5, 0.07, z + r + 1.2), new Tassplats(vy, 'klibb', 1.5, 0.07, z + r + 1.2)];
   const pilar = (['skall', 'klibb'] as const).map((f) => { const p = new THREE.Mesh(pilform(f, 0.9), malat); p.visible = false; g.add(p); return p; });
   let skalv = 0;

@@ -12,6 +12,7 @@ import { banhojd, flygvag, hojdlinje, ramphojd, type Sladbana } from '../regler/
 import type { Varld } from '../regler/varld';
 import { bradan, type Isrum } from '../regler/blankisen';
 import { BREDD, fynd, over, rad, vid } from './delar';
+import { fjallkust } from './fjallkust';
 
 /**
  * Kapitel 6: Norrskensfjället. Ett rött rep mellan hundarna: den stora är ankare och den lilla svingar.
@@ -43,7 +44,7 @@ export const BLANKA: Isrum[] = [
 ];
 /** Muren av snö bortom ett rum, med öppningen där man kommer ut. */
 const vallarna = (d: Isrum): Block[] => { const b = bradan(d), x = b.x(d.ut); return [flak(-8.4, x - 1.2, b.slut, b.slut - 0.7, R2 + 1), flak(x + 1.2, 8.4, b.slut, b.slut - 0.7, R2 + 1)]; };
-const MARKEN: Block[] = [
+const MARKEN: Block[] = fjallkust(HOJD, [
   flak(-H, H, 14, -17, A), skalmark(9, -7, A), flak(-H, -2.2, -17, -28, A),
   // Den första klyftan, med mjuk snö i botten och en backe upp igen.
   flak(-H, H, -17, -33.5, 0), backe(8, 14, -17, -22.5, A, 0),
@@ -87,7 +88,7 @@ const MARKEN: Block[] = [
   flak(-H, H, -812, -833.6, S),
   // ---------- Släden: fjällets högsta topp ----------
   { x: 0, z: -1133, topp: TOPP, b: 27, d: 27, h: 6, typ: 'osynlig', rund: true }, { ...skalmark(-1124, -1141, TOPP), b: 17 },
-];
+]);
 /** Banan utför: över kanten, ner genom molnen, genom dalen och upp för hoppbacken till fjällets högsta topp. */
 const SLADEN: Sladbana = {
   x: 0.6, y: S, z: -831.2, kant: -833.5, bredd: 5.5,
