@@ -131,6 +131,9 @@ export class Finalen implements Del {
     this.handtaget();
     this.kroppar();
   }
+  /** Så många gånger den ena har landat för sent, på böckerna eller handtaget. För varje gång får de lite längre tid på sig. */
+  private sent = 0;
+  private get hinner() { return INST.samtidigt * (1 + 0.25 * Math.min(5, this.sent)); }
   /** När båda landar på de tjocka böckerna inom en sekund skakar hela väggen, och de två sista böckerna ramlar ner från den översta hyllan. */
   private dunsar() {
     if (this.bocker < 1 || this.overst >= 0) return;
@@ -139,10 +142,10 @@ export class Finalen implements Del {
       const h = v.hundar[i];
       if (this.duns[i] >= 0) this.duns[i] += DT;
       if (bagar.pa[i] || !h.paMarken || Math.abs(h.y - q.topp) > 0.2 || Math.abs(h.x - q.x) > q.b / 2 + 0.3 || Math.abs(h.z - q.z) > q.d / 2 + 0.3) { if ((this.borta[i] += DT) > 0.12) this.duns[i] = -1; continue; }
-      if (this.borta[i] > 0.12) (this.duns[i] = 0), bygg.hand('kontor:vickar', OVERHYLLA.x, OVERHYLLA.y, OVERHYLLA.z, i, 2);
+      if (this.borta[i] > 0.12) (this.sent += +(this.duns[i ? 0 : 1] > this.hinner)), (this.duns[i] = 0), bygg.hand('kontor:vickar', OVERHYLLA.x, OVERHYLLA.y, OVERHYLLA.z, i, 2);
       this.borta[i] = 0;
     }
-    if (!this.duns.every((t) => t >= 0 && t <= INST.samtidigt)) return;
+    if (!this.duns.every((t) => t >= 0 && t <= this.hinner)) return;
     this.overst = 0;
     bygg.hand('kontor:bocker', OVERHYLLA.x, OVERHYLLA.y, OVERHYLLA.z, undefined, 1);
     bygg.framsteg();
@@ -217,7 +220,7 @@ export class Finalen implements Del {
     // Det gungar i takt med hundarna och stannar lite längre ner för varje gång.
     const mal = this.tag * 0.22 + (uppe[0] && uppe[1] ? 0.1 : uppe[0] || uppe[1] ? 0.06 : 0) + (this.sedanTag < 0.16 ? 0.3 : 0);
     this.ner = klam(this.ner + (mal - this.ner) * Math.min(1, DT * 11), 0, 1);
-    if (uppe[0] && uppe[1] && this.landat.every((t) => t >= 0 && t <= INST.samtidigt)) {
+    if (uppe[0] && uppe[1] && this.landat.every((t) => t >= 0 && t <= this.hinner)) {
       this.landat[0] = this.landat[1] = -1;
       // Regeln sitter kvar i karmen. Då skramlar det bara i låset.
       if (!this.las?.klart) return bygg.hand('kontor:lastdorr', x, y + 1.4, z);
@@ -234,7 +237,8 @@ export class Finalen implements Del {
     // Den som är där ensam en stund får skjuts tillbaka till trappan, så att de kan hoppa ihop.
     for (const i of HUND) {
       this.allena[i] = this.las?.klart && uppe[i] && this.pa[i ? 0 : 1] < 0 && v.hundar[i ? 0 : 1].paMarken ? this.allena[i] + DT : 0;
-      if (this.allena[i] < INST.samtidigt) continue;
+      if (this.allena[i] < this.hinner) continue;
+      this.sent++;
       this.pa[i] = this.landat[i] = -1;
       this.pavag[i] = false;
       bygg.hand('kontor:fjadrar', v.hundar[i].x, y, z, i);
