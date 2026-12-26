@@ -92,7 +92,8 @@ export function blomvag(id: string, scen: number, fran: number, till: number, bl
   const kvar = new Map<string, boolean>();
   const fel = (v: Varld, i: H) => {
     const h = v.hundar[i], van = v.hundar[i ? 0 : 1], min = v.typer[i].formaga;
-    if (h.z < fran || van.z > till) return false;
+    // Ytterst på kanten, och ute på en udde, står den fortfarande på stranden.
+    if (h.z < fran - 1.5 || van.z > till + 0.5 || blommor.some((b) => { const { x, z, r } = v.blomma(b).b; return Math.hypot(h.x - x, h.z - z) < r + 0.3; })) return false;
     if (!kvar.has(min)) kvar.set(min, !kanMotas(blommor.map((b) => v.blomma(b).b), min, fran, till));
     return kvar.get(min)!;
   };

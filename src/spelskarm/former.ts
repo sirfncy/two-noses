@@ -382,6 +382,8 @@ export function slapp(rot: THREE.Object3D) {
     o.geometry.dispose();
     // Platserna för allt som är likadant ligger i egna listor på grafikkortet.
     if (o instanceof THREE.InstancedMesh) o.dispose();
+    // En figur med leder har en egen tabell över dem där.
+    if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose();
     o.geometry = TOM;
     // En lång remsa minns hela sin form här.
     o.onBeforeRender = o.onAfterRender = o.onBeforeShadow = o.onAfterShadow = () => {};

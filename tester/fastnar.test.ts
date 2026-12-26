@@ -29,7 +29,7 @@ function vidare(v: Varld, klar: () => boolean, k = [new Kompis(true), new Kompis
 
 // Den ena är över, och den andra har ramlat i och är tillbaka vid starten.
 test.each([
-  ['blommorna', TRADGARDEN, 'blommorna', -24.6, -14], ['bågen', TRADGARDEN, 'bagen', -51, -35], ['pumpblommorna', AKERN, 'pumpblommorna', -244.6, -231],
+  ['blommorna', TRADGARDEN, 'blommorna', -24.6, -14], ['bågen', TRADGARDEN, 'bagen', -51, -35], ['bågen, ytterst på kanten', TRADGARDEN, 'bagen', -51, -36.2], ['pumpblommorna', AKERN, 'pumpblommorna', -244.6, -231],
 ] as const)('%s: den som är kvar kommer också över', async (_, bana, id, over, kvar) => {
   for (const i of [0, 1] as const) {
     const { v, m } = await vid(bana, id);

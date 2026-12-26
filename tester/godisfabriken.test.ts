@@ -122,6 +122,17 @@ test('de två banden sida vid sida går åt var sitt håll, och bommarna gör at
   kor(v, 1.2, (n) => [n ? STILLA : SKALL, STILLA]);
   expect(tva.fart).toBeGreaterThan(0);
 });
+test('har den stora sprungit ut på de två banden innan vännen är uppe bär en bubbla den till spaken, vem som än styr den', async () => {
+  for (const [x, z] of [[-7.4, -80.7], [-7.4, -78.4], [-4.4, -77.1]]) for (const dator of [true, false]) {
+    const { v, f } = await vid(0, 'band1', 'popcornet', 'upp1', 'ner1'), k = new Kompis();
+    stall(v, E, 6, -71.6, 2.6), stall(v, K, x, z);
+    if (dator) v.ensam = E;
+    // Vännen står framför sitt band och väntar, och spelaren försöker springa tillbaka.
+    let n = 0;
+    for (; n < 12 / INST.steg && !f.reglage.some((q) => q.r.id === 's-upp2' && q.pa); n++) v.steg([STILLA, dator ? k.las(v, K) : v.hundar[K].z > -73 ? { ...STILLA, hallerFormaga: true } : { ...STILLA, z: 1 }]);
+    expect({ x, z, dator, spak: v.hundar[K].fast, snabbt: n * INST.steg < 6.5 || n * INST.steg }).toEqual({ x, z, dator, spak: 's-upp2', snabbt: true });
+  }
+});
 test('den som trillar i skum, choklad eller deg studsar tillbaka dit den stod', async () => {
   for (const [vad, n, x, z, y, ix, iz, vem] of [['skum', 0, 6, -71.5, 2.6, 0, -70, [E]], ['skum', 0, -6, -70.5, 0, 0, -70, [K]], ['skum', 1, 0, -140, 3, -7, -149, [E, K]], ['choklad', 2, 6, -335.5, 0, 6, -338, [E, K]], ['deg', 2, 5, -396, 0, 9.6, -403, [E, K]]] as const) for (const i of vem) {
     const { v, f } = await vid(n), h = v.hundar[i];

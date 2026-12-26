@@ -71,17 +71,17 @@ const popcorn: Popcorndata = {
   hylla: { fran: -40, till: -45, topp: P }, ranna: { x: 7.1, z: -42 }, kulle: { x: 6.2, z: -40.1, r: 4.2 }, trappa: { b: 7, till: -49.5 },
 };
 
-/** Lakritssnöret, två gånger: först en lucka rakt fram, sedan två som turas om. Den lilla flyger igenom och biter av snöret som håller uppe grinden. Kilen och landningen ligger så långt bakom muren att båda syns över den. */
+/** Lakritssnöret, två gånger: först en lucka rakt fram, sedan ett hål som åker fram och tillbaka. Den lilla flyger igenom och biter av snöret som håller uppe grinden. Kilen och landningen ligger så långt bakom muren att båda syns över den. */
 const lakrits: Lakritsdata = {
   topp: V, steg: [
     { x: 0, z: -116.4, mur: -121.6, luckor: [0], till: -126.8, grind: -5, b: 1.35, kil: [-2.2, -126.4] },
-    { x: 0, z: -131.4, mur: -136.6, luckor: [-3.6, 3.6], till: -141.8, grind: 0, b: 1.35, kil: [2.2, -141.4] },
+    { x: 0, z: -131.4, mur: -136.6, luckor: [0], aker: 3.1, till: -141.8, grind: 6.6, b: 1.35, kil: [2.2, -141.4] },
   ],
 };
-/** Muren vid ett lakritssnöre, med en öppning där grinden sitter och ett hål i varje lucka. */
-const lakmur = ({ mur: z, grind, b, luckor }: Lakritsdata['steg'][number]): Block[] => {
-  const hal = [...luckor.map((x) => [x - HAL.b, x + HAL.b]), [grind - b, grind + b]].sort((p, q) => p[0] - q[0]), bit = (x0: number, x1: number, topp: number, h: number): Block => ({ x: (x0 + x1) / 2, topp: V + topp, z, b: x1 - x0, h, d: 0.9, typ: 'mur' });
-  return [...hal.map(([a], i) => bit(i ? hal[i - 1][1] : -BREDD / 2, a, 5, 5.5)), bit(hal.at(-1)![1], BREDD / 2, 5, 5.5), ...luckor.flatMap((x) => [bit(x - HAL.b, x + HAL.b, 5, 5 - HAL.upp), bit(x - HAL.b, x + HAL.b, HAL.ner, HAL.ner + 0.5)])];
+/** Muren vid ett lakritssnöre, med en öppning där grinden sitter och ett hål för varje lucka, så brett som luckan åker. */
+const lakmur = ({ mur: z, grind, b, luckor, aker = 0 }: Lakritsdata['steg'][number]): Block[] => {
+  const w = HAL.b + aker, hal = [...luckor.map((x) => [x - w, x + w]), [grind - b, grind + b]].sort((p, q) => p[0] - q[0]), bit = (x0: number, x1: number, topp: number, h: number): Block => ({ x: (x0 + x1) / 2, topp: V + topp, z, b: x1 - x0, h, d: 0.9, typ: 'mur' });
+  return [...hal.map(([a], i) => bit(i ? hal[i - 1][1] : -BREDD / 2, a, 5, 5.5)), bit(hal.at(-1)![1], BREDD / 2, 5, 5.5), ...luckor.flatMap((x) => [bit(x - w, x + w, 5, 5 - HAL.upp), bit(x - w, x + w, HAL.ner, HAL.ner + 0.5)])];
 };
 
 /** Tuggummiballongen: den stora blåser vid spaken i mitten, och den lilla åker från vänster till höger framför muren, mellan kugghjulen. */
@@ -104,7 +104,7 @@ const muren = ({ z, b }: { z: number; b: number }, hal?: { x: number; b: number 
 };
 /** Godiset med krafterna i, i samma ordning som `GODISNR`. */
 const kraftgodis: Frukt[] = [
-  { x: -4.6, z: -202.8, sort: 'jattekola', vem: 'liten' }, { x: 4.8, z: -202.8, sort: 'krympkola', vem: 'stor' },
+  { x: -4.6, z: -204.2, sort: 'jattekola', vem: 'liten' }, { x: 4.8, z: -204.2, sort: 'krympkola', vem: 'stor' },
   { x: -4.6, z: -318.3, sort: 'tuggummi', vem: 'liten' }, { x: 4.6, z: -318.3, sort: 'tuggummi', vem: 'stor' },
   { x: -6.6, z: -458, sort: 'tuggummi', vem: 'liten' }, { x: 6, z: -458.2, sort: 'krympkola', vem: 'stor' },
 ];
@@ -174,7 +174,7 @@ export const data: Fabriksdata = {
     { id: 'upp1', x: 6, b: 3.4, fran: [-59, 0], till: [-69, U], vem: 'liten' }, { id: 'ner1', x: -6, b: 4, fran: [-59, 0], till: [-68, 0], vem: 'stor' },
     { id: 'upp2', x: 6, b: 3.4, fran: [-74, U], till: [-84, U], vem: 'liten' }, 
     // Två band sida vid sida som alltid går åt var sitt håll, med en bom på vart och ett. Man måste byta band på vägen, och då måste vännen vända dem.
-    { id: 'ner2', x: -7.4, b: 2.8, fran: [-73, 0], till: [-89, 0], vem: 'stor', fram: true, bom: BOM[0] }, { id: 'ner2b', grupp: 'ner2', x: -4.4, b: 2.8, fran: [-73, 0], till: [-89, 0], vem: 'stor', bom: BOM[1] },
+    { id: 'ner2', x: -7.4, b: 2.8, fran: [-73, 0], till: [-89, 0], vem: 'stor', fram: true, bom: BOM[0], fore: 'upp2' }, { id: 'ner2b', grupp: 'ner2', x: -4.4, b: 2.8, fran: [-73, 0], till: [-89, 0], vem: 'stor', bom: BOM[1], fore: 'upp2' },
     { id: 'rus', x: 0, b: 4.4, fran: [RUS.fran, 0], till: [RUS.till, 0], vem: 'stor' },
     // Så länge någon är kvar på golvet nedanför rinner såsen uppåt.
     { id: 'rutschen', x: 0, b: 6, fran: [-244, V], till: [-256, 0], samlas: -233 },

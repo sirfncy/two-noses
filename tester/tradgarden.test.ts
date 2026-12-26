@@ -881,3 +881,14 @@ test('den som har klämt sig in mellan snigelns skal och huvud går ut igen, bå
     expect(t, `${ledare ? 'spelaren' : 'datorn'} från ${x}, ${z}: ${v.hundar[0].x.toFixed(2)}, ${v.hundar[0].z.toFixed(2)} vid ${v.moment()?.id}`).toBeLessThan(12);
   }
 });
+
+test('den runda stenen ligger redan i vattnet när man börjar längre fram, utan att något rullar eller plaskar', async () => {
+  const v = await skapa({ v: 2, bana: 'tradgarden', skal: 2, losta: ['droppe'], godis: [], ben: [], klar: false }), q = v.tung('droppe'), fore = [q.x, q.z], hande: string[] = [];
+  expect([q.klar, q.borta, q.fallet?.nere]).toEqual([true, true, true]);
+  for (let n = 0; n < 300; n++) {
+    v.steg([STILLA, STILLA]);
+    for (const h of v.handelser.splice(0)) hande.push(h.typ);
+  }
+  expect([q.x, q.z]).toEqual(fore);
+  expect(hande.filter((h) => ['rullar', 'kantar', 'stenplask', 'stenbotten'].includes(h))).toEqual([]);
+});
