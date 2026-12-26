@@ -259,7 +259,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - `medVagen` i banfilen ger ett moment vägen vidare efteråt, så att datorns hund inte vänder.
 - Ben med `sticker` sitter i en egen liten driva och syns från början (`bendrivor.ts`). `tester/fjallbenen.test.ts` provar att varje ben går att ta.
 - Renarna och älgen är bara för ögat (`fjalldjur.ts`, formerna i `hovdjur.ts`). På krönet springer renarna förbi före snöbollskrigets vallar.
-- Isväggen är det tyngsta stället. Därför ritas bara raderna av marken som syns (`rader` i `fjall.ts`), inget bortom dimman (`tillDimman` i `varldsvy.ts`), och djuren tappar sina tunnaste linjer på långt håll. Mät där om något läggs till.
+- Isväggen är det tyngsta stället. Därför ritas bara raderna av marken som syns (`rader` i `fjall.ts`), inget bortom dimman (`tillDimman` i `varldsvy.ts`), och djuren tappar sina tunnaste linjer på långt håll. Mät där om något läggs till. Vyn släcker det som är långt borta före kapitlets egen bild: skriv därför `visible &&= …` på det som ligger i `vy.bitar`, aldrig `visible = …`, annars tänds det igen från hela kapitlet. Det som ligger i `vy.rot` får fråga `Narflock.fram` och `Narflock.bak`.
 - Allt som klingar går i skalan F, G, A, C, D.
 - Kör `tester/norrskensfjallet.test.ts`, `fjallbenen`, `fjallkrafter`, `fjallhjalpen`, `snobollskriget`, `isflackarna`, `blankisen`, `snokanonen`, `bjornungen`, `lavinen` och `ankarliften` när banan eller reglerna ändras och `tester/linbaneresan.test.ts` när scenen eller starten ändras.
 
