@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import type { HundLage, Varld } from '../regler/varld';
 import { RAKET } from '../varldar/manen';
-import { slump } from './former';
+import { slapp, slump } from './former';
 import type { Bilden } from './kapitelvy';
 import { akning, blanda, klam, mjuk, type Nyckel, type P3 } from './kameravag';
+import { Sloja, tackt } from './kontor/slojan';
 import { brus, ljud, tonen } from './ljud';
 import { runt, spela } from './inspelat';
 import { manen, raketen } from './manen';
@@ -19,6 +20,8 @@ const LUCKA = [STILL - 0.16, STILL + 0.3], UT = [STILL + 0.18, STILL + 1.02], SV
 /** Där de är innanför luckan: så långt från raketens mitt, och så högt upp. Den stora dyker ut, med benen utsträckta. */
 const INNE = 0.25, TROSKEL = [1, 0.94];
 const SLUT = 6;
+/** Slöjan av stoft runt klippet: hur länge den stänger och öppnar, färgerna och hur fort den far förbi. */
+export const STOFTET = { tid: [0.75, 0.7], upp: '#f1f1fa', ner: '#a9aac6', fart: 1.9 } as const;
 const FOV = 36;
 
 /** Frambenen rakt fram och bakbenen rakt bak, som när man dyker. */
@@ -36,6 +39,9 @@ export class Landningen implements Framkomst {
   private start: HundLage[];
   private gjort = new Set<string>();
   private rok = 0;
+  /** Stoftet som raketen blåser upp när den bromsar. Det täcker bilden medan den målade månen byts mot kapitlets mark. */
+  private stoft = new Sloja();
+  private rot: THREE.Object3D | undefined;
   /** Ringarna under hundarna syns först när de har landat, och de dyker ut genom luckan. */
   private ringar = (bild: Bilden) => bild.hundar.forEach((h, i) => {
     h.m.visible = this.t >= UT[i] + SVAV[i];
@@ -47,6 +53,8 @@ export class Landningen implements Framkomst {
     this.fore = this.start;
     vy.film = true;
     this.man?.efter.push(this.ringar);
+    this.rot = (vy as Varldsvy).rot;
+    this.rot?.add(this.stoft.m);
     this.steg(0);
   }
   private get man() {
@@ -71,6 +79,8 @@ export class Landningen implements Framkomst {
     this.raket?.g.position.set(RAKET.x, 0, RAKET.z);
     this.raket?.rita(0, { oppen: 1 });
     const { man } = this;
+    this.rot?.remove(this.stoft.m);
+    slapp(this.stoft.m);
     if (man) man.efter = man.efter.filter((f) => f !== this.ringar);
     this.vy.film = false;
   }
@@ -150,6 +160,7 @@ export class Landningen implements Framkomst {
     kam.position.set(m[0] + (p[0] - m[0]) * bort, m[1] + (p[1] - m[1]) * bort, m[2] + (p[2] - m[2]) * bort);
     kam.fov = blanda(42, FOV, mjuk(t, 0, 1.4));
     kam.lookAt(...m);
+    this.stoft.rita(tackt(t, 0, ...STOFTET.tid), STOFTET.upp, STOFTET.ner, form, STOFTET.fart * (t + 10));
     const dx = m[0] - kam.position.x, dz = m[2] - kam.position.z, l = Math.hypot(dx, dz) || 1, ut = Math.min(13, l);
     return { x: kam.position.x + (dx / l) * ut, z: kam.position.z + (dz / l) * ut, riktning: dz / l, mer: 30 * (1 - mjuk(t, 0.5, 1.5)) + 6 * (1 - mjuk(t, STILL + 1, SLUT)), hem: mjuk(t, STILL + 1.2, SLUT) };
   }

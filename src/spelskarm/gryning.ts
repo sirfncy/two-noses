@@ -115,7 +115,9 @@ function fjarran(): THREE.Object3D[] {
     side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `${BRUS}varying vec3 vP;void main(){vec3 d=normalize(vP);float pensel=n3(d*vec3(5.,16.,5.))-.5,h=d.y+pensel*.05,mot=smoothstep(.75,-.55,normalize(d.xz+vec2(1e-4)).y);
 vec3 natt=${glsl('#16314a')},f=mix(${glsl('#ffb48a')},${glsl('#c27a92')},smoothstep(.03,.2,h));f=mix(f,${glsl('#4a5a8a')},smoothstep(.12,.36,h));f=mix(f,natt,smoothstep(.28,.72,h));
-f=mix(mix(${glsl('#3c5b80')},natt,smoothstep(.0,.42,h)),f,mot);
+// Bort från solen ligger ett rosa band ovanför skogen, och nattens blå drar sig uppåt. Så ser det ut när solen går upp.
+vec3 bort=mix(${glsl('#7f86b4')},${glsl('#e0a3b4')},smoothstep(-.02,.12,h));bort=mix(bort,${glsl('#9b8cc0')},smoothstep(.12,.28,h));bort=mix(bort,${glsl('#3f5590')},smoothstep(.26,.56,h));bort=mix(bort,natt,smoothstep(.55,.9,h));
+f=mix(bort,f,mot);
 // Solen är på väg upp.
 float s=dot(d,normalize(vec3(-.2,.02,-1.)));f=mix(f,${glsl('#ffe2b0')},smoothstep(.93,1.,s)*(1.-smoothstep(.0,.17,h))*.9);f=mix(f,${glsl('#fff4d8')},smoothstep(.9972,.9978,s));
 // Smala moln som får färg underifrån.
@@ -127,8 +129,8 @@ gl_FragColor=vec4(f,1.);
   }));
   himmel.position.set(0, YTAN - 1, 10);
   himmel.renderOrder = -1;
-  // Skogen bakom träden, i tre lager som blir blåare och ljusare längre in.
-  [[45, '#2c5a72', 17, 3], [50, '#376c84', 23, 5], [56, '#4a8296', 28, 8]].forEach(([z, farg, antal, fro]) => {
+  // Skogen bakom träden, i tre lager som blir ljusare och mer rosa längre in, där dimman tar emot morgonen.
+  [[45, '#3f5f80', 17, 3], [50, '#6b7a9e', 23, 5], [56, '#a08fb0', 28, 8]].forEach(([z, farg, antal, fro]) => {
     const B = 66, bas = farg as string;
     lager.push(pa(farga(new THREE.PlaneGeometry(2 * B, 9), bas), 0, YTAN + 1 + (z as number) * 0.02, z as number, [0, P, 0]));
     for (let i = 0; i < (antal as number); i++) { const x = -B + (2 * B * (i + slump(i, fro as number) * 0.8)) / (antal as number), r = 0.4 + slump(fro as number, i) * 0.4; lager.push(pa(farga(new THREE.CylinderGeometry(r * 0.7, r * 1.3, 18, 6, 1), bas), x, YTAN + 9, z as number, [0, 0, (slump(i, 7) - 0.5) * 0.12])); }

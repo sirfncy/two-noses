@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { kontur, slump } from '../former';
+import { BRUS, glsl, kontur, konturform, slump, tiden } from '../former';
 import { klam } from '../kameravag';
 import { Sken, stjarnform, type Ram } from '../kontor/stjarnvag';
 import { Korn } from './korn';
@@ -8,7 +8,7 @@ import { Korn } from './korn';
 const V = THREE.Vector3, { sin, max } = Math;
 /** Så stor är den, och så mycket av storleken är kvar när den har blivit en sten. */
 export const STOR = 2.3, STEN = 0.13;
-const BARNSTEN = new THREE.Color('#ffc24a'), ROSA = new THREE.Color('#ff8a6a'), c = new THREE.Color(), GRA = new THREE.Color('#c9b8a6');
+const BARNSTEN = new THREE.Color('#ffc24a'), ROSA = new THREE.Color('#ff8a6a'), c = new THREE.Color();
 const m4 = new THREE.Matrix4(), p = new V();
 
 /** Sträckan när farten går rakt mellan nycklarna [sekund, m/s]. Före den första och efter den sista är farten densamma. */
@@ -25,13 +25,28 @@ export function strackan(farter: readonly (readonly [t: number, fart: number])[]
 export class Fallstjarna {
   readonly g = new THREE.Group();
   readonly m = new THREE.Group();
-  private yta = new THREE.MeshBasicMaterial({ vertexColors: true });
+  /** `glod` 1 är målat ljus, varmt i mitten och bärnsten ut mot uddarna. 0 är en slocknad sten av guld, med ljus och skugga. */
+  private glod = { value: 1 };
+  private yta = new THREE.ShaderMaterial({
+    uniforms: { glod: this.glod, tid: tiden },
+    vertexShader: 'varying vec3 vP,vN;void main(){vP=position;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `${BRUS}uniform float glod,tid;varying vec3 vP,vN;void main(){float a=atan(vP.x,vP.z),r=length(vP.xz),udd=.5+.5*cos(5.*a),k=r/(.68+.32*pow(udd,1.2)),pensel=n3(vec3(vP.x*3.+4.,vP.z*3.,2.))*.6+n3(vP*9.+3.)*.4-.5;
+// Åsar från mitten ut till uddarna, som på en målad julstjärna.
+float as_=smoothstep(.5,1.,udd)*smoothstep(1.,.25,k),upp=smoothstep(-.1,.5,vN.y);
+vec3 f=mix(${glsl('#ffe05a')},${glsl('#ffb52e')},smoothstep(.55,1.02,k+pensel*.35));f=mix(f,${glsl('#ffee9a')},as_*.6+smoothstep(.62,.2,k+pensel*.3)*.55);f=mix(f,${glsl('#fffbe0')},smoothstep(.34,.06,k+pensel*.2)*(.85+.15*sin(tid*3.4)));f=mix(${glsl('#e8912a')},f,upp);
+float l=dot(normalize(vN),normalize(vec3(-.45,.8,.4)))+pensel*.35;vec3 sten=mix(${glsl('#a8682c')},${glsl('#e2a23c')},smoothstep(.2,.45,l));sten=mix(sten,${glsl('#ffd878')},smoothstep(.8,.95,l+as_*.12));
+gl_FragColor=vec4(mix(sten,f,glod),1.);
+#include <colorspace_fragment>
+}`,
+  });
+  /** Skenet ligger ovanpå marken, annars skär sanden av det i en rak kant. */
   private sken = new Sken(1, '#ffc955', { value: 0.5 });
   /** Den långa svansen av stjärnstoft. */
   private svans = new Korn(80);
   constructor() {
-    const form = stjarnform(1, 0.3, 40);
-    this.m.add(new THREE.Mesh(form, this.yta), new THREE.Mesh(form, kontur(0.05, '#5a3a22')));
+    const form = konturform(stjarnform(1, 0.3, 90));
+    (this.sken.m.material as THREE.Material).depthTest = false;
+    this.m.add(new THREE.Mesh(form, this.yta), new THREE.Mesh(form, kontur(0.034, '#5a3a22')));
     this.g.add(this.m, this.sken.m, this.svans.g);
   }
   /**
@@ -44,9 +59,8 @@ export class Fallstjarna {
     m.quaternion.setFromRotationMatrix(m4.makeBasis(ram.sida, ram.upp, ram.fram));
     m.rotateY(snurr);
     m.scale.set(k, 1.25 * storlek + 0.1, k);
-    c.setRGB(1, 1, 1).lerp(GRA, 1 - glod).multiplyScalar(0.7 + 0.42 * glod + 0.06 * sin(t * 3.4) * glod);
-    this.yta.color.copy(c);
-    this.sken.styrka.value = 0.42 * glod;
+    this.glod.value = klam(glod);
+    this.sken.styrka.value = 0.36 * glod;
     this.sken.satt(0, p.copy(m.position), k * (2.1 + 0.12 * sin(t * 2.7)) * (0.4 + 0.6 * glod) + 0.01);
     this.svans.g.visible = svans > 0.2 && !!bakat;
     if (!this.svans.g.visible) return;

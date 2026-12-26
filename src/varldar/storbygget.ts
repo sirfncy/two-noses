@@ -206,7 +206,8 @@ export const storbygget = tomBana({
   rull: {
     grop: [0, -267.5], x: 0, z: -262, slut: SLUT, ...PUMPAN, bredd: 9.5, efter: 'traktorn2', slar: 'gravaren2',
     hinder: [{ z: -268, x: 0, rx: 1 }, ...GLUGG.map(([z, x]) => ({ z, x, rx: 1.8 }))],
-    kross: [[4, -280], [-9, -281], [6, -296], [-7, -300], [-3, -314], [8, -316], [-8, -332], [1, -333], [7, -350], [-6, -350], [5, -364], [-5, -366]],
+    // Lösa balar som pumpan kör platt. De ligger minst fyra meter från närmaste ben, annars ser benen ut att sitta fast i dem.
+    kross: [[4, -280], [-9, -281], [6, -296], [-7, -300], [-3, -314], [7.8, -318.6], [-8.2, -336.4], [2.6, -329.8], [6.6, -352.4], [-6, -350], [5, -364], [-5, -367.6]],
   },
   // Den som äter rovan blir jättestor, och då når även den lilla upp på hyllan intill.
   frukter: [{ x: 7, z: -203.5, sort: 'rova' }],

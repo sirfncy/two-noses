@@ -9,7 +9,8 @@ import { figur, Rorelse, type Hallning } from './hund';
 import { runt, spela } from './inspelat';
 import { akning, blanda, klam, mellan, mjuk, type Nyckel, type P3 } from './kameravag';
 import { brus, ljud, tonen } from './ljud';
-import { dyker, Landningen } from './manlandning';
+import { dyker, Landningen, STOFTET } from './manlandning';
+import { Sloja, tackt } from './kontor/slojan';
 import { klotfalt, mala, nat, ruta } from './mjuk';
 import { Natthimmel } from './natthimmel';
 import { FONSTER, Raket, radie } from './raket';
@@ -122,6 +123,7 @@ export class Raketresan implements Resa {
   private rok = 0;
   /** Slutet i kapitlets egen värld. */
   private fram: Landningen | null = null;
+  private stoftet = new Sloja();
 
   constructor(karaktarer: readonly [Karaktar, Karaktar], varld?: Varld, vy?: Vy) {
     const s = this.scen, fog = new THREE.Fog('#33509e', 45, 210);
@@ -133,7 +135,7 @@ export class Raketresan implements Resa {
     Object.assign(this.sol.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 50 });
     this.ben = sak(benform('#ffc933'), 0.035);
     this.ben.scale.setScalar(1);
-    s.add(this.himmel.g, this.luft, this.sol, this.sol.target, this.varm, this.topp.g, this.raket.g, this.kabin.g, this.fard.g, this.duk.g, this.ben, this.stoft.m, this.sken);
+    s.add(this.himmel.g, this.luft, this.sol, this.sol.target, this.varm, this.topp.g, this.raket.g, this.kabin.g, this.fard.g, this.duk.g, this.ben, this.stoft.m, this.sken, this.stoftet.m);
     this.hundar = karaktarer.map((k, i) => {
       const f = figur(k), ror = new Rorelse(f, k.ansikte.oron === 'hangande', i);
       s.add(f.g);
@@ -581,6 +583,7 @@ export class Raketresan implements Resa {
     k.aspect = form;
     k.updateProjectionMatrix();
     // Himlen är alltid lika långt bort.
+    this.stoftet.rita(tackt(t, BILD.ned, ...STOFTET.tid), STOFTET.upp, STOFTET.ner, form, STOFTET.fart * (t - BILD.ned + 10));
     this.himmel.g.position.copy(k.position);
     this.topp.fjarran.position.copy(k.position);
   }

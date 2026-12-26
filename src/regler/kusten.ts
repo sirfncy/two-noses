@@ -11,6 +11,8 @@ const UDDE = 3.6, SUND = 5.2;
 const VIKAR = ['tradgard', 'aker', 'skog', 'rymd'];
 /** Mitt i banan, där pusslen räknar med exakta mått, är stranden alltid rak. */
 const RAKT = 3;
+/** Så lång väg har en udde på sig att växa fram bredvid en lugn strand. Är den kortare blir det ett brant hak i kanten. */
+const SLANT = 4.2;
 
 const { abs, max, min, sin, cos, floor } = Math;
 const mjuk = (t: number) => { const f = max(0, min(1, t)); return f * f * (3 - 2 * f); };
@@ -61,7 +63,7 @@ export function kant(b: Bana, z: number, x: number) {
   if (k.udde > 1.6) {
     const rad = k.uddar[x < 0 ? 0 : 1], i = max(1, rad.findIndex(([q]) => q > a)), [xa, ua] = rad[i - 1], [xb, ub] = rad[i];
     const stor = a <= RAKT ? 0 : k.udde * min(1, max(0, rund(ua, ub, (a - xa) / (xb - xa)) + 0.06 * mjuk((a - RAKT) / 2) * sin(a * 2.3 + k.z)));
-    const w = k.lugnt.reduce((m, [x0, x1]) => min(m, mjuk((max(x0 - x, x - x1) - 0.3) / 1.6)), 1);
+    const w = k.lugnt.reduce((m, [x0, x1]) => min(m, mjuk((max(x0 - x, x - x1) - 0.3) / SLANT)), 1);
     ut = liten + (stor - liten) * w;
   }
   const h = k.horn[x < 0 ? 0 : 1], u = h ? min(1, max(0, (a - k.halv + h * HORN) / (h * HORN))) : 0;

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
 import type { Bana } from '../regler/bana';
 import { bukt, GRUS as GRUSET, hogprofil } from '../regler/hogar';
+import { kant } from '../regler/kusten';
 import type { MaskinLage } from '../regler/maskiner';
 import { majs } from './aker';
 import { backankorna } from './ankor';
@@ -81,7 +82,7 @@ function grusbron(vy: Varldsvy, q: MaskinLage) {
   const bro = q.m.bro!, tippar = q.m.delar.flatMap((d, i) => (d.gor === 'tippa' ? [{ x: d.x - bro.x, i }] : [])), NX = 34, NZ = 26, B = bro.b + 3.4, D = bro.d + 1.8;
   const form = new THREE.PlaneGeometry(B, D, NX, NZ).rotateX(-P / 2), p = form.attributes.position, m = new THREE.Mesh(farga(form.clone(), '#fff'), brofarg), ut = m.geometry.attributes.position, index = form.index!;
   m.receiveShadow = true;
-  const stenar = Array.from({ length: 60 }, (_, i) => { const kant = i > 39, s = i % 2 ? 1 : -1; return { x: kant ? (slump(i, 1) - 0.5) * (bro.b + 0.6) : s * (2.2 + slump(i, 1) * (bro.b / 2 - 1.4)), z: kant ? s * (BROSLUT - 0.3 + slump(i, 2) * 0.9) : (slump(i, 2) - 0.5) * bro.d, s: (0.1 + slump(i, 3) ** 2 * 0.2) * (kant ? 0.7 : 1) }; }), inst = new THREE.InstancedMesh(farga(new THREE.IcosahedronGeometry(1, 1), (_x, y) => (y > 0.2 ? '#cbc0ab' : y > -0.5 ? '#bdb29d' : '#9d927f')), malat, stenar.length), o = new THREE.Object3D();
+  const stenar = Array.from({ length: 60 }, (_, i) => { const kant = i > 39, s = i % 2 ? 1 : -1; return { x: kant ? (slump(i, 1) - 0.5) * (bro.b + 0.6) : s * (2.2 + slump(i, 1) * (bro.b / 2 - 1.4)), z: kant ? s * (BROSLUT - 0.3 + slump(i, 2) * 0.9) : (slump(i, 2) - 0.5) * bro.d, s: (0.1 + slump(i, 3) ** 2 * 0.2) * (kant ? 0.7 : 1) }; }), inst = new THREE.InstancedMesh(farga(new THREE.IcosahedronGeometry(1, 1), (_x, y) => (y > 0.2 ? '#cbc0ab' : y > -0.5 ? '#bdb29d' : '#9d927f')), malat, stenar.length + 12), o = new THREE.Object3D();
   inst.receiveShadow = true;
   inst.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.hypot(B, D) / 2);
   const g = vy.lagg(new THREE.Group(), bro.x, 0, bro.z), mangd = tippar.map(() => 0), y = new Float32Array(p.count);
@@ -95,6 +96,13 @@ function grusbron(vy: Varldsvy, q: MaskinLage) {
     const sida = klam((bro.b / 2 + 0.5 + n * 0.9 + 0.35 * Math.sin(z * 1.1) - Math.abs(x)) / 1.35);
     return Math.min(h + (0.1 - 0.02 * n - h) * jamnt * mjuk(sida), 0.1 - 0.075 * mjuk(klam((Math.abs(z) - 4.15) / 0.55))) + n * 0.12 * (1 - jamnt);
   };
+  // Där strandkanten går in under gruset ligger några stenar, annars slutar kantens mörka linje i en vass spets.
+  [0, 1, 2, 3].forEach((c) => {
+    const sx = c % 2 ? 1 : -1, sz = c > 1 ? 1 : -1, strand = (x: number) => sz * (bro.d / 2 - kant(vy.v.bana, bro.z + (sz * bro.d) / 2, bro.x + sx * x));
+    let x = 1.5;
+    while (x < bro.b / 2 + 1.5 && hojd(sx * x, strand(x), 1) > 0.01) x += 0.05;
+    [[0, 0, 0.27], [-0.34, 0.16, 0.2], [0.3, 0.2, 0.17]].forEach(([dx, dz, r]) => stenar.push({ x: sx * (x + dx), z: strand(x + dx) + sz * dz, s: r }));
+  });
   let sist = -1;
   vy.uppdatera.push((_, dt) => {
     tippar.forEach((t, k) => (mangd[k] = mot(mangd[k], q.klar || q.del > t.i ? 1 : 0, sist < 0 ? 1 : dt * 3.4)));
@@ -111,7 +119,7 @@ function grusbron(vy: Varldsvy, q: MaskinLage) {
     for (let i = 0; i < index.count; i++) s[index.getX(i)].add(t.fromBufferAttribute(nr, i));
     for (let i = 0; i < index.count; i++) nr.setXYZ(i, ...t.copy(s[index.getX(i)]).normalize().toArray());
     stenar.forEach((k, i) => {
-      o.position.set(k.x, hojd(k.x, k.z, jamnt) + k.s * 0.2, k.z);
+      o.position.set(k.x, i < 60 ? hojd(k.x, k.z, jamnt) + k.s * 0.2 : jamnt ? k.s * 0.15 : -3, k.z);
       o.rotation.set(i, i * 2, 0);
       o.scale.set(k.s, k.s * 0.7, k.s);
       o.updateMatrix();

@@ -12,6 +12,7 @@ import { manstass } from '../rymdljud';
 import { Langsvans } from '../svans';
 import { Stjarnbarn } from '../svavvy';
 import type { Resa, Vy } from '../vy';
+import { bergen } from '../manberg';
 import { Himmel, Kedja, ljusring, manen, manmark } from '../kontor/rymden';
 import { skuggflack } from '../kontor/sakerna';
 import { Sloja, tackt } from '../kontor/slojan';
@@ -106,6 +107,8 @@ export class Stjarnfallet implements Resa {
   private kedja = new Kedja();
   private sloja = new Sloja();
   private mane = manen();
+  /** Samma berg vid horisonten som i slutet av Månen. De går ner i himlens mörker när kameran lyfter. */
+  private berg = bergen();
   private ring = ljusring(RINGEN, [0, 1, 2, 3, 4, 5].map(plats));
   private luft = new THREE.HemisphereLight('#b7c0ff', '#7a6a98', 1.35);
   private sol = new THREE.DirectionalLight('#e6ebff', 1.75);
@@ -132,8 +135,10 @@ export class Stjarnfallet implements Resa {
     this.sol.shadow.normalBias = 0.05;
     Object.assign(this.sol.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 60 });
     this.stjarnor.sken.styrka.value = 0.34;
-    s.add(this.luft, this.sol, this.sol.target, this.himmel.g, this.mane, this.ring, this.himmel.sken, this.packandet.g, this.stjarnor.g, this.kedja.g, this.sista.g, this.gryning, this.solen, this.sloja.m, this.doft, ...this.noter, ...this.barn.map((b) => b.g));
+    s.add(this.luft, this.sol, this.sol.target, this.himmel.g, this.berg.m, this.mane, this.ring, this.himmel.sken, this.packandet.g, this.stjarnor.g, this.kedja.g, this.sista.g, this.gryning, this.solen, this.sloja.m, this.doft, ...this.noter, ...this.barn.map((b) => b.g));
     this.ring.position.y = 0.05;
+    (this.berg.m.material as THREE.ShaderMaterial).uniforms.df = { value: new THREE.Color('#272549') };
+    this.berg.varme.value = 1;
     this.doft.position.set(0, 1.1, 0);
     this.packandet.kasse.add(this.godis);
     this.hundar = karaktarer.map((k, i) => {
@@ -271,6 +276,9 @@ export class Stjarnfallet implements Resa {
       m.scale.setScalar(r * (0.5 + 0.5 * stiger) * (1 + 0.02 * sin(t * 3)));
       (m.material as THREE.ShaderMaterial).uniforms.styrka.value = styrka * syns;
     }
+    this.berg.m.position.set(k.x, 0, k.z);
+    this.berg.skum.value = mjuk(t, 3.2, 4.3);
+    this.berg.m.visible = t < 4.3;
     const a = VAGEN.vid(blanda(KRON, SIST, mjuk(t, 5, 7.2)));
     this.kedja.rita(a.p, a.fram, this.himmel.staden(), k, t, mjuk(t, 8.2, 10));
     this.kedja.g.visible = t < 10;
