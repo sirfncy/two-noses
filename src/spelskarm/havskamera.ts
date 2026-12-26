@@ -12,25 +12,26 @@ const { max, min, sin, exp } = Math, V3 = THREE.Vector3, J = INST.hav.haj;
 const klam = (v: number, a = 0, b = 1) => max(a, min(b, v)), mjuk = (v: number) => { const q = klam(v); return q * q * (3 - 2 * q); }, mjukast = (v: number) => { const q = klam(v); return q * q * q * (10 - 15 * q + 6 * q * q); }, mix = (a: number, b: number, f: number) => a + (b - a) * f;
 
 /**
- * Spelets kamera nere i ravinen. När hajen smyger ligger den lite högre än annars, och när luren har låtit backar den så att hajen syns bakom hundarna.
- * I jakten backar den och går upp, så att man hela tiden ser hur nära den är. null: som i resten av havet.
+ * Spelets kamera nere i ravinen. När hajen smyger ligger den lite högre än annars, och när hajen är bakom hundarna backar den så att den syns i underkanten.
+ * I jakten ligger den nära bakom, och backar bara så mycket som hajen är efter. Då är hundarna stora nog att styra, och man ser hela tiden hur nära hajen är. null: som i resten av havet.
  */
 export function ravinkamera(v: Varld, haj: Hajen): ReturnType<NonNullable<Kapitelvy['kamera']>> {
   const [a, b] = v.hundar, z = (a.z + b.z) / 2, { mynning, springa, start } = haj.p;
   if (z > mynning + 9) return null;
   // Tillbaka vid jaktens början redan innan bubblorna har täckt bilden.
   // `lang` är hur långt efter hajen är, utöver det vanliga. Då backar kameran mer, så att den alltid är med i bilden. Den får aldrig komma upp genom ytan.
-  const jakt = (x: number, mz: number, lang = 0) => { const bort = 8 + 0.65 * lang; return { x, y: 0.4, z: mz + 3.4 + 0.8 * lang, bort, titt: -0.4, hojd: min(0.97, 20.4 / (12.5 + bort)), mer: 9 + 0.6 * lang }; };
+  const bakifran = (mz: number, lang: number, brant = 0.8) => { const mer = max(0, lang - 6), bort = 1 + 0.36 * lang + 0.2 * mer; return { y: 0.4, z: mz + 4.2 + 0.62 * lang + 0.3 * mer, bort, titt: -0.4, hojd: min(brant, 20.4 / (12.5 + bort)), mer: 9 + 0.6 * lang }; };
+  const jakt = (x: number, mz: number, lang = 0) => ({ x, ...bakifran(mz, lang) }), efter = klam(haj.z - z - 7.5, 0, 19);
   if (haj.fas === 'slukar') return haj.tid > J.slukar.grimas ? jakt(0, start - 1.5) : jakt(((a.x + b.x) / 2) * 0.6, haj.z - 4);
-  if (haj.fas === 'jagar') return jakt(((a.x + b.x) / 2) * 0.6, z, klam(haj.z - z - 7.5, 0, 19));
+  if (haj.fas === 'jagar') return jakt(((a.x + b.x) / 2) * 0.6, z, efter);
   if (haj.klar || haj.fas === 'klams') {
     // Norr om springan är muren i vägen för den vanliga vinkeln. Där står kameran nästan rakt ovanför, och sänks när hundarna simmar vidare.
     const kvar = mjuk((z - (springa.z - 10.5)) / 5);
     return kvar > 0 ? { y: 0.4, z: z + 0.6 * kvar, titt: 0.7, hojd: 0.72 + 0.62 * kvar, bort: 1 + 1.5 * kvar } : null;
   }
-  // Hajen är söder om dem med nosen i tratten: då får den plats i underkanten.
-  const bakom = haj.lockad >= 0 ? 1 : mjuk((haj.z - z - 1) / 6) * 0.75, in_ = mjuk((mynning + 9 - z) / 9);
-  return { y: 0.4, z: z + bakom * 8.5 - 1.2 * (1 - bakom) * in_, titt: mix(1.1, 0.5, in_), bort: in_ * 1.6 + bakom * 8, hojd: mix(0.68, 0.76, in_) + 0.15 * bakom, mer: 4 * in_ + 4 * bakom };
+  // Hajen är söder om dem, eller har nosen i tratten: då får den plats i underkanten, som i jakten. Här är kameran brantare, så att hajen inte simmar in framför dungen och luren.
+  const bakom = haj.lockad >= 0 ? 1 : mjuk((haj.z - z - 1) / 6) * 0.75, in_ = mjuk((mynning + 9 - z) / 9), B = bakifran(z, efter, 0.95);
+  return { y: 0.4, z: mix(z - 1.2 * in_, B.z, bakom), titt: mix(mix(1.1, 0.5, in_), B.titt, bakom), bort: mix(in_ * 1.6, B.bort, bakom), hojd: mix(mix(0.68, 0.76, in_), B.hojd, bakom), mer: mix(4 * in_, B.mer, bakom) };
 }
 
 /** Kameran när hajen har tagit någon, och i springan. Då har den egna platser, och bakom bubblorna byter den tillbaka till spelets vanliga. */

@@ -150,14 +150,19 @@ export const havsvy: Kapitelvy = {
     // Hos jättekrabban syns hela den, klorna och båda hundarna.
     const krabba = hav?.revet.krabban;
     if (krabba && krabba.fas !== 'borta') { const p = krabba.p, f = mjuk((p.z + 12.5 - z) / 5); if (f > 0) { const x = (a.x + b.x) / 2; return { x: x + (p.x + x * 0.25 - x) * f, y: Math.min(botten(a.x, a.z), botten(b.x, b.z)) * (1 - f * 0.6) - 0.6 + 0.9 * f, z: z + (p.z + 4 - z) * f * 0.75, titt: 1.1 + 0.2 * f, hojd: 0.68 + 0.24 * f, bort: -1.6 * f }; } }
-    // Flyger den lilla som en ballong syns hela vägen från svampen till flötet.
+    // Flyger den lilla som en ballong syns hela vägen från svampen till flötet. Högt upp backar kameran och tittar mitt emellan dem, så att både flötet och den stora nere på botten är kvar i bilden.
     const blas = hav?.revet.blas;
-    if (blas && (blas.lyfter || (blas.fas === 'klar' && blas.tid < 1))) { const h = v.hundar[v.med('skall')], k = v.hundar[v.med('klibb')]; return { x: h.x * 0.6 + k.x * 0.1, y: 0.6 + Math.max(0, h.y - 3) * 0.55, z: h.z + 1, titt: 1.3, bort: 0 }; }
-    // Efter rockan: nära i dalen, underifrån på väg mot ljuset och högt över vågorna i hoppet.
+    if (blas && (blas.lyfter || (blas.fas === 'klar' && blas.tid < 1))) {
+      const h = v.hundar[v.med('skall')], k = v.hundar[v.med('klibb')], f = mjuk((h.y - 2) / 3.5), F = blas.fas === 'pyser' || blas.fas === 'klar' ? 1 : f;
+      return { x: h.x * 0.6 + k.x * 0.1, y: (0.6 + Math.max(0, h.y - 3) * 0.55) * (1 - f) + 1.5 * f, z: (h.z + 1) * (1 - F) + (z + 1.6) * F, titt: 1.3 - 0.2 * f, bort: 4 * f };
+    }
+    // Efter rockan: lågt bakom den under valven, underifrån på väg mot ljuset och högt över vågorna i hoppet.
     const rocka = hav?.revet.rockan;
     if (rocka?.fas === 'simmar') {
       const mot = mjuk((rocka.d - rocka.p.hopp[0] + 26) / 12) * (1 - mjuk((rocka.d - rocka.p.hopp[1]) / 12)), upp = rocka.hoppar;
-      return { x: rocka.x * 0.6, y: upp ? Math.max(rocka.p.yta + 1.6, rocka.y - 2.2) : rocka.y + 0.4 - 2.4 * mot + rocka.vy * 0.2, z: rocka.z - 1.5, titt: 0.6 + 2 * mot, hojd: 0.5 - 0.3 * mot, bort: 2, mer: 14 };
+      // På väg ner tittar den nedåt i tid, annars hamnar hundarna under bildens kant när de plaskar i.
+      const ner = mjuk((rocka.d - rocka.p.hopp[0] - 16) / 8) * (1 - mjuk((rocka.d - rocka.p.hopp[1] - 4) / 10));
+      return { x: rocka.x * 0.6, y: upp ? Math.max(rocka.p.yta + 1.6, rocka.y - 2.2) : rocka.y + 0.4 - 2.4 * mot + rocka.vy * 0.2, z: rocka.z - 1.5, titt: (1.1 + 1.5 * mot) * (1 - ner) - 0.3 * ner, hojd: 0.27 - 0.07 * mot, bort: 2, mer: 14 };
     }
     // På sandbanken är allt som på land.
     const fas = hav?.ubat?.fas;

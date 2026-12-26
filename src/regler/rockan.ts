@@ -22,6 +22,9 @@ export interface Rockaplan {
   /** Så här långt före hoppet går det att trycka. */
   sats: number;
   yta: number;
+  /** Stenvalven som den simmar genom, och fötterna av det som har rasat, som d. */
+  valv: number[];
+  rasat: number;
   /** Benen på vägen: [d, x]. Det sista är högst upp i hoppet. */
   godis: [d: number, x: number][];
 }
