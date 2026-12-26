@@ -784,6 +784,8 @@ export const INST = {
      * Ute i vattnet: hur långt från kanten den första stenen lägger sig, avståndet mellan dem, tiden för ett skutt och höjden på stenens mitt där. Pelarens höjd, så länge den står kvar när den lilla går, och hur nära plattan, veven och snöret hon måste stå.
      * Datorns hund väntar `vantar` sekunder innan den gör något som spelaren inte har börjat med. `ledtrad`: sekunder utan framsteg innan stenen vickar, och innan det syns åt vilket håll.
      */
+    // Rovödlorna: burens radie, hur nära stammen man måste stå, hur fort de springer, hur länge de nosar under varje bur och lyssnar före den andra, och hur fort en hund får gå utan att höras. `ropet` är m/s genom stammen, `hoppar` när var och en når brädan.
+    rov: { r: 1.55, nar: 1.6, fart: 8.5, nosar: [1.7, 1.35, 2.4], lyssnar: 0.7, tyst: 1.4, ropet: 14, hissar: 0.7, faller: 0.28, vantar: 3, hoppar: [2.7, 2.1, 1.3] },
     // Pansarödlan: klubbans radie, vinkeln den vilar i, och för varje slag hur länge den laddar och hur fort den far (radianer per sekund). `over` är hur högt man måste hoppa och `kvar` hur länge stenen ligger i skålen när ingen håller i den.
     klubba: { r: 0.8, langd: 5.4, vilar: 0.8, halvt: 2.2, laddar: [1, 0.8, 0.65], fart: [5.6, 5.8, 6.6], retar: 3.4, nar: 1.6, over: 0.42, nara: 0.12, kvar: 0.55, vantar: 3, puttar: 3.4, tillbaka: 2.2, upp: 0.1, flyger: 0.55, kommer: 0.8 },
     sten: { ruta: 2.3, r: 1, fram: 2.5, fart: [2.6, 7.2], okar: 9, trycker: 0.26, kast: 2.6, mellan: 2.7, skutt: 0.5, nere: -0.86, stolpe: 1.15, kvar: 0.35, platta: 0.95, nar: 1.25, hem: 0.9, pekar: 2.8, vantar: 4.5, ledtrad: [45, 62] },

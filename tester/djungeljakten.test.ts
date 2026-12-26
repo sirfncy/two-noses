@@ -9,7 +9,7 @@ import { djungeln } from '../src/varldar/djungeln';
 import { spelare, stall } from './spela';
 
 /** Jakten: tyrannosaurien vill leka, träden faller och båda måste göra rätt i sista sekunden. */
-const { skapa, vidSkal, skalFore } = spelare(djungeln), G = djungeln.godis, N = INST.dino.jakt, FORE = ['melonen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'klubban', 'ritten', 'agget', 'chilin', 'lianerna', 'rexen'];
+const { skapa, vidSkal, skalFore } = spelare(djungeln), G = djungeln.godis, N = INST.dino.jakt, FORE = ['melonen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'klubban', 'ritten', 'agget', 'rovodlorna', 'chilin', 'lianerna', 'rexen'];
 /** Båda står vid starten med porten öppen: strax före linjen, eller strax efter den så att jakten börjar på en gång. */
 async function vidStarten(over = false) {
   const v = await skapa(vidSkal(skalFore('rexen'), FORE)), J = iDjungeln(v).jakt;
@@ -34,7 +34,7 @@ test('två som gör rätt springer hela vägen utan att stanna, och ingen vänta
 
 test('stockarna stänger stigen tills båda är där', async () => {
   const { v, J } = await vidStarten();
-  stall(v, 1, 5, -574);
+  stall(v, 1, 5, -605);
   kor(v, 8, (n) => [{ ...STILLA, z: -1, hopp: +(n % 30 === 0), hallerHopp: true }, STILLA]);
   expect([J.lage, v.hundar[0].z > J.d.hinder]).toEqual(['vantar', true]);
 });
@@ -65,7 +65,7 @@ test('varje miss ger längre tid vid samma träd', async () => {
 });
 
 test('alla ben längs jakten går att ta medan man springer', async () => {
-  const tagna = new Set<number>(), dar = G.flatMap((g, n) => (g.z < -604 && g.z > -734 ? [n] : []));
+  const tagna = new Set<number>(), dar = G.flatMap((g, n) => (g.z < -635 && g.z > -765 ? [n] : []));
   expect(dar.length).toBe(10);
   for (let varv = 0; varv < 2; varv++) {
     const { v, J } = await vidStarten(), k = [new Kompis(true), new Kompis(true)];

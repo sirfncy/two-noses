@@ -17,10 +17,10 @@ import { lov, P, type G } from './vaxter';
 interface Aning { /** När hundarna är här börjar stegen. */ z: number; /** Sidan den går på, och hur nära den är, 0–1. */ sida: 1 | -1; nara: number; steg: number }
 const ANINGAR: Aning[] = [
   { z: -46, sida: 1, nara: 0.16, steg: 2 }, { z: -177, sida: -1, nara: 0.3, steg: 3 }, { z: -369, sida: 1, nara: 0.45, steg: 3 }, { z: -429, sida: -1, nara: 0.55, steg: 3 },
-  { z: -460, sida: 1, nara: 0.68, steg: 4 }, { z: -515, sida: -1, nara: 0.8, steg: 3 }, { z: -559, sida: 1, nara: 0.95, steg: 5 },
+  { z: -460, sida: 1, nara: 0.68, steg: 4 }, { z: -546, sida: -1, nara: 0.8, steg: 3 }, { z: -590, sida: 1, nara: 0.95, steg: 5 },
 ];
 /** Fotspåren: tre tår och en häl, så stora att en hund får plats i en tå. Vattnet i dem får också ringar. */
-const SPAR: [x: number, z: number, vrid: number][] = [[4.6, -174.6, 0.25], [-4.4, -373.4, -0.2], [4.8, -464.8, 0.2], [-4.6, -561.6, -0.15]];
+const SPAR: [x: number, z: number, vrid: number][] = [[4.6, -174.6, 0.25], [-4.4, -373.4, -0.2], [4.8, -464.8, 0.2], [-4.6, -592.6, -0.15]];
 const SPARSKALA = 1.65, BOTTEN = JORD.mork, KANT = JORD.ljus, VATTEN = '#6fb9cf';
 
 /** Ringar i vatten från mitten och ut, två för varje steg. Styrkan är hur tydliga de är. */
@@ -73,8 +73,8 @@ export function aningar(s: Scen): Del {
     const g = sam.lagg(vy, [kantad(ror([[0, -0.4, 0], [a.sida * 0.3, h * 0.5, 0], [0, h, 0]], 0.42, F.bark, 4, 7)), pa(lov(2.3, k * 3 + n, 0.6, undefined, 1), 0, h, 0), pa(lov(1.5, k * 5 + n, 0.6, undefined, 1), -a.sida * 1.4, h - 1.7, 0.4)], x, yta(x, z), z);
     return { g, h };
   }));
-  sam.bygg(vy, -312, 604);
-  const tradens = utanSkugga(vy.bitar.at(-1)!.g), flock = new Flygare(vy, 7, -272, 604), iSkal = new Stegringar(0.78), iSpar = new Stegringar(0.7 * SPARSKALA);
+  sam.bygg(vy, -328, 636);
+  const tradens = utanSkugga(vy.bitar.at(-1)!.g), flock = new Flygare(vy, 7, -288, 636), iSkal = new Stegringar(0.78), iSpar = new Stegringar(0.7 * SPARSKALA);
   vy.rot.add(iSkal.g, iSpar.g);
   const vantar = { nr: 0, steg: 0, om: 0, tid: 9, lyft: -1, oro: 0, rort: false };
   // Den som börjar en bit in i banan ska inte få alla på en gång.
@@ -93,7 +93,7 @@ export function aningar(s: Scen): Del {
   }
   return {
     rita(bild, _t, dt) {
-      const z = mitt(), v = vantar, aktiv = z < 20 && z > -570 && d.rex.lage === 'arg';
+      const z = mitt(), v = vantar, aktiv = z < 20 && z > -601 && d.rex.lage === 'arg';
       iSkal.tick(dt);
       iSpar.tick(dt);
       v.tid += dt;

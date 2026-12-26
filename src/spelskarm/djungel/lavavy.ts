@@ -43,7 +43,7 @@ export function lava(s: Scen): Del {
     g.add(lock);
     return { g, lock, bonor, x, z, vem };
   }));
-  sam.bygg(vy, -634 - JAKTEN, 116);
+  sam.bygg(vy, -665 - JAKTEN, 116);
   // Vattnet som sprutar: två strålar räcker, för bara en källa i taget är i gång.
   const vit = new THREE.Color('#d8f6ff'), bla = new THREE.Color('#38b6ea'), stralar = [0, 1].map(() => { const q = new Slang(14, 8, (i, j) => ((i + j * 2) % 5 < 1 ? vit : bla), 0.03); vy.rot.add(q.g); return q; });
   const knappar = L.kallor.map((q) => knappover(vy, q.vem === 'liten' ? 'skall' : 'klibb', q.x, 2.9, q.z, 0.68)), kapselknapp = buskar.map((b) => b.map((q) => knappover(vy, q.vem, q.x, 0, q.z, 0.66)));
@@ -54,7 +54,7 @@ export function lava(s: Scen): Del {
   let gnistor = 0, rok = 0;
   return {
     rita(bild, t, dt) {
-      const vid = nara(vy, -584 - JAKTEN, -724 - JAKTEN, 40, 30);
+      const vid = nara(vy, -615 - JAKTEN, -755 - JAKTEN, 40, 30);
       // Lavan stiger upp för vulkanen, och till sist över kanten.
       const over = heli.lava > 1 ? blanda(TOPPEN - 0.12, TOPPEN + 0.42, mjuk(heli.lava - 1)) : blanda(Math.max(LAVAYTA, B.lava), TOPPEN - 0.12, heli.lage === 'fast' || heli.lage === 'startar' ? 0 : mjuk(heli.lava));
       lavan.position.y = Math.max(LAVAYTA, over) + Math.sin(t * 0.8) * 0.03;
