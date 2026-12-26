@@ -14,10 +14,12 @@ const rad = (q: Pick<Block, 'x' | 'z' | 'b' | 'd'> & { vrid?: number }, topp: nu
 };
 /** Allt i skogen som kan gömma en hund, utöver det som står i banan. Bara det som är i närheten av hundarna. */
 export function skogsskymmare(v: Varld): Skymmare[] {
-  const { d, uggla: u, lab, irr } = iSkogen(v), z = Math.min(v.hundar[0].z, v.hundar[1].z) - 4, till = Math.max(v.hundar[0].z, v.hundar[1].z) + 14, nara = (q: { z: number }) => q.z > z && q.z < till, ut: Skymmare[] = [];
+  const { d, uggla: u, lab, irr, trad } = iSkogen(v), z = Math.min(v.hundar[0].z, v.hundar[1].z) - 4, till = Math.max(v.hundar[0].z, v.hundar[1].z) + 14, nara = (q: { z: number }) => q.z > z && q.z < till, ut: Skymmare[] = [];
   // Klippan med vattenfallet.
   for (const b of SKOGEN.KLIPPA) ut.push(...rad(b, b.topp).filter(nara));
-  for (const [x, fz, r, topp] of d.foremal) if (topp > 0.7 && nara({ z: fz })) ut.push({ x, z: fz, r, botten: 0, topp });
+  // När jätteträdet har vaknat står kameran på andra sidan stammen, som då inte ritas.
+  const tradet = (topp: number) => trad.fas === 'klar' && topp > 8;
+  for (const [x, fz, r, topp] of d.foremal) if (topp > 0.7 && !tradet(topp) && nara({ z: fz })) ut.push({ x, z: fz, r, botten: 0, topp });
   if (u.lage !== 'hemma' && u.lage !== 'flyger' && nara({ z: d.uggla.z + 4 })) ut.push({ x: d.uggla.x, z: d.uggla.z, r: d.uggla.r * 0.9, botten: 0, topp: 7 });
   if (z < irr.d.r[0] + 4 && till > irr.d.r[4] - 3) for (const b of irr.vaggar) ut.push(...rad(b, VAGGHOJD).filter(nara));
   if (z < lab.d.fran && till > lab.d.till) for (const { x, z: bz, b = 0, d: tjock = 0, vrid } of lab.vaggar()) if (b) ut.push(...rad({ x, z: bz, b, d: tjock, vrid }, HOJD).filter(nara));
