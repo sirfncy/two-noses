@@ -80,7 +80,7 @@ export function lianerna(s: Scen): Del {
     return { sl, punkter, tjock, grepp, topp, slap: 0, bort: 0 };
   });
   const bladen = [0, 1].map(() => { const g = sam.sak(nackrosblad(1.9, 1)); vy.rot.add(g); return g; });
-  sam.bygg(vy, -558, 80);
+  sam.bygg(vy, -726, 80);
   const knappar = D.lianer.slice(0, 5).map((q) => [q.vem === 'stor' ? null : knappover(vy, 'skall', 0, 0, 0, 0.7), q.vem === 'liten' ? null : knappover(vy, 'klibb', 0, 0, 0, 0.7)]), skallknapp = knappover(vy, 'skall', kx, ky - 1.3, kz + 0.4, 0.7);
   // Märkena där de kommer att landa. De fylls när farten räcker.
   const marken = [new Tassplats(vy, 'skall', -1, 0, 0, 'hall', 1, 1.1), new Tassplats(vy, 'klibb', 1, 0, 0, 'hall', 1.1, 1.2)];
@@ -89,7 +89,7 @@ export function lianerna(s: Scen): Del {
   return {
     rita(bild, t, dt) {
       lera.forEach((q) => (q.t += dt));
-      if (!nara(vy, -522, -595, 40, 22)) return;
+      if (!nara(vy, -690, -763, 40, 22)) return;
       strack = mot(strack, +(L.stracker || L.fangad), 9, dt);
       slangar.forEach((q, n) => {
         const p = D.lianer[n], l = L.l[n], tom = !l.pa.length;

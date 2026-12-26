@@ -20,7 +20,7 @@ export let ungen: Unge | null = null;
 export function unge(s: Scen): Del {
   const { vy, d, stor } = s, H = vy.v.hundar, { agg } = d, [bx, bz] = agg.d.bo, sam = new Samling(0.034), q = smadino(sam, SKINN.unge, 1), gar = new Springare(q, 1, 0.9);
   vy.rot.add(q.g);
-  sam.bygg(vy, -623, 978);
+  sam.bygg(vy, -707, 1146);
   const hatt = solhatt();
   vy.rot.add(hatt);
   const u: Unge = (ungen = { q, hatt, g: q.g, plats: null, hattpa: agg.lage === 'klackt', vinka: 0, hoppa: () => (rider = 0) });
@@ -34,7 +34,7 @@ export function unge(s: Scen): Del {
     return ut.reduce((m, k) => (bra(k) > bra(m) ? k : m));
   };
   /** Där det är gyttja, lava eller hyllor går det inte att springa. */
-  const farligt = (z: number) => (z < -527 && z > -637) || z < OAR[0][1] + 3;
+  const farligt = (z: number) => (z < -695 && z > -805) || z < OAR[0][1] + 3;
   return {
     rita(_bild, t, dt) {
       const tid = agg.lage === 'klackt' ? agg.tid : -1, S = H[stor], narm = Math.min(Math.abs(H[0].z - bz), Math.abs(H[1].z - bz)), syns = tid >= 0 || narm < 40;
@@ -64,7 +64,7 @@ export function unge(s: Scen): Del {
           if (d.lava.paVag && Math.abs(p.z - lavaz) < 3.4) p.z += d.lava.z - lavaz;
           lavaz = d.lava.z;
           const l = Math.hypot(sist.x - p.x, (sist.y - p.y) * 2, sist.z - p.z);
-          const flott = d.lava.paPlattan(sist), halv = flott ? 2.4 : sist.z < -592 && sist.z > -637 ? 8 : 4.4;
+          const flott = d.lava.paPlattan(sist), halv = flott ? 2.4 : sist.z < -760 && sist.z > -805 ? 8 : 4.4;
           skymt = skymmer(p.x, p.z) ? skymt + dt : 0;
           if (!luften && fast2 && (l > 3.3 || skymt > 0.35)) (luften = { t: 0, tid: 0.7 + Math.min(2, l / 11), at: fritt(sist.x, halv, [1.7, -1.7, 2.7, -2.7, 3.6, -3.6]) }), fran.copy(p);
           if (luften) {
