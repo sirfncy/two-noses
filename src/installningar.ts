@@ -67,14 +67,14 @@ export const INST = {
     /** Lakritssnöret: så långt den stora backar (meter) och så lång tid det tar, och hur spänt det måste vara för att nå muren. */
     lakrits: {
       drag: 2.6, tid: 1, racker: 0.6,
-      /** Luckorna i de två murarna: hur länge var och en är öppen och hur länge allt är stängt innan nästa öppnas. */
-      oppen: [1.2, 0.65], stangd: [1.5, 0.75],
+      /** Luckan i den första muren: hur länge den är öppen och hur länge den är stängd. */
+      oppen: 1.2, stangd: 1.5,
       /** Flygturen. Ett släpp räknas om luckan är öppen någon gång under tiden. */
       flyg: { hojd: 0.85, tid: 0.75 }, studs: { hojd: 1.1, tid: 0.6 },
-      /** Siktet: meter i sekunden vid muren, hur långt ut det går och hur nära en lucka det räcker att sikta. */
-      sikt: { fart: 7, ut: 4.4, nara: 1.3 },
-      /** Efter varje miss: luckorna är öppna längre, siktet behöver inte vara lika rätt och snöret inte lika spänt. */
-      latt: { oppen: 0.35, sikt: 0.8, spant: 0.06 }, grind: 0.45,
+      /** Hålet i den andra muren: sekunder fram och tillbaka, så långt bredvid siktet det får vara när den lilla kommer fram, och hur fort siktet flyttas, i meter i sekunden vid muren. */
+      hal: { tid: 4.4, nara: 0.85, sikte: 7 },
+      /** Efter varje miss: luckan är öppen längre, hålet åker saktare, det får vara längre bredvid siktet och snöret behöver inte vara lika spänt. */
+      latt: { oppen: 0.35, tid: 0.08, nara: 0.3, spant: 0.06 }, grind: 0.45,
     },
     /** Tuggummiballongen: meter i sekunden uppåt, neråt och åt sidan, hur trögt den vänder och hur högt den kommer. */
     ballong: {
