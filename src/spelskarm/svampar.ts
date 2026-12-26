@@ -347,20 +347,25 @@ export function svarssvampar(vy: Varldsvy, ljus: Sken, platser: { x: number; z: 
 }
 
 // ---------- Röksvamparna ----------
+/** Så hög är en röksvamp med radien 1. */
+const HATTTOPP = 1.52;
 /** Runda vita bollar. Springer någon på dem puffar de ut ett moln av lysande damm. */
 export function roksvampar(vy: Varldsvy, ljus: Sken) {
   const s = iSkogen(vy.v), c = new THREE.Color(), vit = new THREE.Color('#e9f1ec'), gra = new THREE.Color('#9fb7bd'), hal = new THREE.Color('#5c6b78');
   const form = lys(fargaMed(hud(Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * 2 * P; return ([[0.34, -0.06], [0.42, 0.12], [0.72, 0.34], [0.95, 0.68], [0.98, 0.98], [0.8, 1.3], [0.45, 1.5], [0.2, 1.57], [0.15, 1.64], [0.09, 1.58], [0.001, 1.5]] as const).map(([x, y]): P3 => { const u = x * (1 + 0.035 * Math.sin(a * 3 + y * 3)); return [Math.sin(a) * u, y, Math.cos(a) * u]; }); })), (x, y, z) => (y > 1.45 && Math.hypot(x, z) < 0.17 ? hal : c.copy(gra).lerp(vit, klam(y / 1.1)))), 0.75);
-  const alla: Plats[] = SKOGEN.puffar.map(([x, z, r], i) => ({ x, y: 0, z, s: r, vrid: i, vaken: 0 })), klunga = new Klunga(vy, form, alla, 0.05, { skugga: true }), moln = alla.map((q) => ljus.ny({ x: q.x, y: q.s * 1.6, z: q.z, golv: 0, r: 1, gloria: 1, farg: '#c9fff2' }));
+  // Sist kommer de två stora framför lövvallen, som man hoppar på.
+  const { puffar, vall } = SKOGEN, sma = puffar.length, storlek = [...puffar.map((q) => q[2]), ...vall.bollar.map((q) => q[2])], alla: Plats[] = [...puffar, ...vall.bollar].map(([x, z, r], i) => ({ x, y: 0, z, s: r, vrid: i, vaken: 0 })), klunga = new Klunga(vy, form, alla, 0.05, { skugga: true }), moln = alla.map((q) => ljus.ny({ x: q.x, y: q.s * 1.6, z: q.z, golv: 0, r: 1, gloria: 1, farg: '#c9fff2' }));
   vy.uppdatera.push((t) => {
     alla.forEach((q, i) => {
-      const p = s.puffar[i], fjader = p < 1.4 ? Math.exp(-p * 3.2) * Math.cos(p * 17) : 0, nara = vy.lockar(q.x, q.z, 2.6, () => true) && p > 2.2;
+      const stor = i - sma, p = stor < 0 ? s.puffar[i] : s.vall.tid[stor], fjader = p < 1.4 ? Math.exp(-p * 3.2) * Math.cos(p * 17) : 0, nara = vy.lockar(q.x, q.z, 2.6, () => true) && p > 2.2;
       // Den trycks ihop, puffar och sväller upp igen.
       q.hojd = 1 - 0.5 * fjader + (nara ? 0.04 * Math.sin(t * 6 + i) : 0);
-      q.s = SKOGEN.puffar[i][2] * (1 + 0.2 * fjader);
+      q.s = storlek[i] * (1 + 0.2 * fjader);
+      if (stor >= 0) (q.hojd = s.vall.y[stor] / (HATTTOPP * q.s) + (nara && !s.vall.klar ? 0.05 * Math.sin(t * 6 + i) : 0));
       q.vaken = 0.14 + Math.exp(-p * 1.4) * 0.95;
       const m = moln[i], ut = 1 - Math.exp(-p * 2.4);
-      m.styrka = p < 2.6 ? 0.85 * (1 - p / 2.6) ** 1.3 : 0.1;
+      // De två stora ligger tätt, och deras ljus får inte blända.
+      m.styrka = p < 2.6 ? (stor < 0 ? 0.85 : 0.3) * (1 - p / 2.6) ** 1.3 : 0.1;
       m.gloria = p < 2.6 ? 0.6 + ut * 2.5 : 0.7;
       m.r = p < 2.6 ? 0.8 + ut * 2.3 : 0.9;
       m.y = q.s * 1.6 + (p < 2.6 ? ut * 1.3 : 0);

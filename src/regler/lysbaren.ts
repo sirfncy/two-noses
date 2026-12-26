@@ -1,5 +1,6 @@
 import { INST } from '../installningar';
 import type { HattLage } from './skogen';
+import { hjalpen } from './skogsmorker';
 import type { Styrning } from './styrning';
 import type { Byggare, Kroppen } from './tillagg';
 import type { HundLage, Varld } from './varld';
@@ -49,7 +50,7 @@ export class LysbarLage {
     this.hattar.forEach((k, n) => {
       if (Math.hypot(k.h.x - h.x, k.h.z - h.z) > INST.forma.radie || h.y > 1.5) return;
       if (k.kvar <= 0) this.bygg.hand('skog:lysstig', k.h.x, k.y, k.h.z, i, n);
-      k.kvar = this.svavar === null ? L.glimt : L.vaken + (this.missar > 1 ? L.lugnare : 0);
+      k.kvar = this.svavar === null ? L.glimt : L.vaken + L.lugnare * hjalpen(this.missar);
     });
   }
   /** Lyser den stora upp svampen underifrån? */
@@ -73,7 +74,7 @@ export class LysbarLage {
       const i = i_ as H, latt = this.latt(i) > 0;
       if (latt && !this.svavade[i]) {
         this.svavade[i] = true;
-        if (this.missar > 1) v.frukt.har[i]!.kvar += L.lugnare;
+        v.frukt.har[i]!.kvar += L.lugnare * hjalpen(this.missar);
         // Den som just har ätit lyser inte upp svamparna åt sig själv.
         for (const k of this.hattar) k.kvar = Math.min(k.kvar, 0.6);
       } else if (!latt && this.svavade[i]) (this.svavade[i] = false), this.klar || this.missar++;

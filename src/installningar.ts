@@ -222,6 +222,7 @@ export const INST = {
   /** Lysande bokskogen, kapitel 3. Sekunder, meter och meter per sekund. */
   skog: {
     vaken: 4, // s som svamparna är vakna efter ett skall
+    vakenMer: 0.8, // s längre för varje steg av hjälpen, när någon har ramlat i två gånger
     ljusfart: 30, // m/s som ljuset rinner i trådarna från klocksvampen
     res: 0.28, // s för en svamp att resa sig
     sjunk: 0.5, // s för den att sjunka hela vägen
@@ -248,13 +249,19 @@ export const INST = {
     fall: { ner: 0.7, upp: 0.5, sinar: 0.85, kommer: 0.6, knuff: 0.42, skakar: 0.8 },
     /** Lövhögarna: så högt måste man falla för att det ska spruta, så nära i tid landar två för att det ska virvla, och så länge virvlar det. */
     lov: { fall: 0.45, ihop: 0.75, virvel: 2.8 },
+    /** Lövvallen: s som löven är i luften efter en puff, så mycket längre för varje miss och som mest. Språnget upp på svampen: s, höjd, hur nära man står och hur högt man faller för att det ska puffa. ihop är hur platt svampen trycks, och far s för vallen att blåsa bort. Har båda puffat inom forsok sekunder räknas det som ett försök. */
+    lovvall: { svavar: 0.75, mer: 0.35, mest: 4, forsok: 4.5, sprang: 0.42, hojd: 0.7, nara: 1.1, fall: 0.18, ihop: 0.34, far: 0.9 },
     /** Eldflugorna: så nära märker de en hund som rör sig, så fort följer de, så snart tröttnar de på en som står still och så länge väntar de i en lykta. */
     svarm: { nara: 4.2, fart: 6.4, hem: 2.4, trottnar: 2.5, vila: 0.9, lykta: 4, dras: 3.4 },
     port: 1.8, // s för en port att öppna sig, och för ormbunken att rulla ut sig
     paraply: 2, // så många gånger måste båda studsa ihop
     /** Ugglan. smyger är delen av farten när man smyger, och ror hur fort man får gå utan att det räknas. Rör sig båda i retad sekunder vaknar hon till, och lugnar och minns är hur fort hon glömmer det, mitt på vägen och bland kvistarna. skall är hur mycket ett skall stör. */
     uggla: {
-      smyger: 0.48, glider: 1.6, ror: 0.8, retad: 0.6, lugnar: 0.9, minns: 3.2, skall: 0.5, vaknar: 5, gunga: 1.3,
+      smyger: 0.48, glider: 1.6, ror: 0.8, retad: 0.6, lugnar: 0.9, minns: 3.2, skall: 0.5, vaknar: 5,
+      /** Korgen i luften: så mycket gungar den när båda lutar sig åt samma håll, och hur stor del av det en ensam orkar. */
+      gunga: 1.6, ensam: 0.55,
+      /** Benen i luften: så långt ut åt sidan och så högt över golvet i korgen de hänger. */
+      luftben: { ut: 3.45, upp: 1.95 },
       /** Varningen: s från att snarkningen tystnar tills hon ser, längst i början. nad är hur länge man får röra sig efteråt, ser hur länge man rör sig i ljuset innan hon märker det, och lugnare hur mycket allt förlängs för den som har blivit sedd två gånger. */
       varnar: 1.05, lar: 1.35, nad: 0.2, ser: 0.12, lugnare: 1.4, vackt: 1.6,
       /** Ljuskäglan: halva bredden närmast henne och hur mycket den växer per meter, och hur långt ut åt sidorna ett svep når. */
@@ -264,8 +271,8 @@ export const INST = {
       /** Vindstöten: s innan den kommer, hur länge de flyger, hur högt, och så länge skakar de på sig. */
       stot: 1.15, blaser: 1.5, hojd: 3.6, yr: 1.15,
     },
-    /** Mörkret: så länge går den som lämnar ljuset innan den blir rädd, så länge darrar den, i den farten går den tillbaka (som spaken) och så länge väntar den innan en bubbla hämtar den. irrat är hur länge den får irra ut och in i mörkret innan samma sak händer, och glomt hur fort det glöms i ljuset. skall är vågen av ljus: farten, hur långt den når och hur länge allt som kan glöda svarar. */
-    mork: { radd: 0.28, darrar: 0.5, hem: 0.62, hamtas: 4, irrat: 6, glomt: 0.25, skall: { fart: 16, r: 9, kvar: 3.6 } },
+    /** Mörkret: så länge går den som lämnar ljuset innan den blir rädd, så mycket längre lyser skallet för varje gång efter de två första, så länge darrar den, i den farten går den tillbaka (som spaken) och så länge väntar den innan en bubbla hämtar den. irrat är hur länge den får irra ut och in i mörkret innan samma sak händer, och glomt hur fort det glöms i ljuset. skall är vågen av ljus: farten, hur långt den når och hur länge allt som kan glöda svarar. */
+    mork: { radd: 0.28, langre: 0.3, darrar: 0.5, hem: 0.62, hamtas: 4, irrat: 6, glomt: 0.25, skall: { fart: 16, r: 9, kvar: 3.6 } },
     /** Den stora lyktan: hur långt den lyser när den bärs eller hänger och när den står på marken, hur stor del av farten den som bär har kvar, så nära tas den och hängs den på en krok, och var den hänger bakom hunden. */
     lykta: { bars: 5.6, star: 4.8, tungt: 0.66, tag: 2.2, krok: 2.3, bak: 1, svans: 0.68, hojd: 0.46 },
     /** Labyrinten: s som en häck darrar innan den rör sig och tar på sig, farten den knuffar undan en hund med, s för en rotport att öppnas och stängas, så nära blomman måste skallet komma, s som den stora har på sig genom porten i sin gång och hur mycket längre efter två missar. snabb är hur länge en häck darrar när den stängs mitt framför nosen. Efter visar sekunder utan framsteg flyger eldflugorna före, och efter genvag öppnar sig en genväg. sjunker sekunder efter att trädet har vaknat är häckarna borta. */
