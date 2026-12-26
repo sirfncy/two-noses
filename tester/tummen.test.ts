@@ -16,6 +16,11 @@ test('den som hamrar på knappen håller den inne, och släpper strax efter det 
   expect(s.at(-1)).toBe(false);
   expect(s.lastIndexOf(true)).toBeLessThan(42 + 31);
 });
+test('den som aldrig slutar trycka släpper ändå ibland', () => {
+  const s = tryck(...Array.from({ length: 120 }, () => 7)), uppe = s.map((q, i) => (q ? -1 : i)).filter((i) => i > 60);
+  expect(uppe.length).toBeGreaterThan(40);
+  expect(s.filter(Boolean).length / s.length).toBeGreaterThan(0.8);
+});
 test('ett tryck, två tryck och lugna tryck i takt är precis det de ser ut som', () => {
   expect(tryck(6, 40).slice(6)).not.toContain(true);
   expect(tryck(6, 8, 6, 40).slice(20)).not.toContain(true);

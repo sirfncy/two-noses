@@ -39,7 +39,8 @@ export function kontoretsRegler(v: Varld, bygg: Byggare) {
   };
   const lista: Del[] = [bagar, delar.dorr, mus, delar.kort, delar.fagel, delar.stolar, delar.halslag, delar.lampor, krafter, delar.kaffe, delar.rorpost, delar.papper, delar.flakt, delar.vikning, delar.flyg, delar.kopian, delar.hiss, delar.domino, blacket, delar.jalusin, delar.race, delar.las, delar.final, delar.katt, delar.robot, delar.hyss, delar.gomt];
   const vagen = new Vagvisaren(r, () => lista.flatMap((d) => d.hinder?.() ?? []), () => [...delar.kaffe.bro(), ...delar.papper.bro()]);
-  return { ...samman(lista), vag: (i: I, mal: { x: number; z: number }) => vagen.vag(i, mal), utanfor: (i: I, p: { x: number; y: number; z: number }) => delar.fagel.utanfor(i, p) ?? delar.las.utanfor(i, p), ...delar };
+  // På kontorsstolen är knappen bromsen, och den som hamrar skulle bromsa hela vägen.
+  return { ...samman(lista), get egnaTummar() { return delar.race.fas !== 'star' && delar.race.fas !== 'klar'; }, vag: (i: I, mal: { x: number; z: number }) => vagen.vag(i, mal), utanfor: (i: I, p: { x: number; y: number; z: number }) => delar.fagel.utanfor(i, p) ?? delar.las.utanfor(i, p), ...delar };
 }
 export type Kontorsregler = Tillagg & Omit<ReturnType<typeof kontoretsRegler>, keyof Tillagg>;
 /** Kontorets lägen i en värld, för banan, bilden och testerna. */

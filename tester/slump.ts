@@ -108,8 +108,6 @@ export function slarv(id: string, fron: number[]) {
     if (!v.klar) expect.fail(`De sitter fast vid ${plats(v)}.`);
   }, 240000);
 }
-/** Här är det släppet som räknas, så den som hamrar slutar när den ska släppa. Annars fortsätter den en sekund för länge. */
-const SLAPPER = ['stolsracet', 'lianerna'];
 /** Från varje skål till nästa, med en hund som hamrar på knappen varje gång den borde hålla den inne. */
 export function hamrar(id: string) {
   const b = bana(id), { skapa, vidSkal } = spelare(b);
@@ -121,7 +119,8 @@ export function hamrar(id: string) {
         const nu = v.moment()?.id ?? '';
         if (nu !== m) (m = nu), (t = 0);
         const s: [Styrning, Styrning] = [hundar[0].las(v, 0), hundar[1].las(v, 1)], q = s[hund];
-        vill = q.hallerFormaga ? (SLAPPER.includes(m) ? 1 : 60) : vill - 1;
+        // Den fortsätter en sekund för länge, utom där reglerna säger att det är släppet som räknas.
+        vill = q.hallerFormaga ? (v.egna.egnaTummar && id !== 'bokskogen' ? 1 : 60) : vill - 1;
         if (vill > 0) s[hund] = { ...q, formaga: +(steg % 14 === 0), hallerFormaga: steg % 14 < 7 };
         v.steg(s);
         if (t > 150) expect.fail(`Den som hamrar sitter fast vid ${plats(v)}.`);

@@ -60,6 +60,10 @@ export interface Djungelplan {
 /** Kapitel 9, Dinosauriedjungeln: allt som bara finns där. Varje samarbete har sin egen fil i `djungel/`. */
 export class Djungeln implements Tillagg {
   readonly skutt = new Skuttare();
+  /** I lianerna är det när den släpper som räknas. */
+  get egnaTummar() {
+    return this.v.hundar.some((h) => h.ombord === 'lian');
+  }
   readonly kran: Kranen;
   readonly skallra: Skallran;
   readonly gunga: Gungan;

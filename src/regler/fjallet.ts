@@ -75,6 +75,10 @@ export interface Fjallplan {
 /** Kapitel 6, Norrskensfjället: allt som bara finns där. Varje del har sin egen fil. */
 export class Fjallet implements Tillagg {
   readonly skutt = new Skuttare();
+  /** Vid veven ska den lilla släppa i tid, annars slår vännen i isen. */
+  get egnaTummar() {
+    return this.v.hundar.some((h) => h.ombord === 'vinschen');
+  }
   readonly kulan: Kulan;
   readonly rep: Repet;
   readonly vinsch: Vinschen;
