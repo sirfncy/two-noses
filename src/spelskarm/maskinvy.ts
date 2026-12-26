@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import { AXLAR, BAKAXEL, LED, LYFT, SLAG, vrid, type MaskinLage } from '../regler/maskiner';
 import { hjulform, linsform, lockform, pupillform } from './fordon';
-import { kontur, konturform, malat, sak } from './former';
+import { kontur, konturform, malat, ogat, sak } from './former';
 import { Gripklo } from './gripklo';
 import { ljud } from './ljud';
 import { BOM, BOMMEN, bomform, BYGGE, DRAG, dragform, kolvform, krokform, larvform, lassform, LASTARM, lastarmform, plattform, plogform, skopform, SKOPLED, STICKAN, stickform } from './maskinform';
@@ -217,8 +217,9 @@ export function maskinerna(vy: Varldsvy) {
     vyer.forEach((f) => f(t, dt));
     visare.forEach((p, i) => p.rita(t, dt, visas[i]));
     // Var de ställer sig för att hoppa upp på nästa maskin, och till sist på pumpan.
-    const upp = vy.film ? null : v.uppstigning();
-    uppstig.forEach((p, i) => p.rita(t, dt, upp && !v.hundar[i].ombord ? upp.platser[i] : null, v.handling(i as 0 | 1).typ === 'stigpa'));
+    // Märket på marken växer fram ungefär när knappen ovanför gör det. Längre bort syns det ändå knappt i diset.
+    const upp = vy.film ? null : v.uppstigning(), nog = ([x, z]: readonly number[]) => Math.hypot(x - ogat.x, ogat.y, z - ogat.z) < 44;
+    uppstig.forEach((p, i) => p.rita(t, dt, upp && !v.hundar[i].ombord && nog(upp.platser[i]) ? upp.platser[i] : null, v.handling(i as 0 | 1).typ === 'stigpa'));
     vy.rot.updateMatrixWorld();
     for (const f of flockar) f.steg();
     rok.steg(dt);

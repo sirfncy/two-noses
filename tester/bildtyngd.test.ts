@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { INST } from '../src/installningar';
 import { HUNDAR } from '../src/karaktarer';
-import { lostaFore } from '../src/regler/bana';
+import { lostaFore, type Bana } from '../src/regler/bana';
 import { storbygget } from '../src/varldar/storbygget';
 import { tradgarden } from '../src/varldar/tradgarden';
 import { spelare, stall } from './spela';
@@ -25,15 +25,16 @@ function tyngd(scen: THREE.Scene, kam: THREE.Camera, sol: THREE.Camera) {
   return { anrop, trianglar };
 }
 
-test.each([['Trädgården', tradgarden], ['Traktoråkern', storbygget]] as const)('%s: bilden är lagom tung även när hundarna är så långt ifrån varandra som de får', async (_, bana) => {
+/** Tyngsta bilden när hundarna står `isar` meter ifrån varandra på varje plats i `zs`, med det som står i `losta` gjort. */
+async function mat(bana: Bana, skal: number, losta: string[], zs: number[], isar: number) {
   const [{ Varldsvy }, { figur }, { dimma }] = await Promise.all([import('../src/spelskarm/varldsvy'), import('../src/spelskarm/hund'), import('../src/spelskarm/former')]), { skapa, vidSkal } = spelare(bana);
-  const skal = bana.skalar.length - 1, v = await skapa(vidSkal(skal, lostaFore(bana, skal))), scen = new THREE.Scene(), vy = new Varldsvy(scen, v), hundar = HUNDAR.map((k) => figur(k, true).g);
+  const v = await skapa(vidSkal(skal, losta)), scen = new THREE.Scene(), vy = new Varldsvy(scen, v), hundar = HUNDAR.map((k) => figur(k, true).g);
   scen.add(...hundar);
   // Samma kamera, dimma och sol som i `vy.ts`.
-  const kam = (vy.kamera = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 400)), sol = new THREE.OrthographicCamera(-26, 26, 24, -24, 1, 80), D = INST.dimma, isar = INST.isarMax - 1, a = 12.5 + (isar - 6) * 0.75, for_ = { nara: dimma.nara.value, langt: dimma.langt.value };
+  const kam = (vy.kamera = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 400)), sol = new THREE.OrthographicCamera(-26, 26, 24, -24, 1, 80), D = INST.dimma, a = 12.5 + (isar - 6) * 0.75, for_ = { nara: dimma.nara.value, langt: dimma.langt.value };
   dimma.langt.value = D.langt + (a - 12.5) * 0.9;
   let t = 0, mest = { anrop: 0, z: 0 }, tyngst = { trianglar: 0, z: 0 };
-  for (let z = -4; z > bana.zMin + 20; z -= 4) {
+  for (const z of zs) {
     [-1, 1].forEach((s, i) => (stall(v, i as 0 | 1, s * 2, z + (s * isar) / 2), hundar[i].position.set(s * 2, 0, z + (s * isar) / 2)));
     kam.position.set(0, a * 0.68, z + a);
     kam.lookAt(0, 0.9, z - 3.2);
@@ -50,7 +51,18 @@ test.each([['Trädgården', tradgarden], ['Traktoråkern', storbygget]] as const
   }
   Object.assign(dimma.nara, { value: for_.nara });
   Object.assign(dimma.langt, { value: for_.langt });
-  // Gränsen är 200 ritanrop och 800 000 trianglar. Plask, rök, ringar och skall kommer till medan man spelar och behöver resten.
+  return { mest, tyngst };
+}
+
+// Gränsen är 200 ritanrop och 800 000 trianglar. Plask, rök, ringar och skall kommer till medan man spelar och behöver resten.
+test.each([['Trädgården', tradgarden], ['Traktoråkern', storbygget]] as const)('%s: bilden är lagom tung även när hundarna är så långt ifrån varandra som de får', async (_, bana) => {
+  const skal = bana.skalar.length - 1, zs: number[] = [];
+  for (let z = -4; z > bana.zMin + 20; z -= 4) zs.push(z);
+  const { mest, tyngst } = await mat(bana, skal, lostaFore(bana, skal), zs, INST.isarMax - 1);
   expect(mest.anrop, JSON.stringify(mest)).toBeLessThanOrEqual(162);
   expect(tyngst.trianglar, JSON.stringify(tyngst)).toBeLessThanOrEqual(700000);
+});
+test('Traktoråkern: vid blommorna i diket finns det plats för plask, bubblor och skall i bilden', async () => {
+  const { mest } = await mat(storbygget, 2, lostaFore(storbygget, 3).filter((id) => id !== 'pumpblommorna'), [-224, -226, -228, -230, -232, -234], 12);
+  expect(mest.anrop, JSON.stringify(mest)).toBeLessThanOrEqual(168);
 });
