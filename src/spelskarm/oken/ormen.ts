@@ -291,7 +291,7 @@ export function ormen(s: Scen): Del {
       vaken = mot(vaken, q.lage === 'sover' && !slut ? 0 : 1, q.lage === 'sover' ? 1.4 : 3.2, dt);
       L = mot(L, 6.1 + 7.1 * Math.min(q.rest, 0.61) - gasp * 0.5, 4, dt);
       if (slut && (q.uppe || q.tid > 0.45)) kl = Math.min(1.7, kl + dt / 1.15);
-      huva = mot(huva, slut ? 0.35 : vaken * (0.75 + 0.25 * sin(b * P)), 5, dt);
+      huva = mot(huva, slut ? 0.35 : vaken * (0.62 + 0.4 * vers + 0.25 * sin(b * P)), 5, dt);
       lagg(t);
 
       // Huvudet: sover med hakan på kanten, vaggar i takt, och tittar på dem som går på henne.
@@ -310,7 +310,7 @@ export function ormen(s: Scen): Del {
       const sjunger = q.lage === 'svarar' ? 0.35 + 0.35 * sin(q.tid * 19) : 0, slag = spelar ? Math.max(0, 1 - abs(b - Math.round(b)) * 5) : 0;
       gap = mot(gap, Math.max(gasp * 1.05, sjunger, vaken < 0.3 ? 0.1 + 0.08 * sin(t * 1.1) : slag * 0.12, falsk < 0.4 ? 0.2 : 0), 16, dt);
       huv.kake.rotation.x = gap * 0.75;
-      const vink = star && Math.min(...H.map((h) => Math.hypot(h.x - 1, h.z - KZ + 7))) < 5 ? klam(sin(t * 1.5) * 6 - 4.4) : 0, tung = vaken < 0.5 ? 1 : q.lage === 'svarar' ? 0.1 : gasp > 0.25 ? 1 : slut ? 0.18 : 0.56 - 0.13 * vers, blink = sin(t * 0.9 + 1) > 0.985 ? 1 : 0;
+      const vink = star && Math.min(...H.map((h) => Math.hypot(h.x - 1, h.z - KZ + 7))) < 5 ? klam(sin(t * 1.5) * 6 - 4.4) : 0, tung = vaken < 0.5 ? 1 : q.lage === 'svarar' ? 0.1 : gasp > 0.25 ? 1 : slut ? 0.18 : 0.56 - 0.24 * vers, blink = sin(t * 0.9 + 1) > 0.985 ? 1 : 0;
       blund = blund.map((v, n) => mot(v, Math.max(tung, blink, n ? vink : 0), 13, dt));
       huv.lock.forEach((l, n) => l.rotation.set(-0.35 + blund[n] * 1.62, (n ? 1 : -1) * 0.16, (n ? -1 : 1) * 0.12 * (1 - blund[n])));
       tunga = mot(tunga, sin(t * 0.8) > 0.93 && gasp < 0.1 && vaken > 0.6 ? 1 : 0, 14, dt);

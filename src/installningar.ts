@@ -829,7 +829,7 @@ export const INST = {
     /** Karavanen: farten i sin egen slinga och efter dadlarna, hur snävt den svänger (m), hur långt från dadlarna den stannar, hur länge den tuggar och innan det finns nya dadlar, och hur fort den stora går med dem. */
     karavan: { gang: 1.35, foljer: 2.7, svang: 2.6, stannar: 4.1, mumsar: 1.7, nya: 1.3, bar: 4.1, tar: 2.4 },
     /** Ormens visa: sekunder mellan tonerna i varje vers, slag i inräkningen, hur länge ormen svarar och gäspar, och marginalen. Så långt reser den sig för varje vers, så mycket gungar den högst upp, och så fort springer man uppför den. */
-    orm: { takt: [1.1, 1, 0.85], inrakning: 2, svar: 1.3, gasp: 1.5, marginal: 0.3, varv: 0.3, gung: 0.8, fart: 6.2 },
+    orm: { takt: [1, 0.85], inrakning: 2, svar: 1.3, gasp: 1.5, marginal: 0.3, varv: 0.55, gung: 0.8, fart: 6.2 },
     /**
      * Den lösa sanden: farten i den och hur mycket långsammare det går när man har sjunkit. För den lilla och den stora: sekunder innan bara huvudet sticker upp, hur djupt det är, hur djupt den plumsar när den hoppar i, och hur långt den lilla vågar springa. I virveln sjunker man så här mycket fortare.
      * Hur nära mitten av vännens huvud man står på det, sekunder mellan bubblorna (snabbare för varje hopp ihop), hur stor bubblan måste vara, hur länge den stora drar, hur länge sanden väntar innan den rapar upp den som sitter fast (och om båda gör det), och hur långt de hoppar ihop.

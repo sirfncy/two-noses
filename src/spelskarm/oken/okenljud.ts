@@ -27,8 +27,8 @@ const klang = (toner: number[], om = 0, mellan = 0.09, styrka = 0.12) => toner.f
 const sten = (styrka: number, hz = 90, om = 0) => glid(hz, hz * 0.45, 0.34, styrka, om);
 /** e, f, g, a, h, c och d: skalan som allt i öknen går i. */
 const SKALA = [329.6, 349.2, 392, 440, 493.9, 523.3, 587.3, 659.3, 698.5, 784, 880, 987.8, 1046.5, 1174.7, 1318.5], s = (n: number) => SKALA[Math.max(0, Math.min(SKALA.length - 1, n))];
-/** Kobrans visa. De tre verserna är en melodi, och när hon vaknar har man hört hela. */
-export const VISAN = [0, 2, 3, 2, 0, 2, 4, 3, 2, 1, 4, 5, 7, 5, 4, 3, 2, 0].map((n) => s(n));
+/** Kobrans visa. De två verserna är en melodi, och när hon vaknar har man hört hela. */
+export const VISAN = [0, 2, 3, 4, 3, 1, 4, 5, 7, 5, 4, 3, 2, 0].map((n) => s(n));
 const FORSTA = OKEN.orm.verser.reduce<number[]>((a, q) => [...a, (a.at(-1) ?? 0) + q.length], [0]);
 /** En kamel: ett långt brum som öppnar sig. */
 const brol = (hojd: number, styrka = 0.09, om = 0) => (tonen(118 * hojd, 164 * hojd, 0.34, { typ: 'sawtooth', styrka, om }), tonen(164 * hojd, 96 * hojd, 0.62, { typ: 'sawtooth', styrka, om: om + 0.3 }), brus(0.5, 420 * hojd, styrka * 1.6, om + 0.15));
@@ -140,7 +140,7 @@ export const LJUD: Record<string, Rad> = {
   falsk: (_, liten) => ({ in: [['gnissel', 0.12, 0, { fart: 1.2, langd: 0.25 }]], ton: () => (strang(liten ? 622 : 311, 0, 0.12, 0.25), strang(liten ? 659 : 330, 0.02, 0.1, 0.25)) }),
   strang: () => ({ in: [['rep-knak', 0.12, 0, { fart: 1.3, langd: 0.2 }]] }),
   // Hon spelar upp versen de ska härma, i bas.
-  svar: (h) => ({ ton: () => VISAN.slice(FORSTA[Math.max(0, (h.nr ?? 1) - 1)], FORSTA[Math.max(1, h.nr ?? 1)]).forEach((hz, i) => (glid(hz / 2, hz / 2, 0.2, 0.17, i * 0.14, 'triangle'), glid(hz, hz, 0.12, 0.04, i * 0.14))) }),
+  svar: (h) => ({ ton: () => VISAN.slice(FORSTA[h.nr ?? 0], FORSTA[(h.nr ?? 0) + 1]).forEach((hz, i) => (glid(hz / 2, hz / 2, 0.2, 0.17, i * 0.14, 'triangle'), glid(hz, hz, 0.12, 0.04, i * 0.14))) }),
   gasp: () => ({ in: [['anga', 0.34, 0, { fart: 0.45, langd: 1.6, dovt: 1400 }]], annars: () => brus(1.2, 500, 0.24), ton: () => glid(196, 110, 1.4, 0.13) }),
   trappa: () => ({ in: [['svep', 0.34, 0, { fart: 0.5 }], ['sten-duns', 0.5, 0.7, { fart: 0.7 }], ['glitter', 0.24, 0.7]], ton: () => luta([s(0), s(2), s(4), s(7), s(9), s(11), s(14)], 0.1, 0.11, 0.17) }),
   paorm: (_, liten) => ({ in: [['studs', 0.24, 0, { fart: liten ? 1.2 : 0.9 }]], ton: () => strang(liten ? s(4) : s(0), 0, 0.12) }),

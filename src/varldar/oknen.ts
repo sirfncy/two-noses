@@ -132,7 +132,7 @@ export const OKEN: Okenplan = {
   los: LOS,
   orm: {
     korg: KORG, liten: [-3.4, -309.4], stor: [4.4, -309.7], strang: [4.4, -311.4],
-    verser: [['bla', 'gul', 'bla', 'gul'], ['bla', 'bla', 'gul', 'bla', 'gul', 'gul'], ['gul', 'bla', 'gul', 'bla', 'bla', 'gul', 'bla', 'bada']],
+    verser: [['bla', 'gul', 'bla', 'bla', 'gul', 'gul'], ['gul', 'bla', 'bada', 'gul', 'bla', 'bla', 'gul', 'bada']],
     vag: ORMVAG, av: [-0.5, AVSATS.topp, -326.2],
   },
   vakt: { z: PYRAMID.port, golv: G, b: PYRAMID.portb + 0.2, h: 5.5, plattor: VAKTPLATTOR },
