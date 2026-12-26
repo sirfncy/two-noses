@@ -208,7 +208,7 @@ vec3 fv=normalize(normalize(cameraPosition-vQ)+normalize(fackla.xyz-vQ));bv+=vec
   for (const r of [...grav, bett, lyfter]) vy.rot.add(r.g);
   const ta = knappover(vy, 'klibb', fat[0][0], 2.75, fat[0][1]), hallknapp = knappover(vy, 'klibb', 0, 0, 0, 0.6), har = new Tassplats(vy, 'klibb', GA.x + 1.35, 0, GA.z0 - 0.4);
 
-  let agde = false, laga = 0, lyser = 0, vaknat = q.tagen ? 1 : 0, syntes = q.over, blixt = q.over ? 9 : -1, bytt = false, mork = 0, ute = q.over ? 1 : 0, fallit = q.bron > 0 ? 9 : 0, ruckel = 9, glimt = 0;
+  let agde = false, laga = 0, lyser = 0, vaknat = q.tagen ? 1 : 0, syntes = q.over, blixt = q.over ? 9 : -1, bytt = false, mork = 0, ute = q.over ? 1 : 0, fallit = q.bron > 0 ? 9 : 0, hissad = 1, legat = 0, ruckel = 9, glimt = 0;
   const langt = new THREE.Vector3(), ljusa = new THREE.Vector3();
 
   return {
@@ -349,7 +349,11 @@ vec3 fv=normalize(normalize(cameraPosition-vQ)+normalize(fackla.xyz-vQ));bv+=vec
       ruckel += dt;
       if (!q.bron) fallit = 0;
       else fallit += dt;
-      const fall = q.bron ? klam(q.bron / N.faller) : 0, vinkel = (P / 2) * (1 - fall ** 2.3) + (q.bron > N.faller ? Math.abs(darr(q.bron - N.faller, 15, 5)) * 0.09 : 0) - (q.bron ? 0 : darr(ruckel, 26, 6) * 0.02);
+      const fall = q.bron ? klam(q.bron / N.faller) : 0, ska = (P / 2) * (1 - fall ** 2.3) + (q.bron > N.faller ? Math.abs(darr(q.bron - N.faller, 15, 5)) * 0.09 : 0) - (q.bron ? 0 : darr(ruckel, 26, 6) * 0.02);
+      // Slocknar facklan får de göra om det. Då hissas bron upp igen, den står inte där uppe på en gång.
+      if (q.bron) (legat = ska), (hissad = 0);
+      else hissad = Math.min(1, hissad + dt / 0.9);
+      const vinkel = q.bron ? ska : legat + (ska - legat) * mjuk(hissad);
       bro.rotation.x = vinkel;
       const Lb = BRO.z0 - BRO.z1 + 0.16;
       op.set(BRO.x, sin(vinkel) * Lb + cos(vinkel) * 0.12, BRO.z0 + 0.04 - cos(vinkel) * Lb + sin(vinkel) * 0.12);

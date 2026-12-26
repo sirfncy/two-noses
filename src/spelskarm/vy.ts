@@ -68,6 +68,9 @@ export interface Resa extends Scenbild {
   stang(): void;
 }
 
+/** Längre än så här, i meter, hinner ingen hund på ett steg av egen fart. */
+const LANGT = 1.5;
+
 /** Spelskärmens bild: en kamera, en sol och den värld som spelas just nu. */
 export class Vy {
   private r: THREE.WebGLRenderer;
@@ -250,8 +253,9 @@ export class Vy {
   }
 
   /** Med `ut` är kameran på väg ut ur öppningens hall. Då ritas trädgården först och hallen ovanpå, så att den syns genom luckan. */
-  rita(v: Varld, fore: HundLage[], andel: number, t: number, dt: number, ut: Oppning | Framkomst | null = null) {
-    const nu = v.hundar, hall = ut && 'stangd' in ut ? ut : null;
+  rita(v: Varld, forut: HundLage[], andel: number, t: number, dt: number, ut: Oppning | Framkomst | null = null) {
+    // Den som har flyttats långt i ett enda steg, som hem till en eld eller en skål, är framme på en gång. Annars syns den en bild mitt emellan.
+    const nu = v.hundar, fore = forut.map((a, i) => (Math.hypot(nu[i].x - a.x, nu[i].y - a.y, nu[i].z - a.z) > LANGT ? nu[i] : a)), hall = ut && 'stangd' in ut ? ut : null;
     this.regler = v;
     nu.forEach((b, i) => {
       const van = nu[i ? 0 : 1];

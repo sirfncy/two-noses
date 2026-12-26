@@ -126,7 +126,7 @@ export function krabban(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sandmo
         } else if (n === h && (fas === 'fast' || fas === 'halls')) {
           // Vakten sveper fram och tillbaka framför magen och nyper.
           const v = q.vakt, r = K.svep;
-          w.led.set(p.x + sin(v) * (r - 0.75), 1, p.z + cos(v) * (r - 0.75)), w.mot.set(p.x + sin(v) * (r + 0.6), 0.72, p.z + cos(v) * (r + 0.6)), (w.oppen = 0.3 + 0.3 * sin(t * 13)), (fart = 24);
+          w.led.set(p.x + sin(v) * (r - 0.75), 1, p.z + cos(v) * (r - 0.75)), w.mot.set(p.x + sin(v) * (r + 0.6), 0.72, p.z + cos(v) * (r + 0.6)), (w.oppen = 0.3 + 0.3 * sin(t * 13)), (fart = fas === 'fast' ? 6 + 18 * klam(tid / 0.4) : 24);
         } else if (hopp >= 0 || sug) w.led.set(p.x + s * 2.6 + lut, hojd + upp + 1.7 + 0.25 * sin(t * 15 + n), p.z + bakat + 0.9), w.mot.set(p.x + s * 3, hojd + upp + 3.4, p.z + bakat + 1.1), (w.oppen = 0.65), (fart = sug ? 20 : 12);
         else w.led.set(p.x + s * 2.35, 1.75 + 0.12 * sin(t * 2.2 + n * 2), p.z + 1.75), w.mot.set(p.x + s * 1.7, 2.35, p.z + 3.1);
         const f = 1 - Math.exp(-dt * fart);

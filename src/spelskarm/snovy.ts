@@ -115,6 +115,7 @@ function ripa() {
 export class Snovy {
   private f: Fjallet;
   private boll: THREE.Group;
+  private bollr = 0;
   private hog: THREE.Object3D;
   private hogtid;
   private gubbe: { g: THREE.Group; kropp: THREE.Object3D; huvud: THREE.Group; bar: THREE.Object3D; svans: THREE.Object3D; hog: THREE.Object3D };
@@ -198,8 +199,10 @@ export class Snovy {
     // När bollen slår i plattas den till, och högen växer ut ur den.
     const platt = 1 - (1 - klam(this.hogtid / 0.18)) ** 2, tryck = 1 - 0.74 * platt;
     this.boll.visible &&= platt < 1;
-    this.boll.position.set(q.x, q.y + q.r * 0.95 * tryck, q.z);
-    this.boll.scale.set(q.r * (1 + 0.42 * platt), q.r * tryck, q.r * (1 + 0.42 * platt));
+    // När den landar är den på en gång så stor som trappsteget. I bild breder den ut sig dit.
+    const r = (this.bollr = this.bollr ? this.bollr + (q.r - this.bollr) * Math.min(1, dt * 14) : q.r);
+    this.boll.position.set(q.x, q.y + r * 0.95 * tryck, q.z);
+    this.boll.scale.set(r * (1 + 0.42 * platt), r * tryck, r * (1 + 0.42 * platt));
     this.hog.visible &&= q.klar;
     this.hog.position.x = q.x;
     const till = studs(this.hogtid, 15);
