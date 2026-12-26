@@ -9,6 +9,10 @@ import { LAG, S, Slarvig, forbi, starter, vid, type Lag, type Satt } from './fab
 const FALL: [string, Lag[], Satt[]][] = [
   // Den som höll knappen nere hela tiden tog ett nytt tag i samma snöre, och vännen satt kvar bakom muren.
   ['lak1', LAG, ['haller', 'segK']],
+  // Den som skällde hela tiden lät aldrig det första av de två banden gå framåt.
+  ['ner2', LAG, ['mosar', 'haller', 'klocka']],
+  // Den stora sprang in under trappan när hon gick tillbaka, och blev stående där.
+  ['ner1', ['mK'], ['bakat']],
   // Klon stod still för den som tryckte hela tiden, och ställde ner vännen där den tog den.
   ['klon', LAG, ['mosar', 'haller', 'klocka', 'segE']],
   // En form som snurrade förbi räknades aldrig som en miss.
