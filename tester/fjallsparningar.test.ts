@@ -33,3 +33,11 @@ test.each(GAMLA)('en sparning från den %s vid skål %i öppnas på rätt ställ
   // Det som sparas härifrån säger hur många skålar som finns nu, så att det inte räknas om en gång till.
   if (!v.klar) expect(v.sparning()).toMatchObject({ skal: v.skal, skalar: bana.skalar.length });
 }, 240000);
+
+test('på norrskensvägen är det aldrig långt till nästa skål', async () => {
+  for (const [skal, losta] of [[S.blasten, SKARET], [S.stjarnon, [...SKARET, 'snokanonen', BAGAR[0]]]] as [number, string[]][]) {
+    const { v, tid } = await spela({ sparat: { v: 2, bana: bana.id, skal, losta, godis: [], ben: [], klar: false, skalar: bana.skalar.length }, sekunder: 90, till: (v) => v.skal > skal });
+    expect({ fran: skal, till: v.skal }).toEqual({ fran: skal, till: skal + 1 });
+    expect(tid).toBeLessThan(60);
+  }
+});

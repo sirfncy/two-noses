@@ -72,7 +72,7 @@ const MARKEN: Block[] = fjallkust(HOJD, [
   // ---------- Norrskensvägen ----------
   // Den första bågen går över en grop med mjuk snö. Sedan är det bara moln under.
   flak(-H, H, -234, -244, 12.4), backe(8, H, -234, -239, R3, 12.4),
-  { x: 0, z: -250.5, topp: R3, b: 14.6, d: 14.6, h: 6, typ: 'osynlig', rund: true }, { x: -8.5, z: -266.5, topp: STJARN, b: 4, d: 4, h: 3, typ: 'osynlig', rund: true },
+  { x: 0, z: -250.5, topp: R3, b: 14.6, d: 14.6, h: 6, typ: 'osynlig', rund: true }, { ...skalmark(-245.7, -255.3, R3), b: 9.6 }, { x: -8.5, z: -266.5, topp: STJARN, b: 4, d: 4, h: 3, typ: 'osynlig', rund: true },
   // Isbjörnens platå. Kanterna av snö, rampen och vallarna på den hör till `bjornen.ts`.
   flak(-10.5, 10.5, -268.9, -299.2, I2), flak(10.5, H, -295, -299.2, I2),
   // Sjön med den tunna isen, och stranden på andra sidan. Mammans väg går till höger om den, bakom vallen. Flaket, stocken och muren hör till `bjornungen.ts`.
@@ -126,7 +126,7 @@ const LIFTEN: Liftplan = {
   byar: [[-690, -705, 1.25], [-724, -737, -1.35], [-737, -750, 1.6], [-768, -779, -1.5], [-779, -791, 1.7]],
 };
 /** Skålarna i ordning, så att ingen behöver räkna dem. */
-export const SKALNR = { start: 0, vaggen: 1, blasten: 2, bjornen: 3, kronet: 4, dalen: 5, toppen: 6 } as const;
+export const SKALNR = { start: 0, vaggen: 1, blasten: 2, stjarnon: 3, bjornen: 4, kronet: 5, dalen: 6, toppen: 7 } as const;
 /** Sjön där björnens unge sitter på sitt flak, och vägen hem till mamman. */
 const UNGEN: Ungplan = {
   id: 'bjornungen', y: I2, sjo: SJO, strand: [-299.2, -320.2], halv: 10.4, tjock: -3.6,
@@ -668,8 +668,9 @@ export const norrskensfjallet = tomBana({
   scener: ['Isväggen', 'Istunnlarna', 'Norrskensvägen', 'Släden'],
   block: MARKEN, godis, ben: [{ x: 10.2, y: 7.5, z: -74.3 }, { x: -2.6, y: R2 + 0.5, z: -169.4 }, { x: -8.5, y: STJARN + 0.5, z: -266.9 }],
   // Kapitlet hade fem skålar till och med den 25 december 2026.
-  forrSkalar: [{ antal: 5, nu: [SKALNR.start, SKALNR.vaggen, SKALNR.blasten, SKALNR.kronet, SKALNR.toppen] }, { antal: 6, nu: [SKALNR.start, SKALNR.vaggen, SKALNR.blasten, SKALNR.kronet, SKALNR.dalen, SKALNR.toppen] }],
-  skalar: [{ x: 3.2, y: A, z: 3, scen: 0 }, { x: -3.1, y: T, z: -83, scen: 1 }, { x: 3, y: R3, z: -196, scen: 2 }, { x: -3.1, y: I2, z: -352, scen: 2 }, { x: -3, y: S, z: -381.5, scen: 3 }, { x: -3, y: D, z: -631, scen: 3 }, { x: -3, y: TOPP, z: -1130, scen: 3 }],
+  forrSkalar: [{ antal: 5, nu: [SKALNR.start, SKALNR.vaggen, SKALNR.blasten, SKALNR.kronet, SKALNR.toppen] }, { antal: 6, nu: [SKALNR.start, SKALNR.vaggen, SKALNR.blasten, SKALNR.kronet, SKALNR.dalen, SKALNR.toppen] },
+    { antal: 7, nu: [SKALNR.start, SKALNR.vaggen, SKALNR.blasten, SKALNR.bjornen, SKALNR.kronet, SKALNR.dalen, SKALNR.toppen] }],
+  skalar: [{ x: 3.2, y: A, z: 3, scen: 0 }, { x: -3.1, y: T, z: -83, scen: 1 }, { x: 3, y: R3, z: -196, scen: 2 }, { x: -3.3, y: R3, z: -250.2, scen: 2 }, { x: -3.1, y: I2, z: -352, scen: 2 }, { x: -3, y: S, z: -381.5, scen: 3 }, { x: -3, y: D, z: -631, scen: 3 }, { x: -3, y: TOPP, z: -1130, scen: 3 }],
   sak: { x: 0, y: TOPP, z: -1142, typ: 'halsduk' },
   moment,
   egna: fjallet(FJALL, [{ id: 'kulan', z: -9 }, { id: 'snobron', z: -34 }, { id: 'slungan', z: -52 }, { id: 'proppen', z: -93 }, { id: 'stoppet', z: -104 }, { id: 'kroken', z: -123 }, ...BLANKA.map((d) => ({ id: d.id, z: bradan(d).slut })), { id: 'stora', z: -180 }, { id: 'lilla', z: -180 }, { id: 'blasten', z: -194 }, { id: 'snokanonen', z: -214 }, ...FJALL.bagar.map((q) => ({ id: q.id, z: q.knut[2] - 1 })), { id: 'bjornen', z: -280 }, { id: 'bjornungen', z: -330 }, { id: 'gondolen', z: -362 }, { id: 'vallen', z: -385 }, { id: 'lavinen', z: -612 }, { id: 'liften', z: -646 }, { id: 'chokladen', z: -830 }, { id: 'sladen', z: -1109 }]),
