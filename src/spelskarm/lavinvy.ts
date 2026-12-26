@@ -208,7 +208,7 @@ export class Lavinvy {
       const K = this.knappar[vem], visa = !!h && (typer as readonly string[]).includes(h.typ) && h.z > z - 15;
 // Över hunden som ska trycka: på hindret skymmer den hundarna när de är nära.
       const i = v.med(vem), hz = z - q.fram[i];
-      if (visa) K.g.position.set(q.sida[i], this.d(hz) + v.hundar[i].y - q.hojd(hz) + (i ? 2.5 : 1.9), hz);
+      if (visa) K.g.position.set(q.sida[i], this.d(hz) + v.hundar[i].y - q.hojd(hz) + (i ? 3.35 : 2.85), hz);
       K.g.rotation.y = P * vand;
       K.rita(t, dt, visa, visa && q.dags(nu));
     }
