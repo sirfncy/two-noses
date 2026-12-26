@@ -22,7 +22,7 @@ export function fiskform(rander: number): G {
   ]);
 }
 /** Småfiskarna är klara i färgen även när solen lyser bakifrån, annars blir de bruna. */
-const fiskfarg = havsmaterial('smafisk', 'diffuseColor.rgb*=1.4;');
+export const fiskfarg = havsmaterial('smafisk', 'diffuseColor.rgb*=1.4;');
 /** Ett stim som kretsar runt en plats: x, höjd, z, hur stort varvet är, antal, storlek och färg. */
 export type Stim = readonly [x: number, y: number, z: number, varv: number, antal: number, s: number, farg: string];
 /** Var fisk nummer i i stimmet är just då. */

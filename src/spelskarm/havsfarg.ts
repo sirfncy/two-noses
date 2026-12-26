@@ -53,8 +53,17 @@ s=mix(s,${glsl('#ffe4ad')},(1.-smoothstep(.2,.27,dutt))*.5);
 float d=abs(q.x-sin(q.z*.13)*1.5-sin(q.z*.31)*.5),stig=1.-smoothstep(-.4,.7,d-2.5-(n3(vec3(q.xz*.7,1.).xzy)-.5)*2.2);
 s=mix(s,mix(${glsl('#fbdf9f')},${glsl('#fff0c9')},drag),stig*.85);
 s*=1.-.42*stig*(1.-stig);
-float as=sin(q.z*2.3+sin(q.x*.5+bred*7.)*1.3+drag*3.4);
-return mix(s,${glsl('#c58a4e')},smoothstep(.25,.8,as)*.34*smoothstep(.45,.7,bred)*(1.-stig));}
+// Vågorna i sanden: en ljus kam, och en mjuk skugga i lä bakom den. Långt bort skulle de bara flimra.
+float bort=length(q-cameraPosition),as=fract(q.z*.86+sin(q.x*.55+bred*6.)*.34+sin(q.x*1.7+q.z*.4)*.07+drag*.5),vagor=smoothstep(.36,.58,bred+drag*.12)*(1.-.62*stig)*(1.-smoothstep(17.,33.,bort));
+s=mix(s,${glsl('#bd8450')},smoothstep(.06,.2,as)*(1.-smoothstep(.2,.78,as))*.5*vagor);
+s=mix(s,${glsl('#fff3cf')},(smoothstep(.8,.97,as)-smoothstep(.985,1.,as)+1.-smoothstep(.0,.07,as))*.62*vagor);
+// Små stenar och bitar av snäckskal, med en skugga på ena sidan.
+vec2 ruta=floor(q.xz*1.15),inne=fract(q.xz*1.15)-.5;float slumpen=h3(vec3(ruta,5.));
+if(slumpen>.7&&bort<26.){vec2 v=inne-(vec2(h3(vec3(ruta,8.)),h3(vec3(ruta,11.)))-.5)*.6;float r=.045+.075*h3(vec3(ruta,14.)),m=length(v*vec2(1.,1.25)),syns=1.-smoothstep(15.,26.,bort);
+s=mix(s,s*vec3(.62,.6,.72),(1.-smoothstep(r*.8,r*1.5,length((v-vec2(.045,-.02))*vec2(1.,1.25))))*syns);
+vec3 st=slumpen>.9?${glsl('#ffd9cf')}:slumpen>.8?${glsl('#b9aed6')}:${glsl('#fff6e4')};
+s=mix(s,st*(1.-.32*smoothstep(-.6,1.,(v.x*.8-v.y*.6)/r)),(1.-smoothstep(r*.86,r,m))*syns);}
+return s;}
 // Långt ut åt sidorna blir den blågrön.
 vec3 langtut(vec3 s,vec3 q){return mix(s,${glsl('#5fa39a')},smoothstep(12.5,24.,abs(q.x)+(n3(q*.3)-.5)*5.)*.8);}
 `;
@@ -75,7 +84,11 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.2+vec3(.035,.035,.05),s
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.7,.72,.84),(1.-smoothstep(.3,.36,drag))*.65);
 diffuseColor.rgb=mix(diffuseColor.rgb,mix(${glsl('#ef8fb6')},${glsl('#f7b07e')},step(.55,n3(vQ*.31+9.)))*(.8+.34*drag),smoothstep(.71,.735,skorpa)*.5+smoothstep(.77,.79,skorpa)*.2);
 }
-${LJUS}`, 'varying float vYta;' + SANDEN, {}, ['attribute float yta;varying float vYta;', 'vYta=yta;']);
+${LJUS}
+// Nere i djupet lyser små djur på bergväggarna, i klungor. De andas sakta.
+if(djupt>.01&&vYta>.5&&vYta<1.5){vec3 g=vQ*1.05,c=floor(g),f=fract(g)-.5;float h=h3(c),klunga=smoothstep(.44,.6,n3(vQ*.3+3.));
+if(klunga>.0&&h>.3){float r=.1+.15*h3(c+5.),m=length(f-(vec3(h3(c+1.),h3(c+2.),h3(c+3.))-.5)*.5);
+totalEmissiveRadiance+=mix(${glsl('#3fe0d8')},${glsl('#b58cff')},step(.55,h3(c+8.)))*((1.-smoothstep(r*.55,r*.8,m))*.8+pow(max(0.,1.-m/.5),2.)*.3)*djupt*klunga*(.72+.28*sin(tid*.8+h*40.));}}`, 'varying float vYta;' + SANDEN, {}, ['attribute float yta;varying float vYta;', 'vYta=yta;']);
 /** Konturen till det som målas med `havsfarg`: samma linje som i resten av spelet. */
 export const havskontur = (bredd: number, farg = BLACK) => kontur(bredd, farg);
 /** Ett föremål under vattnet: målat med ljusnätet. Ger tillbaka samma grupp. */

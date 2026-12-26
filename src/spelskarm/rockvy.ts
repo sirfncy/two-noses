@@ -10,6 +10,7 @@ import { BERG, bordkorall, grenkorall, kelp, KORALL, rorsvamp, solfjader } from 
 import { sten } from './klippor';
 import { tassmarke } from './ringar';
 import type { Sandmoln } from './sandmoln';
+import { Spranget } from './spranget';
 import { Handlingsknapp } from './symbol';
 import type { Varldsvy } from './varldsvy';
 
@@ -119,6 +120,7 @@ export function rockan(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sandmol
   const N = 54, stank = new Flock(farga(new THREE.IcosahedronGeometry(1, 1), '#e9fbff'), N, 0), fart = Array.from({ length: N }, () => new THREE.Vector3()), plats = Array.from({ length: N }, () => new THREE.Vector3(0, -99, 0)), o = new THREE.Object3D();
   stank.m.castShadow = false;
   vy.rot.add(stank.g);
+  const sprang = new Spranget(vy, q);
   let fas = 0, ute = false, kvar = 0, slag = 0.25, hang = 0.3, lut = 0, nick = 0, bubbla = 0, upp = q.fas === 'klar' ? 99 : 0;
   const plaska = (x: number, z: number, kraft: number) => {
     kvar = 1.8;
@@ -143,6 +145,7 @@ export function rockan(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sandmol
     const mjukt = min(1, dt * 7);
     lut += ((q.fas === 'klar' ? 0.35 * sin(upp * 5) * exp(-upp * 0.5) : q.lut) - lut) * mjukt;
     nick += ((simmar ? Math.atan2(q.vy, max(3, q.fart)) * 0.85 : upp > 0 ? 0.5 * mjuk((upp - 0.8) / 1.5) : 0) - nick) * mjukt;
+    sprang.rita(dt, lut, slag * sin(fas));
     // Först sjunker den undan, så att hundarna kommer av. Sedan svänger den i väg åt sidan och uppåt.
     const bort = max(0, upp - 0.9);
     luta.position.set(q.x + 1.7 * bort * bort, q.y + (upp > 0 ? 0.7 * bort * bort - 0.6 * mjuk(upp / 0.5) : vaken ? 0.05 * sin(t * 2) : 0), q.z - 1.6 * bort);

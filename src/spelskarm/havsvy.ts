@@ -29,6 +29,7 @@ import { rannan, strommen } from './strom';
 import { uppblast } from './uppblastvy';
 import { batform, roddbaten } from './batvy';
 import { djupet } from './djupet';
+import { revbakgrund } from './revbakgrund';
 import { Fard } from './fard';
 import { sak } from './former';
 import { Havspensel, ihav, vattnet } from './havsfarg';
@@ -80,6 +81,7 @@ export const havsvy: Kapitelvy = {
     const bubblor = new Bubblor();
     bubblor.tak = YTAN - 0.1;
     vy.rot.add(bubblor.g, havsbotten(b, b.zMax + 20, b.zMin - 50));
+    revbakgrund(vy);
     const pensel = new Havspensel(), halv = b.bredd / 2, hav = havet(vy.v)!;
     // Murarna och klipporna är långa. De delas i skivor, så att bara det som syns ritas.
     for (const g of [...VALLAR.map(vallform), ...([-1, 1] as const).map((s) => sidform(SIDOR, s, halv))]) for (const d of skivor(g)) pensel.stort(d.z, d.g);
@@ -213,8 +215,8 @@ export const havsvy: Kapitelvy = {
       vy.rot.add((q.slang = new Slangvy(hundar, HUNDAR, q.bubblor)).g);
       q.slang.vidLyft = (_, upp) => glaslyft(upp);
       q.slang.luft = vy.v.bana.skalar.filter((s) => s.y < YTAN).map((s) => new THREE.Vector3(skalX(s), s.y + INST.hav.luft.y, s.z));
-      // Molnen långt borta hör inte hemma under vattnet.
-      vy.fjarran.children.at(-1)!.visible = false;
+      // De gröna kapitlens kullar och moln hör inte hemma under vattnet. Här är det `revbakgrund` som ligger längst bort.
+      vy.fjarran.children.slice(-2).forEach((g) => (g.visible = false));
     }
     // Bilden vidgas när strömmen är som snabbast.
     if (q.strom.fart > 0.01 && !vy.film) (kam.fov += 9 * q.strom.fart), kam.updateProjectionMatrix();
