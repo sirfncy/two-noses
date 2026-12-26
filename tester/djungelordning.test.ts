@@ -370,3 +370,32 @@ test('hoppbönorna: den som blev kvar när vännen kom upp på annat sätt hämt
     expect(tva(v, 80, 'bonorna')).toBeLessThan(70);
   }
 });
+
+/** Vid lianerna, där den lilla redan har varit över och skällt loss den sista lianen. */
+const lossad = async () => {
+  const v = await vid('lianerna'), T = iDjungeln(v).lian, P = T.d.plan;
+  T.lossad = true;
+  T.over[T.liten] = true;
+  return { v, T, P, L: v.hundar[T.liten], S: v.hundar[T.stor] };
+};
+test('lianerna: är den stora redan över hjälper ingen den lilla i den fjärde lianen, så den kommer ner och bubblan hämtar den', async () => {
+  for (const hanger of [false, true]) {
+    const { v, T, P, L } = await lossad(), ai = new Kompis();
+    stall(v, T.liten, T.d.lianer[3].x, P[2].z1 + 0.9);
+    stall(v, T.stor, 0, P[3].z0 - 2.5);
+    if (hanger) (T.l[3].pa = [T.liten]), (L.ombord = 'lian');
+    const tid = kor(v, 25, () => [ai.las(v, 0), STILLA], () => T.klar);
+    expect({ hanger, klar: T.klar }).toEqual({ hanger, klar: true });
+    expect(tid).toBeLessThan(15);
+  }
+});
+test('lianerna: datorns lilla hund väntar på andra sidan medan den stora gungar över, i stället för att be om bubblan tillbaka', async () => {
+  const { v, T, P, L, S } = await lossad(), ai = new Kompis();
+  stall(v, T.liten, 1.7, P[3].z0 - 1.5);
+  stall(v, T.stor, T.d.lianer[4].x, P[2].z1 + 0.9);
+  T.l[4].pa = [T.stor];
+  S.ombord = 'lian';
+  let bubbla = false;
+  kor(v, 20, () => [ai.las(v, 0), STILLA], () => { bubbla ||= !!L.bubbla; return false; });
+  expect({ bubbla, over: L.z < P[3].z0 }).toEqual({ bubbla: false, over: true });
+});

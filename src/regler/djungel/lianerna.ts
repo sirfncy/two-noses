@@ -62,8 +62,9 @@ export class Lianerna extends Del {
   private vid(h: HundLage, i: H) {
     if (!this.fri(h) || !h.paMarken) return -1;
     // Den tjocka bär bara två. Är vännen redan över finns det ingen att gunga med.
-    const p = this.plan(h), ensam = p === 1 && this.langt(i ? 0 : 1) > 3;
-    return this.d.lianer.findIndex((q, n) => n < 5 && [0, 0, 1, 2, 2][n] === p && (q.vem === 'bada' ? !ensam : this.ar(i, q.vem)) && !this.l[n].pa.includes(i) && (q.vem === 'bada' || !this.l[n].pa.length) && Math.abs(this.l[n].v - q.vantar) < 0.12 && Math.hypot(h.x - q.x, h.z - this.ande(n)[2]) < 3.4);
+    const p = this.plan(h), vans = this.langt(i ? 0 : 1), ensam = p === 1 && vans > 3;
+    // Är den stora redan över finns det ingen som kan fånga den lilla från den fjärde. Då hämtar bubblan den i stället.
+    return this.d.lianer.findIndex((q, n) => n < 5 && !(n === 3 && vans > 5) && [0, 0, 1, 2, 2][n] === p && (q.vem === 'bada' ? !ensam : this.ar(i, q.vem)) && !this.l[n].pa.includes(i) && (q.vem === 'bada' || !this.l[n].pa.length) && Math.abs(this.l[n].v - q.vantar) < 0.12 && Math.hypot(h.x - q.x, h.z - this.ande(n)[2]) < 3.4);
   }
   override handling(h: HundLage, i: H) {
     return this.vid(h, i) >= 0 ? 'lian' : null;
@@ -269,6 +270,7 @@ export class Lianerna extends Del {
     }
     // Den som hänger ensam i den tjocka när vännen redan är över kommer ner igen, och sedan hämtar bubblan den.
     for (const i of [...t.pa]) if (t.pa.length === 1 && this.langt(i ? 0 : 1) > 3) this.tillbaka(this.v.hundar[i], i, 2);
+    for (const i of [...this.l[3].pa]) if (this.langt(i ? 0 : 1) > 5) this.tillbaka(this.v.hundar[i], i, 3);
     this.ihop.steg();
     this.klar ||= this.v.hundar.every((h) => h.z < this.d.plan[3].z0 && !h.ombord && h.y > -0.3);
     const S = this.v.hundar[this.stor], L = this.v.hundar[this.liten];
@@ -322,6 +324,8 @@ export class Lianerna extends Del {
     if (n < 0) {
       // Har spelaren svingat sig i väg, eller väntar den på sista lianen, visar den redan vad den vill. Då kommer kompisen efter med en gång, hur långt bort den än är.
       const mal = !ledare && !this.klar && h.paMarken && this.fri(h) && h.z < this.d.plan[0].z1 + 9 && (this.langt(i ? 0 : 1) > this.langt(i) || (this.langt(i) > 5 && !this.lossad)) ? this.dit(i) : null;
+      // Den som är över står kvar så länge vännen gungar. Går den tillbaka mot vännen ber den till slut om en bubbla, som bär den åt fel håll.
+      if (this.lossad && !this.klar && this.langt(i) > 5 && van.ombord === 'lian') return { ...s, x: 0, z: 0 };
       return mal && (Math.hypot(mal.x - h.x, mal.z - h.z) > mal.nara ? ga(s, h, mal.x, mal.z, 0.3) : { ...s, formaga: +(this.v.stegNr % 20 === 0) });
     }
     const q = this.l[n], lut: Styrning = { ...s, z: Math.abs(q.w) > 0.05 ? Math.sign(q.w) : 0 }, fram = q.w < 0;
