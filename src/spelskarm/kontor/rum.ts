@@ -12,6 +12,7 @@ import { BRUS, brada, farga, glsl, lada, malatMaterial, markkontur, pa, tiden } 
 import type { Pensel, Varldsvy } from '../varldsvy';
 import { kloss, K, P } from './form';
 import { STADSMARK } from './gatan';
+import { skarm } from './snitt';
 
 /** Rummet: golven, sidoväggarna med de stora fönstren, staden utanför och dagsljuset som faller in. */
 export const HALV = 14;
@@ -145,12 +146,15 @@ export function rummet(vy: Varldsvy, b: Bana, pensel: Pensel) {
   }
   const dag = { vagg: '#d6e2ec', panel: '#a9c3da', list: '#fffaf0' }, varm = { panel: '#8fa9c4', list: '#fffaf0' };
   // Vänster: fönster nästan hela vägen. Höger: väggar att hänga saker på.
-  FONSTER.forEach(([a, t]) => fonstren(pensel, -1, a, t));
+  // Sista bågen före hissen är ett eget stycke. Annars hamnar den i samma bit som våningen bakom hissen, som är gömd tills de är där uppe, och då är det ett hål i hörnet.
+  const horn: THREE.BufferGeometry[] = [], fonster: Pensel = { ...pensel, stort: (z, ...g) => void (z < HISS.z + HISS.d + 4 ? horn.push(...g) : pensel.stort(z, ...g)) };
+  FONSTER.forEach(([a, t]) => fonstren(fonster, -1, a, t));
   sidovagg(pensel, -1, DORR.z - 0.3, FONSTER[0][0] + 0.65, 9.4, dag, false);
   sidovagg(pensel, -1, FONSTER[0][1] - 0.6, FONSTER[1][0] + 0.6, 9.4, dag, false);
   sidovagg(pensel, -1, FONSTER[1][1] - 0.6, FONSTER[2][0] + 0.6, 9.4, dag, false);
   sidovagg(pensel, 1, DORR.z - 0.3, FLAKT.z - 0.5, 9.4, dag, false);
-  fonstren(pensel, 1, -215.5, -365.5);
+  fonstren(fonster, 1, -215.5, -365.5);
+  skarm(vy, -363.5, 9, horn);
   for (const s of [-1, 1] as const) sidovagg(pensel, s, HISS.z - HISS.d, SISTA.z - 0.5, 19, varm, false);
   // Den sista korridoren har tapet: breda ränder, och små tassar och ben i varannan.
   for (const s of [-1, 1]) {
@@ -161,7 +165,8 @@ export function rummet(vy: Varldsvy, b: Bana, pensel: Pensel) {
     vy.bitar.push({ g, z: (z0 + z1) / 2, d: z0 - z1 });
   }
   const utsikt = stad();
-  for (const [s, z0, z1] of [[-1, -13, -367], [1, -214, -367]] as const) {
+  // Den når förbi hörnet vid hissen, för genom den sista rutan ser man snett bakåt.
+  for (const [s, z0, z1] of [[-1, -13, -380], [1, -214, -380]] as const) {
     const g = new THREE.Mesh(new THREE.PlaneGeometry(z0 - z1, 26).rotateY(P / 2), utsikt);
     // Före allt annat som är genomskinligt, så att rören och glaset hamnar framför.
     g.renderOrder = -1;

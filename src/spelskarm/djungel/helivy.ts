@@ -33,8 +33,8 @@ export function helikoptern(s: Scen): Del {
   vy.rot.add(handtag);
   sam.bygg(vy, D.plats[2], 14);
   for (const [n, [x, z]] of D.lianer.entries()) fast.stort.lagg(ihop([mossten(0.55, 0.5, n + 2, [VULKAN.mork, VULKAN.mellan, VULKAN.ljus]), kantad(pa(cyl(0.16, 0.3, 0.4, '#5c9447', 8), 0, 0.5, 0))]), x, TOPPEN, z);
-  // Klippan i lavan där långhalsen står.
-  fast.stort.lagg(farga(mossten(6.4, TOPPEN + 1.4, 5), (_x, y) => (y > TOPPEN ? '#8fc153' : y > TOPPEN - 1.2 ? '#5b8a48' : '#75606c')), -13.6, -0.5, -985.4 - JAKTEN);
+  // Klippan i lavan där långhalsen står. Toppen når över lavan också när den har stigit som högst, annars står den mitt i den.
+  fast.stort.lagg(farga(mossten(8.2, (TOPPEN + 2.5) / 0.92, 5), (_x, y) => (y > TOPPEN ? '#8fc153' : y > TOPPEN - 1.2 ? '#5b8a48' : '#75606c')), -13.6, -0.5, -985.4 - JAKTEN);
   const mam = new Samling(0.07), lang = new Jatte(vy, mam, SKINN.mamma, [-11.2, TOPPEN + 5.5, -984 - JAKTEN], P / 2 - 0.35, 0.92, 1.1, 4.4, 0.2, 5);
   mam.bygg(vy, -974 - JAKTEN, 40);
   const dragknapp = knappover(vy, 'klibb', 0, 0, 0, 0.74), skallknapp = knappover(vy, 'skall', 0, 0, 0, 0.74), takt = new Taktring(0.8, 'skall'), plats = [new Tassplats(vy, 'skall', -1.6, TOPPEN, D.plats[2] + 2.9, 'klick', 1, 1.1), new Tassplats(vy, 'klibb', 1.6, TOPPEN, D.plats[2] + 2.9, 'klick', 1.1, 1.2)], dragplats = new Tassplats(vy, 'klibb', 0, TOPPEN, 0, 'hall', 1, 1.1);

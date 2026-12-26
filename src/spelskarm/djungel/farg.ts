@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BRUS, glsl, malatMaterial, tiden, vattenmaterial } from '../former';
+import { HYLLOR } from '../../varldar/djungeln';
 
 /** Djungelns färger: solgult och mossgrönt, varm jord, blålila skuggor under löven och starka blommor. */
 export const GRON = { ljus: '#c6e26a', gras: '#8fc84f', mellan: '#5cab49', mork: '#2f7d4a', djup: '#1f5b52', sol: '#e6ef8c' } as const;
@@ -75,7 +76,9 @@ diffuseColor.rgb=c;`);
 
 /**
  * Lavan: en mörk skorpa med glödande sprickor som sakta driver. `stel` är platserna som har stelnat till sten: x, z, radie och hur hårda de är.
+ * Bortom vulkanen tonar den ut i diset, annars slutar den med en rak kant mot himlen när kameran är där uppe.
  */
+export const LAVASLUT = HYLLOR.at(-1)!.z1 - 80;
 export const stelnat = { value: Array.from({ length: 5 }, () => new THREE.Vector4(0, 0, 1, 0)) };
 export const lavafarg = (() => {
   const m = new THREE.MeshBasicMaterial();
@@ -94,7 +97,10 @@ c*=1.+.1*sin(tid*1.4+a*9.);
 for(int i=0;i<5;i++){float d=length((vQ.xz-stel[i].xy)*vec2(1.45,1.))+(b-.5)*.7,h=stel[i].w;if(h>.001){float inne=1.-smoothstep(stel[i].z*h-.12,stel[i].z*h+.12,d);
 vec3 st=mix(${glsl('#5b4a5e')},${glsl('#8e7a86')},smoothstep(.3,.7,b));st=mix(st,${glsl('#ff9a3c')},(1.-smoothstep(.0,.05,abs(a-.5)))*(1.-smoothstep(.55,1.,h)));
 c=mix(c,st,inne);c=mix(c,${glsl('#fff0b0')},(1.-smoothstep(.0,.2,abs(d-stel[i].z*h)))*.7*h);}}
-diffuseColor.rgb=c;`);
+diffuseColor.rgb=c;`).replace('#include <fog_fragment>', `#include <fog_fragment>
+#ifdef USE_FOG
+gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(${(-LAVASLUT - 72).toFixed(1)},${(-LAVASLUT - 6).toFixed(1)},-vQ.z));
+#endif`);
   };
   m.customProgramCacheKey = () => 'djungellava';
   return m;

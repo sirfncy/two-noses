@@ -111,7 +111,7 @@ export function isen(): THREE.Group {
   return g;
 }
 
-/** Djungeln som skjuter upp ur marken: tre kransar som växer olika fort. */
+/** Djungeln som skjuter upp ur marken: tre kransar som växer olika fort. Stammarna går långt ner i diset, för när snön har sjunkit undan syns det var de slutar. */
 export class Skott {
   readonly g = new THREE.Group();
   private kransar: THREE.Object3D[] = [];
@@ -121,9 +121,9 @@ export class Skott {
       for (let i = 0; i < 9; i++) {
         const a = ((i + k * 0.33) / 9) * P * 2, r = 9 + k * 3.4 + slump(i, k) * 2.6, x = sin(a) * r, z = cos(a) * r;
         if (z > 5.5 - k) continue;
-        const f = i % 3 === 0 ? jattetrad(22, 1.1, i + k) : i % 3 === 1 ? pa(lov(3.4, i * 3 + k, 0.6, undefined, 1), 0, 12 + slump(i, 4) * 4, 0) : k ? pa(storblad_(6, i + k, 6), 0, 5, 0) : pa(ormbunke(4.6, i + k, 9), 0, 6.4, 0);
+        const f = i % 3 === 0 ? pa(jattetrad(34, 1.1, i + k), 0, -12, 0) : i % 3 === 1 ? pa(lov(3.4, i * 3 + k, 0.6, undefined, 1), 0, 12 + slump(i, 4) * 4, 0) : k ? pa(storblad_(6, i + k, 6), 0, 5, 0) : pa(ormbunke(4.6, i + k, 9), 0, 6.4, 0);
         d.push(pa(f, x, 0, z, [0, i * 1.3, 0]));
-        if (i % 3 === 1) d.push(kantad(pa(cyl(0.4, 0.6, 14, '#8a6242', 9), x, 6.4, z)));
+        if (i % 3 === 1) d.push(kantad(pa(cyl(0.4, 0.75, 26, '#8a6242', 9), x, 0.4, z)));
       }
       const m = utanSkugga(sak(ihopd(d), 0.055));
       m.position.y = -9;

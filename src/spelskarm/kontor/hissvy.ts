@@ -34,7 +34,9 @@ export function hissen({ vy, k, liten, stor }: Scen): Del {
     for (let i = 0; i < 5; i++) vagg.push(pa(boll(0.9 + (i % 3) * 0.22, ['#7fae52', '#93bf5e', '#6d9f54'][i % 3], 12), s * (5.9 + i * 1.9), 0.5, FRAM - 1.6 - (i % 2) * 0.8, [0, i, 0], [1.2, 0.95, 1]));
   }
   // Ett eget stycke, så att den är borta när de är uppe och kameran åker fram genom hissen.
-  skarm(vy, FRAM, 1, [...vagg, pa(lada(10.6, 1.5, 0.8, '#eef3f6', 0.2), 0, 8.7, FRAM)]);
+  skarm(vy, FRAM, 1, vagg);
+  // Balken ovanför ingången för sig: kameran står utanför, och på väg upp skulle den sjunka rakt genom bilden framför hundarna.
+  const balk = skarm(vy, FRAM, 1, [pa(lada(10.6, 1.5, 0.8, '#eef3f6', 0.2), 0, 8.7, FRAM)]);
 
   // ---------- Korgen ----------
   const korg = new THREE.Group(), fast = new THREE.Group(), GULD = '#e9b44c';
@@ -137,6 +139,7 @@ export function hissen({ vy, k, liten, stor }: Scen): Del {
     korg.position.y = lyft;
     vaning.position.y = uppe ? 0 : HELA;
     for (const a of vy.bitar) if (!egna.has(a.g) && (uppe ? a.z > BAK && a.z < -214 : a.z < BAK - 0.2)) a.g.visible = false;
+    if (lyft > 0.02) balk.visible = false;
     const tid = q.aker ? q.tid : 0, kv = mjuk(tid, 5, PLATSER[MANEN]), P0 = PLATSER.slice(0, MANEN + 1);
     w = q.aker && tid < SISTA + 2.2 ? mot(w, 1, 1.4, dt) : mot(w, 0, 1.6, dt);
     if (w > 0.005) ljuset(b, w, kv);

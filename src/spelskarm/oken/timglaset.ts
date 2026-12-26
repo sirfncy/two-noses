@@ -207,7 +207,8 @@ export function timglaset({ vy, o, liten, stor, fast }: Scen): Del {
       if (vander) SPRICKOR.forEach((_q, i) => {
         // Hjulet bär upp sanden på vänster sida, och däruppe faller den fri som ett draperi.
         const x = -8.9 + i * 1.75, topp = CY + sqrt(Math.max(4, 96 - x * x)) * (0.75 - i * 0.16) + sin(t * 2.3 + i) * 0.5, a = -lutning, y = CY + (-(CY - jamn) - x * sin(a)) / cos(a);
-        strale.satt(2 + i, x, topp, Math.max(9.4, y), CZ - 0.6, 1.25 - i * 0.12, mjuk(runtid, 0.5, 1.1) * (Q.lage === 'haller' ? 1 - Q.tid * 2.8 : 1), 1);
+        // Den slutar bakom högen, annars hänger den nederkanten fritt ovanför sluttningen.
+        strale.satt(2 + i, x, topp, Math.max(9.4, y) - 1.9, CZ - 0.6, 1.25 - i * 0.12, mjuk(runtid, 0.5, 1.1) * (Q.lage === 'haller' ? 1 - Q.tid * 2.8 : 1), 1);
       });
       else SPRICKOR.forEach(([x, y], i) => { const pa_ = lacker && Q.niva[0] > y + CY + 0.2; strale.satt(2 + i, x, y + CY, G0, CZ + 1.16, 0.085, pa_ ? (Q.rinner[0] ? 0.5 : 1) : 0); });
       // ---------- Repet, luckorna, gonggongarna och handtagen ----------

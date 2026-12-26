@@ -6,7 +6,7 @@ import { inne, kantlinje } from '../../regler/strand';
 import { DJUNGEL, djungeln, HYLLOR, KLIPPA, OAR, SIDOHYLLA, RAVIN } from '../../varldar/djungeln';
 import { ihop, utanSkugga } from '../former';
 import type { Varldsvy } from '../varldsvy';
-import { gyttjefarg, lavafarg, markfarg, vattenfarg } from './farg';
+import { gyttjefarg, lavafarg, LAVASLUT, markfarg, vattenfarg } from './farg';
 import { klam, mjuk } from './del';
 import { ovansida } from './oform';
 
@@ -164,7 +164,10 @@ export function marken(vy: Varldsvy) {
   for (const r of RAVINER) plan(vy, vattenfarg, r.z + r.d + 0.6, r.z - r.d - 0.6, -1.3, 20);
   plan(vy, gyttjefarg, GYTTJA[0] + 2, GYTTJA[1] - 2, -1.05);
   plan(vy, lavafarg, LAVA0 + 2, HYLLOR[0].z0 + 0.5, LAVAYTA, 44);
-  lavan = plan(vy, lavafarg, HYLLOR[0].z0 + 6, HYLLOR.at(-1)!.z1 - 26, LAVAYTA, 44);
+  lavan = plan(vy, lavafarg, HYLLOR[0].z0 + 6, LAVASLUT, LAVAYTA, 44);
+  // Bredare längst bort, så att den fyller hela bilden ända in i diset.
+  const p = lavan.geometry.getAttribute('position');
+  for (let i = 0; i < p.count; i++) if (p.getZ(i) < 0) p.setX(i, p.getX(i) * 2.4);
   utanSkugga(lavan);
 }
 export { SIDOHYLLA };
