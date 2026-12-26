@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { INST } from '../installningar';
-import { kant } from '../regler/bana';
+import { kant } from '../regler/kusten';
 import { vrid } from '../regler/rymdtal';
 import type { Stjarnsvans } from '../regler/stjarnsvans';
 import type { Svavsten } from '../regler/svavsten';
@@ -60,7 +60,7 @@ export function stenarna(m: Man) {
       const h = vy.v.hundar[kada], b = s.hiss ? vy.v.bana.block.find((k) => k.typ === 'mark' && k.topp > 1 && h.y > k.topp - 0.4 && abs(h.z - k.z) < k.d / 2 + 1) : null;
       if (!b) return null;
       const z0 = b.z + b.d / 2, x = mellan(h.x, nu[0], klam((z0 - h.z) / (nu[2] - h.z || 1)));
-      return [x, b.topp + 0.13, z0 + kant(z0, x) + 0.02];
+      return [x, b.topp + 0.13, z0 + kant(vy.v.bana, z0, x) + 0.02];
     };
     // Svansen går runt från den sida där han stod när han tog i, så att den inte ligger framför det som hänger under stenen.
     let vand = false, holl = false;
