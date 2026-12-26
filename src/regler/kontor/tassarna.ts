@@ -157,7 +157,7 @@ export class Tassarna implements Omgang {
     if (a.rysning < 0) return;
     const fore = a.rysning;
     a.rysning -= (T.rysning / k.lugn) * DT;
-    if (fore > a.s && a.rysning <= a.s + 0.2 && a.y < 0.42) return k.miss(), bygg.hand('kontor:kattav', k.r.v.hundar[liten].x, k.r.v.hundar[liten].y, k.r.v.hundar[liten].z, liten), this.avArmen(1);
+    if (fore > a.s && a.rysning <= a.s + 0.2 && a.y < 0.36) return k.miss(), bygg.hand('kontor:kattav', k.r.v.hundar[liten].x, k.r.v.hundar[liten].y, k.r.v.hundar[liten].z, liten), this.avArmen(1);
     if (a.rysning < 0.2) a.rysning = -1;
   }
   /** Ner från armen. Ramlar han på rysningen får han försöka igen så länge vännen håller. */

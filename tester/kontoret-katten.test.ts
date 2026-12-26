@@ -89,6 +89,23 @@ test('en miss tar aldrig ifrån dem en omgång som är klar, och hjälpen växer
   expect(lugn[1]).toBe(1);
   for (let n = 2; n < 6; n++) expect(lugn[n]).toBeGreaterThan(lugn[n - 1]);
 }, 60000);
+test('ingen hund står inne i tassen som ligger på golvet', async () => {
+  const v = await start(), q = laget(v).katt, T = K.tass, inne = [0, 0];
+  let langst = 0, varv = 0;
+  spela(v, 'två', exakt, 240, () => {
+    const t = q.tassar, g = t.skugga;
+    if (q.del === 1 && ['nere', 'fast'].includes(t.lage)) varv++;
+    for (const i of HUND) {
+      const h = v.hundar[i], djupt = T.tjock + v.typer[i].kropp.radie - Math.hypot(h.x - g.x, h.z - g.z);
+      inne[i] = q.del === 1 && ['nere', 'fast'].includes(t.lage) && !h.ombord && h.paMarken && h.y < 1 && djupt > 0.3 ? inne[i] + DT : 0;
+      langst = Math.max(langst, inne[i]);
+    }
+    return q.del > 1;
+  });
+  expect(varv).toBeGreaterThan(300);
+  // Ett ögonblick, medan den trycker undan dem.
+  expect(langst).toBeLessThan(0.35);
+}, 60000);
 test('efter att ha dragit och tryckt hur som helst går det alltid att fortsätta', async () => {
   for (const fro of [1, 2, 3, 4]) {
     const v = await start(), q = laget(v).katt;

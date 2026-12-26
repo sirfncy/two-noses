@@ -183,7 +183,7 @@ export class Garnet implements Omgang {
     this.svansupp = klam(this.svansupp + (this.uppe > 0 ? DT / 0.35 : -DT / 0.6), 0, 1);
     if (this.svansupp > 0.3) return;
     const ux = Math.sin(this.svans), uz = -Math.cos(this.svans), t = klam((L.x - SVANSEN.x) * ux + (L.z - SVANSEN.z) * uz, 0, SVANSEN.l), d = Math.hypot(L.x - SVANSEN.x - ux * t, L.z - SVANSEN.z - uz * t);
-    if (t < 0.5 || L.y > SVANSEN.r * 1.35 || d > SVANSEN.r + 0.26 || !k.fri(liten)) return;
+    if (t < 0.5 || L.y > SVANSEN.r * 1.05 || d > SVANSEN.r + 0.2 || !k.fri(liten)) return;
     // Den lilla snurrar runt ett varv och tappar farten, men behåller nystanet.
     if (!k.knuff(liten, SVANSEN.x, SVANSEN.z + 3, 1.6)) return;
     k.miss();
@@ -407,7 +407,7 @@ export class Garnet implements Omgang {
     const luft = INST.rorelse.hopplangd / INST.rorelse.fart, hojd = this.k.r.v.typer[this.k.r.liten].hopphojd, takt = 1 / (T.svans * this.k.lugn);
     for (let t = 0.02; t <= tid; t += 0.03) {
       const u = hoppar && t < luft ? t / luft : 0, v = Math.sin((this.takt + t * takt) * 2 * PI) * this.sving, ux = Math.sin(v), uz = -Math.cos(v), px = h.x + vx * t - SVANSEN.x, pz = h.z + vz * t - SVANSEN.z, l = klam(px * ux + pz * uz, 0, SVANSEN.l);
-      if (l >= 0.5 && 4 * hojd * u * (1 - u) <= SVANSEN.r * 1.35 + 0.06 && Math.hypot(px - ux * l, pz - uz * l) < SVANSEN.r + 0.4) return t;
+      if (l >= 0.5 && 4 * hojd * u * (1 - u) <= SVANSEN.r * 1.05 + 0.06 && Math.hypot(px - ux * l, pz - uz * l) < SVANSEN.r + 0.34) return t;
     }
     return 99;
   }

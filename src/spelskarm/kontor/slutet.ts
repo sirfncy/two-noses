@@ -64,7 +64,7 @@ class Rusning {
 }
 
 /** Kameran, i rummets mått från tröskeln men räknat i den stora skalan: från spelets plats, förbi katten och in genom dörren bakom hundarna. Sedan följer den dem. */
-const DIT: Nyckel[] = [[0, [0.28, 4.66, 5.94], [0.34, 3.2, -0.44]], [0.6, [-0.1, 1.95, 8.6], [0.1, 1.45, 0]], [1.35, [-0.2, 1.75, 6], [0.05, 1.4, -2]], [2.05, [-0.1, 1.6, 3.8], [0, 1.4, -4]], [2.7, [0, 1.42, 1.5], [0, 1.3, -5]], [3.35, [0.1, 1.2, -0.35], [0, 1.15, -5.5]], [3.85, [0.07, 0.5, -0.66], [0, 1.02, -5.5]], [4.2, [0.05, 0.4, -0.72], [0, 1.0, -5.6]]];
+const DIT: Nyckel[] = [[0, [0.28, 4.66, 5.94], [0.34, 3.2, -0.44]], [0.6, [-0.1, 1.65, 11.2], [0.1, 0.75, 0]], [1.35, [-0.2, 1.55, 8.8], [0.05, 0.75, -2]], [2.05, [-0.1, 1.48, 6.1], [0, 0.8, -4]], [2.7, [0, 1.4, 3.4], [0, 0.9, -5]], [3.35, [0.1, 1.15, 0.8], [0, 1, -5.5]], [3.85, [0.07, 0.55, -0.5], [0, 1.02, -5.5]], [4.2, [0.05, 0.4, -0.72], [0, 1.0, -5.6]]];
 /** När allt har blivit vanligt stort: kramkalaset, och sedan sakerna som kommer hem. */
 const HEMMAKAM: Nyckel[] = [[8.4, [0.05, 1.95, -3.35], [0, 1.32, -9.4]], [10.7, [0.1, 1.85, -3.95], [0.05, 1.36, -9.4]], [12.3, [-0.1, 2.3, -2.6], [0, 1.08, -8.9]], [13.8, [-0.1, 2.3, -2.6], [0, 1.08, -8.9]], [14.9, [0.25, 2.1, -3.0], [0.4, 1.15, -8.9]], [16, [0.35, 2.25, -2.6], [0.08, 1.18, -8.9]], [17.4, [0.45, 2.22, -2.3], [0.08, 1.27, -8.9]], [22.1, [0.8, 2.18, -2.45], [0.06, 1.28, -8.9]], [23.8, [0.72, 2.08, -2.8], [0.04, 1.27, -9]]];
 const FOV = 36;
@@ -100,6 +100,8 @@ export class Slutet implements Resa, Framkomst, Filmen {
   /** När scenen börjar. Den som har långt till dörren behöver mer än noll sekunder på sig. */
   private forsta = 0;
   private forst = true;
+  /** Rummet är med i de första bilderna, så att allt i det är hämtat när dörren går upp. Sedan ritas det inte förrän det syns. */
+  private bilder = 0;
   /** Tiden i den förra bilden. */
   private visad = 0;
   private guld = false;
@@ -272,6 +274,7 @@ export class Slutet implements Resa, Framkomst, Filmen {
 
   efter(vy: Varldsvy, bild: Bilden, tid: number, dt: number) {
     const { t } = this, l = laget(t), d = dorrbild.nu!, inne = this.kameranInne(bild);
+    if (this.del === 'rummet') this.rum.g.visible = this.familjen.skinn.visible = this.bilder++ < 2 || t >= IN.gar;
     this.rum.g.position.set(l.x, 0, l.z);
     this.rum.g.scale.setScalar(l.s);
     // Dörren hör till rummet och krymper med det.
