@@ -1,9 +1,9 @@
 // Startar varje kapitel från sitt kort och spolar igenom scenen dit i det färdiga bygget: npm run build && npm run scener
-// Går på en halv minut. Säger till om något går sönder i webbläsaren, om scenen inte leder in i spelet eller om en bild är för tung.
+// Går på en minut. Säger till om något går sönder i webbläsaren, om scenen inte leder in i spelet, om kameran inte är hos hundarna när spelet börjar eller om en bild är för tung.
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 
-const ANROP = 200, TRIANGLAR = 800_000, SAMTIDIGT = 3;
+const ANROP = 200, TRIANGLAR = 800_000, SAMTIDIGT = 3, LANGST = 30; // m från kameran till hundarna när spelet börjar
 const server = await preview({ preview: { port: 4390 }, logLevel: 'error' }), adress = server.resolvedUrls.local[0];
 const webb = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--ignore-gpu-blocklist', '--enable-gpu'] });
 let fel = 0;
@@ -29,8 +29,18 @@ async function prova(nr) {
       }
       return [mest, tyngst, window.tvaNosar.lage === 'spel' && !window.tvaNosar.resa];
     };
+    // Hur långt kameran är från hundarna som längst under de här bilderna.
+    window.avstandet = (n) => {
+      let langst = 0;
+      for (let i = 0; i < n; i++) {
+        window.bilder(1);
+        const { x, y, z } = window.tvaNosar.vy.kam.position, h = window.tvaNosar.varld.hundar;
+        langst = Math.max(langst, Math.hypot(x - (h[0].x + h[1].x) / 2, y - (h[0].y + h[1].y) / 2, z - (h[0].z + h[1].z) / 2));
+      }
+      return langst;
+    };
   });
-  let mest = 0, tyngst = 0, framme = false, sekunder = 0;
+  let mest = 0, tyngst = 0, framme = false, sekunder = 0, borta = 0;
   try {
     await sida.goto(adress);
     await sida.waitForSelector('#nytt:visible', { timeout: 60000 });
@@ -46,13 +56,15 @@ async function prova(nr) {
       (mest = Math.max(mest, a)), (tyngst = Math.max(tyngst, b)), (framme = c);
       await sida.waitForTimeout(5);
     }
+    if (framme) borta = await sida.evaluate(() => window.avstandet(120));
   } catch (e) {
     klagomal.push(e.message.split('\n')[0]);
   }
   if (!framme && !klagomal.length) klagomal.push('scenen tar aldrig slut');
+  if (borta > LANGST) klagomal.push('kameran är inte hos hundarna när spelet börjar');
   if (mest > ANROP || tyngst > TRIANGLAR) klagomal.push('bilden är för tung');
   if (klagomal.length) fel++;
-  console.log(`${klagomal.length ? 'FEL' : 'OK '} kapitel ${nr}: ${sekunder} s, ${mest} ritanrop, ${tyngst} trianglar ${klagomal.join(' | ')}`);
+  console.log(`${klagomal.length ? 'FEL' : 'OK '} kapitel ${nr}: ${sekunder} s, ${mest} ritanrop, ${tyngst} trianglar, kameran ${borta.toFixed(0)} m bort ${klagomal.join(' | ')}`);
   await sida.close();
 }
 
