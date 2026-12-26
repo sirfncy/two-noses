@@ -7,6 +7,9 @@ import { BRUS, tiden } from '../former';
  */
 const HIMMEL = `uniform float tid,glod,natt,botten,utbrott;uniform vec3 topp,dis,sken,nara;uniform vec4 vulkan;uniform vec3 hal;varying vec3 vD;
 float kulle_(float az,float f,float h,float s){float n=n3(vec3(az*f+s,s,2.))*.7+n3(vec3(az*f*3.1+s,s,7.))*.3;return h*(.45+.75*n);}
+float kaps_(vec2 p,vec2 a,vec2 b){vec2 q=p-a,s=b-a;return length(q-s*clamp(dot(q,s)/dot(s,s),0.,1.));}
+// En målad form med mörk kant runt om: d är avståndet och r hur tjock den är.
+void mala_(inout vec3 c,float d,float r,vec3 f){c=mix(c,vec3(.25,.17,.2),1.-smoothstep(r+.07,r+.1,d));c=mix(c,f,1.-smoothstep(r-.02,r+.01,d));}
 void main(){vec3 d=normalize(vD);float el=asin(clamp(d.y,-1.,1.)),az=atan(d.x,-d.z),pensel=n3(d*vec3(5.,17.,5.))-.5;
 vec3 c=mix(dis,topp,smoothstep(-.02,.6,el+pensel*.1));
 // Morgonljuset bakom vulkanen.
@@ -55,14 +58,22 @@ if(abs(kp.x)<.75&&kp.y>-.4&&kp.y<1.05)for(int k=0;k<18;k++){float q=float(k),s1=
 vec2 gp=vec2((s2-.5)*(.5+.7*utbrott)*e,(.5+.75*s3)*(.35+.65*utbrott)*(2.1*e-2.3*e*e)-.04);float gr=(.02+.026*s1)*(1.-.45*e)*(.55+.45*utbrott);
 c=mix(c,mix(vec3(1.,.86,.45),vec3(1.,.38,.14),e*1.15),(1.-smoothstep(gr*.72,gr,length(kp-gp)))*smoothstep(1.,.82,e)*smoothstep(0.,.1,utbrott));}}
 // Djungelns trädtoppar i tre lager, med dimma mellan dem.
-for(int k=0;k<3;k++){float q=float(k),h=kulle_(az,7.+q*4.,.072-q*.026,q*5.+1.),b=abs(sin(az*(38.+q*17.)+n3(vec3(az*20.,q,1.))*5.))*.009*(1.+q*.4);h+=b-.012;
+for(int k=0;k<3;k++){float q=float(k),h=kulle_(az,7.+q*4.,.072-q*.026,q*5.+1.),b=abs(sin(az*(38.+q*17.)+n3(vec3(az*20.,q,1.))*5.))*.009*(1.+q*.4)+(n3(vec3(az*(130.+q*40.),q,4.))-.5)*.006;h+=b-.012;
 if(el<h){vec3 lf=mix(dis,nara,.24+.17*q);c=mix(lf*(1.+.1*smoothstep(h-.016,h,el)),dis,smoothstep(h-.004,h-.06,el)*.94);}}
-// Helikoptern: en liten gul prick på en klippa.
-if(vulkan.w>.0002){vec2 hp=vec2(az-vulkan.x-vb*.36,el-vt*.36)/vulkan.w;float kant=1.9-hp.y*.16+sin(hp.y*3.)*.12;
-if(hp.y<-.75&&hp.y>-9.&&abs(hp.x)<kant)c=mix(hp.x<-.3?vec3(.62,.5,.5):vec3(.46,.36,.44),dis,clamp(-hp.y*.085-.08,0.,1.));if(hp.y<-.7&&hp.y>-1.02&&abs(hp.x)<kant+.14)c=vec3(.42,.6,.3);
-float kr=length(hp*vec2(.8,1.1)),lj=step(kr,.98);c=mix(c,vec3(.27,.2,.24),lj);if(hp.x>.5&&hp.x<2.05&&abs(hp.y-.1)<.24)c=vec3(.27,.2,.24);if(hp.x>.5&&hp.x<1.95&&abs(hp.y-.1)<.15)c=vec3(.93,.64,.1);
-if(kr<.86)c=mix(vec3(.93,.62,.1),vec3(1.,.82,.22),smoothstep(-.5,.4,hp.y));if(length((hp-vec2(-.5,.12))*vec2(1.,1.1))<.36)c=vec3(.62,.88,.94);
-if(abs(hp.y-1.06)<.09&&abs(hp.x)<1.75||abs(hp.x)<.08&&hp.y>.8&&hp.y<1.06||abs(hp.x-1.95)<.08&&abs(hp.y-.2)<.5||abs(hp.y+.72)<.07&&abs(hp.x)<.95)c=vec3(.27,.2,.24);}
+// Helikoptern: gammal och gul på en hög klippa, som växer ner i dimman. Den syns som en prick från marken och nära i kikaren i scenen dit.
+if(vulkan.w>.0002){vec2 hp=vec2(az-vulkan.x-vb*.36,el-vt*.36)/vulkan.w;float ner=-hp.y-.78;
+if(abs(hp.x)<4.&&ner>-.4&&ner<13.){float sida=step(0.,hp.x),bred=1.7+.13*ner+.2*sin(ner*1.7+sida*2.)+.5*(n3(vec3(ner*1.3,sida*5.,3.))-.5),r1=n3(vec3(hp.x*.9,ner*2.4,4.)),k=hp.x/bred,rot=smoothstep(13.,5.,ner+r1*2.);
+if(abs(k)<1.&&ner>0.){vec3 kl=mix(vec3(.43,.33,.44),vec3(.72,.6,.56),smoothstep(.3,-.35,k+(r1-.5)*.8));kl*=.86+.24*smoothstep(.3,.6,n3(vec3(hp.x*2.2+sin(ner*.9)*.4,ner*.22,8.)));kl=mix(kl,vec3(.27,.2,.28),smoothstep(bred-.13,bred-.05,abs(hp.x))*.8);
+// Lianer hänger ner från gräset.
+float li=hp.x*1.7+sin(ner*1.3)*.1;kl=mix(kl,vec3(.25,.42,.27),(1.-smoothstep(.1,.15,abs(fract(li)-.5)))*step(ner,.7+2.8*h3(vec3(floor(li),1.,2.))));c=mix(c,mix(kl,dis,.12),rot);}
+float gras=.3+.14*sin(hp.x*7.)+.08*sin(hp.x*17.+1.);if(abs(hp.x)<1.95&&ner>-.12-.05*sin(hp.x*9.)&&ner<gras)c=mix(ner>gras-.1?vec3(.2,.3,.2):vec3(.33,.5,.27),vec3(.56,.72,.36),smoothstep(.2,-.05,ner));}
+if(length(hp-vec2(.1,.2))<2.7){
+mala_(c,kaps_(hp,vec2(-.95,-.74),vec2(.95,-.74)),.05,vec3(.5,.34,.24));mala_(c,min(kaps_(hp,vec2(-.45,-.4),vec2(-.6,-.72)),kaps_(hp,vec2(.45,-.4),vec2(.6,-.72))),.04,vec3(.5,.34,.24));
+mala_(c,kaps_(hp,vec2(.6,.1),vec2(2.05,.36))-.12*smoothstep(1.9,.7,hp.x),.1,vec3(.93,.62,.18));mala_(c,length((hp-vec2(2.1,.52))*vec2(1.5,.85))-.12,.24,vec3(.88,.38,.28));
+mala_(c,kaps_(hp,vec2(0.,.7),vec2(0.,1.12)),.07,vec3(.45,.4,.44));
+float kr=length(hp*vec2(.8,1.08));mala_(c,kr-.4,.46,mix(vec3(.86,.5,.14),vec3(1.,.8,.24),smoothstep(-.55,.35,hp.y+(n3(vec3(hp*2.,5.))-.5)*.5)));
+float gl=length((hp-vec2(-.52,.14))*vec2(1.,1.08));if(kr<.84)mala_(c,gl,.42,mix(vec3(.45,.74,.8),vec3(.86,.97,.98),smoothstep(.12,.0,abs(hp.x+hp.y*.6+.5)-.06)));
+mala_(c,min(kaps_(hp,vec2(-1.85,1.27),vec2(-.12,1.16)),kaps_(hp,vec2(.12,1.16),vec2(1.85,1.24))),.075,vec3(.74,.48,.27));}}
 // Nedanför horisonten, dit marken inte når. botten är vinkeln där marken har försvunnit i diset.
 float eld=smoothstep(.62,.86,glod);
 if(el<.015){float ner=clamp(-el/botten,0.,1.);

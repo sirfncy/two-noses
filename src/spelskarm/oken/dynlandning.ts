@@ -11,6 +11,7 @@ import { Sloja, tackt } from '../kontor/slojan';
 import { akPa, Luftvag, SLAP, slapet, stjarnton, TJOCK, type Akare } from '../kontor/stjarnvag';
 import { handtaget, packadKasse } from '../kontor/vaskan';
 import { ljud, tonen } from '../ljud';
+import { Rok } from '../rok';
 import { Langsvans } from '../svans';
 import type { Varldsvy } from '../varldsvy';
 import type { Framkomst, Utsikt } from '../vy';
@@ -55,14 +56,17 @@ const RUNT: Nyckel[] = [
   [-0.5, [2.5, 10.5, -1.4], [0, 1, 44]], [1.4, [2.35, 11, -1], [-1, 1.2, 44]], [NEDSLAG - 0.3, [2.05, 11.5, 0.6], [-1, 1, 44]], [NEDSLAG + 0.45, [1.75, 11.5, 2], [0, 0.8, 42]], [3.9, [0.9, 11.4, 4], [4, 0.6, 42]], [4.5, [0.35, 11, 4.4], [8, 0.6, 42]],
   [UPPE - 0.2, [0.8, 11.5, 3.4], [3, 1, 40]], [(UPPE + NERE) / 2, [1.45, 13, 2.7], [0.5, 1.4, 40]], [NERE + 0.4, [1, 11.5, 3.6], [3, 0.8, 40]], [LAND.broms, [1.5, 9.6, 3.2], [2, 0.8, 38]], [LAND.still, [2.15, 8.2, 2.7], [0.2, 0.7, 36]], [LAND.spring, [2.3, 7.8, 2.6], [0, 0.6, 36]], [LAND.slut, [2.3, 7.8, 2.6], [0, 0.6, 36]],
 ];
-const NATTSAND = new THREE.Color('#6f6bb0'), DAGSAND = new THREE.Color('#f6cd98'), sand = new THREE.Color();
+const NATTSAND = new THREE.Color('#6f6bb0'), DAGSAND = new THREE.Color('#eba765'), NATTMOLN = new THREE.Color('#dfc6cb'), DAGMOLN = new THREE.Color('#ffe0b8'), sand = new THREE.Color();
 
 export class Dynlandning implements Framkomst, Filmen {
   t = 0;
   fore: HundLage[];
   readonly kassen = packadKasse();
   readonly stjarnan = new Fallstjarna();
-  /** Sanden som sprutar åt sidorna, och kamelen som ligger mitt i vägen och sover. */
+  /** Sanden som sprutar åt sidorna: moln som rullar bort och små korn. Sedan kamelen som ligger mitt i vägen och sover. */
+  private moln = new Rok();
+  private molnTid = 0;
+  private molnNr = 0;
   private spruta = new Korn(110, false);
   readonly kamel: Kamelbild;
   private svans: Langsvans;
@@ -86,7 +90,7 @@ export class Dynlandning implements Framkomst, Filmen {
     this.kamel = kamelen(djur, 1, 1.05);
     this.kamel.g.position.copy(p);
     this.kamel.g.rotation.y = atan2(fram.x, fram.z) - Math.PI / 2;
-    vy.rot.add(this.kamel.g, this.kassen, this.stjarnan.g, this.spruta.g, this.svans.g, this.sloja.m);
+    vy.rot.add(this.kamel.g, this.kassen, this.stjarnan.g, this.moln.m, this.spruta.g, this.svans.g, this.sloja.m);
     djur.bygg(vy, p.z, 6);
     vy.film = true;
     film.nu = this;
@@ -184,6 +188,7 @@ export class Dynlandning implements Framkomst, Filmen {
     f.g.updateWorldMatrix(true, true);
     f.svans.visible = !this.svans.rita(f.svans.getWorldPosition(new V()), new V(0, 0.3, -1).applyQuaternion(f.g.quaternion), t < LAND.spring - 0.12 ? handtaget(this.kassen) : null, tid, dt);
     this.sanden(t);
+    this.molnen(t, dt);
     this.kamelens(t, tid);
     this.sloja.rita(tackt(t, 0, 1, 0.9), '#3d468f', '#1a1f52', this.kam.aspect, 30 + t * 2.2);
   }
@@ -209,7 +214,7 @@ export class Dynlandning implements Framkomst, Filmen {
   /** Sanden sprutar åt båda hållen där stjärnan plogar, mest vid nedslaget och när de bromsar. */
   private sanden(t: number) {
     const { spruta: q } = this, LIV = 0.85, F = 34;
-    sand.copy(NATTSAND).lerp(DAGSAND, gryning.nu);
+    sand.copy(NATTSAND).lerp(DAGSAND, klam(gryning.nu * 1.7));
     q.g.visible = t > NEDSLAG && t < LAND.still + LIV;
     if (!q.g.visible) return;
     for (let i = 0; i < q.antal; i++) {
@@ -218,10 +223,25 @@ export class Dynlandning implements Framkomst, Filmen {
       const pa = te > NEDSLAG && te < LAND.still && u > 0 && u < 1 && hojden(framkort(te)) < 0.1;
       if (!pa) { q.satt(i, 0, -50, 0, 0.001, sand, 0); continue; }
       const r = NERVAGEN.vid(s), slag = 1 + 1.3 * Math.exp(-(te - NEDSLAG) * 5) + 0.8 * Math.exp(-Math.abs(te - NERE) * 8) + 0.5 * mjuk(te, LAND.broms, LAND.broms + 0.5), fart = klam((LAND.still - te) / 1.2, 0.25, 1), d = u * LIV;
-      const x = r.p.x + r.sida.x * ute * (1.3 + d * (3 + 2 * slump(i, 1)) * slag * fart) + r.fram.x * d * 7 * fart, z = r.p.z + r.sida.z * ute * (1.3 + d * (3 + 2 * slump(i, 1)) * slag * fart) + r.fram.z * d * 7 * fart, y = yta(x, z) + 0.1 + (2.6 + 2.4 * slump(i, 2)) * slag * fart * d - 5.2 * d * d;
-      q.satt(i, x, max(y, yta(x, z) + 0.03), z, (0.1 + 0.26 * u) * (0.5 + 0.8 * slump(i, 3)), sand, 0.8 * (1 - u));
+      const bredd = ute * (2.1 + 0.8 * slump(i, 5) + d * (2 + 5 * slump(i, 1)) * slag * fart), langs = (slump(i, 6) - 0.7) * 2.6 + d * (3 + 9 * slump(i, 7)) * fart;
+      const x = r.p.x + r.sida.x * bredd + r.fram.x * langs, z = r.p.z + r.sida.z * bredd + r.fram.z * langs, y = yta(x, z) + 0.1 + (2.6 + 2.4 * slump(i, 2)) * slag * fart * d - 5.2 * d * d;
+      q.satt(i, x, max(y, yta(x, z) + 0.03), z, (0.03 + 0.06 * slump(i, 3) ** 2) * (1 - 0.6 * u), sand, 0.95 * (1 - u * u));
     }
     q.klart();
+  }
+
+  /** Molnen av sand rullar ut åt sidorna bakom stjärnan. Vid nedslaget, landningen och bromsen blir de större. */
+  private molnen(t: number, dt: number) {
+    const m = framkort(t), pa = t > NEDSLAG && t < LAND.still - 0.1 && hojden(m) < 0.1, slag = 1.5 * Math.exp(-max(0, t - NEDSLAG) * 4.5) + (t > NERE ? 1.1 * Math.exp(-(t - NERE) * 6) : 0) + 0.55 * mellan(t, LAND.broms - 0.1, LAND.still, 0.3), fart = klam((LAND.still - t) / 1.3, 0.12, 1);
+    // På natten är molnen lila som sanden, och de blir gula med den.
+    const farg = pa ? `#${sand.copy(NATTMOLN).lerp(DAGMOLN, gryning.nu).getHexString()}` : '';
+    this.molnTid = pa ? Math.min(this.molnTid + dt * (24 + 20 * slag), 6) : 0;
+    while (this.molnTid >= 1) {
+      this.molnTid--;
+      const n = this.molnNr++, ute = n % 2 ? 1 : -1, r = NERVAGEN.vid(m - 0.9 - 1.6 * slump(n, 1)), b = 1.3 + 0.7 * slump(n, 2), ut = (1.6 + 2.2 * slump(n, 3)) * (1 + 0.6 * slag) * fart, fram = (5 + 5 * slump(n, 4)) * fart, x = r.p.x + r.sida.x * ute * b, z = r.p.z + r.sida.z * ute * b;
+      this.moln.puff(new V(x, yta(x, z) + 0.08, z), [r.sida.x * ute * ut + r.fram.x * fram, 0.5 + (0.8 + 0.9 * slump(n, 5)) * (0.7 + 0.6 * slag) * fart, r.sida.z * ute * ut + r.fram.z * fram], (0.27 + 0.26 * slump(n, 6)) * (1 + 0.35 * slag) * (0.55 + 0.45 * fart), 0.6 + 0.35 * slump(n, 7), farg);
+    }
+    this.moln.steg(dt);
   }
 
   /** Kamelen sover mitt i vägen, hukar sig när de flyger över den, och tittar sedan länge efter dem medan den tuggar. */

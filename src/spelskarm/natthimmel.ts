@@ -6,12 +6,14 @@ import { BRUS, glsl, tiden } from './former';
  * Samma himmel syns från fjället, genom kabinens fönster och ute i rymden.
  */
 const HIMMEL = `uniform float tid,sken,luft,sol;uniform vec3 topp,dis;uniform vec4 mane;
-// Kratrar på en kula: x är botten, y är kanten och z är ljuset som faller på sluttningarna.
+// Kratrar på en kula: x är botten, y är kanten och strålarna runt de yngsta, och z är ljuset som faller på sluttningarna. Samma skålar som på marken i kapitlet.
 vec3 krat_(vec3 p,vec3 sl,float fro){vec3 i=floor(p-.5);vec3 r=vec3(0.);
 for(int a=0;a<2;a++)for(int b=0;b<2;b++)for(int c=0;c<2;c++){vec3 g=i+vec3(float(a),float(b),float(c));if(h3(g+fro)<.42)continue;
-vec3 o=p-g-.5-(vec3(h3(g+fro+3.),h3(g+fro+7.),h3(g+fro+11.))-.5)*.5;float R=.15+.27*h3(g+fro+17.),q=length(o)/R;if(q>1.48)continue;q+=(n3(p*5.)-.5)*.12;float v=dot(normalize(o),sl);
-r.x=max(r.x,1.-smoothstep(.72,.86,q));r.y=max(r.y,1.-smoothstep(.04,.2,abs(q-.98)));
-r.z+=-v*smoothstep(.5,.84,q)*(1.-smoothstep(.93,1.,q))*1.1+v*smoothstep(.98,1.05,q)*(1.-smoothstep(1.05,1.42,q))*.7;}return r;}
+vec3 o=p-g-.5-(vec3(h3(g+fro+3.),h3(g+fro+7.),h3(g+fro+11.))-.5)*.5,n=normalize(o);float R=.13+.27*h3(g+fro+17.),q=length(o)/R;if(q>2.7)continue;
+float ung=step(.7,h3(g+fro+23.))*step(R,.24);q*=1.+(n3(n*1.9+g*3.)-.5)*.34;float v=dot(n,sl);
+if(ung>.5&&q>1.)r.y=max(r.y,smoothstep(.5,.74,n3(n*4.2+g*7.))*(1.-smoothstep(1.,2.5,q))*.75);if(q>1.45)continue;
+r.x=max(r.x,1.-smoothstep(.8,.9,q));r.y=max(r.y,(1.-smoothstep(.015,.075,abs(q-.97)))*(.5+.5*smoothstep(-.5,.6,v*sign(q-.97))+.3*ung));
+r.z+=-v*smoothstep(.3,.86,q)*(1.-smoothstep(.9,.97,q))*1.2+v*smoothstep(.98,1.04,q)*(1.-smoothstep(1.04,1.36,q))*.55;}return r;}
 vec3 norr_(vec3 d){float az=atan(d.x,-d.z),el=asin(clamp(d.y,-1.,1.)),mot=az-atan(mane.x,-mane.z);vec3 s=vec3(0.);
 for(int i=0;i<3;i++){float f=float(i),v=az*(1.1+f*.35)+f*2.3+tid*.03*(f-1.);
 float kant=.17+f*.13+.05*sin(v*1.9+tid*.2+f*1.7)+.03*sin(v*5.3-tid*.27+f*3.)+.2*exp(-mot*mot*3.),u=el-kant;if(u<-.004)continue;
@@ -42,7 +44,7 @@ vec3 q=krat_(y*2.1*exp(j*.916),Ly,j*22.+1.);vikt*=i==0?1.:i==1?.85:.7;k=vec3(max
 float e1=7.*exp((bas+1.)*.916),e2=e1*2.5;vec3 yr=vec3(y.x*.8+y.z*.6,y.y*.7+y.x*.5,y.z*.8-y.x*.6);float korn=mix((n3(y*e1)+n3(yr*e1*1.7))*.5,(n3(y*e2)+n3(yr*e2*1.7))*.5,del);
 vec3 g=mix(${glsl('#cfd1e0')},${glsl('#a7a9c2')},hav*.8);g=mix(g,${glsl('#e4e6f1')},smoothstep(.55,.8,n3(y*vec3(9.,3.,9.)))*.35);
 g*=1.-nara*.14*smoothstep(.36,.66,korn);
-g=mix(g,${glsl('#8f91aa')},k.x*.6);g=mix(g,${glsl('#eceefa')},k.y*.6);g*=1.+clamp(k.z,-1.,1.)*mix(.3,.12,luft);
+g=mix(g,${glsl('#85869f')},k.x*.55);g=mix(g,${glsl('#f1f1fb')},min(1.,k.y)*.72);g*=1.+clamp(k.z,-1.,1.)*mix(.3,.12,luft);
 float ljus=smoothstep(-.25,.45,dot(l,L)+(n3(y*7.)-.5)*.16);
 g=mix(g*vec3(.3,.3,.48),g*1.04,mix(ljus,1.,max(luft,sol)));
 g=mix(g,mix(${glsl('#fff6d8')},${glsl('#ecd9a6')},1.-dot(g,vec3(.333))*1.15+.1),luft);

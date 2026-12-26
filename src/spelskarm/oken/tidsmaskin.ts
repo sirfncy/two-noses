@@ -44,7 +44,7 @@ float a=platt?vQ.x:atan(vQ.x,vQ.z)*2.3,q=a/.268,id=floor(q),fr=fract(q),ka=min(f
 diffuseColor.rgb*=(.8+.2*h3(vec3(id,2.,5.))+.26*adr)*mix(.52,1.,smoothstep(.004,.026,ka));
 }
 // Lamporna inne färgar allt därinne varmt.
-if(vA<1.5)glod+=diffuseColor.rgb*vec3(.46,.31,.14)*lampa*step(rr,2.27)*step(.25,vQ.y)*step(vQ.y,2.99);
+if(vA<1.5)glod+=diffuseColor.rgb*vec3(.86,.64,.38)*lampa*step(rr,2.27)*step(.25,vQ.y)*step(vQ.y,2.99);
 // Lyktorna vid dörren lyser upp framsidan, och skenet ur rutorna kanten runt dem.
 if(rr>2.2){vec3 ly=vec3(abs(vQ.x),vQ.yz)-vec3(.96,2.42,2.32);glod+=diffuseColor.rgb*vec3(1.05,.68,.3)*lampa/(1.+1.7*dot(ly,ly));}`, {
   huvud: 'varying float vA;uniform float lampa;', uniformer: { lampa: kabinljus }, horn: ['attribute float amne;varying float vA;\n', 'vA=amne;\n'],
@@ -168,7 +168,10 @@ export class Kabin {
     // Taket: listen, fjällen, spröten och plattan där statyn sitter.
     bak.push(av(2, svarv([[R - 0.14, VAGG - 0.06], [R + 0.08, VAGG - 0.06], [R + 0.2, VAGG + 0.03], [R + 0.2, VAGG + 0.09], [R + 0.08, VAGG + 0.12], [R - 0.14, VAGG + 0.1]], (_x, y) => (y > VAGG + 0.05 ? MASSINGLJUS : MASSING), 44)));
     const kupol: [number, number][] = [[R + 0.12, 3.03], [R + 0.03, 3.16], [2.06, 3.38], [1.72, 3.55], [1.36, 3.68], [1.12, 3.75]];
-    bak.push(av(4, svarv(kupol, '#3a66c9', 44), 0.6), av(1, svarv([[0.02, 2.99], [R - 0.12, 2.97]].reverse() as [number, number][], VAL, 30), 0));
+    bak.push(av(4, svarv(kupol, '#3a66c9', 44), 0.6), av(1, svarv([[0.02, 2.99], [R - 0.12, 2.97]], VALLJUS, 30), 0));
+    // Innertaket är av bräder, med spröt av mässing som möts i en rosett över timglaset.
+    for (let k = 0; k < 8; k++) { const a = ((k + 0.5) * P) / 4; bak.push(av(2, ror([[sin(a) * 0.3, 2.955, cos(a) * 0.3], [sin(a) * (R - 0.16), 2.93, cos(a) * (R - 0.16)]], 0.04, MASSING, 2, 6), 0.6)); }
+    bak.push(av(2, svarv([[0.01, 2.86], [0.16, 2.88], [0.32, 2.93], [0.36, 2.98]], (_x, y) => (y < 2.9 ? MASSINGLJUS : MASSING), 24), 0.6), ...[0.95, 1.6].map((r) => av(2, pa(ring(r, 0.03, MASSINGMORK, P * 2, [5, 40]), 0, 2.95, 0, [P / 2, 0, 0]), 0.5)));
     for (let k = 0; k < 8; k++) { const a = ((k + 0.5) * P) / 4; bak.push(av(2, ror(kupol.map(([r, y]): V3 => [sin(a) * (r + 0.02), y + 0.02, cos(a) * (r + 0.02)]), 0.05, MASSING, 12, 6), 0.7)); }
     bak.push(av(2, svarv([[1.1, 3.72], [1.18, 3.74], [1.18, KABIN.topp - 0.04], [1.12, KABIN.topp], [0.01, KABIN.topp]], (_x, y) => (y > 3.86 ? MASSINGLJUS : MASSING), 30)));
     // Lyktorna vid dörren.
@@ -179,7 +182,8 @@ export class Kabin {
     // ---------- Inne ----------
     const [tx, tz] = INNE.timglas;
     bak.push(av(2, pa(svarv([[0.62, 0], [0.7, 0.02], [0.7, 0.1], [0.6, 0.15], [0.01, 0.15]], (_x, y) => (y > 0.08 ? MASSINGLJUS : MASSING), 28), tx, G0, tz)), av(2, pa(svarv([[0.01, 0], [0.6, 0], [0.7, 0.05], [0.7, 0.12], [0.62, 0.16], [0.01, 0.16]], MASSING, 28), tx, TIMY + 1.64, tz)));
-    for (let i = 0; i < 3; i++) { const a = (i / 3) * P * 2 + P; bak.push(av(1, pa(svarv([[0.045, 0], [0.075, 0.2], [0.05, 0.5], [0.085, 0.82], [0.05, 1.14], [0.075, 1.44], [0.045, 1.64]], VALLJUS, 10), tx + sin(a) * 0.58, TIMY, tz + cos(a) * 0.58))); }
+    const pelaren = new THREE.SplineCurve(([[0.045, 0], [0.075, 0.2], [0.05, 0.5], [0.085, 0.82], [0.05, 1.14], [0.075, 1.44], [0.045, 1.64]] as const).map(([r, y]) => new THREE.Vector2(r, y))).getPoints(24).map((p): [number, number] => [p.x, p.y]);
+    for (let i = 0; i < 3; i++) { const a = (i / 3) * P * 2 + P; bak.push(av(1, pa(svarv(pelaren, VALLJUS, 12), tx + sin(a) * 0.58, TIMY, tz + cos(a) * 0.58))); }
     // Tavlan med bilder på timglaset, som en halv sol. Bakom den en krans av strålar.
     const ty = TIMY + 1.78, tavla = (r: number, h: number, f: string): G => farga(new THREE.ExtrudeGeometry(new THREE.Shape().moveTo(-r, 0).absarc(0, 0, r, P, 0, true).lineTo(-r, 0), { depth: h, bevelEnabled: false, curveSegments: 26 }), f), vid = (g: G, x = 0, y = 0, z = 0): G => pa(pa(g, x, y, z), tx, ty, tz + 0.06, [-0.12, 0, 0], [1.16, 1.16, 1.16]);
     bak.push(av(2, vid(tavla(0.74, 0.1, MASSING))), av(0, vid(tavla(0.67, 0.02, '#fff3d6'), 0, 0.02, 0.1), 0.3), av(2, vid(pa(cyl(0.1, 0.1, 0.14, MASSINGLJUS, 14), 0, 0, 0, [P / 2, 0, 0]), 0, 0.03, 0.12), 0.6));

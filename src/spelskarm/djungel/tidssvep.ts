@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { boll, BRUS, cyl, farga, ihop, kantad, kontur, malat, pa, ror, sak, slump, svarv, tiden, utanSkugga } from '../former';
+import { boll, BRUS, farga, ihop, kantad, kontur, malat, pa, ror, sak, slump, svarv, tiden, utanSkugga } from '../former';
 import { blanda, klam, mjuk } from '../kameravag';
 import { Samling } from '../kontor/samling';
 import { STEN } from '../oken/farg';
@@ -42,7 +42,18 @@ for(int k=0;k<2;k++){float q=float(k),dyn=.05+.05*rad(az,2.2+q,q*4.+1.)-q*.05,be
 float h=mix(mix(dyn,berg,is),trad,gront);
 if(el<h){float ner=smoothstep(h,h-.12,el);vec3 f=mix(mix(vec3(.95,.62,.28),vec3(.42,.3,.5),kvall*.7+.5*(1.-dag)*(1.-kvall)),mix(vec3(.96,.99,1.),vec3(.45,.68,.88),smoothstep(.35,.65,n3(vec3(az*22.,el*30.,q)))),is);
 f=mix(f,vec3(.16,.42,.25),gront);c=mix(mix(f,dis,.42-.3*q),mix(f,dis,.62-.25*q),ner);}}
-if(el<-.06)c=mix(c,mix(mix(mix(vec3(.93,.62,.3),vec3(.4,.27,.42),kvall*.8),vec3(.86,.95,1.),is),vec3(.24,.5,.25),gront),smoothstep(-.06,-.3,el)*.8);
+// Djungeln: solstrålar uppifrån, stammar i diset och mörkare lövverk ju närmare det är.
+if(gront>.02){float lager=0.;vec3 dj=c;
+for(int i=0;i<4;i++){float q=float(i),f=6.+q*1.7,x=az*f+q*3.7,id=floor(x),br=.09+.13*h3(vec3(id,q,1.)),st=abs(fract(x)-.5+.18*(h3(vec3(id,q,2.))-.5)+.05*sin(el*5.+id)),rot=exp(-max(0.,el+.16)*9.)*.06,stam=(1.-smoothstep(br+rot,br+rot+.016,st))*step(.3,h3(vec3(id,q,3.)));
+vec3 fs=mix(vec3(.62,.8,.6),vec3(.16,.33,.24),(q+.4)/4.);fs*=.92+.2*smoothstep(.02,-.05,(fract(x)-.5));dj=mix(dj,fs,stam*.92);
+// Buskar och ormbunkar längst ner och kronor högst upp i samma lager.
+float ner=-.02-q*.05+.1*rad(az,9.+q*5.,q*3.+20.)+.02*abs(sin(az*(60.+q*23.))),upp=.5-q*.05-.1*rad(az,3.4+q*2.,q*5.+30.)-(.045+.012*q)*abs(sin(az*(13.+q*5.)+q*2.+n3(vec3(az*6.,q,5.))*3.))-.012*abs(sin(az*(61.+q*19.)));
+float blad=max(1.-smoothstep(ner-.003,ner+.003,el),smoothstep(upp-.004,upp+.004,el));dj=mix(dj,mix(fs,vec3(.72,.86,.6),(.5-q*.12)*smoothstep(ner-.1,ner,el)*step(el,.2)),blad);
+// Dis mellan lagren.
+dj=mix(dj,vec3(.76,.88,.64),(.2-.04*q)*smoothstep(.34,-.1,el));}
+float str=n3(vec3((az+el*.42)*9.,1.,3.))*.65+n3(vec3((az+el*.42)*23.,4.,tid*.05))*.35;dj+=vec3(1.,.95,.6)*smoothstep(.5,.78,str)*smoothstep(-.18,.5,el)*.3;
+c=mix(c,dj,gront);}
+if(el<-.06)c=mix(c,mix(mix(mix(vec3(.93,.62,.3),vec3(.4,.27,.42),kvall*.8),vec3(.86,.95,1.),is),vec3(.2,.42,.26),gront),smoothstep(mix(-.06,-.24,gront),mix(-.3,-.6,gront),el)*.8);
 c*=.965+.07*n3(d*40.);gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }`,
@@ -123,7 +134,14 @@ export class Skott {
         if (z > 5.5 - k) continue;
         const f = i % 3 === 0 ? pa(jattetrad(34, 1.1, i + k), 0, -12, 0) : i % 3 === 1 ? pa(lov(3.4, i * 3 + k, 0.6, undefined, 1), 0, 12 + slump(i, 4) * 4, 0) : k ? pa(storblad_(6, i + k, 6), 0, 5, 0) : pa(ormbunke(4.6, i + k, 9), 0, 6.4, 0);
         d.push(pa(f, x, 0, z, [0, i * 1.3, 0]));
-        if (i % 3 === 1) d.push(kantad(pa(cyl(0.4, 0.75, 26, '#8a6242', 9), x, 0.4, z)));
+        const stam = i % 3 === 1 ? 0.55 : 0.95, mot = Math.atan2(-x, 14 - z);
+        if (i % 3 === 1) d.push(kantad(pa(farga(new THREE.CylinderGeometry(0.4, 0.75, 26, 9, 10), (vx, vy, vz) => (sin(vy * 0.9 + vx * 3 + k) + sin(vz * 4 + vy * 0.4 + i) > 0.9 ? '#7f9a4a' : vy > 3 ? '#8a6242' : '#74503a')), x, 0.4, z)), kantad(ror(Array.from({ length: 9 }, (_, n): V3 => { const v = n * 0.9 + i, r = 0.72 - n * 0.02; return [x + sin(v) * r, 2 + n * 1.5, z + cos(v) * r]; }), 0.09, '#6fa84a', 18, 4), 0.6));
+        // Kronan högst upp, och ormbunkar som växer på stammarna på väg dit.
+        if (i % 3 === 0) d.push(pa(lov(3.1, i * 5 + k, 0.62, undefined, 1), x, 21.4, z));
+        if (i % 3 < 2) for (let n = 0; n < 3; n++) {
+          const y = 7.4 + n * 3.4 + slump(i + n, k) * 1.8, v = mot + (n % 2 ? 0.9 : -0.8), ut = stam;
+          d.push(pa(ormbunke(2 + slump(i, n) * 0.8, i * 3 + n + k, 7), x + sin(v) * ut * 0.9, y, z + cos(v) * ut * 0.9, [0.5 * cos(v), i, -0.5 * sin(v)]));
+        }
       }
       const m = utanSkugga(sak(ihopd(d), 0.055));
       m.position.y = -9;

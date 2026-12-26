@@ -143,7 +143,7 @@ export class Nedslag implements Framkomst, Filmen {
     m.lerp(hemma.addScaledVector(framat, 17), hem);
     kam.position.copy(p);
     kam.lookAt(m);
-    kam.fov = blanda(blanda(40, 36, hem), 8, zoom);
+    kam.fov = blanda(blanda(40, 36, hem), 5.4, zoom);
     kam.updateMatrixWorld();
     this.kam.copy(kam);
     const dx = m.x - p.x, dz = m.z - p.z, l = hypot(dx, dz) || 1, ga = Math.min(13, l);
