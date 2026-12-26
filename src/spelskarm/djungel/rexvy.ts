@@ -32,13 +32,13 @@ export function rex(s: Scen): Del {
   for (let i = 0; i < 15; i++) { const a2 = i * 2.4, r = 0.7 + slump(i, 3) * 1.1; guld.push(kantad(pa(farga(new THREE.DodecahedronGeometry(0.2 + slump(i, 5) * 0.12), ['#ffd55e', '#ff9ab8', '#8fd8e8', '#fff0c0'][i % 4]), Math.cos(a2) * r, 0.75 - r * 0.32, Math.sin(a2) * r, [i, i * 2, 0]), 0.7)); }
   fast.stort.lagg(ihop(guld), D.hog.x, 0, D.hog.z);
   // Klor och ben från middagar ligger runt om, och två stora stenar som den lutar sig mot.
-  for (const [x, z, r, h] of [[-5.4, -587.4, 1.7, 2.2], [5.2, -587.6, 1.5, 1.8], [-8.6, -584, 0.9, 0.9]] as const) fast.stort.lagg(mossten(r, h, Math.round(x * 3), [VULKAN.mork, VULKAN.mellan, VULKAN.ljus]), x, 0, z);
+  for (const [x, z, r, h] of [[-5.4, -618.4, 1.7, 2.2], [5.2, -618.6, 1.5, 1.8], [-8.6, -615, 0.9, 0.9]] as const) fast.stort.lagg(mossten(r, h, Math.round(x * 3), [VULKAN.mork, VULKAN.mellan, VULKAN.ljus]), x, 0, z);
   // Den följer med i jakten och står kvar vid jättens stam, så den ritas hela vägen.
-  sam.bygg(vy, (-571 + d.jakt.d.ut) / 2, -571 - d.jakt.d.ut);
+  sam.bygg(vy, (-602 + d.jakt.d.ut) / 2, -602 - d.jakt.d.ut);
   // Ringarna som går ut i marken: en vall av sten och damm.
   const vall = Array.from({ length: 3 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(0.93, 1.07, 72, 1).rotateX(-P / 2), new THREE.MeshBasicMaterial({ color: '#fff0c8', transparent: true, opacity: 0.9, depthWrite: false })); m.position.set(D.stamp[0], 0.07, D.stamp[1]); m.renderOrder = 3; vy.rot.add(m); return m; });
   const klumpar = new Samling(0.04), klump = Array.from({ length: 26 }, (_, n) => klumpar.lagg(vy, [mossten(0.26 + slump(n, 2) * 0.14, 0.4, n)], 0, -2, D.stamp[1]));
-  klumpar.bygg(vy, -576, 30);
+  klumpar.bygg(vy, -607, 30);
   const takt = new Taktring(0.95, 'skall'), skallknapp = knappover(vy, 'skall', 0, 0, 0, 0.76), dragknapp = knappover(vy, 'klibb', 0, 0, 0, 0.76), hogknapp = [knappover(vy, 'skall', D.hog.x - 0.8, 4.6, D.hog.z, 0.7), knappover(vy, 'klibb', D.hog.x + 0.8, 4.6, D.hog.z, 0.7)], drag = new Tassplats(vy, 'klibb', D.tagg[0] + 0.7, 0, D.tagg[1] + 2.2, 'flera', 1, 1.2, 3);
   vy.rot.add(takt.g);
   const spets = new THREE.Vector3(D.tagg[0], 1, D.tagg[1]);
@@ -66,7 +66,7 @@ export function rex(s: Scen): Del {
   }
   return {
     rita(_bild, t, dt) {
-      if (!nara(vy, -564, d.jakt.d.ut, 44, 44)) return;
+      if (!nara(vy, -595, d.jakt.d.ut, 44, 44)) return;
       if (d.jakt.lage !== 'vantar') {
         jakten?.rex(q, t, dt);
         tagg.visible = false;
@@ -125,10 +125,10 @@ export function rex(s: Scen): Del {
       klump.forEach((g, n) => { const r = R.ringar[n % 2 ? 0 : R.ringar.length - 1], a2 = (n / 26) * P * 2; g.visible = !!r; if (r) g.position.set(r.x + Math.cos(a2) * r.r, 0.05 + Math.max(0, Math.sin(n * 3 + r.r * 2)) * 0.3 * (1 - mjuk(r.r, 7, 10.5)) - mjuk(r.r, 9, 10.5) * 0.5, r.z + Math.sin(a2) * r.r), g.rotation.set(r.r, n, r.r * 1.3); });
       const iRatt = R.lyft <= 0 && R.stampat && R.fot === 0;
       skallknapp.g.position.set(D.tagg[0] - 0.5, 2.9, D.tagg[1] + 0.6);
-      skallknapp.rita(t, dt, arg && R.yr <= 0 && (iRatt || (R.sista && H[stor].fast === 'tagg')) && H[liten].z < -568, Math.hypot(H[liten].x - D.tagg[0], H[liten].z - D.tagg[1]) < 4.4 && (iRatt || R.ifran < 0.3));
+      skallknapp.rita(t, dt, arg && R.yr <= 0 && (iRatt || (R.sista && H[stor].fast === 'tagg')) && H[liten].z < -599, Math.hypot(H[liten].x - D.tagg[0], H[liten].z - D.tagg[1]) < 4.4 && (iRatt || R.ifran < 0.3));
       dragknapp.g.position.set(spets.x + 0.9, spets.y + 1.5, spets.z);
       dragknapp.rita(t, dt, arg && R.fot > 0.6 && H[stor].fast !== 'tagg', Math.hypot(H[stor].x - D.tagg[0], H[stor].z - D.tagg[1]) < 3);
-      drag.rita(t, dt, arg && H[stor].z < -568, H[stor].fast === 'tagg', H[stor].fast === 'tagg', R.drag + Math.min(0.99, R.drar));
+      drag.rita(t, dt, arg && H[stor].z < -599, H[stor].fast === 'tagg', H[stor].fast === 'tagg', R.drag + Math.min(0.99, R.drar));
       takt.g.position.set(D.tagg[0], 2.6, D.tagg[1] + 1.1);
       motkameran(takt.g);
       takt.rita(dt, arg && R.sista && R.lyft > 0 && H[stor].fast === 'tagg', 1 - ((R.uppe / (N.takt * 2)) % 1 === 0 ? 0 : 1 - ((R.uppe / (N.takt * 2)) % 1)), sedan.fot);

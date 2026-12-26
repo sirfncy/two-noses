@@ -9,7 +9,7 @@ import { mot, spelare, stall } from './spela';
 
 /** Det som bara händer när människor spelar: fel hund först, tryck i otakt och en som är långt före. Datorns hundar gör alltid allt i rätt ordning, så inget annat prov ser det. */
 const { skapa, vidSkal, skalFore } = spelare(djungeln);
-const ALLA = ['melonen', 'melonvagen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'klubban', 'ritten', 'agget', 'chilin', 'lianerna', 'rexen', 'jakten', 'lavan', 'plattan', 'bonorna'];
+const ALLA = ['melonen', 'melonvagen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'klubban', 'ritten', 'agget', 'rovodlorna', 'chilin', 'lianerna', 'rexen', 'jakten', 'lavan', 'plattan', 'bonorna'];
 const vid = (id: string, skal = skalFore(id)) => skapa(vidSkal(skal, ALLA.slice(0, ALLA.indexOf(id))));
 const kor = (v: Varld, sekunder: number, styr: (n: number) => [Styrning, Styrning], till?: () => boolean) => { let n = 0; for (; n < sekunder / INST.steg && !till?.(); n++) v.steg(styr(n)); return n * INST.steg; };
 const tva = (v: Varld, sekunder: number, id: string) => { const k = [new Kompis(true), new Kompis(true)]; return kor(v, sekunder, () => [k[0].las(v, 0), k[1].las(v, 1)], () => v.moment()?.id !== id); };
@@ -18,16 +18,16 @@ const gunga = (v: Varld, i: 0 | 1): Styrning => {
   const L = iDjungeln(v).lian, n = L.nr(i), h = v.hundar[i];
   if (n < 0) return { ...STILLA, formaga: +(!h.ombord && v.stegNr % 30 === 0) };
   const { w } = L.l[n];
-  return { ...STILLA, z: Math.sign(w), hopp: +(w < 0 && (L.nar(n, i) || L.landning(n, i).z < -554.6)) };
+  return { ...STILLA, z: Math.sign(w), hopp: +(w < 0 && (L.nar(n, i) || L.landning(n, i).z < -585.6)) };
 };
 
 test('lianerna: Kåda kommer aldrig över ensam, så att Echo blir kvar', async () => {
   const v = await vid('lianerna'), L = iDjungeln(v).lian;
-  stall(v, 0, -1.7, -533.6);
-  stall(v, 1, 1.7, -533.6);
+  stall(v, 0, -1.7, -564.6);
+  stall(v, 1, 1.7, -564.6);
   kor(v, 30, () => [STILLA, gunga(v, 1)]);
   expect(L.over).toEqual([false, false]);
-  expect(v.hundar[1].z).toBeGreaterThan(-556);
+  expect(v.hundar[1].z).toBeGreaterThan(-587);
   // Och det går att klara tillsammans efteråt.
   expect(tva(v, 60, 'lianerna')).toBeLessThan(45);
 }, 60000);
@@ -36,13 +36,13 @@ test('lianerna: från den tjocka når båda fram eller ingen, när de än släpp
   let fram = 0, bort = 0;
   for (let vinkel = -0.95; vinkel < -0.1; vinkel += 0.05) for (const w of [-0.4, -0.8, -1.2]) {
     const v = await vid('lianerna'), L = iDjungeln(v).lian;
-    stall(v, 0, -0.8, -515);
-    stall(v, 1, 0.8, -515);
+    stall(v, 0, -0.8, -546);
+    stall(v, 1, 0.8, -546);
     kor(v, 3, () => { const s = { ...STILLA, formaga: +(v.stegNr % 30 === 0) }; return [s, s]; }, () => L.l[2].pa.length === 2);
     Object.assign(L.l[2], { v: vinkel, w });
     v.steg([{ ...STILLA, hopp: 1 }, { ...STILLA, hopp: 1 }]);
     kor(v, 6, () => [STILLA, STILLA], () => v.hundar.every((h) => h.paMarken));
-    const pa = v.hundar.map((h) => h.z < -530);
+    const pa = v.hundar.map((h) => h.z < -561);
     expect([vinkel.toFixed(2), w, pa[0]]).toEqual([vinkel.toFixed(2), w, pa[1]]);
     pa[0] ? fram++ : bort++;
   }
@@ -52,7 +52,7 @@ test('lianerna: från den tjocka når båda fram eller ingen, när de än släpp
 
 test('lianerna: den som ändå har blivit kvar hämtas av en bubbla', async () => {
   // Var den lilla och den stora är, och vem som ska hämtas.
-  for (const [liten, stor, kvar] of [[-514, -533, 0], [-533, -514, 1], [-533, -558, 0]] as const) {
+  for (const [liten, stor, kvar] of [[-545, -564, 0], [-564, -545, 1], [-564, -589, 0]] as const) {
     const v = await vid('lianerna');
     stall(v, 0, -1.7, liten);
     stall(v, 1, 1.7, stor);
@@ -61,12 +61,12 @@ test('lianerna: den som ändå har blivit kvar hämtas av en bubbla', async () =
   }
   // Hänger den i lianen som bär två kommer den ner först.
   const v = await vid('lianerna'), L = iDjungeln(v).lian;
-  stall(v, 0, -0.8, -515);
-  stall(v, 1, 1.7, -515);
+  stall(v, 0, -0.8, -546);
+  stall(v, 1, 1.7, -546);
   kor(v, 3, () => [{ ...STILLA, formaga: +(v.stegNr % 30 === 0) }, STILLA], () => L.nr(0) === 2);
-  stall(v, 1, 1.7, -533);
+  stall(v, 1, 1.7, -564);
   kor(v, 12, () => [STILLA, STILLA]);
-  expect(v.hundar[0].z).toBeLessThan(-530);
+  expect(v.hundar[0].z).toBeLessThan(-561);
 }, 60000);
 
 test('lianerna: svingar sig spelaren i väg kommer datorns hund efter', async () => {
@@ -74,10 +74,10 @@ test('lianerna: svingar sig spelaren i väg kommer datorns hund efter', async ()
     const v = await vid('lianerna'), L = iDjungeln(v).lian, ai = new Kompis(), dator = jag ? 0 : 1;
     v.ensam = jag;
     // Spelaren har redan svingat sig över den första, långt före kompisen, och hänger sig i den tjocka.
-    stall(v, jag, 0, -514);
-    stall(v, dator, 0, -492);
+    stall(v, jag, 0, -545);
+    stall(v, dator, 0, -523);
     kor(v, 25, () => {
-      const h = v.hundar[jag], p = !h.ombord && h.z < -510 && h.paMarken && (h.z > -515 || Math.abs(h.x) > 1.2) ? mot(v, jag, 0, -515.4) : gunga(v, jag), a = ai.las(v, dator);
+      const h = v.hundar[jag], p = !h.ombord && h.z < -541 && h.paMarken && (h.z > -546 || Math.abs(h.x) > 1.2) ? mot(v, jag, 0, -546.4) : gunga(v, jag), a = ai.las(v, dator);
       return jag ? [a, p] : [p, a];
     }, () => L.l[2].pa.length === 2);
     expect([jag, L.l[2].pa.length]).toEqual([jag, 2]);
@@ -209,8 +209,8 @@ test('helikoptern: hamnar Kåda på Echos rygg hoppar hon ner och hjälper till'
   const v = await vid('helikoptern'), k = [new Kompis(true), new Kompis(true)];
   // Lianerna är borta, och hon ska till snöret på andra sidan: rakt över Echo, och där tar det stopp.
   Object.assign(iDjungeln(v).heli, { lage: 'startar', loss: 4, tid: 0 });
-  stall(v, 0, -2.5, -855.39, 17.4);
-  stall(v, 1, -2.73, -855.37, 18.21);
+  stall(v, 0, -2.5, -886.39, 17.4);
+  stall(v, 1, -2.73, -886.37, 18.21);
   kor(v, 60, () => [k[0].las(v, 0), k[1].las(v, 1)], () => v.klar || v.moment()?.id !== 'helikoptern');
   expect(v.klar || v.moment()?.id !== 'helikoptern').toBe(true);
 }, 60000);
@@ -302,7 +302,7 @@ test('lavan: den som ramlar av plattan landar mjukt på den igen', async () => {
 test('lianerna: är den ena kvar före den tjocka lianen hämtas den även om vännen redan hänger i nästa', async () => {
   for (const i of [0, 1] as const) {
     const v = await vid('lianerna'), T = iDjungeln(v).lian, van = i ? 0 : 1, h = v.hundar[i];
-    stall(v, i, i ? 1 : -1, -514);
+    stall(v, i, i ? 1 : -1, -545);
     stall(v, van, T.d.lianer[van === T.stor ? 4 : 3].x, T.d.plan[2].z1 + 0.9);
     kor(v, 3, () => [STILLA, STILLA].map((s, k) => ({ ...s, formaga: +(k === van) })) as [Styrning, Styrning], () => v.hundar[van].ombord === 'lian');
     expect([i, v.hundar[van].ombord]).toEqual([i, 'lian']);
@@ -349,10 +349,10 @@ test('lianerna: den som alltid trycker för sent kommer över ändå, efter någ
 }, 60000);
 
 test('hoppbönorna: den som blev kvar när vännen kom upp på annat sätt hämtas till den', async () => {
-  for (const [i, x, y, z] of [[0, 3, 8.7, -838.5], [1, 3, 8.7, -838.5], [0, 2, 17.4, -852], [1, 2, 17.4, -852]] as const) {
+  for (const [i, x, y, z] of [[0, 3, 8.7, -869.5], [1, 3, 8.7, -869.5], [0, 2, 17.4, -883], [1, 2, 17.4, -883]] as const) {
     const v = await vid('bonorna'), van = v.hundar[i], jag = v.hundar[i ? 0 : 1];
     stall(v, i, x, z, y);
-    stall(v, i ? 0 : 1, -4.3, -825, 0);
+    stall(v, i ? 0 : 1, -4.3, -856, 0);
     kor(v, 14, () => [STILLA, STILLA], () => jag.y > y - 0.3 && jag.paMarken);
     expect([i, y, jag.y > y - 0.4, Math.hypot(jag.x - van.x, jag.z - van.z) < 4]).toEqual([i, y, true, true]);
     expect(tva(v, 80, 'bonorna')).toBeLessThan(70);

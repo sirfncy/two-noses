@@ -70,6 +70,21 @@ export const LJUD: Record<string, Rad> = {
   stenstuds: (h) => ({ in: [['plask', 0.4, 0, { fart: 1.2 }], ['sten-duns', 0.3, 0, { fart: 1.2 }]], annars: () => brus(0.2, 1200, 0.4), ton: () => stav(s(5 + (h.nr ?? 0) * 2), 0, 0.2) }),
   stenplask: (h) => ({ in: [['plums-stor', 0.6, 0, { fart: 0.8 }], ['plask', 0.5, 0.05]], annars: () => brus(0.5, 600, 0.5), ton: () => (glid(262, 110, 0.4, 0.14), spel([s(3 + (h.nr ?? 0) * 2), s(5 + (h.nr ?? 0) * 2)], 0.2, 0.08, 0.2)) }),
   stenbro: () => ({ in: [['glitter', 0.4, 0.3]], ton: () => spel([s(0), s(3), s(5), s(8), s(10), s(13)], 0.35, 0.09, 0.2) }),
+  // ---------- Rovödlorna ----------
+  ropar: (_, liten) => ({ ton: () => stav(s(liten ? 9 : 4), 0, 0.12) }),
+  stamrop: (h) => ({ in: [['svep', 0.34, 0, { fart: 1.3 }]], ton: () => (glid(330, 660, 0.5, 0.1, 0, 'triangle'), spel([s(3), s(5), s(7), s(9)], 0.12, 0.09, 0.1 + (h.nr ?? 0) * 0.02)) }),
+  ekot: () => ({ in: [['plopp', 0.4, 0, { fart: 0.8 }]], ton: () => (glid(523, 784, 0.16, 0.12), glid(523, 784, 0.16, 0.06, 0.18)) }),
+  lyssnar: () => ({ ton: () => (glid(587, 740, 0.12, 0.09, 0, 'triangle'), glid(587, 880, 0.14, 0.09, 0.2, 'triangle')) }),
+  nosar: () => ({ in: [['snus', 0.44, 0, { fart: 1.5 }]], annars: () => brus(0.3, 1600, 0.3), ton: () => stav(s(8), 0, 0.12) }),
+  hittad: () => ({ in: [['tass-lov', 0.5, 0, { fart: 1.4 }]], ton: () => (glid(660, 1175, 0.16, 0.12, 0, 'triangle'), glid(660, 1320, 0.16, 0.1, 0.15, 'triangle')) }),
+  slick: () => ({ in: [['klafs', 0.5, 0, { fart: 1.4 }]], annars: () => glid(300, 900, 0.25, 0.14), ton: () => glid(392, 784, 0.22, 0.1) }),
+  rovmiss: () => ({ ton: () => (glid(784, 659, 0.12, 0.08, 0, 'triangle'), glid(784, 587, 0.14, 0.08, 0.14, 'triangle'), glid(784, 523, 0.18, 0.08, 0.28, 'triangle')) }),
+  burenfaller: () => ({ in: [['tra-duns', 0.7, 0, { fart: 0.9 }], ['rep-knak', 0.3, 0, { fart: 1.3, langd: 0.3 }]], annars: () => ljud.duns(0.6), ton: () => duns(0.3, 140) }),
+  iburen: (h) => ({ in: [['glitter', 0.3, 0.1]], ton: () => spel([s((h.nr ?? 0) * 2 + 3), s((h.nr ?? 0) * 2 + 5), s((h.nr ?? 0) * 2 + 7)], 0.1, 0.09, 0.22) }),
+  burrep: (_, liten) => ({ in: [['rep-knak', 0.4, 0, { fart: liten ? 1.3 : 1, langd: 0.4 }]], ton: () => stav(s(liten ? 8 : 4), 0, 0.14) }),
+  utslappta: () => ({ in: [['rep-knak', 0.4, 0, { langd: 0.8 }], ['tra-duns', 0.4, 0.5]], ton: () => (spel([s(5), s(7), s(9), s(12)], 0.1, 0.1, 0.24), [0.5, 0.64, 0.8].forEach((q, i) => glid(700 + i * 90, 1150 + i * 120, 0.13, 0.08, q, 'triangle'))) }),
+  bradan: (h) => ({ in: [['tra-duns', 0.5, 0, { fart: 1.2 - (h.nr ?? 0) * 0.1 }], ['rep-knak', 0.3, 0.05, { langd: 0.5 }]], annars: () => ljud.duns(0.4), ton: () => stav(s(5 + (h.nr ?? 0) * 2), 0, 0.2) }),
+  portenuppe: () => ({ in: [['tra-duns', 0.7, 0, { fart: 0.7 }], ['glitter', 0.4, 0.2]], annars: () => ljud.duns(0.6), ton: () => spel([s(5), s(8), s(10), s(12), s(15)], 0.1, 0.09, 0.24) }),
   // ---------- Pansarödlan ----------
   skalen: () => ({ in: [['sten-duns', 0.4, 0, { fart: 1.2 }]], annars: () => ljud.duns(0.3), ton: () => stav(s(3), 0, 0.2) }),
   retad: (h) => ({ in: [['snus', 0.5, 0, { fart: 0.6 }], ['rep-knak', 0.24, 0.1, { fart: 0.6, langd: 0.5 }]], ton: () => (brum(0.9 + (h.nr ?? 0) * 0.06, 0.08, 0, 0.5), glid(147, 294, 0.7, 0.1, 0.1, 'triangle')) }),
@@ -236,7 +251,7 @@ export function musiken(v: Varld): number {
 /** Vad de går på när det inte är gräs. */
 export function underlaget(v: Varld, i: number): Underlag | null {
   const h = v.hundar[i];
-  if (h.z < -568) return 'sten';
+  if (h.z < -599) return 'sten';
   if (h.ombord || h.y > 2.4) return 'lov';
   return Math.abs(h.x) < 2.4 ? 'jord' : null;
 }

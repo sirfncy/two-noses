@@ -11,8 +11,8 @@ import { spelare, stall } from './spela';
 
 const { skapa, vidSkal, spela, skalFore } = spelare(djungeln);
 /** Momenten som kräver båda, i ordning, och skålen före vart och ett. */
-const ALLA = ['melonen', 'melonvagen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'klubban', 'ritten', 'agget', 'chilin', 'lianerna', 'rexen', 'lavan', 'plattan', 'bonorna', 'helikoptern'];
-const FORE = ['melonen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'klubban', 'ritten', 'agget', 'chilin', 'lianerna', 'rexen', 'lavan', 'bonorna', 'helikoptern'].map((id): [string, number] => [id, id === 'melonen' ? 0 : skalFore(id)]);
+const ALLA = ['melonen', 'melonvagen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'klubban', 'ritten', 'agget', 'rovodlorna', 'chilin', 'lianerna', 'rexen', 'lavan', 'plattan', 'bonorna', 'helikoptern'];
+const FORE = ['melonen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'klubban', 'ritten', 'agget', 'rovodlorna', 'chilin', 'lianerna', 'rexen', 'lavan', 'bonorna', 'helikoptern'].map((id): [string, number] => [id, id === 'melonen' ? 0 : skalFore(id)]);
 const fore = (id: string) => ALLA.slice(0, ALLA.indexOf(id));
 const kor = (v: Varld, sekunder: number, styr: (n: number) => [Styrning, Styrning], till?: () => boolean) => { let n = 0; for (; n < sekunder / INST.steg && !till?.(); n++) v.steg(styr(n)); return n * INST.steg; };
 
@@ -21,7 +21,7 @@ test('två datorhundar klarar hela djungeln, och ingen väntar länge', async ()
   const { v, tid } = await spela({ sekunder: 420, varje: (w) => { const m = w.hundar.map((h) => Math.round(h.z / 3)).join(), h = w.handelser.at(-1); sedan = m === forra && h === sist ? sedan + INST.steg : 0; forra = m; sist = h; langst = Math.max(langst, sedan); } });
   expect(v.klar).toBe(true);
   expect(tid).toBeGreaterThan(220);
-  expect(tid).toBeLessThan(330);
+  expect(tid).toBeLessThan(380);
   expect(langst).toBeLessThan(10);
 }, 120000);
 
@@ -76,7 +76,7 @@ test('lavan stiger bara under dem, aldrig över, och helikoptern lyfter precis f
   let over = 0;
   const typer: string[] = [];
   let sist: unknown;
-  const { v } = await spela({ sparat: vidSkal(skalFore('bonorna'), fore('bonorna')), sekunder: 120, varje: (w) => { const e = w.handelser.at(-1); if (e && e !== sist) typer.push(e.typ); sist = e; const B = iDjungeln(w).bonor; for (const h of w.hundar) if (h.paMarken && h.z < -668 && h.y < B.lava) over++; } });
+  const { v } = await spela({ sparat: vidSkal(skalFore('bonorna'), fore('bonorna')), sekunder: 120, varje: (w) => { const e = w.handelser.at(-1); if (e && e !== sist) typer.push(e.typ); sist = e; const B = iDjungeln(w).bonor; for (const h of w.hundar) if (h.paMarken && h.z < -699 && h.y < B.lava) over++; } });
   expect(v.klar).toBe(true);
   expect(over).toBeLessThan(30);
   const H = iDjungeln(v).heli;

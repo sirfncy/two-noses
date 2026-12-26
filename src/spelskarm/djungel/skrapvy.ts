@@ -30,7 +30,7 @@ export function skrap(s: Scen): Del {
   sam.bygg(vy, sz, 8);
   // Tre papper singlar ner ur himlen då och då, lägger sig och blåser i väg igen.
   const papper = new Samling(0.025), ark = [0, 1, 2].map((n) => { const g = papper.sak(kantad(farga(new THREE.BoxGeometry(0.62, 0.02, 0.86, 3, 1, 4), (x, _y, z) => (Math.abs(x) < 0.22 && Math.abs(((z + 9.02) * 7) % 1 - 0.5) < 0.17 && Math.abs(z) < 0.34 ? '#9fb4d0' : '#fffdf6')), 0.6)); vy.rot.add(g); return { g, t: 3 + n * 4.5, x: 0, z: 0, y: 0, liv: 0, sida: 1 }; });
-  papper.bygg(vy, -384, 1400);
+  papper.bygg(vy, -400, 1436);
   let fart = 0.6, varv = 0, skutt = 9;
   return {
     rita(_b, t, dt) {
@@ -41,7 +41,7 @@ export function skrap(s: Scen): Del {
           a.g.visible = false;
           if (a.t > 0 || H[0].ombord || H[1].ombord) return;
           a.sida = -a.sida; a.x = a.sida * (3.4 + ((n * 1.7 + t) % 3)); a.z = fram - 7 - ((t * 3) % 6);
-          if (golvet(a.x, a.z) < -0.3 || a.z < -584) return void (a.t = 2);
+          if (golvet(a.x, a.z) < -0.3 || a.z < -615) return void (a.t = 2);
           a.y = y(a.x, a.z); a.liv = 9;
         }
         a.liv -= dt;

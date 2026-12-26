@@ -23,7 +23,7 @@ const ELD = { topp: '#6a6cb0', dis: '#ff9f68', sken: '#ffdc88', nara: '#5c4a50',
 const LAVA = { topp: '#4a3f86', dis: '#d9745c', sken: '#ffb35c', nara: '#5a3350', upp: '#c9a8dc', ner: '#ff7a48', luft: 1.35, solf: '#ffbf8a', sol: 1.75, glod: 0.85, natt: 0.25 };
 const KVALL = { topp: '#33307c', dis: '#c4607a', sken: '#ffb267', nara: '#4a2f58', upp: '#b9a5ee', ner: '#ff7a50', luft: 1.35, solf: '#ffc79a', sol: 1.75, glod: 1, natt: 0.7 };
 const STUNDER: Stund[] = [
-  { z: 80, ...GRYNING }, { z: 24, ...GRYNING }, { z: 6, ...MORGON }, { z: -174, ...MORGON }, { z: -214, ...DAG }, { z: -429, ...DAG }, { z: -484, ...ANGA }, { z: -552, ...ANGA }, { z: -568, ...GULD }, { z: -596, ...GULD }, { z: -674, ...ELD }, { z: -606 - JAKTEN, ...LAVA }, { z: -669 - JAKTEN, ...LAVA }, { z: -696 - JAKTEN, ...KVALL }, { z: -784 - JAKTEN, ...KVALL },
+  { z: 80, ...GRYNING }, { z: 24, ...GRYNING }, { z: 6, ...MORGON }, { z: -174, ...MORGON }, { z: -214, ...DAG }, { z: -429, ...DAG }, { z: -515, ...ANGA }, { z: -583, ...ANGA }, { z: -599, ...GULD }, { z: -627, ...GULD }, { z: -705, ...ELD }, { z: -637 - JAKTEN, ...LAVA }, { z: -700 - JAKTEN, ...LAVA }, { z: -727 - JAKTEN, ...KVALL }, { z: -815 - JAKTEN, ...KVALL },
 ];
 const [c0, c1] = [new THREE.Color(), new THREE.Color()];
 let nu = 1e9;
@@ -35,7 +35,7 @@ export const virvel = { mer: 0, prick: true };
 /** Nästa bild får det nya ljuset direkt, i stället för att glida dit. */
 export const bytljus = () => { nu = 1e9; };
 /** Där vulkanens topp står på riktigt, så att den växer rätt när man kommer närmare. */
-const BERGET = { z: -989 - JAKTEN, h: 128, b: 300 };
+const BERGET = { z: -1020 - JAKTEN, h: 128, b: 300 };
 
 export function himlen(vy: Varldsvy) {
   himmel = new Djungelhimmel();
@@ -60,7 +60,7 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
   bild.luft.intensity = m('luft');
   bild.sol.color.copy(farg('solf'));
   bild.sol.intensity = m('sol');
-  riktning.copy(SIDA).lerp(LAGT, mjuk(nu, -554, -644)).normalize();
+  riktning.copy(SIDA).lerp(LAGT, mjuk(nu, -585, -675)).normalize();
   bild.sol.position.copy(bild.sol.target.position).addScaledVector(riktning, 42);
   const u = himmel.u, kam = bild.kam.position, bort = Math.max(120, kam.z - BERGET.z), upp = kam.y;
   for (const k of ['topp', 'dis', 'sken', 'nara'] as const) u[k].value.copy(farg(k));
@@ -69,8 +69,8 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
   // Vulkanen står kvar på sin plats, så den växer och glider åt sidan som ett riktigt berg.
   const bredd = Math.atan(BERGET.b / bort);
   u.vulkan.value.set(Math.atan2(-kam.x * 0.6, bort), Math.atan((BERGET.h - upp) / bort), bredd, virvel.prick ? 4.6 / bort : 0);
-  const liten = 0.012 + 0.012 * mjuk(nu, 0, -564) + 0.05 * mjuk(nu, -564, -714 - JAKTEN) + virvel.mer;
-  u.hal.value.set(0.055, Math.atan((BERGET.h - upp) / bort) + 0.17 - 0.06 * mjuk(nu, -484, -714 - JAKTEN), liten);
+  const liten = 0.012 + 0.012 * mjuk(nu, 0, -595) + 0.05 * mjuk(nu, -595, -745 - JAKTEN) + virvel.mer;
+  u.hal.value.set(0.055, Math.atan((BERGET.h - upp) / bort) + 0.17 - 0.06 * mjuk(nu, -515, -745 - JAKTEN), liten);
   const dis = farg('dis'), fog = bild.scen.fog as THREE.Fog;
   dimma.farg.value.copy(dis);
   fog.color.copy(dis);
@@ -82,10 +82,10 @@ type Lage = [z: number, hojd: number, titt: number, bort: number, mer: number];
 const LAGEN: Lage[] = [
   [14, 0.27, 3.9, 1.5, 54], [5, 0.33, 3.6, 2.5, 44], [-6, 0.5, 2.6, 4.5, 32], [-24, 0.56, 1.6, 4, 30], [-40, 0.52, 1.9, 3.5, 34], [-60, 0.5, 2, 3.5, 34], [-68, 0.44, 3.4, 5.5, 34], [-84, 0.36, 3.2, 3, 40], [-94, 0.7, 0.8, 4, 34], [-148, 0.6, 1.2, 4, 40], [-182, 0.34, 3.2, 4, 50],
   [-194, 0.5, 1.9, 6, 34], [-274, 0.5, 1.9, 6, 34], [-282, 0.4, 2.2, 6.5, 46], [-360, 0.4, 2.2, 6.5, 46], [-370, 0.5, 1.6, 2, 36], [-384, 0.7, 0.4, 2.5, 26], [-402, 0.66, 0.6, 2.5, 26], [-429, 0.6, 1, 2, 28], [-448, 0.5, 1.4, 1.2, 30], [-459, 0.52, 1.6, 1.5, 30],
-  [-472, 0.62, 0.8, 2, 26], [-492, 0.56, 1.4, 2, 34], [-500, 0.4, 3.4, 5, 36], [-554, 0.4, 3.4, 5, 36], [-562, 0.4, 3, 3, 40], [-574, 0.36, 3.6, 5.5, 34], [-588, 0.42, 2.6, 4, 34],
+  [-503, 0.62, 0.8, 2, 26], [-523, 0.56, 1.4, 2, 34], [-531, 0.4, 3.4, 5, 36], [-585, 0.4, 3.4, 5, 36], [-593, 0.4, 3, 3, 40], [-605, 0.36, 3.6, 5.5, 34], [-619, 0.42, 2.6, 4, 34],
   // Jakten: bakom dem och lågt, så att träden framför syns hela och tyrannosaurien är med i bilden till höger.
-  [-597, 0.4, 1.9, 6, 36], [-726, 0.38, 1.9, 6, 38], [-737, 0.5, 1.6, 5, 32],
-  ...([[-596, 0.6, 1, 3, 28], [-650, 0.6, 1, 3, 30], [-666, 0.5, 2, 3.5, 30], [-690, 0.5, 2, 3.5, 30], [-696, 0.4, 2.2, 3, 40], [-724, 0.36, 1.6, 4, 50]] as Lage[]).map(([z, ...q]): Lage => [z - JAKTEN, ...q]),
+  [-628, 0.4, 1.9, 6, 36], [-757, 0.38, 1.9, 6, 38], [-768, 0.5, 1.6, 5, 32],
+  ...([[-627, 0.6, 1, 3, 28], [-681, 0.6, 1, 3, 30], [-697, 0.5, 2, 3.5, 30], [-721, 0.5, 2, 3.5, 30], [-727, 0.4, 2.2, 3, 40], [-755, 0.36, 1.6, 4, 50]] as Lage[]).map(([z, ...q]): Lage => [z - JAKTEN, ...q]),
 ];
 function laget(z: number) {
   let i = 0;
@@ -108,6 +108,8 @@ export function kameran(v: Varld) {
   }
   // Hos pansarödlan ska nosen till vänster och stenen till höger synas samtidigt, och porten bakom.
   if (d.klubba.nu) return { ...ut, hojd: 0.62, titt: 0.6, bort: 6, x: 1.6, z: Math.max(p.z, q.z, d.klubba.d.plats[1]) - 1 };
+  // Hos rovödlorna är hundarna på var sin sida. Kameran står still för varje bur, så att båda, stammen och buren syns.
+  if (d.rov.nu && Math.min(p.z, q.z) < -467) { const n = Math.min(3, d.rov.fangna), z = d.rov.d.stammar[Math.min(2, n)].fran[1]; return { hojd: 0.72, titt: 0.6, bort: 7.5, mer: 34, x: 0, z: n > 2 ? -488.5 : z }; }
   // Bredvid tyrannosaurien, så att både den och hundarna får plats.
   if (d.jakt.pagar) return { ...ut, x: 1.1, z: d.jakt.z + (d.jakt.lage === 'reser' ? 1.5 : 0.6) };
   return ut;
